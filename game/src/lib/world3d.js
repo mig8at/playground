@@ -216,7 +216,9 @@ export const WORLD_TIMES={t:0,p:0,s:{},runs:[],start(){this.s={};this.runs.push(
 // arboles: false deja la ciudad sin árboles ni arbustos (2026-10-15: la ciudad limpia, sólo calles y edificios).
 // mobiliario: false deja afuera lo que esta función ponía por su cuenta —faroles, bancas, papeleras, hidrantes, mupis,
 // kioscos, árboles y las cebras pintadas—: con el plano lo pone su equipamiento y su vegetación (plano3d.js, el contrato).
-export function buildWorld(map,{downtown=null,nature=null,furniture=null,vehicle=null,plan=null,vacio=null,barrio=false,arboles=true,mobiliario=true}={}){
+// solo (opcional, Set de lotes): se arman sólo esos edificios; los demás siguen en el plano —sus medianeras, sus alturas— pero no se
+// dibujan. Lo usa el estudio de DemoView (2026-11-24, Miguel: «un editor limpio donde se está trabajando solo ese edificio»).
+export function buildWorld(map,{downtown=null,nature=null,furniture=null,vehicle=null,plan=null,vacio=null,barrio=false,arboles=true,mobiliario=true,solo=null}={}){
  WORLD_TIMES.start();
  const M=sharedMaterials(),S=CELL,{W,H}=map,group=new THREE.Group(),own=[];
  // En 3D las avenidas van sin kioscos (en el motor siguen: cortan la vista y son parte del equilibrio medido).
@@ -410,7 +412,7 @@ export function buildWorld(map,{downtown=null,nature=null,furniture=null,vehicle
   adPlan=barrio||LOWPOLY.on?[]:planFacadeAds();// (van en la azotea: la fachada conserva sus ventanas; con LOWPOLY, sin publicidad)
   const addWall=(cx,cy,ax,az,bx,bz,y0=-1e3,y1=1e3)=>{const key=cy*W+cx;(walls.get(key)||walls.set(key,[]).get(key)).push([Math.min(ax,bx),Math.min(az,bz),Math.max(ax,bx),Math.max(az,bz),y0,y1]);};
   elevators=[];
-  const T=buildTown(plan,{S,FLOOR,CEIL,W,H,lots,lotOf,hash,seed:map.seed,blank,addWall,furniture,clearance,CIVIC,group,own,instanced,base,PAINT_ON,elevators});
+  const T=buildTown(plan,{S,FLOOR,CEIL,W,H,lots,lotOf,hash,seed:map.seed,blank,addWall,furniture,clearance,CIVIC,group,own,instanced,base,PAINT_ON,elevators,solo});
   // (las superficies de los muebles pisables, por casilla: para pararse encima —floorAt—)
   for(const p of T.superficies)for(let cy=Math.floor(p.z0/S);cy<=Math.floor((p.z1-1e-6)/S);cy++)for(let cx=Math.floor(p.x0/S);cx<=Math.floor((p.x1-1e-6)/S);cx++){const k=cy*W+cx;(surfByCell.get(k)||surfByCell.set(k,[]).get(k)).push(p);}
   // (lo de las azoteas —town3d roofProps, engine/azoteas.js—: del catálogo, en una malla por color, siempre a la vista)
@@ -422,7 +424,7 @@ export function buildWorld(map,{downtown=null,nature=null,furniture=null,vehicle
   // llega del pasillo—, un cuadro cada ~2 m y, entre ellos, una mesita con un florero; la mesita choca (una caja de su
   // huella y su alto, como las paredes —addWall—).
   // (2026-11-22: en la ciudad entregada vacía —plan.entrega—, sin adornos)
-  if(!plan.entrega){const ps=[];plan.lots.forEach(B=>{const R0=lots[B.id]?.raise||0;for(const lv of B.levels||[])for(const e of lv.corridor||[]){if(!e.ensanche)continue;
+  if(!plan.entrega){const ps=[];plan.lots.forEach(B=>{if(solo&&!solo.has(B.id))return;const R0=lots[B.id]?.raise||0;for(const lv of B.levels||[])for(const e of lv.corridor||[]){if(!e.ensanche)continue;
    const otros=lv.corridor.filter(o=>o!==e),cruza=(a0,a1,b0,b1)=>a0<b1-.05&&a1>b0+.05;
    const bordes=[{h:true,at:e.y,n:[0,1],t:o=>Math.abs(o.y+o.h-e.y)<.05&&cruza(o.x,o.x+o.w,e.x,e.x+e.w)},{h:true,at:e.y+e.h,n:[0,-1],t:o=>Math.abs(o.y-e.y-e.h)<.05&&cruza(o.x,o.x+o.w,e.x,e.x+e.w)},
     {h:false,at:e.x,n:[1,0],t:o=>Math.abs(o.x+o.w-e.x)<.05&&cruza(o.y,o.y+o.h,e.y,e.y+e.h)},{h:false,at:e.x+e.w,n:[-1,0],t:o=>Math.abs(o.x-e.x-e.w)<.05&&cruza(o.y,o.y+o.h,e.y,e.y+e.h)}];
@@ -451,7 +453,7 @@ export function buildWorld(map,{downtown=null,nature=null,furniture=null,vehicle
   // proyectan sombra; cada edificio la proyecta con una caja por parte de su planta, de su alto (12 triángulos), que no se
   // ve (no escribe color ni profundidad) pero entra al mapa de sombras. Siguen recibiendo sombra.
   town.group.traverse(o=>{if(o.isMesh)o.castShadow=false;});
-  {const cajas=[];plan.lots.forEach(B=>{const h=B.floors*FLOOR;for(const p of B.parts)cajas.push({x:p.x+p.w/2,y:h/2,z:p.y+p.h/2,sx:p.w,sy:h,sz:p.h});});
+  {const cajas=[];plan.lots.forEach(B=>{if(solo&&!solo.has(B.id))return;const h=B.floors*FLOOR;for(const p of B.parts)cajas.push({x:p.x+p.w/2,y:h/2,z:p.y+p.h/2,sx:p.w,sy:h,sz:p.h});});
    if(cajas.length){const g=new THREE.BoxGeometry(1,1,1),m=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false}),im=new THREE.InstancedMesh(g,m,cajas.length),o=new THREE.Object3D();
     cajas.forEach((c,i)=>{o.position.set(c.x,c.y,c.z);o.scale.set(c.sx,c.sy,c.sz);o.updateMatrix();im.setMatrixAt(i,o.matrix);});im.castShadow=true;im.receiveShadow=false;im.renderOrder=-1;group.add(im);own.push(g,m);}}town.debug={lotOf,lots,civics:T.civics,adPlan,elevators,walls,lotFurniture,items:T.items};
   civ=buildCivic(T.civics,{vehicle});group.add(civ.group);

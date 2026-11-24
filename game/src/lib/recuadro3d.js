@@ -140,18 +140,19 @@ export function createRecuadro(paredes,{abierta=null}={}){const M=indiceParedes(
  const senalar=(w,p=null)=>{mostrar(w?zonaDe(w):null);return marcar(p);};
  // LOS MURALES: setMurales(lista) —lib/grafitis3d.js murales: {M (la pared), L (su grilla), tex, mesh}—; acercar(x, y, z): los
  // MURALES.cerca más cerca de ese punto (la cámara), a MURALES.lejos m o menos, se proyectan y su lámina se esconde; los demás, lámina.
- let murales=[],propios=[],proyectados=new Set();
+ let murales=[],propios=[],proyectados=new Set(),solo=null;/* (solo: el lote del estudio —DemoView abrirEstudio—: sólo sus murales se ven) */
+ const delSolo=m=>solo==null||m.M.lote===solo;
  const setMurales=l=>{for(const m of murales)if(m.mesh)m.mesh.visible=true;murales=l||[];proyectados=new Set();U.uMurN.value=0;};
  // (los borradores propios —setPropios—: se proyectan antes que nada y tapan lo publicado de esas paredes, que no se dibuja)
  const setPropios=l=>{propios=l||[];};
- const acercar=(x,y,z)=>{const tapadas=new Set(propios.map(m=>m.numero)),pubs=murales.filter(m=>!tapadas.has(m.numero));
-  const dist=m=>Math.hypot(m.M.c.x-x,m.M.y0+m.M.alto/2-y,m.M.c.z-z);const mios=propios.filter(m=>dist(m)<=MURALES.lejos).sort((a,b)=>dist(a)-dist(b)).slice(0,MURALES.cerca);
+ const acercar=(x,y,z)=>{const tapadas=new Set(propios.map(m=>m.numero)),pubs=murales.filter(m=>!tapadas.has(m.numero)&&delSolo(m));
+  const dist=m=>Math.hypot(m.M.c.x-x,m.M.y0+m.M.alto/2-y,m.M.c.z-z);const mios=propios.filter(m=>dist(m)<=MURALES.lejos&&delSolo(m)).sort((a,b)=>dist(a)-dist(b)).slice(0,MURALES.cerca);
   const cerca=[...pubs.map(m=>({m,d:Math.hypot(m.M.c.x-x,m.M.y0+m.M.alto/2-y,m.M.c.z-z)})).filter(o=>o.d<=MURALES.lejos).sort((a,b)=>a.d-b.d).slice(0,MURALES.cerca-mios.length).map(o=>o.m),...mios];/* (los propios, al final: el último que cae en un punto es el que se ve) */
   const nuevos=new Set(cerca);let i=0;for(const m of cerca){const w=m.M,L=m.L,ry=Math.atan2(w.n[0],w.n[1]),tx=Math.cos(ry),tz=-Math.sin(ry),k=L.du-w.ancho/2;
    U.uMurO.value[i].set(w.c.x+tx*k,w.y0+L.dy,w.c.z+tz*k);U.uMurT.value[i].set(tx,0,tz);U.uMurNr.value[i].set(w.n[0],0,w.n[1]);U.uMurTam.value[i].set(L.cols*L.px,L.rows*L.px,0,w.clase==='interior'?w.sale:0);U['uMurTex'+i].value=m.tex;i++;}
   for(;i<MURALES.cerca;i++)U['uMurTex'+i].value=VACIA;U.uMurN.value=cerca.length;
-  for(const m of murales)if(m.mesh)m.mesh.visible=!nuevos.has(m)&&!tapadas.has(m.numero);proyectados=nuevos;return cerca.length;};
- return {group,update,senalar,marcar,mostrar,zonaDe,vestir,setMurales,setPropios,acercar,get zona(){return zona;},get proyectados(){return proyectados.size;},ocultar:()=>mostrar(null),get actual(){return actual;},uniforms:U,dispose(){U.uLienzoOn.value=0;}};}
+  for(const m of murales)if(m.mesh)m.mesh.visible=delSolo(m)&&!nuevos.has(m)&&!tapadas.has(m.numero);proyectados=nuevos;return cerca.length;};
+ return {group,update,senalar,marcar,mostrar,zonaDe,vestir,setMurales,setPropios,acercar,setSolo:l=>{solo=l;},get zona(){return zona;},get proyectados(){return proyectados.size;},ocultar:()=>mostrar(null),get actual(){return actual;},uniforms:U,dispose(){U.uLienzoOn.value=0;}};}
 
 // El letrero de una pared: qué es, cuánto mide y su grilla.
 export function textoPared(w,P=null,fija=false){if(!w)return null;const V=lienzoVisible(w),m=v=>v.toFixed(1).replace('.',',');

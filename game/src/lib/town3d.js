@@ -178,7 +178,7 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
  const byLine=list=>{const m=new Map();for(const s of list){const k=Math.abs(s.y0-s.y1)<1e-6?'h:'+s.y0.toFixed(2):'v:'+s.x0.toFixed(2);(m.get(k)||m.set(k,[]).get(k)).push(s);}return m;};
  const along=(s,h)=>h?[Math.min(s.x0,s.x1),Math.max(s.x0,s.x1)]:[Math.min(s.y0,s.y1),Math.max(s.y0,s.y1)];
 
- for(const B of P){const L=lots[B.id],id=B.id,y0f=f=>f*FLOOR;
+ for(const B of P){if(ctx.solo&&!ctx.solo.has(B.id))continue;/* (el estudio: sólo ese edificio —world3d buildWorld solo—) */const L=lots[B.id],id=B.id,y0f=f=>f*FLOOR;
   // La fachada (engine/fachada.js): la del lote o, en los que traen un estilo viejo (los públicos), su equivalente.
   const fs=L.fs||facadeStyle({estilo:LEGACY[L.style]||'casona'}),tint0=L.fs?fs.tint:L.paint?{zones:[[L.paint,fs.paintOn]]}:null;
   // (los colores del 2D —color.js, B.colores—: la pared de la fachada y la moldura de este lote; el pasillo y cada cuarto,

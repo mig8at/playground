@@ -564,6 +564,8 @@ function renderFrame(){
 function loop(t){
  frame=requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000||0);last=t;
  step(dt);pasoLuz(dt,t);actualizarVisibles();
+ // (el estudio: lo de cerca —el detalle de la fachada, los muebles del piso de la casa de muñecas— alrededor de lo que se mira)
+ if(estudio?.contenido.world&&orbita)estudio.contenido.world.updateInteriors(orbita.cx,orbita.cz,dt,edificio.value?.depto?orbita.cy+.7:1e3);
  // (los interiores —muebles del piso, casa armada— se eligen por donde está el muñeco, no la cámara: desde arriba la
  // cámara queda dos pisos más alta)
  const eye=third.value&&!drone.value?{x:player.x,y:player.feet+1.7,z:player.z}:camera.position;island.update(t/1000);const people=crowd.positions();crowd.update(dt,player);LOD_CAM.x=camera.position.x;LOD_CAM.y=camera.position.y;LOD_CAM.z=camera.position.z;folk.update(dt,player);animals?.update(dt,camera.position);indoor.update(dt,camera.position);const adentro=island.insideHouse(eye.x,eye.z);island.setEdges(adentro);
@@ -620,17 +622,17 @@ function puedeVer(o,d){if(edificio.value?.depto){const D=edificio.value.depto;re
 // (primero los murales —con las divisiones de cada departamento: sus paredes tienen que estar en la lista antes de conciliar lo pintado, o
 // lo pintado sobre una división quedaría huérfano—; después lo pintado)
 function cargarPintura(){const s0=seed.value,t0=team.value,W=world;
- return leerMurales(s0,t0,yo).then(m=>{if(world!==W)return null;murales=m;ponerDivisiones(m.divisiones||[]);return sincronizar(s0,t0,paredes);}).then(r=>{if(!r||world!==W||seed.value!==s0||team.value!==t0)return;pintado=r.vigentes||{};if(grafitis){W.group.remove(grafitis.group);grafitis.dispose();}
-  grafitis=createGrafitis(plan,pintado,paredesCasa);W.group.add(grafitis.group);recuadro?.setMurales(grafitis.murales);muralReloj=0;ponerPropios();});}
+ return leerMurales(s0,t0,yo).then(m=>{if(world!==W)return null;murales=m;ponerDivisiones(m.divisiones||[]);return sincronizar(s0,t0,paredes);}).then(r=>{if(!r||world!==W||seed.value!==s0||team.value!==t0)return;pintado=r.vigentes||{};if(grafitis){grafitis.group.parent?.remove(grafitis.group);grafitis.dispose();}
+  grafitis=createGrafitis(plan,pintado,paredesCasa);padrePintura().add(grafitis.group);filtrarEstudio();recuadro?.setMurales(grafitis.murales);muralReloj=0;ponerPropios();});}
 // LAS DIVISIONES (2026-11-24, Miguel: «haz que las divisiones del apartamento se puedan agregar» —engine/divisiones.js—): cada una, un
 // tabique de 12 cm del piso al cielo raso en el 3D, un obstáculo y dos paredes pintables más (en la lista de paredes y en el mapa de lo pintado).
 let divisiones=[],grupoDiv=null,cajasDiv=[],paredesDiv=[];
 function ponerDivisiones(lista){divisiones=lista;paredes=paredes.filter(w=>w.tipo!=='division');for(const w of paredesDiv)paredesCasa.delete(w.numero);paredesDiv=[];cajasDiv=[];
- if(grupoDiv){world.group.remove(grupoDiv);grupoDiv.traverse(o=>o.geometry?.dispose());}grupoDiv=new THREE.Group();grupoDiv.name='divisiones';
+ if(grupoDiv){grupoDiv.parent?.remove(grupoDiv);grupoDiv.traverse(o=>o.geometry?.dispose());}grupoDiv=new THREE.Group();grupoDiv.name='divisiones';
  const mat=new THREE.MeshStandardMaterial({color:'#ece6da',roughness:.95});
  for(const D of lista){const ps=paredesDeDivisiones(D,D.lista);paredesDiv.push(...ps);
-  for(const c of cajasDeDivisiones(D.lista)){const m=new THREE.Mesh(new THREE.BoxGeometry(c.w,ALTO_DIV,c.d),mat);m.position.set(c.x,D.y0+ALTO_DIV/2,c.z);m.castShadow=m.receiveShadow=true;grupoDiv.add(m);cajasDiv.push({...c,y0:D.y0});}}
- paredes=[...paredes,...paredesDiv];for(const w of paredesDiv)paredesCasa.set(w.numero,w);world.group.add(grupoDiv);recuadro?.vestir(grupoDiv);recuadro?.reindexar?.(paredes);}
+  for(const c of cajasDeDivisiones(D.lista)){const m=new THREE.Mesh(new THREE.BoxGeometry(c.w,ALTO_DIV,c.d),mat);m.position.set(c.x,D.y0+ALTO_DIV/2,c.z);m.castShadow=m.receiveShadow=true;m.userData.lote=D.lote;grupoDiv.add(m);cajasDiv.push({...c,y0:D.y0});}}
+ paredes=[...paredes,...paredesDiv];for(const w of paredesDiv)paredesCasa.set(w.numero,w);padrePintura().add(grupoDiv);recuadro?.vestir(grupoDiv);filtrarEstudio();recuadro?.reindexar?.(paredes);}
 const ALTO_DIV=2.9;
 // (¿un círculo de radio r con los pies a esa altura choca con una división?)
 const divisionEn=(x,z,r,F)=>cajasDiv.some(c=>F>c.y0-.5&&F<c.y0+2.5&&Math.abs(x-c.x)<c.w/2+r&&Math.abs(z-c.z)<c.d/2+r);
@@ -698,38 +700,57 @@ const ORBITA={min:6,max:120};let orbita=null;
 function itemDeCasa(c0){const c={...c0,spec:entregaCasa(c0.spec)};return {spec:c.colores||c.cortinas?{...c.spec,...(c.colores?{colores2d:c.colores}:{}),...(c.cortinas?{cortinas2d:c.cortinas}:{})}:c.spec,x:c.x,y:c.nivel,z:c.z,ry:c.ry};}
 const kitCasas=()=>furniture||casa2?{...(furniture||{}),...(casa2||{}),...(tienda||{})}:null;
 const esCasa=l=>typeof l==='string'&&l[0]==='c';
+// EL ESTUDIO (2026-11-24, Miguel: «deberíamos poder aislar cualquier elemento del mapa… moví el editor del edificio y empiezan a aparecer
+// como habitaciones de otros lugares… debería ser como un editor limpio donde se está trabajando solo ese edificio… no tiene que compartir
+// nada con respecto al mapa»): ya no se esconde la ciudad pedazo a pedazo —las mallas van fundidas por zona y siempre se colaba algo—. Se
+// arma APARTE un mundo con sólo ese edificio (world3d buildWorld con solo: el plano entero, para que sus medianeras sigan siendo
+// medianeras, pero un solo edificio dibujado y ningún piso de la ciudad) o esa casa, sobre un piso con su grilla, y la escena dibuja eso
+// en vez de la ciudad: la ciudad sale de la escena entera y vuelve al salir. Lo pintado, el recuadro y las divisiones se mudan al estudio
+// mientras dure (sólo lo de ese edificio se ve). Los números de pared y lo pintado son los del plano de la ciudad: todo cae en su lugar.
+let estudio=null;
+const padrePintura=()=>estudio?.group||world.group;
+function abrirEstudio(contenido,{cx,cz,base,R,lote}){const g=new THREE.Group();g.name='estudio';g.add(contenido.group);
+ const piso=new THREE.Mesh(new THREE.PlaneGeometry(R*2,R*2),new THREE.MeshStandardMaterial({color:'#4a4d53',roughness:1}));piso.rotation.x=-Math.PI/2;piso.position.set(cx,base-.03,cz);piso.receiveShadow=true;g.add(piso);
+ const grilla=new THREE.GridHelper(R*2,Math.round(R*2),0x6c7078,0x55585e);grilla.position.set(cx,base-.02,cz);grilla.material.transparent=true;grilla.material.opacity=.55;g.add(grilla);
+ const aisla=new THREE.Group();aisla.name='grafiti-aislado';g.add(aisla);
+ const escondidos=[avatar?.holder,marker,sky,stars].filter(Boolean).map(o=>[o,o.visible]);for(const [o] of escondidos)o.visible=false;
+ for(const o of [grafitis?.group,recuadro?.group,grupoDiv])if(o)g.add(o);
+ scene.remove(world.group);scene.add(g);
+ estudio={group:g,contenido,aisla,escondidos,lote,fondo:scene.background,niebla:[scene.fog.near,scene.fog.far]};filtrarEstudio();
+ scene.background=new THREE.Color('#393b40');scene.fog.near=900;scene.fog.far=1000;return aisla;}
+// (en el estudio, de lo pintado y de las divisiones de la ciudad, sólo lo de ese edificio: lo demás no se ve —recuadro3d setSolo—)
+function filtrarEstudio(){const l=estudio?.lote??null;recuadro?.setSolo(l);for(const m of grupoDiv?.children||[])m.visible=l==null||m.userData.lote===l;}
+function cerrarEstudio(){if(!estudio)return;const E=estudio;estudio=null;scene.remove(E.group);
+ for(const o of [grafitis?.group,recuadro?.group,grupoDiv])if(o)world.group.add(o);
+ E.group.remove(E.contenido.group);E.contenido.dispose?.();E.group.traverse(o=>{o.geometry?.dispose();o.material?.map?.dispose();o.material?.dispose?.();});
+ for(const [o,v] of E.escondidos)o.visible=v;filtrarEstudio();scene.add(world.group);scene.background=E.fondo;[scene.fog.near,scene.fog.far]=E.niebla;}
+// (un edificio solo: el plano entero, pero sólo sus casillas sin vaciar y sólo él armado; sin árboles ni mobiliario)
+function mundoDeLote(lote){const L=plan.lots[lote],vacio=new Uint8Array(city.W*city.H).fill(1);
+ for(const p of L.parts)for(let y=p.y/CELL;y<(p.y+p.h)/CELL;y++)for(let x=p.x/CELL;x<(p.x+p.w)/CELL;x++)vacio[y*city.W+x]=0;
+ const kit=furniture||office?{...(furniture||{}),...(office||{})}:null,a=performance.now();
+ const w=buildWorld(city,{plan,vacio,solo:new Set([lote]),downtown,nature,furniture:kit,arboles:false,mobiliario:false});tiempos.estudio=Math.round(performance.now()-a);
+ // (lo que el mundo arma sin mirar los lotes —el suelo y los andenes de toda la ciudad, las puntas de las esquinas, los públicos, los
+ // letreros—: fuera. El suelo, siempre —el estudio trae el suyo—; lo demás, si no toca el terreno del edificio con 3 m de margen; las
+ // instancias, una por una)
+ {const xs=L.parts.flatMap(p=>[p.x,p.x+p.w]),zs=L.parts.flatMap(p=>[p.y,p.y+p.h]),m=3,caja=new THREE.Box3(new THREE.Vector3(Math.min(...xs)-m,-50,Math.min(...zs)-m),new THREE.Vector3(Math.max(...xs)+m,500,Math.max(...zs)+m));
+  const bb=new THREE.Box3(),m4=new THREE.Matrix4(),cero=new THREE.Matrix4().makeScale(0,0,0),p=new THREE.Vector3(),fuera=[];w.group.updateMatrixWorld(true);
+  w.group.traverse(o=>{if(!(o.isMesh||o.isInstancedMesh||o.isBatchedMesh||o.isLine||o.isPoints))return;if(/^suelo/.test(o.name||'')){fuera.push(o);return;}
+   if(o.isInstancedMesh){let n=0;for(let k=0;k<o.count;k++){o.getMatrixAt(k,m4);p.setFromMatrixPosition(m4).applyMatrix4(o.matrixWorld);if(!caja.containsPoint(p)){o.setMatrixAt(k,cero);n++;}}if(n)o.instanceMatrix.needsUpdate=true;return;}
+   if(o.isBatchedMesh)return;bb.setFromObject(o);if(!bb.isEmpty()&&!bb.intersectsBox(caja))fuera.push(o);});
+  for(const o of fuera)o.visible=false;}
+ return {group:w.group,world:w,dispose:()=>w.dispose()};}
 function entrarEdificio(lote){if(esCasa(lote))return entrarCasa(+lote.slice(1));const L=plan.lots[lote];if(!L?.parts?.length||edificio.value)return;seleccion=[];seleccionN.value=0;adentroSel.value=false;zonaSel=null;avisoSel='';recuadro?.ocultar();
  const xs=L.parts.flatMap(p=>[p.x,p.x+p.w]),zs=L.parts.flatMap(p=>[p.y,p.y+p.h]),cx=(Math.min(...xs)+Math.max(...xs))/2,cz=(Math.min(...zs)+Math.max(...zs))/2,alto=L.floors*3+(world.lots.get(lote)?.raise||0);
  const r=Math.max(Math.max(...xs)-Math.min(...xs),Math.max(...zs)-Math.min(...zs),alto);
  // (desde donde está la cámara, para no perder la orientación)
  const yaw=Math.atan2(camera.position.x-cx,camera.position.z-cz);
  orbita={cx,cy:alto/2,cz,yaw,pitch:.32,dist:Math.min(ORBITA.max,r*1.7),antes:{pos:camera.position.clone(),quat:camera.quaternion.clone()}};
- const esconder=[island?.group,barrios?.group,casas?.group,viviendas?.group,planoVista?.group,traffic?.group,crowd?.group,folk?.group,animals?.group,avatar?.holder].filter(Boolean);
- // (y las mallas sueltas de otros edificios —los públicos, techos, aleros— que no pasan por setVisibles: las que caen lejos del lote)
- // (2026-11-24, Miguel: «esconde también los restos de los vecinos… que parezca sólo el edificio»): una malla suelta se queda sólo si
- // entra ENTERA en el terreno del edificio, con 2 m de margen —el alero, la escalinata—; las de instancias —balcones, aleros, hojas de
- // otras partes de la ciudad— se recortan instancia por instancia: la que cae sobre otro lote o lejos, a escala cero (y vuelve al salir);
- // las de lotes —árboles, cajas de lejos— que no son del edificio, enteras; los interiores ya armados, también)
- {const bb=new THREE.Box3(),cc=new THREE.Vector3(),BG=world.buildings?.group,en=(P,x,z,m)=>P.some(p=>x>p.x-m&&x<p.x+p.w+m&&z>p.y-m&&z<p.y+p.h+m),otros=plan.lots.filter(o=>o!==L&&o.parts?.length);
-  const caja=new THREE.Box3(new THREE.Vector3(Math.min(...xs)-2,-6,Math.min(...zs)-2),new THREE.Vector3(Math.max(...xs)+2,alto+14,Math.max(...zs)+2)),m4=new THREE.Matrix4(),cero=new THREE.Matrix4().makeScale(0,0,0),pos=new THREE.Vector3();
-  const delEdificio=(x,z)=>en(L.parts,x,z,2)&&!otros.some(q=>en(q.parts,x,z,0));orbita.instancias=[];
-  if(indoor?.group)esconder.push(indoor.group);
-  world.group.traverse(o=>{if(!(o.isMesh||o.isInstancedMesh||o.isBatchedMesh)||!o.visible)return;let p=o;while(p&&p!==world.group){if(p===BG&&!o.isInstancedMesh)return;/* (las hojas de puerta de la ciudad —instancias dentro de los edificios— sí se recortan) */if(p===grafitis?.group||p===recuadro?.group)return;if(p.name==='interiores'||/^suelo/.test(p.name||'')){esconder.push(o);return;}/* (y el suelo de la ciudad: el edificio, aislado sobre su piso de grilla) */p=p.parent;}
-   if(o.isInstancedMesh){let n=0;for(let k=0;k<o.count;k++){o.getMatrixAt(k,m4);pos.setFromMatrixPosition(m4);pos.applyMatrix4(o.matrixWorld);if(!delEdificio(pos.x,pos.z)){orbita.instancias.push([o,k,m4.clone()]);o.setMatrixAt(k,cero);n++;}}if(n)o.instanceMatrix.needsUpdate=true;return;}
-   if(o.isBatchedMesh){esconder.push(o);return;}
-   bb.setFromObject(o);if(bb.isEmpty())return;bb.getCenter(cc);if(!caja.containsBox(bb)||!delEdificio(cc.x,cc.z))esconder.push(o);});}
- if(sky)esconder.push(sky);if(stars)esconder.push(stars);
- orbita.escondidos=esconder.map(g=>[g,g.visible]);for(const g of esconder)g.visible=false;
  // (AISLADO, como en Blender —2026-11-24, Miguel: «no muestres las calles, sólo un plano: como la casa en un espacio 3D de Blender»—: fondo gris,
  // sin niebla, un piso con su grilla de 1 m; y donde un vecino tapa la fachada, una pared roja: «aquí no se puede pintar»)
- orbita.fondo={bg:scene.background};scene.background=new THREE.Color('#393b40');scene.fog.near=900;scene.fog.far=1000;
- const aisla=new THREE.Group();aisla.name='grafiti-aislado';const R=Math.max(40,r*3),base=world.lots.get(lote)?.raise?0:0;
- const piso=new THREE.Mesh(new THREE.PlaneGeometry(R*2,R*2),new THREE.MeshStandardMaterial({color:'#4a4d53',roughness:1}));piso.rotation.x=-Math.PI/2;piso.position.set(cx,base-.03,cz);piso.receiveShadow=true;aisla.add(piso);
- const grilla=new THREE.GridHelper(R*2,Math.round(R*2),0x6c7078,0x55585e);grilla.position.set(cx,base-.02,cz);grilla.material.transparent=true;grilla.material.opacity=.55;aisla.add(grilla);
+ const aisla=abrirEstudio(mundoDeLote(lote),{cx,cz,base:0,R:Math.max(40,r*3),lote});
  for(const T of [...tapadasDe(L),...tapadasDe(L,paredesPenthouse(L).filter(w=>!paredesTapadas(plan,L).some(t=>t.id===w.id))).map(T=>({...T,ph:true}))/* (lo tapado gana: ya no se ve) */]){const m=new THREE.Mesh(new THREE.PlaneGeometry(T.ancho,T.alto),new THREE.MeshBasicMaterial({map:texturaTapada(T.ancho,T.alto,T.ph),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3}));
   m.position.set(T.x+T.n[0]*.06,T.y,T.z+T.n[1]*.06);m.rotation.y=Math.atan2(T.n[0],T.n[1]);m.renderOrder=3;aisla.add(m);}
- world.group.add(aisla);orbita.aisla=aisla;
- world.buildings.setVisibles(new Set([lote]));world.setVisiblesCortinas?.(new Set([lote]));visKey='edificio';
+ orbita.aisla=aisla;visKey='edificio';
  edificio.value={lote,nombre:L.bname||L.name||'Edificio'};if(!pintando.value)setPintando(true);controls?.unlock();recuadro?.vestir(scene);}
 // (las paredes que tapa un vecino, juntas por fachada y por tramo: los pisos con el mismo tramo, un solo rectángulo —su centro, su normal y su medida—)
 function tapadasDe(L,lista=paredesTapadas(plan,L)){const por=new Map();for(const w of lista){const g=por.get(w.codigo)||por.set(w.codigo,{w,u0:1e9,u1:-1e9,y0:1e9,y1:-1e9}).get(w.codigo);g.u0=Math.min(g.u0,w.u0);g.u1=Math.max(g.u1,w.u1);g.y0=Math.min(g.y0,w.y0);g.y1=Math.max(g.y1,w.y0+w.alto);}/* (todo lo tapado de una fachada, un solo rectángulo) */
@@ -747,15 +768,8 @@ function texturaTapada(an,al,ph=false){/* (ph: la del penthouse, violeta —su f
 function entrarCasa(i){const c=plan.isla?.casas?.[i];if(!c?.spec||edificio.value)return;seleccion=[];seleccionN.value=0;adentroSel.value=false;zonaSel=null;avisoSel='';recuadro?.ocultar();
  const ws=paredes.filter(w=>w.casa===i);if(!ws.length)return;const pts=ws.flatMap(w=>{const ry=Math.atan2(w.n[0],w.n[1]),t=[Math.cos(ry),-Math.sin(ry)];return [[w.c.x-t[0]*w.ancho/2,w.c.z-t[1]*w.ancho/2],[w.c.x+t[0]*w.ancho/2,w.c.z+t[1]*w.ancho/2]];});
  const xs=pts.map(p=>p[0]),zs=pts.map(p=>p[1]),cx=(Math.min(...xs)+Math.max(...xs))/2,cz=(Math.min(...zs)+Math.max(...zs))/2,base=c.nivel||0,alto=Math.max(...ws.map(w=>w.y0+w.alto))-base+1.5,r=Math.max(Math.max(...xs)-Math.min(...xs),Math.max(...zs)-Math.min(...zs),alto);
- orbita={cx,cy:base+alto/2,cz,yaw:Math.atan2(camera.position.x-cx,camera.position.z-cz),pitch:.32,dist:Math.min(ORBITA.max,Math.max(ORBITA.min+4,r*1.9)),antes:{pos:camera.position.clone(),quat:camera.quaternion.clone()},instancias:[]};
- const mias=new Set(ws.map(w=>'grafiti:'+w.numero)),esconder=[...world.group.children.filter(g=>g!==grafitis?.group&&g!==recuadro?.group),...(grafitis?.group.children.filter(m=>!mias.has(m.name))||[]),avatar?.holder,sky,stars].filter(Boolean);
- orbita.escondidos=esconder.map(g=>[g,g.visible]);for(const g of esconder)g.visible=false;
- orbita.fondo={bg:scene.background};scene.background=new THREE.Color('#393b40');scene.fog.near=900;scene.fog.far=1000;
- const sola=createHouses([itemDeCasa(c)],{kit:kitCasas()});world.group.add(sola.group);orbita.casaSola=sola;
- const aisla=new THREE.Group();aisla.name='grafiti-aislado';const R=Math.max(30,r*3);
- const piso=new THREE.Mesh(new THREE.PlaneGeometry(R*2,R*2),new THREE.MeshStandardMaterial({color:'#4a4d53',roughness:1}));piso.rotation.x=-Math.PI/2;piso.position.set(cx,base-.03,cz);piso.receiveShadow=true;aisla.add(piso);
- const grilla=new THREE.GridHelper(R*2,Math.round(R*2),0x6c7078,0x55585e);grilla.position.set(cx,base-.02,cz);grilla.material.transparent=true;grilla.material.opacity=.55;aisla.add(grilla);
- world.group.add(aisla);orbita.aisla=aisla;visKey='edificio';
+ orbita={cx,cy:base+alto/2,cz,yaw:Math.atan2(camera.position.x-cx,camera.position.z-cz),pitch:.32,dist:Math.min(ORBITA.max,Math.max(ORBITA.min+4,r*1.9)),antes:{pos:camera.position.clone(),quat:camera.quaternion.clone()}};
+ orbita.aisla=abrirEstudio(createHouses([itemDeCasa(c)],{kit:kitCasas()}),{cx,cz,base,R:Math.max(30,r*3),lote:'c'+i});visKey='edificio';
  edificio.value={lote:'c'+i,nombre:edificioNombre('c'+i)};if(!pintando.value)setPintando(true);controls?.unlock();recuadro?.vestir(scene);}
 // (dónde está parado el jugador: el lote, el piso y el departamento del cuarto donde está, o null)
 function deptoDelJugador(){const l=world.lotAt(player.x,player.z);if(l<0||!world.dentro?.(player.x,player.z,(player.feet??0)+1))return null;const L=plan.lots[l],nivel=Math.max(0,Math.floor(((player.feet??0)-(world.lots.get(l)?.raise||0)+.3)/3)),q=L?.levels?.[nivel]?.rooms.find(r=>player.x>r.x&&player.x<r.x+r.w&&player.z>r.y&&player.z<r.y+r.h);
@@ -771,8 +785,8 @@ function entrarDepartamento(D){const L=plan.lots[D.lote],lv=L?.levels?.[D.nivel]
  renderer.clippingPlanes=[new THREE.Plane(new THREE.Vector3(0,-1,0),y+CORTE.alto),new THREE.Plane(new THREE.Vector3(0,1,0),-(y-.35))/* (y abajo: sólo su piso, no los de abajo) */,new THREE.Plane(new THREE.Vector3(1,0,0),-(x0-m)),new THREE.Plane(new THREE.Vector3(-1,0,0),x1+m),new THREE.Plane(new THREE.Vector3(0,0,1),-(z0-m)),new THREE.Plane(new THREE.Vector3(0,0,-1),z1+m)];
  if(orbita.aisla)for(const o of orbita.aisla.children)if(o.isMesh&&o.material?.map)o.visible=false;/* (los paneles rojos y violetas de la fachada no van aquí) */
  edificio.value={...edificio.value,depto:{...D},nombre:`Apto ${D.unidad} · ${edificioNombre(D.lote)}`};}
-function salirEdificio(){if(!edificio.value)return;renderer.clippingPlanes=[];trazando.value=false;trazo=null;if(previa)previa.visible=false;if(orbita.casaSola){world.group.remove(orbita.casaSola.group);orbita.casaSola.dispose?.();}for(const [g,v] of orbita.escondidos)g.visible=v;if(orbita.aisla){world.group.remove(orbita.aisla);orbita.aisla.traverse(o=>{o.geometry?.dispose();o.material?.map?.dispose();o.material?.dispose?.();});}if(orbita.fondo){scene.background=orbita.fondo.bg;}{const tocadas=new Set();for(const [o,k,m] of orbita.instancias||[]){o.setMatrixAt(k,m);tocadas.add(o);}for(const o of tocadas)o.instanceMatrix.needsUpdate=true;}camera.position.copy(orbita.antes.pos);camera.quaternion.copy(orbita.antes.quat);euler.setFromQuaternion(camera.quaternion,'YXZ');
- edificio.value=null;orbita=null;visKey='';world.buildings.setVisibles(null);world.setVisiblesCortinas?.(null);}
+function salirEdificio(){if(!edificio.value)return;renderer.clippingPlanes=[];trazando.value=false;trazo=null;if(previa)previa.visible=false;cerrarEstudio();camera.position.copy(orbita.antes.pos);camera.quaternion.copy(orbita.antes.quat);euler.setFromQuaternion(camera.quaternion,'YXZ');
+ edificio.value=null;orbita=null;visKey='';}
 function pasoEdificio(){const o=orbita;if(!o)return;const cp=Math.cos(o.pitch);camera.position.set(o.cx+Math.sin(o.yaw)*cp*o.dist,o.cy+Math.sin(o.pitch)*o.dist,o.cz+Math.cos(o.yaw)*cp*o.dist);camera.lookAt(o.cx,o.cy,o.cz);}
 function ruedaEdificio(e){if(!edificio.value||editor.value)return;e.preventDefault();orbita.dist=Math.max(ORBITA.min,Math.min(ORBITA.max,orbita.dist*(e.deltaY>0?1.12:1/1.12)));}
 function loteParaEdificio(){if(paredBajo)return paredBajo.lote;if(seleccion.length)return seleccion[0].lote;const l=world.lotAt(player.x,player.z);if(l>=0)return l;
