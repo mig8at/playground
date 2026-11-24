@@ -21,6 +21,14 @@ export function createGrafitis(plan,guardados={}){const group=new THREE.Group(),
   m.position.set(M.c.x+M.n[0]*M.sale,M.y0+M.alto/2,M.c.z+M.n[1]*M.sale);m.rotation.y=Math.atan2(M.n[0],M.n[1]);m.receiveShadow=true;m.name='grafiti:'+id;group.add(m);own.push(t,geo,mat);murales.push({numero:id,M,L,tex:t,mesh:m});n++;}
  return {group,n,murales,dispose(){for(const o of own)o.dispose();}};}
 
+// La textura de lo pintado en una pared (un texel por píxel; lo vacío, transparente), para proyectarla sin lámina —recuadro3d.js—:
+// {numero, M, L, tex} o null si no hay nada pintado. (2026-11-24: los borradores del editor —EditorMural.vue— se ven así en el 3D)
+export function texturaMural(M,s){const L=lienzoDe(M);if(!s?.t||s.cols!==L.cols||s.rows!==L.rows)return null;const g=deTexto(s.t,L.cols,L.rows);if(!g)return null;const mk=mascaraDe(M);
+ const c=document.createElement('canvas');c.width=L.cols;c.height=L.rows;const x=c.getContext('2d'),I=x.createImageData(L.cols,L.rows);let hay=false;
+ for(let i=0;i<g.d.length;i++){const k=mk[i]&&RGB[g.d[i]];if(!k)continue;I.data[i*4]=k[0];I.data[i*4+1]=k[1];I.data[i*4+2]=k[2];I.data[i*4+3]=255;hay=true;}
+ if(!hay)return null;x.putImageData(I,0,0);const t=new THREE.CanvasTexture(c);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;
+ return {numero:M.numero||M.id,M,L,tex:t};}
+
 // El mapa de lo pintable sobre las fachadas (2026-11-21, para verlo: /ciudad?pintables=1): por cada lado de calle de
 // cada edificio, un plano con blanco donde se pinta y gris donde no. Sólo los edificios a menos de `radio` m de (x, z).
 export function createMapaPintable(plan,{x=0,z=0,radio=90}={}){const group=new THREE.Group(),own=[];group.name='mapa-pintable';let n=0;

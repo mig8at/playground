@@ -5,7 +5,7 @@
 // píxeles de GRAFITI.px) y, adentro, la cuadrícula tenue de sus píxeles; abajo, en la pantalla, qué pared es y cuánto mide.
 // Puro en lo que elige (elegirPared, porRayo); el 3D, una proyección sobre los materiales del muro (ver «la cuadrícula proyectada»).
 import * as THREE from 'three';
-import {GRAFITI,lienzoDe,pixelEn,pintable} from '../engine/grafiti.js';
+import {GRAFITI,lienzoDe,pixelEn,pintable,mascaraDe} from '../engine/grafiti.js';
 
 // lejos: hasta cuántos m delante de la pared se muestra; costado: cuánto se puede pasar de sus bordes; mira: el coseno mínimo
 // entre hacia dónde mira el jugador y la pared (0,35: unos 70° de cada lado); celda: la grilla del índice (m).
@@ -34,7 +34,7 @@ RECUADRO.rayo=80;
 export function porRayo(paredes,o,d,puede=null){let mejor=null;
  for(const w of paredes){const den=d.x*w.n[0]+d.z*w.n[1];if(den>-1e-4)continue;const px=w.c.x+w.n[0]*w.sale,pz=w.c.z+w.n[1]*w.sale,t=((px-o.x)*w.n[0]+(pz-o.z)*w.n[1])/den;
   if(t<.05||t>RECUADRO.rayo||mejor&&t>=mejor.t)continue;const hx=o.x+d.x*t,hy=o.y+d.y*t,hz=o.z+d.z*t,ry=Math.atan2(w.n[0],w.n[1]),u=(hx-w.c.x)*Math.cos(ry)-(hz-w.c.z)*Math.sin(ry)+w.ancho/2,y=hy-w.y0;
-  if(u<0||u>w.ancho||y<0||y>w.alto)continue;const V=lienzoVisible(w);if(y<V.y0||y>V.y1)continue;{const P=pixelEn(w,u,y);if(!P||!pintable(w,P.c,P.f))continue;}/* (sobre una ventana o una puerta no se señala: es hueco —2026-11-24—) */if(puede&&!puede(w,t))continue;mejor={w,t,u,y};}
+  if(u<0||u>w.ancho||y<0||y>w.alto)continue;const V=lienzoVisible(w);if(y<V.y0||y>V.y1)continue;{const P=pixelEn(w,u,y);if(!P||!pintable(w,P.c,P.f))continue;}/* (sobre una ventana o una puerta no se señala: es hueco —2026-11-24—) */if(puede&&!puede(w,t))continue;mejor={w,t,u,y,p:{x:hx,y:hy,z:hz}};}
  return mejor;}
 
 // El lienzo de una pared en metros de ella: lo que se pinta, sin el zócalo de la planta baja (se pinta de ahí para arriba).
@@ -51,7 +51,7 @@ export function lienzoVisible(w){const L=lienzoDe(w),z=(w.huecos||[]).filter(h=>
 // de la cara del muro (lo que sale una cornisa), y que mira como el muro (coseno de su normal con la del muro, PROYECCION.mira o más).
 export const PROYECCION={atras:.08,adelante:.32,mira:.5};
 const U={uLienzoOn:{value:0},uLienzoO:{value:new THREE.Vector3()},uLienzoT:{value:new THREE.Vector3(1,0,0)},uLienzoN:{value:new THREE.Vector3(0,0,1)},
- uLienzoTam:{value:new THREE.Vector4(1,1,GRAFITI.px,0)},uLienzoPix:{value:new THREE.Vector2(-1,-1)},uLienzoHuecos:{value:Array.from({length:24},()=>new THREE.Vector4(0,0,0,0))},uLienzoNH:{value:0},uLienzoColor:{value:new THREE.Color(RECUADRO.color)}};
+ uLienzoTam:{value:new THREE.Vector4(1,1,GRAFITI.px,0)},uLienzoPix:{value:new THREE.Vector2(-1,-1)},uLienzoMask:{value:null},uLienzoCR:{value:new THREE.Vector2(1,1)},uLienzoColor:{value:new THREE.Color(RECUADRO.color)}};
 // LO PINTADO, PROYECTADO IGUAL (2026-11-24, Miguel: «sí, proyéctalo», al ver los murales de muestra como una lámina 7 cm delante
 // del muro). Los MURALES.cerca murales más cerca de la cámara se proyectan sobre la superficie de verdad, con el mismo cálculo que la
 // cuadrícula —cada uno con su plano y su textura: la de lib/grafitis3d.js, un texel por píxel—; los de más lejos siguen con su
@@ -78,18 +78,21 @@ const VERT_PARS='varying vec3 vLienzoPos;\n',VERT=`
   lpW=instanceMatrix*lpW;
   #endif
   vLienzoPos=(modelMatrix*lpW).xyz;}`;
-const FRAG_PARS=`varying vec3 vLienzoPos;uniform float uLienzoOn;uniform vec3 uLienzoO,uLienzoT,uLienzoN;uniform vec4 uLienzoTam;uniform vec2 uLienzoPix;uniform vec3 uLienzoColor;uniform vec4 uLienzoHuecos[24];uniform int uLienzoNH;
+// (2026-11-24, «escoger varias secciones»: lo que se pinta lo dice una MÁSCARA —una textura de cols × rows, 1 lo pintable— y no una
+// lista de huecos: así la zona puede ser una pared o varias juntas —el lienzo de un diseño, engine/murales.js lienzoDeDiseno—; el borde,
+// entre un píxel pintable y uno que no —una ventana, lo que no se eligió—)
+const FRAG_PARS=`varying vec3 vLienzoPos;uniform float uLienzoOn;uniform vec3 uLienzoO,uLienzoT,uLienzoN;uniform vec4 uLienzoTam;uniform vec2 uLienzoPix;uniform vec3 uLienzoColor;uniform sampler2D uLienzoMask;uniform vec2 uLienzoCR;
+float lienzoM(vec2 c){if(c.x<0.||c.y<0.||c.x>=uLienzoCR.x||c.y>=uLienzoCR.y)return 0.;return texture(uLienzoMask,(c+.5)/uLienzoCR).r;}
 vec4 lienzoEn(vec3 nf){if(uLienzoOn<.5)return vec4(0.);vec3 q=vLienzoPos-uLienzoO;float lu=dot(q,uLienzoT),ly=q.y,ld=dot(q,uLienzoN)-uLienzoTam.w;
  if(ld<-${PROYECCION.atras.toFixed(3)}||ld>${PROYECCION.adelante.toFixed(3)})return vec4(0.);
  if(abs(dot(nf,uLienzoN))<${PROYECCION.mira.toFixed(2)})return vec4(0.);
  float W=uLienzoTam.x,H=uLienzoTam.y,px=uLienzoTam.z,k=${RECUADRO.marco.toFixed(3)};
- if(lu<-k||lu>W+k||ly<-k||ly>H+k)return vec4(0.);
- if(lu<0.||lu>W||ly<0.||ly>H)return vec4(uLienzoColor,.95);
- /* (los huecos —ventanas y puertas con su marco—: la grilla los salta; su borde, una línea del color del marco) */
- for(int i=0;i<24;i++){if(i>=uLienzoNH)break;vec4 h=uLienzoHuecos[i];if(lu>h.x&&lu<h.z&&ly>h.y&&ly<h.w){float b=min(min(lu-h.x,h.z-lu),min(ly-h.y,h.w-ly));return b<k?vec4(uLienzoColor,.8):vec4(0.);}}
+ if(lu<0.||lu>W||ly<0.||ly>H)return vec4(0.);
+ vec2 cel=floor(vec2(lu,ly)/px),fr=vec2(lu,ly)-cel*px;if(lienzoM(cel)<.5)return vec4(0.);
+ if((lienzoM(cel-vec2(1.,0.))<.5&&fr.x<k)||(lienzoM(cel+vec2(1.,0.))<.5&&px-fr.x<k)||(lienzoM(cel-vec2(0.,1.))<.5&&fr.y<k)||(lienzoM(cel+vec2(0.,1.))<.5&&px-fr.y<k))return vec4(uLienzoColor,.95);
  vec2 g=vec2(lu,ly)/px,fw=max(fwidth(g),vec2(1e-4)),d=min(fract(g),1.-fract(g))/fw;float fino=1.-clamp(min(d.x,d.y),0.,1.);
  vec2 g10=g/${RECUADRO.cada.toFixed(1)},fw10=max(fwidth(g10),vec2(1e-4)),d10=min(fract(g10),1.-fract(g10))/fw10;float grueso=1.-clamp(min(d10.x,d10.y)-.5,0.,1.);
- if(floor(g.x)==uLienzoPix.x&&floor(g.y)==uLienzoPix.y)return vec4(1.,1.,1.,.85);
+ if(cel.x==uLienzoPix.x&&cel.y==uLienzoPix.y)return vec4(1.,1.,1.,.85);
  /* (las líneas finas se apagan de lejos, cuando un píxel mide menos de 3 de pantalla: si no, la grilla se vuelve un velo) */
  float lejos=clamp((1./max(fw.x,fw.y)-1.5)/3.,0.,1.);
  return vec4(uLienzoColor,max(.12,max(grueso*.7,fino*.5*lejos)));}
@@ -108,30 +111,39 @@ export function createRecuadro(paredes,{abierta=null}={}){const M=indiceParedes(
  // vestir(raíz): les suma la proyección a los materiales que todavía no la tienen (los del mundo se arman de a poco: se llama al
  // entrar al modo pintar y al cambiar de pared). Devuelve cuántos vistió.
  const vestir=raiz=>{let n=0;raiz?.traverse(o=>{if(!o.isMesh&&!o.isBatchedMesh&&!o.isInstancedMesh)return;for(const m of Array.isArray(o.material)?o.material:[o.material])if(vestirMaterial(m))n++;});return n;};
- const mostrar=w=>{if(w===actual)return;actual=w;U.uLienzoOn.value=w?1:0;U.uLienzoPix.value.set(-1,-1);if(!w)return;
-  const V=lienzoVisible(w),ry=Math.atan2(w.n[0],w.n[1]),tx=Math.cos(ry),tz=-Math.sin(ry),k=V.u0-w.ancho/2;
-  U.uLienzoO.value.set(w.c.x+tx*k,w.y0+V.y0,w.c.z+tz*k);U.uLienzoT.value.set(tx,0,tz);U.uLienzoN.value.set(w.n[0],0,w.n[1]);
+ // LA ZONA QUE SE MUESTRA: Z = {cols, rows, px, muro, u0, y0, mascara} —una pared (zonaDePared) o varias (engine/murales.js
+ // lienzoDeDiseno)—. mostrar(Z | null). Su origen en el mundo: el borde izquierdo y el pie del lienzo, sobre la cara del muro.
+ let zona=null,mascaraTex=null;
+ const mostrar=Z=>{if(Z===zona)return;zona=Z;actual=Z?.pared||null;U.uLienzoOn.value=Z?1:0;U.uLienzoPix.value.set(-1,-1);if(!Z)return;
+  const w=Z.muro,ry=Math.atan2(w.n[0],w.n[1]),tx=Math.cos(ry),tz=-Math.sin(ry),k=Z.u0-w.ancho/2;
+  U.uLienzoO.value.set(w.c.x+tx*k,(w.y0||0)+Z.y0,w.c.z+tz*k);U.uLienzoT.value.set(tx,0,tz);U.uLienzoN.value.set(w.n[0],0,w.n[1]);
   /* (w: dónde está la cara del muro, desde la línea de la pared: la de un cuarto, a medio tabique —w.sale—; la de afuera, en la línea) */
-  U.uLienzoTam.value.set(V.u1-V.u0,V.y1-V.y0,V.px,w.clase==='interior'?w.sale:0);
-  /* (los huecos, con el marco que no se pinta —GRAFITI.marco—, en metros del lienzo: desde su borde izquierdo y desde abajo) */
-  const H=(w.huecos||[]).filter(h=>h.clase!=='zocalo').slice(0,24),m=GRAFITI.marco;U.uLienzoNH.value=H.length;
-  H.forEach((h,i)=>U.uLienzoHuecos.value[i].set(h.u0-m-V.u0,h.y0-m-V.y0,h.u1+m-V.u0,h.y1+m-V.y0));};
- const update=(x,z,pies,fx,fz)=>{mostrar(elegirPared(M,x,z,pies,fx,fz,abierta));return actual;};
- // senalar: la pared w y, en ella, el punto (u, y) en metros —el del ratón—: se proyecta su lienzo y se marca el píxel de ese punto.
- // Devuelve el píxel {c, f} de la grilla de la pared (engine/grafiti.js) o null.
- const senalar=(w,u=null,y=null)=>{mostrar(w);if(!w||u==null){U.uLienzoPix.value.set(-1,-1);return null;}const L=lienzoDe(w),P=pixelEn(w,u,y);if(!P){U.uLienzoPix.value.set(-1,-1);return null;}
-  const V=lienzoVisible(w),fila=L.rows-1-P.f-Math.round((V.y0-L.dy)/L.px);if(fila<0||!pintable(w,P.c,P.f)){U.uLienzoPix.value.set(-1,-1);return null;}
-  U.uLienzoPix.value.set(P.c,fila);return P;};
+  U.uLienzoTam.value.set(Z.cols*Z.px,Z.rows*Z.px,Z.px,w.clase==='interior'?w.sale:0);U.uLienzoCR.value.set(Z.cols,Z.rows);
+  /* (la máscara viene de arriba abajo; la textura, de abajo arriba) */
+  const d=new Uint8Array(Z.cols*Z.rows);for(let f=0;f<Z.rows;f++)for(let c=0;c<Z.cols;c++)d[(Z.rows-1-f)*Z.cols+c]=Z.mascara[f*Z.cols+c]?255:0;
+  mascaraTex?.dispose();mascaraTex=new THREE.DataTexture(d,Z.cols,Z.rows,THREE.RedFormat,THREE.UnsignedByteType);mascaraTex.magFilter=mascaraTex.minFilter=THREE.NearestFilter;mascaraTex.needsUpdate=true;U.uLienzoMask.value=mascaraTex;};
+ const zonas=new WeakMap();const zonaDe=w=>{let Z=zonas.get(w);if(!Z){const L=lienzoDe(w);Z={cols:L.cols,rows:L.rows,px:L.px,muro:w,u0:L.du,y0:L.dy,mascara:mascaraDe(w),pared:w};zonas.set(w,Z);}return Z;};
+ const update=(x,z,pies,fx,fz)=>{const w=elegirPared(M,x,z,pies,fx,fz,abierta);mostrar(w?zonaDe(w):null);return actual;};
+ // marcar(punto): el punto del mundo bajo el ratón (o null) → el píxel de la zona {c, f} (f de arriba abajo) si se puede pintar.
+ const marcar=p=>{if(!zona||!p){U.uLienzoPix.value.set(-1,-1);return null;}const O=U.uLienzoO.value,T=U.uLienzoT.value,lu=(p.x-O.x)*T.x+(p.z-O.z)*T.z,ly=p.y-O.y;
+  const c=Math.floor(lu/zona.px),fb=Math.floor(ly/zona.px),f=zona.rows-1-fb;if(c<0||fb<0||c>=zona.cols||fb>=zona.rows||!zona.mascara[f*zona.cols+c]){U.uLienzoPix.value.set(-1,-1);return null;}
+  U.uLienzoPix.value.set(c,fb);return {c,f};};
+ // senalar(pared, punto): la zona de esa pared y el píxel del punto (lo de antes, para una sola pared)
+ const senalar=(w,p=null)=>{mostrar(w?zonaDe(w):null);return marcar(p);};
  // LOS MURALES: setMurales(lista) —lib/grafitis3d.js murales: {M (la pared), L (su grilla), tex, mesh}—; acercar(x, y, z): los
  // MURALES.cerca más cerca de ese punto (la cámara), a MURALES.lejos m o menos, se proyectan y su lámina se esconde; los demás, lámina.
- let murales=[],proyectados=new Set();
+ let murales=[],propios=[],proyectados=new Set();
  const setMurales=l=>{for(const m of murales)if(m.mesh)m.mesh.visible=true;murales=l||[];proyectados=new Set();U.uMurN.value=0;};
- const acercar=(x,y,z)=>{const cerca=murales.map(m=>({m,d:Math.hypot(m.M.c.x-x,m.M.y0+m.M.alto/2-y,m.M.c.z-z)})).filter(o=>o.d<=MURALES.lejos).sort((a,b)=>a.d-b.d).slice(0,MURALES.cerca).map(o=>o.m);
+ // (los borradores propios —setPropios—: se proyectan antes que nada y tapan lo publicado de esas paredes, que no se dibuja)
+ const setPropios=l=>{propios=l||[];};
+ const acercar=(x,y,z)=>{const tapadas=new Set(propios.map(m=>m.numero)),pubs=murales.filter(m=>!tapadas.has(m.numero));
+  const dist=m=>Math.hypot(m.M.c.x-x,m.M.y0+m.M.alto/2-y,m.M.c.z-z);const mios=propios.filter(m=>dist(m)<=MURALES.lejos).sort((a,b)=>dist(a)-dist(b)).slice(0,MURALES.cerca);
+  const cerca=[...pubs.map(m=>({m,d:Math.hypot(m.M.c.x-x,m.M.y0+m.M.alto/2-y,m.M.c.z-z)})).filter(o=>o.d<=MURALES.lejos).sort((a,b)=>a.d-b.d).slice(0,MURALES.cerca-mios.length).map(o=>o.m),...mios];/* (los propios, al final: el último que cae en un punto es el que se ve) */
   const nuevos=new Set(cerca);let i=0;for(const m of cerca){const w=m.M,L=m.L,ry=Math.atan2(w.n[0],w.n[1]),tx=Math.cos(ry),tz=-Math.sin(ry),k=L.du-w.ancho/2;
    U.uMurO.value[i].set(w.c.x+tx*k,w.y0+L.dy,w.c.z+tz*k);U.uMurT.value[i].set(tx,0,tz);U.uMurNr.value[i].set(w.n[0],0,w.n[1]);U.uMurTam.value[i].set(L.cols*L.px,L.rows*L.px,0,w.clase==='interior'?w.sale:0);U['uMurTex'+i].value=m.tex;i++;}
   for(;i<MURALES.cerca;i++)U['uMurTex'+i].value=VACIA;U.uMurN.value=cerca.length;
-  for(const m of murales)if(m.mesh)m.mesh.visible=!nuevos.has(m);proyectados=nuevos;return cerca.length;};
- return {group,update,senalar,vestir,setMurales,acercar,get proyectados(){return proyectados.size;},ocultar:()=>mostrar(null),get actual(){return actual;},uniforms:U,dispose(){U.uLienzoOn.value=0;}};}
+  for(const m of murales)if(m.mesh)m.mesh.visible=!nuevos.has(m)&&!tapadas.has(m.numero);proyectados=nuevos;return cerca.length;};
+ return {group,update,senalar,marcar,mostrar,zonaDe,vestir,setMurales,setPropios,acercar,get zona(){return zona;},get proyectados(){return proyectados.size;},ocultar:()=>mostrar(null),get actual(){return actual;},uniforms:U,dispose(){U.uLienzoOn.value=0;}};}
 
 // El letrero de una pared: qué es, cuánto mide y su grilla.
 export function textoPared(w,P=null,fija=false){if(!w)return null;const V=lienzoVisible(w),m=v=>v.toFixed(1).replace('.',',');

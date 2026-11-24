@@ -38,14 +38,15 @@ export function validarDiseno(paredes){if(!paredes?.length)return {ok:false,razo
  return {ok:true,privado:false};}
 
 // EL LIENZO DE UN DISEÑO: el rectángulo de píxeles que cubre sus paredes. bp: el plano; paredes: las del diseño (validadas).
-// Devuelve {cols, rows, mascara (1: se pinta), partes: [{numero, h, c0, f0, cols, rows}]} —c0, f0: dónde cae cada pared en el lienzo,
-// de izquierda a derecha y de arriba abajo—.
+// Devuelve {cols, rows, px, muro (la fachada entera, o la pared de adentro), u0, y0 (dónde empieza el lienzo en ese muro: desde su borde
+// izquierdo mirándolo y desde su pie, en m), mascara (1: se pinta), partes: [{numero, h, c0, f0, cols, rows}]} —c0, f0: dónde cae cada
+// pared en el lienzo, de izquierda a derecha y de arriba abajo—.
 export function lienzoDeDiseno(bp,paredes){
- if(paredes.length===1&&paredes[0].clase!=='exterior'){const w=paredes[0],L=lienzoDe(w);return {cols:L.cols,rows:L.rows,mascara:mascaraDe(w),partes:[{numero:w.numero,h:huellaDePared(w),c0:0,f0:0,cols:L.cols,rows:L.rows}]};}
+ if(paredes.length===1&&paredes[0].clase!=='exterior'){const w=paredes[0],L=lienzoDe(w);return {cols:L.cols,rows:L.rows,px:L.px,muro:w,u0:L.du,y0:L.dy,mascara:mascaraDe(w),partes:[{numero:w.numero,h:huellaDePared(w),c0:0,f0:0,cols:L.cols,rows:L.rows}]};}
  const L=bp.lots.find(l=>l.id===paredes[0].lote),F=muroExterior(L,paredes[0].codigo),Z=lienzoDe(F),cajas=paredes.map(w=>({w,B:cajaDe(F,Z,w)}));
  const c0=Math.min(...cajas.map(o=>o.B.c0)),c1=Math.max(...cajas.map(o=>o.B.c1)),f0=Math.min(...cajas.map(o=>o.B.f0)),f1=Math.max(...cajas.map(o=>o.B.f1)),cols=c1-c0,rows=f1-f0,M=new Uint8Array(cols*rows);
  const partes=cajas.map(({w,B})=>{const m=mascaraDe(w),pc=B.c1-B.c0,pr=B.f1-B.f0;for(let f=0;f<pr;f++)for(let c=0;c<pc;c++)if(m[f*pc+c])M[(B.f0-f0+f)*cols+(B.c0-c0+c)]=1;return {numero:w.numero,h:huellaDePared(w),c0:B.c0-c0,f0:B.f0-f0,cols:pc,rows:pr};});
- return {cols,rows,mascara:M,partes};}
+ return {cols,rows,px:Z.px,muro:F,u0:Z.du+c0*Z.px,y0:Z.dy+(Z.rows-f1)*Z.px,mascara:M,partes};}
 // Lo pintado en el lienzo del diseño (g: {cols, rows, d}), partido por pared y listo para guardar: {numero: {h, cols, rows, t}}.
 // Lo que cae fuera de lo pintable no se lleva.
 export function partirDiseno(Z,g){const out={};for(const p of Z.partes){const q=vacio(p.cols,p.rows);for(let f=0;f<p.rows;f++)for(let c=0;c<p.cols;c++){const i=(p.f0+f)*Z.cols+p.c0+c;if(Z.mascara[i])q.d[f*p.cols+c]=g.d[i];}

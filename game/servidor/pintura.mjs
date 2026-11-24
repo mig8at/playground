@@ -84,7 +84,7 @@ function murales(db,q,plano,pixeles){
   bor_pone:db.prepare('INSERT INTO borrador(diseno,numero,huella,cols,rows,datos) VALUES(?,?,?,?,?,?) ON CONFLICT(diseno,numero) DO UPDATE SET huella=excluded.huella,cols=excluded.cols,rows=excluded.rows,datos=excluded.datos'),
   bor:db.prepare('SELECT * FROM borrador WHERE diseno=?'),pared:db.prepare('SELECT numero,diseno,version FROM pared WHERE ciudad=? AND numero=?'),
   publica:db.prepare('INSERT INTO pared(ciudad,numero,huella,cols,rows,datos,pixeles,actualizada,diseno,version) VALUES(?,?,?,?,?,?,?,?,?,1) ON CONFLICT(ciudad,numero) DO UPDATE SET huella=excluded.huella,cols=excluded.cols,rows=excluded.rows,datos=excluded.datos,pixeles=excluded.pixeles,actualizada=excluded.actualizada,diseno=excluded.diseno,version=pared.version+1'),
-  estado:db.prepare('UPDATE diseno SET estado=?,publicado=? WHERE id=?'),paredesDe:db.prepare('UPDATE diseno SET paredes=? WHERE id=?'),
+  estado:db.prepare('UPDATE diseno SET estado=?,publicado=? WHERE id=?'),titulo:db.prepare('UPDATE diseno SET titulo=? WHERE id=?'),paredesDe:db.prepare('UPDATE diseno SET paredes=? WHERE id=?'),
   voto:db.prepare('SELECT valor FROM voto WHERE diseno=? AND usuario=?'),voto_pone:db.prepare('INSERT INTO voto(diseno,usuario,valor) VALUES(?,?,?) ON CONFLICT(diseno,usuario) DO UPDATE SET valor=excluded.valor'),
   voto_quita:db.prepare('DELETE FROM voto WHERE diseno=? AND usuario=?'),cuenta:db.prepare('SELECT SUM(valor>0) l,SUM(valor<0) d FROM voto WHERE diseno=?'),votos:db.prepare('UPDATE diseno SET likes=?,dislikes=? WHERE id=?')};
  const fila=d=>d&&{id:d.id,autor:d.autor,titulo:d.titulo,estado:d.estado,paredes:JSON.parse(d.paredes),privado:!!d.privado,publicado:d.publicado,likes:d.likes,dislikes:d.dislikes,creado:d.creado};
@@ -108,7 +108,8 @@ function murales(db,q,plano,pixeles){
    if(!d||d.autor!==o.usuario||d.estado!=='borrador')return {ok:false,razon:'Ese borrador no es tuyo.'};const P=delPlano(o.ciudad,d.paredes);if(P.razon)return {ok:false,razon:P.razon};
    for(const [n,s] of Object.entries(o.cambios||{})){if(!d.paredes.includes(n))return {ok:false,razon:'La pared '+n+' no es de este diseño.'};const e=revisar(n,s);if(e)return {ok:false,razon:e,numero:n};}
    return tx(()=>{const conflictos=d.paredes.map(n=>choque(o.ciudad,n,o.usuario,d.id,ahora,d.privado)).filter(Boolean);if(conflictos.length)return {ok:false,razon:'Perdiste la reserva de alguna pared.',conflictos};
-    for(const [n,s] of Object.entries(o.cambios||{}))Q.bor_pone.run(d.id,n,s.h,s.cols,s.rows,s.t);reservar(o.ciudad,d,o.usuario,ahora);return {ok:true,reservaHasta:vence(ahora)};});},
+    for(const [n,s] of Object.entries(o.cambios||{}))Q.bor_pone.run(d.id,n,s.h,s.cols,s.rows,s.t);if(typeof o.titulo==='string'&&o.titulo.trim())Q.titulo.run(o.titulo.trim().slice(0,DISENO.titulo),d.id);/* (el título se cambia en el editor) */
+    reservar(o.ciudad,d,o.usuario,ahora);return {ok:true,reservaHasta:vence(ahora)};});},
   // Publica el borrador de una vez: reemplaza lo que había en esas paredes. {ciudad, usuario, diseno}
   publicar(o,ahora=new Date().toISOString()){const mal=base(o);if(mal)return {ok:false,razon:mal};const d=fila(Q.diseno.get(o.diseno|0));
    if(!d||d.autor!==o.usuario||d.estado!=='borrador')return {ok:false,razon:'Ese borrador no es tuyo.'};const B=Q.bor.all(d.id);
