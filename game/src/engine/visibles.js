@@ -162,6 +162,23 @@ export function visiblesCalleExacta(bp,cam,margen=VISIBLES_CALLE.margen,alcance=
     // (para tapar: el rumbo entero adentro —los dos bordes la cruzan—, con lo más bajo que tapa; vale desde que el rumbo sale de ella)
     if(l>=0&&pin>=0&&cin>=0)pon(Math.max(pout,cout),1,b,dh>0?Math.atan2(dh,Math.max(pin,cin)):Math.atan2(dh,Math.min(pout,cout)),i,Math.min(pin,cin));}
    pin=cin;pout=cout;}}
+ // LAS TIRAS (2026-11-24, el cubo de lo que se ve: tapar sólo los rumbos que una casilla cubre ENTEROS deja una rendija en cada
+ // junta entre dos casillas de edificio, cada 6 m de fachada, y por ahí se colaban los lotes de atrás —en la calle sobraba el 36 % de
+ // la lista—). Cada tira de casillas de edificio seguidas, en fila y en columna, tapa además como un bloque, con la altura más baja de
+ // la tira: la junta queda adentro de la tira, y la regla sigue sin tapar nunca de más. (Tapar por las rayas del borde de cada rumbo
+ // también cerraba las juntas, pero desde arriba perdía rendijas reales de 0,1° entre los techos de dos edificios a distinta distancia)
+ const tira=(x0,z0,x1,z1,h)=>{const dn=Math.hypot(Math.max(x0-cx,0,cx-x1),Math.max(z0-cz,0,cz-z1));if(dn>alcance||dn<1e-6)return;
+  const rc=rel((x0+x1)/2,(z0+z1)/2),dr=a=>{let d=a-rc;d-=Math.round(d/(2*Math.PI))*2*Math.PI;return d;},ds=[dr(rel(x0,z0)),dr(rel(x1,z0)),dr(rel(x0,z1)),dr(rel(x1,z1))],a0=rc+Math.min(...ds),a1=rc+Math.max(...ds);
+  if(a1-a0>Math.PI*.98||a1<-ancho||a0>ancho)return;const dh=h-ojo,k0=Math.max(0,Math.floor((a0+ancho)/paso)),k1=Math.min(NB-1,Math.floor((a1+ancho)/paso));let pin=-1,pout=-1;
+  for(let k=k0;k<=k1+1;k++){const dx=cosB[k],dz=sinB[k];let t0=0,t1=1e9;
+   if(Math.abs(dx)<1e-12){if(cx<x0||cx>x1)t0=2e9;}else{let a=(x0-cx)/dx,b=(x1-cx)/dx;if(a>b){const t=a;a=b;b=t;}if(a>t0)t0=a;if(b<t1)t1=b;}
+   if(Math.abs(dz)<1e-12){if(cz<z0||cz>z1)t0=2e9;}else{let a=(z0-cz)/dz,b=(z1-cz)/dz;if(a>b){const t=a;a=b;b=t;}if(a>t0)t0=a;if(b<t1)t1=b;}
+   const cin=t0<=t1?t0:-1,cout=t0<=t1?t1:-1;
+   if(k>k0&&pin>=0&&cin>=0)pon(Math.max(pout,cout),1,k-1,dh>0?Math.atan2(dh,Math.max(pin,cin)):Math.atan2(dh,Math.min(pout,cout)),-1,Math.min(pin,cin));
+   pin=cin;pout=cout;}};
+ {const lo=(i,j)=>i>=0&&j>=0&&i<W&&j<H&&lote[j*W+i]>=0;
+  for(let iz=Math.max(0,gz-r);iz<=Math.min(H-1,gz+r);iz++){let i0=-1,hm=Infinity;for(let ix=Math.max(0,gx-r);ix<=Math.min(W-1,gx+r)+1;ix++){if(ix<=Math.min(W-1,gx+r)&&lo(ix,iz)){if(i0<0){i0=ix;hm=Infinity;}hm=Math.min(hm,alto[iz*W+ix]);continue;}if(i0>=0&&ix-i0>1)tira(i0*CELL,iz*CELL,ix*CELL,(iz+1)*CELL,hm);i0=-1;}}
+  for(let ix=Math.max(0,gx-r);ix<=Math.min(W-1,gx+r);ix++){let j0=-1,hm=Infinity;for(let iz=Math.max(0,gz-r);iz<=Math.min(H-1,gz+r)+1;iz++){if(iz<=Math.min(H-1,gz+r)&&lo(ix,iz)){if(j0<0){j0=iz;hm=Infinity;}hm=Math.min(hm,alto[iz*W+ix]);continue;}if(j0>=0&&iz-j0>1)tira(ix*CELL,j0*CELL,(ix+1)*CELL,iz*CELL,hm);j0=-1;}}}
  // (orden por balde —y en el balde, lo que se ve antes que lo que tapa—: conteo)
  const cnt=new Int32Array(NK*2+1);for(let k=0;k<n;k++)cnt[eK[k]+1]++;for(let k=1;k<cnt.length;k++)cnt[k]+=cnt[k-1];const ord=new Int32Array(n);for(let k=0;k<n;k++)ord[cnt[eK[k]]++]=k;
  const vista=new Uint8Array(W*H),suelo=new Uint8Array(W*H),hist=new Array(NB);/* (hist: por rumbo, cómo sube el horizonte con la distancia —[t, elevación, …]—: para lo de afuera de la grilla) */
