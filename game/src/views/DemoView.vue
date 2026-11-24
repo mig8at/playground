@@ -208,7 +208,7 @@ if(world){scene.remove(world.group);world.dispose();barrios?.dispose();casas?.di
  // (el recuadro de la pared que se pinta —lib/recuadro3d.js; 2026-11-24, Miguel: «cuando paso por una pared, quiero ver un
  // recuadro donde podré hacer pixel art»—; una pared de adentro que da a otra zona del mismo departamento abierto no es pared)
  const todasLasParedes=paredesDeLaCiudad(plan);paredes=todasLasParedes;paredFija=paredBajo=null;cajasLotes=plan.lots.flatMap(L=>L.levels?.length?(L.parts||[]).map(p=>({id:L.id,x0:p.x,x1:p.x+p.w,z0:p.y,z1:p.y+p.h,y1:L.floors*3+(world.lots.get(L.id)?.raise||0)+.6})):[]);recuadro?.dispose();recuadro=createRecuadro(todasLasParedes,{abierta:w=>{if(w.clase!=='interior')return false;const L=plan.lots[w.lote],lv=L?.levels?.[w.nivel],q=lv?.rooms.find(r=>r.id===w.cuarto);if(!q||q.unit==null)return false;
-  const x=w.c.x-w.n[0]*.3,z=w.c.z-w.n[1]*.3;return lv.rooms.some(r=>r!==q&&r.unit===q.unit&&r.abierto&&q.abierto&&x>r.x&&x<r.x+r.w&&z>r.y&&z<r.y+r.h);}});world.group.add(recuadro.group);pared.value=null;
+  const x=w.c.x-w.n[0]*.3,z=w.c.z-w.n[1]*.3;return lv.rooms.some(r=>r!==q&&r.unit===q.unit&&r.abierto&&q.abierto&&x>r.x&&x<r.x+r.w&&z>r.y&&z<r.y+r.h);}});world.group.add(recuadro.group);pared.value=null;/* (la proyección de la cuadrícula: se viste lo que ya hay; lo que se arme después, al pintar) */requestAnimationFrame(()=>recuadro?.vestir(scene));
  grafitis?.dispose();grafitis=null;{const s0=seed.value,t0=team.value,W=world;sincronizar(s0,t0,todasLasParedes).then(r=>{if(world!==W||seed.value!==s0||team.value!==t0)return;grafitis?.dispose();if(grafitis)W.group.remove(grafitis.group);grafitis=createGrafitis(plan,r.vigentes);W.group.add(grafitis.group);});}
  casas=createCasas(PRUEBA?{...plan,isla:{...plan.isla,casas:[]}}:plan,{nature,nature2,rampaEn:island.rampaEn});world.group.add(casas.group);lap('casas');
  // Las casas armadas (vivienda3d.js): se entra, se sube y se ve por las ventanas.
@@ -597,9 +597,9 @@ function puedeVer(o,d){const dentro=cajasLotes.find(c=>o.x>c.x0&&o.x<c.x1&&o.z>c
  return (w,t)=>{if(w.clase!=='exterior')return false;for(const c of cajasLotes){const e=cajaCorta(c,o,d);if(e!=null&&e<t-(c.id===w.lote?.4:.05))return false;}return true;};}
 function senalarRaton(e){if(!pintando.value||!recuadro||!camera)return;const r=renderer.domElement.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);
  rayoRaton.setFromCamera(ndc,camera);const o=rayoRaton.ray.origin,d=rayoRaton.ray.direction,h=porRayo(paredes,o,d,puedeVer(o,d));paredBajo=h?.w||null;
- const w=paredFija||paredBajo,P=w?recuadro.senalar(w,h&&h.w===w?h.u:null,h&&h.w===w?h.y:null):(recuadro.ocultar(),null);
+ const w=paredFija||paredBajo;if(w&&w!==recuadro.actual)recuadro.vestir(scene);const P=w?recuadro.senalar(w,h&&h.w===w?h.u:null,h&&h.w===w?h.y:null):(recuadro.ocultar(),null);/* (la cuadrícula va proyectada sobre la pared misma —recuadro3d.js—) */
  pared.value=w?{id:w.id,...textoPared(w,P,w===paredFija)}:null;}
-function setPintando(v){pintando.value=v;paredFija=paredBajo=null;if(v){controls?.unlock();}else{recuadro?.ocultar();pared.value=null;}}
+function setPintando(v){pintando.value=v;paredFija=paredBajo=null;if(v){controls?.unlock();recuadro?.vestir(scene);}else{recuadro?.ocultar();pared.value=null;}}
 // (sin el puntero capturado se mira arrastrando con el clic apretado —2026-10-18, Miguel lo probó sin clic y prefirió
 // volver a esto—)
 function onMove(e){if(!drag&&!locked.value&&pintando.value&&e.target===renderer?.domElement)senalarRaton(e);if(!drag||locked.value)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>3)drag.moved=true;drag.x=e.clientX;drag.y=e.clientY;

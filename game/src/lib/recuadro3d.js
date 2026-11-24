@@ -3,8 +3,7 @@
 // yo pase el ratón: así puede seleccionar dónde quiere hacer algo en vez de acercarse» —el modo pintar: porRayo—). Al caminar frente a una pared pintable —engine/muros.js paredesPintables: sin ventanas ni puertas, con su
 // número de 10 cifras—, sobre ella aparece su lienzo: un marco verde del tamaño exacto de la grilla (engine/grafiti.js lienzoDe,
 // píxeles de GRAFITI.px) y, adentro, la cuadrícula tenue de sus píxeles; abajo, en la pantalla, qué pared es y cuánto mide.
-// Sólo la más cercana que el jugador tiene delante, a RECUADRO.lejos m o menos, a su altura y mirándola. Puro en lo que elige
-// (elegirPared); el 3D, una malla que se mueve y se escala —no se arma una por pared—.
+// Puro en lo que elige (elegirPared, porRayo); el 3D, una proyección sobre los materiales del muro (ver «la cuadrícula proyectada»).
 import * as THREE from 'three';
 import {GRAFITI,lienzoDe,pixelEn} from '../engine/grafiti.js';
 
@@ -42,35 +41,66 @@ export function porRayo(paredes,o,d,puede=null){let mejor=null;
 export function lienzoVisible(w){const L=lienzoDe(w),z=(w.huecos||[]).filter(h=>h.clase==='zocalo').reduce((a,h)=>Math.max(a,h.y1),0);
  const y0=L.dy+Math.ceil(Math.max(0,z-L.dy)/L.px-1e-6)*L.px,y1=L.dy+L.rows*L.px;return {u0:L.du,u1:L.du+L.cols*L.px,y0,y1,cols:L.cols,rows:Math.round((y1-y0)/L.px),px:L.px};}
 
-export function createRecuadro(paredes,{abierta=null}={}){const M=indiceParedes(paredes),group=new THREE.Group();group.name='recuadro';group.visible=false;
- const own=[],col=new THREE.Color(RECUADRO.color);
- // (el marco: cuatro listones; la cuadrícula: un plano con una textura de una celda de RECUADRO.cada píxeles, repetida)
- const mm=new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.95,depthWrite:false,fog:false});own.push(mm);
- const caja=new THREE.BoxGeometry(1,1,.01);own.push(caja);const lados=[0,1,2,3].map(()=>{const m=new THREE.Mesh(caja,mm);m.renderOrder=3;group.add(m);return m;});
- const cv=document.createElement('canvas'),N=RECUADRO.cada*8;cv.width=cv.height=N;const g=cv.getContext('2d');g.clearRect(0,0,N,N);
- g.fillStyle='rgba(24,160,106,.10)';g.fillRect(0,0,N,N);g.fillStyle='rgba(24,160,106,.28)';for(let k=0;k<RECUADRO.cada;k++){g.fillRect(k*8,0,1,N);g.fillRect(0,k*8,N,1);}
- g.fillStyle='rgba(24,160,106,.55)';g.fillRect(0,0,2,N);g.fillRect(0,0,N,2);
- const tex=new THREE.CanvasTexture(cv);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.magFilter=THREE.NearestFilter;tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=8;own.push(tex);
- const pm=new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,fog:false,polygonOffset:true,polygonOffsetFactor:-2});own.push(pm);
- const plano=new THREE.Mesh(new THREE.PlaneGeometry(1,1),pm);plano.renderOrder=2;own.push(plano.geometry);group.add(plano);
- // (el píxel bajo el ratón: un cuadrito blanco con borde, del tamaño de un píxel del lienzo)
- const cm=new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.85,depthWrite:false,fog:false});own.push(cm);
- const cuadro=new THREE.Mesh(new THREE.PlaneGeometry(1,1),cm);cuadro.renderOrder=4;cuadro.position.z=.004;cuadro.visible=false;own.push(cuadro.geometry);group.add(cuadro);
+// LA CUADRÍCULA PROYECTADA SOBRE LA PARED (2026-11-24, Miguel, al ver la lámina flotando 8 cm delante del muro: «debería estar
+// sobre la pared, e incluso adaptarse a la forma por si tiene algún relieve, pero sin alterar la grilla: debe ser plana para luego
+// guardarla como imagen»; y «sí, hazlo así, incluyendo las molduras»). No hay lámina: a los materiales del mundo se les suma un
+// cálculo (onBeforeCompile) que, en cada punto de la superficie de verdad —el muro, la banda, una moldura—, mide dónde cae sobre el
+// PLANO del lienzo y ahí dibuja la grilla, el marco y el píxel señalado, como pintura con plantilla. La grilla sigue siendo la plana
+// de engine/grafiti.js (cols × rows de GRAFITI.px): el relieve sólo cambia cómo se ve. Toma la luz y las sombras del muro.
+// Qué superficie la recibe: la que está dentro del rectángulo del lienzo, a PROYECCION.atras m detrás o PROYECCION.adelante m delante
+// de la cara del muro (lo que sale una cornisa), y que mira como el muro (coseno de su normal con la del muro, PROYECCION.mira o más).
+export const PROYECCION={atras:.08,adelante:.32,mira:.5};
+const U={uLienzoOn:{value:0},uLienzoO:{value:new THREE.Vector3()},uLienzoT:{value:new THREE.Vector3(1,0,0)},uLienzoN:{value:new THREE.Vector3(0,0,1)},
+ uLienzoTam:{value:new THREE.Vector4(1,1,GRAFITI.px,0)},uLienzoPix:{value:new THREE.Vector2(-1,-1)},uLienzoColor:{value:new THREE.Color(RECUADRO.color)}};
+const VERT_PARS='varying vec3 vLienzoPos;\n',VERT=`
+ {vec4 lpW=vec4(transformed,1.0);
+  #ifdef USE_BATCHING
+  lpW=batchingMatrix*lpW;
+  #endif
+  #ifdef USE_INSTANCING
+  lpW=instanceMatrix*lpW;
+  #endif
+  vLienzoPos=(modelMatrix*lpW).xyz;}`;
+const FRAG_PARS=`varying vec3 vLienzoPos;uniform float uLienzoOn;uniform vec3 uLienzoO,uLienzoT,uLienzoN;uniform vec4 uLienzoTam;uniform vec2 uLienzoPix;uniform vec3 uLienzoColor;
+vec4 lienzoEn(){if(uLienzoOn<.5)return vec4(0.);vec3 q=vLienzoPos-uLienzoO;float lu=dot(q,uLienzoT),ly=q.y,ld=dot(q,uLienzoN)-uLienzoTam.w;
+ if(ld<-${PROYECCION.atras.toFixed(3)}||ld>${PROYECCION.adelante.toFixed(3)})return vec4(0.);
+ vec3 nf=normalize(cross(dFdx(vLienzoPos),dFdy(vLienzoPos)));if(abs(dot(nf,uLienzoN))<${PROYECCION.mira.toFixed(2)})return vec4(0.);
+ float W=uLienzoTam.x,H=uLienzoTam.y,px=uLienzoTam.z,k=${RECUADRO.marco.toFixed(3)};
+ if(lu<-k||lu>W+k||ly<-k||ly>H+k)return vec4(0.);
+ if(lu<0.||lu>W||ly<0.||ly>H)return vec4(uLienzoColor,.95);
+ vec2 g=vec2(lu,ly)/px,fw=max(fwidth(g),vec2(1e-4)),d=min(fract(g),1.-fract(g))/fw;float fino=1.-clamp(min(d.x,d.y),0.,1.);
+ vec2 g10=g/${RECUADRO.cada.toFixed(1)},fw10=max(fwidth(g10),vec2(1e-4)),d10=min(fract(g10),1.-fract(g10))/fw10;float grueso=1.-clamp(min(d10.x,d10.y)-.5,0.,1.);
+ if(floor(g.x)==uLienzoPix.x&&floor(g.y)==uLienzoPix.y)return vec4(1.,1.,1.,.85);
+ /* (las líneas finas se apagan de lejos, cuando un píxel mide menos de 3 de pantalla: si no, la grilla se vuelve un velo) */
+ float lejos=clamp((1./max(fw.x,fw.y)-1.5)/3.,0.,1.);
+ return vec4(uLienzoColor,max(.12,max(grueso*.7,fino*.5*lejos)));}
+`;
+function vestirMaterial(m){if(!m||m.userData.lienzo||m.transparent||!(m.isMeshStandardMaterial||m.isMeshLambertMaterial||m.isMeshPhongMaterial))return false;
+ const prev=m.onBeforeCompile,prevKey=m.customProgramCacheKey;m.userData.lienzo=true;
+ m.onBeforeCompile=function(sh,r){prev?.call(this,sh,r);Object.assign(sh.uniforms,U);
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\n'+VERT_PARS).replace('#include <project_vertex>','#include <project_vertex>'+VERT);
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n'+FRAG_PARS)
+   .replace('#include <color_fragment>','#include <color_fragment>\n vec4 lienzoC=lienzoEn();diffuseColor.rgb=mix(diffuseColor.rgb,lienzoC.rgb,lienzoC.a);')
+   .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=lienzoC.rgb*lienzoC.a*.35;');};
+ m.customProgramCacheKey=function(){return (prevKey?prevKey.call(this):'')+'|lienzo';};m.needsUpdate=true;return true;}
+
+export function createRecuadro(paredes,{abierta=null}={}){const M=indiceParedes(paredes),group=new THREE.Group();group.name='recuadro';
  let actual=null;
- const mostrar=w=>{if(w!==actual)cuadro.visible=false;if(w===actual)return;actual=w;group.visible=!!w;if(!w)return;const V=lienzoVisible(w),an=V.u1-V.u0,al=V.y1-V.y0,uc=(V.u0+V.u1)/2-w.ancho/2,yc=w.y0+(V.y0+V.y1)/2;
-  const ry=Math.atan2(w.n[0],w.n[1]),tx=Math.cos(ry),tz=-Math.sin(ry),s=w.sale+.012;
-  group.position.set(w.c.x+tx*uc+w.n[0]*s,yc,w.c.z+tz*uc+w.n[1]*s);group.rotation.set(0,ry,0);
-  plano.scale.set(an,al,1);tex.repeat.set(V.cols/RECUADRO.cada,V.rows/RECUADRO.cada);tex.offset.set(0,0);
-  const k=RECUADRO.marco;lados[0].scale.set(an+2*k,k,1);lados[0].position.set(0,al/2+k/2,0);lados[1].scale.set(an+2*k,k,1);lados[1].position.set(0,-al/2-k/2,0);
-  lados[2].scale.set(k,al,1);lados[2].position.set(-an/2-k/2,0,0);lados[3].scale.set(k,al,1);lados[3].position.set(an/2+k/2,0,0);};
- // update: la pared de este momento (o null); devuelve la que se muestra, para el letrero
+ // vestir(raíz): les suma la proyección a los materiales que todavía no la tienen (los del mundo se arman de a poco: se llama al
+ // entrar al modo pintar y al cambiar de pared). Devuelve cuántos vistió.
+ const vestir=raiz=>{let n=0;raiz?.traverse(o=>{if(!o.isMesh&&!o.isBatchedMesh&&!o.isInstancedMesh)return;for(const m of Array.isArray(o.material)?o.material:[o.material])if(vestirMaterial(m))n++;});return n;};
+ const mostrar=w=>{if(w===actual)return;actual=w;U.uLienzoOn.value=w?1:0;U.uLienzoPix.value.set(-1,-1);if(!w)return;
+  const V=lienzoVisible(w),ry=Math.atan2(w.n[0],w.n[1]),tx=Math.cos(ry),tz=-Math.sin(ry),k=V.u0-w.ancho/2;
+  U.uLienzoO.value.set(w.c.x+tx*k,w.y0+V.y0,w.c.z+tz*k);U.uLienzoT.value.set(tx,0,tz);U.uLienzoN.value.set(w.n[0],0,w.n[1]);
+  /* (w: dónde está la cara del muro, desde la línea de la pared: la de un cuarto, a medio tabique —w.sale—; la de afuera, en la línea) */
+  U.uLienzoTam.value.set(V.u1-V.u0,V.y1-V.y0,V.px,w.clase==='interior'?w.sale:0);};
  const update=(x,z,pies,fx,fz)=>{mostrar(elegirPared(M,x,z,pies,fx,fz,abierta));return actual;};
- // senalar: la pared w y, en ella, el punto (u, y) en metros —el del ratón—: se muestra su lienzo y el píxel de ese punto.
+ // senalar: la pared w y, en ella, el punto (u, y) en metros —el del ratón—: se proyecta su lienzo y se marca el píxel de ese punto.
  // Devuelve el píxel {c, f} de la grilla de la pared (engine/grafiti.js) o null.
- const senalar=(w,u=null,y=null)=>{mostrar(w);if(!w||u==null){cuadro.visible=false;return null;}const L=lienzoDe(w),P=pixelEn(w,u,y);if(!P){cuadro.visible=false;return null;}
-  const V=lienzoVisible(w),cu=L.du+(P.c+.5)*L.px,cy=L.dy+(L.rows-1-P.f+.5)*L.px;if(cy<V.y0){cuadro.visible=false;return null;}
-  const uc=(V.u0+V.u1)/2,yc=(V.y0+V.y1)/2;cuadro.position.set(cu-uc,cy-yc,.004);cuadro.scale.set(L.px,L.px,1);cuadro.visible=true;return P;};
- return {group,update,senalar,ocultar:()=>mostrar(null),get actual(){return actual;},dispose(){for(const o of own)o.dispose?.();}};}
+ const senalar=(w,u=null,y=null)=>{mostrar(w);if(!w||u==null){U.uLienzoPix.value.set(-1,-1);return null;}const L=lienzoDe(w),P=pixelEn(w,u,y);if(!P){U.uLienzoPix.value.set(-1,-1);return null;}
+  const V=lienzoVisible(w),fila=L.rows-1-P.f-Math.round((V.y0-L.dy)/L.px);if(fila<0){U.uLienzoPix.value.set(-1,-1);return null;}
+  U.uLienzoPix.value.set(P.c,fila);return P;};
+ return {group,update,senalar,vestir,ocultar:()=>mostrar(null),get actual(){return actual;},uniforms:U,dispose(){U.uLienzoOn.value=0;}};}
 
 // El letrero de una pared: qué es, cuánto mide y su grilla.
 export function textoPared(w,P=null,fija=false){if(!w)return null;const V=lienzoVisible(w),m=v=>v.toFixed(1).replace('.',',');
