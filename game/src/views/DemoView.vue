@@ -45,7 +45,7 @@ import {entregaDe,entregaCasa} from '../engine/entrega.js';
 import {sitiosDe,aparecerEn} from '../engine/aparecer.js';
 import {createGrafitis,createMapaPintable,texturaMural} from '../lib/grafitis3d.js';
 import {createRecuadro,textoPared,porRayo} from '../lib/recuadro3d.js';
-import {estadoDePared,validarDiseno,lienzoDeDiseno,partirDiseno,componerDiseno} from '../engine/murales.js';
+import {estadoDePared,validarDiseno,lienzoDeDiseno,lienzoDesplegado,partirDiseno,componerDiseno} from '../engine/murales.js';
 import EditorMural from '../components/EditorMural.vue';
 import {usuarioActual,leerMurales,accionMural} from '../lib/pinturaGuardada.js';
 import {claveCiudad} from '../engine/grafiti.js';
@@ -617,7 +617,9 @@ let avisoSel='';
 function elegir(w,suma){avisoSel='';if(!w){if(!suma)seleccion=[];}else if(suma){const ya=seleccion.includes(w),nueva=ya?seleccion.filter(x=>x!==w):[...seleccion,w];const v=validarDiseno(nueva);if(nueva.length&&!v.ok){avisoSel=v.razon;}else seleccion=nueva;}
  else{const d=miDisenoDe(w.numero);seleccion=d?d.paredes.map(paredPorNumero).filter(Boolean):[w];}seleccionN.value=seleccion.length;zonaSel=null;}
 let zonaSel=null;const zonaDeSel=()=>zonaSel||(zonaSel=seleccion.length>1?{...lienzoDeDiseno(plan,seleccion),pared:seleccion[0]}:recuadro.zonaDe(seleccion[0]));
-async function abrirEditor(){if(!seleccion.length||editor.value)return;const ws=seleccion.slice(),ns=ws.map(w=>w.numero),Z=lienzoDeDiseno(plan,ws);
+async function abrirEditor(){if(!seleccion.length||editor.value)return;const ws=seleccion.slice(),ns=ws.map(w=>w.numero);
+ // (afuera, el edificio desarmado —engine/murales.js lienzoDesplegado: todas sus fachadas, lo elegido para pintar y lo demás atenuado—; adentro, la pared sola)
+ const Z=ws[0].clase==='exterior'?lienzoDesplegado(plan,ws,pintado):lienzoDeDiseno(plan,ws);
  let d=(murales.mios||[]).find(d=>d.paredes.length===ns.length&&ns.every(n=>d.paredes.includes(n)));
  if(!d){const r=await accionMural(seed.value,team.value,yo,{accion:'crear',titulo:'Mural',paredes:ns});
   if(!r.ok){const c=r.conflictos?.[0];avisoSel=c?(c.razon==='reservada'?`Una pared la está usando ${c.usuario}`:`Una pared está protegida hasta el ${fecha(new Date(c.hasta))}`):r.razon;actualizarLetrero();return;}
@@ -662,13 +664,22 @@ function entrarEdificio(lote){const L=plan.lots[lote];if(!L?.parts?.length||edif
  orbita={cx,cy:alto/2,cz,yaw,pitch:.32,dist:Math.min(ORBITA.max,r*1.7),antes:{pos:camera.position.clone(),quat:camera.quaternion.clone()}};
  const esconder=[island?.group,barrios?.group,casas?.group,viviendas?.group,planoVista?.group,traffic?.group,crowd?.group,folk?.group,animals?.group,avatar?.holder].filter(Boolean);
  // (y las mallas sueltas de otros edificios —los públicos, techos, aleros— que no pasan por setVisibles: las que caen lejos del lote)
- {const caja=new THREE.Box3(new THREE.Vector3(Math.min(...xs)-1.5,-5,Math.min(...zs)-1.5),new THREE.Vector3(Math.max(...xs)+1.5,alto+12,Math.max(...zs)+1.5)),bb=new THREE.Box3(),BG=world.buildings?.group;
-  world.group.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||o.isBatchedMesh||!o.visible)return;let p=o;while(p&&p!==world.group){if(p===BG||p===grafitis?.group||p===recuadro?.group||/^suelo/.test(p.name||''))return;p=p.parent;}
-   bb.setFromObject(o);if(!bb.isEmpty()&&!bb.intersectsBox(caja))esconder.push(o);});}
+ // (2026-11-24, Miguel: «esconde también los restos de los vecinos… que parezca sólo el edificio»): una malla suelta se queda sólo si
+ // entra ENTERA en el terreno del edificio, con 2 m de margen —el alero, la escalinata—; las de instancias —balcones, aleros, hojas de
+ // otras partes de la ciudad— se recortan instancia por instancia: la que cae sobre otro lote o lejos, a escala cero (y vuelve al salir);
+ // las de lotes —árboles, cajas de lejos— que no son del edificio, enteras; los interiores ya armados, también)
+ {const bb=new THREE.Box3(),cc=new THREE.Vector3(),BG=world.buildings?.group,en=(P,x,z,m)=>P.some(p=>x>p.x-m&&x<p.x+p.w+m&&z>p.y-m&&z<p.y+p.h+m),otros=plan.lots.filter(o=>o!==L&&o.parts?.length);
+  const caja=new THREE.Box3(new THREE.Vector3(Math.min(...xs)-2,-6,Math.min(...zs)-2),new THREE.Vector3(Math.max(...xs)+2,alto+14,Math.max(...zs)+2)),m4=new THREE.Matrix4(),cero=new THREE.Matrix4().makeScale(0,0,0),pos=new THREE.Vector3();
+  const delEdificio=(x,z)=>en(L.parts,x,z,2)&&!otros.some(q=>en(q.parts,x,z,0));orbita.instancias=[];
+  if(indoor?.group)esconder.push(indoor.group);
+  world.group.traverse(o=>{if(!(o.isMesh||o.isInstancedMesh||o.isBatchedMesh)||!o.visible)return;let p=o;while(p&&p!==world.group){if(p===BG&&!o.isInstancedMesh)return;/* (las hojas de puerta de la ciudad —instancias dentro de los edificios— sí se recortan) */if(p===grafitis?.group||p===recuadro?.group||/^suelo/.test(p.name||''))return;if(p.name==='interiores'){esconder.push(o);return;}p=p.parent;}
+   if(o.isInstancedMesh){let n=0;for(let k=0;k<o.count;k++){o.getMatrixAt(k,m4);pos.setFromMatrixPosition(m4);pos.applyMatrix4(o.matrixWorld);if(!delEdificio(pos.x,pos.z)){orbita.instancias.push([o,k,m4.clone()]);o.setMatrixAt(k,cero);n++;}}if(n)o.instanceMatrix.needsUpdate=true;return;}
+   if(o.isBatchedMesh){esconder.push(o);return;}
+   bb.setFromObject(o);if(bb.isEmpty())return;bb.getCenter(cc);if(!caja.containsBox(bb)||!delEdificio(cc.x,cc.z))esconder.push(o);});}
  orbita.escondidos=esconder.map(g=>[g,g.visible]);for(const g of esconder)g.visible=false;
  world.buildings.setVisibles(new Set([lote]));world.setVisiblesCortinas?.(new Set([lote]));visKey='edificio';
  edificio.value={lote,nombre:L.bname||L.name||'Edificio'};if(!pintando.value)setPintando(true);controls?.unlock();recuadro?.vestir(scene);}
-function salirEdificio(){if(!edificio.value)return;for(const [g,v] of orbita.escondidos)g.visible=v;camera.position.copy(orbita.antes.pos);camera.quaternion.copy(orbita.antes.quat);euler.setFromQuaternion(camera.quaternion,'YXZ');
+function salirEdificio(){if(!edificio.value)return;for(const [g,v] of orbita.escondidos)g.visible=v;{const tocadas=new Set();for(const [o,k,m] of orbita.instancias||[]){o.setMatrixAt(k,m);tocadas.add(o);}for(const o of tocadas)o.instanceMatrix.needsUpdate=true;}camera.position.copy(orbita.antes.pos);camera.quaternion.copy(orbita.antes.quat);euler.setFromQuaternion(camera.quaternion,'YXZ');
  edificio.value=null;orbita=null;visKey='';world.buildings.setVisibles(null);world.setVisiblesCortinas?.(null);}
 function pasoEdificio(){const o=orbita;if(!o)return;const cp=Math.cos(o.pitch);camera.position.set(o.cx+Math.sin(o.yaw)*cp*o.dist,o.cy+Math.sin(o.pitch)*o.dist,o.cz+Math.cos(o.yaw)*cp*o.dist);camera.lookAt(o.cx,o.cy,o.cz);}
 function ruedaEdificio(e){if(!edificio.value||editor.value)return;e.preventDefault();orbita.dist=Math.max(ORBITA.min,Math.min(ORBITA.max,orbita.dist*(e.deltaY>0?1.12:1/1.12)));}

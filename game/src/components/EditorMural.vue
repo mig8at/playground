@@ -4,7 +4,7 @@
    diseño —engine/murales.js lienzoDeDiseno: sus paredes juntas, las ventanas y lo que no se eligió como zonas que no se pintan— en
    grande, con sus herramientas:
      · lápiz (L), borrador (E), balde (G), gotero (I, o clic derecho) y mano (H, o la barra espaciadora apretada); el pincel de 1, 2 o 3
-       píxeles ([ y ]); la paleta de 15 colores (los números 1–9 eligen los primeros);
+       píxeles ([ y ]); la paleta de 15 colores (los números 1–8 eligen los primeros; el 9 muestra todo el edificio y el 0 vuelve a lo elegido);
      · la rueda acerca y aleja hacia el ratón; arrastrar con la mano, con la rueda apretada o con espacio mueve el lienzo;
      · deshacer y rehacer (Ctrl+Z, Ctrl+Mayús+Z o Ctrl+Y), por trazo, hasta HISTORIA pasos;
      · se guarda solo —el borrador, a los AUTOGUARDA ms de dejar de pintar—; «Guardar y salir» vuelve a la ciudad, donde el borrador se ve
@@ -23,57 +23,74 @@ const titulo=ref(props.titulo||''),herramienta=ref('lapiz'),color=ref(1),pincel=
 const lienzo=ref(null),caja=ref(null);let ctx=null,escala=8,ox=0,oy=0,ancho=0,alto=0,espacio=false;
 const atras=[],adelante=[];let trazo=null,arrastre=null,reloj=null;
 
-// (el dibujo: el fondo, la pared —clara—, lo que no se pinta —rayado—, lo pintado, la grilla y el píxel bajo el ratón)
-function dibujar(){if(!ctx)return;const c=ctx,dpr=window.devicePixelRatio||1;c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle='#1b1e22';c.fillRect(0,0,ancho,alto);
- const s=escala,x0=Math.max(0,Math.floor(-ox/s)),y0=Math.max(0,Math.floor(-oy/s)),x1=Math.min(cols,Math.ceil((ancho-ox)/s)),y1=Math.min(rows,Math.ceil((alto-oy)/s));
- for(let f=y0;f<y1;f++)for(let k=x0;k<x1;k++){const i=f*cols+k,X=ox+k*s,Y=oy+f*s;
-  if(!Z.mascara[i]){c.fillStyle=((k+f)&1)?'#3a3f45':'#33383e';c.fillRect(X,Y,s,s);continue;}
-  const v=g.d[i];c.fillStyle=v?PALETA[v]:(((k>>1)+(f>>1))&1?'#e9e4d8':'#e2ddd0');c.fillRect(X,Y,Math.ceil(s),Math.ceil(s));}
- if(grilla.value&&s>=6){c.beginPath();for(let k=x0;k<=x1;k++){if(k%10===0)continue;c.moveTo(Math.round(ox+k*s)+.5,oy+y0*s);c.lineTo(Math.round(ox+k*s)+.5,oy+y1*s);}
+// (LO QUE SE VE, en una imagen de un píxel por celda —buffer— que se dibuja escalada y sin suavizar: el edificio desarmado tiene cientos de
+// miles de celdas —engine/murales.js lienzoDesplegado—. Por celda, según el contexto: nada; hueco —ventana, puerta, lo que no se pinta—,
+// oscuro; pared de otro, atenuada con lo que tenga publicado; lo elegido, claro o con su color. Al pintar se cambian sólo esas celdas)
+const hex=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+const RGB=PALETA.map(c=>c?hex(c):null),CTX=Z.contexto||null,FONDO=Z.fondo||null,CARAS=Z.caras||[];
+const buffer=document.createElement('canvas');buffer.width=cols;buffer.height=rows;const bctx=buffer.getContext('2d'),img=bctx.createImageData(cols,rows);
+function rgbDe(i){const k=i%cols,f=(i/cols)|0,t=CTX?CTX[i]:(Z.mascara[i]?3:1);
+ if(t===0)return null;if(t===1)return ((k+f)&1)?[58,63,69]:[51,56,62];
+ if(t===2){const v=FONDO?.[i],b=v?RGB[v]:[196,190,178];return [b[0]*.42+66,b[1]*.42+68,b[2]*.42+72];}
+ const v=g.d[i];return v?RGB[v]:(((k>>1)+(f>>1))&1?[233,228,216]:[226,221,208]);}
+function armarBuffer(){const D=img.data;for(let i=0;i<cols*rows;i++){const c=rgbDe(i),o=i*4;if(!c){D[o+3]=0;continue;}D[o]=c[0];D[o+1]=c[1];D[o+2]=c[2];D[o+3]=255;}bctx.putImageData(img,0,0);}
+const sucios=new Set();
+function limpiar(){for(const i of sucios){const c=rgbDe(i),k=i%cols,f=(i/cols)|0;if(!c){bctx.clearRect(k,f,1,1);continue;}bctx.fillStyle=`rgb(${c[0]},${c[1]},${c[2]})`;bctx.fillRect(k,f,1,1);}sucios.clear();}
+// (lo elegido: el rectángulo que cubre sus partes —ahí va la grilla y el encuadre—)
+const EB=Z.partes?.length?{c0:Math.min(...Z.partes.map(p=>p.c0)),c1:Math.max(...Z.partes.map(p=>p.c0+p.cols)),f0:Math.min(...Z.partes.map(p=>p.f0)),f1:Math.max(...Z.partes.map(p=>p.f0+p.rows))}:{c0:0,c1:cols,f0:0,f1:rows};
+function dibujar(){if(!ctx)return;const c=ctx,dpr=window.devicePixelRatio||1;c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle='#1b1e22';c.fillRect(0,0,ancho,alto);limpiar();
+ const s=escala;c.imageSmoothingEnabled=false;c.drawImage(buffer,ox,oy,cols*s,rows*s);
+ // (la grilla, sólo sobre lo elegido y lo que se ve)
+ const x0=Math.max(EB.c0,Math.floor(-ox/s)),y0=Math.max(EB.f0,Math.floor(-oy/s)),x1=Math.min(EB.c1,Math.ceil((ancho-ox)/s)),y1=Math.min(EB.f1,Math.ceil((alto-oy)/s));
+ if(grilla.value&&s>=6&&x1>x0&&y1>y0){c.beginPath();for(let k=x0;k<=x1;k++){if(k%10===0)continue;c.moveTo(Math.round(ox+k*s)+.5,oy+y0*s);c.lineTo(Math.round(ox+k*s)+.5,oy+y1*s);}
   for(let f=y0;f<=y1;f++){if(f%10===0)continue;c.moveTo(ox+x0*s,Math.round(oy+f*s)+.5);c.lineTo(ox+x1*s,Math.round(oy+f*s)+.5);}c.strokeStyle='rgba(0,0,0,.12)';c.lineWidth=1;c.stroke();}
- if(grilla.value&&s>=2){c.beginPath();for(let k=Math.ceil(x0/10)*10;k<=x1;k+=10){c.moveTo(Math.round(ox+k*s)+.5,oy+y0*s);c.lineTo(Math.round(ox+k*s)+.5,oy+y1*s);}
+ if(grilla.value&&s>=2&&x1>x0&&y1>y0){c.beginPath();for(let k=Math.ceil(x0/10)*10;k<=x1;k+=10){c.moveTo(Math.round(ox+k*s)+.5,oy+y0*s);c.lineTo(Math.round(ox+k*s)+.5,oy+y1*s);}
   for(let f=Math.ceil(y0/10)*10;f<=y1;f+=10){c.moveTo(ox+x0*s,Math.round(oy+f*s)+.5);c.lineTo(ox+x1*s,Math.round(oy+f*s)+.5);}c.strokeStyle='rgba(24,160,106,.55)';c.stroke();}
- c.strokeStyle='#18a06a';c.lineWidth=2;c.strokeRect(ox-1,oy-1,cols*s+2,rows*s+2);
+ // (el nombre de cada fachada, encima; y el borde de lo elegido)
+ c.font='600 12px system-ui';c.fillStyle='#9fb1a8';for(const F of CARAS)if(F.cols*s>60)c.fillText(F.nombre,ox+F.c0*s,oy+F.f0*s-8);
+ c.strokeStyle='#18a06a';c.lineWidth=2;c.strokeRect(ox+EB.c0*s-1,oy+EB.f0*s-1,(EB.c1-EB.c0)*s+2,(EB.f1-EB.f0)*s+2);
  const p=cursor.value;if(p){const n=herramienta.value==='lapiz'||herramienta.value==='borrador'?pincel.value:1,a=Math.floor((n-1)/2);c.strokeStyle='#fff';c.lineWidth=1.5;c.strokeRect(ox+(p.c-a)*s+.5,oy+(p.f-a)*s+.5,n*s-1,n*s-1);}}
-function ajustar(){const r=caja.value.getBoundingClientRect(),dpr=window.devicePixelRatio||1;ancho=r.width;alto=r.height;lienzo.value.width=Math.round(ancho*dpr);lienzo.value.height=Math.round(alto*dpr);lienzo.value.style.width=ancho+'px';lienzo.value.style.height=alto+'px';ctx=lienzo.value.getContext('2d');ctx.imageSmoothingEnabled=false;dibujar();}
-function encuadrar(){const r=caja.value.getBoundingClientRect();escala=Math.max(1,Math.min(40,Math.floor(Math.min((r.width-40)/cols,(r.height-40)/rows))));ox=Math.round((r.width-cols*escala)/2);oy=Math.round((r.height-rows*escala)/2);redibujar();}
+function ajustar(){const r=caja.value.getBoundingClientRect(),dpr=window.devicePixelRatio||1;ancho=r.width;alto=r.height;lienzo.value.width=Math.round(ancho*dpr);lienzo.value.height=Math.round(alto*dpr);lienzo.value.style.width=ancho+'px';lienzo.value.style.height=alto+'px';ctx=lienzo.value.getContext('2d');dibujar();}
+// (encuadrar: lo elegido, con un margen; todo: el edificio entero)
+function encuadrar(todo=false){const r=caja.value.getBoundingClientRect(),B=todo===true?{c0:0,c1:cols,f0:0,f1:rows}:{c0:Math.max(0,EB.c0-6),c1:Math.min(cols,EB.c1+6),f0:Math.max(0,EB.f0-6),f1:Math.min(rows,EB.f1+6)},w=B.c1-B.c0,h=B.f1-B.f0;
+ escala=Math.max(.2,Math.min(40,Math.min((r.width-40)/w,(r.height-60)/h)));if(escala>=1)escala=Math.floor(escala);ox=Math.round((r.width-w*escala)/2-B.c0*escala);oy=Math.round((r.height-h*escala)/2-B.f0*escala+10);redibujar();}
 const redibujar=()=>dibujar();
 
 const celda=e=>{const r=lienzo.value.getBoundingClientRect(),c=Math.floor((e.clientX-r.left-ox)/escala),f=Math.floor((e.clientY-r.top-oy)/escala);return c>=0&&f>=0&&c<cols&&f<rows?{c,f}:null;};
-function poner(p,v){const n=pincel.value,a=Math.floor((n-1)/2);let hubo=false;for(let f=p.f-a;f<p.f-a+n;f++)for(let c=p.c-a;c<p.c-a+n;c++){if(c<0||f<0||c>=cols||f>=rows)continue;const i=f*cols+c;if(!Z.mascara[i]||g.d[i]===v)continue;g.d[i]=v;hubo=true;}return hubo;}
+function poner(p,v){const n=pincel.value,a=Math.floor((n-1)/2);let hubo=false;for(let f=p.f-a;f<p.f-a+n;f++)for(let c=p.c-a;c<p.c-a+n;c++){if(c<0||f<0||c>=cols||f>=rows)continue;const i=f*cols+c;if(!Z.mascara[i]||g.d[i]===v)continue;g.d[i]=v;sucios.add(i);hubo=true;}return hubo;}
 // (el balde: todo lo del mismo color que se toca de lado, dentro de lo pintable)
-function balde(p,v){const i0=p.f*cols+p.c,de=g.d[i0];if(!Z.mascara[i0]||de===v)return false;const pila=[i0];while(pila.length){const i=pila.pop();if(g.d[i]!==de||!Z.mascara[i])continue;g.d[i]=v;const c=i%cols,f=(i/cols)|0;if(c>0)pila.push(i-1);if(c<cols-1)pila.push(i+1);if(f>0)pila.push(i-cols);if(f<rows-1)pila.push(i+cols);}return true;}
+function balde(p,v){const i0=p.f*cols+p.c,de=g.d[i0];if(!Z.mascara[i0]||de===v)return false;const pila=[i0];while(pila.length){const i=pila.pop();if(g.d[i]!==de||!Z.mascara[i])continue;g.d[i]=v;sucios.add(i);const c=i%cols,f=(i/cols)|0;if(c>0)pila.push(i-1);if(c<cols-1)pila.push(i+1);if(f>0)pila.push(i-cols);if(f<rows-1)pila.push(i+cols);}return true;}
 // (una línea entre dos puntos del trazo: si el ratón va rápido, no quedan huecos)
 function linea(a,b,v){let hubo=false;const n=Math.max(Math.abs(b.c-a.c),Math.abs(b.f-a.f),1);for(let k=0;k<=n;k++)hubo=poner({c:Math.round(a.c+(b.c-a.c)*k/n),f:Math.round(a.f+(b.f-a.f)*k/n)},v)||hubo;return hubo;}
 const empezarTrazo=()=>{trazo={antes:g.d.slice(),ultimo:null,hubo:false};};
 const cerrarTrazo=()=>{if(trazo?.hubo){atras.push(trazo.antes);if(atras.length>HISTORIA)atras.shift();adelante.length=0;cambiado();}trazo=null;};
 function cambiado(){cambios.value++;clearTimeout(reloj);reloj=setTimeout(()=>emit('guardar',copia(),titulo.value),AUTOGUARDA);}
 const copia=()=>({cols,rows,d:g.d.slice()});
-function deshacer(){if(!atras.length)return;adelante.push(g.d.slice());g.d.set(atras.pop());cambiado();redibujar();}
-function rehacer(){if(!adelante.length)return;atras.push(g.d.slice());g.d.set(adelante.pop());cambiado();redibujar();}
+function deshacer(){if(!atras.length)return;adelante.push(g.d.slice());g.d.set(atras.pop());armarBuffer();cambiado();redibujar();}
+function rehacer(){if(!adelante.length)return;atras.push(g.d.slice());g.d.set(adelante.pop());armarBuffer();cambiado();redibujar();}
 
 function abajo(e){e.preventDefault();lienzo.value.setPointerCapture?.(e.pointerId);const mano=herramienta.value==='mano'||espacio||e.button===1;
  if(mano){arrastre={x:e.clientX,y:e.clientY,ox,oy};return;}const p=celda(e);if(!p)return;
- if(e.button===2||herramienta.value==='gotero'){const v=g.d[p.f*cols+p.c];if(v)color.value=v;if(herramienta.value==='gotero')herramienta.value='lapiz';return;}
+ if(e.button===2||herramienta.value==='gotero'){const v=g.d[p.f*cols+p.c]||FONDO?.[p.f*cols+p.c];if(v)color.value=v;/* (también de lo pintado por otros, atenuado alrededor) */if(herramienta.value==='gotero')herramienta.value='lapiz';return;}
  empezarTrazo();if(herramienta.value==='balde'){trazo.hubo=balde(p,color.value);cerrarTrazo();redibujar();return;}
  trazo.hubo=poner(p,herramienta.value==='borrador'?0:color.value);trazo.ultimo=p;redibujar();}
 function mueve(e){if(arrastre){ox=arrastre.ox+e.clientX-arrastre.x;oy=arrastre.oy+e.clientY-arrastre.y;redibujar();return;}const p=celda(e);cursor.value=p;
  if(trazo&&p){trazo.hubo=linea(trazo.ultimo||p,p,herramienta.value==='borrador'?0:color.value)||trazo.hubo;trazo.ultimo=p;}redibujar();}
 function arriba(){arrastre=null;if(trazo)cerrarTrazo();}
-function rueda(e){e.preventDefault();const r=lienzo.value.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top,k=e.deltaY<0?1.2:1/1.2,n=Math.max(1,Math.min(60,escala*k));ox=mx-(mx-ox)*n/escala;oy=my-(my-oy)*n/escala;escala=n;redibujar();}
+function rueda(e){e.preventDefault();const r=lienzo.value.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top,k=e.deltaY<0?1.2:1/1.2,n=Math.max(.2,Math.min(60,escala*k));ox=mx-(mx-ox)*n/escala;oy=my-(my-oy)*n/escala;escala=n;redibujar();}
 function tecla(e){if(e.target.closest?.('input'))return;const k=e.key.toLowerCase();e.stopPropagation();
  if(e.type==='keyup'){if(e.code==='Space')espacio=false;return;}
  if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();e.shiftKey?rehacer():deshacer();return;}if((e.ctrlKey||e.metaKey)&&k==='y'){e.preventDefault();rehacer();return;}
  if(e.code==='Space'){espacio=true;e.preventDefault();return;}
  const H={l:'lapiz',b:'lapiz',e:'borrador',g:'balde',i:'gotero',h:'mano'};if(H[k])herramienta.value=H[k];
- if(k==='[')pincel.value=Math.max(1,pincel.value-1);if(k===']')pincel.value=Math.min(3,pincel.value+1);if(/^[1-9]$/.test(k))color.value=+k;if(k==='0')encuadrar();
+ if(k==='[')pincel.value=Math.max(1,pincel.value-1);if(k===']')pincel.value=Math.min(3,pincel.value+1);if(/^[1-8]$/.test(k))color.value=+k;/* (el 9: ver todo) */if(k==='0')encuadrar();if(k==='9')encuadrar(true);
  if(e.key==='Escape')salir();redibujar();}
 function salir(){clearTimeout(reloj);emit('salir',copia(),titulo.value);}
 function publicar(){clearTimeout(reloj);emit('publicar',copia(),titulo.value);}
 const pintados=computed(()=>{cambios.value;let n=0;for(let i=0;i<g.d.length;i++)if(g.d[i])n++;return n;});
 watch([herramienta,color,pincel,grilla],redibujar);
 let ro=null;
-onMounted(()=>{ajustar();encuadrar();ro=new ResizeObserver(()=>{ajustar();redibujar();});ro.observe(caja.value);window.addEventListener('keydown',tecla,true);window.addEventListener('keyup',tecla,true);});
+onMounted(()=>{armarBuffer();ajustar();encuadrar();ro=new ResizeObserver(()=>{ajustar();redibujar();});ro.observe(caja.value);window.addEventListener('keydown',tecla,true);window.addEventListener('keyup',tecla,true);});
 onBeforeUnmount(()=>{ro?.disconnect();window.removeEventListener('keydown',tecla,true);window.removeEventListener('keyup',tecla,true);clearTimeout(reloj);});
 const HERR=[['lapiz','Lápiz','L'],['borrador','Borrador','E'],['balde','Balde','G'],['gotero','Gotero','I'],['mano','Mano','H']];
 </script>
@@ -85,7 +102,7 @@ const HERR=[['lapiz','Lápiz','L'],['borrador','Borrador','E'],['balde','Balde',
    <span class="dato">{{ cols }} × {{ rows }} píxeles · {{ paredes }} {{ paredes===1?'pared':'paredes' }} · {{ pintados.toLocaleString('es-CO') }} pintados</span>
    <span class="estado">{{ estado }}</span>
    <button @click="deshacer" title="Deshacer (Ctrl+Z)">↶</button><button @click="rehacer" title="Rehacer (Ctrl+Mayús+Z)">↷</button>
-   <button :class="{on:grilla}" @click="grilla=!grilla" title="Ver la grilla">#</button><button @click="encuadrar" title="Encuadrar (0)">⤢</button>
+   <button :class="{on:grilla}" @click="grilla=!grilla" title="Ver la grilla">#</button><button @click="encuadrar()" title="Encuadrar lo elegido (0)">⤢</button><button v-if="CARAS.length" @click="encuadrar(true)" title="Ver todo el edificio (9)">Todo</button>
    <button class="sale" @click="salir">Guardar y salir</button>
    <button class="publica" :disabled="!publicable||!pintados" @click="publicar">Publicar</button>
   </header>
@@ -101,8 +118,8 @@ const HERR=[['lapiz','Lápiz','L'],['borrador','Borrador','E'],['balde','Balde',
   </aside>
   <div ref="caja" class="area"><canvas ref="lienzo" @pointerdown="abajo" @pointermove="mueve" @pointerup="arriba" @pointerleave="cursor=null;redibujar()" @wheel="rueda"></canvas></div>
   <footer>
-   <button v-for="(c,i) in PALETA" v-show="i>0" :key="i" class="color" :class="{on:color===i}" :style="{background:c}" :title="'Color '+i+(i<10?' ('+i+')':'')" @click="color=i;if(herramienta==='borrador'||herramienta==='gotero'||herramienta==='mano')herramienta='lapiz'"></button>
-   <span class="ayuda">Rueda: acercar · espacio o rueda apretada: mover · clic derecho: tomar color · Esc: guardar y salir</span>
+   <button v-for="(c,i) in PALETA" v-show="i>0" :key="i" class="color" :class="{on:color===i}" :style="{background:c}" :title="'Color '+i+(i<9?' ('+i+')':'')" @click="color=i;if(herramienta==='borrador'||herramienta==='gotero'||herramienta==='mano')herramienta='lapiz'"></button>
+   <span class="ayuda"><template v-if="CARAS.length">Lo claro es lo tuyo; lo atenuado, el resto del edificio · </template>Rueda: acercar · espacio o rueda apretada: mover · clic derecho: tomar color · 9: todo · Esc: guardar y salir</span>
   </footer>
  </div>
 </template>

@@ -13,8 +13,8 @@
 //     suma PROTECCION.porLike horas, hasta PROTECCION.max días; si los dislikes le ganan por PROTECCION.libera.neto con al menos
 //     PROTECCION.libera.votos votos, queda libre ya.
 //   · LOS VOTOS: uno por persona y por diseño publicado —+1 o −1, se cambia o se quita—; quien lo pintó no vota el suyo.
-import {muroExterior,cajaDe} from './muros.js';
-import {lienzoDe,mascaraDe,vacio,aTexto,deTexto,huellaDePared} from './grafiti.js';
+import {muroExterior,cajaDe,fachadaPintable,tramosDe,componerFachada} from './muros.js';
+import {lienzoDe,mascaraDe,vacio,aTexto,deTexto,huellaDePared,GRAFITI} from './grafiti.js';
 
 export const PROTECCION={dias:7,porLike:12,max:30,libera:{neto:-5,votos:5}};
 export const RESERVA={minutos:30};
@@ -47,6 +47,28 @@ export function lienzoDeDiseno(bp,paredes){
  const c0=Math.min(...cajas.map(o=>o.B.c0)),c1=Math.max(...cajas.map(o=>o.B.c1)),f0=Math.min(...cajas.map(o=>o.B.f0)),f1=Math.max(...cajas.map(o=>o.B.f1)),cols=c1-c0,rows=f1-f0,M=new Uint8Array(cols*rows);
  const partes=cajas.map(({w,B})=>{const m=mascaraDe(w),pc=B.c1-B.c0,pr=B.f1-B.f0;for(let f=0;f<pr;f++)for(let c=0;c<pc;c++)if(m[f*pc+c])M[(B.f0-f0+f)*cols+(B.c0-c0+c)]=1;return {numero:w.numero,h:huellaDePared(w),c0:B.c0-c0,f0:B.f0-f0,cols:pc,rows:pr};});
  return {cols,rows,px:Z.px,muro:F,u0:Z.du+c0*Z.px,y0:Z.dy+(Z.rows-f1)*Z.px,mascara:M,partes};}
+// EL EDIFICIO DESARMADO (2026-11-24, Miguel: «al pasar al modo edición, que sea como cuando uno desarma una caja: todas las fachadas en
+// el plano, con las secciones que va a editar y las que no puede editar»). Las fachadas del edificio, una al lado de la otra en el orden
+// en que se las ve al rodearlo —el borde derecho de cada una sigue con el izquierdo de la siguiente: norte, oeste, sur, este—, con
+// DESPLIEGUE.separa píxeles entre una y otra y apoyadas abajo. Es el mismo lienzo de un diseño —cols, rows, mascara (lo que se puede
+// pintar: sólo lo elegido), partes—, con lo de alrededor: contexto (por píxel: 0 nada, 1 hueco —ventana, puerta, zócalo, lo que no se
+// pinta—, 2 pared de otro, 3 lo elegido), fondo (lo publicado de cada píxel, para verlo atenuado) y caras [{codigo, nombre, c0, cols, f0,
+// rows}]. bp: el plano; paredes: las elegidas (de una fachada, validadas); pintado: lo publicado {numero: {cols, rows, t}}.
+export const DESPLIEGUE={separa:8};
+const NOMBRE_LADO={N:'norte',S:'sur',E:'este',W:'oeste'};
+export function lienzoDesplegado(bp,paredes,pintado={}){const L=bp.lots.find(l=>l.id===paredes[0].lote),elegidas=new Set(paredes.map(w=>w.numero));
+ const cx=(L.rect?.x??0)+(L.rect?.w??0)/2,cz=(L.rect?.y??0)+(L.rect?.h??0)/2;
+ const caras=tramosDe(L).map(t=>{const F=fachadaPintable(bp,L,t.codigo),Z=lienzoDe(F),a=Math.atan2(F.c.x-cx,-(F.c.z-cz))*180/Math.PI;return {t,F,Z,orden:((-a)%360+360)%360};}).sort((a,b)=>a.orden-b.orden);
+ const S=DESPLIEGUE.separa,rows=Math.max(...caras.map(c=>c.Z.rows)),cols=caras.reduce((n,c)=>n+c.Z.cols,0)+S*(caras.length-1);
+ const mascara=new Uint8Array(cols*rows),contexto=new Uint8Array(cols*rows),fondo=new Uint8Array(cols*rows),partes=[],salida=[];let x=0;
+ for(const c of caras){const {F,Z}=c,f0=rows-Z.rows,M=mascaraDe(F),g=componerFachada(L,c.t.codigo,pintado);
+  for(let f=0;f<Z.rows;f++)for(let k=0;k<Z.cols;k++){const i=(f0+f)*cols+x+k,j=f*Z.cols+k;contexto[i]=M[j]?2:1;if(g?.d[j])fondo[i]=g.d[j];}
+  for(const w of F.paredes.filter(w=>elegidas.has(w.numero))){const B=cajaDe(F,Z,w),m=mascaraDe(w),pc=B.c1-B.c0,pr=B.f1-B.f0;
+   for(let f=0;f<pr;f++)for(let k=0;k<pc;k++)if(m[f*pc+k]){const i=(f0+B.f0+f)*cols+x+B.c0+k;mascara[i]=1;contexto[i]=3;}
+   partes.push({numero:w.numero,h:huellaDePared(w),c0:x+B.c0,f0:f0+B.f0,cols:pc,rows:pr});}
+  salida.push({codigo:c.t.codigo,nombre:`Fachada ${NOMBRE_LADO[c.t.lado]||c.t.lado}${c.t.recta?' '+(c.t.recta+1):''}`,c0:x,cols:Z.cols,f0,rows:Z.rows});x+=Z.cols+S;}
+ return {cols,rows,px:GRAFITI.px,mascara,partes,contexto,fondo,caras:salida};}
+
 // Lo pintado en el lienzo del diseño (g: {cols, rows, d}), partido por pared y listo para guardar: {numero: {h, cols, rows, t}}.
 // Lo que cae fuera de lo pintable no se lleva.
 export function partirDiseno(Z,g){const out={};for(const p of Z.partes){const q=vacio(p.cols,p.rows);for(let f=0;f<p.rows;f++)for(let c=0;c<p.cols;c++){const i=(p.f0+f)*Z.cols+p.c0+c;if(Z.mascara[i])q.d[f*p.cols+c]=g.d[i];}
