@@ -478,8 +478,8 @@ function dibujarLinterna({lotes,traza=null,ms=0,donde,lote=null,abiertas=''}){co
   g.setLineDash([5,4]);g.strokeStyle='#ffd27a';g.lineWidth=1.2;g.beginPath();for(const s of [-1,1]){const a=traza.base+s*traza.ancho;g.moveTo(X(cx),Z(cz));g.lineTo(X(cx+Math.cos(a)*LINTERNA.radio*1.5),Z(cz+Math.sin(a)*LINTERNA.radio*1.5));}g.stroke();g.setLineDash([]);}
  g.fillStyle='#ff8f6b';g.beginPath();g.arc(X(cx),Z(cz),4,0,7);g.fill();
  g.fillStyle='rgba(20,23,27,.8)';g.fillRect(0,0,P,traza?40:24);g.fillStyle='#e9e2d0';g.font='600 12px system-ui';
- g.fillText(donde==='calle'?`Linterna · ${n} de ${tot} lotes se dibujan · ${traza?.rayos.length||0} rayos · ${ms.toFixed(1)} ms`:`Adentro del lote ${lote} · ${n} de ${tot} lotes se ven${abiertas?' · ventanas abiertas: '+abiertas:' · todo cerrado'}`,10,16);
- if(traza){g.fillStyle='#a9a294';g.font='500 11px system-ui';g.fillText(`ámbar: se dibuja · gris: no · cono: cámara ± ${Math.round((traza.ancho*180/Math.PI))}° · radio ${LINTERNA.radio} m`,10,32);}}
+ g.fillText(donde==='calle'?`Linterna${traza?.exacta?' exacta':''} · ${n} de ${tot} lotes se dibujan · ${ms.toFixed(1)} ms`:`Adentro del lote ${lote} · ${n} de ${tot} lotes se ven${abiertas?' · ventanas abiertas: '+abiertas:' · todo cerrado'}`,10,16);
+ if(traza){g.fillStyle='#a9a294';g.font='500 11px system-ui';g.fillText(`ámbar: se dibuja · gris: no · luz: hasta la primera cajita más alta que el ojo · cono ± ${Math.round((traza.ancho*180/Math.PI))}°`,10,32);}}
 // (las de balcón y terraza cuentan abiertas siempre: su puerta se abre sola al acercarse, aunque su ventana figure cerrada)
 const balcones=new Map();
 function balconesDe(lote,nivel){const k=lote+':'+nivel;if(balcones.has(k))return balcones.get(k);const B=plan.lots[lote],lv=B?.levels?.[nivel],out=new Set();
