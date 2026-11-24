@@ -34,27 +34,45 @@ function rayoAdentro(A,x,y,z,dx,dy,dz,salvo,alcance,W,H,lote,alto){let cx=Math.m
   if(y+dy*t1>VISIBLES.techo&&dy>0||t1>=alcance)return -1;t0=t1;if(tx<tz){cx+=sx;tx+=tdx;}else{cz+=sz;tz+=tdz;}}
  return -1;}
 // Las aberturas de un piso: [x0,z0,x1,z1, nx,nz (hacia afuera)]
-export function aberturasDe(L,lv){const out=[],dentro=(x,z)=>(L.parts||[]).some(p=>x>p.x&&x<p.x+p.w&&z>p.y&&z<p.y+p.h);
- for(const s of [...(lv.windows||[]),...(lv.doors||[]).filter(d=>d.street)]){const h=Math.abs(s.y1-s.y0)<1e-6,mx=(s.x0+s.x1)/2,mz=(s.y0+s.y1)/2;
+// (abierta(wi): si la ventana wi del piso está abierta; sin ella, todas. Las puertas de calle cuentan siempre)
+export function aberturasDe(L,lv,abierta=null){const out=[],dentro=(x,z)=>(L.parts||[]).some(p=>x>p.x&&x<p.x+p.w&&z>p.y&&z<p.y+p.h);
+ for(const s of [...(lv.windows||[]).filter((w,wi)=>!abierta||abierta(wi)),...(lv.doors||[]).filter(d=>d.street)]){const h=Math.abs(s.y1-s.y0)<1e-6,mx=(s.x0+s.x1)/2,mz=(s.y0+s.y1)/2;
   const nx=h?0:(dentro(mx+.3,mz)?-1:1),nz=h?(dentro(mx,mz+.3)?-1:1):0;out.push([s.x0,s.y0,s.x1,s.y1,nx,nz]);}
  return out;}
-export function visiblesDesde(bp,loteId,nivel){const A=alturasDe(bp),k=loteId+':'+nivel;if(A.pvs.has(k))return A.pvs.get(k);
+// LO DE AFUERA DE LA GRILLA, DESDE ADENTRO (2026-11-24, el recorrido de render: en el lote 11, piso 1, mirando a la ventana se
+// dibujaban 979 mil triángulos —las plantas, las casas y viviendas del monte, la isla— porque al entrar se soltaba la oclusión de
+// lo de afuera: la de la calle tira los rayos desde la cámara y el propio edificio los tapaba todos). Los rayos de las aberturas
+// que no pegan en ningún lote —salen de la grilla o pasan por encima de los techos— marcan su rumbo, en FUERA_ADENTRO.bins
+// sectores, con la elevación más baja a la que ese rumbo ya está libre (más abajo lo tapan los edificios). Lo de afuera se ve si,
+// en su rumbo desde el edificio —con su ancho de margen—, su punta queda por encima de esa elevación (holgura: FUERA_ADENTRO.holgura
+// grados). Medido primero sólo por rumbo: los rayos que suben por encima de los techos dejaban libre casi todo y no cambió nada.
+export const FUERA_ADENTRO={bins:180,margen:6,holgura:3};
+const binDe=a=>{const B=FUERA_ADENTRO.bins,t=a/(2*Math.PI);return ((Math.floor((t-Math.floor(t))*B))%B+B)%B;};
+function fueraDesdeLibres(L,libres,ojo){const xs=L.parts.flatMap(p=>[p.x,p.x+p.w]),zs=L.parts.flatMap(p=>[p.y,p.y+p.h]),cx=(Math.min(...xs)+Math.max(...xs))/2,cz=(Math.min(...zs)+Math.max(...zs))/2,
+ R=Math.hypot(Math.max(...xs)-Math.min(...xs),Math.max(...zs)-Math.min(...zs))/2+FUERA_ADENTRO.margen,B=FUERA_ADENTRO.bins;
+ const hol=FUERA_ADENTRO.holgura*Math.PI/180;
+ return (x,z,alto=10)=>{const dx=x-cx,dz=z-cz,d=Math.hypot(dx,dz);if(d<R)return true;const a=Math.atan2(dz,dx),h=Math.atan2(R,d),n=Math.ceil(h/(2*Math.PI)*B)+1,b=binDe(a),e=Math.atan2(alto-ojo,d)+hol;
+  for(let k=-n;k<=n;k++)if(libres[((b+k)%B+B)%B]<=e)return true;return false;};}
+// (abiertas: las ventanas abiertas de ese piso, por su índice —un Set—; sin él, todas. 2026-11-24, el recorrido de render: la
+// ventana cerrada es opaca —la película, downtown3d VIDRIO.cerrada— y no deja ver nada, pero el cálculo las contaba a todas: con
+// todo cerrado, lo de afuera se dibujaba entero detrás de vidrios que no dejan ver)
+export function visiblesDesde(bp,loteId,nivel,abiertas=null){const A=alturasDe(bp),k=loteId+':'+nivel+(abiertas?':'+[...abiertas].sort((a,b)=>a-b).join(','):'');if(A.pvs.has(k))return A.pvs.get(k);
  // (un nivel que el edificio no tiene —la azotea— no es «desde adentro»: no se recorta nada)
  {const L0=bp.lots.find(l=>l.id===loteId);if(L0&&!L0.levels?.some(v=>v.level===nivel))return null;}
- const L=bp.lots.find(l=>l.id===loteId),lv=L?.levels?.find(l=>l.level===nivel),lotes=new Set([loteId]),celdas=new Set();
+ const L=bp.lots.find(l=>l.id===loteId),lv=L?.levels?.find(l=>l.level===nivel),lotes=new Set([loteId]),celdas=new Set(),libres=new Float32Array(FUERA_ADENTRO.bins).fill(Infinity);
  const V=VISIBLES;
  if(lv){const y0=nivel*ALTURA.piso;
-  for(const [ax,az,bx,bz,nx,nz] of aberturasDe(L,lv))for(let k2=0;k2<V.puntos;k2++){const t=(k2+.5)/V.puntos,px=ax+(bx-ax)*t+nx*.05,pz=az+(bz-az)*t+nz*.05,base=Math.atan2(nz,nx);
-   for(const oj of V.ojos)abanico(A,px,y0+oj,pz,base,-88,88,V.elevacion,loteId,lotes,celdas);}}
- const r=cerrar(bp,A,lotes,celdas);A.pvs.set(k,r);return r;}
+  for(const [ax,az,bx,bz,nx,nz] of aberturasDe(L,lv,abiertas?wi=>abiertas.has(wi):null))for(let k2=0;k2<V.puntos;k2++){const t=(k2+.5)/V.puntos,px=ax+(bx-ax)*t+nx*.05,pz=az+(bz-az)*t+nz*.05,base=Math.atan2(nz,nx);
+   for(const oj of V.ojos)abanico(A,px,y0+oj,pz,base,-88,88,V.elevacion,loteId,lotes,celdas,VISIBLES.alcance,libres);}}
+ const r=cerrar(bp,A,lotes,celdas);r.libres=libres;r.fuera=L?.parts?.length?fueraDesdeLibres(L,libres,nivel*ALTURA.piso+1.6):()=>true;A.pvs.set(k,r);return r;}
 
 // EL ABANICO DE RAYOS (de visiblesDesde, 2026-11-23 aparte para usarlo también desde la calle): desde (px, py, pz), un rayo
 // por dirección de la grilla —azimut desde `base` (rad) entre a0 y a1 grados, cada V.azimut; elevación según E =
 // [desde, hasta, paso]— y, donde dos vecinos dan distinto —uno pasa por encima de un techo o por el costado y el otro pega—,
 // rayos en el medio hasta V.fino grados, en los dos sentidos: lo que asoma entre los dos no se escapa. Lo que pega va a
 // `lotes` (con lo que queda a su alrededor, por el hueco entre rayos), y las casillas que cruza bajo los árboles a `celdas`.
-function abanico(A,px,py,pz,base,a0,a1,E,salvo,lotes,celdas,alcance=VISIBLES.alcance){const V=VISIBLES;
- const tira=(a,e)=>{const az2=base+a*Math.PI/180,el=e*Math.PI/180,c=Math.cos(el),l=rayo(A,px,py,pz,Math.cos(az2)*c,Math.sin(el),Math.sin(az2)*c,salvo,alcance);for(const ci of rayo.celdas)celdas.add(ci);if(l>=0){lotes.add(l);
+function abanico(A,px,py,pz,base,a0,a1,E,salvo,lotes,celdas,alcance=VISIBLES.alcance,libres=null){const V=VISIBLES;
+ const tira=(a,e)=>{const az2=base+a*Math.PI/180,el=e*Math.PI/180,c=Math.cos(el),l=rayo(A,px,py,pz,Math.cos(az2)*c,Math.sin(el),Math.sin(az2)*c,salvo,alcance);for(const ci of rayo.celdas)celdas.add(ci);if(l<0&&libres){const b=binDe(az2);if(el<libres[b])libres[b]=el;}if(l>=0){lotes.add(l);
    const hueco=1.5*rayo.t*Math.sin(V.fino*Math.PI/180)+2,c0=Math.floor((rayo.x-hueco)/CELL),c1=Math.floor((rayo.x+hueco)/CELL),r0=Math.floor((rayo.z-hueco)/CELL),r1=Math.floor((rayo.z+hueco)/CELL);
    for(let cz=r0;cz<=r1;cz++)for(let cx=c0;cx<=c1;cx++){if(cx<0||cz<0||cx>=A.W||cz>=A.H)continue;const m=A.lote[cz*A.W+cx];if(m>=0)lotes.add(m);}}
   return l;};
