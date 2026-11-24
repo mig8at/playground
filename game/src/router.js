@@ -18,6 +18,8 @@ const router=createRouter({
   {path:'/plano',name:'plano',component:()=>import('./views/PlanoView.vue'),meta:{title:'El plano'}},
   // (la linterna en grande: qué se dibuja desde la cámara, sobre el plano —2026-11-24—: /linterna?ciudad=1&jugadores=3)
   {path:'/linterna',name:'linterna',component:()=>import('./views/LinternaView.vue'),meta:{title:'La linterna'}},
+  // (la mesa: las cajitas de los edificios en 3D sobre una mesa, con la lámpara de la cámara y el minimapa —2026-11-24—: /mesa?ciudad=1)
+  {path:'/mesa',name:'mesa',component:()=>import('./views/MesaView.vue'),meta:{title:'La mesa'}},
   // (el catálogo: los muebles, las fachadas y las texturas, de a uno, sin el mapa)
   {path:'/fachadas',name:'fachadas',component:()=>import('./views/FachadasView.vue'),meta:{title:'Fachadas'}},
   {path:'/catalogo',name:'catalogo',component:()=>import('./views/CatalogoView.vue'),meta:{title:'El catálogo'}},

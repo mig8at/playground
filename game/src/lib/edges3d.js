@@ -67,12 +67,14 @@ export class EdgePass extends Pass{
    const s=this.scene,bg=s.background,fog=s.fog,cc=renderer.getClearColor(new THREE.Color()),ca=renderer.getClearAlpha(),au=renderer.shadowMap.autoUpdate,cam=this.camera,mask=cam.layers.mask;
    const now=performance.now();if(!this.layered||now-this.layered>1000){this.layered=now;this.flat=[];this.layer(s,false);}
    for(const o of this.flat)o.visible=false;
-   s.background=null;s.fog=null;renderer.shadowMap.autoUpdate=false;renderer.setRenderTarget(this.target);renderer.setClearColor(0x8080ff,0);renderer.clear();
-   const antes=s.overrideMaterial;// (el que había —el modo aristas, lib/aristas3d.js—: se devuelve al terminar)
-   s.overrideMaterial=this.other;renderer.render(s,cam);
-   s.overrideMaterial=this.wall;cam.layers.set(WALLS);const ac=renderer.autoClear;renderer.autoClear=false;renderer.render(s,cam);renderer.autoClear=ac;cam.layers.mask=mask;
-   s.overrideMaterial=antes;for(const o of this.flat)o.visible=true;
-   s.background=bg;s.fog=fog;renderer.shadowMap.autoUpdate=au;renderer.setClearColor(cc,ca);}
+   // (con try/finally —2026-11-24—: si algo falla a mitad —una recarga en caliente—, la niebla y el fondo vuelven igual; si no, la
+   // niebla quedaba en null y el bucle de DemoView se caía en cada cuadro leyendo scene.fog.far)
+   const antes=s.overrideMaterial,ac=renderer.autoClear;// (el que había —el modo aristas, lib/aristas3d.js—: se devuelve al terminar)
+   try{s.background=null;s.fog=null;renderer.shadowMap.autoUpdate=false;renderer.setRenderTarget(this.target);renderer.setClearColor(0x8080ff,0);renderer.clear();
+    s.overrideMaterial=this.other;renderer.render(s,cam);
+    s.overrideMaterial=this.wall;cam.layers.set(WALLS);renderer.autoClear=false;renderer.render(s,cam);}
+   finally{renderer.autoClear=ac;cam.layers.mask=mask;s.overrideMaterial=antes;for(const o of this.flat)o.visible=true;
+    s.background=bg;s.fog=fog;renderer.shadowMap.autoUpdate=au;renderer.setClearColor(cc,ca);}}
   const u=this.material.uniforms;u.tDiffuse.value=readBuffer.texture;u.near.value=this.camera.near;u.far.value=this.camera.far;
   renderer.setRenderTarget(this.renderToScreen?null:writeBuffer);this.quad.render(renderer);
  }
