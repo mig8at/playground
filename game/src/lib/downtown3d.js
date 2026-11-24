@@ -160,9 +160,22 @@ function buhardillaModerna(kit){if(kit.pieces[BUHARDILLA_MODERNA]||!kit.pieces['
  const de=m=>base.parts.find(p=>p.mat===m),slate=de('MI_Roof_Slate'),gl=de('MI_Glass'),mt=de('MI_Trim_MetalConcrete')||de('MI_Trim');
  kit.pieces[BUHARDILLA_MODERNA]={...base,parts:[slate,{...(mt||{}),mat:'MI_Trim_MetalConcrete',geo:cortarPorPendiente(metal),color:mt?.color||new THREE.Color('#3a3d40')},{...(gl||{}),mat:'MI_Glass',geo:vidrio}].filter(p=>p&&p.geo)};}
 
+// LA BARANDA DE BARROTES (2026-11-24, Miguel: «los balcones… los dejas como si fueran vidrios, de pronto por el estilo moderno;
+// déjalos mejor como barandas»): el paquete no trae una baranda para el frente de un balcón —Trim_Wall_Guard es un antepecho
+// macizo de 64 cm; las de barrotes son las de escalera, de a pares—. Ésta es propia: 2 m de ancho (x de −1 a 1, como un módulo),
+// 1,05 m de alto, de metal: el pasamanos, un travesaño abajo y barrotes de 2 cm cada BARANDA.paso. Pocas caras: cajas sin tapas.
+export const BARANDA='Baranda_Barrotes',BARANDA_MEDIDA={alto:1.05,paso:.11,barrote:.02,pasamanos:.05,abajo:.08};
+function barandaBarrotes(kit){if(kit.pieces[BARANDA])return;const B=BARANDA_MEDIDA,g=[];
+ const caja=(x0,x1,y0,y1,z0,z1)=>{const b=new THREE.BoxGeometry(x1-x0,y1-y0,z1-z0);b.translate((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);g.push(b);};/* (indexadas, con su uv: las junta bake con las demás piezas del mismo material) */
+ caja(-1,1,B.alto-B.pasamanos,B.alto,0,.05);caja(-1,1,B.abajo,B.abajo+.03,.01,.04);
+ const n=Math.round(2/B.paso);for(let i=0;i<=n;i++){const x=-1+i*2/n;caja(Math.max(-1,x-B.barrote/2),Math.min(1,x+B.barrote/2),B.abajo,B.alto-B.pasamanos,.015,.035);}
+ const geo=mergeGeometries(g,false);for(const b of g)b.dispose();
+ kit.pieces[BARANDA]={parts:[{mat:'MI_Trim_MetalConcrete',geo,color:new THREE.Color('#3a3d40')}]};}
+
 export function buildDowntown(kit,items,leaves=[],{cascarones=[]}={}){
  for(const [n,pc] of Object.entries(kit.pieces||{}))if(/^Roof_SlateCornice_Window/.test(n))recortarBuhardilla(pc);
  if(kit.pieces)buhardillaModerna(kit);
+ if(kit.pieces)barandaBarrotes(kit);
  const tex=textures(),mats=new Map(),buckets=new Map(),group=new THREE.Group(),own=[],litMats=[],bounce=[];
  const material=(name,color,tint,lit,pared=false,textura=null)=>{
   // (pared: la capa de afuera de un muro; con TEXTURAS3D lleva la textura que le toca a su material y su color)

@@ -86,7 +86,10 @@ export const PUERTA_VANO={DoorFrame_Wooden:VANO_CALLE,DoorFrame_Trim:VANO_CALLE,
 export const PUERTA_DOBLE_ALTO=PUERTA.alto+PUERTA.dintel;// (el marco hermético: la hoja más el dintel; antes 2,6, con la banderola)
 // El balcón: el marco de una puerta sencilla, sin hoja (se sale caminando), y sólo delante de estos cuartos.
 // (la terraza del dúplex: el paso, el marco metálico de una puerta sin hoja; los costados, paños de vidrio entero)
-export const TERRAZA={fondo:1.4,paso:'DoorFrame_Metal_Single',vidrio:'Metal_FullWindow',baranda:1.05};
+// (rejas: la baranda de la terraza —2026-11-24, Miguel: «los balcones… los dejas como si fueran vidrios, de pronto por el estilo
+// moderno; déjalos mejor como barandas»—: la de barrotes de lib/downtown3d.js BARANDA, también en el frente del balcón común, y
+// no un paño de vidrio bajo ni el antepecho macizo Trim_Wall_Guard)
+export const TERRAZA={fondo:1.4,paso:'DoorFrame_Metal_Single',vidrio:'Metal_FullWindow',baranda:1.05,rejas:'Baranda_Barrotes'};
 export const BALCON_MARCO='DoorFrame_Trim',BALCON_DELANTE=new Set(['dormitorio','sala','sala_cocina','estudio','habitacion','habitacion_h','oficina','abierta','reuniones','comedor']);
 // (el módulo RECORTADO por un muro de 25 cm que llega en la esquina —engine/grafo-muros.js recortarModulos—: su vano y su pieza
 // van en los 2 − r m que sobran, del lado contrario al muro: x' = d + x·e, con e = (2 − r)/2 y d = −lado·r/2)

@@ -292,28 +292,28 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
      const piece=D.pieza===VENTANAL_PLANO?VENTANAL((fs.paintOn||[])[0]||'MI_RedBrick'):D.pieza||fs.plain;
      const bal=D.tipo==='balcon';
      if(D.tipo==='terraza'){// LA TERRAZA DEL DÚPLEX (fachada-piezas TERRAZA): la casilla entera; en el medio el paso —el marco sin hoja—,
-      // a los costados paños de vidrio; la losa de TERRAZA.fondo y la baranda de vidrio con marco metálico —el mismo paño, bajo—
-      // adelante y en las puntas. Se pisa (balconies) y la baranda frena
-      const Fd=TERRAZA.fondo,Hb=TERRAZA.baranda,sb=Hb/3,mt=tint&&{zones:[tint.zones?.[2]||[null,[]]]};anota('terraza',D.pieza);
+      // a los costados paños de vidrio; la losa de TERRAZA.fondo y la baranda de barrotes —TERRAZA.rejas, la del balcón: 2026-11-24,
+      // antes un paño de vidrio bajo— adelante y en las puntas. Se pisa (balconies) y la baranda frena
+      const Fd=TERRAZA.fondo,mt=tint&&{zones:[tint.zones?.[2]||[null,[]]]};anota('terraza',D.pieza);
       items.push({piece:D.pieza,x:mx,y:yb,z:mz,ry,tint,lit:lit(f)});if(k!==1)vidrio(D.pieza,mx,mz,f);
       items.push({piece:'Entrance_Concrete_2x1',x:mx,y:yb-.15,z:mz,ry,sy:.15,sz:Fd});
-      items.push({piece:TERRAZA.vidrio,x:mx+dx*Fd,y:yb,z:mz+dy*Fd,ry,sy:sb,tint:mt});
+      items.push({piece:TERRAZA.rejas,x:mx+dx*(Fd-.06),y:yb,z:mz+dy*(Fd-.06),ry,tint:mt});
       const bw=(a0,b0,a1,b1)=>wallAny(Math.min(a0,a1),Math.min(b0,b1),Math.max(a0,a1),Math.max(b0,b1),yb,yb+1.1);
       bw(mx-tx*1+dx*(Fd-.08),mz-tz*1+dy*(Fd-.08),mx+tx*1+dx*Fd,mz+tz*1+dy*Fd);
-      // (las puntas: la baranda de costado, de vidrio, sólo en los módulos de los extremos)
+      // (las puntas: la baranda de costado, de barrotes, sólo en los módulos de los extremos)
       // (si la casilla de al lado también es terraza, sigue de corrido: sin baranda entre las dos —las dos se ponían en el mismo
       // lugar y titilaban, validar-triangulos—)
       // (contra la terraza de OTRO edificio, la baranda queda —no se pasa de una casa a otra—, pero una sola: la pone el lote de
       // número menor)
       for(const sg of k===0?[-1]:k===2?[1]:[]){const nx=x+tx*sg,ny=y+tz*sg,vk=sg<0?2:0,vl=lotAtCell(nx,ny);
        if(vl===id&&modDe.get(`${nx},${ny},${dx},${dy},${vk},${f}`)?.tipo==='terraza')continue;
-       if(vl>=0&&vl<id&&(P[vl]?.modulos||[]).some(m=>m.x===nx&&m.y===ny&&m.dx===dx&&m.dy===dy&&m.k===vk&&m.f===f&&m.tipo==='terraza'))continue;const px=mx+tx*sg+dx*Fd/2,pz=mz+tz*sg+dy*Fd/2;items.push({piece:TERRAZA.vidrio,x:px,y:yb,z:pz,ry:ry+Math.PI/2,sx:Fd/2,sy:sb,tint:mt});bw(px-dx*Fd/2,pz-dy*Fd/2,px+dx*Fd/2+tx*sg*.08,pz+dy*Fd/2+tz*sg*.08);}
+       if(vl>=0&&vl<id&&(P[vl]?.modulos||[]).some(m=>m.x===nx&&m.y===ny&&m.dx===dx&&m.dy===dy&&m.k===vk&&m.f===f&&m.tipo==='terraza'))continue;const px=mx+tx*sg+dx*Fd/2,pz=mz+tz*sg+dy*Fd/2;items.push({piece:TERRAZA.rejas,x:px,y:yb,z:pz,ry:ry+Math.PI/2,sx:Fd/2,tint:mt});bw(px-dx*Fd/2,pz-dy*Fd/2,px+dx*Fd/2+tx*sg*.08,pz+dy*Fd/2+tz*sg*.08);}
       if(k===1)gaps.push([yb-.3,yb+2.5]);balconies.push({x:mx,z:mz,nx:dx,nz:dy,w:2,d:Fd,y:yb+R});}
      else if(bal){// el balcón: puerta (marco y hoja de la de calle, que se abre al acercarse en ese piso), la losa de concreto (la
       // entrada del paquete, de 15 cm), las barandas de los costados (las de una escalera recta) y adelante la baranda baja.
       // Se pisa (balconies) y sus barandas frenan (paredes de 1,1 m).
       /* (2026-11-22: el marco de una puerta sencilla y sin hoja —fachada-piezas.js BALCON_MARCO—: se sale caminando) */anota('balcon',D.pieza||fs.door);items.push({piece:D.pieza||fs.door,x:mx,y:yb,z:mz,ry,tint,lit:lit(f)});
-      items.push({piece:'Entrance_Concrete_2x1',x:mx,y:yb-.15,z:mz,ry,sy:.15},{piece:'Stairs_Rails_Metal_Straight_1',x:mx,y:yb-.97,z:mz,ry,tint:tint&&{zones:[tint.zones?.[2]||[null,[]]]}},{piece:'Trim_Wall_Guard',x:mx+dx*.88,y:yb,z:mz+dy*.88,ry,sy:1.5,tint:tint&&{zones:[tint.zones?.[2]||[null,[]]]}});
+      items.push({piece:'Entrance_Concrete_2x1',x:mx,y:yb-.15,z:mz,ry,sy:.15},{piece:'Stairs_Rails_Metal_Straight_1',x:mx,y:yb-.97,z:mz,ry,tint:tint&&{zones:[tint.zones?.[2]||[null,[]]]}},{piece:TERRAZA.rejas,x:mx+dx*.94,y:yb,z:mz+dy*.94,ry,tint:tint&&{zones:[tint.zones?.[2]||[null,[]]]}}/* (2026-11-24: de barrotes, no el antepecho macizo Trim_Wall_Guard) */);
       gaps.push([yb-.3,yb+2.5]);balconies.push({x:mx,z:mz,nx:dx,nz:dy,w:2,d:1,y:yb+R});
       const bw=(a0,b0,a1,b1)=>wallAny(Math.min(a0,a1),Math.min(b0,b1),Math.max(a0,a1),Math.max(b0,b1),yb,yb+1.1);
       bw(mx-tx*1+dx*.9,mz-tz*1+dy*.9,mx+tx*1+dx*1,mz+tz*1+dy*1);bw(mx-tx*1,mz-tz*1,mx-tx*.9+dx*1,mz-tz*.9+dy*1);bw(mx+tx*.9,mz+tz*.9,mx+tx*1+dx*1,mz+tz*1+dy*1);}
