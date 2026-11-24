@@ -14,7 +14,13 @@
 import {cuartoDeVentana} from './cortinas.js';
 import {VIDRIO,MINIMO} from './medidas.js';
 
-export const LUZ={margen:1.3,vecina:2.3,alcance:4};
+// (ventanal: 2026-11-24, Miguel eligió «ventanales más grandes» para liberar más muro: las ventanas de un departamento son
+// ventanales —fachada-piezas.js VENTANAL, 1,5 × 1,8 m de vidrio: 2,7 m², el 45 % del módulo, lo más que deja VIDRIO_VIVIENDA—
+// en vez de la de su fachada —1,99 m² la más grande—; con el mismo vidrio, menos ventanas). APAGADO: medido en la ciudad 1, con
+// margen 1,3 deja 983 ventanas en vez de 1.060, pero cada ventanal ocupa más muro —1,5 m de vidrio y su marco contra 0,99— y
+// la pared pintable de afuera BAJA de 9.589 a 9.012 m² (con margen 1: de 10.044 a 9.276). Además, muchos departamentos tienen
+// poco frente para su fondo y piden todas sus ventanas igual (84 m² piden 13,7 m² de vidrio: 6 ventanales))
+export const LUZ={margen:1.3,vecina:2.3,alcance:4,ventanal:false};
 const HABITABLE=new Set(['sala','comedor','dormitorio','estudio','sala_cocina','cocina','cocineta','entrepiso']);
 
 // El vidrio de una ventana del plano (m²): la pieza que decide la fachada —la de la planta baja y el primer piso, ventana1, si
@@ -24,6 +30,7 @@ export function vidrioDe(L,lv,w){const fa=L.fachada||{},len=Math.hypot(w.x1-w.x0
 export function luzJusta(bp){let antes=0,despues=0,unidades=0;
  for(const L of bp.lots)for(const lv of L.levels||[])for(const u of lv.units||[]){const qs=lv.rooms.filter(q=>q.unit===u.n);if(!qs.length||!qs.every(q=>q.abierto||qs.length===1))continue;
   const mias=lv.windows.map((w,i)=>({w,i,c:cuartoDeVentana(lv,w)})).filter(o=>!o.w.escalera&&o.c&&qs.includes(o.c.q));if(!mias.length)continue;unidades++;antes+=mias.length;
+  if(LUZ.ventanal)for(const o of mias)if(!o.w.shop)o.w.pieza='ventanal';
   const area=qs.reduce((a,q)=>a+q.w*q.h,0),pide=area*MINIMO.luz*LUZ.margen,g=o=>vidrioDe(L,lv,o.w),centro=o=>[(o.w.x0+o.w.x1)/2,(o.w.y0+o.w.y1)/2];
   const quedan=new Set();let vidrio=0;const pon=o=>{if(quedan.has(o))return;quedan.add(o);vidrio+=g(o);};
   // (el alcance: de la zona más grande a la más chica, si ninguna de las que quedan está a LUZ.alcance de su ventana más cercana a su
