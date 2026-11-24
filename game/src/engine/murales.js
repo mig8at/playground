@@ -3,8 +3,8 @@
 // like y guardar la cantidad de likes o dislikes»; decidió: «las fachadas no pertenecen a los dueños del apartamento: público», y
 // «los 7 días con votos»). Puro: lo usan el servidor (servidor/pintura.mjs, que manda) y el juego (para mostrarlo).
 //
-//   · UN DISEÑO es un grupo de paredes del mismo plano que se pinta como UN lienzo: varias paredes de una misma fachada —de varios
-//     pisos o varios tramos— (lienzoDeDiseno las junta en el rectángulo que las cubre; las ventanas, las puertas, la placa y lo que
+//   · UN DISEÑO es un grupo de paredes que se pinta como UN lienzo: paredes de un mismo edificio —de varios pisos, varios tramos y, desde el
+//     2026-11-24, varias fachadas: dobla la esquina— (lienzoDeDiseno las junta en el rectángulo que las cubre, o en el edificio desarmado; las ventanas, las puertas, la placa y lo que
 //     no es del diseño quedan como huecos), o una pared de adentro. Se guarda partido por pared, como siempre.
 //   · DE QUIÉN: toda pared de AFUERA es pública —se reserva para pintarla, se pinta en un borrador que nadie más ve y se publica de
 //     una vez—; una de ADENTRO es de quien vive ahí, sin reserva ni protección. (La compra de un departamento todavía vive sólo en el
@@ -34,7 +34,9 @@ export function validarDiseno(paredes){if(!paredes?.length)return {ok:false,razo
  const ext=paredes.filter(w=>w.clase==='exterior');
  if(ext.length&&ext.length!==paredes.length)return {ok:false,razon:'Un diseño no mezcla paredes de afuera con paredes de adentro.'};
  if(!ext.length){if(paredes.length>1)return {ok:false,razon:'Adentro, un diseño es una sola pared.'};return {ok:true,privado:true};}
- const a=ext[0];if(ext.some(w=>w.lote!==a.lote||w.codigo!==a.codigo))return {ok:false,razon:'Las paredes de un diseño son de la misma fachada.'};
+ /* (2026-11-24, Miguel: «sí, permite doblar la esquina»: las paredes de un diseño son de un mismo edificio, de cualquiera de sus fachadas —el
+    lienzo es el edificio desarmado, lienzoDesplegado—; antes, de una sola fachada) */
+ const a=ext[0];if(ext.some(w=>w.lote!==a.lote))return {ok:false,razon:'Las paredes de un diseño son de un mismo edificio.'};
  return {ok:true,privado:false};}
 
 // EL LIENZO DE UN DISEÑO: el rectángulo de píxeles que cubre sus paredes. bp: el plano; paredes: las del diseño (validadas).
@@ -42,6 +44,7 @@ export function validarDiseno(paredes){if(!paredes?.length)return {ok:false,razo
 // izquierdo mirándolo y desde su pie, en m), mascara (1: se pinta), partes: [{numero, h, c0, f0, cols, rows}]} —c0, f0: dónde cae cada
 // pared en el lienzo, de izquierda a derecha y de arriba abajo—.
 export function lienzoDeDiseno(bp,paredes){
+ if(paredes[0].clase==='exterior'&&new Set(paredes.map(w=>w.codigo)).size>1)return lienzoDesplegado(bp,paredes);/* (de varias fachadas: el edificio desarmado) */
  if(paredes.length===1&&paredes[0].clase!=='exterior'){const w=paredes[0],L=lienzoDe(w);return {cols:L.cols,rows:L.rows,px:L.px,muro:w,u0:L.du,y0:L.dy,mascara:mascaraDe(w),partes:[{numero:w.numero,h:huellaDePared(w),c0:0,f0:0,cols:L.cols,rows:L.rows}]};}
  const L=bp.lots.find(l=>l.id===paredes[0].lote),F=muroExterior(L,paredes[0].codigo),Z=lienzoDe(F),cajas=paredes.map(w=>({w,B:cajaDe(F,Z,w)}));
  const c0=Math.min(...cajas.map(o=>o.B.c0)),c1=Math.max(...cajas.map(o=>o.B.c1)),f0=Math.min(...cajas.map(o=>o.B.f0)),f1=Math.max(...cajas.map(o=>o.B.f1)),cols=c1-c0,rows=f1-f0,M=new Uint8Array(cols*rows);

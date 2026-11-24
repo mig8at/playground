@@ -1,5 +1,5 @@
 // Valida los murales (2026-11-24, engine/murales.js y servidor/pintura.mjs): quién puede pintar qué, cuándo y los votos.
-//  · un diseño junta paredes de UNA fachada (o una de adentro); no mezcla fachadas ni adentro con afuera; su lienzo cubre sus
+//  · un diseño junta paredes de UN edificio —también de varias fachadas: dobla la esquina— (o una de adentro); no mezcla edificios ni adentro con afuera; su lienzo cubre sus
 //    paredes, partirlo y volver a armarlo da lo mismo, y lo que cae en una ventana no se lleva;
 //  · reservar: la pared que otro reservó no se toma hasta que vence; al vencer, sí;
 //  · el borrador no lo ve nadie más: lo publicado de la pared sigue igual hasta publicar; publicar es de una vez;
@@ -25,7 +25,9 @@ for(let s=S0;s<S0+N;s++){const bp=generateBlueprint({seed:s,team:3}),P=paredesDe
  const porFachada=new Map();for(const w of P)if(w.clase==='exterior'){const k=w.lote+':'+w.codigo;(porFachada.get(k)||porFachada.set(k,[]).get(k)).push(w);}
  const fach=[...porFachada.values()].sort((a,b)=>b.length-a.length)[0],otra=[...porFachada.values()].find(v=>v!==fach),dentro=P.find(w=>w.clase==='interior');
  if(!validarDiseno(fach.slice(0,3)).ok)falla('no deja juntar paredes de una misma fachada',{ciudad:s});
- if(validarDiseno([fach[0],otra[0]]).ok)falla('deja juntar paredes de dos fachadas',{ciudad:s});
+ {const misma=P.find(w=>w.clase==='exterior'&&w.lote===fach[0].lote&&w.codigo!==fach[0].codigo),ajena=P.find(w=>w.clase==='exterior'&&w.lote!==fach[0].lote);
+  if(misma&&!validarDiseno([fach[0],misma]).ok)falla('no deja doblar la esquina: dos fachadas del mismo edificio',{ciudad:s});if(validarDiseno([fach[0],ajena]).ok)falla('deja juntar paredes de dos edificios',{ciudad:s});
+  if(misma){const Z=lienzoDeDiseno(bp,[fach[0],misma]),g=vacio(Z.cols,Z.rows);for(let i=0;i<g.d.length;i++)g.d[i]=1+i%15;const vuelta=componerDiseno(Z,partirDiseno(Z,g));for(let i=0;i<g.d.length;i++)if(Z.mascara[i]&&vuelta.d[i]!==g.d[i]){falla('el lienzo que dobla la esquina no guarda lo que se pinta',{ciudad:s});break;}}}
  if(validarDiseno([fach[0],dentro]).ok)falla('deja mezclar adentro con afuera',{ciudad:s});
  if(!validarDiseno([dentro]).privado)falla('una pared de adentro no queda privada',{ciudad:s});
  {const ws=fach.slice(0,Math.min(6,fach.length)),Z=lienzoDeDiseno(bp,ws);grupo=Math.max(grupo,ws.length);
@@ -36,7 +38,7 @@ for(let s=S0;s<S0+N;s++){const bp=generateBlueprint({seed:s,team:3}),P=paredesDe
  const B=abrir(':memory:',{plano:c=>c===clave?{paredes:porN}:null});const A=fach.slice(0,2).map(w=>w.numero),Bn=[fach[2]?.numero||A[1]];
  const r1=B.crear({ciudad:clave,usuario:'ana',titulo:'Sol',paredes:A},t(0));if(!r1.ok)falla('no se pudo crear un diseño',{ciudad:s,r:r1});
  const r2=B.crear({ciudad:clave,usuario:'beto',titulo:'Luna',paredes:[A[0]]},t(0,.1));if(r2.ok||r2.conflictos?.[0]?.razon!=='reservada')falla('tomó una pared reservada por otro',{ciudad:s,r:r2});
- if(B.crear({ciudad:clave,usuario:'beto',paredes:[fach[0].numero,otra[0].numero]},t(0)).ok)falla('el servidor dejó juntar dos fachadas',{ciudad:s});
+ {const ajena=P.find(w=>w.clase==='exterior'&&w.lote!==fach[0].lote);if(B.crear({ciudad:clave,usuario:'beto',paredes:[fach[0].numero,ajena.numero]},t(0)).ok)falla('el servidor dejó juntar paredes de dos edificios',{ciudad:s});}
  // (el borrador: guardarlo, que nadie más lo vea)
  const pA=pinta(bp,A.map(n=>porN.get(n)),3);if(!B.borrador({ciudad:clave,usuario:'ana',diseno:r1.diseno,cambios:pA},t(0,.2)).ok)falla('no guardó el borrador',{ciudad:s});
  if(Object.keys(B.leer(clave).paredes).length)falla('el borrador se ve como publicado',{ciudad:s});

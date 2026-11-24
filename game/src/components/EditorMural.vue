@@ -56,8 +56,10 @@ function dibujar(){if(!ctx)return;const c=ctx,dpr=window.devicePixelRatio||1;c.s
  c.strokeStyle='#18a06a';c.lineWidth=2;c.strokeRect(ox+EB.c0*s-1,oy+EB.f0*s-1,(EB.c1-EB.c0)*s+2,(EB.f1-EB.f0)*s+2);
  const p=cursor.value;if(p){const n=herramienta.value==='lapiz'||herramienta.value==='borrador'?pincel.value:1,a=Math.floor((n-1)/2);c.strokeStyle='#fff';c.lineWidth=1.5;c.strokeRect(ox+(p.c-a)*s+.5,oy+(p.f-a)*s+.5,n*s-1,n*s-1);}}
 function ajustar(){const r=caja.value.getBoundingClientRect(),dpr=window.devicePixelRatio||1;ancho=r.width;alto=r.height;lienzo.value.width=Math.round(ancho*dpr);lienzo.value.height=Math.round(alto*dpr);lienzo.value.style.width=ancho+'px';lienzo.value.style.height=alto+'px';ctx=lienzo.value.getContext('2d');dibujar();}
-// (encuadrar: lo elegido, con un margen; todo: el edificio entero)
-function encuadrar(todo=false){const r=caja.value.getBoundingClientRect(),B=todo===true?{c0:0,c1:cols,f0:0,f1:rows}:{c0:Math.max(0,EB.c0-6),c1:Math.min(cols,EB.c1+6),f0:Math.max(0,EB.f0-6),f1:Math.min(rows,EB.f1+6)},w=B.c1-B.c0,h=B.f1-B.f0;
+// (LAS VISTAS —2026-11-24, Miguel: «que pueda ser varias vistas»—: lo elegido, con un margen; una fachada a la vez —◀ ▶—; o todo el edificio)
+const vista=ref('elegido'),caraI=ref(Math.max(0,CARAS.findIndex(F=>EB.c0>=F.c0&&EB.c0<F.c0+F.cols)));
+function verCara(d=0){if(!CARAS.length)return;caraI.value=(caraI.value+d+CARAS.length)%CARAS.length;vista.value='fachada';const F=CARAS[caraI.value];encuadrar({c0:F.c0,c1:F.c0+F.cols,f0:F.f0,f1:F.f0+F.rows});}
+function encuadrar(todo=false){if(todo===false)vista.value='elegido';else if(todo===true)vista.value='todo';const r=caja.value.getBoundingClientRect(),B=typeof todo==='object'?todo:todo===true?{c0:0,c1:cols,f0:0,f1:rows}:{c0:Math.max(0,EB.c0-6),c1:Math.min(cols,EB.c1+6),f0:Math.max(0,EB.f0-6),f1:Math.min(rows,EB.f1+6)},w=B.c1-B.c0,h=B.f1-B.f0;
  escala=Math.max(.2,Math.min(40,Math.min((r.width-40)/w,(r.height-60)/h)));if(escala>=1)escala=Math.floor(escala);ox=Math.round((r.width-w*escala)/2-B.c0*escala);oy=Math.round((r.height-h*escala)/2-B.f0*escala+10);redibujar();}
 const redibujar=()=>dibujar();
 
@@ -107,7 +109,7 @@ const HERR=[['lapiz','Lápiz','L'],['borrador','Borrador','E'],['balde','Balde',
    <span class="dato">{{ cols }} × {{ rows }} píxeles · {{ paredes }} {{ paredes===1?'pared':'paredes' }} · {{ pintados.toLocaleString('es-CO') }} pintados</span>
    <span class="estado">{{ estado }}</span>
    <button @click="deshacer" title="Deshacer (Ctrl+Z)">↶</button><button @click="rehacer" title="Rehacer (Ctrl+Mayús+Z)">↷</button>
-   <button :class="{on:grilla}" @click="grilla=!grilla" title="Ver la grilla">#</button><button @click="encuadrar()" title="Encuadrar lo elegido (0)">⤢</button><button v-if="CARAS.length" @click="encuadrar(true)" title="Ver todo el edificio (9)">Todo</button>
+   <button :class="{on:grilla}" @click="grilla=!grilla" title="Ver la grilla">#</button><span class="vistas"><button :class="{on:vista==='elegido'}" @click="encuadrar()" title="Encuadrar lo elegido (0)">Lo elegido</button><template v-if="CARAS.length"><button @click="verCara(-1)" title="Fachada anterior">◀</button><button :class="{on:vista==='fachada'}" @click="verCara(0)" title="Una fachada a la vez">{{ vista==='fachada'?CARAS[caraI].nombre:'Por fachada' }}</button><button @click="verCara(1)" title="Fachada siguiente">▶</button><button :class="{on:vista==='todo'}" @click="encuadrar(true)" title="Ver todo el edificio (9)">Todo</button></template></span>
    <button class="sale" @click="salir">Guardar y salir</button>
    <button class="publica" :disabled="!publicable||!pintados" @click="publicar">Publicar</button>
   </header>
@@ -131,9 +133,9 @@ const HERR=[['lapiz','Lápiz','L'],['borrador','Borrador','E'],['balde','Balde',
 
 <style scoped>
 .editor{position:fixed;inset:0;z-index:50;pointer-events:auto;display:grid;grid-template-columns:56px 1fr;grid-template-rows:auto 1fr auto;background:#15181b;color:#eef0ee;font:14px system-ui,sans-serif}
-header{grid-column:1/3;display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid #2a2f35;background:#1d2126}
+header{grid-column:1/3;display:flex;align-items:center;gap:8px;padding:8px 12px;flex-wrap:wrap;border-bottom:1px solid #2a2f35;background:#1d2126}
 .titulo{background:#262b31;border:1px solid #343a41;color:#fff;border-radius:8px;padding:6px 10px;font:600 15px system-ui;min-width:220px}
-.dato{opacity:.7;font-size:12px}.estado{margin-left:auto;font-size:12px;color:#9ed27a}
+.dato{opacity:.7;font-size:12px}.vistas{display:flex;gap:4px}.vistas button{padding:6px 8px}.estado{margin-left:auto;font-size:12px;color:#9ed27a}
 header button,.herramientas button{background:#262b31;border:1px solid #343a41;color:#eef0ee;border-radius:8px;padding:6px 10px;cursor:pointer;font:600 14px system-ui}
 header button.on,.herramientas button.on{background:#18a06a;border-color:#5fd49f}
 .sale{background:#2f343b}.publica{background:#18a06a!important;border-color:#5fd49f!important}.publica:disabled{opacity:.45;cursor:default}

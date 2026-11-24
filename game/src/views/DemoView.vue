@@ -48,7 +48,7 @@ import {createRecuadro,textoPared,porRayo} from '../lib/recuadro3d.js';
 import {estadoDePared,validarDiseno,lienzoDeDiseno,lienzoDesplegado,partirDiseno,componerDiseno} from '../engine/murales.js';
 import EditorMural from '../components/EditorMural.vue';
 import {usuarioActual,leerMurales,accionMural} from '../lib/pinturaGuardada.js';
-import {claveCiudad} from '../engine/grafiti.js';
+import {claveCiudad,lienzoDe} from '../engine/grafiti.js';
 import {sincronizar} from '../lib/pinturaGuardada.js';
 import {createColorPlano} from '../lib/colorPlano3d.js';
 import {cambiar,puertaClave,abiertas} from '../engine/estadoMundo.js';
@@ -614,9 +614,13 @@ function ponerPropios(){const l=[];for(const d of murales.mios||[])for(const [n,
 // mío, todas las suyas; Enter abre el editor. La cuadrícula se ve sobre todo lo elegido.
 const miDisenoDe=n=>(murales.mios||[]).find(d=>d.paredes.includes(n));
 let avisoSel='';
-function elegir(w,suma){avisoSel='';if(!w){if(!suma)seleccion=[];}else if(suma){const ya=seleccion.includes(w),nueva=ya?seleccion.filter(x=>x!==w):[...seleccion,w];const v=validarDiseno(nueva);if(nueva.length&&!v.ok){avisoSel=v.razon;}else seleccion=nueva;}
+function elegir(w,suma){avisoSel='';if(!w){if(!suma)seleccion=[];}else if(suma&&!seleccion.length&&miDisenoDe(w.numero)){const d=miDisenoDe(w.numero);seleccion=d.paredes.map(paredPorNumero).filter(Boolean);}else if(suma){const ya=seleccion.includes(w),nueva=ya?seleccion.filter(x=>x!==w):[...seleccion,w];const v=validarDiseno(nueva);if(nueva.length&&!v.ok){avisoSel=v.razon;}else seleccion=nueva;}
  else{const d=miDisenoDe(w.numero);seleccion=d?d.paredes.map(paredPorNumero).filter(Boolean):[w];}seleccionN.value=seleccion.length;zonaSel=null;}
-let zonaSel=null;const zonaDeSel=()=>zonaSel||(zonaSel=seleccion.length>1?{...lienzoDeDiseno(plan,seleccion),pared:seleccion[0]}:recuadro.zonaDe(seleccion[0]));
+// (la zona de lo elegido, para la cuadrícula del 3D: una por fachada —lo elegido puede doblar la esquina—; adentro, la pared)
+let zonaSel=null;const zonaDeSel=()=>{if(zonaSel)return zonaSel;if(seleccion[0]?.clase!=='exterior')return zonaSel=[recuadro.zonaDe(seleccion[0])];
+ const por=new Map();for(const w of seleccion)(por.get(w.codigo)||por.set(w.codigo,[]).get(w.codigo)).push(w);
+ return zonaSel=[...por.values()].map(ws=>ws.length>1?{...lienzoDeDiseno(plan,ws),pared:ws[0]}:recuadro.zonaDe(ws[0]));};
+const pixelesSel=()=>{const Z=seleccion[0]?.clase==='exterior'?null:zonaDeSel()[0];let n=0;for(const w of seleccion){const L=lienzoDe(w);n+=L.cols*L.rows;}return Z?Z.cols*Z.rows:n;};
 async function abrirEditor(){if(!seleccion.length||editor.value)return;const ws=seleccion.slice(),ns=ws.map(w=>w.numero);
  // (afuera, el edificio desarmado —engine/murales.js lienzoDesplegado: todas sus fachadas, lo elegido para pintar y lo demás atenuado—; adentro, la pared sola)
  const Z=ws[0].clase==='exterior'?lienzoDesplegado(plan,ws,pintado):lienzoDeDiseno(plan,ws);
@@ -634,8 +638,10 @@ async function publicarEditor(g,titulo){const E=editor.value;const r0=await guar
  if(!r.ok){E.estado=r.razon||'No se pudo publicar';return;}editor.value=null;seleccion=[];seleccionN.value=0;zonaSel=null;murales.mios=(murales.mios||[]).filter(d=>d.id!==E.diseno);await cargarPintura();actualizarLetrero();}
 let ultimoEvento=null;const actualizarLetrero=()=>{if(ultimoEvento)senalarRaton(ultimoEvento);else{const w=seleccion[0];pared.value=w?letreroDe(w,null):null;}};
 function letreroDe(w,P){const base={id:w.id,...textoPared(w,P,false),...muralDe(w)};
- if(seleccion.length){const Z=zonaDeSel();base.titulo=seleccion.length>1?`${seleccion.length} paredes elegidas`:'Pared elegida';base.sub=`${Z.cols} × ${Z.rows} píxeles · Enter para pintar · Mayús+clic suma paredes`;}
- const d=miDisenoDe(w.numero);if(d){base.estado=`Tu borrador «${d.titulo}» · clic y Enter para seguir`;base.libre=true;}if(avisoSel){base.estado=avisoSel;base.libre=false;}return base;}
+ if(seleccion.length){const fs=new Set(seleccion.map(w=>w.codigo)).size;base.titulo=seleccion.length>1?`${seleccion.length} paredes elegidas`:'Pared elegida';base.sub=`${fs>1?fs+' fachadas · ':''}${pixelesSel().toLocaleString('es-CO')} píxeles · Enter para pintar${edificio.value?' · clic suma o quita':' · Mayús+clic suma'}`;}
+ else if(!edificio.value&&w.clase==='exterior'){base.titulo=edificioNombre(w.lote);base.sub='Clic para pintar este edificio';}
+ const d=miDisenoDe(w.numero);if(d){base.estado=edificio.value?`Tu borrador «${d.titulo}» · clic para retomarlo y Enter para pintar`:`Aquí tienes un borrador, «${d.titulo}»`;base.libre=true;}if(avisoSel){base.estado=avisoSel;base.libre=false;}return base;}
+const edificioNombre=l=>plan.lots[l]?.bname||plan.lots[l]?.name||'Este edificio';
 function senalarRaton(e){if(!pintando.value||!recuadro||!camera)return;const r=renderer.domElement.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);
  rayoRaton.setFromCamera(ndc,camera);const o=rayoRaton.ray.origin,d=rayoRaton.ray.direction,h=porRayo(paredes,o,d,puedeVer(o,d));paredBajo=h?.w||null;
  ultimoEvento=e;
@@ -656,7 +662,7 @@ async function votar(valor){const d=pared.value?.diseno;if(!d||d.mio)return;cons
 // parado junto a un edificio): se ve sólo ese edificio —lo demás de la ciudad se esconde— y la cámara gira a su alrededor: arrastrar gira,
 // la rueda acerca. Se elige y se pinta como en el modo pintar (clic, Mayús+clic, Enter abre el editor). F o Esc (sin nada elegido) vuelve.
 const ORBITA={min:6,max:120};let orbita=null;
-function entrarEdificio(lote){const L=plan.lots[lote];if(!L?.parts?.length||edificio.value)return;
+function entrarEdificio(lote){const L=plan.lots[lote];if(!L?.parts?.length||edificio.value)return;seleccion=[];seleccionN.value=0;zonaSel=null;avisoSel='';recuadro?.ocultar();
  const xs=L.parts.flatMap(p=>[p.x,p.x+p.w]),zs=L.parts.flatMap(p=>[p.y,p.y+p.h]),cx=(Math.min(...xs)+Math.max(...xs))/2,cz=(Math.min(...zs)+Math.max(...zs))/2,alto=L.floors*3+(world.lots.get(lote)?.raise||0);
  const r=Math.max(Math.max(...xs)-Math.min(...xs),Math.max(...zs)-Math.min(...zs),alto);
  // (desde donde está la cámara, para no perder la orientación)
@@ -713,7 +719,11 @@ function onMove(e){if(!drag&&!locked.value&&pintando.value&&e.target===renderer?
  if(edificio.value&&orbita){orbita.yaw-=dx*.006;orbita.pitch=Math.max(-.1,Math.min(1.35,orbita.pitch+dy*.005));return;}/* (en el modo edificio, arrastrar gira alrededor) */
  euler.setFromQuaternion(camera.quaternion,'YXZ');euler.y-=dx*.004;euler.x=Math.max(-1.45,Math.min(1.45,euler.x-dy*.004));camera.quaternion.setFromEuler(euler);}
 function onLockError(){sinCaptura.value=true;}
-function onUp(e){if(drag&&!drag.moved&&pintando.value){elegir(paredBajo,e.shiftKey);senalarRaton(e);drag=null;return;}if(drag&&!drag.moved&&!sinCaptura.value)controls.lock();drag=null;}
+// (EL CLIC DEL MODO PINTAR, por paso —2026-11-24, Miguel: «de la ciudad sale la selección "quiero pintar este edificio", luego pasa al 3D y ahí
+// selecciona qué partes va a pintar»—: en la ciudad, una pared de afuera lleva a su edificio aislado —paso 2—; una de adentro se elige sola.
+// En el edificio aislado, cada clic suma o quita una pared —sin Mayús: elegir es lo que se hace ahí—; la de un borrador mío, todas las suyas)
+function onUp(e){if(drag&&!drag.moved&&pintando.value){if(!edificio.value&&paredBajo?.clase==='exterior'){const l=paredBajo.lote;drag=null;entrarEdificio(l);return;}
+  elegir(paredBajo,!!edificio.value||e.shiftKey);senalarRaton(e);drag=null;return;}if(drag&&!drag.moved&&!sinCaptura.value)controls.lock();drag=null;}
 function onKey(e){
  if(editor.value)return;/* (con el editor abierto, las teclas son suyas) */
  if(e.target.closest?.('button,input,select'))return;
@@ -812,7 +822,9 @@ onBeforeUnmount(()=>{
     <dl><dt>cuadro</dt><dd>{{ rinde.ms }} ms</dd><dt>el peor</dt><dd>{{ rinde.peor }} ms</dd><dt>dibujos</dt><dd>{{ rinde.llamadas.toLocaleString('es-CO') }}</dd><dt>triángulos</dt><dd>{{ rinde.tris.toLocaleString('es-CO') }} mil</dd></dl>
    </div>
    <EditorMural v-if="editor" :key="editor.diseno" :lienzo="editor.Z" :inicial="editor.inicial" :titulo="editor.titulo" :estado="editor.estado" :paredes="editor.paredes" @guardar="guardarEditor" @salir="salirEditor" @publicar="publicarEditor"/>
-   <div v-if="pintando&&!drone" class="tarrito on" aria-live="polite"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 9.5 11.5 3l7.5 7.5-6.5 6.5a2 2 0 0 1-2.8 0L5 12.3a2 2 0 0 1 0-2.8Z" fill="currentColor" opacity=".9"/><path d="M8 6.5 4.2 2.7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M19.5 14.5s2 2.4 2 3.6a2 2 0 0 1-4 0c0-1.2 2-3.6 2-3.6Z" fill="#c9f2dc"/></svg><span v-if="edificio">{{ edificio.nombre }} · arrastrar: girar · rueda: acercar · <kbd>F</kbd> volver a la ciudad</span><span v-else>Pintando · <kbd>P</kbd> para salir · <kbd>F</kbd> ver sólo el edificio</span></div>
+   <nav v-if="pintando&&!drone&&!editor" class="pasos" aria-label="Pasos para pintar"><span :class="{on:!edificio,hecho:edificio}">1 · Edificio</span><i>›</i><span :class="{on:edificio}">2 · Partes</span><i>›</i><span>3 · Pintar</span>
+    <button v-if="edificio" class="sig" :disabled="!seleccionN" @click="abrirEditor()">Pintar<template v-if="seleccionN"> {{ seleccionN }} {{ seleccionN===1?'pared':'paredes' }}</template> · Enter</button><button v-if="edificio" @click="salirEdificio()">Volver a la ciudad · F</button></nav>
+   <div v-if="pintando&&!drone" class="tarrito on" aria-live="polite"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 9.5 11.5 3l7.5 7.5-6.5 6.5a2 2 0 0 1-2.8 0L5 12.3a2 2 0 0 1 0-2.8Z" fill="currentColor" opacity=".9"/><path d="M8 6.5 4.2 2.7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M19.5 14.5s2 2.4 2 3.6a2 2 0 0 1-4 0c0-1.2 2-3.6 2-3.6Z" fill="#c9f2dc"/></svg><span v-if="edificio">{{ edificio.nombre }} · clic: elegir paredes · arrastrar: girar · rueda: acercar</span><span v-else>Pintando · clic en un edificio para pintarlo · <kbd>P</kbd> para salir</span></div>
    <Transition name="sube"><div v-if="pared&&!drone" class="pared-pixel"><b>{{ pared.titulo }}</b><span>{{ pared.sub }}</span><span class="mural" v-if="pared.diseno"><i>«{{ pared.diseno.titulo }}»</i> de {{ pared.diseno.autor }}<template v-if="pared.diseno.paredes>1"> · {{ pared.diseno.paredes }} paredes</template><button class="voto" :class="{on:pared.diseno.miVoto===1}" :disabled="pared.diseno.mio" @click="votar(1)" title="Me gusta">▲ {{ pared.diseno.likes }}</button><button class="voto" :class="{on:pared.diseno.miVoto===-1,no:true}" :disabled="pared.diseno.mio" @click="votar(-1)" title="No me gusta">▼ {{ pared.diseno.dislikes }}</button></span><span class="estado" :class="{libre:pared.libre}">{{ pared.estado }}</span></div></Transition>
    <Transition name="sube"><div v-if="accionTexto" class="accion"><kbd>E</kbd> {{ accionTexto }}<template v-if="accionAlterna"> · <kbd>R</kbd> {{ accionAlterna }}</template></div></Transition>
    <div class="where"><b>{{ lugar?.titulo }}</b><span v-if="lugar?.sub" class="via">{{ lugar.sub }}</span><small><template v-if="LUGAR">{{ LUGAR.nombre }}, {{ LUGAR.pais.nombre }} · </template><kbd class="tabk">V</kbd> {{ drone?'aterrizar':'volar' }} · <kbd class="tabk">N</kbd> día/noche<template v-if="LAB"> · ciudad {{ seed }} · tamaño {{ team }}</template></small></div>
@@ -868,6 +880,9 @@ onBeforeUnmount(()=>{
 /* (la tecla de la acción cercana: abajo al centro, sin tapar la mira) */
 .where kbd.tabk{background:rgba(255,255,255,.18);border-radius:4px;padding:0 5px;font:inherit}
 /* (el aviso del modo pintar —la P—: hasta el 2026-11-24 era un botón) */.tarrito{position:fixed;left:16px;bottom:16px;z-index:7;display:flex;align-items:center;gap:8px;padding:8px 13px 8px 10px;border-radius:12px;border:1px solid #5fd49f;background:#18a06a;color:#fff;font:600 14px system-ui;pointer-events:none}
+.pasos{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:7;display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:12px;background:rgba(20,24,28,.82);color:#cfd6d2;font:600 13px system-ui;pointer-events:auto;backdrop-filter:blur(6px);flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 32px)}
+.pasos span{padding:3px 8px;border-radius:7px;opacity:.6}.pasos span.on{background:#18a06a;color:#fff;opacity:1}.pasos span.hecho{opacity:.9}.pasos i{opacity:.4;font-style:normal}
+.pasos button{border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;border-radius:8px;padding:4px 10px;font:600 13px system-ui;cursor:pointer}.pasos button.sig{background:#18a06a;border-color:#5fd49f}.pasos button:disabled{opacity:.45;cursor:default}
 .tarrito kbd{display:inline-block;padding:0 6px;border-radius:5px;background:#f2f2ef;color:#1d1f22;font:600 12px/1.5 system-ui}
 .demo.pintando .view :deep(canvas){cursor:crosshair}
 .pared-pixel{position:fixed;left:50%;bottom:12%;transform:translateX(-50%);background:rgba(20,24,28,.72);color:#fff;padding:7px 14px;border-radius:10px;font-size:13px;pointer-events:none;z-index:6;backdrop-filter:blur(6px);display:flex;flex-direction:column;align-items:center;gap:2px;border:1px solid rgba(24,160,106,.7)}
