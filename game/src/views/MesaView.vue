@@ -22,6 +22,9 @@ const host=ref(null),mini=ref(null),estado=ref('Armando la mesa…');
 // (la altura: la calle, los pisos 1 a 8 y tres alturas de dron —2026-11-24, «la vista de dron»—; la inclinación, en grados: 0 al frente, negativo hacia abajo)
 const OJO=1.65,DRONES=[30,60,120],PISOS_MAX=8,piso=ref(0),inclinacion=ref(-3);const DRON=DRONES[0];
 const alturaDe=n=>n>PISOS_MAX?DRONES[Math.min(DRONES.length-1,n-PISOS_MAX-1)]:n*ALTURA.piso+OJO;
+// (LA NIEBLA —2026-11-24, Miguel: «aprovechar la neblina, a lo lejos, donde no se muestra»—: empieza en niebla.cerca y tapa todo en niebla.lejos;
+// el alcance del cálculo es niebla.lejos —más allá no se dibuja nada— y las plantas pasan a su versión liviana donde la niebla tapa el 70 %)
+const niebla=reactive({cerca:45,lejos:240,ver:true});
 const cam=reactive({x:0,z:0,yaw:0,pitch:-.05,fov:72,aspect:16/9,margen:VISIBLES_CALLE.margen,ojo:OJO,alcance:270});
 watch(inclinacion,g=>{cam.pitch=g*Math.PI/180;});
 const cifras=reactive({ve:0,margen:0,total:0,ms:0,verdad:0,faltan:0,sobran:0});
@@ -34,12 +37,12 @@ const andando=ref(true),verVerdad=ref(true),verOjo=ref(true),ojoMarco=ref({w:0,h
 // planta baja), un techo que no deja escapar la luz y el piso. Clic en una ventana la abre o la cierra —cerrada es opaca, como en el juego—.
 // Lo que se dibuja es lo del juego desde adentro (visiblesDesde, con las ventanas abiertas); la verdad, verdadDesdeAdentro.
 const dentro=ref(null),nVentanas=ref(0),nAbiertas=ref(0);let abiertas=new Set(),caja=null,verdadAdentro=null;
-watch(piso,(n,antes)=>{if(dentro.value){const L=bp.lots.find(l=>l.id===dentro.value.lote);entrar(dentro.value.lote,Math.min((L.levels?.length||1)-1,n>PISOS_MAX?99:n),true);return;}cam.ojo=alturaDe(n);cam.alcance=n>PISOS_MAX?Math.max(270,cam.ojo*6):270;/* (al subir al dron, la cámara se inclina hacia abajo; al bajar, vuelve al frente) */if(n>PISOS_MAX&&!(antes>PISOS_MAX)&&inclinacion.value>-10)inclinacion.value=-40;if(n<=PISOS_MAX&&antes>PISOS_MAX)inclinacion.value=-3;});
-const AYUDA=1;
+watch(piso,(n,antes)=>{if(dentro.value){const L=bp.lots.find(l=>l.id===dentro.value.lote);entrar(dentro.value.lote,Math.min((L.levels?.length||1)-1,n>PISOS_MAX?99:n),true);return;}cam.ojo=alturaDe(n);/* (la niebla del juego: a pie 45–240 m; en el dron 150–720) */if(n>PISOS_MAX&&!(antes>PISOS_MAX)){niebla.cerca=150;niebla.lejos=720;}if(n<=PISOS_MAX&&antes>PISOS_MAX){niebla.cerca=45;niebla.lejos=240;}cam.alcance=niebla.lejos;/* (al subir al dron, la cámara se inclina hacia abajo; al bajar, vuelve al frente) */if(n>PISOS_MAX&&!(antes>PISOS_MAX)&&inclinacion.value>-10)inclinacion.value=-40;if(n<=PISOS_MAX&&antes>PISOS_MAX)inclinacion.value=-3;});
+const AYUDA=1;const nieblaObj=new THREE.Fog('#cad9e2',45,240);/* (sólo en la vista de la cámara: la del juego, de día) */
 // (el recorte del foco: un rectángulo blanco sobre negro, en un lienzo cuadrado que cubre el ángulo del foco)
 const recorte={c:document.createElement('canvas'),clave:''};recorte.c.width=recorte.c.height=256;recorte.tex=new THREE.CanvasTexture(recorte.c);
 function dibujarRecorte(th,tv,tA){const k=th.toFixed(3)+tv.toFixed(3);if(k===recorte.clave)return;recorte.clave=k;const g=recorte.c.getContext('2d'),S=256,w=S*th/tA,h=S*tv/tA;g.fillStyle='#000';g.fillRect(0,0,S,S);g.fillStyle='#fff';g.fillRect((S-w)/2,(S-h)/2,w,h);recorte.tex.needsUpdate=true;}
-let haces=null,ojo=null,renderer,scene,vista3d,controls,lampara,blanco,cono,marcaCam,bp,A,cajas=[],frame=0,ro=null,vista=null,soloCono=null;
+let haces=null,anillos=null,ojo=null,renderer,scene,vista3d,controls,lampara,blanco,cono,marcaCam,bp,A,cajas=[],frame=0,ro=null,vista=null,soloCono=null;
 
 // (los materiales: lo que ve el usuario, lo del margen, y los punticos de lo que no se dibuja)
 const M={ve:new THREE.MeshStandardMaterial({color:'#f0b446',roughness:.7}),mg:new THREE.MeshStandardMaterial({color:'#6fa3e0',roughness:.7}),
@@ -70,6 +73,7 @@ function armar(){const W=A.W*CELL,H=A.H*CELL,cx=W/2,cz=H/2;
   const aristas=new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute([0,0,0,-1,-1,-1,0,0,0,1,-1,-1,0,0,0,1,1,-1,0,0,0,-1,1,-1,-1,-1,-1,1,-1,-1,1,-1,-1,1,1,-1,1,1,-1,-1,1,-1,-1,1,-1,-1,-1,-1],3)),new THREE.LineBasicMaterial({color:'#ffd27a',transparent:true,opacity:.45}));
   cono.add(caras,aristas);caras.layers.set(AYUDA);aristas.layers.set(AYUDA);scene.add(cono);}
  haces=new THREE.Group();scene.add(haces);
+ anillos=new THREE.Group();anillos.layers.set(AYUDA);scene.add(anillos);
  marcaCam=new THREE.Group();const bola=new THREE.Mesh(new THREE.SphereGeometry(1.2,20,14),new THREE.MeshBasicMaterial({color:'#ff8f6b'}));const palo=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,1,8),new THREE.MeshBasicMaterial({color:'#ff8f6b'}));palo.name='palo';marcaCam.add(bola,palo);bola.layers.set(AYUDA);palo.layers.set(AYUDA);scene.add(marcaCam);
  // (LO QUE VE LA CÁMARA —2026-11-24, Miguel: «pon en la parte inferior izquierda el preview de lo que ve la cámara»—: otra cámara en la
  // lámpara, con su apertura; ve sólo lo que el juego dibuja —la capa de las ayudas (punticos, cono, la marca) no—)
@@ -94,10 +98,17 @@ function calcular(){const c={x:cam.x,y:cam.ojo,z:cam.z,yaw:cam.yaw,fov:cam.fov,a
 const _fr=new THREE.Frustum(),_pm=new THREE.Matrix4(),cajaDe=new Map();
 function cuadroDeCamara(){ojo.updateMatrixWorld();_fr.setFromProjectionMatrix(_pm.multiplyMatrices(ojo.projectionMatrix,ojo.matrixWorldInverse));
  return id=>cajas.some(k=>{if(k.id!==id)return false;let b=cajaDe.get(k);if(!b){b=new THREE.Box3().setFromObject(k.s);cajaDe.set(k,b);}return _fr.intersectsBox(b);});}
+// (los anillos de la niebla sobre la mesa: dónde empieza, dónde las plantas pasan a livianas —el 70 %— y dónde tapa todo)
+const anillosNiebla=[['cerca','#9aa3ad',[3,4]],['liviana','#7cbf4a',[6,4]],['lejos','#e9e2d0',[]]];
+function ponerNiebla(){if(!anillos)return;for(const o of [...anillos.children]){anillos.remove(o);o.geometry.dispose();}if(!niebla.ver)return;
+ const r={cerca:niebla.cerca,liviana:niebla.cerca+.7*(niebla.lejos-niebla.cerca),lejos:niebla.lejos};
+ for(const [k,col,dash] of anillosNiebla){const pts=[];for(let i=0;i<=128;i++){const a=i/128*Math.PI*2;pts.push(new THREE.Vector3(Math.cos(a)*r[k],.3,Math.sin(a)*r[k]));}
+  const g=new THREE.BufferGeometry().setFromPoints(pts),m=dash.length?new THREE.LineDashedMaterial({color:col,dashSize:dash[0],gapSize:dash[1]}):new THREE.LineBasicMaterial({color:col});const l=new THREE.Line(g,m);l.computeLineDistances();l.layers.set(AYUDA);anillos.add(l);}
+ anillos.position.set(cam.x,0,cam.z);}
 function ponerLampara(){
  // (la lámpara, en el ojo, mirando hacia adelante y un poco abajo; el ángulo, la apertura de lado)
  const fx=-Math.sin(cam.yaw),fz=-Math.cos(cam.yaw),hf=Math.atan(Math.tan(cam.fov*Math.PI/360)*cam.aspect);
- const cp=Math.cos(cam.pitch),sp=Math.sin(cam.pitch);lampara.position.set(cam.x,cam.ojo,cam.z);blanco.position.set(cam.x+fx*cp*50,cam.ojo+sp*50,cam.z+fz*cp*50);/* (hacia donde mira la cámara, con su inclinación) *//* (casi horizontal, como la cámara: apuntada al piso se quemaba de luz) */const th=Math.tan(hf),tv=Math.tan(cam.fov*Math.PI/360),tA=Math.hypot(th,tv)*1.01;lampara.angle=Math.min(Math.PI/2-.01,Math.atan(tA));dibujarRecorte(th,tv,tA);
+ const cp=Math.cos(cam.pitch),sp=Math.sin(cam.pitch);lampara.position.set(cam.x,cam.ojo,cam.z);if(anillos)anillos.position.set(cam.x,0,cam.z);blanco.position.set(cam.x+fx*cp*50,cam.ojo+sp*50,cam.z+fz*cp*50);/* (hacia donde mira la cámara, con su inclinación) *//* (casi horizontal, como la cámara: apuntada al piso se quemaba de luz) */const th=Math.tan(hf),tv=Math.tan(cam.fov*Math.PI/360),tA=Math.hypot(th,tv)*1.01;lampara.angle=Math.min(Math.PI/2-.01,Math.atan(tA));dibujarRecorte(th,tv,tA);
  const L=60;cono.position.set(cam.x,cam.ojo,cam.z);cono.rotation.set(cam.pitch,cam.yaw,0,'YXZ');cono.scale.set(th*L,tv*L,L);cono.visible=!dentro.value;ponerHaces(th,tv);
  ojo.fov=cam.fov;ojo.aspect=cam.aspect;ojo.far=cam.alcance;ojo.position.set(cam.x,cam.ojo,cam.z);ojo.rotation.set(cam.pitch,cam.yaw,0,'YXZ');ojo.updateProjectionMatrix();
  marcaCam.position.set(cam.x,0,cam.z);const palo=marcaCam.getObjectByName('palo');palo.scale.y=cam.ojo;palo.position.y=cam.ojo/2;marcaCam.children[0].position.y=cam.ojo;
@@ -166,7 +177,7 @@ function ponerHaces(th,tv){if(!haces)return;for(const o of [...haces.children]){
 // que su punta entre en el cuadro de la cámara y la línea desde la lámpara llegue sin chocar con un edificio (seVePunto). Los colores: el
 // suyo si se dibuja; apagado si no; rojo si se ve y no se dibujaría.
 const GRUPOS={arboles:'Árboles',postes:'Postes y semáforos',mobiliario:'Mobiliario',carros:'Carros',personas:'Personas'};
-const objCifras=reactive(Object.fromEntries(Object.keys(GRUPOS).map(k=>[k,{n:0,dib:0,ve:0,faltan:0,sobran:0}])));
+const objCifras=reactive(Object.fromEntries(Object.keys(GRUPOS).map(k=>[k,{n:0,dib:0,ve:0,faltan:0,sobran:0,livianas:0}])));
 const CAT={arbol:{g:'arboles',c:'#4f9a46',m:[1.6,6,1.6]},palmera:{g:'arboles',c:'#7cbf4a',m:[1,8,1]},farol:{g:'postes',c:'#ffd27a',m:[.35,6,.35]},semaforo:{g:'postes',c:'#ff5a3d',m:[.45,4,.45]},
  banca:{g:'mobiliario',c:'#b08a5a',m:[1.6,.6,.6]},papelera:{g:'mobiliario',c:'#9aa3ad',m:[.5,1,.5]},hidrante:{g:'mobiliario',c:'#e04848',m:[.4,.8,.4]},parada:{g:'mobiliario',c:'#6fa3e0',m:[3,2.6,1.4]},
  carro:{g:'carros',c:'#e8e2d0',m:[1.8,1.5,4.2]},persona:{g:'personas',c:'#f4f1ea',m:[.55,1.8,.55]}};
@@ -197,6 +208,7 @@ function estadoObjetos(lista=objetos){if(!vista||!objetos.length)return;const ce
   const ve=enCuadro&&(dentro.value?dib&&seVePunto(A,c.x,c.z,c.ojo,o.x,o.z,o.h,propio):seVePunto(A,c.x,c.z,c.ojo,o.x,o.z,o.h));
   o.dib=dib;o.ve=ve;o.im.setColorAt(o.j,ve&&!dib?ROJO:dib?_col.set(CAT[o.cat].c):APAGADO);}
  for(const im of mallasObj.values())if(im.instanceColor)im.instanceColor.needsUpdate=true;
+ {const rl=niebla.cerca+.7*(niebla.lejos-niebla.cerca);objCifras.arboles.livianas=objetos.filter(o=>CAT[o.cat].g==='arboles'&&o.dib&&Math.hypot(o.x-c.x,o.z-c.z)>rl).length;}
  for(const g of Object.keys(GRUPOS)){const L=objetos.filter(o=>CAT[o.cat].g===g),k=objCifras[g];k.n=L.length;k.dib=L.filter(o=>o.dib).length;k.ve=L.filter(o=>o.ve).length;k.faltan=L.filter(o=>o.ve&&!o.dib).length;k.sobran=L.filter(o=>o.dib&&!o.ve).length;}}
 // (andar: los carros de casilla en casilla por la calle; la gente igual, más despacio y corrida de su centro)
 let relojObj=0;
@@ -229,18 +241,19 @@ function arriba(e){if(!bajo||Math.hypot(e.clientX-bajo.x,e.clientY-bajo.y)>4){ba
  if(dentro.value){const cx=Math.floor(p.x/CELL),cz=Math.floor(p.z/CELL);if(A.lote[cz*A.W+cx]===dentro.value.lote){cam.x=p.x;cam.z=p.z;verdadAdentro=null;calcular();return;}/* (adentro, clic en su planta: la lámpara se corre ahí) */salir();}
  const cx=Math.floor(p.x/CELL),cz=Math.floor(p.z/CELL);if(cx<0||cz<0||cx>=A.W||cz>=A.H||A.lote[cz*A.W+cx]>=0)return;cam.x=p.x;cam.z=p.z;calcular();}
 function girar(d){cam.yaw+=d;calcular();}
+watch(()=>[niebla.cerca,niebla.lejos],()=>{cam.alcance=niebla.lejos;ponerNiebla();bp&&calcular();});
 watch(()=>[cam.fov,cam.margen,cam.ojo,cam.pitch,verVerdad.value],()=>bp&&calcular());
 let ultimo=0;function bucle(t=0){frame=requestAnimationFrame(bucle);const dt=Math.min(.1,(t-ultimo)/1000||0);ultimo=t;if(andando.value)andar(dt);controls?.update();const w=host.value.clientWidth,h=host.value.clientHeight;
  renderer.setScissorTest(false);renderer.setViewport(0,0,w,h);renderer.render(scene,vista3d);
  // (la ventanita de abajo a la izquierda: lo que ve la cámara, a 16:9)
- if(ojo&&verOjo.value){const pw=Math.min(320,w*.42),ph=pw/cam.aspect,m=16;renderer.setScissorTest(true);renderer.setScissor(m,m,pw,ph);renderer.setViewport(m,m,pw,ph);renderer.setClearColor('#14171b');renderer.clear();renderer.render(scene,ojo);renderer.setScissorTest(false);
+ if(ojo&&verOjo.value){const pw=Math.min(320,w*.42),ph=pw/cam.aspect,m=16;renderer.setScissorTest(true);renderer.setScissor(m,m,pw,ph);renderer.setViewport(m,m,pw,ph);renderer.setClearColor('#14171b');renderer.clear();if(niebla.ver){scene.fog=nieblaObj;nieblaObj.near=niebla.cerca;nieblaObj.far=niebla.lejos;const bg=scene.background;scene.background=nieblaObj.color;renderer.render(scene,ojo);scene.background=bg;scene.fog=null;}else renderer.render(scene,ojo);renderer.setScissorTest(false);
   ojoMarco.value={w:pw,h:ph};}}
 function medir(){const w=host.value.clientWidth,h=host.value.clientHeight;renderer.setSize(w,h);vista3d.aspect=w/h;vista3d.updateProjectionMatrix();dibujarMini();}
 onMounted(async()=>{renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;host.value.appendChild(renderer.domElement);
  renderer.domElement.addEventListener('pointerdown',abajo);renderer.domElement.addEventListener('pointerup',arriba);
- const r=await planoDe({seed,team,parks:true});bp=r.plano;A=alturasDe(bp);armar();armarObjetos();
+ const r=await planoDe({seed,team,parks:true});bp=r.plano;A=alturasDe(bp);armar();armarObjetos();cam.alcance=niebla.lejos;
  let best=null;for(let cz=0;cz<A.H;cz++)for(let cx=0;cx<A.W;cx++){if(A.lote[cz*A.W+cx]>=0)continue;const x=(cx+.5)*CELL,z=(cz+.5)*CELL,d=Math.hypot(x-A.W*CELL/2,z-A.H*CELL/2);if(!best||d<best.d)best={x,z,d};}
- Object.assign(cam,{x:best.x,z:best.z,yaw:0});
+ Object.assign(cam,{x:best.x,z:best.z,yaw:0});ponerNiebla();
  // (una cámara desde la URL —el informe del cubo abre así cada punto—: x, z, rumbo en grados en el plano x-z —0: hacia +x, 90: hacia +z— y piso: 0 la calle, 1…8, 9 el dron)
  {const q=route.query;if(q.x!=null&&q.z!=null){cam.x=+q.x;cam.z=+q.z;}if(q.rumbo!=null){const b=+q.rumbo*Math.PI/180;cam.yaw=Math.atan2(-Math.cos(b),-Math.sin(b));}if(q.piso!=null)piso.value=Math.max(0,Math.min(PISOS_MAX+DRONES.length,+q.piso));
   /* (y la vista, sobre la lámpara) */if(q.x!=null){controls.target.set(cam.x,0,cam.z);vista3d.position.set(cam.x-70,110,cam.z+100);controls.update();}}estado.value='';medir();calcular();bucle();ro=new ResizeObserver(medir);ro.observe(host.value);
@@ -269,6 +282,8 @@ onBeforeUnmount(()=>{cancelAnimationFrame(frame);ro?.disconnect();controls?.disp
     <div class="botones"><button @click="todas(true)">Abrir todas</button><button @click="todas(false)">Cerrar todas</button><button @click="salir()">Salir de la caja</button></div>
     <small>Clic en una ventana: abrirla o cerrarla. Clic en su planta: correr la lámpara. La altura elige el piso.</small></div>
    <p v-else class="sub">Clic en una cajita: la lámpara entra a ese edificio.</p>
+   <label class="chk"><input type="checkbox" v-model="niebla.ver" @change="ponerNiebla()"> Niebla: anillos en la mesa y en la vista de la cámara</label>
+   <label>Niebla desde <b>{{ niebla.cerca }} m</b> hasta <b>{{ niebla.lejos }} m</b> · plantas livianas desde {{ Math.round(niebla.cerca+.7*(niebla.lejos-niebla.cerca)) }} m · más allá, nada<input type="range" min="10" max="400" step="5" v-model.number="niebla.cerca"><input type="range" min="60" max="900" step="10" v-model.number="niebla.lejos"></label>
    <label class="chk"><input type="checkbox" v-model="verOjo"> Lo que ve la cámara (abajo a la izquierda)</label>
    <label class="chk"><input type="checkbox" v-model="verVerdad"> Comparar con la verdad (líneas cada 0,05°)</label>
    <ul v-if="verVerdad" class="leyenda">
@@ -278,7 +293,7 @@ onBeforeUnmount(()=>{cancelAnimationFrame(frame);ro?.disconnect();controls?.disp
    </ul>
    <label class="chk"><input type="checkbox" v-model="andando"> Carros y gente andando</label>
    <table class="objs"><thead><tr><th></th><th>dibuja</th><th>ve</th><th>faltan</th><th>sobran</th></tr></thead><tbody>
-    <tr v-for="(t,g) in GRUPOS" :key="g"><td>{{ t }} <small>({{ objCifras[g].n }})</small></td><td>{{ objCifras[g].dib }}</td><td>{{ objCifras[g].ve }}</td><td :class="{mal:objCifras[g].faltan}">{{ objCifras[g].faltan }}</td><td>{{ objCifras[g].sobran }}</td></tr></tbody></table>
+    <tr v-for="(t,g) in GRUPOS" :key="g"><td>{{ t }} <small>({{ objCifras[g].n }})</small><small v-if="g==='arboles'&&objCifras[g].livianas"> · {{ objCifras[g].livianas }} livianas</small></td><td>{{ objCifras[g].dib }}</td><td>{{ objCifras[g].ve }}</td><td :class="{mal:objCifras[g].faltan}">{{ objCifras[g].faltan }}</td><td>{{ objCifras[g].sobran }}</td></tr></tbody></table>
    <p class="pie">Se dibuja el {{ cifras.total?Math.round(100*(cifras.ve+cifras.margen)/cifras.total):0 }} % · cálculo {{ cifras.ms.toFixed(1) }} ms</p>
   </aside>
   <canvas ref="mini" class="mini" aria-label="El minimapa: la linterna en 2D"></canvas>
@@ -289,7 +304,7 @@ onBeforeUnmount(()=>{cancelAnimationFrame(frame);ro?.disconnect();controls?.disp
 <style scoped>
 .mesa{position:fixed;inset:0;background:#2a2622;color:#e9e2d0;font:14px/1.4 system-ui,sans-serif}
 .lienzo{position:absolute;inset:0}
-.panel{position:absolute;top:16px;left:16px;width:min(320px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;padding:14px 16px;border-radius:14px;background:rgba(20,24,29,.88);box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.panel{position:absolute;top:16px;left:16px;width:min(320px,calc(100vw - 32px));max-height:calc(100vh - 230px);overflow:auto;padding:14px 16px;border-radius:14px;background:rgba(20,24,29,.88);box-shadow:0 10px 30px rgba(0,0,0,.45)}
 h1{margin:0 0 4px;font:700 20px system-ui}.sub{margin:0 0 10px;color:#a9a294;font-size:13px}.estado{color:#ffd27a}
 .giro{display:flex;align-items:center;gap:8px;margin:6px 0 4px;font-size:13px;color:#cfc8b8}.giro button{width:34px;height:30px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;font-size:16px;cursor:pointer}
 label{display:block;margin:10px 0;font-size:13px;color:#cfc8b8}label b{color:#fff}input[type=range]{display:block;width:100%;margin-top:4px;accent-color:#ffb547}

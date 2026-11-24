@@ -25,7 +25,7 @@ import {createCitizens,createIslandFolk} from '../lib/citizens3d.js';
 import {loadAnimals,createAnimals} from '../lib/animals3d.js';
 import {createTraffic,loadCars,buildVehicle} from '../lib/traffic3d.js';
 import {loadDowntown} from '../lib/downtown3d.js';
-import {loadPlants,loadNature,loadNature2,loadHouseKit,loadOffice,loadCasa2,loadTienda} from '../lib/nature3d.js';
+import {loadPlants,loadNature,loadNature2,loadHouseKit,loadOffice,loadCasa2,loadTienda,plantasConNiebla} from '../lib/nature3d.js';
 import {createHouses} from '../lib/vivienda3d.js';
 import {buildIsland,loadIslandBuildings,ISLAND_MARGIN,CLIFF,ISLA3D} from '../lib/island3d.js';
 import {dibujarPlano,revisarContrato,revisarSuelo,revisarAndenes} from '../lib/plano3d.js';
@@ -159,7 +159,7 @@ function pintarLuz(){
  mezcla('top',u.top.value);mezcla('horizon',u.horizon.value);mezcla('bottom',u.bottom.value);mezcla('sunSky',u.sunColor.value);mezcla('cloud',u.cloudColor.value);u.cloud.value=num('nubes');
  const dir=(sun.userData.dir||(sun.userData.dir=new THREE.Vector3())).copy(mezcla('dir',vA)).normalize();u.sunDir.value.copy(dir);
  // Desde el dron se ve lejos: la niebla se corre para que entre la ciudad entera.
- mezcla('fog',scene.fog.color);if(edificio.value){scene.fog.near=900;scene.fog.far=1000;}/* (aislado: sin niebla) */else{scene.fog.near=drone.value?lerp(150,80):lerp(45,22);scene.fog.far=drone.value?lerp(720,480):lerp(240,170);}
+ mezcla('fog',scene.fog.color);if(edificio.value){scene.fog.near=900;scene.fog.far=1000;}/* (aislado: sin niebla) */else{scene.fog.near=drone.value?lerp(150,80):lerp(45,22);scene.fog.far=drone.value?lerp(720,480):lerp(240,170);}plantasConNiebla(scene.fog.near,scene.fog.far);
  mezcla('sun',sun.color);sun.intensity=num('sunI');mezcla('hemi',hemi.color);mezcla('ground',hemi.groundColor);hemi.intensity=num('hemiI');
  renderer.toneMappingExposure=num('exp');stars.visible=n>.02;stars.material.opacity=.8*n;
  // El brillo (bloom) entra de a poco con la noche: de día no se ve y cuesta.
@@ -460,8 +460,10 @@ function ocultarMoviles(){const ve=veMovil;for(const v of traffic?.vehicles||[])
  for(const P of [crowd?.people,folk?.people])for(const p of P||[])if(p.body)p.body.visible=!ve||ve(p.x,p.z);}
 function calleVisible(B){_eC.setFromQuaternion(camera.quaternion,'YXZ');const p=camera.position,O=oclusion,dg=Math.abs(Math.atan2(Math.sin(_eC.y-O.yaw),Math.cos(_eC.y-O.yaw)))*180/Math.PI,dp=Math.abs(_eC.x-(O.pitch??0))*180/Math.PI;
  if(visKey==='calle'&&Math.hypot(p.x-O.x,p.z-O.z,p.y-O.y)<Math.max(1,p.y/20)&&dg<8&&dp<8)return;
- const t0=performance.now(),cam={x:p.x,y:p.y,z:p.z,yaw:_eC.y,fov:camera.fov,aspect:camera.aspect},alc=(scene.fog?.far||240)+30,V=visiblesCalle(plan,cam,margenCamara(_eC.x,camera.fov,camera.aspect),alc,{traza:linterna.value});O.pitch=_eC.x;
- B.setVisibles(V.lotes);world.setVisiblesCortinas?.(V.lotes);{const fuera=V.fuera||visibilidadFuera(plan,cam,VISIBLES_CALLE.margen,alc);/* (el mismo horizonte de la calle: visiblesCalleExacta) */planoVista?.setCeldas?.(V.celdas,V.W,V.H,fuera);O.casas=viviendas?.setVisiblesFuera?.(fuera)??0;casas?.setVisiblesFuera?.(fuera);island?.setVisiblesFuera?.(fuera);}
+ const t0=performance.now(),cam={x:p.x,y:p.y,z:p.z,yaw:_eC.y,fov:camera.fov,aspect:camera.aspect},alc=scene.fog?.far||240/* (hasta donde la niebla tapa todo —2026-11-24: antes +30 m, y entre 240 y 270 todo estaba cubierto—) */,V=visiblesCalle(plan,cam,margenCamara(_eC.x,camera.fov,camera.aspect),alc,{traza:linterna.value});O.pitch=_eC.x;
+ // (lo que cuesta cada parte, para medir —oclusion.partes: el cálculo, los edificios, lo del plano, lo de afuera—)
+ const t1=performance.now();B.setVisibles(V.lotes);world.setVisiblesCortinas?.(V.lotes);const t2=performance.now();const fuera=V.fuera||visibilidadFuera(plan,cam,VISIBLES_CALLE.margen,alc);/* (el mismo horizonte de la calle: visiblesCalleExacta) */planoVista?.setCeldas?.(V.celdas,V.W,V.H,fuera);const t3=performance.now();O.casas=viviendas?.setVisiblesFuera?.(fuera)??0;casas?.setVisiblesFuera?.(fuera);island?.setVisiblesFuera?.(fuera);const t4=performance.now();
+ O.partes={calculo:t1-t0,edificios:t2-t1,plano:t3-t2,afuera:t4-t3};
  veMovil=movilDe(V); Object.assign(O,{x:p.x,z:p.z,y:p.y,yaw:_eC.y,lotes:V.lotes.size,ms:performance.now()-t0,veces:O.veces+1});visKey='calle';if(linterna.value)dibujarLinterna({lotes:V.lotes,traza:V.traza,ms:O.ms,donde:'calle'});}
 // DESDE ADENTRO, CON LA CÁMARA (2026-11-24, la mesa por dentro de una caja: con 3 ventanas abiertas se veía 1 lote y visiblesDesde —abanicos
 // desde cada abertura, sin mirar la cámara— dibujaba 25; validar-adentro: en 16.344 vistas, la lista bajó de 35 a 4 lotes, sin que falte
@@ -469,7 +471,7 @@ function calleVisible(B){_eC.setFromQuaternion(camera.quaternion,'YXZ');const p=
 // visiblesAdentro); se recalcula, como en la calle, cuando la cámara se corre 1 m o gira 8°, o cambian las ventanas abiertas.
 function adentroVisible(B,lote,nivel,ab,key){_eC.setFromQuaternion(camera.quaternion,'YXZ');const p=camera.position,O=oclusion,dg=Math.abs(Math.atan2(Math.sin(_eC.y-O.yaw),Math.cos(_eC.y-O.yaw)))*180/Math.PI;
  if(visKey===key&&Math.hypot(p.x-O.x,p.z-O.z,p.y-O.y)<1&&dg<8)return;if(visKey==='calle')soltarFuera();
- const t0=performance.now(),cam={x:p.x,y:p.y,z:p.z,yaw:_eC.y,fov:camera.fov,aspect:camera.aspect},alc=(scene.fog?.far||240)+30,V=visiblesAdentro(plan,lote,nivel,cam,ab,VISIBLES_CALLE.margen,alc,{traza:linterna.value});
+ const t0=performance.now(),cam={x:p.x,y:p.y,z:p.z,yaw:_eC.y,fov:camera.fov,aspect:camera.aspect},alc=scene.fog?.far||240/* (hasta donde la niebla tapa todo —2026-11-24: antes +30 m, y entre 240 y 270 todo estaba cubierto—) */,V=visiblesAdentro(plan,lote,nivel,cam,ab,VISIBLES_CALLE.margen,alc,{traza:linterna.value});
  B.setVisibles(V.lotes);world.setVisiblesCortinas?.(V.lotes);planoVista?.setCeldas?.(V.celdas,V.W,V.H,V.fuera);viviendas?.setVisiblesFuera?.(V.fuera);casas?.setVisiblesFuera?.(V.fuera);island?.setVisiblesFuera?.(V.fuera);
  // (hermético: sin ventanas abiertas y sin puertas de calle —arriba de la planta baja—)
  hermLote=!ab.size&&nivel>0?lote:null;veMovil=movilDe(V);

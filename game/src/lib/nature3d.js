@@ -161,7 +161,11 @@ export function plantInstances(kit,name,items,group,{shadow=true}={}){
 // versión liviana (LIVIANA, del modelo): a pie nunca se ve el cambio; desde el dron, que corre la niebla, de lejos sí sirve.
 // Medido desde la calle (ciudad 1): 351 mil triángulos de árbol a la vista con el árbol entero hasta 240 m, contra 71 mil con
 // los tres cambios, sobre ~1,76 millones del cuadro.
-export const PLANTA_LEJOS={enteraHasta:240,liviana:.08,vuelve:.95};
+export const PLANTA_LEJOS={enteraHasta:240,liviana:.08,vuelve:.95,niebla:.7};
+// (CON LA NIEBLA —2026-11-24, Miguel: «aprovechar la neblina, a lo lejos, donde no se muestra… que no se renderice»—: la liviana entra donde la
+// niebla ya tapa PLANTA_LEJOS.niebla —el 70 %— de lo que hay detrás —con la niebla de día a pie, 45 a 240 m: desde 182 m—; ahí el cambio de
+// la planta entera a la liviana no se nota. Antes entraba a fog.far, y a pie nunca. DemoView lo llama al cambiar la niebla)
+export function plantasConNiebla(near,far){if(!(far>near))return;PLANTA_LEJOS.enteraHasta=near+PLANTA_LEJOS.niebla*(far-near);}
 // (los niveles de los personajes —characters3d, personajes3d—: siguen con sus cuatro pasos)
 export const NIVELES_PLANTA=[{ratio:1,desde:0},{ratio:.45,desde:25},{ratio:.18,desde:50},{ratio:.08,desde:90}],VUELVE_PLANTA=.85;// (2026-11-22: el tercer paso, 8 % desde 90 m —Miguel: «agrega el tercer paso»—)
 // (los índices de una parte, simplificados a ratio de sus triángulos: se juntan antes los vértices repetidos —los de las
