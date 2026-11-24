@@ -199,6 +199,22 @@ function instanced(group,geo,mat,items,{cast=true}={}){
  m.castShadow=cast;m.receiveShadow=true;group.add(m);return m;
 }
 const base=(geo)=>{geo.computeBoundingBox();geo.translate(0,-geo.boundingBox.min.y,0);return geo;};
+// EN BALDOSAS (2026-11-24, Miguel: «debería usarse la menor cantidad de polígonos para dibujar el mapa y la ciudad»): una malla que
+// cubre toda la ciudad —los andenes, las escaleras de las azoteas— se dibuja ENTERA en cada cuadro aunque se vea un pedazo: su esfera
+// envolvente es la ciudad y el motor nunca la descarta. Medido desde la calle (ciudad 1): 29 mil triángulos de andén y 44 mil de
+// escaleras de azotea en cada cuadro, mirando a donde fuera. partirEnBaldosas la corta en mallas de BALDOSA m por lado (cada triángulo,
+// a la de su centro) y cada una se descarta sola; mismo material, mismo nombre.
+const BALDOSA=48;
+function partirEnBaldosas(mesh,lado=BALDOSA){const g=mesh.geometry,P=g.attributes.position,idx=g.index?g.index.array:null,nt=(idx?idx.length:P.count)/3,por=new Map();
+ const v=(t,k)=>idx?idx[t*3+k]:t*3+k;
+ for(let t=0;t<nt;t++){const a=v(t,0),b=v(t,1),c=v(t,2),x=(P.getX(a)+P.getX(b)+P.getX(c))/3,z=(P.getZ(a)+P.getZ(b)+P.getZ(c))/3,k=Math.floor(x/lado)+','+Math.floor(z/lado);(por.get(k)||por.set(k,[]).get(k)).push(a,b,c);}
+ if(por.size<2)return [mesh];
+ return [...por.values()].map(ids=>{const s=new THREE.BufferGeometry();for(const [n,at] of Object.entries(g.attributes)){const k=at.itemSize,arr=new at.array.constructor(ids.length*k);ids.forEach((i,j)=>{for(let q=0;q<k;q++)arr[j*k+q]=at.array[i*k+q];});s.setAttribute(n,new THREE.BufferAttribute(arr,k,at.normalized));}
+  s.computeBoundingSphere();s.computeBoundingBox();const m=new THREE.Mesh(s,mesh.material);m.name=mesh.name;m.castShadow=mesh.castShadow;m.receiveShadow=mesh.receiveShadow;m.renderOrder=mesh.renderOrder;return m;});}
+// (y unas cajas sueltas por toda la ciudad, en una malla por lotes: three.js descarta cada caja por cámara)
+function cajasPorLotes(group,geo,mat,items,{cast=true}={}){if(!items.length)return null;geo.computeBoundingBox();const bm=new THREE.BatchedMesh(items.length,geo.attributes.position.count,geo.index?geo.index.count:0,mat),gid=bm.addGeometry(geo),o=new THREE.Object3D(),c=new THREE.Color();
+ for(const it of items){const i=bm.addInstance(gid);o.position.set(it.x,it.y||0,it.z);o.rotation.set(it.rx||0,it.ry||0,it.rz||0,'YXZ');o.scale.set(it.sx??1,it.sy??1,it.sz??1);o.updateMatrix();bm.setMatrixAt(i,o.matrix);if(it.color)bm.setColorAt(i,c.set(it.color));}
+ bm.castShadow=cast;bm.receiveShadow=true;group.add(bm);return bm;}
 
 function signTexture(text,bg,fg){
  return canvasTexture(512,128,g=>{g.fillStyle=bg;g.fillRect(0,0,512,128);g.strokeStyle='rgba(255,255,255,.6)';g.lineWidth=6;g.strokeRect(8,8,496,112);
@@ -417,7 +433,7 @@ export function buildWorld(map,{downtown=null,nature=null,furniture=null,vehicle
   for(const p of T.superficies)for(let cy=Math.floor(p.z0/S);cy<=Math.floor((p.z1-1e-6)/S);cy++)for(let cx=Math.floor(p.x0/S);cx<=Math.floor((p.x1-1e-6)/S);cx++){const k=cy*W+cx;(surfByCell.get(k)||surfByCell.set(k,[]).get(k)).push(p);}
   // (lo de las azoteas —town3d roofProps, engine/azoteas.js—: del catálogo, en una malla por color, siempre a la vista)
   // (el último tramo de las escaleras que suben a la azotea: siempre a la vista, town3d escalerasAire)
-  if(T.escalerasAire?.length){const g=base(new THREE.BoxGeometry(1,1,1)),m=new THREE.MeshStandardMaterial({roughness:.85});own.push(g,m);const im=instanced(group,g,m,T.escalerasAire,{cast:false});if(im)im.name='escaleras-azotea';}
+  if(T.escalerasAire?.length){const g=base(new THREE.BoxGeometry(1,1,1)),m=new THREE.MeshStandardMaterial({roughness:.85});own.push(g,m);const im=cajasPorLotes(group,g,m,T.escalerasAire,{cast:false});if(im)im.name='escaleras-azotea';}
   if(T.roofProps.length){const ps=T.roofProps.flatMap(e=>placeParts(OBJETOS[e.modelo].piezas(e.o),{x:e.x,y:e.y,z:e.z,ry:e.ry}));const g=partsMesh(ps);group.add(g);g.traverse(o=>{if(o.isInstancedMesh)own.push(o);});}
   // Los ensanches del pasillo (blueprint, 2026-10-18, Miguel: «en vez de los cuartos, más pasillo, con floreros y
   // cuadros»): el tramo ciego de los pisos de departamentos. En su pared del fondo —la de enfrente del lado por el que se
@@ -849,7 +865,7 @@ export function buildWorld(map,{downtown=null,nature=null,furniture=null,vehicle
 
  for(const [key,qq] of Object.entries(Q)){
   const [name,tint]=key.split(':'),mat=tint?M[name==='fac'?'facade':'store'].get(tint):M[name];
-  const mesh=qq.mesh(mat,{cast:!['asphalt','paving','court','marking','ceiling','wood','tile','vault'].includes(name)});if(mesh){mesh.name=(['asphalt','paving','grass','court','sidewalk'].includes(name)?'suelo:':'ciudad:')+key;group.add(mesh);}// (el nombre: para medir sin pantalla —validar-triangulos—; «suelo:…» es piso de la calle)
+  const mesh=qq.mesh(mat,{cast:!['asphalt','paving','court','marking','ceiling','wood','tile','vault'].includes(name)});if(mesh){mesh.name=(['asphalt','paving','grass','court','sidewalk'].includes(name)?'suelo:':'ciudad:')+key;const bs=partirEnBaldosas(mesh);for(const b of bs)group.add(b);if(bs[0]!==mesh)mesh.geometry.dispose();}// (el nombre: para medir sin pantalla —validar-triangulos—; «suelo:…» es piso de la calle)
  }
 
   WORLD_TIMES.lap('mobiliario');
