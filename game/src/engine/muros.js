@@ -21,6 +21,7 @@ export const ladosDeCalleDe=ladosDeCalle;
 import {RAISE,facadeStyle,WINDOWS,VIDRIO_PIEZA,VIDRIO_VENTANAL} from './fachada.js';
 import {paredesDe} from './colocar.js';
 import {GRAFITI,lienzoDe,vacio,aTexto,deTexto} from './grafiti.js';
+import {PLACA} from './contrato3d.js';
 import {vanoDeModulo,PUERTA_VANO,BALCON_MARCO,subidaDe,estiloDeLote} from './fachada-piezas.js';
 
 const r3=v=>Math.round(v*1000)/1000,NORMAL={N:[0,-1],S:[0,1],E:[1,0],W:[-1,0]};
@@ -70,6 +71,11 @@ function huecosDeFachada(L,F){const fs=estiloDe(L),out=[{u0:0,u1:F.ancho,y0:0,y1
   for(const P of F.pisos)for(const q of huecosDeLinea(L,horiz,linea,P.nivel)){if(q.t1<=o+.01||q.t0>=o+F.ancho-.01)continue;/* (de otro tramo de la misma línea) */const a=q.t0-o,b=q.t1-o,suelo=P.nivel===0&&(q.clase==='puerta'||q.clase==='vidriera');out.push({u0:inv?F.ancho-b:a,u1:inv?F.ancho-a:b,y0:suelo?0:P.base+q.y0,y1:P.base+q.y1,clase:q.clase});}}
  // (un plano de antes, sin L.modulos: lo de siempre, tomando la pieza mayor)
  else for(const P of F.pisos)for(const v of P.vanos)out.push(...ocupaVano(L,fs,v,P.nivel,P.base,F.sube));
+ // (la placa de la dirección sobre cada puerta de calle —engine/contrato3d.js PLACA: su centro a PLACA.edificio del suelo— tampoco se
+ // pinta: es un hueco con su marco. 2026-11-24, Miguel: «haz que también ignore el recuadro de la dirección»)
+ {const {horiz,inv,linea,o}=F.eje,hw=PLACA.ancho/2+.02,hh=PLACA.alto/2+.02;
+  for(const d of L.levels?.[0]?.doors||[]){if(!d.street||!d.direccion)continue;const dh=Math.abs(d.y1-d.y0)<1e-6;if(dh!==horiz||Math.abs((horiz?d.y0:d.x0)-linea)>.3)continue;
+   const t=(horiz?(d.x0+d.x1)/2:(d.y0+d.y1)/2)-o;if(t<0||t>F.ancho)continue;const u=inv?F.ancho-t:t;out.push({u0:u-hw,u1:u+hw,y0:PLACA.edificio-hh,y1:PLACA.edificio+hh,clase:'placa'});}}
  return out.map(h=>({u0:r3(Math.max(0,h.u0)),u1:r3(Math.min(F.ancho,h.u1)),y0:r3(Math.max(0,h.y0)),y1:r3(Math.min(F.alto,h.y1)),clase:h.clase})).filter(h=>h.u1-h.u0>.01&&h.y1-h.y0>.01);}
 
 export function muroExterior(L,lado){const F=fachadaMedida(L,lado),a=F.punto(0),b=F.punto(F.ancho),huecos=huecosDeFachada(L,F);
