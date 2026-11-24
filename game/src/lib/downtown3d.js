@@ -121,6 +121,48 @@ export const tintOf=(tint,mat)=>{if(!tint)return null;if(typeof tint==='string')
 // final, sin clonar cada pieza y después copiarlas otra vez al juntar (así era la mitad del armado de la ciudad: ~340 ms).
 // Las piezas del paquete traen posición, normal y uv, indexadas; si alguna no, va por el camino de siempre.
 const SIMPLE=g=>g.index&&!Object.keys(g.morphAttributes).length&&Object.keys(g.attributes).length===3&&['position','normal','uv'].every(k=>{const a=g.attributes[k];return a&&!a.isInterleavedBufferAttribute&&a.array instanceof Float32Array;});
+// JUNTAR LOS TRAMOS (2026-11-24, Miguel: «juntar tramos de pared»): cada módulo de fachada trae su pedazo de cara —un rectángulo de
+// 2 m por piso— y una pared de 10 módulos seguidos eran 10 rectángulos en el mismo plano. Después de juntar las piezas de un lote
+// y un material (bake), fusionarCoplanares busca los rectángulos alineados a los ejes —dos triángulos que llenan su caja— y junta
+// los que comparten un lado entero en el mismo plano: primero a lo largo, después hacia arriba, hasta que no se junte nada más.
+// Lo que no es un rectángulo así (triángulos sueltos, caras inclinadas) queda como estaba; dos rectángulos que se pisan, también.
+// El color y la textura no cambian: el material es el mismo y las coordenadas de textura van por metros del mundo (uvDelMundo).
+export const FUSIONAR={on:true,ms:0};/* (on: false para comparar; ms: lo que tardó en total —medido en la ciudad 1, ~200 ms de ~3,3 s del mundo—) */
+const FUS=1e-4;
+export function fusionarCoplanares(geo){if(!geo.index||Object.keys(geo.attributes).some(k=>!['position','normal','uv'].includes(k)))return geo;/* (con otros atributos, como estaba: las de una malla por lotes tienen que llevar los mismos) */const P=geo.attributes.position.array,U=geo.attributes.uv?.array,I=geo.index.array,nt=I.length/3;
+ const resto=[],mitades=new Map(),pares=[],Q=v=>Math.round(v*1e4);let pend=null;
+ const alMapa=r=>{const k=r.ax+'|'+r.s+'|'+r.off+'|'+r.u0+'|'+r.u1+'|'+r.v0+'|'+r.v1,m=mitades.get(k);if(m)m.ts.push(...r.ts);else mitades.set(k,r);};
+ for(let t=0;t<nt;t++){const a=I[t*3]*3,b=I[t*3+1]*3,c=I[t*3+2]*3;
+  const ex=P[b]-P[a],ey=P[b+1]-P[a+1],ez=P[b+2]-P[a+2],fx=P[c]-P[a],fy=P[c+1]-P[a+1],fz=P[c+2]-P[a+2];
+  const nx=ey*fz-ez*fy,ny=ez*fx-ex*fz,nz=ex*fy-ey*fx,ax_=Math.abs(nx),ay_=Math.abs(ny),az_=Math.abs(nz),l=ax_+ay_+az_;
+  // (alineada a un eje: las otras dos componentes de la normal, nulas)
+  let ax;if(ax_>.9999*l)ax=0;else if(ay_>.9999*l)ax=1;else if(az_>.9999*l)ax=2;else{resto.push(t);continue;}if(l<1e-12){resto.push(t);continue;}
+  const off=Q(P[a+ax]);if(Q(P[b+ax])!==off||Q(P[c+ax])!==off){resto.push(t);continue;}
+  const ua=(ax+1)%3,va=(ax+2)%3,pa=Q(P[a+ua]),pb=Q(P[b+ua]),pc=Q(P[c+ua]),qa=Q(P[a+va]),qb=Q(P[b+va]),qc=Q(P[c+va]);
+  const u0=Math.min(pa,pb,pc),u1=Math.max(pa,pb,pc),v0=Math.min(qa,qb,qc),v1=Math.max(qa,qb,qc);
+  if(u1===u0||v1===v0||(pa!==u0&&pa!==u1)||(pb!==u0&&pb!==u1)||(pc!==u0&&pc!==u1)||(qa!==v0&&qa!==v1)||(qb!==v0&&qb!==v1)||(qc!==v0&&qc!==v1)){resto.push(t);continue;}
+  const s=(ax===0?nx:ax===1?ny:nz)>0?1:-1;
+  // (las dos mitades de un rectángulo suelen venir seguidas —así las arma BoxGeometry—: se juntan sin buscar; si no, por su clave)
+  if(pend&&pend.ax===ax&&pend.s===s&&pend.off===off&&pend.u0===u0&&pend.u1===u1&&pend.v0===v0&&pend.v1===v1){pend.ts.push(t);pares.push(pend);pend=null;continue;}
+  if(pend)alMapa(pend);pend={ax,s,off,u0,u1,v0,v1,ts:[t]};}
+ if(pend)alMapa(pend);
+ const planos=new Map();
+ for(const r of [...pares,...mitades.values()]){if(r.ts.length!==2){resto.push(...r.ts);continue;}const pk=r.off*8+r.ax*2+(r.s>0?1:0),L=planos.get(pk);if(L)L.push(r);else planos.set(pk,[r]);}
+ const rects=[];let antes=0;
+ for(const rs of planos.values()){const {ax,s,off}=rs[0];antes+=rs.length;let L=rs,cambio=true;
+  while(cambio){cambio=false;
+   for(const [a0,a1,b0,b1] of [['u0','u1','v0','v1'],['v0','v1','u0','u1']]){L.sort((p,q)=>p[b0]-q[b0]||p[b1]-q[b1]||p[a0]-q[a0]);const out=[];
+    for(const r of L){const u=out[out.length-1];if(u&&u[b0]===r[b0]&&u[b1]===r[b1]&&u[a1]===r[a0]){u[a1]=r[a1];cambio=true;}else out.push(r);}L=out;}}
+  for(const r of L)rects.push(r);}
+ if(rects.length===antes)return geo;/* (nada que juntar) */
+ const nv=resto.length*3+rects.length*4,pos=new Float32Array(nv*3),uv=new Float32Array(nv*2),idx=new Uint32Array(resto.length*3+rects.length*6);let v=0,i=0;
+ for(const t of resto)for(let j=0;j<3;j++){const o=I[t*3+j];pos.set(P.subarray(o*3,o*3+3),v*3);if(U)uv.set(U.subarray(o*2,o*2+2),v*2);idx[i++]=v++;}
+ for(const r of rects){const ua=(r.ax+1)%3,va=(r.ax+2)%3,c=[[r.u0,r.v0],[r.u1,r.v0],[r.u1,r.v1],[r.u0,r.v1]];
+  for(const [u,w] of c){const q=[0,0,0];q[r.ax]=r.off*FUS;q[ua]=u*FUS;q[va]=w*FUS;pos.set(q,v*3);v++;}
+  // (el orden de las esquinas da la normal ua × va = +eje: si la cara mira al otro lado, al revés)
+  const b=v-4;if(r.s>0){idx.set([b,b+1,b+2,b,b+2,b+3],i);}else{idx.set([b,b+2,b+1,b,b+3,b+2],i);}i+=6;}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(new THREE.BufferAttribute(idx,1));g.computeVertexNormals();
+ geo.dispose();return g;}
 function bake(list){
  if(!list.every(([g])=>SIMPLE(g))){const gs=list.map(([g,m])=>g.clone().applyMatrix4(m)),geo=mergeGeometries(gs,false);for(const g of gs)g.dispose();return geo;}
  let nv=0,ni=0;for(const [g] of list){nv+=g.attributes.position.count;ni+=g.index.count;}
@@ -253,7 +295,7 @@ export function buildDowntown(kit,items,leaves=[],{cascarones=[]}={}){
  // adentro (engine/visibles.js).
  // (el lote va después de §: la clave del material lleva colores con #)
  let triangles=0;const porMat=new Map(),piezas=[];
- for(const [key,list] of buckets){const geo=bake(list);if(!geo)continue;if(mats.get(key.split('§')[0].split('@')[0])?.userData.uvMundo)uvDelMundo(geo);triangles+=geo.index.count/3;const mk=key.split('§')[0],lote=+key.split('§')[1];(porMat.get(mk)||porMat.set(mk,[]).get(mk)).push({geo,lote});}// (la geometría se copia a la BatchedMesh: no se guarda)
+ for(const [key,list] of buckets){const geo0=bake(list);if(!geo0)continue;const t0f=performance.now(),geo=FUSIONAR.on?fusionarCoplanares(geo0):geo0;FUSIONAR.ms=(FUSIONAR.ms||0)+performance.now()-t0f;if(mats.get(key.split('§')[0].split('@')[0])?.userData.uvMundo)uvDelMundo(geo);triangles+=geo.index.count/3;const mk=key.split('§')[0],lote=+key.split('§')[1];(porMat.get(mk)||porMat.set(mk,[]).get(mk)).push({geo,lote});}// (la geometría se copia a la BatchedMesh: no se guarda)
  for(const [key,list] of porMat){const m=mats.get(key.split('@')[0]),nv=list.reduce((a,g)=>a+g.geo.attributes.position.count,0),ni=list.reduce((a,g)=>a+g.geo.index.count,0);
   const bm=new THREE.BatchedMesh(list.length,nv,ni,m);bm.sortObjects=!!m.transparent;
   for(const {geo,lote} of list){const gid=bm.addGeometry(geo),iid=bm.addInstance(gid);piezas.push({bm,iid,lote});}
