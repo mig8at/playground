@@ -136,7 +136,7 @@ function calcularAdentro(){const {lote,nivel}=dentro.value,L=bp.lots.find(l=>l.i
  const base=Math.atan2(-Math.cos(cam.yaw),-Math.sin(cam.yaw)),hfr=Math.atan(Math.tan(cam.fov*Math.PI/360)*cam.aspect),T=verdadEnCono(verdadAdentro.vis,base,Math.min(Math.PI,hfr+cam.margen*Math.PI/180));T.delete(lote);
  const enCono=Lt=>(Lt.parts||[]).some(p=>{let a=Math.atan2(p.y+p.h/2-cam.z,p.x+p.w/2-cam.x)-base;a-=Math.round(a/(2*Math.PI))*2*Math.PI;return Math.abs(a)<=hfr;});
  const ve=new Set(),ids=new Set(cajas.map(k=>k.id));for(const id of D.lotes)if(id!==lote&&enCono(bp.lots.find(l=>l.id===id)))ve.add(id);
- vista={lotes:D.lotes,celdas:D.celdas,fuera:D.fuera};soloCono={lotes:ve};cifras.total=ids.size-1;cifras.ve=ve.size;cifras.margen=[...D.lotes].filter(i=>i!==lote&&!ve.has(i)).length;
+ vista={lotes:D.lotes,celdas:D.celdas,celdasGente:D.celdasGente,fuera:D.fuera};soloCono={lotes:ve};cifras.total=ids.size-1;cifras.ve=ve.size;cifras.margen=[...D.lotes].filter(i=>i!==lote&&!ve.has(i)).length;
  cifras.verdad=T.size;cifras.faltan=[...T].filter(i=>!D.lotes.has(i)).length;cifras.sobran=[...D.lotes].filter(i=>i!==lote&&!T.has(i)).length;
  for(const k of cajas){if(k.id===lote){k.s.visible=k.ar.visible=k.so.visible=false;continue;}const v1=ve.has(k.id),mg=!v1&&D.lotes.has(k.id),falta=verVerdad.value&&T.has(k.id)&&!D.lotes.has(k.id);
   k.s.visible=v1||mg||falta;k.s.material=falta?M.falta:v1?M.ve:M.mg;k.ar.visible=!(v1||mg||falta);k.so.visible=verVerdad.value&&(v1||mg)&&!T.has(k.id);}}
@@ -191,7 +191,7 @@ function ponerObjeto(o){_o.position.set(o.x,0,o.z);_o.rotation.set(0,o.cat==='ca
 // (el estado de cada objeto con lo que el juego dibuja ahora —V.celdas— y la verdad desde la lámpara)
 function estadoObjetos(lista=objetos){if(!vista||!objetos.length)return;const celdas=vista.celdas,W=A.W,c=cam;ojo.updateMatrixWorld();_fr.setFromProjectionMatrix(_pm.multiplyMatrices(ojo.projectionMatrix,ojo.matrixWorldInverse));
  const propio=dentro.value?.lote??-1,P=new THREE.Vector3();
- for(const o of lista){const cx=Math.floor(o.x/CELL),cz=Math.floor(o.z/CELL),i=cz*W+cx,enGrilla=cx>=0&&cz>=0&&cx<W&&cz<A.H,dib=enGrilla?(!celdas||celdas.has(i)):(vista.fuera?vista.fuera(o.x,o.z,o.h):true);/* (afuera de la grilla —el monte, la playa—, como el juego: la función de lo de afuera) */
+ for(const o of lista){const cx=Math.floor(o.x/CELL),cz=Math.floor(o.z/CELL),i=cz*W+cx,enGrilla=cx>=0&&cz>=0&&cx<W&&cz<A.H,anda=o.cat==='carro'||o.cat==='persona',cs=anda&&vista.celdasGente?vista.celdasGente:celdas,dib=enGrilla?(!cs||cs.has(i)):(vista.fuera?vista.fuera(o.x,o.z,o.h):true);/* (carros y gente: las casillas vistas a la altura de una persona, como el juego) *//* (afuera de la grilla —el monte, la playa—, como el juego: la función de lo de afuera) */
   const enCuadro=Math.hypot(o.x-c.x,o.z-c.z)<=c.alcance&&(_fr.containsPoint(P.set(o.x,o.h,o.z))||_fr.containsPoint(P.set(o.x,o.h*.3,o.z)));/* (hasta el alcance —la niebla—, como el juego) */
   // (desde adentro, la verdad del objeto pide además salir por una abertura: se aproxima con lo que la verdad desde adentro ve —su casilla vista—)
   const ve=enCuadro&&(dentro.value?dib&&seVePunto(A,c.x,c.z,c.ojo,o.x,o.z,o.h,propio):seVePunto(A,c.x,c.z,c.ojo,o.x,o.z,o.h));
