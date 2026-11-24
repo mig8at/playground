@@ -32,7 +32,11 @@ const verVerdad=ref(true),verOjo=ref(true),ojoMarco=ref({w:0,h:0});let verdadCac
 // Lo que se dibuja es lo del juego desde adentro (visiblesDesde, con las ventanas abiertas); la verdad, verdadDesdeAdentro.
 const dentro=ref(null),nVentanas=ref(0),nAbiertas=ref(0);let abiertas=new Set(),caja=null,verdadAdentro=null;
 watch(piso,n=>{if(dentro.value){const L=bp.lots.find(l=>l.id===dentro.value.lote);entrar(dentro.value.lote,Math.min((L.levels?.length||1)-1,n>PISOS_MAX?99:n),true);return;}cam.ojo=n>PISOS_MAX?DRON:n*ALTURA.piso+OJO;});
-const AYUDA=1;let ojo=null,renderer,scene,vista3d,controls,lampara,blanco,cono,marcaCam,bp,A,cajas=[],frame=0,ro=null,vista=null,soloCono=null;
+const AYUDA=1;
+// (el recorte del foco: un rectángulo blanco sobre negro, en un lienzo cuadrado que cubre el ángulo del foco)
+const recorte={c:document.createElement('canvas'),clave:''};recorte.c.width=recorte.c.height=256;recorte.tex=new THREE.CanvasTexture(recorte.c);
+function dibujarRecorte(th,tv,tA){const k=th.toFixed(3)+tv.toFixed(3);if(k===recorte.clave)return;recorte.clave=k;const g=recorte.c.getContext('2d'),S=256,w=S*th/tA,h=S*tv/tA;g.fillStyle='#000';g.fillRect(0,0,S,S);g.fillStyle='#fff';g.fillRect((S-w)/2,(S-h)/2,w,h);recorte.tex.needsUpdate=true;}
+let haces=null,ojo=null,renderer,scene,vista3d,controls,lampara,blanco,cono,marcaCam,bp,A,cajas=[],frame=0,ro=null,vista=null,soloCono=null;
 
 // (los materiales: lo que ve el usuario, lo del margen, y los punticos de lo que no se dibuja)
 const M={ve:new THREE.MeshStandardMaterial({color:'#f0b446',roughness:.7}),mg:new THREE.MeshStandardMaterial({color:'#6fa3e0',roughness:.7}),
@@ -54,7 +58,15 @@ function armar(){const W=A.W*CELL,H=A.H*CELL,cx=W/2,cz=H/2;
  // (la lámpara: un foco con la apertura horizontal de la cámara, y su cono a la vista)
  lampara=new THREE.SpotLight('#fff1d0',3.2,cam.alcance,Math.PI/4,.25,0);/* (sin caída con la distancia —una linterna ideal, pareja hasta el alcance—: con caída, una pared a un metro se quemaba y tapaba lo que ve la cámara) */lampara.castShadow=true;lampara.shadow.mapSize.set(2048,2048);lampara.shadow.camera.near=.5;lampara.shadow.camera.far=cam.alcance;lampara.shadow.bias=-.0005;
  blanco=new THREE.Object3D();scene.add(lampara,blanco);lampara.target=blanco;
- cono=new THREE.Mesh(new THREE.ConeGeometry(1,1,48,1,true),new THREE.MeshBasicMaterial({color:'#ffd27a',transparent:true,opacity:.08,side:THREE.DoubleSide,depthWrite:false}));cono.layers.set(AYUDA);scene.add(cono);
+ // (LA LUZ RECTANGULAR —2026-11-24, Miguel: «la cámara es como un cono, pero rectangular… mostrarlo así, cómo se vería el usuario en el
+ // computador»—: el foco proyecta un recorte —una textura negra con un rectángulo blanco de la proporción de la pantalla—, y su ángulo
+ // llega a la esquina del rectángulo; el cono a la vista es una pirámide de base rectangular, la de lo que entra en la pantalla)
+ lampara.map=recorte.tex;lampara.penumbra=.02;
+ {const g=new THREE.BufferGeometry(),v=[0,0,0,-1,-1,-1,1,-1,-1,1,1,-1,-1,1,-1];g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setIndex([0,1,2,0,2,3,0,3,4,0,4,1]);
+  cono=new THREE.Group();const caras=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:'#ffd27a',transparent:true,opacity:.07,side:THREE.DoubleSide,depthWrite:false}));
+  const aristas=new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute([0,0,0,-1,-1,-1,0,0,0,1,-1,-1,0,0,0,1,1,-1,0,0,0,-1,1,-1,-1,-1,-1,1,-1,-1,1,-1,-1,1,1,-1,1,1,-1,-1,1,-1,-1,1,-1,-1,-1,-1],3)),new THREE.LineBasicMaterial({color:'#ffd27a',transparent:true,opacity:.45}));
+  cono.add(caras,aristas);caras.layers.set(AYUDA);aristas.layers.set(AYUDA);scene.add(cono);}
+ haces=new THREE.Group();scene.add(haces);
  marcaCam=new THREE.Group();const bola=new THREE.Mesh(new THREE.SphereGeometry(1.2,20,14),new THREE.MeshBasicMaterial({color:'#ff8f6b'}));const palo=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,1,8),new THREE.MeshBasicMaterial({color:'#ff8f6b'}));palo.name='palo';marcaCam.add(bola,palo);bola.layers.set(AYUDA);palo.layers.set(AYUDA);scene.add(marcaCam);
  // (LO QUE VE LA CÁMARA —2026-11-24, Miguel: «pon en la parte inferior izquierda el preview de lo que ve la cámara»—: otra cámara en la
  // lámpara, con su apertura; ve sólo lo que el juego dibuja —la capa de las ayudas (punticos, cono, la marca) no—)
@@ -77,8 +89,8 @@ function calcular(){const c={x:cam.x,y:cam.ojo,z:cam.z,yaw:cam.yaw,fov:cam.fov,a
 function ponerLampara(){
  // (la lámpara, en el ojo, mirando hacia adelante y un poco abajo; el ángulo, la apertura de lado)
  const fx=-Math.sin(cam.yaw),fz=-Math.cos(cam.yaw),hf=Math.atan(Math.tan(cam.fov*Math.PI/360)*cam.aspect);
- lampara.position.set(cam.x,cam.ojo,cam.z);blanco.position.set(cam.x+fx*50,cam.ojo-50*Math.tan(.05),cam.z+fz*50);/* (casi horizontal, como la cámara: apuntada al piso se quemaba de luz) */lampara.angle=Math.min(Math.PI/2-.01,hf);
- const L=60;cono.scale.set(Math.tan(hf)*L,L,Math.tan(hf)*L);cono.position.set(cam.x+fx*L/2,cam.ojo,cam.z+fz*L/2);cono.quaternion.setFromUnitVectors(new THREE.Vector3(0,-1,0),new THREE.Vector3(fx,0,fz));
+ lampara.position.set(cam.x,cam.ojo,cam.z);blanco.position.set(cam.x+fx*50,cam.ojo-50*Math.tan(.05),cam.z+fz*50);/* (casi horizontal, como la cámara: apuntada al piso se quemaba de luz) */const th=Math.tan(hf),tv=Math.tan(cam.fov*Math.PI/360),tA=Math.hypot(th,tv)*1.01;lampara.angle=Math.min(Math.PI/2-.01,Math.atan(tA));dibujarRecorte(th,tv,tA);
+ const L=60;cono.position.set(cam.x,cam.ojo,cam.z);cono.rotation.set(-.05,cam.yaw,0,'YXZ');cono.scale.set(th*L,tv*L,L);cono.visible=!dentro.value;ponerHaces(th,tv);
  ojo.fov=cam.fov;ojo.aspect=cam.aspect;ojo.far=cam.alcance;ojo.position.set(cam.x,cam.ojo,cam.z);ojo.rotation.set(-.05,cam.yaw,0,'YXZ');ojo.updateProjectionMatrix();
  marcaCam.position.set(cam.x,0,cam.z);const palo=marcaCam.getObjectByName('palo');palo.scale.y=cam.ojo;palo.position.y=cam.ojo/2;marcaCam.children[0].position.y=cam.ojo;
  dibujarMini();}
@@ -120,6 +132,24 @@ function calcularAdentro(){const {lote,nivel}=dentro.value,L=bp.lots.find(l=>l.i
  cifras.verdad=T.size;cifras.faltan=[...T].filter(i=>!D.lotes.has(i)).length;cifras.sobran=[...D.lotes].filter(i=>i!==lote&&!T.has(i)).length;
  for(const k of cajas){if(k.id===lote){k.s.visible=k.ar.visible=k.so.visible=false;continue;}const v1=ve.has(k.id),mg=!v1&&D.lotes.has(k.id),falta=verVerdad.value&&T.has(k.id)&&!D.lotes.has(k.id);
   k.s.visible=v1||mg||falta;k.s.material=falta?M.falta:v1?M.ve:M.mg;k.ar.visible=!(v1||mg||falta);k.so.visible=verVerdad.value&&(v1||mg)&&!T.has(k.id);}}
+
+// (ADENTRO, LOS HACES —2026-11-24, Miguel: «cuando está dentro de una casa, mostrar sólo los haces de luz que salen por las ventanas, no todo
+// el rectángulo»—: por cada abertura abierta que cae en lo que abarca la cámara —recortada a sus bordes—, un haz desde el hueco hacia afuera,
+// con las rayas de la cámara por sus cuatro esquinas, hasta 60 m de la lámpara)
+const matHaz=new THREE.MeshBasicMaterial({color:'#ffd27a',transparent:true,opacity:.12,side:THREE.DoubleSide,depthWrite:false}),matHazBorde=new THREE.LineBasicMaterial({color:'#ffd27a',transparent:true,opacity:.5});
+function ponerHaces(th,tv){if(!haces)return;for(const o of [...haces.children]){haces.remove(o);o.geometry.dispose();}if(!dentro.value)return;
+ const L=bp.lots.find(l=>l.id===dentro.value.lote),base=Math.atan2(-Math.cos(cam.yaw),-Math.sin(cam.yaw)),hf=Math.atan(th),vf=Math.atan(tv),Lf=60,ojoY=cam.ojo;
+ const rel=(x,z)=>{let a=Math.atan2(z-cam.z,x-cam.x)-base;a-=Math.round(a/(2*Math.PI))*2*Math.PI;return a;};
+ for(const o of aberturasDePiso(L,dentro.value.nivel,null)){if(o.tipo!=='puerta'&&!abiertas.has(o.i))continue;
+  const P=t=>o.h?[o.a0+(o.a1-o.a0)*t,o.at]:[o.at,o.a0+(o.a1-o.a0)*t],dentroCono=t=>{const [x,z]=P(t);return Math.abs(rel(x,z))<=hf;};
+  // (la parte del hueco que cae en lo que abarca la cámara: a pasos, y afinada en los bordes)
+  let t0=-1,t1=-1;for(let k=0;k<=40;k++){const t=k/40;if(dentroCono(t)){if(t0<0)t0=t;t1=t;}}if(t0<0)continue;
+  const afina=(a,b)=>{for(let k=0;k<20;k++){const m=(a+b)/2;if(dentroCono(m)===dentroCono(b))b=m;else a=m;}return b;};if(t0>0)t0=afina(t0-1/40,t0);if(t1<1)t1=afina(t1+1/40,t1);
+  const [x0,z0]=P(t0),[x1,z1]=P(t1),y0=Math.max(o.y0,ojoY-Math.tan(vf+.05)*Math.hypot((x0+x1)/2-cam.x,(z0+z1)/2-cam.z)),y1=Math.min(o.y1,ojoY+Math.tan(vf-.05)*Math.hypot((x0+x1)/2-cam.x,(z0+z1)/2-cam.z));if(y1<=y0)continue;
+  const cerca=[[x0,y0,z0],[x1,y0,z1],[x1,y1,z1],[x0,y1,z0]],lejos=cerca.map(([x,y,z])=>{const dx=x-cam.x,dy=y-ojoY,dz=z-cam.z,d=Math.hypot(dx,dy,dz)||1;return [cam.x+dx*Lf/d,ojoY+dy*Lf/d,cam.z+dz*Lf/d];});
+  const v=[...cerca.flat(),...lejos.flat()],g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setIndex([0,1,5,0,5,4,1,2,6,1,6,5,2,3,7,2,7,6,3,0,4,3,4,7]);
+  const m=new THREE.Mesh(g,matHaz);m.layers.set(AYUDA);haces.add(m);
+  const b=new THREE.BufferGeometry();b.setAttribute('position',new THREE.Float32BufferAttribute([0,4,1,5,2,6,3,7,4,5,5,6,6,7,7,4].flatMap(i=>v.slice(i*3,i*3+3)),3));const ln=new THREE.LineSegments(b,matHazBorde);ln.layers.set(AYUDA);haces.add(ln);}}
 
 // EL MINIMAPA: la linterna en 2D
 function dibujarMini(){const c=mini.value;if(!c||!A)return;const dpr=Math.min(2,window.devicePixelRatio||1),Wc=c.clientWidth,Hc=c.clientHeight;if(c.width!==Math.round(Wc*dpr)){c.width=Math.round(Wc*dpr);c.height=Math.round(Hc*dpr);}
