@@ -79,8 +79,13 @@ function lowPolyDe(nombre,piece){
 // aparte de las demás del mismo material, marcadas `pared`: son las que llevan textura —texturas3d.js—; un marco o una
 // puerta del mismo material sigue liso)
 const esPared=(c,columna)=>PARED.includes(c.mat)&&(columna||Math.abs(c.z1)<.02&&Math.abs(c.z1-c.z0-ACABADO.capa)<.02);
+// (caras: las de la caja que se dibujan —fachada3d muro: sólo la que se ve—, en el orden de BoxGeometry: px nx py ny pz nz; sin
+// ellas, las seis)
+const CARAS=['px','nx','py','ny','pz','nz'];
+function soloCaras(g,caras){const keep=CARAS.map(c=>caras.includes(c)),idx=g.index.array,out=[];for(const gr of g.groups)if(keep[gr.materialIndex])for(let i=gr.start;i<gr.start+gr.count;i++)out.push(idx[i]);
+ g.setIndex(out);g.clearGroups();return g;}
 function deCajas(cajas,nombre=''){const porMat=new Map(),columna=/Column/.test(nombre);
- for(const c of cajas){const g=new THREE.BoxGeometry(c.x1-c.x0,c.y1-c.y0,c.z1-c.z0).translate((c.x0+c.x1)/2,(c.y0+c.y1)/2,(c.z0+c.z1)/2),k=c.mat+(esPared(c,columna)?'§pared':'');(porMat.get(k)||porMat.set(k,[]).get(k)).push(g);}
+ for(const c of cajas){const g0=new THREE.BoxGeometry(c.x1-c.x0,c.y1-c.y0,c.z1-c.z0).translate((c.x0+c.x1)/2,(c.y0+c.y1)/2,(c.z0+c.z1)/2),g=c.caras?soloCaras(g0,c.caras):g0,k=c.mat+(esPared(c,columna)?'§pared':'');(porMat.get(k)||porMat.set(k,[]).get(k)).push(g);}
  return {parts:[...porMat].map(([k,gs])=>{const geo=mergeGeometries(gs,false);for(const g of gs)g.dispose();const [mat,pared]=k.split('§');return {geo,mat,pared:!!pared,color:new THREE.Color('#ffffff')};}),lowpoly:true,cajas};}
 
 function textures(){

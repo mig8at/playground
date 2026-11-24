@@ -26,8 +26,14 @@ const caja=(x0,x1,y0,y1,z0,z1,mat)=>({x0:Math.min(x0,x1),x1:Math.max(x0,x1),y0:M
 
 // Un muro de [x0,x1]×[y0,y1] con un vano [vx0,vx1]×[vy0,vy1] (o sin vano): dos capas —afuera la pared, adentro el revoque
 // interior— partidas alrededor del vano.
+// (SÓLO LAS CARAS QUE SE VEN —2026-11-24, Miguel: «una pared tiene como tres paredes y como tres capas… debería usarse la menor
+// cantidad de polígonos»—: cada caja del muro era una caja entera, 12 triángulos, y de ella se ve una cara: la de afuera en la capa
+// de afuera, la de adentro en la de adentro. La cara entre las dos capas está tapada por la otra; las de los bordes del módulo, por
+// el módulo vecino (al lado, arriba, abajo; en la esquina, por la columna o el módulo recortado de town3d); las del hueco, por el
+// marco, que va de lado a lado del espesor —las jambas y el dintel en la puerta, los cuatro listones en la ventana—. Cada caja lleva
+// `caras`: las que se dibujan (downtown3d deCajas). Un módulo liso pasa de 24 triángulos a 4)
 function muro(out,x0,x1,y0,y1,pared,vano){const A=ACABADO.capa;
- const M_=(...q)=>out.push({...caja(...q),muro:true});
+ const M_=(...q)=>out.push({...caja(...q),muro:true,caras:q[5]>-1e-6?'pz':'nz'});
  const capas=[[pared,-A,0],['MI_InteriorWall',-.2,-A]];
  for(const [m,z0,z1] of capas){if(!vano){M_(x0,x1,y0,y1,z0,z1,m);continue;}const [a,b,c,d]=vano;
   if(a>x0+1e-6)M_(x0,a,y0,y1,z0,z1,m);if(b<x1-1e-6)M_(b,x1,y0,y1,z0,z1,m);
