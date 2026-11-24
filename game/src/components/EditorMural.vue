@@ -27,10 +27,11 @@ const atras=[],adelante=[];let trazo=null,arrastre=null,reloj=null;
 // miles de celdas —engine/murales.js lienzoDesplegado—. Por celda, según el contexto: nada; hueco —ventana, puerta, lo que no se pinta—,
 // oscuro; pared de otro, atenuada con lo que tenga publicado; lo elegido, claro o con su color. Al pintar se cambian sólo esas celdas)
 const hex=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
-const RGB=PALETA.map(c=>c?hex(c):null),CTX=Z.contexto||null,FONDO=Z.fondo||null,CARAS=Z.caras||[];
+const RGB=PALETA.map(c=>c?hex(c):null),CTX=Z.contexto||null,FONDO=Z.fondo||null,CARAS=Z.caras||[],TAPADAS=Z.tapadas||[];
 const buffer=document.createElement('canvas');buffer.width=cols;buffer.height=rows;const bctx=buffer.getContext('2d'),img=bctx.createImageData(cols,rows);
 function rgbDe(i){const k=i%cols,f=(i/cols)|0,t=CTX?CTX[i]:(Z.mascara[i]?3:1);
  if(t===0)return null;if(t===1)return ((k+f)&1)?[58,63,69]:[51,56,62];
+ if(t===4)return ((k+f)>>2)&1?[196,52,46]:[168,40,36];/* (la tapa un vecino: roja, con franjas —«aquí no se puede pintar»—) */
  if(t===2){const v=FONDO?.[i],b=v?RGB[v]:[196,190,178];return [b[0]*.42+66,b[1]*.42+68,b[2]*.42+72];}
  const v=g.d[i];return v?RGB[v]:(((k>>1)+(f>>1))&1?[233,228,216]:[226,221,208]);}
 function armarBuffer(){const D=img.data;for(let i=0;i<cols*rows;i++){const c=rgbDe(i),o=i*4;if(!c){D[o+3]=0;continue;}D[o]=c[0];D[o+1]=c[1];D[o+2]=c[2];D[o+3]=255;}bctx.putImageData(img,0,0);}
@@ -47,7 +48,11 @@ function dibujar(){if(!ctx)return;const c=ctx,dpr=window.devicePixelRatio||1;c.s
  if(grilla.value&&s>=2&&x1>x0&&y1>y0){c.beginPath();for(let k=Math.ceil(x0/10)*10;k<=x1;k+=10){c.moveTo(Math.round(ox+k*s)+.5,oy+y0*s);c.lineTo(Math.round(ox+k*s)+.5,oy+y1*s);}
   for(let f=Math.ceil(y0/10)*10;f<=y1;f+=10){c.moveTo(ox+x0*s,Math.round(oy+f*s)+.5);c.lineTo(ox+x1*s,Math.round(oy+f*s)+.5);}c.strokeStyle='rgba(24,160,106,.55)';c.stroke();}
  // (el nombre de cada fachada, encima; y el borde de lo elegido)
- c.font='600 12px system-ui';c.fillStyle='#9fb1a8';for(const F of CARAS)if(F.cols*s>60)c.fillText(F.nombre,ox+F.c0*s,oy+F.f0*s-8);
+ c.font='600 12px system-ui';c.fillStyle='#9fb1a8';c.textAlign='left';c.textBaseline='alphabetic';for(const F of CARAS)if(F.cols*s>60)c.fillText(F.nombre,ox+F.c0*s,oy+F.f0*s-8);
+ // (el letrero de lo tapado, en el medio de cada tramo rojo, si cabe)
+ c.textAlign='center';c.textBaseline='middle';for(const T of TAPADAS){const w=T.cols*s,h=T.rows*s;if(w<70||h<22)continue;const fs=Math.max(9,Math.min(16,w/16,h/3));c.font=`800 ${fs}px system-ui`;c.fillStyle='#fff';
+  c.fillText('AQUÍ NO SE PUEDE PINTAR',ox+(T.c0+T.cols/2)*s,oy+(T.f0+T.rows/2)*s-fs*.55,w-8);c.font=`600 ${fs*.75}px system-ui`;c.fillText('La tapa el edificio vecino',ox+(T.c0+T.cols/2)*s,oy+(T.f0+T.rows/2)*s+fs*.65,w-8);}
+ c.textAlign='left';c.textBaseline='alphabetic';
  c.strokeStyle='#18a06a';c.lineWidth=2;c.strokeRect(ox+EB.c0*s-1,oy+EB.f0*s-1,(EB.c1-EB.c0)*s+2,(EB.f1-EB.f0)*s+2);
  const p=cursor.value;if(p){const n=herramienta.value==='lapiz'||herramienta.value==='borrador'?pincel.value:1,a=Math.floor((n-1)/2);c.strokeStyle='#fff';c.lineWidth=1.5;c.strokeRect(ox+(p.c-a)*s+.5,oy+(p.f-a)*s+.5,n*s-1,n*s-1);}}
 function ajustar(){const r=caja.value.getBoundingClientRect(),dpr=window.devicePixelRatio||1;ancho=r.width;alto=r.height;lienzo.value.width=Math.round(ancho*dpr);lienzo.value.height=Math.round(alto*dpr);lienzo.value.style.width=ancho+'px';lienzo.value.style.height=alto+'px';ctx=lienzo.value.getContext('2d');dibujar();}
@@ -119,7 +124,7 @@ const HERR=[['lapiz','Lápiz','L'],['borrador','Borrador','E'],['balde','Balde',
   <div ref="caja" class="area"><canvas ref="lienzo" @pointerdown="abajo" @pointermove="mueve" @pointerup="arriba" @pointerleave="cursor=null;redibujar()" @wheel="rueda"></canvas></div>
   <footer>
    <button v-for="(c,i) in PALETA" v-show="i>0" :key="i" class="color" :class="{on:color===i}" :style="{background:c}" :title="'Color '+i+(i<9?' ('+i+')':'')" @click="color=i;if(herramienta==='borrador'||herramienta==='gotero'||herramienta==='mano')herramienta='lapiz'"></button>
-   <span class="ayuda"><template v-if="CARAS.length">Lo claro es lo tuyo; lo atenuado, el resto del edificio · </template>Rueda: acercar · espacio o rueda apretada: mover · clic derecho: tomar color · 9: todo · Esc: guardar y salir</span>
+   <span class="ayuda"><template v-if="CARAS.length">Lo claro es lo tuyo; lo atenuado, el resto del edificio; lo rojo lo tapa un vecino · </template>Rueda: acercar · espacio o rueda apretada: mover · clic derecho: tomar color · 9: todo · Esc: guardar y salir</span>
   </footer>
  </div>
 </template>

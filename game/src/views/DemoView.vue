@@ -55,7 +55,7 @@ import {cambiar,puertaClave,abiertas} from '../engine/estadoMundo.js';
 import {vistaDesde,aberturasDeCasas} from '../engine/portales.js';
 import {cargarEstado,guardarEstado} from '../lib/estadoGuardado.js';
 import {cerradurasDe,puertaTrancadaEn,trancada,adentroCerrado} from '../engine/propiedad.js';
-import {paredesDeLaCiudad} from '../engine/muros.js';
+import {paredesDeLaCiudad,paredesTapadas,muroExterior} from '../engine/muros.js';
 
 // (el salto, el del 2D —CIRCULACION.peaton.salto—: de ahí sale ALCANCE, a qué muebles se sube; CHOQUE_MUEBLE)
 const WALK=CIRCULACION.peaton.velocidad.camina,RUN=CIRCULACION.peaton.velocidad.corre,RADIUS=.26,GRAVITY=CIRCULACION.peaton.salto.gravedad,JUMP=CIRCULACION.peaton.salto.velocidad,MAP_CELL=2,STREET_LIGHTS=12;
@@ -157,7 +157,7 @@ function pintarLuz(){
  mezcla('top',u.top.value);mezcla('horizon',u.horizon.value);mezcla('bottom',u.bottom.value);mezcla('sunSky',u.sunColor.value);mezcla('cloud',u.cloudColor.value);u.cloud.value=num('nubes');
  const dir=(sun.userData.dir||(sun.userData.dir=new THREE.Vector3())).copy(mezcla('dir',vA)).normalize();u.sunDir.value.copy(dir);
  // Desde el dron se ve lejos: la niebla se corre para que entre la ciudad entera.
- mezcla('fog',scene.fog.color);scene.fog.near=drone.value?lerp(150,80):lerp(45,22);scene.fog.far=drone.value?lerp(720,480):lerp(240,170);
+ mezcla('fog',scene.fog.color);if(edificio.value){scene.fog.near=900;scene.fog.far=1000;}/* (aislado: sin niebla) */else{scene.fog.near=drone.value?lerp(150,80):lerp(45,22);scene.fog.far=drone.value?lerp(720,480):lerp(240,170);}
  mezcla('sun',sun.color);sun.intensity=num('sunI');mezcla('hemi',hemi.color);mezcla('ground',hemi.groundColor);hemi.intensity=num('hemiI');
  renderer.toneMappingExposure=num('exp');stars.visible=n>.02;stars.material.opacity=.8*n;
  // El brillo (bloom) entra de a poco con la noche: de día no se ve y cuesta.
@@ -672,14 +672,34 @@ function entrarEdificio(lote){const L=plan.lots[lote];if(!L?.parts?.length||edif
   const caja=new THREE.Box3(new THREE.Vector3(Math.min(...xs)-2,-6,Math.min(...zs)-2),new THREE.Vector3(Math.max(...xs)+2,alto+14,Math.max(...zs)+2)),m4=new THREE.Matrix4(),cero=new THREE.Matrix4().makeScale(0,0,0),pos=new THREE.Vector3();
   const delEdificio=(x,z)=>en(L.parts,x,z,2)&&!otros.some(q=>en(q.parts,x,z,0));orbita.instancias=[];
   if(indoor?.group)esconder.push(indoor.group);
-  world.group.traverse(o=>{if(!(o.isMesh||o.isInstancedMesh||o.isBatchedMesh)||!o.visible)return;let p=o;while(p&&p!==world.group){if(p===BG&&!o.isInstancedMesh)return;/* (las hojas de puerta de la ciudad —instancias dentro de los edificios— sí se recortan) */if(p===grafitis?.group||p===recuadro?.group||/^suelo/.test(p.name||''))return;if(p.name==='interiores'){esconder.push(o);return;}p=p.parent;}
+  world.group.traverse(o=>{if(!(o.isMesh||o.isInstancedMesh||o.isBatchedMesh)||!o.visible)return;let p=o;while(p&&p!==world.group){if(p===BG&&!o.isInstancedMesh)return;/* (las hojas de puerta de la ciudad —instancias dentro de los edificios— sí se recortan) */if(p===grafitis?.group||p===recuadro?.group)return;if(p.name==='interiores'||/^suelo/.test(p.name||'')){esconder.push(o);return;}/* (y el suelo de la ciudad: el edificio, aislado sobre su piso de grilla) */p=p.parent;}
    if(o.isInstancedMesh){let n=0;for(let k=0;k<o.count;k++){o.getMatrixAt(k,m4);pos.setFromMatrixPosition(m4);pos.applyMatrix4(o.matrixWorld);if(!delEdificio(pos.x,pos.z)){orbita.instancias.push([o,k,m4.clone()]);o.setMatrixAt(k,cero);n++;}}if(n)o.instanceMatrix.needsUpdate=true;return;}
    if(o.isBatchedMesh){esconder.push(o);return;}
    bb.setFromObject(o);if(bb.isEmpty())return;bb.getCenter(cc);if(!caja.containsBox(bb)||!delEdificio(cc.x,cc.z))esconder.push(o);});}
+ if(sky)esconder.push(sky);if(stars)esconder.push(stars);
  orbita.escondidos=esconder.map(g=>[g,g.visible]);for(const g of esconder)g.visible=false;
+ // (AISLADO, como en Blender —2026-11-24, Miguel: «no muestres las calles, sólo un plano: como la casa en un espacio 3D de Blender»—: fondo gris,
+ // sin niebla, un piso con su grilla de 1 m; y donde un vecino tapa la fachada, una pared roja: «aquí no se puede pintar»)
+ orbita.fondo={bg:scene.background};scene.background=new THREE.Color('#393b40');scene.fog.near=900;scene.fog.far=1000;
+ const aisla=new THREE.Group();aisla.name='grafiti-aislado';const R=Math.max(40,r*3),base=world.lots.get(lote)?.raise?0:0;
+ const piso=new THREE.Mesh(new THREE.PlaneGeometry(R*2,R*2),new THREE.MeshStandardMaterial({color:'#4a4d53',roughness:1}));piso.rotation.x=-Math.PI/2;piso.position.set(cx,base-.03,cz);piso.receiveShadow=true;aisla.add(piso);
+ const grilla=new THREE.GridHelper(R*2,Math.round(R*2),0x6c7078,0x55585e);grilla.position.set(cx,base-.02,cz);grilla.material.transparent=true;grilla.material.opacity=.55;aisla.add(grilla);
+ for(const T of tapadasDe(L)){const m=new THREE.Mesh(new THREE.PlaneGeometry(T.ancho,T.alto),new THREE.MeshBasicMaterial({map:texturaTapada(T.ancho,T.alto),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3}));
+  m.position.set(T.x+T.n[0]*.06,T.y,T.z+T.n[1]*.06);m.rotation.y=Math.atan2(T.n[0],T.n[1]);m.renderOrder=3;aisla.add(m);}
+ world.group.add(aisla);orbita.aisla=aisla;
  world.buildings.setVisibles(new Set([lote]));world.setVisiblesCortinas?.(new Set([lote]));visKey='edificio';
  edificio.value={lote,nombre:L.bname||L.name||'Edificio'};if(!pintando.value)setPintando(true);controls?.unlock();recuadro?.vestir(scene);}
-function salirEdificio(){if(!edificio.value)return;for(const [g,v] of orbita.escondidos)g.visible=v;{const tocadas=new Set();for(const [o,k,m] of orbita.instancias||[]){o.setMatrixAt(k,m);tocadas.add(o);}for(const o of tocadas)o.instanceMatrix.needsUpdate=true;}camera.position.copy(orbita.antes.pos);camera.quaternion.copy(orbita.antes.quat);euler.setFromQuaternion(camera.quaternion,'YXZ');
+// (las paredes que tapa un vecino, juntas por fachada y por tramo: los pisos con el mismo tramo, un solo rectángulo —su centro, su normal y su medida—)
+function tapadasDe(L){const por=new Map();for(const w of paredesTapadas(plan,L)){const g=por.get(w.codigo)||por.set(w.codigo,{w,u0:1e9,u1:-1e9,y0:1e9,y1:-1e9}).get(w.codigo);g.u0=Math.min(g.u0,w.u0);g.u1=Math.max(g.u1,w.u1);g.y0=Math.min(g.y0,w.y0);g.y1=Math.max(g.y1,w.y0+w.alto);}/* (todo lo tapado de una fachada, un solo rectángulo) */
+ return [...por.values()].map(({w,u0,u1,y0,y1})=>{const F=muroExterior(plan.lots[w.lote],w.codigo),ry=Math.atan2(w.n[0],w.n[1]),k=(u0+u1)/2-F.ancho/2;return {x:F.c.x+Math.cos(ry)*k,z:F.c.z-Math.sin(ry)*k,y:(y0+y1)/2,n:w.n,ancho:u1-u0,alto:y1-y0};});}
+// (la textura de una pared tapada: rojo con franjas y el letrero, a 64 px por metro)
+function texturaTapada(an,al){const k=64,c=document.createElement('canvas');c.width=Math.max(64,Math.round(an*k));c.height=Math.max(64,Math.round(al*k));const g=c.getContext('2d');
+ g.fillStyle='rgba(196,48,43,.9)';g.fillRect(0,0,c.width,c.height);g.strokeStyle='rgba(255,255,255,.14)';g.lineWidth=10;for(let x=-c.height;x<c.width;x+=36){g.beginPath();g.moveTo(x,c.height);g.lineTo(x+c.height,0);g.stroke();}
+ g.strokeStyle='rgba(255,255,255,.85)';g.lineWidth=4;g.strokeRect(2,2,c.width-4,c.height-4);
+ const t1=Math.min(c.width/12,c.height/4,96),t2=t1*.55;g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.font=`800 ${t1}px system-ui,sans-serif`;g.fillText('AQUÍ NO SE PUEDE PINTAR',c.width/2,c.height/2-t2*.7,c.width-20);
+ g.font=`600 ${t2}px system-ui,sans-serif`;g.fillText('La tapa el edificio vecino',c.width/2,c.height/2+t1*.7,c.width-20);
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t;}
+function salirEdificio(){if(!edificio.value)return;for(const [g,v] of orbita.escondidos)g.visible=v;if(orbita.aisla){world.group.remove(orbita.aisla);orbita.aisla.traverse(o=>{o.geometry?.dispose();o.material?.map?.dispose();o.material?.dispose?.();});}if(orbita.fondo){scene.background=orbita.fondo.bg;}{const tocadas=new Set();for(const [o,k,m] of orbita.instancias||[]){o.setMatrixAt(k,m);tocadas.add(o);}for(const o of tocadas)o.instanceMatrix.needsUpdate=true;}camera.position.copy(orbita.antes.pos);camera.quaternion.copy(orbita.antes.quat);euler.setFromQuaternion(camera.quaternion,'YXZ');
  edificio.value=null;orbita=null;visKey='';world.buildings.setVisibles(null);world.setVisiblesCortinas?.(null);}
 function pasoEdificio(){const o=orbita;if(!o)return;const cp=Math.cos(o.pitch);camera.position.set(o.cx+Math.sin(o.yaw)*cp*o.dist,o.cy+Math.sin(o.pitch)*o.dist,o.cz+Math.cos(o.yaw)*cp*o.dist);camera.lookAt(o.cx,o.cy,o.cz);}
 function ruedaEdificio(e){if(!edificio.value||editor.value)return;e.preventDefault();orbita.dist=Math.max(ORBITA.min,Math.min(ORBITA.max,orbita.dist*(e.deltaY>0?1.12:1/1.12)));}
