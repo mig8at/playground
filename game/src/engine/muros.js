@@ -148,8 +148,9 @@ export function muroCerca(L,nivel,q,x,z,enOtroLote=null){const P=paredesDe(q).ma
 // LAS PAREDES QUE SE PINTAN, CON SU NÚMERO (2026-11-21, Miguel: «la que vale la pena es sólo la pared que no tiene
 // puertas ni ventanas», «sin baños», y «un identificador número de varias cifras: la cuadra, el edificio o casa, el piso
 // y las paredes»).
-//   Pintable: una pared sin ningún vano (el zócalo de la planta baja no cuenta: se pinta de ahí para arriba), que no es
-//   la cara de adentro de un baño ni una pared de fachada tapada por el edificio de al lado.
+//   Pintable: una pared con al menos PARED_MIN m² de muro libre —sus ventanas y puertas son huecos que la grilla salta; el zócalo de
+//   la planta baja tampoco se pinta— (hasta el 2026-11-24, sólo la que no tenía ningún vano), que no es la cara de adentro de un baño
+//   ni una pared de fachada tapada por el edificio de al lado.
 //   El número, de 10 cifras: CCC EE PP WWW
 //     CCC la cuadra (1…: las manzanas de la ciudad que tienen edificios, en su orden);
 //     EE  el edificio dentro de su cuadra (1…, en el orden de sus lotes);
@@ -161,7 +162,14 @@ export function muroCerca(L,nivel,q,x,z,enOtroLote=null){const P=paredesDe(q).ma
 //   Medido en la ciudad de 720 m: 83 cuadras, hasta 22 edificios por cuadra, 8 pisos y 82 paredes pintables por piso.
 // Las casas del monte todavía no entran (sus manzanas irían después de las de la ciudad).
 export const BANOS=new Set(['bano','sanitario']),ORDEN_LADO={N:0,E:1,S:2,W:3};
-export const esPintable=w=>!(w.huecos||[]).some(h=>h.clase!=='zocalo')&&!(w.clase==='interior'&&BANOS.has(w.tipo));
+// (2026-11-24, Miguel, al ver el muro liso entre ventanas sin pintar: «veo que hay espacios aprovechables que se están perdiendo»;
+// medido en la ciudad 1: de 25.900 m² de muro libre por fuera, sólo 8.256 eran pintables. Eligió «pared con huecos»: toda pared se
+// pinta y la grilla salta sus ventanas y puertas con su marco —engine/grafiti.js mascaraDe—, cada piso su pared. Antes: «la que vale
+// la pena es sólo la pared que no tiene puertas ni ventanas», 2026-11-21). Queda fuera la que no deja PARED_MIN m² de muro libre.
+export const PARED_MIN=1;
+const libreDe=w=>{const H=(w.huecos||[]).filter(h=>h.clase!=='zocalo'),z=(w.huecos||[]).filter(h=>h.clase==='zocalo').reduce((a,h)=>Math.max(a,h.y1),0);let a=w.ancho*Math.max(0,w.alto-z);
+ for(const h of H){const y0=Math.max(h.y0,z);if(h.y1>y0)a-=(h.u1-h.u0)*(h.y1-y0);}return a;};
+export const esPintable=w=>!(w.clase==='interior'&&BANOS.has(w.tipo))&&libreDe(w)>=PARED_MIN;
 const cuadras=new WeakMap();
 const cuadraDe=(bp,L)=>{let M=cuadras.get(bp);if(!M){const ids=[...new Set(bp.lots.filter(o=>o.levels?.length).map(o=>o.block))].sort((a,b)=>a-b);M={c:new Map(ids.map((b,i)=>[b,i+1])),e:new Map()};for(const b of ids)bp.lots.filter(o=>o.block===b&&o.levels?.length).sort((x,y)=>x.id-y.id).forEach((o,i)=>M.e.set(o.id,i+1));cuadras.set(bp,M);}return {cuadra:M.c.get(L.block),edificio:M.e.get(L.id),M};};
 const dos=(n,k)=>String(n).padStart(k,'0');

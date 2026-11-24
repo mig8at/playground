@@ -5,7 +5,7 @@
 // píxeles de GRAFITI.px) y, adentro, la cuadrícula tenue de sus píxeles; abajo, en la pantalla, qué pared es y cuánto mide.
 // Puro en lo que elige (elegirPared, porRayo); el 3D, una proyección sobre los materiales del muro (ver «la cuadrícula proyectada»).
 import * as THREE from 'three';
-import {GRAFITI,lienzoDe,pixelEn} from '../engine/grafiti.js';
+import {GRAFITI,lienzoDe,pixelEn,pintable} from '../engine/grafiti.js';
 
 // lejos: hasta cuántos m delante de la pared se muestra; costado: cuánto se puede pasar de sus bordes; mira: el coseno mínimo
 // entre hacia dónde mira el jugador y la pared (0,35: unos 70° de cada lado); celda: la grilla del índice (m).
@@ -34,7 +34,7 @@ RECUADRO.rayo=80;
 export function porRayo(paredes,o,d,puede=null){let mejor=null;
  for(const w of paredes){const den=d.x*w.n[0]+d.z*w.n[1];if(den>-1e-4)continue;const px=w.c.x+w.n[0]*w.sale,pz=w.c.z+w.n[1]*w.sale,t=((px-o.x)*w.n[0]+(pz-o.z)*w.n[1])/den;
   if(t<.05||t>RECUADRO.rayo||mejor&&t>=mejor.t)continue;const hx=o.x+d.x*t,hy=o.y+d.y*t,hz=o.z+d.z*t,ry=Math.atan2(w.n[0],w.n[1]),u=(hx-w.c.x)*Math.cos(ry)-(hz-w.c.z)*Math.sin(ry)+w.ancho/2,y=hy-w.y0;
-  if(u<0||u>w.ancho||y<0||y>w.alto)continue;const V=lienzoVisible(w);if(y<V.y0||y>V.y1)continue;if(puede&&!puede(w,t))continue;mejor={w,t,u,y};}
+  if(u<0||u>w.ancho||y<0||y>w.alto)continue;const V=lienzoVisible(w);if(y<V.y0||y>V.y1)continue;{const P=pixelEn(w,u,y);if(!P||!pintable(w,P.c,P.f))continue;}/* (sobre una ventana o una puerta no se señala: es hueco —2026-11-24—) */if(puede&&!puede(w,t))continue;mejor={w,t,u,y};}
  return mejor;}
 
 // El lienzo de una pared en metros de ella: lo que se pinta, sin el zócalo de la planta baja (se pinta de ahí para arriba).
@@ -51,7 +51,7 @@ export function lienzoVisible(w){const L=lienzoDe(w),z=(w.huecos||[]).filter(h=>
 // de la cara del muro (lo que sale una cornisa), y que mira como el muro (coseno de su normal con la del muro, PROYECCION.mira o más).
 export const PROYECCION={atras:.08,adelante:.32,mira:.5};
 const U={uLienzoOn:{value:0},uLienzoO:{value:new THREE.Vector3()},uLienzoT:{value:new THREE.Vector3(1,0,0)},uLienzoN:{value:new THREE.Vector3(0,0,1)},
- uLienzoTam:{value:new THREE.Vector4(1,1,GRAFITI.px,0)},uLienzoPix:{value:new THREE.Vector2(-1,-1)},uLienzoColor:{value:new THREE.Color(RECUADRO.color)}};
+ uLienzoTam:{value:new THREE.Vector4(1,1,GRAFITI.px,0)},uLienzoPix:{value:new THREE.Vector2(-1,-1)},uLienzoHuecos:{value:Array.from({length:12},()=>new THREE.Vector4(0,0,0,0))},uLienzoNH:{value:0},uLienzoColor:{value:new THREE.Color(RECUADRO.color)}};
 const VERT_PARS='varying vec3 vLienzoPos;\n',VERT=`
  {vec4 lpW=vec4(transformed,1.0);
   #ifdef USE_BATCHING
@@ -61,13 +61,15 @@ const VERT_PARS='varying vec3 vLienzoPos;\n',VERT=`
   lpW=instanceMatrix*lpW;
   #endif
   vLienzoPos=(modelMatrix*lpW).xyz;}`;
-const FRAG_PARS=`varying vec3 vLienzoPos;uniform float uLienzoOn;uniform vec3 uLienzoO,uLienzoT,uLienzoN;uniform vec4 uLienzoTam;uniform vec2 uLienzoPix;uniform vec3 uLienzoColor;
+const FRAG_PARS=`varying vec3 vLienzoPos;uniform float uLienzoOn;uniform vec3 uLienzoO,uLienzoT,uLienzoN;uniform vec4 uLienzoTam;uniform vec2 uLienzoPix;uniform vec3 uLienzoColor;uniform vec4 uLienzoHuecos[12];uniform int uLienzoNH;
 vec4 lienzoEn(){if(uLienzoOn<.5)return vec4(0.);vec3 q=vLienzoPos-uLienzoO;float lu=dot(q,uLienzoT),ly=q.y,ld=dot(q,uLienzoN)-uLienzoTam.w;
  if(ld<-${PROYECCION.atras.toFixed(3)}||ld>${PROYECCION.adelante.toFixed(3)})return vec4(0.);
  vec3 nf=normalize(cross(dFdx(vLienzoPos),dFdy(vLienzoPos)));if(abs(dot(nf,uLienzoN))<${PROYECCION.mira.toFixed(2)})return vec4(0.);
  float W=uLienzoTam.x,H=uLienzoTam.y,px=uLienzoTam.z,k=${RECUADRO.marco.toFixed(3)};
  if(lu<-k||lu>W+k||ly<-k||ly>H+k)return vec4(0.);
  if(lu<0.||lu>W||ly<0.||ly>H)return vec4(uLienzoColor,.95);
+ /* (los huecos —ventanas y puertas con su marco—: la grilla los salta; su borde, una línea del color del marco) */
+ for(int i=0;i<12;i++){if(i>=uLienzoNH)break;vec4 h=uLienzoHuecos[i];if(lu>h.x&&lu<h.z&&ly>h.y&&ly<h.w){float b=min(min(lu-h.x,h.z-lu),min(ly-h.y,h.w-ly));return b<k?vec4(uLienzoColor,.8):vec4(0.);}}
  vec2 g=vec2(lu,ly)/px,fw=max(fwidth(g),vec2(1e-4)),d=min(fract(g),1.-fract(g))/fw;float fino=1.-clamp(min(d.x,d.y),0.,1.);
  vec2 g10=g/${RECUADRO.cada.toFixed(1)},fw10=max(fwidth(g10),vec2(1e-4)),d10=min(fract(g10),1.-fract(g10))/fw10;float grueso=1.-clamp(min(d10.x,d10.y)-.5,0.,1.);
  if(floor(g.x)==uLienzoPix.x&&floor(g.y)==uLienzoPix.y)return vec4(1.,1.,1.,.85);
@@ -93,12 +95,15 @@ export function createRecuadro(paredes,{abierta=null}={}){const M=indiceParedes(
   const V=lienzoVisible(w),ry=Math.atan2(w.n[0],w.n[1]),tx=Math.cos(ry),tz=-Math.sin(ry),k=V.u0-w.ancho/2;
   U.uLienzoO.value.set(w.c.x+tx*k,w.y0+V.y0,w.c.z+tz*k);U.uLienzoT.value.set(tx,0,tz);U.uLienzoN.value.set(w.n[0],0,w.n[1]);
   /* (w: dónde está la cara del muro, desde la línea de la pared: la de un cuarto, a medio tabique —w.sale—; la de afuera, en la línea) */
-  U.uLienzoTam.value.set(V.u1-V.u0,V.y1-V.y0,V.px,w.clase==='interior'?w.sale:0);};
+  U.uLienzoTam.value.set(V.u1-V.u0,V.y1-V.y0,V.px,w.clase==='interior'?w.sale:0);
+  /* (los huecos, con el marco que no se pinta —GRAFITI.marco—, en metros del lienzo: desde su borde izquierdo y desde abajo) */
+  const H=(w.huecos||[]).filter(h=>h.clase!=='zocalo').slice(0,12),m=GRAFITI.marco;U.uLienzoNH.value=H.length;
+  H.forEach((h,i)=>U.uLienzoHuecos.value[i].set(h.u0-m-V.u0,h.y0-m-V.y0,h.u1+m-V.u0,h.y1+m-V.y0));};
  const update=(x,z,pies,fx,fz)=>{mostrar(elegirPared(M,x,z,pies,fx,fz,abierta));return actual;};
  // senalar: la pared w y, en ella, el punto (u, y) en metros —el del ratón—: se proyecta su lienzo y se marca el píxel de ese punto.
  // Devuelve el píxel {c, f} de la grilla de la pared (engine/grafiti.js) o null.
  const senalar=(w,u=null,y=null)=>{mostrar(w);if(!w||u==null){U.uLienzoPix.value.set(-1,-1);return null;}const L=lienzoDe(w),P=pixelEn(w,u,y);if(!P){U.uLienzoPix.value.set(-1,-1);return null;}
-  const V=lienzoVisible(w),fila=L.rows-1-P.f-Math.round((V.y0-L.dy)/L.px);if(fila<0){U.uLienzoPix.value.set(-1,-1);return null;}
+  const V=lienzoVisible(w),fila=L.rows-1-P.f-Math.round((V.y0-L.dy)/L.px);if(fila<0||!pintable(w,P.c,P.f)){U.uLienzoPix.value.set(-1,-1);return null;}
   U.uLienzoPix.value.set(P.c,fila);return P;};
  return {group,update,senalar,vestir,ocultar:()=>mostrar(null),get actual(){return actual;},uniforms:U,dispose(){U.uLienzoOn.value=0;}};}
 
