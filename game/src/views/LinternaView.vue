@@ -12,12 +12,18 @@ import {useRoute} from 'vue-router';
 import {planoDe} from '../lib/mapasGuardados.js';
 import {visiblesCalleExacta,alturasDe,VISIBLES_CALLE} from '../engine/visibles.js';
 import {CELL} from '../engine/blueprint.js';
+import {ALTURA} from '../engine/medidas.js';
+const PISOS_MAX=8;
 
 const route=useRoute();
 const seed=Math.max(1,Number(route.query.ciudad)||1),team=Math.max(2,Number(route.query.jugadores)||3);
 const estado=ref('Armando el plano…'),lienzo=ref(null),host=ref(null);
 // (la cámara: dónde está, hacia dónde mira —yaw como en three: adelante es (−sin, −cos)—, su apertura, el margen y la altura del ojo)
 const cam=reactive({x:0,z:0,yaw:0,fov:72,aspect:16/9,margen:VISIBLES_CALLE.margen,ojo:1.65,alcance:270});
+// (LA ALTURA DEL OJO, POR PISOS —2026-11-24, Miguel: «la altura del ojo debería estar por pisos, para saber cuándo va a mirar sobre el
+// piso 1, 2, 3…»—: 0 es la calle; n, el ojo de alguien parado en el piso n —n × ALTURA.piso más OJO—, y el último paso, el dron)
+const OJO=1.65,DRON=30,piso=ref(0);
+watch(piso,n=>{cam.ojo=n>PISOS_MAX?DRON:n*ALTURA.piso+OJO;});
 const cifras=reactive({ve:0,margen:0,total:0,ms:0,afuera:0});
 let bp=null,A=null,vista=null,soloCono=null,k=1,ox=0,oz=0,arrastre=null;
 
@@ -85,7 +91,7 @@ onBeforeUnmount(()=>ro?.disconnect());
    <p v-if="estado" class="estado">{{ estado }}</p>
    <label>Apertura de la cámara <b>{{ Math.round(cam.fov) }}°</b> (vertical; de lado, {{ Math.round(2*Math.atan(Math.tan(cam.fov*Math.PI/360)*cam.aspect)*180/Math.PI) }}°)<input type="range" min="20" max="120" step="1" v-model.number="cam.fov"></label>
    <label>Margen a cada lado <b>{{ cam.margen }}°</b><input type="range" min="0" max="90" step="1" v-model.number="cam.margen"></label>
-   <label>Altura del ojo <b>{{ cam.ojo.toFixed(1) }} m</b><input type="range" min="1" max="30" step=".5" v-model.number="cam.ojo"></label>
+   <label>Altura del ojo <b>{{ piso===0?'en la calle':piso>PISOS_MAX?'el dron':'desde el piso '+piso }}</b> ({{ cam.ojo.toFixed(1) }} m) — {{ piso===0?'no ve por encima de ningún edificio':piso>PISOS_MAX?'ve por encima de toda la ciudad':'ve por encima de los edificios de '+piso+' piso'+(piso===1?'':'s')+' o menos' }}<input type="range" min="0" :max="PISOS_MAX+1" step="1" v-model.number="piso"></label>
    <ul class="leyenda">
     <li><i class="sw ve"></i><span><b>{{ cifras.ve }}</b> lotes que ve el usuario (dentro de la apertura y no tapados)</span></li>
     <li><i class="sw mg"></i><span><b>{{ cifras.margen }}</b> que se dibujan sólo por el margen, para girar sin huecos</span></li>
