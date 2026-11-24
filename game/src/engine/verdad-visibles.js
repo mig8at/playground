@@ -24,3 +24,26 @@ export function verdadDesde(A,px,pz,oy,{res=VERDAD.res,alcance=VERDAD.alcance,ro
 export function verdadEnCono(vis,base,ancho,res=VERDAD.res){const n=Math.round(360/res),paso=res*Math.PI/180,k0=Math.round(base/paso),lim=Math.floor(ancho/paso),T=new Set();
  for(const [l,ks] of vis)for(const k of ks){let d=k-k0;d-=Math.round(d/n)*n;if(Math.abs(d)<=lim){T.add(l);break;}}
  return T;}
+
+// DESDE ADENTRO (2026-11-24, Miguel: «la observación desde dentro de una caja con orificios —puertas o ventanas—… girar la cámara por dentro
+// y ver cómo se activan otras cajas por fuera al salir el haz de luz por las ventanas»): la misma verdad, desde un punto adentro del lote L
+// en su piso `nivel`. Cada línea anda por las casillas del propio lote y, donde sale de él, sigue sólo si cruza una abertura de ese piso:
+// una ventana abierta (`abiertas`: sus índices en lv.windows; sin él, todas) o una puerta de calle; y sólo entre las elevaciones de su hueco
+// —del antepecho al dintel, HUECO—. Desde ahí, el horizonte de siempre, dentro de ese hueco.
+export const HUECO={ventana:[.9,2.4],puerta:[0,2.2]};
+export function aberturasDePiso(L,nivel,abiertas=null){const lv=L?.levels?.[nivel];if(!lv)return [];const y0=nivel*3,out=[];
+ const de=(s,[a,b],tipo,i)=>{const h=Math.abs(s.y0-s.y1)<1e-6;out.push({h,at:h?s.y0:s.x0,a0:h?Math.min(s.x0,s.x1):Math.min(s.y0,s.y1),a1:h?Math.max(s.x0,s.x1):Math.max(s.y0,s.y1),y0:y0+a,y1:y0+b,tipo,i});};
+ (lv.windows||[]).forEach((w,i)=>{if(!abiertas||abiertas.has(i))de(w,HUECO.ventana,'ventana',i);});
+ (lv.doors||[]).filter(d=>d.street).forEach((d,i)=>de(d,HUECO.puerta,'puerta',i));
+ return out;}
+export function verdadDesdeAdentro(A,L,nivel,px,pz,oy,{abiertas=null,res=VERDAD.res,alcance=VERDAD.alcance,roce=VERDAD.roce}={}){const {W,H,lote,alto}=A,{n,c,s}=tabla(res),vis=new Map(),propio=L.id,abs=aberturasDePiso(L,nivel,abiertas);
+ for(let k=0;k<n;k++){const dx=c[k],dz=s[k];let cx=Math.floor(px/CELL),cz=Math.floor(pz/CELL);const sx=Math.sign(dx),sz=Math.sign(dz),tdx=dx?Math.abs(CELL/dx):1e9,tdz=dz?Math.abs(CELL/dz):1e9;
+  let tx=dx?((sx>0?(cx+1)*CELL-px:px-cx*CELL)/Math.abs(dx)):1e9,tz=dz?((sz>0?(cz+1)*CELL-pz:pz-cz*CELL)/Math.abs(dz)):1e9,t0=0,emax=-Infinity,eTope=Infinity,afuera=false,cruzaX=false;
+  for(let m=0;m<200;m++){const t1=Math.min(tx,tz);if(cx<0||cz<0||cx>=W||cz>=H||t0>alcance)break;const i=cz*W+cx,l=lote[i];
+   if(!afuera){if(l===propio){/* (adentro del propio lote) */}
+    else{// (sale del lote: ¿por una abertura?) — cruzaX: el borde que cruzó es una línea x = constante
+     const qx=px+dx*t0,qz=pz+dz*t0,o=abs.find(a=>a.h?(!cruzaX&&Math.abs(a.at-qz)<.05&&qx>=a.a0-1e-6&&qx<=a.a1+1e-6):(cruzaX&&Math.abs(a.at-qx)<.05&&qz>=a.a0-1e-6&&qz<=a.a1+1e-6));
+     if(!o||t0<=0)break;afuera=true;emax=Math.atan2(o.y0-oy,t0);eTope=Math.atan2(o.y1-oy,t0);}}
+   if(afuera&&l>=0&&l!==propio){const h=alto[i],e=h>oy?Math.atan2(h-oy,t0):Math.atan2(h-oy,Math.max(t1,1e-6));if(emax<eTope&&e>emax+roce){let v=vis.get(l);if(!v)vis.set(l,v=[]);v.push(k);}if(e>emax)emax=e;if(emax>=eTope)break;}
+   t0=t1;if(tx<tz){cx+=sx;tx+=tdx;cruzaX=true;}else{cz+=sz;tz+=tdz;cruzaX=false;}}}
+ return vis;}

@@ -14,7 +14,8 @@ import {planoDe} from '../lib/mapasGuardados.js';
 import {visiblesCalleExacta,alturasDe,VISIBLES_CALLE} from '../engine/visibles.js';
 import {CELL} from '../engine/blueprint.js';
 import {ALTURA} from '../engine/medidas.js';
-import {verdadDesde,verdadEnCono} from '../engine/verdad-visibles.js';
+import {verdadDesde,verdadEnCono,verdadDesdeAdentro,aberturasDePiso} from '../engine/verdad-visibles.js';
+import {visiblesDesde} from '../engine/visibles.js';
 
 const route=useRoute(),seed=Math.max(1,Number(route.query.ciudad)||1),team=Math.max(2,Number(route.query.jugadores)||3);
 const host=ref(null),mini=ref(null),estado=ref('Armando la mesa…');
@@ -24,7 +25,13 @@ const cifras=reactive({ve:0,margen:0,total:0,ms:0,verdad:0,faltan:0,sobran:0});
 // (LA VERDAD —engine/verdad-visibles.js, la misma del cubo de pruebas—: lo que de verdad se ve desde la lámpara, por líneas; se compara
 // con lo que el juego dibuja: lo que falta, en rojo —sería un hueco—; lo que sobra, con las aristas naranjas —se dibuja sin verse—)
 const verVerdad=ref(true),verOjo=ref(true),ojoMarco=ref({w:0,h:0});let verdadCache=null;
-watch(piso,n=>{cam.ojo=n>PISOS_MAX?DRON:n*ALTURA.piso+OJO;});
+// ADENTRO DE UNA CAJA (2026-11-24, Miguel: «la observación desde dentro de una caja con orificios —puertas o ventanas—… girar la cámara por
+// dentro y ver cómo se activan otras cajas por fuera al salir el haz de luz por las ventanas»): clic en una cajita y la lámpara entra a ese
+// edificio, en el piso elegido. La caja se vuelve hueca: sus paredes con los huecos de las ventanas de ese piso (y las puertas de calle en la
+// planta baja), un techo que no deja escapar la luz y el piso. Clic en una ventana la abre o la cierra —cerrada es opaca, como en el juego—.
+// Lo que se dibuja es lo del juego desde adentro (visiblesDesde, con las ventanas abiertas); la verdad, verdadDesdeAdentro.
+const dentro=ref(null),nVentanas=ref(0),nAbiertas=ref(0);let abiertas=new Set(),caja=null,verdadAdentro=null;
+watch(piso,n=>{if(dentro.value){const L=bp.lots.find(l=>l.id===dentro.value.lote);entrar(dentro.value.lote,Math.min((L.levels?.length||1)-1,n>PISOS_MAX?99:n),true);return;}cam.ojo=n>PISOS_MAX?DRON:n*ALTURA.piso+OJO;});
 const AYUDA=1;let ojo=null,renderer,scene,vista3d,controls,lampara,blanco,cono,marcaCam,bp,A,cajas=[],frame=0,ro=null,vista=null,soloCono=null;
 
 // (los materiales: lo que ve el usuario, lo del margen, y los punticos de lo que no se dibuja)
@@ -57,6 +64,7 @@ function armar(){const W=A.W*CELL,H=A.H*CELL,cx=W/2,cz=H/2;
  controls=new OrbitControls(vista3d,renderer.domElement);controls.target.set(cx,0,cz);controls.maxPolarAngle=Math.PI*.49;controls.update();}
 
 function calcular(){const c={x:cam.x,y:cam.ojo,z:cam.z,yaw:cam.yaw,fov:cam.fov,aspect:cam.aspect},t0=performance.now();
+ if(dentro.value){calcularAdentro();ponerLampara();return;}
  vista=visiblesCalleExacta(bp,c,cam.margen,cam.alcance,{traza:true});cifras.ms=performance.now()-t0;soloCono=visiblesCalleExacta(bp,c,0,cam.alcance,{traza:true});
  const ids=new Set(cajas.map(k=>k.id));cifras.total=ids.size;cifras.ve=[...ids].filter(i=>soloCono.lotes.has(i)).length;cifras.margen=[...ids].filter(i=>vista.lotes.has(i)&&!soloCono.lotes.has(i)).length;
  // (la verdad, una vez por lugar y altura de la lámpara; después, sólo el cono)
@@ -65,6 +73,8 @@ function calcular(){const c={x:cam.x,y:cam.ojo,z:cam.z,yaw:cam.yaw,fov:cam.fov,a
  cifras.verdad=[...ids].filter(i=>T.has(i)).length;cifras.faltan=[...ids].filter(i=>T.has(i)&&!vista.lotes.has(i)).length;cifras.sobran=[...ids].filter(i=>!T.has(i)&&vista.lotes.has(i)).length;
  for(const k of cajas){const ve=soloCono.lotes.has(k.id),mg=!ve&&vista.lotes.has(k.id),falta=verVerdad.value&&T.has(k.id)&&!vista.lotes.has(k.id);
   k.s.visible=ve||mg||falta;k.s.material=falta?M.falta:ve?M.ve:M.mg;k.ar.visible=!(ve||mg||falta);k.so.visible=verVerdad.value&&(ve||mg)&&!T.has(k.id);}
+ ponerLampara();}
+function ponerLampara(){
  // (la lámpara, en el ojo, mirando hacia adelante y un poco abajo; el ángulo, la apertura de lado)
  const fx=-Math.sin(cam.yaw),fz=-Math.cos(cam.yaw),hf=Math.atan(Math.tan(cam.fov*Math.PI/360)*cam.aspect);
  lampara.position.set(cam.x,cam.ojo,cam.z);blanco.position.set(cam.x+fx*50,cam.ojo-50*Math.tan(.05),cam.z+fz*50);/* (casi horizontal, como la cámara: apuntada al piso se quemaba de luz) */lampara.angle=Math.min(Math.PI/2-.01,hf);
@@ -73,13 +83,51 @@ function calcular(){const c={x:cam.x,y:cam.ojo,z:cam.z,yaw:cam.yaw,fov:cam.fov,a
  marcaCam.position.set(cam.x,0,cam.z);const palo=marcaCam.getObjectByName('palo');palo.scale.y=cam.ojo;palo.position.y=cam.ojo/2;marcaCam.children[0].position.y=cam.ojo;
  dibujarMini();}
 
-// EL MINIMAPA: la linterna en 2D, como /linterna
+const MURO={grueso:.2,color:'#d9cfc1'},matMuro=new THREE.MeshStandardMaterial({color:MURO.color,roughness:.9}),matPiso=new THREE.MeshStandardMaterial({color:'#8a7d6c',roughness:1}),
+ matTecho=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false}),/* (no se ve —se mira desde arriba— pero tapa la luz: proyecta sombra) */
+ matCerrada=new THREE.MeshStandardMaterial({color:'#4f6675',roughness:.4}),matAbierta=new THREE.MeshBasicMaterial({color:'#ffe2a6',transparent:true,opacity:.18,depthWrite:false});
+function armarCaja(L,nivel){if(caja){scene.remove(caja);caja.traverse(o=>o.geometry?.dispose());}caja=new THREE.Group();const H=(L.levels?.length||L.floors||1)*ALTURA.piso,y0=nivel*ALTURA.piso,y1=y0+ALTURA.piso,T=MURO.grueso;
+ const propio=(cx,cz)=>cx>=0&&cz>=0&&cx<A.W&&cz<A.H&&A.lote[cz*A.W+cx]===L.id,abs=aberturasDePiso(L,nivel,null);
+ const bloque=(v,at,n,u0,u1,ya,yb,mat,quien)=>{if(u1-u0<1e-3||yb-ya<1e-3)return null;const m=new THREE.Mesh(v?new THREE.BoxGeometry(T,yb-ya,u1-u0):new THREE.BoxGeometry(u1-u0,yb-ya,T),mat);
+  m.position.set(v?at-n*T/2:(u0+u1)/2,(ya+yb)/2,v?(u0+u1)/2:at-n*T/2);m.castShadow=m.receiveShadow=true;if(quien)m.userData=quien;caja.add(m);return m;};
+ for(const p of L.parts)for(let cz=p.y/CELL;cz<(p.y+p.h)/CELL-1e-6;cz++)for(let cx=p.x/CELL;cx<(p.x+p.w)/CELL-1e-6;cx++)for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){
+  if(propio(cx+dx,cz+dz))continue;const v=dx!==0,n=v?dx:dz,at=v?(cx+(dx>0?1:0))*CELL:(cz+(dz>0?1:0))*CELL,e0=v?cz*CELL:cx*CELL,e1=e0+CELL;
+  bloque(v,at,n,e0,e1,0,y0,matMuro);bloque(v,at,n,e0,e1,y1,H,matMuro);
+  // (en el piso: entre huecos, la pared entera; en cada hueco, abajo el antepecho y arriba el dintel, y el vidrio —o la puerta—)
+  const hs=abs.filter(o=>o.h!==v&&Math.abs(o.at-at)<.05&&o.a1>e0+1e-3&&o.a0<e1-1e-3).map(o=>({...o,u0:Math.max(e0,o.a0),u1:Math.min(e1,o.a1)})).sort((a,b)=>a.u0-b.u0);let u=e0;
+  for(const o of hs){bloque(v,at,n,u,o.u0,y0,y1,matMuro);bloque(v,at,n,o.u0,o.u1,y0,o.y0,matMuro);bloque(v,at,n,o.u0,o.u1,o.y1,y1,matMuro);
+   const ab=o.tipo==='puerta'||abiertas.has(o.i),pan=bloque(v,at-n*T*.4,n,o.u0,o.u1,o.y0,o.y1,ab?matAbierta:matCerrada,{abertura:o.tipo,i:o.i});if(pan){pan.castShadow=!ab;pan.scale.set(v?.25:1,1,v?1:.25);}u=o.u1;}
+  bloque(v,at,n,u,e1,y0,y1,matMuro);}
+ // (el piso y el techo de ese nivel, en toda la planta)
+ for(const p of L.parts){const f=new THREE.Mesh(new THREE.BoxGeometry(p.w,.12,p.h),matPiso);f.position.set(p.x+p.w/2,y0+.06,p.y+p.h/2);f.receiveShadow=true;caja.add(f);
+  const t=new THREE.Mesh(new THREE.BoxGeometry(p.w,.12,p.h),matTecho);t.position.set(p.x+p.w/2,y1-.06,p.y+p.h/2);t.castShadow=true;caja.add(t);}
+ scene.add(caja);}
+function entrar(lote,nivel,mismo=false){const L=bp.lots.find(l=>l.id===lote);if(!L?.levels?.length)return;nivel=Math.max(0,Math.min(L.levels.length-1,nivel));const lv=L.levels[nivel];
+ if(!mismo||dentro.value?.lote!==lote)abiertas=new Set((lv.windows||[]).map((w,i)=>i));/* (al entrar, todas abiertas: para ver salir la luz) */else abiertas=new Set([...abiertas].filter(i=>i<(lv.windows||[]).length));
+ const q=(lv.rooms||[]).slice().sort((a,b)=>b.w*b.h-a.w*a.h)[0]||L.parts[0];cam.x=q.x+q.w/2;cam.z=(q.y??q.z)+q.h/2;cam.ojo=nivel*ALTURA.piso+OJO;
+ dentro.value={lote,nivel};nVentanas.value=(lv.windows||[]).length;nAbiertas.value=abiertas.size;verdadAdentro=null;armarCaja(L,nivel);
+ if(!mismo){controls.target.set(cam.x,cam.ojo,cam.z);vista3d.position.set(cam.x-40,cam.ojo+70,cam.z+55);controls.update();}calcular();}
+function salir(){if(caja){scene.remove(caja);caja.traverse(o=>o.geometry?.dispose());caja=null;}dentro.value=null;cam.ojo=piso.value>PISOS_MAX?DRON:piso.value*ALTURA.piso+OJO;calcular();}
+function todas(abrir){if(!dentro.value)return;const L=bp.lots.find(l=>l.id===dentro.value.lote);abiertas=abrir?new Set((L.levels[dentro.value.nivel].windows||[]).map((w,i)=>i)):new Set();nAbiertas.value=abiertas.size;verdadAdentro=null;armarCaja(L,dentro.value.nivel);calcular();}
+function alternar(i){const L=bp.lots.find(l=>l.id===dentro.value.lote);if(abiertas.has(i))abiertas.delete(i);else abiertas.add(i);abiertas=new Set(abiertas);nAbiertas.value=abiertas.size;verdadAdentro=null;armarCaja(L,dentro.value.nivel);calcular();}
+// (el cálculo desde adentro: lo que dibuja el juego con esas ventanas abiertas, y la verdad desde la lámpara)
+function calcularAdentro(){const {lote,nivel}=dentro.value,L=bp.lots.find(l=>l.id===lote),t0=performance.now(),D=visiblesDesde(bp,lote,nivel,abiertas);cifras.ms=performance.now()-t0;
+ const clave=cam.x+','+cam.z+','+nivel+','+[...abiertas].join('.');if(!verdadAdentro||verdadAdentro.clave!==clave)verdadAdentro={clave,T:new Set(verdadDesdeAdentro(A,L,nivel,cam.x,cam.z,cam.ojo,{abiertas,alcance:cam.alcance}).keys())};const T=verdadAdentro.T;
+ const base=Math.atan2(-Math.cos(cam.yaw),-Math.sin(cam.yaw)),hfr=Math.atan(Math.tan(cam.fov*Math.PI/360)*cam.aspect),enCono=Lt=>(Lt.parts||[]).some(p=>{let a=Math.atan2(p.y+p.h/2-cam.z,p.x+p.w/2-cam.x)-base;a-=Math.round(a/(2*Math.PI))*2*Math.PI;return Math.abs(a)<=hfr;});
+ const ve=new Set(),ids=new Set(cajas.map(k=>k.id));for(const id of D.lotes)if(id!==lote&&enCono(bp.lots.find(l=>l.id===id)))ve.add(id);
+ vista={lotes:D.lotes};soloCono={lotes:ve};cifras.total=ids.size-1;cifras.ve=ve.size;cifras.margen=[...D.lotes].filter(i=>i!==lote&&!ve.has(i)).length;
+ cifras.verdad=T.size;cifras.faltan=[...T].filter(i=>!D.lotes.has(i)).length;cifras.sobran=[...D.lotes].filter(i=>i!==lote&&!T.has(i)).length;
+ for(const k of cajas){if(k.id===lote){k.s.visible=k.ar.visible=k.so.visible=false;continue;}const v1=ve.has(k.id),mg=!v1&&D.lotes.has(k.id),falta=verVerdad.value&&T.has(k.id)&&!D.lotes.has(k.id);
+  k.s.visible=v1||mg||falta;k.s.material=falta?M.falta:v1?M.ve:M.mg;k.ar.visible=!(v1||mg||falta);k.so.visible=verVerdad.value&&(v1||mg)&&!T.has(k.id);}}
+
+// EL MINIMAPA: la linterna en 2D
 function dibujarMini(){const c=mini.value;if(!c||!A)return;const dpr=Math.min(2,window.devicePixelRatio||1),Wc=c.clientWidth,Hc=c.clientHeight;if(c.width!==Math.round(Wc*dpr)){c.width=Math.round(Wc*dpr);c.height=Math.round(Hc*dpr);}
  const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);const Wm=A.W*CELL,Hm=A.H*CELL,k=Math.min(Wc/(Wm+12),Hc/(Hm+12)),ox=(Wc-Wm*k)/2,oz=(Hc-Hm*k)/2,X=x=>ox+x*k,Z=z=>oz+z*k;
  g.fillStyle='#14171b';g.fillRect(0,0,Wc,Hc);g.fillStyle='#1d2228';g.fillRect(X(0),Z(0),Wm*k,Hm*k);
  const luz=(t,col)=>{if(!t)return;const R=[...t.rayos].sort((a,b)=>a.a-b.a);g.fillStyle=col;g.beginPath();g.moveTo(X(t.x),Z(t.z));for(const r of R)g.lineTo(X(t.x+Math.cos(r.a)*r.d),Z(t.z+Math.sin(r.a)*r.d));g.closePath();g.fill();};
  luz(vista?.traza,'rgba(255,214,120,.12)');luz(soloCono?.traza,'rgba(255,214,120,.28)');
  for(const L of bp.lots){if(!L.parts?.length)continue;const ve=soloCono?.lotes.has(L.id),mg=!ve&&vista?.lotes.has(L.id);g.fillStyle=ve?'#f0b446':mg?'#6fa3e0':'#3c424a';for(const p of L.parts)g.fillRect(X(p.x)+.5,Z(p.y)+.5,p.w*k-1,p.h*k-1);}
+ if(dentro.value){const L=bp.lots.find(l=>l.id===dentro.value.lote);g.fillStyle='#7fd1a8';for(const p of L.parts)g.fillRect(X(p.x)+.5,Z(p.y)+.5,p.w*k-1,p.h*k-1);g.lineWidth=2.5;for(const o of aberturasDePiso(L,dentro.value.nivel,null)){g.strokeStyle=o.tipo==='puerta'||abiertas.has(o.i)?'#ffd27a':'#4f6675';g.beginPath();if(o.h){g.moveTo(X(o.a0),Z(o.at));g.lineTo(X(o.a1),Z(o.at));}else{g.moveTo(X(o.at),Z(o.a0));g.lineTo(X(o.at),Z(o.a1));}g.stroke();}}
  g.fillStyle='#ff8f6b';g.beginPath();g.arc(X(cam.x),Z(cam.z),4,0,7);g.fill();}
 
 // (clic en la mesa —sin arrastrar—: la lámpara va ahí si es calle; Mayús + clic: hacia dónde mira)
@@ -88,6 +136,11 @@ function enMesa(e){const r=renderer.domElement.getBoundingClientRect();ptr.set((
 function abajo(e){bajo={x:e.clientX,y:e.clientY};}
 function arriba(e){if(!bajo||Math.hypot(e.clientX-bajo.x,e.clientY-bajo.y)>4){bajo=null;return;}bajo=null;const p=enMesa(e);if(!p)return;
  if(e.shiftKey){cam.yaw=Math.atan2(-(p.x-cam.x),-(p.z-cam.z));calcular();return;}
+ // (adentro: clic en una ventana la abre o la cierra)
+ if(dentro.value&&caja){const h=ray.intersectObjects(caja.children,false).find(x=>x.object.userData?.abertura);if(h){if(h.object.userData.abertura==='ventana')alternar(h.object.userData.i);return;}}
+ // (clic en una cajita: la lámpara entra a ese edificio, en el piso elegido)
+ {const h=ray.intersectObjects(cajas.map(k=>k.s),false)[0];if(h){const k=cajas.find(c=>c.s===h.object);if(k&&k.id!==dentro.value?.lote){entrar(k.id,piso.value>PISOS_MAX?99:piso.value);return;}}}
+ if(dentro.value){const cx=Math.floor(p.x/CELL),cz=Math.floor(p.z/CELL);if(A.lote[cz*A.W+cx]===dentro.value.lote){cam.x=p.x;cam.z=p.z;verdadAdentro=null;calcular();return;}/* (adentro, clic en su planta: la lámpara se corre ahí) */salir();}
  const cx=Math.floor(p.x/CELL),cz=Math.floor(p.z/CELL);if(cx<0||cz<0||cx>=A.W||cz>=A.H||A.lote[cz*A.W+cx]>=0)return;cam.x=p.x;cam.z=p.z;calcular();}
 function girar(d){cam.yaw+=d;calcular();}
 watch(()=>[cam.fov,cam.margen,cam.ojo,verVerdad.value],()=>bp&&calcular());
@@ -105,7 +158,7 @@ onMounted(async()=>{renderer=new THREE.WebGLRenderer({antialias:true});renderer.
  // (una cámara desde la URL —el informe del cubo abre así cada punto—: x, z, rumbo en grados en el plano x-z —0: hacia +x, 90: hacia +z— y piso: 0 la calle, 1…8, 9 el dron)
  {const q=route.query;if(q.x!=null&&q.z!=null){cam.x=+q.x;cam.z=+q.z;}if(q.rumbo!=null){const b=+q.rumbo*Math.PI/180;cam.yaw=Math.atan2(-Math.cos(b),-Math.sin(b));}if(q.piso!=null)piso.value=Math.max(0,Math.min(PISOS_MAX+1,+q.piso));
   /* (y la vista, sobre la lámpara) */if(q.x!=null){controls.target.set(cam.x,0,cam.z);vista3d.position.set(cam.x-70,110,cam.z+100);controls.update();}}estado.value='';medir();calcular();bucle();ro=new ResizeObserver(medir);ro.observe(host.value);
- if(import.meta.env.DEV)window.__mesa={cam,cifras,calcular,piso,verVerdad};});
+ if(import.meta.env.DEV)window.__mesa={cam,cifras,calcular,piso,verVerdad,entrar,salir,todas,alternar,dentro};});
 onBeforeUnmount(()=>{cancelAnimationFrame(frame);ro?.disconnect();controls?.dispose();renderer?.dispose();});
 </script>
 
@@ -119,12 +172,16 @@ onBeforeUnmount(()=>{cancelAnimationFrame(frame);ro?.disconnect();controls?.disp
    <div class="giro"><button @click="girar(.26)" title="Girar a la izquierda">↶</button><span>girar la lámpara</span><button @click="girar(-.26)" title="Girar a la derecha">↷</button></div>
    <label>Apertura <b>{{ Math.round(cam.fov) }}°</b> (de lado, {{ Math.round(2*Math.atan(Math.tan(cam.fov*Math.PI/360)*cam.aspect)*180/Math.PI) }}°)<input type="range" min="20" max="120" step="1" v-model.number="cam.fov"></label>
    <label>Margen a cada lado <b>{{ cam.margen }}°</b><input type="range" min="0" max="90" step="1" v-model.number="cam.margen"></label>
-   <label>Altura de la lámpara <b>{{ piso===0?'en la calle':piso>PISOS_MAX?'el dron':'desde el piso '+piso }}</b> ({{ cam.ojo.toFixed(1) }} m)<input type="range" min="0" :max="PISOS_MAX+1" step="1" v-model.number="piso"></label>
+   <label>Altura de la lámpara <b>{{ dentro?'adentro, piso '+dentro.nivel:piso===0?'en la calle':piso>PISOS_MAX?'el dron':'desde el piso '+piso }}</b> ({{ cam.ojo.toFixed(1) }} m)<input type="range" min="0" :max="PISOS_MAX+1" step="1" v-model.number="piso"></label>
    <ul class="leyenda">
     <li><i class="sw ve"></i><b>{{ cifras.ve }}</b> que ve el usuario</li>
     <li><i class="sw mg"></i><b>{{ cifras.margen }}</b> sólo por el margen</li>
     <li><i class="sw no"></i><b>{{ cifras.total-cifras.ve-cifras.margen }}</b> no se dibujan (punticos)</li>
    </ul>
+   <div v-if="dentro" class="dentro"><b>Adentro del lote {{ dentro.lote }}, piso {{ dentro.nivel }}</b> · {{ nAbiertas }} de {{ nVentanas }} ventanas abiertas
+    <div class="botones"><button @click="todas(true)">Abrir todas</button><button @click="todas(false)">Cerrar todas</button><button @click="salir()">Salir de la caja</button></div>
+    <small>Clic en una ventana: abrirla o cerrarla. Clic en su planta: correr la lámpara. La altura elige el piso.</small></div>
+   <p v-else class="sub">Clic en una cajita: la lámpara entra a ese edificio.</p>
    <label class="chk"><input type="checkbox" v-model="verOjo"> Lo que ve la cámara (abajo a la izquierda)</label>
    <label class="chk"><input type="checkbox" v-model="verVerdad"> Comparar con la verdad (líneas cada 0,05°)</label>
    <ul v-if="verVerdad" class="leyenda">
@@ -149,6 +206,7 @@ label{display:block;margin:10px 0;font-size:13px;color:#cfc8b8}label b{color:#ff
 .leyenda{list-style:none;padding:0;margin:12px 0 6px;display:grid;gap:6px;font-size:13px}.leyenda li{display:flex;gap:8px;align-items:center}
 .sw{width:14px;height:14px;border-radius:4px;flex:none}.sw.ve{background:#f0b446}.sw.mg{background:#6fa3e0}.sw.no{border:2px dotted #8d96a3}
 .pie{margin:6px 0 0;color:#8e887c;font-size:12px}
+.dentro{margin:10px 0;padding:10px;border-radius:10px;background:rgba(127,209,168,.12);font-size:13px}.dentro small{display:block;margin-top:6px;color:#a9a294}.botones{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.botones button{border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;border-radius:7px;padding:4px 9px;font:600 12px system-ui;cursor:pointer}
 .chk{display:flex;gap:8px;align-items:center}.chk input{accent-color:#ffb547}.sw.vd{background:linear-gradient(90deg,#f0b446 50%,#6fa3e0 50%)}.sw.fa{background:#ff3b3b}.sw.so{border:2px solid #ff8a3d}
 .ojo-marco{position:absolute;left:16px;bottom:16px;border-radius:6px;box-shadow:0 0 0 2px rgba(255,210,122,.6),0 8px 24px rgba(0,0,0,.5);pointer-events:none}.ojo-marco span{position:absolute;left:8px;top:6px;font:600 11px system-ui;color:#ffe2a6;text-shadow:0 1px 2px #000}
 .mini{position:absolute;right:16px;bottom:16px;width:min(300px,40vw);height:min(220px,30vw);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.5);background:#14171b}
