@@ -1195,7 +1195,7 @@ export function buildWorld(map,{downtown=null,nature=null,furniture=null,vehicle
   // (2026-11-22, Miguel: «agrega el rayo para que no cuente ventanas tapadas»): de la cámara a la abertura, cada RAYO_PASO m
   // sobre la grilla de la ciudad; si pasa por un edificio —otro que el de la abertura o el de la cámara— por debajo de su
   // techo, está tapada. Sin rayos contra la geometría: es la planta del 2D, y cuesta microsegundos.
-  // Y para verlo (?portales=1, la tecla P —DemoView—, __demo.portales): en rojo transparente las aberturas que cuentan, en
+  // Y para verlo (?portales=1, la tecla O —DemoView; hasta el 2026-11-24, la P, que ahora es pintar—, __demo.portales): en rojo transparente las aberturas que cuentan, en
   // azul las que están a la vista pero tapadas.
   // (2026-11-22, Miguel: «aterrízalo en el motor 2D»: con vistaFn —la ciudad: engine/portales.js vistaDesde, sobre el plano— lo
   // decide el motor; sin ella —los barrios del monte—, la cuenta de acá)

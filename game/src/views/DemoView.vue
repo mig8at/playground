@@ -584,9 +584,9 @@ let drag=null;
 const noMenu=e=>{if(view.value==='primera')e.preventDefault();};
 function onDown(e){if(locked.value)return;drag={x:e.clientX,y:e.clientY,moved:false};}
 // EL MODO PINTAR (2026-11-24, Miguel: «un botón como de pintar o tarrito de pintura, y que al cliquearlo me salga la rejilla por donde
-// yo pase el ratón: así puede seleccionar dónde quiere hacer algo en vez de acercarse»). Con el tarrito (o la B) se suelta el ratón:
+// yo pase el ratón: así puede seleccionar dónde quiere hacer algo en vez de acercarse»). Con la P —antes, un botón con un tarrito, y la B— se suelta el ratón:
 // la pared pintable que queda bajo él muestra su lienzo y el píxel señalado (lib/recuadro3d.js porRayo); un clic la deja elegida
-// —clic afuera, o en otra, la cambia—; arrastrar sigue girando la vista y WASD sigue caminando. Esc o el tarrito, salir.
+// —clic afuera, o en otra, la cambia—; arrastrar sigue girando la vista y WASD sigue caminando. Esc o la P, salir.
 // Lo que se ve: desde afuera, las paredes de fachada que ningún edificio tapa (las cajas de los lotes); desde adentro, las de ese
 // piso, del cuarto —o del departamento— donde uno está.
 const rayoRaton=new THREE.Raycaster(),ndc=new THREE.Vector2();
@@ -609,12 +609,12 @@ function onUp(e){if(drag&&!drag.moved&&pintando.value){paredFija=paredBajo&&pare
 function onKey(e){
  if(e.target.closest?.('button,input,select'))return;
  if(e.type==='keydown'){
-  if(e.code==='KeyB'&&!drone.value)setPintando(!pintando.value);// (B: el tarrito —el modo pintar—)
+  if(e.code==='KeyP'&&!drone.value)setPintando(!pintando.value);// (P: el modo pintar —2026-11-24, Miguel: «¿qué tal usar la letra P en vez del botón?»—)
   if(e.code==='Escape'&&pintando.value)setPintando(false);
   if(e.code==='KeyN'){night.value=!night.value;applyLight();}
   if(e.code==='KeyM')showMap.value=!showMap.value;
-  // (P: las aberturas por donde la cámara ve adentro —rojo, cuentan; azul, tapadas—: world3d portales, para depurar)
-  if(e.code==='KeyP'){const on=world?.portales?.();barrios?.portales?.(on);verPortales=!!on;}
+  // (O —de oclusión; hasta el 2026-11-24, la P—: las aberturas por donde la cámara ve adentro —rojo, cuentan; azul, tapadas—: world3d portales, para depurar)
+  if(e.code==='KeyO'){const on=world?.portales?.();barrios?.portales?.(on);verPortales=!!on;}
   if(e.code==='KeyV')toggleDrone();// (volar: la cámara libre, para mirar la ciudad desde arriba)
   if(e.code==='KeyE'||e.code==='KeyQ'){const d=e.code==='KeyE'?1:-1;if(e.code==='KeyE'&&accionCerca?.puerta&&!drone.value){alternarPuerta(accionCerca.puerta);accionCerca=null;accionReloj=0;}else if(world.elevatorAt(player.x,player.z,player.feet))ride(d);
    else if(e.code==='KeyE'&&acciones?.activa)acciones.terminar();else if(e.code==='KeyE'&&!drone.value&&(accionCerca=acciones?.cerca())?.u){acciones.empezar(accionCerca);accionReloj=0;}}
@@ -700,7 +700,7 @@ onBeforeUnmount(()=>{
     <b>{{ rinde.fps }}</b><span>cuadros/s</span>
     <dl><dt>cuadro</dt><dd>{{ rinde.ms }} ms</dd><dt>el peor</dt><dd>{{ rinde.peor }} ms</dd><dt>dibujos</dt><dd>{{ rinde.llamadas.toLocaleString('es-CO') }}</dd><dt>triángulos</dt><dd>{{ rinde.tris.toLocaleString('es-CO') }} mil</dd></dl>
    </div>
-   <button v-if="carga.lista&&!drone" class="tarrito" :class="{on:pintando}" :title="pintando?'Dejar de pintar (B o Esc)':'Pintar: elegir una pared con el ratón (B)'" @click="setPintando(!pintando)" aria-label="Pintar"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 9.5 11.5 3l7.5 7.5-6.5 6.5a2 2 0 0 1-2.8 0L5 12.3a2 2 0 0 1 0-2.8Z" fill="currentColor" opacity=".9"/><path d="M8 6.5 4.2 2.7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M19.5 14.5s2 2.4 2 3.6a2 2 0 0 1-4 0c0-1.2 2-3.6 2-3.6Z" fill="#5fd49f"/></svg><span>{{ pintando?'Pintando':'Pintar' }}</span></button>
+   <div v-if="pintando&&!drone" class="tarrito on" aria-live="polite"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 9.5 11.5 3l7.5 7.5-6.5 6.5a2 2 0 0 1-2.8 0L5 12.3a2 2 0 0 1 0-2.8Z" fill="currentColor" opacity=".9"/><path d="M8 6.5 4.2 2.7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M19.5 14.5s2 2.4 2 3.6a2 2 0 0 1-4 0c0-1.2 2-3.6 2-3.6Z" fill="#c9f2dc"/></svg><span>Pintando · <kbd>P</kbd> para salir</span></div>
    <Transition name="sube"><div v-if="pared&&!drone" class="pared-pixel"><b>{{ pared.titulo }}</b><span>{{ pared.sub }}</span></div></Transition>
    <Transition name="sube"><div v-if="accionTexto" class="accion"><kbd>E</kbd> {{ accionTexto }}<template v-if="accionAlterna"> · <kbd>R</kbd> {{ accionAlterna }}</template></div></Transition>
    <div class="where"><b>{{ lugar?.titulo }}</b><span v-if="lugar?.sub" class="via">{{ lugar.sub }}</span><small><template v-if="LUGAR">{{ LUGAR.nombre }}, {{ LUGAR.pais.nombre }} · </template><kbd class="tabk">V</kbd> {{ drone?'aterrizar':'volar' }} · <kbd class="tabk">N</kbd> día/noche<template v-if="LAB"> · ciudad {{ seed }} · tamaño {{ team }}</template></small></div>
@@ -735,7 +735,7 @@ onBeforeUnmount(()=>{
     <p class="paseo-nota">La ciudad, por ahora sola. <kbd>V</kbd> despega y aterriza; en el aire se avanza hacia donde se mira con WASD, Espacio sube, C baja y Shift acelera.</p>
     <dl>
      <dt>WASD</dt><dd>moverse</dd><dt>Ratón</dt><dd>mirar</dd><dt>Shift</dt><dd>correr</dd><dt>Espacio</dt><dd>saltar</dd>
-     <dt>N</dt><dd>día / noche</dd><dt>M</dt><dd>plano</dd><dt>E · Q</dt><dd>en un ascensor: subir · bajar</dd><dt>E · R</dt><dd>usar lo de cerca (abrir y cerrar puertas, sentarse, asomarse…) · aclarar u opacar el vidrio de la ventana</dd><dt>Esc</dt><dd>soltar el ratón</dd>
+     <dt>N</dt><dd>día / noche</dd><dt>M</dt><dd>plano</dd><dt>E · Q</dt><dd>en un ascensor: subir · bajar</dd><dt>E · R</dt><dd>usar lo de cerca (abrir y cerrar puertas, sentarse, asomarse…) · aclarar u opacar el vidrio de la ventana</dd><dt>P</dt><dd>pintar: la pared bajo el ratón muestra su cuadrícula; clic para elegirla</dd><dt>Esc</dt><dd>soltar el ratón</dd>
     </dl>
    </div>
   </div>
@@ -755,8 +755,8 @@ onBeforeUnmount(()=>{
 .fade{position:absolute;inset:0;background:#000;opacity:0;transition:opacity .28s;pointer-events:none;z-index:6}.fade.on{opacity:1}
 /* (la tecla de la acción cercana: abajo al centro, sin tapar la mira) */
 .where kbd.tabk{background:rgba(255,255,255,.18);border-radius:4px;padding:0 5px;font:inherit}
-.tarrito{position:fixed;left:16px;bottom:16px;z-index:7;display:flex;align-items:center;gap:8px;padding:9px 14px 9px 11px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(20,24,28,.72);color:#fff;font:600 14px system-ui;cursor:pointer;backdrop-filter:blur(6px);pointer-events:auto}
-.tarrito:hover{background:rgba(30,36,42,.85)}.tarrito.on{background:#18a06a;border-color:#5fd49f}
+/* (el aviso del modo pintar —la P—: hasta el 2026-11-24 era un botón) */.tarrito{position:fixed;left:16px;bottom:16px;z-index:7;display:flex;align-items:center;gap:8px;padding:8px 13px 8px 10px;border-radius:12px;border:1px solid #5fd49f;background:#18a06a;color:#fff;font:600 14px system-ui;pointer-events:none}
+.tarrito kbd{display:inline-block;padding:0 6px;border-radius:5px;background:#f2f2ef;color:#1d1f22;font:600 12px/1.5 system-ui}
 .demo.pintando .view :deep(canvas){cursor:crosshair}
 .pared-pixel{position:fixed;left:50%;bottom:12%;transform:translateX(-50%);background:rgba(20,24,28,.72);color:#fff;padding:7px 14px;border-radius:10px;font-size:13px;pointer-events:none;z-index:6;backdrop-filter:blur(6px);display:flex;flex-direction:column;align-items:center;gap:2px;border:1px solid rgba(24,160,106,.7)}
 .pared-pixel b{color:#5fd49f;font-weight:600}.pared-pixel span{opacity:.85;font-size:12px}
