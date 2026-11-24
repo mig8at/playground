@@ -1281,7 +1281,7 @@ export function buildWorld(map,{downtown=null,nature=null,furniture=null,vehicle
   // Las cortinas (las acciones, 2026-10-16): ¿está cerrada la de la ventana key (lote:piso:ventana)? y cerrarla o abrirla.
   // (las cortinas de los lotes que se ven —set, como downtown3d setVisibles; null: todas—)
   setVista:fn=>{vistaFn=fn;activeKey='';clock=0;},
-  vidriosSueltos:()=>town?.vidriosSueltos?.()||{},vidriosConClave:()=>town?.vidrios?.().size||0,
+  vidriosSueltos:()=>town?.vidriosSueltos?.()||{},piezasQueFaltan:()=>town?.piezasQueFaltan?.()||{},vidriosConClave:()=>town?.vidrios?.().size||0,
   portales:on=>{verPortales=on??!verPortales;activeKey='';clock=0;if(!verPortales&&portalesMesh)portalesMesh.rojo.count=portalesMesh.azul.count=portalesMesh.amarillo.count=0;return verPortales;},
   cortinaCerrada:key=>!!panios.get(key)?.cerrada,cortinaK:key=>panios.get(key)?.k,
   // (2026-11-22: la cortina es la película del vidrio —engine/cortinas.js peliculaCerrada—: cambia de una vez, como la de verdad)

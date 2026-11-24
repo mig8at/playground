@@ -129,7 +129,7 @@ export function marquesinaLowPoly(tipo){const m=tipo==='urgencias'?'MI_Blanco':'
  return out;}
 
 // El ventanal de vivienda (2026-10-18, FACHADAS.md A2; medidas.js VENTANAS_VIVIENDA): 1,5 m de ancho, antepecho de 0,9 m
-// y vidrio hasta 2,7 (VIDRIO_VENTANAL de fachada.js), con el marco, el alféizar y el dintel de cualquier ventana. Uno por
+// y vidrio hasta 2,4 (VIDRIO_VENTANAL de fachada.js; hasta el 2026-11-24, 2,7), con el marco, el alféizar y el dintel de cualquier ventana. Uno por
 // material de muro, como la puerta doble (town3d lo pide con el de su fachada).
 export const VENTANAL=pared=>'LP_Ventanal_'+pared;
 export function ventanalLowPoly(pared,g){return piezaLowPoly('Window_Ventanal',{[pared]:{min:[-1,0,-.2],max:[1,3,0]},MI_Glass:{min:[g[0],g[2],-.1],max:[g[1],g[3],-.1]},__x:[-1,1],__y:[0,3]});}

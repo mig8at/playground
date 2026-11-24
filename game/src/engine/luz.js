@@ -15,7 +15,7 @@ import {cuartoDeVentana} from './cortinas.js';
 import {VIDRIO,MINIMO,VIDRIO_ENTERO} from './medidas.js';
 
 // (ventanal: 2026-11-24, Miguel eligió «ventanales más grandes» para liberar más muro: las ventanas de un departamento son
-// ventanales —fachada-piezas.js VENTANAL, 1,5 × 1,8 m de vidrio: 2,7 m², el 45 % del módulo, lo más que deja VIDRIO_VIVIENDA—
+// ventanales —fachada-piezas.js VENTANAL, 1,5 × 1,5 m de vidrio: 2,25 m² desde el 2026-11-24 (antes 1,5 × 1,8)—
 // en vez de la de su fachada —1,99 m² la más grande—; con el mismo vidrio, menos ventanas). APAGADO: medido en la ciudad 1, con
 // margen 1,3 deja 983 ventanas en vez de 1.060, pero cada ventanal ocupa más muro —1,5 m de vidrio y su marco contra 0,99— y
 // la pared pintable de afuera BAJA de 9.589 a 9.012 m² (con margen 1: de 10.044 a 9.276). Además, muchos departamentos tienen
@@ -55,7 +55,7 @@ export function luzJusta(bp){let antes=0,despues=0,unidades=0;
   // blueprint —por tipo de edificio— no alcanzaba: esa ventana pasa a ventanal, con antepecho. 2026-11-24, Miguel: «normalmente el
   // piso hace que las ventanas estén más alejadas del piso»)
   for(const o of mias){if(o.w.shop)continue;const fa=L.fachada||{},len=Math.hypot(o.w.x1-o.w.x0,o.w.y1-o.w.y0),k=o.w.pieza||(lv.level<=1&&len>=1?fa.ventana1:fa.ventana);if(VIDRIO_ENTERO.has(k))o.w.pieza=cabeVentanal(L,lv,o,qs)?'ventanal':'clave';}/* (si el ventanal no cabe, la de piedra clave: 1,99 m², con antepecho) */
-  // (si ni con todas sus ventanas llega a la norma, pasan a ventanal —2,7 m², con antepecho: lo más que deja VIDRIO_VIVIENDA—,
+  // (si ni con todas sus ventanas llega a la norma, pasan a ventanal —2,25 m², con antepecho—,
   // de a una, hasta llegar: medido, en la ciudad 2 un departamento de 56 m² con tres ventanas de 1,99 m² se quedaba en 5,97 de 7)
   {const pideN=qs.reduce((a,q)=>a+q.w*q.h,0)*MINIMO.luz;let tot=mias.reduce((a,o)=>a+vidrioDe(L,lv,o.w),0);
    for(const o of mias){if(tot>=pideN-1e-9)break;if(o.w.shop||o.w.pieza==='ventanal'||!cabeVentanal(L,lv,o,qs))continue;const antes=vidrioDe(L,lv,o.w);o.w.pieza='ventanal';tot+=vidrioDe(L,lv,o.w)-antes;}}

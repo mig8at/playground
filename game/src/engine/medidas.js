@@ -115,7 +115,7 @@ export const CORTINA={cerradas:{vivienda:.3,hotel:.35,oficinas:.25,comercio:.2,c
 // El vidrio de cada pieza de fachada (m²), MEDIDO en los glTF del paquete (partes con material MI_Glass, pieza a 2 m de
 // módulo; 2026-10-15). En el 3D (town3d.js): planta baja, la vidriera de la familia; primer piso, ventana1; del segundo
 // para arriba, ventana (fachada.js WINDOWS / FAMILIES). Las de 4 m (doble) se cuentan como dos simples.
-export const VIDRIO={ventana:{ventanal:1.5*1.8,clave:.99*2.01,moldura:.45*1.30,cuadrada:.44*1.24,piedra:.99*1.07,vidrio:1.81*2.64,media:1.81*2.64},
+export const VIDRIO={ventana:{ventanal:1.5*1.5,clave:.99*2.01,moldura:.45*1.30,cuadrada:.44*1.24,piedra:.99*1.07,vidrio:1.81*2.64,media:1.81*2.64},
  vidriera:{ladrillo:1.81*2.43,metal:1.81*2.43,piedra:1.89*2.23}};
 // Las ventanas a las que puede subir cada familia de fachada si a un cuarto le falta luz (de menos a más vidrio), para
 // no mezclar materiales: ladrillo y piedra con sus molduras; metal con vidrio.
@@ -123,7 +123,7 @@ export const VENTANAS_FAMILIA={ladrillo:['cuadrada','moldura','clave'],piedra:['
 // Donde se vive (2026-10-18, FACHADAS.md A2: el muro cortina de «metal» dejaba ver cada cuarto de un edificio de vivienda
 // u hotel): ventanas con antepecho opaco, a lo sumo VIDRIO_VIVIENDA del módulo de fachada (2 × 3 m); las de vidrio entero
 // (vidrio, media) pasan a éstas y la luz que falte se busca entre ellas. El ventanal (fachada3d VENTANAL): 1,5 m de ancho
-// con antepecho de 0,9 m y vidrio hasta 2,7 —el 45 % del módulo—, para la sala grande que con la de piedra clave no llega.
+// con antepecho de 0,9 m y vidrio hasta 2,4 —2,25 m², el 37,5 % del módulo; hasta el 2026-11-24, hasta 2,7—, para la sala grande que con la de piedra clave no llega.
 export const RESIDENCIAL=new Set(['vivienda','hotel','casa']);
 // (FACHADAS.md A1) donde se vive en la planta baja: ahí la vidriera va sólo en un local (en las oficinas, el hospital o el
 // lobby del hotel la planta baja vidriada es lo normal y es su luz). esVidriera: la ventana de planta baja que el 3D

@@ -37,7 +37,9 @@ export const VIDRIO_PIEZA={Brick_Window_Trim:[-.5,.5,.31,2.32],Brick_Window_Trim
  // (las vidrieras de planta baja —2026-11-22, Miguel: «todas las ventanas se pueden poner opacas, así sean de negocios»—, del .gltf)
  Metal_FirstFloor_Window:[-.9,.9,.52,2.94],Trim_FirstFloor_Window_001:[-.94,.94,.62,2.85]};
 // (el ventanal de vivienda —fachada3d VENTANAL, una pieza propia, sin modelo del paquete—: su vidrio, como los de arriba)
-export const VIDRIO_VENTANAL=[-.75,.75,.9,2.7];
+// (2026-11-24, Miguel: «valida la altura de las ventanas, creo que están muy pegadas al techo»: el dintel a 2,4 m —antes 2,7, a 30 cm del
+// piso de arriba—; el antepecho sigue en 0,9)
+export const VIDRIO_VENTANAL=[-.75,.75,.9,2.4];
 export const AWNINGS={no:null,rojo:'#c0392b',verde:'#2e7d32',azul:'#1f5f99',naranja:'#d98c1f',morado:'#7b3f8c',petróleo:'#2a7f7a',vino:'#7a2e3a'};
 // La escalinata: la planta baja levantada (m) y, en cada puerta de calle, una escalera de concreto de 1 m de fondo (lo
 // que mide la vereda) con barandas.

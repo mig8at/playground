@@ -13,11 +13,15 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {LOWPOLY,BUHARDILLA_MODERNA} from './downtown3d.js';
 import {texturaDeMuro} from '../engine/fachada-medida.js';
 import {modulosDeFachada,VENTANAL as VENTANAL_PLANO,TERRAZA} from '../engine/fachada-piezas.js';
-import {PUERTA_DOBLE,MARQUESINA,VENTANAL} from './fachada3d.js';
+import {PUERTA_DOBLE,MARQUESINA,VENTANAL,PARED} from './fachada3d.js';
 import {pendienteEn} from '../engine/techos.js';
 import {ALTURA,COLUMNA,CHOQUE_MUEBLE,CORTINA,AZOTEA,MANSARDA,ESCALERA,esVidriera,PUERTA} from '../engine/medidas.js';
 const HOJA_CALLE=PUERTA.calle-2*PUERTA.marco;// (la hoja de la puerta de calle sencilla: la luz libre de su vano, lo que mide el hueco de su marco)
 import {cuartoDeVentana,peliculaCerrada,PELICULA} from '../engine/cortinas.js';
+// (el muro de la puerta doble y del ventanal —piezas propias, una por material de PARED—: el primero de la familia que tiene pieza.
+// 2026-11-24, Miguel: «valida la pared de la puerta: al parecer algunas no cuentan con pared»: la familia metal pedía MI_Trim_Dark,
+// que no está en PARED: la pieza no existía y el módulo quedaba sin muro, sin jambas ni dintel —sólo las hojas—)
+const paredDe=fs=>(fs.paintOn||[]).find(m=>PARED.includes(m))||'MI_RedBrick';
 import {esVivienda} from '../engine/entrega.js';
 import {piezasSinTitilar} from '../engine/titileo.js';
 import {duplexDeLote} from './duplex3d.js';
@@ -273,7 +277,7 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
      // (la marquesina de la entrada principal del hospital y del hotel —blueprint marcarEntradas—, sobre la puerta)
      if(door?.entrada)items.push({piece:MARQUESINA(door.entrada),x:mx,y:0,z:mz,ry,tint});
      if(door&&doble){const tienda=['comercio','local'].includes(B.type)||B.levels[0].rooms.some(q=>q.type==='local'&&q.id===door.a),hoja=tienda?'Door_2':fs.leaf,h2=PUERTA.doble.ancho/2;// (las hojas, del hueco del marco —puertaDobleLowPoly con PUERTA.doble.ancho—; el plano la pone siempre de ese ancho)
-      anota('puerta_doble');items.push({piece:PUERTA_DOBLE((fs.paintOn||[])[0]||'MI_RedBrick'),x:mx,y:0,z:mz,ry,tint,lit:lit(0)});
+      anota('puerta_doble');items.push({piece:PUERTA_DOBLE(paredDe(fs)),x:mx,y:0,z:mz,ry,tint,lit:lit(0)});
       leaves.push({piece:hoja,x:mx+tx*h2-dx*.12,y:0,z:mz+tz*h2-dy*.12,ry,sx:h2,cx:mx,cz:mz,tint},{piece:hoja,x:mx-tx*h2-dx*.12,y:0,z:mz-tz*h2-dy*.12,ry:ry+Math.PI,sx:h2,dir:-1,cx:mx,cz:mz,tint});
       gaps.push([-1e3,2.5]);hg=h2+.02;doorFronts.push({x:mx,z:mz,nx:dx,nz:dy,half:h2+.4});streetDoors.push({x:mx,z:mz,nx:dx,nz:dy,w:dw});
       if(!plaqueDone){plaques.push({x:mx+dx*.08,z:mz+dy*.08,ry,name:L.bname});plaqueDone=true;}continue;}
@@ -289,7 +293,7 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
      // veían el dormitorio y la cocina)
      const D=modDe.get(`${x},${y},${dx},${dy},${k},${f}`)||{tipo:'muro',pieza:fs.plain},vidriera=D.tipo==='vidriera';
      if(vidriera&&B.giro)signAt.push({x:mx+dx*.12,z:mz+dy*.12,ry});
-     const piece=D.pieza===VENTANAL_PLANO?VENTANAL((fs.paintOn||[])[0]||'MI_RedBrick'):D.pieza||fs.plain;
+     const piece=D.pieza===VENTANAL_PLANO?VENTANAL(paredDe(fs)):D.pieza||fs.plain;
      const bal=D.tipo==='balcon';
      if(D.tipo==='terraza'){// LA TERRAZA DEL DÚPLEX (fachada-piezas TERRAZA): la casilla entera; en el medio el paso —el marco sin hoja—,
       // a los costados paños de vidrio; la losa de TERRAZA.fondo y la baranda de barrotes —TERRAZA.rejas, la del balcón: 2026-11-24,

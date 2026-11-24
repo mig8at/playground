@@ -14,7 +14,7 @@ import {RAISE} from './fachada.js';
 
 export const MODULO={lado:2};
 // (antepecho y dintel de cada clase de vano, en metros sobre su piso)
-export const VANO={comun:[.9,2.2],ventanal:[.9,2.7],vidriera:[.35,2.6],puerta:[0,2.2]};
+export const VANO={comun:[.9,2.2],ventanal:[.9,2.4],vidriera:[.35,2.6],puerta:[0,2.2]};
 // Las texturas de muro de cada familia de fachada (lib/texturas3d.js las dibuja) y la hilada de cada una, en metros.
 export const TEXTURA_MURO={ladrillo:['ladrillo','ladrillo','ladrillo_pintado','estuco'],piedra:['sillar','sillar','hormigon','estuco'],metal:['panel','hormigon','panel','tablilla']};
 export const HILADA={ladrillo:.0625,ladrillo_pintado:.0625,sillar:.25,panel:1,hormigon:.25,tablilla:1/6,estuco:null};

@@ -117,7 +117,8 @@ function dibujarPlacas(lista){const g=new THREE.Group(),marcos=[];
    for(const [lx,ly,u,v] of [[-hw,-hh,u0,v0],[hw,-hh,u1,v0],[hw,hh,u1,v1],[-hw,hh,u0,v1]])pos.push(p.x+lx*c0,p.y+ly,p.z-lx*s0),uv.push(u,v);idx.push(b,b+1,b+2,b,b+2,b+3);
    marcos.push({x:p.x-Math.sin(p.ang)*(PLACA.fondo/2+.002),y:p.y-hh-.02,z:p.z-Math.cos(p.ang)*(PLACA.fondo/2+.002),sx:PLACA.ancho+.04,sy:PLACA.alto+.04,sz:PLACA.fondo,ry:p.ang,color:AZUL});});
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();
-  const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:tex,roughness:.6,polygonOffset:true,polygonOffsetFactor:-1}));m.userData.placas=L.length;g.add(m);}
+  const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:tex,roughness:.6,polygonOffset:true,polygonOffsetFactor:-1}));m.userData.placas=L.length;
+  /* (2026-11-24, Miguel: «me gustaría ver el número de la puerta, ahora sólo se ve un cuadro negro»: el color plano —colorPlano3d— le cambiaba la textura por su color promedio; la placa es texto: conserva su textura) */m.material.userData.plano=true;g.add(m);}
  g.add(partsMesh(marcos));return g;}
 
 // La revisión del contrato: lo que se dibujó contra lo que el plano pide, uno a uno. Tolerancias: posición 1 cm, giro

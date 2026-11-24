@@ -200,7 +200,8 @@ export function buildDowntown(kit,items,leaves=[],{cascarones=[]}={}){
   mats.set(key,m);own.push(m);return key;};
  const vidrioList=[],sueltos={};let fijos=0;
  const mtx=new THREE.Matrix4(),q=new THREE.Quaternion(),Y=new THREE.Vector3(0,1,0),one=new THREE.Vector3(1,1,1),sc=new THREE.Vector3(),p=new THREE.Vector3();
- for(const it of items){const piece=kit.pieces[it.piece];if(!piece)continue;
+ const faltan={};// (las piezas pedidas que el paquete no tiene: un módulo sin muro —2026-11-24—; las cuenta piezasQueFaltan)
+ for(const it of items){const piece=kit.pieces[it.piece];if(!piece){faltan[it.piece]=(faltan[it.piece]||0)+1;continue;}
   mtx.compose(p.set(it.x,it.y,it.z),q.setFromAxisAngle(Y,it.ry||0),sc.set(it.sx||1,it.sy||1,it.sz||1));const M=mtx.clone();
   for(const part of piece.parts){if(part.mat.startsWith('MI_FakeInterior'))continue;
    if(part.mat==='MI_Glass'&&it.vidrio&&SIMPLE(part.geo)){vidrioList.push({geo:part.geo,M,gid:it.vidrio,lote:it.lote??-1});continue;}// (el vidrio de una ventana, aparte: VIDRIO)
@@ -274,7 +275,7 @@ export function buildDowntown(kit,items,leaves=[],{cascarones=[]}={}){
  const setLejos=(x,z)=>{if(!cajasBM)return;let cambio=false;
   for(const [lote,c] of cajas){const r=c.rect,d=Math.hypot(Math.max(r.x0-x,0,x-r.x1),Math.max(r.z0-z,0,z-r.z1)),era=lejos.has(lote),es=era?d>LEJOS.cerca:d>LEJOS.lejos;if(es!==era){cambio=true;es?lejos.add(lote):lejos.delete(lote);}}
   if(cambio)aplicar();};
- return {group,triangles,meshes:group.children.length,doors:doors.length,setVisibles,setVidrio,vidrios:()=>vidrios,vidriosSueltos:()=>({...sueltos}),setLejos,lejos:()=>new Set(lejos),lotesConPiezas:()=>new Set(piezas.map(p=>p.lote)),
+ return {group,triangles,meshes:group.children.length,doors:doors.length,setVisibles,setVidrio,vidrios:()=>vidrios,piezasQueFaltan:()=>({...faltan}),vidriosSueltos:()=>({...sueltos}),setLejos,lejos:()=>new Set(lejos),lotesConPiezas:()=>new Set(piezas.map(p=>p.lote)),
   // people: [{x,z}]. Abre las puertas con alguien cerca; sólo se recalculan si alguna se movió. trancada(x, z, y): la
   // puerta de calle de una vivienda trancada (o de un lugar cerrado) no se abre sola (la ronda, como las de adentro).
   // (2026-10-18: al jugador —o.esJugador— no se le abren solas: d.mano, la abrió él con E)
