@@ -86,6 +86,7 @@ const NIVELES=[
  {n:8,t:'Visibilidad',d:'qué se ve desde adentro, qué se ve desde la calle (la oclusión) y qué se aclara',p:[
   {n:'visibles',f:'validar-visibles.mjs',a:[2,S0,800],fallas:F,res:/^visibles/,lento:true},
   {n:'calle',f:'validar-calle.mjs',a:[RAP?1:2,S0],fallas:F,res:/^calle/},
+  {n:'adentro',f:'validar-adentro.mjs',a:[1,S0,RAP?8:16,RAP?1:2,RAP?4:8],fallas:F,res:/^adentro/},// (2026-11-24: lo que se ve desde adentro, por las ventanas abiertas, contra la verdad)
   {n:'cubo',f:'validar-cubo.mjs',a:[1,S0,RAP?24:12,RAP?8:12],fallas:F,res:/^cubo/}]},// (2026-11-24: el cubo de cámaras —puntos de calle × rumbos × alturas del ojo— contra la verdad por líneas; el entero: validar-cubo.mjs 1 1 6 24 informe.html)
  {n:9,t:'Ciudad',d:'los personajes, las viviendas, la sociedad (familias, trabajos y horarios), la gente caminando y la rutina (agenda y necesidades)',p:[
   {n:'personajes',f:'validar-personajes.mjs',a:[],fallas:F,res:/^personajes/},

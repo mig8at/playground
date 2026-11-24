@@ -38,7 +38,7 @@ import {drawWorldStage} from '../lib/drawPlan.js';
 import {CIRCULACION,ATERRIZAJE,ALCANCE} from '../engine/medidas.js';
 import {ubicacionDe} from '../engine/direcciones.js';
 import {crearNiebla} from '../lib/niebla3d.js';
-import {visiblesDesde,visiblesCalle,visibilidadFuera,VISIBLES_CALLE} from '../engine/visibles.js';
+import {visiblesDesde,visiblesCalle,visiblesAdentro,visibilidadFuera,VISIBLES_CALLE} from '../engine/visibles.js';
 import {createAcciones} from '../lib/acciones3d.js';
 import {placeParts,partsMesh,OBJETOS} from '../lib/objetos3d.js';
 import {entregaDe,entregaCasa} from '../engine/entrega.js';
@@ -453,6 +453,17 @@ function calleVisible(B){_eC.setFromQuaternion(camera.quaternion,'YXZ');const p=
  const t0=performance.now(),cam={x:p.x,y:p.y,z:p.z,yaw:_eC.y,fov:camera.fov,aspect:camera.aspect},alc=(scene.fog?.far||240)+30,V=visiblesCalle(plan,cam,VISIBLES_CALLE.margen,alc,{traza:linterna.value});
  B.setVisibles(V.lotes);world.setVisiblesCortinas?.(V.lotes);{const fuera=V.fuera||visibilidadFuera(plan,cam,VISIBLES_CALLE.margen,alc);/* (el mismo horizonte de la calle: visiblesCalleExacta) */planoVista?.setCeldas?.(V.celdas,V.W,V.H,fuera);O.casas=viviendas?.setVisiblesFuera?.(fuera)??0;casas?.setVisiblesFuera?.(fuera);island?.setVisiblesFuera?.(fuera);}
  Object.assign(O,{x:p.x,z:p.z,y:p.y,yaw:_eC.y,lotes:V.lotes.size,ms:performance.now()-t0,veces:O.veces+1});visKey='calle';if(linterna.value)dibujarLinterna({lotes:V.lotes,traza:V.traza,ms:O.ms,donde:'calle'});}
+// DESDE ADENTRO, CON LA CÁMARA (2026-11-24, la mesa por dentro de una caja: con 3 ventanas abiertas se veía 1 lote y visiblesDesde —abanicos
+// desde cada abertura, sin mirar la cámara— dibujaba 25; validar-adentro: en 16.344 vistas, la lista bajó de 35 a 4 lotes, sin que falte
+// ninguno): con la cámara adentro de su lote, el recorrido exacto por las aberturas abiertas desde la cámara (engine/visibles.js
+// visiblesAdentro); se recalcula, como en la calle, cuando la cámara se corre 1 m o gira 8°, o cambian las ventanas abiertas.
+function adentroVisible(B,lote,nivel,ab,key){_eC.setFromQuaternion(camera.quaternion,'YXZ');const p=camera.position,O=oclusion,dg=Math.abs(Math.atan2(Math.sin(_eC.y-O.yaw),Math.cos(_eC.y-O.yaw)))*180/Math.PI;
+ if(visKey===key&&Math.hypot(p.x-O.x,p.z-O.z,p.y-O.y)<1&&dg<8)return;if(visKey==='calle')soltarFuera();
+ const t0=performance.now(),cam={x:p.x,y:p.y,z:p.z,yaw:_eC.y,fov:camera.fov,aspect:camera.aspect},alc=(scene.fog?.far||240)+30,V=visiblesAdentro(plan,lote,nivel,cam,ab,VISIBLES_CALLE.margen,alc,{traza:linterna.value});
+ B.setVisibles(V.lotes);world.setVisiblesCortinas?.(V.lotes);planoVista?.setCeldas?.(V.celdas,V.W,V.H,V.fuera);viviendas?.setVisiblesFuera?.(V.fuera);casas?.setVisiblesFuera?.(V.fuera);island?.setVisiblesFuera?.(V.fuera);
+ // (hermético: sin ventanas abiertas y sin puertas de calle —arriba de la planta baja—)
+ hermLote=!ab.size&&nivel>0?lote:null;
+ Object.assign(O,{x:p.x,z:p.z,y:p.y,yaw:_eC.y,lotes:V.lotes.size,ms:performance.now()-t0,veces:O.veces+1});visKey=key;if(linterna.value)dibujarLinterna({lotes:V.lotes,traza:V.traza,ms:O.ms,donde:'adentro',lote,abiertas:[...ab].join(',')});}
 // (las ventanas abiertas de un piso, por su índice: «2,5» —world3d cortinaK: 0 abierta—; la cerrada es opaca y no deja ver)
 // LA LINTERNA (2026-11-24, Miguel: «la analogía de una lámpara o linterna que pongo en el piso y empiezo a mover… tengo cajas en el
 // piso, ahí choca la luz y esconde las cajas de los otros lados… la apertura de la luz vendría a ser la apertura de la cámara, lo que
@@ -498,6 +509,9 @@ function actualizarVisibles(){const B=world?.buildings;if(!B?.setVisibles)return
  // VISIBLES_CALLE.margen grados a cada lado, hasta la niebla; se recalcula cuando la cámara se corre 1 m o gira 8° (cuesta
  // medio milisegundo). En el dron, todo (desde arriba se ve casi todo). ?oclusion=0 o __demo.oclusion=false la apaga.
  if(key==='afuera'&&oclusion.on&&!drone.value){calleVisible(B);return;}
+ // (adentro de un piso entero —no en la escalera entre dos— y con la cámara también adentro de ese lote: con la cámara)
+ if(key!=='afuera'){const k0=key.split('|')[0],lote=+k0.split(':')[0],n0=parseInt(k0.split(':')[1]),c=camera.position;
+  if(!k0.endsWith('+')&&world.lotAt(c.x,c.z)===lote&&world.dentro?.(c.x,c.z,c.y)){adentroVisible(B,lote,n0,new Set(abiertasDe(lote,n0).split(',').filter(Boolean).map(Number)),key+'|cam');return;}}
  if(key===visKey)return;visKey=key;if(key==='afuera'){soltarFuera();B.setVisibles(null);world.setVisiblesCortinas?.(null);planoVista?.setCeldas?.(null);return;}
  const k0=key.split('|')[0],lote=+k0.split(':')[0],n0=parseInt(k0.split(':')[1]),ab=n=>new Set(abiertasDe(lote,n).split(',').filter(Boolean).map(Number)),uno=visiblesDesde(plan,lote,n0,ab(n0)),dos=k0.endsWith('+')?visiblesDesde(plan,lote,n0+1,ab(n0+1)):null;if(!uno){soltarFuera();B.setVisibles(null);world.setVisiblesCortinas?.(null);planoVista?.setCeldas?.(null);return;}
  {const ls=dos?new Set([...uno.lotes,...dos.lotes]):uno.lotes;B.setVisibles(ls);world.setVisiblesCortinas?.(ls);if(linterna.value)dibujarLinterna({lotes:ls,donde:'adentro',lote,abiertas:abiertasDe(lote,n0)});}

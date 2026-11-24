@@ -7,6 +7,7 @@
 // y cada rayo recorre la grilla hasta el primer edificio que lo tapa —su lote se ve—, o sube más que todo, o se va del
 // mapa. Las alturas que tapan, las mínimas (los pisos por 3 m, sin mansarda ni escalinata): tapan de menos, se ve de más.
 // El propio lote, siempre. Se cachea por (lote, nivel). Lo comprueba validar-visibles con rayos al azar desde adentro.
+import {aberturasDePiso} from './verdad-visibles.js';
 import {CELL} from './veredas.js';
 import {ALTURA} from './medidas.js';
 export const VISIBLES={azimut:3,elevacion:[-50,60,6],ojos:[.2,1,1.8,2.6],puntos:4,alcance:420,techo:60,fino:.75,arbol:18,vecinos:true};
@@ -126,11 +127,24 @@ export function visiblesCalleRayos(bp,cam,margen=VISIBLES_CALLE.margen,alcance=V
 // (paso: medido en 4 ciudades, 1.200 puntos —validar-calle—: 0,1° y 0,25° dan lo mismo, mediana 16 % de los lotes y p90 29 %, en
 // 2,5 y 1,1 ms; 0,5°, 17 % y 30 % en 0,7 ms. Los rayos a saltos: 18 % y 46 %, y dejaban escapar 2 lotes)
 export const HORIZONTE={paso:.25,balde:.5,suelo:.5};
-export function visiblesCalleExacta(bp,cam,margen=VISIBLES_CALLE.margen,alcance=VISIBLES.alcance,{traza=false}={}){const A=alturasDe(bp),{W,H,lote,alto}=A,lotes=new Set(),celdas=new Set(),celdasSuelo=new Set(),C=VISIBLES_CALLE;
+export function visiblesCalleExacta(bp,cam,margen=VISIBLES_CALLE.margen,alcance=VISIBLES.alcance,{traza=false,adentro=null}={}){const A=alturasDe(bp),{W,H,lote,alto}=A,lotes=new Set(),celdas=new Set(),celdasSuelo=new Set(),C=VISIBLES_CALLE;
  const hf=Math.atan(Math.tan((cam.fov||72)*Math.PI/360)*(cam.aspect||1.6))*180/Math.PI,ancho=Math.min(180,hf+margen)*Math.PI/180,base=Math.atan2(-Math.cos(cam.yaw),-Math.sin(cam.yaw));
  const paso=HORIZONTE.paso*Math.PI/180,NB=Math.ceil(2*ancho/paso),hor=new Float32Array(NB).fill(-Infinity),luz=traza?new Float32Array(NB).fill(alcance):null,ojo=cam.y,cx=cam.x,cz=cam.z;
  const cosB=new Float64Array(NB+1),sinB=new Float64Array(NB+1);for(let k=0;k<=NB;k++){const a=base-ancho+k*paso;cosB[k]=Math.cos(a);sinB[k]=Math.sin(a);}
  const rel=(x,z)=>{let a=Math.atan2(z-cz,x-cx)-base;a-=Math.round(a/(2*Math.PI))*2*Math.PI;return a;};
+ // DESDE ADENTRO (2026-11-24, la mesa por dentro de una caja: con 3 ventanas abiertas se veía 1 lote y visiblesDesde daba 25 —abanicos de ±88°
+ // desde cada abertura, sin mirar la cámara—). adentro: {lote, nivel, abiertas}. Desde la cámara, los rumbos que no pasan por una abertura
+ // abierta de ese piso arrancan tapados; los que pasan, con el horizonte en el antepecho y un tope en el dintel (lo más bajo y lo más alto
+ // del hueco visto desde la cámara: se ve de más, nunca de menos). Las casillas del propio lote ni tapan ni se miran: son las paredes.
+ let tope=null,mascara=null,propio=-2;
+ if(adentro){const L=bp.lots.find(l=>l.id===adentro.lote);propio=adentro.lote;tope=new Float32Array(NB).fill(-Infinity);hor.fill(Infinity);
+  for(const o of aberturasDePiso(L,adentro.nivel,adentro.abiertas||null)){const [ax,az,bx,bz]=o.h?[o.a0,o.at,o.a1,o.at]:[o.at,o.a0,o.at,o.a1],L2=(bx-ax)**2+(bz-az)**2||1;
+   const u=Math.max(0,Math.min(1,((cx-ax)*(bx-ax)+(cz-az)*(bz-az))/L2)),dn=Math.max(.05,Math.hypot(ax+(bx-ax)*u-cx,az+(bz-az)*u-cz)),df=Math.max(Math.hypot(ax-cx,az-cz),Math.hypot(bx-cx,bz-cz));
+   const lo=o.y0-ojo,hi=o.y1-ojo,elo=Math.atan2(lo,lo<0?dn:df),ehi=Math.atan2(hi,hi>0?dn:df);
+   const rm=rel((ax+bx)/2,(az+bz)/2),dr=a=>{let d=a-rm;d-=Math.round(d/(2*Math.PI))*2*Math.PI;return d;},q0=dr(rel(ax,az)),q1=dr(rel(bx,bz));let a0=rm+Math.min(q0,q1),a1=rm+Math.max(q0,q1);
+   if(dn<.06){a0=-ancho;a1=ancho;}/* (la cámara en el hueco mismo: todo) */if(a1<-ancho||a0>ancho)continue;
+   const k0=Math.max(0,Math.floor((a0+ancho)/paso)),k1=Math.min(NB-1,Math.floor((a1+ancho)/paso));for(let b=k0;b<=k1;b++){if(elo<hor[b])hor[b]=elo;if(ehi>tope[b])tope[b]=ehi;}}
+  mascara=Float32Array.from(hor);}
  // (los eventos: cada rumbo de cada casilla —para tapar, a la distancia por donde el rumbo SALE de ella; para ver, por donde ENTRA—,
  // en baldes de HORIZONTE.balde m; en un mismo balde va primero lo que se ve: se ve de más, nunca de menos)
  const BK=HORIZONTE.balde,NK=Math.ceil(alcance/BK)+2;let cap=1<<15,n=0,eK=new Int32Array(cap),eB=new Int32Array(cap),eE=new Float32Array(cap),eC=new Int32Array(cap),eD=new Float32Array(cap),eT=new Float32Array(cap);
@@ -138,7 +152,7 @@ export function visiblesCalleExacta(bp,cam,margen=VISIBLES_CALLE.margen,alcance=
   eK[n]=Math.min(NK-1,Math.floor(t/BK))*2+tipo;eB[n]=b;eE[n]=e;eC[n]=c;eD[n]=d;eT[n]=t;n++;};
  const r=Math.ceil(alcance/CELL)+1,gx=Math.floor(cx/CELL),gz=Math.floor(cz/CELL);
  for(let iz=Math.max(0,gz-r);iz<=Math.min(H-1,gz+r);iz++)for(let ix=Math.max(0,gx-r);ix<=Math.min(W-1,gx+r);ix++){const x0=ix*CELL,z0=iz*CELL,x1=x0+CELL,z1=z0+CELL;
-  const dn=Math.hypot(Math.max(x0-cx,0,cx-x1),Math.max(z0-cz,0,cz-z1));if(dn>alcance)continue;const i=iz*W+ix,l=lote[i];
+  const dn=Math.hypot(Math.max(x0-cx,0,cx-x1),Math.max(z0-cz,0,cz-z1));if(dn>alcance)continue;const i=iz*W+ix,l=lote[i];if(l===propio)continue;
   if(dn<1e-6){if(l>=0)lotes.add(l);else{celdas.add(i);celdasSuelo.add(i);}continue;}// (la cámara adentro de la casilla)
   // (su rumbo, de una esquina a la otra, medido desde el de su centro: así una casilla que queda justo a la espalda —con esquinas a los
   // dos lados de ±180°— no parece pegada a la cámara. 2026-11-24, Miguel con la linterna: «está mirando a la parte inferior
@@ -176,7 +190,7 @@ export function visiblesCalleExacta(bp,cam,margen=VISIBLES_CALLE.margen,alcance=
    const cin=t0<=t1?t0:-1,cout=t0<=t1?t1:-1;
    if(k>k0&&pin>=0&&cin>=0)pon(Math.max(pout,cout),1,k-1,dh>0?Math.atan2(dh,Math.max(pin,cin)):Math.atan2(dh,Math.min(pout,cout)),-1,Math.min(pin,cin));
    pin=cin;pout=cout;}};
- {const lo=(i,j)=>i>=0&&j>=0&&i<W&&j<H&&lote[j*W+i]>=0;
+ {const lo=(i,j)=>i>=0&&j>=0&&i<W&&j<H&&lote[j*W+i]>=0&&lote[j*W+i]!==propio;
   for(let iz=Math.max(0,gz-r);iz<=Math.min(H-1,gz+r);iz++){let i0=-1,hm=Infinity;for(let ix=Math.max(0,gx-r);ix<=Math.min(W-1,gx+r)+1;ix++){if(ix<=Math.min(W-1,gx+r)&&lo(ix,iz)){if(i0<0){i0=ix;hm=Infinity;}hm=Math.min(hm,alto[iz*W+ix]);continue;}if(i0>=0&&ix-i0>1)tira(i0*CELL,iz*CELL,ix*CELL,(iz+1)*CELL,hm);i0=-1;}}
   for(let ix=Math.max(0,gx-r);ix<=Math.min(W-1,gx+r);ix++){let j0=-1,hm=Infinity;for(let iz=Math.max(0,gz-r);iz<=Math.min(H-1,gz+r)+1;iz++){if(iz<=Math.min(H-1,gz+r)&&lo(ix,iz)){if(j0<0){j0=iz;hm=Infinity;}hm=Math.min(hm,alto[iz*W+ix]);continue;}if(j0>=0&&iz-j0>1)tira(ix*CELL,j0*CELL,(ix+1)*CELL,iz*CELL,hm);j0=-1;}}}
  // (orden por balde —y en el balde, lo que se ve antes que lo que tapa—: conteo)
@@ -184,8 +198,9 @@ export function visiblesCalleExacta(bp,cam,margen=VISIBLES_CALLE.margen,alcance=
  const vista=new Uint8Array(W*H),suelo=new Uint8Array(W*H),hist=new Array(NB);/* (hist: por rumbo, cómo sube el horizonte con la distancia —[t, elevación, …]—: para lo de afuera de la grilla) */
  for(let m=0;m<n;m++){const k=ord[m],b=eB[k];
   if(eK[k]&1){const e=eE[k];if(e>hor[b]){hor[b]=e;(hist[b]||(hist[b]=[])).push(eT[k],e);}if(luz&&e>0&&eD[k]<luz[b])luz[b]=eD[k];}
-  else{const c=eC[k],su=eD[k]===1;if((su?suelo[c]:vista[c])||!(hor[b]<eE[k]))continue;if(su){suelo[c]=1;celdasSuelo.add(c);continue;}vista[c]=1;const l=lote[c];if(l>=0)lotes.add(l);else celdas.add(c);}}
- {const r2=Math.ceil(C.cerca/CELL)+1;for(let iz=gz-r2;iz<=gz+r2;iz++)for(let ix=gx-r2;ix<=gx+r2;ix++){if(ix<0||iz<0||ix>=W||iz>=H)continue;const m=lote[iz*W+ix];
+  else{const c=eC[k],su=eD[k]===1;if((su?suelo[c]:vista[c])||!(hor[b]<eE[k])||(tope&&!(hor[b]<tope[b])))continue;if(su){suelo[c]=1;celdasSuelo.add(c);continue;}vista[c]=1;const l=lote[c];if(l>=0)lotes.add(l);else celdas.add(c);}}
+ if(adentro)lotes.add(propio);/* (el propio, siempre; lo de cerca no: desde adentro, las paredes lo tapan) */
+ if(!adentro){const r2=Math.ceil(C.cerca/CELL)+1;for(let iz=gz-r2;iz<=gz+r2;iz++)for(let ix=gx-r2;ix<=gx+r2;ix++){if(ix<0||iz<0||ix>=W||iz>=H)continue;const m=lote[iz*W+ix];
    if(m>=0&&Math.hypot(Math.max(ix*CELL-cx,0,cx-(ix+1)*CELL),Math.max(iz*CELL-cz,0,cz-(iz+1)*CELL))<C.cerca)lotes.add(m);}}
  // (los lotes, con el suelo que se ve; las celdas de los árboles, con su margen de una alrededor)
  const out=cerrar(bp,A,lotes,celdasSuelo),cm=new Set();for(const ci of celdas){const x=ci%W,z=(ci-x)/W;for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){const X=x+dx,Z=z+dz;if(X>=0&&Z>=0&&X<W&&Z<H)cm.add(Z*W+X);}}out.celdas=cm;
@@ -194,9 +209,9 @@ export function visiblesCalleExacta(bp,cam,margen=VISIBLES_CALLE.margen,alcance=
  // Antes (visibilidadFuera de rayos) se miraban tres rayos al centro y a los costados de una casilla de 12 m, a una altura redondeada:
  // un objeto que se veía junto a la esquina de un edificio podía darse por tapado (validar-calle, 5 en 4 ciudades)
  const altoA=(b,d)=>{const H=hist[b];if(!H)return -Infinity;let lo=0,hi=H.length/2-1,r=-Infinity;while(lo<=hi){const m=(lo+hi)>>1;if(H[2*m]<=d){r=H[2*m+1];lo=m+1;}else hi=m-1;}return r;};
- out.fuera=(x,z,altoObj=10)=>{const dx=x-cx,dz=z-cz,d=Math.hypot(dx,dz);if(d<C.cerca)return true;if(d>alcance+FUERA.casilla)return false;let a=Math.atan2(dz,dx)-base;a-=Math.round(a/(2*Math.PI))*2*Math.PI;
+ out.fuera=(x,z,altoObj=10)=>{const dx=x-cx,dz=z-cz,d=Math.hypot(dx,dz);if(d<C.cerca&&!adentro)return true;if(d>alcance+FUERA.casilla)return false;let a=Math.atan2(dz,dx)-base;a-=Math.round(a/(2*Math.PI))*2*Math.PI;
   const w=Math.atan2(FUERA.ancho,d);if(a-w>ancho||a+w<-ancho)return false;const e=Math.atan2(altoObj-ojo,d),k0=Math.max(0,Math.floor((a-w+ancho)/paso)-1),k1=Math.min(NB-1,Math.floor((a+w+ancho)/paso)+1);
-  for(let k=k0;k<=k1;k++)if(altoA(k,d)<e)return true;return false;};
+  for(let k=k0;k<=k1;k++){const hk=mascara?Math.max(altoA(k,d),mascara[k]):altoA(k,d);if(hk<e&&(!tope||hk<tope[k]))return true;}return false;};
  if(luz){const rayos=[];for(let b=0;b<NB;b+=5)rayos.push({a:base-ancho+(b+.5)*paso,d:luz[b],l:-1});out.traza={x:cx,z:cz,base,ancho,alcance,cerca:C.cerca,rayos,exacta:true};}
  return out;}
 
@@ -219,3 +234,6 @@ export function visibilidadFueraRayos(bp,cam,margen=VISIBLES_CALLE.margen,alcanc
 export const visiblesCalle=(...a)=>visiblesCalleExacta(...a);
 // Lo de afuera de la grilla desde la calle: con el horizonte exacto (visiblesCalleExacta → fuera).
 export const visibilidadFuera=(bp,cam,margen=VISIBLES_CALLE.margen,alcance=VISIBLES.alcance)=>visiblesCalleExacta(bp,cam,margen,alcance).fuera;
+// Lo que se ve desde adentro de un lote, en su piso, con la cámara: el recorrido exacto por sus aberturas abiertas (abiertas: un Set de
+// índices de ventana; sin él, todas).
+export const visiblesAdentro=(bp,lote,nivel,cam,abiertas=null,margen=VISIBLES_CALLE.margen,alcance=VISIBLES.alcance,op={})=>visiblesCalleExacta(bp,cam,margen,alcance,{...op,adentro:{lote,nivel,abiertas}});

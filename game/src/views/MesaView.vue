@@ -15,7 +15,7 @@ import {visiblesCalleExacta,alturasDe,VISIBLES_CALLE} from '../engine/visibles.j
 import {CELL} from '../engine/blueprint.js';
 import {ALTURA} from '../engine/medidas.js';
 import {verdadDesde,verdadEnCono,verdadDesdeAdentro,aberturasDePiso} from '../engine/verdad-visibles.js';
-import {visiblesDesde} from '../engine/visibles.js';
+import {visiblesAdentro} from '../engine/visibles.js';
 
 const route=useRoute(),seed=Math.max(1,Number(route.query.ciudad)||1),team=Math.max(2,Number(route.query.jugadores)||3);
 const host=ref(null),mini=ref(null),estado=ref('Armando la mesa…');
@@ -111,9 +111,10 @@ function salir(){if(caja){scene.remove(caja);caja.traverse(o=>o.geometry?.dispos
 function todas(abrir){if(!dentro.value)return;const L=bp.lots.find(l=>l.id===dentro.value.lote);abiertas=abrir?new Set((L.levels[dentro.value.nivel].windows||[]).map((w,i)=>i)):new Set();nAbiertas.value=abiertas.size;verdadAdentro=null;armarCaja(L,dentro.value.nivel);calcular();}
 function alternar(i){const L=bp.lots.find(l=>l.id===dentro.value.lote);if(abiertas.has(i))abiertas.delete(i);else abiertas.add(i);abiertas=new Set(abiertas);nAbiertas.value=abiertas.size;verdadAdentro=null;armarCaja(L,dentro.value.nivel);calcular();}
 // (el cálculo desde adentro: lo que dibuja el juego con esas ventanas abiertas, y la verdad desde la lámpara)
-function calcularAdentro(){const {lote,nivel}=dentro.value,L=bp.lots.find(l=>l.id===lote),t0=performance.now(),D=visiblesDesde(bp,lote,nivel,abiertas);cifras.ms=performance.now()-t0;
- const clave=cam.x+','+cam.z+','+nivel+','+[...abiertas].join('.');if(!verdadAdentro||verdadAdentro.clave!==clave)verdadAdentro={clave,T:new Set(verdadDesdeAdentro(A,L,nivel,cam.x,cam.z,cam.ojo,{abiertas,alcance:cam.alcance}).keys())};const T=verdadAdentro.T;
- const base=Math.atan2(-Math.cos(cam.yaw),-Math.sin(cam.yaw)),hfr=Math.atan(Math.tan(cam.fov*Math.PI/360)*cam.aspect),enCono=Lt=>(Lt.parts||[]).some(p=>{let a=Math.atan2(p.y+p.h/2-cam.z,p.x+p.w/2-cam.x)-base;a-=Math.round(a/(2*Math.PI))*2*Math.PI;return Math.abs(a)<=hfr;});
+function calcularAdentro(){const {lote,nivel}=dentro.value,L=bp.lots.find(l=>l.id===lote),t0=performance.now(),D=visiblesAdentro(bp,lote,nivel,{x:cam.x,y:cam.ojo,z:cam.z,yaw:cam.yaw,fov:cam.fov,aspect:cam.aspect},abiertas,cam.margen,cam.alcance);cifras.ms=performance.now()-t0;
+ const clave=cam.x+','+cam.z+','+nivel+','+[...abiertas].join('.');if(!verdadAdentro||verdadAdentro.clave!==clave)verdadAdentro={clave,vis:verdadDesdeAdentro(A,L,nivel,cam.x,cam.z,cam.ojo,{abiertas,alcance:cam.alcance})};
+ const base=Math.atan2(-Math.cos(cam.yaw),-Math.sin(cam.yaw)),hfr=Math.atan(Math.tan(cam.fov*Math.PI/360)*cam.aspect),T=verdadEnCono(verdadAdentro.vis,base,Math.min(Math.PI,hfr+cam.margen*Math.PI/180));T.delete(lote);
+ const enCono=Lt=>(Lt.parts||[]).some(p=>{let a=Math.atan2(p.y+p.h/2-cam.z,p.x+p.w/2-cam.x)-base;a-=Math.round(a/(2*Math.PI))*2*Math.PI;return Math.abs(a)<=hfr;});
  const ve=new Set(),ids=new Set(cajas.map(k=>k.id));for(const id of D.lotes)if(id!==lote&&enCono(bp.lots.find(l=>l.id===id)))ve.add(id);
  vista={lotes:D.lotes};soloCono={lotes:ve};cifras.total=ids.size-1;cifras.ve=ve.size;cifras.margen=[...D.lotes].filter(i=>i!==lote&&!ve.has(i)).length;
  cifras.verdad=T.size;cifras.faltan=[...T].filter(i=>!D.lotes.has(i)).length;cifras.sobran=[...D.lotes].filter(i=>i!==lote&&!T.has(i)).length;
