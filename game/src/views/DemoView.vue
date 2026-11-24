@@ -451,7 +451,7 @@ const oclusion={on:new URLSearchParams(location.search).get('oclusion')!=='0',x:
 function calleVisible(B){_eC.setFromQuaternion(camera.quaternion,'YXZ');const p=camera.position,O=oclusion,dg=Math.abs(Math.atan2(Math.sin(_eC.y-O.yaw),Math.cos(_eC.y-O.yaw)))*180/Math.PI;
  if(visKey==='calle'&&Math.hypot(p.x-O.x,p.z-O.z,p.y-O.y)<1&&dg<8)return;
  const t0=performance.now(),cam={x:p.x,y:p.y,z:p.z,yaw:_eC.y,fov:camera.fov,aspect:camera.aspect},alc=(scene.fog?.far||240)+30,V=visiblesCalle(plan,cam,VISIBLES_CALLE.margen,alc,{traza:linterna.value});
- B.setVisibles(V.lotes);world.setVisiblesCortinas?.(V.lotes);{const fuera=visibilidadFuera(plan,cam,VISIBLES_CALLE.margen,alc);planoVista?.setCeldas?.(V.celdas,V.W,V.H,fuera);O.casas=viviendas?.setVisiblesFuera?.(fuera)??0;casas?.setVisiblesFuera?.(fuera);island?.setVisiblesFuera?.(fuera);}
+ B.setVisibles(V.lotes);world.setVisiblesCortinas?.(V.lotes);{const fuera=V.fuera||visibilidadFuera(plan,cam,VISIBLES_CALLE.margen,alc);/* (el mismo horizonte de la calle: visiblesCalleExacta) */planoVista?.setCeldas?.(V.celdas,V.W,V.H,fuera);O.casas=viviendas?.setVisiblesFuera?.(fuera)??0;casas?.setVisiblesFuera?.(fuera);island?.setVisiblesFuera?.(fuera);}
  Object.assign(O,{x:p.x,z:p.z,y:p.y,yaw:_eC.y,lotes:V.lotes.size,ms:performance.now()-t0,veces:O.veces+1});visKey='calle';if(linterna.value)dibujarLinterna({lotes:V.lotes,traza:V.traza,ms:O.ms,donde:'calle'});}
 // (las ventanas abiertas de un piso, por su índice: «2,5» —world3d cortinaK: 0 abierta—; la cerrada es opaca y no deja ver)
 // LA LINTERNA (2026-11-24, Miguel: «la analogía de una lámpara o linterna que pongo en el piso y empiezo a mover… tengo cajas en el
