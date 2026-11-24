@@ -52,6 +52,23 @@ export function lienzoVisible(w){const L=lienzoDe(w),z=(w.huecos||[]).filter(h=>
 export const PROYECCION={atras:.08,adelante:.32,mira:.5};
 const U={uLienzoOn:{value:0},uLienzoO:{value:new THREE.Vector3()},uLienzoT:{value:new THREE.Vector3(1,0,0)},uLienzoN:{value:new THREE.Vector3(0,0,1)},
  uLienzoTam:{value:new THREE.Vector4(1,1,GRAFITI.px,0)},uLienzoPix:{value:new THREE.Vector2(-1,-1)},uLienzoHuecos:{value:Array.from({length:24},()=>new THREE.Vector4(0,0,0,0))},uLienzoNH:{value:0},uLienzoColor:{value:new THREE.Color(RECUADRO.color)}};
+// LO PINTADO, PROYECTADO IGUAL (2026-11-24, Miguel: «sí, proyéctalo», al ver los murales de muestra como una lámina 7 cm delante
+// del muro). Los MURALES.cerca murales más cerca de la cámara se proyectan sobre la superficie de verdad, con el mismo cálculo que la
+// cuadrícula —cada uno con su plano y su textura: la de lib/grafitis3d.js, un texel por píxel—; los de más lejos siguen con su
+// lámina (de lejos el relieve no se nota). Un píxel sin pintar es transparente: se ve el muro.
+export const MURALES={cerca:8,lejos:90};
+const VACIA=new THREE.DataTexture(new Uint8Array(4),1,1);VACIA.needsUpdate=true;
+U.uMurN={value:0};U.uMurO={value:Array.from({length:MURALES.cerca},()=>new THREE.Vector3())};U.uMurT={value:Array.from({length:MURALES.cerca},()=>new THREE.Vector3(1,0,0))};
+U.uMurNr={value:Array.from({length:MURALES.cerca},()=>new THREE.Vector3(0,0,1))};U.uMurTam={value:Array.from({length:MURALES.cerca},()=>new THREE.Vector4(1,1,0,0))};
+for(let i=0;i<MURALES.cerca;i++)U['uMurTex'+i]={value:VACIA};
+const MURAL_PARS=`uniform int uMurN;uniform vec3 uMurO[${MURALES.cerca}],uMurT[${MURALES.cerca}],uMurNr[${MURALES.cerca}];uniform vec4 uMurTam[${MURALES.cerca}];
+${Array.from({length:MURALES.cerca},(_,i)=>`uniform sampler2D uMurTex${i};`).join('')}
+vec4 muralEn(vec3 nf){vec4 r=vec4(0.);
+${Array.from({length:MURALES.cerca},(_,i)=>` if(${i}<uMurN){vec3 q=vLienzoPos-uMurO[${i}];float lu=dot(q,uMurT[${i}]),ly=q.y,ld=dot(q,uMurNr[${i}])-uMurTam[${i}].w;
+  if(ld>-${PROYECCION.atras.toFixed(3)}&&ld<${PROYECCION.adelante.toFixed(3)}&&abs(dot(nf,uMurNr[${i}]))>=${PROYECCION.mira.toFixed(2)}&&lu>=0.&&lu<=uMurTam[${i}].x&&ly>=0.&&ly<=uMurTam[${i}].y){
+   vec4 c=texture(uMurTex${i},vec2(lu/uMurTam[${i}].x,ly/uMurTam[${i}].y));if(c.a>.5)r=vec4(c.rgb,1.);}}`).join('\n')}
+ return r;}
+`;
 const VERT_PARS='varying vec3 vLienzoPos;\n',VERT=`
  {vec4 lpW=vec4(transformed,1.0);
   #ifdef USE_BATCHING
@@ -62,9 +79,9 @@ const VERT_PARS='varying vec3 vLienzoPos;\n',VERT=`
   #endif
   vLienzoPos=(modelMatrix*lpW).xyz;}`;
 const FRAG_PARS=`varying vec3 vLienzoPos;uniform float uLienzoOn;uniform vec3 uLienzoO,uLienzoT,uLienzoN;uniform vec4 uLienzoTam;uniform vec2 uLienzoPix;uniform vec3 uLienzoColor;uniform vec4 uLienzoHuecos[24];uniform int uLienzoNH;
-vec4 lienzoEn(){if(uLienzoOn<.5)return vec4(0.);vec3 q=vLienzoPos-uLienzoO;float lu=dot(q,uLienzoT),ly=q.y,ld=dot(q,uLienzoN)-uLienzoTam.w;
+vec4 lienzoEn(vec3 nf){if(uLienzoOn<.5)return vec4(0.);vec3 q=vLienzoPos-uLienzoO;float lu=dot(q,uLienzoT),ly=q.y,ld=dot(q,uLienzoN)-uLienzoTam.w;
  if(ld<-${PROYECCION.atras.toFixed(3)}||ld>${PROYECCION.adelante.toFixed(3)})return vec4(0.);
- vec3 nf=normalize(cross(dFdx(vLienzoPos),dFdy(vLienzoPos)));if(abs(dot(nf,uLienzoN))<${PROYECCION.mira.toFixed(2)})return vec4(0.);
+ if(abs(dot(nf,uLienzoN))<${PROYECCION.mira.toFixed(2)})return vec4(0.);
  float W=uLienzoTam.x,H=uLienzoTam.y,px=uLienzoTam.z,k=${RECUADRO.marco.toFixed(3)};
  if(lu<-k||lu>W+k||ly<-k||ly>H+k)return vec4(0.);
  if(lu<0.||lu>W||ly<0.||ly>H)return vec4(uLienzoColor,.95);
@@ -81,10 +98,10 @@ function vestirMaterial(m){if(!m||m.userData.lienzo||m.transparent||!(m.isMeshSt
  const prev=m.onBeforeCompile,prevKey=m.customProgramCacheKey;m.userData.lienzo=true;
  m.onBeforeCompile=function(sh,r){prev?.call(this,sh,r);Object.assign(sh.uniforms,U);
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\n'+VERT_PARS).replace('#include <project_vertex>','#include <project_vertex>'+VERT);
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n'+FRAG_PARS)
-   .replace('#include <color_fragment>','#include <color_fragment>\n vec4 lienzoC=lienzoEn();diffuseColor.rgb=mix(diffuseColor.rgb,lienzoC.rgb,lienzoC.a);')
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n'+FRAG_PARS+MURAL_PARS)
+   .replace('#include <color_fragment>','#include <color_fragment>\n vec3 lienzoNf=normalize(cross(dFdx(vLienzoPos),dFdy(vLienzoPos)));vec4 muralC=muralEn(lienzoNf);diffuseColor.rgb=mix(diffuseColor.rgb,muralC.rgb,muralC.a);vec4 lienzoC=lienzoEn(lienzoNf);diffuseColor.rgb=mix(diffuseColor.rgb,lienzoC.rgb,lienzoC.a);')
    .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=lienzoC.rgb*lienzoC.a*.35;');};
- m.customProgramCacheKey=function(){return (prevKey?prevKey.call(this):'')+'|lienzo';};m.needsUpdate=true;return true;}
+ m.customProgramCacheKey=function(){return (prevKey?prevKey.call(this):'')+'|lienzo|murales';};m.needsUpdate=true;return true;}
 
 export function createRecuadro(paredes,{abierta=null}={}){const M=indiceParedes(paredes),group=new THREE.Group();group.name='recuadro';
  let actual=null;
@@ -105,7 +122,16 @@ export function createRecuadro(paredes,{abierta=null}={}){const M=indiceParedes(
  const senalar=(w,u=null,y=null)=>{mostrar(w);if(!w||u==null){U.uLienzoPix.value.set(-1,-1);return null;}const L=lienzoDe(w),P=pixelEn(w,u,y);if(!P){U.uLienzoPix.value.set(-1,-1);return null;}
   const V=lienzoVisible(w),fila=L.rows-1-P.f-Math.round((V.y0-L.dy)/L.px);if(fila<0||!pintable(w,P.c,P.f)){U.uLienzoPix.value.set(-1,-1);return null;}
   U.uLienzoPix.value.set(P.c,fila);return P;};
- return {group,update,senalar,vestir,ocultar:()=>mostrar(null),get actual(){return actual;},uniforms:U,dispose(){U.uLienzoOn.value=0;}};}
+ // LOS MURALES: setMurales(lista) —lib/grafitis3d.js murales: {M (la pared), L (su grilla), tex, mesh}—; acercar(x, y, z): los
+ // MURALES.cerca más cerca de ese punto (la cámara), a MURALES.lejos m o menos, se proyectan y su lámina se esconde; los demás, lámina.
+ let murales=[],proyectados=new Set();
+ const setMurales=l=>{for(const m of murales)if(m.mesh)m.mesh.visible=true;murales=l||[];proyectados=new Set();U.uMurN.value=0;};
+ const acercar=(x,y,z)=>{const cerca=murales.map(m=>({m,d:Math.hypot(m.M.c.x-x,m.M.y0+m.M.alto/2-y,m.M.c.z-z)})).filter(o=>o.d<=MURALES.lejos).sort((a,b)=>a.d-b.d).slice(0,MURALES.cerca).map(o=>o.m);
+  const nuevos=new Set(cerca);let i=0;for(const m of cerca){const w=m.M,L=m.L,ry=Math.atan2(w.n[0],w.n[1]),tx=Math.cos(ry),tz=-Math.sin(ry),k=L.du-w.ancho/2;
+   U.uMurO.value[i].set(w.c.x+tx*k,w.y0+L.dy,w.c.z+tz*k);U.uMurT.value[i].set(tx,0,tz);U.uMurNr.value[i].set(w.n[0],0,w.n[1]);U.uMurTam.value[i].set(L.cols*L.px,L.rows*L.px,0,w.clase==='interior'?w.sale:0);U['uMurTex'+i].value=m.tex;i++;}
+  for(;i<MURALES.cerca;i++)U['uMurTex'+i].value=VACIA;U.uMurN.value=cerca.length;
+  for(const m of murales)if(m.mesh)m.mesh.visible=!nuevos.has(m);proyectados=nuevos;return cerca.length;};
+ return {group,update,senalar,vestir,setMurales,acercar,get proyectados(){return proyectados.size;},ocultar:()=>mostrar(null),get actual(){return actual;},uniforms:U,dispose(){U.uLienzoOn.value=0;}};}
 
 // El letrero de una pared: qué es, cuánto mide y su grilla.
 export function textoPared(w,P=null,fija=false){if(!w)return null;const V=lienzoVisible(w),m=v=>v.toFixed(1).replace('.',',');
