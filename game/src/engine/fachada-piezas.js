@@ -17,7 +17,7 @@
 // Puro: sale del plano, sin azar. modulosDeFachada(bp, L) da la lista; cada uno {lote, x, y, dx, dy, k, f, tipo, pieza}.
 import {CELL} from './veredas.js';
 import {ALTURA,esVidriera,PUERTA} from './medidas.js';
-import {facadeStyle,LEGACY,WINDOWS,VIDRIO_PIEZA,VIDRIO_VENTANAL} from './fachada.js';
+import {facadeStyle,LEGACY,WINDOWS,VIDRIO_PIEZA,VIDRIO_VENTANAL,ACABADO} from './fachada.js';
 
 export const GRILLA_FACHADA={casilla:CELL,modulo:2,modulos:3,piso:ALTURA.piso};
 export const PUBLICOS=new Set(['hospital','bomberos','colegio','mercado','biblioteca','cine','comisaria']);
@@ -99,6 +99,18 @@ export const BALCON_MARCO='DoorFrame_Trim',BALCON_DELANTE=new Set(['dormitorio',
 // (el módulo RECORTADO por un muro de 25 cm que llega en la esquina —engine/grafo-muros.js recortarModulos—: su vano y su pieza
 // van en los 2 − r m que sobran, del lado contrario al muro: x' = d + x·e, con e = (2 − r)/2 y d = −lado·r/2)
 export const RECORTE=m=>m.recorte?{e:(2-m.recorte.r)/2,d:-m.recorte.lado*m.recorte.r/2}:null;
+// LO QUE NO SE PINTA DE UN MÓDULO, AJUSTADO A LA PIEZA (2026-11-24, Miguel: «aprovechar toda la pared: las ventanas quedan con un padding;
+// que la grilla vaya hasta el borde del marco de la ventana»). vanoDeModulo es la caja de lo que ocupa —con CERCO: 16 cm a cada lado y
+// 24 abajo— y la siguen usando los portales y los cortes de muro; para pintar, una ventana es lo que de verdad arma fachada3d.js: el
+// vidrio con su marco (ACABADO.marco), el alféizar debajo y el dintel encima, cada uno con lo que sobra a sus lados —tres rectángulos—.
+// La vidriera de la planta baja no lleva alféizar ni dintel. Los demás módulos —puertas, balcones—, su vano de siempre.
+// Devuelve [[x0, x1, y0, y1], …] desde el centro del módulo y su piso, con el recorte de la esquina ya puesto.
+export function huecosDeModulo(m){const R=RECORTE(m),rx=x=>R?R.d+x*R.e:x,cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+ const vidrioDe=m.tipo==='ventana'||m.tipo==='doble'?vidrioCrudo(m):m.tipo==='terraza'&&m.pieza!==TERRAZA.paso?VIDRIO_PIEZA[m.pieza]:null;
+ if(!vidrioDe){const v=vanoSinRecorte(m);return v?[[rx(v[0]),rx(v[1]),v[2],v[3]]]:[];}
+ const g=vidrioDe,x1=m.tipo==='doble'?3:1,F=ACABADO.marco,S=ACABADO.alfeizar,D=ACABADO.dintel,V=[g[0]-F,g[1]+F,g[2]-F,g[3]+F];
+ const out=[V,[V[0]-S.sobra,V[1]+S.sobra,V[2]-S.alto,V[2]],[V[0]-D.sobra,V[1]+D.sobra,V[3],V[3]+D.alto]];
+ return out.map(r=>[rx(cl(r[0],-1,x1)),rx(cl(r[1],-1,x1)),cl(r[2],0,3),cl(r[3],0,3)]).filter(r=>r[1]-r[0]>.005&&r[3]-r[2]>.005);}
 export function vanoDeModulo(m){const v=vanoSinRecorte(m),R=RECORTE(m);return v&&R?[R.d+v[0]*R.e,R.d+v[1]*R.e,v[2],v[3]]:v;}
 function vanoSinRecorte(m){const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
  if(m.tipo==='ventana'||m.tipo==='doble'){const g=vidrioCrudo(m),x1=m.tipo==='doble'?3:1;return g?[cl(g[0]-CERCO.lado,-1,x1),cl(g[1]+CERCO.lado,-1,x1),cl(g[2]-CERCO.abajo,0,3),cl(g[3]+CERCO.arriba,0,3)]:[-1,x1,.3,2.8];}

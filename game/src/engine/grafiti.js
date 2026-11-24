@@ -9,7 +9,9 @@
 //   Un grafiti: {cols, rows, d}: d es un Uint8Array con un número por píxel, de izquierda a derecha y de ARRIBA hacia
 //   abajo; 0 es sin pintar y 1…15, el color de ese lugar de la PALETA. Para guardarlo o mandarlo: aTexto / deTexto (por
 //   tramos del mismo color: una pared casi vacía ocupa unas pocas letras).
-export const GRAFITI={px:.05,marco:.08,paleta:[null,'#16181b','#ffffff','#e2433b','#f07f2c','#f2c230','#2f9e6b','#3fb6c4','#2f6fbf','#6a3fa0','#c2408a','#8a5a3a','#9aa3a8','#5d6266','#9ed27a','#f4c7c3']};
+// (marco: lo que se aparta de un hueco; 2026-11-24, «que la grilla vaya hasta el borde del marco»: medio píxel —antes 8 cm, encima del
+// cerco que ya traía el hueco—: un píxel se pinta si cae entero fuera del hueco, sin tocar el marco de la ventana)
+export const GRAFITI={px:.05,marco:.025,paleta:[null,'#16181b','#ffffff','#e2433b','#f07f2c','#f2c230','#2f9e6b','#3fb6c4','#2f6fbf','#6a3fa0','#c2408a','#8a5a3a','#9aa3a8','#5d6266','#9ed27a','#f4c7c3']};
 
 // La grilla de un muro: cuántos píxeles tiene y lo que sobra a cada lado (du, dy), en metros.
 export function lienzoDe(m){const px=GRAFITI.px,cols=Math.floor(m.ancho/px+1e-6),rows=Math.floor(m.alto/px+1e-6);return {cols,rows,px,du:(m.ancho-cols*px)/2,dy:(m.alto-rows*px)/2};}
@@ -17,9 +19,12 @@ export const vacio=(cols,rows)=>({cols,rows,d:new Uint8Array(cols*rows)});
 // El centro de un píxel, en metros del muro (u desde su borde izquierdo, y desde abajo).
 export const centroDe=(L,c,f)=>({u:L.du+(c+.5)*L.px,y:L.dy+(L.rows-1-f+.5)*L.px});
 // ¿Se puede pintar este píxel? Su centro no cae en un hueco (agrandado por el marco).
-export function pintable(m,c,f,L=lienzoDe(m)){if(c<0||f<0||c>=L.cols||f>=L.rows)return false;const {u,y}=centroDe(L,c,f),k=GRAFITI.marco;for(const h of m.huecos||[])if(u>h.u0-k&&u<h.u1+k&&y>h.y0-k&&y<h.y1+k)return false;return true;}
+// (E: un píxel que sólo TOCA el borde del hueco —su centro a medio píxel justo— se pinta; sin esto, el redondeo decidía distinto en la
+// fachada y en la pared —validar-grafiti, 2026-11-24—)
+const E=1e-6;
+export function pintable(m,c,f,L=lienzoDe(m)){if(c<0||f<0||c>=L.cols||f>=L.rows)return false;const {u,y}=centroDe(L,c,f),k=GRAFITI.marco-E;for(const h of m.huecos||[])if(u>h.u0-k&&u<h.u1+k&&y>h.y0-k&&y<h.y1+k)return false;return true;}
 // La máscara entera (1: se puede pintar), para no preguntar píxel por píxel al dibujar.
-export function mascaraDe(m){const L=lienzoDe(m),M=new Uint8Array(L.cols*L.rows).fill(1),k=GRAFITI.marco;for(const h of m.huecos||[]){const c0=Math.max(0,Math.ceil((h.u0-k-L.du)/L.px-.5)),c1=Math.min(L.cols-1,Math.floor((h.u1+k-L.du)/L.px-.5)),y0=h.y0-k,y1=h.y1+k;
+export function mascaraDe(m){const L=lienzoDe(m),M=new Uint8Array(L.cols*L.rows).fill(1),k=GRAFITI.marco-E;for(const h of m.huecos||[]){const c0=Math.max(0,Math.ceil((h.u0-k-L.du)/L.px-.5)),c1=Math.min(L.cols-1,Math.floor((h.u1+k-L.du)/L.px-.5)),y0=h.y0-k,y1=h.y1+k;
   for(let f=0;f<L.rows;f++){const y=L.dy+(L.rows-1-f+.5)*L.px;if(!(y>y0&&y<y1))continue;for(let c=c0;c<=c1;c++){const u=L.du+(c+.5)*L.px;if(u>h.u0-k&&u<h.u1+k)M[f*L.cols+c]=0;}}}return M;}
 export const colorEn=(g,c,f)=>c<0||f<0||c>=g.cols||f>=g.rows?null:GRAFITI.paleta[g.d[f*g.cols+c]]||null;
 // Pinta un píxel de ESTE grafiti (color: su lugar en la paleta; 0 borra). Devuelve si cambió algo. mascara: la del muro.

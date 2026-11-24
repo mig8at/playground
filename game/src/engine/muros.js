@@ -22,7 +22,7 @@ import {RAISE,facadeStyle,WINDOWS,VIDRIO_PIEZA,VIDRIO_VENTANAL} from './fachada.
 import {paredesDe} from './colocar.js';
 import {GRAFITI,lienzoDe,vacio,aTexto,deTexto} from './grafiti.js';
 import {PLACA} from './contrato3d.js';
-import {vanoDeModulo,PUERTA_VANO,BALCON_MARCO,subidaDe,estiloDeLote} from './fachada-piezas.js';
+import {vanoDeModulo,huecosDeModulo,PUERTA_VANO,BALCON_MARCO,subidaDe,estiloDeLote} from './fachada-piezas.js';
 
 const r3=v=>Math.round(v*1000)/1000,NORMAL={N:[0,-1],S:[0,1],E:[1,0],W:[-1,0]};
 export const SALE={exterior:.07,tabique:.075,medianera:.145,fachada:.265};// (m: el zócalo sale 5 cm; un tabique mide 12 de espesor y se ve la mitad; la medianera, 12 de este lado; la fachada, 25 hacia adentro)
@@ -64,7 +64,8 @@ const CELDA=6;
 export function huecosDeLinea(L,horiz,linea,nivel){const out=[];for(const m of L.modulos||[]){if(m.f!==nivel||(m.dy!==0)!==horiz)continue;const ex=(m.x+.5+m.dx*.5)*CELDA,ez=(m.y+.5+m.dy*.5)*CELDA;if(Math.abs((horiz?ez:ex)-linea)>.01)continue;
   const tx=m.dy,tz=-m.dx,c=-CELDA/2+1+2*m.k,c0=horiz?ex+tx*c:ez+tz*c,sg=horiz?tx:tz,pon=(a,b,y0,y1,clase)=>out.push({t0:Math.min(a,b),t1:Math.max(a,b),y0,y1,clase});
   // (lo que ocupa: engine/fachada-piezas.js vanoDeModulo, la única cuenta; acá sólo se lleva a la línea de la fachada)
-  const v=vanoDeModulo(m);if(v)pon(c0+v[0]*sg,c0+v[1]*sg,v[2],v[3],m.tipo==='puerta_doble'||m.tipo==='porton'?'puerta':m.escalera?'escalera':m.tipo);}
+  /* (2026-11-24: lo que no se pinta, ajustado a la pieza —huecosDeModulo—: hasta el borde del marco, no la caja con CERCO) */
+  for(const v of huecosDeModulo(m))pon(c0+v[0]*sg,c0+v[1]*sg,v[2],v[3],m.tipo==='puerta_doble'||m.tipo==='porton'?'puerta':m.escalera?'escalera':m.tipo);}
  return out;}
 function huecosDeFachada(L,F){const fs=estiloDe(L),out=[{u0:0,u1:F.ancho,y0:0,y1:F.sube+ZOCALO_ALTO,clase:'zocalo'}];
  if(L.modulos){const {horiz,inv,linea,o}=F.eje;

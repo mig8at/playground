@@ -40,6 +40,9 @@ export const VIDRIO_GLTF={Brick_Window_Trim:[-.5,.5,.31,2.32],Brick_Window_Trim_
 // VIDRIO_TOPE sobre el piso de su nivel —las vidrieras del paquete llegaban a 2,94 y el muro cortina a 2,70, contra el cielo
 // raso de 2,90—; arriba va muro (fachada3d piezaBase recorta el vidrio de la pieza igual). VIDRIO_PIEZA es el vidrio que se dibuja.
 export const VIDRIO_TOPE=2.5;
+// El acabado de las piezas de fachada (lib/fachada3d.js las arma con esto): el marco alrededor del vidrio, lo que sale, el alféizar y el
+// dintel —alto, lo que sale del muro y lo que sobra a cada lado del vano—, el zócalo y la capa. (2026-11-24: se mudó de lib/fachada3d.js)
+export const ACABADO={marco:.08,saliente:.05,alfeizar:{alto:.06,sale:.1,sobra:.08},dintel:{alto:.12,sale:.06,sobra:.06},zocalo:.8,capa:.1};
 export const VIDRIO_PIEZA=Object.fromEntries(Object.entries(VIDRIO_GLTF).map(([k,g])=>[k,[g[0],g[1],g[2],Math.min(g[3],VIDRIO_TOPE)]]));
 // (el ventanal de vivienda —fachada3d VENTANAL, una pieza propia, sin modelo del paquete—: su vidrio, como los de arriba)
 // (2026-11-24, Miguel: «valida la altura de las ventanas, creo que están muy pegadas al techo»: el dintel a 2,4 m —antes 2,7, a 30 cm del

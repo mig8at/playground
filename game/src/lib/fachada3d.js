@@ -11,10 +11,10 @@
 // barandas, aire acondicionado, mansarda, losas) siguen siendo del paquete, ya lisos. (2026-11-22: las hojas de puerta, también
 // propias: la minimalista —ver piezaBase—)
 import {COLUMNA,PUERTA} from '../engine/medidas.js';
-import {VIDRIO_TOPE} from '../engine/fachada.js';
+import {VIDRIO_TOPE,ACABADO} from '../engine/fachada.js';
 export const ES_DE_FACHADA=n=>(/(Window|FirstFloor|Plain|BottomTrim|TopTrim|Inset|Cornice_|Column|Ornament|DoorFrame)/.test(n)||/^Door_\d$/.test(n))&&!/InteriorWall|Wall_Guard|SlateCornice/.test(n);
 // Medidas del acabado (m): el marco alrededor del vidrio, lo que sobresale, el alféizar y el dintel.
-export const ACABADO={marco:.08,saliente:.05,alfeizar:{alto:.06,sale:.1,sobra:.08},dintel:{alto:.12,sale:.06,sobra:.06},zocalo:.8,capa:.1};
+export {ACABADO};/* (2026-11-24: vive en engine/fachada.js —el hueco pintable de cada ventana, engine/fachada-piezas.js huecosDeModulo, mide con él—) */
 // Los materiales propios de las zonas del esquema (color.js esquemaDe, 2026-10-18): los marcos de ventanas y puertas, y el
 // zócalo de la planta baja (de .35 a .8 m: la franja de Guatapé, que se lee de lejos).
 export const MARCO='MI_Marco',ZOCALO='MI_Zocalo';
