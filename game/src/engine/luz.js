@@ -4,7 +4,7 @@
 // El plano pone una ventana en cada módulo de 2 m de fachada que da a un cuarto. Con los departamentos abiertos (duplex.js
 // abrirDepartamentos: un solo espacio) eso es más vidrio del que hace falta —medido en la ciudad 1: la mediana, 1,49 veces la
 // norma; el 10 % de arriba, más de 3 veces— y menos muro donde pintar. Esto deja, en cada departamento, el vidrio que pide la
-// norma (MINIMO.luz de su piso) con LUZ.margen de más:
+// norma (MINIMO.luz de su piso), por LUZ.margen:
 //   · la luz llega a todo el espacio: cada zona habitable que tenía ventana queda a LUZ.alcance m o menos de una que se queda
 //     (de ella o de la zona vecina: en la planta abierta no hay tabique entre las dos); si no, se queda la más cercana a su medio;
 //   · lo que falta se completa con las ventanas VECINAS de las que ya quedan (a un módulo, en la misma fachada): así las
@@ -20,7 +20,9 @@ import {VIDRIO,MINIMO} from './medidas.js';
 // margen 1,3 deja 983 ventanas en vez de 1.060, pero cada ventanal ocupa más muro —1,5 m de vidrio y su marco contra 0,99— y
 // la pared pintable de afuera BAJA de 9.589 a 9.012 m² (con margen 1: de 10.044 a 9.276). Además, muchos departamentos tienen
 // poco frente para su fondo y piden todas sus ventanas igual (84 m² piden 13,7 m² de vidrio: 6 ventanales))
-export const LUZ={margen:1.3,vecina:2.3,alcance:4,ventanal:false};
+// (margen: 1, la norma justa —2026-11-24, Miguel: «sí, margen 1,0»—; con 1,3, 1.060 ventanas y 9.589 m² pintables afuera; con 1,
+// 922 y 10.044 m², medido en la ciudad 1)
+export const LUZ={margen:1,vecina:2.3,alcance:4,ventanal:false};
 const HABITABLE=new Set(['sala','comedor','dormitorio','estudio','sala_cocina','cocina','cocineta','entrepiso']);
 
 // El vidrio de una ventana del plano (m²): la pieza que decide la fachada —la de la planta baja y el primer piso, ventana1, si
