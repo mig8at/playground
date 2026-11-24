@@ -158,7 +158,7 @@ export function muroCerca(L,nivel,q,x,z,enOtroLote=null){const P=paredesDe(q).ma
 // y las paredes»).
 //   Pintable: una pared con al menos PARED_MIN m² de muro libre —sus ventanas y puertas son huecos que la grilla salta; el zócalo de
 //   la planta baja tampoco se pinta— (hasta el 2026-11-24, sólo la que no tenía ningún vano), que no es la cara de adentro de un baño
-//   ni una pared de fachada tapada por el edificio de al lado.
+//   ni una pared de fachada tapada por el edificio de al lado, ni una de afuera del penthouse (dePenthouse, 2026-11-24).
 //   El número, de 10 cifras: CCC EE PP WWW
 //     CCC la cuadra (1…: las manzanas de la ciudad que tienen edificios, en su orden);
 //     EE  el edificio dentro de su cuadra (1…, en el orden de sus lotes);
@@ -194,6 +194,11 @@ export function accesoDe(bp,L,w){if(w.clase!=='exterior')return 'cuarto';const x
 // El edificio que tapa una pared de fachada —el vecino pegado que llega a ese piso—, o null. (2026-11-24: lo usa también el modo edificio,
 // que la marca en rojo —«ahí no se puede pintar»—, y el editor desarmado)
 export function tapadaPor(bp,L,w){if(w.clase!=='exterior')return null;const x=w.c.x+w.n[0]*.3,z=w.c.z+w.n[1]*.3;return bp.lots.find(o=>o.id!==L.id&&o.floors>w.nivel&&(o.parts||[]).some(p=>x>p.x&&x<p.x+p.w&&z>p.y&&z<p.y+p.h))||null;}
+// LA FACHADA DEL PENTHOUSE NO SE PINTA (2026-11-24, Miguel: «el penthouse no permite edición por fuera; ésa sería la única regla… hace parte
+// del penthouse»): el último piso de un edificio con penthouse —engine/duplex.js L.duplex.penthouse: el piso de abajo del dúplex; el de arriba
+// va bajo la mansarda— no tiene paredes de afuera pintables.
+export const dePenthouse=(L,w)=>w.clase==='exterior'&&!!L.duplex?.penthouse&&w.nivel>=L.floors-1;
+export const paredesPenthouse=L=>L.duplex?.penthouse?tramosDe(L).flatMap(t=>paredesDeFachada(L,t.codigo)).filter(w=>dePenthouse(L,w)):[];
 // Las paredes de fachada de un edificio que tapa un vecino.
 export const paredesTapadas=(bp,L)=>tramosDe(L).flatMap(t=>paredesDeFachada(L,t.codigo)).filter(w=>tapadaPor(bp,L,w));
 // Las paredes pintables de un edificio, cada una con su `numero` (y cuadra, edificio, piso, pared, por separado).
@@ -202,7 +207,7 @@ export function paredesPintables(bp,L){const {cuadra,edificio}=cuadraDe(bp,L);if
  // por encima de un vecino más bajo, sí)
  const tapada=w=>!!tapadaPor(bp,L,w);
  // (y sólo la que tiene cómo llegarse a pintar: accesoDe)
- for(const w0 of paredesDelEdificio(bp,L)){if(!esPintable(w0)||tapada(w0))continue;const acceso=accesoDe(bp,L,w0);if(!acceso)continue;const w={...w0,acceso};(porPiso.get(w.nivel)||porPiso.set(w.nivel,[]).get(w.nivel)).push(w);}
+ for(const w0 of paredesDelEdificio(bp,L)){if(!esPintable(w0)||tapada(w0)||dePenthouse(L,w0))continue;const acceso=accesoDe(bp,L,w0);if(!acceso)continue;const w={...w0,acceso};(porPiso.get(w.nivel)||porPiso.set(w.nivel,[]).get(w.nivel)).push(w);}
  for(const [nivel,ws] of [...porPiso].sort((a,b)=>a[0]-b[0])){ws.sort((a,b)=>(a.clase==='exterior'?0:1)-(b.clase==='exterior'?0:1)||(a.clase==='exterior'?ORDEN_LADO[a.lado]-ORDEN_LADO[b.lado]||a.recta-b.recta||a.tramo-b.tramo:a.cuarto-b.cuarto||ORDEN_LADO[a.lado]-ORDEN_LADO[b.lado]));
   ws.forEach((w,i)=>out.push({...w,cuadra,edificio,piso:nivel,pared:i+1,numero:dos(cuadra,3)+dos(edificio,2)+dos(nivel,2)+dos(i+1,3)}));}
  return out;}

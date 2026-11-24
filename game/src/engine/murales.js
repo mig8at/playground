@@ -13,7 +13,7 @@
 //     suma PROTECCION.porLike horas, hasta PROTECCION.max días; si los dislikes le ganan por PROTECCION.libera.neto con al menos
 //     PROTECCION.libera.votos votos, queda libre ya.
 //   · LOS VOTOS: uno por persona y por diseño publicado —+1 o −1, se cambia o se quita—; quien lo pintó no vota el suyo.
-import {muroExterior,cajaDe,fachadaPintable,tramosDe,componerFachada,paredesDeFachada,tapadaPor} from './muros.js';
+import {muroExterior,cajaDe,fachadaPintable,tramosDe,componerFachada,paredesDeFachada,tapadaPor,dePenthouse} from './muros.js';
 import {lienzoDe,mascaraDe,vacio,aTexto,deTexto,huellaDePared,GRAFITI} from './grafiti.js';
 
 export const PROTECCION={dias:7,porLike:12,max:30,libera:{neto:-5,votos:5}};
@@ -63,16 +63,17 @@ export function lienzoDesplegado(bp,paredes,pintado={}){const L=bp.lots.find(l=>
  const cx=(L.rect?.x??0)+(L.rect?.w??0)/2,cz=(L.rect?.y??0)+(L.rect?.h??0)/2;
  const caras=tramosDe(L).map(t=>{const F=fachadaPintable(bp,L,t.codigo),Z=lienzoDe(F),a=Math.atan2(F.c.x-cx,-(F.c.z-cz))*180/Math.PI;return {t,F,Z,orden:((-a)%360+360)%360};}).sort((a,b)=>a.orden-b.orden);
  const S=DESPLIEGUE.separa,rows=Math.max(...caras.map(c=>c.Z.rows)),cols=caras.reduce((n,c)=>n+c.Z.cols,0)+S*(caras.length-1);
- const mascara=new Uint8Array(cols*rows),contexto=new Uint8Array(cols*rows),fondo=new Uint8Array(cols*rows),partes=[],salida=[],tapadas=[];let x=0;
+ const mascara=new Uint8Array(cols*rows),contexto=new Uint8Array(cols*rows),fondo=new Uint8Array(cols*rows),partes=[],salida=[],tapadas=[],penthouse=[];let x=0;
  for(const c of caras){const {F,Z}=c,f0=rows-Z.rows,M=mascaraDe(F),g=componerFachada(L,c.t.codigo,pintado);
   for(let f=0;f<Z.rows;f++)for(let k=0;k<Z.cols;k++){const i=(f0+f)*cols+x+k,j=f*Z.cols+k;contexto[i]=M[j]?2:1;if(g?.d[j])fondo[i]=g.d[j];}
   // (lo que tapa un vecino: contexto 4 —el editor lo muestra en rojo: «ahí no se puede pintar»—)
-  for(const w of paredesDeFachada(L,c.t.codigo)){if(!tapadaPor(bp,L,w))continue;const B=cajaDe(F,Z,w);for(let f=B.f0;f<B.f1;f++)for(let k=B.c0;k<B.c1;k++)contexto[(f0+f)*cols+x+k]=4;tapadas.push({c0:x+B.c0,f0:f0+B.f0,cols:B.c1-B.c0,rows:B.f1-B.f0});}
+  for(const w of paredesDeFachada(L,c.t.codigo)){const tapa=!!tapadaPor(bp,L,w),ph=!tapa&&dePenthouse(L,w);if(!tapa&&!ph)continue;const B=cajaDe(F,Z,w),v=tapa?4:5;for(let f=B.f0;f<B.f1;f++)for(let k=B.c0;k<B.c1;k++)contexto[(f0+f)*cols+x+k]=v;
+   (tapa?tapadas:penthouse).push({c0:x+B.c0,f0:f0+B.f0,cols:B.c1-B.c0,rows:B.f1-B.f0});}/* (5: del penthouse —su fachada no se pinta—) */
   for(const w of F.paredes.filter(w=>elegidas.has(w.numero))){const B=cajaDe(F,Z,w),m=mascaraDe(w),pc=B.c1-B.c0,pr=B.f1-B.f0;
    for(let f=0;f<pr;f++)for(let k=0;k<pc;k++)if(m[f*pc+k]){const i=(f0+B.f0+f)*cols+x+B.c0+k;mascara[i]=1;contexto[i]=3;}
    partes.push({numero:w.numero,h:huellaDePared(w),c0:x+B.c0,f0:f0+B.f0,cols:pc,rows:pr});}
   salida.push({codigo:c.t.codigo,nombre:`Fachada ${NOMBRE_LADO[c.t.lado]||c.t.lado}${c.t.recta?' '+(c.t.recta+1):''}`,c0:x,cols:Z.cols,f0,rows:Z.rows});x+=Z.cols+S;}
- return {cols,rows,px:GRAFITI.px,mascara,partes,contexto,fondo,caras:salida,tapadas};}
+ return {cols,rows,px:GRAFITI.px,mascara,partes,contexto,fondo,caras:salida,tapadas,penthouse};}
 
 // Lo pintado en el lienzo del diseño (g: {cols, rows, d}), partido por pared y listo para guardar: {numero: {h, cols, rows, t}}.
 // Lo que cae fuera de lo pintable no se lleva.

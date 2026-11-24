@@ -34,6 +34,8 @@ for(let s=S0;s<S0+N;s++){const bp=generateBlueprint({seed:s,team:3}),P=paredesDe
   for(const p of Z.partes){const w=porN.get(p.numero),L=lienzoDe(w);if(p.cols!==L.cols||p.rows!==L.rows)falla('una pared no cae entera en el lienzo del diseño',{ciudad:s,numero:p.numero});}
   const g=vacio(Z.cols,Z.rows);for(let i=0;i<g.d.length;i++)g.d[i]=1+i%15;const partes=partirDiseno(Z,g),vuelta=componerDiseno(Z,partes);
   for(let i=0;i<g.d.length;i++){if(Z.mascara[i]&&vuelta.d[i]!==g.d[i]){falla('partir y armar el lienzo no da lo mismo',{ciudad:s,i});break;}if(!Z.mascara[i]&&vuelta.d[i]){falla('se llevó algo pintado sobre una ventana o fuera del diseño',{ciudad:s,i});break;}}}
+ // (el penthouse: ninguna pared de afuera de su piso es pintable)
+ for(const L of bp.lots.filter(l=>l.duplex?.penthouse))if(P.some(w=>w.lote===L.id&&w.clase==='exterior'&&w.nivel>=L.floors-1))falla('una pared de afuera del penthouse es pintable',{ciudad:s,lote:L.id});
  // 2: el servidor, con el plano de esta ciudad
  const B=abrir(':memory:',{plano:c=>c===clave?{paredes:porN}:null});const A=fach.slice(0,2).map(w=>w.numero),Bn=[fach[2]?.numero||A[1]];
  const r1=B.crear({ciudad:clave,usuario:'ana',titulo:'Sol',paredes:A},t(0));if(!r1.ok)falla('no se pudo crear un diseño',{ciudad:s,r:r1});
