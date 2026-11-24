@@ -18,7 +18,9 @@ import {visiblesCalle,alturasDe,VISIBLES_CALLE} from '../../src/engine/visibles.
 import {ALTURA} from '../../src/engine/medidas.js';
 
 const N=+(process.argv[2]||1),S0=+(process.argv[3]||1),PASO=+(process.argv[4]||6),DIRS=+(process.argv[5]||24),INFORME=process.argv[6]||null;
-const RES=.05,NL=Math.round(360/RES),ALCANCE=270,FOV=72,ASPECTO=16/9,OJOS=[{n:'calle',y:1.65},...Array.from({length:8},(_,i)=>({n:'piso '+(i+1),y:(i+1)*ALTURA.piso+1.65})),{n:'dron',y:30}];
+// (ROCE: una casilla que asoma menos de 0,006° por encima de lo de adelante —2 cm a 200 m, menos que un pixel— no cuenta como vista: con
+// el cubo entero apareció una línea que rozaba justo el borde de un techo y el de otro, las dos a −2,783°, y daba una falta de ancho cero)
+const ROCE=1e-4,RES=.05,NL=Math.round(360/RES),ALCANCE=270,FOV=72,ASPECTO=16/9,OJOS=[{n:'calle',y:1.65},...Array.from({length:8},(_,i)=>({n:'piso '+(i+1),y:(i+1)*ALTURA.piso+1.65})),{n:'dron',y:30}];
 const hf=Math.atan(Math.tan(FOV*Math.PI/360)*ASPECTO),ancho=hf+VISIBLES_CALLE.margen*Math.PI/180,anchoL=Math.floor(ancho/(RES*Math.PI/180));/* (estrictamente adentro: con ceil, una línea 0,05° afuera del borde contaba y daba faltas que no eran) */
 const fallas=new Map();const falla=(k,ej)=>{const f=fallas.get(k)||fallas.set(k,{n:0,ej:[]}).get(k);f.n++;if(f.ej.length<4)f.ej.push(ej);};
 const med={vistas:0,falta:0,sobra:0,lista:0,verdad:0,ms:0,porOjo:OJOS.map(()=>({vistas:0,falta:0,sobra:0,lista:0}))};
@@ -31,7 +33,7 @@ for(let s=S0;s<S0+N;s++){const bp=generateBlueprint({seed:s,team:3}),A=alturasDe
   for(let k=0;k<NL;k++){const dx=cosL[k],dz=sinL[k];let cx=Math.floor(px/CELL),cz=Math.floor(pz/CELL);const sx=Math.sign(dx),sz=Math.sign(dz),tdx=dx?Math.abs(CELL/dx):1e9,tdz=dz?Math.abs(CELL/dz):1e9;
    let tx=dx?((sx>0?(cx+1)*CELL-px:px-cx*CELL)/Math.abs(dx)):1e9,tz=dz?((sz>0?(cz+1)*CELL-pz:pz-cz*CELL)/Math.abs(dz)):1e9,t0=0,emax=-Infinity;
    for(let n=0;n<200;n++){const t1=Math.min(tx,tz);if(cx<0||cz<0||cx>=W||cz>=H||t0>ALCANCE)break;const i=cz*W+cx,l=lote[i];
-    if(l>=0&&t0>0){const h=alto[i],e=h>oy?Math.atan2(h-oy,t0):Math.atan2(h-oy,Math.max(t1,1e-6));if(e>emax){let v=vis.get(l);if(!v)vis.set(l,v=[]);v.push(k);emax=e;}}
+    if(l>=0&&t0>0){const h=alto[i],e=h>oy?Math.atan2(h-oy,t0):Math.atan2(h-oy,Math.max(t1,1e-6));if(e>emax+ROCE){let v=vis.get(l);if(!v)vis.set(l,v=[]);v.push(k);}if(e>emax)emax=e;}
     t0=t1;if(tx<tz){cx+=sx;tx+=tdx;}else{cz+=sz;tz+=tdz;}}}
   return vis;};
  // (los puntos de calle: a PASO m, en las casillas sin lote)
