@@ -38,7 +38,7 @@ import {drawWorldStage} from '../lib/drawPlan.js';
 import {CIRCULACION,ATERRIZAJE,ALCANCE} from '../engine/medidas.js';
 import {ubicacionDe} from '../engine/direcciones.js';
 import {crearNiebla} from '../lib/niebla3d.js';
-import {visiblesDesde,visiblesCalle,visiblesAdentro,visibilidadFuera,VISIBLES_CALLE,margenPicada} from '../engine/visibles.js';
+import {visiblesDesde,visiblesCalle,visiblesAdentro,visibilidadFuera,VISIBLES_CALLE,margenCamara} from '../engine/visibles.js';
 import {createAcciones} from '../lib/acciones3d.js';
 import {placeParts,partsMesh,OBJETOS} from '../lib/objetos3d.js';
 import {entregaDe,entregaCasa} from '../engine/entrega.js';
@@ -453,7 +453,7 @@ const oclusion={on:new URLSearchParams(location.search).get('oclusion')!=='0',x:
 // inclinarse 8°)
 function calleVisible(B){_eC.setFromQuaternion(camera.quaternion,'YXZ');const p=camera.position,O=oclusion,dg=Math.abs(Math.atan2(Math.sin(_eC.y-O.yaw),Math.cos(_eC.y-O.yaw)))*180/Math.PI,dp=Math.abs(_eC.x-(O.pitch??0))*180/Math.PI;
  if(visKey==='calle'&&Math.hypot(p.x-O.x,p.z-O.z,p.y-O.y)<Math.max(1,p.y/20)&&dg<8&&dp<8)return;
- const t0=performance.now(),cam={x:p.x,y:p.y,z:p.z,yaw:_eC.y,fov:camera.fov,aspect:camera.aspect},alc=(scene.fog?.far||240)+30,V=visiblesCalle(plan,cam,margenPicada(_eC.x),alc,{traza:linterna.value});O.pitch=_eC.x;
+ const t0=performance.now(),cam={x:p.x,y:p.y,z:p.z,yaw:_eC.y,fov:camera.fov,aspect:camera.aspect},alc=(scene.fog?.far||240)+30,V=visiblesCalle(plan,cam,margenCamara(_eC.x,camera.fov,camera.aspect),alc,{traza:linterna.value});O.pitch=_eC.x;
  B.setVisibles(V.lotes);world.setVisiblesCortinas?.(V.lotes);{const fuera=V.fuera||visibilidadFuera(plan,cam,VISIBLES_CALLE.margen,alc);/* (el mismo horizonte de la calle: visiblesCalleExacta) */planoVista?.setCeldas?.(V.celdas,V.W,V.H,fuera);O.casas=viviendas?.setVisiblesFuera?.(fuera)??0;casas?.setVisiblesFuera?.(fuera);island?.setVisiblesFuera?.(fuera);}
  Object.assign(O,{x:p.x,z:p.z,y:p.y,yaw:_eC.y,lotes:V.lotes.size,ms:performance.now()-t0,veces:O.veces+1});visKey='calle';if(linterna.value)dibujarLinterna({lotes:V.lotes,traza:V.traza,ms:O.ms,donde:'calle'});}
 // DESDE ADENTRO, CON LA CÁMARA (2026-11-24, la mesa por dentro de una caja: con 3 ventanas abiertas se veía 1 lote y visiblesDesde —abanicos

@@ -47,3 +47,13 @@ export function verdadDesdeAdentro(A,L,nivel,px,pz,oy,{abiertas=null,res=VERDAD.
    if(afuera&&l>=0&&l!==propio){const h=alto[i],e=h>oy?Math.atan2(h-oy,t0):Math.atan2(h-oy,Math.max(t1,1e-6));if(emax<eTope&&e>emax+roce){let v=vis.get(l);if(!v)vis.set(l,v=[]);v.push(k);}if(e>emax)emax=e;if(emax>=eTope)break;}
    t0=t1;if(tx<tz){cx+=sx;tx+=tdx;cruzaX=true;}else{cz+=sz;tz+=tdz;cruzaX=false;}}}
  return vis;}
+
+// UN PUNTO (2026-11-24, la mesa con carros, gente, árboles y postes: «ver que eso también lo omita, para no cargarlo»): ¿se ve desde (px, oy,
+// pz) la punta (x, h, z) de un objeto? La línea de la cámara a la punta, casilla por casilla: si en alguna casilla de edificio —salvo la de
+// `salvo`— pasa por debajo de su alto, la tapa.
+export function seVePunto(A,px,pz,oy,x,z,h,salvo=-1){const {W,H,lote,alto}=A,dx=x-px,dz=z-pz,d=Math.hypot(dx,dz);if(d<1e-6)return true;const ux=dx/d,uz=dz/d,dy=(h-oy)/d;
+ let cx=Math.floor(px/CELL),cz=Math.floor(pz/CELL);const sx=Math.sign(ux),sz=Math.sign(uz),tdx=ux?Math.abs(CELL/ux):1e9,tdz=uz?Math.abs(CELL/uz):1e9;
+ let tx=ux?((sx>0?(cx+1)*CELL-px:px-cx*CELL)/Math.abs(ux)):1e9,tz=uz?((sz>0?(cz+1)*CELL-pz:pz-cz*CELL)/Math.abs(uz)):1e9,t0=0;
+ for(let m=0;m<400&&t0<d;m++){const t1=Math.min(tx,tz,d);if(cx>=0&&cz>=0&&cx<W&&cz<H){const i=cz*W+cx,l=lote[i];if(l>=0&&l!==salvo&&Math.min(oy+dy*t0,oy+dy*t1)<alto[i])return false;}
+  t0=t1;if(tx<tz){cx+=sx;tx+=tdx;}else{cz+=sz;tz+=tdz;}}
+ return true;}

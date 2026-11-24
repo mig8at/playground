@@ -242,4 +242,12 @@ export const visiblesAdentro=(bp,lote,nivel,cam,abiertas=null,margen=VISIBLES_CA
 // en planta—. Con la vertical de 72° y la pantalla 16:9, el margen de 35° alcanza hasta unos 50° de inclinación; desde PICADA.grados se
 // mira alrededor (margen 180°): el horizonte sigue tapando lo que esconden los edificios, y el motor descarta lo que no entra en el cuadro.
 export const PICADA={grados:25};
-export const margenPicada=(pitch,margen=VISIBLES_CALLE.margen)=>Math.abs(pitch||0)*180/Math.PI>PICADA.grados?180:margen;
+// (LA CUENTA EXACTA —2026-11-24, Miguel con la mesa: «en dron está cargando los edificios de la parte trasera, eso no debería pasar»; desde 25°
+// se miraba alrededor y a −35° entraba toda la espalda—): un rayo del cuadro (x, y, −1) —x hasta tan(lado), y hasta tan(alto)— inclinado
+// `pitch` va hacia adelante, en planta, cos p − y·sen p. Lo más de lado que llega el cuadro es atan(tan(lado) / (cos p − tan(alto)·|sen p|));
+// si eso adelante llega a cero, el cuadro ve lo de detrás (o justo abajo) y se mira alrededor. Devuelve el margen —en grados— que hay que
+// sumar a la apertura de lado para cubrir eso, más el margen de siempre.
+export function margenCamara(pitch,fov=72,aspect=16/9,margen=VISIBLES_CALLE.margen){const p=Math.abs(pitch||0),tv=Math.tan(fov*Math.PI/360),th=tv*aspect,f=Math.cos(p)-tv*Math.sin(p);
+ if(f<=.02)return 180;const lado=Math.atan(th/f)*180/Math.PI,hf=Math.atan(th)*180/Math.PI;return Math.min(180,lado-hf+margen);}
+// (la de antes, por umbral: queda por compatibilidad —todo pasa por margenCamara—)
+export const margenPicada=(pitch,margen=VISIBLES_CALLE.margen)=>margenCamara(pitch,72,16/9,margen);

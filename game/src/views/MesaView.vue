@@ -11,10 +11,10 @@ import {useRoute} from 'vue-router';
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {planoDe} from '../lib/mapasGuardados.js';
-import {visiblesCalleExacta,alturasDe,VISIBLES_CALLE,margenPicada,PICADA} from '../engine/visibles.js';
+import {visiblesCalleExacta,alturasDe,VISIBLES_CALLE,margenCamara} from '../engine/visibles.js';
 import {CELL} from '../engine/blueprint.js';
 import {ALTURA} from '../engine/medidas.js';
-import {verdadDesde,verdadEnCono,verdadDesdeAdentro,aberturasDePiso} from '../engine/verdad-visibles.js';
+import {verdadDesde,verdadEnCono,verdadDesdeAdentro,aberturasDePiso,seVePunto} from '../engine/verdad-visibles.js';
 import {visiblesAdentro} from '../engine/visibles.js';
 
 const route=useRoute(),seed=Math.max(1,Number(route.query.ciudad)||1),team=Math.max(2,Number(route.query.jugadores)||3);
@@ -27,7 +27,7 @@ watch(inclinacion,g=>{cam.pitch=g*Math.PI/180;});
 const cifras=reactive({ve:0,margen:0,total:0,ms:0,verdad:0,faltan:0,sobran:0});
 // (LA VERDAD —engine/verdad-visibles.js, la misma del cubo de pruebas—: lo que de verdad se ve desde la lámpara, por líneas; se compara
 // con lo que el juego dibuja: lo que falta, en rojo —sería un hueco—; lo que sobra, con las aristas naranjas —se dibuja sin verse—)
-const verVerdad=ref(true),verOjo=ref(true),ojoMarco=ref({w:0,h:0});let verdadCache=null;
+const andando=ref(true),verVerdad=ref(true),verOjo=ref(true),ojoMarco=ref({w:0,h:0});let verdadCache=null;
 // ADENTRO DE UNA CAJA (2026-11-24, Miguel: «la observación desde dentro de una caja con orificios —puertas o ventanas—… girar la cámara por
 // dentro y ver cómo se activan otras cajas por fuera al salir el haz de luz por las ventanas»): clic en una cajita y la lámpara entra a ese
 // edificio, en el piso elegido. La caja se vuelve hueca: sus paredes con los huecos de las ventanas de ese piso (y las puertas de calle en la
@@ -80,10 +80,10 @@ function armar(){const W=A.W*CELL,H=A.H*CELL,cx=W/2,cz=H/2;
 
 function calcular(){const c={x:cam.x,y:cam.ojo,z:cam.z,yaw:cam.yaw,fov:cam.fov,aspect:cam.aspect},t0=performance.now();
  if(dentro.value){calcularAdentro();ponerLampara();return;}
- const mg=margenPicada(cam.pitch,cam.margen);vista=visiblesCalleExacta(bp,c,mg,cam.alcance,{traza:true});cifras.ms=performance.now()-t0;soloCono=visiblesCalleExacta(bp,c,0,cam.alcance,{traza:true});
+ const mg=margenCamara(cam.pitch,cam.fov,cam.aspect,cam.margen);vista=visiblesCalleExacta(bp,c,mg,cam.alcance,{traza:true});cifras.ms=performance.now()-t0;soloCono=visiblesCalleExacta(bp,c,0,cam.alcance,{traza:true});
  // (lo que ve el usuario: lo de la lista que entra en el cuadro de la cámara —su pirámide en 3D, con la inclinación—)
  ponerLampara();const enCuadro=cuadroDeCamara(),veSet=new Set([...vista.lotes].filter(enCuadro));soloCono={lotes:veSet,traza:soloCono.traza};
- const ids=new Set(cajas.map(k=>k.id));cifras.total=ids.size;cifras.ve=[...ids].filter(i=>veSet.has(i)).length;cifras.margen=[...ids].filter(i=>vista.lotes.has(i)&&!veSet.has(i)).length;cifras.picada=mg===180;
+ const ids=new Set(cajas.map(k=>k.id));cifras.total=ids.size;cifras.ve=[...ids].filter(i=>veSet.has(i)).length;cifras.margen=[...ids].filter(i=>vista.lotes.has(i)&&!veSet.has(i)).length;cifras.picada=mg>=180;cifras.margenReal=Math.round(mg);
  // (la verdad, una vez por lugar y altura de la lámpara; después, sólo el cono)
  const clave=cam.x+','+cam.z+','+cam.ojo;if(!verdadCache||verdadCache.clave!==clave)verdadCache={clave,vis:verdadDesde(A,cam.x,cam.z,cam.ojo,{alcance:cam.alcance})};
  const base=Math.atan2(-Math.cos(cam.yaw),-Math.sin(cam.yaw)),hfr=Math.atan(Math.tan(cam.fov*Math.PI/360)*cam.aspect),T=verdadEnCono(verdadCache.vis,base,Math.min(Math.PI,hfr+mg*Math.PI/180));
@@ -101,7 +101,7 @@ function ponerLampara(){
  const L=60;cono.position.set(cam.x,cam.ojo,cam.z);cono.rotation.set(cam.pitch,cam.yaw,0,'YXZ');cono.scale.set(th*L,tv*L,L);cono.visible=!dentro.value;ponerHaces(th,tv);
  ojo.fov=cam.fov;ojo.aspect=cam.aspect;ojo.far=cam.alcance;ojo.position.set(cam.x,cam.ojo,cam.z);ojo.rotation.set(cam.pitch,cam.yaw,0,'YXZ');ojo.updateProjectionMatrix();
  marcaCam.position.set(cam.x,0,cam.z);const palo=marcaCam.getObjectByName('palo');palo.scale.y=cam.ojo;palo.position.y=cam.ojo/2;marcaCam.children[0].position.y=cam.ojo;
- dibujarMini();}
+ dibujarMini();estadoObjetos();}
 
 const MURO={grueso:.2,color:'#d9cfc1'},matMuro=new THREE.MeshStandardMaterial({color:MURO.color,roughness:.9}),matPiso=new THREE.MeshStandardMaterial({color:'#8a7d6c',roughness:1}),
  matTecho=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false}),/* (no se ve —se mira desde arriba— pero tapa la luz: proyecta sombra) */
@@ -136,7 +136,7 @@ function calcularAdentro(){const {lote,nivel}=dentro.value,L=bp.lots.find(l=>l.i
  const base=Math.atan2(-Math.cos(cam.yaw),-Math.sin(cam.yaw)),hfr=Math.atan(Math.tan(cam.fov*Math.PI/360)*cam.aspect),T=verdadEnCono(verdadAdentro.vis,base,Math.min(Math.PI,hfr+cam.margen*Math.PI/180));T.delete(lote);
  const enCono=Lt=>(Lt.parts||[]).some(p=>{let a=Math.atan2(p.y+p.h/2-cam.z,p.x+p.w/2-cam.x)-base;a-=Math.round(a/(2*Math.PI))*2*Math.PI;return Math.abs(a)<=hfr;});
  const ve=new Set(),ids=new Set(cajas.map(k=>k.id));for(const id of D.lotes)if(id!==lote&&enCono(bp.lots.find(l=>l.id===id)))ve.add(id);
- vista={lotes:D.lotes};soloCono={lotes:ve};cifras.total=ids.size-1;cifras.ve=ve.size;cifras.margen=[...D.lotes].filter(i=>i!==lote&&!ve.has(i)).length;
+ vista={lotes:D.lotes,celdas:D.celdas,fuera:D.fuera};soloCono={lotes:ve};cifras.total=ids.size-1;cifras.ve=ve.size;cifras.margen=[...D.lotes].filter(i=>i!==lote&&!ve.has(i)).length;
  cifras.verdad=T.size;cifras.faltan=[...T].filter(i=>!D.lotes.has(i)).length;cifras.sobran=[...D.lotes].filter(i=>i!==lote&&!T.has(i)).length;
  for(const k of cajas){if(k.id===lote){k.s.visible=k.ar.visible=k.so.visible=false;continue;}const v1=ve.has(k.id),mg=!v1&&D.lotes.has(k.id),falta=verVerdad.value&&T.has(k.id)&&!D.lotes.has(k.id);
   k.s.visible=v1||mg||falta;k.s.material=falta?M.falta:v1?M.ve:M.mg;k.ar.visible=!(v1||mg||falta);k.so.visible=verVerdad.value&&(v1||mg)&&!T.has(k.id);}}
@@ -158,6 +158,53 @@ function ponerHaces(th,tv){if(!haces)return;for(const o of [...haces.children]){
   const v=[...cerca.flat(),...lejos.flat()],g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setIndex([0,1,5,0,5,4,1,2,6,1,6,5,2,3,7,2,7,6,3,0,4,3,4,7]);
   const m=new THREE.Mesh(g,matHaz);m.layers.set(AYUDA);haces.add(m);
   const b=new THREE.BufferGeometry();b.setAttribute('position',new THREE.Float32BufferAttribute([0,4,1,5,2,6,3,7,4,5,5,6,6,7,7,4].flatMap(i=>v.slice(i*3,i*3+3)),3));const ln=new THREE.LineSegments(b,matHazBorde);ln.layers.set(AYUDA);haces.add(ln);}}
+
+// LO CHICO (2026-11-24, Miguel: «simular los carros, las personas, como cuadritos pequeños que se van moviendo, y los árboles, los semáforos…
+// como simplemente cubos, y ver que eso también lo omita, para no cargarlo»): árboles y palmeras (plano: vegetación), faroles, semáforos y
+// mobiliario (plano: equipamiento), y carros y gente que andan por las calles. La regla del juego para lo chico es la de las plantas y el
+// equipamiento (plano3d setCeldas): se dibuja lo que cae en una casilla que el cálculo ve —V.celdas, con su margen—. La verdad, por objeto:
+// que su punta entre en el cuadro de la cámara y la línea desde la lámpara llegue sin chocar con un edificio (seVePunto). Los colores: el
+// suyo si se dibuja; apagado si no; rojo si se ve y no se dibujaría.
+const GRUPOS={arboles:'Árboles',postes:'Postes y semáforos',mobiliario:'Mobiliario',carros:'Carros',personas:'Personas'};
+const objCifras=reactive(Object.fromEntries(Object.keys(GRUPOS).map(k=>[k,{n:0,dib:0,ve:0,faltan:0,sobran:0}])));
+const CAT={arbol:{g:'arboles',c:'#4f9a46',m:[1.6,6,1.6]},palmera:{g:'arboles',c:'#7cbf4a',m:[1,8,1]},farol:{g:'postes',c:'#ffd27a',m:[.35,6,.35]},semaforo:{g:'postes',c:'#ff5a3d',m:[.45,4,.45]},
+ banca:{g:'mobiliario',c:'#b08a5a',m:[1.6,.6,.6]},papelera:{g:'mobiliario',c:'#9aa3ad',m:[.5,1,.5]},hidrante:{g:'mobiliario',c:'#e04848',m:[.4,.8,.4]},parada:{g:'mobiliario',c:'#6fa3e0',m:[3,2.6,1.4]},
+ carro:{g:'carros',c:'#e8e2d0',m:[1.8,1.5,4.2]},persona:{g:'personas',c:'#f4f1ea',m:[.55,1.8,.55]}};
+let objetos=[],mallasObj=new Map(),moviles=[];const _o=new THREE.Object3D(),_col=new THREE.Color(),APAGADO=new THREE.Color('#3a3f46'),ROJO=new THREE.Color('#ff2a2a');
+function armarObjetos(){objetos=[];
+ for(const t of bp.vegetacion?.arboles||[])objetos.push({cat:'arbol',x:t.x,z:t.z,h:Math.max(4,Math.min(9,(t.r||3)*1.8))});
+ for(const t of bp.vegetacion?.palmeras||[])objetos.push({cat:'palmera',x:t.x,z:t.z,h:8});
+ for(const e of bp.equipamiento||[])if(CAT[e.tipo])objetos.push({cat:e.tipo,x:e.x,z:e.z,h:CAT[e.tipo].m[1],ry:e.hacia||0});
+ // (los carros, por las calles y avenidas: de centro a centro de casilla, y en cada cruce, a donde se pueda —sin devolverse si hay otra—)
+ const {W,H}=A,kind=bp.map.kind,calle=(cx,cz)=>cx>=0&&cz>=0&&cx<W&&cz<H&&(kind[cz*W+cx]===0||kind[cz*W+cx]===1)&&A.lote[cz*W+cx]<0,libres=[];
+ for(let cz=0;cz<H;cz++)for(let cx=0;cx<W;cx++)if(calle(cx,cz))libres.push([cx,cz]);
+ let sem=7;const rnd=()=>((sem=(sem*9301+49297)%233280)/233280);
+ moviles=[];for(let i=0;i<60&&libres.length;i++){const [cx,cz]=libres[Math.floor(rnd()*libres.length)];moviles.push({cat:'carro',cx,cz,dx:0,dz:0,t:1,vel:7+rnd()*5,x:(cx+.5)*CELL,z:(cz+.5)*CELL,h:1.5,calle});}
+ for(let i=0;i<140&&libres.length;i++){const [cx,cz]=libres[Math.floor(rnd()*libres.length)];moviles.push({cat:'persona',cx,cz,dx:0,dz:0,t:1,vel:1.2+rnd()*.6,ox:(rnd()-.5)*4.4,oz:(rnd()-.5)*4.4,x:(cx+.5)*CELL,z:(cz+.5)*CELL,h:1.8,calle});}
+ objetos.push(...moviles);
+ // (una malla por categoría, con un color por instancia)
+ for(const m of mallasObj.values())scene.remove(m);mallasObj=new Map();
+ for(const [cat,def] of Object.entries(CAT)){const lista=objetos.filter(o=>o.cat===cat);if(!lista.length)continue;const g=new THREE.BoxGeometry(...def.m);g.translate(0,def.m[1]/2,0);
+  const im=new THREE.InstancedMesh(g,new THREE.MeshStandardMaterial({roughness:.8}),lista.length);im.castShadow=im.receiveShadow=true;im.frustumCulled=false;lista.forEach((o,j)=>{o.im=im;o.j=j;});mallasObj.set(cat,im);scene.add(im);}
+ for(const o of objetos)ponerObjeto(o);for(const im of mallasObj.values()){im.instanceMatrix.needsUpdate=true;}}
+function ponerObjeto(o){_o.position.set(o.x,0,o.z);_o.rotation.set(0,o.cat==='carro'?Math.atan2(o.dx,o.dz):o.ry||0,0);_o.updateMatrix();o.im.setMatrixAt(o.j,_o.matrix);}
+// (el estado de cada objeto con lo que el juego dibuja ahora —V.celdas— y la verdad desde la lámpara)
+function estadoObjetos(lista=objetos){if(!vista||!objetos.length)return;const celdas=vista.celdas,W=A.W,c=cam;ojo.updateMatrixWorld();_fr.setFromProjectionMatrix(_pm.multiplyMatrices(ojo.projectionMatrix,ojo.matrixWorldInverse));
+ const propio=dentro.value?.lote??-1,P=new THREE.Vector3();
+ for(const o of lista){const cx=Math.floor(o.x/CELL),cz=Math.floor(o.z/CELL),i=cz*W+cx,enGrilla=cx>=0&&cz>=0&&cx<W&&cz<A.H,dib=enGrilla?(!celdas||celdas.has(i)):(vista.fuera?vista.fuera(o.x,o.z,o.h):true);/* (afuera de la grilla —el monte, la playa—, como el juego: la función de lo de afuera) */
+  const enCuadro=Math.hypot(o.x-c.x,o.z-c.z)<=c.alcance&&(_fr.containsPoint(P.set(o.x,o.h,o.z))||_fr.containsPoint(P.set(o.x,o.h*.3,o.z)));/* (hasta el alcance —la niebla—, como el juego) */
+  // (desde adentro, la verdad del objeto pide además salir por una abertura: se aproxima con lo que la verdad desde adentro ve —su casilla vista—)
+  const ve=enCuadro&&(dentro.value?dib&&seVePunto(A,c.x,c.z,c.ojo,o.x,o.z,o.h,propio):seVePunto(A,c.x,c.z,c.ojo,o.x,o.z,o.h));
+  o.dib=dib;o.ve=ve;o.im.setColorAt(o.j,ve&&!dib?ROJO:dib?_col.set(CAT[o.cat].c):APAGADO);}
+ for(const im of mallasObj.values())if(im.instanceColor)im.instanceColor.needsUpdate=true;
+ for(const g of Object.keys(GRUPOS)){const L=objetos.filter(o=>CAT[o.cat].g===g),k=objCifras[g];k.n=L.length;k.dib=L.filter(o=>o.dib).length;k.ve=L.filter(o=>o.ve).length;k.faltan=L.filter(o=>o.ve&&!o.dib).length;k.sobran=L.filter(o=>o.dib&&!o.ve).length;}}
+// (andar: los carros de casilla en casilla por la calle; la gente igual, más despacio y corrida de su centro)
+let relojObj=0;
+function andar(dt){if(!moviles.length)return;for(const o of moviles){o.t+=dt*o.vel/CELL;
+  if(o.t>=1){o.t-=1;o.cx+=o.dx;o.cz+=o.dz;const ops=[[1,0],[-1,0],[0,1],[0,-1]].filter(([a,b])=>o.calle(o.cx+a,o.cz+b));let sig=ops.filter(([a,b])=>!(a===-o.dx&&b===-o.dz));if(!sig.length)sig=ops;if(!sig.length){o.dx=o.dz=0;}else{const [a,b]=sig[Math.floor(Math.random()*sig.length)];o.dx=a;o.dz=b;}}
+  o.x=(o.cx+.5+o.dx*o.t)*CELL+(o.ox||0);o.z=(o.cz+.5+o.dz*o.t)*CELL+(o.oz||0);ponerObjeto(o);}
+ for(const im of mallasObj.values())im.instanceMatrix.needsUpdate=true;
+ if((relojObj-=dt)<=0){relojObj=.15;estadoObjetos(moviles);for(const g of ['carros','personas']){const L=moviles.filter(o=>CAT[o.cat].g===g),k=objCifras[g];k.n=L.length;k.dib=L.filter(o=>o.dib).length;k.ve=L.filter(o=>o.ve).length;k.faltan=L.filter(o=>o.ve&&!o.dib).length;k.sobran=L.filter(o=>o.dib&&!o.ve).length;}}}
 
 // EL MINIMAPA: la linterna en 2D
 function dibujarMini(){const c=mini.value;if(!c||!A)return;const dpr=Math.min(2,window.devicePixelRatio||1),Wc=c.clientWidth,Hc=c.clientHeight;if(c.width!==Math.round(Wc*dpr)){c.width=Math.round(Wc*dpr);c.height=Math.round(Hc*dpr);}
@@ -183,7 +230,7 @@ function arriba(e){if(!bajo||Math.hypot(e.clientX-bajo.x,e.clientY-bajo.y)>4){ba
  const cx=Math.floor(p.x/CELL),cz=Math.floor(p.z/CELL);if(cx<0||cz<0||cx>=A.W||cz>=A.H||A.lote[cz*A.W+cx]>=0)return;cam.x=p.x;cam.z=p.z;calcular();}
 function girar(d){cam.yaw+=d;calcular();}
 watch(()=>[cam.fov,cam.margen,cam.ojo,cam.pitch,verVerdad.value],()=>bp&&calcular());
-function bucle(){frame=requestAnimationFrame(bucle);controls?.update();const w=host.value.clientWidth,h=host.value.clientHeight;
+let ultimo=0;function bucle(t=0){frame=requestAnimationFrame(bucle);const dt=Math.min(.1,(t-ultimo)/1000||0);ultimo=t;if(andando.value)andar(dt);controls?.update();const w=host.value.clientWidth,h=host.value.clientHeight;
  renderer.setScissorTest(false);renderer.setViewport(0,0,w,h);renderer.render(scene,vista3d);
  // (la ventanita de abajo a la izquierda: lo que ve la cámara, a 16:9)
  if(ojo&&verOjo.value){const pw=Math.min(320,w*.42),ph=pw/cam.aspect,m=16;renderer.setScissorTest(true);renderer.setScissor(m,m,pw,ph);renderer.setViewport(m,m,pw,ph);renderer.setClearColor('#14171b');renderer.clear();renderer.render(scene,ojo);renderer.setScissorTest(false);
@@ -191,13 +238,13 @@ function bucle(){frame=requestAnimationFrame(bucle);controls?.update();const w=h
 function medir(){const w=host.value.clientWidth,h=host.value.clientHeight;renderer.setSize(w,h);vista3d.aspect=w/h;vista3d.updateProjectionMatrix();dibujarMini();}
 onMounted(async()=>{renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;host.value.appendChild(renderer.domElement);
  renderer.domElement.addEventListener('pointerdown',abajo);renderer.domElement.addEventListener('pointerup',arriba);
- const r=await planoDe({seed,team,parks:true});bp=r.plano;A=alturasDe(bp);armar();
+ const r=await planoDe({seed,team,parks:true});bp=r.plano;A=alturasDe(bp);armar();armarObjetos();
  let best=null;for(let cz=0;cz<A.H;cz++)for(let cx=0;cx<A.W;cx++){if(A.lote[cz*A.W+cx]>=0)continue;const x=(cx+.5)*CELL,z=(cz+.5)*CELL,d=Math.hypot(x-A.W*CELL/2,z-A.H*CELL/2);if(!best||d<best.d)best={x,z,d};}
  Object.assign(cam,{x:best.x,z:best.z,yaw:0});
  // (una cámara desde la URL —el informe del cubo abre así cada punto—: x, z, rumbo en grados en el plano x-z —0: hacia +x, 90: hacia +z— y piso: 0 la calle, 1…8, 9 el dron)
  {const q=route.query;if(q.x!=null&&q.z!=null){cam.x=+q.x;cam.z=+q.z;}if(q.rumbo!=null){const b=+q.rumbo*Math.PI/180;cam.yaw=Math.atan2(-Math.cos(b),-Math.sin(b));}if(q.piso!=null)piso.value=Math.max(0,Math.min(PISOS_MAX+DRONES.length,+q.piso));
   /* (y la vista, sobre la lámpara) */if(q.x!=null){controls.target.set(cam.x,0,cam.z);vista3d.position.set(cam.x-70,110,cam.z+100);controls.update();}}estado.value='';medir();calcular();bucle();ro=new ResizeObserver(medir);ro.observe(host.value);
- if(import.meta.env.DEV)window.__mesa={cam,cifras,calcular,piso,inclinacion,verVerdad,entrar,salir,todas,alternar,dentro};});
+ if(import.meta.env.DEV)window.__mesa={objCifras,cam,cifras,calcular,piso,inclinacion,verVerdad,entrar,salir,todas,alternar,dentro};});
 onBeforeUnmount(()=>{cancelAnimationFrame(frame);ro?.disconnect();controls?.dispose();renderer?.dispose();});
 </script>
 
@@ -212,7 +259,7 @@ onBeforeUnmount(()=>{cancelAnimationFrame(frame);ro?.disconnect();controls?.disp
    <label>Apertura <b>{{ Math.round(cam.fov) }}°</b> (de lado, {{ Math.round(2*Math.atan(Math.tan(cam.fov*Math.PI/360)*cam.aspect)*180/Math.PI) }}°)<input type="range" min="20" max="120" step="1" v-model.number="cam.fov"></label>
    <label>Margen a cada lado <b>{{ cam.margen }}°</b><input type="range" min="0" max="90" step="1" v-model.number="cam.margen"></label>
    <label>Altura de la lámpara <b>{{ dentro?'adentro, piso '+dentro.nivel:piso===0?'en la calle':piso>PISOS_MAX?'dron a '+cam.ojo+' m':'desde el piso '+piso }}</b> ({{ cam.ojo.toFixed(1) }} m)<input type="range" min="0" :max="PISOS_MAX+DRONES.length" step="1" v-model.number="piso"></label>
-   <label>Inclinación <b>{{ inclinacion }}°</b><template v-if="cifras.picada"> · picada: el cálculo mira alrededor</template><input type="range" min="-85" max="15" step="1" v-model.number="inclinacion"></label>
+   <label>Inclinación <b>{{ inclinacion }}°</b><template v-if="cifras.picada"> · el cuadro ve lo de atrás: el cálculo mira alrededor</template><template v-else-if="cifras.margenReal>cam.margen+2"> · el cuadro abre de lado: margen {{ cifras.margenReal }}°</template><input type="range" min="-85" max="15" step="1" v-model.number="inclinacion"></label>
    <ul class="leyenda">
     <li><i class="sw ve"></i><b>{{ cifras.ve }}</b> que ve el usuario</li>
     <li><i class="sw mg"></i><b>{{ cifras.margen }}</b> sólo por el margen</li>
@@ -229,6 +276,9 @@ onBeforeUnmount(()=>{cancelAnimationFrame(frame);ro?.disconnect();controls?.disp
     <li><i class="sw fa"></i><b>{{ cifras.faltan }}</b> faltan: se ven y no se dibujarían</li>
     <li><i class="sw so"></i><b>{{ cifras.sobran }}</b> sobran: se dibujan sin verse</li>
    </ul>
+   <label class="chk"><input type="checkbox" v-model="andando"> Carros y gente andando</label>
+   <table class="objs"><thead><tr><th></th><th>dibuja</th><th>ve</th><th>faltan</th><th>sobran</th></tr></thead><tbody>
+    <tr v-for="(t,g) in GRUPOS" :key="g"><td>{{ t }} <small>({{ objCifras[g].n }})</small></td><td>{{ objCifras[g].dib }}</td><td>{{ objCifras[g].ve }}</td><td :class="{mal:objCifras[g].faltan}">{{ objCifras[g].faltan }}</td><td>{{ objCifras[g].sobran }}</td></tr></tbody></table>
    <p class="pie">Se dibuja el {{ cifras.total?Math.round(100*(cifras.ve+cifras.margen)/cifras.total):0 }} % · cálculo {{ cifras.ms.toFixed(1) }} ms</p>
   </aside>
   <canvas ref="mini" class="mini" aria-label="El minimapa: la linterna en 2D"></canvas>
@@ -246,6 +296,7 @@ label{display:block;margin:10px 0;font-size:13px;color:#cfc8b8}label b{color:#ff
 .leyenda{list-style:none;padding:0;margin:12px 0 6px;display:grid;gap:6px;font-size:13px}.leyenda li{display:flex;gap:8px;align-items:center}
 .sw{width:14px;height:14px;border-radius:4px;flex:none}.sw.ve{background:#f0b446}.sw.mg{background:#6fa3e0}.sw.no{border:2px dotted #8d96a3}
 .pie{margin:6px 0 0;color:#8e887c;font-size:12px}
+.objs{width:100%;border-collapse:collapse;font-size:12px;margin:8px 0}.objs th{font-weight:600;color:#a9a294;text-align:right;padding:2px 4px}.objs th:first-child{text-align:left}.objs td{text-align:right;padding:2px 4px;border-top:1px solid rgba(255,255,255,.06)}.objs td:first-child{text-align:left}.objs td.mal{color:#ff5a5a;font-weight:700}.objs small{color:#8e887c}
 .dentro{margin:10px 0;padding:10px;border-radius:10px;background:rgba(127,209,168,.12);font-size:13px}.dentro small{display:block;margin-top:6px;color:#a9a294}.botones{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.botones button{border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;border-radius:7px;padding:4px 9px;font:600 12px system-ui;cursor:pointer}
 .chk{display:flex;gap:8px;align-items:center}.chk input{accent-color:#ffb547}.sw.vd{background:linear-gradient(90deg,#f0b446 50%,#6fa3e0 50%)}.sw.fa{background:#ff3b3b}.sw.so{border:2px solid #ff8a3d}
 .ojo-marco{position:absolute;left:16px;bottom:16px;border-radius:6px;box-shadow:0 0 0 2px rgba(255,210,122,.6),0 8px 24px rgba(0,0,0,.5);pointer-events:none}.ojo-marco span{position:absolute;left:8px;top:6px;font:600 11px system-ui;color:#ffe2a6;text-shadow:0 1px 2px #000}
