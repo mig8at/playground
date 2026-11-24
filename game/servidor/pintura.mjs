@@ -19,6 +19,7 @@ import {mkdirSync} from 'node:fs';
 import path from 'node:path';
 import {deTexto,GRAFITI} from '../src/engine/grafiti.js';
 import {validarDiseno,protegido,protegidoHasta,RESERVA,DISENO} from '../src/engine/murales.js';
+import {plantaDe,validarDivisiones,paredesDeDivisiones} from '../src/engine/divisiones.js';
 
 // (píxeles por lado de una pared, letras del texto, paredes por pedido y bytes del pedido. Una conciliación va en UN pedido
 // —mudar y apartar son todo o nada— y la ciudad más grande tiene 26.764 paredes pintables: con 2.000 por pedido, la de 720 m
@@ -41,7 +42,8 @@ export function abrir(ruta,{plano=null}={}){if(ruta!==':memory:')mkdirSync(path.
   CREATE INDEX IF NOT EXISTS diseno_ciudad ON diseno(ciudad,estado);
   CREATE TABLE IF NOT EXISTS borrador(diseno INTEGER NOT NULL,numero TEXT NOT NULL,huella TEXT NOT NULL,cols INTEGER NOT NULL,rows INTEGER NOT NULL,datos TEXT NOT NULL,PRIMARY KEY(diseno,numero)) WITHOUT ROWID;
   CREATE TABLE IF NOT EXISTS reserva(ciudad TEXT NOT NULL,numero TEXT NOT NULL,usuario TEXT NOT NULL,diseno INTEGER NOT NULL,vence TEXT NOT NULL,PRIMARY KEY(ciudad,numero)) WITHOUT ROWID;
-  CREATE TABLE IF NOT EXISTS voto(diseno INTEGER NOT NULL,usuario TEXT NOT NULL,valor INTEGER NOT NULL,PRIMARY KEY(diseno,usuario)) WITHOUT ROWID;`);
+  CREATE TABLE IF NOT EXISTS voto(diseno INTEGER NOT NULL,usuario TEXT NOT NULL,valor INTEGER NOT NULL,PRIMARY KEY(diseno,usuario)) WITHOUT ROWID;
+  CREATE TABLE IF NOT EXISTS division(ciudad TEXT NOT NULL,lote INTEGER NOT NULL,nivel INTEGER NOT NULL,unidad INTEGER NOT NULL,usuario TEXT NOT NULL,datos TEXT NOT NULL,prefijo TEXT NOT NULL,y0 REAL NOT NULL,actualizada TEXT NOT NULL,PRIMARY KEY(ciudad,lote,nivel,unidad)) WITHOUT ROWID;`);
  // (la pared publicada sabe de qué diseño es y en qué versión va: un borrador hecho sobre otra versión no se publica encima)
  for(const c of ['diseno INTEGER','version INTEGER NOT NULL DEFAULT 0'])try{db.exec('ALTER TABLE pared ADD COLUMN '+c);}catch{}
  const q={ciudad:db.prepare('SELECT version,paredes,actualizada FROM ciudad WHERE clave=?'),paredes:db.prepare('SELECT numero,huella,cols,rows,datos FROM pared WHERE ciudad=?'),una:db.prepare('SELECT numero,huella,cols,rows,datos FROM pared WHERE ciudad=? AND numero=?'),
@@ -86,10 +88,12 @@ function murales(db,q,plano,pixeles){
   publica:db.prepare('INSERT INTO pared(ciudad,numero,huella,cols,rows,datos,pixeles,actualizada,diseno,version) VALUES(?,?,?,?,?,?,?,?,?,1) ON CONFLICT(ciudad,numero) DO UPDATE SET huella=excluded.huella,cols=excluded.cols,rows=excluded.rows,datos=excluded.datos,pixeles=excluded.pixeles,actualizada=excluded.actualizada,diseno=excluded.diseno,version=pared.version+1'),
   estado:db.prepare('UPDATE diseno SET estado=?,publicado=? WHERE id=?'),titulo:db.prepare('UPDATE diseno SET titulo=? WHERE id=?'),paredesDe:db.prepare('UPDATE diseno SET paredes=? WHERE id=?'),
   voto:db.prepare('SELECT valor FROM voto WHERE diseno=? AND usuario=?'),voto_pone:db.prepare('INSERT INTO voto(diseno,usuario,valor) VALUES(?,?,?) ON CONFLICT(diseno,usuario) DO UPDATE SET valor=excluded.valor'),
-  voto_quita:db.prepare('DELETE FROM voto WHERE diseno=? AND usuario=?'),cuenta:db.prepare('SELECT SUM(valor>0) l,SUM(valor<0) d FROM voto WHERE diseno=?'),votos:db.prepare('UPDATE diseno SET likes=?,dislikes=? WHERE id=?')};
+  voto_quita:db.prepare('DELETE FROM voto WHERE diseno=? AND usuario=?'),divs:db.prepare('SELECT * FROM division WHERE ciudad=?'),div_pone:db.prepare('INSERT INTO division(ciudad,lote,nivel,unidad,usuario,datos,prefijo,y0,actualizada) VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(ciudad,lote,nivel,unidad) DO UPDATE SET usuario=excluded.usuario,datos=excluded.datos,prefijo=excluded.prefijo,y0=excluded.y0,actualizada=excluded.actualizada'),div_quita:db.prepare('DELETE FROM division WHERE ciudad=? AND lote=? AND nivel=? AND unidad=?'),cuenta:db.prepare('SELECT SUM(valor>0) l,SUM(valor<0) d FROM voto WHERE diseno=?'),votos:db.prepare('UPDATE diseno SET likes=?,dislikes=? WHERE id=?')};
  const fila=d=>d&&{id:d.id,autor:d.autor,titulo:d.titulo,estado:d.estado,paredes:JSON.parse(d.paredes),privado:!!d.privado,publicado:d.publicado,likes:d.likes,dislikes:d.dislikes,creado:d.creado};
  const vence=ahora=>new Date(Date.parse(ahora)+RESERVA.minutos*60e3).toISOString();
- const delPlano=(ciudad,numeros)=>{const P=plano?.(ciudad);if(!P)return {razon:'El servidor no tiene el plano de esa ciudad.'};const ws=[];for(const n of numeros){const w=P.paredes.get(String(n));if(!w)return {razon:'La pared '+n+' no es pintable en esta ciudad.'};ws.push(w);}return {ws};};
+ // (las paredes de las divisiones que puso cada quien —engine/divisiones.js—: también se pintan)
+ const deDivisiones=ciudad=>{const m=new Map();for(const r of Q.divs.all(ciudad))for(const w of paredesDeDivisiones({lote:r.lote,nivel:r.nivel,unidad:r.unidad,prefijo:r.prefijo,y0:r.y0},JSON.parse(r.datos)))m.set(w.numero,w);return m;};
+ const delPlano=(ciudad,numeros)=>{const P=plano?.(ciudad);if(!P)return {razon:'El servidor no tiene el plano de esa ciudad.'};const D=deDivisiones(ciudad),ws=[];for(const n of numeros){const w=P.paredes.get(String(n))||D.get(String(n));if(!w)return {razon:'La pared '+n+' no es pintable en esta ciudad.'};ws.push(w);}return {ws};};
  const base=(o)=>{if(!ES.ciudad.test(String(o?.ciudad)))return 'Esa ciudad no es válida.';if(!ES_USUARIO.test(String(o?.usuario||'')))return 'Falta quién pinta.';return null;};
  // (¿puede este usuario tomar esta pared ahora? la reserva de otro que no venció, o lo publicado de otro que sigue protegido, lo impiden)
  const choque=(ciudad,numero,usuario,diseno,ahora,privado)=>{const r=Q.reserva.get(ciudad,numero);if(r&&r.vence>ahora&&r.usuario!==usuario&&r.diseno!==diseno)return {numero,razon:'reservada',usuario:r.usuario,hasta:r.vence};
@@ -127,12 +131,19 @@ function murales(db,q,plano,pixeles){
   votar(o){const mal=base(o);if(mal)return {ok:false,razon:mal};const d=fila(Q.diseno.get(o.diseno|0)),v=Number(o.valor);if(!d||d.estado!=='publicado')return {ok:false,razon:'Ese diseño no está publicado.'};
    if(d.autor===o.usuario)return {ok:false,razon:'No se vota lo propio.'};if(![1,-1,0].includes(v))return {ok:false,razon:'El voto es 1, -1 o 0.'};
    return tx(()=>{if(v)Q.voto_pone.run(d.id,o.usuario,v);else Q.voto_quita.run(d.id,o.usuario);const c=Q.cuenta.get(d.id);Q.votos.run(c.l|0,c.d|0,d.id);const n=fila(Q.diseno.get(d.id));return {ok:true,likes:n.likes,dislikes:n.dislikes,protegidoHasta:protegidoHasta(n)?.toISOString()||null};});},
+  // Las divisiones de un departamento (las reemplaza todas): {ciudad, usuario, lote, nivel, unidad, lista: [{x0, z0, x1, z1}]}. Se validan con su
+  // planta; el número y el piso de sus paredes salen del plano. (La compra vive en el navegador: todavía no se comprueba que sea el dueño)
+  divisiones(o,ahora=new Date().toISOString()){const mal=base(o);if(mal)return {ok:false,razon:mal};const P=plano?.(o.ciudad);if(!P?.bp)return {ok:false,razon:'El servidor no tiene el plano de esa ciudad.'};
+   const lote=o.lote|0,nivel=o.nivel|0,unidad=o.unidad|0,planta=plantaDe(P.bp.lots[lote],nivel,unidad);if(!planta.length)return {ok:false,razon:'Ese departamento no existe.'};
+   const e=validarDivisiones(planta,o.lista);if(e)return {ok:false,razon:e};let ref=null;for(const w of P.paredes.values())if(w.clase==='interior'&&w.lote===lote&&w.nivel===nivel&&w.unidad===unidad){ref=w;break;}if(!ref)return {ok:false,razon:'Ese departamento no tiene paredes.'};
+   if(!o.lista.length)Q.div_quita.run(o.ciudad,lote,nivel,unidad);else Q.div_pone.run(o.ciudad,lote,nivel,unidad,o.usuario,JSON.stringify(o.lista),ref.numero.slice(0,7),ref.y0,ahora);return {ok:true,divisiones:o.lista.length};},
   // Lo de los murales de una ciudad: los diseños publicados (con su protección), las reservas vigentes y, si se dice quién, sus borradores y sus votos.
   murales(clave,usuario=null,ahora=new Date().toISOString()){if(!ES.ciudad.test(String(clave)))return {error:'Esa ciudad no es válida.'};
    const disenos=Q.publicados.all(clave).map(fila).map(d=>({...d,protegidoHasta:protegidoHasta(d)?.toISOString()||null,miVoto:usuario?Q.voto.get(d.id,usuario)?.valor||0:0})),reservas={};
    for(const r of Q.reservas.all(clave,ahora))reservas[r.numero]={usuario:r.usuario,diseno:r.diseno,vence:r.vence};
    const mios=usuario&&ES_USUARIO.test(usuario)?Q.deMio.all(clave,usuario).map(fila).map(d=>({...d,borrador:Object.fromEntries(Q.bor.all(d.id).map(b=>[b.numero,{h:b.huella,cols:b.cols,rows:b.rows,t:b.datos}]))})):[];
-   return {ciudad:clave,disenos,reservas,mios};}};}
+   const divisiones=Q.divs.all(clave).map(r=>({lote:r.lote,nivel:r.nivel,unidad:r.unidad,lista:JSON.parse(r.datos),prefijo:r.prefijo,y0:r.y0,usuario:r.usuario}));
+   return {ciudad:clave,disenos,reservas,mios,divisiones};}};}
 
 // El pedido HTTP (lo usa el servidor de desarrollo, vite.config.js): GET /api/pintura?ciudad=1|3 · POST /api/pintura {ciudad, …}
 // (antes(ciudad): una promesa que deja listo el plano de esa ciudad —vite.config.js—, antes de una acción de los murales)
@@ -141,5 +152,5 @@ export function atender(base,{antes=null}={}){return (req,res,next)=>{const u=ne
  if(req.method==='GET'){const c=u.searchParams.get('ciudad'),r=base.leer(c);if(!r.error&&base.murales)Object.assign(r,{murales:base.murales(c,u.searchParams.get('usuario'))});return di(r.error?400:200,r);}
  if(req.method!=='POST')return di(405,{ok:false,razon:'Sólo GET y POST.'});
  let t='',pasa=false;req.on('data',d=>{t+=d;if(t.length>LIMITE.bytes){pasa=true;req.destroy();}});req.on('end',()=>{if(pasa)return;let o;try{o=JSON.parse(t);}catch{return di(400,{ok:false,razon:'El pedido no es JSON.'});}
-  const A=o?.accion,OP={crear:1,borrador:1,publicar:1,soltar:1,votar:1};if(A&&!OP[A])return di(400,{ok:false,razon:'Esa acción no existe.'});
+  const A=o?.accion,OP={crear:1,borrador:1,publicar:1,soltar:1,votar:1,divisiones:1};if(A&&!OP[A])return di(400,{ok:false,razon:'Esa acción no existe.'});
   Promise.resolve(A&&antes?antes(o?.ciudad):null).then(()=>{const r=A?base[A](o):base.guardar(o?.ciudad,o||{});di(r.ok?200:r.conflictos?409:400,r);}).catch(e=>di(500,{ok:false,razon:'No se pudo armar el plano: '+e.message}));});};}

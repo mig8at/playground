@@ -64,10 +64,10 @@ export function lienzoDeDiseno(bp,paredes){
 // rows}]. bp: el plano; paredes: las elegidas (de una fachada, validadas); pintado: lo publicado {numero: {cols, rows, t}}.
 export const DESPLIEGUE={separa:8};
 const NOMBRE_LADO={N:'norte',S:'sur',E:'este',W:'oeste'};
-export function lienzoDesplegado(bp,paredes,pintado={}){
+export function lienzoDesplegado(bp,paredes,pintado={},extra=[]){/* (extra: más paredes —las de las divisiones, engine/divisiones.js—) */
  if(paredes[0].casa!=null)return desplegarParedes(paredesDeCasa(bp.isla.casas[paredes[0].casa],paredes[0].casa),paredes,pintado);
  // (adentro: el departamento desarmado —todas sus paredes pintables, en el orden en que se ven al girar adentro—)
- if(paredes[0].clase==='interior'){const a=paredes[0],L=bp.lots.find(l=>l.id===a.lote),todas=paredesPintables(bp,L).filter(w=>w.clase==='interior'&&w.nivel===a.nivel&&(a.unidad!=null?w.unidad===a.unidad:w.cuarto===a.cuarto));return desplegarParedes(todas,paredes,pintado);}const L=bp.lots.find(l=>l.id===paredes[0].lote),elegidas=new Set(paredes.map(w=>w.numero));
+ if(paredes[0].clase==='interior'){const a=paredes[0],L=bp.lots.find(l=>l.id===a.lote),todas=paredesPintables(bp,L).filter(w=>w.clase==='interior'&&w.nivel===a.nivel&&(a.unidad!=null?w.unidad===a.unidad:w.cuarto===a.cuarto));return desplegarParedes([...todas,...extra.filter(w=>w.clase==='interior'&&w.lote===a.lote&&w.nivel===a.nivel&&w.unidad===a.unidad&&!todas.some(t=>t.numero===w.numero))],paredes,pintado);}const L=bp.lots.find(l=>l.id===paredes[0].lote),elegidas=new Set(paredes.map(w=>w.numero));
  const cx=(L.rect?.x??0)+(L.rect?.w??0)/2,cz=(L.rect?.y??0)+(L.rect?.h??0)/2;
  const caras=tramosDe(L).map(t=>{const F=fachadaPintable(bp,L,t.codigo),Z=lienzoDe(F),a=Math.atan2(F.c.x-cx,-(F.c.z-cz))*180/Math.PI;return {t,F,Z,orden:((-a)%360+360)%360};}).sort((a,b)=>a.orden-b.orden);
  const S=DESPLIEGUE.separa,rows=Math.max(...caras.map(c=>c.Z.rows)),cols=caras.reduce((n,c)=>n+c.Z.cols,0)+S*(caras.length-1);

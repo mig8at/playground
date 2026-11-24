@@ -14,6 +14,7 @@ import {validarDiseno,lienzoDeDiseno,lienzoDesplegado,partirDiseno,componerDisen
 import {vacio,aTexto,lienzoDe,huellaDePared} from '../../src/engine/grafiti.js';
 import {abrir} from '../../servidor/pintura.mjs';
 import {paredesDeCasas} from '../../src/engine/casas-muros.js';
+import {plantaDe,trazarDivision,validarDivisiones,paredesDeDivisiones} from '../../src/engine/divisiones.js';
 
 const N=+(process.argv[2]||1),S0=+(process.argv[3]||1);
 const fallas=new Map();const falla=(k,ej)=>{const f=fallas.get(k)||fallas.set(k,{n:0,ej:[]}).get(k);f.n++;if(f.ej.length<3)f.ej.push(ej);};
@@ -77,6 +78,14 @@ for(let s=S0;s<S0+N;s++){const bp=generateBlueprint({seed:s,team:3}),PC=paredesD
  const r4=B.crear({ciudad:clave,usuario:'beto',titulo:'Luna',paredes:[A[0]]},t(1));if(!r4.ok)falla('no dejó pintar encima de algo liberado por los votos',{ciudad:s,r:r4});
  else{B.borrador({ciudad:clave,usuario:'beto',diseno:r4.diseno,cambios:pinta(bp,[porN.get(A[0])],8)},t(1));const p4=B.publicar({ciudad:clave,usuario:'beto',diseno:r4.diseno},t(1));disenos++;
   const M=B.murales(clave),viejo=M.disenos.find(x=>x.id===r1.diseno);if(!p4.ok||!viejo||viejo.paredes.includes(A[0])||!viejo.paredes.includes(A[1]))falla('el diseño de antes no perdió sólo la pared pintada encima',{ciudad:s,viejo:viejo?.paredes});}
+ // (las divisiones —2026-11-24—: se trazan dentro del departamento, alineadas y en la grilla; el servidor las guarda y sus paredes se pintan)
+ {const u=P.find(w=>w.clase==='interior'&&w.unidad!=null),L=bp.lots.find(l=>l.id===u.lote),planta=plantaDe(L,u.nivel,u.unidad),r=planta.sort((a,b)=>b.w*b.h-a.w*a.h)[0];
+  const d=trazarDivision(planta,{x:r.x+.3,z:r.y+r.h/2+.07},{x:r.x+r.w-.3,z:r.y+r.h/2+.4});if(d.razon)falla('no se pudo trazar una división adentro',{ciudad:s,razon:d.razon});
+  else{if(d.z0!==d.z1)falla('la división no quedó alineada',{ciudad:s,d});if(!trazarDivision(planta,{x:-500,z:-500},{x:-490,z:-500}).razon)falla('dejó trazar una división fuera del departamento',{ciudad:s});
+   if(validarDivisiones(planta,[d]))falla('la división trazada no pasa la validación',{ciudad:s});if(!validarDivisiones(planta,[{...d,x0:d.x0+.07}]))falla('aceptó una división fuera de la grilla',{ciudad:s});
+   const B2=abrir(':memory:',{plano:c=>c===clave?{bp,paredes:porN}:null}),g=B2.divisiones({ciudad:clave,usuario:'ana',lote:u.lote,nivel:u.nivel,unidad:u.unidad,lista:[d]});if(!g.ok)falla('el servidor no guardó la división',{ciudad:s,g});
+   const md=B2.murales(clave).divisiones?.[0],pw=md&&paredesDeDivisiones(md,md.lista);if(!pw||pw.length!==2)falla('una división no da sus dos paredes',{ciudad:s});
+   else{const c=B2.crear({ciudad:clave,usuario:'ana',paredes:[pw[0].numero,u.numero]},t(0));if(!c.ok)falla('no deja pintar una pared de una división junto a otra del departamento',{ciudad:s,c});}B2.cerrar();}}
  // (adentro: sin protección; publicar dos veces seguidas la misma pared, de dos personas, se puede)
  const i1=B.crear({ciudad:clave,usuario:'ana',paredes:[dentro.numero]},t(2));B.borrador({ciudad:clave,usuario:'ana',diseno:i1.diseno,cambios:pinta(bp,[dentro],5)},t(2));B.publicar({ciudad:clave,usuario:'ana',diseno:i1.diseno},t(2));
  if(!B.crear({ciudad:clave,usuario:'beto',paredes:[dentro.numero]},t(2,1)).ok)falla('adentro quedó protegido',{ciudad:s});
