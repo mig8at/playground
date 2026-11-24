@@ -219,7 +219,12 @@ function barandaBarrotes(kit){if(kit.pieces[BARANDA])return;const B=BARANDA_MEDI
  const geo=mergeGeometries(g,false);for(const b of g)b.dispose();
  kit.pieces[BARANDA]={parts:[{mat:'MI_Trim_MetalConcrete',geo,color:new THREE.Color('#3a3d40')}]};}
 
-export function buildDowntown(kit,items,leaves=[],{cascarones=[]}={}){
+// capas (el estudio —DemoView—: 2026-11-24, Miguel: «que pueda quitar todos los pisos y escaleras y mirar sólo el cascarón»): cada pieza
+// va además por su capa —fachada, losas (pisos y techo) o escaleras— en mallas aparte, con el nombre `capa:<capa>`, para prenderlas y
+// apagarlas. En la ciudad no: serían más llamadas de dibujo.
+const capaDe=piece=>/^Floor_|^Roof_4x4$/.test(piece)?'losas':/Stair/i.test(piece)?'escaleras':'fachada';
+const matDe=k=>k.split('§')[0].split('@')[0].split('~')[0];
+export function buildDowntown(kit,items,leaves=[],{cascarones=[],capas=false}={}){
  for(const [n,pc] of Object.entries(kit.pieces||{}))if(/^Roof_SlateCornice_Window/.test(n))recortarBuhardilla(pc);
  if(kit.pieces)buhardillaModerna(kit);
  if(kit.pieces)barandaBarrotes(kit);
@@ -263,7 +268,7 @@ export function buildDowntown(kit,items,leaves=[],{cascarones=[]}={}){
    // —recortarBuhardilla— y queda de los dos lados, para que por dentro se vea su nicho con el marco)
    let k0=material(part.mat,part.color,tint,it.lit??-1,part.pared,it.tint?.textura);
    if(/^Roof_SlateCornice_(?!Window)/.test(it.piece)&&part.mat!=='MI_Roof_Slate'&&part.mat!=='MI_Glass'){const k1=k0+'|afuera';if(!mats.has(k1)){const m=mats.get(k0).clone();m.side=THREE.FrontSide;mats.set(k1,m);}k0=k1;}
-   const key=k0+(DOWNTOWN.zona?'@'+Math.floor(it.x/DOWNTOWN.zona)+','+Math.floor(it.z/DOWNTOWN.zona):'')+'§'+(it.lote??-1);(buckets.get(key)||buckets.set(key,[]).get(key)).push([part.geo,M]);}}
+   const key=k0+(capas?'~'+capaDe(it.piece):'')+(DOWNTOWN.zona?'@'+Math.floor(it.x/DOWNTOWN.zona)+','+Math.floor(it.z/DOWNTOWN.zona):'')+'§'+(it.lote??-1);(buckets.get(key)||buckets.set(key,[]).get(key)).push([part.geo,M]);}}
  // (el vidrio de las hojas de puerta, opaco como el de una ventana cerrada —2026-11-22, Miguel: «al igual que las puertas con
  // vidrio»—: cerrada, la puerta no deja ver adentro; abierta, se ve por el hueco, y eso lo cuenta el motor —engine/portales.js—)
  let vpM=null;const vidrioPuerta=()=>{if(!vpM){vpM=new THREE.MeshStandardMaterial({color:VIDRIO.cerrada[0],roughness:.35,metalness:0});vpM.userData.plano=true;own.push(vpM);}return vpM;};
@@ -295,11 +300,12 @@ export function buildDowntown(kit,items,leaves=[],{cascarones=[]}={}){
  // adentro (engine/visibles.js).
  // (el lote va después de §: la clave del material lleva colores con #)
  let triangles=0;const porMat=new Map(),piezas=[];
- for(const [key,list] of buckets){const geo0=bake(list);if(!geo0)continue;const t0f=performance.now(),geo=FUSIONAR.on?fusionarCoplanares(geo0):geo0;FUSIONAR.ms=(FUSIONAR.ms||0)+performance.now()-t0f;if(mats.get(key.split('§')[0].split('@')[0])?.userData.uvMundo)uvDelMundo(geo);triangles+=geo.index.count/3;const mk=key.split('§')[0],lote=+key.split('§')[1];(porMat.get(mk)||porMat.set(mk,[]).get(mk)).push({geo,lote});}// (la geometría se copia a la BatchedMesh: no se guarda)
- for(const [key,list] of porMat){const m=mats.get(key.split('@')[0]),nv=list.reduce((a,g)=>a+g.geo.attributes.position.count,0),ni=list.reduce((a,g)=>a+g.geo.index.count,0);
+ for(const [key,list] of buckets){const geo0=bake(list);if(!geo0)continue;const t0f=performance.now(),geo=FUSIONAR.on?fusionarCoplanares(geo0):geo0;FUSIONAR.ms=(FUSIONAR.ms||0)+performance.now()-t0f;if(mats.get(matDe(key))?.userData.uvMundo)uvDelMundo(geo);triangles+=geo.index.count/3;const mk=key.split('§')[0],lote=+key.split('§')[1];(porMat.get(mk)||porMat.set(mk,[]).get(mk)).push({geo,lote});}// (la geometría se copia a la BatchedMesh: no se guarda)
+ for(const [key,list] of porMat){const m=mats.get(matDe(key)),nv=list.reduce((a,g)=>a+g.geo.attributes.position.count,0),ni=list.reduce((a,g)=>a+g.geo.index.count,0);
   const bm=new THREE.BatchedMesh(list.length,nv,ni,m);bm.sortObjects=!!m.transparent;
   for(const {geo,lote} of list){const gid=bm.addGeometry(geo),iid=bm.addInstance(gid);piezas.push({bm,iid,lote});}
   // El contorno gris (edges3d.js) va sólo por dentro: paredes, pisos y cielos rasos interiores.
+  if(capas)bm.name='capa:'+(key.split('~')[1]||'fachada').split('@')[0];
   if(/^MI_Interior/.test(key))bm.userData.edges=true;bm.castShadow=!m.transparent;bm.receiveShadow=true;if(m.transparent)bm.renderOrder=1;group.add(bm);own.push(bm);}
  // LOS VIDRIOS DE LAS VENTANAS (2026-11-22, Miguel: «en vez de un paño aparte, que permite ver de costado el interior, sea la
  // misma ventana la que cambie de color a transparente u opaco… y el rojo podría ir directamente en el vidrio, como un cambio

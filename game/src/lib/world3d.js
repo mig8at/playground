@@ -460,7 +460,7 @@ export function buildWorld(map,{downtown=null,nature=null,furniture=null,vehicle
   // Las ventanas (town3d T.panios): cada una, con su clave lote:piso:ventana, sus vidrios —claves de downtown3d vidrios: el
   // vidrio mismo se pone opaco o transparente, sin paño aparte (2026-11-22, Miguel)— y su vano (caja, con la base abajo).
   for(const p of T.panios){const c=p.caja;p.centro=new THREE.Vector3(c.x,c.y+c.sy/2,c.z);p.eje=c.sx>=c.sz?'x':'z';p.k=p.cerrada?1:0;panios.set(p.key,p);for(const g of p.vidrios)(vidrioDe.get(g)||vidrioDe.set(g,[]).get(g)).push(p);}
-  WORLD_TIMES.lap('unir');lotPlaques=T.plaques;cascarones_=T.cascarones||[];town=buildDowntown(downtown,T.items,T.leaves,{cascarones:T.cascarones});group.add(town.group);
+  WORLD_TIMES.lap('unir');lotPlaques=T.plaques;cascarones_=T.cascarones||[];town=buildDowntown(downtown,T.items,T.leaves,{cascarones:T.cascarones,capas:!!solo});group.add(town.group);
   // (las escaleras de azotea se apagan con los lotes que no se ven —engine/visibles.js, desde la calle o desde adentro—: 2026-11-24,
   // medido desde la calle, 3 a 12 mil triángulos por cuadro de escaleras de edificios tapados por la primera fila de fachadas)
   if(escAzotea){const sv=town.setVisibles,E=escAzotea;let antes;town.setVisibles=set=>{sv(set);if(set===antes)return;antes=set;E.lotes.forEach((l,i)=>E.bm.setVisibleAt(i,!set||set.has(l)));};}pintarVidrios(vidrioDe.keys());
@@ -1265,6 +1265,16 @@ export function buildWorld(map,{downtown=null,nature=null,furniture=null,vehicle
   activeLeaves.length=0;const byStyle={};for(const id of act){const L=lotFurniture.get(id);for(const lf of L.leaves||[])if(enCuarto(lf,id,lf.cx,lf.cz)&&fuera(lf,id,lf.cx,lf.cz))(byStyle[lf.style]||(byStyle[lf.style]=[])).push(lf);}
   for(const [st,list] of Object.entries(byStyle)){const M=leafModel(st),im=new THREE.InstancedMesh(M.parts[0].geometry,M.parts[0].materials,list.length);im.castShadow=false;im.receiveShadow=true;im.frustumCulled=false;
    list.forEach((lf,j)=>{activeLeaves.push({lf,im,j,M});setLeaf(im,j,lf,M);});im.instanceMatrix.needsUpdate=true;interior.add(im);}}
+ // EL INTERIOR ENTERO DE UN EDIFICIO (el estudio —DemoView—: 2026-11-24, Miguel: «mirarlos por fuera y por dentro… quitar los pisos y
+ // escaleras y mirar sólo el cascarón»): lo de adentro —tabiques, escaleras, marcos, muebles, vidrios y hojas cerradas— de todos los
+ // pisos (o sólo de los de `pisos`), en un grupo aparte, sin mirar la cámara. Quien lo pide lo agrega y lo descarta (dispose).
+ function armarInterior(id,{pisos=null}={}){const L=lotFurniture.get(id),g=new THREE.Group();g.name='interior-entero';if(!L)return {group:g,dispose(){}};const ok=it=>!pisos||pisos.has(it.f);
+  const by={};for(const it of L.items)if(ok(it))(by[it.name]||(by[it.name]=[])).push(it);for(const [n,list] of Object.entries(by))plantInstances(furniture,n,list,g,{shadow:false});
+  const bs=L.beds.filter(ok);if(bs.length)instanced(g,bedBox,bedMat,bs,{cast:false});const gl=(L.glass||[]).filter(ok);if(gl.length){const m=instanced(g,bedBox,glassMat,gl,{cast:false});m.renderOrder=2;}
+  const byStyle={};for(const lf of L.leaves||[])if(!pisos||pisos.has(lf.f))(byStyle[lf.style]||(byStyle[lf.style]=[])).push(lf);
+  for(const [st,list] of Object.entries(byStyle)){const M=leafModel(st),im=new THREE.InstancedMesh(M.parts[0].geometry,M.parts[0].materials,list.length);list.forEach((lf,j)=>setLeaf(im,j,{...lf,a:0},M));im.instanceMatrix.needsUpdate=true;g.add(im);}
+  g.traverse(o=>{if(o.isInstancedMesh)o.computeBoundingSphere();});
+  return {group:g,dispose(){g.traverse(o=>{if(o.isInstancedMesh&&o.geometry!==bedBox)o.dispose?.();});}};}
  // La hoja: la bisagra en (x, z), girada th0 (cerrada, a lo largo del vano) más sgn·a·85° (abierta, hacia el cuarto).
  const leafModels={},leafModel=st=>leafModels[st]||(leafModels[st]=kitModel('puerta',{variante:st})),activeLeaves=[];
  const lm4=new THREE.Matrix4(),lq=new THREE.Quaternion(),lp=new THREE.Vector3(),ls=new THREE.Vector3(),lY=new THREE.Vector3(0,1,0),lOff=new THREE.Matrix4();
@@ -1280,7 +1290,7 @@ export function buildWorld(map,{downtown=null,nature=null,furniture=null,vehicle
  WORLD_TIMES.lap("fin");
  return {group,doorFronts,station:stationInfo,updateAds,updateInteriors,lots:lotFurniture,duplexes:duplexByLot,get mansardaArmada(){return mansardaArmada_;},get cascarones(){return cascarones_;},fachadaArmada:fachadaArmada_,
   // Las bancas de parques y plazas: dos puestos por banca, para la gente de la calle (se sientan mirando hacia ry).
-  setOcultos:fn=>{ocultoFn=fn;activeKey=null;clock=0;},setCerrados:fn=>{cerradoFn=fn;activeKey=null;clock=0;},setTrancadas:fn=>{trancadaFn=fn;},refrescarInteriores:()=>{activeKey=null;clock=0;},get lotFurniture(){return lotFurniture;},
+  armarInterior,setOcultos:fn=>{ocultoFn=fn;activeKey=null;clock=0;},setCerrados:fn=>{cerradoFn=fn;activeKey=null;clock=0;},setTrancadas:fn=>{trancadaFn=fn;},refrescarInteriores:()=>{activeKey=null;clock=0;},get lotFurniture(){return lotFurniture;},
   benchSeats:benches.flatMap(b=>[-.42,.42].map(o=>({x:b.x+Math.cos(b.ry||0)*o,y:0,z:b.z-Math.sin(b.ry||0)*o,yaw:b.ry||0,lift:.24,ap:.45,by:null}))),roofBoards,clearance,floorAt,curbAt:(x,z)=>curbAt(Math.floor(x/SW),Math.floor(z/SW)),kindAt:(x,z)=>at(Math.floor(x/S),Math.floor(z/S)),elevatorAt,updateElevators,buildings:town,// las puertas cerca de (x, z) a la altura y —las de los cuartos y las de calle—: para abrirlas y cerrarlas con E y para
   // que la cerrada frene al jugador. Cada una: {cx, cz, cy, seg: [ax, az, bx, bz], a, abierta, alternar(), trancada()}
   puertasCerca:(x,z,y,r=1.5)=>{const out=[];for(const L of lotFurniture.values()){if(Math.hypot(L.x-x,L.z-z)>L.r+r+2)continue;
