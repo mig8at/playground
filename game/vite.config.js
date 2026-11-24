@@ -24,8 +24,15 @@ function firmaMotor(){
 }
 
 // Lo pintado en las paredes, en SQLite (servidor/pintura.mjs): /api/pintura. La base se abre con el primer pedido.
-function pintura(){let base=null;const perezosa={leer:(...a)=>(base||(base=abrir(path.join(here,'datos/pintura.sqlite')))).leer(...a),guardar:(...a)=>(base||(base=abrir(path.join(here,'datos/pintura.sqlite')))).guardar(...a)};
- return {name:'fuga-pintura',configureServer(server){server.middlewares.use(atender(perezosa));}};}
+// (2026-11-24, los murales: para reservar, publicar y votar el servidor necesita las paredes de la ciudad —servidor/pintura.mjs plano—:
+// las arma el motor la primera vez que se pide esa ciudad y las guarda; si el motor cambia, se vuelven a armar)
+function pintura(){let base=null,server=null;const planos=new Map();
+ const plano=clave=>planos.get(clave)?.v||null;
+ const antes=async clave=>{const m=/^(\d+)\|(\d+)$/.exec(String(clave||''));if(!m)return;const B=await server.ssrLoadModule('/src/engine/blueprint.js'),M=await server.ssrLoadModule('/src/engine/muros.js'),f=B.generateBlueprint;
+  const p=planos.get(clave);if(p&&p.f===f)return;const ps=M.paredesDeLaCiudad(f({seed:+m[1],team:+m[2]}));planos.set(clave,{f,v:{paredes:new Map(ps.map(w=>[w.numero,w]))}});};
+ const abre=()=>base||(base=abrir(path.join(here,'datos/pintura.sqlite'),{plano}));
+ const perezosa=new Proxy({},{get:(_,k)=>(...a)=>abre()[k](...a)});
+ return {name:'fuga-pintura',configureServer(s){server=s;s.middlewares.use(atender(perezosa,{antes}));}};}
 
 export default defineConfig({
  plugins:[vue(),firmaMotor(),pintura()],

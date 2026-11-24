@@ -1,0 +1,75 @@
+// Valida los murales (2026-11-24, engine/murales.js y servidor/pintura.mjs): quién puede pintar qué, cuándo y los votos.
+//  · un diseño junta paredes de UNA fachada (o una de adentro); no mezcla fachadas ni adentro con afuera; su lienzo cubre sus
+//    paredes, partirlo y volver a armarlo da lo mismo, y lo que cae en una ventana no se lleva;
+//  · reservar: la pared que otro reservó no se toma hasta que vence; al vencer, sí;
+//  · el borrador no lo ve nadie más: lo publicado de la pared sigue igual hasta publicar; publicar es de una vez;
+//  · la protección: lo publicado afuera no se pinta encima por 7 días; los likes la alargan, los dislikes la liberan antes;
+//    adentro no hay protección;
+//  · los votos: uno por persona, se cambia y se quita; el autor no vota lo suyo; la cuenta queda en el diseño;
+//  · pintar encima: el diseño de antes pierde esas paredes, o queda reemplazado si las pierde todas.
+// Uso: node harness/pruebas/validar-murales.mjs [ciudades=1] [semilla0=1]
+import {generateBlueprint} from '../../src/engine/blueprint.js';
+import {paredesDeLaCiudad} from '../../src/engine/muros.js';
+import {validarDiseno,lienzoDeDiseno,partirDiseno,componerDiseno,protegidoHasta,PROTECCION} from '../../src/engine/murales.js';
+import {vacio,aTexto,lienzoDe,huellaDePared} from '../../src/engine/grafiti.js';
+import {abrir} from '../../servidor/pintura.mjs';
+
+const N=+(process.argv[2]||1),S0=+(process.argv[3]||1);
+const fallas=new Map();const falla=(k,ej)=>{const f=fallas.get(k)||fallas.set(k,{n:0,ej:[]}).get(k);f.n++;if(f.ej.length<3)f.ej.push(ej);};
+const DIA=864e5,t=(d,h=0)=>new Date(Date.UTC(2026,10,24)+d*DIA+h*36e5).toISOString();
+// (lo pintado de una pared: todo de un color, recortado por su máscara vía el lienzo del diseño)
+const pinta=(bp,ws,color)=>{const Z=lienzoDeDiseno(bp,ws),g=vacio(Z.cols,Z.rows);g.d.fill(color);return partirDiseno(Z,g);};
+let disenos=0,votos=0,grupo=0;
+for(let s=S0;s<S0+N;s++){const bp=generateBlueprint({seed:s,team:3}),P=paredesDeLaCiudad(bp),clave=s+'|3',porN=new Map(P.map(w=>[w.numero,w]));
+ // 1: el diseño y su lienzo
+ const porFachada=new Map();for(const w of P)if(w.clase==='exterior'){const k=w.lote+':'+w.codigo;(porFachada.get(k)||porFachada.set(k,[]).get(k)).push(w);}
+ const fach=[...porFachada.values()].sort((a,b)=>b.length-a.length)[0],otra=[...porFachada.values()].find(v=>v!==fach),dentro=P.find(w=>w.clase==='interior');
+ if(!validarDiseno(fach.slice(0,3)).ok)falla('no deja juntar paredes de una misma fachada',{ciudad:s});
+ if(validarDiseno([fach[0],otra[0]]).ok)falla('deja juntar paredes de dos fachadas',{ciudad:s});
+ if(validarDiseno([fach[0],dentro]).ok)falla('deja mezclar adentro con afuera',{ciudad:s});
+ if(!validarDiseno([dentro]).privado)falla('una pared de adentro no queda privada',{ciudad:s});
+ {const ws=fach.slice(0,Math.min(6,fach.length)),Z=lienzoDeDiseno(bp,ws);grupo=Math.max(grupo,ws.length);
+  for(const p of Z.partes){const w=porN.get(p.numero),L=lienzoDe(w);if(p.cols!==L.cols||p.rows!==L.rows)falla('una pared no cae entera en el lienzo del diseño',{ciudad:s,numero:p.numero});}
+  const g=vacio(Z.cols,Z.rows);for(let i=0;i<g.d.length;i++)g.d[i]=1+i%15;const partes=partirDiseno(Z,g),vuelta=componerDiseno(Z,partes);
+  for(let i=0;i<g.d.length;i++){if(Z.mascara[i]&&vuelta.d[i]!==g.d[i]){falla('partir y armar el lienzo no da lo mismo',{ciudad:s,i});break;}if(!Z.mascara[i]&&vuelta.d[i]){falla('se llevó algo pintado sobre una ventana o fuera del diseño',{ciudad:s,i});break;}}}
+ // 2: el servidor, con el plano de esta ciudad
+ const B=abrir(':memory:',{plano:c=>c===clave?{paredes:porN}:null});const A=fach.slice(0,2).map(w=>w.numero),Bn=[fach[2]?.numero||A[1]];
+ const r1=B.crear({ciudad:clave,usuario:'ana',titulo:'Sol',paredes:A},t(0));if(!r1.ok)falla('no se pudo crear un diseño',{ciudad:s,r:r1});
+ const r2=B.crear({ciudad:clave,usuario:'beto',titulo:'Luna',paredes:[A[0]]},t(0,.1));if(r2.ok||r2.conflictos?.[0]?.razon!=='reservada')falla('tomó una pared reservada por otro',{ciudad:s,r:r2});
+ if(B.crear({ciudad:clave,usuario:'beto',paredes:[fach[0].numero,otra[0].numero]},t(0)).ok)falla('el servidor dejó juntar dos fachadas',{ciudad:s});
+ // (el borrador: guardarlo, que nadie más lo vea)
+ const pA=pinta(bp,A.map(n=>porN.get(n)),3);if(!B.borrador({ciudad:clave,usuario:'ana',diseno:r1.diseno,cambios:pA},t(0,.2)).ok)falla('no guardó el borrador',{ciudad:s});
+ if(Object.keys(B.leer(clave).paredes).length)falla('el borrador se ve como publicado',{ciudad:s});
+ if(B.murales(clave,'beto').mios.length)falla('otro ve el borrador ajeno',{ciudad:s});if(!B.murales(clave,'ana').mios[0]?.borrador?.[A[0]])falla('el autor no ve su borrador',{ciudad:s});
+ if(B.borrador({ciudad:clave,usuario:'beto',diseno:r1.diseno,cambios:pA},t(0,.2)).ok)falla('otro guardó en un borrador ajeno',{ciudad:s});
+ // (la reserva vence: a los 31 minutos otro puede tomar la pared)
+ const r3=B.crear({ciudad:clave,usuario:'beto',titulo:'Luna',paredes:[A[0]]},t(0,.2+31/60));if(!r3.ok)falla('la reserva no venció',{ciudad:s,r:r3});
+ // (publicar: ana perdió la reserva de A[0] —beto la tomó—; no puede publicar hasta que beto la suelte)
+ if(B.publicar({ciudad:clave,usuario:'ana',diseno:r1.diseno},t(0,1)).ok)falla('publicó sobre una pared reservada por otro',{ciudad:s});
+ B.soltar({ciudad:clave,usuario:'beto',diseno:r3.diseno});
+ const pub=B.publicar({ciudad:clave,usuario:'ana',diseno:r1.diseno},t(0,1));if(!pub.ok)falla('no publicó',{ciudad:s,r:pub});disenos++;
+ const L1=B.leer(clave);if(A.some(n=>!L1.paredes[n]))falla('publicar no dejó todas las paredes',{ciudad:s});
+ // (la protección: beto no puede pintar encima a los 3 días; a los 8, sí)
+ if(B.crear({ciudad:clave,usuario:'beto',paredes:[A[0]]},t(3)).conflictos?.[0]?.razon!=='protegida')falla('dejó pintar encima de algo protegido',{ciudad:s});
+ // (los votos: 4 likes → 7 días + 2; el autor no vota; un voto por persona)
+ if(B.votar({ciudad:clave,usuario:'ana',diseno:r1.diseno,valor:1}).ok)falla('el autor votó lo suyo',{ciudad:s});
+ for(const u of ['c1','c2','c3','c4'])B.votar({ciudad:clave,usuario:u,diseno:r1.diseno,valor:1});B.votar({ciudad:clave,usuario:'c1',diseno:r1.diseno,valor:1});votos+=4;
+ let d=B.murales(clave).disenos.find(x=>x.id===r1.diseno);if(d.likes!==4||d.dislikes!==0)falla('la cuenta de votos no da',{ciudad:s,d:[d.likes,d.dislikes]});
+ const esperado=Date.parse(t(0,1))+(PROTECCION.dias*24+4*PROTECCION.porLike)*36e5;if(Date.parse(d.protegidoHasta)!==esperado)falla('los likes no alargan la protección como dice la regla',{ciudad:s,hasta:d.protegidoHasta});
+ if(B.crear({ciudad:clave,usuario:'beto',paredes:[A[0]]},t(8)).ok)falla('a los 8 días, con 4 likes, ya dejó pintar encima',{ciudad:s});
+ // (cambiar y quitar votos; los dislikes liberan: 4 cambian a −1 y 3 más → 0 likes, 7 dislikes: libre)
+ for(const u of ['c1','c2','c3','c4','c5','c6','c7'])B.votar({ciudad:clave,usuario:u,diseno:r1.diseno,valor:-1});B.votar({ciudad:clave,usuario:'c7',diseno:r1.diseno,valor:0});votos+=7;
+ d=B.murales(clave).disenos.find(x=>x.id===r1.diseno);if(d.likes!==0||d.dislikes!==6)falla('cambiar o quitar un voto no cuenta bien',{ciudad:s,d:[d.likes,d.dislikes]});if(d.protegidoHasta)falla('con 6 dislikes y ningún like sigue protegido',{ciudad:s});
+ // (pintar encima de una parte: el diseño de antes pierde esa pared y sigue con la otra)
+ const r4=B.crear({ciudad:clave,usuario:'beto',titulo:'Luna',paredes:[A[0]]},t(1));if(!r4.ok)falla('no dejó pintar encima de algo liberado por los votos',{ciudad:s,r:r4});
+ else{B.borrador({ciudad:clave,usuario:'beto',diseno:r4.diseno,cambios:pinta(bp,[porN.get(A[0])],8)},t(1));const p4=B.publicar({ciudad:clave,usuario:'beto',diseno:r4.diseno},t(1));disenos++;
+  const M=B.murales(clave),viejo=M.disenos.find(x=>x.id===r1.diseno);if(!p4.ok||!viejo||viejo.paredes.includes(A[0])||!viejo.paredes.includes(A[1]))falla('el diseño de antes no perdió sólo la pared pintada encima',{ciudad:s,viejo:viejo?.paredes});}
+ // (adentro: sin protección; publicar dos veces seguidas la misma pared, de dos personas, se puede)
+ const i1=B.crear({ciudad:clave,usuario:'ana',paredes:[dentro.numero]},t(2));B.borrador({ciudad:clave,usuario:'ana',diseno:i1.diseno,cambios:pinta(bp,[dentro],5)},t(2));B.publicar({ciudad:clave,usuario:'ana',diseno:i1.diseno},t(2));
+ if(!B.crear({ciudad:clave,usuario:'beto',paredes:[dentro.numero]},t(2,1)).ok)falla('adentro quedó protegido',{ciudad:s});
+ // (un borrador vacío no se publica)
+ const v1=B.crear({ciudad:clave,usuario:'ana',paredes:[fach[3]?.numero||fach.at(-1).numero]},t(9));if(B.publicar({ciudad:clave,usuario:'ana',diseno:v1.diseno},t(9)).ok)falla('publicó un borrador vacío',{ciudad:s});
+ B.cerrar();}
+console.log(`murales · ${N} ciudades · ${disenos} diseños publicados, el mayor de ${grupo} paredes en un lienzo · ${votos} votos · protección: ${PROTECCION.dias} días, +${PROTECCION.porLike} h por like neto hasta ${PROTECCION.max}; se libera con ${-PROTECCION.libera.neto} dislikes netos y ${PROTECCION.libera.votos} votos`);
+for(const [k,f] of fallas)console.log(`  ${f.n}\t${k}\n        ${f.ej.map(e=>JSON.stringify(e)).join('\n        ')}`);
+console.log(`fallas: ${[...fallas.values()].reduce((a,f)=>a+f.n,0)}`);process.exit(fallas.size?1:0);

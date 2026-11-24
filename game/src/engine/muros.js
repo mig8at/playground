@@ -136,7 +136,7 @@ export function paredesDelEdificio(bp,L){const otro=otroLoteDe(bp,L),out=tramosD
 
 // La fachada entera como UN lienzo armado con lo guardado en cada una de sus paredes, y al revés: lo pintado de corrido,
 // repartido en sus paredes. guardados: {id: {cols, rows, t}}. componer devuelve null si no hay nada pintado.
-const cajaDe=(F,Z,P)=>{const c0=Math.round(P.u0/Z.px),c1=Math.round(P.u1/Z.px),f0=Z.rows-Math.round((P.y0+P.alto)/Z.px),f1=Z.rows-Math.round(P.y0/Z.px);return {c0,c1,f0:Math.max(0,f0),f1:Math.min(Z.rows,f1)};};
+export const cajaDe=(F,Z,P)=>{const c0=Math.round(P.u0/Z.px),c1=Math.round(P.u1/Z.px),f0=Z.rows-Math.round((P.y0+P.alto)/Z.px),f1=Z.rows-Math.round(P.y0/Z.px);return {c0,c1,f0:Math.max(0,f0),f1:Math.min(Z.rows,f1)};};
 export function componerFachada(L,lado,guardados,paredes=paredesDeFachada(L,lado)){const F=muroExterior(L,lado),Z=lienzoDe(F),g=vacio(Z.cols,Z.rows);let hay=false;
  for(const P of paredes){const s=guardados?.[P.numero||P.id];if(!s?.t)continue;const B=cajaDe(F,Z,P),w=B.c1-B.c0,h=B.f1-B.f0;if(s.cols!==w||s.rows!==h)continue;const p=deTexto(s.t,w,h);if(!p)continue;for(let f=0;f<h;f++)g.d.set(p.d.subarray(f*w,(f+1)*w),(B.f0+f)*Z.cols+B.c0);hay=true;}
  return hay?g:null;}
