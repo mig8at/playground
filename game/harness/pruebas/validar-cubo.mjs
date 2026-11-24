@@ -21,7 +21,7 @@ import {verdadDesde,verdadEnCono,VERDAD} from '../../src/engine/verdad-visibles.
 const N=+(process.argv[2]||1),S0=+(process.argv[3]||1),PASO=+(process.argv[4]||6),DIRS=+(process.argv[5]||24),INFORME=process.argv[6]||null;
 // (ROCE: una casilla que asoma menos de 0,006° por encima de lo de adelante —2 cm a 200 m, menos que un pixel— no cuenta como vista: con
 // el cubo entero apareció una línea que rozaba justo el borde de un techo y el de otro, las dos a −2,783°, y daba una falta de ancho cero)
-const ROCE=1e-4,RES=.05,ALCANCE=270,FOV=72,ASPECTO=16/9,OJOS=[{n:'calle',y:1.65},...Array.from({length:8},(_,i)=>({n:'piso '+(i+1),y:(i+1)*ALTURA.piso+1.65})),{n:'dron',y:30}];
+const ROCE=1e-4,RES=.05,ALCANCE=270,FOV=72,ASPECTO=16/9,OJOS=[{n:'calle',y:1.65},...Array.from({length:8},(_,i)=>({n:'piso '+(i+1),y:(i+1)*ALTURA.piso+1.65})),{n:'dron',y:30},{n:'dron 60',y:60},{n:'dron 120',y:120}];
 const hf=Math.atan(Math.tan(FOV*Math.PI/360)*ASPECTO),ancho=hf+VISIBLES_CALLE.margen*Math.PI/180;
 const fallas=new Map();const falla=(k,ej)=>{const f=fallas.get(k)||fallas.set(k,{n:0,ej:[]}).get(k);f.n++;if(f.ej.length<4)f.ej.push(ej);};
 const med={vistas:0,falta:0,sobra:0,lista:0,verdad:0,ms:0,porOjo:OJOS.map(()=>({vistas:0,falta:0,sobra:0,lista:0}))};

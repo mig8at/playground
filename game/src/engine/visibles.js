@@ -237,3 +237,9 @@ export const visibilidadFuera=(bp,cam,margen=VISIBLES_CALLE.margen,alcance=VISIB
 // Lo que se ve desde adentro de un lote, en su piso, con la cámara: el recorrido exacto por sus aberturas abiertas (abiertas: un Set de
 // índices de ventana; sin él, todas).
 export const visiblesAdentro=(bp,lote,nivel,cam,abiertas=null,margen=VISIBLES_CALLE.margen,alcance=VISIBLES.alcance,op={})=>visiblesCalleExacta(bp,cam,margen,alcance,{...op,adentro:{lote,nivel,abiertas}});
+// LA CÁMARA PICADA (2026-11-24, el dron: «con el dron… y en la mesa la vista de dron»): el cálculo mira en planta lo que abarca la cámara de
+// lado más el margen; con la cámara inclinada, la parte de abajo del cuadro abre más de lado —y pasado cierto ángulo ve lo que queda detrás,
+// en planta—. Con la vertical de 72° y la pantalla 16:9, el margen de 35° alcanza hasta unos 50° de inclinación; desde PICADA.grados se
+// mira alrededor (margen 180°): el horizonte sigue tapando lo que esconden los edificios, y el motor descarta lo que no entra en el cuadro.
+export const PICADA={grados:25};
+export const margenPicada=(pitch,margen=VISIBLES_CALLE.margen)=>Math.abs(pitch||0)*180/Math.PI>PICADA.grados?180:margen;

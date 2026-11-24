@@ -38,7 +38,7 @@ import {drawWorldStage} from '../lib/drawPlan.js';
 import {CIRCULACION,ATERRIZAJE,ALCANCE} from '../engine/medidas.js';
 import {ubicacionDe} from '../engine/direcciones.js';
 import {crearNiebla} from '../lib/niebla3d.js';
-import {visiblesDesde,visiblesCalle,visiblesAdentro,visibilidadFuera,VISIBLES_CALLE} from '../engine/visibles.js';
+import {visiblesDesde,visiblesCalle,visiblesAdentro,visibilidadFuera,VISIBLES_CALLE,margenPicada} from '../engine/visibles.js';
 import {createAcciones} from '../lib/acciones3d.js';
 import {placeParts,partsMesh,OBJETOS} from '../lib/objetos3d.js';
 import {entregaDe,entregaCasa} from '../engine/entrega.js';
@@ -448,9 +448,12 @@ let visKey='';
 // (al dejar la calle —adentro, el dron, la oclusión apagada—, lo de afuera de la grilla vuelve a dibujarse entero)
 const soltarFuera=()=>{viviendas?.setVisiblesFuera?.(null);casas?.setVisiblesFuera?.(null);island?.setVisiblesFuera?.(null);};
 const oclusion={on:new URLSearchParams(location.search).get('oclusion')!=='0',x:0,z:0,y:0,yaw:0,lotes:0,ms:0,veces:0};const _eC=new THREE.Euler();
-function calleVisible(B){_eC.setFromQuaternion(camera.quaternion,'YXZ');const p=camera.position,O=oclusion,dg=Math.abs(Math.atan2(Math.sin(_eC.y-O.yaw),Math.cos(_eC.y-O.yaw)))*180/Math.PI;
- if(visKey==='calle'&&Math.hypot(p.x-O.x,p.z-O.z,p.y-O.y)<1&&dg<8)return;
- const t0=performance.now(),cam={x:p.x,y:p.y,z:p.z,yaw:_eC.y,fov:camera.fov,aspect:camera.aspect},alc=(scene.fog?.far||240)+30,V=visiblesCalle(plan,cam,VISIBLES_CALLE.margen,alc,{traza:linterna.value});
+// (EL DRON —2026-11-24, Miguel: «con el dron»—: el mismo cálculo desde la cámara del dron; picada, mira alrededor —engine/visibles.js
+// margenPicada—; se recalcula al correrse una distancia que crece con la altura —desde arriba, un metro no cambia nada— o al girar o
+// inclinarse 8°)
+function calleVisible(B){_eC.setFromQuaternion(camera.quaternion,'YXZ');const p=camera.position,O=oclusion,dg=Math.abs(Math.atan2(Math.sin(_eC.y-O.yaw),Math.cos(_eC.y-O.yaw)))*180/Math.PI,dp=Math.abs(_eC.x-(O.pitch??0))*180/Math.PI;
+ if(visKey==='calle'&&Math.hypot(p.x-O.x,p.z-O.z,p.y-O.y)<Math.max(1,p.y/20)&&dg<8&&dp<8)return;
+ const t0=performance.now(),cam={x:p.x,y:p.y,z:p.z,yaw:_eC.y,fov:camera.fov,aspect:camera.aspect},alc=(scene.fog?.far||240)+30,V=visiblesCalle(plan,cam,margenPicada(_eC.x),alc,{traza:linterna.value});O.pitch=_eC.x;
  B.setVisibles(V.lotes);world.setVisiblesCortinas?.(V.lotes);{const fuera=V.fuera||visibilidadFuera(plan,cam,VISIBLES_CALLE.margen,alc);/* (el mismo horizonte de la calle: visiblesCalleExacta) */planoVista?.setCeldas?.(V.celdas,V.W,V.H,fuera);O.casas=viviendas?.setVisiblesFuera?.(fuera)??0;casas?.setVisiblesFuera?.(fuera);island?.setVisiblesFuera?.(fuera);}
  Object.assign(O,{x:p.x,z:p.z,y:p.y,yaw:_eC.y,lotes:V.lotes.size,ms:performance.now()-t0,veces:O.veces+1});visKey='calle';if(linterna.value)dibujarLinterna({lotes:V.lotes,traza:V.traza,ms:O.ms,donde:'calle'});}
 // DESDE ADENTRO, CON LA CÁMARA (2026-11-24, la mesa por dentro de una caja: con 3 ventanas abiertas se veía 1 lote y visiblesDesde —abanicos
@@ -508,7 +511,7 @@ function actualizarVisibles(){const B=world?.buildings;if(!B?.setVisibles)return
  // fila de fachadas no se dibuja. visiblesCalle tira rayos desde la cámara sobre el plano en su ángulo de visión más
  // VISIBLES_CALLE.margen grados a cada lado, hasta la niebla; se recalcula cuando la cámara se corre 1 m o gira 8° (cuesta
  // medio milisegundo). En el dron, todo (desde arriba se ve casi todo). ?oclusion=0 o __demo.oclusion=false la apaga.
- if(key==='afuera'&&oclusion.on&&!drone.value){calleVisible(B);return;}
+ if(key==='afuera'&&oclusion.on){calleVisible(B);return;}/* (también en el dron: 2026-11-24) */
  // (adentro de un piso entero —no en la escalera entre dos— y con la cámara también adentro de ese lote: con la cámara)
  if(key!=='afuera'){const k0=key.split('|')[0],lote=+k0.split(':')[0],n0=parseInt(k0.split(':')[1]),c=camera.position;
   if(!k0.endsWith('+')&&world.lotAt(c.x,c.z)===lote&&world.dentro?.(c.x,c.z,c.y)){adentroVisible(B,lote,n0,new Set(abiertasDe(lote,n0).split(',').filter(Boolean).map(Number)),key+'|cam');return;}}
