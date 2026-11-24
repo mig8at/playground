@@ -418,7 +418,7 @@ export function buildWorld(map,{downtown=null,nature=null,furniture=null,vehicle
  // centrado en (x,z) que corre a lo largo de (tx,tz): para que ninguna valla quede metida en la pared de un vecino.
  const builtH=(px,pz)=>{const cx=Math.floor(px/S),cy=Math.floor(pz/S),k=at(cx,cy);return OPEN.has(k)||k===K.border?0:info(cx,cy).h;};
  const clearance=(x,z,tx,tz,half,nx,nz)=>{let m=0;for(let t=-half-.3;t<=half+.3;t+=.4)for(const d of [-.35,0,.35])m=Math.max(m,builtH(x+tx*t+nx*d,z+tz*t+nz*d));return m;};
- let fachadaArmada_=null;let adPlan=null;const blank=new Set(); // «x,y,dx,dy,piso»: tramos de fachada sin ventanas (detrás de un cartel)
+ let escAzotea=null;/* (las escaleras de azotea, con el lote de cada caja: se apagan con setVisibles de los edificios) */let fachadaArmada_=null;let adPlan=null;const blank=new Set(); // «x,y,dx,dy,piso»: tramos de fachada sin ventanas (detrás de un cartel)
  const blankOut=(faces,y0,y1)=>{for(const f of faces)for(let fl=Math.max(1,Math.floor(y0/FLOOR));fl<=Math.floor((y1-.01)/FLOOR);fl++)blank.add(`${f.x},${f.y},${f.dx},${f.dy},${fl}`);};
  // El frente de cada puerta (y de cada portón): ahí no se pone nada que estorbe el paso (ver inDoor).
  const doorFronts=[],doorFrames=[];
@@ -433,7 +433,7 @@ export function buildWorld(map,{downtown=null,nature=null,furniture=null,vehicle
   for(const p of T.superficies)for(let cy=Math.floor(p.z0/S);cy<=Math.floor((p.z1-1e-6)/S);cy++)for(let cx=Math.floor(p.x0/S);cx<=Math.floor((p.x1-1e-6)/S);cx++){const k=cy*W+cx;(surfByCell.get(k)||surfByCell.set(k,[]).get(k)).push(p);}
   // (lo de las azoteas —town3d roofProps, engine/azoteas.js—: del catálogo, en una malla por color, siempre a la vista)
   // (el último tramo de las escaleras que suben a la azotea: siempre a la vista, town3d escalerasAire)
-  if(T.escalerasAire?.length){const g=base(new THREE.BoxGeometry(1,1,1)),m=new THREE.MeshStandardMaterial({roughness:.85});own.push(g,m);const im=cajasPorLotes(group,g,m,T.escalerasAire,{cast:false});if(im)im.name='escaleras-azotea';}
+  if(T.escalerasAire?.length){const g=base(new THREE.BoxGeometry(1,1,1)),m=new THREE.MeshStandardMaterial({roughness:.85});own.push(g,m);const im=cajasPorLotes(group,g,m,T.escalerasAire,{cast:false});if(im){im.name='escaleras-azotea';escAzotea={bm:im,lotes:T.escalerasAire.map(e=>e.lote)};}}
   if(T.roofProps.length){const ps=T.roofProps.flatMap(e=>placeParts(OBJETOS[e.modelo].piezas(e.o),{x:e.x,y:e.y,z:e.z,ry:e.ry}));const g=partsMesh(ps);group.add(g);g.traverse(o=>{if(o.isInstancedMesh)own.push(o);});}
   // Los ensanches del pasillo (blueprint, 2026-10-18, Miguel: «en vez de los cuartos, más pasillo, con floreros y
   // cuadros»): el tramo ciego de los pisos de departamentos. En su pared del fondo —la de enfrente del lado por el que se
@@ -460,7 +460,10 @@ export function buildWorld(map,{downtown=null,nature=null,furniture=null,vehicle
   // Las ventanas (town3d T.panios): cada una, con su clave lote:piso:ventana, sus vidrios —claves de downtown3d vidrios: el
   // vidrio mismo se pone opaco o transparente, sin paño aparte (2026-11-22, Miguel)— y su vano (caja, con la base abajo).
   for(const p of T.panios){const c=p.caja;p.centro=new THREE.Vector3(c.x,c.y+c.sy/2,c.z);p.eje=c.sx>=c.sz?'x':'z';p.k=p.cerrada?1:0;panios.set(p.key,p);for(const g of p.vidrios)(vidrioDe.get(g)||vidrioDe.set(g,[]).get(g)).push(p);}
-  WORLD_TIMES.lap('unir');lotPlaques=T.plaques;cascarones_=T.cascarones||[];town=buildDowntown(downtown,T.items,T.leaves,{cascarones:T.cascarones});group.add(town.group);pintarVidrios(vidrioDe.keys());
+  WORLD_TIMES.lap('unir');lotPlaques=T.plaques;cascarones_=T.cascarones||[];town=buildDowntown(downtown,T.items,T.leaves,{cascarones:T.cascarones});group.add(town.group);
+  // (las escaleras de azotea se apagan con los lotes que no se ven —engine/visibles.js, desde la calle o desde adentro—: 2026-11-24,
+  // medido desde la calle, 3 a 12 mil triángulos por cuadro de escaleras de edificios tapados por la primera fila de fachadas)
+  if(escAzotea){const sv=town.setVisibles,E=escAzotea;let antes;town.setVisibles=set=>{sv(set);if(set===antes)return;antes=set;E.lotes.forEach((l,i)=>E.bm.setVisibleAt(i,!set||set.has(l)));};}pintarVidrios(vidrioDe.keys());
   // Las escalinatas (town3d.js): por casilla, para el piso de afuera.
   for(const st of T.stoops||[]){const cx=Math.floor((st.x+st.nx*.5)/S),cy=Math.floor((st.z+st.nz*.5)/S),k=cy*W+cx;(stoopsByCell.get(k)||stoopsByCell.set(k,[]).get(k)).push(st);}
   // Los balcones (town3d.js): por casilla, para pisarlos.

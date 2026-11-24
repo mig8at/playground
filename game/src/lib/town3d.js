@@ -680,7 +680,7 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
   // (y los muros alrededor de ese tramo —los del núcleo en el último piso—: Miguel, «las paredes de las escaleras siempre
   // visibles en el último tramo también». Todo lo del último piso que cae en la escalera o en sus muros, 35 cm alrededor)
   if(ST?.azotea&&escI0>=0){const top=L.floors-1,zona=ST.rect(-.35,-.35,ST.W+.35,ST.sd.d+.35),enZona=b=>b.x>=zona.x&&b.x<=zona.x+zona.w&&b.z>=zona.z&&b.z<=zona.z+zona.h;
-   for(let i=boxes.length-1;i>=0;i--)if(boxes[i].f===top&&(i>=escI0||enZona(boxes[i]))){escalerasAire.push(boxes[i]);boxes.splice(i,1);}}
+   for(let i=boxes.length-1;i>=0;i--)if(boxes[i].f===top&&(i>=escI0||enZona(boxes[i]))){escalerasAire.push({...boxes[i],lote:id});boxes.splice(i,1);}}/* (con su lote: world3d las apaga con los lotes que no se ven) */
   // (LA CAJA DE LEJOS —2026-11-22, Miguel: «según las estrategias de GTA 6 para aumentar el rendimiento» → «arranca y miramos con
   // 1»—: la versión baja de cada edificio, como las de Rockstar: cada parte del edificio, una caja hasta su altura —con la
   // escalinata; sin pretil, para no tapar lo de la azotea—; con mansarda, media pendiente sobre toda la planta y la cubierta encima. Sale del
