@@ -177,7 +177,13 @@ function drawLevel(g,lv,{m,stage,small=false,ox=0,oy=0,labels=false}){
     const a0=Math.atan2(ny,nx),a1=Math.atan2(uy,ux);let da=a1-a0;da=Math.atan2(Math.sin(da),Math.cos(da));g.arc(X(d.x0),Y(d.y0),len*m,a0,a0+da,da<0);g.stroke();}}}
   // (la ventana, como en un plano de arquitectura: el muro abierto y una raya fina al medio)
   for(const w of lv.windows){g.strokeStyle=TECNICO.cuarto;g.lineWidth=small?1.2:3.5;g.beginPath();g.moveTo(X(w.x0),Y(w.y0));g.lineTo(X(w.x1),Y(w.y1));g.stroke();
-   g.strokeStyle=TECNICO.muro;g.lineWidth=small?.6:1;g.beginPath();g.moveTo(X(w.x0),Y(w.y0));g.lineTo(X(w.x1),Y(w.y1));g.stroke();}}
+   g.strokeStyle=TECNICO.muro;g.lineWidth=small?.6:1;g.beginPath();g.moveTo(X(w.x0),Y(w.y0));g.lineTo(X(w.x1),Y(w.y1));g.stroke();}
+  // (2026-11-24, Miguel: «enumeremos todas las puertas de una forma lógica»: el número de cada puerta —engine/numeros.js—, en una
+  // placa chica junto a ella, del lado de afuera de su cuarto: el pasillo para la de una unidad o un cuarto, la calle para la de calle)
+  if(!small&&m>=6){g.font='600 9px ui-monospace,monospace';g.textAlign='center';g.textBaseline='middle';
+   for(const d of lv.doors){if(!d.numero)continue;const q=lv.rooms.find(r=>r.id===d.a&&r.unit==null&&!d.street)||lv.rooms.find(r=>r.id===d.b)||lv.rooms.find(r=>r.id===d.a),mx=(d.x0+d.x1)/2,my=(d.y0+d.y1)/2;
+    const len=Math.hypot(d.x1-d.x0,d.y1-d.y0)||1;let nx=-(d.y1-d.y0)/len,ny=(d.x1-d.x0)/len;if(q&&(q.x+q.w/2-mx)*nx+(q.y+q.h/2-my)*ny>0){nx=-nx;ny=-ny;}
+    const t=d.numero,tw=g.measureText(t).width+6,px=X(mx+nx*.45),py=Y(my+ny*.45);g.fillStyle=d.street?'rgba(192,103,47,.92)':'rgba(31,34,36,.85)';g.fillRect(px-tw/2,py-6,tw,12);g.fillStyle='#f4f2ec';g.fillText(t,px,py+.5);}}}
  // Muebles (8): cada uno con su forma y mirando hacia donde mira (drawItem); muy de lejos, su caja de color.
  if(stage>=8)for(const f of lv.furniture){if(m>=4)drawItem(g,f,X,Y,m);else{g.fillStyle=ITEM_COLOR[f.kind]||'#999';R(f,(a,b,w,h)=>g.fillRect(a,b,w,h));}}
  if(labels&&stage>=6){g.font='600 11px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';
