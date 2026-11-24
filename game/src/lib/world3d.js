@@ -434,7 +434,7 @@ export function buildWorld(map,{downtown=null,nature=null,furniture=null,vehicle
   // (lo de las azoteas —town3d roofProps, engine/azoteas.js—: del catálogo, en una malla por color, siempre a la vista)
   // (el último tramo de las escaleras que suben a la azotea: siempre a la vista, town3d escalerasAire)
   if(T.escalerasAire?.length){const g=base(new THREE.BoxGeometry(1,1,1)),m=new THREE.MeshStandardMaterial({roughness:.85});own.push(g,m);const im=cajasPorLotes(group,g,m,T.escalerasAire,{cast:false});if(im){im.name='escaleras-azotea';escAzotea={bm:im,lotes:T.escalerasAire.map(e=>e.lote)};}}
-  if(T.roofProps.length){const ps=T.roofProps.flatMap(e=>placeParts(OBJETOS[e.modelo].piezas(e.o),{x:e.x,y:e.y,z:e.z,ry:e.ry}));const g=partsMesh(ps);group.add(g);g.traverse(o=>{if(o.isInstancedMesh)own.push(o);});}
+  if(T.roofProps.length){const ps=T.roofProps.flatMap(e=>placeParts(OBJETOS[e.modelo].piezas(e.o),{x:e.x,y:e.y,z:e.z,ry:e.ry}));const g=partsMesh(ps);if(solo)g.name='capa:losas';/* (en el estudio, con el techo: sin él flotaban) */group.add(g);g.traverse(o=>{if(o.isInstancedMesh)own.push(o);});}
   // Los ensanches del pasillo (blueprint, 2026-10-18, Miguel: «en vez de los cuartos, más pasillo, con floreros y
   // cuadros»): el tramo ciego de los pisos de departamentos. En su pared del fondo —la de enfrente del lado por el que se
   // llega del pasillo—, un cuadro cada ~2 m y, entre ellos, una mesita con un florero; la mesita choca (una caja de su

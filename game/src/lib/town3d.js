@@ -174,7 +174,7 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
  const wallAny=(ax,az,bx,bz,y0=-1e3,y1=1e3)=>{const x0=Math.min(ax,bx),x1=Math.max(ax,bx),z0=Math.min(az,bz),z1=Math.max(az,bz);if(y0>-999)y0+=wallLift;if(y1<999)y1+=wallLift;
   for(let cy=Math.floor(z0/S);cy<=Math.floor((z1-1e-6)/S);cy++)for(let cx=Math.floor(x0/S);cx<=Math.floor((x1-1e-6)/S);cx++)if(cx>=0&&cy>=0&&cx<W&&cy<H)addWall(cx,cy,x0,z0,x1,z1,y0,y1);};
  // Los segmentos (puertas y ventanas) de un piso, por la línea en que están: «h:z» o «v:x».
- const VANO_ABIERTO=1.25;// (m: más ancho, el vano va sin dintel ni marco)
+ const VANO_ABIERTO=1.25,RESTO_PUERTA=.09;// (m: más ancho, el vano va sin dintel ni marco)
  const byLine=list=>{const m=new Map();for(const s of list){const k=Math.abs(s.y0-s.y1)<1e-6?'h:'+s.y0.toFixed(2):'v:'+s.x0.toFixed(2);(m.get(k)||m.set(k,[]).get(k)).push(s);}return m;};
  const along=(s,h)=>h?[Math.min(s.x0,s.x1),Math.max(s.x0,s.x1)]:[Math.min(s.y0,s.y1),Math.max(s.y0,s.y1)];
 
@@ -468,7 +468,10 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
      if(l&&l[2]===rank&&Math.abs(l[1]-a)<1e-6)l[1]=b;else merged.push([a,b,rank]);}
     const cuts=(doorsBy.get(k)||[]).map(d=>along(d,h)).sort((a,b)=>a[0]-b[0]);
     for(const [a,b,rank] of merged){if(rank===0)continue;// abierto: sin tabique
-     let pieces=[[a,b]];for(const [c0,c1] of cuts)pieces=pieces.flatMap(([p,q])=>c1<=p||c0>=q?[[p,q]]:[[p,c0],[c1,q]].filter(([u,v])=>v-u>.05));
+     // (2026-11-24, el recorrido de render: entre una puerta y el tabique que cruza quedaba un pedazo de 7 cm —la puerta llega hasta
+     // 7 cm del eje del otro— que asomaba 1 cm por la cara del otro tabique: una raya clara de alto completo en cada cruce. Un resto
+     // de RESTO_PUERTA o menos no se pone: la jamba lo tapa, y arriba el dintel llega hasta el tabique —abajo, `hasta`—)
+     let pieces=[[a,b]];for(const [c0,c1] of cuts)pieces=pieces.flatMap(([p,q])=>c1<=p||c0>=q?[[p,q]]:[[p,c0],[c1,q]].filter(([u,v])=>v-u>(c1-c0<=VANO_ABIERTO?RESTO_PUERTA:.05)));/* (el vano abierto, sin jamba ni dintel: su resto se queda) */
      // (partido también donde empieza o termina una parte del edificio: un tramo puede seguir de un tabique de adentro
      // a un borde de afuera en la misma línea, y mirando sólo su punto medio se perdía entero —el fondo del descanso de
      // la escalera, contra el patio, quedaba sin pared y se seguía derecho hasta caer a la planta baja—)
@@ -492,7 +495,7 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
      // pared en esas situaciones»): un vano de más de 1,25 m —los que no llevan hoja— va abierto hasta el techo, sin dintel
      // ni marco. Las puertas de los cuartos, igual que antes.
      for(const [c0,c1] of cuts){if(c1<=a||c0>=b)continue;const m=(c0+c1)/2,len=c1-c0,FC=rank<2?MULL:FRAME_COLOR;if(len>VANO_ABIERTO)continue;
-      if(rank===2)solid(h,at,c0,c1,yb+2.1,CEIL-2.12);
+      if(rank===2){const [ta,tb]=trim(a,b,h,at),hasta=(e,lim)=>Math.abs(lim-e)<=RESTO_PUERTA?lim:e;solid(h,at,hasta(c0,ta),hasta(c1,tb),yb+2.1,CEIL-2.12);}/* (hasta la fachada, no más: trim) */
       // (el dintel también choca, de 2,1 m para arriba: a quien camina no lo toca —los choques miran pies + 1 m—, pero la
       // cámara de tercera persona pasaba por encima de la puerta, a través de él, al pasillo; 2026-10-15)
       if(rank>=1){const y0=f*FLOOR+2.1,y1=f*FLOOR+FLOOR-.05;if(h)wallAny(Math.max(a,c0),at-THIN/2,Math.min(b,c1),at+THIN/2,y0,y1);else wallAny(at-THIN/2,Math.max(a,c0),at+THIN/2,Math.min(b,c1),y0,y1);}

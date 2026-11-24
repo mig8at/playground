@@ -222,7 +222,7 @@ function barandaBarrotes(kit){if(kit.pieces[BARANDA])return;const B=BARANDA_MEDI
 // capas (el estudio —DemoView—: 2026-11-24, Miguel: «que pueda quitar todos los pisos y escaleras y mirar sólo el cascarón»): cada pieza
 // va además por su capa —fachada, losas (pisos y techo) o escaleras— en mallas aparte, con el nombre `capa:<capa>`, para prenderlas y
 // apagarlas. En la ciudad no: serían más llamadas de dibujo.
-const capaDe=piece=>/^Floor_|^Roof_4x4$/.test(piece)?'losas':/Stair/i.test(piece)?'escaleras':'fachada';
+const capaDe=piece=>/^Floor_|^Roof_4x4$|^Prop_ACUnit/.test(piece)?'losas':/Stair/i.test(piece)?'escaleras':'fachada';
 const matDe=k=>k.split('§')[0].split('@')[0].split('~')[0];
 export function buildDowntown(kit,items,leaves=[],{cascarones=[],capas=false}={}){
  for(const [n,pc] of Object.entries(kit.pieces||{}))if(/^Roof_SlateCornice_Window/.test(n))recortarBuhardilla(pc);
