@@ -450,10 +450,36 @@ const soltarFuera=()=>{viviendas?.setVisiblesFuera?.(null);casas?.setVisiblesFue
 const oclusion={on:new URLSearchParams(location.search).get('oclusion')!=='0',x:0,z:0,y:0,yaw:0,lotes:0,ms:0,veces:0};const _eC=new THREE.Euler();
 function calleVisible(B){_eC.setFromQuaternion(camera.quaternion,'YXZ');const p=camera.position,O=oclusion,dg=Math.abs(Math.atan2(Math.sin(_eC.y-O.yaw),Math.cos(_eC.y-O.yaw)))*180/Math.PI;
  if(visKey==='calle'&&Math.hypot(p.x-O.x,p.z-O.z,p.y-O.y)<1&&dg<8)return;
- const t0=performance.now(),cam={x:p.x,y:p.y,z:p.z,yaw:_eC.y,fov:camera.fov,aspect:camera.aspect},alc=(scene.fog?.far||240)+30,V=visiblesCalle(plan,cam,VISIBLES_CALLE.margen,alc);
+ const t0=performance.now(),cam={x:p.x,y:p.y,z:p.z,yaw:_eC.y,fov:camera.fov,aspect:camera.aspect},alc=(scene.fog?.far||240)+30,V=visiblesCalle(plan,cam,VISIBLES_CALLE.margen,alc,{traza:linterna.value});
  B.setVisibles(V.lotes);world.setVisiblesCortinas?.(V.lotes);{const fuera=visibilidadFuera(plan,cam,VISIBLES_CALLE.margen,alc);planoVista?.setCeldas?.(V.celdas,V.W,V.H,fuera);O.casas=viviendas?.setVisiblesFuera?.(fuera)??0;casas?.setVisiblesFuera?.(fuera);island?.setVisiblesFuera?.(fuera);}
- Object.assign(O,{x:p.x,z:p.z,y:p.y,yaw:_eC.y,lotes:V.lotes.size,ms:performance.now()-t0,veces:O.veces+1});visKey='calle';}
+ Object.assign(O,{x:p.x,z:p.z,y:p.y,yaw:_eC.y,lotes:V.lotes.size,ms:performance.now()-t0,veces:O.veces+1});visKey='calle';if(linterna.value)dibujarLinterna({lotes:V.lotes,traza:V.traza,ms:O.ms,donde:'calle'});}
 // (las ventanas abiertas de un piso, por su índice: «2,5» —world3d cortinaK: 0 abierta—; la cerrada es opaca y no deja ver)
+// LA LINTERNA (2026-11-24, Miguel: «la analogía de una lámpara o linterna que pongo en el piso y empiezo a mover… tengo cajas en el
+// piso, ahí choca la luz y esconde las cajas de los otros lados… la apertura de la luz vendría a ser la apertura de la cámara, lo que
+// realmente debería renderizar»): el cálculo de lo que se dibuja —engine/visibles.js visiblesCalle, la oclusión desde la calle—
+// dibujado en un mapa 2D alrededor de la cámara: el cono (el ángulo de la cámara más el margen), cada rayo casi horizontal hasta
+// donde pega, la luz que dejan, y los lotes: en ámbar los que se dibujan, en gris los que no. Adentro, los lotes que se ven por lo
+// abierto. Tecla L (o ?linterna=1).
+const linterna=ref(new URLSearchParams(location.search).get('linterna')==='1'),linternaCv=ref(null),LINTERNA={radio:120,px:440};
+function alternarLinterna(){linterna.value=!linterna.value;visKey='';oclusion.x=1e9;}
+function dibujarLinterna({lotes,traza=null,ms=0,donde,lote=null,abiertas=''}){const c=linternaCv.value;if(!c)return;const P=LINTERNA.px,dpr=Math.min(2,window.devicePixelRatio||1);
+ if(c.width!==P*dpr){c.width=c.height=P*dpr;c.style.width=c.style.height=P+'px';}const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
+ const cx=traza?traza.x:camera.position.x,cz=traza?traza.z:camera.position.z,k=P/2/LINTERNA.radio,X=x=>(x-cx)*k+P/2,Z=z=>(z-cz)*k+P/2;
+ g.fillStyle='#14171b';g.fillRect(0,0,P,P);
+ // (la luz: de la cámara a la punta de cada rayo, en orden de rumbo)
+ if(traza){const rs=[...traza.rayos].sort((a,b)=>a.a-b.a),por=new Map();for(const r of rs){const q=Math.round(r.a*1e4);const o=por.get(q);if(!o||r.d<o.d)por.set(q,r);}const R=[...por.values()].sort((a,b)=>a.a-b.a);
+  g.fillStyle='rgba(255,214,120,.16)';g.beginPath();g.moveTo(X(cx),Z(cz));for(const r of R)g.lineTo(X(cx+Math.cos(r.a)*r.d),Z(cz+Math.sin(r.a)*r.d));g.closePath();g.fill();
+  g.beginPath();g.arc(X(cx),Z(cz),traza.cerca*k,0,7);g.fillStyle='rgba(255,214,120,.1)';g.fill();}
+ // (los lotes: ámbar si se dibujan)
+ let n=0,tot=0;for(const L of plan.lots){if(!L.parts?.length)continue;tot++;const on=lotes?.has(L.id);if(on)n++;g.fillStyle=L.id===lote?'#7fd1a8':on?'#e8b95c':'#3a3f46';g.strokeStyle=on?'#ffe2a6':'#555b63';g.lineWidth=.7;
+  for(const p of L.parts){g.fillRect(X(p.x),Z(p.y),p.w*k,p.h*k);g.strokeRect(X(p.x),Z(p.y),p.w*k,p.h*k);}}
+ if(traza){g.strokeStyle='rgba(255,226,140,.35)';g.lineWidth=.6;g.beginPath();for(const r of traza.rayos){g.moveTo(X(cx),Z(cz));g.lineTo(X(cx+Math.cos(r.a)*r.d),Z(cz+Math.sin(r.a)*r.d));}g.stroke();
+  // (el cono: el ángulo de la cámara más el margen, a cada lado)
+  g.setLineDash([5,4]);g.strokeStyle='#ffd27a';g.lineWidth=1.2;g.beginPath();for(const s of [-1,1]){const a=traza.base+s*traza.ancho;g.moveTo(X(cx),Z(cz));g.lineTo(X(cx+Math.cos(a)*LINTERNA.radio*1.5),Z(cz+Math.sin(a)*LINTERNA.radio*1.5));}g.stroke();g.setLineDash([]);}
+ g.fillStyle='#ff8f6b';g.beginPath();g.arc(X(cx),Z(cz),4,0,7);g.fill();
+ g.fillStyle='rgba(20,23,27,.8)';g.fillRect(0,0,P,traza?40:24);g.fillStyle='#e9e2d0';g.font='600 12px system-ui';
+ g.fillText(donde==='calle'?`Linterna · ${n} de ${tot} lotes se dibujan · ${traza?.rayos.length||0} rayos · ${ms.toFixed(1)} ms`:`Adentro del lote ${lote} · ${n} de ${tot} lotes se ven${abiertas?' · ventanas abiertas: '+abiertas:' · todo cerrado'}`,10,16);
+ if(traza){g.fillStyle='#a9a294';g.font='500 11px system-ui';g.fillText(`ámbar: se dibuja · gris: no · cono: cámara ± ${Math.round((traza.ancho*180/Math.PI))}° · radio ${LINTERNA.radio} m`,10,32);}}
 // (las de balcón y terraza cuentan abiertas siempre: su puerta se abre sola al acercarse, aunque su ventana figure cerrada)
 const balcones=new Map();
 function balconesDe(lote,nivel){const k=lote+':'+nivel;if(balcones.has(k))return balcones.get(k);const B=plan.lots[lote],lv=B?.levels?.[nivel],out=new Set();
@@ -474,7 +500,7 @@ function actualizarVisibles(){const B=world?.buildings;if(!B?.setVisibles)return
  if(key==='afuera'&&oclusion.on&&!drone.value){calleVisible(B);return;}
  if(key===visKey)return;visKey=key;if(key==='afuera'){soltarFuera();B.setVisibles(null);world.setVisiblesCortinas?.(null);planoVista?.setCeldas?.(null);return;}
  const k0=key.split('|')[0],lote=+k0.split(':')[0],n0=parseInt(k0.split(':')[1]),ab=n=>new Set(abiertasDe(lote,n).split(',').filter(Boolean).map(Number)),uno=visiblesDesde(plan,lote,n0,ab(n0)),dos=k0.endsWith('+')?visiblesDesde(plan,lote,n0+1,ab(n0+1)):null;if(!uno){soltarFuera();B.setVisibles(null);world.setVisiblesCortinas?.(null);planoVista?.setCeldas?.(null);return;}
- {const ls=dos?new Set([...uno.lotes,...dos.lotes]):uno.lotes;B.setVisibles(ls);world.setVisiblesCortinas?.(ls);}
+ {const ls=dos?new Set([...uno.lotes,...dos.lotes]):uno.lotes;B.setVisibles(ls);world.setVisiblesCortinas?.(ls);if(linterna.value)dibujarLinterna({lotes:ls,donde:'adentro',lote,abiertas:abiertasDe(lote,n0)});}
  // (lo de afuera de la grilla —las casas y viviendas del monte, la isla, las palmeras—: sólo en los rumbos que las ventanas de
  // ese piso dejan ver —engine/visibles.js FUERA_ADENTRO—; antes, adentro, todo entero. 2026-11-24, el recorrido de render)
  const fuera=dos?(x,z,h)=>uno.fuera(x,z,h)||dos.fuera(x,z,h):uno.fuera;
@@ -850,6 +876,7 @@ function onKey(e){
   if(e.code==='Escape'&&pintando.value){if(seleccion.length){elegir(null,false);recuadro?.ocultar();pared.value=null;}else if(edificio.value)salirEdificio();else setPintando(false);}
   if(e.code==='KeyN'){night.value=!night.value;applyLight();}
   if(e.code==='KeyM')showMap.value=!showMap.value;
+  if(e.code==='KeyL')alternarLinterna();
   // (O —de oclusión; hasta el 2026-11-24, la P—: las aberturas por donde la cámara ve adentro —rojo, cuentan; azul, tapadas—: world3d portales, para depurar)
   if(e.code==='KeyO'){const on=world?.portales?.();barrios?.portales?.(on);verPortales=!!on;}
   if(e.code==='KeyV')toggleDrone();// (volar: la cámara libre, para mirar la ciudad desde arriba)
@@ -901,7 +928,7 @@ onMounted(async()=>{
  // (el modo aristas —lib/aristas3d.js, 2026-11-22—: para leer una captura; ?aristas=1 o __demo.aristas(true))
 let matAristas=null;const aristas=(on=true)=>{if(!scene)return false;scene.overrideMaterial=on?(matAristas||(matAristas=materialAristas())):null;return !!on;};
 if(import.meta.env.DEV&&new URLSearchParams(location.search).get('aristas')==='1'){const prende=()=>{if(!aristas(true))setTimeout(prende,500);};setTimeout(prende,0);}// (hasta que la escena exista)
-if(import.meta.env.DEV)window.__demo={capa,cortarEn,capas,get recuadro(){return recuadro;},entrarDepartamento:D=>{if(!pintando.value)setPintando(true);entrarDepartamento(D);},entrarEdificio:l=>{if(!pintando.value)setPintando(true);entrarEdificio(l);},salirEdificio:()=>salirEdificio(),get orbita(){return orbita;},get oclusion(){return oclusion;},set oclusion(v){oclusion.on=!!v;if(visKey==='calle')soltarFuera();visKey='';},oclusionAhora(){if(visKey==='calle')soltarFuera();visKey='';actualizarVisibles();return oclusion;},aristas,caminar,get mundo(){return world;},get plan(){return plan;},get ayudaEsquinas(){return ayudaEsquinas;},set ayudaEsquinas(v){ayudaEsquinas=v;},get cerraduras(){return cerraduras;},tiempos,WORLD_TIMES,THREE,fps,get scene(){return scene;},player,camera,euler,get avatar(){return avatar;},view,get world(){return world;},get city(){return city;},get plan(){return plan;},get composer(){return composer;},get renderer(){return renderer;},get crowd(){return crowd;},get traffic(){return traffic;},get island(){return island;},get folk(){return folk;},get animals(){return animals;},get indoor(){return indoor;},get viviendas(){return viviendas;},get casas(){return casas;},keys,step,dronePos,render:renderFrame,get visKey(){return visKey;},get acciones(){return acciones;},portales:on=>{const r=world?.portales?.(on);barrios?.portales?.(r);verPortales=!!r;return r;},get estado(){return estado;},alternarPuerta,puertasCerca,get niebla(){return niebla;},get lugar(){return lugar.value;},fijarDron(x,y,z){Object.assign(dronePos,{x,y,z});despegue=null;},huecosTerrazas(){// (2026-10-16: rayos hacia abajo en 3×3 puntos de cada casilla de lote del monte: un hueco es ver más de 1 m bajo el lote y bajo la calle de al lado)
+if(import.meta.env.DEV)window.__demo={capa,cortarEn,capas,alternarLinterna,get linterna(){return linterna.value;},get recuadro(){return recuadro;},entrarDepartamento:D=>{if(!pintando.value)setPintando(true);entrarDepartamento(D);},entrarEdificio:l=>{if(!pintando.value)setPintando(true);entrarEdificio(l);},salirEdificio:()=>salirEdificio(),get orbita(){return orbita;},get oclusion(){return oclusion;},set oclusion(v){oclusion.on=!!v;if(visKey==='calle')soltarFuera();visKey='';},oclusionAhora(){if(visKey==='calle')soltarFuera();visKey='';actualizarVisibles();return oclusion;},aristas,caminar,get mundo(){return world;},get plan(){return plan;},get ayudaEsquinas(){return ayudaEsquinas;},set ayudaEsquinas(v){ayudaEsquinas=v;},get cerraduras(){return cerraduras;},tiempos,WORLD_TIMES,THREE,fps,get scene(){return scene;},player,camera,euler,get avatar(){return avatar;},view,get world(){return world;},get city(){return city;},get plan(){return plan;},get composer(){return composer;},get renderer(){return renderer;},get crowd(){return crowd;},get traffic(){return traffic;},get island(){return island;},get folk(){return folk;},get animals(){return animals;},get indoor(){return indoor;},get viviendas(){return viviendas;},get casas(){return casas;},keys,step,dronePos,render:renderFrame,get visKey(){return visKey;},get acciones(){return acciones;},portales:on=>{const r=world?.portales?.(on);barrios?.portales?.(r);verPortales=!!r;return r;},get estado(){return estado;},alternarPuerta,puertasCerca,get niebla(){return niebla;},get lugar(){return lugar.value;},fijarDron(x,y,z){Object.assign(dronePos,{x,y,z});despegue=null;},huecosTerrazas(){// (2026-10-16: rayos hacia abajo en 3×3 puntos de cada casilla de lote del monte: un hueco es ver más de 1 m bajo el lote y bajo la calle de al lado)
   const I=plan.isla,ray=new THREE.Raycaster(),out=[];let n=0;island.group.updateMatrixWorld(true);const objs=[];island.group.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh)objs.push(o);});
   const ejes=I.carreteras.filter(c=>c.puntos).flatMap(c=>c.puntos.slice(1).map((p,i)=>({a:c.puntos[i],b:p})));
   const calle=(x,z)=>{let best=null,bd=1e9;for(const {a,b} of ejes){const dx=b.x-a.x,dz=b.z-a.z,L2=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/L2)),dd=Math.hypot(x-a.x-t*dx,z-a.z-t*dz);if(dd<bd){bd=dd;best=a.h+(b.h-a.h)*t;}}return bd<14?best:null;};
@@ -958,6 +985,7 @@ onBeforeUnmount(()=>{
   </header>
 
   <canvas v-show="showMap" ref="mini" class="mini" aria-label="Plano de la ciudad"></canvas>
+  <canvas v-show="linterna&&!edificio" ref="linternaCv" class="linterna" aria-label="La linterna: lo que se dibuja desde la cámara"></canvas>
 
   <Transition name="carga">
    <div v-if="!carga.lista" class="carga" role="status" aria-live="polite">
@@ -976,7 +1004,7 @@ onBeforeUnmount(()=>{
     <p class="paseo-nota">La ciudad, por ahora sola. <kbd>V</kbd> despega y aterriza; en el aire se avanza hacia donde se mira con WASD, Espacio sube, C baja y Shift acelera.</p>
     <dl>
      <dt>WASD</dt><dd>moverse</dd><dt>Ratón</dt><dd>mirar</dd><dt>Shift</dt><dd>correr</dd><dt>Espacio</dt><dd>saltar</dd>
-     <dt>N</dt><dd>día / noche</dd><dt>M</dt><dd>plano</dd><dt>E · Q</dt><dd>en un ascensor: subir · bajar</dd><dt>E · R</dt><dd>usar lo de cerca (abrir y cerrar puertas, sentarse, asomarse…) · aclarar u opacar el vidrio de la ventana</dd><dt>P</dt><dd>pintar: la pared bajo el ratón muestra su cuadrícula; clic elige, Mayús+clic suma, Enter abre el editor</dd><dt>F</dt><dd>pintando: ver sólo ese edificio y girar a su alrededor</dd><dt>Esc</dt><dd>soltar el ratón</dd>
+     <dt>N</dt><dd>día / noche</dd><dt>M</dt><dd>plano</dd><dt>L</dt><dd>linterna: lo que se dibuja desde la cámara, en 2D</dd><dt>E · Q</dt><dd>en un ascensor: subir · bajar</dd><dt>E · R</dt><dd>usar lo de cerca (abrir y cerrar puertas, sentarse, asomarse…) · aclarar u opacar el vidrio de la ventana</dd><dt>P</dt><dd>pintar: la pared bajo el ratón muestra su cuadrícula; clic elige, Mayús+clic suma, Enter abre el editor</dd><dt>F</dt><dd>pintando: ver sólo ese edificio y girar a su alrededor</dd><dt>Esc</dt><dd>soltar el ratón</dd>
     </dl>
    </div>
   </div>
@@ -1023,6 +1051,7 @@ onBeforeUnmount(()=>{
 .sizes{display:flex;gap:2px;background:rgba(20,24,28,.35);border-radius:10px;padding:2px}
 .sizes button{padding:5px 10px;border-color:transparent;background:transparent}
 .sizes button.on{background:rgba(237,180,165,.9);color:#343c42;font-weight:700}
+.linterna{position:absolute;left:16px;bottom:64px;z-index:6;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.45);max-width:calc(100vw - 32px);height:auto!important;pointer-events:none}
 .mini{position:absolute;right:16px;bottom:16px;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.35);opacity:.92;max-width:40vw;height:auto!important}
 .start{position:absolute;inset:0;display:grid;place-items:center;background:rgba(8,10,14,.28);pointer-events:none}
 .card{pointer-events:auto;cursor:pointer;background:rgba(20,24,28,.72);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:20px 26px;min-width:240px}

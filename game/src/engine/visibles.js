@@ -71,8 +71,11 @@ export function visiblesDesde(bp,loteId,nivel,abiertas=null){const A=alturasDe(b
 // [desde, hasta, paso]— y, donde dos vecinos dan distinto —uno pasa por encima de un techo o por el costado y el otro pega—,
 // rayos en el medio hasta V.fino grados, en los dos sentidos: lo que asoma entre los dos no se escapa. Lo que pega va a
 // `lotes` (con lo que queda a su alrededor, por el hueco entre rayos), y las casillas que cruza bajo los árboles a `celdas`.
+// (abanico.traza: si es una lista, cada rayo casi horizontal —elevación de 2° o menos— deja ahí su rumbo, hasta dónde llega en
+// planta y el lote donde pega: la LINTERNA del mapa 2D, DemoView —2026-11-24, Miguel: «una lámpara que pongo en el piso… la luz
+// choca con las cajas y esconde las de los otros lados»—)
 function abanico(A,px,py,pz,base,a0,a1,E,salvo,lotes,celdas,alcance=VISIBLES.alcance,libres=null){const V=VISIBLES;
- const tira=(a,e)=>{const az2=base+a*Math.PI/180,el=e*Math.PI/180,c=Math.cos(el),l=rayo(A,px,py,pz,Math.cos(az2)*c,Math.sin(el),Math.sin(az2)*c,salvo,alcance);for(const ci of rayo.celdas)celdas.add(ci);if(l<0&&libres){const b=binDe(az2);if(el<libres[b])libres[b]=el;}if(l>=0){lotes.add(l);
+ const tira=(a,e)=>{const az2=base+a*Math.PI/180,el=e*Math.PI/180,c=Math.cos(el),l=rayo(A,px,py,pz,Math.cos(az2)*c,Math.sin(el),Math.sin(az2)*c,salvo,alcance);for(const ci of rayo.celdas)celdas.add(ci);if(l<0&&libres){const b=binDe(az2);if(el<libres[b])libres[b]=el;}if(abanico.traza&&e<=2)abanico.traza.push(l>=0?{a:az2,d:rayo.t*c,l}:{a:az2,d:alcance*c,l});if(l>=0){lotes.add(l);
    const hueco=1.5*rayo.t*Math.sin(V.fino*Math.PI/180)+2,c0=Math.floor((rayo.x-hueco)/CELL),c1=Math.floor((rayo.x+hueco)/CELL),r0=Math.floor((rayo.z-hueco)/CELL),r1=Math.floor((rayo.z+hueco)/CELL);
    for(let cz=r0;cz<=r1;cz++)for(let cx=c0;cx<=c1;cx++){if(cx<0||cz<0||cx>=A.W||cz>=A.H)continue;const m=A.lote[cz*A.W+cx];if(m>=0)lotes.add(m);}}
   return l;};
@@ -100,15 +103,15 @@ function cerrar(bp,A,lotes,celdas){const V=VISIBLES;
 // cámara de tercera persona, un giro brusco). cam: {x, y, z, yaw, fov (vertical, grados), aspect}; alcance: hasta dónde
 // miran los rayos (m: el juego pasa la niebla —más allá no se ve nada—).
 export const VISIBLES_CALLE={margen:35,cerca:14,elevacion:[-6,70,4]};
-export function visiblesCalle(bp,cam,margen=VISIBLES_CALLE.margen,alcance=VISIBLES.alcance){const A=alturasDe(bp),lotes=new Set(),celdas=new Set(),C=VISIBLES_CALLE;
+export function visiblesCalle(bp,cam,margen=VISIBLES_CALLE.margen,alcance=VISIBLES.alcance,{traza=false}={}){const A=alturasDe(bp),lotes=new Set(),celdas=new Set(),C=VISIBLES_CALLE;
  const hf=Math.atan(Math.tan((cam.fov||72)*Math.PI/360)*(cam.aspect||1.6))*180/Math.PI,ancho=Math.min(180,hf+margen);
  // (three: la cámara mira hacia −z girada yaw; adelante = (−sin yaw, −cos yaw). El rayo va por (cos a, sin a) en (x, z))
  const base=Math.atan2(-Math.cos(cam.yaw),-Math.sin(cam.yaw));
- abanico(A,cam.x,cam.y,cam.z,base,-ancho,ancho,C.elevacion,-1,lotes,celdas,alcance);
+ if(traza)abanico.traza=[];abanico(A,cam.x,cam.y,cam.z,base,-ancho,ancho,C.elevacion,-1,lotes,celdas,alcance);const rayos=abanico.traza;abanico.traza=null;
  {const r=Math.ceil(C.cerca/CELL)+1,cx0=Math.floor(cam.x/CELL),cz0=Math.floor(cam.z/CELL);
   for(let cz=cz0-r;cz<=cz0+r;cz++)for(let cx=cx0-r;cx<=cx0+r;cx++){if(cx<0||cz<0||cx>=A.W||cz>=A.H)continue;const m=A.lote[cz*A.W+cx];
    if(m>=0&&Math.hypot(Math.max(cx*CELL-cam.x,0,cam.x-(cx+1)*CELL),Math.max(cz*CELL-cam.z,0,cam.z-(cz+1)*CELL))<C.cerca)lotes.add(m);}}
- return cerrar(bp,A,lotes,celdas);}
+ const r=cerrar(bp,A,lotes,celdas);if(rayos)r.traza={x:cam.x,z:cam.z,base,ancho:ancho*Math.PI/180,alcance,cerca:C.cerca,rayos};return r;}
 
 // LO DE AFUERA DE LA GRILLA, desde la calle (2026-11-23: las plantas de la isla, las palmeras de la playa; lo que el plano no
 // tiene en casillas): visibilidadFuera(bp, cam, margen, alcance) da una función (x, z, alto) → ¿se puede ver? No, si queda
