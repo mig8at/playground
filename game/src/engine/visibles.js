@@ -140,8 +140,11 @@ export function visiblesCalleExacta(bp,cam,margen=VISIBLES_CALLE.margen,alcance=
  for(let iz=Math.max(0,gz-r);iz<=Math.min(H-1,gz+r);iz++)for(let ix=Math.max(0,gx-r);ix<=Math.min(W-1,gx+r);ix++){const x0=ix*CELL,z0=iz*CELL,x1=x0+CELL,z1=z0+CELL;
   const dn=Math.hypot(Math.max(x0-cx,0,cx-x1),Math.max(z0-cz,0,cz-z1));if(dn>alcance)continue;const i=iz*W+ix,l=lote[i];
   if(dn<1e-6){if(l>=0)lotes.add(l);else{celdas.add(i);celdasSuelo.add(i);}continue;}// (la cámara adentro de la casilla)
-  const q0=rel(x0,z0),q1=rel(x1,z0),q2=rel(x0,z1),q3=rel(x1,z1),a0=Math.min(q0,q1,q2,q3),a1=Math.max(q0,q1,q2,q3);
-  if(a1-a0>Math.PI){if(l>=0)lotes.add(l);else{celdas.add(i);celdasSuelo.add(i);}continue;}// (pegada, a los dos lados de la espalda)
+  // (su rumbo, de una esquina a la otra, medido desde el de su centro: así una casilla que queda justo a la espalda —con esquinas a los
+  // dos lados de ±180°— no parece pegada a la cámara. 2026-11-24, Miguel con la linterna: «está mirando a la parte inferior
+  // izquierda, pero se activa la superior derecha»; antes se medía desde el de la cámara y toda la fila de la espalda entraba)
+  const rc=rel((x0+x1)/2,(z0+z1)/2),dr=a=>{let d=a-rc;d-=Math.round(d/(2*Math.PI))*2*Math.PI;return d;},d0=dr(rel(x0,z0)),d1=dr(rel(x1,z0)),d2=dr(rel(x0,z1)),d3=dr(rel(x1,z1)),a0=rc+Math.min(d0,d1,d2,d3),a1=rc+Math.max(d0,d1,d2,d3);
+  if(a1-a0>Math.PI*.98){if(l>=0)lotes.add(l);else{celdas.add(i);celdasSuelo.add(i);}continue;}// (la cámara en su borde: pegada)
   if(a1<-ancho||a0>ancho)continue;
   const h=l>=0?alto[i]:VISIBLES.arbol,dh=h-ojo,dh0=HORIZONTE.suelo-ojo,k0=Math.max(0,Math.floor((a0+ancho)/paso)),k1=Math.min(NB-1,Math.floor((a1+ancho)/paso));
   // (dónde entra y sale el rayo del borde k: tin/tout, o −1 si no la toca)

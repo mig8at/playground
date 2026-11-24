@@ -71,7 +71,8 @@ onMounted(async()=>{const r=await planoDe({seed,team,parks:true});bp=r.plano;A=a
  // (la cámara arranca en la calle más cerca del centro, mirando al norte)
  let best=null;for(let cz=0;cz<A.H;cz++)for(let cx=0;cx<A.W;cx++){if(A.lote[cz*A.W+cx]>=0)continue;const x=(cx+.5)*CELL,z=(cz+.5)*CELL,d=Math.hypot(x-A.W*CELL/2,z-A.H*CELL/2);if(!best||d<best.d)best={x,z,d};}
  Object.assign(cam,{x:best.x,z:best.z,yaw:0});estado.value='';encuadrar();calcular();
- ro=new ResizeObserver(encuadrar);ro.observe(host.value);});
+ ro=new ResizeObserver(encuadrar);ro.observe(host.value);
+ if(import.meta.env.DEV)window.__linterna={cam,cifras,calcular,get vista(){return vista;}};});
 onBeforeUnmount(()=>ro?.disconnect());
 </script>
 

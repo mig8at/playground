@@ -18,6 +18,12 @@ for(let s=S0;s<S0+N;s++){const bp=generateBlueprint({seed:s,team:3}),A=alturasDe
   const cam={x,y:r()<.5?1.65:2.6,z,yaw:r()*Math.PI*2,fov:FOV,aspect:ASPECTO};
   const t0=performance.now(),V=visiblesCalle(bp,cam);med.ms.push(performance.now()-t0);med.lista.push(V.lotes.size/bp.lots.length);
   const hf=Math.atan(Math.tan(FOV*Math.PI/360)*ASPECTO)+VISIBLES_CALLE.margen*Math.PI/180,vf=FOV*Math.PI/360,fx=-Math.sin(cam.yaw),fz=-Math.cos(cam.yaw),base=Math.atan2(fz,fx);
+  // (Y AL REVÉS —2026-11-24, Miguel con la linterna: «está mirando a la parte inferior izquierda, pero se activa la superior derecha»—:
+  // un lote que queda entero fuera de lo que abarca la cámara más el margen —con una casilla y media más de holgura, por los vecinos
+  // que suma cerrar— y lejos de la cámara NO puede estar en la lista: se dibujaría sin verse. Antes, toda la fila de la espalda entraba)
+  for(const l of V.lotes){const L=bp.lots.find(q=>q.id===l);if(!L?.parts?.length)continue;let dmin=1e9,amin=1e9;
+   for(const p of L.parts)for(const [qx,qz] of [[p.x,p.y],[p.x+p.w,p.y],[p.x,p.y+p.h],[p.x+p.w,p.y+p.h],[p.x+p.w/2,p.y+p.h/2]]){const d=Math.hypot(qx-x,qz-z);dmin=Math.min(dmin,Math.hypot(Math.max(p.x-x,0,x-p.x-p.w),Math.max(p.y-z,0,z-p.y-p.h)));const da=Math.abs(Math.atan2(Math.sin(Math.atan2(qz-z,qx-x)-base),Math.cos(Math.atan2(qz-z,qx-x)-base)));amin=Math.min(amin,da);}
+   if(dmin>VISIBLES_CALLE.cerca+2*CELL&&amin>hf+Math.atan2(1.5*CELL*2,dmin))falla('un lote fuera de lo que abarca la cámara, y lejos, está en la lista (se dibujaría sin verse)',{semilla:s,cam:[+x.toFixed(1),cam.y,+z.toFixed(1),+cam.yaw.toFixed(3)],lote:l,a:+dmin.toFixed(1),grados:+((amin-hf)*180/Math.PI).toFixed(1)});}
   for(let k=0;k<R;k++){const az=base+(2*r()-1)*hf,el=(2*r()-1)*vf,c=Math.cos(el),dx=Math.cos(az)*c,dy=Math.sin(el),dz=Math.sin(az)*c;med.rayos++;
    let px=x,py=cam.y,pz=z,entro=false;
    for(let t=0;t<VISIBLES.alcance;t+=PASO){const nx=px+dx*PASO,ny=py+dy*PASO,nz=pz+dz*PASO,ix=Math.floor(nx/CELL),iz=Math.floor(nz/CELL);const sale=ix<0||iz<0||ix>=W||iz>=H;if(sale&&entro||ny>VISIBLES.techo)break;if(sale){px=nx;py=ny;pz=nz;continue;}entro=true;
