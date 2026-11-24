@@ -54,7 +54,7 @@ export function afinado(M,f){if(Math.abs(f-1)<.01)return M;let c=AFINADOS.get(M)
 // dibujar), sx, sy, px, pz, py0, ancho, alto, tronco, tx, tz (dónde quedó el tronco)}.
 export function ubicar(e,modelos){
  if(e.kit==='objeto'){const ps=piezasDe(e);if(!ps)return null;return {piezas:ps,...medidaPiezas(ps)};}
- if(e.kit==='placa')return {placa:true,ancho:e.o.w,fondo:e.o.d,alto:PLACA.alto};
+ if(e.kit==='placa')return {placa:true,ancho:e.o.w,fondo:e.o.d,alto:e.alto??PLACA.alto};
  const M0=modelos?.[e.modelo],b=M0?.box;if(!b)return null;const w=Math.max(b.max.x-b.min.x,b.max.z-b.min.z),h=b.max.y-b.min.y;if(!(w>0&&h>0))return null;
  const sx=e.copa/w,sz=(e.copaAncho??e.copa)/w,sy=e.alto/h,T0=troncoModelo(M0),M=e.tronco&&T0?afinado(M0,e.tronco/(T0.w*sx)):M0,T=M===M0?T0:troncoModelo(M,T0);
  const lx=(T?T.cx:(b.min.x+b.max.x)/2)*sx,lz=(T?T.cz:(b.min.z+b.max.z)/2)*sz,c=Math.cos(e.ang),s=Math.sin(e.ang),px=e.x-(lx*c+lz*s),pz=e.z-(-lx*s+lz*c);
@@ -113,9 +113,9 @@ function dibujarPlacas(lista){const g=new THREE.Group(),marcos=[];
    c.fillStyle=AZUL;c.textAlign='center';c.textBaseline='middle';c.font='700 22px "Helvetica Neue",Arial,sans-serif';c.fillText(p.via.toUpperCase(),x+PX/2,y+28,PX-34);
    c.fillRect(x+30,y+42,PX-60,2);c.font='800 40px "Helvetica Neue",Arial,sans-serif';c.fillText(p.numero,x+PX/2,y+70,PX-34);});
   const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;
-  const pos=[],uv=[],idx=[];L.forEach((p,i)=>{const c0=Math.cos(p.ang),s0=Math.sin(p.ang),hw=PLACA.ancho/2,hh=PLACA.alto/2,u0=(i%COLS)/COLS,u1=u0+1/COLS,v1=1-Math.floor(i/COLS)/filas,v0=v1-1/filas,b=pos.length/3;
+  const pos=[],uv=[],idx=[];L.forEach((p,i)=>{const c0=Math.cos(p.ang),s0=Math.sin(p.ang),hw=(p.o?.w??PLACA.ancho)/2,hh=(p.alto??PLACA.alto)/2,fd=p.o?.d??PLACA.fondo,u0=(i%COLS)/COLS,u1=u0+1/COLS,v1=1-Math.floor(i/COLS)/filas,v0=v1-1/filas,b=pos.length/3;
    for(const [lx,ly,u,v] of [[-hw,-hh,u0,v0],[hw,-hh,u1,v0],[hw,hh,u1,v1],[-hw,hh,u0,v1]])pos.push(p.x+lx*c0,p.y+ly,p.z-lx*s0),uv.push(u,v);idx.push(b,b+1,b+2,b,b+2,b+3);
-   marcos.push({x:p.x-Math.sin(p.ang)*(PLACA.fondo/2+.002),y:p.y-hh-.02,z:p.z-Math.cos(p.ang)*(PLACA.fondo/2+.002),sx:PLACA.ancho+.04,sy:PLACA.alto+.04,sz:PLACA.fondo,ry:p.ang,color:AZUL});});
+   marcos.push({x:p.x-Math.sin(p.ang)*(fd/2+.002),y:p.y-hh-.02*hh/(PLACA.alto/2),z:p.z-Math.cos(p.ang)*(fd/2+.002),sx:2*hw+.04*hw/(PLACA.ancho/2),sy:2*hh+.04*hh/(PLACA.alto/2),sz:fd,ry:p.ang,color:AZUL});});
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();
   const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:tex,roughness:.6,polygonOffset:true,polygonOffsetFactor:-1}));m.userData.placas=L.length;
   /* (2026-11-24, Miguel: «me gustaría ver el número de la puerta, ahora sólo se ve un cuadro negro»: el color plano —colorPlano3d— le cambiaba la textura por su color promedio; la placa es texto: conserva su textura) */m.material.userData.plano=true;g.add(m);}

@@ -6,7 +6,7 @@
 // ya escalado, para compararlo en el navegador (window.__contrato.revisar()).
 // Cada entrada: {id, capa, tipo, x, z, ang, kit, modelo, copa?, alto?, tronco? (el DAP), tint?, o?} — kit: 'nature2' (Naturaleza2),
 // 'plants' (Cultivos: las palmeras) u 'objeto' (el catálogo de objetos3d.js, con su medida o: {w, d, h, color}).
-import {VEGETACION} from './medidas.js';
+import {VEGETACION,ALTURA} from './medidas.js';
 import {cuerpoCasa} from './circulacion.js';
 
 // La forma de cada especie: qué modelos la dibujan y su alto en función de la copa (el 2D da el radio de la copa, r).
@@ -26,6 +26,10 @@ export const TELAS=VEGETACION.sombrilla.telas;
 // La placa de dirección (como las de Bogotá, un poco más grande para leerla en el juego): ancho × alto × fondo (m), lo que
 // sale de la fachada, y a qué altura va su centro sobre el piso de adentro (encima del dintel de la puerta).
 export const PLACA={ancho:.66,alto:.26,fondo:.03,sale:.14,edificio:2.78,casa:2.38};
+// La placa de un departamento (2026-11-24, Miguel: «muestra el número de apartamento en las puertas en 3D»): la misma placa, más
+// chica —arriba «APTO», abajo el número, engine/numeros.js—, sobre la puerta que da al pasillo o al núcleo, del lado de lo común;
+// el tabique tiene 12 cm: sale 8 cm de su eje. Su centro, a `altura` sobre el piso de ese nivel (el vano llega a 2,10 y el cielo raso a 2,90).
+export const PLACA_APTO={ancho:.36,alto:.14,fondo:.02,sale:.08,altura:2.36};
 export const OBJETO_EQUIPO={farol:'farol',banca:'banca',papelera:'papelera',cebra:'cebra',hidrante:'hidrante',semaforo:'semaforo',salvavidas:'salvavidas',kiosco:'kiosco',parada:'parada'};
 // El giro en el 3D (ry, sobre y): el plano da ang como la dirección del LARGO de la pieza en x-z (cos ang, sin ang), y el
 // x local del objeto girado por ry va a (cos ry, −sin ry): ry = −ang. El farol de calle va con su brazo (+z local, que
@@ -55,6 +59,12 @@ export function contrato(bp){const out=[],V=bp.vegetacion||{},E=bp.equipamiento|
  // la puerta —altura: la de su centro sobre el piso de adentro—. Su medida: PLACA (m).
  let np=0;const placa=(dir,x,z,nx,nz,alto)=>{if(!dir)return;out.push({id:'placa:'+(np++),capa:'direccion',tipo:'placa',x:+(x+nx*PLACA.sale).toFixed(3),z:+(z+nz*PLACA.sale).toFixed(3),ang:+Math.atan2(nx,nz).toFixed(4),kit:'placa',modelo:'placa',
   texto:dir.texto,via:dir.viaLarga,numero:`# ${dir.cruce}-${dir.metros}`,altura:alto,dentro:{x:+(x-nx*.4).toFixed(3),z:+(z-nz*.4).toFixed(3)},o:{w:PLACA.ancho,d:PLACA.fondo}});};
+ // (las de los departamentos: la puerta de entrada de cada unidad —d.etiqueta «Apto 201», numeros.js—, mirando a lo común)
+ let na=0;for(const L of bp.lots)for(const lv of L.levels||[])for(const d of lv.doors||[]){if(!/^Apto /.test(d.etiqueta||''))continue;
+  const hz=Math.abs(d.y1-d.y0)<1e-6,mx=(d.x0+d.x1)/2,mz=(d.y0+d.y1)/2,qa=lv.rooms.find(q=>q.id===d.a),qb=lv.rooms.find(q=>q.id===d.b),q=qa?.unit!=null?qb:qa;
+  const lejos=r=>r?(hz?r.y+r.h/2-mz:r.x+r.w/2-mx):1,sg=Math.sign(lejos(q))||1,nx=hz?0:sg,nz=hz?sg:0,P=PLACA_APTO;
+  out.push({id:'placa_apto:'+(na++),capa:'puertas',tipo:'placa',x:+(mx+nx*P.sale).toFixed(3),z:+(mz+nz*P.sale).toFixed(3),ang:+Math.atan2(nx,nz).toFixed(4),kit:'placa',modelo:'placa',
+   texto:d.etiqueta,via:'Apto',numero:d.numero,altura:+(lv.level*ALTURA.piso+P.altura).toFixed(3),alto:P.alto,dentro:{x:+(mx-nx*.4).toFixed(3),z:+(mz-nz*.4).toFixed(3)},o:{w:P.ancho,d:P.fondo}});}
  for(const L of [...bp.lots,...(bp.isla?.lots||[]).filter(l=>l.levels)]){const lv=L.levels?.find(l=>l.level===0);if(!lv)continue;const dentro=(x,z)=>(L.parts||[]).some(p=>x>p.x&&x<p.x+p.w&&z>p.y&&z<p.y+p.h);
   for(const d of lv.doors||[]){if(!d.street||!d.direccion)continue;const hz=Math.abs(d.y1-d.y0)<1e-6,mx=(d.x0+d.x1)/2,mz=(d.y0+d.y1)/2,nx=hz?0:(dentro(mx+.3,mz)?-1:1),nz=hz?(dentro(mx,mz+.3)?-1:1):0;placa(d.direccion,mx,mz,nx,nz,PLACA.edificio);}}
  for(const h of bp.isla?.casas||[]){if(!h.direccion)continue;const c=cuerpoCasa(h);placa(h.direccion,c.puerta.x,c.puerta.z,c.afuera.x,c.afuera.z,PLACA.casa);}
