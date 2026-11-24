@@ -10,7 +10,7 @@
 // Uso: node harness/pruebas/validar-murales.mjs [ciudades=1] [semilla0=1]
 import {generateBlueprint} from '../../src/engine/blueprint.js';
 import {paredesDeLaCiudad} from '../../src/engine/muros.js';
-import {validarDiseno,lienzoDeDiseno,partirDiseno,componerDiseno,protegidoHasta,PROTECCION} from '../../src/engine/murales.js';
+import {validarDiseno,lienzoDeDiseno,lienzoDesplegado,partirDiseno,componerDiseno,protegidoHasta,PROTECCION} from '../../src/engine/murales.js';
 import {vacio,aTexto,lienzoDe,huellaDePared} from '../../src/engine/grafiti.js';
 import {abrir} from '../../servidor/pintura.mjs';
 import {paredesDeCasas} from '../../src/engine/casas-muros.js';
@@ -38,6 +38,11 @@ for(let s=S0;s<S0+N;s++){const bp=generateBlueprint({seed:s,team:3}),PC=paredesD
   for(const p of Z.partes){const w=porN.get(p.numero),L=lienzoDe(w);if(p.cols!==L.cols||p.rows!==L.rows)falla('una pared no cae entera en el lienzo del diseño',{ciudad:s,numero:p.numero});}
   const g=vacio(Z.cols,Z.rows);for(let i=0;i<g.d.length;i++)g.d[i]=1+i%15;const partes=partirDiseno(Z,g),vuelta=componerDiseno(Z,partes);
   for(let i=0;i<g.d.length;i++){if(Z.mascara[i]&&vuelta.d[i]!==g.d[i]){falla('partir y armar el lienzo no da lo mismo',{ciudad:s,i});break;}if(!Z.mascara[i]&&vuelta.d[i]){falla('se llevó algo pintado sobre una ventana o fuera del diseño',{ciudad:s,i});break;}}}
+ // (adentro —2026-11-24—: paredes de un mismo departamento se juntan; de dos, no; su lienzo desarmado guarda lo que se pinta)
+ {const por=new Map();for(const w of P)if(w.clase==='interior'&&w.unidad!=null){const k=w.lote+':'+w.nivel+':'+w.unidad;(por.get(k)||por.set(k,[]).get(k)).push(w);}
+  const [u1,u2]=[...por.values()].filter(v=>v.length>=3);if(u1){if(!validarDiseno(u1.slice(0,3)).ok)falla('no deja juntar paredes de un departamento',{ciudad:s});if(u2&&validarDiseno([u1[0],u2[0]]).ok)falla('deja juntar paredes de dos departamentos',{ciudad:s});
+   const Z=lienzoDesplegado(bp,u1.slice(0,3)),g=vacio(Z.cols,Z.rows);for(let i=0;i<g.d.length;i++)g.d[i]=1+i%11;const v=componerDiseno(Z,partirDiseno(Z,g));let mal=0;for(let i=0;i<g.d.length;i++)if(Z.mascara[i]&&v.d[i]!==g.d[i])mal++;if(mal)falla('el departamento desarmado no guarda lo que se pinta',{ciudad:s,mal});
+   if(Z.partes.length!==3)falla('el departamento desarmado no lleva las paredes elegidas',{ciudad:s,partes:Z.partes.length});}}
  // (el penthouse: ninguna pared de afuera de su piso es pintable)
  for(const L of bp.lots.filter(l=>l.duplex?.penthouse))if(P.some(w=>w.lote===L.id&&w.clase==='exterior'&&w.nivel>=L.floors-1))falla('una pared de afuera del penthouse es pintable',{ciudad:s,lote:L.id});
  // 2: el servidor, con el plano de esta ciudad

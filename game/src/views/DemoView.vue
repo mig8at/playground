@@ -56,7 +56,7 @@ import {vistaDesde,aberturasDeCasas} from '../engine/portales.js';
 import {cargarEstado,guardarEstado} from '../lib/estadoGuardado.js';
 import {cerradurasDe,puertaTrancadaEn,trancada,adentroCerrado} from '../engine/propiedad.js';
 import {paredesDeLaCiudad,paredesTapadas,paredesPenthouse,muroExterior} from '../engine/muros.js';
-import {paredesDeCasas,caraDe} from '../engine/casas-muros.js';
+import {paredesDeCasas,caraDe,conCaras} from '../engine/casas-muros.js';
 
 // (el salto, el del 2D —CIRCULACION.peaton.salto—: de ahí sale ALCANCE, a qué muebles se sube; CHOQUE_MUEBLE)
 const WALK=CIRCULACION.peaton.velocidad.camina,RUN=CIRCULACION.peaton.velocidad.corre,RADIUS=.26,GRAVITY=CIRCULACION.peaton.salto.gravedad,JUMP=CIRCULACION.peaton.salto.velocidad,MAP_CELL=2,STREET_LIGHTS=12;
@@ -89,7 +89,7 @@ let estado=null,verPortales=false;const anotar=(tipo,clave,valor)=>{if(estado&&c
 // La carga (2026-11-19): antes eran ~20 s de pantalla negra. `carga.parte` va de 0 a 1 y `lista` la quita.
 const carga=ref({parte:0,etapa:'Trayendo la ciudad…',lista:false});
 const rinde=ref(null);let rindeN=0,rindeT=0,rindeLlamadas=0,rindeTris=0,rindePeor=0;
-const pared=ref(null),pintando=ref(false),editor=ref(null),edificio=ref(null),seleccionN=ref(0),accionTexto=ref(''),accionAlterna=ref(''),host=ref(null),mini=ref(null),locked=ref(false),sinCaptura=ref(false),night=ref(false),showMap=ref(true),place=ref(''),drone=ref(false),lugar=ref(null);let niebla=null;
+const pared=ref(null),pintando=ref(false),editor=ref(null),edificio=ref(null),seleccionN=ref(0),adentroSel=ref(false),accionTexto=ref(''),accionAlterna=ref(''),host=ref(null),mini=ref(null),locked=ref(false),sinCaptura=ref(false),night=ref(false),showMap=ref(true),place=ref(''),drone=ref(false),lugar=ref(null);let niebla=null;
 // Modo dron: la cámara vuela libre (sin choques) y el jugador se queda donde estaba, marcado desde arriba.
 const DRONE_SPEED=22,DRONE_FAST=60,DRONE_MIN=-320,DRONE_MAX=260;
 const dronePos={x:0,y:0,z:0};let marker,cerradoAlPasear=null,lejosPlantas=0;// (cada 0,3 s, la versión de lejos de las plantas)// (lo de adentro de las viviendas cerradas, para devolverlo al aterrizar)
@@ -213,7 +213,7 @@ if(world){scene.remove(world.group);world.dispose();barrios?.dispose();casas?.di
  // recuadro donde podré hacer pixel art»—; una pared de adentro que da a otra zona del mismo departamento abierto no es pared)
  const todasLasParedes=[...paredesDeLaCiudad(plan),...paredesDeCasas(plan)];/* (y las de las casas del monte —engine/casas-muros.js—) */paredesCasa=new Map(todasLasParedes.filter(w=>w.casa!=null).map(w=>[w.numero,w]));paredes=todasLasParedes;paredFija=paredBajo=null;cajasLotes=plan.lots.flatMap(L=>L.levels?.length?(L.parts||[]).map(p=>({id:L.id,x0:p.x,x1:p.x+p.w,z0:p.y,z1:p.y+p.h,y1:L.floors*3+(world.lots.get(L.id)?.raise||0)+.6})):[]);recuadro?.dispose();recuadro=createRecuadro(todasLasParedes,{abierta:w=>{if(w.clase!=='interior')return false;const L=plan.lots[w.lote],lv=L?.levels?.[w.nivel],q=lv?.rooms.find(r=>r.id===w.cuarto);if(!q||q.unit==null)return false;
   const x=w.c.x-w.n[0]*.3,z=w.c.z-w.n[1]*.3;return lv.rooms.some(r=>r!==q&&r.unit===q.unit&&r.abierto&&q.abierto&&x>r.x&&x<r.x+r.w&&z>r.y&&z<r.y+r.h);}});world.group.add(recuadro.group);pared.value=null;/* (la proyección de la cuadrícula: se viste lo que ya hay; lo que se arme después, al pintar) */requestAnimationFrame(()=>recuadro?.vestir(scene));
- grafitis?.dispose();grafitis=null;seleccion=[];seleccionN.value=0;cargarPintura();
+ grafitis?.dispose();grafitis=null;seleccion=[];seleccionN.value=0;adentroSel.value=false;cargarPintura();
  casas=createCasas(PRUEBA?{...plan,isla:{...plan.isla,casas:[]}}:plan,{nature,nature2,rampaEn:island.rampaEn});world.group.add(casas.group);lap('casas');
  // Las casas armadas (vivienda3d.js): se entra, se sube y se ve por las ventanas.
  viviendas=createHouses((PRUEBA?[]:plan.isla?.casas||[]).filter(c=>c.spec).map(itemDeCasa),{kit:kitCasas()});world.group.add(viviendas.group);lap('viviendas');
@@ -616,15 +616,17 @@ function ponerPropios(){const l=[];for(const d of murales.mios||[])for(const [n,
 const miDisenoDe=n=>(murales.mios||[]).find(d=>d.paredes.includes(n));
 let avisoSel='';
 function elegir(w,suma){avisoSel='';if(!w){if(!suma)seleccion=[];}else if(suma&&!seleccion.length&&miDisenoDe(w.numero)){const d=miDisenoDe(w.numero);seleccion=d.paredes.map(paredPorNumero).filter(Boolean);}else if(suma){const ya=seleccion.includes(w),nueva=ya?seleccion.filter(x=>x!==w):[...seleccion,w];const v=validarDiseno(nueva);if(nueva.length&&!v.ok){avisoSel=v.razon;}else seleccion=nueva;}
- else{const d=miDisenoDe(w.numero);seleccion=d?d.paredes.map(paredPorNumero).filter(Boolean):[w];}seleccionN.value=seleccion.length;zonaSel=null;}
+ else{const d=miDisenoDe(w.numero);seleccion=d?d.paredes.map(paredPorNumero).filter(Boolean):[w];}seleccionN.value=seleccion.length;adentroSel.value=seleccion[0]?.clase==='interior';zonaSel=null;}
 // (la zona de lo elegido, para la cuadrícula del 3D: una por fachada —lo elegido puede doblar la esquina—; adentro, la pared)
-let zonaSel=null;const zonaDeSel=()=>{if(zonaSel)return zonaSel;if(seleccion[0]?.clase!=='exterior')return zonaSel=[recuadro.zonaDe(seleccion[0])];
+let zonaSel=null;const zonaDeSel=()=>{if(zonaSel)return zonaSel;
+ // (adentro, una zona por cara del departamento —su plano—: engine/casas-muros.js conCaras y caraDe)
+ if(seleccion[0]?.clase!=='exterior'){const por=new Map();for(const w of conCaras(seleccion))(por.get(w.codigo)||por.set(w.codigo,[]).get(w.codigo)).push(w);return zonaSel=[...por.values()].map(ws=>ws.length<2?recuadro.zonaDe(seleccion.find(x=>x.numero===ws[0].numero)):caraDe(ws));}
  const por=new Map();for(const w of seleccion)(por.get(w.codigo)||por.set(w.codigo,[]).get(w.codigo)).push(w);
  return zonaSel=[...por.values()].map(ws=>ws.length<2?recuadro.zonaDe(ws[0]):ws[0].casa!=null?caraDe(ws):{...lienzoDeDiseno(plan,ws),pared:ws[0]});};
 const pixelesSel=()=>{const Z=seleccion[0]?.clase==='exterior'?null:zonaDeSel()[0];let n=0;for(const w of seleccion){const L=lienzoDe(w);n+=L.cols*L.rows;}return Z?Z.cols*Z.rows:n;};
 async function abrirEditor(){if(!seleccion.length||editor.value)return;const ws=seleccion.slice(),ns=ws.map(w=>w.numero);
  // (afuera, el edificio desarmado —engine/murales.js lienzoDesplegado: todas sus fachadas, lo elegido para pintar y lo demás atenuado—; adentro, la pared sola)
- const Z=ws[0].clase==='exterior'?lienzoDesplegado(plan,ws,pintado):lienzoDeDiseno(plan,ws);
+ const Z=lienzoDesplegado(plan,ws,pintado);/* (afuera, el edificio o la casa; adentro, el departamento —2026-11-24—) */
  let d=(murales.mios||[]).find(d=>d.paredes.length===ns.length&&ns.every(n=>d.paredes.includes(n)));
  if(!d){const r=await accionMural(seed.value,team.value,yo,{accion:'crear',titulo:'Mural',paredes:ns});
   if(!r.ok){const c=r.conflictos?.[0];avisoSel=c?(c.razon==='reservada'?`Una pared la está usando ${c.usuario}`:`Una pared está protegida hasta el ${fecha(new Date(c.hasta))}`):r.razon;actualizarLetrero();return;}
@@ -636,10 +638,10 @@ async function guardarEditor(g,titulo){const E=editor.value;if(!E)return null;co
  const d=(murales.mios||[]).find(x=>x.id===E.diseno);if(r.ok&&d){d.borrador=cambios;d.titulo=titulo||d.titulo;}return r;}
 async function salirEditor(g,titulo){await guardarEditor(g,titulo);editor.value=null;ponerPropios();actualizarLetrero();}
 async function publicarEditor(g,titulo){const E=editor.value;const r0=await guardarEditor(g,titulo);if(!r0?.ok)return;const r=await accionMural(seed.value,team.value,yo,{accion:'publicar',diseno:E.diseno});
- if(!r.ok){E.estado=r.razon||'No se pudo publicar';return;}editor.value=null;seleccion=[];seleccionN.value=0;zonaSel=null;murales.mios=(murales.mios||[]).filter(d=>d.id!==E.diseno);await cargarPintura();actualizarLetrero();}
+ if(!r.ok){E.estado=r.razon||'No se pudo publicar';return;}editor.value=null;seleccion=[];seleccionN.value=0;adentroSel.value=false;zonaSel=null;murales.mios=(murales.mios||[]).filter(d=>d.id!==E.diseno);await cargarPintura();actualizarLetrero();}
 let ultimoEvento=null;const actualizarLetrero=()=>{if(ultimoEvento)senalarRaton(ultimoEvento);else{const w=seleccion[0];pared.value=w?letreroDe(w,null):null;}};
 function letreroDe(w,P){const base={id:w.id,...textoPared(w,P,false),...muralDe(w)};
- if(seleccion.length){const fs=new Set(seleccion.map(w=>w.codigo)).size;base.titulo=seleccion.length>1?`${seleccion.length} paredes elegidas`:'Pared elegida';base.sub=`${fs>1?fs+' fachadas · ':''}${pixelesSel().toLocaleString('es-CO')} píxeles · Enter para pintar${edificio.value?' · clic suma o quita':' · Mayús+clic suma'}`;}
+ if(seleccion.length){const fs=new Set(seleccion.map(w=>w.codigo)).size;base.titulo=seleccion.length>1?`${seleccion.length} paredes elegidas`:'Pared elegida';base.sub=`${fs>1&&seleccion[0].clase==='exterior'?fs+' fachadas · ':''}${pixelesSel().toLocaleString('es-CO')} píxeles · Enter para pintar${edificio.value||seleccion[0].clase==='interior'?' · clic suma o quita':' · Mayús+clic suma'}`;}
  else if(!edificio.value&&w.clase==='exterior'){base.titulo=edificioNombre(w.lote);base.sub='Clic para pintar este edificio';}
  const d=miDisenoDe(w.numero);if(d){base.estado=edificio.value?`Tu borrador «${d.titulo}» · clic para retomarlo y Enter para pintar`:`Aquí tienes un borrador, «${d.titulo}»`;base.libre=true;}if(avisoSel){base.estado=avisoSel;base.libre=false;}return base;}
 const edificioNombre=l=>esCasa(l)?(plan.isla.casas[+l.slice(1)]?.direccion?.texto?'Casa · '+plan.isla.casas[+l.slice(1)].direccion.texto:'Esta casa'):plan.lots[l]?.bname||plan.lots[l]?.name||'Este edificio';
@@ -667,7 +669,7 @@ const ORBITA={min:6,max:120};let orbita=null;
 function itemDeCasa(c0){const c={...c0,spec:entregaCasa(c0.spec)};return {spec:c.colores||c.cortinas?{...c.spec,...(c.colores?{colores2d:c.colores}:{}),...(c.cortinas?{cortinas2d:c.cortinas}:{})}:c.spec,x:c.x,y:c.nivel,z:c.z,ry:c.ry};}
 const kitCasas=()=>furniture||casa2?{...(furniture||{}),...(casa2||{}),...(tienda||{})}:null;
 const esCasa=l=>typeof l==='string'&&l[0]==='c';
-function entrarEdificio(lote){if(esCasa(lote))return entrarCasa(+lote.slice(1));const L=plan.lots[lote];if(!L?.parts?.length||edificio.value)return;seleccion=[];seleccionN.value=0;zonaSel=null;avisoSel='';recuadro?.ocultar();
+function entrarEdificio(lote){if(esCasa(lote))return entrarCasa(+lote.slice(1));const L=plan.lots[lote];if(!L?.parts?.length||edificio.value)return;seleccion=[];seleccionN.value=0;adentroSel.value=false;zonaSel=null;avisoSel='';recuadro?.ocultar();
  const xs=L.parts.flatMap(p=>[p.x,p.x+p.w]),zs=L.parts.flatMap(p=>[p.y,p.y+p.h]),cx=(Math.min(...xs)+Math.max(...xs))/2,cz=(Math.min(...zs)+Math.max(...zs))/2,alto=L.floors*3+(world.lots.get(lote)?.raise||0);
  const r=Math.max(Math.max(...xs)-Math.min(...xs),Math.max(...zs)-Math.min(...zs),alto);
  // (desde donde está la cámara, para no perder la orientación)
@@ -713,7 +715,7 @@ function texturaTapada(an,al,ph=false){/* (ph: la del penthouse, violeta —su f
 // (UNA CASA DEL MONTE, AISLADA —2026-11-24, Miguel: «que también hagas lo mismo con las casas: que quede la casa en un plano»—: las casas
 // van fundidas por zona —vivienda3d, baldosas— y no se puede esconder una sola; se arma esa casa sola —createHouses con ella— y se
 // esconde todo lo demás del mundo: la ciudad, las demás casas, el suelo)
-function entrarCasa(i){const c=plan.isla?.casas?.[i];if(!c?.spec||edificio.value)return;seleccion=[];seleccionN.value=0;zonaSel=null;avisoSel='';recuadro?.ocultar();
+function entrarCasa(i){const c=plan.isla?.casas?.[i];if(!c?.spec||edificio.value)return;seleccion=[];seleccionN.value=0;adentroSel.value=false;zonaSel=null;avisoSel='';recuadro?.ocultar();
  const ws=paredes.filter(w=>w.casa===i);if(!ws.length)return;const pts=ws.flatMap(w=>{const ry=Math.atan2(w.n[0],w.n[1]),t=[Math.cos(ry),-Math.sin(ry)];return [[w.c.x-t[0]*w.ancho/2,w.c.z-t[1]*w.ancho/2],[w.c.x+t[0]*w.ancho/2,w.c.z+t[1]*w.ancho/2]];});
  const xs=pts.map(p=>p[0]),zs=pts.map(p=>p[1]),cx=(Math.min(...xs)+Math.max(...xs))/2,cz=(Math.min(...zs)+Math.max(...zs))/2,base=c.nivel||0,alto=Math.max(...ws.map(w=>w.y0+w.alto))-base+1.5,r=Math.max(Math.max(...xs)-Math.min(...xs),Math.max(...zs)-Math.min(...zs),alto);
  orbita={cx,cy:base+alto/2,cz,yaw:Math.atan2(camera.position.x-cx,camera.position.z-cz),pitch:.32,dist:Math.min(ORBITA.max,Math.max(ORBITA.min+4,r*1.9)),antes:{pos:camera.position.clone(),quat:camera.quaternion.clone()},instancias:[]};
@@ -733,7 +735,7 @@ function ruedaEdificio(e){if(!edificio.value||editor.value)return;e.preventDefau
 function loteParaEdificio(){if(paredBajo)return paredBajo.lote;if(seleccion.length)return seleccion[0].lote;const l=world.lotAt(player.x,player.z);if(l>=0)return l;
  // (si no, el edificio más cerca hacia donde se mira, a 30 m o menos)
  const f=new THREE.Vector3();camera.getWorldDirection(f);for(let d=2;d<=30;d+=1){const k=world.lotAt(player.x+f.x*d,player.z+f.z*d);if(k>=0)return k;}return -1;}
-function setPintando(v){pintando.value=v;paredFija=paredBajo=null;seleccion=[];seleccionN.value=0;zonaSel=null;avisoSel='';ultimoEvento=null;if(v){controls?.unlock();recuadro?.vestir(scene);}else{recuadro?.ocultar();pared.value=null;if(edificio.value)salirEdificio();}}
+function setPintando(v){pintando.value=v;paredFija=paredBajo=null;seleccion=[];seleccionN.value=0;adentroSel.value=false;zonaSel=null;avisoSel='';ultimoEvento=null;if(v){controls?.unlock();recuadro?.vestir(scene);}else{recuadro?.ocultar();pared.value=null;if(edificio.value)salirEdificio();}}
 // (sin el puntero capturado se mira arrastrando con el clic apretado —2026-10-18, Miguel lo probó sin clic y prefirió
 // volver a esto—)
 function onMove(e){if(!drag&&!locked.value&&pintando.value&&e.target===renderer?.domElement)senalarRaton(e);if(!drag||locked.value)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>3)drag.moved=true;drag.x=e.clientX;drag.y=e.clientY;
@@ -744,7 +746,7 @@ function onLockError(){sinCaptura.value=true;}
 // selecciona qué partes va a pintar»—: en la ciudad, una pared de afuera lleva a su edificio aislado —paso 2—; una de adentro se elige sola.
 // En el edificio aislado, cada clic suma o quita una pared —sin Mayús: elegir es lo que se hace ahí—; la de un borrador mío, todas las suyas)
 function onUp(e){if(drag&&!drag.moved&&pintando.value){if(!edificio.value&&paredBajo?.clase==='exterior'){const l=paredBajo.lote;drag=null;entrarEdificio(l);return;}
-  elegir(paredBajo,!!edificio.value||e.shiftKey);senalarRaton(e);drag=null;return;}if(drag&&!drag.moved&&!sinCaptura.value)controls.lock();drag=null;}
+  elegir(paredBajo,!!edificio.value||e.shiftKey||paredBajo?.clase==='interior');/* (adentro, cada clic suma o quita paredes del departamento) */senalarRaton(e);drag=null;return;}if(drag&&!drag.moved&&!sinCaptura.value)controls.lock();drag=null;}
 function onKey(e){
  if(editor.value)return;/* (con el editor abierto, las teclas son suyas) */
  if(e.target.closest?.('button,input,select'))return;
@@ -843,8 +845,8 @@ onBeforeUnmount(()=>{
     <dl><dt>cuadro</dt><dd>{{ rinde.ms }} ms</dd><dt>el peor</dt><dd>{{ rinde.peor }} ms</dd><dt>dibujos</dt><dd>{{ rinde.llamadas.toLocaleString('es-CO') }}</dd><dt>triángulos</dt><dd>{{ rinde.tris.toLocaleString('es-CO') }} mil</dd></dl>
    </div>
    <EditorMural v-if="editor" :key="editor.diseno" :lienzo="editor.Z" :inicial="editor.inicial" :titulo="editor.titulo" :estado="editor.estado" :paredes="editor.paredes" @guardar="guardarEditor" @salir="salirEditor" @publicar="publicarEditor"/>
-   <nav v-if="pintando&&!drone&&!editor" class="pasos" aria-label="Pasos para pintar"><span :class="{on:!edificio,hecho:edificio}">1 · Edificio</span><i>›</i><span :class="{on:edificio}">2 · Partes</span><i>›</i><span>3 · Pintar</span>
-    <button v-if="edificio" class="sig" :disabled="!seleccionN" @click="abrirEditor()">Pintar<template v-if="seleccionN"> {{ seleccionN }} {{ seleccionN===1?'pared':'paredes' }}</template> · Enter</button><button v-if="edificio" @click="salirEdificio()">Volver a la ciudad · F</button></nav>
+   <nav v-if="pintando&&!drone&&!editor" class="pasos" aria-label="Pasos para pintar"><template v-if="adentroSel"><span class="hecho">1 · Departamento</span><i>›</i><span class="on">2 · Paredes</span><i>›</i><span>3 · Pintar</span></template><template v-else><span :class="{on:!edificio,hecho:edificio}">1 · Edificio</span><i>›</i><span :class="{on:edificio}">2 · Partes</span><i>›</i><span>3 · Pintar</span></template>
+    <button v-if="edificio||adentroSel" class="sig" :disabled="!seleccionN" @click="abrirEditor()">Pintar<template v-if="seleccionN"> {{ seleccionN }} {{ seleccionN===1?'pared':'paredes' }}</template> · Enter</button><button v-if="edificio" @click="salirEdificio()">Volver a la ciudad · F</button></nav>
    <div v-if="pintando&&!drone" class="tarrito on" aria-live="polite"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 9.5 11.5 3l7.5 7.5-6.5 6.5a2 2 0 0 1-2.8 0L5 12.3a2 2 0 0 1 0-2.8Z" fill="currentColor" opacity=".9"/><path d="M8 6.5 4.2 2.7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M19.5 14.5s2 2.4 2 3.6a2 2 0 0 1-4 0c0-1.2 2-3.6 2-3.6Z" fill="#c9f2dc"/></svg><span v-if="edificio">{{ edificio.nombre }} · clic: elegir paredes · arrastrar: girar · rueda: acercar</span><span v-else>Pintando · clic en un edificio para pintarlo · <kbd>P</kbd> para salir</span></div>
    <Transition name="sube"><div v-if="pared&&!drone" class="pared-pixel"><b>{{ pared.titulo }}</b><span>{{ pared.sub }}</span><span class="mural" v-if="pared.diseno"><i>«{{ pared.diseno.titulo }}»</i> de {{ pared.diseno.autor }}<template v-if="pared.diseno.paredes>1"> · {{ pared.diseno.paredes }} paredes</template><button class="voto" :class="{on:pared.diseno.miVoto===1}" :disabled="pared.diseno.mio" @click="votar(1)" title="Me gusta">▲ {{ pared.diseno.likes }}</button><button class="voto" :class="{on:pared.diseno.miVoto===-1,no:true}" :disabled="pared.diseno.mio" @click="votar(-1)" title="No me gusta">▼ {{ pared.diseno.dislikes }}</button></span><span class="estado" :class="{libre:pared.libre}">{{ pared.estado }}</span></div></Transition>
    <Transition name="sube"><div v-if="accionTexto" class="accion"><kbd>E</kbd> {{ accionTexto }}<template v-if="accionAlterna"> · <kbd>R</kbd> {{ accionAlterna }}</template></div></Transition>

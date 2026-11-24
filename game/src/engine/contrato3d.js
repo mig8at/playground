@@ -62,7 +62,9 @@ export function contrato(bp){const out=[],V=bp.vegetacion||{},E=bp.equipamiento|
  // (las de los departamentos: la puerta de entrada de cada unidad —d.etiqueta «Apto 201», numeros.js—, mirando a lo común)
  let na=0;for(const L of bp.lots)for(const lv of L.levels||[])for(const d of lv.doors||[]){if(!/^Apto /.test(d.etiqueta||''))continue;
   const hz=Math.abs(d.y1-d.y0)<1e-6,mx=(d.x0+d.x1)/2,mz=(d.y0+d.y1)/2,qa=lv.rooms.find(q=>q.id===d.a),qb=lv.rooms.find(q=>q.id===d.b),q=qa?.unit!=null?qb:qa;
-  const lejos=r=>r?(hz?r.y+r.h/2-mz:r.x+r.w/2-mx):1,sg=Math.sign(lejos(q))||1,nx=hz?0:sg,nz=hz?sg:0,P=PLACA_APTO;
+  // (2026-11-24: si lo común no es un cuarto —el pasillo va aparte, lv.corridor—, la placa va del lado contrario al departamento: antes
+  // quedaba hacia +x o +z y en algunos se veía desde adentro)
+  const qu=qa?.unit!=null?qa:qb,lejos=r=>hz?r.y+r.h/2-mz:r.x+r.w/2-mx,sg=(q?Math.sign(lejos(q)):qu?-Math.sign(lejos(qu)):1)||1,nx=hz?0:sg,nz=hz?sg:0,P=PLACA_APTO;
   out.push({id:'placa_apto:'+(na++),capa:'puertas',tipo:'placa',x:+(mx+nx*P.sale).toFixed(3),z:+(mz+nz*P.sale).toFixed(3),ang:+Math.atan2(nx,nz).toFixed(4),kit:'placa',modelo:'placa',
    texto:d.etiqueta,via:'Apto',numero:d.numero,altura:+(lv.level*ALTURA.piso+P.altura).toFixed(3),alto:P.alto,dentro:{x:+(mx-nx*.4).toFixed(3),z:+(mz-nz*.4).toFixed(3)},o:{w:P.ancho,d:P.fondo}});}
  for(const L of [...bp.lots,...(bp.isla?.lots||[]).filter(l=>l.levels)]){const lv=L.levels?.find(l=>l.level===0);if(!lv)continue;const dentro=(x,z)=>(L.parts||[]).some(p=>x>p.x&&x<p.x+p.w&&z>p.y&&z<p.y+p.h);

@@ -16,6 +16,7 @@
 import {muroExterior,cajaDe,fachadaPintable,tramosDe,componerFachada,paredesDeFachada,tapadaPor,dePenthouse} from './muros.js';
 import {lienzoDe,mascaraDe,vacio,aTexto,deTexto,huellaDePared,GRAFITI} from './grafiti.js';
 import {paredesDeCasa,desplegarParedes} from './casas-muros.js';
+import {paredesPintables} from './muros.js';
 
 export const PROTECCION={dias:7,porLike:12,max:30,libera:{neto:-5,votos:5}};
 export const RESERVA={minutos:30};
@@ -34,7 +35,8 @@ export function validarDiseno(paredes){if(!paredes?.length)return {ok:false,razo
  if(new Set(paredes.map(w=>w.numero)).size!==paredes.length)return {ok:false,razon:'Hay una pared repetida.'};
  const ext=paredes.filter(w=>w.clase==='exterior');
  if(ext.length&&ext.length!==paredes.length)return {ok:false,razon:'Un diseño no mezcla paredes de afuera con paredes de adentro.'};
- if(!ext.length){if(paredes.length>1)return {ok:false,razon:'Adentro, un diseño es una sola pared.'};return {ok:true,privado:true};}
+ // (adentro —2026-11-24, Miguel: «sí, el interior»—: paredes de UN departamento, del mismo piso; sin departamento, de un solo cuarto)
+ if(!ext.length){const a=paredes[0],mismo=w=>w.lote===a.lote&&w.nivel===a.nivel&&(a.unidad!=null?w.unidad===a.unidad:w.cuarto===a.cuarto);if(!paredes.every(mismo))return {ok:false,razon:'Adentro, un diseño junta paredes de un mismo departamento.'};return {ok:true,privado:true};}
  /* (2026-11-24, Miguel: «sí, permite doblar la esquina»: las paredes de un diseño son de un mismo edificio, de cualquiera de sus fachadas —el
     lienzo es el edificio desarmado, lienzoDesplegado—; antes, de una sola fachada) */
  const a=ext[0];if(ext.some(w=>w.lote!==a.lote))return {ok:false,razon:'Las paredes de un diseño son de un mismo edificio.'};
@@ -46,6 +48,7 @@ export function validarDiseno(paredes){if(!paredes?.length)return {ok:false,razo
 // pared en el lienzo, de izquierda a derecha y de arriba abajo—.
 export function lienzoDeDiseno(bp,paredes){
  if(paredes[0].casa!=null)return desplegarParedes(paredesDeCasa(bp.isla.casas[paredes[0].casa],paredes[0].casa),paredes);/* (una casa del monte: desarmada —engine/casas-muros.js—) */
+ if(paredes[0].clase==='interior'&&paredes.length>1)return lienzoDesplegado(bp,paredes);
  if(paredes[0].clase==='exterior'&&new Set(paredes.map(w=>w.codigo)).size>1)return lienzoDesplegado(bp,paredes);/* (de varias fachadas: el edificio desarmado) */
  if(paredes.length===1&&paredes[0].clase!=='exterior'){const w=paredes[0],L=lienzoDe(w);return {cols:L.cols,rows:L.rows,px:L.px,muro:w,u0:L.du,y0:L.dy,mascara:mascaraDe(w),partes:[{numero:w.numero,h:huellaDePared(w),c0:0,f0:0,cols:L.cols,rows:L.rows}]};}
  const L=bp.lots.find(l=>l.id===paredes[0].lote),F=muroExterior(L,paredes[0].codigo),Z=lienzoDe(F),cajas=paredes.map(w=>({w,B:cajaDe(F,Z,w)}));
@@ -62,7 +65,9 @@ export function lienzoDeDiseno(bp,paredes){
 export const DESPLIEGUE={separa:8};
 const NOMBRE_LADO={N:'norte',S:'sur',E:'este',W:'oeste'};
 export function lienzoDesplegado(bp,paredes,pintado={}){
- if(paredes[0].casa!=null)return desplegarParedes(paredesDeCasa(bp.isla.casas[paredes[0].casa],paredes[0].casa),paredes,pintado);const L=bp.lots.find(l=>l.id===paredes[0].lote),elegidas=new Set(paredes.map(w=>w.numero));
+ if(paredes[0].casa!=null)return desplegarParedes(paredesDeCasa(bp.isla.casas[paredes[0].casa],paredes[0].casa),paredes,pintado);
+ // (adentro: el departamento desarmado —todas sus paredes pintables, en el orden en que se ven al girar adentro—)
+ if(paredes[0].clase==='interior'){const a=paredes[0],L=bp.lots.find(l=>l.id===a.lote),todas=paredesPintables(bp,L).filter(w=>w.clase==='interior'&&w.nivel===a.nivel&&(a.unidad!=null?w.unidad===a.unidad:w.cuarto===a.cuarto));return desplegarParedes(todas,paredes,pintado);}const L=bp.lots.find(l=>l.id===paredes[0].lote),elegidas=new Set(paredes.map(w=>w.numero));
  const cx=(L.rect?.x??0)+(L.rect?.w??0)/2,cz=(L.rect?.y??0)+(L.rect?.h??0)/2;
  const caras=tramosDe(L).map(t=>{const F=fachadaPintable(bp,L,t.codigo),Z=lienzoDe(F),a=Math.atan2(F.c.x-cx,-(F.c.z-cz))*180/Math.PI;return {t,F,Z,orden:((-a)%360+360)%360};}).sort((a,b)=>a.orden-b.orden);
  const S=DESPLIEGUE.separa,rows=Math.max(...caras.map(c=>c.Z.rows)),cols=caras.reduce((n,c)=>n+c.Z.cols,0)+S*(caras.length-1);
