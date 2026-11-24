@@ -4,6 +4,7 @@ import {CELL,TYPES} from '../engine/blueprint.js';
 import {City} from '../engine/index.js';
 import {planHouse,FURN_SIZE,FLOOR0,FH} from '../engine/vivienda.js';
 import {AWNINGS,RAISE} from '../engine/fachada.js';
+import {subidaDe} from '../engine/fachada-piezas.js';
 import {ALTURA,CALLE} from '../engine/medidas.js';
 import {COLOR} from '../engine/colores.js';
 import {PAQUETES,textura} from './texturas2d.js';
@@ -476,7 +477,7 @@ export function drawElevation(canvas,L,{width=560,lado=null,paquete='liso',pinta
  const PQ=PAQUETES[paquete]||PAQUETES.liso,relleno=(nombre,x,y,w,h,ox=x,oy=y)=>{if(!nombre)return;g.beginPath();g.rect(x,y,w,h);textura(g,nombre,m,ox,oy);};
  // (2026-11-21: por TRAMO del contorno —engine/fachada-medida.js ejeDe—, no por el lado del rectángulo que envuelve al
  // edificio: en uno en L cada recta es su fachada. `lado`: un código de tramo (N0, S1…) o sólo la letra, el más largo)
- const EJ=ejeDe(L,lado||L.front),f=EJ.lado,H=ALTURA.piso,horiz=EJ.horiz,ancho=EJ.ancho,sube=L.fachada?.escalinata?RAISE:0,manz=L.fachada?.techo==='mansarda';
+ const EJ=ejeDe(L,lado||L.front),f=EJ.lado,H=ALTURA.piso,horiz=EJ.horiz,ancho=EJ.ancho,sube=subidaDe(L),manz=L.fachada?.techo==='mansarda';
  const alto=L.floors*H+sube,techo=manz?H*.9:.9,dpr=window.devicePixelRatio||1,pad=34,m=Math.min(30,(width-2*pad)/ancho),hgt=(alto+techo)*m+2*pad+10;
  canvas.width=Math.round(width*dpr);canvas.height=Math.round(hgt*dpr);canvas.style.width=width+'px';canvas.style.height=hgt+'px';
  const g=canvas.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,width,hgt);

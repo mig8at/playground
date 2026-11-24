@@ -21,7 +21,7 @@ export const ladosDeCalleDe=ladosDeCalle;
 import {RAISE,facadeStyle,WINDOWS,VIDRIO_PIEZA,VIDRIO_VENTANAL} from './fachada.js';
 import {paredesDe} from './colocar.js';
 import {GRAFITI,lienzoDe,vacio,aTexto,deTexto} from './grafiti.js';
-import {vanoDeModulo,PUERTA_VANO,BALCON_MARCO} from './fachada-piezas.js';
+import {vanoDeModulo,PUERTA_VANO,BALCON_MARCO,subidaDe,estiloDeLote} from './fachada-piezas.js';
 
 const r3=v=>Math.round(v*1000)/1000,NORMAL={N:[0,-1],S:[0,1],E:[1,0],W:[-1,0]};
 export const SALE={exterior:.07,tabique:.075,medianera:.145,fachada:.265};// (m: el zócalo sale 5 cm; un tabique mide 12 de espesor y se ve la mitad; la medianera, 12 de este lado; la fachada, 25 hacia adentro)
@@ -36,7 +36,7 @@ export const puntoDe=(m,u)=>{const ry=Math.atan2(m.n[0],m.n[1]),k=u-m.ancho/2;re
 // el 3D elige entre varias, a la mayor—, y la franja del zócalo de la planta baja tampoco es pared. Así lo pintable es
 // sólo muro liso, en el plano y en el 3D.
 const MOD=2,CERCO=.16;// (m: el módulo de fachada; y lo que rodea al vidrio: marco de 8 cm, alféizar y dintel)
-const estiloDe=L=>{try{return facadeStyle(L.fachada||{estilo:'casona'});}catch{return facadeStyle({estilo:'casona'});}};
+const estiloDe=L=>{try{return estiloDeLote(L);}catch{return facadeStyle({estilo:'casona'});}};/* (el estilo con que de verdad se arma —2026-11-24: antes, el del plano también en los públicos—) */
 // El vidrio de la pieza de una ventana del plano: [x0, x1, y0, y1] desde el centro de su módulo y desde su piso.
 function vidrioDe(fs,w,nivel,len){if(w.pieza==='ventanal')return [VIDRIO_VENTANAL];const P=w.pieza&&WINDOWS[w.pieza]?[WINDOWS[w.pieza].p]:nivel<=1&&len>=1?[fs.win1,fs.win]:[fs.win,fs.win1];
  return P.map(p=>VIDRIO_PIEZA[p]).filter(Boolean);}
@@ -78,7 +78,7 @@ export function muroExterior(L,lado){const F=fachadaMedida(L,lado),a=F.punto(0),
 // Las cuatro paredes de un cuarto. dentroDelLote(x, z): para saber si del otro lado de la pared hay edificio (un tabique)
 // o es la fachada (más gruesa hacia adentro).
 // enOtroLote(x, z): si ese punto es de otro edificio (entonces la pared es una medianera, no la fachada).
-export function murosDeCuarto(L,nivel,q,enOtroLote=null){const fs=estiloDe(L),sube=L.fachada?.escalinata?RAISE:0,lv=L.levels[nivel],dentro=(x,z)=>(L.parts||[]).some(p=>x>p.x&&x<p.x+p.w&&z>p.y&&z<p.y+p.h),H=ALTURA.cieloRaso,out=[];
+export function murosDeCuarto(L,nivel,q,enOtroLote=null){const fs=estiloDe(L),sube=subidaDe(L),lv=L.levels[nivel],dentro=(x,z)=>(L.parts||[]).some(p=>x>p.x&&x<p.x+p.w&&z>p.y&&z<p.y+p.h),H=ALTURA.cieloRaso,out=[];
  for(const P of paredesDe(q)){const ancho=r3(P.a1-P.a0),n=P.hacia,ry=Math.atan2(n[0],n[1]),dir=P.horiz?Math.cos(ry):-Math.sin(ry);// (dir: +1 si u crece con la coordenada a lo largo de la pared)
   const c=P.horiz?{x:r3((P.a0+P.a1)/2),z:P.fija}:{x:P.fija,z:r3((P.a0+P.a1)/2)},aU=t=>dir>0?t-P.a0:P.a1-t;
   // (los vanos de esta pared, con lo que de verdad ocupan: una puerta de adentro, su hoja y su marco; una puerta de
@@ -101,7 +101,7 @@ export function murosDeCuarto(L,nivel,q,enOtroLote=null){const fs=estiloDe(L),su
 // núcleo) que tocan la línea de la fachada, llevados a la grilla de píxeles —así cada pared tiene píxeles enteros y la
 // fachada es exactamente la suma de sus paredes—; un tramo de menos de MIN_PARED se une al de al lado.
 export const MIN_PARED=.5;
-export function paredesDeFachada(L,lado){const F=muroExterior(L,lado),px=GRAFITI.px,H=ALTURA.piso,sube=L.fachada?.escalinata?RAISE:0,{horiz,inv,linea,o}=F.eje,r={x:o,y:o},out=[];lado=F.lado;
+export function paredesDeFachada(L,lado){const F=muroExterior(L,lado),px=GRAFITI.px,H=ALTURA.piso,sube=subidaDe(L),{horiz,inv,linea,o}=F.eje,r={x:o,y:o},out=[];lado=F.lado;
  for(let nivel=0;nivel<L.floors;nivel++){const lv=L.levels[nivel],cortes=new Set([0,F.ancho]);
   // lo que toca la fachada por detrás: sus dos bordes a lo largo de ella
   // (2026-11-24, Miguel: «más espacio para el pixel art… paredes libres útiles»): en un departamento abierto no hay tabiques entre
@@ -180,7 +180,7 @@ const dos=(n,k)=>String(n).padStart(k,'0');
 // núcleo y dos pisos o más). Devuelve 'cuarto', 'escalera de mano', 'escalera de mano desde el techo vecino', 'azotea' o null.
 export function accesoDe(bp,L,w){if(w.clase!=='exterior')return 'cuarto';const x=w.c.x+w.n[0]*.6,z=w.c.z+w.n[1]*.6,H=ALTURA.piso;
  const O=bp.lots.find(o=>o.id!==L.id&&(o.parts||[]).some(p=>x>p.x&&x<p.x+p.w&&z>p.y&&z<p.y+p.h));
- const pie=O?O.floors*H+(O.fachada?.escalinata?RAISE:0):0;
+ const pie=O?O.floors*H+subidaDe(O):0;
  if(w.y0+w.alto-pie<=PINTAR.escaleraDeMano+1e-6)return O?'escalera de mano desde el techo vecino':'escalera de mano';
  if(L.floors>=2&&L.levels?.some(lv=>lv.core))return 'azotea';
  return null;}

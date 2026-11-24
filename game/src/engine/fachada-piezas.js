@@ -22,6 +22,11 @@ import {facadeStyle,LEGACY,WINDOWS,VIDRIO_PIEZA,VIDRIO_VENTANAL} from './fachada
 export const GRILLA_FACHADA={casilla:CELL,modulo:2,modulos:3,piso:ALTURA.piso};
 export const PUBLICOS=new Set(['hospital','bomberos','colegio','mercado','biblioteca','cine','comisaria']);
 // El estilo de fachada con el que se arma un edificio: el suyo o, en los públicos y los objetivos, el de siempre.
+// LO QUE SE LEVANTA LA PLANTA BAJA (la escalinata, RAISE): la del estilo con que de verdad se arma el edificio —world3d pone raise:
+// fs?.raise, y a los públicos y los objetivos no les pone estilo—. (2026-11-24, Miguel, con una captura de la cuadrícula corrida 60 cm
+// hacia arriba de las ventanas en Calle 13 # 28-15, un hospital: su plano trae una fachada «hotel» con escalinata que el 3D no usa; las
+// paredes, los portales y la elevación del plano la sumaban igual)
+export const subidaDe=B=>B?.fachada&&!PUBLICOS.has(B.type)&&B.type!=='objetivo'?facadeStyle(B.fachada).raise||0:0;
 export const estiloDeLote=B=>B.fachada&&!PUBLICOS.has(B.type)&&B.type!=='objetivo'?facadeStyle(B.fachada):facadeStyle({estilo:LEGACY.ladrillo||'casona'});
 export const VENTANAL='ventanal';// (la pieza propia del ventanal de vivienda: el 3D le pone su nombre según el material)
 
