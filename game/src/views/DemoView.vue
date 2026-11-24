@@ -44,7 +44,7 @@ import {placeParts,partsMesh,OBJETOS} from '../lib/objetos3d.js';
 import {entregaDe,entregaCasa} from '../engine/entrega.js';
 import {sitiosDe,aparecerEn} from '../engine/aparecer.js';
 import {createGrafitis,createMapaPintable} from '../lib/grafitis3d.js';
-import {createRecuadro,textoPared} from '../lib/recuadro3d.js';
+import {createRecuadro,textoPared,porRayo} from '../lib/recuadro3d.js';
 import {claveCiudad} from '../engine/grafiti.js';
 import {sincronizar} from '../lib/pinturaGuardada.js';
 import {createColorPlano} from '../lib/colorPlano3d.js';
@@ -85,7 +85,7 @@ let estado=null,verPortales=false;const anotar=(tipo,clave,valor)=>{if(estado&&c
 // La carga (2026-11-19): antes eran ~20 s de pantalla negra. `carga.parte` va de 0 a 1 y `lista` la quita.
 const carga=ref({parte:0,etapa:'Trayendo la ciudad…',lista:false});
 const rinde=ref(null);let rindeN=0,rindeT=0,rindeLlamadas=0,rindeTris=0,rindePeor=0;
-const pared=ref(null),accionTexto=ref(''),accionAlterna=ref(''),host=ref(null),mini=ref(null),locked=ref(false),sinCaptura=ref(false),night=ref(false),showMap=ref(true),place=ref(''),drone=ref(false),lugar=ref(null);let niebla=null;
+const pared=ref(null),pintando=ref(false),accionTexto=ref(''),accionAlterna=ref(''),host=ref(null),mini=ref(null),locked=ref(false),sinCaptura=ref(false),night=ref(false),showMap=ref(true),place=ref(''),drone=ref(false),lugar=ref(null);let niebla=null;
 // Modo dron: la cámara vuela libre (sin choques) y el jugador se queda donde estaba, marcado desde arriba.
 const DRONE_SPEED=22,DRONE_FAST=60,DRONE_MIN=-320,DRONE_MAX=260;
 const dronePos={x:0,y:0,z:0};let marker,cerradoAlPasear=null,lejosPlantas=0;// (cada 0,3 s, la versión de lejos de las plantas)// (lo de adentro de las viviendas cerradas, para devolverlo al aterrizar)
@@ -106,7 +106,7 @@ function ride(d){const at=world.elevatorAt(player.x,player.z,player.feet);if(!at
 const CIUDAD_LIMPIA=true;
 const INERCIA={arranca:14,frena:18};// (1/s: qué tan rápido la velocidad del jugador alcanza a la que piden las teclas)
 const SIN_ANIMAR=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
-const tiempos={};let mapaPint=null,grafitis=null,recuadro=null,paredReloj=0,planoVista=null,shadowTick=0,animalKit=null,animals=null,casas=null,viviendas=null,barrios=null,edgePass=null,renderer,composer,bloom,scene,camera,controls,world,crowd,traffic,island,folk,city,plan=null,streetLights=[],lightClock=0,sky,stars,sun,hemi,frame=0,last=0,baseMap=null,mapOff={x:0,y:0};
+const tiempos={};let mapaPint=null,grafitis=null,recuadro=null,paredes=[],cajasLotes=[],paredFija=null,paredBajo=null,planoVista=null,shadowTick=0,animalKit=null,animals=null,casas=null,viviendas=null,barrios=null,edgePass=null,renderer,composer,bloom,scene,camera,controls,world,crowd,traffic,island,folk,city,plan=null,streetLights=[],lightClock=0,sky,stars,sun,hemi,frame=0,last=0,baseMap=null,mapOff={x:0,y:0};
 // (esJugador: las puertas no se le abren solas —2026-10-18, Miguel: «que toque abrir y cerrar con E»—; a la gente, sí)
 const keys=new Set(),player={x:0,z:0,feet:0,vy:0,ground:true,bob:0,esJugador:true};
 const euler=new THREE.Euler(0,0,0,'YXZ');
@@ -207,7 +207,7 @@ if(world){scene.remove(world.group);world.dispose();barrios?.dispose();casas?.di
  // (2026-11-21: vienen de la base —lib/pinturaGuardada.js—, conciliados con las paredes de este plano; llegan cuando llegan)
  // (el recuadro de la pared que se pinta —lib/recuadro3d.js; 2026-11-24, Miguel: «cuando paso por una pared, quiero ver un
  // recuadro donde podré hacer pixel art»—; una pared de adentro que da a otra zona del mismo departamento abierto no es pared)
- const todasLasParedes=paredesDeLaCiudad(plan);recuadro?.dispose();recuadro=createRecuadro(todasLasParedes,{abierta:w=>{if(w.clase!=='interior')return false;const L=plan.lots[w.lote],lv=L?.levels?.[w.nivel],q=lv?.rooms.find(r=>r.id===w.cuarto);if(!q||q.unit==null)return false;
+ const todasLasParedes=paredesDeLaCiudad(plan);paredes=todasLasParedes;paredFija=paredBajo=null;cajasLotes=plan.lots.flatMap(L=>L.levels?.length?(L.parts||[]).map(p=>({id:L.id,x0:p.x,x1:p.x+p.w,z0:p.y,z1:p.y+p.h,y1:L.floors*3+(world.lots.get(L.id)?.raise||0)+.6})):[]);recuadro?.dispose();recuadro=createRecuadro(todasLasParedes,{abierta:w=>{if(w.clase!=='interior')return false;const L=plan.lots[w.lote],lv=L?.levels?.[w.nivel],q=lv?.rooms.find(r=>r.id===w.cuarto);if(!q||q.unit==null)return false;
   const x=w.c.x-w.n[0]*.3,z=w.c.z-w.n[1]*.3;return lv.rooms.some(r=>r!==q&&r.unit===q.unit&&r.abierto&&q.abierto&&x>r.x&&x<r.x+r.w&&z>r.y&&z<r.y+r.h);}});world.group.add(recuadro.group);pared.value=null;
  grafitis?.dispose();grafitis=null;{const s0=seed.value,t0=team.value,W=world;sincronizar(s0,t0,todasLasParedes).then(r=>{if(world!==W||seed.value!==s0||team.value!==t0)return;grafitis?.dispose();if(grafitis)W.group.remove(grafitis.group);grafitis=createGrafitis(plan,r.vigentes);W.group.add(grafitis.group);});}
  casas=createCasas(PRUEBA?{...plan,isla:{...plan.isla,casas:[]}}:plan,{nature,nature2,rampaEn:island.rampaEn});world.group.add(casas.group);lap('casas');
@@ -399,7 +399,6 @@ function step(dt){
  if(acciones&&(accionReloj-=dt)<=0){accionReloj=.15;accionCerca=acciones.cerca();{const pu=puertaParaE();if(pu&&(!accionCerca||pu.d<.9))accionCerca={puerta:pu.p,texto:pu.p.abierta?(pu.p.garaje?'Cerrar el garaje':'Cerrar la puerta'):(pu.p.garaje?'Abrir el garaje':'Abrir la puerta')};}
   accionTexto.value=accionCerca?.texto||'';accionAlterna.value=(accionCerca?.cortina||accionCerca?.alterna)?.texto||'';}
  const f=new THREE.Vector3();camera.getWorldDirection(f);f.y=0;f.normalize();const r=new THREE.Vector3(-f.z,0,f.x);
- if(recuadro&&(paredReloj-=dt)<=0){paredReloj=.1;const w=recuadro.update(player.x,player.z,player.feet??0,f.x,f.z);if((w?.id||null)!==(pared.value?.id||null))pared.value=w?{id:w.id,...textoPared(w)}:null;}
  const fw=(keys.has('KeyW')||keys.has('ArrowUp')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')?1:0);
  const st=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0);
  // (hacia dónde mira el cuerpo: hacia la cámara; de costado o en diagonal gira como mucho 45° hacia donde va, y para atrás
@@ -584,15 +583,34 @@ function loop(t){
 let drag=null;
 const noMenu=e=>{if(view.value==='primera')e.preventDefault();};
 function onDown(e){if(locked.value)return;drag={x:e.clientX,y:e.clientY,moved:false};}
+// EL MODO PINTAR (2026-11-24, Miguel: «un botón como de pintar o tarrito de pintura, y que al cliquearlo me salga la rejilla por donde
+// yo pase el ratón: así puede seleccionar dónde quiere hacer algo en vez de acercarse»). Con el tarrito (o la B) se suelta el ratón:
+// la pared pintable que queda bajo él muestra su lienzo y el píxel señalado (lib/recuadro3d.js porRayo); un clic la deja elegida
+// —clic afuera, o en otra, la cambia—; arrastrar sigue girando la vista y WASD sigue caminando. Esc o el tarrito, salir.
+// Lo que se ve: desde afuera, las paredes de fachada que ningún edificio tapa (las cajas de los lotes); desde adentro, las de ese
+// piso, del cuarto —o del departamento— donde uno está.
+const rayoRaton=new THREE.Raycaster(),ndc=new THREE.Vector2();
+function cajaCorta(c,o,d){let t0=-1e9,t1=1e9;for(const [a,b,oo,dd] of [[c.x0,c.x1,o.x,d.x],[0,c.y1,o.y,d.y],[c.z0,c.z1,o.z,d.z]]){if(Math.abs(dd)<1e-9){if(oo<a||oo>b)return null;continue;}let u=(a-oo)/dd,v=(b-oo)/dd;if(u>v)[u,v]=[v,u];t0=Math.max(t0,u);t1=Math.min(t1,v);if(t0>t1)return null;}return t1<0?null:t0;}
+function puedeVer(o,d){const dentro=cajasLotes.find(c=>o.x>c.x0&&o.x<c.x1&&o.z>c.z0&&o.z<c.z1&&o.y<c.y1);
+ if(dentro){const L=plan.lots[dentro.id],nivel=Math.max(0,Math.floor(((player.feet??0)-(world.lots.get(L.id)?.raise||0)+.3)/3)),q=L.levels?.[nivel]?.rooms.find(r=>player.x>r.x&&player.x<r.x+r.w&&player.z>r.y&&player.z<r.y+r.h);
+  return (w,t)=>w.clase==='interior'&&w.lote===L.id&&w.nivel===nivel&&t<20&&!!q&&(w.cuarto===q.id||q.unit!=null&&L.levels[nivel].rooms.find(r=>r.id===w.cuarto)?.unit===q.unit);}
+ return (w,t)=>{if(w.clase!=='exterior')return false;for(const c of cajasLotes){const e=cajaCorta(c,o,d);if(e!=null&&e<t-(c.id===w.lote?.4:.05))return false;}return true;};}
+function senalarRaton(e){if(!pintando.value||!recuadro||!camera)return;const r=renderer.domElement.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);
+ rayoRaton.setFromCamera(ndc,camera);const o=rayoRaton.ray.origin,d=rayoRaton.ray.direction,h=porRayo(paredes,o,d,puedeVer(o,d));paredBajo=h?.w||null;
+ const w=paredFija||paredBajo,P=w?recuadro.senalar(w,h&&h.w===w?h.u:null,h&&h.w===w?h.y:null):(recuadro.ocultar(),null);
+ pared.value=w?{id:w.id,...textoPared(w,P,w===paredFija)}:null;}
+function setPintando(v){pintando.value=v;paredFija=paredBajo=null;if(v){controls?.unlock();}else{recuadro?.ocultar();pared.value=null;}}
 // (sin el puntero capturado se mira arrastrando con el clic apretado —2026-10-18, Miguel lo probó sin clic y prefirió
 // volver a esto—)
-function onMove(e){if(!drag||locked.value)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>3)drag.moved=true;drag.x=e.clientX;drag.y=e.clientY;
+function onMove(e){if(!drag&&!locked.value&&pintando.value&&e.target===renderer?.domElement)senalarRaton(e);if(!drag||locked.value)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>3)drag.moved=true;drag.x=e.clientX;drag.y=e.clientY;
  euler.setFromQuaternion(camera.quaternion,'YXZ');euler.y-=dx*.004;euler.x=Math.max(-1.45,Math.min(1.45,euler.x-dy*.004));camera.quaternion.setFromEuler(euler);}
 function onLockError(){sinCaptura.value=true;}
-function onUp(){if(drag&&!drag.moved&&!sinCaptura.value)controls.lock();drag=null;}
+function onUp(e){if(drag&&!drag.moved&&pintando.value){paredFija=paredBajo&&paredBajo!==paredFija?paredBajo:null;senalarRaton(e);drag=null;return;}if(drag&&!drag.moved&&!sinCaptura.value)controls.lock();drag=null;}
 function onKey(e){
  if(e.target.closest?.('button,input,select'))return;
  if(e.type==='keydown'){
+  if(e.code==='KeyB'&&!drone.value)setPintando(!pintando.value);// (B: el tarrito —el modo pintar—)
+  if(e.code==='Escape'&&pintando.value)setPintando(false);
   if(e.code==='KeyN'){night.value=!night.value;applyLight();}
   if(e.code==='KeyM')showMap.value=!showMap.value;
   // (P: las aberturas por donde la cámara ve adentro —rojo, cuentan; azul, tapadas—: world3d portales, para depurar)
@@ -669,7 +687,7 @@ onBeforeUnmount(()=>{
 </script>
 
 <template>
- <div class="demo">
+ <div class="demo" :class="{pintando}">
   <div ref="host" class="view"></div>
   <div class="vineta" aria-hidden="true"></div>
   <div class="cross" v-if="locked&&view==='primera'" aria-hidden="true"></div>
@@ -682,6 +700,7 @@ onBeforeUnmount(()=>{
     <b>{{ rinde.fps }}</b><span>cuadros/s</span>
     <dl><dt>cuadro</dt><dd>{{ rinde.ms }} ms</dd><dt>el peor</dt><dd>{{ rinde.peor }} ms</dd><dt>dibujos</dt><dd>{{ rinde.llamadas.toLocaleString('es-CO') }}</dd><dt>triángulos</dt><dd>{{ rinde.tris.toLocaleString('es-CO') }} mil</dd></dl>
    </div>
+   <button v-if="carga.lista&&!drone" class="tarrito" :class="{on:pintando}" :title="pintando?'Dejar de pintar (B o Esc)':'Pintar: elegir una pared con el ratón (B)'" @click="setPintando(!pintando)" aria-label="Pintar"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 9.5 11.5 3l7.5 7.5-6.5 6.5a2 2 0 0 1-2.8 0L5 12.3a2 2 0 0 1 0-2.8Z" fill="currentColor" opacity=".9"/><path d="M8 6.5 4.2 2.7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M19.5 14.5s2 2.4 2 3.6a2 2 0 0 1-4 0c0-1.2 2-3.6 2-3.6Z" fill="#5fd49f"/></svg><span>{{ pintando?'Pintando':'Pintar' }}</span></button>
    <Transition name="sube"><div v-if="pared&&!drone" class="pared-pixel"><b>{{ pared.titulo }}</b><span>{{ pared.sub }}</span></div></Transition>
    <Transition name="sube"><div v-if="accionTexto" class="accion"><kbd>E</kbd> {{ accionTexto }}<template v-if="accionAlterna"> · <kbd>R</kbd> {{ accionAlterna }}</template></div></Transition>
    <div class="where"><b>{{ lugar?.titulo }}</b><span v-if="lugar?.sub" class="via">{{ lugar.sub }}</span><small><template v-if="LUGAR">{{ LUGAR.nombre }}, {{ LUGAR.pais.nombre }} · </template><kbd class="tabk">V</kbd> {{ drone?'aterrizar':'volar' }} · <kbd class="tabk">N</kbd> día/noche<template v-if="LAB"> · ciudad {{ seed }} · tamaño {{ team }}</template></small></div>
@@ -710,7 +729,7 @@ onBeforeUnmount(()=>{
     </div>
    </div>
   </Transition>
-  <div v-if="carga.lista&&!locked&&!sinCaptura" class="start">
+  <div v-if="carga.lista&&!locked&&!sinCaptura&&!pintando" class="start">
    <div class="card" @click="controls.lock()">
     <b>Clic para pasear</b>
     <p class="paseo-nota">La ciudad, por ahora sola. <kbd>V</kbd> despega y aterriza; en el aire se avanza hacia donde se mira con WASD, Espacio sube, C baja y Shift acelera.</p>
@@ -736,6 +755,9 @@ onBeforeUnmount(()=>{
 .fade{position:absolute;inset:0;background:#000;opacity:0;transition:opacity .28s;pointer-events:none;z-index:6}.fade.on{opacity:1}
 /* (la tecla de la acción cercana: abajo al centro, sin tapar la mira) */
 .where kbd.tabk{background:rgba(255,255,255,.18);border-radius:4px;padding:0 5px;font:inherit}
+.tarrito{position:fixed;left:16px;bottom:16px;z-index:7;display:flex;align-items:center;gap:8px;padding:9px 14px 9px 11px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(20,24,28,.72);color:#fff;font:600 14px system-ui;cursor:pointer;backdrop-filter:blur(6px);pointer-events:auto}
+.tarrito:hover{background:rgba(30,36,42,.85)}.tarrito.on{background:#18a06a;border-color:#5fd49f}
+.demo.pintando .view :deep(canvas){cursor:crosshair}
 .pared-pixel{position:fixed;left:50%;bottom:12%;transform:translateX(-50%);background:rgba(20,24,28,.72);color:#fff;padding:7px 14px;border-radius:10px;font-size:13px;pointer-events:none;z-index:6;backdrop-filter:blur(6px);display:flex;flex-direction:column;align-items:center;gap:2px;border:1px solid rgba(24,160,106,.7)}
 .pared-pixel b{color:#5fd49f;font-weight:600}.pared-pixel span{opacity:.85;font-size:12px}
 .accion{position:fixed;left:50%;bottom:20%;transform:translateX(-50%);background:rgba(20,24,28,.72);color:#fff;padding:8px 14px;border-radius:10px;font-size:15px;pointer-events:none;z-index:6;backdrop-filter:blur(6px)}
