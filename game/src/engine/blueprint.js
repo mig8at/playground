@@ -760,7 +760,7 @@ function openings(L,F,plan,level,r){// (PC: el ancho de la puerta de calle de es
  // (Metal_FullWindow: 1,80 × 2,64 m dentro del módulo de 2 × 3). Uno encima del otro forman una franja de vidrio por la
  // que se ve subir la escalera, como en una torre de escalera: el descanso y los tramos se ven detrás del vidrio en vez
  // de cortar una ventana chica. Es otro elemento: no entra en la pieza pareja del piso (w.escalera).
- if(core&&core.v1===Lv){const st0=plan.lift?core.u0+2:core.u0;for(const m of modulesIn(st0,core.u1))if(F.at('back',m+.2,level)==='patio'&&F.at('back',m+1.8,level)==='patio')windows.push({axis:'u',at:Lv,from:m+.1,len:1.8,a:'nucleo',pieza:'vidrio',escalera:true});}
+ if(core&&core.v1===Lv){const st0=plan.lift?core.u0+2:core.u0;for(const m of modulesIn(st0,core.u1))if(F.at('back',m+.2,level)==='patio'&&F.at('back',m+1.8,level)==='patio')windows.push({axis:'u',at:Lv,from:m+.1,len:1.8,a:'nucleo',pieza:'ventanal',escalera:true});}/* (2026-11-24, Miguel: «las ventanas a lo alto no son muy realistas: normalmente el piso hace que las ventanas estén más alejadas del piso»: el ventanal, con antepecho de 0,9 m —antes Metal_FullWindow, de 6 cm a 2,7 m: apiladas, una sola franja de vidrio—) */
  // El pasillo del frente de las suites angostas: una ventana por módulo, como los cuartos.
  for(const h of corr.filter(h=>h.hall))for(const m of modulesIn(h.u0,h.u1))if(glazed('front',m+.2)&&glazed('front',m+1.8))windows.push({axis:'u',at:0,from:m+.4,len:1.2,a:'pasillo'});
  // El pasillo, con una ventana en cada punta que da afuera.

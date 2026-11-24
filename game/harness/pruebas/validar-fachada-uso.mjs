@@ -9,6 +9,8 @@
 // la ventana es de 1 m o más; ventana más arriba).
 // Uso: node scripts/validar-fachada-uso.mjs [ciudades=4] [semilla0=1]
 import {generateBlueprint} from '../../src/engine/blueprint.js';
+import {cabeVentanal} from '../../src/engine/luz.js';
+import {cuartoDeVentana} from '../../src/engine/cortinas.js';
 import {esVidriera,VIVE_EN_PLANTA_BAJA,RESIDENCIAL,VIDRIO,VIDRIO_VIVIENDA,VIDRIO_ENTERO,VENTANAS_VIVIENDA,HABITABLE,MINIMO} from '../../src/engine/medidas.js';
 const A=process.argv.slice(2).filter(a=>!a.startsWith('--')),N=+(A[0]||4),S0=+(A[1]||1);
 const fallas=new Map();const falla=(k,ej)=>{const f=fallas.get(k)||fallas.set(k,{n:0,ej:[]}).get(k);f.n++;if(f.ej.length<3)f.ej.push(ej);};
@@ -24,14 +26,14 @@ for(let s=S0;s<S0+N;s++){const bp=generateBlueprint({seed:s,team:3});
    if(!res||(lv.level===0&&esVidriera(L.type,w)))continue;const pz=w.pieza||(lv.level<=1&&len>=1?fa.ventana1:fa.ventana);med.ventanas++;
    // (el piso de abajo de un dúplex —engine/duplex.js— lleva vidrio entero a propósito: Miguel, 2026-11-22, «ventanas más
    // modernas en los dúplex, para que se vea más bonito y moderno». Una excepción decidida, no un descuido)
-   if(L.duplex&&lv.level===L.floors-1&&(lv.units||[]).every(u=>L.duplex.unidades.some(d=>d.n===u.n)))continue;
+   /* (2026-11-24: el dúplex ya no tiene excepción: su ventana es el ventanal, con antepecho —engine/duplex.js DUPLEX.ventana—) */
    if(VIDRIO_ENTERO.has(pz))falla('vidrio entero donde se vive',{...ej,pieza:pz});
    const parte=(VIDRIO.ventana[pz]??0)/6;med.maxParte=Math.max(med.maxParte,parte);if(parte>VIDRIO_VIVIENDA+1e-9)falla('ventana con más vidrio que VIDRIO_VIVIENDA donde se vive',{...ej,pieza:pz,parte:+parte.toFixed(2)});}
   // (2026-11-24: un departamento abierto es UN espacio —engine/duplex.js—: la luz se mide en la unidad entera, todo su vidrio
   // contra todo su piso; un cuarto cerrado, como siempre)
   if(res)for(const lv of (L.levels||[]).filter(l=>l.level>0)){const grupos=new Map();for(const q of lv.rooms){const k=q.unit!=null&&q.abierto?'u'+q.unit:'q'+q.id;(grupos.get(k)||grupos.set(k,[]).get(k)).push(q);}
    for(const qs of grupos.values()){const q=qs[0];if(!qs.some(r=>HABITABLE.has(r.type)))continue;const ws=lv.windows.filter(w=>!w.escalera&&qs.includes(cuartoDe(lv,w)));if(!ws.length)continue;med.cuartos++;const area=qs.reduce((a,r)=>a+r.w*r.h,0);
-   const g=ws.reduce((a,w)=>{const len=Math.hypot(w.x1-w.x0,w.y1-w.y0);return a+(VIDRIO.ventana[w.pieza||(lv.level<=1&&len>=1?fa.ventana1:fa.ventana)]??0);},0),need=area*MINIMO.luz,maxG=ws.length*Math.max(...VENTANAS_VIVIENDA.map(k=>VIDRIO.ventana[k]));
+   const g=ws.reduce((a,w)=>{const len=Math.hypot(w.x1-w.x0,w.y1-w.y0);return a+(VIDRIO.ventana[w.pieza||(lv.level<=1&&len>=1?fa.ventana1:fa.ventana)]??0);},0),need=area*MINIMO.luz,maxG=ws.reduce((a,w)=>{const c=cuartoDeVentana(lv,w);return a+(c&&cabeVentanal(L,lv,{w,c},qs)?Math.max(...VENTANAS_VIVIENDA.map(k=>VIDRIO.ventana[k])):Math.max(...VENTANAS_VIVIENDA.filter(k=>k!=='ventanal').map(k=>VIDRIO.ventana[k])));},0);/* (2026-11-24: el ventanal sólo donde cabe sin montarse en un muro —engine/luz.js cabeVentanal—) */
    if(g<need-1e-6){med.oscuros++;if(g<maxG-1e-6)falla('cuarto sin la luz que podía tener',{semilla:s,lote:L.type,piso:lv.level,cuarto:qs.length>1?'unidad '+q.unit:q.type,vidrio:+g.toFixed(2),pide:+need.toFixed(2)});}}}}}
 console.log(`fachada y uso · ${N} ciudades · vidrieras de planta baja donde se vive ${med.vidrieras} (en un local ${med.enLocal}) · ${med.resid} lotes donde se vive, ${med.ventanas} ventanas: la de más vidrio ${(100*med.maxParte).toFixed(0)} % de su módulo (máximo ${100*VIDRIO_VIVIENDA} %) · cuartos habitables ${med.cuartos}, con menos luz que MINIMO.luz ${med.oscuros} (con la pieza más grande que cabe)`);
 let tot=0;for(const [k,f] of fallas){tot+=f.n;console.log(`  ${f.n}\t${k}`);for(const e of f.ej)console.log('     '+JSON.stringify(e));}
