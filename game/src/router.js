@@ -16,8 +16,8 @@ const router=createRouter({
   {path:'/demo',redirect:to=>({path:'/ciudad',query:to.query})},
   // (el plano 2D entero, sin cargar el 3D: /plano?ciudad=1&jugadores=3)
   {path:'/plano',name:'plano',component:()=>import('./views/PlanoView.vue'),meta:{title:'El plano'}},
-  // (la linterna en grande: qué se dibuja desde la cámara, sobre el plano —2026-11-24—: /linterna?ciudad=1&jugadores=3)
-  {path:'/linterna',name:'linterna',component:()=>import('./views/LinternaView.vue'),meta:{title:'La linterna'}},
+  // (/linterna, la linterna 2D en grande, quedó en la mesa —2026-11-24, Miguel: «dejar éste por defecto, que es más realista»—)
+  {path:'/linterna',redirect:to=>({path:'/mesa',query:to.query})},
   // (la mesa: las cajitas de los edificios en 3D sobre una mesa, con la lámpara de la cámara y el minimapa —2026-11-24—: /mesa?ciudad=1)
   {path:'/mesa',name:'mesa',component:()=>import('./views/MesaView.vue'),meta:{title:'La mesa'}},
   // (el catálogo: los muebles, las fachadas y las texturas, de a uno, sin el mapa)
