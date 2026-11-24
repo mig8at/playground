@@ -104,8 +104,17 @@ export const MIN_PARED=.5;
 export function paredesDeFachada(L,lado){const F=muroExterior(L,lado),px=GRAFITI.px,H=ALTURA.piso,sube=L.fachada?.escalinata?RAISE:0,{horiz,inv,linea,o}=F.eje,r={x:o,y:o},out=[];lado=F.lado;
  for(let nivel=0;nivel<L.floors;nivel++){const lv=L.levels[nivel],cortes=new Set([0,F.ancho]);
   // lo que toca la fachada por detrás: sus dos bordes a lo largo de ella
-  for(const q of [...(lv.rooms||[]),...(lv.corridor||[]),...(lv.core?[lv.core]:[])]){if(q.x==null||q.w==null)continue;const toca=horiz?(Math.abs(q.y-linea)<.3||Math.abs(q.y+q.h-linea)<.3):(Math.abs(q.x-linea)<.3||Math.abs(q.x+q.w-linea)<.3);if(!toca)continue;
-   for(const t of horiz?[q.x-r.x,q.x+q.w-r.x]:[q.y-r.y,q.y+q.h-r.y]){const u=inv?F.ancho-t:t;if(u>0&&u<F.ancho)cortes.add(Math.round(u/px)*px);}}
+  // (2026-11-24, Miguel: «más espacio para el pixel art… paredes libres útiles»): en un departamento abierto no hay tabiques entre
+  // sus zonas —duplex.js—: su frente se corta en los bordes de la UNIDAD y, adentro, en cada vano (los huecos de este piso), así
+  // el muro liso entre grupos de ventanas —engine/luz.js las agrupa— es una pared propia, pintable, y no la mitad de una con ventana
+  const abiertoEn=q=>q.unit!=null&&q.abierto,tocaF=q=>horiz?(Math.abs(q.y-linea)<.3||Math.abs(q.y+q.h-linea)<.3):(Math.abs(q.x-linea)<.3||Math.abs(q.x+q.w-linea)<.3);
+  const aU=t=>{const u=inv?F.ancho-t:t;return u>0&&u<F.ancho?Math.round(u/px)*px:null;},unidades=new Map();
+  for(const q of [...(lv.rooms||[]),...(lv.corridor||[]),...(lv.core?[lv.core]:[])]){if(q.x==null||q.w==null)continue;if(!tocaF(q))continue;
+   if(abiertoEn(q)){const ts=horiz?[q.x-r.x,q.x+q.w-r.x]:[q.y-r.y,q.y+q.h-r.y],U=unidades.get(q.unit)||{a:1e9,b:-1e9};U.a=Math.min(U.a,...ts);U.b=Math.max(U.b,...ts);unidades.set(q.unit,U);continue;}
+   for(const t of horiz?[q.x-r.x,q.x+q.w-r.x]:[q.y-r.y,q.y+q.h-r.y]){const u=aU(t);if(u!=null)cortes.add(u);}}
+  {const y0=nivel?sube+nivel*H:0,y1=sube+(nivel+1)*H;
+   for(const U of unidades.values()){for(const t of [U.a,U.b]){const u=aU(t);if(u!=null)cortes.add(u);}const [ua,ub]=[aU(U.a)??(inv?F.ancho:0),aU(U.b)??(inv?0:F.ancho)].sort((a,b)=>a-b);
+    for(const h of F.huecos)if(h.y1>y0+.001&&h.y0<y1-.001&&h.u1>ua+.001&&h.u0<ub-.001)for(const u of [h.u0,h.u1]){const k=Math.round(u/px)*px;if(k>ua+1e-6&&k<ub-1e-6)cortes.add(k);}}}
   let us=[...cortes].map(r3).sort((a,b)=>a-b).filter((u,i,a)=>!i||u-a[i-1]>1e-6);
   // (los tramos angostos se unen al siguiente; el último, al anterior)
   for(let i=1;i<us.length-1;){if(us[i]-us[i-1]<MIN_PARED)us.splice(i,1);else i++;}if(us.length>2&&us[us.length-1]-us[us.length-2]<MIN_PARED)us.splice(us.length-2,1);
