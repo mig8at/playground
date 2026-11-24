@@ -155,7 +155,9 @@ export function planHouse(input){
   let u=a0;for(const h of hs){seg(u,h.a,y0,y1);seg(h.a,h.b,y0,h.y0);seg(h.a,h.b,h.y1,y1);u=h.b;}seg(u,a1,y0,y1);};
  // Pared de afuera: la cara de afuera (60 %) con el color de la casa y la de adentro (40 %) con el de adentro. out: hacia
  // dónde queda afuera (+1 / −1 en el eje perpendicular).
- const outer=(axis,at,out,a0,a1,y0,y1,holes,inside=cIn,cuts=[])=>wall(axis,at,a0,a1,y0,y1,[[T*.6,out*T*.2,wallCat,cWall],[T*.4,-out*T*.3,'interior',inside,cuts]],holes);
+ // (exteriores: cada pared de afuera tal como se arma —2026-11-24, las casas también se pintan: engine/casas-muros.js—)
+ const exteriores=[];
+ const outer=(axis,at,out,a0,a1,y0,y1,holes,inside=cIn,cuts=[])=>(exteriores.push({axis,at,out,a0:Math.min(a0,a1),a1:Math.max(a0,a1),y0,y1}),wall(axis,at,a0,a1,y0,y1,[[T*.6,out*T*.2,wallCat,cWall],[T*.4,-out*T*.3,'interior',inside,cuts]],holes));
  // Tabique: dos caras, cada una del color del cuarto de su lado (cNeg: hacia −x / −z).
  const inner=(axis,at,a0,a1,y0,y1,holes,cNeg=cIn,cPos=cIn)=>wall(axis,at,a0,a1,y0,y1,[[TI/2,-TI/4,'interior',cNeg],[TI/2,TI/4,'interior',cPos]],holes);
  // Un vano en una pared de afuera: la ventana o la puerta del paquete, y lo que lo rodea (alféizar, dintel, postigos).
@@ -336,6 +338,7 @@ export function planHouse(input){
    const colorEn=e=>axis==='x'?x=>hgCol(L,x,e):z=>hgCol(L,e,z);
    if(t.clase===CLASE.fachada||t.clase===CLASE.medianera){const A=t.lados[0].lados[0],bajoAfuera=A==='afuera'||A==='vecino',out=t.h?(bajoAfuera?1:-1):(bajoAfuera?-1:1);
     const ext=out>0?[b1-T*.6,b1]:[b0,b0+T*.6],int=out>0?[b0,b1-T*.6]:[b0+T*.6,b1],dentro=(out>0?b0:b1)-out*.1;
+    if(t.clase===CLASE.fachada)exteriores.push({axis,at:out>0?b1:b0,cara:true,out,a0:Math.min(a0,a1),a1:Math.max(a0,a1),y0:y0w,y1:yTop,nivel:lv});/* (at: la cara de afuera) */
     wall(axis,at,a0,a1,y0w,yTop,[...capa(ext[0],ext[1],wallCat,cWall),...capa(int[0],int[1],'interior',colorEn(dentro))],enPieza(huecos.filter(h=>h.axis===axis&&Math.abs(h.at-c)<.01),a0,a1));}
    else wall(axis,at,a0,a1,yF,yHi,[...capa(b0,c,'interior',colorEn(c-.2)),...capa(c,b1,'interior',colorEn(c+.2))],sinCostados(enPieza(huecosDeTabique(axis,c),a0,a1),t));}
   // Las puertas de los cuartos (2026-10-12): el marco por las dos caras del tabique y la hoja (del catálogo, a la medida
@@ -645,9 +648,10 @@ export function planHouse(input){
  boxes.forEach(sh);floors.forEach(sh);ramps.forEach(sh);furniture.forEach(sh);rooms.forEach(sh);lights.forEach(sh);solids.forEach(sh);pisables.forEach(sh);bedSpots.forEach(b=>{sh(b);b.sides?.forEach(sh);});seatSpots.forEach(sh);
  for(const q of quads)q.p=q.p.map(([x,y,z])=>[x-ox,y,z-oz]);
  for(const o of openings){if(o.axis==='x'){o.at-=oz;o.c-=ox;}else{o.at-=ox;o.c-=oz;}}
+ for(const e of exteriores){if(e.axis==='x'){e.at-=oz;e.a0-=ox;e.a1-=ox;}else{e.at-=ox;e.a0-=oz;e.a1-=oz;}}
  // (ox, oz: el centrado —el plano de hogar.js está en u, v: x = u − ox, z = D − v − oz—; H1, FLOOR0: los pisos. Para las
  // acciones del jugador, que pasan los usos del plano a la casa)
- return {spec:s,w:hx1-hx0,d:hz1,h:mainTop,W,D,ox,oz,H1,FLOOR0,front:{x:doorX-ox,z:D-oz},boxes,quads,floors,ramps,openings,furniture,rooms,lights,solids,pisables,bedSpots,seatSpots,
+ return {spec:s,w:hx1-hx0,d:hz1,h:mainTop,W,D,ox,oz,H1,FLOOR0,front:{x:doorX-ox,z:D-oz},boxes,quads,floors,ramps,openings,exteriores,furniture,rooms,lights,solids,pisables,bedSpots,seatSpots,
   // la caja de la casa sin porche ni escalón (para no plantar árboles encima)
   body:{x0:hx0-ox,x1:hx1-ox,z0:-oz,z1:D-oz}};
 }

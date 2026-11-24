@@ -28,8 +28,8 @@ function firmaMotor(){
 // las arma el motor la primera vez que se pide esa ciudad y las guarda; si el motor cambia, se vuelven a armar)
 function pintura(){let base=null,server=null;const planos=new Map();
  const plano=clave=>planos.get(clave)?.v||null;
- const antes=async clave=>{const m=/^(\d+)\|(\d+)$/.exec(String(clave||''));if(!m)return;const B=await server.ssrLoadModule('/src/engine/blueprint.js'),M=await server.ssrLoadModule('/src/engine/muros.js'),f=B.generateBlueprint;
-  const p=planos.get(clave);if(p&&p.f===f)return;const ps=M.paredesDeLaCiudad(f({seed:+m[1],team:+m[2]}));planos.set(clave,{f,v:{paredes:new Map(ps.map(w=>[w.numero,w]))}});};
+ const antes=async clave=>{const m=/^(\d+)\|(\d+)$/.exec(String(clave||''));if(!m)return;const B=await server.ssrLoadModule('/src/engine/blueprint.js'),M=await server.ssrLoadModule('/src/engine/muros.js'),K=await server.ssrLoadModule('/src/engine/casas-muros.js'),f=B.generateBlueprint;
+  const p=planos.get(clave);if(p&&p.f===f)return;const bp=f({seed:+m[1],team:+m[2]}),ps=[...M.paredesDeLaCiudad(bp),...K.paredesDeCasas(bp)];/* (y las de las casas del monte) */planos.set(clave,{f,v:{paredes:new Map(ps.map(w=>[w.numero,w]))}});};
  const abre=()=>base||(base=abrir(path.join(here,'datos/pintura.sqlite'),{plano}));
  const perezosa=new Proxy({},{get:(_,k)=>(...a)=>abre()[k](...a)});
  return {name:'fuga-pintura',configureServer(s){server=s;s.middlewares.use(atender(perezosa,{antes}));}};}

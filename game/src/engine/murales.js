@@ -15,6 +15,7 @@
 //   · LOS VOTOS: uno por persona y por diseño publicado —+1 o −1, se cambia o se quita—; quien lo pintó no vota el suyo.
 import {muroExterior,cajaDe,fachadaPintable,tramosDe,componerFachada,paredesDeFachada,tapadaPor,dePenthouse} from './muros.js';
 import {lienzoDe,mascaraDe,vacio,aTexto,deTexto,huellaDePared,GRAFITI} from './grafiti.js';
+import {paredesDeCasa,desplegarParedes} from './casas-muros.js';
 
 export const PROTECCION={dias:7,porLike:12,max:30,libera:{neto:-5,votos:5}};
 export const RESERVA={minutos:30};
@@ -44,6 +45,7 @@ export function validarDiseno(paredes){if(!paredes?.length)return {ok:false,razo
 // izquierdo mirándolo y desde su pie, en m), mascara (1: se pinta), partes: [{numero, h, c0, f0, cols, rows}]} —c0, f0: dónde cae cada
 // pared en el lienzo, de izquierda a derecha y de arriba abajo—.
 export function lienzoDeDiseno(bp,paredes){
+ if(paredes[0].casa!=null)return desplegarParedes(paredesDeCasa(bp.isla.casas[paredes[0].casa],paredes[0].casa),paredes);/* (una casa del monte: desarmada —engine/casas-muros.js—) */
  if(paredes[0].clase==='exterior'&&new Set(paredes.map(w=>w.codigo)).size>1)return lienzoDesplegado(bp,paredes);/* (de varias fachadas: el edificio desarmado) */
  if(paredes.length===1&&paredes[0].clase!=='exterior'){const w=paredes[0],L=lienzoDe(w);return {cols:L.cols,rows:L.rows,px:L.px,muro:w,u0:L.du,y0:L.dy,mascara:mascaraDe(w),partes:[{numero:w.numero,h:huellaDePared(w),c0:0,f0:0,cols:L.cols,rows:L.rows}]};}
  const L=bp.lots.find(l=>l.id===paredes[0].lote),F=muroExterior(L,paredes[0].codigo),Z=lienzoDe(F),cajas=paredes.map(w=>({w,B:cajaDe(F,Z,w)}));
@@ -59,7 +61,8 @@ export function lienzoDeDiseno(bp,paredes){
 // rows}]. bp: el plano; paredes: las elegidas (de una fachada, validadas); pintado: lo publicado {numero: {cols, rows, t}}.
 export const DESPLIEGUE={separa:8};
 const NOMBRE_LADO={N:'norte',S:'sur',E:'este',W:'oeste'};
-export function lienzoDesplegado(bp,paredes,pintado={}){const L=bp.lots.find(l=>l.id===paredes[0].lote),elegidas=new Set(paredes.map(w=>w.numero));
+export function lienzoDesplegado(bp,paredes,pintado={}){
+ if(paredes[0].casa!=null)return desplegarParedes(paredesDeCasa(bp.isla.casas[paredes[0].casa],paredes[0].casa),paredes,pintado);const L=bp.lots.find(l=>l.id===paredes[0].lote),elegidas=new Set(paredes.map(w=>w.numero));
  const cx=(L.rect?.x??0)+(L.rect?.w??0)/2,cz=(L.rect?.y??0)+(L.rect?.h??0)/2;
  const caras=tramosDe(L).map(t=>{const F=fachadaPintable(bp,L,t.codigo),Z=lienzoDe(F),a=Math.atan2(F.c.x-cx,-(F.c.z-cz))*180/Math.PI;return {t,F,Z,orden:((-a)%360+360)%360};}).sort((a,b)=>a.orden-b.orden);
  const S=DESPLIEGUE.separa,rows=Math.max(...caras.map(c=>c.Z.rows)),cols=caras.reduce((n,c)=>n+c.Z.cols,0)+S*(caras.length-1);

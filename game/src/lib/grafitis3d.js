@@ -7,8 +7,8 @@ import {muroDe,fachadaPintable,ladosDeCalleDe} from '../engine/muros.js';
 import {GRAFITI,lienzoDe,deTexto,mascaraDe} from '../engine/grafiti.js';
 
 const RGB=GRAFITI.paleta.map(c=>c?[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)]:null);
-export function createGrafitis(plan,guardados={}){const group=new THREE.Group(),own=[],murales=[];group.name='grafitis';let n=0;/* (murales: cada uno con su pared, su grilla, su textura y su lámina, para proyectarlo de cerca —recuadro3d.js acercar—) */
- for(const [id,s] of Object.entries(guardados||{})){const M=muroDe(plan,id);if(!M||!s?.t)continue;const L=lienzoDe(M),g=s.cols===L.cols&&s.rows===L.rows?deTexto(s.t,L.cols,L.rows):null;if(!g)continue;
+export function createGrafitis(plan,guardados={},extra=null){/* (extra: Map número → pared, las que muroDe no sabe —las de las casas del monte, engine/casas-muros.js—) */const group=new THREE.Group(),own=[],murales=[];group.name='grafitis';let n=0;/* (murales: cada uno con su pared, su grilla, su textura y su lámina, para proyectarlo de cerca —recuadro3d.js acercar—) */
+ for(const [id,s] of Object.entries(guardados||{})){const M=extra?.get(id)||muroDe(plan,id);if(!M||!s?.t)continue;const L=lienzoDe(M),g=s.cols===L.cols&&s.rows===L.rows?deTexto(s.t,L.cols,L.rows):null;if(!g)continue;
   // (sólo sobre pared: lo que haya quedado guardado encima de una ventana o de una puerta no se dibuja)
   const mk=mascaraDe(M);for(let i=0;i<g.d.length;i++)if(!mk[i])g.d[i]=0;
   const c=document.createElement('canvas');c.width=L.cols;c.height=L.rows;const x=c.getContext('2d'),I=x.createImageData(L.cols,L.rows);let hay=false;

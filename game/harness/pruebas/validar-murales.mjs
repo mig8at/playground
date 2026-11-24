@@ -13,6 +13,7 @@ import {paredesDeLaCiudad} from '../../src/engine/muros.js';
 import {validarDiseno,lienzoDeDiseno,partirDiseno,componerDiseno,protegidoHasta,PROTECCION} from '../../src/engine/murales.js';
 import {vacio,aTexto,lienzoDe,huellaDePared} from '../../src/engine/grafiti.js';
 import {abrir} from '../../servidor/pintura.mjs';
+import {paredesDeCasas} from '../../src/engine/casas-muros.js';
 
 const N=+(process.argv[2]||1),S0=+(process.argv[3]||1);
 const fallas=new Map();const falla=(k,ej)=>{const f=fallas.get(k)||fallas.set(k,{n:0,ej:[]}).get(k);f.n++;if(f.ej.length<3)f.ej.push(ej);};
@@ -20,7 +21,10 @@ const DIA=864e5,t=(d,h=0)=>new Date(Date.UTC(2026,10,24)+d*DIA+h*36e5).toISOStri
 // (lo pintado de una pared: todo de un color, recortado por su máscara vía el lienzo del diseño)
 const pinta=(bp,ws,color)=>{const Z=lienzoDeDiseno(bp,ws),g=vacio(Z.cols,Z.rows);g.d.fill(color);return partirDiseno(Z,g);};
 let disenos=0,votos=0,grupo=0;
-for(let s=S0;s<S0+N;s++){const bp=generateBlueprint({seed:s,team:3}),P=paredesDeLaCiudad(bp),clave=s+'|3',porN=new Map(P.map(w=>[w.numero,w]));
+for(let s=S0;s<S0+N;s++){const bp=generateBlueprint({seed:s,team:3}),PC=paredesDeCasas(bp),P=paredesDeLaCiudad(bp),clave=s+'|3',porN=new Map([...P,...PC].map(w=>[w.numero,w]));
+ // (las casas del monte —2026-11-24—: sus paredes juntan diseño entre ellas, y no con las de un edificio ni con las de otra casa)
+ {const c0=PC.filter(w=>w.casa===PC[0].casa),c1=PC.find(w=>w.casa!==PC[0].casa);if(c0.length>1&&!validarDiseno(c0.slice(0,2)).ok)falla('no deja juntar dos paredes de una casa',{ciudad:s});if(validarDiseno([c0[0],c1]).ok||validarDiseno([c0[0],P.find(w=>w.clase==='exterior')]).ok)falla('deja juntar una casa con otra o con un edificio',{ciudad:s});
+  const Z=lienzoDeDiseno(bp,c0.slice(0,2)),g=vacio(Z.cols,Z.rows);for(let i=0;i<g.d.length;i++)g.d[i]=1+i%13;const v=componerDiseno(Z,partirDiseno(Z,g));for(let i=0;i<g.d.length;i++)if(Z.mascara[i]&&v.d[i]!==g.d[i]){falla('el lienzo de una casa no guarda lo que se pinta',{ciudad:s});break;}}
  // 1: el diseño y su lienzo
  const porFachada=new Map();for(const w of P)if(w.clase==='exterior'){const k=w.lote+':'+w.codigo;(porFachada.get(k)||porFachada.set(k,[]).get(k)).push(w);}
  const fach=[...porFachada.values()].sort((a,b)=>b.length-a.length)[0],otra=[...porFachada.values()].find(v=>v!==fach),dentro=P.find(w=>w.clase==='interior');
