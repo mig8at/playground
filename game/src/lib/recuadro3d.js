@@ -51,7 +51,7 @@ export function lienzoVisible(w){const L=lienzoDe(w),z=(w.huecos||[]).filter(h=>
 // de la cara del muro (lo que sale una cornisa), y que mira como el muro (coseno de su normal con la del muro, PROYECCION.mira o más).
 export const PROYECCION={atras:.08,adelante:.32,mira:.5};
 const U={uLienzoOn:{value:0},uLienzoO:{value:new THREE.Vector3()},uLienzoT:{value:new THREE.Vector3(1,0,0)},uLienzoN:{value:new THREE.Vector3(0,0,1)},
- uLienzoTam:{value:new THREE.Vector4(1,1,GRAFITI.px,0)},uLienzoPix:{value:new THREE.Vector2(-1,-1)},uLienzoHuecos:{value:Array.from({length:12},()=>new THREE.Vector4(0,0,0,0))},uLienzoNH:{value:0},uLienzoColor:{value:new THREE.Color(RECUADRO.color)}};
+ uLienzoTam:{value:new THREE.Vector4(1,1,GRAFITI.px,0)},uLienzoPix:{value:new THREE.Vector2(-1,-1)},uLienzoHuecos:{value:Array.from({length:24},()=>new THREE.Vector4(0,0,0,0))},uLienzoNH:{value:0},uLienzoColor:{value:new THREE.Color(RECUADRO.color)}};
 const VERT_PARS='varying vec3 vLienzoPos;\n',VERT=`
  {vec4 lpW=vec4(transformed,1.0);
   #ifdef USE_BATCHING
@@ -61,7 +61,7 @@ const VERT_PARS='varying vec3 vLienzoPos;\n',VERT=`
   lpW=instanceMatrix*lpW;
   #endif
   vLienzoPos=(modelMatrix*lpW).xyz;}`;
-const FRAG_PARS=`varying vec3 vLienzoPos;uniform float uLienzoOn;uniform vec3 uLienzoO,uLienzoT,uLienzoN;uniform vec4 uLienzoTam;uniform vec2 uLienzoPix;uniform vec3 uLienzoColor;uniform vec4 uLienzoHuecos[12];uniform int uLienzoNH;
+const FRAG_PARS=`varying vec3 vLienzoPos;uniform float uLienzoOn;uniform vec3 uLienzoO,uLienzoT,uLienzoN;uniform vec4 uLienzoTam;uniform vec2 uLienzoPix;uniform vec3 uLienzoColor;uniform vec4 uLienzoHuecos[24];uniform int uLienzoNH;
 vec4 lienzoEn(){if(uLienzoOn<.5)return vec4(0.);vec3 q=vLienzoPos-uLienzoO;float lu=dot(q,uLienzoT),ly=q.y,ld=dot(q,uLienzoN)-uLienzoTam.w;
  if(ld<-${PROYECCION.atras.toFixed(3)}||ld>${PROYECCION.adelante.toFixed(3)})return vec4(0.);
  vec3 nf=normalize(cross(dFdx(vLienzoPos),dFdy(vLienzoPos)));if(abs(dot(nf,uLienzoN))<${PROYECCION.mira.toFixed(2)})return vec4(0.);
@@ -69,7 +69,7 @@ vec4 lienzoEn(){if(uLienzoOn<.5)return vec4(0.);vec3 q=vLienzoPos-uLienzoO;float
  if(lu<-k||lu>W+k||ly<-k||ly>H+k)return vec4(0.);
  if(lu<0.||lu>W||ly<0.||ly>H)return vec4(uLienzoColor,.95);
  /* (los huecos —ventanas y puertas con su marco—: la grilla los salta; su borde, una línea del color del marco) */
- for(int i=0;i<12;i++){if(i>=uLienzoNH)break;vec4 h=uLienzoHuecos[i];if(lu>h.x&&lu<h.z&&ly>h.y&&ly<h.w){float b=min(min(lu-h.x,h.z-lu),min(ly-h.y,h.w-ly));return b<k?vec4(uLienzoColor,.8):vec4(0.);}}
+ for(int i=0;i<24;i++){if(i>=uLienzoNH)break;vec4 h=uLienzoHuecos[i];if(lu>h.x&&lu<h.z&&ly>h.y&&ly<h.w){float b=min(min(lu-h.x,h.z-lu),min(ly-h.y,h.w-ly));return b<k?vec4(uLienzoColor,.8):vec4(0.);}}
  vec2 g=vec2(lu,ly)/px,fw=max(fwidth(g),vec2(1e-4)),d=min(fract(g),1.-fract(g))/fw;float fino=1.-clamp(min(d.x,d.y),0.,1.);
  vec2 g10=g/${RECUADRO.cada.toFixed(1)},fw10=max(fwidth(g10),vec2(1e-4)),d10=min(fract(g10),1.-fract(g10))/fw10;float grueso=1.-clamp(min(d10.x,d10.y)-.5,0.,1.);
  if(floor(g.x)==uLienzoPix.x&&floor(g.y)==uLienzoPix.y)return vec4(1.,1.,1.,.85);
@@ -97,7 +97,7 @@ export function createRecuadro(paredes,{abierta=null}={}){const M=indiceParedes(
   /* (w: dónde está la cara del muro, desde la línea de la pared: la de un cuarto, a medio tabique —w.sale—; la de afuera, en la línea) */
   U.uLienzoTam.value.set(V.u1-V.u0,V.y1-V.y0,V.px,w.clase==='interior'?w.sale:0);
   /* (los huecos, con el marco que no se pinta —GRAFITI.marco—, en metros del lienzo: desde su borde izquierdo y desde abajo) */
-  const H=(w.huecos||[]).filter(h=>h.clase!=='zocalo').slice(0,12),m=GRAFITI.marco;U.uLienzoNH.value=H.length;
+  const H=(w.huecos||[]).filter(h=>h.clase!=='zocalo').slice(0,24),m=GRAFITI.marco;U.uLienzoNH.value=H.length;
   H.forEach((h,i)=>U.uLienzoHuecos.value[i].set(h.u0-m-V.u0,h.y0-m-V.y0,h.u1+m-V.u0,h.y1+m-V.y0));};
  const update=(x,z,pies,fx,fz)=>{mostrar(elegirPared(M,x,z,pies,fx,fz,abierta));return actual;};
  // senalar: la pared w y, en ella, el punto (u, y) en metros —el del ratón—: se proyecta su lienzo y se marca el píxel de ese punto.
