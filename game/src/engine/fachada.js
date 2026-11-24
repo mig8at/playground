@@ -31,11 +31,16 @@ export const DOUBLES={no:{p:null,t:'No',tris:0},rojaBlanca:{p:'Brick_RedWhite_Do
 // El vidrio de cada pieza de ventana (simples y dobles): [x0, x1, y0, y1] en m, con la pieza en su origen —el centro del
 // módulo, el piso del nivel—. MEDIDO en los .gltf del paquete (2026-10-16; validar-fachada3d lo compara): de acá salen
 // las cortinas de cada ventana dibujada (town3d).
-export const VIDRIO_PIEZA={Brick_Window_Trim:[-.5,.5,.31,2.32],Brick_Window_Trim_Single:[-.23,.23,.59,1.89],Brick_Window_Square_Single:[-.22,.22,.61,1.85],Trim_Window:[-.5,.49,1.15,2.21],
+export const VIDRIO_GLTF={Brick_Window_Trim:[-.5,.5,.31,2.32],Brick_Window_Trim_Single:[-.23,.23,.59,1.89],Brick_Window_Square_Single:[-.22,.22,.61,1.85],Trim_Window:[-.5,.49,1.15,2.21],
  Metal_FullWindow:[-.9,.9,.06,2.7],Metal_Window_Half:[-.9,.9,.06,2.7],Brick_RedWhite_DoubleWindow:[-.99,.99,.44,2.32],Brick_Window_CurvedDouble:[-1.15,1.15,.56,2.15],
  Brick_Inset_Window:[-.78,.78,.8,2.04],Brick_Inset_Window_Curved:[-.78,.78,.84,2.21],Brick_Inset_Window_Curved_Small:[-.38,.38,.68,1.83],Metal_Window:[-1.43,1.43,.04,2.43],
  // (las vidrieras de planta baja —2026-11-22, Miguel: «todas las ventanas se pueden poner opacas, así sean de negocios»—, del .gltf)
  Metal_FirstFloor_Window:[-.9,.9,.52,2.94],Trim_FirstFloor_Window_001:[-.94,.94,.62,2.85]};
+// EL TOPE DEL VIDRIO (2026-11-24, Miguel: «las ventanas a lo alto, que tengan un espacio del techo»): ningún vidrio pasa de
+// VIDRIO_TOPE sobre el piso de su nivel —las vidrieras del paquete llegaban a 2,94 y el muro cortina a 2,70, contra el cielo
+// raso de 2,90—; arriba va muro (fachada3d piezaBase recorta el vidrio de la pieza igual). VIDRIO_PIEZA es el vidrio que se dibuja.
+export const VIDRIO_TOPE=2.5;
+export const VIDRIO_PIEZA=Object.fromEntries(Object.entries(VIDRIO_GLTF).map(([k,g])=>[k,[g[0],g[1],g[2],Math.min(g[3],VIDRIO_TOPE)]]));
 // (el ventanal de vivienda —fachada3d VENTANAL, una pieza propia, sin modelo del paquete—: su vidrio, como los de arriba)
 // (2026-11-24, Miguel: «valida la altura de las ventanas, creo que están muy pegadas al techo»: el dintel a 2,4 m —antes 2,7, a 30 cm del
 // piso de arriba—; el antepecho sigue en 0,9)

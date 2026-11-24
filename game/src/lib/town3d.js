@@ -278,7 +278,7 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
      if(door?.entrada)items.push({piece:MARQUESINA(door.entrada),x:mx,y:0,z:mz,ry,tint});
      if(door&&doble){const tienda=['comercio','local'].includes(B.type)||B.levels[0].rooms.some(q=>q.type==='local'&&q.id===door.a),hoja=tienda?'Door_2':fs.leaf,h2=PUERTA.doble.ancho/2;// (las hojas, del hueco del marco —puertaDobleLowPoly con PUERTA.doble.ancho—; el plano la pone siempre de ese ancho)
       anota('puerta_doble');items.push({piece:PUERTA_DOBLE(paredDe(fs)),x:mx,y:0,z:mz,ry,tint,lit:lit(0)});
-      leaves.push({piece:hoja,x:mx+tx*h2-dx*.12,y:0,z:mz+tz*h2-dy*.12,ry,sx:h2,cx:mx,cz:mz,tint},{piece:hoja,x:mx-tx*h2-dx*.12,y:0,z:mz-tz*h2-dy*.12,ry:ry+Math.PI,sx:h2,dir:-1,cx:mx,cz:mz,tint});
+      leaves.push({piece:hoja,x:mx+tx*h2-dx*.12,y:0,z:mz+tz*h2-dy*.12,ry,sx:h2,cx:mx,cz:mz,tint,doble:true},{piece:hoja,x:mx-tx*h2-dx*.12,y:0,z:mz-tz*h2-dy*.12,ry:ry+Math.PI,sx:h2,dir:-1,cx:mx,cz:mz,tint,doble:true});/* (doble: cada hoja lleva su canto —downtown3d—) */
       gaps.push([-1e3,2.5]);hg=h2+.02;doorFronts.push({x:mx,z:mz,nx:dx,nz:dy,half:h2+.4});streetDoors.push({x:mx,z:mz,nx:dx,nz:dy,w:dw});
       if(!plaqueDone){plaques.push({x:mx+dx*.08,z:mz+dy*.08,ry,name:L.bname});plaqueDone=true;}continue;}
      if(door){anota('puerta',fs.door);items.push({piece:fs.door,x:mx,y:0,z:mz,ry,tint,lit:lit(0)});

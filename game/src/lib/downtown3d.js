@@ -227,7 +227,17 @@ export function buildDowntown(kit,items,leaves=[],{cascarones=[]}={}){
  doors.forEach((d,i)=>{const k=d.piece+'|'+(tintOf(d.tint,'MI_Trim_MetalConcrete')||'');(byPiece.get(k)||byPiece.set(k,[]).get(k)).push(i);});
  // (sx: el ancho de la hoja —las de la puerta doble, la mitad—; dir: hacia dónde abre —la espejada, al revés—)
  const place=(im,j,d)=>{mtx.compose(p.set(d.x,d.y,d.z),q.setFromAxisAngle(Y,d.ry-(d.dir||1)*d.a*Math.PI*.47),sc.set(d.sx||1,1,1));im.setMatrixAt(j,mtx);};
- const refresh=()=>{for(const {im,idx} of inst){idx.forEach((i,j)=>place(im,j,doors[i]));im.instanceMatrix.needsUpdate=true;}};
+ // (EL CANTO DE LA PUERTA DOBLE —2026-11-24, Miguel: «las puertas dobles, que se vea que son dobles sin dejar hueco»—: las dos hojas
+ // se tocan al medio y, cerradas, se leían como una sola tabla. Cada hoja lleva en su borde libre un listón oscuro de CANTO.ancho,
+ // un poco más grueso que ella, que se mueve con la hoja: cerradas, los dos listones juntos marcan la junta, sin abrir hueco)
+ const CANTO={ancho:.035,alto:2.16,sobra:.006,color:'#1b1714'},cantos=doors.map((d,i)=>d.doble?i:-1).filter(i=>i>=0);let cantoIM=null;
+ if(cantos.length){const z=[1e9,-1e9],x=[1e9,-1e9];for(const i of cantos)for(const part of kit.pieces[doors[i].piece]?.parts||[]){part.geo.computeBoundingBox();const b=part.geo.boundingBox;z[0]=Math.min(z[0],b.min.z);z[1]=Math.max(z[1],b.max.z);x[0]=Math.min(x[0],b.min.x);x[1]=Math.max(x[1],b.max.x);}
+  /* (el borde libre: el lado de la hoja más lejos de la bisagra, que está en su origen) */CANTO.libre=Math.abs(x[0])>Math.abs(x[1])?x[0]:x[1];if(!isFinite(CANTO.libre))CANTO.libre=1;
+  if(!(z[1]>z[0]))z.splice(0,2,-.03,.03);CANTO.z=(z[0]+z[1])/2;CANTO.fondo=z[1]-z[0]+2*CANTO.sobra;
+  const m=new THREE.MeshStandardMaterial({color:CANTO.color,roughness:.7});own.push(m);cantoIM=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),m,cantos.length);cantoIM.castShadow=true;cantoIM.receiveShadow=true;cantoIM.frustumCulled=false;cantoIM.name='cantos';group.add(cantoIM);}
+ const _mc=new THREE.Matrix4(),_pc=new THREE.Vector3(),_sc=new THREE.Vector3();
+ const placeCanto=(j,d)=>{mtx.compose(p.set(d.x,d.y,d.z),q.setFromAxisAngle(Y,d.ry-(d.dir||1)*d.a*Math.PI*.47),_sc.set(1,1,1));_mc.compose(_pc.set(CANTO.libre*(d.sx||1)-Math.sign(CANTO.libre)*CANTO.ancho/2,CANTO.alto/2,CANTO.z),new THREE.Quaternion(),_sc.set(CANTO.ancho,CANTO.alto,CANTO.fondo));cantoIM.setMatrixAt(j,mtx.multiply(_mc));};
+ const refresh=()=>{for(const {im,idx} of inst){idx.forEach((i,j)=>place(im,j,doors[i]));im.instanceMatrix.needsUpdate=true;}if(cantoIM){cantos.forEach((i,j)=>placeCanto(j,doors[i]));cantoIM.instanceMatrix.needsUpdate=true;}};
  for(const [key,idx] of byPiece){const name=key.split('|')[0],piece=kit.pieces[name];if(!piece)continue;const lt=doors[idx[0]].tint;
   for(const part of piece.parts){const m=part.mat==='MI_Glass'?vidrioPuerta():mats.get(material(part.mat,part.color,tintOf(lt,part.mat),-1)),im=new THREE.InstancedMesh(part.geo,m,idx.length);
    im.castShadow=!m.transparent;im.receiveShadow=true;im.frustumCulled=false;if(m.transparent)im.renderOrder=1;group.add(im);inst.push({im,idx});}}
