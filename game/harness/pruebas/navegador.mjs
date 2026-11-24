@@ -33,6 +33,6 @@ export async function abrirNavegador({ancho=1280,alto=800,args=[]}={}){const bin
   const evaluar=async(expr,{tiempo=120000}={})=>{const r=await Promise.race([S('Runtime.evaluate',{expression:expr,awaitPromise:true,returnByValue:true}),new Promise((_,m)=>setTimeout(()=>m(Error('la página no contestó en '+tiempo/1000+' s')),tiempo))]);
    if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value;};
   const captura=async()=>(await S('Page.captureScreenshot',{format:'png'})).data;
-  return {evaluar,captura,errores,cerrar:()=>enviar('Target.closeTarget',{targetId})};};
+  return {evaluar,captura,errores,cdp:S,cerrar:()=>enviar('Target.closeTarget',{targetId})};};
  const cerrar=async()=>{try{ws.close();}catch{}ch.kill();await new Promise(r=>setTimeout(r,300));try{rmSync(datos,{recursive:true,force:true});}catch{}};
  return {abrir,cerrar};}
