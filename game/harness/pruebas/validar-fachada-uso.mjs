@@ -27,9 +27,12 @@ for(let s=S0;s<S0+N;s++){const bp=generateBlueprint({seed:s,team:3});
    if(L.duplex&&lv.level===L.floors-1&&(lv.units||[]).every(u=>L.duplex.unidades.some(d=>d.n===u.n)))continue;
    if(VIDRIO_ENTERO.has(pz))falla('vidrio entero donde se vive',{...ej,pieza:pz});
    const parte=(VIDRIO.ventana[pz]??0)/6;med.maxParte=Math.max(med.maxParte,parte);if(parte>VIDRIO_VIVIENDA+1e-9)falla('ventana con más vidrio que VIDRIO_VIVIENDA donde se vive',{...ej,pieza:pz,parte:+parte.toFixed(2)});}
-  if(res)for(const lv of (L.levels||[]).filter(l=>l.level>0))for(const q of lv.rooms){if(!HABITABLE.has(q.type))continue;const ws=lv.windows.filter(w=>cuartoDe(lv,w)===q);if(!ws.length)continue;med.cuartos++;
-   const g=ws.reduce((a,w)=>{const len=Math.hypot(w.x1-w.x0,w.y1-w.y0);return a+(VIDRIO.ventana[w.pieza||(lv.level<=1&&len>=1?fa.ventana1:fa.ventana)]??0);},0),need=q.w*q.h*MINIMO.luz,maxG=ws.length*Math.max(...VENTANAS_VIVIENDA.map(k=>VIDRIO.ventana[k]));
-   if(g<need-1e-6){med.oscuros++;if(g<maxG-1e-6)falla('cuarto sin la luz que podía tener',{semilla:s,lote:L.type,piso:lv.level,cuarto:q.type,vidrio:+g.toFixed(2),pide:+need.toFixed(2)});}}}}
+  // (2026-11-24: un departamento abierto es UN espacio —engine/duplex.js—: la luz se mide en la unidad entera, todo su vidrio
+  // contra todo su piso; un cuarto cerrado, como siempre)
+  if(res)for(const lv of (L.levels||[]).filter(l=>l.level>0)){const grupos=new Map();for(const q of lv.rooms){const k=q.unit!=null&&q.abierto?'u'+q.unit:'q'+q.id;(grupos.get(k)||grupos.set(k,[]).get(k)).push(q);}
+   for(const qs of grupos.values()){const q=qs[0];if(!qs.some(r=>HABITABLE.has(r.type)))continue;const ws=lv.windows.filter(w=>!w.escalera&&qs.includes(cuartoDe(lv,w)));if(!ws.length)continue;med.cuartos++;const area=qs.reduce((a,r)=>a+r.w*r.h,0);
+   const g=ws.reduce((a,w)=>{const len=Math.hypot(w.x1-w.x0,w.y1-w.y0);return a+(VIDRIO.ventana[w.pieza||(lv.level<=1&&len>=1?fa.ventana1:fa.ventana)]??0);},0),need=area*MINIMO.luz,maxG=ws.length*Math.max(...VENTANAS_VIVIENDA.map(k=>VIDRIO.ventana[k]));
+   if(g<need-1e-6){med.oscuros++;if(g<maxG-1e-6)falla('cuarto sin la luz que podía tener',{semilla:s,lote:L.type,piso:lv.level,cuarto:qs.length>1?'unidad '+q.unit:q.type,vidrio:+g.toFixed(2),pide:+need.toFixed(2)});}}}}}
 console.log(`fachada y uso · ${N} ciudades · vidrieras de planta baja donde se vive ${med.vidrieras} (en un local ${med.enLocal}) · ${med.resid} lotes donde se vive, ${med.ventanas} ventanas: la de más vidrio ${(100*med.maxParte).toFixed(0)} % de su módulo (máximo ${100*VIDRIO_VIVIENDA} %) · cuartos habitables ${med.cuartos}, con menos luz que MINIMO.luz ${med.oscuros} (con la pieza más grande que cabe)`);
 let tot=0;for(const [k,f] of fallas){tot+=f.n;console.log(`  ${f.n}\t${k}`);for(const e of f.ej)console.log('     '+JSON.stringify(e));}
 console.log(`fallas: ${tot}`);

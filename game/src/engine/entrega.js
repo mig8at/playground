@@ -10,6 +10,7 @@
 // comprarlas o no; no debería haber estufas, neveras, etc., sólo lo que normalmente viene con la casa, como ducha, lavaplatos,
 // inodoro». La casa viene con el baño —inodoro, lavamanos, ducha, tina— y el mesón de la cocina con su lavaplatos; la estufa,
 // la nevera y la lavadora se compran. El plano sigue guardando su lugar —ver colocar.js—, pero no se entregan)
+import {VIVIENDA} from './duplex.js';
 export const DE_OBRA=new Set(['inodoro','lavamanos','ducha','tina','meson']);
 // (lo que tiene su lugar fijo en el plano: la obra y los aparatos que se compran —su toma, su desagüe—; nada se pone encima)
 export const LUGAR_FIJO=new Set([...DE_OBRA,'estufa','nevera','lavadora']);
@@ -30,4 +31,6 @@ export function entregaDe(bp){let sacados=0,quedan=0,viviendas=new Set();
  return {...bp,lots,isla,entrega:{sacados,quedan,viviendas:viviendas.size+(bp.isla?.casas||[]).filter(c=>c.spec).length}};}
 
 // Lo mismo para una casa del monte (su `spec`, con el plano de hogar.js adentro): sin los muebles de quien vive.
-export function entregaCasa(spec){const H=spec?.hogar;if(!H?.levels)return spec;return {...spec,hogar:{...H,levels:H.levels.map(lv=>({...lv,furniture:(lv.furniture||[]).filter(f=>DE_OBRA.has(f.kind))}))}};}
+// (2026-11-24: sin baño ni cocina —duplex.js VIVIENDA—, la casa tampoco trae sus aparatos ni su mesón: queda vacía)
+export function entregaCasa(spec){const H=spec?.hogar;if(!H?.levels)return spec;const queda=f=>DE_OBRA.has(f.kind)&&(VIVIENDA.bano&&f.kind!=='meson'||VIVIENDA.cocina&&f.kind==='meson');
+ return {...spec,hogar:{...H,levels:H.levels.map(lv=>({...lv,furniture:(lv.furniture||[]).filter(queda)}))}};}

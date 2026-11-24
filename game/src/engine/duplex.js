@@ -20,6 +20,11 @@ import {MANSARDA} from './medidas.js';
 import {loteEn} from './fachada-piezas.js';
 import {CELL} from './veredas.js';
 
+// LA VIVIENDA, SÓLO ESPACIO (2026-11-24, Miguel: «quitemos baños y cocinas por ahora, dejemos sólo los espacios de vivienda; ya
+// después validamos la forma de que cada quien haga modificaciones adentro: puedan pintar todas sus paredes o agregar divisiones a
+// su gusto»): un departamento no lleva baño (ni sus paredes ni sus aparatos) ni mesón. En true vuelve lo de antes: un baño —el más
+// grande, cerrado— y una cocina —la más grande con mesón—.
+export const VIVIENDA={bano:false,cocina:false};
 export const DUPLEX={aire:2.1,cabeza:2,escalera:{ancho:1,largo:4,peldanos:15},corta:{ancho:1,largo:3,peldanos:12},cerrados:['bano'],cara:{fachada:.25,tabique:.07},pasoMin:1.3,penthouse:{max:450},isla:{paso:1.1,libre:1,largo:2.4,hondo:.9},ventana:'vidrio',arranque:1,vacio:{lado:3,piso:6,max:.45},otros:['dormitorio','hall'],paso:1,cuartos:['sala_cocina','sala','estudio','comedor']};
 const pisa=(a,b,t=.01)=>Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x)>t&&Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y)>t;
 const dentro=(a,b,t=.01)=>a.x>=b.x-t&&a.y>=b.y-t&&a.x+a.w<=b.x+b.w+t&&a.y+a.h<=b.y+b.h+t;
@@ -307,13 +312,15 @@ function islaDe(lv,qs,esc){const I=DUPLEX.isla,fs=lv.furniture||[],dentro=(f,q)=
 // sala, la cocina— porque de ahí salen las familias, el botín y las cortinas; los muebles del plano quedan para esas cuentas y
 // no se entregan (entrega.js).
 export function abrirDepartamentos(bp){let deptos=0,banos=0,cocinas=0;const COC=new Set(['cocina','sala_cocina','cocineta']);
- for(const L of bp.lots)for(const lv of L.levels||[])for(const u of lv.units||[]){const qs=lv.rooms.filter(q=>q.unit===u.n);if(qs.length<2)continue;
+ for(const L of bp.lots)for(const lv of L.levels||[])for(const u of lv.units||[]){const qs=lv.rooms.filter(q=>q.unit===u.n);if(!qs.length||qs.length<2&&VIVIENDA.bano&&VIVIENDA.cocina)continue;
   const dentroDe=(f,q)=>f.x>=q.x-.01&&f.y>=q.y-.01&&f.x+f.w<=q.x+q.w+.01&&f.y+f.h<=q.y+q.h+.01,sacar=(q,kinds)=>{lv.furniture=(lv.furniture||[]).filter(f=>!(kinds.has(f.kind)&&dentroDe(f,q)));};
-  // un baño: el más grande; los otros, sin aparatos, pasan a estudio (una zona más)
-  for(const q of qs.filter(q=>q.type==='bano').sort((a,b)=>b.w*b.h-a.w*a.h).slice(1)){sacar(q,new Set(['inodoro','lavamanos','ducha','tina']));q.type='estudio';banos++;}
+  // un baño: el más grande; los otros, sin aparatos, pasan a estudio (una zona más) —sin baño (VIVIENDA.bano), todos—
+  for(const q of qs.filter(q=>q.type==='bano').sort((a,b)=>b.w*b.h-a.w*a.h).slice(VIVIENDA.bano?1:0)){sacar(q,new Set(['inodoro','lavamanos','ducha','tina']));q.type='estudio';banos++;}
   // una cocina: la más grande con mesón; de las otras se van el mesón y los aparatos
   const conMeson=qs.filter(q=>COC.has(q.type)&&(lv.furniture||[]).some(f=>f.kind==='meson'&&dentroDe(f,q))).sort((a,b)=>b.w*b.h-a.w*a.h);
-  for(const q of conMeson.slice(1)){sacar(q,new Set(['meson','estufa','nevera']));q.type=q.type==='cocina'?'comedor':'sala';cocinas++;}
+  for(const q of conMeson.slice(VIVIENDA.cocina?1:0)){sacar(q,new Set(['meson','estufa','nevera']));q.type=q.type==='cocina'?'comedor':'sala';cocinas++;}
+  // (y sin baño ni cocina, sus aparatos y su mesón no quedan en ninguna zona: también los que el plano puso fuera de la cocina)
+  for(const q of qs){if(!VIVIENDA.bano)sacar(q,new Set(['inodoro','lavamanos','ducha','tina']));if(!VIVIENDA.cocina)sacar(q,new Set(['meson','estufa','nevera']));}
   abrirAbajo(lv,qs,contornoDe(L),{retipar:false});deptos++;}
  return {deptos,banos,cocinas};}
 
