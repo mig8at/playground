@@ -143,7 +143,13 @@ export function visiblesCalleExacta(bp,cam,margen=VISIBLES_CALLE.margen,alcance=
    const lo=o.y0-ojo,hi=o.y1-ojo,elo=Math.atan2(lo,lo<0?dn:df),ehi=Math.atan2(hi,hi>0?dn:df);
    const rm=rel((ax+bx)/2,(az+bz)/2),dr=a=>{let d=a-rm;d-=Math.round(d/(2*Math.PI))*2*Math.PI;return d;},q0=dr(rel(ax,az)),q1=dr(rel(bx,bz));let a0=rm+Math.min(q0,q1),a1=rm+Math.max(q0,q1);
    if(dn<.06){a0=-ancho;a1=ancho;}/* (la cámara en el hueco mismo: todo) */if(a1<-ancho||a0>ancho)continue;
-   const k0=Math.max(0,Math.floor((a0+ancho)/paso)),k1=Math.min(NB-1,Math.floor((a1+ancho)/paso));for(let b=k0;b<=k1;b++){if(elo<hor[b])hor[b]=elo;if(ehi>tope[b])tope[b]=ehi;}}
+   // (CON LOS CUARTOS —2026-11-24, Miguel: «primero el recorte»—: con adentro.pasos —engine/cuartos-visibles.js, los huecos a la calle a los
+   // que llega la vista por los cuartos, con el abanico que pasa: [{mx, mz, piezas: [[r0, r1]…] en rumbos absolutos]}—, una abertura sólo
+   // cuenta si la vista llega a ella, y sólo en ese abanico: la ventana de un cuarto cerrado, o lo que el marco de una puerta tapa, no)
+   let piezas=[[a0,a1]];
+   if(adentro.pasos){const P=adentro.pasos.find(q=>Math.abs(q.mx-(ax+bx)/2)<.15&&Math.abs(q.mz-(az+bz)/2)<.15);if(!P)continue;
+    piezas=P.piezas.map(([r0,r1])=>{let c=(r0+r1)/2-base;c-=Math.round(c/(2*Math.PI))*2*Math.PI;const h=(r1-r0)/2+1e-4;return [Math.max(a0,c-h),Math.min(a1,c+h)];}).filter(([x,y])=>y>x);}
+   for(const [p0,p1] of piezas){if(p1<-ancho||p0>ancho)continue;const k0=Math.max(0,Math.floor((p0+ancho)/paso)),k1=Math.min(NB-1,Math.floor((p1+ancho)/paso));for(let b=k0;b<=k1;b++){if(elo<hor[b])hor[b]=elo;if(ehi>tope[b])tope[b]=ehi;}}}
   mascara=Float32Array.from(hor);}
  // (los eventos: cada rumbo de cada casilla —para tapar, a la distancia por donde el rumbo SALE de ella; para ver, por donde ENTRA—,
  // en baldes de HORIZONTE.balde m; en un mismo balde va primero lo que se ve: se ve de más, nunca de menos)
@@ -239,7 +245,7 @@ export const visiblesCalle=(...a)=>visiblesCalleExacta(...a);
 export const visibilidadFuera=(bp,cam,margen=VISIBLES_CALLE.margen,alcance=VISIBLES.alcance)=>visiblesCalleExacta(bp,cam,margen,alcance).fuera;
 // Lo que se ve desde adentro de un lote, en su piso, con la cámara: el recorrido exacto por sus aberturas abiertas (abiertas: un Set de
 // índices de ventana; sin él, todas).
-export const visiblesAdentro=(bp,lote,nivel,cam,abiertas=null,margen=VISIBLES_CALLE.margen,alcance=VISIBLES.alcance,op={})=>visiblesCalleExacta(bp,cam,margen,alcance,{...op,adentro:{lote,nivel,abiertas}});
+export const visiblesAdentro=(bp,lote,nivel,cam,abiertas=null,margen=VISIBLES_CALLE.margen,alcance=VISIBLES.alcance,op={})=>visiblesCalleExacta(bp,cam,margen,alcance,{...op,adentro:{lote,nivel,abiertas,pasos:op.pasos||null}});
 // LA CÁMARA PICADA (2026-11-24, el dron: «con el dron… y en la mesa la vista de dron»): el cálculo mira en planta lo que abarca la cámara de
 // lado más el margen; con la cámara inclinada, la parte de abajo del cuadro abre más de lado —y pasado cierto ángulo ve lo que queda detrás,
 // en planta—. Con la vertical de 72° y la pantalla 16:9, el margen de 35° alcanza hasta unos 50° de inclinación; desde PICADA.grados se

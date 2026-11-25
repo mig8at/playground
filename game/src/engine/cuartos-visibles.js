@@ -112,3 +112,10 @@ export function seVeEnPlano(L,celdas,huecos,px,pz,x,z){let k=celdaDe(L,celdas,px
   else{let te=Infinity;for(const q of partes){const ax=ux?Math.min((q.x-px)/ux,(q.x+q.w-px)/ux):-Infinity,bx=ux?Math.max((q.x-px)/ux,(q.x+q.w-px)/ux):Infinity,az=uz?Math.min((q.y-pz)/uz,(q.y+q.h-pz)/uz):-Infinity,bz=uz?Math.max((q.y-pz)/uz,(q.y+q.h-pz)/uz):Infinity,e=Math.max(ax,az);if(e<=Math.min(bx,bz)&&e>t+1e-7&&e<te)te=e;}
    if(!isFinite(te)||te>=d-1e-6)return true;const h=enHueco(-1,px+ux*te,pz+uz*te);if(!h)return false;k=h.a===-1?h.b:h.a;t=te;}}
  return false;}
+
+// LOS HUECOS A LA CALLE A LOS QUE LLEGA LA VISTA (2026-11-24, «primero el recorte»: lo de afuera, desde adentro, sólo por ahí): de un
+// resultado de cuartosVisibles, cada hueco que da a la calle por el que pasó la vista, con su punto medio y los abanicos que pasaron (en
+// rumbos absolutos, atan2(z, x)). Es lo que engine/visibles.js visiblesAdentro recibe en op.pasos.
+export function pasosALaCalle(C){const por=new Map();for(const p of C.pasos){if(p.a!==-1)continue;const h=p.hueco,k=h.x0+','+h.z0+','+h.x1+','+h.z1;
+  let o=por.get(k);if(!o)por.set(k,o={mx:(h.x0+h.x1)/2,mz:(h.z0+h.z1)/2,tipo:h.tipo,i:h.i,piezas:[]});o.piezas.push([p.c+p.a0,p.c+p.a1]);}
+ return [...por.values()];}

@@ -59,3 +59,21 @@ export function seVePunto(A,px,pz,oy,x,z,h,salvo=-1){const {W,H,lote,alto}=A,dx=
  for(let m=0;m<400&&t0<d;m++){const t1=Math.min(tx,tz,d);if(cx>=0&&cz>=0&&cx<W&&cz<H){const i=cz*W+cx,l=lote[i];if(l>=0&&l!==salvo&&Math.min(oy+dy*t0,oy+dy*t1)<alto[i])return false;}
   t0=t1;if(tx<tz){cx+=sx;tx+=tdx;}else{cz+=sz;tz+=tdz;}}
  return true;}
+
+// DESDE ADENTRO, CON LAS PAREDES DE LOS CUARTOS (2026-11-24, «primero el recorte»): como verdadDesdeAdentro, pero adentro del lote la línea
+// anda de celda en celda —cuartos, pasillos, núcleo: engine/cuartos-visibles.js— y sólo pasa por sus huecos (puertas abiertas, ventanas
+// abiertas); sale a la calle sólo por un hueco que da afuera, y desde ahí sigue con el horizonte de siempre entre el antepecho y el
+// dintel de ese hueco (HUECO). `celdas` y `huecos`: los de cuartos-visibles para ese piso, con el estado de puertas y ventanas.
+export function verdadDesdeCuartos(A,L,nivel,px,pz,oy,{celdas,huecos,res=VERDAD.res,alcance=VERDAD.alcance,roce=VERDAD.roce}={}){const {W,H,lote,alto}=A,{n,c,s}=tabla(res),vis=new Map(),propio=L.id,y0=nivel*3,EPS=1e-6;
+ const dentro=(q,x,z)=>x>q.x0-EPS&&x<q.x1+EPS&&z>q.z0-EPS&&z<q.z1+EPS;let k0=-1;for(const q of celdas)if(dentro(q,px,pz)){k0=q.i;break;}if(k0<0)return vis;
+ const enHueco=(k,x,z)=>{for(const h of huecos){if(h.a!==k&&h.b!==k)continue;const L2=Math.hypot(h.x1-h.x0,h.z1-h.z0);if(L2<EPS)continue;const cr=Math.abs((h.x1-h.x0)*(z-h.z0)-(h.z1-h.z0)*(x-h.x0))/L2,t=((x-h.x0)*(h.x1-h.x0)+(z-h.z0)*(h.z1-h.z0))/(L2*L2);if(cr<1e-6&&t>1e-9&&t<1-1e-9)return h;}return null;};
+ for(let r=0;r<n;r++){const dx=c[r],dz=s[r];let k=k0,te=0,sal=null;
+  for(let m=0;m<60;m++){const q=celdas[k],tx=dx?Math.max((q.x0-px)/dx,(q.x1-px)/dx):Infinity,tz=dz?Math.max((q.z0-pz)/dz,(q.z1-pz)/dz):Infinity;te=Math.min(tx,tz);const h=enHueco(k,px+dx*te,pz+dz*te);if(!h)break;const o=h.a===k?h.b:h.a;if(o===-1){sal=h;break;}k=o;}
+  if(!sal||sal.tipo==='abierto')continue;const [b0,b1]=sal.tipo==='ventana'?HUECO.ventana:HUECO.puerta;let emax=Math.atan2(y0+b0-oy,te),eTope=Math.atan2(y0+b1-oy,te);
+  // (desde el hueco, por la grilla de la ciudad: lo del propio lote ni tapa ni se mira)
+  let cx=Math.floor((px+dx*(te+1e-4))/CELL),cz=Math.floor((pz+dz*(te+1e-4))/CELL);const sx=Math.sign(dx),sz=Math.sign(dz),tdx=dx?Math.abs(CELL/dx):1e9,tdz=dz?Math.abs(CELL/dz):1e9;
+  let tx=dx?((sx>0?(cx+1)*CELL-px:px-cx*CELL)/Math.abs(dx)):1e9,tz=dz?((sz>0?(cz+1)*CELL-pz:pz-cz*CELL)/Math.abs(dz)):1e9,t0=te;
+  for(let m=0;m<200;m++){const t1=Math.min(tx,tz);if(cx<0||cz<0||cx>=W||cz>=H||t0>alcance)break;const i=cz*W+cx,l=lote[i];
+   if(l>=0&&l!==propio){const hh=alto[i],e=hh>oy?Math.atan2(hh-oy,t0):Math.atan2(hh-oy,Math.max(t1,1e-6));if(emax<eTope&&e>emax+roce){let v=vis.get(l);if(!v)vis.set(l,v=[]);v.push(r);}if(e>emax)emax=e;if(emax>=eTope)break;}
+   t0=t1;if(tx<tz){cx+=sx;tx+=tdx;}else{cz+=sz;tz+=tdz;}}}
+ return vis;}

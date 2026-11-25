@@ -53,6 +53,7 @@ import {sincronizar} from '../lib/pinturaGuardada.js';
 import {createColorPlano} from '../lib/colorPlano3d.js';
 import {cambiar,puertaClave,abiertas} from '../engine/estadoMundo.js';
 import {vistaDesde,aberturasDeCasas} from '../engine/portales.js';
+import {cuartosVisibles,pasosALaCalle} from '../engine/cuartos-visibles.js';
 import {cargarEstado,guardarEstado} from '../lib/estadoGuardado.js';
 import {cerradurasDe,puertaTrancadaEn,trancada,adentroCerrado} from '../engine/propiedad.js';
 import {paredesDeLaCiudad,paredesTapadas,paredesPenthouse,muroExterior} from '../engine/muros.js';
@@ -469,12 +470,19 @@ function calleVisible(B){_eC.setFromQuaternion(camera.quaternion,'YXZ');const p=
 // desde cada abertura, sin mirar la cámara— dibujaba 25; validar-adentro: en 16.344 vistas, la lista bajó de 35 a 4 lotes, sin que falte
 // ninguno): con la cámara adentro de su lote, el recorrido exacto por las aberturas abiertas desde la cámara (engine/visibles.js
 // visiblesAdentro); se recalcula, como en la calle, cuando la cámara se corre 1 m o gira 8°, o cambian las ventanas abiertas.
+// (CON LOS CUARTOS —2026-11-24, Miguel: «primero el recorte»—: lo de afuera, sólo por los huecos a la calle a los que llega la vista por los
+// cuartos —engine/cuartos-visibles.js, con el estado del juego: world3d pisoJuego— y sólo en el abanico que pasa; desde un cuarto con la
+// puerta cerrada, nada de afuera aunque el piso tenga ventanas abiertas. Si la vista no llega a ningún hueco a la calle, hermético, también
+// en la planta baja. Se recalcula además cuando cambian esos huecos —una puerta que se abre—)
+function pasosAdentro(lote,nivel,p,yaw){const P=world.pisoJuego?.(lote,nivel),L=plan.lots.find(l=>l.id===lote);if(!P||!L)return null;
+ const C=cuartosVisibles(L,nivel,{x:p.x,z:p.z,yaw,fov:camera.fov,aspect:camera.aspect},{margen:VISIBLES_CALLE.margen,celdas:P.celdas,huecos:P.huecos});return C.desde>=0?pasosALaCalle(C):null;}
 function adentroVisible(B,lote,nivel,ab,key){_eC.setFromQuaternion(camera.quaternion,'YXZ');const p=camera.position,O=oclusion,dg=Math.abs(Math.atan2(Math.sin(_eC.y-O.yaw),Math.cos(_eC.y-O.yaw)))*180/Math.PI;
- if(visKey===key&&Math.hypot(p.x-O.x,p.z-O.z,p.y-O.y)<1&&dg<8)return;if(visKey==='calle')soltarFuera();
- const t0=performance.now(),cam={x:p.x,y:p.y,z:p.z,yaw:_eC.y,fov:camera.fov,aspect:camera.aspect},alc=scene.fog?.far||240/* (hasta donde la niebla tapa todo —2026-11-24: antes +30 m, y entre 240 y 270 todo estaba cubierto—) */,V=visiblesAdentro(plan,lote,nivel,cam,ab,VISIBLES_CALLE.margen,alc,{traza:linterna.value});
+ const pasos=pasosAdentro(lote,nivel,p,_eC.y),firma=pasos?pasos.map(q=>q.mx.toFixed(1)+':'+q.mz.toFixed(1)).join(','):'-';
+ if(visKey===key&&Math.hypot(p.x-O.x,p.z-O.z,p.y-O.y)<1&&dg<8&&firma===O.firma)return;if(visKey==='calle')soltarFuera();
+ const t0=performance.now(),cam={x:p.x,y:p.y,z:p.z,yaw:_eC.y,fov:camera.fov,aspect:camera.aspect},alc=scene.fog?.far||240/* (hasta donde la niebla tapa todo —2026-11-24: antes +30 m, y entre 240 y 270 todo estaba cubierto—) */,V=visiblesAdentro(plan,lote,nivel,cam,ab,VISIBLES_CALLE.margen,alc,{traza:linterna.value,pasos});
  B.setVisibles(V.lotes);world.setVisiblesCortinas?.(V.lotes);planoVista?.setCeldas?.(V.celdas,V.W,V.H,V.fuera);viviendas?.setVisiblesFuera?.(V.fuera);casas?.setVisiblesFuera?.(V.fuera);island?.setVisiblesFuera?.(V.fuera);
- // (hermético: sin ventanas abiertas y sin puertas de calle —arriba de la planta baja—)
- hermLote=!ab.size&&nivel>0?lote:null;veMovil=movilDe(V);
+ // (hermético: la vista no llega a ningún hueco a la calle —con los cuartos—; sin ellos, como antes: sin ventanas abiertas, arriba de la planta baja)
+ hermLote=(pasos?!pasos.length:!ab.size&&nivel>0)?lote:null;veMovil=movilDe(V);O.firma=firma;
  Object.assign(O,{x:p.x,z:p.z,y:p.y,yaw:_eC.y,lotes:V.lotes.size,ms:performance.now()-t0,veces:O.veces+1});visKey=key;if(linterna.value)dibujarLinterna({lotes:V.lotes,traza:V.traza,ms:O.ms,donde:'adentro',lote,abiertas:[...ab].join(',')});}
 // (las ventanas abiertas de un piso, por su índice: «2,5» —world3d cortinaK: 0 abierta—; la cerrada es opaca y no deja ver)
 // LA LINTERNA (2026-11-24, Miguel: «la analogía de una lámpara o linterna que pongo en el piso y empiezo a mover… tengo cajas en el

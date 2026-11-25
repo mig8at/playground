@@ -1216,13 +1216,18 @@ export function buildWorld(map,{downtown=null,nature=null,furniture=null,vehicle
  // arma —una caja, si su planta toca una celda que se ve; un mueble, si su centro cae en una—; clave, para no rearmar si nada cambió)
  const planLotes=new Map((plan?.lots||[]).map(l=>[String(l.id),l])),celdasCache=new Map(),_eY=new THREE.Euler();
  function celdasDe(L,n){const k=L.id+':'+n;let c=celdasCache.get(k);if(!c)celdasCache.set(k,c=celdasDePiso(L,n));return c;}
- function cuartosDeLote(id,dentro,cf,cam,deVista){const L=planLotes.get(String(id)),F=lotFurniture.get(id);if(!L?.levels?.length||!F)return null;
-  const piso=n=>{const lv=L.levels[n];if(!lv)return null;const celdas=celdasDe(L,n);
+ // (un piso con el estado del juego: sus celdas y sus huecos —las ventanas abiertas por su paño, o sin paño, un balcón; la puerta de calle,
+ // abierta —su hoja la lleva la ciudad—; la de adentro, por su hoja: abierta si alguien la abrió o se está moviendo; sin hoja, la deja pasar
+ // el plano—)
+ function pisoDeLote(L,F,n){const lv=L.levels[n];if(!lv)return null;const celdas=celdasDe(L,n);
    // (las ventanas abiertas: su paño corrido —o sin paño, un balcón: abierta—; las puertas: la de calle, abierta —su hoja la lleva la
    // ciudad—; la de adentro, por su hoja —abierta si alguien la abrió o se está moviendo—; sin hoja, la deja pasar el plano)
    const abiertas=new Set((lv.windows||[]).map((w,i)=>i).filter(i=>{const p=panios.get(`${L.id}:${n}:${i}`);return !p||p.k<1;}));
    const puertas=new Set((lv.doors||[]).map((d,i)=>i).filter(i=>{const d=lv.doors[i];if(d.street||!d.hoja||d.abierta)return true;const mx=(d.x0+d.x1)/2,mz=(d.y0+d.y1)/2,lf=(F.leaves||[]).find(q=>q.f===n&&Math.abs(q.cx-mx)<.35&&Math.abs(q.cz-mz)<.35);return !lf||lf.a>0||!!lf.mano;}));
-   return {celdas,huecos:huecosDePiso(L,n,{abiertas,puertas,celdas})};};
+   return {celdas,huecos:huecosDePiso(L,n,{abiertas,puertas,celdas})};}
+ const pisoJuego=(id,n)=>{const L=planLotes.get(String(id)),F=lotFurniture.get(id)??lotFurniture.get(+id);return L&&F?pisoDeLote(L,F,n):null;};
+ function cuartosDeLote(id,dentro,cf,cam,deVista){const L=planLotes.get(String(id)),F=lotFurniture.get(id);if(!L?.levels?.length||!F)return null;
+  const piso=n=>pisoDeLote(L,F,n);
   const por=new Map(),poner=(n,rects)=>{if(!por.has(n))por.set(n,[]);por.get(n).push(...rects);};
   if(dentro){const P=piso(cf);if(!P)return null;const C=cuartosVisibles(L,cf,{...cam,yaw:0},{margen:180,celdas:P.celdas,huecos:P.huecos});
    poner(cf,[...C.celdas].map(i=>P.celdas[i]));const enNucleo=C.desde>=0&&P.celdas[C.desde].tipo==='nucleo',veNucleo=[...C.celdas].some(i=>P.celdas[i].tipo==='nucleo');
@@ -1329,7 +1334,7 @@ export function buildWorld(map,{downtown=null,nature=null,furniture=null,vehicle
  WORLD_TIMES.lap("fin");
  return {group,doorFronts,station:stationInfo,updateAds,updateInteriors,lots:lotFurniture,duplexes:duplexByLot,get mansardaArmada(){return mansardaArmada_;},get cascarones(){return cascarones_;},fachadaArmada:fachadaArmada_,
   // Las bancas de parques y plazas: dos puestos por banca, para la gente de la calle (se sientan mirando hacia ry).
-  cuartosDeLote,armarInterior,setOcultos:fn=>{ocultoFn=fn;activeKey=null;clock=0;},setCerrados:fn=>{cerradoFn=fn;activeKey=null;clock=0;},setTrancadas:fn=>{trancadaFn=fn;},refrescarInteriores:()=>{activeKey=null;clock=0;},get lotFurniture(){return lotFurniture;},
+  cuartosDeLote,pisoJuego,armarInterior,setOcultos:fn=>{ocultoFn=fn;activeKey=null;clock=0;},setCerrados:fn=>{cerradoFn=fn;activeKey=null;clock=0;},setTrancadas:fn=>{trancadaFn=fn;},refrescarInteriores:()=>{activeKey=null;clock=0;},get lotFurniture(){return lotFurniture;},
   benchSeats:benches.flatMap(b=>[-.42,.42].map(o=>({x:b.x+Math.cos(b.ry||0)*o,y:0,z:b.z-Math.sin(b.ry||0)*o,yaw:b.ry||0,lift:.24,ap:.45,by:null}))),roofBoards,clearance,floorAt,curbAt:(x,z)=>curbAt(Math.floor(x/SW),Math.floor(z/SW)),kindAt:(x,z)=>at(Math.floor(x/S),Math.floor(z/S)),elevatorAt,updateElevators,buildings:town,// las puertas cerca de (x, z) a la altura y —las de los cuartos y las de calle—: para abrirlas y cerrarlas con E y para
   // que la cerrada frene al jugador. Cada una: {cx, cz, cy, seg: [ax, az, bx, bz], a, abierta, alternar(), trancada()}
   puertasCerca:(x,z,y,r=1.5)=>{const out=[];for(const L of lotFurniture.values()){if(Math.hypot(L.x-x,L.z-z)>L.r+r+2)continue;
