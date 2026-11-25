@@ -1,7 +1,9 @@
 /* Instancias con nivel de detalle (FUGA, 2026-10-11): cada cosa tiene un modelo detallado para cerca (hi) y, si hace
    falta, uno liviano para lejos (lo: null = de lejos no se dibuja). Cada modelo es UNA InstancedMesh por pieza con lugar
    para todas sus instancias; update() sólo reparte cuáles van en cuál (count). Las llamadas de dibujo no cambian.
-   items: {hi, lo, x, y, z, ry, sHi, sLo, tint}; kits: {hi: kit, lo: kit} (los de nature3d.js: {parts, box}). */
+   items: {hi, lo, x, y, z, ry, sHi, sLo, tint}; kits: {hi: kit, lo: kit} (los de nature3d.js: {parts, box}).
+   near: la distancia del cambio, o fn(item) → distancia (casas3d: los umbrales de la niebla, niebla-detalle.js; se vuelve a
+   repartir cuando cambia `lejos`, el fin de la niebla, que se mueve con ella). */
 import * as THREE from 'three';
 
 export function lodInstances(group,kits,items,{near=70,shadow=true,step=6}={}){
@@ -25,7 +27,7 @@ export function lodInstances(group,kits,items,{near=70,shadow=true,step=6}={}){
  function update(cx,cz,force=false,lejos=Infinity){if(!force&&!otraVez&&(cx-lx)**2+(cz-lz)**2<step*step&&lejos===ll)return;otraVez=false;lx=cx;lz=cz;ll=lejos;const far2=(lejos+12)**2;
   for(const M of models.values())if(M)M.n=0;
   const put=(M,m,tint)=>{const i=M.n++;for(const im of M.ims){im.setMatrixAt(i,m);if(tint)im.setColorAt(i,col.set(tint));}};
-  for(const it of items){const d2=(it.x-cx)**2+(it.z-cz)**2;if(d2>far2)continue;if(ve&&!ve(it.x,it.z,it.y+(it.lo?9:2)))continue;const near2=d2<(it.near??near)**2;if(near2&&it.H)put(it.H,it.mH,it.tint);else if(!near2&&it.L)put(it.L,it.mL,it.tint);}
+  for(const it of items){const d2=(it.x-cx)**2+(it.z-cz)**2;if(d2>far2)continue;if(ve&&!ve(it.x,it.z,it.y+(it.lo?9:2)))continue;const nr=it.near??(typeof near==='function'?near(it):near),near2=d2<nr*nr;if(near2&&it.H)put(it.H,it.mH,it.tint);else if(!near2&&it.L)put(it.L,it.mL,it.tint);}
   for(const M of models.values())if(M)for(const im of M.ims){im.count=M.n;im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;}}
  update(0,0,true);
  const calls=()=>[...models.values()].reduce((a,M)=>a+(M?M.ims.length:0),0);

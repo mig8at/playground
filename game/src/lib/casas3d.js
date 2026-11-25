@@ -3,6 +3,7 @@
    (vivienda.js). (2026-11-22: los modelos del «Simple Buildings Pack» que iban antes en su lugar, fuera: ya no se usaban) */
 import * as THREE from 'three';
 import {lodInstances} from './lod3d.js';
+import {umbralDetalle} from './niebla-detalle.js';
 import {planHouse,houseColor} from '../engine/vivienda.js';
 
 const ESCALA=5;// la del paquete en la isla: una casa queda de 6 a 11 m
@@ -34,15 +35,18 @@ export function createCasas(plan,{nature=null,nature2=null,rampaEn=null}={}){
     lod.push({hi,lo,x,y,z,ry:h(x,z,4)*6.28,sHi:alto/ah,sLo:alto/al,tint:TINT[Math.floor(h(z,x,6)*TINT.length)]});troncos.push({x,z});}
    // lo de abajo: de 1 a 3 cosas chicas por casilla
    for(let t=0;t<3;t++){if(h(c.x+t*11,c.y,51)>.6)continue;const x=(c.x+.1+.8*h(c.y,c.x+t*5,52))*6,z=(c.y+.1+.8*h(c.x+t*5,c.y,53))*6;if(enCasa(x,z,.8)||enCamino(x,z,.3))continue;
-    const [hi,s0]=h(x,z,57)<.04?['TreeStump_Moss',1]:SMALL[Math.floor(h(x,z,54)*SMALL.length)];lod.push({hi,lo:null,near:30,x,y,z,ry:h(z,x,55)*6.28,sHi:s0*(.85+.3*h(x,z,56)),tint:'#ffffff'});}}
+    const [hi,s0]=h(x,z,57)<.04?['TreeStump_Moss',1]:SMALL[Math.floor(h(x,z,54)*SMALL.length)];lod.push({hi,lo:null,paso:2,x,y,z,ry:h(z,x,55)*6.28,sHi:s0*(.85+.3*h(x,z,56)),tint:'#ffffff'});}}
   // Canteros y caminitos de las casas armadas.
   const FLOR=[['Flowers',1.3],['Plant_1',.8],['Bush_2',.65],['Flowers',1.1],['Plant_3',.7]];
   casas.forEach((c,i)=>{const P=planes[i];if(!P)return;const cs=Math.cos(c.ry),sn=Math.sin(c.ry),W=(lx,lz)=>({x:c.x+lx*cs+lz*sn,z:c.z-lx*sn+lz*cs}),zb=P.d/2+.45;
    const gar=P.openings.find(o=>o.kind==='garage');
    for(let lx=P.body.x0+.45;lx<=P.body.x1-.45;lx+=.8){if(Math.abs(lx-P.front.x)<1.1||gar&&Math.abs(lx-gar.c)<gar.w/2+.4)continue;const p=W(lx,zb),[hi,s0]=FLOR[Math.floor(h(i*7+Math.round(lx*3),3,61)*FLOR.length)];
-    lod.push({hi,lo:null,near:35,x:p.x,y:c.nivel+.05,z:p.z,ry:h(i,Math.round(lx*3),62)*6.28,sHi:s0,tint:'#ffffff'});}
+    lod.push({hi,lo:null,paso:2,x:p.x,y:c.nivel+.05,z:p.z,ry:h(i,Math.round(lx*3),62)*6.28,sHi:s0,tint:'#ffffff'});}
    for(let k=0,lz=P.d/2+.3;lz<P.d/2+2.6;lz+=.62,k++){const p=W(P.front.x+(h(i,k,63)-.5)*.25,lz);piedras.push({x:p.x,y:c.nivel+.08,z:p.z,ry:c.ry+h(k,i,64)*.6});}});
-  lodSet=lodInstances(group,{hi:nature2||{},lo:nature},lod.map(it=>nature2?it:{...it,hi:it.lo,sHi:it.sLo,lo:null}),{near:40});}
+  lodSet=lodInstances(group,{hi:nature2||{},lo:nature},lod.map(it=>nature2?it:{...it,hi:it.lo,sHi:it.sLo,lo:null}),{near:it=>umbralDetalle(it.paso||1)});}
+  // (2026-11-24, Miguel: «que eso solo pasara después del umbral de donde se empieza a generar la neblina»: el árbol pasa a su versión
+  // liviana en el primer umbral de la niebla —antes a 40 m— y lo chico —matas, flores, piedras: paso 2— deja de ponerse en el segundo
+  // —antes a 30 y 35 m—; niebla-detalle.js)
  // Cercas bajas de madera, buzones y entradas de autos de las casas armadas: cajas en UNA InstancedMesh (con su color).
  // Por mitad de manzana, las casas en orden a lo largo de la calle; cada lote mide su casa más 1,5 m a cada lado. La
  // cerca del frente va a 2 m de la casa (0,5 m antes de la calle), con un paso frente a la puerta y otro frente al

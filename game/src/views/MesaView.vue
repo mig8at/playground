@@ -16,6 +16,7 @@ import {CELL} from '../engine/blueprint.js';
 import {ALTURA} from '../engine/medidas.js';
 import {verdadDesde,verdadEnCono,verdadDesdeAdentro,aberturasDePiso,seVePunto} from '../engine/verdad-visibles.js';
 import {visiblesAdentro} from '../engine/visibles.js';
+import {detalleConNiebla,umbralDetalle} from '../lib/niebla-detalle.js';
 
 const route=useRoute(),seed=Math.max(1,Number(route.query.ciudad)||1),team=Math.max(2,Number(route.query.jugadores)||3);
 const host=ref(null),mini=ref(null),estado=ref('Armando la mesa…');
@@ -23,7 +24,7 @@ const host=ref(null),mini=ref(null),estado=ref('Armando la mesa…');
 const OJO=1.65,DRONES=[30,60,120],PISOS_MAX=8,piso=ref(0),inclinacion=ref(-3);const DRON=DRONES[0];
 const alturaDe=n=>n>PISOS_MAX?DRONES[Math.min(DRONES.length-1,n-PISOS_MAX-1)]:n*ALTURA.piso+OJO;
 // (LA NIEBLA —2026-11-24, Miguel: «aprovechar la neblina, a lo lejos, donde no se muestra»—: empieza en niebla.cerca y tapa todo en niebla.lejos;
-// el alcance del cálculo es niebla.lejos —más allá no se dibuja nada— y las plantas pasan a su versión liviana donde la niebla tapa el 70 %)
+// el alcance del cálculo es niebla.lejos —más allá no se dibuja nada— y el detalle baja en tres pasos donde la niebla tapa el 70, 80 y 90 %)
 const niebla=reactive({cerca:45,lejos:240,ver:true});
 const cam=reactive({x:0,z:0,yaw:0,pitch:-.05,fov:72,aspect:16/9,margen:VISIBLES_CALLE.margen,ojo:OJO,alcance:270});
 watch(inclinacion,g=>{cam.pitch=g*Math.PI/180;});
@@ -98,10 +99,12 @@ function calcular(){const c={x:cam.x,y:cam.ojo,z:cam.z,yaw:cam.yaw,fov:cam.fov,a
 const _fr=new THREE.Frustum(),_pm=new THREE.Matrix4(),cajaDe=new Map();
 function cuadroDeCamara(){ojo.updateMatrixWorld();_fr.setFromProjectionMatrix(_pm.multiplyMatrices(ojo.projectionMatrix,ojo.matrixWorldInverse));
  return id=>cajas.some(k=>{if(k.id!==id)return false;let b=cajaDe.get(k);if(!b){b=new THREE.Box3().setFromObject(k.s);cajaDe.set(k,b);}return _fr.intersectsBox(b);});}
-// (los anillos de la niebla sobre la mesa: dónde empieza, dónde las plantas pasan a livianas —el 70 %— y dónde tapa todo)
-const anillosNiebla=[['cerca','#9aa3ad',[3,4]],['liviana','#7cbf4a',[6,4]],['lejos','#e9e2d0',[]]];
+// (los anillos de la niebla sobre la mesa: dónde empieza, los pasos de detalle —niebla-detalle.js: el 70, 80 y 90 % de la niebla, del verde
+// al verde oscuro: ahí, y sólo ahí, plantas, edificios y personas van perdiendo polígonos— y dónde tapa todo)
+const anillosNiebla=[['cerca','#9aa3ad',[3,4]],['paso1','#7cbf4a',[6,4]],['paso2','#4f9a35',[6,4]],['paso3','#2f6e22',[6,4]],['lejos','#e9e2d0',[]]];
+const pasosNiebla=()=>{detalleConNiebla(niebla.cerca,niebla.lejos);return [1,2,3].map(umbralDetalle);};
 function ponerNiebla(){if(!anillos)return;for(const o of [...anillos.children]){anillos.remove(o);o.geometry.dispose();}if(!niebla.ver)return;
- const r={cerca:niebla.cerca,liviana:niebla.cerca+.7*(niebla.lejos-niebla.cerca),lejos:niebla.lejos};
+ const [p1,p2,p3]=pasosNiebla(),r={cerca:niebla.cerca,paso1:p1,paso2:p2,paso3:p3,lejos:niebla.lejos};
  for(const [k,col,dash] of anillosNiebla){const pts=[];for(let i=0;i<=128;i++){const a=i/128*Math.PI*2;pts.push(new THREE.Vector3(Math.cos(a)*r[k],.3,Math.sin(a)*r[k]));}
   const g=new THREE.BufferGeometry().setFromPoints(pts),m=dash.length?new THREE.LineDashedMaterial({color:col,dashSize:dash[0],gapSize:dash[1]}):new THREE.LineBasicMaterial({color:col});const l=new THREE.Line(g,m);l.computeLineDistances();l.layers.set(AYUDA);anillos.add(l);}
  anillos.position.set(cam.x,0,cam.z);}
@@ -208,7 +211,7 @@ function estadoObjetos(lista=objetos){if(!vista||!objetos.length)return;const ce
   const ve=enCuadro&&(dentro.value?dib&&seVePunto(A,c.x,c.z,c.ojo,o.x,o.z,o.h,propio):seVePunto(A,c.x,c.z,c.ojo,o.x,o.z,o.h));
   o.dib=dib;o.ve=ve;o.im.setColorAt(o.j,ve&&!dib?ROJO:dib?_col.set(CAT[o.cat].c):APAGADO);}
  for(const im of mallasObj.values())if(im.instanceColor)im.instanceColor.needsUpdate=true;
- {const rl=niebla.cerca+.7*(niebla.lejos-niebla.cerca);objCifras.arboles.livianas=objetos.filter(o=>CAT[o.cat].g==='arboles'&&o.dib&&Math.hypot(o.x-c.x,o.z-c.z)>rl).length;}
+ {const rl=pasosNiebla()[0];objCifras.arboles.livianas=objetos.filter(o=>CAT[o.cat].g==='arboles'&&o.dib&&Math.hypot(o.x-c.x,o.z-c.z)>rl).length;}
  for(const g of Object.keys(GRUPOS)){const L=objetos.filter(o=>CAT[o.cat].g===g),k=objCifras[g];k.n=L.length;k.dib=L.filter(o=>o.dib).length;k.ve=L.filter(o=>o.ve).length;k.faltan=L.filter(o=>o.ve&&!o.dib).length;k.sobran=L.filter(o=>o.dib&&!o.ve).length;}}
 // (andar: los carros de casilla en casilla por la calle; la gente igual, más despacio y corrida de su centro)
 let relojObj=0;
@@ -283,7 +286,7 @@ onBeforeUnmount(()=>{cancelAnimationFrame(frame);ro?.disconnect();controls?.disp
     <small>Clic en una ventana: abrirla o cerrarla. Clic en su planta: correr la lámpara. La altura elige el piso.</small></div>
    <p v-else class="sub">Clic en una cajita: la lámpara entra a ese edificio.</p>
    <label class="chk"><input type="checkbox" v-model="niebla.ver" @change="ponerNiebla()"> Niebla: anillos en la mesa y en la vista de la cámara</label>
-   <label>Niebla desde <b>{{ niebla.cerca }} m</b> hasta <b>{{ niebla.lejos }} m</b> · plantas livianas desde {{ Math.round(niebla.cerca+.7*(niebla.lejos-niebla.cerca)) }} m · más allá, nada<input type="range" min="10" max="400" step="5" v-model.number="niebla.cerca"><input type="range" min="60" max="900" step="10" v-model.number="niebla.lejos"></label>
+   <label>Niebla desde <b>{{ niebla.cerca }} m</b> hasta <b>{{ niebla.lejos }} m</b> · menos polígonos, de a poco, en {{ pasosNiebla().map(Math.round).join(' · ') }} m · más allá, nada<input type="range" min="10" max="400" step="5" v-model.number="niebla.cerca"><input type="range" min="60" max="900" step="10" v-model.number="niebla.lejos"></label>
    <label class="chk"><input type="checkbox" v-model="verOjo"> Lo que ve la cámara (abajo a la izquierda)</label>
    <label class="chk"><input type="checkbox" v-model="verVerdad"> Comparar con la verdad (líneas cada 0,05°)</label>
    <ul v-if="verVerdad" class="leyenda">

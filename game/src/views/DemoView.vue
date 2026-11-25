@@ -567,7 +567,7 @@ function droneStep(dt){
  // Sobre la isla no se mete en el suelo ni en la montaña; por debajo del borde vuela libre (para ver la roca que cuelga).
  if(dronePos.y>CLIFF)dronePos.y=Math.max(dronePos.y,island.height(dronePos.x,dronePos.z)+.3);// (no por dentro del terreno; los edificios sí se atraviesan)
  // Cuanto más alto, más lejos se ve: la niebla se corre con la altura.
- {const n=night.value,sz=world.size,away=Math.hypot(dronePos.x-sz.w/2,dronePos.z-sz.h/2,dronePos.y);scene.fog.near=(n?120:220)+away*.5;scene.fog.far=(n?700:1000)+away*.6;}dronePos.y=Math.max(DRONE_MIN,Math.min(DRONE_MAX,dronePos.y));
+ {const n=night.value,sz=world.size,away=Math.hypot(dronePos.x-sz.w/2,dronePos.z-sz.h/2,dronePos.y);scene.fog.near=(n?120:220)+away*.5;scene.fog.far=(n?700:1000)+away*.6;plantasConNiebla(scene.fog.near,scene.fog.far);/* (los pasos de detalle siguen a la niebla del dron: niebla-detalle.js) */}dronePos.y=Math.max(DRONE_MIN,Math.min(DRONE_MAX,dronePos.y));
  camera.position.set(dronePos.x,dronePos.y,dronePos.z);
  // El jugador sigue en la calle: si un vehículo lo alcanza, igual lo corre.
  const out=traffic.pushOut(player.x,player.z,RADIUS);if((out.x!==player.x||out.z!==player.z)&&!enPared(out.x,out.z)){player.x=out.x;player.z=out.z;}

@@ -8,6 +8,7 @@ import {MeshoptSimplifier} from 'three/addons/libs/meshopt_simplifier.module.js'
 await MeshoptSimplifier.ready;
 const ALTO_PLANTA=12;// (m: hasta dónde llega una planta —la palmera—, para el rayo de la oclusión de afuera)
 import {REEMPLAZOS,kitModel} from './objetos3d.js';
+import {detalleConNiebla,umbralDetalle,nivelDetalle} from './niebla-detalle.js';
 
 const BASE='/models/Cultivos/';
 // Sus colores, a pleno sol y con sombras, quedan algo oscuros (los troncos casi negros): se aclaran un poco.
@@ -165,7 +166,11 @@ export const PLANTA_LEJOS={enteraHasta:240,liviana:.08,vuelve:.95,niebla:.7};
 // (CON LA NIEBLA —2026-11-24, Miguel: «aprovechar la neblina, a lo lejos, donde no se muestra… que no se renderice»—: la liviana entra donde la
 // niebla ya tapa PLANTA_LEJOS.niebla —el 70 %— de lo que hay detrás —con la niebla de día a pie, 45 a 240 m: desde 182 m—; ahí el cambio de
 // la planta entera a la liviana no se nota. Antes entraba a fog.far, y a pie nunca. DemoView lo llama al cambiar la niebla)
-export function plantasConNiebla(near,far){if(!(far>near))return;PLANTA_LEJOS.enteraHasta=near+PLANTA_LEJOS.niebla*(far-near);}
+// (PROGRESIVO Y SÓLO EN LA NIEBLA —2026-11-24, Miguel: «entre el verde y el blanco… de forma progresiva hacia afuera»—: ya no un salto a la
+// liviana, sino los tres pasos de RATIOS_PLANTA en los umbrales de niebla-detalle.js —el 70, el 80 y el 90 % de la niebla—; enteraHasta queda
+// como el primero, para lo que lo lea)
+export const RATIOS_PLANTA=[1,.45,.18,.08];
+export function plantasConNiebla(near,far){if(!(far>near))return;detalleConNiebla(near,far);PLANTA_LEJOS.enteraHasta=umbralDetalle(1);}
 // (los niveles de los personajes —characters3d, personajes3d—: siguen con sus cuatro pasos)
 export const NIVELES_PLANTA=[{ratio:1,desde:0},{ratio:.45,desde:25},{ratio:.18,desde:50},{ratio:.08,desde:90}],VUELVE_PLANTA=.85;// (2026-11-22: el tercer paso, 8 % desde 90 m —Miguel: «agrega el tercer paso»—)
 // (los índices de una parte, simplificados a ratio de sus triángulos: se juntan antes los vértices repetidos —los de las
@@ -183,7 +188,7 @@ export function plantBatched(kit,name,items,group,{shadow=true}={}){
   for(const gr of grupos){const mat=mats[gr.materialIndex??0]||mats[0];if(!mat)continue;
    // (la parte de la geometría de ese material, con todos sus vértices y sólo sus triángulos; y sus versiones simplificadas)
    const idx=g.index?g.index.array.slice(gr.start,gr.start+gr.count):Uint32Array.from({length:gr.count},(_,i)=>gr.start+i);
-   const subs=[1,PLANTA_LEJOS.liviana].map(ratio=>({ratio})).map(N=>{const sub=new THREE.BufferGeometry();for(const [k,a] of Object.entries(g.attributes))sub.setAttribute(k,a);sub.setIndex(new THREE.BufferAttribute(simplificar(g.attributes.position,idx,N.ratio),1));return sub;});
+   const subs=RATIOS_PLANTA.map(ratio=>({ratio})).map(N=>{const sub=new THREE.BufferGeometry();for(const [k,a] of Object.entries(g.attributes))sub.setAttribute(k,a);sub.setIndex(new THREE.BufferAttribute(simplificar(g.attributes.position,idx,N.ratio),1));return sub;});
    const bm=new THREE.BatchedMesh(items.length,g.attributes.position.count*subs.length,subs.reduce((t,x)=>t+x.index.count,0),mat);bm.sortObjects=!!mat.transparent;const gids=subs.map(x=>bm.addGeometry(x)),ids=[];
    items.forEach(it=>{const iid=bm.addInstance(gids[0]);o.position.set(it.x,it.y,it.z);o.rotation.set(0,it.ry||0,0);o.scale.set(it.sx??it.s??1,it.sy??it.s??1,it.sz??it.sx??it.s??1);o.updateMatrix();bm.setMatrixAt(iid,o.matrix);if(it.tint)bm.setColorAt(iid,c.set(it.tint));ids.push(iid);});
    bm.castShadow=shadow;bm.receiveShadow=true;bm.name='plantas';bm.userData.niveles=subs.map(x=>x.index.count/3);group.add(bm);todas.push({bm,ids,gids});}}
@@ -196,8 +201,8 @@ export function plantBatched(kit,name,items,group,{shadow=true}={}){
  const vis=new Uint8Array(items.length).fill(1);
  const aplicar=i=>{const v=enCelda(items[i])?1:0;if(v===vis[i])return;vis[i]=v;for(const {bm,ids} of todas)bm.setVisibleAt(ids[i],!!v);};
  const setCeldas=(celdas,W,S=6,H=Infinity,fueraFn=null)=>{if(celdas===antes)return;antes=celdas;celdasW=W;celdasH=H;fuera=fueraFn;items.forEach((it,i)=>aplicar(i));};
- // (entera hasta PLANTA_LEJOS.enteraHasta; más allá, la liviana; vuelve a entera más acá de vuelve × eso, para no titilar)
- const setLejos=(x,z)=>{const L=PLANTA_LEJOS.enteraHasta;items.forEach((it,i)=>{const d=Math.hypot(it.x-x,it.z-z),k=nivel[i]?(d<L*PLANTA_LEJOS.vuelve?0:1):(d>L?1:0);
+ // (entera hasta el primer umbral de la niebla; más allá, un paso más liviana en cada umbral —niebla-detalle.js nivelDetalle, con margen—)
+ const setLejos=(x,z)=>{const max=RATIOS_PLANTA.length-1;items.forEach((it,i)=>{const k=nivelDetalle(Math.hypot(it.x-x,it.z-z),nivel[i],max);
    if(k!==nivel[i]){nivel[i]=k;for(const t of todas)t.bm.setGeometryIdAt(t.ids[i],t.gids[k]);}});};
  const setVe=fn=>{if(fn===ve)return;ve=fn;items.forEach((it,i)=>aplicar(i));};
  return {setCeldas,setLejos,setVe,n:items.length,meshes:todas.map(t=>t.bm)};}

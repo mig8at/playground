@@ -8,12 +8,13 @@
      mezclador; comparte la malla y el material de la plantilla: un dibujo por persona.
    - La ropa: un atuendo {lugar: {id, color}} del catálogo de ropa.js se vuelve colores de zona (zonasDeRopa).
    - Las animaciones con los nombres de antes (Idle, Walk, Run, SitDown…) apuntan a las de las bibliotecas (ALIAS).
-   - Los niveles de detalle: los cuatro de personajes3d (los de los árboles, NIVELES_PLANTA). */
+   - Los niveles de detalle: los cuatro de personajes3d (los de los árboles, NIVELES_PLANTA), que cambian en los umbrales de la niebla
+     (niebla-detalle.js). */
 import {ANIM,CUERPO as MEDIDA_CUERPO} from '../engine/medidas.js';
 import {COLORS} from '../engine/vestuario.js';
 import * as THREE from 'three';
 import {clone as cloneSkinned} from 'three/addons/utils/SkeletonUtils.js';
-import {NIVELES_PLANTA,VUELVE_PLANTA} from './nature3d.js';
+import {nivelDetalle} from './niebla-detalle.js';
 import {PEINADOS,NIV,Z,materialRopa,armarCuerpo,cargarTodo,aplicarContextura,contexturaAlAzar} from './personajes3d.js';
 import {zonasDeRopa,PALETTE} from './ropa.js';
 
@@ -80,7 +81,7 @@ export function plantillaJugador(cuerpo,outfit){const {quien,pelos}=peinadoDe(cu
 export const ANIM_EVERY=[1,1,2,4,4];// (cada cuántos cuadros se anima, por nivel; el último, fuera de cámara)
 export const LOD_CAM={x:0,y:0,z:0};
 export function updateLod(c,cam){if(!c.lods?.length||!c.mesh)return;const p=c.holder.position,d=Math.hypot(p.x-cam.x,p.y-cam.y,p.z-cam.z);let k=c.lod;
- while(k+1<c.lods.length&&d>NIVELES_PLANTA[k+1].desde)k++;while(k>0&&d<NIVELES_PLANTA[k].desde*VUELVE_PLANTA)k--;
+ k=nivelDetalle(d,k||0,c.lods.length-1);// (2026-11-24: los pasos, sólo dentro de la niebla —niebla-detalle.js—; antes a 25, 50 y 90 m, a la vista)
  if(c.lod!==k){c.lod=k;c.mesh.geometry=c.lods[k];}}
 export function makeCharacter(t,rand){
  const root=cloneSkinned(t.scene);let mesh=null;root.traverse(o=>{if(o.isSkinnedMesh&&!mesh)mesh=o;});

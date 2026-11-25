@@ -19,6 +19,7 @@ import {VIDRIO_VENTANAL} from '../engine/fachada.js';
 import {PUERTA} from '../engine/medidas.js';
 import {PELICULA} from '../engine/cortinas.js';
 import {COLOR} from '../engine/colores.js';
+import {NIEBLA_DETALLE,umbralDetalle} from './niebla-detalle.js';
 
 const BASE='/models/downtown/Exports/'+encodeURIComponent('glTF (Godot)')+'/',WEB='/models/downtown/web/';
 const BLANK='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=';
@@ -198,8 +199,10 @@ function cortarPorPendiente(geo){{const g=geo.index?geo.toNonIndexed():geo;
 // y marco delgado, en vez del frontón clásico. Sale de la pizarra con su hueco de la buhardilla del paquete; las cajas se
 // cortan por la pendiente como la otra, para que por dentro no atraviesen nada. Pocos polígonos: siete cajas
 export const BUHARDILLA_MODERNA='Roof_Buhardilla_Moderna';
-// (la distancia a la que un edificio pasa a su caja de lejos, y a la que vuelve su detalle: m)
-export const LEJOS={lejos:120,cerca:100};
+// (la distancia a la que un edificio pasa a su caja de lejos, y a la que vuelve su detalle: m. 2026-11-24, Miguel: «que eso solo pasara después
+// del umbral de donde se empieza a generar la neblina»: antes 120 y 100 m, a la vista; ahora el primer umbral de la niebla —niebla-detalle.js:
+// a pie de día, 182 m, donde la niebla ya tapa el 70 %— y vuelve más acá del margen)
+export const LEJOS={get lejos(){return umbralDetalle(1);},get cerca(){return umbralDetalle(1)*NIEBLA_DETALLE.vuelve;}};
 function buhardillaModerna(kit){if(kit.pieces[BUHARDILLA_MODERNA]||!kit.pieces['Roof_SlateCornice_Window_1'])return;const base=kit.pieces['Roof_SlateCornice_Window_1'];
  const B=(x0,x1,y0,y1,z0,z1)=>{const g=new THREE.BoxGeometry(x1-x0,y1-y0,z1-z0);g.translate((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);return g;};
  const metal=mergeGeometries([B(-.62,.62,2.55,2.61,-.95,.06),B(-.62,-.56,.1,2.55,-.95,.06),B(.56,.62,.1,2.55,-.95,.06),B(-.62,.62,.08,.16,-.35,.08),B(-.56,.56,2.47,2.55,-.07,0),B(-.56,-.5,.16,2.47,-.07,0),B(.5,.56,.16,2.47,-.07,0)].map(g=>g.toNonIndexed()),false);
@@ -335,8 +338,8 @@ export function buildDowntown(kit,items,leaves=[],{cascarones=[],capas=false}={}
  const aplicar=()=>{for(const p of piezas)p.bm.setVisibleAt(p.iid,(!visibles||visibles.has(p.lote))&&!lejos.has(p.lote));
   if(cajasBM)for(const [lote,c] of cajas)cajasBM.setVisibleAt(c.iid,(!visibles||visibles.has(lote))&&lejos.has(lote));};
  const setVisibles=set=>{if(set===visibles)return;visibles=set;aplicar();};
- const setLejos=(x,z)=>{if(!cajasBM)return;let cambio=false;
-  for(const [lote,c] of cajas){const r=c.rect,d=Math.hypot(Math.max(r.x0-x,0,x-r.x1),Math.max(r.z0-z,0,z-r.z1)),era=lejos.has(lote),es=era?d>LEJOS.cerca:d>LEJOS.lejos;if(es!==era){cambio=true;es?lejos.add(lote):lejos.delete(lote);}}
+ const setLejos=(x,z)=>{if(!cajasBM)return;let cambio=false;const LL=LEJOS.lejos,LC=LEJOS.cerca;
+  for(const [lote,c] of cajas){const r=c.rect,d=Math.hypot(Math.max(r.x0-x,0,x-r.x1),Math.max(r.z0-z,0,z-r.z1)),era=lejos.has(lote),es=era?d>LC:d>LL;if(es!==era){cambio=true;es?lejos.add(lote):lejos.delete(lote);}}
   if(cambio)aplicar();};
  return {group,triangles,meshes:group.children.length,doors:doors.length,setVisibles,setVidrio,vidrios:()=>vidrios,piezasQueFaltan:()=>({...faltan}),vidriosSueltos:()=>({...sueltos}),setLejos,lejos:()=>new Set(lejos),lotesConPiezas:()=>new Set(piezas.map(p=>p.lote)),
   // people: [{x,z}]. Abre las puertas con alguien cerca; sólo se recalculan si alguna se movió. trancada(x, z, y): la
