@@ -100,3 +100,15 @@ export function verdadCuartos(L,nivel,px,pz,{res=.05,abiertas=null,puertas=null,
    else{let te=Infinity;for(const q of partes){const e=entrada(q.x,q.y,q.x+q.w,q.y+q.h,dx,dz);if(e>t+1e-7&&e<te)te=e;}if(!isFinite(te))break;const h=enHueco(-1,px+dx*te,pz+dz*te);if(!h)break;k=h.a===-1?h.b:h.a;t=te;}
    if(k>=0){let v=vis.get(k);if(!v)vis.set(k,v=[]);if(v[v.length-1]!==r)v.push(r);}}}
  return vis;}
+
+// ¿SE VE UN PUNTO? (2026-11-24, al llevarlo al juego: la verdad para cada cosa de adentro —una pared, un mueble—): la línea de la cámara
+// (px, pz) al punto (x, z), de celda en celda; sigue sólo si sale de cada celda por un hueco. Un punto sobre el borde de una celda —una
+// pared— cuenta si la línea llega a ese borde. true si llega.
+export function seVeEnPlano(L,celdas,huecos,px,pz,x,z){let k=celdaDe(L,celdas,px,pz);if(k===-2)return false;const dx=x-px,dz=z-pz,d=Math.hypot(dx,dz);if(d<1e-6)return true;const ux=dx/d,uz=dz/d;
+ const sale=c=>{const tx=ux?Math.max((c.x0-px)/ux,(c.x1-px)/ux):Infinity,tz=uz?Math.max((c.z0-pz)/uz,(c.z1-pz)/uz):Infinity;return Math.min(tx,tz);};
+ const enHueco=(k,qx,qz)=>huecos.find(h=>(h.a===k||h.b===k)&&(()=>{const L2=Math.hypot(h.x1-h.x0,h.z1-h.z0);if(L2<EPS)return false;const cr=Math.abs((h.x1-h.x0)*(qz-h.z0)-(h.z1-h.z0)*(qx-h.x0))/L2,t=((qx-h.x0)*(h.x1-h.x0)+(qz-h.z0)*(h.z1-h.z0))/(L2*L2);return cr<1e-6&&t>1e-9&&t<1-1e-9;})());
+ const partes=L.parts||[];let t=0;
+ for(let m=0;m<80;m++){if(k>=0){const te=sale(celdas[k]);if(te>=d-1e-6)return true;const h=enHueco(k,px+ux*te,pz+uz*te);if(!h)return false;k=h.a===k?h.b:h.a;t=te;}
+  else{let te=Infinity;for(const q of partes){const ax=ux?Math.min((q.x-px)/ux,(q.x+q.w-px)/ux):-Infinity,bx=ux?Math.max((q.x-px)/ux,(q.x+q.w-px)/ux):Infinity,az=uz?Math.min((q.y-pz)/uz,(q.y+q.h-pz)/uz):-Infinity,bz=uz?Math.max((q.y-pz)/uz,(q.y+q.h-pz)/uz):Infinity,e=Math.max(ax,az);if(e<=Math.min(bx,bz)&&e>t+1e-7&&e<te)te=e;}
+   if(!isFinite(te)||te>=d-1e-6)return true;const h=enHueco(-1,px+ux*te,pz+uz*te);if(!h)return false;k=h.a===-1?h.b:h.a;t=te;}}
+ return false;}

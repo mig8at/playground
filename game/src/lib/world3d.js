@@ -15,6 +15,10 @@ import {liftFor} from './sitting3d.js';
 import {plantInstances} from './nature3d.js';
 import {buildTown,buildCabins} from './town3d.js';
 import {OBJETOS,placeParts,partsMesh,kitModel} from './objetos3d.js';
+import {celdasDePiso,huecosDePiso,cuartosVisibles} from '../engine/cuartos-visibles.js';
+import {VISIBLES_CALLE} from '../engine/visibles.js';
+// (los cuartos por portales en los interiores —updateInteriors—: apagable para comparar)
+export const CUARTOS={on:true};
 
 const K=City.K;
 // Metros por casilla en el 3D (el motor 2D razona en casillas: esto no lo toca). Con 4, una calle de una casilla dejaba
@@ -1208,6 +1212,35 @@ export function buildWorld(map,{downtown=null,nature=null,furniture=null,vehicle
  function dibujarPortales(m){if(!portalesMesh){const g=new THREE.BoxGeometry(1,1,1),hace=c=>{const mat=new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.38,depthTest:false,depthWrite:false,fog:false});mat.userData.plano=true;
    const im=new THREE.InstancedMesh(g,mat,512);im.count=0;im.renderOrder=20;im.frustumCulled=false;im.name='portales';group.add(im);own.push(g,mat);return im;};portalesMesh={rojo:hace('#ff2a2a'),azul:hace('#2a7bff'),amarillo:hace('#ffc21a')};}
   for(const k of ['rojo','azul','amarillo']){const im=portalesMesh[k],l=(m[k]||[]).slice(0,512);l.forEach((c,i)=>{_pS.copy(c.sc).max(new THREE.Vector3(.1,.1,.1));_pS.x+=.06;_pS.y+=.06;im.setMatrixAt(i,_pM.compose(c.pos,c.q,_pS));});im.count=l.length;im.instanceMatrix.needsUpdate=true;}}
+ // (los cuartos que se ven de un lote: por piso, los rectángulos de las celdas que se ven; ve(cosa, x, z) dice si una cosa del interior se
+ // arma —una caja, si su planta toca una celda que se ve; un mueble, si su centro cae en una—; clave, para no rearmar si nada cambió)
+ const planLotes=new Map((plan?.lots||[]).map(l=>[String(l.id),l])),celdasCache=new Map(),_eY=new THREE.Euler();
+ function celdasDe(L,n){const k=L.id+':'+n;let c=celdasCache.get(k);if(!c)celdasCache.set(k,c=celdasDePiso(L,n));return c;}
+ function cuartosDeLote(id,dentro,cf,cam,deVista){const L=planLotes.get(String(id)),F=lotFurniture.get(id);if(!L?.levels?.length||!F)return null;
+  const piso=n=>{const lv=L.levels[n];if(!lv)return null;const celdas=celdasDe(L,n);
+   // (las ventanas abiertas: su paño corrido —o sin paño, un balcón: abierta—; las puertas: la de calle, abierta —su hoja la lleva la
+   // ciudad—; la de adentro, por su hoja —abierta si alguien la abrió o se está moviendo—; sin hoja, la deja pasar el plano)
+   const abiertas=new Set((lv.windows||[]).map((w,i)=>i).filter(i=>{const p=panios.get(`${L.id}:${n}:${i}`);return !p||p.k<1;}));
+   const puertas=new Set((lv.doors||[]).map((d,i)=>i).filter(i=>{const d=lv.doors[i];if(d.street||!d.hoja||d.abierta)return true;const mx=(d.x0+d.x1)/2,mz=(d.y0+d.y1)/2,lf=(F.leaves||[]).find(q=>q.f===n&&Math.abs(q.cx-mx)<.35&&Math.abs(q.cz-mz)<.35);return !lf||lf.a>0||!!lf.mano;}));
+   return {celdas,huecos:huecosDePiso(L,n,{abiertas,puertas,celdas})};};
+  const por=new Map(),poner=(n,rects)=>{if(!por.has(n))por.set(n,[]);por.get(n).push(...rects);};
+  if(dentro){const P=piso(cf);if(!P)return null;const C=cuartosVisibles(L,cf,{...cam,yaw:0},{margen:180,celdas:P.celdas,huecos:P.huecos});
+   poner(cf,[...C.celdas].map(i=>P.celdas[i]));const enNucleo=C.desde>=0&&P.celdas[C.desde].tipo==='nucleo',veNucleo=[...C.celdas].some(i=>P.celdas[i].tipo==='nucleo');
+   for(const n of [cf-1,cf+1]){const Q=piso(n);if(!Q)continue;
+    if(enNucleo){const D=cuartosVisibles(L,n,{...cam,yaw:0},{margen:180,celdas:Q.celdas,huecos:Q.huecos});poner(n,[...D.celdas].map(i=>Q.celdas[i]));}
+    else if(veNucleo)poner(n,Q.celdas.filter(c=>c.tipo==='nucleo'));}}
+  // (desde la calle: de engine/portales.js sólo en qué pisos hay una abertura a la vista —no qué cuarto: los cuartos los decide la oclusión,
+  // la misma de la mesa. 2026-11-24, Miguel: «dejemos lo de la oclusión… eso de los IDs puede ser bastante complicado»)
+  else{if(!deVista?.length)return null;
+   for(const n of new Set(deVista.map(r=>r.nivel))){const P=piso(n);if(!P)continue;const C=cuartosVisibles(L,n,cam,{margen:VISIBLES_CALLE.margen,celdas:P.celdas,huecos:P.huecos});poner(n,[...C.celdas].map(i=>P.celdas[i]));}}
+  const E=.25,toca=(r,x0,z0,x1,z1)=>x1>r.x0-E&&x0<r.x1+E&&z1>r.z0-E&&z0<r.z1+E;
+  const huerfana=(f,x,z)=>!(L.levels[f]&&celdasDe(L,f).some(c=>x>c.x0-.3&&x<c.x1+.3&&z>c.z0-.3&&z<c.z1+.3));
+  const ve=(it,x,z)=>{const rs=por.get(it.f);if(it.sx!=null&&it.sz!=null){const c=Math.abs(Math.cos(it.ry||0)),s=Math.abs(Math.sin(it.ry||0)),hx=(c*it.sx+s*it.sz)/2,hz=(s*it.sx+c*it.sz)/2;
+    if(rs?.some(r=>toca(r,x-hx,z-hz,x+hx,z+hz)))return true;}else if(rs?.some(r=>x>r.x0-.3&&x<r.x1+.3&&z>r.z0-.3&&z<r.z1+.3))return true;
+   // (lo de un piso sin celdas que se ven, o fuera de toda celda: adentro, como antes —tu piso y los de al lado—; desde la calle, nada)
+   return huerfana(it.f,x,z)?(dentro?near(it):false):false;};
+  const near=it=>Math.abs(it.f-cf)<=1;
+  return {ve,clave:[...por].map(([n,rs])=>n+'='+rs.map(r=>r.x0+','+r.z0).join(';')).join('/'),piso,por};}
  function updateInteriors(px,pz,dt=.016,py=1.7,cam=null,off=null){if((lejosReloj-=dt)<=0){lejosReloj=.3;town?.setLejos?.(px,pz);}if(!furniture||!lotFurniture.size)return;if((clock-=dt)>0)return;clock=.2;
   // Se arma lo de adentro del edificio donde está la cámara y del que tiene una abertura abierta a la vista (y sólo los pisos
   // cerca de la altura de la cámara). Volando, para inspeccionar —sin viviendas cerradas: setCerrados(null)—, como antes: los
@@ -1245,13 +1278,19 @@ export function buildWorld(map,{downtown=null,nature=null,furniture=null,vehicle
     for(const lf of L.leaves||[])if(lf.mano&&!lf.fija&&[[.6,0],[-.6,0],[0,.6],[0,-.6]].some(([a,b])=>!en(L,lf.cx+a,lf.cz+b)))mira(String(id),lf.cx,(lf.cy||0)+1,lf.cz,cajaPuerta([lf.x,lf.z,2*lf.cx-lf.x,2*lf.cz-lf.z],lf.cx,lf.cz,lf.cy));}}
   if(marcas)dibujarPortales(marcas);else if(portalesMesh)portalesMesh.rojo.count=portalesMesh.azul.count=portalesMesh.amarillo.count=0;
   {const antes=[...marcaVidrio.keys()];marcaVidrio.clear();if(marcas)for(const [gs,k] of marcas.vidrios)for(const g of gs)marcaVidrio.set(g,k);pintarVidrios(new Set([...antes,...marcaVidrio.keys()]));}
-  const cf=Math.floor(Math.max(0,py-.5)/FLOOR),act=[...lotFurniture].filter(([id,L])=>cerradoFn?adentro(L)||vistos.has(String(id)):Math.hypot(L.x-px,L.z-pz)<15+L.r).map(([id])=>id),key=act.join(',')+'|'+cf+'|'+[...cuartosV].map(([l,rs])=>l+':'+rs.map(r=>r.id).join('+')).join(',');if(key===activeKey)return;activeKey=key;
+  const cf=Math.floor(Math.max(0,py-.5)/FLOOR),act=[...lotFurniture].filter(([id,L])=>cerradoFn?adentro(L)||vistos.has(String(id)):Math.hypot(L.x-px,L.z-pz)<15+L.r).map(([id])=>id);
   const near=it=>Math.abs(it.f-cf)<=1;
   // (2026-11-22, Miguel: «saber qué partes de adentro se van a mostrar por la ventana»): de un edificio que sólo se ve por sus
   // aberturas —la cámara no está adentro—, sólo lo de los cuartos que el motor dice que se ven (engine/portales.js cuartos: su
-  // piso y su rectángulo), en el piso de cada uno —no el de la cámara—; del edificio donde está la cámara, lo de siempre
+  // piso y su rectángulo), en el piso de cada uno —no el de la cámara—
   const dentroDe=new Set(act.filter(id=>adentro(lotFurniture.get(id))).map(String));
-  const enCuarto=(it,id,x=it.x,z=it.z)=>{const rs=dentroDe.has(String(id))?null:cuartosV.get(String(id));if(!rs)return near(it);return rs.some(r=>it.f===r.nivel&&x>r.x0-.3&&x<r.x1+.3&&z>r.z0-.3&&z<r.z1+.3);};
+  // (LOS CUARTOS QUE SE VEN, POR PORTALES —2026-11-24, Miguel: «sí, al juego», después de la caja por dentro de la mesa—: engine/cuartos-visibles.js.
+  // Adentro, de tu piso sólo las celdas a las que llega la vista por puertas abiertas —todo alrededor: girar no rearma— y de los pisos de
+  // al lado sólo lo que se ve por la escalera; desde la calle, además del cuarto de detrás de cada abertura, los que se ven por sus puertas
+  // abiertas —antes quedaban como un hueco—. Lo que no cae en ninguna celda —un balcón— se arma siempre)
+  const cuartosP=new Map();if(cam&&CUARTOS.on){const yaw=_eY.setFromQuaternion(cam.quaternion,'YXZ').y;for(const id of act){const k=String(id);const r=cuartosDeLote(id,dentroDe.has(k),cf,{x:px,z:pz,yaw,fov:cam.fov,aspect:cam.aspect},cuartosV.get(k));if(r)cuartosP.set(k,r);}}
+  const key=act.join(',')+'|'+cf+'|'+[...cuartosV].map(([l,rs])=>l+':'+rs.map(r=>r.id).join('+')).join(',')+'|'+[...cuartosP].map(([l,r])=>l+':'+r.clave).join(',');if(key===activeKey)return;activeKey=key;
+  const enCuarto=(it,id,x=it.x,z=it.z)=>{const P=cuartosP.get(String(id));if(P)return P.ve(it,x,z);const rs=dentroDe.has(String(id))?null:cuartosV.get(String(id));if(!rs)return near(it);return rs.some(r=>it.f===r.nivel&&x>r.x0-.3&&x<r.x1+.3&&z>r.z0-.3&&z<r.z1+.3);};
   for(const m of [...interior.children]){interior.remove(m);m.dispose?.();}
   // (2026-11-22: lo de adentro de una vivienda cerrada —sin dueño, con sus persianas cerradas— no se arma: cerradoFn(lote, piso,
   // x, z), engine/propiedad.js adentroCerrado. Ni sus aparatos, ni sus camas, ni sus vidrios, ni las hojas de sus puertas)
@@ -1290,7 +1329,7 @@ export function buildWorld(map,{downtown=null,nature=null,furniture=null,vehicle
  WORLD_TIMES.lap("fin");
  return {group,doorFronts,station:stationInfo,updateAds,updateInteriors,lots:lotFurniture,duplexes:duplexByLot,get mansardaArmada(){return mansardaArmada_;},get cascarones(){return cascarones_;},fachadaArmada:fachadaArmada_,
   // Las bancas de parques y plazas: dos puestos por banca, para la gente de la calle (se sientan mirando hacia ry).
-  armarInterior,setOcultos:fn=>{ocultoFn=fn;activeKey=null;clock=0;},setCerrados:fn=>{cerradoFn=fn;activeKey=null;clock=0;},setTrancadas:fn=>{trancadaFn=fn;},refrescarInteriores:()=>{activeKey=null;clock=0;},get lotFurniture(){return lotFurniture;},
+  cuartosDeLote,armarInterior,setOcultos:fn=>{ocultoFn=fn;activeKey=null;clock=0;},setCerrados:fn=>{cerradoFn=fn;activeKey=null;clock=0;},setTrancadas:fn=>{trancadaFn=fn;},refrescarInteriores:()=>{activeKey=null;clock=0;},get lotFurniture(){return lotFurniture;},
   benchSeats:benches.flatMap(b=>[-.42,.42].map(o=>({x:b.x+Math.cos(b.ry||0)*o,y:0,z:b.z-Math.sin(b.ry||0)*o,yaw:b.ry||0,lift:.24,ap:.45,by:null}))),roofBoards,clearance,floorAt,curbAt:(x,z)=>curbAt(Math.floor(x/SW),Math.floor(z/SW)),kindAt:(x,z)=>at(Math.floor(x/S),Math.floor(z/S)),elevatorAt,updateElevators,buildings:town,// las puertas cerca de (x, z) a la altura y —las de los cuartos y las de calle—: para abrirlas y cerrarlas con E y para
   // que la cerrada frene al jugador. Cada una: {cx, cz, cy, seg: [ax, az, bx, bz], a, abierta, alternar(), trancada()}
   puertasCerca:(x,z,y,r=1.5)=>{const out=[];for(const L of lotFurniture.values()){if(Math.hypot(L.x-x,L.z-z)>L.r+r+2)continue;
