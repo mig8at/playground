@@ -85,7 +85,7 @@ export function dibujarPlano(bp,{kits={},suelo=()=>0}={}){
  // (cada planta, descartable sola: plantBatched —con una InstancedMesh por modelo nunca se descartaba ninguna—)
  const lotes=[];for(const [M,items] of plantas){const b=plantBatched({m:M},'m',items,group);if(b){b.modelo=nombres.get(M);lotes.push(b);}}
  // (los árboles se pueden ocultar: la vista de arriba no los quiere —2026-10-18, Miguel: «oculta todos los árboles»—)
- const ARBOL=/tree|pine|palm|birch|willow|arbol|pino|palmera/i,setArboles=on=>{for(const b of lotes)if(ARBOL.test(b.modelo||''))for(const m of b.meshes)m.visible=on;};
+ const ARBOL=/tree|pine|palm|birch|willow|arbol|pino|palmera/i,setArboles=on=>{for(const b of lotes)if(ARBOL.test(b.modelo||''))for(const m of [...b.meshes,b.cartel].filter(Boolean))m.visible=on;};
  const setCeldas=(celdas,W,H,fuera)=>{for(const b of lotes)b.setCeldas(celdas,W,6,H,fuera);equipo?.setCeldas(celdas,W,H,fuera);};
  // (cada planta, su versión de lejos según dónde está la cámara —nature3d plantBatched setLejos—)
  const setLejos=(x,z)=>{for(const b of lotes)b.setLejos?.(x,z);};

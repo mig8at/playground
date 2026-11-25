@@ -25,7 +25,7 @@ import {createCitizens,createIslandFolk} from '../lib/citizens3d.js';
 import {loadAnimals,createAnimals} from '../lib/animals3d.js';
 import {createTraffic,loadCars,buildVehicle} from '../lib/traffic3d.js';
 import {loadDowntown} from '../lib/downtown3d.js';
-import {loadPlants,loadNature,loadNature2,loadHouseKit,loadOffice,loadCasa2,loadTienda,plantasConNiebla} from '../lib/nature3d.js';
+import {loadPlants,loadNature,loadNature2,loadHouseKit,loadOffice,loadCasa2,loadTienda,plantasConNiebla,hacerImpostores,brilloDeLuz} from '../lib/nature3d.js';
 import {createHouses} from '../lib/vivienda3d.js';
 import {buildIsland,loadIslandBuildings,ISLAND_MARGIN,CLIFF,ISLA3D} from '../lib/island3d.js';
 import {dibujarPlano,revisarContrato,revisarSuelo,revisarAndenes} from '../lib/plano3d.js';
@@ -160,7 +160,7 @@ function pintarLuz(){
  const dir=(sun.userData.dir||(sun.userData.dir=new THREE.Vector3())).copy(mezcla('dir',vA)).normalize();u.sunDir.value.copy(dir);
  // Desde el dron se ve lejos: la niebla se corre para que entre la ciudad entera.
  mezcla('fog',scene.fog.color);if(edificio.value){scene.fog.near=900;scene.fog.far=1000;}/* (aislado: sin niebla) */else{scene.fog.near=drone.value?lerp(150,80):lerp(45,22);scene.fog.far=drone.value?lerp(720,480):lerp(240,170);}plantasConNiebla(scene.fog.near,scene.fog.far);
- mezcla('sun',sun.color);sun.intensity=num('sunI');mezcla('hemi',hemi.color);mezcla('ground',hemi.groundColor);hemi.intensity=num('hemiI');
+ mezcla('sun',sun.color);sun.intensity=num('sunI');mezcla('hemi',hemi.color);mezcla('ground',hemi.groundColor);hemi.intensity=num('hemiI');brilloDeLuz(hemi,sun);/* (los carteles de las plantas lejanas, con la luz: nature3d) */
  renderer.toneMappingExposure=num('exp');stars.visible=n>.02;stars.material.opacity=.8*n;
  // El brillo (bloom) entra de a poco con la noche: de día no se ve y cuesta.
  bloom.enabled=n>.02;bloom.strength=.55*n;
@@ -627,6 +627,8 @@ function medir(){
  if(rindeT>=.5){rinde.value={fps:Math.round(rindeN/rindeT),ms:(rindeT/rindeN*1000).toFixed(1),peor:Math.round(rindePeor*1000),llamadas:Math.round(rindeLlamadas/rindeN),tris:Math.round(rindeTris/rindeN/1000)};rindeN=rindeT=rindeLlamadas=rindeTris=rindePeor=0;}
 }
 function renderFrame(){
+ // (las fotos de los carteles de las plantas lejanas —nature3d hacerImpostores—: una vez, cuando ya hay plantas y renderer)
+ hacerImpostores(renderer);
  // (los murales más cerca de la cámara, proyectados sobre la pared —recuadro3d.js acercar—; cada 0,3 s)
  if(recuadro&&grafitis&&(muralReloj-=1/60)<=0){muralReloj=.3;const cp=camera.getWorldPosition(_cpMural);recuadro.acercar(cp.x,cp.y,cp.z);}
  if((shadowTick=(shadowTick+1)%2)===0||!sun.shadow.map)renderer.shadowMap.needsUpdate=true;

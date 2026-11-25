@@ -182,6 +182,44 @@ function simplificar(posAttr,idx,ratio){if(ratio>=1)return idx;const n=posAttr.c
  uso.forEach((v,k)=>p2.set(pos.subarray(v*3,v*3+3),k*3));const i2=Uint32Array.from(idx,i=>nuevo.get(remap[i]));
  const meta=Math.max(12,Math.floor(idx.length*ratio/3)*3),[out]=MeshoptSimplifier.simplify(i2,p2,3,Math.min(meta,i2.length),.1,[]);
  return out.length>=12?Uint32Array.from(out,k=>uso[k]):idx;}
+// LOS CARTELES DE LEJOS (impostores; 2026-11-24, Miguel: «sí, pruébalos»): en el último paso de la niebla —donde ya tapa el 90 %— la planta
+// no se dibuja con su malla sino con una FOTO suya —tomada una vez por modelo, de costado, sobre fondo transparente— pegada a un rectángulo
+// que gira para mirar a la cámara sobre su eje vertical: dos triángulos en vez de cientos. Una BatchedMesh de carteles por modelo y material,
+// con la misma visibilidad por planta, el mismo tinte y el mismo tamaño. La foto necesita el renderer: plantBatched deja el trabajo pendiente
+// y DemoView llama hacerImpostores(renderer) al dibujar; hasta entonces el último paso es la malla liviana. IMPOSTORES.brillo sigue a la luz
+// del día (DemoView pintarLuz): la foto se tomó con luz de mediodía y de noche se oscurece con la escena.
+export const IMPOSTORES={on:true,res:128,brillo:{value:new THREE.Color(1,1,1)}};
+// (la luz de la foto: la del mediodía del juego —DemoView, dia—; brilloDeLuz da cuánto de esa luz hay ahora)
+export const LUZ_FOTO={hemi:'#e3eef8',suelo:'#8a8170',hemiI:1.25,sol:'#fff1dc',solI:2.6};
+// (con el color de cada luz: de noche la del cielo es azul oscuro y su intensidad sola no dice cuánto alumbra)
+const _h=new THREE.Color(),_s=new THREE.Color(),_ref=new THREE.Color();
+export function brilloDeLuz(hemi,sol){_ref.set(LUZ_FOTO.hemi).multiplyScalar(LUZ_FOTO.hemiI).add(_s.set(LUZ_FOTO.sol).multiplyScalar(.5*LUZ_FOTO.solI));
+ const b=IMPOSTORES.brillo.value.copy(hemi.color).multiplyScalar(hemi.intensity).add(_h.copy(sol.color).multiplyScalar(.5*sol.intensity));b.r/=_ref.r;b.g/=_ref.g;b.b/=_ref.b;}
+const pendientes=[],fotos=new Map();
+// (cada pendiente espera unos cuadros: que el color plano —colorPlano3d— ya haya cambiado los materiales de las plantas, y la foto salga con ellos)
+export function hacerImpostores(renderer){if(!pendientes.length)return 0;let n=0;for(let i=pendientes.length-1;i>=0;i--){const f=pendientes[i];if(++f.edad<4)continue;pendientes.splice(i,1);f(renderer);n++;}return n;}
+function fotoDe(m,partes,renderer){let F=fotos.get(m);if(F)return F;
+ const box=new THREE.Box3();for(const p of partes){p.geo.computeBoundingBox();box.union(p.geo.boundingBox);}
+ const sz=box.getSize(new THREE.Vector3()),c=box.getCenter(new THREE.Vector3()),w=Math.max(sz.x,sz.z,.01),h=Math.max(sz.y,.01);
+ const W=IMPOSTORES.res,H=Math.min(W*2,Math.max(16,Math.round(W*h/w))),rt=new THREE.WebGLRenderTarget(W,H,{samples:4});
+ const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight(LUZ_FOTO.hemi,LUZ_FOTO.suelo,LUZ_FOTO.hemiI));const sol=new THREE.DirectionalLight(LUZ_FOTO.sol,LUZ_FOTO.solI);sol.position.set(.55,.72,.6);sc.add(sol);
+ for(const p of partes)sc.add(new THREE.Mesh(p.geo,p.mat));
+ const cam=new THREE.OrthographicCamera(-w/2,w/2,h/2,-h/2,.01,w*6+20);cam.position.set(c.x,c.y,c.z+w*3+5);cam.lookAt(c);
+ const antes=renderer.getRenderTarget(),cc=renderer.getClearColor(new THREE.Color()),ca=renderer.getClearAlpha(),sm=renderer.shadowMap.enabled;
+ renderer.shadowMap.enabled=false;renderer.setRenderTarget(rt);renderer.setClearColor(0x000000,0);renderer.clear();renderer.render(sc,cam);renderer.setRenderTarget(antes);renderer.setClearColor(cc,ca);renderer.shadowMap.enabled=sm;
+ const geo=new THREE.PlaneGeometry(w,h);geo.translate(0,box.min.y+h/2,0);
+ const mat=new THREE.MeshBasicMaterial({map:rt.texture,alphaTest:.5,side:THREE.DoubleSide});
+ mat.onBeforeCompile=sh=>{sh.uniforms.uBrillo=IMPOSTORES.brillo;
+  sh.vertexShader=sh.vertexShader.replace('#include <project_vertex>',`vec4 centro=vec4(0.,0.,0.,1.);vec2 esc=vec2(1.);
+   #ifdef USE_BATCHING
+    centro=batchingMatrix*centro;esc=vec2(length(batchingMatrix[0].xyz),length(batchingMatrix[1].xyz));
+   #endif
+   vec4 mvPosition=modelViewMatrix*centro;vec3 arriba=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz),l=cross(arriba,vec3(0.,0.,1.));
+   vec3 lado=length(l)>1e-3?normalize(l):vec3(1.,0.,0.);mvPosition.xyz+=lado*transformed.x*esc.x+arriba*transformed.y*esc.y;
+   gl_Position=projectionMatrix*mvPosition;`);
+  sh.fragmentShader=sh.fragmentShader.replace('void main() {','uniform vec3 uBrillo;\nvoid main() {').replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb*=uBrillo;');};
+ mat.customProgramCacheKey=()=>'cartel-planta';mat.userData.plano=true;/* (ya es de color plano: colorPlano3d no lo cambia) */
+ fotos.set(m,F={geo,mat,rt,w,h});return F;}
 export function plantBatched(kit,name,items,group,{shadow=true}={}){
  const m=kit?.[name];if(!m||!items.length)return null;const o=new THREE.Object3D(),c=new THREE.Color(),todas=[];
  for(const p of m.parts){const g=p.geometry,mats=Array.isArray(p.materials)?p.materials:[p.materials],grupos=g.groups?.length?g.groups:[{start:0,count:g.index?g.index.count:g.attributes.position.count,materialIndex:0}];
@@ -191,20 +229,27 @@ export function plantBatched(kit,name,items,group,{shadow=true}={}){
    const subs=RATIOS_PLANTA.map(ratio=>({ratio})).map(N=>{const sub=new THREE.BufferGeometry();for(const [k,a] of Object.entries(g.attributes))sub.setAttribute(k,a);sub.setIndex(new THREE.BufferAttribute(simplificar(g.attributes.position,idx,N.ratio),1));return sub;});
    const bm=new THREE.BatchedMesh(items.length,g.attributes.position.count*subs.length,subs.reduce((t,x)=>t+x.index.count,0),mat);bm.sortObjects=!!mat.transparent;const gids=subs.map(x=>bm.addGeometry(x)),ids=[];
    items.forEach(it=>{const iid=bm.addInstance(gids[0]);o.position.set(it.x,it.y,it.z);o.rotation.set(0,it.ry||0,0);o.scale.set(it.sx??it.s??1,it.sy??it.s??1,it.sz??it.sx??it.s??1);o.updateMatrix();bm.setMatrixAt(iid,o.matrix);if(it.tint)bm.setColorAt(iid,c.set(it.tint));ids.push(iid);});
-   bm.castShadow=shadow;bm.receiveShadow=true;bm.name='plantas';bm.userData.niveles=subs.map(x=>x.index.count/3);group.add(bm);todas.push({bm,ids,gids});}}
- let antes=null,celdasW=0,celdasH=Infinity,fuera=null;const nivel=new Uint8Array(items.length);
+   bm.castShadow=shadow;bm.receiveShadow=true;bm.name='plantas';bm.userData.niveles=subs.map(x=>x.index.count/3);group.add(bm);todas.push({bm,ids,gids,geo:subs[0]});}}
+ let antes=null,celdasW=0,celdasH=Infinity,fuera=null;const nivel=new Uint8Array(items.length),MAXK=RATIOS_PLANTA.length-1;
+ // (el cartel: en el último nivel, si ya está la foto)
+ let cartel=null;const enCartel=i=>!!cartel&&nivel[i]===MAXK;
+ const mostrar=i=>{const v=!!vis[i],c=enCartel(i);for(const {bm,ids} of todas)bm.setVisibleAt(ids[i],v&&!c);if(cartel)cartel.bm.setVisibleAt(cartel.ids[i],v&&c);};
+ if(IMPOSTORES.on)pendientes.push(Object.assign(renderer=>{const F=fotoDe(m,todas.map(t=>({geo:t.geo,mat:t.bm.material})),renderer),bm=new THREE.BatchedMesh(items.length,F.geo.attributes.position.count,F.geo.index.count,F.mat),gid=bm.addGeometry(F.geo),ids=[];
+  bm.name='plantas (carteles)';bm.castShadow=false;bm.receiveShadow=false;bm.frustumCulled=false;
+  items.forEach(it=>{const iid=bm.addInstance(gid);o.position.set(it.x,it.y,it.z);o.rotation.set(0,0,0);o.scale.set(it.sx??it.s??1,it.sy??it.s??1,it.sx??it.s??1);o.updateMatrix();bm.setMatrixAt(iid,o.matrix);if(it.tint)bm.setColorAt(iid,c.set(it.tint));bm.setVisibleAt(iid,false);ids.push(iid);});
+  group.add(bm);cartel={bm,ids};items.forEach((it,i)=>{if(nivel[i]===MAXK)mostrar(i);});},{edad:0}));
  // (lo que queda fuera de la grilla del plano —las palmeras de la playa— ningún rayo de la grilla lo marca: lo decide `fuera`
  // —engine/visibles.js visibilidadFuera: la niebla, el ángulo y si la ciudad lo tapa—, y sin ella se queda prendido. 2026-11-23)
  let ve=null;// (ve: ¿se ve? —fn(x, z, alto)— sobre TODAS las plantas, adentro o afuera de la grilla: las de la isla. setVe)
  const enCelda=it=>{if(ve&&!ve(it.x,it.z,it.y+ALTO_PLANTA))return false;if(!antes)return true;const cx=Math.floor(it.x/6),cz=Math.floor(it.z/6);return cx<0||cz<0||cx>=celdasW||cz>=celdasH?(!fuera||fuera(it.x,it.z,ALTO_PLANTA)):antes.has(cz*celdasW+cx);};
  // (sólo se toca la que cambia: con las de la isla son miles por recálculo, y setVisibleAt en todas costaba milisegundos)
  const vis=new Uint8Array(items.length).fill(1);
- const aplicar=i=>{const v=enCelda(items[i])?1:0;if(v===vis[i])return;vis[i]=v;for(const {bm,ids} of todas)bm.setVisibleAt(ids[i],!!v);};
+ const aplicar=i=>{const v=enCelda(items[i])?1:0;if(v===vis[i])return;vis[i]=v;mostrar(i);};
  const setCeldas=(celdas,W,S=6,H=Infinity,fueraFn=null)=>{if(celdas===antes)return;antes=celdas;celdasW=W;celdasH=H;fuera=fueraFn;items.forEach((it,i)=>aplicar(i));};
  // (entera hasta el primer umbral de la niebla; más allá, un paso más liviana en cada umbral —niebla-detalle.js nivelDetalle, con margen—)
- const setLejos=(x,z)=>{const max=RATIOS_PLANTA.length-1;items.forEach((it,i)=>{const k=nivelDetalle(Math.hypot(it.x-x,it.z-z),nivel[i],max);
-   if(k!==nivel[i]){nivel[i]=k;for(const t of todas)t.bm.setGeometryIdAt(t.ids[i],t.gids[k]);}});};
+ const setLejos=(x,z)=>{items.forEach((it,i)=>{const k=nivelDetalle(Math.hypot(it.x-x,it.z-z),nivel[i],MAXK);
+   if(k!==nivel[i]){const era=enCartel(i);nivel[i]=k;for(const t of todas)t.bm.setGeometryIdAt(t.ids[i],t.gids[k]);if(enCartel(i)!==era)mostrar(i);}});};
  const setVe=fn=>{if(fn===ve)return;ve=fn;items.forEach((it,i)=>aplicar(i));};
- return {setCeldas,setLejos,setVe,n:items.length,meshes:todas.map(t=>t.bm)};}
+ return {setCeldas,setLejos,setVe,n:items.length,meshes:todas.map(t=>t.bm),get cartel(){return cartel?.bm||null;},carteles:()=>cartel?items.filter((it,i)=>vis[i]&&enCartel(i)).length:0};}
 // (compatibilidad: la distancia del último nivel)
 export const LEJOS_PLANTA={lejos:PLANTA_LEJOS.enteraHasta,cerca:PLANTA_LEJOS.enteraHasta*PLANTA_LEJOS.vuelve};
