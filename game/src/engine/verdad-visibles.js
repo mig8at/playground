@@ -21,8 +21,10 @@ export function verdadDesde(A,px,pz,oy,{res=VERDAD.res,alcance=VERDAD.alcance,ro
 
 // Los lotes que se ven dentro de lo que abarca una cámara: rumbo `base` (radianes, en el plano x-z) y `ancho` a cada lado; estrictamente
 // adentro (una línea un poco afuera del borde no cuenta).
-export function verdadEnCono(vis,base,ancho,res=VERDAD.res){const n=Math.round(360/res),paso=res*Math.PI/180,k0=Math.round(base/paso),lim=Math.floor(ancho/paso),T=new Set();
- for(const [l,ks] of vis)for(const k of ks){let d=k-k0;d-=Math.round(d/n)*n;if(Math.abs(d)<=lim){T.add(l);break;}}
+// (2026-11-24, validar-cuartos: el ángulo de cada línea contra el borde exacto; antes el centro se redondeaba a la línea más cercana y el
+// cono se corría hasta media línea —0,025°— más allá de su borde)
+export function verdadEnCono(vis,base,ancho,res=VERDAD.res){const paso=res*Math.PI/180,T=new Set();
+ for(const [l,ks] of vis)for(const k of ks){let d=k*paso-base;d-=Math.round(d/(2*Math.PI))*2*Math.PI;if(Math.abs(d)<=ancho){T.add(l);break;}}
  return T;}
 
 // DESDE ADENTRO (2026-11-24, Miguel: «la observación desde dentro de una caja con orificios —puertas o ventanas—… girar la cámara por dentro

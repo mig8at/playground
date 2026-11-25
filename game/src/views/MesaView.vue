@@ -284,7 +284,7 @@ onBeforeUnmount(()=>{cancelAnimationFrame(frame);ro?.disconnect();controls?.disp
    <div v-if="dentro" class="dentro"><b>Adentro del lote {{ dentro.lote }}, piso {{ dentro.nivel }}</b> · {{ nAbiertas }} de {{ nVentanas }} ventanas abiertas
     <div class="botones"><button @click="todas(true)">Abrir todas</button><button @click="todas(false)">Cerrar todas</button><button @click="salir()">Salir de la caja</button></div>
     <small>Clic en una ventana: abrirla o cerrarla. Clic en su planta: correr la lámpara. La altura elige el piso.</small></div>
-   <p v-else class="sub">Clic en una cajita: la lámpara entra a ese edificio.</p>
+   <p v-else class="sub">Clic en una cajita: la lámpara entra a ese edificio. <a class="enlace" :href="`/cuartos?ciudad=${seed}&jugadores=${team}`">La caja por dentro: los cuartos que se ven →</a></p>
    <label class="chk"><input type="checkbox" v-model="niebla.ver" @change="ponerNiebla()"> Niebla: anillos en la mesa y en la vista de la cámara</label>
    <label>Niebla desde <b>{{ niebla.cerca }} m</b> hasta <b>{{ niebla.lejos }} m</b> · menos polígonos, de a poco, en {{ pasosNiebla().map(Math.round).join(' · ') }} m · más allá, nada<input type="range" min="10" max="400" step="5" v-model.number="niebla.cerca"><input type="range" min="60" max="900" step="10" v-model.number="niebla.lejos"></label>
    <label class="chk"><input type="checkbox" v-model="verOjo"> Lo que ve la cámara (abajo a la izquierda)</label>
@@ -318,5 +318,5 @@ label{display:block;margin:10px 0;font-size:13px;color:#cfc8b8}label b{color:#ff
 .dentro{margin:10px 0;padding:10px;border-radius:10px;background:rgba(127,209,168,.12);font-size:13px}.dentro small{display:block;margin-top:6px;color:#a9a294}.botones{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.botones button{border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;border-radius:7px;padding:4px 9px;font:600 12px system-ui;cursor:pointer}
 .chk{display:flex;gap:8px;align-items:center}.chk input{accent-color:#ffb547}.sw.vd{background:linear-gradient(90deg,#f0b446 50%,#6fa3e0 50%)}.sw.fa{background:#ff3b3b}.sw.so{border:2px solid #ff8a3d}
 .ojo-marco{position:absolute;left:16px;bottom:16px;border-radius:6px;box-shadow:0 0 0 2px rgba(255,210,122,.6),0 8px 24px rgba(0,0,0,.5);pointer-events:none}.ojo-marco span{position:absolute;left:8px;top:6px;font:600 11px system-ui;color:#ffe2a6;text-shadow:0 1px 2px #000}
-.mini{position:absolute;right:16px;bottom:16px;width:min(300px,40vw);height:min(220px,30vw);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.5);background:#14171b}
+.enlace{color:#ffd27a}.mini{position:absolute;right:16px;bottom:16px;width:min(300px,40vw);height:min(220px,30vw);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.5);background:#14171b}
 </style>
