@@ -26,11 +26,16 @@ export const cajaDe=(tipo,r)=>{const c=CAJAS[tipo]||CAJAS.car;return {len:c.len,
 // (la mezcla: carro 47 %, taxi 16 %, patrulla 5 %, moto 22 %, bus 10 %)
 export const tipoAlAzar=r=>{const p=r();return p<.47?'car':p<.63?'taxi':p<.68?'cop':p<.9?'moto':'bus';};
 // La red de calles del mapa del plano: calle y avenida (los mismos que world3d road).
-export function roadsDe(plan){const {W,H,kind}=plan.map;const at=(x,y)=>x<0||y<0||x>=W||y>=H?-1:kind[y*W+x];
- return {W,H,at,road:(x,y)=>{const k=at(x,y);return k===0||k===1;},exits:[]};}
+// (los quioscos de las avenidas son avenida, como en el 3D —world3d: «en 3D las avenidas van sin kioscos»—; sin esto la avenida quedaba
+// cortada en el quiosco, los carriles de alrededor salían con el lado cambiado y un carro iba por el andén —validar-peatones, 2026-11-26—)
+export function roadsDe(plan){const {W,H}=plan.map,k0=plan.map.kind,KIOSCO=13,AV=1;
+ const enAvenida=i=>{const x=i%W,y=(i-x)/W;return [[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>{const nx=x+dx,ny=y+dy;return nx>=0&&ny>=0&&nx<W&&ny<H&&k0[ny*W+nx]===AV;});};
+ const kind=k0.map((k,i)=>k===KIOSCO&&enAvenida(i)?AV:k);const at=(x,y)=>x<0||y<0||x>=W||y>=H?-1:kind[y*W+x];
+ return {W,H,at,kind,road:(x,y)=>{const k=at(x,y);return k===0||k===1;},exits:[]};}
 
 export function crearTrafico(roads,{seed=1,density=1,cantidad=null,plan=null,S=6,hacer=cajaDe,soltar=null,tipo=tipoAlAzar}={}){
  const tipoAlAzar=tipo;
+ let cebrasFn=null,cebrasTodas=[];// (las cebras —engine/peatones.js setCebras—: las que hay que respetar ahora, y todas)
  const {W,H,road}=roads,r=rng(seed*31+7);
  // Las salidas de la isla (world.roads.exits): la casilla del muro es calle y, afuera, la avenida termina en una mini
  // rotonda. Un vehículo que sale por ahí hace un solo tramo «de paseo» (exc): la avenida por su carril, la vuelta a la
@@ -96,7 +101,7 @@ export function crearTrafico(roads,{seed=1,density=1,cantidad=null,plan=null,S=6
  // reparte por el largo; con S·0,785 fijo el auto aceleraba o frenaba al doblar—)
  // (continuo: un tramo empieza donde terminó el anterior —donde la calle cambia de ancho, el carril se corre a lo largo
  // del tramo y no de golpe, de costado—)
- const link=(route,more)=>{let prev=route.at(-1);for(const g of more){if(g.offIn==null||(prev&&!prev.exc&&!g.exc&&Math.abs(g.offIn-prev.offOut)>.05))g.offIn=prev?prev.offOut:g.offIn??0;if(g.offOut==null)g.offOut=g.offIn;
+ const link=(route,more)=>{let prev=route.at(-1);for(const g of more){if(g.offIn==null||(prev&&!prev.exc&&!g.exc&&Math.abs(g.offIn-prev.offOut)>.05))g.offIn=prev?prev.offOut:g.offIn??0;if(g.offOut==null)g.offOut=g.offIn;/* (y comprobado donde cae, también después de empalmarlo con el anterior) */if(!g.exc){g.offIn=sano(g.cx,g.cy,g.din,g.offIn);g.offOut=sano(g.cx,g.cy,g.dout,g.offOut);/* (si cambió de lado, la salida del anterior lo sigue: sin salto entre tramos, la caja no queda atravesada barriendo el andén) */if(prev&&!prev.exc&&Math.abs(prev.offOut-g.offIn)>.05)prev.offOut=g.offIn;}
   if(!g.exc&&g.din[0]*g.dout[0]+g.din[1]*g.dout[1]===0){const A=[-g.din[0]*S/2-g.din[1]*g.offIn,-g.din[1]*S/2+g.din[0]*g.offIn],B=[g.dout[0]*S/2-g.dout[1]*g.offOut,g.dout[1]*S/2+g.dout[0]*g.offOut],K=g.din[0]?[B[0],A[1]]:[A[0],B[1]];
    const la=Math.hypot(K[0]-A[0],K[1]-A[1]),lb=Math.hypot(B[0]-K[0],B[1]-K[1]);g.len=Math.abs(la-lb)<.05?Math.PI/2*la:(la+lb)*.82;if(g.len<.5)g.len=.5;g.radio=Math.abs(la-lb)<.05?la:Math.min(la,lb);}
   else if(!g.exc&&g.din[0]===-g.dout[0]&&g.din[1]===-g.dout[1])g.radio=S/2;// (la vuelta en U)
@@ -108,7 +113,15 @@ export function crearTrafico(roads,{seed=1,density=1,cantidad=null,plan=null,S=6
  const seg=(cx,cy,din,dout)=>{const c=cy*W+cx,straight=din[0]===dout[0]&&din[1]===dout[1],key=(lane(cx,cy)||middle(cx,cy))&&straight?c+N*(din[0]+din[1]>0?1:2):c;
   // Corrimiento a la derecha al entrar y al salir de la casilla (en los bordes con una calle de doble vía).
   // (en una calle, el carril de esta casilla; en un cruce, el de la calle de donde viene y el de la de salida)
-  const here=laneOff(cx,cy,din),g={cx,cy,din,dout,cells:key===c?[c,c+N,c+2*N]:[key],offIn:here??laneOff(cx-din[0],cy-din[1],din),offOut:here!=null&&straight?here:laneOff(cx+dout[0],cy+dout[1],dout)??(here!=null?laneOff(cx,cy,dout):null)};g.len=segLen(g);return g;};
+  const here=laneOff(cx,cy,din),g={cx,cy,din,dout,cells:key===c?[c,c+N,c+2*N]:[key],offIn:here??laneOff(cx-din[0],cy-din[1],din),offOut:here!=null&&straight?here:laneOff(cx+dout[0],cy+dout[1],dout)??(here!=null?laneOff(cx,cy,dout):null)};
+  // (el carril, comprobado donde cae: si un corrimiento deja el carro a menos de un andén de un borde que no es calle, el del otro lado
+  // —2026-11-26, validar-peatones: al salir de un cruce a la columna de afuera de una avenida el corrimiento podía quedar del lado del andén—)
+  if(g.offIn!=null)g.offIn=sano(cx,cy,din,g.offIn);if(g.offOut!=null)g.offOut=sano(cx,cy,dout,g.offOut);g.len=segLen(g);return g;};
+ // (¿un corrimiento `off` a la derecha de d, en la casilla, deja el centro del carro a más de un andén —CALLE.vereda, 3 m, y medio carro—
+ // de todo borde con algo que no es calle? si no, y el del otro lado sí, ése)
+ const VER=3+.9,sano=(cx,cy,d,off)=>{const bien=o=>{const px=(cx+.5)*S-d[1]*o,pz=(cy+.5)*S+d[0]*o,x0=cx*S,z0=cy*S;
+   return !(!drive(cx-1,cy)&&px-x0<VER||!drive(cx+1,cy)&&x0+S-px<VER||!drive(cx,cy-1)&&pz-z0<VER||!drive(cx,cy+1)&&z0+S-pz<VER);};
+  return bien(off)||!bien(-off)?off:-off;};
  const free=(cells,id)=>cells.every(c=>owner[c]<0||owner[c]===id);
  // (2026-11-26, validar-flota: reservar nunca pisa la de otro, y soltar sólo suelta lo que ya no está en el resto de la ruta —una casilla
  // puede estar en dos tramos, como la esquina de un giro—; antes se soltaba con el primer tramo y otro entraba con el vehículo adentro)
@@ -125,7 +138,7 @@ export function crearTrafico(roads,{seed=1,density=1,cantidad=null,plan=null,S=6
   const id=jid[y*W+x],from=[x-din[0],y-din[1]],prev=new Map([[y*W+x,-1]]),q=[y*W+x];
   for(let h=0;h<q.length;h++){const k=q[h],kx=k%W,ky=(k-kx)/W;for(const [dx,dy] of DIRS){const nx=kx+dx,ny=ky+dy,nk=ny*W+nx;if(nx<0||ny<0||nx>=W||ny>=H||jid[nk]!==id||prev.has(nk))continue;prev.set(nk,k);q.push(nk);}}
   const exits=[];
-  for(const k of q){const kx=k%W,ky=(k-kx)/W;for(const [dx,dy] of DIRS){const nx=kx+dx,ny=ky+dy;if(nx===from[0]&&ny===from[1])continue;if(!open(nx,ny)||axis(nx,ny)==='j'||!allows(nx,ny,dx,dy)||big&&lane(nx,ny))continue;exits.push({k,exit:[nx,ny],d:[dx,dy],w:dx===din[0]&&dy===din[1]?3:1});}}
+  for(const k of q){const kx=k%W,ky=(k-kx)/W;for(const [dx,dy] of DIRS){const nx=kx+dx,ny=ky+dy;if(nx===from[0]&&ny===from[1])continue;/* (sin vuelta en U adentro del cruce —2026-11-26, validar-peatones: con las calles corridas a los dos lados del cruce se podía entrar hacia un lado y salir hacia el otro, y el corrimiento del carril, relativo al rumbo, quedaba del lado contrario: encima del andén—) */if(dx===-din[0]&&dy===-din[1])continue;if(!open(nx,ny)||axis(nx,ny)==='j'||!allows(nx,ny,dx,dy)||big&&lane(nx,ny))continue;exits.push({k,exit:[nx,ny],d:[dx,dy],w:dx===din[0]&&dy===din[1]?3:1});}}
   if(!exits.length)return null;
   let pick=r()*exits.reduce((a,e)=>a+e.w,0),e=exits[0];for(const c of exits){pick-=c.w;if(pick<=0){e=c;break;}}
   const cells=[];for(let k=e.k;k>=0;k=prev.get(k))cells.unshift([k%W,Math.floor(k/W)]);cells.push(e.exit);return cells;
@@ -170,6 +183,8 @@ export function crearTrafico(roads,{seed=1,density=1,cantidad=null,plan=null,S=6
    const big=v.type==='bus',pool=big?starts.filter(([sx,sy])=>!lane(sx,sy)):starts;if(!pool.length)return false;
    const [x,y]=pool[Math.floor(r()*pool.length)],ok_=DIRS.filter(d=>allows(x,y,d[0],d[1])),din=ok_[Math.floor(r()*ok_.length)];if(!din)continue;
    if(far&&Math.hypot((x+.5)*S-far.x,(y+.5)*S-far.z)<45)continue;
+   // (ni arranca ni reaparece en una casilla con cebra —2026-11-26, validar-peatones: uno que reapareció cayó encima de alguien cruzando—)
+   if(cebrasTodas.some(r=>r.x1>x*S-1&&r.x0<(x+1)*S+1&&r.z1>y*S-1&&r.z0<(y+1)*S+1))continue;
    v.route=link([],[seg(x,y,din,choose(x,y,din,false,big))]);let total=v.route[0].len,ok=free(v.route[0].cells,v.id);
    while(ok&&total<v.len+.5){const more=nextSegs(v);if(!more.every(g=>free(g.cells,v.id))){ok=false;break;}v.route.push(...link(v.route,more));total+=more.reduce((a,g)=>a+g.len,0);}
    if(!ok||v.route.some(g=>axis(g.cx,g.cy)==='j'))continue;
@@ -290,12 +305,15 @@ export function crearTrafico(roads,{seed=1,density=1,cantidad=null,plan=null,S=6
  }
  // (cuánto le falta a la trompa, por su camino, para entrar a uno de esos rectángulos —hasta `alcance` m; Infinity si no llega o si ya
  // está adentro: comprometido—; el ancho del vehículo cuenta)
- function distanciaA(v,rects,alcance){const front=v.s+v.len/2,m=v.wid/2+.2,pf=pointAt(v,front);
+ function distanciaA(v,rects,alcance){const front=v.s+v.len/2,m=v.wid/2+.6,pf=pointAt(v,front);/* (margen: medio ancho y 60 cm —al doblar, la esquina de la caja llega antes que la línea del medio: frenaba tarde y rozaba al que cruzaba, validar-peatones con carga fuerte—) */
   // (cebra por cebra: la que ya tiene la trompa encima —comprometido— no cuenta, pero las demás sí; antes, con la trompa sobre una,
   // dejaba de ver la que tenía delante —validar-peatones—)
-  const vivas=rects.filter(r=>!(pf.x>r.x0&&pf.x<r.x1&&pf.z>r.z0&&pf.z<r.z1));if(!vivas.length)return Infinity;
+  // (comprometido sólo con la trompa BIEN adentro —más de HONDO m—: el que frenó por la cebra y se pasó unos centímetros sigue parado; antes
+  // eso ya contaba como comprometido y seguía de largo entre la gente —validar-peatones, una moto—)
+  const HONDO=1.2,vivas=rects.filter(r=>!(pf.x>r.x0+HONDO&&pf.x<r.x1-HONDO&&pf.z>r.z0+HONDO&&pf.z<r.z1-HONDO||Math.min(r.x1-r.x0,r.z1-r.z0)<=2*HONDO&&pf.x>r.x0&&pf.x<r.x1&&pf.z>r.z0&&pf.z<r.z1&&(()=>{const dx=Math.min(pf.x-r.x0,r.x1-pf.x),dz=Math.min(pf.z-r.z0,r.z1-pf.z);return Math.min(dx,dz)>Math.min(HONDO,Math.min(r.x1-r.x0,r.z1-r.z0)/2-.1);})()));if(!vivas.length)return Infinity;
+  if(vivas.some(r=>pf.x>r.x0-m&&pf.x<r.x1+m&&pf.z>r.z0-m&&pf.z<r.z1+m))return 0;
   for(let d=.5;d<=alcance;d+=.5){const p=pointAt(v,front+d);if(vivas.some(r=>p.x>r.x0-m&&p.x<r.x1+m&&p.z>r.z0-m&&p.z<r.z1+m))return d;}return Infinity;}
- let cebrasFn=null,cebrasTodas=[];const setCebras=(fn,todas=[])=>{cebrasFn=fn;cebrasTodas=todas;};
+ const setCebras=(fn,todas=[])=>{cebrasFn=fn;cebrasTodas=todas;};
  // (¿el punto a `d` m adelante de la trompa está sobre alguna cebra —con el medio ancho—?)
  const enCebra=(v,d)=>{const p=pointAt(v,v.s+v.len/2+d),m=v.wid/2+.2;return cebrasTodas.some(r=>p.x>r.x0-m&&p.x<r.x1+m&&p.z>r.z0-m&&p.z<r.z1+m);};
  const positions=()=>vehicles.map(v=>({x:v.x,z:v.z,yaw:v.yaw,len:v.len,wid:v.wid,type:v.type}));

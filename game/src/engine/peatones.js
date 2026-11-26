@@ -12,7 +12,7 @@ import {veredasCiudad,crucesCiudad,CELL} from './veredas.js';
 import {luz} from './transito.js';
 import {TRANSITO} from './medidas.js';
 
-export const PEATON={radio:.3,paso:[1.1,1.6],anden:1.5,borde:.6,espera:90};
+export const PEATON={radio:.3,paso:[1.1,1.6],anden:1.5,borde:.6,espera:25};// (espera: s en el borde de una cebra que no se puede cruzar antes de seguir por otro lado —2026-11-26: antes 90—)
 function rng(seed){let n=seed>>>0;return()=>{n+=0x6D2B79F5;let t=n;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};}
 
 // LA RED: nudos {x, z, aristas: [índices]} y aristas {a, b, largo, cebra: índice o -1}.
@@ -74,10 +74,12 @@ export function crearPeatones(plan,trafico,{cantidad=120,seed=1}={}){const R=red
    const frena=v.speed*v.speed/(2*TRANSITO.frena.maxima)+1.5;if(v.speed>.3&&trafico.distanciaA&&trafico.distanciaA(v,[c.rect],frena+v.len/2)<Infinity){porqueNo='carro que no alcanza a frenar';return false;}}
   return true;}
  // (el semáforo de una cebra: verde para el peatón cuando los carros de la calle que cruza tienen rojo, y le alcanza lo que queda)
- const tiempoCruce=c=>(c.largo+2*PEATON.anden)/PEATON.paso[0]+1;
- function verdePeaton(c){const L=trafico.luz(c.ejeCarros),otra=trafico.luz(c.ejeCarros==='h'?'v':'h');if(L.luz!=='rojo')return false;
-  // (el rojo de los carros dura lo que le queda al verde y al amarillo del otro eje: que alcance para cruzar)
-  return otra.luz==='verde'&&otra.resta+TRANSITO.semaforo.amarillo>tiempoCruce(c)||otra.luz==='amarillo'&&false;}
+ // (cada uno con su paso —2026-11-26: antes todos con el del más lento y en la avenida casi nunca alcanzaba—; el rojo de los carros de esa
+ // calle dura lo que le queda al verde y al amarillo del otro eje, más el todo-rojo)
+ const tiempoCruce=(c,vel)=>(c.largo+2*PEATON.anden)/vel+.5;
+ function verdePeaton(c,vel){const L=trafico.luz(c.ejeCarros),otra=trafico.luz(c.ejeCarros==='h'?'v':'h');if(L.luz!=='rojo')return false;
+  const queda=otra.luz==='verde'?otra.resta+TRANSITO.semaforo.amarillo+TRANSITO.semaforo.todoRojo:otra.luz==='amarillo'?otra.resta+TRANSITO.semaforo.todoRojo:0;
+  return queda>tiempoCruce(c,vel);}
  function elegir(p,k){const n=nudos[k],opc=n.aristas.filter(i=>i!==p.ultimo||n.aristas.length===1);const i=opc[Math.floor(r()*opc.length)];return i;}
  function update(dt){for(const c of cebras){c.pedida=0;c.ocupada=0;}
   for(const p of peatones)if(p.cruzando>=0)cebras[p.cruzando].ocupada++;
@@ -85,8 +87,9 @@ export function crearPeatones(plan,trafico,{cantidad=120,seed=1}={}){const R=red
    // (al llegar al final de su arista: elige la siguiente; si es una cebra, se para en el borde hasta poder cruzar)
    if(p.t>=e.largo){const k=otro(e,p.desde);if(p.cruzando>=0){p.cruzando=-1;}
     let sig=p.pendiente??elegir(p,k);const se=aristas[sig];
-    if(se.cebra>=0){const c=cebras[se.cebra];c.pedida++;const verde=c.sem?verdePeaton(c):true,libre=verde&&libreDeCarros(c),puede=verde&&libre;p.porque=!verde?'semaforo':!libre?porqueNo:'';
-     if(!puede){p.pendiente=sig;p.esperando+=dt;if(p.esperando>PEATON.espera){p.pendiente=null;p.esperando=0;sig=elegir(p,k);if(aristas[sig].cebra>=0){p.quieto+=dt;continue;}}else{p.quieto+=dt;continue;}}
+    if(se.cebra>=0){const c=cebras[se.cebra];c.pedida++;const verde=c.sem?verdePeaton(c,p.vel):true,libre=verde&&libreDeCarros(c),puede=verde&&libre;p.porque=!verde?'semaforo':!libre?porqueNo:'';
+     // (si no puede: espera; pasado PEATON.espera, sigue por otro lado —una arista que no sea cebra, si hay—)
+     if(!puede){p.pendiente=sig;p.esperando+=dt;if(p.esperando>PEATON.espera){p.pendiente=null;p.esperando=0;const otras=nudos[k].aristas.filter(i=>aristas[i].cebra<0&&!aristas[i].muerta);sig=otras.length?otras[Math.floor(r()*otras.length)]:elegir(p,k);if(aristas[sig].cebra>=0){p.quieto+=dt;continue;}}else{p.quieto+=dt;continue;}}
      if(aristas[sig].cebra>=0){p.cruzando=aristas[sig].cebra;cebras[p.cruzando].ocupada++;}}
     p.pendiente=null;p.esperando=0;p.ultimo=p.arista;p.arista=sig;p.desde=k;p.t=0;}
    p.t+=p.vel*dt;p.quieto=0;pos(p);}}
