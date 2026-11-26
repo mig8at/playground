@@ -1,0 +1,106 @@
+<script setup>
+// LA MESA DE LOS AUTOS (2026-11-26, Miguel: «una mesa para los autos… varias versiones de diseños de carros… con un slider de cómo pierde
+// triángulos cuando está lejos… así ya quedan optimizados para meterlos al mapa»). Los diseños de lib/autos3d.js, cada uno en sus cuatro
+// niveles de detalle, instanciados como irían en el juego (la carrocería del color de cada uno, lo demás con el suyo):
+//  · Uno: el diseño elegido, para girarlo; el slider de la distancia lo aleja y el nivel cambia solo, por lo que mide en la pantalla;
+//  · Todos: los ocho en fila, a la misma distancia;
+//  · Calle: cuarenta autos por una calle que se pierde a lo lejos, vistos desde los ojos de alguien parado en el andén: cada uno en su nivel, y
+//    los triángulos de todos contra los que serían si fueran enteros.
+// El nivel se puede fijar a mano, y «Colores por nivel» pinta cada auto del color de su nivel. /autos?diseno=sedan&modo=calle
+import {ref,reactive,computed,onMounted,onBeforeUnmount,watch} from 'vue';
+import {useRoute} from 'vue-router';
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {DISENOS,NIVELES,AUTOS_DETALLE,geometriaAuto,pixelesAuto,nivelAuto,disenoDe} from '../lib/autos3d.js';
+
+const route=useRoute();
+const diseno=ref(disenoDe(route.query.diseno).id),modo=ref(['uno','todos','calle'].includes(route.query.modo)?route.query.modo:'uno'),distancia=ref(Number(route.query.distancia)||8),forzado=ref(-1),porNivel=ref(false),color=ref('');
+const COLORES=['#d64541','#2e6fbf','#e9e4d8','#2d3436','#f1c40f','#3e8f4f','#8e44ad','#c9ccd1'],TINTE=['#3ad16b','#f0d53a','#f08a2a','#e0403a'].map(c=>new THREE.Color(c));
+const host=ref(null),cifras=reactive({px:0,nivel:0,tris:0,trisEnteros:0,autos:0,porNivel:[0,0,0,0],dist:0,ms:0});
+const tabla=computed(()=>DISENOS.map(d=>({id:d.id,nombre:d.nombre,tris:[...Array(NIVELES)].map((_,n)=>geometriaAuto(d.id,n).tris)})));
+const elegido=computed(()=>tabla.value.find(t=>t.id===diseno.value));
+const umbrales=computed(()=>{const d=disenoDe(diseno.value),h=host.value?.clientHeight||720;return AUTOS_DETALLE.px.map(px=>d.alto*h/(2*Math.tan(36*Math.PI/180)*px));});
+let renderer,scene,cam,controls,frame=0,ro=null,mallas=new Map(),autos=[],antes=new Map();
+const CAP=48;
+
+function armarMallas(){for(const d of DISENOS)for(let n=0;n<NIVELES;n++){const g=geometriaAuto(d.id,n),
+  pin=new THREE.InstancedMesh(g.pintura,new THREE.MeshStandardMaterial({color:'#fff',vertexColors:true,roughness:.42,metalness:.25}),CAP),
+  fij=new THREE.InstancedMesh(g.fijo,new THREE.MeshStandardMaterial({color:'#fff',vertexColors:true,roughness:.35,metalness:.1}),CAP);
+  for(const m of [pin,fij]){m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;m.count=0;scene.add(m);}pin.setColorAt(0,new THREE.Color());mallas.set(d.id+':'+n,{pin,fij});}}
+// (los autos de cada modo: diseño, lugar, rumbo y color)
+function armarAutos(){const col=c=>new THREE.Color(color.value||c);antes.clear();
+ if(modo.value==='uno'){const d=disenoDe(diseno.value);autos=[{d,x:0,z:0,yaw:.6,c:col(d.color)}];}
+ else if(modo.value==='todos'){let x=0;const L=[];for(const d of DISENOS){L.push({d,x,z:0,yaw:Math.PI,c:col(d.color)});x+=d.wid+1.4;}const m=(x-1.4)/2;for(const a of L)a.x-=m;autos=L;}
+ else{const L=[],zs=[4,9];for(let i=0;L.length<40;i++){const d=DISENOS[(i*5+3)%DISENOS.length],lado=i%2;if(zs[lado]>290)break;L.push({d,x:lado?-1.6:1.6,z:zs[lado]+d.len/2,yaw:lado?Math.PI:0,c:col(COLORES[(i*3)%COLORES.length])});zs[lado]+=d.len+3+(i%4)*2.5;}autos=L;}}/* (por cada carril, el suyo: cuarenta autos hasta unos 290 m) */
+function ponerCamara(){if(modo.value==='uno'){const t=new THREE.Vector3(0,disenoDe(diseno.value).alto*.45,0);controls.target.copy(t);const dir=cam.position.clone().sub(t);if(dir.lengthSq()<1e-6)dir.set(1,.35,1);dir.normalize().multiplyScalar(distancia.value);cam.position.copy(t).add(dir);}
+ else if(modo.value==='todos'){controls.target.set(0,.9,0);cam.position.set(0,1.7,-distancia.value);}
+ else{controls.target.set(0,1,40);cam.position.set(4.6,1.65,-2);}controls.update();}
+function suelo(){const c=document.createElement('canvas');c.width=512;c.height=512;const g=c.getContext('2d');g.fillStyle='#4a4d52';g.fillRect(0,0,512,512);g.fillStyle='#d8d2bd';for(let y=0;y<512;y+=64)g.fillRect(250,y,12,34);
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1,60);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;
+ const calle=new THREE.Mesh(new THREE.PlaneGeometry(8,600),new THREE.MeshStandardMaterial({map:t,roughness:.95}));calle.rotation.x=-Math.PI/2;calle.position.set(0,.001,250);calle.receiveShadow=true;scene.add(calle);
+ const piso=new THREE.Mesh(new THREE.PlaneGeometry(1400,1400),new THREE.MeshStandardMaterial({color:'#6f7f5a',roughness:1}));piso.rotation.x=-Math.PI/2;piso.receiveShadow=true;scene.add(piso);
+ for(const sx of [-1,1]){const a=new THREE.Mesh(new THREE.BoxGeometry(2.6,.15,600),new THREE.MeshStandardMaterial({color:'#b8b1a1',roughness:.9}));a.position.set(sx*5.3,.075,250);a.receiveShadow=true;scene.add(a);}}
+
+const _o=new THREE.Object3D(),_c=new THREE.Color();
+function dibujar(){const t0=performance.now(),h=renderer.domElement.clientHeight||720,cp=cam.position,cuenta=new Map();let tris=0,ent=0;const pn=[0,0,0,0];
+ for(const m of mallas.values()){m.pin.count=0;m.fij.count=0;}
+ for(const a of autos){const dist=Math.hypot(a.x-cp.x,a.d.alto*.5-cp.y,a.z-cp.z),px=pixelesAuto(a.d.alto,dist,h,cam.fov),k=a.d.id+a.x+','+a.z,n=forzado.value>=0?forzado.value:nivelAuto(px,antes.get(k)??0);antes.set(k,n);
+  const M=mallas.get(a.d.id+':'+n),i=M.pin.count;if(i>=CAP)continue;_o.position.set(a.x,0,a.z);_o.rotation.set(0,a.yaw,0);_o.updateMatrix();M.pin.setMatrixAt(i,_o.matrix);M.fij.setMatrixAt(i,_o.matrix);M.pin.setColorAt(i,porNivel.value?TINTE[n]:a.c);M.pin.count++;M.fij.count++;
+  const g=geometriaAuto(a.d.id,n);tris+=g.tris;ent+=geometriaAuto(a.d.id,0).tris;pn[n]++;if(autos.length===1||a===autos[0]){cifras.px=px;cifras.nivel=n;cifras.dist=dist;}}
+ for(const m of mallas.values()){m.pin.instanceMatrix.needsUpdate=true;m.fij.instanceMatrix.needsUpdate=true;if(m.pin.instanceColor)m.pin.instanceColor.needsUpdate=true;}
+ Object.assign(cifras,{tris,trisEnteros:ent,autos:autos.length,porNivel:pn,ms:performance.now()-t0});}
+function bucle(){frame=requestAnimationFrame(bucle);controls.update();if(modo.value==='uno'){const t=controls.target,d=cam.position.distanceTo(t);if(Math.abs(d-distancia.value)>.05&&!arrastrando)distancia.value=+d.toFixed(1);}dibujar();renderer.render(scene,cam);}
+let arrastrando=false;
+watch([modo,diseno,color],()=>{armarAutos();ponerCamara();});
+watch(distancia,v=>{if(modo.value==='uno'){const t=controls.target,dir=cam.position.clone().sub(t).normalize();arrastrando=true;cam.position.copy(t).addScaledVector(dir,v);controls.update();arrastrando=false;}else if(modo.value==='todos'){cam.position.set(0,1.7,-v);controls.target.set(0,.9,0);controls.update();}});
+function medir(){const w=host.value.clientWidth,h=host.value.clientHeight;renderer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();}
+onMounted(()=>{renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;host.value.appendChild(renderer.domElement);
+ scene=new THREE.Scene();scene.background=new THREE.Color('#bcd3e6');scene.fog=new THREE.Fog('#bcd3e6',180,600);
+ scene.add(new THREE.HemisphereLight('#eaf3ff','#5d5a4c',1.5));const sol=new THREE.DirectionalLight('#fff3dd',2.2);sol.position.set(30,50,-20);sol.castShadow=true;sol.shadow.mapSize.set(2048,2048);Object.assign(sol.shadow.camera,{left:-30,right:30,top:30,bottom:-30,far:150});scene.add(sol,sol.target);
+ cam=new THREE.PerspectiveCamera(72,1,.05,1500);cam.position.set(6,3,6);controls=new OrbitControls(cam,renderer.domElement);controls.enableDamping=true;controls.maxPolarAngle=Math.PI*.49;
+ suelo();armarMallas();armarAutos();medir();ponerCamara();bucle();ro=new ResizeObserver(medir);ro.observe(host.value);
+ if(import.meta.env.DEV)window.__autos={get cam(){return cam;},get controls(){return controls;},cifras,diseno,modo,distancia,forzado,porNivel,color,dibujar,render:()=>renderer.render(scene,cam)};});
+onBeforeUnmount(()=>{cancelAnimationFrame(frame);ro?.disconnect();controls?.dispose();renderer?.dispose();});
+const fmt=n=>Math.round(n).toLocaleString('es-CO');
+</script>
+
+<template>
+ <div class="mesa">
+  <div ref="host" class="lienzo"></div>
+  <aside class="panel">
+   <h1>La mesa de los autos</h1>
+   <p class="sub">Cada diseño en cuatro niveles de detalle. Cerca va entero; al alejarse pierde triángulos según lo que mide en la pantalla: los pasos de rueda, las ventanas y las ruedas se simplifican, y a lo lejos queda en dos cajas.</p>
+   <div class="botones"><button v-for="m in [['uno','Uno'],['todos','Todos'],['calle','Calle']]" :key="m[0]" :class="{on:modo===m[0]}" @click="modo=m[0]">{{ m[1] }}</button></div>
+   <div v-if="modo==='uno'" class="botones disenos"><button v-for="d in tabla" :key="d.id" :class="{on:diseno===d.id}" @click="diseno=d.id">{{ d.nombre }}</button></div>
+   <div v-if="modo!=='calle'" class="colores"><button :class="{on:!color}" @click="color=''">propio</button><button v-for="c in COLORES" :key="c" :style="{background:c}" :class="{on:color===c}" @click="color=c"></button></div>
+   <label v-if="modo!=='calle'">Distancia <b>{{ distancia.toFixed(1) }} m</b><input type="range" min="2" max="250" step="0.5" v-model.number="distancia"></label>
+   <div class="botones"><span class="et">Nivel</span><button :class="{on:forzado<0}" @click="forzado=-1">Auto</button><button v-for="n in 4" :key="n" :class="{on:forzado===n-1}" @click="forzado=n-1">{{ n-1 }}</button></div>
+   <label class="chk"><input type="checkbox" v-model="porNivel"> Colores por nivel <span class="tintes"><i style="background:#3ad16b">0</i><i style="background:#f0d53a">1</i><i style="background:#f08a2a">2</i><i style="background:#e0403a">3</i></span></label>
+   <ul class="leyenda">
+    <li v-if="modo!=='calle'">mide <b>{{ cifras.px.toFixed(0) }} px</b> de alto a <b>{{ cifras.dist.toFixed(1) }} m</b> · nivel <b>{{ cifras.nivel }}</b></li>
+    <li>{{ cifras.autos }} auto{{ cifras.autos===1?'':'s' }} · <b>{{ fmt(cifras.tris) }}</b> triángulos<template v-if="cifras.autos>1"> (enteros serían {{ fmt(cifras.trisEnteros) }}: <b>{{ Math.round(100-100*cifras.tris/Math.max(1,cifras.trisEnteros)) }} % menos</b>)</template></li>
+    <li v-if="cifras.autos>1">por nivel: <b>{{ cifras.porNivel.join(' · ') }}</b></li>
+   </ul>
+   <table v-if="modo==='uno'" class="tabla"><tr><th>nivel</th><th>triángulos</th><th>hasta</th></tr>
+    <tr v-for="(t,n) in elegido.tris" :key="n" :class="{on:cifras.nivel===n}"><td>{{ n }}</td><td>{{ t }}</td><td>{{ n<3?umbrales[n].toFixed(0)+' m':'—' }}</td></tr></table>
+   <table v-else class="tabla"><tr><th></th><th>0</th><th>1</th><th>2</th><th>3</th></tr><tr v-for="d in tabla" :key="d.id"><td>{{ d.nombre }}</td><td v-for="(t,n) in d.tris" :key="n">{{ t }}</td></tr></table>
+   <p class="pie">Los umbrales, en píxeles de alto: {{ AUTOS_DETALLE.px.join(' / ') }}. La carrocería toma el color de cada auto; vidrios, ruedas y luces llevan el suyo. <a href="/trafico">La mesa del tráfico</a></p>
+  </aside>
+ </div>
+</template>
+
+<style scoped>
+.mesa{position:fixed;inset:0;background:#2a2622;color:#e9e2d0;font:14px/1.4 system-ui,sans-serif}
+.lienzo{position:absolute;inset:0}
+.panel{position:absolute;top:16px;left:16px;width:min(330px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;padding:14px 16px;border-radius:14px;background:rgba(20,24,29,.88);box-shadow:0 10px 30px rgba(0,0,0,.45)}
+h1{margin:0 0 4px;font:700 20px system-ui}.sub{margin:0 0 10px;color:#a9a294;font-size:13px}
+label{display:block;margin:10px 0;font-size:13px;color:#cfc8b8}label b{color:#fff}input[type=range]{display:block;width:100%;margin-top:4px;accent-color:#ffb547}
+.chk{display:flex;gap:8px;align-items:center}.chk input{accent-color:#ffb547}
+.botones{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0;align-items:center}.botones button,.colores button{border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;border-radius:7px;padding:4px 9px;font:600 12px system-ui;cursor:pointer}
+.botones button.on{background:#ffb547;color:#1b1b1b}.et{font-size:12px;color:#a9a294;margin-right:2px}
+.colores{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.colores button{width:24px;height:24px;padding:0}.colores button:first-child{width:auto;padding:0 8px}.colores button.on{outline:2px solid #ffb547;outline-offset:1px}
+.tintes{display:inline-flex;gap:3px;margin-left:4px}.tintes i{font-style:normal;font-size:10px;color:#111;width:16px;text-align:center;border-radius:3px}
+.leyenda{list-style:none;padding:0;margin:10px 0 6px;display:grid;gap:5px;font-size:13px}
+.tabla{width:100%;border-collapse:collapse;font-size:12px;margin:6px 0}.tabla th,.tabla td{padding:2px 4px;text-align:right;border-bottom:1px solid rgba(255,255,255,.08)}.tabla td:first-child,.tabla th:first-child{text-align:left}.tabla tr.on td{color:#ffb547;font-weight:700}
+.pie{margin:8px 0 0;color:#8e887c;font-size:12px}.pie a{color:#ffd27a}
+</style>
