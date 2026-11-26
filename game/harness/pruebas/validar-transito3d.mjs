@@ -20,11 +20,13 @@ try{const P=await N.abrir(`http://localhost:5181/ciudad?jugadores=3&ciudad=${ciu
     // (la casilla de la trompa: ¿entró a un cruce con semáforo?)
     const fr=v.route&&(()=>{let acc=0;const f=v.s+v.len/2;for(const g of v.route){if(f<=acc+g.len)return g;acc+=g.len;}return v.route.at(-1);})();
     const enJ=fr&&!fr.exc&&axis(fr.cx,fr.cy)==='j'&&semaforo(fr.cx,fr.cy)?fr.cx+','+fr.cy:null;
-    if(enJ&&e.j==null){entradas++;const L=T.debug.luz(fr.din[0]?'h':'v');if(L==='rojo')rojos++;if(L==='amarillo')amarillos++;}
+    /* (2026-11-26: quien viene de otro cruce pegado —una sola casilla entre los dos— no tiene semáforo delante: ese tramo es parte del cruce, engine/trafico.js enlaceCorto) */
+    const ia=enJ?v.route.indexOf(fr):-1,pv=ia>0?v.route[ia-1]:null,pegado=!!(pv&&!pv.exc&&T.motor.enlaceCorto?.(pv.cx,pv.cy,pv.din));
+    if(enJ&&e.j==null){entradas++;const L=T.debug.luz(fr.din[0]?'h':'v');if(L==='rojo'&&!pegado)rojos++;if(L==='amarillo')amarillos++;}
     e.j=enJ;if(v.rojo&&v.speed<.2)paradosRojo++;
     if(v.speed<.05&&!v.rojo)e.quieto+=dt;else e.quieto=0;maxQuieto=Math.max(maxQuieto,e.quieto);e.yaw=v.yaw;e.speed=v.speed;});}
   const q=(a,p)=>{const b=[...a].sort((x,y)=>x-y);return b.length?b[Math.min(b.length-1,Math.floor(p*b.length))]:0;};
-  const luces=T.group.children.filter(o=>o.isInstancedMesh&&o.material?.isMeshBasicMaterial).reduce((a,o)=>a+o.count,0);
+  const luces=T.group.children.filter(o=>o.isInstancedMesh&&o.geometry?.type==='CircleGeometry').reduce((a,o)=>a+o.count,0);/* (2026-11-26: por su forma —el círculo de cada luz—; el juego les cambia el material) */
   return {vehiculos:V.length,entradas,rojos,amarillos,paradosRojo:+(paradosRojo*dt).toFixed(0),luces,lat99:+q(lat,.99).toFixed(2),dec99:+q(dec,.99).toFixed(2),decMax:+decMax.toFixed(2),maxQuieto:+maxQuieto.toFixed(1),
    lateral:TRANSITO.lateral,comoda:TRANSITO.frena.comoda,maxima:TRANSITO.frena.maxima};})()`,{tiempo:300000});
  console.log(JSON.stringify(res));
