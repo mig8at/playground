@@ -1,0 +1,109 @@
+<script setup>
+// LA MESA DEL TRÁFICO (2026-11-26, Miguel: «el movimiento de los carros, que sea lo más realista posible… semáforos… carros en toda la
+// ciudad… sólo cajas para validar el giro, que se estacionen, que no se choquen… calcula la lógica de cómo se deberían mover en la mesa
+// antes de pasarlo al mapa»). El plano visto desde arriba —calles, avenidas, cruces— y el tráfico del motor (engine/trafico.js, el mismo
+// que mide harness/pruebas/validar-flota.mjs) con cada vehículo como una caja del color de su tipo, que se pone roja al frenar; los
+// semáforos de cada cruce de avenida con la luz de su eje; si se quiere, las casillas que cada uno tiene reservadas. Las cifras, en vivo:
+// velocidad media, detenidos, y los choques medidos con las cajas giradas. /trafico?ciudad=1&jugadores=3&vehiculos=100.
+import {ref,reactive,onMounted,onBeforeUnmount,watch} from 'vue';
+import {useRoute} from 'vue-router';
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {planoDe} from '../lib/mapasGuardados.js';
+import {crearTrafico,roadsDe,CAJAS} from '../engine/trafico.js';
+import {crucesCiudad} from '../engine/veredas.js';
+
+const route=useRoute(),seed=Math.max(1,Number(route.query.ciudad)||1),team=Math.max(2,Number(route.query.jugadores)||3),S=6;
+const host=ref(null),estado=ref('Armando la mesa…');
+const cantidad=ref(Math.max(4,Math.min(600,Number(route.query.vehiculos)||100))),rapidez=ref(1),pausa=ref(false),verReservas=ref(false);
+const cifras=reactive({n:0,vel:0,detenidos:0,choques:0,choquesAhora:0,reloj:0,ms:0,luzH:'',luzV:''});
+const COLOR={car:'#c9ccd1',taxi:'#f6c90e',cop:'#2a57d6',moto:'#e0503a',bus:'#3e8f4f'},FRENO=new THREE.Color('#ff2a1a');
+let renderer,scene,cam,controls,bp,roads,T=null,mallas={},luces=null,reservas=null,frame=0,ro=null,acum=0;
+
+// (el plano, pintado en un lienzo: calle, avenida, lo demás; una casilla, 8 píxeles)
+function mapaDe(){const {W,H,kind}=bp.map,P=8,c=document.createElement('canvas');c.width=W*P;c.height=H*P;const g=c.getContext('2d');
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const k=kind[y*W+x];g.fillStyle=k===0?'#3b3f44':k===1?'#4a4f55':k===3?'#7c8a6a':'#b9b2a4';g.fillRect(x*P,y*P,P,P);}
+ // (las manzanas con edificio, un poco más oscuras)
+ for(const L of bp.lots||[])for(const p of L.parts||[]){g.fillStyle='#9d9585';g.fillRect(p.x/S*P,p.y/S*P,p.w/S*P,p.h/S*P);}
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.magFilter=THREE.NearestFilter;return t;}
+
+function armarVehiculos(){for(const m of Object.values(mallas)){scene.remove(m);m.geometry.dispose();}mallas={};
+ const por={};for(const v of T.vehicles)(por[v.type]||(por[v.type]=[])).push(v);
+ for(const [tipo,L] of Object.entries(por)){const c=CAJAS[tipo]||CAJAS.car,g=new THREE.BoxGeometry(c.wid,c.alto,c.len);g.translate(0,c.alto/2,0);
+  const m=new THREE.InstancedMesh(g,new THREE.MeshStandardMaterial({color:'#ffffff',roughness:.6}),L.length);m.userData.lista=L;m.userData.base=new THREE.Color(COLOR[tipo]||'#ccc');for(let i=0;i<L.length;i++)m.setColorAt(i,m.userData.base);scene.add(m);mallas[tipo]=m;}}
+// (los semáforos: en cada cruce de avenida, una marca a cada lado —norte y sur muestran la luz del eje norte–sur; este y oeste, la del otro—)
+function armarLuces(){const marcas=[];for(const c of crucesCiudad(bp.map)){if(!c.av)continue;const x0=c.x0*S,x1=(c.x1+1)*S,z0=c.y0*S,z1=(c.y1+1)*S,mx=(x0+x1)/2,mz=(z0+z1)/2;
+  marcas.push({x:mx,z:z0-1,eje:'v'},{x:mx,z:z1+1,eje:'v'},{x:x0-1,z:mz,eje:'h'},{x:x1+1,z:mz,eje:'h'});}
+ const g=new THREE.CylinderGeometry(.9,.9,.4,16),m=new THREE.InstancedMesh(g,new THREE.MeshBasicMaterial({color:'#fff'}),Math.max(1,marcas.length)),o=new THREE.Object3D();
+ marcas.forEach((k,i)=>{o.position.set(k.x,.3,k.z);o.updateMatrix();m.setMatrixAt(i,o.matrix);m.setColorAt(i,new THREE.Color('#888'));});m.count=marcas.length;m.userData.marcas=marcas;scene.add(m);luces=m;}
+const LUZ={rojo:new THREE.Color('#ff3b2f'),amarillo:new THREE.Color('#ffb21f'),verde:new THREE.Color('#3dff7a')};
+
+function iniciar(){if(T)T=null;T=crearTrafico(roads,{seed,cantidad:cantidad.value,plan:bp});armarVehiculos();cifras.choques=0;cifras.n=T.vehicles.length;contacto.clear();}
+// (choques con las cajas giradas —separación por ejes, 5 cm de roce—, por casillas de 8 m)
+const contacto=new Set();
+function pisan(a,b){const ax=[Math.sin(a.yaw),Math.cos(a.yaw)],bx=[Math.sin(b.yaw),Math.cos(b.yaw)];for(const [ex,ez] of [ax,[ax[1],-ax[0]],bx,[bx[1],-bx[0]]]){const ra=Math.abs(a.len/2*(ax[0]*ex+ax[1]*ez))+Math.abs(a.wid/2*(ax[1]*ex-ax[0]*ez)),rb=Math.abs(b.len/2*(bx[0]*ex+bx[1]*ez))+Math.abs(b.wid/2*(bx[1]*ex-bx[0]*ez));if(Math.abs((b.x-a.x)*ex+(b.z-a.z)*ez)>ra+rb-.05)return false;}return true;}
+function contarChoques(){const gr=new Map();for(const v of T.vehicles){const k=Math.floor(v.x/8)+','+Math.floor(v.z/8);(gr.get(k)||gr.set(k,[]).get(k)).push(v);}const ahora=new Set();
+ for(const v of T.vehicles){const gx=Math.floor(v.x/8),gz=Math.floor(v.z/8);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const o of gr.get((gx+i)+','+(gz+j))||[]){if(o.id<=v.id||Math.hypot(o.x-v.x,o.z-v.z)>(o.len+v.len)/2+1)continue;if(pisan(v,o)){const k=v.id+':'+o.id;ahora.add(k);if(!contacto.has(k))cifras.choques++;}}}
+ contacto.clear();for(const k of ahora)contacto.add(k);cifras.choquesAhora=ahora.size;}
+
+const _o=new THREE.Object3D(),_c=new THREE.Color();
+function dibujar(){for(const m of Object.values(mallas)){const L=m.userData.lista;for(let i=0;i<L.length;i++){const v=L[i];_o.position.set(v.x,0,v.z);_o.rotation.set(0,v.yaw,0);_o.updateMatrix();m.setMatrixAt(i,_o.matrix);m.setColorAt(i,v.frenando&&v.speed>.3?_c.copy(m.userData.base).lerp(FRENO,.55):v.frenando?_c.copy(m.userData.base).lerp(FRENO,.3):m.userData.base);}m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;}
+ if(luces){const lh=T.luz('h').luz,lv=T.luz('v').luz;cifras.luzH=lh;cifras.luzV=lv;luces.userData.marcas.forEach((k,i)=>luces.setColorAt(i,LUZ[k.eje==='h'?lh:lv]));luces.instanceColor.needsUpdate=true;}
+ if(verReservas.value)pintarReservas();else if(reservas)reservas.visible=false;}
+// (las reservas: cada casilla tomada, del color de su dueño; la de un carril, media casilla hacia su lado)
+function pintarReservas(){const {W,H}=roads,N=W*H,own=T.owner;if(!reservas){reservas=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#fff',transparent:true,opacity:.35,depthWrite:false}),N*3);reservas.frustumCulled=false;scene.add(reservas);}
+ reservas.visible=true;let n=0;for(let k=0;k<N*3;k++){const id=own[k];if(id<0)continue;const c=k%N,x=c%W,y=(c-x)/W,lado=Math.floor(k/N);
+  _o.position.set((x+.5)*S,.15+lado*.01,(y+.5)*S);_o.rotation.set(0,0,0);_o.scale.set(lado?S*.45:S*.95,1,lado?S*.45:S*.95);if(lado){_o.position.x+=lado===1?S*.25:-S*.25;_o.position.z+=lado===1?S*.25:-S*.25;}_o.updateMatrix();reservas.setMatrixAt(n,_o.matrix);reservas.setColorAt(n,_c.setHSL((id*.618)%1,.75,.55));n++;}
+ reservas.count=n;reservas.instanceMatrix.needsUpdate=true;if(reservas.instanceColor)reservas.instanceColor.needsUpdate=true;}
+
+let ultimo=0,velAcum=0,detAcum=0,muestras=0;
+function bucle(t=0){frame=requestAnimationFrame(bucle);const dt=Math.min(.1,(t-ultimo)/1000||0);ultimo=t;
+ if(T&&!pausa.value){const t0=performance.now();acum+=dt*rapidez.value;let pasos=0;while(acum>=1/30&&pasos<40){T.update(1/30,{});acum-=1/30;pasos++;contarChoques();}cifras.ms=(performance.now()-t0)/Math.max(1,pasos);
+  let v=0,d=0;for(const x of T.vehicles){v+=x.speed;if(x.speed<.2)d++;}velAcum=velAcum*.97+v/T.vehicles.length*.03;detAcum=detAcum*.97+d/T.vehicles.length*.03;cifras.vel=velAcum*3.6;cifras.detenidos=detAcum*100;cifras.reloj=T.reloj;}
+ if(T)dibujar();controls?.update();renderer.render(scene,cam);}
+function medir(){const w=host.value.clientWidth,h=host.value.clientHeight;renderer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();}
+watch(cantidad,()=>{if(bp)iniciar();});
+onMounted(async()=>{renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));host.value.appendChild(renderer.domElement);
+ scene=new THREE.Scene();scene.background=new THREE.Color('#2a2622');scene.add(new THREE.HemisphereLight('#ffffff','#5a5046',1.6));const sol=new THREE.DirectionalLight('#fff',1);sol.position.set(50,100,30);scene.add(sol);
+ const r=await planoDe({seed,team,parks:true});bp=r.plano;roads=roadsDe(bp);const W=roads.W*S,H=roads.H*S;
+ const suelo=new THREE.Mesh(new THREE.PlaneGeometry(W,H),new THREE.MeshStandardMaterial({map:mapaDe(),roughness:1}));suelo.rotation.x=-Math.PI/2;suelo.position.set(W/2,0,H/2);scene.add(suelo);
+ cam=new THREE.PerspectiveCamera(40,1,1,5000);cam.position.set(W/2,Math.max(W,H)*1.05,H/2+Math.max(W,H)*.35);controls=new OrbitControls(cam,renderer.domElement);controls.target.set(W/2,0,H/2);controls.enableDamping=true;
+ armarLuces();iniciar();estado.value='';medir();bucle();ro=new ResizeObserver(medir);ro.observe(host.value);
+ if(import.meta.env.DEV)window.__trafico={get T(){return T;},cifras,cantidad,rapidez,pausa,verReservas};});
+onBeforeUnmount(()=>{cancelAnimationFrame(frame);ro?.disconnect();controls?.dispose();renderer?.dispose();});
+</script>
+
+<template>
+ <div class="mesa">
+  <div ref="host" class="lienzo"></div>
+  <aside class="panel">
+   <h1>La mesa del tráfico</h1>
+   <p class="sub">El tráfico del juego, en cajas: carros grises, taxis amarillos, patrullas azules, motos rojas y buses verdes; rojizos cuando frenan. Por la derecha, con semáforos en los cruces de avenida, y cada uno reserva las casillas antes de entrar, para no chocar.</p>
+   <p v-if="estado" class="estado">{{ estado }}</p>
+   <label>Vehículos <b>{{ cantidad }}</b><input type="range" min="4" max="400" step="4" v-model.number="cantidad"></label>
+   <label>Rapidez <b>× {{ rapidez }}</b><input type="range" min="0.25" max="8" step="0.25" v-model.number="rapidez"></label>
+   <div class="botones"><button :class="{on:pausa}" @click="pausa=!pausa">{{ pausa?'Seguir':'Pausa' }}</button><button @click="cantidad=cantidad+0;iniciar()">Empezar de nuevo</button></div>
+   <label class="chk"><input type="checkbox" v-model="verReservas"> Las casillas reservadas (del color de su dueño)</label>
+   <ul class="leyenda">
+    <li><b>{{ cifras.n }}</b> vehículos · velocidad media <b>{{ cifras.vel.toFixed(1) }} km/h</b></li>
+    <li>detenidos <b>{{ cifras.detenidos.toFixed(0) }} %</b></li>
+    <li>semáforos: este–oeste <b :class="cifras.luzH">{{ cifras.luzH }}</b> · norte–sur <b :class="cifras.luzV">{{ cifras.luzV }}</b></li>
+    <li :class="{mal:cifras.choques}">choques: <b>{{ cifras.choques }}</b> en {{ Math.round(cifras.reloj) }} s<template v-if="cifras.choquesAhora"> ({{ cifras.choquesAhora }} ahora)</template></li>
+   </ul>
+   <p class="pie">simulación {{ cifras.ms.toFixed(2) }} ms por paso · <a :href="`/mesa?ciudad=${seed}&jugadores=${team}`">la mesa</a></p>
+  </aside>
+ </div>
+</template>
+
+<style scoped>
+.mesa{position:fixed;inset:0;background:#2a2622;color:#e9e2d0;font:14px/1.4 system-ui,sans-serif}
+.lienzo{position:absolute;inset:0}
+.panel{position:absolute;top:16px;left:16px;width:min(320px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;padding:14px 16px;border-radius:14px;background:rgba(20,24,29,.88);box-shadow:0 10px 30px rgba(0,0,0,.45)}
+h1{margin:0 0 4px;font:700 20px system-ui}.sub{margin:0 0 10px;color:#a9a294;font-size:13px}.estado{color:#ffd27a}
+label{display:block;margin:10px 0;font-size:13px;color:#cfc8b8}label b{color:#fff}input[type=range]{display:block;width:100%;margin-top:4px;accent-color:#ffb547}
+.chk{display:flex;gap:8px;align-items:center}.chk input{accent-color:#ffb547}
+.botones{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.botones button{border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;border-radius:7px;padding:4px 9px;font:600 12px system-ui;cursor:pointer}.botones button.on{background:#ffb547;color:#1b1b1b}
+.leyenda{list-style:none;padding:0;margin:12px 0 6px;display:grid;gap:6px;font-size:13px}.leyenda .mal b{color:#ff5a5a}
+b.rojo{color:#ff5a4f}b.amarillo{color:#ffc34d}b.verde{color:#5dff94}
+.pie{margin:6px 0 0;color:#8e887c;font-size:12px}.pie a{color:#ffd27a}
+</style>

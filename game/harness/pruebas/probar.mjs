@@ -30,6 +30,7 @@ const NIVELES=[
   {n:'terrazas',f:'validar-terrazas.mjs',a:[N,S0],fallas:F,res:/^terrazas/},
   {n:'tráfico',f:'validar-trafico.mjs',a:[N,S0],fallas:F,res:/^tráfico/},
   {n:'tránsito',f:'validar-transito.mjs',a:[N,S0],fallas:F,res:/^tránsito ·/},
+  {n:'flota',f:'validar-flota.mjs',a:[N,S0,100,RAP?120:300],fallas:F,res:/^flota ·/},// (2026-11-26: el tráfico del motor —engine/trafico.js— con 100 vehículos: choques, rojos, contravía, fuera de la calle)
   {n:'direcciones',f:'validar-direcciones.mjs',a:[N,S0],fallas:F,res:/^direcciones/},
   {n:'ubicación',f:'validar-ubicacion.mjs',a:[N,S0],fallas:F,res:/^ubicación/}]},
  {n:3,t:'Lotes y edificios',d:'plantas, pisos, escaleras, fachadas y el acceso a los patios',p:[

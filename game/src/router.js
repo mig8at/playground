@@ -21,6 +21,7 @@ const router=createRouter({
   // (la mesa: las cajitas de los edificios en 3D sobre una mesa, con la lámpara de la cámara y el minimapa —2026-11-24—: /mesa?ciudad=1)
   {path:'/mesa',name:'mesa',component:()=>import('./views/MesaView.vue'),meta:{title:'La mesa'}},
   {path:'/cuartos',name:'cuartos',component:()=>import('./views/CuartosView.vue'),meta:{title:'La caja por dentro'}},// (2026-11-24: la oclusión por dentro de una caja, por portales)
+  {path:'/trafico',name:'trafico',component:()=>import('./views/TraficoView.vue'),meta:{title:'La mesa del tráfico'}},// (2026-11-26: el tráfico del motor, en cajas)
   // (el catálogo: los muebles, las fachadas y las texturas, de a uno, sin el mapa)
   {path:'/fachadas',name:'fachadas',component:()=>import('./views/FachadasView.vue'),meta:{title:'Fachadas'}},
   {path:'/catalogo',name:'catalogo',component:()=>import('./views/CatalogoView.vue'),meta:{title:'El catálogo'}},
