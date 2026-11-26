@@ -16,6 +16,8 @@ const playing = ref(true)
 const t = ref(0)          // la hora simulada, en ms
 const canvas = ref(null)
 const SPEEDS = [60, 300, 900, 1800]
+const IDLES = [5, 15]
+const idle = ref(5) // minutos quieto en una hoja antes de darlo por perdido
 
 async function load() {
   error.value = ''
@@ -41,7 +43,6 @@ function plan(r) {
     p.toEntity = r.c + Math.max(1 * MIN, 0.4 * (r.d - r.c))
   } else {
     p.toEntity = p.lender ? r.c + 3 * MIN : 0
-    p.fall = r.c + (p.lender ? 12 : 6) * MIN
   }
   return p
 }
@@ -69,8 +70,10 @@ function frog(c, x, y, pose, rot = 0, sc = 1.05) {
   c.restore()
 }
 
-// Dónde está cada sapito a la hora `now`. hop = cuánto dura un salto en tiempo simulado (0,6 s de pared).
-function place(p, now, hop, dayStart) {
+// Dónde está cada sapito a la hora `now`. hop = cuánto dura un salto en tiempo simulado (0,6 s de pared). idle = cuánto
+// puede quedarse quieto en una hoja: pasado eso, la persona se fue y el sapito SE PIERDE (se cae al agua). Si después
+// retoma (salta a la hoja siguiente o compra), REAPARECE en su hoja un momento antes de saltar.
+function place(p, now, hop, idle, dayStart) {
   const jx = (k) => (hash(p.id * 7 + k) - 0.5) * RX * 1.3
   const at0 = PADS[0] + jx(0), at1 = PADS[1] + jx(1), at2 = PADS[2] + jx(2)
   const early = p.in < dayStart // entró antes del día: aparece en «Entidad»
@@ -78,30 +81,36 @@ function place(p, now, hop, dayStart) {
   if (now < start) return null
   const lerp = (a, b, f) => a + (b - a) * f
   const jump = (xa, xb, f) => ({ x: lerp(xa, xb, f), y: TY - 6 - 110 * 4 * f * (1 - f), pose: 'hop' })
+  // Esperar en una hoja desde `from` hasta `until` (0: no hay siguiente paso). null = se fue; undefined = ya siguió.
+  const wait = (x, stage, from, until) => {
+    if (until && now >= until) return undefined
+    const lost = from + idle
+    if (now < lost || (until && until - from <= idle)) return { x, y: TY - 6, pose: 'sit', stage }
+    const f = (now - lost) / hop
+    if (f < 0.8) return { x: x + f * 70, y: TY - 6 - 140 * f + 420 * f * f, pose: 'hop', rot: f * 6, stage, lost: true }
+    if (f < 2) return { x: x + 56, y: TY + 60, splash: (f - 0.8) / 1.2, stage, lost: true }
+    const back = until ? (now - (until - hop * 1.2)) / (hop * 1.2) : -1
+    if (back >= 0) return { x, y: TY - 6, pose: 'sit', stage, back }
+    return null
+  }
   let x = early ? at1 : -60, stage = early ? 1 : -1, cursor = start
   if (!early) {
     const run = Math.min(1, (now - start) / (hop * 1.4))
     if (run < 1) return { x: lerp(-60, at0, run), y: TY - 6 - Math.abs(Math.sin(run * 9)) * 16, pose: 'hop', stage: -1 }
     x = at0; stage = 0; cursor = start + hop * 1.4
   }
-  if (p.toEntity && stage === 0) {
-    const s = Math.max(p.toEntity, cursor)
-    if (now < s) return { x, y: TY - 6, pose: 'sit', stage }
+  if (stage === 0) {
+    const s = p.toEntity ? Math.max(p.toEntity, cursor) : 0
+    const w = wait(x, 0, cursor, s)
+    if (w !== undefined) return w
     if (now < s + hop) return { ...jump(x, at1, (now - s) / hop), stage: 0.5 }
     x = at1; stage = 1; cursor = s + hop
   }
-  if (p.sold) {
-    const s = Math.max(p.sale, cursor)
-    if (now < s) return { x, y: TY - 6, pose: 'sit', stage }
-    if (now < s + hop) return { ...jump(x, at2, (now - s) / hop), stage: 1.5 }
-    if (now < s + hop * 2.6) return { x: at2, y: TY - 6, pose: 'sit', stage: 2, sale: (now - s - hop) / (hop * 1.6) }
-    return null
-  }
-  const s = Math.max(p.fall, cursor)
-  if (now < s) return { x, y: TY - 6, pose: 'sit', stage }
-  const f = (now - s) / hop
-  if (f < 0.8) return { x: x + f * 70, y: TY - 6 - 140 * f + 420 * f * f, pose: 'hop', rot: f * 6, stage }
-  if (f < 2) return { x: x + 56, y: TY + 60, splash: (f - 0.8) / 1.2, stage }
+  const s = p.sold ? Math.max(p.sale, cursor) : 0
+  const w = wait(x, 1, cursor, s)
+  if (w !== undefined) return w
+  if (now < s + hop) return { ...jump(x, at2, (now - s) / hop), stage: 1.5 }
+  if (now < s + hop * 2.6) return { x: at2, y: TY - 6, pose: 'sit', stage: 2, sale: (now - s - hop) / (hop * 1.6) }
   return null
 }
 
@@ -137,7 +146,7 @@ function frame(ts) {
     if (p.in >= d.start && p.in <= now) counts[0]++
     if (p.toEntity && p.toEntity <= now && p.in >= d.start) counts[1]++
     if (p.sold && p.sale <= now) counts[2]++
-    const st = place(p, now, hop, d.start)
+    const st = place(p, now, hop, idle.value * MIN, d.start)
     if (!st) continue
     if (st.stage === 0.5 || st.stage === 1.5) glow[Math.ceil(st.stage)] = 1
     frogs.push(st)
@@ -171,7 +180,16 @@ function frame(ts) {
       c.beginPath(); c.ellipse(f.x, f.y, 14 + s * 90, 4 + s * 18, 0, 0, 6.283); c.stroke()
       continue
     }
+    if (f.back != null) {                                    // reaparece: sube del agua, con su onda
+      const b = Math.min(1, f.back)
+      c.strokeStyle = `rgba(130,200,235,${(0.7 * (1 - b)).toFixed(2)})`; c.lineWidth = 3
+      c.beginPath(); c.ellipse(f.x, f.y + 6, 20 + b * 50, 5 + b * 10, 0, 0, 6.283); c.stroke()
+      c.globalAlpha = b; frog(c, f.x, f.y + (1 - b) * 30, 'sit', 0, 1.05 * (0.5 + 0.5 * b)); c.globalAlpha = 1
+      continue
+    }
+    if (f.lost) c.globalAlpha = 0.75
     frog(c, f.x, f.y, f.pose, f.rot || 0)
+    c.globalAlpha = 1
     if (f.sale != null && f.sale < 1) {
       c.globalAlpha = 1 - f.sale; c.fillStyle = good; c.font = '700 34px "Space Grotesk", system-ui, sans-serif'; c.textAlign = 'center'
       c.fillText('+1', f.x, f.y - 90 - f.sale * 40); c.globalAlpha = 1
@@ -200,6 +218,10 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
       <span class="pond-clock">{{ clock }}</span>
       <button type="button" class="btn btn-outline btn-xs" @click="playing = !playing">{{ playing ? 'Pausa' : 'Seguir' }}</button>
       <button type="button" class="btn btn-ghost btn-xs" title="Volver a las 6 de la mañana" @click="restart">Desde las 6</button>
+      <div class="toggle-group" role="group" aria-label="Cuándo se pierde un sapito quieto">
+        <span class="pond-label">Se pierde a los</span>
+        <button v-for="m in IDLES" :key="m" type="button" class="btn btn-ghost btn-xs" :aria-pressed="idle === m" :title="`Un sapito quieto ${m} minutos en una hoja se da por perdido; si retoma, reaparece`" @click="idle = m">{{ m }} min</button>
+      </div>
       <div class="toggle-group" role="group" aria-label="Velocidad">
         <button v-for="s in SPEEDS" :key="s" type="button" class="btn btn-ghost btn-xs" :aria-pressed="speed === s" :title="`${s / 60} min por segundo`" @click="speed = s">×{{ s }}</button>
       </div>
@@ -207,13 +229,14 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
     <input v-model.number="progress" class="pond-scrub" type="range" min="0" max="1" step="0.001" aria-label="La hora del día" />
     <div v-if="error" class="alert alert-destructive" role="alert"><div class="alert-desc"><p>{{ error }}</p></div></div>
     <canvas ref="canvas" class="pond-canvas" aria-label="El estanque: las solicitudes del día como sapitos"></canvas>
-    <p class="hint pond-note">Modo prueba. Reales: la hora en que entra cada solicitud y la hora de cada venta. Aproximados: el salto a «Entidad» y la caída de los que no compran, que se ponen unos minutos después de entrar (la memoria no tiene esas horas).</p>
+    <p class="hint pond-note">Modo prueba. Reales: la hora en que entra cada solicitud y la hora de cada venta. Aproximado: el salto a «Entidad», unos minutos después de entrar (la memoria no tiene esa hora). Un sapito quieto en su hoja más de lo elegido se da por perdido y se cae; si después retoma, reaparece justo antes de saltar.</p>
   </div>
 </template>
 
 <style scoped>
 .pond { display: flex; flex-direction: column; gap: var(--space-2); height: 100%; padding: var(--space-3); box-sizing: border-box }
 .pond-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) }
+.pond-label { font-size: var(--text-xs); color: var(--fg-3); margin-right: 2px }
 .pond-clock { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; min-width: 4.5ch }
 .pond-scrub { width: 100%; accent-color: var(--primary) }
 .pond-canvas { flex: 1; min-height: 260px; width: 100%; border-radius: var(--radius-md); background: color-mix(in oklab, var(--foreground) 3%, transparent) }

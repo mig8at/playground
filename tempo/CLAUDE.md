@@ -43,8 +43,12 @@ Reproduce un día de la memoria (`GET /api/day?d=today|yesterday`) con los sapit
 entra a la hora en que entró, salta a «Entidad» si eligió una y llega a «Venta» a la hora exacta de su venta; la que no
 compra se cae al agua. El tiempo va comprimido (×60 a ×1800, con una barra para moverse por el día) y arranca a las 6.
 
-⚠ **Qué es real y qué no.** Son reales la hora de entrada y la de venta. Son aproximados el salto a «Entidad» y la
-caída, que van unos minutos después de entrar, porque la memoria no tiene esas horas. Por eso son tres hojas y no
+**Un sapito quieto se pierde** (Miguel, 2026-11-26: «para que no se vea todo ese tumulto»). Si pasa más de 5 o 15
+minutos quieto en una hoja (se elige arriba; 5 por defecto), la persona se fue: se cae al agua. Si después retoma (salta a
+«Entidad» o compra), reaparece en su hoja, subiendo del agua, justo antes de saltar.
+
+⚠ **Qué es real y qué no.** Son reales la hora de entrada y la de venta. Es aproximado el salto a «Entidad», que va unos
+minutos después de entrar, porque la memoria no tiene esa hora. Por eso son tres hojas y no
 cuatro: «Perfil» no tiene dato. Una venta de hoy de una solicitud de ayer aparece ya en «Entidad» al empezar el día.
 
 ## Medido (2026-11-26, contra prod)
