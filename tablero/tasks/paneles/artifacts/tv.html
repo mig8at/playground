@@ -692,9 +692,9 @@ html, body { margin: 0; height: 100%; background: var(--wall); color: var(--ink)
       </div>`,
     live: () => `
       <div class="eyebrow center">Solicitudes en vivo · hoy</div>
-      <div class="pond-nums">${[["Entran"], ["Perfil", "43%"], ["Entidad", "76%"], ["Venta", "45%"]].map(([l, p], i) => `
+      <div class="pond-nums">${["Entran", "Perfil", "Entidad", "Venta"].map((l, i) => `
         <div class="${i === 3 ? "win" : ""}"><div class="big" data-live="${i}">0</div><div class="label">${l}</div></div>`).join("")}</div>
-      <div class="pond"><canvas data-fx="pond" data-conv="43%,76%,45%" width="1680" height="340"></canvas></div>`,
+      <div class="pond"><canvas data-fx="pond" width="1680" height="340"></canvas></div>`,
     "top-merchants": () => top("Comercios que más venden · 2026", [["Sonría", 20594], ["Amoblando Pullman", 9162], ["Credimovil", 3147]]),
     "top-lenders": () => top("Entidades que más venden · 2026", [["Addi", 13939], ["Welli", 8567], ["Meddipay", 6773]]),
     "attention-1": () => attn([["Comercios sin solicitudes en 30 días", "73", "de 164 · 16 los usaban el mes anterior", "warn"],
@@ -719,10 +719,10 @@ html, body { margin: 0; height: 100%; background: var(--wall); color: var(--ink)
   const FXTH = {
     moderno: { water1: "#10293a", water2: "#0b0d12", wave: "rgba(130,200,235,.16)", pad: "#1f6b3f", padDark: "#0f3a24", padRim: "#46b06c",
                frog: "#8ad94f", frogDark: "#4c962b", belly: "#dcf6ad", petal: "#ff8ec2", lit: "#19d38f", ink: "#f3f2ee",
-               font: '600 46px "Space Grotesk", sans-serif', small: '500 40px "Space Grotesk", sans-serif', conf: ["#19d38f", "#f5c451", "#ff8ec2", "#6aa1ff", "#9b99b1", "#f3f2ee"] },
+               font: '600 46px "Space Grotesk", sans-serif', conf: ["#19d38f", "#f5c451", "#ff8ec2", "#6aa1ff", "#9b99b1", "#f3f2ee"] },
   };
   FXTH.demo = { paper: true, wave: "rgba(241,228,195,.9)", frog: "#8cbf5a", frogDark: "#5a8c36", belly: "#f1e4c3", petal: "#e8622e", lit: "#f1e4c3", ink: "#f1e4c3",
-                font: '700 52px Fredoka, sans-serif', small: '600 42px Fredoka, sans-serif', conf: ["#f1e4c3", "#e8622e", "#c8372d", "#f2883e", "#6fa7a1"] };
+                font: '700 52px Fredoka, sans-serif', conf: ["#f1e4c3", "#e8622e", "#c8372d", "#f2883e", "#6fa7a1"] };
   const FX = {};
   // El sapito de frente: «sit» con las patas recogidas, «hop» estiradas. Los pies en (0, 0).
   function frogTV(c, x, y, pose, th, rot = 0, sc = 1.35) {
@@ -806,10 +806,6 @@ html, body { margin: 0; height: 100%; background: var(--wall); color: var(--ink)
       }
     });
     } else S.forEach((x, q) => { if (glow[q]) { c.strokeStyle = th.lit; c.lineWidth = 6; c.globalAlpha = glow[q]; c.beginPath(); c.ellipse(x, ty, rx + 12 + (1 - glow[q]) * 30, ry + 8 + (1 - glow[q]) * 10, 0, 0, 6.283); c.stroke(); c.globalAlpha = 1; } });
-    if (el.dataset.conv) {                                                  // cuánto llega a cada hoja desde la anterior
-      c.fillStyle = th.ink; c.globalAlpha = 0.75; c.font = th.small; c.textAlign = "center";
-      el.dataset.conv.split(",").forEach((v, q) => c.fillText(v, S[q + 1], ty + ry + 54)); c.globalAlpha = 1;
-    }
     if (th.paper) { c.shadowColor = "rgba(0,0,0,.32)"; c.shadowOffsetY = 6; c.shadowBlur = 7; }   // cada pieza del sapito, una hoja con su sombra
     // los sapitos, las salpicaduras y las ventas
     frogs.sort((a, b) => a.y - b.y).forEach(st => {
@@ -883,7 +879,7 @@ html, body { margin: 0; height: 100%; background: var(--wall); color: var(--ink)
   const DEMO = {
     live: () => {
       // el estanque de papel: las cifras en nubes crema, una sobre cada hoja; los sapitos van en un lienzo encima
-      const P = PAPER, S = [330, 750, 1170, 1590], ty = 690, L = ["Entran", "Perfil", "Entidad", "Venta"], conv = ["43%", "76%", "45%"];
+      const P = PAPER, S = [330, 750, 1170, 1590], ty = 690, L = ["Entran", "Perfil", "Entidad", "Venta"];
       const lay = (d, inner) => `<g class="lay" style="--d:${d}s">${inner}</g>`;
       const wave = (y, amp, ph, fill, f = "cut") => { const pts = []; for (let x = -60; x <= 1980; x += 90) pts.push([x, Math.round(y + Math.sin(x / 120 + ph) * amp)]); return `<path d="${hill(pts, 1080)}" fill="${fill}" filter="url(#${f})"/>`; };
       const pad = (x, q) => `<g filter="url(#cut)"><path d="M${x},${ty} L${x + 104 * Math.cos(-0.2)},${ty + 26 * Math.sin(-0.2)} A104,26 0 1,1 ${(x + 104 * Math.cos(-0.75)).toFixed(1)},${(ty + 26 * Math.sin(-0.75)).toFixed(1)} Z" fill="#4f8a5b"/>
@@ -891,7 +887,7 @@ html, body { margin: 0; height: 100%; background: var(--wall); color: var(--ink)
       // las briznas: el borde de arriba del pasto en zigzag, recortado como papel
       const grass = (y, fill, tall, seed) => { let d = `M-40,1080 L-40,${y}`; for (let x = -40; x <= 1980; x += 26) { const h = tall * (0.45 + hash(x + seed) * 0.8); d += ` L${x + 7},${Math.round(y - h)} L${x + 13},${y + Math.round(Math.sin(x / 140 + seed) * 6)}`; } return `<path d="${d} L1980,1080 Z" fill="${fill}" filter="url(#cut)"/>`; };
       const flower = (x, y) => `<g filter="url(#cut)">${[0, 1.26, 2.51, 3.77, 5.03].map(a => `<circle cx="${(x + Math.cos(a) * 11).toFixed(1)}" cy="${(y + Math.sin(a) * 11).toFixed(1)}" r="9" fill="${P.orangeLight}"/>`).join("")}<circle cx="${x}" cy="${y}" r="7" fill="${P.cream}"/></g>`;
-      return `<canvas class="fx-full" data-fx="pond" data-ox="120" data-oy="${ty - 215}" data-w="1680" data-conv="43%,76%,45%" width="1920" height="1080"></canvas>
+      return `<canvas class="fx-full" data-fx="pond" data-ox="120" data-oy="${ty - 215}" data-w="1680" width="1920" height="1080"></canvas>
       <svg class="fx-full paper" viewBox="0 0 1920 1080" aria-hidden="true">${PAPER_DEFS}
         <rect width="1920" height="1080" fill="#5f9ea3" filter="url(#grain)"/>
         ${lay(0, `<g filter="url(#cut)">${[96, 76, 56].map((r, i) => `<circle cx="1500" cy="150" r="${r}" fill="${[P.red, P.orange, P.orangeLight][i]}"/>`).join("")}</g>`)}
