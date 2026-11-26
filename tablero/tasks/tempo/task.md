@@ -13,8 +13,8 @@ jira_title: ""
 
 - [ ] Dejarlo de fondo con `make tempo-install`. Termina cuando `make tempo-status` dice que está activo. Lo corre
       Miguel: la sesión no pudo instalar el LaunchAgent.
-- [ ] Reinstalar Cockpit con `make cockpit` para que Tempo aparezca en la barra. Termina con la captura de la ventana
-      (`make ui-shot COCKPIT=1 APP=tempo`).
+- [x] ~~Reinstalar Cockpit con `make cockpit` para que Tempo aparezca en la barra~~. Hecho el 2026-11-26: en la barra,
+      con la memoria, el vivo y la regla de Finandina a la vista (`make ui-shot COCKPIT=1 APP=tempo`).
 - [ ] Ver avisar la regla «Primera venta de Finandina» (Banco Finandina, id 149, sin ventas en prod al 2026-11-26).
       Termina con el aviso en la campana de Cockpit.
 - [ ] Decidir qué de Tempo pasa al servicio de la TV con Dani: las fuentes, la ventana en memoria y las reglas.
