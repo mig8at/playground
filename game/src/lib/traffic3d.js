@@ -21,7 +21,7 @@ import {crucesCiudad} from '../engine/veredas.js';
 import {adMaterials} from './ads3d.js';
 import {OBJLoader} from 'three/addons/loaders/OBJLoader.js';
 import {crearTrafico,CAJAS} from '../engine/trafico.js';
-import {salidasMonte} from '../engine/monte.js';
+import {redMonte} from '../engine/monte.js';
 import {geometriaCabina,materialCuerpo,materialVidrio} from './cabina3d.js';
 import {MTLLoader} from 'three/addons/loaders/MTLLoader.js';
 
@@ -134,8 +134,9 @@ export function createTraffic(world,{seed=1,density=1,models=null,plan=null,cant
  const S=CELL,group=new THREE.Group();group.name='trafico';
  const rr=rng(seed*53+11),colorDe=tipo=>tipo==='taxi'?'#f6c90e':tipo==='cop'?'#2a57d6':tipo==='bus'?BUS_COLORS[Math.floor(rr()*BUS_COLORS.length)]:CAR_COLORS[Math.floor(rr()*CAR_COLORS.length)];
  const calles=(()=>{let n=0;const {W,H,road}=world.roads;for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(road(x,y))n++;return n;})();
- // (los paseos por el monte —engine/monte.js, 2026-11-26—: las salidas del mundo, con los recorridos que arma el plano)
- const T=crearTrafico({...world.roads,exits:plan?salidasMonte(plan):world.roads.exits},{seed,density,plan,S,cantidad:cantidad??TRAFICO.cantidad??Math.max(8,Math.round(calles/TRAFICO.porCasillas*density))});
+ // (el monte —engine/monte.js, 2026-11-26—: las salidas del mundo con los paseos de la ciudad, y los circuitos de los vecinos que viven allá)
+ const RM=plan?redMonte(plan):null;
+ const T=crearTrafico({...world.roads,exits:RM?RM.salidas:world.roads.exits,circuitos:RM?.circuitos||[],largoMonte:RM?.largo||0},{seed,density,plan,S,cantidad:cantidad??TRAFICO.cantidad??Math.max(8,Math.round(calles/TRAFICO.porCasillas*density))});
  // Las luces de los semáforos del equipamiento: tres por semáforo (rojo, ámbar, verde), en una malla instanciada por eje y
  // color (seis llamadas en total); cada cuadro se prende la de su eje. Un brazo N o S regula a los que vienen por el eje
  // norte–sur ('v'); E u O, el este–oeste ('h'). Mira a su brazo (contrato3d BRAZO): el frente (+z) girado por ry.

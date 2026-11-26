@@ -17,7 +17,7 @@ import {grillaCarriles,CARRIL} from './carriles3d.js';
 import {luz,curva,amarillo,objetivo,paso,PISA} from './transito.js';
 import {TRANSITO} from './medidas.js';
 import {crucesCiudad} from './veredas.js';
-import {salidasMonte} from './monte.js';
+import {redMonte,PASEO} from './monte.js';
 import {armarLineas,LINEAS} from './lineas.js';
 
 const DIRS=[[1,0],[-1,0],[0,1],[0,-1]];
@@ -39,10 +39,10 @@ export function roadsDe(plan,{monte=true}={}){const {W,H}=plan.map,k0=plan.map.k
  const enAvenida=i=>{const x=i%W,y=(i-x)/W;return [[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>{const nx=x+dx,ny=y+dy;return nx>=0&&ny>=0&&nx<W&&ny<H&&k0[ny*W+nx]===AV;});};
  const kind=k0.map((k,i)=>k===KIOSCO&&enAvenida(i)?AV:k);const at=(x,y)=>x<0||y<0||x>=W||y>=H?-1:kind[y*W+x];
  // (LOS PORTONES CON CAMINO AL MONTE —engine/monte.js, 2026-11-26—: la casilla del muro es calle, como en el 3D, y la salida lleva sus paseos)
- const exits=monte?salidasMonte(plan):[];for(const e of exits)for(const [cx,cy] of e.cells)kind[cy*W+cx]=e.avenida?AV:0;
- return {W,H,at,kind,road:(x,y)=>{const k=at(x,y);return k===0||k===1;},exits};}
+ const RM=monte?redMonte(plan):null,exits=RM?.salidas||[];for(const e of exits)for(const [cx,cy] of e.cells)kind[cy*W+cx]=e.avenida?AV:0;
+ return {W,H,at,kind,road:(x,y)=>{const k=at(x,y);return k===0||k===1;},exits,circuitos:RM?.circuitos||[],largoMonte:RM?.largo||0};}
 
-export function crearTrafico(roads,{seed=1,density=1,cantidad=null,plan=null,S=6,hacer=cajaDe,soltar=null,tipo=tipoAlAzar,paseos=null,conLineas=true,lineas=null}={}){
+export function crearTrafico(roads,{seed=1,density=1,cantidad=null,plan=null,S=6,hacer=cajaDe,soltar=null,tipo=tipoAlAzar,paseos=null,conLineas=true,lineas=null,vecinos=null}={}){
  const tipoAlAzar=tipo;
  let cebrasFn=null,cebrasTodas=[];// (las cebras —engine/peatones.js setCebras—: las que hay que respetar ahora, y todas)
  const {W,H,road}=roads,r=rng(seed*31+7);
@@ -102,7 +102,7 @@ export function crearTrafico(roads,{seed=1,density=1,cantidad=null,plan=null,S=6
  // (¿sale ahora al monte? no más de `paseos` afuera a la vez, y nadie en los primeros metros del camino: los de afuera no se reservan
  // casillas —van por un trazo—, se ceden el paso en los cruces del monte y se siguen a la vista)
  const PASEOS=paseos??6,porton=new Map(exitList.flatMap((e,i)=>e.paseos?e.cells.map(c=>[c[0]+','+c[1],i]):[]));
- function saleAhora(ei){const e=exitList[ei];if(!e.paseos)return true;const af=vehicles.filter(v=>v.route?.some(g=>g.paseo));if(af.length>=PASEOS)return false;const p=e.paseos[0].pts[0];return !af.some(w=>Math.hypot(w.x-p[0],w.z-p[2])<28);}
+ function saleAhora(ei){const e=exitList[ei];if(!e.paseos)return true;const af=vehicles.filter(v=>!v.residente&&v.route?.some(g=>g.paseo));if(af.length>=PASEOS)return false;const p=e.paseos[0].pts[0];return !af.some(w=>Math.hypot(w.x-p[0],w.z-p[2])<28);}
 
  // ---------- Vehículos ----------
  // Cada uno lleva su ruta como una lista de tramos (una casilla cada uno, con su dirección de entrada y de salida) que
@@ -187,6 +187,7 @@ export function crearTrafico(roads,{seed=1,density=1,cantidad=null,plan=null,S=6
  // Los tramos que siguen a la trompa: uno, o todos los del cruce más la salida.
  function nextSegs(v){
   const g=v.route[v.route.length-1],cx=g.cx+g.dout[0],cy=g.cy+g.dout[1];
+  if(g.circuito)return [vueltaDe(g.circuito)];// (un vecino del monte: otra vuelta del mismo circuito)
   const ei=exitAt.get(cx+','+cy);if(ei!=null&&!g.exc&&exitList[ei].paseos&&g.dout[0]===exitList[ei].dir[0]&&g.dout[1]===exitList[ei].dir[1]){const e=exitList[ei],P=e.paseos[Math.floor(r()*e.paseos.length)],d=e.dir,de=[-d[0],-d[1]];
    // (EL PASEO POR EL MONTE: sale por su carril, da la vuelta —el trazo de monte.js— y vuelve a entrar por la casilla de la otra mano)
    const vuelta=e.cells.find(c=>allows(c[0],c[1],de[0],de[1])&&!allows(c[0],c[1],d[0],d[1]))||e.cells.find(c=>allows(c[0],c[1],de[0],de[1]))||[g.cx,g.cy],oe=sano(vuelta[0],vuelta[1],de,laneOff(vuelta[0],vuelta[1],de)??0);
@@ -269,13 +270,25 @@ export function crearTrafico(roads,{seed=1,density=1,cantidad=null,plan=null,S=6
   // Con los modelos cargados, de vez en cuando pasa una patrulla.
   const type=tipoAlAzar(r),m=hacer(type,r),v={...m,type,id:vehicles.length};
   if(type==='bus'&&LN.lineas.length)v.linea={k:vehicles.filter(q=>q.linea).length%LN.lineas.length,j:0,t:0,paradas:0};
-  if(!place(v)){soltar?.(m);continue;}
+ if(!place(v)){soltar?.(m);continue;}
   vehicles.push(v);
  }
+ // LOS VECINOS DEL MONTE (engine/monte.js redMonte, 2026-11-26, Miguel: «quiero que el tráfico se vea en todo, también en las carreteras de las
+ // colinas»): carros que viven en el monte y no bajan a la ciudad. Cada uno anda un circuito —una vuelta cerrada por los caminos— y al
+ // terminarla empieza otra igual; como los que salen de la ciudad, se ceden el paso en los cruces y se siguen a la vista (no reservan
+ // casillas). Uno cada PASEO.vecino m de camino; arrancan repartidos, a no menos de 12 m de otro. Sin buses: los buses son de las líneas.
+ const circuitos=roads.circuitos||[];
+ function vueltaDe(C){if(!C.nodos3)C.nodos3=[-1,0,1].flatMap(k=>C.nodos.map(z=>({...z,s0:z.s0+k*C.L,s1:z.s1+k*C.L,a0:z.a0+k*C.L,a1:z.a1+k*C.L})));
+  return {cx:-999,cy:-999,din:[0,1],dout:[0,1],cells:[],offIn:0,offOut:0,exc:{pts:C.pts,cum:C.cum},len:C.L,paseo:{nodos:C.nodos3},circuito:C};}
+ function ponerEnMonte(v,lejos=null,cual=null){if(!circuitos.length)return false;for(let n=0;n<60;n++){const C=circuitos[cual!=null&&n<30?cual%circuitos.length:Math.floor(r()*circuitos.length)];/* (de a uno por circuito, en orden: así cada vuelta tiene al menos un carro) */if(C.L<v.len+4)continue;const g=vueltaDe(C),s=v.len/2+.01+r()*(C.L-v.len-1),p={len:v.len,route:[g],s};posar(p);
+   if(vehicles.some(w=>w!==v&&w.route&&Math.hypot(w.x-p.x,w.z-p.z)<12))continue;if(lejos&&Math.hypot(p.x-lejos.x,p.z-lejos.z)<45)continue;
+   if(v.route)for(const h of v.route)drop(h.cells,v.id);Object.assign(v,{route:[g],s,speed:0,pending:null,wait:0,jam:0,quietoP:0,rojo:null,enLinea:null});posar(v);return true;}return false;}
+ {const nV=circuitos.length?(vecinos??Math.round((roads.largoMonte||0)/PASEO.vecino)):0;let hechos=0;
+  for(let n=0;n<nV*3&&hechos<nV;n++){let type=tipoAlAzar(r);if(type==='bus')type='car';const m=hacer(type,r),v={...m,type,id:vehicles.length,residente:true};if(!ponerEnMonte(v,null,hechos)){soltar?.(m);continue;}vehicles.push(v);hechos++;}}
 
  function pointAt(v,u){
   let acc=0;for(let i=0;i<v.route.length;i++){const g=v.route[i];if(u<=acc+g.len||i===v.route.length-1){
-   if(g.exc){const {pts,cum}=g.exc,uu=Math.max(0,Math.min(g.len,u-acc));let j=1;while(j<pts.length-1&&cum[j]<uu)j++;const A=pts[j-1],B=pts[j],t=(uu-cum[j-1])/((cum[j]-cum[j-1])||1);
+   if(g.exc){const {pts,cum}=g.exc,uu=Math.max(0,Math.min(g.len,u-acc));let j=1,hi=pts.length-1;while(j<hi){const m=(j+hi)>>1;if(cum[m]<uu)j=m+1;else hi=m;}/* (búsqueda binaria: las vueltas del monte tienen cientos de puntos) */const A=pts[j-1],B=pts[j],t=(uu-cum[j-1])/((cum[j]-cum[j-1])||1);
     return {x:A[0]+(B[0]-A[0])*t,y:A[1]+(B[1]-A[1])*t,z:A[2]+(B[2]-A[2])*t,yaw:Math.atan2(B[0]-A[0],B[2]-A[2]),g};}
    // (el paso por un cruce, de una sola curva —trazoDe—: las casillas del grupo, y lo que el arco toma de la de antes y de la de salida)
    {const w=u-acc,G=g.grupo;let T=null,qq=0;if(G?.c){T=G;qq=G.usaA+g.gu+Math.max(0,Math.min(g.len,w));}
@@ -358,7 +371,7 @@ export function crearTrafico(roads,{seed=1,density=1,cantidad=null,plan=null,S=6
    if(blocked&&!v.rojo&&v.speed<.2){if((v.wait+=dt)>6){v.pending=null;v.wait=0;}if(deadlock())v.jam+=dt;else v.jam=0;}else{v.wait=0;v.jam=0;}// (esperar el verde no es un tranque)
    // Si igual se arma un anillo trancado, el que lleva mucho esperando se va y reaparece en otra calle, lejos del
    // jugador.
-   if(v.jam>8||v.quietoP>40){v.quietoP=0;const keep=v.route;for(const g of keep)drop(g.cells,v.id);if(!place(v,player||{x:-1e9,z:-1e9})){v.route=keep;for(const g of keep)take(g.cells,v.id);v.jam=0;}continue;}
+   if(v.jam>8||v.quietoP>40){v.quietoP=0;if(v.residente){ponerEnMonte(v,player||{x:-1e9,z:-1e9});continue;}const keep=v.route;for(const g of keep)drop(g.cells,v.id);if(!place(v,player||{x:-1e9,z:-1e9})){v.route=keep;for(const g of keep)take(g.cells,v.id);v.jam=0;}continue;}
    // Velocidad: hasta el final de lo reservado, la gente (y el jugador) de adelante, y más despacio en las curvas.
    // (lo que limita, cada cosa a su distancia —objetivo: lo que deja llegar a ella frenando—: el final de lo reservado, la
    // línea de pare en rojo, cada curva por delante a su velocidad de giro, la entrada a un cruce sin semáforo y el paseo)
@@ -369,13 +382,13 @@ export function crearTrafico(roads,{seed=1,density=1,cantidad=null,plan=null,S=6
     prevJ=!g.exc&&axis(g.cx,g.cy)==='j';acc+=g.len;}}
    // (LAS CEBRAS —engine/peatones.js, 2026-11-26—: una pedida u ocupada se respeta como una línea de pare, si da la frenada; si no, ya se
    // comprometió y el peatón espera a que pase)
-   if(cebrasFn){const B=cebrasFn();if(B.length){const dC=distanciaA(v,B,reach+3);if(dC<Infinity&&dC>v.speed*v.speed/(2*TRANSITO.frena.maxima)-.3)lim.push({d:dC-1,v:0,cebra:true});}}
+   if(cebrasFn&&!v._enP){const B=cebrasFn();if(B.length){const dC=distanciaA(v,B,reach+3);if(dC<Infinity&&dC>v.speed*v.speed/(2*TRANSITO.frena.maxima)-.3)lim.push({d:dC-1,v:0,cebra:true});}}
    // (2026-11-26: «no pararse encima de una cebra» —esperar antes si lo reservado no alcanza para pasarla— se probó y se sacó: el que estaba
    // adentro de un cruce esperaba lugar para la cebra de salida con el cruce tomado, y la ciudad se trancaba en 3 minutos, aun sin peatones)
    // (EN EL MONTE —2026-11-26—: antes de un cruce cede a quien ya está adentro o llega antes —el más cerca; si empatan, el de menor id—)
-   if(v._enP){const fv=v._pf,bv=v._pb;for(const z of v._pz){if(z.radio&&z.a1>bv&&z.a0<fv+40)lim.push({d:z.a0-fv,v:curva(z.radio)});/* (cada curva del monte, a su velocidad) */if(z.s1<bv||z.s0>fv+16||fv>=z.s0)continue;const dv=z.s0-fv;let cede=false;
+   v.cede=false;if(v._enP){const fv=v._pf,bv=v._pb;for(const z of v._pz){if(z.radio&&z.a1>bv&&z.a0<fv+40)lim.push({d:z.a0-fv,v:curva(z.radio)});/* (cada curva del monte, a su velocidad) */if(z.s1<bv||z.s0>fv+16||fv>=z.s0)continue;const dv=z.s0-fv;let cede=false;
      for(const w of fuera){if(w===v)continue;for(const zz of w._pz){if(zz.id!==z.id)continue;if(w._pf>zz.s0&&w._pb<zz.s1){cede=true;break;}const dw=zz.s0-w._pf;if(dw>=0&&dw<16&&(dw<dv-.01||Math.abs(dw-dv)<=.01&&w.id<v.id)){cede=true;break;}}if(cede)break;}
-     if(cede)lim.push({d:dv-.5,v:0});}}
+     if(cede){lim.push({d:dv-.5,v:0});v.cede=true;}}}
    // (EL PARADERO: el bus para con su centro en él, espera LINEAS.espera s y sigue al que viene; si se lo pasó, también)
    v.enParada=false;if(v.linea){const P=proximo(v);let acc=0,pos=null;for(const g of v.route){if(!g.exc&&g.cx===P.cx&&g.cy===P.cy&&g.din[0]===P.d[0]&&g.din[1]===P.d[1]){pos=acc+g.len/2;break;}acc+=g.len;}
     if(pos!=null){const d=pos-v.s;if(d<-2){v.linea.j=(v.linea.j+1)%LN.lineas[v.linea.k].paraderos.length;v.linea.t=0;}else{lim.push({d:Math.max(0,d),v:0,parada:true});
@@ -386,7 +399,7 @@ export function crearTrafico(roads,{seed=1,density=1,cantidad=null,plan=null,S=6
    const here=pointAt(v,v.s),fx=Math.sin(here.yaw),fz=Math.cos(here.yaw);
    const look=(ox,oz,half,w2)=>{const rx=ox-v.x,rz=oz-v.z,along=rx*fx+rz*fz;if(along<=0||along>18)return;if(Math.abs(rx*fz-rz*fx)>v.wid/2+w2)return;const g=along-v.len/2-half;target=Math.min(target,g<1.2?0:v.vmax*(g-1.2)/9);};
    for(const p of people)look(p.x,p.z,.3,.55);if(player)look(player.x,player.z,.35,.6);
-   if(v._enP)for(const w of fuera)if(w!==v)look(w.x,w.z,w.len/2,1);/* (en el monte se siguen a la vista) */
+   if(v._enP)for(const w of fuera)if(w!==v&&!(w.cede&&Math.cos(w.yaw-v.yaw)<.7))look(w.x,w.z,w.len/2,1);/* (no frena por uno que le está cediendo el paso desde otra calle —esperando a la entrada del cruce—: se esperaban los dos, 2026-11-26) *//* (en el monte se siguen a la vista) */
    v.speed=paso(v.speed,target,dt);v.quietoP=v._enP&&v.speed<.2?(v.quietoP||0)+dt:0;
    v.s=Math.min(v.s+v.speed*dt,end-v.len/2);
    // Soltar lo que la cola ya dejó atrás.

@@ -21,7 +21,7 @@ import {crearPeatones,PEATON} from '../engine/peatones.js';
 const route=useRoute(),seed=Math.max(1,Number(route.query.ciudad)||1),team=Math.max(2,Number(route.query.jugadores)||3),S=6;
 const host=ref(null),estado=ref('Armando la mesa…');
 const cantidad=ref(Math.max(4,Math.min(600,Number(route.query.vehiculos)||60))),cantPeatones=ref(Math.max(0,Math.min(600,Number(route.query.peatones)??150))||150),rapidez=ref(1),pausa=ref(false),verReservas=ref(false);
-const cifras=reactive({lineas:0,paraderos:0,paradas:0,monte:0,n:0,vel:0,detenidos:0,choques:0,choquesAhora:0,reloj:0,ms:0,luzH:'',luzV:'',np:0,cruzando:0,esperando:0,cruces:0,atropellos:0});
+const cifras=reactive({vecinos:0,lineas:0,paraderos:0,paradas:0,monte:0,n:0,vel:0,detenidos:0,choques:0,choquesAhora:0,reloj:0,ms:0,luzH:'',luzV:'',np:0,cruzando:0,esperando:0,cruces:0,atropellos:0});
 const COLOR={car:'#c9ccd1',taxi:'#f6c90e',cop:'#2a57d6',moto:'#e0503a',bus:'#3e8f4f'},FRENO=new THREE.Color('#ff2a1a');
 let renderer,scene,cam,controls,bp,roads,T=null,P=null,mallas={},luces=null,reservas=null,frame=0,ro=null,acum=0,cilindros=null,cebrasM=null;
 
@@ -78,7 +78,7 @@ function pintarReservas(){const {W,H}=roads,N=W*H,own=T.owner;if(!reservas){rese
 let ultimo=0,velAcum=0,detAcum=0,muestras=0;
 function bucle(t=0){frame=requestAnimationFrame(bucle);const dt=Math.min(.1,(t-ultimo)/1000||0);ultimo=t;
  if(T&&!pausa.value){const t0=performance.now();acum+=dt*rapidez.value;let pasos=0;while(acum>=1/30&&pasos<40){const antes=P?P.peatones.map(p=>p.cruzando):[];P?.update(1/30);T.update(1/30,{people:P?.peatones||[]});if(P){P.peatones.forEach((p,i)=>{if(p.cruzando>=0&&antes[i]<0)cifras.cruces++;});contarAtropellos();}acum-=1/30;pasos++;contarChoques();}cifras.ms=(performance.now()-t0)/Math.max(1,pasos);
-  let v=0,d=0;for(const x of T.vehicles){v+=x.speed;if(x.speed<.2)d++;}velAcum=velAcum*.97+v/T.vehicles.length*.03;detAcum=detAcum*.97+d/T.vehicles.length*.03;cifras.vel=velAcum*3.6;cifras.detenidos=detAcum*100;cifras.reloj=T.reloj;cifras.monte=T.vehicles.filter(x=>x._enP).length;cifras.paradas=T.vehicles.reduce((a,x)=>a+(x.linea?.paradas||0),0);}
+  let v=0,d=0;for(const x of T.vehicles){v+=x.speed;if(x.speed<.2)d++;}velAcum=velAcum*.97+v/T.vehicles.length*.03;detAcum=detAcum*.97+d/T.vehicles.length*.03;cifras.vel=velAcum*3.6;cifras.detenidos=detAcum*100;cifras.reloj=T.reloj;cifras.monte=T.vehicles.filter(x=>x._enP).length;cifras.vecinos=T.vehicles.filter(x=>x.residente).length;cifras.paradas=T.vehicles.reduce((a,x)=>a+(x.linea?.paradas||0),0);}
  if(T)dibujar();controls?.update();renderer.render(scene,cam);}
 function medir(){const w=host.value.clientWidth,h=host.value.clientHeight;renderer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();}
 watch([cantidad,cantPeatones],()=>{if(bp)iniciar();});
@@ -104,7 +104,7 @@ onBeforeUnmount(()=>{cancelAnimationFrame(frame);ro?.disconnect();controls?.disp
   <div ref="host" class="lienzo"></div>
   <aside class="panel">
    <h1>La mesa del tráfico</h1>
-   <p class="sub">El tráfico del juego, en cajas: carros grises, taxis amarillos, patrullas azules y cada bus del color de su línea, como sus paraderos (los discos en el andén); rojizos cuando frenan. Los que llegan a un portón salen a dar una vuelta por los caminos del monte y vuelven a entrar. Los peatones, cilindros: blancos andando por el andén, naranjas esperando en el borde, celestes cruzando. Cruzan sólo por las cebras —con semáforo, con el rojo de los carros; sin él, cuando nadie viene sin poder frenar— y los carros paran antes de una cebra pedida u ocupada.</p>
+   <p class="sub">El tráfico del juego, en cajas: carros grises, taxis amarillos, patrullas azules y cada bus del color de su línea, como sus paraderos (los discos en el andén); rojizos cuando frenan. En el monte andan sus vecinos, que no bajan, y los de la ciudad que llegan a un portón salen a dar una vuelta y vuelven a entrar. Los peatones, cilindros: blancos andando por el andén, naranjas esperando en el borde, celestes cruzando. Cruzan sólo por las cebras —con semáforo, con el rojo de los carros; sin él, cuando nadie viene sin poder frenar— y los carros paran antes de una cebra pedida u ocupada.</p>
    <p v-if="estado" class="estado">{{ estado }}</p>
    <label>Vehículos <b>{{ cantidad }}</b><input type="range" min="4" max="400" step="4" v-model.number="cantidad"></label>
    <label>Peatones <b>{{ cantPeatones }}</b><input type="range" min="0" max="400" step="10" v-model.number="cantPeatones"></label>
@@ -114,7 +114,7 @@ onBeforeUnmount(()=>{cancelAnimationFrame(frame);ro?.disconnect();controls?.disp
    <ul class="leyenda">
     <li><b>{{ cifras.n }}</b> vehículos · velocidad media <b>{{ cifras.vel.toFixed(1) }} km/h</b></li>
     <li>detenidos <b>{{ cifras.detenidos.toFixed(0) }} %</b></li>
-    <li>por el monte <b>{{ cifras.monte }}</b></li>
+    <li>por el monte <b>{{ cifras.monte }}</b> ({{ cifras.vecinos }} vecinos y {{ cifras.monte-cifras.vecinos }} de la ciudad de paseo)</li>
     <li><b>{{ cifras.lineas }}</b> líneas de bus · <b>{{ cifras.paraderos }}</b> paraderos · <b>{{ cifras.paradas }}</b> paradas hechas</li>
     <li>semáforos: este–oeste <b :class="cifras.luzH">{{ cifras.luzH }}</b> · norte–sur <b :class="cifras.luzV">{{ cifras.luzV }}</b></li>
     <li><b>{{ cifras.np }}</b> peatones · <i class="pt c"></i>{{ cifras.cruzando }} cruzando · <i class="pt e"></i>{{ cifras.esperando }} esperando · {{ cifras.cruces }} cruces</li>
