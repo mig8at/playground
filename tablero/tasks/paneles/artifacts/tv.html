@@ -26,6 +26,10 @@ html, body { margin: 0; height: 100%; background: var(--wall); color: var(--ink)
    medidas cuando corre el script; el script sólo lee el tamaño que quedó. */
 .screen { position: relative; overflow: hidden; background: #000; box-shadow: 0 0 0 1px #000;
   width: max(320px, min(calc(100vw - 120px), calc((100vh - 200px) * 16 / 9))); aspect-ratio: 16 / 9 }
+/* Pixel no es un TV: es la pared de 6×6 paneles (2:1), con un perfil de aluminio fino en vez del marco del televisor */
+.tv.panels { padding: clamp(4px, .45vw, 8px); border-radius: 3px; background: #2a2c31; box-shadow: 0 0 0 1px #111, 0 22px 44px -18px rgba(0,0,0,.5) }
+.tv.panels::after { display: none }
+.tv.panels .screen { width: max(320px, min(calc(100vw - 120px), calc((100vh - 200px) * 2))); aspect-ratio: 2 / 1 }
 .screen:fullscreen { width: 100vw; height: 100vh; aspect-ratio: auto }
 .stage[hidden], .screen canvas[hidden] { display: none !important }
 .screen canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated }
@@ -141,7 +145,7 @@ html, body { margin: 0; height: 100%; background: var(--wall); color: var(--ink)
 .stage.papel .burst { opacity: .35 }
 </style></head><body>
 <header class="bar">
-  <h1>Paneles <small>TV de 55" · 121,8 × 68,5 cm</small></h1>
+  <h1>Paneles <small id="dims">TV de 55" · 121,8 × 68,5 cm</small></h1>
   <div class="styles" role="group" aria-label="Estilo">
     <button type="button" data-style="pixel">Pixel</button>
     <button type="button" data-style="moderno">Moderno</button>
@@ -349,10 +353,11 @@ html, body { margin: 0; height: 100%; background: var(--wall); color: var(--ink)
   const ARROW = ["...x...", "..xxx..", ".xxxxx.", "xxxxxxx", "..xxx..", "..xxx..", "..xxx.."];
   const owl = (b, x, y, k, blink) => art(b, OWL, x, y, k, { o: C.teal, w: C.white, k: blink ? C.white : [10,10,12], y: C.amber });
 
-  // ── LA PANTALLA EN EL TELEVISOR: 384×216 LEDs (16:9). En 4K cada LED son 10×10 px de la TV; en Full HD, 5×5. ──
+  // ── EL ESTILO PIXEL: una pared de paneles LED de 384×192 (6×6 paneles P4 de 64×32). ──
   // Una idea por escena, con aire: margen de 16 LEDs, una cifra protagonista y, como mucho, una línea de apoyo y un
   // gráfico. Arriba sólo la marca y la hora; abajo, los puntos que dicen en qué escena vamos.
-  const GW = 384, GH = 216, X0 = 16, XR = GW - 16;
+  // 384×192 = 6×6 paneles P4 de 64×32 (1,54 × 0,77 m), casi el tamaño del TV de 55"
+  const GW = 384, GH = 192, X0 = 16, XR = GW - 16;
   const LAV = C.bLav, DIM = [26, 26, 34];
   const cxw = (s, k) => Math.floor((GW - tw(s, k)) / 2);
   const rxw = (s, k) => XR - tw(s, k);
@@ -656,7 +661,7 @@ html, body { margin: 0; height: 100%; background: var(--wall); color: var(--ink)
       const d = new Date(), hm = String(d.getHours()).padStart(2, "0") + (d.getSeconds() % 2 ? ":" : " ") + String(d.getMinutes()).padStart(2, "0");
       text(G, hm, GW - 16 - tw(hm, 1), 12, 1, C.gray);
       const n = order.length, x0 = (GW - (n * 10 - 6)) >> 1, p = Math.min(1, t / (S.dur || 9));
-      order.forEach((si, k) => { rect(G, x0 + k * 10, 198, 4, 4, k === scene ? mul(LAV, 0.35) : DIM); if (k === scene) { const h = Math.max(1, Math.round(4 * p)); rect(G, x0 + k * 10, 202 - h, 4, h, LAV); } });
+      order.forEach((si, k) => { rect(G, x0 + k * 10, 185, 4, 4, k === scene ? mul(LAV, 0.35) : DIM); if (k === scene) { const h = Math.max(1, Math.round(4 * p)); rect(G, x0 + k * 10, 189 - h, 4, h, LAV); } });
     }
     for (let i = 0, j = 0; i < GW * GH; i++, j += 3) {
       const r = G.d[j], g = G.d[j + 1], b = G.d[j + 2], o = i * 4, lit = r | g | b;
@@ -673,6 +678,10 @@ html, body { margin: 0; height: 100%; background: var(--wall); color: var(--ink)
       ctx.drawImage(small, offX, offY, W, H);
       ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1; ctx.filter = "none";
     }
+    // las costuras: donde termina cada panel de 64×32
+    ctx.fillStyle = "rgba(120,128,140,.30)";
+    for (let x = 64; x < GW; x += 64) ctx.fillRect(Math.round(offX + x * pitch) - 1, offY, 2, H);
+    for (let y = 32; y < GH; y += 32) ctx.fillRect(offX, Math.round(offY + y * pitch) - 1, W, 2);
   }
 
   // ── MODERNO y PAPEL: la escena en HTML ──
@@ -702,6 +711,8 @@ html, body { margin: 0; height: 100%; background: var(--wall); color: var(--ink)
     try { localStorage.setItem("paneles.estilo", style); } catch {}
     document.querySelectorAll(".styles button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.style === style)));
     cv.hidden = style !== "pixel"; stage.hidden = style === "pixel";
+    tv.classList.toggle("panels", style === "pixel");
+    document.getElementById("dims").textContent = style === "pixel" ? "36 paneles LED P4 (6 × 6) · 153,6 × 76,8 cm · 384 × 192 LEDs" : 'TV de 55" · 121,8 × 68,5 cm';
     mounted = ""; start = performance.now(); pausedAt = start; mount();
   }
 
