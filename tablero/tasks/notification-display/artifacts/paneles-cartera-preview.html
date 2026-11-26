@@ -35,7 +35,7 @@ p { margin:0; max-width:72ch } .lead { color:var(--muted) }
   <header style="display:flex;flex-direction:column;gap:12px">
     <span class="eyebrow">Tarea #141 · Pantalla de notificaciones · propuesta</span>
     <h1>Paneles de cartera, del mejor al último</h1>
-    <p class="lead">Los 13 mensajes nuevos que salen de lo que aprendimos sobre la cartera CreditopX, los vouchers y el revenue, dibujados en la opción 3 (12 paneles, 384 × 64 px) con el mismo motor del tablero. Todavía no están en el tablero.</p>
+    <p class="lead">Los 12 mensajes nuevos que salen de lo que aprendimos sobre la cartera CreditopX, los vouchers y el revenue, dibujados en la opción 3 (12 paneles, 384 × 64 px) con el mismo motor del tablero. Todavía no están en el tablero.</p>
     <p class="lead">Van con la cadencia con que el negocio mira la cartera en la Weekly CT: <b>al corte</b> la mora, <b>por mes</b> el recaudo y lo recuperado, y <b>por trimestre</b> las metas. Lo diario queda sólo para las alertas técnicas: con cortes fijos, la mora sube sola días después de cada corte, y comparar «hoy contra ayer» mostraría ese vaivén y no si la cartera mejora.</p>
     <p class="legend"><span><b>Todas las cifras son de ejemplo</b>: ninguna está medida en producción.</span><span>Sólo cifras agregadas, sin nombres de clientes.</span><span>Cada uno se repite cada 8 s.</span></p>
   </header>
@@ -383,14 +383,15 @@ p { margin:0; max-width:72ch } .lead { color:var(--muted) }
         const r1 = "AYER PAGARON A TIEMPO", r2 = Math.round(91 * ease((t - 0.8) / 1)) + "%";
         text(b, r1, rx(b, r1, 1), 20, 1, C.gray); text(b, r2, rx(b, r2, 3), 31, 3, C.green);
       } },
-    { rank: 11, id: "no-rate", group: "Atención", label: "Desembolsado sin comisión", cadence: "mes",
-      why: "Volumen que no deja revenue porque la pareja comercio–entidad no tiene tasa cargada. Ojo: muchas tienen 0 % por acuerdo; sólo cuentan las «sin tasa».",
-      src: "forecast: los montos marcados «sin tasa»",
+    { rank: 11, id: "no-rate", group: "Atención", label: "Comisión por revisar", cadence: "mes",
+      why: "Lo desembolsado en parejas comercio–entidad que no dejan comisión: sin tasa cargada o con tasa 0. No está claro si una tasa 0 es un acuerdo o una tasa que no se subió, así que el panel no lo afirma: lo marca para revisar.",
+      src: "forecast: los montos «sin tasa» y las parejas con tasa 0 (lender_rates y revenue_lenders)",
       draw(b, t) {
-        attnHead(b, "chartDown", "DESEMBOLSADO SIN TASA · NOV", null, t);
+        attnHead(b, "chartDown", "COMISION POR REVISAR · NOV", null, t);
         text(b, "$" + Math.round(186 * ease((t - 0.3) / 1.2)) + " M", 2, 17, 3, C.yellow);
-        text(b, "EN 9 PAREJAS COMERCIO-ENTIDAD", 2, 44, 1, C.gray);
-        text(b, "NO DEJA REVENUE", 2, 54, 1, mul(C.red, ease((t - 1.3) / 0.5)));
+        const r = [["SIN TASA CARGADA", "9 PAREJAS"], ["CON TASA 0", "38 PAREJAS"]];
+        r.forEach(([a1, a2], i) => { const y = 17 + i * 12, al = ease((t - 0.6 - i * 0.2) / 0.5); text(b, a1, 200, y, 1, mul(C.white, al)); text(b, a2, rx(b, a2, 1), y, 1, mul(C.yellow, al)); });
+        text(b, "ACUERDO, O FALTA CARGARLA", 2, 52, 1, mul(C.bLav, ease((t - 1.3) / 0.5)));
       } },
     { rank: 12, id: "interest-subsidy", group: "Negocio", label: "Subsidio de intereses", cadence: "mes",
       why: "Lo que CreditOp le pagó a las entidades por el interés de las primeras cuotas. Es un costo, no un ingreso: hay que decidir si va en la pared.",
@@ -400,18 +401,6 @@ p { margin:0; max-width:72ch } .lead { color:var(--muted) }
         text(b, "$" + Math.round(12 * ease(t / 1.2)) + " M", 2, 16, 3, C.white);
         text(b, "LO PONE CREDITOP:", 2, 44, 1, C.gray);
         text(b, "0% DE INTERES EN LAS 3 PRIMERAS CUOTAS", 2, 54, 1, mul(C.bLav, ease((t - 1) / 0.5)));
-      } },
-    { rank: 13, id: "kam-goals", group: "Negocio", label: "Cumplimiento por KAM", cadence: "trimestre",
-      why: "Cada gerente de cuenta contra su meta del trimestre, con el semáforo de forecast. Es sensible (su comisión variable depende de eso): lo dejaría fuera de la pared salvo que lo pidan.",
-      src: "forecast: metas por comercio y KAM",
-      draw(b, t) {
-        head(b, "KAM · CUMPLIMIENTO Q4", C.hNeg, "META 100%", C.gray, t);
-        [["KAM 1", 1.04], ["KAM 2", 0.88], ["KAM 3", 0.71]].forEach(([n, f], i) => {
-          const y = 17 + i * 14, c = f >= 0.95 ? C.green : f >= 0.75 ? C.yellow : C.red;
-          text(b, n, 2, y, 1, C.white);
-          bar(b, 50, y, 270, 6, Math.min(1, f) * ease((t - 0.3 - i * 0.2) / 0.8), c, t);
-          const s = Math.round(f * 100 * ease((t - 0.3 - i * 0.2) / 0.8)) + "%"; text(b, s, rx(b, s, 1), y, 1, c);
-        });
       } },
   ];
   const list = document.getElementById("list");

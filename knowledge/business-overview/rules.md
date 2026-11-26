@@ -128,7 +128,7 @@ CreditOp **no presta ni cobra intereses para sí**. Su ingreso por comercio y me
 - **SaaS**: la cuota mensual fija que paga el comercio por usar la plataforma.
 - **Comisión del agregador**: lo que le paga la entidad externa (`response_type` 0, 1 y 4) por lo que desembolsó
   en ese comercio, `max(0, desembolsado − base mínima) × tasa`, por pareja comercio–entidad. Muchas parejas tienen
-  tasa 0.
+  tasa 0, y no está confirmado si son acuerdos sin comisión o tasas que no se cargaron.
 - **Comisión CreditopX (CTX)**: lo desembolsado con las entidades CreditopX del comercio × su tasa CTX.
 
 Lo que se mide es el **desembolso** (`user_requests.disbursed_at`), no el estado 11. Los intereses, la mora y el

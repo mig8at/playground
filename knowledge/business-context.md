@@ -59,7 +59,8 @@ El ingreso de un comercio en un mes es la suma de tres componentes:
 - **La base mínima** existe en pocos acuerdos del agregador: la comisión se cobra sólo sobre lo que pase de
   esa base, cada mes. El ejemplo de la planilla: Dentix con Welli.
 - **Mucho volumen no es mucho ingreso.** En la planilla del agregador de oct-2026, 38 de 65 parejas tienen
-  tasa 0 % (acuerdos sin comisión, no tasas que falten); las demás van de 0,5 % a 5 %, casi todas en 1 % o
+  tasa 0 % — **sin confirmar** si son acuerdos sin comisión o tasas que no se cargaron (ver «Pendiente de preguntar»
+  abajo); las demás van de 0,5 % a 5 %, casi todas en 1 % o
   1,5 %. Las tasas CTX por comercio van de 0 % a 6 %, casi todas en 1 % o 3 % (Motai, 6 %).
 - **Las metas de los KAM son de MONTO desembolsado** (agregador y CTX por separado) y de revenue (SaaS +
   agregador + CTX). Sin meta puesta, la de partida es el promedio real de los 3 meses cerrados anteriores.
