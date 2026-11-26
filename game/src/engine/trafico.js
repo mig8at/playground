@@ -51,7 +51,9 @@ export function crearTrafico(roads,{seed=1,density=1,cantidad=null,plan=null,S=6
   segs.push({ax,cells,a,b,dead:!isJ(a)||!isJ(b)});
  }
  const open=(x,y)=>drive(x,y)&&!(segOf[y*W+x]>=0&&segs[segOf[y*W+x]].dead);
- function allows(x,y,dx,dy){return open(x,y)&&GC.sentido(x,y,dx,dy);}
+ // (2026-11-26, validar-peatones: en una casilla de calle o de avenida —'h', 'v'— sólo se avanza a lo largo de su eje: antes se podía
+ // salir de un cruce de costado sobre una avenida, seguir así y doblar contra el edificio, con el carril encima del andén)
+ function allows(x,y,dx,dy){if(!open(x,y)||!GC.sentido(x,y,dx,dy))return false;const ax=axis(x,y);return !(ax==='h'&&dy!==0||ax==='v'&&dx!==0);}
  // Los cruces: grupos de casillas de cruce (para armar el camino por dentro).
  const jid=new Int32Array(W*H).fill(-1),clusters=[];
  for(let i=0;i<W*H;i++){const x=i%W,y=(i-x)/W;if(jid[i]>=0||!drive(x,y)||axis(x,y)!=='j')continue;const q=[i];jid[i]=clusters.length;for(let h=0;h<q.length;h++){const k=q[h],kx=k%W,ky=(k-kx)/W;for(const [ddx,ddy] of DIRS){const nx=kx+ddx,ny=ky+ddy;if(drive(nx,ny)&&axis(nx,ny)==='j'&&jid[ny*W+nx]<0){jid[ny*W+nx]=clusters.length;q.push(ny*W+nx);}}}clusters.push(q);}
@@ -66,7 +68,9 @@ export function crearTrafico(roads,{seed=1,density=1,cantidad=null,plan=null,S=6
   const okCell=(nx,ny)=>!(big&&lane(nx,ny));
   if(!big&&exitAt.has((x+dx)+','+(y+dy)))return [dx,dy]; // sale de la ciudad: sigue a la avenida de afuera
   const ax=axis(x,y),straight=open(x+dx,y+dy)&&okCell(x+dx,y+dy)&&(allows(x+dx,y+dy,dx,dy)||axis(x+dx,y+dy)==='j');
-  if((ax==='h'||ax==='v'||prevJunction)&&straight)return [dx,dy];
+  // (2026-11-26, validar-peatones: también en la fila del medio de una avenida —'x'— sigue derecho si puede; antes podía doblar ahí, de
+  // costado, y al terminar la curva quedaba con el carril del lado equivocado, encima del andén)
+  if((ax==='h'||ax==='v'||ax==='x'||prevJunction)&&straight)return [dx,dy];
   const opts=[];for(const o of DIRS){if(o[0]===-dx&&o[1]===-dy)continue;const nx=x+o[0],ny=y+o[1];if(open(nx,ny)&&okCell(nx,ny)&&(allows(nx,ny,o[0],o[1])||axis(nx,ny)==='j'))opts.push(o);}
   if(opts.length){const w=opts.map(o=>o[0]===dx&&o[1]===dy?3:1),tot=w.reduce((a,b)=>a+b,0);let p=r()*tot;for(let i=0;i<opts.length;i++){p-=w[i];if(p<=0)return opts[i];}return opts[0];}
   for(const o of DIRS)if(!(o[0]===-dx&&o[1]===-dy)&&open(x+o[0],y+o[1]))return o;
@@ -155,7 +159,9 @@ export function crearTrafico(roads,{seed=1,density=1,cantidad=null,plan=null,S=6
  // por la casilla de adentro de la curva —la de atrás de la entrada y al lado de la salida—, que no tenía reservada: ahí pisaba a otro o se
  // subía a la vereda. Al doblar, la reserva también —entera, con sus dos carriles— y, si no es calle, no dobla ahí)
  const esquina=g=>{if(g.exc||(g.din[0]===g.dout[0]&&g.din[1]===g.dout[1])||(g.din[0]===-g.dout[0]&&g.din[1]===-g.dout[1]))return null;return [g.cx-g.din[0]+g.dout[0],g.cy-g.din[1]+g.dout[1]];};
- const esquinaLibre=g=>{const e=esquina(g);return !e||drive(e[0],e[1]);};
+ // (y no dobla donde la curva es cerrada —un cruce chico—: la cola barría el andén y pisaba a la gente —validar-peatones—; dobla en los cruces
+ // grandes, de avenida con avenida, donde hay lugar)
+ const esquinaLibre=g=>{const e=esquina(g);if(!e)return true;if(!drive(e[0],e[1]))return false;const id=jid[g.cy*W+g.cx];return id<0||clusters[id].length>=9;};
  const conEsquina=g=>{const e=esquina(g);if(e&&drive(e[0],e[1])){const k=e[1]*W+e[0];g.cells=[...g.cells,k,k+N,k+2*N];}return g;};
  // Poner un vehículo en una calle: una casilla al azar con su sentido, y la ruta que cubre el cuerpo, toda libre.
  // far: lejos de ese punto (para reaparecer sin que el jugador lo vea).
@@ -212,7 +218,7 @@ export function crearTrafico(roads,{seed=1,density=1,cantidad=null,plan=null,S=6
   for(const v of vehicles){
    // Reservar por delante lo que haría falta para frenar con la cómoda, más la línea de pare y un margen (así ve el
    // semáforo antes de tener que frenar).
-   const reach=v.speed*v.speed/(2*TRANSITO.frena.comoda)+TRANSITO.linea+2;v.rojo=null;
+   const reach=v.speed*v.speed/(2*TRANSITO.frena.comoda)+TRANSITO.linea+2;v.rojo=null;v.enLinea=null;
    // (un cruce con semáforo ya reservado —se reserva de lejos— se vuelve a mirar hasta la línea de pare: si se puso en rojo,
    // o en amarillo y puede parar, suelta el cruce y lo que sigue y se para en la línea; con amarillo y sin poder parar se
    // compromete —v.cruza— y ya no lo mira más)
@@ -236,7 +242,9 @@ export function crearTrafico(roads,{seed=1,density=1,cantidad=null,plan=null,S=6
      // (ya sobre la cebra y en rojo: espera el verde en el borde del cruce —si le da la frenada—)
      if(dLinea<=-.5&&L.luz==='rojo'&&v.speed*v.speed/(2*TRANSITO.frena.maxima)<=end-(v.s+v.len/2)){v.rojo={linea:end};blocked=true;break;}
      if(L.luz==='amarillo')v.cruza=j.cx+','+j.cy;}
-    if(!more.every(g=>free(g.cells,v.id))){blocked=true;break;}
+    // (esperando para entrar a un cruce —sin semáforo, o con verde y el cruce ocupado—: se para en la línea de pare, antes de la cebra, si
+    // todavía no la pasó; antes paraba en el borde del cruce, con el cuerpo encima de la cebra, y la gente no podía cruzar —validar-peatones—)
+    if(!more.every(g=>free(g.cells,v.id))){if(j&&!j.exc&&axis(j.cx,j.cy)==='j'&&end-(v.s+v.len/2)-TRANSITO.linea>-.5)v.enLinea=end-TRANSITO.linea;/* (su propia marca, no la del rojo: la del rojo apaga la detección de tranques y la ciudad se trancaba en 5 minutos) */blocked=true;break;}
     for(const g of more)take(g.cells,v.id);v.route.push(...link(v.route,more));v.pending=null;end+=more.reduce((a,g)=>a+g.len,0);
    }
    // Trabado mucho rato esperando lo mismo: probar otra salida.
@@ -251,12 +259,19 @@ export function crearTrafico(roads,{seed=1,density=1,cantidad=null,plan=null,S=6
    // Velocidad: hasta el final de lo reservado, la gente (y el jugador) de adelante, y más despacio en las curvas.
    // (lo que limita, cada cosa a su distancia —objetivo: lo que deja llegar a ella frenando—: el final de lo reservado, la
    // línea de pare en rojo, cada curva por delante a su velocidad de giro, la entrada a un cruce sin semáforo y el paseo)
-   const front=v.s+v.len/2,room=end-front,cola=v.s-v.len*.36,lim=[{d:room-.4,v:0}];if(v.rojo)lim.push({d:v.rojo.linea-front-.3,v:0});
+   const front=v.s+v.len/2,room=end-front,cola=v.s-v.len*.36,lim=[{d:room-.4,v:0}];if(v.rojo)lim.push({d:v.rojo.linea-front-.3,v:0});if(v.enLinea!=null)lim.push({d:v.enLinea-front-.3,v:0});
    {let acc=0,prevJ=false;for(const g of v.route){const d=acc-front;if(acc+g.len>cola){// (mientras la curva esté bajo el cuerpo —hasta las ruedas de atrás—, a su velocidad)
      if(g.exc)lim.push({d,v:5.5});else if(isTurn(g))lim.push({d,v:curva(g.radio??S/2)});
      const enJ=!g.exc&&axis(g.cx,g.cy)==='j';if(enJ&&!prevJ&&!semaforo(g.cx,g.cy)&&d>-.5&&acc+g.len>front)lim.push({d,v:TRANSITO.ceda});}
     prevJ=!g.exc&&axis(g.cx,g.cy)==='j';acc+=g.len;}}
+   // (LAS CEBRAS —engine/peatones.js, 2026-11-26—: una pedida u ocupada se respeta como una línea de pare, si da la frenada; si no, ya se
+   // comprometió y el peatón espera a que pase)
+   if(cebrasFn){const B=cebrasFn();if(B.length){const dC=distanciaA(v,B,reach+3);if(dC<Infinity&&dC>v.speed*v.speed/(2*TRANSITO.frena.maxima)-.3)lim.push({d:dC-1,v:0,cebra:true});}}
+   // (2026-11-26: «no pararse encima de una cebra» —esperar antes si lo reservado no alcanza para pasarla— se probó y se sacó: el que estaba
+   // adentro de un cruce esperaba lugar para la cebra de salida con el cruce tomado, y la ciudad se trancaba en 3 minutos, aun sin peatones)
    let target=objetivo(v.speed,v.vmax,lim,dt);
+   // (por qué va lento o parado —para medir—: el límite más bajo)
+   {let mi=null,mv=Infinity;for(const l of lim){const w=Math.sqrt(Math.max(0,l.v*l.v+2*TRANSITO.frena.comoda*Math.max(0,l.d)));if(w<mv){mv=w;mi=l;}}v.motivo=!mi||mv>=v.vmax?'libre':mi===lim[0]?(v.waitIds?.length?'reserva':'fin de lo reservado'):mi.cebra?'cebra':v.rojo&&mi.d===v.rojo.linea-(v.s+v.len/2)-.3?'linea':mi.v>0?'curva o cruce':'otro';}
    const here=pointAt(v,v.s),fx=Math.sin(here.yaw),fz=Math.cos(here.yaw);
    const look=(ox,oz,half,w2)=>{const rx=ox-v.x,rz=oz-v.z,along=rx*fx+rz*fz;if(along<=0||along>18)return;if(Math.abs(rx*fz-rz*fx)>v.wid/2+w2)return;const g=along-v.len/2-half;target=Math.min(target,g<1.2?0:v.vmax*(g-1.2)/9);};
    for(const p of people)look(p.x,p.z,.3,.55);if(player)look(player.x,player.z,.35,.6);
@@ -273,6 +288,16 @@ export function crearTrafico(roads,{seed=1,density=1,cantidad=null,plan=null,S=6
    v.pitch=fr.y!=null||bk.y!=null?-Math.atan2((fr.y||0)-(bk.y||0),v.len*.72):0;v.frenando=target<v.speed-.3||v.speed<.3;
   }
  }
+ // (cuánto le falta a la trompa, por su camino, para entrar a uno de esos rectángulos —hasta `alcance` m; Infinity si no llega o si ya
+ // está adentro: comprometido—; el ancho del vehículo cuenta)
+ function distanciaA(v,rects,alcance){const front=v.s+v.len/2,m=v.wid/2+.2,pf=pointAt(v,front);
+  // (cebra por cebra: la que ya tiene la trompa encima —comprometido— no cuenta, pero las demás sí; antes, con la trompa sobre una,
+  // dejaba de ver la que tenía delante —validar-peatones—)
+  const vivas=rects.filter(r=>!(pf.x>r.x0&&pf.x<r.x1&&pf.z>r.z0&&pf.z<r.z1));if(!vivas.length)return Infinity;
+  for(let d=.5;d<=alcance;d+=.5){const p=pointAt(v,front+d);if(vivas.some(r=>p.x>r.x0-m&&p.x<r.x1+m&&p.z>r.z0-m&&p.z<r.z1+m))return d;}return Infinity;}
+ let cebrasFn=null,cebrasTodas=[];const setCebras=(fn,todas=[])=>{cebrasFn=fn;cebrasTodas=todas;};
+ // (¿el punto a `d` m adelante de la trompa está sobre alguna cebra —con el medio ancho—?)
+ const enCebra=(v,d)=>{const p=pointAt(v,v.s+v.len/2+d),m=v.wid/2+.2;return cebrasTodas.some(r=>p.x>r.x0-m&&p.x<r.x1+m&&p.z>r.z0-m&&p.z<r.z1+m);};
  const positions=()=>vehicles.map(v=>({x:v.x,z:v.z,yaw:v.yaw,len:v.len,wid:v.wid,type:v.type}));
  // El jugador no atraviesa un vehículo: se mira en el marco del vehículo (a lo largo y de costado).
  function blocks(x,z,rad){for(const v of vehicles){const fx=Math.sin(v.yaw),fz=Math.cos(v.yaw),rx=x-v.x,rz=z-v.z;if(Math.abs(rx*fx+rz*fz)<v.len/2+rad&&Math.abs(rx*fz-rz*fx)<v.wid/2+rad)return true;}return false;}
@@ -282,5 +307,5 @@ export function crearTrafico(roads,{seed=1,density=1,cantidad=null,plan=null,S=6
    if(ea<=0||el<=0)continue;
    if(el<ea){const d=(lat>=0?1:-1)*(el+.02);x+=fz*d;z+=-fx*d;}else{const d=(al>=0?1:-1)*(ea+.02);x+=fx*d;z+=fz*d;}}
   return {x,z};}
- return {vehicles,update,positions,blocks,pushOut,place,pointAt,semaforo,axis,allows,open,owner,segs,clusters,jid,get reloj(){return reloj;},luz:eje=>luz(reloj,eje),excPath,exitList};
+ return {vehicles,update,positions,blocks,pushOut,place,pointAt,distanciaA,setCebras,semaforo,axis,allows,open,owner,segs,clusters,jid,get reloj(){return reloj;},luz:eje=>luz(reloj,eje),excPath,exitList};
 }

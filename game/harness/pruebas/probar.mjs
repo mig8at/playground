@@ -30,6 +30,7 @@ const NIVELES=[
   {n:'terrazas',f:'validar-terrazas.mjs',a:[N,S0],fallas:F,res:/^terrazas/},
   {n:'tráfico',f:'validar-trafico.mjs',a:[N,S0],fallas:F,res:/^tráfico/},
   {n:'tránsito',f:'validar-transito.mjs',a:[N,S0],fallas:F,res:/^tránsito ·/},
+  {n:'peatones',f:'validar-peatones.mjs',a:[N,S0,60,150,RAP?120:300],fallas:F,res:/^peatones ·/},// (2026-11-26: los peatones con el tráfico —engine/peatones.js—: atropellos, cruces en verde de los carros, fuera de la cebra, choques)
   {n:'flota',f:'validar-flota.mjs',a:[N,S0,100,RAP?120:300],fallas:F,res:/^flota ·/},// (2026-11-26: el tráfico del motor —engine/trafico.js— con 100 vehículos: choques, rojos, contravía, fuera de la calle)
   {n:'direcciones',f:'validar-direcciones.mjs',a:[N,S0],fallas:F,res:/^direcciones/},
   {n:'ubicación',f:'validar-ubicacion.mjs',a:[N,S0],fallas:F,res:/^ubicación/}]},
