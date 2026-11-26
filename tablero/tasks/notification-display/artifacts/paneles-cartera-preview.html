@@ -20,6 +20,7 @@ p { margin:0; max-width:72ch } .lead { color:var(--muted) }
 .rank { grid-row:span 3; font:700 2rem var(--font-display); color:var(--accent); line-height:1 }
 .title { display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 12px }
 .tag { font:0.72rem var(--font-mono); padding:2px 8px; border-radius:99px; background:var(--accent-soft); color:var(--accent) }
+.tag.cad { background:transparent; border:1px solid var(--line); color:var(--muted) }
 .tag.crit { background:color-mix(in oklab, var(--crit) 14%, transparent); color:var(--crit) }
 .stage { grid-column:1 / -1; background:var(--wall); border-radius:6px; padding:14px }
 .bezel { background:#050506; padding:6px; border-radius:3px; box-shadow:0 10px 24px rgba(0,0,0,.28) }
@@ -35,6 +36,7 @@ p { margin:0; max-width:72ch } .lead { color:var(--muted) }
     <span class="eyebrow">Tarea #141 · Pantalla de notificaciones · propuesta</span>
     <h1>Paneles de cartera, del mejor al último</h1>
     <p class="lead">Los 13 mensajes nuevos que salen de lo que aprendimos sobre la cartera CreditopX, los vouchers y el revenue, dibujados en la opción 3 (12 paneles, 384 × 64 px) con el mismo motor del tablero. Todavía no están en el tablero.</p>
+    <p class="lead">Van con la cadencia con que el negocio mira la cartera en la Weekly CT: <b>al corte</b> la mora, <b>por mes</b> el recaudo y lo recuperado, y <b>por trimestre</b> las metas. Lo diario queda sólo para las alertas técnicas: con cortes fijos, la mora sube sola días después de cada corte, y comparar «hoy contra ayer» mostraría ese vaivén y no si la cartera mejora.</p>
     <p class="legend"><span><b>Todas las cifras son de ejemplo</b>: ninguna está medida en producción.</span><span>Sólo cifras agregadas, sin nombres de clientes.</span><span>Cada uno se repite cada 8 s.</span></p>
   </header>
   <div id="list" style="display:flex;flex-direction:column;gap:18px"></div>
@@ -237,65 +239,77 @@ p { margin:0; max-width:72ch } .lead { color:var(--muted) }
   const owl = (b, x, y, k, blink) => art(b, OWL, x, y, k, { o: C.teal, w: C.white, k: blink ? C.white : [10,10,12], y: C.amber });
 
   // ── LOS PANELES NUEVOS: cartera, cobranza, vouchers y revenue. Sólo 384×64 (opción 3). Cifras de ejemplo. ──
-  const big = true;
-  ICONS.receipt = ["wwwwwww", "w.....w", "w.www.w", "w.....w", "w.ww..w", "w.....w", "w.w.w.w"];   // tirilla de 7×7, como los íconos de «Atención»
+  // La cartera se mira como la mira el negocio (Weekly CT): al CORTE, el recaudo por MES y el indicador de mora contra su
+  // meta del TRIMESTRE. Las cifras del día quedan sólo para las alertas técnicas.
+  ICONS.receipt = ["wwwwwww", "w.....w", "w.www.w", "w.....w", "w.ww..w", "w.....w", "w.w.w.w"];   // tirilla de 7×7
+  const spark = (b, x, y, w, h, vals, c, t, lo, hi) => {        // una línea de tendencia con sus puntos
+    const n = vals.length, dx = w / (n - 1);
+    vals.forEach((v, i) => {
+      if (t < 0.3 + i * 0.15) return;
+      const px0 = Math.round(x + i * dx), py = Math.round(y + h - (v - lo) / (hi - lo) * h);
+      rect(b, px0 - 1, py - 1, 3, 3, i === n - 1 ? c : mul(c, 0.55));
+      if (i > 0) {
+        const qx = Math.round(x + (i - 1) * dx), qy = Math.round(y + h - (vals[i - 1] - lo) / (hi - lo) * h);
+        for (let s = 0; s <= 1; s += 1 / dx) px(b, qx + (px0 - qx) * s, qy + (py - qy) * s, mul(c, 0.55));
+      }
+    });
+  };
   const NEW = [
-    { rank: 1, id: "revenue-parts", group: "Negocio", label: "Revenue por componente",
-      why: "Reemplaza «Ingresos del mes», que hoy es de ejemplo, por el cálculo real de forecast. Dice de dónde sale la plata de CreditOp: SaaS, comisión del agregador y comisión CTX. Nunca intereses.",
+    { rank: 1, id: "revenue-parts", group: "Negocio", label: "Revenue por componente", cadence: "mes y trimestre",
+      why: "Reemplaza «Ingresos del mes», que hoy es de ejemplo, por el cálculo real de forecast: SaaS, comisión del agregador y comisión CTX, nunca intereses. Lleva el avance del trimestre, que es como se fija la meta de ingreso.",
       src: "forecast (repo compartido): revenue.js, con la base propia y Redash",
       draw(b, t) {
-        head(b, "REVENUE · NOV", C.hNeg, "META $1.450 M", C.gray, t);
-        const tot = 1240 * ease(t / 1.4);
-        text(b, "$" + fmt(tot) + " M", 2, 14, 3, C.green);
-        bar(b, 2, 42, 170, 5, 1240 / 1450 * ease(t / 1.4), C.green, t);
-        text(b, Math.round(86 * ease(t / 1.4)) + "% DE LA META", 2, 52, 1, C.gray);
+        head(b, "REVENUE · NOV", C.hNeg, "Q4 · META $4.200 M", C.gray, t);
+        text(b, "$" + fmt(1240 * ease(t / 1.4)) + " M", 2, 14, 3, C.green);
+        text(b, "MES", 2, 42, 1, C.gray); bar(b, 26, 42, 130, 5, 0.86 * ease(t / 1.4), C.green, t);
+        text(b, Math.round(86 * ease(t / 1.4)) + "%", 162, 42, 1, C.green);
+        text(b, "Q4", 2, 53, 1, C.gray); bar(b, 26, 53, 130, 5, 0.71 * ease((t - 0.3) / 1.4), C.yellow, t);
+        text(b, Math.round(71 * ease((t - 0.3) / 1.4)) + "%", 162, 53, 1, C.yellow);
         const parts = [["SAAS", 420, C.bLav], ["AGREGADOR", 310, C.blue], ["CTX", 510, C.green]];
         const x0 = 200, w = b.w - 2 - x0; let x = x0;
         parts.forEach(([n, v, c], i) => {
-          const ww = Math.round(w * v / 1240 * ease((t - 0.4 - i * 0.2) / 0.6));
-          rect(b, x, 14, ww, 8, c); x += Math.round(w * v / 1240);
+          rect(b, x, 14, Math.round(w * v / 1240 * ease((t - 0.4 - i * 0.2) / 0.6)), 8, c); x += Math.round(w * v / 1240);
           const y = 28 + i * 11; rect(b, x0, y + 1, 5, 5, c);
           text(b, n, x0 + 9, y, 1, mul(C.white, ease((t - 0.6 - i * 0.2) / 0.4)));
           const s = "$" + v + " M"; text(b, s, rx(b, s, 1), y, 1, mul(c, ease((t - 0.6 - i * 0.2) / 0.4)));
         });
       } },
-    { rank: 2, id: "collections-today", group: "Negocio", label: "Recaudo de hoy",
-      why: "La plata que entra cada día en cuotas CreditopX: el pulso de la cartera. Se mueve durante el día y se entiende sin explicación.",
-      src: "creditop_x_payment_register: pagos recibidos del día, separados por canal",
+    { rank: 2, id: "arrears-bands", group: "Atención", label: "Mora por días, al corte", cadence: "al corte",
+      why: "La salud de la cartera como la reporta el negocio: al último corte, con el indicador de cartera mayor a 30 días contra su meta y las franjas que pidieron en un reporte por rangos. «+180» es la «castigada» del reporte del admin: un rótulo, no un estado.",
+      src: "VW_CtopX_Credits_Summary al corte, agrupada como CreditopXRiskController; falta la definición exacta del indicador y su meta",
       draw(b, t) {
-        head(b, "RECAUDO DE HOY", C.hNeg, "+9% VS AYER", C.green, t);
-        const hop = Math.round(Math.abs(Math.sin(t * 3)));
-        art(b, ICONS.bill, 2, 16 - hop, 2, BILL);
-        text(b, "$" + Math.round(84 * ease(t / 1.4)) + " M", 32, 16, 3, C.green);
-        const rows = [["EN LINEA", "312 PAGOS", "$51 M"], ["EN CAJA", "188 PAGOS", "$33 M"]];
-        rows.forEach(([a, n, m], i) => {
-          const y = 16 + i * 14, off = Math.round((1 - ease((t - 0.5 - i * 0.25) / 0.45)) * 200);
-          text(b, a, 200 + off, y, 1, C.white); text(b, n, 262 + off, y, 1, C.gray); text(b, m, rx(b, m, 1) + off, y, 1, C.green);
-        });
-        const v = "✓ 500 VOUCHERS DE PAGO ENVIADOS".replace("✓", "·");
-        text(b, v, 2, 52, 1, mul(C.bLav, ease((t - 1.5) / 0.5)));
-      } },
-    { rank: 3, id: "arrears-bands", group: "Atención", label: "Franjas de mora",
-      why: "La foto de la salud de la cartera, con las mismas franjas que el reporte «Cartera por riesgo» del admin. «Castigada» es más de 180 días: un rótulo del reporte, no un estado.",
-      src: "VW_CtopX_Credits_Summary, agrupada como CreditopXRiskController (los estados especiales van aparte)",
-      draw(b, t) {
-        attnHead(b, "chartDown", "CARTERA EN MORA · POR DIAS", "471 CREDITOS", t);
+        attnHead(b, "chartDown", "MORA POR DIAS · CORTE 16 NOV", null, t);
+        const k = "+30 DIAS 6,1%", m = "META 5%";
+        text(b, m, rx(b, m, 1), 3, 1, mul(C.gray, ease((t - 0.4) / 0.5)));
+        text(b, k, rx(b, m, 1) - 10 - tw(k, 1), 3, 1, mul(C.red, ease((t - 0.4) / 0.5)));
         const bands = [["1-30", 212], ["31-60", 74], ["61-90", 38], ["91-180", 51], ["+180", 96]];
-        const max = 212, cw = 72;
         bands.forEach(([l, n], i) => {
-          const x = 8 + i * cw, h = Math.round(20 * n / max * ease((t - 0.3 - i * 0.12) / 0.6)), c = mix(C.yellow, C.red, i / 4);
+          const x = 8 + i * 72, a = ease((t - 0.3 - i * 0.12) / 0.6), h = Math.round(20 * n / 212 * a), c = mix(C.yellow, C.red, i / 4);
           rect(b, x, 44 - h, 44, h, c);
-          const s = String(Math.round(n * ease((t - 0.3 - i * 0.12) / 0.6)));
-          text(b, s, x + ((44 - tw(s, 1)) >> 1), 44 - h - 9, 1, C.white);
+          const s = String(Math.round(n * a)); text(b, s, x + ((44 - tw(s, 1)) >> 1), 44 - h - 9, 1, C.white);
           text(b, l, x + ((44 - tw(l, 1)) >> 1), 50, 1, i === 4 ? C.red : C.gray);
         });
       } },
-    { rank: 4, id: "servicing-night", group: "Desarrollo", label: "La noche de cartera", critical: true,
-      why: "Si la causación de las 00:30 falla, los pasos que dependen de ella no corren y la cartera amanece sin intereses ni mora del día. Es la alerta que más plata protege.",
+    { rank: 3, id: "collections-month", group: "Negocio", label: "Recaudo del mes", cadence: "mes",
+      why: "La plata que entró en cuotas CreditopX en el mes, contra el mes anterior, y aparte lo recuperado de mora, que es la cifra que se cuenta en la Weekly («150 millones recuperados en el mes»).",
+      src: "creditop_x_payment_register: pagos recibidos del mes, separados por si el crédito estaba en mora",
+      draw(b, t) {
+        head(b, "RECAUDO · NOV", C.hNeg, "+8% VS OCT", C.green, t);
+        const hop = Math.round(Math.abs(Math.sin(t * 3)));
+        art(b, ICONS.bill, 2, 16 - hop, 2, BILL);
+        text(b, "$" + fmt(1920 * ease(t / 1.4)) + " M", 32, 16, 3, C.green);
+        const rows = [["CUOTAS AL DIA", "$1.770 M", C.white], ["RECUPERADO DE MORA", "$150 M", C.yellow]];
+        rows.forEach(([a, m, c], i) => {
+          const y = 18 + i * 14, off = Math.round((1 - ease((t - 0.5 - i * 0.25) / 0.45)) * 200);
+          text(b, a, 220 + off, y, 1, C.gray); text(b, m, rx(b, m, 1) + off, y, 1, c);
+        });
+        text(b, "OCT $1.780 M · 3.920 VOUCHERS DE PAGO", 2, 52, 1, mul(C.bLav, ease((t - 1.5) / 0.5)));
+      } },
+    { rank: 4, id: "servicing-night", group: "Desarrollo", label: "La noche de cartera", cadence: "cada noche", critical: true,
+      why: "Si la causación de las 00:30 falla, los pasos que dependen de ella no corren y la cartera amanece sin intereses ni mora del día. Es técnica y se mira cada día: es la alerta que más plata protege.",
       src: "la corrida nocturna de loan-servicing (Temporal) y creditop_x_log; falta confirmar de dónde se lee el resultado",
       draw(b, t) {
-        const on = (t * 2 | 0) % 2 === 0;
-        if (on) { rect(b, 0, 0, b.w, 1, C.red); rect(b, 0, b.h - 1, b.w, 1, C.red); rect(b, 0, 0, 1, b.h, C.red); rect(b, b.w - 1, 0, 1, b.h, C.red); }
+        if ((t * 2 | 0) % 2 === 0) { rect(b, 0, 0, b.w, 1, C.red); rect(b, 0, b.h - 1, b.w, 1, C.red); rect(b, 0, 0, 1, b.h, C.red); rect(b, b.w - 1, 0, 1, b.h, C.red); }
         art(b, ICONS.siren, 6, 6, 2, { y: C.yellow, r: C.red, w: C.white, k: [60,60,70] });
         text(b, "LA NOCHE DE CARTERA FALLO", 40, 8, 2, C.red);
         const steps = [["COLILLAS", C.green, "OK"], ["CAUSACION", C.red, "ERROR"], ["RETENIDOS", C.gray, "NO CORRIO"], ["BENEFICIOS", C.gray, "NO CORRIO"]];
@@ -305,25 +319,60 @@ p { margin:0; max-width:72ch } .lead { color:var(--muted) }
           if (i < 3) text(b, "→", x + 72, 34, 1, mul(C.gray, a));
         });
       } },
-    { rank: 5, id: "portfolio-now", group: "Negocio", label: "Cartera CreditopX hoy",
-      why: "Cuánta plata está prestada en la calle con CreditopX y qué parte va al día. Es el dato que el equipo menos ve y el que dice si la operación es sana.",
-      src: "VW_CtopX_Credits_Summary: saldo total y estado de cada crédito",
+    { rank: 5, id: "portfolio-close", group: "Negocio", label: "Cartera CreditopX al cierre", cadence: "cierre de mes",
+      why: "Cuánta plata está prestada en la calle con CreditopX al cierre del mes y cómo viene su mora mes a mes. La tendencia dice más que la foto de un día.",
+      src: "VW_CtopX_Credits_Summary al cierre de cada mes",
       draw(b, t) {
-        head(b, "CARTERA CREDITOPX", C.hNeg, "4.812 CREDITOS VIVOS", C.gray, t);
+        head(b, "CARTERA CREDITOPX · CIERRE OCT", C.hNeg, "4.812 CREDITOS", C.gray, t);
         text(b, "$" + fmt(9640 * ease(t / 1.4)) + " M", 2, 14, 3, C.white);
-        text(b, "EN LA CALLE", 2 + tw("$9.640 M", 3) + 8, 28, 1, mul(C.gray, ease((t - 1) / 0.5)));
-        const parts = [[0.82, C.green], [0.15, C.red], [0.03, C.gray]], w = b.w - 4; let x = 2;
-        parts.forEach(([f, c], i) => { const ww = Math.round(w * f * ease((t - 0.5 - i * 0.2) / 0.6)); rect(b, x, 41, ww, 6, c); x += Math.round(w * f); });
-        text(b, "82% AL DIA", 2, 52, 1, C.green);
-        text(b, "15% EN MORA", cx(b, "15% EN MORA", 1), 52, 1, C.red);
-        text(b, "3% ESPECIALES", rx(b, "3% ESPECIALES", 1), 52, 1, C.gray);
+        text(b, "EN LA CALLE", 2, 42, 1, mul(C.gray, ease((t - 1) / 0.5)));
+        text(b, "15% EN MORA", 2, 53, 1, mul(C.red, ease((t - 1.2) / 0.5)));
+        const lbl = "MORA · ULTIMOS 6 MESES"; text(b, lbl, rx(b, lbl, 1), 18, 1, C.gray);
+        spark(b, 220, 30, 158, 20, [18.2, 17.1, 16.8, 15.9, 15.4, 15.0], C.green, t, 14, 19);
+        text(b, "MAY", 216, 54, 1, C.gray); text(b, "OCT", rx(b, "OCT", 1), 54, 1, C.gray);
       } },
-    { rank: 6, id: "paid-off", group: "Negocio", label: "Crédito pagado", event: true,
+    { rank: 6, id: "arrears-by-cut", group: "Atención", label: "Clientes en mora, corte contra corte", cadence: "al corte",
+      why: "Cuántos clientes estaban en mora en el corte anterior y cuántos en este: la cifra que se dijo en la Weekly («de 370 a 222 al corte del día 16»). Compara corte con corte para no leer el vaivén normal de los días de vencimiento.",
+      src: "creditop_x_requests_history: créditos en estado 2 en cada fecha de corte",
+      draw(b, t) {
+        head(b, "CLIENTES EN MORA · CORTE A CORTE", C.hNeg, null, C.gray, t);
+        text(b, "1 NOV", 2, 16, 1, C.gray);
+        text(b, String(Math.round(370 * ease((t - 0.2) / 0.8))), 2, 28, 3, C.red);
+        text(b, "→", 96, 34, 2, mul(C.gray, ease((t - 0.8) / 0.4)));
+        text(b, "16 NOV", 130, 16, 1, C.gray);
+        text(b, String(Math.round(222 * ease((t - 0.9) / 0.8))), 130, 28, 3, C.green);
+        const p = "▼ 40%", pa = ease((t - 1.6) / 0.5);
+        text(b, p, rx(b, p, 3), 26, 3, mul(C.green, pa));
+        text(b, "MENOS CLIENTES EN MORA", rx(b, "MENOS CLIENTES EN MORA", 1), 52, 1, mul(C.gray, pa));
+      } },
+    { rank: 7, id: "paid-off", group: "Negocio", label: "Crédito pagado", cadence: "evento", event: true,
       why: "Evento con sonido cuando un crédito llega a paz y salvo. Celebra el final feliz de la cartera, no sólo la venta.",
       src: "paso de un crédito al estado 3 «Paz y salvo»",
       draw(b, t) { firstOf(b, t, { what: "UN CREDITO MAS EN PAZ Y SALVO", icon: "check", name: "PAGADO", foot: "143 EN NOVIEMBRE" }); } },
-    { rank: 7, id: "due-today", group: "Atención", label: "Vencen hoy",
-      why: "Cuántas cuotas vencen hoy y mañana: es la cobranza que viene. Útil de mañana, antes de los recordatorios de las 10:15.",
+    { rank: 8, id: "vouchers-missing", group: "Desarrollo", label: "Vouchers que no llegaron", cadence: "7 días",
+      why: "Un voucher que no llega no se ve en ningún lado: la autorización y el pago siguen bien. Desde octubre hay tablas que lo dicen.",
+      src: "request_vouchers.notified_at (compra) y payment_vouchers (pago), desde oct-2026",
+      draw(b, t) {
+        attnHead(b, "receipt", "VOUCHERS SIN LLEGAR · 7 DIAS", null, t);
+        [["DE COMPRA", 4, 1902], ["DE PAGO", 11, 3420]].forEach(([n, m, of], i) => {
+          const y = 20 + i * 20, off = Math.round((1 - ease((t - 0.3 - i * 0.25) / 0.45)) * b.w);
+          text(b, n, 2 + off, y, 2, C.white);
+          const s = "DE " + fmt(of); text(b, s, rx(b, s, 1) + off, y + 7, 1, C.gray);
+          const ms = String(m); text(b, ms, rx(b, s, 1) - 10 - tw(ms, 2) + off, y, 2, C.yellow);
+        });
+      } },
+    { rank: 9, id: "unapplied-payments", group: "Desarrollo", label: "Pagos sin aplicar", cadence: "cada día",
+      why: "Plata que Wompi ya cobró y no se imputó a ningún crédito: el cliente pagó y su crédito no lo sabe. Pocos, pero cada uno es un reclamo.",
+      src: "el primer paso de la noche (00:02) y los avisos de creditop_x_log",
+      draw(b, t) {
+        attnHead(b, "hourglass", "PAGOS SIN APLICAR", "HOY", t);
+        text(b, String(Math.round(3 * ease((t - 0.3) / 0.8))), 2, 17, 3, C.yellow);
+        text(b, "$1,2 M COBRADOS", 30, 17, 1, C.white);
+        text(b, "SIN IMPUTAR A UN CREDITO", 30, 29, 1, C.gray);
+        text(b, "SE REINTENTAN A LAS 00:02", 2, 52, 1, mul(C.bLav, ease((t - 1.2) / 0.5)));
+      } },
+    { rank: 10, id: "due-today", group: "Atención", label: "Vencen hoy", cadence: "cada día",
+      why: "Bajó: sirve a quien cobra, no al equipo de la oficina. Cuántas cuotas vencen hoy y mañana, y qué parte se pagó a tiempo ayer.",
       src: "next_payment_date de las filas vigentes de creditop_x_requests_history",
       draw(b, t) {
         attnHead(b, "hourglass", "VENCEN HOY", "MAÑANA 64", t);
@@ -334,41 +383,7 @@ p { margin:0; max-width:72ch } .lead { color:var(--muted) }
         const r1 = "AYER PAGARON A TIEMPO", r2 = Math.round(91 * ease((t - 0.8) / 1)) + "%";
         text(b, r1, rx(b, r1, 1), 20, 1, C.gray); text(b, r2, rx(b, r2, 3), 31, 3, C.green);
       } },
-    { rank: 8, id: "arrears-flow", group: "Atención", label: "Entraron y salieron de mora",
-      why: "El neto del día: cuántos créditos cayeron en mora y cuántos se pusieron al día. Dice si la mora crece o baja, mejor que el total.",
-      src: "los movimientos de creditop_x_requests_history: pasos a 2 y de 2 a 1",
-      draw(b, t) {
-        head(b, "MORA · HOY", C.hNeg, "NETO -7", C.green, t);
-        const a = Math.round(18 * ease((t - 0.3) / 1)), c = Math.round(25 * ease((t - 0.5) / 1));
-        text(b, "▲", 2, 20, 3, C.red); text(b, String(a), 26, 20, 3, C.red);
-        text(b, "ENTRARON", 26, 46, 1, C.gray);
-        text(b, "▼", 200, 20, 3, C.green); text(b, String(c), 224, 20, 3, C.green);
-        text(b, "SE PUSIERON AL DIA", 224, 46, 1, C.gray);
-      } },
-    { rank: 9, id: "vouchers-missing", group: "Desarrollo", label: "Vouchers que no llegaron",
-      why: "Un voucher que no llega no se ve en ningún lado: la autorización y el pago siguen bien. Desde octubre hay tablas que lo dicen.",
-      src: "request_vouchers.notified_at (compra) y payment_vouchers (pago), desde oct-2026",
-      draw(b, t) {
-        attnHead(b, "receipt", "VOUCHERS SIN LLEGAR · 7 DIAS", null, t);
-        const rows = [["DE COMPRA", 4, 1902], ["DE PAGO", 11, 3420]];
-        rows.forEach(([n, m, of], i) => {
-          const y = 20 + i * 20, off = Math.round((1 - ease((t - 0.3 - i * 0.25) / 0.45)) * b.w);
-          text(b, n, 2 + off, y, 2, C.white);
-          const s = "DE " + fmt(of); text(b, s, rx(b, s, 1) + off, y + 7, 1, C.gray);
-          const ms = String(m); text(b, ms, rx(b, s, 1) - 10 - tw(ms, 2) + off, y, 2, C.yellow);
-        });
-      } },
-    { rank: 10, id: "unapplied-payments", group: "Desarrollo", label: "Pagos sin aplicar",
-      why: "Plata que Wompi ya cobró y no se imputó a ningún crédito: el cliente pagó y su crédito no lo sabe. Pocos, pero cada uno es un reclamo.",
-      src: "el primer paso de la noche (00:02) y los avisos de creditop_x_log",
-      draw(b, t) {
-        attnHead(b, "hourglass", "PAGOS SIN APLICAR", "HOY", t);
-        text(b, String(Math.round(3 * ease((t - 0.3) / 0.8))), 2, 17, 3, C.yellow);
-        text(b, "$1,2 M COBRADOS", 30, 17, 1, C.white);
-        text(b, "SIN IMPUTAR A UN CREDITO", 30, 29, 1, C.gray);
-        text(b, "SE REINTENTAN A LAS 00:02", 2, 52, 1, mul(C.bLav, ease((t - 1.2) / 0.5)));
-      } },
-    { rank: 11, id: "no-rate", group: "Atención", label: "Desembolsado sin comisión",
+    { rank: 11, id: "no-rate", group: "Atención", label: "Desembolsado sin comisión", cadence: "mes",
       why: "Volumen que no deja revenue porque la pareja comercio–entidad no tiene tasa cargada. Ojo: muchas tienen 0 % por acuerdo; sólo cuentan las «sin tasa».",
       src: "forecast: los montos marcados «sin tasa»",
       draw(b, t) {
@@ -377,7 +392,7 @@ p { margin:0; max-width:72ch } .lead { color:var(--muted) }
         text(b, "EN 9 PAREJAS COMERCIO-ENTIDAD", 2, 44, 1, C.gray);
         text(b, "NO DEJA REVENUE", 2, 54, 1, mul(C.red, ease((t - 1.3) / 0.5)));
       } },
-    { rank: 12, id: "interest-subsidy", group: "Negocio", label: "Subsidio de intereses",
+    { rank: 12, id: "interest-subsidy", group: "Negocio", label: "Subsidio de intereses", cadence: "mes",
       why: "Lo que CreditOp le pagó a las entidades por el interés de las primeras cuotas. Es un costo, no un ingreso: hay que decidir si va en la pared.",
       src: "movimientos «PAGO INTERESES CREDITOP» (InterestSubsidyStrategy)",
       draw(b, t) {
@@ -386,13 +401,12 @@ p { margin:0; max-width:72ch } .lead { color:var(--muted) }
         text(b, "LO PONE CREDITOP:", 2, 44, 1, C.gray);
         text(b, "0% DE INTERES EN LAS 3 PRIMERAS CUOTAS", 2, 54, 1, mul(C.bLav, ease((t - 1) / 0.5)));
       } },
-    { rank: 13, id: "kam-goals", group: "Negocio", label: "Cumplimiento por KAM",
-      why: "Cada gerente de cuenta contra su meta, con el semáforo de forecast. Es sensible (su comisión variable depende de eso): lo dejaría fuera de la pared salvo que lo pidan.",
+    { rank: 13, id: "kam-goals", group: "Negocio", label: "Cumplimiento por KAM", cadence: "trimestre",
+      why: "Cada gerente de cuenta contra su meta del trimestre, con el semáforo de forecast. Es sensible (su comisión variable depende de eso): lo dejaría fuera de la pared salvo que lo pidan.",
       src: "forecast: metas por comercio y KAM",
       draw(b, t) {
-        head(b, "KAM · CUMPLIMIENTO NOV", C.hNeg, "META 100%", C.gray, t);
-        const rows = [["KAM 1", 1.04], ["KAM 2", 0.88], ["KAM 3", 0.71]];
-        rows.forEach(([n, f], i) => {
+        head(b, "KAM · CUMPLIMIENTO Q4", C.hNeg, "META 100%", C.gray, t);
+        [["KAM 1", 1.04], ["KAM 2", 0.88], ["KAM 3", 0.71]].forEach(([n, f], i) => {
           const y = 17 + i * 14, c = f >= 0.95 ? C.green : f >= 0.75 ? C.yellow : C.red;
           text(b, n, 2, y, 1, C.white);
           bar(b, 50, y, 270, 6, Math.min(1, f) * ease((t - 0.3 - i * 0.2) / 0.8), c, t);
@@ -400,7 +414,6 @@ p { margin:0; max-width:72ch } .lead { color:var(--muted) }
         });
       } },
   ];
-
   const list = document.getElementById("list");
   const DIV = { 1: "Primera prioridad", 6: "Segunda prioridad", 11: "Para pensarlas" };
   const cards = NEW.map((s) => {
@@ -408,7 +421,7 @@ p { margin:0; max-width:72ch } .lead { color:var(--muted) }
     const el = document.createElement("article");
     el.className = "card" + (s.rank <= 3 ? " top3" : "");
     el.innerHTML = `<div class="rank">${s.rank}</div>
-      <div class="title"><h3>${s.label}</h3><span class="tag">${s.group}</span>${s.critical ? '<span class="tag crit">alerta crítica</span>' : ''}${s.event ? '<span class="tag">evento con sonido</span>' : ''}</div>
+      <div class="title"><h3>${s.label}</h3><span class="tag">${s.group}</span><span class="tag cad">${s.cadence}</span>${s.critical ? '<span class="tag crit">alerta crítica</span>' : ''}${s.event ? '<span class="tag">evento con sonido</span>' : ''}</div>
       <p class="why">${s.why}</p><p class="src">Fuente: ${s.src}</p>
       <div class="stage"><div class="bezel"><canvas width="1536" height="256" aria-label="${s.label}, en el tablero de 384 por 64"></canvas></div></div>`;
     list.append(el);
