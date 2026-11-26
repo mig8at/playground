@@ -1,28 +1,152 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Paneles · TV</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,800&family=JetBrains+Mono:wght@400;600&display=swap">
 <style>
-/* La TV: todo negro, la grilla de 384×216 LEDs centrada con un múltiplo entero de píxeles por LED. «M» la muestra en la
-   pared de la oficina, a escala, con las medidas del televisor. */
-:root { --ink: #e6e3da; --mut: #8a87a6; --wall: #dcdfe4; --bezel: #0c0c0e; }
-html, body { margin: 0; height: 100%; background: #000; color: var(--ink); font: 14px/1.5 "JetBrains Mono", ui-monospace, Menlo, monospace; overflow: hidden }
-#stage { position: fixed; inset: 0; display: grid; place-items: center }
-canvas { display: block; image-rendering: pixelated }
-#help { position: fixed; left: 16px; bottom: 16px; background: rgba(12,12,16,.88); border: 1px solid #2a2a34; border-radius: 8px; padding: 12px 14px; transition: opacity .4s; max-width: 92vw }
-#help.off { opacity: 0; pointer-events: none }
-#help b { color: #fff } #help kbd { border: 1px solid #44445a; border-radius: 4px; padding: 0 5px; color: #fff }
-body.wall { background: var(--wall) }
-body.wall #stage { place-items: center }
-#tv { position: relative; background: var(--bezel); padding: 0; border-radius: 4px }
-body.wall #tv { padding: 10px; box-shadow: 0 18px 40px rgba(0,0,0,.35), 0 0 0 1px #000 }
-#caption { display: none; position: fixed; left: 0; right: 0; top: 18px; text-align: center; color: #2b2f38 }
-body.wall #caption { display: block }
-@media (prefers-reduced-motion: reduce) { #help { transition: none } }
+/* La página: una pared blanca y el televisor en el centro, lo más grande que quepa. Arriba, los estilos. */
+:root { --wall: #f6f6f3; --ink: #1d1f24; --mut: #6d7180; --line: #e2e2dc; --acc: #1f6f4f; }
+* { box-sizing: border-box }
+html, body { margin: 0; height: 100%; background: var(--wall); color: var(--ink); font: 14px/1.5 Inter, system-ui, sans-serif }
+.bar { position: fixed; inset: 0 0 auto; height: 64px; display: flex; align-items: center; gap: 24px; padding: 0 28px; border-bottom: 1px solid var(--line); background: rgba(246,246,243,.92); z-index: 5 }
+.bar h1 { font: 600 15px Inter, sans-serif; margin: 0; white-space: nowrap }
+.bar h1 small { color: var(--mut); font-weight: 400; margin-left: 8px }
+.styles { display: flex; gap: 4px; background: #ebebe6; padding: 4px; border-radius: 10px }
+.styles button { font: 500 13.5px Inter, sans-serif; border: 0; background: none; color: var(--mut); padding: 7px 16px; border-radius: 7px; cursor: pointer }
+.styles button[aria-pressed="true"] { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12) }
+.styles button:focus-visible, .nav button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px }
+.nav { margin-left: auto; display: flex; align-items: center; gap: 10px; color: var(--mut); font: 12.5px "JetBrains Mono", monospace }
+.nav button { font: 500 13px Inter, sans-serif; border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 7px; padding: 6px 11px; cursor: pointer }
+.wall { position: fixed; inset: 64px 0 34px; display: grid; place-items: center; background:
+  radial-gradient(ellipse at 50% 35%, #ffffff 0%, var(--wall) 70%) }
+.tv { position: relative; background: #1a1b1f; border-radius: 14px; padding: var(--bez, 14px);
+  box-shadow: 0 0 0 1px #000, 0 30px 60px -20px rgba(0,0,0,.45), 0 12px 24px -12px rgba(0,0,0,.35) }
+.tv::after { content: ""; position: absolute; left: 50%; bottom: calc(var(--bez, 14px) * .35); width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: #2b2b30 }
+.screen { position: relative; overflow: hidden; background: #000; box-shadow: 0 0 0 1px #000 }
+.stage[hidden], .screen canvas[hidden] { display: none !important }
+.screen canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated }
+.stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0 }
+.caption { position: fixed; left: 0; right: 0; bottom: 14px; text-align: center; color: var(--mut); font: 12px "JetBrains Mono", monospace }
+@media (prefers-reduced-motion: reduce) { .stage * { transition: none !important; animation: none !important } }
+
+/* ── LAS ESCENAS EN HTML: estructura común (1920×1080) ── */
+.stage { --pad: 120px; padding: 72px var(--pad) 0; display: flex; flex-direction: column }
+.stage .hdr { display: flex; justify-content: space-between; align-items: baseline; height: 60px }
+.stage .scene { flex: 1; display: flex; flex-direction: column; justify-content: center; padding-bottom: 40px; min-height: 0 }
+.stage .dots { position: absolute; left: 0; right: 0; bottom: 56px; display: flex; justify-content: center; gap: 14px }
+.stage .dots i { width: 12px; height: 12px; border-radius: 50%; background: var(--dim) }
+.stage .dots i.on { background: var(--mut2); box-shadow: 0 0 0 4px var(--dim) }
+.stage .eyebrow { font: var(--eyebrow); letter-spacing: .14em; text-transform: uppercase; color: var(--lav) }
+.stage .center { text-align: center }
+.stage .hero { font: var(--hero); line-height: .95; letter-spacing: -.02em; color: var(--ink2); margin-top: 28px; font-variant-numeric: tabular-nums }
+.stage .big { font: var(--big); line-height: 1; color: var(--ink2); font-variant-numeric: tabular-nums }
+.stage .sub, .stage .foot, .stage .label, .stage .note { font: var(--body); color: var(--mut2) }
+.stage .sub { margin-top: 18px }
+.stage .foot { margin-top: 56px }
+.stage .label { margin-top: 14px }
+.stage .strong { color: var(--ink2) }
+.stage .good { color: var(--good) } .stage .bad { color: var(--bad) } .stage .warn { color: var(--warn) } .stage .pink { color: var(--pink) }
+.stage .delta { font: var(--delta); color: var(--good) }
+.stage .delta.small { font: var(--deltaS); margin-top: 10px }
+.stage .split { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 80px }
+.stage .split.low { margin-top: 70px; align-items: start }
+.stage .right { text-align: right }
+.stage .row { display: flex; justify-content: space-between; align-items: baseline; margin-top: 34px; font: var(--body); color: var(--mut2) }
+.stage .row.top { margin-top: 0 }
+.stage .tag { font: var(--body); padding: 8px 22px; border-radius: 999px; background: var(--chip) }
+.stage .track { position: relative; display: block; height: var(--barh); border-radius: var(--rad); background: var(--dim); overflow: hidden; flex: 1 }
+.stage .track b { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: var(--rad); transition: width 1.4s cubic-bezier(.2,.7,.2,1) }
+.stage.in .track b { width: var(--w) }
+.stage .fill.good { background: var(--good) } .stage .fill.soft { background: var(--soft) } .stage .ghost { background: var(--ghost) }
+.stage .goal { margin-top: 64px } .stage .goal .track { height: calc(var(--barh) * 1.6) }
+.stage .goal u { position: absolute; top: -10px; bottom: -10px; left: var(--x); width: 3px; background: var(--ink2); opacity: .8 }
+.stage .pair { margin-top: 80px; display: grid; gap: 22px }
+.stage .pbar { display: flex; align-items: center; gap: 28px; font: var(--body); color: var(--mut2) }
+.stage .pbar span { width: 110px } .stage .pbar em { font-style: normal; width: 110px; text-align: right; color: var(--ink2) }
+.stage .trio { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; margin-top: 70px }
+.stage .stack { display: flex; height: calc(var(--barh) * 1.6); border-radius: var(--rad); overflow: hidden; margin-top: 70px; background: var(--dim) }
+.stage .stack b { width: 0; transition: width 1.2s cubic-bezier(.2,.7,.2,1) } .stage.in .stack b { width: var(--w) }
+.stage .c-saas { background: var(--lav) } .stage .c-agg { background: var(--blue) } .stage .c-ctx { background: var(--good) }
+.stage .legend { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 48px; gap: 40px }
+.stage .legend div { display: grid; grid-template-columns: 22px auto; column-gap: 16px; align-items: center }
+.stage .legend i { width: 22px; height: 22px; border-radius: 6px } .stage .legend span { font: var(--body); color: var(--mut2) }
+.stage .legend strong { grid-column: 2; font: var(--mid); color: var(--ink2) }
+.stage .bands { display: flex; align-items: flex-end; gap: 26px; height: 420px }
+.stage .bands div { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; width: 96px }
+.stage .bands b { width: 100%; height: 0; border-radius: var(--rad) var(--rad) 0 0; transition: height 1.2s cubic-bezier(.2,.7,.2,1) calc(var(--i) * .1s);
+  background: color-mix(in oklab, var(--warn), var(--bad) calc(var(--i) * 25%)) }
+.stage.in .bands b { height: calc(var(--h) * .78) }
+.stage .bands em { font-style: normal; font: var(--body); color: var(--ink2); margin-bottom: 12px }
+.stage .bands span { font: var(--small); color: var(--mut2); margin-top: 14px }
+.stage .spark { width: 520px; height: 130px; margin-top: 20px; overflow: visible }
+.stage .spark polyline { fill: none; stroke: var(--good); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke }
+.stage .spark circle { fill: var(--good) }
+.stage .ends { display: flex; justify-content: space-between; font: var(--small); color: var(--mut2); margin-top: 10px }
+.stage .funnel { display: flex; align-items: flex-start; justify-content: space-between; margin-top: 70px }
+.stage .station { text-align: center; min-width: 260px } .stage .station.win .big { color: var(--good) }
+.stage .conv { flex: 1; text-align: center; padding-top: 44px; font: var(--body); color: var(--mut2); position: relative }
+.stage .conv::before { content: ""; position: absolute; left: 10%; right: 10%; top: 30px; height: 2px; background: var(--dim) }
+.stage .flow { position: relative; height: 40px; margin-top: 40px; border-radius: 99px; background: var(--dim) }
+.stage .flow i { position: absolute; top: 12px; left: 0; width: 16px; height: 16px; border-radius: 50%; background: var(--ink2); animation: run 3.1s linear infinite; animation-delay: var(--d) }
+@keyframes run { 0% { left: 0; opacity: 0 } 8% { opacity: 1 } 90% { opacity: 1 } 100% { left: calc(var(--stop) - 16px); opacity: 0 } }
+.stage .toplist { display: grid; gap: 44px; margin-top: 56px }
+.stage .toprow { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; gap: 30px }
+.stage .medal { width: 34px; height: 34px; border-radius: 50% } .stage .m0 { background: #e6b53c } .stage .m1 { background: #c8ccd6 } .stage .m2 { background: #c77d3a }
+.stage .nm span { display: block; font: var(--mid); color: var(--ink2); margin-bottom: 14px } .stage .nm .track { max-width: 900px }
+.stage .toprow strong { font: var(--big); color: var(--ink2); font-variant-numeric: tabular-nums } .stage .toprow strong.good { color: var(--good) }
+.stage .attn { display: grid; gap: 64px; margin-top: 56px }
+.stage .attn .line { display: flex; align-items: baseline; gap: 40px; margin-top: 10px }
+
+.stage .event { position: relative; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100% }
+.stage .event .kicker { font: var(--eyebrowL); letter-spacing: .12em; text-transform: uppercase }
+.stage .event .name { font: var(--name); color: var(--ink2); margin-top: 24px; line-height: 1 }
+.stage .event .check { color: var(--good) }
+.stage .event .cheer { font: var(--mid); color: var(--mut2); margin-top: 36px }
+.stage .burst { position: absolute; inset: 0; pointer-events: none; background-image: radial-gradient(var(--good) 3px, transparent 4px), radial-gradient(var(--warn) 3px, transparent 4px), radial-gradient(var(--pink) 3px, transparent 4px);
+  background-size: 210px 190px, 260px 230px, 330px 270px; background-position: 0 0, 60px 90px, 140px 30px; opacity: .55; animation: drift 9s linear infinite }
+@keyframes drift { to { background-position: 0 380px, 60px 550px, 140px 570px } }
+.stage .alert { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; padding: 0 var(--pad); background: var(--bad); animation: blink 1s steps(2) infinite }
+.stage .alert .kicker { font: var(--eyebrowL); letter-spacing: .14em; text-transform: uppercase; color: rgba(255,255,255,.8) }
+.stage .alert .name { font: var(--name); color: #fff; margin-top: 18px } .stage .alert .cheer { font: var(--mid); color: rgba(255,255,255,.85); margin-top: 26px }
+@keyframes blink { 50% { filter: brightness(.82) } }
+.stage .scene > * { opacity: 0; transform: translateY(16px); transition: opacity .5s, transform .6s cubic-bezier(.2,.7,.2,1) }
+.stage.in .scene > * { opacity: 1; transform: none }
+.stage.in .scene > *:nth-child(2) { transition-delay: .08s } .stage.in .scene > *:nth-child(3) { transition-delay: .16s }
+.stage.in .scene > *:nth-child(4) { transition-delay: .24s } .stage.in .scene > *:nth-child(5) { transition-delay: .32s }
+
+/* ── MODERNO: oscuro, limpio, cifras en Space Grotesk ── */
+.stage.moderno { background: #0b0d12; --ink2: #f3f2ee; --mut2: #8d91a3; --lav: #9b99b1; --dim: #1c2029; --soft: #4b4f63; --ghost: rgba(245,196,81,.28);
+  --good: #19d38f; --bad: #ff6b5e; --warn: #f5c451; --pink: #ff8ec2; --blue: #6aa1ff; --chip: #171b23; --barh: 14px; --rad: 7px;
+  --hero: 600 300px/1 "Space Grotesk", sans-serif; --big: 600 150px/1 "Space Grotesk", sans-serif; --mid: 500 52px/1.1 "Space Grotesk", sans-serif;
+  --name: 700 230px/1 "Space Grotesk", sans-serif; --delta: 600 170px/1 "Space Grotesk", sans-serif; --deltaS: 600 54px/1 "Space Grotesk", sans-serif;
+  --eyebrow: 500 34px/1 Inter, sans-serif; --eyebrowL: 600 46px/1 Inter, sans-serif; --body: 400 36px/1.3 Inter, sans-serif; --small: 400 30px/1.2 Inter, sans-serif;
+  --brand: 600 34px/1 "Space Grotesk", sans-serif }
+.stage.moderno .hdr .brand { font: var(--brand); color: var(--good) } .stage.moderno .hdr .clock { font: 500 34px/1 "Space Grotesk", sans-serif; color: var(--mut2) }
+
+/* ── PAPEL: claro y editorial, cifras en Fraunces ── */
+.stage.papel { background: #f3eee4; --ink2: #1d1a16; --mut2: #6f685f; --lav: #8a6d4a; --dim: #e3dccd; --soft: #b9ad98; --ghost: rgba(183,121,31,.25);
+  --good: #13734f; --bad: #b23a2b; --warn: #b7791f; --pink: #b1456f; --blue: #2f5fb5; --chip: #e8e1d2; --barh: 12px; --rad: 2px;
+  --hero: 800 300px/1 Fraunces, serif; --big: 600 150px/1 Fraunces, serif; --mid: 600 52px/1.1 Fraunces, serif;
+  --name: 800 230px/1 Fraunces, serif; --delta: 600 170px/1 Fraunces, serif; --deltaS: 600 54px/1 Fraunces, serif;
+  --eyebrow: 600 30px/1 Inter, sans-serif; --eyebrowL: 600 42px/1 Inter, sans-serif; --body: 400 36px/1.3 Inter, sans-serif; --small: 400 30px/1.2 Inter, sans-serif;
+  --brand: 800 38px/1 Fraunces, serif }
+.stage.papel .hdr { border-bottom: 2px solid var(--ink2); padding-bottom: 18px; height: 78px }
+.stage.papel .hdr .brand { font: var(--brand); color: var(--ink2) } .stage.papel .hdr .clock { font: 500 32px/1 Inter, sans-serif; color: var(--mut2) }
+.stage.papel .hero { font-style: normal } .stage.papel .medal { border-radius: 2px }
+.stage.papel .burst { opacity: .35 }
 </style></head><body>
-<div id="stage"><div id="tv"><canvas id="cv" aria-label="La pantalla de notificaciones en un televisor de 55 pulgadas"></canvas></div></div>
-<div id="caption">TV de 55" · 121,8 × 68,5 cm · 4K · 384 × 216 LEDs de 3,2 mm (10 × 10 px de la TV) · vista a escala en una pared de 4 m</div>
-<div id="help"><b>Paneles · prototipo para TV</b> · cifras de ejemplo salvo ventas, tops y atención (producción, 25-nov)<br>
-<kbd>←</kbd> <kbd>→</kbd> escena · <kbd>espacio</kbd> pausa · <kbd>F</kbd> pantalla completa · <kbd>M</kbd> en la pared · <kbd>A</kbd> alerta · <kbd>?</kbd> ayuda</div>
+<header class="bar">
+  <h1>Paneles <small>TV de 55" · 121,8 × 68,5 cm</small></h1>
+  <div class="styles" role="group" aria-label="Estilo">
+    <button type="button" data-style="pixel">Pixel</button>
+    <button type="button" data-style="moderno">Moderno</button>
+    <button type="button" data-style="papel">Papel</button>
+  </div>
+  <div class="nav"><button type="button" id="prev" aria-label="Escena anterior">←</button><span id="pos"></span><button type="button" id="next" aria-label="Escena siguiente">→</button>
+    <button type="button" id="pause">Pausa</button><button type="button" id="alertBtn">Alerta</button><button type="button" id="full">Pantalla completa</button></div>
+</header>
+<main class="wall"><div class="tv" id="tv"><div class="screen" id="screen"><canvas id="cv"></canvas><div class="stage" id="stage" hidden></div></div></div></main>
+<div class="caption" id="caption">Cifras de ejemplo, salvo ventas de hoy, los tops y atención (producción, 25-nov) · ← → escenas · 1 2 3 estilos · F pantalla completa · A alerta</div>
 <script>
 (() => {
   // --- fuente de 5×7: cada carácter, 7 filas de 5 bits (el bit 4 es la columna izquierda) ---
@@ -399,99 +523,214 @@ body.wall #caption { display: block }
     });
   }
 
-  // ── el estado: escena, rotación y alerta ──
+  // ── LOS ESTILOS QUE NO SON LEDS: las mismas escenas, en HTML a 1920×1080 (lo que da una TV Full HD; en 4K se escala). ──
+  // Una plantilla por escena y dos hojas de estilo (Moderno y Papel) sobre las mismas clases.
+  const num = (v, o = {}) => `<span data-count="${v}"${o.dec ? ` data-dec="${o.dec}"` : ""}${o.pre ? ` data-pre="${o.pre}"` : ""}${o.suf ? ` data-suf="${o.suf}"` : ""}>0</span>`;
+  const T = {
+    today: () => `
+      <div class="eyebrow">Ventas de hoy</div>
+      <div class="split">
+        <div><div class="hero">${num(194)}</div><div class="sub">$692 millones</div></div>
+        <div class="right"><div class="delta up">+48%</div><div class="sub">vs ayer a esta hora</div></div>
+      </div>
+      <div class="pair">
+        <div class="pbar"><span>Hoy</span><i class="track"><b class="fill good" style="--w:100%"></b></i><em>194</em></div>
+        <div class="pbar"><span>Ayer</span><i class="track"><b class="fill soft" style="--w:67.5%"></b></i><em>131</em></div>
+      </div>`,
+    numbers: () => `
+      <div class="eyebrow center">Hoy en números</div>
+      <div class="trio">
+        ${[["Solicitudes", 640, "+8%"], ["Aprobadas", 212, "+5%"], ["Descargas de la app", 1820, "+12%"]].map(([l, v, d]) => `
+          <div><div class="big">${num(v)}</div><div class="label">${l}</div><div class="delta up small">${d}</div></div>`).join("")}
+      </div>
+      <div class="foot center">contra ayer a esta hora</div>`,
+    month: () => `
+      <div class="eyebrow">Desembolsos de noviembre</div>
+      <div class="hero">${num(3700, { pre: "$", suf: " M" })}</div>
+      <div class="sub">de $5.000 M</div>
+      <div class="goal"><i class="track"><b class="ghost" style="--w:89%"></b><b class="fill good" style="--w:74%"></b><u style="--x:83.3%"></u></i></div>
+      <div class="row"><span>A este ritmo cerramos en <strong class="warn">89%</strong></span><span>Hoy deberíamos ir en 83%</span></div>`,
+    revenue: () => `
+      <div class="row top"><div class="eyebrow">Revenue de noviembre</div><div class="tag warn">Q4 · 71% de la meta</div></div>
+      <div class="hero good">${num(1240, { pre: "$", suf: " M" })}</div>
+      <div class="stack"><b style="--w:33.9%" class="c-saas"></b><b style="--w:25%" class="c-agg"></b><b style="--w:41.1%" class="c-ctx"></b></div>
+      <div class="legend">
+        <div><i class="c-saas"></i><span>SaaS</span><strong>$420 M</strong></div>
+        <div><i class="c-agg"></i><span>Agregador</span><strong>$310 M</strong></div>
+        <div><i class="c-ctx"></i><span>CreditopX</span><strong>$510 M</strong></div>
+      </div>`,
+    arrears: () => `
+      <div class="eyebrow">Mora de más de 30 días · corte 16 nov</div>
+      <div class="split">
+        <div><div class="hero bad">${num(6.1, { dec: 1, suf: "%" })}</div><div class="sub">Meta 5%</div></div>
+        <div class="bands">${[["1-30", 212], ["31-60", 74], ["61-90", 38], ["91-180", 51], ["+180", 96]].map(([l, n], i) => `
+          <div><em>${n}</em><b style="--h:${Math.round(100 * n / 212)}%; --i:${i}"></b><span>${l}</span></div>`).join("")}</div>
+      </div>`,
+    collections: () => `
+      <div class="row top"><div class="eyebrow">Recaudo de noviembre</div><div class="tag good">+8% vs octubre</div></div>
+      <div class="hero good">${num(1920, { pre: "$", suf: " M" })}</div>
+      <div class="split low">
+        <div><div class="label">Recuperado de clientes en mora</div><div class="big warn">${num(150, { pre: "$", suf: " M" })}</div></div>
+        <div class="right"><div class="label">Mora, últimos 6 meses</div>
+          <svg class="spark" viewBox="0 0 500 120" preserveAspectRatio="none"><polyline points="0,20 100,46 200,53 300,74 400,86 500,96"/><circle cx="500" cy="96" r="9"/></svg>
+          <div class="ends"><span>may 18,2%</span><span>oct 15,0%</span></div></div>
+      </div>`,
+    live: () => `
+      <div class="eyebrow center">Solicitudes en vivo · hoy</div>
+      <div class="funnel">${[["Entran", 1214], ["Perfil", 516, "43%"], ["Entidad", 390, "76%"], ["Venta", 174, "45%"]].map(([l, n, p], i) => `
+        ${p ? `<div class="conv"><span>${p}</span></div>` : ""}<div class="station${i === 3 ? " win" : ""}"><div class="big">${num(n)}</div><div class="label">${l}</div></div>`).join("")}</div>
+      <div class="flow">${Array.from({ length: 14 }, (_, i) => `<i style="--d:${(i * 0.37) % 3.1}s; --stop:${[22, 48, 74, 100][i % 7 > 4 ? 3 : i % 3]}%"></i>`).join("")}</div>
+      <div class="foot center">cada punto es una solicitud</div>`,
+    "top-merchants": () => top("Comercios que más venden · 2026", [["Sonría", 20594], ["Amoblando Pullman", 9162], ["Credimovil", 3147]]),
+    "top-lenders": () => top("Entidades que más venden · 2026", [["Addi", 13939], ["Welli", 8567], ["Meddipay", 6773]]),
+    "attention-1": () => attn([["Comercios sin solicitudes en 30 días", "73", "de 164 · 16 los usaban el mes anterior", "warn"],
+                               ["Aprobadas que no se desembolsaron", "$218 M", "66 créditos en 30 días", "bad"]]),
+    "attention-2": () => attn([["Entidades asignadas que nadie usa", "82", "de 148 · Banco de Bogotá, en 62 comercios", "warn"],
+                               ["Comercios que vienen frenando", "−70%", "My Tech contra su ritmo de 4 semanas", "bad"]]),
+    "first-sale": () => `<div class="event"><div class="kicker good">Primera venta</div><div class="name">Finandina</div><div class="cheer">¡Vámola!</div><div class="burst"></div></div>`,
+    "paid-off": () => `<div class="event"><div class="kicker good">Un crédito más en paz y salvo</div><div class="name"><span class="check">✓</span> Pagado</div><div class="cheer">143 en noviembre</div><div class="burst"></div></div>`,
+    birthday: () => `<div class="event party"><div class="kicker pink">Feliz cumple</div><div class="name">Pepito</div><div class="cheer">que la pases muy bien</div><div class="burst many"></div></div>`,
+    alert: () => `<div class="alert"><div class="kicker">Alerta</div><div class="name">API caída</div><div class="cheer">errores 5xx 12% · hace 4 min</div></div>`,
+  };
+  function top(title, rows) {
+    return `<div class="eyebrow">${title}</div><div class="toplist">${rows.map(([n, v], i) => `
+      <div class="toprow r${i}"><i class="medal m${i}"></i><div class="nm"><span>${n}</span><i class="track"><b class="fill ${i ? "soft" : "good"}" style="--w:${(100 * v / rows[0][1]).toFixed(1)}%"></b></i></div><strong class="${i ? "" : "good"}">${num(v)}</strong></div>`).join("")}</div>`;
+  }
+  function attn(items) {
+    return `<div class="eyebrow warn">Atención</div><div class="attn">${items.map(([l, v, s, c]) => `
+      <div class="item"><div class="label strong">${l}</div><div class="line"><span class="big ${c}">${v}</span><span class="note">${s}</span></div></div>`).join("")}</div>`;
+  }
+
+  // ── el estado ──
+  const qs = new URLSearchParams(location.search);
+  let style = qs.get("estilo") || (() => { try { return localStorage.getItem("paneles.estilo"); } catch { return null; } })() || "pixel";
+  const order = SCENES.map((s, i) => i).filter(i => !SCENES[i].critical), alertIdx = SCENES.findIndex(s => s.critical);
   let scene = 0, start = performance.now(), paused = false, pausedAt = 0, alertOn = false;
-  const order = SCENES.map((s, i) => i).filter(i => !SCENES[i].critical);
-  const alertIdx = SCENES.findIndex(s => s.critical);
+  const fixed = parseInt(qs.get("s")), frozen = parseFloat(qs.get("t"));
+  if (!isNaN(fixed)) { if (SCENES[fixed]?.critical) alertOn = true; else scene = Math.max(0, order.indexOf(fixed)); }
   const cur = () => alertOn ? alertIdx : order[scene];
   const elapsed = now => ((paused ? pausedAt : now) - start) / 1000;
-  function go(d) { scene = (scene + d + order.length) % order.length; start = performance.now(); pausedAt = start; }
+  function go(d) { alertOn = false; scene = (scene + d + order.length) % order.length; start = performance.now(); pausedAt = start; mount(); }
 
-  // ── la grilla y el dibujo ──
-  const G = makeBuf(GW, GH), M = makeBuf(GW, GH);
-  const small = document.createElement("canvas"); small.width = GW; small.height = GH;
-  const sctx = small.getContext("2d"), img = sctx.createImageData(GW, GH);
-  const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
-  let pitch = 4, mask = null;
+  // ── el televisor, lo más grande que quepa en la pared ──
+  const tv = document.getElementById("tv"), screenEl = document.getElementById("screen"), cv = document.getElementById("cv"), stage = document.getElementById("stage");
+  let SW = 0, SH = 0;
   function layout() {
-    const wall = document.body.classList.contains("wall");
-    // en la pared: una TV de 1,218 m en una pared de 4 m ocupa el 30 % del ancho de la ventana
-    const availW = wall ? window.innerWidth * 0.305 : window.innerWidth, availH = wall ? window.innerHeight * 0.8 : window.innerHeight;
-    const dpr = window.devicePixelRatio || 1;
-    pitch = Math.max(1, Math.floor(Math.min(availW * dpr / GW, availH * dpr / GH)));
-    cv.width = GW * pitch; cv.height = GH * pitch;
-    cv.style.width = cv.width / dpr + "px"; cv.style.height = cv.height / dpr + "px";
-    // la máscara: cada LED es un punto redondo; entre puntos, el negro de la placa
-    mask = document.createElement("canvas"); mask.width = pitch; mask.height = pitch;
-    const mc = mask.getContext("2d");
-    mc.fillStyle = "#050506"; mc.fillRect(0, 0, pitch, pitch);
-    if (pitch >= 3) { mc.globalCompositeOperation = "destination-out"; mc.beginPath(); mc.arc(pitch / 2, pitch / 2, pitch * 0.4, 0, 6.2832); mc.fill(); }
+    const full = document.fullscreenElement === screenEl;
+    const availW = full ? innerWidth : innerWidth - 80, availH = full ? innerHeight : innerHeight - 64 - 96;
+    const bez = full ? 0 : Math.round(Math.min(availW, availH * 16 / 9) * 0.012);
+    SW = Math.floor(Math.min(availW - 2 * bez, (availH - 2 * bez) * 16 / 9)); SH = Math.round(SW * 9 / 16);
+    tv.style.setProperty("--bez", bez + "px");
+    screenEl.style.width = SW + "px"; screenEl.style.height = SH + "px";
+    stage.style.transform = `scale(${SW / 1920})`;
+    const dpr = devicePixelRatio || 1; cv.width = Math.round(SW * dpr); cv.height = Math.round(SH * dpr);
+    makeMask();
   }
-  window.addEventListener("resize", layout); layout();
 
-  function compose(now) {
-    const t = elapsed(now), S = SCENES[cur()];
-    if (!paused && !alertOn && t > (S.dur || 9)) go(1);
-    const tt = Math.max(0, elapsed(now));
-    G.d.fill(0); M.d.fill(0);
-    S.draw(M, tt);
-    const fade = ease(tt / 0.3);
-    for (let i = 0; i < M.d.length; i++) G.d[i] = M.d[i] * fade;
-    // arriba, sólo la marca y la hora, con margen
+  // ── PIXEL: la grilla de LEDs en el lienzo ──
+  const G = makeBuf(GW, GH), M = makeBuf(GW, GH), small = document.createElement("canvas"); small.width = GW; small.height = GH;
+  const sctx = small.getContext("2d"), img = sctx.createImageData(GW, GH), ctx = cv.getContext("2d");
+  let pitch = 4, mask = null, offX = 0, offY = 0;
+  function makeMask() {
+    pitch = Math.min(cv.width / GW, cv.height / GH);
+    offX = Math.round((cv.width - GW * pitch) / 2); offY = Math.round((cv.height - GH * pitch) / 2);
+    // la máscara: la placa negra con un hueco redondo por LED, dibujada una vez a la medida de la pantalla
+    mask = document.createElement("canvas"); mask.width = Math.round(GW * pitch); mask.height = Math.round(GH * pitch);
+    const mc = mask.getContext("2d"); mc.fillStyle = "#050506"; mc.fillRect(0, 0, mask.width, mask.height);
+    if (pitch >= 2.5) {
+      mc.globalCompositeOperation = "destination-out"; mc.beginPath();
+      const r = pitch * 0.4;
+      for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) { const cx = (x + 0.5) * pitch, cy = (y + 0.5) * pitch; mc.moveTo(cx + r, cy); mc.arc(cx, cy, r, 0, 6.2832); }
+      mc.fill();
+    }
+  }
+  function drawPixel(now, t) {
+    const S = SCENES[cur()];
+    G.d.fill(0); M.d.fill(0); S.draw(M, t);
+    const f = ease(t / 0.3); for (let i = 0; i < M.d.length; i++) G.d[i] = M.d[i] * f;
     if (!alertOn) {
       text(G, "CREDITOP", 16, 12, 1, C.bG);
       const d = new Date(), hm = String(d.getHours()).padStart(2, "0") + (d.getSeconds() % 2 ? ":" : " ") + String(d.getMinutes()).padStart(2, "0");
       text(G, hm, GW - 16 - tw(hm, 1), 12, 1, C.gray);
+      const n = order.length, x0 = (GW - (n * 10 - 6)) >> 1, p = Math.min(1, t / (S.dur || 9));
+      order.forEach((si, k) => { rect(G, x0 + k * 10, 198, 4, 4, k === scene ? mul(LAV, 0.35) : DIM); if (k === scene) { const h = Math.max(1, Math.round(4 * p)); rect(G, x0 + k * 10, 202 - h, 4, h, LAV); } });
     }
-    // abajo, un punto por escena: el de ahora se llena a medida que avanza
-    const n = order.length, gap = 10, x0 = (GW - (n * gap - 6)) >> 1;
-    if (!alertOn) order.forEach((si, k) => {
-      const x = x0 + k * gap, on = k === scene;
-      rect(G, x, 198, 4, 4, on ? mul(LAV, 0.35) : DIM);
-      if (on) rect(G, x, 198 + 4 - Math.max(1, Math.round(4 * Math.min(1, t / (S.dur || 9)))), 4, Math.max(1, Math.round(4 * Math.min(1, t / (S.dur || 9)))), LAV);
-    });
-    // al lienzo: la grilla chica, escalada sin suavizar, con la máscara de puntos y un poco de brillo
     for (let i = 0, j = 0; i < GW * GH; i++, j += 3) {
-      const r = G.d[j], g = G.d[j + 1], b = G.d[j + 2], off2 = i * 4;
-      if (r | g | b) { img.data[off2] = r; img.data[off2 + 1] = g; img.data[off2 + 2] = b; }
-      else { img.data[off2] = 18; img.data[off2 + 1] = 18; img.data[off2 + 2] = 22; }   // el LED apagado se ve
-      img.data[off2 + 3] = 255;
+      const r = G.d[j], g = G.d[j + 1], b = G.d[j + 2], o = i * 4, lit = r | g | b;
+      img.data[o] = lit ? r : 18; img.data[o + 1] = lit ? g : 18; img.data[o + 2] = lit ? b : 22; img.data[o + 3] = 255;
     }
     sctx.putImageData(img, 0, 0);
-    ctx.imageSmoothingEnabled = false;
-    ctx.globalCompositeOperation = "source-over"; ctx.filter = "none"; ctx.globalAlpha = 1;
-    ctx.drawImage(small, 0, 0, cv.width, cv.height);
-    if (pitch >= 3) {
-      ctx.fillStyle = ctx.createPattern(mask, "repeat"); ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = "#000"; ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.imageSmoothingEnabled = false; ctx.globalCompositeOperation = "source-over"; ctx.filter = "none"; ctx.globalAlpha = 1;
+    const W = mask.width, H = mask.height;
+    ctx.drawImage(small, offX, offY, W, H);
+    if (pitch >= 2.5) {
+      ctx.drawImage(mask, offX, offY);
       ctx.globalCompositeOperation = "screen"; ctx.globalAlpha = 0.28; ctx.filter = `blur(${pitch * 0.7}px)`;
-      ctx.drawImage(small, 0, 0, cv.width, cv.height);
+      ctx.drawImage(small, offX, offY, W, H);
       ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1; ctx.filter = "none";
     }
   }
-  const frozen = parseFloat(new URLSearchParams(location.search).get("t"));   // ?t=3&s=2 congela (para revisar)
-  const fixed = parseInt(new URLSearchParams(location.search).get("s"));
-  if (!isNaN(fixed)) { if (SCENES[fixed]?.critical) alertOn = true; else scene = order.indexOf(fixed); }
-  if (new URLSearchParams(location.search).has("pared")) document.body.classList.add("wall"), layout();
+
+  // ── MODERNO y PAPEL: la escena en HTML ──
+  let mounted = "";
+  function mount() {
+    const id = SCENES[cur()].id, key = style + ":" + id;
+    if (style === "pixel" || mounted === key) return;
+    mounted = key;
+    const dots = alertOn ? "" : `<div class="dots">${order.map((_, k) => `<i class="${k === scene ? "on" : ""}"></i>`).join("")}</div>`;
+    stage.className = "stage " + style;
+    stage.innerHTML = alertOn ? `<div class="scene">${T.alert()}</div>` :
+      `<div class="hdr"><span class="brand">CreditOp</span><span class="clock" data-clock></span></div><div class="scene">${T[id]()}</div>${dots}`;
+    tickClock();
+    requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.add("in")));
+  }
+  function tickClock() { const el = stage.querySelector("[data-clock]"); if (el) el.textContent = new Date().toLocaleTimeString("es-CO", { hour: "2-digit", minute: "2-digit", hour12: false }); }
+  setInterval(tickClock, 10000);
+  function counts(t) {
+    stage.querySelectorAll("[data-count]").forEach(el => {
+      const v = +el.dataset.count, dec = +(el.dataset.dec || 0), x = v * ease(t / 1.4);
+      el.textContent = (el.dataset.pre || "") + x.toLocaleString("es-CO", { minimumFractionDigits: dec, maximumFractionDigits: dec }) + (el.dataset.suf || "");
+    });
+  }
+
+  function setStyle(s) {
+    style = ["pixel", "moderno", "papel"].includes(s) ? s : "pixel";
+    try { localStorage.setItem("paneles.estilo", style); } catch {}
+    document.querySelectorAll(".styles button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.style === style)));
+    cv.hidden = style !== "pixel"; stage.hidden = style === "pixel";
+    mounted = ""; start = performance.now(); pausedAt = start; mount();
+  }
+
   function frame(now) {
     if (!isNaN(frozen)) { start = now - frozen * 1000; paused = true; pausedAt = now; }
-    compose(now); requestAnimationFrame(frame);
+    const t = Math.max(0, elapsed(now)), S = SCENES[cur()];
+    if (!paused && !alertOn && t > (S.dur || 9)) go(1);
+    document.getElementById("pos").textContent = alertOn ? "alerta" : `${scene + 1} / ${order.length}`;
+    if (style === "pixel") drawPixel(now, t); else { mount(); counts(t); }
+    requestAnimationFrame(frame);
   }
-  requestAnimationFrame(frame);
 
-  // ── el teclado ──
-  const help = document.getElementById("help");
-  let helpTimer = setTimeout(() => help.classList.add("off"), 6000);
-  window.addEventListener("keydown", e => {
+  // ── los controles ──
+  document.querySelectorAll(".styles button").forEach(b => b.addEventListener("click", () => setStyle(b.dataset.style)));
+  document.getElementById("prev").onclick = () => go(-1);
+  document.getElementById("next").onclick = () => go(1);
+  const pauseBtn = document.getElementById("pause");
+  function togglePause() { if (paused) { start += performance.now() - pausedAt; paused = false; } else { paused = true; pausedAt = performance.now(); } pauseBtn.textContent = paused ? "Seguir" : "Pausa"; }
+  pauseBtn.onclick = togglePause;
+  function toggleAlert() { alertOn = !alertOn; start = performance.now(); pausedAt = start; mounted = ""; mount(); }
+  document.getElementById("alertBtn").onclick = toggleAlert;
+  function full() { (document.fullscreenElement ? document.exitFullscreen() : screenEl.requestFullscreen()).catch(() => {}); }
+  document.getElementById("full").onclick = full;
+  addEventListener("keydown", e => {
     const k = e.key.toLowerCase();
-    if (e.key === "ArrowRight") { alertOn = false; go(1); }
-    else if (e.key === "ArrowLeft") { alertOn = false; go(-1); }
-    else if (k === " ") { if (paused) { start += performance.now() - pausedAt; paused = false; } else { paused = true; pausedAt = performance.now(); } e.preventDefault(); }
-    else if (k === "f") { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}); }
-    else if (k === "m") { document.body.classList.toggle("wall"); layout(); }
-    else if (k === "a") { alertOn = !alertOn; start = performance.now(); pausedAt = start; }
-    else if (k === "?") { help.classList.remove("off"); clearTimeout(helpTimer); helpTimer = setTimeout(() => help.classList.add("off"), 6000); }
+    if (e.key === "ArrowRight") go(1); else if (e.key === "ArrowLeft") go(-1);
+    else if (k === " ") { togglePause(); e.preventDefault(); }
+    else if (k === "f") full(); else if (k === "a") toggleAlert();
+    else if (k === "1") setStyle("pixel"); else if (k === "2") setStyle("moderno"); else if (k === "3") setStyle("papel");
   });
-  document.addEventListener("fullscreenchange", layout);
+  addEventListener("resize", layout); document.addEventListener("fullscreenchange", layout);
+  layout(); setStyle(style); requestAnimationFrame(frame);
 })();
 </script>
 </body></html>
