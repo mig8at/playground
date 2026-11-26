@@ -29,7 +29,9 @@ agregado (Ley 1581 de 2012).
 
 ## Dónde se toca
 
-- Por ahora, un prototipo local: `artifacts/tv.html` (una página sola, sin servidor).
+- Por ahora, el prototipo es el artifact **Notificaciones** (https://claude.ai/artifact/3RNviiHScaT3ez4mSEw8qB):
+  las escenas en paneles LED y en TV (Moderno y Demo, el papel en capas). Se trabaja sobre el artifact; para
+  cambiarlo desde otra sesión, se lee con la herramienta de artifacts y se republica en esa misma URL.
 - Después, una herramienta del playground compartido (`Creditop-SAS/playground`, `tools/<nombre>`), detrás del
   login de Google del playground.
 - El tablero LED de referencia y sus escenas: el artifact de la #141
