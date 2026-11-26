@@ -88,7 +88,7 @@ export function dibujarPlano(bp,{kits={},suelo=()=>0}={}){
  const ARBOL=/tree|pine|palm|birch|willow|arbol|pino|palmera/i,setArboles=on=>{for(const b of lotes)if(ARBOL.test(b.modelo||''))for(const m of [...b.meshes,b.cartel].filter(Boolean))m.visible=on;};
  const setCeldas=(celdas,W,H,fuera)=>{for(const b of lotes)b.setCeldas(celdas,W,6,H,fuera);equipo?.setCeldas(celdas,W,H,fuera);};
  // (cada planta, su versión de lejos según dónde está la cámara —nature3d plantBatched setLejos—)
- const setLejos=(x,z)=>{for(const b of lotes)b.setLejos?.(x,z);};
+ const setLejos=(x,z,y)=>{for(const b of lotes)b.setLejos?.(x,z,y);};
  // (2026-10-16, medido en el navegador sin ventana —validar-3d—: todo el equipamiento del mundo iba en una malla por pieza
  // y color —350 mil triángulos también desde adentro de un edificio—; ahora por baldosas de 144 m: la cámara deja afuera
  // las que no mira y la niebla —niebla3d.js— las que quedan detrás de ella)

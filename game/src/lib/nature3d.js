@@ -8,7 +8,7 @@ import {MeshoptSimplifier} from 'three/addons/libs/meshopt_simplifier.module.js'
 await MeshoptSimplifier.ready;
 const ALTO_PLANTA=12;// (m: hasta dónde llega una planta —la palmera—, para el rayo de la oclusión de afuera)
 import {REEMPLAZOS,kitModel} from './objetos3d.js';
-import {detalleConNiebla,umbralDetalle,nivelDetalle} from './niebla-detalle.js';
+import {detalleConNiebla,umbralDetalle,nivelDetalle,PANTALLA,pixelesDe,nivelPorPixeles} from './niebla-detalle.js';
 
 const BASE='/models/Cultivos/';
 // Sus colores, a pleno sol y con sombras, quedan algo oscuros (los troncos casi negros): se aclaran un poco.
@@ -247,7 +247,9 @@ export function plantBatched(kit,name,items,group,{shadow=true}={}){
  const aplicar=i=>{const v=enCelda(items[i])?1:0;if(v===vis[i])return;vis[i]=v;mostrar(i);};
  const setCeldas=(celdas,W,S=6,H=Infinity,fueraFn=null)=>{if(celdas===antes)return;antes=celdas;celdasW=W;celdasH=H;fuera=fueraFn;items.forEach((it,i)=>aplicar(i));};
  // (entera hasta el primer umbral de la niebla; más allá, un paso más liviana en cada umbral —niebla-detalle.js nivelDetalle, con margen—)
- const setLejos=(x,z)=>{items.forEach((it,i)=>{const k=nivelDetalle(Math.hypot(it.x-x,it.z-z),nivel[i],MAXK);
+ // (en el dron —PANTALLA.activa—: por los píxeles que mide la planta, con su alto: el del modelo por su escala, y la distancia en 3D desde `y`)
+ const altoModelo=(()=>{let y0=Infinity,y1=-Infinity;for(const p of m.parts){p.geometry.computeBoundingBox();y0=Math.min(y0,p.geometry.boundingBox.min.y);y1=Math.max(y1,p.geometry.boundingBox.max.y);}return isFinite(y1-y0)?y1-y0:4;})();
+ const setLejos=(x,z,y=null)=>{const porPx=!!PANTALLA.activa&&y!=null;items.forEach((it,i)=>{const k=porPx?Math.max(nivelPorPixeles(pixelesDe(altoModelo*(it.sy??it.s??1),Math.hypot(it.x-x,(it.y||0)-y,it.z-z)),nivel[i],MAXK),nivelDetalle(Math.hypot(it.x-x,it.z-z),0,MAXK)):nivelDetalle(Math.hypot(it.x-x,it.z-z),nivel[i],MAXK);
    if(k!==nivel[i]){const era=enCartel(i);nivel[i]=k;for(const t of todas)t.bm.setGeometryIdAt(t.ids[i],t.gids[k]);if(enCartel(i)!==era)mostrar(i);}});};
  const setVe=fn=>{if(fn===ve)return;ve=fn;items.forEach((it,i)=>aplicar(i));};
  return {setCeldas,setLejos,setVe,n:items.length,meshes:todas.map(t=>t.bm),get cartel(){return cartel?.bm||null;},carteles:()=>cartel?items.filter((it,i)=>vis[i]&&enCartel(i)).length:0};}

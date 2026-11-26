@@ -14,3 +14,17 @@ export function umbralDetalle(k){const N=NIEBLA_DETALLE;if(k<=0)return 0;return 
 // (el nivel para la distancia d, viniendo del nivel `antes`, con margen; hasta `max`)
 export function nivelDetalle(d,antes=0,max=NIEBLA_DETALLE.pasos.length){let k=Math.min(antes,max);
  while(k<max&&d>umbralDetalle(k+1))k++;while(k>0&&d<umbralDetalle(k)*NIEBLA_DETALLE.vuelve)k--;return k;}
+
+// EN EL DRON, POR TAMAÑO EN PANTALLA (2026-11-26, Miguel: «antes el dron»): desde arriba la niebla va tan lejos (de 235 a 1.018 m) que los
+// pasos de la niebla casi nunca entran, y las plantas son la mitad del cuadro. En el dron, el nivel de una planta lo da cuánto mide en la
+// pantalla: entera mientras mide más de PANTALLA.px[0] píxeles de alto, y un paso más liviana bajo cada uno de los otros (el último, el
+// cartel). A pie no se usa —ahí manda la niebla, para que no se vea el cambio al caminar—; ni para los edificios, cuya caja de lejos sí se
+// notaría desde arriba. DemoView lo prende al despegar (detallePorPantalla) y lo apaga al aterrizar (null).
+// (60/30/15: comparado en fotos desde el dron contra todo entero —90/45/22 ya alisaba los árboles de media distancia—)
+export const PANTALLA={px:[60,30,15],vuelve:1.15,activa:null};
+export function detallePorPantalla(op){PANTALLA.activa=op?{alto:op.alto||720,fov:op.fov||72}:null;}
+// (cuántos píxeles de alto mide algo de `h` m a `d` m, con la cámara de PANTALLA.activa)
+export function pixelesDe(h,d){const a=PANTALLA.activa;return a?h*a.alto/(2*Math.tan(a.fov*Math.PI/360)*Math.max(.1,d)):Infinity;}
+// (el nivel por píxeles, viniendo de `antes`, con margen: baja un paso al pasar por debajo de su umbral, y vuelve sólo pasando vuelve × él)
+export function nivelPorPixeles(px,antes=0,max=PANTALLA.px.length){const U=PANTALLA.px;let k=Math.min(antes,max);
+ while(k<max&&px<U[k])k++;while(k>0&&px>U[k-1]*PANTALLA.vuelve)k--;return k;}
