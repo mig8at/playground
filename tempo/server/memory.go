@@ -58,6 +58,7 @@ type Memory struct {
 	soldLenders map[int64]bool // ya tenían una venta antes de la ventana, o se vio una
 	soldAllieds map[int64]bool
 	month       MonthCount
+	board       Board
 
 	events []Event
 	seq    int64
@@ -124,6 +125,35 @@ func (m *Memory) markSold(lenders, allieds []int64) {
 	for _, id := range allieds {
 		m.soldAllieds[id] = true
 	}
+}
+
+// Board: lo que piden los paneles y no sale de la ventana de dos días: los tops del año y la historia por mes. Lo
+// traen sus fuentes a su ritmo; los paneles sólo lo leen.
+type Board struct {
+	Year         int        `json:"year"`
+	TopLenders   []Count    `json:"topLenders"`   // ventas del año por entidad, las 5 primeras
+	TopMerchants []Count    `json:"topMerchants"` // ventas del año por comercio, los 5 primeros
+	Months       []MonthRow `json:"months"`       // toda la historia, mes a mes
+	At           time.Time  `json:"at"`
+}
+
+// MonthRow: un mes de la historia: «2026-10», las solicitudes que entraron y las ventas.
+type MonthRow struct {
+	Month    string `json:"month"`
+	Requests int    `json:"requests"`
+	Sales    int    `json:"sales"`
+}
+
+func (m *Memory) setBoard(f func(b *Board)) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	f(&m.board)
+}
+
+func (m *Memory) boardView() Board {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	return m.board
 }
 
 func (m *Memory) setMonth(c MonthCount) {

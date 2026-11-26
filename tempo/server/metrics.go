@@ -32,6 +32,7 @@ var metricNames = map[string]string{
 	"sales_yesterday":        "ventas de ayer a esta hora",
 	"requests_month":         "solicitudes del mes",
 	"sales_month":            "ventas del mes",
+	"requests_lender_today":  "solicitudes de hoy que eligieron entidad",
 	"sales_amount_today":     "pesos vendidos hoy",
 	"sales_amount_yesterday": "pesos vendidos ayer a esta hora",
 }
@@ -49,6 +50,9 @@ func (m *Memory) metrics(now time.Time) Metrics {
 		c := r.CreatedAt
 		if !c.Before(today) && !c.After(now) {
 			v["requests_today"]++
+			if r.LenderID != 0 {
+				v["requests_lender_today"]++
+			}
 		}
 		if !c.Before(hourAgo) && !c.After(now) {
 			v["requests_last_hour"]++

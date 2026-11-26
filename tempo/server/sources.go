@@ -56,6 +56,8 @@ func sources() []*Source {
 		{ID: "baseline", Title: "Quién ya había vendido", Every: 6 * time.Hour, run: loadBaseline},
 		{ID: "month", Title: "Lo del mes", Every: 10 * time.Minute, run: loadMonth},
 		{ID: "requests", Title: "Solicitudes y ventas", Every: time.Minute, run: loadRequests},
+		{ID: "tops", Title: "Tops del año", Every: 10 * time.Minute, run: loadTops},
+		{ID: "history", Title: "La historia, mes a mes", Every: 6 * time.Hour, run: loadHistory},
 	}
 }
 
@@ -178,4 +180,71 @@ func human(d time.Duration) string {
 		return fmt.Sprintf("%d min", d/time.Minute)
 	}
 	return d.String()
+}
+
+// loadTops: las ventas del año por entidad y por comercio (las 5 primeras de cada una).
+func loadTops(a *app, now time.Time) (int, error) {
+	from := sqlTime(time.Date(now.Year(), 1, 1, 0, 0, 0, 0, a.zone))
+	read := func(q string) ([]Count, error) {
+		rows, err := a.rows(q)
+		if err != nil {
+			return nil, err
+		}
+		out := make([]Count, 0, len(rows))
+		for _, r := range rows {
+			name, _ := r["name"].(string)
+			out = append(out, Count{Name: name, N: int(toInt(r["n"]))})
+		}
+		return out, nil
+	}
+	lenders, err := read(fmt.Sprintf("SELECT COALESCE(l.name, CONCAT('entidad ', ur.lender_id)) AS name, COUNT(*) AS n FROM user_requests ur LEFT JOIN lenders l ON l.id = ur.lender_id WHERE ur.disbursed_at >= '%s' GROUP BY name ORDER BY n DESC LIMIT 5", from))
+	if err != nil {
+		return 0, err
+	}
+	merchants, err := read(fmt.Sprintf("SELECT a.name AS name, COUNT(*) AS n FROM user_requests ur JOIN allieds a ON a.id = ur.allied_id WHERE ur.disbursed_at >= '%s' GROUP BY a.name ORDER BY n DESC LIMIT 5", from))
+	if err != nil {
+		return 0, err
+	}
+	a.mem.setBoard(func(b *Board) { b.Year, b.TopLenders, b.TopMerchants, b.At = now.Year(), lenders, merchants, now })
+	return len(lenders) + len(merchants), nil
+}
+
+// loadHistory: las solicitudes y las ventas de cada mes, desde el primero. Lee la tabla entera (~2 s): por eso va
+// cada 6 horas.
+func loadHistory(a *app, now time.Time) (int, error) {
+	count := func(col string) (map[string]int, error) {
+		rows, err := a.rows(fmt.Sprintf("SELECT DATE_FORMAT(%[1]s, '%%Y-%%m') AS month, COUNT(*) AS n FROM user_requests WHERE %[1]s IS NOT NULL GROUP BY month", col))
+		if err != nil {
+			return nil, err
+		}
+		out := map[string]int{}
+		for _, r := range rows {
+			if m, _ := r["month"].(string); m != "" {
+				out[m] = int(toInt(r["n"]))
+			}
+		}
+		return out, nil
+	}
+	reqs, err := count("created_at")
+	if err != nil {
+		return 0, err
+	}
+	sales, err := count("disbursed_at")
+	if err != nil {
+		return 0, err
+	}
+	keys := map[string]bool{}
+	for k := range reqs {
+		keys[k] = true
+	}
+	for k := range sales {
+		keys[k] = true
+	}
+	months := make([]MonthRow, 0, len(keys))
+	for k := range keys {
+		months = append(months, MonthRow{Month: k, Requests: reqs[k], Sales: sales[k]})
+	}
+	sort.Slice(months, func(i, j int) bool { return months[i].Month < months[j].Month })
+	a.mem.setBoard(func(b *Board) { b.Months = months })
+	return len(months), nil
 }

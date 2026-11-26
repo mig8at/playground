@@ -173,6 +173,8 @@ type State struct {
 	Metrics     Metrics           `json:"metrics"`
 	Rules       []Rule            `json:"rules"`
 	Events      []Event           `json:"events"`
+	Board       Board             `json:"board"`
+	Firsts      []Event           `json:"firsts"` // las primeras ventas de la memoria (no se pierden entre los demás eventos)
 	Kinds       map[string]string `json:"kinds"`
 	MetricNames map[string]string `json:"metricNames"`
 }
@@ -183,7 +185,7 @@ func (a *app) state(n int) State {
 		views = append(views, s.view())
 	}
 	return State{Now: time.Now().In(a.zone), Memory: a.mem.info(), Sources: views, Metrics: a.mem.metrics(time.Now()),
-		Rules: a.rules.all(), Events: a.mem.recentEvents(n, ""), Kinds: ruleKinds, MetricNames: metricNames}
+		Rules: a.rules.all(), Events: a.mem.recentEvents(n, ""), Board: a.mem.boardView(), Firsts: a.mem.recentEvents(20, "first_sale"), Kinds: ruleKinds, MetricNames: metricNames}
 }
 
 func writeJSON(w http.ResponseWriter, code int, v any) {

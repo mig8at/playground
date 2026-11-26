@@ -24,6 +24,7 @@ function choosePanel(id) { location.hash = `#/panels/${id}` }
 const panel = computed(() => PANELS.find((p) => p.id === panelId.value) || PANELS[0])
 const panelTiers = computed(() => TIERS.map((t) => ({ ...t, panels: PANELS.filter((p) => p.tier === t.id) })))
 const panelsDone = PANELS.filter((p) => p.draw).length
+const boardData = computed(() => (data.value ? { ...data.value, events: events.value } : null))
 const memOpen = ref(readSize('tempo.mem-open', 0) === 1)
 function toggleMem() { memOpen.value = !memOpen.value; saveSize('tempo.mem-open', memOpen.value ? 1 : 0) }
 
@@ -258,7 +259,7 @@ onBeforeUnmount(() => {
       </div>
       <div v-if="view === 'pond'" class="region-body"><Pond /></div>
       <div v-else-if="view === 'panels'" class="region-body panel-view">
-        <LedBoard :panel="panel" :data="data" />
+        <LedBoard :panel="panel" :data="boardData" />
         <div class="panel-info">
           <h2>{{ panel.label }} <span class="badge badge-xs" :class="panel.draw ? 'badge-secondary' : 'badge-outline'">{{ panel.draw ? 'con datos reales' : 'por hacer' }}</span></h2>
           <p v-if="panel.draw">{{ panel.desc }}</p>
