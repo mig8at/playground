@@ -181,6 +181,11 @@ html, body { margin: 0; height: 100%; background: var(--wall); color: var(--ink)
 .stage .paper .p-eyebrow.light { fill: #f1e4c3 }
 .stage .paper .p-num { font-size: 104px; font-weight: 700; fill: #17495a; font-variant-numeric: tabular-nums } .stage .paper .p-num.win { fill: #c8372d }
 .stage .paper .p-label { font-size: 30px; font-weight: 500; fill: #2b6c74 }
+.stage .paper .p-hero.mid { font-size: 150px }
+.stage .paper .p-path { fill: none; stroke: #2e6a48; stroke-width: 16; stroke-linecap: round; stroke-linejoin: round }
+.stage .paper .p-ghost { fill: none; stroke: #f1e4c3; stroke-width: 6; stroke-linecap: round; stroke-dasharray: 0 74 15 11; opacity: .8 }
+.stage .paper .p-trail { fill: none; stroke: #e8622e; stroke-width: 12; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 0 100; transition: stroke-dasharray 1.4s cubic-bezier(.3,.6,.3,1) .5s }
+.stage.in .paper .p-trail { stroke-dasharray: 74 100 }
 .stage .paper .p-sub { font-size: 40px; font-weight: 500; fill: #2b6c74 }
 .stage .paper .p-delta { font-size: 92px; font-weight: 700; fill: #f1e4c3 }
 .stage .paper .p-small { font-size: 32px; font-weight: 500; fill: #f1e4c3; opacity: .9 }
@@ -876,7 +881,40 @@ html, body { margin: 0; height: 100%; background: var(--wall); color: var(--ink)
       <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.22 0 0 0 -0.06" result="g"/>
       <feComposite in="g" in2="SourceAlpha" operator="in" result="gr"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="gr"/></feMerge></filter>
   </defs>`;
+  // las briznas: el borde de arriba del pasto en zigzag, recortado como papel
+  const grass = (y, fill, tall, seed) => { let d = `M-40,1080 L-40,${y}`; for (let x = -40; x <= 1980; x += 26) { const h = tall * (0.45 + hash(x + seed) * 0.8); d += ` L${x + 7},${Math.round(y - h)} L${x + 13},${y + Math.round(Math.sin(x / 140 + seed) * 6)}`; } return `<path d="${d} L1980,1080 Z" fill="${fill}" filter="url(#cut)"/>`; };
+  const flower = (x, y) => `<g filter="url(#cut)">${[0, 1.26, 2.51, 3.77, 5.03].map(a => `<circle cx="${(x + Math.cos(a) * 11).toFixed(1)}" cy="${(y + Math.sin(a) * 11).toFixed(1)}" r="9" fill="${PAPER.orangeLight}"/>`).join("")}<circle cx="${x}" cy="${y}" r="7" fill="${PAPER.cream}"/></g>`;
+  // el punto a una fracción del largo de una línea quebrada (para poner algo en el sendero)
+  function along(pts, f) {
+    const seg = pts.slice(1).map((q, i) => Math.hypot(q[0] - pts[i][0], q[1] - pts[i][1])), total = seg.reduce((a, b) => a + b, 0);
+    let d = f * total;
+    for (let i = 0; i < seg.length; i++) { if (d <= seg[i]) { const k = d / seg[i]; return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * k, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * k]; } d -= seg[i]; }
+    return pts[pts.length - 1];
+  }
   const DEMO = {
+    month: () => {
+      // subir la montaña: la cima es la meta del mes; el sendero hecho, lo desembolsado; la línea punteada, hasta dónde
+      // llegamos a este ritmo; la estaca, dónde deberíamos ir hoy
+      const P = PAPER, lay = (d, inner) => `<g class="lay" style="--d:${d}s">${inner}</g>`;
+      const trail = [[760, 975], [1250, 905], [900, 790], [1380, 700], [1100, 585], [1440, 480], [1290, 385], [1420, 300], [1400, 250]];
+      const td = "M" + trail.map(q => q.join(",")).join(" L"), [cx, cy] = along(trail, 0.74), [hx, hy] = along(trail, 0.83);
+      return `<svg class="fx-full paper" viewBox="0 0 1920 1080" aria-hidden="true">${PAPER_DEFS}
+        <rect width="1920" height="1080" fill="#5f9ea3" filter="url(#grain)"/>
+        ${lay(0, `<g filter="url(#cut)">${[84, 64, 46].map((r, i) => `<circle cx="1730" cy="250" r="${r}" fill="${[P.red, P.orange, P.orangeLight][i]}"/>`).join("")}</g>`)}
+        ${lay(0.05, `<path d="${hill([[-60, 700], [250, 600], [600, 680], [950, 560], [1300, 660], [1650, 580], [1980, 650]], 1080)}" fill="#4a8a8c" filter="url(#cut)"/>`)}
+        ${lay(0.12, `<path d="M500,1080 L1400,230 L2300,1080 Z" fill="#3e7a55" filter="url(#cut)"/><path d="M1400,230 L1294,330 L1340,315 L1380,345 L1430,312 L1470,338 L1506,330 Z" fill="${P.cream}" filter="url(#cut)"/>`)}
+        ${lay(0.2, `<path d="${td}" class="p-path"/><path d="${td}" pathLength="100" class="p-ghost"/><path d="${td}" pathLength="100" class="p-trail"/>`)}
+        ${lay(0.3, `<line x1="1400" y1="235" x2="1400" y2="120" stroke="${P.tealDeep}" stroke-width="7" stroke-linecap="round"/><path d="M1404,122 L1500,146 L1404,172 Z" fill="${P.orange}" filter="url(#cut)"/>`)}
+        ${lay(0.9, `<line x1="${hx}" y1="${hy + 6}" x2="${hx}" y2="${hy - 46}" stroke="${P.cream}" stroke-width="6" stroke-linecap="round"/><text x="${hx + 14}" y="${hy - 26}" class="p-tag">hoy</text>`)}
+        ${lay(1.7, `<circle class="p-pulse" cx="${cx.toFixed(0)}" cy="${cy.toFixed(0)}" r="18"/><circle cx="${cx.toFixed(0)}" cy="${cy.toFixed(0)}" r="16" fill="${P.cream}" filter="url(#cut)"/>`)}
+        ${lay(0.1, cloud(110, 170, 860, 440, [[0.16, 115], [0.42, 150], [0.7, 112], [0.9, 72]], P.mint, 'transform="translate(36 34)"'))}
+        ${lay(0.15, cloud(110, 170, 860, 440, [[0.16, 115], [0.42, 150], [0.7, 112], [0.9, 72]], P.cream) +
+          `<text x="190" y="385" class="p-eyebrow">Desembolsos de noviembre</text>
+           <text x="180" y="535" class="p-hero mid"><tspan>$</tspan><tspan data-count="3700">0</tspan><tspan> M</tspan></text>
+           <text x="190" y="592" class="p-sub">de $5.000 M · a este ritmo, 89%</text>`)}
+        ${lay(0.5, grass(1000, "#4d8a3c", 40, 5) + [[220, 1040], [1650, 1030]].map(([x, y]) => flower(x, y)).join(""))}
+      </svg>`;
+    },
     live: () => {
       // el estanque de papel: las cifras en nubes crema, una sobre cada hoja; los sapitos van en un lienzo encima
       const P = PAPER, S = [330, 750, 1170, 1590], ty = 690, L = ["Entran", "Perfil", "Entidad", "Venta"];
@@ -884,9 +922,6 @@ html, body { margin: 0; height: 100%; background: var(--wall); color: var(--ink)
       const wave = (y, amp, ph, fill, f = "cut") => { const pts = []; for (let x = -60; x <= 1980; x += 90) pts.push([x, Math.round(y + Math.sin(x / 120 + ph) * amp)]); return `<path d="${hill(pts, 1080)}" fill="${fill}" filter="url(#${f})"/>`; };
       const pad = (x, q) => `<g filter="url(#cut)"><path d="M${x},${ty} L${x + 104 * Math.cos(-0.2)},${ty + 26 * Math.sin(-0.2)} A104,26 0 1,1 ${(x + 104 * Math.cos(-0.75)).toFixed(1)},${(ty + 26 * Math.sin(-0.75)).toFixed(1)} Z" fill="#4f8a5b"/>
         <ellipse cx="${x - 8}" cy="${ty + 3}" rx="70" ry="15" fill="#6fa76d"/></g>${q === 3 ? `<g filter="url(#cut)">${[0, 1.26, 2.51, 3.77, 5.03].map(a => `<ellipse cx="${x - 58 + Math.cos(a) * 12}" cy="${ty - 12 + Math.sin(a) * 7}" rx="15" ry="8" transform="rotate(${(a * 57.3).toFixed(0)} ${x - 58 + Math.cos(a) * 12} ${ty - 12 + Math.sin(a) * 7})" fill="${P.orange}"/>`).join("")}<circle cx="${x - 58}" cy="${ty - 12}" r="7" fill="#f7d34a"/></g>` : ""}`;
-      // las briznas: el borde de arriba del pasto en zigzag, recortado como papel
-      const grass = (y, fill, tall, seed) => { let d = `M-40,1080 L-40,${y}`; for (let x = -40; x <= 1980; x += 26) { const h = tall * (0.45 + hash(x + seed) * 0.8); d += ` L${x + 7},${Math.round(y - h)} L${x + 13},${y + Math.round(Math.sin(x / 140 + seed) * 6)}`; } return `<path d="${d} L1980,1080 Z" fill="${fill}" filter="url(#cut)"/>`; };
-      const flower = (x, y) => `<g filter="url(#cut)">${[0, 1.26, 2.51, 3.77, 5.03].map(a => `<circle cx="${(x + Math.cos(a) * 11).toFixed(1)}" cy="${(y + Math.sin(a) * 11).toFixed(1)}" r="9" fill="${P.orangeLight}"/>`).join("")}<circle cx="${x}" cy="${y}" r="7" fill="${P.cream}"/></g>`;
       return `<canvas class="fx-full" data-fx="pond" data-ox="120" data-oy="${ty - 215}" data-w="1680" width="1920" height="1080"></canvas>
       <svg class="fx-full paper" viewBox="0 0 1920 1080" aria-hidden="true">${PAPER_DEFS}
         <rect width="1920" height="1080" fill="#5f9ea3" filter="url(#grain)"/>
