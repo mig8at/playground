@@ -18,11 +18,14 @@ import {luz,curva,amarillo,objetivo,paso,PISA} from './transito.js';
 import {TRANSITO} from './medidas.js';
 import {crucesCiudad} from './veredas.js';
 import {salidasMonte} from './monte.js';
+import {armarLineas,LINEAS} from './lineas.js';
 
 const DIRS=[[1,0],[-1,0],[0,1],[0,-1]];
 function rng(seed){let n=seed>>>0;return()=>{n+=0x6D2B79F5;let t=n;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};}
 // (las medidas de cada tipo, en cajas: las del dibujo de siempre de traffic3d)
-export const CAJAS={car:{len:4.2,wid:1.76,alto:1.5,vmax:[7.5,10]},taxi:{len:4.2,wid:1.76,alto:1.5,vmax:[7.5,10]},cop:{len:4.4,wid:1.8,alto:1.5,vmax:[8,10]},moto:{len:2,wid:.8,alto:1.6,vmax:[8.5,11]},bus:{len:8.5,wid:2.45,alto:3,vmax:[5.5,6.7]}};
+// (vmax, m/s: 2026-11-26, Miguel: «los carros deberían moverse más rápido que el peatón» —el jugador camina a 5,2 m/s y el bus iba a 5,5–6,7—:
+// ahora entre el límite de calle y el de avenida de CIRCULACION.vehiculo.velocidad, 30 y 50 km/h; el bus, de 32 a 38 km/h)
+export const CAJAS={car:{len:4.2,wid:1.76,alto:1.5,vmax:[8.5,11.5]},taxi:{len:4.2,wid:1.76,alto:1.5,vmax:[8.5,11.5]},cop:{len:4.4,wid:1.8,alto:1.5,vmax:[9.5,12]},moto:{len:2,wid:.8,alto:1.6,vmax:[8.5,11]},bus:{len:8.5,wid:2.45,alto:3,vmax:[9,10.5]}};
 export const cajaDe=(tipo,r)=>{const c=CAJAS[tipo]||CAJAS.car;return {len:c.len,wid:c.wid,alto:c.alto,vmax:c.vmax[0]+r()*(c.vmax[1]-c.vmax[0])};};
 // (la mezcla: carro 64 %, taxi 20 %, patrulla 6 %, bus 10 %. 2026-11-26, Miguel: «no vamos a poner motos ni bicicletas… sólo carros y
 // buses»: la moto sale de la mezcla —su caja queda en CAJAS por si vuelve—)
@@ -39,7 +42,7 @@ export function roadsDe(plan,{monte=true}={}){const {W,H}=plan.map,k0=plan.map.k
  const exits=monte?salidasMonte(plan):[];for(const e of exits)for(const [cx,cy] of e.cells)kind[cy*W+cx]=e.avenida?AV:0;
  return {W,H,at,kind,road:(x,y)=>{const k=at(x,y);return k===0||k===1;},exits};}
 
-export function crearTrafico(roads,{seed=1,density=1,cantidad=null,plan=null,S=6,hacer=cajaDe,soltar=null,tipo=tipoAlAzar,paseos=null}={}){
+export function crearTrafico(roads,{seed=1,density=1,cantidad=null,plan=null,S=6,hacer=cajaDe,soltar=null,tipo=tipoAlAzar,paseos=null,conLineas=true,lineas=null}={}){
  const tipoAlAzar=tipo;
  let cebrasFn=null,cebrasTodas=[];// (las cebras —engine/peatones.js setCebras—: las que hay que respetar ahora, y todas)
  const {W,H,road}=roads,r=rng(seed*31+7);
@@ -150,16 +153,22 @@ export function crearTrafico(roads,{seed=1,density=1,cantidad=null,plan=null,S=6
  const starts=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++){const ax=axis(x,y);if((ax==='h'||ax==='v')&&road(x,y)&&open(x,y)&&!(roads.exits||[]).some(e=>e.paseos&&e.cells.some(c=>c[0]===x&&c[1]===y)))starts.push([x,y]);}
  const count=cantidad??Math.max(4,Math.min(44,Math.round(starts.length/16*density)));
  const vehicles=[];
+ // LAS LÍNEAS DE BUS (engine/lineas.js, 2026-11-26): los paraderos y las líneas sobre esta grilla; cada bus lleva la suya —v.linea: {k, j: el
+ // paradero que sigue, t: lo que lleva detenido en él}—, en cada cruce toma la salida que más lo acerca a su próximo paradero, para en él
+ // LINEAS.espera segundos con el centro en el paradero y sigue al siguiente; al terminar la vuelta, empieza otra.
+ const LN=conLineas?armarLineas({W,H,S,drive,axis,allows,laneOff,bus:(x,y)=>!lane(x,y)&&!pCel.has(y*W+x)},{buses:Math.max(2,Math.round(count*.1)),lineas}):{paraderos:[],lineas:[],campo:()=>null,falta:()=>Infinity};
+ const proximo=v=>LN.paraderos[LN.lineas[v.linea.k].paraderos[v.linea.j]],masCerca=(v,cx,cy,d)=>{const ps=LN.lineas[v.linea.k].paraderos;let m=0,dm=Infinity;ps.forEach((pi,j)=>{const f=LN.falta(pi,cx,cy,d);if(f<dm){dm=f;m=j;}});return m;};
  // Cruzar: de todas las salidas legales del cruce (calle o carril de su mano, sin volver por donde vino), una al azar
  // —seguir derecho pesa más—, y el camino por dentro del cruce hasta ella.
  const dirOf=(a,b)=>[b[0]-a[0],b[1]-a[1]];
- function junctionPath(x,y,din,big=false){
+ function junctionPath(x,y,din,big=false,campo=null){
   const id=jid[y*W+x],from=[x-din[0],y-din[1]],prev=new Map([[y*W+x,-1]]),q=[y*W+x];
   for(let h=0;h<q.length;h++){const k=q[h],kx=k%W,ky=(k-kx)/W;for(const [dx,dy] of DIRS){const nx=kx+dx,ny=ky+dy,nk=ny*W+nx;if(nx<0||ny<0||nx>=W||ny>=H||jid[nk]!==id||prev.has(nk))continue;prev.set(nk,k);q.push(nk);}}
   const exits=[];
   for(const k of q){const kx=k%W,ky=(k-kx)/W;for(const [dx,dy] of DIRS){const nx=kx+dx,ny=ky+dy;if(nx===from[0]&&ny===from[1])continue;/* (sin vuelta en U adentro del cruce —2026-11-26, validar-peatones: con las calles corridas a los dos lados del cruce se podía entrar hacia un lado y salir hacia el otro, y el corrimiento del carril, relativo al rumbo, quedaba del lado contrario: encima del andén—) */if(dx===-din[0]&&dy===-din[1])continue;if(!open(nx,ny)||axis(nx,ny)==='j'||!allows(nx,ny,dx,dy)||big&&lane(nx,ny))continue;/* (hacia un portón sólo si puede salir al monte: si no, iba hasta el muro y daba la vuelta sobre su eje) */{const pe=porton.get(nx+','+ny);if(pe!=null&&(big||!saleAhora(pe)))continue;}exits.push({k,exit:[nx,ny],d:[dx,dy],w:dx===din[0]&&dy===din[1]?3:1});}}
   if(!exits.length)return null;
   let pick=r()*exits.reduce((a,e)=>a+e.w,0),e=exits[0];for(const c of exits){pick-=c.w;if(pick<=0){e=c;break;}}
+  /* (un bus de línea: la salida que más lo acerca a su próximo paradero) */if(campo!=null){let dm=Infinity;for(const c of exits){const d=LN.falta(campo,c.exit[0],c.exit[1],c.d);if(d<dm){dm=d;e=c;}}}
   const cells=[];for(let k=e.k;k>=0;k=prev.get(k))cells.unshift([k%W,Math.floor(k/W)]);cells.push(e.exit);return cells;
  }
  // El paseo de una salida: la polilínea (x, y, z) de ida, la vuelta a la rotonda y el regreso, por la derecha.
@@ -187,7 +196,7 @@ export function crearTrafico(roads,{seed=1,density=1,cantidad=null,plan=null,S=6
   if(ei!=null&&!g.exc&&excPath[ei]){const e=exitList[ei],X=excPath[ei];
    return [{cx,cy,din:e.dir,dout:[-e.dir[0],-e.dir[1]],cells:[N*3+ei],offIn:0,offOut:0,exc:X,len:X.cum.at(-1)}];}
   const big=v.type==='bus'||v.len>S*1.1;
-  if(axis(cx,cy)==='j'){let mejor=null;for(let intento=0;intento<(big?8:1);intento++){const path=junctionPath(cx,cy,g.dout,big);if(!path)break;
+  if(axis(cx,cy)==='j'){let mejor=null;const campo=v.linea?proximo(v).i:null;for(let intento=0;intento<(big&&campo==null?8:1);intento++){const path=junctionPath(cx,cy,g.dout,big,campo);if(!path)break;
    const out=[];for(let i=0;i<path.length;i++){const din=i?dirOf(path[i-1],path[i]):g.dout,last=i===path.length-1;out.push(seg(path[i][0],path[i][1],din,last?choose(path[i][0],path[i][1],din,false,big):dirOf(path[i],path[i+1])));}
    if(!big)return out.map(conEsquina);
    // (lo largo —un bus—: de hasta 8 caminos por el cruce, el primero que va derecho o dobla con GIRO.largo de radio o más; si ninguno, el
@@ -251,7 +260,7 @@ export function crearTrafico(roads,{seed=1,density=1,cantidad=null,plan=null,S=6
    v.route=link([],[seg(x,y,din,choose(x,y,din,false,big))]);let total=v.route[0].len,ok=free(v.route[0].cells,v.id);
    while(ok&&total<v.len+.5){const more=armar(v,nextSegs(v));if(!more.every(g=>free(g.cells,v.id))){ok=false;break;}for(const g of more)if(g.grupo)g.grupo.tomado=true;v.route.push(...more);total+=more.reduce((a,g)=>a+g.len,0);}
    if(!ok||v.route.some(g=>axis(g.cx,g.cy)==='j'))continue;
-   for(const g of v.route)take(g.cells,v.id);Object.assign(v,{s:v.len/2+.01,speed:0,pending:null,wait:0,jam:0,x:(x+.5)*S,z:(y+.5)*S,yaw:Math.atan2(din[0],din[1])});posar(v);/* (en su carril desde el primer cuadro: antes aparecía en el centro de la casilla y saltaba de costado) */
+   for(const g of v.route)take(g.cells,v.id);Object.assign(v,{s:v.len/2+.01,speed:0,pending:null,wait:0,jam:0,x:(x+.5)*S,z:(y+.5)*S,yaw:Math.atan2(din[0],din[1])});posar(v);/* (en su carril desde el primer cuadro: antes aparecía en el centro de la casilla y saltaba de costado) */if(v.linea){v.linea.j=masCerca(v,x,y,din);v.linea.t=0;}
    return true;
   }
   return false;
@@ -259,6 +268,7 @@ export function crearTrafico(roads,{seed=1,density=1,cantidad=null,plan=null,S=6
  for(let n=0;n<count*3&&vehicles.length<count;n++){
   // Con los modelos cargados, de vez en cuando pasa una patrulla.
   const type=tipoAlAzar(r),m=hacer(type,r),v={...m,type,id:vehicles.length};
+  if(type==='bus'&&LN.lineas.length)v.linea={k:vehicles.filter(q=>q.linea).length%LN.lineas.length,j:0,t:0,paradas:0};
   if(!place(v)){soltar?.(m);continue;}
   vehicles.push(v);
  }
@@ -298,6 +308,11 @@ export function crearTrafico(roads,{seed=1,density=1,cantidad=null,plan=null,S=6
  // (la caja sobre su camino: trompa y cola —las ruedas de adelante y de atrás— en la ruta, y el centro y el rumbo, de ahí)
  function posar(v){const fr=pointAt(v,v.s+v.len*.36),bk=pointAt(v,v.s-v.len*.36);v.x=(fr.x+bk.x)/2;v.z=(fr.z+bk.z)/2;v.yaw=Math.atan2(fr.x-bk.x,fr.z-bk.z);v.y=((fr.y||0)+(bk.y||0))/2;return {fr,bk};}
 
+ // (EL ENLACE CORTO —2026-11-26, medido: buses de línea a 5,7 km/h y vehículos parados hasta 4 min; seguido uno segundo a segundo: dos cruces
+ // con semáforo separados por UNA casilla, y el que salía del primero esperaba el rojo del segundo con el cuerpo cruzado en el primero,
+ // tapándolo durante todo el verde de la otra calle—: una casilla suelta entre dos cruces es parte del cruce. Quien ya está en ella no tiene
+ // semáforo delante: sale en cuanto las casillas que le faltan están libres, como quien termina de despejar un cruce)
+ const enlaceCorto=g=>!!g&&!g.exc&&axis(g.cx,g.cy)!=='j'&&axis(g.cx-g.din[0],g.cy-g.din[1])==='j';
  function update(dt,{player,people=[]}){
   reloj+=dt;
   // (los que andan por el monte: dónde va cada uno en su paseo —trompa y cola, a lo largo— y los cruces por donde pasa)
@@ -311,7 +326,7 @@ export function crearTrafico(roads,{seed=1,density=1,cantidad=null,plan=null,S=6
    // o en amarillo y puede parar, suelta el cruce y lo que sigue y se para en la línea; con amarillo y sin poder parar se
    // compromete —v.cruza— y ya no lo mira más)
    {const front0=v.s+v.len/2;let acc=0;for(let i=0;i<v.route.length;i++){const g=v.route[i];
-     if(!g.exc&&axis(g.cx,g.cy)==='j'&&semaforo(g.cx,g.cy)&&i>0&&!(axis(v.route[i-1].cx,v.route[i-1].cy)==='j')){const key=g.cx+','+g.cy,dLinea=acc-TRANSITO.linea-front0;
+     if(!g.exc&&axis(g.cx,g.cy)==='j'&&semaforo(g.cx,g.cy)&&i>0&&!(axis(v.route[i-1].cx,v.route[i-1].cy)==='j')&&!enlaceCorto(v.route[i-1])){const key=g.cx+','+g.cy,dLinea=acc-TRANSITO.linea-front0;
       if(acc>front0){const L=luz(reloj,g.din[0]?'h':'v'),frenaMax=v.speed*v.speed/(2*TRANSITO.frena.maxima);
        // (en rojo para siempre que le dé la frenada máxima: antes de la línea si todavía no llegó, si no en el borde del
        // cruce —sobre la cebra—, aunque se hubiera comprometido con el amarillo y el cruce ocupado lo demorara; con
@@ -325,7 +340,7 @@ export function crearTrafico(roads,{seed=1,density=1,cantidad=null,plan=null,S=6
     const more=armar(v,v.pending||(v.pending=nextSegs(v)));
     // (entrar a un cruce con semáforo: con rojo, o con amarillo si puede parar, se queda en la línea de pare; ya pasada
     // la línea —sobre la cebra—, sigue)
-    const j=more[0];if(j&&!j.exc&&axis(j.cx,j.cy)==='j'&&semaforo(j.cx,j.cy)){const L=luz(reloj,j.din[0]?'h':'v'),dLinea=end-(v.s+v.len/2)-TRANSITO.linea;
+    const j=more[0];if(j&&!j.exc&&axis(j.cx,j.cy)==='j'&&semaforo(j.cx,j.cy)&&!enlaceCorto(v.route.at(-1))){const L=luz(reloj,j.din[0]?'h':'v'),dLinea=end-(v.s+v.len/2)-TRANSITO.linea;
      if(dLinea>-.5&&(L.luz==='rojo'||L.luz==='amarillo'&&amarillo(v.speed,Math.max(0,dLinea),L.resta)==='para')){v.rojo={linea:end-TRANSITO.linea};blocked=true;break;}
      // (ya sobre la cebra y en rojo: espera el verde en el borde del cruce —si le da la frenada—)
      if(dLinea<=-.5&&L.luz==='rojo'&&v.speed*v.speed/(2*TRANSITO.frena.maxima)<=end-(v.s+v.len/2)){v.rojo={linea:end};blocked=true;break;}
@@ -361,9 +376,13 @@ export function crearTrafico(roads,{seed=1,density=1,cantidad=null,plan=null,S=6
    if(v._enP){const fv=v._pf,bv=v._pb;for(const z of v._pz){if(z.radio&&z.a1>bv&&z.a0<fv+40)lim.push({d:z.a0-fv,v:curva(z.radio)});/* (cada curva del monte, a su velocidad) */if(z.s1<bv||z.s0>fv+16||fv>=z.s0)continue;const dv=z.s0-fv;let cede=false;
      for(const w of fuera){if(w===v)continue;for(const zz of w._pz){if(zz.id!==z.id)continue;if(w._pf>zz.s0&&w._pb<zz.s1){cede=true;break;}const dw=zz.s0-w._pf;if(dw>=0&&dw<16&&(dw<dv-.01||Math.abs(dw-dv)<=.01&&w.id<v.id)){cede=true;break;}}if(cede)break;}
      if(cede)lim.push({d:dv-.5,v:0});}}
+   // (EL PARADERO: el bus para con su centro en él, espera LINEAS.espera s y sigue al que viene; si se lo pasó, también)
+   v.enParada=false;if(v.linea){const P=proximo(v);let acc=0,pos=null;for(const g of v.route){if(!g.exc&&g.cx===P.cx&&g.cy===P.cy&&g.din[0]===P.d[0]&&g.din[1]===P.d[1]){pos=acc+g.len/2;break;}acc+=g.len;}
+    if(pos!=null){const d=pos-v.s;if(d<-2){v.linea.j=(v.linea.j+1)%LN.lineas[v.linea.k].paraderos.length;v.linea.t=0;}else{lim.push({d:Math.max(0,d),v:0,parada:true});
+      if(d<.9&&v.speed<.25){v.enParada=true;if((v.linea.t+=dt)>=LINEAS.espera){v.linea.j=(v.linea.j+1)%LN.lineas[v.linea.k].paraderos.length;v.linea.t=0;v.linea.paradas++;lim.pop();}}}}}
    let target=objetivo(v.speed,v.vmax,lim,dt);
    // (por qué va lento o parado —para medir—: el límite más bajo)
-   {let mi=null,mv=Infinity;for(const l of lim){const w=Math.sqrt(Math.max(0,l.v*l.v+2*TRANSITO.frena.comoda*Math.max(0,l.d)));if(w<mv){mv=w;mi=l;}}v.motivo=!mi||mv>=v.vmax?'libre':mi===lim[0]?(v.waitIds?.length?'reserva':'fin de lo reservado'):mi.cebra?'cebra':v.rojo&&mi.d===v.rojo.linea-(v.s+v.len/2)-.3?'linea':mi.v>0?'curva o cruce':'otro';}
+   {let mi=null,mv=Infinity;for(const l of lim){const w=Math.sqrt(Math.max(0,l.v*l.v+2*TRANSITO.frena.comoda*Math.max(0,l.d)));if(w<mv){mv=w;mi=l;}}v.motivo=!mi||mv>=v.vmax?'libre':mi===lim[0]?(v.waitIds?.length?'reserva':'fin de lo reservado'):mi.parada?'parada':mi.cebra?'cebra':v.rojo&&mi.d===v.rojo.linea-(v.s+v.len/2)-.3?'linea':mi.v>0?'curva o cruce':'otro';}
    const here=pointAt(v,v.s),fx=Math.sin(here.yaw),fz=Math.cos(here.yaw);
    const look=(ox,oz,half,w2)=>{const rx=ox-v.x,rz=oz-v.z,along=rx*fx+rz*fz;if(along<=0||along>18)return;if(Math.abs(rx*fz-rz*fx)>v.wid/2+w2)return;const g=along-v.len/2-half;target=Math.min(target,g<1.2?0:v.vmax*(g-1.2)/9);};
    for(const p of people)look(p.x,p.z,.3,.55);if(player)look(player.x,player.z,.35,.6);
@@ -402,5 +421,5 @@ export function crearTrafico(roads,{seed=1,density=1,cantidad=null,plan=null,S=6
    if(ea<=0||el<=0)continue;
    if(el<ea){const d=(lat>=0?1:-1)*(el+.02);x+=fz*d;z+=-fx*d;}else{const d=(al>=0?1:-1)*(ea+.02);x+=fx*d;z+=fz*d;}}
   return {x,z};}
- return {vehicles,update,positions,blocks,pushOut,place,pointAt,distanciaA,setCebras,semaforo,axis,allows,open,owner,segs,clusters,jid,get reloj(){return reloj;},luz:eje=>luz(reloj,eje),excPath,exitList};
+ return {vehicles,update,positions,blocks,pushOut,place,pointAt,distanciaA,setCebras,semaforo,axis,allows,open,owner,segs,clusters,jid,get reloj(){return reloj;},luz:eje=>luz(reloj,eje),enlaceCorto:(x,y,d)=>enlaceCorto({cx:x,cy:y,din:d}),excPath,exitList,lineas:LN.lineas,paraderos:LN.paraderos,falta:LN.falta};
 }

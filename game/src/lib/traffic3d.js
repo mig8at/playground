@@ -148,7 +148,13 @@ export function createTraffic(world,{seed=1,density=1,models=null,plan=null,cant
 
  // (las cajas: una malla por tipo; el color de cada uno, y rojizo al frenar)
  const mallas=new Map(),_o=new THREE.Object3D(),_c=new THREE.Color(),FRENO=new THREE.Color('#ff2a1a');
- for(const v of T.vehicles){v.color=new THREE.Color(colorDe(v.type));v.group={visible:true,position:{x:v.x,y:0,z:v.z}};(mallas.get(v.type)||mallas.set(v.type,[]).get(v.type)).push(v);}
+ // LOS PARADEROS (engine/lineas.js, 2026-11-26): un poste con su cartel del color de la línea, en el andén de cada uno; y cada bus, del color
+ // de su línea —así se sabe adónde va antes de subirse—.
+ {const Ps=T.paraderos.filter(p=>p.linea>=0);if(Ps.length){const gp=new THREE.CylinderGeometry(.05,.05,2.5,8);gp.translate(0,1.25,0);const gc=new THREE.BoxGeometry(.7,.5,.06);gc.translate(0,2.3,0);
+   const postes=new THREE.InstancedMesh(gp,new THREE.MeshStandardMaterial({color:'#3a3f45',roughness:.6}),Ps.length),carteles=new THREE.InstancedMesh(gc,new THREE.MeshStandardMaterial({color:'#ffffff',roughness:.5}),Ps.length),o=new THREE.Object3D(),c=new THREE.Color();
+   Ps.forEach((p,i)=>{o.position.set(p.anden.x,world.groundAt?.(p.anden.x,p.anden.z)??.15,p.anden.z);o.rotation.set(0,Math.atan2(p.d[0],p.d[1]),0);o.updateMatrix();postes.setMatrixAt(i,o.matrix);carteles.setMatrixAt(i,o.matrix);carteles.setColorAt(i,c.set(T.lineas[p.linea].color));});
+   for(const m of [postes,carteles]){m.userData.own=true;m.castShadow=true;m.name='paraderos';group.add(m);}}}
+ for(const v of T.vehicles){v.color=new THREE.Color(v.linea?T.lineas[v.linea.k].color:colorDe(v.type));v.group={visible:true,position:{x:v.x,y:0,z:v.z}};(mallas.get(v.type)||mallas.set(v.type,[]).get(v.type)).push(v);}
  // (2026-11-26, Miguel: «caja con ventanas»: la caja hueca de engine/cabina.js —piso, paredes, postes, techo, asientos y ruedas— y sus
  // vidrios aparte, translúcidos; las dos mallas llevan la misma matriz)
  for(const [tipo,L] of mallas){const G=geometriaCabina(tipo);
@@ -164,5 +170,5 @@ export function createTraffic(world,{seed=1,density=1,models=null,plan=null,cant
    m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;m.userData.vidrio.instanceMatrix.needsUpdate=true;}}
  function setNight(on){}
  function dispose(){group.traverse(o=>{if(o.userData.own){o.geometry?.dispose();o.material?.dispose?.();}});}
- return {group,update,setNight,blocks:T.blocks,pushOut:T.pushOut,positions:T.positions,dispose,vehicles:T.vehicles,motor:T,debug:{allows:T.allows,axis:T.axis,drive:T.open,segs:T.segs,owner:T.owner,semaforo:T.semaforo,get reloj(){return T.reloj;},luz:eje=>T.luz(eje).luz}};
+ return {group,update,setNight,lineas:T.lineas,paraderos:T.paraderos,blocks:T.blocks,pushOut:T.pushOut,positions:T.positions,dispose,vehicles:T.vehicles,motor:T,debug:{allows:T.allows,axis:T.axis,drive:T.open,segs:T.segs,owner:T.owner,semaforo:T.semaforo,get reloj(){return T.reloj;},luz:eje=>T.luz(eje).luz}};
 }

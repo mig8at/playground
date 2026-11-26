@@ -410,12 +410,12 @@ function step(dt){
  // Las acciones (acciones3d.js): mientras dura una, el jugador no camina —caminar o E la terminan—; si no, cada 0,15 s,
  // el uso más cercano y su tecla.
  const quiere=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].some(k=>keys.has(k));
- if(aBordo){accionTexto.value=aBordo.v.speed>BUS.lento?'Bajarse (cuando el bus frene)':'Bajarse del bus';accionAlterna.value=libres(aBordo.v.type,aBordo.v.pasajeros).length?'Cambiar de asiento':'';fps.step(dt,false,0);seguirBus();return;}
+ if(aBordo){accionTexto.value=(aBordo.v.speed>BUS.lento?'Bajarse (cuando el bus frene)':'Bajarse del bus')+proximoParadero(aBordo.v);accionAlterna.value=libres(aBordo.v.type,aBordo.v.pasajeros).length?'Cambiar de asiento':'';fps.step(dt,false,0);seguirBus();return;}
  if(acciones?.activa){acciones.update(dt,quiere);accionAlterna.value='';accionTexto.value=acciones.fase==='quieto'?'Levantarse':'';
   fps.step(dt,false,0);return;}
  if(acciones&&(accionReloj-=dt)<=0){accionReloj=.15;accionCerca=acciones.cerca();{const pu=puertaParaE();if(pu&&(!accionCerca||pu.d<.9))accionCerca={puerta:pu.p,texto:pu.p.abierta?(pu.p.garaje?'Cerrar el garaje':'Cerrar la puerta'):(pu.p.garaje?'Abrir el garaje':'Abrir la puerta')};}
   {const cc=carroCerca();if(cc&&(!accionCerca||cc.d<1.6))accionCerca={carro:cc.x,texto:esMio(estado,cc.x.id)?`Tu ${cc.x.nombre}`:`Ver el ${cc.x.nombre} · ${plata(cc.x.precio)}`};}
-  {const bc=busCerca();if(bc&&(!accionCerca||bc.d<.5)){const n=libres(bc.v.type,bc.v.pasajeros).length;accionCerca={bus:bc.v,texto:`Subir al bus · ${n} asiento${n===1?'':'s'} libre${n===1?'':'s'}`};}}
+  {const bc=busCerca();if(bc&&(!accionCerca||bc.d<.5)){const n=libres(bc.v.type,bc.v.pasajeros).length;accionCerca={bus:bc.v,texto:`Subir al bus${lineaDe(bc.v)} · ${n} asiento${n===1?'':'s'} libre${n===1?'':'s'}`};}}
   accionTexto.value=accionCerca?.texto||'';accionAlterna.value=(accionCerca?.cortina||accionCerca?.alterna)?.texto||'';}
  const f=new THREE.Vector3();camera.getWorldDirection(f);f.y=0;f.normalize();const r=new THREE.Vector3(-f.z,0,f.x);
  const fw=(keys.has('KeyW')||keys.has('ArrowUp')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')?1:0);
@@ -687,6 +687,10 @@ function armarSalones(){if(salones){world.group.remove(salones);salones.traverse
 // libre más cercano (engine/cabina.js: su cabina, sus asientos, los ojos de quien va sentado), la cámara va con el bus y gira con él, y se
 // mira con el ratón. R pasa al asiento libre siguiente; E baja, del lado de la puerta —la derecha—, cuando el bus frena. No se camina adentro.
 const BUS={alcance:1.6,lento:2.2};let aBordo=null;
+// (la línea de un bus y cuánto le falta para su próximo paradero —engine/lineas.js—, para saber adónde va)
+const lineaDe=v=>v.linea&&traffic.lineas?.[v.linea.k]?` de la línea ${traffic.lineas[v.linea.k].nombre}`:'';
+function proximoParadero(v){if(!v.linea||!traffic.lineas?.[v.linea.k])return '';const L=traffic.lineas[v.linea.k],P=traffic.paraderos[L.paraderos[v.linea.j]];if(!P)return '';
+ return ` · línea ${L.nombre}, `+(v.enParada?'en el paradero':`próximo paradero a ${Math.max(5,Math.round(Math.hypot(P.x-v.x,P.z-v.z)/5)*5)} m`);}
 function busCerca(){if(drone.value||aBordo||!traffic)return null;let mejor=null,dm=BUS.alcance;for(const v of traffic.vehicles){if(v.type!=='bus'||v._enP||v.speed>BUS.lento||Math.abs(player.feet-(v.y||0))>1.2)continue;
   const s=Math.sin(v.yaw),c=Math.cos(v.yaw),rx=player.x-v.x,rz=player.z-v.z,d=Math.hypot(Math.max(0,Math.abs(rx*c-rz*s)-v.wid/2),Math.max(0,Math.abs(rx*s+rz*c)-v.len/2));if(d<dm&&libres(v.type,v.pasajeros).length){dm=d;mejor=v;}}return mejor?{v:mejor,d:dm}:null;}
 function subirBus(v,id=null){const L=libres(v.type,v.pasajeros);if(!L.length||aBordo)return false;let a=id!=null?L.find(q=>q.id===id):null;
