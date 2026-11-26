@@ -1,6 +1,6 @@
 // LOS AUTOS Y SUS NIVELES DE DETALLE, MEDIDOS (2026-11-26, Miguel: «varias versiones de diseños de carros… que pierdan triángulos cuando están
 // lejos… así ya quedan optimizados para meterlos al mapa»): lib/autos3d.js, sin dibujo:
-//  · por diseño, cada nivel tiene MENOS triángulos que el anterior; el entero no pasa de TOPE.entero y el último (las dos cajas) de TOPE.caja;
+//  · por diseño, cada nivel tiene MENOS triángulos que el anterior; el entero —con su interior y sus vidrios, desde el 2026-11-26— no pasa de TOPE.entero y el último (las dos cajas) de TOPE.caja;
 //  · NO SALTA DE TAMAÑO al cambiar de nivel: todos miden lo que dice el diseño —el catálogo del concesionario o la caja del tráfico— a
 //    MEDIDA.holgura de largo, ancho y alto (el ancho del entero, con los espejos, hasta MEDIDA.espejos más), y apoyan en el suelo (las ruedas, a
 //    ras; las dos cajas, a lo sumo a MEDIDA.caja);
@@ -10,7 +10,7 @@
 //  · para mirar: cuánto se ahorra en una calle como la de la mesa.
 // Uso: node harness/pruebas/validar-autos.mjs
 import {DISENOS,NIVELES,AUTOS_DETALLE,geometriaAuto,pixelesAuto,nivelAuto} from '../../src/lib/autos3d.js';
-export const TOPE={entero:700,caja:24},MEDIDA={holgura:.1,espejos:.32,alto:.22,caja:.16},CERCA={entero:10,caja:45};
+export const TOPE={entero:1500,caja:24},MEDIDA={holgura:.1,espejos:.32,alto:.22,caja:.16},CERCA={entero:10,caja:45};
 const fallas=new Map();const falla=(k,ej)=>{const f=fallas.get(k)||fallas.set(k,{n:0,ej:[]}).get(k);f.n++;if(f.ej.length<4)f.ej.push(ej);};
 const filas=[];
 for(const d of DISENOS){const t=[];

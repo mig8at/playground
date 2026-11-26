@@ -11,22 +11,23 @@ import {ref,reactive,computed,onMounted,onBeforeUnmount,watch} from 'vue';
 import {useRoute} from 'vue-router';
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
-import {DISENOS,NIVELES,AUTOS_DETALLE,geometriaAuto,pixelesAuto,nivelAuto,disenoDe} from '../lib/autos3d.js';
+import {DISENOS,NIVELES,AUTOS_DETALLE,geometriaAuto,pixelesAuto,nivelAuto,disenoDe,materialVidrio,VIDRIO} from '../lib/autos3d.js';
 
 const route=useRoute();
-const diseno=ref(disenoDe(route.query.diseno).id),modo=ref(['uno','todos','calle'].includes(route.query.modo)?route.query.modo:'uno'),distancia=ref(Number(route.query.distancia)||8),forzado=ref(-1),porNivel=ref(false),color=ref('');
+const diseno=ref(disenoDe(route.query.diseno).id),modo=ref(['uno','todos','calle'].includes(route.query.modo)?route.query.modo:'uno'),distancia=ref(Number(route.query.distancia)||8),forzado=ref(-1),porNivel=ref(false),color=ref(''),vidrios=ref('cerca'),sentado=ref(false);
 const COLORES=['#d64541','#2e6fbf','#e9e4d8','#2d3436','#f1c40f','#3e8f4f','#8e44ad','#c9ccd1'],TINTE=['#3ad16b','#f0d53a','#f08a2a','#e0403a'].map(c=>new THREE.Color(c));
 const host=ref(null),cifras=reactive({px:0,nivel:0,tris:0,trisEnteros:0,autos:0,porNivel:[0,0,0,0],dist:0,ms:0});
 const tabla=computed(()=>DISENOS.map(d=>({id:d.id,nombre:d.nombre,tris:[...Array(NIVELES)].map((_,n)=>geometriaAuto(d.id,n).tris)})));
 const elegido=computed(()=>tabla.value.find(t=>t.id===diseno.value));
 const umbrales=computed(()=>{const d=disenoDe(diseno.value),h=host.value?.clientHeight||720;return AUTOS_DETALLE.px.map(px=>d.alto*h/(2*Math.tan(36*Math.PI/180)*px));});
-let renderer,scene,cam,controls,frame=0,ro=null,mallas=new Map(),autos=[],antes=new Map();
+let renderer,scene,cam,controls,frame=0,ro=null,mallas=new Map(),autos=[],antes=new Map(),matVidrio=null;
 const CAP=48;
 
-function armarMallas(){for(const d of DISENOS)for(let n=0;n<NIVELES;n++){const g=geometriaAuto(d.id,n),
+function armarMallas(){matVidrio=materialVidrio();for(const d of DISENOS)for(let n=0;n<NIVELES;n++){const g=geometriaAuto(d.id,n),
   pin=new THREE.InstancedMesh(g.pintura,new THREE.MeshStandardMaterial({color:'#fff',vertexColors:true,roughness:.42,metalness:.25}),CAP),
   fij=new THREE.InstancedMesh(g.fijo,new THREE.MeshStandardMaterial({color:'#fff',vertexColors:true,roughness:.35,metalness:.1}),CAP);
-  for(const m of [pin,fij]){m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;m.count=0;scene.add(m);}pin.setColorAt(0,new THREE.Color());mallas.set(d.id+':'+n,{pin,fij});}}
+  const vid=new THREE.InstancedMesh(g.vidrio,matVidrio,CAP);vid.renderOrder=2;
+  for(const m of [pin,fij,vid]){m.castShadow=m!==vid;m.receiveShadow=true;m.frustumCulled=false;m.count=0;scene.add(m);}pin.setColorAt(0,new THREE.Color());mallas.set(d.id+':'+n,{pin,fij,vid});}}
 // (los autos de cada modo: diseño, lugar, rumbo y color)
 function armarAutos(){const col=c=>new THREE.Color(color.value||c);antes.clear();
  if(modo.value==='uno'){const d=disenoDe(diseno.value);autos=[{d,x:0,z:0,yaw:.6,c:col(d.color)}];}
@@ -43,23 +44,28 @@ function suelo(){const c=document.createElement('canvas');c.width=512;c.height=5
 
 const _o=new THREE.Object3D(),_c=new THREE.Color();
 function dibujar(){const t0=performance.now(),h=renderer.domElement.clientHeight||720,cp=cam.position,cuenta=new Map();let tris=0,ent=0;const pn=[0,0,0,0];
- for(const m of mallas.values()){m.pin.count=0;m.fij.count=0;}
+ for(const m of mallas.values()){m.pin.count=0;m.fij.count=0;m.vid.count=0;}
  for(const a of autos){const dist=Math.hypot(a.x-cp.x,a.d.alto*.5-cp.y,a.z-cp.z),px=pixelesAuto(a.d.alto,dist,h,cam.fov),k=a.d.id+a.x+','+a.z,n=forzado.value>=0?forzado.value:nivelAuto(px,antes.get(k)??0);antes.set(k,n);
-  const M=mallas.get(a.d.id+':'+n),i=M.pin.count;if(i>=CAP)continue;_o.position.set(a.x,0,a.z);_o.rotation.set(0,a.yaw,0);_o.updateMatrix();M.pin.setMatrixAt(i,_o.matrix);M.fij.setMatrixAt(i,_o.matrix);M.pin.setColorAt(i,porNivel.value?TINTE[n]:a.c);M.pin.count++;M.fij.count++;
+  const M=mallas.get(a.d.id+':'+n),i=M.pin.count;if(i>=CAP)continue;_o.position.set(a.x,0,a.z);_o.rotation.set(0,a.yaw,0);_o.updateMatrix();M.pin.setMatrixAt(i,_o.matrix);M.fij.setMatrixAt(i,_o.matrix);M.vid.setMatrixAt(i,_o.matrix);M.vid.count++;M.pin.setColorAt(i,porNivel.value?TINTE[n]:a.c);M.pin.count++;M.fij.count++;
   const g=geometriaAuto(a.d.id,n);tris+=g.tris;ent+=geometriaAuto(a.d.id,0).tris;pn[n]++;if(autos.length===1||a===autos[0]){cifras.px=px;cifras.nivel=n;cifras.dist=dist;}}
- for(const m of mallas.values()){m.pin.instanceMatrix.needsUpdate=true;m.fij.instanceMatrix.needsUpdate=true;if(m.pin.instanceColor)m.pin.instanceColor.needsUpdate=true;}
+ for(const m of mallas.values()){m.pin.instanceMatrix.needsUpdate=true;m.fij.instanceMatrix.needsUpdate=true;m.vid.instanceMatrix.needsUpdate=true;if(m.pin.instanceColor)m.pin.instanceColor.needsUpdate=true;}
  Object.assign(cifras,{tris,trisEnteros:ent,autos:autos.length,porNivel:pn,ms:performance.now()-t0});}
-function bucle(){frame=requestAnimationFrame(bucle);controls.update();if(modo.value==='uno'){const t=controls.target,d=cam.position.distanceTo(t);if(Math.abs(d-distancia.value)>.05&&!arrastrando)distancia.value=+d.toFixed(1);}dibujar();renderer.render(scene,cam);}
+function bucle(){frame=requestAnimationFrame(bucle);controls.update();if(modo.value==='uno'&&!sentado.value){const t=controls.target,d=cam.position.distanceTo(t);if(Math.abs(d-distancia.value)>.05&&!arrastrando)distancia.value=+d.toFixed(1);}dibujar();renderer.render(scene,cam);}
 let arrastrando=false;
-watch([modo,diseno,color],()=>{armarAutos();ponerCamara();});
-watch(distancia,v=>{if(modo.value==='uno'){const t=controls.target,dir=cam.position.clone().sub(t).normalize();arrastrando=true;cam.position.copy(t).addScaledVector(dir,v);controls.update();arrastrando=false;}else if(modo.value==='todos'){cam.position.set(0,1.7,-v);controls.target.set(0,.9,0);controls.update();}});
+watch([modo,diseno,color],()=>{sentado.value=false;armarAutos();ponerCamara();});
+watch(vidrios,v=>matVidrio?.userData.modo(v));
+// (sentarse: la cámara en los ojos del conductor, mirando hacia adelante; otra vez, se levanta)
+function sentarse(){if(modo.value!=='uno')return;const a=autos[0],g=geometriaAuto(a.d.id,0),o=g.ojos[0];if(!o)return;sentado.value=!sentado.value;
+ const s=Math.sin(a.yaw),c=Math.cos(a.yaw),P=(x,y,z)=>new THREE.Vector3(a.x+x*c+z*s,y,a.z-x*s+z*c);
+ if(sentado.value){controls.minDistance=0;cam.position.copy(P(o.x,o.y,o.z));controls.target.copy(P(o.x,o.y-.05,o.z+.25));forzado.value=0;}else{controls.minDistance=0;forzado.value=-1;ponerCamara();}controls.update();}
+watch(distancia,v=>{if(sentado.value)return;if(modo.value==='uno'){const t=controls.target,dir=cam.position.clone().sub(t).normalize();arrastrando=true;cam.position.copy(t).addScaledVector(dir,v);controls.update();arrastrando=false;}else if(modo.value==='todos'){cam.position.set(0,1.7,-v);controls.target.set(0,.9,0);controls.update();}});
 function medir(){const w=host.value.clientWidth,h=host.value.clientHeight;renderer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();}
 onMounted(()=>{renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;host.value.appendChild(renderer.domElement);
  scene=new THREE.Scene();scene.background=new THREE.Color('#bcd3e6');scene.fog=new THREE.Fog('#bcd3e6',180,600);
  scene.add(new THREE.HemisphereLight('#eaf3ff','#5d5a4c',1.5));const sol=new THREE.DirectionalLight('#fff3dd',2.2);sol.position.set(30,50,-20);sol.castShadow=true;sol.shadow.mapSize.set(2048,2048);Object.assign(sol.shadow.camera,{left:-30,right:30,top:30,bottom:-30,far:150});scene.add(sol,sol.target);
  cam=new THREE.PerspectiveCamera(72,1,.05,1500);cam.position.set(6,3,6);controls=new OrbitControls(cam,renderer.domElement);controls.enableDamping=true;controls.maxPolarAngle=Math.PI*.49;
  suelo();armarMallas();armarAutos();medir();ponerCamara();bucle();ro=new ResizeObserver(medir);ro.observe(host.value);
- if(import.meta.env.DEV)window.__autos={get cam(){return cam;},get controls(){return controls;},cifras,diseno,modo,distancia,forzado,porNivel,color,dibujar,render:()=>renderer.render(scene,cam)};});
+ if(import.meta.env.DEV)window.__autos={get cam(){return cam;},get controls(){return controls;},cifras,diseno,modo,distancia,forzado,porNivel,color,vidrios,sentarse,sentado,dibujar,render:()=>renderer.render(scene,cam)};});
 onBeforeUnmount(()=>{cancelAnimationFrame(frame);ro?.disconnect();controls?.dispose();renderer?.dispose();});
 const fmt=n=>Math.round(n).toLocaleString('es-CO');
 </script>
@@ -69,12 +75,14 @@ const fmt=n=>Math.round(n).toLocaleString('es-CO');
   <div ref="host" class="lienzo"></div>
   <aside class="panel">
    <h1>La mesa de los autos</h1>
-   <p class="sub">Cada diseño en cuatro niveles de detalle. Cerca va entero; al alejarse pierde triángulos según lo que mide en la pantalla: los pasos de rueda, las ventanas y las ruedas se simplifican, y a lo lejos queda en dos cajas.</p>
+   <p class="sub">Cada diseño en cuatro niveles de detalle. Cerca va entero, con su interior y vidrios que se aclaran al acercarse; al alejarse pierde triángulos según lo que mide en la pantalla: la cabina se cierra, las ruedas y las luces se simplifican, y a lo lejos queda en dos cajas.</p>
    <div class="botones"><button v-for="m in [['uno','Uno'],['todos','Todos'],['calle','Calle']]" :key="m[0]" :class="{on:modo===m[0]}" @click="modo=m[0]">{{ m[1] }}</button></div>
    <div v-if="modo==='uno'" class="botones disenos"><button v-for="d in tabla" :key="d.id" :class="{on:diseno===d.id}" @click="diseno=d.id">{{ d.nombre }}</button></div>
    <div v-if="modo!=='calle'" class="colores"><button :class="{on:!color}" @click="color=''">propio</button><button v-for="c in COLORES" :key="c" :style="{background:c}" :class="{on:color===c}" @click="color=c"></button></div>
    <label v-if="modo!=='calle'">Distancia <b>{{ distancia.toFixed(1) }} m</b><input type="range" min="2" max="250" step="0.5" v-model.number="distancia"></label>
    <div class="botones"><span class="et">Nivel</span><button :class="{on:forzado<0}" @click="forzado=-1">Auto</button><button v-for="n in 4" :key="n" :class="{on:forzado===n-1}" @click="forzado=n-1">{{ n-1 }}</button></div>
+   <div class="botones"><span class="et">Vidrios</span><button v-for="v in [['cerca','Por cercanía'],['claros','Claros'],['opacos','Opacos']]" :key="v[0]" :class="{on:vidrios===v[0]}" @click="vidrios=v[0]">{{ v[1] }}</button></div>
+   <div v-if="modo==='uno'" class="botones"><button :class="{on:sentado}" @click="sentarse">{{ sentado?'Levantarse':'Sentarse adelante' }}</button></div>
    <label class="chk"><input type="checkbox" v-model="porNivel"> Colores por nivel <span class="tintes"><i style="background:#3ad16b">0</i><i style="background:#f0d53a">1</i><i style="background:#f08a2a">2</i><i style="background:#e0403a">3</i></span></label>
    <ul class="leyenda">
     <li v-if="modo!=='calle'">mide <b>{{ cifras.px.toFixed(0) }} px</b> de alto a <b>{{ cifras.dist.toFixed(1) }} m</b> · nivel <b>{{ cifras.nivel }}</b></li>
@@ -84,7 +92,7 @@ const fmt=n=>Math.round(n).toLocaleString('es-CO');
    <table v-if="modo==='uno'" class="tabla"><tr><th>nivel</th><th>triángulos</th><th>hasta</th></tr>
     <tr v-for="(t,n) in elegido.tris" :key="n" :class="{on:cifras.nivel===n}"><td>{{ n }}</td><td>{{ t }}</td><td>{{ n<3?umbrales[n].toFixed(0)+' m':'—' }}</td></tr></table>
    <table v-else class="tabla"><tr><th></th><th>0</th><th>1</th><th>2</th><th>3</th></tr><tr v-for="d in tabla" :key="d.id"><td>{{ d.nombre }}</td><td v-for="(t,n) in d.tris" :key="n">{{ t }}</td></tr></table>
-   <p class="pie">Los umbrales, en píxeles de alto: {{ AUTOS_DETALLE.px.join(' / ') }}. La carrocería toma el color de cada auto; vidrios, ruedas y luces llevan el suyo. <a href="/trafico">La mesa del tráfico</a></p>
+   <p class="pie">Los umbrales, en píxeles de alto: {{ AUTOS_DETALLE.px.join(' / ') }}. Los vidrios del nivel 0 son transparentes a menos de {{ VIDRIO.cerca }} m y se empañan hasta quedar opacos a {{ VIDRIO.lejos }} m. La carrocería toma el color de cada auto; vidrios, ruedas y luces llevan el suyo. <a href="/trafico">La mesa del tráfico</a></p>
   </aside>
  </div>
 </template>
