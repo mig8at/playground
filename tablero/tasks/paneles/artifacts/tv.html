@@ -19,15 +19,20 @@ html, body { margin: 0; height: 100%; background: var(--wall); color: var(--ink)
 .nav button { font: 500 13px Inter, sans-serif; border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 7px; padding: 6px 11px; cursor: pointer }
 .wall { position: fixed; inset: 64px 0 34px; display: grid; place-items: center; background:
   radial-gradient(ellipse at 50% 35%, #ffffff 0%, var(--wall) 70%) }
-.tv { position: relative; background: #1a1b1f; border-radius: 14px; padding: var(--bez, 14px);
+.tv { position: relative; background: #1a1b1f; border-radius: 14px; padding: clamp(8px, 1.1vw, 18px);
   box-shadow: 0 0 0 1px #000, 0 30px 60px -20px rgba(0,0,0,.45), 0 12px 24px -12px rgba(0,0,0,.35) }
-.tv::after { content: ""; position: absolute; left: 50%; bottom: calc(var(--bez, 14px) * .35); width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: #2b2b30 }
-.screen { position: relative; overflow: hidden; background: #000; box-shadow: 0 0 0 1px #000 }
+.tv::after { content: ""; position: absolute; left: 50%; bottom: clamp(3px, .4vw, 6px); width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: #2b2b30 }
+/* El tamaño lo pone el CSS (lo más grande que cabe, en 16:9), así la TV se ve aunque la ventana todavía no tenga
+   medidas cuando corre el script; el script sólo lee el tamaño que quedó. */
+.screen { position: relative; overflow: hidden; background: #000; box-shadow: 0 0 0 1px #000;
+  width: max(320px, min(calc(100vw - 120px), calc((100vh - 200px) * 16 / 9))); aspect-ratio: 16 / 9 }
+.screen:fullscreen { width: 100vw; height: 100vh; aspect-ratio: auto }
 .stage[hidden], .screen canvas[hidden] { display: none !important }
 .screen canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated }
 .stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0 }
 .caption { position: fixed; left: 0; right: 0; bottom: 14px; text-align: center; color: var(--mut); font: 12px "JetBrains Mono", monospace }
 @media (prefers-reduced-motion: reduce) { .stage * { transition: none !important; animation: none !important } }
+@media (max-width: 980px) { .bar { gap: 12px; padding: 0 14px } .bar h1 small, .caption, #pos, #pause, #alertBtn { display: none } }
 
 /* ── LAS ESCENAS EN HTML: estructura común (1920×1080) ── */
 .stage { --pad: 120px; padding: 72px var(--pad) 0; display: flex; flex-direction: column }
@@ -616,17 +621,15 @@ html, body { margin: 0; height: 100%; background: var(--wall); color: var(--ink)
   const tv = document.getElementById("tv"), screenEl = document.getElementById("screen"), cv = document.getElementById("cv"), stage = document.getElementById("stage");
   let SW = 0, SH = 0;
   function layout() {
-    const full = document.fullscreenElement === screenEl;
-    const availW = full ? innerWidth : innerWidth - 80, availH = full ? innerHeight : innerHeight - 64 - 96;
-    const bez = full ? 0 : Math.round(Math.min(availW, availH * 16 / 9) * 0.012);
-    SW = Math.floor(Math.min(availW - 2 * bez, (availH - 2 * bez) * 16 / 9)); SH = Math.round(SW * 9 / 16);
-    tv.style.setProperty("--bez", bez + "px");
-    screenEl.style.width = SW + "px"; screenEl.style.height = SH + "px";
-    stage.style.transform = `scale(${SW / 1920})`;
+    const r = screenEl.getBoundingClientRect();
+    SW = Math.max(1, Math.round(r.width)); SH = Math.max(1, Math.round(r.height));
+    // en pantalla completa la pantalla puede no ser 16:9: la escena se centra y se escala para caber
+    const k = Math.min(SW / 1920, SH / 1080);
+    stage.style.transform = `translate(${(SW - 1920 * k) / 2}px, ${(SH - 1080 * k) / 2}px) scale(${k})`;
     const dpr = devicePixelRatio || 1; cv.width = Math.round(SW * dpr); cv.height = Math.round(SH * dpr);
     makeMask();
   }
-
+  new ResizeObserver(layout).observe(screenEl);
   // ── PIXEL: la grilla de LEDs en el lienzo ──
   const G = makeBuf(GW, GH), M = makeBuf(GW, GH), small = document.createElement("canvas"); small.width = GW; small.height = GH;
   const sctx = small.getContext("2d"), img = sctx.createImageData(GW, GH), ctx = cv.getContext("2d");
