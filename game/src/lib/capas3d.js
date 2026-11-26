@@ -1,0 +1,49 @@
+// LAS CAPAS DE LA CIUDAD (2026-11-26, Miguel: «no tenemos desacopladas las cosas… quedan cosas volando… poder desarmar la ciudad de forma
+// fácil: si digo quitar los árboles, se quiten todos los árboles; todo lo de la calle —postes, alumbrado, semáforos— con un solo comando;
+// todos los edificios, todas las casas… también a nivel de pisos… los objetos que están dentro de una casa deberían pertenecer a esa casa:
+// si quito la casa, sale con todos sus objetos»). Cada cosa de la escena lleva su capa en userData.capa —un nombre con «:» por niveles,
+// «edificios:interiores», «calle:alumbrado»— y la heredan sus partes; quitar una capa quita también las de adentro («edificios» se lleva
+// sus interiores, letreros y toldos). Lo que no tiene capa sale en el inventario como «sin capa»: la prueba (harness/pruebas/
+// validar-capas.mjs) falla si queda algo así, que es lo que después queda flotando.
+export const CAPAS={
+ 'edificios':'Edificios de la ciudad: todo lo suyo','edificios:estructura':'Paredes, pisos, techos y fachadas','edificios:interiores':'Tabiques, muebles, escaleras y puertas de adentro',
+ 'edificios:vidrios':'Vidrios y paños de las ventanas','edificios:letreros':'Letreros, avisos y placas de los locales','edificios:azoteas':'Lo de las azoteas: tanques, antenas, escaleras',
+ 'edificios:toldos':'Toldos y marquesinas','edificios:grafitis':'Lo pintado en sus paredes','casas:grafitis':'Lo pintado en las paredes de las casas','edificios:publicos':'Edificios públicos: comisaría, hospital…',
+ 'casas':'Casas del monte: todo lo suyo','casas:jardines':'Jardines, cercas y caminos de las casas','barrios':'Barrios del monte',
+ 'calle':'Todo lo de la calle','calle:suelo':'Asfalto, andenes y pintura','calle:alumbrado':'Postes de luz y faroles','calle:semaforos':'Semáforos',
+ 'calle:mobiliario':'Bancas, basureros, paraderos, señales…','calle:publicidad':'Vallas y pantallas','calle:placas':'Placas de dirección',
+ 'naturaleza':'Todo lo vegetal','naturaleza:arboles':'Árboles y palmeras','naturaleza:plantas':'Matas, flores y pasto',
+ 'isla':'La isla: terreno, playa, mar y monte','grafitis':'Lo que pintaron los jugadores','pintura':'La cuadrícula de pintar','jugador':'El muñeco del jugador','depuracion':'Marcas de depuración','trafico':'Carros, buses y motos','gente':'Personas','animales':'Animales','cielo':'Cielo, estrellas y nubes',
+};
+// (marcar una cosa con su capa —y lo que se quiera: lote, piso—)
+export function etiquetar(o,capa,extra=null){if(!o)return o;o.userData.capa=capa;if(extra)Object.assign(o.userData,extra);return o;}
+// (un grupo que etiqueta todo lo que se le agrega mientras haya una capa puesta: así un armado largo se marca por tramos —capa('calle:alumbrado'),
+// y todo lo que se agregue de ahí en adelante es de esa capa— sin tocar cada group.add)
+export function conCapa(group){let actual=null;const add0=group.add.bind(group);
+ group.add=(...os)=>{if(actual)for(const o of os)if(o&&o.userData&&!o.userData.capa)o.userData.capa=actual;return add0(...os);};
+ return c=>{actual=c;};}
+// (la capa de una cosa: la suya o la de su ancestro más cercano)
+export function capaDe(o){for(let p=o;p;p=p.parent)if(p.userData?.capa)return p.userData.capa;return null;}
+const dentroDe=(c,k)=>c===k||c?.startsWith(k+':');
+// (los triángulos que dibuja una malla —una instanciada, por sus instancias—)
+const triDe=m=>{const g=m.geometry;if(!g)return 0;const n=(g.index?g.index.count:g.attributes.position?.count||0)/3;return m.isInstancedMesh?n*m.count:n;};
+// EL INVENTARIO: por capa, cuántas mallas, cuántos triángulos y cuántas visibles; «sin capa» es lo que falta etiquetar.
+export function inventario(raiz){const por=new Map();
+ raiz.traverse(o=>{if(!(o.isMesh||o.isLine||o.isPoints||o.isSprite))return;const c=capaDe(o)||'sin capa';let e=por.get(c);if(!e)por.set(c,e={capa:c,mallas:0,tri:0,visibles:0});e.mallas++;e.tri+=triDe(o);
+  let vis=true;for(let p=o;p;p=p.parent)if(!p.visible){vis=false;break;}if(vis)e.visibles++;});
+ return [...por.values()].sort((a,b)=>a.capa.localeCompare(b.capa));}
+// QUITAR Y PONER: las cosas marcadas con esa capa o una de adentro (la marca más alta de cada rama), visible o no. Lo que un armado dinámico
+// agrega después —los interiores que se arman al acercarse— hereda la marca de su grupo, así que también queda quitado.
+export function mostrarCapa(raiz,capa,on){let n=0;raiz.traverse(o=>{const c=o.userData?.capa;if(!c||!dentroDe(c,capa))return;
+  // (sólo la marca más alta: si un ancestro ya es de esta capa, ése manda)
+  for(let p=o.parent;p;p=p.parent)if(p.userData?.capa&&dentroDe(p.userData.capa,capa))return;
+  if(o.visible!==on){o.visible=on;n++;}if(on)o.userData.quitada=false;else o.userData.quitada=true;});return n;}
+
+// HASTA EL PISO N (2026-11-26, Miguel: «a nivel de pisos: quiero quitar todos los pisos, sólo me quiero quedar con el primer piso de toda la
+// ciudad»): el plano con cada edificio recortado a sus primeros n pisos —sus niveles, sus módulos de fachada y su alto— y cada casa del
+// monte también; la ciudad se arma con él como si fuera así (fachadas, techo, muebles, escaleras y la oclusión, coherentes: no queda nada
+// flotando, porque lo de arriba no se arma). Copia lo que cambia; el plano de entrada no se toca. ?pisos=1 en la dirección.
+export function planoHastaPiso(plan,n){if(!(n>=1))return plan;
+ const lots=plan.lots.map(L=>{if(!(L.floors>n))return L;return {...L,floors:n,levels:L.levels?.slice(0,n),modulos:L.modulos?.filter(m=>(m.f??0)<n)};});
+ const casas=plan.isla?.casas?.map(c=>c.spec&&c.spec.pisos>n?{...c,spec:{...c.spec,pisos:n}}:c);
+ return {...plan,lots,...(plan.isla?{isla:{...plan.isla,...(casas?{casas}:{})}}:{})};}

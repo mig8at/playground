@@ -17,6 +17,7 @@ import {buildTown,buildCabins} from './town3d.js';
 import {OBJETOS,placeParts,partsMesh,kitModel} from './objetos3d.js';
 import {celdasDePiso,huecosDePiso,cuartosVisibles} from '../engine/cuartos-visibles.js';
 import {VISIBLES_CALLE} from '../engine/visibles.js';
+import {conCapa,etiquetar} from './capas3d.js';
 // (los cuartos por portales en los interiores —updateInteriors—: apagable para comparar)
 export const CUARTOS={on:true};
 
@@ -241,6 +242,8 @@ export const WORLD_TIMES={t:0,p:0,s:{},runs:[],start(){this.s={};this.runs.push(
 export function buildWorld(map,{downtown=null,nature=null,furniture=null,vehicle=null,plan=null,vacio=null,barrio=false,arboles=true,mobiliario=true,solo=null}={}){
  WORLD_TIMES.start();
  const M=sharedMaterials(),S=CELL,{W,H}=map,group=new THREE.Group(),own=[];
+ // (las capas —capas3d.js, 2026-11-26: «poder desarmar la ciudad»—: lo que se agrega al mundo lleva la capa del tramo del armado)
+ const capa=conCapa(group);capa('edificios:estructura');
  // En 3D las avenidas van sin kioscos (en el motor siguen: cortan la vista y son parte del equilibrio medido).
  // Con ellos un carril quedaba cortado y el tráfico, al esquivarlos por el carril contrario, se trancaba.
  // Sólo los de las avenidas: los de las plazas siguen (y en un parque son arboledas).
@@ -438,8 +441,8 @@ export function buildWorld(map,{downtown=null,nature=null,furniture=null,vehicle
   // (lo de las azoteas —town3d roofProps, engine/azoteas.js—: del catálogo, en una malla por color, siempre a la vista)
   // (el último tramo de las escaleras que suben a la azotea: siempre a la vista, town3d escalerasAire)
   if(T.escalerasAire?.length){const g=base(new THREE.BoxGeometry(1,1,1)),m=new THREE.MeshStandardMaterial({roughness:.85});own.push(g,m);const im=cajasPorLotes(group,g,m,T.escalerasAire,{cast:false});if(im){im.name='escaleras-azotea';escAzotea={bm:im,lotes:T.escalerasAire.map(e=>e.lote)};}}
-  if(T.roofProps.length){const ps=T.roofProps.flatMap(e=>placeParts(OBJETOS[e.modelo].piezas(e.o),{x:e.x,y:e.y,z:e.z,ry:e.ry}));const g=partsMesh(ps);if(solo)g.name='capa:losas';/* (en el estudio, con el techo: sin él flotaban) */group.add(g);g.traverse(o=>{if(o.isInstancedMesh)own.push(o);});}
-  // Los ensanches del pasillo (blueprint, 2026-10-18, Miguel: «en vez de los cuartos, más pasillo, con floreros y
+  capa('edificios:azoteas');if(T.roofProps.length){const ps=T.roofProps.flatMap(e=>placeParts(OBJETOS[e.modelo].piezas(e.o),{x:e.x,y:e.y,z:e.z,ry:e.ry}));const g=partsMesh(ps);if(solo)g.name='capa:losas';/* (en el estudio, con el techo: sin él flotaban) */group.add(g);g.traverse(o=>{if(o.isInstancedMesh)own.push(o);});}
+  capa('edificios:interiores');// Los ensanches del pasillo (blueprint, 2026-10-18, Miguel: «en vez de los cuartos, más pasillo, con floreros y
   // cuadros»): el tramo ciego de los pisos de departamentos. En su pared del fondo —la de enfrente del lado por el que se
   // llega del pasillo—, un cuadro cada ~2 m y, entre ellos, una mesita con un florero; la mesita choca (una caja de su
   // huella y su alto, como las paredes —addWall—).
@@ -464,7 +467,7 @@ export function buildWorld(map,{downtown=null,nature=null,furniture=null,vehicle
   // Las ventanas (town3d T.panios): cada una, con su clave lote:piso:ventana, sus vidrios —claves de downtown3d vidrios: el
   // vidrio mismo se pone opaco o transparente, sin paño aparte (2026-11-22, Miguel)— y su vano (caja, con la base abajo).
   for(const p of T.panios){const c=p.caja;p.centro=new THREE.Vector3(c.x,c.y+c.sy/2,c.z);p.eje=c.sx>=c.sz?'x':'z';p.k=p.cerrada?1:0;panios.set(p.key,p);for(const g of p.vidrios)(vidrioDe.get(g)||vidrioDe.set(g,[]).get(g)).push(p);}
-  WORLD_TIMES.lap('unir');lotPlaques=T.plaques;cascarones_=T.cascarones||[];town=buildDowntown(downtown,T.items,T.leaves,{cascarones:T.cascarones,capas:!!solo});group.add(town.group);
+  capa('edificios:estructura');WORLD_TIMES.lap('unir');lotPlaques=T.plaques;cascarones_=T.cascarones||[];town=buildDowntown(downtown,T.items,T.leaves,{cascarones:T.cascarones,capas:!!solo});group.add(town.group);
   // (las escaleras de azotea se apagan con los lotes que no se ven —engine/visibles.js, desde la calle o desde adentro—: 2026-11-24,
   // medido desde la calle, 3 a 12 mil triángulos por cuadro de escaleras de edificios tapados por la primera fila de fachadas)
   if(escAzotea){const sv=town.setVisibles,E=escAzotea;let antes;town.setVisibles=set=>{sv(set);if(set===antes)return;antes=set;E.lotes.forEach((l,i)=>E.bm.setVisibleAt(i,!set||set.has(l)));};}pintarVidrios(vidrioDe.keys());
@@ -479,7 +482,7 @@ export function buildWorld(map,{downtown=null,nature=null,furniture=null,vehicle
   {const cajas=[];plan.lots.forEach(B=>{if(solo&&!solo.has(B.id))return;const h=B.floors*FLOOR;for(const p of B.parts)cajas.push({x:p.x+p.w/2,y:h/2,z:p.y+p.h/2,sx:p.w,sy:h,sz:p.h});});
    if(cajas.length){const g=new THREE.BoxGeometry(1,1,1),m=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false}),im=new THREE.InstancedMesh(g,m,cajas.length),o=new THREE.Object3D();
     cajas.forEach((c,i)=>{o.position.set(c.x,c.y,c.z);o.scale.set(c.sx,c.sy,c.sz);o.updateMatrix();im.setMatrixAt(i,o.matrix);});im.castShadow=true;im.receiveShadow=false;im.renderOrder=-1;group.add(im);own.push(g,m);}}town.debug={lotOf,lots,civics:T.civics,adPlan,elevators,walls,lotFurniture,items:T.items};
-  civ=buildCivic(T.civics,{vehicle});group.add(civ.group);
+  capa('edificios:publicos');civ=buildCivic(T.civics,{vehicle});group.add(civ.group);
   for(const [ax,az,bx,bz] of civ.blocks)for(let cy=Math.floor(az/S);cy<=Math.floor(bz/S);cy++)for(let cx=Math.floor(ax/S);cx<=Math.floor(bx/S);cx++)addWall(cx,cy,ax,az,bx,bz);
  }
  else if(downtown){
@@ -493,7 +496,7 @@ export function buildWorld(map,{downtown=null,nature=null,furniture=null,vehicle
   const row=(list,x,y,dx,dy,yb,extra=()=>({}),shift=0,fit=null)=>{const ry=Math.atan2(dx,dy),tx=dy,tz=-dx,mx=(x+.5+dx*(.5+shift/S))*S,mz=(y+.5+dy*(.5+shift/S))*S;let at_=-HALF,i=0;
    while(at_<HALF-.01){let [name,w]=list[i%list.length];if(at_+w>HALF+.01)[name,w]=fit||list.find(e=>e[1]<=HALF-at_+.01)||[name,w];const c=at_+w/2;items.push({piece:name,x:mx+tx*c,y:yb,z:mz+tz*c,ry,...extra(c,i)});at_+=w;i++;}};
   const wallRect=(x,y,dx,dy,from,to,y0,y1)=>{const tx=dy,tz=-dx,mx=(x+.5+dx*.5)*S,mz=(y+.5+dy*.5)*S;addWall(x,y,mx+tx*from,mz+tz*from,mx+tx*to-dx*WALL_T,mz+tz*to-dy*WALL_T,y0,y1);};
-  // Edificios públicos (civic3d.js): los lotes más grandes con frente a la calle, separados entre sí, pasan a ser
+  capa('edificios:estructura');// Edificios públicos (civic3d.js): los lotes más grandes con frente a la calle, separados entre sí, pasan a ser
   // hospital, bomberos, colegio, mercado, biblioteca y cine (más cuanto más grande la ciudad). Toman estilo, color y
   // altura propios; el hospital y los bomberos tienen portones abiertos con su vehículo adentro.
   const civics=[],bays=new Map(),lotCells=new Map(),lotFront=new Map(),keyOf=(x,y,dx,dy)=>`${x},${y},${dx},${dy}`;
@@ -732,7 +735,7 @@ export function buildWorld(map,{downtown=null,nature=null,furniture=null,vehicle
        const r2=fits(cx,cz,b?b.ry:0,...sizeOf('Carpet_1'));if(r2)put('Carpet_1',cx,cz,b?b.ry:0,false,.01);ceil('Light_Ceiling1');}
      }}}}
     if(doorFrames.length){const fm=new THREE.MeshStandardMaterial({color:'#8a6a4a',roughness:.8});own.push(fm);instanced(group,base(new THREE.BoxGeometry(1,1,1)),fm,doorFrames,{cast:false});}
-    lotPlaques=plaques;town=buildDowntown(downtown,items,leaves);group.add(town.group);town.debug={doorSet,lotOf,lots,civics,adPlan,elevators,walls,lotFurniture};
+    capa('edificios:estructura');lotPlaques=plaques;town=buildDowntown(downtown,items,leaves);group.add(town.group);town.debug={doorSet,lotOf,lots,civics,adPlan,elevators,walls,lotFurniture};
   // Lo de cada edificio público: letrero en su tramo de fachada más largo, cruz en la azotea del hospital, bandera del
   // colegio junto a su puerta; y sus puertas pasan a ser lugares que visita la gente.
   for(const c of civics){const L=lots[c.id],best=c.run;
@@ -747,7 +750,7 @@ export function buildWorld(map,{downtown=null,nature=null,furniture=null,vehicle
    // Las puertas de la comisaría: de ahí salen (y ahí vuelven) los policías que patrullan la calle.
    if(c.type==='comisaria'&&stationInfo)stationInfo.doors=doors.map(([x,y,dx,dy])=>({x:(x+.5+dx*.75)*S,z:(y+.5+dy*.75)*S}));
    if(CIVIC[c.type].flag&&doors.length){const [x,y,dx,dy]=doors[0];c.flag={x:(x+.5+dx*.7)*S+dy*1.8,z:(y+.5+dy*.7)*S-dx*1.8};}}
-  civ=buildCivic(civics,{vehicle});group.add(civ.group);
+  capa('edificios:publicos');civ=buildCivic(civics,{vehicle});group.add(civ.group);
   // Los vehículos estorban: su huella entra a los choques (en cada casilla que pisan).
   for(const [ax,az,bx,bz] of civ.blocks)for(let cy=Math.floor(az/S);cy<=Math.floor(bz/S);cy++)for(let cx=Math.floor(ax/S);cx<=Math.floor(bx/S);cx++)addWall(cx,cy,ax,az,bx,bz);
  }
@@ -790,7 +793,7 @@ export function buildWorld(map,{downtown=null,nature=null,furniture=null,vehicle
 
   WORLD_TIMES.lap('pintura');
  // ---------- Pintura de la calle: doble amarilla en las avenidas (un carril por sentido) y cebras antes de cada cruce.
- // Las calles angostas son de doble vía (un carril por sentido): línea blanca discontinua al centro.
+ capa('calle:suelo');// Las calles angostas son de doble vía (un carril por sentido): línea blanca discontinua al centro.
  // las puntas: un abanico de triángulos a la altura de la vereda y el cordón por el arco (de 0 a CURB, mirando a la calle)
  {const Qs=q('sidewalk'),N=12;for(const p of puntas){const P=k=>{const a=k/N*Math.PI/2;return [p.cx+p.dx*RP*Math.cos(a),p.cz+p.dz*RP*Math.sin(a)];};
    for(let k=0;k<N;k++){const [ax,az]=P(k),[bx,bz]=P(k+1),uv=[p.cx/S,p.cz/S,ax/S,az/S,bx/S,bz/S,bx/S,bz/S];
@@ -868,17 +871,17 @@ export function buildWorld(map,{downtown=null,nature=null,furniture=null,vehicle
   const [ax,az,bx,bz]=f.e;shops.push({x:(ax+bx)/2+f.dx*.05,y:2.58+(f.inf.raise||0),z:(az+bz)/2+f.dy*.05,ry:Math.atan2(f.dx,f.dy),k:Math.floor(hash(f.y,f.x,92)*SHOPS.length)});
  }
  const shopMats=shopMaterials();
- if(!LOWPOLY.on)shopMats.forEach((m,k)=>instanced(group,shopPlane(),m,shops.filter(s=>s.k===k),{cast:false}));
+ capa('edificios:letreros');if(!LOWPOLY.on)shopMats.forEach((m,k)=>instanced(group,shopPlane(),m,shops.filter(s=>s.k===k),{cast:false}));
 
  for(const [key,qq] of Object.entries(Q)){
   const [name,tint]=key.split(':'),mat=tint?M[name==='fac'?'facade':'store'].get(tint):M[name];
-  const mesh=qq.mesh(mat,{cast:!['asphalt','paving','court','marking','ceiling','wood','tile','vault'].includes(name)});if(mesh){mesh.name=(['asphalt','paving','grass','court','sidewalk'].includes(name)?'suelo:':'ciudad:')+key;const bs=partirEnBaldosas(mesh);for(const b of bs)group.add(b);if(bs[0]!==mesh)mesh.geometry.dispose();}// (el nombre: para medir sin pantalla —validar-triangulos—; «suelo:…» es piso de la calle)
+  capa(/^(asphalt|paving|grass|court|sidewalk|marking)/.test(name)?'calle:suelo':'edificios:estructura');const mesh=qq.mesh(mat,{cast:!['asphalt','paving','court','marking','ceiling','wood','tile','vault'].includes(name)});if(mesh){mesh.name=(['asphalt','paving','grass','court','sidewalk'].includes(name)?'suelo:':'ciudad:')+key;const bs=partirEnBaldosas(mesh);for(const b of bs)group.add(b);if(bs[0]!==mesh)mesh.geometry.dispose();}// (el nombre: para medir sin pantalla —validar-triangulos—; «suelo:…» es piso de la calle)
  }
 
   WORLD_TIMES.lap('mobiliario');
  // ---------- Mobiliario: postes de luz, canecas, hidrantes, bancas, árboles, kioscos ----------
  const colliders=new Map(),addCollider=(x,z,r)=>{const key=Math.floor(z/S)*W+Math.floor(x/S);(colliders.get(key)||colliders.set(key,[]).get(key)).push({x,z,r});};
- // Árboles y arbustos: con el paquete de naturaleza, sus modelos (cuatro árboles y tres arbustos, al azar con la
+ capa('naturaleza:arboles');// Árboles y arbustos: con el paquete de naturaleza, sus modelos (cuatro árboles y tres arbustos, al azar con la
  // semilla); sin él, tronco y copa armados acá.
  const natTrees=[],natBushes=[],natGrass=[],natRocks=[],CROWNS=['#5f8a4b','#4f7a45','#6f9655','#587f4e','#7a9a4a'];
  const tree=(x,z,sc,ry)=>{if(!arboles)return;if(nature){natTrees.push({x,z,sc,ry});return;}trunks.push({x,z,sy:sc});crowns.push({x,y:2.1*sc,z,sx:sc,sy:sc,sz:sc,ry,color:CROWNS[Math.floor(hash(x*7,z*7,3)*5)]});};
@@ -958,15 +961,15 @@ export function buildWorld(map,{downtown=null,nature=null,furniture=null,vehicle
  const mat=(o)=>{const m=new THREE.MeshStandardMaterial({roughness:.7,...o});own.push(m);return m;},geo=g=>{own.push(g);return g;};
  const metal=mat({color:'#3a3f43',metalness:.5,roughness:.5}),headMat=mat({color:'#fdf6e3',emissive:'#ffd9a0',emissiveIntensity:.15});
  // (los faroles de la calle y del parque son del catálogo de objetos: ver más abajo)
- instanced(group,geo(new THREE.BoxGeometry(1,1,1)),mat({roughness:.85}),trims);
+ capa('edificios:estructura');instanced(group,geo(new THREE.BoxGeometry(1,1,1)),mat({roughness:.85}),trims);
  instanced(group,geo(new THREE.BoxGeometry(1,1,1)),mat({roughness:.9}),plinths);
- // El paseo del borde: un farol cada tres casillas.
+ capa('calle:alumbrado');// El paseo del borde: un farol cada tres casillas.
  if(mobiliario)for(const [x,y] of seawall){
   const out=[[x===0?-1:x===W-1?1:0,0],[0,y===0?-1:y===H-1?1:0]].filter(([a,b])=>a||b);
   if(out.length===1&&(x+y)%3===0&&!inDoor((x+.5)*S,(y+.5)*S)){const px=(x+.5)*S,pz=(y+.5)*S;parkPoles.push({x:px,z:pz});globes.push({x:px,y:3.3,z:pz});pools.push({x:px,y:.03,z:pz,sx:.6,sz:.6});addCollider(px,pz,.15);}
  }
- const poolMesh=instanced(group,geo(new THREE.PlaneGeometry(7,7).rotateX(-Math.PI/2)),M.pool,pools,{cast:false});if(poolMesh){poolMesh.receiveShadow=false;poolMesh.visible=false;}
- instanced(group,geo(base(new THREE.CylinderGeometry(.11,.16,2.3,7))),mat({color:'#6b4e36'}),trunks);
+ capa('calle:mobiliario');const poolMesh=instanced(group,geo(new THREE.PlaneGeometry(7,7).rotateX(-Math.PI/2)),M.pool,pools,{cast:false});if(poolMesh){poolMesh.receiveShadow=false;poolMesh.visible=false;}
+ capa('naturaleza:arboles');instanced(group,geo(base(new THREE.CylinderGeometry(.11,.16,2.3,7))),mat({color:'#6b4e36'}),trunks);
  if(nature){const TREES=[['Tree1',4.1],['Tree2',4.98],['Tree3',4.08],['Tree4',6.85]],TINT=['#ffffff','#e8f2d8','#f4f0d0','#dbe9c8','#fff4dc'];
   TREES.forEach(([n,h],i)=>plantInstances(nature,n,natTrees.filter(t=>Math.floor(hash(t.x*3,t.z*3,9)*4)===i).map(t=>({x:t.x,y:0,z:t.z,ry:t.ry,s:5.2*t.sc/h,tint:TINT[Math.floor(hash(t.z,t.x,4)*5)]})),group));
   ['Bush1','Bush2','Bush3'].forEach((n,i)=>plantInstances(nature,n,natBushes.filter(b=>Math.floor(hash(b.x*5,b.z*5,8)*3)===i).map(b=>({x:b.x,y:0,z:b.z,ry:b.ry,s:1.1})),group));
@@ -974,19 +977,19 @@ export function buildWorld(map,{downtown=null,nature=null,furniture=null,vehicle
   ['Rock1','Rock2','Rock3'].forEach((n,i)=>plantInstances(nature,n,natRocks.filter((r,k)=>k%3===i).map(r=>({x:r.x,y:0,z:r.z,ry:r.ry,s:.45})),group));
   for(const r of natRocks)addCollider(r.x,r.z,.5);}
  instanced(group,geo(new THREE.IcosahedronGeometry(1.25,1)),mat({roughness:.9,flatShading:true}),crowns);
- // Fuente: pileta de piedra, agua, columna y taza.
+ capa('calle:mobiliario');// Fuente: pileta de piedra, agua, columna y taza.
  // Bancas, papeleras, kioscos y contenedores: los del catálogo de objetos (objetos3d.js), todos en tres InstancedMesh.
  {const street=[],put=(id,list,o=()=>({}))=>{for(const it of list)street.push(...placeParts(OBJETOS[id].piezas(o(it)),{x:it.x,y:it.y||0,z:it.z,ry:it.ry||0}));};
   put('banca',benches);put('papelera',cans,c=>({color:c.color}));put('hidrante',hydrants,h=>({color:h.color}));put('fuente',fountain);put('kiosco',kioskBody.map((k,i)=>({...k,roof:kioskRoof[i]?.color})),k=>({color:k.roof}));put('contenedor',dumpsters);
   if(street.length){const g=partsMesh(street);group.add(g);g.traverse(o=>{if(o.isInstancedMesh)own.push(o);});}
-  // Los faroles: lo que brilla va con headMat (de noche se prende). El de la calle mira hacia donde sale su brazo.
+  capa('calle:alumbrado');// Los faroles: lo que brilla va con headMat (de noche se prende). El de la calle mira hacia donde sale su brazo.
   const lights=[];for(const [i,l] of lamps.entries()){const a=arms[i].ry;lights.push(...placeParts(OBJETOS.farol.piezas(),{x:l.x,z:l.z,ry:Math.atan2(-Math.cos(a),Math.sin(a))}));}
   for(const q of parkPoles)lights.push(...placeParts(OBJETOS.farol_parque.piezas(),{x:q.x,z:q.z}));
   if(lights.length){const g=partsMesh(lights,{light:headMat});group.add(g);g.traverse(o=>{if(o.isInstancedMesh){own.push(o);if(o.material===headMat)o.castShadow=false;}});}}
- instanced(group,geo(base(new THREE.DodecahedronGeometry(.28,0))),mat({color:'#d7b23f',roughness:.4,metalness:.3}),bags);
+ capa('calle:mobiliario');instanced(group,geo(base(new THREE.DodecahedronGeometry(.28,0))),mat({color:'#d7b23f',roughness:.4,metalness:.3}),bags);
  instanced(group,geo(base(new THREE.BoxGeometry(.4,1.3,.4))),mat({color:'#4f7fa8',emissive:'#2a5d8a',emissiveIntensity:.2}),panels);
 
- // Letreros sobre la puerta de cada objetivo y de la comisaría.
+ capa('edificios:letreros');// Letreros sobre la puerta de cada objetivo y de la comisaría.
  const signs=[];
  const sign=(door,text,bg,fg)=>{
   const cx=Math.floor(door.x),cy=Math.floor(door.y),d=DIRS.find(([dx,dy])=>OPEN.has(at(cx+dx,cy+dy)));if(!d)return;
@@ -1003,7 +1006,7 @@ export function buildWorld(map,{downtown=null,nature=null,furniture=null,vehicle
  const plate=(text,bg,fg,w,h,x,y,z,ry,both=true)=>{const m=new THREE.MeshStandardMaterial({map:plateTex(text,bg,fg),emissiveMap:plateTex(text,bg,fg),emissive:0x000000,roughness:.5});own.push(m);signs.push(m);
   for(const side of both?[0,Math.PI]:[0]){const p=new THREE.Mesh(geo(new THREE.PlaneGeometry(w,h)),m);p.position.set(x+Math.sin(ry+side)*.03,y,z+Math.cos(ry+side)*.03);p.rotation.y=ry+side;group.add(p);}};
  if(names){
-  // Esquinas: en cada cruce (un grupo de casillas de cruce), un poste en una esquina de vereda con la calle y la carrera.
+  capa('calle:mobiliario');// Esquinas: en cada cruce (un grupo de casillas de cruce), un poste en una esquina de vereda con la calle y la carrera.
   const done=new Set(),poles=[];
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){
    const i=y*W+x;if(done.has(i)||!junction(x,y))continue;
@@ -1015,7 +1018,7 @@ export function buildWorld(map,{downtown=null,nature=null,furniture=null,vehicle
    plate(names.lines[hl].short,'#1f4f8f','#ffffff',1.25,.32,px,3.05,pz,0);plate(names.lines[vl].short,'#1f4f8f','#ffffff',1.25,.32,px,2.65,pz,Math.PI/2);
   }
   instanced(group,geo(base(new THREE.CylinderGeometry(.05,.06,3.3,8))),mat({color:'#3a3f43',metalness:.5,roughness:.5}),poles);
-  // Placas: sobre una puerta que dé a la calle (o, si no tiene, en la fachada que da a la calle), con el nombre.
+  capa('edificios:letreros');// Placas: sobre una puerta que dé a la calle (o, si no tiene, en la fachada que da a la calle), con el nombre.
   map.blocks.forEach((b,bi)=>{
    const name=names.blocks[bi],binf=blocks[bi];if(downtown||!name||binf.site||binf.station||/^(Parque|Plaza)/.test(name))return;
    let spot=null;
@@ -1023,7 +1026,7 @@ export function buildWorld(map,{downtown=null,nature=null,furniture=null,vehicle
    if(!spot){const f=streetFaces.find(f=>f.x>=b.x0&&f.x<=b.x1&&f.y>=b.y0&&f.y<=b.y1);if(f)spot={x:f.x,y:f.y,d:[f.dx,f.dy],h:FLOOR+.45};}
    if(!spot)return;const [dx,dy]=spot.d;plate(name,'#2f3437','#f1e3b5',2.4,.42,(spot.x+.5+dx*.5)*S+dx*.05,spot.h,(spot.y+.5+dy*.5)*S+dy*.05,Math.atan2(dx,dy),false);
   });
-  // Parques y plazas: un cartel de madera en el borde que da a una calle.
+  capa('calle:mobiliario');// Parques y plazas: un cartel de madera en el borde que da a una calle.
   map.blocks.forEach((b,bi)=>{const name=names.blocks[bi];if(!/^(Parque|Plaza)/.test(name))return;
    for(let x=b.x0;x<=b.x1;x++)for(const [y,dy] of [[b.y0,-1],[b.y1,1]]){if(!road(x,y+dy))continue;const px=(x+.5)*S,pz=(y+.5+dy*.42)*S;
     plate(name,'#4f6b3a','#f6efd9',2.6,.6,px,1.55,pz,dy>0?0:Math.PI);const legs=[{x:px-1.1,z:pz},{x:px+1.1,z:pz}];instanced(group,geo(base(new THREE.BoxGeometry(.12,1.85,.12))),mat({color:'#6b4e36'}),legs);return;}
@@ -1040,7 +1043,7 @@ export function buildWorld(map,{downtown=null,nature=null,furniture=null,vehicle
   if(key===s2.cur)continue;s2.cur=key;s2.mesh.material=blink?blankAd:ADS[(s2.ad+slot)%ADS.length];}}
  const blankAd=new THREE.MeshStandardMaterial({color:'#05070a',emissive:'#0a1626',emissiveIntensity:.6,roughness:.3});own.push(blankAd);
  const ADS=adMaterials(),frameMat=mat({color:'#2a2e31',metalness:.4,roughness:.5});
- // Placas con el nombre del edificio sobre cada puerta (encima del marco, donde la fachada es muro).
+ capa('edificios:letreros');// Placas con el nombre del edificio sobre cada puerta (encima del marco, donde la fachada es muro).
  // (los letreros de los locales con giro traen sus colores, su tamaño y cuánto más arriba van: dy)
  // (con LOWPOLY, sin letreros de edificios ni de tiendas —2026-10-16, Miguel—: cada puerta lleva su dirección, plano3d.js)
  if(!LOWPOLY.on)for(const p of lotPlaques)plate(p.name,p.bg||'#2f3437',p.fg||'#f1e3b5',p.w||1.7,p.h||.42,p.x,3.22+(p.dy||0)+(p.y||0),p.z,p.ry,false);
@@ -1048,13 +1051,13 @@ export function buildWorld(map,{downtown=null,nature=null,furniture=null,vehicle
   const ry=Math.atan2(nx,nz),f=new THREE.Mesh(geo(new THREE.BoxGeometry(w+.3,h+.3,depth)),frameMat);f.position.set(x-nx*depth/2,y,z-nz*depth/2);f.rotation.y=ry;f.castShadow=true;group.add(f);
   const p=new THREE.Mesh(geo(new THREE.PlaneGeometry(w,h)),ADS[ad%ADS.length]);p.position.set(x+nx*.01,y,z+nz*.01);p.rotation.y=ry;group.add(p);screen(p,ad);
  };
- // El techo de un edificio (con la mansarda y la planta baja levantada).
+ capa('edificios:estructura');// El techo de un edificio (con la mansarda y la planta baja levantada).
  const topOf=inf=>(inf.h||0)+(inf.fs?.mansard?MANSARDA.alto:0)+(inf.raise||0);
  // ¿el rectángulo (x0, z0)–(x1, z1) pisa la salida de una escalera a la azotea? (2026-11-22: los avisos de azotea caían con
  // sus postes dentro del hueco —lo vio Miguel—; town3d stairs, con 60 cm de aire alrededor)
  const pisaEscalera=(x0,z0,x1,z1)=>{for(const [,st] of stairsByLot||[]){if(!st.azotea)continue;const r=st.rect(-.6,-.6,st.W+.6,st.sd.d+.6);if(Math.min(x1,r.x+r.w)>Math.max(x0,r.x)&&Math.min(z1,r.z+r.h)>Math.max(z0,r.z))return true;}return false;};
  const tablero=(cx,cz,tx,tz,nx,nz,w)=>{const xs=[],zs=[];for(const s of [-1,1])for(const d of [-1,.3]){xs.push(cx+tx*s*w/2+nx*d);zs.push(cz+tz*s*w/2+nz*d);}return pisaEscalera(Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs));};
- // Los avisos de los edificios (planFacadeAds: tramos de dos casillas o más): ya no van pegados a la fachada (tapaban
+ capa('edificios:azoteas');// Los avisos de los edificios (planFacadeAds: tramos de dos casillas o más): ya no van pegados a la fachada (tapaban
  // ventanas) sino en la azotea, al frente, sobre dos postes y mirando a la calle.
  const roofBoards=[];
  for(const a of adPlan||planFacadeAds()){const inf=a.run[0].inf,roof=topOf(inf),bottom=roof+1.2,y=bottom+a.h/2,tx=a.dy,tz=-a.dx,ex=a.cx-a.dx*.7,ez=a.cz-a.dy*.7;
@@ -1083,7 +1086,7 @@ export function buildWorld(map,{downtown=null,nature=null,furniture=null,vehicle
     for(let hy=roof+1.2;hy<bottom-.3;hy+=2.5){const b=new THREE.Mesh(geo(new THREE.BoxGeometry(Math.abs(f.dy)*5.2+.1,.1,Math.abs(f.dx)*5.2+.1)),frameMat);b.position.set(ex-f.dx*.4,hy,ez-f.dy*.4);group.add(b);}
    break;}
  }
- // Paneles de calle (mupis) en las veredas de las avenidas: aviso por los dos lados, iluminado de noche.
+ capa('calle:publicidad');// Paneles de calle (mupis) en las veredas de las avenidas: aviso por los dos lados, iluminado de noche.
  for(const m of mupis){
   const ry=Math.atan2(m.nx,m.nz),f=new THREE.Mesh(geo(new THREE.BoxGeometry(2,1.1,.22)),frameMat);f.position.set(m.x,CURB+1.6,m.z);f.rotation.y=ry;f.castShadow=true;group.add(f);
   for(const s of [-1,1]){const l=new THREE.Mesh(geo(new THREE.BoxGeometry(.1,1.05,.1)),frameMat);l.position.set(m.x+m.nz*s*.85,CURB+.52,m.z-m.nx*s*.85);group.add(l);}
@@ -1102,7 +1105,7 @@ export function buildWorld(map,{downtown=null,nature=null,furniture=null,vehicle
   else if(r<.17)acs.push({x:cx,y:hh,z:cz,ry:Math.floor(r*40)*Math.PI/2});
   else if(r<.2)antennas.push({x:cx,y:hh,z:cz});
  }
- instanced(group,geo(base(new THREE.CylinderGeometry(.7,.7,1.3,14))),mat({roughness:.5}),tanks);
+ capa('edificios:azoteas');instanced(group,geo(base(new THREE.CylinderGeometry(.7,.7,1.3,14))),mat({roughness:.5}),tanks);
  instanced(group,geo(base(new THREE.BoxGeometry(1.3,.45,1.3))),metal,tankBase);
  instanced(group,geo(base(new THREE.BoxGeometry(1.1,.75,.85))),mat({color:'#c9cbc8',roughness:.5,metalness:.3}),acs);
  instanced(group,geo(base(new THREE.CylinderGeometry(.035,.05,3.2,5))),metal,antennas);
@@ -1194,7 +1197,7 @@ export function buildWorld(map,{downtown=null,nature=null,furniture=null,vehicle
  const fronts=(plan?map.hideouts:[...map.sites.flatMap(s=>s.doors),...(map.station?.doors||[]),...map.hideouts]).map(p=>({x:p.x*S,z:p.y*S})).concat(civicFronts);
  // Muebles sólo cerca de la cámara: cada ~0,4 s se miran los edificios a menos de 45 m y, si cambió el grupo, se
  // rearman las instancias (una malla por modelo y pieza, más las cajas de las camas).
- const interior=new THREE.Group();interior.name='interiores';group.add(interior);let activeKey='',clock=0;const bedMat=new THREE.MeshStandardMaterial({roughness:.85});own.push(bedMat);
+ const interior=new THREE.Group();interior.name='interiores';etiquetar(interior,'edificios:interiores');group.add(interior);let activeKey='',clock=0;const bedMat=new THREE.MeshStandardMaterial({roughness:.85});own.push(bedMat);
  // La ronda (2026-10-17): lo robado no se dibuja (oculto(it, lote) → true) y las puertas trancadas no se abren solas
  // (trancada(x, z, y) → true). El 3D las fija con setOcultos / setTrancadas; refrescarInteriores rearma lo de adentro.
  let ocultoFn=null,trancadaFn=null,cerradoFn=null;
@@ -1210,7 +1213,7 @@ export function buildWorld(map,{downtown=null,nature=null,furniture=null,vehicle
  // abertura y encima de todo)
  let verPortales=false,portalesMesh=null,vistaFn=null;const _pM=new THREE.Matrix4(),_pS=new THREE.Vector3();
  function dibujarPortales(m){if(!portalesMesh){const g=new THREE.BoxGeometry(1,1,1),hace=c=>{const mat=new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.38,depthTest:false,depthWrite:false,fog:false});mat.userData.plano=true;
-   const im=new THREE.InstancedMesh(g,mat,512);im.count=0;im.renderOrder=20;im.frustumCulled=false;im.name='portales';group.add(im);own.push(g,mat);return im;};portalesMesh={rojo:hace('#ff2a2a'),azul:hace('#2a7bff'),amarillo:hace('#ffc21a')};}
+   const im=new THREE.InstancedMesh(g,mat,512);im.count=0;im.renderOrder=20;im.frustumCulled=false;im.name='portales';im.userData.capa='depuracion';group.add(im);own.push(g,mat);return im;};portalesMesh={rojo:hace('#ff2a2a'),azul:hace('#2a7bff'),amarillo:hace('#ffc21a')};}
   for(const k of ['rojo','azul','amarillo']){const im=portalesMesh[k],l=(m[k]||[]).slice(0,512);l.forEach((c,i)=>{_pS.copy(c.sc).max(new THREE.Vector3(.1,.1,.1));_pS.x+=.06;_pS.y+=.06;im.setMatrixAt(i,_pM.compose(c.pos,c.q,_pS));});im.count=l.length;im.instanceMatrix.needsUpdate=true;}}
  // (los cuartos que se ven de un lote: por piso, los rectángulos de las celdas que se ven; ve(cosa, x, z) dice si una cosa del interior se
  // arma —una caja, si su planta toca una celda que se ve; un mueble, si su centro cae en una—; clave, para no rearmar si nada cambió)

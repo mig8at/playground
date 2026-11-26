@@ -18,7 +18,7 @@ export function createGrafitis(plan,guardados={},extra=null){/* (extra: Map núm
   const geo=new THREE.PlaneGeometry(L.cols*L.px,L.rows*L.px),mat=new THREE.MeshStandardMaterial({map:t,transparent:true,alphaTest:.5,roughness:.95}),m=new THREE.Mesh(geo,mat);
   // (adentro no hay lámparas: lo pintado brilla apenas con su propio color, como las paredes de los cuartos, o sale apagado)
   if(M.clase==='interior'){mat.emissive=new THREE.Color('#ffffff');mat.emissiveMap=t;mat.emissiveIntensity=.45;}
-  m.position.set(M.c.x+M.n[0]*M.sale,M.y0+M.alto/2,M.c.z+M.n[1]*M.sale);m.rotation.y=Math.atan2(M.n[0],M.n[1]);m.receiveShadow=true;m.name='grafiti:'+id;group.add(m);own.push(t,geo,mat);murales.push({numero:id,M,L,tex:t,mesh:m});n++;}
+  m.position.set(M.c.x+M.n[0]*M.sale,M.y0+M.alto/2,M.c.z+M.n[1]*M.sale);m.rotation.y=Math.atan2(M.n[0],M.n[1]);m.receiveShadow=true;m.name='grafiti:'+id;/* (su capa —capas3d.js—: la de su dueño, para que salga con él: 2026-11-26, «los objetos deberían pertenecer a esa casa») */m.userData.capa=extra?.get(id)?'casas:grafitis':'edificios:grafitis';group.add(m);own.push(t,geo,mat);murales.push({numero:id,M,L,tex:t,mesh:m});n++;}
  return {group,n,murales,dispose(){for(const o of own)o.dispose();}};}
 
 // La textura de lo pintado en una pared (un texel por píxel; lo vacío, transparente), para proyectarla sin lámina —recuadro3d.js—:

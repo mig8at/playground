@@ -43,7 +43,7 @@ export function createCasas(plan,{nature=null,nature2=null,rampaEn=null}={}){
    for(let lx=P.body.x0+.45;lx<=P.body.x1-.45;lx+=.8){if(Math.abs(lx-P.front.x)<1.1||gar&&Math.abs(lx-gar.c)<gar.w/2+.4)continue;const p=W(lx,zb),[hi,s0]=FLOR[Math.floor(h(i*7+Math.round(lx*3),3,61)*FLOR.length)];
     lod.push({hi,lo:null,paso:2,x:p.x,y:c.nivel+.05,z:p.z,ry:h(i,Math.round(lx*3),62)*6.28,sHi:s0,tint:'#ffffff'});}
    for(let k=0,lz=P.d/2+.3;lz<P.d/2+2.6;lz+=.62,k++){const p=W(P.front.x+(h(i,k,63)-.5)*.25,lz);piedras.push({x:p.x,y:c.nivel+.08,z:p.z,ry:c.ry+h(k,i,64)*.6});}});
-  lodSet=lodInstances(group,{hi:nature2||{},lo:nature},lod.map(it=>nature2?it:{...it,hi:it.lo,sHi:it.sLo,lo:null}),{near:it=>umbralDetalle(it.paso||1)});}
+  lodSet=lodInstances(group,{hi:nature2||{},lo:nature},lod.map(it=>nature2?it:{...it,hi:it.lo,sHi:it.sLo,lo:null}),{near:it=>umbralDetalle(it.paso||1),capaDe:n=>/tree|pine|palm|birch|willow|stump/i.test(n)?'naturaleza:arboles':'naturaleza:plantas'});}
   // (2026-11-24, Miguel: «que eso solo pasara después del umbral de donde se empieza a generar la neblina»: el árbol pasa a su versión
   // liviana en el primer umbral de la niebla —antes a 40 m— y lo chico —matas, flores, piedras: paso 2— deja de ponerse en el segundo
   // —antes a 30 y 35 m—; niebla-detalle.js)

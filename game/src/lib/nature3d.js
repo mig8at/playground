@@ -220,7 +220,7 @@ function fotoDe(m,partes,renderer){let F=fotos.get(m);if(F)return F;
   sh.fragmentShader=sh.fragmentShader.replace('void main() {','uniform vec3 uBrillo;\nvoid main() {').replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb*=uBrillo;');};
  mat.customProgramCacheKey=()=>'cartel-planta';mat.userData.plano=true;/* (ya es de color plano: colorPlano3d no lo cambia) */
  fotos.set(m,F={geo,mat,rt,w,h});return F;}
-export function plantBatched(kit,name,items,group,{shadow=true}={}){
+export function plantBatched(kit,name,items,group,{shadow=true,capa=null}={}){
  const m=kit?.[name];if(!m||!items.length)return null;const o=new THREE.Object3D(),c=new THREE.Color(),todas=[];
  for(const p of m.parts){const g=p.geometry,mats=Array.isArray(p.materials)?p.materials:[p.materials],grupos=g.groups?.length?g.groups:[{start:0,count:g.index?g.index.count:g.attributes.position.count,materialIndex:0}];
   for(const gr of grupos){const mat=mats[gr.materialIndex??0]||mats[0];if(!mat)continue;
@@ -229,13 +229,13 @@ export function plantBatched(kit,name,items,group,{shadow=true}={}){
    const subs=RATIOS_PLANTA.map(ratio=>({ratio})).map(N=>{const sub=new THREE.BufferGeometry();for(const [k,a] of Object.entries(g.attributes))sub.setAttribute(k,a);sub.setIndex(new THREE.BufferAttribute(simplificar(g.attributes.position,idx,N.ratio),1));return sub;});
    const bm=new THREE.BatchedMesh(items.length,g.attributes.position.count*subs.length,subs.reduce((t,x)=>t+x.index.count,0),mat);bm.sortObjects=!!mat.transparent;const gids=subs.map(x=>bm.addGeometry(x)),ids=[];
    items.forEach(it=>{const iid=bm.addInstance(gids[0]);o.position.set(it.x,it.y,it.z);o.rotation.set(0,it.ry||0,0);o.scale.set(it.sx??it.s??1,it.sy??it.s??1,it.sz??it.sx??it.s??1);o.updateMatrix();bm.setMatrixAt(iid,o.matrix);if(it.tint)bm.setColorAt(iid,c.set(it.tint));ids.push(iid);});
-   bm.castShadow=shadow;bm.receiveShadow=true;bm.name='plantas';bm.userData.niveles=subs.map(x=>x.index.count/3);group.add(bm);todas.push({bm,ids,gids,geo:subs[0]});}}
+   bm.castShadow=shadow;bm.receiveShadow=true;bm.name='plantas';if(capa)bm.userData.capa=capa;bm.userData.niveles=subs.map(x=>x.index.count/3);group.add(bm);todas.push({bm,ids,gids,geo:subs[0]});}}
  let antes=null,celdasW=0,celdasH=Infinity,fuera=null;const nivel=new Uint8Array(items.length),MAXK=RATIOS_PLANTA.length-1;
  // (el cartel: en el último nivel, si ya está la foto)
  let cartel=null;const enCartel=i=>!!cartel&&nivel[i]===MAXK;
  const mostrar=i=>{const v=!!vis[i],c=enCartel(i);for(const {bm,ids} of todas)bm.setVisibleAt(ids[i],v&&!c);if(cartel)cartel.bm.setVisibleAt(cartel.ids[i],v&&c);};
  if(IMPOSTORES.on)pendientes.push(Object.assign(renderer=>{const F=fotoDe(m,todas.map(t=>({geo:t.geo,mat:t.bm.material})),renderer),bm=new THREE.BatchedMesh(items.length,F.geo.attributes.position.count,F.geo.index.count,F.mat),gid=bm.addGeometry(F.geo),ids=[];
-  bm.name='plantas (carteles)';bm.castShadow=false;bm.receiveShadow=false;bm.frustumCulled=false;
+  bm.name='plantas (carteles)';if(capa)bm.userData.capa=capa;bm.castShadow=false;bm.receiveShadow=false;bm.frustumCulled=false;
   items.forEach(it=>{const iid=bm.addInstance(gid);o.position.set(it.x,it.y,it.z);o.rotation.set(0,0,0);o.scale.set(it.sx??it.s??1,it.sy??it.s??1,it.sx??it.s??1);o.updateMatrix();bm.setMatrixAt(iid,o.matrix);if(it.tint)bm.setColorAt(iid,c.set(it.tint));bm.setVisibleAt(iid,false);ids.push(iid);});
   group.add(bm);cartel={bm,ids};items.forEach((it,i)=>{if(nivel[i]===MAXK)mostrar(i);});},{edad:0}));
  // (lo que queda fuera de la grilla del plano —las palmeras de la playa— ningún rayo de la grilla lo marca: lo decide `fuera`

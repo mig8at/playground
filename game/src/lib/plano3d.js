@@ -10,6 +10,7 @@ import {colisiones,indiceColisiones,distForma} from '../engine/colisiones.js';
 import {OBJETOS,placeParts,partsMesh,partsBatched} from './objetos3d.js';
 import {plantInstances,plantBatched} from './nature3d.js';
 import {hojaDePlacas,COLS,PORLAMINA,AZUL,FONDO} from './placas2d.js';
+import {etiquetar} from './capas3d.js';
 import {dibujarPintura} from './pintura3d.js';
 const PLANA=new Set(['banca','papelera','kiosco','parada','salvavidas','hidrante']);
 
@@ -67,6 +68,8 @@ export function dibujarPlano(bp,{kits={},suelo=()=>0}={}){
  const group=new THREE.Group(),esperado=contrato(bp),registro=[],modelos={};
  for(const k of Object.values(kits))if(k)for(const [n,m] of Object.entries(k))if(m?.box)modelos[n]=m;
  const plantas=new Map(),nombres=new Map(),piezas=[],placas=[];
+ // (las capas —capas3d.js—: cada objeto del equipamiento, por su modelo: el alumbrado, los semáforos y lo demás de la calle)
+ const capaDeObjeto=m=>/^farol/.test(m)?'calle:alumbrado':m==='semaforo'?'calle:semaforos':'calle:mobiliario',piezasPor=new Map(),poner=(m,ps)=>{const k=capaDeObjeto(m);(piezasPor.get(k)||piezasPor.set(k,[]).get(k)).push(...ps);};
  for(const e of esperado){const u=ubicar(e,modelos),y=suelo(e.x,e.z);
   if(!u){registro.push({id:e.id,modelo:e.modelo,falta:true});continue;}
   if(e.kit==='placa'){const yp=suelo(e.dentro.x,e.dentro.z)+e.altura;placas.push({...e,y:yp});registro.push({id:e.id,modelo:'placa',x:e.x,y:yp,z:e.z,ry:e.ang,ancho:u.ancho,fondo:u.fondo,alto:u.alto,texto:e.texto});continue;}
@@ -76,27 +79,29 @@ export function dibujarPlano(bp,{kits={},suelo=()=>0}={}){
   // bajo la más baja; así ninguna esquina se hunde ni deja ver por debajo)
   if(e.kit==='objeto'){let yb=y,losa=null;
    if(PLANA.has(e.modelo)){const c=Math.cos(e.ang||0),sn=Math.sin(e.ang||0),a=u.ancho/2,b=u.fondo/2,hs=[[-a,-b],[a,-b],[a,b],[-a,b]].map(([du,dv])=>suelo(e.x+du*c+dv*sn,e.z-du*sn+dv*c));
-    const hmax=Math.max(y,...hs),hmin=Math.min(y,...hs);if(hmax-hmin>.02){yb=hmax;losa={y0:+(hmin-.05).toFixed(3),y1:+hmax.toFixed(3)};piezas.push({x:e.x,y:losa.y0,z:e.z,ry:e.ang||0,sx:u.ancho+.12,sy:losa.y1-losa.y0,sz:u.fondo+.12,color:'#b9b4aa'});}}
-   if(e.modelo!=='cebra')piezas.push(...placeParts(u.piezas,{x:e.x,y:yb+(e.y0||0),z:e.z,ry:e.ang}));registro.push({id:e.id,modelo:e.modelo,x:e.x,y:yb,z:e.z,ry:e.ang,ancho:u.ancho,fondo:u.fondo,alto:u.alto,...(losa?{losa}:{})});}
+    const hmax=Math.max(y,...hs),hmin=Math.min(y,...hs);if(hmax-hmin>.02){yb=hmax;losa={y0:+(hmin-.05).toFixed(3),y1:+hmax.toFixed(3)};poner(e.modelo,[{x:e.x,y:losa.y0,z:e.z,ry:e.ang||0,sx:u.ancho+.12,sy:losa.y1-losa.y0,sz:u.fondo+.12,color:'#b9b4aa'}]);}}
+   if(e.modelo!=='cebra')poner(e.modelo,placeParts(u.piezas,{x:e.x,y:yb+(e.y0||0),z:e.z,ry:e.ang}));registro.push({id:e.id,modelo:e.modelo,x:e.x,y:yb,z:e.z,ry:e.ang,ancho:u.ancho,fondo:u.fondo,alto:u.alto,...(losa?{losa}:{})});}
   else{nombres.set(u.M,e.modelo);(plantas.get(u.M)||plantas.set(u.M,[]).get(u.M)).push({x:u.px,y:y+u.py0,z:u.pz,ry:e.ang,sx:u.sx,sy:u.sy,sz:u.sz,tint:e.tint});
    registro.push({id:e.id,modelo:e.modelo,x:u.tx,y,z:u.tz,ry:e.ang,ancho:u.ancho,fondo:u.fondo,alto:u.alto,tronco:u.tronco});}}
  // las luces (para las de noche del demo): la luminaria del farol de calle, en la punta del brazo; la del de parque, arriba
  const lights=[];for(const e of esperado){if(e.modelo!=='farol'&&e.modelo!=='farol_parque')continue;const k=e.alto&&e.modelo==='farol'?e.alto/OBJETOS.farol.alto():1,y=suelo(e.x,e.z),lz=e.modelo==='farol'?1.15*k:0;
   lights.push({x:e.x+lz*Math.sin(e.ang),y:y+(e.modelo==='farol'?4.2*k:3.15),z:e.z+lz*Math.cos(e.ang)});}
  // (cada planta, descartable sola: plantBatched —con una InstancedMesh por modelo nunca se descartaba ninguna—)
- const lotes=[];for(const [M,items] of plantas){const b=plantBatched({m:M},'m',items,group);if(b){b.modelo=nombres.get(M);lotes.push(b);}}
+ const ARBOL=/tree|pine|palm|birch|willow|arbol|pino|palmera/i;
+ const lotes=[];for(const [M,items] of plantas){const modelo=nombres.get(M),b=plantBatched({m:M},'m',items,group,{capa:ARBOL.test(modelo||'')?'naturaleza:arboles':'naturaleza:plantas'});if(b){b.modelo=modelo;lotes.push(b);}}
  // (los árboles se pueden ocultar: la vista de arriba no los quiere —2026-10-18, Miguel: «oculta todos los árboles»—)
- const ARBOL=/tree|pine|palm|birch|willow|arbol|pino|palmera/i,setArboles=on=>{for(const b of lotes)if(ARBOL.test(b.modelo||''))for(const m of [...b.meshes,b.cartel].filter(Boolean))m.visible=on;};
- const setCeldas=(celdas,W,H,fuera)=>{for(const b of lotes)b.setCeldas(celdas,W,6,H,fuera);equipo?.setCeldas(celdas,W,H,fuera);};
+ const setArboles=on=>{for(const b of lotes)if(ARBOL.test(b.modelo||''))for(const m of [...b.meshes,b.cartel].filter(Boolean))m.visible=on;};
+ const setCeldas=(celdas,W,H,fuera)=>{for(const b of lotes)b.setCeldas(celdas,W,6,H,fuera);for(const q of equipos)q.setCeldas(celdas,W,H,fuera);};
  // (cada planta, su versión de lejos según dónde está la cámara —nature3d plantBatched setLejos—)
  const setLejos=(x,z,y)=>{for(const b of lotes)b.setLejos?.(x,z,y);};
  // (2026-10-16, medido en el navegador sin ventana —validar-3d—: todo el equipamiento del mundo iba en una malla por pieza
  // y color —350 mil triángulos también desde adentro de un edificio—; ahora por baldosas de 144 m: la cámara deja afuera
  // las que no mira y la niebla —niebla3d.js— las que quedan detrás de ella)
  // (2026-11-23: en mallas por lotes —objetos3d partsBatched—: cada pieza se descarta sola, también en el pase de sombras)
- const equipo=piezas.length?partsBatched(piezas):null;if(equipo)group.add(equipo.group);
- const pintura=dibujarPintura(bp.pintura||[],suelo);group.add(pintura.mesh);
- if(placas.length)group.add(dibujarPlacas(placas));
+ // (2026-11-26: una malla por lotes por capa —alumbrado, semáforos, mobiliario—, para poder quitar cada una sola)
+ const equipos=[];for(const [capa,ps] of piezasPor){if(!ps.length)continue;const q=partsBatched(ps);etiquetar(q.group,capa);group.add(q.group);equipos.push(q);}
+ const pintura=dibujarPintura(bp.pintura||[],suelo);etiquetar(pintura.mesh,'calle:suelo');group.add(pintura.mesh);
+ if(placas.length)group.add(etiquetar(dibujarPlacas(placas),'calle:placas'));
  // las colisiones: las del 2D (colisiones.js, COLISION de medidas.js), cada una con la altura del suelo donde está.
  // collide(x, z, r, pies): ¿un círculo de radio r con los pies a esa altura toca algo que no se salta?
  const {lista:choques}=colisiones(bp);for(const c of choques)c.y=suelo(c.x,c.z);const I=indiceColisiones(choques);

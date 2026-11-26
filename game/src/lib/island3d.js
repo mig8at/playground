@@ -91,7 +91,8 @@ export function buildIsland(map,{plan=null,buildings=null,plants=null,nature=nul
  const I=islaDe(map),{S,Wm,Hm,cx,cz,r,fbm,sectors,angDiff,mountain,outside,rimOf,edgeAlong,rimAt,rimPoint,beyond}=I,group=new THREE.Group(),own=[];
  // (2026-11-23, la oclusión desde la calle: las plantas de la isla en mallas por lotes —nature3d plantBatched—, no en una
  // InstancedMesh por modelo, cuya esfera era la isla entera y nunca se descartaba; cada planta se apaga sola —setVisiblesFuera—)
- const plantas=[],plantar=(kit,name,list,g,opt)=>{const b=plantBatched(kit,name,list,g,opt);if(b)plantas.push(b);return b?b.n:0;};
+ // (la capa de cada planta —capas3d.js—: los árboles y palmeras de la isla también son «naturaleza:arboles», para quitarlos con los de la ciudad)
+ const plantas=[],plantar=(kit,name,list,g,opt)=>{const b=plantBatched(kit,name,list,g,{...opt,capa:/tree|pine|palm|birch|willow|arbol|pino|palmera|coconut|banana/i.test(name)?'naturaleza:arboles':'naturaleza:plantas'});if(b)plantas.push(b);return b?b.n:0;};
  // El rebaje de la montaña, sólo junto a la grilla (la huella del plano): el resto, la montaña natural.
  if(plan?.isla?.huella)I.setMascara(mascaraRebaje(plan.isla.huella));
  // Con el plano, cada casa se asienta al nivel del suelo frente a su puerta, y el terreno se rebaja o se rellena alrededor

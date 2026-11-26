@@ -26,6 +26,7 @@ import {loadAnimals,createAnimals} from '../lib/animals3d.js';
 import {createTraffic,loadCars,buildVehicle} from '../lib/traffic3d.js';
 import {loadDowntown} from '../lib/downtown3d.js';
 import {detallePorPantalla} from '../lib/niebla-detalle.js';
+import {etiquetar,inventario,mostrarCapa,CAPAS,planoHastaPiso} from '../lib/capas3d.js';
 import {loadPlants,loadNature,loadNature2,loadHouseKit,loadOffice,loadCasa2,loadTienda,plantasConNiebla,hacerImpostores,brilloDeLuz} from '../lib/nature3d.js';
 import {createHouses} from '../lib/vivienda3d.js';
 import {buildIsland,loadIslandBuildings,ISLAND_MARGIN,CLIFF,ISLA3D} from '../lib/island3d.js';
@@ -253,7 +254,11 @@ if(world){scene.remove(world.group);world.dispose();barrios?.dispose();casas?.di
  animals=createAnimals(world,island,crowd,animalKit,{seed:seed.value});world.group.add(animals.group);lap('animales');
  // (la gente de adentro de los edificios: todavía nadie, la ciudad va sola —CIUDAD_LIMPIA—)
  indoor=createIndoor(world,{civil:CIUDAD_LIMPIA?[]:characters,police:[],seed:seed.value});world.group.add(indoor.group);lap('adentro');
- scene.add(world.group);
+ // (LAS CAPAS —capas3d.js, 2026-11-26, Miguel: «poder desarmar la ciudad de forma fácil»—: cada sistema con la suya; lo de adentro de
+ // cada uno ya trae la propia)
+ etiquetar(crowd.group,'gente');etiquetar(folk.group,'gente');etiquetar(traffic.group,'trafico');etiquetar(island.group,'isla');etiquetar(barrios.group,'barrios');
+ etiquetar(recuadro.group,'pintura');etiquetar(casas.group,'casas:jardines');etiquetar(viviendas.group,'casas');etiquetar(animals.group,'animales');etiquetar(indoor.group,'gente');
+ scene.add(world.group);sinDeLaDireccion();
 makeAvatar();lap('muñeco');
  // (las casas del 3D: sólo las que tienen plano de casa)
  const conPlano=(plan.isla?.casas||[]).map((c,i)=>c.spec?i:-1).filter(i=>i>=0);
@@ -312,7 +317,7 @@ const trancadoEn=(x,z,r,F)=>!!cerraduras&&trancada(cerraduras,x,z,r,F);
 function makeAvatar(tFijo=null){
  if(avatar){scene.remove(avatar.holder);avatar.mixer.stopAllAction();avatar=null;}
  const lista=characters;if(!lista.length&&!tFijo)return;const t=tFijo||lista[Math.floor(Math.random()*lista.length)];avatar=makeCharacter(t,Math.random);avatar.lods=[];avatar.look=t.look;avatar.tpl=t;
- avatar.holder.visible=(third.value||fps.on)&&!drone.value;scene.add(avatar.holder);
+ avatar.holder.visible=(third.value||fps.on)&&!drone.value;etiquetar(avatar.holder,'jugador');scene.add(avatar.holder);
  // La silueta: el mismo muñeco otra vez, de un color plano, dibujado sólo donde algo lo tapa (prueba de profundidad al
  // revés) y después de todo lo opaco. Así nunca se pierde detrás de una pared.
  // Pero la prueba al revés también da «tapado» contra el propio muñeco (la piel bajo la ropa, el casco bajo el pelo, las
@@ -637,7 +642,30 @@ function medir(){
  const I=renderer.info.render;rindeN++;rindeT+=dt;rindeLlamadas+=I.calls;rindeTris+=I.triangles;rindePeor=Math.max(rindePeor,dt);renderer.info.reset();
  if(rindeT>=.5){rinde.value={fps:Math.round(rindeN/rindeT),ms:(rindeT/rindeN*1000).toFixed(1),peor:Math.round(rindePeor*1000),llamadas:Math.round(rindeLlamadas/rindeN),tris:Math.round(rindeTris/rindeN/1000)};rindeN=rindeT=rindeLlamadas=rindeTris=rindePeor=0;}
 }
+// DESARMAR LA CIUDAD (2026-11-26, Miguel: «si digo quitar los árboles, se quiten todos… todo lo de la calle con un solo comando… todos los
+// edificios, todas las casas»): quitarCapa('naturaleza:arboles') —o 'calle', 'edificios', 'casas'…: capas3d.js CAPAS— apaga todo lo de esa
+// capa y lo de adentro; ponerCapa la vuelve a prender. Lo quitado se vuelve a apagar en cada cuadro (otros —la oclusión, lo hermético—
+// prenden y apagan los mismos grupos). __demo.capas, el panel de capas (tecla K) y ?sin=arboles,calle en la dirección.
+const capasQuitadas=reactive(new Set());let nodosQuitados=[];
+function recalcularQuitadas(){for(const o of nodosQuitados)if(o.userData.quitada){o.visible=true;o.userData.quitada=false;}nodosQuitados=[];
+ for(const c of capasQuitadas)scene.traverse(o=>{const k=o.userData?.capa;if(!k||!(k===c||k.startsWith(c+':')))return;for(let p=o.parent;p;p=p.parent){const q=p.userData?.capa;if(q&&(q===c||q.startsWith(c+':')))return;}o.visible=false;o.userData.quitada=true;nodosQuitados.push(o);});}
+function quitarCapa(c){capasQuitadas.add(c);recalcularQuitadas();}
+function ponerCapa(c){for(const q of [...capasQuitadas])if(q===c||q.startsWith(c+':')||c.startsWith(q+':'))capasQuitadas.delete(q);recalcularQuitadas();}
+// (el panel: las capas en árbol, con lo que dibuja cada una; y hasta qué piso —recarga con ?pisos=N—)
+const verCapas=ref(false),filasCapas=ref([]),pisosCiudad=ref(+(new URLSearchParams(location.search).get('pisos')||0));
+function refrescarCapas(){const inv=new Map(inventario(scene).map(e=>[e.capa,e]));const filas=[];
+ for(const [k,t] of Object.entries(CAPAS)){const hijos=[...inv.values()].filter(e=>e.capa===k||e.capa.startsWith(k+':'));const mallas=hijos.reduce((a,e)=>a+e.mallas,0),tri=hijos.reduce((a,e)=>a+e.tri,0);if(!mallas)continue;
+  filas.push({k,t,nivel:k.split(':').length-1,mallas,tri,quitada:[...capasQuitadas].some(q=>k===q||k.startsWith(q+':'))});}
+ const sin=inv.get('sin capa');if(sin)filas.push({k:'sin capa',t:'Lo que no tiene capa (quedaría flotando)',nivel:0,mallas:sin.mallas,tri:sin.tri,quitada:false,mal:true});filasCapas.value=filas;}
+function alternarCapa(k){if([...capasQuitadas].some(q=>k===q||k.startsWith(q+':')))ponerCapa(k);else quitarCapa(k);refrescarCapas();}
+function irAPisos(n){const u=new URL(location.href);if(n>=1)u.searchParams.set('pisos',n);else u.searchParams.delete('pisos');location.href=u.toString();}
+// (?sin=arboles,calle: las capas que arrancan quitadas; un nombre corto busca la capa que termina así)
+function sinDeLaDireccion(){const q=new URLSearchParams(location.search).get('sin');if(!q)return;for(const n of q.split(',').map(x=>x.trim()).filter(Boolean)){const k=CAPAS[n]?n:Object.keys(CAPAS).find(c=>c.endsWith(':'+n))||n;capasQuitadas.add(k);}recalcularQuitadas();}
+let relojCapas=0;
+const capasCiudad={lista:CAPAS,get quitadas(){return [...capasQuitadas];},inventario:()=>inventario(scene),quitar:quitarCapa,poner:ponerCapa,todas:()=>{capasQuitadas.clear();recalcularQuitadas();},pisos:irAPisos};
 function renderFrame(){
+ // (lo quitado se queda quitado; cada segundo se vuelve a buscar, por lo que se arma después —los grafitis, lo de cerca—)
+ for(const o of nodosQuitados)o.visible=false;if(capasQuitadas.size&&(relojCapas+=1/60)>1){relojCapas=0;recalcularQuitadas();}
  // (las fotos de los carteles de las plantas lejanas —nature3d hacerImpostores—: una vez, cuando ya hay plantas y renderer)
  hacerImpostores(renderer);
  // (los murales más cerca de la cámara, proyectados sobre la pared —recuadro3d.js acercar—; cada 0,3 s)
@@ -707,7 +735,7 @@ function puedeVer(o,d){if(edificio.value?.depto){const D=edificio.value.depto;re
 // lo pintado sobre una división quedaría huérfano—; después lo pintado)
 function cargarPintura(){const s0=seed.value,t0=team.value,W=world;
  return leerMurales(s0,t0,yo).then(m=>{if(world!==W)return null;murales=m;ponerDivisiones(m.divisiones||[]);return sincronizar(s0,t0,paredes);}).then(r=>{if(!r||world!==W||seed.value!==s0||team.value!==t0)return;pintado=r.vigentes||{};if(grafitis){grafitis.group.parent?.remove(grafitis.group);grafitis.dispose();}
-  grafitis=createGrafitis(plan,pintado,paredesCasa);padrePintura().add(grafitis.group);filtrarEstudio();recuadro?.setMurales(grafitis.murales);muralReloj=0;ponerPropios();});}
+  grafitis=createGrafitis(plan,pintado,paredesCasa);etiquetar(grafitis.group,'grafitis');padrePintura().add(grafitis.group);filtrarEstudio();recuadro?.setMurales(grafitis.murales);muralReloj=0;ponerPropios();});}
 // LAS DIVISIONES (2026-11-24, Miguel: «haz que las divisiones del apartamento se puedan agregar» —engine/divisiones.js—): cada una, un
 // tabique de 12 cm del piso al cielo raso en el 3D, un obstáculo y dos paredes pintables más (en la lista de paredes y en el mapa de lo pintado).
 let divisiones=[],grupoDiv=null,cajasDiv=[],paredesDiv=[];
@@ -918,6 +946,7 @@ function onKey(e){
   if(e.code==='KeyL')alternarLinterna();
   // (O —de oclusión; hasta el 2026-11-24, la P—: las aberturas por donde la cámara ve adentro —rojo, cuentan; azul, tapadas—: world3d portales, para depurar)
   if(e.code==='KeyO'){const on=world?.portales?.();barrios?.portales?.(on);verPortales=!!on;}
+  if(e.code==='KeyK'){verCapas.value=!verCapas.value;if(verCapas.value)refrescarCapas();}// (K: el panel de las capas de la ciudad —desarmarla—)
   if(e.code==='KeyV')toggleDrone();// (volar: la cámara libre, para mirar la ciudad desde arriba)
   if(e.code==='KeyE'||e.code==='KeyQ'){const d=e.code==='KeyE'?1:-1;if(e.code==='KeyE'&&accionCerca?.puerta&&!drone.value){alternarPuerta(accionCerca.puerta);accionCerca=null;accionReloj=0;}else if(world.elevatorAt(player.x,player.z,player.feet))ride(d);
    else if(e.code==='KeyE'&&acciones?.activa)acciones.terminar();else if(e.code==='KeyE'&&!drone.value&&(accionCerca=acciones?.cerca())?.u){acciones.empezar(accionCerca);accionReloj=0;}}
@@ -935,7 +964,7 @@ onMounted(async()=>{
  host.value.appendChild(renderer.domElement);
  scene=new THREE.Scene();scene.fog=new THREE.Fog(0xcad9e2,45,240);
  camera=new THREE.PerspectiveCamera(72,1,.15,2400);
- sky=makeSky();sky.renderOrder=-1;stars=makeStars();scene.add(sky,stars);
+ sky=makeSky();sky.renderOrder=-1;stars=makeStars();etiquetar(sky,'cielo');etiquetar(stars,'cielo');scene.add(sky,stars);
  hemi=new THREE.HemisphereLight(0xe3eef8,0x8a8170,1.25);scene.add(hemi);
  sun=new THREE.DirectionalLight(0xfff1dc,2.6);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
  Object.assign(sun.shadow.camera,{left:-55,right:55,top:55,bottom:-55,near:1,far:260});sun.shadow.bias=-.0004;sun.shadow.normalBias=.04;
@@ -950,14 +979,14 @@ onMounted(async()=>{
  controls.addEventListener('lock',()=>{locked.value=true;});
  // (si el navegador no deja capturar el ratón —p. ej. un navegador embebido—, se quita la tarjeta y se mira arrastrando)
  document.addEventListener('pointerlockerror',onLockError);controls.addEventListener('unlock',()=>{locked.value=false;keys.clear();});
- marker=new THREE.Mesh(new THREE.ConeGeometry(.7,1.5,4).rotateX(Math.PI),new THREE.MeshStandardMaterial({color:'#e3907c',emissive:'#e3907c',emissiveIntensity:.6}));marker.visible=false;scene.add(marker);
+ marker=new THREE.Mesh(new THREE.ConeGeometry(.7,1.5,4).rotateX(Math.PI),new THREE.MeshStandardMaterial({color:'#e3907c',emissive:'#e3907c',emissiveIntensity:.6}));marker.visible=false;etiquetar(marker,'jugador');scene.add(marker);
  // (tiempos de carga, para revisar desde la consola: __demo.tiempos)
  const PIEZAS=13;let hechas=0;// (12 paquetes de modelos y el plano)
  const t0=performance.now(),T=(n,pr)=>pr.then(v=>{tiempos[n]=Math.round(performance.now()-t0);carga.value.parte=Math.min(.8,++hechas/PIEZAS*.8);return v;});
  const cuadro=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
  // El plano, en un worker mientras bajan los modelos (si el worker falla, load() lo arma acá).
  // (el plano: el guardado en IndexedDB —mapasGuardados.js, las salas precargadas— o armado en un worker y guardado)
- const planReady=T('plano',planoDe({seed:seed.value,team:team.value,parks}).then(r=>{tiempos.planoGuardado=r.guardado;return r.plano;}));
+ const planReady=T('plano',planoDe({seed:seed.value,team:team.value,parks}).then(r=>{tiempos.planoGuardado=r.guardado;/* (?pisos=N: la ciudad hasta su piso N —capas3d planoHastaPiso—) */const np=+(new URLSearchParams(location.search).get('pisos')||0);return np>=1?planoHastaPiso(r.plano,np):r.plano;}));
 [characters,carModels,buildings,downtown,plants,nature,furniture,office,nature2,casa2,tienda,animalKit]=await Promise.all([T('gente',loadCharacters().catch(()=>[])),T('autos',Promise.resolve(null)/* (2026-11-26, Miguel: «por ahora sólo cajas, saca los que tienen hartos polígonos»: los modelos de carro ya no se cargan; el tráfico va en cajas —traffic3d— y las patrullas estacionadas, con el carro de cajas de buildVehicle. Vuelven con loadCars()) */),T('edificios',loadIslandBuildings().catch(()=>null)),T('centro',loadDowntown().catch(()=>null)),T('plantas',loadPlants().catch(()=>null)),T('naturaleza',loadNature().catch(()=>null)),T('muebles',loadHouseKit().catch(()=>null)),T('oficina',loadOffice().catch(()=>null)),T('naturaleza2',loadNature2().catch(()=>null)),T('casa2',loadCasa2().catch(()=>null)),T('tienda',loadTienda().catch(()=>null)),T('animales',loadAnimals().catch(()=>null))]);if(casa2)office={...(office||{}),...casa2};if(tienda)office={...(office||{}),...tienda};/* (y la comida de Tienda, F_*; los muebles de Casa2 van con los de oficina, C2_*) */
  carga.value.etapa='Trazando las calles…';
  {const ready=await planReady;carga.value={parte:.82,etapa:'Levantando los edificios…',lista:false};await cuadro();// (armar el mundo ocupa el hilo unos segundos: el texto se pinta antes)
@@ -967,7 +996,7 @@ onMounted(async()=>{
  // (el modo aristas —lib/aristas3d.js, 2026-11-22—: para leer una captura; ?aristas=1 o __demo.aristas(true))
 let matAristas=null;const aristas=(on=true)=>{if(!scene)return false;scene.overrideMaterial=on?(matAristas||(matAristas=materialAristas())):null;return !!on;};
 if(import.meta.env.DEV&&new URLSearchParams(location.search).get('aristas')==='1'){const prende=()=>{if(!aristas(true))setTimeout(prende,500);};setTimeout(prende,0);}// (hasta que la escena exista)
-if(import.meta.env.DEV)window.__demo={capa,cortarEn,capas,alternarLinterna,get linterna(){return linterna.value;},get recuadro(){return recuadro;},entrarDepartamento:D=>{if(!pintando.value)setPintando(true);entrarDepartamento(D);},entrarEdificio:l=>{if(!pintando.value)setPintando(true);entrarEdificio(l);},salirEdificio:()=>salirEdificio(),get orbita(){return orbita;},get oclusion(){return oclusion;},set oclusion(v){oclusion.on=!!v;if(visKey==='calle')soltarFuera();visKey='';},oclusionAhora(){if(visKey==='calle')soltarFuera();visKey='';actualizarVisibles();return oclusion;},aristas,caminar,get mundo(){return world;},get plan(){return plan;},get ayudaEsquinas(){return ayudaEsquinas;},set ayudaEsquinas(v){ayudaEsquinas=v;},get cerraduras(){return cerraduras;},tiempos,WORLD_TIMES,THREE,fps,get scene(){return scene;},player,camera,euler,get avatar(){return avatar;},view,get world(){return world;},get city(){return city;},get plan(){return plan;},get composer(){return composer;},get renderer(){return renderer;},get crowd(){return crowd;},get traffic(){return traffic;},get island(){return island;},get folk(){return folk;},get animals(){return animals;},get indoor(){return indoor;},get viviendas(){return viviendas;},get casas(){return casas;},keys,step,dronePos,render:renderFrame,get visKey(){return visKey;},get acciones(){return acciones;},portales:on=>{const r=world?.portales?.(on);barrios?.portales?.(r);verPortales=!!r;return r;},get estado(){return estado;},alternarPuerta,puertasCerca,get niebla(){return niebla;},get lugar(){return lugar.value;},fijarDron(x,y,z){Object.assign(dronePos,{x,y,z});despegue=null;},huecosTerrazas(){// (2026-10-16: rayos hacia abajo en 3×3 puntos de cada casilla de lote del monte: un hueco es ver más de 1 m bajo el lote y bajo la calle de al lado)
+if(import.meta.env.DEV)window.__demo={capasCiudad,capa,cortarEn,capas,alternarLinterna,get linterna(){return linterna.value;},get recuadro(){return recuadro;},entrarDepartamento:D=>{if(!pintando.value)setPintando(true);entrarDepartamento(D);},entrarEdificio:l=>{if(!pintando.value)setPintando(true);entrarEdificio(l);},salirEdificio:()=>salirEdificio(),get orbita(){return orbita;},get oclusion(){return oclusion;},set oclusion(v){oclusion.on=!!v;if(visKey==='calle')soltarFuera();visKey='';},oclusionAhora(){if(visKey==='calle')soltarFuera();visKey='';actualizarVisibles();return oclusion;},aristas,caminar,get mundo(){return world;},get plan(){return plan;},get ayudaEsquinas(){return ayudaEsquinas;},set ayudaEsquinas(v){ayudaEsquinas=v;},get cerraduras(){return cerraduras;},tiempos,WORLD_TIMES,THREE,fps,get scene(){return scene;},player,camera,euler,get avatar(){return avatar;},view,get world(){return world;},get city(){return city;},get plan(){return plan;},get composer(){return composer;},get renderer(){return renderer;},get crowd(){return crowd;},get traffic(){return traffic;},get island(){return island;},get folk(){return folk;},get animals(){return animals;},get indoor(){return indoor;},get viviendas(){return viviendas;},get casas(){return casas;},keys,step,dronePos,render:renderFrame,get visKey(){return visKey;},get acciones(){return acciones;},portales:on=>{const r=world?.portales?.(on);barrios?.portales?.(r);verPortales=!!r;return r;},get estado(){return estado;},alternarPuerta,puertasCerca,get niebla(){return niebla;},get lugar(){return lugar.value;},fijarDron(x,y,z){Object.assign(dronePos,{x,y,z});despegue=null;},huecosTerrazas(){// (2026-10-16: rayos hacia abajo en 3×3 puntos de cada casilla de lote del monte: un hueco es ver más de 1 m bajo el lote y bajo la calle de al lado)
   const I=plan.isla,ray=new THREE.Raycaster(),out=[];let n=0;island.group.updateMatrixWorld(true);const objs=[];island.group.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh)objs.push(o);});
   const ejes=I.carreteras.filter(c=>c.puntos).flatMap(c=>c.puntos.slice(1).map((p,i)=>({a:c.puntos[i],b:p})));
   const calle=(x,z)=>{let best=null,bd=1e9;for(const {a,b} of ejes){const dx=b.x-a.x,dz=b.z-a.z,L2=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/L2)),dd=Math.hypot(x-a.x-t*dx,z-a.z-t*dz);if(dd<bd){bd=dd;best=a.h+(b.h-a.h)*t;}}return bd<14?best:null;};
@@ -1024,6 +1053,9 @@ onBeforeUnmount(()=>{
   </header>
 
   <canvas v-show="showMap" ref="mini" class="mini" aria-label="Plano de la ciudad"></canvas>
+  <aside v-if="verCapas" class="panel-capas" aria-label="Las capas de la ciudad"><b>Desarmar la ciudad</b> <small>(K)</small>
+   <ul><li v-for="f in filasCapas" :key="f.k" :class="{sub:f.nivel,mal:f.mal}"><label><input v-if="!f.mal" type="checkbox" :checked="!f.quitada" @change="alternarCapa(f.k)"> {{ f.t }}</label><small>{{ f.mallas }} · {{ Math.round(f.tri/1000) }} mil tri</small></li></ul>
+   <div class="pisos">Hasta el piso <button v-for="n in [0,1,2,3,4]" :key="n" :class="{on:pisosCiudad===n}" @click="irAPisos(n)">{{ n||'todos' }}</button></div></aside>
   <canvas v-show="linterna&&!edificio" ref="linternaCv" class="linterna" aria-label="La linterna: lo que se dibuja desde la cámara"></canvas>
 
   <Transition name="carga">
@@ -1065,6 +1097,7 @@ onBeforeUnmount(()=>{
 .where kbd.tabk{background:rgba(255,255,255,.18);border-radius:4px;padding:0 5px;font:inherit}
 /* (el aviso del modo pintar —la P—: hasta el 2026-11-24 era un botón) */.tarrito{position:fixed;left:16px;bottom:16px;z-index:7;display:flex;align-items:center;gap:8px;padding:8px 13px 8px 10px;border-radius:12px;border:1px solid #5fd49f;background:#18a06a;color:#fff;font:600 14px system-ui;pointer-events:none}
 .pasos{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:7;display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:12px;background:rgba(20,24,28,.82);color:#cfd6d2;font:600 13px system-ui;pointer-events:auto;backdrop-filter:blur(6px);flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 32px)}
+.panel-capas{position:fixed;top:90px;right:16px;z-index:9;width:min(330px,calc(100vw - 32px));max-height:calc(100vh - 120px);overflow:auto;padding:12px 14px;border-radius:12px;background:rgba(20,24,28,.9);color:#e8e4da;font:13px/1.35 system-ui}.panel-capas ul{list-style:none;margin:8px 0;padding:0;display:grid;gap:3px}.panel-capas li{display:flex;justify-content:space-between;gap:8px;align-items:center}.panel-capas li.sub{padding-left:18px;color:#cfc8b8}.panel-capas li.mal{color:#ff7a6b}.panel-capas small{color:#8e887c;white-space:nowrap}.panel-capas input{accent-color:#ffb547}.panel-capas .pisos{display:flex;gap:4px;align-items:center;flex-wrap:wrap}.panel-capas button{border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);color:#fff;border-radius:6px;padding:2px 7px;font:600 12px system-ui;cursor:pointer}.panel-capas button.on{background:#ffb547;color:#1b1b1b}
 .capas{position:fixed;top:96px;left:50%;transform:translateX(-50%);z-index:7;display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:12px;background:rgba(20,24,28,.82);color:#cfd6d2;font:600 12px system-ui;flex-wrap:wrap;max-width:calc(100vw - 32px)}
 .capas span{opacity:.7}.capas i{width:1px;height:18px;background:rgba(255,255,255,.2)}.capas button{border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#cfd6d2;border-radius:7px;padding:3px 8px;font:600 12px system-ui;cursor:pointer}.capas button.on{background:#18a06a;border-color:#18a06a;color:#fff}
 .pasos span{padding:3px 8px;border-radius:7px;opacity:.6}.pasos span.on{background:#18a06a;color:#fff;opacity:1}.pasos span.hecho{opacity:.9}.pasos i{opacity:.4;font-style:normal}

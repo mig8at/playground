@@ -6,16 +6,16 @@
    repartir cuando cambia `lejos`, el fin de la niebla, que se mueve con ella). */
 import * as THREE from 'three';
 
-export function lodInstances(group,kits,items,{near=70,shadow=true,step=6}={}){
+export function lodInstances(group,kits,items,{near=70,shadow=true,step=6,capaDe=null}={}){
  const o=new THREE.Object3D(),col=new THREE.Color(),models=new Map();
  // Un modelo de un kit: sus piezas en instancias, con lugar para n.
  const modelOf=(which,name)=>{const k=which+':'+name;if(models.has(k))return models.get(k);const m=kits[which]?.[name];if(!m){models.set(k,null);return null;}
   const M={ims:m.parts.map(p=>{const im=new THREE.InstancedMesh(p.geometry,p.materials,1);im.count=0;im.castShadow=shadow;im.receiveShadow=true;im.frustumCulled=false;group.add(im);return im;}),cap:0,list:[]};
-  models.set(k,M);return M;};
+  M.nombre=name;models.set(k,M);return M;};
  const mat=(it,s)=>{o.position.set(it.x,it.y,it.z);o.rotation.set(0,it.ry||0,0);o.scale.setScalar(s);o.updateMatrix();return o.matrix.clone();};
  for(const it of items){it.H=it.hi?modelOf('hi',it.hi):null;it.L=it.lo?modelOf('lo',it.lo):null;if(it.H){it.H.cap++;it.mH=mat(it,it.sHi??1);}if(it.L){it.L.cap++;it.mL=mat(it,it.sLo??1);}}
  // Las InstancedMesh se rehacen con su capacidad final.
- for(const M of models.values()){if(!M)continue;M.ims=M.ims.map(im=>{group.remove(im);const n=new THREE.InstancedMesh(im.geometry,im.material,Math.max(1,M.cap));n.count=0;n.castShadow=im.castShadow;n.receiveShadow=true;n.frustumCulled=false;group.add(n);im.dispose();return n;});}
+ for(const M of models.values()){if(!M)continue;M.ims=M.ims.map(im=>{group.remove(im);const n=new THREE.InstancedMesh(im.geometry,im.material,Math.max(1,M.cap));n.count=0;n.castShadow=im.castShadow;n.receiveShadow=true;n.frustumCulled=false;if(capaDe)n.userData.capa=capaDe(M.nombre);group.add(n);im.dispose();return n;});}
  let lx=1e9,lz=1e9;
  // (lejos: lo que queda más allá —el fin de la niebla, más el radio de un árbol— no se pone: no se ve. 2026-10-16, medido en
  // el navegador sin ventana: los árboles de los jardines del monte se dibujaban todos, también desde adentro de un
