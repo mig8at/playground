@@ -178,6 +178,9 @@ html, body { margin: 0; height: 100%; background: var(--wall); color: var(--ink)
 .stage .paper text { font-family: Fredoka, sans-serif }
 .stage .paper .p-eyebrow { font-size: 34px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; fill: #17495a }
 .stage .paper .p-hero { font-size: 185px; font-weight: 700; fill: #17495a; font-variant-numeric: tabular-nums }
+.stage .paper .p-eyebrow.light { fill: #f1e4c3 }
+.stage .paper .p-num { font-size: 104px; font-weight: 700; fill: #17495a; font-variant-numeric: tabular-nums } .stage .paper .p-num.win { fill: #c8372d }
+.stage .paper .p-label { font-size: 30px; font-weight: 500; fill: #2b6c74 }
 .stage .paper .p-sub { font-size: 40px; font-weight: 500; fill: #2b6c74 }
 .stage .paper .p-delta { font-size: 92px; font-weight: 700; fill: #f1e4c3 }
 .stage .paper .p-small { font-size: 32px; font-weight: 500; fill: #f1e4c3; opacity: .9 }
@@ -719,6 +722,8 @@ html, body { margin: 0; height: 100%; background: var(--wall); color: var(--ink)
                frog: "#8ad94f", frogDark: "#4c962b", belly: "#dcf6ad", petal: "#ff8ec2", lit: "#19d38f", ink: "#f3f2ee",
                font: '600 46px "Space Grotesk", sans-serif', conf: ["#19d38f", "#f5c451", "#ff8ec2", "#6aa1ff", "#9b99b1", "#f3f2ee"] },
   };
+  FXTH.demo = { paper: true, wave: "rgba(241,228,195,.9)", frog: "#8cbf5a", frogDark: "#5a8c36", belly: "#f1e4c3", petal: "#e8622e", lit: "#f1e4c3", ink: "#f1e4c3",
+                font: '700 52px Fredoka, sans-serif', conf: ["#f1e4c3", "#e8622e", "#c8372d", "#f2883e", "#6fa7a1"] };
   const FX = {};
   // El sapito de frente: «sit» con las patas recogidas, «hop» estiradas. Los pies en (0, 0).
   function frogTV(c, x, y, pose, th, rot = 0, sc = 1.35) {
@@ -736,7 +741,9 @@ html, body { margin: 0; height: 100%; background: var(--wall); color: var(--ink)
     c.strokeStyle = th.frogDark; c.lineWidth = 2.5; c.lineCap = "round"; c.beginPath(); c.arc(0, -30, 9, 0.35, 2.79); c.stroke();
     c.restore();
   }
-  FX.pond = (c, W, H, t, th, root) => {
+  FX.pond = (c, W, H, t, th, root, el) => {
+    // en Demo el lienzo ocupa toda la pantalla: el estanque se corre con data-ox/oy y mide data-w de ancho; el agua y las hojas las pone el SVG
+    const ox = +(el.dataset.ox || 0), oy = +(el.dataset.oy || 0); if (el.dataset.w) W = +el.dataset.w;
     // la misma simulación que la escena de los paneles, en la escala del lienzo: dónde se queda cada sapito sigue la
     // conversión real de 30 días (1.214 → 516 → 390 → 174 al día)
     const BASE = [1214, 516, 390, 174], keep = [BASE[1] / BASE[0], BASE[2] / BASE[1], BASE[3] / BASE[2]];
@@ -773,7 +780,8 @@ html, body { margin: 0; height: 100%; background: var(--wall); color: var(--ink)
       frogs.push(st);
     }
     root.querySelectorAll("[data-live]").forEach(el => { el.textContent = (BASE[+el.dataset.live] + counts[+el.dataset.live]).toLocaleString("es-CO"); });
-    c.clearRect(0, 0, W, H);
+    c.clearRect(0, 0, el.width, el.height); c.save(); c.translate(ox, oy);
+    if (!th.paper) {
     // el agua
     const g = c.createLinearGradient(0, ty - 40, 0, H); g.addColorStop(0, th.water1); g.addColorStop(1, th.water2);
     c.fillStyle = g; c.beginPath(); c.moveTo(0, H);
@@ -798,6 +806,8 @@ html, body { margin: 0; height: 100%; background: var(--wall); color: var(--ink)
         c.fillStyle = "#f7d34a"; c.beginPath(); c.arc(fx, fy - 6, 6, 0, 6.283); c.fill();
       }
     });
+    } else S.forEach((x, q) => { if (glow[q]) { c.strokeStyle = th.lit; c.lineWidth = 6; c.globalAlpha = glow[q]; c.beginPath(); c.ellipse(x, ty, rx + 12 + (1 - glow[q]) * 30, ry + 8 + (1 - glow[q]) * 10, 0, 0, 6.283); c.stroke(); c.globalAlpha = 1; } });
+    if (th.paper) { c.shadowColor = "rgba(0,0,0,.32)"; c.shadowOffsetY = 6; c.shadowBlur = 7; }   // cada pieza del sapito, una hoja con su sombra
     // los sapitos, las salpicaduras y las ventas
     frogs.sort((a, b) => a.y - b.y).forEach(st => {
       if (st.state === "splash") {
@@ -814,6 +824,7 @@ html, body { margin: 0; height: 100%; background: var(--wall); color: var(--ink)
         c.globalAlpha = 1;
       } else frogTV(c, st.x, st.y, st.pose, th, st.rot || 0);
     });
+    c.restore();
   };
   FX.confetti = (c, W, H, t, th, root, el) => {
     // un estallido desde el centro al entrar y, después, una lluvia que no para
@@ -867,6 +878,29 @@ html, body { margin: 0; height: 100%; background: var(--wall); color: var(--ink)
       <feComposite in="g" in2="SourceAlpha" operator="in" result="gr"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="gr"/></feMerge></filter>
   </defs>`;
   const DEMO = {
+    live: () => {
+      // el estanque de papel: las cifras en nubes crema, una sobre cada hoja; los sapitos van en un lienzo encima
+      const P = PAPER, S = [330, 750, 1170, 1590], ty = 690, L = ["Entran", "Perfil", "Entidad", "Venta"], conv = ["43%", "76%", "45%"];
+      const lay = (d, inner) => `<g class="lay" style="--d:${d}s">${inner}</g>`;
+      const wave = (y, amp, ph, fill, f = "cut") => { const pts = []; for (let x = -60; x <= 1980; x += 90) pts.push([x, Math.round(y + Math.sin(x / 120 + ph) * amp)]); return `<path d="${hill(pts, 1080)}" fill="${fill}" filter="url(#${f})"/>`; };
+      const pad = (x, q) => `<g filter="url(#cut)"><path d="M${x},${ty} L${x + 104 * Math.cos(-0.2)},${ty + 26 * Math.sin(-0.2)} A104,26 0 1,1 ${(x + 104 * Math.cos(-0.75)).toFixed(1)},${(ty + 26 * Math.sin(-0.75)).toFixed(1)} Z" fill="#4f8a5b"/>
+        <ellipse cx="${x - 8}" cy="${ty + 3}" rx="70" ry="15" fill="#6fa76d"/></g>${q === 3 ? `<g filter="url(#cut)">${[0, 1.26, 2.51, 3.77, 5.03].map(a => `<ellipse cx="${x - 58 + Math.cos(a) * 12}" cy="${ty - 12 + Math.sin(a) * 7}" rx="15" ry="8" transform="rotate(${(a * 57.3).toFixed(0)} ${x - 58 + Math.cos(a) * 12} ${ty - 12 + Math.sin(a) * 7})" fill="${P.orange}"/>`).join("")}<circle cx="${x - 58}" cy="${ty - 12}" r="7" fill="#f7d34a"/></g>` : ""}`;
+      return `<canvas class="fx-full" data-fx="pond" data-ox="120" data-oy="${ty - 215}" data-w="1680" width="1920" height="1080"></canvas>
+      <svg class="fx-full paper" viewBox="0 0 1920 1080" aria-hidden="true">${PAPER_DEFS}
+        <rect width="1920" height="1080" fill="${P.teal}" filter="url(#grain)"/>
+        ${lay(0, `<g filter="url(#cut)" fill="${P.tealDark}"><rect x="-80" y="-120" width="2080" height="150"/>${[[80, 80], [260, 100], [470, 74], [660, 92], [860, 66], [1060, 90], [1270, 70], [1480, 96], [1700, 76], [1880, 90]].map(([x, r]) => `<circle cx="${x}" cy="${36 - r * 0.2}" r="${r}"/>`).join("")}</g>`)}
+        ${lay(0.04, `<text x="960" y="178" text-anchor="middle" class="p-eyebrow light">Solicitudes en vivo · hoy</text>`)}
+        ${S.map((x, i) => lay(0.08 + i * 0.05, cloud(x - 170, 215, 340, 240, [[0.22, 62], [0.5, 80], [0.78, 58]], P.cream) +
+          `<text x="${x}" y="398" text-anchor="middle" class="p-num${i === 3 ? " win" : ""}" data-live="${i}">0</text><text x="${x}" y="440" text-anchor="middle" class="p-label">${L[i]}</text>`)).join("")}
+        ${conv.map((p, i) => { const x = (S[i] + S[i + 1]) / 2; return lay(0.3 + i * 0.05, `<g filter="url(#cut)"><rect x="${x - 82}" y="478" width="164" height="54" rx="27" fill="${P.tealDeep}"/></g><text x="${x}" y="515" text-anchor="middle" class="p-tag">${p} pasa</text>`); }).join("")}
+        ${lay(0.35, wave(632, 22, 0, "#3f868c"))}
+        ${lay(0.42, S.map(pad).join(""))}
+        ${lay(0.5, wave(808, 24, 1.7, "#2f7078"))}
+        ${lay(0.56, wave(878, 22, 3.1, P.tealDeep))}
+        ${lay(0.6, wave(948, 20, 0.9, P.orange))}
+        ${lay(0.66, wave(1004, 14, 2.4, P.red) + `<text x="960" y="1052" text-anchor="middle" class="p-hour now">cada sapito es una solicitud · el que no pasa, se cae al agua</text>`)}
+      </svg>`;
+    },
     today: () => {
       // la curva de ventas por hora es la colina: hoy en naranja, ayer (a la misma hora) en rojo, delante
       const H = [4, 9, 16, 22, 27, 31, 24, 26, 21, 14], Y = [3, 6, 11, 15, 19, 20, 17, 16, 14, 10], P = PAPER;
