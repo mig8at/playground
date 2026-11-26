@@ -37,6 +37,19 @@ Dani en el playground compartido; Tempo es donde se prueba la idea.
 ⚠ **La hora**: la base guarda en Bogotá aunque MySQL corre en UTC (F-183). Las consultas no usan `NOW()`: las horas van
 como texto armado en Go, en Bogotá.
 
+## Los paneles del tablero LED (la vista por defecto, `#/panels/<id>`)
+
+El tablero de la versión 3 del artifact de la tarea #141: **12 paneles P4 (6 × 2), 384 × 64 LEDs, 1,54 m × 26 cm**, con sus
+costuras. El sidebar lista los 46 paneles del artifact por **qué tan alimentables son con Tempo**, de lo más fácil a
+lo más difícil: 1 · con la memoria de hoy, 2 · con una consulta más, 3 · cartera CreditopX, 4 · otra fuente. Se sacan
+de a uno. ● es un panel hecho con datos reales; ○, uno por hacer, que dice qué le falta.
+
+- El motor (fuente 5×7, búfer y piezas de dibujo) es `src/led/engine.js`, copiado sin cambios del artifact (v62). Los
+  paneles, con su `draw(b, t, data)` y lo que les falta, están en `src/led/panels.js`. El tablero es `src/LedBoard.vue`.
+- Un panel lee sólo lo que da la API (la memoria): nunca la base.
+- **Hecho: Ventas de hoy**: las ventas y su monto de hoy contra ayer a la misma hora. El monto es
+  `COALESCE(final_amount, amount, purchase_amount)`, el mismo que midió la #141.
+
 ## El estanque, en modo prueba (`src/Pond.vue`, ruta `#/pond`)
 
 Reproduce un día de la memoria (`GET /api/day?d=today|yesterday`) con los sapitos de la pantalla: cada solicitud

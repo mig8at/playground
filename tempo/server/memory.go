@@ -25,6 +25,7 @@ type Request struct {
 	Status      int        `json:"status"`
 	LenderID    int64      `json:"lenderId"`
 	AlliedID    int64      `json:"alliedId"`
+	Amount      float64    `json:"amount,omitempty"` // el monto del crédito (final, si no el pedido, si no el de la compra)
 }
 
 // Event es algo que pasó, con la hora en que pasó en la base.
@@ -150,7 +151,7 @@ func (m *Memory) ingest(rows []Request, now time.Time) []Event {
 			}
 		} else {
 			// Lo que cambia de una solicitud: su estado, su entidad elegida y, una sola vez, su venta.
-			old.Status, old.LenderID, old.AlliedID = r.Status, r.LenderID, r.AlliedID
+			old.Status, old.LenderID, old.AlliedID, old.Amount = r.Status, r.LenderID, r.AlliedID, r.Amount
 		}
 		target := m.requests[r.ID]
 		if r.DisbursedAt != nil && (!seen || old.DisbursedAt == nil) {
@@ -290,6 +291,23 @@ func toInt(v any) int64 {
 	case string:
 		n, _ := strconv.ParseFloat(x, 64)
 		return int64(n)
+	}
+	return 0
+}
+
+// toFloat lee un monto de Redash.
+func toFloat(v any) float64 {
+	switch x := v.(type) {
+	case json.Number:
+		f, _ := x.Float64()
+		return f
+	case float64:
+		return x
+	case int64:
+		return float64(x)
+	case string:
+		f, _ := strconv.ParseFloat(x, 64)
+		return f
 	}
 	return 0
 }

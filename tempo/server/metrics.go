@@ -24,14 +24,16 @@ type Count struct {
 
 // metricNames: las que se pueden usar en una regla de umbral, con lo que dicen.
 var metricNames = map[string]string{
-	"requests_today":     "solicitudes de hoy",
-	"sales_today":        "ventas de hoy",
-	"requests_last_hour": "solicitudes de la última hora",
-	"sales_last_hour":    "ventas de la última hora",
-	"requests_yesterday": "solicitudes de ayer a esta hora",
-	"sales_yesterday":    "ventas de ayer a esta hora",
-	"requests_month":     "solicitudes del mes",
-	"sales_month":        "ventas del mes",
+	"requests_today":         "solicitudes de hoy",
+	"sales_today":            "ventas de hoy",
+	"requests_last_hour":     "solicitudes de la última hora",
+	"sales_last_hour":        "ventas de la última hora",
+	"requests_yesterday":     "solicitudes de ayer a esta hora",
+	"sales_yesterday":        "ventas de ayer a esta hora",
+	"requests_month":         "solicitudes del mes",
+	"sales_month":            "ventas del mes",
+	"sales_amount_today":     "pesos vendidos hoy",
+	"sales_amount_yesterday": "pesos vendidos ayer a esta hora",
 }
 
 func (m *Memory) metrics(now time.Time) Metrics {
@@ -60,6 +62,7 @@ func (m *Memory) metrics(now time.Time) Metrics {
 		d := *r.DisbursedAt
 		if !d.Before(today) && !d.After(now) {
 			v["sales_today"]++
+			v["sales_amount_today"] += r.Amount
 			lenders[m.lenderName(r.LenderID)]++
 			merchants[m.alliedName(r.AlliedID)]++
 		}
@@ -68,6 +71,7 @@ func (m *Memory) metrics(now time.Time) Metrics {
 		}
 		if !d.Before(yesterday) && !d.After(sameTimeYesterday) {
 			v["sales_yesterday"]++
+			v["sales_amount_yesterday"] += r.Amount
 		}
 	}
 	v["requests_month"] = float64(m.month.Requests)

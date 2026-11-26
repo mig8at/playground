@@ -146,7 +146,7 @@ func loadRequests(a *app, now time.Time) (int, error) {
 	if !info.Watermark.IsZero() {
 		from = info.Watermark.Add(-3 * time.Minute)
 	}
-	q := fmt.Sprintf("SELECT id, created_at, disbursed_at, user_request_status_id AS status, lender_id, allied_id FROM user_requests WHERE created_at >= '%[1]s' OR disbursed_at >= '%[1]s'", sqlTime(from))
+	q := fmt.Sprintf("SELECT id, created_at, disbursed_at, user_request_status_id AS status, lender_id, allied_id, COALESCE(final_amount, amount, purchase_amount) AS amount FROM user_requests WHERE created_at >= '%[1]s' OR disbursed_at >= '%[1]s'", sqlTime(from))
 	rows, err := a.rows(q)
 	if err != nil {
 		return 0, err
@@ -157,7 +157,7 @@ func loadRequests(a *app, now time.Time) (int, error) {
 		if !ok {
 			continue
 		}
-		req := Request{ID: toInt(r["id"]), CreatedAt: created, Status: int(toInt(r["status"])), LenderID: toInt(r["lender_id"]), AlliedID: toInt(r["allied_id"])}
+		req := Request{ID: toInt(r["id"]), CreatedAt: created, Status: int(toInt(r["status"])), LenderID: toInt(r["lender_id"]), AlliedID: toInt(r["allied_id"]), Amount: toFloat(r["amount"])}
 		if d, ok := parseTime(r["disbursed_at"], a.zone); ok {
 			req.DisbursedAt = &d
 		}

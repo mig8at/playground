@@ -7,6 +7,8 @@
  * La ruta es `#/rules/<id>`: el aviso de una regla, al tocarlo, abre Tempo con esa regla marcada. */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import Pond from './Pond.vue'
+import LedBoard from './LedBoard.vue'
+import { PANELS, TIERS } from './led/panels.js'
 import { vResize, readSize, saveSize, fitRegions, cssSize, bindThemeToggle, confirmDialog, toast } from './workbench.js'
 
 const data = ref(null)
@@ -15,8 +17,15 @@ const events = ref([])        // los más nuevos primero
 const freshSeq = ref(new Set()) // los que llegaron en vivo desde que se abrió (se resaltan un momento)
 const filter = ref('')
 const ruleId = ref('')
-const view = ref('live') // live · pond (el estanque en modo prueba)
-function setView(v) { location.hash = v === 'pond' ? '#/pond' : '#/' }
+const view = ref('panels') // panels (el tablero LED) · live · pond (el estanque en modo prueba)
+const panelId = ref(PANELS[0].id)
+function setView(v) { location.hash = v === 'panels' ? `#/panels/${panelId.value}` : `#/${v}` }
+function choosePanel(id) { location.hash = `#/panels/${id}` }
+const panel = computed(() => PANELS.find((p) => p.id === panelId.value) || PANELS[0])
+const panelTiers = computed(() => TIERS.map((t) => ({ ...t, panels: PANELS.filter((p) => p.tier === t.id) })))
+const panelsDone = PANELS.filter((p) => p.draw).length
+const memOpen = ref(readSize('tempo.mem-open', 0) === 1)
+function toggleMem() { memOpen.value = !memOpen.value; saveSize('tempo.mem-open', memOpen.value ? 1 : 0) }
 
 const inCockpit = window.parent !== window
 function toCockpit(message) { if (inCockpit) window.parent.postMessage({ cockpit: true, ...message }, '*') }
@@ -57,7 +66,8 @@ function listen() {
 function readRoute() {
   const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean)
   ruleId.value = parts[0] === 'rules' ? parts[1] || '' : ''
-  view.value = parts[0] === 'pond' ? 'pond' : 'live'
+  view.value = ['pond', 'live'].includes(parts[0]) ? parts[0] : 'panels'
+  if (parts[0] === 'panels' && PANELS.some((p) => p.id === parts[1])) panelId.value = parts[1]
   if (ruleId.value) nextTick(() => document.getElementById(`rule-${ruleId.value}`)?.scrollIntoView({ block: 'nearest' }))
 }
 
@@ -205,28 +215,38 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="workbench" :style="layoutVars">
-    <aside v-show="shown.sidebar" class="sidebar" aria-label="La memoria">
+    <aside v-show="shown.sidebar" class="sidebar" aria-label="Los paneles y la memoria">
       <div class="rsz rsz-edge-right" v-resize="sidebarResize"></div>
-      <div class="region-head"><span>Memoria</span></div>
+      <div class="region-head"><span>Paneles</span><span class="head-count" :title="`${panelsDone} hechos de ${PANELS.length}`">{{ panelsDone }} / {{ PANELS.length }}</span></div>
       <div class="region-body">
-        <div v-if="memory" class="mem-facts">
-          <span><b>{{ num(memory.requests) }}</b> solicitudes desde el {{ short(memory.windowStart) }}</span>
-          <span><b>{{ num(memory.lenders) }}</b> entidades y <b>{{ num(memory.allieds) }}</b> comercios con nombre</span>
-          <span>Ya habían vendido <b>{{ num(memory.soldLenders) }}</b> entidades y <b>{{ num(memory.soldAllieds) }}</b> comercios</span>
-          <span>Lo más nuevo visto: <b>{{ clock(memory.watermark) }}</b></span>
-        </div>
-        <div v-for="s in sources" :key="s.id" class="src">
-          <div class="src-top"><span class="src-title">{{ s.title }}</span><span class="src-every">cada {{ s.every }}</span></div>
-          <span v-if="s.error" class="src-state is-bad" :title="s.error">✗ {{ s.error }}</span>
-          <span v-else class="src-state">{{ ago(s.lastRun) }} · {{ num(s.rows) }} filas en {{ (s.tookMs / 1000).toFixed(1) }} s</span>
-        </div>
-        <p class="hint" style="padding: var(--space-3)">Todo sale de producción por Redash, sólo lectura. Las cifras y las reglas leen únicamente esta memoria.</p>
+        <section v-for="tier in panelTiers" :key="tier.id" class="tier">
+          <div class="tier-title" :title="tier.desc">{{ tier.id }} · {{ tier.title }}</div>
+          <button v-for="p in tier.panels" :key="p.id" type="button" class="row panel-row" :class="{ on: view === 'panels' && panelId === p.id, done: p.draw }" :title="p.draw ? p.desc : p.need" @click="choosePanel(p.id)">
+            <i class="panel-dot" aria-hidden="true"></i><span>{{ p.label }}</span>
+          </button>
+        </section>
+        <button type="button" class="tier-title mem-toggle" :aria-expanded="memOpen" @click="toggleMem">Memoria · {{ memory ? `${num(memory.requests)} solicitudes` : 'cargando' }}</button>
+        <template v-if="memOpen">
+          <div v-if="memory" class="mem-facts">
+            <span><b>{{ num(memory.requests) }}</b> solicitudes desde el {{ short(memory.windowStart) }}</span>
+            <span><b>{{ num(memory.lenders) }}</b> entidades y <b>{{ num(memory.allieds) }}</b> comercios con nombre</span>
+            <span>Ya habían vendido <b>{{ num(memory.soldLenders) }}</b> entidades y <b>{{ num(memory.soldAllieds) }}</b> comercios</span>
+            <span>Lo más nuevo visto: <b>{{ clock(memory.watermark) }}</b></span>
+          </div>
+          <div v-for="s in sources" :key="s.id" class="src">
+            <div class="src-top"><span class="src-title">{{ s.title }}</span><span class="src-every">cada {{ s.every }}</span></div>
+            <span v-if="s.error" class="src-state is-bad" :title="s.error">✗ {{ s.error }}</span>
+            <span v-else class="src-state">{{ ago(s.lastRun) }} · {{ num(s.rows) }} filas en {{ (s.tookMs / 1000).toFixed(1) }} s</span>
+          </div>
+          <p class="hint" style="padding: var(--space-3)">Todo sale de producción por Redash, sólo lectura. Las cifras, los paneles y las reglas leen únicamente esta memoria.</p>
+        </template>
       </div>
     </aside>
 
     <main class="editor">
       <div class="region-head">
         <div class="toggle-group" role="group" aria-label="Vista">
+          <button type="button" class="btn btn-ghost btn-xs" :aria-pressed="view === 'panels'" @click="setView('panels')">Paneles</button>
           <button type="button" class="btn btn-ghost btn-xs" :aria-pressed="view === 'live'" @click="setView('live')">En vivo</button>
           <button type="button" class="btn btn-ghost btn-xs" :aria-pressed="view === 'pond'" title="Reproducir el día con los sapitos" @click="setView('pond')">Estanque · prueba</button>
         </div>
@@ -237,6 +257,15 @@ onBeforeUnmount(() => {
         </div>
       </div>
       <div v-if="view === 'pond'" class="region-body"><Pond /></div>
+      <div v-else-if="view === 'panels'" class="region-body panel-view">
+        <LedBoard :panel="panel" :data="data" />
+        <div class="panel-info">
+          <h2>{{ panel.label }} <span class="badge badge-xs" :class="panel.draw ? 'badge-secondary' : 'badge-outline'">{{ panel.draw ? 'con datos reales' : 'por hacer' }}</span></h2>
+          <p v-if="panel.draw">{{ panel.desc }}</p>
+          <p v-else><b>Qué le falta:</b> {{ panel.need }}</p>
+          <p v-if="panel.id === 'today-sales' && data" class="hint">Desde la memoria: {{ num(values.sales_today) }} ventas por ${{ num(Math.round((values.sales_amount_today || 0) / 1e6)) }} M; ayer a esta hora, {{ num(values.sales_yesterday) }}. Se actualiza cada minuto.</p>
+        </div>
+      </div>
       <div v-else class="region-body">
         <div v-if="apiError && !data" class="alert alert-destructive" role="alert" style="margin: var(--space-3)"><span class="ui-icon alert-icon" data-icon="alert" aria-hidden="true"></span><div class="alert-desc"><p>{{ apiError }}</p></div></div>
         <template v-if="data">
