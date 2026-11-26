@@ -220,185 +220,184 @@ body.wall #caption { display: block }
   const ARROW = ["...x...", "..xxx..", ".xxxxx.", "xxxxxxx", "..xxx..", "..xxx..", "..xxx.."];
   const owl = (b, x, y, k, blink) => art(b, OWL, x, y, k, { o: C.teal, w: C.white, k: blink ? C.white : [10,10,12], y: C.amber });
 
-  // ── LA PANTALLA EN EL TELEVISOR: 384×216 LEDs (16:9). Arriba la banda con la marca, la sección y la hora; en el
-  // medio la escena (384×174); abajo, el ticker. En 4K cada LED son 10×10 px de la TV; en Full HD, 5×5. ──
-  const GW = 384, GH = 216, MY = 22, MH = 174;          // la grilla y el área de la escena
+  // ── LA PANTALLA EN EL TELEVISOR: 384×216 LEDs (16:9). En 4K cada LED son 10×10 px de la TV; en Full HD, 5×5. ──
+  // Una idea por escena, con aire: margen de 16 LEDs, una cifra protagonista y, como mucho, una línea de apoyo y un
+  // gráfico. Arriba sólo la marca y la hora; abajo, los puntos que dicen en qué escena vamos.
+  const GW = 384, GH = 216, X0 = 16, XR = GW - 16;
   const LAV = C.bLav, DIM = [26, 26, 34];
-  const cxw = (w, s, k) => Math.floor((w - tw(s, k)) / 2);
-  const rxw = (w, s, k, m = 4) => w - m - tw(s, k);
+  const cxw = (s, k) => Math.floor((GW - tw(s, k)) / 2);
+  const rxw = (s, k) => XR - tw(s, k);
   const count = (v, t, d = 1.4, t0 = 0) => v * ease((t - t0) / d);
+  const fade = (c, t, t0, d = 0.5) => mul(c, ease((t - t0) / d));
+  const eyebrow = (m, s, t, c = LAV, y = 42) => typed(m, s, X0, y, 1, c, t, 0, 40);
+  const ceyebrow = (m, s, t, c = LAV, y = 42) => typed(m, s, cxw(s, 1), y, 1, c, t, 0, 40);
+  const line = (m, y, w = XR - X0) => rect(m, X0, y, w, 1, DIM);
 
   const SCENES = [
-    { id: "today", group: "NEGOCIO", label: "VENTAS DE HOY", dur: 10, draw(m, t) {
+    { id: "today", group: "NEGOCIO", dur: 8, draw(m, t) {
       // medido en producción: el 25-nov-2026 hasta las 17:15, 194 ventas por $692 M; el 24 a esa hora, 131
-      text(m, "VENTAS DE HOY", 4, 2, 2, LAV);
-      const n = String(Math.round(count(194, t))); text(m, n, 4, 24, 7, C.white);
-      text(m, "$692 M", 4 + tw("194", 7) + 14, 59, 2, mul(C.gray, ease((t - 0.8) / 0.5)));
-      const d = "+48%", da = ease((t - 1.2) / 0.5);
-      text(m, d, rxw(GW, d, 6), 24, 6, mul(C.green, da));
-      text(m, "VS AYER A ESTA HORA", rxw(GW, "VS AYER A ESTA HORA", 1), 72, 1, mul(C.gray, da));
-      text(m, "HOY", 4, 88, 1, C.gray); bar(m, 40, 88, GW - 84, 7, count(1, t), C.green, t);
-      const hn = String(Math.round(count(194, t))); text(m, hn, rxw(GW, hn, 1), 88, 1, C.white);
-      text(m, "AYER", 4, 102, 1, C.gray); rect(m, 40, 102, GW - 84, 7, DIM);
-      rect(m, 40, 102, Math.round((GW - 84) * 131 / 194 * ease((t - 0.3) / 1.4)), 7, LAV);
-      text(m, "131", rxw(GW, "131", 1), 102, 1, C.gray);
-      [["SOLICITUDES", 640, "+8% VS AYER"], ["APROBADAS", 212, "+5% VS AYER"], ["DESCARGAS APP", 1820, "+12% VS AYER"]].forEach(([l, v, s], i) => {
-        const x0 = i * 128, a = ease((t - 0.6 - i * 0.2) / 0.5);
-        if (i) rect(m, x0, 124, 1, 46, DIM);
-        text(m, l, x0 + cxw(128, l, 1), 128, 1, mul(C.gray, a));
-        const vs = fmt(count(v, t, 1.4, 0.6 + i * 0.2)); text(m, vs, x0 + cxw(128, vs, 3), 140, 3, C.white);
-        text(m, s, x0 + cxw(128, s, 1), 164, 1, mul(C.green, a));
-      });
+      eyebrow(m, "VENTAS DE HOY", t);
+      text(m, String(Math.round(count(194, t))), X0, 60, 9, C.white);
+      text(m, "$692 MILLONES", X0, 134, 2, fade(C.gray, t, 0.9));
+      text(m, "+48%", rxw("+48%", 5), 66, 5, fade(C.green, t, 1.2));
+      text(m, "VS AYER A ESTA HORA", rxw("VS AYER A ESTA HORA", 1), 110, 1, fade(C.gray, t, 1.3));
+      const w = XR - X0, a = ease(t / 1.4);
+      rect(m, X0, 168, w, 3, DIM); rect(m, X0, 168, Math.round(w * a), 3, C.green);
+      rect(m, X0, 176, w, 3, DIM); rect(m, X0, 176, Math.round(w * 131 / 194 * ease((t - 0.3) / 1.4)), 3, LAV);
     } },
-    { id: "month", group: "NEGOCIO", label: "EL MES", dur: 10, draw(m, t) {
-      text(m, "DESEMBOLSOS · NOVIEMBRE", 4, 2, 2, LAV);
+    { id: "numbers", group: "NEGOCIO", dur: 8, draw(m, t) {
+      ceyebrow(m, "HOY EN NUMEROS", t);
+      [["SOLICITUDES", 640, "+8%"], ["APROBADAS", 212, "+5%"], ["DESCARGAS APP", 1820, "+12%"]].forEach(([l, v, d], i) => {
+        const cx = 76 + i * 116, a0 = 0.3 + i * 0.25, n = fmt(count(v, t, 1.4, a0));
+        text(m, n, cx - (tw(n, 4) >> 1), 74, 4, C.white);
+        text(m, l, cx - (tw(l, 1) >> 1), 122, 1, fade(C.gray, t, a0 + 0.4));
+        text(m, d, cx - (tw(d, 2) >> 1), 140, 2, fade(C.green, t, a0 + 0.8));
+      });
+      ceyebrow(m, "CONTRA AYER A ESTA HORA", t, mul(C.gray, 0.8), 176);
+    } },
+    { id: "month", group: "NEGOCIO", dur: 9, draw(m, t) {
+      eyebrow(m, "DESEMBOLSOS DE NOVIEMBRE", t);
       const v = count(3700, t), proj = 3700 / 25 * 30 / 5000;
-      text(m, "$" + fmt(v) + " M", 4, 24, 4, C.white);
-      text(m, "DE $5.000 M", 4, 60, 2, C.gray);
-      if (t > 1.4) {
-        text(m, "A ESTE RITMO CERRAMOS EN", rxw(GW, "A ESTE RITMO CERRAMOS EN", 1), 22, 1, LAV);
-        const p = Math.round(100 * proj * ease((t - 1.4) / 0.8)) + "%"; text(m, p, rxw(GW, p, 6), 32, 6, C.yellow);
-      }
-      const bx = 4, bw = GW - 8, by = 84, bh = 10;
-      rect(m, bx, by, bw, bh, DIM);
-      if (t > 1.4) rect(m, bx, by, Math.round(bw * Math.min(1, proj) * ease((t - 1.4) / 0.8)), bh, mul(C.yellow, 0.3));
-      rect(m, bx, by, Math.round(bw * v / 5000), bh, C.green);
-      const hx = bx + Math.round(bw * 25 / 30); rect(m, hx, by - 3, 1, bh + 6, (t * 2 | 0) % 2 ? C.white : C.gray);
-      text(m, "HOY DEBERIAMOS IR EN 83%", hx - tw("HOY DEBERIAMOS IR EN 83%", 1), by + 14, 1, C.gray);
-      rect(m, 4, 114, GW - 8, 1, DIM);
-      text(m, "REVENUE · MILLONES", 4, 122, 1, LAV);
-      text(m, "$" + fmt(count(1240, t, 1.4, 0.4)) + " M", 4, 134, 3, C.green);
-      const q = "Q4 71% DE LA META"; text(m, q, rxw(GW, q, 1), 122, 1, C.yellow);
-      const parts = [["SAAS", 420, LAV], ["AGREGADOR", 310, C.blue], ["CTX", 510, C.green]], x0 = 160, w = GW - 4 - x0; let x = x0;
-      parts.forEach(([n, val, c], i) => {
-        rect(m, x, 136, Math.round(w * val / 1240 * ease((t - 0.6 - i * 0.2) / 0.6)), 10, c); x += Math.round(w * val / 1240);
-      });
-      let lx = x0;
-      parts.forEach(([n, val, c], i) => {
-        const s = n + " " + val, a = ease((t - 1 - i * 0.2) / 0.4);
-        rect(m, lx, 156, 5, 5, mul(c, a)); text(m, s, lx + 8, 155, 1, mul(C.white, a)); lx += tw(s, 1) + 22;
+      text(m, "$" + fmt(v) + " M", X0, 60, 6, C.white);
+      text(m, "DE $5.000 M", X0, 112, 2, fade(C.gray, t, 0.8));
+      const bw = XR - X0, by = 142;
+      rect(m, X0, by, bw, 6, DIM);
+      if (t > 1.4) rect(m, X0, by, Math.round(bw * Math.min(1, proj) * ease((t - 1.4) / 0.8)), 6, mul(C.yellow, 0.3));
+      rect(m, X0, by, Math.round(bw * v / 5000), 6, C.green);
+      const hx = X0 + Math.round(bw * 25 / 30); rect(m, hx, by - 4, 1, 14, (t * 2 | 0) % 2 ? C.white : C.gray);
+      text(m, "A ESTE RITMO CERRAMOS EN", X0, 166, 1, fade(C.gray, t, 1.6));
+      text(m, Math.round(100 * proj) + "%", X0 + tw("A ESTE RITMO CERRAMOS EN ", 1), 166, 1, fade(C.yellow, t, 1.8));
+      text(m, "HOY DEBERIAMOS IR EN 83%", rxw("HOY DEBERIAMOS IR EN 83%", 1), 166, 1, fade(C.gray, t, 1.9));
+    } },
+    { id: "revenue", group: "NEGOCIO", dur: 9, draw(m, t) {
+      eyebrow(m, "REVENUE DE NOVIEMBRE", t);
+      text(m, "$" + fmt(count(1240, t)) + " M", X0, 60, 6, C.green);
+      const q = "Q4 · 71% DE LA META"; text(m, q, rxw(q, 1), 42, 1, fade(C.yellow, t, 0.6));
+      const parts = [["SAAS", 420, LAV], ["AGREGADOR", 310, C.blue], ["CREDITOPX", 510, C.green]], w = XR - X0; let x = X0;
+      parts.forEach(([, v, c], i) => { rect(m, x, 124, Math.round(w * v / 1240 * ease((t - 0.5 - i * 0.2) / 0.6)), 6, c); x += Math.round(w * v / 1240); });
+      parts.forEach(([n, v, c], i) => {
+        const cx = X0 + i * 120, a0 = 1 + i * 0.2;
+        rect(m, cx, 152, 6, 6, fade(c, t, a0)); text(m, n, cx + 12, 152, 1, fade(C.gray, t, a0));
+        text(m, "$" + v + " M", cx + 12, 166, 2, fade(C.white, t, a0 + 0.1));
       });
     } },
-    { id: "portfolio", group: "CARTERA", label: "CARTERA AL CORTE", dur: 10, draw(m, t) {
-      text(m, "CARTERA CREDITOPX", 4, 2, 2, LAV);
-      text(m, "CORTE 16 NOV", rxw(GW, "CORTE 16 NOV", 2), 2, 2, C.gray);
-      text(m, "MORA DE +30 DIAS", 4, 24, 1, C.gray);
-      text(m, (6.1 * ease(t / 1.2)).toFixed(1).replace(".", ",") + "%", 4, 36, 6, C.red);
-      text(m, "META 5%", 4, 84, 1, C.gray);
+    { id: "arrears", group: "CARTERA", dur: 9, draw(m, t) {
+      eyebrow(m, "MORA DE MAS DE 30 DIAS · CORTE 16 NOV", t);
+      text(m, (6.1 * ease(t / 1.2)).toFixed(1).replace(".", ",") + "%", X0, 66, 7, C.red);
+      text(m, "META 5%", X0, 134, 2, fade(C.gray, t, 0.9));
       const bands = [["1-30", 212], ["31-60", 74], ["61-90", 38], ["91-180", 51], ["+180", 96]];
       bands.forEach(([l, n], i) => {
-        const x = 196 + i * 37, a = ease((t - 0.3 - i * 0.12) / 0.6), h = Math.round(56 * n / 212 * a), s = String(Math.round(n * a));
-        rect(m, x, 96 - h, 30, h, mix(C.yellow, C.red, i / 4));
-        text(m, s, x + ((30 - tw(s, 1)) >> 1), 96 - h - 10, 1, C.white);
-        text(m, l, x + ((30 - tw(l, 1)) >> 1), 100, 1, i === 4 ? C.red : C.gray);
+        const x = 188 + i * 36, a = ease((t - 0.4 - i * 0.12) / 0.6), h = Math.round(80 * n / 212 * a), s = String(Math.round(n * a));
+        rect(m, x + 6, 150 - h, 24, h, mix(C.yellow, C.red, i / 4));
+        text(m, s, x + ((36 - tw(s, 1)) >> 1), 150 - h - 11, 1, C.white);
+        text(m, l, x + ((36 - tw(l, 1)) >> 1), 158, 1, i === 4 ? C.red : C.gray);
       });
-      rect(m, 4, 114, GW - 8, 1, DIM);
-      text(m, "RECAUDO DE NOVIEMBRE", 4, 122, 1, LAV);
-      text(m, "$" + fmt(count(1920, t, 1.4, 0.4)) + " M", 4, 134, 3, C.green);
-      text(m, "RECUPERADO DE MORA $150 M", 4, 160, 1, mul(C.yellow, ease((t - 1.4) / 0.5)));
-      text(m, "MORA · ULTIMOS 6 MESES", 196, 122, 1, LAV);
-      const vals = [18.2, 17.1, 16.8, 15.9, 15.4, 15.0], sx = 200, sw = 176, sy = 134, sh = 24;
-      vals.forEach((v, i) => {
-        if (t < 0.4 + i * 0.15) return;
-        const X = Math.round(sx + i * sw / 5), Y = Math.round(sy + sh - (v - 14) / 5 * sh);
-        if (i) { const pX = Math.round(sx + (i - 1) * sw / 5), pY = Math.round(sy + sh - (vals[i - 1] - 14) / 5 * sh); for (let s = 0; s <= 1; s += 0.02) px(m, pX + (X - pX) * s, pY + (Y - pY) * s, mul(C.green, 0.55)); }
-        rect(m, X - 1, Y - 1, 3, 3, i === 5 ? C.green : mul(C.green, 0.55));
-      });
-      text(m, "MAY", 196, 164, 1, C.gray); text(m, "OCT 15,0%", rxw(GW, "OCT 15,0%", 1), 164, 1, C.green);
+      text(m, "CREDITOS POR DIAS DE MORA", 194, 176, 1, fade(mul(C.gray, 0.8), t, 1.4));
     } },
-    { id: "live", group: "NEGOCIO", label: "SOLICITUDES EN VIVO", dur: 12, draw(m, t) {
+    { id: "collections", group: "CARTERA", dur: 8, draw(m, t) {
+      eyebrow(m, "RECAUDO DE NOVIEMBRE", t);
+      text(m, "$" + fmt(count(1920, t)) + " M", X0, 60, 6, C.green);
+      text(m, "+8% VS OCTUBRE", rxw("+8% VS OCTUBRE", 1), 42, 1, fade(C.green, t, 0.6));
+      line(m, 124);
+      text(m, "RECUPERADO DE CLIENTES EN MORA", X0, 140, 1, fade(C.gray, t, 1));
+      text(m, "$150 M", X0, 156, 3, fade(C.yellow, t, 1.2));
+      text(m, "MORA · 6 MESES", 236, 140, 1, fade(C.gray, t, 1));
+      const vals = [18.2, 17.1, 16.8, 15.9, 15.4, 15.0], sx = 240, sw = XR - 240, sy = 156, sh = 20;
+      vals.forEach((v, i) => {
+        if (t < 1.2 + i * 0.15) return;
+        const X = Math.round(sx + i * sw / 5), Y = Math.round(sy + sh - (v - 14) / 5 * sh);
+        if (i) { const pX = Math.round(sx + (i - 1) * sw / 5), pY = Math.round(sy + sh - (vals[i - 1] - 14) / 5 * sh); for (let s = 0; s <= 1; s += 0.02) px(m, pX + (X - pX) * s, pY + (Y - pY) * s, mul(C.green, 0.5)); }
+        rect(m, X - 1, Y - 1, 3, 3, i === 5 ? C.green : mul(C.green, 0.5));
+      });
+    } },
+    { id: "live", group: "NEGOCIO", dur: 12, draw(m, t) {
       // la conversión real de los últimos 30 días, por día: 1.214 → 516 → 390 → 174
-      text(m, "SOLICITUDES EN VIVO · HOY", 4, 2, 2, LAV);
-      const S = [48, 144, 240, 336], L = ["ENTRAN", "PERFIL", "ENTIDAD", "VENTA"], BASE = [1214, 516, 390, 174];
-      const keep = [BASE[1] / BASE[0], BASE[2] / BASE[1], BASE[3] / BASE[2]], ly = 86, every = 0.18;
+      ceyebrow(m, "SOLICITUDES EN VIVO", t);
+      const S = [64, 156, 248, 340], L = ["ENTRAN", "PERFIL", "ENTIDAD", "VENTA"], BASE = [1214, 516, 390, 174];
+      const keep = [BASE[1] / BASE[0], BASE[2] / BASE[1], BASE[3] / BASE[2]], ly = 120, every = 0.2;
       const fate = i => { for (let k = 0; k < 3; k++) if (hash(i * 3 + k + 50) > keep[k]) return k; return 3; };
       const counts = [0, 0, 0, 0];
       for (let i = 0; i <= Math.floor(t / every); i++) {
-        const tau = t - i * every, stop = fate(i), speed = 70;
+        const tau = t - i * every, stop = fate(i), dist = tau * 70, end = S[stop] - 8;
         for (let k = 0; k <= stop; k++) counts[k]++;
-        const dist = tau * speed, end = S[stop] - 8;
         if (dist > end + 40) continue;
-        const x = Math.min(8 + dist, end + (dist > end ? (dist - end) * 0.2 : 0)), fall = dist > end && stop < 3 ? (dist - end) * 1.2 : 0;
+        const x = Math.min(X0 + dist, end + (dist > end ? (dist - end) * 0.2 : 0)), fall = dist > end && stop < 3 ? (dist - end) * 1.2 : 0;
         const c = stop === 3 && x >= S[3] - 10 ? C.green : stop < 3 && dist > end ? mul(C.red, Math.max(0, 1 - (dist - end) / 40)) : C.white;
         rect(m, Math.round(x) - 1, ly - 1 + Math.round(fall), 3, 3, c);
       }
-      for (let x = 4; x < GW - 4; x++) px(m, x, ly + 4, DIM);
       S.forEach((x, k) => {
-        rect(m, x - 6, ly - 6, 13, 13, k === 3 ? mul(C.green, 0.45) : mul(LAV, 0.35));
-        const n = fmt(BASE[k] + counts[k]); text(m, n, x - (tw(n, 3) >> 1), 30, 3, k === 3 ? C.green : C.white);
-        text(m, L[k], x - (tw(L[k], 1) >> 1), 112, 1, LAV);
-        if (k) { const p = Math.round(100 * BASE[k] / BASE[k - 1]) + "%"; text(m, p, ((S[k - 1] + x) >> 1) - (tw(p, 1) >> 1), 64, 1, C.gray); }
+        rect(m, x - 5, ly - 5, 11, 11, k === 3 ? mul(C.green, 0.45) : mul(LAV, 0.3));
+        const n = fmt(BASE[k] + counts[k]); text(m, n, x - (tw(n, 3) >> 1), 70, 3, k === 3 ? C.green : C.white);
+        text(m, L[k], x - (tw(L[k], 1) >> 1), 146, 1, LAV);
       });
-      text(m, "CADA PUNTO ES UNA SOLICITUD · LAS ROJAS SE QUEDARON EN ESE PASO", cxw(GW, "CADA PUNTO ES UNA SOLICITUD · LAS ROJAS SE QUEDARON EN ESE PASO", 1), 150, 1, mul(C.gray, 0.8));
+      ceyebrow(m, "CADA PUNTO ES UNA SOLICITUD", t, mul(C.gray, 0.8), 176);
     } },
-    { id: "top", group: "NEGOCIO", label: "TOP DEL AÑO", dur: 10, draw(m, t) {
-      // ventas (desembolsos) de 2026 al 25-nov, medidas en producción
-      text(m, "LOS QUE MAS VENDEN · 2026", 4, 2, 2, LAV);
-      const cols = [["COMERCIOS", [["SONRIA", 20594], ["AMOBLANDO PULLMAN", 9162], ["CREDIMOVIL", 3147]]],
-                    ["ENTIDADES", [["ADDI", 13939], ["WELLI", 8567], ["MEDDIPAY", 6773]]]];
-      cols.forEach(([h, rows], c) => {
-        const x0 = 4 + c * 194, w = 184;
-        text(m, h, x0, 26, 1, C.gray);
-        rows.forEach(([n, v], i) => {
-          const y = 42 + i * 42, a = ease((t - 0.3 - i * 0.2 - c * 0.3) / 0.8);
-          for (let dy = 0; dy < 7; dy++) for (let dx = 0; dx < 7; dx++) if ((dx - 3) ** 2 + (dy - 3) ** 2 <= 10) px(m, x0 + dx, y + dy, MEDAL[i]);
-          text(m, n, x0 + 12, y, 1, i === 0 ? C.green : C.white);
-          const s = fmt(v * a); text(m, s, x0 + w - tw(s, 2), y + 12, 2, i === 0 ? C.green : C.white);
-          rect(m, x0 + 12, y + 14, Math.max(1, Math.round((w - 96) * v / rows[0][1] * a)), 8, i === 0 ? C.green : C.amberDim);
-        });
-      });
-      rect(m, 194, 26, 1, 130, DIM);
+    { id: "top-merchants", group: "NEGOCIO", dur: 8, draw(m, t) { topList(m, t, "COMERCIOS QUE MAS VENDEN · 2026", [["SONRIA", 20594], ["AMOBLANDO PULLMAN", 9162], ["CREDIMOVIL", 3147]]); } },
+    { id: "top-lenders", group: "NEGOCIO", dur: 8, draw(m, t) { topList(m, t, "ENTIDADES QUE MAS VENDEN · 2026", [["ADDI", 13939], ["WELLI", 8567], ["MEDDIPAY", 6773]]); } },
+    { id: "attention-1", group: "ATENCION", dur: 9, draw(m, t) {
+      attention(m, t, [["COMERCIOS SIN SOLICITUDES EN 30 DIAS", "73", "DE 164 · 16 LOS USABAN EL MES ANTERIOR", C.yellow],
+                       ["APROBADAS QUE NO SE DESEMBOLSARON", "$218 M", "66 CREDITOS EN 30 DIAS", C.red]]);
     } },
-    { id: "attention", group: "ATENCION", label: "LO QUE NO VA BIEN", dur: 11, draw(m, t) {
-      // medido en producción al 25-nov-2026 (los últimos 30 días o la última semana)
-      text(m, "ATENCION", 4, 2, 2, C.yellow);
-      const rows = [
-        ["COMERCIOS SIN SOLICITUDES EN 30 DIAS", "73 DE 164", C.yellow, "16 LOS USABAN EL MES ANTERIOR"],
-        ["ENTIDADES ASIGNADAS QUE NADIE USA", "82 DE 148", C.yellow, "BANCO DE BOGOTA: 62 COMERCIOS, 1 SOLICITUD"],
-        ["APROBADAS SIN DESEMBOLSAR", "$218 M", C.red, "66 CREDITOS · ADDI 38 · WELLI 13 · MEDDIPAY 10"],
-        ["COMERCIOS QUE VIENEN FRENANDO", "-70%", C.red, "MY TECH · REFURBI -32% · CREDIMOVIL -10%"]];
-      rows.forEach(([l, v, c, s], i) => {
-        const y = 24 + i * 37, off = Math.round((1 - ease((t - 0.3 - i * 0.25) / 0.45)) * GW);
-        if (i) rect(m, 4, y - 6, GW - 8, 1, DIM);
-        text(m, l, 4 + off, y, 1, C.white); text(m, s, 4 + off, y + 14, 1, C.gray);
-        text(m, v, rxw(GW, v, 2) + off, y + 3, 2, c);
-      });
+    { id: "attention-2", group: "ATENCION", dur: 9, draw(m, t) {
+      attention(m, t, [["ENTIDADES ASIGNADAS QUE NADIE USA", "82", "DE 148 · BANCO DE BOGOTA, EN 62 COMERCIOS", C.yellow],
+                       ["COMERCIOS QUE VIENEN FRENANDO", "-70%", "MY TECH CONTRA SU RITMO DE 4 SEMANAS", C.red]]);
     } },
-    { id: "first-sale", group: "EVENTO", label: "PRIMERA VENTA", dur: 8, event: true, draw(m, t) {
-      sparkles(m, t, 40, mul(C.bG, 0.6));
+    { id: "first-sale", group: "EVENTO", dur: 8, event: true, draw(m, t) {
+      sparkles(m, t, 36, mul(C.bG, 0.6));
       const blink = t < 0.9 && (t * 6 | 0) % 2 === 1;
-      if (!blink) text(m, "PRIMERA VENTA", cxw(GW, "PRIMERA VENTA", 2), 18, 2, C.bG);
-      const nm = "FINANDINA", k = 5, iw = 12 * 4, gap = 14, x = (GW - (iw + gap + tw(nm, k))) >> 1;
-      if (t > 0.25) art(m, ICONS.medal, x, 54 - Math.round(Math.abs(Math.sin(t * 3)) * 3), 4, ICON_COLORS);
-      typed(m, nm, x + iw + gap, 60, k, C.white, t, 0.4, 12);
-      text(m, "VAMOLA!!!", cxw(GW, "VAMOLA!!!", 3), 126, 3, mul(LAV, ease((t - 1.6) / 0.5)));
+      if (!blink) text(m, "PRIMERA VENTA", cxw("PRIMERA VENTA", 2), 50, 2, C.bG);
+      const nm = "FINANDINA", k = 5, iw = 48, gap = 16, x = (GW - (iw + gap + tw(nm, k))) >> 1;
+      if (t > 0.25) art(m, ICONS.medal, x, 84 - Math.round(Math.abs(Math.sin(t * 3)) * 3), 4, ICON_COLORS);
+      typed(m, nm, x + iw + gap, 90, k, C.white, t, 0.4, 12);
+      text(m, "VAMOLA!!!", cxw("VAMOLA!!!", 2), 160, 2, fade(LAV, t, 1.6));
     } },
-    { id: "paid-off", group: "CARTERA", label: "CREDITO PAGADO", dur: 7, event: true, draw(m, t) {
-      sparkles(m, t, 30, mul(C.bG, 0.5));
-      text(m, "UN CREDITO MAS EN PAZ Y SALVO", cxw(GW, "UN CREDITO MAS EN PAZ Y SALVO", 2), 22, 2, C.bG);
-      const nm = "PAGADO", k = 6, iw = 48, gap = 14, x = (GW - (iw + gap + tw(nm, k))) >> 1;
-      if (t > 0.2) art(m, ICONS.check, x, 62, 4, { g: [20, 160, 100], w: C.white });
-      typed(m, nm, x + iw + gap, 60, k, C.white, t, 0.3, 10);
-      text(m, "143 EN NOVIEMBRE", cxw(GW, "143 EN NOVIEMBRE", 2), 132, 2, mul(LAV, ease((t - 1.4) / 0.5)));
+    { id: "paid-off", group: "CARTERA", dur: 7, event: true, draw(m, t) {
+      sparkles(m, t, 28, mul(C.bG, 0.5));
+      text(m, "UN CREDITO MAS EN PAZ Y SALVO", cxw("UN CREDITO MAS EN PAZ Y SALVO", 1), 50, 1, C.bG);
+      const nm = "PAGADO", k = 6, iw = 48, gap = 16, x = (GW - (iw + gap + tw(nm, k))) >> 1;
+      if (t > 0.2) art(m, ICONS.check, x, 88, 4, { g: [20, 160, 100], w: C.white });
+      typed(m, nm, x + iw + gap, 86, k, C.white, t, 0.3, 10);
+      text(m, "143 EN NOVIEMBRE", cxw("143 EN NOVIEMBRE", 1), 160, 1, fade(LAV, t, 1.4));
     } },
-    { id: "birthday", group: "CULTURA", label: "CUMPLEAÑOS", dur: 8, event: true, draw(m, t) {
-      confetti(m, t, 60, [C.pink, C.yellow, C.green, C.white]);
+    { id: "birthday", group: "CULTURA", dur: 8, event: true, draw(m, t) {
+      confetti(m, t, 50, [C.pink, C.yellow, C.green, C.white]);
       const fl = Math.sin(t * 14) > 0, map = { f: fl ? C.yellow : C.amber, y: C.white, c: C.white, p: C.pink, w: C.white, b: [200, 120, 60], g: C.gray };
-      art(m, CAKE, 24, 44, 5, map);
-      wave(m, "FELIZ CUMPLE", 128, 40, 3, C.pink, t, 2);
-      wave(m, "PEPITO!", 128, 80, 5, C.white, t, 3);
+      art(m, CAKE, 36, 62, 5, map);
+      wave(m, "FELIZ CUMPLE", 150, 70, 2, C.pink, t, 1);
+      wave(m, "PEPITO!", 150, 96, 5, C.white, t, 2);
     } },
-    { id: "alert", group: "ALERTA", label: "API CAIDA", critical: true, draw(m, t) {
+    { id: "alert", group: "ALERTA", critical: true, draw(m, t) {
       const on = (t % 1) < 0.5;
-      if (on) rect(m, 0, 0, GW, MH, C.dred);
+      if (on) rect(m, 0, 0, GW, GH, C.dred);
       const siren = { r: on ? [255, 60, 50] : [150, 20, 15], w: [255, 235, 230], k: [120, 124, 134], y: on ? C.yellow : null };
-      art(m, ICONS.siren, 16, 46, 5, siren);
-      text(m, "API CAIDA", 96, 40, 6, on ? C.white : C.red);
-      text(m, "ERRORES 5XX 12% · HACE 4 MIN", 96, 100, 2, C.yellow);
+      art(m, ICONS.siren, X0 + 8, 74, 5, siren);
+      text(m, "API CAIDA", 112, 70, 6, on ? C.white : C.red);
+      text(m, "ERRORES 5XX 12% · HACE 4 MIN", 112, 130, 1, C.yellow);
     } },
   ];
-  const TICKER = "VENTAS DE HOY 194 · +48% VS AYER · DESEMBOLSOS NOV $3.700 M DE $5.000 M · A ESTE RITMO CERRAMOS EN 89% · " +
-    "CARTERA AL CORTE: MORA DE +30 DIAS 6,1% · RECAUDO NOV $1.920 M · PRIMERA VENTA DE FINANDINA · FELIZ CUMPLE, PEPITO · ";
+  // un top: tres filas con aire, medalla, nombre, barra y la cifra a la derecha
+  function topList(m, t, title, rows) {
+    // ventas (desembolsos) de 2026 al 25-nov, medidas en producción
+    eyebrow(m, title, t);
+    rows.forEach(([n, v], i) => {
+      const y = 66 + i * 40, a = ease((t - 0.3 - i * 0.25) / 0.8), c = i === 0 ? C.green : C.white;
+      for (let dy = 0; dy < 9; dy++) for (let dx = 0; dx < 9; dx++) if ((dx - 4) ** 2 + (dy - 4) ** 2 <= 17) px(m, X0 + dx, y + 2 + dy, MEDAL[i]);
+      text(m, n, X0 + 18, y, 2, fade(c, t, 0.2 + i * 0.25));
+      const s = fmt(v * a); text(m, s, rxw(s, 3), y - 4, 3, c);
+      rect(m, X0 + 18, y + 20, Math.max(1, Math.round(220 * v / rows[0][1] * a)), 3, i === 0 ? C.green : C.amberDim);
+    });
+  }
+  // atención: dos cosas, cada una con su cifra grande a la izquierda y lo que significa al lado
+  function attention(m, t, items) {
+    eyebrow(m, "ATENCION", t, C.yellow);
+    items.forEach(([l, v, s, c], i) => {
+      const y = 64 + i * 64, a0 = 0.3 + i * 0.4, off = Math.round((1 - ease((t - a0) / 0.5)) * 40);
+      if (i) line(m, y - 10);
+      text(m, l, X0, y, 1, fade(C.white, t, a0));
+      text(m, v, X0 - off, y + 14, 4, fade(c, t, a0 + 0.1));
+      text(m, s, X0 + tw(v, 4) + 12, y + 35, 1, fade(C.gray, t, a0 + 0.4));
+    });
+  }
 
   // ── el estado: escena, rotación y alerta ──
   let scene = 0, start = performance.now(), paused = false, pausedAt = 0, alertOn = false;
@@ -409,7 +408,7 @@ body.wall #caption { display: block }
   function go(d) { scene = (scene + d + order.length) % order.length; start = performance.now(); pausedAt = start; }
 
   // ── la grilla y el dibujo ──
-  const G = makeBuf(GW, GH), M = makeBuf(GW, MH);
+  const G = makeBuf(GW, GH), M = makeBuf(GW, GH);
   const small = document.createElement("canvas"); small.width = GW; small.height = GH;
   const sctx = small.getContext("2d"), img = sctx.createImageData(GW, GH);
   const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
@@ -437,21 +436,20 @@ body.wall #caption { display: block }
     G.d.fill(0); M.d.fill(0);
     S.draw(M, tt);
     const fade = ease(tt / 0.3);
-    for (let i = 0; i < M.d.length; i++) G.d[MY * GW * 3 + i] = M.d[i] * fade;
-    // la banda de arriba: la marca, la sección y la hora
-    text(G, "CREDITOP", 4, 3, 2, C.bG);
-    const sec = S.group; text(G, sec, cxw(GW, sec, 1), 6, 1, alertOn ? C.red : LAV);   // la sección; el título va en la escena
-    const d = new Date(), hm = String(d.getHours()).padStart(2, "0") + (d.getSeconds() % 2 ? ":" : " ") + String(d.getMinutes()).padStart(2, "0");
-    text(G, hm, rxw(GW, hm, 2), 3, 2, C.white);
-    const day = ["DOM", "LUN", "MAR", "MIE", "JUE", "VIE", "SAB"][d.getDay()] + " " + d.getDate();
-    text(G, day, rxw(GW, hm, 2) - 8 - tw(day, 1), 6, 1, C.gray);
-    // la barra de avance de la escena
-    rect(G, 0, 19, GW, 1, DIM);
-    if (!alertOn) rect(G, 0, 19, Math.round(GW * Math.min(1, t / (S.dur || 9))), 1, mul(LAV, 0.8));
-    // el ticker de abajo
-    rect(G, 0, 199, GW, 1, DIM);
-    const tick = TICKER + TICKER, tw1 = tw(TICKER, 1) + 6, off = Math.round((now / 1000 * 28) % tw1);
-    text(G, tick, 4 - off, 205, 1, C.gray);
+    for (let i = 0; i < M.d.length; i++) G.d[i] = M.d[i] * fade;
+    // arriba, sólo la marca y la hora, con margen
+    if (!alertOn) {
+      text(G, "CREDITOP", 16, 12, 1, C.bG);
+      const d = new Date(), hm = String(d.getHours()).padStart(2, "0") + (d.getSeconds() % 2 ? ":" : " ") + String(d.getMinutes()).padStart(2, "0");
+      text(G, hm, GW - 16 - tw(hm, 1), 12, 1, C.gray);
+    }
+    // abajo, un punto por escena: el de ahora se llena a medida que avanza
+    const n = order.length, gap = 10, x0 = (GW - (n * gap - 6)) >> 1;
+    if (!alertOn) order.forEach((si, k) => {
+      const x = x0 + k * gap, on = k === scene;
+      rect(G, x, 198, 4, 4, on ? mul(LAV, 0.35) : DIM);
+      if (on) rect(G, x, 198 + 4 - Math.max(1, Math.round(4 * Math.min(1, t / (S.dur || 9)))), 4, Math.max(1, Math.round(4 * Math.min(1, t / (S.dur || 9)))), LAV);
+    });
     // al lienzo: la grilla chica, escalada sin suavizar, con la máscara de puntos y un poco de brillo
     for (let i = 0, j = 0; i < GW * GH; i++, j += 3) {
       const r = G.d[j], g = G.d[j + 1], b = G.d[j + 2], off2 = i * 4;
