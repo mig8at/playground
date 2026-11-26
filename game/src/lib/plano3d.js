@@ -9,6 +9,7 @@ import {contrato,PLACA} from '../engine/contrato3d.js';
 import {colisiones,indiceColisiones,distForma} from '../engine/colisiones.js';
 import {OBJETOS,placeParts,partsMesh,partsBatched} from './objetos3d.js';
 import {plantInstances,plantBatched} from './nature3d.js';
+import {hojaDePlacas,COLS,PORLAMINA,AZUL,FONDO} from './placas2d.js';
 import {dibujarPintura} from './pintura3d.js';
 const PLANA=new Set(['banca','papelera','kiosco','parada','salvavidas','hidrante']);
 
@@ -103,21 +104,21 @@ export function dibujarPlano(bp,{kits={},suelo=()=>0}={}){
  const dispose=()=>{group.traverse(o=>{if(o.isInstancedMesh||o.isBatchedMesh)o.dispose();});};
  return {group,registro,esperado,lights,choques,collide,dispose,setCeldas,setArboles,setLejos};}
 
-// Las placas de dirección: una textura de texto por cada PORLAMINA placas (cada una, PX × PY píxeles: la vía arriba —«CALLE
-// 7»— y el número grande abajo —«# 21-52»—, azul sobre blanco hueso con su borde), una malla de caras por lámina y, atrás,
-// el marco azul (una caja un poco más grande).
-const PX=256,PY=100,COLS=8,FILAS=40,PORLAMINA=COLS*FILAS,AZUL='#1d3a5c',FONDO='#f7f3e8';
+// Las placas de dirección: una malla de caras por lámina de PORLAMINA placas y, atrás, el marco azul (una caja un poco más grande).
+// (SIN TEXTURA EN EL MAPA —2026-11-26, Miguel: «todo lo que son texturas sácalas del mapa, déjalas ahí como en catálogo mientras; ya
+// después miramos cómo las integramos; por ahora lo importante es la optimización»—: con TEXTURAS_MAPA.placas en false, la cara es lisa,
+// del color de fondo de la placa, sin el texto; el texto —la vía y el número— se ve en el catálogo, sección Placas, dibujado por
+// placas2d.js. Eran dos hojas de 2048 × 4000 y 2048 × 3600 píxeles, unos 80 MB de la tarjeta con sus mipmaps. Con true vuelve el texto, como
+// se pidió el 2026-11-24 —«me gustaría ver el número de la puerta»—)
+export const TEXTURAS_MAPA={placas:false};
 function dibujarPlacas(lista){const g=new THREE.Group(),marcos=[];
- for(let l0=0;l0<lista.length;l0+=PORLAMINA){const L=lista.slice(l0,l0+PORLAMINA),filas=Math.ceil(L.length/COLS),cv=document.createElement('canvas');cv.width=COLS*PX;cv.height=filas*PY;const c=cv.getContext('2d');
-  L.forEach((p,i)=>{const x=(i%COLS)*PX,y=Math.floor(i/COLS)*PY,r=14;c.fillStyle=AZUL;c.beginPath();c.roundRect(x+2,y+2,PX-4,PY-4,r);c.fill();c.fillStyle=FONDO;c.beginPath();c.roundRect(x+8,y+8,PX-16,PY-16,r-5);c.fill();
-   c.fillStyle=AZUL;c.textAlign='center';c.textBaseline='middle';c.font='700 22px "Helvetica Neue",Arial,sans-serif';c.fillText(p.via.toUpperCase(),x+PX/2,y+28,PX-34);
-   c.fillRect(x+30,y+42,PX-60,2);c.font='800 40px "Helvetica Neue",Arial,sans-serif';c.fillText(p.numero,x+PX/2,y+70,PX-34);});
-  const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;
+ for(let l0=0;l0<lista.length;l0+=PORLAMINA){const L=lista.slice(l0,l0+PORLAMINA),filas=Math.ceil(L.length/COLS);
+  const tex=TEXTURAS_MAPA.placas?(()=>{const t=new THREE.CanvasTexture(hojaDePlacas(L));t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;})():null;
   const pos=[],uv=[],idx=[];L.forEach((p,i)=>{const c0=Math.cos(p.ang),s0=Math.sin(p.ang),hw=(p.o?.w??PLACA.ancho)/2,hh=(p.alto??PLACA.alto)/2,fd=p.o?.d??PLACA.fondo,u0=(i%COLS)/COLS,u1=u0+1/COLS,v1=1-Math.floor(i/COLS)/filas,v0=v1-1/filas,b=pos.length/3;
    for(const [lx,ly,u,v] of [[-hw,-hh,u0,v0],[hw,-hh,u1,v0],[hw,hh,u1,v1],[-hw,hh,u0,v1]])pos.push(p.x+lx*c0,p.y+ly,p.z-lx*s0),uv.push(u,v);idx.push(b,b+1,b+2,b,b+2,b+3);
    marcos.push({x:p.x-Math.sin(p.ang)*(fd/2+.002),y:p.y-hh-.02*hh/(PLACA.alto/2),z:p.z-Math.cos(p.ang)*(fd/2+.002),sx:2*hw+.04*hw/(PLACA.ancho/2),sy:2*hh+.04*hh/(PLACA.alto/2),sz:fd,ry:p.ang,color:AZUL});});
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();
-  const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:tex,roughness:.6,polygonOffset:true,polygonOffsetFactor:-1}));m.userData.placas=L.length;
+  const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial(tex?{map:tex,roughness:.6,polygonOffset:true,polygonOffsetFactor:-1}:{color:FONDO,roughness:.6,polygonOffset:true,polygonOffsetFactor:-1}));m.userData.placas=L.length;
   /* (2026-11-24, Miguel: «me gustaría ver el número de la puerta, ahora sólo se ve un cuadro negro»: el color plano —colorPlano3d— le cambiaba la textura por su color promedio; la placa es texto: conserva su textura) */m.material.userData.plano=true;g.add(m);}
  g.add(partsMesh(marcos));return g;}
 
