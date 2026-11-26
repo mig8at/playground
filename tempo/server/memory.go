@@ -68,6 +68,7 @@ type Memory struct {
 type MonthCount struct {
 	Requests int       `json:"requests"`
 	Sales    int       `json:"sales"`
+	Amount   float64   `json:"amount"`
 	At       time.Time `json:"at"`
 }
 
@@ -134,6 +135,7 @@ type Board struct {
 	TopLenders   []Count    `json:"topLenders"`   // ventas del año por entidad, las 5 primeras
 	TopMerchants []Count    `json:"topMerchants"` // ventas del año por comercio, los 5 primeros
 	Months       []MonthRow `json:"months"`       // toda la historia, mes a mes
+	Weather      *Weather   `json:"weather,omitempty"`
 	At           time.Time  `json:"at"`
 }
 

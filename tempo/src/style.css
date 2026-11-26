@@ -87,3 +87,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .panel-view { display: grid; align-content: start; gap: var(--space-4); padding: var(--space-4) }
 .panel-info h2 { display: flex; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-2); font-size: var(--text-title); font-weight: 600 }
 .panel-info p { margin: 0 0 var(--space-2); max-width: 72ch; color: var(--fg-2); line-height: 1.6 }
+.goal-form { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-3); margin: var(--space-2) 0 var(--space-3);
+  padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); max-width: 72ch }
+.goal-form label { display: grid; gap: 4px; font-size: var(--text-xs); color: var(--fg-2) }
+.goal-title { width: 100%; font-weight: 600 }

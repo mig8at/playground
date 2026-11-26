@@ -7,7 +7,9 @@ package main
 // eso las horas van como texto armado acá, en Bogotá, y no con `NOW()`.
 
 import (
+	"encoding/json"
 	"fmt"
+	"net/http"
 	"sort"
 	"sync"
 	"time"
@@ -58,6 +60,7 @@ func sources() []*Source {
 		{ID: "requests", Title: "Solicitudes y ventas", Every: time.Minute, run: loadRequests},
 		{ID: "tops", Title: "Tops del año", Every: 10 * time.Minute, run: loadTops},
 		{ID: "history", Title: "La historia, mes a mes", Every: 6 * time.Hour, run: loadHistory},
+		{ID: "weather", Title: "El clima de Bogotá (Open-Meteo)", Every: 30 * time.Minute, run: loadWeather},
 	}
 }
 
@@ -129,14 +132,14 @@ func loadBaseline(a *app, _ time.Time) (int, error) {
 
 func loadMonth(a *app, now time.Time) (int, error) {
 	first := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, a.zone)
-	rows, err := a.rows(fmt.Sprintf("SELECT SUM(created_at >= '%[1]s') AS requests, SUM(disbursed_at >= '%[1]s') AS sales FROM user_requests WHERE created_at >= '%[1]s' OR disbursed_at >= '%[1]s'", sqlTime(first)))
+	rows, err := a.rows(fmt.Sprintf("SELECT SUM(created_at >= '%[1]s') AS requests, SUM(disbursed_at >= '%[1]s') AS sales, SUM(CASE WHEN disbursed_at >= '%[1]s' THEN COALESCE(final_amount, amount, purchase_amount) ELSE 0 END) AS amount FROM user_requests WHERE created_at >= '%[1]s' OR disbursed_at >= '%[1]s'", sqlTime(first)))
 	if err != nil {
 		return 0, err
 	}
 	if len(rows) == 0 {
 		return 0, nil
 	}
-	a.mem.setMonth(MonthCount{Requests: int(toInt(rows[0]["requests"])), Sales: int(toInt(rows[0]["sales"])), At: now})
+	a.mem.setMonth(MonthCount{Requests: int(toInt(rows[0]["requests"])), Sales: int(toInt(rows[0]["sales"])), Amount: toFloat(rows[0]["amount"]), At: now})
 	return 1, nil
 }
 
@@ -247,4 +250,61 @@ func loadHistory(a *app, now time.Time) (int, error) {
 	sort.Slice(months, func(i, j int) bool { return months[i].Month < months[j].Month })
 	a.mem.setBoard(func(b *Board) { b.Months = months })
 	return len(months), nil
+}
+
+// Weather: el tiempo en Bogotá, para el panel de la hora. Sale de Open-Meteo (gratis, sin llave): sólo se le manda la
+// ubicación de Bogotá, nada de CreditOp.
+type Weather struct {
+	Temp float64   `json:"temp"`
+	Code int       `json:"code"`
+	Text string    `json:"text"`
+	At   time.Time `json:"at"`
+}
+
+const weatherURL = "https://api.open-meteo.com/v1/forecast?latitude=4.711&longitude=-74.0721&current=temperature_2m,weather_code&timezone=America%2FBogota"
+
+func loadWeather(a *app, now time.Time) (int, error) {
+	res, err := (&http.Client{Timeout: 10 * time.Second}).Get(weatherURL)
+	if err != nil {
+		return 0, err
+	}
+	defer res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		return 0, fmt.Errorf("Open-Meteo contestó %s", res.Status)
+	}
+	var body struct {
+		Current struct {
+			Temp float64 `json:"temperature_2m"`
+			Code int     `json:"weather_code"`
+		} `json:"current"`
+	}
+	if err := json.NewDecoder(res.Body).Decode(&body); err != nil {
+		return 0, err
+	}
+	w := &Weather{Temp: body.Current.Temp, Code: body.Current.Code, Text: weatherText(body.Current.Code), At: now}
+	a.mem.setBoard(func(b *Board) { b.Weather = w })
+	return 1, nil
+}
+
+// weatherText: el código WMO en dos palabras, para el tablero.
+func weatherText(code int) string {
+	switch {
+	case code == 0:
+		return "DESPEJADO"
+	case code <= 2:
+		return "POCO NUBLADO"
+	case code == 3:
+		return "NUBLADO"
+	case code == 45 || code == 48:
+		return "NIEBLA"
+	case code >= 51 && code <= 57:
+		return "LLOVIZNA"
+	case code >= 61 && code <= 67:
+		return "LLUVIA"
+	case code >= 80 && code <= 82:
+		return "CHUBASCOS"
+	case code >= 95:
+		return "TORMENTA"
+	}
+	return "NUBLADO"
 }

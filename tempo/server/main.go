@@ -34,6 +34,7 @@ type app struct {
 	zone    *time.Location
 	mem     *Memory
 	rules   *rules
+	goals   *goals
 	sources []*Source
 	notify  bool // avisar por Cockpit (no con -once)
 
@@ -174,7 +175,8 @@ type State struct {
 	Rules       []Rule            `json:"rules"`
 	Events      []Event           `json:"events"`
 	Board       Board             `json:"board"`
-	Firsts      []Event           `json:"firsts"` // las primeras ventas de la memoria (no se pierden entre los demás eventos)
+	Goal        *Goal             `json:"goal,omitempty"` // la meta de este mes, si se cargó
+	Firsts      []Event           `json:"firsts"`         // las primeras ventas de la memoria (no se pierden entre los demás eventos)
 	Kinds       map[string]string `json:"kinds"`
 	MetricNames map[string]string `json:"metricNames"`
 }
@@ -184,7 +186,11 @@ func (a *app) state(n int) State {
 	for _, s := range a.sources {
 		views = append(views, s.view())
 	}
-	return State{Now: time.Now().In(a.zone), Memory: a.mem.info(), Sources: views, Metrics: a.mem.metrics(time.Now()),
+	var goal *Goal
+	if g, ok := a.goals.get(time.Now().In(a.zone).Format("2006-01")); ok {
+		goal = &g
+	}
+	return State{Goal: goal, Now: time.Now().In(a.zone), Memory: a.mem.info(), Sources: views, Metrics: a.mem.metrics(time.Now()),
 		Rules: a.rules.all(), Events: a.mem.recentEvents(n, ""), Board: a.mem.boardView(), Firsts: a.mem.recentEvents(20, "first_sale"), Kinds: ruleKinds, MetricNames: metricNames}
 }
 
@@ -212,6 +218,29 @@ func (a *app) routes() *http.ServeMux {
 	// GET /api/day?d=today|yesterday — las solicitudes del día para reproducirlo (el estanque), de la memoria.
 	mux.HandleFunc("GET /api/day", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, a.mem.day(r.URL.Query().Get("d"), time.Now()))
+	})
+	// GET /api/goal[?month=2026-11] · POST /api/goal {"month","sales","amount"}: la meta del mes, cargada a mano.
+	mux.HandleFunc("GET /api/goal", func(w http.ResponseWriter, r *http.Request) {
+		m := r.URL.Query().Get("month")
+		if m == "" {
+			m = time.Now().In(a.zone).Format("2006-01")
+		}
+		g, _ := a.goals.get(m)
+		g.Month = m
+		writeJSON(w, http.StatusOK, g)
+	})
+	mux.HandleFunc("POST /api/goal", func(w http.ResponseWriter, r *http.Request) {
+		var body Goal
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 2<<10)).Decode(&body); err != nil {
+			fail(w, http.StatusBadRequest, err)
+			return
+		}
+		g, err := a.goals.set(body, time.Now().In(a.zone))
+		if err != nil {
+			fail(w, http.StatusBadRequest, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, g)
 	})
 	mux.HandleFunc("GET /api/rules", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, a.rules.all())
@@ -343,7 +372,9 @@ func main() {
 	exitOn(err)
 	rs, err := openRules(filepath.Join(root, "tempo", ".data"))
 	exitOn(err)
-	a := &app{zone: zone, mem: newMemory(zone, time.Now()), rules: rs, sources: sources(), notify: !*once, subs: map[chan Event]bool{}}
+	gs, err := openGoals(filepath.Join(root, "tempo", ".data"))
+	exitOn(err)
+	a := &app{zone: zone, mem: newMemory(zone, time.Now()), rules: rs, goals: gs, sources: sources(), notify: !*once, subs: map[chan Event]bool{}}
 
 	if *once {
 		a.refreshAll()

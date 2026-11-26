@@ -31,6 +31,9 @@ pasa cada minuto, lo guarda en memoria y avisa por Cockpit cuando se cumple una 
   bin/tempo rule add --when threshold --metric sales_today --value 200
                                        una regla nueva (--name para ponerle otro nombre); avisa por Cockpit
   bin/tempo rule off|on|rm <id>        apagarla, prenderla o borrarla
+  bin/tempo goal [--sales 5000] [--amount 30000] [--month 2026-11]
+                                       la meta del mes: ventas (créditos) y monto en MILLONES de pesos; sin
+                                       opciones, la muestra. La usan los paneles de meta y de proyección
   bin/tempo refresh                    que lea ya, sin esperar su turno
   bin/tempo watch                      los eventos en vivo, a medida que entran (Ctrl-C para salir)
 
@@ -41,7 +44,7 @@ La API la levanta make tempo (o make tempo-install, de fondo). Sólo lee la base
 `
 
 var cliCommands = map[string]bool{"status": true, "metrics": true, "events": true, "rules": true, "rule": true,
-	"refresh": true, "watch": true, "help": true}
+	"refresh": true, "watch": true, "help": true, "goal": true}
 
 func apiBase() string {
 	if v := os.Getenv("TEMPO_API"); v != "" {
@@ -100,6 +103,9 @@ func runCLI(args []string) int {
 	value := fs.Float64("value", 0, "")
 	name := fs.String("name", "", "")
 	onceFlag := fs.Bool("once", false, "")
+	sales := fs.Int("sales", 0, "")
+	amount := fs.Float64("amount", 0, "")
+	month := fs.String("month", "", "")
 	rest := args[1:]
 	var positional []string
 	for len(rest) > 0 {
@@ -191,6 +197,22 @@ func runCLI(args []string) int {
 		}
 		fmt.Fprintf(os.Stderr, "tempo rule: no conozco «%s» (add · on · off · rm)\n", positional[0])
 		return 2
+	case "goal":
+		var g Goal
+		if *sales > 0 || *amount > 0 {
+			if err := call("POST", "/api/goal", Goal{Month: *month, Sales: *sales, Amount: *amount * 1e6}, &g); err != nil {
+				return die(err)
+			}
+		} else if err := call("GET", "/api/goal?month="+*month, nil, &g); err != nil {
+			return die(err)
+		}
+		return emit(g, func() {
+			if g.Sales == 0 && g.Amount == 0 {
+				fmt.Printf("Sin meta para %s: bin/tempo goal --sales 5000 --amount 30000 (monto en millones)\n", g.Month)
+				return
+			}
+			fmt.Printf("Meta de %s: %d ventas · $%.0f M\n", g.Month, g.Sales, g.Amount/1e6)
+		})
 	case "refresh":
 		if err := call("POST", "/api/refresh", nil, nil); err != nil {
 			return die(err)

@@ -5,7 +5,7 @@
  *   · al centro, las cifras del día (calculadas sólo con la memoria) y LOS EVENTOS EN VIVO, cada uno con su hora real;
  *   · a la derecha, LAS REGLAS: «avisame cuando…», y cuándo se cumplieron. Avisa el servidor, por Cockpit.
  * La ruta es `#/rules/<id>`: el aviso de una regla, al tocarlo, abre Tempo con esa regla marcada. */
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import Pond from './Pond.vue'
 import LedBoard from './LedBoard.vue'
 import { PANELS, TIERS } from './led/panels.js'
@@ -24,6 +24,16 @@ function choosePanel(id) { location.hash = `#/panels/${id}` }
 const panel = computed(() => PANELS.find((p) => p.id === panelId.value) || PANELS[0])
 const panelTiers = computed(() => TIERS.map((t) => ({ ...t, panels: PANELS.filter((p) => p.tier === t.id) })))
 const panelsDone = PANELS.filter((p) => p.draw).length
+const goalForm = ref({ sales: null, amount: null })
+const goalNote = ref('')
+const monthLabel = new Date().toLocaleDateString('es-CO', { month: 'long', year: 'numeric' })
+watch(() => data.value?.goal, (g) => { if (g && goalForm.value.sales == null) goalForm.value = { sales: g.sales || null, amount: g.amount ? Math.round(g.amount / 1e6) : null } })
+async function saveGoal() {
+  try {
+    await api('/api/goal', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sales: Number(goalForm.value.sales) || 0, amount: (Number(goalForm.value.amount) || 0) * 1e6 }) })
+    goalNote.value = 'Guardada.'; await load()
+  } catch (e) { goalNote.value = e.message }
+}
 const boardData = computed(() => (data.value ? { ...data.value, events: events.value } : null))
 const memOpen = ref(readSize('tempo.mem-open', 0) === 1)
 function toggleMem() { memOpen.value = !memOpen.value; saveSize('tempo.mem-open', memOpen.value ? 1 : 0) }
@@ -264,6 +274,13 @@ onBeforeUnmount(() => {
           <h2>{{ panel.label }} <span class="badge badge-xs" :class="panel.draw ? 'badge-secondary' : 'badge-outline'">{{ panel.draw ? 'con datos reales' : 'por hacer' }}</span></h2>
           <p v-if="panel.draw">{{ panel.desc }}</p>
           <p v-else><b>Qué le falta:</b> {{ panel.need }}</p>
+          <form v-if="panel.goal" class="goal-form" @submit.prevent="saveGoal">
+            <span class="goal-title">Meta de {{ monthLabel }}</span>
+            <label>Ventas (créditos)<input v-model.number="goalForm.sales" class="input input-sm" type="number" min="0" placeholder="5000" /></label>
+            <label>Monto (millones de pesos)<input v-model.number="goalForm.amount" class="input input-sm" type="number" min="0" placeholder="30000" /></label>
+            <button type="submit" class="btn btn-sm">Guardar</button>
+            <span v-if="goalNote" class="hint">{{ goalNote }}</span>
+          </form>
           <p v-if="panel.id === 'today-sales' && data" class="hint">Desde la memoria: {{ num(values.sales_today) }} ventas por ${{ num(Math.round((values.sales_amount_today || 0) / 1e6)) }} M; ayer a esta hora, {{ num(values.sales_yesterday) }}. Se actualiza cada minuto.</p>
         </div>
       </div>

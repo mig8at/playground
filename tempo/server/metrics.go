@@ -24,17 +24,19 @@ type Count struct {
 
 // metricNames: las que se pueden usar en una regla de umbral, con lo que dicen.
 var metricNames = map[string]string{
-	"requests_today":         "solicitudes de hoy",
-	"sales_today":            "ventas de hoy",
-	"requests_last_hour":     "solicitudes de la última hora",
-	"sales_last_hour":        "ventas de la última hora",
-	"requests_yesterday":     "solicitudes de ayer a esta hora",
-	"sales_yesterday":        "ventas de ayer a esta hora",
-	"requests_month":         "solicitudes del mes",
-	"sales_month":            "ventas del mes",
-	"requests_lender_today":  "solicitudes de hoy que eligieron entidad",
-	"sales_amount_today":     "pesos vendidos hoy",
-	"sales_amount_yesterday": "pesos vendidos ayer a esta hora",
+	"requests_today":            "solicitudes de hoy",
+	"sales_today":               "ventas de hoy",
+	"requests_last_hour":        "solicitudes de la última hora",
+	"sales_last_hour":           "ventas de la última hora",
+	"requests_yesterday":        "solicitudes de ayer a esta hora",
+	"sales_yesterday":           "ventas de ayer a esta hora",
+	"requests_month":            "solicitudes del mes",
+	"sales_month":               "ventas del mes",
+	"requests_lender_today":     "solicitudes de hoy que eligieron entidad",
+	"sales_amount_today":        "pesos vendidos hoy",
+	"sales_amount_month":        "pesos vendidos en el mes",
+	"requests_lender_yesterday": "solicitudes de ayer a esta hora que eligieron entidad",
+	"sales_amount_yesterday":    "pesos vendidos ayer a esta hora",
 }
 
 func (m *Memory) metrics(now time.Time) Metrics {
@@ -59,6 +61,9 @@ func (m *Memory) metrics(now time.Time) Metrics {
 		}
 		if !c.Before(yesterday) && !c.After(sameTimeYesterday) {
 			v["requests_yesterday"]++
+			if r.LenderID != 0 {
+				v["requests_lender_yesterday"]++
+			}
 		}
 		if r.DisbursedAt == nil {
 			continue
@@ -80,6 +85,7 @@ func (m *Memory) metrics(now time.Time) Metrics {
 	}
 	v["requests_month"] = float64(m.month.Requests)
 	v["sales_month"] = float64(m.month.Sales)
+	v["sales_amount_month"] = m.month.Amount
 	for k := range metricNames {
 		if _, ok := v[k]; !ok {
 			v[k] = 0

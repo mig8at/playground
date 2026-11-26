@@ -66,6 +66,14 @@ function topYear(b, t, title, rows) {
 }
 const MONTHS = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JULIO', 'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE']
 const monthName = (ym) => MONTHS[+ym.slice(5, 7) - 1]
+const MON = (d = new Date()) => MONTHS[d.getMonth()].slice(0, 3)
+// Sin meta cargada: el panel lo dice, en vez de inventar una.
+function noGoal(b, t, title) {
+  head(b, title, C.hNeg, null, C.gray, t)
+  const msg = 'SIN META CARGADA'
+  text(b, msg, cx(b, msg, 2), 26, 2, mul(C.bLav, ease(t / 0.8)))
+}
+const pctDelta = (now, before) => (before ? `${now >= before ? '+' : ''}${Math.round((100 * (now - before)) / before)}%` : '')
 const thisMonth = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` }
 
 // millones, como en el tablero: «$506 M»
@@ -179,9 +187,61 @@ export const PANELS = [
     desc: 'La primera venta de un comercio que nunca había vendido: la más reciente que vio la memoria (de hoy o de ayer), con su hora.',
     draw: (b, t, data) => firstSale(b, t, data, 'first_sale.merchant', 'PRIMERA VENTA DE UN COMERCIO'),
   },
-  { id: 'today', label: 'Resumen del día', tier: 1, need: 'Solicitudes y ventas ya están; las descargas de la app y las aprobadas piden otra fuente.' },
-  { id: 'disbursed', label: 'Desembolsos y meta', tier: 1, need: 'Las ventas del mes ya están; falta la meta del mes (forecast o un número cargado a mano).' },
-  { id: 'idle', label: 'Hora y clima', tier: 1, need: 'La hora es local; el clima pide una API del tiempo.' },
+  {
+    id: 'today', label: 'Resumen del día', tier: 1,
+    desc: 'Lo del día: solicitudes, las que eligieron entidad y las ventas, contra ayer a la misma hora. (Las descargas de la app y las «aprobadas» del prototipo quedaron afuera: piden otra fuente.)',
+    draw(b, t, data) {
+      const m = data?.metrics?.values || {}
+      const cols = [
+        ['SOLICITUDES', m.requests_today || 0, m.requests_yesterday || 0, C.white],
+        ['ENTIDAD', m.requests_lender_today || 0, m.requests_lender_yesterday || 0, C.white],
+        ['VENTAS', m.sales_today || 0, m.sales_yesterday || 0, C.green],
+      ]
+      const MINI = [['wwww.', 'w..ww', 'wgg.w', 'w...w', 'wggww', 'w...w', 'wwwww'],      // la solicitud
+                    ['.www.', 'w...w', 'wgggw', 'w.g.w', 'wgggw', 'w...w', '.www.'],      // la entidad
+                    ['.....', '....g', '...gg', 'g.gg.', 'ggg..', '.g...', '.....']]       // la venta
+      for (let k = 1; k < 3; k++) rect(b, Math.round((b.w * k) / 3), 8, 1, 48, C.dim)
+      cols.forEach(([lab, v, prev, c], i) => {
+        const mid = Math.round((b.w * (2 * i + 1)) / 6), t0 = i * 0.25, n = fmt(v * ease((t - t0) / 1.4))
+        const gx = mid - ((5 + 4 + tw(lab, 1)) >> 1), a0 = ease((t - t0) / 0.4)
+        art(b, MINI[i], gx, 10, 1, { w: mul([170, 170, 190], a0), g: mul(C.green, a0) })
+        text(b, lab, gx + 9, 10, 1, mul(C.gray, a0))
+        text(b, n, mid - (tw(n, 2) >> 1), 24, 2, c)
+        const d = pctDelta(v, prev)
+        if (d) { const s = `${d} VS AYER`; text(b, s, mid - (tw(s, 1) >> 1), 46, 1, mul(v >= prev ? C.green : C.red, ease((t - t0 - 1.2) / 0.5))) }
+      })
+    },
+  },
+  {
+    id: 'disbursed', label: 'Desembolsos y meta', tier: 1, goal: true,
+    desc: 'Los créditos desembolsados en el mes contra la meta de ventas del mes, que se carga a mano en Tempo.',
+    draw(b, t, data) {
+      const goal = data?.goal?.sales, title = `DESEMBOLSOS · ${MON()}`
+      if (!goal) return noGoal(b, t, title)
+      const real = data?.metrics?.values?.sales_month || 0, v = real * ease(t / 1.8), pct = `${Math.round((100 * v) / goal)}%`
+      head(b, title, C.hNeg, `META ${fmt(goal)}`, C.gray, t)
+      art(b, ICONS.bill, 2, 12 + ((t * 3 | 0) % 2), 2, BILL)
+      text(b, fmt(v), 32, 14, 3, C.amber)
+      text(b, pct, rx(b, pct, 3), 14, 3, C.white)
+      bar(b, 2, 46, b.w - 4, 8, v / goal, C.amber, t)
+    },
+  },
+  {
+    id: 'idle', label: 'Hora y clima', tier: 1,
+    desc: 'Cuando no hay nada más que mostrar: la hora y el clima de Bogotá (Open-Meteo, cada 30 minutos).',
+    draw(b, t, data) {
+      const now = new Date(), w = data?.board?.weather
+      const hm = String(now.getHours()).padStart(2, '0') + (now.getSeconds() % 2 ? ':' : ' ') + String(now.getMinutes()).padStart(2, '0')
+      const wt = w ? `${Math.round(w.temp)}° ${w.text}` : ''
+      const k = 4, gw = tw(hm, k) + (w ? 12 + 24 + 8 + tw(wt, 1) : 0), x = Math.floor((b.w - gw) / 2), cy = 18
+      text(b, hm, x, cy, k, C.white)
+      if (!w) return
+      const wx = x + tw(hm, k) + 12, iy = cy + ((7 * k - 24) >> 1), sy = cy + ((7 * k - 17) >> 1)
+      const sunny = w.code <= 2, rays = sunny && Math.sin(t * 3) > 0 ? C.yellow : null
+      art(b, ICONS.weather, wx, iy, 2, { y: sunny ? [255, 186, 70] : [150, 150, 165], r: rays, w: C.white })
+      text(b, wt, wx + 32, sy + 5, 1, C.white)
+    },
+  },
   {
     id: 'brand', label: 'Marca', tier: 1, desc: 'El eslogan de la marca, entre un mensaje y otro. No pide datos.',
     draw(b, t) {
@@ -226,8 +286,50 @@ export const PANELS = [
     },
   },
   { id: 'team', label: 'Buen trabajo', tier: 2, need: 'Las solicitudes del mes ya están; falta la cifra redonda que dispara el aviso.' },
-  { id: 'goal', label: 'Meta cumplida', tier: 2, need: 'Las ventas del mes contra la meta: la meta es lo que falta.' },
-  { id: 'projection', label: 'Proyección del cierre', tier: 2, need: 'El monto desembolsado del mes y la meta de monto.' },
+  {
+    id: 'goal', label: 'Meta cumplida', tier: 2, goal: true,
+    desc: 'Cuando las ventas del mes llegan a la meta, se celebra. Mientras no, dice cuántas faltan.',
+    draw(b, t, data) {
+      const goal = data?.goal?.sales
+      if (!goal) return noGoal(b, t, 'META DEL MES')
+      const real = data?.metrics?.values?.sales_month || 0
+      if (real < goal) {
+        head(b, `META DEL MES · ${MON()}`, C.hNeg, `${fmt(real)} / ${fmt(goal)}`, C.gray, t)
+        const msg = `FALTAN ${fmt((goal - real) * ease(t / 1.2))}`
+        text(b, msg, cx(b, msg, 3), 20, 3, C.white)
+        bar(b, 2, 50, b.w - 4, 6, real / goal, C.bG, t)
+        return
+      }
+      sparkles(b, t, 18, mul(C.bG, 0.7))
+      if (t > 0.2) art(b, ICONS.check, 6, 20, 2, { g: [20, 160, 100], w: C.white })
+      typed(b, 'META CUMPLIDA!', 36, 10, 2, C.white, t, 0.3, 20)
+      text(b, `${fmt(real * ease((t - 0.6) / 1.2))} / ${fmt(goal)}`, 36, 30, 2, C.bG)
+      text(b, 'VAMOLA!!!', 36, 52, 1, mul(C.bLav, ease((t - 1.6) / 0.5)))
+    },
+  },
+  {
+    id: 'projection', label: 'Proyección del cierre', tier: 2, goal: true,
+    desc: 'El monto desembolsado del mes contra la meta de monto, y en qué porcentaje cerraríamos a este ritmo. La raya blanca marca dónde deberíamos ir hoy.',
+    draw(b, t, data) {
+      const meta = data?.goal?.amount, title = `META · ${MON()}`
+      if (!meta) return noGoal(b, t, title)
+      const now = new Date(), days = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()
+      const hoy = (now.getDate() - 1 + (now.getHours() * 60 + now.getMinutes()) / 1440) / days
+      const amount = data?.metrics?.values?.sales_amount_month || 0, van = amount * ease(t / 1.6)
+      const proy = hoy > 0 ? amount / hoy / meta : 0
+      const pr = `${Math.round(100 * proy * ease((t - 1.6) / 0.8))}%`, col = proy >= 0.95 ? C.bG : proy >= 0.75 ? C.yellow : C.red
+      text(b, title, 2, 3, 1, C.bLav)
+      text(b, millions(van), 2, 14, 3, C.white)
+      text(b, `DE ${millions(meta)}`, 2, 37, 1, C.bLav)
+      if (t > 1.6) { text(b, 'CERRAMOS AL', rx(b, 'CERRAMOS AL', 1), 14, 1, C.bLav); text(b, pr, rx(b, pr, 3), 22, 3, col) }
+      const bx = 2, bw = b.w - 4, by = 50, bh = 6
+      rect(b, bx, by, bw, bh, C.bTrack)
+      if (t > 1.6) rect(b, bx, by, Math.round(bw * Math.min(1, proy) * ease((t - 1.6) / 0.8)), bh, mul(col, 0.3))
+      rect(b, bx, by, Math.round((bw * Math.min(amount, meta)) / meta), bh, C.amber)
+      const hx = bx + Math.round(bw * hoy)
+      rect(b, hx, by - 2, 1, bh + 4, (t * 2 | 0) % 2 ? C.white : C.gray)
+    },
+  },
   {
     id: 'growth', label: 'Crecimiento por mes', tier: 2,
     desc: 'Las ventas de toda la compañía mes a mes desde el primer desembolso, y cuánto creció cada año: el año pasado entero contra el anterior y este año contra los mismos meses del pasado. El mes en curso va en blanco y el mes récord en verde.',

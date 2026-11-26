@@ -47,7 +47,7 @@ de a uno. ● es un panel hecho con datos reales; ○, uno por hacer, que dice q
 - El motor (fuente 5×7, búfer y piezas de dibujo) es `src/led/engine.js`, copiado sin cambios del artifact (v62). Los
   paneles, con su `draw(b, t, data)` y lo que les falta, están en `src/led/panels.js`. El tablero es `src/LedBoard.vue`.
 - Un panel lee sólo lo que da la API (la memoria): nunca la base.
-- **Hechos (9 de 46, al 2026-11-26)**:
+- **Hechos (14 de 46, al 2026-11-26)**:
   - **Ventas de hoy**: las ventas y su monto de hoy contra ayer a la misma hora. El monto es
     `COALESCE(final_amount, amount, purchase_amount)`, el mismo que midió la #141.
   - **Solicitudes en vivo**: los sapitos con los eventos reales, reproducidos con 2 minutos de retraso, cada uno a la
@@ -58,6 +58,13 @@ de a uno. ● es un panel hecho con datos reales; ○, uno por hacer, que dice q
   - **Top de entidades y de comercios** (fuente «Tops del año», cada 10 min).
   - **Récord** y **Crecimiento por mes** (fuente «La historia, mes a mes», cada 6 h). El récord se mide sobre meses
     cerrados.
+  - **Resumen del día** (decisión de Miguel, 2026-11-26): solicitudes, las que eligieron entidad y las ventas contra
+    ayer a esta hora. Sin descargas de la app ni «aprobadas», que piden otra fuente.
+  - **Desembolsos y meta**, **Meta cumplida** y **Proyección del cierre**, contra **la meta del mes, que se carga a
+    mano** (decisión de Miguel): el formulario de esos paneles o `bin/tempo goal --sales N --amount M` (monto en
+    millones). Se guarda en `tempo/.data/goals.json`, una por mes. Sin meta, el panel dice «SIN META CARGADA».
+  - **Hora y clima**: el clima de Bogotá sale de Open-Meteo (gratis, sin llave; sólo se le manda la ubicación), cada
+    30 min.
 
 ## El estanque, en modo prueba (`src/Pond.vue`, ruta `#/pond`)
 
