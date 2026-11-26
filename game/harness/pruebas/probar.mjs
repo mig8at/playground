@@ -100,6 +100,7 @@ const NIVELES=[
   {n:'estado',f:'validar-estado.mjs',a:[],fallas:F,res:/^estado/},
   {n:'cabina',f:'validar-cabina.mjs',a:[],fallas:F,res:/^cabina/},
   {n:'autos',f:'validar-autos.mjs',a:[],fallas:F,res:/^autos ·/},// (2026-11-26: los diseños de autos y sus niveles de detalle —lib/autos3d.js—: menos triángulos por nivel, sin saltar de tamaño, entero de cerca)// (2026-11-26: la cabina de cada vehículo —engine/cabina.js—: tamaño real, asientos adentro, los ojos a la altura de la ventana)
+  {n:'pintura de autos',f:'validar-pintura-autos.mjs',a:[],fallas:F,res:/^pintura de autos ·/},// (2026-11-26: los lienzos de pixel art de cada auto —lib/autos3d.js lienzosAuto—: cada píxel sobre la carrocería, ninguno sobre un vidrio, una rueda o una luz)
   {n:'portales',f:'validar-portales.mjs',a:[Math.min(N,2),S0],fallas:F,res:/^portales/},// (2026-11-22: lo que se ve por las aberturas, en el motor)// (2026-11-22: puertas y ventanas abiertas, como datos)
   {n:'viviendas',f:'validar-viviendas.mjs',a:[N,S0],fallas:F,res:/^viviendas/},
   {n:'sociedad',f:'validar-sociedad.mjs',a:[N,S0,14],fallas:F,res:/^sociedad/},

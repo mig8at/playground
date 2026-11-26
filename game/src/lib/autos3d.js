@@ -34,7 +34,7 @@ const C=id=>CARROS.find(c=>c.id===id);
 export const DISENOS=[
  {id:'compacto',nombre:'Compacto',...med(C('compacto')),forma:{ws:.68,rf:.54,rb:.1,rw:.03,cintura:.56,capo:.12,cola:.1,puertas:4},rueda:.3},
  {id:'sedan',nombre:'Sedán',...med(C('sedan')),forma:{ws:.66,rf:.54,rb:.3,rw:.2,cintura:.56,capo:.12,cola:.05,puertas:4},rueda:.31},
- {id:'deportivo',nombre:'Deportivo',...med(C('deportivo')),forma:{ws:.6,rf:.44,rb:.24,rw:.07,cintura:.55,capo:.14,cola:.06,puertas:2},rueda:.33},
+ {id:'deportivo',nombre:'Deportivo',...med(C('deportivo')),forma:{ws:.6,rf:.44,rb:.24,rw:.07,cintura:.55,capo:.1,cola:.06,puertas:2},rueda:.29},
  {id:'camioneta',nombre:'Camioneta',...med(C('camioneta')),forma:{ws:.72,rf:.63,rb:.07,rw:.03,cintura:.6,capo:.1,cola:.06,puertas:4},rueda:.37},
  {id:'pickup',nombre:'Pickup',...med(C('pickup')),forma:{ws:.74,rf:.65,rb:.43,rw:.41,cintura:.58,capo:.1,cola:.02,platon:.38,puertas:2},rueda:.38},
  {id:'taxi',nombre:'Taxi',len:CAJAS.taxi.len,wid:CAJAS.taxi.wid,alto:CAJAS.taxi.alto,color:'#f6c90e',forma:{ws:.66,rf:.54,rb:.3,rw:.2,cintura:.56,capo:.12,cola:.05,puertas:4},rueda:.31,extra:'taxi'},
@@ -161,7 +161,7 @@ function barra(a,b,ancho,grosor,afuera,col){const A=new THREE.Vector3(...a),B=ne
 const plano=(pts,n,col)=>pts.length===4?quad(...pts,n,col):null;
 // (las z donde se cortan las secciones: parejas a lo largo, y más en los pasos de rueda y en las puntas)
 function cortes(f,n){const L=f.L,zs=new Set();for(const t of f.claves)zs.add(+(-L/2+L*t).toFixed(4));
- const A=n===0?6:4;for(const c of [-f.zr,f.zr])for(let k=0;k<=A;k++)zs.add(+(c-f.ra+2*f.ra*k/A).toFixed(4));
+ const A=n===0?6:4;for(const c of [-f.zr,f.zr]){for(let k=0;k<=A;k++)zs.add(+(c-f.ra+2*f.ra*k/A).toFixed(4));for(const s of [-1,1])zs.add(+(c+s*(f.ra+.008)).toFixed(4));}// (y justo afuera del paso de rueda: su borde baja derecho al piso)
  for(const e of [.02,.98])zs.add(+(-L/2+L*e).toFixed(4));return [...zs].sort((a,b)=>a-b);}
 
 function autoCerca(d,n){const f=formaDe(d),F=d.forma,{L,W,alto,cl,cint,r,zr,ra}=f,z=f.z,pintura=[],fijo=[],vidrio=[],ojos=[],ns=1,rs=n===0?HOMBRO.radio:.11;
@@ -255,3 +255,49 @@ function bus(d,n){if(n===0)return busCerca(d);const {len:L,wid:W,alto}=d,pintura
   if(n===0)fijo.push(caja(W,.22,.1,0,.42,L/2-.04,COL.parachoques),caja(W,.22,.1,0,.42,-L/2+.04,COL.parachoques));}
  const lados=n===0?16:n===1?10:6,rw=.3;for(const sx of [-1,1])for(const sz of [-1,1])fijo.push(...rueda(r,rw,lados,sx*(W/2-rw/2+.01),r,sz*zr,n===0));
  return {pintura,fijo};}
+
+// ======== LOS LIENZOS: PIXEL ART SOBRE LA CARROCERÍA (2026-11-26, Miguel: «que se pueda aplicar pixel art sobre el bus o sobre el carro,
+// quitando las ventanas, como se hace con los edificios») ========
+// Cada diseño tiene sus paneles pintables, planos, en la carrocería del nivel 0: los dos costados, el capó, el techo y el baúl del carro (el
+// frente y la cola si les queda lugar entre las luces); los costados, el frente, la cola y el techo del bus. Cada panel es un MURO como los de
+// los edificios (engine/grafiti.js): un rectángulo de `ancho` × `alto` con sus HUECOS, y la grilla, la máscara, pintar y guardar son las de
+// grafiti.js —los mismos píxeles de 5 cm y la misma paleta—. Huecos: lo que no es carrocería plana (los pasos de rueda, lo que queda por
+// encima del capó o del baúl en el costado, los chaflanes) y lo que tiene encima otra cosa (vidrios, faros, stops, parrilla, parachoques,
+// placas, la puerta del bus, el letrero de la ruta).
+// Un panel: {id, nombre, o, u, v, n, ancho, alto, huecos}: o, la esquina de abajo a la izquierda mirándolo de frente; u, hacia la derecha; v,
+// hacia arriba (sobre el panel); n, hacia afuera; todo en el marco del vehículo. El píxel (c, f) —f desde arriba, como en grafiti.js—
+// tiene su centro en o + u·(du + (c+½)·px) + v·(dy + (filas−1−f+½)·px) (lienzoDe).
+const PASO_HUECO=.1;
+export function lienzosAuto(id){const d=disenoDe(id),L=d.bus?lienzosBus(d):lienzosCarro(d);/* (n, siempre u × v: mirándolo de frente, u a la derecha y v arriba, n hacia quien mira) */for(const p of L){const n=new THREE.Vector3(...p.u).cross(new THREE.Vector3(...p.v)).normalize();p.n=[n.x,n.y,n.z];}return L;}
+function lienzosCarro(d){const f=formaDe(d),F=d.forma,{L,cl,cint,alto}=f,z=f.z,rs=HOMBRO.radio,out=[];
+ const hwM=f.ancho(0),zws=z(F.ws),zrf=z(F.rf),zrb=z(F.rb),zrw=z(F.rw),hwB=hwM-rs-.012,hwT=hwB-.13,rT=.06;
+ // los costados: de un extremo al otro antes de los chaflanes; de abajo, el piso; arriba, donde empieza el chaflán del hombro
+ {const z0=-L/2+L*.05,z1=L/2-L*.05,y0=cl+.075,y1=cint-rs,zd0=f.zr-f.ra-.07,zd2=F.puertas===4?-f.zr+f.ra+.07:Math.max(-f.zr+f.ra+.07,zd0-1.3),zb=(zrf+zrb)/2+.06,manijas=F.puertas===4?[zb-.16,zd2+.16]:[zd2+.18];/* (de abajo, sobre el estribo) */
+  for(const sx of [1,-1]){const huecos=[];for(let a=z0;a<z1-1e-6;a+=PASO_HUECO){const b=Math.min(z1,a+PASO_HUECO),arr=Math.min(f.arriba(a),f.arriba(b))-rs-.005,abj=Math.max(f.abajo(a),f.abajo(b))+.005,u0=sx>0?z1-b:a-z0,u1=sx>0?z1-a:b-z0;
+    if(arr<y1)huecos.push({u0,u1,y0:arr-y0,y1:y1-y0+1});if(abj>y0)huecos.push({u0,u1,y0:-1,y1:abj-y0});}
+   for(const zm of manijas){const u=sx>0?z1-zm:zm-z0;huecos.push({u0:u-.08,u1:u+.08,y0:cint-.2-y0-.03,y1:cint-.2-y0+.03});}
+   out.push({id:sx>0?'costado-izquierdo':'costado-derecho',nombre:sx>0?'Costado del conductor':'Costado del pasajero',o:[sx*hwM,y0,sx>0?z1:z0],u:[0,0,-sx],v:[0,1,0],n:[sx,0,0],ancho:z1-z0,alto:y1-y0,huecos});}}
+ // el capó: del frente a la base del parabrisas, en el tramo recto del techo de la carrocería
+ {const zf=z(.955),yf=f.arriba(zf),hw=f.ancho(zf)-rs-.01,V=new THREE.Vector3(0,cint-yf,zws-zf),largo=V.length();V.normalize();
+  out.push({id:'capo',nombre:'Capó',o:[-hw,yf,zf],u:[1,0,0],v:[V.x,V.y,V.z],n:[0,V.z,-V.y],ancho:2*hw,alto:largo-.02,huecos:[]});}
+ // el techo
+ {const huecos=[],zc=z((F.rf+F.rb)/2),pon=(w,dd)=>huecos.push({u0:(hwT-rT)-w/2-.03,u1:(hwT-rT)+w/2+.03,y0:(zrf-zc)-dd/2-.03,y1:(zrf-zc)+dd/2+.03});if(d.extra==='taxi')pon(.52,.24);if(d.extra==='patrulla')pon(1.02,.24);/* (lo que va sobre el techo) */
+  out.push({id:'techo',nombre:'Techo',o:[-(hwT-rT),alto,zrf],u:[1,0,0],v:[0,0,-1],n:[0,1,0],ancho:2*(hwT-rT),alto:zrf-zrb,huecos});}
+ // el baúl (si es largo), de la cola a la base de la luneta
+ if(!F.platon&&F.rw-.045>=.06){const za=z(.045),ya=cint-F.cola,zb=z(Math.max(.06,F.rw)),hw=f.ancho(za)-rs-.01,V=new THREE.Vector3(0,cint-ya,zb-za),largo=V.length();V.normalize();
+  // (mirándolo desde atrás: u hacia −x; v sube hacia la luneta; n hacia afuera, arriba y atrás)
+  out.push({id:'baul',nombre:'Baúl',o:[hw,ya,za],u:[-1,0,0],v:[V.x,V.y,V.z],n:[0,V.z,-V.y],ancho:2*hw,alto:largo-.02,huecos:[]});}
+ // el frente y la cola: entre el parachoques y las luces, si queda lugar
+ for(const [lado,sz] of [['frente',1],['cola',-1]]){const zc=sz*L/2,hw=f.ancho(zc),yb=f.abajo(zc),yt=f.arriba(zc),y0=yb+.14,y1=yt-.14;if(y1-y0<.1)continue;
+  const huecos=sz<0?[{u0:hw-.24,u1:hw+.24,y0:yt-.22-.085-y0,y1:yt-.22+.085-y0}]:[];/* (la placa de atrás) */
+  out.push({id:lado,nombre:lado==='frente'?'Frente':'Cola',o:[-sz*hw,y0,zc],u:[sz,0,0],v:[0,1,0],n:[0,0,sz],ancho:2*hw,alto:y1-y0,huecos});}
+ return out;}
+function lienzosBus(d){const C=cabinaDe('bus'),{len:L,wid:W,alto}=C,y0=C.piso,y1=alto-.08,out=[],zr=L/2-1.7,r=d.rueda,puerta=[L/2-1.55,L/2-.45],P=.1;
+ for(const sx of [1,-1]){const U=z=>sx>0?L/2-z:z+L/2,hu=(za,zb,ya,yb)=>({u0:Math.min(U(za),U(zb)),u1:Math.max(U(za),U(zb)),y0:ya-y0,y1:yb-y0});
+  const huecos=[hu(-L/2+P,L/2-P,C.antepecho,C.dintel),hu(zr-r-.06,zr+r+.06,y0-1,2*r+.06),hu(-zr-r-.06,-zr+r+.06,y0-1,2*r+.06)];if(sx<0)huecos.push(hu(puerta[0],puerta[1],y0-1,C.dintel+.1));
+  out.push({id:sx>0?'costado-izquierdo':'costado-derecho',nombre:sx>0?'Costado del conductor':'Costado de la puerta',o:[sx*W/2,y0,sx>0?L/2:-L/2],u:[0,0,-sx],v:[0,1,0],n:[sx,0,0],ancho:L,alto:y1-y0,huecos});}
+ for(const [lado,sz] of [['frente',1],['cola',-1]]){const X=x=>sz>0?x+W/2:W/2-x,hu=(xa,xb,ya,yb)=>({u0:Math.min(X(xa),X(xb)),u1:Math.max(X(xa),X(xb)),y0:ya-y0,y1:yb-y0});
+  const huecos=[hu(-W/2+.06,W/2-.06,C.antepecho,C.dintel),hu(-W*.3-.02,W*.3+.02,alto-.42,alto-.14),hu(-W/2,W/2,y0-1,.55)];for(const s of [-1,1])huecos.push(hu(s*(W/2-.3)-.17,s*(W/2-.3)+.17,.52,.88));
+  out.push({id:lado,nombre:lado==='frente'?'Frente':'Cola',o:[-sz*W/2,y0,sz*L/2],u:[sz,0,0],v:[0,1,0],n:[0,0,sz],ancho:W,alto:y1-y0,huecos});}
+ out.push({id:'techo',nombre:'Techo',o:[-W/2,alto,L/2],u:[1,0,0],v:[0,0,-1],n:[0,1,0],ancho:W,alto:L,huecos:[]});
+ return out;}
