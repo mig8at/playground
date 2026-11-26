@@ -97,6 +97,7 @@ const NIVELES=[
  {n:9,t:'Ciudad',d:'los personajes, las viviendas, la sociedad (familias, trabajos y horarios), la gente caminando y la rutina (agenda y necesidades)',p:[
   {n:'personajes',f:'validar-personajes.mjs',a:[],fallas:F,res:/^personajes/},
   {n:'estado',f:'validar-estado.mjs',a:[],fallas:F,res:/^estado/},
+  {n:'cabina',f:'validar-cabina.mjs',a:[],fallas:F,res:/^cabina/},// (2026-11-26: la cabina de cada vehículo —engine/cabina.js—: tamaño real, asientos adentro, los ojos a la altura de la ventana)
   {n:'portales',f:'validar-portales.mjs',a:[Math.min(N,2),S0],fallas:F,res:/^portales/},// (2026-11-22: lo que se ve por las aberturas, en el motor)// (2026-11-22: puertas y ventanas abiertas, como datos)
   {n:'viviendas',f:'validar-viviendas.mjs',a:[N,S0],fallas:F,res:/^viviendas/},
   {n:'sociedad',f:'validar-sociedad.mjs',a:[N,S0,14],fallas:F,res:/^sociedad/},
@@ -107,6 +108,7 @@ const NIVELES=[
   {n:'3d',f:'validar-3d.mjs',a:[S0],fallas:F,res:/^3d/,lento:true},
   {n:'tránsito 3d',f:'validar-transito3d.mjs',a:[S0],fallas:F,res:/^tránsito 3d/,lento:true},
   {n:'entrada',f:'validar-entrada.mjs',a:[],fallas:F,res:/^entrada/},
+  {n:'abordo',f:'validar-abordo.mjs',a:[],fallas:F,res:/^abordo/},// (2026-11-26: subirse a un bus, viajar sentado, cambiar de asiento y bajar)
   {n:'capas',f:'validar-capas.mjs',a:[S0],fallas:F,res:/^capas ·/,lento:true}]}]// (2026-11-26: desarmar la ciudad —lib/capas3d.js—: nada sin capa, quitar y poner, nada flotando sin edificios ni arriba del piso con ?pisos=1)
  .filter(L=>L.n>=NV0&&L.n<=NV1).map(L=>({...L,p:L.p.filter(p=>(!solo.length||solo.some(s=>p.n.startsWith(s)))&&!(RAP&&p.lento&&!solo.length))})).filter(L=>L.p.length);
 // Para el panel del harness (2026-10-30): --lista imprime los niveles y sus pruebas («LISTA {json}») y termina; --eventos,

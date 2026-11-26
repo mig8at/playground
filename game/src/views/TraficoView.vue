@@ -15,6 +15,7 @@ import {crearTrafico,roadsDe,CAJAS} from '../engine/trafico.js';
 import {crucesCiudad} from '../engine/veredas.js';
 import {redVehicular} from '../engine/circulacion.js';
 import {CALLE} from '../engine/medidas.js';
+import {geometriaCabina,materialCuerpo,materialVidrio} from '../lib/cabina3d.js';
 import {crearPeatones,PEATON} from '../engine/peatones.js';
 
 const route=useRoute(),seed=Math.max(1,Number(route.query.ciudad)||1),team=Math.max(2,Number(route.query.jugadores)||3),S=6;
@@ -31,10 +32,11 @@ function mapaDe(){const {W,H,kind}=bp.map,P=8,c=document.createElement('canvas')
  for(const L of bp.lots||[])for(const p of L.parts||[]){g.fillStyle='#9d9585';g.fillRect(p.x/S*P,p.y/S*P,p.w/S*P,p.h/S*P);}
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.magFilter=THREE.NearestFilter;return t;}
 
-function armarVehiculos(){for(const m of Object.values(mallas)){scene.remove(m);m.geometry.dispose();}mallas={};
+function armarVehiculos(){for(const m of Object.values(mallas)){scene.remove(m,m.userData.vidrio);m.material.dispose();m.userData.vidrio.material.dispose();}mallas={};
  const por={};for(const v of T.vehicles)(por[v.type]||(por[v.type]=[])).push(v);
- for(const [tipo,L] of Object.entries(por)){const c=CAJAS[tipo]||CAJAS.car,g=new THREE.BoxGeometry(c.wid,c.alto,c.len);g.translate(0,c.alto/2,0);
-  const m=new THREE.InstancedMesh(g,new THREE.MeshStandardMaterial({color:'#ffffff',roughness:.6}),L.length);m.userData.lista=L;m.userData.base=new THREE.Color(COLOR[tipo]||'#ccc');for(let i=0;i<L.length;i++)m.setColorAt(i,m.userData.base);scene.add(m);mallas[tipo]=m;}}
+ // (2026-11-26: la caja hueca con ventanas y asientos —engine/cabina.js, lib/cabina3d.js—, la misma del juego)
+ for(const [tipo,L] of Object.entries(por)){const G=geometriaCabina(tipo),m=new THREE.InstancedMesh(G.cuerpo,materialCuerpo(),L.length),vd=new THREE.InstancedMesh(G.vidrio,materialVidrio(),L.length);vd.renderOrder=2;m.frustumCulled=vd.frustumCulled=false;
+  m.userData.lista=L;m.userData.vidrio=vd;m.userData.base=new THREE.Color(COLOR[tipo]||'#ccc');for(let i=0;i<L.length;i++)m.setColorAt(i,m.userData.base);scene.add(m,vd);mallas[tipo]=m;}}
 // (los semáforos: en cada cruce de avenida, una marca a cada lado —norte y sur muestran la luz del eje norte–sur; este y oeste, la del otro—)
 function armarLuces(){const marcas=[];for(const c of crucesCiudad(bp.map)){if(!c.av)continue;const x0=c.x0*S,x1=(c.x1+1)*S,z0=c.y0*S,z1=(c.y1+1)*S,mx=(x0+x1)/2,mz=(z0+z1)/2;
   marcas.push({x:mx,z:z0-1,eje:'v'},{x:mx,z:z1+1,eje:'v'},{x:x0-1,z:mz,eje:'h'},{x:x1+1,z:mz,eje:'h'});}
@@ -61,7 +63,7 @@ const _o=new THREE.Object3D(),_c=new THREE.Color();
 const C_ANDA=new THREE.Color('#f4f1ea'),C_ESPERA=new THREE.Color('#ff9f2e'),C_CRUZA=new THREE.Color('#38c8ff');
 function dibujar(){
  if(P&&cilindros){let cr=0,es=0;P.peatones.forEach((p,i)=>{_o.position.set(p.x,0,p.z);_o.rotation.set(0,0,0);_o.scale.set(1,1,1);_o.updateMatrix();cilindros.setMatrixAt(i,_o.matrix);const c=p.cruzando>=0?(cr++,C_CRUZA):p.quieto>0?(es++,C_ESPERA):C_ANDA;cilindros.setColorAt(i,c);});cilindros.instanceMatrix.needsUpdate=true;cilindros.instanceColor.needsUpdate=true;cifras.cruzando=cr;cifras.esperando=es;
-  cebrasM.userData.lista.forEach((c,i)=>cebrasM.setColorAt(i,_c.set(c.ocupada?'#38c8ff':c.pedida?'#ff9f2e':c.sem?'#ffffff':'#bbbbbb')));cebrasM.instanceColor.needsUpdate=true;}for(const m of Object.values(mallas)){const L=m.userData.lista;for(let i=0;i<L.length;i++){const v=L[i];_o.position.set(v.x,v.y||0,v.z);_o.rotation.set(v.pitch||0,v.yaw,0,'YXZ');_o.updateMatrix();m.setMatrixAt(i,_o.matrix);m.setColorAt(i,v.frenando&&v.speed>.3?_c.copy(m.userData.base).lerp(FRENO,.55):v.frenando?_c.copy(m.userData.base).lerp(FRENO,.3):m.userData.base);}m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;}
+  cebrasM.userData.lista.forEach((c,i)=>cebrasM.setColorAt(i,_c.set(c.ocupada?'#38c8ff':c.pedida?'#ff9f2e':c.sem?'#ffffff':'#bbbbbb')));cebrasM.instanceColor.needsUpdate=true;}for(const m of Object.values(mallas)){const L=m.userData.lista;for(let i=0;i<L.length;i++){const v=L[i];_o.position.set(v.x,v.y||0,v.z);_o.rotation.set(v.pitch||0,v.yaw,0,'YXZ');_o.updateMatrix();m.setMatrixAt(i,_o.matrix);m.userData.vidrio.setMatrixAt(i,_o.matrix);m.setColorAt(i,v.frenando&&v.speed>.3?_c.copy(m.userData.base).lerp(FRENO,.55):v.frenando?_c.copy(m.userData.base).lerp(FRENO,.3):m.userData.base);}m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;m.userData.vidrio.instanceMatrix.needsUpdate=true;}
  if(luces){const lh=T.luz('h').luz,lv=T.luz('v').luz;cifras.luzH=lh;cifras.luzV=lv;luces.userData.marcas.forEach((k,i)=>luces.setColorAt(i,LUZ[k.eje==='h'?lh:lv]));luces.instanceColor.needsUpdate=true;}
  if(verReservas.value)pintarReservas();else if(reservas)reservas.visible=false;}
 // (las reservas: cada casilla tomada, del color de su dueño; la de un carril, media casilla hacia su lado)

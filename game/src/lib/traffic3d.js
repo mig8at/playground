@@ -22,6 +22,7 @@ import {adMaterials} from './ads3d.js';
 import {OBJLoader} from 'three/addons/loaders/OBJLoader.js';
 import {crearTrafico,CAJAS} from '../engine/trafico.js';
 import {salidasMonte} from '../engine/monte.js';
+import {geometriaCabina,materialCuerpo,materialVidrio} from './cabina3d.js';
 import {MTLLoader} from 'three/addons/loaders/MTLLoader.js';
 
 // Carros de Quaternius (CC0, public/models/carros, OBJ con colores en el .mtl): miden en metros y miran hacia +z,
@@ -148,16 +149,19 @@ export function createTraffic(world,{seed=1,density=1,models=null,plan=null,cant
  // (las cajas: una malla por tipo; el color de cada uno, y rojizo al frenar)
  const mallas=new Map(),_o=new THREE.Object3D(),_c=new THREE.Color(),FRENO=new THREE.Color('#ff2a1a');
  for(const v of T.vehicles){v.color=new THREE.Color(colorDe(v.type));v.group={visible:true,position:{x:v.x,y:0,z:v.z}};(mallas.get(v.type)||mallas.set(v.type,[]).get(v.type)).push(v);}
- for(const [tipo,L] of mallas){const c=CAJAS[tipo]||CAJAS.car,g=new THREE.BoxGeometry(c.wid,c.alto,c.len);g.translate(0,c.alto/2,0);
-  const m=new THREE.InstancedMesh(g,new THREE.MeshStandardMaterial({color:'#ffffff',roughness:.55,metalness:.15}),L.length);m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;m.userData.own=true;m.userData.lista=L;m.name='trafico:'+tipo;
-  L.forEach((v,i)=>m.setColorAt(i,v.color));group.add(m);mallas.set(tipo,m);}
+ // (2026-11-26, Miguel: «caja con ventanas»: la caja hueca de engine/cabina.js —piso, paredes, postes, techo, asientos y ruedas— y sus
+ // vidrios aparte, translúcidos; las dos mallas llevan la misma matriz)
+ for(const [tipo,L] of mallas){const G=geometriaCabina(tipo);
+  const m=new THREE.InstancedMesh(G.cuerpo,materialCuerpo(),L.length);m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;m.userData.own=true;m.userData.lista=L;m.name='trafico:'+tipo;
+  const vd=new THREE.InstancedMesh(G.vidrio,materialVidrio(),L.length);vd.frustumCulled=false;vd.userData.own=true;vd.name='trafico:'+tipo+':vidrio';vd.renderOrder=2;m.userData.vidrio=vd;
+  L.forEach((v,i)=>m.setColorAt(i,v.color));group.add(m,vd);mallas.set(tipo,m);}
  function update(dt,{player,people=[]}={}){
   T.update(dt,{player,people});
   for(const eje of ['h','v']){const L=T.luz(eje).luz;for(const c in luces[eje]||{})luces[eje][c].opacity=c===L?1:.12;}
   for(const m of mallas.values()){const L=m.userData.lista;for(let i=0;i<L.length;i++){const v=L[i];v.group.position.x=v.x;v.group.position.z=v.z;v.group.position.y=v.y||0;
     if(v.group.visible===false){_o.scale.set(0,0,0);}else _o.scale.set(1,1,1);
-    _o.position.set(v.x,v.y||0,v.z);_o.rotation.set(v.pitch||0,v.yaw,0,'YXZ');_o.updateMatrix();m.setMatrixAt(i,_o.matrix);m.setColorAt(i,v.frenando&&v.speed>.3?_c.copy(v.color).lerp(FRENO,.5):v.color);}
-   m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;}}
+    _o.position.set(v.x,v.y||0,v.z);_o.rotation.set(v.pitch||0,v.yaw,0,'YXZ');_o.updateMatrix();m.setMatrixAt(i,_o.matrix);m.userData.vidrio.setMatrixAt(i,_o.matrix);m.setColorAt(i,v.frenando&&v.speed>.3?_c.copy(v.color).lerp(FRENO,.5):v.color);}
+   m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;m.userData.vidrio.instanceMatrix.needsUpdate=true;}}
  function setNight(on){}
  function dispose(){group.traverse(o=>{if(o.userData.own){o.geometry?.dispose();o.material?.dispose?.();}});}
  return {group,update,setNight,blocks:T.blocks,pushOut:T.pushOut,positions:T.positions,dispose,vehicles:T.vehicles,motor:T,debug:{allows:T.allows,axis:T.axis,drive:T.open,segs:T.segs,owner:T.owner,semaforo:T.semaforo,get reloj(){return T.reloj;},luz:eje=>T.luz(eje).luz}};
