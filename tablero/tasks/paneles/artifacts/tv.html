@@ -2,7 +2,7 @@
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Notificaciones</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,800&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,800&family=JetBrains+Mono:wght@400;600&family=Fredoka:wght@400;500;600;700&display=swap">
 <style>
 /* La página: una pared blanca y el televisor en el centro, lo más grande que quepa. Arriba, los estilos. */
 :root { --wall: #f6f6f3; --ink: #1d1f24; --mut: #6d7180; --line: #e2e2dc; --acc: #1f6f4f; }
@@ -148,7 +148,6 @@ html, body { margin: 0; height: 100%; background: var(--wall); color: var(--ink)
 .stage .pond { margin-top: 4px } .stage .pond canvas { display: block; width: 100%; height: auto; image-rendering: auto }
 .stage .pond + .foot { margin-top: 10px }
 .stage .fx-full { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none }
-.stage.papel .fx-full { opacity: .8 }
 .stage .alert { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; padding: 0 var(--pad); background: var(--bad); animation: blink 1s steps(2) infinite }
 .stage .alert .kicker { font: var(--eyebrowL); letter-spacing: .14em; text-transform: uppercase; color: rgba(255,255,255,.8) }
 .stage .alert .name { font: var(--name); color: #fff; margin-top: 18px } .stage .alert .cheer { font: var(--mid); color: rgba(255,255,255,.85); margin-top: 26px }
@@ -167,16 +166,27 @@ html, body { margin: 0; height: 100%; background: var(--wall); color: var(--ink)
   --brand: 600 34px/1 "Space Grotesk", sans-serif }
 .stage.moderno .hdr .brand { font: var(--brand); color: var(--good) } .stage.moderno .hdr .clock { font: 500 34px/1 "Space Grotesk", sans-serif; color: var(--mut2) }
 
-/* ── PAPEL: claro y editorial, cifras en Fraunces ── */
-.stage.papel { background: #f3eee4; --ink2: #1d1a16; --mut2: #6f685f; --lav: #8a6d4a; --dim: #e3dccd; --soft: #b9ad98; --ghost: rgba(183,121,31,.25);
-  --good: #13734f; --bad: #b23a2b; --warn: #b7791f; --pink: #b1456f; --blue: #2f5fb5; --chip: #e8e1d2; --barh: 12px; --rad: 2px;
-  --hero: 800 300px/1 Fraunces, serif; --big: 600 150px/1 Fraunces, serif; --mid: 600 52px/1.1 Fraunces, serif;
-  --name: 800 230px/1 Fraunces, serif; --delta: 600 170px/1 Fraunces, serif; --deltaS: 600 54px/1 Fraunces, serif;
-  --eyebrow: 600 30px/1 Inter, sans-serif; --eyebrowL: 600 42px/1 Inter, sans-serif; --body: 400 36px/1.3 Inter, sans-serif; --small: 400 30px/1.2 Inter, sans-serif;
-  --brand: 800 38px/1 Fraunces, serif }
-.stage.papel .hdr { border-bottom: 2px solid var(--ink2); padding-bottom: 18px; height: 78px }
-.stage.papel .hdr .brand { font: var(--brand); color: var(--ink2) } .stage.papel .hdr .clock { font: 500 32px/1 Inter, sans-serif; color: var(--mut2) }
-.stage.papel .hero { font-style: normal } .stage.papel .medal { border-radius: 2px }
+/* ── DEMO: papel cortado en capas (las capas son SVG con sombra y grano; acá sólo la letra y la entrada) ── */
+.stage.demo { background: #2b6c74; --ink2: #f1e4c3; --mut2: #c9dcd6; --lav: #c9dcd6; --dim: #1d5866; --soft: #6fa7a1; --ghost: rgba(242,136,62,.3);
+  --good: #f2883e; --bad: #c8372d; --warn: #f2883e; --pink: #e8622e; --blue: #6fa7a1; --chip: #17495a; --barh: 14px; --rad: 10px;
+  --hero: 700 300px/1 Fredoka, sans-serif; --big: 600 150px/1 Fredoka, sans-serif; --mid: 500 52px/1.1 Fredoka, sans-serif;
+  --name: 700 230px/1 Fredoka, sans-serif; --delta: 600 170px/1 Fredoka, sans-serif; --deltaS: 600 54px/1 Fredoka, sans-serif;
+  --eyebrow: 600 32px/1 Fredoka, sans-serif; --eyebrowL: 600 44px/1 Fredoka, sans-serif; --body: 400 36px/1.3 Fredoka, sans-serif; --small: 400 30px/1.2 Fredoka, sans-serif;
+  --brand: 600 36px/1 Fredoka, sans-serif }
+.stage.demo .hdr { position: relative; z-index: 1 } .stage.demo .dots { display: none }
+.stage.demo .hdr .brand { font: var(--brand); color: #f1e4c3 } .stage.demo .hdr .clock { font: 500 34px/1 Fredoka, sans-serif; color: #f1e4c3 }
+.stage .paper text { font-family: Fredoka, sans-serif }
+.stage .paper .p-eyebrow { font-size: 34px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; fill: #17495a }
+.stage .paper .p-hero { font-size: 185px; font-weight: 700; fill: #17495a; font-variant-numeric: tabular-nums }
+.stage .paper .p-sub { font-size: 40px; font-weight: 500; fill: #2b6c74 }
+.stage .paper .p-delta { font-size: 92px; font-weight: 700; fill: #f1e4c3 }
+.stage .paper .p-small { font-size: 32px; font-weight: 500; fill: #f1e4c3; opacity: .9 }
+.stage .paper .p-tag { font-size: 30px; font-weight: 600; fill: #f1e4c3; letter-spacing: .04em } .stage .paper .p-tag.dim { opacity: .85 }
+.stage .paper .p-hour { font-size: 28px; font-weight: 500; fill: #c9dcd6 } .stage .paper .p-hour.now { fill: #f1e4c3; font-weight: 700 }
+.stage .paper .p-pulse { fill: none; stroke: #f1e4c3; stroke-width: 4; transform-box: fill-box; transform-origin: center; animation: ppulse 1.8s ease-out infinite }
+@keyframes ppulse { from { transform: scale(1); opacity: .9 } to { transform: scale(3.2); opacity: 0 } }
+.stage .paper .lay { transform: translateY(90px); opacity: 0; transition: transform 1s cubic-bezier(.2,.75,.25,1) var(--d), opacity .5s var(--d) }
+.stage.in .paper .lay { transform: none; opacity: 1 }
 </style></head><body>
 <header class="bar">
   <h1>Notificaciones</h1>
@@ -184,7 +194,7 @@ html, body { margin: 0; height: 100%; background: var(--wall); color: var(--ink)
     <button type="button" data-style="pixel">Paneles</button>
     <span class="sep">TV</span>
     <button type="button" data-style="moderno">Moderno</button>
-    <button type="button" data-style="papel">Papel</button>
+    <button type="button" data-style="demo">Demo</button>
   </div>
 </header>
 <main class="wall">
@@ -622,7 +632,7 @@ html, body { margin: 0; height: 100%; background: var(--wall); color: var(--ink)
   }
 
   // ── LOS ESTILOS QUE NO SON LEDS: las mismas escenas, en HTML a 1920×1080 (lo que da una TV Full HD; en 4K se escala). ──
-  // Una plantilla por escena y dos hojas de estilo (Moderno y Papel) sobre las mismas clases.
+  // Una plantilla por escena y la hoja de estilo de Moderno; Demo (papel en capas) tiene sus propias plantillas en SVG.
   const num = (v, o = {}) => `<span data-count="${v}"${o.dec ? ` data-dec="${o.dec}"` : ""}${o.pre ? ` data-pre="${o.pre}"` : ""}${o.suf ? ` data-suf="${o.suf}"` : ""}>0</span>`;
   const ICONS_TV = {"Solicitudes": '<path d="M13 5h15l9 9v29H13z"/><path d="M28 5v9h9M19 25h12M19 32h12"/>', "Aprobadas": '<circle cx="25" cy="25" r="18"/><path d="m17 25 6 6 11-12"/>', "Descargas de la app": '<rect x="14" y="4" width="22" height="40" rx="4"/><path d="M25 14v14m-6-6 6 6 6-6M22 39h6"/>'};
   const T = {
@@ -708,9 +718,6 @@ html, body { margin: 0; height: 100%; background: var(--wall); color: var(--ink)
     moderno: { water1: "#10293a", water2: "#0b0d12", wave: "rgba(130,200,235,.16)", pad: "#1f6b3f", padDark: "#0f3a24", padRim: "#46b06c",
                frog: "#8ad94f", frogDark: "#4c962b", belly: "#dcf6ad", petal: "#ff8ec2", lit: "#19d38f", ink: "#f3f2ee",
                font: '600 46px "Space Grotesk", sans-serif', conf: ["#19d38f", "#f5c451", "#ff8ec2", "#6aa1ff", "#9b99b1", "#f3f2ee"] },
-    papel:   { water1: "#cfe1dc", water2: "#f3eee4", wave: "rgba(40,90,105,.16)", pad: "#5e9150", padDark: "#3c6533", padRim: "#8bb874",
-               frog: "#7db244", frogDark: "#4b7a28", belly: "#eef4cd", petal: "#cf6893", lit: "#13734f", ink: "#1d1a16",
-               font: '700 46px Fraunces, serif', conf: ["#13734f", "#b7791f", "#b1456f", "#2f5fb5", "#8a6d4a"] },
   };
   const FX = {};
   // El sapito de frente: «sit» con las patas recogidas, «hop» estiradas. Los pies en (0, 0).
@@ -829,10 +836,70 @@ html, body { margin: 0; height: 100%; background: var(--wall); color: var(--ink)
     }
   };
 
+  // ── DEMO: papel cortado en capas. Cada escena se pasa de a una; Demo sólo rota las que ya están. ──
+  // Paleta del papel: petróleo, menta y crema arriba; rojos y naranjas abajo.
+  const PAPER = { teal: "#2b6c74", tealDeep: "#17495a", tealDark: "#1d5866", mint: "#6fa7a1", cream: "#f1e4c3", creamDeep: "#e2cfa5",
+                  red: "#c8372d", redDeep: "#9e2a24", orange: "#e8622e", orangeLight: "#f2883e", wine: "#7d2320" };
+  // Una curva suave por los puntos (Catmull-Rom a Bézier), cerrada hacia abajo: el borde de una hoja de papel.
+  function hill(pts, bottom) {
+    let d = `M${pts[0][0]},${bottom} L${pts[0][0]},${pts[0][1]}`;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+      d += ` C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1)},${(p1[1] + (p2[1] - p0[1]) / 6).toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1)},${(p2[1] - (p3[1] - p1[1]) / 6).toFixed(1)} ${p2[0]},${p2[1]}`;
+    }
+    return d + ` L${pts[pts.length - 1][0]},${bottom} Z`;
+  }
+  // Una nube: una base redondeada con lomos de círculos arriba.
+  const cloud = (x, y, w, h, bumps, fill, extra = "") => `<g filter="url(#cut)" ${extra}><rect x="${x}" y="${y + h * 0.35}" width="${w}" height="${h * 0.65}" rx="${h * 0.32}" fill="${fill}"/>${
+    bumps.map(([fx, r]) => `<circle cx="${x + fx * w}" cy="${y + h * 0.35 + 6}" r="${r}" fill="${fill}"/>`).join("")}</g>`;
+  // Los filtros: «cut» es la sombra de una hoja sobre la de atrás más el grano del papel; «grain», sólo el grano.
+  const PAPER_DEFS = `<defs>
+    <filter id="cut" x="-8%" y="-15%" width="116%" height="140%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="7" result="n"/>
+      <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.28 0 0 0 -0.09" result="g"/>
+      <feComposite in="g" in2="SourceAlpha" operator="in" result="grain"/>
+      <feGaussianBlur in="SourceAlpha" stdDeviation="9" result="b"/><feOffset in="b" dx="0" dy="9" result="o"/>
+      <feComponentTransfer in="o" result="sh"><feFuncA type="linear" slope="0.5"/></feComponentTransfer>
+      <feMerge><feMergeNode in="sh"/><feMergeNode in="SourceGraphic"/><feMergeNode in="grain"/></feMerge>
+    </filter>
+    <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency="0.7" numOctaves="3" seed="2" result="n"/>
+      <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.22 0 0 0 -0.06" result="g"/>
+      <feComposite in="g" in2="SourceAlpha" operator="in" result="gr"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="gr"/></feMerge></filter>
+  </defs>`;
+  const DEMO = {
+    today: () => {
+      // la curva de ventas por hora es la colina: hoy en naranja, ayer (a la misma hora) en rojo, delante
+      const H = [4, 9, 16, 22, 27, 31, 24, 26, 21, 14], Y = [3, 6, 11, 15, 19, 20, 17, 16, 14, 10], P = PAPER;
+      const X = i => 130 + i * (1660 / 9), base = 985, k = 330 / 31;
+      const curve = arr => [[-60, base - arr[0] * k + 20], ...arr.map((v, i) => [Math.round(X(i)), Math.round(base - v * k)]), [1980, base - arr[arr.length - 1] * k + 40]];
+      const lay = (d, inner) => `<g class="lay" style="--d:${d}s">${inner}</g>`;
+      const nowX = Math.round(X(9)), nowY = Math.round(base - H[9] * k);
+      return `<svg class="fx-full paper" viewBox="0 0 1920 1080" aria-hidden="true">${PAPER_DEFS}
+        <rect width="1920" height="1080" fill="${P.teal}" filter="url(#grain)"/>
+        ${lay(0, `<g filter="url(#cut)" fill="${P.tealDark}"><rect x="-80" y="-120" width="1260" height="150"/>${[[60, 70], [210, 95], [380, 70], [540, 88], [720, 60], [880, 80], [1060, 64], [1180, 40]].map(([x, r]) => `<circle cx="${x}" cy="${36 - r * 0.2}" r="${r}"/>`).join("")}</g>`)}
+        ${lay(0.05, `<g filter="url(#cut)">${[250, 214, 178, 142, 108].map((r, i) => `<circle cx="1530" cy="320" r="${r}" fill="${[P.wine, P.redDeep, P.red, P.orange, P.orangeLight][i]}"/>`).join("")}</g>
+          <text x="1530" y="338" text-anchor="middle" class="p-delta">+48%</text><text x="1530" y="385" text-anchor="middle" class="p-small">vs ayer</text>`)}
+        ${lay(0.12, cloud(1230, 455, 720, 130, [[0.18, 60], [0.42, 80], [0.7, 58], [0.9, 44]], P.tealDeep))}
+        ${lay(0.1, cloud(150, 190, 840, 400, [[0.16, 115], [0.42, 145], [0.7, 110], [0.9, 72]], P.mint, 'transform="translate(36 34)"'))}
+        ${lay(0.15, cloud(150, 190, 840, 400, [[0.16, 115], [0.42, 145], [0.7, 110], [0.9, 72]], P.cream) +
+          `<text x="225" y="385" class="p-eyebrow">Ventas de hoy</text><text x="212" y="560" class="p-hero" data-count="194">0</text>
+           <text x="585" y="555" class="p-sub">$692 millones</text>`)}
+        ${lay(0.22, `<path d="${hill([[-60, 600], [200, 640], [520, 700], [900, 690], [1250, 730], [1600, 690], [1980, 650]], 1080)}" fill="${P.redDeep}" filter="url(#cut)"/>`)}
+        ${lay(0.3, `<path d="${hill(curve(H), 1080)}" fill="${P.orange}" filter="url(#cut)"/><text x="${X(5)}" y="${Math.round(base - 26 * k)}" text-anchor="middle" class="p-tag">Hoy, por hora</text>`)}
+        ${lay(0.38, `<path d="${hill(curve(Y), 1080)}" fill="${P.red}" filter="url(#cut)"/><text x="${X(5)}" y="${Math.round(base - 11 * k)}" text-anchor="middle" class="p-tag dim">Ayer a la misma hora</text>`)}
+        ${lay(0.46, `<path d="${hill([[-60, 1000], [500, 990], [1000, 1002], [1500, 992], [1980, 1000]], 1080)}" fill="${P.tealDeep}" filter="url(#cut)"/>
+          ${H.map((_, i) => `<text x="${X(i)}" y="1052" text-anchor="middle" class="p-hour${i === 9 ? " now" : ""}">${8 + i} h</text>`).join("")}`)}
+        ${lay(0.6, `<circle class="p-pulse" cx="${nowX}" cy="${nowY}" r="16"/><circle cx="${nowX}" cy="${nowY}" r="11" fill="${P.cream}" filter="url(#cut)"/>
+          <text x="${nowX}" y="${nowY - 30}" text-anchor="middle" class="p-tag">ahora</text>`)}
+      </svg>`;
+    },
+  };
+
   // ── el estado ──
   const qs = new URLSearchParams(location.search);
   let style = qs.get("estilo") || (() => { try { return localStorage.getItem("paneles.estilo"); } catch { return null; } })() || "pixel";
-  const order = SCENES.map((s, i) => i).filter(i => !SCENES[i].critical), alertIdx = SCENES.findIndex(s => s.critical);
+  const orderFor = s => SCENES.map((x, i) => i).filter(i => !SCENES[i].critical && (s !== "demo" || DEMO[SCENES[i].id]));
+  let order = orderFor(style); const alertIdx = SCENES.findIndex(s => s.critical);
   let scene = 0, start = performance.now(), paused = false, pausedAt = 0, alertOn = false;
   const fixed = parseInt(qs.get("s")), frozen = parseFloat(qs.get("t"));
   if (!isNaN(fixed)) { if (SCENES[fixed]?.critical) alertOn = true; else scene = Math.max(0, order.indexOf(fixed)); }
@@ -911,7 +978,7 @@ html, body { margin: 0; height: 100%; background: var(--wall); color: var(--ink)
     const dots = alertOn ? "" : `<div class="dots">${order.map((_, k) => `<i class="${k === scene ? "on" : ""}"></i>`).join("")}</div>`;
     stage.className = "stage " + style;
     stage.innerHTML = alertOn ? `<div class="scene">${T.alert()}</div>` :
-      `<div class="hdr"><span class="brand">CreditOp</span><span class="clock" data-clock></span></div><div class="scene">${T[id]()}</div>${dots}`;
+      `<div class="hdr"><span class="brand">CreditOp</span><span class="clock" data-clock></span></div><div class="scene">${(style === "demo" ? DEMO : T)[id]()}</div>${dots}`;
     stage.querySelectorAll(".fx-full").forEach(c => stage.prepend(c));
     fxEls = [...stage.querySelectorAll("canvas[data-fx]")].map(el => ({ el, c: el.getContext("2d") }));
     tickClock();
@@ -928,7 +995,9 @@ html, body { margin: 0; height: 100%; background: var(--wall); color: var(--ink)
 
   function setStyle(s) {
     if (s === "paneles") s = "pixel";
-    style = ["pixel", "moderno", "papel"].includes(s) ? s : "pixel";
+    if (s === "papel") s = "demo";
+    style = ["pixel", "moderno", "demo"].includes(s) ? s : "pixel";
+    const was = order[scene]; order = orderFor(style); scene = Math.max(0, order.indexOf(was));
     try { localStorage.setItem("paneles.estilo", style); } catch {}
     document.querySelectorAll(".styles button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.style === style)));
     cv.hidden = style !== "pixel"; stage.hidden = style === "pixel";
@@ -962,7 +1031,7 @@ html, body { margin: 0; height: 100%; background: var(--wall); color: var(--ink)
     if (e.key === "ArrowRight") go(1); else if (e.key === "ArrowLeft") go(-1);
     else if (k === " ") { togglePause(); e.preventDefault(); }
     else if (k === "f") full(); else if (k === "a") toggleAlert();
-    else if (k === "1") setStyle("pixel"); else if (k === "2") setStyle("moderno"); else if (k === "3") setStyle("papel");
+    else if (k === "1") setStyle("pixel"); else if (k === "2") setStyle("moderno"); else if (k === "3") setStyle("demo");
   });
   addEventListener("resize", layout); document.addEventListener("fullscreenchange", layout);
   layout(); setStyle(style); requestAnimationFrame(frame);
