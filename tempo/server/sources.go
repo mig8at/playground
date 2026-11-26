@@ -1,0 +1,181 @@
+package main
+
+// LAS FUENTES: qué se le pregunta a la base, cada cuánto, y cómo entra a la memoria. Todo por Redash (prod, SÓLO
+// LECTURA: cada consulta pasa por `ValidateReadOnly`), con el mismo conector de `bin/pg sql`.
+//
+// ⚠ La base guarda la hora en Bogotá aunque MySQL corre en UTC (F-183): `NOW()` pelado corre la ventana 5 horas. Por
+// eso las horas van como texto armado acá, en Bogotá, y no con `NOW()`.
+
+import (
+	"fmt"
+	"sort"
+	"sync"
+	"time"
+
+	connsql "creditop/my-tools/connectors/sql"
+)
+
+// Source es una consulta que se repite.
+type Source struct {
+	ID    string        `json:"id"`
+	Title string        `json:"title"`
+	Every time.Duration `json:"-"`
+	run   func(a *app, now time.Time) (int, error)
+
+	mu      sync.Mutex
+	LastRun time.Time `json:"lastRun"`
+	TookMs  int64     `json:"tookMs"`
+	Rows    int       `json:"rows"`
+	Err     string    `json:"error,omitempty"`
+	Next    time.Time `json:"next"`
+}
+
+// SourceView es lo que se muestra de una fuente (sin el candado).
+type SourceView struct {
+	ID      string    `json:"id"`
+	Title   string    `json:"title"`
+	Every   string    `json:"every"`
+	LastRun time.Time `json:"lastRun"`
+	TookMs  int64     `json:"tookMs"`
+	Rows    int       `json:"rows"`
+	Err     string    `json:"error,omitempty"`
+	Next    time.Time `json:"next"`
+}
+
+func (s *Source) view() SourceView {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return SourceView{ID: s.ID, Title: s.Title, Every: human(s.Every), LastRun: s.LastRun, TookMs: s.TookMs, Rows: s.Rows, Err: s.Err, Next: s.Next}
+}
+
+// El orden importa al arrancar: primero los nombres y quién ya vendió, para que la primera carga de solicitudes no
+// anuncie como «primera venta» la de una entidad que vende hace años.
+func sources() []*Source {
+	return []*Source{
+		{ID: "names", Title: "Nombres de entidades y comercios", Every: time.Hour, run: loadNames},
+		{ID: "baseline", Title: "Quién ya había vendido", Every: 6 * time.Hour, run: loadBaseline},
+		{ID: "month", Title: "Lo del mes", Every: 10 * time.Minute, run: loadMonth},
+		{ID: "requests", Title: "Solicitudes y ventas", Every: time.Minute, run: loadRequests},
+	}
+}
+
+func sqlTime(t time.Time) string { return t.Format("2006-01-02 15:04:05") }
+
+func (a *app) rows(q string) ([]connsql.Row, error) {
+	if err := connsql.ValidateReadOnly(q); err != nil {
+		return nil, err
+	}
+	src, err := a.source()
+	if err != nil {
+		return nil, err
+	}
+	return src.Rows(q)
+}
+
+func loadNames(a *app, _ time.Time) (int, error) {
+	read := func(q string) (map[int64]string, error) {
+		rows, err := a.rows(q)
+		if err != nil {
+			return nil, err
+		}
+		out := map[int64]string{}
+		for _, r := range rows {
+			if name, _ := r["name"].(string); name != "" {
+				out[toInt(r["id"])] = name
+			}
+		}
+		return out, nil
+	}
+	lenders, err := read("SELECT id, name FROM lenders")
+	if err != nil {
+		return 0, err
+	}
+	allieds, err := read("SELECT id, name FROM allieds")
+	if err != nil {
+		return 0, err
+	}
+	a.mem.setNames(lenders, allieds)
+	return len(lenders) + len(allieds), nil
+}
+
+// loadBaseline: las entidades y comercios con alguna venta ANTES de la ventana. Lo que vende por primera vez dentro de
+// la ventana lo descubre la memoria al verlo.
+func loadBaseline(a *app, _ time.Time) (int, error) {
+	ws := sqlTime(a.mem.info().WindowStart)
+	ids := func(col string) ([]int64, error) {
+		rows, err := a.rows(fmt.Sprintf("SELECT DISTINCT %s AS id FROM user_requests WHERE disbursed_at IS NOT NULL AND disbursed_at < '%s' AND %s IS NOT NULL", col, ws, col))
+		if err != nil {
+			return nil, err
+		}
+		out := make([]int64, 0, len(rows))
+		for _, r := range rows {
+			out = append(out, toInt(r["id"]))
+		}
+		return out, nil
+	}
+	lenders, err := ids("lender_id")
+	if err != nil {
+		return 0, err
+	}
+	allieds, err := ids("allied_id")
+	if err != nil {
+		return 0, err
+	}
+	a.mem.markSold(lenders, allieds)
+	return len(lenders) + len(allieds), nil
+}
+
+func loadMonth(a *app, now time.Time) (int, error) {
+	first := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, a.zone)
+	rows, err := a.rows(fmt.Sprintf("SELECT SUM(created_at >= '%[1]s') AS requests, SUM(disbursed_at >= '%[1]s') AS sales FROM user_requests WHERE created_at >= '%[1]s' OR disbursed_at >= '%[1]s'", sqlTime(first)))
+	if err != nil {
+		return 0, err
+	}
+	if len(rows) == 0 {
+		return 0, nil
+	}
+	a.mem.setMonth(MonthCount{Requests: int(toInt(rows[0]["requests"])), Sales: int(toInt(rows[0]["sales"])), At: now})
+	return 1, nil
+}
+
+// loadRequests: lo nuevo desde la última hora vista, con 3 minutos de solape (una transacción que confirmó tarde
+// trae una hora anterior a la última que vimos). La primera vez, toda la ventana.
+func loadRequests(a *app, now time.Time) (int, error) {
+	info := a.mem.info()
+	from := info.WindowStart
+	if !info.Watermark.IsZero() {
+		from = info.Watermark.Add(-3 * time.Minute)
+	}
+	q := fmt.Sprintf("SELECT id, created_at, disbursed_at, user_request_status_id AS status, lender_id, allied_id FROM user_requests WHERE created_at >= '%[1]s' OR disbursed_at >= '%[1]s'", sqlTime(from))
+	rows, err := a.rows(q)
+	if err != nil {
+		return 0, err
+	}
+	batch := make([]Request, 0, len(rows))
+	for _, r := range rows {
+		created, ok := parseTime(r["created_at"], a.zone)
+		if !ok {
+			continue
+		}
+		req := Request{ID: toInt(r["id"]), CreatedAt: created, Status: int(toInt(r["status"])), LenderID: toInt(r["lender_id"]), AlliedID: toInt(r["allied_id"])}
+		if d, ok := parseTime(r["disbursed_at"], a.zone); ok {
+			req.DisbursedAt = &d
+		}
+		batch = append(batch, req)
+	}
+	sort.Slice(batch, func(i, j int) bool { return batch[i].CreatedAt.Before(batch[j].CreatedAt) })
+	events := a.mem.ingest(batch, now)
+	a.publish(events)
+	return len(rows), nil
+}
+
+// human: «1 min», «10 min», «1 h».
+func human(d time.Duration) string {
+	switch {
+	case d >= time.Hour && d%time.Hour == 0:
+		return fmt.Sprintf("%d h", d/time.Hour)
+	case d >= time.Minute:
+		return fmt.Sprintf("%d min", d/time.Minute)
+	}
+	return d.String()
+}

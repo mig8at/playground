@@ -1,0 +1,76 @@
+# tempo — el motor de tiempo de la pantalla de notificaciones
+
+**Para qué existe:** que la pantalla de la oficina (tarea #142, Paneles) muestre casi en vivo lo que pasa en producción,
+sin tocar el código de legacy. Tempo trae de la base, por Redash y **sólo lectura**, lo que pasó cada minuto, lo guarda
+**en memoria** y, encima de esa memoria, calcula las cifras y corre las reglas («avisame cuando Finandina haga su
+primera venta»). Es la tarea `tempo` (nivel miguel). El servicio de verdad, el que alimente la TV, se arma después con
+Dani en el playground compartido; Tempo es donde se prueba la idea.
+
+`make tempo` (UI :5256 · API :5257) o la app Tempo de Cockpit. `make tempo ONCE=1` hace una pasada por consola.
+`make tempo-install` lo deja de fondo (LaunchAgent `com.creditop.tempo`): lee y avisa aunque Cockpit esté cerrado.
+
+## La idea: memoria que se llena sola, y todo lo demás lee de ahí
+
+    Redash (prod, sólo lectura) ──cada fuente a su ritmo──► MEMORIA ──► métricas (sólo leen la memoria)
+                                                               │
+                                                               └─ cada fila nueva = un EVENTO con su hora real ──► reglas ──► aviso de Cockpit
+                                                                                                                 └─► /api/stream (SSE, en vivo)
+
+| fuente (`server/sources.go`) | cada | qué trae |
+|---|---|---|
+| Nombres de entidades y comercios | 1 h | `lenders` y `allieds` (id → nombre) |
+| Quién ya había vendido | 6 h | entidades y comercios con alguna venta ANTES de la ventana: sin esto, la primera carga anunciaría como «primera venta» la de Addi |
+| Lo del mes | 10 min | solicitudes y ventas del mes (no caben en la ventana) |
+| Solicitudes y ventas | 1 min | lo nuevo desde la última hora vista, con 3 min de solape (deduplicado por id) |
+
+- **La ventana** son las solicitudes desde las 00:00 de ayer (Bogotá): ~2.500 filas. Al cambiar el día se corre sola.
+- **Los eventos** (`server/memory.go`): `request.created`, `sale` (cuando aparece su `disbursed_at`, una sola vez),
+  `first_sale.lender`, `first_sale.merchant` y `rule.fired`. Cada uno con la hora de la base, no la de la consulta.
+  Los de la primera carga salen marcados `replay`: se listan, no avisan.
+- **Las métricas** (`server/metrics.go`) se calculan sólo con la memoria: hoy, última hora, ayer a esta hora, el mes y
+  los tops del día. Sus nombres son los que usa una regla de umbral.
+- **Las reglas** (`server/rules.go`, guardadas en `tempo/.data/rules.json`): `first_sale` · `sale` · `request` (con
+  parte del nombre de la entidad o del comercio) y `threshold` (una métrica llega a un valor: una vez por día). `--once`
+  la apaga después de cumplirse. Avisan por `lib/notice` (importante, con sonido); tocar el aviso abre
+  `cockpit://tempo/#/rules/<id>`.
+
+⚠ **La hora**: la base guarda en Bogotá aunque MySQL corre en UTC (F-183). Las consultas no usan `NOW()`: las horas van
+como texto armado en Go, en Bogotá.
+
+## Medido (2026-11-26, contra prod)
+
+- La fuente de Redash va al segundo (la última solicitud tenía 1 s) y cada consulta tarda ~1–2 s; la carga entera al
+  arrancar, ~10 s.
+- Una pasada: 2.477 solicitudes en la ventana, 636 nombres, 121 entidades y 194 comercios que ya vendían; hoy 1.121
+  solicitudes y 172 ventas a las 18:18. Ese día salieron dos primeras ventas reales (Crediteame y Wifiredes).
+- Banco Finandina (149) no tiene ninguna venta en prod: la regla «Primera venta de Finandina» avisa la primera vez.
+
+## La consola: `bin/tempo` (para Miguel y para un agente)
+
+Habla con la API: la memoria vive en el servidor. Todo acepta `--json`.
+
+| comando | contesta |
+|---|---|
+| `bin/tempo status` | qué hay en la memoria y cómo le fue a cada fuente |
+| `bin/tempo metrics` | hoy, la última hora, el mes y los tops del día |
+| `bin/tempo events [--n 20] [--type sale\|request\|first_sale\|rule]` | lo último que pasó, con su hora real |
+| `bin/tempo rules` · `rule add --when first-sale --lender Finandina [--once]` · `rule off\|on\|rm <id>` | las reglas |
+| `bin/tempo refresh` · `bin/tempo watch` | leer ya · los eventos en vivo |
+
+## Lo que NO es
+
+- No escribe en ninguna base ni toca legacy: cada consulta pasa por `ValidateReadOnly`.
+- No persiste la memoria: al reiniciar la rearma en ~10 s. Sólo se guardan las reglas y cuándo se cumplieron.
+- No es el servicio de la TV: es el motor para probar qué se calcula y qué se avisa antes de llevarlo al playground.
+
+## Cómo está construido
+
+| pieza | dónde |
+|---|---|
+| la memoria y los eventos | `server/memory.go` (con test) |
+| las fuentes (las consultas y su ritmo) | `server/sources.go` |
+| las métricas | `server/metrics.go` |
+| las reglas | `server/rules.go` |
+| la API, el SSE, el motor y el LaunchAgent | `server/main.go` |
+| la consola | `server/cli.go` · `bin/tempo` |
+| la interfaz (memoria · en vivo · reglas) | `src/App.vue`, con la base de `tools/ui` (`make style-sync`) |

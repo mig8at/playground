@@ -1,0 +1,100 @@
+package main
+
+// LAS MÉTRICAS: los cálculos que se muestran, hechos SÓLO con la memoria (nunca con la base). Lo que la ventana no
+// alcanza (el mes) lo trae su fuente, y acá sólo se lee.
+
+import (
+	"sort"
+	"time"
+)
+
+// Metrics: los números con su nombre (lo que una regla de umbral puede mirar) y los tops del día.
+type Metrics struct {
+	At           time.Time          `json:"at"`
+	Values       map[string]float64 `json:"values"`
+	TopLenders   []Count            `json:"topLenders"`
+	TopMerchants []Count            `json:"topMerchants"`
+}
+
+// Count: un nombre y cuántas.
+type Count struct {
+	Name string `json:"name"`
+	N    int    `json:"n"`
+}
+
+// metricNames: las que se pueden usar en una regla de umbral, con lo que dicen.
+var metricNames = map[string]string{
+	"requests_today":     "solicitudes de hoy",
+	"sales_today":        "ventas de hoy",
+	"requests_last_hour": "solicitudes de la última hora",
+	"sales_last_hour":    "ventas de la última hora",
+	"requests_yesterday": "solicitudes de ayer a esta hora",
+	"sales_yesterday":    "ventas de ayer a esta hora",
+	"requests_month":     "solicitudes del mes",
+	"sales_month":        "ventas del mes",
+}
+
+func (m *Memory) metrics(now time.Time) Metrics {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	now = now.In(m.zone)
+	today := startOfDay(now)
+	yesterday, sameTimeYesterday := today.AddDate(0, 0, -1), now.AddDate(0, 0, -1)
+	hourAgo := now.Add(-time.Hour)
+	v := map[string]float64{}
+	lenders, merchants := map[string]int{}, map[string]int{}
+	for _, r := range m.requests {
+		c := r.CreatedAt
+		if !c.Before(today) && !c.After(now) {
+			v["requests_today"]++
+		}
+		if !c.Before(hourAgo) && !c.After(now) {
+			v["requests_last_hour"]++
+		}
+		if !c.Before(yesterday) && !c.After(sameTimeYesterday) {
+			v["requests_yesterday"]++
+		}
+		if r.DisbursedAt == nil {
+			continue
+		}
+		d := *r.DisbursedAt
+		if !d.Before(today) && !d.After(now) {
+			v["sales_today"]++
+			lenders[m.lenderName(r.LenderID)]++
+			merchants[m.alliedName(r.AlliedID)]++
+		}
+		if !d.Before(hourAgo) && !d.After(now) {
+			v["sales_last_hour"]++
+		}
+		if !d.Before(yesterday) && !d.After(sameTimeYesterday) {
+			v["sales_yesterday"]++
+		}
+	}
+	v["requests_month"] = float64(m.month.Requests)
+	v["sales_month"] = float64(m.month.Sales)
+	for k := range metricNames {
+		if _, ok := v[k]; !ok {
+			v[k] = 0
+		}
+	}
+	return Metrics{At: now, Values: v, TopLenders: top(lenders, 5), TopMerchants: top(merchants, 5)}
+}
+
+func top(counts map[string]int, n int) []Count {
+	out := make([]Count, 0, len(counts))
+	for name, c := range counts {
+		if name != "" {
+			out = append(out, Count{name, c})
+		}
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].N != out[j].N {
+			return out[i].N > out[j].N
+		}
+		return out[i].Name < out[j].Name
+	})
+	if len(out) > n {
+		out = out[:n]
+	}
+	return out
+}

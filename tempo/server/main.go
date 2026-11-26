@@ -1,0 +1,352 @@
+// tempo — el motor de tiempo de la pantalla de notificaciones (tarea #142, Paneles). Cada cierto tiempo trae de la base
+// de producción, por Redash y SÓLO LECTURA, lo que pasó (solicitudes, ventas, lo del mes) y lo guarda EN MEMORIA. Las
+// métricas y las reglas leen sólo esa memoria; cada fila nueva es un evento con su hora real, y las reglas («avisame
+// cuando Finandina haga su primera venta») avisan por Cockpit.
+//
+//	go run ./tempo/server -serve 127.0.0.1:5257   la API (y el motor), lo que levanta `make tempo`
+//	go run ./tempo/server -once                    una pasada por consola, sin avisar
+//	tempo/bin/tempo -install | -uninstall          de fondo, como LaunchAgent (`make tempo-install`)
+//	bin/tempo …                                    la consola (cli.go)
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"log"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"time"
+
+	connsql "creditop/my-tools/connectors/sql"
+	"creditop/my-tools/lib/launchagent"
+	"creditop/my-tools/lib/notice"
+)
+
+const defaultAddr = "127.0.0.1:5257"
+
+type app struct {
+	zone    *time.Location
+	mem     *Memory
+	rules   *rules
+	sources []*Source
+	notify  bool // avisar por Cockpit (no con -once)
+
+	srcMu sync.Mutex
+	src   connsql.Source
+
+	subMu sync.Mutex
+	subs  map[chan Event]bool
+
+	runMu sync.Mutex // una pasada a la vez por fuente (ver runSource)
+}
+
+// source abre la conexión a Redash la primera vez que hace falta (y de nuevo si falló: la VPN puede llegar después).
+func (a *app) source() (connsql.Source, error) {
+	a.srcMu.Lock()
+	defer a.srcMu.Unlock()
+	if a.src != nil {
+		return a.src, nil
+	}
+	cfg, _, err := connsql.LoadConfig("prod")
+	if err != nil {
+		return nil, err
+	}
+	src, err := connsql.Open(cfg)
+	if err != nil {
+		return nil, err
+	}
+	a.src = src
+	return src, nil
+}
+
+// runSource corre una fuente y anota cómo le fue.
+func (a *app) runSource(s *Source, now time.Time) {
+	a.runMu.Lock()
+	defer a.runMu.Unlock()
+	start := time.Now()
+	n, err := s.run(a, now)
+	s.mu.Lock()
+	s.LastRun, s.TookMs, s.Rows, s.Next = now, time.Since(start).Milliseconds(), n, now.Add(s.Every)
+	s.Err = ""
+	if err != nil {
+		s.Err = err.Error()
+		s.Next = now.Add(time.Minute) // con error, se reintenta en un minuto aunque su ritmo sea más lento
+	}
+	s.mu.Unlock()
+	if err != nil {
+		log.Printf("tempo: %s: %v", s.ID, err)
+	}
+}
+
+// loop: cada 5 s mira qué fuente toca. Al arrancar corren todas, en orden.
+func (a *app) loop(ctx context.Context) {
+	for _, s := range a.sources {
+		a.runSource(s, time.Now().In(a.zone))
+	}
+	a.checkMetrics()
+	t := time.NewTicker(5 * time.Second)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+			ran := false
+			for _, s := range a.sources {
+				s.mu.Lock()
+				due := !time.Now().Before(s.Next)
+				s.mu.Unlock()
+				if due {
+					a.runSource(s, time.Now().In(a.zone))
+					ran = true
+				}
+			}
+			if ran {
+				a.checkMetrics()
+			}
+		}
+	}
+}
+
+// refreshAll corre todas ya (el botón «Leer ahora» y `bin/tempo refresh`).
+func (a *app) refreshAll() {
+	for _, s := range a.sources {
+		a.runSource(s, time.Now().In(a.zone))
+	}
+	a.checkMetrics()
+}
+
+// publish: los eventos nuevos van a las reglas y a quien escucha en vivo.
+func (a *app) publish(events []Event) {
+	if len(events) == 0 {
+		return
+	}
+	for _, f := range a.rules.onEvents(events) {
+		a.announce(f)
+	}
+	a.broadcast(events)
+}
+
+func (a *app) checkMetrics() {
+	for _, f := range a.rules.onMetrics(a.mem.metrics(time.Now())) {
+		a.announce(f)
+	}
+}
+
+// announce: una regla se cumplió. Queda como evento y, si corresponde, avisa por Cockpit.
+func (a *app) announce(f fired) {
+	e := a.mem.addEvent(Event{Type: "rule.fired", At: f.At, Rule: f.Rule.ID, Text: f.Rule.Name + ": " + f.Text})
+	a.broadcast([]Event{e})
+	if !a.notify {
+		return
+	}
+	if _, err := notice.Send(notice.Notice{App: "tempo", Title: "Tempo · " + f.Rule.Name, Body: f.Text,
+		URL: "cockpit://tempo/#/rules/" + f.Rule.ID, Group: "tempo-" + f.Rule.ID, Important: true, Sound: true}); err != nil {
+		log.Printf("tempo: el aviso de %s no salió: %v", f.Rule.ID, err)
+	}
+}
+
+func (a *app) broadcast(events []Event) {
+	a.subMu.Lock()
+	defer a.subMu.Unlock()
+	for ch := range a.subs {
+		for _, e := range events {
+			select {
+			case ch <- e:
+			default: // un cliente lento pierde eventos antes que frenar al motor
+			}
+		}
+	}
+}
+
+// State: todo lo que la interfaz y la consola necesitan, en una sola respuesta.
+type State struct {
+	Now         time.Time         `json:"now"`
+	Memory      MemoryInfo        `json:"memory"`
+	Sources     []SourceView      `json:"sources"`
+	Metrics     Metrics           `json:"metrics"`
+	Rules       []Rule            `json:"rules"`
+	Events      []Event           `json:"events"`
+	Kinds       map[string]string `json:"kinds"`
+	MetricNames map[string]string `json:"metricNames"`
+}
+
+func (a *app) state(n int) State {
+	views := make([]SourceView, 0, len(a.sources))
+	for _, s := range a.sources {
+		views = append(views, s.view())
+	}
+	return State{Now: time.Now().In(a.zone), Memory: a.mem.info(), Sources: views, Metrics: a.mem.metrics(time.Now()),
+		Rules: a.rules.all(), Events: a.mem.recentEvents(n, ""), Kinds: ruleKinds, MetricNames: metricNames}
+}
+
+func writeJSON(w http.ResponseWriter, code int, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(code)
+	_ = json.NewEncoder(w).Encode(v)
+}
+
+func fail(w http.ResponseWriter, code int, err error) {
+	writeJSON(w, code, map[string]string{"error": err.Error()})
+}
+
+func (a *app) routes() *http.ServeMux {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /api/state", func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, http.StatusOK, a.state(atoiOr(r.URL.Query().Get("n"), 80)))
+	})
+	mux.HandleFunc("GET /api/metrics", func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, http.StatusOK, a.mem.metrics(time.Now()))
+	})
+	mux.HandleFunc("GET /api/events", func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, http.StatusOK, a.mem.recentEvents(atoiOr(r.URL.Query().Get("n"), 50), r.URL.Query().Get("type")))
+	})
+	mux.HandleFunc("GET /api/rules", func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, http.StatusOK, a.rules.all())
+	})
+	mux.HandleFunc("POST /api/rules", func(w http.ResponseWriter, r *http.Request) {
+		var body Rule
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8<<10)).Decode(&body); err != nil {
+			fail(w, http.StatusBadRequest, err)
+			return
+		}
+		rule, err := a.rules.add(body, time.Now().In(a.zone))
+		if err != nil {
+			fail(w, http.StatusBadRequest, err)
+			return
+		}
+		a.checkMetrics()
+		writeJSON(w, http.StatusOK, rule)
+	})
+	mux.HandleFunc("DELETE /api/rules/{id}", func(w http.ResponseWriter, r *http.Request) {
+		if err := a.rules.remove(r.PathValue("id")); err != nil {
+			fail(w, http.StatusNotFound, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+	})
+	mux.HandleFunc("POST /api/rules/{id}/enabled", func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			Enabled bool `json:"enabled"`
+		}
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<10)).Decode(&body); err != nil {
+			fail(w, http.StatusBadRequest, err)
+			return
+		}
+		rule, err := a.rules.setEnabled(r.PathValue("id"), body.Enabled)
+		if err != nil {
+			fail(w, http.StatusNotFound, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, rule)
+	})
+	mux.HandleFunc("POST /api/refresh", func(w http.ResponseWriter, r *http.Request) {
+		go a.refreshAll()
+		writeJSON(w, http.StatusAccepted, map[string]bool{"ok": true})
+	})
+	// GET /api/stream — los eventos en vivo (SSE): cada uno apenas entra a la memoria.
+	mux.HandleFunc("GET /api/stream", func(w http.ResponseWriter, r *http.Request) {
+		flusher, ok := w.(http.Flusher)
+		if !ok {
+			fail(w, http.StatusInternalServerError, errors.New("sin streaming"))
+			return
+		}
+		w.Header().Set("Content-Type", "text/event-stream")
+		w.Header().Set("Cache-Control", "no-cache")
+		ch := make(chan Event, 256)
+		a.subMu.Lock()
+		a.subs[ch] = true
+		a.subMu.Unlock()
+		defer func() { a.subMu.Lock(); delete(a.subs, ch); a.subMu.Unlock() }()
+		fmt.Fprint(w, ": tempo\n\n")
+		flusher.Flush()
+		ping := time.NewTicker(25 * time.Second)
+		defer ping.Stop()
+		for {
+			select {
+			case <-r.Context().Done():
+				return
+			case e := <-ch:
+				b, _ := json.Marshal(e)
+				fmt.Fprintf(w, "event: tempo\ndata: %s\n\n", b)
+				flusher.Flush()
+			case <-ping.C:
+				fmt.Fprint(w, ": ping\n\n")
+				flusher.Flush()
+			}
+		}
+	})
+	return mux
+}
+
+func atoiOr(s string, def int) int {
+	var n int
+	if _, err := fmt.Sscanf(s, "%d", &n); err != nil || n <= 0 {
+		return def
+	}
+	if n > maxEvents {
+		n = maxEvents
+	}
+	return n
+}
+
+func agent(root, serve string) launchagent.Agent {
+	return launchagent.Agent{Label: "com.creditop.tempo", Args: []string{"-serve", serve}, Root: root, Log: "tempo.log"}
+}
+
+func main() {
+	if len(os.Args) > 1 && !strings.HasPrefix(os.Args[1], "-") {
+		os.Exit(runCLI(os.Args[1:]))
+	}
+	serve := flag.String("serve", defaultAddr, "dónde escucha la API")
+	once := flag.Bool("once", false, "una pasada por consola, sin avisar")
+	install := flag.Bool("install", false, "dejarlo de fondo (LaunchAgent)")
+	uninstall := flag.Bool("uninstall", false, "sacarlo de fondo")
+	status := flag.Bool("status", false, "¿corre de fondo?")
+	flag.Parse()
+
+	root := os.Getenv("MY_TOOLS_ROOT")
+	if root == "" {
+		root, _ = os.Getwd()
+	}
+	exitOn := func(err error) {
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "tempo:", err)
+			os.Exit(1)
+		}
+	}
+	switch {
+	case *install:
+		exitOn(agent(root, *serve).Install())
+		return
+	case *uninstall:
+		exitOn(agent(root, *serve).Uninstall())
+		return
+	case *status:
+		fmt.Println(agent(root, *serve).Status())
+		return
+	}
+
+	zone, err := time.LoadLocation("America/Bogota")
+	exitOn(err)
+	rs, err := openRules(filepath.Join(root, "tempo", ".data"))
+	exitOn(err)
+	a := &app{zone: zone, mem: newMemory(zone, time.Now()), rules: rs, sources: sources(), notify: !*once, subs: map[chan Event]bool{}}
+
+	if *once {
+		a.refreshAll()
+		printState(a.state(15))
+		return
+	}
+	ln, err := launchagent.Listen("tempo", *serve)
+	exitOn(err)
+	go a.loop(context.Background())
+	log.Printf("tempo: escuchando en %s", *serve)
+	log.Fatal(http.Serve(ln, a.routes()))
+}

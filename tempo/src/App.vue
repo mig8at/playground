@@ -1,0 +1,327 @@
+<script setup>
+/* TEMPO: el motor de tiempo de la pantalla de notificaciones. El servidor (tempo/server) trae de producción, por Redash
+ * y sólo lectura, lo que pasa cada minuto y lo guarda en memoria; esto lo muestra:
+ *   · a la izquierda, LA MEMORIA: qué fuentes la llenan, cada cuánto y cómo les fue;
+ *   · al centro, las cifras del día (calculadas sólo con la memoria) y LOS EVENTOS EN VIVO, cada uno con su hora real;
+ *   · a la derecha, LAS REGLAS: «avisame cuando…», y cuándo se cumplieron. Avisa el servidor, por Cockpit.
+ * La ruta es `#/rules/<id>`: el aviso de una regla, al tocarlo, abre Tempo con esa regla marcada. */
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { vResize, readSize, saveSize, fitRegions, cssSize, bindThemeToggle, confirmDialog, toast } from './workbench.js'
+
+const data = ref(null)
+const apiError = ref('')
+const events = ref([])        // los más nuevos primero
+const freshSeq = ref(new Set()) // los que llegaron en vivo desde que se abrió (se resaltan un momento)
+const filter = ref('')
+const ruleId = ref('')
+
+const inCockpit = window.parent !== window
+function toCockpit(message) { if (inCockpit) window.parent.postMessage({ cockpit: true, ...message }, '*') }
+
+async function api(path, options) {
+  const res = await fetch(path, options)
+  const body = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`)
+  return body
+}
+async function load() {
+  try {
+    const s = await api('/api/state?n=300')
+    data.value = s
+    apiError.value = ''
+    // Los eventos los trae el estado al abrir; después llegan solos por el vivo. Se juntan por número.
+    const bySeq = new Map(events.value.map((e) => [e.seq, e]))
+    for (const e of s.events) bySeq.set(e.seq, e)
+    events.value = [...bySeq.values()].sort((a, b) => b.seq - a.seq).slice(0, 600)
+  } catch { apiError.value = 'No contesta la API de Tempo. ¿Está arriba?' }
+}
+
+// EL VIVO: la API empuja cada evento apenas entra a la memoria.
+let stream = null
+function listen() {
+  stream?.close()
+  stream = new EventSource('/api/stream')
+  stream.addEventListener('tempo', (msg) => {
+    const e = JSON.parse(msg.data)
+    if (events.value.some((x) => x.seq === e.seq)) return
+    events.value = [e, ...events.value].slice(0, 600)
+    freshSeq.value = new Set([...freshSeq.value, e.seq])
+    setTimeout(() => { const s = new Set(freshSeq.value); s.delete(e.seq); freshSeq.value = s }, 1500)
+    if (e.type === 'rule.fired') load()
+  })
+}
+
+function readRoute() {
+  const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean)
+  ruleId.value = parts[0] === 'rules' ? parts[1] || '' : ''
+  if (ruleId.value) nextTick(() => document.getElementById(`rule-${ruleId.value}`)?.scrollIntoView({ block: 'nearest' }))
+}
+
+// ── lo que se muestra ──
+const memory = computed(() => data.value?.memory)
+const sources = computed(() => data.value?.sources || [])
+const values = computed(() => data.value?.metrics?.values || {})
+const rules = computed(() => data.value?.rules || [])
+const kinds = computed(() => data.value?.kinds || {})
+const metricNames = computed(() => data.value?.metricNames || {})
+
+const FILTERS = [
+  { id: '', label: 'Todo' },
+  { id: 'sale', label: 'Ventas' },
+  { id: 'first_sale', label: 'Primeras ventas' },
+  { id: 'request.created', label: 'Solicitudes' },
+  { id: 'rule.fired', label: 'Reglas' },
+]
+const shownEvents = computed(() => events.value.filter((e) => !filter.value || e.type.startsWith(filter.value)).slice(0, 300))
+const MARK = { 'request.created': '·', sale: '$', 'first_sale.lender': '★', 'first_sale.merchant': '★', 'rule.fired': '!' }
+function evClass(e) {
+  return {
+    'is-sale': e.type === 'sale',
+    'is-first': e.type.startsWith('first_sale'),
+    'is-rule': e.type === 'rule.fired',
+    'is-replay': e.replay,
+    'is-new': freshSeq.value.has(e.seq),
+  }
+}
+
+const num = (n) => Number(n || 0).toLocaleString('es-CO')
+function delta(now, before) {
+  if (!before) return ''
+  const p = Math.round((100 * (now - before)) / before)
+  return `${p >= 0 ? '+' : ''}${p}% vs ayer a esta hora`
+}
+function clock(t) { return t ? new Date(t).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }) : '' }
+function short(t) { return t ? new Date(t).toLocaleString('es-CO', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }) : '' }
+const nowTick = ref(Date.now())
+function ago(t) {
+  if (!t || new Date(t).getFullYear() < 2000) return 'todavía no'
+  const s = Math.max(0, Math.round((nowTick.value - new Date(t)) / 1000))
+  if (s < 60) return `hace ${s} s`
+  if (s < 3600) return `hace ${Math.round(s / 60)} min`
+  return short(t)
+}
+
+// ── las reglas ──
+const adding = ref(false)
+const form = ref({ when: 'first_sale', lender: '', merchant: '', metric: 'sales_today', value: 200, once: true, name: '' })
+const formError = ref('')
+const needsWho = computed(() => form.value.when !== 'threshold')
+async function addRule() {
+  formError.value = ''
+  const f = form.value
+  const body = { when: f.when, name: f.name.trim(), once: f.once }
+  if (f.when === 'threshold') Object.assign(body, { metric: f.metric, value: Number(f.value) })
+  else Object.assign(body, { lender: f.lender.trim(), merchant: f.merchant.trim() })
+  try {
+    const r = await api('/api/rules', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+    adding.value = false
+    form.value = { ...form.value, lender: '', merchant: '', name: '' }
+    toast(`Regla creada: ${r.name}`)
+    await load()
+  } catch (e) { formError.value = e.message }
+}
+async function setEnabled(r, on) {
+  try { await api(`/api/rules/${r.id}/enabled`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ enabled: on }) }); await load() } catch (e) { toast(e.message) }
+}
+async function removeRule(r) {
+  if (!(await confirmDialog({ title: '¿Borrar la regla?', description: `«${r.name}» deja de avisar y se pierde lo que anotó.`, confirm: 'Borrar', destructive: true }))) return
+  try { await api(`/api/rules/${r.id}`, { method: 'DELETE' }); await load() } catch (e) { toast(e.message) }
+}
+function ruleMeta(r) {
+  const what = kinds.value[r.when] || r.when
+  if (r.when === 'threshold') return `${metricNames.value[r.metric] || r.metric} ≥ ${num(r.value)} · una vez por día`
+  return [what, r.lender && `entidad «${r.lender}»`, r.merchant && `comercio «${r.merchant}»`, r.once && 'avisa una vez'].filter(Boolean).join(' · ')
+}
+async function refresh() {
+  try { await api('/api/refresh', { method: 'POST' }); toast('Leyendo ya'); setTimeout(load, 4000) } catch (e) { toast(e.message) }
+}
+
+// ── las regiones, con el contrato de la base ──
+const viewportW = ref(window.innerWidth)
+const sidebarOpen = ref(readSize('tempo.sidebar-open', 1) !== 0)
+const sidebarW = ref(readSize('tempo.sidebar-w', 280))
+const auxOpen = ref(readSize('tempo.aux-open', 1) !== 0)
+const auxW = ref(readSize('tempo.aux-w', 340))
+const shown = computed(() => {
+  const min = cssSize('--sidebar-min', 240)
+  const [aux, sidebar] = fitRegions(viewportW.value - cssSize('--editor-min', 360), [
+    { size: auxOpen.value ? auxW.value : 0, min },
+    { size: sidebarOpen.value ? sidebarW.value : 0, min },
+  ])
+  return { sidebar, aux }
+})
+const layoutVars = computed(() => ({ '--sidebar-w': `${shown.value.sidebar}px`, '--auxiliarybar-w': `${shown.value.aux}px` }))
+const sidebarResize = {
+  label: 'Ancho de la memoria', sign: 1, defaultValue: 280,
+  min: () => cssSize('--sidebar-min', 240), max: () => viewportW.value - shown.value.aux - cssSize('--editor-min', 360),
+  get: () => shown.value.sidebar,
+  set: (v) => { if (!v) sidebarOpen.value = false; else { sidebarOpen.value = true; sidebarW.value = v } },
+  reopen: () => sidebarW.value,
+  commit: (v) => { saveSize('tempo.sidebar-open', v ? 1 : 0); if (v) saveSize('tempo.sidebar-w', sidebarW.value) },
+}
+const auxResize = {
+  label: 'Ancho de las reglas', sign: -1, defaultValue: 340,
+  min: () => cssSize('--sidebar-min', 240), max: () => viewportW.value - shown.value.sidebar - cssSize('--editor-min', 360),
+  get: () => shown.value.aux,
+  set: (v) => { if (!v) auxOpen.value = false; else { auxOpen.value = true; auxW.value = v } },
+  reopen: () => auxW.value,
+  commit: (v) => { saveSize('tempo.aux-open', v ? 1 : 0); if (v) saveSize('tempo.aux-w', auxW.value) },
+}
+function toggleSidebar() { sidebarOpen.value = !shown.value.sidebar; saveSize('tempo.sidebar-open', sidebarOpen.value ? 1 : 0) }
+function toggleAux() { auxOpen.value = !shown.value.aux; saveSize('tempo.aux-open', auxOpen.value ? 1 : 0) }
+const onWindowResize = () => { viewportW.value = window.innerWidth }
+
+// El estado (cifras, fuentes, reglas) se relee cada 15 s; los eventos llegan solos por el vivo.
+let timer = null
+let tick = null
+const onVisibility = () => { if (!document.hidden) load() }
+const themeToggle = ref(null)
+let themeBinding = null
+onMounted(() => {
+  window.addEventListener('resize', onWindowResize)
+  window.addEventListener('hashchange', readRoute)
+  document.addEventListener('visibilitychange', onVisibility)
+  if (themeToggle.value) themeBinding = bindThemeToggle(themeToggle.value)
+  readRoute()
+  load().then(readRoute)
+  listen()
+  timer = setInterval(() => { if (!document.hidden) load() }, 15_000)
+  tick = setInterval(() => { nowTick.value = Date.now() }, 1000)
+  toCockpit({ type: 'badge', count: 0 })
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', onWindowResize)
+  window.removeEventListener('hashchange', readRoute)
+  document.removeEventListener('visibilitychange', onVisibility)
+  clearInterval(timer); clearInterval(tick)
+  stream?.close()
+  themeBinding?.destroy?.()
+})
+</script>
+
+<template>
+  <div class="workbench" :style="layoutVars">
+    <aside v-show="shown.sidebar" class="sidebar" aria-label="La memoria">
+      <div class="rsz rsz-edge-right" v-resize="sidebarResize"></div>
+      <div class="region-head"><span>Memoria</span></div>
+      <div class="region-body">
+        <div v-if="memory" class="mem-facts">
+          <span><b>{{ num(memory.requests) }}</b> solicitudes desde el {{ short(memory.windowStart) }}</span>
+          <span><b>{{ num(memory.lenders) }}</b> entidades y <b>{{ num(memory.allieds) }}</b> comercios con nombre</span>
+          <span>Ya habían vendido <b>{{ num(memory.soldLenders) }}</b> entidades y <b>{{ num(memory.soldAllieds) }}</b> comercios</span>
+          <span>Lo más nuevo visto: <b>{{ clock(memory.watermark) }}</b></span>
+        </div>
+        <div v-for="s in sources" :key="s.id" class="src">
+          <div class="src-top"><span class="src-title">{{ s.title }}</span><span class="src-every">cada {{ s.every }}</span></div>
+          <span v-if="s.error" class="src-state is-bad" :title="s.error">✗ {{ s.error }}</span>
+          <span v-else class="src-state">{{ ago(s.lastRun) }} · {{ num(s.rows) }} filas en {{ (s.tookMs / 1000).toFixed(1) }} s</span>
+        </div>
+        <p class="hint" style="padding: var(--space-3)">Todo sale de producción por Redash, sólo lectura. Las cifras y las reglas leen únicamente esta memoria.</p>
+      </div>
+    </aside>
+
+    <main class="editor">
+      <div class="region-head">
+        <span class="head-title">En vivo</span>
+        <div class="region-actions">
+          <div class="toggle-group" role="group" aria-label="Qué eventos mostrar">
+            <button v-for="f in FILTERS" :key="f.id" type="button" class="btn btn-ghost btn-xs" :aria-pressed="filter === f.id" @click="filter = f.id">{{ f.label }}</button>
+          </div>
+        </div>
+      </div>
+      <div class="region-body">
+        <div v-if="apiError && !data" class="alert alert-destructive" role="alert" style="margin: var(--space-3)"><span class="ui-icon alert-icon" data-icon="alert" aria-hidden="true"></span><div class="alert-desc"><p>{{ apiError }}</p></div></div>
+        <template v-if="data">
+          <div class="figures">
+            <div class="figure"><span class="figure-label">Solicitudes hoy</span><span class="figure-value">{{ num(values.requests_today) }}</span><span class="figure-note">{{ delta(values.requests_today, values.requests_yesterday) }}</span></div>
+            <div class="figure"><span class="figure-label">Ventas hoy</span><span class="figure-value">{{ num(values.sales_today) }}</span><span class="figure-note">{{ delta(values.sales_today, values.sales_yesterday) }}</span></div>
+            <div class="figure"><span class="figure-label">Última hora</span><span class="figure-value">{{ num(values.sales_last_hour) }}</span><span class="figure-note">ventas · {{ num(values.requests_last_hour) }} solicitudes</span></div>
+            <div class="figure"><span class="figure-label">Ventas del mes</span><span class="figure-value">{{ num(values.sales_month) }}</span><span class="figure-note">{{ num(values.requests_month) }} solicitudes</span></div>
+          </div>
+          <div class="tops">
+            <div><h4>Entidades hoy</h4><ol><li v-for="c in data.metrics.topLenders" :key="c.name"><span>{{ c.name }}</span><b>{{ c.n }}</b></li></ol></div>
+            <div><h4>Comercios hoy</h4><ol><li v-for="c in data.metrics.topMerchants" :key="c.name"><span>{{ c.name }}</span><b>{{ c.n }}</b></li></ol></div>
+          </div>
+          <ol class="feed" aria-live="polite">
+            <li v-for="e in shownEvents" :key="e.seq" class="ev" :class="evClass(e)" :title="e.replay ? 'De la carga inicial: no avisa' : ''">
+              <time class="ev-time">{{ clock(e.at) }}</time>
+              <span class="ev-mark" aria-hidden="true">{{ MARK[e.type] || '-' }}</span>
+              <span class="ev-text">{{ e.text }}</span>
+            </li>
+          </ol>
+          <p v-if="!shownEvents.length" class="none">Todavía no hay eventos de este tipo.</p>
+        </template>
+      </div>
+    </main>
+
+    <aside v-show="shown.aux" class="auxiliarybar" aria-label="Las reglas">
+      <div class="rsz rsz-edge-left" v-resize="auxResize"></div>
+      <div class="region-head">
+        <span>Reglas</span>
+        <button type="button" class="region-action" :aria-pressed="adding" title="Nueva regla" aria-label="Nueva regla" @click="adding = !adding">
+          <span class="ui-icon" data-icon="plus" aria-hidden="true"></span>
+        </button>
+      </div>
+      <div class="region-body">
+        <form v-if="adding" class="rule-form" @submit.prevent="addRule">
+          <label>Avisar cuando
+            <select v-model="form.when" class="input input-sm">
+              <option v-for="(label, id) in kinds" :key="id" :value="id">{{ label }}</option>
+            </select>
+          </label>
+          <template v-if="needsWho">
+            <label>Entidad (parte del nombre)<input v-model="form.lender" class="input input-sm" placeholder="Finandina" /></label>
+            <label>Comercio (parte del nombre)<input v-model="form.merchant" class="input input-sm" placeholder="Pullman" /></label>
+            <p class="hint">Sin entidad ni comercio, vale para cualquiera.</p>
+          </template>
+          <template v-else>
+            <label>Métrica
+              <select v-model="form.metric" class="input input-sm">
+                <option v-for="(label, id) in metricNames" :key="id" :value="id">{{ label }}</option>
+              </select>
+            </label>
+            <label>Avisar al llegar a<input v-model="form.value" class="input input-sm" type="number" min="1" /></label>
+          </template>
+          <label>Nombre (opcional)<input v-model="form.name" class="input input-sm" placeholder="Se lo pone solo" /></label>
+          <span v-if="needsWho" class="inline"><button type="button" role="switch" class="switch switch-sm" :aria-checked="form.once" @click="form.once = !form.once"></button>Avisar una sola vez y apagarse</span>
+          <p v-if="formError" class="hint warn-text">{{ formError }}</p>
+          <button type="submit" class="btn btn-sm">Crear regla</button>
+        </form>
+        <div v-for="r in rules" :id="`rule-${r.id}`" :key="r.id" class="rule" :class="{ on: r.id === ruleId, 'is-off': !r.enabled }">
+          <div class="rule-top">
+            <span class="rule-name">{{ r.name }}</span>
+            <button type="button" role="switch" class="switch switch-sm" :aria-checked="r.enabled" :title="r.enabled ? 'Apagar' : 'Prender'" @click="setEnabled(r, !r.enabled)"></button>
+            <button type="button" class="region-action" title="Borrar la regla" aria-label="Borrar la regla" @click="removeRule(r)"><span class="ui-icon" data-icon="trash" aria-hidden="true"></span></button>
+          </div>
+          <span class="rule-meta">{{ ruleMeta(r) }}</span>
+          <ul v-if="r.fired?.length" class="rule-fired">
+            <li v-for="(f, i) in [...r.fired].reverse().slice(0, 5)" :key="i"><time>{{ short(f.at) }}</time><span>{{ f.text }}</span></li>
+          </ul>
+          <span v-else class="rule-meta">Todavía no se cumplió.</span>
+        </div>
+        <div v-if="data && !rules.length && !adding" class="empty">
+          <div class="empty-head">
+            <div class="empty-title">Sin reglas</div>
+            <div class="empty-desc">Una regla avisa por Cockpit cuando pasa algo: la primera venta de una entidad, cada venta de un comercio o una cifra que llega a un valor.</div>
+          </div>
+          <button type="button" class="btn btn-sm" @click="adding = true">Nueva regla</button>
+        </div>
+      </div>
+    </aside>
+
+    <footer class="statusbar">
+      <span v-if="memory">Producción · lo más nuevo visto {{ clock(memory.watermark) }} · lee cada minuto</span>
+      <span v-else>{{ apiError || 'cargando la memoria…' }}</span>
+      <button type="button" class="statusbar-item" title="Que lea ya, sin esperar su turno" @click="refresh">Leer ahora</button>
+      <div class="layout-controls" role="group" aria-label="Tema y regiones visibles">
+        <button ref="themeToggle" type="button" class="region-action theme-toggle"><span class="ui-icon" aria-hidden="true"></span></button>
+        <button type="button" class="region-action" :aria-pressed="!!shown.sidebar" title="Mostrar u ocultar la memoria" aria-label="Mostrar u ocultar la memoria" @click="toggleSidebar">
+          <span class="ui-icon" data-icon="sidebar" aria-hidden="true"></span>
+        </button>
+        <button type="button" class="region-action" :aria-pressed="!!shown.aux" title="Mostrar u ocultar las reglas" aria-label="Mostrar u ocultar las reglas" @click="toggleAux">
+          <span class="ui-icon" data-icon="detail" aria-hidden="true"></span>
+        </button>
+      </div>
+    </footer>
+  </div>
+</template>

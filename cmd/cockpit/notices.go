@@ -24,7 +24,7 @@ import (
 
 // noticeApps: las herramientas que avisan, con su nombre en Cockpit. Es la lista de la sección «Avisos».
 var noticeApps = []struct{ ID, Name string }{
-	{"sentinel", "Sentinel"}, {"correo", "Correo"}, {"chat", "Chat"}, {"knowledge", "Knowledge"},
+	{"sentinel", "Sentinel"}, {"correo", "Correo"}, {"tempo", "Tempo"}, {"chat", "Chat"}, {"knowledge", "Knowledge"},
 	{"wally", "Wally"}, {"tablero", "Tablero (la daily)"}, {"cockpit", "Cockpit (la sesión)"},
 }
 

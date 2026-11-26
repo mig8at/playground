@@ -1,0 +1,176 @@
+package main
+
+import (
+	"encoding/json"
+	"testing"
+	"time"
+)
+
+func bogota(t *testing.T) *time.Location {
+	z, err := time.LoadLocation("America/Bogota")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return z
+}
+
+func at(z *time.Location, hhmm string) time.Time {
+	t, _ := time.ParseInLocation("2006-01-02 15:04", "2026-11-26 "+hhmm, z)
+	return t
+}
+
+func ptr(t time.Time) *time.Time { return &t }
+
+func types(ev []Event) []string {
+	out := []string{}
+	for _, e := range ev {
+		out = append(out, e.Type)
+	}
+	return out
+}
+
+// La consulta se solapa con la anterior: la misma fila dos veces no da dos eventos, y la venta de una solicitud ya
+// vista sale una sola vez, cuando aparece su disbursed_at.
+func TestIngestDedupesAndEmitsSaleOnce(t *testing.T) {
+	z := bogota(t)
+	now := at(z, "18:00")
+	m := newMemory(z, now)
+	m.markSold([]int64{7}, []int64{9})
+	first := m.ingest([]Request{{ID: 1, CreatedAt: at(z, "17:50"), LenderID: 7, AlliedID: 9}}, now)
+	if got := types(first); len(got) != 1 || got[0] != "request.created" || !first[0].Replay {
+		t.Fatalf("primera carga: %v (replay=%v)", got, first[0].Replay)
+	}
+	again := m.ingest([]Request{{ID: 1, CreatedAt: at(z, "17:50"), LenderID: 7, AlliedID: 9}}, now)
+	if len(again) != 0 {
+		t.Fatalf("la fila repetida generó %v", types(again))
+	}
+	sold := m.ingest([]Request{{ID: 1, CreatedAt: at(z, "17:50"), DisbursedAt: ptr(at(z, "17:58")), LenderID: 7, AlliedID: 9}}, now)
+	if got := types(sold); len(got) != 1 || got[0] != "sale" || sold[0].Replay {
+		t.Fatalf("la venta: %v", got)
+	}
+	if again := m.ingest([]Request{{ID: 1, CreatedAt: at(z, "17:50"), DisbursedAt: ptr(at(z, "17:58")), LenderID: 7, AlliedID: 9}}, now); len(again) != 0 {
+		t.Fatalf("la venta repetida generó %v", types(again))
+	}
+}
+
+// Una entidad que ya había vendido antes de la ventana no tiene «primera venta»; una que nunca vendió, sí, y una sola vez.
+func TestFirstSaleOnlyForNewSellers(t *testing.T) {
+	z := bogota(t)
+	now := at(z, "18:00")
+	m := newMemory(z, now)
+	m.setNames(map[int64]string{7: "Addi", 8: "Finandina"}, map[int64]string{9: "Sonría"})
+	m.markSold([]int64{7}, []int64{9})
+	m.ingest(nil, now) // la primera carga (vacía) ya pasó: lo que sigue es en vivo
+	ev := m.ingest([]Request{
+		{ID: 1, CreatedAt: at(z, "17:00"), DisbursedAt: ptr(at(z, "17:30")), LenderID: 7, AlliedID: 9},
+		{ID: 2, CreatedAt: at(z, "17:10"), DisbursedAt: ptr(at(z, "17:40")), LenderID: 8, AlliedID: 9},
+		{ID: 3, CreatedAt: at(z, "17:20"), DisbursedAt: ptr(at(z, "17:50")), LenderID: 8, AlliedID: 9},
+	}, now)
+	firsts := 0
+	for _, e := range ev {
+		if e.Type == "first_sale.lender" {
+			firsts++
+			if e.Lender != "Finandina" || e.RequestID != 2 {
+				t.Fatalf("primera venta equivocada: %+v", e)
+			}
+		}
+		if e.Type == "first_sale.merchant" {
+			t.Fatalf("Sonría ya vendía: %+v", e)
+		}
+	}
+	if firsts != 1 {
+		t.Fatalf("primeras ventas de entidad: %d, quería 1 (%v)", firsts, types(ev))
+	}
+	// en orden de hora real
+	for i := 1; i < len(ev); i++ {
+		if ev[i].At.Before(ev[i-1].At) {
+			t.Fatalf("eventos fuera de orden: %v", ev)
+		}
+	}
+}
+
+func TestMetricsReadOnlyMemory(t *testing.T) {
+	z := bogota(t)
+	now := at(z, "18:00")
+	m := newMemory(z, now)
+	m.markSold([]int64{7}, nil)
+	m.ingest([]Request{
+		{ID: 1, CreatedAt: at(z, "17:30"), DisbursedAt: ptr(at(z, "17:45")), LenderID: 7},
+		{ID: 2, CreatedAt: at(z, "09:00")},
+		{ID: 3, CreatedAt: at(z, "09:00").AddDate(0, 0, -1), DisbursedAt: ptr(at(z, "10:00").AddDate(0, 0, -1)), LenderID: 7},
+	}, now)
+	v := m.metrics(now).Values
+	if v["requests_today"] != 2 || v["sales_today"] != 1 || v["requests_last_hour"] != 1 || v["sales_yesterday"] != 1 {
+		t.Fatalf("métricas: %v", v)
+	}
+}
+
+func TestRulesMatchAndOnce(t *testing.T) {
+	rs, err := openRules(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now()
+	r, err := rs.add(Rule{When: "first-sale", Lender: "finandina", Once: true}, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.Name != "Primera venta de finandina" {
+		t.Fatalf("nombre: %q", r.Name)
+	}
+	ev := []Event{
+		{Type: "first_sale.lender", Lender: "Addi", Replay: false},
+		{Type: "first_sale.lender", Lender: "Finandina", Replay: true}, // de la carga inicial: no avisa
+		{Type: "first_sale.lender", Lender: "Banco Finandina"},
+		{Type: "first_sale.lender", Lender: "Finandina"}, // ya se apagó (once)
+	}
+	got := rs.onEvents(ev)
+	if len(got) != 1 || got[0].Rule.Lender != "finandina" {
+		t.Fatalf("se cumplió %d veces, quería 1", len(got))
+	}
+	if rs.all()[0].Enabled {
+		t.Fatal("una regla de una vez sigue prendida")
+	}
+	// sobrevive a reabrir
+	again, _ := openRules(rs.path[:len(rs.path)-len("/rules.json")])
+	if n := len(again.all()); n != 1 || len(again.all()[0].Fired) != 1 {
+		t.Fatalf("no se guardó: %d reglas", n)
+	}
+}
+
+func TestThresholdOncePerDay(t *testing.T) {
+	rs, _ := openRules(t.TempDir())
+	if _, err := rs.add(Rule{When: "threshold", Metric: "sales_today", Value: 200}, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	day := time.Date(2026, 11, 26, 18, 0, 0, 0, time.UTC)
+	if got := rs.onMetrics(Metrics{At: day, Values: map[string]float64{"sales_today": 150}}); len(got) != 0 {
+		t.Fatal("avisó antes de llegar")
+	}
+	if got := rs.onMetrics(Metrics{At: day, Values: map[string]float64{"sales_today": 201}}); len(got) != 1 {
+		t.Fatal("no avisó al llegar")
+	}
+	if got := rs.onMetrics(Metrics{At: day.Add(time.Hour), Values: map[string]float64{"sales_today": 230}}); len(got) != 0 {
+		t.Fatal("avisó dos veces el mismo día")
+	}
+	if got := rs.onMetrics(Metrics{At: day.AddDate(0, 0, 1), Values: map[string]float64{"sales_today": 205}}); len(got) != 1 {
+		t.Fatal("al otro día no volvió a avisar")
+	}
+	if _, err := rs.add(Rule{When: "threshold", Metric: "nada", Value: 1}, time.Now()); err == nil {
+		t.Fatal("aceptó una métrica que no existe")
+	}
+}
+
+func TestParseRedashValues(t *testing.T) {
+	z := bogota(t)
+	tm, ok := parseTime("2026-11-26T18:00:46", z)
+	if !ok || tm.Hour() != 18 || tm.Location() != z {
+		t.Fatalf("hora: %v %v", tm, ok)
+	}
+	if _, ok := parseTime(nil, z); ok {
+		t.Fatal("nil no es una hora")
+	}
+	if toInt(json.Number("174")) != 174 || toInt(float64(3)) != 3 || toInt("12.0") != 12 {
+		t.Fatal("números de Redash")
+	}
+}

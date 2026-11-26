@@ -1,0 +1,71 @@
+/* EL VOCABULARIO VISUAL DE TEMPO.
+ *
+ * Las mismas capas que las demás herramientas, en el mismo orden: Tailwind (utilidades, sin preflight), el tema
+ * compartido —que se REEMPLAZA entero— y la base (`workbench.css`). Abajo, lo único que significa algo sólo acá: las
+ * cifras del día, el evento en vivo y la regla.
+ */
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "./theme.css";
+@import "./workbench.css";
+
+/* El contrato de la base: la página ocupa la ventana y no scrollea; scrollea cada región. */
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--background); color: var(--foreground);
+  font-family: var(--font-sans); font-size: var(--text-base) }
+#app { height: 100% }
+
+/* LA MEMORIA: cada fuente en dos líneas (qué y cada cuánto; cuándo leyó y cómo le fue). */
+.mem-facts { display: grid; gap: 2px; padding: var(--space-2) var(--space-3) var(--space-3); font-size: var(--text-sm); color: var(--fg-2) }
+.mem-facts b { color: var(--foreground); font-weight: 600; font-variant-numeric: tabular-nums }
+.src { display: grid; gap: 2px; padding: var(--space-2) var(--space-3); border-top: 1px solid var(--border) }
+.src-top { display: flex; gap: var(--space-2); align-items: baseline }
+.src-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.src-every { flex: none; font-size: var(--text-xs); color: var(--fg-3) }
+.src-state { font-size: var(--text-xs); color: var(--fg-3); font-variant-numeric: tabular-nums }
+.src-state.is-bad { color: var(--status-bad) }
+
+/* LAS CIFRAS DEL DÍA: arriba del vivo, calculadas sólo con la memoria. */
+.figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--space-2); padding: var(--space-3) }
+.figure { display: grid; gap: 2px; padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--card, var(--background)) }
+.figure-label { font-size: var(--text-xs); color: var(--fg-3); text-transform: uppercase; letter-spacing: .06em }
+.figure-value { font-size: 24px; font-weight: 600; letter-spacing: -.01em; font-variant-numeric: tabular-nums }
+.figure-note { font-size: var(--text-xs); color: var(--fg-3); font-variant-numeric: tabular-nums }
+.tops { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); padding: 0 var(--space-3) var(--space-3); font-size: var(--text-sm) }
+.tops h4 { margin: 0 0 var(--space-1); font-size: var(--text-xs); font-weight: 600; color: var(--fg-3); text-transform: uppercase; letter-spacing: .06em }
+.tops li { display: flex; justify-content: space-between; gap: var(--space-2); padding: 2px 0 }
+.tops ol { margin: 0; padding: 0; list-style: none }
+.tops span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.tops b { font-variant-numeric: tabular-nums; font-weight: 600 }
+
+/* EL VIVO: un evento por línea, con su hora real en la base. Lo de la carga inicial, apagado. */
+.feed { margin: 0; padding: 0 var(--space-2) var(--space-3); list-style: none }
+.ev { display: grid; grid-template-columns: 64px 18px 1fr; align-items: baseline; gap: var(--space-2); padding: 5px var(--space-2);
+  border-radius: var(--radius-sm) }
+.ev-time { font-size: var(--text-xs); color: var(--fg-3); font-variant-numeric: tabular-nums }
+.ev-mark { text-align: center; color: var(--fg-3) }
+.ev-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.ev.is-sale .ev-mark { color: var(--status-ok) }
+.ev.is-first { background: color-mix(in oklab, var(--status-ok) 12%, transparent) }
+.ev.is-first .ev-mark, .ev.is-first .ev-text { color: var(--status-ok); font-weight: 600 }
+.ev.is-rule { background: color-mix(in oklab, var(--primary) 14%, transparent) }
+.ev.is-rule .ev-mark, .ev.is-rule .ev-text { color: var(--primary-ink); font-weight: 600 }
+.ev.is-replay { opacity: .55 }
+.ev.is-new { animation: ev-in .8s ease-out }
+@keyframes ev-in { from { background: color-mix(in oklab, var(--primary) 25%, transparent) } }
+@media (prefers-reduced-motion: reduce) { .ev.is-new { animation: none } }
+
+/* LAS REGLAS */
+.rule { display: grid; gap: 4px; padding: var(--space-3); border-top: 1px solid var(--border) }
+.rule.on { box-shadow: inset 2px 0 0 var(--primary); background: var(--hover) }
+.rule-top { display: flex; align-items: center; gap: var(--space-2) }
+.rule-name { flex: 1; min-width: 0; font-weight: 600 }
+.rule.is-off .rule-name { color: var(--fg-3); font-weight: 400 }
+.rule-meta { font-size: var(--text-xs); color: var(--fg-3) }
+.rule-fired { margin: 2px 0 0; padding: 0; list-style: none; font-size: var(--text-xs); color: var(--fg-2) }
+.rule-fired li { display: flex; gap: var(--space-2) } .rule-fired time { flex: none; color: var(--fg-3); font-variant-numeric: tabular-nums }
+.rule-form { display: grid; gap: var(--space-2); padding: var(--space-3); border-bottom: 1px solid var(--border) }
+.rule-form label { display: grid; gap: 4px; font-size: var(--text-xs); color: var(--fg-2) }
+.rule-form .inline { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); color: var(--foreground) }
+.hint { margin: 0; font-size: var(--text-xs); color: var(--fg-3); line-height: 1.5 }
+.warn-text { color: var(--status-bad) }
+.none { padding: var(--space-3); color: var(--fg-3); font-size: var(--text-sm) }

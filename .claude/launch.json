@@ -432,6 +432,17 @@
       "cwd": "flow",
       "port": 5252,
       "autoPort": false
+    },
+    {
+      "name": "tempo",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
+      "cwd": "tempo",
+      "port": 5256,
+      "autoPort": false
     }
   ]
 }

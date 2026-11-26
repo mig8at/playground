@@ -348,7 +348,7 @@ style-theme: ## @dia cambia el tema de LAS CUATRO UIs de un saque: pegás un exp
 # `pulso` y no `tablero-pulso` por dos razones: es un nombre propio más (como `panel`, que tampoco es
 # una carpeta), y los nombres de 23 caracteres desalinean la ayuda de `make`.
 .PHONY: sentinel-install sentinel-status sentinel-uninstall chat-install chat-status chat-uninstall
-.PHONY: models point news vault sabueso wally correo correo-install correo-status correo-uninstall knowledge-flow knowledge-flow-install knowledge-flow-status knowledge-flow-uninstall wally-install wally-status wally-uninstall jarvis-install jarvis-status jarvis-uninstall
+.PHONY: models point news vault sabueso wally correo correo-install correo-status correo-uninstall tempo tempo-install tempo-status tempo-uninstall knowledge-flow knowledge-flow-install knowledge-flow-status knowledge-flow-uninstall wally-install wally-status wally-uninstall jarvis-install jarvis-status jarvis-uninstall
 .PHONY: pulse pulse-install pulse-status pulse-uninstall
 pulse: ## @dia mi jornada REAL: cuándo toqué los repos de la compañía, en tramos de 5'. DAYS=7
 	@cd tablero/server && go run ./cmd/pulse report -days $(or $(DAYS),7)
@@ -478,6 +478,18 @@ correo-status: ## @dia ¿Correo corre de fondo?
 
 correo-uninstall: ## @dia saca Correo de fondo (lo guardado se queda)
 	@go run ./correo/server -uninstall
+
+tempo: ## @dia abre Tempo (:5256 · API :5257): el motor de tiempo de la pantalla de notificaciones (tarea #142). Trae de producción por Redash, SÓLO LECTURA, las solicitudes y ventas cada minuto (y lo del mes cada 10), las guarda EN MEMORIA y avisa por Cockpit cuando se cumple una regla («la primera venta de Finandina»). ONCE=1 hace una pasada por consola y sale. La consola: bin/tempo
+	@$(if $(ONCE),go run ./tempo/server -once,cd tempo && npm run dev)
+
+tempo-install: ## @dia deja Tempo DE FONDO (LaunchAgent: lee y avisa aunque Cockpit esté cerrado). Volvé a correrlo después de cambiar su servidor
+	@mkdir -p tempo/bin && go build -o tempo/bin/tempo ./tempo/server && bin/sign tempo/bin/tempo com.creditop.my-tools.tempo && tempo/bin/tempo -install
+
+tempo-status: ## @dia ¿Tempo corre de fondo?
+	@go run ./tempo/server -status
+
+tempo-uninstall: ## @dia saca Tempo de fondo (las reglas se quedan)
+	@go run ./tempo/server -uninstall
 
 ui-shot: ## @dia ¿cómo se VE esta interfaz? una captura de una app de my-tools en un Chromium sin ventana, más los errores de consola y los pedidos fallidos (lo que el navegador de la sesión no muestra con el pane oculto). APP=<tablero|harness|chat|jarvis|designer|ecommerce> [ROUTE='#/…' o '/…'] [CLICK='selector;;otro'] [WAIT_FOR=selector] [SELECTOR=sólo ese elemento] [WIDTH=1440] [HEIGHT=900] [THEME=dark|light] [PALETTE=nord|catppuccin|vintage|monokaipro|ristretto] [FULL=1] [OUT=archivo.png] · URL=http://… otra página · COCKPIT=1 la ventana de Cockpit tal como la ve Miguel. No levanta servidores
 	@node tools/ui-shot/main.mjs

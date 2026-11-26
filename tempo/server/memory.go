@@ -1,0 +1,312 @@
+package main
+
+// LA MEMORIA: lo que Tempo trae de la base cada cierto tiempo y guarda acá, en el proceso. Todo lo demás (las métricas,
+// las reglas, la interfaz) lee SÓLO de esta memoria: nadie más le pregunta a la base.
+//
+// Cada fila nueva que entra a la memoria se vuelve un EVENTO interno con su hora real (la de la base, no la de la
+// consulta): una solicitud creada, una venta, la primera venta de una entidad o de un comercio. Las reglas escuchan
+// esos eventos.
+
+import (
+	"encoding/json"
+	"fmt"
+	"sort"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+)
+
+// Request es una solicitud (`user_requests`) con lo mínimo para contar y nombrar: nada de la persona.
+type Request struct {
+	ID          int64      `json:"id"`
+	CreatedAt   time.Time  `json:"createdAt"`
+	DisbursedAt *time.Time `json:"disbursedAt,omitempty"`
+	Status      int        `json:"status"`
+	LenderID    int64      `json:"lenderId"`
+	AlliedID    int64      `json:"alliedId"`
+}
+
+// Event es algo que pasó, con la hora en que pasó en la base.
+type Event struct {
+	Seq       int64     `json:"seq"`
+	Type      string    `json:"type"` // request.created · sale · first_sale.lender · first_sale.merchant · rule.fired
+	At        time.Time `json:"at"`
+	RequestID int64     `json:"requestId,omitempty"`
+	Lender    string    `json:"lender,omitempty"`
+	Merchant  string    `json:"merchant,omitempty"`
+	Rule      string    `json:"rule,omitempty"`
+	Text      string    `json:"text"`
+	// Replay: salió al cargar lo que ya había cuando arrancó Tempo. Se lista, pero no avisa.
+	Replay bool `json:"replay,omitempty"`
+}
+
+const maxEvents = 2000
+
+// Memory es la memoria de Tempo. Un solo candado: escribe sólo el motor, cada minuto; leen todos.
+type Memory struct {
+	mu          sync.RWMutex
+	zone        *time.Location
+	windowStart time.Time // desde dónde se guardan solicitudes (00:00 de ayer, en Bogotá)
+	watermark   time.Time // la hora más nueva vista en la base
+	loaded      bool      // ya entró la primera carga (lo de antes es «replay»)
+
+	requests    map[int64]*Request
+	lenders     map[int64]string
+	allieds     map[int64]string
+	soldLenders map[int64]bool // ya tenían una venta antes de la ventana, o se vio una
+	soldAllieds map[int64]bool
+	month       MonthCount
+
+	events []Event
+	seq    int64
+}
+
+// MonthCount: lo del mes, que no cabe en la ventana; lo recalcula su fuente cada 10 minutos.
+type MonthCount struct {
+	Requests int       `json:"requests"`
+	Sales    int       `json:"sales"`
+	At       time.Time `json:"at"`
+}
+
+func newMemory(zone *time.Location, now time.Time) *Memory {
+	m := &Memory{zone: zone, requests: map[int64]*Request{}, lenders: map[int64]string{}, allieds: map[int64]string{},
+		soldLenders: map[int64]bool{}, soldAllieds: map[int64]bool{}}
+	m.windowStart = startOfDay(now.In(zone)).AddDate(0, 0, -1)
+	return m
+}
+
+func startOfDay(t time.Time) time.Time {
+	y, mo, d := t.Date()
+	return time.Date(y, mo, d, 0, 0, 0, 0, t.Location())
+}
+
+func (m *Memory) lenderName(id int64) string {
+	if n := m.lenders[id]; n != "" {
+		return n
+	}
+	if id == 0 {
+		return ""
+	}
+	return fmt.Sprintf("entidad %d", id)
+}
+
+func (m *Memory) alliedName(id int64) string {
+	if n := m.allieds[id]; n != "" {
+		return n
+	}
+	if id == 0 {
+		return ""
+	}
+	return fmt.Sprintf("comercio %d", id)
+}
+
+// setNames reemplaza los nombres de entidades y comercios.
+func (m *Memory) setNames(lenders, allieds map[int64]string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if len(lenders) > 0 {
+		m.lenders = lenders
+	}
+	if len(allieds) > 0 {
+		m.allieds = allieds
+	}
+}
+
+// markSold suma a los que ya vendieron antes de la ventana (nunca saca: una venta no se des-hace para esto).
+func (m *Memory) markSold(lenders, allieds []int64) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for _, id := range lenders {
+		m.soldLenders[id] = true
+	}
+	for _, id := range allieds {
+		m.soldAllieds[id] = true
+	}
+}
+
+func (m *Memory) setMonth(c MonthCount) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.month = c
+}
+
+// ingest mete en la memoria las filas de la consulta de solicitudes y devuelve los eventos nuevos, en orden de hora.
+// Las filas repetidas (la consulta se solapa con la anterior) no generan nada.
+func (m *Memory) ingest(rows []Request, now time.Time) []Event {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	replay := !m.loaded
+	var out []Event
+	for _, r := range rows {
+		r := r
+		old, seen := m.requests[r.ID]
+		if !seen {
+			m.requests[r.ID] = &r
+			if !r.CreatedAt.Before(m.windowStart) {
+				out = append(out, Event{Type: "request.created", At: r.CreatedAt, RequestID: r.ID,
+					Lender: m.lenderName(r.LenderID), Merchant: m.alliedName(r.AlliedID), Replay: replay,
+					Text: joinNonEmpty(" · ", "Entró una solicitud", m.alliedName(r.AlliedID))})
+			}
+		} else {
+			// Lo que cambia de una solicitud: su estado, su entidad elegida y, una sola vez, su venta.
+			old.Status, old.LenderID, old.AlliedID = r.Status, r.LenderID, r.AlliedID
+		}
+		target := m.requests[r.ID]
+		if r.DisbursedAt != nil && (!seen || old.DisbursedAt == nil) {
+			at := *r.DisbursedAt
+			target.DisbursedAt = &at
+			out = append(out, m.saleEvents(target, replay)...)
+		}
+		for _, t := range []time.Time{r.CreatedAt, deref(r.DisbursedAt)} {
+			if t.After(m.watermark) && !t.After(now.In(m.zone).Add(time.Minute)) {
+				m.watermark = t
+			}
+		}
+	}
+	m.loaded = true
+	sort.SliceStable(out, func(i, j int) bool { return out[i].At.Before(out[j].At) })
+	for i := range out {
+		m.seq++
+		out[i].Seq = m.seq
+	}
+	m.events = append(m.events, out...)
+	if len(m.events) > maxEvents {
+		m.events = append([]Event(nil), m.events[len(m.events)-maxEvents:]...)
+	}
+	m.prune(now)
+	return out
+}
+
+// saleEvents: la venta y, si es la primera de esa entidad o de ese comercio, también eso.
+func (m *Memory) saleEvents(r *Request, replay bool) []Event {
+	lender, merchant := m.lenderName(r.LenderID), m.alliedName(r.AlliedID)
+	at := *r.DisbursedAt
+	out := []Event{{Type: "sale", At: at, RequestID: r.ID, Lender: lender, Merchant: merchant, Replay: replay,
+		Text: joinNonEmpty(" · ", "Venta", merchant, lender)}}
+	if r.LenderID != 0 && !m.soldLenders[r.LenderID] {
+		m.soldLenders[r.LenderID] = true
+		out = append(out, Event{Type: "first_sale.lender", At: at, RequestID: r.ID, Lender: lender, Merchant: merchant,
+			Replay: replay, Text: "Primera venta de " + lender})
+	}
+	if r.AlliedID != 0 && !m.soldAllieds[r.AlliedID] {
+		m.soldAllieds[r.AlliedID] = true
+		out = append(out, Event{Type: "first_sale.merchant", At: at, RequestID: r.ID, Lender: lender, Merchant: merchant,
+			Replay: replay, Text: "Primera venta de " + merchant})
+	}
+	return out
+}
+
+// prune corre la ventana al cambiar el día y suelta lo que quedó afuera.
+func (m *Memory) prune(now time.Time) {
+	ws := startOfDay(now.In(m.zone)).AddDate(0, 0, -1)
+	if !ws.After(m.windowStart) {
+		return
+	}
+	m.windowStart = ws
+	for id, r := range m.requests {
+		if r.CreatedAt.Before(ws) && (r.DisbursedAt == nil || r.DisbursedAt.Before(ws)) {
+			delete(m.requests, id)
+		}
+	}
+}
+
+// addEvent: un evento que no sale de la base (una regla que se cumplió).
+func (m *Memory) addEvent(e Event) Event {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.seq++
+	e.Seq = m.seq
+	m.events = append(m.events, e)
+	return e
+}
+
+// recentEvents: los últimos n (los más nuevos primero), opcionalmente de un tipo (prefijo: «first_sale» los dos).
+func (m *Memory) recentEvents(n int, kind string) []Event {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	out := []Event{}
+	for i := len(m.events) - 1; i >= 0 && len(out) < n; i-- {
+		if kind == "" || strings.HasPrefix(m.events[i].Type, kind) {
+			out = append(out, m.events[i])
+		}
+	}
+	return out
+}
+
+// MemoryInfo: cuánto hay en la memoria.
+type MemoryInfo struct {
+	Requests    int       `json:"requests"`
+	Lenders     int       `json:"lenders"`
+	Allieds     int       `json:"allieds"`
+	SoldLenders int       `json:"soldLenders"`
+	SoldAllieds int       `json:"soldAllieds"`
+	Events      int       `json:"events"`
+	WindowStart time.Time `json:"windowStart"`
+	Watermark   time.Time `json:"watermark"`
+}
+
+func (m *Memory) info() MemoryInfo {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	return MemoryInfo{Requests: len(m.requests), Lenders: len(m.lenders), Allieds: len(m.allieds),
+		SoldLenders: len(m.soldLenders), SoldAllieds: len(m.soldAllieds), Events: len(m.events),
+		WindowStart: m.windowStart, Watermark: m.watermark}
+}
+
+// ── leer las filas de Redash ──────────────────────────────────────────────────────────────────────────────────────
+
+// parseTime lee un datetime de Redash, que viene como texto en hora de Bogotá («2026-11-26T18:00:46»).
+func parseTime(v any, zone *time.Location) (time.Time, bool) {
+	switch x := v.(type) {
+	case time.Time:
+		return x.In(zone), true
+	case string:
+		s := strings.TrimSuffix(strings.TrimSpace(x), "Z")
+		for _, layout := range []string{"2006-01-02T15:04:05.999999", "2006-01-02 15:04:05.999999", "2006-01-02T15:04:05", "2006-01-02 15:04:05"} {
+			if t, err := time.ParseInLocation(layout, s, zone); err == nil {
+				return t, true
+			}
+		}
+	}
+	return time.Time{}, false
+}
+
+// toInt lee un número de Redash (json.Number, float o texto).
+func toInt(v any) int64 {
+	switch x := v.(type) {
+	case json.Number:
+		if n, err := x.Int64(); err == nil {
+			return n
+		}
+		f, _ := x.Float64()
+		return int64(f)
+	case float64:
+		return int64(x)
+	case int64:
+		return x
+	case int:
+		return int64(x)
+	case string:
+		n, _ := strconv.ParseFloat(x, 64)
+		return int64(n)
+	}
+	return 0
+}
+
+func deref(t *time.Time) time.Time {
+	if t == nil {
+		return time.Time{}
+	}
+	return *t
+}
+
+func joinNonEmpty(sep string, parts ...string) string {
+	var out []string
+	for _, p := range parts {
+		if strings.TrimSpace(p) != "" {
+			out = append(out, p)
+		}
+	}
+	return strings.Join(out, sep)
+}
