@@ -310,3 +310,44 @@ func joinNonEmpty(sep string, parts ...string) string {
 	}
 	return strings.Join(out, sep)
 }
+
+// DayRow: una solicitud del día, lo mínimo para reproducirlo (el estanque de la interfaz). Horas en milisegundos.
+type DayRow struct {
+	ID        int64 `json:"id"`
+	Created   int64 `json:"c"`
+	Disbursed int64 `json:"d,omitempty"`
+	Lender    bool  `json:"l,omitempty"` // eligió entidad
+}
+
+// Day: las solicitudes que entraron o se vendieron ese día (today o yesterday), de la memoria.
+type Day struct {
+	Start    time.Time `json:"start"`
+	End      time.Time `json:"end"` // ahora, si es hoy
+	Requests []DayRow  `json:"requests"`
+}
+
+func (m *Memory) day(which string, now time.Time) Day {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	now = now.In(m.zone)
+	start := startOfDay(now)
+	end := now
+	if which == "yesterday" {
+		end, start = start, start.AddDate(0, 0, -1)
+	}
+	in := func(t time.Time) bool { return !t.Before(start) && t.Before(end) }
+	out := Day{Start: start, End: end, Requests: []DayRow{}}
+	for _, r := range m.requests {
+		sold := r.DisbursedAt != nil && in(*r.DisbursedAt)
+		if !in(r.CreatedAt) && !sold {
+			continue
+		}
+		row := DayRow{ID: r.ID, Created: r.CreatedAt.UnixMilli(), Lender: r.LenderID != 0}
+		if sold {
+			row.Disbursed = r.DisbursedAt.UnixMilli()
+		}
+		out.Requests = append(out.Requests, row)
+	}
+	sort.Slice(out.Requests, func(i, j int) bool { return out.Requests[i].Created < out.Requests[j].Created })
+	return out
+}

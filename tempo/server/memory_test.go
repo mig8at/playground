@@ -174,3 +174,24 @@ func TestParseRedashValues(t *testing.T) {
 		t.Fatal("números de Redash")
 	}
 }
+
+// El día trae lo que entró ese día y lo que se vendió ese día (aunque haya entrado antes), sin lo de otro día.
+func TestDayRows(t *testing.T) {
+	z := bogota(t)
+	now := at(z, "18:00")
+	m := newMemory(z, now)
+	m.markSold([]int64{7}, nil)
+	m.ingest([]Request{
+		{ID: 1, CreatedAt: at(z, "09:00"), LenderID: 7},
+		{ID: 2, CreatedAt: at(z, "20:00").AddDate(0, 0, -1), DisbursedAt: ptr(at(z, "10:00")), LenderID: 7},
+		{ID: 3, CreatedAt: at(z, "08:00").AddDate(0, 0, -1)},
+	}, now)
+	today := m.day("today", now)
+	if len(today.Requests) != 2 || today.Requests[0].ID != 2 || today.Requests[1].Disbursed != 0 || !today.Requests[1].Lender {
+		t.Fatalf("hoy: %+v", today.Requests)
+	}
+	yesterday := m.day("yesterday", now)
+	if len(yesterday.Requests) != 2 || yesterday.Requests[1].Disbursed != 0 {
+		t.Fatalf("ayer: %+v", yesterday.Requests)
+	}
+}

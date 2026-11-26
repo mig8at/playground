@@ -37,6 +37,16 @@ Dani en el playground compartido; Tempo es donde se prueba la idea.
 ⚠ **La hora**: la base guarda en Bogotá aunque MySQL corre en UTC (F-183). Las consultas no usan `NOW()`: las horas van
 como texto armado en Go, en Bogotá.
 
+## El estanque, en modo prueba (`src/Pond.vue`, ruta `#/pond`)
+
+Reproduce un día de la memoria (`GET /api/day?d=today|yesterday`) con los sapitos de la pantalla: cada solicitud
+entra a la hora en que entró, salta a «Entidad» si eligió una y llega a «Venta» a la hora exacta de su venta; la que no
+compra se cae al agua. El tiempo va comprimido (×60 a ×1800, con una barra para moverse por el día) y arranca a las 6.
+
+⚠ **Qué es real y qué no.** Son reales la hora de entrada y la de venta. Son aproximados el salto a «Entidad» y la
+caída, que van unos minutos después de entrar, porque la memoria no tiene esas horas. Por eso son tres hojas y no
+cuatro: «Perfil» no tiene dato. Una venta de hoy de una solicitud de ayer aparece ya en «Entidad» al empezar el día.
+
 ## Medido (2026-11-26, contra prod)
 
 - La fuente de Redash va al segundo (la última solicitud tenía 1 s) y cada consulta tarda ~1–2 s; la carga entera al

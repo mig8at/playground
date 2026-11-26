@@ -6,6 +6,7 @@
  *   · a la derecha, LAS REGLAS: «avisame cuando…», y cuándo se cumplieron. Avisa el servidor, por Cockpit.
  * La ruta es `#/rules/<id>`: el aviso de una regla, al tocarlo, abre Tempo con esa regla marcada. */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import Pond from './Pond.vue'
 import { vResize, readSize, saveSize, fitRegions, cssSize, bindThemeToggle, confirmDialog, toast } from './workbench.js'
 
 const data = ref(null)
@@ -14,6 +15,8 @@ const events = ref([])        // los más nuevos primero
 const freshSeq = ref(new Set()) // los que llegaron en vivo desde que se abrió (se resaltan un momento)
 const filter = ref('')
 const ruleId = ref('')
+const view = ref('live') // live · pond (el estanque en modo prueba)
+function setView(v) { location.hash = v === 'pond' ? '#/pond' : '#/' }
 
 const inCockpit = window.parent !== window
 function toCockpit(message) { if (inCockpit) window.parent.postMessage({ cockpit: true, ...message }, '*') }
@@ -54,6 +57,7 @@ function listen() {
 function readRoute() {
   const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean)
   ruleId.value = parts[0] === 'rules' ? parts[1] || '' : ''
+  view.value = parts[0] === 'pond' ? 'pond' : 'live'
   if (ruleId.value) nextTick(() => document.getElementById(`rule-${ruleId.value}`)?.scrollIntoView({ block: 'nearest' }))
 }
 
@@ -222,14 +226,18 @@ onBeforeUnmount(() => {
 
     <main class="editor">
       <div class="region-head">
-        <span class="head-title">En vivo</span>
-        <div class="region-actions">
+        <div class="toggle-group" role="group" aria-label="Vista">
+          <button type="button" class="btn btn-ghost btn-xs" :aria-pressed="view === 'live'" @click="setView('live')">En vivo</button>
+          <button type="button" class="btn btn-ghost btn-xs" :aria-pressed="view === 'pond'" title="Reproducir el día con los sapitos" @click="setView('pond')">Estanque · prueba</button>
+        </div>
+        <div v-if="view === 'live'" class="region-actions">
           <div class="toggle-group" role="group" aria-label="Qué eventos mostrar">
             <button v-for="f in FILTERS" :key="f.id" type="button" class="btn btn-ghost btn-xs" :aria-pressed="filter === f.id" @click="filter = f.id">{{ f.label }}</button>
           </div>
         </div>
       </div>
-      <div class="region-body">
+      <div v-if="view === 'pond'" class="region-body"><Pond /></div>
+      <div v-else class="region-body">
         <div v-if="apiError && !data" class="alert alert-destructive" role="alert" style="margin: var(--space-3)"><span class="ui-icon alert-icon" data-icon="alert" aria-hidden="true"></span><div class="alert-desc"><p>{{ apiError }}</p></div></div>
         <template v-if="data">
           <div class="figures">

@@ -207,6 +207,10 @@ func (a *app) routes() *http.ServeMux {
 	mux.HandleFunc("GET /api/events", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, a.mem.recentEvents(atoiOr(r.URL.Query().Get("n"), 50), r.URL.Query().Get("type")))
 	})
+	// GET /api/day?d=today|yesterday — las solicitudes del día para reproducirlo (el estanque), de la memoria.
+	mux.HandleFunc("GET /api/day", func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, http.StatusOK, a.mem.day(r.URL.Query().Get("d"), time.Now()))
+	})
 	mux.HandleFunc("GET /api/rules", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, a.rules.all())
 	})
