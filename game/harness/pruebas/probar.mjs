@@ -32,6 +32,8 @@ const NIVELES=[
   {n:'tránsito',f:'validar-transito.mjs',a:[N,S0],fallas:F,res:/^tránsito ·/},
   {n:'concesionarios',f:'validar-concesionarios.mjs',a:[RAP?3:8,S0],fallas:F,res:/^concesionarios ·/},// (2026-11-26: los concesionarios y la compra de un carro —engine/concesionario.js—)
   {n:'peatones',f:'validar-peatones.mjs',a:[N,S0,60,150,RAP?120:300],fallas:F,res:/^peatones ·/},// (2026-11-26: los peatones con el tráfico —engine/peatones.js—: atropellos, cruces en verde de los carros, fuera de la cebra, choques)
+  {n:'doblar',f:'validar-doblar.mjs',a:[N,S0,60,RAP?120:240],fallas:F,res:/^doblar ·/},// (2026-11-26: cómo doblan los vehículos —de golpe, de costado, sobre su eje—, en la ciudad y en el monte)
+  {n:'monte',f:'validar-monte.mjs',a:[N,S0,60,RAP?240:600],fallas:F,res:/^monte ·/},// (2026-11-26: los paseos por el monte —engine/monte.js—: salen y vuelven, sobre el camino, suben, sin choques)
   {n:'flota',f:'validar-flota.mjs',a:[N,S0,100,RAP?120:300],fallas:F,res:/^flota ·/},// (2026-11-26: el tráfico del motor —engine/trafico.js— con 100 vehículos: choques, rojos, contravía, fuera de la calle)
   {n:'direcciones',f:'validar-direcciones.mjs',a:[N,S0],fallas:F,res:/^direcciones/},
   {n:'ubicación',f:'validar-ubicacion.mjs',a:[N,S0],fallas:F,res:/^ubicación/}]},

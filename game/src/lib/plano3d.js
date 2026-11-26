@@ -107,7 +107,7 @@ export function dibujarPlano(bp,{kits={},suelo=()=>0}={}){
  const {lista:choques}=colisiones(bp);for(const c of choques)c.y=suelo(c.x,c.z);const I=indiceColisiones(choques);
  const collide=(x,z,r,pies=-Infinity)=>{for(const [f,c] of I.cerca(x,z)){if(pies-c.y>=c.alto-.05)continue;if(distForma(f,x,z)<r)return c;}return null;};
  const dispose=()=>{group.traverse(o=>{if(o.isInstancedMesh||o.isBatchedMesh)o.dispose();});};
- return {group,registro,esperado,lights,choques,collide,dispose,setCeldas,setArboles,setLejos};}
+ return {group,registro,esperado,lights,choques,collide,dispose,setCeldas,setArboles,setLejos,plantas:()=>lotes.flatMap(b=>b.estado())};}
 
 // Las placas de dirección: una malla de caras por lámina de PORLAMINA placas y, atrás, el marco azul (una caja un poco más grande).
 // (SIN TEXTURA EN EL MAPA —2026-11-26, Miguel: «todo lo que son texturas sácalas del mapa, déjalas ahí como en catálogo mientras; ya

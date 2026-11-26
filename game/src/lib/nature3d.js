@@ -241,7 +241,7 @@ export function plantBatched(kit,name,items,group,{shadow=true,capa=null}={}){
  // (lo que queda fuera de la grilla del plano —las palmeras de la playa— ningún rayo de la grilla lo marca: lo decide `fuera`
  // —engine/visibles.js visibilidadFuera: la niebla, el ángulo y si la ciudad lo tapa—, y sin ella se queda prendido. 2026-11-23)
  let ve=null;// (ve: ¿se ve? —fn(x, z, alto)— sobre TODAS las plantas, adentro o afuera de la grilla: las de la isla. setVe)
- const enCelda=it=>{if(ve&&!ve(it.x,it.z,it.y+ALTO_PLANTA))return false;if(!antes)return true;const cx=Math.floor(it.x/6),cz=Math.floor(it.z/6);return cx<0||cz<0||cx>=celdasW||cz>=celdasH?(!fuera||fuera(it.x,it.z,ALTO_PLANTA)):antes.has(cz*celdasW+cx);};
+ const enCelda=it=>{if(ve&&!ve(it.x,it.z,it.y+ALTO_PLANTA))return false;if(!antes)return true;const cx=Math.floor(it.x/6),cz=Math.floor(it.z/6);return cx<0||cz<0||cx>=celdasW||cz>=celdasH?(!fuera||fuera(it.x,it.z,it.y+ALTO_PLANTA)):antes.has(cz*celdasW+cx);};/* (2026-11-26, Miguel, en el dron: «los árboles de atrás se están escondiendo, pero están más altos que los edificios»: la punta de la planta es su suelo MÁS su alto —antes sólo su alto: un árbol de la ladera se miraba como si estuviera a nivel de la calle y un edificio lo tapaba—) */
  // (sólo se toca la que cambia: con las de la isla son miles por recálculo, y setVisibleAt en todas costaba milisegundos)
  const vis=new Uint8Array(items.length).fill(1);
  const aplicar=i=>{const v=enCelda(items[i])?1:0;if(v===vis[i])return;vis[i]=v;mostrar(i);};
@@ -252,6 +252,6 @@ export function plantBatched(kit,name,items,group,{shadow=true,capa=null}={}){
  const setLejos=(x,z,y=null)=>{const porPx=!!PANTALLA.activa&&y!=null;items.forEach((it,i)=>{const k=porPx?Math.max(nivelPorPixeles(pixelesDe(altoModelo*(it.sy??it.s??1),Math.hypot(it.x-x,(it.y||0)-y,it.z-z)),nivel[i],MAXK),nivelDetalle(Math.hypot(it.x-x,it.z-z),0,MAXK)):nivelDetalle(Math.hypot(it.x-x,it.z-z),nivel[i],MAXK);
    if(k!==nivel[i]){const era=enCartel(i);nivel[i]=k;for(const t of todas)t.bm.setGeometryIdAt(t.ids[i],t.gids[k]);if(enCartel(i)!==era)mostrar(i);}});};
  const setVe=fn=>{if(fn===ve)return;ve=fn;items.forEach((it,i)=>aplicar(i));};
- return {setCeldas,setLejos,setVe,n:items.length,meshes:todas.map(t=>t.bm),get cartel(){return cartel?.bm||null;},carteles:()=>cartel?items.filter((it,i)=>vis[i]&&enCartel(i)).length:0};}
+ return {setCeldas,setLejos,setVe,n:items.length,meshes:todas.map(t=>t.bm),/* (para medir: cada planta, si se dibuja —en su malla o en su cartel— y en qué nivel) */estado:()=>items.map((it,i)=>({x:it.x,y:it.y,z:it.z,ve:!!vis[i],nivel:nivel[i]})),get cartel(){return cartel?.bm||null;},carteles:()=>cartel?items.filter((it,i)=>vis[i]&&enCartel(i)).length:0};}
 // (compatibilidad: la distancia del último nivel)
 export const LEJOS_PLANTA={lejos:PLANTA_LEJOS.enteraHasta,cerca:PLANTA_LEJOS.enteraHasta*PLANTA_LEJOS.vuelve};

@@ -13,12 +13,14 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {planoDe} from '../lib/mapasGuardados.js';
 import {crearTrafico,roadsDe,CAJAS} from '../engine/trafico.js';
 import {crucesCiudad} from '../engine/veredas.js';
+import {redVehicular} from '../engine/circulacion.js';
+import {CALLE} from '../engine/medidas.js';
 import {crearPeatones,PEATON} from '../engine/peatones.js';
 
 const route=useRoute(),seed=Math.max(1,Number(route.query.ciudad)||1),team=Math.max(2,Number(route.query.jugadores)||3),S=6;
 const host=ref(null),estado=ref('Armando la mesa…');
 const cantidad=ref(Math.max(4,Math.min(600,Number(route.query.vehiculos)||60))),cantPeatones=ref(Math.max(0,Math.min(600,Number(route.query.peatones)??150))||150),rapidez=ref(1),pausa=ref(false),verReservas=ref(false);
-const cifras=reactive({n:0,vel:0,detenidos:0,choques:0,choquesAhora:0,reloj:0,ms:0,luzH:'',luzV:'',np:0,cruzando:0,esperando:0,cruces:0,atropellos:0});
+const cifras=reactive({monte:0,n:0,vel:0,detenidos:0,choques:0,choquesAhora:0,reloj:0,ms:0,luzH:'',luzV:'',np:0,cruzando:0,esperando:0,cruces:0,atropellos:0});
 const COLOR={car:'#c9ccd1',taxi:'#f6c90e',cop:'#2a57d6',moto:'#e0503a',bus:'#3e8f4f'},FRENO=new THREE.Color('#ff2a1a');
 let renderer,scene,cam,controls,bp,roads,T=null,P=null,mallas={},luces=null,reservas=null,frame=0,ro=null,acum=0,cilindros=null,cebrasM=null;
 
@@ -59,7 +61,7 @@ const _o=new THREE.Object3D(),_c=new THREE.Color();
 const C_ANDA=new THREE.Color('#f4f1ea'),C_ESPERA=new THREE.Color('#ff9f2e'),C_CRUZA=new THREE.Color('#38c8ff');
 function dibujar(){
  if(P&&cilindros){let cr=0,es=0;P.peatones.forEach((p,i)=>{_o.position.set(p.x,0,p.z);_o.rotation.set(0,0,0);_o.scale.set(1,1,1);_o.updateMatrix();cilindros.setMatrixAt(i,_o.matrix);const c=p.cruzando>=0?(cr++,C_CRUZA):p.quieto>0?(es++,C_ESPERA):C_ANDA;cilindros.setColorAt(i,c);});cilindros.instanceMatrix.needsUpdate=true;cilindros.instanceColor.needsUpdate=true;cifras.cruzando=cr;cifras.esperando=es;
-  cebrasM.userData.lista.forEach((c,i)=>cebrasM.setColorAt(i,_c.set(c.ocupada?'#38c8ff':c.pedida?'#ff9f2e':c.sem?'#ffffff':'#bbbbbb')));cebrasM.instanceColor.needsUpdate=true;}for(const m of Object.values(mallas)){const L=m.userData.lista;for(let i=0;i<L.length;i++){const v=L[i];_o.position.set(v.x,0,v.z);_o.rotation.set(0,v.yaw,0);_o.updateMatrix();m.setMatrixAt(i,_o.matrix);m.setColorAt(i,v.frenando&&v.speed>.3?_c.copy(m.userData.base).lerp(FRENO,.55):v.frenando?_c.copy(m.userData.base).lerp(FRENO,.3):m.userData.base);}m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;}
+  cebrasM.userData.lista.forEach((c,i)=>cebrasM.setColorAt(i,_c.set(c.ocupada?'#38c8ff':c.pedida?'#ff9f2e':c.sem?'#ffffff':'#bbbbbb')));cebrasM.instanceColor.needsUpdate=true;}for(const m of Object.values(mallas)){const L=m.userData.lista;for(let i=0;i<L.length;i++){const v=L[i];_o.position.set(v.x,v.y||0,v.z);_o.rotation.set(v.pitch||0,v.yaw,0,'YXZ');_o.updateMatrix();m.setMatrixAt(i,_o.matrix);m.setColorAt(i,v.frenando&&v.speed>.3?_c.copy(m.userData.base).lerp(FRENO,.55):v.frenando?_c.copy(m.userData.base).lerp(FRENO,.3):m.userData.base);}m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;}
  if(luces){const lh=T.luz('h').luz,lv=T.luz('v').luz;cifras.luzH=lh;cifras.luzV=lv;luces.userData.marcas.forEach((k,i)=>luces.setColorAt(i,LUZ[k.eje==='h'?lh:lv]));luces.instanceColor.needsUpdate=true;}
  if(verReservas.value)pintarReservas();else if(reservas)reservas.visible=false;}
 // (las reservas: cada casilla tomada, del color de su dueño; la de un carril, media casilla hacia su lado)
@@ -71,7 +73,7 @@ function pintarReservas(){const {W,H}=roads,N=W*H,own=T.owner;if(!reservas){rese
 let ultimo=0,velAcum=0,detAcum=0,muestras=0;
 function bucle(t=0){frame=requestAnimationFrame(bucle);const dt=Math.min(.1,(t-ultimo)/1000||0);ultimo=t;
  if(T&&!pausa.value){const t0=performance.now();acum+=dt*rapidez.value;let pasos=0;while(acum>=1/30&&pasos<40){const antes=P?P.peatones.map(p=>p.cruzando):[];P?.update(1/30);T.update(1/30,{people:P?.peatones||[]});if(P){P.peatones.forEach((p,i)=>{if(p.cruzando>=0&&antes[i]<0)cifras.cruces++;});contarAtropellos();}acum-=1/30;pasos++;contarChoques();}cifras.ms=(performance.now()-t0)/Math.max(1,pasos);
-  let v=0,d=0;for(const x of T.vehicles){v+=x.speed;if(x.speed<.2)d++;}velAcum=velAcum*.97+v/T.vehicles.length*.03;detAcum=detAcum*.97+d/T.vehicles.length*.03;cifras.vel=velAcum*3.6;cifras.detenidos=detAcum*100;cifras.reloj=T.reloj;}
+  let v=0,d=0;for(const x of T.vehicles){v+=x.speed;if(x.speed<.2)d++;}velAcum=velAcum*.97+v/T.vehicles.length*.03;detAcum=detAcum*.97+d/T.vehicles.length*.03;cifras.vel=velAcum*3.6;cifras.detenidos=detAcum*100;cifras.reloj=T.reloj;cifras.monte=T.vehicles.filter(x=>x._enP).length;}
  if(T)dibujar();controls?.update();renderer.render(scene,cam);}
 function medir(){const w=host.value.clientWidth,h=host.value.clientHeight;renderer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();}
 watch([cantidad,cantPeatones],()=>{if(bp)iniciar();});
@@ -79,6 +81,13 @@ onMounted(async()=>{renderer=new THREE.WebGLRenderer({antialias:true});renderer.
  scene=new THREE.Scene();scene.background=new THREE.Color('#2a2622');scene.add(new THREE.HemisphereLight('#ffffff','#5a5046',1.6));const sol=new THREE.DirectionalLight('#fff',1);sol.position.set(50,100,30);scene.add(sol);
  const r=await planoDe({seed,team,parks:true});bp=r.plano;roads=roadsDe(bp);const W=roads.W*S,H=roads.H*S;
  const suelo=new THREE.Mesh(new THREE.PlaneGeometry(W,H),new THREE.MeshStandardMaterial({map:mapaDe(),roughness:1}));suelo.rotation.x=-Math.PI/2;suelo.position.set(W/2,0,H/2);scene.add(suelo);
+ // EL MONTE EN LA MESA (2026-11-26, Miguel: «si tienes que agregar en la mesa la forma de las montañas…»): los caminos del monte de la red
+ // vehicular —circulacion.js: el andén y la calzada de cada tramo, con sus alturas, y una placa en cada cruce—, para ver los paseos
+ // (engine/monte.js) que hacen los carros que salen por los portones.
+ {const R=redVehicular(bp),pos={anden:[],calzada:[]},cinta=(P,ancho,dy,a)=>{for(let i=1;i<P.length;i++){const p=P[i-1],q=P[i],dx=q.x-p.x,dz=q.z-p.z,l=Math.hypot(dx,dz)||1,nx=-dz/l*ancho/2,nz=dx/l*ancho/2,v=(o,sg)=>[o.x+nx*sg,(o.h||0)+dy,o.z+nz*sg];a.push(...v(p,1),...v(q,1),...v(q,-1),...v(p,1),...v(q,-1),...v(p,-1));}};
+  const anchoEn=new Map();for(const t of R.tramos){if(t.origen!=='monte'&&t.origen!=='salida')continue;cinta(t.puntos,t.ancho,.02,pos.anden);cinta(t.puntos,t.ancho-2*CALLE.vereda,.05,pos.calzada);for(const id of [t.a,t.b])anchoEn.set(id,Math.max(anchoEn.get(id)||0,t.ancho));}
+  for(const n of R.nodos){const w=anchoEn.get(n.id);if(!w||n.tipo==='salida')continue;const q=(m,dy,a)=>{const h=(n.h||0)+dy;a.push(n.x-m,h,n.z-m,n.x-m,h,n.z+m,n.x+m,h,n.z+m,n.x-m,h,n.z-m,n.x+m,h,n.z+m,n.x+m,h,n.z-m);};q(w/2,.03,pos.anden);q(w/2-CALLE.vereda,.06,pos.calzada);}
+  for(const [k,color] of [['anden','#8d8478'],['calzada','#4a4844']]){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos[k],3));g.computeVertexNormals();scene.add(new THREE.Mesh(g,new THREE.MeshStandardMaterial({color,roughness:1,side:THREE.DoubleSide})));}}
  cam=new THREE.PerspectiveCamera(40,1,1,5000);cam.position.set(W/2,Math.max(W,H)*1.05,H/2+Math.max(W,H)*.35);controls=new OrbitControls(cam,renderer.domElement);controls.target.set(W/2,0,H/2);controls.enableDamping=true;
  armarLuces();iniciar();estado.value='';medir();bucle();ro=new ResizeObserver(medir);ro.observe(host.value);
  if(import.meta.env.DEV)window.__trafico={get T(){return T;},get P(){return P;},get cam(){return cam;},get controls(){return controls;},cifras,cantidad,rapidez,pausa,verReservas};});
@@ -90,7 +99,7 @@ onBeforeUnmount(()=>{cancelAnimationFrame(frame);ro?.disconnect();controls?.disp
   <div ref="host" class="lienzo"></div>
   <aside class="panel">
    <h1>La mesa del tráfico</h1>
-   <p class="sub">El tráfico del juego, en cajas: carros grises, taxis amarillos, patrullas azules, motos rojas y buses verdes; rojizos cuando frenan. Los peatones, cilindros: blancos andando por el andén, naranjas esperando en el borde, celestes cruzando. Cruzan sólo por las cebras —con semáforo, con el rojo de los carros; sin él, cuando nadie viene sin poder frenar— y los carros paran antes de una cebra pedida u ocupada.</p>
+   <p class="sub">El tráfico del juego, en cajas: carros grises, taxis amarillos, patrullas azules y buses verdes; rojizos cuando frenan. Los que llegan a un portón salen a dar una vuelta por los caminos del monte y vuelven a entrar. Los peatones, cilindros: blancos andando por el andén, naranjas esperando en el borde, celestes cruzando. Cruzan sólo por las cebras —con semáforo, con el rojo de los carros; sin él, cuando nadie viene sin poder frenar— y los carros paran antes de una cebra pedida u ocupada.</p>
    <p v-if="estado" class="estado">{{ estado }}</p>
    <label>Vehículos <b>{{ cantidad }}</b><input type="range" min="4" max="400" step="4" v-model.number="cantidad"></label>
    <label>Peatones <b>{{ cantPeatones }}</b><input type="range" min="0" max="400" step="10" v-model.number="cantPeatones"></label>
@@ -100,6 +109,7 @@ onBeforeUnmount(()=>{cancelAnimationFrame(frame);ro?.disconnect();controls?.disp
    <ul class="leyenda">
     <li><b>{{ cifras.n }}</b> vehículos · velocidad media <b>{{ cifras.vel.toFixed(1) }} km/h</b></li>
     <li>detenidos <b>{{ cifras.detenidos.toFixed(0) }} %</b></li>
+    <li>por el monte <b>{{ cifras.monte }}</b></li>
     <li>semáforos: este–oeste <b :class="cifras.luzH">{{ cifras.luzH }}</b> · norte–sur <b :class="cifras.luzV">{{ cifras.luzV }}</b></li>
     <li><b>{{ cifras.np }}</b> peatones · <i class="pt c"></i>{{ cifras.cruzando }} cruzando · <i class="pt e"></i>{{ cifras.esperando }} esperando · {{ cifras.cruces }} cruces</li>
     <li :class="{mal:cifras.atropellos}">atropellos: <b>{{ cifras.atropellos }}</b></li>

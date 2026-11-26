@@ -33,9 +33,10 @@ for(let s=S0;s<S0+N;s++){const bp=generateBlueprint({seed:s,team:3}),roads=roads
   for(const v of T.vehicles){const [cx,cz]=celda(v.x,v.z),a=antes.get(v.id);
    // (reaparecer: un salto de más de 20 m en un cuadro)
    if(a&&Math.hypot(v.x-a.x,v.z-a.z)>20){med.reaparece++;reaparecio.set(v.id,paso*DT);antes.set(v.id,{x:v.x,z:v.z});dentroJ.set(v.id,false);continue;}
-   if(!roads.road(cx,cz)){med.fuera++;falla('fuera de la calle',{semilla:s,t:+(paso*DT).toFixed(1),v:[v.type,+v.x.toFixed(1),+v.z.toFixed(1)]});}
+   /* (los que andan por el monte —engine/monte.js— no están en una casilla: los mide validar-monte) */const enMonte=v.route.some(g=>g.paseo);
+   if(!enMonte&&!roads.road(cx,cz)){med.fuera++;falla('fuera de la calle',{semilla:s,t:+(paso*DT).toFixed(1),v:[v.type,+v.x.toFixed(1),+v.z.toFixed(1)]});}
    // (contravía: en una casilla de calle, el sentido de la marcha —por su rumbo, redondeado al eje— tiene que estar permitido)
-   const ax=T.axis(cx,cz);if((ax==='h'||ax==='v')&&v.speed>.5){const d=ax==='h'?[Math.sign(Math.sin(v.yaw)),0]:[0,Math.sign(Math.cos(v.yaw))];if((d[0]||d[1])&&Math.abs(ax==='h'?Math.sin(v.yaw):Math.cos(v.yaw))>.9&&!T.allows(cx,cz,d[0],d[1])){med.contravia++;falla('contravía',{semilla:s,t:+(paso*DT).toFixed(1),v:[v.type,+v.x.toFixed(1),+v.z.toFixed(1)],eje:ax,d});}}
+   const ax=enMonte?'':T.axis(cx,cz);if((ax==='h'||ax==='v')&&v.speed>.5){const d=ax==='h'?[Math.sign(Math.sin(v.yaw)),0]:[0,Math.sign(Math.cos(v.yaw))];if((d[0]||d[1])&&Math.abs(ax==='h'?Math.sin(v.yaw):Math.cos(v.yaw))>.9&&!T.allows(cx,cz,d[0],d[1])){med.contravia++;falla('contravía',{semilla:s,t:+(paso*DT).toFixed(1),v:[v.type,+v.x.toFixed(1),+v.z.toFixed(1)],eje:ax,d});}}
    // (rojo: la trompa entra a un cruce con semáforo con rojo para su eje)
    const fx=v.x+Math.sin(v.yaw)*v.len/2,fz=v.z+Math.cos(v.yaw)*v.len/2,[tx,tz]=celda(fx,fz),enJ=T.axis(tx,tz)==='j'&&T.semaforo(tx,tz),eraJ=dentroJ.get(v.id);
    if(enJ&&eraJ===false){med.cruces++;const eje=Math.abs(Math.sin(v.yaw))>Math.abs(Math.cos(v.yaw))?'h':'v',L=T.luz(eje);/* (en el todo-rojo entra el que venía comprometido con el amarillo: sólo cuenta si ya era rojo hace TRANSITO.semaforo.todoRojo s) */if(L.luz==='rojo'&&luzEn(T.reloj-TODO_ROJO,eje)==='rojo'&&v.speed>1){med.rojos++;falla('entra al cruce en rojo',{semilla:s,t:+(paso*DT).toFixed(1),v:[v.type,+v.x.toFixed(1),+v.z.toFixed(1)],vel:+v.speed.toFixed(1),eje});}}
