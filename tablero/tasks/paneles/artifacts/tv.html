@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Paneles · TV</title>
+<style>
+/* La TV: todo negro, la grilla de 384×216 LEDs centrada con un múltiplo entero de píxeles por LED. «M» la muestra en la
+   pared de la oficina, a escala, con las medidas del televisor. */
+:root { --ink: #e6e3da; --mut: #8a87a6; --wall: #dcdfe4; --bezel: #0c0c0e; }
+html, body { margin: 0; height: 100%; background: #000; color: var(--ink); font: 14px/1.5 "JetBrains Mono", ui-monospace, Menlo, monospace; overflow: hidden }
+#stage { position: fixed; inset: 0; display: grid; place-items: center }
+canvas { display: block; image-rendering: pixelated }
+#help { position: fixed; left: 16px; bottom: 16px; background: rgba(12,12,16,.88); border: 1px solid #2a2a34; border-radius: 8px; padding: 12px 14px; transition: opacity .4s; max-width: 92vw }
+#help.off { opacity: 0; pointer-events: none }
+#help b { color: #fff } #help kbd { border: 1px solid #44445a; border-radius: 4px; padding: 0 5px; color: #fff }
+body.wall { background: var(--wall) }
+body.wall #stage { place-items: center }
+#tv { position: relative; background: var(--bezel); padding: 0; border-radius: 4px }
+body.wall #tv { padding: 10px; box-shadow: 0 18px 40px rgba(0,0,0,.35), 0 0 0 1px #000 }
+#caption { display: none; position: fixed; left: 0; right: 0; top: 18px; text-align: center; color: #2b2f38 }
+body.wall #caption { display: block }
+@media (prefers-reduced-motion: reduce) { #help { transition: none } }
+</style></head><body>
+<div id="stage"><div id="tv"><canvas id="cv" aria-label="La pantalla de notificaciones en un televisor de 55 pulgadas"></canvas></div></div>
+<div id="caption">TV de 55" · 121,8 × 68,5 cm · 4K · 384 × 216 LEDs de 3,2 mm (10 × 10 px de la TV) · vista a escala en una pared de 4 m</div>
+<div id="help"><b>Paneles · prototipo para TV</b> · cifras de ejemplo salvo ventas, tops y atención (producción, 25-nov)<br>
+<kbd>←</kbd> <kbd>→</kbd> escena · <kbd>espacio</kbd> pausa · <kbd>F</kbd> pantalla completa · <kbd>M</kbd> en la pared · <kbd>A</kbd> alerta · <kbd>?</kbd> ayuda</div>
+<script>
+(() => {
+  // --- fuente de 5×7: cada carácter, 7 filas de 5 bits (el bit 4 es la columna izquierda) ---
+  const F = {
+    A:[14,17,17,31,17,17,17],B:[30,17,17,30,17,17,30],C:[14,17,16,16,16,17,14],D:[30,17,17,17,17,17,30],
+    E:[31,16,16,30,16,16,31],F:[31,16,16,30,16,16,16],G:[14,17,16,23,17,17,15],H:[17,17,17,31,17,17,17],
+    I:[14,4,4,4,4,4,14],J:[7,2,2,2,2,18,12],K:[17,18,20,24,20,18,17],L:[16,16,16,16,16,16,31],
+    M:[17,27,21,21,17,17,17],N:[17,17,25,21,19,17,17],O:[14,17,17,17,17,17,14],P:[30,17,17,30,16,16,16],
+    Q:[14,17,17,17,21,18,13],R:[30,17,17,30,20,18,17],S:[15,16,16,14,1,1,30],T:[31,4,4,4,4,4,4],
+    U:[17,17,17,17,17,17,14],V:[17,17,17,17,17,10,4],W:[17,17,17,21,21,21,10],X:[17,17,10,4,10,17,17],
+    Y:[17,17,10,4,4,4,4],Z:[31,1,2,4,8,16,31],
+    0:[14,17,19,21,25,17,14],1:[4,12,4,4,4,4,14],2:[14,17,1,2,4,8,31],3:[31,2,4,2,1,17,14],
+    4:[2,6,10,18,31,2,2],5:[31,16,30,1,1,17,14],6:[6,8,16,30,17,17,14],7:[31,1,2,4,8,8,8],
+    8:[14,17,17,14,17,17,14],9:[14,17,17,15,1,2,12],
+    " ":[0,0,0,0,0,0,0],".":[0,0,0,0,0,12,12],",":[0,0,0,0,12,4,8],":":[0,12,12,0,12,12,0],
+    "!":[4,4,4,4,4,0,4],"-":[0,0,0,31,0,0,0],"/":[1,1,2,4,8,16,16],"%":[24,25,2,4,8,19,3],
+    "+":[0,4,4,31,4,4,0],"°":[12,18,18,12,0,0,0],"·":[0,0,0,12,12,0,0],"$":[4,15,20,14,5,30,4]
+  };
+  F["\u0001"] = [13,22,17,25,21,19,17];
+  F["▲"] = [0,4,14,31,0,0,0];               // flecha de subida
+  F["▼"] = [0,31,14,4,0,0,0];               // flecha de bajada
+  F["→"] = [0,4,2,31,2,4,0];
+  F["="] = [0,0,31,0,31,0,0];   // Ñ: la tilde arriba y la N en 5 filas
+  const norm = s => s.toUpperCase().replace(/Ñ/g, "\u0001").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const tw = (s, k) => norm(s).length * 6 * k - k;
+
+  function makeBuf(w, h) { return { w, h, d: new Uint8ClampedArray(w * h * 3) }; }
+  function px(b, x, y, c) {
+    x |= 0; y |= 0; if (x < 0 || y < 0 || x >= b.w || y >= b.h) return;
+    const i = (y * b.w + x) * 3; b.d[i] = c[0]; b.d[i + 1] = c[1]; b.d[i + 2] = c[2];
+  }
+  function rect(b, x, y, w, h, c) { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) px(b, x + i, y + j, c); }
+  function text(b, s, x, y, k, c) {
+    for (const ch of norm(s)) {
+      const g = F[ch] || F[" "];
+      for (let r = 0; r < 7; r++) for (let col = 0; col < 5; col++)
+        if (g[r] & (16 >> col)) rect(b, x + col * k, y + r * k, k, k, c);
+      x += 6 * k;
+    }
+  }
+
+  // Una paleta para todo el tablero: cifras en blanco cálido; el verde CreditOp como único acento (lo bueno, lo
+  // importante); un lavanda grisáceo para todas las etiquetas; rojo y amarillo suaves sólo para bajadas, alertas y
+  // récords. «amber» quedó como nombre histórico: hoy es el verde del acento.
+  const C = { amber:[5,213,135], white:[236,234,226], gray:[128,126,156], green:[5,213,135],
+              red:[255,84,72], dred:[80,12,10], yellow:[255,206,84], teal:[40,200,175], dim:[34,34,46],
+              pink:[255,110,170], blue:[90,150,255], amberDim:[22,105,74],
+              hNeg:[128,126,156], hDev:[128,126,156], hCul:[128,126,156],
+              // marca CreditOp, del sistema de diseño del front: morado #4C39FF, verde #05D587, violeta #252256, verde claro #AFF248
+              bP:[76,57,255], bP3:[135,122,255], bG:[5,213,135], bLG:[175,242,72], bV:[37,34,86], bVd:[16,14,40],
+              bLav:[155,153,177], bTrack:[30,30,42] };   // lavanda = violet-200 #9B99B1, para etiquetas
+
+  // --- utilidades de dibujo y animación ---
+  const clamp = v => Math.max(0, Math.min(1, v));
+  const ease = v => 1 - Math.pow(1 - clamp(v), 3);
+  const mul = (c, a) => c.map(v => v * a | 0);
+  const mix = (a, c, f) => a.map((v, i) => v + (c[i] - v) * clamp(f) | 0);
+  const hash = i => { const s = Math.sin(i * 12.9898) * 43758.5453; return s - Math.floor(s); };
+  const hsv = h => { const f = n => { const k = (n + h * 6) % 6; return 255 * (1 - Math.max(0, Math.min(k, 4 - k, 1))) | 0; }; return [f(5), f(3), f(1)]; };
+  const fmt = n => Math.round(n).toLocaleString("es-CO");
+  const cx = (b, s, k) => Math.floor((b.w - tw(s, k)) / 2);
+  const rx = (b, s, k, m = 2) => b.w - m - tw(s, k);
+  // la letra que se escribe sola, con el cursor mientras escribe
+  function typed(b, s, x, y, k, c, t, t0 = 0, cps = 24) {
+    const n = Math.max(0, Math.min(s.length, Math.floor((t - t0) * cps)));
+    text(b, s.slice(0, n), x, y, k, c);
+    if (n < s.length && t >= t0) rect(b, x + n * 6 * k, y, k, 7 * k, c);
+  }
+  // letras que ondulan; color fijo o una función por letra
+  function wave(b, s, x, y, k, c, t, amp = 1) {
+    [...norm(s)].forEach((ch, i) => {
+      const dy = Math.round(Math.sin(t * 6 - i * 0.6) * amp);
+      text(b, ch, x + i * 6 * k, y + dy, k, typeof c === "function" ? c(i) : c);
+    });
+  }
+  // la cabecera de cada mensaje: categoría a la izquierda, dato a la derecha
+  function head(b, label, color, right, rc = C.gray, t = 9) {
+    const y = b.h >= 64 ? 3 : 1;
+    typed(b, label, 2, y, 1, color, t, 0, 40);
+    if (right) text(b, right, rx(b, right, 1), y, 1, mul(rc, ease(t / 0.6)));
+  }
+  function art(b, rows, x, y, k, map) {
+    rows.forEach((row, r) => [...row].forEach((ch, c) => { const col = map[ch]; if (col) rect(b, x + c * k, y + r * k, k, k, col); }));
+  }
+  function confetti(b, t, n, pal = [C.pink, C.yellow, C.teal, C.blue, C.green, C.amber]) {
+    for (let i = 0; i < n; i++) {
+      const sp = 8 + hash(i + 7) * 16, y = (hash(i + 3) * (b.h + 6) + t * sp) % (b.h + 6) - 3;
+      const x = hash(i) * b.w + Math.sin(t * 2 + i) * 2;
+      px(b, x, y, pal[i % pal.length]); if (b.h >= 64) px(b, x + 1, y, pal[i % pal.length]);
+    }
+  }
+  function sparkles(b, t, n, c) {
+    for (let i = 0; i < n; i++) {
+      const x = hash(i + 11) * b.w | 0, y = hash(i + 29) * b.h | 0, s = Math.sin(t * 4 + hash(i + 5) * 6.28);
+      if (s > 0.75) { px(b, x, y, c); px(b, x - 1, y, mul(c, .5)); px(b, x + 1, y, mul(c, .5)); px(b, x, y - 1, mul(c, .5)); px(b, x, y + 1, mul(c, .5)); }
+      else if (s > 0.3) px(b, x, y, mul(c, .45));
+    }
+  }
+  function bar(b, x, y, w, h, frac, c, t) {
+    rect(b, x, y, w, h, C.dim);
+    const f = Math.round(w * clamp(frac));
+    rect(b, x, y, f, h, c);
+    const sx = (t * 140) % (f + 60) - 30;          // brillo que recorre la barra
+    for (let i = 0; i < 8; i++) if (sx + i >= 0 && sx + i < f) rect(b, x + sx + i, y, 1, h, mix(c, [200,255,225], 0.25 + 0.05 * i));   // un brillo del mismo color, más claro
+  }
+
+  // íconos de 12×12 al estilo emoji, para los avisos de «primero»
+  const ICONS = {
+    rocket: [".....ww.....", "....wwww....", "....wggw....", "....wggw....", "....wwww....", "...wwwwww...",
+             "..wwwwwwww..", "..ww.ww.ww..", "....aaaa....", ".....aa.....", "....a..a....", "............"],
+    medal:  ["..pp....pp..", "...pp..pp...", "....pppp....", ".....pp.....", "....yyyy....", "...yyyyyy...",
+             "..yyyywyyy..", "..yyywwyyy..", "..yyyywyyy..", "..yyyywyyy..", "...yyyyyy...", "....yyyy...."],
+    cart:   ["............", "ww..........", ".w..........", ".wgggggggg..", ".wg......g..", ".wg......g..",
+             ".wgggggggg..", "..w.........", "..wwwwwwww..", "............", "...ww...ww..", "...ww...ww.."],
+    phone:  ["...wwwwww...", "...w....w...", "...wggggw...", "...wggggw...", "...wggggw...", "...wggggw...",
+             "...wggggw...", "...wggggw...", "...w....w...", "...w.ww.w...", "...w....w...", "...wwwwww..."],
+    siren:  ["y....rr....y", ".y..rrrr..y.", "...rrrrrr...", "..rrwrrrrr..", "y.rrwrrrrr.y", "..rrrrrrrr..",
+             "..rrrrrrrr..", "..rrrrrrrr..", ".kkkkkkkkkk.", ".kkkkkkkkkk.", "............", "............"],
+    balloon:["..bbb..", ".bbbbb.", ".bwbbb.", ".bbbbb.", ".bbbbb.", "..bbb..", "...b...", "...w...", "....w..",
+             "...w...", "....w..", "...w..."],
+    weather:["r...r.......", "..yyy..r....", ".yyyyy......", "ryyyyy.ww...", ".yyyywwwwww.", "..yywwwwwwww",
+             "...wwwwwwwww", "..wwwwwwwwww", "..wwwwwwwwww", "...wwwwwwww.", "............", "............"],
+    trophy: [".yyyyyyyyyy.", "yyywyyyyyyyy", "y.ywyyyyyy.y", "y.ywyyyyyy.y", ".yyyyyyyyyy.", "..yyyyyyyy..",
+             "...yyyyyy...", ".....yy.....", ".....yy.....", "....aaaa....", "...aaaaaa...", "...kkkkkk..."],
+    popper: ["..........p.", ".....g..p...", "..b.....y..p", "......y.....", "...ooo..g...", "..ooooo.....",
+             ".ooooo..b...", ".oooo.......", "ooo.........", "oo..........", "o...........", "............"],
+    hand:   ["....s.s.....", "...s.s.s....", "...s.s.s.s..", "...s.s.s.s..", "..ssssssss..", ".s.sssssss..",
+             ".ssssssss...", "..sssssss...", "...ssssss...", "....ssss....", "............", "............"],
+    fire:   [".....r......", "....rr......", "....rrr..r..", "...rrrr.rr..", "..rrrorrrr..", "..rroorrrr..",
+             ".rrooooorrr.", ".rrooyyoorr.", ".rroyyyyorr.", "..rooyyoor..", "...rooooor..", "....rrrrr..."],
+    check:  [".gggggggggg.", "gggggggggggg", "gggggggggwgg", "ggggggggwwgg", "gggggggwwggg", "ggwgggwwgggg",
+             "ggwwgwwggggg", "gggwwwgggggg", "ggggwggggggg", "gggggggggggg", "gggggggggggg", ".gggggggggg."],
+    heart:  [".ggg...ggg..", "ggggg.ggggg.", "gwggggggggg.", "ggggggggggg.", "ggggggggggg.", ".ggggggggg..",
+             "..ggggggg...", "...ggggg....", "....ggg.....", ".....g......", "............", "............"],
+    gear:   ["....kkkk....", ".kk.kkkk.kk.", ".kkkkkkkkkk.", "..kkk..kkk..", "kkkk....kkkk", "kkk......kkk",
+             "kkk......kkk", "kkkk....kkkk", "..kkk..kkk..", ".kkkkkkkkkk.", ".kk.kkkk.kk.", "....kkkk...."],
+    target: ["...gggggg...", "..g......g..", ".g..gggg..g.", "g..g....g..g", "g.g..ww..g.g", "g.g.wwww.g.g",
+             "g.g.wwww.g.g", "g.g..ww..g.g", "g..g....g..g", ".g..gggg..g.", "..g......g..", "...gggggg..."],
+    bag:    ["....kk.kk...", ".....kkk....", "....yyyy....", "...yyyyyy...", "..yyywwyyy..", ".yyywyyyyyy.",
+             ".yyyywwyyyy.", ".yyyyyywyyy.", ".yyywwwyyyy.", ".yyyyyyyyyy.", "..yyyyyyyy..", "...yyyyyy..."],
+    bill:   ["............", "............", "gggggggggggg", "gwggggggggwg", "ggggwwwwgggg", "gggwggggwggg",
+             "gggwggggwggg", "ggggwwwwgggg", "gwggggggggwg", "gggggggggggg", "............", "............"],
+    unplug: ["..w.w..", "..w.w..", ".wwwww.", ".wwwww.", "..www..", "...w...", "...w..."],
+    chartDown: ["wr.....", "w.r....", "w..r.r.", "w...r.r", "w.....r", "w......", "wwwwwww"],
+    hourglass: ["wwwwwww", ".w...w.", "..wyw..", "...w...", "..w.w..", ".wyyyw.", "wwwwwww"],
+    arrowDown: ["...r...", "...r...", "...r...", "r..r..r", ".r.r.r.", "..rrr..", "...r..."],
+    shop:   ["....wwww....", "...w....w...", "...w....w...", ".gggggggggg.", ".gggggggggg.", ".gggwggwggg.",
+             ".gggggggggg.", ".gggggggggg.", ".gggggggggg.", ".gggggggggg.", ".gggggggggg.", "............"],
+    paper:  ["wwwwwww.....", "w.....ww....", "w.....w.w...", "w.....wwww..", "w.gg.....w..", "w........w..",
+             "w.ggggg..w..", "w........w..", "w.gggg...w..", "w........w..", "wwwwwwwwww..", "............"]
+  };
+  const BAG = { y: [215,150,55], w: [255,240,210], k: [140,90,45] }, BILL = { g: [40,170,90], w: [200,250,215] };
+  const ICON_COLORS = { w: [235,235,230], g: [5,213,135], a: [255,176,59], y: [255,205,60], p: [135,122,255] };
+
+  function attnHead(b, icon, label, right, t) {
+    const big = b.h >= 64, k = big ? 2 : 1, y = big ? 3 : 1, iy = big ? 0 : 1;
+    art(b, ICONS[icon], 2, iy, k, { w: [190,190,205], r: C.red, y: C.yellow });
+    if (icon === "unplug") for (let j = 0; j < 7; j++) rect(b, 2 + j * k, iy + (6 - j) * k, k, k, C.red);   // la raya de «sin uso»
+    text(b, label, 2 + 7 * k + 4, y, 1, C.gray);
+    if (right) text(b, right, rx(b, right, 1), y, 1, mul(C.gray, ease((t - 0.4) / 0.5)));
+  }
+  // Avisos de «primero»: cortos y para el equipo, sin explicar lo obvio. Tres piezas centradas:
+  //   qué pasó (verde, parpadea dos veces) · el nombre (grande, blanco) · el cierre (VAMOLA!!!)
+  function firstOf(b, t, o) {
+    const big = b.h >= 64, blink = t < 0.9 && (t * 6 | 0) % 2 === 1;
+    sparkles(b, t, big ? 12 : 6, mul(C.bG, 0.5));
+    const foot = !big ? "" : o.foot === undefined ? "VAMOLA!!!" : o.foot;   // en 256×32 no cabe con aire: va sin cierre
+    const k = big ? 3 : 2, ik = big ? 2 : 1, iw = 12 * ik, gap = big ? 8 : 5;
+    const nw = tw(o.name, k), x = (b.w - (iw + gap + nw)) >> 1;       // ícono + nombre, centrados juntos
+    const y0 = big ? (b.h - (7 + 6 + 7 * k + (foot ? 6 + 7 : 0))) >> 1 : (foot ? 1 : 4);
+    const ny = big ? y0 + 13 : (foot ? 10 : 14);
+    if (!blink) text(b, o.what, cx(b, o.what, 1), y0, 1, C.bG);
+    if (t > 0.25) {                                                     // el ícono aparece y rebota suave
+      const bob = Math.round(Math.abs(Math.sin(t * 3)) * (big ? 2 : 1));
+      art(b, ICONS[o.icon], x, ny + ((7 * k - iw) >> 1) - bob, ik, ICON_COLORS);
+    }
+    typed(b, o.name, x + iw + gap, ny, k, C.white, t, 0.4, 14);
+    if (foot) text(b, foot, cx(b, foot, 1), big ? ny + 7 * k + 6 : 25, 1, mul(C.bLav, ease((t - (big ? 1.6 : 1.4)) / 0.5)));
+  }
+
+  const MEDAL = [[255,205,60], [200,205,215], [205,127,50]];   // oro, plata, bronce para los puestos 1, 2 y 3
+
+  const OWL = [
+    "..o..........o..", "..oo........oo..", "..oooooooooooo..", ".oooooooooooooo.",
+    ".owwwwoooowwwwo.", ".owkkwoooowkkwo.", ".owkkwoooowkkwo.", ".owwwwoyyowwwwo.",
+    ".ooooooyyoooooo.", ".oooooooooooooo.", "..oooyyyyyyooo..", "..oooyyyyyyooo..",
+    "...oooooooooo...", "....yy....yy....", "................", "................"
+  ];
+  const CAKE = [
+    ".......f........", "......fyf.......", ".......c........", ".......c........",
+    "..pppppppppppp..", ".pppwppppwpppwp.", ".pbbpbbbpbbbbpb.", ".bbbbbbbbbbbbbb.",
+    ".wwwwwwwwwwwwww.", ".bbbbbbbbbbbbbb.", ".bbppbbbbbbppbb.", ".bbbbbbbbbbbbbb.",
+    "gggggggggggggggg", "................", "................", "................"
+  ];
+  const ARROW = ["...x...", "..xxx..", ".xxxxx.", "xxxxxxx", "..xxx..", "..xxx..", "..xxx.."];
+  const owl = (b, x, y, k, blink) => art(b, OWL, x, y, k, { o: C.teal, w: C.white, k: blink ? C.white : [10,10,12], y: C.amber });
+
+  // ── LA PANTALLA EN EL TELEVISOR: 384×216 LEDs (16:9). Arriba la banda con la marca, la sección y la hora; en el
+  // medio la escena (384×174); abajo, el ticker. En 4K cada LED son 10×10 px de la TV; en Full HD, 5×5. ──
+  const GW = 384, GH = 216, MY = 22, MH = 174;          // la grilla y el área de la escena
+  const LAV = C.bLav, DIM = [26, 26, 34];
+  const cxw = (w, s, k) => Math.floor((w - tw(s, k)) / 2);
+  const rxw = (w, s, k, m = 4) => w - m - tw(s, k);
+  const count = (v, t, d = 1.4, t0 = 0) => v * ease((t - t0) / d);
+
+  const SCENES = [
+    { id: "today", group: "NEGOCIO", label: "VENTAS DE HOY", dur: 10, draw(m, t) {
+      // medido en producción: el 25-nov-2026 hasta las 17:15, 194 ventas por $692 M; el 24 a esa hora, 131
+      text(m, "VENTAS DE HOY", 4, 2, 2, LAV);
+      const n = String(Math.round(count(194, t))); text(m, n, 4, 24, 7, C.white);
+      text(m, "$692 M", 4 + tw("194", 7) + 14, 59, 2, mul(C.gray, ease((t - 0.8) / 0.5)));
+      const d = "+48%", da = ease((t - 1.2) / 0.5);
+      text(m, d, rxw(GW, d, 6), 24, 6, mul(C.green, da));
+      text(m, "VS AYER A ESTA HORA", rxw(GW, "VS AYER A ESTA HORA", 1), 72, 1, mul(C.gray, da));
+      text(m, "HOY", 4, 88, 1, C.gray); bar(m, 40, 88, GW - 84, 7, count(1, t), C.green, t);
+      const hn = String(Math.round(count(194, t))); text(m, hn, rxw(GW, hn, 1), 88, 1, C.white);
+      text(m, "AYER", 4, 102, 1, C.gray); rect(m, 40, 102, GW - 84, 7, DIM);
+      rect(m, 40, 102, Math.round((GW - 84) * 131 / 194 * ease((t - 0.3) / 1.4)), 7, LAV);
+      text(m, "131", rxw(GW, "131", 1), 102, 1, C.gray);
+      [["SOLICITUDES", 640, "+8% VS AYER"], ["APROBADAS", 212, "+5% VS AYER"], ["DESCARGAS APP", 1820, "+12% VS AYER"]].forEach(([l, v, s], i) => {
+        const x0 = i * 128, a = ease((t - 0.6 - i * 0.2) / 0.5);
+        if (i) rect(m, x0, 124, 1, 46, DIM);
+        text(m, l, x0 + cxw(128, l, 1), 128, 1, mul(C.gray, a));
+        const vs = fmt(count(v, t, 1.4, 0.6 + i * 0.2)); text(m, vs, x0 + cxw(128, vs, 3), 140, 3, C.white);
+        text(m, s, x0 + cxw(128, s, 1), 164, 1, mul(C.green, a));
+      });
+    } },
+    { id: "month", group: "NEGOCIO", label: "EL MES", dur: 10, draw(m, t) {
+      text(m, "DESEMBOLSOS · NOVIEMBRE", 4, 2, 2, LAV);
+      const v = count(3700, t), proj = 3700 / 25 * 30 / 5000;
+      text(m, "$" + fmt(v) + " M", 4, 24, 4, C.white);
+      text(m, "DE $5.000 M", 4, 60, 2, C.gray);
+      if (t > 1.4) {
+        text(m, "A ESTE RITMO CERRAMOS EN", rxw(GW, "A ESTE RITMO CERRAMOS EN", 1), 22, 1, LAV);
+        const p = Math.round(100 * proj * ease((t - 1.4) / 0.8)) + "%"; text(m, p, rxw(GW, p, 6), 32, 6, C.yellow);
+      }
+      const bx = 4, bw = GW - 8, by = 84, bh = 10;
+      rect(m, bx, by, bw, bh, DIM);
+      if (t > 1.4) rect(m, bx, by, Math.round(bw * Math.min(1, proj) * ease((t - 1.4) / 0.8)), bh, mul(C.yellow, 0.3));
+      rect(m, bx, by, Math.round(bw * v / 5000), bh, C.green);
+      const hx = bx + Math.round(bw * 25 / 30); rect(m, hx, by - 3, 1, bh + 6, (t * 2 | 0) % 2 ? C.white : C.gray);
+      text(m, "HOY DEBERIAMOS IR EN 83%", hx - tw("HOY DEBERIAMOS IR EN 83%", 1), by + 14, 1, C.gray);
+      rect(m, 4, 114, GW - 8, 1, DIM);
+      text(m, "REVENUE · MILLONES", 4, 122, 1, LAV);
+      text(m, "$" + fmt(count(1240, t, 1.4, 0.4)) + " M", 4, 134, 3, C.green);
+      const q = "Q4 71% DE LA META"; text(m, q, rxw(GW, q, 1), 122, 1, C.yellow);
+      const parts = [["SAAS", 420, LAV], ["AGREGADOR", 310, C.blue], ["CTX", 510, C.green]], x0 = 160, w = GW - 4 - x0; let x = x0;
+      parts.forEach(([n, val, c], i) => {
+        rect(m, x, 136, Math.round(w * val / 1240 * ease((t - 0.6 - i * 0.2) / 0.6)), 10, c); x += Math.round(w * val / 1240);
+      });
+      let lx = x0;
+      parts.forEach(([n, val, c], i) => {
+        const s = n + " " + val, a = ease((t - 1 - i * 0.2) / 0.4);
+        rect(m, lx, 156, 5, 5, mul(c, a)); text(m, s, lx + 8, 155, 1, mul(C.white, a)); lx += tw(s, 1) + 22;
+      });
+    } },
+    { id: "portfolio", group: "CARTERA", label: "CARTERA AL CORTE", dur: 10, draw(m, t) {
+      text(m, "CARTERA CREDITOPX", 4, 2, 2, LAV);
+      text(m, "CORTE 16 NOV", rxw(GW, "CORTE 16 NOV", 2), 2, 2, C.gray);
+      text(m, "MORA DE +30 DIAS", 4, 24, 1, C.gray);
+      text(m, (6.1 * ease(t / 1.2)).toFixed(1).replace(".", ",") + "%", 4, 36, 6, C.red);
+      text(m, "META 5%", 4, 84, 1, C.gray);
+      const bands = [["1-30", 212], ["31-60", 74], ["61-90", 38], ["91-180", 51], ["+180", 96]];
+      bands.forEach(([l, n], i) => {
+        const x = 196 + i * 37, a = ease((t - 0.3 - i * 0.12) / 0.6), h = Math.round(56 * n / 212 * a), s = String(Math.round(n * a));
+        rect(m, x, 96 - h, 30, h, mix(C.yellow, C.red, i / 4));
+        text(m, s, x + ((30 - tw(s, 1)) >> 1), 96 - h - 10, 1, C.white);
+        text(m, l, x + ((30 - tw(l, 1)) >> 1), 100, 1, i === 4 ? C.red : C.gray);
+      });
+      rect(m, 4, 114, GW - 8, 1, DIM);
+      text(m, "RECAUDO DE NOVIEMBRE", 4, 122, 1, LAV);
+      text(m, "$" + fmt(count(1920, t, 1.4, 0.4)) + " M", 4, 134, 3, C.green);
+      text(m, "RECUPERADO DE MORA $150 M", 4, 160, 1, mul(C.yellow, ease((t - 1.4) / 0.5)));
+      text(m, "MORA · ULTIMOS 6 MESES", 196, 122, 1, LAV);
+      const vals = [18.2, 17.1, 16.8, 15.9, 15.4, 15.0], sx = 200, sw = 176, sy = 134, sh = 24;
+      vals.forEach((v, i) => {
+        if (t < 0.4 + i * 0.15) return;
+        const X = Math.round(sx + i * sw / 5), Y = Math.round(sy + sh - (v - 14) / 5 * sh);
+        if (i) { const pX = Math.round(sx + (i - 1) * sw / 5), pY = Math.round(sy + sh - (vals[i - 1] - 14) / 5 * sh); for (let s = 0; s <= 1; s += 0.02) px(m, pX + (X - pX) * s, pY + (Y - pY) * s, mul(C.green, 0.55)); }
+        rect(m, X - 1, Y - 1, 3, 3, i === 5 ? C.green : mul(C.green, 0.55));
+      });
+      text(m, "MAY", 196, 164, 1, C.gray); text(m, "OCT 15,0%", rxw(GW, "OCT 15,0%", 1), 164, 1, C.green);
+    } },
+    { id: "live", group: "NEGOCIO", label: "SOLICITUDES EN VIVO", dur: 12, draw(m, t) {
+      // la conversión real de los últimos 30 días, por día: 1.214 → 516 → 390 → 174
+      text(m, "SOLICITUDES EN VIVO · HOY", 4, 2, 2, LAV);
+      const S = [48, 144, 240, 336], L = ["ENTRAN", "PERFIL", "ENTIDAD", "VENTA"], BASE = [1214, 516, 390, 174];
+      const keep = [BASE[1] / BASE[0], BASE[2] / BASE[1], BASE[3] / BASE[2]], ly = 86, every = 0.18;
+      const fate = i => { for (let k = 0; k < 3; k++) if (hash(i * 3 + k + 50) > keep[k]) return k; return 3; };
+      const counts = [0, 0, 0, 0];
+      for (let i = 0; i <= Math.floor(t / every); i++) {
+        const tau = t - i * every, stop = fate(i), speed = 70;
+        for (let k = 0; k <= stop; k++) counts[k]++;
+        const dist = tau * speed, end = S[stop] - 8;
+        if (dist > end + 40) continue;
+        const x = Math.min(8 + dist, end + (dist > end ? (dist - end) * 0.2 : 0)), fall = dist > end && stop < 3 ? (dist - end) * 1.2 : 0;
+        const c = stop === 3 && x >= S[3] - 10 ? C.green : stop < 3 && dist > end ? mul(C.red, Math.max(0, 1 - (dist - end) / 40)) : C.white;
+        rect(m, Math.round(x) - 1, ly - 1 + Math.round(fall), 3, 3, c);
+      }
+      for (let x = 4; x < GW - 4; x++) px(m, x, ly + 4, DIM);
+      S.forEach((x, k) => {
+        rect(m, x - 6, ly - 6, 13, 13, k === 3 ? mul(C.green, 0.45) : mul(LAV, 0.35));
+        const n = fmt(BASE[k] + counts[k]); text(m, n, x - (tw(n, 3) >> 1), 30, 3, k === 3 ? C.green : C.white);
+        text(m, L[k], x - (tw(L[k], 1) >> 1), 112, 1, LAV);
+        if (k) { const p = Math.round(100 * BASE[k] / BASE[k - 1]) + "%"; text(m, p, ((S[k - 1] + x) >> 1) - (tw(p, 1) >> 1), 64, 1, C.gray); }
+      });
+      text(m, "CADA PUNTO ES UNA SOLICITUD · LAS ROJAS SE QUEDARON EN ESE PASO", cxw(GW, "CADA PUNTO ES UNA SOLICITUD · LAS ROJAS SE QUEDARON EN ESE PASO", 1), 150, 1, mul(C.gray, 0.8));
+    } },
+    { id: "top", group: "NEGOCIO", label: "TOP DEL AÑO", dur: 10, draw(m, t) {
+      // ventas (desembolsos) de 2026 al 25-nov, medidas en producción
+      text(m, "LOS QUE MAS VENDEN · 2026", 4, 2, 2, LAV);
+      const cols = [["COMERCIOS", [["SONRIA", 20594], ["AMOBLANDO PULLMAN", 9162], ["CREDIMOVIL", 3147]]],
+                    ["ENTIDADES", [["ADDI", 13939], ["WELLI", 8567], ["MEDDIPAY", 6773]]]];
+      cols.forEach(([h, rows], c) => {
+        const x0 = 4 + c * 194, w = 184;
+        text(m, h, x0, 26, 1, C.gray);
+        rows.forEach(([n, v], i) => {
+          const y = 42 + i * 42, a = ease((t - 0.3 - i * 0.2 - c * 0.3) / 0.8);
+          for (let dy = 0; dy < 7; dy++) for (let dx = 0; dx < 7; dx++) if ((dx - 3) ** 2 + (dy - 3) ** 2 <= 10) px(m, x0 + dx, y + dy, MEDAL[i]);
+          text(m, n, x0 + 12, y, 1, i === 0 ? C.green : C.white);
+          const s = fmt(v * a); text(m, s, x0 + w - tw(s, 2), y + 12, 2, i === 0 ? C.green : C.white);
+          rect(m, x0 + 12, y + 14, Math.max(1, Math.round((w - 96) * v / rows[0][1] * a)), 8, i === 0 ? C.green : C.amberDim);
+        });
+      });
+      rect(m, 194, 26, 1, 130, DIM);
+    } },
+    { id: "attention", group: "ATENCION", label: "LO QUE NO VA BIEN", dur: 11, draw(m, t) {
+      // medido en producción al 25-nov-2026 (los últimos 30 días o la última semana)
+      text(m, "ATENCION", 4, 2, 2, C.yellow);
+      const rows = [
+        ["COMERCIOS SIN SOLICITUDES EN 30 DIAS", "73 DE 164", C.yellow, "16 LOS USABAN EL MES ANTERIOR"],
+        ["ENTIDADES ASIGNADAS QUE NADIE USA", "82 DE 148", C.yellow, "BANCO DE BOGOTA: 62 COMERCIOS, 1 SOLICITUD"],
+        ["APROBADAS SIN DESEMBOLSAR", "$218 M", C.red, "66 CREDITOS · ADDI 38 · WELLI 13 · MEDDIPAY 10"],
+        ["COMERCIOS QUE VIENEN FRENANDO", "-70%", C.red, "MY TECH · REFURBI -32% · CREDIMOVIL -10%"]];
+      rows.forEach(([l, v, c, s], i) => {
+        const y = 24 + i * 37, off = Math.round((1 - ease((t - 0.3 - i * 0.25) / 0.45)) * GW);
+        if (i) rect(m, 4, y - 6, GW - 8, 1, DIM);
+        text(m, l, 4 + off, y, 1, C.white); text(m, s, 4 + off, y + 14, 1, C.gray);
+        text(m, v, rxw(GW, v, 2) + off, y + 3, 2, c);
+      });
+    } },
+    { id: "first-sale", group: "EVENTO", label: "PRIMERA VENTA", dur: 8, event: true, draw(m, t) {
+      sparkles(m, t, 40, mul(C.bG, 0.6));
+      const blink = t < 0.9 && (t * 6 | 0) % 2 === 1;
+      if (!blink) text(m, "PRIMERA VENTA", cxw(GW, "PRIMERA VENTA", 2), 18, 2, C.bG);
+      const nm = "FINANDINA", k = 5, iw = 12 * 4, gap = 14, x = (GW - (iw + gap + tw(nm, k))) >> 1;
+      if (t > 0.25) art(m, ICONS.medal, x, 54 - Math.round(Math.abs(Math.sin(t * 3)) * 3), 4, ICON_COLORS);
+      typed(m, nm, x + iw + gap, 60, k, C.white, t, 0.4, 12);
+      text(m, "VAMOLA!!!", cxw(GW, "VAMOLA!!!", 3), 126, 3, mul(LAV, ease((t - 1.6) / 0.5)));
+    } },
+    { id: "paid-off", group: "CARTERA", label: "CREDITO PAGADO", dur: 7, event: true, draw(m, t) {
+      sparkles(m, t, 30, mul(C.bG, 0.5));
+      text(m, "UN CREDITO MAS EN PAZ Y SALVO", cxw(GW, "UN CREDITO MAS EN PAZ Y SALVO", 2), 22, 2, C.bG);
+      const nm = "PAGADO", k = 6, iw = 48, gap = 14, x = (GW - (iw + gap + tw(nm, k))) >> 1;
+      if (t > 0.2) art(m, ICONS.check, x, 62, 4, { g: [20, 160, 100], w: C.white });
+      typed(m, nm, x + iw + gap, 60, k, C.white, t, 0.3, 10);
+      text(m, "143 EN NOVIEMBRE", cxw(GW, "143 EN NOVIEMBRE", 2), 132, 2, mul(LAV, ease((t - 1.4) / 0.5)));
+    } },
+    { id: "birthday", group: "CULTURA", label: "CUMPLEAÑOS", dur: 8, event: true, draw(m, t) {
+      confetti(m, t, 60, [C.pink, C.yellow, C.green, C.white]);
+      const fl = Math.sin(t * 14) > 0, map = { f: fl ? C.yellow : C.amber, y: C.white, c: C.white, p: C.pink, w: C.white, b: [200, 120, 60], g: C.gray };
+      art(m, CAKE, 24, 44, 5, map);
+      wave(m, "FELIZ CUMPLE", 128, 40, 3, C.pink, t, 2);
+      wave(m, "PEPITO!", 128, 80, 5, C.white, t, 3);
+    } },
+    { id: "alert", group: "ALERTA", label: "API CAIDA", critical: true, draw(m, t) {
+      const on = (t % 1) < 0.5;
+      if (on) rect(m, 0, 0, GW, MH, C.dred);
+      const siren = { r: on ? [255, 60, 50] : [150, 20, 15], w: [255, 235, 230], k: [120, 124, 134], y: on ? C.yellow : null };
+      art(m, ICONS.siren, 16, 46, 5, siren);
+      text(m, "API CAIDA", 96, 40, 6, on ? C.white : C.red);
+      text(m, "ERRORES 5XX 12% · HACE 4 MIN", 96, 100, 2, C.yellow);
+    } },
+  ];
+  const TICKER = "VENTAS DE HOY 194 · +48% VS AYER · DESEMBOLSOS NOV $3.700 M DE $5.000 M · A ESTE RITMO CERRAMOS EN 89% · " +
+    "CARTERA AL CORTE: MORA DE +30 DIAS 6,1% · RECAUDO NOV $1.920 M · PRIMERA VENTA DE FINANDINA · FELIZ CUMPLE, PEPITO · ";
+
+  // ── el estado: escena, rotación y alerta ──
+  let scene = 0, start = performance.now(), paused = false, pausedAt = 0, alertOn = false;
+  const order = SCENES.map((s, i) => i).filter(i => !SCENES[i].critical);
+  const alertIdx = SCENES.findIndex(s => s.critical);
+  const cur = () => alertOn ? alertIdx : order[scene];
+  const elapsed = now => ((paused ? pausedAt : now) - start) / 1000;
+  function go(d) { scene = (scene + d + order.length) % order.length; start = performance.now(); pausedAt = start; }
+
+  // ── la grilla y el dibujo ──
+  const G = makeBuf(GW, GH), M = makeBuf(GW, MH);
+  const small = document.createElement("canvas"); small.width = GW; small.height = GH;
+  const sctx = small.getContext("2d"), img = sctx.createImageData(GW, GH);
+  const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+  let pitch = 4, mask = null;
+  function layout() {
+    const wall = document.body.classList.contains("wall");
+    // en la pared: una TV de 1,218 m en una pared de 4 m ocupa el 30 % del ancho de la ventana
+    const availW = wall ? window.innerWidth * 0.305 : window.innerWidth, availH = wall ? window.innerHeight * 0.8 : window.innerHeight;
+    const dpr = window.devicePixelRatio || 1;
+    pitch = Math.max(1, Math.floor(Math.min(availW * dpr / GW, availH * dpr / GH)));
+    cv.width = GW * pitch; cv.height = GH * pitch;
+    cv.style.width = cv.width / dpr + "px"; cv.style.height = cv.height / dpr + "px";
+    // la máscara: cada LED es un punto redondo; entre puntos, el negro de la placa
+    mask = document.createElement("canvas"); mask.width = pitch; mask.height = pitch;
+    const mc = mask.getContext("2d");
+    mc.fillStyle = "#050506"; mc.fillRect(0, 0, pitch, pitch);
+    if (pitch >= 3) { mc.globalCompositeOperation = "destination-out"; mc.beginPath(); mc.arc(pitch / 2, pitch / 2, pitch * 0.4, 0, 6.2832); mc.fill(); }
+  }
+  window.addEventListener("resize", layout); layout();
+
+  function compose(now) {
+    const t = elapsed(now), S = SCENES[cur()];
+    if (!paused && !alertOn && t > (S.dur || 9)) go(1);
+    const tt = Math.max(0, elapsed(now));
+    G.d.fill(0); M.d.fill(0);
+    S.draw(M, tt);
+    const fade = ease(tt / 0.3);
+    for (let i = 0; i < M.d.length; i++) G.d[MY * GW * 3 + i] = M.d[i] * fade;
+    // la banda de arriba: la marca, la sección y la hora
+    text(G, "CREDITOP", 4, 3, 2, C.bG);
+    const sec = S.group; text(G, sec, cxw(GW, sec, 1), 6, 1, alertOn ? C.red : LAV);   // la sección; el título va en la escena
+    const d = new Date(), hm = String(d.getHours()).padStart(2, "0") + (d.getSeconds() % 2 ? ":" : " ") + String(d.getMinutes()).padStart(2, "0");
+    text(G, hm, rxw(GW, hm, 2), 3, 2, C.white);
+    const day = ["DOM", "LUN", "MAR", "MIE", "JUE", "VIE", "SAB"][d.getDay()] + " " + d.getDate();
+    text(G, day, rxw(GW, hm, 2) - 8 - tw(day, 1), 6, 1, C.gray);
+    // la barra de avance de la escena
+    rect(G, 0, 19, GW, 1, DIM);
+    if (!alertOn) rect(G, 0, 19, Math.round(GW * Math.min(1, t / (S.dur || 9))), 1, mul(LAV, 0.8));
+    // el ticker de abajo
+    rect(G, 0, 199, GW, 1, DIM);
+    const tick = TICKER + TICKER, tw1 = tw(TICKER, 1) + 6, off = Math.round((now / 1000 * 28) % tw1);
+    text(G, tick, 4 - off, 205, 1, C.gray);
+    // al lienzo: la grilla chica, escalada sin suavizar, con la máscara de puntos y un poco de brillo
+    for (let i = 0, j = 0; i < GW * GH; i++, j += 3) {
+      const r = G.d[j], g = G.d[j + 1], b = G.d[j + 2], off2 = i * 4;
+      if (r | g | b) { img.data[off2] = r; img.data[off2 + 1] = g; img.data[off2 + 2] = b; }
+      else { img.data[off2] = 18; img.data[off2 + 1] = 18; img.data[off2 + 2] = 22; }   // el LED apagado se ve
+      img.data[off2 + 3] = 255;
+    }
+    sctx.putImageData(img, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    ctx.globalCompositeOperation = "source-over"; ctx.filter = "none"; ctx.globalAlpha = 1;
+    ctx.drawImage(small, 0, 0, cv.width, cv.height);
+    if (pitch >= 3) {
+      ctx.fillStyle = ctx.createPattern(mask, "repeat"); ctx.fillRect(0, 0, cv.width, cv.height);
+      ctx.globalCompositeOperation = "screen"; ctx.globalAlpha = 0.28; ctx.filter = `blur(${pitch * 0.7}px)`;
+      ctx.drawImage(small, 0, 0, cv.width, cv.height);
+      ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1; ctx.filter = "none";
+    }
+  }
+  const frozen = parseFloat(new URLSearchParams(location.search).get("t"));   // ?t=3&s=2 congela (para revisar)
+  const fixed = parseInt(new URLSearchParams(location.search).get("s"));
+  if (!isNaN(fixed)) { if (SCENES[fixed]?.critical) alertOn = true; else scene = order.indexOf(fixed); }
+  if (new URLSearchParams(location.search).has("pared")) document.body.classList.add("wall"), layout();
+  function frame(now) {
+    if (!isNaN(frozen)) { start = now - frozen * 1000; paused = true; pausedAt = now; }
+    compose(now); requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  // ── el teclado ──
+  const help = document.getElementById("help");
+  let helpTimer = setTimeout(() => help.classList.add("off"), 6000);
+  window.addEventListener("keydown", e => {
+    const k = e.key.toLowerCase();
+    if (e.key === "ArrowRight") { alertOn = false; go(1); }
+    else if (e.key === "ArrowLeft") { alertOn = false; go(-1); }
+    else if (k === " ") { if (paused) { start += performance.now() - pausedAt; paused = false; } else { paused = true; pausedAt = performance.now(); } e.preventDefault(); }
+    else if (k === "f") { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}); }
+    else if (k === "m") { document.body.classList.toggle("wall"); layout(); }
+    else if (k === "a") { alertOn = !alertOn; start = performance.now(); pausedAt = start; }
+    else if (k === "?") { help.classList.remove("off"); clearTimeout(helpTimer); helpTimer = setTimeout(() => help.classList.add("off"), 6000); }
+  });
+  document.addEventListener("fullscreenchange", layout);
+})();
+</script>
+</body></html>
