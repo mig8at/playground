@@ -66,6 +66,24 @@ de a uno. ● es un panel hecho con datos reales; ○, uno por hacer, que dice q
   - **Hora y clima**: el clima de Bogotá sale de Open-Meteo (gratis, sin llave; sólo se le manda la ubicación), cada
     30 min.
 
+## Papel: el motor de render de papel en capas (`#/paper`)
+
+Pedido de Miguel (2026-11-26): un motor para armar diseños de papel cortado como los de referencia, en el marco de un
+televisor, con profundidad. Por ahora sin datos de CreditOp: un diseño de prueba («Valle»).
+
+- **Three.js** (`three` 0.170.0, fijo). `src/paper/engine.js` arma la escena: el marco del televisor (un anillo
+  extruido), detrás una caja de 6,4 unidades de fondo con sus paredes, y cada capa del diseño como un recorte extruido
+  con grosor de papel (0,04) y un borde apenas redondeado, con textura de grano (bumpMap) y sombras (una luz de costado
+  más un relleno del cielo).
+- **Las medidas**: la boca mide 16 × 9 unidades centrada en el origen; el frente del marco está en z = 0 y el fondo en
+  z = -6,4. La cámara se aleja sola para que entre el marco entero.
+- **El paralaje**: el mouse sobre la escena inclina la cámara (±3,2 de lado, ±1,9 de alto) y, al salir, vuelve al
+  centro: así se ve la profundidad.
+- **Un diseño** (`src/paper/designs.js`) es una lista de capas de atrás hacia adelante: color, z y sus formas. Las formas
+  (`src/paper/shapes.js`) son colinas, montañas con nieve, nubes, sol con rayos, pinos, árboles redondos, pasto y un
+  camino.
+- **Lo siguiente que pidió Miguel**: el paso de la mañana a la noche.
+
 ## El estanque, en modo prueba (`src/Pond.vue`, ruta `#/pond`)
 
 Reproduce un día de la memoria (`GET /api/day?d=today|yesterday`) con los sapitos de la pantalla: cada solicitud

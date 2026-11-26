@@ -7,6 +7,7 @@
  * La ruta es `#/rules/<id>`: el aviso de una regla, al tocarlo, abre Tempo con esa regla marcada. */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import Pond from './Pond.vue'
+import PaperView from './PaperView.vue'
 import LedBoard from './LedBoard.vue'
 import { PANELS, TIERS } from './led/panels.js'
 import { vResize, readSize, saveSize, fitRegions, cssSize, bindThemeToggle, confirmDialog, toast } from './workbench.js'
@@ -77,7 +78,7 @@ function listen() {
 function readRoute() {
   const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean)
   ruleId.value = parts[0] === 'rules' ? parts[1] || '' : ''
-  view.value = ['pond', 'live'].includes(parts[0]) ? parts[0] : 'panels'
+  view.value = ['pond', 'live', 'paper'].includes(parts[0]) ? parts[0] : 'panels'
   if (parts[0] === 'panels' && PANELS.some((p) => p.id === parts[1])) panelId.value = parts[1]
   if (ruleId.value) nextTick(() => document.getElementById(`rule-${ruleId.value}`)?.scrollIntoView({ block: 'nearest' }))
 }
@@ -260,6 +261,7 @@ onBeforeUnmount(() => {
           <button type="button" class="btn btn-ghost btn-xs" :aria-pressed="view === 'panels'" @click="setView('panels')">Paneles</button>
           <button type="button" class="btn btn-ghost btn-xs" :aria-pressed="view === 'live'" @click="setView('live')">En vivo</button>
           <button type="button" class="btn btn-ghost btn-xs" :aria-pressed="view === 'pond'" title="Reproducir el día con los sapitos" @click="setView('pond')">Estanque · prueba</button>
+          <button type="button" class="btn btn-ghost btn-xs" :aria-pressed="view === 'paper'" title="El motor de papel en capas, en el marco de un televisor" @click="setView('paper')">Papel</button>
         </div>
         <div v-if="view === 'live'" class="region-actions">
           <div class="toggle-group" role="group" aria-label="Qué eventos mostrar">
@@ -268,6 +270,7 @@ onBeforeUnmount(() => {
         </div>
       </div>
       <div v-if="view === 'pond'" class="region-body"><Pond /></div>
+      <div v-else-if="view === 'paper'" class="region-body"><PaperView /></div>
       <div v-else-if="view === 'panels'" class="region-body panel-view">
         <LedBoard :panel="panel" :data="boardData" />
         <div class="panel-info">
