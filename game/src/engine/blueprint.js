@@ -816,6 +816,8 @@ export const RECIPE={
  // (la tienda de ropa, 2026-10-17: el mostrador, el probador y una estantería contra las paredes; los percheros y los
  // maniquíes, sueltos si contra la pared no entran)
  local_ropa:['mostrador','probador','estanteria_ropa','perchero','perchero','maniqui','estanteria_ropa?','perchero?','maniqui?'],
+ // (el concesionario, 2026-11-26: el carro exhibido primero —es lo que cabe justo—, el escritorio del vendedor y, si caben, otro carro y una planta)
+ local_concesionario:['vehiculo','escritorio!','vehiculo?','planta?'],
  local_gimnasio:['espejo_pared','mostrador','banco','mancuernas','caminadora','bicicleta','caminadora?','colchoneta?','bicicleta?','caminadora?'],recepcion:['mostrador','escritorio!','sofa','sillon','sillon?','mesa_centro?','lampara?','planta'],
  urgencias:['mostrador','escritorio!','camilla','camilla'],entrada:['armario?','planta?'],cocina_linea:['meson','estufa','nevera','lavadora?'],hall:['planta?'],ropas:['lavadora','estante?'],
  // (colegio, biblioteca, policía y bomberos: 2026-10-12)
@@ -825,7 +827,7 @@ export const RECIPE={
  interrogatorio:['mesa','archivador?'],evidencia:['estante','estante','archivador','casillero','caja'],vestuario:['armario','armario','armario','armario','armario?'],consultorio:['escritorio!','camilla'],vestibulo:['buzones','planta','sillon?'],garaje:['vehiculo','caja','caja'],deposito:['caja','caja','caja']/* (sin el estante que traía la receta: nunca se puso —su medida estaba dentro de un comentario— y, al volver, en los depósitos de planta baja tapaba el paso a las cajas donde se esconde la bolsa: validar-juego, 18 cajas) */};
 
 // Los nombres de los letreros (inventados).
-const SHOP_NAMES={pizzeria:['Pizzería Napoli','La Fornace','Pizza Roma','Don Peppe','Horno de Leña','Pizzería Vesubio','Mamma Lucia'],
+const SHOP_NAMES={concesionario:['Autos del Norte','Motores Andinos','Rueda Libre','AutoCentro','Carros La Esquina','Concesionario Sol'],pizzeria:['Pizzería Napoli','La Fornace','Pizza Roma','Don Peppe','Horno de Leña','Pizzería Vesubio','Mamma Lucia'],
  hamburgueseria:['Burger Toro','Doble Carne','La Plancha','Burger Rex','El Carbón','Patty & Co.','Hamburguesas Brasa'],
  panaderia:['Panadería La Espiga','El Trigal','Pan de la Abuela','Horno Dorado','La Miga'],heladeria:['Heladería Polar','Copo de Nieve','Helados La Nona','Dulce Frío','Gelato Mío'],
  ropa:['Boutique Alma','Moda Urbana','La Percha','Estilo Libre','Vestirte','Trapos Finos'],
@@ -1176,11 +1178,14 @@ function buildLot(L,seed,stat){
   const typical=Fs.map((F,k)=>layoutFloor(L,F,1,rng(key(k,2)),opts[k])),groundP=Fs.map((F,k)=>layoutFloor(L,F,0,rng(key(k,1)),opts[k]));
   // El giro de los locales de la planta baja (2026-10-12): pizzería, hamburguesería o tienda sin giro, con su nombre para
   // el letrero. Con su propio azar: no cambia nada de lo demás del lote.
-  {const gr=rng(mix(seed,L.id,77)),g=gr();L.giro=groundP.some(p=>p.rooms.some(q=>q.type==='local'))?(L.giroWant!==undefined?L.giroWant:g<.15?'pizzeria':g<.3?'hamburgueseria':g<.42?'panaderia':g<.52?'heladeria':g<.62?'fruteria':g<.7?'sushi':g<.78?'gimnasio':g<.86?'ropa':null):null;// (giroWant: lo pide el editor)
+  {const gr=rng(mix(seed,L.id,77)),g=gr();L.giro=groundP.some(p=>p.rooms.some(q=>q.type==='local'))?(L.giroWant!==undefined?L.giroWant:g<.15?'pizzeria':g<.3?'hamburgueseria':g<.42?'panaderia':g<.52?'heladeria':g<.62?'fruteria':g<.7?'sushi':g<.78?'gimnasio':g<.86?'ropa':g<.93&&groundP.some(p=>p.rooms.some(q=>q.type==='local'&&Math.min(q.u1-q.u0,q.v1-q.v0)>=5.5&&Math.max(q.u1-q.u0,q.v1-q.v0)>=6))?'concesionario':null):null;// (giroWant: lo pide el editor) (concesionario —2026-11-26, Miguel: «concesionarios… que alguien pueda comprar un carro»—: sale de los locales sin giro —no cambia ningún otro— y sólo donde cabe un carro exhibido, 2,2 × 5 m)
    if(L.giro){for(const p of groundP)for(const q of p.rooms)if(q.type==='local')q.giro=L.giro;const N=SHOP_NAMES[L.giro];L.shopName=N[Math.floor(gr()*N.length)];}}
   for(let f=0;f<L.floors;f++){const fr=rng(mix(seed,L.id,10+f));
    const parts=Fs.map((F,k)=>{const plan=f===0?groundP[k]:typical[k],open=openings(L,F,plan,f,rng(key(k,f===0?3:4)));return {plan,open,items:furnish(F,plan,open,fr,want)};});
    L.levels.push({level:f,parts});}
+  // (un concesionario donde el carro no entró —las puertas no le dejaron lugar—: vuelve a ser una tienda sin giro; nunca uno vacío.
+  // validar-concesionarios, 2026-11-26)
+  if(L.giro==='concesionario'&&!L.levels[0]?.parts.some(pt=>pt.items.some(it=>it.kind==='vehiculo'))){L.giro=null;delete L.shopName;for(const p of groundP)for(const q of p.rooms)delete q.giro;}
   // El rincón con computador: si ningún piso lo tiene, se agrega en el primer cuarto donde quepa.
   if(!want.pcs)search:for(const lv of L.levels)for(const pt of lv.parts)for(const q of pt.plan.rooms){if(!['sala','sala_cocina','estudio','dormitorio','oficina','recepcion','local','habitacion','vestibulo','consultorio','lectura'].includes(q.type))continue;
    const extra=furnishRoom(q,pt.open,rng(mix(seed,L.id,99)),want,['escritorio!'],pt.items.filter(it=>it.room===q.id));if(extra.length){pt.items.push(...extra);break search;}}

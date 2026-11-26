@@ -416,7 +416,7 @@ export const CHOQUE_MUEBLE={
  sofa:P(.45),sillon:P(.45),cama:P(.55),cama_s:P(.55),catre:P(.45),cama_h:P(.6),camilla:P(.8),inodoro:P(.42),tina:P(.6),lavamanos:P(.85),
  // chocan y no se suben
  armario:SOL(2),estante:SOL(1.95),nevera:SOL(1.7),archivador:SOL(1.32),casillero:SOL(1.8),
- caminadora:SOL(1.35,'la consola y las barandas'),bicicleta:SOL(1.1,'una máquina no se pisa'),banco:SOL(1.45,'el rack de la barra'),mancuernas:SOL(.85,'las mancuernas no se pisan'),
+ vehiculo:SOL(1.5,'el carro del concesionario: no se atraviesa ni se pisa (2026-11-26)'),caminadora:SOL(1.35,'la consola y las barandas'),bicicleta:SOL(1.1,'una máquina no se pisa'),banco:SOL(1.45,'el rack de la barra'),mancuernas:SOL(.85,'las mancuernas no se pisan'),
  perchero:SOL(1.5,'la ropa colgada no se pisa'),maniqui:SOL(1.72,'un maniquí no se pisa'),estanteria_ropa:SOL(2),probador:SOL(2.1),buzones:SOL(1.6),caja_fuerte:SOL(1.1),litera:SOL(1.6),
  planta:SOL(.81,'una planta no se pisa'),ducha:SOL(1.88,'la mampara de vidrio, de 2 m'),
  // no chocan

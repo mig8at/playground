@@ -51,7 +51,7 @@ const DECO_ART=new Set(['sala','dormitorio','dormitorio_b','habitacion','habitac
 // El reloj de pared y las cortinas, en qué cuartos.
 const CLOCK=new Set(['cocina','cocineta','sala_cocina','comedor','oficina','abierta','reuniones','aula','sala_prof','recepcion','secretaria','consultorio','urgencias','prestamo']);
 const TALL=new Set(['perchero','estanteria_ropa','probador','espejo_pared','caminadora','casillero','armario','estante','nevera','archivador','repisa','vitrina','buzones','tablero','litera','caja_fuerte','horno','comoda','lavadora','ducha','tina','estufa','tv','meson','plancha']);
-const SIGN={pizzeria:['#b8322a','#fff3d6'],hamburgueseria:['#f2b632','#3a2416'],panaderia:['#8a5a2b','#fbe9c9'],heladeria:['#f4b6c8','#5a2a3a'],
+const SIGN={concesionario:['#1f3b63','#e8eef7'],pizzeria:['#b8322a','#fff3d6'],hamburgueseria:['#f2b632','#3a2416'],panaderia:['#8a5a2b','#fbe9c9'],heladeria:['#f4b6c8','#5a2a3a'],
  fruteria:['#4f8a3a','#f4f1d0'],gimnasio:['#1f2a36','#f2c230'],ropa:['#2b2b2b','#f4e9dc'],sushi:['#1f2326','#e8463a']};
 // Qué se ve en cada local con giro (piezas de Tienda, F_*): ver dress.
 const SHOP={
@@ -538,7 +538,7 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
    const enVacio=(x,z)=>f===L.floors-1&&(B.duplex?.unidades||[]).some(u=>(u.vacios||[]).some(v=>x>v.x&&x<v.x+v.w&&z>v.y&&z<v.y+v.h));
    if(lamp.length)for(const q of lv.rooms)if(q.w*q.h>=4&&!enVacio(q.x+q.w/2,q.y+q.h/2))models.push({name:lamp[(q.id+id)%lamp.length],x:q.x+q.w/2,y:yb+2.78,z:q.y+q.h/2,ry:0,s:furniture[lamp[0]].scale||.52,f});
    // Los muebles.
-   for(const it of lv.furniture){const cx=it.x+it.w/2,cz=it.y+it.h/2,turned=Math.abs(Math.sin(it.ry))>.5,wAlong=turned?it.h:it.w,dIn=turned?it.w:it.h;
+   for(const it of lv.furniture){if(it.kind==='vehiculo'&&it.giro==='concesionario')continue;/* (los carros del concesionario los dibuja el juego —DemoView, engine/concesionario.js—: se compran) */const cx=it.x+it.w/2,cz=it.y+it.h/2,turned=Math.abs(Math.sin(it.ry))>.5,wAlong=turned?it.h:it.w,dIn=turned?it.w:it.h;
     // La silla: de oficina junto a un escritorio; acolchada en comedores, cocinas y salas de reuniones; de madera en
     // el resto (las de Casa2, y si no están, las de Oficina o del paquete de la casa).
     // (en el aula, la silla escolar del catálogo: la del pupitre)

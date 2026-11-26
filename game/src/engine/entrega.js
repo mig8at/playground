@@ -25,7 +25,8 @@ export const esVivienda=(L,q)=>q.unit!=null||L.type==='casa';
 // oficinas, hoteles, colegios, pasillos, los barrios del monte—, no sólo las viviendas; queda lo de obra, en cualquier cuarto.
 export function entregaDe(bp){let sacados=0,quedan=0,viviendas=new Set();
  const vaciar=lotes=>lotes.map(L=>!L.levels?L:({...L,levels:L.levels.map((lv,i)=>{for(const q of lv.rooms)if(esVivienda(L,q))viviendas.add(L.id+':'+(q.unit!=null?i+':'+q.unit:'casa'));/* (el número de unidad se repite en cada piso) */
-   const furniture=lv.furniture.filter(f=>{if(DE_OBRA.has(f.kind)){quedan++;return true;}sacados++;return false;});
+   // (2026-11-26: la única excepción, los carros del concesionario —engine/concesionario.js—: son la mercancía que se compra, no muebles)
+   const furniture=lv.furniture.filter(f=>{if(DE_OBRA.has(f.kind)||f.kind==='vehiculo'&&f.giro==='concesionario'){quedan++;return true;}sacados++;return false;});
    return {...lv,furniture};})}));
  const lots=vaciar(bp.lots),isla=bp.isla?.barrios?{...bp.isla,barrios:bp.isla.barrios.map(b=>b.lotes?{...b,lotes:vaciar(b.lotes)}:b)}:bp.isla;
  return {...bp,lots,isla,entrega:{sacados,quedan,viviendas:viviendas.size+(bp.isla?.casas||[]).filter(c=>c.spec).length}};}
