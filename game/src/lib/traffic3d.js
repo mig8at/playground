@@ -127,7 +127,7 @@ function build(type,r,models=null){
 // y de harness/pruebas/validar-flota.mjs— y acá sólo se dibuja: una malla instanciada por tipo, cada vehículo una caja de su medida y su
 // color, que se pone rojiza al frenar; los semáforos, con la luz de su eje. Cada vehículo lleva un `group` liviano ({visible, position})
 // para lo de siempre de DemoView: ocultar los que no se ven (ocultarMoviles), y el minimapa.
-export const TRAFICO={cantidad:null,porCasillas:6};// (cuántos: TRAFICO.cantidad, o uno cada porCasillas casillas de calle)
+export const TRAFICO={cantidad:null,porCasillas:10};// (10: unos 60 en la ciudad 1 —con 100 la red se congestiona y bajan a menos de 5 km/h; con 60, ~9—, validar-flota 2026-11-26)// (cuántos: TRAFICO.cantidad, o uno cada porCasillas casillas de calle)
 export function createTraffic(world,{seed=1,density=1,models=null,plan=null,cantidad=null}={}){
  const S=CELL,group=new THREE.Group();group.name='trafico';
  const rr=rng(seed*53+11),colorDe=tipo=>tipo==='taxi'?'#f6c90e':tipo==='cop'?'#2a57d6':tipo==='bus'?BUS_COLORS[Math.floor(rr()*BUS_COLORS.length)]:CAR_COLORS[Math.floor(rr()*CAR_COLORS.length)];
