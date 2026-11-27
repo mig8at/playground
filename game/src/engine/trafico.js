@@ -30,6 +30,9 @@ export const cajaDe=(tipo,r)=>{const c=CAJAS[tipo]||CAJAS.car;return {len:c.len,
 // (la mezcla: carro 64 %, taxi 20 %, patrulla 6 %, bus 10 %. 2026-11-26, Miguel: «no vamos a poner motos ni bicicletas… sólo carros y
 // buses»: la moto sale de la mezcla —su caja queda en CAJAS por si vuelve—)
 // (los giros: el radio que se busca en un cruce —m—, el más amplio que se usa, y cuánto antes del cruce puede empezar el arco)
+// (las colisiones con los vehículos —blocks, sobre, alLado—: paso, cuánto por debajo del techo se está encima; alto, lo más alto que se trepa;
+// trepa, a cuánto del costado se puede trepar; adentro, cuánto se entra en el techo al subir)
+export const COLISION={paso:.3,alto:3.3,trepa:.45,adentro:.45};
 export const GIRO={quiere:4.5,tope:10,antes:3,largo:6};
 export const tipoAlAzar=r=>{const p=r();return p<.64?'car':p<.84?'taxi':p<.9?'cop':'bus';};
 // La red de calles del mapa del plano: calle y avenida (los mismos que world3d road).
@@ -427,12 +430,24 @@ export function crearTrafico(roads,{seed=1,density=1,cantidad=null,plan=null,S=6
  const enCebra=(v,d)=>{const p=pointAt(v,v.s+v.len/2+d),m=v.wid/2+.2;return cebrasTodas.some(r=>p.x>r.x0-m&&p.x<r.x1+m&&p.z>r.z0-m&&p.z<r.z1+m);};
  const positions=()=>vehicles.map(v=>({x:v.x,z:v.z,yaw:v.yaw,len:v.len,wid:v.wid,type:v.type}));
  // El jugador no atraviesa un vehículo: se mira en el marco del vehículo (a lo largo y de costado).
- function blocks(x,z,rad){for(const v of vehicles){const fx=Math.sin(v.yaw),fz=Math.cos(v.yaw),rx=x-v.x,rz=z-v.z;if(Math.abs(rx*fx+rz*fz)<v.len/2+rad&&Math.abs(rx*fz-rz*fx)<v.wid/2+rad)return true;}return false;}
+ // LOS VEHÍCULOS COMO CAJAS SÓLIDAS (2026-11-27, Miguel: «empecemos con las colisiones… si me subo a un bus y me quedo quieto, el bus debería
+ // arrastrarme»): su caja va del suelo (v.y) al techo (v.y + v.alto). `pies`: a qué altura tiene los pies quien pregunta; lo que pasa por
+ // encima del techo —parado arriba, o en un piso alto— no choca. COLISION.paso: cuánto por debajo del techo cuenta todavía como encima.
+ const techo=v=>(v.y||0)+(v.alto||1.5),debajo=(v,pies)=>pies<techo(v)-COLISION.paso;
+ function blocks(x,z,rad,pies=-Infinity){for(const v of vehicles){if(!debajo(v,pies))continue;const fx=Math.sin(v.yaw),fz=Math.cos(v.yaw),rx=x-v.x,rz=z-v.z;if(Math.abs(rx*fx+rz*fz)<v.len/2+rad&&Math.abs(rx*fz-rz*fx)<v.wid/2+rad)return true;}return false;}
+ // (¿hay un techo de vehículo bajo (x, z), y los pies están encima de él? el más alto; {v, y})
+ function sobre(x,z,pies,margen=.05){let m=null;for(const v of vehicles){const t=techo(v);if(pies<t-COLISION.paso)continue;const fx=Math.sin(v.yaw),fz=Math.cos(v.yaw),rx=x-v.x,rz=z-v.z;
+   if(Math.abs(rx*fx+rz*fz)<=v.len/2-margen&&Math.abs(rx*fz-rz*fx)<=v.wid/2-margen&&(!m||t>m.y))m={v,y:t};}return m;}
+ // (el vehículo pegado a (x, z) —a rad + COLISION.trepa—, con techo a no más de COLISION.alto sobre los pies: adonde se puede trepar, y el punto
+ // del techo, metido COLISION.adentro desde el borde más cercano)
+ function alLado(x,z,rad,pies){let m=null,dm=Infinity;for(const v of vehicles){const t=techo(v);if(t-pies>COLISION.alto||!debajo(v,pies))continue;const fx=Math.sin(v.yaw),fz=Math.cos(v.yaw),rx=x-v.x,rz=z-v.z,al=rx*fx+rz*fz,lat=rx*fz-rz*fx;
+   const ea=Math.abs(al)-v.len/2,el=Math.abs(lat)-v.wid/2,d=Math.max(ea,el);if(d>rad+COLISION.trepa||d<-rad)continue;if(d<dm){dm=d;
+    const A=Math.max(-v.len/2+COLISION.adentro,Math.min(v.len/2-COLISION.adentro,al)),B=Math.max(-v.wid/2+COLISION.adentro,Math.min(v.wid/2-COLISION.adentro,lat));m={v,y:t,x:v.x+fx*A+fz*B,z:v.z+fz*A-fx*B};}}return m;}
  // Si un vehículo quedó encima del jugador (al doblar barre la vereda), lo corre hacia afuera por el lado más corto.
- function pushOut(x,z,rad){
-  for(const v of vehicles){const fx=Math.sin(v.yaw),fz=Math.cos(v.yaw),rx=x-v.x,rz=z-v.z,al=rx*fx+rz*fz,lat=rx*fz-rz*fx,ea=v.len/2+rad-Math.abs(al),el=v.wid/2+rad-Math.abs(lat);
+ function pushOut(x,z,rad,pies=-Infinity){
+  for(const v of vehicles){if(!debajo(v,pies))continue;const fx=Math.sin(v.yaw),fz=Math.cos(v.yaw),rx=x-v.x,rz=z-v.z,al=rx*fx+rz*fz,lat=rx*fz-rz*fx,ea=v.len/2+rad-Math.abs(al),el=v.wid/2+rad-Math.abs(lat);
    if(ea<=0||el<=0)continue;
    if(el<ea){const d=(lat>=0?1:-1)*(el+.02);x+=fz*d;z+=-fx*d;}else{const d=(al>=0?1:-1)*(ea+.02);x+=fx*d;z+=fz*d;}}
   return {x,z};}
- return {vehicles,update,positions,blocks,pushOut,place,pointAt,distanciaA,setCebras,semaforo,axis,allows,open,owner,segs,clusters,jid,get reloj(){return reloj;},luz:eje=>luz(reloj,eje),enlaceCorto:(x,y,d)=>enlaceCorto({cx:x,cy:y,din:d}),excPath,exitList,lineas:LN.lineas,paraderos:LN.paraderos,falta:LN.falta};
+ return {vehicles,update,positions,blocks,pushOut,sobre,alLado,place,pointAt,distanciaA,setCebras,semaforo,axis,allows,open,owner,segs,clusters,jid,get reloj(){return reloj;},luz:eje=>luz(reloj,eje),enlaceCorto:(x,y,d)=>enlaceCorto({cx:x,cy:y,din:d}),excPath,exitList,lineas:LN.lineas,paraderos:LN.paraderos,falta:LN.falta};
 }
