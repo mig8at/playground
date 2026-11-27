@@ -105,7 +105,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .timeline.is-live .tl-live { color: var(--tl-red); border-color: color-mix(in oklab, var(--tl-red) 50%, transparent); cursor: default }
 .timeline.is-live .tl-live .tl-dot { background: var(--tl-red); animation: tl-pulse 1.4s ease-in-out infinite }
 @keyframes tl-pulse { 50% { opacity: 0.35 } }
-.tl-track { position: relative; padding-top: 30px; padding-bottom: 18px }
+.tl-track { position: relative; padding-top: 30px; padding-bottom: 18px; cursor: pointer; touch-action: none; user-select: none; outline: none }
+.tl-track:focus-visible .tl-thumb { box-shadow: 0 0 0 3px color-mix(in oklab, var(--primary) 40%, transparent) }
 .tl-activity { position: absolute; left: 0; right: 0; top: 0; width: 100%; height: 36px; pointer-events: none }
 .act-req { fill: color-mix(in oklab, var(--foreground) 10%, transparent) }
 .act-sale { fill: color-mix(in oklab, var(--foreground) 16%, transparent) }
@@ -113,8 +114,12 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .act-sale.is-played { fill: color-mix(in oklab, var(--tl-red) 45%, transparent) }
 .timeline:not(.is-live) .act-req.is-played { fill: color-mix(in oklab, var(--primary) 22%, transparent) }
 .timeline:not(.is-live) .act-sale.is-played { fill: color-mix(in oklab, var(--primary) 45%, transparent) }
-.tl-range { position: relative; width: 100%; margin: 0; accent-color: var(--tl-red) }
-.timeline:not(.is-live) .tl-range { accent-color: var(--primary) }
+/* la pista propia: el relleno y la perilla salen del mismo porcentaje que la aguja y las marcas */
+.tl-rail { position: relative; height: 6px; margin: 5px 0; border-radius: 999px; background: color-mix(in oklab, var(--foreground) 14%, transparent) }
+.tl-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: inherit; background: var(--tl-red) }
+.tl-thumb { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--tl-red); border: 2px solid var(--background) }
+.timeline:not(.is-live) .tl-fill, .timeline:not(.is-live) .tl-thumb { background: var(--primary) }
+.tl-track:active .tl-thumb { transform: scale(1.2) }
 .tl-days { position: absolute; inset: auto 0 0 0; height: 16px; pointer-events: none }
 .tl-day { position: absolute; transform: translateX(-50%); font-size: 0.7rem; color: var(--fg-3); white-space: nowrap }
 .tl-day::before { content: ""; position: absolute; left: 50%; top: -6px; width: 1px; height: 5px; background: var(--border) }

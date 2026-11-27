@@ -274,8 +274,14 @@ hasta el 2026-11-27 eran 7) hasta ahora. Con más de 10 días, la barra marca ca
 - **Al final está EN VIVO** (punto rojo). Arrastrada hacia atrás, la interfaz pide `GET /api/state?at=<ms>` y todos los
   paneles se dibujan con el estado y la HORA de ese momento: un panel mira el reloj con `nowOf(data)` /
   `dateOf(data)` (`src/led/panels.js`), nunca con `new Date()` suelto.
-- **Play** avanza el tiempo (tiempo real, 1 min/s, 10 min/s o 1 h/s) y, al llegar al final, vuelve al vivo. En vivo,
-  play arranca una hora atrás. ±10 min salta.
+- **Play** avanza el tiempo (tiempo real, 1 min/s, 10 min/s o 1 h/s) y, al llegar al final, vuelve al vivo. **En vivo
+  play está apagado** (Miguel, 2026-11-27): no hay nada que reproducir; se va atrás arrastrando, con −10 min o tocando
+  una marca. ±10 min salta.
+- **La pista es propia, no un `<input range>`** (Miguel, ese día: «que sea más precisa y que al llegar al final quede en
+  vivo»). La perilla del range nativo se corre medio ancho hacia adentro en los bordes: no caía donde la aguja y las
+  marcas, y el final no llegaba al vivo. Ahora el puntero se mide contra el ancho de toda la pista (también el fondo de
+  actividad se puede tocar y arrastrar), la perilla y el relleno salen del mismo porcentaje que la aguja, y los últimos
+  6 px (`LIVE_PX`) son EN VIVO. Teclado: ← → una hora (Mayús, un día), Inicio y Fin.
 - **Hasta el origen** (Miguel, ese día: «un año atrás o desde el origen de CreditOp»). La barra tiene un selector de
   alcance: **Mes · Año · Desde el origen** (agosto de 2023, el primer mes con solicitudes; se recuerda por navegador).
   - Rótulos: en un año, una marca por mes; desde el origen, una por trimestre, con el año en enero.

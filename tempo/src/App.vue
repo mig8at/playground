@@ -223,10 +223,20 @@ function seek(ms) {
 // como un tope que me permita ver qué pasó en ese momento»). Al arrastrar, si el círculo pasa a menos de 8 px de una
 // marca que se ve, se pega exactamente a su momento: así la mezcla muestra ese corte.
 const SNAP_PX = 8
-function onScrub(ev) {
-  let v = Number(ev.target.value)
-  const w = ev.target.clientWidth || 1, msPerPx = (tlNow.value - tlFrom.value) / w
-  let best = null
+// LA PISTA PRECISA (Miguel, 2026-11-27: «que la barra sea más precisa y que al llegar al final quede en vivo»). Antes era
+// un <input range>: su perilla se corre medio ancho hacia adentro en los bordes, así que no caía donde la aguja y las
+// marcas, y el final no llegaba al vivo. Ahora el puntero se mide contra el mismo ancho que usan la aguja y las marcas
+// (toda la pista, también el fondo de actividad), y los últimos LIVE_PX del borde derecho son EN VIVO.
+const LIVE_PX = 6
+const track = ref(null)
+let scrubbing = false
+function scrubAt(clientX) {
+  const r = track.value?.getBoundingClientRect()
+  if (!r || !r.width) return
+  const x = Math.max(0, Math.min(r.width, clientX - r.left))
+  if (r.width - x <= LIVE_PX) { goLive(); return }
+  const msPerPx = (tlNow.value - tlFrom.value) / r.width
+  let v = tlFrom.value + x * msPerPx, best = null
   for (const m of shownMarks.value) {
     const d = Math.abs(m.ms - v)
     if (d <= SNAP_PX * msPerPx && (!best || d < Math.abs(best.ms - v))) best = m
@@ -234,8 +244,27 @@ function onScrub(ev) {
   if (best) v = best.ms
   seek(v)
 }
+function scrubStart(ev) {
+  if (ev.button !== 0 || ev.target.closest('.tl-mark')) return
+  scrubbing = true
+  ev.currentTarget.setPointerCapture?.(ev.pointerId)
+  scrubAt(ev.clientX)
+}
+function scrubMove(ev) { if (scrubbing) scrubAt(ev.clientX) }
+function scrubEnd() { scrubbing = false }
+// el teclado: ← → una hora (con Mayús, un día), Fin al vivo, Inicio al principio
+function scrubKey(ev) {
+  const step = ev.shiftKey ? 864e5 : 3600e3
+  if (ev.key === 'ArrowLeft') seek(tlPos.value - step)
+  else if (ev.key === 'ArrowRight') seek(tlPos.value + step)
+  else if (ev.key === 'End') goLive()
+  else if (ev.key === 'Home') seek(tlFrom.value)
+  else return
+  ev.preventDefault()
+}
+// en vivo no hay nada que reproducir: play se apaga (se va atrás arrastrando, con −10 min o tocando una marca)
 function togglePlay() {
-  if (live.value) { seek(tlNow.value - 3600e3); playing.value = true; return }   // en vivo, play arranca una hora atrás
+  if (live.value) return
   playing.value = !playing.value
 }
 function jump(min) { seek(tlPos.value + min * 60e3) }
@@ -528,7 +557,7 @@ onBeforeUnmount(() => {
         <div class="timeline" :class="{ 'is-live': live, 'is-off': noTimeline }">
           <div class="tl-controls" :inert="noTimeline">
             <button type="button" class="btn btn-ghost btn-xs" title="10 minutos atrás" @click="jump(-10)">−10 min</button>
-            <button type="button" class="btn btn-sm tl-play" :aria-pressed="playing" :title="playing ? 'Pausar' : 'Reproducir'" @click="togglePlay">{{ playing ? '❚❚' : '▶' }}</button>
+            <button type="button" class="btn btn-sm tl-play" :aria-pressed="playing" :disabled="live" :title="live ? 'En vivo no hay nada que reproducir: volvé atrás para reproducir' : playing ? 'Pausar' : 'Reproducir'" @click="togglePlay">{{ playing ? '❚❚' : '▶' }}</button>
             <button type="button" class="btn btn-ghost btn-xs" title="10 minutos adelante" :disabled="live" @click="jump(10)">+10 min</button>
             <label class="tl-speed">Velocidad
               <select v-model.number="speed" class="input input-sm">
@@ -541,7 +570,7 @@ onBeforeUnmount(() => {
             <span class="tl-when">{{ tlLabel }} <span v-if="behind" class="tl-behind">{{ behind }}</span></span>
             <button type="button" class="tl-live" :disabled="live" :title="live ? 'Estás viendo lo de ahora' : 'Volver al vivo'" @click="goLive"><span class="tl-dot"></span>EN VIVO</button>
           </div>
-          <div class="tl-track" :inert="noTimeline">
+          <div ref="track" class="tl-track" :inert="noTimeline" role="slider" tabindex="0" aria-label="Momento que se muestra" :aria-valuemin="Math.round(tlFrom)" :aria-valuemax="Math.round(tlNow)" :aria-valuenow="Math.round(tlPos)" :aria-valuetext="live ? 'En vivo' : tlLabel" @pointerdown="scrubStart" @pointermove="scrubMove" @pointerup="scrubEnd" @pointercancel="scrubEnd" @keydown="scrubKey">
             <svg v-if="actPaths" class="tl-activity" :viewBox="`0 0 1000 ${H_ACT}`" preserveAspectRatio="none" aria-hidden="true">
               <defs><clipPath id="tl-played"><rect x="0" y="0" :width="playedW" :height="H_ACT" /></clipPath></defs>
               <path class="act-req" :d="actPaths.requests" />
@@ -555,7 +584,7 @@ onBeforeUnmount(() => {
             <div class="tl-marks">
               <button v-for="m in shownMarks" :key="m.kind + m.ms + m.label" type="button" class="tl-mark" :class="`mk-${m.kind}`" :style="{ left: tlPct(m.ms) }" :title="`${m.label} · ${markWhen(m)}`" :aria-label="`${m.label}, ${markWhen(m)}: ir a ese momento`" @click="seek(m.ms)"></button>
             </div>
-            <input class="tl-range" type="range" :min="tlFrom" :max="tlNow" step="60000" :value="tlPos" aria-label="Momento que se muestra" @input="onScrub" />
+            <div class="tl-rail" aria-hidden="true"><div class="tl-fill" :style="{ width: tlPct(tlPos) }"></div><div class="tl-thumb" :style="{ left: tlPct(tlPos) }"></div></div>
             <div class="tl-days" aria-hidden="true">
               <span v-for="d in tlDays" :key="d.at" class="tl-day" :style="{ left: tlPct(d.at) }">{{ d.label }}</span>
             </div>
