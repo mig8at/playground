@@ -31,7 +31,27 @@ final y no se hace plantilla propia de la 149.
   `/available-quota`.
 - [ ] Ubicar la suite `tests/test_finandina.py` (sin commitear en ningún repo), subirla y dejar los resultados por
   caso en CRED-519. Depende de: quien corrió el QA.
+- [ ] Que el backend revise la preaprobación al elegir la entidad o al autorizar en el riel 4: hoy sólo frena la
+  tarjeta del listado. Por la API se autorizó la 505288 por 12 MM con un cupo de 7,5 MM, y pre-approvals-service
+  aprueba con `max_requestable` sin compararlo con lo pedido. Termina con una solicitud por encima del cupo (o
+  rechazada por el motor) que el backend no deja pasar de 9.
+- [ ] Que un rechazo del motor cancele la solicitud: `available-quota/extended` devuelve `next_step = rejected` sin
+  cambiar el estado, y la 505289 quedó en 3 con el cliente viendo «cancelada». Termina con la solicitud en su estado
+  de cancelación.
+- [ ] Que la vinculación firmada no diga `[aquí]` literal («Términos y Condiciones [aquí]»): el mapa del 10-11 lo
+  deja pendiente. Termina con el enlace a los T&C o con un texto acordado. Depende de: Finandina — qué va ahí.
+- [ ] Decidir si pre-approvals-service se queda consultando el motor de cupo de qa (desde el 2026-11-26 también para
+  dev y staging) o vuelve a develop cuando CRED-519 llegue ahí. Termina con la decisión y, si vuelve, el secreto
+  `dev/pre-approvals-service` en develop y el servicio redesplegado. Depende de: Miguel.
+
 ### Hecho
+
+- [x] ~~Llevar a qa el formulario 25 y los documentos de Finandina~~ — 2026-11-24/25, [#2053](pr:legacy-backend#2053)
+  y [#1537](pr:frontend-monorepo#1537) en qa: migración con `--path` (13 campos, «Pensionado», datos PEP bajo cada
+  pregunta), esquema del 25 reconstruido en form-service, plantillas `vinculacion` y `terminos-y-condiciones` en el
+  pdf-mapper de develop (con los 11 ids nuevos en su catálogo), y la 149 con slug y sus tres filas de firma. La 505284 y
+  la 505325 cierran en 11 con la vinculación y los T&C llenos (montos en letras, valor a girar, PEP «SÍ» con entidad
+  y fechas).
 
 - [x] ~~Encontrar por qué el listado ofrece 15 MM (casos 9 y 10)~~ — 2026-11-26: pre-approvals-service (uno solo, en
   `inertia-develop`, para dev, qa y staging) le pedía el cupo al backend de develop, sin CRED-519. Con permiso de Miguel
@@ -178,35 +198,11 @@ existe (CRED-519); lo que falta ahí son las fases 1 y 2:
 
 ### Fase 3 · Documentos, firma y pagaré
 
-- [ ] Validar qué datos pide el formulario dinámico de la 149 contra el diseño y el mapa del 10-11 (reunión del
-  2026-11-23). El formulario 25 de qa ya pide departamento, ciudad y dirección de residencia, actividad económica,
-  empresa empleadora (opcional), PEP A y PEP B. Le falta:
-  - la entidad, la fecha de vinculación y la de retiro (opcional) cuando responde «Sí» a una PEP: el diseño las pide;
-  - las ramas por ocupación: el diseño separa «Empleado» (información laboral) de los otros tipos, y el formulario 25
-    ofrece una sola actividad económica, «Empleado», aunque la política tiene perfiles de pensionado;
-  - la actividad económica con los códigos de Finandina (el mapa lo pide);
-  - el orden: el diseño pide la residencia antes de ADO y la información laboral después de elegir las cuotas; el 25
-    va todo junto después de elegir la entidad.
-
-  Termina con la lista de campos por ocupación acordada y el formulario (o los formularios) configurado así en qa. Por
-  verificar: si form-service puede mostrar un campo según otra respuesta; el único vínculo entre campos documentado
-  es departamento → ciudad.
-  Lo que entra al formulario es sólo lo que piden Finandina o el diseño (Miguel, 2026-11-24): la actividad
-  económica según la política (empleado y pensionado, sin independiente), y la entidad y las fechas de una PEP, que
-  piden el diseño y el documento.
-- [ ] Llevar a qa los cambios del formulario 25 que ya se probaron en local (el esquema del mock,
-  `harness/mock-forms-g2/fixtures/esquema-25.json`):
-  - la opción «Pensionado» en la actividad económica (320);
-  - la empresa (321) sólo cuando la actividad es «Empleado» (`parent_value` = `empleado`);
-  - debajo de cada pregunta PEP (322 y 323), la entidad, la fecha de vinculación y la fecha de retiro (opcional), con
-    `parent_value` = `si`.
-
-  La migración ya está en el PR [#2053](pr:legacy-backend#2053) (a qa, con el armador de los documentos); el estilo del
-  formulario según Figma, en [#1537](pr:frontend-monorepo#1537). Al mergear: correr sólo esa migración con `--path`
-  en qa, reconstruir el esquema (`PUT /v1/dynamic-form/25/schema` en form-service), subir las plantillas `vinculacion`
-  y `terminos-y-condiciones` al pdf-mapper de qa (proyecto `finandina`), poner el slug en la 149 y cargar sus filas de
-  `lender_signing_documents` con `template` (receta: `artifacts/finandina-local-documentos.sql`). Termina con el flujo
-  cerrando en 11 en qa, los 13 valores en `user_field_values` y los dos documentos firmados con sus datos.
+- [ ] Poner la actividad económica con los códigos de Finandina: hoy la vinculación dice «EMPLEADO» o «PENSIONADO», y
+  el mapa de campos del 10-11 (raíz del Drive) pide «Obtener de códigos Finandina». Termina con la opción del
+  formulario 25 (campo 320) y la vinculación con el código. Depende de: Finandina — la lista de códigos.
+- [ ] Que la entidad PEP no se monte sobre el rótulo «Fecha Vinculación» en la vinculación: la celda mide 65 pt en el
+  PDF de Finandina. Termina con un valor largo que entra en su celda (letra más chica o recorte acordado).
 - [ ] Partir el formulario como el diseño: la residencia antes de ADO, y lo laboral y las declaraciones después de
   confirmar el plazo. Termina con dos formularios, cada uno en su lugar del flujo, o con la decisión de dejarlo junto.
 - [ ] Mejorar el formulario dinámico para que un campo pueda depender de más de una respuesta. Hoy cada campo tiene
@@ -214,45 +210,13 @@ existe (CRED-519); lo que falta ahí son las fases 1 y 2:
   resolvió repitiendo los datos de la vinculación debajo de cada pregunta PEP: si responde «Sí» a las dos, ve los dos
   bloques. Termina con la dependencia de varios padres en form-service y en el wizard, y los datos de la vinculación de
   Finandina en un solo bloque.
-- [ ] Llevar al armador de los documentos de Finandina los datos que hoy no llegan (cruce del 2026-11-24, en
-  `artifacts/finandina-datos-de-los-documentos-2026-11-24.md`):
-  - la actividad económica (campo 320);
-  - la empresa que escribe el cliente (campo 321; el armador lee 199, 191 y 72);
-  - las dos PEP (322 y 323) y la entidad y fechas de una PEP;
-  - los ingresos de Mareigua o Ágil Data (hoy toma el campo 87, que el formulario de Finandina no pide);
-  - el valor a girar, igual al monto aprobado por ahora;
-  - los montos en letras;
-  - la ciudad de firma (sale «BOGOTÁ» siempre).
-
-  Termina con los dos documentos generados para una solicitud local con todos esos datos llenos. **Hecho en local**
-  (2026-11-24): `FinandinaPayloadBuilder` en la rama `legacy-backend:feat/finandina-originacion-documentos` (sin push).
-  Falta llevarlo a qa con las filas del catálogo de firma de la 149, que llevan `template` aunque el pdf-mapper no
-  la use.
-- [ ] Confirmar con Finandina lo que quedó resuelto provisionalmente el 2026-11-24. Depende de: Finandina — si el
-  valor a girar es el monto aprobado o el monto menos el aval y otros cobros; si quieren el monto del aval en el
-  formulario (su observación 4); y si los T&C con los 21 cambios aceptados son la versión final.
-- [ ] Plantillas del formulario de vinculación (24 marcadores) y de los T&C (15), con los montos en letras y las
-  observaciones del mapa resueltas (PEP con marcadores propios, monto del aval en el formulario, segundo nombre,
-  fecha y ciudad de firma). Termina con los tres documentos generados para una solicitud local con todos los
-  datos llenos. Depende de: fase 0 (Protección Financiera, libranza, desembolso, versión final de los T&C).
-  El motor es Blade por el catálogo, como Alta Fleet, salvo que Finandina exija su PDF tal cual (pdf-mapper). Las
-  filas del catálogo de la 149 van juntas: formulario, T&C y `promissory_note` sin plantilla; si entran sólo las
-  dos nuevas, Finandina firma sin pagaré. Depende de: Oscar / Finandina — si aceptan los documentos rehechos.
-  Los T&C ya salen como plantilla de pdf-mapper con la skill `pdf-template` (pdf-mapper-editor, rama `pdf-v2`, sin
-  push): 19 campos, estampados bien con el código del servicio (`artifacts/tyc-plantilla-pdf-mapper-2026-11-24/`).
-  Faltan en el catálogo 6 ids: los 5 montos en letras (crédito, cuota, aval, prima, protección financiera; el
-  backend ya tiene la forma `calc_{nombre}_words` en `AltaPayloadBuilder`) y la prima de Protección Financiera,
-  que hoy no sale de ningún lado. Sin verificar: que con la 149 `OnboardingPayloadBuilder` llegue al motor y
-  traiga `fianza_amount_iva` lleno (sin motor sale vacío). Sigue: sumar los 6 ids al catálogo y al armador del backend.
-  Con el estudio automático (v2, rama `pdf-v2` del PDF Mapper Studio) se armaron los dos documentos de Drive, en local:
-  `finandina/vinculacion` sale completo desde el PDF de Finandina (26 campos, las preguntas PEP y sus tres celdas
-  vacías, sin nada que no quepa salvo «Entidad», una celda de 65 pt). `finandina/terminos-y-condiciones` sale desde su
-  Word preparado: cada marcador es una raya del largo de su dato, sin negrilla, y cada monto en letras tiene su
-  renglón (mismo texto, mismo diseño); entra hasta el monto más largo. El
-  Word que compartieron tenía 21 cambios con control de cambios sin aceptar: se aceptaron para convertir, y hay que
-  confirmar con Finandina que ésa es la versión final. Depende de: Finandina — confirmar la versión final de los T&C. Ids nuevos de los dos documentos (11): los 5 montos en letras,
-  `financial_protection_premium`, `economic_activity`, `pep_self_or_family`, `pep_shareholder`, `pep_start_date`,
-  `pep_end_date` (y `pep_entity`).
+- [ ] Confirmar con Finandina lo que quedó resuelto provisionalmente. Depende de: Finandina —
+  - si el valor a girar es el monto aprobado (como hoy) o el monto menos el aval y otros cobros;
+  - si quieren el monto del aval en la vinculación (su observación 4);
+  - si los T&C con los 21 cambios aceptados son la versión final;
+  - la Protección Financiera (hoy «N/A») y su prima, que no sale de ningún lado;
+  - el subcomercio (hoy el nombre del comercio);
+  - el segundo nombre, que su plantilla no tiene (observación 3).
 - [ ] Pagaré en Deceval con la credencial real de Finandina y la certificación. Depende de: Hans — CRED-463.
 
 ### Fase 4 · Entrega a Finandina y después del 11
