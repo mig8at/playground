@@ -432,6 +432,26 @@ export const PANELS = [
     },
   },
   {
+    id: 'sales-month-milestones', label: 'Topes de ventas del mes', tier: 1,
+    desc: 'Cuando las ventas del mes llegan a 500 y después a cada 1.000, en el momento de la venta que lo alcanzó, con el mes. Suelto, muestra el último.',
+    draw(b, t, data) {
+      if (!data?.hitos) return pfLoading(b, data)
+      const e = data.hitos.find((x) => x.type === 'sales_month_milestone')
+      if (e) return salesMonthCheer(b, t, data, e)
+      pfLoading(b, data)
+    },
+  },
+  {
+    id: 'amount-month-milestones', label: 'Topes de monto vendido del mes', tier: 1,
+    desc: 'Cuando lo vendido en el mes llega a $5.000 M, $10.000 M, $15.000 M…, en el momento de la venta que lo pasó, con el mes. Se venden unos $13.000 M por mes.',
+    draw(b, t, data) {
+      if (!data?.hitos) return pfLoading(b, data)
+      const e = data.hitos.find((x) => x.type === 'amount_month_milestone')
+      if (e) return amountMonthCheer(b, t, data, e)
+      pfLoading(b, data)
+    },
+  },
+  {
     id: 'first-city', label: 'Primera venta en una ciudad', tier: 1,
     desc: 'La primera venta hecha en una sucursal de una ciudad donde nunca se había vendido (la ciudad de la sucursal), con el comercio que la hizo. Hay 104 ciudades con ventas; llegan casi cada mes. Suelto, muestra la última.',
     draw(b, t, data) {
@@ -1323,6 +1343,8 @@ const KIND_COLOR = {
   paid: [90, 230, 190],       // tope de créditos pagados del mes: verde menta
   city: [255, 150, 210],      // primera venta en una ciudad: rosado
   collect: [120, 190, 255],   // tope de recaudo del mes: azul
+  salesMonth: [255, 150, 60], // tope de ventas del mes: naranja
+  amountMonth: [200, 140, 255], // tope de monto vendido del mes: violeta
 }
 
 // UNA TARJETA DE MOMENTO: un marco del color de la clase que se enciende desde el centro, el rótulo en una pastilla de
@@ -1392,6 +1414,17 @@ function topParty(b, t, data, e, o) {
 // superó.
 function recordCheer(b, t, data, e) {
   topParty(b, t, data, e, { accent: KIND_COLOR.record, bursts: 8, kicker: isPast(data) ? 'ESE DIA FUE RECORD · EL DIA CON MAS VENTAS HASTA ENTONCES' : 'NUEVO RECORD · EL DIA CON MAS VENTAS DESDE EL ORIGEN', unit: 'VENTAS EN EL DIA', who: (e.text || '').toUpperCase() })
+}
+
+// LOS TOPES DE VENTAS DEL MES (500 y cada 1.000) y DE MONTO VENDIDO DEL MES (cada $5.000 M), la fiesta con el mes
+// (Miguel, 2026-11-27: «sigue mirando cuáles más encajan como momentos»).
+function salesMonthCheer(b, t, data, e) {
+  const month = (e.text || '').toUpperCase()
+  topParty(b, t, data, e, { accent: KIND_COLOR.salesMonth, bursts: 6, kicker: isPast(data) ? 'ESE MES LLEGAMOS AL TOPE · VENTAS DEL MES' : 'FELICITACIONES, EQUIPO! · VENTAS DEL MES', unit: 'VENTAS', who: month ? `EN ${month}` : '' })
+}
+function amountMonthCheer(b, t, data, e) {
+  const month = (e.text || '').toUpperCase()
+  topParty(b, t, data, e, { accent: KIND_COLOR.amountMonth, bursts: 6, kicker: isPast(data) ? 'ESE MES LLEGAMOS AL TOPE · MONTO VENDIDO' : 'FELICITACIONES, EQUIPO! · MONTO VENDIDO', unit: 'MILLONES', who: month ? `VENDIDOS EN ${month}` : 'VENDIDOS' })
 }
 
 // LA PRIMERA VENTA EN UNA CIUDAD (Miguel, 2026-11-27: «sigue mirando cuáles más encajan como momentos»): la ciudad en
@@ -1488,6 +1521,8 @@ const MOMENT_DEFS = {
   'team': { type: 'request_milestone', seconds: 12, cut: (b, t, data, e) => teamCheer(b, t, data, e) },
   'record': { type: 'month_record', seconds: 15, cut: (b, t, data, e) => monthRecordCheer(b, t, data, e) },
   'month-sales-record': { type: 'month_sales_record', seconds: 15, cut: (b, t, data, e) => monthRecordCheer(b, t, data, e, 'VENTAS') },
+  'sales-month-milestones': { type: 'sales_month_milestone', seconds: 15, cut: (b, t, data, e) => salesMonthCheer(b, t, data, e) },
+  'amount-month-milestones': { type: 'amount_month_milestone', seconds: 15, cut: (b, t, data, e) => amountMonthCheer(b, t, data, e) },
   'first-city': { type: 'first_city', seconds: 12, cut: (b, t, data, e) => cityFirst(b, t, data, e) },
   'collect-milestones': { type: 'collect_milestone', seconds: 15, cut: (b, t, data, e) => collectCheer(b, t, data, e) },
   'paid-milestones': { type: 'paid_milestone', seconds: 15, cut: (b, t, data, e) => paidCheer(b, t, data, e) },
@@ -1501,7 +1536,7 @@ export const MOMENT_GROUPS = [
   { id: 'ecommerce', title: 'E-commerce', ids: ['first-ecommerce'] },
   { id: 'app', title: 'App', ids: ['first-app', 'app-milestones'] },
   { id: 'requests', title: 'Solicitudes', ids: ['team', 'record'] },
-  { id: 'all', title: 'Todas las ventas', ids: ['milestones', 'day-record', 'month-sales-record'] },
+  { id: 'all', title: 'Todas las ventas', ids: ['sales-month-milestones', 'amount-month-milestones', 'milestones', 'day-record', 'month-sales-record'] },
   { id: 'cities', title: 'Ciudades', ids: ['first-city'] },
   { id: 'portfolio', title: 'Cartera', ids: ['paid-milestones', 'collect-milestones'] },
 ]
@@ -1512,6 +1547,7 @@ const MOMENT_SAMPLE = {
   milestone: { count: 1000 }, merchant_milestone: { merchant: 'Comercio', count: 1000 }, app_milestone: { count: 100 },
   record: { count: 1000, text: 'supera las 999 del día anterior' },
   paid_milestone: { count: 100, text: 'noviembre' },
+  sales_month_milestone: { count: 1000, text: 'noviembre' }, amount_month_milestone: { count: 10000, text: 'noviembre' },
   first_city: { merchant: 'Ciudad', lender: 'Comercio' }, collect_milestone: { count: 1000, text: 'noviembre' },
   request_milestone: { count: 30000, text: 'noviembre' }, month_record: { count: 35141, text: 'supera las 35.140 de oct 2026' },
   month_sales_record: { count: 11378, text: 'supera las 11.377 de nov 2025' },

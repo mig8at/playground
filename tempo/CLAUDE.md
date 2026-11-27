@@ -226,6 +226,13 @@ los momentáneos, como los topes cuando se cumple una meta; así podemos cambiar
         el panel «Recaudo del mes») llega a $500 M, $1.000 M, $1.500 M…, en el momento del pago que lo pasó (~1,4 s).
         Medido: el recaudo pasó los $1.000 M por primera vez en julio de 2026; octubre llegó a $1.500 M el 29 a las
         18:48; noviembre pasó los $1.000 M el 18 a las 10:00.
+    - **Los gemelos de las ventas** (`server/salesmonth.go`, grupo «Todas las ventas»):
+      - **Topes de ventas del mes** (15 s, fiesta naranja): 500 y después cada 1.000 ventas en el mes, en la venta número
+        N (~4 s). Medido: noviembre llegó a 4.000 el 23 a las 19:22.
+      - **Topes de monto vendido del mes** (15 s, fiesta violeta): cada $5.000 M vendidos en el mes. Se venden unos
+        $13.000 M por mes (octubre de 2026, $15.581 M).
+      - El récord de solicitudes en un día NO entró: son las 3.597 del 10-abr-2026, un pico raro de tres días, así que
+        casi nunca saltaría.
       - El récord de la venta más grande de la historia no entró: la consulta no terminó en Redash en 60 s, y el último
         récord es de abril de 2025 ($79,8 M), así que casi nunca saltaría.
     - **Lo que se miró y sigue como fondo**, porque muestra un estado y no hay un instante que festejar:

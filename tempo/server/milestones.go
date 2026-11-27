@@ -108,12 +108,21 @@ func loadMilestones(a *app, now time.Time) (int, error) {
 	if err != nil {
 		return len(ms) + len(mms) + len(ams) + len(recs) + len(paid) + len(reqs) + len(mrecs) + len(srecs) + len(cities), err
 	}
+	n := len(ms) + len(mms) + len(ams) + len(recs) + len(paid) + len(reqs) + len(mrecs) + len(srecs) + len(cities) + len(collects)
+	salesM, err := loadSalesMonthMilestones(a)
+	if err != nil {
+		return n, err
+	}
+	amountM, err := loadAmountMonthMilestones(a)
+	if err != nil {
+		return n + len(salesM), err
+	}
 	a.mem.setBoard(func(b *Board) {
-		b.CityFirsts, b.CollectMilestones = cities, collects
+		b.CityFirsts, b.CollectMilestones, b.SalesMonthMilestones, b.AmountMonthMilestones = cities, collects, salesM, amountM
 		b.Milestones, b.TotalSales, b.MerchantMilestones, b.AppMilestones, b.TotalApp = ms, total, mms, ams, appTotal
 		b.Records, b.PaidMilestones, b.RequestMilestones, b.MonthRecords, b.MonthSalesRecords = recs, paid, reqs, mrecs, srecs
 	})
-	return len(ms) + len(mms) + len(ams) + len(recs) + len(paid) + len(reqs) + len(mrecs) + len(srecs) + len(cities) + len(collects), nil
+	return n + len(salesM) + len(amountM), nil
 }
 
 // hitosAt: los hitos que cortan la pantalla, hasta `at`: las primeras ventas por e-commerce de cada comercio y los
@@ -153,6 +162,16 @@ func hitosAt(b Board, at time.Time) []Event {
 	for _, c := range b.CityFirsts {
 		if !c.At.After(at) {
 			out = append(out, Event{Type: "first_city", At: c.At, Merchant: c.City, Lender: c.Merchant, Text: "Primera venta en " + c.City, Replay: true})
+		}
+	}
+	for _, m := range b.SalesMonthMilestones {
+		if !m.At.After(at) {
+			out = append(out, Event{Type: "sales_month_milestone", At: m.At, Count: m.N, Text: monthsES[m.Month.Month()-1], Replay: true})
+		}
+	}
+	for _, m := range b.AmountMonthMilestones {
+		if !m.At.After(at) {
+			out = append(out, Event{Type: "amount_month_milestone", At: m.At, Count: m.N, Text: monthsES[m.Month.Month()-1], Replay: true})
 		}
 	}
 	for _, m := range b.CollectMilestones {

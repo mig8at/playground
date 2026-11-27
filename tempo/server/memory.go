@@ -168,7 +168,10 @@ type Board struct {
 	// CityFirsts y CollectMilestones: la primera venta en cada ciudad y los topes de recaudo del mes (citycollect.go)
 	CityFirsts        []CityFirst     `json:"-"`
 	CollectMilestones []PaidMilestone `json:"-"`
-	TotalApp          int             `json:"totalApp,omitempty"`
+	// SalesMonthMilestones y AmountMonthMilestones: los topes de ventas y de monto vendido de cada mes (salesmonth.go)
+	SalesMonthMilestones  []PaidMilestone `json:"-"`
+	AmountMonthMilestones []PaidMilestone `json:"-"`
+	TotalApp              int             `json:"totalApp,omitempty"`
 	// Records: los récords de ventas en un día, con el momento en que se rompió cada uno (records.go)
 	Records []DayRecord `json:"-"`
 	// Lo del grupo 2 de paneles (attention.go): lo que pide mirar, la carrera del año y la vida de un comercio o entidad.
