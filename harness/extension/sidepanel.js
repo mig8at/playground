@@ -631,12 +631,12 @@ document.querySelectorAll('#presets button').forEach((b) => b.addEventListener('
 
 // ── LA CASCADA (`/api/ext/cascade`): las centrales en el orden en que el backend las consulta —Ágil Data, Mareigua (sólo si
 // Ágil Data no trajo información), TusDatos, Experian (si la sucursal lo compra)— y, al final, de cuál salió el ingreso.
-// ANTES de que se consulten, tocar una bolita cambia lo que va a contestar esa central. Ágil Data y Mareigua: «responde» ↔
-// «sin información», dictado al lambda. Y, si el backend tiene el CONMUTADOR de centrales (`/api/ext/switch`, sólo local),
+// ANTES de que se consulten, tocar una bolita cambia lo que va a contestar esa central. Ágil Data y Mareigua: «mock» (el lambda
+// contesta lo de «Centrales») ↔ «sin datos» (el lambda contesta sin aportes), dictado al lambda. Y, si el backend tiene el CONMUTADOR de centrales (`/api/ext/switch`, sólo local),
 // las cuatro suman «falla» (el backend la da por caída: 503, o la excepción de Experian, sin caer al fixture) y «real» (el
 // proveedor de verdad, sólo para las cédulas de prueba que el backend permite). DESPUÉS, cada bolita dice lo que pasó: ✓
 // contestó el lambda o el real, ! cayó al fixture (F-139) o no trajo información, ✗ falló a propósito, ○ no se consultó.
-const MODE_TEXT = { ok: 'responde', empty: 'sin información', fail: 'falla', real: 'real' };
+const MODE_TEXT = { ok: 'mock', empty: 'sin datos', fail: 'falla', real: 'real' };
 const DICTATED = ['agildata', 'mareigua'];
 let modes = { agildata: 'ok', mareigua: 'ok', tusdatos: 'ok', experian: 'ok' };
 chrome.storage.local.get('modes').then((r) => { if (r.modes) modes = { ...modes, ...r.modes }; renderCascade(); }).catch(() => {});
@@ -650,7 +650,7 @@ async function refreshSwitch(adopt = true) {
   try {
     const r = await api(`/switch?doc=${doc}`);
     sw = { ...r, key };
-    // El backend manda: un pedido que venció vuelve a «responde»; uno hecho por otro lado se ve.
+    // El backend manda: un pedido que venció vuelve a «mock»; uno hecho por otro lado se ve.
     if (adopt && sw.available) for (const c of Object.keys(modes)) {
       const o = sw.overrides?.[c];
       if (o) modes[c] = o.mode === 'mock' ? (modes[c] === 'empty' ? 'empty' : 'ok') : o.mode;
@@ -740,7 +740,7 @@ function renderCascade() {
   note.className = 'catnote' + (casc.error || d?.lokiError ? ' warn' : '');
   note.textContent = casc.error ? casc.error
     : consulted ? `Lo que contestó cada central en ${d.ureq} y quién contestó (las marcas de Loki en esa ventana).${d.lokiError ? ` Loki: ${d.lokiError}.` : ''}`
-    : sw.available ? `Tocá una bolita para cambiar lo que contesta: responde, sin información, falla o real${sw.realAllowed ? '' : ` (real, sólo con una cédula de prueba${sw.realDocuments?.length ? `: ${sw.realDocuments.join(', ')}` : '; el backend local no tiene ninguna permitida'})`}. Al consultarse, cada una dice lo que pasó.`
+    : sw.available ? `Tocá una bolita para cambiar lo que contesta: mock, sin datos, falla o real${sw.realAllowed ? '' : ` (real, sólo con una cédula de prueba${sw.realDocuments?.length ? `: ${sw.realDocuments.join(', ')}` : '; el backend local no tiene ninguna permitida'})`}. Al consultarse, cada una dice lo que pasó.`
     : `Tocá la bolita de Ágil Data o de Mareigua para cambiar lo que contesta; se vuelve a dictar.${sw.why ? ` Falla y real: ${sw.why}.` : ''}`;
   const p = profileBody();
   const FAIL_TEXT = { agildata: 'no disponible: el backend contesta 503, como con el proveedor caído', mareigua: 'no disponible: el backend contesta 503, como con el proveedor caído',
@@ -748,7 +748,7 @@ function renderCascade() {
   const plan = {
     agildata: modes.agildata === 'empty' ? 'contesta codRespuesta 02, como el lambda a una cédula sin aportes' : `$ ${Number(p.income).toLocaleString('es-CO')} · ${p.occupation.toLowerCase()} · ${p.months} meses`,
     mareigua: modes.mareigua === 'empty' ? 'contesta respuesta_id 2, como el lambda a una cédula sin aportes' : `$ ${Number(p.income).toLocaleString('es-CO')} · ${p.months} meses`,
-    tusdatos: 'responde (lo de por defecto)',
+    tusdatos: 'el lambda contesta lo de por defecto',
     experian: experian === 'empty' ? 'sin información (sólo local)' : `score ${p.score} · ${p.negatives} negativos · ${p.consulted} consultas`,
   };
   for (const k of Object.keys(plan)) {
