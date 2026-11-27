@@ -42,6 +42,8 @@ ramas: legacy-backend:conmutador-centrales
   Depende de: infraestructura — la variable en el servicio de qa y, para `real`, los hosts reales.
 - [ ] Al taguear a producción: migración a mano (Oscar o Laura) y `bin/sentinel deploy legacy-backend` sobre ese despliegue.
 - [x] Llevar el conmutador a Probeta: en local la bolita pasa por responde, sin información, falla y real (real sólo con cédula permitida); probado con la solicitud 468466. En qa se suma solo cuando el servicio tenga la variable y haya token de staff.
+- [ ] Publicar el PR a `qa` de la rama `conmutador-centrales-real` (`real` para cualquier cédula, sin `RISK_CENTRAL_OVERRIDES_REAL_DOCUMENTS`), con la descripción de `artifacts/pr-legacy-conmutador-real.md`; termina con el PR abierto.
+  Depende de: Miguel — permiso para pushear y abrir el PR.
 
 ## Objetivo
 
