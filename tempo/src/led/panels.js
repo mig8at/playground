@@ -1334,6 +1334,8 @@ export function buildMix(def) {
     id: def.id, label: def.label, tier: 0, mix: true,
     desc: `Fondo: ${base.label}. ${cuts.length ? `Momentos: ${cuts.map((c) => c.label).join(', ')}.` : 'Sin momentos todavía.'} En la línea de tiempo corta en el momento en que pasó (al reproducir, o al saltar a una marca).`,
     chain: [base.id, ...cuts.map((c) => c.id)],
+    // cuánto le falta al corte que se está mostrando (ms); la línea de tiempo detiene el play mientras tanto
+    cutRemaining: () => (st.cut ? Math.max(0, st.cut.m.seconds * 1000 - (performance.now() - st.cutStart)) : 0),
     draw(b, t, data) {
       const now = nowOf(data), real = performance.now()
       const evs = [...(data?.firsts || []), ...(data?.events || []), ...(data?.hitos || [])].filter((e) => cuts.some((c) => c.moment.type === e.type))
@@ -1350,6 +1352,11 @@ export function buildMix(def) {
         }
       }
       for (const e of evs) st.seen.add(evKey(e))
+      // al arrastrar la barra lejos del momento que se estaba mostrando, el corte se va (no se queda los segundos que le faltan)
+      if (st.last !== null && !hit && st.cut && (Math.abs(now - st.last) > MIX_JUMP || now < st.last - 1000)) {
+        const d = now - at(st.cut.e)
+        if (d < 0 || d > MIX_NEAR) { st.cut = null; st.segStart = real }
+      }
       st.last = now
       if (hit && (!st.cut || evKey(hit) !== evKey(st.cut.e))) { st.cut = { e: hit, m: cuts.find((c) => c.moment.type === hit.type).moment }; st.cutStart = real }
       if (st.cut && real - st.cutStart < st.cut.m.seconds * 1000) return st.cut.m.cut(b, (real - st.cutStart) / 1000, data, st.cut.e)

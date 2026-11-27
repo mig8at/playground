@@ -205,6 +205,12 @@ los momentáneos, como los topes cuando se cumple una meta; así podemos cambiar
     minuto; al reproducir rápido, el pedido de ese momento tarda), así que su hora ya pasó;
   - y al saltar en la barra (arrastrar o tocar una marca) hasta 3 minutos después de un hito.
   Al abrirla no corta: sólo cuenta lo que pase después. El corte dura lo mismo a cualquier velocidad.
+- **El imán y la pausa** (Miguel, ese día: «al mover el círculo no veo el mensaje temporal; debería parar como un tope que
+  me permita ver qué pasó en ese momento»):
+  - Al arrastrar la barra, si el círculo pasa a menos de 8 px de una marca visible, se pega exactamente a su momento
+    (la más cercana), y la mezcla muestra ese corte.
+  - Si después se arrastra lejos, el corte se suelta enseguida y vuelve el fondo.
+  - Con play, mientras una mezcla muestra un corte, el reloj se detiene () y después sigue.
 - **Los hitos:** el estado trae `hitos` (primera por e-commerce, primera compra en la app, topes del total y de cada
   comercio, hasta ese momento) además de `firsts` y `events`.
 - **Los topes:**

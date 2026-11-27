@@ -215,7 +215,21 @@ function seek(ms) {
   asOf.value = Math.max(tlFrom.value, ms)
   loadPast()
 }
-function onScrub(ev) { seek(Number(ev.target.value)) }
+// EL IMÁN DE LAS MARCAS (Miguel, 2026-11-27: «al mover el círculo no veo el cambio al mensaje temporal; debería parar
+// como un tope que me permita ver qué pasó en ese momento»). Al arrastrar, si el círculo pasa a menos de 8 px de una
+// marca que se ve, se pega exactamente a su momento: así la mezcla muestra ese corte.
+const SNAP_PX = 8
+function onScrub(ev) {
+  let v = Number(ev.target.value)
+  const w = ev.target.clientWidth || 1, msPerPx = (tlNow.value - tlFrom.value) / w
+  let best = null
+  for (const m of shownMarks.value) {
+    const d = Math.abs(m.ms - v)
+    if (d <= SNAP_PX * msPerPx && (!best || d < Math.abs(best.ms - v))) best = m
+  }
+  if (best) v = best.ms
+  seek(v)
+}
 function togglePlay() {
   if (live.value) { seek(tlNow.value - 3600e3); playing.value = true; return }   // en vivo, play arranca una hora atrás
   playing.value = !playing.value
@@ -229,6 +243,9 @@ watch(playing, (on) => {
   playTimer = setInterval(() => {
     const t = performance.now(), dt = t - lastStep
     lastStep = t
+    // mientras una mezcla muestra un corte, el reloj se detiene: se ve el momento y después sigue (si no, a 1 h/s se irían
+    // 12 horas del pasado con el mensaje en pantalla)
+    if (panel.value?.cutRemaining?.() > 0) return
     const next = asOf.value + dt * speed.value
     if (next >= Date.now() - 60e3) { goLive(); return }
     asOf.value = next
