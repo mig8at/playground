@@ -226,3 +226,23 @@ func TestMovers(t *testing.T) {
 		t.Fatalf("movers: %+v", mv)
 	}
 }
+
+// La curva del día: acumulada, hoy hasta el tramo en curso y ayer entero.
+func TestIntraday(t *testing.T) {
+	z := bogota(t)
+	now := at(z, "10:07")
+	m := newMemory(z, now)
+	m.markSold([]int64{7}, nil)
+	m.ingest([]Request{
+		{ID: 1, CreatedAt: at(z, "08:00"), DisbursedAt: ptr(at(z, "08:20")), LenderID: 7},
+		{ID: 2, CreatedAt: at(z, "09:00"), DisbursedAt: ptr(at(z, "09:50")), LenderID: 7},
+		{ID: 3, CreatedAt: at(z, "09:00").AddDate(0, 0, -1), DisbursedAt: ptr(at(z, "20:00").AddDate(0, 0, -1)), LenderID: 7},
+	}, now)
+	in := m.metrics(now).Intraday
+	if len(in.Today) != 41 || in.Today[33] != 1 || in.Today[39] != 2 || in.Today[40] != 2 {
+		t.Fatalf("hoy: %d tramos, %v", len(in.Today), in.Today[30:])
+	}
+	if len(in.Yesterday) != 96 || in.Yesterday[79] != 0 || in.Yesterday[80] != 1 || in.Yesterday[95] != 1 {
+		t.Fatalf("ayer: %v", in.Yesterday[78:82])
+	}
+}

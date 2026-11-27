@@ -251,6 +251,46 @@ export const PANELS = [
     },
   },
   {
+    id: 'intraday', label: 'Gráfico intradía (Bloomberg)', tier: 1,
+    desc: 'Las ventas acumuladas de hoy, de 15 en 15 minutos, como la línea de una acción, con la de ayer punteada detrás (el día entero). Arriba, el último valor y su variación contra ayer a esta misma hora.',
+    draw(b, t, data) {
+      const v = data?.metrics?.values || {}, id = data?.metrics?.intraday || {}
+      const T = id.today || [], Y = id.yesterday || []
+      // la cabecera
+      text(b, 'CREDITOP', 2, 2, 1, AMBER)
+      text(b, 'VENTAS DE HOY · INTRADIA', 2 + tw('CREDITOP ', 1) + 4, 2, 1, mul(AMBER, 0.6))
+      const now = T.length ? T[T.length - 1] : 0, ref = Y.length ? Y[Math.min(Y.length - 1, Math.max(0, T.length - 1))] : 0
+      const p = ref ? Math.round((100 * (now - ref)) / ref) : 0
+      const d = ref ? (p >= 0 ? `▲${p}%` : `▼${-p}%`) : '', val = fmt(now)
+      if (d) text(b, d, b.w - 2 - tw(d, 1), 2, 1, p >= 0 ? C.green : C.red)
+      text(b, val, b.w - 2 - tw(d, 1) - 6 - tw(val, 1), 2, 1, C.white)
+      rect(b, 0, 11, b.w, 1, AMBER_DIM)
+      // el gráfico: 96 tramos de 4 px; la escala, el máximo de los dos días
+      const X0 = 0, top = 14, bottom = 53, H = bottom - top, max = Math.max(1, ...T, ...Y)
+      const xOf = (i) => X0 + i * 4 + 2, yOf = (n) => bottom - Math.round((H * n) / max)
+      for (const h of [6, 12, 18]) {                              // las horas: rayita y número
+        const x = xOf(h * 4)
+        for (let y = top; y <= bottom; y += 3) px(b, x, y, [26, 18, 6])
+        text(b, String(h), x - (tw(String(h), 1) >> 1), 57, 1, mul(AMBER, 0.45))
+      }
+      rect(b, 0, bottom + 1, b.w, 1, AMBER_DIM)
+      for (let i = 0; i < Y.length; i += 1) if (i % 2 === 0) px(b, xOf(i), yOf(Y[i]), C.gray) // ayer, punteada
+      const shown = Math.min(T.length, Math.round(T.length * ease(t / 1.6)))
+      for (let i = 1; i < shown; i++) {                           // hoy: la línea, unida, y relleno tenue debajo
+        const x0 = xOf(i - 1), y0 = yOf(T[i - 1]), x1 = xOf(i), y1 = yOf(T[i])
+        for (let x = x0; x <= x1; x++) {
+          const y = Math.round(y0 + ((y1 - y0) * (x - x0)) / (x1 - x0 || 1))
+          for (let yy = y + 1; yy <= bottom; yy++) px(b, x, yy, [8, 40, 26])
+          px(b, x, y, C.green)
+        }
+      }
+      if (shown && shown === T.length) {                          // el último valor: un punto que late
+        const x = xOf(T.length - 1), y = yOf(now), on = (t * 2 | 0) % 2
+        rect(b, x - 1, y - 1, 3, 3, on ? C.white : C.green)
+      }
+    },
+  },
+  {
     id: 'funnel', label: 'Solicitudes en vivo', tier: 1,
     desc: 'Cada sapito es una solicitud que entró de verdad, dos minutos después (como un stream con buffer). Salta a «Entidad» si ya eligió una; el que no, se cae. Las ventas aparecen en «Entidad» y saltan a «Venta». Las cifras son las del día.',
     draw(b, t, data) {

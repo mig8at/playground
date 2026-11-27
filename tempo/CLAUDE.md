@@ -55,8 +55,10 @@ de a uno. ● es un panel hecho con datos reales; ○, uno por hacer, que dice q
   hoy, con hoy, ayer a esta hora, la variación y una mini curva por hora; alterna entre los dos cada 10 s. El tercero es
   **Suben y bajan hoy**: dos columnas con los que más suben y más bajan contra ayer a esta hora, de TODAS las entidades
   y comercios (`metrics.movers`), ordenados por diferencia de ventas y no por porcentaje, porque con números chicos «de
-  1 a 2» es +100 % y no dice nada. Siguen, propuestos: el gráfico intradía y un índice del día.
-- **Hechos (17 de 49, al 2026-11-27)**:
+  1 a 2» es +100 % y no dice nada. El cuarto es el **Gráfico intradía**: las ventas acumuladas de hoy de 15 en 15
+  minutos como la línea de una acción, con la de ayer entera y punteada detrás, y el último valor con su variación contra
+  ayer a esta hora (`metrics.intraday`: 96 tramos; hoy, hasta el tramo en curso). Sigue, propuesto: un índice del día.
+- **Hechos (18 de 50, al 2026-11-27)**:
   - **Ventas de hoy**: las ventas y su monto de hoy contra ayer a la misma hora. El monto es
     `COALESCE(final_amount, amount, purchase_amount)`, el mismo que midió la #141.
   - **Solicitudes en vivo**: los sapitos con los eventos reales, reproducidos con 2 minutos de retraso, cada uno a la

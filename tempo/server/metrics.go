@@ -17,7 +17,17 @@ type Metrics struct {
 	Tickers      []Ticker           `json:"tickers"`
 	// Movers: los que más suben y más bajan (por diferencia de ventas, no por porcentaje: con números chicos «de 1 a 2»
 	// es +100 % y no dice nada), de TODAS las entidades y comercios, no sólo de las que más venden.
-	Movers map[string]Movers `json:"movers"` // lender · merchant // para el ticker estilo Bloomberg: cada entidad y comercio, hoy contra ayer a esta hora
+	Movers map[string]Movers `json:"movers"` // lender · merchant
+	// Intraday: las ventas ACUMULADAS del día en tramos de 15 minutos (96 por día). Hoy llega hasta el tramo en curso;
+	// ayer, el día entero (para dibujar detrás la curva completa, como la de una acción el día anterior).
+	Intraday Intraday `json:"intraday"` // para el ticker estilo Bloomberg: cada entidad y comercio, hoy contra ayer a esta hora
+}
+
+// Intraday: la curva del día, hoy y ayer.
+type Intraday struct {
+	Step      int   `json:"step"` // minutos por tramo
+	Today     []int `json:"today"`
+	Yesterday []int `json:"yesterday"`
 }
 
 // Movers: los cinco que más suben y los cinco que más bajan.
@@ -67,6 +77,10 @@ func (m *Memory) metrics(now time.Time) Metrics {
 	hourAgo := now.Add(-time.Hour)
 	v := map[string]float64{}
 	lenders, merchants := map[string]int{}, map[string]int{}
+	const step = 15
+	slots := 24 * 60 / step
+	perToday, perYesterday := make([]int, slots), make([]int, slots)
+	slot := func(t time.Time) int { return (t.Hour()*60 + t.Minute()) / step }
 	lendersY, merchantsY := map[string]int{}, map[string]int{}
 	lendersH, merchantsH := map[string][]int{}, map[string][]int{}
 	hour := func(mm map[string][]int, name string, h int) {
@@ -97,6 +111,11 @@ func (m *Memory) metrics(now time.Time) Metrics {
 		}
 		d := *r.DisbursedAt
 		if !d.Before(today) && !d.After(now) {
+			perToday[slot(d)]++
+		} else if !d.Before(yesterday) && d.Before(today) {
+			perYesterday[slot(d)]++
+		}
+		if !d.Before(today) && !d.After(now) {
 			v["sales_today"]++
 			v["sales_amount_today"] += r.Amount
 			lenders[m.lenderName(r.LenderID)]++
@@ -123,8 +142,17 @@ func (m *Memory) metrics(now time.Time) Metrics {
 		}
 	}
 	tickers := append(tickerRows("lender", lenders, lendersY, lendersH, 15), tickerRows("merchant", merchants, merchantsY, merchantsH, 15)...)
+	cum := func(per []int, upTo int) []int {
+		out, acc := make([]int, 0, upTo+1), 0
+		for i := 0; i <= upTo && i < len(per); i++ {
+			acc += per[i]
+			out = append(out, acc)
+		}
+		return out
+	}
+	intraday := Intraday{Step: step, Today: cum(perToday, slot(now)), Yesterday: cum(perYesterday, slots-1)}
 	movers := map[string]Movers{"lender": moversOf(lenders, lendersY), "merchant": moversOf(merchants, merchantsY)}
-	return Metrics{At: now, Values: v, TopLenders: top(lenders, 5), TopMerchants: top(merchants, 5), Tickers: tickers, Movers: movers}
+	return Metrics{At: now, Values: v, TopLenders: top(lenders, 5), TopMerchants: top(merchants, 5), Tickers: tickers, Movers: movers, Intraday: intraday}
 }
 
 func top(counts map[string]int, n int) []Count {
