@@ -28,7 +28,11 @@ llega la integración. El pagaré genérico, con CREDITOP COLOMBIA S.A.S como ac
 final y no se hace plantilla propia de la 149.
 
 - [ ] Correr las 10 revisiones del backoffice de la guía: el simulador tiene que dar el mismo perfil y monto que
-  `/available-quota`.
+  `/available-quota` (en qa: 505331 rechazada; 505332 y 505346 en Riesgo Y por 7,5 MM). Bloqueado: con la 149 en tipo
+  4, el editor de reglas oculta Perfiles y Simulador (`soloPolitica={!esCreditopX(…)}` en
+  `apps/backoffice/app/routes/creditop-x.rules.tsx`), así que la política de Finandina no se ve ni se edita desde el
+  backoffice. Termina con el editor mostrando los perfiles y el simulador de una entidad tipo 4 que decide con el
+  motor de cupo, y la comparación hecha; o con la decisión de compararlo en local. Depende de: Miguel — cuál de las dos.
 - [ ] Ubicar la suite `tests/test_finandina.py` (sin commitear en ningún repo), subirla y dejar los resultados por
   caso en CRED-519. Depende de: quien corrió el QA.
 - [ ] Que la vinculación firmada no diga `[aquí]` literal («Términos y Condiciones [aquí]»): el mapa del 10-11 lo
