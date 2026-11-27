@@ -201,7 +201,12 @@ los momentáneos, como los topes cuando se cumple una meta; así podemos cambiar
   - topes de la app (15 s, con confeti; desde el 2026-11-27): cuando el total de compras desde la app llega a 100, 500,
     1.000, 5.000, 10.000 y después cada 10.000 (`loadAppMilestones`). Medido ese día: 60 compras, así que el primero
     todavía no llega; el panel dice cuántas van y cuántas faltan para las 100.
-- **Cada fondo es una mezcla** (Miguel, 2026-11-27: «hay varios Todo: Ventas de hoy es el único fondo, pero podría ir
+- **El tramo «En vivo» se llama Mezclas** (Miguel, 2026-11-27, después: «cuando hablaba de mezclas es lo que tenés en
+  vivo: cambiale el nombre y quitá Mezclas»). Sólo esos fondos (Solicitudes en vivo, Ticker, Crédito pagado, Marca) se
+  abren como mezcla, con los momentos encima; los demás tramos vuelven a ser paneles sueltos. La sección «Mezclas» de
+  arriba y su lista «Encima de cada fondo» se quitaron; Momentos lista todos, y cuáles van encima se marca en el
+  sidebar derecho. Lo de abajo es el paso anterior:
+- *(Paso anterior)* **Cada fondo es una mezcla** (Miguel, 2026-11-27: «hay varios Todo: Ventas de hoy es el único fondo, pero podría ir
   el de las ranitas con los momentos también»). Los momentos son UNA lista, la misma para todos los fondos (la de la
   mezcla guardada, «Todo»). En el sidebar izquierdo, **Mezclas** lista arriba esos momentos («Encima de cada fondo») y
   debajo cada fondo por tramo; al abrir uno (`#/panels/mix-<fondo>`, p. ej. `mix-funnel`, las ranitas) se ve con los

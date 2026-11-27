@@ -54,13 +54,16 @@ const momentOptions = computed(() => PANELS.filter((p) => ready(p) && isMoment(p
 // EL SIDEBAR IZQUIERDO: los FONDOS, por tramo de tiempo; los MOMENTOS; y al final lo pendiente.
 const panelTiers = computed(() => {
   const byId = Object.fromEntries(PANELS.map((p) => [p.id, p])), placed = new Set(SPANS.flatMap((s) => s.ids))
-  // cada fondo va en Mezclas, por tramo, y se abre ya con los momentos encima (`mix-<fondo>`)
+  // EL TRAMO «EN VIVO» SON LAS MEZCLAS (Miguel, 2026-11-27: «cuando hablaba de mezclas es lo que tenés en vivo:
+  // cambiale el nombre a En vivo por Mezclas»): sus fondos se abren con los momentos encima (`mix-<fondo>`). Los demás
+  // tramos son paneles sueltos.
   const fondo = (p) => ready(p) && !isMoment(p)
-  const groups = SPANS.map((s) => ({ id: s.id, mixes: true, title: s.title, desc: s.desc, panels: s.ids.map((id) => byId[id]).filter(fondo) }))
+  const groups = SPANS.map((s) => (s.id === 'live'
+    ? { id: s.id, mixes: true, title: 'Mezclas', desc: 'Lo que pasa ahora, con los momentos encima: cuando pasa algo, el momento corta el fondo unos segundos y vuelve. Los momentos se suman o se sacan en el sidebar derecho.', panels: s.ids.map((id) => byId[id]).filter(fondo) }
+    : { id: s.id, title: s.title, desc: s.desc, panels: s.ids.map((id) => byId[id]).filter(fondo) }))
   const loose = PANELS.filter((p) => fondo(p) && !placed.has(p.id))
-  if (loose.length) groups.push({ id: 'loose', mixes: true, title: 'Sin tramo', desc: 'Paneles que todavía no están en ningún tramo (SPANS, en led/panels.js).', panels: loose })
-  // lo que ya entra en las mezclas sale de Momentos: se ve arriba, en «Encima de cada fondo»
-  groups.push({ id: 'moments', section: 'Momentos', sectionDesc: 'Lo que aparece un rato cuando pasa algo y se va. Los que todavía no entran en las mezclas; se suman en el sidebar derecho.', title: 'Sin sumar', desc: 'Suelto, cada uno muestra el último.', panels: PANELS.filter((p) => ready(p) && isMoment(p) && !sharedMoments.value.includes(p.id)) })
+  if (loose.length) groups.push({ id: 'loose', title: 'Sin tramo', desc: 'Paneles que todavía no están en ningún tramo (SPANS, en led/panels.js).', panels: loose })
+  groups.push({ id: 'moments', section: 'Momentos', sectionDesc: 'Lo que aparece un rato cuando pasa algo y se va. Suelto, cada uno muestra el último; los que van encima de las mezclas se marcan en el sidebar derecho.', title: 'Cuando pasa algo', desc: 'Suelto, cada uno muestra el último.', panels: PANELS.filter((p) => ready(p) && isMoment(p)) })
   // al final, lo pendiente (Miguel, 2026-11-27): lo que no sale de la base de datos (la meta cargada a mano, el clima, las
   // celebraciones, las tiendas de apps), lo que leía de otra herramienta (Sentinel) y lo que todavía no tiene fuente
   groups.push({ id: 'pending', section: 'Pendientes', title: 'Sin fuente en la base', desc: 'Lo que no sale de la base de datos o todavía no tiene fuente: cada uno dice qué le falta.', panels: PANELS.filter((p) => !ready(p)) })
@@ -500,14 +503,6 @@ onBeforeUnmount(() => {
       <div class="region-body">
         <!-- LAS MEZCLAS, arriba de todo: lo que va a la pantalla (Miguel, 2026-11-27: «no veo el panel que trae todo»).
              Se editan en el sidebar derecho, que se abre solo al elegir una. -->
-        <section class="tier">
-          <div class="tier-section" title="Cada fondo con los momentos encima, como la pantalla de verdad: cuando pasa algo, el momento corta el fondo unos segundos y vuelve.">Mezclas</div>
-          <!-- los momentos, una lista para todos los fondos; cada uno se abre solo. Se suman o se sacan en el sidebar derecho -->
-          <div class="tier-title" title="Los momentos que cortan cualquier fondo de las mezclas. Se suman o se sacan en el sidebar derecho.">Encima de cada fondo <span class="tier-count">{{ sharedMoments.length }}</span></div>
-          <button v-for="id in sharedMoments" :key="'m' + id" type="button" class="panel-row done chain-row" :class="{ on: view === 'panels' && panelId === id }" :title="panelById(id)?.desc" @click="choosePanel(id)">
-            <span class="chain-mark" aria-hidden="true">momento</span><span>{{ panelById(id)?.label || id }}</span>
-          </button>
-        </section>
         <section v-for="tier in panelTiers" :key="tier.id" class="tier">
           <div v-if="tier.section" class="tier-section" :title="tier.sectionDesc">{{ tier.section }}</div>
           <div class="tier-title" :title="tier.desc">{{ tier.title }} <span class="tier-count">{{ tier.panels.length }}</span></div>
