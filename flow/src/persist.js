@@ -26,7 +26,7 @@ function queue(key, value) {
   clearTimeout(timer); timer = setTimeout(flush, 300)
 }
 
-export async function hydrateStorage() {
+export async function loadStorage() {
   let saved = null
   try {
     const res = await fetch('/api/storage')
