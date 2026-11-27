@@ -634,7 +634,7 @@ document.querySelectorAll('#presets button').forEach((b) => b.addEventListener('
 // ANTES de que se consulten, tocar una bolita cambia lo que va a contestar esa central. Ágil Data y Mareigua: «mock» (el lambda
 // contesta lo de «Centrales») ↔ «sin datos» (el lambda contesta sin aportes), dictado al lambda. Y, si el backend tiene el CONMUTADOR de centrales (`/api/ext/switch`, sólo local),
 // las cuatro suman «falla» (el backend la da por caída: 503, o la excepción de Experian, sin caer al fixture) y «real» (el
-// proveedor de verdad, sólo para las cédulas de prueba que el backend permite). DESPUÉS, cada bolita dice lo que pasó: ✓
+// proveedor de verdad, con cualquier cédula: con datos inventados se ve el error del proveedor). DESPUÉS, cada bolita dice lo que pasó: ✓
 // contestó el lambda o el real, ! cayó al fixture (F-139) o no trajo información, ✗ falló a propósito, ○ no se consultó.
 const MODE_TEXT = { ok: 'mock', empty: 'sin datos', fail: 'falla', real: 'real' };
 const DICTATED = ['agildata', 'mareigua'];
@@ -642,7 +642,7 @@ let modes = { agildata: 'ok', mareigua: 'ok', tusdatos: 'ok', experian: 'ok' };
 chrome.storage.local.get('modes').then((r) => { if (r.modes) modes = { ...modes, ...r.modes }; renderCascade(); }).catch(() => {});
 let casc = { key: '', data: null, error: '' }, cascAt = 0, cascBusy = false;
 // Lo que dice el conmutador del backend para la cédula del formulario: si se puede usar y qué tiene pedido.
-let sw = { available: false, why: '', overrides: {}, realAllowed: false, key: '' };
+let sw = { available: false, why: '', overrides: {}, key: '' };
 const expByHash = {};
 async function refreshSwitch(adopt = true) {
   const doc = digits($('doc').value);
@@ -656,7 +656,7 @@ async function refreshSwitch(adopt = true) {
       if (o) modes[c] = o.mode === 'mock' ? (modes[c] === 'empty' ? 'empty' : 'ok') : o.mode;
       else if (modes[c] === 'fail' || modes[c] === 'real') modes[c] = 'ok';
     }
-  } catch (e) { sw = { available: false, why: e.message, overrides: {}, realAllowed: false, key }; }
+  } catch (e) { sw = { available: false, why: e.message, overrides: {}, key }; }
 }
 async function refreshCascade(force = false) {
   if (pane !== 'cascade' || cascBusy) return;
@@ -680,7 +680,6 @@ async function refreshCascade(force = false) {
 function modesOf(central) {
   const base = DICTATED.includes(central) ? ['ok', 'empty'] : ['ok'];
   if (!sw.available) return base;
-  // «real» se muestra siempre: si la cédula no está entre las permitidas, al tocarla se dice cuáles sí.
   return [...base, 'fail', 'real'];
 }
 /** Le pide al conmutador lo elegido para esa central (o quita el pedido). Devuelve el texto para el aviso. */
@@ -707,14 +706,6 @@ async function cycleMode(central) {
   try { await chrome.storage.local.set({ modes }); } catch { /* sin almacenamiento */ }
   renderCascade();
   if (!target || digits($('doc').value).length < 6) { say('Cambiado: se aplica con «Nueva solicitud».'); return; }
-  if (modes[central] === 'real' && !sw.realAllowed) {
-    const docs = sw.realDocuments || [];
-    say(docs.length ? `Real sólo con una cédula de prueba del proveedor: ${docs.join(', ')}. Escribila en «Cédula» y volvé a tocar.`
-      : 'Real: el backend local no tiene cédulas de prueba permitidas (RISK_CENTRAL_OVERRIDES_REAL_DOCUMENTS vacío en su .env).', 'warn');
-    if (['fail', 'real'].includes(before)) await pushSwitch(central).catch(() => {});
-    renderCascade();
-    return;
-  }
   const name = { agildata: 'Ágil Data', mareigua: 'Mareigua', tusdatos: 'TusDatos', experian: 'Experian' }[central];
   say(`${name}: ${MODE_TEXT[modes[central]]}…`);
   try {
@@ -740,7 +731,7 @@ function renderCascade() {
   note.className = 'catnote' + (casc.error || d?.lokiError ? ' warn' : '');
   note.textContent = casc.error ? casc.error
     : consulted ? `Lo que contestó cada central en ${d.ureq} y quién contestó (las marcas de Loki en esa ventana).${d.lokiError ? ` Loki: ${d.lokiError}.` : ''}`
-    : sw.available ? `Tocá una bolita para cambiar lo que contesta: mock, sin datos, falla o real${sw.realAllowed ? '' : ` (real, sólo con una cédula de prueba${sw.realDocuments?.length ? `: ${sw.realDocuments.join(', ')}` : '; el backend local no tiene ninguna permitida'})`}. Al consultarse, cada una dice lo que pasó.`
+    : sw.available ? `Tocá una bolita para cambiar lo que contesta: mock, sin datos, falla o real (el proveedor de verdad, con cualquier cédula). Al consultarse, cada una dice lo que pasó.`
     : `Tocá la bolita de Ágil Data o de Mareigua para cambiar lo que contesta; se vuelve a dictar.${sw.why ? ` Falla y real: ${sw.why}.` : ''}`;
   const p = profileBody();
   const FAIL_TEXT = { agildata: 'no disponible: el backend contesta 503, como con el proveedor caído', mareigua: 'no disponible: el backend contesta 503, como con el proveedor caído',
@@ -753,23 +744,30 @@ function renderCascade() {
   };
   for (const k of Object.keys(plan)) {
     if (modes[k] === 'fail') plan[k] = FAIL_TEXT[k];
-    if (modes[k] === 'real') plan[k] = sw.realAllowed ? 'el proveedor real, con la cuenta que toque (consulta de verdad, se paga)' : 'real: esta cédula no está entre las de prueba, no se pidió';
+    if (modes[k] === 'real') plan[k] = 'el proveedor real, con la cuenta que toque (consulta de verdad; con datos inventados contesta su error)';
   }
   const NAMES = { agildata: 'Ágil Data', mareigua: 'Mareigua', tusdatos: 'TusDatos', experian: 'Experian' };
   const rows = ['agildata', 'mareigua', 'tusdatos', 'experian'].map((k) => {
     const c = d?.centrals?.find((x) => x.central === k);
     const clickable = !consulted && modesOf(k).length > 1;
     const failed = c?.override === 'fail' || sw.overrides?.[k]?.mode === 'fail';
+    // El real que no dejó respuesta: el proveedor la rechazó o no se llegó (lo dice su llamada saliente).
+    const realFailed = c?.override === 'real' && !c?.consulted;
+    const OUTCOME = { sin_conexion: 'no se llegó al host', rechazo: 'rechazó', timeout: 'no contestó a tiempo' };
+    const callText = (c?.calls || []).map((x) => `${x.host}: ${x.status ? `${x.status}` : ''}${x.status && OUTCOME[x.outcome] ? ' · ' : ''}${OUTCOME[x.outcome] || (x.status ? '' : x.outcome)}`).join(' · ');
     let state, mark, sub = '', detail = [];
     if (consulted) {
       const ans = c?.answers || [];
       const fixture = /fixture/.test(c?.source || '');
       const noInfo = ans.length && !ans.some((a) => a.info);
-      state = !c?.consulted && failed ? 'bad' : !c?.consulted ? 'pend' : fixture || c?.mixed ? 'warn' : noInfo ? 'warn' : 'done';
+      state = !c?.consulted && (failed || realFailed) ? 'bad' : !c?.consulted ? 'pend' : fixture || c?.mixed ? 'warn' : noInfo ? 'warn' : 'done';
       mark = state === 'done' ? '✓' : state === 'warn' ? '!' : state === 'bad' ? '✗' : '';
-      sub = !c?.consulted && failed ? 'falló a propósito (conmutador): no guardó respuesta' : !c?.consulted ? (k === 'mareigua' ? 'no se consultó: Ágil Data trajo la información' : k === 'experian' && exp?.verdict === 'NUNCA' ? 'no se consultó: la sucursal no lo compra' : 'no se consultó')
+      sub = !c?.consulted && failed ? 'falló a propósito (conmutador): no guardó respuesta'
+        : realFailed ? `real sin respuesta: ${callText || 'el proveedor no devolvió nada (sin llamada en Loki)'}`
+        : !c?.consulted ? (k === 'mareigua' ? 'no se consultó: Ágil Data trajo la información' : k === 'experian' && exp?.verdict === 'NUNCA' ? 'no se consultó: la sucursal no lo compra' : 'no se consultó')
         : ans.map((a) => a.text).join(' · ');
       if (c?.override) detail.push(`el conmutador pidió ${MODE_TEXT[c.override] || c.override}`);
+      if (c?.consulted && c?.override === 'real' && callText) detail.push(`llamada: ${callText}`);
       if (c?.consulted) detail.push(c.sourceText ? `contestó ${c.sourceText}${c.mixed ? ' (hubo marcas distintas en la ventana: otra prueba al mismo tiempo)' : ''}` : 'sin marca de origen en el log');
     } else {
       state = ['empty', 'fail', 'real'].includes(modes[k]) && clickable ? modes[k] : 'plan';

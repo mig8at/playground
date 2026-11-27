@@ -98,8 +98,8 @@ ambiente. La extensión no guarda credenciales. `make harness-extension` dice c�
   **«Falla» y «real», con el conmutador de centrales** (2026-11-27, sólo LOCAL): si el backend tiene el conmutador
   (`RiskCentralOverrides` de legacy-backend, encendido con `RISK_CENTRAL_OVERRIDES_SCOPE=local`), las cuatro bolitas
   (que pasan por mock → sin datos → falla → real; TusDatos y Experian, mock → falla → real) suman «falla» —el backend la da por caída: 503 en Ágil Data, Mareigua y TusDatos, la excepción de conexión en Experian,
-  sin caer al fixture ni mandar las alertas— y «real» —el proveedor de verdad—, que sólo se ofrece si la cédula está en
-  `RISK_CENTRAL_OVERRIDES_REAL_DOCUMENTS` (la consulta es de verdad y se paga). El pedido es por cédula y vence a las 2 h;
+  sin caer al fixture ni mandar las alertas— y «real» —el proveedor de verdad, con cualquier cédula: las pruebas se hacen con datos propios, y con datos inventados
+  el proveedor contesta su error, que la cascada muestra—. El pedido es por cédula y vence a las 2 h;
   «Nueva solicitud» se lo vuelve a pedir para la cédula nueva, y volver a «mock» lo borra. Lo hace el panel en
   `/api/ext/switch` (`harness/pkg/central-switch.ts`) con el comando `risk-centrals:override` dentro del contenedor, sin
   token. Después de la consulta, una central que falló a propósito sale ✗ «falló a propósito (conmutador)», también con

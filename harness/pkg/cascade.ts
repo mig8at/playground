@@ -79,19 +79,35 @@ export async function requestCascade(target: string, ureq: number) {
     let sources: { central: string; source: string; ts: number }[] = [];
     // Lo que pidió el conmutador de centrales (`pkg/central-switch.ts`): «Risk central override applied», con la central y el modo.
     const overrides: { central: string; mode: string }[] = [];
+    // Las llamadas a cada proveedor («Llamada saliente»: host y estado): dicen qué contestó el real, también cuando falló
+    // y no dejó fila.
+    const calls: { central: string; host: string; status: number | null; outcome: string; ts: number }[] = [];
     let lokiError = '';
-    if (rows.length) {
-        const times = rows.flatMap((r: any) => [colToUtc(r.created_at, target), colToUtc(r.updated_at, target)]).filter(Number.isFinite);
+    {
+        // La ventana: la de las filas y, si una central real falló sin dejar fila, desde que se creó la solicitud.
+        const created = colToUtc(req.created_at, target);
+        const times = [...rows.flatMap((r: any) => [colToUtc(r.created_at, target), colToUtc(r.updated_at, target)]), created].filter(Number.isFinite);
+        if (!rows.length) times.push(created + 15 * 60_000);
         try {
             const j = await pg(['logs', '--target', target, '--json', '--limit', '300', '--start', new Date(Math.min(...times) - 60_000).toISOString(), '--end', new Date(Math.max(...times) + 60_000).toISOString(),
-                '--query', '{service_name=~".+"} |~ "risk_central.source|Resolved response source|falling back to the local fixture|Risk central override applied"']);
+                '--query', '{service_name=~".+"} |~ "risk_central.source|Resolved response source|falling back to the local fixture|Risk central override applied|Llamada saliente"']);
             for (const st of j.streams ?? []) for (const [ns, line] of st.values ?? []) {
                 let msg = String(line), ctx: Record<string, unknown> = {};
                 try { const o = JSON.parse(line); msg = String(o.message ?? line); ctx = o.context ?? {}; } catch { /* línea sin JSON */ }
+                const m = /\{.*\}\s*$/.exec(msg); const tail = m ? (() => { try { return JSON.parse(m[0]); } catch { return {}; } })() : {};
+                const get = (k: string) => ctx[k] ?? tail[k];
                 if (/Risk central override applied/.test(msg)) {
-                    const m = /\{.*\}\s*$/.exec(msg); const c = m ? (() => { try { return JSON.parse(m[0]); } catch { return {}; } })() : {};
-                    const central = String(ctx['risk_central.name'] ?? c['risk_central.name'] ?? ''), mode = String(ctx['risk_central.override'] ?? c['risk_central.override'] ?? '');
-                    if (central && mode) overrides.push({ central, mode });
+                    const central = String(get('risk_central.name') ?? ''), mode = String(get('risk_central.override') ?? '');
+                    // La marca trae el usuario: en un ambiente compartido, sólo la de este cliente.
+                    const who = get('user.id');
+                    if (central && mode && (who == null || Number(who) === uid)) overrides.push({ central, mode });
+                    continue;
+                }
+                if (/Llamada saliente/.test(msg)) {
+                    const prov = String(get('saliente.proveedor') ?? '').toLowerCase();
+                    const central = (CASCADE as readonly string[]).find((c) => prov.includes(c));
+                    if (central) calls.push({ central, host: String(get('saliente.host') ?? ''), status: get('saliente.estado') == null ? null : Number(get('saliente.estado')),
+                        outcome: String(get('saliente.desenlace') ?? ''), ts: Number(String(ns).slice(0, 13)) });
                     continue;
                 }
                 const s = bureauSourceOf(msg, ctx);
@@ -110,6 +126,7 @@ export async function requestCascade(target: string, ureq: number) {
             source: winningSource, sourceText: winningSource ? (SOURCE_TEXT[winningSource] ?? winningSource) : null,
             mixed: marks.filter((m) => m !== '?').length > 1,
             override: overrides.filter((o) => o.central === c).map((o) => o.mode).pop() ?? null,
+            calls: calls.filter((k) => k.central === c).sort((a, b) => a.ts - b.ts).map(({ host, status, outcome }) => ({ host, status, outcome })),
         };
     });
     const s = summaries[0] ?? {};
