@@ -291,6 +291,44 @@ export const PANELS = [
     },
   },
   {
+    id: 'index', label: 'Índice del día (Bloomberg)', tier: 1,
+    desc: 'Un solo número: 100 es lo que solían llevar a esta hora los mismos días de la semana de las últimas 4 semanas (los viernes, si hoy es viernes). Arriba de 100 vamos mejor; abajo, peor. A la derecha, su curva en el día, con la raya de 100.',
+    draw(b, t, data) {
+      const ix = data?.metrics?.index
+      const DAYS = ['DOMINGOS', 'LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'SABADOS']
+      const n = ix?.days?.length || 0
+      text(b, 'INDICE CREDITOP', 2, 2, 1, AMBER)
+      const note = n ? `100 = ULT. ${n} ${DAYS[new Date().getDay()]} A ESTA HORA` : '100 = LO NORMAL A ESTA HORA'
+      text(b, note, b.w - 2 - tw(note, 1), 2, 1, mul(AMBER, 0.55))
+      rect(b, 0, 11, b.w, 1, AMBER_DIM)
+      if (!ix) { const msg = 'CARGANDO'; text(b, msg, cx(b, msg, 2), 30, 2, C.bLav); return }
+      if (ix.value < 0) { const msg = 'TODAVIA SIN BASE'; text(b, msg, cx(b, msg, 2), 30, 2, C.bLav); return }
+      const val = ix.value * ease(t / 1.2), up = ix.value >= 100, col = up ? C.green : C.red
+      const dec = (x) => x.toLocaleString('es-CO', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+      // el símbolo, invertido, y el valor
+      rect(b, 2, 16, 32, 9, AMBER); text(b, 'CTOP', 6, 17, 1, BLACK)
+      text(b, dec(val), 2, 30, 3, C.white)
+      const ch = `${up ? '▲' : '▼'}${dec(Math.abs(ix.value - 100))}`
+      text(b, ch, 42, 17, 1, mul(col, ease((t - 1) / 0.5)))
+      const foot = `HOY ${fmt(ix.today)} · LO NORMAL ${dec(ix.base)}`
+      text(b, foot, 2, 56, 1, mul(C.gray, ease((t - 1.2) / 0.5)))
+      // la curva del día: de las 6 en adelante, escala que siempre muestra la raya de 100
+      const S = (ix.series || []).map((v, i) => [i, v]).filter(([i, v]) => i >= 24 && v >= 0)
+      const X0 = 168, X1 = b.w - 4, top = 15, bottom = 52
+      const lo = Math.min(70, ...S.map(([, v]) => v)), hi = Math.max(130, ...S.map(([, v]) => v))
+      const yOf = (v) => bottom - Math.round(((bottom - top) * (v - lo)) / (hi - lo)), xOf = (i) => X0 + Math.round(((X1 - X0) * (i - 24)) / (96 - 24))
+      for (let x = X0; x <= X1; x += 4) px(b, x, yOf(100), AMBER_DIM)          // la raya de 100
+      text(b, '100', X0 - tw('100', 1) - 3, yOf(100) - 3, 1, mul(AMBER, 0.45))
+      const shown = Math.max(0, Math.round(S.length * ease(t / 1.6)))
+      for (let k = 1; k < shown; k++) {
+        const [i0, v0] = S[k - 1], [i1, v1] = S[k], x0 = xOf(i0), x1 = xOf(i1)
+        for (let x = x0; x <= x1; x++) px(b, x, Math.round(yOf(v0) + ((yOf(v1) - yOf(v0)) * (x - x0)) / (x1 - x0 || 1)), v1 >= 100 ? C.green : C.red)
+      }
+      if (shown && shown === S.length) { const [i, v] = S[S.length - 1]; rect(b, xOf(i) - 1, yOf(v) - 1, 3, 3, (t * 2 | 0) % 2 ? C.white : col) }
+      for (const h of [6, 12, 18]) text(b, String(h), xOf(h * 4) - (tw(String(h), 1) >> 1), 56, 1, mul(AMBER, 0.4))
+    },
+  },
+  {
     id: 'funnel', label: 'Solicitudes en vivo', tier: 1,
     desc: 'Cada sapito es una solicitud que entró de verdad, dos minutos después (como un stream con buffer). Salta a «Entidad» si ya eligió una; el que no, se cae. Las ventas aparecen en «Entidad» y saltan a «Venta». Las cifras son las del día.',
     draw(b, t, data) {

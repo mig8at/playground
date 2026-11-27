@@ -20,7 +20,9 @@ type Metrics struct {
 	Movers map[string]Movers `json:"movers"` // lender · merchant
 	// Intraday: las ventas ACUMULADAS del día en tramos de 15 minutos (96 por día). Hoy llega hasta el tramo en curso;
 	// ayer, el día entero (para dibujar detrás la curva completa, como la de una acción el día anterior).
-	Intraday Intraday `json:"intraday"` // para el ticker estilo Bloomberg: cada entidad y comercio, hoy contra ayer a esta hora
+	Intraday Intraday `json:"intraday"`
+	// Index: 100 = lo que solían llevar a esta hora los mismos días de la semana de las últimas 4 semanas.
+	Index *DayIndex `json:"index,omitempty"` // para el ticker estilo Bloomberg: cada entidad y comercio, hoy contra ayer a esta hora
 }
 
 // Intraday: la curva del día, hoy y ayer.
@@ -28,6 +30,58 @@ type Intraday struct {
 	Step      int   `json:"step"` // minutos por tramo
 	Today     []int `json:"today"`
 	Yesterday []int `json:"yesterday"`
+}
+
+// DayIndex: el índice del día y su curva (un valor por tramo de 15 minutos hasta ahora; -1 donde la base era menor a 3).
+type DayIndex struct {
+	Value  float64   `json:"value"`
+	Today  int       `json:"today"` // lo que va hoy
+	Base   float64   `json:"base"`  // lo que solían llevar a esta hora
+	Days   []string  `json:"days"`  // los días con que se compara
+	Series []float64 `json:"series"`
+}
+
+// dayIndex: compara lo acumulado hoy contra el promedio acumulado de los mismos días de la semana (hasta 4). Si no hay
+// ninguno con datos, usa todos los días que haya.
+func dayIndex(pace map[string][]int, todayCum []int, now time.Time) *DayIndex {
+	if len(pace) == 0 || len(todayCum) == 0 {
+		return nil
+	}
+	var days []string
+	for k := 1; k <= 4; k++ {
+		d := now.AddDate(0, 0, -7*k).Format("2006-01-02")
+		if pace[d] != nil {
+			days = append(days, d)
+		}
+	}
+	if len(days) == 0 {
+		for d := range pace {
+			days = append(days, d)
+		}
+		sort.Strings(days)
+	}
+	base := make([]float64, 96)
+	for _, d := range days {
+		acc := 0
+		for s := 0; s < 96; s++ {
+			acc += pace[d][s]
+			base[s] += float64(acc) / float64(len(days))
+		}
+	}
+	series := make([]float64, len(todayCum))
+	for i, v := range todayCum {
+		series[i] = -1
+		// la curva arranca cuando «lo normal» ya pasa de 3 ventas: antes, una sola venta lo mueve 50 puntos y es ruido
+		if base[i] >= 3 {
+			series[i] = 100 * float64(v) / base[i]
+		}
+	}
+	last := len(todayCum) - 1
+	value := -1.0 // sin base todavía (de madrugada, «lo normal» es 0)
+	if base[last] > 0 {
+		value = 100 * float64(todayCum[last]) / base[last]
+	}
+	return &DayIndex{Value: value, Today: todayCum[last], Base: base[last], Days: days, Series: series}
 }
 
 // Movers: los cinco que más suben y los cinco que más bajan.
@@ -69,6 +123,15 @@ var metricNames = map[string]string{
 }
 
 func (m *Memory) metrics(now time.Time) Metrics {
+	m.mu.RLock()
+	pace := m.board.Pace
+	m.mu.RUnlock()
+	out := m.metricsOf(now)
+	out.Index = dayIndex(pace, out.Intraday.Today, now.In(m.zone))
+	return out
+}
+
+func (m *Memory) metricsOf(now time.Time) Metrics {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	now = now.In(m.zone)

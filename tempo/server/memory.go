@@ -136,7 +136,10 @@ type Board struct {
 	TopMerchants []Count    `json:"topMerchants"` // ventas del año por comercio, los 5 primeros
 	Months       []MonthRow `json:"months"`       // toda la historia, mes a mes
 	Weather      *Weather   `json:"weather,omitempty"`
-	At           time.Time  `json:"at"`
+	// Pace: las ventas de cada uno de los últimos 28 días, de 15 en 15 minutos (fecha «2026-11-26» → 96 tramos). Es la
+	// base del índice del día; no se manda a la interfaz (`json:"-"`): pesa y la interfaz recibe el índice ya hecho.
+	Pace map[string][]int `json:"-"`
+	At   time.Time        `json:"at"`
 }
 
 // MonthRow: un mes de la historia: «2026-10», las solicitudes que entraron y las ventas.

@@ -246,3 +246,24 @@ func TestIntraday(t *testing.T) {
 		t.Fatalf("ayer: %v", in.Yesterday[78:82])
 	}
 }
+
+// El índice: hoy contra el promedio de los mismos días de la semana, a la misma hora.
+func TestDayIndex(t *testing.T) {
+	z := bogota(t)
+	now := at(z, "10:07") // tramo 40
+	pace := map[string][]int{}
+	for k, n := range []int{8, 12} { // hace 1 y 2 semanas: 8 y 12 ventas antes de las 10, en el tramo 32
+		d := now.AddDate(0, 0, -7*(k+1)).Format("2006-01-02")
+		pace[d] = make([]int, 96)
+		pace[d][32] = n
+	}
+	pace[now.AddDate(0, 0, -1).Format("2006-01-02")] = make([]int, 96) // otro día de la semana: no cuenta
+	todayCum := make([]int, 41)
+	for i := 33; i < 41; i++ {
+		todayCum[i] = 15
+	}
+	ix := dayIndex(pace, todayCum, now)
+	if ix == nil || len(ix.Days) != 2 || ix.Base != 10 || ix.Value != 150 || ix.Series[0] != -1 || ix.Series[31] != -1 {
+		t.Fatalf("índice: %+v", ix)
+	}
+}

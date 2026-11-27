@@ -61,6 +61,7 @@ func sources() []*Source {
 		{ID: "tops", Title: "Tops del año", Every: 10 * time.Minute, run: loadTops},
 		{ID: "history", Title: "La historia, mes a mes", Every: 6 * time.Hour, run: loadHistory},
 		{ID: "weather", Title: "El clima de Bogotá (Open-Meteo)", Every: 30 * time.Minute, run: loadWeather},
+		{ID: "pace", Title: "El ritmo de los últimos 28 días", Every: time.Hour, run: loadPace},
 	}
 }
 
@@ -307,4 +308,30 @@ func weatherText(code int) string {
 		return "TORMENTA"
 	}
 	return "NUBLADO"
+}
+
+// loadPace: las ventas de cada uno de los últimos 28 días (sin hoy), de 15 en 15 minutos. Con eso el índice compara
+// lo que va hoy contra lo que solían llevar los mismos días de la semana a esta misma hora. ~1.400 filas, ~1,6 s.
+func loadPace(a *app, now time.Time) (int, error) {
+	today := startOfDay(now.In(a.zone))
+	rows, err := a.rows(fmt.Sprintf("SELECT DATE(disbursed_at) AS d, FLOOR((HOUR(disbursed_at) * 60 + MINUTE(disbursed_at)) / 15) AS s, COUNT(*) AS n FROM user_requests WHERE disbursed_at >= '%s' AND disbursed_at < '%s' GROUP BY d, s", sqlTime(today.AddDate(0, 0, -28)), sqlTime(today)))
+	if err != nil {
+		return 0, err
+	}
+	pace := map[string][]int{}
+	for _, r := range rows {
+		d, _ := r["d"].(string)
+		if len(d) < 10 {
+			continue
+		}
+		d = d[:10]
+		if pace[d] == nil {
+			pace[d] = make([]int, 96)
+		}
+		if s := int(toInt(r["s"])); s >= 0 && s < 96 {
+			pace[d][s] += int(toInt(r["n"]))
+		}
+	}
+	a.mem.setBoard(func(b *Board) { b.Pace = pace })
+	return len(rows), nil
 }

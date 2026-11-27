@@ -57,8 +57,12 @@ de a uno. ● es un panel hecho con datos reales; ○, uno por hacer, que dice q
   y comercios (`metrics.movers`), ordenados por diferencia de ventas y no por porcentaje, porque con números chicos «de
   1 a 2» es +100 % y no dice nada. El cuarto es el **Gráfico intradía**: las ventas acumuladas de hoy de 15 en 15
   minutos como la línea de una acción, con la de ayer entera y punteada detrás, y el último valor con su variación contra
-  ayer a esta hora (`metrics.intraday`: 96 tramos; hoy, hasta el tramo en curso). Sigue, propuesto: un índice del día.
-- **Hechos (18 de 50, al 2026-11-27)**:
+  ayer a esta hora (`metrics.intraday`: 96 tramos; hoy, hasta el tramo en curso). El quinto es el **Índice del día**
+  (`metrics.index`): 100 es lo que solían llevar a esta hora los mismos días de la semana de las últimas 4 semanas; sale
+  de la fuente «El ritmo de los últimos 28 días» (cada hora, ~1.400 filas en ~1,6 s), que la memoria guarda pero no
+  manda a la interfaz. La curva del día arranca cuando «lo normal» pasa de 3 ventas: antes, una sola venta lo movía 50
+  puntos. De madrugada, sin base, el panel dice «TODAVÍA SIN BASE».
+- **Hechos (19 de 51, al 2026-11-27)**:
   - **Ventas de hoy**: las ventas y su monto de hoy contra ayer a la misma hora. El monto es
     `COALESCE(final_amount, amount, purchase_amount)`, el mismo que midió la #141.
   - **Solicitudes en vivo**: los sapitos con los eventos reales, reproducidos con 2 minutos de retraso, cada uno a la
