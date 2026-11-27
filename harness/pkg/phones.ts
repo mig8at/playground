@@ -2,7 +2,7 @@
 //
 // POR QUÉ EXISTE. Había DOS derivaciones del mismo teléfono, cada una con media lección:
 //
-//   · `pkg/merchants.ts::branchPhone` sacaba el LARGO del país (`countries.cell_phone_lenght`),
+//   · `pkg/merchants.ts::branchPhone` sacaba el LARGO del país (`countries.cell_phone_length`),
 //     que es lo correcto — pero armaba el prefijo con el primer dígito de la semilla, y su comentario
 //     decía que «lo que importa para pasar la validación es el LARGO, no que el número sea plausible».
 //   · `dev/case.ts::phoneOf` sacaba las dos cosas de una tabla por país, y había aprendido que eso
@@ -24,7 +24,7 @@ const { syntheticDocument } = await import('./documents.ts');
 /**
  * La forma del móvil por país. Es chica a propósito: sólo los países donde el arnés corre.
  *
- * ⚠ El `largo` de acá es el de respaldo. El que manda es `countries.cell_phone_lenght`, porque es un
+ * ⚠ El `largo` de acá es el de respaldo. El que manda es `countries.cell_phone_length`, porque es un
  * DATO del ambiente y no una regla del código — si mañana un país cambia, cambia en la base y nadie
  * tiene que tocar esta tabla. El `prefijo`, en cambio, no está en ninguna columna: eso sí vive acá.
  */
@@ -74,7 +74,7 @@ export function syntheticPhone(iso: string, index: number, base: number, length?
  */
 export async function branchShape(branchHash: string): Promise<{ iso: string; largo: number }> {
     const [row]: any[] = await query(
-        `SELECT c.cell_phone_lenght AS largo, c.iso_code_2 AS iso
+        `SELECT c.cell_phone_length AS largo, c.iso_code_2 AS iso
            FROM allied_branches b JOIN allieds a ON a.id=b.allied_id
            JOIN countries c ON c.id=a.country_id WHERE b.hash=? LIMIT 1`, [branchHash]);
     return { iso: String(row?.iso ?? '').trim().toUpperCase() || 'COL', largo: Number(row?.largo) || 0 };

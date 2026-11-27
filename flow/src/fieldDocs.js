@@ -266,7 +266,7 @@ export const FIELD_DOCS = {
   'pais.dial': { label: 'Prefijo telefónico', tables: ['countries.dial_code', 'countries.phone_code'], layers: ['bd'], status: 'muerto',
     summary: 'Está en la tabla y nadie la lee: el código compara contra el literal \'+57\' en 28 archivos PHP.',
     detail: 'Dos columnas para lo mismo: dial_code guarda el número sin + ("57", "1") y phone_code está VACÍA en las 250 filas — su migración siembra con where(iso_code_2,"CO"/"DO") pero esa columna guarda el alpha-3 ("COL"/"DOM"), así que las dos UPDATE matchearon 0 filas. En el front el prefijo es un array literal ["+1","+57"] duplicado en dos archivos del flujo IMEI.' },
-  'pais.phoneLen': { label: 'Longitud del celular', tables: ['countries.cell_phone_lenght (sic)'], layers: ['bd'], status: 'muerto',
+  'pais.phoneLen': { label: 'Longitud del celular', tables: ['countries.cell_phone_length'], layers: ['bd'], status: 'muerto',
     summary: 'Nadie la lee. El "10 dígitos" está hardcodeado en al menos 6 lugares del wizard.',
     detail: 'La columna tiene un typo ("lenght") y el modelo Country declara en $fillable el nombre correcto ("cell_phone_length") → ese fillable no escribe nada. Trampa de fondo: CO y RD tienen los dos 10 dígitos, así que la regla equivocada no falla — normalizePhoneE164 marca cualquier número de 10 dígitos como +57 y un usuario dominicano entra a la analítica como colombiano.' },
   'pais.docTypes': { label: 'Tipos de documento', tables: ['lenders_by_allied_branches.document_types (json)', '(hardcode) zod enum + in:CC,CE,PEP'], layers: ['legacy-backend', 'frontend-monorepo'], status: 'pisado',

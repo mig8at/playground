@@ -163,7 +163,7 @@ fi
 # Teléfono de prueba para bypasear el OTP (setting `qa_otp_bypass_phones` → el OTP son sus últimos 4).
 #
 # ⚠ EL GLOBAL NO SIRVE PARA CUALQUIER COMERCIO: el largo del celular lo dicta el PAÍS del comercio
-# (`countries.cell_phone_lenght`), y el default `3131010101` es colombiano, de 10 dígitos. Contra el
+# (`countries.cell_phone_length`), y el default `3131010101` es colombiano, de 10 dígitos. Contra el
 # comercio peruano —que pide 9— la corrida muere en la primera pantalla con «Ocurrió un error», que se
 # lee como un problema del caso y es de la configuración. Por eso el comercio puede traer el suyo.
 # Medido el 2026-09-09 lanzando el panel contra qa.

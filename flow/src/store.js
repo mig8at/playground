@@ -228,7 +228,7 @@ export function closeFieldInfo() { ui.fieldInfo = null }
  *  · lenders.country_id      → existe, pero el listado filtra por el literal
  *    `->where('country_id', 1)`: 155 de 156 filas están en 1. El valor NO se lee
  *    como config → "no se usa".
- *  · countries.*             → dial_code / cell_phone_lenght / locale / currency.
+ *  · countries.*             → dial_code / cell_phone_length / locale / currency.
  *    Solo locale+currency se leen (currency_format del listado y del plan).
  *    phone_code está VACÍA en las 250 filas: su migración siembra por iso_code_2
  *    ('CO'/'DO') y esa columna guarda el alpha-3 ('COL'/'DOM') → 0 filas tocadas.
