@@ -262,6 +262,11 @@ los momentáneos, como los topes cuando se cumple una meta; así podemos cambiar
   - Al arrastrar la barra, si el círculo pasa a menos de 8 px de una marca visible, se pega exactamente a su momento
     (la más cercana), y la mezcla muestra ese corte.
   - Si después se arrastra lejos, el corte se suelta enseguida y vuelve el fondo.
+  - **Igual hacia atrás que hacia adelante** (Miguel, 2026-11-27: «de derecha a izquierda se queda pegado en el fondo»).
+    El estado de un momento trae sólo las 3 primeras ventas más recientes de cada clase, así que al ir hacia atrás el
+    hito al que se salta no viene en el estado que está en pantalla: llega con el pedido de ese momento, y para entonces
+    la aguja ya no «saltaba». Ahora el salto queda armado mientras la aguja siga quieta ahí, y corta cuando llega el dato.
+    Comprobado simulando la secuencia: antes quedaba en el fondo, ahora corta.
   - Con play, mientras una mezcla muestra un corte, el reloj se detiene (`cutRemaining`) y después sigue.
 - **Los hitos:** el estado trae `hitos` (los 12 más recientes de cada clase: con un tope para todos, una clase con muchos hitos nuevos tapaba a las otras) (primera por e-commerce, primera compra en la app, topes del total y de cada
   comercio, hasta ese momento) además de `firsts` y `events`.

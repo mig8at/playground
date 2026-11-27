@@ -1425,7 +1425,7 @@ export const isMoment = (p) => !!p?.moment
 const MIX_JUMP = 15 * 60e3, MIX_NEAR = 3 * 60e3, MIX_FRESH = 2 * 3600e3
 const evKey = (e) => `${e.type}|${e.at}|${e.lender || ''}|${e.merchant || ''}`
 export function buildMix(def) {
-  const st = { last: null, seen: null, cut: null, cutStart: 0, segStart: 0 }
+  const st = { last: null, seen: null, cut: null, cutStart: 0, segStart: 0, jump: null }
   const byId = (id) => PANELS.find((p) => p.id === id)
   const cuts = (def.moments || []).map(byId).filter(isMoment)
   const base = byId(def.base) || byId('today-sales')
@@ -1443,12 +1443,19 @@ export function buildMix(def) {
       const pick = (e) => { if (!hit || at(e) > at(hit)) hit = e }
       if (st.last !== null) {
         const jumped = Math.abs(now - st.last) > MIX_JUMP || now < st.last - 1000
+        // EL SALTO QUEDA ARMADO mientras la aguja siga quieta ahí (Miguel, 2026-11-27: «de derecha a izquierda se queda
+        // pegado en el fondo»). Al ir hacia atrás, el estado en pantalla es el de un momento posterior, que trae sólo las
+        // 3 primeras ventas más recientes de cada clase: el hito al que se saltó llega recién con el estado nuevo, y para
+        // entonces la aguja ya no «saltó». Así corta cuando llega el dato, en las dos direcciones.
+        if (jumped) st.jump = now
+        else if (st.jump !== null && now !== st.jump) st.jump = null
         for (const e of evs) {
           const a = at(e), fresh = !st.seen.has(evKey(e))
-          if (jumped) { if (now - a >= 0 && now - a <= MIX_NEAR) pick(e) }                  // saltó cerca de un hito
+          if (st.jump !== null) { if (now - a >= 0 && now - a <= MIX_NEAR) pick(e) }        // saltó cerca de un hito
           else if (a > st.last && a <= now) pick(e)                                          // el reloj pasó su hora
           else if (fresh && a <= now && now - a <= MIX_FRESH) pick(e)                        // llegó uno nuevo y reciente
         }
+        if (hit) st.jump = null                                                              // un salto, un corte
       }
       for (const e of evs) st.seen.add(evKey(e))
       // al arrastrar la barra lejos del momento que se estaba mostrando, el corte se va (no se queda los segundos que le faltan)
