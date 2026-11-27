@@ -158,6 +158,8 @@ type Board struct {
 	MerchantMilestones []MerchantMilestone `json:"-"`
 	// AppMilestones: los topes de las compras desde la app, y cuántas van (milestones.go)
 	AppMilestones []Milestone `json:"-"`
+	// PaidMilestones: los topes de créditos pagados de cada mes (paidoff.go)
+	PaidMilestones []PaidMilestone `json:"-"`
 	TotalApp      int         `json:"totalApp,omitempty"`
 	// Records: los récords de ventas en un día, con el momento en que se rompió cada uno (records.go)
 	Records []DayRecord `json:"-"`

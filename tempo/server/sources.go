@@ -65,7 +65,7 @@ func sources() []*Source {
 		{ID: "portfolio", Title: "La cartera CreditopX (mora, recaudo, la noche, vouchers)", Every: 10 * time.Minute, run: loadPortfolio},
 		{ID: "firsts", Title: "La primera venta de cada entidad y comercio", Every: time.Hour, run: loadFirsts},
 		{ID: "markers", Title: "Los hitos de la línea de tiempo (primeras compras en la app y por e-commerce)", Every: time.Hour, run: loadMarkers},
-		{ID: "milestones", Title: "Los topes del total de ventas y de cada comercio", Every: 10 * time.Minute, run: loadMilestones},
+		{ID: "milestones", Title: "Los topes: del total de ventas, de cada comercio, de la app y de créditos pagados", Every: 10 * time.Minute, run: loadMilestones},
 		{ID: "app-sales", Title: "Las compras desde la app", Every: 10 * time.Minute, run: loadAppSales},
 		{ID: "lives", Title: "Comercios y entidades en el tiempo (la carrera, mes a mes)", Every: 6 * time.Hour, run: loadLives},
 	}

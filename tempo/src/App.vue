@@ -187,6 +187,7 @@ const MARK_KINDS = [
   { id: 'milestone', label: 'Tope del total de ventas' },
   { id: 'merchant_milestone', label: 'Tope de un comercio' },
   { id: 'app_milestone', label: 'Tope de la app' },
+  { id: 'paid_milestone', label: 'Tope de créditos pagados' },
 ]
 const markers = ref([])
 const hiddenKinds = ref((() => { try { return JSON.parse(localStorage.getItem('tempo.tl-marks-off') || '[]') } catch { return [] } })())
@@ -689,7 +690,7 @@ onBeforeUnmount(() => {
                   <span class="mix-secs">{{ p.moment.seconds }} s</span>
                   <button type="button" role="switch" class="switch switch-sm" :aria-checked="sharedMoments.includes(p.id)" :aria-label="`${p.label}: ${sharedMoments.includes(p.id) ? 'apagar' : 'prender'}`" @click="toggleMoment(p.id)"></button>
                 </div>
-                <LedBoard class="mix-preview" :panel="preview" :data="boardData" :still="3.5" :caption="false" title="Con el mouse encima, se anima" />
+                <LedBoard class="mix-preview" :panel="preview" :data="data" :still="3.5" :caption="false" title="Con el mouse encima, se anima" />
               </div>
             </fieldset>
             <!-- los programados: un panel entero que corta el fondo cada tantos minutos, en horas fijas del reloj -->

@@ -84,11 +84,15 @@ func loadMilestones(a *app, now time.Time) (int, error) {
 	if err != nil {
 		return len(ms) + len(mms) + len(ams), err
 	}
+	paid, err := loadPaidMilestones(a)
+	if err != nil {
+		return len(ms) + len(mms) + len(ams) + len(recs), err
+	}
 	a.mem.setBoard(func(b *Board) {
 		b.Milestones, b.TotalSales, b.MerchantMilestones, b.AppMilestones, b.TotalApp = ms, total, mms, ams, appTotal
-		b.Records = recs
+		b.Records, b.PaidMilestones = recs, paid
 	})
-	return len(ms) + len(mms) + len(ams) + len(recs), nil
+	return len(ms) + len(mms) + len(ams) + len(recs) + len(paid), nil
 }
 
 // hitosAt: los hitos que cortan la pantalla, hasta `at`: las primeras ventas por e-commerce de cada comercio y los
@@ -113,6 +117,11 @@ func hitosAt(b Board, at time.Time) []Event {
 	for _, r := range b.Records {
 		if !r.At.After(at) {
 			out = append(out, Event{Type: "record", At: r.At, Count: r.Count, Text: recordText(r), Replay: true})
+		}
+	}
+	for _, m := range b.PaidMilestones {
+		if !m.At.After(at) {
+			out = append(out, Event{Type: "paid_milestone", At: m.At, Count: m.N, Text: monthsES[m.Month.Month()-1], Replay: true})
 		}
 	}
 	for _, m := range b.AppMilestones {

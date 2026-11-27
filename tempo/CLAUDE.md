@@ -199,6 +199,13 @@ los momentáneos, como los topes cuando se cumple una meta; así podemos cambiar
     se ve en cuanto pasa. El mensaje dice cuál superó («supera las 891 del 30 oct 2025»). Medido: 29 récords desde el
     origen; el último, el 31-oct-2025 a las 20:57, cuando la venta 892 superó las 891 del día anterior (ese día cerró en
     913). Las marcas de récord también pasaron a ese momento (antes caían a las 23:59);
+  - **topes de créditos pagados del mes** (15 s, la fiesta en verde menta; desde el 2026-11-27, Miguel: «los créditos
+    pagados deberían ser momentos y verse como hitos: 100 créditos pagados este mes»; `server/paidoff.go`). Un crédito
+    CreditopX que pasa a paz y salvo (estado 3) cuenta en el mes en que pasó, como en el panel «Crédito pagado». Los topes
+    son 50, 100, 200, 300 y después cada 100, mes por mes, en el momento del crédito que lo alcanzó; una consulta los trae
+    todos (~1,5 s). Medido: el primer mes con 100 fue diciembre de 2025 (107); octubre de 2026 llegó a 341 y noviembre
+    va en 317. Va en el grupo «Cartera» del sidebar derecho y su marca es una ★ verde. «Crédito pagado» (la cifra del
+    mes) salió de Mezclas y pasó a «Por meses»;
   - topes de la app (15 s, con confeti; desde el 2026-11-27): cuando el total de compras desde la app llega a 100, 500,
     1.000, 5.000, 10.000 y después cada 10.000 (`loadAppMilestones`). Medido ese día: 60 compras, así que el primero
     todavía no llega; el panel dice cuántas van y cuántas faltan para las 100.
@@ -231,7 +238,7 @@ los momentáneos, como los topes cuando se cumple una meta; así podemos cambiar
   hito, y agrupalos por entidades, comercios, e-commerce…»). Los momentos van por de quién hablan (`MOMENT_GROUPS`):
   Entidades, Comercios, E-commerce, App y Todas las ventas (los topes del total y el récord). Cada uno lleva un tablero
   chico con su corte (`momentPreview`): es la PLANTILLA de la tarjeta, siempre con datos de ejemplo («Comercio»,
-  «Entidad», 1.000 ventas), no un hito que pasó (Miguel, ese día: «muestra las posibles tarjetas, no las que se
+  «Entidad», 1.000 ventas) y el estado en vivo aunque la barra esté atrás, no un hito que pasó (Miguel, ese día: «muestra las posibles tarjetas, no las que se
   registran: como los templates»). Se dibuja quieto en el segundo 3,5 y se anima con el mouse
   encima (`LedBoard` con `still`): ocho tableros animados a la vez gastaban la máquina. Los que no van encima se ven en
   gris.

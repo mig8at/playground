@@ -153,12 +153,13 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .mk-merchant_milestone { color: color-mix(in oklab, var(--status-bad) 55%, var(--foreground)) }
 .mk-app_milestone { color: var(--status-ok) }
 .mk-record { color: var(--status-bad) }
+.mk-paid_milestone { color: var(--chart-3) }
 .tl-mark.mk-first_lender::after, .tl-kind i.mk-first_lender { border-radius: 1px }
 .tl-mark.mk-first_ecommerce::after, .tl-kind i.mk-first_ecommerce { border-radius: 1px; transform: rotate(45deg) scale(.85) }
 .tl-mark.mk-first_app::after, .tl-kind i.mk-first_app { border-radius: 0; clip-path: polygon(50% 0, 100% 100%, 0 100%) }
-.tl-mark.mk-milestone::after, .tl-mark.mk-merchant_milestone::after, .tl-mark.mk-app_milestone::after { left: -2px; top: -2px; width: 11px; height: 11px }
-.tl-mark.mk-milestone::after, .tl-mark.mk-merchant_milestone::after, .tl-mark.mk-app_milestone::after,
-.tl-kind i.mk-milestone, .tl-kind i.mk-merchant_milestone, .tl-kind i.mk-app_milestone {
+.tl-mark.mk-milestone::after, .tl-mark.mk-merchant_milestone::after, .tl-mark.mk-app_milestone::after, .tl-mark.mk-paid_milestone::after { left: -2px; top: -2px; width: 11px; height: 11px }
+.tl-mark.mk-milestone::after, .tl-mark.mk-merchant_milestone::after, .tl-mark.mk-app_milestone::after, .tl-mark.mk-paid_milestone::after,
+.tl-kind i.mk-milestone, .tl-kind i.mk-merchant_milestone, .tl-kind i.mk-app_milestone, .tl-kind i.mk-paid_milestone {
   border-radius: 0; clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%) }
 .tl-mark.mk-record::after, .tl-kind i.mk-record { border-radius: 1px; width: 4px; left: 1px }
 .tl-legend { display: flex; flex-wrap: wrap; gap: 4px 12px }

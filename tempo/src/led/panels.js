@@ -20,12 +20,12 @@ export const TIERS = [
 // «Sin fuente». Un panel nuevo se suma a la lista de su tramo; si no está en ninguna, cae en «Sin tramo».
 export const SPANS = [
   { id: 'live', title: 'En vivo', desc: 'Lo que pasa ahora: las solicitudes que entran, las ventas que corren, las alertas y los «primeros».',
-    ids: ['funnel', 'today-sales', 'ticker', 'milestones', 'merchant-milestones', 'app-milestones', 'day-record', 'alert', 'first-disb-lender', 'first-disb-merchant', 'first-ecommerce', 'first-app', 'paid-off', 'idle', 'brand', 'go-live'] },
+    ids: ['funnel', 'today-sales', 'ticker', 'milestones', 'merchant-milestones', 'app-milestones', 'paid-milestones', 'day-record', 'alert', 'first-disb-lender', 'first-disb-merchant', 'first-ecommerce', 'first-app', 'idle', 'brand', 'go-live'] },
   { id: 'day', title: 'Por días', desc: 'Lo de hoy contra ayer a esta hora, y la cartera de hoy.',
     ids: ['today', 'intraday', 'index', 'market', 'movers', 'biggest-sale', 'avg-ticket', 'top-cities', 'active-today', 'servicing-night', 'due-today', 'arrears-bands', 'uptime'] },
   { id: 'week', title: 'Por semanas', desc: 'Los últimos 7 días.', ids: ['slowing-merchants', 'vouchers-missing'] },
   { id: 'month', title: 'Por meses', desc: 'El mes en curso o los últimos 30 días.',
-    ids: ['disbursed', 'goal', 'projection', 'team', 'month-days', 'collections-month', 'arrears-by-cut', 'portfolio-close', 'interest-subsidy', 'idle-merchants', 'idle-lenders', 'low-conversion', 'approved-idle', 'unapplied-payments', 'revenue', 'no-rate', 'app-downloads'] },
+    ids: ['disbursed', 'goal', 'projection', 'team', 'month-days', 'paid-off', 'collections-month', 'arrears-by-cut', 'portfolio-close', 'interest-subsidy', 'idle-merchants', 'idle-lenders', 'low-conversion', 'approved-idle', 'unapplied-payments', 'revenue', 'no-rate', 'app-downloads'] },
   { id: 'quarter', title: 'Por trimestre', desc: 'El trimestre contra el mismo tramo del anterior.', ids: ['goal-light', 'revenue-parts', 'projects'] },
   { id: 'year', title: 'Por año', desc: 'El año y la historia: los tops, la carrera, el crecimiento y los récords.',
     ids: ['ranking', 'top-merchants', 'race', 'growth', 'merchant-growth', 'record', 'welcome', 'birthday', 'anniversary'] },
@@ -429,6 +429,16 @@ export const PANELS = [
       const e = data.hitos.find((x) => x.type === 'merchant_milestone')
       if (!e) { head(b, 'TOPES DE CADA COMERCIO', C.hNeg, null, C.gray, t); const msg = 'TODAVIA NINGUNO'; text(b, msg, cx(b, msg, 2), 28, 2, C.bLav); return }
       merchantCheer(b, t, data, e)
+    },
+  },
+  {
+    id: 'paid-milestones', label: 'Topes de créditos pagados', tier: 1,
+    desc: 'Cuando los créditos CreditopX que pasaron a paz y salvo en el mes llegan a 50, 100, 200, 300 y después cada 100, en el momento del crédito que lo alcanzó, con el mes. Suelto, muestra el último.',
+    draw(b, t, data) {
+      if (!data?.hitos) return pfLoading(b, data)
+      const e = data.hitos.find((x) => x.type === 'paid_milestone')
+      if (e) return paidCheer(b, t, data, e)
+      head(b, 'TOPES DE CREDITOS PAGADOS', C.hNeg, null, C.gray, t); const msg = 'TODAVIA NINGUNO'; text(b, msg, cx(b, msg, 2), 28, 2, C.bLav)
     },
   },
   {
@@ -1294,6 +1304,7 @@ const KIND_COLOR = {
   merchantTop: [255, 110, 170], // tope de un comercio: rosado
   appTop: [175, 242, 72],     // tope de la app: verde lima
   record: [255, 84, 72],      // récord de ventas en un día: rojo
+  paid: [90, 230, 190],       // tope de créditos pagados del mes: verde menta
 }
 
 // UNA TARJETA DE MOMENTO: un marco del color de la clase que se enciende desde el centro, el rótulo en una pastilla de
@@ -1365,6 +1376,13 @@ function recordCheer(b, t, data, e) {
   topParty(b, t, data, e, { accent: KIND_COLOR.record, bursts: 8, kicker: isPast(data) ? 'ESE DIA FUE RECORD · EL DIA CON MAS VENTAS HASTA ENTONCES' : 'NUEVO RECORD · EL DIA CON MAS VENTAS DESDE EL ORIGEN', unit: 'VENTAS EN EL DIA', who: (e.text || '').toUpperCase() })
 }
 
+// LOS TOPES DE CRÉDITOS PAGADOS DEL MES (Miguel, 2026-11-27: «los créditos pagados deberían ser momentos y verse como
+// hitos: 100 créditos pagados este mes»): la fiesta en verde menta, con el mes.
+function paidCheer(b, t, data, e) {
+  const month = (e.text || '').toUpperCase()
+  topParty(b, t, data, e, { accent: KIND_COLOR.paid, bursts: 6, kicker: isPast(data) ? 'ESE MES LLEGAMOS AL TOPE · CREDITOS EN PAZ Y SALVO' : 'FELICITACIONES · CREDITOS EN PAZ Y SALVO!', unit: 'CREDITOS PAGADOS', who: month ? `EN ${month}` : '' })
+}
+
 // El corte de una primera venta por e-commerce: el comercio y la plataforma, con su hora o su fecha.
 function ecomFirst(b, t, data, e) {
   const when = whenOf(e, data)
@@ -1407,6 +1425,7 @@ const MOMENT_DEFS = {
   'milestones': { type: 'milestone', seconds: 15, cut: (b, t, data, e) => milestoneCheer(b, t, data, e) },
   'merchant-milestones': { type: 'merchant_milestone', seconds: 12, cut: (b, t, data, e) => merchantCheer(b, t, data, e) },
   'app-milestones': { type: 'app_milestone', seconds: 15, cut: (b, t, data, e) => appCheer(b, t, data, e) },
+  'paid-milestones': { type: 'paid_milestone', seconds: 15, cut: (b, t, data, e) => paidCheer(b, t, data, e) },
   'day-record': { type: 'record', seconds: 15, cut: (b, t, data, e) => recordCheer(b, t, data, e) },
 }
 for (const p of PANELS) if (MOMENT_DEFS[p.id]) p.moment = MOMENT_DEFS[p.id]
@@ -1417,6 +1436,7 @@ export const MOMENT_GROUPS = [
   { id: 'ecommerce', title: 'E-commerce', ids: ['first-ecommerce'] },
   { id: 'app', title: 'App', ids: ['first-app', 'app-milestones'] },
   { id: 'all', title: 'Todas las ventas', ids: ['milestones', 'day-record'] },
+  { id: 'portfolio', title: 'Cartera', ids: ['paid-milestones'] },
 ]
 // los datos de ejemplo de cada plantilla: nombres genéricos, no un hito que pasó
 const MOMENT_SAMPLE = {
@@ -1424,6 +1444,7 @@ const MOMENT_SAMPLE = {
   first_ecommerce: { merchant: 'Comercio', lender: 'Woocommerce' }, first_app: { merchant: 'Comercio' },
   milestone: { count: 1000 }, merchant_milestone: { merchant: 'Comercio', count: 1000 }, app_milestone: { count: 100 },
   record: { count: 1000, text: 'supera las 999 del día anterior' },
+  paid_milestone: { count: 100, text: 'noviembre' },
 }
 // LA PLANTILLA DE UN MOMENTO (Miguel, 2026-11-27: «el sidebar derecho muestra las posibles tarjetas, no las que se
 // registran: como los templates»): cómo corta la pantalla cuando llega un hito de esa clase, siempre con datos de

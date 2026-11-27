@@ -87,6 +87,12 @@ func (a *app) markersFrom(from time.Time) []Marker {
 			out = append(out, Marker{At: m.At, Kind: "milestone", Label: fmt.Sprintf("Llegamos a %s ventas", thousands(m.N))})
 		}
 	}
+	// los topes de créditos pagados de cada mes
+	for _, m := range b.PaidMilestones {
+		if !m.At.Before(from) {
+			out = append(out, Marker{At: m.At, Kind: "paid_milestone", Label: paidText(m)})
+		}
+	}
 	// los topes de las compras desde la app
 	for _, m := range b.AppMilestones {
 		if !m.At.Before(from) {
