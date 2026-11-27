@@ -267,3 +267,23 @@ func TestDayIndex(t *testing.T) {
 		t.Fatalf("índice: %+v", ix)
 	}
 }
+
+// Las primeras ventas para cualquier fecha: las de la lista se suman hasta ese momento, sin repetir las que vio la memoria.
+func TestFirstsAt(t *testing.T) {
+	z, _ := time.LoadLocation("America/Bogota")
+	d := func(s string) time.Time { x, _ := time.ParseInLocation("2006-01-02", s, z); return x }
+	all := []FirstSale{
+		{Type: "first_sale.merchant", Name: "Wifiredes", At: d("2026-11-26")},
+		{Type: "first_sale.lender", Name: "Crediteame", At: d("2026-11-20")},
+		{Type: "first_sale.merchant", Name: "Corona", At: d("2024-12-09")},
+	}
+	mem := []Event{{Type: "first_sale.merchant", Lender: "Bancolombia", Merchant: "Wifiredes", At: d("2026-11-26")}}
+	got := firstsAt(mem, all, d("2026-11-27"))
+	if len(got) != 3 || got[0].Merchant != "Wifiredes" {
+		t.Fatalf("hoy: %+v", got)
+	}
+	old := firstsAt(nil, all, d("2024-12-13"))
+	if len(old) != 1 || old[0].Merchant != "Corona" {
+		t.Fatalf("en 2024: %+v", old)
+	}
+}

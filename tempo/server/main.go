@@ -254,7 +254,7 @@ func (a *app) state(n int, at time.Time) State {
 	}
 	return State{Snapshot: sv, Now: at.In(a.zone), Live: live, From: info.WindowStart.AddDate(0, 0, 1), Origin: origin, Goal: goal, Memory: info, Sources: views,
 		Metrics: metrics, Rules: a.rules.all(), Events: mem.eventsUpTo(n, "", upTo), Board: board,
-		Firsts: mem.eventsUpTo(20, "first_sale", upTo), Kinds: ruleKinds, MetricNames: metricNames}
+		Firsts: firstsAt(mem.eventsUpTo(20, "first_sale", upTo), board.FirstSales, at), Kinds: ruleKinds, MetricNames: metricNames}
 }
 
 // atParam: el momento pedido en la línea de tiempo (?at=<milisegundos>), o cero para «ahora».

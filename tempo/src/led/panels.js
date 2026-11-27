@@ -40,7 +40,7 @@ const at = (e) => new Date(e.at).getTime()
 const nowOf = (data) => (data?.clock ? data.clock() : Date.now())
 const dateOf = (data) => new Date(nowOf(data))
 
-// La primera venta más reciente de ese tipo en la memoria (de hoy o de ayer).
+// La primera venta más reciente de ese tipo hasta ese momento (de la memoria o de la lista de todas, `firsts`).
 function latestFirst(data, type) {
   return [...(data?.firsts || []), ...(data?.events || [])].filter((e) => e.type === type).sort((a, b) => at(b) - at(a))[0]
 }
@@ -63,8 +63,11 @@ function firstSale(b, t, data, type, what) {
   }
   const who = type === 'first_sale.lender' ? e.lender : e.merchant
   const f = fitName(b, who)
-  const today = new Date(e.at).toDateString() === dateOf(data).toDateString()
-  firstOf(b, t, { icon: 'medal', what: 'PRIMERA VENTA', name: f.name, foot: `${today ? 'HOY' : 'AYER'} A LAS ${hhmm(at(e))}` })
+  // cuándo: hoy o ayer con la hora; si fue antes, la fecha (la lista de todas las primeras ventas trae las de hace meses)
+  const d = new Date(e.at), ref = dateOf(data), y = new Date(ref.getFullYear(), ref.getMonth(), ref.getDate() - 1)
+  const foot = d.toDateString() === ref.toDateString() ? `HOY A LAS ${hhmm(at(e))}` : d.toDateString() === y.toDateString() ? `AYER A LAS ${hhmm(at(e))}`
+    : `EL ${d.getDate()} ${MON(d)}${d.getFullYear() !== ref.getFullYear() ? ` ${d.getFullYear()}` : ''}`
+  firstOf(b, t, { icon: 'medal', what: 'PRIMERA VENTA', name: f.name, foot })
 }
 
 // EL TOP DEL AÑO: tres filas con medalla, nombre, barra y cifra; entran de a una desde la derecha.

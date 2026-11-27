@@ -79,8 +79,8 @@ alimentar (`tier` 1 a 4, que sigue en cada panel). ● es un panel hecho con dat
     `COALESCE(final_amount, amount, purchase_amount)`, el mismo que midió la #141.
   - **Solicitudes en vivo**: los sapitos con los eventos reales, reproducidos con 2 minutos de retraso, cada uno a la
     hora en que pasó. Tres hojas: Entran · Entidad · Venta.
-  - **Primera venta (entidad y comercio)**: la más reciente de la memoria, con su hora (vienen aparte en el estado,
-    `firsts`, para que no se pierdan entre los demás eventos).
+  - **Primera venta (entidad y comercio)**: la más reciente hasta ese momento, con su hora o su fecha (vienen aparte en
+    el estado, `firsts`: las de la memoria más la lista de todas, `server/firsts.go`).
   - **Marca.**
   - **Top de entidades y de comercios** (fuente «Tops del año», cada 10 min).
   - **Récord** y **Crecimiento por mes** (fuente «La historia, mes a mes», cada 6 h). El récord se mide sobre meses
@@ -170,7 +170,11 @@ hasta el 2026-11-27 eran 7) hasta ahora. Con más de 10 días, la barra marca ca
   - **La actividad de fondo** va por día, de la base (`GET /api/activity?from=<ms>`, ~5 s, guardada una hora).
   - Medido: el 20-may-2026 a las 16:00, 490 solicitudes, igual que la base; el 13-dic-2024 a las 17:00, 49 ventas
     (58 el día anterior a esa hora).
-  - **Límite:** las «primeras ventas» de un día viejo son sólo las de ese día y el anterior.
+  - **Las primeras ventas en cualquier fecha** (`server/firsts.go`): la primera venta de cada entidad y comercio es fija
+    (su `MIN(disbursed_at)`), así que se trae una vez por hora para todos (~2 s, 314). El estado suma a lo que vio la
+    memoria las 3 más recientes de cada clase hasta ese momento. Así «Primera venta» muestra la última aunque haya sido
+    hace meses, con su fecha. Medido: al 13-dic-2024 a las 17:00, Corona (comercio, 9-dic) y Mediarte X Tunja (entidad,
+    29-nov), igual que la base.
 - **La memoria guarda 32 días** (`WindowDays`, ~40.000 solicitudes): se vuelve atrás 31, y el día 32 es el «ayer» del
   primero. `maxEvents` es 100.000. El ritmo del índice guarda 60 días (`paceDays`): un día de hace un mes se compara
   con sus 4 semanas anteriores.
