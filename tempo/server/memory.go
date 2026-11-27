@@ -25,7 +25,8 @@ type Request struct {
 	Status      int        `json:"status"`
 	LenderID    int64      `json:"lenderId"`
 	AlliedID    int64      `json:"alliedId"`
-	Amount      float64    `json:"amount,omitempty"` // el monto del crédito (final, si no el pedido, si no el de la compra)
+	BranchID    int64      `json:"branchId,omitempty"` // la sucursal (para la ciudad)
+	Amount      float64    `json:"amount,omitempty"`   // el monto del crédito (final, si no el pedido, si no el de la compra)
 }
 
 // Event es algo que pasó, con la hora en que pasó en la base.
@@ -60,7 +61,8 @@ type Memory struct {
 	requests    map[int64]*Request
 	lenders     map[int64]string
 	allieds     map[int64]string
-	soldLenders map[int64]bool // ya tenían una venta antes de la ventana, o se vio una
+	cities      map[int64]string // sucursal → ciudad
+	soldLenders map[int64]bool   // ya tenían una venta antes de la ventana, o se vio una
 	soldAllieds map[int64]bool
 	month       MonthCount
 	board       Board
@@ -201,7 +203,7 @@ func (m *Memory) ingest(rows []Request, now time.Time) []Event {
 			}
 		} else {
 			// Lo que cambia de una solicitud: su estado, su entidad elegida y, una sola vez, su venta.
-			old.Status, old.LenderID, old.AlliedID, old.Amount = r.Status, r.LenderID, r.AlliedID, r.Amount
+			old.Status, old.LenderID, old.AlliedID, old.Amount, old.BranchID = r.Status, r.LenderID, r.AlliedID, r.Amount, r.BranchID
 		}
 		target := m.requests[r.ID]
 		if r.DisbursedAt != nil && (!seen || old.DisbursedAt == nil) {

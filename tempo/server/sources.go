@@ -105,8 +105,13 @@ func loadNames(a *app, _ time.Time) (int, error) {
 	if err != nil {
 		return 0, err
 	}
+	cities, err := read("SELECT b.id, c.name FROM allied_branches b JOIN country_cities c ON c.id = b.country_city_id")
+	if err != nil {
+		return 0, err
+	}
 	a.mem.setNames(lenders, allieds)
-	return len(lenders) + len(allieds), nil
+	a.mem.setCities(cities)
+	return len(lenders) + len(allieds) + len(cities), nil
 }
 
 // loadBaseline: las entidades y comercios con alguna venta ANTES de la ventana. Lo que vende por primera vez dentro de
@@ -164,7 +169,7 @@ func loadRequests(a *app, now time.Time) (int, error) {
 	if !info.Watermark.IsZero() {
 		from = info.Watermark.Add(-3 * time.Minute)
 	}
-	q := fmt.Sprintf("SELECT id, created_at, disbursed_at, user_request_status_id AS status, lender_id, allied_id, COALESCE(final_amount, amount, purchase_amount) AS amount FROM user_requests WHERE created_at >= '%[1]s' OR disbursed_at >= '%[1]s'", sqlTime(from))
+	q := fmt.Sprintf("SELECT id, created_at, disbursed_at, user_request_status_id AS status, lender_id, allied_id, allied_branch_id, COALESCE(final_amount, amount, purchase_amount) AS amount FROM user_requests WHERE created_at >= '%[1]s' OR disbursed_at >= '%[1]s'", sqlTime(from))
 	rows, err := a.rows(q)
 	if err != nil {
 		return 0, err
@@ -175,7 +180,7 @@ func loadRequests(a *app, now time.Time) (int, error) {
 		if !ok {
 			continue
 		}
-		req := Request{ID: toInt(r["id"]), CreatedAt: created, Status: int(toInt(r["status"])), LenderID: toInt(r["lender_id"]), AlliedID: toInt(r["allied_id"]), Amount: toFloat(r["amount"])}
+		req := Request{ID: toInt(r["id"]), CreatedAt: created, Status: int(toInt(r["status"])), LenderID: toInt(r["lender_id"]), AlliedID: toInt(r["allied_id"]), BranchID: toInt(r["allied_branch_id"]), Amount: toFloat(r["amount"])}
 		if d, ok := parseTime(r["disbursed_at"], a.zone); ok {
 			req.DisbursedAt = &d
 		}

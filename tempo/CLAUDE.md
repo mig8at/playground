@@ -89,7 +89,7 @@ La fuente del clima tampoco corre (`loadWeather` queda en el código para retoma
   de la fuente «El ritmo de los últimos 28 días» (cada hora, ~1.400 filas en ~1,6 s), que la memoria guarda pero no
   manda a la interfaz. La curva del día arranca cuando «lo normal» pasa de 3 ventas: antes, una sola venta lo movía 50
   puntos. De madrugada, sin base, el panel dice «TODAVÍA SIN BASE».
-- **Con datos de la base: 36 de 51** (al 2026-11-27, después de pasar a «Pendientes» lo externo). Lo hecho, en orden:
+- **Con datos de la base: 41 de 56** (al 2026-11-27). Lo hecho, en orden:
   - **Ventas de hoy**: las ventas y su monto de hoy contra ayer a la misma hora. El monto es
     `COALESCE(final_amount, amount, purchase_amount)`, el mismo que midió la #141.
   - **Solicitudes en vivo**: los sapitos con los eventos reales, reproducidos con 2 minutos de retraso, cada uno a la
@@ -107,6 +107,17 @@ La fuente del clima tampoco corre (`loadWeather` queda en el código para retoma
     millones). Se guarda en `tempo/.data/goals.json`, una por mes. Sin meta, el panel dice «SIN META CARGADA».
   - **Hora y clima**: el clima de Bogotá sale de Open-Meteo (gratis, sin llave; sólo se le manda la ubicación), cada
     30 min.
+  - **Cinco más con lo que sale de la base** (Miguel, 2026-11-27: «haz más paneles con lo que sí sale de la base»;
+    `server/extra.go`). Todos salen de la memoria, así que viajan solos con la línea de tiempo, también a días viejos:
+    - **La venta más grande de hoy**: monto, comercio, entidad y hora.
+    - **Ticket promedio**: el de hoy, con su variación contra ayer a esta hora, y el del mes.
+    - **Ventas por ciudad**: las cinco que más venden hoy. La ciudad es la de la sucursal (`allied_branches.
+      country_city_id`; la memoria guarda la sucursal de cada solicitud desde ese día). Tienen ciudad 2.616 de 2.619
+      sucursales.
+    - **Quién vende hoy**: cuántas entidades y comercios vendieron, contra ayer a esta hora.
+    - **El mes día por día**: las ventas de cada día del mes en barras, con el mejor día en verde. En un día viejo, los
+      días anteriores del mes salen de la actividad diaria. Medido: el 1-nov-2026 dio 63, igual que la base; en octubre
+      de 2025 se ve la ola de fin de mes (891 el día 30).
   - **El resto del grupo 2** (2026-11-27), con dos fuentes nuevas (`server/attention.go`), todas sin comercios de prueba
     (nombre con «prueba» o «test»):
     - «Lo que pide mirar», cada 10 min (~5 s, siete consultas):

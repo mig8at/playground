@@ -225,6 +225,19 @@ func (a *app) state(n int, at time.Time) State {
 		}
 	}
 	metrics := mem.metrics(at)
+	// la memoria de un día viejo sólo tiene ese día y el anterior: los días anteriores del mes, de la actividad diaria
+	if mem != a.mem && metrics.Extra != nil {
+		if o := a.origin(); !o.IsZero() {
+			if act, err := a.activityDaily(o); err == nil {
+				first := time.Date(at.In(a.zone).Year(), at.In(a.zone).Month(), 1, 0, 0, 0, 0, a.zone)
+				for i := range metrics.Extra.MonthDays[:max(0, len(metrics.Extra.MonthDays)-1)] {
+					if k := int(first.AddDate(0, 0, i).Sub(act.From).Hours() / 24); k >= 0 && k < len(act.Sales) {
+						metrics.Extra.MonthDays[i] = act.Sales[k]
+					}
+				}
+			}
+		}
+	}
 	origin := info.WindowStart
 	if len(board.Months) > 0 {
 		if t, err := time.ParseInLocation("2006-01", board.Months[0].Month, a.zone); err == nil {

@@ -25,6 +25,8 @@ type Metrics struct {
 	Index *DayIndex `json:"index,omitempty"`
 	// MonthPartial: el momento elegido en la línea de tiempo es de otro mes, y lo del mes no se pudo llevar a ese momento.
 	MonthPartial bool `json:"monthPartial,omitempty"`
+	// Extra: lo de los paneles de la tanda del 2026-11-27 (extra.go)
+	Extra *DayExtra `json:"extra,omitempty"`
 }
 
 // Intraday: la curva del día, hoy y ayer.
@@ -130,6 +132,7 @@ func (m *Memory) metrics(now time.Time) Metrics {
 	m.mu.RUnlock()
 	out := m.metricsOf(now)
 	out.Index = dayIndex(pace, out.Intraday.Today, now.In(m.zone))
+	out.Extra = m.extraOf(now)
 	m.monthAsOf(&out, now)
 	return out
 }

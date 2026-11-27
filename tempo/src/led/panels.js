@@ -22,10 +22,10 @@ export const SPANS = [
   { id: 'live', title: 'En vivo', desc: 'Lo que pasa ahora: las solicitudes que entran, las ventas que corren, las alertas y los «primeros».',
     ids: ['funnel', 'ticker', 'alert', 'first-disb-lender', 'first-disb-merchant', 'first-ecommerce', 'first-app', 'paid-off', 'idle', 'brand', 'go-live'] },
   { id: 'day', title: 'Por días', desc: 'Lo de hoy contra ayer a esta hora, y la cartera de hoy.',
-    ids: ['today-sales', 'today', 'intraday', 'index', 'market', 'movers', 'servicing-night', 'due-today', 'arrears-bands', 'uptime'] },
+    ids: ['today-sales', 'today', 'intraday', 'index', 'market', 'movers', 'biggest-sale', 'avg-ticket', 'top-cities', 'active-today', 'servicing-night', 'due-today', 'arrears-bands', 'uptime'] },
   { id: 'week', title: 'Por semanas', desc: 'Los últimos 7 días.', ids: ['slowing-merchants', 'vouchers-missing'] },
   { id: 'month', title: 'Por meses', desc: 'El mes en curso o los últimos 30 días.',
-    ids: ['disbursed', 'goal', 'projection', 'team', 'collections-month', 'arrears-by-cut', 'portfolio-close', 'interest-subsidy', 'idle-merchants', 'idle-lenders', 'low-conversion', 'approved-idle', 'unapplied-payments', 'revenue', 'no-rate', 'app-downloads'] },
+    ids: ['disbursed', 'goal', 'projection', 'team', 'month-days', 'collections-month', 'arrears-by-cut', 'portfolio-close', 'interest-subsidy', 'idle-merchants', 'idle-lenders', 'low-conversion', 'approved-idle', 'unapplied-payments', 'revenue', 'no-rate', 'app-downloads'] },
   { id: 'quarter', title: 'Por trimestre', desc: 'El trimestre contra el mismo tramo del anterior.', ids: ['goal-light', 'revenue-parts', 'projects'] },
   { id: 'year', title: 'Por año', desc: 'El año y la historia: los tops, la carrera, el crecimiento y los récords.',
     ids: ['ranking', 'top-merchants', 'race', 'growth', 'merchant-growth', 'record', 'welcome', 'birthday', 'anniversary'] },
@@ -245,6 +245,8 @@ function gauge(b, cx0, cy0, r, value, t) {
 // La cartera: mientras la fuente no cargó, y un porcentaje con un decimal («16,1%»).
 const pfLoading = (b, data) => { const msg = data?.live === false ? 'TRAYENDO ESA HORA' : 'CARGANDO'; text(b, msg, cx(b, msg, 2), 28, 2, C.bLav) }
 const pct1 = (x) => `${(100 * (x || 0)).toLocaleString('es-CO', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`
+// Un monto en millones con un decimal («$2,2 M»).
+const mill1 = (v) => `$${(v / 1e6).toLocaleString('es-CO', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} M`
 const millions = (v) => `$${fmt(Math.round(v / 1e6))} M`
 
 export const PANELS = [
@@ -386,6 +388,107 @@ export const PANELS = [
       text(b, '100', X1 - tw('100', 1), y100 - 8, 1, mul(C.bLav, 0.7))
       if (shown && shown === S.length) { const [i, v] = S[S.length - 1]; rect(b, xOf(i) - 1, yOf(v) - 1, 3, 3, (t * 2 | 0) % 2 ? WHITE : (up ? C.bLG : DOWN.fg)) }
       for (const h of [6, 12, 18]) text(b, String(h), xOf(h * 4) - (tw(String(h), 1) >> 1), 57, 1, mul(C.bLav, 0.5))
+    },
+  },
+  {
+    id: 'biggest-sale', label: 'La venta más grande de hoy', tier: 1,
+    desc: 'La venta de mayor monto del día hasta ese momento: el monto, el comercio, la entidad y la hora. Sale de la memoria de Tempo, así que funciona con la línea de tiempo.',
+    draw(b, t, data) {
+      const e = data?.metrics?.extra, s = e?.biggest
+      strip(b, 'LA VENTA MAS GRANDE DE HOY', s ? `A LAS ${hhmm(new Date(s.at).getTime())}` : null)
+      if (!e) return pfLoading(b, data)
+      if (!s) { const msg = 'SIN VENTAS TODAVIA'; text(b, msg, cx(b, msg, 2), 30, 2, C.bLav); return }
+      text(b, mill1(s.amount * ease(t / 1.2)), 3, 16, 3, C.bG)
+      text(b, shortName(s.merchant, 30), 3, 44, 1, mul(WHITE, ease((t - 0.8) / 0.4)))
+      text(b, `CON ${shortName(s.lender, 30)}`, 3, 54, 1, mul(C.bLav, ease((t - 1.1) / 0.4)))
+    },
+  },
+  {
+    id: 'avg-ticket', label: 'Ticket promedio', tier: 1,
+    desc: 'El monto promedio de una venta hoy (el monto vendido entre cuántas ventas), con su variación contra ayer a esta misma hora, y el del mes. Sale de la memoria y de lo del mes.',
+    draw(b, t, data) {
+      const v = data?.metrics?.values
+      strip(b, 'TICKET PROMEDIO · HOY', null)
+      if (!v) return pfLoading(b, data)
+      const avg = (amt, n) => (n ? amt / n : 0)
+      const today = avg(v.sales_amount_today, v.sales_today), ago = avg(v.sales_amount_yesterday, v.sales_yesterday), month = avg(v.sales_amount_month, v.sales_month)
+      if (!today) { const msg = 'SIN VENTAS TODAVIA'; text(b, msg, cx(b, msg, 2), 30, 2, C.bLav); return }
+      const d = delta(Math.round(today / 1e4), Math.round(ago / 1e4)), s = mill1(today * ease(t / 1.2))
+      text(b, s, 3, 18, 3, C.bG)
+      pill(b, 3 + tw(mill1(today), 3) + 10, 22, d.s, 1, d)
+      text(b, `${fmt(v.sales_today)} VENTAS POR ${millions(v.sales_amount_today)}`, 3, 50, 1, mul(C.bLav, ease((t - 0.8) / 0.4)))
+      const r1 = 'EL MES', r2 = mill1(month)
+      text(b, r1, rx(b, r1, 1), 18, 1, mul(C.bLav, ease((t - 0.6) / 0.4)))
+      text(b, r2, rx(b, r2, 2), 30, 2, mul(WHITE, ease((t - 0.6) / 0.4)))
+      const r3 = `AYER A ESTA HORA ${mill1(ago)}`
+      text(b, r3, rx(b, r3, 1), 50, 1, mul(C.bLav, ease((t - 1) / 0.4)))
+    },
+  },
+  {
+    id: 'top-cities', label: 'Ventas por ciudad', tier: 1,
+    desc: 'Las cinco ciudades que más venden hoy (la ciudad de la sucursal), cada una con su barra, sus ventas y la variación contra ayer a esta misma hora.',
+    draw(b, t, data) {
+      const rows = data?.metrics?.extra?.cities
+      strip(b, 'VENTAS POR CIUDAD · HOY', 'VS AYER A ESTA HORA')
+      if (!rows) return pfLoading(b, data)
+      if (!rows.length) { const msg = 'SIN VENTAS TODAVIA'; text(b, msg, cx(b, msg, 2), 30, 2, C.bLav); return }
+      const top = Math.max(1, ...rows.map((r) => r.today)), bar = 150, barW = 150
+      rows.forEach((r, i) => {
+        const y = 13 + i * 10, a = ease((t - i * 0.1) / 0.35)
+        if (a <= 0) return
+        if (i % 2 === 0) rect(b, 0, y - 1, b.w, 10, [10, 9, 24])
+        text(b, String(i + 1), 3, y + 1, 1, mul(i === 0 ? C.yellow : C.bLav, a))
+        text(b, fit(b, shortName(r.name, 24), 1, bar - 20), 13, y + 1, 1, mul(WHITE, a))
+        rect(b, bar, y + 2, barW, 5, GRID)
+        rect(b, bar, y + 2, Math.max(1, Math.round((barW * r.today * ease((t - i * 0.1) / 1)) / top)), 5, i === 0 ? C.bLG : C.bG)
+        const n = fmt(r.today), d = delta(r.today, r.yesterday)
+        text(b, n, 318 - tw(n, 1), y + 1, 1, mul(WHITE, a))
+        pill(b, 324, y, d.s, 1, { bg: mul(d.bg, a), fg: mul(d.fg, a) })
+      })
+    },
+  },
+  {
+    id: 'active-today', label: 'Quién vende hoy', tier: 1,
+    desc: 'Cuántas entidades y cuántos comercios hicieron al menos una venta hoy, contra ayer a esta misma hora.',
+    draw(b, t, data) {
+      const a = data?.metrics?.extra?.active
+      strip(b, 'QUIEN VENDE HOY', 'VS AYER A ESTA HORA')
+      if (!a) return pfLoading(b, data)
+      const cols = [['ENTIDADES', a.lenders, a.lendersYesterday, 3], ['COMERCIOS', a.merchants, a.merchantsYesterday, 196]]
+      cols.forEach(([label, n, y, x], i) => {
+        const f = ease((t - i * 0.2) / 0.5)
+        text(b, label, x, 16, 1, mul(C.bLav, f))
+        text(b, String(Math.round(n * ease((t - i * 0.2) / 1))), x, 28, 3, mul(WHITE, f))
+        const d = delta(n, y)
+        pill(b, x + tw(String(n), 3) + 10, 32, d.s, 1, { bg: mul(d.bg, f), fg: mul(d.fg, f) })
+        text(b, `AYER ${y}`, x, 54, 1, mul(C.bLav, f * 0.7))
+      })
+      rect(b, 190, 14, 1, 46, GRID)
+    },
+  },
+  {
+    id: 'month-days', label: 'El mes día por día', tier: 1,
+    desc: 'Las ventas de cada día del mes, en barras: el día de hoy (hasta ese momento) en blanco y el mejor día del mes en verde, con su cifra. Los días 1, 8, 15, 22 y 29 llevan su número abajo.',
+    draw(b, t, data) {
+      const D = data?.metrics?.extra?.monthDays
+      const now = dateOf(data)
+      strip(b, `VENTAS DEL MES · ${MONTHS[now.getMonth()]}`, D ? `${fmt(D.reduce((x, y) => x + y, 0))} VENTAS` : null)
+      if (!D) return pfLoading(b, data)
+      const days = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate(), step = Math.floor((b.w - 6) / days), bw = step - 2
+      const past = D.slice(0, -1), max = Math.max(1, ...D), best = past.length ? past.indexOf(Math.max(...past)) : -1
+      const top = 22, bottom = 54, H = bottom - top // arriba queda lugar para la cifra del mejor día
+      for (let i = 0; i < days; i++) {
+        const x = 3 + i * step
+        if (i >= D.length) { rect(b, x, bottom, bw, 1, GRID); continue }
+        const g = ease((t - i * 0.03) / 0.4), h = Math.max(1, Math.round((H * D[i] * g) / max))
+        const col = i === D.length - 1 ? WHITE : i === best ? C.bLG : mix(C.bP3, C.bG, D[i] / max)
+        rect(b, x, bottom - h + 1, bw, h, col)
+        if ([0, 7, 14, 21, 28].includes(i)) text(b, String(i + 1), x + ((bw - tw(String(i + 1), 1)) >> 1), 57, 1, mul(C.bLav, 0.6))
+      }
+      if (best >= 0 && t > 1.2) {
+        const s = fmt(D[best]), x = 3 + best * step + (bw >> 1) - (tw(s, 1) >> 1)
+        text(b, s, Math.max(2, Math.min(b.w - 2 - tw(s, 1), x)), bottom - Math.round((H * D[best]) / max) - 8, 1, C.bLG)
+      }
     },
   },
   {

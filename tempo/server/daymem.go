@@ -81,6 +81,10 @@ func (a *app) buildDayMemory(day time.Time) (*Memory, error) {
 	}
 	a.mem.mu.RUnlock()
 	m.setNames(lenders, allieds)
+	a.mem.mu.RLock()
+	cities := a.mem.cities
+	a.mem.mu.RUnlock()
+	m.setCities(cities) // el mapa no se modifica: se reemplaza entero al recargar
 
 	// quién ya vendía antes de esos dos días
 	ids := func(col string) ([]int64, error) {
@@ -105,7 +109,7 @@ func (a *app) buildDayMemory(day time.Time) (*Memory, error) {
 	m.markSold(sl, sa)
 
 	// las solicitudes de esos dos días (y las ventas de esos días de solicitudes anteriores)
-	rows, err := a.rows(fmt.Sprintf(`SELECT id, created_at, disbursed_at, user_request_status_id AS status, lender_id, allied_id,
+	rows, err := a.rows(fmt.Sprintf(`SELECT id, created_at, disbursed_at, user_request_status_id AS status, lender_id, allied_id, allied_branch_id,
 		COALESCE(final_amount, amount, purchase_amount) AS amount FROM user_requests
 		WHERE (created_at >= '%[1]s' AND created_at < '%[2]s') OR (disbursed_at >= '%[1]s' AND disbursed_at < '%[2]s')`, sqlTime(from), sqlTime(end)))
 	if err != nil {
@@ -117,7 +121,7 @@ func (a *app) buildDayMemory(day time.Time) (*Memory, error) {
 		if !ok {
 			continue
 		}
-		req := Request{ID: toInt(r["id"]), CreatedAt: created, Status: int(toInt(r["status"])), LenderID: toInt(r["lender_id"]), AlliedID: toInt(r["allied_id"]), Amount: toFloat(r["amount"])}
+		req := Request{ID: toInt(r["id"]), CreatedAt: created, Status: int(toInt(r["status"])), LenderID: toInt(r["lender_id"]), AlliedID: toInt(r["allied_id"]), BranchID: toInt(r["allied_branch_id"]), Amount: toFloat(r["amount"])}
 		if d, ok := parseTime(r["disbursed_at"], a.zone); ok && d.Before(end) { // una venta posterior a esos días no cuenta
 			req.DisbursedAt = &d
 		}
