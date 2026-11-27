@@ -176,50 +176,48 @@ La fuente del clima tampoco corre (`loadWeather` queda en el código para retoma
       - En vivo: `allieds.production_date` la tiene 1 de 407 comercios.
       - Bienvenida, cumpleaños y aniversario: RR. HH., y son datos personales.
 
-## Las mezclas: un panel que corta a otro (sidebar derecho, 2026-11-27)
+## Fondos, momentos y mezclas (2026-11-27)
 
-Pedido de Miguel: «un panel llamado all que mezcle varias cosas: ventas de hoy con la primera venta de un comercio, que
-corte en ese momento para mostrar la venta, y si voy atrás en el tiempo veo en qué momento pasó». Arriba del sidebar
-derecho, sobre las reglas, está la sección **Mezclas** (`MIXES` y `mixPanel`, al final de `src/led/panels.js`).
+Pedido de Miguel: «debe haber dos cosas: fondos de pantalla que no cambian, como las solicitudes en vivo o el reloj, y
+los momentáneos, como los topes cuando se cumple una meta; así podemos cambiar los fijos y agregarles los momentáneos».
 
-- **Qué hace una mezcla:** muestra un panel de base y, cuando pasa algo que merece la pantalla, CORTA unos segundos a
-  otro y vuelve, como la pantalla de verdad.
-- **«Todo»:** la base es Ventas de hoy, y corta cuando:
-  - un comercio vende por primera vez (12 s);
-  - una entidad vende por primera vez (12 s; desde el 2026-11-27). El encabezado dice de quién es: «PRIMERA VENTA ·
-    COMERCIO» o «· ENTIDAD»;
-  - un comercio vende por primera vez por e-commerce en una plataforma (12 s; desde el 2026-11-27);
-  - el total histórico de ventas llega a un **tope** (15 s, con confeti: «¡Felicitaciones, equipo!»; desde el
-    2026-11-27, Miguel: «felicitar en topes como 100, 1.000, 10.000, 50.000…»).
-- **Los topes** (`server/milestones.go`, fuente «Los topes del total de ventas», cada 10 min): 100, 500, 1.000, 5.000,
-  10.000, 25.000, 50.000, 75.000, 100.000 y después cada 25.000. El momento es el de la venta que lo alcanzó (la N-ésima
-  por `disbursed_at`, ~1,4 s por tope; los encontrados no se vuelven a buscar). Salen también como marcas en la barra
-  («Tope del total de ventas») y en el panel **Topes de ventas** (En vivo): el último, con su día y, en vivo, cuántas
-  faltan para el siguiente. Medido: 127.051 ventas en total; la 100.000, el 13-jun-2026 a las 16:11; la 125.000, el
-  16-nov-2026 a las 15:59.
-- **Los topes de cada comercio** (desde el 2026-11-27, Miguel: «topes por comercios»): cuando un comercio llega a 100,
-  500, 1.000, 2.500, 5.000, 10.000 ventas en su historia y después cada 5.000 hasta 50.000. Una sola consulta con
-  `ROW_NUMBER()` por comercio los trae todos (~1,5 s, en la misma fuente que los topes, cada 10 min), sin comercios de
-  prueba. Cortan 12 s («Felicitaciones · Motai · llegó a 1.000 ventas»), salen como marcas («Tope de un comercio») y
-  tienen su panel **Topes de cada comercio**. Medido: 6 en el último mes, el último Motai a 1.000 el 25-nov; Amoblando
-  Pullman llegó a 25.000 el 9-nov.
-- **La cadena, a la vista** (Miguel, ese día: «quitar las que ya aparecen en Todo, para ver cómo se van encadenando, y
-  así ir metiendo poco a poco»). Debajo de cada mezcla, en el sidebar derecho, va su cadena (`chain`: la base y, en
-  orden, el panel de cada corte); cada fila abre ese panel solo. Esos paneles salen de los tramos del sidebar izquierdo,
-  que queda con lo que todavía no se encadenó.
-- **De dónde salen los cortes:** el estado trae `hitos` (la primera por e-commerce y los topes, hasta ese momento)
-  además de `firsts` y `events`.
-- **Qué dispara un corte:**
-  - que el reloj del tablero pase la hora del hito (en vivo o reproduciendo la línea de tiempo);
-  - que llegue un hito nuevo y reciente: los datos llegan un poco después que el reloj (en vivo, hasta un minuto; al
-    reproducir rápido, el pedido de ese momento tarda), así que su hora ya pasó;
-  - saltar en la barra (arrastrar o tocar una marca) hasta 3 minutos después de un hito.
-- **Al abrirla no corta:** sólo cuenta lo que pase después.
-- **El corte dura lo mismo a cualquier velocidad**, en segundos de verdad.
-- **Comprobado:** reproduciendo el 23-nov desde las 18:40, a las 19:00 cortó a Sercell Chiriguana y a los 12 s volvió a
-  Ventas de hoy. Al tocar la marca de Wifiredes, la barra fue al 26-nov a las 10:05 y cortó a esa venta.
-- **Para sumar algo a una mezcla:** otro `cuts` (`type` del evento, `seconds` y cómo se dibuja). Para otra mezcla, otro
-  `mixPanel` en `MIXES`.
+- **Fondo:** un panel que la pantalla puede mostrar siempre. Son los del sidebar izquierdo bajo **Fondos**, por tramo de
+  tiempo.
+- **Momento:** un panel que aparece un rato cuando pasa algo y se va. Lleva `moment` en `src/led/panels.js`
+  (`MOMENT_DEFS`: qué evento lo dispara, cuántos segundos dura y cómo se dibuja ese evento); suelto, muestra el último.
+  Están bajo **Momentos**:
+  - primera venta de un comercio y de una entidad (12 s);
+  - primera venta por e-commerce (12 s);
+  - primera compra en la app (12 s; desde el 2026-11-27 viaja con la línea de tiempo, de los hitos);
+  - topes del total de ventas (15 s, con confeti);
+  - topes de cada comercio (12 s).
+- **Mezcla:** un fondo más los momentos que lo cortan, como la pantalla de verdad. En el sidebar derecho («Mezclas y
+  reglas»), la mezcla abierta se edita ahí mismo: nombre, fondo (una lista) y momentos (casillas, con cuánto dura cada
+  uno); «Nueva mezcla» crea otra y se puede borrar.
+- **Dónde se guardan:** en el servidor, `tempo/.data/mixes.json` (`server/mixes.go`, `GET` y `PUT /api/mixes`), no en el
+  navegador, porque la pantalla de verdad va a leer las mismas. La que viene de fábrica es **Todo**: fondo Ventas de hoy
+  con cinco momentos.
+- **Cómo corre una mezcla** (`buildMix`):
+  - corta cuando el reloj del tablero pasa la hora del hito (en vivo o reproduciendo la línea de tiempo);
+  - también cuando llega un hito nuevo y reciente: los datos llegan un poco después que el reloj (en vivo, hasta un
+    minuto; al reproducir rápido, el pedido de ese momento tarda), así que su hora ya pasó;
+  - y al saltar en la barra (arrastrar o tocar una marca) hasta 3 minutos después de un hito.
+  Al abrirla no corta: sólo cuenta lo que pase después. El corte dura lo mismo a cualquier velocidad.
+- **Los hitos:** el estado trae `hitos` (primera por e-commerce, primera compra en la app, topes del total y de cada
+  comercio, hasta ese momento) además de `firsts` y `events`.
+- **Los topes:**
+  - **Del total** (`server/milestones.go`, fuente «Los topes del total de ventas y de cada comercio», cada 10 min): 100,
+    500, 1.000, 5.000, 10.000, 25.000, 50.000, 75.000, 100.000 y después cada 25.000. El momento es el de la venta que lo
+    alcanzó (la N-ésima por `disbursed_at`, ~1,4 s por tope; los encontrados no se vuelven a buscar). Medido: 127.051 en
+    total; la 100.000, el 13-jun-2026; la 125.000, el 16-nov-2026 a las 15:59.
+  - **De cada comercio:** 100, 500, 1.000, 2.500, 5.000, 10.000 y después cada 5.000 hasta 50.000. Una consulta con
+    `ROW_NUMBER()` por comercio los trae todos (~1,5 s), sin comercios de prueba. Medido: Motai llegó a 1.000 el 25-nov;
+    Amoblando Pullman a 25.000 el 9-nov.
+- **Comprobado:**
+  - Reproduciendo el 23-nov desde las 18:40, a las 19:00 cortó a Sercell Chiriguana.
+  - Al tocar las marcas de Wifiredes, 125.000, Crediteame y Motai, cortó a cada una.
+  - Una mezcla de prueba (fondo Solicitudes en vivo, con la primera compra en la app y los topes) se guardó por la API y
+    se vio; después se borró.
 
 ## La línea de tiempo: volver atrás en los paneles (2026-11-27)
 

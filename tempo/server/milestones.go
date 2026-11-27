@@ -89,6 +89,11 @@ func hitosAt(b Board, at time.Time) []Event {
 			out = append(out, Event{Type: "first_ecommerce", At: m.At, Merchant: m.Merchant, Lender: m.Platform, Text: m.Label, Replay: true})
 		}
 	}
+	for _, m := range b.Markers { // la primera compra desde la app de cada comercio
+		if m.Kind == "first_app" && !m.At.After(at) {
+			out = append(out, Event{Type: "first_app", At: m.At, Merchant: m.Merchant, Text: m.Label, Replay: true})
+		}
+	}
 	for _, m := range b.Milestones {
 		if !m.At.After(at) {
 			out = append(out, Event{Type: "milestone", At: m.At, Count: m.N, Text: "Llegamos a " + thousands(m.N) + " ventas", Replay: true})

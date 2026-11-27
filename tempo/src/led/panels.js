@@ -1280,27 +1280,64 @@ function merchantCheer(b, t, data, e) {
   text(b, when, cx(b, when, 1), 55, 1, mul(C.bLav, ease((t - 1.6) / 0.5)))
 }
 
-// LAS MEZCLAS (Miguel, 2026-11-27: «un panel llamado all que mezcle varias cosas: ventas de hoy con la primera venta de
-// un comercio, que corte en ese momento para mostrar la venta, y si voy atrás en el tiempo veo en qué momento pasó»).
-// Una mezcla muestra un panel de base y, cuando pasa algo que merece la pantalla, CORTA unos segundos a otro panel y
-// vuelve, como la pantalla de verdad. Lo que dispara un corte:
+// FONDOS Y MOMENTOS (Miguel, 2026-11-27: «debe haber dos cosas: fondos de pantalla que no cambian, como las solicitudes
+// en vivo o el reloj, y los momentáneos, como los topes cuando se cumple una meta; así podemos cambiar los fijos y
+// agregarles los momentáneos»).
+//   - Un FONDO es un panel que se puede dejar siempre en la pantalla.
+//   - Un MOMENTO es un panel que aparece un rato cuando pasa algo y se va: tiene `moment` (qué evento lo dispara, cuántos
+//     segundos dura y cómo se dibuja ese evento). Suelto, muestra el último.
+//   - Una MEZCLA es un fondo más los momentos que lo cortan. Se guardan en el servidor (`/api/mixes`) y se arman con
+//     `buildMix`.
+
+// La primera compra desde la app de un comercio, como momento.
+function appFirst(b, t, data, e) {
+  const d = new Date(e.at), ref = dateOf(data)
+  const when = d.toDateString() === ref.toDateString() ? `HOY A LAS ${hhmm(d.getTime())}` : `EL ${d.getDate()} ${MON(d)}${d.getFullYear() !== ref.getFullYear() ? ` ${d.getFullYear()}` : ''}`
+  firstOf(b, t, { icon: 'phone', what: 'PRIMERA COMPRA EN LA APP', name: fitName(b, e.merchant).name, foot: when })
+}
+const MOMENT_DEFS = {
+  'first-disb-merchant': { type: 'first_sale.merchant', seconds: 12, cut: (b, t, data, e) => firstSale(b, t, data, 'first_sale.merchant', 'PRIMERA VENTA DE UN COMERCIO', e) },
+  'first-disb-lender': { type: 'first_sale.lender', seconds: 12, cut: (b, t, data, e) => firstSale(b, t, data, 'first_sale.lender', 'PRIMERA VENTA DE UNA ENTIDAD', e) },
+  'first-ecommerce': { type: 'first_ecommerce', seconds: 12, cut: (b, t, data, e) => ecomFirst(b, t, data, e) },
+  'first-app': { type: 'first_app', seconds: 12, cut: (b, t, data, e) => appFirst(b, t, data, e) },
+  'milestones': { type: 'milestone', seconds: 15, cut: (b, t, data, e) => milestoneCheer(b, t, data, e) },
+  'merchant-milestones': { type: 'merchant_milestone', seconds: 12, cut: (b, t, data, e) => merchantCheer(b, t, data, e) },
+}
+for (const p of PANELS) if (MOMENT_DEFS[p.id]) p.moment = MOMENT_DEFS[p.id]
+// la primera compra en la app, suelta: la última hasta ese momento (de los hitos, así viaja con la línea de tiempo)
+const firstAppPanel = PANELS.find((p) => p.id === 'first-app')
+delete firstAppPanel.live
+firstAppPanel.desc = 'La primera compra hecha desde la app en un comercio (los créditos CreditopX que nacieron de canjear el código de la app): la más reciente hasta ese momento, con el día. Como momento, corta la pantalla cuando pasa.'
+firstAppPanel.draw = (b, t, data) => {
+  if (!data?.hitos) return pfLoading(b, data)
+  const e = data.hitos.find((x) => x.type === 'first_app')
+  if (!e) { head(b, 'PRIMERA COMPRA EN LA APP', C.hNeg, null, C.gray, t); const msg = 'TODAVIA NINGUNA'; text(b, msg, cx(b, msg, 2), 28, 2, C.bLav); return }
+  appFirst(b, t, data, e)
+}
+export const isMoment = (p) => !!p?.moment
+
+// UNA MEZCLA, tal como corre. Muestra el fondo y, cuando pasa algo de sus momentos, CORTA unos segundos y vuelve, como la
+// pantalla de verdad. Lo que dispara un corte:
 //   - al reproducir (en vivo o con la línea de tiempo andando), que el reloj del tablero pase la hora del hito;
 //   - que llegue un hito nuevo y reciente: los datos llegan un poco después que el reloj (en vivo, hasta un minuto; al
 //     reproducir rápido, el pedido del momento tarda y en ese rato pasan minutos u horas), así que su hora ya pasó;
 //   - al saltar en la línea de tiempo (arrastrar o tocar una marca), caer hasta 3 minutos después de un hito.
-// El corte dura `seconds` segundos de verdad, a cualquier velocidad de la línea de tiempo.
+// El corte dura `seconds` segundos de verdad, a cualquier velocidad de la línea de tiempo. Al abrirla no corta.
 const MIX_JUMP = 15 * 60e3, MIX_NEAR = 3 * 60e3, MIX_FRESH = 2 * 3600e3
 const evKey = (e) => `${e.type}|${e.at}|${e.lender || ''}|${e.merchant || ''}`
-function mixPanel(def) {
+export function buildMix(def) {
   const st = { last: null, seen: null, cut: null, cutStart: 0, segStart: 0 }
   const byId = (id) => PANELS.find((p) => p.id === id)
+  const cuts = (def.moments || []).map(byId).filter(isMoment)
+  const base = byId(def.base) || byId('today-sales')
   return {
-    id: def.id, label: def.label, tier: 0, mix: true, desc: def.desc,
-    chain: [def.base, ...def.cuts.map((c) => c.panel)], // la base y, en orden, los paneles de sus cortes
+    id: def.id, label: def.label, tier: 0, mix: true,
+    desc: `Fondo: ${base.label}. ${cuts.length ? `Momentos: ${cuts.map((c) => c.label).join(', ')}.` : 'Sin momentos todavía.'} En la línea de tiempo corta en el momento en que pasó (al reproducir, o al saltar a una marca).`,
+    chain: [base.id, ...cuts.map((c) => c.id)],
     draw(b, t, data) {
       const now = nowOf(data), real = performance.now()
-      const evs = [...(data?.firsts || []), ...(data?.events || []), ...(data?.hitos || [])].filter((e) => def.cuts.some((c) => c.type === e.type))
-      if (st.seen === null) { st.seen = new Set(evs.map(evKey)); st.segStart = real } // al abrir no corta: sólo lo que pase después
+      const evs = [...(data?.firsts || []), ...(data?.events || []), ...(data?.hitos || [])].filter((e) => cuts.some((c) => c.moment.type === e.type))
+      if (st.seen === null) { st.seen = new Set(evs.map(evKey)); st.segStart = real }
       let hit = null
       const pick = (e) => { if (!hit || at(e) > at(hit)) hit = e }
       if (st.last !== null) {
@@ -1314,25 +1351,10 @@ function mixPanel(def) {
       }
       for (const e of evs) st.seen.add(evKey(e))
       st.last = now
-      if (hit && (!st.cut || evKey(hit) !== evKey(st.cut.e))) st.cut = { e: hit, def: def.cuts.find((c) => c.type === hit.type) }, st.cutStart = real
-      if (st.cut && real - st.cutStart < st.cut.def.seconds * 1000) return st.cut.def.draw(b, (real - st.cutStart) / 1000, data, st.cut.e)
-      if (st.cut) { st.cut = null; st.segStart = real }                                         // terminó el corte: vuelve la base desde su entrada
-      return byId(def.base).draw(b, (real - st.segStart) / 1000, data)
+      if (hit && (!st.cut || evKey(hit) !== evKey(st.cut.e))) { st.cut = { e: hit, m: cuts.find((c) => c.moment.type === hit.type).moment }; st.cutStart = real }
+      if (st.cut && real - st.cutStart < st.cut.m.seconds * 1000) return st.cut.m.cut(b, (real - st.cutStart) / 1000, data, st.cut.e)
+      if (st.cut) { st.cut = null; st.segStart = real }                                         // terminó el corte: vuelve el fondo desde su entrada
+      return base.draw(b, (real - st.segStart) / 1000, data)
     },
   }
 }
-export const MIXES = [
-  mixPanel({
-    id: 'all', label: 'Todo',
-    desc: 'Ventas de hoy y, cuando pasa algo que merece la pantalla, un corte de unos segundos: la primera venta de un comercio o de una entidad, la primera venta de un comercio por e-commerce, los topes del total de ventas (100, 1.000, 10.000…) y los de cada comercio (cuando llega a 100, 500, 1.000… ventas). En la línea de tiempo corta en el momento en que pasó (al reproducir, o al saltar a una marca).',
-    base: 'today-sales',
-    cuts: [
-      { type: 'first_sale.merchant', panel: 'first-disb-merchant', seconds: 12, draw: (b, t, data, e) => firstSale(b, t, data, 'first_sale.merchant', 'PRIMERA VENTA DE UN COMERCIO', e) },
-      { type: 'first_sale.lender', panel: 'first-disb-lender', seconds: 12, draw: (b, t, data, e) => firstSale(b, t, data, 'first_sale.lender', 'PRIMERA VENTA DE UNA ENTIDAD', e) },
-      { type: 'first_ecommerce', panel: 'first-ecommerce', seconds: 12, draw: (b, t, data, e) => ecomFirst(b, t, data, e) },
-      { type: 'milestone', panel: 'milestones', seconds: 15, draw: (b, t, data, e) => milestoneCheer(b, t, data, e) },
-      { type: 'merchant_milestone', panel: 'merchant-milestones', seconds: 12, draw: (b, t, data, e) => merchantCheer(b, t, data, e) },
-    ],
-  }),
-]
-PANELS.push(...MIXES)

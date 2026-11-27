@@ -37,6 +37,7 @@ type app struct {
 	mem     *Memory
 	rules   *rules
 	goals   *goals
+	mixes   *mixes // las mezclas: un fondo y sus momentos (mixes.go)
 	sources []*Source
 	notify  bool // avisar por Cockpit (no con -once)
 
@@ -347,6 +348,19 @@ func (a *app) routes() *http.ServeMux {
 		g.Month = m
 		writeJSON(w, http.StatusOK, g)
 	})
+	mux.HandleFunc("GET /api/mixes", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, http.StatusOK, a.mixes.all()) })
+	mux.HandleFunc("PUT /api/mixes", func(w http.ResponseWriter, r *http.Request) {
+		var list []Mix
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64<<10)).Decode(&list); err != nil {
+			fail(w, http.StatusBadRequest, err)
+			return
+		}
+		if err := a.mixes.set(list); err != nil {
+			fail(w, http.StatusBadRequest, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, a.mixes.all())
+	})
 	mux.HandleFunc("POST /api/goal", func(w http.ResponseWriter, r *http.Request) {
 		var body Goal
 		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 2<<10)).Decode(&body); err != nil {
@@ -492,7 +506,9 @@ func main() {
 	exitOn(err)
 	gs, err := openGoals(filepath.Join(root, "tempo", ".data"))
 	exitOn(err)
-	a := &app{root: root, zone: zone, mem: newMemory(zone, time.Now()), rules: rs, goals: gs, sources: sources(), notify: !*once, subs: map[chan Event]bool{}}
+	ms, err := openMixes(filepath.Join(root, "tempo", ".data"))
+	exitOn(err)
+	a := &app{mixes: ms, root: root, zone: zone, mem: newMemory(zone, time.Now()), rules: rs, goals: gs, sources: sources(), notify: !*once, subs: map[chan Event]bool{}}
 
 	if *once {
 		a.refreshAll()

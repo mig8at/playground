@@ -1,0 +1,92 @@
+package main
+
+// LAS MEZCLAS (Miguel, 2026-11-27: «debe haber dos cosas: fondos de pantalla que no cambian, como las solicitudes en
+// vivo o el reloj, y los momentáneos, como los topes cuando se cumple una meta; así podemos cambiar los fijos y
+// agregarles los momentáneos»). Una mezcla es un FONDO (un panel que se ve siempre) más los MOMENTOS que lo cortan
+// cuando pasa algo (una primera venta, un tope). Se guardan acá, en `tempo/.data/mixes.json`, y no en el navegador:
+// la pantalla de verdad va a leer la misma configuración. La interfaz las edita con `GET /api/mixes` y `PUT /api/mixes`.
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"regexp"
+	"sync"
+)
+
+// Mix: una mezcla.
+type Mix struct {
+	ID      string   `json:"id"`
+	Label   string   `json:"label"`
+	Base    string   `json:"base"`    // el id del panel de fondo
+	Moments []string `json:"moments"` // los ids de los paneles de momento, en el orden en que se eligieron
+}
+
+type mixes struct {
+	mu   sync.Mutex
+	path string
+	list []Mix
+}
+
+// defaultMixes: «Todo», como quedó armada antes de poder editarla.
+var defaultMixes = []Mix{{ID: "all", Label: "Todo", Base: "today-sales",
+	Moments: []string{"first-disb-merchant", "first-disb-lender", "first-ecommerce", "milestones", "merchant-milestones"}}}
+
+var mixIDRe = regexp.MustCompile(`^[a-z0-9-]{1,40}$`)
+
+func openMixes(dir string) (*mixes, error) {
+	m := &mixes{path: filepath.Join(dir, "mixes.json"), list: defaultMixes}
+	b, err := os.ReadFile(m.path)
+	if err == nil {
+		var list []Mix
+		if err := json.Unmarshal(b, &list); err != nil {
+			return nil, fmt.Errorf("tempo/.data/mixes.json no se puede leer: %w", err)
+		}
+		m.list = list
+	} else if !os.IsNotExist(err) {
+		return nil, err
+	}
+	return m, nil
+}
+
+func (m *mixes) all() []Mix {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return append([]Mix(nil), m.list...)
+}
+
+// set reemplaza todas las mezclas (la interfaz manda la lista entera). Cada una necesita id, nombre y fondo.
+func (m *mixes) set(list []Mix) error {
+	seen := map[string]bool{}
+	for i, x := range list {
+		if !mixIDRe.MatchString(x.ID) || seen[x.ID] {
+			return fmt.Errorf("la mezcla %d tiene un id inválido o repetido: %q", i+1, x.ID)
+		}
+		seen[x.ID] = true
+		if x.Label == "" || x.Base == "" {
+			return fmt.Errorf("la mezcla %q necesita nombre y fondo", x.ID)
+		}
+		if list[i].Moments == nil {
+			list[i].Moments = []string{}
+		}
+	}
+	b, err := json.MarshalIndent(list, "", "  ")
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(filepath.Dir(m.path), 0o755); err != nil {
+		return err
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	tmp := m.path + ".tmp"
+	if err := os.WriteFile(tmp, b, 0o644); err != nil {
+		return err
+	}
+	if err := os.Rename(tmp, m.path); err != nil {
+		return err
+	}
+	m.list = list
+	return nil
+}
