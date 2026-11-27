@@ -414,3 +414,42 @@ func (m *Memory) day(which string, now time.Time) Day {
 	sort.Slice(out.Requests, func(i, j int) bool { return out.Requests[i].Created < out.Requests[j].Created })
 	return out
 }
+
+// Activity: cuánto pasó en cada tramo de la ventana (solicitudes que entraron y ventas), para la gráfica de fondo de la
+// línea de tiempo: como la de «lo más visto» de YouTube, se ve de un vistazo dónde hubo movimiento.
+type Activity struct {
+	From     time.Time `json:"from"`
+	Step     int       `json:"stepMinutes"`
+	Requests []int     `json:"requests"`
+	Sales    []int     `json:"sales"`
+}
+
+func (m *Memory) activity(from, to time.Time, step time.Duration) Activity {
+	if step < time.Minute {
+		step = 30 * time.Minute
+	}
+	n := int(to.Sub(from)/step) + 1
+	if n < 1 {
+		n = 1
+	}
+	out := Activity{From: from.In(m.zone), Step: int(step / time.Minute), Requests: make([]int, n), Sales: make([]int, n)}
+	idx := func(t time.Time) int {
+		if t.Before(from) || t.After(to) {
+			return -1
+		}
+		return int(t.Sub(from) / step)
+	}
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	for _, r := range m.requests {
+		if i := idx(r.CreatedAt); i >= 0 && i < n {
+			out.Requests[i]++
+		}
+		if r.DisbursedAt != nil {
+			if i := idx(*r.DisbursedAt); i >= 0 && i < n {
+				out.Sales[i]++
+			}
+		}
+	}
+	return out
+}

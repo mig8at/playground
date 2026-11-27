@@ -105,6 +105,10 @@ Pedido de Miguel: «como en los directos de YouTube». Debajo del tablero hay un
   eventos y primeras ventas, hasta ese momento). **Lo del mes** viene de su fuente tal como está ahora: se le resta lo
   que entró y se vendió después del momento elegido; si el momento es del mes anterior, no se puede y el estado lo marca
   (`metrics.monthPartial`). Los tops del año, la historia mes a mes y el clima no viajan: muestran lo de ahora.
+- **La actividad de fondo** (Miguel, ese día: «como YouTube, donde más se vio»): detrás de la barra, dos áreas
+  suavizadas con las solicitudes que entraron y las ventas de cada media hora (`GET /api/activity?step=30`, de la
+  memoria; se pide cada 5 min). Lo ya recorrido va en color (rojo en vivo, el de la marca en el pasado) y lo que sigue en
+  gris. Cada día se ve como una loma: de un vistazo se nota dónde hubo movimiento.
 - Medido: hace 3 días a las 09:14 daba 1 venta (10 el día anterior a esa hora) y el mes en 4.013; en vivo, 4.679.
 
 ## Papel: el motor de render de papel en capas (`#/paper`)

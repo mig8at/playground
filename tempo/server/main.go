@@ -238,6 +238,10 @@ func (a *app) routes() *http.ServeMux {
 		}
 		writeJSON(w, http.StatusOK, a.mem.metrics(at))
 	})
+	mux.HandleFunc("GET /api/activity", func(w http.ResponseWriter, r *http.Request) {
+		info := a.mem.info()
+		writeJSON(w, http.StatusOK, a.mem.activity(info.WindowStart.AddDate(0, 0, 1), time.Now(), time.Duration(atoiOr(r.URL.Query().Get("step"), 30))*time.Minute))
+	})
 	mux.HandleFunc("GET /api/events", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, a.mem.recentEvents(atoiOr(r.URL.Query().Get("n"), 50), r.URL.Query().Get("type")))
 	})

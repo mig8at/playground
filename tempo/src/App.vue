@@ -63,6 +63,28 @@ const behind = computed(() => {
   if (live.value || m < 1) return ''
   return m < 60 ? `−${m} min` : m < 1440 ? `−${Math.floor(m / 60)} h ${m % 60} min` : `−${Math.floor(m / 1440)} d ${Math.floor((m % 1440) / 60)} h`
 })
+// LA ACTIVIDAD DE FONDO (Miguel, 2026-11-27: «como YouTube, donde más se vio»): detrás de la barra, cuántas solicitudes
+// entraron y cuántas ventas hubo en cada media hora. Se ve de un vistazo dónde hubo movimiento y a dónde vale la pena ir.
+const activity = ref(null)
+async function loadActivity() { try { activity.value = await api('/api/activity?step=30') } catch { /* la barra sirve igual sin fondo */ } }
+const H_ACT = 36
+function areaPath(vals, from, stepMs, h) {
+  if (!vals?.length) return ''
+  const sm = vals.map((_, i) => (2 * vals[i] + (vals[i - 1] ?? vals[i]) + (vals[i + 1] ?? vals[i])) / 4)   // suavizado leve
+  const max = Math.max(1, ...sm), span = Math.max(1, tlNow.value - tlFrom.value)
+  const x = (i) => Math.max(0, Math.min(1000, (1000 * (from + (i + 0.5) * stepMs - tlFrom.value)) / span))
+  let d = `M${x(0).toFixed(1)},${H_ACT}`
+  sm.forEach((v, i) => { d += ` L${x(i).toFixed(1)},${(H_ACT - (h * v) / max).toFixed(1)}` })
+  return d + ` L${x(sm.length - 1).toFixed(1)},${H_ACT} Z`
+}
+const actPaths = computed(() => {
+  const a = activity.value
+  if (!a) return null
+  const from = new Date(a.from).getTime(), step = a.stepMinutes * 60e3
+  return { requests: areaPath(a.requests, from, step, H_ACT - 2), sales: areaPath(a.sales, from, step, (H_ACT - 2) * 0.7) }
+})
+const playedW = computed(() => (1000 * (tlPos.value - tlFrom.value)) / Math.max(1, tlNow.value - tlFrom.value))
+
 let pastBusy = false, pastAgain = false
 async function loadPast() {
   if (live.value) return
@@ -85,7 +107,7 @@ function togglePlay() {
   playing.value = !playing.value
 }
 function jump(min) { seek(tlPos.value + min * 60e3) }
-let playTimer = null, lastStep = 0, lastFetch = 0
+let actTimer = null, playTimer = null, lastStep = 0, lastFetch = 0
 watch(playing, (on) => {
   clearInterval(playTimer)
   if (!on) return
@@ -280,6 +302,8 @@ onMounted(() => {
   if (themeToggle.value) themeBinding = bindThemeToggle(themeToggle.value)
   readRoute()
   load().then(readRoute)
+  loadActivity()
+  actTimer = setInterval(() => { if (!document.hidden) loadActivity() }, 300_000)
   listen()
   timer = setInterval(() => { if (!document.hidden) load() }, 15_000)
   tick = setInterval(() => { nowTick.value = Date.now() }, 1000)
@@ -289,7 +313,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('resize', onWindowResize)
   window.removeEventListener('hashchange', readRoute)
   document.removeEventListener('visibilitychange', onVisibility)
-  clearInterval(timer); clearInterval(tick); clearInterval(playTimer)
+  clearInterval(timer); clearInterval(tick); clearInterval(playTimer); clearInterval(actTimer)
   stream?.close()
   themeBinding?.destroy?.()
 })
@@ -356,6 +380,15 @@ onBeforeUnmount(() => {
             <button type="button" class="tl-live" :disabled="live" :title="live ? 'Estás viendo lo de ahora' : 'Volver al vivo'" @click="goLive"><span class="tl-dot"></span>EN VIVO</button>
           </div>
           <div class="tl-track">
+            <svg v-if="actPaths" class="tl-activity" :viewBox="`0 0 1000 ${H_ACT}`" preserveAspectRatio="none" aria-hidden="true">
+              <defs><clipPath id="tl-played"><rect x="0" y="0" :width="playedW" :height="H_ACT" /></clipPath></defs>
+              <path class="act-req" :d="actPaths.requests" />
+              <path class="act-sale" :d="actPaths.sales" />
+              <g clip-path="url(#tl-played)">
+                <path class="act-req is-played" :d="actPaths.requests" />
+                <path class="act-sale is-played" :d="actPaths.sales" />
+              </g>
+            </svg>
             <input class="tl-range" type="range" :min="tlFrom" :max="tlNow" step="60000" :value="tlPos" aria-label="Momento que se muestra" @input="onScrub" />
             <div class="tl-days" aria-hidden="true">
               <span v-for="d in tlDays" :key="d.at" class="tl-day" :style="{ left: tlPct(d.at) }">{{ d.label }}</span>
