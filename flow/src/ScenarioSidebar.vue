@@ -25,7 +25,7 @@ function choose(name) { if (ui.selected === name) ui.selected = null; else selec
 </script>
 
 <template>
-  <div class="region-head sc-head" :title="'Comercio y sucursal de la simulación: los carga bin/flow import'">
+  <div class="subband sc-head" :title="'Comercio y sucursal de la simulación: los carga bin/flow import'">
     <span class="sc-head__name"><span class="ui-icon" data-icon="merchant" aria-hidden="true"></span><span>{{ merchant.nombre || 'Sin comercio' }}</span></span>
     <span class="sc-head__branch">{{ merchant.sucursal }}</span>
   </div>

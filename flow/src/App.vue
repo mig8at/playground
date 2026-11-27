@@ -50,7 +50,7 @@ import ScenarioSidebar from './ScenarioSidebar.vue'
 import { consoleLog, clearLog } from './consoleLog'
 import { settings } from './settings'
 import { ui, findLenderDef, entidadCfg, perfilOf, perfil, bureau, fieldNull, providerDown, lenders, postSelSteps, selectionCheck, usesCategories, usesQuotaEngine, isInHouse, delegatedOf, closeFieldInfo, focusWinningProfile, persistPing } from './store'
-import { Check, Workflow, Landmark } from 'lucide-vue-next'
+import { Check, Workflow, Landmark, Table2 } from 'lucide-vue-next'
 import { vResize, readSize, saveSize, fitRegions, cssSize, bindThemeToggle } from './workbench.js'
 
 // El tema lo pone workbench.js (el de Cockpit) como clase `dark` en el <html>; acá sólo se sigue, para los colores
@@ -102,6 +102,12 @@ function onKey(e) {
 // si su sidebar, su consola y su detalle están abiertos y cuánto miden, y cada una pone su propio contenido en ellas
 // (ver la plantilla). La tabla conserva las llaves de antes (`flow.sidebar-w`…); las demás, `flow.<vista>.…`, y arrancan
 // con las medidas de la tabla.
+// Los modos, en la banda del sidebar (2026-11-27).
+const MODES = [
+  { view: 'table', label: 'Tabla', icon: Table2, title: 'El mismo cliente contra todas las entidades, paso por paso' },
+  { view: 'graph', label: 'Grafo', icon: Workflow, title: 'Una entidad, nodo por nodo' },
+  { view: 'portfolio', label: 'Cartera', icon: Landmark, title: 'La vida de un crédito CreditopX después del 11' },
+]
 const regionKey = (view, name) => (view === 'table' ? `flow.${name}` : `flow.${view}.${name}`)
 const regionStore = reactive({})
 function regionOf(view) {
@@ -520,6 +526,14 @@ watch([() => ui.selected, () => ui.profileIndex, isDark, selPasses, selAbaco, se
   <div class="workbench" :style="layoutVars">
     <aside v-show="shown.sidebar" class="sidebar" aria-label="El escenario: entidades y cliente">
       <div class="rsz rsz-edge-right" v-resize="sidebarResize"></div>
+      <!-- Los modos de Flow (2026-11-27, pedido de Miguel): la banda del sidebar ES la barra de pestañas de las vistas.
+           Antes el grafo y la cartera se asomaban desde el pie y se cerraban con una ✕ en el editor. -->
+      <div class="tabs flow-modes" role="tablist" aria-label="Los modos de Flow">
+        <button v-for="m in MODES" :key="m.view" type="button" role="tab" class="tab" :aria-selected="settings.view === m.view"
+          :title="m.title" @click="settings.view = m.view">
+          <component :is="m.icon" :size="14" aria-hidden="true" /><span>{{ m.label }}</span>
+        </button>
+      </div>
       <!-- La tabla y el grafo son dos vistas de la MISMA solicitud: comparten su escenario. La cartera tiene el suyo. -->
       <PortfolioSidebar v-if="settings.view === 'portfolio'" />
       <ScenarioSidebar v-else />
@@ -530,20 +544,10 @@ watch([() => ui.selected, () => ui.profileIndex, isDark, selPasses, selAbaco, se
       </div>
       <div v-else-if="settings.view === 'portfolio'" class="region-head">
         <span>Cartera <small class="flow-head-meta">la vida de un crédito CreditopX después del 11 · un ejemplo para entender, no evidencia</small></span>
-        <div class="region-actions">
-          <button type="button" class="region-action" title="Volver a la tabla" aria-label="Volver a la tabla" @click="settings.view = 'table'">
-            <span class="ui-icon" data-icon="close" aria-hidden="true"></span>
-          </button>
-        </div>
       </div>
       <div v-else class="region-head">
         <span>Grafo <small class="flow-head-meta">{{ ui.selected ? ui.selected + ', nodo por nodo' : 'elegí una entidad para ver su camino' }}</small></span>
         <EditorActions @fit="fitGraph" />
-        <div class="region-actions">
-          <button type="button" class="region-action" title="Volver a la tabla" aria-label="Volver a la tabla" @click="settings.view = 'table'">
-            <span class="ui-icon" data-icon="close" aria-hidden="true"></span>
-          </button>
-        </div>
       </div>
       <div v-if="settings.view === 'table'" class="region-body">
         <TableView :detail-width="shown.aux" :detail-visible="shown.aux > 0" @detail="v => (tableDetailOpen = v)">
@@ -633,16 +637,8 @@ watch([() => ui.selected, () => ui.profileIndex, isDark, selPasses, selAbaco, se
         <span>{{ ui.selected ? 'Entidad elegida: ' + ui.selected : 'Elegí una entidad en el escenario o en «Entidades disponibles»' }}</span>
         <span v-if="justSaved" class="flow-saved"><Check :size="12" /> escenario guardado</span>
       </template>
-      <div class="layout-controls" role="group" aria-label="El grafo y las regiones visibles">
+      <div class="layout-controls" role="group" aria-label="Las regiones visibles">
         <button ref="themeButton" type="button" class="region-action" style="display: none" tabindex="-1" aria-hidden="true"></button>
-        <!-- El grafo se asoma desde acá: la vista de Flow es la tabla (2026-11-26). -->
-        <button type="button" class="region-action flow-graph-toggle" :aria-pressed="settings.view === 'graph'"
-          :title="settings.view === 'graph' ? 'Volver a la tabla' : 'Ver el grafo: una entidad, nodo por nodo'" aria-label="Ver el grafo"
-          @click="settings.view = settings.view === 'graph' ? 'table' : 'graph'"><Workflow :size="16" /></button>
-        <!-- La pista de cartera: lo que pasa después del 11 (2026-11-26). -->
-        <button type="button" class="region-action flow-portfolio-toggle" :aria-pressed="settings.view === 'portfolio'"
-          :title="settings.view === 'portfolio' ? 'Volver a la tabla' : 'Ver la cartera: la vida de un crédito CreditopX después del 11'" aria-label="Ver la cartera"
-          @click="settings.view = settings.view === 'portfolio' ? 'table' : 'portfolio'"><Landmark :size="16" /></button>
         <!-- Las regiones, en el orden de la pantalla: izquierda, abajo, derecha. -->
         <button type="button" class="region-action" :aria-pressed="!!shown.sidebar" title="Mostrar u ocultar el escenario" aria-label="Mostrar u ocultar el escenario" @click="toggleSidebar">
           <span class="ui-icon" data-icon="sidebar" aria-hidden="true"></span>

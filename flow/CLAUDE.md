@@ -58,9 +58,12 @@ quedó vacío («No hay entidades cargadas»). Desde entonces el servidor de Vit
   suma su sidebar, su detalle y su consola en la plantilla de `App.vue`; si todavía no tiene qué mostrar en una región,
   la región dice «Próximamente» en vez de mostrar la de otra vista.
 
-- **La vista es la tabla.** Flow abre siempre en ella; el **grafo** se asoma desde el botón del pie (icono de flujo) y se
-  cierra con su ✕ o el mismo botón. No se recuerda: al recargar vuelve a la tabla (decisión de Miguel, 2026-11-26).
-- **Sidebar «Escenario»** (`ScenarioSidebar.vue`): en la banda, el comercio y la sucursal; abajo, grupos plegables con el
+- **Los modos van en la banda del sidebar izquierdo** (2026-11-27, pedido de Miguel): la banda ES una barra de pestañas
+  (`.tabs.flow-modes`, `MODES` en `App.vue`) con **Tabla · Grafo · Cartera**. Antes el grafo y la cartera se asomaban
+  desde el pie y se cerraban con una ✕ en el editor; las dos cosas se fueron. Un modo nuevo se suma a `MODES`. Flow abre
+  siempre en la tabla: el modo no se recuerda (decisión de Miguel, 2026-11-26). Con el sidebar oculto no se ven las
+  pestañas: se vuelve a abrir desde el pie (o `bin/flow view …`).
+- **Sidebar «Escenario»** (`ScenarioSidebar.vue`): en una subbanda debajo de las pestañas, el comercio y la sucursal; abajo, grupos plegables con el
   encabezado de grupo de la base (se pegan arriba al scrollear), guardados en `flow.sidebar-sections`:
   - **Entidades**: chip del riel, nombre, riel · producto y si sale («sale» / «no sale»). Elegir una acá es lo mismo que
     en la cabecera de la tabla o en el grafo.
@@ -78,7 +81,7 @@ quedó vacío («No hay entidades cargadas»). Desde entonces el servidor de Vit
   su manija ajusta el ancho pero no lo pliega.
 - **Consola** (`panel` de la base, `consoleLog.js`): cada comando de `bin/flow` que llega a la ventana, con lo que contestó
   o su error. Arranca cerrada; un punto en su botón avisa lo que no viste. En memoria: al recargar empieza vacía.
-- **Pie**: la entidad elegida y «escenario guardado»; a la derecha, el panel «Claude», el grafo y las tres regiones en el
+- **Pie**: la entidad elegida y «escenario guardado»; a la derecha, el panel «Claude» y las tres regiones en el
   orden de la pantalla (escenario, consola, detalle). El del detalle oculta el secundario sin soltar lo elegido, y queda
   apagado si no hay nada que detallar. El tema sigue siendo de Cockpit: el botón del tema está oculto y existe para que
   `bindThemeToggle` escuche a Cockpit.
@@ -87,7 +90,7 @@ quedó vacío («No hay entidades cargadas»). Desde entonces el servidor de Vit
 
 ## Dos vistas: Tabla y Grafo
 
-La tabla es la de siempre; el grafo, desde el pie (o `bin/flow view graph|table`). El **grafo** cuenta UNA entidad, nodo por
+La tabla es la de siempre; el grafo, desde su pestaña en el sidebar (o `bin/flow view graph|table`). El **grafo** cuenta UNA entidad, nodo por
 nodo. La **tabla** (`src/TableView.vue`, 2026-11-25) pone el mismo cliente contra todas las entidades: una fila por paso de
 la solicitud y una columna por entidad, y cada celda dice si pasa (verde), si se corta (rojo), si sigue con probabilidad
 baja (ámbar) o si no le aplica. Al abrir una celda sale, a la derecha, la «calculadora» del paso; el cliente se edita en el
@@ -135,7 +138,7 @@ en el grafo trae su columna a la vista.
 
 ## La pista «Cartera» (2026-11-26): lo que pasa después del 11
 
-Tercera vista, desde el pie (icono del banco) o `bin/flow view portfolio`: **la vida de un crédito CreditopX después del
+Tercera vista, desde su pestaña en el sidebar o `bin/flow view portfolio`: **la vida de un crédito CreditopX después del
 desembolso**, para entender la cartera, no para operarla. No usa el escenario de la tabla: cuenta UN crédito de juguete
 (Juan, $3.000.000 a 12 cuotas) con números de ejemplo que se editan en «Supuestos» y se guardan en `flow.portfolio`.
 La lógica es `src/portfolio.js` (`simulate`, día por día) y la vista `src/PortfolioView.vue`.

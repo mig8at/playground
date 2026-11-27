@@ -25,7 +25,7 @@ const FIELDS = [
 </script>
 
 <template>
-  <div class="region-head pf-side-head"><span>Cartera</span><span class="count">un crédito CreditopX de juguete</span></div>
+  <div class="subband pf-side-head"><span>Cartera</span><span class="count">un crédito CreditopX de juguete</span></div>
   <div class="region-body pf-side">
     <button type="button" class="region-head group pf-side-group" :aria-expanded="open.story" @click="open.story = !open.story">
       <span>Historia</span><span class="count">{{ SCENARIOS.length }}</span><span class="ui-icon pf-chev" data-icon="down" aria-hidden="true"></span>
