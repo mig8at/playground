@@ -9,7 +9,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import Pond from './Pond.vue'
 import PaperView from './PaperView.vue'
 import LedBoard from './LedBoard.vue'
-import { PANELS, SPANS, buildMix, isMoment } from './led/panels.js'
+import { PANELS, SPANS, buildMix, isMoment, MOMENT_GROUPS, momentPreview } from './led/panels.js'
 import { vResize, readSize, saveSize, fitRegions, cssSize, bindThemeToggle, confirmDialog, toast } from './workbench.js'
 
 const data = ref(null)
@@ -51,6 +51,14 @@ const panelById = (id) => PANELS.find((p) => p.id === id)
 const ready = (p) => p?.draw && !p.external // lo que no sale de la base va a «Pendientes»
 // los fondos que se pueden elegir para una mezcla, y los momentos que se le pueden sumar
 const momentOptions = computed(() => PANELS.filter((p) => ready(p) && isMoment(p)))
+// el sidebar derecho: los momentos agrupados por de quién hablan, cada uno con su vista previa
+const momentGroups = computed(() => {
+  const byId = Object.fromEntries(momentOptions.value.map((p) => [p.id, p])), placed = new Set(MOMENT_GROUPS.flatMap((g) => g.ids))
+  const groups = MOMENT_GROUPS.map((g) => ({ ...g, moments: g.ids.map((id) => byId[id]).filter(Boolean) }))
+  const loose = momentOptions.value.filter((p) => !placed.has(p.id))
+  if (loose.length) groups.push({ id: 'other', title: 'Otros', moments: loose })
+  return groups.filter((g) => g.moments.length).map((g) => ({ ...g, moments: g.moments.map((p) => ({ p, preview: momentPreview(p) })) }))
+})
 // EL SIDEBAR IZQUIERDO: los FONDOS, por tramo de tiempo; los MOMENTOS; y al final lo pendiente.
 const panelTiers = computed(() => {
   const byId = Object.fromEntries(PANELS.map((p) => [p.id, p])), placed = new Set(SPANS.flatMap((s) => s.ids))
@@ -641,13 +649,17 @@ onBeforeUnmount(() => {
           <div class="tier-title" title="Los momentos que cortan cualquier fondo de las mezclas unos segundos cuando pasa algo. En la línea de tiempo cortan en el momento en que pasó.">Momentos de las mezclas <span class="tier-count">{{ sharedMoments.length }}</span></div>
           <div v-if="sharedMix" class="mix-edit">
             <p v-if="panel.mix" class="hint">Ahora: {{ panel.label }} de fondo, con estos momentos encima.</p>
-            <fieldset class="mix-moments">
-              <legend>Encima de cada fondo</legend>
-              <label v-for="p in momentOptions" :key="p.id" class="mix-moment" :title="p.desc">
-                <input type="checkbox" :checked="sharedMoments.includes(p.id)" @change="toggleMoment(p.id)" />
-                <span>{{ p.label }}</span>
-                <span class="mix-secs">{{ p.moment.seconds }} s</span>
-              </label>
+            <!-- por de quién hablan, cada uno con cómo corta la pantalla cuando llega su hito (con el mouse encima, se anima) -->
+            <fieldset v-for="g in momentGroups" :key="g.id" class="mix-moments">
+              <legend>{{ g.title }}</legend>
+              <div v-for="{ p, preview } in g.moments" :key="p.id" class="mix-moment-card" :class="{ off: !sharedMoments.includes(p.id) }">
+                <label class="mix-moment" :title="p.desc">
+                  <input type="checkbox" :checked="sharedMoments.includes(p.id)" @change="toggleMoment(p.id)" />
+                  <span>{{ p.label }}</span>
+                  <span class="mix-secs">{{ p.moment.seconds }} s</span>
+                </label>
+                <LedBoard class="mix-preview" :panel="preview" :data="boardData" :still="3.5" :caption="false" title="Con el mouse encima, se anima" />
+              </div>
             </fieldset>
           </div>
         </section>

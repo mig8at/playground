@@ -206,6 +206,13 @@ los momentáneos, como los topes cuando se cumple una meta; así podemos cambiar
   abren como mezcla, con los momentos encima; los demás tramos vuelven a ser paneles sueltos. La sección «Mezclas» de
   arriba y su lista «Encima de cada fondo» se quitaron; Momentos lista todos, y cuáles van encima se marca en el
   sidebar derecho. Lo de abajo es el paso anterior:
+- **El sidebar derecho, agrupado y con vista previa** (Miguel, 2026-11-27: «el preview de los momentos cuando llega a un
+  hito, y agrupalos por entidades, comercios, e-commerce…»). Los momentos van por de quién hablan (`MOMENT_GROUPS`):
+  Entidades, Comercios, E-commerce, App y Todas las ventas (los topes del total y el récord). Cada uno lleva un tablero
+  chico con su corte (`momentPreview`), con el último hito real de esa clase hasta el momento de la barra, o un ejemplo
+  si todavía no hubo (hoy, el tope de 100 compras de la app). Se dibuja quieto en el segundo 3,5 y se anima con el mouse
+  encima (`LedBoard` con `still`): ocho tableros animados a la vez gastaban la máquina. Los que no van encima se ven en
+  gris.
 - *(Paso anterior)* **Cada fondo es una mezcla** (Miguel, 2026-11-27: «hay varios Todo: Ventas de hoy es el único fondo, pero podría ir
   el de las ranitas con los momentos también»). Los momentos son UNA lista, la misma para todos los fondos (la de la
   mezcla guardada, «Todo»). En el sidebar izquierdo, **Mezclas** lista arriba esos momentos («Encima de cada fondo») y

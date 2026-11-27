@@ -6,7 +6,9 @@ import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { makeBuf } from './led/engine.js'
 import { drawPending } from './led/panels.js'
 
-const props = defineProps({ panel: { type: Object, required: true }, data: { type: Object, default: null } })
+// `still`: la vista previa chica (el sidebar derecho) se dibuja quieta en ese segundo y se anima sólo con el mouse encima:
+// ocho tableros animados a la vez gastan la máquina. `caption` saca el rótulo de las medidas.
+const props = defineProps({ panel: { type: Object, required: true }, data: { type: Object, default: null }, still: { type: Number, default: null }, caption: { type: Boolean, default: true } })
 const canvas = ref(null)
 const W = 384, H = 64, SEAM = 64
 let start = performance.now(), raf = 0
@@ -43,14 +45,23 @@ function frame(now) {
   else drawPending(buf, t, props.panel)
   paint(buf)
 }
-onMounted(() => { raf = requestAnimationFrame(frame) })
+function drawStill() {
+  const buf = makeBuf(W, H)
+  if (props.panel.draw) props.panel.draw(buf, props.still, props.data)
+  paint(buf)
+}
+const hover = ref(false)
+function enter() { if (props.still == null) return; hover.value = true; start = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(frame) }
+function leave() { if (props.still == null) return; hover.value = false; cancelAnimationFrame(raf); drawStill() }
+watch(() => props.data, () => { if (props.still != null && !hover.value) drawStill() })
+onMounted(() => { if (props.still == null) raf = requestAnimationFrame(frame); else drawStill() })
 onBeforeUnmount(() => cancelAnimationFrame(raf))
 </script>
 
 <template>
-  <div class="board">
+  <div class="board" @mouseenter="enter" @mouseleave="leave">
     <div class="board-bezel"><canvas ref="canvas" :aria-label="`El tablero LED mostrando ${panel.label}`"></canvas></div>
-    <div class="board-caption">12 paneles P4 (6 × 2) · 384 × 64 LEDs · 1,54 m × 26 cm</div>
+    <div v-if="caption" class="board-caption">12 paneles P4 (6 × 2) · 384 × 64 LEDs · 1,54 m × 26 cm</div>
   </div>
 </template>
 

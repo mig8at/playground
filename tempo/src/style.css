@@ -179,6 +179,11 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .mix-moment { display: flex; align-items: center; gap: 6px; color: var(--foreground); font-size: var(--text-small, 13px); cursor: pointer }
 .mix-moment span:nth-child(2) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .mix-secs { color: var(--fg-3); font-size: var(--text-xs, 11px) }
+.mix-moments + .mix-moments { margin-top: var(--space-2) }
+.mix-moments legend { text-transform: uppercase; letter-spacing: .06em; font-weight: 600 }
+.mix-moment-card { display: grid; gap: 4px; padding-bottom: var(--space-2) }
+.mix-moment-card.off .mix-preview { opacity: .4; filter: grayscale(1) }
+.mix-preview { cursor: default }
 .mix-remove { justify-self: start }
 
 /* LA AGUJA (Miguel, 2026-11-27: «una línea para saber en qué parte está, como los radios viejos»): atraviesa el fondo

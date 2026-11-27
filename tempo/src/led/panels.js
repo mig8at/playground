@@ -1403,6 +1403,36 @@ const MOMENT_DEFS = {
   'day-record': { type: 'record', seconds: 15, cut: (b, t, data, e) => recordCheer(b, t, data, e) },
 }
 for (const p of PANELS) if (MOMENT_DEFS[p.id]) p.moment = MOMENT_DEFS[p.id]
+// LOS MOMENTOS, POR DE QUIÉN HABLAN (Miguel, 2026-11-27: «agrupalos por entidades, comercios, e-commerce…»)
+export const MOMENT_GROUPS = [
+  { id: 'lenders', title: 'Entidades', ids: ['first-disb-lender'] },
+  { id: 'merchants', title: 'Comercios', ids: ['first-disb-merchant', 'merchant-milestones'] },
+  { id: 'ecommerce', title: 'E-commerce', ids: ['first-ecommerce'] },
+  { id: 'app', title: 'App', ids: ['first-app', 'app-milestones'] },
+  { id: 'all', title: 'Todas las ventas', ids: ['milestones', 'day-record'] },
+]
+// un ejemplo para la vista previa cuando todavía no hubo ninguno de esa clase (p. ej. el primer tope de la app)
+const MOMENT_SAMPLE = {
+  'first_sale.merchant': { merchant: 'Comercio', lender: 'Entidad' }, 'first_sale.lender': { lender: 'Entidad', merchant: 'Comercio' },
+  first_ecommerce: { merchant: 'Comercio', lender: 'Woocommerce' }, first_app: { merchant: 'Comercio' },
+  milestone: { count: 1000 }, merchant_milestone: { merchant: 'Comercio', count: 1000 }, app_milestone: { count: 100 },
+  record: { count: 892, text: 'supera las 891 del 30 oct 2025' },
+}
+// LA VISTA PREVIA DE UN MOMENTO: cómo corta la pantalla cuando llega su hito, con el último real de esa clase hasta ese
+// momento (o un ejemplo si todavía no hubo). Se repite: el corte entero y un segundo de pausa.
+export function momentPreview(p) {
+  const m = p.moment
+  return {
+    id: `preview-${p.id}`, label: p.label,
+    draw(b, t, data) {
+      const evs = [...(data?.hitos || []), ...(data?.firsts || []), ...(data?.events || [])].filter((e) => e.type === m.type)
+      const e = evs.sort((x, y) => at(y) - at(x))[0] || { type: m.type, at: new Date(nowOf(data)).toISOString(), ...MOMENT_SAMPLE[m.type] }
+      const loop = m.seconds + 1, tt = t % loop
+      if (tt > m.seconds) return
+      m.cut(b, tt, data, e)
+    },
+  }
+}
 // la primera compra en la app, suelta: la última hasta ese momento (de los hitos, así viaja con la línea de tiempo)
 const firstAppPanel = PANELS.find((p) => p.id === 'first-app')
 delete firstAppPanel.live
