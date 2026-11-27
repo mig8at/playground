@@ -23,6 +23,7 @@ type Ticker struct {
 	Name      string `json:"name"`
 	Today     int    `json:"today"`
 	Yesterday int    `json:"yesterday"`
+	Hours     []int  `json:"hours"` // las ventas de hoy, hora por hora (0 a 23): la mini curva de la tabla de mercado
 }
 
 // Count: un nombre y cuántas.
@@ -58,6 +59,13 @@ func (m *Memory) metrics(now time.Time) Metrics {
 	v := map[string]float64{}
 	lenders, merchants := map[string]int{}, map[string]int{}
 	lendersY, merchantsY := map[string]int{}, map[string]int{}
+	lendersH, merchantsH := map[string][]int{}, map[string][]int{}
+	hour := func(mm map[string][]int, name string, h int) {
+		if mm[name] == nil {
+			mm[name] = make([]int, 24)
+		}
+		mm[name][h]++
+	}
 	for _, r := range m.requests {
 		c := r.CreatedAt
 		if !c.Before(today) && !c.After(now) {
@@ -84,6 +92,8 @@ func (m *Memory) metrics(now time.Time) Metrics {
 			v["sales_amount_today"] += r.Amount
 			lenders[m.lenderName(r.LenderID)]++
 			merchants[m.alliedName(r.AlliedID)]++
+			hour(lendersH, m.lenderName(r.LenderID), d.Hour())
+			hour(merchantsH, m.alliedName(r.AlliedID), d.Hour())
 		}
 		if !d.Before(hourAgo) && !d.After(now) {
 			v["sales_last_hour"]++
@@ -103,7 +113,7 @@ func (m *Memory) metrics(now time.Time) Metrics {
 			v[k] = 0
 		}
 	}
-	tickers := append(tickerRows("lender", lenders, lendersY, 15), tickerRows("merchant", merchants, merchantsY, 15)...)
+	tickers := append(tickerRows("lender", lenders, lendersY, lendersH, 15), tickerRows("merchant", merchants, merchantsY, merchantsH, 15)...)
 	return Metrics{At: now, Values: v, TopLenders: top(lenders, 5), TopMerchants: top(merchants, 5), Tickers: tickers}
 }
 
@@ -127,7 +137,7 @@ func top(counts map[string]int, n int) []Count {
 }
 
 // tickerRows: los que vendieron hoy o ayer a esta hora, ordenados por las de hoy (los n primeros).
-func tickerRows(kind string, today, yesterday map[string]int, n int) []Ticker {
+func tickerRows(kind string, today, yesterday map[string]int, hours map[string][]int, n int) []Ticker {
 	names := map[string]bool{}
 	for k := range today {
 		names[k] = true
@@ -138,7 +148,11 @@ func tickerRows(kind string, today, yesterday map[string]int, n int) []Ticker {
 	out := make([]Ticker, 0, len(names))
 	for name := range names {
 		if name != "" {
-			out = append(out, Ticker{Kind: kind, Name: name, Today: today[name], Yesterday: yesterday[name]})
+			h := hours[name]
+			if h == nil {
+				h = make([]int, 24)
+			}
+			out = append(out, Ticker{Kind: kind, Name: name, Today: today[name], Yesterday: yesterday[name], Hours: h})
 		}
 	}
 	sort.Slice(out, func(i, j int) bool {

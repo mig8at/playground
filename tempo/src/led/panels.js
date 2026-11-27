@@ -113,6 +113,49 @@ function tickerLane(b, t, items, { y, k, speed, tag }) {
   text(b, tag, 5, y + ((7 * k - 7) >> 1), 1, AMBER)
 }
 
+// LA TABLA DE MERCADO (estilo Bloomberg): cinco filas con nombre, hoy, ayer a esta hora, variación y la mini curva de
+// las ventas de hoy por hora. Alterna entre entidades y comercios.
+function marketTable(b, t, rows, title) {
+  const COL = { name: 2, today: 214, yest: 254, chg: 298, spark: 306 }
+  // la cabecera: el título invertido (negro sobre ámbar), como las barras de un terminal, y los nombres de las columnas
+  const tw0 = tw(title, 1) + 6
+  rect(b, 0, 0, tw0, 9, AMBER); text(b, title, 3, 1, 1, BLACK)
+  text(b, 'HOY', COL.today - tw('HOY', 1), 1, 1, mul(AMBER, 0.6))
+  text(b, 'AYER', COL.yest - tw('AYER', 1), 1, 1, mul(AMBER, 0.6))
+  text(b, 'VAR', COL.chg - tw('VAR', 1), 1, 1, mul(AMBER, 0.6))
+  text(b, 'HOY POR HORA', COL.spark + 4, 1, 1, mul(AMBER, 0.6))
+  rect(b, 0, 10, b.w, 1, AMBER_DIM)
+  if (!rows.length) { const msg = 'SIN VENTAS TODAVIA'; text(b, msg, cx(b, msg, 1), 32, 1, C.gray); return }
+  const hourNow = new Date().getHours()
+  rows.slice(0, 5).forEach((r, i) => {
+    const y = 13 + i * 10, a = ease((t - i * 0.12) / 0.35)
+    if (a <= 0) return
+    if (i % 2) rect(b, 0, y - 1, b.w, 9, [14, 12, 8])                 // filas alternadas, apenas marcadas
+    let name = shortName(r.name)
+    while (tw(name, 1) > COL.today - 40 && name.length > 4) name = name.slice(0, -1)
+    text(b, name, COL.name, y, 1, mul(AMBER, a))
+    const n = fmt(r.today * ease((t - i * 0.12) / 1.2))
+    text(b, n, COL.today - tw(n, 1), y, 1, mul(C.white, a))
+    const yv = fmt(r.yesterday)
+    text(b, yv, COL.yest - tw(yv, 1), y, 1, mul(C.gray, a))
+    let chg = 'NUEVO', col = AMBER
+    if (r.yesterday) {
+      const p = Math.round((100 * (r.today - r.yesterday)) / r.yesterday)
+      chg = p > 0 ? `▲${p}%` : p < 0 ? `▼${-p}%` : '=0%'; col = p > 0 ? C.green : p < 0 ? C.red : C.gray
+    } else if (!r.today) { chg = '-'; col = C.gray }
+    text(b, chg, COL.chg - tw(chg, 1), y, 1, mul(col, a))
+    // la mini curva: 24 barritas de 3 px (una por hora), la hora en curso más clara
+    const hs = r.hours || [], max = Math.max(1, ...hs)
+    for (let h = 0; h < 24; h++) {
+      const bh = hs[h] ? Math.max(1, Math.round((7 * hs[h]) / max)) : 0
+      const x = COL.spark + 4 + h * 3
+      if (h > hourNow) continue
+      if (!bh) { px(b, x, y + 6, AMBER_DIM); continue }
+      rect(b, x, y + 7 - bh, 2, bh, mul(h === hourNow ? C.green : [40, 150, 100], a))
+    }
+  })
+}
+
 // millones, como en el tablero: «$506 M»
 const millions = (v) => `$${fmt(Math.round(v / 1e6))} M`
 
@@ -162,6 +205,15 @@ export const PANELS = [
       const tx = b.w - 2 - tw(tot + d, 1)
       text(b, 'TOTAL', tx, 57, 1, AMBER); text(b, fmt(today), tx + tw('TOTAL ', 1) + 1, 57, 1, C.white)
       if (d) text(b, d, tx + tw(tot, 1) + 1, 57, 1, p >= 0 ? C.green : C.red)
+    },
+  },
+  {
+    id: 'market', label: 'Tabla de mercado (Bloomberg)', tier: 1,
+    desc: 'Las cinco entidades y los cinco comercios que más venden hoy, como el monitor de un terminal: ventas de hoy, las de ayer a esta hora, la variación y la mini curva de las ventas de hoy por hora (la hora en curso, más clara). Alterna entre entidades y comercios cada 10 segundos.',
+    draw(b, t, data) {
+      const tk = data?.metrics?.tickers || [], lap = Math.floor(t / 10), local = t - lap * 10
+      const kind = lap % 2 ? 'merchant' : 'lender'
+      marketTable(b, local, tk.filter((x) => x.kind === kind), kind === 'lender' ? 'ENTIDADES' : 'COMERCIOS')
     },
   },
   {

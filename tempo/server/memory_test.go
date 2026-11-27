@@ -214,7 +214,7 @@ func TestTickers(t *testing.T) {
 			addi = &m.metrics(now).Tickers[i]
 		}
 	}
-	if addi == nil || addi.Today != 1 || addi.Yesterday != 1 {
+	if addi == nil || addi.Today != 1 || addi.Yesterday != 1 || len(addi.Hours) != 24 || addi.Hours[10] != 1 {
 		t.Fatalf("Addi: %+v", addi)
 	}
 }

@@ -50,9 +50,11 @@ de a uno. ● es un panel hecho con datos reales; ○, uno por hacer, que dice q
 - **Estilo Bloomberg** (Miguel, 2026-11-27: «hacer más paneles con el estilo Bloomberg»): ámbar sobre negro, verde lo
   que sube, rojo lo que baja, cifras que corren. El primero es el **Ticker**: dos cintas, entidades y comercios, con
   las ventas de hoy de cada uno y la variación contra ayer a esta misma hora; abajo, el total. Sale de
-  `metrics.tickers`, que arma el servidor desde la memoria (los 15 primeros de cada clase). Siguen, propuestos: la
-  tabla de mercado, los que más suben y bajan, el gráfico intradía y un índice del día.
-- **Hechos (15 de 47, al 2026-11-27)**:
+  `metrics.tickers`, que arma el servidor desde la memoria (los 15 primeros de cada clase, cada uno con sus ventas de
+  hoy hora por hora en `hours`). El segundo es la **Tabla de mercado**: las 5 entidades y los 5 comercios que más venden
+  hoy, con hoy, ayer a esta hora, la variación y una mini curva por hora; alterna entre los dos cada 10 s. Siguen,
+  propuestos: los que más suben y bajan, el gráfico intradía y un índice del día.
+- **Hechos (16 de 48, al 2026-11-27)**:
   - **Ventas de hoy**: las ventas y su monto de hoy contra ayer a la misma hora. El monto es
     `COALESCE(final_amount, amount, purchase_amount)`, el mismo que midió la #141.
   - **Solicitudes en vivo**: los sapitos con los eventos reales, reproducidos con 2 minutos de retraso, cada uno a la
