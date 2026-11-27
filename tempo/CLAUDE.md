@@ -191,6 +191,9 @@ los momentáneos, como los topes cuando se cumple una meta; así podemos cambiar
   - primera compra en la app (12 s; desde el 2026-11-27 viaja con la línea de tiempo, de los hitos);
   - topes del total de ventas (15 s, con confeti);
   - topes de cada comercio (12 s).
+  - topes de la app (15 s, con confeti; desde el 2026-11-27): cuando el total de compras desde la app llega a 100, 500,
+    1.000, 5.000, 10.000 y después cada 10.000 (`loadAppMilestones`). Medido ese día: 60 compras, así que el primero
+    todavía no llega; el panel dice cuántas van y cuántas faltan para las 100.
 - **Las mezclas van arriba de todo en el sidebar izquierdo** (Miguel, ese día: «no veo el panel que trae todo»: en su
   Cockpit el sidebar derecho estaba cerrado). Al elegir una se abre sola la edición en el sidebar derecho.
 - **Mezcla:** un fondo más los momentos que lo cortan, como la pantalla de verdad. En el sidebar derecho («Mezclas y
@@ -198,7 +201,7 @@ los momentáneos, como los topes cuando se cumple una meta; así podemos cambiar
   uno); «Nueva mezcla» crea otra y se puede borrar.
 - **Dónde se guardan:** en el servidor, `tempo/.data/mixes.json` (`server/mixes.go`, `GET` y `PUT /api/mixes`), no en el
   navegador, porque la pantalla de verdad va a leer las mismas. La que viene de fábrica es **Todo**: fondo Ventas de hoy
-  con cinco momentos.
+  con siete momentos (desde el 2026-11-27 también la primera compra en la app y los topes de la app).
 - **Cómo corre una mezcla** (`buildMix`):
   - corta cuando el reloj del tablero pasa la hora del hito (en vivo o reproduciendo la línea de tiempo);
   - también cuando llega un hito nuevo y reciente: los datos llegan un poco después que el reloj (en vivo, hasta un

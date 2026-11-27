@@ -76,8 +76,14 @@ func loadMilestones(a *app, now time.Time) (int, error) {
 	if err != nil {
 		return len(ms), err
 	}
-	a.mem.setBoard(func(b *Board) { b.Milestones, b.TotalSales, b.MerchantMilestones = ms, total, mms })
-	return len(ms) + len(mms), nil
+	ams, appTotal, err := loadAppMilestones(a)
+	if err != nil {
+		return len(ms) + len(mms), err
+	}
+	a.mem.setBoard(func(b *Board) {
+		b.Milestones, b.TotalSales, b.MerchantMilestones, b.AppMilestones, b.TotalApp = ms, total, mms, ams, appTotal
+	})
+	return len(ms) + len(mms) + len(ams), nil
 }
 
 // hitosAt: los hitos que cortan la pantalla, hasta `at`: las primeras ventas por e-commerce de cada comercio y los
@@ -97,6 +103,11 @@ func hitosAt(b Board, at time.Time) []Event {
 	for _, m := range b.Milestones {
 		if !m.At.After(at) {
 			out = append(out, Event{Type: "milestone", At: m.At, Count: m.N, Text: "Llegamos a " + thousands(m.N) + " ventas", Replay: true})
+		}
+	}
+	for _, m := range b.AppMilestones {
+		if !m.At.After(at) {
+			out = append(out, Event{Type: "app_milestone", At: m.At, Count: m.N, Text: thousands(m.N) + " compras desde la app", Replay: true})
 		}
 	}
 	for _, m := range b.MerchantMilestones {
@@ -154,4 +165,43 @@ func loadMerchantMilestones(a *app) ([]MerchantMilestone, error) {
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].At.Before(out[j].At) })
 	return out, nil
+}
+
+// LOS TOPES DE LA APP (Miguel, 2026-11-27): cuando el total de compras hechas desde la app (los créditos CreditopX que
+// nacieron de canjear el código de la app, `is_app`) llega a 100, 500, 1.000, 5.000, 10.000 y después cada 10.000. El
+// momento es el de la compra que lo alcanzó. Medido ese día: 60 compras, así que el primero todavía no llega.
+func appSteps(total int) []int {
+	out := []int{}
+	for _, n := range []int{100, 500, 1000, 5000, 10000} {
+		if n <= total {
+			out = append(out, n)
+		}
+	}
+	for n := 20000; n <= total; n += 10000 {
+		out = append(out, n)
+	}
+	return out
+}
+
+func loadAppMilestones(a *app) ([]Milestone, int, error) {
+	rows, err := a.rows(fmt.Sprintf(`SELECT COUNT(DISTINCT h.user_request_id) AS n FROM creditop_x_requests_history h %s
+		WHERE h.is_app = 1 AND h.movement_type = 'CREACIÓN'`, notTestRequest))
+	if err != nil || len(rows) == 0 {
+		return nil, 0, err
+	}
+	total := int(toFloat(rows[0]["n"]))
+	out := []Milestone{}
+	for _, n := range appSteps(total) {
+		rs, err := a.rows(fmt.Sprintf(`SELECT MIN(h.created_at) AS first FROM creditop_x_requests_history h %s
+			WHERE h.is_app = 1 AND h.movement_type = 'CREACIÓN' GROUP BY h.user_request_id ORDER BY first LIMIT 1 OFFSET %d`, notTestRequest, n-1))
+		if err != nil {
+			return nil, total, err
+		}
+		if len(rs) > 0 {
+			if t, ok := parseTime(rs[0]["first"], a.zone); ok {
+				out = append(out, Milestone{N: n, At: t})
+			}
+		}
+	}
+	return out, total, nil
 }

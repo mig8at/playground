@@ -140,6 +140,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .mk-first_app { color: color-mix(in oklab, var(--chart-1) 45%, var(--chart-3)) }
 .mk-first_ecommerce { color: var(--chart-3) }
 .mk-record { color: var(--tl-red) }
+.mk-app_milestone { color: color-mix(in oklab, var(--chart-1) 45%, var(--foreground)) }
 .mk-merchant_milestone { color: color-mix(in oklab, var(--chart-2) 50%, var(--foreground)) }
 .mk-milestone { color: var(--foreground) }
 .tl-legend { display: flex; flex-wrap: wrap; gap: 4px 12px }
@@ -150,6 +151,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .tl-kind i.mk-first_app { background: color-mix(in oklab, var(--chart-1) 45%, var(--chart-3)) }
 .tl-kind i.mk-first_ecommerce { background: var(--chart-3) }
 .tl-kind i.mk-record { background: var(--tl-red) }
+.tl-kind i.mk-app_milestone { background: color-mix(in oklab, var(--chart-1) 45%, var(--foreground)) }
 .tl-kind i.mk-merchant_milestone { background: color-mix(in oklab, var(--chart-2) 50%, var(--foreground)) }
 .tl-kind i.mk-milestone { background: var(--foreground) }
 .tl-kind span { color: var(--fg-3) }

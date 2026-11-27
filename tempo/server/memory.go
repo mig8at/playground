@@ -156,6 +156,9 @@ type Board struct {
 	TotalSales int         `json:"totalSales,omitempty"`
 	// MerchantMilestones: los topes de cada comercio (milestones.go)
 	MerchantMilestones []MerchantMilestone `json:"-"`
+	// AppMilestones: los topes de las compras desde la app, y cuántas van (milestones.go)
+	AppMilestones []Milestone `json:"-"`
+	TotalApp      int         `json:"totalApp,omitempty"`
 	// Lo del grupo 2 de paneles (attention.go): lo que pide mirar, la carrera del año y la vida de un comercio o entidad.
 	Attention *Attention `json:"attention,omitempty"`
 	Race      *Race      `json:"race,omitempty"`

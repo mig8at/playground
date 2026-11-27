@@ -20,7 +20,7 @@ export const TIERS = [
 // «Sin fuente». Un panel nuevo se suma a la lista de su tramo; si no está en ninguna, cae en «Sin tramo».
 export const SPANS = [
   { id: 'live', title: 'En vivo', desc: 'Lo que pasa ahora: las solicitudes que entran, las ventas que corren, las alertas y los «primeros».',
-    ids: ['funnel', 'ticker', 'milestones', 'merchant-milestones', 'alert', 'first-disb-lender', 'first-disb-merchant', 'first-ecommerce', 'first-app', 'paid-off', 'idle', 'brand', 'go-live'] },
+    ids: ['funnel', 'ticker', 'milestones', 'merchant-milestones', 'app-milestones', 'alert', 'first-disb-lender', 'first-disb-merchant', 'first-ecommerce', 'first-app', 'paid-off', 'idle', 'brand', 'go-live'] },
   { id: 'day', title: 'Por días', desc: 'Lo de hoy contra ayer a esta hora, y la cartera de hoy.',
     ids: ['today-sales', 'today', 'intraday', 'index', 'market', 'movers', 'biggest-sale', 'avg-ticket', 'top-cities', 'active-today', 'servicing-night', 'due-today', 'arrears-bands', 'uptime'] },
   { id: 'week', title: 'Por semanas', desc: 'Los últimos 7 días.', ids: ['slowing-merchants', 'vouchers-missing'] },
@@ -417,6 +417,21 @@ export const PANELS = [
       const e = data.hitos.find((x) => x.type === 'merchant_milestone')
       if (!e) { head(b, 'TOPES DE CADA COMERCIO', C.hNeg, null, C.gray, t); const msg = 'TODAVIA NINGUNO'; text(b, msg, cx(b, msg, 2), 28, 2, C.bLav); return }
       merchantCheer(b, t, data, e)
+    },
+  },
+  {
+    id: 'app-milestones', label: 'Topes de la app', tier: 1,
+    desc: 'El último tope de compras hechas desde la app (100, 500, 1.000, 5.000, 10.000 y después cada 10.000), con el día; si todavía no llega ninguno, cuántas van y cuántas faltan para el primero.',
+    draw(b, t, data) {
+      if (!data?.hitos) return pfLoading(b, data)
+      const e = data.hitos.find((x) => x.type === 'app_milestone')
+      if (e) return appCheer(b, t, data, e)
+      const total = data?.board?.totalApp || 0
+      head(b, 'TOPES DE LA APP', C.hNeg, null, C.gray, t)
+      const s = `${fmt(total)} COMPRAS EN LA APP`
+      text(b, s, cx(b, s, 2), 22, 2, WHITE)
+      const f = `FALTAN ${fmt(100 - total)} PARA LAS 100`
+      if (total < 100) text(b, f, cx(b, f, 1), 46, 1, mul(C.bLav, ease((t - 0.8) / 0.5)))
     },
   },
   {
@@ -1280,6 +1295,19 @@ function merchantCheer(b, t, data, e) {
   text(b, when, cx(b, when, 1), 55, 1, mul(C.bLav, ease((t - 1.6) / 0.5)))
 }
 
+// LOS TOPES DE LA APP (Miguel, 2026-11-27): confeti, a cuántas compras desde la app se llegó y cuándo.
+function appCheer(b, t, data, e) {
+  confetti(b, t, 50)
+  typed(b, 'FELICITACIONES, EQUIPO!', cx(b, 'FELICITACIONES, EQUIPO!', 1), 4, 1, C.bLav, t, 0, 30)
+  const n = fmt(Math.round(e.count * ease((t - 0.4) / 1.4))), unit = 'COMPRAS EN LA APP'
+  const w = tw(fmt(e.count), 3) + 8 + tw(unit, 1), x = (b.w - w) >> 1
+  text(b, n, x, 18, 3, C.bG)
+  text(b, unit, x + tw(fmt(e.count), 3) + 8, 32, 1, mul(WHITE, ease((t - 1) / 0.5)))
+  const d = new Date(e.at), ref = dateOf(data)
+  const when = d.toDateString() === ref.toDateString() ? `HOY A LAS ${hhmm(d.getTime())}` : `EL ${d.getDate()} ${MON(d)} ${d.getFullYear()}`
+  text(b, when, cx(b, when, 1), 52, 1, mul(C.bLav, ease((t - 1.6) / 0.5)))
+}
+
 // FONDOS Y MOMENTOS (Miguel, 2026-11-27: «debe haber dos cosas: fondos de pantalla que no cambian, como las solicitudes
 // en vivo o el reloj, y los momentáneos, como los topes cuando se cumple una meta; así podemos cambiar los fijos y
 // agregarles los momentáneos»).
@@ -1302,6 +1330,7 @@ const MOMENT_DEFS = {
   'first-app': { type: 'first_app', seconds: 12, cut: (b, t, data, e) => appFirst(b, t, data, e) },
   'milestones': { type: 'milestone', seconds: 15, cut: (b, t, data, e) => milestoneCheer(b, t, data, e) },
   'merchant-milestones': { type: 'merchant_milestone', seconds: 12, cut: (b, t, data, e) => merchantCheer(b, t, data, e) },
+  'app-milestones': { type: 'app_milestone', seconds: 15, cut: (b, t, data, e) => appCheer(b, t, data, e) },
 }
 for (const p of PANELS) if (MOMENT_DEFS[p.id]) p.moment = MOMENT_DEFS[p.id]
 // la primera compra en la app, suelta: la última hasta ese momento (de los hitos, así viaja con la línea de tiempo)
