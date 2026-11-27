@@ -103,6 +103,17 @@ televisor, con profundidad. Por ahora sin datos de CreditOp: un diseño de prueb
   - **Atardecer**: la paleta de la primera referencia. Tiene cielo petróleo, sol en seis anillos del vino al naranja,
     nubes petróleo, menta y crema, y diez colinas onduladas en rojos, naranjas y petróleo. Dos de ellas son
     esponjosas (`puffs`: bolitas grandes sobre el piso).
+- **Las formas las mejoró Gemini** (Miguel, 2026-11-26: «usá AI Studio para las mejoras visuales»). Se le pasó
+  `shapes.js`, `designs.js` y las reglas del motor con `bin/aistudio --file … --thinking high`. Devolvió el módulo
+  entero, con las firmas de antes, más ~30 formas nuevas:
+  - cada pieza en tres hojas: la base, su lado en sombra (`*Shade`, +0,05) y su lado con luz (`*Highlight`, +0,1);
+  - rocas, piedritas, cipreses con vena, arbustos, cordillera lejana y nieve con sombra;
+  - nubes con su sombra debajo y nube larga;
+  - rayos ondulados y en dos coronas, y sol festoneado;
+  - luna creciente, luna llena con cráteres y estrellas de 4 y 5 puntas.
+
+  Antes de usarlo se extruyeron las 47 funciones sin ventana: ninguna dio una forma vacía ni con NaN. Para volver a
+  pedirle, armá el contexto igual: el código, las reglas (unidades, capas, luz de frente, determinista) y qué mejorar.
 - **Lo siguiente que pidió Miguel**: el paso de la mañana a la noche.
 
 ## El estanque, en modo prueba (`src/Pond.vue`, ruta `#/pond`)
