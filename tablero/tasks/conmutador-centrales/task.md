@@ -36,6 +36,11 @@ ramas: legacy-backend:conmutador-centrales
   Depende de: infraestructura — el cambio en el gateway.
 - [x] Llevar la rama a qa y migrar: mergeada y desplegada el 2026-11-27, migración corrida en qa con `--path`; la cascada sigue igual (solicitud 505349 llega al listado con Finandina).
 - [x] Encender `RISK_CENTRAL_OVERRIDES_SCOPE=qa` en el servicio de qa: clave agregada al secreto del servicio y redesplegado (tarea `:259`) el 2026-11-27; Loki de qa mostró «Risk central override applied» con la solicitud 505350.
+- [x] Publicar el PR a `qa` de `conmutador-centrales-real-host` (`<CENTRAL>_REAL_HOST`): [#2144](https://github.com/Creditop-SAS/legacy-backend/pull/2144), abierto el 2026-11-27 tras Goldfish (5 para atender, corregidos).
+- [ ] Poner en el secreto de qa `AGILDATA_REAL_HOST` y `MAREIGUA_REAL_HOST` con el host de cada proveedor y redesplegar; termina con un `real` de Ágil Data y de Mareigua en qa que la Cascada muestre contestado por el proveedor.
+  Depende de: Miguel — el host real de Ágil Data (no está en ningún .env local) y confirmar que su usuario, clave y certificado en qa son los del proveedor.
+- [ ] Experian real en qa: además de `EXPERIAN_REAL_HOST`, una cuenta REST (OAuth) de prueba; la de Finandina es del HC2 SOAP.
+  Depende de: Finandina / Experian — credenciales REST de prueba.
 - [ ] Al taguear a producción: migración a mano (Oscar o Laura) y `bin/sentinel deploy legacy-backend` sobre ese despliegue.
 - [x] Llevar el conmutador a Probeta: en local la bolita pasa por responde, sin información, falla y real (real sólo con cédula permitida); probado con la solicitud 468466. En qa se suma solo cuando el servicio tenga la variable y haya token de staff.
 - [x] Publicar el PR a `qa` de la rama `conmutador-centrales-real` (`real` para cualquier cédula, sin `RISK_CENTRAL_OVERRIDES_REAL_DOCUMENTS`), con la descripción de `artifacts/pr-legacy-conmutador-real.md`: [#2143](https://github.com/Creditop-SAS/legacy-backend/pull/2143), abierto el 2026-11-27 tras Goldfish (3 para atender, corregidos).
