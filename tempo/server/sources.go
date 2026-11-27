@@ -60,12 +60,10 @@ func sources() []*Source {
 		{ID: "requests", Title: "Solicitudes y ventas", Every: time.Minute, run: loadRequests},
 		{ID: "tops", Title: "Tops del año", Every: 10 * time.Minute, run: loadTops},
 		{ID: "history", Title: "La historia, mes a mes", Every: 6 * time.Hour, run: loadHistory},
-		{ID: "weather", Title: "El clima de Bogotá (Open-Meteo)", Every: 30 * time.Minute, run: loadWeather},
 		{ID: "pace", Title: "El ritmo de los últimos 60 días", Every: time.Hour, run: loadPace},
 		{ID: "attention", Title: "Lo que pide mirar (sin uso, sin venta, que frenan, el trimestre)", Every: 10 * time.Minute, run: loadAttention},
 		{ID: "portfolio", Title: "La cartera CreditopX (mora, recaudo, la noche, vouchers)", Every: 10 * time.Minute, run: loadPortfolio},
 		{ID: "firsts", Title: "La primera venta de cada entidad y comercio", Every: time.Hour, run: loadFirsts},
-		{ID: "sentinel", Title: "Lo que Sentinel marca ahora (bin/sentinel)", Every: time.Minute, run: loadSentinel},
 		{ID: "app-sales", Title: "Las compras desde la app", Every: 10 * time.Minute, run: loadAppSales},
 		{ID: "lives", Title: "Comercios y entidades en el tiempo (la carrera, mes a mes)", Every: 6 * time.Hour, run: loadLives},
 	}
@@ -323,6 +321,8 @@ type Weather struct {
 
 const weatherURL = "https://api.open-meteo.com/v1/forecast?latitude=4.711&longitude=-74.0721&current=temperature_2m,weather_code&timezone=America%2FBogota"
 
+// loadWeather ya no es una fuente (el clima viene de fuera de la base: «Hora y clima» quedó pendiente, 2026-11-27);
+// se deja para cuando se retome.
 func loadWeather(a *app, now time.Time) (int, error) {
 	res, err := (&http.Client{Timeout: 10 * time.Second}).Get(weatherURL)
 	if err != nil {

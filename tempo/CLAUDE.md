@@ -48,10 +48,18 @@ como texto armado en Go, en Bogotá.
 
 El tablero de la versión 3 del artifact de la tarea #141: **12 paneles P4 (6 × 2), 384 × 64 LEDs, 1,54 m × 26 cm**, con sus
 costuras. El sidebar agrupa los paneles **por el tramo de tiempo del que hablan** (Miguel, 2026-11-27): En vivo · Por
-días · Por semanas · Por meses · Por trimestre · Por año, y al final **Sin fuente**, los que no tienen de dónde sacar el
-dato (cada uno dice qué le falta). Los tramos y su orden son `SPANS`, en `src/led/panels.js`. Un panel nuevo se suma a
-la lista de su tramo; si no está en ninguna, aparece en «Sin tramo». Antes se agrupaban por qué tan fáciles eran de
-alimentar (`tier` 1 a 4, que sigue en cada panel). ● es un panel hecho con datos reales; ○, uno por hacer.
+días · Por semanas · Por meses · Por trimestre · Por año. Los tramos y su orden son `SPANS`, en `src/led/panels.js`; un
+panel nuevo se suma a la lista de su tramo (si no está en ninguna, aparece en «Sin tramo»).
+
+**Al final, «Pendientes»** (Miguel, ese día: «lo que no podamos obtener de la base de datos»):
+- lo que no tiene fuente (cada uno dice qué le falta en `need`);
+- lo que depende de algo fuera de la base, marcado con `external` (el motivo se ve en el panel):
+  - la meta cargada a mano: Desembolsos y meta, Meta cumplida, Proyección del cierre;
+  - el clima de Open-Meteo: Hora y clima;
+- la **alerta de Sentinel**: leer otra herramienta acoplaba las dos, así que su fuente se sacó de Tempo.
+
+La fuente del clima tampoco corre (`loadWeather` queda en el código para retomarla). ● es un panel con datos de la base;
+○, uno pendiente.
 
 - El motor (fuente 5×7, búfer y piezas de dibujo) es `src/led/engine.js`, copiado sin cambios del artifact (v62). Los
   paneles, con su `draw(b, t, data)` y lo que les falta, están en `src/led/panels.js`. El tablero es `src/LedBoard.vue`.
@@ -81,7 +89,7 @@ alimentar (`tier` 1 a 4, que sigue en cada panel). ● es un panel hecho con dat
   de la fuente «El ritmo de los últimos 28 días» (cada hora, ~1.400 filas en ~1,6 s), que la memoria guarda pero no
   manda a la interfaz. La curva del día arranca cuando «lo normal» pasa de 3 ventas: antes, una sola venta lo movía 50
   puntos. De madrugada, sin base, el panel dice «TODAVÍA SIN BASE».
-- **Hechos (41 de 51, al 2026-11-27)**:
+- **Con datos de la base: 36 de 51** (al 2026-11-27, después de pasar a «Pendientes» lo externo). Lo hecho, en orden:
   - **Ventas de hoy**: las ventas y su monto de hoy contra ayer a la misma hora. El monto es
     `COALESCE(final_amount, amount, purchase_amount)`, el mismo que midió la #141.
   - **Solicitudes en vivo**: los sapitos con los eventos reales, reproducidos con 2 minutos de retraso, cada uno a la
@@ -143,7 +151,8 @@ alimentar (`tier` 1 a 4, que sigue en cada panel). ● es un panel hecho con dat
     - Medido al cargarla: 9.760 créditos por $17.699 M, 2.642 en mora y 16,1 % del saldo con +30 días; el 16-nov
       vencían 3.268 cuotas y 976 pagaron a tiempo; recaudo de noviembre $1.384 M (+6 %); 306 a paz y salvo.
   - **El grupo 4** (2026-11-27, `server/group4.go`): de nueve, dos tienen fuente.
-    - **Alerta de Sentinel** (antes «Alerta crítica»): lo que Sentinel marca ahora como «Pide atención» en la
+    - **Alerta de Sentinel** (antes «Alerta crítica»; **pendiente desde ese mismo día**: acoplaba Tempo a Sentinel y su
+      fuente se sacó): leía lo que Sentinel marcaba como «Pide atención» en la
       originación. Lo lee de `bin/sentinel now --json` cada minuto (~0,6 s, lo que Sentinel guardó). Sin alertas, «TODO
       EN ORDEN» y cuántas señales vigila; con alertas, parpadea en rojo y las pasa de a una con su porqué.
     - **Primera compra en la app**: los créditos CreditopX que nacieron de canjear el código de la app (`is_app` en la

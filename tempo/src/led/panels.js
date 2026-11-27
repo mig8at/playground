@@ -14,6 +14,8 @@ export const TIERS = [
 ]
 
 // EL SIDEBAR, POR TRAMO DE TIEMPO (Miguel, 2026-11-27): de qué tramo habla cada panel, de lo inmediato a lo largo.
+// Al final, «Pendientes»: los que no tienen fuente y los que dependen de algo que no está en la base (`external`: la
+// meta cargada a mano, el clima; decisión de Miguel ese mismo día: «lo que no podamos obtener de la base de datos»).
 // Cada lista va en el orden en que se muestra. Un panel sin `draw` (sin fuente) no va en su tramo: va al final, en
 // «Sin fuente». Un panel nuevo se suma a la lista de su tramo; si no está en ninguna, cae en «Sin tramo».
 export const SPANS = [
@@ -495,7 +497,7 @@ export const PANELS = [
     },
   },
   {
-    id: 'disbursed', label: 'Desembolsos y meta', tier: 1, goal: true,
+    id: 'disbursed', external: 'necesita la meta del mes, que hoy se carga a mano: no está en la base', label: 'Desembolsos y meta', tier: 1, goal: true,
     desc: 'Los créditos desembolsados en el mes contra la meta de ventas del mes, que se carga a mano en Tempo.',
     draw(b, t, data) {
       const goal = data?.goal?.sales, title = `DESEMBOLSOS · ${MON(dateOf(data))}`
@@ -509,7 +511,7 @@ export const PANELS = [
     },
   },
   {
-    id: 'idle', label: 'Hora y clima', tier: 1, live: true,
+    id: 'idle', external: 'el clima viene de Open-Meteo, fuera de la base', label: 'Hora y clima', tier: 1, live: true,
     desc: 'Cuando no hay nada más que mostrar: la hora y el clima de Bogotá (Open-Meteo, cada 30 minutos).',
     draw(b, t, data) {
       const now = dateOf(data), w = data?.board?.weather
@@ -583,7 +585,7 @@ export const PANELS = [
     },
   },
   {
-    id: 'goal', label: 'Meta cumplida', tier: 2, goal: true,
+    id: 'goal', external: 'necesita la meta del mes, que hoy se carga a mano: no está en la base', label: 'Meta cumplida', tier: 2, goal: true,
     desc: 'Cuando las ventas del mes llegan a la meta, se celebra. Mientras no, dice cuántas faltan.',
     draw(b, t, data) {
       const goal = data?.goal?.sales
@@ -604,7 +606,7 @@ export const PANELS = [
     },
   },
   {
-    id: 'projection', label: 'Proyección del cierre', tier: 2, goal: true,
+    id: 'projection', external: 'necesita la meta de monto del mes, que hoy se carga a mano: no está en la base', label: 'Proyección del cierre', tier: 2, goal: true,
     desc: 'El monto desembolsado del mes contra la meta de monto, y en qué porcentaje cerraríamos a este ritmo. La raya blanca marca dónde deberíamos ir hoy.',
     draw(b, t, data) {
       const meta = data?.goal?.amount, title = `META · ${MON(dateOf(data))}`
@@ -1082,32 +1084,7 @@ export const PANELS = [
   },
 
   // ── 4 · otra fuente ──
-  {
-    id: 'alert', label: 'Alerta de Sentinel', tier: 4, live: true,
-    desc: 'Lo que Sentinel marca ahora como «Pide atención» en la originación (entidades, comercios, servicios, el embudo): con alertas, parpadea en rojo y las pasa de a una con su porqué; sin alertas, dice cuántas señales vigila y que todo está en orden. Lee lo que Sentinel guardó (`bin/sentinel now`), cada minuto. Es la originación, no el uptime de la API.',
-    draw(b, t, data) {
-      const w = data?.board?.watch
-      if (!w) return pfLoading(b, data)
-      const al = [...(w.attention || [])]
-      if (!al.length) {
-        head(b, 'SENTINEL · LA ORIGINACION', C.hNeg, w.freshness ? w.freshness.toUpperCase() : null, C.gray, t)
-        if (t > 0.2) art(b, ICONS.check, 4, 20, 2, { g: [20, 160, 100], w: C.white })
-        text(b, 'TODO EN ORDEN', 34, 18, 3, C.green)
-        text(b, `${w.following} SEÑALES VIGILADAS${w.known?.length ? ` · ${w.known.length} CONOCIDAS` : ''}`, 34, 46, 1, mul(C.gray, ease((t - 0.8) / 0.5)))
-        return
-      }
-      const per = 6, i = Math.floor(t / per) % al.length, s = al[i], on = (t * 2 | 0) % 2 === 0
-      if (on) { rect(b, 0, 0, b.w, 1, C.red); rect(b, 0, b.h - 1, b.w, 1, C.red); rect(b, 0, 0, 1, b.h, C.red); rect(b, b.w - 1, 0, 1, b.h, C.red) }
-      art(b, ICONS.siren, 6, 6, 2, { y: C.yellow, r: C.red, w: C.white, k: [60, 60, 70] })
-      text(b, 'ATENCION', 40, 6, 1, C.red)
-      if (al.length > 1) { const n = `${i + 1} DE ${al.length}`; text(b, n, rx(b, n, 1), 6, 1, C.gray) }
-      text(b, fitName(b, s.name).name.slice(0, 22), 40, 18, 2, C.white)
-      const why = (s.why || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-      const words = why.split(' '), lines = ['']
-      for (const wd of words) { if (tw(lines[lines.length - 1] + ' ' + wd, 1) > b.w - 44 && lines.length < 3) lines.push(wd); else lines[lines.length - 1] = (lines[lines.length - 1] + ' ' + wd).trim() }
-      lines.slice(0, 3).forEach((l, k) => text(b, l, 40, 36 + k * 9, 1, mul(C.yellow, ease((t % per - 0.4 - k * 0.2) / 0.4))))
-    },
-  },
+  { id: 'alert', label: 'Alerta de Sentinel', tier: 4, need: 'Pendiente (decisión de Miguel, 2026-11-27): sale de otra herramienta, Sentinel, y leerla acá acoplaba las dos. Se retoma cuando la alerta tenga su propia fuente.' },
   { id: 'uptime', label: 'Uptime', tier: 4, need: 'Un monitoreo que mida si la plataforma estuvo arriba. Sentinel vigila la originación, no el uptime, y sólo guarda los episodios abiertos, no el historial de 30 días.' },
   { id: 'projects', label: 'Proyectos', tier: 4, need: 'Decidir qué proyectos mostrar: en Jira hoy hay una sola épica en curso (CORE-1, Credifamilia), así que «las integraciones en curso» no se pueden sacar solas de las épicas.' },
   { id: 'app-downloads', label: 'Descargas de la app', tier: 4, need: 'Las descargas de las tiendas (App Store Connect, Google Play Console): no hay conector a ninguna.' },

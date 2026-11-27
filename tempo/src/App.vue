@@ -26,13 +26,16 @@ const panel = computed(() => PANELS.find((p) => p.id === panelId.value) || PANEL
 // El sidebar, por tramo de tiempo (de lo inmediato a lo largo); al final, los que no tienen fuente.
 const panelTiers = computed(() => {
   const byId = Object.fromEntries(PANELS.map((p) => [p.id, p])), placed = new Set(SPANS.flatMap((s) => s.ids))
-  const groups = SPANS.map((s) => ({ id: s.id, title: s.title, desc: s.desc, panels: s.ids.map((id) => byId[id]).filter((p) => p?.draw) }))
-  const loose = PANELS.filter((p) => p.draw && !placed.has(p.id))
+  const ready = (p) => p?.draw && !p.external // los que dependen de algo fuera de la base van a «Pendientes»
+  const groups = SPANS.map((s) => ({ id: s.id, title: s.title, desc: s.desc, panels: s.ids.map((id) => byId[id]).filter(ready) }))
+  const loose = PANELS.filter((p) => ready(p) && !placed.has(p.id))
   if (loose.length) groups.push({ id: 'loose', title: 'Sin tramo', desc: 'Paneles que todavía no están en ningún tramo (SPANS, en led/panels.js).', panels: loose })
-  groups.push({ id: 'pending', title: 'Sin fuente', desc: 'Paneles por hacer: cada uno dice qué dato le falta.', panels: PANELS.filter((p) => !p.draw) })
+  // al final, lo pendiente (Miguel, 2026-11-27): lo que no sale de la base de datos (la meta cargada a mano, el clima, las
+  // celebraciones, las tiendas de apps), lo que leía de otra herramienta (Sentinel) y lo que todavía no tiene fuente
+  groups.push({ id: 'pending', title: 'Pendientes', desc: 'Lo que no sale de la base de datos o todavía no tiene fuente: cada uno dice qué le falta.', panels: PANELS.filter((p) => !ready(p)) })
   return groups.filter((g) => g.panels.length)
 })
-const panelsDone = PANELS.filter((p) => p.draw).length
+const panelsDone = PANELS.filter((p) => p.draw && !p.external).length
 const goalForm = ref({ sales: null, amount: null })
 const goalNote = ref('')
 const monthLabel = new Date().toLocaleDateString('es-CO', { month: 'long', year: 'numeric' })
@@ -384,7 +387,7 @@ onBeforeUnmount(() => {
       <div class="region-body">
         <section v-for="tier in panelTiers" :key="tier.id" class="tier">
           <div class="tier-title" :title="tier.desc">{{ tier.title }} <span class="tier-count">{{ tier.panels.length }}</span></div>
-          <button v-for="p in tier.panels" :key="p.id" type="button" class="row panel-row" :class="{ on: view === 'panels' && panelId === p.id, done: p.draw }" :title="p.draw ? p.desc : p.need" @click="choosePanel(p.id)">
+          <button v-for="p in tier.panels" :key="p.id" type="button" class="row panel-row" :class="{ on: view === 'panels' && panelId === p.id, done: p.draw && !p.external }" :title="p.external ? 'Pendiente: ' + p.external : p.draw ? p.desc : p.need" @click="choosePanel(p.id)">
             <i class="panel-dot" aria-hidden="true"></i><span>{{ p.label }}</span>
           </button>
         </section>
@@ -459,7 +462,8 @@ onBeforeUnmount(() => {
           <p v-if="!live && past?.metrics?.monthPartial" class="hint">Ese momento es del mes pasado: las cifras del mes muestran el mes en curso.</p>
         </div>
         <div class="panel-info">
-          <h2>{{ panel.label }} <span class="badge badge-xs" :class="panel.draw ? 'badge-secondary' : 'badge-outline'">{{ panel.draw ? 'con datos reales' : 'por hacer' }}</span></h2>
+          <h2>{{ panel.label }} <span class="badge badge-xs" :class="panel.draw && !panel.external ? 'badge-secondary' : 'badge-outline'">{{ panel.draw && !panel.external ? 'con datos reales' : 'pendiente' }}</span></h2>
+          <p v-if="panel.external"><b>Pendiente:</b> {{ panel.external }}.</p>
           <p v-if="panel.draw">{{ panel.desc }}</p>
           <p v-else><b>Qué le falta:</b> {{ panel.need }}</p>
           <form v-if="panel.goal" class="goal-form" @submit.prevent="saveGoal">
