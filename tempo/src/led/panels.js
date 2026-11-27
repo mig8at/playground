@@ -19,6 +19,8 @@ const DELAY = 120e3
 const at = (e) => new Date(e.at).getTime()
 // LA HORA DEL PANEL: la de ahora o, si se volvió atrás en la línea de tiempo, la del momento elegido. Todo panel que
 // mire el reloj lo mira acá, nunca con `new Date()` suelto.
+// Un panel con `live: true` no tiene línea de tiempo: muestra algo que su fuente sólo da como está ahora (los tops del
+// año, la historia mes a mes, el clima) o que no depende del tiempo (la marca). Con él, la barra queda desactivada.
 const nowOf = (data) => (data?.clock ? data.clock() : Date.now())
 const dateOf = (data) => new Date(nowOf(data))
 
@@ -485,7 +487,7 @@ export const PANELS = [
     },
   },
   {
-    id: 'idle', label: 'Hora y clima', tier: 1,
+    id: 'idle', label: 'Hora y clima', tier: 1, live: true,
     desc: 'Cuando no hay nada más que mostrar: la hora y el clima de Bogotá (Open-Meteo, cada 30 minutos).',
     draw(b, t, data) {
       const now = dateOf(data), w = data?.board?.weather
@@ -501,7 +503,7 @@ export const PANELS = [
     },
   },
   {
-    id: 'brand', label: 'Marca', tier: 1, desc: 'El eslogan de la marca, entre un mensaje y otro. No pide datos.',
+    id: 'brand', label: 'Marca', tier: 1, live: true, desc: 'El eslogan de la marca, entre un mensaje y otro. No pide datos.',
     draw(b, t) {
       const k = 4, w = 'CREDITOP', x = cx(b, w, k), y = 9, ww = tw(w, k)
       const shown = Math.round(ease(t / 1.1) * (ww + 2))          // aparece de izquierda a derecha
@@ -515,15 +517,15 @@ export const PANELS = [
 
   // ── 2 · con una consulta más ──
   {
-    id: 'ranking', label: 'Top de entidades', tier: 2, desc: 'Las entidades con más ventas en lo que va del año. Se lee cada 10 minutos.',
+    id: 'ranking', label: 'Top de entidades', tier: 2, live: true, desc: 'Las entidades con más ventas en lo que va del año. Se lee cada 10 minutos.',
     draw: (b, t, data) => topYear(b, t, `TOP ENTIDADES · ${data?.board?.year || ''}`, data?.board?.topLenders),
   },
   {
-    id: 'top-merchants', label: 'Top de comercios', tier: 2, desc: 'Los comercios con más ventas en lo que va del año. Se lee cada 10 minutos.',
+    id: 'top-merchants', label: 'Top de comercios', tier: 2, live: true, desc: 'Los comercios con más ventas en lo que va del año. Se lee cada 10 minutos.',
     draw: (b, t, data) => topYear(b, t, `TOP COMERCIOS · ${data?.board?.year || ''}`, data?.board?.topMerchants),
   },
   {
-    id: 'record', label: 'Récord', tier: 2,
+    id: 'record', label: 'Récord', tier: 2, live: true,
     desc: 'El mes cerrado con más solicitudes de la historia. Si es el mes pasado, se celebra como récord; si no, dice cuál fue. Un récord se mide sobre un período cerrado, para que valga todo el día.',
     draw(b, t, data) {
       const closed = (data?.board?.months || []).filter((m) => m.month < thisMonth(data))
@@ -589,7 +591,7 @@ export const PANELS = [
     },
   },
   {
-    id: 'growth', label: 'Crecimiento por mes', tier: 2,
+    id: 'growth', label: 'Crecimiento por mes', tier: 2, live: true,
     desc: 'Las ventas de toda la compañía mes a mes desde el primer desembolso, y cuánto creció cada año: el año pasado entero contra el anterior y este año contra los mismos meses del pasado. El mes en curso va en blanco y el mes récord en verde.',
     draw(b, t, data) {
       const ms = (data?.board?.months || []).filter((m) => m.sales > 0)

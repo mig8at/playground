@@ -120,3 +120,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .tl-day::before { content: ""; position: absolute; left: 50%; top: -6px; width: 1px; height: 5px; background: var(--border) }
 .tl-day:first-child { transform: none }
 .tl-day:first-child::before { left: 0 }
+/* un panel sin línea de tiempo: la barra queda a la vista, apagada */
+.timeline.is-off .tl-controls, .timeline.is-off .tl-track { opacity: 0.35; filter: grayscale(1) }
+.timeline.is-off .tl-live .tl-dot { animation: none }
+.tl-off-note { margin: 0 }

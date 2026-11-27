@@ -122,8 +122,12 @@ watch(playing, (on) => {
     if (t - lastFetch > (speed.value === 1 ? 5000 : 500)) { lastFetch = t; loadPast() }
   }, 100)
 })
+// Los paneles sin línea de tiempo (`live: true`, y los que están por hacer) muestran sólo lo de ahora: la barra se
+// desactiva y, si estaba en el pasado, vuelve al vivo.
+const noTimeline = computed(() => !panel.value.draw || !!panel.value.live)
+watch(noTimeline, (off) => { if (off) goLive() })
 const boardData = computed(() => {
-  if (!live.value && past.value) return { ...past.value, clock: () => asOf.value }
+  if (!noTimeline.value && !live.value && past.value) return { ...past.value, clock: () => asOf.value }
   return data.value ? { ...data.value, events: events.value } : null
 })
 const memOpen = ref(readSize('tempo.mem-open', 0) === 1)
@@ -366,8 +370,8 @@ onBeforeUnmount(() => {
       <div v-else-if="view === 'paper'" class="region-body"><PaperView /></div>
       <div v-else-if="view === 'panels'" class="region-body panel-view">
         <LedBoard :panel="panel" :data="boardData" />
-        <div class="timeline" :class="{ 'is-live': live }">
-          <div class="tl-controls">
+        <div class="timeline" :class="{ 'is-live': live, 'is-off': noTimeline }">
+          <div class="tl-controls" :inert="noTimeline">
             <button type="button" class="btn btn-ghost btn-xs" title="10 minutos atrás" @click="jump(-10)">−10 min</button>
             <button type="button" class="btn btn-sm tl-play" :aria-pressed="playing" :title="playing ? 'Pausar' : 'Reproducir'" @click="togglePlay">{{ playing ? '❚❚' : '▶' }}</button>
             <button type="button" class="btn btn-ghost btn-xs" title="10 minutos adelante" :disabled="live" @click="jump(10)">+10 min</button>
@@ -379,7 +383,7 @@ onBeforeUnmount(() => {
             <span class="tl-when">{{ tlLabel }} <span v-if="behind" class="tl-behind">{{ behind }}</span></span>
             <button type="button" class="tl-live" :disabled="live" :title="live ? 'Estás viendo lo de ahora' : 'Volver al vivo'" @click="goLive"><span class="tl-dot"></span>EN VIVO</button>
           </div>
-          <div class="tl-track">
+          <div class="tl-track" :inert="noTimeline">
             <svg v-if="actPaths" class="tl-activity" :viewBox="`0 0 1000 ${H_ACT}`" preserveAspectRatio="none" aria-hidden="true">
               <defs><clipPath id="tl-played"><rect x="0" y="0" :width="playedW" :height="H_ACT" /></clipPath></defs>
               <path class="act-req" :d="actPaths.requests" />
@@ -394,6 +398,7 @@ onBeforeUnmount(() => {
               <span v-for="d in tlDays" :key="d.at" class="tl-day" :style="{ left: tlPct(d.at) }">{{ d.label }}</span>
             </div>
           </div>
+          <p v-if="noTimeline" class="hint tl-off-note">Este panel no tiene línea de tiempo: su dato sólo existe como está ahora.</p>
           <p v-if="!live && past?.metrics?.monthPartial" class="hint">Ese momento es del mes pasado: las cifras del mes muestran el mes en curso.</p>
         </div>
         <div class="panel-info">

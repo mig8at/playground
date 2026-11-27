@@ -105,6 +105,9 @@ Pedido de Miguel: «como en los directos de YouTube». Debajo del tablero hay un
   eventos y primeras ventas, hasta ese momento). **Lo del mes** viene de su fuente tal como está ahora: se le resta lo
   que entró y se vendió después del momento elegido; si el momento es del mes anterior, no se puede y el estado lo marca
   (`metrics.monthPartial`). Los tops del año, la historia mes a mes y el clima no viajan: muestran lo de ahora.
+- **Los paneles sin línea de tiempo** (Miguel, ese día): los que llevan `live: true` en `panels.js` (Top de entidades y de
+  comercios, Récord, Crecimiento por mes, Hora y clima, Marca) y los que están por hacer. Con ellos la barra queda
+  apagada, con una nota, y si estaba en el pasado vuelve al vivo. Un panel nuevo cuya fuente no viaja lleva `live: true`.
 - **La actividad de fondo** (Miguel, ese día: «como YouTube, donde más se vio»): detrás de la barra, dos áreas
   suavizadas con las solicitudes que entraron y las ventas de cada media hora (`GET /api/activity?step=30`, de la
   memoria; se pide cada 5 min). Lo ya recorrido va en color (rojo en vivo, el de la marca en el pasado) y lo que sigue en
