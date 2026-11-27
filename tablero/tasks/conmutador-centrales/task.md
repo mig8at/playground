@@ -31,7 +31,10 @@ ramas: legacy-backend:conmutador-centrales
   2026-11-27).
 - [x] Recorrer en local el onboarding entero con Ágil Data «sin información» y Mareigua en `fail` — solicitud 468464:
   Mareigua no guardó fila, el onboarding pasó a TusDatos y llegó al listado (estado 9); bloque del 2026-11-27.
-- [ ] Pasar la rama por Goldfish (`make goldfish-check`) antes de armar el PR; termina sin bloqueos.
+- [x] Pasar la rama por Goldfish (`make goldfish-check`) antes de armar el PR — 4 para atender: el `fail`-safe sin la
+  tabla (arreglado, a4e61045d) y tres de la descripción (corregida en `artifacts/pr-legacy-conmutador-centrales.md`).
+- [ ] Publicar el PR a `qa` con esa descripción; termina con el PR abierto.
+  Depende de: Miguel — permiso para pushear la rama y abrir el PR.
 - [ ] Agregar las tres rutas al gateway de la API (`open-api.yaml`, repo infrastructure): sin eso, desde fuera del
   backend no se llega a ellas en qa.
   Depende de: infraestructura — el cambio en el gateway.
