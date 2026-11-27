@@ -98,6 +98,11 @@ televisor, con profundidad. Por ahora sin datos de CreditOp: un diseño de prueb
 - **Lo que va encima de una colina se APOYA en ella** (Miguel, 2026-11-26: «pareciera que estuvieran flotando»). `hillY`
   da la altura del borde de una colina en una x, con la misma cuenta con que se dibuja. Cada árbol se pone ahí, hundido
   0,18. A una altura fija flotaba donde la colina bajaba. Las flores llevan tallo, que nace detrás del pasto.
+- **Dos diseños** (Miguel eligió «más capas de profundidad» y «la paleta de las referencias», 2026-11-26):
+  - **Valle**: verdes, montañas con nieve y bosque. Ahora suma una colina lejana con su bosquecito y matorrales al frente.
+  - **Atardecer**: la paleta de la primera referencia. Tiene cielo petróleo, sol en seis anillos del vino al naranja,
+    nubes petróleo, menta y crema, y diez colinas onduladas en rojos, naranjas y petróleo. Dos de ellas son
+    esponjosas (`puffs`: bolitas grandes sobre el piso).
 - **Lo siguiente que pidió Miguel**: el paso de la mañana a la noche.
 
 ## El estanque, en modo prueba (`src/Pond.vue`, ruta `#/pond`)

@@ -219,3 +219,16 @@ export function petals({ x, y, r }) {
     return s
   })
 }
+
+// COLINAS ESPONJOSAS: bolitas grandes una al lado de la otra sobre el piso, como las del borde de la primera referencia
+// (las de papel rojo y naranja). `xs` son los centros; el radio varía un poco con el azar fijo.
+export function puffs({ xs, y, r, seed = 1 }) {
+  const circles = xs.map((x, i) => ({ x, y: y + (rand(seed * 13 + i) - 0.5) * r * 0.5, r: r * (0.8 + 0.4 * rand(seed * 7 + i)) }))
+  circles.push({ x: X0 - 1, y: FLOOR, r: 0.5 }, { x: X1 + 1, y: FLOOR, r: 0.5 })
+  return [blob(circles, { flatBottom: FLOOR })]
+}
+
+// Matorrales: matitas esponjosas chicas (tres bolitas cada una) apoyadas en una altura.
+export function bushes({ xs, base, r = 0.28 }) {
+  return xs.map(([x, y]) => blob([{ x: x - r * 0.7, y: y + r * 0.35, r: r * 0.7 }, { x, y: y + r * 0.6, r }, { x: x + r * 0.75, y: y + r * 0.3, r: r * 0.65 }], { flatBottom: y - (base ?? 0.05) }))
+}

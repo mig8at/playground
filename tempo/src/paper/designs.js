@@ -4,12 +4,13 @@
 // Lo que hace que se vea a papel: la luz entra casi de frente, así que cada capa tira su SILUETA sobre las de atrás. Por
 // eso hay aire entre capas (0,3 a 0,6) y los objetos van en su propia hoja, delante de lo que tapan: la sombra del pino
 // cae sobre la colina, la de la nube sobre el cielo.
-import { circle, cloud, grass, hills, hillY, mountains, ovalTree, path, petals, pine, rays, ridges, roundTree, snowcap, stems } from './shapes.js'
+import { bushes, circle, cloud, grass, hills, hillY, mountains, ovalTree, path, petals, pine, puffs, rays, ridges, roundTree, snowcap, stems } from './shapes.js'
 
 const FAR = [[-12.5, 1.0], [-10.2, 2.2], [-8.4, 0.4], [-6.2, 2.0], [-4.6, 0.8], [-2.6, 2.6], [-0.6, 0.7], [1.6, 1.9], [3.6, 0.5], [6, 2.2], [8.4, 0.6], [10.4, 2.0], [12.5, 0.6]]
 const MID = [[-12.5, 0.4], [-10.2, -0.3], [-8.4, -0.5], [-5.8, 1.0], [-3.4, -0.2], [-0.8, 1.2], [2.2, -0.1], [4.8, 1.1], [8.4, -0.3], [10.6, 0.9], [12.5, -0.2]]
 const SUN = { x: 4.4, y: 2.55 }
 // Las colinas, con nombre: lo que va encima se apoya en ellas (hillY), hundido un poco para que no flote.
+const H0 = { y: -0.25, amp: 0.35, freq: 0.42, phase: 3.0 } // la colina lejana, con su bosquecito
 const H1 = { y: -0.85, amp: 0.45, freq: 0.5, phase: 0.6 }
 const H2 = { y: -1.75, amp: 0.5, freq: 0.6, phase: 2.1 }
 const H3 = { y: -2.85, amp: 0.4, freq: 0.7, phase: 4.2 }
@@ -44,12 +45,15 @@ export const VALLEY = {
     { color: '#2f6d5a', z: -3.7, shapes: () => mountains({ peaks: MID }) },
     { color: '#265a4b', z: -3.65, shapes: () => ridges({ peaks: MID, seed: 2 }) },
     // las colinas y lo que va encima, cada cosa en su hoja para que tire sombra sobre la de atrás
+    { color: '#35785a', z: -3.5, shapes: () => hills(H0) },
+    { color: '#24604a', z: -3.35, shapes: () => [-8.0, -7.4, -3.9, -3.3, -2.8, 1.0, 1.6, 3.4, 4.1, 7.8, 8.4].flatMap((x, i) => pine({ x, y: on(H0, x) + 0.12, h: 0.75 + (i % 3) * 0.15, w: 0.5, tiers: 4 })) },
     { color: '#3f8a5c', z: -3.15, shapes: () => hills(H1) },
     { color: '#1f4f3a', z: -2.85, shapes: () => [-10.6, -9.7, -8.9, -6.8, -6.0, -5.3, 5.2, 6.0, 6.8, 9.1, 9.9, 10.7].flatMap((x, i) => pine({ x, y: on(H1, x) + 0.15, h: 1.5 + (i % 3) * 0.3, w: 0.95, tiers: 5 })) },
     { color: '#5ea660', z: -2.35, shapes: () => hills(H2) },
     { color: '#ecdcb6', z: -2.28, shapes: () => path({ points: [[0.4, -5.5], [1.3, -3.7], [0.2, -2.7], [-0.6, -2.15], [0.1, -1.8]], w0: 1.7, w1: 0.22 }) },
     { color: '#2f7a46', z: -1.85, shapes: () => [-10.3, -7.3, -4.9, 3.8, 6.5, 9.8].flatMap((x, i) => roundTree({ x, y: on(H2, x), r: 0.5 + 0.08 * (i % 3), seed: i + 1 })) },
     { color: '#a4d36c', z: -1.75, shapes: () => [-8.6, -2.6, 2.3, 8.3].flatMap((x, i) => ovalTree({ x, y: on(H2, x), h: 1.2, w: 0.55 })) },
+    { color: '#4f9a4c', z: -1.5, shapes: () => bushes({ xs: [-11, -8.2, -5.6, -1.8, 1.6, 4.6, 7.0, 11].map((x) => [x, on(H3, x) + 0.05]), r: 0.3 }) },
     { color: '#7cbf68', z: -1.25, shapes: () => hills(H3) },
     // el frente: flores (pétalos y centro) y el pasto
     { color: '#3d7a35', z: -0.92, shapes: () => stems(FLOWERS, { to: GRASS_Y - 0.4 }) },
@@ -59,4 +63,37 @@ export const VALLEY = {
   ],
 }
 
-export const DESIGNS = [VALLEY]
+// ATARDECER: la paleta de la primera referencia (cielo petróleo, sol en anillos rojos y naranjas, nubes crema y
+// petróleo, colinas en rojos y naranjas). Muchas capas onduladas, una detrás de otra, para que la profundidad se note al
+// mover el mouse; algunas esponjosas, como las del borde de la imagen.
+const DUSK_SUN = { x: 3.4, y: 1.5 }
+const wave = (y, amp, freq, phase, amp2 = 0.25, freq2 = 1.3) => ({ y, amp, freq, phase, amp2, freq2 })
+export const DUSK = {
+  id: 'dusk',
+  name: 'Atardecer',
+  sky: '#2b6c74',
+  room: '#17181c',
+  layers: [
+    // el sol: cinco anillos, del vino al naranja claro
+    ...[[2.5, '#7d2320'], [2.1, '#a52a24'], [1.7, '#c8372d'], [1.3, '#e05430'], [0.85, '#e8622e'], [0.45, '#f2883e']].map(([r, color], i) => ({ color, z: -6.15 + i * 0.12, shapes: () => circle({ ...DUSK_SUN, r }) })),
+    // las nubes: petróleo oscuro atrás, menta y crema adelante
+    { color: '#1f5866', z: -5.3, shapes: () => [...cloud({ x: -6.5, y: 3.6, w: 5.5, seed: 11 }), ...cloud({ x: 5.8, y: 3.9, w: 5.2, seed: 12 })] },
+    { color: '#6fa7a1', z: -5.0, shapes: () => [...cloud({ x: -4.6, y: 2.6, w: 4.4, seed: 13 }), ...cloud({ x: 7.6, y: 2.9, w: 3.4, seed: 14 })] },
+    { color: '#f1e4c3', z: -4.7, shapes: () => [...cloud({ x: -5.4, y: 2.9, w: 3.6, seed: 15 }), ...cloud({ x: 7.2, y: 1.2, w: 2.6, seed: 16 })] },
+    { color: '#1d5866', z: -4.4, shapes: () => cloud({ x: 2.6, y: 0.2, w: 4.6, seed: 17 }) },
+    // las colinas: de atrás hacia adelante, cada vez más bajas y más cálidas, con dos esponjosas en medio
+    { color: '#7d2320', z: -4.05, shapes: () => hills(wave(-0.3, 0.7, 0.42, 0.4)) },
+    { color: '#a52a24', z: -3.7, shapes: () => puffs({ xs: [-12, -10.4, -8.8, -7.4, -6.2, -4.9, -3.4, -1.8, -0.2, 1.4, 2.9, 4.4, 6.0, 7.6, 9.2, 10.8, 12.3], y: -1.6, r: 1.15, seed: 3 }) },
+    { color: '#c8372d', z: -3.35, shapes: () => hills(wave(-1.45, 0.8, 0.5, 2.2)) },
+    { color: '#e8622e', z: -3.0, shapes: () => hills(wave(-1.95, 0.7, 0.62, 4.0)) },
+    { color: '#2b6c74', z: -2.65, shapes: () => hills(wave(-2.5, 0.45, 0.8, 1.1, 0.15, 2.1)) },
+    { color: '#f2883e', z: -2.3, shapes: () => hills(wave(-2.75, 0.75, 0.55, 5.2)) },
+    { color: '#d9452c', z: -1.95, shapes: () => puffs({ xs: [-12.2, -10.6, -9.0, -7.3, -5.6, -3.8, -2.1, -0.4, 1.3, 3.0, 4.7, 6.4, 8.1, 9.8, 11.5], y: -3.9, r: 1.05, seed: 7 }) },
+    { color: '#a52a24', z: -1.6, shapes: () => hills(wave(-3.4, 0.6, 0.68, 2.7)) },
+    { color: '#e8622e', z: -1.25, shapes: () => hills(wave(-3.75, 0.55, 0.5, 0.2)) },
+    { color: '#1d5866', z: -0.9, shapes: () => hills(wave(-4.05, 0.4, 0.72, 3.6, 0.12, 1.9)) },
+    { color: '#f2883e', z: -0.55, shapes: () => hills(wave(-4.3, 0.35, 0.6, 1.4, 0.1, 2.3)) },
+  ],
+}
+
+export const DESIGNS = [VALLEY, DUSK]
