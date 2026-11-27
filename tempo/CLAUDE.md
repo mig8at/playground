@@ -72,7 +72,7 @@ de a uno. ● es un panel hecho con datos reales; ○, uno por hacer, que dice q
   de la fuente «El ritmo de los últimos 28 días» (cada hora, ~1.400 filas en ~1,6 s), que la memoria guarda pero no
   manda a la interfaz. La curva del día arranca cuando «lo normal» pasa de 3 ventas: antes, una sola venta lo movía 50
   puntos. De madrugada, sin base, el panel dice «TODAVÍA SIN BASE».
-- **Hechos (19 de 51, al 2026-11-27)**:
+- **Hechos (29 de 51, al 2026-11-27)**:
   - **Ventas de hoy**: las ventas y su monto de hoy contra ayer a la misma hora. El monto es
     `COALESCE(final_amount, amount, purchase_amount)`, el mismo que midió la #141.
   - **Solicitudes en vivo**: los sapitos con los eventos reales, reproducidos con 2 minutos de retraso, cada uno a la
@@ -90,6 +90,24 @@ de a uno. ● es un panel hecho con datos reales; ○, uno por hacer, que dice q
     millones). Se guarda en `tempo/.data/goals.json`, una por mes. Sin meta, el panel dice «SIN META CARGADA».
   - **Hora y clima**: el clima de Bogotá sale de Open-Meteo (gratis, sin llave; sólo se le manda la ubicación), cada
     30 min.
+  - **El resto del grupo 2** (2026-11-27), con dos fuentes nuevas (`server/attention.go`), todas sin comercios de prueba
+    (nombre con «prueba» o «test»):
+    - «Lo que pide mirar», cada 10 min (~5 s, siete consultas):
+      - **Comercios sin uso**: activos que usaron alguna vez y no tienen solicitudes en 30 días, y cuántos tenían en los 30 anteriores.
+      - **Entidades sin uso**: activas y asignadas a comercios activos, sin solicitudes en 30 días; las 3 con más comercios.
+      - **Solicitudes sin venta**: entidades con 100+ solicitudes y la peor conversión, contra los 30 días anteriores.
+      - **Aprobadas sin desembolsar**: estado 20, de solicitudes de 30 días, con su monto pedido.
+      - **Comercios que frenan**: los últimos 7 días contra el promedio de las 4 semanas anteriores (8+ por semana).
+      - **Suben y bajan (Q)**: el trimestre contra el mismo tramo del anterior (10+ ventas antes).
+      - **Primera venta e-commerce**: la primera venta de un comercio por una plataforma (WooCommerce, VTEX…). No cuenta
+        «Desarrollo propio» (integraciones a la medida, como el QR de Corbeta) ni la tienda VTEX de pruebas de Creditop,
+        que era la única venta por VTEX.
+    - «Comercios y entidades en el tiempo», cada 6 h (~3 s): la **Carrera del año** (ventas acumuladas por semana de
+      los 7 primeros) y **Un comercio o entidad en el tiempo**, que elige solo a tres: el comercio que más vende en el
+      año, el que más cayó entre los diez primeros contra los mismos meses del año pasado y la entidad que más vende.
+    - **Buen trabajo** no pide fuente: el hito redondo de las solicitudes del mes (de 5.000 en 5.000).
+    - Medido al cargarlas: 73 de 195 comercios sin uso (16 dejaron de usar); 82 de 149 entidades sin uso; Bancolombia
+      consumo 1.999 solicitudes → 11 ventas; 69 aprobadas sin desembolsar por $248 M.
 
 ## La línea de tiempo: volver atrás en los paneles (2026-11-27)
 
@@ -106,7 +124,8 @@ Pedido de Miguel: «como en los directos de YouTube». Debajo del tablero hay un
   que entró y se vendió después del momento elegido; si el momento es del mes anterior, no se puede y el estado lo marca
   (`metrics.monthPartial`). Los tops del año, la historia mes a mes y el clima no viajan: muestran lo de ahora.
 - **Los paneles sin línea de tiempo** (Miguel, ese día): los que llevan `live: true` en `panels.js` (Top de entidades y de
-  comercios, Récord, Crecimiento por mes, Hora y clima, Marca) y los que están por hacer. Con ellos la barra queda
+  comercios, Récord, Crecimiento por mes, Hora y clima, Marca, la carrera, un comercio en el tiempo, los de atención y la primera venta e-commerce) y los que están
+  por hacer. Con ellos la barra queda
   apagada, con una nota, y si estaba en el pasado vuelve al vivo. Un panel nuevo cuya fuente no viaja lleva `live: true`.
 - **La actividad de fondo** (Miguel, ese día: «como YouTube, donde más se vio»): detrás de la barra, dos áreas
   suavizadas con las solicitudes que entraron y las ventas de cada media hora (`GET /api/activity?step=30`, de la

@@ -143,7 +143,11 @@ type Board struct {
 	// Pace: las ventas de cada uno de los últimos 28 días, de 15 en 15 minutos (fecha «2026-11-26» → 96 tramos). Es la
 	// base del índice del día; no se manda a la interfaz (`json:"-"`): pesa y la interfaz recibe el índice ya hecho.
 	Pace map[string][]int `json:"-"`
-	At   time.Time        `json:"at"`
+	// Lo del grupo 2 de paneles (attention.go): lo que pide mirar, la carrera del año y la vida de un comercio o entidad.
+	Attention *Attention `json:"attention,omitempty"`
+	Race      *Race      `json:"race,omitempty"`
+	Lives     []Life     `json:"lives,omitempty"`
+	At        time.Time  `json:"at"`
 }
 
 // MonthRow: un mes de la historia: «2026-10», las solicitudes que entraron y las ventas.

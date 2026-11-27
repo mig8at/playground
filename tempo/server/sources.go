@@ -62,6 +62,8 @@ func sources() []*Source {
 		{ID: "history", Title: "La historia, mes a mes", Every: 6 * time.Hour, run: loadHistory},
 		{ID: "weather", Title: "El clima de Bogotá (Open-Meteo)", Every: 30 * time.Minute, run: loadWeather},
 		{ID: "pace", Title: "El ritmo de los últimos 28 días", Every: time.Hour, run: loadPace},
+		{ID: "attention", Title: "Lo que pide mirar (sin uso, sin venta, que frenan, el trimestre)", Every: 10 * time.Minute, run: loadAttention},
+		{ID: "lives", Title: "Comercios y entidades en el tiempo (la carrera, mes a mes)", Every: 6 * time.Hour, run: loadLives},
 	}
 }
 

@@ -4,7 +4,7 @@
 //
 // `draw(b, t, data)`: b es el búfer de 384 × 64, t los segundos desde que entró la escena y data lo que da la API de
 // Tempo (`metrics.values` y lo demás del estado). Todo sale de la memoria: un panel nunca le pregunta a la base.
-import { BILL, C, ICONS, MEDAL, art, bar, cx, ease, firstOf, fmt, hash, head, mix, mul, px, rect, rx, sparkles, text, tw, typed, wave } from './engine.js'
+import { BILL, C, ICONS, MEDAL, art, attnHead, bar, cx, ease, firstOf, fmt, hash, head, mix, mul, px, rect, rx, sparkles, text, tw, typed, wave } from './engine.js'
 
 export const TIERS = [
   { id: 1, title: 'Con la memoria de hoy', desc: 'Lo que Tempo ya trae cada minuto: solicitudes, ventas y montos del día.' },
@@ -545,7 +545,21 @@ export const PANELS = [
       text(b, f, cx(b, f, 1), 55, 1, mul(C.gray, ease((t - 1.6) / 0.5)))
     },
   },
-  { id: 'team', label: 'Buen trabajo', tier: 2, need: 'Las solicitudes del mes ya están; falta la cifra redonda que dispara el aviso.' },
+  {
+    id: 'team', label: 'Buen trabajo', tier: 2,
+    desc: 'Un hito del equipo: las solicitudes del mes pasaron una cifra redonda (de 5.000 en 5.000; de 1.000 en 1.000 mientras no llegan a 10.000). Sale de lo del mes; en la línea de tiempo muestra el hito que se llevaba en ese momento.',
+    draw(b, t, data) {
+      const rm = data?.metrics?.values?.requests_month || 0, step = rm >= 10000 ? 5000 : 1000, goal = Math.floor(rm / step) * step
+      if (!goal) { head(b, 'BUEN TRABAJO', C.hNeg, null, C.gray, t); const msg = 'TODAVIA SIN HITO'; text(b, msg, cx(b, msg, 2), 28, 2, C.bLav); return }
+      const n = fmt(goal * ease((t - 0.8) / 1.4)), k = 3, ik = 2, gap = 8, unit = `SOLICITUDES EN ${MONTHS[dateOf(data).getMonth()]}`, nw = tw(fmt(goal), k)
+      const gw = 12 * ik + gap + nw + 6 + tw(unit, 1), x = (b.w - gw) >> 1, y = 24
+      typed(b, 'BUEN TRABAJO, EQUIPO!', cx(b, 'BUEN TRABAJO, EQUIPO!', 2), 4, 2, C.white, t, 0.1, 20)
+      if (t > 0.7) art(b, ICONS.target, x, y + ((7 * k - 12 * ik) >> 1), ik, { g: C.bG, w: C.white })
+      text(b, n, x + 12 * ik + gap, y, k, C.bG)
+      text(b, unit, x + 12 * ik + gap + nw + 6, y + 7 * k - 7, 1, mul(C.bLav, ease((t - 1.2) / 0.5)))
+      text(b, 'VAMOLA!!!', cx(b, 'VAMOLA!!!', 1), 54, 1, mul(C.bLav, ease((t - 2) / 0.5)))
+    },
+  },
   {
     id: 'goal', label: 'Meta cumplida', tier: 2, goal: true,
     desc: 'Cuando las ventas del mes llegan a la meta, se celebra. Mientras no, dice cuántas faltan.',
@@ -628,15 +642,238 @@ export const PANELS = [
       }
     },
   },
-  { id: 'race', label: 'Carrera del año', tier: 2, need: 'Las ventas por comercio y semana del año.' },
-  { id: 'merchant-growth', label: 'Un comercio o entidad en el tiempo', tier: 2, need: 'Las ventas por mes de un comercio o entidad elegido.' },
-  { id: 'goal-light', label: 'Suben y bajan (Q)', tier: 2, need: 'Las ventas por comercio en el trimestre contra el anterior.' },
-  { id: 'idle-merchants', label: 'Comercios sin uso', tier: 2, need: 'Los comercios activos sin solicitudes en 30 días.' },
-  { id: 'idle-lenders', label: 'Entidades sin uso', tier: 2, need: 'Las entidades asignadas que casi nadie usa.' },
-  { id: 'low-conversion', label: 'Solicitudes sin venta', tier: 2, need: 'Las entidades con muchas solicitudes y pocas ventas en 30 días.' },
-  { id: 'approved-idle', label: 'Aprobadas sin desembolsar', tier: 2, need: 'Las solicitudes en estado 20 con su monto pedido.' },
-  { id: 'slowing-merchants', label: 'Comercios que frenan', tier: 2, need: 'Las ventas de la semana por comercio contra sus 4 anteriores.' },
-  { id: 'first-ecommerce', label: 'Primera venta e-commerce', tier: 2, need: 'Saber qué ventas entraron por una tienda (ecommerce_requests).' },
+  {
+    id: 'race', label: 'Carrera del año', tier: 2, live: true,
+    desc: 'Las ventas acumuladas del año, semana a semana, de los siete comercios que más venden: las barras corren y se ve quién rebasa a quién. Al llegar a la semana de hoy se queda un momento y vuelve a empezar. Sale de la fuente «Comercios y entidades en el tiempo», cada 6 horas.',
+    draw(b, t, data) {
+      const race = data?.board?.race
+      if (!race?.rows?.length) { const msg = 'CARGANDO'; text(b, msg, cx(b, msg, 2), 28, 2, C.bLav); return }
+      const RACE = race.rows.map((r) => [shortName(r.name, 14), r.cum]), days = race.weeks
+      const per = Math.min(0.3, 11 / days), loop = 0.4 + days * per + 3.5, tt = t % loop
+      const valAt = (v, x) => {                                     // una curva suave entre semanas (Catmull-Rom, sin pasarse)
+        const f = Math.max(0, (x - 0.4) / per), i = Math.min(days - 1, Math.floor(f)), u = i >= days - 1 ? 0 : f - i
+        const g = (k) => v[Math.max(0, Math.min(days - 1, k))], p0 = g(i - 1), p1 = g(i), p2 = g(i + 1), p3 = g(i + 2)
+        const c = 0.5 * (2 * p1 + (-p0 + p2) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (-p0 + 3 * p1 - 3 * p2 + p3) * u * u * u)
+        return Math.min(Math.max(c, Math.min(p1, p2)), Math.max(p1, p2)) * ease(x / 0.8)
+      }
+      const rankAt = (x) => { const vs = RACE.map(([, v]) => valAt(v, x)); return vs.map((a, i) => vs.filter((y, j) => y > a || (y === a && j < i)).length) }
+      const N = 12, hist = Array.from({ length: N }, (_, k) => rankAt(Math.max(0, tt - k * 0.04)))
+      const wsum = (N * (N + 1)) / 2, pos = RACE.map((_, i) => hist.reduce((a, r, k) => a + r[i] * (N - k), 0) / wsum)
+      const rNow = hist[0], rAgo = rankAt(Math.max(0, tt - 0.8)), now = RACE.map(([, v]) => valAt(v, tt))
+      const passing = RACE.map((_, i) => rNow[i] < rAgo[i] && tt > 1)
+      const show = 5, rowH = 10, y0 = 11, mx = 2, nx = 10, bx = 92, bmax = b.w - 140
+      const week = Math.min(days, Math.floor(Math.max(0, (tt - 0.4) / per)) + 1)
+      const mes = MONTHS[Math.min(11, Math.floor(((week - 1) * 7) / 30.5))].slice(0, 3), anyPass = passing.some((p, i) => p && rNow[i] < show)
+      art(b, ['wkwkwk', 'kwkwkw', 'wkwkwk', 'kwkwkw', 'w.....', 'w.....'], 2, 1, 1, { w: C.white, k: [60, 60, 70] })
+      text(b, `CARRERA ${race.year}`, 11, 1, 1, C.gray)
+      const hd = mes + (anyPass ? ' · REBASO!' : ''); text(b, hd, rx(b, hd, 1), 1, 1, anyPass ? C.yellow : C.white)
+      const top = Math.max(300, ...now)
+      RACE.forEach(([name], i) => {
+        if (pos[i] > show - 0.5) return
+        const y = Math.round(y0 + pos[i] * rowH); if (y + 7 > b.h) return
+        const lead = rNow[i] === 0, pass = passing[i]
+        if (rNow[i] < 3) for (let dy = 0; dy < 5; dy++) for (let dx = 0; dx < 5; dx++) if ((dx - 2) ** 2 + (dy - 2) ** 2 <= 5) px(b, mx + dx, y + 1 + dy, MEDAL[rNow[i]])
+        const w = Math.max(1, Math.round((bmax * now[i]) / top)), barC = pass ? C.yellow : lead ? C.green : C.amberDim
+        text(b, name, nx, y, 1, pass ? C.yellow : lead ? C.green : C.white)
+        rect(b, bx, y + 1, w, 5, barC)
+        text(b, fmt(now[i]), bx + w + 4, y, 1, pass ? C.yellow : C.white)
+      })
+    },
+  },
+  {
+    id: 'merchant-growth', label: 'Un comercio o entidad en el tiempo', tier: 2, live: true,
+    desc: 'Las ventas de un comercio o una entidad mes a mes (hasta tres años): si crece, si bajó y su mes más alto. Alterna tres, elegidos solos: el comercio que más vende en el año, el que más cayó entre los diez primeros contra los mismos meses del año pasado, y la entidad que más vende. El mes en curso va en blanco; el porcentaje de cada año compara sus meses cerrados con los mismos del anterior.',
+    draw(b, t, data) {
+      const lives = (data?.board?.lives || []).filter((l) => l.sales?.length)
+      if (!lives.length) { const msg = 'CARGANDO'; text(b, msg, cx(b, msg, 2), 28, 2, C.bLav); return }
+      const per = 7, pi = Math.floor(Math.max(0, t) / per) % lives.length, tp = Math.max(0, t) - Math.floor(Math.max(0, t) / per) * per, L = lives[pi]
+      const D = L.sales, M = L.months, n = D.length, closed = D.slice(0, -1), max = Math.max(1, ...D)
+      const step = Math.max(2, Math.floor((b.w - 8) / n)), bw = step - 1, x0 = (b.w - (n * step - 1)) >> 1, top = 23, bottom = 52, hmax = bottom - top + 1
+      const cur = M[n - 1], byMonth = Object.fromEntries(M.map((m, i) => [m, D[i]]))
+      // cada año contra el anterior, en los mismos meses cerrados (el año en curso, hasta el mes pasado)
+      const years = [...new Set(M.map((m) => m.slice(0, 4)))].map((y) => {
+        const i = M.findIndex((m) => m.startsWith(y)), months = M.filter((m) => m.startsWith(y) && m < cur)
+        const prev = months.map((m) => `${+y - 1}${m.slice(4)}`)
+        const has = prev.length && prev.every((m) => m in byMonth) && months.length
+        const a = months.reduce((s, m) => s + byMonth[m], 0), z = prev.reduce((s, m) => s + (byMonth[m] || 0), 0)
+        const p = has && z ? Math.round((100 * (a - z)) / z) : null
+        return [i, y, p === null ? null : `${p >= 0 ? '▲' : '▼'}${Math.abs(p)}%`]
+      })
+      const hi = closed.length ? closed.indexOf(Math.max(...closed)) : -1, lo = L.why === 'drop' ? n - 2 : -1
+      const lab = (i) => `${MONTHS[+M[i].slice(5) - 1].slice(0, 3)} ${M[i].slice(0, 4)} · ${fmt(D[i])}`
+      const kind = L.kind === 'lender' ? 'ENTIDAD' : 'COMERCIO'
+      typed(b, shortName(L.name, 26), 2, 3, 1, C.white, tp, 0, 30)
+      text(b, kind, 2 + tw(shortName(L.name, 26), 1) + 6, 3, 1, mul(C.bLav, ease((tp - 0.8) / 0.4)))
+      const yr = years.filter((y) => y[2]).map(([, y, p]) => [y + ' ', p])
+      let xx = b.w - 2 - yr.reduce((w, [a, c], k) => w + tw(a, 1) + tw(c, 1) + 2 + (k ? tw(' · ', 1) + 1 : 0), 0)
+      yr.forEach(([a, c], k) => {
+        const f = ease((tp - 1.2) / 0.4)
+        if (k) { text(b, ' · ', xx, 3, 1, mul(C.bLav, f)); xx += tw(' · ', 1) + 1 }
+        text(b, a, xx, 3, 1, mul(C.bLav, f)); xx += tw(a, 1) + 1
+        text(b, c, xx, 3, 1, mul(c[0] === '▲' ? C.bG : C.red, f)); xx += tw(c, 1) + 1
+      })
+      D.forEach((d, i) => {
+        const g = ease((tp - 0.3 - i * 0.04) / 0.25); if (g <= 0) return
+        const h = Math.max(1, Math.round(((hmax * d) / max) * g)), lit = tp > 2.2
+        const col = i === n - 1 ? C.white : lit && i === hi ? (L.why === 'drop' ? C.yellow : C.bG) : lit && i === lo ? C.red : mul(C.bLav, 0.8)
+        rect(b, x0 + i * step, bottom - h + 1, bw, h, col)
+      })
+      years.forEach(([i, y, p]) => {
+        const xm = x0 + i * step, f = ease((tp - 0.6 - i * 0.04) / 0.4)
+        rect(b, xm, 54, 1, 2, mul(C.bLav, 0.6))
+        text(b, y, xm, 57, 1, mul(C.bLav, f))
+        if (p) text(b, p, xm + tw(y, 1) + 4, 57, 1, mul(p[0] === '▲' ? C.bG : C.red, f))
+      })
+      const notes = []
+      if (hi >= 0) notes.push([hi, lab(hi), L.why === 'drop' ? C.yellow : C.bG, 0])
+      if (lo >= 0 && lo !== hi) notes.push([lo, lab(lo), C.red, 1])
+      notes.forEach(([i, s, c, row]) => {
+        const f = ease((tp - 2.4 - row * 0.4) / 0.4); if (f <= 0) return
+        const xb = x0 + i * step, x = row ? rx(b, s, 1) : Math.max(2, Math.min(b.w - 2 - tw(s, 1), xb - tw(s, 1) - 4))
+        text(b, s, x, 13, 1, mul(c, f))
+      })
+    },
+  },
+  {
+    id: 'goal-light', label: 'Suben y bajan (Q)', tier: 2, live: true,
+    desc: 'Un tablero de aeropuerto con los comercios que más suben y más bajan en ventas este trimestre, contra el mismo tramo del trimestre anterior (sólo los que tenían 10 o más ventas). Las letras giran hasta quedarse quietas; alterna las dos listas.',
+    draw(b, t, data) {
+      const q = data?.board?.attention?.quarter
+      if (!q) { const msg = 'CARGANDO'; text(b, msg, cx(b, msg, 2), 28, 2, C.bLav); return }
+      const pc = (m) => `${m.cur >= m.prev ? '+' : '-'}${Math.abs(Math.round((100 * (m.cur - m.prev)) / m.prev))}%`
+      const clean = (s) => s.toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim()
+      const PAGES = [
+        { head: `SUBEN EN EL ${q.label}`, up: true, rows: q.up.map((m) => [clean(m.name), pc(m)]) },
+        { head: `BAJAN EN EL ${q.label}`, up: false, rows: q.down.map((m) => [clean(m.name), pc(m)]) }]
+      const cw = 7, ch = 11, cols = Math.floor((b.w - 4) / cw), nrows = 4, gap = 2
+      const y0 = (b.h - (nrows * ch + (nrows - 1) * gap)) >> 1, x0 = (b.w - cols * cw) >> 1
+      const per = 3.6, pi = Math.floor(t / per) % 2, since = t - Math.floor(t / per) * per, page = PAGES[pi], prevP = PAGES[1 - pi]
+      const line = (p, r) => {
+        if (r === 0) return (' ' + p.head).padEnd(cols)
+        const row = p.rows[r - 1]; if (!row) return ''.padEnd(cols)
+        const room = cols - row[1].length - 4
+        return ((p.up ? '▲ ' : '▼ ') + row[0].slice(0, room)).padEnd(cols - row[1].length - 1) + row[1] + ' '
+      }
+      const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789%+-'
+      for (let r = 0; r < nrows; r++) {
+        const want = [...line(page, r)], had = t < per ? [...''.padEnd(cols)] : [...line(prevP, r)], y = y0 + r * (ch + gap)
+        for (let c = 0; c < cols; c++) {
+          const x = x0 + c * cw
+          rect(b, x, y, cw - 1, ch, [26, 26, 32]); rect(b, x, y + (ch >> 1), cw - 1, 1, [8, 8, 12])
+          const done = 0.25 + c * 0.02 + r * 0.06 + hash(r * 50 + c) * 0.3, flipping = since < done && (want[c] !== ' ' || had[c] !== ' ')
+          let chr = want[c], col = [255, 205, 90]
+          if (flipping) { chr = ABC[(hash(c * 13 + r * 7 + Math.floor(t / 0.06)) * ABC.length) | 0]; col = [170, 135, 60] }
+          else if (r > 0 && (chr === '▲' || chr === '▼' || c >= cols - 6)) col = page.up ? C.bG : C.red
+          else if (r === 0) col = C.white
+          if (chr && chr !== ' ') text(b, chr, x + ((cw - 1 - 5) >> 1), y + ((ch - 7) >> 1), 1, col)
+          if (r === 0 && c === 0 && !flipping) art(b, ['..w..', '..ww.', 'wwwww', '..ww.', '..w..'], x + ((cw - 1 - 5) >> 1), y + ((ch - 5) >> 1), 1, { w: page.up ? C.green : C.red })
+        }
+      }
+    },
+  },
+  {
+    id: 'idle-merchants', label: 'Comercios sin uso', tier: 2, live: true,
+    desc: 'Los comercios activos que alguna vez usaron CreditOp y no tienen solicitudes en los últimos 30 días (una ventana que se corre: un mes calendario engaña a principio de mes), y cuántos de ellos sí tenían en los 30 anteriores. Sin comercios de prueba.',
+    draw(b, t, data) {
+      const im = data?.board?.attention?.idleMerchants
+      if (!im) { const msg = 'CARGANDO'; text(b, msg, cx(b, msg, 2), 28, 2, C.bLav); return }
+      const n = String(Math.round(im.idle * ease((t - 0.3) / 1.2))), k = 3
+      text(b, 'COMERCIOS SIN USO · 30 DIAS', 2, 3, 1, C.gray)
+      const y = 20, zx = 4, nx = 26
+      for (let j = 0; j < 3; j++) {
+        const f = ((t * 0.6 + j / 3) % 1), zy = y + 7 * k - 7 - Math.round(f * 14), zxj = zx + Math.round(f * 10)
+        text(b, 'Z', zxj, zy, 1, mul(C.yellow, Math.sin(f * Math.PI)))
+      }
+      text(b, n, nx, y, k, C.yellow)
+      text(b, `DE ${fmt(im.total)}`, nx + tw(String(im.idle), k) + 8, y + 7 * k - 7, 1, C.gray)
+      if (im.lost) text(b, `▼ ${fmt(im.lost)} DEJARON DE USAR`, 2, 54, 1, mul(C.red, ease((t - 1.6) / 0.5)))
+    },
+  },
+  {
+    id: 'idle-lenders', label: 'Entidades sin uso', tier: 2, live: true,
+    desc: 'Las entidades activas, asignadas a comercios activos, que casi nadie usa: cuántas no tuvieron solicitudes en 30 días y las tres con más comercios asignados y 2 solicitudes o menos.',
+    draw(b, t, data) {
+      const il = data?.board?.attention?.idleLenders
+      attnHead(b, 'unplug', 'ENTIDADES SIN USO · 30 DIAS', null, t)
+      if (!il) return
+      const tot = `${il.idle} DE ${il.total}`; text(b, tot, rx(b, tot, 1), 3, 1, mul(C.yellow, ease((t - 0.4) / 0.5)))
+      il.rows.forEach(({ name, merchants: com, requests: sol }, i) => {
+        const t0 = 0.3 + i * 0.25, off = Math.round((1 - ease((t - t0) / 0.45)) * b.w), y = [17, 33, 49][i]
+        if (off >= b.w) return
+        text(b, shortName(name, 30), 2 + off, y, 1, C.white)
+        const head1 = `${com} COMERCIOS · `, r = `${head1}${sol} SOL.`, x = rx(b, r, 1) + off
+        text(b, head1, x, y, 1, C.gray)
+        text(b, `${sol} SOL.`, x + tw(head1, 1) + 1, y, 1, sol === 0 ? C.red : C.yellow)
+      })
+    },
+  },
+  {
+    id: 'low-conversion', label: 'Solicitudes sin venta', tier: 2, live: true,
+    desc: 'Las entidades con 100 o más solicitudes en 30 días y la peor conversión a venta: de tantas solicitudes, tantas ventas, y a la derecha cuántas vendió en los 30 días anteriores (▼ si bajó, = si igual, ▲ si subió).',
+    draw(b, t, data) {
+      const rows = data?.board?.attention?.lowConversion
+      attnHead(b, 'chartDown', 'SOLICITUDES → VENTAS · 30 DIAS', '30 DIAS ANT.', t)
+      if (!rows) return
+      rows.forEach(({ name, requests: sol, sales: v, prevSales: before }, i) => {
+        const t0 = 0.3 + i * 0.25, off = Math.round((1 - ease((t - t0) / 0.45)) * b.w), y = [17, 33, 49][i]
+        if (off >= b.w) return
+        text(b, shortName(name, 30), 2 + off, y, 1, C.white)
+        const tr = `${v < before ? '▼' : v > before ? '▲' : '='} ${before}`, trx = rx(b, tr, 1) + off
+        text(b, tr, trx, y, 1, v < before ? C.red : v > before ? C.bG : C.yellow)
+        const vs = String(Math.round(v * ease((t - t0 - 0.3) / 0.6))), right = trx - 12
+        text(b, vs, right - tw(vs, 1), y, 1, C.red)
+        const ss = `${fmt(sol)} → `; text(b, ss, right - tw(vs, 1) - tw(ss, 1) - 1, y, 1, C.gray)
+      })
+    },
+  },
+  {
+    id: 'approved-idle', label: 'Aprobadas sin desembolsar', tier: 2, live: true,
+    desc: 'Plata que quedó sobre la mesa: créditos que la entidad aprobó y nunca se desembolsaron (estado «Aprobada no desembolsada»), de solicitudes de los últimos 30 días, con su monto pedido y las tres entidades con más.',
+    draw(b, t, data) {
+      const ap = data?.board?.attention?.approved
+      attnHead(b, 'hourglass', 'APROBADAS SIN DESEMBOLSAR', '30 DIAS', t)
+      if (!ap) return
+      const total = Math.round(ap.amount / 1e6), m = `$${fmt(Math.round(total * ease((t - 0.3) / 1.4)))} M`
+      text(b, m, 2, 17, 3, C.yellow)
+      text(b, `${fmt(ap.count)} CREDITOS`, 2, 46, 1, mul(C.gray, ease((t - 1.2) / 0.5)))
+      const cx0 = Math.max(2 + tw(`$${fmt(total)} M`, 3) + 24, b.w - 140)
+      ap.rows.forEach(({ name, n }, i) => {
+        const t0 = 0.6 + i * 0.25, off = Math.round((1 - ease((t - t0) / 0.45)) * b.w), y = 17 + i * 14
+        if (off >= b.w) return
+        text(b, shortName(name, 18), cx0 + off, y, 1, C.white)
+        text(b, String(n), rx(b, String(n), 1) + off, y, 1, C.yellow)
+      })
+    },
+  },
+  {
+    id: 'slowing-merchants', label: 'Comercios que frenan', tier: 2, live: true,
+    desc: 'Los comercios que en los últimos 7 días venden menos que su promedio semanal de las 4 semanas anteriores (sólo los que venden 8 o más por semana): avisan antes de quedar «sin uso». A la derecha, las ventas de la semana contra su ritmo.',
+    draw(b, t, data) {
+      const rows = data?.board?.attention?.slowing
+      attnHead(b, 'arrowDown', 'VIENEN FRENANDO', 'VS SU RITMO', t)
+      if (!rows) return
+      if (!rows.length) { const msg = 'NINGUNO ESTA SEMANA'; text(b, msg, cx(b, msg, 1), 32, 1, C.bG); return }
+      rows.forEach(({ name, week, avg }, i) => {
+        const t0 = 0.3 + i * 0.25, off = Math.round((1 - ease((t - t0) / 0.45)) * b.w), y = [17, 33, 49][i]
+        if (off >= b.w) return
+        text(b, shortName(name, 30), 2 + off, y, 1, C.white)
+        const pc = `▼ ${Math.round((100 * (avg - week)) / avg)}%`, px0 = rx(b, '▼ 100%', 1) + off
+        text(b, pc, px0, y, 1, C.red)
+        const vs = `${week} VS ${fmt(Math.round(avg))}`
+        text(b, vs, px0 - 14 - tw(vs, 1), y, 1, C.gray)
+      })
+    },
+  },
+  {
+    id: 'first-ecommerce', label: 'Primera venta e-commerce', tier: 2, live: true,
+    desc: 'La primera venta de un comercio por una plataforma de e-commerce (WooCommerce, VTEX y las que vengan), la más reciente, con la plataforma y el día. No cuenta las integraciones a la medida («Desarrollo propio») ni la tienda VTEX de pruebas de Creditop.',
+    draw(b, t, data) {
+      const e = data?.board?.attention?.ecommerce
+      if (!e) { head(b, 'PRIMERA VENTA ECOMMERCE', C.hNeg, null, C.gray, t); const msg = 'TODAVIA NINGUNA'; text(b, msg, cx(b, msg, 2), 28, 2, C.bLav); return }
+      const d = new Date(e.at), when = `${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)} ${d.getFullYear()}`
+      firstOf(b, t, { icon: 'cart', what: 'PRIMERA VENTA ECOMMERCE', name: fitName(b, e.merchant).name, foot: `${e.platform.toUpperCase()} · ${when}` })
+    },
+  },
 
   // ── 3 · cartera CreditopX ──
   { id: 'paid-off', label: 'Crédito pagado', tier: 3, need: 'Las filas de historial de CreditopX que pasan a paz y salvo (estado 3).' },
