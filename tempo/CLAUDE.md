@@ -7,7 +7,14 @@ primera venta»). Es la tarea `tempo` (nivel miguel). El servicio de verdad, el 
 Dani en el playground compartido; Tempo es donde se prueba la idea.
 
 `make tempo` (UI :5256 · API :5257) o la app Tempo de Cockpit. `make tempo ONCE=1` hace una pasada por consola.
-`make tempo-install` lo deja de fondo (LaunchAgent `com.creditop.tempo`): lee y avisa aunque Cockpit esté cerrado.
+**Corre de fondo desde el 2026-11-27** (Miguel: «que Tempo corra aparte, sin necesidad de Cockpit para estar prendido»).
+`make tempo-install` lo instala: un LaunchAgent (`com.creditop.tempo`, binario `tempo/bin/tempo`, log
+`~/Library/Logs/tempo.log`) que lee, avisa y precarga el pasado aunque Cockpit esté cerrado.
+- Cuando Cockpit abre la app, su copia del servidor espera el puerto (`launchagent.Listen`) y la interfaz usa la API de
+  fondo.
+- Para que tome un cambio en el servidor: `bin/cockpit restart tempo --wait`, que recompila y recarga el de fondo.
+- ⚠ Al instalarlo con Cockpit ya abierto, la copia de Cockpit tenía el puerto y el de fondo esperaba. Se pasó al de
+  fondo frenando sólo el proceso que escuchaba en :5257, por su número.
 
 ## La idea: memoria que se llena sola, y todo lo demás lee de ahí
 
@@ -217,7 +224,7 @@ hasta el 2026-11-27 eran 7) hasta ahora. Con más de 10 días, la barra marca ca
     unos 16 MB en total) y se lee al arrancar: no se vuelve a armar. La llave de un día es su 00:00 + 1, para no chocar
     con la foto de la hora 00:00.
   - **El avance:** la barra dice «Precargando el pasado: N listas, faltan M» (`snapshots` en el estado). Precarga
-    mientras el servidor esté arriba: con Cockpit abierto o con `make tempo-install`.
+    el servicio de fondo, con Cockpit abierto o cerrado.
 - **Los del año también** (Miguel, ese día): la foto por hora suma lo del año, en paralelo.
   - Los tops, hasta esa hora.
   - La historia mes a mes: sólo se recuenta el mes de esa hora, porque los cerrados no cambian. Si la historia todavía

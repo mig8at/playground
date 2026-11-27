@@ -40,7 +40,7 @@ En la barra el visor se llama **Designer**; por dentro la carpeta y sus `make` s
   (`chat_agent_installed`, `SIDECAR_GRACE`). Sin él, el servidor viene adentro como antes: arranca con Cockpit, se
   vuelve a levantar si se cae y se apaga al salir. `make chat-status` · `make chat-uninstall`. `make chat` es sólo para
   desarrollar su interfaz.
-- **Sentinel, Correo, Knowledge, Wally y Jarvis también corren de fondo** (`make <app>-install`; todos con
+- **Sentinel, Correo, Knowledge, Wally, Jarvis y Tempo también corren de fondo** (`make <app>-install`; todos con
   `lib/launchagent`). **Wally y Jarvis desde el 2026-11-18** (`com.creditop.my-tools.wally` · `.jarvis`): sus API andan
   con Cockpit cerrado o con la app oculta, así `bin/wally`, `bin/jarvis` y lo agéntico no dependen de la ventana. Cuando
   Cockpit abre la app con su `make`, el servidor de esa copia no choca: **espera el puerto** (`launchagent.Listen`) y la
