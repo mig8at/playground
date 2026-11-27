@@ -1,0 +1,224 @@
+---
+id: 144
+title: "Conmutador de centrales: mock, real o falla por cédula"
+stage: evaluation
+created: "2026-11-27T11:28:57-05:00"
+knowledge: [lender-credential-sources, kyc-pipeline, kyc-path-and-experian-trigger]
+jira: []
+jira_title: ""
+---
+
+## Pendientes
+
+- [ ] Armar la vista del estado de las centrales por ambiente (Parte 1); termina cuando el panel del harness muestra, para
+  local, dev, qa y staging y para Ágil Data, Mareigua, TusDatos y Experian: quién contesta hoy (lambda, real o
+  fixture), las caídas al fixture de las últimas 24 h, la última consulta y la cuenta con la que consulta cada entidad,
+  y Probeta avisa en «Cascada» si el ambiente viene cayendo al fixture.
+- [ ] Confirmar quién decide encender el conmutador en qa y quién configura los hosts reales; termina con el nombre y
+  la respuesta anotados en la pila.
+  Depende de: Miguel — a quién se le pregunta (infraestructura y quien lleva las centrales).
+- [ ] Conseguir personas de prueba de Mareigua y de Experian para consultar el real; termina con la lista de cédulas
+  permitidas guardada fuera de git y su origen en la pila.
+  Depende de: Finandina / los proveedores — personas de prueba.
+- [ ] Confirmar con Finandina si tiene credenciales del Experian REST (Acierta, OAuth): las que entregó son del HC2
+  (SOAP), que el backend no habla; termina con la respuesta en la pila.
+  Depende de: Finandina — credenciales de Experian REST de prueba.
+- [ ] Decidir el diseño que falta antes de codificar; termina con cada punto escrito en «Cómo se ataca» y su bloque en la
+  pila:
+  - dónde vive el override (tabla, caché o setting) y su alcance: dev, qa y staging comparten la base, así que uno
+    guardado en la base alcanza a los tres si tienen la variable encendida; vencimiento por defecto y máximo;
+  - de dónde lee el backend la lista de cédulas permitidas;
+  - qué devuelve `fail` en cada una de las cuatro Actions y por dónde sigue la cascada (con errores de Ágil Data el
+    onboarding va a TusDatos, no a Mareigua);
+  - qué gana cuando el override choca con `mock_rules` (MOBA1002), el fixture por celular o el host del lambda vacío;
+  - el guardia de la API (el middleware y el rol de staff del backoffice) y con qué sesión la llama el panel.
+- [ ] Implementar el override por cédula y central en legacy-backend (Parte 2), en una rama y sin publicar; termina
+  cuando en local una cédula con `fail` en Mareigua hace fallar la consulta sin caer al fixture, una con `real` llama
+  al host real y una sin override sigue igual que hoy, y Goldfish no encuentra bloqueos.
+- [ ] Llevar la rama a qa y encender la variable allí; termina con la prueba de «Cómo validar» corrida en qa.
+  Depende de: Miguel — permiso para publicar el PR; infraestructura — la variable y los hosts reales.
+- [ ] Llevar el conmutador a Probeta: el clic de la bolita pasa por responde, sin información, falla y real; termina
+  cuando cada estado se ve reflejado en la siguiente consulta («Cascada» dice quién contestó).
+
+## Objetivo
+
+Que una prueba fuera de producción pueda elegir, por cédula y por central, si contesta el mock (con lo que se le dicte),
+el proveedor real o una falla de verdad, sin cambiar las variables de entorno del ambiente ni afectar a quien prueba al
+lado; y que se pueda ver, por ambiente, quién está contestando cada central y si está sana.
+
+Hoy no se puede: mock o real lo decide el ambiente entero, y una falla dictada al mock no falla (el backend sigue con un
+fixture sin avisar). Para Finandina, eso deja sin probar sus cuentas propias de Mareigua y Experian contra el real.
+
+## Dónde se toca
+
+**legacy-backend** (`main` 76c8e4660, 2026-11-26):
+
+- La decisión mock o real, una por central: `$useLambdaMock = ! $bypassMocks && ! $useMock && filled($mockHost) &&
+  ! app()->isProduction()` en `app/Actions/RiskCentrals/Agildata.php:80`, `Mareigua.php:106`, `Tusdatos.php:155` y
+  `Experian.php:516`. Con el lambda configurado y fuera de producción, consulta el lambda; si no, el proveedor real.
+- La caída silenciosa: si el lambda contesta un error, cada Action lo atrapa y sigue con el fixture local
+  (`risk_central.source = fixture_fallback` en el log). Por eso un 500 dictado no falla.
+- `$bypassMocks` ya existe y hace «real aunque no sea producción», pero sólo lo pasa en `true`
+  `Modules/Identity/App/Services/IdentityCentralRebuildService.php` (≈L416), una herramienta de reconstrucción
+  marcada como temporal. El onboarding nunca lo activa.
+- `mock_rules` (setting `MOBA1002`): con `status: error` hace fallar a las cuatro centrales para TODOS; con `enable` y
+  un celular, fixture para ese celular. Es global: no sirve en la base compartida.
+- La cascada del ingreso: `Modules/Onboarding/App/Services/OnboardingService.php` (≈L79 y ≈L476): Mareigua sólo se
+  consulta si Ágil Data no es concluyente, y si contesta, su nombre reemplaza al de la persona; con errores de Ágil
+  Data se va a TusDatos.
+- La cuenta por entidad: `RiskCentralCredential::forBranchLenders` (`app/Models/RiskCentralCredential.php:144`), usada
+  por Mareigua (`getCredentials`) y Experian (en la consulta del onboarding, sin entidad pedida). En qa, la 149 tiene
+  Mareigua (credencial 14) y Experian Acierta (credencial 15); en prod, ninguna (medido el 2026-11-27).
+
+**Qué caminos pasan por esas Actions** (medido el 2026-11-27):
+
+- La cascada vieja del onboarding (`OnboardingService`), sí. Los comercios del pipeline de KYC (`kyc_pipeline_allieds`,
+  en qa `{"allieds":[91, 196, 237]}`) consultan por customer-profiling-service y risk-service, no por estas Actions:
+  el conmutador no los alcanza. El comercio de Finandina (368) no está en el pipeline, y la 505346 dejó en Loki
+  «Agildata: calling lambda mock host» desde legacy-backend: va por la cascada vieja.
+- El refresco de identidad del OTP (`Modules/RiskV2/App/Services/RefreshIdentityBurosService.php`) consulta Ágil Data,
+  Mareigua y TusDatos con sus propios clientes de RiskV2 (`AgildataClientInterface`…), no con las Actions: si hace
+  falta conmutarlo, es otro punto.
+
+**legacy-application** tiene sus propias Actions de centrales (`app/Actions/RiskCentrals/Agildata.php`,
+`Mareigua.php`) sin el host del lambda: no entra (ver «Lo que NO entra»).
+
+**El lambda de mocks** (`risk-services-mockery-lambda`, `main` 71a0504): todas sus rutas contestan 200; lo dictado
+reemplaza el cuerpo por cédula (`agildata_<cédula>`, `mareigua_<cédula>`…). No hace falta tocarlo si la falla la
+decide el backend.
+
+**my-tools**: el panel del harness (`harness/panel/server.ts`, `/api/ext/*`), `harness/pkg/cascade.ts` (ya lee quién
+contestó por Loki para una solicitud) y la extensión Probeta (`harness/extension/`).
+
+## Cómo se ataca
+
+**Parte 1 · El estado (sólo lectura, en my-tools).** Una vista en el panel del harness, por ambiente y central:
+
+- quién contesta: la última marca `risk_central.source` en Loki (`lambda`, `real`, `fixture`, `fixture_fallback`);
+- si está sana: el conteo de esas marcas en 24 h, con las caídas al fixture aparte;
+- la última consulta: `risk_central_user_data` (hora y solicitud);
+- con qué cuenta consulta cada entidad: `risk_central_credentials` por entidad;
+- si el lambda contesta: una sonda a su `/health`.
+
+**Parte 2 · El conmutador (legacy-backend).**
+
+1. Un override por cédula y central con vencimiento: `mock` (lo de hoy), `real` (va al proveedor) o `fail` (la central
+   falla de verdad: la Action devuelve el error que devolvería el proveedor caído, sin caer al fixture).
+2. Un solo punto de decisión que las cuatro Actions consultan antes de `$useLambdaMock`. `real` reutiliza el camino de
+   `$bypassMocks`; `fail` corta antes de llamar.
+3. Una API de backoffice con token de staff: `POST`, `GET` y `DELETE` sobre `/api/backoffice/risk-centrals/overrides`.
+4. Las guardas:
+   - nunca en producción (`app()->isProduction()`), y además apagado salvo una variable de entorno explícita;
+   - `real` sólo para cédulas de una lista permitida (personas de prueba de cada proveedor);
+   - cada consulta con override deja una línea en el log con la central, el modo y quién lo pidió;
+   - el override vence solo (horas, no días).
+5. Pruebas de la Action con cada modo, con ruta explícita (nunca la suite entera).
+
+**Parte 3 · Probeta.** El clic de la bolita de «Cascada» suma `falla` y `real` (este último sólo si la cédula está
+permitida y el ambiente tiene el conmutador encendido), y llama a la API por el panel.
+
+## Lo que se evaluó y NO se eligió
+
+**Cambiar las variables de entorno de qa a «real».** Mock o real hoy es del ambiente entero: pasar qa a real afecta a
+todos los que prueban en qa (y la base es la de dev y staging), gasta consultas pagas y consulta cédulas inventadas
+que pueden ser de personas reales. Sigue siendo una decisión de infraestructura, no de una prueba.
+
+**Dictarle la falla al lambda (un 500).** El backend la atrapa y sigue con el fixture sin avisar: la prueba ve una
+central que «contestó». Por eso la falla la tiene que decidir el backend.
+
+**`mock_rules` (MOBA1002).** Hace fallar a las cuatro centrales a la vez y para todos: sirve en una base local propia,
+no en la compartida, y no elige una central.
+
+**Que el lambda reenvíe al proveedor real.** El backend no le manda al lambda las credenciales de todas las centrales
+(Ágil Data va sin autenticación al lambda; la real usa usuario y clave), y el lambda pasaría a manejar datos reales de
+personas.
+
+**Usar las llaves de prueba de Experian que entregó Finandina.** Son del servicio HC2 (SOAP); el backend habla el
+REST con OAuth (Acierta). Sin credenciales REST, Experian real para Finandina no se puede probar con el backend.
+
+## Lo que NO entra
+
+- Cambiar un ambiente entero de mock a real por API.
+- Producción, en ningún modo.
+- Los comercios del pipeline de KYC y el refresco de identidad del OTP (otros caminos de consulta; ver «Dónde se toca»).
+- legacy-application: sus Actions de centrales no tienen el camino del lambda; si un día hace falta, es otro trabajo.
+- Un cliente HC2 de Experian.
+- TusDatos `real` mientras no haya una persona de prueba suya.
+
+## Cómo se comprueba — y el MATERIAL para volver a hacerlo
+
+Quién contestó cada central de una solicitud (comprobado el 2026-11-27 con la 505346 de qa: Ágil Data y Experian del
+lambda, Mareigua sin consultar):
+
+    curl -s "localhost:5195/api/ext/cascade?target=qa&ureq=<solicitud>"
+
+Con qué cuenta consultó cada central:
+
+    bin/pg request verdict --target qa --ureq <solicitud>
+
+Las marcas de origen en Loki, por ventana:
+
+    bin/pg logs --target qa --query '{service_name=~".+"} |~ "risk_central.source|falling back to the local fixture"' --since 1h
+
+Las cuentas propias de una entidad:
+
+    bin/pg sql --target qa --query "SELECT c.id, rc.name, c.credentialable_id FROM risk_central_credentials c JOIN risk_centrals rc ON rc.id = c.risk_central_id WHERE c.credentialable_id = 149"
+
+## Referencias
+
+- La tarea de Finandina (#107): sus cuentas propias de Mareigua y Experian son el primer caso de uso.
+- La pestaña «Cascada» de Probeta: `harness/extension/README.md`.
+
+## Tarea (publicable)
+
+## En una línea
+
+Fuera de producción, elegir por cliente de prueba si cada central de riesgo contesta simulada, de verdad o con una
+falla, y ver en qué estado está cada central en cada ambiente.
+
+## Por qué
+
+Hoy, en los ambientes de prueba, todas las centrales contestan simuladas para todo el ambiente, y una falla simulada
+no llega a verse: el sistema sigue con una respuesta de respaldo sin avisar. Eso deja sin probar las cuentas propias de
+una entidad contra el proveedor real (el caso de Finandina) y cómo se comporta el flujo cuando una central se cae.
+
+## Qué cambia
+
+- Para un cliente de prueba y una central, se puede pedir: simulada, real o falla, por un tiempo limitado.
+- Una vista muestra por ambiente y por central quién está contestando, si viene fallando y con qué cuenta consulta
+  cada entidad.
+- Sin pedido, todo sigue igual que hoy.
+
+## Alcance
+
+No cambia producción. No cambia un ambiente entero de simulado a real. La consulta real sólo se permite para personas
+de prueba de cada proveedor.
+
+## Dónde probar
+
+qa, con la sucursal de prueba de Banco Finandina y un cliente de prueba.
+
+## Cómo validar
+
+1. Pedir «falla» para Mareigua en un cliente de prueba cuya primera central no traiga información, y recorrer el
+   flujo: la consulta a Mareigua tiene que fallar y el flujo tiene que reaccionar como ante un proveedor caído.
+2. Pedir «real» para Mareigua con una persona de prueba del proveedor: la consulta tiene que ir al proveedor, con la
+   cuenta de la entidad.
+3. Un cliente sin pedido tiene que comportarse igual que hoy.
+4. La vista de estado tiene que reflejar cada una de esas consultas.
+
+## Cambios en datos
+
+Una lista de personas de prueba permitidas y una variable de entorno que enciende el conmutador en el ambiente.
+
+## Criterios de aceptación
+
+- En producción el conmutador no existe, aunque se lo pida.
+- Una falla pedida no cae a la respuesta de respaldo.
+- La consulta real sólo sale para personas de la lista.
+- Cada consulta con pedido queda registrada con la central, el modo y quién lo pidió.
+
+## Dependencias / contraparte
+
+Infraestructura (encender el conmutador y los accesos reales en qa) y Finandina (credenciales de prueba de su Experian
+y personas de prueba).
