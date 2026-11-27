@@ -163,9 +163,8 @@ Pedido de Miguel: «como en los directos de YouTube». Debajo del tablero hay un
   eventos y primeras ventas, hasta ese momento). **Lo del mes** viene de su fuente tal como está ahora: se le resta lo
   que entró y se vendió después del momento elegido; si el momento es del mes anterior, no se puede y el estado lo marca
   (`metrics.monthPartial`). Los tops del año, la historia mes a mes y el clima no viajan: muestran lo de ahora.
-- **Los paneles sin línea de tiempo** (Miguel, ese día): los que llevan `live: true` en `panels.js` (Top de entidades y de
-  comercios, Récord, Crecimiento por mes, Hora y clima, Marca, la carrera, un comercio en el tiempo, los de atención y la primera venta e-commerce) y los que están
-  por hacer. Con ellos la barra queda
+- **Los paneles sin línea de tiempo** (Miguel, ese día): los que llevan `live: true` en `panels.js` (hoy: Hora y clima,
+  Marca, la alerta de Sentinel y la primera compra en la app) y los que están por hacer. Con ellos la barra queda
   apagada, con una nota, y si estaba en el pasado vuelve al vivo. Un panel nuevo cuya fuente no viaja lleva `live: true`.
 - **Los que salen de la base también viajan** (Miguel, ese día: «que la línea de tiempo también funcione en los de mes»;
   `server/timeline.go`).
@@ -184,6 +183,13 @@ Pedido de Miguel: «como en los directos de YouTube». Debajo del tablero hay un
     - el estado de una solicitud (las aprobadas sin desembolsar);
     - si una transacción de la pasarela fue aprobada.
   - Medido: hace 3 días a las 10:00, 9.635 créditos y 2.803 en mora; el recaudo del mes iba en $1.244 M.
+- **Los del año también** (Miguel, ese día): la foto por hora suma lo del año, en paralelo.
+  - Los tops, hasta esa hora.
+  - La historia mes a mes: sólo se recuenta el mes de esa hora, porque los cerrados no cambian. Si la historia todavía
+    no cargó, se cuenta entera.
+  - La carrera y las vidas mes a mes.
+  - Una hora nueva sigue en ~10 s. Medido: al 22-nov a las 14:30 Sonría llevaba 20.353 ventas en el año (hoy, 20.699).
+  - Quedan sin línea de tiempo sólo Hora y clima, Marca, la alerta de Sentinel y la primera compra en la app.
 - **La actividad de fondo** (Miguel, ese día: «como YouTube, donde más se vio»): detrás de la barra, dos áreas
   suavizadas con las solicitudes que entraron y las ventas de cada media hora (`GET /api/activity?step=30`, de la
   memoria; se pide cada 5 min). Lo ya recorrido va en color (rojo en vivo, el de la marca en el pasado) y lo que sigue en

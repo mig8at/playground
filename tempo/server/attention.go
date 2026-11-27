@@ -255,6 +255,16 @@ func computeAttention(a *app, now time.Time) (Attention, int, error) {
 }
 
 func loadLives(a *app, now time.Time) (int, error) {
+	race, lives, n, err := computeLives(a, now)
+	if err != nil {
+		return n, err
+	}
+	a.mem.setBoard(func(b *Board) { b.Race, b.Lives = &race, lives })
+	return n, nil
+}
+
+// computeLives arma la carrera y las vidas mes a mes hasta `now` (también un momento del pasado: cada consulta se corta ahí).
+func computeLives(a *app, now time.Time) (Race, []Life, int, error) {
 	now = now.In(a.zone)
 	year := now.Year()
 	n := 0
@@ -263,7 +273,7 @@ func loadLives(a *app, now time.Time) (int, error) {
 		FROM user_requests u JOIN allieds a ON a.id = u.allied_id WHERE u.disbursed_at >= '%d-01-01' AND u.disbursed_at <= '%s' AND %s
 		GROUP BY u.allied_id, wk`, year, year, sqlTime(now), notTestMerchant))
 	if err != nil {
-		return 0, err
+		return Race{}, nil, 0, err
 	}
 	n += len(rows)
 	weeks := int(now.Sub(time.Date(year, 1, 1, 0, 0, 0, 0, a.zone)).Hours()/24)/7 + 1
@@ -313,11 +323,11 @@ func loadLives(a *app, now time.Time) (int, error) {
 	}
 	merchants, err := monthly("allied_id", "JOIN allieds x ON x.id = u.allied_id AND NOT (x.name REGEXP 'prueba|test')")
 	if err != nil {
-		return n, err
+		return Race{}, nil, n, err
 	}
 	lenders, err := monthly("lender_id", "JOIN lenders x ON x.id = u.lender_id")
 	if err != nil {
-		return n, err
+		return Race{}, nil, n, err
 	}
 	cur := now.Format("2006-01")
 	lives := []Life{}
@@ -330,8 +340,7 @@ func loadLives(a *app, now time.Time) (int, error) {
 	if l := pickLife(lenders, cur, now, "lender", false); l != nil {
 		lives = append(lives, *l)
 	}
-	a.mem.setBoard(func(b *Board) { b.Race, b.Lives = &race, lives })
-	return n, nil
+	return race, lives, n, nil
 }
 
 // pickLife elige qué contar: el que más vendió en el año o, con `drop`, el que más cayó contra los mismos meses del año

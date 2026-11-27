@@ -19,7 +19,16 @@ type Snapshot struct {
 	Hour      time.Time  `json:"hour"`
 	Attention *Attention `json:"-"`
 	Portfolio *Portfolio `json:"-"`
+	Year      *YearAt    `json:"-"`
 	Err       string     `json:"error,omitempty"`
+}
+
+// YearAt: lo del año tal como estaba a esa hora: los tops, la historia mes a mes, la carrera y las vidas.
+type YearAt struct {
+	TopLenders, TopMerchants []Count
+	Months                   []MonthRow
+	Race                     *Race
+	Lives                    []Life
 }
 
 // SnapshotView: qué foto se usó para el momento pedido (va en el estado, para que la interfaz sepa si esperar).
@@ -120,8 +129,8 @@ func (a *app) snapshotWorker() {
 			}
 			t0 := time.Now()
 			var wg sync.WaitGroup
-			var errA, errP error
-			wg.Add(2)
+			var errA, errP, errY error
+			wg.Add(3)
 			go func() { // las dos van en paralelo: ~9 s en vez de ~15
 				defer wg.Done()
 				att, _, err := computeAttention(a, at)
@@ -136,11 +145,33 @@ func (a *app) snapshotWorker() {
 					snap.Portfolio = &pf
 				}
 			}()
+			go func() { // lo del año: los tops, la historia (sólo se recuenta el mes de esa hora) y la carrera
+				defer wg.Done()
+				y := &YearAt{}
+				var err error
+				if y.TopLenders, y.TopMerchants, err = computeTops(a, at); err != nil {
+					errY = err
+					return
+				}
+				if y.Months, err = historyAt(a, a.mem.boardView().Months, at); err != nil {
+					errY = err
+					return
+				}
+				race, lives, _, err := computeLives(a, at)
+				if err != nil {
+					errY = err
+					return
+				}
+				y.Race, y.Lives = &race, lives
+				snap.Year = y
+			}()
 			wg.Wait()
 			if errA != nil {
 				snap.Err = errA.Error()
 			} else if errP != nil {
 				snap.Err = errP.Error()
+			} else if errY != nil {
+				snap.Err = errY.Error()
 			}
 			log.Printf("tempo: foto de las %s en %s", hour.Format("02/01 15:04"), time.Since(t0).Round(time.Millisecond))
 

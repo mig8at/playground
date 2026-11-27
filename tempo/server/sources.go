@@ -193,6 +193,18 @@ func human(d time.Duration) string {
 
 // loadTops: las ventas del año por entidad y por comercio (las 5 primeras de cada una).
 func loadTops(a *app, now time.Time) (int, error) {
+	lenders, merchants, err := computeTops(a, now)
+	if err != nil {
+		return 0, err
+	}
+	a.mem.setBoard(func(b *Board) { b.Year, b.TopLenders, b.TopMerchants, b.At = now.Year(), lenders, merchants, now })
+	return len(lenders) + len(merchants), nil
+}
+
+// computeTops: los cinco que más venden en el año, hasta `now` (también un momento del pasado).
+func computeTops(a *app, now time.Time) ([]Count, []Count, error) {
+	now = now.In(a.zone)
+	at := sqlTime(now)
 	from := sqlTime(time.Date(now.Year(), 1, 1, 0, 0, 0, 0, a.zone))
 	read := func(q string) ([]Count, error) {
 		rows, err := a.rows(q)
@@ -206,23 +218,32 @@ func loadTops(a *app, now time.Time) (int, error) {
 		}
 		return out, nil
 	}
-	lenders, err := read(fmt.Sprintf("SELECT COALESCE(l.name, CONCAT('entidad ', ur.lender_id)) AS name, COUNT(*) AS n FROM user_requests ur LEFT JOIN lenders l ON l.id = ur.lender_id WHERE ur.disbursed_at >= '%s' GROUP BY name ORDER BY n DESC LIMIT 5", from))
+	lenders, err := read(fmt.Sprintf("SELECT COALESCE(l.name, CONCAT('entidad ', ur.lender_id)) AS name, COUNT(*) AS n FROM user_requests ur LEFT JOIN lenders l ON l.id = ur.lender_id WHERE ur.disbursed_at >= '%s' AND ur.disbursed_at <= '%s' GROUP BY name ORDER BY n DESC LIMIT 5", from, at))
 	if err != nil {
-		return 0, err
+		return nil, nil, err
 	}
-	merchants, err := read(fmt.Sprintf("SELECT a.name AS name, COUNT(*) AS n FROM user_requests ur JOIN allieds a ON a.id = ur.allied_id WHERE ur.disbursed_at >= '%s' GROUP BY a.name ORDER BY n DESC LIMIT 5", from))
+	merchants, err := read(fmt.Sprintf("SELECT a.name AS name, COUNT(*) AS n FROM user_requests ur JOIN allieds a ON a.id = ur.allied_id WHERE ur.disbursed_at >= '%s' AND ur.disbursed_at <= '%s' GROUP BY a.name ORDER BY n DESC LIMIT 5", from, at))
 	if err != nil {
-		return 0, err
+		return nil, nil, err
 	}
-	a.mem.setBoard(func(b *Board) { b.Year, b.TopLenders, b.TopMerchants, b.At = now.Year(), lenders, merchants, now })
-	return len(lenders) + len(merchants), nil
+	return lenders, merchants, nil
 }
 
 // loadHistory: las solicitudes y las ventas de cada mes, desde el primero. Lee la tabla entera (~2 s): por eso va
 // cada 6 horas.
 func loadHistory(a *app, now time.Time) (int, error) {
+	months, err := computeHistory(a, now)
+	if err != nil {
+		return 0, err
+	}
+	a.mem.setBoard(func(b *Board) { b.Months = months })
+	return len(months), nil
+}
+
+// computeHistory: las solicitudes y ventas de cada mes, desde el primero hasta `at`.
+func computeHistory(a *app, at time.Time) ([]MonthRow, error) {
 	count := func(col string) (map[string]int, error) {
-		rows, err := a.rows(fmt.Sprintf("SELECT DATE_FORMAT(%[1]s, '%%Y-%%m') AS month, COUNT(*) AS n FROM user_requests WHERE %[1]s IS NOT NULL GROUP BY month", col))
+		rows, err := a.rows(fmt.Sprintf("SELECT DATE_FORMAT(%[1]s, '%%Y-%%m') AS month, COUNT(*) AS n FROM user_requests WHERE %[1]s IS NOT NULL AND %[1]s <= '%[2]s' GROUP BY month", col, sqlTime(at.In(a.zone))))
 		if err != nil {
 			return nil, err
 		}
@@ -236,11 +257,11 @@ func loadHistory(a *app, now time.Time) (int, error) {
 	}
 	reqs, err := count("created_at")
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 	sales, err := count("disbursed_at")
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 	keys := map[string]bool{}
 	for k := range reqs {
@@ -254,8 +275,33 @@ func loadHistory(a *app, now time.Time) (int, error) {
 		months = append(months, MonthRow{Month: k, Requests: reqs[k], Sales: sales[k]})
 	}
 	sort.Slice(months, func(i, j int) bool { return months[i].Month < months[j].Month })
-	a.mem.setBoard(func(b *Board) { b.Months = months })
-	return len(months), nil
+	return months, nil
+}
+
+// historyAt: la historia mes a mes tal como estaba en `at`. Los meses cerrados no cambian, así que no se relee la
+// tabla entera (~2 s): se toman los de la memoria hasta el mes de `at` y sólo ese mes se cuenta de nuevo, hasta `at`.
+func historyAt(a *app, months []MonthRow, at time.Time) ([]MonthRow, error) {
+	if len(months) == 0 { // la historia todavía no cargó (recién arrancó el servidor): se cuenta entera
+		return computeHistory(a, at)
+	}
+	at = at.In(a.zone)
+	start := time.Date(at.Year(), at.Month(), 1, 0, 0, 0, 0, a.zone)
+	rows, err := a.rows(fmt.Sprintf(`SELECT SUM(created_at >= '%[1]s' AND created_at <= '%[2]s') AS r, SUM(disbursed_at >= '%[1]s' AND disbursed_at <= '%[2]s') AS s
+		FROM user_requests WHERE created_at >= '%[1]s' OR disbursed_at >= '%[1]s'`, sqlTime(start), sqlTime(at)))
+	if err != nil {
+		return nil, err
+	}
+	cur := MonthRow{Month: start.Format("2006-01")}
+	for _, r := range rows {
+		cur.Requests, cur.Sales = int(toFloat(r["r"])), int(toFloat(r["s"]))
+	}
+	out := []MonthRow{}
+	for _, m := range months {
+		if m.Month < cur.Month {
+			out = append(out, m)
+		}
+	}
+	return append(out, cur), nil
 }
 
 // Weather: el tiempo en Bogotá, para el panel de la hora. Sale de Open-Meteo (gratis, sin llave): sólo se le manda la

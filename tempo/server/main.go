@@ -216,6 +216,12 @@ func (a *app) state(n int, at time.Time) State {
 		board.Attention, board.Portfolio = nil, nil
 		if snap != nil {
 			board.Attention, board.Portfolio = snap.Attention, snap.Portfolio
+			if y := snap.Year; y != nil {
+				board.Year, board.TopLenders, board.TopMerchants = at.In(a.zone).Year(), y.TopLenders, y.TopMerchants
+				board.Months, board.Race, board.Lives = y.Months, y.Race, y.Lives
+			}
+		} else { // sin foto todavía: lo del año no se muestra el de ahora como si fuera el de entonces
+			board.TopLenders, board.TopMerchants, board.Months, board.Race, board.Lives = nil, nil, nil, nil, nil
 		}
 	}
 	return State{Snapshot: sv, Now: at.In(a.zone), Live: live, From: info.WindowStart.AddDate(0, 0, 1), Goal: goal, Memory: info, Sources: views,

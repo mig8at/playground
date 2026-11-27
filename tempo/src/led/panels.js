@@ -68,10 +68,10 @@ function firstSale(b, t, data, type, what) {
 }
 
 // EL TOP DEL AÑO: tres filas con medalla, nombre, barra y cifra; entran de a una desde la derecha.
-function topYear(b, t, title, rows) {
+function topYear(b, t, title, rows, data) {
   head(b, title, C.hNeg, null, C.gray, t)
   rows = (rows || []).slice(0, 3)
-  if (!rows.length) { const msg = 'CARGANDO'; text(b, msg, cx(b, msg, 2), 28, 2, C.bLav); return }
+  if (!rows.length) return pfLoading(b, data)
   const ys = [17, 33, 49], bx = 150, vw = tw(fmt(rows[0].n), 1), bmax = b.w - 2 - vw - 6 - bx
   rows.forEach(({ name, n }, i) => {
     const t0 = 0.2 + i * 0.2, off = Math.round((1 - ease((t - t0) / 0.45)) * b.w), y = ys[i]
@@ -536,19 +536,19 @@ export const PANELS = [
 
   // ── 2 · con una consulta más ──
   {
-    id: 'ranking', label: 'Top de entidades', tier: 2, live: true, desc: 'Las entidades con más ventas en lo que va del año. Se lee cada 10 minutos.',
-    draw: (b, t, data) => topYear(b, t, `TOP ENTIDADES · ${data?.board?.year || ''}`, data?.board?.topLenders),
+    id: 'ranking', label: 'Top de entidades', tier: 2, desc: 'Las entidades con más ventas en lo que va del año. Se lee cada 10 minutos; en la línea de tiempo, hasta ese momento.',
+    draw: (b, t, data) => topYear(b, t, `TOP ENTIDADES · ${data?.board?.year || ''}`, data?.board?.topLenders, data),
   },
   {
-    id: 'top-merchants', label: 'Top de comercios', tier: 2, live: true, desc: 'Los comercios con más ventas en lo que va del año. Se lee cada 10 minutos.',
-    draw: (b, t, data) => topYear(b, t, `TOP COMERCIOS · ${data?.board?.year || ''}`, data?.board?.topMerchants),
+    id: 'top-merchants', label: 'Top de comercios', tier: 2, desc: 'Los comercios con más ventas en lo que va del año. Se lee cada 10 minutos; en la línea de tiempo, hasta ese momento.',
+    draw: (b, t, data) => topYear(b, t, `TOP COMERCIOS · ${data?.board?.year || ''}`, data?.board?.topMerchants, data),
   },
   {
-    id: 'record', label: 'Récord', tier: 2, live: true,
+    id: 'record', label: 'Récord', tier: 2,
     desc: 'El mes cerrado con más solicitudes de la historia. Si es el mes pasado, se celebra como récord; si no, dice cuál fue. Un récord se mide sobre un período cerrado, para que valga todo el día.',
     draw(b, t, data) {
       const closed = (data?.board?.months || []).filter((m) => m.month < thisMonth(data))
-      if (!closed.length) { const msg = 'CARGANDO'; text(b, msg, cx(b, msg, 2), 28, 2, C.bLav); return }
+      if (!closed.length) return pfLoading(b, data)
       const best = closed.reduce((a, m) => (m.requests > a.requests ? m : a))
       const isNew = best.month === closed[closed.length - 1].month
       const gold = (i) => mix(C.yellow, [255, 236, 170], (Math.sin(t * 5 - i * 0.5) + 1) / 2)
@@ -624,11 +624,11 @@ export const PANELS = [
     },
   },
   {
-    id: 'growth', label: 'Crecimiento por mes', tier: 2, live: true,
+    id: 'growth', label: 'Crecimiento por mes', tier: 2,
     desc: 'Las ventas de toda la compañía mes a mes desde el primer desembolso, y cuánto creció cada año: el año pasado entero contra el anterior y este año contra los mismos meses del pasado. El mes en curso va en blanco y el mes récord en verde.',
     draw(b, t, data) {
       const ms = (data?.board?.months || []).filter((m) => m.sales > 0)
-      if (!ms.length) { const msg = 'CARGANDO'; text(b, msg, cx(b, msg, 2), 28, 2, C.bLav); return }
+      if (!ms.length) return pfLoading(b, data)
       const D = ms.map((m) => m.sales), n = D.length, max = Math.max(...D), rec = D.indexOf(max)
       const step = Math.max(2, Math.floor((b.w - 8) / n)), bw = Math.max(1, step - 1), x0 = (b.w - (n * step - 1)) >> 1
       const top = 2, bottom = 53, hmax = bottom - top + 1
@@ -662,11 +662,11 @@ export const PANELS = [
     },
   },
   {
-    id: 'race', label: 'Carrera del año', tier: 2, live: true,
+    id: 'race', label: 'Carrera del año', tier: 2,
     desc: 'Las ventas acumuladas del año, semana a semana, de los siete comercios que más venden: las barras corren y se ve quién rebasa a quién. Al llegar a la semana de hoy se queda un momento y vuelve a empezar. Sale de la fuente «Comercios y entidades en el tiempo», cada 6 horas.',
     draw(b, t, data) {
       const race = data?.board?.race
-      if (!race?.rows?.length) { const msg = 'CARGANDO'; text(b, msg, cx(b, msg, 2), 28, 2, C.bLav); return }
+      if (!race?.rows?.length) return pfLoading(b, data)
       const RACE = race.rows.map((r) => [shortName(r.name, 14), r.cum]), days = race.weeks
       const per = Math.min(0.3, 11 / days), loop = 0.4 + days * per + 3.5, tt = t % loop
       const valAt = (v, x) => {                                     // una curva suave entre semanas (Catmull-Rom, sin pasarse)
@@ -700,11 +700,11 @@ export const PANELS = [
     },
   },
   {
-    id: 'merchant-growth', label: 'Un comercio o entidad en el tiempo', tier: 2, live: true,
+    id: 'merchant-growth', label: 'Un comercio o entidad en el tiempo', tier: 2,
     desc: 'Las ventas de un comercio o una entidad mes a mes (hasta tres años): si crece, si bajó y su mes más alto. Alterna tres, elegidos solos: el comercio que más vende en el año, el que más cayó entre los diez primeros contra los mismos meses del año pasado, y la entidad que más vende. El mes en curso va en blanco; el porcentaje de cada año compara sus meses cerrados con los mismos del anterior.',
     draw(b, t, data) {
       const lives = (data?.board?.lives || []).filter((l) => l.sales?.length)
-      if (!lives.length) { const msg = 'CARGANDO'; text(b, msg, cx(b, msg, 2), 28, 2, C.bLav); return }
+      if (!lives.length) return pfLoading(b, data)
       const per = 7, pi = Math.floor(Math.max(0, t) / per) % lives.length, tp = Math.max(0, t) - Math.floor(Math.max(0, t) / per) * per, L = lives[pi]
       const D = L.sales, M = L.months, n = D.length, closed = D.slice(0, -1), max = Math.max(1, ...D)
       const step = Math.max(2, Math.floor((b.w - 8) / n)), bw = step - 1, x0 = (b.w - (n * step - 1)) >> 1, top = 23, bottom = 52, hmax = bottom - top + 1
