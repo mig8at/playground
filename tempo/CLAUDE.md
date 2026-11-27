@@ -218,6 +218,16 @@ los momentáneos, como los topes cuando se cumple una meta; así podemos cambiar
       32.406), igual que en la base; hay 15 récords de mes y 386 topes de solicitudes desde el origen.
     - La primera pasada de la fuente después de reiniciar tarda ~2 min (busca cada récord una vez, en memoria);
       después, ~10 s.
+    - **Dos más que no eran paneles** (`server/citycollect.go`):
+      - **Primera venta en una ciudad** (12 s, tarjeta rosada; grupo «Ciudades»): la primera venta hecha en una sucursal
+        de esa ciudad, con el comercio que la hizo (~2 s, todas las ciudades). Medido: 104 ciudades con ventas; llegan
+        casi cada mes (Chiriguaná el 23-nov, Toro el 31-oct, Ovejas el 29-oct).
+      - **Topes de recaudo del mes** (15 s, fiesta azul; grupo «Cartera»): el dinero recibido en cuotas en el mes (como
+        el panel «Recaudo del mes») llega a $500 M, $1.000 M, $1.500 M…, en el momento del pago que lo pasó (~1,4 s).
+        Medido: el recaudo pasó los $1.000 M por primera vez en julio de 2026; octubre llegó a $1.500 M el 29 a las
+        18:48; noviembre pasó los $1.000 M el 18 a las 10:00.
+      - El récord de la venta más grande de la historia no entró: la consulta no terminó en Redash en 60 s, y el último
+        récord es de abril de 2025 ($79,8 M), así que casi nunca saltaría.
     - **Lo que se miró y sigue como fondo**, porque muestra un estado y no hay un instante que festejar:
       - «La venta más grande»: cambia muchas veces en un mes.
       - La mora, el recaudo, los tops, la carrera, el índice y los paneles de atención.

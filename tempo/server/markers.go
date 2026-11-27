@@ -103,6 +103,16 @@ func (a *app) markersFrom(from time.Time) []Marker {
 			out = append(out, Marker{At: r.At, Kind: "month_sales_record", Label: fmt.Sprintf("Récord: el mes con más ventas (%s)", monthRecordText(r))})
 		}
 	}
+	for _, c := range b.CityFirsts {
+		if !c.At.Before(from) {
+			out = append(out, Marker{At: c.At, Kind: "first_city", Label: "Primera venta en " + c.City + " (" + c.Merchant + ")", Merchant: c.Merchant})
+		}
+	}
+	for _, m := range b.CollectMilestones {
+		if !m.At.Before(from) {
+			out = append(out, Marker{At: m.At, Kind: "collect_milestone", Label: collectText(m)})
+		}
+	}
 	// los topes de créditos pagados de cada mes
 	for _, m := range b.PaidMilestones {
 		if !m.At.Before(from) {

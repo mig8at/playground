@@ -191,6 +191,8 @@ const MARK_KINDS = [
   { id: 'request_milestone', label: 'Tope de solicitudes del mes' },
   { id: 'month_record', label: 'Récord de solicitudes en un mes' },
   { id: 'month_sales_record', label: 'Récord de ventas en un mes' },
+  { id: 'first_city', label: 'Primera venta en una ciudad' },
+  { id: 'collect_milestone', label: 'Tope de recaudo del mes' },
 ]
 const markers = ref([])
 const hiddenKinds = ref((() => { try { return JSON.parse(localStorage.getItem('tempo.tl-marks-off') || '[]') } catch { return [] } })())

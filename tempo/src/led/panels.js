@@ -432,6 +432,26 @@ export const PANELS = [
     },
   },
   {
+    id: 'first-city', label: 'Primera venta en una ciudad', tier: 1,
+    desc: 'La primera venta hecha en una sucursal de una ciudad donde nunca se había vendido (la ciudad de la sucursal), con el comercio que la hizo. Hay 104 ciudades con ventas; llegan casi cada mes. Suelto, muestra la última.',
+    draw(b, t, data) {
+      if (!data?.hitos) return pfLoading(b, data)
+      const e = data.hitos.find((x) => x.type === 'first_city')
+      if (e) return cityFirst(b, t, data, e)
+      pfLoading(b, data)
+    },
+  },
+  {
+    id: 'collect-milestones', label: 'Topes de recaudo del mes', tier: 1,
+    desc: 'Cuando el dinero recibido en cuotas CreditopX en el mes (sin la cuota inicial, como el panel «Recaudo del mes») llega a $500 M, $1.000 M, $1.500 M…, en el momento del pago que lo pasó, con el mes. Suelto, muestra el último.',
+    draw(b, t, data) {
+      if (!data?.hitos) return pfLoading(b, data)
+      const e = data.hitos.find((x) => x.type === 'collect_milestone')
+      if (e) return collectCheer(b, t, data, e)
+      pfLoading(b, data)
+    },
+  },
+  {
     id: 'paid-milestones', label: 'Topes de créditos pagados', tier: 1,
     desc: 'Cuando los créditos CreditopX que pasaron a paz y salvo en el mes llegan a 50, 100, 200, 300 y después cada 100, en el momento del crédito que lo alcanzó, con el mes. Suelto, muestra el último.',
     draw(b, t, data) {
@@ -1301,6 +1321,8 @@ const KIND_COLOR = {
   appTop: [175, 242, 72],     // tope de la app: verde lima
   record: [255, 84, 72],      // récord de ventas en un día: rojo
   paid: [90, 230, 190],       // tope de créditos pagados del mes: verde menta
+  city: [255, 150, 210],      // primera venta en una ciudad: rosado
+  collect: [120, 190, 255],   // tope de recaudo del mes: azul
 }
 
 // UNA TARJETA DE MOMENTO: un marco del color de la clase que se enciende desde el centro, el rótulo en una pastilla de
@@ -1370,6 +1392,18 @@ function topParty(b, t, data, e, o) {
 // superó.
 function recordCheer(b, t, data, e) {
   topParty(b, t, data, e, { accent: KIND_COLOR.record, bursts: 8, kicker: isPast(data) ? 'ESE DIA FUE RECORD · EL DIA CON MAS VENTAS HASTA ENTONCES' : 'NUEVO RECORD · EL DIA CON MAS VENTAS DESDE EL ORIGEN', unit: 'VENTAS EN EL DIA', who: (e.text || '').toUpperCase() })
+}
+
+// LA PRIMERA VENTA EN UNA CIUDAD (Miguel, 2026-11-27: «sigue mirando cuáles más encajan como momentos»): la ciudad en
+// grande, con el comercio que la hizo y cuándo. El evento trae la ciudad en `merchant` y el comercio en `lender`.
+function cityFirst(b, t, data, e) {
+  momentCard(b, t, { accent: KIND_COLOR.city, icon: 'shop', kicker: `${isPast(data) ? 'ASI FUE LA ' : ''}PRIMERA VENTA EN UNA CIUDAD`, name: fitName(b, e.merchant).name, foot: `${shortName(e.lender || '', 30)} · ${whenOf(e, data)}` })
+}
+
+// LOS TOPES DE RECAUDO DEL MES: la fiesta en azul, en millones, con el mes.
+function collectCheer(b, t, data, e) {
+  const month = (e.text || '').toUpperCase()
+  topParty(b, t, data, e, { accent: KIND_COLOR.collect, bursts: 6, kicker: isPast(data) ? 'ESE MES LLEGAMOS AL TOPE · RECAUDO DE CARTERA' : 'FELICITACIONES · RECAUDO DE CARTERA!', unit: 'MILLONES', who: month ? `RECAUDADOS EN ${month}` : 'RECAUDADOS' })
 }
 
 // LOS TOPES DE CRÉDITOS PAGADOS DEL MES (Miguel, 2026-11-27: «los créditos pagados deberían ser momentos y verse como
@@ -1454,6 +1488,8 @@ const MOMENT_DEFS = {
   'team': { type: 'request_milestone', seconds: 12, cut: (b, t, data, e) => teamCheer(b, t, data, e) },
   'record': { type: 'month_record', seconds: 15, cut: (b, t, data, e) => monthRecordCheer(b, t, data, e) },
   'month-sales-record': { type: 'month_sales_record', seconds: 15, cut: (b, t, data, e) => monthRecordCheer(b, t, data, e, 'VENTAS') },
+  'first-city': { type: 'first_city', seconds: 12, cut: (b, t, data, e) => cityFirst(b, t, data, e) },
+  'collect-milestones': { type: 'collect_milestone', seconds: 15, cut: (b, t, data, e) => collectCheer(b, t, data, e) },
   'paid-milestones': { type: 'paid_milestone', seconds: 15, cut: (b, t, data, e) => paidCheer(b, t, data, e) },
   'day-record': { type: 'record', seconds: 15, cut: (b, t, data, e) => recordCheer(b, t, data, e) },
 }
@@ -1466,7 +1502,8 @@ export const MOMENT_GROUPS = [
   { id: 'app', title: 'App', ids: ['first-app', 'app-milestones'] },
   { id: 'requests', title: 'Solicitudes', ids: ['team', 'record'] },
   { id: 'all', title: 'Todas las ventas', ids: ['milestones', 'day-record', 'month-sales-record'] },
-  { id: 'portfolio', title: 'Cartera', ids: ['paid-milestones'] },
+  { id: 'cities', title: 'Ciudades', ids: ['first-city'] },
+  { id: 'portfolio', title: 'Cartera', ids: ['paid-milestones', 'collect-milestones'] },
 ]
 // los datos de ejemplo de cada plantilla: nombres genéricos, no un hito que pasó
 const MOMENT_SAMPLE = {
@@ -1475,6 +1512,7 @@ const MOMENT_SAMPLE = {
   milestone: { count: 1000 }, merchant_milestone: { merchant: 'Comercio', count: 1000 }, app_milestone: { count: 100 },
   record: { count: 1000, text: 'supera las 999 del día anterior' },
   paid_milestone: { count: 100, text: 'noviembre' },
+  first_city: { merchant: 'Ciudad', lender: 'Comercio' }, collect_milestone: { count: 1000, text: 'noviembre' },
   request_milestone: { count: 30000, text: 'noviembre' }, month_record: { count: 35141, text: 'supera las 35.140 de oct 2026' },
   month_sales_record: { count: 11378, text: 'supera las 11.377 de nov 2025' },
 }
