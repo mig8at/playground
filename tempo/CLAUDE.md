@@ -191,6 +191,13 @@ los momentáneos, como los topes cuando se cumple una meta; así podemos cambiar
   - primera compra en la app (12 s; desde el 2026-11-27 viaja con la línea de tiempo, de los hitos);
   - topes del total de ventas (15 s, con confeti);
   - topes de cada comercio (12 s).
+  - **récord de ventas en un día** (15 s, la fiesta en rojo; desde el 2026-11-27, Miguel: «el récord desde el origen,
+    cuando un día tenga el día con más ventas»; `server/records.go`): un día es récord cuando vende más que cualquier día
+    anterior desde el origen (desde el segundo mes). El momento es el exacto en que se rompió: la venta número «récord
+    anterior + 1» de ese día (~1,4 s por récord, una vez; se guardan). Hoy se mira en la memoria, así que un récord de hoy
+    se ve en cuanto pasa. El mensaje dice cuál superó («supera las 891 del 30 oct 2025»). Medido: 29 récords desde el
+    origen; el último, el 31-oct-2025 a las 20:57, cuando la venta 892 superó las 891 del día anterior (ese día cerró en
+    913). Las marcas de récord también pasaron a ese momento (antes caían a las 23:59);
   - topes de la app (15 s, con confeti; desde el 2026-11-27): cuando el total de compras desde la app llega a 100, 500,
     1.000, 5.000, 10.000 y después cada 10.000 (`loadAppMilestones`). Medido ese día: 60 compras, así que el primero
     todavía no llega; el panel dice cuántas van y cuántas faltan para las 100.
@@ -201,7 +208,7 @@ los momentáneos, como los topes cuando se cumple una meta; así podemos cambiar
   uno); «Nueva mezcla» crea otra y se puede borrar.
 - **Dónde se guardan:** en el servidor, `tempo/.data/mixes.json` (`server/mixes.go`, `GET` y `PUT /api/mixes`), no en el
   navegador, porque la pantalla de verdad va a leer las mismas. La que viene de fábrica es **Todo**: fondo Ventas de hoy
-  con siete momentos (desde el 2026-11-27 también la primera compra en la app y los topes de la app).
+  con ocho momentos (desde el 2026-11-27 también la primera compra en la app, los topes de la app y el récord de ventas en un día).
 - **Cómo corre una mezcla** (`buildMix`):
   - corta cuando el reloj del tablero pasa la hora del hito (en vivo o reproduciendo la línea de tiempo);
   - también cuando llega un hito nuevo y reciente: los datos llegan un poco después que el reloj (en vivo, hasta un
@@ -240,7 +247,7 @@ los momentáneos, como los topes cuando se cumple una meta; así podemos cambiar
     (la más cercana), y la mezcla muestra ese corte.
   - Si después se arrastra lejos, el corte se suelta enseguida y vuelve el fondo.
   - Con play, mientras una mezcla muestra un corte, el reloj se detiene (`cutRemaining`) y después sigue.
-- **Los hitos:** el estado trae `hitos` (primera por e-commerce, primera compra en la app, topes del total y de cada
+- **Los hitos:** el estado trae `hitos` (los 12 más recientes de cada clase: con un tope para todos, una clase con muchos hitos nuevos tapaba a las otras) (primera por e-commerce, primera compra en la app, topes del total y de cada
   comercio, hasta ese momento) además de `firsts` y `events`.
 - **Los topes:**
   - **Del total** (`server/milestones.go`, fuente «Los topes del total de ventas y de cada comercio», cada 10 min): 100,

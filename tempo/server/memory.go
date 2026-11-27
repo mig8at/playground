@@ -159,6 +159,8 @@ type Board struct {
 	// AppMilestones: los topes de las compras desde la app, y cuántas van (milestones.go)
 	AppMilestones []Milestone `json:"-"`
 	TotalApp      int         `json:"totalApp,omitempty"`
+	// Records: los récords de ventas en un día, con el momento en que se rompió cada uno (records.go)
+	Records []DayRecord `json:"-"`
 	// Lo del grupo 2 de paneles (attention.go): lo que pide mirar, la carrera del año y la vida de un comercio o entidad.
 	Attention *Attention `json:"attention,omitempty"`
 	Race      *Race      `json:"race,omitempty"`

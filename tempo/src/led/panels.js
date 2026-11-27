@@ -20,7 +20,7 @@ export const TIERS = [
 // «Sin fuente». Un panel nuevo se suma a la lista de su tramo; si no está en ninguna, cae en «Sin tramo».
 export const SPANS = [
   { id: 'live', title: 'En vivo', desc: 'Lo que pasa ahora: las solicitudes que entran, las ventas que corren, las alertas y los «primeros».',
-    ids: ['funnel', 'ticker', 'milestones', 'merchant-milestones', 'app-milestones', 'alert', 'first-disb-lender', 'first-disb-merchant', 'first-ecommerce', 'first-app', 'paid-off', 'idle', 'brand', 'go-live'] },
+    ids: ['funnel', 'ticker', 'milestones', 'merchant-milestones', 'app-milestones', 'day-record', 'alert', 'first-disb-lender', 'first-disb-merchant', 'first-ecommerce', 'first-app', 'paid-off', 'idle', 'brand', 'go-live'] },
   { id: 'day', title: 'Por días', desc: 'Lo de hoy contra ayer a esta hora, y la cartera de hoy.',
     ids: ['today-sales', 'today', 'intraday', 'index', 'market', 'movers', 'biggest-sale', 'avg-ticket', 'top-cities', 'active-today', 'servicing-night', 'due-today', 'arrears-bands', 'uptime'] },
   { id: 'week', title: 'Por semanas', desc: 'Los últimos 7 días.', ids: ['slowing-merchants', 'vouchers-missing'] },
@@ -433,6 +433,16 @@ export const PANELS = [
       text(b, s, cx(b, s, 2), 22, 2, WHITE)
       const f = `FALTAN ${fmt(100 - total)} PARA LAS 100`
       if (total < 100) text(b, f, cx(b, f, 1), 46, 1, mul(C.bLav, ease((t - 0.8) / 0.5)))
+    },
+  },
+  {
+    id: 'day-record', label: 'Récord de ventas en un día', tier: 1,
+    desc: 'El último día que vendió más que cualquier día anterior desde el origen, en el momento exacto en que se rompió el récord (la venta que pasó la marca), con el récord que superó. Hoy se mira en la memoria: un récord se ve en cuanto pasa.',
+    draw(b, t, data) {
+      if (!data?.hitos) return pfLoading(b, data)
+      const e = data.hitos.find((x) => x.type === 'record')
+      if (!e) { head(b, 'RECORD DE VENTAS EN UN DIA', C.hNeg, null, C.gray, t); const msg = 'TODAVIA NINGUNO'; text(b, msg, cx(b, msg, 2), 28, 2, C.bLav); return }
+      recordCheer(b, t, data, e)
     },
   },
   {
@@ -1272,6 +1282,7 @@ const KIND_COLOR = {
   milestone: [255, 205, 60],  // tope del total: oro
   merchantTop: [255, 110, 170], // tope de un comercio: rosado
   appTop: [175, 242, 72],     // tope de la app: verde lima
+  record: [255, 84, 72],      // récord de ventas en un día: rojo
 }
 
 // UNA TARJETA DE MOMENTO: un marco del color de la clase que se enciende desde el centro, el rótulo en una pastilla de
@@ -1338,6 +1349,12 @@ function topParty(b, t, data, e, o) {
   text(b, foot, cx(b, foot, 1), 52, 1, mul(C.bLav, ease((t - 1.8) / 0.5)))
 }
 
+// EL RÉCORD DE VENTAS EN UN DÍA (Miguel, 2026-11-27): la fiesta en rojo, en el momento en que se rompió, con el récord que
+// superó.
+function recordCheer(b, t, data, e) {
+  topParty(b, t, data, e, { accent: KIND_COLOR.record, bursts: 8, kicker: 'NUEVO RECORD · EL DIA CON MAS VENTAS DESDE EL ORIGEN', unit: 'VENTAS EN EL DIA', who: (e.text || '').toUpperCase() })
+}
+
 // El corte de una primera venta por e-commerce: el comercio y la plataforma, con su hora o su fecha.
 function ecomFirst(b, t, data, e) {
   const d = new Date(e.at), ref = dateOf(data)
@@ -1383,6 +1400,7 @@ const MOMENT_DEFS = {
   'milestones': { type: 'milestone', seconds: 15, cut: (b, t, data, e) => milestoneCheer(b, t, data, e) },
   'merchant-milestones': { type: 'merchant_milestone', seconds: 12, cut: (b, t, data, e) => merchantCheer(b, t, data, e) },
   'app-milestones': { type: 'app_milestone', seconds: 15, cut: (b, t, data, e) => appCheer(b, t, data, e) },
+  'day-record': { type: 'record', seconds: 15, cut: (b, t, data, e) => recordCheer(b, t, data, e) },
 }
 for (const p of PANELS) if (MOMENT_DEFS[p.id]) p.moment = MOMENT_DEFS[p.id]
 // la primera compra en la app, suelta: la última hasta ese momento (de los hitos, así viaja con la línea de tiempo)

@@ -99,20 +99,10 @@ func (a *app) markersFrom(from time.Time) []Marker {
 			out = append(out, Marker{At: m.At, Kind: "merchant_milestone", Label: m.Name + " llegó a " + thousands(m.N) + " ventas"})
 		}
 	}
-	// los récords de ventas en un día, de la actividad diaria desde el origen (guardada una hora)
-	if origin := a.origin(); !origin.IsZero() {
-		if act, err := a.activityDaily(origin); err == nil {
-			best := 0
-			for i, n := range act.Sales {
-				day := act.From.AddDate(0, 0, i)
-				if n > best {
-					best = n
-					if day.After(origin.AddDate(0, 1, 0)) && !day.Before(from) {
-						out = append(out, Marker{At: day.Add(23*time.Hour + 59*time.Minute), Kind: "record",
-							Label: fmt.Sprintf("Récord: %d ventas en un día", n)})
-					}
-				}
-			}
+	// los récords de ventas en un día, en el momento en que se rompió cada uno (records.go)
+	for _, r := range b.Records {
+		if !r.At.Before(from) {
+			out = append(out, Marker{At: r.At, Kind: "record", Label: fmt.Sprintf("Récord: %s ventas en un día (%s)", thousands(r.Count), recordText(r))})
 		}
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].At.Before(out[j].At) })

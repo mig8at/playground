@@ -80,10 +80,15 @@ func loadMilestones(a *app, now time.Time) (int, error) {
 	if err != nil {
 		return len(ms) + len(mms), err
 	}
+	recs, err := loadRecords(a)
+	if err != nil {
+		return len(ms) + len(mms) + len(ams), err
+	}
 	a.mem.setBoard(func(b *Board) {
 		b.Milestones, b.TotalSales, b.MerchantMilestones, b.AppMilestones, b.TotalApp = ms, total, mms, ams, appTotal
+		b.Records = recs
 	})
-	return len(ms) + len(mms) + len(ams), nil
+	return len(ms) + len(mms) + len(ams) + len(recs), nil
 }
 
 // hitosAt: los hitos que cortan la pantalla, hasta `at`: las primeras ventas por e-commerce de cada comercio y los
@@ -105,6 +110,11 @@ func hitosAt(b Board, at time.Time) []Event {
 			out = append(out, Event{Type: "milestone", At: m.At, Count: m.N, Text: "Llegamos a " + thousands(m.N) + " ventas", Replay: true})
 		}
 	}
+	for _, r := range b.Records {
+		if !r.At.After(at) {
+			out = append(out, Event{Type: "record", At: r.At, Count: r.Count, Text: recordText(r), Replay: true})
+		}
+	}
 	for _, m := range b.AppMilestones {
 		if !m.At.After(at) {
 			out = append(out, Event{Type: "app_milestone", At: m.At, Count: m.N, Text: thousands(m.N) + " compras desde la app", Replay: true})
@@ -116,10 +126,17 @@ func hitosAt(b Board, at time.Time) []Event {
 				Text: m.Name + " llegó a " + thousands(m.N) + " ventas", Replay: true})
 		}
 	}
+	// los 12 más recientes de cada clase (con un tope para todos, una clase con muchos hitos nuevos tapaba a las otras:
+	// el último récord, de 2025, quedaba afuera)
 	sort.Slice(out, func(i, j int) bool { return out[i].At.After(out[j].At) })
-	if len(out) > 40 {
-		out = out[:40]
+	per, kept := map[string]int{}, out[:0]
+	for _, e := range out {
+		if per[e.Type] < 12 {
+			per[e.Type]++
+			kept = append(kept, e)
+		}
 	}
+	out = kept
 	return out
 }
 
