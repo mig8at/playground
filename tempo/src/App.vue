@@ -649,7 +649,7 @@ onBeforeUnmount(() => {
           <div class="tier-title" title="Los momentos que cortan cualquier fondo de las mezclas unos segundos cuando pasa algo. En la línea de tiempo cortan en el momento en que pasó.">Momentos de las mezclas <span class="tier-count">{{ sharedMoments.length }}</span></div>
           <div v-if="sharedMix" class="mix-edit">
             <p v-if="panel.mix" class="hint">Ahora: {{ panel.label }} de fondo, con estos momentos encima.</p>
-            <!-- por de quién hablan, cada uno con cómo corta la pantalla cuando llega su hito (con el mouse encima, se anima) -->
+            <!-- las plantillas, por de quién hablan: cómo corta la pantalla cuando llega un hito, con datos de ejemplo (con el mouse encima, se anima) -->
             <fieldset v-for="g in momentGroups" :key="g.id" class="mix-moments">
               <legend>{{ g.title }}</legend>
               <div v-for="{ p, preview } in g.moments" :key="p.id" class="mix-moment-card" :class="{ off: !sharedMoments.includes(p.id) }">

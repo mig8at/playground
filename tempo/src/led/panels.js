@@ -1411,22 +1411,22 @@ export const MOMENT_GROUPS = [
   { id: 'app', title: 'App', ids: ['first-app', 'app-milestones'] },
   { id: 'all', title: 'Todas las ventas', ids: ['milestones', 'day-record'] },
 ]
-// un ejemplo para la vista previa cuando todavía no hubo ninguno de esa clase (p. ej. el primer tope de la app)
+// los datos de ejemplo de cada plantilla: nombres genéricos, no un hito que pasó
 const MOMENT_SAMPLE = {
   'first_sale.merchant': { merchant: 'Comercio', lender: 'Entidad' }, 'first_sale.lender': { lender: 'Entidad', merchant: 'Comercio' },
   first_ecommerce: { merchant: 'Comercio', lender: 'Woocommerce' }, first_app: { merchant: 'Comercio' },
   milestone: { count: 1000 }, merchant_milestone: { merchant: 'Comercio', count: 1000 }, app_milestone: { count: 100 },
-  record: { count: 892, text: 'supera las 891 del 30 oct 2025' },
+  record: { count: 1000, text: 'supera las 999 del día anterior' },
 }
-// LA VISTA PREVIA DE UN MOMENTO: cómo corta la pantalla cuando llega su hito, con el último real de esa clase hasta ese
-// momento (o un ejemplo si todavía no hubo). Se repite: el corte entero y un segundo de pausa.
+// LA PLANTILLA DE UN MOMENTO (Miguel, 2026-11-27: «el sidebar derecho muestra las posibles tarjetas, no las que se
+// registran: como los templates»): cómo corta la pantalla cuando llega un hito de esa clase, siempre con datos de
+// ejemplo. Se repite: el corte entero y un segundo de pausa.
 export function momentPreview(p) {
   const m = p.moment
   return {
     id: `preview-${p.id}`, label: p.label,
     draw(b, t, data) {
-      const evs = [...(data?.hitos || []), ...(data?.firsts || []), ...(data?.events || [])].filter((e) => e.type === m.type)
-      const e = evs.sort((x, y) => at(y) - at(x))[0] || { type: m.type, at: new Date(nowOf(data)).toISOString(), ...MOMENT_SAMPLE[m.type] }
+      const e = { type: m.type, at: new Date(nowOf(data)).toISOString(), ...MOMENT_SAMPLE[m.type] }
       const loop = m.seconds + 1, tt = t % loop
       if (tt > m.seconds) return
       m.cut(b, tt, data, e)
@@ -1468,6 +1468,9 @@ export function buildMix(def) {
     draw(b, t, data) {
       const now = nowOf(data), real = performance.now()
       const evs = [...(data?.firsts || []), ...(data?.events || []), ...(data?.hitos || [])].filter((e) => cuts.some((c) => c.moment.type === e.type))
+      // lo ya visto se toma de los PRIMEROS datos: si se tomara antes de que lleguen (data null), al llegar todo hito de las
+      // últimas 2 h parecería nuevo y la mezcla cortaría sola al abrirla
+      if (!data) return base.draw(b, t, data)
       if (st.seen === null) { st.seen = new Set(evs.map(evKey)); st.segStart = real }
       let hit = null
       const pick = (e) => { if (!hit || at(e) > at(hit)) hit = e }

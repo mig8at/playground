@@ -209,8 +209,9 @@ los momentáneos, como los topes cuando se cumple una meta; así podemos cambiar
 - **El sidebar derecho, agrupado y con vista previa** (Miguel, 2026-11-27: «el preview de los momentos cuando llega a un
   hito, y agrupalos por entidades, comercios, e-commerce…»). Los momentos van por de quién hablan (`MOMENT_GROUPS`):
   Entidades, Comercios, E-commerce, App y Todas las ventas (los topes del total y el récord). Cada uno lleva un tablero
-  chico con su corte (`momentPreview`), con el último hito real de esa clase hasta el momento de la barra, o un ejemplo
-  si todavía no hubo (hoy, el tope de 100 compras de la app). Se dibuja quieto en el segundo 3,5 y se anima con el mouse
+  chico con su corte (`momentPreview`): es la PLANTILLA de la tarjeta, siempre con datos de ejemplo («Comercio»,
+  «Entidad», 1.000 ventas), no un hito que pasó (Miguel, ese día: «muestra las posibles tarjetas, no las que se
+  registran: como los templates»). Se dibuja quieto en el segundo 3,5 y se anima con el mouse
   encima (`LedBoard` con `still`): ocho tableros animados a la vez gastaban la máquina. Los que no van encima se ven en
   gris.
 - *(Paso anterior)* **Cada fondo es una mezcla** (Miguel, 2026-11-27: «hay varios Todo: Ventas de hoy es el único fondo, pero podría ir
@@ -237,7 +238,9 @@ los momentáneos, como los topes cuando se cumple una meta; así podemos cambiar
   - también cuando llega un hito nuevo y reciente: los datos llegan un poco después que el reloj (en vivo, hasta un
     minuto; al reproducir rápido, el pedido de ese momento tarda), así que su hora ya pasó;
   - y al saltar en la barra (arrastrar o tocar una marca) hasta 3 minutos después de un hito.
-  Al abrirla no corta: sólo cuenta lo que pase después. El corte dura lo mismo a cualquier velocidad.
+  Al abrirla no corta: sólo cuenta lo que pase después. Lo ya visto se toma de los primeros datos que llegan: antes se tomaba del primer
+  cuadro, sin datos, y al llegar cortaba sola con cualquier hito de las últimas 2 h (se vio con la primera venta de B J
+  Dental). El corte dura lo mismo a cualquier velocidad.
 - **La aguja y las formas** (Miguel, ese día: «una línea para saber en qué parte está, como los radios viejos, y que los
   indicadores sean de colores para diferenciar lo que es entidad, comercio, e-commerce…»):
   - Una aguja vertical atraviesa el fondo de actividad y las marcas en el momento que se muestra: roja en vivo, del color
