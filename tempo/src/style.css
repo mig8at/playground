@@ -181,3 +181,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .tl-needle { position: absolute; top: -4px; bottom: 14px; width: 2px; margin-left: -1px; background: var(--tl-red); pointer-events: none; z-index: 2; box-shadow: 0 0 6px color-mix(in oklab, var(--tl-red) 60%, transparent) }
 .tl-needle::before { content: ""; position: absolute; top: 0; left: -4px; width: 10px; height: 6px; background: inherit; clip-path: polygon(0 0, 100% 0, 50% 100%) }
 .timeline:not(.is-live) .tl-needle { background: var(--primary); box-shadow: 0 0 6px color-mix(in oklab, var(--primary) 60%, transparent) }
+
+/* la cadena de una mezcla, debajo de ella en el sidebar izquierdo: su fondo y sus momentos, sangrados */
+.chain-row { padding-left: 22px; justify-content: flex-start; gap: 8px }
+.chain-row span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.chain-mark { flex: none; width: 50px; color: var(--fg-3); font-size: var(--text-xs, 11px) }

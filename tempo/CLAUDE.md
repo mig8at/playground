@@ -201,6 +201,10 @@ los momentáneos, como los topes cuando se cumple una meta; así podemos cambiar
   - topes de la app (15 s, con confeti; desde el 2026-11-27): cuando el total de compras desde la app llega a 100, 500,
     1.000, 5.000, 10.000 y después cada 10.000 (`loadAppMilestones`). Medido ese día: 60 compras, así que el primero
     todavía no llega; el panel dice cuántas van y cuántas faltan para las 100.
+- **Lo que ya está en una mezcla sale de las secciones** (Miguel, ese día: «todo lo que vayas metiendo a Todo sácalo
+  del sidebar, para ir viendo cómo va encajando»). Se ve debajo de la mezcla, como su cadena (fondo y momentos; cada uno
+  se abre solo), y Fondos y Momentos quedan con lo que falta encajar. El editor de la derecha sigue listando todos, para
+  sacar o poner.
 - **Las mezclas van arriba de todo en el sidebar izquierdo** (Miguel, ese día: «no veo el panel que trae todo»: en su
   Cockpit el sidebar derecho estaba cerrado). Al elegir una se abre sola la edición en el sidebar derecho.
 - **Mezcla:** un fondo más los momentos que lo cortan, como la pantalla de verdad. En el sidebar derecho («Mezclas y

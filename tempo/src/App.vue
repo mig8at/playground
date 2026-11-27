@@ -54,11 +54,14 @@ const momentOptions = computed(() => PANELS.filter((p) => ready(p) && isMoment(p
 // EL SIDEBAR IZQUIERDO: los FONDOS, por tramo de tiempo; los MOMENTOS; y al final lo pendiente.
 const panelTiers = computed(() => {
   const byId = Object.fromEntries(PANELS.map((p) => [p.id, p])), placed = new Set(SPANS.flatMap((s) => s.ids))
-  const fondo = (p) => ready(p) && !isMoment(p)
+  // lo que ya está en una mezcla sale de las secciones: se ve en su cadena, debajo de la mezcla (Miguel, 2026-11-27:
+  // «todo lo que vayas metiendo a Todo sácalo del sidebar, para ir viendo cómo va encajando»)
+  const inMix = new Set(mixes.value.flatMap((m) => [m.base, ...m.moments]))
+  const fondo = (p) => ready(p) && !isMoment(p) && !inMix.has(p.id)
   const groups = SPANS.map((s, i) => ({ id: s.id, section: i === 0 ? 'Fondos' : null, sectionDesc: 'Lo que la pantalla puede mostrar siempre: se elige como fondo de una mezcla.', title: s.title, desc: s.desc, panels: s.ids.map((id) => byId[id]).filter(fondo) }))
   const loose = PANELS.filter((p) => fondo(p) && !placed.has(p.id))
   if (loose.length) groups.push({ id: 'loose', title: 'Sin tramo', desc: 'Paneles que todavía no están en ningún tramo (SPANS, en led/panels.js).', panels: loose })
-  groups.push({ id: 'moments', section: 'Momentos', sectionDesc: 'Lo que aparece un rato cuando pasa algo y se va: se suma a una mezcla. Suelto, muestra el último.', title: 'Cuando pasa algo', desc: 'Cada uno corta el fondo de una mezcla unos segundos cuando pasa.', panels: PANELS.filter((p) => ready(p) && isMoment(p)) })
+  groups.push({ id: 'moments', section: 'Momentos', sectionDesc: 'Lo que aparece un rato cuando pasa algo y se va: se suma a una mezcla. Suelto, muestra el último.', title: 'Cuando pasa algo', desc: 'Cada uno corta el fondo de una mezcla unos segundos cuando pasa.', panels: PANELS.filter((p) => ready(p) && isMoment(p) && !inMix.has(p.id)) })
   // al final, lo pendiente (Miguel, 2026-11-27): lo que no sale de la base de datos (la meta cargada a mano, el clima, las
   // celebraciones, las tiendas de apps), lo que leía de otra herramienta (Sentinel) y lo que todavía no tiene fuente
   groups.push({ id: 'pending', section: 'Pendientes', title: 'Sin fuente en la base', desc: 'Lo que no sale de la base de datos o todavía no tiene fuente: cada uno dice qué le falta.', panels: PANELS.filter((p) => !ready(p)) })
@@ -470,9 +473,15 @@ onBeforeUnmount(() => {
              Se editan en el sidebar derecho, que se abre solo al elegir una. -->
         <section v-if="mixes.length" class="tier">
           <div class="tier-section" title="Un fondo más los momentos que lo cortan cuando pasa algo, como la pantalla de verdad. Se editan en el sidebar derecho.">Mezclas</div>
-          <button v-for="m in mixes" :key="m.id" type="button" class="row panel-row done" :class="{ on: view === 'panels' && panelId === m.id }" :title="mixPanels.find((x) => x.id === m.id)?.desc" @click="openMix(m.id)">
-            <i class="panel-dot" aria-hidden="true"></i><span>{{ m.label }}</span>
-          </button>
+          <template v-for="m in mixes" :key="m.id">
+            <button type="button" class="row panel-row done" :class="{ on: view === 'panels' && panelId === m.id }" :title="mixPanels.find((x) => x.id === m.id)?.desc" @click="openMix(m.id)">
+              <i class="panel-dot" aria-hidden="true"></i><span>{{ m.label }}</span>
+            </button>
+            <!-- su cadena: el fondo y los momentos que ya encajaron; cada uno se abre solo -->
+            <button v-for="(id, i) in [m.base, ...m.moments]" :key="m.id + id" type="button" class="panel-row done chain-row" :class="{ on: view === 'panels' && panelId === id }" :title="panelById(id)?.desc" @click="choosePanel(id)">
+              <span class="chain-mark" aria-hidden="true">{{ i === 0 ? 'fondo' : 'momento' }}</span><span>{{ panelById(id)?.label || id }}</span>
+            </button>
+          </template>
         </section>
         <section v-for="tier in panelTiers" :key="tier.id" class="tier">
           <div v-if="tier.section" class="tier-section" :title="tier.sectionDesc">{{ tier.section }}</div>
