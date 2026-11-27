@@ -513,7 +513,7 @@ cuatro: «Perfil» no tiene dato. Una venta de hoy de una solicitud de ayer apar
   arrancar, ~10 s.
 - Una pasada: 2.477 solicitudes en la ventana, 636 nombres, 121 entidades y 194 comercios que ya vendían; hoy 1.121
   solicitudes y 172 ventas a las 18:18. Ese día salieron dos primeras ventas reales (Crediteame y Wifiredes).
-- Banco Finandina (149) no tiene ninguna venta en prod: la regla «Primera venta de Finandina» avisa la primera vez.
+- Banco Finandina (149) no tenía ninguna venta en prod. La regla «Primera venta de Finandina» se borró el 2026-11-27 (Miguel: «ya lo hace el momento de primera venta»): su primera venta la muestra el momento de primera venta de una entidad.
 
 ## La consola: `bin/tempo` (para Miguel y para un agente)
 
