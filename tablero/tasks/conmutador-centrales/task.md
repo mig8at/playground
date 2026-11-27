@@ -18,9 +18,6 @@ ramas: legacy-backend:conmutador-centrales
 - [ ] Confirmar quién decide encender el conmutador en qa y quién configura los hosts reales; termina con el nombre y
   la respuesta anotados en la pila.
   Depende de: Miguel — a quién se le pregunta (infraestructura y quien lleva las centrales).
-- [ ] Conseguir personas de prueba de Mareigua y de Experian para consultar el real; termina con la lista de cédulas
-  permitidas guardada fuera de git y su origen en la pila.
-  Depende de: Finandina / los proveedores — personas de prueba.
 - [ ] Confirmar con Finandina si tiene credenciales del Experian REST (Acierta, OAuth): las que entregó son del HC2
   (SOAP), que el backend no habla; termina con la respuesta en la pila.
   Depende de: Finandina — credenciales de Experian REST de prueba.
@@ -42,8 +39,7 @@ ramas: legacy-backend:conmutador-centrales
   Depende de: infraestructura — la variable en el servicio de qa y, para `real`, los hosts reales.
 - [ ] Al taguear a producción: migración a mano (Oscar o Laura) y `bin/sentinel deploy legacy-backend` sobre ese despliegue.
 - [x] Llevar el conmutador a Probeta: en local la bolita pasa por responde, sin información, falla y real (real sólo con cédula permitida); probado con la solicitud 468466. En qa se suma solo cuando el servicio tenga la variable y haya token de staff.
-- [ ] Publicar el PR a `qa` de la rama `conmutador-centrales-real` (`real` para cualquier cédula, sin `RISK_CENTRAL_OVERRIDES_REAL_DOCUMENTS`), con la descripción de `artifacts/pr-legacy-conmutador-real.md`; termina con el PR abierto.
-  Depende de: Miguel — permiso para pushear y abrir el PR.
+- [x] Publicar el PR a `qa` de la rama `conmutador-centrales-real` (`real` para cualquier cédula, sin `RISK_CENTRAL_OVERRIDES_REAL_DOCUMENTS`), con la descripción de `artifacts/pr-legacy-conmutador-real.md`: [#2143](https://github.com/Creditop-SAS/legacy-backend/pull/2143), abierto el 2026-11-27 tras Goldfish (3 para atender, corregidos).
 
 ## Objetivo
 
@@ -111,9 +107,10 @@ contestó por Loki para una solicitud) y la extensión Probeta (`harness/extensi
   `scope` que es el ambiente que lo pidió (`RISK_CENTRAL_OVERRIDES_SCOPE`). Dev, qa y staging comparten la base: el
   `scope` hace que un pedido de qa no alcance a los otros. Sin la variable, apagado; en producción, siempre apagado.
 - **Vencimiento:** 2 horas por defecto, 24 como mucho.
-- **La lista para `real`:** `RISK_CENTRAL_OVERRIDES_REAL_DOCUMENTS` (cédulas separadas por coma), en el entorno del
-  backend: agregar una persona de prueba es un cambio de infraestructura a propósito. Si la cédula sale de la lista, el
-  pedido que quedó deja de valer.
+- **`real` para cualquier cédula** (decisión de Miguel, 2026-11-27): se prueba con datos propios, o con datos inventados
+  para ver qué hace el flujo cuando el proveedor no devuelve nada útil. La lista `RISK_CENTRAL_OVERRIDES_REAL_DOCUMENTS`
+  del primer PR sale en el segundo. El riesgo aceptado: quien pueda pedir el conmutador fuera de producción puede mandar
+  cualquier cédula al proveedor real, que se paga; cada pedido queda en el log con quién lo pidió.
 - **Qué hace `fail`:** Ágil Data, Mareigua y TusDatos devuelven su respuesta de proveedor caído (`status: error`,
   503; TusDatos CC, `code 0` «No se pudo conectar»), sin las alertas por correo de una caída real; Experian lanza
   `ConnectionException`, como su HTTP caído, que `creditScore` propaga. Por dónde sigue la cascada es lo del onboarding
@@ -135,7 +132,7 @@ El plan original:
 3. Una API de backoffice con token de staff: `POST`, `GET` y `DELETE` sobre `/api/backoffice/risk-centrals/overrides`.
 4. Las guardas:
    - nunca en producción (`app()->isProduction()`), y además apagado salvo una variable de entorno explícita;
-   - `real` sólo para cédulas de una lista permitida (personas de prueba de cada proveedor);
+   - `real` para cualquier cédula (se usa con datos propios; la lista de cédulas del primer PR salió);
    - cada consulta con override deja una línea en el log con la central, el modo y quién lo pidió;
    - el override vence solo (horas, no días).
 5. Pruebas de la Action con cada modo, con ruta explícita (nunca la suite entera).
@@ -243,16 +240,16 @@ qa, con la sucursal de prueba de Banco Finandina y un cliente de prueba.
 
 ## Cambios en datos
 
-Una lista de personas de prueba permitidas y una variable de entorno que enciende el conmutador en el ambiente.
+Una variable de entorno que enciende el conmutador en el ambiente.
 
 ## Criterios de aceptación
 
 - En producción el conmutador no existe, aunque se lo pida.
 - Una falla pedida no cae a la respuesta de respaldo.
-- La consulta real sólo sale para personas de la lista.
+- La consulta real sale para la cédula que se pida, y sólo fuera de producción.
 - Cada consulta con pedido queda registrada con la central, el modo y quién lo pidió.
 
 ## Dependencias / contraparte
 
 Infraestructura (encender el conmutador y los accesos reales en qa) y Finandina (credenciales de prueba de su Experian
-y personas de prueba).
+).
