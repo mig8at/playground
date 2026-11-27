@@ -186,6 +186,8 @@ derecho, sobre las reglas, está la sección **Mezclas** (`MIXES` y `mixPanel`, 
   otro y vuelve, como la pantalla de verdad.
 - **«Todo»:** la base es Ventas de hoy, y corta cuando:
   - un comercio vende por primera vez (12 s);
+  - una entidad vende por primera vez (12 s; desde el 2026-11-27). El encabezado dice de quién es: «PRIMERA VENTA ·
+    COMERCIO» o «· ENTIDAD»;
   - un comercio vende por primera vez por e-commerce en una plataforma (12 s; desde el 2026-11-27);
   - el total histórico de ventas llega a un **tope** (15 s, con confeti: «¡Felicitaciones, equipo!»; desde el
     2026-11-27, Miguel: «felicitar en topes como 100, 1.000, 10.000, 50.000…»).

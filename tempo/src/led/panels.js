@@ -70,7 +70,7 @@ function firstSale(b, t, data, type, what, ev) {
   const d = new Date(e.at), ref = dateOf(data), y = new Date(ref.getFullYear(), ref.getMonth(), ref.getDate() - 1)
   const foot = d.toDateString() === ref.toDateString() ? `HOY A LAS ${hhmm(at(e))}` : d.toDateString() === y.toDateString() ? `AYER A LAS ${hhmm(at(e))}`
     : `EL ${d.getDate()} ${MON(d)}${d.getFullYear() !== ref.getFullYear() ? ` ${d.getFullYear()}` : ''}`
-  firstOf(b, t, { icon: 'medal', what: 'PRIMERA VENTA', name: f.name, foot })
+  firstOf(b, t, { icon: 'medal', what: type === 'first_sale.lender' ? 'PRIMERA VENTA · ENTIDAD' : 'PRIMERA VENTA · COMERCIO', name: f.name, foot })
 }
 
 // EL TOP DEL AÑO: tres filas con medalla, nombre, barra y cifra; entran de a una desde la derecha.
@@ -1299,10 +1299,11 @@ function mixPanel(def) {
 export const MIXES = [
   mixPanel({
     id: 'all', label: 'Todo',
-    desc: 'Ventas de hoy y, cuando pasa algo que merece la pantalla, un corte de unos segundos: la primera venta de un comercio, la primera venta de un comercio por e-commerce y los topes del total de ventas (100, 1.000, 10.000…). En la línea de tiempo corta en el momento en que pasó (al reproducir, o al saltar a una marca).',
+    desc: 'Ventas de hoy y, cuando pasa algo que merece la pantalla, un corte de unos segundos: la primera venta de un comercio o de una entidad, la primera venta de un comercio por e-commerce y los topes del total de ventas (100, 1.000, 10.000…). En la línea de tiempo corta en el momento en que pasó (al reproducir, o al saltar a una marca).',
     base: 'today-sales',
     cuts: [
       { type: 'first_sale.merchant', seconds: 12, draw: (b, t, data, e) => firstSale(b, t, data, 'first_sale.merchant', 'PRIMERA VENTA DE UN COMERCIO', e) },
+      { type: 'first_sale.lender', seconds: 12, draw: (b, t, data, e) => firstSale(b, t, data, 'first_sale.lender', 'PRIMERA VENTA DE UNA ENTIDAD', e) },
       { type: 'first_ecommerce', seconds: 12, draw: (b, t, data, e) => ecomFirst(b, t, data, e) },
       { type: 'milestone', seconds: 15, draw: (b, t, data, e) => milestoneCheer(b, t, data, e) },
     ],
