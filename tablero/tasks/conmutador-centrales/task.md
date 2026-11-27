@@ -29,8 +29,8 @@ ramas: legacy-backend:conmutador-centrales
   `conmutador-centrales` (desde `qa`), commit local 5be16f9c6; en local, por Action: `fail` corta sin HTTP ni
   fixture en las cuatro, `real` va al host real sólo con la cédula en la lista y sin pedido va al mock (bloque del
   2026-11-27).
-- [ ] Recorrer en local el onboarding entero con Ágil Data «sin información» y Mareigua en `fail`; termina cuando se ve
-  por dónde sigue el flujo con Mareigua caída (TusDatos, mensaje del wizard, estado de la solicitud) y queda en la pila.
+- [x] Recorrer en local el onboarding entero con Ágil Data «sin información» y Mareigua en `fail` — solicitud 468464:
+  Mareigua no guardó fila, el onboarding pasó a TusDatos y llegó al listado (estado 9); bloque del 2026-11-27.
 - [ ] Pasar la rama por Goldfish (`make goldfish-check`) antes de armar el PR; termina sin bloqueos.
 - [ ] Agregar las tres rutas al gateway de la API (`open-api.yaml`, repo infrastructure): sin eso, desde fuera del
   backend no se llega a ellas en qa.
@@ -184,6 +184,14 @@ Las marcas de origen en Loki, por ventana:
 Las cuentas propias de una entidad:
 
     bin/pg sql --target qa --query "SELECT c.id, rc.name, c.credentialable_id FROM risk_central_credentials c JOIN risk_centrals rc ON rc.id = c.risk_central_id WHERE c.credentialable_id = 149"
+
+Recorrer el onboarding con una central caída, en local (comprobado el 2026-11-27, solicitud 468464): dictar Ágil Data
+«sin información» para una cédula nueva (Probeta «Cascada», o `/api/ext/dictate` con `modes.agildata=empty`), pedir
+la falla y caminar sin `--lambda`:
+
+    ./vendor/bin/sail artisan risk-centrals:override <cédula> mareigua fail --ttl=60     # en legacy-backend
+    E2E_TARGET=local node dev/walk-wizard.ts --cases '#e9409aff:77' --doc <cédula> --manual   # en harness
+    ./vendor/bin/sail artisan risk-centrals:override <cédula> --clear
 
 ## Referencias
 
