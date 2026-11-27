@@ -37,8 +37,10 @@ ramas: legacy-backend:conmutador-centrales
 - [ ] Agregar las tres rutas al gateway de la API (`open-api.yaml`, repo infrastructure): sin eso, desde fuera del
   backend no se llega a ellas en qa.
   Depende de: infraestructura — el cambio en el gateway.
-- [ ] Llevar la rama a qa y encender la variable allí; termina con la prueba de «Cómo validar» corrida en qa.
-  Depende de: Miguel — permiso para publicar el PR; infraestructura — la variable y los hosts reales.
+- [x] Llevar la rama a qa y migrar: mergeada y desplegada el 2026-11-27, migración corrida en qa con `--path`; la cascada sigue igual (solicitud 505349 llega al listado con Finandina).
+- [ ] Encender `RISK_CENTRAL_OVERRIDES_SCOPE=qa` en el servicio de qa y correr la prueba de «Cómo validar» allí (un `fail` y un `mock` por la API, con un token de staff); termina con Loki mostrando «Risk central override applied» en qa.
+  Depende de: infraestructura — la variable en el servicio de qa y, para `real`, los hosts reales.
+- [ ] Al taguear a producción: migración a mano (Oscar o Laura) y `bin/sentinel deploy legacy-backend` sobre ese despliegue.
 - [ ] Llevar el conmutador a Probeta: el clic de la bolita pasa por responde, sin información, falla y real; termina
   cuando cada estado se ve reflejado en la siguiente consulta («Cascada» dice quién contestó).
 
