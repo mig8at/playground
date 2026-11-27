@@ -40,14 +40,14 @@ const json = (v: unknown) => { if (v == null) return null; if (typeof v === 'obj
 function summarize(central: CascadeCentral, row: any): { info: boolean; text: string } {
     const a: any = json(row.additional_info);
     if (central === 'agildata') {
-        if (!a) return { info: false, text: 'sin respuesta guardada' };
+        if (!a) return Number(row.data_len) > 0 ? { info: true, text: 'respuesta guardada cifrada, sin resumen (así la deja el camino real): el ingreso, abajo' } : { info: false, text: 'sin respuesta guardada' };
         if (!['01', '21'].includes(String(a.codRespuesta))) return { info: false, text: `sin información (codRespuesta ${a.codRespuesta})` };
         const job = a.respuesta?.detalladoEmpleos?.[0];
         const selfEmployed = job?.nombreEmpleador && job.nombreEmpleador === a.respuesta?.datosBasicos?.nombre;
         return { info: true, text: `${a.respuesta?.datosBasicos?.nombre ?? '¿?'} · ${money(job?.pagos?.[0]?.ibc)} · ${selfEmployed ? 'independiente' : 'empleado'} · ${job?.pagos?.length ?? 0} meses` };
     }
     if (central === 'mareigua') {
-        if (!a) return { info: false, text: 'sin respuesta guardada' };
+        if (!a) return Number(row.data_len) > 0 ? { info: true, text: 'respuesta guardada cifrada, sin resumen (así la deja el camino real): el ingreso, abajo' } : { info: false, text: 'sin respuesta guardada' };
         if (Number(a.respuesta_id) !== 4) return { info: false, text: `sin información (respuesta_id ${a.respuesta_id})` };
         const ap = a.aportantes?.[0];
         return { info: true, text: `${[a.primer_nombre_persona_natural, a.primer_apellido_persona_natural].filter(Boolean).join(' ')} · ${money(ap?.media_ingresos)} · ${ap?.resultado_pagos?.length ?? 0} meses` };
@@ -81,7 +81,7 @@ export async function requestCascade(target: string, ureq: number) {
     const overrides: { central: string; mode: string }[] = [];
     // Las llamadas a cada proveedor («Llamada saliente»: host y estado): dicen qué contestó el real, también cuando falló
     // y no dejó fila.
-    const calls: { central: string; host: string; status: number | null; outcome: string; ts: number }[] = [];
+    const calls: { central: string; host: string; status: number | null; outcome: string; lambda: boolean; ts: number }[] = [];
     let lokiError = '';
     {
         // La ventana: la de las filas y, si una central real falló sin dejar fila, desde que se creó la solicitud.
@@ -104,10 +104,14 @@ export async function requestCascade(target: string, ureq: number) {
                     continue;
                 }
                 if (/Llamada saliente/.test(msg)) {
-                    const prov = String(get('saliente.proveedor') ?? '').toLowerCase();
-                    const central = (CASCADE as readonly string[]).find((c) => prov.includes(c));
-                    if (central) calls.push({ central, host: String(get('saliente.host') ?? ''), status: get('saliente.estado') == null ? null : Number(get('saliente.estado')),
-                        outcome: String(get('saliente.desenlace') ?? ''), ts: Number(String(ns).slice(0, 13)) });
+                    const prov = String(get('saliente.proveedor') ?? '').toLowerCase(), route = String(get('saliente.ruta') ?? '').toLowerCase();
+                    // El proveedor se reconoce por su nombre o por la ruta: en qa el host de varias es el API Gateway del lambda
+                    // (`…execute-api…/development/<central>/…`), y ahí el proveedor que se anota es el host.
+                    const central = (CASCADE as readonly string[]).find((c) => prov.includes(c) || route.includes(`/${c}/`));
+                    const host = String(get('saliente.host') ?? '');
+                    if (central) calls.push({ central, host, status: get('saliente.estado') == null ? null : Number(get('saliente.estado')),
+                        outcome: String(get('saliente.desenlace') ?? ''), lambda: /execute-api\.[a-z0-9-]+\.amazonaws\.com$/.test(host) && route.startsWith('/development/'),
+                        ts: Number(String(ns).slice(0, 13)) });
                     continue;
                 }
                 const s = bureauSourceOf(msg, ctx);
@@ -123,10 +127,15 @@ export async function requestCascade(target: string, ureq: number) {
         return {
             central: c, consulted: mine.length > 0,
             answers: mine.map((r: any) => ({ central: r.central_name, at: r.updated_at, ...summarize(c, r) })),
-            source: winningSource, sourceText: winningSource ? (SOURCE_TEXT[winningSource] ?? winningSource) : null,
+            source: winningSource,
+            // El backend marca «real» cuando sale por el host del proveedor; si ese host es el lambda (qa hoy, en Ágil Data,
+            // Mareigua y Experian), contestó el mock.
+            sourceText: winningSource?.startsWith('real') && calls.some((k) => k.central === c) && calls.filter((k) => k.central === c).every((k) => k.lambda)
+                ? 'el lambda de mocks: en este ambiente el host «real» de esta central es el mock'
+                : winningSource ? (SOURCE_TEXT[winningSource] ?? winningSource) : null,
             mixed: marks.filter((m) => m !== '?').length > 1,
             override: overrides.filter((o) => o.central === c).map((o) => o.mode).pop() ?? null,
-            calls: calls.filter((k) => k.central === c).sort((a, b) => a.ts - b.ts).map(({ host, status, outcome }) => ({ host, status, outcome })),
+            calls: calls.filter((k) => k.central === c).sort((a, b) => a.ts - b.ts).map(({ host, status, outcome, lambda }) => ({ host, status, outcome, lambda })),
         };
     });
     const s = summaries[0] ?? {};
