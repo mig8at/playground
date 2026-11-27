@@ -195,3 +195,26 @@ func TestDayRows(t *testing.T) {
 		t.Fatalf("ayer: %+v", yesterday.Requests)
 	}
 }
+
+// El ticker: por entidad, las ventas de hoy y las de ayer a esta misma hora (no las de ayer después de esta hora).
+func TestTickers(t *testing.T) {
+	z := bogota(t)
+	now := at(z, "18:00")
+	m := newMemory(z, now)
+	m.setNames(map[int64]string{7: "Addi"}, map[int64]string{9: "Sonría"})
+	m.markSold([]int64{7}, []int64{9})
+	m.ingest([]Request{
+		{ID: 1, CreatedAt: at(z, "09:00"), DisbursedAt: ptr(at(z, "10:00")), LenderID: 7, AlliedID: 9},
+		{ID: 2, CreatedAt: at(z, "09:00").AddDate(0, 0, -1), DisbursedAt: ptr(at(z, "11:00").AddDate(0, 0, -1)), LenderID: 7, AlliedID: 9},
+		{ID: 3, CreatedAt: at(z, "09:00").AddDate(0, 0, -1), DisbursedAt: ptr(at(z, "20:00").AddDate(0, 0, -1)), LenderID: 7, AlliedID: 9},
+	}, now)
+	var addi *Ticker
+	for i, tk := range m.metrics(now).Tickers {
+		if tk.Kind == "lender" && tk.Name == "Addi" {
+			addi = &m.metrics(now).Tickers[i]
+		}
+	}
+	if addi == nil || addi.Today != 1 || addi.Yesterday != 1 {
+		t.Fatalf("Addi: %+v", addi)
+	}
+}

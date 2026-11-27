@@ -76,6 +76,43 @@ function noGoal(b, t, title) {
 const pctDelta = (now, before) => (before ? `${now >= before ? '+' : ''}${Math.round((100 * (now - before)) / before)}%` : '')
 const thisMonth = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` }
 
+// EL TICKER (estilo Bloomberg): cintas que corren de derecha a izquierda con cada entidad o comercio, sus ventas de
+// hoy y la variación contra ayer a esta misma hora. Ámbar sobre negro, verde lo que sube, rojo lo que baja.
+const AMBER = [255, 168, 28], AMBER_DIM = [90, 58, 10], BLACK = [0, 0, 0]
+const shortName = (n) => { let s = (n || '').toUpperCase().replace(/\s+/g, ' ').trim(); if (s.length > 18) s = s.slice(0, 17).trimEnd() + '.'; return s }
+function tickerSegments(items) {
+  const segs = []
+  for (const it of items) {
+    segs.push([shortName(it.name) + ' ', AMBER], [fmt(it.today) + ' ', C.white])
+    if (!it.yesterday) segs.push([it.today ? 'NUEVO' : '-', it.today ? AMBER : C.gray])
+    else {
+      const p = Math.round((100 * (it.today - it.yesterday)) / it.yesterday)
+      segs.push(p > 0 ? [`▲${p}%`, C.green] : p < 0 ? [`▼${-p}%`, C.red] : ['=0%', C.gray])
+    }
+    segs.push(['   ·   ', AMBER_DIM])
+  }
+  return segs
+}
+// Una cinta: el texto corre y, a la izquierda, una etiqueta fija tapa lo que entra (ENT, COM).
+function tickerLane(b, t, items, { y, k, speed, tag }) {
+  const TAG = 34, segs = tickerSegments(items)
+  const width = segs.reduce((a, [s]) => a + [...s].length * 6 * k, 0)
+  if (!width) text(b, 'SIN VENTAS TODAVIA', TAG + 6, y + ((7 * k - 7) >> 1), 1, C.gray)
+  else {
+    let x = TAG + 4 - ((t * speed) % width)
+    while (x < b.w) {
+      for (const [str, col] of segs) {
+        const w = [...str].length * 6 * k
+        if (x + w > TAG && x < b.w) text(b, str, x, y, k, col)
+        x += w
+      }
+    }
+  }
+  rect(b, 0, y - 3, TAG, 7 * k + 6, BLACK)
+  rect(b, 0, y - 3, 2, 7 * k + 6, AMBER)
+  text(b, tag, 5, y + ((7 * k - 7) >> 1), 1, AMBER)
+}
+
 // millones, como en el tablero: «$506 M»
 const millions = (v) => `$${fmt(Math.round(v / 1e6))} M`
 
@@ -102,6 +139,29 @@ export const PANELS = [
       const pa = ease((t - 0.4) / 1.4)
       text(b, 'AYER', 2, 53, 1, C.gray); rect(b, bx, 53, bw, 5, C.dim); rect(b, bx, 53, Math.round((bw * prev) / top * pa), 5, C.bLav)
       text(b, fmt(prev), rx(b, fmt(prev), 1), 52, 1, C.gray)
+    },
+  },
+  {
+    id: 'ticker', label: 'Ticker (Bloomberg)', tier: 1,
+    desc: 'Dos cintas que corren, como las de la bolsa: arriba las entidades y abajo los comercios, cada uno con sus ventas de hoy y la variación contra ayer a esta misma hora (verde sube, rojo baja; «nuevo» si ayer a esta hora no llevaba ninguna). Abajo, el total. Sale de la memoria de Tempo.',
+    draw(b, t, data) {
+      const m = data?.metrics || {}, v = m.values || {}, tk = m.tickers || []
+      // la cabecera, como la barra de un terminal
+      text(b, 'CREDITOP', 2, 2, 1, AMBER)
+      text(b, 'VENTAS HOY VS AYER A ESTA HORA', 2 + tw('CREDITOP ', 1) + 4, 2, 1, mul(AMBER, 0.6))
+      const now = new Date(), hm = String(now.getHours()).padStart(2, '0') + (now.getSeconds() % 2 ? ':' : ' ') + String(now.getMinutes()).padStart(2, '0')
+      text(b, hm, rx(b, hm, 1), 2, 1, C.white)
+      rect(b, 0, 11, b.w, 1, AMBER_DIM)
+      tickerLane(b, t, tk.filter((x) => x.kind === 'lender'), { y: 16, k: 2, speed: 34, tag: 'ENT' })
+      rect(b, 0, 34, b.w, 1, AMBER_DIM)
+      tickerLane(b, t + 7, tk.filter((x) => x.kind === 'merchant'), { y: 39, k: 2, speed: 27, tag: 'COM' })
+      // el total, al pie
+      const today = v.sales_today || 0, yest = v.sales_yesterday || 0
+      const p = yest ? Math.round((100 * (today - yest)) / yest) : 0
+      const d = yest ? (p >= 0 ? `▲${p}%` : `▼${-p}%`) : '', tot = `TOTAL ${fmt(today)} `
+      const tx = b.w - 2 - tw(tot + d, 1)
+      text(b, 'TOTAL', tx, 57, 1, AMBER); text(b, fmt(today), tx + tw('TOTAL ', 1) + 1, 57, 1, C.white)
+      if (d) text(b, d, tx + tw(tot, 1) + 1, 57, 1, p >= 0 ? C.green : C.red)
     },
   },
   {
