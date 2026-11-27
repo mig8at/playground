@@ -158,6 +158,19 @@ hasta el 2026-11-27 eran 7) hasta ahora. Con más de 10 días, la barra marca ca
   `dateOf(data)` (`src/led/panels.js`), nunca con `new Date()` suelto.
 - **Play** avanza el tiempo (tiempo real, 1 min/s, 10 min/s o 1 h/s) y, al llegar al final, vuelve al vivo. En vivo,
   play arranca una hora atrás. ±10 min salta.
+- **Hasta el origen** (Miguel, ese día: «un año atrás o desde el origen de CreditOp»). La barra tiene un selector de
+  alcance: **Mes · Año · Desde el origen** (agosto de 2023, el primer mes con solicitudes; se recuerda por navegador).
+  - Rótulos: en un año, una marca por mes; desde el origen, una por trimestre, con el año en enero.
+  - Velocidad «1 día / s» para recorrerlo.
+  - **La memoria de un día viejo** (`server/daymem.go`): más atrás que la memoria, el servidor trae a pedido el día de
+    ese momento y el anterior (~2.500 solicitudes), quién ya vendía antes y el ritmo de sus 4 semanas anteriores (el
+    índice). Así funcionan ventas de hoy, intradía, ticker, movers, índice y los sapitos. Se guardan las últimas 40. La
+    primera vez de un día tarda ~6 s.
+  - **Los demás paneles** salen de la foto por hora, que sirve para cualquier fecha.
+  - **La actividad de fondo** va por día, de la base (`GET /api/activity?from=<ms>`, ~5 s, guardada una hora).
+  - Medido: el 20-may-2026 a las 16:00, 490 solicitudes, igual que la base; el 13-dic-2024 a las 17:00, 49 ventas
+    (58 el día anterior a esa hora).
+  - **Límite:** las «primeras ventas» de un día viejo son sólo las de ese día y el anterior.
 - **La memoria guarda 32 días** (`WindowDays`, ~40.000 solicitudes): se vuelve atrás 31, y el día 32 es el «ayer» del
   primero. `maxEvents` es 100.000. El ritmo del índice guarda 60 días (`paceDays`): un día de hace un mes se compara
   con sus 4 semanas anteriores.

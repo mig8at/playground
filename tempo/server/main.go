@@ -50,6 +50,8 @@ type app struct {
 
 	snapOnce  sync.Once // las fotos por hora del pasado (timeline.go)
 	snapshots *snapshots
+	dayOnce   sync.Once // las memorias de un día viejo, traídas a pedido (daymem.go)
+	days      *dayMems
 }
 
 // source abre la conexión a Redash la primera vez que hace falta (y de nuevo si falló: la VPN puede llegar después).
@@ -173,9 +175,10 @@ func (a *app) broadcast(events []Event) {
 
 // State: todo lo que la interfaz y la consola necesitan, en una sola respuesta.
 type State struct {
-	Now  time.Time `json:"now"`  // el momento que se muestra: ahora, o el elegido en la línea de tiempo
-	Live bool      `json:"live"` // es ahora, no un momento del pasado
-	From time.Time `json:"from"` // hasta dónde se puede volver atrás
+	Now    time.Time `json:"now"`    // el momento que se muestra: ahora, o el elegido en la línea de tiempo
+	Live   bool      `json:"live"`   // es ahora, no un momento del pasado
+	From   time.Time `json:"from"`   // hasta dónde llega la memoria (un mes): más atrás, la memoria de ese día
+	Origin time.Time `json:"origin"` // el primer mes con solicitudes: hasta dónde se puede volver atrás
 	// Snapshot: en un momento del pasado, si la foto de atención y cartera de esa hora ya está (timeline.go)
 	Snapshot    *SnapshotView     `json:"snapshot,omitempty"`
 	Memory      MemoryInfo        `json:"memory"`
@@ -209,7 +212,23 @@ func (a *app) state(n int, at time.Time) State {
 	}
 	info := a.mem.info()
 	board := a.mem.boardView()
-	metrics := a.mem.metrics(at)
+	mem := a.mem
+	// más atrás que la memoria (un mes): la memoria de ese día, traída a pedido (daymem.go)
+	var dayErr error
+	if !live && at.Before(info.WindowStart.AddDate(0, 0, 1)) {
+		if dm, err := a.dayMemory(at); err == nil {
+			mem = dm
+		} else {
+			dayErr = err
+		}
+	}
+	metrics := mem.metrics(at)
+	origin := info.WindowStart
+	if len(board.Months) > 0 {
+		if t, err := time.ParseInLocation("2006-01", board.Months[0].Month, a.zone); err == nil {
+			origin = t
+		}
+	}
 	var sv *SnapshotView
 	if !live {
 		snap, view := a.snapshotFor(at)
@@ -230,14 +249,20 @@ func (a *app) state(n int, at time.Time) State {
 			board.TopLenders, board.TopMerchants, board.Months, board.Race, board.Lives = nil, nil, nil, nil, nil
 		}
 	}
-	return State{Snapshot: sv, Now: at.In(a.zone), Live: live, From: info.WindowStart.AddDate(0, 0, 1), Goal: goal, Memory: info, Sources: views,
-		Metrics: metrics, Rules: a.rules.all(), Events: a.mem.eventsUpTo(n, "", upTo), Board: board,
-		Firsts: a.mem.eventsUpTo(20, "first_sale", upTo), Kinds: ruleKinds, MetricNames: metricNames}
+	if dayErr != nil && sv != nil && sv.Err == "" {
+		sv.Err = dayErr.Error()
+	}
+	return State{Snapshot: sv, Now: at.In(a.zone), Live: live, From: info.WindowStart.AddDate(0, 0, 1), Origin: origin, Goal: goal, Memory: info, Sources: views,
+		Metrics: metrics, Rules: a.rules.all(), Events: mem.eventsUpTo(n, "", upTo), Board: board,
+		Firsts: mem.eventsUpTo(20, "first_sale", upTo), Kinds: ruleKinds, MetricNames: metricNames}
 }
 
 // atParam: el momento pedido en la línea de tiempo (?at=<milisegundos>), o cero para «ahora».
-func atParam(r *http.Request) time.Time {
-	ms, err := strconv.ParseInt(r.URL.Query().Get("at"), 10, 64)
+func atParam(r *http.Request) time.Time { return atParamNamed(r, "at") }
+
+// atParamNamed: un momento en milisegundos en el parámetro `name`, o cero.
+func atParamNamed(r *http.Request, name string) time.Time {
+	ms, err := strconv.ParseInt(r.URL.Query().Get(name), 10, 64)
 	if err != nil || ms <= 0 {
 		return time.Time{}
 	}
@@ -268,6 +293,16 @@ func (a *app) routes() *http.ServeMux {
 	})
 	mux.HandleFunc("GET /api/activity", func(w http.ResponseWriter, r *http.Request) {
 		info := a.mem.info()
+		// ?from=<ms>: más atrás que la memoria, por día desde la base (un año, o desde el origen)
+		if from := atParamNamed(r, "from"); !from.IsZero() && from.Before(info.WindowStart.AddDate(0, 0, 1)) {
+			act, err := a.activityDaily(from)
+			if err != nil {
+				writeJSON(w, http.StatusBadGateway, map[string]string{"error": err.Error()})
+				return
+			}
+			writeJSON(w, http.StatusOK, act)
+			return
+		}
 		writeJSON(w, http.StatusOK, a.mem.activity(info.WindowStart.AddDate(0, 0, 1), time.Now(), time.Duration(atoiOr(r.URL.Query().Get("step"), 30))*time.Minute))
 	})
 	mux.HandleFunc("GET /api/events", func(w http.ResponseWriter, r *http.Request) {

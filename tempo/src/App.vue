@@ -50,15 +50,46 @@ async function saveGoal() {
 const live = ref(true)
 const asOf = ref(Date.now())     // el momento que se muestra cuando no es el vivo (ms)
 const playing = ref(false)
-const SPEEDS = [1, 60, 600, 3600]
+const SPEEDS = [1, 60, 600, 3600, 86400]
+const SPEED_LABEL = { 1: 'tiempo real', 60: '1 min / s', 600: '10 min / s', 3600: '1 h / s', 86400: '1 día / s' }
 const speed = ref(60)
 const past = ref(null)           // el estado de ese momento
-const tlFrom = computed(() => (data.value?.from ? new Date(data.value.from).getTime() : nowTick.value - 86400e3))
+// EL ALCANCE DE LA BARRA (Miguel, 2026-11-27: «un año atrás o desde el origen de CreditOp»): un mes (lo que tiene la
+// memoria), un año o desde el primer mes con solicitudes. Más atrás que el mes, el servidor trae la memoria de ese día.
+const SPANS_TL = [{ id: 'month', label: 'Mes' }, { id: 'year', label: 'Año' }, { id: 'all', label: 'Desde el origen' }]
+const tlSpan = ref((() => { try { return localStorage.getItem('tempo.tl-span') || 'month' } catch { return 'month' } })())
+function setSpan(id) {
+  tlSpan.value = id
+  try { localStorage.setItem('tempo.tl-span', id) } catch { /* sólo se recuerda si se puede */ }
+  if (id !== 'month' && speed.value < 3600) speed.value = 86400
+  if (!live.value && asOf.value < tlFrom.value) seek(tlFrom.value)
+  loadActivity()
+}
+const tlFrom = computed(() => {
+  const month = data.value?.from ? new Date(data.value.from).getTime() : nowTick.value - 86400e3
+  const origin = data.value?.origin ? new Date(data.value.origin).getTime() : month
+  if (tlSpan.value === 'all') return origin
+  if (tlSpan.value === 'year') return Math.max(origin, nowTick.value - 365 * 864e5)
+  return month
+})
 const tlNow = computed(() => nowTick.value)
 const tlPos = computed(() => (live.value ? tlNow.value : asOf.value))
-// Una marca por día; con más de 10 días (la barra va un mes atrás), la etiqueta sólo los lunes y el día 1, para que se lean.
+// Las marcas de la barra: en un mes, una por día (con más de 10 días, rotulada sólo los lunes); en un año, una por mes
+// rotulada; desde el origen, una por trimestre, rotulada en enero con el año.
 const tlDays = computed(() => {
-  const out = [], d = new Date(tlFrom.value)
+  const out = [], span = tlSpan.value
+  if (span !== 'month') {
+    const d = new Date(tlFrom.value)
+    d.setHours(0, 0, 0, 0); d.setDate(1)
+    if (d.getTime() < tlFrom.value) d.setMonth(d.getMonth() + 1)
+    for (; d.getTime() <= tlNow.value; d.setMonth(d.getMonth() + 1)) {
+      if (span === 'all' && d.getMonth() % 3) continue
+      const label = span === 'year' ? d.toLocaleDateString('es-CO', { month: 'short' }) + (d.getMonth() === 0 ? ` ${d.getFullYear()}` : '') : d.getMonth() === 0 ? String(d.getFullYear()) : ''
+      out.push({ at: d.getTime(), label })
+    }
+    return out
+  }
+  const d = new Date(tlFrom.value)
   d.setHours(0, 0, 0, 0)
   const many = (tlNow.value - tlFrom.value) / 864e5 > 10
   for (d.setDate(d.getDate() + (d.getTime() < tlFrom.value ? 1 : 0)); d.getTime() <= tlNow.value; d.setDate(d.getDate() + 1)) {
@@ -70,7 +101,10 @@ const tlDays = computed(() => {
   return out
 })
 const tlPct = (ms) => `${(100 * (ms - tlFrom.value)) / Math.max(1, tlNow.value - tlFrom.value)}%`
-const tlLabel = computed(() => new Date(tlPos.value).toLocaleString('es-CO', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false }))
+const tlLabel = computed(() => {
+  const d = new Date(tlPos.value), other = d.getFullYear() !== new Date().getFullYear()
+  return d.toLocaleString('es-CO', { weekday: 'short', day: 'numeric', month: 'short', ...(other ? { year: 'numeric' } : {}), hour: '2-digit', minute: '2-digit', hour12: false })
+})
 const behind = computed(() => {
   const m = Math.round((tlNow.value - tlPos.value) / 60e3)
   if (live.value || m < 1) return ''
@@ -79,7 +113,11 @@ const behind = computed(() => {
 // LA ACTIVIDAD DE FONDO (Miguel, 2026-11-27: «como YouTube, donde más se vio»): detrás de la barra, cuántas solicitudes
 // entraron y cuántas ventas hubo en cada hora. Se ve de un vistazo dónde hubo movimiento y a dónde vale la pena ir.
 const activity = ref(null)
-async function loadActivity() { try { activity.value = await api('/api/activity?step=60') } catch { /* la barra sirve igual sin fondo */ } }
+async function loadActivity() {
+  // en un mes, de la memoria, por hora; en un año o desde el origen, de la base, por día
+  const q = tlSpan.value === 'month' ? 'step=60' : `from=${Math.round(tlFrom.value)}`
+  try { activity.value = await api(`/api/activity?${q}`) } catch { /* la barra sirve igual sin fondo */ }
+}
 const H_ACT = 36
 function areaPath(vals, from, stepMs, h) {
   if (!vals?.length) return ''
@@ -321,8 +359,7 @@ onMounted(() => {
   document.addEventListener('visibilitychange', onVisibility)
   if (themeToggle.value) themeBinding = bindThemeToggle(themeToggle.value)
   readRoute()
-  load().then(readRoute)
-  loadActivity()
+  load().then(() => { readRoute(); loadActivity() }) // la actividad, después del estado: el alcance necesita el origen
   actTimer = setInterval(() => { if (!document.hidden) loadActivity() }, 300_000)
   listen()
   timer = setInterval(() => { if (!document.hidden) load() }, 15_000)
@@ -393,9 +430,12 @@ onBeforeUnmount(() => {
             <button type="button" class="btn btn-ghost btn-xs" title="10 minutos adelante" :disabled="live" @click="jump(10)">+10 min</button>
             <label class="tl-speed">Velocidad
               <select v-model.number="speed" class="input input-sm">
-                <option v-for="x in SPEEDS" :key="x" :value="x">{{ x === 1 ? 'tiempo real' : x === 60 ? '1 min / s' : x === 600 ? '10 min / s' : '1 h / s' }}</option>
+                <option v-for="x in SPEEDS" :key="x" :value="x">{{ SPEED_LABEL[x] }}</option>
               </select>
             </label>
+            <div class="tl-spans" role="group" aria-label="Hasta dónde va la barra">
+              <button v-for="sp in SPANS_TL" :key="sp.id" type="button" class="btn btn-ghost btn-xs" :aria-pressed="tlSpan === sp.id" @click="setSpan(sp.id)">{{ sp.label }}</button>
+            </div>
             <span class="tl-when">{{ tlLabel }} <span v-if="behind" class="tl-behind">{{ behind }}</span></span>
             <button type="button" class="tl-live" :disabled="live" :title="live ? 'Estás viendo lo de ahora' : 'Volver al vivo'" @click="goLive"><span class="tl-dot"></span>EN VIVO</button>
           </div>

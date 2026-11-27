@@ -375,10 +375,19 @@ func weatherText(code int) string {
 const paceDays = 60
 
 func loadPace(a *app, now time.Time) (int, error) {
-	today := startOfDay(now.In(a.zone))
-	rows, err := a.rows(fmt.Sprintf("SELECT DATE(disbursed_at) AS d, FLOOR((HOUR(disbursed_at) * 60 + MINUTE(disbursed_at)) / 15) AS s, COUNT(*) AS n FROM user_requests WHERE disbursed_at >= '%s' AND disbursed_at < '%s' GROUP BY d, s", sqlTime(today.AddDate(0, 0, -paceDays)), sqlTime(today)))
+	pace, err := computePace(a, startOfDay(now.In(a.zone)), paceDays)
 	if err != nil {
 		return 0, err
+	}
+	a.mem.setBoard(func(b *Board) { b.Pace = pace })
+	return len(pace), nil
+}
+
+// computePace: las ventas de cada uno de los `days` días antes de `today` (sin ese día), de 15 en 15 minutos.
+func computePace(a *app, today time.Time, days int) (map[string][]int, error) {
+	rows, err := a.rows(fmt.Sprintf("SELECT DATE(disbursed_at) AS d, FLOOR((HOUR(disbursed_at) * 60 + MINUTE(disbursed_at)) / 15) AS s, COUNT(*) AS n FROM user_requests WHERE disbursed_at >= '%s' AND disbursed_at < '%s' GROUP BY d, s", sqlTime(today.AddDate(0, 0, -days)), sqlTime(today)))
+	if err != nil {
+		return nil, err
 	}
 	pace := map[string][]int{}
 	for _, r := range rows {
@@ -394,6 +403,5 @@ func loadPace(a *app, now time.Time) (int, error) {
 			pace[d][s] += int(toInt(r["n"]))
 		}
 	}
-	a.mem.setBoard(func(b *Board) { b.Pace = pace })
-	return len(rows), nil
+	return pace, nil
 }

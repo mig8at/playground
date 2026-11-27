@@ -126,3 +126,5 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .timeline.is-off .tl-live .tl-dot { animation: none }
 .tl-off-note { margin: 0 }
 .tier-count { margin-left: 4px; font-weight: 400; opacity: .6 }
+.tl-spans { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--border); border-radius: 999px }
+.tl-spans .btn[aria-pressed="true"] { background: var(--accent); color: var(--accent-foreground) }
