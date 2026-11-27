@@ -145,6 +145,12 @@ Según el runbook y las decisiones de configuración del ADR (`docs/finandina-po
   fecha en la cuota 1 (`ScheduleGenerator`), que es la regla de Credifamilia. Los T&C de Finandina los ponen en la
   última.
 - **Queda abierto «IVA incluido».** El numeral 6 dice que el IVA va dentro, pero el simulador y el plan lo suman aparte.
+- **La primera cuota, a 30 días o más: también para Finandina.** `DateCalculator::firstPaymentDate` pone la primera
+  cuota el día de pago del mes siguiente al desembolso y, si quedan menos de 30 días calendario, la corre un mes más.
+  Es la celda «Fecha primer cuota» de la calculadora de Credifamilia, y está fija para todo el riel 4: no es un campo del
+  perfil. Los documentos de Finandina no la mencionan: los T&C sólo dicen que la primera cuota cae en la fecha que elija
+  el cliente (5, 10, 15 o 20). Finandina confirmó de palabra que también le aplica (conversación con el equipo,
+  2026-11-27; sin documento).
 
 ## Lo que el ADR deja fuera o da por supuesto
 
