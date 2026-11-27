@@ -454,6 +454,7 @@ onBeforeUnmount(() => {
               <span v-for="d in tlDays" :key="d.at" class="tl-day" :style="{ left: tlPct(d.at) }">{{ d.label }}</span>
             </div>
           </div>
+          <p v-if="data?.snapshots?.missing" class="hint tl-off-note" title="Las fotos de cada hora de la semana y de cada día hasta el origen se arman de fondo y quedan guardadas: las ya listas salen al instante.">Precargando el pasado: {{ num(data.snapshots.ready) }} listas, faltan {{ num(data.snapshots.missing) }}.</p>
           <p v-if="noTimeline" class="hint tl-off-note">Este panel no tiene línea de tiempo: su dato sólo existe como está ahora.</p>
           <p v-if="!live && past?.metrics?.monthPartial" class="hint">Ese momento es del mes pasado: las cifras del mes muestran el mes en curso.</p>
         </div>

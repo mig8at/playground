@@ -205,6 +205,19 @@ hasta el 2026-11-27 eran 7) hasta ahora. Con más de 10 días, la barra marca ca
     - el estado de una solicitud (las aprobadas sin desembolsar);
     - si una transacción de la pasarela fue aprobada.
   - Medido: hace 3 días a las 10:00, 9.635 créditos y 2.803 en mora; el recaudo del mes iba en $1.244 M.
+- **Precargadas y guardadas en disco** (Miguel, ese día: «veo mucho "trayendo esa hora"; deberíamos tenerlo
+  precargado»; `server/timeline.go`).
+  - **Qué fotos:** una por hora en los últimos 7 días y una por día más atrás. La de un día muestra cómo estaba al
+    cerrarlo, porque lo del mes, la cartera y el año casi no cambian en unas horas.
+  - **El trabajo de fondo:** las arma de la más nueva a la más vieja (las horas de la semana, después los días hasta
+    agosto de 2023), de a una, con 5 s de pausa entre una y otra. Unos 17 s por foto, así que para ~1.380 fotos son unas
+    6,5 h la primera vez. Si falla, espera más (hasta 6 min), por si cayó la VPN o Redash. Lo que pide alguien en la
+    interfaz pasa primero.
+  - **En disco:** cada foto de una hora o un día ya cerrado se guarda en `tempo/.data/snapshots/<llave>.json` (~12 KB;
+    unos 16 MB en total) y se lee al arrancar: no se vuelve a armar. La llave de un día es su 00:00 + 1, para no chocar
+    con la foto de la hora 00:00.
+  - **El avance:** la barra dice «Precargando el pasado: N listas, faltan M» (`snapshots` en el estado). Precarga
+    mientras el servidor esté arriba: con Cockpit abierto o con `make tempo-install`.
 - **Los del año también** (Miguel, ese día): la foto por hora suma lo del año, en paralelo.
   - Los tops, hasta esa hora.
   - La historia mes a mes: sólo se recuenta el mes de esa hora, porque los cerrados no cambian. Si la historia todavía

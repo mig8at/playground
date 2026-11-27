@@ -179,6 +179,8 @@ type State struct {
 	Live   bool      `json:"live"`   // es ahora, no un momento del pasado
 	From   time.Time `json:"from"`   // hasta dónde llega la memoria (un mes): más atrás, la memoria de ese día
 	Origin time.Time `json:"origin"` // el primer mes con solicitudes: hasta dónde se puede volver atrás
+	// Snapshots: cuántas fotos del pasado hay listas y cuántas faltan por precargar (timeline.go)
+	Snapshots *SnapshotsInfo `json:"snapshots,omitempty"`
 	// Snapshot: en un momento del pasado, si la foto de atención y cartera de esa hora ya está (timeline.go)
 	Snapshot    *SnapshotView     `json:"snapshot,omitempty"`
 	Memory      MemoryInfo        `json:"memory"`
@@ -252,7 +254,8 @@ func (a *app) state(n int, at time.Time) State {
 	if dayErr != nil && sv != nil && sv.Err == "" {
 		sv.Err = dayErr.Error()
 	}
-	return State{Snapshot: sv, Now: at.In(a.zone), Live: live, From: info.WindowStart.AddDate(0, 0, 1), Origin: origin, Goal: goal, Memory: info, Sources: views,
+	si := a.snapshotsInfo()
+	return State{Snapshot: sv, Snapshots: &si, Now: at.In(a.zone), Live: live, From: info.WindowStart.AddDate(0, 0, 1), Origin: origin, Goal: goal, Memory: info, Sources: views,
 		Metrics: metrics, Rules: a.rules.all(), Events: mem.eventsUpTo(n, "", upTo), Board: board,
 		Firsts: firstsAt(mem.eventsUpTo(20, "first_sale", upTo), board.FirstSales, at), Kinds: ruleKinds, MetricNames: metricNames}
 }
@@ -477,6 +480,12 @@ func main() {
 	ln, err := launchagent.Listen("tempo", *serve)
 	exitOn(err)
 	go a.loop(context.Background())
+	go func() { // las fotos del pasado se precargan de fondo desde que arranca (timeline.go)
+		s := a.snaps()
+		s.mu.Lock()
+		a.startSnapshotWorker(s)
+		s.mu.Unlock()
+	}()
 	log.Printf("tempo: escuchando en %s", *serve)
 	log.Fatal(http.Serve(ln, a.routes()))
 }
