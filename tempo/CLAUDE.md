@@ -82,9 +82,19 @@ televisor, con profundidad. Por ahora sin datos de CreditOp: un diseño de prueb
   (un plano del color del cielo, mucho más grande que la boca) en z = -6,4. La cámara se aleja sola para que entre el marco entero.
 - **El paralaje**: el mouse sobre la escena inclina la cámara (±3,2 de lado, ±1,9 de alto) y, al salir, vuelve al
   centro: así se ve la profundidad.
+- **La luz entra casi de frente** (Miguel, 2026-11-26: «la sombra tiene que pegar en las capas posteriores, con la
+  silueta»). Viene un poco de arriba a la izquierda, así que cada recorte proyecta su silueta sobre las hojas de atrás:
+  por cada unidad de profundidad entre dos hojas, la sombra se corre ~0,2 a la derecha y ~0,4 hacia abajo. Por eso los
+  objetos van en su propia hoja, con aire entre capas. Detalles medidos:
+  - el mapa de sombras es de 4096, para que las siluetas salgan nítidas;
+  - la sombra tiene intensidad 0,62, porque en papel no es negra;
+  - el marco no tira sombra: la suya caía como una franja negra sobre el cielo.
 - **Un diseño** (`src/paper/designs.js`) es una lista de capas de atrás hacia adelante: color, z y sus formas. Las formas
-  (`src/paper/shapes.js`) son colinas, montañas con nieve, nubes, sol con rayos, pinos, árboles redondos, pasto y un
-  camino.
+  (`src/paper/shapes.js`) son:
+  - nubes esponjosas: la unión de lomos de distinto tamaño sobre una base plana, en pares (oscura atrás, clara adelante);
+  - montañas con su cara en sombra (`ridges`) y nieve en zigzag;
+  - pinos de 5 pisos con las puntas caídas y árboles de copa esponjosa con ramas;
+  - arbolitos ovalados, flores (pétalos y centro), colinas, sol con rayos, pasto y un camino.
 - **Lo siguiente que pidió Miguel**: el paso de la mañana a la noche.
 
 ## El estanque, en modo prueba (`src/Pond.vue`, ruta `#/pond`)

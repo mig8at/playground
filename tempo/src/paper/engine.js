@@ -56,7 +56,8 @@ function tvBox(bump, design) {
     new THREE.ExtrudeGeometry(ring, { depth: 0.45, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.06, bevelSegments: 3 }),
     new THREE.MeshStandardMaterial({ color: '#16171b', roughness: 0.45, metalness: 0.2 }),
   )
-  frame.castShadow = true
+  // el marco no tira sombra: con la luz de frente, la suya caía como una franja negra sobre el cielo y un costado
+  frame.castShadow = false
   group.add(frame)
   // la máscara: un plano enorme del color de alrededor con un hueco del tamaño de la boca, al ras del marco. Lo que está
   // fuera de la boca queda tapado: el papel sólo se ve a través del televisor, y nunca su borde. No tira sombra.
@@ -93,18 +94,21 @@ export function mountPaper(canvas, design) {
   camera.position.copy(home)
   const look = new THREE.Vector3(0, 0, -DEPTH / 2)
 
-  // la luz: el sol de costado (arriba a la izquierda) que hace las sombras, y un relleno suave del cielo
-  const sun = new THREE.DirectionalLight('#fff4e2', 2.6)
-  sun.position.set(-10, 8, 7) // más de costado: sombras más largas de una hoja sobre la otra
+  // la luz: casi de frente (un poco arriba a la izquierda), como una lámpara delante del cuadro. Así cada recorte
+  // proyecta su SILUETA sobre las capas de atrás: el árbol sobre la colina, la montaña sobre el cielo. Por cada unidad
+  // de profundidad entre dos hojas, la sombra se corre ~0,2 a la derecha y ~0,4 hacia abajo.
+  const sun = new THREE.DirectionalLight('#fff6e8', 2.9)
+  sun.position.set(-4, 7, 18)
   sun.target.position.set(0, 0, -DEPTH / 2)
   sun.castShadow = true
-  sun.shadow.mapSize.set(2048, 2048)
+  sun.shadow.mapSize.set(4096, 4096) // siluetas nítidas: ~0,007 unidades por punto
   Object.assign(sun.shadow.camera, { left: -15, right: 15, top: 10, bottom: -10, near: 1, far: 45 })
   sun.shadow.bias = -0.0004
   sun.shadow.normalBias = 0.02
-  sun.shadow.radius = 4
+  sun.shadow.radius = 3
+  sun.shadow.intensity = 0.62 // una sombra de papel no es negra: oscurece el color de la hoja de atrás
   scene.add(sun, sun.target)
-  scene.add(new THREE.HemisphereLight('#e4eeff', '#9a8f84', 1.25)) // el relleno de abajo aclara los cantos que miran hacia abajo
+  scene.add(new THREE.HemisphereLight('#e8f0ff', '#8d837a', 0.75)) // poco relleno: que las sombras se lean
 
   const bump = paperTexture()
   scene.add(tvBox(bump, design))
