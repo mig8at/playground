@@ -199,6 +199,30 @@ los momentáneos, como los topes cuando se cumple una meta; así podemos cambiar
     se ve en cuanto pasa. El mensaje dice cuál superó («supera las 891 del 30 oct 2025»). Medido: 29 récords desde el
     origen; el último, el 31-oct-2025 a las 20:57, cuando la venta 892 superó las 891 del día anterior (ese día cerró en
     913). Las marcas de récord también pasaron a ese momento (antes caían a las 23:59);
+  - **De fondo a momento** (Miguel, 2026-11-27: «ve mirando qué encaja mejor como momentos para sacarlos de fondos;
+    solicitudes o ventas sí son fondos, es lo que más cambia en el día»). La vara: un momento es algo que PASA en un
+    instante y se festeja; un fondo es algo que ESTÁ y cambia de a poco. De los 34 fondos, dos hablaban de un instante y
+    pasaron a momento (`server/reqmilestones.go`), con su diseño de antes:
+    - **Topes de solicitudes del mes** (antes «Buen trabajo», 12 s): de 1.000 en 1.000 hasta 10.000 y después de 5.000 en
+      5.000, en la hora de la solicitud número N del mes. Una consulta los trae todos (~4 s). En vivo dice «VAMOLA!!!»;
+      en el pasado, cuándo fue.
+    - **Récord de solicitudes en un mes** (antes «Récord», 15 s): el mes que pasa al mejor mes anterior, en la hora de la
+      solicitud que lo superó, con el récord que superó. Se busca una vez por récord y se guarda.
+    - Medido: noviembre llegó a 30.000 el 25 a las 12:12. El último récord es octubre de 2026 (35.140, sobre las 32.405
+      de abril). Noviembre va en 33.186.
+    - Van en el grupo «Solicitudes» del sidebar derecho.
+    - **Récord de ventas en un mes** (15 s, el mismo diseño): el gemelo del de solicitudes, con `disbursed_at`
+      (`loadMonthRecords(a, col)`). El último fue noviembre de 2025 (11.377 ventas): hoy no salta seguido, pero la barra
+      marca cada vez que se rompió. Va en «Todas las ventas».
+    - Comprobado en prod: el récord de solicitudes de octubre se rompió el 29-oct-2026 a las 16:07:56 (la solicitud
+      32.406), igual que en la base; hay 15 récords de mes y 386 topes de solicitudes desde el origen.
+    - La primera pasada de la fuente después de reiniciar tarda ~2 min (busca cada récord una vez, en memoria);
+      después, ~10 s.
+    - **Lo que se miró y sigue como fondo**, porque muestra un estado y no hay un instante que festejar:
+      - «La venta más grande»: cambia muchas veces en un mes.
+      - La mora, el recaudo, los tops, la carrera, el índice y los paneles de atención.
+      - Quedan para pensar, porque son alertas más que festejos: «Pagos sin aplicar», «Vouchers que no llegaron» y «La
+        noche de cartera» cuando no corre.
   - **topes de créditos pagados del mes** (15 s, la fiesta en verde menta; desde el 2026-11-27, Miguel: «los créditos
     pagados deberían ser momentos y verse como hitos: 100 créditos pagados este mes»; `server/paidoff.go`). Un crédito
     CreditopX que pasa a paz y salvo (estado 3) cuenta en el mes en que pasó, como en el panel «Crédito pagado». Los topes

@@ -87,6 +87,22 @@ func (a *app) markersFrom(from time.Time) []Marker {
 			out = append(out, Marker{At: m.At, Kind: "milestone", Label: fmt.Sprintf("Llegamos a %s ventas", thousands(m.N))})
 		}
 	}
+	// los topes de solicitudes de cada mes y los récords de solicitudes en un mes
+	for _, m := range b.RequestMilestones {
+		if !m.At.Before(from) {
+			out = append(out, Marker{At: m.At, Kind: "request_milestone", Label: requestText(m)})
+		}
+	}
+	for _, r := range b.MonthRecords {
+		if !r.At.Before(from) {
+			out = append(out, Marker{At: r.At, Kind: "month_record", Label: fmt.Sprintf("Récord: el mes con más solicitudes (%s)", monthRecordText(r))})
+		}
+	}
+	for _, r := range b.MonthSalesRecords {
+		if !r.At.Before(from) {
+			out = append(out, Marker{At: r.At, Kind: "month_sales_record", Label: fmt.Sprintf("Récord: el mes con más ventas (%s)", monthRecordText(r))})
+		}
+	}
 	// los topes de créditos pagados de cada mes
 	for _, m := range b.PaidMilestones {
 		if !m.At.Before(from) {

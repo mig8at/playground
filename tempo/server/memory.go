@@ -160,6 +160,11 @@ type Board struct {
 	AppMilestones []Milestone `json:"-"`
 	// PaidMilestones: los topes de créditos pagados de cada mes (paidoff.go)
 	PaidMilestones []PaidMilestone `json:"-"`
+	// RequestMilestones y MonthRecords: los topes de solicitudes de cada mes y los récords de solicitudes en un mes
+	// (reqmilestones.go)
+	RequestMilestones []PaidMilestone `json:"-"`
+	MonthRecords      []DayRecord     `json:"-"`
+	MonthSalesRecords []DayRecord     `json:"-"` // los récords de ventas en un mes (reqmilestones.go)
 	TotalApp      int         `json:"totalApp,omitempty"`
 	// Records: los récords de ventas en un día, con el momento en que se rompió cada uno (records.go)
 	Records []DayRecord `json:"-"`

@@ -728,41 +728,37 @@ export const PANELS = [
     draw: (b, t, data) => topYear(b, t, `TOP COMERCIOS · ${data?.board?.year || ''}`, data?.board?.topMerchants, data),
   },
   {
-    id: 'record', label: 'Récord', tier: 2,
-    desc: 'El mes cerrado con más solicitudes de la historia. Si es el mes pasado, se celebra como récord; si no, dice cuál fue. Un récord se mide sobre un período cerrado, para que valga todo el día.',
+    id: 'month-sales-record', label: 'Récord de ventas en un mes', tier: 2,
+    desc: 'El mes con más ventas de la historia, en el momento exacto en que el mes pasó al mejor mes anterior (la venta que lo superó), con el récord que superó. El último fue noviembre de 2025 (11.377). Suelto, muestra el último.',
     draw(b, t, data) {
-      const closed = (data?.board?.months || []).filter((m) => m.month < thisMonth(data))
-      if (!closed.length) return pfLoading(b, data)
-      const best = closed.reduce((a, m) => (m.requests > a.requests ? m : a))
-      const isNew = best.month === closed[closed.length - 1].month
-      const gold = (i) => mix(C.yellow, [255, 236, 170], (Math.sin(t * 5 - i * 0.5) + 1) / 2)
-      if (isNew) sparkles(b, t, 24, mul(C.yellow, 0.8))
-      const title = isNew ? 'MES RECORD!' : 'EL MES RECORD'
-      const tx = cx(b, title, 3), fl = (t * 8 | 0) % 2
-      const fire = { r: [255, 80, 30], o: fl ? [255, 150, 40] : [255, 200, 60], y: fl ? C.yellow : [255, 150, 40] }
-      if (isNew && t > 0.3) { art(b, ICONS.fire, tx - 28, 4, 2, fire); art(b, ICONS.fire, tx + tw(title, 3) + 4, 4, 2, fire) }
-      wave(b, title, tx, 6, 3, isNew ? gold : () => C.white, t, isNew ? 2 : 0)
-      const full = `${fmt(best.requests)} SOLICITUDES`, n = `${fmt(best.requests * ease((t - 0.4) / 1.4))} SOLICITUDES`
-      text(b, n, cx(b, full, 2), 34, 2, C.white)
-      const f = `EN ${monthName(best.month)} DE ${best.month.slice(0, 4)}`
-      text(b, f, cx(b, f, 1), 55, 1, mul(C.gray, ease((t - 1.6) / 0.5)))
+      if (!data?.hitos) return pfLoading(b, data)
+      const e = data.hitos.find((x) => x.type === 'month_sales_record')
+      if (e) return monthRecordCheer(b, t, data, e, 'VENTAS')
+      pfLoading(b, data)
     },
   },
   {
-    id: 'team', label: 'Buen trabajo', tier: 2,
-    desc: 'Un hito del equipo: las solicitudes del mes pasaron una cifra redonda (de 5.000 en 5.000; de 1.000 en 1.000 mientras no llegan a 10.000). Sale de lo del mes; en la línea de tiempo muestra el hito que se llevaba en ese momento.',
+    id: 'record', label: 'Récord de solicitudes en un mes', tier: 2,
+    desc: 'El mes con más solicitudes de la historia, en el momento exacto en que el mes pasó al mejor mes anterior (la solicitud que lo superó), con el récord que superó. Suelto, muestra el último.',
     draw(b, t, data) {
-      const rm = data?.metrics?.values?.requests_month || 0, step = rm >= 10000 ? 5000 : 1000, goal = Math.floor(rm / step) * step
-      if (!goal) { head(b, 'BUEN TRABAJO', C.hNeg, null, C.gray, t); const msg = 'TODAVIA SIN HITO'; text(b, msg, cx(b, msg, 2), 28, 2, C.bLav); return }
-      const n = fmt(goal * ease((t - 0.8) / 1.4)), k = 3, ik = 2, gap = 8, unit = `SOLICITUDES EN ${MONTHS[dateOf(data).getMonth()]}`, nw = tw(fmt(goal), k)
-      const gw = 12 * ik + gap + nw + 6 + tw(unit, 1), x = (b.w - gw) >> 1, y = 24
-      typed(b, 'BUEN TRABAJO, EQUIPO!', cx(b, 'BUEN TRABAJO, EQUIPO!', 2), 4, 2, C.white, t, 0.1, 20)
-      if (t > 0.7) art(b, ICONS.target, x, y + ((7 * k - 12 * ik) >> 1), ik, { g: C.bG, w: C.white })
-      text(b, n, x + 12 * ik + gap, y, k, C.bG)
-      text(b, unit, x + 12 * ik + gap + nw + 6, y + 7 * k - 7, 1, mul(C.bLav, ease((t - 1.2) / 0.5)))
-      text(b, 'VAMOLA!!!', cx(b, 'VAMOLA!!!', 1), 54, 1, mul(C.bLav, ease((t - 2) / 0.5)))
+      if (!data?.hitos) return pfLoading(b, data)
+      const e = data.hitos.find((x) => x.type === 'month_record')
+      if (e) return monthRecordCheer(b, t, data, e)
+      pfLoading(b, data)
     },
   },
+
+  {
+    id: 'team', label: 'Topes de solicitudes del mes', tier: 2,
+    desc: 'Buen trabajo, equipo: las solicitudes del mes pasaron una cifra redonda (de 1.000 en 1.000 hasta 10.000, después de 5.000 en 5.000), en el momento de la solicitud que la alcanzó. Suelto, muestra el último.',
+    draw(b, t, data) {
+      if (!data?.hitos) return pfLoading(b, data)
+      const e = data.hitos.find((x) => x.type === 'request_milestone')
+      if (e) return teamCheer(b, t, data, e)
+      head(b, 'BUEN TRABAJO', C.hNeg, null, C.gray, t); const msg = 'TODAVIA SIN HITO'; text(b, msg, cx(b, msg, 2), 28, 2, C.bLav)
+    },
+  },
+
   {
     id: 'goal', external: 'necesita la meta del mes, que hoy se carga a mano: no está en la base', label: 'Meta cumplida', tier: 2, goal: true,
     desc: 'Cuando las ventas del mes llegan a la meta, se celebra. Mientras no, dice cuántas faltan.',
@@ -1383,6 +1379,36 @@ function paidCheer(b, t, data, e) {
   topParty(b, t, data, e, { accent: KIND_COLOR.paid, bursts: 6, kicker: isPast(data) ? 'ESE MES LLEGAMOS AL TOPE · CREDITOS EN PAZ Y SALVO' : 'FELICITACIONES · CREDITOS EN PAZ Y SALVO!', unit: 'CREDITOS PAGADOS', who: month ? `EN ${month}` : '' })
 }
 
+// BUEN TRABAJO (las solicitudes del mes pasaron una cifra redonda), como momento (Miguel, 2026-11-27: «ve mirando qué
+// encaja mejor como momentos»): la diana y la cifra del tope, con el mes; en vivo «VAMOLA!!!», en el pasado cuándo fue.
+function teamCheer(b, t, data, e) {
+  const goal = e.count, month = (e.text || '').toUpperCase() || MONTHS[dateOf(data).getMonth()]
+  const n = fmt(goal * ease((t - 0.8) / 1.4)), k = 3, ik = 2, gap = 8, unit = `SOLICITUDES EN ${month}`, nw = tw(fmt(goal), k)
+  const gw = 12 * ik + gap + nw + 6 + tw(unit, 1), x = (b.w - gw) >> 1, y = 24
+  typed(b, 'BUEN TRABAJO, EQUIPO!', cx(b, 'BUEN TRABAJO, EQUIPO!', 2), 4, 2, C.white, t, 0.1, 20)
+  if (t > 0.7) art(b, ICONS.target, x, y + ((7 * k - 12 * ik) >> 1), ik, { g: C.bG, w: C.white })
+  text(b, n, x + 12 * ik + gap, y, k, C.bG)
+  text(b, unit, x + 12 * ik + gap + nw + 6, y + 7 * k - 7, 1, mul(C.bLav, ease((t - 1.2) / 0.5)))
+  const foot = isPast(data) ? whenOf(e, data) : 'VAMOLA!!!'
+  text(b, foot, cx(b, foot, 1), 54, 1, mul(C.bLav, ease((t - 2) / 0.5)))
+}
+
+// EL RÉCORD DE UN MES (de solicitudes o de ventas), como momento: el fuego y la cifra con la que se rompió, con el récord
+// que superó.
+function monthRecordCheer(b, t, data, e, unit = 'SOLICITUDES') {
+  const gold = (i) => mix(C.yellow, [255, 236, 170], (Math.sin(t * 5 - i * 0.5) + 1) / 2)
+  sparkles(b, t, 24, mul(C.yellow, 0.8))
+  const title = isPast(data) ? 'FUE MES RECORD!' : 'MES RECORD!'
+  const tx = cx(b, title, 3), fl = (t * 8 | 0) % 2
+  const fire = { r: [255, 80, 30], o: fl ? [255, 150, 40] : [255, 200, 60], y: fl ? C.yellow : [255, 150, 40] }
+  if (t > 0.3) { art(b, ICONS.fire, tx - 28, 4, 2, fire); art(b, ICONS.fire, tx + tw(title, 3) + 4, 4, 2, fire) }
+  wave(b, title, tx, 6, 3, gold, t, 2)
+  const full = `${fmt(e.count)} ${unit}`, n = `${fmt(e.count * ease((t - 0.4) / 1.4))} ${unit}`
+  text(b, n, cx(b, full, 2), 32, 2, C.white)
+  const f = `${(e.text || '').toUpperCase()} · ${whenOf(e, data)}`
+  text(b, f, cx(b, f, 1), 54, 1, mul(C.gray, ease((t - 1.6) / 0.5)))
+}
+
 // El corte de una primera venta por e-commerce: el comercio y la plataforma, con su hora o su fecha.
 function ecomFirst(b, t, data, e) {
   const when = whenOf(e, data)
@@ -1425,6 +1451,9 @@ const MOMENT_DEFS = {
   'milestones': { type: 'milestone', seconds: 15, cut: (b, t, data, e) => milestoneCheer(b, t, data, e) },
   'merchant-milestones': { type: 'merchant_milestone', seconds: 12, cut: (b, t, data, e) => merchantCheer(b, t, data, e) },
   'app-milestones': { type: 'app_milestone', seconds: 15, cut: (b, t, data, e) => appCheer(b, t, data, e) },
+  'team': { type: 'request_milestone', seconds: 12, cut: (b, t, data, e) => teamCheer(b, t, data, e) },
+  'record': { type: 'month_record', seconds: 15, cut: (b, t, data, e) => monthRecordCheer(b, t, data, e) },
+  'month-sales-record': { type: 'month_sales_record', seconds: 15, cut: (b, t, data, e) => monthRecordCheer(b, t, data, e, 'VENTAS') },
   'paid-milestones': { type: 'paid_milestone', seconds: 15, cut: (b, t, data, e) => paidCheer(b, t, data, e) },
   'day-record': { type: 'record', seconds: 15, cut: (b, t, data, e) => recordCheer(b, t, data, e) },
 }
@@ -1435,7 +1464,8 @@ export const MOMENT_GROUPS = [
   { id: 'merchants', title: 'Comercios', ids: ['first-disb-merchant', 'merchant-milestones'] },
   { id: 'ecommerce', title: 'E-commerce', ids: ['first-ecommerce'] },
   { id: 'app', title: 'App', ids: ['first-app', 'app-milestones'] },
-  { id: 'all', title: 'Todas las ventas', ids: ['milestones', 'day-record'] },
+  { id: 'requests', title: 'Solicitudes', ids: ['team', 'record'] },
+  { id: 'all', title: 'Todas las ventas', ids: ['milestones', 'day-record', 'month-sales-record'] },
   { id: 'portfolio', title: 'Cartera', ids: ['paid-milestones'] },
 ]
 // los datos de ejemplo de cada plantilla: nombres genéricos, no un hito que pasó
@@ -1445,6 +1475,8 @@ const MOMENT_SAMPLE = {
   milestone: { count: 1000 }, merchant_milestone: { merchant: 'Comercio', count: 1000 }, app_milestone: { count: 100 },
   record: { count: 1000, text: 'supera las 999 del día anterior' },
   paid_milestone: { count: 100, text: 'noviembre' },
+  request_milestone: { count: 30000, text: 'noviembre' }, month_record: { count: 35141, text: 'supera las 35.140 de oct 2026' },
+  month_sales_record: { count: 11378, text: 'supera las 11.377 de nov 2025' },
 }
 // LA PLANTILLA DE UN MOMENTO (Miguel, 2026-11-27: «el sidebar derecho muestra las posibles tarjetas, no las que se
 // registran: como los templates»): cómo corta la pantalla cuando llega un hito de esa clase, siempre con datos de

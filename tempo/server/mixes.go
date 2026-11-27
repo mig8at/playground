@@ -45,7 +45,7 @@ type mixes struct {
 
 // defaultMixes: «Todo», como quedó armada antes de poder editarla.
 var defaultMixes = []Mix{{ID: "all", Label: "Todo", Base: "today-sales",
-	Moments: []string{"first-disb-merchant", "first-disb-lender", "first-ecommerce", "first-app", "milestones", "merchant-milestones", "app-milestones", "paid-milestones", "day-record"},
+	Moments: []string{"first-disb-merchant", "first-disb-lender", "first-ecommerce", "first-app", "milestones", "merchant-milestones", "app-milestones", "paid-milestones", "team", "day-record", "record", "month-sales-record"},
 	Scheduled: defaultScheduled}}
 
 var mixIDRe = regexp.MustCompile(`^[a-z0-9-]{1,40}$`)

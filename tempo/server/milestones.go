@@ -88,11 +88,23 @@ func loadMilestones(a *app, now time.Time) (int, error) {
 	if err != nil {
 		return len(ms) + len(mms) + len(ams) + len(recs), err
 	}
+	reqs, err := loadRequestMilestones(a)
+	if err != nil {
+		return len(ms) + len(mms) + len(ams) + len(recs) + len(paid), err
+	}
+	mrecs, err := loadMonthRecords(a, "created_at")
+	if err != nil {
+		return len(ms) + len(mms) + len(ams) + len(recs) + len(paid) + len(reqs), err
+	}
+	srecs, err := loadMonthRecords(a, "disbursed_at")
+	if err != nil {
+		return len(ms) + len(mms) + len(ams) + len(recs) + len(paid) + len(reqs) + len(mrecs), err
+	}
 	a.mem.setBoard(func(b *Board) {
 		b.Milestones, b.TotalSales, b.MerchantMilestones, b.AppMilestones, b.TotalApp = ms, total, mms, ams, appTotal
-		b.Records, b.PaidMilestones = recs, paid
+		b.Records, b.PaidMilestones, b.RequestMilestones, b.MonthRecords, b.MonthSalesRecords = recs, paid, reqs, mrecs, srecs
 	})
-	return len(ms) + len(mms) + len(ams) + len(recs) + len(paid), nil
+	return len(ms) + len(mms) + len(ams) + len(recs) + len(paid) + len(reqs) + len(mrecs) + len(srecs), nil
 }
 
 // hitosAt: los hitos que cortan la pantalla, hasta `at`: las primeras ventas por e-commerce de cada comercio y los
@@ -117,6 +129,21 @@ func hitosAt(b Board, at time.Time) []Event {
 	for _, r := range b.Records {
 		if !r.At.After(at) {
 			out = append(out, Event{Type: "record", At: r.At, Count: r.Count, Text: recordText(r), Replay: true})
+		}
+	}
+	for _, m := range b.RequestMilestones {
+		if !m.At.After(at) {
+			out = append(out, Event{Type: "request_milestone", At: m.At, Count: m.N, Text: monthsES[m.Month.Month()-1], Replay: true})
+		}
+	}
+	for _, r := range b.MonthRecords {
+		if !r.At.After(at) {
+			out = append(out, Event{Type: "month_record", At: r.At, Count: r.Count, Text: monthRecordText(r), Replay: true})
+		}
+	}
+	for _, r := range b.MonthSalesRecords {
+		if !r.At.After(at) {
+			out = append(out, Event{Type: "month_sales_record", At: r.At, Count: r.Count, Text: monthRecordText(r), Replay: true})
 		}
 	}
 	for _, m := range b.PaidMilestones {
