@@ -42,11 +42,12 @@ type Event struct {
 	Replay bool `json:"replay,omitempty"`
 }
 
-const maxEvents = 30000
+const maxEvents = 100000
 
-// WindowDays: cuántos días guarda la memoria. Se puede volver atrás 7 (la línea de tiempo); el octavo es el «ayer» del
-// primero, para que sus comparaciones «contra ayer a esta hora» sigan teniendo con qué.
-const WindowDays = 8
+// WindowDays: cuántos días guarda la memoria. Se puede volver atrás un mes, 31 días (la línea de tiempo; Miguel,
+// 2026-11-27: «que vaya más atrás, un mes»); el día 32 es el «ayer» del primero, para que sus comparaciones «contra
+// ayer a esta hora» sigan teniendo con qué. Son ~40.000 solicitudes.
+const WindowDays = 32
 
 // Memory es la memoria de Tempo. Un solo candado: escribe sólo el motor, cada minuto; leen todos.
 type Memory struct {
@@ -140,7 +141,7 @@ type Board struct {
 	TopMerchants []Count    `json:"topMerchants"` // ventas del año por comercio, los 5 primeros
 	Months       []MonthRow `json:"months"`       // toda la historia, mes a mes
 	Weather      *Weather   `json:"weather,omitempty"`
-	// Pace: las ventas de cada uno de los últimos 28 días, de 15 en 15 minutos (fecha «2026-11-26» → 96 tramos). Es la
+	// Pace: las ventas de cada uno de los últimos 60 días (paceDays), de 15 en 15 minutos (fecha «2026-11-26» → 96 tramos). Es la
 	// base del índice del día; no se manda a la interfaz (`json:"-"`): pesa y la interfaz recibe el índice ya hecho.
 	Pace map[string][]int `json:"-"`
 	// Lo del grupo 2 de paneles (attention.go): lo que pide mirar, la carrera del año y la vida de un comercio o entidad.

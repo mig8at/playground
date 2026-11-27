@@ -24,7 +24,7 @@ type Metrics struct {
 	// Index: 100 = lo que solían llevar a esta hora los mismos días de la semana de las últimas 4 semanas.
 	Index *DayIndex `json:"index,omitempty"`
 	// MonthPartial: el momento elegido en la línea de tiempo es de otro mes, y lo del mes no se pudo llevar a ese momento.
-	MonthPartial bool `json:"monthPartial,omitempty"` // para el ticker estilo Bloomberg: cada entidad y comercio, hoy contra ayer a esta hora
+	MonthPartial bool `json:"monthPartial,omitempty"`
 }
 
 // Intraday: la curva del día, hoy y ayer.

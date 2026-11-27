@@ -16,11 +16,12 @@ import (
 
 // Snapshot: lo de atención y la cartera tal como estaban a una hora.
 type Snapshot struct {
-	Hour      time.Time  `json:"hour"`
-	Attention *Attention `json:"-"`
-	Portfolio *Portfolio `json:"-"`
-	Year      *YearAt    `json:"-"`
-	Err       string     `json:"error,omitempty"`
+	Hour      time.Time   `json:"hour"`
+	Attention *Attention  `json:"-"`
+	Portfolio *Portfolio  `json:"-"`
+	Year      *YearAt     `json:"-"`
+	Month     *MonthCount `json:"-"` // lo del mes de esa hora, hasta esa hora (para un momento de otro mes)
+	Err       string      `json:"error,omitempty"`
 }
 
 // YearAt: lo del año tal como estaba a esa hora: los tops, la historia mes a mes, la carrera y las vidas.
@@ -48,7 +49,7 @@ type snapshots struct {
 	lastErr string // por qué falló la última foto (no se guarda la foto)
 }
 
-const maxSnapshots = 400 // 8 días × 24 h, con aire
+const maxSnapshots = 800 // 32 días × 24 h, con aire
 
 func (a *app) snaps() *snapshots {
 	a.snapOnce.Do(func() {
@@ -164,6 +165,9 @@ func (a *app) snapshotWorker() {
 				}
 				y.Race, y.Lives = &race, lives
 				snap.Year = y
+				if m, err := computeMonth(a, at); err == nil {
+					snap.Month = m
+				}
 			}()
 			wg.Wait()
 			if errA != nil {

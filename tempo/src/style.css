@@ -118,6 +118,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .tl-days { position: absolute; inset: auto 0 0 0; height: 16px; pointer-events: none }
 .tl-day { position: absolute; transform: translateX(-50%); font-size: 0.7rem; color: var(--fg-3); white-space: nowrap }
 .tl-day::before { content: ""; position: absolute; left: 50%; top: -6px; width: 1px; height: 5px; background: var(--border) }
+.tl-day:empty::before { height: 3px; top: -6px }
 .tl-day:first-child { transform: none }
 .tl-day:first-child::before { left: 0 }
 /* un panel sin línea de tiempo: la barra queda a la vista, apagada */

@@ -23,7 +23,7 @@ Dani en el playground compartido; Tempo es donde se prueba la idea.
 | Lo del mes | 10 min | solicitudes y ventas del mes (no caben en la ventana) |
 | Solicitudes y ventas | 1 min | lo nuevo desde la última hora vista, con 3 min de solape (deduplicado por id) |
 
-- **La ventana** son las solicitudes de los últimos 8 días desde las 00:00 (Bogotá): ~11.000 filas (antes, desde ayer: ~2.500). Al cambiar el día se corre sola.
+- **La ventana** son las solicitudes de los últimos 32 días desde las 00:00 (Bogotá): ~40.000 filas, ~4 s al arrancar (antes, 8 días; y al principio, desde ayer). Al cambiar el día se corre sola.
 - **Los eventos** (`server/memory.go`): `request.created`, `sale` (cuando aparece su `disbursed_at`, una sola vez),
   `first_sale.lender`, `first_sale.merchant` y `rule.fired`. Cada uno con la hora de la base, no la de la consulta.
   Los de la primera carga salen marcados `replay`: se listan, no avisan.
@@ -151,18 +151,21 @@ alimentar (`tier` 1 a 4, que sigue en cada panel). ● es un panel hecho con dat
 
 ## La línea de tiempo: volver atrás en los paneles (2026-11-27)
 
-Pedido de Miguel: «como en los directos de YouTube». Debajo del tablero hay una barra que va de hace 7 días hasta ahora.
+Pedido de Miguel: «como en los directos de YouTube». Debajo del tablero hay una barra que va de hace un mes (31 días;
+hasta el 2026-11-27 eran 7) hasta ahora. Con más de 10 días, la barra marca cada día y rotula sólo los lunes.
 - **Al final está EN VIVO** (punto rojo). Arrastrada hacia atrás, la interfaz pide `GET /api/state?at=<ms>` y todos los
   paneles se dibujan con el estado y la HORA de ese momento: un panel mira el reloj con `nowOf(data)` /
   `dateOf(data)` (`src/led/panels.js`), nunca con `new Date()` suelto.
 - **Play** avanza el tiempo (tiempo real, 1 min/s, 10 min/s o 1 h/s) y, al llegar al final, vuelve al vivo. En vivo,
   play arranca una hora atrás. ±10 min salta.
-- **La memoria guarda 8 días** (`WindowDays`, ~11.000 solicitudes): se vuelve atrás 7, y el octavo es el «ayer» del
-  primero. `maxEvents` subió a 30.000.
+- **La memoria guarda 32 días** (`WindowDays`, ~40.000 solicitudes): se vuelve atrás 31, y el día 32 es el «ayer» del
+  primero. `maxEvents` es 100.000. El ritmo del índice guarda 60 días (`paceDays`): un día de hace un mes se compara
+  con sus 4 semanas anteriores.
 - **Qué viaja en el tiempo**: todo lo que sale de la memoria (cifras del día, tickers, movers, intradía, índice,
   eventos y primeras ventas, hasta ese momento). **Lo del mes** viene de su fuente tal como está ahora: se le resta lo
-  que entró y se vendió después del momento elegido; si el momento es del mes anterior, no se puede y el estado lo marca
-  (`metrics.monthPartial`). Los tops del año, la historia mes a mes y el clima no viajan: muestran lo de ahora.
+  que entró y se vendió después del momento elegido; si el momento es de otro mes, lo trae la foto por hora
+  (`computeMonth`: el mes de esa hora, hasta esa hora). Medido: el 30-oct a las 17:30 iban 33.899 solicitudes y 5.164
+  ventas (octubre cerró en 35.140 y 5.411). Los tops del año, la historia mes a mes y el clima no viajan: muestran lo de ahora.
 - **Los paneles sin línea de tiempo** (Miguel, ese día): los que llevan `live: true` en `panels.js` (hoy: Hora y clima,
   Marca, la alerta de Sentinel y la primera compra en la app) y los que están por hacer. Con ellos la barra queda
   apagada, con una nota, y si estaba en el pasado vuelve al vivo. Un panel nuevo cuya fuente no viaja lleva `live: true`.
@@ -191,7 +194,7 @@ Pedido de Miguel: «como en los directos de YouTube». Debajo del tablero hay un
   - Una hora nueva sigue en ~10 s. Medido: al 22-nov a las 14:30 Sonría llevaba 20.353 ventas en el año (hoy, 20.699).
   - Quedan sin línea de tiempo sólo Hora y clima, Marca, la alerta de Sentinel y la primera compra en la app.
 - **La actividad de fondo** (Miguel, ese día: «como YouTube, donde más se vio»): detrás de la barra, dos áreas
-  suavizadas con las solicitudes que entraron y las ventas de cada media hora (`GET /api/activity?step=30`, de la
+  suavizadas con las solicitudes que entraron y las ventas de cada hora (`GET /api/activity?step=60`, de la
   memoria; se pide cada 5 min). Lo ya recorrido va en color (rojo en vivo, el de la marca en el pasado) y lo que sigue en
   gris. Cada día se ve como una loma: de un vistazo se nota dónde hubo movimiento.
 - Medido: hace 3 días a las 09:14 daba 1 venta (10 el día anterior a esa hora) y el mes en 4.013; en vivo, 4.679.

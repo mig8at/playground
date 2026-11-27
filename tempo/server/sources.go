@@ -61,7 +61,7 @@ func sources() []*Source {
 		{ID: "tops", Title: "Tops del año", Every: 10 * time.Minute, run: loadTops},
 		{ID: "history", Title: "La historia, mes a mes", Every: 6 * time.Hour, run: loadHistory},
 		{ID: "weather", Title: "El clima de Bogotá (Open-Meteo)", Every: 30 * time.Minute, run: loadWeather},
-		{ID: "pace", Title: "El ritmo de los últimos 28 días", Every: time.Hour, run: loadPace},
+		{ID: "pace", Title: "El ritmo de los últimos 60 días", Every: time.Hour, run: loadPace},
 		{ID: "attention", Title: "Lo que pide mirar (sin uso, sin venta, que frenan, el trimestre)", Every: 10 * time.Minute, run: loadAttention},
 		{ID: "portfolio", Title: "La cartera CreditopX (mora, recaudo, la noche, vouchers)", Every: 10 * time.Minute, run: loadPortfolio},
 		{ID: "sentinel", Title: "Lo que Sentinel marca ahora (bin/sentinel)", Every: time.Minute, run: loadSentinel},
@@ -137,16 +137,23 @@ func loadBaseline(a *app, _ time.Time) (int, error) {
 }
 
 func loadMonth(a *app, now time.Time) (int, error) {
-	first := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, a.zone)
-	rows, err := a.rows(fmt.Sprintf("SELECT SUM(created_at >= '%[1]s') AS requests, SUM(disbursed_at >= '%[1]s') AS sales, SUM(CASE WHEN disbursed_at >= '%[1]s' THEN COALESCE(final_amount, amount, purchase_amount) ELSE 0 END) AS amount FROM user_requests WHERE created_at >= '%[1]s' OR disbursed_at >= '%[1]s'", sqlTime(first)))
-	if err != nil {
+	m, err := computeMonth(a, now)
+	if err != nil || m == nil {
 		return 0, err
 	}
-	if len(rows) == 0 {
-		return 0, nil
-	}
-	a.mem.setMonth(MonthCount{Requests: int(toInt(rows[0]["requests"])), Sales: int(toInt(rows[0]["sales"])), Amount: toFloat(rows[0]["amount"]), At: now})
+	a.mem.setMonth(*m)
 	return 1, nil
+}
+
+// computeMonth: las solicitudes, las ventas y el monto del mes de `at`, hasta `at` (también un momento del pasado).
+func computeMonth(a *app, at time.Time) (*MonthCount, error) {
+	at = at.In(a.zone)
+	first := time.Date(at.Year(), at.Month(), 1, 0, 0, 0, 0, a.zone)
+	rows, err := a.rows(fmt.Sprintf("SELECT SUM(created_at >= '%[1]s' AND created_at <= '%[2]s') AS requests, SUM(disbursed_at >= '%[1]s' AND disbursed_at <= '%[2]s') AS sales, SUM(CASE WHEN disbursed_at >= '%[1]s' AND disbursed_at <= '%[2]s' THEN COALESCE(final_amount, amount, purchase_amount) ELSE 0 END) AS amount FROM user_requests WHERE created_at >= '%[1]s' OR disbursed_at >= '%[1]s'", sqlTime(first), sqlTime(at)))
+	if err != nil || len(rows) == 0 {
+		return nil, err
+	}
+	return &MonthCount{Requests: int(toFloat(rows[0]["requests"])), Sales: int(toFloat(rows[0]["sales"])), Amount: toFloat(rows[0]["amount"]), At: at}, nil
 }
 
 // loadRequests: lo nuevo desde la última hora vista, con 3 minutos de solape (una transacción que confirmó tarde
@@ -361,11 +368,15 @@ func weatherText(code int) string {
 	return "NUBLADO"
 }
 
-// loadPace: las ventas de cada uno de los últimos 28 días (sin hoy), de 15 en 15 minutos. Con eso el índice compara
+// loadPace: las ventas de cada uno de los últimos 60 días (sin hoy), de 15 en 15 minutos. Con eso el índice compara
 // lo que va hoy contra lo que solían llevar los mismos días de la semana a esta misma hora. ~1.400 filas, ~1,6 s.
+// paceDays: cuántos días de ritmo se guardan. El índice de un día lo compara con los mismos días de la semana de sus 4
+// semanas anteriores, y la línea de tiempo va un mes atrás: 31 + 28, con aire.
+const paceDays = 60
+
 func loadPace(a *app, now time.Time) (int, error) {
 	today := startOfDay(now.In(a.zone))
-	rows, err := a.rows(fmt.Sprintf("SELECT DATE(disbursed_at) AS d, FLOOR((HOUR(disbursed_at) * 60 + MINUTE(disbursed_at)) / 15) AS s, COUNT(*) AS n FROM user_requests WHERE disbursed_at >= '%s' AND disbursed_at < '%s' GROUP BY d, s", sqlTime(today.AddDate(0, 0, -28)), sqlTime(today)))
+	rows, err := a.rows(fmt.Sprintf("SELECT DATE(disbursed_at) AS d, FLOOR((HOUR(disbursed_at) * 60 + MINUTE(disbursed_at)) / 15) AS s, COUNT(*) AS n FROM user_requests WHERE disbursed_at >= '%s' AND disbursed_at < '%s' GROUP BY d, s", sqlTime(today.AddDate(0, 0, -paceDays)), sqlTime(today)))
 	if err != nil {
 		return 0, err
 	}

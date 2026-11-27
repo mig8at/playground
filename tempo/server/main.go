@@ -209,6 +209,7 @@ func (a *app) state(n int, at time.Time) State {
 	}
 	info := a.mem.info()
 	board := a.mem.boardView()
+	metrics := a.mem.metrics(at)
 	var sv *SnapshotView
 	if !live {
 		snap, view := a.snapshotFor(at)
@@ -216,6 +217,11 @@ func (a *app) state(n int, at time.Time) State {
 		board.Attention, board.Portfolio = nil, nil
 		if snap != nil {
 			board.Attention, board.Portfolio = snap.Attention, snap.Portfolio
+			// lo del mes: la memoria lo lleva a ese momento sólo dentro del mes en curso; para otro mes, la foto lo trae
+			if mc := snap.Month; mc != nil && metrics.MonthPartial {
+				metrics.Values["requests_month"], metrics.Values["sales_month"], metrics.Values["sales_amount_month"] = float64(mc.Requests), float64(mc.Sales), mc.Amount
+				metrics.MonthPartial = false
+			}
 			if y := snap.Year; y != nil {
 				board.Year, board.TopLenders, board.TopMerchants = at.In(a.zone).Year(), y.TopLenders, y.TopMerchants
 				board.Months, board.Race, board.Lives = y.Months, y.Race, y.Lives
@@ -225,7 +231,7 @@ func (a *app) state(n int, at time.Time) State {
 		}
 	}
 	return State{Snapshot: sv, Now: at.In(a.zone), Live: live, From: info.WindowStart.AddDate(0, 0, 1), Goal: goal, Memory: info, Sources: views,
-		Metrics: a.mem.metrics(at), Rules: a.rules.all(), Events: a.mem.eventsUpTo(n, "", upTo), Board: board,
+		Metrics: metrics, Rules: a.rules.all(), Events: a.mem.eventsUpTo(n, "", upTo), Board: board,
 		Firsts: a.mem.eventsUpTo(20, "first_sale", upTo), Kinds: ruleKinds, MetricNames: metricNames}
 }
 

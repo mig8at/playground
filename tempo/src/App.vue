@@ -56,11 +56,16 @@ const past = ref(null)           // el estado de ese momento
 const tlFrom = computed(() => (data.value?.from ? new Date(data.value.from).getTime() : nowTick.value - 86400e3))
 const tlNow = computed(() => nowTick.value)
 const tlPos = computed(() => (live.value ? tlNow.value : asOf.value))
+// Una marca por día; con más de 10 días (la barra va un mes atrás), la etiqueta sólo los lunes y el día 1, para que se lean.
 const tlDays = computed(() => {
   const out = [], d = new Date(tlFrom.value)
   d.setHours(0, 0, 0, 0)
+  const many = (tlNow.value - tlFrom.value) / 864e5 > 10
   for (d.setDate(d.getDate() + (d.getTime() < tlFrom.value ? 1 : 0)); d.getTime() <= tlNow.value; d.setDate(d.getDate() + 1)) {
-    out.push({ at: d.getTime(), label: d.toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric' }) })
+    // el día 1 sólo si no cae pegado a un lunes (si no, las dos etiquetas se pisan)
+    const show = !many || d.getDay() === 1 || (d.getDate() === 1 && ![0, 1, 2, 6].includes(d.getDay()))
+    const label = !show ? '' : many ? d.toLocaleDateString('es-CO', { day: 'numeric', month: 'short' }) : d.toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric' })
+    out.push({ at: d.getTime(), label })
   }
   return out
 })
@@ -72,9 +77,9 @@ const behind = computed(() => {
   return m < 60 ? `−${m} min` : m < 1440 ? `−${Math.floor(m / 60)} h ${m % 60} min` : `−${Math.floor(m / 1440)} d ${Math.floor((m % 1440) / 60)} h`
 })
 // LA ACTIVIDAD DE FONDO (Miguel, 2026-11-27: «como YouTube, donde más se vio»): detrás de la barra, cuántas solicitudes
-// entraron y cuántas ventas hubo en cada media hora. Se ve de un vistazo dónde hubo movimiento y a dónde vale la pena ir.
+// entraron y cuántas ventas hubo en cada hora. Se ve de un vistazo dónde hubo movimiento y a dónde vale la pena ir.
 const activity = ref(null)
-async function loadActivity() { try { activity.value = await api('/api/activity?step=30') } catch { /* la barra sirve igual sin fondo */ } }
+async function loadActivity() { try { activity.value = await api('/api/activity?step=60') } catch { /* la barra sirve igual sin fondo */ } }
 const H_ACT = 36
 function areaPath(vals, from, stepMs, h) {
   if (!vals?.length) return ''
