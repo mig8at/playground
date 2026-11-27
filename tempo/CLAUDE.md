@@ -114,6 +114,17 @@ televisor, con profundidad. Por ahora sin datos de CreditOp: un diseño de prueb
 
   Antes de usarlo se extruyeron las 47 funciones sin ventana: ninguna dio una forma vacía ni con NaN. Para volver a
   pedirle, armá el contexto igual: el código, las reglas (unidades, capas, luz de frente, determinista) y qué mejorar.
+- **Planos y piezas pegadas** (Miguel, 2026-11-26: «hay papeles que deberían estar pegados y otros distanciados»).
+  Un diseño dice qué es cada capa:
+  - Un **plano** lleva `id` y `z`, tiene aire detrás y tira su silueta larga: el cielo, el sol, las nubes, cada
+    cordillera, cada fila de colinas, las flores y el pasto.
+  - Una **pieza pegada** lleva `glue: '<id del plano>'`. El motor la apila encima de su plano, tocándolo, sube
+    `GLUE_STEP` = 0,066 (el grosor con su bisel) por cada pieza pegada al mismo plano, y sólo deja la sombrita del
+    canto. Van pegadas:
+    - lo plegado de una pieza: su sombra, su luz, la nieve, la vena;
+    - lo que vive sobre una colina: los árboles, las piedras, el camino, los arbustos.
+  - Una pieza pegada va siempre después de su plano en la lista; si no, el motor lo dice.
+  - Lo que sobresale de su colina, como la copa de un árbol, igual tira su silueta sobre el plano de atrás.
 - **Lo siguiente que pidió Miguel**: el paso de la mañana a la noche.
 
 ## El estanque, en modo prueba (`src/Pond.vue`, ruta `#/pond`)

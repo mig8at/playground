@@ -11,6 +11,8 @@ export const OPEN_W = 16, OPEN_H = 9, DEPTH = 6.4
 // Hasta dónde llega el papel a los lados (en x, desde el centro). Con la cámara inclinada al máximo, por la boca se ve
 // hasta ~10,7 en el fondo: las capas van hasta 12 para que nunca se vea el corte.
 export const SPAN = 12
+// Lo que sube una hoja pegada sobre la de abajo: el grosor del papel con su bisel (0,04 + 2 × 0,012) y un pelo.
+export const GLUE_STEP = 0.066
 
 // La textura del papel: grano fino, como relieve (bumpMap). Se hace una vez, en un canvas.
 function paperTexture() {
@@ -112,10 +114,22 @@ export function mountPaper(canvas, design) {
 
   const bump = paperTexture()
   scene.add(tvBox(bump, design))
-  // las capas: de atrás hacia adelante, repartidas en la profundidad
-  const layers = design.layers
+  // las capas, de atrás hacia adelante. Hay dos clases (Miguel, 2026-11-26: «unos deberían estar pegados y otros
+  // distanciados»):
+  //   · un PLANO (`id` y `z`): una hoja con aire detrás; tira su silueta larga sobre lo de atrás (el cielo, una
+  //     cordillera, una fila de colinas);
+  //   · una pieza PEGADA (`glue: '<id del plano>'`): va encima de ese plano, tocándolo, como papel pegado con
+  //     pegante; las que se pegan al mismo plano se apilan en orden. Sólo deja la sombrita del canto (la sombra de un
+  //     ciprés sobre su colina, la nieve sobre la montaña, la vena sobre la hoja).
+  const layers = design.layers, planeZ = {}, stacked = {}
   layers.forEach((layer, i) => {
-    const z = layer.z ?? -DEPTH + 0.3 + ((DEPTH - 0.6) * i) / Math.max(1, layers.length - 1)
+    let z = layer.z ?? -DEPTH + 0.3 + ((DEPTH - 0.6) * i) / Math.max(1, layers.length - 1)
+    if (layer.glue) {
+      if (!(layer.glue in planeZ)) throw new Error(`la capa pegada a «${layer.glue}» va antes que su plano`)
+      stacked[layer.glue] = (stacked[layer.glue] || 0) + 1
+      z = planeZ[layer.glue] + GLUE_STEP * stacked[layer.glue]
+    }
+    if (layer.id) planeZ[layer.id] = z
     scene.add(cutout(layer.shapes(THREE), { color: layer.color, thickness: layer.thickness, z, bump }))
   })
 

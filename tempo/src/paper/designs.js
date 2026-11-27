@@ -39,69 +39,68 @@ export const VALLEY = {
   name: 'Valle',
   sky: '#2f7d84',  // el fondo, detrás de todas las capas
   room: '#17181c', // alrededor del televisor
-  // Cada pieza en tres hojas (Gemini en AI Studio, 2026-11-26): la base, su lado en sombra (a la derecha o abajo, +0,05)
-  // y su lado con luz (+0,1). Con la luz de frente se lee el volumen, como papel plegado.
+  // PLANOS (con `id` y `z`, aire detrás: tiran su silueta larga) y piezas PEGADAS a un plano (`glue`: se apilan encima,
+  // tocándolo, sólo con la sombrita del canto). Lo plegado de una pieza (su sombra, su luz, la nieve, la vena) y lo que
+  // vive sobre una colina (árboles, piedras, el camino) va PEGADO; el cielo, el sol, las nubes, las cordilleras y cada
+  // fila de colinas son PLANOS separados. Las formas en base, sombra y luz son de Gemini (AI Studio, 2026-11-26).
   layers: [
-    // el sol: rayos ondulados, otra corona de rayos intercalados, un anillo festoneado y dos lisos
-    { color: '#e88d2c', z: -6.15, shapes: () => wavyRays({ x: SUN.x, y: SUN.y, r0: 1.2, r1: 2.35, n: 12 }) },
-    { color: '#f6bd41', z: -6.02, shapes: () => raysLayer2({ x: SUN.x, y: SUN.y, r0: 1.15, r1: 2.05, n: 12 }) },
-    { color: '#f09a30', z: -5.88, shapes: () => sunScallop({ ...SUN, r: 1.38, lobes: 18, amp: 0.06 }) },
-    { color: '#f7c94c', z: -5.74, shapes: () => circle({ ...SUN, r: 1.02 }) },
-    { color: '#fce38f', z: -5.6, shapes: () => circle({ ...SUN, r: 0.62 }) },
-    // nubes del fondo en pares (oscura atrás, crema adelante con su sombra debajo)
-    { color: '#5a9ca0', z: -5.4, shapes: () => [...cloud({ x: -4.0, y: 2.75, w: 3.8, seed: 1 }), ...cloud({ x: 0.9, y: 3.55, w: 2.6, seed: 2 })] },
-    { color: '#f3e7c8', z: -5.1, shapes: () => [...cloud({ x: -4.5, y: 2.5, w: 3.2, seed: 3 }), ...cloud({ x: 1.3, y: 3.3, w: 2.1, seed: 4 })] },
-    { color: '#dfd0ad', z: -5.05, shapes: () => [...cloudShade({ x: -4.5, y: 2.5, w: 3.2, seed: 3 }), ...cloudShade({ x: 1.3, y: 3.3, w: 2.1, seed: 4 })] },
-    // la cordillera lejana, suave, y las montañas en tres tonos con su nieve
-    { color: '#6ea3ab', z: -4.9, shapes: () => distantRange({ y: 1.3, amp: 0.8, seed: 1 }) },
-    { color: '#5d97a0', z: -4.65, shapes: () => mountains({ peaks: FAR }) },
-    { color: '#74aab2', z: -4.6, shapes: () => mountainHighlight({ peaks: FAR, seed: 1 }) },
-    { color: '#4b8089', z: -4.55, shapes: () => ridges({ peaks: FAR, seed: 1 }) },
-    { color: '#f2f6f5', z: -4.5, shapes: () => SNOW.flatMap((c) => snowcap(c)) },
-    { color: '#cfe0e3', z: -4.45, shapes: () => SNOW.flatMap((c) => snowcapShade(c)) },
-    // una nube baja delante de las montañas, tapando la parte de abajo del sol
-    { color: '#4f8f95', z: -4.3, shapes: () => cloud({ x: 6.4, y: 1.75, w: 3.0, seed: 5 }) },
-    { color: '#f3e7c8', z: -4.05, shapes: () => cloud({ x: 6.0, y: 1.55, w: 2.5, seed: 6 }) },
-    { color: '#dfd0ad', z: -4.0, shapes: () => cloudShade({ x: 6.0, y: 1.55, w: 2.5, seed: 6 }) },
-    // las montañas del medio, plegadas
-    { color: '#2f6d5a', z: -3.75, shapes: () => mountains({ peaks: MID }) },
-    { color: '#3d7f69', z: -3.7, shapes: () => mountainHighlight({ peaks: MID, seed: 2 }) },
-    { color: '#265a4b', z: -3.65, shapes: () => ridges({ peaks: MID, seed: 2 }) },
-    // la colina lejana con su bosquecito
-    { color: '#35785a', z: -3.45, shapes: () => hills(H0) },
-    { color: '#24604a', z: -3.3, shapes: () => SMALL_PINES.flatMap((p) => pine(p)) },
-    // la primera colina y sus pinos (base y lado en sombra)
-    { color: '#3f8a5c', z: -3.1, shapes: () => hills(H1) },
-    { color: '#235c45', z: -2.85, shapes: () => PINES.flatMap((p) => pine(p)) },
-    { color: '#174030', z: -2.8, shapes: () => PINES.flatMap((p) => pineShade(p)) },
-    // la segunda colina, el camino y los árboles (redondos en tres tonos, cipreses y arbolitos ovalados)
-    { color: '#5ea660', z: -2.35, shapes: () => hills(H2) },
-    { color: '#ecdcb6', z: -2.28, shapes: () => path({ points: [[0.4, -5.5], [1.3, -3.7], [0.2, -2.7], [-0.6, -2.15], [0.1, -1.8]], w0: 1.7, w1: 0.22 }) },
-    { color: '#2f6e52', z: -2.0, shapes: () => CYPRESS.flatMap((c) => cypress(c)) },
-    { color: '#22533d', z: -1.95, shapes: () => CYPRESS.flatMap((c) => cypressShade(c)) },
-    { color: '#87bc7a', z: -1.9, shapes: () => CYPRESS.flatMap((c) => cypressVein(c)) },
-    { color: '#2f7a46', z: -1.85, shapes: () => ROUND.flatMap((t) => roundTree(t)) },
-    { color: '#215833', z: -1.8, shapes: () => ROUND.flatMap((t) => roundTreeShade(t)) },
-    { color: '#4da158', z: -1.75, shapes: () => ROUND.flatMap((t) => roundTreeHighlight(t)) },
-    { color: '#84bf5e', z: -1.72, shapes: () => OVAL.flatMap((t) => ovalTree(t)) },
-    { color: '#bce085', z: -1.67, shapes: () => OVAL.flatMap((t) => ovalTreeVein(t)) },
-    // los arbustos, medio escondidos detrás de la colina del frente
-    { color: '#4f9a4c', z: -1.5, shapes: () => BUSHES.flatMap((b) => bush(b)) },
-    { color: '#367437', z: -1.45, shapes: () => BUSHES.flatMap((b) => bushShade(b)) },
-    // la colina del frente y sus piedras (base, cara en sombra y cara con luz)
-    { color: '#7cbf68', z: -1.25, shapes: () => hills(H3) },
-    { color: '#656f74', z: -1.15, shapes: () => bigRock(BIG_ROCK) },
-    { color: '#454e54', z: -1.1, shapes: () => bigRockShade(BIG_ROCK) },
-    { color: '#7c868a', z: -1.05, shapes: () => ROCKS.flatMap((r) => rock(r)) },
-    { color: '#545e63', z: -1.0, shapes: () => ROCKS.flatMap((r) => rockShade(r)) },
-    { color: '#a6b0b3', z: -0.95, shapes: () => ROCKS.flatMap((r) => rockHighlight(r)) },
-    { color: '#8d9496', z: -0.97, shapes: () => pebbles(PEBBLES) },
-    { color: '#646b6e', z: -0.93, shapes: () => pebblesShade(PEBBLES) },
-    // el frente: flores (tallo, pétalos y centro) y el pasto
-    { color: '#3d7a35', z: -0.88, shapes: () => stems(FLOWERS, { to: GRASS_Y - 0.4 }) },
-    { color: '#f08a3c', z: -0.82, shapes: () => FLOWERS.flatMap(([x, y]) => petals({ x, y, r: 0.2 })) },
-    { color: '#fbe3a0', z: -0.76, shapes: () => FLOWERS.flatMap(([x, y]) => circle({ x, y, r: 0.07 })) },
-    { color: '#4d8a3c', z: -0.42, shapes: () => grass({ y: GRASS_Y, tall: 0.42, seed: 2 }) },
+    // el sol: la corona de rayos es un plano y la segunda corona va pegada; el disco festoneado es otro plano, con los
+    // anillos pegados encima
+    { id: 'rays', color: '#e88d2c', z: -6.15, shapes: () => wavyRays({ x: SUN.x, y: SUN.y, r0: 1.2, r1: 2.35, n: 12 }) },
+    { glue: 'rays', color: '#f6bd41', shapes: () => raysLayer2({ x: SUN.x, y: SUN.y, r0: 1.15, r1: 2.05, n: 12 }) },
+    { id: 'sun', color: '#f09a30', z: -5.9, shapes: () => sunScallop({ ...SUN, r: 1.38, lobes: 18, amp: 0.06 }) },
+    { glue: 'sun', color: '#f7c94c', shapes: () => circle({ ...SUN, r: 1.02 }) },
+    { glue: 'sun', color: '#fce38f', shapes: () => circle({ ...SUN, r: 0.62 }) },
+    // nubes del fondo: la oscura y la crema son planos distintos; la sombra de la crema va pegada a ella
+    { id: 'clouds-back', color: '#5a9ca0', z: -5.45, shapes: () => [...cloud({ x: -4.0, y: 2.75, w: 3.8, seed: 1 }), ...cloud({ x: 0.9, y: 3.55, w: 2.6, seed: 2 })] },
+    { id: 'clouds', color: '#f3e7c8', z: -5.1, shapes: () => [...cloud({ x: -4.5, y: 2.5, w: 3.2, seed: 3 }), ...cloud({ x: 1.3, y: 3.3, w: 2.1, seed: 4 })] },
+    { glue: 'clouds', color: '#dfd0ad', shapes: () => [...cloudShade({ x: -4.5, y: 2.5, w: 3.2, seed: 3 }), ...cloudShade({ x: 1.3, y: 3.3, w: 2.1, seed: 4 })] },
+    // la cordillera lejana y las montañas: cada una un plano; sus caras y su nieve, pegadas
+    { id: 'range', color: '#6ea3ab', z: -4.85, shapes: () => distantRange({ y: 1.3, amp: 0.8, seed: 1 }) },
+    { id: 'far', color: '#5d97a0', z: -4.55, shapes: () => mountains({ peaks: FAR }) },
+    { glue: 'far', color: '#74aab2', shapes: () => mountainHighlight({ peaks: FAR, seed: 1 }) },
+    { glue: 'far', color: '#4b8089', shapes: () => ridges({ peaks: FAR, seed: 1 }) },
+    { glue: 'far', color: '#f2f6f5', shapes: () => SNOW.flatMap((c) => snowcap(c)) },
+    { glue: 'far', color: '#cfe0e3', shapes: () => SNOW.flatMap((c) => snowcapShade(c)) },
+    // una nube baja delante de las montañas
+    { id: 'low-back', color: '#4f8f95', z: -4.15, shapes: () => cloud({ x: 6.4, y: 1.75, w: 3.0, seed: 5 }) },
+    { id: 'low', color: '#f3e7c8', z: -3.95, shapes: () => cloud({ x: 6.0, y: 1.55, w: 2.5, seed: 6 }) },
+    { glue: 'low', color: '#dfd0ad', shapes: () => cloudShade({ x: 6.0, y: 1.55, w: 2.5, seed: 6 }) },
+    // las montañas del medio
+    { id: 'mid', color: '#2f6d5a', z: -3.65, shapes: () => mountains({ peaks: MID }) },
+    { glue: 'mid', color: '#3d7f69', shapes: () => mountainHighlight({ peaks: MID, seed: 2 }) },
+    { glue: 'mid', color: '#265a4b', shapes: () => ridges({ peaks: MID, seed: 2 }) },
+    // las filas de colinas: cada una un plano; lo que crece en ella, pegado
+    { id: 'h0', color: '#35785a', z: -3.25, shapes: () => hills(H0) },
+    { glue: 'h0', color: '#24604a', shapes: () => SMALL_PINES.flatMap((p) => pine(p)) },
+    { id: 'h1', color: '#3f8a5c', z: -2.8, shapes: () => hills(H1) },
+    { glue: 'h1', color: '#235c45', shapes: () => PINES.flatMap((p) => pine(p)) },
+    { glue: 'h1', color: '#174030', shapes: () => PINES.flatMap((p) => pineShade(p)) },
+    { id: 'h2', color: '#5ea660', z: -2.2, shapes: () => hills(H2) },
+    { glue: 'h2', color: '#ecdcb6', shapes: () => path({ points: [[0.4, -5.5], [1.3, -3.7], [0.2, -2.7], [-0.6, -2.15], [0.1, -1.8]], w0: 1.7, w1: 0.22 }) },
+    { glue: 'h2', color: '#4f9a4c', shapes: () => BUSHES.flatMap((b) => bush(b)) },
+    { glue: 'h2', color: '#367437', shapes: () => BUSHES.flatMap((b) => bushShade(b)) },
+    { glue: 'h2', color: '#2f6e52', shapes: () => CYPRESS.flatMap((c) => cypress(c)) },
+    { glue: 'h2', color: '#22533d', shapes: () => CYPRESS.flatMap((c) => cypressShade(c)) },
+    { glue: 'h2', color: '#87bc7a', shapes: () => CYPRESS.flatMap((c) => cypressVein(c)) },
+    { glue: 'h2', color: '#2f7a46', shapes: () => ROUND.flatMap((t) => roundTree(t)) },
+    { glue: 'h2', color: '#215833', shapes: () => ROUND.flatMap((t) => roundTreeShade(t)) },
+    { glue: 'h2', color: '#4da158', shapes: () => ROUND.flatMap((t) => roundTreeHighlight(t)) },
+    { glue: 'h2', color: '#84bf5e', shapes: () => OVAL.flatMap((t) => ovalTree(t)) },
+    { glue: 'h2', color: '#bce085', shapes: () => OVAL.flatMap((t) => ovalTreeVein(t)) },
+    { id: 'h3', color: '#7cbf68', z: -1.35, shapes: () => hills(H3) },
+    { glue: 'h3', color: '#656f74', shapes: () => bigRock(BIG_ROCK) },
+    { glue: 'h3', color: '#454e54', shapes: () => bigRockShade(BIG_ROCK) },
+    { glue: 'h3', color: '#7c868a', shapes: () => ROCKS.flatMap((r) => rock(r)) },
+    { glue: 'h3', color: '#545e63', shapes: () => ROCKS.flatMap((r) => rockShade(r)) },
+    { glue: 'h3', color: '#a6b0b3', shapes: () => ROCKS.flatMap((r) => rockHighlight(r)) },
+    { glue: 'h3', color: '#8d9496', shapes: () => pebbles(PEBBLES) },
+    { glue: 'h3', color: '#646b6e', shapes: () => pebblesShade(PEBBLES) },
+    // las flores: un plano entre la colina y el pasto (asoman con aire), con pétalos y centro pegados al tallo
+    { id: 'flowers', color: '#3d7a35', z: -0.68, shapes: () => stems(FLOWERS, { to: GRASS_Y - 0.4 }) },
+    { glue: 'flowers', color: '#f08a3c', shapes: () => FLOWERS.flatMap(([x, y]) => petals({ x, y, r: 0.2 })) },
+    { glue: 'flowers', color: '#fbe3a0', shapes: () => FLOWERS.flatMap(([x, y]) => circle({ x, y, r: 0.07 })) },
+    { id: 'grass', color: '#4d8a3c', z: -0.32, shapes: () => grass({ y: GRASS_Y, tall: 0.42, seed: 2 }) },
   ],
 }
 
