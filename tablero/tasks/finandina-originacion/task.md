@@ -31,10 +31,6 @@ final y no se hace plantilla propia de la 149.
   `/available-quota`.
 - [ ] Ubicar la suite `tests/test_finandina.py` (sin commitear en ningún repo), subirla y dejar los resultados por
   caso en CRED-519. Depende de: quien corrió el QA.
-- [ ] Que el backend revise la preaprobación al elegir la entidad o al autorizar en el riel 4: hoy sólo frena la
-  tarjeta del listado. Por la API se autorizó la 505288 por 12 MM con un cupo de 7,5 MM, y pre-approvals-service
-  aprueba con `max_requestable` sin compararlo con lo pedido. Termina con una solicitud por encima del cupo (o
-  rechazada por el motor) que el backend no deja pasar de 9.
 - [ ] Que un rechazo del motor cancele la solicitud: `available-quota/extended` devuelve `next_step = rejected` sin
   cambiar el estado, y la 505289 quedó en 3 con el cliente viendo «cancelada». Termina con la solicitud en su estado
   de cancelación.
@@ -45,6 +41,12 @@ final y no se hace plantilla propia de la 149.
   `dev/pre-approvals-service` en develop y el servicio redesplegado. Depende de: Miguel.
 
 ### Hecho
+
+- [x] ~~Que el backend revise la preaprobación en el riel 4 y no autorice por encima del cupo~~ — ya lo hace el
+  [#2115](pr:legacy-backend#2115) en qa: `OfferStillStandsGuard` compara `amount` con lo que aprueba hoy el motor al
+  simular y confirmar el plan, en los documentos, en el OTP y al autorizar (`LoanAuthorizationService`, sin condición).
+  2026-11-27: la 505346 (12 MM, cupo 7,5 MM) queda en 3 y la simulación del plan responde 409 `OFFER_CHANGED`. La
+  505288 del 24-11 era de antes del PR.
 
 - [x] ~~Llevar a qa el formulario 25 y los documentos de Finandina~~ — 2026-11-24/25, [#2053](pr:legacy-backend#2053)
   y [#1537](pr:frontend-monorepo#1537) en qa: migración con `--path` (13 campos, «Pensionado», datos PEP bajo cada
