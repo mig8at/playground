@@ -103,9 +103,11 @@ ambiente. La extensión no guarda credenciales. `make harness-extension` dice c�
   «Nueva solicitud» se lo vuelve a pedir para la cédula nueva, y volver a «mock» lo borra. Lo hace el panel en
   `/api/ext/switch` (`harness/pkg/central-switch.ts`) con el comando `risk-centrals:override` dentro del contenedor, sin
   token. Después de la consulta, una central que falló a propósito sale ✗ «falló a propósito (conmutador)», también con
-  el pedido vencido: la marca «Risk central override applied» de Loki queda en la solicitud. **En qa no se ofrece**: el
-  conmutador está desplegado pero apagado hasta que el servicio tenga la variable, y su API pide un token de staff que el
-  harness no tiene; la nota de la pestaña lo dice. Probado el 2026-11-27 en local: Ágil Data «sin información» y
+  el pedido vencido: la marca «Risk central override applied» de Loki queda en la solicitud. **En qa también** (desde el 2026-11-27, con `RISK_CENTRAL_OVERRIDES_SCOPE=qa` en el secreto del servicio): el panel
+  corre el mismo comando en el contenedor local apuntado a la base compartida, con `scope=qa` y la hora de Bogotá; el
+  pedido queda en la tabla y lo aplica el backend de qa (dev y staging no lo ven). Probado ese día en qa: Mareigua en falla
+  y Ágil Data sin datos para una cédula nueva (solicitud 505350) → Mareigua no guardó nada, el backend de qa dejó «Risk
+  central override applied» en Loki, siguió por TusDatos y Experian, y llegó al listado con 6 entidades. Probado el 2026-11-27 en local: Ágil Data «sin información» y
   Mareigua en falla para una cédula nueva (solicitud 468466) → Mareigua no guardó nada, siguió TusDatos y el ingreso salió
   de Quanto; la cascada marcó a Mareigua con la falla pedida y a las otras tres con el lambda.
 
