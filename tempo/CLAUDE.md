@@ -72,11 +72,14 @@ Pedido de Miguel (2026-11-26): un motor para armar diseños de papel cortado com
 televisor, con profundidad. Por ahora sin datos de CreditOp: un diseño de prueba («Valle»).
 
 - **Three.js** (`three` 0.170.0, fijo). `src/paper/engine.js` arma la escena: el marco del televisor (un anillo
-  extruido), detrás una caja de 6,4 unidades de fondo con sus paredes, y cada capa del diseño como un recorte extruido
-  con grosor de papel (0,04) y un borde apenas redondeado, con textura de grano (bumpMap) y sombras (una luz de costado
-  más un relleno del cielo).
-- **Las medidas**: la boca mide 16 × 9 unidades centrada en el origen; el frente del marco está en z = 0 y el fondo en
-  z = -6,4. La cámara se aleja sola para que entre el marco entero.
+  extruido) y detrás, hasta 6,4 unidades de fondo, cada capa del diseño como un recorte extruido con grosor de papel
+  (0,04) y un borde apenas redondeado, con textura de grano (bumpMap) y sombras (una luz de costado más un relleno).
+- **Sin caja** (Miguel, 2026-11-26: las paredes se veían mal). Las capas son más anchas que la boca (hasta x = ±12,5;
+  con la cámara inclinada al máximo, por la boca se ve hasta ~10,7 en el fondo) y una MÁSCARA al ras del marco (un plano
+  enorme del color de alrededor, con un hueco del tamaño de la boca) tapa lo de afuera: el papel sólo se ve a través del
+  televisor y nunca se ve su corte.
+- **Las medidas**: la boca mide 16 × 9 unidades centrada en el origen; el frente del marco está en z = 0 y el fondo
+  (un plano del color del cielo, mucho más grande que la boca) en z = -6,4. La cámara se aleja sola para que entre el marco entero.
 - **El paralaje**: el mouse sobre la escena inclina la cámara (±3,2 de lado, ±1,9 de alto) y, al salir, vuelve al
   centro: así se ve la profundidad.
 - **Un diseño** (`src/paper/designs.js`) es una lista de capas de atrás hacia adelante: color, z y sus formas. Las formas

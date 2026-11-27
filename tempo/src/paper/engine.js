@@ -1,13 +1,16 @@
-// EL MOTOR DE PAPEL: un diseño es una pila de RECORTES de papel con grosor, uno detrás de otro, dentro de una caja con
+// EL MOTOR DE PAPEL: un diseño es una pila de RECORTES de papel con grosor, uno detrás de otro, detrás de
 // la boca de un televisor. Three.js extruye cada forma 2D (una colina, una nube, un sol) unos milímetros, la ilumina con
 // una luz de costado que hace que cada hoja tire sombra sobre la de atrás, y la cámara se inclina un poco siguiendo al
 // mouse: así se ve la profundidad.
 //
 // Medidas en «unidades»: la boca del televisor mide 16 × 9 (16:9), centrada en el origen; el frente del marco está en
-// z = 0 y el fondo de la caja en z = -DEPTH. Las capas de un diseño van entre las dos.
+// z = 0 y el fondo en z = -DEPTH. Las capas van entre los dos y son más anchas que la boca (SPAN).
 import * as THREE from 'three'
 
 export const OPEN_W = 16, OPEN_H = 9, DEPTH = 6.4
+// Hasta dónde llega el papel a los lados (en x, desde el centro). Con la cámara inclinada al máximo, por la boca se ve
+// hasta ~10,7 en el fondo: las capas van hasta 12 para que nunca se vea el corte.
+export const SPAN = 12
 
 // La textura del papel: grano fino, como relieve (bumpMap). Se hace una vez, en un canvas.
 function paperTexture() {
@@ -40,7 +43,7 @@ function cutout(shapes, { color, thickness = 0.04, z = 0, bump }) {
   return mesh
 }
 
-// El televisor: sólo el marco (un anillo extruido) y, detrás, la caja con sus cuatro paredes y el fondo.
+// El televisor: sólo el marco (un anillo extruido) y, muy atrás, el fondo del diseño.
 function tvBox(bump, design) {
   const group = new THREE.Group()
   const border = 0.55, w = OPEN_W / 2, h = OPEN_H / 2
@@ -55,24 +58,22 @@ function tvBox(bump, design) {
   )
   frame.castShadow = true
   group.add(frame)
-  // la caja: paredes del color de la pared del diseño, un poco más oscuras que el fondo
-  const wallMat = new THREE.MeshStandardMaterial({ color: design.walls || design.sky, roughness: 0.95, bumpMap: bump, bumpScale: 0.4 })
-  const back = new THREE.Mesh(new THREE.PlaneGeometry(OPEN_W + 0.4, OPEN_H + 0.4), new THREE.MeshStandardMaterial({ color: design.sky, roughness: 0.95, bumpMap: bump, bumpScale: 0.4 }))
+  // la máscara: un plano enorme del color de alrededor con un hueco del tamaño de la boca, al ras del marco. Lo que está
+  // fuera de la boca queda tapado: el papel sólo se ve a través del televisor, y nunca su borde. No tira sombra.
+  const mask = new THREE.Shape()
+  mask.moveTo(-80, -50); mask.lineTo(80, -50); mask.lineTo(80, 50); mask.lineTo(-80, 50); mask.closePath()
+  const maskHole = new THREE.Path()
+  maskHole.moveTo(-w, -h); maskHole.lineTo(-w, h); maskHole.lineTo(w, h); maskHole.lineTo(w, -h); maskHole.closePath()
+  mask.holes.push(maskHole)
+  const veil = new THREE.Mesh(new THREE.ShapeGeometry(mask), new THREE.MeshBasicMaterial({ color: design.room || '#1b1c20', toneMapped: false }))
+  veil.position.z = 0.01
+  group.add(veil)
+  // sin caja: detrás del marco, sólo el fondo del diseño, mucho más grande que la boca, para que al inclinar la cámara
+  // nunca se vea dónde termina el papel
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(SPAN * 2 + 6, SPAN * 1.4), new THREE.MeshStandardMaterial({ color: design.sky, roughness: 0.95, bumpMap: bump, bumpScale: 0.4 }))
   back.position.z = -DEPTH
   back.receiveShadow = true
   group.add(back)
-  const sides = [
-    [OPEN_H, Math.PI / 2, -w, 0, 'y'], [OPEN_H, -Math.PI / 2, w, 0, 'y'],
-    [OPEN_W, -Math.PI / 2, 0, h, 'x'], [OPEN_W, Math.PI / 2, 0, -h, 'x'],
-  ]
-  for (const [len, rot, x, y, axis] of sides) {
-    const wall = new THREE.Mesh(new THREE.PlaneGeometry(axis === 'y' ? DEPTH : len, axis === 'y' ? len : DEPTH), wallMat)
-    wall.position.set(x, y, -DEPTH / 2)
-    if (axis === 'y') wall.rotation.y = rot
-    else wall.rotation.x = rot
-    wall.receiveShadow = true
-    group.add(wall)
-  }
   return group
 }
 
@@ -98,7 +99,7 @@ export function mountPaper(canvas, design) {
   sun.target.position.set(0, 0, -DEPTH / 2)
   sun.castShadow = true
   sun.shadow.mapSize.set(2048, 2048)
-  Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 8, bottom: -8, near: 1, far: 40 })
+  Object.assign(sun.shadow.camera, { left: -15, right: 15, top: 10, bottom: -10, near: 1, far: 45 })
   sun.shadow.bias = -0.0004
   sun.shadow.normalBias = 0.02
   sun.shadow.radius = 4
@@ -107,7 +108,7 @@ export function mountPaper(canvas, design) {
 
   const bump = paperTexture()
   scene.add(tvBox(bump, design))
-  // las capas: de atrás hacia adelante, repartidas en la profundidad de la caja
+  // las capas: de atrás hacia adelante, repartidas en la profundidad
   const layers = design.layers
   layers.forEach((layer, i) => {
     const z = layer.z ?? -DEPTH + 0.3 + ((DEPTH - 0.6) * i) / Math.max(1, layers.length - 1)

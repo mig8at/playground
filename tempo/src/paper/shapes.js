@@ -2,7 +2,8 @@
 // y de -4,5 a 4,5) que el motor extruye como un recorte. Una capa junta varias formas del mismo color.
 import * as THREE from 'three'
 
-const X0 = -8.4, X1 = 8.4, FLOOR = -5
+// Más anchas y más bajas que la boca (16 × 9): con la cámara inclinada no se ve el borde del papel.
+const X0 = -12.5, X1 = 12.5, FLOOR = -8
 
 // Colinas: un borde ondulado arriba (dos senos sumados) y cerrado hasta abajo.
 export function hills({ y, amp = 0.4, freq = 0.55, phase = 0, amp2 = 0.15, freq2 = 1.7 }) {
