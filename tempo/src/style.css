@@ -166,6 +166,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .tl-kind i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: currentColor }
 .tl-kind span { color: var(--fg-3) }
 .tl-kind.off { opacity: .4; text-decoration: line-through }
+/* los programados: una franja de rayitas, una en cada hora en que sale; pareja cuando no entran separadas */
+.tl-sched { position: absolute; right: 0; height: 5px; color: color-mix(in oklab, var(--primary) 70%, transparent); pointer-events: none }
+.tl-sched.dense { background: repeating-linear-gradient(90deg, color-mix(in oklab, var(--foreground) 30%, transparent) 0 1px, transparent 1px 2px) }
+.tl-kind i.sched { border-radius: 0; width: 12px; height: 5px; background: repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px 3px) }
 
 
 /* FONDOS Y MOMENTOS: las secciones del sidebar izquierdo, y el editor de la mezcla abierta en el derecho */
@@ -178,6 +182,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .mix-moments legend { margin-bottom: 4px; padding: 0; color: var(--fg-2); font-size: var(--text-xs, 11px) }
 .mix-moment { display: flex; align-items: center; gap: 6px; color: var(--foreground); font-size: var(--text-small, 13px); cursor: pointer }
 .mix-moment span:nth-child(2) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.mix-moment:not(.sched-row) > span:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.mix-moment:not(.sched-row) > .mix-secs { flex: none }
 .mix-secs { color: var(--fg-3); font-size: var(--text-xs, 11px) }
 .mix-moments + .mix-moments { margin-top: var(--space-2) }
 .mix-moments legend { text-transform: uppercase; letter-spacing: .06em; font-weight: 600 }

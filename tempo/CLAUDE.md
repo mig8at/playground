@@ -217,6 +217,11 @@ los momentáneos, como los topes cuando se cumple una meta; así podemos cambiar
     los de fábrica.
   - **Dónde se editan:** en el sidebar derecho, sección «Programados»: cada cuánto, sacar y «Programar otro panel…»,
     con vista previa.
+  - **Prender y apagar** (Miguel, ese día): cada momento y cada programado lleva un switch en el sidebar derecho. Un
+    programado apagado queda en la lista sin salir (`off` en `mixes.json`).
+  - **Sus líneas en la barra** (Miguel, ese día: «deberían aparecer las líneas de suben y bajan»): una franja de rayitas
+    sobre la pista, una en cada hora en que sale, con su ítem en la leyenda (se oculta tocándolo). Con el mes a la vista,
+    cada 10 min son menos de un píxel: si las rayitas quedan a menos de 3 px, la franja se ve pareja.
   - **Comprobado** simulando el reloj:
     - a las 12:10 salió el programado y siguió los 15 s;
     - al saltar a 15:31 no salió;

@@ -31,6 +31,7 @@ type Scheduled struct {
 	Panel    string `json:"panel"`
 	EveryMin int    `json:"everyMin"`
 	Seconds  int    `json:"seconds"`
+	Off      bool   `json:"off,omitempty"` // apagado: queda en la lista sin salir
 }
 
 // defaultScheduled: con lo que arranca una mezcla que nunca tuvo programados.

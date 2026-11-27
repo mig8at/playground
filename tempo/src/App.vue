@@ -250,6 +250,27 @@ const SNAP_PX = 8
 // (toda la pista, también el fondo de actividad), y los últimos LIVE_PX del borde derecho son EN VIVO.
 const LIVE_PX = 6
 const track = ref(null)
+// LAS LÍNEAS DE LOS PROGRAMADOS (Miguel, 2026-11-27: «deberían aparecer las líneas de suben y bajan»): una franja de
+// rayitas, una en cada hora en que sale (:00, :10…). Con el mes a la vista, cada 10 min son menos de un píxel: si las
+// rayitas quedarían a menos de 3 px, la franja se ve pareja (sigue diciendo «acá sale todo el tiempo»).
+const trackW = ref(0)
+let trackObs = null
+watch(track, (el) => { trackObs?.disconnect(); if (el) { trackObs = new ResizeObserver(() => { trackW.value = el.clientWidth }); trackObs.observe(el) } })
+const schedLanes = computed(() => {
+  const span = tlNow.value - tlFrom.value
+  if (!trackW.value || span <= 0) return []
+  const msPerPx = span / trackW.value
+  return sharedScheduled.value.filter((s) => !s.off).map((s, i) => {
+    const every = s.everyMin * 60e3, first = Math.ceil(tlFrom.value / every) * every, gap = every / msPerPx
+    const label = panelById(s.panel)?.label || s.panel, key = `sched:${s.panel}`
+    return {
+      key, label, everyMin: s.everyMin, hidden: hiddenKinds.value.includes(key), top: 22 - i * 5,
+      style: gap >= 3
+        ? { left: `${(first - tlFrom.value) / msPerPx}px`, background: `repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px ${gap}px)` }
+        : { left: `${(first - tlFrom.value) / msPerPx}px`, dense: true },
+    }
+  })
+})
 let scrubbing = false
 function scrubAt(clientX) {
   const r = track.value?.getBoundingClientRect()
@@ -504,6 +525,7 @@ onMounted(() => {
   toCockpit({ type: 'badge', count: 0 })
 })
 onBeforeUnmount(() => {
+  trackObs?.disconnect()
   window.removeEventListener('resize', onWindowResize)
   window.removeEventListener('hashchange', readRoute)
   document.removeEventListener('visibilitychange', onVisibility)
@@ -589,6 +611,7 @@ onBeforeUnmount(() => {
                 <path class="act-sale is-played" :d="actPaths.sales" />
               </g>
             </svg>
+            <div v-for="l in schedLanes" v-show="!l.hidden" :key="l.key" class="tl-sched" :class="{ dense: l.style.dense }" :style="{ left: l.style.left, background: l.style.background, top: `${l.top}px` }" aria-hidden="true"></div>
             <div class="tl-needle" :style="{ left: tlPct(tlPos) }" aria-hidden="true"></div>
             <div class="tl-marks">
               <button v-for="m in shownMarks" :key="m.kind + m.ms + m.label" type="button" class="tl-mark" :class="`mk-${m.kind}`" :style="{ left: tlPct(m.ms) }" :title="`${m.label} · ${markWhen(m)}`" :aria-label="`${m.label}, ${markWhen(m)}: ir a ese momento`" @click="seek(m.ms)"></button>
@@ -598,7 +621,8 @@ onBeforeUnmount(() => {
               <span v-for="d in tlDays" :key="d.at" class="tl-day" :style="{ left: tlPct(d.at) }">{{ d.label }}</span>
             </div>
           </div>
-          <div v-if="markers.length" class="tl-legend" role="group" aria-label="Qué marcas se ven">
+          <div v-if="markers.length || schedLanes.length" class="tl-legend" role="group" aria-label="Qué marcas se ven">
+            <button v-for="l in schedLanes" :key="l.key" type="button" class="tl-kind" :class="{ off: l.hidden }" :aria-pressed="!l.hidden" :title="`Programado: sale cada ${l.everyMin} min. Se prende, se apaga o se cambia en el sidebar derecho.`" @click="toggleKind(l.key)"><i class="sched"></i>{{ l.label }} <span>cada {{ l.everyMin }} min</span></button>
             <button v-for="k in MARK_KINDS" v-show="markCounts[k.id]" :key="k.id" type="button" class="tl-kind" :class="{ off: hiddenKinds.includes(k.id) }" :aria-pressed="!hiddenKinds.includes(k.id)" @click="toggleKind(k.id)"><i :class="`mk-${k.id}`"></i>{{ k.label }} <span>{{ markCounts[k.id] }}</span></button>
           </div>
           <p v-if="data?.snapshots?.missing" class="hint tl-off-note" title="Las fotos de cada hora de la semana y de cada día hasta el origen se arman de fondo y quedan guardadas: las ya listas salen al instante.">Precargando el pasado: {{ num(data.snapshots.ready) }} listas, faltan {{ num(data.snapshots.missing) }}.</p>
@@ -663,24 +687,25 @@ onBeforeUnmount(() => {
             <fieldset v-for="g in momentGroups" :key="g.id" class="mix-moments">
               <legend>{{ g.title }}</legend>
               <div v-for="{ p, preview } in g.moments" :key="p.id" class="mix-moment-card" :class="{ off: !sharedMoments.includes(p.id) }">
-                <label class="mix-moment" :title="p.desc">
-                  <input type="checkbox" :checked="sharedMoments.includes(p.id)" @change="toggleMoment(p.id)" />
+                <div class="mix-moment" :title="p.desc">
                   <span>{{ p.label }}</span>
                   <span class="mix-secs">{{ p.moment.seconds }} s</span>
-                </label>
+                  <button type="button" role="switch" class="switch switch-sm" :aria-checked="sharedMoments.includes(p.id)" :aria-label="`${p.label}: ${sharedMoments.includes(p.id) ? 'apagar' : 'prender'}`" @click="toggleMoment(p.id)"></button>
+                </div>
                 <LedBoard class="mix-preview" :panel="preview" :data="boardData" :still="3.5" :caption="false" title="Con el mouse encima, se anima" />
               </div>
             </fieldset>
             <!-- los programados: un panel entero que corta el fondo cada tantos minutos, en horas fijas del reloj -->
             <fieldset class="mix-moments">
               <legend title="Un panel que corta el fondo de las mezclas cada tantos minutos, en horas fijas del reloj (:00, :10…). Un hito gana sobre un programado.">Programados</legend>
-              <div v-for="(s, i) in sharedScheduled" :key="s.panel" class="mix-moment-card">
+              <div v-for="(s, i) in sharedScheduled" :key="s.panel" class="mix-moment-card" :class="{ off: s.off }">
                 <div class="mix-moment sched-row">
                   <span>{{ panelById(s.panel)?.label || s.panel }}</span>
                   <select class="input input-sm" :value="s.everyMin" aria-label="Cada cuánto" @change="editScheduled(i, { everyMin: Number($event.target.value) })">
                     <option v-for="n in EVERY_MIN" :key="n" :value="n">cada {{ n }} min</option>
                   </select>
                   <span class="mix-secs">{{ s.seconds }} s</span>
+                  <button type="button" role="switch" class="switch switch-sm" :aria-checked="!s.off" :aria-label="`${panelById(s.panel)?.label || s.panel}: ${s.off ? 'prender' : 'apagar'}`" @click="editScheduled(i, { off: !s.off })"></button>
                   <button type="button" class="region-action" title="Sacar el programado" aria-label="Sacar el programado" @click="removeScheduled(i)"><span class="ui-icon" data-icon="trash" aria-hidden="true"></span></button>
                 </div>
                 <LedBoard v-if="panelById(s.panel)" class="mix-preview" :panel="panelById(s.panel)" :data="boardData" :still="3.5" :caption="false" title="Con el mouse encima, se anima" />

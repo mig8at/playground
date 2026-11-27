@@ -1459,7 +1459,7 @@ export function buildMix(def) {
   const byId = (id) => PANELS.find((p) => p.id === id)
   // los PROGRAMADOS: un panel que corta el fondo cada tantos minutos, en horas fijas del reloj del tablero (así también
   // salen al reproducir la línea de tiempo). Un hito gana sobre un programado, y un programado no frena el play.
-  const sched = (def.scheduled || []).map((s) => ({ ...s, p: byId(s.panel) })).filter((s) => s.p?.draw && !isMoment(s.p) && !s.p.mix)
+  const sched = (def.scheduled || []).filter((s) => !s.off).map((s) => ({ ...s, p: byId(s.panel) })).filter((s) => s.p?.draw && !isMoment(s.p) && !s.p.mix)
   const cuts = (def.moments || []).map(byId).filter(isMoment)
   const base = byId(def.base) || byId('today-sales')
   return {
