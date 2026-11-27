@@ -4,7 +4,7 @@
 //
 // `draw(b, t, data)`: b es el búfer de 384 × 64, t los segundos desde que entró la escena y data lo que da la API de
 // Tempo (`metrics.values` y lo demás del estado). Todo sale de la memoria: un panel nunca le pregunta a la base.
-import { BILL, C, ICONS, MEDAL, art, attnHead, bar, cx, ease, firstOf, fmt, hash, head, mix, mul, px, rect, rx, sparkles, text, tw, typed, wave } from './engine.js'
+import { BILL, C, ICONS, MEDAL, art, attnHead, bar, spark, cx, ease, firstOf, fmt, hash, head, mix, mul, px, rect, rx, sparkles, text, tw, typed, wave } from './engine.js'
 
 export const TIERS = [
   { id: 1, title: 'Con la memoria de hoy', desc: 'Lo que Tempo ya trae cada minuto: solicitudes, ventas y montos del día.' },
@@ -221,6 +221,9 @@ function gauge(b, cx0, cy0, r, value, t) {
 }
 
 // millones, como en el tablero: «$506 M»
+// La cartera: mientras la fuente no cargó, y un porcentaje con un decimal («16,1%»).
+const pfLoading = (b) => { const msg = 'CARGANDO'; text(b, msg, cx(b, msg, 2), 28, 2, C.bLav) }
+const pct1 = (x) => `${(100 * (x || 0)).toLocaleString('es-CO', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`
 const millions = (v) => `$${fmt(Math.round(v / 1e6))} M`
 
 export const PANELS = [
@@ -876,19 +879,187 @@ export const PANELS = [
   },
 
   // ── 3 · cartera CreditopX ──
-  { id: 'paid-off', label: 'Crédito pagado', tier: 3, need: 'Las filas de historial de CreditopX que pasan a paz y salvo (estado 3).' },
-  { id: 'collections-month', label: 'Recaudo del mes', tier: 3, need: 'Los pagos aplicados del mes (creditop_x_payment_registers).' },
-  { id: 'due-today', label: 'Vencen hoy', tier: 3, need: 'Las cuotas que vencen hoy y mañana y lo pagado a tiempo ayer.' },
-  { id: 'arrears-bands', label: 'Mora por días, al corte', tier: 3, need: 'La mora por franjas de días al último corte.' },
-  { id: 'arrears-by-cut', label: 'Clientes en mora, corte contra corte', tier: 3, need: 'Los clientes en mora en este corte y en el anterior.' },
-  { id: 'portfolio-close', label: 'Cartera CreditopX al cierre', tier: 3, need: 'El saldo prestado al cierre y su parte en mora.' },
-  { id: 'revenue', label: 'Ingresos del mes', tier: 3, need: 'El ingreso del mes: SaaS, comisión de agregador y comisión CreditopX.' },
-  { id: 'revenue-parts', label: 'Revenue por componente', tier: 3, need: 'Lo mismo, partido por componente y contra la meta del trimestre.' },
-  { id: 'unapplied-payments', label: 'Pagos sin aplicar', tier: 3, need: 'Los pagos que la pasarela cobró y no se aplicaron.' },
-  { id: 'vouchers-missing', label: 'Vouchers que no llegaron', tier: 3, need: 'Los vouchers de la semana que no se generaron (request_vouchers, payment_vouchers).' },
-  { id: 'no-rate', label: 'Comisión por revisar', tier: 3, need: 'Lo desembolsado en parejas comercio–entidad sin tasa o con tasa 0.' },
-  { id: 'interest-subsidy', label: 'Subsidio de intereses', tier: 3, need: 'Lo que CreditOp pagó a las entidades por el interés de las primeras cuotas.' },
-  { id: 'servicing-night', label: 'La noche de cartera', tier: 3, need: 'Saber si la causación de las 00:30 corrió (logs del trabajo nocturno).' },
+  {
+    id: 'paid-off', label: 'Crédito pagado', tier: 3, live: true,
+    desc: 'Un crédito CreditopX llegó a paz y salvo: el final feliz de la cartera. Dice a qué hora fue el último y cuántos van en el mes, contra el mes pasado al mismo día. Sale de la fuente «La cartera CreditopX», cada 10 minutos.',
+    draw(b, t, data) {
+      const p = data?.board?.portfolio?.paidOff
+      if (!p) return pfLoading(b)
+      const last = p.last && new Date(p.last).getFullYear() > 2000 ? new Date(p.last) : null
+      const when = last ? (last.toDateString() === dateOf(data).toDateString() ? `HOY A LAS ${hhmm(last.getTime())}` : `EL ${last.getDate()} ${MON(last)}`) : ''
+      firstOf(b, t, { icon: 'check', what: 'UN CREDITO MAS EN PAZ Y SALVO', name: `${fmt(p.month)} EN ${MONTHS[dateOf(data).getMonth()]}`, foot: `${when}${p.prevMonth ? ` · ${pctDelta(p.month, p.prevMonth)} VS ${MON(new Date(dateOf(data).getFullYear(), dateOf(data).getMonth() - 1, 1))}` : ''}` })
+    },
+  },
+  {
+    id: 'collections-month', label: 'Recaudo del mes', tier: 3, live: true,
+    desc: 'La plata que entró en cuotas CreditopX en el mes (el dinero recibido, sin la cuota inicial), contra el mes pasado al mismo día y hora, y aparte lo que pagaron clientes en mora (los pagos que cubrieron interés de mora).',
+    draw(b, t, data) {
+      const c = data?.board?.portfolio?.collections
+      if (!c) return pfLoading(b)
+      const mon = MON(dateOf(data)), d = c.prevMonth ? pctDelta(c.month, c.prevMonth) : ''
+      head(b, `RECAUDO · ${mon}`, C.hNeg, d ? `${d} VS MES PASADO` : null, c.month >= c.prevMonth ? C.green : C.red, t)
+      art(b, ICONS.bill, 2, 16 - Math.round(Math.abs(Math.sin(t * 3))), 2, BILL)
+      const m = millions(c.month * ease(t / 1.4))
+      text(b, m, 32, 16, 3, C.green)
+      ;[['DE CLIENTES AL DIA', millions(c.month - c.arrears), C.white], ['DE CLIENTES EN MORA', millions(c.arrears), C.yellow]].forEach(([a, s, col], i) => {
+        const y = 18 + i * 14, off = Math.round((1 - ease((t - 0.5 - i * 0.25) / 0.45)) * 200)
+        text(b, a, 200 + off, y, 1, C.gray); text(b, s, rx(b, s, 1) + off, y, 1, col)
+      })
+      text(b, `${fmt(c.count)} PAGOS · MES PASADO ${millions(c.prevMonth)} A ESTA HORA`, 2, 52, 1, mul(C.bLav, ease((t - 1.5) / 0.5)))
+    },
+  },
+  {
+    id: 'due-today', label: 'Vencen hoy', tier: 3, live: true,
+    desc: 'Las cuotas del próximo día de pago (hoy, si hoy vence algo: los pagos caen en días fijos, 5, 16 y 28 en mensual) con su monto, y del último día que venció, qué parte pagó a tiempo: la que al día siguiente no amaneció en mora.',
+    draw(b, t, data) {
+      const due = data?.board?.portfolio?.due
+      if (!due) return pfLoading(b)
+      const nx = due.next?.[0], now = dateOf(data)
+      const dd = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d) }
+      const label = (s) => { const d = dd(s), diff = Math.round((d - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5); return diff === 0 ? 'HOY' : diff === 1 ? 'MAÑANA' : `EL ${d.getDate()} ${MON(d)}` }
+      attnHead(b, 'hourglass', nx ? `VENCEN ${label(nx.day)}` : 'PROXIMOS VENCIMIENTOS', null, t)
+      if (nx) {
+        const s = fmt(Math.round(nx.credits * ease((t - 0.3) / 1.2)))
+        text(b, s, 2, 17, 3, C.yellow)
+        text(b, 'CUOTAS', 2 + tw(fmt(nx.credits), 3) + 8, 17, 1, C.gray)
+        text(b, millions(nx.amount), 2 + tw(fmt(nx.credits), 3) + 8, 31, 1, mul(C.yellow, ease((t - 1) / 0.5)))
+      } else text(b, 'NINGUNA EN 12 DIAS', 2, 22, 2, C.bLav)
+      const L = due.last
+      if (L?.credits) {
+        const d = dd(L.day), r1 = `EL ${d.getDate()} ${MON(d)} PAGARON A TIEMPO`, p = L.paid / L.credits, r2 = `${Math.round(100 * p * ease((t - 0.8) / 1))}%`
+        text(b, r1, rx(b, r1, 1), 17, 1, C.gray); text(b, r2, rx(b, r2, 3), 28, 3, p >= 0.6 ? C.green : p >= 0.4 ? C.yellow : C.red)
+        const r3 = `${fmt(L.paid)} DE ${fmt(L.credits)}`; text(b, r3, rx(b, r3, 1), 52, 1, mul(C.bLav, ease((t - 1.4) / 0.5)))
+      }
+    },
+  },
+  {
+    id: 'arrears-bands', label: 'Mora por días, hoy', tier: 3, live: true,
+    desc: 'Los créditos CreditopX en mora hoy, por franjas de días como el reporte de riesgo del admin, y qué parte del saldo de la cartera tiene más de 30 días de mora. «+180» es la «castigada» del reporte: un rótulo, no un estado del crédito.',
+    draw(b, t, data) {
+      const p = data?.board?.portfolio
+      if (!p) return pfLoading(b)
+      attnHead(b, 'chartDown', `MORA POR DIAS · ${fmt(p.today.arrears)} CREDITOS`, null, t)
+      const k = `+30 DIAS ${pct1(p.today.over30Balance / p.today.balance)}`, a0 = ease((t - 0.4) / 0.5)
+      text(b, k, rx(b, k, 1), 3, 1, mul(C.red, a0))
+      const top = Math.max(1, ...p.bands.map((x) => x.credits))
+      p.bands.forEach(({ label, credits }, i) => {
+        const x = 8 + i * 75, a = ease((t - 0.3 - i * 0.12) / 0.6), h = Math.round((24 * credits * a) / top), s = fmt(Math.round(credits * a))
+        rect(b, x, 46 - h, 46, h, mix(C.yellow, C.red, i / 4))
+        text(b, s, x + ((46 - tw(s, 1)) >> 1), 46 - h - 9, 1, C.white)
+        text(b, label, x + ((46 - tw(label, 1)) >> 1), 52, 1, i === 4 ? C.red : C.gray)
+      })
+    },
+  },
+  {
+    id: 'arrears-by-cut', label: 'Clientes en mora, mes contra mes', tier: 3, live: true,
+    desc: 'Cuántos créditos estaban en mora el mismo día del mes pasado y cuántos hoy (la mora de la causación de cada noche). Se compara el mismo día del mes para no leer el vaivén de los días de pago. Abajo, la cartera vigente de los dos días: crece, así que el porcentaje dice más que el número.',
+    draw(b, t, data) {
+      const p = data?.board?.portfolio, a = p?.monthAgo
+      if (!p) return pfLoading(b)
+      if (!a) { head(b, 'CREDITOS EN MORA · MES A MES', C.hNeg, null, C.gray, t); const msg = 'SIN EL MES PASADO'; text(b, msg, cx(b, msg, 2), 28, 2, C.bLav); return }
+      const now = dateOf(data), ago = new Date(now.getFullYear(), now.getMonth() - 1, now.getDate())
+      const pa = a.arrears / a.credits, pn = p.today.arrears / p.today.credits, better = pn <= pa
+      head(b, 'CREDITOS EN MORA · MISMO DIA DEL MES PASADO', C.hNeg, null, C.gray, t)
+      text(b, `${ago.getDate()} ${MON(ago)}`, 2, 16, 1, C.gray); text(b, fmt(Math.round(a.arrears * ease((t - 0.2) / 0.8))), 2, 28, 3, C.white)
+      text(b, '→', 104, 34, 2, mul(C.gray, ease((t - 0.8) / 0.4)))
+      text(b, 'HOY', 138, 16, 1, C.gray); text(b, fmt(Math.round(p.today.arrears * ease((t - 0.9) / 0.8))), 138, 28, 3, better ? C.green : C.red)
+      const s = `${pct1(pa)} → ${pct1(pn)}`, fa = ease((t - 1.6) / 0.5)
+      text(b, 'DE LA CARTERA', rx(b, 'DE LA CARTERA', 1), 16, 1, mul(C.gray, fa))
+      text(b, s, rx(b, s, 1), 30, 1, mul(better ? C.green : C.red, fa))
+      const f = `DE ${fmt(a.credits)} → ${fmt(p.today.credits)} CREDITOS`
+      text(b, f, rx(b, f, 1), 52, 1, mul(C.gray, fa))
+    },
+  },
+  {
+    id: 'portfolio-close', label: 'Cartera CreditopX al cierre', tier: 3, live: true,
+    desc: 'Cuánta plata está prestada con CreditopX al cierre del mes pasado (la causación del día 1), qué parte del saldo tiene más de 30 días de mora y cómo viene ese indicador en los últimos meses.',
+    draw(b, t, data) {
+      const ms = data?.board?.portfolio?.months || []
+      if (!ms.length) return pfLoading(b)
+      const c = ms[ms.length - 1], [y, m] = c.day.split('-').map(Number), closed = new Date(y, m - 2, 1)
+      head(b, `CARTERA CREDITOPX · CIERRE ${MON(closed)}`, C.hNeg, `${fmt(c.credits)} CREDITOS`, C.gray, t)
+      text(b, millions(c.balance * ease(t / 1.4)), 2, 14, 3, C.white)
+      text(b, 'EN LA CALLE', 2, 42, 1, mul(C.gray, ease((t - 1) / 0.5)))
+      text(b, `${pct1(c.over30Balance / c.balance)} CON MAS DE 30 DIAS DE MORA`, 2, 53, 1, mul(C.red, ease((t - 1.2) / 0.5)))
+      const vals = ms.map((x) => (100 * x.over30Balance) / x.balance), lo = Math.floor(Math.min(...vals)) - 1, hi = Math.ceil(Math.max(...vals)) + 1
+      const lbl = `MORA +30 · ${ms.length} CIERRES`; text(b, lbl, rx(b, lbl, 1), 14, 1, C.gray)
+      spark(b, 236, 26, 142, 22, vals, vals[vals.length - 1] <= vals[vals.length - 2] ? C.green : C.red, t, lo, hi)
+      const mo = (x) => { const [yy, mm] = x.day.split('-').map(Number); return MON(new Date(yy, mm - 2, 1)) }
+      text(b, mo(ms[0]), 232, 54, 1, C.gray); text(b, mo(c), rx(b, mo(c), 1), 54, 1, C.gray)
+    },
+  },
+  { id: 'revenue', label: 'Ingresos del mes', tier: 3, need: 'Qué cuenta como ingreso (SaaS, comisión del agregador, comisión CreditopX) no está en la base: hay que acordarlo con finanzas, y de dónde sale cada parte.' },
+  { id: 'revenue-parts', label: 'Revenue por componente', tier: 3, need: 'Lo mismo que «Ingresos del mes», partido por componente, más la meta del trimestre (que se cargaría a mano, como la del mes).' },
+  {
+    id: 'unapplied-payments', label: 'Pagos sin aplicar', tier: 3, live: true,
+    desc: 'Pagos que la pasarela (Wompi) ya aprobó y no tienen registro de pago: el cliente pagó y su crédito no lo sabe. Cuenta los de los últimos 30 días con más de 15 minutos, y dice desde cuándo está el más viejo.',
+    draw(b, t, data) {
+      const u = data?.board?.portfolio?.unapplied
+      if (!u) return pfLoading(b)
+      attnHead(b, 'hourglass', 'PAGOS SIN APLICAR · 30 DIAS', null, t)
+      if (!u.count) { const msg = 'TODOS APLICADOS'; text(b, msg, cx(b, msg, 2), 26, 2, C.green); return }
+      text(b, String(Math.round(u.count * ease((t - 0.3) / 0.8))), 2, 17, 3, C.yellow)
+      const x = 2 + tw(String(u.count), 3) + 10
+      text(b, 'COBRADOS POR LA PASARELA', x, 17, 1, C.white); text(b, 'SIN APLICAR A SU CREDITO', x, 29, 1, C.gray)
+      const o = new Date(u.oldest), days = Math.floor((nowOf(data) - o) / 864e5)
+      if (o.getFullYear() > 2000) text(b, `EL MAS VIEJO, DEL ${o.getDate()} ${MON(o)} (HACE ${days} DIAS)`, 2, 52, 1, mul(C.bLav, ease((t - 1.2) / 0.5)))
+    },
+  },
+  {
+    id: 'vouchers-missing', label: 'Vouchers que no llegaron', tier: 3, live: true,
+    desc: 'Los vouchers de la última semana que no le llegaron al cliente: de compra, los que se generaron y no se pudieron avisar; de pago, los pagos de cartera sin voucher. No se ven en ningún otro lado: la autorización y el pago siguen bien. (Los de compra que genera legacy-application no dejan rastro en la tabla, así que no entran.)',
+    draw(b, t, data) {
+      const v = data?.board?.portfolio?.vouchers
+      if (!v) return pfLoading(b)
+      attnHead(b, 'receipt', 'VOUCHERS SIN LLEGAR · 7 DIAS', null, t)
+      ;[['DE COMPRA', v.purchasesMissed, v.purchases], ['DE PAGO', v.paymentsMissed, v.payments]].forEach(([n, m, of], i) => {
+        const y = 20 + i * 20, off = Math.round((1 - ease((t - 0.3 - i * 0.25) / 0.45)) * b.w), s = `DE ${fmt(of)}`, ms = String(m)
+        text(b, n, 2 + off, y, 2, C.white); text(b, s, rx(b, s, 1) + off, y + 7, 1, C.gray)
+        text(b, ms, rx(b, s, 1) - 10 - tw(ms, 2) + off, y, 2, m ? C.yellow : C.green)
+      })
+    },
+  },
+  { id: 'no-rate', label: 'Comisión por revisar', tier: 3, need: 'Saber dónde está la comisión de cada pareja comercio–entidad: `lenders_by_allieds.comission_percentage` está en 0 en 116 parejas que desembolsaron $8.353 M en noviembre de 2026, así que ese campo no es la comisión.' },
+  {
+    id: 'interest-subsidy', label: 'Subsidio de intereses', tier: 3, live: true,
+    desc: 'Lo que CreditOp le pagó a las entidades este mes por el interés de las primeras cuotas (los pagos «SUBSIDIO INTERESES CREDITOP»): un costo, no un ingreso. Dice cuántos programas de beneficio hay cargados.',
+    draw(b, t, data) {
+      const s = data?.board?.portfolio?.subsidy
+      if (!s) return pfLoading(b)
+      head(b, `SUBSIDIO DE INTERESES · ${MON(dateOf(data))}`, C.hNeg, 'COSTO', C.yellow, t)
+      text(b, s.amount ? millions(s.amount * ease(t / 1.2)) : '$0', 2, 16, 3, C.white)
+      text(b, s.count ? `${fmt(s.count)} CUOTAS CUBIERTAS` : 'NINGUNA CUOTA CUBIERTA ESTE MES', 2, 44, 1, C.gray)
+      text(b, `${s.programs} ${s.programs === 1 ? 'PROGRAMA CARGADO' : 'PROGRAMAS CARGADOS'} · LO PONE CREDITOP`, 2, 54, 1, mul(C.bLav, ease((t - 1) / 0.5)))
+    },
+  },
+  {
+    id: 'servicing-night', label: 'La noche de cartera', tier: 3, live: true,
+    desc: 'Si la causación de las 00:30 corrió esta noche: cuántos créditos causó y a qué hora empezó y terminó, contra la de anoche. Si pasadas la 01:30 no hay causación, falló o no corrió, y la cartera amaneció sin los intereses ni la mora del día: el panel se pone en alerta.',
+    draw(b, t, data) {
+      const ns = data?.board?.portfolio?.nights
+      if (!ns) return pfLoading(b)
+      const [today, prev] = ns, now = dateOf(data), late = now.getHours() * 60 + now.getMinutes() >= 90
+      if (!today.rows && late) {
+        const on = (t * 2 | 0) % 2 === 0
+        if (on) { rect(b, 0, 0, b.w, 1, C.red); rect(b, 0, b.h - 1, b.w, 1, C.red); rect(b, 0, 0, 1, b.h, C.red); rect(b, b.w - 1, 0, 1, b.h, C.red) }
+        art(b, ICONS.siren, 6, 6, 2, { y: C.yellow, r: C.red, w: C.white, k: [60, 60, 70] })
+        text(b, 'LA NOCHE DE CARTERA FALLO', 40, 8, 2, C.red)
+        text(b, 'SIN CAUSACION HOY: NI INTERESES NI MORA DEL DIA', 40, 34, 1, C.yellow)
+        if (prev?.rows) text(b, `ANOCHE CAUSO ${fmt(prev.rows)} CREDITOS`, 40, 48, 1, C.gray)
+        return
+      }
+      head(b, 'LA NOCHE DE CARTERA', C.hNeg, today.rows ? 'CORRIO' : 'TODAVIA NO', today.rows ? C.green : C.gray, t)
+      if (!today.rows) { const msg = 'LA CAUSACION ARRANCA A LAS 00:30'; text(b, msg, cx(b, msg, 1), 30, 1, C.bLav); return }
+      if (t > 0.2) art(b, ICONS.check, 4, 18, 2, { g: [20, 160, 100], w: C.white })
+      text(b, fmt(Math.round(today.rows * ease((t - 0.2) / 1))), 34, 16, 3, C.white)
+      text(b, 'CREDITOS CAUSADOS', 34, 42, 1, C.gray)
+      const f = new Date(today.first), l = new Date(today.last), mins = Math.max(1, Math.round((l - f) / 60e3))
+      const r1 = `DE ${hhmm(f.getTime())} A ${hhmm(l.getTime())} · ${mins} MIN`
+      text(b, r1, rx(b, r1, 1), 18, 1, C.green)
+      if (prev?.rows) { const r2 = `ANOCHE ${fmt(prev.rows)}`; text(b, r2, rx(b, r2, 1), 30, 1, C.gray) }
+      text(b, 'COLILLAS → CAUSACION → RETENIDOS → ROTATIVOS → BENEFICIOS', 2, 54, 1, mul(C.bLav, ease((t - 1.2) / 0.5)))
+    },
+  },
 
   // ── 4 · otra fuente ──
   { id: 'alert', label: 'Alerta crítica', tier: 4, need: 'El estado de la API: Sentinel o el monitoreo.' },

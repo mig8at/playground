@@ -72,7 +72,7 @@ de a uno. ● es un panel hecho con datos reales; ○, uno por hacer, que dice q
   de la fuente «El ritmo de los últimos 28 días» (cada hora, ~1.400 filas en ~1,6 s), que la memoria guarda pero no
   manda a la interfaz. La curva del día arranca cuando «lo normal» pasa de 3 ventas: antes, una sola venta lo movía 50
   puntos. De madrugada, sin base, el panel dice «TODAVÍA SIN BASE».
-- **Hechos (29 de 51, al 2026-11-27)**:
+- **Hechos (39 de 51, al 2026-11-27)**:
   - **Ventas de hoy**: las ventas y su monto de hoy contra ayer a la misma hora. El monto es
     `COALESCE(final_amount, amount, purchase_amount)`, el mismo que midió la #141.
   - **Solicitudes en vivo**: los sapitos con los eventos reales, reproducidos con 2 minutos de retraso, cada uno a la
@@ -108,6 +108,31 @@ de a uno. ● es un panel hecho con datos reales; ○, uno por hacer, que dice q
     - **Buen trabajo** no pide fuente: el hito redondo de las solicitudes del mes (de 5.000 en 5.000).
     - Medido al cargarlas: 73 de 195 comercios sin uso (16 dejaron de usar); 82 de 149 entidades sin uso; Bancolombia
       consumo 1.999 solicitudes → 11 ventas; 69 aprobadas sin desembolsar por $248 M.
+  - **El grupo 3, la cartera CreditopX** (2026-11-27), con la fuente «La cartera CreditopX» (`server/portfolio.go`,
+    cada 10 min, ~9 s, sin solicitudes de prueba). La clave: **la causación de cada noche deja una fila por crédito
+    vigente** (`movement_type` NULL, de 00:30 a 00:37, ~9.760), así que la foto de cualquier día pasado (la mora del
+    día 1 de cada mes, la del mismo día del mes pasado) se lee de ahí. La vista `VW_CtopX_Credits_Summary` del reporte
+    de riesgo tarda más de 60 s en Redash y no se usa.
+    - **Crédito pagado**: los créditos que pasaron a paz y salvo (estado 3) en el mes, contra el pasado al mismo día.
+    - **Recaudo del mes**: el dinero recibido (registros Recibido, sin la cuota inicial), contra el mes pasado a la
+      misma hora; «de clientes en mora» es lo que pagó interés de mora.
+    - **Vencen hoy**: el próximo día con cuotas (caen en días fijos: hoy 27 no vence nada y mañana 28, 1.320), y del
+      último que venció, cuántos pagaron a tiempo (al día siguiente no amanecieron en mora).
+    - **Mora por días, hoy** (antes «al corte»): las franjas del reporte de riesgo y el % del saldo con +30 días.
+    - **Clientes en mora, mes contra mes** (antes «corte contra corte»): hoy contra el mismo día del mes pasado, en
+      número y en % de la cartera, que crece.
+    - **Cartera al cierre**: la causación del día 1 y el % del saldo con +30 días en los últimos 7 cierres.
+    - **Pagos sin aplicar**: transacciones de la pasarela aprobadas sin registro de pago (30 días, de más de 15 min).
+    - **Vouchers que no llegaron**: de compra, los generados y no avisados (los que genera legacy-application no
+      escriben `request_vouchers`, así que «sin fila» no es «no llegó»); de pago, los pagos de cartera sin voucher.
+    - **Subsidio de intereses**: los pagos «SUBSIDIO INTERESES CREDITOP» del mes (hoy, $0).
+    - **La noche de cartera**: si hoy hubo causación, cuántos créditos y de qué hora a qué hora; sin causación pasada
+      la 01:30, alerta.
+    - **Quedan por hacer, porque no están en la base**: *Ingresos del mes* y *Revenue por componente* (qué cuenta como
+      ingreso hay que acordarlo con finanzas) y *Comisión por revisar*: `lenders_by_allieds.comission_percentage` está en
+      0 en 116 parejas que desembolsaron $8.353 M en noviembre, así que no es la comisión.
+    - Medido al cargarla: 9.760 créditos por $17.699 M, 2.642 en mora y 16,1 % del saldo con +30 días; el 16-nov
+      vencían 3.268 cuotas y 976 pagaron a tiempo; recaudo de noviembre $1.384 M (+6 %); 306 a paz y salvo.
 
 ## La línea de tiempo: volver atrás en los paneles (2026-11-27)
 

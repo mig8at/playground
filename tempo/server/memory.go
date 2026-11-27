@@ -147,6 +147,7 @@ type Board struct {
 	Attention *Attention `json:"attention,omitempty"`
 	Race      *Race      `json:"race,omitempty"`
 	Lives     []Life     `json:"lives,omitempty"`
+	Portfolio *Portfolio `json:"portfolio,omitempty"` // la cartera CreditopX (portfolio.go)
 	At        time.Time  `json:"at"`
 }
 
