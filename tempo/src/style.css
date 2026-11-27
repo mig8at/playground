@@ -184,6 +184,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .mix-moment-card { display: grid; gap: 4px; padding-bottom: var(--space-2) }
 .mix-moment-card.off .mix-preview { opacity: .4; filter: grayscale(1) }
 .mix-preview { cursor: default }
+.sched-row { cursor: default; flex-wrap: wrap }
+.sched-row > span:first-child { flex: 1 0 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.sched-row .mix-secs { flex: 1 }
+.sched-row .input { width: auto; flex: none }
 .mix-remove { justify-self: start }
 
 /* LA AGUJA (Miguel, 2026-11-27: «una línea para saber en qué parte está, como los radios viejos»): atraviesa el fondo

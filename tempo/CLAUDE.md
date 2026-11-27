@@ -206,6 +206,21 @@ los momentáneos, como los topes cuando se cumple una meta; así podemos cambiar
   abren como mezcla, con los momentos encima; los demás tramos vuelven a ser paneles sueltos. La sección «Mezclas» de
   arriba y su lista «Encima de cada fondo» se quitaron; Momentos lista todos, y cuáles van encima se marca en el
   sidebar derecho. Lo de abajo es el paso anterior:
+- **Los programados** (Miguel, 2026-11-27: «momentos programados que se muestran cada cierto tiempo, por ejemplo suben y
+  bajan»). Un panel entero corta el fondo de las mezclas cada tantos minutos por unos segundos. De fábrica: Suben y bajan
+  hoy, cada 10 min, 15 s.
+  - **Cuándo sale:** en horas fijas del reloj del tablero (:00, :10…), así también salen al reproducir la línea de
+    tiempo, pero sólo si el reloj avanza sin saltar.
+  - **Contra los momentos:** un hito le gana a un programado, y un programado no frena el play.
+  - **Dónde se guardan:** como los momentos, una sola lista para todas las mezclas, en `scheduled` de la mezcla guardada
+    (`server/mixes.go`: panel, cada cuántos minutos de 1 a 1440, de 5 a 120 s). Una mezcla guardada antes arranca con
+    los de fábrica.
+  - **Dónde se editan:** en el sidebar derecho, sección «Programados»: cada cuánto, sacar y «Programar otro panel…»,
+    con vista previa.
+  - **Comprobado** simulando el reloj:
+    - a las 12:10 salió el programado y siguió los 15 s;
+    - al saltar a 15:31 no salió;
+    - a las 15:40 con un hito a la vez, ganó el hito.
 - **El sidebar derecho, agrupado y con vista previa** (Miguel, 2026-11-27: «el preview de los momentos cuando llega a un
   hito, y agrupalos por entidades, comercios, e-commerce…»). Los momentos van por de quién hablan (`MOMENT_GROUPS`):
   Entidades, Comercios, E-commerce, App y Todas las ventas (los topes del total y el récord). Cada uno lleva un tablero

@@ -21,7 +21,20 @@ type Mix struct {
 	Label   string   `json:"label"`
 	Base    string   `json:"base"`    // el id del panel de fondo
 	Moments []string `json:"moments"` // los ids de los paneles de momento, en el orden en que se eligieron
+	// Scheduled: los PROGRAMADOS (Miguel, 2026-11-27: «momentos programados que se muestran cada cierto tiempo, por
+	// ejemplo suben y bajan»): un panel que corta el fondo cada tantos minutos, en horas fijas del reloj.
+	Scheduled []Scheduled `json:"scheduled"`
 }
+
+// Scheduled: un panel programado. Sale cada EveryMin minutos (a las :00, :10… del reloj del tablero) por Seconds segundos.
+type Scheduled struct {
+	Panel    string `json:"panel"`
+	EveryMin int    `json:"everyMin"`
+	Seconds  int    `json:"seconds"`
+}
+
+// defaultScheduled: con lo que arranca una mezcla que nunca tuvo programados.
+var defaultScheduled = []Scheduled{{Panel: "movers", EveryMin: 10, Seconds: 15}}
 
 type mixes struct {
 	mu   sync.Mutex
@@ -31,7 +44,8 @@ type mixes struct {
 
 // defaultMixes: «Todo», como quedó armada antes de poder editarla.
 var defaultMixes = []Mix{{ID: "all", Label: "Todo", Base: "today-sales",
-	Moments: []string{"first-disb-merchant", "first-disb-lender", "first-ecommerce", "first-app", "milestones", "merchant-milestones", "app-milestones", "day-record"}}}
+	Moments: []string{"first-disb-merchant", "first-disb-lender", "first-ecommerce", "first-app", "milestones", "merchant-milestones", "app-milestones", "day-record"},
+	Scheduled: defaultScheduled}}
 
 var mixIDRe = regexp.MustCompile(`^[a-z0-9-]{1,40}$`)
 
@@ -42,6 +56,12 @@ func openMixes(dir string) (*mixes, error) {
 		var list []Mix
 		if err := json.Unmarshal(b, &list); err != nil {
 			return nil, fmt.Errorf("tempo/.data/mixes.json no se puede leer: %w", err)
+		}
+		// una mezcla guardada antes de los programados arranca con los de fábrica (vacíos a propósito se guardan como [])
+		for i := range list {
+			if list[i].Scheduled == nil {
+				list[i].Scheduled = append([]Scheduled(nil), defaultScheduled...)
+			}
 		}
 		m.list = list
 	} else if !os.IsNotExist(err) {
@@ -69,6 +89,14 @@ func (m *mixes) set(list []Mix) error {
 		}
 		if list[i].Moments == nil {
 			list[i].Moments = []string{}
+		}
+		if list[i].Scheduled == nil {
+			list[i].Scheduled = []Scheduled{}
+		}
+		for _, s := range list[i].Scheduled {
+			if s.Panel == "" || s.EveryMin < 1 || s.EveryMin > 1440 || s.Seconds < 5 || s.Seconds > 120 {
+				return fmt.Errorf("la mezcla %q tiene un programado inválido: %+v (cada 1 a 1440 min, de 5 a 120 s)", x.ID, s)
+			}
 		}
 	}
 	b, err := json.MarshalIndent(list, "", "  ")

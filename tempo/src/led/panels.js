@@ -1455,8 +1455,11 @@ export const isMoment = (p) => !!p?.moment
 const MIX_JUMP = 15 * 60e3, MIX_NEAR = 3 * 60e3, MIX_FRESH = 2 * 3600e3
 const evKey = (e) => `${e.type}|${e.at}|${e.lender || ''}|${e.merchant || ''}`
 export function buildMix(def) {
-  const st = { last: null, seen: null, cut: null, cutStart: 0, segStart: 0, jump: null }
+  const st = { last: null, seen: null, cut: null, cutStart: 0, segStart: 0, jump: null, sched: null }
   const byId = (id) => PANELS.find((p) => p.id === id)
+  // los PROGRAMADOS: un panel que corta el fondo cada tantos minutos, en horas fijas del reloj del tablero (así también
+  // salen al reproducir la línea de tiempo). Un hito gana sobre un programado, y un programado no frena el play.
+  const sched = (def.scheduled || []).map((s) => ({ ...s, p: byId(s.panel) })).filter((s) => s.p?.draw && !isMoment(s.p) && !s.p.mix)
   const cuts = (def.moments || []).map(byId).filter(isMoment)
   const base = byId(def.base) || byId('today-sales')
   return {
@@ -1496,10 +1499,21 @@ export function buildMix(def) {
         const d = now - at(st.cut.e)
         if (d < 0 || d > MIX_NEAR) { st.cut = null; st.segStart = real }
       }
+      // un programado sale cuando el reloj, avanzando sin saltar, cruza su hora (:00, :10…); un salto lo suelta
+      if (st.last !== null) {
+        const jumped = Math.abs(now - st.last) > MIX_JUMP || now < st.last - 1000
+        if (jumped) st.sched = null
+        else if (!st.sched && !st.cut) {
+          const due = sched.find((s) => Math.floor(now / (s.everyMin * 60e3)) > Math.floor(st.last / (s.everyMin * 60e3)))
+          if (due) st.sched = { s: due, start: real }
+        }
+      }
       st.last = now
-      if (hit && (!st.cut || evKey(hit) !== evKey(st.cut.e))) { st.cut = { e: hit, m: cuts.find((c) => c.moment.type === hit.type).moment }; st.cutStart = real }
+      if (hit && (!st.cut || evKey(hit) !== evKey(st.cut.e))) { st.cut = { e: hit, m: cuts.find((c) => c.moment.type === hit.type).moment }; st.cutStart = real; st.sched = null }
       if (st.cut && real - st.cutStart < st.cut.m.seconds * 1000) return st.cut.m.cut(b, (real - st.cutStart) / 1000, data, st.cut.e)
       if (st.cut) { st.cut = null; st.segStart = real }                                         // terminó el corte: vuelve el fondo desde su entrada
+      if (st.sched && real - st.sched.start < st.sched.s.seconds * 1000) return st.sched.s.p.draw(b, (real - st.sched.start) / 1000, data)
+      if (st.sched) { st.sched = null; st.segStart = real }
       return base.draw(b, (real - st.segStart) / 1000, data)
     },
   }

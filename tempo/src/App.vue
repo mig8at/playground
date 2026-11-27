@@ -30,8 +30,16 @@ const mixes = ref([])
 // guardada (la primera, «Todo», en /api/mixes). Cada fondo se abre como `mix-<fondo>` con esos momentos encima.
 const sharedMix = computed(() => mixes.value[0] || null)
 const sharedMoments = computed(() => sharedMix.value?.moments || [])
+// LOS PROGRAMADOS (Miguel, 2026-11-27: «momentos programados que se muestran cada cierto tiempo, por ejemplo suben y
+// bajan»): un panel que corta el fondo cada tantos minutos. También son una lista para todas las mezclas.
+const sharedScheduled = computed(() => sharedMix.value?.scheduled || [])
+const EVERY_MIN = [5, 10, 15, 30, 60]
+function setScheduled(list) { if (sharedMix.value) editMix(sharedMix.value.id, { scheduled: list }) }
+function addScheduled(id) { if (id && !sharedScheduled.value.some((s) => s.panel === id)) setScheduled([...sharedScheduled.value, { panel: id, everyMin: 10, seconds: 15 }]) }
+function editScheduled(i, change) { setScheduled(sharedScheduled.value.map((s, j) => (j === i ? { ...s, ...change } : s))) }
+function removeScheduled(i) { setScheduled(sharedScheduled.value.filter((_, j) => j !== i)) }
 const mixPanels = computed(() => PANELS.filter((p) => p.draw && !p.external && !isMoment(p))
-  .map((p) => buildMix({ id: `mix-${p.id}`, label: p.label, base: p.id, moments: sharedMoments.value })))
+  .map((p) => buildMix({ id: `mix-${p.id}`, label: p.label, base: p.id, moments: sharedMoments.value, scheduled: sharedScheduled.value })))
 const mixOf = (id) => `mix-${id}`
 async function loadMixes() { try { mixes.value = await api('/api/mixes') } catch { /* sin mezclas, los paneles sirven igual */ } }
 async function saveMixes(list) {
@@ -51,6 +59,8 @@ const panelById = (id) => PANELS.find((p) => p.id === id)
 const ready = (p) => p?.draw && !p.external // lo que no sale de la base va a «Pendientes»
 // los fondos que se pueden elegir para una mezcla, y los momentos que se le pueden sumar
 const momentOptions = computed(() => PANELS.filter((p) => ready(p) && isMoment(p)))
+// lo que se puede programar: los paneles que no son momentos (un programado es un panel entero que entra un rato)
+const scheduleOptions = computed(() => PANELS.filter((p) => ready(p) && !isMoment(p) && !sharedScheduled.value.some((s) => s.panel === p.id)))
 // el sidebar derecho: los momentos agrupados por de quién hablan, cada uno con su vista previa
 const momentGroups = computed(() => {
   const byId = Object.fromEntries(momentOptions.value.map((p) => [p.id, p])), placed = new Set(MOMENT_GROUPS.flatMap((g) => g.ids))
@@ -660,6 +670,25 @@ onBeforeUnmount(() => {
                 </label>
                 <LedBoard class="mix-preview" :panel="preview" :data="boardData" :still="3.5" :caption="false" title="Con el mouse encima, se anima" />
               </div>
+            </fieldset>
+            <!-- los programados: un panel entero que corta el fondo cada tantos minutos, en horas fijas del reloj -->
+            <fieldset class="mix-moments">
+              <legend title="Un panel que corta el fondo de las mezclas cada tantos minutos, en horas fijas del reloj (:00, :10…). Un hito gana sobre un programado.">Programados</legend>
+              <div v-for="(s, i) in sharedScheduled" :key="s.panel" class="mix-moment-card">
+                <div class="mix-moment sched-row">
+                  <span>{{ panelById(s.panel)?.label || s.panel }}</span>
+                  <select class="input input-sm" :value="s.everyMin" aria-label="Cada cuánto" @change="editScheduled(i, { everyMin: Number($event.target.value) })">
+                    <option v-for="n in EVERY_MIN" :key="n" :value="n">cada {{ n }} min</option>
+                  </select>
+                  <span class="mix-secs">{{ s.seconds }} s</span>
+                  <button type="button" class="region-action" title="Sacar el programado" aria-label="Sacar el programado" @click="removeScheduled(i)"><span class="ui-icon" data-icon="trash" aria-hidden="true"></span></button>
+                </div>
+                <LedBoard v-if="panelById(s.panel)" class="mix-preview" :panel="panelById(s.panel)" :data="boardData" :still="3.5" :caption="false" title="Con el mouse encima, se anima" />
+              </div>
+              <select class="input input-sm" value="" aria-label="Programar otro panel" @change="addScheduled($event.target.value); $event.target.value = ''">
+                <option value="" disabled>Programar otro panel…</option>
+                <option v-for="p in scheduleOptions" :key="p.id" :value="p.id">{{ p.label }}</option>
+              </select>
             </fieldset>
           </div>
         </section>
