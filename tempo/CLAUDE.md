@@ -68,6 +68,10 @@ de a uno. ● es un panel hecho con datos reales; ○, uno por hacer, que dice q
 
 ## Papel: el motor de render de papel en capas (`#/paper`)
 
+⚠ **Oculto desde el 2026-11-27** (Miguel: «olvidemos por el momento el estilo papel»): la pestaña no se ve y `#/paper`
+lleva a Paneles. El código sigue en `src/paper/` y `src/PaperView.vue`; para volver, se agrega `paper` en `readRoute` y
+su botón en `App.vue`.
+
 Pedido de Miguel (2026-11-26): un motor para armar diseños de papel cortado como los de referencia, en el marco de un
 televisor, con profundidad. Por ahora sin datos de CreditOp: un diseño de prueba («Valle»).
 

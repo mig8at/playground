@@ -78,7 +78,9 @@ function listen() {
 function readRoute() {
   const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean)
   ruleId.value = parts[0] === 'rules' ? parts[1] || '' : ''
-  view.value = ['pond', 'live', 'paper'].includes(parts[0]) ? parts[0] : 'panels'
+  // Papel (el motor de papel en capas) está oculto por ahora (Miguel, 2026-11-27): el código sigue en src/paper/ y se
+  // vuelve a mostrar agregando 'paper' acá y su botón.
+  view.value = ['pond', 'live'].includes(parts[0]) ? parts[0] : 'panels'
   if (parts[0] === 'panels' && PANELS.some((p) => p.id === parts[1])) panelId.value = parts[1]
   if (ruleId.value) nextTick(() => document.getElementById(`rule-${ruleId.value}`)?.scrollIntoView({ block: 'nearest' }))
 }
@@ -261,7 +263,6 @@ onBeforeUnmount(() => {
           <button type="button" class="btn btn-ghost btn-xs" :aria-pressed="view === 'panels'" @click="setView('panels')">Paneles</button>
           <button type="button" class="btn btn-ghost btn-xs" :aria-pressed="view === 'live'" @click="setView('live')">En vivo</button>
           <button type="button" class="btn btn-ghost btn-xs" :aria-pressed="view === 'pond'" title="Reproducir el día con los sapitos" @click="setView('pond')">Estanque · prueba</button>
-          <button type="button" class="btn btn-ghost btn-xs" :aria-pressed="view === 'paper'" title="El motor de papel en capas, en el marco de un televisor" @click="setView('paper')">Papel</button>
         </div>
         <div v-if="view === 'live'" class="region-actions">
           <div class="toggle-group" role="group" aria-label="Qué eventos mostrar">
