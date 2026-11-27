@@ -131,6 +131,7 @@ const MARK_KINDS = [
   { id: 'first_app', label: 'Primera compra en la app' },
   { id: 'first_ecommerce', label: 'Primera venta por e-commerce' },
   { id: 'record', label: 'Récord de ventas en un día' },
+  { id: 'milestone', label: 'Tope del total de ventas' },
 ]
 const markers = ref([])
 const hiddenKinds = ref((() => { try { return JSON.parse(localStorage.getItem('tempo.tl-marks-off') || '[]') } catch { return [] } })())

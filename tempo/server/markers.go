@@ -24,10 +24,14 @@ type Marker struct {
 	At    time.Time `json:"at"`
 	Kind  string    `json:"kind"` // first_merchant · first_lender · first_app · first_ecommerce · record
 	Label string    `json:"label"`
+	// de una primera venta por e-commerce: el comercio y la plataforma (para el corte de la mezcla)
+	Merchant string `json:"merchant,omitempty"`
+	Platform string `json:"platform,omitempty"`
 }
 
 func loadMarkers(a *app, now time.Time) (int, error) {
 	var out []Marker
+	str := func(v any) string { s, _ := v.(string); return s }
 	read := func(kind, q string, label func(r map[string]any) string) error {
 		rows, err := a.rows(q)
 		if err != nil {
@@ -35,12 +39,11 @@ func loadMarkers(a *app, now time.Time) (int, error) {
 		}
 		for _, r := range rows {
 			if t, ok := parseTime(r["first"], a.zone); ok {
-				out = append(out, Marker{At: t, Kind: kind, Label: label(r)})
+				out = append(out, Marker{At: t, Kind: kind, Label: label(r), Merchant: str(r["name"]), Platform: str(r["platform"])})
 			}
 		}
 		return nil
 	}
-	str := func(v any) string { s, _ := v.(string); return s }
 	if err := read("first_app", fmt.Sprintf(`SELECT a.name, MIN(h.created_at) AS first FROM creditop_x_requests_history h %s
 		JOIN allieds a ON a.id = ur.allied_id WHERE h.is_app = 1 AND h.movement_type = 'CREACIÓN' GROUP BY a.id`, notTestRequest),
 		func(r map[string]any) string { return "Primera compra en la app · " + str(r["name"]) }); err != nil {
@@ -78,6 +81,12 @@ func (a *app) markersFrom(from time.Time) []Marker {
 			out = append(out, m)
 		}
 	}
+	// los topes del total histórico de ventas (milestones.go)
+	for _, m := range b.Milestones {
+		if !m.At.Before(from) {
+			out = append(out, Marker{At: m.At, Kind: "milestone", Label: fmt.Sprintf("Llegamos a %s ventas", thousands(m.N))})
+		}
+	}
 	// los récords de ventas en un día, de la actividad diaria desde el origen (guardada una hora)
 	if origin := a.origin(); !origin.IsZero() {
 		if act, err := a.activityDaily(origin); err == nil {
@@ -95,5 +104,18 @@ func (a *app) markersFrom(from time.Time) []Marker {
 		}
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].At.Before(out[j].At) })
+	return out
+}
+
+// thousands: 127051 → «127.051».
+func thousands(n int) string {
+	s := fmt.Sprint(n)
+	out := ""
+	for i, c := range s {
+		if i > 0 && (len(s)-i)%3 == 0 {
+			out += "."
+		}
+		out += string(c)
+	}
 	return out
 }

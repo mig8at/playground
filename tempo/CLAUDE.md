@@ -184,7 +184,19 @@ derecho, sobre las reglas, está la sección **Mezclas** (`MIXES` y `mixPanel`, 
 
 - **Qué hace una mezcla:** muestra un panel de base y, cuando pasa algo que merece la pantalla, CORTA unos segundos a
   otro y vuelve, como la pantalla de verdad.
-- **«Todo»:** la base es Ventas de hoy y corta 12 segundos a «Primera venta» cuando un comercio vende por primera vez.
+- **«Todo»:** la base es Ventas de hoy, y corta cuando:
+  - un comercio vende por primera vez (12 s);
+  - un comercio vende por primera vez por e-commerce en una plataforma (12 s; desde el 2026-11-27);
+  - el total histórico de ventas llega a un **tope** (15 s, con confeti: «¡Felicitaciones, equipo!»; desde el
+    2026-11-27, Miguel: «felicitar en topes como 100, 1.000, 10.000, 50.000…»).
+- **Los topes** (`server/milestones.go`, fuente «Los topes del total de ventas», cada 10 min): 100, 500, 1.000, 5.000,
+  10.000, 25.000, 50.000, 75.000, 100.000 y después cada 25.000. El momento es el de la venta que lo alcanzó (la N-ésima
+  por `disbursed_at`, ~1,4 s por tope; los encontrados no se vuelven a buscar). Salen también como marcas en la barra
+  («Tope del total de ventas») y en el panel **Topes de ventas** (En vivo): el último, con su día y, en vivo, cuántas
+  faltan para el siguiente. Medido: 127.051 ventas en total; la 100.000, el 13-jun-2026 a las 16:11; la 125.000, el
+  16-nov-2026 a las 15:59.
+- **De dónde salen los cortes:** el estado trae `hitos` (la primera por e-commerce y los topes, hasta ese momento)
+  además de `firsts` y `events`.
 - **Qué dispara un corte:**
   - que el reloj del tablero pase la hora del hito (en vivo o reproduciendo la línea de tiempo);
   - que llegue un hito nuevo y reciente: los datos llegan un poco después que el reloj (en vivo, hasta un minuto; al

@@ -38,6 +38,7 @@ type Event struct {
 	Lender    string    `json:"lender,omitempty"`
 	Merchant  string    `json:"merchant,omitempty"`
 	Rule      string    `json:"rule,omitempty"`
+	Count     int       `json:"count,omitempty"` // de un tope: a cuántas ventas se llegó
 	Text      string    `json:"text"`
 	// Replay: salió al cargar lo que ya había cuando arrancó Tempo. Se lista, pero no avisa.
 	Replay bool `json:"replay,omitempty"`
@@ -150,6 +151,9 @@ type Board struct {
 	FirstSales []FirstSale `json:"-"`
 	// Markers: las primeras compras desde la app y por e-commerce, para las marcas de la línea de tiempo (markers.go)
 	Markers []Marker `json:"-"`
+	// Milestones: los topes del total histórico de ventas y cuándo se alcanzó cada uno (milestones.go)
+	Milestones []Milestone `json:"-"`
+	TotalSales int         `json:"totalSales,omitempty"`
 	// Lo del grupo 2 de paneles (attention.go): lo que pide mirar, la carrera del año y la vida de un comercio o entidad.
 	Attention *Attention `json:"attention,omitempty"`
 	Race      *Race      `json:"race,omitempty"`

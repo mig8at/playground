@@ -137,16 +137,18 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .tl-mark:hover::before, .tl-mark:focus-visible::before { width: 2px; opacity: 1 }
 .mk-first_merchant { color: var(--chart-2) }
 .mk-first_lender { color: var(--chart-1) }
-.mk-first_app { color: var(--primary) }
+.mk-first_app { color: color-mix(in oklab, var(--chart-1) 45%, var(--chart-3)) }
 .mk-first_ecommerce { color: var(--chart-3) }
 .mk-record { color: var(--tl-red) }
+.mk-milestone { color: var(--foreground) }
 .tl-legend { display: flex; flex-wrap: wrap; gap: 4px 12px }
 .tl-kind { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: var(--fg-2); font: inherit; font-size: var(--text-xs, 11px); cursor: pointer }
 .tl-kind i { width: 8px; height: 8px; border-radius: 50% }
 .tl-kind i.mk-first_merchant { background: var(--chart-2) }
 .tl-kind i.mk-first_lender { background: var(--chart-1) }
-.tl-kind i.mk-first_app { background: var(--primary) }
+.tl-kind i.mk-first_app { background: color-mix(in oklab, var(--chart-1) 45%, var(--chart-3)) }
 .tl-kind i.mk-first_ecommerce { background: var(--chart-3) }
 .tl-kind i.mk-record { background: var(--tl-red) }
+.tl-kind i.mk-milestone { background: var(--foreground) }
 .tl-kind span { color: var(--fg-3) }
 .tl-kind.off { opacity: .4; text-decoration: line-through }
