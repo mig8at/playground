@@ -41,8 +41,7 @@ ramas: legacy-backend:conmutador-centrales
 - [ ] Encender `RISK_CENTRAL_OVERRIDES_SCOPE=qa` en el servicio de qa y correr la prueba de «Cómo validar» allí (un `fail` y un `mock` por la API, con un token de staff); termina con Loki mostrando «Risk central override applied» en qa.
   Depende de: infraestructura — la variable en el servicio de qa y, para `real`, los hosts reales.
 - [ ] Al taguear a producción: migración a mano (Oscar o Laura) y `bin/sentinel deploy legacy-backend` sobre ese despliegue.
-- [ ] Llevar el conmutador a Probeta: el clic de la bolita pasa por responde, sin información, falla y real; termina
-  cuando cada estado se ve reflejado en la siguiente consulta («Cascada» dice quién contestó).
+- [x] Llevar el conmutador a Probeta: en local la bolita pasa por responde, sin información, falla y real (real sólo con cédula permitida); probado con la solicitud 468466. En qa se suma solo cuando el servicio tenga la variable y haya token de staff.
 
 ## Objetivo
 
