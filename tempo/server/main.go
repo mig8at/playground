@@ -19,6 +19,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -168,7 +169,9 @@ func (a *app) broadcast(events []Event) {
 
 // State: todo lo que la interfaz y la consola necesitan, en una sola respuesta.
 type State struct {
-	Now         time.Time         `json:"now"`
+	Now         time.Time         `json:"now"`  // el momento que se muestra: ahora, o el elegido en la línea de tiempo
+	Live        bool              `json:"live"` // es ahora, no un momento del pasado
+	From        time.Time         `json:"from"` // hasta dónde se puede volver atrás
 	Memory      MemoryInfo        `json:"memory"`
 	Sources     []SourceView      `json:"sources"`
 	Metrics     Metrics           `json:"metrics"`
@@ -181,17 +184,36 @@ type State struct {
 	MetricNames map[string]string `json:"metricNames"`
 }
 
-func (a *app) state(n int) State {
+func (a *app) state(n int, at time.Time) State {
 	views := make([]SourceView, 0, len(a.sources))
 	for _, s := range a.sources {
 		views = append(views, s.view())
 	}
+	real := time.Now().In(a.zone)
+	live := at.IsZero() || !at.Before(real.Add(-30*time.Second))
+	upTo := time.Time{}
+	if live {
+		at = real
+	} else {
+		upTo = at
+	}
 	var goal *Goal
-	if g, ok := a.goals.get(time.Now().In(a.zone).Format("2006-01")); ok {
+	if g, ok := a.goals.get(at.In(a.zone).Format("2006-01")); ok {
 		goal = &g
 	}
-	return State{Goal: goal, Now: time.Now().In(a.zone), Memory: a.mem.info(), Sources: views, Metrics: a.mem.metrics(time.Now()),
-		Rules: a.rules.all(), Events: a.mem.recentEvents(n, ""), Board: a.mem.boardView(), Firsts: a.mem.recentEvents(20, "first_sale"), Kinds: ruleKinds, MetricNames: metricNames}
+	info := a.mem.info()
+	return State{Now: at.In(a.zone), Live: live, From: info.WindowStart.AddDate(0, 0, 1), Goal: goal, Memory: info, Sources: views,
+		Metrics: a.mem.metrics(at), Rules: a.rules.all(), Events: a.mem.eventsUpTo(n, "", upTo), Board: a.mem.boardView(),
+		Firsts: a.mem.eventsUpTo(20, "first_sale", upTo), Kinds: ruleKinds, MetricNames: metricNames}
+}
+
+// atParam: el momento pedido en la línea de tiempo (?at=<milisegundos>), o cero para «ahora».
+func atParam(r *http.Request) time.Time {
+	ms, err := strconv.ParseInt(r.URL.Query().Get("at"), 10, 64)
+	if err != nil || ms <= 0 {
+		return time.Time{}
+	}
+	return time.UnixMilli(ms)
 }
 
 func writeJSON(w http.ResponseWriter, code int, v any) {
@@ -207,10 +229,14 @@ func fail(w http.ResponseWriter, code int, err error) {
 func (a *app) routes() *http.ServeMux {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/state", func(w http.ResponseWriter, r *http.Request) {
-		writeJSON(w, http.StatusOK, a.state(atoiOr(r.URL.Query().Get("n"), 80)))
+		writeJSON(w, http.StatusOK, a.state(atoiOr(r.URL.Query().Get("n"), 80), atParam(r)))
 	})
 	mux.HandleFunc("GET /api/metrics", func(w http.ResponseWriter, r *http.Request) {
-		writeJSON(w, http.StatusOK, a.mem.metrics(time.Now()))
+		at := atParam(r)
+		if at.IsZero() {
+			at = time.Now()
+		}
+		writeJSON(w, http.StatusOK, a.mem.metrics(at))
 	})
 	mux.HandleFunc("GET /api/events", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, a.mem.recentEvents(atoiOr(r.URL.Query().Get("n"), 50), r.URL.Query().Get("type")))
@@ -378,7 +404,7 @@ func main() {
 
 	if *once {
 		a.refreshAll()
-		printState(a.state(15))
+		printState(a.state(15, time.Time{}))
 		return
 	}
 	ln, err := launchagent.Listen("tempo", *serve)

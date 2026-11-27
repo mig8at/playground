@@ -42,7 +42,11 @@ type Event struct {
 	Replay bool `json:"replay,omitempty"`
 }
 
-const maxEvents = 2000
+const maxEvents = 30000
+
+// WindowDays: cuántos días guarda la memoria. Se puede volver atrás 7 (la línea de tiempo); el octavo es el «ayer» del
+// primero, para que sus comparaciones «contra ayer a esta hora» sigan teniendo con qué.
+const WindowDays = 8
 
 // Memory es la memoria de Tempo. Un solo candado: escribe sólo el motor, cada minuto; leen todos.
 type Memory struct {
@@ -75,7 +79,7 @@ type MonthCount struct {
 func newMemory(zone *time.Location, now time.Time) *Memory {
 	m := &Memory{zone: zone, requests: map[int64]*Request{}, lenders: map[int64]string{}, allieds: map[int64]string{},
 		soldLenders: map[int64]bool{}, soldAllieds: map[int64]bool{}}
-	m.windowStart = startOfDay(now.In(zone)).AddDate(0, 0, -1)
+	m.windowStart = startOfDay(now.In(zone)).AddDate(0, 0, -WindowDays)
 	return m
 }
 
@@ -235,7 +239,7 @@ func (m *Memory) saleEvents(r *Request, replay bool) []Event {
 
 // prune corre la ventana al cambiar el día y suelta lo que quedó afuera.
 func (m *Memory) prune(now time.Time) {
-	ws := startOfDay(now.In(m.zone)).AddDate(0, 0, -1)
+	ws := startOfDay(now.In(m.zone)).AddDate(0, 0, -WindowDays)
 	if !ws.After(m.windowStart) {
 		return
 	}
@@ -258,11 +262,17 @@ func (m *Memory) addEvent(e Event) Event {
 }
 
 // recentEvents: los últimos n (los más nuevos primero), opcionalmente de un tipo (prefijo: «first_sale» los dos).
-func (m *Memory) recentEvents(n int, kind string) []Event {
+func (m *Memory) recentEvents(n int, kind string) []Event { return m.eventsUpTo(n, kind, time.Time{}) }
+
+// eventsUpTo: lo mismo, pero sólo lo que pasó hasta `upTo` (la línea de tiempo); el cero es «hasta ahora».
+func (m *Memory) eventsUpTo(n int, kind string, upTo time.Time) []Event {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	out := []Event{}
 	for i := len(m.events) - 1; i >= 0 && len(out) < n; i-- {
+		if !upTo.IsZero() && m.events[i].At.After(upTo) {
+			continue
+		}
 		if kind == "" || strings.HasPrefix(m.events[i].Type, kind) {
 			out = append(out, m.events[i])
 		}

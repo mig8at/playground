@@ -22,7 +22,9 @@ type Metrics struct {
 	// ayer, el día entero (para dibujar detrás la curva completa, como la de una acción el día anterior).
 	Intraday Intraday `json:"intraday"`
 	// Index: 100 = lo que solían llevar a esta hora los mismos días de la semana de las últimas 4 semanas.
-	Index *DayIndex `json:"index,omitempty"` // para el ticker estilo Bloomberg: cada entidad y comercio, hoy contra ayer a esta hora
+	Index *DayIndex `json:"index,omitempty"`
+	// MonthPartial: el momento elegido en la línea de tiempo es de otro mes, y lo del mes no se pudo llevar a ese momento.
+	MonthPartial bool `json:"monthPartial,omitempty"` // para el ticker estilo Bloomberg: cada entidad y comercio, hoy contra ayer a esta hora
 }
 
 // Intraday: la curva del día, hoy y ayer.
@@ -128,7 +130,34 @@ func (m *Memory) metrics(now time.Time) Metrics {
 	m.mu.RUnlock()
 	out := m.metricsOf(now)
 	out.Index = dayIndex(pace, out.Intraday.Today, now.In(m.zone))
+	m.monthAsOf(&out, now)
 	return out
+}
+
+// monthAsOf: lo del mes lo trae su fuente tal como está AHORA. Para un momento del pasado (la línea de tiempo) se le
+// resta lo que entró y se vendió después de ese momento, que está en la memoria. Si el momento es de otro mes, no se
+// puede: queda marcado.
+func (m *Memory) monthAsOf(out *Metrics, at time.Time) {
+	real := time.Now().In(m.zone)
+	at = at.In(m.zone)
+	if !at.Before(real.Add(-time.Minute)) {
+		return
+	}
+	if at.Year() != real.Year() || at.Month() != real.Month() {
+		out.MonthPartial = true
+		return
+	}
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	for _, r := range m.requests {
+		if r.CreatedAt.After(at) && !r.CreatedAt.After(real) {
+			out.Values["requests_month"]--
+		}
+		if r.DisbursedAt != nil && r.DisbursedAt.After(at) && !r.DisbursedAt.After(real) {
+			out.Values["sales_month"]--
+			out.Values["sales_amount_month"] -= r.Amount
+		}
+	}
 }
 
 func (m *Memory) metricsOf(now time.Time) Metrics {

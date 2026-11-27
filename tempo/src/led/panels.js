@@ -17,6 +17,10 @@ export const TIERS = [
 // la hora en que pasó en la base. Así los sapitos llegan espaciados como llegaron las personas, no de a montones.
 const DELAY = 120e3
 const at = (e) => new Date(e.at).getTime()
+// LA HORA DEL PANEL: la de ahora o, si se volvió atrás en la línea de tiempo, la del momento elegido. Todo panel que
+// mire el reloj lo mira acá, nunca con `new Date()` suelto.
+const nowOf = (data) => (data?.clock ? data.clock() : Date.now())
+const dateOf = (data) => new Date(nowOf(data))
 
 // La primera venta más reciente de ese tipo en la memoria (de hoy o de ayer).
 function latestFirst(data, type) {
@@ -41,7 +45,7 @@ function firstSale(b, t, data, type, what) {
   }
   const who = type === 'first_sale.lender' ? e.lender : e.merchant
   const f = fitName(b, who)
-  const today = new Date(e.at).toDateString() === new Date().toDateString()
+  const today = new Date(e.at).toDateString() === dateOf(data).toDateString()
   firstOf(b, t, { icon: 'medal', what: 'PRIMERA VENTA', name: f.name, foot: `${today ? 'HOY' : 'AYER'} A LAS ${hhmm(at(e))}` })
 }
 
@@ -74,7 +78,7 @@ function noGoal(b, t, title) {
   text(b, msg, cx(b, msg, 2), 26, 2, mul(C.bLav, ease(t / 0.8)))
 }
 const pctDelta = (now, before) => (before ? `${now >= before ? '+' : ''}${Math.round((100 * (now - before)) / before)}%` : '')
-const thisMonth = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` }
+const thisMonth = (data) => { const d = dateOf(data); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` }
 
 // EL ESTILO BLOOMBERG, MEJORADO (Miguel, 2026-11-27: «Bloomberg tenía colores escasos y menos densidad; con estos
 // paneles aprovechemos mejor el espacio y los colores»). Se quedan las IDEAS de un terminal (la cinta, el monitor, los
@@ -140,7 +144,7 @@ function tickerLane(b, t, items, { y, speed, tag, tagStyle }) {
 
 // EL MONITOR: cinco filas con puesto, nombre, barra de volumen (hoy, con la marca de ayer), cifra, pastilla y la curva
 // de las ventas de hoy por hora.
-function marketTable(b, t, rows, kind) {
+function marketTable(b, t, rows, kind, now = new Date()) {
   rect(b, 0, 0, b.w, 10, STRIP)
   let x = 3
   for (const [k, label] of [['lender', 'ENTIDADES'], ['merchant', 'COMERCIOS']]) {
@@ -152,7 +156,7 @@ function marketTable(b, t, rows, kind) {
   const COL = { bar: 150, barW: 80, n: 262, d: 268, spark: 312 }
   text(b, 'HOY POR HORA', COL.spark, 2, 1, mul(C.bLav, 0.8))
   if (!rows.length) { const msg = 'SIN VENTAS TODAVIA'; text(b, msg, cx(b, msg, 1), 32, 1, C.gray); return }
-  const top = Math.max(1, ...rows.slice(0, 5).map((r) => Math.max(r.today, r.yesterday))), hourNow = new Date().getHours()
+  const top = Math.max(1, ...rows.slice(0, 5).map((r) => Math.max(r.today, r.yesterday))), hourNow = now.getHours()
   rows.slice(0, 5).forEach((r, i) => {
     const y = 12 + i * 10, a = ease((t - i * 0.1) / 0.35)
     if (a <= 0) return
@@ -247,7 +251,7 @@ export const PANELS = [
     desc: 'Dos cintas que corren, como las de la bolsa: arriba las entidades y abajo los comercios, cada uno con sus ventas de hoy y una pastilla con la variación contra ayer a esta misma hora (verde sube, rojo baja, violeta «nuevo»). Abajo, el total del día. Sale de la memoria de Tempo.',
     draw(b, t, data) {
       const m = data?.metrics || {}, v = m.values || {}, tk = m.tickers || []
-      const now = new Date(), hm = String(now.getHours()).padStart(2, '0') + (now.getSeconds() % 2 ? ':' : ' ') + String(now.getMinutes()).padStart(2, '0')
+      const now = dateOf(data), hm = String(now.getHours()).padStart(2, '0') + (now.getSeconds() % 2 ? ':' : ' ') + String(now.getMinutes()).padStart(2, '0')
       strip(b, 'VENTAS EN VIVO', hm, WHITE)
       tickerLane(b, t, tk.filter((x) => x.kind === 'lender'), { y: 13, speed: 34, tag: 'ENT', tagStyle: { bg: C.bP, fg: WHITE } })
       tickerLane(b, t + 7, tk.filter((x) => x.kind === 'merchant'), { y: 34, speed: 26, tag: 'COM', tagStyle: { bg: C.bG, fg: [6, 30, 20] } })
@@ -266,7 +270,7 @@ export const PANELS = [
     draw(b, t, data) {
       const tk = data?.metrics?.tickers || [], lap = Math.floor(t / 10), local = t - lap * 10
       const kind = lap % 2 ? 'merchant' : 'lender'
-      marketTable(b, local, tk.filter((x) => x.kind === kind), kind)
+      marketTable(b, local, tk.filter((x) => x.kind === kind), kind, dateOf(data))
     },
   },
   {
@@ -327,7 +331,7 @@ export const PANELS = [
       const ix = data?.metrics?.index
       const DAYS = ['DOMINGOS', 'LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'SABADOS']
       const n = ix?.days?.length || 0
-      strip(b, 'INDICE DEL DIA', n ? `100 = ULT. ${n} ${DAYS[new Date().getDay()]} A ESTA HORA` : '100 = LO NORMAL')
+      strip(b, 'INDICE DEL DIA', n ? `100 = ULT. ${n} ${DAYS[dateOf(data).getDay()]} A ESTA HORA` : '100 = LO NORMAL')
       if (!ix) { const msg = 'CARGANDO'; text(b, msg, cx(b, msg, 2), 30, 2, C.bLav); return }
       if (ix.value < 0) { const msg = 'TODAVIA SIN BASE'; text(b, msg, cx(b, msg, 2), 30, 2, C.bLav); return }
       const dec = (x) => x.toLocaleString('es-CO', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
@@ -362,7 +366,7 @@ export const PANELS = [
     id: 'funnel', label: 'Solicitudes en vivo', tier: 1,
     desc: 'Cada sapito es una solicitud que entró de verdad, dos minutos después (como un stream con buffer). Salta a «Entidad» si ya eligió una; el que no, se cae. Las ventas aparecen en «Entidad» y saltan a «Venta». Las cifras son las del día.',
     draw(b, t, data) {
-      const m = data?.metrics?.values || {}, now = Date.now()
+      const m = data?.metrics?.values || {}, now = nowOf(data)
       const S = [64, 192, 320], ty = 34, rxp = 10, ry = 3, floor = 61, hop = 7
       const L = ['ENTRAN', 'ENTIDAD', 'VENTA'], counts = [m.requests_today || 0, m.requests_lender_today || 0, m.sales_today || 0]
       const glow = [0, 0, 0], frogs = []
@@ -470,7 +474,7 @@ export const PANELS = [
     id: 'disbursed', label: 'Desembolsos y meta', tier: 1, goal: true,
     desc: 'Los créditos desembolsados en el mes contra la meta de ventas del mes, que se carga a mano en Tempo.',
     draw(b, t, data) {
-      const goal = data?.goal?.sales, title = `DESEMBOLSOS · ${MON()}`
+      const goal = data?.goal?.sales, title = `DESEMBOLSOS · ${MON(dateOf(data))}`
       if (!goal) return noGoal(b, t, title)
       const real = data?.metrics?.values?.sales_month || 0, v = real * ease(t / 1.8), pct = `${Math.round((100 * v) / goal)}%`
       head(b, title, C.hNeg, `META ${fmt(goal)}`, C.gray, t)
@@ -484,7 +488,7 @@ export const PANELS = [
     id: 'idle', label: 'Hora y clima', tier: 1,
     desc: 'Cuando no hay nada más que mostrar: la hora y el clima de Bogotá (Open-Meteo, cada 30 minutos).',
     draw(b, t, data) {
-      const now = new Date(), w = data?.board?.weather
+      const now = dateOf(data), w = data?.board?.weather
       const hm = String(now.getHours()).padStart(2, '0') + (now.getSeconds() % 2 ? ':' : ' ') + String(now.getMinutes()).padStart(2, '0')
       const wt = w ? `${Math.round(w.temp)}° ${w.text}` : ''
       const k = 4, gw = tw(hm, k) + (w ? 12 + 24 + 8 + tw(wt, 1) : 0), x = Math.floor((b.w - gw) / 2), cy = 18
@@ -522,7 +526,7 @@ export const PANELS = [
     id: 'record', label: 'Récord', tier: 2,
     desc: 'El mes cerrado con más solicitudes de la historia. Si es el mes pasado, se celebra como récord; si no, dice cuál fue. Un récord se mide sobre un período cerrado, para que valga todo el día.',
     draw(b, t, data) {
-      const closed = (data?.board?.months || []).filter((m) => m.month < thisMonth())
+      const closed = (data?.board?.months || []).filter((m) => m.month < thisMonth(data))
       if (!closed.length) { const msg = 'CARGANDO'; text(b, msg, cx(b, msg, 2), 28, 2, C.bLav); return }
       const best = closed.reduce((a, m) => (m.requests > a.requests ? m : a))
       const isNew = best.month === closed[closed.length - 1].month
@@ -548,7 +552,7 @@ export const PANELS = [
       if (!goal) return noGoal(b, t, 'META DEL MES')
       const real = data?.metrics?.values?.sales_month || 0
       if (real < goal) {
-        head(b, `META DEL MES · ${MON()}`, C.hNeg, `${fmt(real)} / ${fmt(goal)}`, C.gray, t)
+        head(b, `META DEL MES · ${MON(dateOf(data))}`, C.hNeg, `${fmt(real)} / ${fmt(goal)}`, C.gray, t)
         const msg = `FALTAN ${fmt((goal - real) * ease(t / 1.2))}`
         text(b, msg, cx(b, msg, 3), 20, 3, C.white)
         bar(b, 2, 50, b.w - 4, 6, real / goal, C.bG, t)
@@ -565,9 +569,9 @@ export const PANELS = [
     id: 'projection', label: 'Proyección del cierre', tier: 2, goal: true,
     desc: 'El monto desembolsado del mes contra la meta de monto, y en qué porcentaje cerraríamos a este ritmo. La raya blanca marca dónde deberíamos ir hoy.',
     draw(b, t, data) {
-      const meta = data?.goal?.amount, title = `META · ${MON()}`
+      const meta = data?.goal?.amount, title = `META · ${MON(dateOf(data))}`
       if (!meta) return noGoal(b, t, title)
-      const now = new Date(), days = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()
+      const now = dateOf(data), days = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()
       const hoy = (now.getDate() - 1 + (now.getHours() * 60 + now.getMinutes()) / 1440) / days
       const amount = data?.metrics?.values?.sales_amount_month || 0, van = amount * ease(t / 1.6)
       const proy = hoy > 0 ? amount / hoy / meta : 0
@@ -594,7 +598,7 @@ export const PANELS = [
       const step = Math.max(2, Math.floor((b.w - 8) / n)), bw = Math.max(1, step - 1), x0 = (b.w - (n * step - 1)) >> 1
       const top = 2, bottom = 53, hmax = bottom - top + 1
       // crecimiento por año
-      const cur = thisMonth(), year = +cur.slice(0, 4), mm = cur.slice(5)
+      const cur = thisMonth(data), year = +cur.slice(0, 4), mm = cur.slice(5)
       const sum = (y, upTo) => ms.filter((m) => m.month.startsWith(`${y}-`) && (!upTo || m.month.slice(5) < upTo)).reduce((a, m) => a + m.sales, 0)
       const pct = (a, z) => (z ? `${Math.round((100 * (a - z)) / z)}%` : null)
       const YEARS = [...new Set(ms.map((m) => +m.month.slice(0, 4)))].map((y) => {

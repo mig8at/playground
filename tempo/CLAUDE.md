@@ -23,7 +23,7 @@ Dani en el playground compartido; Tempo es donde se prueba la idea.
 | Lo del mes | 10 min | solicitudes y ventas del mes (no caben en la ventana) |
 | Solicitudes y ventas | 1 min | lo nuevo desde la última hora vista, con 3 min de solape (deduplicado por id) |
 
-- **La ventana** son las solicitudes desde las 00:00 de ayer (Bogotá): ~2.500 filas. Al cambiar el día se corre sola.
+- **La ventana** son las solicitudes de los últimos 8 días desde las 00:00 (Bogotá): ~11.000 filas (antes, desde ayer: ~2.500). Al cambiar el día se corre sola.
 - **Los eventos** (`server/memory.go`): `request.created`, `sale` (cuando aparece su `disbursed_at`, una sola vez),
   `first_sale.lender`, `first_sale.merchant` y `rule.fired`. Cada uno con la hora de la base, no la de la consulta.
   Los de la primera carga salen marcados `replay`: se listan, no avisan.
@@ -90,6 +90,22 @@ de a uno. ● es un panel hecho con datos reales; ○, uno por hacer, que dice q
     millones). Se guarda en `tempo/.data/goals.json`, una por mes. Sin meta, el panel dice «SIN META CARGADA».
   - **Hora y clima**: el clima de Bogotá sale de Open-Meteo (gratis, sin llave; sólo se le manda la ubicación), cada
     30 min.
+
+## La línea de tiempo: volver atrás en los paneles (2026-11-27)
+
+Pedido de Miguel: «como en los directos de YouTube». Debajo del tablero hay una barra que va de hace 7 días hasta ahora.
+- **Al final está EN VIVO** (punto rojo). Arrastrada hacia atrás, la interfaz pide `GET /api/state?at=<ms>` y todos los
+  paneles se dibujan con el estado y la HORA de ese momento: un panel mira el reloj con `nowOf(data)` /
+  `dateOf(data)` (`src/led/panels.js`), nunca con `new Date()` suelto.
+- **Play** avanza el tiempo (tiempo real, 1 min/s, 10 min/s o 1 h/s) y, al llegar al final, vuelve al vivo. En vivo,
+  play arranca una hora atrás. ±10 min salta.
+- **La memoria guarda 8 días** (`WindowDays`, ~11.000 solicitudes): se vuelve atrás 7, y el octavo es el «ayer» del
+  primero. `maxEvents` subió a 30.000.
+- **Qué viaja en el tiempo**: todo lo que sale de la memoria (cifras del día, tickers, movers, intradía, índice,
+  eventos y primeras ventas, hasta ese momento). **Lo del mes** viene de su fuente tal como está ahora: se le resta lo
+  que entró y se vendió después del momento elegido; si el momento es del mes anterior, no se puede y el estado lo marca
+  (`metrics.monthPartial`). Los tops del año, la historia mes a mes y el clima no viajan: muestran lo de ahora.
+- Medido: hace 3 días a las 09:14 daba 1 venta (10 el día anterior a esa hora) y el mes en 4.013; en vivo, 4.679.
 
 ## Papel: el motor de render de papel en capas (`#/paper`)
 

@@ -35,7 +35,75 @@ async function saveGoal() {
     goalNote.value = 'Guardada.'; await load()
   } catch (e) { goalNote.value = e.message }
 }
-const boardData = computed(() => (data.value ? { ...data.value, events: events.value } : null))
+// ── LA LÍNEA DE TIEMPO (Miguel, 2026-11-27: «como en los directos de YouTube») ──
+// La barra va del primer día que se puede ver (la memoria guarda 8; se vuelve atrás 7) hasta ahora. Al final está EN
+// VIVO; arrastrada hacia atrás, el servidor devuelve el estado de ese momento (`/api/state?at=`) y todos los paneles se
+// dibujan con esa hora. Play avanza el tiempo a la velocidad elegida y, si llega al final, vuelve al vivo.
+const live = ref(true)
+const asOf = ref(Date.now())     // el momento que se muestra cuando no es el vivo (ms)
+const playing = ref(false)
+const SPEEDS = [1, 60, 600, 3600]
+const speed = ref(60)
+const past = ref(null)           // el estado de ese momento
+const tlFrom = computed(() => (data.value?.from ? new Date(data.value.from).getTime() : nowTick.value - 86400e3))
+const tlNow = computed(() => nowTick.value)
+const tlPos = computed(() => (live.value ? tlNow.value : asOf.value))
+const tlDays = computed(() => {
+  const out = [], d = new Date(tlFrom.value)
+  d.setHours(0, 0, 0, 0)
+  for (d.setDate(d.getDate() + (d.getTime() < tlFrom.value ? 1 : 0)); d.getTime() <= tlNow.value; d.setDate(d.getDate() + 1)) {
+    out.push({ at: d.getTime(), label: d.toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric' }) })
+  }
+  return out
+})
+const tlPct = (ms) => `${(100 * (ms - tlFrom.value)) / Math.max(1, tlNow.value - tlFrom.value)}%`
+const tlLabel = computed(() => new Date(tlPos.value).toLocaleString('es-CO', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false }))
+const behind = computed(() => {
+  const m = Math.round((tlNow.value - tlPos.value) / 60e3)
+  if (live.value || m < 1) return ''
+  return m < 60 ? `−${m} min` : m < 1440 ? `−${Math.floor(m / 60)} h ${m % 60} min` : `−${Math.floor(m / 1440)} d ${Math.floor((m % 1440) / 60)} h`
+})
+let pastBusy = false, pastAgain = false
+async function loadPast() {
+  if (live.value) return
+  if (pastBusy) { pastAgain = true; return }
+  pastBusy = true
+  try { past.value = await api(`/api/state?n=300&at=${Math.round(asOf.value)}`) } catch { /* el próximo intento lo vuelve a pedir */ }
+  pastBusy = false
+  if (pastAgain) { pastAgain = false; loadPast() }
+}
+function goLive() { live.value = true; playing.value = false; past.value = null }
+function seek(ms) {
+  if (ms >= tlNow.value - 60e3) { if (!playing.value) goLive(); else { live.value = true; past.value = null; playing.value = false } return }
+  live.value = false
+  asOf.value = Math.max(tlFrom.value, ms)
+  loadPast()
+}
+function onScrub(ev) { seek(Number(ev.target.value)) }
+function togglePlay() {
+  if (live.value) { seek(tlNow.value - 3600e3); playing.value = true; return }   // en vivo, play arranca una hora atrás
+  playing.value = !playing.value
+}
+function jump(min) { seek(tlPos.value + min * 60e3) }
+let playTimer = null, lastStep = 0, lastFetch = 0
+watch(playing, (on) => {
+  clearInterval(playTimer)
+  if (!on) return
+  lastStep = performance.now()
+  playTimer = setInterval(() => {
+    const t = performance.now(), dt = t - lastStep
+    lastStep = t
+    const next = asOf.value + dt * speed.value
+    if (next >= Date.now() - 60e3) { goLive(); return }
+    asOf.value = next
+    // a 1× alcanza con pedir cada 5 s; más rápido, cada medio segundo (sin pisarse)
+    if (t - lastFetch > (speed.value === 1 ? 5000 : 500)) { lastFetch = t; loadPast() }
+  }, 100)
+})
+const boardData = computed(() => {
+  if (!live.value && past.value) return { ...past.value, clock: () => asOf.value }
+  return data.value ? { ...data.value, events: events.value } : null
+})
 const memOpen = ref(readSize('tempo.mem-open', 0) === 1)
 function toggleMem() { memOpen.value = !memOpen.value; saveSize('tempo.mem-open', memOpen.value ? 1 : 0) }
 
@@ -221,7 +289,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('resize', onWindowResize)
   window.removeEventListener('hashchange', readRoute)
   document.removeEventListener('visibilitychange', onVisibility)
-  clearInterval(timer); clearInterval(tick)
+  clearInterval(timer); clearInterval(tick); clearInterval(playTimer)
   stream?.close()
   themeBinding?.destroy?.()
 })
@@ -274,6 +342,27 @@ onBeforeUnmount(() => {
       <div v-else-if="view === 'paper'" class="region-body"><PaperView /></div>
       <div v-else-if="view === 'panels'" class="region-body panel-view">
         <LedBoard :panel="panel" :data="boardData" />
+        <div class="timeline" :class="{ 'is-live': live }">
+          <div class="tl-controls">
+            <button type="button" class="btn btn-ghost btn-xs" title="10 minutos atrás" @click="jump(-10)">−10 min</button>
+            <button type="button" class="btn btn-sm tl-play" :aria-pressed="playing" :title="playing ? 'Pausar' : 'Reproducir'" @click="togglePlay">{{ playing ? '❚❚' : '▶' }}</button>
+            <button type="button" class="btn btn-ghost btn-xs" title="10 minutos adelante" :disabled="live" @click="jump(10)">+10 min</button>
+            <label class="tl-speed">Velocidad
+              <select v-model.number="speed" class="input input-sm">
+                <option v-for="x in SPEEDS" :key="x" :value="x">{{ x === 1 ? 'tiempo real' : x === 60 ? '1 min / s' : x === 600 ? '10 min / s' : '1 h / s' }}</option>
+              </select>
+            </label>
+            <span class="tl-when">{{ tlLabel }} <span v-if="behind" class="tl-behind">{{ behind }}</span></span>
+            <button type="button" class="tl-live" :disabled="live" :title="live ? 'Estás viendo lo de ahora' : 'Volver al vivo'" @click="goLive"><span class="tl-dot"></span>EN VIVO</button>
+          </div>
+          <div class="tl-track">
+            <input class="tl-range" type="range" :min="tlFrom" :max="tlNow" step="60000" :value="tlPos" aria-label="Momento que se muestra" @input="onScrub" />
+            <div class="tl-days" aria-hidden="true">
+              <span v-for="d in tlDays" :key="d.at" class="tl-day" :style="{ left: tlPct(d.at) }">{{ d.label }}</span>
+            </div>
+          </div>
+          <p v-if="!live && past?.metrics?.monthPartial" class="hint">Ese momento es del mes pasado: las cifras del mes muestran el mes en curso.</p>
+        </div>
         <div class="panel-info">
           <h2>{{ panel.label }} <span class="badge badge-xs" :class="panel.draw ? 'badge-secondary' : 'badge-outline'">{{ panel.draw ? 'con datos reales' : 'por hacer' }}</span></h2>
           <p v-if="panel.draw">{{ panel.desc }}</p>
