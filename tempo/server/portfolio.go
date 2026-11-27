@@ -111,9 +111,29 @@ type Subsidy struct {
 const notTestRequest = "JOIN user_requests ur ON ur.id = h.user_request_id AND COALESCE(ur.is_test, 0) = 0"
 
 func loadPortfolio(a *app, now time.Time) (int, error) {
+	out, n, err := computePortfolio(a, now, true)
+	if err != nil {
+		return n, err
+	}
+	a.mem.setBoard(func(b *Board) { b.Portfolio = &out })
+	return n, nil
+}
+
+// computePortfolio arma la cartera tal como estaba en `now`. Con `live`, la foto es la de las filas vigentes; para un
+// momento del pasado (la línea de tiempo) no se puede, porque la fila vigente es la de ahora: la foto es la causación de
+// ese día (la de la noche anterior si el momento es antes de las 00:40), y todo lo demás se corta en ese momento.
+func computePortfolio(a *app, now time.Time, live bool) (Portfolio, int, error) {
 	now = now.In(a.zone)
 	today := startOfDay(now)
 	out := Portfolio{At: now}
+	snap := "h.status = 1" // de qué filas sale la foto: las vigentes o, en el pasado, la causación de ese día
+	if !live {
+		d := today
+		if now.Before(today.Add(40 * time.Minute)) {
+			d = today.AddDate(0, 0, -1)
+		}
+		snap = fmt.Sprintf("h.movement_type IS NULL AND h.created_at >= '%s' AND h.created_at < '%s'", sqlTime(d.Add(20*time.Minute)), sqlTime(d.Add(6*time.Hour)))
+	}
 	n := 0
 	read := func(q string, each func(r map[string]any)) error {
 		rows, err := a.rows(q)
@@ -138,7 +158,7 @@ func loadPortfolio(a *app, now time.Time) (int, error) {
 	if err := read(fmt.Sprintf(`SELECT h.creditop_x_requests_status_id AS st,
 		CASE WHEN h.days_past_due <= 30 THEN '1-30' WHEN h.days_past_due <= 60 THEN '31-60' WHEN h.days_past_due <= 90 THEN '61-90'
 		WHEN h.days_past_due <= 180 THEN '91-180' ELSE '+180' END AS band, COUNT(*) AS n, SUM(h.total_payment_amount) AS bal
-		FROM creditop_x_requests_history h %s WHERE h.status = 1 GROUP BY st, band`, notTestRequest),
+		FROM creditop_x_requests_history h %s WHERE %s GROUP BY st, band`, notTestRequest, snap),
 		func(r map[string]any) {
 			c, bal := num(r["n"]), toFloat(r["bal"])
 			out.Today.Credits += c
@@ -156,7 +176,7 @@ func loadPortfolio(a *app, now time.Time) (int, error) {
 				}
 			}
 		}); err != nil {
-		return n, err
+		return out, n, err
 	}
 	out.Today.Day = day(today)
 	for _, l := range order {
@@ -197,10 +217,13 @@ func loadPortfolio(a *app, now time.Time) (int, error) {
 			l, _ := parseTime(r["last"], a.zone)
 			nights[d] = Night{Day: d, Rows: num(r["n"]), First: f, Last: l}
 		}); err != nil {
-		return n, err
+		return out, n, err
 	}
 	for _, d := range []time.Time{today, today.AddDate(0, 0, -1)} {
 		nt, ok := nights[day(d)]
+		if ok && nt.First.After(now) { // en la línea de tiempo, antes de que esa noche corriera
+			ok = false
+		}
 		if !ok {
 			nt = Night{Day: day(d)}
 		}
@@ -218,13 +241,13 @@ func loadPortfolio(a *app, now time.Time) (int, error) {
 	// 3. lo que vence: los dos próximos días con cuotas (los pagos caen en días fijos: 5, 16 y 28 en mensual; 11 y fin
 	//    de mes en quincenal), y del último día que venció, cuántos amanecieron al día siguiente sin mora (pagaron a tiempo)
 	if err := read(fmt.Sprintf(`SELECT DATE_FORMAT(h.next_payment_date, '%%Y-%%m-%%d') AS d, COUNT(*) AS n, SUM(h.next_payment_amount) AS amt
-		FROM creditop_x_requests_history h %s WHERE h.status = 1 AND h.next_payment_amount > 0
-		AND h.next_payment_date >= '%s' AND h.next_payment_date < '%s' GROUP BY d ORDER BY d LIMIT 2`, notTestRequest, sqlTime(today), sqlTime(today.AddDate(0, 0, 12))),
+		FROM creditop_x_requests_history h %s WHERE %s AND h.next_payment_amount > 0
+		AND h.next_payment_date >= '%s' AND h.next_payment_date < '%s' GROUP BY d ORDER BY d LIMIT 2`, notTestRequest, snap, sqlTime(today), sqlTime(today.AddDate(0, 0, 12))),
 		func(r map[string]any) {
 			d, _ := r["d"].(string)
 			out.Due.Next = append(out.Due.Next, DueDay{Day: d, Credits: num(r["n"]), Amount: toFloat(r["amt"])})
 		}); err != nil {
-		return n, err
+		return out, n, err
 	}
 	var last *DueDay
 	if err := read(fmt.Sprintf(`SELECT DATE_FORMAT(h.created_at, '%%Y-%%m-%%d') AS d, COUNT(*) AS n, SUM(h.next_payment_amount) AS amt
@@ -235,7 +258,7 @@ func loadPortfolio(a *app, now time.Time) (int, error) {
 			d, _ := r["d"].(string)
 			last = &DueDay{Day: d, Credits: num(r["n"]), Amount: toFloat(r["amt"])}
 		}); err != nil {
-		return n, err
+		return out, n, err
 	}
 	if last != nil {
 		d, _ := time.ParseInLocation("2006-01-02", last.Day, a.zone)
@@ -245,7 +268,7 @@ func loadPortfolio(a *app, now time.Time) (int, error) {
 			WHERE h.movement_type IS NULL AND h.created_at >= '%s' AND h.created_at < '%s' AND h.next_payment_amount > 0 AND DATE(h.next_payment_date) = DATE(h.created_at)`,
 			notTestRequest, sqlTime(nx.Add(20*time.Minute)), sqlTime(nx.Add(6*time.Hour)), sqlTime(d.Add(20*time.Minute)), sqlTime(d.Add(6*time.Hour))),
 			func(r map[string]any) { last.Paid = num(r["paid"]) }); err != nil {
-			return n, err
+			return out, n, err
 		}
 		out.Due.Last = last
 	}
@@ -256,12 +279,12 @@ func loadPortfolio(a *app, now time.Time) (int, error) {
 		COUNT(DISTINCT CASE WHEN h.created_at < '%[2]s' THEN h.user_request_id END) AS prev,
 		COUNT(DISTINCT CASE WHEN h.created_at >= '%[3]s' THEN h.user_request_id END) AS today, MAX(h.created_at) AS last
 		FROM creditop_x_requests_history h %[4]s WHERE h.creditop_x_requests_status_id = 3 AND h.created_at >= '%[5]s'
-		AND (h.created_at >= '%[1]s' OR h.created_at < '%[2]s')`, sqlTime(first), sqlTime(prevCut), sqlTime(today), notTestRequest, sqlTime(prevFirst)),
+		AND (h.created_at >= '%[1]s' OR h.created_at < '%[2]s') AND h.created_at <= '%[6]s'`, sqlTime(first), sqlTime(prevCut), sqlTime(today), notTestRequest, sqlTime(prevFirst), sqlTime(now)),
 		func(r map[string]any) {
 			out.PaidOff = PaidOff{Month: num(r["cur"]), PrevMonth: num(r["prev"]), Today: num(r["today"])}
 			out.PaidOff.Last, _ = parseTime(r["last"], a.zone)
 		}); err != nil {
-		return n, err
+		return out, n, err
 	}
 
 	// 5. el recaudo del mes contra el pasado al mismo momento
@@ -277,46 +300,45 @@ func loadPortfolio(a *app, now time.Time) (int, error) {
 				out.Collect.PrevMonth = toFloat(r["m"])
 			}
 		}); err != nil {
-		return n, err
+		return out, n, err
 	}
 
 	// 6. pagos cobrados por la pasarela que no se aplicaron (30 días)
 	if err := read(fmt.Sprintf(`SELECT COUNT(*) AS n, MIN(t.created_at) AS oldest FROM payment_gateway_transactions t
-		LEFT JOIN creditop_x_payment_register r ON r.payment_gateway_transaction_id = t.id
-		WHERE t.status_id = 22 AND r.id IS NULL AND t.created_at >= '%s' AND t.created_at < '%s'`, sqlTime(now.AddDate(0, 0, -30)), sqlTime(now.Add(-15*time.Minute))),
+		LEFT JOIN creditop_x_payment_register r ON r.payment_gateway_transaction_id = t.id AND r.created_at <= '%s'
+		WHERE t.status_id = 22 AND r.id IS NULL AND t.created_at >= '%s' AND t.created_at < '%s'`, sqlTime(now), sqlTime(now.AddDate(0, 0, -30)), sqlTime(now.Add(-15*time.Minute))),
 		func(r map[string]any) {
 			out.Unapplied.Count = num(r["n"])
 			out.Unapplied.Oldest, _ = parseTime(r["oldest"], a.zone)
 		}); err != nil {
-		return n, err
+		return out, n, err
 	}
 
 	// 7. vouchers de la última semana
 	w := sqlTime(now.AddDate(0, 0, -7))
-	if err := read(fmt.Sprintf(`SELECT COUNT(*) AS n, SUM(notified_at IS NULL) AS missed FROM request_vouchers WHERE created_at >= '%s' AND created_at < '%s'`, w, sqlTime(now.Add(-30*time.Minute))),
+	if err := read(fmt.Sprintf(`SELECT COUNT(*) AS n, SUM(notified_at IS NULL OR notified_at > '%s') AS missed FROM request_vouchers WHERE created_at >= '%s' AND created_at < '%s'`, sqlTime(now), w, sqlTime(now.Add(-30*time.Minute))),
 		func(r map[string]any) {
 			out.Vouchers.Purchases, out.Vouchers.PurchasesMissed = num(r["n"]), num(r["missed"])
 		}); err != nil {
-		return n, err
+		return out, n, err
 	}
 	if err := read(fmt.Sprintf(`SELECT COUNT(*) AS n, SUM(v.id IS NULL) AS missed FROM creditop_x_payment_register r
-		LEFT JOIN payment_vouchers v ON v.creditop_x_payment_register_id = r.id
-		WHERE r.status_id = 1 AND r.payment_type_id IN (2, 3, 4, 9) AND r.created_at >= '%s' AND r.created_at < '%s'`, w, sqlTime(now.Add(-30*time.Minute))),
+		LEFT JOIN payment_vouchers v ON v.creditop_x_payment_register_id = r.id AND v.created_at <= '%s'
+		WHERE r.status_id = 1 AND r.payment_type_id IN (2, 3, 4, 9) AND r.created_at >= '%s' AND r.created_at < '%s'`, sqlTime(now), w, sqlTime(now.Add(-30*time.Minute))),
 		func(r map[string]any) {
 			out.Vouchers.Payments, out.Vouchers.PaymentsMissed = num(r["n"]), num(r["missed"])
 		}); err != nil {
-		return n, err
+		return out, n, err
 	}
 
 	// 8. el subsidio de intereses del mes (pagos tipo 11) y cuántos programas hay
 	if err := read(fmt.Sprintf(`SELECT COUNT(*) AS n, COALESCE(SUM(paid_amount), 0) AS m, (SELECT COUNT(*) FROM creditop_x_credit_benefit_programs) AS programs
-		FROM creditop_x_payments WHERE payment_type_id = 11 AND created_at >= '%s'`, sqlTime(first)),
+		FROM creditop_x_payments WHERE payment_type_id = 11 AND created_at >= '%s' AND created_at <= '%s'`, sqlTime(first), sqlTime(now)),
 		func(r map[string]any) {
 			out.Subsidy = Subsidy{Amount: toFloat(r["m"]), Count: num(r["n"]), Programs: num(r["programs"])}
 		}); err != nil {
-		return n, err
+		return out, n, err
 	}
 	sort.Slice(out.Months, func(i, j int) bool { return out.Months[i].Day < out.Months[j].Day })
-	a.mem.setBoard(func(b *Board) { b.Portfolio = &out })
-	return n, nil
+	return out, n, nil
 }

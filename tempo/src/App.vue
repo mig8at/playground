@@ -93,16 +93,19 @@ const actPaths = computed(() => {
 })
 const playedW = computed(() => (1000 * (tlPos.value - tlFrom.value)) / Math.max(1, tlNow.value - tlFrom.value))
 
-let pastBusy = false, pastAgain = false
+let pastBusy = false, pastAgain = false, snapWait = 0
 async function loadPast() {
   if (live.value) return
   if (pastBusy) { pastAgain = true; return }
   pastBusy = true
   try { past.value = await api(`/api/state?n=300&at=${Math.round(asOf.value)}`) } catch { /* el próximo intento lo vuelve a pedir */ }
+  // la foto de atención y cartera de esa hora se arma en el servidor (~15 s): mientras no está, se vuelve a preguntar
+  clearTimeout(snapWait)
+  if (!live.value && past.value?.snapshot && !past.value.snapshot.ready) snapWait = setTimeout(loadPast, 3000)
   pastBusy = false
   if (pastAgain) { pastAgain = false; loadPast() }
 }
-function goLive() { live.value = true; playing.value = false; past.value = null }
+function goLive() { live.value = true; playing.value = false; past.value = null; clearTimeout(snapWait) }
 function seek(ms) {
   if (ms >= tlNow.value - 60e3) { if (!playing.value) goLive(); else { live.value = true; past.value = null; playing.value = false } return }
   live.value = false

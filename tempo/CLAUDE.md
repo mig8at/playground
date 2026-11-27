@@ -167,6 +167,23 @@ Pedido de Miguel: «como en los directos de YouTube». Debajo del tablero hay un
   comercios, Récord, Crecimiento por mes, Hora y clima, Marca, la carrera, un comercio en el tiempo, los de atención y la primera venta e-commerce) y los que están
   por hacer. Con ellos la barra queda
   apagada, con una nota, y si estaba en el pasado vuelve al vivo. Un panel nuevo cuya fuente no viaja lleva `live: true`.
+- **Los que salen de la base también viajan** (Miguel, ese día: «que la línea de tiempo también funcione en los de mes»;
+  `server/timeline.go`).
+  - **Qué paneles:** los de atención y los de cartera: los de 30 días, el mes, la semana, el trimestre, la cartera y la noche.
+  - **La foto por hora:** para un momento del pasado, el servidor repite sus consultas cortadas a esa hora
+    (`computeAttention` y `computePortfolio(…, live=false)`) y guarda una FOTO POR HORA en memoria. Muestra cómo estaba al
+    cerrar la hora; se pierde al reiniciar el servidor.
+  - **Cuánto tarda:** ~10 s la primera vez (atención y cartera en paralelo). Mientras tanto el panel dice «TRAYENDO ESA
+    HORA» y la interfaz vuelve a preguntar cada 3 s.
+  - **En qué orden:** primero la última hora pedida. De paso adelanta las dos siguientes, para el play. Al arrastrar,
+    sólo quedan en fila las últimas 9 pedidas.
+  - **La cartera de un momento pasado:** no puede salir de las filas vigentes, que son las de ahora. Sale de la
+    causación de ese día, o de la noche anterior si el momento es antes de las 00:40.
+  - **Lo que la base sólo guarda como está hoy:**
+    - qué comercios y entidades están activos y asignados;
+    - el estado de una solicitud (las aprobadas sin desembolsar);
+    - si una transacción de la pasarela fue aprobada.
+  - Medido: hace 3 días a las 10:00, 9.635 créditos y 2.803 en mora; el recaudo del mes iba en $1.244 M.
 - **La actividad de fondo** (Miguel, ese día: «como YouTube, donde más se vio»): detrás de la barra, dos áreas
   suavizadas con las solicitudes que entraron y las ventas de cada media hora (`GET /api/activity?step=30`, de la
   memoria; se pide cada 5 min). Lo ya recorrido va en color (rojo en vivo, el de la marca en el pasado) y lo que sigue en

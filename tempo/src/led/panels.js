@@ -238,7 +238,7 @@ function gauge(b, cx0, cy0, r, value, t) {
 
 // millones, como en el tablero: «$506 M»
 // La cartera: mientras la fuente no cargó, y un porcentaje con un decimal («16,1%»).
-const pfLoading = (b) => { const msg = 'CARGANDO'; text(b, msg, cx(b, msg, 2), 28, 2, C.bLav) }
+const pfLoading = (b, data) => { const msg = data?.live === false ? 'TRAYENDO ESA HORA' : 'CARGANDO'; text(b, msg, cx(b, msg, 2), 28, 2, C.bLav) }
 const pct1 = (x) => `${(100 * (x || 0)).toLocaleString('es-CO', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`
 const millions = (v) => `$${fmt(Math.round(v / 1e6))} M`
 
@@ -754,11 +754,11 @@ export const PANELS = [
     },
   },
   {
-    id: 'goal-light', label: 'Suben y bajan (Q)', tier: 2, live: true,
+    id: 'goal-light', label: 'Suben y bajan (Q)', tier: 2,
     desc: 'Un tablero de aeropuerto con los comercios que más suben y más bajan en ventas este trimestre, contra el mismo tramo del trimestre anterior (sólo los que tenían 10 o más ventas). Las letras giran hasta quedarse quietas; alterna las dos listas.',
     draw(b, t, data) {
       const q = data?.board?.attention?.quarter
-      if (!q) { const msg = 'CARGANDO'; text(b, msg, cx(b, msg, 2), 28, 2, C.bLav); return }
+      if (!q) return pfLoading(b, data)
       const pc = (m) => `${m.cur >= m.prev ? '+' : '-'}${Math.abs(Math.round((100 * (m.cur - m.prev)) / m.prev))}%`
       const clean = (s) => s.toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim()
       const PAGES = [
@@ -791,11 +791,11 @@ export const PANELS = [
     },
   },
   {
-    id: 'idle-merchants', label: 'Comercios sin uso', tier: 2, live: true,
+    id: 'idle-merchants', label: 'Comercios sin uso', tier: 2,
     desc: 'Los comercios activos que alguna vez usaron CreditOp y no tienen solicitudes en los últimos 30 días (una ventana que se corre: un mes calendario engaña a principio de mes), y cuántos de ellos sí tenían en los 30 anteriores. Sin comercios de prueba.',
     draw(b, t, data) {
       const im = data?.board?.attention?.idleMerchants
-      if (!im) { const msg = 'CARGANDO'; text(b, msg, cx(b, msg, 2), 28, 2, C.bLav); return }
+      if (!im) return pfLoading(b, data)
       const n = String(Math.round(im.idle * ease((t - 0.3) / 1.2))), k = 3
       text(b, 'COMERCIOS SIN USO · 30 DIAS', 2, 3, 1, C.gray)
       const y = 20, zx = 4, nx = 26
@@ -809,12 +809,12 @@ export const PANELS = [
     },
   },
   {
-    id: 'idle-lenders', label: 'Entidades sin uso', tier: 2, live: true,
+    id: 'idle-lenders', label: 'Entidades sin uso', tier: 2,
     desc: 'Las entidades activas, asignadas a comercios activos, que casi nadie usa: cuántas no tuvieron solicitudes en 30 días y las tres con más comercios asignados y 2 solicitudes o menos.',
     draw(b, t, data) {
       const il = data?.board?.attention?.idleLenders
       attnHead(b, 'unplug', 'ENTIDADES SIN USO · 30 DIAS', null, t)
-      if (!il) return
+      if (!il) return pfLoading(b, data)
       const tot = `${il.idle} DE ${il.total}`; text(b, tot, rx(b, tot, 1), 3, 1, mul(C.yellow, ease((t - 0.4) / 0.5)))
       il.rows.forEach(({ name, merchants: com, requests: sol }, i) => {
         const t0 = 0.3 + i * 0.25, off = Math.round((1 - ease((t - t0) / 0.45)) * b.w), y = [17, 33, 49][i]
@@ -827,12 +827,12 @@ export const PANELS = [
     },
   },
   {
-    id: 'low-conversion', label: 'Solicitudes sin venta', tier: 2, live: true,
+    id: 'low-conversion', label: 'Solicitudes sin venta', tier: 2,
     desc: 'Las entidades con 100 o más solicitudes en 30 días y la peor conversión a venta: de tantas solicitudes, tantas ventas, y a la derecha cuántas vendió en los 30 días anteriores (▼ si bajó, = si igual, ▲ si subió).',
     draw(b, t, data) {
       const rows = data?.board?.attention?.lowConversion
       attnHead(b, 'chartDown', 'SOLICITUDES → VENTAS · 30 DIAS', '30 DIAS ANT.', t)
-      if (!rows) return
+      if (!rows) return pfLoading(b, data)
       rows.forEach(({ name, requests: sol, sales: v, prevSales: before }, i) => {
         const t0 = 0.3 + i * 0.25, off = Math.round((1 - ease((t - t0) / 0.45)) * b.w), y = [17, 33, 49][i]
         if (off >= b.w) return
@@ -846,12 +846,12 @@ export const PANELS = [
     },
   },
   {
-    id: 'approved-idle', label: 'Aprobadas sin desembolsar', tier: 2, live: true,
+    id: 'approved-idle', label: 'Aprobadas sin desembolsar', tier: 2,
     desc: 'Plata que quedó sobre la mesa: créditos que la entidad aprobó y nunca se desembolsaron (estado «Aprobada no desembolsada»), de solicitudes de los últimos 30 días, con su monto pedido y las tres entidades con más.',
     draw(b, t, data) {
       const ap = data?.board?.attention?.approved
       attnHead(b, 'hourglass', 'APROBADAS SIN DESEMBOLSAR', '30 DIAS', t)
-      if (!ap) return
+      if (!ap) return pfLoading(b, data)
       const total = Math.round(ap.amount / 1e6), m = `$${fmt(Math.round(total * ease((t - 0.3) / 1.4)))} M`
       text(b, m, 2, 17, 3, C.yellow)
       text(b, `${fmt(ap.count)} CREDITOS`, 2, 46, 1, mul(C.gray, ease((t - 1.2) / 0.5)))
@@ -865,12 +865,12 @@ export const PANELS = [
     },
   },
   {
-    id: 'slowing-merchants', label: 'Comercios que frenan', tier: 2, live: true,
+    id: 'slowing-merchants', label: 'Comercios que frenan', tier: 2,
     desc: 'Los comercios que en los últimos 7 días venden menos que su promedio semanal de las 4 semanas anteriores (sólo los que venden 8 o más por semana): avisan antes de quedar «sin uso». A la derecha, las ventas de la semana contra su ritmo.',
     draw(b, t, data) {
       const rows = data?.board?.attention?.slowing
       attnHead(b, 'arrowDown', 'VIENEN FRENANDO', 'VS SU RITMO', t)
-      if (!rows) return
+      if (!rows) return pfLoading(b, data)
       if (!rows.length) { const msg = 'NINGUNO ESTA SEMANA'; text(b, msg, cx(b, msg, 1), 32, 1, C.bG); return }
       rows.forEach(({ name, week, avg }, i) => {
         const t0 = 0.3 + i * 0.25, off = Math.round((1 - ease((t - t0) / 0.45)) * b.w), y = [17, 33, 49][i]
@@ -884,10 +884,11 @@ export const PANELS = [
     },
   },
   {
-    id: 'first-ecommerce', label: 'Primera venta e-commerce', tier: 2, live: true,
+    id: 'first-ecommerce', label: 'Primera venta e-commerce', tier: 2,
     desc: 'La primera venta de un comercio por una plataforma de e-commerce (WooCommerce, VTEX y las que vengan), la más reciente, con la plataforma y el día. No cuenta las integraciones a la medida («Desarrollo propio») ni la tienda VTEX de pruebas de Creditop.',
     draw(b, t, data) {
       const e = data?.board?.attention?.ecommerce
+      if (!data?.board?.attention) return pfLoading(b, data)
       if (!e) { head(b, 'PRIMERA VENTA ECOMMERCE', C.hNeg, null, C.gray, t); const msg = 'TODAVIA NINGUNA'; text(b, msg, cx(b, msg, 2), 28, 2, C.bLav); return }
       const d = new Date(e.at), when = `${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)} ${d.getFullYear()}`
       firstOf(b, t, { icon: 'cart', what: 'PRIMERA VENTA ECOMMERCE', name: fitName(b, e.merchant).name, foot: `${e.platform.toUpperCase()} · ${when}` })
@@ -896,22 +897,22 @@ export const PANELS = [
 
   // ── 3 · cartera CreditopX ──
   {
-    id: 'paid-off', label: 'Crédito pagado', tier: 3, live: true,
+    id: 'paid-off', label: 'Crédito pagado', tier: 3,
     desc: 'Un crédito CreditopX llegó a paz y salvo: el final feliz de la cartera. Dice a qué hora fue el último y cuántos van en el mes, contra el mes pasado al mismo día. Sale de la fuente «La cartera CreditopX», cada 10 minutos.',
     draw(b, t, data) {
       const p = data?.board?.portfolio?.paidOff
-      if (!p) return pfLoading(b)
+      if (!p) return pfLoading(b, data)
       const last = p.last && new Date(p.last).getFullYear() > 2000 ? new Date(p.last) : null
       const when = last ? (last.toDateString() === dateOf(data).toDateString() ? `HOY A LAS ${hhmm(last.getTime())}` : `EL ${last.getDate()} ${MON(last)}`) : ''
       firstOf(b, t, { icon: 'check', what: 'UN CREDITO MAS EN PAZ Y SALVO', name: `${fmt(p.month)} EN ${MONTHS[dateOf(data).getMonth()]}`, foot: `${when}${p.prevMonth ? ` · ${pctDelta(p.month, p.prevMonth)} VS ${MON(new Date(dateOf(data).getFullYear(), dateOf(data).getMonth() - 1, 1))}` : ''}` })
     },
   },
   {
-    id: 'collections-month', label: 'Recaudo del mes', tier: 3, live: true,
+    id: 'collections-month', label: 'Recaudo del mes', tier: 3,
     desc: 'La plata que entró en cuotas CreditopX en el mes (el dinero recibido, sin la cuota inicial), contra el mes pasado al mismo día y hora, y aparte lo que pagaron clientes en mora (los pagos que cubrieron interés de mora).',
     draw(b, t, data) {
       const c = data?.board?.portfolio?.collections
-      if (!c) return pfLoading(b)
+      if (!c) return pfLoading(b, data)
       const mon = MON(dateOf(data)), d = c.prevMonth ? pctDelta(c.month, c.prevMonth) : ''
       head(b, `RECAUDO · ${mon}`, C.hNeg, d ? `${d} VS MES PASADO` : null, c.month >= c.prevMonth ? C.green : C.red, t)
       art(b, ICONS.bill, 2, 16 - Math.round(Math.abs(Math.sin(t * 3))), 2, BILL)
@@ -925,11 +926,11 @@ export const PANELS = [
     },
   },
   {
-    id: 'due-today', label: 'Vencen hoy', tier: 3, live: true,
+    id: 'due-today', label: 'Vencen hoy', tier: 3,
     desc: 'Las cuotas del próximo día de pago (hoy, si hoy vence algo: los pagos caen en días fijos, 5, 16 y 28 en mensual) con su monto, y del último día que venció, qué parte pagó a tiempo: la que al día siguiente no amaneció en mora.',
     draw(b, t, data) {
       const due = data?.board?.portfolio?.due
-      if (!due) return pfLoading(b)
+      if (!due) return pfLoading(b, data)
       const nx = due.next?.[0], now = dateOf(data)
       const dd = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d) }
       const label = (s) => { const d = dd(s), diff = Math.round((d - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5); return diff === 0 ? 'HOY' : diff === 1 ? 'MAÑANA' : `EL ${d.getDate()} ${MON(d)}` }
@@ -949,11 +950,11 @@ export const PANELS = [
     },
   },
   {
-    id: 'arrears-bands', label: 'Mora por días, hoy', tier: 3, live: true,
+    id: 'arrears-bands', label: 'Mora por días, hoy', tier: 3,
     desc: 'Los créditos CreditopX en mora hoy, por franjas de días como el reporte de riesgo del admin, y qué parte del saldo de la cartera tiene más de 30 días de mora. «+180» es la «castigada» del reporte: un rótulo, no un estado del crédito.',
     draw(b, t, data) {
       const p = data?.board?.portfolio
-      if (!p) return pfLoading(b)
+      if (!p) return pfLoading(b, data)
       attnHead(b, 'chartDown', `MORA POR DIAS · ${fmt(p.today.arrears)} CREDITOS`, null, t)
       const k = `+30 DIAS ${pct1(p.today.over30Balance / p.today.balance)}`, a0 = ease((t - 0.4) / 0.5)
       text(b, k, rx(b, k, 1), 3, 1, mul(C.red, a0))
@@ -967,18 +968,18 @@ export const PANELS = [
     },
   },
   {
-    id: 'arrears-by-cut', label: 'Clientes en mora, mes contra mes', tier: 3, live: true,
+    id: 'arrears-by-cut', label: 'Clientes en mora, mes contra mes', tier: 3,
     desc: 'Cuántos créditos estaban en mora el mismo día del mes pasado y cuántos hoy (la mora de la causación de cada noche). Se compara el mismo día del mes para no leer el vaivén de los días de pago. Abajo, la cartera vigente de los dos días: crece, así que el porcentaje dice más que el número.',
     draw(b, t, data) {
       const p = data?.board?.portfolio, a = p?.monthAgo
-      if (!p) return pfLoading(b)
+      if (!p) return pfLoading(b, data)
       if (!a) { head(b, 'CREDITOS EN MORA · MES A MES', C.hNeg, null, C.gray, t); const msg = 'SIN EL MES PASADO'; text(b, msg, cx(b, msg, 2), 28, 2, C.bLav); return }
       const now = dateOf(data), ago = new Date(now.getFullYear(), now.getMonth() - 1, now.getDate())
       const pa = a.arrears / a.credits, pn = p.today.arrears / p.today.credits, better = pn <= pa
       head(b, 'CREDITOS EN MORA · MISMO DIA DEL MES PASADO', C.hNeg, null, C.gray, t)
       text(b, `${ago.getDate()} ${MON(ago)}`, 2, 16, 1, C.gray); text(b, fmt(Math.round(a.arrears * ease((t - 0.2) / 0.8))), 2, 28, 3, C.white)
       text(b, '→', 104, 34, 2, mul(C.gray, ease((t - 0.8) / 0.4)))
-      text(b, 'HOY', 138, 16, 1, C.gray); text(b, fmt(Math.round(p.today.arrears * ease((t - 0.9) / 0.8))), 138, 28, 3, better ? C.green : C.red)
+      text(b, now.toDateString() === new Date().toDateString() ? 'HOY' : `${now.getDate()} ${MON(now)}`, 138, 16, 1, C.gray); text(b, fmt(Math.round(p.today.arrears * ease((t - 0.9) / 0.8))), 138, 28, 3, better ? C.green : C.red)
       const s = `${pct1(pa)} → ${pct1(pn)}`, fa = ease((t - 1.6) / 0.5)
       text(b, 'DE LA CARTERA', rx(b, 'DE LA CARTERA', 1), 16, 1, mul(C.gray, fa))
       text(b, s, rx(b, s, 1), 30, 1, mul(better ? C.green : C.red, fa))
@@ -987,11 +988,11 @@ export const PANELS = [
     },
   },
   {
-    id: 'portfolio-close', label: 'Cartera CreditopX al cierre', tier: 3, live: true,
+    id: 'portfolio-close', label: 'Cartera CreditopX al cierre', tier: 3,
     desc: 'Cuánta plata está prestada con CreditopX al cierre del mes pasado (la causación del día 1), qué parte del saldo tiene más de 30 días de mora y cómo viene ese indicador en los últimos meses.',
     draw(b, t, data) {
       const ms = data?.board?.portfolio?.months || []
-      if (!ms.length) return pfLoading(b)
+      if (!ms.length) return pfLoading(b, data)
       const c = ms[ms.length - 1], [y, m] = c.day.split('-').map(Number), closed = new Date(y, m - 2, 1)
       head(b, `CARTERA CREDITOPX · CIERRE ${MON(closed)}`, C.hNeg, `${fmt(c.credits)} CREDITOS`, C.gray, t)
       text(b, millions(c.balance * ease(t / 1.4)), 2, 14, 3, C.white)
@@ -1007,11 +1008,11 @@ export const PANELS = [
   { id: 'revenue', label: 'Ingresos del mes', tier: 3, need: 'Qué cuenta como ingreso (SaaS, comisión del agregador, comisión CreditopX) no está en la base: hay que acordarlo con finanzas, y de dónde sale cada parte.' },
   { id: 'revenue-parts', label: 'Revenue por componente', tier: 3, need: 'Lo mismo que «Ingresos del mes», partido por componente, más la meta del trimestre (que se cargaría a mano, como la del mes).' },
   {
-    id: 'unapplied-payments', label: 'Pagos sin aplicar', tier: 3, live: true,
+    id: 'unapplied-payments', label: 'Pagos sin aplicar', tier: 3,
     desc: 'Pagos que la pasarela (Wompi) ya aprobó y no tienen registro de pago: el cliente pagó y su crédito no lo sabe. Cuenta los de los últimos 30 días con más de 15 minutos, y dice desde cuándo está el más viejo.',
     draw(b, t, data) {
       const u = data?.board?.portfolio?.unapplied
-      if (!u) return pfLoading(b)
+      if (!u) return pfLoading(b, data)
       attnHead(b, 'hourglass', 'PAGOS SIN APLICAR · 30 DIAS', null, t)
       if (!u.count) { const msg = 'TODOS APLICADOS'; text(b, msg, cx(b, msg, 2), 26, 2, C.green); return }
       text(b, String(Math.round(u.count * ease((t - 0.3) / 0.8))), 2, 17, 3, C.yellow)
@@ -1022,11 +1023,11 @@ export const PANELS = [
     },
   },
   {
-    id: 'vouchers-missing', label: 'Vouchers que no llegaron', tier: 3, live: true,
+    id: 'vouchers-missing', label: 'Vouchers que no llegaron', tier: 3,
     desc: 'Los vouchers de la última semana que no le llegaron al cliente: de compra, los que se generaron y no se pudieron avisar; de pago, los pagos de cartera sin voucher. No se ven en ningún otro lado: la autorización y el pago siguen bien. (Los de compra que genera legacy-application no dejan rastro en la tabla, así que no entran.)',
     draw(b, t, data) {
       const v = data?.board?.portfolio?.vouchers
-      if (!v) return pfLoading(b)
+      if (!v) return pfLoading(b, data)
       attnHead(b, 'receipt', 'VOUCHERS SIN LLEGAR · 7 DIAS', null, t)
       ;[['DE COMPRA', v.purchasesMissed, v.purchases], ['DE PAGO', v.paymentsMissed, v.payments]].forEach(([n, m, of], i) => {
         const y = 20 + i * 20, off = Math.round((1 - ease((t - 0.3 - i * 0.25) / 0.45)) * b.w), s = `DE ${fmt(of)}`, ms = String(m)
@@ -1037,11 +1038,11 @@ export const PANELS = [
   },
   { id: 'no-rate', label: 'Comisión por revisar', tier: 3, need: 'Saber dónde está la comisión de cada pareja comercio–entidad: `lenders_by_allieds.comission_percentage` está en 0 en 116 parejas que desembolsaron $8.353 M en noviembre de 2026, así que ese campo no es la comisión.' },
   {
-    id: 'interest-subsidy', label: 'Subsidio de intereses', tier: 3, live: true,
+    id: 'interest-subsidy', label: 'Subsidio de intereses', tier: 3,
     desc: 'Lo que CreditOp le pagó a las entidades este mes por el interés de las primeras cuotas (los pagos «SUBSIDIO INTERESES CREDITOP»): un costo, no un ingreso. Dice cuántos programas de beneficio hay cargados.',
     draw(b, t, data) {
       const s = data?.board?.portfolio?.subsidy
-      if (!s) return pfLoading(b)
+      if (!s) return pfLoading(b, data)
       head(b, `SUBSIDIO DE INTERESES · ${MON(dateOf(data))}`, C.hNeg, 'COSTO', C.yellow, t)
       text(b, s.amount ? millions(s.amount * ease(t / 1.2)) : '$0', 2, 16, 3, C.white)
       text(b, s.count ? `${fmt(s.count)} CUOTAS CUBIERTAS` : 'NINGUNA CUOTA CUBIERTA ESTE MES', 2, 44, 1, C.gray)
@@ -1049,11 +1050,11 @@ export const PANELS = [
     },
   },
   {
-    id: 'servicing-night', label: 'La noche de cartera', tier: 3, live: true,
+    id: 'servicing-night', label: 'La noche de cartera', tier: 3,
     desc: 'Si la causación de las 00:30 corrió esta noche: cuántos créditos causó y a qué hora empezó y terminó, contra la de anoche. Si pasadas la 01:30 no hay causación, falló o no corrió, y la cartera amaneció sin los intereses ni la mora del día: el panel se pone en alerta.',
     draw(b, t, data) {
       const ns = data?.board?.portfolio?.nights
-      if (!ns) return pfLoading(b)
+      if (!ns) return pfLoading(b, data)
       const [today, prev] = ns, now = dateOf(data), late = now.getHours() * 60 + now.getMinutes() >= 90
       if (!today.rows && late) {
         const on = (t * 2 | 0) % 2 === 0
@@ -1083,7 +1084,7 @@ export const PANELS = [
     desc: 'Lo que Sentinel marca ahora como «Pide atención» en la originación (entidades, comercios, servicios, el embudo): con alertas, parpadea en rojo y las pasa de a una con su porqué; sin alertas, dice cuántas señales vigila y que todo está en orden. Lee lo que Sentinel guardó (`bin/sentinel now`), cada minuto. Es la originación, no el uptime de la API.',
     draw(b, t, data) {
       const w = data?.board?.watch
-      if (!w) return pfLoading(b)
+      if (!w) return pfLoading(b, data)
       const al = [...(w.attention || [])]
       if (!al.length) {
         head(b, 'SENTINEL · LA ORIGINACION', C.hNeg, w.freshness ? w.freshness.toUpperCase() : null, C.gray, t)
@@ -1112,7 +1113,7 @@ export const PANELS = [
     desc: 'La primera compra hecha desde la app en un comercio: el más reciente que vendió por la app por primera vez, con el día, y cuántas compras van por la app en el mes. Son los créditos CreditopX que nacieron de canjear el código de la app (`is_app`). Sale de la fuente «Las compras desde la app», cada 10 minutos.',
     draw(b, t, data) {
       const s = data?.board?.appSales
-      if (!s) return pfLoading(b)
+      if (!s) return pfLoading(b, data)
       if (!s.merchant) { head(b, 'PRIMERA COMPRA EN LA APP', C.hNeg, null, C.gray, t); const msg = 'TODAVIA NINGUNA'; text(b, msg, cx(b, msg, 2), 28, 2, C.bLav); return }
       const d = new Date(s.at), today = d.toDateString() === dateOf(data).toDateString()
       const when = today ? `HOY A LAS ${hhmm(d.getTime())}` : `EL ${d.getDate()} ${MON(d)}`

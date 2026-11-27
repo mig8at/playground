@@ -117,8 +117,20 @@ type Life struct {
 }
 
 func loadAttention(a *app, now time.Time) (int, error) {
+	out, n, err := computeAttention(a, now)
+	if err != nil {
+		return n, err
+	}
+	a.mem.setBoard(func(b *Board) { b.Attention = &out })
+	return n, nil
+}
+
+// computeAttention arma lo que pide mirar tal como estaba en `now` (también un momento del pasado, para la línea de
+// tiempo): cada ventana se corta en ese momento. Lo que la base sólo guarda como está hoy queda como está hoy: qué
+// comercios y entidades están activos y asignados, y el estado de una solicitud (las aprobadas sin desembolsar).
+func computeAttention(a *app, now time.Time) (Attention, int, error) {
 	now = now.In(a.zone)
-	d30, d60 := sqlTime(now.AddDate(0, 0, -30)), sqlTime(now.AddDate(0, 0, -60))
+	d30, d60, at := sqlTime(now.AddDate(0, 0, -30)), sqlTime(now.AddDate(0, 0, -60)), sqlTime(now)
 	out := Attention{At: now}
 	n := 0
 	read := func(q string, each func(r map[string]any)) error {
@@ -138,17 +150,17 @@ func loadAttention(a *app, now time.Time) (int, error) {
 	// comercios sin uso
 	if err := read(fmt.Sprintf(`SELECT COUNT(*) AS total, SUM(c30 = 0) AS idle, SUM(c30 = 0 AND c60 > 0) AS lost FROM (
 		SELECT a.id, SUM(u.created_at >= '%[1]s') AS c30, SUM(u.created_at >= '%[2]s' AND u.created_at < '%[1]s') AS c60
-		FROM allieds a JOIN user_requests u ON u.allied_id = a.id WHERE a.status = 1 AND %[3]s GROUP BY a.id) x`, d30, d60, notTestMerchant),
+		FROM allieds a JOIN user_requests u ON u.allied_id = a.id AND u.created_at <= '%[4]s' WHERE a.status = 1 AND %[3]s GROUP BY a.id) x`, d30, d60, notTestMerchant, at),
 		func(r map[string]any) {
 			out.IdleMerchants = IdleMerchants{Idle: num(r["idle"]), Total: num(r["total"]), Lost: num(r["lost"])}
 		}); err != nil {
-		return n, err
+		return out, n, err
 	}
 	// entidades sin uso
 	if err := read(fmt.Sprintf(`SELECT l.name, COUNT(DISTINCT lba.allied_id) AS merchants,
-		(SELECT COUNT(*) FROM user_requests u WHERE u.lender_id = l.id AND u.created_at >= '%[1]s') AS reqs
+		(SELECT COUNT(*) FROM user_requests u WHERE u.lender_id = l.id AND u.created_at >= '%[1]s' AND u.created_at <= '%[3]s') AS reqs
 		FROM lenders l JOIN lenders_by_allieds lba ON lba.lender_id = l.id AND lba.status = 1
-		JOIN allieds a ON a.id = lba.allied_id AND a.status = 1 AND %[2]s WHERE l.status = 1 GROUP BY l.id`, d30, notTestMerchant),
+		JOIN allieds a ON a.id = lba.allied_id AND a.status = 1 AND %[2]s WHERE l.status = 1 GROUP BY l.id`, d30, notTestMerchant, at),
 		func(r map[string]any) {
 			u := LenderUse{Name: str(r["name"]), Merchants: num(r["merchants"]), Requests: num(r["reqs"])}
 			out.IdleLenders.Total++
@@ -159,7 +171,7 @@ func loadAttention(a *app, now time.Time) (int, error) {
 				out.IdleLenders.Rows = append(out.IdleLenders.Rows, u)
 			}
 		}); err != nil {
-		return n, err
+		return out, n, err
 	}
 	sort.Slice(out.IdleLenders.Rows, func(i, j int) bool {
 		x, y := out.IdleLenders.Rows[i], out.IdleLenders.Rows[j]
@@ -170,25 +182,25 @@ func loadAttention(a *app, now time.Time) (int, error) {
 	})
 	out.IdleLenders.Rows = head(out.IdleLenders.Rows, 3)
 	// solicitudes sin venta: entidades con 100 o más solicitudes en 30 días, de la peor conversión a la mejor
-	if err := read(fmt.Sprintf(`SELECT l.name, SUM(u.created_at >= '%[1]s') AS r, SUM(u.created_at >= '%[1]s' AND u.disbursed_at IS NOT NULL) AS s,
-		SUM(u.created_at < '%[1]s') AS rp, SUM(u.created_at < '%[1]s' AND u.disbursed_at IS NOT NULL) AS sp
-		FROM user_requests u JOIN lenders l ON l.id = u.lender_id WHERE u.created_at >= '%[2]s'
-		GROUP BY u.lender_id HAVING r >= 100 ORDER BY s / r ASC LIMIT 3`, d30, d60),
+	if err := read(fmt.Sprintf(`SELECT l.name, SUM(u.created_at >= '%[1]s') AS r, SUM(u.created_at >= '%[1]s' AND u.disbursed_at <= '%[3]s') AS s,
+		SUM(u.created_at < '%[1]s') AS rp, SUM(u.created_at < '%[1]s' AND u.disbursed_at <= '%[3]s') AS sp
+		FROM user_requests u JOIN lenders l ON l.id = u.lender_id WHERE u.created_at >= '%[2]s' AND u.created_at <= '%[3]s'
+		GROUP BY u.lender_id HAVING r >= 100 ORDER BY s / r ASC LIMIT 3`, d30, d60, at),
 		func(r map[string]any) {
 			out.LowConversion = append(out.LowConversion, Conversion{Name: str(r["name"]), Requests: num(r["r"]), Sales: num(r["s"]), PrevRequests: num(r["rp"]), PrevSales: num(r["sp"])})
 		}); err != nil {
-		return n, err
+		return out, n, err
 	}
 	// aprobadas sin desembolsar
 	if err := read(fmt.Sprintf(`SELECT COALESCE(l.name, 'sin entidad') AS name, COUNT(*) AS n, SUM(COALESCE(u.amount, u.purchase_amount)) AS m
-		FROM user_requests u LEFT JOIN lenders l ON l.id = u.lender_id WHERE u.user_request_status_id = 20 AND u.created_at >= '%s'
-		GROUP BY u.lender_id ORDER BY n DESC`, d30),
+		FROM user_requests u LEFT JOIN lenders l ON l.id = u.lender_id WHERE u.user_request_status_id = 20 AND u.created_at >= '%s' AND u.created_at <= '%s'
+		GROUP BY u.lender_id ORDER BY n DESC`, d30, at),
 		func(r map[string]any) {
 			out.Approved.Count += num(r["n"])
 			out.Approved.Amount += toFloat(r["m"])
 			out.Approved.Rows = append(out.Approved.Rows, Count{Name: str(r["name"]), N: num(r["n"])})
 		}); err != nil {
-		return n, err
+		return out, n, err
 	}
 	out.Approved.Rows = head(out.Approved.Rows, 3)
 	// comercios que frenan: la última semana contra el promedio de las 4 anteriores, con 8 o más ventas por semana
@@ -198,7 +210,7 @@ func loadAttention(a *app, now time.Time) (int, error) {
 		func(r map[string]any) {
 			out.Slowing = append(out.Slowing, Slowing{Name: str(r["name"]), Week: num(r["w"]), Avg: toFloat(r["avg"])})
 		}); err != nil {
-		return n, err
+		return out, n, err
 	}
 	// el trimestre contra el mismo tramo del anterior
 	qStart := time.Date(now.Year(), time.Month((int(now.Month())-1)/3*3+1), 1, 0, 0, 0, 0, a.zone)
@@ -207,12 +219,12 @@ func loadAttention(a *app, now time.Time) (int, error) {
 	out.Quarter.Label = fmt.Sprintf("Q%d", (int(now.Month())-1)/3+1)
 	var moves []QMove
 	if err := read(fmt.Sprintf(`SELECT a.name, SUM(u.disbursed_at >= '%[1]s') AS cur, SUM(u.disbursed_at < '%[2]s') AS prev
-		FROM user_requests u JOIN allieds a ON a.id = u.allied_id WHERE u.disbursed_at >= '%[3]s' AND (u.disbursed_at < '%[2]s' OR u.disbursed_at >= '%[1]s') AND %[4]s
-		GROUP BY u.allied_id HAVING prev >= 10 AND cur + prev >= 30`, sqlTime(qStart), sqlTime(pEnd), sqlTime(pStart), notTestMerchant),
+		FROM user_requests u JOIN allieds a ON a.id = u.allied_id WHERE u.disbursed_at >= '%[3]s' AND (u.disbursed_at < '%[2]s' OR u.disbursed_at >= '%[1]s') AND u.disbursed_at <= '%[5]s' AND %[4]s
+		GROUP BY u.allied_id HAVING prev >= 10 AND cur + prev >= 30`, sqlTime(qStart), sqlTime(pEnd), sqlTime(pStart), notTestMerchant, at),
 		func(r map[string]any) {
 			moves = append(moves, QMove{Name: str(r["name"]), Cur: num(r["cur"]), Prev: num(r["prev"])})
 		}); err != nil {
-		return n, err
+		return out, n, err
 	}
 	pct := func(m QMove) float64 { return float64(m.Cur-m.Prev) / float64(m.Prev) }
 	sort.Slice(moves, func(i, j int) bool { return pct(moves[i]) > pct(moves[j]) })
@@ -230,17 +242,16 @@ func loadAttention(a *app, now time.Time) (int, error) {
 	// Sin «Desarrollo propio» (integraciones a la medida, como el QR de Corbeta) ni la tienda VTEX de pruebas de Creditop.
 	if err := read(fmt.Sprintf(`SELECT e.name AS platform, a.name AS merchant, MIN(u.disbursed_at) AS first
 		FROM ecommerce_requests r JOIN user_requests u ON u.id = r.user_request_id JOIN allieds a ON a.id = r.allied_id
-		JOIN ecommerces e ON e.id = r.ecommerce_id WHERE u.disbursed_at IS NOT NULL AND e.name <> 'Desarrollo propio' AND a.name <> 'Creditop' AND %s
-		GROUP BY r.allied_id, r.ecommerce_id ORDER BY first DESC LIMIT 1`, notTestMerchant),
+		JOIN ecommerces e ON e.id = r.ecommerce_id WHERE u.disbursed_at <= '%s' AND e.name <> 'Desarrollo propio' AND a.name <> 'Creditop' AND %s
+		GROUP BY r.allied_id, r.ecommerce_id ORDER BY first DESC LIMIT 1`, at, notTestMerchant),
 		func(r map[string]any) {
 			if t, ok := parseTime(r["first"], a.zone); ok {
 				out.Ecommerce = &EcomFirst{Platform: str(r["platform"]), Merchant: str(r["merchant"]), At: t}
 			}
 		}); err != nil {
-		return n, err
+		return out, n, err
 	}
-	a.mem.setBoard(func(b *Board) { b.Attention = &out })
-	return n, nil
+	return out, n, nil
 }
 
 func loadLives(a *app, now time.Time) (int, error) {

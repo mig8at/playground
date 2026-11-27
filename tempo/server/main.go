@@ -47,6 +47,9 @@ type app struct {
 	subs  map[chan Event]bool
 
 	runMu sync.Mutex // una pasada a la vez por fuente (ver runSource)
+
+	snapOnce  sync.Once // las fotos por hora del pasado (timeline.go)
+	snapshots *snapshots
 }
 
 // source abre la conexión a Redash la primera vez que hace falta (y de nuevo si falló: la VPN puede llegar después).
@@ -170,9 +173,11 @@ func (a *app) broadcast(events []Event) {
 
 // State: todo lo que la interfaz y la consola necesitan, en una sola respuesta.
 type State struct {
-	Now         time.Time         `json:"now"`  // el momento que se muestra: ahora, o el elegido en la línea de tiempo
-	Live        bool              `json:"live"` // es ahora, no un momento del pasado
-	From        time.Time         `json:"from"` // hasta dónde se puede volver atrás
+	Now  time.Time `json:"now"`  // el momento que se muestra: ahora, o el elegido en la línea de tiempo
+	Live bool      `json:"live"` // es ahora, no un momento del pasado
+	From time.Time `json:"from"` // hasta dónde se puede volver atrás
+	// Snapshot: en un momento del pasado, si la foto de atención y cartera de esa hora ya está (timeline.go)
+	Snapshot    *SnapshotView     `json:"snapshot,omitempty"`
 	Memory      MemoryInfo        `json:"memory"`
 	Sources     []SourceView      `json:"sources"`
 	Metrics     Metrics           `json:"metrics"`
@@ -203,8 +208,18 @@ func (a *app) state(n int, at time.Time) State {
 		goal = &g
 	}
 	info := a.mem.info()
-	return State{Now: at.In(a.zone), Live: live, From: info.WindowStart.AddDate(0, 0, 1), Goal: goal, Memory: info, Sources: views,
-		Metrics: a.mem.metrics(at), Rules: a.rules.all(), Events: a.mem.eventsUpTo(n, "", upTo), Board: a.mem.boardView(),
+	board := a.mem.boardView()
+	var sv *SnapshotView
+	if !live {
+		snap, view := a.snapshotFor(at)
+		sv = &view
+		board.Attention, board.Portfolio = nil, nil
+		if snap != nil {
+			board.Attention, board.Portfolio = snap.Attention, snap.Portfolio
+		}
+	}
+	return State{Snapshot: sv, Now: at.In(a.zone), Live: live, From: info.WindowStart.AddDate(0, 0, 1), Goal: goal, Memory: info, Sources: views,
+		Metrics: a.mem.metrics(at), Rules: a.rules.all(), Events: a.mem.eventsUpTo(n, "", upTo), Board: board,
 		Firsts: a.mem.eventsUpTo(20, "first_sale", upTo), Kinds: ruleKinds, MetricNames: metricNames}
 }
 
