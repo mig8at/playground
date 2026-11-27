@@ -87,6 +87,12 @@ func (a *app) markersFrom(from time.Time) []Marker {
 			out = append(out, Marker{At: m.At, Kind: "milestone", Label: fmt.Sprintf("Llegamos a %s ventas", thousands(m.N))})
 		}
 	}
+	// los topes de cada comercio
+	for _, m := range b.MerchantMilestones {
+		if !m.At.Before(from) {
+			out = append(out, Marker{At: m.At, Kind: "merchant_milestone", Label: m.Name + " llegó a " + thousands(m.N) + " ventas"})
+		}
+	}
 	// los récords de ventas en un día, de la actividad diaria desde el origen (guardada una hora)
 	if origin := a.origin(); !origin.IsZero() {
 		if act, err := a.activityDaily(origin); err == nil {

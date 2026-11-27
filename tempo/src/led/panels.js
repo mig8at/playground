@@ -20,7 +20,7 @@ export const TIERS = [
 // «Sin fuente». Un panel nuevo se suma a la lista de su tramo; si no está en ninguna, cae en «Sin tramo».
 export const SPANS = [
   { id: 'live', title: 'En vivo', desc: 'Lo que pasa ahora: las solicitudes que entran, las ventas que corren, las alertas y los «primeros».',
-    ids: ['funnel', 'ticker', 'milestones', 'alert', 'first-disb-lender', 'first-disb-merchant', 'first-ecommerce', 'first-app', 'paid-off', 'idle', 'brand', 'go-live'] },
+    ids: ['funnel', 'ticker', 'milestones', 'merchant-milestones', 'alert', 'first-disb-lender', 'first-disb-merchant', 'first-ecommerce', 'first-app', 'paid-off', 'idle', 'brand', 'go-live'] },
   { id: 'day', title: 'Por días', desc: 'Lo de hoy contra ayer a esta hora, y la cartera de hoy.',
     ids: ['today-sales', 'today', 'intraday', 'index', 'market', 'movers', 'biggest-sale', 'avg-ticket', 'top-cities', 'active-today', 'servicing-night', 'due-today', 'arrears-bands', 'uptime'] },
   { id: 'week', title: 'Por semanas', desc: 'Los últimos 7 días.', ids: ['slowing-merchants', 'vouchers-missing'] },
@@ -407,6 +407,16 @@ export const PANELS = [
         const s = `FALTAN ${fmt(next - total)} PARA ${fmt(next)}`
         text(b, s, cx(b, s, 1), 52, 1, mul(C.bLav, ease((t - 3) / 0.5)))
       }
+    },
+  },
+  {
+    id: 'merchant-milestones', label: 'Topes de cada comercio', tier: 1,
+    desc: 'El último comercio que llegó a un tope de ventas en su historia (100, 500, 1.000, 2.500, 5.000, 10.000 y después cada 5.000), con el día.',
+    draw(b, t, data) {
+      if (!data?.hitos) return pfLoading(b, data)
+      const e = data.hitos.find((x) => x.type === 'merchant_milestone')
+      if (!e) { head(b, 'TOPES DE CADA COMERCIO', C.hNeg, null, C.gray, t); const msg = 'TODAVIA NINGUNO'; text(b, msg, cx(b, msg, 2), 28, 2, C.bLav); return }
+      merchantCheer(b, t, data, e)
     },
   },
   {
@@ -1256,6 +1266,20 @@ function milestoneCheer(b, t, data, e) {
   text(b, foot, cx(b, foot, 1), 52, 1, mul(C.bLav, ease((t - 1.6) / 0.5)))
 }
 
+// EL TOPE DE UN COMERCIO (Miguel, 2026-11-27: «topes por comercios»): el comercio, a cuántas ventas llegó y cuándo.
+function merchantCheer(b, t, data, e) {
+  sparkles(b, t, 24, mul(C.bG, 0.6))
+  const head1 = 'FELICITACIONES'
+  text(b, head1, cx(b, head1, 1), 3, 1, mul(C.bLav, ease(t / 0.4)))
+  const f = fitName(b, e.merchant)
+  text(b, f.name, cx(b, f.name, 3), 13, 3, mul(WHITE, ease((t - 0.2) / 0.5)))
+  const n = `LLEGO A ${fmt(Math.round(e.count * ease((t - 0.6) / 1.2)))} VENTAS`
+  text(b, n, cx(b, `LLEGO A ${fmt(e.count)} VENTAS`, 2), 37, 2, C.bG)
+  const d = new Date(e.at), ref = dateOf(data)
+  const when = d.toDateString() === ref.toDateString() ? `HOY A LAS ${hhmm(d.getTime())}` : `EL ${d.getDate()} ${MON(d)} ${d.getFullYear()}`
+  text(b, when, cx(b, when, 1), 55, 1, mul(C.bLav, ease((t - 1.6) / 0.5)))
+}
+
 // LAS MEZCLAS (Miguel, 2026-11-27: «un panel llamado all que mezcle varias cosas: ventas de hoy con la primera venta de
 // un comercio, que corte en ese momento para mostrar la venta, y si voy atrás en el tiempo veo en qué momento pasó»).
 // Una mezcla muestra un panel de base y, cuando pasa algo que merece la pantalla, CORTA unos segundos a otro panel y
@@ -1272,6 +1296,7 @@ function mixPanel(def) {
   const byId = (id) => PANELS.find((p) => p.id === id)
   return {
     id: def.id, label: def.label, tier: 0, mix: true, desc: def.desc,
+    chain: [def.base, ...def.cuts.map((c) => c.panel)], // la base y, en orden, los paneles de sus cortes
     draw(b, t, data) {
       const now = nowOf(data), real = performance.now()
       const evs = [...(data?.firsts || []), ...(data?.events || []), ...(data?.hitos || [])].filter((e) => def.cuts.some((c) => c.type === e.type))
@@ -1299,13 +1324,14 @@ function mixPanel(def) {
 export const MIXES = [
   mixPanel({
     id: 'all', label: 'Todo',
-    desc: 'Ventas de hoy y, cuando pasa algo que merece la pantalla, un corte de unos segundos: la primera venta de un comercio o de una entidad, la primera venta de un comercio por e-commerce y los topes del total de ventas (100, 1.000, 10.000…). En la línea de tiempo corta en el momento en que pasó (al reproducir, o al saltar a una marca).',
+    desc: 'Ventas de hoy y, cuando pasa algo que merece la pantalla, un corte de unos segundos: la primera venta de un comercio o de una entidad, la primera venta de un comercio por e-commerce, los topes del total de ventas (100, 1.000, 10.000…) y los de cada comercio (cuando llega a 100, 500, 1.000… ventas). En la línea de tiempo corta en el momento en que pasó (al reproducir, o al saltar a una marca).',
     base: 'today-sales',
     cuts: [
-      { type: 'first_sale.merchant', seconds: 12, draw: (b, t, data, e) => firstSale(b, t, data, 'first_sale.merchant', 'PRIMERA VENTA DE UN COMERCIO', e) },
-      { type: 'first_sale.lender', seconds: 12, draw: (b, t, data, e) => firstSale(b, t, data, 'first_sale.lender', 'PRIMERA VENTA DE UNA ENTIDAD', e) },
-      { type: 'first_ecommerce', seconds: 12, draw: (b, t, data, e) => ecomFirst(b, t, data, e) },
-      { type: 'milestone', seconds: 15, draw: (b, t, data, e) => milestoneCheer(b, t, data, e) },
+      { type: 'first_sale.merchant', panel: 'first-disb-merchant', seconds: 12, draw: (b, t, data, e) => firstSale(b, t, data, 'first_sale.merchant', 'PRIMERA VENTA DE UN COMERCIO', e) },
+      { type: 'first_sale.lender', panel: 'first-disb-lender', seconds: 12, draw: (b, t, data, e) => firstSale(b, t, data, 'first_sale.lender', 'PRIMERA VENTA DE UNA ENTIDAD', e) },
+      { type: 'first_ecommerce', panel: 'first-ecommerce', seconds: 12, draw: (b, t, data, e) => ecomFirst(b, t, data, e) },
+      { type: 'milestone', panel: 'milestones', seconds: 15, draw: (b, t, data, e) => milestoneCheer(b, t, data, e) },
+      { type: 'merchant_milestone', panel: 'merchant-milestones', seconds: 12, draw: (b, t, data, e) => merchantCheer(b, t, data, e) },
     ],
   }),
 ]

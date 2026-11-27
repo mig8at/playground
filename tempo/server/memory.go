@@ -154,6 +154,8 @@ type Board struct {
 	// Milestones: los topes del total histórico de ventas y cuándo se alcanzó cada uno (milestones.go)
 	Milestones []Milestone `json:"-"`
 	TotalSales int         `json:"totalSales,omitempty"`
+	// MerchantMilestones: los topes de cada comercio (milestones.go)
+	MerchantMilestones []MerchantMilestone `json:"-"`
 	// Lo del grupo 2 de paneles (attention.go): lo que pide mirar, la carrera del año y la vida de un comercio o entidad.
 	Attention *Attention `json:"attention,omitempty"`
 	Race      *Race      `json:"race,omitempty"`

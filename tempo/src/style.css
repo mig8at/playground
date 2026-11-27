@@ -140,6 +140,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .mk-first_app { color: color-mix(in oklab, var(--chart-1) 45%, var(--chart-3)) }
 .mk-first_ecommerce { color: var(--chart-3) }
 .mk-record { color: var(--tl-red) }
+.mk-merchant_milestone { color: color-mix(in oklab, var(--chart-2) 50%, var(--foreground)) }
 .mk-milestone { color: var(--foreground) }
 .tl-legend { display: flex; flex-wrap: wrap; gap: 4px 12px }
 .tl-kind { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: var(--fg-2); font: inherit; font-size: var(--text-xs, 11px); cursor: pointer }
@@ -149,6 +150,12 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .tl-kind i.mk-first_app { background: color-mix(in oklab, var(--chart-1) 45%, var(--chart-3)) }
 .tl-kind i.mk-first_ecommerce { background: var(--chart-3) }
 .tl-kind i.mk-record { background: var(--tl-red) }
+.tl-kind i.mk-merchant_milestone { background: color-mix(in oklab, var(--chart-2) 50%, var(--foreground)) }
 .tl-kind i.mk-milestone { background: var(--foreground) }
 .tl-kind span { color: var(--fg-3) }
 .tl-kind.off { opacity: .4; text-decoration: line-through }
+
+/* la cadena de una mezcla, en el sidebar derecho: la base y sus cortes, sangrados debajo de la mezcla */
+.chain-row { padding-left: 22px; justify-content: flex-start; gap: 8px }
+.chain-row span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.chain-mark { flex: none; width: 34px; color: var(--fg-3); font-size: var(--text-xs, 11px) }

@@ -23,16 +23,20 @@ const panelId = ref(PANELS[0].id)
 function setView(v) { location.hash = v === 'panels' ? `#/panels/${panelId.value}` : `#/${v}` }
 function choosePanel(id) { location.hash = `#/panels/${id}` }
 const panel = computed(() => PANELS.find((p) => p.id === panelId.value) || PANELS[0])
+const panelById = (id) => PANELS.find((p) => p.id === id)
 // El sidebar, por tramo de tiempo (de lo inmediato a lo largo); al final, los que no tienen fuente.
 const panelTiers = computed(() => {
   const byId = Object.fromEntries(PANELS.map((p) => [p.id, p])), placed = new Set(SPANS.flatMap((s) => s.ids))
-  const ready = (p) => p?.draw && !p.external // los que dependen de algo fuera de la base van a «Pendientes»
+  // los que ya están en una mezcla salen de los tramos: se ven en su cadena, en el sidebar derecho (Miguel, 2026-11-27:
+  // «quitar las que ya aparecen en Todo, para ver cómo se van encadenando»)
+  const inMix = new Set(MIXES.flatMap((m) => m.chain || []))
+  const ready = (p) => p?.draw && !p.external && !inMix.has(p.id) // lo de fuera de la base va a «Pendientes»
   const groups = SPANS.map((s) => ({ id: s.id, title: s.title, desc: s.desc, panels: s.ids.map((id) => byId[id]).filter(ready) }))
   const loose = PANELS.filter((p) => ready(p) && !p.mix && !placed.has(p.id)) // las mezclas van en el sidebar derecho
   if (loose.length) groups.push({ id: 'loose', title: 'Sin tramo', desc: 'Paneles que todavía no están en ningún tramo (SPANS, en led/panels.js).', panels: loose })
   // al final, lo pendiente (Miguel, 2026-11-27): lo que no sale de la base de datos (la meta cargada a mano, el clima, las
   // celebraciones, las tiendas de apps), lo que leía de otra herramienta (Sentinel) y lo que todavía no tiene fuente
-  groups.push({ id: 'pending', title: 'Pendientes', desc: 'Lo que no sale de la base de datos o todavía no tiene fuente: cada uno dice qué le falta.', panels: PANELS.filter((p) => !ready(p) && !p.mix) })
+  groups.push({ id: 'pending', title: 'Pendientes', desc: 'Lo que no sale de la base de datos o todavía no tiene fuente: cada uno dice qué le falta.', panels: PANELS.filter((p) => !ready(p) && !p.mix && !inMix.has(p.id)) })
   return groups.filter((g) => g.panels.length)
 })
 const panelsDone = PANELS.filter((p) => p.draw && !p.external && !p.mix).length
@@ -132,6 +136,7 @@ const MARK_KINDS = [
   { id: 'first_ecommerce', label: 'Primera venta por e-commerce' },
   { id: 'record', label: 'Récord de ventas en un día' },
   { id: 'milestone', label: 'Tope del total de ventas' },
+  { id: 'merchant_milestone', label: 'Tope de un comercio' },
 ]
 const markers = ref([])
 const hiddenKinds = ref((() => { try { return JSON.parse(localStorage.getItem('tempo.tl-marks-off') || '[]') } catch { return [] } })())
@@ -534,10 +539,10 @@ onBeforeUnmount(() => {
       </div>
     </main>
 
-    <aside v-show="shown.aux" class="auxiliarybar" aria-label="Las reglas">
+    <aside v-show="shown.aux" class="auxiliarybar" aria-label="Las mezclas y las reglas">
       <div class="rsz rsz-edge-left" v-resize="auxResize"></div>
       <div class="region-head">
-        <span>Reglas</span>
+        <span>Mezclas y reglas</span>
         <button type="button" class="region-action" :aria-pressed="adding" title="Nueva regla" aria-label="Nueva regla" @click="adding = !adding">
           <span class="ui-icon" data-icon="plus" aria-hidden="true"></span>
         </button>
@@ -546,9 +551,15 @@ onBeforeUnmount(() => {
         <!-- LAS MEZCLAS (Miguel, 2026-11-27): un panel de base que corta a otro cuando pasa algo, como la pantalla de verdad -->
         <section class="tier mixes">
           <div class="tier-title" title="Un panel de base que corta unos segundos a otro cuando pasa algo, como la pantalla de verdad. En la línea de tiempo corta en el momento en que pasó.">Mezclas <span class="tier-count">{{ MIXES.length }}</span></div>
-          <button v-for="p in MIXES" :key="p.id" type="button" class="row panel-row done" :class="{ on: view === 'panels' && panelId === p.id }" :title="p.desc" @click="choosePanel(p.id)">
-            <i class="panel-dot" aria-hidden="true"></i><span>{{ p.label }}</span>
-          </button>
+          <template v-for="p in MIXES" :key="p.id">
+            <button type="button" class="row panel-row done" :class="{ on: view === 'panels' && panelId === p.id }" :title="p.desc" @click="choosePanel(p.id)">
+              <i class="panel-dot" aria-hidden="true"></i><span>{{ p.label }}</span>
+            </button>
+            <!-- su cadena: la base y los cortes, en orden; cada uno se abre solo -->
+            <button v-for="(id, i) in p.chain" :key="p.id + id" type="button" class="panel-row done chain-row" :class="{ on: view === 'panels' && panelId === id }" :title="panelById(id)?.desc" @click="choosePanel(id)">
+              <span class="chain-mark" aria-hidden="true">{{ i === 0 ? 'base' : 'corte' }}</span><span>{{ panelById(id)?.label || id }}</span>
+            </button>
+          </template>
         </section>
         <div class="tier-title">Reglas</div>
         <form v-if="adding" class="rule-form" @submit.prevent="addRule">

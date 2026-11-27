@@ -197,6 +197,16 @@ derecho, sobre las reglas, está la sección **Mezclas** (`MIXES` y `mixPanel`, 
   («Tope del total de ventas») y en el panel **Topes de ventas** (En vivo): el último, con su día y, en vivo, cuántas
   faltan para el siguiente. Medido: 127.051 ventas en total; la 100.000, el 13-jun-2026 a las 16:11; la 125.000, el
   16-nov-2026 a las 15:59.
+- **Los topes de cada comercio** (desde el 2026-11-27, Miguel: «topes por comercios»): cuando un comercio llega a 100,
+  500, 1.000, 2.500, 5.000, 10.000 ventas en su historia y después cada 5.000 hasta 50.000. Una sola consulta con
+  `ROW_NUMBER()` por comercio los trae todos (~1,5 s, en la misma fuente que los topes, cada 10 min), sin comercios de
+  prueba. Cortan 12 s («Felicitaciones · Motai · llegó a 1.000 ventas»), salen como marcas («Tope de un comercio») y
+  tienen su panel **Topes de cada comercio**. Medido: 6 en el último mes, el último Motai a 1.000 el 25-nov; Amoblando
+  Pullman llegó a 25.000 el 9-nov.
+- **La cadena, a la vista** (Miguel, ese día: «quitar las que ya aparecen en Todo, para ver cómo se van encadenando, y
+  así ir metiendo poco a poco»). Debajo de cada mezcla, en el sidebar derecho, va su cadena (`chain`: la base y, en
+  orden, el panel de cada corte); cada fila abre ese panel solo. Esos paneles salen de los tramos del sidebar izquierdo,
+  que queda con lo que todavía no se encadenó.
 - **De dónde salen los cortes:** el estado trae `hitos` (la primera por e-commerce y los topes, hasta ese momento)
   además de `firsts` y `events`.
 - **Qué dispara un corte:**

@@ -72,8 +72,12 @@ func loadMilestones(a *app, now time.Time) (int, error) {
 	}
 	milestoneCache.Unlock()
 	sort.Slice(ms, func(i, j int) bool { return ms[i].N < ms[j].N })
-	a.mem.setBoard(func(b *Board) { b.Milestones, b.TotalSales = ms, total })
-	return len(ms), nil
+	mms, err := loadMerchantMilestones(a)
+	if err != nil {
+		return len(ms), err
+	}
+	a.mem.setBoard(func(b *Board) { b.Milestones, b.TotalSales, b.MerchantMilestones = ms, total, mms })
+	return len(ms) + len(mms), nil
 }
 
 // hitosAt: los hitos que cortan la pantalla, hasta `at`: las primeras ventas por e-commerce de cada comercio y los
@@ -90,9 +94,59 @@ func hitosAt(b Board, at time.Time) []Event {
 			out = append(out, Event{Type: "milestone", At: m.At, Count: m.N, Text: "Llegamos a " + thousands(m.N) + " ventas", Replay: true})
 		}
 	}
+	for _, m := range b.MerchantMilestones {
+		if !m.At.After(at) {
+			out = append(out, Event{Type: "merchant_milestone", At: m.At, Merchant: m.Name, Count: m.N,
+				Text: m.Name + " llegó a " + thousands(m.N) + " ventas", Replay: true})
+		}
+	}
 	sort.Slice(out, func(i, j int) bool { return out[i].At.After(out[j].At) })
-	if len(out) > 30 {
-		out = out[:30]
+	if len(out) > 40 {
+		out = out[:40]
 	}
 	return out
+}
+
+// LOS TOPES DE CADA COMERCIO (Miguel, 2026-11-27: «topes por comercios»): cuando un comercio llega a 100, 500, 1.000,
+// 2.500, 5.000, 10.000 ventas en su historia, y después cada 5.000 hasta 50.000. Una sola consulta con ROW_NUMBER por
+// comercio trae todos (~1,5 s); sin comercios de prueba. Medido el 2026-11-27: Motai llegó a 1.000 el 25-nov.
+
+// MerchantMilestone: un comercio, el tope y el momento de la venta que lo alcanzó.
+type MerchantMilestone struct {
+	Name string    `json:"name"`
+	N    int       `json:"n"`
+	At   time.Time `json:"at"`
+}
+
+var merchantSteps = func() []int {
+	out := []int{100, 500, 1000, 2500, 5000, 10000}
+	for n := 15000; n <= 50000; n += 5000 {
+		out = append(out, n)
+	}
+	return out
+}()
+
+func loadMerchantMilestones(a *app) ([]MerchantMilestone, error) {
+	in := ""
+	for i, n := range merchantSteps {
+		if i > 0 {
+			in += ","
+		}
+		in += fmt.Sprint(n)
+	}
+	rows, err := a.rows(fmt.Sprintf(`SELECT a.name, x.rn, x.disbursed_at FROM (SELECT allied_id, disbursed_at,
+		ROW_NUMBER() OVER (PARTITION BY allied_id ORDER BY disbursed_at, id) AS rn FROM user_requests WHERE disbursed_at IS NOT NULL) x
+		JOIN allieds a ON a.id = x.allied_id WHERE x.rn IN (%s) AND %s`, in, notTestMerchant))
+	if err != nil {
+		return nil, err
+	}
+	out := make([]MerchantMilestone, 0, len(rows))
+	for _, r := range rows {
+		name, _ := r["name"].(string)
+		if t, ok := parseTime(r["disbursed_at"], a.zone); ok && name != "" {
+			out = append(out, MerchantMilestone{Name: name, N: int(toFloat(r["rn"])), At: t})
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].At.Before(out[j].At) })
+	return out, nil
 }
