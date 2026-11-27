@@ -65,7 +65,7 @@ export function lienzoDeDiseno(bp,paredes){
 export const DESPLIEGUE={separa:8};
 const NOMBRE_LADO={N:'norte',S:'sur',E:'este',W:'oeste'};
 export function lienzoDesplegado(bp,paredes,pintado={},extra=[]){/* (extra: más paredes —las de las divisiones, engine/divisiones.js—) */
- if(paredes[0].casa!=null)return desplegarParedes(paredesDeCasa(bp.isla.casas[paredes[0].casa],paredes[0].casa),paredes,pintado);
+ if(paredes[0].casa!=null){const a=paredes[0];return desplegarParedes(paredesDeCasa(bp.isla.casas[a.casa],a.casa).filter(w=>w.clase===a.clase&&(a.clase==='exterior'||w.nivel===a.nivel)),paredes,pintado);}/* (afuera, la casa entera; adentro, ese piso —2026-11-27—) */
  // (adentro: el departamento desarmado —todas sus paredes pintables, en el orden en que se ven al girar adentro—)
  if(paredes[0].clase==='interior'){const a=paredes[0],L=bp.lots.find(l=>l.id===a.lote),todas=paredesPintables(bp,L).filter(w=>w.clase==='interior'&&w.nivel===a.nivel&&(a.unidad!=null?w.unidad===a.unidad:w.cuarto===a.cuarto));return desplegarParedes([...todas,...extra.filter(w=>w.clase==='interior'&&w.lote===a.lote&&w.nivel===a.nivel&&w.unidad===a.unidad&&!todas.some(t=>t.numero===w.numero))],paredes,pintado);}const L=bp.lots.find(l=>l.id===paredes[0].lote),elegidas=new Set(paredes.map(w=>w.numero));
  const cx=(L.rect?.x??0)+(L.rect?.w??0)/2,cz=(L.rect?.y??0)+(L.rect?.h??0)/2;

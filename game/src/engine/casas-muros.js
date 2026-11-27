@@ -12,7 +12,7 @@ import {GRAFITI,lienzoDe,mascaraDe,deTexto,huellaDePared} from './grafiti.js';
 import {esPintable} from './muros.js';
 
 const r3=v=>Math.round(v*1000)/1000,dos=(n,k)=>String(n).padStart(k,'0');
-export const CASA_HUECO={alfeizar:.08,dintel:.12};
+export const CASA_HUECO={alfeizar:.08,dintel:.12},CASA_ADENTRO={alto:2.6};
 const LADO={N:'norte',S:'sur',E:'este',W:'oeste'};
 
 // Las paredes de una casa (c: la de bp.isla.casas, i su lugar).
@@ -20,7 +20,7 @@ export function paredesDeCasa(c,i){if(!c?.spec)return [];const P=planHouse(entre
  const W=(x,z)=>({x:c.x+x*co+z*si,z:c.z-x*si+z*co}),N=(nx,nz)=>[r3(nx*co+nz*si),r3(-nx*si+nz*co)];
  // (los tramos de una misma cara y piso, pegados, son una pared)
  const ex=[...(P.exteriores||[])].sort((a,b)=>a.axis.localeCompare(b.axis)||a.out-b.out||a.at-b.at||a.y0-b.y0||a.a0-b.a0),juntas=[];
- for(const e of ex){const at=e.cara?e.at:e.at+e.out*.1,u=juntas[juntas.length-1];if(u&&u.axis===e.axis&&u.out===e.out&&Math.abs(u.at-at)<.01&&Math.abs(u.y0-e.y0)<.01&&Math.abs(u.a1-e.a0)<.02){u.a1=Math.max(u.a1,e.a1);continue;}juntas.push({...e,at});}
+ for(const e of ex){const at=e.cara?e.at:e.at+e.out*.1,u=juntas[juntas.length-1];if(u&&u.axis===e.axis&&u.out===e.out&&Math.abs(u.at-at)<.01&&Math.abs(u.y0-e.y0)<.01&&Math.abs(u.a1-e.a0)<.02){u.a1=Math.max(u.a1,e.a1);continue;}juntas.push({...e,at,adentro:e.dentro});}
  const caras=new Map(),out=[],porPiso=new Map();
  for(const e of juntas){const n=e.axis==='x'?N(0,e.out):N(e.out,0),lado=Math.abs(n[0])>Math.abs(n[1])?(n[0]>0?'E':'W'):(n[1]>0?'S':'N'),kc=e.axis+'|'+e.out+'|'+e.at.toFixed(2);
   if(!caras.has(kc))caras.set(kc,{lado,k:[...caras.values()].filter(v=>v.lado===lado).length});const cara=caras.get(kc),codigo=lado+cara.k;
@@ -31,7 +31,15 @@ export function paredesDeCasa(c,i){if(!c?.spec)return [];const P=planHouse(entre
    huecos.push({u0:r3(Math.max(0,uc-half)),u1:r3(Math.min(ancho,uc+half)),y0:r3(Math.max(0,y0o-(o.kind==='window'?CASA_HUECO.alfeizar:0))),y1:r3(Math.min(alto,y1o+CASA_HUECO.dintel)),clase:o.kind==='window'?'ventana':'puerta'});}
   const nivel=e.nivel??Math.max(0,Math.round((e.y0)/2.8)),kk=porPiso.get(nivel)||0;porPiso.set(nivel,kk+1);
   out.push({id:`C${i}-P${nivel}-W${kk}`,numero:dos(901+Math.floor(i/100),3)+dos(i%100,2)+dos(nivel,2)+dos(kk+1,3),clase:'exterior',lote:'c'+i,casa:i,codigo,lado,nivel,ancho,alto,huecos,c:C,n,y0:r3(y0c+e.y0),sale:0,color:null,
-   nombre:`Pared ${kk+1} del piso ${nivel}, fachada ${LADO[lado]}`,acceso:'escalera de mano'});}
+   nombre:`Pared ${kk+1} del piso ${nivel}, fachada ${LADO[lado]}`,acceso:'escalera de mano'});
+  // (LA CARA DE ADENTRO —2026-11-27, Miguel: «sigue con las casas del monte»—: la misma pared vista desde la casa, en la línea de su cara de
+  // adentro y mirando hacia adentro, del piso hasta CASA_ADENTRO.alto —lo de arriba lo tapa la losa—; los huecos, espejados —u corre al
+  // revés—. Clase 'interior', del cuarto 'casa': un diseño de adentro junta las paredes de un mismo piso de la casa (engine/murales.js). Su
+  // número, con el piso más 50: no choca con las de afuera)
+  if(e.adentro!=null){const q0=e.axis==='x'?W(e.a0,e.adentro):W(e.adentro,e.a0),q1=e.axis==='x'?W(e.a1,e.adentro):W(e.adentro,e.a1),Ci={x:r3((q0.x+q1.x)/2),z:r3((q0.z+q1.z)/2)},ai=r3(Math.min(alto,CASA_ADENTRO.alto)),ni=[-n[0],-n[1]];
+   const hi=huecos.filter(h=>h.y0<ai).map(h=>({...h,u0:r3(ancho-h.u1),u1:r3(ancho-h.u0),y1:r3(Math.min(ai,h.y1))}));
+   out.push({id:`C${i}-P${nivel}-I${kk}`,numero:dos(901+Math.floor(i/100),3)+dos(i%100,2)+dos(50+nivel,2)+dos(kk+1,3),clase:'interior',lote:'c'+i,casa:i,cuarto:'casa',unidad:null,codigo:'I'+codigo,lado,nivel,ancho,alto:ai,huecos:hi,c:Ci,n:ni,y0:r3(y0c+e.y0+.02),sale:.01,color:null,
+    nombre:`Pared de adentro ${kk+1} del piso ${nivel}, lado ${LADO[lado]}`});}}
  return out.filter(esPintable);}
 export const paredesDeCasas=bp=>(bp.isla?.casas||[]).flatMap((c,i)=>paredesDeCasa(c,i));
 
