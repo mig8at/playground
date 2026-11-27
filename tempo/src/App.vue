@@ -9,7 +9,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import Pond from './Pond.vue'
 import PaperView from './PaperView.vue'
 import LedBoard from './LedBoard.vue'
-import { PANELS, TIERS } from './led/panels.js'
+import { PANELS, SPANS } from './led/panels.js'
 import { vResize, readSize, saveSize, fitRegions, cssSize, bindThemeToggle, confirmDialog, toast } from './workbench.js'
 
 const data = ref(null)
@@ -23,7 +23,15 @@ const panelId = ref(PANELS[0].id)
 function setView(v) { location.hash = v === 'panels' ? `#/panels/${panelId.value}` : `#/${v}` }
 function choosePanel(id) { location.hash = `#/panels/${id}` }
 const panel = computed(() => PANELS.find((p) => p.id === panelId.value) || PANELS[0])
-const panelTiers = computed(() => TIERS.map((t) => ({ ...t, panels: PANELS.filter((p) => p.tier === t.id) })))
+// El sidebar, por tramo de tiempo (de lo inmediato a lo largo); al final, los que no tienen fuente.
+const panelTiers = computed(() => {
+  const byId = Object.fromEntries(PANELS.map((p) => [p.id, p])), placed = new Set(SPANS.flatMap((s) => s.ids))
+  const groups = SPANS.map((s) => ({ id: s.id, title: s.title, desc: s.desc, panels: s.ids.map((id) => byId[id]).filter((p) => p?.draw) }))
+  const loose = PANELS.filter((p) => p.draw && !placed.has(p.id))
+  if (loose.length) groups.push({ id: 'loose', title: 'Sin tramo', desc: 'Paneles que todavía no están en ningún tramo (SPANS, en led/panels.js).', panels: loose })
+  groups.push({ id: 'pending', title: 'Sin fuente', desc: 'Paneles por hacer: cada uno dice qué dato le falta.', panels: PANELS.filter((p) => !p.draw) })
+  return groups.filter((g) => g.panels.length)
+})
 const panelsDone = PANELS.filter((p) => p.draw).length
 const goalForm = ref({ sales: null, amount: null })
 const goalNote = ref('')
@@ -330,7 +338,7 @@ onBeforeUnmount(() => {
       <div class="region-head"><span>Paneles</span><span class="head-count" :title="`${panelsDone} hechos de ${PANELS.length}`">{{ panelsDone }} / {{ PANELS.length }}</span></div>
       <div class="region-body">
         <section v-for="tier in panelTiers" :key="tier.id" class="tier">
-          <div class="tier-title" :title="tier.desc">{{ tier.id }} · {{ tier.title }}</div>
+          <div class="tier-title" :title="tier.desc">{{ tier.title }} <span class="tier-count">{{ tier.panels.length }}</span></div>
           <button v-for="p in tier.panels" :key="p.id" type="button" class="row panel-row" :class="{ on: view === 'panels' && panelId === p.id, done: p.draw }" :title="p.draw ? p.desc : p.need" @click="choosePanel(p.id)">
             <i class="panel-dot" aria-hidden="true"></i><span>{{ p.label }}</span>
           </button>

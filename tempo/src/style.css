@@ -124,3 +124,4 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .timeline.is-off .tl-controls, .timeline.is-off .tl-track { opacity: 0.35; filter: grayscale(1) }
 .timeline.is-off .tl-live .tl-dot { animation: none }
 .tl-off-note { margin: 0 }
+.tier-count { margin-left: 4px; font-weight: 400; opacity: .6 }

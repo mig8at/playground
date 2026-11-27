@@ -40,9 +40,11 @@ como texto armado en Go, en Bogotá.
 ## Los paneles del tablero LED (la vista por defecto, `#/panels/<id>`)
 
 El tablero de la versión 3 del artifact de la tarea #141: **12 paneles P4 (6 × 2), 384 × 64 LEDs, 1,54 m × 26 cm**, con sus
-costuras. El sidebar lista los 46 paneles del artifact por **qué tan alimentables son con Tempo**, de lo más fácil a
-lo más difícil: 1 · con la memoria de hoy, 2 · con una consulta más, 3 · cartera CreditopX, 4 · otra fuente. Se sacan
-de a uno. ● es un panel hecho con datos reales; ○, uno por hacer, que dice qué le falta.
+costuras. El sidebar agrupa los paneles **por el tramo de tiempo del que hablan** (Miguel, 2026-11-27): En vivo · Por
+días · Por semanas · Por meses · Por trimestre · Por año, y al final **Sin fuente**, los que no tienen de dónde sacar el
+dato (cada uno dice qué le falta). Los tramos y su orden son `SPANS`, en `src/led/panels.js`. Un panel nuevo se suma a
+la lista de su tramo; si no está en ninguna, aparece en «Sin tramo». Antes se agrupaban por qué tan fáciles eran de
+alimentar (`tier` 1 a 4, que sigue en cada panel). ● es un panel hecho con datos reales; ○, uno por hacer.
 
 - El motor (fuente 5×7, búfer y piezas de dibujo) es `src/led/engine.js`, copiado sin cambios del artifact (v62). Los
   paneles, con su `draw(b, t, data)` y lo que les falta, están en `src/led/panels.js`. El tablero es `src/LedBoard.vue`.

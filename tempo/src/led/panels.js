@@ -13,6 +13,22 @@ export const TIERS = [
   { id: 4, title: 'Otra fuente', desc: 'Fuera de la base: monitoreo, Jira, las tiendas de apps o el equipo.' },
 ]
 
+// EL SIDEBAR, POR TRAMO DE TIEMPO (Miguel, 2026-11-27): de qué tramo habla cada panel, de lo inmediato a lo largo.
+// Cada lista va en el orden en que se muestra. Un panel sin `draw` (sin fuente) no va en su tramo: va al final, en
+// «Sin fuente». Un panel nuevo se suma a la lista de su tramo; si no está en ninguna, cae en «Sin tramo».
+export const SPANS = [
+  { id: 'live', title: 'En vivo', desc: 'Lo que pasa ahora: las solicitudes que entran, las ventas que corren, las alertas y los «primeros».',
+    ids: ['funnel', 'ticker', 'alert', 'first-disb-lender', 'first-disb-merchant', 'first-ecommerce', 'first-app', 'paid-off', 'idle', 'brand', 'go-live'] },
+  { id: 'day', title: 'Por días', desc: 'Lo de hoy contra ayer a esta hora, y la cartera de hoy.',
+    ids: ['today-sales', 'today', 'intraday', 'index', 'market', 'movers', 'servicing-night', 'due-today', 'arrears-bands', 'uptime'] },
+  { id: 'week', title: 'Por semanas', desc: 'Los últimos 7 días.', ids: ['slowing-merchants', 'vouchers-missing'] },
+  { id: 'month', title: 'Por meses', desc: 'El mes en curso o los últimos 30 días.',
+    ids: ['disbursed', 'goal', 'projection', 'team', 'collections-month', 'arrears-by-cut', 'portfolio-close', 'interest-subsidy', 'idle-merchants', 'idle-lenders', 'low-conversion', 'approved-idle', 'unapplied-payments', 'revenue', 'no-rate', 'app-downloads'] },
+  { id: 'quarter', title: 'Por trimestre', desc: 'El trimestre contra el mismo tramo del anterior.', ids: ['goal-light', 'revenue-parts', 'projects'] },
+  { id: 'year', title: 'Por año', desc: 'El año y la historia: los tops, la carrera, el crecimiento y los récords.',
+    ids: ['ranking', 'top-merchants', 'race', 'growth', 'merchant-growth', 'record', 'welcome', 'birthday', 'anniversary'] },
+]
+
 // LOS EVENTOS, COMO UN STREAM: lo que entra a la memoria cada minuto se reproduce con 2 minutos de retraso, cada uno a
 // la hora en que pasó en la base. Así los sapitos llegan espaciados como llegaron las personas, no de a montones.
 const DELAY = 120e3
