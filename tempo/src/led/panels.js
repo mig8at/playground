@@ -76,103 +76,142 @@ function noGoal(b, t, title) {
 const pctDelta = (now, before) => (before ? `${now >= before ? '+' : ''}${Math.round((100 * (now - before)) / before)}%` : '')
 const thisMonth = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` }
 
-// EL TICKER (estilo Bloomberg): cintas que corren de derecha a izquierda con cada entidad o comercio, sus ventas de
-// hoy y la variación contra ayer a esta misma hora. Ámbar sobre negro, verde lo que sube, rojo lo que baja.
-const AMBER = [255, 168, 28], AMBER_DIM = [90, 58, 10], BLACK = [0, 0, 0]
-const shortName = (n) => { let s = (n || '').toUpperCase().replace(/\s+/g, ' ').trim(); if (s.length > 18) s = s.slice(0, 17).trimEnd() + '.'; return s }
-function tickerSegments(items) {
-  const segs = []
-  for (const it of items) {
-    segs.push([shortName(it.name) + ' ', AMBER], [fmt(it.today) + ' ', C.white])
-    if (!it.yesterday) segs.push([it.today ? 'NUEVO' : '-', it.today ? AMBER : C.gray])
-    else {
-      const p = Math.round((100 * (it.today - it.yesterday)) / it.yesterday)
-      segs.push(p > 0 ? [`▲${p}%`, C.green] : p < 0 ? [`▼${-p}%`, C.red] : ['=0%', C.gray])
-    }
-    segs.push(['   ·   ', AMBER_DIM])
-  }
-  return segs
+// EL ESTILO BLOOMBERG, MEJORADO (Miguel, 2026-11-27: «Bloomberg tenía colores escasos y menos densidad; con estos
+// paneles aprovechemos mejor el espacio y los colores»). Se quedan las IDEAS de un terminal (la cinta, el monitor, los
+// que suben y bajan, el intradía, el índice) y el diseño usa todo el panel RGB: una cabecera violeta de la marca,
+// nombres en blanco, cifras en verde marca y la variación en PASTILLAS de color que se leen de lejos.
+const STRIP = [16, 14, 40], GRID = [28, 24, 58], WHITE = C.white
+const UP = { bg: [10, 70, 42], fg: [70, 240, 155] }, DOWN = { bg: [86, 18, 16], fg: [255, 112, 96] }
+const NEW = { bg: C.bP, fg: [240, 238, 255] }, FLAT = { bg: [40, 40, 54], fg: [170, 168, 190] }
+const BLACK = [0, 0, 0]
+const shortName = (n, max = 18) => { let s = (n || '').toUpperCase().replace(/\s+/g, ' ').trim(); if (s.length > max) s = s.slice(0, max - 1).trimEnd() + '.'; return s }
+const fit = (b, s, k, room) => { while (tw(s, k) > room && s.length > 3) s = s.slice(0, -2) + '.'; return s }
+
+// La cabecera de todos: una franja violeta con la marca en verde, el título en blanco y, a la derecha, un dato.
+function strip(b, title, right, rightColor = C.bLav) {
+  rect(b, 0, 0, b.w, 10, STRIP)
+  text(b, 'CREDITOP', 3, 2, 1, C.bG)
+  text(b, title, 3 + tw('CREDITOP', 1) + 7, 2, 1, WHITE)
+  if (right) text(b, right, b.w - 3 - tw(right, 1), 2, 1, rightColor)
 }
-// Una cinta: el texto corre y, a la izquierda, una etiqueta fija tapa lo que entra (ENT, COM).
-function tickerLane(b, t, items, { y, k, speed, tag }) {
-  const TAG = 34, segs = tickerSegments(items)
-  const width = segs.reduce((a, [s]) => a + [...s].length * 6 * k, 0)
-  if (!width) text(b, 'SIN VENTAS TODAVIA', TAG + 6, y + ((7 * k - 7) >> 1), 1, C.gray)
+
+// Una pastilla: un rectángulo de color con las esquinas recortadas y el texto adentro. Devuelve su ancho.
+function pill(b, x, y, s, k, { bg, fg }) {
+  const w = tw(s, k) + 4 * k + 2, h = 9 * k
+  rect(b, x + 1, y, w - 2, h, bg); rect(b, x, y + 1, w, h - 2, bg)
+  text(b, s, x + 2 * k + 1, y + k, k, fg)
+  return w
+}
+
+// La variación de hoy contra ayer a esta hora, con su estilo de pastilla.
+function delta(today, yesterday) {
+  if (!yesterday) return today ? { s: 'NUEVO', ...NEW } : { s: '-', ...FLAT }
+  const p = Math.round((100 * (today - yesterday)) / yesterday)
+  return p > 0 ? { s: `▲${p}%`, ...UP } : p < 0 ? { s: `▼${-p}%`, ...DOWN } : { s: '=0%', ...FLAT }
+}
+
+// EL TICKER: dos cintas (entidades y comercios) con nombre, cifra y pastilla; una etiqueta de color fija a la izquierda.
+function tickerLane(b, t, items, { y, speed, tag, tagStyle }) {
+  const TAG = 36, k = 2
+  const parts = items.map((it) => ({ name: shortName(it.name), n: fmt(it.today), d: delta(it.today, it.yesterday) }))
+  const widthOf = (p) => tw(p.name, k) + 8 + tw(p.n, k) + 6 + tw(p.d.s, k) + 4 * k + 2 + 22
+  const total = parts.reduce((a, p) => a + widthOf(p), 0)
+  if (!total) text(b, 'SIN VENTAS TODAVIA', TAG + 8, y + 5, 1, C.gray)
   else {
-    let x = TAG + 4 - ((t * speed) % width)
+    let x = TAG + 6 - ((t * speed) % total)
     while (x < b.w) {
-      for (const [str, col] of segs) {
-        const w = [...str].length * 6 * k
-        if (x + w > TAG && x < b.w) text(b, str, x, y, k, col)
+      for (const p of parts) {
+        const w = widthOf(p)
+        if (x + w > TAG && x < b.w) {
+          let xx = x
+          text(b, p.name, xx, y + 2, k, WHITE); xx += tw(p.name, k) + 8
+          text(b, p.n, xx, y + 2, k, C.bG); xx += tw(p.n, k) + 6
+          xx += pill(b, xx, y, p.d.s, k, p.d) + 9
+          rect(b, xx, y + 7, 3, 3, C.bP3)                        // el separador: un rombito violeta
+        }
         x += w
       }
     }
   }
-  rect(b, 0, y - 3, TAG, 7 * k + 6, BLACK)
-  rect(b, 0, y - 3, 2, 7 * k + 6, AMBER)
-  text(b, tag, 5, y + ((7 * k - 7) >> 1), 1, AMBER)
+  rect(b, 0, y - 1, TAG, 20, BLACK)
+  rect(b, 2, y, TAG - 6, 18, tagStyle.bg); rect(b, 1, y + 1, TAG - 4, 16, tagStyle.bg)
+  text(b, tag, 2 + ((TAG - 6 - tw(tag, 1)) >> 1), y + 6, 1, tagStyle.fg)
 }
 
-// LA TABLA DE MERCADO (estilo Bloomberg): cinco filas con nombre, hoy, ayer a esta hora, variación y la mini curva de
-// las ventas de hoy por hora. Alterna entre entidades y comercios.
-function marketTable(b, t, rows, title) {
-  const COL = { name: 2, today: 214, yest: 254, chg: 298, spark: 306 }
-  // la cabecera: el título invertido (negro sobre ámbar), como las barras de un terminal, y los nombres de las columnas
-  const tw0 = tw(title, 1) + 6
-  rect(b, 0, 0, tw0, 9, AMBER); text(b, title, 3, 1, 1, BLACK)
-  text(b, 'HOY', COL.today - tw('HOY', 1), 1, 1, mul(AMBER, 0.6))
-  text(b, 'AYER', COL.yest - tw('AYER', 1), 1, 1, mul(AMBER, 0.6))
-  text(b, 'VAR', COL.chg - tw('VAR', 1), 1, 1, mul(AMBER, 0.6))
-  text(b, 'HOY POR HORA', COL.spark + 4, 1, 1, mul(AMBER, 0.6))
-  rect(b, 0, 10, b.w, 1, AMBER_DIM)
+// EL MONITOR: cinco filas con puesto, nombre, barra de volumen (hoy, con la marca de ayer), cifra, pastilla y la curva
+// de las ventas de hoy por hora.
+function marketTable(b, t, rows, kind) {
+  rect(b, 0, 0, b.w, 10, STRIP)
+  let x = 3
+  for (const [k, label] of [['lender', 'ENTIDADES'], ['merchant', 'COMERCIOS']]) {
+    const on = k === kind, w = tw(label, 1) + 8
+    if (on) { rect(b, x, 1, w, 8, C.bP) }
+    text(b, label, x + 4, 2, 1, on ? WHITE : mul(C.bLav, 0.7))
+    x += w + 4
+  }
+  const COL = { bar: 150, barW: 80, n: 262, d: 268, spark: 312 }
+  text(b, 'HOY POR HORA', COL.spark, 2, 1, mul(C.bLav, 0.8))
   if (!rows.length) { const msg = 'SIN VENTAS TODAVIA'; text(b, msg, cx(b, msg, 1), 32, 1, C.gray); return }
-  const hourNow = new Date().getHours()
+  const top = Math.max(1, ...rows.slice(0, 5).map((r) => Math.max(r.today, r.yesterday))), hourNow = new Date().getHours()
   rows.slice(0, 5).forEach((r, i) => {
-    const y = 13 + i * 10, a = ease((t - i * 0.12) / 0.35)
+    const y = 12 + i * 10, a = ease((t - i * 0.1) / 0.35)
     if (a <= 0) return
-    if (i % 2) rect(b, 0, y - 1, b.w, 9, [14, 12, 8])                 // filas alternadas, apenas marcadas
-    let name = shortName(r.name)
-    while (tw(name, 1) > COL.today - 40 && name.length > 4) name = name.slice(0, -1)
-    text(b, name, COL.name, y, 1, mul(AMBER, a))
-    const n = fmt(r.today * ease((t - i * 0.12) / 1.2))
-    text(b, n, COL.today - tw(n, 1), y, 1, mul(C.white, a))
-    const yv = fmt(r.yesterday)
-    text(b, yv, COL.yest - tw(yv, 1), y, 1, mul(C.gray, a))
-    let chg = 'NUEVO', col = AMBER
-    if (r.yesterday) {
-      const p = Math.round((100 * (r.today - r.yesterday)) / r.yesterday)
-      chg = p > 0 ? `▲${p}%` : p < 0 ? `▼${-p}%` : '=0%'; col = p > 0 ? C.green : p < 0 ? C.red : C.gray
-    } else if (!r.today) { chg = '-'; col = C.gray }
-    text(b, chg, COL.chg - tw(chg, 1), y, 1, mul(col, a))
-    // la mini curva: 24 barritas de 3 px (una por hora), la hora en curso más clara
+    if (i % 2 === 0) rect(b, 0, y - 1, b.w, 10, [10, 9, 24])
+    text(b, String(i + 1), 3, y + 1, 1, mul(i === 0 ? C.yellow : C.bLav, a))
+    text(b, fit(b, shortName(r.name, 24), 1, COL.bar - 20), 13, y + 1, 1, mul(WHITE, a))
+    // la barra: hoy en verde, ayer a esta hora como una rayita lavanda
+    const g = ease((t - i * 0.1) / 1.0)
+    rect(b, COL.bar, y + 2, COL.barW, 5, GRID)
+    rect(b, COL.bar, y + 2, Math.max(1, Math.round((COL.barW * r.today * g) / top)), 5, i === 0 ? C.bLG : C.bG)
+    const yx = COL.bar + Math.round((COL.barW * r.yesterday) / top)
+    rect(b, Math.min(COL.bar + COL.barW - 1, yx), y, 1, 9, C.bLav)
+    const n = fmt(r.today * g)
+    text(b, n, COL.n - tw(n, 1), y + 1, 1, mul(WHITE, a))
+    const d = delta(r.today, r.yesterday)
+    pill(b, COL.d, y, d.s, 1, { bg: mul(d.bg, a), fg: mul(d.fg, a) })
     const hs = r.hours || [], max = Math.max(1, ...hs)
-    for (let h = 0; h < 24; h++) {
-      const bh = hs[h] ? Math.max(1, Math.round((7 * hs[h]) / max)) : 0
-      const x = COL.spark + 4 + h * 3
-      if (h > hourNow) continue
-      if (!bh) { px(b, x, y + 6, AMBER_DIM); continue }
-      rect(b, x, y + 7 - bh, 2, bh, mul(h === hourNow ? C.green : [40, 150, 100], a))
+    for (let h = 0; h <= Math.min(23, hourNow); h++) {
+      const bh = hs[h] ? Math.max(1, Math.round((8 * hs[h]) / max)) : 0, xx = COL.spark + h * 3
+      if (!bh) { px(b, xx, y + 8, GRID); continue }
+      rect(b, xx, y + 9 - bh, 2, bh, h === hourNow ? WHITE : mix(C.bG, C.bLG, hs[h] / max))
     }
   })
 }
 
-// LOS MOVERS (estilo Bloomberg): dos columnas, los que más suben y los que más bajan hoy contra ayer a esta hora.
-function moversColumn(b, t, rows, { x0, w, up }) {
-  const col = up ? C.green : C.red, head = up ? '▲ SUBEN' : '▼ BAJAN'
-  text(b, head, x0 + 2, 13, 1, col)
-  if (!rows.length) { text(b, up ? 'NADIE TODAVIA' : 'NADIE', x0 + 2, 26, 1, C.gray); return }
+// LOS QUE SUBEN Y BAJAN: cada mitad con su tinte; cada fila con nombre, una barra del tamaño del cambio y su cifra.
+function moversHalf(b, t, rows, { x0, w, up }) {
+  const st = up ? UP : DOWN
+  rect(b, x0, 11, w, 53, up ? [4, 22, 14] : [24, 6, 6])
+  pill(b, x0 + 3, 13, up ? '▲ SUBEN' : '▼ BAJAN', 1, st)
+  if (!rows.length) { text(b, 'NADIE TODAVIA', x0 + 6, 30, 1, C.gray); return }
+  const big = Math.max(1, ...rows.map((r) => Math.abs(r.today - r.yesterday)))
   rows.slice(0, 4).forEach((r, i) => {
-    const y = 23 + i * 10, a = ease((t - 0.15 - i * 0.12) / 0.35)
+    const y = 25 + i * 10, a = ease((t - 0.15 - i * 0.1) / 0.35)
     if (a <= 0) return
-    const d = r.today - r.yesterday, ds = `${d > 0 ? '+' : ''}${d}`
-    const pct = r.yesterday ? `${Math.round((100 * d) / r.yesterday)}%` : 'NUEVO'
-    const right = `${ds} ${pct}`
-    let name = shortName(r.name)
-    while (tw(name, 1) > w - tw(right, 1) - 12 && name.length > 4) name = name.slice(0, -1)
-    text(b, name, x0 + 2, y, 1, mul(AMBER, a))
-    text(b, ds, x0 + w - 4 - tw(right, 1), y, 1, mul(col, a))
-    text(b, pct, x0 + w - 4 - tw(pct, 1), y, 1, mul(col, a * 0.6))
+    const dd = r.today - r.yesterday, ds = `${dd > 0 ? '+' : ''}${dd}`
+    const pct = r.yesterday ? `${Math.round((100 * dd) / r.yesterday)}%` : 'NUEVO'
+    const right = x0 + w - 4
+    text(b, pct, right - tw(pct, 1), y, 1, mul(st.fg, a * 0.55))
+    text(b, ds, right - tw(pct, 1) - 6 - tw(ds, 1), y, 1, mul(st.fg, a))
+    const barX = right - tw(pct, 1) - 12 - tw(ds, 1) - 40
+    rect(b, barX, y + 2, Math.max(1, Math.round((36 * Math.abs(dd) * ease((t - i * 0.1) / 0.9)) / big)), 3, mul(st.fg, 0.7))
+    text(b, fit(b, shortName(r.name, 22), 1, barX - x0 - 10), x0 + 4, y, 1, mul(WHITE, a))
   })
+}
+
+// El velocímetro del índice: un medio círculo de rojo (abajo de lo normal) a verde (arriba), con su aguja.
+function gauge(b, cx0, cy0, r, value, t) {
+  const lo = 50, hi = 150
+  for (let k = 0; k <= 60; k++) {
+    const f = k / 60, a = Math.PI * (1 - f), v = lo + f * (hi - lo)
+    const col = v < 90 ? mix(C.red, C.yellow, (v - lo) / 40) : v < 110 ? mix(C.yellow, C.bG, (v - 90) / 20) : C.bG
+    for (let rr = r - 4; rr <= r; rr++) px(b, cx0 + Math.cos(a) * rr, cy0 - Math.sin(a) * rr, col)
+  }
+  const f = Math.max(0, Math.min(1, ((value - lo) / (hi - lo)) * ease(t / 1.2))), a = Math.PI * (1 - f)
+  for (let rr = 0; rr <= r - 6; rr++) px(b, cx0 + Math.cos(a) * rr, cy0 - Math.sin(a) * rr, WHITE)
+  rect(b, cx0 - 1, cy0 - 1, 3, 3, WHITE)
+  const mx = cx0 + Math.round(Math.cos(Math.PI / 2) * 0), my = cy0 - r - 1
+  px(b, mx, my - 1, C.bLav); px(b, mx, my, C.bLav)                   // la marca de 100, arriba
 }
 
 // millones, como en el tablero: «$506 M»
@@ -205,127 +244,118 @@ export const PANELS = [
   },
   {
     id: 'ticker', label: 'Ticker (Bloomberg)', tier: 1,
-    desc: 'Dos cintas que corren, como las de la bolsa: arriba las entidades y abajo los comercios, cada uno con sus ventas de hoy y la variación contra ayer a esta misma hora (verde sube, rojo baja; «nuevo» si ayer a esta hora no llevaba ninguna). Abajo, el total. Sale de la memoria de Tempo.',
+    desc: 'Dos cintas que corren, como las de la bolsa: arriba las entidades y abajo los comercios, cada uno con sus ventas de hoy y una pastilla con la variación contra ayer a esta misma hora (verde sube, rojo baja, violeta «nuevo»). Abajo, el total del día. Sale de la memoria de Tempo.',
     draw(b, t, data) {
       const m = data?.metrics || {}, v = m.values || {}, tk = m.tickers || []
-      // la cabecera, como la barra de un terminal
-      text(b, 'CREDITOP', 2, 2, 1, AMBER)
-      text(b, 'VENTAS HOY VS AYER A ESTA HORA', 2 + tw('CREDITOP ', 1) + 4, 2, 1, mul(AMBER, 0.6))
       const now = new Date(), hm = String(now.getHours()).padStart(2, '0') + (now.getSeconds() % 2 ? ':' : ' ') + String(now.getMinutes()).padStart(2, '0')
-      text(b, hm, rx(b, hm, 1), 2, 1, C.white)
-      rect(b, 0, 11, b.w, 1, AMBER_DIM)
-      tickerLane(b, t, tk.filter((x) => x.kind === 'lender'), { y: 16, k: 2, speed: 34, tag: 'ENT' })
-      rect(b, 0, 34, b.w, 1, AMBER_DIM)
-      tickerLane(b, t + 7, tk.filter((x) => x.kind === 'merchant'), { y: 39, k: 2, speed: 27, tag: 'COM' })
-      // el total, al pie
-      const today = v.sales_today || 0, yest = v.sales_yesterday || 0
-      const p = yest ? Math.round((100 * (today - yest)) / yest) : 0
-      const d = yest ? (p >= 0 ? `▲${p}%` : `▼${-p}%`) : '', tot = `TOTAL ${fmt(today)} `
-      const tx = b.w - 2 - tw(tot + d, 1)
-      text(b, 'TOTAL', tx, 57, 1, AMBER); text(b, fmt(today), tx + tw('TOTAL ', 1) + 1, 57, 1, C.white)
-      if (d) text(b, d, tx + tw(tot, 1) + 1, 57, 1, p >= 0 ? C.green : C.red)
+      strip(b, 'VENTAS EN VIVO', hm, WHITE)
+      tickerLane(b, t, tk.filter((x) => x.kind === 'lender'), { y: 13, speed: 34, tag: 'ENT', tagStyle: { bg: C.bP, fg: WHITE } })
+      tickerLane(b, t + 7, tk.filter((x) => x.kind === 'merchant'), { y: 34, speed: 26, tag: 'COM', tagStyle: { bg: C.bG, fg: [6, 30, 20] } })
+      const today = v.sales_today || 0, d = delta(today, v.sales_yesterday || 0)
+      const label = 'TOTAL DEL DIA', n = fmt(today), y = 55
+      let x = b.w - 3 - (tw(d.s, 1) + 6) - 5 - tw(n, 1) - 6 - tw(label, 1)
+      text(b, label, x, y + 1, 1, C.bLav); x += tw(label, 1) + 6
+      text(b, n, x, y + 1, 1, WHITE); x += tw(n, 1) + 5
+      pill(b, x, y, d.s, 1, d)
+      text(b, 'VS AYER A ESTA HORA', 3, y + 1, 1, mul(C.bLav, 0.7))
     },
   },
   {
     id: 'market', label: 'Tabla de mercado (Bloomberg)', tier: 1,
-    desc: 'Las cinco entidades y los cinco comercios que más venden hoy, como el monitor de un terminal: ventas de hoy, las de ayer a esta hora, la variación y la mini curva de las ventas de hoy por hora (la hora en curso, más clara). Alterna entre entidades y comercios cada 10 segundos.',
+    desc: 'Las cinco entidades y los cinco comercios que más venden hoy, como el monitor de un terminal: el puesto, una barra con las ventas de hoy (y una rayita donde iban ayer a esta hora), la cifra, la pastilla con la variación y la curva de las ventas de hoy por hora. Alterna entre entidades y comercios cada 10 segundos.',
     draw(b, t, data) {
       const tk = data?.metrics?.tickers || [], lap = Math.floor(t / 10), local = t - lap * 10
       const kind = lap % 2 ? 'merchant' : 'lender'
-      marketTable(b, local, tk.filter((x) => x.kind === kind), kind === 'lender' ? 'ENTIDADES' : 'COMERCIOS')
+      marketTable(b, local, tk.filter((x) => x.kind === kind), kind)
     },
   },
   {
     id: 'movers', label: 'Suben y bajan hoy (Bloomberg)', tier: 1,
-    desc: 'Los que más suben y los que más bajan hoy contra ayer a esta misma hora, de todas las entidades y comercios (no sólo los que más venden). Se ordena por diferencia de ventas, no por porcentaje: con números chicos «de 1 a 2» sería +100 % y no dice nada. Alterna entre entidades y comercios cada 10 segundos.',
+    desc: 'Los que más suben y los que más bajan hoy contra ayer a esta misma hora, de todas las entidades y comercios, cada mitad con su color y una barra del tamaño del cambio. Se ordena por diferencia de ventas, no por porcentaje: con números chicos «de 1 a 2» sería +100 % y no dice nada. Alterna entre entidades y comercios cada 10 segundos.',
     draw(b, t, data) {
       const mv = data?.metrics?.movers || {}, lap = Math.floor(t / 10), local = t - lap * 10
       const kind = lap % 2 ? 'merchant' : 'lender', m = mv[kind] || {}
-      const title = kind === 'lender' ? 'ENTIDADES' : 'COMERCIOS'
-      rect(b, 0, 0, tw(title, 1) + 6, 9, AMBER); text(b, title, 3, 1, 1, BLACK)
-      text(b, 'HOY VS AYER A ESTA HORA', tw(title, 1) + 14, 1, 1, mul(AMBER, 0.6))
-      rect(b, 0, 10, b.w, 1, AMBER_DIM)
-      rect(b, 192, 13, 1, 48, AMBER_DIM)
-      moversColumn(b, local, m.up || [], { x0: 0, w: 190, up: true })
-      moversColumn(b, local, m.down || [], { x0: 194, w: 190, up: false })
+      strip(b, kind === 'lender' ? 'ENTIDADES QUE SE MUEVEN' : 'COMERCIOS QUE SE MUEVEN', 'HOY VS AYER A ESTA HORA')
+      moversHalf(b, local, m.up || [], { x0: 0, w: 191, up: true })
+      moversHalf(b, local, m.down || [], { x0: 193, w: 191, up: false })
     },
   },
   {
     id: 'intraday', label: 'Gráfico intradía (Bloomberg)', tier: 1,
-    desc: 'Las ventas acumuladas de hoy, de 15 en 15 minutos, como la línea de una acción, con la de ayer punteada detrás (el día entero). Arriba, el último valor y su variación contra ayer a esta misma hora.',
+    desc: 'Las ventas acumuladas de hoy, de 15 en 15 minutos, como la línea de una acción, con la de ayer punteada detrás (el día entero). El área entre las dos se pinta de verde donde hoy va adelante y de rojo donde va atrás. Arriba, el último valor con su pastilla.',
     draw(b, t, data) {
-      const v = data?.metrics?.values || {}, id = data?.metrics?.intraday || {}
-      const T = id.today || [], Y = id.yesterday || []
-      // la cabecera
-      text(b, 'CREDITOP', 2, 2, 1, AMBER)
-      text(b, 'VENTAS DE HOY · INTRADIA', 2 + tw('CREDITOP ', 1) + 4, 2, 1, mul(AMBER, 0.6))
-      const now = T.length ? T[T.length - 1] : 0, ref = Y.length ? Y[Math.min(Y.length - 1, Math.max(0, T.length - 1))] : 0
-      const p = ref ? Math.round((100 * (now - ref)) / ref) : 0
-      const d = ref ? (p >= 0 ? `▲${p}%` : `▼${-p}%`) : '', val = fmt(now)
-      if (d) text(b, d, b.w - 2 - tw(d, 1), 2, 1, p >= 0 ? C.green : C.red)
-      text(b, val, b.w - 2 - tw(d, 1) - 6 - tw(val, 1), 2, 1, C.white)
-      rect(b, 0, 11, b.w, 1, AMBER_DIM)
+      const id = data?.metrics?.intraday || {}, T = id.today || [], Y = id.yesterday || []
+      const now = T.length ? T[T.length - 1] : 0, ref = Y.length && T.length ? Y[Math.min(Y.length - 1, T.length - 1)] : 0
+      const d = delta(now, ref)
+      strip(b, 'VENTAS DE HOY · INTRADIA', null)
+      const pw = tw(d.s, 1) + 6, vx = b.w - 3 - pw - 5 - tw(fmt(now), 1)
+      text(b, fmt(now), vx, 2, 1, WHITE); pill(b, b.w - 3 - pw, 0, d.s, 1, d)
       // el gráfico: 96 tramos de 4 px; la escala, el máximo de los dos días
-      const X0 = 0, top = 14, bottom = 53, H = bottom - top, max = Math.max(1, ...T, ...Y)
-      const xOf = (i) => X0 + i * 4 + 2, yOf = (n) => bottom - Math.round((H * n) / max)
-      for (const h of [6, 12, 18]) {                              // las horas: rayita y número
+      const top = 13, bottom = 54, H = bottom - top, max = Math.max(1, ...T, ...Y)
+      const xOf = (i) => i * 4 + 2, yOf = (n) => bottom - Math.round((H * n) / max)
+      for (const h of [6, 12, 18]) {
         const x = xOf(h * 4)
-        for (let y = top; y <= bottom; y += 3) px(b, x, y, [26, 18, 6])
-        text(b, String(h), x - (tw(String(h), 1) >> 1), 57, 1, mul(AMBER, 0.45))
+        for (let y = top; y <= bottom; y += 2) px(b, x, y, GRID)
+        text(b, String(h), x - (tw(String(h), 1) >> 1), 57, 1, mul(C.bLav, 0.6))
       }
-      rect(b, 0, bottom + 1, b.w, 1, AMBER_DIM)
-      for (let i = 0; i < Y.length; i += 1) if (i % 2 === 0) px(b, xOf(i), yOf(Y[i]), C.gray) // ayer, punteada
+      for (let q = 1; q <= 3; q++) { const y = bottom - Math.round((H * q) / 4); for (let x = 0; x < b.w; x += 3) px(b, x, y, GRID) }
       const shown = Math.min(T.length, Math.round(T.length * ease(t / 1.6)))
-      for (let i = 1; i < shown; i++) {                           // hoy: la línea, unida, y relleno tenue debajo
-        const x0 = xOf(i - 1), y0 = yOf(T[i - 1]), x1 = xOf(i), y1 = yOf(T[i])
-        for (let x = x0; x <= x1; x++) {
-          const y = Math.round(y0 + ((y1 - y0) * (x - x0)) / (x1 - x0 || 1))
-          for (let yy = y + 1; yy <= bottom; yy++) px(b, x, yy, [8, 40, 26])
-          px(b, x, y, C.green)
+      // el área entre hoy y ayer: verde donde hoy va adelante, rojo donde va atrás
+      for (let i = 0; i < shown; i++) {
+        const yt = yOf(T[i]), yy = yOf(Y[i] ?? 0), ahead = T[i] >= (Y[i] ?? 0)
+        for (let x = xOf(i) - 2; x < xOf(i) + 2; x++) {
+          for (let y = Math.min(yt, yy); y <= Math.max(yt, yy); y++) px(b, x, y, ahead ? [10, 60, 36] : [70, 16, 14])
+          for (let y = Math.max(yt, yy) + 1; y <= bottom; y++) px(b, x, y, [12, 10, 30])
         }
       }
-      if (shown && shown === T.length) {                          // el último valor: un punto que late
-        const x = xOf(T.length - 1), y = yOf(now), on = (t * 2 | 0) % 2
-        rect(b, x - 1, y - 1, 3, 3, on ? C.white : C.green)
+      for (let i = 0; i < Y.length; i++) if (i % 2 === 0) px(b, xOf(i), yOf(Y[i]), C.bLav)   // ayer, punteada
+      for (let i = 1; i < shown; i++) {
+        const x0 = xOf(i - 1), y0 = yOf(T[i - 1]), x1 = xOf(i), y1 = yOf(T[i])
+        for (let x = x0; x <= x1; x++) px(b, x, Math.round(y0 + ((y1 - y0) * (x - x0)) / (x1 - x0 || 1)), T[i] >= (Y[i] ?? 0) ? C.bLG : DOWN.fg)
       }
+      if (shown && shown === T.length) {
+        const x = xOf(T.length - 1), y = yOf(now), on = (t * 2 | 0) % 2
+        rect(b, x - 1, y - 1, 3, 3, on ? WHITE : C.bLG)
+      }
+      text(b, 'AYER', b.w - 3 - tw('AYER', 1), Math.max(top, yOf(Y[Y.length - 1] ?? 0) - 9), 1, C.bLav)
     },
   },
   {
     id: 'index', label: 'Índice del día (Bloomberg)', tier: 1,
-    desc: 'Un solo número: 100 es lo que solían llevar a esta hora los mismos días de la semana de las últimas 4 semanas (los viernes, si hoy es viernes). Arriba de 100 vamos mejor; abajo, peor. A la derecha, su curva en el día, con la raya de 100.',
+    desc: 'Un solo número: 100 es lo que solían llevar a esta hora los mismos días de la semana de las últimas 4 semanas (los viernes, si hoy es viernes). Un velocímetro de rojo a verde con su aguja, el valor con su pastilla, y a la derecha su curva en el día, verde arriba de 100 y roja abajo.',
     draw(b, t, data) {
       const ix = data?.metrics?.index
       const DAYS = ['DOMINGOS', 'LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'SABADOS']
       const n = ix?.days?.length || 0
-      text(b, 'INDICE CREDITOP', 2, 2, 1, AMBER)
-      const note = n ? `100 = ULT. ${n} ${DAYS[new Date().getDay()]} A ESTA HORA` : '100 = LO NORMAL A ESTA HORA'
-      text(b, note, b.w - 2 - tw(note, 1), 2, 1, mul(AMBER, 0.55))
-      rect(b, 0, 11, b.w, 1, AMBER_DIM)
+      strip(b, 'INDICE DEL DIA', n ? `100 = ULT. ${n} ${DAYS[new Date().getDay()]} A ESTA HORA` : '100 = LO NORMAL')
       if (!ix) { const msg = 'CARGANDO'; text(b, msg, cx(b, msg, 2), 30, 2, C.bLav); return }
       if (ix.value < 0) { const msg = 'TODAVIA SIN BASE'; text(b, msg, cx(b, msg, 2), 30, 2, C.bLav); return }
-      const val = ix.value * ease(t / 1.2), up = ix.value >= 100, col = up ? C.green : C.red
       const dec = (x) => x.toLocaleString('es-CO', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
-      // el símbolo, invertido, y el valor
-      rect(b, 2, 16, 32, 9, AMBER); text(b, 'CTOP', 6, 17, 1, BLACK)
-      text(b, dec(val), 2, 30, 3, C.white)
-      const ch = `${up ? '▲' : '▼'}${dec(Math.abs(ix.value - 100))}`
-      text(b, ch, 42, 17, 1, mul(col, ease((t - 1) / 0.5)))
-      const foot = `HOY ${fmt(ix.today)} · LO NORMAL ${dec(ix.base)}`
-      text(b, foot, 2, 56, 1, mul(C.gray, ease((t - 1.2) / 0.5)))
-      // la curva del día: de las 6 en adelante, escala que siempre muestra la raya de 100
+      gauge(b, 34, 52, 27, ix.value, t)
+      const up = ix.value >= 100, d = { s: `${up ? '▲' : '▼'}${dec(Math.abs(ix.value - 100))}`, ...(up ? UP : DOWN) }
+      text(b, dec(ix.value * ease(t / 1.2)), 72, 16, 3, WHITE)
+      pill(b, 72, 41, d.s, 1, d)
+      text(b, `HOY ${fmt(ix.today)} · NORMAL ${dec(ix.base)}`, 72, 55, 1, mul(C.bLav, ease((t - 1) / 0.5)))
+      // la curva del día, verde arriba de 100 y roja abajo, con la raya de 100
       const S = (ix.series || []).map((v, i) => [i, v]).filter(([i, v]) => i >= 24 && v >= 0)
-      const X0 = 168, X1 = b.w - 4, top = 15, bottom = 52
-      const lo = Math.min(70, ...S.map(([, v]) => v)), hi = Math.max(130, ...S.map(([, v]) => v))
+      const X0 = 196, X1 = b.w - 4, top = 14, bottom = 54
+      rect(b, X0 - 4, 12, 1, 50, GRID)
+      const lo = Math.min(60, ...S.map(([, v]) => v)), hi = Math.max(140, ...S.map(([, v]) => v))
       const yOf = (v) => bottom - Math.round(((bottom - top) * (v - lo)) / (hi - lo)), xOf = (i) => X0 + Math.round(((X1 - X0) * (i - 24)) / (96 - 24))
-      for (let x = X0; x <= X1; x += 4) px(b, x, yOf(100), AMBER_DIM)          // la raya de 100
-      text(b, '100', X0 - tw('100', 1) - 3, yOf(100) - 3, 1, mul(AMBER, 0.45))
+      const y100 = yOf(100)
       const shown = Math.max(0, Math.round(S.length * ease(t / 1.6)))
       for (let k = 1; k < shown; k++) {
         const [i0, v0] = S[k - 1], [i1, v1] = S[k], x0 = xOf(i0), x1 = xOf(i1)
-        for (let x = x0; x <= x1; x++) px(b, x, Math.round(yOf(v0) + ((yOf(v1) - yOf(v0)) * (x - x0)) / (x1 - x0 || 1)), v1 >= 100 ? C.green : C.red)
+        for (let x = x0; x <= x1; x++) {
+          const y = Math.round(yOf(v0) + ((yOf(v1) - yOf(v0)) * (x - x0)) / (x1 - x0 || 1)), above = y <= y100
+          for (let yy = Math.min(y, y100); yy <= Math.max(y, y100); yy++) px(b, x, yy, above ? [10, 60, 36] : [70, 16, 14])
+          px(b, x, y, above ? C.bLG : DOWN.fg)
+        }
       }
-      if (shown && shown === S.length) { const [i, v] = S[S.length - 1]; rect(b, xOf(i) - 1, yOf(v) - 1, 3, 3, (t * 2 | 0) % 2 ? C.white : col) }
-      for (const h of [6, 12, 18]) text(b, String(h), xOf(h * 4) - (tw(String(h), 1) >> 1), 56, 1, mul(AMBER, 0.4))
+      for (let x = X0; x <= X1; x += 3) px(b, x, y100, C.bLav)
+      text(b, '100', X1 - tw('100', 1), y100 - 8, 1, mul(C.bLav, 0.7))
+      if (shown && shown === S.length) { const [i, v] = S[S.length - 1]; rect(b, xOf(i) - 1, yOf(v) - 1, 3, 3, (t * 2 | 0) % 2 ? WHITE : (up ? C.bLG : DOWN.fg)) }
+      for (const h of [6, 12, 18]) text(b, String(h), xOf(h * 4) - (tw(String(h), 1) >> 1), 57, 1, mul(C.bLav, 0.5))
     },
   },
   {
