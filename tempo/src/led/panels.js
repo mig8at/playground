@@ -4,7 +4,7 @@
 //
 // `draw(b, t, data)`: b es el búfer de 384 × 64, t los segundos desde que entró la escena y data lo que da la API de
 // Tempo (`metrics.values` y lo demás del estado). Todo sale de la memoria: un panel nunca le pregunta a la base.
-import { BILL, C, ICONS, MEDAL, art, attnHead, bar, confetti, spark, cx, ease, firstOf, fmt, hash, head, mix, mul, px, rect, rx, sparkles, text, tw, typed, wave } from './engine.js'
+import { BILL, C, ICONS, ICON_COLORS, MEDAL, art, attnHead, bar, confetti, spark, cx, ease, firstOf, fmt, hash, head, hsv, mix, mul, px, rect, rx, sparkles, text, tw, typed, wave } from './engine.js'
 
 export const TIERS = [
   { id: 1, title: 'Con la memoria de hoy', desc: 'Lo que Tempo ya trae cada minuto: solicitudes, ventas y montos del día.' },
@@ -70,7 +70,8 @@ function firstSale(b, t, data, type, what, ev) {
   const d = new Date(e.at), ref = dateOf(data), y = new Date(ref.getFullYear(), ref.getMonth(), ref.getDate() - 1)
   const foot = d.toDateString() === ref.toDateString() ? `HOY A LAS ${hhmm(at(e))}` : d.toDateString() === y.toDateString() ? `AYER A LAS ${hhmm(at(e))}`
     : `EL ${d.getDate()} ${MON(d)}${d.getFullYear() !== ref.getFullYear() ? ` ${d.getFullYear()}` : ''}`
-  firstOf(b, t, { icon: 'medal', what: type === 'first_sale.lender' ? 'PRIMERA VENTA · ENTIDAD' : 'PRIMERA VENTA · COMERCIO', name: f.name, foot })
+  const lender = type === 'first_sale.lender'
+  momentCard(b, t, { accent: lender ? KIND_COLOR.lender : KIND_COLOR.merchant, icon: 'medal', kicker: lender ? 'PRIMERA VENTA · ENTIDAD' : 'PRIMERA VENTA · COMERCIO', name: f.name, foot })
 }
 
 // EL TOP DEL AÑO: tres filas con medalla, nombre, barra y cifra; entran de a una desde la derecha.
@@ -1260,52 +1261,103 @@ export function drawPending(b, t, p) {
   text(b, msg, Math.floor((b.w - tw(msg, 2)) / 2), 26, 2, mul(C.bLav, ease(t / 0.8)))
 }
 
+// LOS COLORES DE CADA CLASE DE MOMENTO (Miguel, 2026-11-27: «que los indicadores sean de colores para diferenciar lo que
+// es entidad, comercio, e-commerce…, y que los mensajes también sean diferentes»). Los mismos en el tablero y en las
+// marcas de la línea de tiempo (que usan los colores del tema más parecidos, con una forma por clase).
+const KIND_COLOR = {
+  merchant: [255, 150, 60],   // comercio: naranja
+  lender: [70, 200, 240],     // entidad: celeste
+  ecommerce: [255, 206, 84],  // e-commerce: amarillo
+  app: [175, 242, 72],        // app: verde lima
+  milestone: [255, 205, 60],  // tope del total: oro
+  merchantTop: [255, 110, 170], // tope de un comercio: rosado
+  appTop: [175, 242, 72],     // tope de la app: verde lima
+}
+
+// UNA TARJETA DE MOMENTO: un marco del color de la clase que se enciende desde el centro, el rótulo en una pastilla de
+// ese color, el ícono que rebota y el nombre que se escribe, con brillitos del mismo color.
+function momentCard(b, t, o) {
+  const A = o.accent, f = ease(t / 0.6), bw = Math.round(b.w * f), x0 = (b.w - bw) >> 1
+  rect(b, x0, 0, bw, 1, A); rect(b, x0, b.h - 1, bw, 1, mul(A, 0.6))
+  for (let y = 0; y < b.h; y++) { px(b, 0, y, mul(A, 0.5 * f)); px(b, b.w - 1, y, mul(A, 0.5 * f)) }
+  sparkles(b, t, 14, mul(A, 0.55))
+  const kw = tw(o.kicker, 1) + 10, kx = (b.w - kw) >> 1
+  rect(b, kx, 3, kw, 9, mul(A, 0.25 + 0.1 * Math.sin(t * 4)))
+  text(b, o.kicker, kx + 5, 4, 1, A)
+  const k = 3, ik = 2, iw = 12 * ik, gap = 8, nw = tw(o.name, k), x = (b.w - (iw + gap + nw)) >> 1, ny = 20
+  if (t > 0.25) {
+    const bob = Math.round(Math.abs(Math.sin(t * 3)) * 2)
+    art(b, ICONS[o.icon], x, ny + ((7 * k - iw) >> 1) - bob, ik, { ...ICON_COLORS, g: A, p: A })
+  }
+  typed(b, o.name, x + iw + gap, ny, k, WHITE, t, 0.4, 14)
+  if (o.foot) text(b, o.foot, cx(b, o.foot, 1), 52, 1, mul(C.bLav, ease((t - 1.6) / 0.5)))
+}
+
+// FUEGOS ARTIFICIALES: estallidos de colores que suben, se abren en círculo y se apagan, cada uno a su ritmo.
+function fireworks(b, t, n, pal) {
+  for (let i = 0; i < n; i++) {
+    const per = 1.4 + hash(i + 40) * 0.9, ph = (t + hash(i + 9) * per) % per, life = ph / per
+    const x0 = 16 + Math.floor(hash(i * 7 + 1 + Math.floor((t + hash(i + 9) * per) / per) * 3.1) * (b.w - 32))
+    const y0 = 10 + Math.floor(hash(i * 5 + 3) * 26), col = pal[i % pal.length]
+    if (life < 0.18) { px(b, x0, y0 + Math.round((1 - life / 0.18) * 20), mul(col, 0.8)); continue } // la estela que sube
+    const l = (life - 0.18) / 0.82, r = 4 + l * 16, a = 1 - l
+    for (let j = 0; j < 16; j++) {
+      const ang = (j / 16) * Math.PI * 2, x = x0 + Math.cos(ang) * r, y = y0 + Math.sin(ang) * r * 0.75 + l * l * 6
+      px(b, x, y, mul(col, a)); px(b, x + 1, y, mul(col, a * 0.5))
+    }
+  }
+}
+const PARTY = [[255, 205, 60], [255, 110, 170], [90, 200, 255], [175, 242, 72], [170, 120, 255], [255, 150, 60]]
+
+// una cifra en arcoíris que se mueve: cada letra con su color, corriendo de izquierda a derecha
+function rainbowText(b, s, x, y, k, t) {
+  ;[...s].forEach((ch, i) => text(b, ch, x + i * 6 * k, y, k, hsv((i * 0.09 - t * 0.35 + 10) % 1)))
+}
+
+// LA FIESTA DE UN TOPE: fuegos artificiales detrás, el marco de oro que late, dos trofeos, el rótulo, la cifra en
+// arcoíris que cuenta y la unidad, y abajo de quién y cuándo.
+function topParty(b, t, data, e, o) {
+  fireworks(b, t, o.bursts, PARTY)
+  const pulse = 0.55 + 0.45 * Math.sin(t * 5), A = o.accent
+  rect(b, 0, 0, b.w, 1, mul(A, pulse)); rect(b, 0, b.h - 1, b.w, 1, mul(A, pulse))
+  for (let y = 0; y < b.h; y++) { px(b, 0, y, mul(A, pulse)); px(b, b.w - 1, y, mul(A, pulse)) }
+  if (t > 0.3) {
+    const bob = Math.round(Math.abs(Math.sin(t * 4)) * 2)
+    art(b, ICONS.trophy, 8, 18 - bob, 2, { ...ICON_COLORS, y: [255, 205, 60] })
+    art(b, ICONS.trophy, b.w - 8 - 24, 18 - bob, 2, { ...ICON_COLORS, y: [255, 205, 60] })
+  }
+  const kw = tw(o.kicker, 1) + 12, kx = (b.w - kw) >> 1
+  rect(b, kx, 3, kw, 9, mul(A, 0.3)); text(b, o.kicker, kx + 6, 4, 1, A)
+  const n = fmt(Math.round(e.count * ease((t - 0.3) / 1.6))), full = fmt(e.count)
+  const w = tw(full, 3) + 8 + tw(o.unit, 2), x = (b.w - w) >> 1
+  rainbowText(b, n, x, 18, 3, t)
+  text(b, o.unit, x + tw(full, 3) + 8, 25, 2, mul(WHITE, ease((t - 1) / 0.5)))
+  const d = new Date(e.at), ref = dateOf(data)
+  const when = d.toDateString() === ref.toDateString() ? `HOY A LAS ${hhmm(d.getTime())}` : `EL ${d.getDate()} ${MON(d)} ${d.getFullYear()}`
+  const foot = o.who ? `${o.who} · ${when}` : when
+  text(b, foot, cx(b, foot, 1), 52, 1, mul(C.bLav, ease((t - 1.8) / 0.5)))
+}
+
 // El corte de una primera venta por e-commerce: el comercio y la plataforma, con su hora o su fecha.
 function ecomFirst(b, t, data, e) {
   const d = new Date(e.at), ref = dateOf(data)
   const when = d.toDateString() === ref.toDateString() ? `HOY A LAS ${hhmm(d.getTime())}` : `EL ${d.getDate()} ${MON(d)}${d.getFullYear() !== ref.getFullYear() ? ` ${d.getFullYear()}` : ''}`
-  firstOf(b, t, { icon: 'cart', what: 'PRIMERA VENTA POR ECOMMERCE', name: fitName(b, e.merchant).name, foot: `${(e.lender || '').toUpperCase()} · ${when}` })
+  momentCard(b, t, { accent: KIND_COLOR.ecommerce, icon: 'cart', kicker: 'PRIMERA VENTA POR ECOMMERCE', name: fitName(b, e.merchant).name, foot: `${(e.lender || '').toUpperCase()} · ${when}` })
 }
 
 // LOS TOPES (Miguel, 2026-11-27: «felicitar en topes como 100, 1.000, 10.000, 50.000…»): confeti, la cifra y cuándo.
 function milestoneCheer(b, t, data, e) {
-  confetti(b, t, 60)
-  typed(b, 'FELICITACIONES, EQUIPO!', cx(b, 'FELICITACIONES, EQUIPO!', 1), 4, 1, C.bLav, t, 0, 30)
-  const n = fmt(Math.round(e.count * ease((t - 0.4) / 1.4))), unit = 'VENTAS'
-  const w = tw(fmt(e.count), 3) + 8 + tw(unit, 2), x = (b.w - w) >> 1
-  text(b, n, x, 18, 3, C.bG)
-  text(b, unit, x + tw(fmt(e.count), 3) + 8, 26, 2, mul(WHITE, ease((t - 1) / 0.5)))
-  const d = new Date(e.at), ref = dateOf(data)
-  const when = d.toDateString() === ref.toDateString() ? `HOY A LAS ${hhmm(d.getTime())}` : `EL ${d.getDate()} ${MON(d)} ${d.getFullYear()}`
-  const foot = `DESDE EL PRIMER CREDITO · ${when}`
-  text(b, foot, cx(b, foot, 1), 52, 1, mul(C.bLav, ease((t - 1.6) / 0.5)))
+  topParty(b, t, data, e, { accent: KIND_COLOR.milestone, bursts: 7, kicker: 'NUEVO TOPE · FELICITACIONES, EQUIPO!', unit: 'VENTAS', who: 'DESDE EL PRIMER CREDITO' })
 }
 
 // EL TOPE DE UN COMERCIO (Miguel, 2026-11-27: «topes por comercios»): el comercio, a cuántas ventas llegó y cuándo.
 function merchantCheer(b, t, data, e) {
-  sparkles(b, t, 24, mul(C.bG, 0.6))
-  const head1 = 'FELICITACIONES'
-  text(b, head1, cx(b, head1, 1), 3, 1, mul(C.bLav, ease(t / 0.4)))
-  const f = fitName(b, e.merchant)
-  text(b, f.name, cx(b, f.name, 3), 13, 3, mul(WHITE, ease((t - 0.2) / 0.5)))
-  const n = `LLEGO A ${fmt(Math.round(e.count * ease((t - 0.6) / 1.2)))} VENTAS`
-  text(b, n, cx(b, `LLEGO A ${fmt(e.count)} VENTAS`, 2), 37, 2, C.bG)
-  const d = new Date(e.at), ref = dateOf(data)
-  const when = d.toDateString() === ref.toDateString() ? `HOY A LAS ${hhmm(d.getTime())}` : `EL ${d.getDate()} ${MON(d)} ${d.getFullYear()}`
-  text(b, when, cx(b, when, 1), 55, 1, mul(C.bLav, ease((t - 1.6) / 0.5)))
+  topParty(b, t, data, e, { accent: KIND_COLOR.merchantTop, bursts: 5, kicker: `FELICITACIONES, ${shortName(e.merchant, 34)}!`, unit: 'VENTAS', who: 'EN SU HISTORIA' })
 }
 
 // LOS TOPES DE LA APP (Miguel, 2026-11-27): confeti, a cuántas compras desde la app se llegó y cuándo.
 function appCheer(b, t, data, e) {
-  confetti(b, t, 50)
-  typed(b, 'FELICITACIONES, EQUIPO!', cx(b, 'FELICITACIONES, EQUIPO!', 1), 4, 1, C.bLav, t, 0, 30)
-  const n = fmt(Math.round(e.count * ease((t - 0.4) / 1.4))), unit = 'COMPRAS EN LA APP'
-  const w = tw(fmt(e.count), 3) + 8 + tw(unit, 1), x = (b.w - w) >> 1
-  text(b, n, x, 18, 3, C.bG)
-  text(b, unit, x + tw(fmt(e.count), 3) + 8, 32, 1, mul(WHITE, ease((t - 1) / 0.5)))
-  const d = new Date(e.at), ref = dateOf(data)
-  const when = d.toDateString() === ref.toDateString() ? `HOY A LAS ${hhmm(d.getTime())}` : `EL ${d.getDate()} ${MON(d)} ${d.getFullYear()}`
-  text(b, when, cx(b, when, 1), 52, 1, mul(C.bLav, ease((t - 1.6) / 0.5)))
+  topParty(b, t, data, e, { accent: KIND_COLOR.appTop, bursts: 6, kicker: 'NUEVO TOPE DE LA APP · FELICITACIONES!', unit: 'COMPRAS EN LA APP' })
 }
 
 // FONDOS Y MOMENTOS (Miguel, 2026-11-27: «debe haber dos cosas: fondos de pantalla que no cambian, como las solicitudes
@@ -1321,7 +1373,7 @@ function appCheer(b, t, data, e) {
 function appFirst(b, t, data, e) {
   const d = new Date(e.at), ref = dateOf(data)
   const when = d.toDateString() === ref.toDateString() ? `HOY A LAS ${hhmm(d.getTime())}` : `EL ${d.getDate()} ${MON(d)}${d.getFullYear() !== ref.getFullYear() ? ` ${d.getFullYear()}` : ''}`
-  firstOf(b, t, { icon: 'phone', what: 'PRIMERA COMPRA EN LA APP', name: fitName(b, e.merchant).name, foot: when })
+  momentCard(b, t, { accent: KIND_COLOR.app, icon: 'phone', kicker: 'PRIMERA COMPRA EN LA APP', name: fitName(b, e.merchant).name, foot: when })
 }
 const MOMENT_DEFS = {
   'first-disb-merchant': { type: 'first_sale.merchant', seconds: 12, cut: (b, t, data, e) => firstSale(b, t, data, 'first_sale.merchant', 'PRIMERA VENTA DE UN COMERCIO', e) },

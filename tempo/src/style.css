@@ -133,27 +133,32 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .tl-marks { position: absolute; left: 0; right: 0; top: 0; height: 26px; pointer-events: none }
 .tl-mark { position: absolute; top: 0; width: 7px; height: 26px; margin-left: -3px; padding: 0; border: 0; background: transparent; cursor: pointer; pointer-events: auto }
 .tl-mark::before { content: ""; position: absolute; left: 3px; top: 0; width: 1px; height: 100%; background: currentColor; opacity: .75 }
-.tl-mark::after { content: ""; position: absolute; left: 1px; top: 0; width: 5px; height: 5px; border-radius: 50%; background: currentColor }
+/* CADA CLASE CON SU COLOR Y SU FORMA (Miguel, 2026-11-27: «que los indicadores sean de colores para diferenciar lo que es
+   entidad, comercio, e-commerce…»). La forma ayuda cuando dos colores del tema se parecen:
+   comercio ● naranja · entidad ■ turquesa · e-commerce ◆ ámbar · app ▲ verde · topes ★ (oro el total, rosado el de un
+   comercio, verde el de la app) · récord ▮ rojo. */
+.tl-mark::after { content: ""; position: absolute; left: 0; top: 0; width: 7px; height: 7px; border-radius: 50%; background: currentColor }
 .tl-mark:hover::before, .tl-mark:focus-visible::before { width: 2px; opacity: 1 }
+.tl-mark:hover::after, .tl-mark:focus-visible::after { transform: scale(1.4) }
 .mk-first_merchant { color: var(--chart-2) }
 .mk-first_lender { color: var(--chart-1) }
-.mk-first_app { color: color-mix(in oklab, var(--chart-1) 45%, var(--chart-3)) }
-.mk-first_ecommerce { color: var(--chart-3) }
-.mk-record { color: var(--tl-red) }
-.mk-app_milestone { color: color-mix(in oklab, var(--chart-1) 45%, var(--foreground)) }
-.mk-merchant_milestone { color: color-mix(in oklab, var(--chart-2) 50%, var(--foreground)) }
-.mk-milestone { color: var(--foreground) }
+.mk-first_ecommerce { color: var(--status-warn) }
+.mk-first_app { color: var(--status-ok) }
+.mk-milestone { color: color-mix(in oklab, var(--status-warn) 70%, var(--foreground)) }
+.mk-merchant_milestone { color: color-mix(in oklab, var(--status-bad) 55%, var(--foreground)) }
+.mk-app_milestone { color: var(--status-ok) }
+.mk-record { color: var(--status-bad) }
+.tl-mark.mk-first_lender::after, .tl-kind i.mk-first_lender { border-radius: 1px }
+.tl-mark.mk-first_ecommerce::after, .tl-kind i.mk-first_ecommerce { border-radius: 1px; transform: rotate(45deg) scale(.85) }
+.tl-mark.mk-first_app::after, .tl-kind i.mk-first_app { border-radius: 0; clip-path: polygon(50% 0, 100% 100%, 0 100%) }
+.tl-mark.mk-milestone::after, .tl-mark.mk-merchant_milestone::after, .tl-mark.mk-app_milestone::after { left: -2px; top: -2px; width: 11px; height: 11px }
+.tl-mark.mk-milestone::after, .tl-mark.mk-merchant_milestone::after, .tl-mark.mk-app_milestone::after,
+.tl-kind i.mk-milestone, .tl-kind i.mk-merchant_milestone, .tl-kind i.mk-app_milestone {
+  border-radius: 0; clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%) }
+.tl-mark.mk-record::after, .tl-kind i.mk-record { border-radius: 1px; width: 4px; left: 1px }
 .tl-legend { display: flex; flex-wrap: wrap; gap: 4px 12px }
 .tl-kind { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: var(--fg-2); font: inherit; font-size: var(--text-xs, 11px); cursor: pointer }
-.tl-kind i { width: 8px; height: 8px; border-radius: 50% }
-.tl-kind i.mk-first_merchant { background: var(--chart-2) }
-.tl-kind i.mk-first_lender { background: var(--chart-1) }
-.tl-kind i.mk-first_app { background: color-mix(in oklab, var(--chart-1) 45%, var(--chart-3)) }
-.tl-kind i.mk-first_ecommerce { background: var(--chart-3) }
-.tl-kind i.mk-record { background: var(--tl-red) }
-.tl-kind i.mk-app_milestone { background: color-mix(in oklab, var(--chart-1) 45%, var(--foreground)) }
-.tl-kind i.mk-merchant_milestone { background: color-mix(in oklab, var(--chart-2) 50%, var(--foreground)) }
-.tl-kind i.mk-milestone { background: var(--foreground) }
+.tl-kind i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: currentColor }
 .tl-kind span { color: var(--fg-3) }
 .tl-kind.off { opacity: .4; text-decoration: line-through }
 
@@ -170,3 +175,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .mix-moment span:nth-child(2) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .mix-secs { color: var(--fg-3); font-size: var(--text-xs, 11px) }
 .mix-remove { justify-self: start }
+
+/* LA AGUJA (Miguel, 2026-11-27: «una línea para saber en qué parte está, como los radios viejos»): atraviesa el fondo
+   de actividad y las marcas en el momento que se muestra; roja en vivo, del color de la marca en el pasado. */
+.tl-needle { position: absolute; top: -4px; bottom: 14px; width: 2px; margin-left: -1px; background: var(--tl-red); pointer-events: none; z-index: 2; box-shadow: 0 0 6px color-mix(in oklab, var(--tl-red) 60%, transparent) }
+.tl-needle::before { content: ""; position: absolute; top: 0; left: -4px; width: 10px; height: 6px; background: inherit; clip-path: polygon(0 0, 100% 0, 50% 100%) }
+.timeline:not(.is-live) .tl-needle { background: var(--primary); box-shadow: 0 0 6px color-mix(in oklab, var(--primary) 60%, transparent) }

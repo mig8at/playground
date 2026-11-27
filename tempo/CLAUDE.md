@@ -208,6 +208,32 @@ los momentáneos, como los topes cuando se cumple una meta; así podemos cambiar
     minuto; al reproducir rápido, el pedido de ese momento tarda), así que su hora ya pasó;
   - y al saltar en la barra (arrastrar o tocar una marca) hasta 3 minutos después de un hito.
   Al abrirla no corta: sólo cuenta lo que pase después. El corte dura lo mismo a cualquier velocidad.
+- **La aguja y las formas** (Miguel, ese día: «una línea para saber en qué parte está, como los radios viejos, y que los
+  indicadores sean de colores para diferenciar lo que es entidad, comercio, e-commerce…»):
+  - Una aguja vertical atraviesa el fondo de actividad y las marcas en el momento que se muestra: roja en vivo, del color
+    de la marca en el pasado.
+  - Cada clase de marca tiene color y forma (en la leyenda también):
+    - ● comercio, naranja;
+    - ■ entidad, turquesa;
+    - ◆ e-commerce, ámbar;
+    - ▲ app, verde;
+    - ★ topes: oro el del total, rosado el de un comercio, verde el de la app;
+    - ▮ récord, rojo.
+  - Los colores salen del tema (el revisor de estilos no deja colores sueltos), así que la forma ayuda cuando dos se
+    parecen.
+- **Los mensajes, distintos por clase** (Miguel, ese día: «los de 100 a 1.000 ventas deben ser mucho más bonitos»):
+  - Las primeras ventas y compras van en una tarjeta del color de su clase (`momentCard`): el marco se enciende desde el
+    centro, el rótulo va en una pastilla de ese color y los brillitos también.
+    - comercio, naranja;
+    - entidad, celeste;
+    - e-commerce, amarillo;
+    - app, verde lima.
+  - Los topes son una fiesta (`topParty`): fuegos artificiales detrás, el marco que late, dos trofeos y la cifra en
+    arcoíris que cuenta.
+    - oro el del total («Nuevo tope · ¡Felicitaciones, equipo!»);
+    - rosado el de un comercio («¡Felicitaciones, Motai!»);
+    - verde el de la app.
+  - Los colores de las clases están en `KIND_COLOR` (`src/led/panels.js`).
 - **El imán y la pausa** (Miguel, ese día: «al mover el círculo no veo el mensaje temporal; debería parar como un tope que
   me permita ver qué pasó en ese momento»):
   - Al arrastrar la barra, si el círculo pasa a menos de 8 px de una marca visible, se pega exactamente a su momento

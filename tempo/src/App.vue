@@ -542,6 +542,7 @@ onBeforeUnmount(() => {
                 <path class="act-sale is-played" :d="actPaths.sales" />
               </g>
             </svg>
+            <div class="tl-needle" :style="{ left: tlPct(tlPos) }" aria-hidden="true"></div>
             <div class="tl-marks">
               <button v-for="m in shownMarks" :key="m.kind + m.ms + m.label" type="button" class="tl-mark" :class="`mk-${m.kind}`" :style="{ left: tlPct(m.ms) }" :title="`${m.label} · ${markWhen(m)}`" :aria-label="`${m.label}, ${markWhen(m)}: ir a ese momento`" @click="seek(m.ms)"></button>
             </div>
