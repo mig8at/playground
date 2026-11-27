@@ -25,48 +25,48 @@ function choosePanel(id) { location.hash = `#/panels/${id}` }
 // LAS MEZCLAS (Miguel, 2026-11-27: un FONDO que se ve siempre más los MOMENTOS que lo cortan cuando pasa algo). Se
 // guardan en el servidor (`/api/mixes`, tempo/.data/mixes.json): la pantalla de verdad va a leer las mismas.
 const mixes = ref([])
-const mixPanels = computed(() => mixes.value.map(buildMix))
+// CADA FONDO ES UNA MEZCLA (Miguel, 2026-11-27: «hay varios Todo: Ventas de hoy es el único fondo, pero podría ir el de
+// las ranitas con los momentos también»). Los momentos son UNA lista, la misma para todos los fondos: la de la mezcla
+// guardada (la primera, «Todo», en /api/mixes). Cada fondo se abre como `mix-<fondo>` con esos momentos encima.
+const sharedMix = computed(() => mixes.value[0] || null)
+const sharedMoments = computed(() => sharedMix.value?.moments || [])
+const mixPanels = computed(() => PANELS.filter((p) => p.draw && !p.external && !isMoment(p))
+  .map((p) => buildMix({ id: `mix-${p.id}`, label: p.label, base: p.id, moments: sharedMoments.value })))
+const mixOf = (id) => `mix-${id}`
 async function loadMixes() { try { mixes.value = await api('/api/mixes') } catch { /* sin mezclas, los paneles sirven igual */ } }
 async function saveMixes(list) {
   try { mixes.value = await api('/api/mixes', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(list) }) }
   catch (e) { toast(`No se guardó la mezcla: ${e.message}`) }
 }
 function editMix(id, change) { saveMixes(mixes.value.map((m) => (m.id === id ? { ...m, ...change } : m))) }
-function toggleMoment(m, id) { editMix(m.id, { moments: m.moments.includes(id) ? m.moments.filter((x) => x !== id) : [...m.moments, id] }) }
-function addMix() {
-  let n = mixes.value.length + 1
-  while (mixes.value.some((m) => m.id === `mix-${n}`)) n++
-  const m = { id: `mix-${n}`, label: `Mezcla ${n}`, base: 'today-sales', moments: [] }
-  saveMixes([...mixes.value, m]).then(() => choosePanel(m.id))
-}
-async function removeMix(m) {
-  if (!(await confirmDialog({ title: `¿Borrar la mezcla «${m.label}»?`, description: 'Los paneles no se tocan: sólo se va esta combinación.', confirm: 'Borrar', destructive: true }))) return
-  saveMixes(mixes.value.filter((x) => x.id !== m.id))
-  if (panelId.value === m.id) choosePanel(PANELS[0].id)
+function toggleMoment(id) {
+  const m = sharedMix.value
+  if (!m) return
+  editMix(m.id, { moments: m.moments.includes(id) ? m.moments.filter((x) => x !== id) : [...m.moments, id] })
 }
 const allPanels = computed(() => [...mixPanels.value, ...PANELS])
-const panel = computed(() => allPanels.value.find((p) => p.id === panelId.value) || PANELS[0])
+// la mezcla guardada («Todo», id `all`) era Ventas de hoy con los momentos: su ruta vieja abre esa
+const panel = computed(() => allPanels.value.find((p) => p.id === (panelId.value === sharedMix.value?.id ? mixOf(sharedMix.value.base) : panelId.value)) || PANELS[0])
 const panelById = (id) => PANELS.find((p) => p.id === id)
 const ready = (p) => p?.draw && !p.external // lo que no sale de la base va a «Pendientes»
 // los fondos que se pueden elegir para una mezcla, y los momentos que se le pueden sumar
-const fondoOptions = computed(() => PANELS.filter((p) => ready(p) && !isMoment(p)))
 const momentOptions = computed(() => PANELS.filter((p) => ready(p) && isMoment(p)))
 // EL SIDEBAR IZQUIERDO: los FONDOS, por tramo de tiempo; los MOMENTOS; y al final lo pendiente.
 const panelTiers = computed(() => {
   const byId = Object.fromEntries(PANELS.map((p) => [p.id, p])), placed = new Set(SPANS.flatMap((s) => s.ids))
-  // lo que ya está en una mezcla sale de las secciones: se ve en su cadena, debajo de la mezcla (Miguel, 2026-11-27:
-  // «todo lo que vayas metiendo a Todo sácalo del sidebar, para ir viendo cómo va encajando»)
-  const inMix = new Set(mixes.value.flatMap((m) => [m.base, ...m.moments]))
-  const fondo = (p) => ready(p) && !isMoment(p) && !inMix.has(p.id)
-  const groups = SPANS.map((s, i) => ({ id: s.id, section: i === 0 ? 'Fondos' : null, sectionDesc: 'Lo que la pantalla puede mostrar siempre: se elige como fondo de una mezcla.', title: s.title, desc: s.desc, panels: s.ids.map((id) => byId[id]).filter(fondo) }))
+  // cada fondo va en Mezclas, por tramo, y se abre ya con los momentos encima (`mix-<fondo>`)
+  const fondo = (p) => ready(p) && !isMoment(p)
+  const groups = SPANS.map((s) => ({ id: s.id, mixes: true, title: s.title, desc: s.desc, panels: s.ids.map((id) => byId[id]).filter(fondo) }))
   const loose = PANELS.filter((p) => fondo(p) && !placed.has(p.id))
-  if (loose.length) groups.push({ id: 'loose', title: 'Sin tramo', desc: 'Paneles que todavía no están en ningún tramo (SPANS, en led/panels.js).', panels: loose })
-  groups.push({ id: 'moments', section: 'Momentos', sectionDesc: 'Lo que aparece un rato cuando pasa algo y se va: se suma a una mezcla. Suelto, muestra el último.', title: 'Cuando pasa algo', desc: 'Cada uno corta el fondo de una mezcla unos segundos cuando pasa.', panels: PANELS.filter((p) => ready(p) && isMoment(p) && !inMix.has(p.id)) })
+  if (loose.length) groups.push({ id: 'loose', mixes: true, title: 'Sin tramo', desc: 'Paneles que todavía no están en ningún tramo (SPANS, en led/panels.js).', panels: loose })
+  // lo que ya entra en las mezclas sale de Momentos: se ve arriba, en «Encima de cada fondo»
+  groups.push({ id: 'moments', section: 'Momentos', sectionDesc: 'Lo que aparece un rato cuando pasa algo y se va. Los que todavía no entran en las mezclas; se suman en el sidebar derecho.', title: 'Sin sumar', desc: 'Suelto, cada uno muestra el último.', panels: PANELS.filter((p) => ready(p) && isMoment(p) && !sharedMoments.value.includes(p.id)) })
   // al final, lo pendiente (Miguel, 2026-11-27): lo que no sale de la base de datos (la meta cargada a mano, el clima, las
   // celebraciones, las tiendas de apps), lo que leía de otra herramienta (Sentinel) y lo que todavía no tiene fuente
   groups.push({ id: 'pending', section: 'Pendientes', title: 'Sin fuente en la base', desc: 'Lo que no sale de la base de datos o todavía no tiene fuente: cada uno dice qué le falta.', panels: PANELS.filter((p) => !ready(p)) })
   return groups.filter((g) => g.panels.length)
 })
+const panelRowId = (tier, p) => (tier.mixes ? mixOf(p.id) : p.id)
 const panelsDone = PANELS.filter((p) => ready(p)).length
 const goalForm = ref({ sales: null, amount: null })
 const goalNote = ref('')
@@ -500,22 +500,18 @@ onBeforeUnmount(() => {
       <div class="region-body">
         <!-- LAS MEZCLAS, arriba de todo: lo que va a la pantalla (Miguel, 2026-11-27: «no veo el panel que trae todo»).
              Se editan en el sidebar derecho, que se abre solo al elegir una. -->
-        <section v-if="mixes.length" class="tier">
-          <div class="tier-section" title="Un fondo más los momentos que lo cortan cuando pasa algo, como la pantalla de verdad. Se editan en el sidebar derecho.">Mezclas</div>
-          <template v-for="m in mixes" :key="m.id">
-            <button type="button" class="row panel-row done" :class="{ on: view === 'panels' && panelId === m.id }" :title="mixPanels.find((x) => x.id === m.id)?.desc" @click="openMix(m.id)">
-              <i class="panel-dot" aria-hidden="true"></i><span>{{ m.label }}</span>
-            </button>
-            <!-- su cadena: el fondo y los momentos que ya encajaron; cada uno se abre solo -->
-            <button v-for="(id, i) in [m.base, ...m.moments]" :key="m.id + id" type="button" class="panel-row done chain-row" :class="{ on: view === 'panels' && panelId === id }" :title="panelById(id)?.desc" @click="choosePanel(id)">
-              <span class="chain-mark" aria-hidden="true">{{ i === 0 ? 'fondo' : 'momento' }}</span><span>{{ panelById(id)?.label || id }}</span>
-            </button>
-          </template>
+        <section class="tier">
+          <div class="tier-section" title="Cada fondo con los momentos encima, como la pantalla de verdad: cuando pasa algo, el momento corta el fondo unos segundos y vuelve.">Mezclas</div>
+          <!-- los momentos, una lista para todos los fondos; cada uno se abre solo. Se suman o se sacan en el sidebar derecho -->
+          <div class="tier-title" title="Los momentos que cortan cualquier fondo de las mezclas. Se suman o se sacan en el sidebar derecho.">Encima de cada fondo <span class="tier-count">{{ sharedMoments.length }}</span></div>
+          <button v-for="id in sharedMoments" :key="'m' + id" type="button" class="panel-row done chain-row" :class="{ on: view === 'panels' && panelId === id }" :title="panelById(id)?.desc" @click="choosePanel(id)">
+            <span class="chain-mark" aria-hidden="true">momento</span><span>{{ panelById(id)?.label || id }}</span>
+          </button>
         </section>
         <section v-for="tier in panelTiers" :key="tier.id" class="tier">
           <div v-if="tier.section" class="tier-section" :title="tier.sectionDesc">{{ tier.section }}</div>
           <div class="tier-title" :title="tier.desc">{{ tier.title }} <span class="tier-count">{{ tier.panels.length }}</span></div>
-          <button v-for="p in tier.panels" :key="p.id" type="button" class="row panel-row" :class="{ on: view === 'panels' && panelId === p.id, done: p.draw && !p.external }" :title="p.external ? 'Pendiente: ' + p.external : p.draw ? p.desc : p.need" @click="choosePanel(p.id)">
+          <button v-for="p in tier.panels" :key="p.id" type="button" class="row panel-row" :class="{ on: view === 'panels' && panelId === panelRowId(tier, p), done: p.draw && !p.external }" :title="p.external ? 'Pendiente: ' + p.external : p.draw ? p.desc : p.need" @click="tier.mixes ? openMix(panelRowId(tier, p)) : choosePanel(p.id)">
             <i class="panel-dot" aria-hidden="true"></i><span>{{ p.label }}</span>
           </button>
         </section>
@@ -647,30 +643,18 @@ onBeforeUnmount(() => {
       <div class="region-body">
         <!-- LAS MEZCLAS: un fondo y sus momentos. La que está abierta se edita acá mismo; se guarda en el servidor. -->
         <section class="tier mixes">
-          <div class="tier-title" title="Un fondo que se ve siempre, más los momentos que lo cortan unos segundos cuando pasa algo. En la línea de tiempo corta en el momento en que pasó.">Mezclas <span class="tier-count">{{ mixes.length }}</span></div>
-          <template v-for="m in mixes" :key="m.id">
-            <button type="button" class="row panel-row done" :class="{ on: view === 'panels' && panelId === m.id }" @click="choosePanel(m.id)">
-              <i class="panel-dot" aria-hidden="true"></i><span>{{ m.label }}</span>
-            </button>
-            <div v-if="view === 'panels' && panelId === m.id" class="mix-edit">
-              <label class="mix-field">Nombre<input class="input input-sm" :value="m.label" @change="editMix(m.id, { label: $event.target.value.trim() || m.label })" /></label>
-              <label class="mix-field">Fondo
-                <select class="input input-sm" :value="m.base" @change="editMix(m.id, { base: $event.target.value })">
-                  <option v-for="p in fondoOptions" :key="p.id" :value="p.id">{{ p.label }}</option>
-                </select>
+          <div class="tier-title" title="Los momentos que cortan cualquier fondo de las mezclas unos segundos cuando pasa algo. En la línea de tiempo cortan en el momento en que pasó.">Momentos de las mezclas <span class="tier-count">{{ sharedMoments.length }}</span></div>
+          <div v-if="sharedMix" class="mix-edit">
+            <p v-if="panel.mix" class="hint">Ahora: {{ panel.label }} de fondo, con estos momentos encima.</p>
+            <fieldset class="mix-moments">
+              <legend>Encima de cada fondo</legend>
+              <label v-for="p in momentOptions" :key="p.id" class="mix-moment" :title="p.desc">
+                <input type="checkbox" :checked="sharedMoments.includes(p.id)" @change="toggleMoment(p.id)" />
+                <span>{{ p.label }}</span>
+                <span class="mix-secs">{{ p.moment.seconds }} s</span>
               </label>
-              <fieldset class="mix-moments">
-                <legend>Momentos</legend>
-                <label v-for="p in momentOptions" :key="p.id" class="mix-moment" :title="p.desc">
-                  <input type="checkbox" :checked="m.moments.includes(p.id)" @change="toggleMoment(m, p.id)" />
-                  <span>{{ p.label }}</span>
-                  <span class="mix-secs">{{ p.moment.seconds }} s</span>
-                </label>
-              </fieldset>
-              <button type="button" class="btn btn-ghost btn-xs mix-remove" @click="removeMix(m)">Borrar esta mezcla</button>
-            </div>
-          </template>
-          <button type="button" class="btn btn-ghost btn-xs mix-new" @click="addMix"><span class="ui-icon" data-icon="plus" aria-hidden="true"></span>Nueva mezcla</button>
+            </fieldset>
+          </div>
         </section>
         <div class="tier-title">Reglas</div>
         <form v-if="adding" class="rule-form" @submit.prevent="addRule">

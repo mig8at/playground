@@ -1430,7 +1430,7 @@ export function buildMix(def) {
   const cuts = (def.moments || []).map(byId).filter(isMoment)
   const base = byId(def.base) || byId('today-sales')
   return {
-    id: def.id, label: def.label, tier: 0, mix: true,
+    id: def.id, label: def.label, tier: 0, mix: true, base: base.id, live: base.live,
     desc: `Fondo: ${base.label}. ${cuts.length ? `Momentos: ${cuts.map((c) => c.label).join(', ')}.` : 'Sin momentos todavía.'} En la línea de tiempo corta en el momento en que pasó (al reproducir, o al saltar a una marca).`,
     chain: [base.id, ...cuts.map((c) => c.id)],
     // cuánto le falta al corte que se está mostrando (ms); la línea de tiempo detiene el play mientras tanto
