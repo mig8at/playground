@@ -9,6 +9,7 @@
     "build": "vite build"
   },
   "dependencies": {
+    "imagetracerjs": "1.2.6",
     "three": "0.170.0",
     "vue": "^3.5.13"
   },

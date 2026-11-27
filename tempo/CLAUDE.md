@@ -125,6 +125,22 @@ televisor, con profundidad. Por ahora sin datos de CreditOp: un diseño de prueb
     - lo que vive sobre una colina: los árboles, las piedras, el camino, los arbustos.
   - Una pieza pegada va siempre después de su plano en la lista; si no, el motor lo dice.
   - Lo que sobresale de su colina, como la copa de un árbol, igual tira su silueta sobre el plano de atrás.
+- **El calco: de una imagen a hojas de papel, sin dibujar** (`src/paper/trace.js`; Miguel, 2026-11-26: «que el motor
+  analice la imagen y saque un calco directo»). La idea sale del «robot de papel» (`temp/robot-papel`, exploración
+  fuera de git: un editor de calco y un refinador con imagetracerjs). Va en cuatro pasos:
+  1. **La referencia.** `bin/aistudio image --prompt '…' --aspect 16:9 --out ref.png` (8 s, 1376 × 768). Se le piden
+     colores planos, sin sombras ni textura, porque el motor pone las suyas.
+  2. **Los papeles.** La imagen se reduce a N papeles con la cuantización de imagetracerjs (`imagetracerjs` 1.2.6, fijo).
+     Se juntan los casi iguales (distancia < 18) y un filtro de mayoría se lleva las astillas.
+  3. **El orden.** Va primero por la altura media de cada papel (lo de arriba, atrás). Lo que está rodeado casi todo
+     por un papel más grande va delante de ese papel; si no, un pino se ve hundido en su colina.
+  4. **Cada hoja.** Es su papel más lo que tiene adelante, metido 4 px hacia adentro (`TUCK`). Si se calcara cada color
+     suelto, encajarían como un mosaico y se abrirían rendijas. Si se metiera hasta el borde, asomaría un filete de
+     otro color.
+
+  Los diseños calcados llevan `trace: '<imagen en public/paper/>'`. Calcar tarda un par de segundos y se guarda mientras
+  la pestaña está abierta. **Por mejorar:** se pierden los anillos del sol (tonos muy cercanos), queda alguna línea
+  naranja en el borde de una colina y la estrellita de Gemini abajo a la derecha.
 - **Lo siguiente que pidió Miguel**: el paso de la mañana a la noche.
 
 ## El estanque, en modo prueba (`src/Pond.vue`, ruta `#/pond`)

@@ -5,6 +5,7 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { mountPaper } from './paper/engine.js'
 import { DESIGNS } from './paper/designs.js'
+import { traceDesign } from './paper/trace.js'
 
 const canvas = ref(null)
 const designId = ref(DESIGNS[0].id)
@@ -12,14 +13,25 @@ const layers = ref(0)
 const error = ref('')
 let scene = null
 
-function mount() {
+const status = ref('')
+const traced = {} // los calcos ya hechos, por diseño: calcar tarda un par de segundos
+async function mount() {
   scene?.dispose()
   scene = null
   error.value = ''
+  let design = DESIGNS.find((d) => d.id === designId.value) || DESIGNS[0]
   try {
-    scene = mountPaper(canvas.value, DESIGNS.find((d) => d.id === designId.value) || DESIGNS[0])
+    if (design.trace) {
+      const t0 = performance.now()
+      status.value = 'Calcando la imagen…'
+      traced[design.id] ||= await traceDesign(design)
+      status.value = `calcada en ${((performance.now() - t0) / 1000).toFixed(1)} s · ${traced[design.id].traced.colors} papeles`
+      design = traced[design.id]
+    } else status.value = ''
+    if (design.id !== designId.value && !design.id.startsWith(designId.value)) return
+    scene = mountPaper(canvas.value, design)
     layers.value = scene.layers
-  } catch (e) { error.value = `No se pudo armar la escena: ${e.message}` }
+  } catch (e) { error.value = `No se pudo armar la escena: ${e.message}`; status.value = '' }
 }
 watch(designId, mount)
 onMounted(mount)
@@ -32,7 +44,7 @@ onBeforeUnmount(() => scene?.dispose())
       <div class="toggle-group" role="group" aria-label="Diseño">
         <button v-for="d in DESIGNS" :key="d.id" type="button" class="btn btn-ghost btn-xs" :aria-pressed="designId === d.id" @click="designId = d.id">{{ d.name }}</button>
       </div>
-      <span class="hint">{{ layers }} capas de papel · pasa el mouse por encima para ver la profundidad</span>
+      <span class="hint">{{ layers }} capas de papel<template v-if="status"> · {{ status }}</template> · pasa el mouse por encima para ver la profundidad</span>
     </div>
     <div v-if="error" class="alert alert-destructive" role="alert"><div class="alert-desc"><p>{{ error }}</p></div></div>
     <canvas ref="canvas" class="paper-canvas" aria-label="Un diseño de papel en capas dentro del marco de un televisor"></canvas>

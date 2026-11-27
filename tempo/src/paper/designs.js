@@ -137,4 +137,9 @@ export const DUSK = {
   ],
 }
 
-export const DESIGNS = [VALLEY, DUSK]
+// CALCOS: el diseño sale de calcar una imagen de referencia (trace.js). La de «Valle (calco)» la generó Gemini en AI
+// Studio (`bin/aistudio image --aspect 16:9`, 2026-11-26), pidiéndole colores planos, sin sombras ni textura: las
+// sombras y el grano los pone el motor.
+export const TRACED_VALLEY = { id: 'traced-valley', name: 'Valle (calco)', trace: '/paper/ref-valle.jpg', colors: 12 }
+
+export const DESIGNS = [VALLEY, DUSK, TRACED_VALLEY]
