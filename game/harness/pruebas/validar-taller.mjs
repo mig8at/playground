@@ -6,6 +6,8 @@
 //  · con el ratón de verdad —eventos del puntero sobre el lienzo, un trazo de punta a punta del costado— se pinta, sólo en las partes elegidas;
 //  · Esc vuelve a las partes y otro Esc sale: el mundo vuelve, la vista deja de correrse, lo pintado queda guardado en este navegador por
 //    vehículo y en la calle va encima del bus —con su textura— y lo sigue cuando anda (en los cuadros en que se ve: oculto, no se mueve).
+//  · los interiores: adentro de un apartamento, Mayús marca ese apartamento, la pregunta lo nombra y «Sí, pintar» entra a su casa de muñecas
+//    (los seis cortes); al salir no quedan cortes.
 // Uso: node harness/pruebas/validar-taller.mjs
 import {abrirNavegador} from './navegador.mjs';
 const fallas=[],nav=await abrirNavegador({ancho:1280,alto:720});let r={};
@@ -33,6 +35,14 @@ try{const p=await nav.abrir('http://localhost:5181/ciudad?lugar=bogota&jugadores
   /* (el jugador, junto al bus: lejos, el bus se oculta y su calcomanía no se mueve —no se dibuja—; sólo cuentan los cuadros en que se ve) */
   for(let k=0;k<30*20;k++){d.traffic.update(1/30,{player:null,people:[]});if(k%15===0){d.player.x=v.x+Math.cos(v.yaw)*6;d.player.z=v.z-Math.sin(v.yaw)*6;await new Promise(r=>requestAnimationFrame(r));mide();}}
   out.calle={hay:!!e,textura:!!e?.c.lienzos.find(l=>l.p.id==='costado-izquierdo')?.calca.material.map,anduvo:+Math.hypot(v.x-x0,v.z-z0).toFixed(1),separado:+lejos.toFixed(3),vistos,enLaEscena:!!e?.c.group.parent?.parent};
+  // (LOS INTERIORES: adentro de un apartamento, Mayús lo marca —su contorno, un cuadro por cuarto—; la pregunta lo nombra y su vista va con el
+  // corte de la casa de muñecas; «Sí, pintar» entra al apartamento cortado)
+  {const P=d.plan;let h=null;for(const L of P.lots){if(!L?.levels)continue;for(let n=1;n<L.levels.length&&!h;n++){const q=(L.levels[n].rooms||[]).find(q=>q.unit!=null&&q.w>3&&q.h>3);if(q)h={L,n,q};}if(h)break;}
+   if(!h)out.adentro={sinDepto:true};else{const {L,n,q}=h;d.player.x=q.x+q.w/2;d.player.z=q.y+q.h/2;d.player.feet=(d.mundo.lots.get(L.id)?.raise||0)+n*3+.05;d.player.vy=0;d.player.ground=true;
+    for(let k=0;k<4;k++)await cuadro();d.teclas.add('ShiftLeft');for(let k=0;k<3;k++)await cuadro();const m=d.mirado;const cuartos=(L.levels[n].rooms||[]).filter(r=>r.unit===q.unit).length;
+    d.abrirPregunta();d.teclas.delete('ShiftLeft');await cuadro();const pr=d.pregunta;d.aceptarPregunta();await cuadro();
+    out.adentro={tipo:m?.tipo||null,unidad:m?.D?.unidad,esperada:q.unit,cuartos,titulo:pr?.titulo||null,entra:!!d.orbita,cortes:d.renderer.clippingPlanes.length};
+    d.salirEdificio();await cuadro();out.adentro.sale=!d.orbita&&d.renderer.clippingPlanes.length===0;}}
   try{localStorage.removeItem('mycity:vehiculos:pintura');}catch{}return JSON.stringify(out);})()`,{tiempo:120000}));
 }finally{await nav.cerrar();}
 if(r.sinBus)fallas.push('no hay un bus en la ciudad');else{
@@ -45,6 +55,7 @@ if(r.sinBus)fallas.push('no hay un bus en la ciudad');else{
  const S=r.sale;if(S.taller)fallas.push('el segundo Esc no sale del taller');if(!S.mundo)fallas.push('al salir la ciudad no vuelve a la escena');if(S.corrida)fallas.push('al salir la vista sigue corrida');
  if(!r.guarda.clave||!r.guarda.lienzos.includes('costado-izquierdo'))fallas.push('lo pintado no queda guardado por vehículo');
  const K=r.calle;if(!K.hay)fallas.push('en la calle el bus no lleva lo pintado');else{if(!K.textura)fallas.push('la calcomanía de la calle perdió su textura');if(!K.enLaEscena)fallas.push('la calcomanía no está en la escena');if(!K.vistos)fallas.push('el bus pintado no se vio en ningún cuadro');if(K.separado>.01)fallas.push(`la calcomanía se separa del bus (${K.separado} m)`);}}
+{const A=r.adentro;if(!A||A.sinDepto)fallas.push('no hay un apartamento para probar los interiores');else{if(A.tipo!=='depto'||A.unidad!==A.esperada)fallas.push(`adentro del apto ${A.esperada}, Mayús marca ${A.tipo} ${A.unidad??''}`);if(!/apto/.test(A.titulo||''))fallas.push('la pregunta de adentro no nombra el apartamento');if(!A.entra||A.cortes!==6)fallas.push('«Sí, pintar» no entra al apartamento cortado');if(!A.sale)fallas.push('al salir del apartamento quedan los cortes');}}
 console.log(`taller · ${JSON.stringify(r)}`);
 console.log(`fallas: ${fallas.length}`);for(const f of fallas)console.log('  '+f);
 process.exitCode=fallas.length?1:0;

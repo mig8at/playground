@@ -429,6 +429,9 @@ const MIRA={lejos:45,paso:.5,verde:'#2ee88a',gris:'#9aa3a8'};
 let mirado=null,contornoMira=null,camVista=null,vistaAng=0;const pregunta=ref(null),cajaVista=ref(null),miraTexto=ref('');
 // (el rayo del centro de la vista contra los vehículos —su caja girada—, los edificios y las casas: lo más cerca)
 function objetivoMirado(){const o=camera.position,d=new THREE.Vector3();camera.getWorldDirection(d);let mejor=null;
+ // (LOS INTERIORES —2026-11-27, Miguel: «lo mismo para interiores»—: adentro de un apartamento, lo que se pinta es ese apartamento —sus paredes de
+ // adentro, en la casa de muñecas—, mire hacia donde mire)
+ const D=deptoDelJugador();if(D)return {t:0,tipo:'depto',D,puede:true,nombre:`el apto ${D.unidad}`,donde:edificioNombre(D.lote)};
  for(const v of traffic?.vehicles||[]){if(v.group?.visible===false)continue;const dx=v.x-o.x,dz=v.z-o.z;if(dx*dx+dz*dz>MIRA.lejos*MIRA.lejos)continue;const s=Math.sin(v.yaw),c=Math.cos(v.yaw),y0=v.y||0;
   // (el rayo en el marco del vehículo: el método de las losas)
   const L=(px,py,pz)=>[(px)*c-(pz)*s,py,(px)*s+(pz)*c],P=L(o.x-v.x,o.y-y0,o.z-v.z),D=L(d.x,d.y,d.z),mn=[-v.wid/2,0,-v.len/2],mx=[v.wid/2,v.alto,v.len/2];let t0=0,t1=MIRA.lejos,ok=true;
@@ -443,7 +446,9 @@ function objetivoMirado(){const o=camera.position,d=new THREE.Vector3();camera.g
   const i=viviendas?.houseAt?.(x,z);if(i!=null){const h=viviendas.houses[i];if(y<=h.y+h.alto+.3){mejor={t,tipo:'casa',casa:i,puede:true,nombre:'esta casa'};break;}}}
  return mejor;}
 // (el contorno: las aristas de las cajas de lo mirado, verdes —o grises—, que se ven también a través de lo que lo tape, y un velo tenue)
-function cajasDe(m){if(m.tipo==='edificio'){const L=plan.lots[m.lote],y0=world.lots.get(m.lote)?.raise||0,alto=(L.floors||1)*3;return L.parts.map(p=>({x:p.x+p.w/2,z:p.y+p.h/2,y:y0+alto/2,w:p.w,h:alto,d:p.h,ry:0}));}
+function pisoDepto(D){const ps=paredes.filter(w=>w.clase==='interior'&&w.lote===D.lote&&w.nivel===D.nivel&&w.unidad===D.unidad);return ps.length?Math.min(...ps.map(w=>w.y0)):(world.lots.get(D.lote)?.raise||0)+D.nivel*3;}
+function cajasDe(m){if(m.tipo==='depto'){const D=m.D,qs=(plan.lots[D.lote]?.levels?.[D.nivel]?.rooms||[]).filter(r=>r.unit===D.unidad),y=pisoDepto(D);return qs.map(r=>({x:r.x+r.w/2,z:r.y+r.h/2,y:y+CORTE.alto/2,w:r.w-.1,h:CORTE.alto-.05,d:r.h-.1,ry:0}));}
+ if(m.tipo==='edificio'){const L=plan.lots[m.lote],y0=world.lots.get(m.lote)?.raise||0,alto=(L.floors||1)*3;return L.parts.map(p=>({x:p.x+p.w/2,z:p.y+p.h/2,y:y0+alto/2,w:p.w,h:alto,d:p.h,ry:0}));}
  if(m.tipo==='casa'){const ws=paredes.filter(w=>w.casa===m.casa),h=viviendas.houses[m.casa];if(!ws.length)return [{x:h.x,z:h.z,y:h.y+h.alto/2,w:6,h:h.alto,d:6,ry:h.ry}];const pts=ws.flatMap(w=>{const ry=Math.atan2(w.n[0],w.n[1]),t=[Math.cos(ry),-Math.sin(ry)];return [[w.c.x-t[0]*w.ancho/2,w.c.z-t[1]*w.ancho/2],[w.c.x+t[0]*w.ancho/2,w.c.z+t[1]*w.ancho/2]];});
   const xs=pts.map(p=>p[0]),zs=pts.map(p=>p[1]),y0=Math.min(...ws.map(w=>w.y0)),y1=Math.max(...ws.map(w=>w.y0+w.alto))+1.2;return [{x:(Math.min(...xs)+Math.max(...xs))/2,z:(Math.min(...zs)+Math.max(...zs))/2,y:(y0+y1)/2,w:Math.max(...xs)-Math.min(...xs),h:y1-y0,d:Math.max(...zs)-Math.min(...zs),ry:0}];}
  const v=m.v;return [{x:v.x,z:v.z,y:(v.y||0)+v.alto/2,w:v.wid+.08,h:v.alto+.08,d:v.len+.08,ry:v.yaw}];}
@@ -454,15 +459,15 @@ function ponerContorno(m){if(contornoMira){scene.remove(contornoMira);contornoMi
 // (cada cuadro: con Mayús quieto, busca lo mirado; el contorno de un vehículo lo sigue)
 function pasoMira(pide){const quiere=(keys.has('ShiftLeft')||keys.has('ShiftRight'))&&!pide&&!drone.value&&!edificio.value&&!pintando.value&&!aBordo&&!pregunta.value&&!editor.value&&!taller.value;
  if(!quiere){if(mirado){mirado=null;ponerContorno(null);}return;}const m=objetivoMirado();
- const igual=m&&mirado&&m.tipo===mirado.tipo&&m.lote===mirado.lote&&m.casa===mirado.casa&&m.v===mirado.v;if(!igual){mirado=m;ponerContorno(m);}
+ const igual=m&&mirado&&m.tipo===mirado.tipo&&m.lote===mirado.lote&&m.casa===mirado.casa&&m.v===mirado.v&&(m.tipo!=='depto'||(m.D.lote===mirado.D.lote&&m.D.nivel===mirado.D.nivel&&m.D.unidad===mirado.D.unidad));if(!igual){mirado=m;ponerContorno(m);}
  else if(m?.tipo==='vehiculo'&&contornoMira){const b=cajasDe(m)[0];for(const o of contornoMira.children){o.position.set(b.x,b.y,b.z);o.rotation.y=b.ry;}}}
 function abrirPregunta(){if(!mirado)return;const m=mirado;controls?.unlock();mirado=null;ponerContorno(m);
  const B=cajasDe(m),xs=B.flatMap(b=>[b.x-b.w/2,b.x+b.w/2]),zs=B.flatMap(b=>[b.z-b.d/2,b.z+b.d/2]),ys=B.flatMap(b=>[b.y-b.h/2,b.y+b.h/2]);
  const c={x:(Math.min(...xs)+Math.max(...xs))/2,y:(Math.min(...ys)+Math.max(...ys))/2,z:(Math.min(...zs)+Math.max(...zs))/2},r=Math.max(Math.max(...xs)-Math.min(...xs),Math.max(...zs)-Math.min(...zs),Math.max(...ys)-Math.min(...ys));
- vistaAng=Math.atan2(camera.position.x-c.x,camera.position.z-c.z);pregunta.value={...m,centro:c,radio:r,titulo:m.puede?`¿Quieres pintar ${m.nombre}?`:m.nombre[0].toUpperCase()+m.nombre.slice(1),texto:m.puede?(m.tipo==='vehiculo'?'Lo pintado va sobre la carrocería; las ventanas, las ruedas y las luces quedan como están.':'Vas a verlo solo, girarlo y elegir las paredes que quieres pintar; las ventanas y las puertas quedan como están.'):m.por};}
+ vistaAng=Math.atan2(camera.position.x-c.x,camera.position.z-c.z);pregunta.value={...m,centro:c,radio:r,titulo:m.puede?`¿Quieres pintar ${m.nombre}?`:m.nombre[0].toUpperCase()+m.nombre.slice(1),texto:m.puede?(m.tipo==='depto'?`${m.donde}, piso ${m.D.nivel+1}. Lo vas a ver desde arriba, sin techo, y eliges las paredes de adentro que quieres pintar; las ventanas y las puertas quedan como están.`:m.tipo==='vehiculo'?'Lo pintado va sobre la carrocería; las ventanas, las ruedas y las luces quedan como están.':'Vas a verlo solo, girarlo y elegir las paredes que quieres pintar; las ventanas y las puertas quedan como están.'):m.por};}
 function cerrarPregunta(){pregunta.value=null;ponerContorno(null);}
 function aceptarPregunta(){const q=pregunta.value;if(!q?.puede)return cerrarPregunta();cerrarPregunta();
- if(q.tipo==='edificio'){setPintando(true);entrarEdificio(q.lote);}else if(q.tipo==='casa'){setPintando(true);entrarCasa(q.casa);}
+ if(q.tipo==='depto'){setPintando(true);entrarDepartamento(q.D);}else if(q.tipo==='edificio'){setPintando(true);entrarEdificio(q.lote);}else if(q.tipo==='casa'){setPintando(true);entrarCasa(q.casa);}
  else entrarTaller(q);}
 const avisoVehiculo=ref('');
 // EL TALLER: PINTAR UN VEHÍCULO EN LA CIUDAD (2026-11-27, Miguel: «al hacer clic pasa a primer plano y te deja seleccionar las áreas a pintar y se
@@ -515,8 +520,8 @@ function moverCalcasCiudad(){if(grupoCalcas)grupoCalcas.visible=!estudio;for(con
 // (la vista que gira: otra cámara alrededor de lo elegido, dibujada en el recuadro de la pregunta después del cuadro de siempre)
 function dibujarVista(dt){const q=pregunta.value,el=cajaVista.value;if(!q||!el)return;const R=renderer.domElement.getBoundingClientRect(),b=el.getBoundingClientRect(),x=b.left-R.left,y=R.bottom-b.bottom,w=b.width,h=b.height;if(w<4||h<4)return;
  camVista=camVista||new THREE.PerspectiveCamera(40,1,.1,1500);camVista.aspect=w/h;camVista.updateProjectionMatrix();vistaAng+=dt*.55;const d=q.radio*1.55+3,c=q.centro;
- if(q.tipo==='vehiculo'&&q.v&&!q.mio){c.x=q.v.x;c.z=q.v.z;c.y=(q.v.y||0)+q.v.alto/2;}const alto=q.tipo==='vehiculo'?q.radio*1.5+7:q.radio*.75+2,dd=q.tipo==='vehiculo'?q.radio*.7+3:d;/* (al vehículo, casi desde arriba: entre edificios, una cámara a su altura queda adentro de una fachada) */camVista.position.set(c.x+Math.sin(vistaAng)*dd,c.y+alto,c.z+Math.cos(vistaAng)*dd);/* (desde un poco arriba: los árboles de la vereda tapan menos) */camVista.lookAt(c.x,c.y,c.z);
- const ac=renderer.autoClear;renderer.autoClear=false;renderer.setScissorTest(true);renderer.setScissor(x,y,w,h);renderer.setViewport(x,y,w,h);renderer.setClearColor(0xcad9e2,1);renderer.clear();renderer.render(scene,camVista);
+ if(q.tipo==='vehiculo'&&q.v&&!q.mio){c.x=q.v.x;c.z=q.v.z;c.y=(q.v.y||0)+q.v.alto/2;}const alto=q.tipo==='vehiculo'?q.radio*1.5+7:q.tipo==='depto'?q.radio*.95+3:q.radio*.75+2,dd=q.tipo==='vehiculo'?q.radio*.7+3:q.tipo==='depto'?q.radio*.6+2:d;/* (al vehículo, casi desde arriba: entre edificios, una cámara a su altura queda adentro de una fachada) */camVista.position.set(c.x+Math.sin(vistaAng)*dd,c.y+alto,c.z+Math.cos(vistaAng)*dd);/* (desde un poco arriba: los árboles de la vereda tapan menos) */camVista.lookAt(c.x,c.y,c.z);
+ const ac=renderer.autoClear;renderer.autoClear=false;renderer.setScissorTest(true);renderer.setScissor(x,y,w,h);renderer.setViewport(x,y,w,h);renderer.setClearColor(0xcad9e2,1);renderer.clear();const cortes=renderer.clippingPlanes;if(q.tipo==='depto')renderer.clippingPlanes=cortesDepto(q.D);/* (el apartamento, como casa de muñecas: sin lo de arriba ni lo de afuera, sólo en esta cámara) */renderer.render(scene,camVista);renderer.clippingPlanes=cortes;
  renderer.setScissorTest(false);renderer.setViewport(0,0,R.width,R.height);renderer.autoClear=ac;}
 function step(dt){
  if(edificio.value||taller.value)return pasoEdificio(dt);
@@ -1110,10 +1115,13 @@ function deptoDelJugador(){const l=world.lotAt(player.x,player.z);if(l<0||!world
 // departamento —los pisos de arriba, el cielo raso, el techo— y lo que queda fuera de su planta (CORTE.margen de más). La cámara gira
 // alrededor desde arriba; se eligen sus paredes de adentro con un clic, y Enter abre el departamento desarmado.
 const CORTE={alto:2.55,margen:.35};
+// (los planos del corte de un apartamento: arriba de CORTE.alto sobre su piso, debajo de su piso y fuera de su planta —con CORTE.margen—)
+function cortesDepto(D){const qs=(plan.lots[D.lote]?.levels?.[D.nivel]?.rooms||[]).filter(r=>r.unit===D.unidad);if(!qs.length)return [];const x0=Math.min(...qs.map(r=>r.x)),x1=Math.max(...qs.map(r=>r.x+r.w)),z0=Math.min(...qs.map(r=>r.y)),z1=Math.max(...qs.map(r=>r.y+r.h)),m=CORTE.margen,y=pisoDepto(D)-.02;
+ return [new THREE.Plane(new THREE.Vector3(0,-1,0),y+CORTE.alto),new THREE.Plane(new THREE.Vector3(0,1,0),-(y-.35)),new THREE.Plane(new THREE.Vector3(1,0,0),-(x0-m)),new THREE.Plane(new THREE.Vector3(-1,0,0),x1+m),new THREE.Plane(new THREE.Vector3(0,0,1),-(z0-m)),new THREE.Plane(new THREE.Vector3(0,0,-1),z1+m)];}
 function entrarDepartamento(D){const L=plan.lots[D.lote],lv=L?.levels?.[D.nivel],qs=(lv?.rooms||[]).filter(r=>r.unit===D.unidad);if(!qs.length)return;entrarEdificio(D.lote);if(!orbita)return;
  const x0=Math.min(...qs.map(r=>r.x)),x1=Math.max(...qs.map(r=>r.x+r.w)),z0=Math.min(...qs.map(r=>r.y)),z1=Math.max(...qs.map(r=>r.y+r.h)),m=CORTE.margen,ps=paredes.filter(w=>w.clase==='interior'&&w.lote===D.lote&&w.nivel===D.nivel&&w.unidad===D.unidad),y=ps.length?Math.min(...ps.map(w=>w.y0))-.02:(world.lots.get(D.lote)?.raise||0)+D.nivel*3;/* (el piso: el de sus paredes —con la escalinata, si la hay—) */
  Object.assign(orbita,{cx:(x0+x1)/2,cy:y+1,cz:(z0+z1)/2,pitch:.95,dist:Math.max(x1-x0,z1-z0)*1.35+5});
- renderer.clippingPlanes=[new THREE.Plane(new THREE.Vector3(0,-1,0),y+CORTE.alto),new THREE.Plane(new THREE.Vector3(0,1,0),-(y-.35))/* (y abajo: sólo su piso, no los de abajo) */,new THREE.Plane(new THREE.Vector3(1,0,0),-(x0-m)),new THREE.Plane(new THREE.Vector3(-1,0,0),x1+m),new THREE.Plane(new THREE.Vector3(0,0,1),-(z0-m)),new THREE.Plane(new THREE.Vector3(0,0,-1),z1+m)];
+ renderer.clippingPlanes=cortesDepto(D);/* (lo de arriba de CORTE.alto, lo de abajo de su piso y lo de fuera de su planta) */
  if(orbita.aisla)for(const o of orbita.aisla.children)if(o.isMesh&&o.material?.map)o.visible=false;/* (los paneles rojos y violetas de la fachada no van aquí) */
  edificio.value={...edificio.value,depto:{...D},nombre:`Apto ${D.unidad} · ${edificioNombre(D.lote)}`};}
 function salirEdificio(){if(!edificio.value)return;renderer.clippingPlanes=[];trazando.value=false;trazo=null;if(previa)previa.visible=false;cerrarEstudio();camera.position.copy(orbita.antes.pos);camera.quaternion.copy(orbita.antes.quat);euler.setFromQuaternion(camera.quaternion,'YXZ');
@@ -1271,7 +1279,7 @@ onBeforeUnmount(()=>{
      <small class="cuenta">{{ taller.n }} píxeles pintados<template v-if="taller.fase==='pintar'"> · {{ taller.elegidas.length }} {{ taller.elegidas.length===1?'parte':'partes' }}</template></small>
      <div class="botones"><template v-if="taller.fase==='elegir'"><button class="si" :disabled="!taller.elegidas.length" @click="faseTaller('pintar')" title="Enter">{{ taller.elegidas.length?`Pintar ${taller.elegidas.length} ${taller.elegidas.length===1?'parte':'partes'}`:'Pintar' }}</button><button @click="salirTaller">Listo</button></template>
       <template v-else><button @click="faseTaller('elegir')">‹ Partes</button><button @click="borrarTaller">Borrar</button><button class="si" @click="salirTaller">Listo</button></template></div></aside></template>
-   <Transition name="sube"><div v-if="accionTexto&&!edificio&&!taller" class="accion"><kbd>E</kbd> {{ accionTexto }}<template v-if="accionAlterna"> · <kbd>R</kbd> {{ accionAlterna }}</template></div></Transition>
+   <Transition name="sube"><div v-if="accionTexto&&!edificio&&!taller&&!miraTexto&&!pregunta" class="accion"><kbd>E</kbd> {{ accionTexto }}<template v-if="accionAlterna"> · <kbd>R</kbd> {{ accionAlterna }}</template></div></Transition>
    <div class="where"><b>{{ lugar?.titulo }}</b><span v-if="lugar?.sub" class="via">{{ lugar.sub }}</span><small><template v-if="LUGAR">{{ LUGAR.nombre }}, {{ LUGAR.pais.nombre }} · </template><kbd class="tabk">V</kbd> {{ drone?'aterrizar':'volar' }} · <kbd class="tabk">N</kbd> día/noche<template v-if="LAB"> · ciudad {{ seed }} · tamaño {{ team }}</template></small></div>
    <!-- (los botones de prueba —tamaño, otra ciudad, dron, día/noche—: sólo con ?lab=1; quedan en la página,
    ocultos, porque las pruebas de pantalla los usan) -->
