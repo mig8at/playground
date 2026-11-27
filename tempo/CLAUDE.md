@@ -95,6 +95,9 @@ televisor, con profundidad. Por ahora sin datos de CreditOp: un diseño de prueb
   - montañas con su cara en sombra (`ridges`) y nieve en zigzag;
   - pinos de 5 pisos con las puntas caídas y árboles de copa esponjosa con ramas;
   - arbolitos ovalados, flores (pétalos y centro), colinas, sol con rayos, pasto y un camino.
+- **Lo que va encima de una colina se APOYA en ella** (Miguel, 2026-11-26: «pareciera que estuvieran flotando»). `hillY`
+  da la altura del borde de una colina en una x, con la misma cuenta con que se dibuja. Cada árbol se pone ahí, hundido
+  0,18. A una altura fija flotaba donde la colina bajaba. Las flores llevan tallo, que nace detrás del pasto.
 - **Lo siguiente que pidió Miguel**: el paso de la mañana a la noche.
 
 ## El estanque, en modo prueba (`src/Pond.vue`, ruta `#/pond`)

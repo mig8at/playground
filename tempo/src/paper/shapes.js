@@ -47,14 +47,29 @@ export function cloud({ x, y, w, h = w * 0.32, seed = 1 }) {
   return [blob(circles, { flatBottom: y })]
 }
 
+// La altura del borde de una colina en x: la misma cuenta con que se dibuja. Sirve para APOYAR lo que va encima (un
+// árbol a una altura fija flota donde la colina baja).
+export function hillY({ y, amp = 0.4, freq = 0.55, phase = 0, amp2 = 0.15, freq2 = 1.7 }, x) {
+  return y + amp * Math.sin(x * freq + phase) + amp2 * Math.sin(x * freq2 + phase * 1.7)
+}
+
 // Colinas: un borde ondulado arriba (dos senos sumados) y cerrado hasta abajo.
-export function hills({ y, amp = 0.4, freq = 0.55, phase = 0, amp2 = 0.15, freq2 = 1.7 }) {
+export function hills(h) {
   const s = new THREE.Shape()
   s.moveTo(X0, FLOOR)
-  for (let x = X0; x <= X1 + 0.01; x += 0.15) s.lineTo(x, y + amp * Math.sin(x * freq + phase) + amp2 * Math.sin(x * freq2 + phase * 1.7))
+  for (let x = X0; x <= X1 + 0.01; x += 0.15) s.lineTo(x, hillY(h, x))
   s.lineTo(X1, FLOOR)
   s.closePath()
   return [s]
+}
+
+// Los tallos de las flores: una tira finita desde la flor hasta bien abajo, donde la tapa el pasto.
+export function stems(flowers, { to, w = 0.045 }) {
+  return flowers.map(([x, y]) => {
+    const s = new THREE.Shape()
+    s.moveTo(x - w / 2, to); s.lineTo(x + w / 2, to); s.lineTo(x + w / 2, y); s.lineTo(x - w / 2, y); s.closePath()
+    return s
+  })
 }
 
 // Montañas: picos [x, y] unidos por rectas, con la base abajo.
