@@ -591,7 +591,8 @@ async function applyBureauModes(order: any, target: string): Promise<{ ok: boole
         // El nombre, el que teclea el autorrelleno (o el del caso): por el pipeline de KYC la central se CONSULTA y se compara.
         agildata: { mode: modes.agildata, income: num(data.agildata?.income), occupation: data.agildata?.occupation || undefined, months: num(data.agildata?.months),
             name: [order?.firstName, order?.lastName].map((x: unknown) => String(x ?? '').trim()).filter(Boolean).join(' ').toUpperCase() || `${envData().nombre} ${envData().apellido}` },
-        mareigua: { mode: modes.mareigua, income: num(data.mareigua?.income), months: num(data.mareigua?.months) },
+        mareigua: { mode: modes.mareigua, income: num(data.mareigua?.income), months: num(data.mareigua?.months),
+            name: [order?.firstName, order?.lastName].map((x: unknown) => String(x ?? '').trim()).filter(Boolean).join(' ').toUpperCase() || `${envData().nombre} ${envData().apellido}` },
         tusdatos: { mode: modes.tusdatos },
         experian: { mode: modes.experian, score: num(exp.score), negatives: num(exp.negatives), consulted: num(exp.consulted), delinquencies: num(exp.delinquencies),
             quantoIncome: num(data.experian?.quantoIncome), creditCards: num(data.experian?.creditCards) },
@@ -602,7 +603,7 @@ async function applyBureauModes(order: any, target: string): Promise<{ ok: boole
  * Fuera de local, el backend le pregunta al lambda de mocks DE LA EMPRESA: se le dicta el caso del panel —el nombre del
  * pedido, el empleo de Ágil Data y el buró de Experian— antes de abrir el checkout, para que la prueba llegue a
  * entidades sin pedir el ingreso. Lo que el panel no dice va con los mismos valores por defecto que la vista.
- * Sólo «responde»: los estados vacío/caído son del mock local.
+ * Ágil Data y Mareigua también «sin información» (`order.bureaus`); la caída sigue siendo sólo del mock local.
  */
 async function dictateCompanyCase(order: any, target: string): Promise<{ ok: boolean; detalle: string; burós?: string[] }> {
     if (target === 'prod') return { ok: false, detalle: 'en prod no se dicta nada' };
@@ -624,6 +625,7 @@ async function dictateCompanyCase(order: any, target: string): Promise<{ ok: boo
         months: Math.min(num(data.agildata?.months, D.months), 24),
         score: num(exp.score, 700), consulted: num(exp.consulted, D.consulted), creditCards: Math.min(num(data.experian?.creditCards, D.creditCards), 10),
         delinquencies: num(exp.delinquencies, D.delinquencies), negatives: num(exp.negatives, D.negatives), maturationSince: D.maturationSince,
+        modes: { agildata: order?.bureaus?.agildata === 'empty' ? 'empty' : 'ok', mareigua: order?.bureaus?.mareigua === 'empty' ? 'empty' : 'ok' },
     });
     return { ok: r.ok, detalle: `cédula ${doc} · lambda de ${target}`, burós: r.lines };
 }
@@ -1936,7 +1938,9 @@ const server = createServer(async (req, res) => {
                 const doc = digits(b.doc);
                 if (doc.length < 6) return send(400, { error: 'falta la cédula' });
                 const order = { doc, firstName: b.firstName, lastName: b.lastName,
-                    bureaus: { agildata: 'ok', mareigua: 'ok', tusdatos: 'ok', experian: b.experian === 'empty' ? 'empty' : 'ok' },
+                    // Ágil Data y Mareigua (la cascada del ingreso): «ok» o «empty», como los deja la pestaña Cascada.
+                    bureaus: { agildata: b.modes?.agildata === 'empty' ? 'empty' : 'ok', mareigua: b.modes?.mareigua === 'empty' ? 'empty' : 'ok',
+                        tusdatos: 'ok', experian: b.experian === 'empty' ? 'empty' : 'ok' },
                     bureauData: { agildata: { income: b.income, occupation: b.occupation, months: b.months }, mareigua: { income: b.income, months: b.months } },
                     experian: { score: b.score, negatives: b.negatives, consulted: b.consulted, delinquencies: b.delinquencies } };
                 const { COMPANY_LAMBDA } = await import('../pkg/risk-lambda.ts');
@@ -2084,6 +2088,15 @@ const server = createServer(async (req, res) => {
                     score: q.get('score') ?? undefined, negatives: q.get('negatives') ?? undefined, consulted: q.get('consulted') ?? undefined,
                     delinquencies: q.get('delinquencies') ?? undefined, experian: q.get('experian') === 'empty' ? 'empty' : 'ok' } as any;
                 return send(200, { ...evaluateBranch(hit.photo, profile, Array.isArray(reg?.lenders) ? reg.lenders : null), ureq: ureq || null, photoAt: hit.at });
+            }
+            if (path === '/api/ext/cascade') {
+                // La cascada de las centrales (`pkg/cascade.ts`): con solicitud, lo que contestó cada una y quién; con el hash,
+                // si la sucursal consulta Experian. Sólo lectura.
+                const { requestCascade, branchExperian } = await import('../pkg/cascade.ts');
+                const ureq = Number(digits(q.get('ureq')));
+                const hash = String(q.get('hash') || '').trim();
+                const [cascade, experian] = await Promise.all([ureq ? requestCascade(tgt, ureq) : Promise.resolve(null), hash ? branchExperian(tgt, hash) : Promise.resolve(null)]);
+                return send(200, { ureq: ureq || null, cascade, experian });
             }
             if (path === '/api/ext/verdict') {
                 const ureq = Number(digits(q.get('ureq')));

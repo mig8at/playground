@@ -166,7 +166,7 @@ const profileBody = () => ({
   doc: digits($('doc').value), firstName: $('firstName').value.trim().toUpperCase(), lastName: $('lastName').value.trim().toUpperCase(),
   occupation: $('occupation').value, income: Number(digits($('income').value)), months: Number(digits($('months').value)),
   score: Number(digits($('score').value)), negatives: Number(digits($('negatives').value)), consulted: Number(digits($('consulted').value)),
-  delinquencies: Number(digits($('negatives').value)), experian,
+  delinquencies: Number(digits($('negatives').value)), experian, modes: { ...modes },
 });
 async function dictate() {
   const r = await api('/dictate', profileBody());
@@ -530,7 +530,7 @@ function renderDb() {
   foot.append(Object.assign(document.createElement('span'), { textContent: `${db.at}${db.error ? ' · ⚠ ' + db.error : ''}${recentCount ? ` · ● ${recentCount} cambio(s)` : ''}` }), all);
 }
 
-// ── LA SOLICITUD, abajo, en cinco pestañas: Recorrido, Base, Documentos, Voucher y Categorías. La elegida se recuerda en esta máquina.
+// ── LA SOLICITUD, abajo, en seis pestañas: Recorrido, Base, Documentos, Voucher, Categorías y Cascada. La elegida se recuerda en esta máquina.
 let pane = 'flow';
 try { pane = localStorage.getItem('probeta.pane') || 'flow'; } catch { /* sin almacenamiento */ }
 function renderPanes() {
@@ -538,7 +538,7 @@ function renderPanes() {
     const on = b.dataset.pane === pane;
     b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on));
   }
-  for (const p of ['flow', 'db', 'docs', 'voucher', 'cats']) $(`pane-${p}`).hidden = p !== pane;
+  for (const p of ['flow', 'db', 'docs', 'voucher', 'cats', 'cascade']) $(`pane-${p}`).hidden = p !== pane;
 }
 document.querySelectorAll('#ptabs button').forEach((b) => b.addEventListener('click', () => {
   pane = b.dataset.pane;
@@ -547,6 +547,7 @@ document.querySelectorAll('#ptabs button').forEach((b) => b.addEventListener('cl
   if (pane === 'docs') refreshDocs(true);
   if (pane === 'voucher') refreshVoucher(true);
   if (pane === 'cats') refreshCats(true);
+  if (pane === 'cascade') refreshCascade(true);
 }));
 renderPanes();
 
@@ -624,6 +625,115 @@ function renderCats() {
 }
 for (const k of PROFILE) $(k).addEventListener('change', () => refreshCats());
 document.querySelectorAll('#presets button').forEach((b) => b.addEventListener('click', () => setTimeout(() => refreshCats(), 0)));
+
+// ── LA CASCADA (`/api/ext/cascade`): las centrales en el orden en que el backend las consulta —Ágil Data, Mareigua (sólo si
+// Ágil Data no trajo información), TusDatos, Experian (si la sucursal lo compra)— y, al final, de cuál salió el ingreso.
+// ANTES de que se consulten, tocar la bolita de Ágil Data o de Mareigua cambia lo que va a contestar («responde» ↔ «sin
+// información») y se vuelve a dictar. DESPUÉS, cada bolita dice lo que pasó de verdad: ✓ contestó el lambda, ! cayó al
+// fixture (el backend lo esconde: F-139) o no trajo información, ○ no se consultó. Sólo esos dos estados se ofrecen: una
+// «falla» hoy no falla (el backend sigue con el fixture) y el proveedor real no se elige por solicitud.
+const MODE_NEXT = { ok: 'empty', empty: 'ok' };
+let modes = { agildata: 'ok', mareigua: 'ok' };
+chrome.storage.local.get('modes').then((r) => { if (r.modes) modes = { ...modes, ...r.modes }; renderCascade(); }).catch(() => {});
+let casc = { key: '', data: null, error: '' }, cascAt = 0, cascBusy = false;
+const expByHash = {};
+async function refreshCascade(force = false) {
+  if (pane !== 'cascade' || cascBusy) return;
+  const hash = entryBase ? hashOf(entryBase) : null;
+  if (!target) { casc = { key: '', data: null, error: '' }; renderCascade(); return; }
+  const key = JSON.stringify([target, hash, lastUreq]);
+  if (!force && key === casc.key && (!lastUreq || Date.now() - cascAt < 10000) && (!hash || expByHash[`${target}|${hash}`] !== undefined)) return;
+  cascBusy = true; cascAt = Date.now();
+  const needExp = hash && expByHash[`${target}|${hash}`] === undefined;
+  const qs = new URLSearchParams({ ...(lastUreq ? { ureq: lastUreq } : {}), ...(needExp ? { hash } : {}) });
+  try {
+    const r = await api(`/cascade?${qs}`);
+    if (needExp) expByHash[`${target}|${hash}`] = r.experian ?? null;
+    casc = { key, data: r.cascade ?? null, error: r.error || '' };
+  } catch (e) { casc = { key, data: null, error: e.message }; }
+  finally { cascBusy = false; }
+  renderCascade();
+}
+async function cycleMode(central) {
+  modes = { ...modes, [central]: MODE_NEXT[modes[central]] || 'ok' };
+  try { await chrome.storage.local.set({ modes }); } catch { /* sin almacenamiento */ }
+  renderCascade();
+  if (!target || digits($('doc').value).length < 6) { say('Cambiado: se dicta con «Nueva solicitud».'); return; }
+  say(`Dictando: ${central === 'agildata' ? 'Ágil Data' : 'Mareigua'} ${modes[central] === 'empty' ? 'sin información' : 'responde'}…`);
+  try { const d = await dictate(); say(d.ok ? `Dictado · ${(d.burós || []).join(' · ')}` : (d.detalle || d.detail || 'no se pudo dictar'), d.ok ? 'ok' : 'warn'); }
+  catch (e) { say(`No se dictó: ${e.message}`, 'bad'); }
+}
+function renderCascade() {
+  const box = $('cascade'), note = $('cascadeNote');
+  if (!box) return;
+  box.replaceChildren();
+  if (!target) { note.textContent = 'Abrí el wizard en esta pestaña.'; return; }
+  const d = casc.data && casc.data.ureq === lastUreq ? casc.data : null;
+  const consulted = !!d?.centrals?.some((c) => c.consulted);
+  const hash = entryBase ? hashOf(entryBase) : null;
+  const exp = hash ? expByHash[`${target}|${hash}`] : null;
+  note.className = 'catnote' + (casc.error || d?.lokiError ? ' warn' : '');
+  note.textContent = casc.error ? casc.error
+    : consulted ? `Lo que contestó cada central en ${d.ureq} y quién contestó (las marcas de Loki en esa ventana).${d.lokiError ? ` Loki: ${d.lokiError}.` : ''}`
+    : 'Tocá la bolita de Ágil Data o de Mareigua para cambiar lo que contesta; se vuelve a dictar. Al consultarse, cada una dice lo que pasó.';
+  const p = profileBody();
+  const plan = {
+    agildata: modes.agildata === 'empty' ? 'contesta codRespuesta 02, como el lambda a una cédula sin aportes' : `$ ${Number(p.income).toLocaleString('es-CO')} · ${p.occupation.toLowerCase()} · ${p.months} meses`,
+    mareigua: modes.mareigua === 'empty' ? 'contesta respuesta_id 2, como el lambda a una cédula sin aportes' : `$ ${Number(p.income).toLocaleString('es-CO')} · ${p.months} meses`,
+    tusdatos: 'responde (lo de por defecto)',
+    experian: experian === 'empty' ? 'sin información (sólo local)' : `score ${p.score} · ${p.negatives} negativos · ${p.consulted} consultas`,
+  };
+  const NAMES = { agildata: 'Ágil Data', mareigua: 'Mareigua', tusdatos: 'TusDatos', experian: 'Experian' };
+  const rows = ['agildata', 'mareigua', 'tusdatos', 'experian'].map((k) => {
+    const c = d?.centrals?.find((x) => x.central === k);
+    const clickable = !consulted && (k === 'agildata' || k === 'mareigua');
+    let state, mark, sub = '', detail = [];
+    if (consulted) {
+      const ans = c?.answers || [];
+      const fixture = /fixture/.test(c?.source || '');
+      const noInfo = ans.length && !ans.some((a) => a.info);
+      state = !c?.consulted ? 'pend' : fixture || c?.mixed ? 'warn' : noInfo ? 'warn' : 'done';
+      mark = state === 'done' ? '✓' : state === 'warn' ? '!' : '';
+      sub = !c?.consulted ? (k === 'mareigua' ? 'no se consultó: Ágil Data trajo la información' : k === 'experian' && exp?.verdict === 'NUNCA' ? 'no se consultó: la sucursal no lo compra' : 'no se consultó')
+        : ans.map((a) => a.text).join(' · ');
+      if (c?.consulted) detail.push(c.sourceText ? `contestó ${c.sourceText}${c.mixed ? ' (hubo marcas distintas en la ventana: otra prueba al mismo tiempo)' : ''}` : 'sin marca de origen en el log');
+    } else {
+      state = modes[k] === 'empty' && clickable ? 'empty' : 'plan';
+      mark = '';
+      sub = plan[k];
+      if (k === 'mareigua' && modes.agildata === 'ok') detail.push('sólo se consulta si Ágil Data no trae información');
+    }
+    if (k === 'experian' && exp) detail.push(`esta sucursal: ${exp.verdict.toLowerCase()} · ${exp.why}`);
+    return { k, label: NAMES[k], state, mark, sub, detail, clickable };
+  });
+  // El ingreso: el que guardó el backend, o el que va a salir según lo elegido.
+  const inc = d?.income;
+  const plannedSource = modes.agildata === 'ok' ? 'Ágil Data' : modes.mareigua === 'ok' ? 'Mareigua' : 'Quanto (Experian) o ninguna';
+  rows.push(consulted
+    ? { k: 'income', label: 'Ingreso', state: inc?.source ? 'done' : 'warn', mark: inc?.source ? '✓' : '!', clickable: false,
+        sub: inc?.source ? `de ${{ agildata: 'Ágil Data', mareigua: 'Mareigua', quanto: 'Quanto' }[inc.source]} · $ ${Number(inc.amount).toLocaleString('es-CO')}` : 'ninguna central trajo un monto real',
+        detail: [`campo 87 (total): ${inc?.total ?? '—'}${inc?.formal != null ? ` · 234 (formal): ${inc.formal}` : ''}`] }
+    : { k: 'income', label: 'Ingreso', state: 'plan', mark: '', clickable: false, sub: `saldrá de ${plannedSource}`, detail: [] });
+  rows.forEach((it, i) => {
+    const row = el('div', 'st');
+    const rail = el('div', 'rail');
+    const dot = el(it.clickable ? 'button' : 'span', `dot ${it.state}${it.clickable ? ' tap' : ''}`, it.mark);
+    if (it.clickable) {
+      dot.title = `Cambiar: ${modes[it.k] === 'empty' ? 'que responda' : 'sin información'}`;
+      dot.setAttribute('aria-label', `${it.label}: ${modes[it.k] === 'empty' ? 'sin información' : 'responde'}. Tocar para cambiar`);
+      dot.onclick = () => cycleMode(it.k);
+    }
+    rail.append(dot);
+    if (i < rows.length - 1) rail.append(el('span', `line ${it.state === 'done' ? 'done' : ''}`));
+    const lbl = el('div', `lbl ${it.state}`);
+    const head = el('div', 'chead');
+    head.append(el('b', '', it.label));
+    if (it.clickable) head.append(el('span', `mode ${modes[it.k]}`, modes[it.k] === 'empty' ? 'sin información' : 'responde'));
+    lbl.append(head, el('div', 'csub', it.sub));
+    for (const t of it.detail) lbl.append(el('div', 'cdet', t));
+    row.append(rail, lbl); box.append(row);
+  });
+}
 
 // ── LOS DOCUMENTOS FIRMADOS de la solicitud (`/api/ext/documents`): una miniatura de la primera página de cada uno (la
 // arma el panel) y, al tocarla, el PDF en una pestaña aparte. «Descargar» lo baja como `<solicitud>_<documento>.pdf`.
@@ -769,5 +879,5 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
 
 chrome.tabs.onActivated.addListener(syncTab);
 chrome.tabs.onUpdated.addListener((id, info) => { if (id === tabId && info.url) syncTab(); });
-setInterval(() => { syncTab(); readOtp(); refreshDb(); refreshDocs(); refreshVoucher(); refreshCats(); }, 5000);
+setInterval(() => { syncTab(); readOtp(); refreshDb(); refreshDocs(); refreshVoucher(); refreshCats(); refreshCascade(); }, 5000);
 load().then(syncTab).then(() => { refreshState(); readOtp(); });

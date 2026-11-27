@@ -47,7 +47,7 @@ ambiente. La extensión no guarda credenciales. `make harness-extension` dice c�
     vuelve a `…/confirmation`. Sólo si la solicitud es del celular de arriba y su cliente tiene correo de prueba; nunca
     prod. Es un rodeo: no prueba que la validación real funcione.
 
-- **La solicitud, abajo, en cinco pestañas** (2026-11-26; **Categorías**, 2026-11-27): **Recorrido**, **Base**, **Documentos**, **Voucher** y **Categorías**; la elegida se
+- **La solicitud, abajo, en seis pestañas** (2026-11-26; **Categorías** y **Cascada**, 2026-11-27): **Recorrido**, **Base**, **Documentos**, **Voucher**, **Categorías** y **Cascada**; la elegida se
   recuerda en la máquina. **Documentos** muestra una miniatura de la primera página de cada documento firmado
   (`user_request_signing_documents`: vinculación, T&C, pagaré…), con la hora de la firma; al tocarla, el PDF se abre en
   una pestaña aparte. «Descargar» lo baja como `<solicitud>_<documento>.pdf` y «descargar todos» los baja juntos. El
@@ -79,6 +79,24 @@ ambiente. La extensión no guarda credenciales. `make harness-extension` dice c�
   (`harness/pkg/branch-categories.ts`, sólo lectura por `bin/pg`; la sucursal se guarda 60 s). Se vuelve a pedir al
   cambiar el perfil o la pestaña y, con solicitud, cada 15 s. Probado en qa el 2026-11-27: la 505346 (Finandina, sucursal
   `c0fca632`) predice Riesgo Y · Empleado por $ 7.500.000 y el motor registró lo mismo.
+
+- **Cascada** (sexta pestaña, 2026-11-27): las centrales en el orden en que el backend las consulta, como el Recorrido:
+  Ágil Data → Mareigua → TusDatos → Experian → Ingreso. **Antes de que se consulten**, la bolita de Ágil Data y la de
+  Mareigua se tocan: cambian lo que contesta esa central entre «responde» (lo de «Centrales») y «sin información» (la
+  respuesta real del lambda a una cédula sin aportes: Ágil Data `codRespuesta 02`, Mareigua `respuesta_id 2`), y se
+  vuelve a dictar en el momento. Sirve en local y en qa. Mareigua sólo se consulta si Ágil Data no trae información
+  (`OnboardingService::storePersonalInfo` en legacy-backend), y entonces **su nombre reemplaza al de la persona**: por eso
+  se le dicta siempre con el nombre de arriba. **Después**, cada bolita dice lo que pasó: ✓ contestó el lambda, ! cayó al
+  fixture o no trajo información, ○ no se consultó; abajo, de qué central salió el ingreso (la primera con monto real en
+  `user_summaries`, como `IncomeFieldsConstants::FORMAL_INCOME_SOURCES`) y el campo 87. Quién contestó sale de las marcas
+  `risk_central.source` de Loki en la ventana de la consulta: si el lambda falla, el backend sigue con el fixture sin
+  avisar (F-139). Experian dice si la sucursal lo consulta (`bin/pg experian check`). El panel lo arma en
+  `/api/ext/cascade` (`harness/pkg/cascade.ts`, sólo lectura). **No ofrece «falla» ni «real»**: una falla dictada hoy
+  no falla (el backend la tapa con el fixture; para una falla por central hacen falta cambios en legacy-backend y en el
+  lambda), y el proveedor real no se elige por solicitud. Probado el 2026-11-27 en qa: la 505346 leída (Ágil Data y
+  Experian del lambda, Mareigua sin consultar, ingreso de Ágil Data) y el dictado «sin información» de Ágil Data con
+  Mareigua respondiendo para una cédula nueva (10/10 y 6/6 lecturas). No se corrió una solicitud entera con Ágil Data
+  sin información.
 
 ⚠ Sólo qa y local aceptan dictado (F-149): en dev y staging el panel lo avisa y las centrales contestan lo de por
 defecto. Nunca prod. `sidepanel.html#tab=<id>` ata el panel a una pestaña (para abrirlo como página o probarlo).
