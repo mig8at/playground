@@ -52,9 +52,11 @@ de a uno. ● es un panel hecho con datos reales; ○, uno por hacer, que dice q
   las ventas de hoy de cada uno y la variación contra ayer a esta misma hora; abajo, el total. Sale de
   `metrics.tickers`, que arma el servidor desde la memoria (los 15 primeros de cada clase, cada uno con sus ventas de
   hoy hora por hora en `hours`). El segundo es la **Tabla de mercado**: las 5 entidades y los 5 comercios que más venden
-  hoy, con hoy, ayer a esta hora, la variación y una mini curva por hora; alterna entre los dos cada 10 s. Siguen,
-  propuestos: los que más suben y bajan, el gráfico intradía y un índice del día.
-- **Hechos (16 de 48, al 2026-11-27)**:
+  hoy, con hoy, ayer a esta hora, la variación y una mini curva por hora; alterna entre los dos cada 10 s. El tercero es
+  **Suben y bajan hoy**: dos columnas con los que más suben y más bajan contra ayer a esta hora, de TODAS las entidades
+  y comercios (`metrics.movers`), ordenados por diferencia de ventas y no por porcentaje, porque con números chicos «de
+  1 a 2» es +100 % y no dice nada. Siguen, propuestos: el gráfico intradía y un índice del día.
+- **Hechos (17 de 49, al 2026-11-27)**:
   - **Ventas de hoy**: las ventas y su monto de hoy contra ayer a la misma hora. El monto es
     `COALESCE(final_amount, amount, purchase_amount)`, el mismo que midió la #141.
   - **Solicitudes en vivo**: los sapitos con los eventos reales, reproducidos con 2 minutos de retraso, cada uno a la

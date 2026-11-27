@@ -14,7 +14,16 @@ type Metrics struct {
 	Values       map[string]float64 `json:"values"`
 	TopLenders   []Count            `json:"topLenders"`
 	TopMerchants []Count            `json:"topMerchants"`
-	Tickers      []Ticker           `json:"tickers"` // para el ticker estilo Bloomberg: cada entidad y comercio, hoy contra ayer a esta hora
+	Tickers      []Ticker           `json:"tickers"`
+	// Movers: los que más suben y más bajan (por diferencia de ventas, no por porcentaje: con números chicos «de 1 a 2»
+	// es +100 % y no dice nada), de TODAS las entidades y comercios, no sólo de las que más venden.
+	Movers map[string]Movers `json:"movers"` // lender · merchant // para el ticker estilo Bloomberg: cada entidad y comercio, hoy contra ayer a esta hora
+}
+
+// Movers: los cinco que más suben y los cinco que más bajan.
+type Movers struct {
+	Up   []Ticker `json:"up"`
+	Down []Ticker `json:"down"`
 }
 
 // Ticker: las ventas de hoy de una entidad o un comercio y las que llevaba ayer a esta misma hora.
@@ -114,7 +123,8 @@ func (m *Memory) metrics(now time.Time) Metrics {
 		}
 	}
 	tickers := append(tickerRows("lender", lenders, lendersY, lendersH, 15), tickerRows("merchant", merchants, merchantsY, merchantsH, 15)...)
-	return Metrics{At: now, Values: v, TopLenders: top(lenders, 5), TopMerchants: top(merchants, 5), Tickers: tickers}
+	movers := map[string]Movers{"lender": moversOf(lenders, lendersY), "merchant": moversOf(merchants, merchantsY)}
+	return Metrics{At: now, Values: v, TopLenders: top(lenders, 5), TopMerchants: top(merchants, 5), Tickers: tickers, Movers: movers}
 }
 
 func top(counts map[string]int, n int) []Count {
@@ -165,4 +175,28 @@ func tickerRows(kind string, today, yesterday map[string]int, hours map[string][
 		out = out[:n]
 	}
 	return out
+}
+
+func moversOf(today, yesterday map[string]int) Movers {
+	all := tickerRows("", today, yesterday, map[string][]int{}, 1<<30)
+	var up, down []Ticker
+	for _, t := range all {
+		t.Hours = nil
+		switch d := t.Today - t.Yesterday; {
+		case d > 0:
+			up = append(up, t)
+		case d < 0:
+			down = append(down, t)
+		}
+	}
+	diff := func(t Ticker) int { return t.Today - t.Yesterday }
+	sort.SliceStable(up, func(i, j int) bool { return diff(up[i]) > diff(up[j]) })
+	sort.SliceStable(down, func(i, j int) bool { return diff(down[i]) < diff(down[j]) })
+	if len(up) > 5 {
+		up = up[:5]
+	}
+	if len(down) > 5 {
+		down = down[:5]
+	}
+	return Movers{Up: up, Down: down}
 }

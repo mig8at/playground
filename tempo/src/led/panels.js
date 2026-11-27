@@ -156,6 +156,25 @@ function marketTable(b, t, rows, title) {
   })
 }
 
+// LOS MOVERS (estilo Bloomberg): dos columnas, los que más suben y los que más bajan hoy contra ayer a esta hora.
+function moversColumn(b, t, rows, { x0, w, up }) {
+  const col = up ? C.green : C.red, head = up ? '▲ SUBEN' : '▼ BAJAN'
+  text(b, head, x0 + 2, 13, 1, col)
+  if (!rows.length) { text(b, up ? 'NADIE TODAVIA' : 'NADIE', x0 + 2, 26, 1, C.gray); return }
+  rows.slice(0, 4).forEach((r, i) => {
+    const y = 23 + i * 10, a = ease((t - 0.15 - i * 0.12) / 0.35)
+    if (a <= 0) return
+    const d = r.today - r.yesterday, ds = `${d > 0 ? '+' : ''}${d}`
+    const pct = r.yesterday ? `${Math.round((100 * d) / r.yesterday)}%` : 'NUEVO'
+    const right = `${ds} ${pct}`
+    let name = shortName(r.name)
+    while (tw(name, 1) > w - tw(right, 1) - 12 && name.length > 4) name = name.slice(0, -1)
+    text(b, name, x0 + 2, y, 1, mul(AMBER, a))
+    text(b, ds, x0 + w - 4 - tw(right, 1), y, 1, mul(col, a))
+    text(b, pct, x0 + w - 4 - tw(pct, 1), y, 1, mul(col, a * 0.6))
+  })
+}
+
 // millones, como en el tablero: «$506 M»
 const millions = (v) => `$${fmt(Math.round(v / 1e6))} M`
 
@@ -214,6 +233,21 @@ export const PANELS = [
       const tk = data?.metrics?.tickers || [], lap = Math.floor(t / 10), local = t - lap * 10
       const kind = lap % 2 ? 'merchant' : 'lender'
       marketTable(b, local, tk.filter((x) => x.kind === kind), kind === 'lender' ? 'ENTIDADES' : 'COMERCIOS')
+    },
+  },
+  {
+    id: 'movers', label: 'Suben y bajan hoy (Bloomberg)', tier: 1,
+    desc: 'Los que más suben y los que más bajan hoy contra ayer a esta misma hora, de todas las entidades y comercios (no sólo los que más venden). Se ordena por diferencia de ventas, no por porcentaje: con números chicos «de 1 a 2» sería +100 % y no dice nada. Alterna entre entidades y comercios cada 10 segundos.',
+    draw(b, t, data) {
+      const mv = data?.metrics?.movers || {}, lap = Math.floor(t / 10), local = t - lap * 10
+      const kind = lap % 2 ? 'merchant' : 'lender', m = mv[kind] || {}
+      const title = kind === 'lender' ? 'ENTIDADES' : 'COMERCIOS'
+      rect(b, 0, 0, tw(title, 1) + 6, 9, AMBER); text(b, title, 3, 1, 1, BLACK)
+      text(b, 'HOY VS AYER A ESTA HORA', tw(title, 1) + 14, 1, 1, mul(AMBER, 0.6))
+      rect(b, 0, 10, b.w, 1, AMBER_DIM)
+      rect(b, 192, 13, 1, 48, AMBER_DIM)
+      moversColumn(b, local, m.up || [], { x0: 0, w: 190, up: true })
+      moversColumn(b, local, m.down || [], { x0: 194, w: 190, up: false })
     },
   },
   {

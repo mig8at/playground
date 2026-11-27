@@ -218,3 +218,11 @@ func TestTickers(t *testing.T) {
 		t.Fatalf("Addi: %+v", addi)
 	}
 }
+
+// Los movers salen de todas, ordenados por diferencia: el que bajó de 5 a 0 va primero entre los que bajan.
+func TestMovers(t *testing.T) {
+	mv := moversOf(map[string]int{"A": 3, "B": 1, "C": 0}, map[string]int{"A": 1, "B": 2, "C": 5})
+	if len(mv.Up) != 1 || mv.Up[0].Name != "A" || len(mv.Down) != 2 || mv.Down[0].Name != "C" {
+		t.Fatalf("movers: %+v", mv)
+	}
+}
