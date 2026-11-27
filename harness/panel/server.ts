@@ -805,6 +805,8 @@ function watchFrontExceptions(id: DeviceId, target: string): void {
  * pantalla de la solicitud que no sea la entrada), se lee lo que el motor registró (`dbops ureq-categories`, sólo
  * lectura) y queda para `/api/status`; cada cambio va también a la consola. Sirve en todos los ambientes.
  */
+/** Las categorías de cada sucursal que pidió Probeta (`/api/ext/categories`), por `ambiente|hash`: cambian poco. */
+const branchPhotos = new Map<string, { at: number; photo: import('../pkg/branch-categories.ts').BranchPhoto }>();
 let deviceCategories: { target: string; ureq: number; lenders: { lenderId: number; lender: string; category: string | null }[]; at: number } | null = null;
 function watchCategories(id: DeviceId, target: string): void {
     const openedAt = deviceOpenedAt(id);
@@ -2066,6 +2068,22 @@ const server = createServer(async (req, res) => {
                 const doc: any = docs.find((d: any) => Number(d.id) === id);
                 if (!doc?.url) return send(404, { error: `la solicitud ${ureq} no tiene el documento ${id}` });
                 return servePdf(new URL(String(doc.url)), `${ureq}_${String(doc.document_type).replace(/[^\w-]+/g, '-')}.pdf`, String(doc.document_type));
+            }
+            if (path === '/api/ext/categories') {
+                // Las categorías de cada entidad de la sucursal contra el perfil de Probeta, y lo que registró el motor si hay
+                // solicitud (`pkg/branch-categories.ts`). Sólo lectura. La sucursal (sus categorías) se guarda 60 s.
+                const hash = String(q.get('hash') || '').trim();
+                if (!hash) return send(400, { error: 'falta el hash de la sucursal' });
+                const { branchPhoto, evaluateBranch } = await import('../pkg/branch-categories.ts');
+                const key = `${tgt}|${hash}`;
+                let hit = branchPhotos.get(key);
+                if (!hit || Date.now() - hit.at > 60_000 || q.get('fresh')) { hit = { at: Date.now(), photo: await branchPhoto(tgt, hash) }; branchPhotos.set(key, hit); }
+                const ureq = Number(digits(q.get('ureq')));
+                const reg = ureq ? await dbopsJson(['ureq-categories', String(ureq)], tgt) : null;
+                const profile = { occupation: q.get('occupation') ?? undefined, income: q.get('income') ?? undefined, months: q.get('months') ?? undefined,
+                    score: q.get('score') ?? undefined, negatives: q.get('negatives') ?? undefined, consulted: q.get('consulted') ?? undefined,
+                    delinquencies: q.get('delinquencies') ?? undefined, experian: q.get('experian') === 'empty' ? 'empty' : 'ok' } as any;
+                return send(200, { ...evaluateBranch(hit.photo, profile, Array.isArray(reg?.lenders) ? reg.lenders : null), ureq: ureq || null, photoAt: hit.at });
             }
             if (path === '/api/ext/verdict') {
                 const ureq = Number(digits(q.get('ureq')));

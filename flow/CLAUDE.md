@@ -133,6 +133,10 @@ en el grafo trae su columna a la vista.
   aplica» dejaba lo de abajo en «no llega».
 - Una categoría sin `max_fee_number` (NULL en la base) no recorta los plazos, como en main; hasta el 2026-11-25 Flow lo
   leía como 0 y dejaba a CreditopX sin plazos.
+- **La evaluación de las categorías vive en `src/categories.js`, sin Vue** (2026-11-27): `categoryFromRow` (la fila de
+  la base → la categoría), `catChecks`, `finandinaAmount`, `requirementsOf` y `evaluateCategories`. `store.js` la importa;
+  también el panel del harness (`harness/pkg/branch-categories.ts`, la pestaña «Categorías» de Probeta). Un cambio a la
+  regla se hace ahí y lo ven las dos; no le metas `vue` ni el estado de Flow.
 - **No tiene lógica propia**: usa la de `store.js` (el listado, `sucursalGate`, `perfilDiag`, `bondOf`,
   `cuotaBreakdown`), con alias en inglés al final de ese archivo. Lo que se cambia en una vista se ve en la otra.
 

@@ -530,7 +530,7 @@ function renderDb() {
   foot.append(Object.assign(document.createElement('span'), { textContent: `${db.at}${db.error ? ' · ⚠ ' + db.error : ''}${recentCount ? ` · ● ${recentCount} cambio(s)` : ''}` }), all);
 }
 
-// ── LA SOLICITUD, abajo, en cuatro pestañas: Recorrido, Base, Documentos y Voucher. La elegida se recuerda en esta máquina.
+// ── LA SOLICITUD, abajo, en cinco pestañas: Recorrido, Base, Documentos, Voucher y Categorías. La elegida se recuerda en esta máquina.
 let pane = 'flow';
 try { pane = localStorage.getItem('probeta.pane') || 'flow'; } catch { /* sin almacenamiento */ }
 function renderPanes() {
@@ -538,7 +538,7 @@ function renderPanes() {
     const on = b.dataset.pane === pane;
     b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on));
   }
-  for (const p of ['flow', 'db', 'docs', 'voucher']) $(`pane-${p}`).hidden = p !== pane;
+  for (const p of ['flow', 'db', 'docs', 'voucher', 'cats']) $(`pane-${p}`).hidden = p !== pane;
 }
 document.querySelectorAll('#ptabs button').forEach((b) => b.addEventListener('click', () => {
   pane = b.dataset.pane;
@@ -546,8 +546,84 @@ document.querySelectorAll('#ptabs button').forEach((b) => b.addEventListener('cl
   renderPanes();
   if (pane === 'docs') refreshDocs(true);
   if (pane === 'voucher') refreshVoucher(true);
+  if (pane === 'cats') refreshCats(true);
 }));
 renderPanes();
+
+// ── LAS CATEGORÍAS (`/api/ext/categories`): con el hash de la sucursal de la pestaña, cada entidad que decide con
+// categorías, cada categoría en orden con lo que pide y lo que tiene el cliente de arriba (el perfil de las centrales), y
+// cuál ganaría. Es la réplica de Flow, no el motor: con una solicitud en la pestaña, al lado va lo que el motor REGISTRÓ
+// (`users_category_log`), que es lo que vale. Lo que Probeta no dicta (edad, género, historia) es del mock: va marcado.
+// Se vuelve a pedir al cambiar el perfil, la pestaña o, con solicitud, cada 15 s.
+const hashOf = (url) => { try { return /^\/[a-z-]+\/([0-9a-f]{8})(?=\/|$)/.exec(new URL(url).pathname)?.[1] ?? null; } catch { return null; } };
+let cats = { key: '', data: null, error: '' }, catsAt = 0, catsBusy = false;
+const catsKey = () => JSON.stringify([target, entryBase && hashOf(entryBase), lastUreq, experian, ...PROFILE.map((k) => $(k).value.trim())]);
+async function refreshCats(force = false) {
+  if (pane !== 'cats' || catsBusy) return;
+  const hash = entryBase ? hashOf(entryBase) : null;
+  if (!target || !hash) { cats = { key: '', data: null, error: '' }; renderCats(); return; }
+  const key = catsKey();
+  if (!force && key === cats.key && (!lastUreq || Date.now() - catsAt < 15000)) return;
+  catsBusy = true; catsAt = Date.now();
+  if (key !== cats.key) $('catsNote').textContent = 'Leyendo las categorías de la sucursal…';
+  const b = profileBody();
+  const qs = new URLSearchParams({ hash, occupation: b.occupation, income: b.income, months: b.months, score: b.score, negatives: b.negatives,
+    consulted: b.consulted, delinquencies: b.delinquencies, experian: b.experian, ...(lastUreq ? { ureq: lastUreq } : {}) });
+  try { const r = await api(`/categories?${qs}`); cats = { key, data: r.error ? null : r, error: r.error || '' }; }
+  catch (e) { cats = { key, data: null, error: e.message }; }
+  finally { catsBusy = false; }
+  renderCats();
+}
+const el = (tag, cls, text) => Object.assign(document.createElement(tag), cls ? { className: cls } : {}, text != null ? { textContent: text } : {});
+function renderCats() {
+  const note = $('catsNote'), list = $('catsList');
+  list.replaceChildren();
+  const d = cats.data;
+  if (!target || !(entryBase && hashOf(entryBase))) { note.textContent = 'Abrí el wizard de una sucursal en esta pestaña.'; note.className = 'catnote'; return; }
+  if (cats.error) { note.textContent = cats.error; note.className = 'catnote warn'; return; }
+  if (!d) return;
+  note.className = 'catnote';
+  note.textContent = `${d.branch.allied} · ${d.branch.name} (${d.branch.hash}). Predicción de la réplica de Flow con el perfil de arriba`
+    + (d.ureq ? `; al lado, lo que registró el motor en ${d.ureq}.` : '; con una solicitud en la pestaña sale lo que registró el motor.')
+    + ` Del mock: ${Object.entries(d.shown).map(([k, v]) => `${k} ${v}`).join(' · ')}.`;
+  const without = [];
+  for (const l of d.lenders) {
+    if (!l.rows.length) { without.push(`${l.name} (${l.engine})`); continue; }
+    const box = el('section', 'lender');
+    const head = el('div', 'lhead');
+    head.append(el('strong', '', l.name), el('span', 'rt', `rt${l.rt} · ${l.engine}`));
+    box.append(head);
+    const verdict = el('p', 'verdict');
+    verdict.append(el('span', l.predicted ? 'ok' : 'bad', `Predice: ${l.predicted ?? 'ninguna'}`));
+    if (l.registered) {
+      verdict.append(document.createTextNode(' · '), el('span', l.match ? 'ok' : 'warn', `motor: ${l.registered.category ?? 'ninguna'}${l.match ? ' ✓' : ' ≠'}`));
+    } else if (d.ureq) verdict.append(document.createTextNode(' · '), el('span', 'dim', 'el motor todavía no la evaluó'));
+    box.append(verdict);
+    for (const row of l.rows) {
+      const det = el('details', 'cat' + (row.won ? ' won' : row.ok ? ' ok' : ' no'));
+      if (row.won) det.open = true;
+      const sum = el('summary');
+      const fails = row.requirements.filter((q) => !q.ok);
+      sum.append(el('span', 'mark', row.won ? '★' : row.ok ? '✓' : '✗'), el('span', 'cname', row.label),
+        el('span', 'why', row.won ? (row.policyAmount != null ? `$ ${Number(row.policyAmount).toLocaleString('es-CO')}` : 'gana') : row.ok ? 'gana otra antes' : fails.map((q) => q.label).join(', ')));
+      det.append(sum);
+      const ul = el('ul', 'reqs');
+      for (const q of row.requirements.filter((x) => x.restricts || !x.ok)) {
+        const li = el('li', q.ok ? (q.warn ? 'warn' : 'ok') : 'bad');
+        li.append(el('span', 'rl', q.label), el('span', 'rv', `pide ${q.asks} · tiene ${q.has}${q.assumed ? ' (mock)' : ''}`));
+        if (q.warn) li.append(el('span', 'rw', q.warn));
+        ul.append(li);
+      }
+      if (!ul.children.length) ul.append(el('li', 'dim', 'No restringe nada.'));
+      det.append(ul);
+      box.append(det);
+    }
+    list.append(box);
+  }
+  if (without.length) list.append(el('p', 'catnote', `Sin categorías (decide otro): ${without.join(' · ')}.`));
+}
+for (const k of PROFILE) $(k).addEventListener('change', () => refreshCats());
+document.querySelectorAll('#presets button').forEach((b) => b.addEventListener('click', () => setTimeout(() => refreshCats(), 0)));
 
 // ── LOS DOCUMENTOS FIRMADOS de la solicitud (`/api/ext/documents`): una miniatura de la primera página de cada uno (la
 // arma el panel) y, al tocarla, el PDF en una pestaña aparte. «Descargar» lo baja como `<solicitud>_<documento>.pdf`.
@@ -693,5 +769,5 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
 
 chrome.tabs.onActivated.addListener(syncTab);
 chrome.tabs.onUpdated.addListener((id, info) => { if (id === tabId && info.url) syncTab(); });
-setInterval(() => { syncTab(); readOtp(); refreshDb(); refreshDocs(); refreshVoucher(); }, 5000);
+setInterval(() => { syncTab(); readOtp(); refreshDb(); refreshDocs(); refreshVoucher(); refreshCats(); }, 5000);
 load().then(syncTab).then(() => { refreshState(); readOtp(); });

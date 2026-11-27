@@ -65,6 +65,7 @@
     <button data-pane="db" role="tab">Base</button>
     <button data-pane="docs" role="tab">Documentos <span class="n" id="docsN"></span></button>
     <button data-pane="voucher" role="tab">Voucher <span class="n" id="voucherN"></span></button>
+    <button data-pane="cats" role="tab">Categorías</button>
   </nav>
   <section class="pane" id="pane-flow"><div id="flow" class="flow"></div></section>
   <section class="pane" id="pane-db" hidden>
@@ -82,6 +83,11 @@
   <section class="pane voucher" id="pane-voucher" hidden>
     <div class="dochead"><span id="voucherNote"></span><span class="acts" id="voucherActs" hidden><button class="link" id="voucherOpen">Abrir</button> · <a class="link" id="voucherDown" target="_blank">Descargar</a></span></div>
     <button class="vthumb" id="voucherThumb" title="Abrir el voucher en otra pestaña" hidden></button>
+  </section>
+
+  <section class="pane cats" id="pane-cats" hidden>
+    <p class="catnote" id="catsNote"></p>
+    <div id="catsList"></div>
   </section>
 
   <script src="sidepanel.js"></script>

@@ -1,4 +1,6 @@
 import { reactive, computed, watch, nextTick } from 'vue'
+import { catChecks, finandinaAmount, categoryFromRow, requirementsOf, OCCUPATIONS } from './categories.js'
+export { finandinaAmount, OCCUPATIONS }
 // Persistencia del grafo (bloque al final del archivo): `restoring` evita re-sembrar el buró durante
 // la rehidratación; `editTick` sube en cada edición de regla, para disparar el guardado del escenario.
 let restoring = false
@@ -576,12 +578,7 @@ export function applyProductionImport({ comercio, sucursal, item, profiles = [],
   // Categorías: corresponde a la política por lender. Se conserva el orden real para que el
   // simulador evalúe la primera coincidencia igual que el motor.
   {
-    const cats = profiles.map((c, i) => ({
-      id: String(c.id), label: c.name || ('Perfil ' + (i + 1)), minInitialFee: flowNum(c.min_initial_fee), maxAmount: flowNum(c.max_amount), maxFeeNumber: c.max_fee_number == null ? null : flowNum(c.max_fee_number), fga: c.fga == null ? null : flowNum(c.fga),
-      capacityMethod: c.capacity_method || null, withoutExperienceMaxAmount: c.without_experience_max_amount == null ? null : flowNum(c.without_experience_max_amount),
-      incomeBands: (() => { try { return typeof c.income_bands === 'string' ? JSON.parse(c.income_bands) : (c.income_bands || null) } catch { return null } })(), loanLimit: flowNum(c.loan_limit), usedLoan: flowNum(c.already_used_loan), capacityCheck: false, capacityPct: 30, priority: flowNum(c.priority, i + 1),
-      occupation: String(c.occupation || '').split('|').map(x => x.trim().toLowerCase()).filter(Boolean), minAge: flowNum(c.min_age, 18), maxAge: flowNum(c.max_age, 100), minIncome: flowNum(c.monthly_income), verifiedIncome: false, minContinuity: flowNum(c.employment_continuity), gender: String(c.gender || 'M|F').split('|').map(x => x.trim()).filter(Boolean), minScore: flowNum(c.min_score), maxNegatives: c.negative_reports_last_12_months == null ? 20 : flowNum(c.negative_reports_last_12_months), maxDelinq: c.current_delinquencies == null ? 10 : flowNum(c.current_delinquencies), minHistory: flowNum(c.financial_history_length), maxInquiries: c.consulted_last_6_months == null ? 20 : flowNum(c.consulted_last_6_months),
-    }))
+    const cats = profiles.map((c, i) => categoryFromRow(c, i))
   perfilOf(l.name).splice(0, perfilOf(l.name).length, ...cats)
   ui.profileIndex = 0
   }
@@ -874,7 +871,6 @@ export const failing = computed(() => (ui.selected ? failingRuleKeys(ui.selected
  * categoría (por prioridad) cuya regla cumple (ocupación · edad · ingreso[+verificado] · género); esa
  * categoría trae min_initial_fee / max_amount / max_fee_number. NO es del comercio (ver DOCUMENTATION.md §3).
  * ========================================================================== */
-export const OCCUPATIONS = ['empleado', 'independiente', 'pensionado', 'desempleado']
 // Cada categoría (lender_users_categories): parámetros que trae (enganche/cupo/plazo + fondo del lender
 // + capacidad de pago) y su REGLA de asignación (ocupación/edad/ingreso/continuidad/género, por prioridad).
 const perfilTemplate = () => [
@@ -911,27 +907,6 @@ export function setPreApprovalField(lenderName, key, v) {
   preApproval[lenderName] = { ...preApprovalResponseOf(lenderName), [key]: v }
   editTick.n++
 }
-function catChecks(c, s, lender = null) {
-  const policyAmount = c.capacityMethod === 'finandina_v1' ? finandinaAmount(lender, c, s) : null
-  return {
-    // Política de Finandina (`finandina_v1`): el perfil aplica sólo si hay monto (ingreso de Ágil Data o Mareigua,
-    // dentro de las bandas, con SMMLV del año). Ver `finandinaAmount`.
-    ...(policyAmount ? { capacity: policyAmount.applies } : {}),
-    // Perfil (regla de categoría, parte demográfica)
-    occupation: s.employment != null && c.occupation.includes(s.employment),
-    age: s.age != null && s.age >= c.minAge && s.age <= c.maxAge,
-    income: (!c.verifiedIncome || s.incomeVerified), // min_income es NO-OP en el real: los 3 motores leen una columna inexistente (min_income vs monthly_income) → el piso monetario NUNCA filtra (ver fieldDocs cat.minIncome). Solo verified_income (application) puede filtrar.
-    continuity: !c.minContinuity || (s.continuityMonths != null && s.continuityMonths >= c.minContinuity),
-    gender: s.gender != null && c.gender.includes(s.gender),
-    // Riesgo (buró) — también vive DENTRO de la regla de categoría (min_score / negatives / delinquencies /
-    // financial_history / consulted). Umbral "abierto" → no restringe; fail-closed si falta el dato.
-    score: !(c.minScore > 0) || (s.score != null && s.score >= c.minScore),
-    negatives: !(c.maxNegatives < 20) || (s.negatives12m != null && s.negatives12m <= c.maxNegatives),
-    delinq: !(c.maxDelinq < 10) || (s.currentArrears != null && s.currentArrears <= c.maxDelinq),
-    history: !(c.minHistory > 0) || (s.creditHistoryMonths != null && s.creditHistoryMonths >= c.minHistory),
-    inquiries: !(c.maxInquiries < 20) || (s.inquiries6m != null && s.inquiries6m <= c.maxInquiries),
-  }
-}
 // Cupo de una categoría (espejo de LenderUserCategoryService): min(max_amount, fondo del lender)
 // INFLADO por el enganche `/(1−fee)`, y topeado por capacidad de pago (anualidad inversa sobre el ingreso).
 function catCupo(lender, c, s) {
@@ -946,39 +921,6 @@ function catCupo(lender, c, s) {
     cupo = Math.min(cupo, cupoPerfil)
   }
   return Math.round(cupo)
-}
-// ── La política de Finandina (`capacity_method = finandina_v1`), como FinandinaAmountCalculator de main ──────────
-//   capacidad = ingreso − ingreso × % ley − ingreso × % gastos (de la banda del ingreso en SMMLV) − cuotas que ya paga
-//   monto     = mín(capacidad llevada a monto con la tasa de modelar y el plazo, ingreso × veces de la banda,
-//               tope sin experiencia, max_amount del perfil, cupo del perfil, máximo de la línea)
-// El ingreso tiene que venir de Ágil Data o Mareigua (`income_sources`); sin SMMLV, sin bandas o con un ingreso bajo la
-// primera banda, el perfil no aplica. La cuota se compara sin costos (FinandinaPolicy::INSTALLMENT_INCLUDES_COSTS false).
-// Flow no modela el tope del mes de la entidad ni los créditos recientes con ella.
-export function finandinaAmount(lender, c, s) {
-  const no = (reason) => ({ applies: false, reason })
-  if (!['Ágil Data', 'Mareigua'].includes(s.incomeSource)) return no('el ingreso no viene de Ágil Data ni de Mareigua')
-  const income = Number(s.monthlyIncome) || 0
-  const smmlv = Number(lender?.entidad?.smmlv) || 0
-  const bands = Array.isArray(c.incomeBands) ? c.incomeBands : []
-  if (!smmlv) return no('sin SMMLV del año')
-  if (!bands.length) return no('el perfil no tiene bandas de ingreso')
-  const inSmmlv = income / smmlv
-  const band = bands.find(b => inSmmlv >= Number(b.from) && (b.to == null || inSmmlv < Number(b.to)))
-  if (!band || income <= 0) return no(`ingreso de ${inSmmlv.toFixed(2)} SMMLV: por debajo de la primera banda`)
-  const legal = income * Number(band.legal_deductions_pct) / 100
-  const expenses = income * Number(band.personal_expenses_pct) / 100
-  const capacity = income - legal - expenses - (s.monthlyDebtPayment || 0)
-  const rate = (Number(lender?.entidad?.capacityRate) || Number(lender?.terms?.rate) || 0) / 100
-  const n = Number(c.maxFeeNumber) || Number(lender?.terms?.maxFee) || 0
-  const byCapacity = capacity <= 0 || n <= 0 ? 0 : (rate > 0 ? capacity * (1 - Math.pow(1 + rate, -n)) / rate : capacity * n)
-  const caps = { capacidad: byCapacity, 'veces el ingreso': income * Number(band.income_multiple) }
-  if (!s.creditExperience && c.withoutExperienceMaxAmount) caps['sin experiencia crediticia'] = c.withoutExperienceMaxAmount
-  if (c.maxAmount) caps['máximo del perfil'] = c.maxAmount
-  if (c.loanLimit) caps['cupo del perfil'] = Math.max(0, c.loanLimit - (c.usedLoan || 0))
-  if (lender?.terms?.amountMax) caps['máximo de la línea'] = lender.terms.amountMax
-  const [binding, lowest] = Object.entries(caps).reduce((a, b) => (b[1] < a[1] ? b : a))
-  return { applies: true, amount: Math.max(0, Math.floor(lowest)), binding, caps, band, inSmmlv, legal, expenses,
-    debt: s.monthlyDebtPayment || 0, capacity, rate: rate * 100, n, smmlv }
 }
 // Resuelve la categoría del usuario para un lender: lista negra → null; si no, la 1ra (por prioridad) que cumple.
 export function resolveCategory(lenderName) {
@@ -1009,35 +951,8 @@ export function perfilDiag(lenderName) {
 // Lo que PIDE cada requisito de una categoría y lo que TIENE el cliente, para leer por qué ganó o no (2026-11-26). Sale de
 // `catChecks`, la misma que decide, así el ✓/✗ no se puede desfasar de la regla. `restricts: false` = el umbral está
 // abierto y no filtra a nadie (se muestra aparte, apagado).
-const OCC_LABEL = { empleado: 'empleado', independiente: 'independiente', pensionado: 'pensionado', desempleado: 'desempleado' }
-const GENDER_LABEL = { M: 'hombre', F: 'mujer' }
-export function categoryRequirements(lenderName, c) {
-  const s = subjectOf(); const l = findLenderDef(lenderName)
-  const checks = catChecks(c, s, l)
-  const none = 'sin dato'
-  const v = (x, unit = '') => (x == null ? none : x + unit)
-  const list = (arr, map) => (arr || []).map(x => map[x] || x).join(', ') || 'ninguna'
-  const months = (n) => (n == null ? none : n + ' meses')
-  const policy = c.capacityMethod === 'finandina_v1' ? finandinaAmount(l, c, s) : null
-  const defs = {
-    // En main (LenderUserCategoryService::evaluateEligibility, 2026-11-26) el perfil es elegible si la política APLICA,
-    // aunque el monto dé 0: gana igual y la tarjeta queda sin cupo. Por eso cumple, pero con aviso (`warn`).
-    capacity: { label: 'Política de Finandina', asks: 'ingreso de Ágil Data o Mareigua dentro de sus bandas',
-      has: policy ? (policy.applies ? `aplica · monto ${money(policy.amount)} (manda ${policy.binding})` : policy.reason) : none, restricts: true,
-      warn: policy?.applies && policy.amount <= 0 ? `cumple, pero el monto da $ 0 (manda ${policy.binding}): si gana, la tarjeta queda sin cupo` : null },
-    occupation: { label: 'Ocupación', asks: list(c.occupation, OCC_LABEL), has: v(OCC_LABEL[s.employment] || s.employment), restricts: !OCCUPATIONS.every(o => c.occupation.includes(o)) },
-    age: { label: 'Edad', asks: `entre ${c.minAge} y ${c.maxAge} años`, has: v(s.age, ' años'), restricts: true },
-    income: { label: 'Ingreso verificado', asks: c.verifiedIncome ? 'de una central (no declarado)' : 'cualquiera', has: s.incomeSource || none, restricts: !!c.verifiedIncome },
-    continuity: { label: 'Continuidad laboral', asks: c.minContinuity ? `${c.minContinuity} meses o más` : 'cualquiera', has: months(s.continuityMonths), restricts: !!c.minContinuity },
-    gender: { label: 'Género', asks: list(c.gender, GENDER_LABEL), has: v(GENDER_LABEL[s.gender] || s.gender), restricts: !(c.gender.includes('M') && c.gender.includes('F')) },
-    score: { label: 'Score', asks: c.minScore > 0 ? `${c.minScore} o más` : 'cualquiera', has: v(s.score), restricts: c.minScore > 0 },
-    negatives: { label: 'Negativos 12 meses', asks: c.maxNegatives < 20 ? `${c.maxNegatives} como máximo` : 'sin tope', has: v(s.negatives12m), restricts: c.maxNegatives < 20 },
-    delinq: { label: 'Mora vigente', asks: c.maxDelinq < 10 ? `${c.maxDelinq} como máximo` : 'sin tope', has: v(s.currentArrears), restricts: c.maxDelinq < 10 },
-    history: { label: 'Historia crediticia', asks: c.minHistory > 0 ? `${c.minHistory} meses o más` : 'cualquiera', has: months(s.creditHistoryMonths), restricts: c.minHistory > 0 },
-    inquiries: { label: 'Consultas 6 meses', asks: c.maxInquiries < 20 ? `${c.maxInquiries} como máximo` : 'sin tope', has: v(s.inquiries6m), restricts: c.maxInquiries < 20 },
-  }
-  return Object.entries(checks).map(([key, ok]) => ({ key, ok, ...(defs[key] || { label: key, asks: '—', has: '—', restricts: true }) }))
-}
+// La lógica vive en `categories.js` (la comparte el panel del harness).
+export function categoryRequirements(lenderName, c) { return requirementsOf(c, subjectOf(), findLenderDef(lenderName), money) }
 // El carrusel abre en el perfil que realmente preaprobó al solicitante, no en la primera fila
 // de configuración. Si nadie cumple, queda en la primera para poder diagnosticar el motivo.
 export function focusWinningProfile(lenderName) {

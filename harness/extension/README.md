@@ -47,7 +47,7 @@ ambiente. La extensión no guarda credenciales. `make harness-extension` dice c�
     vuelve a `…/confirmation`. Sólo si la solicitud es del celular de arriba y su cliente tiene correo de prueba; nunca
     prod. Es un rodeo: no prueba que la validación real funcione.
 
-- **La solicitud, abajo, en cuatro pestañas** (2026-11-26): **Recorrido**, **Base**, **Documentos** y **Voucher**; la elegida se
+- **La solicitud, abajo, en cinco pestañas** (2026-11-26; **Categorías**, 2026-11-27): **Recorrido**, **Base**, **Documentos**, **Voucher** y **Categorías**; la elegida se
   recuerda en la máquina. **Documentos** muestra una miniatura de la primera página de cada documento firmado
   (`user_request_signing_documents`: vinculación, T&C, pagaré…), con la hora de la firma; al tocarla, el PDF se abre en
   una pestaña aparte. «Descargar» lo baja como `<solicitud>_<documento>.pdf` y «descargar todos» los baja juntos. El
@@ -67,6 +67,18 @@ ambiente. La extensión no guarda credenciales. `make harness-extension` dice c�
   (la consola con sus pestañas y filas, tres tarjetas de documento, el hueco del voucher) y la consola guarda su alto
   con datos, para que nada salte al llegar. Visto con un Chromium sin ventana y la API con 4 s de demora: a 0,4 s de
   volver ya estaban las tablas y el voucher.
+
+- **Categorías** (quinta pestaña, 2026-11-27): con el hash de la sucursal de la URL, cada entidad que decide con
+  categorías (CreditopX, y la delegada que usa el motor de cupo, como Finandina) con sus categorías activas en orden. Cada
+  una dice lo que pide y lo que tiene el cliente de «Centrales», ★ la que ganaría y, en las que no, qué la tumbó. Las que
+  no usan categorías (agregadores, redirect, la delegada con su API) van en una línea al pie. La lógica es la de Flow
+  (`flow/src/categories.js`, compartida): es una **réplica** del motor, no el motor. Por eso, con una solicitud en la
+  pestaña, al lado va lo que el motor **registró** (`users_category_log`) con ✓ si coincide o ≠ si no. Lo que Probeta no
+  dicta lo pone el mock de Ágil Data (edad 25, género M) o el cliente por defecto (historia desde 2015-01-01, cuotas que ya
+  paga $ 0): va dicho arriba y marcado «(mock)» en cada requisito. El panel lo arma en `/api/ext/categories`
+  (`harness/pkg/branch-categories.ts`, sólo lectura por `bin/pg`; la sucursal se guarda 60 s). Se vuelve a pedir al
+  cambiar el perfil o la pestaña y, con solicitud, cada 15 s. Probado en qa el 2026-11-27: la 505346 (Finandina, sucursal
+  `c0fca632`) predice Riesgo Y · Empleado por $ 7.500.000 y el motor registró lo mismo.
 
 ⚠ Sólo qa y local aceptan dictado (F-149): en dev y staging el panel lo avisa y las centrales contestan lo de por
 defecto. Nunca prod. `sidepanel.html#tab=<id>` ata el panel a una pestaña (para abrirlo como página o probarlo).
