@@ -8,7 +8,22 @@
 //   POST /api/ack             la app contesta { id, results }
 //   POST /api/report          la app cuenta qué tiene (entidades, la elegida), después de cada guardado
 //   GET  /api/report          la CLI lo lee (`bin/flow status`)
+//   GET  /api/storage         lo guardado del escenario ({ entries: { clave: valor } }), en flow/.data/storage.json
+//   PUT  /api/storage         { entries: { clave: valor | null } }: guarda (null borra). Lo usa src/persist.js
 import { randomUUID } from 'node:crypto'
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+// Dentro de Cockpit el localStorage de Flow no queda en disco (2026-11-27): el escenario se guarda acá.
+const STORAGE_FILE = join(dirname(fileURLToPath(import.meta.url)), '..', '.data', 'storage.json')
+function readStorage() { try { return JSON.parse(readFileSync(STORAGE_FILE, 'utf8')) || {} } catch { return {} } }
+function writeStorage(entries) {
+  mkdirSync(dirname(STORAGE_FILE), { recursive: true })
+  const tmp = STORAGE_FILE + '.tmp'
+  writeFileSync(tmp, JSON.stringify(entries))
+  renameSync(tmp, STORAGE_FILE)   // entero o nada: una escritura cortada no deja el archivo a medias
+}
 
 export function flowBridge() {
   const clients = new Set()          // respuestas SSE abiertas
@@ -68,6 +83,21 @@ export function flowBridge() {
           // Sólo lo de las apps CONECTADAS, la más reciente primero: una ventana cerrada no cuenta.
           const live = [...reports.values()].sort((a, b) => b.at.localeCompare(a.at))
           return json(res, 200, { apps: clients.size, report: live[0] || null, reports: live })
+        }
+
+        if (url === '/api/storage') {
+          if (req.method === 'GET') return json(res, 200, { entries: readStorage() })
+          if (req.method === 'PUT') {
+            const body = await readBody(req)
+            if (!body || typeof body.entries !== 'object' || !body.entries) return json(res, 400, { error: 'falta { entries: {...} }' })
+            const entries = readStorage()
+            for (const [k, v] of Object.entries(body.entries)) {
+              if (!k.startsWith('flow')) continue
+              if (v === null) delete entries[k]; else if (typeof v === 'string') entries[k] = v
+            }
+            writeStorage(entries)
+            return json(res, 200, { ok: true, keys: Object.keys(entries).length })
+          }
         }
 
         return json(res, 404, { error: 'no existe ' + url })

@@ -1,7 +1,7 @@
 # Flow — el simulador de los rieles
 
 `flow` es un **simulador para entender**, no producción ni un catálogo real: un grafo editable (Vue 3 + Vue Flow, sin
-backend, el estado en `localStorage`) donde una solicitud camina comercio → canal → solicitud → burós → reglas →
+backend propio; el estado en `localStorage`, respaldado en el servidor de Vite: ver «Dónde se guarda el escenario») donde una solicitud camina comercio → canal → solicitud → burós → reglas →
 perfilamiento → listado → lo que pasa después de elegir. Es de Miguel, para su propio entendimiento: se pone al día
 de vez en cuando y **no tiene que seguir al código al pie de la letra**. Lo que muestra Flow nunca es evidencia.
 
@@ -23,14 +23,30 @@ de vez en cuando y **no tiene que seguir al código al pie de la letra**. Lo que
   - `bin/flow add|select|remove|clear|delegated|view graph|table|portfolio|open`. `bin/flow` sin argumentos lo dice todo.
   - Hoy en Cockpit (2026-11-25, de qa): Motai Renting y Rent to Own (sucursal 682), Credifamilia y CrediPullman (2232) y
     Banco Finandina (2247), con el cliente empleado, sin negativos y 12 meses de continuidad.
-  - ⚠ Cada ventana guarda su propio escenario: con dos apps abiertas (Cockpit y un navegador), las dos reciben el
-    comando. El botón «Importar prod» se fue: leía por el trazador, que se borró el 2026-10-13.
+  - ⚠ Con dos apps abiertas (Cockpit y un navegador), las dos reciben el comando, y las dos escriben el mismo
+    escenario del servidor: gana la última que guardó. El botón «Importar prod» se fue: leía por el trazador, que se borró el 2026-10-13.
 - Las rutas por hash (`#/lender?…`) se quitaron el 2026-11-25: Cockpit guarda la última ruta y la volvía a aplicar al
   reiniciar, y creaba entidades de ejemplo solas. Todo eso lo hace `bin/flow`.
 - **Por consola, para un modelo:** `python3 flow/tools/flow_context.py map --text` · `route "<pregunta>" --text` ·
   `brief <tema> --text`. Mapa → una ficha → la fuente que cita. No le pases cédulas, solicitudes ni datos de un caso.
 - **Un caso o un estado real** no se contesta acá: el harness (correr), `bin/pg` (la base, Loki) y, en prod, el
   tracer del repo compartido.
+
+## Dónde se guarda el escenario (2026-11-27)
+
+Dentro de Cockpit, el `localStorage` de la ventana de Flow **no queda en disco**: en los datos de WebKit de Cockpit sólo
+está el de su ventana principal. El 2026-11-27 un reinicio del servidor de Flow recargó la ventana y el escenario
+quedó vacío («No hay entidades cargadas»). Desde entonces el servidor de Vite lo guarda:
+
+- `src/persist.js`, antes de montar la app (`main.js` carga el resto después), trae `GET /api/storage` y lo pone en el
+  `localStorage`; lo que la ventana tenga y el servidor no, lo sube. Desde ahí copia al servidor cada escritura de una
+  clave `flow…` (cada 300 ms, y reintenta a los 5 s si el servidor no contesta).
+- `server/bridge.mjs` lo guarda entero en `flow/.data/storage.json` (gitignoreado; se escribe a un `.tmp` y se renombra).
+  Vite no lo vigila (`watch.ignored`), así que guardar no recarga la app.
+- El código de la app sigue leyendo y escribiendo `localStorage` como siempre. Una clave nueva que empiece con `flow`
+  queda respaldada sola.
+- Comprobado: después de `bin/cockpit restart flow`, siguen las 6 entidades, y un Chromium sin almacenamiento
+  (`make ui-shot APP=flow`) las carga del servidor.
 
 ## La ventana (2026-11-26): el workbench de la base
 
