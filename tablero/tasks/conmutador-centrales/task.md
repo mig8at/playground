@@ -6,6 +6,7 @@ created: "2026-11-27T11:28:57-05:00"
 knowledge: [lender-credential-sources, kyc-pipeline, kyc-path-and-experian-trigger]
 jira: []
 jira_title: ""
+ramas: legacy-backend:conmutador-centrales
 ---
 
 ## Pendientes
@@ -23,18 +24,17 @@ jira_title: ""
 - [ ] Confirmar con Finandina si tiene credenciales del Experian REST (Acierta, OAuth): las que entregó son del HC2
   (SOAP), que el backend no habla; termina con la respuesta en la pila.
   Depende de: Finandina — credenciales de Experian REST de prueba.
-- [ ] Decidir el diseño que falta antes de codificar; termina con cada punto escrito en «Cómo se ataca» y su bloque en la
-  pila:
-  - dónde vive el override (tabla, caché o setting) y su alcance: dev, qa y staging comparten la base, así que uno
-    guardado en la base alcanza a los tres si tienen la variable encendida; vencimiento por defecto y máximo;
-  - de dónde lee el backend la lista de cédulas permitidas;
-  - qué devuelve `fail` en cada una de las cuatro Actions y por dónde sigue la cascada (con errores de Ágil Data el
-    onboarding va a TusDatos, no a Mareigua);
-  - qué gana cuando el override choca con `mock_rules` (MOBA1002), el fixture por celular o el host del lambda vacío;
-  - el guardia de la API (el middleware y el rol de staff del backoffice) y con qué sesión la llama el panel.
-- [ ] Implementar el override por cédula y central en legacy-backend (Parte 2), en una rama y sin publicar; termina
-  cuando en local una cédula con `fail` en Mareigua hace fallar la consulta sin caer al fixture, una con `real` llama
-  al host real y una sin override sigue igual que hoy, y Goldfish no encuentra bloqueos.
+- [x] Decidir el diseño que falta antes de codificar — decidido y escrito en «Cómo se ataca» (2026-11-27).
+- [x] Implementar el override por cédula y central en legacy-backend (Parte 2), en una rama y sin publicar — rama
+  `conmutador-centrales` (desde `qa`), commit local 5be16f9c6; en local, por Action: `fail` corta sin HTTP ni
+  fixture en las cuatro, `real` va al host real sólo con la cédula en la lista y sin pedido va al mock (bloque del
+  2026-11-27).
+- [ ] Recorrer en local el onboarding entero con Ágil Data «sin información» y Mareigua en `fail`; termina cuando se ve
+  por dónde sigue el flujo con Mareigua caída (TusDatos, mensaje del wizard, estado de la solicitud) y queda en la pila.
+- [ ] Pasar la rama por Goldfish (`make goldfish-check`) antes de armar el PR; termina sin bloqueos.
+- [ ] Agregar las tres rutas al gateway de la API (`open-api.yaml`, repo infrastructure): sin eso, desde fuera del
+  backend no se llega a ellas en qa.
+  Depende de: infraestructura — el cambio en el gateway.
 - [ ] Llevar la rama a qa y encender la variable allí; termina con la prueba de «Cómo validar» corrida en qa.
   Depende de: Miguel — permiso para publicar el PR; infraestructura — la variable y los hosts reales.
 - [ ] Llevar el conmutador a Probeta: el clic de la bolita pasa por responde, sin información, falla y real; termina
@@ -100,7 +100,28 @@ contestó por Loki para una solicitud) y la extensión Probeta (`harness/extensi
 - con qué cuenta consulta cada entidad: `risk_central_credentials` por entidad;
 - si el lambda contesta: una sonda a su `/health`.
 
-**Parte 2 · El conmutador (legacy-backend).**
+**Parte 2 · El conmutador (legacy-backend).** Lo decidido (2026-11-27), en la rama `conmutador-centrales`:
+
+- **Dónde vive:** la tabla `risk_central_overrides` (cédula, central, modo, quién lo pidió, vencimiento) con un
+  `scope` que es el ambiente que lo pidió (`RISK_CENTRAL_OVERRIDES_SCOPE`). Dev, qa y staging comparten la base: el
+  `scope` hace que un pedido de qa no alcance a los otros. Sin la variable, apagado; en producción, siempre apagado.
+- **Vencimiento:** 2 horas por defecto, 24 como mucho.
+- **La lista para `real`:** `RISK_CENTRAL_OVERRIDES_REAL_DOCUMENTS` (cédulas separadas por coma), en el entorno del
+  backend: agregar una persona de prueba es un cambio de infraestructura a propósito. Si la cédula sale de la lista, el
+  pedido que quedó deja de valer.
+- **Qué hace `fail`:** Ágil Data, Mareigua y TusDatos devuelven su respuesta de proveedor caído (`status: error`,
+  503; TusDatos CC, `code 0` «No se pudo conectar»), sin las alertas por correo de una caída real; Experian lanza
+  `ConnectionException`, como su HTTP caído, que `creditScore` propaga. Por dónde sigue la cascada es lo del onboarding
+  ante ese error (pendiente de recorrerlo entero).
+- **Precedencia:** el pedido se mira después de reusar lo guardado del último mes (como pasaría con un proveedor caído
+  de verdad: un reporte vigente se reusa) y antes de `mock_rules` y del host del lambda: un pedido gana sobre los dos.
+- **La API:** `GET`, `POST` y `DELETE` `/api/backoffice/risk-central-overrides`, con `cognito.token:staff` y
+  `ResolveBackofficeActor` (quién lo pidió es el correo del actor). Con el conmutador apagado contesta 404. En local,
+  sin token, el comando `risk-centrals:override`.
+- **El log:** cada pedido aplicado deja «Risk central override applied» con `risk_central.override`,
+  `risk_central.name` y `risk_central.override_requested_by`.
+
+El plan original:
 
 1. Un override por cédula y central con vencimiento: `mock` (lo de hoy), `real` (va al proveedor) o `fail` (la central
    falla de verdad: la Action devuelve el error que devolvería el proveedor caído, sin caer al fixture).
