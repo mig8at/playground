@@ -61,7 +61,16 @@ func (a *app) buildDayMemory(day time.Time) (*Memory, error) {
 	end, from := day.AddDate(0, 0, 1), day.AddDate(0, 0, -1)
 	m := newMemory(a.zone, end)
 	m.windowStart = from
-	// los nombres, de la memoria grande
+	// los nombres, de la memoria grande. Si todavía no cargaron (recién arrancó el servidor), se traen ya: si no, el día
+	// quedaría guardado con «entidad 123» y «comercio 45» en el ticker y los sapitos.
+	a.mem.mu.RLock()
+	noNames := len(a.mem.lenders) == 0 || len(a.mem.allieds) == 0
+	a.mem.mu.RUnlock()
+	if noNames {
+		if _, err := loadNames(a, time.Now()); err != nil {
+			return nil, err
+		}
+	}
 	a.mem.mu.RLock()
 	lenders, allieds := make(map[int64]string, len(a.mem.lenders)), make(map[int64]string, len(a.mem.allieds))
 	for k, v := range a.mem.lenders {

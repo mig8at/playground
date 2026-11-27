@@ -166,6 +166,8 @@ hasta el 2026-11-27 eran 7) hasta ahora. Con más de 10 días, la barra marca ca
     ese momento y el anterior (~2.500 solicitudes), quién ya vendía antes y el ritmo de sus 4 semanas anteriores (el
     índice). Así funcionan ventas de hoy, intradía, ticker, movers, índice y los sapitos. Se guardan las últimas 40. La
     primera vez de un día tarda ~6 s.
+    Si los nombres de entidades y comercios todavía no cargaron (recién arrancó el servidor), los trae antes: si no, ese día
+    quedaba guardado con «entidad 123» en el ticker.
   - **Los demás paneles** salen de la foto por hora, que sirve para cualquier fecha.
   - **La actividad de fondo** va por día, de la base (`GET /api/activity?from=<ms>`, ~5 s, guardada una hora).
   - Medido: el 20-may-2026 a las 16:00, 490 solicitudes, igual que la base; el 13-dic-2024 a las 17:00, 49 ventas
