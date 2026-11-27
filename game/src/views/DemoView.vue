@@ -417,6 +417,59 @@ function llevarEncima(){if(!encima)return;const {v}=encima;if(!traffic?.vehicles
  let dy=v.yaw-encima.yaw;dy-=Math.round(dy/(2*Math.PI))*2*Math.PI;encima.yaw=v.yaw;if(dy){euler.setFromQuaternion(camera.quaternion,'YXZ');euler.y+=dy;camera.quaternion.setFromEuler(euler);}}
 function guardarEncima(t){if(!t){encima=null;return;}const v=t.v,s=Math.sin(v.yaw),c=Math.cos(v.yaw),rx=player.x-v.x,rz=player.z-v.z;encima={v,lx:rx*c-rz*s,lz:rx*s+rz*c,yaw:v.yaw,top:t.y};}
 function trepar(t){if(!t)return;player.x=t.x;player.z=t.z;player.feet=t.y;player.vy=0;player.vx=player.vz=0;player.ground=true;guardarEncima({v:t.v,y:t.y});accionCerca=null;accionReloj=0;}
+// ELEGIR QUÉ PINTAR, CAMINANDO (2026-11-27, Miguel: «caminando por la ciudad, presiono Shift y se le pone contorno verde al edificio, bus
+// o carro —si es el dueño— para indicar que quiere pintar ese lugar… al hacer clic sale un mensaje: ¿quieres pintar este edificio, carro o
+// bus? con una vista a la derecha rotando sobre su eje… al hacer clic pasa a primer plano y te deja seleccionar las áreas a pintar»).
+// Mayús QUIETO (con las flechas, Mayús es correr): lo que hay en el centro de la vista, a MIRA.lejos m o menos —un edificio, una casa del
+// monte, un bus (son públicos) o un carro tuyo— queda con su contorno verde (gris si no se puede: un carro ajeno) y abajo, «Clic · pintar…».
+// El clic abre la pregunta con la vista que gira (otra cámara, dibujada en el recuadro de la derecha); «Sí, pintar» entra al modo de
+// siempre de ese edificio —ver sólo ese y elegir sus partes— (entrarEdificio, entrarCasa).
+const MIRA={lejos:45,paso:.5,verde:'#2ee88a',gris:'#9aa3a8'};
+let mirado=null,contornoMira=null,camVista=null,vistaAng=0;const pregunta=ref(null),cajaVista=ref(null),miraTexto=ref('');
+// (el rayo del centro de la vista contra los vehículos —su caja girada—, los edificios y las casas: lo más cerca)
+function objetivoMirado(){const o=camera.position,d=new THREE.Vector3();camera.getWorldDirection(d);let mejor=null;
+ for(const v of traffic?.vehicles||[]){if(v.group?.visible===false)continue;const dx=v.x-o.x,dz=v.z-o.z;if(dx*dx+dz*dz>MIRA.lejos*MIRA.lejos)continue;const s=Math.sin(v.yaw),c=Math.cos(v.yaw),y0=v.y||0;
+  // (el rayo en el marco del vehículo: el método de las losas)
+  const L=(px,py,pz)=>[(px)*c-(pz)*s,py,(px)*s+(pz)*c],P=L(o.x-v.x,o.y-y0,o.z-v.z),D=L(d.x,d.y,d.z),mn=[-v.wid/2,0,-v.len/2],mx=[v.wid/2,v.alto,v.len/2];let t0=0,t1=MIRA.lejos,ok=true;
+  for(let k=0;k<3&&ok;k++){if(Math.abs(D[k])<1e-9){if(P[k]<mn[k]||P[k]>mx[k])ok=false;continue;}let a=(mn[k]-P[k])/D[k],b=(mx[k]-P[k])/D[k];if(a>b)[a,b]=[b,a];t0=Math.max(t0,a);t1=Math.min(t1,b);if(t0>t1)ok=false;}
+  if(ok&&(!mejor||t0<mejor.t)){const bus=v.type==='bus';mejor={t:t0,tipo:'vehiculo',v,puede:bus,nombre:bus?`el bus${v.linea&&traffic.lineas?.[v.linea.k]?' de la línea '+traffic.lineas[v.linea.k].nombre:''}`:'este carro',por:bus?null:'Este carro no es tuyo: los carros son de su dueño, los buses de todos.'};}}
+ for(const x of exhibidos||[]){if(!esMio(estado,x.id))continue;const M=carroDe(x.modelo),v={x:x.x,z:x.z,yaw:x.ry||0,y:(world.lots.get(x.lote)?.raise||0),len:M.largo,wid:M.ancho,alto:M.alto};const s=Math.sin(v.yaw),c=Math.cos(v.yaw),L=(px,py,pz)=>[px*c-pz*s,py,px*s+pz*c],P=L(o.x-v.x,o.y-v.y,o.z-v.z),D=L(d.x,d.y,d.z),mn=[-v.wid/2,0,-v.len/2],mx=[v.wid/2,v.alto,v.len/2];let t0=0,t1=MIRA.lejos,ok=true;
+  for(let k=0;k<3&&ok;k++){if(Math.abs(D[k])<1e-9){if(P[k]<mn[k]||P[k]>mx[k])ok=false;continue;}let a=(mn[k]-P[k])/D[k],b=(mx[k]-P[k])/D[k];if(a>b)[a,b]=[b,a];t0=Math.max(t0,a);t1=Math.min(t1,b);if(t0>t1)ok=false;}
+  if(ok&&(!mejor||t0<mejor.t))mejor={t:t0,tipo:'vehiculo',v,puede:true,nombre:`tu ${M.nombre}`,mio:x};}
+ // (los edificios y las casas: se avanza por el rayo hasta dar con uno, por debajo de su techo)
+ for(let t=1;t<Math.min(MIRA.lejos,mejor?mejor.t:Infinity);t+=MIRA.paso){const x=o.x+d.x*t,y=o.y+d.y*t,z=o.z+d.z*t;if(y<-1)break;
+  const k=world.lotAt(x,z);if(k>=0){const W=world.lots.get(k),top=(W?.raise||0)+(plan.lots[k]?.floors||1)*3+.5;if(y<=top&&plan.lots[k]?.parts?.length){mejor={t,tipo:'edificio',lote:k,puede:true,nombre:plan.lots[k].shopName?`«${plan.lots[k].shopName}»`:'este edificio'};break;}}
+  const i=viviendas?.houseAt?.(x,z);if(i!=null){const h=viviendas.houses[i];if(y<=h.y+h.alto+.3){mejor={t,tipo:'casa',casa:i,puede:true,nombre:'esta casa'};break;}}}
+ return mejor;}
+// (el contorno: las aristas de las cajas de lo mirado, verdes —o grises—, que se ven también a través de lo que lo tape, y un velo tenue)
+function cajasDe(m){if(m.tipo==='edificio'){const L=plan.lots[m.lote],y0=world.lots.get(m.lote)?.raise||0,alto=(L.floors||1)*3;return L.parts.map(p=>({x:p.x+p.w/2,z:p.y+p.h/2,y:y0+alto/2,w:p.w,h:alto,d:p.h,ry:0}));}
+ if(m.tipo==='casa'){const ws=paredes.filter(w=>w.casa===m.casa),h=viviendas.houses[m.casa];if(!ws.length)return [{x:h.x,z:h.z,y:h.y+h.alto/2,w:6,h:h.alto,d:6,ry:h.ry}];const pts=ws.flatMap(w=>{const ry=Math.atan2(w.n[0],w.n[1]),t=[Math.cos(ry),-Math.sin(ry)];return [[w.c.x-t[0]*w.ancho/2,w.c.z-t[1]*w.ancho/2],[w.c.x+t[0]*w.ancho/2,w.c.z+t[1]*w.ancho/2]];});
+  const xs=pts.map(p=>p[0]),zs=pts.map(p=>p[1]),y0=Math.min(...ws.map(w=>w.y0)),y1=Math.max(...ws.map(w=>w.y0+w.alto))+1.2;return [{x:(Math.min(...xs)+Math.max(...xs))/2,z:(Math.min(...zs)+Math.max(...zs))/2,y:(y0+y1)/2,w:Math.max(...xs)-Math.min(...xs),h:y1-y0,d:Math.max(...zs)-Math.min(...zs),ry:0}];}
+ const v=m.v;return [{x:v.x,z:v.z,y:(v.y||0)+v.alto/2,w:v.wid+.08,h:v.alto+.08,d:v.len+.08,ry:v.yaw}];}
+function ponerContorno(m){if(contornoMira){scene.remove(contornoMira);contornoMira.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});contornoMira=null;}if(!m)return;
+ const g=new THREE.Group(),col=m.puede?MIRA.verde:MIRA.gris;for(const b of cajasDe(m)){const box=new THREE.BoxGeometry(b.w+.06,b.h+.06,b.d+.06);
+  const l=new THREE.LineSegments(new THREE.EdgesGeometry(box),new THREE.LineBasicMaterial({color:col,depthTest:false,transparent:true,opacity:.95}));const f=new THREE.Mesh(box,new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.06,depthWrite:false}));
+  for(const o of [l,f]){o.position.set(b.x,b.y,b.z);o.rotation.y=b.ry;o.renderOrder=20;g.add(o);}}g.userData.m=m;scene.add(g);contornoMira=g;}
+// (cada cuadro: con Mayús quieto, busca lo mirado; el contorno de un vehículo lo sigue)
+function pasoMira(pide){const quiere=(keys.has('ShiftLeft')||keys.has('ShiftRight'))&&!pide&&!drone.value&&!edificio.value&&!pintando.value&&!aBordo&&!pregunta.value&&!editor.value;
+ if(!quiere){if(mirado){mirado=null;ponerContorno(null);}return;}const m=objetivoMirado();
+ const igual=m&&mirado&&m.tipo===mirado.tipo&&m.lote===mirado.lote&&m.casa===mirado.casa&&m.v===mirado.v;if(!igual){mirado=m;ponerContorno(m);}
+ else if(m?.tipo==='vehiculo'&&contornoMira){const b=cajasDe(m)[0];for(const o of contornoMira.children){o.position.set(b.x,b.y,b.z);o.rotation.y=b.ry;}}}
+function abrirPregunta(){if(!mirado)return;const m=mirado;controls?.unlock();mirado=null;ponerContorno(m);
+ const B=cajasDe(m),xs=B.flatMap(b=>[b.x-b.w/2,b.x+b.w/2]),zs=B.flatMap(b=>[b.z-b.d/2,b.z+b.d/2]),ys=B.flatMap(b=>[b.y-b.h/2,b.y+b.h/2]);
+ const c={x:(Math.min(...xs)+Math.max(...xs))/2,y:(Math.min(...ys)+Math.max(...ys))/2,z:(Math.min(...zs)+Math.max(...zs))/2},r=Math.max(Math.max(...xs)-Math.min(...xs),Math.max(...zs)-Math.min(...zs),Math.max(...ys)-Math.min(...ys));
+ vistaAng=Math.atan2(camera.position.x-c.x,camera.position.z-c.z);pregunta.value={...m,centro:c,radio:r,titulo:m.puede?`¿Quieres pintar ${m.nombre}?`:m.nombre[0].toUpperCase()+m.nombre.slice(1),texto:m.puede?(m.tipo==='vehiculo'?'Lo pintado va sobre la carrocería; las ventanas, las ruedas y las luces quedan como están.':'Vas a verlo solo, girarlo y elegir las paredes que quieres pintar; las ventanas y las puertas quedan como están.'):m.por};}
+function cerrarPregunta(){pregunta.value=null;ponerContorno(null);}
+function aceptarPregunta(){const q=pregunta.value;if(!q?.puede)return cerrarPregunta();cerrarPregunta();
+ if(q.tipo==='edificio'){setPintando(true);entrarEdificio(q.lote);}else if(q.tipo==='casa'){setPintando(true);entrarCasa(q.casa);}
+ else{avisoVehiculo.value='Pintar vehículos en la ciudad viene en el siguiente paso: por ahora se pintan en la mesa de los autos (/autos).';setTimeout(()=>{avisoVehiculo.value='';},6000);}}
+const avisoVehiculo=ref('');
+// (la vista que gira: otra cámara alrededor de lo elegido, dibujada en el recuadro de la pregunta después del cuadro de siempre)
+function dibujarVista(dt){const q=pregunta.value,el=cajaVista.value;if(!q||!el)return;const R=renderer.domElement.getBoundingClientRect(),b=el.getBoundingClientRect(),x=b.left-R.left,y=R.bottom-b.bottom,w=b.width,h=b.height;if(w<4||h<4)return;
+ camVista=camVista||new THREE.PerspectiveCamera(40,1,.1,1500);camVista.aspect=w/h;camVista.updateProjectionMatrix();vistaAng+=dt*.55;const d=q.radio*1.55+3,c=q.centro;
+ if(q.tipo==='vehiculo'&&q.v&&!q.mio){c.x=q.v.x;c.z=q.v.z;c.y=(q.v.y||0)+q.v.alto/2;}const alto=q.tipo==='vehiculo'?q.radio*1.5+7:q.radio*.75+2,dd=q.tipo==='vehiculo'?q.radio*.7+3:d;/* (al vehículo, casi desde arriba: entre edificios, una cámara a su altura queda adentro de una fachada) */camVista.position.set(c.x+Math.sin(vistaAng)*dd,c.y+alto,c.z+Math.cos(vistaAng)*dd);/* (desde un poco arriba: los árboles de la vereda tapan menos) */camVista.lookAt(c.x,c.y,c.z);
+ const ac=renderer.autoClear;renderer.autoClear=false;renderer.setScissorTest(true);renderer.setScissor(x,y,w,h);renderer.setViewport(x,y,w,h);renderer.setClearColor(0xcad9e2,1);renderer.clear();renderer.render(scene,camVista);
+ renderer.setScissorTest(false);renderer.setViewport(0,0,R.width,R.height);renderer.autoClear=ac;}
 function step(dt){
  if(edificio.value)return pasoEdificio(dt);
  if(drone.value)return droneStep(dt);
@@ -432,6 +485,7 @@ function step(dt){
   {const tr=player.ground&&traffic?.alLado?.(player.x,player.z,RADIUS,player.feet);/* (subirse al techo del vehículo pegado) */if(tr){const t={trepa:tr,texto:'Subirse al techo'};if(!accionCerca)accionCerca=t;else if(!accionCerca.alterna&&!accionCerca.cortina)accionCerca={...accionCerca,alterna:t};}}
   {const bc=busCerca();if(bc&&(!accionCerca||bc.d<.5)){const n=libres(bc.v.type,bc.v.pasajeros).length;accionCerca={bus:bc.v,texto:`Subir al bus${lineaDe(bc.v)} · ${n} asiento${n===1?'':'s'} libre${n===1?'':'s'}`};}}
   accionTexto.value=accionCerca?.texto||'';accionAlterna.value=(accionCerca?.cortina||accionCerca?.alterna)?.texto||'';}
+ miraTexto.value=mirado?(mirado.puede?`Clic · pintar ${mirado.nombre}`:mirado.nombre[0].toUpperCase()+mirado.nombre.slice(1)+' · no es tuyo'):'';
  const f=new THREE.Vector3();camera.getWorldDirection(f);f.y=0;f.normalize();const r=new THREE.Vector3(-f.z,0,f.x);
  const fw=(keys.has('KeyW')||keys.has('ArrowUp')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')?1:0);
  const st=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0);
@@ -444,6 +498,7 @@ function step(dt){
  // «menos movimiento» pedido en el sistema, queda como antes.
  const want=f.multiplyScalar(fw).add(r.multiplyScalar(st)),pide=want.lengthSq()>0,corre=keys.has('ShiftLeft')||keys.has('ShiftRight');
  if(pide)want.normalize().multiplyScalar(corre?RUN:WALK);
+ pasoMira(pide);
  {const k=SIN_ANIMAR?1:1-Math.exp(-dt*(pide?INERCIA.arranca:INERCIA.frena));player.vx=(player.vx||0)+(want.x-(player.vx||0))*k;player.vz=(player.vz||0)+(want.z-(player.vz||0))*k;}
  const rapidez=Math.hypot(player.vx,player.vz),moving=rapidez>.35;if(!pide&&!moving)player.vx=player.vz=0;
  player.rapidez=moving?rapidez:0;
@@ -766,9 +821,10 @@ function renderFrame(){
  // (las fotos de los carteles de las plantas lejanas —nature3d hacerImpostores—: una vez, cuando ya hay plantas y renderer)
  hacerImpostores(renderer);
  // (los murales más cerca de la cámara, proyectados sobre la pared —recuadro3d.js acercar—; cada 0,3 s)
+ if(contornoMira?.userData.m?.tipo==='vehiculo'&&pregunta.value){const b=cajasDe(contornoMira.userData.m)[0];for(const o of contornoMira.children){o.position.set(b.x,b.y,b.z);o.rotation.y=b.ry;}}
  if(recuadro&&grafitis&&(muralReloj-=1/60)<=0){muralReloj=.3;const cp=camera.getWorldPosition(_cpMural);recuadro.acercar(cp.x,cp.y,cp.z);}
  if((shadowTick=(shadowTick+1)%2)===0||!sun.shadow.map)renderer.shadowMap.needsUpdate=true;
- composer.render();}
+ composer.render();dibujarVista(1/60);}
 
 function loop(t){
  frame=requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000||0);last=t;
@@ -801,7 +857,7 @@ function loop(t){
 // Mirar: con el puntero capturado (clic) o, si el navegador no lo permite, arrastrando.
 let drag=null;
 const noMenu=e=>{if(view.value==='primera')e.preventDefault();};
-function onDown(e){if(locked.value)return;if(trazando.value&&edificio.value?.depto){const p=pisoBajo(e);if(p){trazo={a:p,b:p};verTrazo();}drag=null;return;}drag={x:e.clientX,y:e.clientY,moved:false};}
+function onDown(e){if(mirado&&e.button===0){abrirPregunta();return;}if(locked.value)return;if(trazando.value&&edificio.value?.depto){const p=pisoBajo(e);if(p){trazo={a:p,b:p};verTrazo();}drag=null;return;}drag={x:e.clientX,y:e.clientY,moved:false};}
 // LA HERRAMIENTA DE DIVISIONES (en la casa de muñecas): arrastrar sobre el piso traza una —se ve mientras tanto—; un clic sobre una la borra.
 let trazo=null,previa=null;
 function pisoBajo(e){const D=edificio.value?.depto;if(!D)return null;const ref=paredes.find(w=>w.clase==='interior'&&w.lote===D.lote&&w.nivel===D.nivel&&w.unidad===D.unidad);if(!ref)return null;const r=renderer.domElement.getBoundingClientRect();
@@ -1097,7 +1153,7 @@ onMounted(async()=>{
  // (el modo aristas —lib/aristas3d.js, 2026-11-22—: para leer una captura; ?aristas=1 o __demo.aristas(true))
 let matAristas=null;const aristas=(on=true)=>{if(!scene)return false;scene.overrideMaterial=on?(matAristas||(matAristas=materialAristas())):null;return !!on;};
 if(import.meta.env.DEV&&new URLSearchParams(location.search).get('aristas')==='1'){const prende=()=>{if(!aristas(true))setTimeout(prende,500);};setTimeout(prende,0);}// (hasta que la escena exista)
-if(import.meta.env.DEV)window.__demo={grafico,get encima(){return encima;},trepar,teclas:keys,subirBus,bajarBus,cambiarAsiento,busCerca,seguirBus,get aBordo(){return aBordo;},get exhibidos(){return exhibidos;},abrirCarro,comprarCarro,get carroSel(){return carroSel.value;},get estadoMundo(){return estado;},capasCiudad,capa,cortarEn,capas,alternarLinterna,get linterna(){return linterna.value;},get recuadro(){return recuadro;},entrarDepartamento:D=>{if(!pintando.value)setPintando(true);entrarDepartamento(D);},entrarEdificio:l=>{if(!pintando.value)setPintando(true);entrarEdificio(l);},salirEdificio:()=>salirEdificio(),get orbita(){return orbita;},get oclusion(){return oclusion;},set oclusion(v){oclusion.on=!!v;if(visKey==='calle')soltarFuera();visKey='';},oclusionAhora(){if(visKey==='calle')soltarFuera();visKey='';actualizarVisibles();return oclusion;},aristas,caminar,get mundo(){return world;},get plan(){return plan;},get ayudaEsquinas(){return ayudaEsquinas;},set ayudaEsquinas(v){ayudaEsquinas=v;},get cerraduras(){return cerraduras;},tiempos,WORLD_TIMES,THREE,fps,get scene(){return scene;},player,camera,euler,get avatar(){return avatar;},view,get world(){return world;},get city(){return city;},get plan(){return plan;},get composer(){return composer;},get renderer(){return renderer;},get crowd(){return crowd;},get traffic(){return traffic;},get island(){return island;},get folk(){return folk;},get animals(){return animals;},get indoor(){return indoor;},get viviendas(){return viviendas;},get casas(){return casas;},keys,step,dronePos,render:renderFrame,get visKey(){return visKey;},get acciones(){return acciones;},portales:on=>{const r=world?.portales?.(on);barrios?.portales?.(r);verPortales=!!r;return r;},get estado(){return estado;},alternarPuerta,puertasCerca,get niebla(){return niebla;},get lugar(){return lugar.value;},fijarDron(x,y,z){Object.assign(dronePos,{x,y,z});despegue=null;},huecosTerrazas(){// (2026-10-16: rayos hacia abajo en 3×3 puntos de cada casilla de lote del monte: un hueco es ver más de 1 m bajo el lote y bajo la calle de al lado)
+if(import.meta.env.DEV)window.__demo={get mirado(){return mirado;},objetivoMirado,abrirPregunta,aceptarPregunta,cerrarPregunta,get pregunta(){return pregunta.value;},pasoMira,grafico,get encima(){return encima;},trepar,teclas:keys,subirBus,bajarBus,cambiarAsiento,busCerca,seguirBus,get aBordo(){return aBordo;},get exhibidos(){return exhibidos;},abrirCarro,comprarCarro,get carroSel(){return carroSel.value;},get estadoMundo(){return estado;},capasCiudad,capa,cortarEn,capas,alternarLinterna,get linterna(){return linterna.value;},get recuadro(){return recuadro;},entrarDepartamento:D=>{if(!pintando.value)setPintando(true);entrarDepartamento(D);},entrarEdificio:l=>{if(!pintando.value)setPintando(true);entrarEdificio(l);},salirEdificio:()=>salirEdificio(),get orbita(){return orbita;},get oclusion(){return oclusion;},set oclusion(v){oclusion.on=!!v;if(visKey==='calle')soltarFuera();visKey='';},oclusionAhora(){if(visKey==='calle')soltarFuera();visKey='';actualizarVisibles();return oclusion;},aristas,caminar,get mundo(){return world;},get plan(){return plan;},get ayudaEsquinas(){return ayudaEsquinas;},set ayudaEsquinas(v){ayudaEsquinas=v;},get cerraduras(){return cerraduras;},tiempos,WORLD_TIMES,THREE,fps,get scene(){return scene;},player,camera,euler,get avatar(){return avatar;},view,get world(){return world;},get city(){return city;},get plan(){return plan;},get composer(){return composer;},get renderer(){return renderer;},get crowd(){return crowd;},get traffic(){return traffic;},get island(){return island;},get folk(){return folk;},get animals(){return animals;},get indoor(){return indoor;},get viviendas(){return viviendas;},get casas(){return casas;},keys,step,dronePos,render:renderFrame,get visKey(){return visKey;},get acciones(){return acciones;},portales:on=>{const r=world?.portales?.(on);barrios?.portales?.(r);verPortales=!!r;return r;},get estado(){return estado;},alternarPuerta,puertasCerca,get niebla(){return niebla;},get lugar(){return lugar.value;},fijarDron(x,y,z){Object.assign(dronePos,{x,y,z});despegue=null;},huecosTerrazas(){// (2026-10-16: rayos hacia abajo en 3×3 puntos de cada casilla de lote del monte: un hueco es ver más de 1 m bajo el lote y bajo la calle de al lado)
   const I=plan.isla,ray=new THREE.Raycaster(),out=[];let n=0;island.group.updateMatrixWorld(true);const objs=[];island.group.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh)objs.push(o);});
   const ejes=I.carreteras.filter(c=>c.puntos).flatMap(c=>c.puntos.slice(1).map((p,i)=>({a:c.puntos[i],b:p})));
   const calle=(x,z)=>{let best=null,bd=1e9;for(const {a,b} of ejes){const dx=b.x-a.x,dz=b.z-a.z,L2=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/L2)),dd=Math.hypot(x-a.x-t*dx,z-a.z-t*dz);if(dd<bd){bd=dd;best=a.h+(b.h-a.h)*t;}}return bd<14?best:null;};
@@ -1150,6 +1206,10 @@ onBeforeUnmount(()=>{
     <div class="precio">{{ plata(carroSel.precio) }}</div><div class="saldo">Tu plata: <b>{{ plata(saldo) }}</b></div>
     <p v-if="carroSel.mio" class="mio">{{ carroSel.recien?'¡Es tuyo! Lo dejamos aquí, en el salón, con su placa verde.':'Este carro ya es tuyo.' }}</p><p v-else-if="carroSel.error" class="error">{{ carroSel.error }}</p>
     <div class="botones"><button v-if="!carroSel.mio" class="comprar" :disabled="saldo<carroSel.precio" @click="comprarCarro()">Comprar</button><button @click="carroSel=null">Cerrar</button></div></div>
+   <Transition name="sube"><div v-if="miraTexto&&!pregunta" class="accion mira"><kbd>Clic</kbd> {{ miraTexto.replace(/^Clic · /,'') }}</div></Transition>
+   <Transition name="sube"><div v-if="avisoVehiculo" class="accion">{{ avisoVehiculo }}</div></Transition>
+   <Transition name="lado"><aside v-if="pregunta" class="pregunta"><div class="cab"><b>{{ pregunta.titulo }}</b><p>{{ pregunta.texto }}</p></div><div ref="cajaVista" class="vista"></div>
+    <div class="botones"><button v-if="pregunta.puede" class="si" @click="aceptarPregunta">Sí, pintar</button><button @click="cerrarPregunta">{{ pregunta.puede?'No':'Cerrar' }}</button></div></aside></Transition>
    <Transition name="sube"><div v-if="accionTexto&&!edificio" class="accion"><kbd>E</kbd> {{ accionTexto }}<template v-if="accionAlterna"> · <kbd>R</kbd> {{ accionAlterna }}</template></div></Transition>
    <div class="where"><b>{{ lugar?.titulo }}</b><span v-if="lugar?.sub" class="via">{{ lugar.sub }}</span><small><template v-if="LUGAR">{{ LUGAR.nombre }}, {{ LUGAR.pais.nombre }} · </template><kbd class="tabk">V</kbd> {{ drone?'aterrizar':'volar' }} · <kbd class="tabk">N</kbd> día/noche<template v-if="LAB"> · ciudad {{ seed }} · tamaño {{ team }}</template></small></div>
    <!-- (los botones de prueba —tamaño, otra ciudad, dron, día/noche—: sólo con ?lab=1; quedan en la página,
@@ -1164,7 +1224,7 @@ onBeforeUnmount(()=>{
    </div>
   </header>
 
-  <canvas v-show="showMap" ref="mini" class="mini" aria-label="Plano de la ciudad"></canvas>
+  <canvas v-show="showMap&&!pregunta" ref="mini" class="mini" aria-label="Plano de la ciudad"></canvas>
   <aside v-if="verCapas" class="panel-capas" aria-label="Las capas de la ciudad"><b>Desarmar la ciudad</b> <small>(K)</small>
    <ul><li v-for="f in filasCapas" :key="f.k" :class="{sub:f.nivel,mal:f.mal}"><label><input v-if="!f.mal" type="checkbox" :checked="!f.quitada" @change="alternarCapa(f.k)"> {{ f.t }}</label><small>{{ f.mallas }} · {{ Math.round(f.tri/1000) }} mil tri</small></li></ul>
    <div class="pisos">Hasta el piso <button v-for="n in [0,1,2,3,4]" :key="n" :class="{on:pisosCiudad===n}" @click="irAPisos(n)">{{ n||'todos' }}</button></div></aside>
@@ -1181,7 +1241,7 @@ onBeforeUnmount(()=>{
     </div>
    </div>
   </Transition>
-  <div v-if="carga.lista&&!locked&&!sinCaptura&&!pintando&&!carroSel" class="start">
+  <div v-if="carga.lista&&!locked&&!sinCaptura&&!pintando&&!carroSel&&!pregunta&&!grafico.abierto&&!miraTexto" class="start">
    <div class="card" @click="controls.lock()">
     <b>Clic para pasear</b>
     <p class="paseo-nota">La ciudad, por ahora sola. <kbd>V</kbd> despega y aterriza; en el aire se avanza hacia donde se mira con WASD, Espacio sube, C baja y Shift acelera.</p>
@@ -1254,6 +1314,13 @@ onBeforeUnmount(()=>{
 /* (un oscurecido suave en los bordes: junta la imagen y le da aire de cámara; no tapa nada porque no recibe el ratón) */
 .rinde{position:fixed;right:16px;top:14px;z-index:7;background:var(--panel);border:1px solid var(--borde);border-radius:12px;padding:8px 12px;backdrop-filter:blur(12px);display:grid;grid-template-columns:auto auto;align-items:baseline;gap:0 6px;pointer-events:none;font-variant-numeric:tabular-nums}
 .rinde>b{font:400 26px var(--t);color:var(--ok)}.rinde.lento>b{color:var(--ladron)}.rinde.malo>b{color:#ff6b6b}.rinde>span{font-size:11px;color:var(--tx3)}
+.pregunta{position:fixed;right:16px;top:50%;transform:translateY(-50%);z-index:9;width:min(340px,calc(100vw - 32px));display:grid;gap:6px;color:var(--tx2)}
+/* (la vista que gira se dibuja en el lienzo del juego, detrás: el recuadro del medio no lleva fondo ni desenfoque —es una ventana—; el título y los botones, cada uno con el suyo) */
+.pregunta .cab,.pregunta .botones{background:var(--panel);border:1px solid var(--borde);border-radius:12px;padding:12px;backdrop-filter:blur(14px)}.pregunta .cab{display:grid;gap:6px}
+.pregunta b{font:700 17px system-ui;color:var(--tx1,#fff)}.pregunta p{margin:0;font-size:13px;color:var(--tx3);line-height:1.4}.pregunta .vista{height:240px;border-radius:12px;border:2px solid #2ee88a;background:transparent;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+.pregunta .botones{display:flex;gap:8px}.pregunta .botones button{flex:1;border:1px solid var(--borde);background:rgba(255,255,255,.08);color:var(--tx1,#fff);border-radius:9px;padding:8px;font:600 14px system-ui;cursor:pointer}.pregunta .botones .si{background:#2ee88a;color:#0f2a1d;border-color:#2ee88a}
+.accion.mira kbd{background:#2ee88a;color:#0f2a1d}
+.lado-enter-active,.lado-leave-active{transition:opacity .2s,transform .2s}.lado-enter-from,.lado-leave-to{opacity:0;transform:translate(20px,-50%)}
 .graf-btn{position:fixed;right:16px;top:176px;z-index:7;background:var(--panel);border:1px solid var(--borde);border-radius:9px;padding:4px 10px;color:var(--tx2);font:600 12px system-ui;cursor:pointer;backdrop-filter:blur(12px)}.graf-btn.on{color:#1b1b1b;background:#ffb547}
 .graf{position:fixed;right:16px;top:208px;z-index:8;width:250px;background:var(--panel);border:1px solid var(--borde);border-radius:12px;padding:10px 12px;backdrop-filter:blur(12px);display:grid;gap:4px;font-size:12px;color:var(--tx2)}.graf b{color:var(--tx1,#fff);font-size:12px;margin-top:4px}.graf small{color:var(--tx3);font-size:11px;line-height:1.35}
 .graf .opc{display:flex;gap:4px}.graf .opc button{flex:1;border:1px solid var(--borde);background:rgba(255,255,255,.06);color:var(--tx2);border-radius:7px;padding:4px 0;font:600 12px system-ui;cursor:pointer}.graf .opc button.on{background:#ffb547;color:#1b1b1b;border-color:#ffb547}
