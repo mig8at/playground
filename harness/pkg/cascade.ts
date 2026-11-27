@@ -59,8 +59,10 @@ function summarize(central: CascadeCentral, row: any): { info: boolean; text: st
     return { info: Number(row.data_len) > 0, text: `${row.central_name} · consultada (la respuesta va cifrada: pestaña Base)` };
 }
 
-/** La hora de la base es de Colombia sin zona (el conector le pone «Z»): a milisegundos UTC. */
-const colToUtc = (v: unknown) => new Date(String(v).replace(/Z$|\s\+0000 UTC$/, '').replace(' ', 'T') + '-05:00').getTime();
+/** La hora de la base, a milisegundos UTC. La compartida guarda la de Colombia sin zona (el conector le pone «Z»); la
+ *  LOCAL guarda UTC (medido el 2026-11-27: filas a las 20:00 a las 15:00 de Bogotá). Leída como Colombia, la ventana de
+ *  Loki quedaba 5 h corrida en local y ninguna central decía quién contestó. */
+const colToUtc = (v: unknown, target: string) => new Date(String(v).replace(/Z$|\s\+0000 UTC$/, '').replace(' ', 'T') + (target === 'local' ? 'Z' : '-05:00')).getTime();
 
 export async function requestCascade(target: string, ureq: number) {
     const [req] = await sql(target, `SELECT r.id, r.user_id, r.user_request_status_id, r.created_at, b.hash FROM user_requests r LEFT JOIN allied_branches b ON b.id = r.allied_branch_id WHERE r.id = ${ureq}`);
@@ -75,15 +77,23 @@ export async function requestCascade(target: string, ureq: number) {
     ]);
     // Las marcas de Loki en la ventana de las filas (un minuto de margen a cada lado).
     let sources: { central: string; source: string; ts: number }[] = [];
+    // Lo que pidió el conmutador de centrales (`pkg/central-switch.ts`): «Risk central override applied», con la central y el modo.
+    const overrides: { central: string; mode: string }[] = [];
     let lokiError = '';
     if (rows.length) {
-        const times = rows.flatMap((r: any) => [colToUtc(r.created_at), colToUtc(r.updated_at)]).filter(Number.isFinite);
+        const times = rows.flatMap((r: any) => [colToUtc(r.created_at, target), colToUtc(r.updated_at, target)]).filter(Number.isFinite);
         try {
             const j = await pg(['logs', '--target', target, '--json', '--limit', '300', '--start', new Date(Math.min(...times) - 60_000).toISOString(), '--end', new Date(Math.max(...times) + 60_000).toISOString(),
-                '--query', '{service_name=~".+"} |~ "risk_central.source|Resolved response source|falling back to the local fixture"']);
+                '--query', '{service_name=~".+"} |~ "risk_central.source|Resolved response source|falling back to the local fixture|Risk central override applied"']);
             for (const st of j.streams ?? []) for (const [ns, line] of st.values ?? []) {
                 let msg = String(line), ctx: Record<string, unknown> = {};
                 try { const o = JSON.parse(line); msg = String(o.message ?? line); ctx = o.context ?? {}; } catch { /* línea sin JSON */ }
+                if (/Risk central override applied/.test(msg)) {
+                    const m = /\{.*\}\s*$/.exec(msg); const c = m ? (() => { try { return JSON.parse(m[0]); } catch { return {}; } })() : {};
+                    const central = String(ctx['risk_central.name'] ?? c['risk_central.name'] ?? ''), mode = String(ctx['risk_central.override'] ?? c['risk_central.override'] ?? '');
+                    if (central && mode) overrides.push({ central, mode });
+                    continue;
+                }
                 const s = bureauSourceOf(msg, ctx);
                 if (s.central !== '?') sources.push({ ...s, ts: Number(String(ns).slice(0, 13)) });
             }
@@ -99,6 +109,7 @@ export async function requestCascade(target: string, ureq: number) {
             answers: mine.map((r: any) => ({ central: r.central_name, at: r.updated_at, ...summarize(c, r) })),
             source: winningSource, sourceText: winningSource ? (SOURCE_TEXT[winningSource] ?? winningSource) : null,
             mixed: marks.filter((m) => m !== '?').length > 1,
+            override: overrides.filter((o) => o.central === c).map((o) => o.mode).pop() ?? null,
         };
     });
     const s = summaries[0] ?? {};

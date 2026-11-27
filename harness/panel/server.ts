@@ -2098,6 +2098,19 @@ const server = createServer(async (req, res) => {
                 const [cascade, experian] = await Promise.all([ureq ? requestCascade(tgt, ureq) : Promise.resolve(null), hash ? branchExperian(tgt, hash) : Promise.resolve(null)]);
                 return send(200, { ureq: ureq || null, cascade, experian });
             }
+            if (path === '/api/ext/switch') {
+                // El conmutador de centrales (`pkg/central-switch.ts`): GET dice si se puede usar y qué pidió la cédula;
+                // POST pide `fail` o `real` para una central, o lo quita (`mock`). Sólo local; en otro target dice por qué.
+                const { switchState, setSwitch } = await import('../pkg/central-switch.ts');
+                if (req.method === 'POST') {
+                    const b = await readBody(req);
+                    const mode = ['mock', 'fail', 'real'].includes(b.mode) ? b.mode : null;
+                    if (!mode) return send(400, { error: 'modo desconocido: mock, fail o real' });
+                    const r = await setSwitch(tgt, String(b.doc ?? ''), b.central, mode);
+                    return send(200, { ...r, state: await switchState(tgt, String(b.doc ?? '')) });
+                }
+                return send(200, await switchState(tgt, String(q.get('doc') ?? '')));
+            }
             if (path === '/api/ext/verdict') {
                 const ureq = Number(digits(q.get('ureq')));
                 if (!ureq) return send(400, { error: 'falta la solicitud' });

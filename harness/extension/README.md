@@ -91,12 +91,23 @@ ambiente. La extensión no guarda credenciales. `make harness-extension` dice c�
   `user_summaries`, como `IncomeFieldsConstants::FORMAL_INCOME_SOURCES`) y el campo 87. Quién contestó sale de las marcas
   `risk_central.source` de Loki en la ventana de la consulta: si el lambda falla, el backend sigue con el fixture sin
   avisar (F-139). Experian dice si la sucursal lo consulta (`bin/pg experian check`). El panel lo arma en
-  `/api/ext/cascade` (`harness/pkg/cascade.ts`, sólo lectura). **No ofrece «falla» ni «real»**: una falla dictada hoy
-  no falla (el backend la tapa con el fixture; para una falla por central hacen falta cambios en legacy-backend y en el
-  lambda), y el proveedor real no se elige por solicitud. Probado el 2026-11-27 en qa: la 505346 leída (Ágil Data y
+  `/api/ext/cascade` (`harness/pkg/cascade.ts`, sólo lectura). Probado el 2026-11-27 en qa: la 505346 leída (Ágil Data y
   Experian del lambda, Mareigua sin consultar, ingreso de Ágil Data) y el dictado «sin información» de Ágil Data con
-  Mareigua respondiendo para una cédula nueva (10/10 y 6/6 lecturas). No se corrió una solicitud entera con Ágil Data
-  sin información.
+  Mareigua respondiendo para una cédula nueva (10/10 y 6/6 lecturas).
+
+  **«Falla» y «real», con el conmutador de centrales** (2026-11-27, sólo LOCAL): si el backend tiene el conmutador
+  (`RiskCentralOverrides` de legacy-backend, encendido con `RISK_CENTRAL_OVERRIDES_SCOPE=local`), las cuatro bolitas
+  suman «falla» —el backend la da por caída: 503 en Ágil Data, Mareigua y TusDatos, la excepción de conexión en Experian,
+  sin caer al fixture ni mandar las alertas— y «real» —el proveedor de verdad—, que sólo se ofrece si la cédula está en
+  `RISK_CENTRAL_OVERRIDES_REAL_DOCUMENTS` (la consulta es de verdad y se paga). El pedido es por cédula y vence a las 2 h;
+  «Nueva solicitud» se lo vuelve a pedir para la cédula nueva, y volver a «responde» lo borra. Lo hace el panel en
+  `/api/ext/switch` (`harness/pkg/central-switch.ts`) con el comando `risk-centrals:override` dentro del contenedor, sin
+  token. Después de la consulta, una central que falló a propósito sale ✗ «falló a propósito (conmutador)», también con
+  el pedido vencido: la marca «Risk central override applied» de Loki queda en la solicitud. **En qa no se ofrece**: el
+  conmutador está desplegado pero apagado hasta que el servicio tenga la variable, y su API pide un token de staff que el
+  harness no tiene; la nota de la pestaña lo dice. Probado el 2026-11-27 en local: Ágil Data «sin información» y
+  Mareigua en falla para una cédula nueva (solicitud 468466) → Mareigua no guardó nada, siguió TusDatos y el ingreso salió
+  de Quanto; la cascada marcó a Mareigua con la falla pedida y a las otras tres con el lambda.
 
 ⚠ Sólo qa y local aceptan dictado (F-149): en dev y staging el panel lo avisa y las centrales contestan lo de por
 defecto. Nunca prod. `sidepanel.html#tab=<id>` ata el panel a una pestaña (para abrirlo como página o probarlo).

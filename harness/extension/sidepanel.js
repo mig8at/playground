@@ -191,10 +191,13 @@ $('ready').onclick = async () => {
   try {
     await freshPerson();
     const d = await dictate();
+    await refreshSwitch(false); // la cédula es nueva: no tiene pedidos, y lo elegido se le pide ahora
+    const switched = await applySwitch();
     const amount = digits($('amount').value) || '5000000';
     lockPerson(false);
     await chrome.tabs.update(tabId, { url: `${entryBase}/solicitar?amount=${amount}` });
-    say(d.ok ? '' : d.text, d.ok ? '' : 'warn');
+    const bad = switched.filter((t) => t.includes(':'));
+    say(!d.ok ? d.text : bad.length ? `Conmutador: ${bad.join(' · ')}` : switched.length ? `Conmutador: ${switched.join(' · ')}` : '', !d.ok || bad.length ? 'warn' : '');
   } catch (e) { say(`No se armó la solicitud nueva: ${e.message}`, 'bad'); }
   $('ready').disabled = false;
 };
@@ -628,40 +631,93 @@ document.querySelectorAll('#presets button').forEach((b) => b.addEventListener('
 
 // ── LA CASCADA (`/api/ext/cascade`): las centrales en el orden en que el backend las consulta —Ágil Data, Mareigua (sólo si
 // Ágil Data no trajo información), TusDatos, Experian (si la sucursal lo compra)— y, al final, de cuál salió el ingreso.
-// ANTES de que se consulten, tocar la bolita de Ágil Data o de Mareigua cambia lo que va a contestar («responde» ↔ «sin
-// información») y se vuelve a dictar. DESPUÉS, cada bolita dice lo que pasó de verdad: ✓ contestó el lambda, ! cayó al
-// fixture (el backend lo esconde: F-139) o no trajo información, ○ no se consultó. Sólo esos dos estados se ofrecen: una
-// «falla» hoy no falla (el backend sigue con el fixture) y el proveedor real no se elige por solicitud.
-const MODE_NEXT = { ok: 'empty', empty: 'ok' };
-let modes = { agildata: 'ok', mareigua: 'ok' };
+// ANTES de que se consulten, tocar una bolita cambia lo que va a contestar esa central. Ágil Data y Mareigua: «responde» ↔
+// «sin información», dictado al lambda. Y, si el backend tiene el CONMUTADOR de centrales (`/api/ext/switch`, sólo local),
+// las cuatro suman «falla» (el backend la da por caída: 503, o la excepción de Experian, sin caer al fixture) y «real» (el
+// proveedor de verdad, sólo para las cédulas de prueba que el backend permite). DESPUÉS, cada bolita dice lo que pasó: ✓
+// contestó el lambda o el real, ! cayó al fixture (F-139) o no trajo información, ✗ falló a propósito, ○ no se consultó.
+const MODE_TEXT = { ok: 'responde', empty: 'sin información', fail: 'falla', real: 'real' };
+const DICTATED = ['agildata', 'mareigua'];
+let modes = { agildata: 'ok', mareigua: 'ok', tusdatos: 'ok', experian: 'ok' };
 chrome.storage.local.get('modes').then((r) => { if (r.modes) modes = { ...modes, ...r.modes }; renderCascade(); }).catch(() => {});
 let casc = { key: '', data: null, error: '' }, cascAt = 0, cascBusy = false;
+// Lo que dice el conmutador del backend para la cédula del formulario: si se puede usar y qué tiene pedido.
+let sw = { available: false, why: '', overrides: {}, realAllowed: false, key: '' };
 const expByHash = {};
+async function refreshSwitch(adopt = true) {
+  const doc = digits($('doc').value);
+  const key = JSON.stringify([target, doc]);
+  try {
+    const r = await api(`/switch?doc=${doc}`);
+    sw = { ...r, key };
+    // El backend manda: un pedido que venció vuelve a «responde»; uno hecho por otro lado se ve.
+    if (adopt && sw.available) for (const c of Object.keys(modes)) {
+      const o = sw.overrides?.[c];
+      if (o) modes[c] = o.mode === 'mock' ? (modes[c] === 'empty' ? 'empty' : 'ok') : o.mode;
+      else if (modes[c] === 'fail' || modes[c] === 'real') modes[c] = 'ok';
+    }
+  } catch (e) { sw = { available: false, why: e.message, overrides: {}, realAllowed: false, key }; }
+}
 async function refreshCascade(force = false) {
   if (pane !== 'cascade' || cascBusy) return;
   const hash = entryBase ? hashOf(entryBase) : null;
   if (!target) { casc = { key: '', data: null, error: '' }; renderCascade(); return; }
   const key = JSON.stringify([target, hash, lastUreq]);
-  if (!force && key === casc.key && (!lastUreq || Date.now() - cascAt < 10000) && (!hash || expByHash[`${target}|${hash}`] !== undefined)) return;
+  const swKey = JSON.stringify([target, digits($('doc').value)]);
+  if (!force && key === casc.key && swKey === sw.key && (!lastUreq || Date.now() - cascAt < 10000) && (!hash || expByHash[`${target}|${hash}`] !== undefined)) return;
   cascBusy = true; cascAt = Date.now();
   const needExp = hash && expByHash[`${target}|${hash}`] === undefined;
   const qs = new URLSearchParams({ ...(lastUreq ? { ureq: lastUreq } : {}), ...(needExp ? { hash } : {}) });
   try {
-    const r = await api(`/cascade?${qs}`);
+    const [r] = await Promise.all([api(`/cascade?${qs}`), refreshSwitch()]);
     if (needExp) expByHash[`${target}|${hash}`] = r.experian ?? null;
     casc = { key, data: r.cascade ?? null, error: r.error || '' };
   } catch (e) { casc = { key, data: null, error: e.message }; }
   finally { cascBusy = false; }
   renderCascade();
 }
+/** Los estados que ofrece una central, en el orden en que pasa la bolita. */
+function modesOf(central) {
+  const base = DICTATED.includes(central) ? ['ok', 'empty'] : ['ok'];
+  if (!sw.available) return base;
+  return [...base, 'fail', ...(sw.realAllowed ? ['real'] : [])];
+}
+/** Le pide al conmutador lo elegido para esa central (o quita el pedido). Devuelve el texto para el aviso. */
+async function pushSwitch(central) {
+  const m = modes[central];
+  const r = await api('/switch', { doc: digits($('doc').value), central, mode: m === 'fail' || m === 'real' ? m : 'mock' });
+  if (r.state) sw = { ...r.state, key: JSON.stringify([target, digits($('doc').value)]) };
+  if (!r.ok && (m === 'fail' || m === 'real')) modes[central] = 'ok';
+  return r;
+}
+/** Con una cédula nueva («Nueva solicitud»), lo que pide falla o real se vuelve a pedir para ella. */
+async function applySwitch() {
+  if (!sw.available) return [];
+  const asked = Object.keys(modes).filter((c) => modes[c] === 'fail' || modes[c] === 'real');
+  const out = [];
+  for (const c of asked) { const r = await pushSwitch(c); out.push(r.ok ? `${c} ${MODE_TEXT[modes[c]]}` : `${c}: ${r.detail}`); }
+  try { await chrome.storage.local.set({ modes }); } catch { /* sin almacenamiento */ }
+  return out;
+}
 async function cycleMode(central) {
-  modes = { ...modes, [central]: MODE_NEXT[modes[central]] || 'ok' };
+  const list = modesOf(central);
+  const before = modes[central];
+  modes = { ...modes, [central]: list[(list.indexOf(before) + 1) % list.length] || 'ok' };
   try { await chrome.storage.local.set({ modes }); } catch { /* sin almacenamiento */ }
   renderCascade();
-  if (!target || digits($('doc').value).length < 6) { say('Cambiado: se dicta con «Nueva solicitud».'); return; }
-  say(`Dictando: ${central === 'agildata' ? 'Ágil Data' : 'Mareigua'} ${modes[central] === 'empty' ? 'sin información' : 'responde'}…`);
-  try { const d = await dictate(); say(d.ok ? `Dictado · ${(d.burós || []).join(' · ')}` : (d.detalle || d.detail || 'no se pudo dictar'), d.ok ? 'ok' : 'warn'); }
-  catch (e) { say(`No se dictó: ${e.message}`, 'bad'); }
+  if (!target || digits($('doc').value).length < 6) { say('Cambiado: se aplica con «Nueva solicitud».'); return; }
+  const name = { agildata: 'Ágil Data', mareigua: 'Mareigua', tusdatos: 'TusDatos', experian: 'Experian' }[central];
+  say(`${name}: ${MODE_TEXT[modes[central]]}…`);
+  try {
+    const parts = [];
+    // El conmutador: pedir la falla o el real, o quitar el pedido al volver a lo dictado.
+    const switched = ['fail', 'real'].includes(modes[central]) || ['fail', 'real'].includes(before);
+    if (switched) { const r = await pushSwitch(central); parts.push(r.ok ? `conmutador: ${r.detail}` : `conmutador: ${r.detail}`); if (!r.ok) renderCascade(); }
+    if (DICTATED.includes(central) && !['fail', 'real'].includes(modes[central])) { const d = await api('/dictate', profileBody()); parts.push(d.ok ? `dictado · ${(d.burós || []).join(' · ')}` : (d.detalle || 'no se pudo dictar')); }
+    try { await chrome.storage.local.set({ modes }); } catch { /* sin almacenamiento */ }
+    renderCascade();
+    say(`${name}: ${parts.join(' · ')}`, parts.some((t) => /no |falta|apagado|niega|no está/i.test(t)) ? 'warn' : 'ok');
+  } catch (e) { say(`${name}: no se aplicó (${e.message})`, 'bad'); }
 }
 function renderCascade() {
   const box = $('cascade'), note = $('cascadeNote');
@@ -675,30 +731,39 @@ function renderCascade() {
   note.className = 'catnote' + (casc.error || d?.lokiError ? ' warn' : '');
   note.textContent = casc.error ? casc.error
     : consulted ? `Lo que contestó cada central en ${d.ureq} y quién contestó (las marcas de Loki en esa ventana).${d.lokiError ? ` Loki: ${d.lokiError}.` : ''}`
-    : 'Tocá la bolita de Ágil Data o de Mareigua para cambiar lo que contesta; se vuelve a dictar. Al consultarse, cada una dice lo que pasó.';
+    : sw.available ? `Tocá una bolita para cambiar lo que contesta: responde, sin información, falla${sw.realAllowed ? ' o real' : ' (real, sólo con una cédula de prueba del proveedor)'}. Al consultarse, cada una dice lo que pasó.`
+    : `Tocá la bolita de Ágil Data o de Mareigua para cambiar lo que contesta; se vuelve a dictar.${sw.why ? ` Falla y real: ${sw.why}.` : ''}`;
   const p = profileBody();
+  const FAIL_TEXT = { agildata: 'no disponible: el backend contesta 503, como con el proveedor caído', mareigua: 'no disponible: el backend contesta 503, como con el proveedor caído',
+    tusdatos: 'no disponible: el backend contesta como con el proveedor caído', experian: 'no disponible: el backend lanza la excepción de conexión, como con su HTTP caído' };
   const plan = {
     agildata: modes.agildata === 'empty' ? 'contesta codRespuesta 02, como el lambda a una cédula sin aportes' : `$ ${Number(p.income).toLocaleString('es-CO')} · ${p.occupation.toLowerCase()} · ${p.months} meses`,
     mareigua: modes.mareigua === 'empty' ? 'contesta respuesta_id 2, como el lambda a una cédula sin aportes' : `$ ${Number(p.income).toLocaleString('es-CO')} · ${p.months} meses`,
     tusdatos: 'responde (lo de por defecto)',
     experian: experian === 'empty' ? 'sin información (sólo local)' : `score ${p.score} · ${p.negatives} negativos · ${p.consulted} consultas`,
   };
+  for (const k of Object.keys(plan)) {
+    if (modes[k] === 'fail') plan[k] = FAIL_TEXT[k];
+    if (modes[k] === 'real') plan[k] = 'el proveedor real, con la cuenta que toque (consulta de verdad, se paga)';
+  }
   const NAMES = { agildata: 'Ágil Data', mareigua: 'Mareigua', tusdatos: 'TusDatos', experian: 'Experian' };
   const rows = ['agildata', 'mareigua', 'tusdatos', 'experian'].map((k) => {
     const c = d?.centrals?.find((x) => x.central === k);
-    const clickable = !consulted && (k === 'agildata' || k === 'mareigua');
+    const clickable = !consulted && modesOf(k).length > 1;
+    const failed = c?.override === 'fail' || sw.overrides?.[k]?.mode === 'fail';
     let state, mark, sub = '', detail = [];
     if (consulted) {
       const ans = c?.answers || [];
       const fixture = /fixture/.test(c?.source || '');
       const noInfo = ans.length && !ans.some((a) => a.info);
-      state = !c?.consulted ? 'pend' : fixture || c?.mixed ? 'warn' : noInfo ? 'warn' : 'done';
-      mark = state === 'done' ? '✓' : state === 'warn' ? '!' : '';
-      sub = !c?.consulted ? (k === 'mareigua' ? 'no se consultó: Ágil Data trajo la información' : k === 'experian' && exp?.verdict === 'NUNCA' ? 'no se consultó: la sucursal no lo compra' : 'no se consultó')
+      state = !c?.consulted && failed ? 'bad' : !c?.consulted ? 'pend' : fixture || c?.mixed ? 'warn' : noInfo ? 'warn' : 'done';
+      mark = state === 'done' ? '✓' : state === 'warn' ? '!' : state === 'bad' ? '✗' : '';
+      sub = !c?.consulted && failed ? 'falló a propósito (conmutador): no guardó respuesta' : !c?.consulted ? (k === 'mareigua' ? 'no se consultó: Ágil Data trajo la información' : k === 'experian' && exp?.verdict === 'NUNCA' ? 'no se consultó: la sucursal no lo compra' : 'no se consultó')
         : ans.map((a) => a.text).join(' · ');
+      if (c?.override) detail.push(`el conmutador pidió ${MODE_TEXT[c.override] || c.override}`);
       if (c?.consulted) detail.push(c.sourceText ? `contestó ${c.sourceText}${c.mixed ? ' (hubo marcas distintas en la ventana: otra prueba al mismo tiempo)' : ''}` : 'sin marca de origen en el log');
     } else {
-      state = modes[k] === 'empty' && clickable ? 'empty' : 'plan';
+      state = ['empty', 'fail', 'real'].includes(modes[k]) && clickable ? modes[k] : 'plan';
       mark = '';
       sub = plan[k];
       if (k === 'mareigua' && modes.agildata === 'ok') detail.push('sólo se consulta si Ágil Data no trae información');
@@ -708,7 +773,8 @@ function renderCascade() {
   });
   // El ingreso: el que guardó el backend, o el que va a salir según lo elegido.
   const inc = d?.income;
-  const plannedSource = modes.agildata === 'ok' ? 'Ágil Data' : modes.mareigua === 'ok' ? 'Mareigua' : 'Quanto (Experian) o ninguna';
+  const answers = (k) => modes[k] === 'ok' || modes[k] === 'real';
+  const plannedSource = answers('agildata') ? 'Ágil Data' : answers('mareigua') ? 'Mareigua' : 'Quanto (Experian) o ninguna';
   rows.push(consulted
     ? { k: 'income', label: 'Ingreso', state: inc?.source ? 'done' : 'warn', mark: inc?.source ? '✓' : '!', clickable: false,
         sub: inc?.source ? `de ${{ agildata: 'Ágil Data', mareigua: 'Mareigua', quanto: 'Quanto' }[inc.source]} · $ ${Number(inc.amount).toLocaleString('es-CO')}` : 'ninguna central trajo un monto real',
@@ -719,8 +785,9 @@ function renderCascade() {
     const rail = el('div', 'rail');
     const dot = el(it.clickable ? 'button' : 'span', `dot ${it.state}${it.clickable ? ' tap' : ''}`, it.mark);
     if (it.clickable) {
-      dot.title = `Cambiar: ${modes[it.k] === 'empty' ? 'que responda' : 'sin información'}`;
-      dot.setAttribute('aria-label', `${it.label}: ${modes[it.k] === 'empty' ? 'sin información' : 'responde'}. Tocar para cambiar`);
+      const list = modesOf(it.k), next = list[(list.indexOf(modes[it.k]) + 1) % list.length];
+      dot.title = `Cambiar a: ${MODE_TEXT[next]}`;
+      dot.setAttribute('aria-label', `${it.label}: ${MODE_TEXT[modes[it.k]]}. Tocar para cambiar a ${MODE_TEXT[next]}`);
       dot.onclick = () => cycleMode(it.k);
     }
     rail.append(dot);
@@ -728,7 +795,7 @@ function renderCascade() {
     const lbl = el('div', `lbl ${it.state}`);
     const head = el('div', 'chead');
     head.append(el('b', '', it.label));
-    if (it.clickable) head.append(el('span', `mode ${modes[it.k]}`, modes[it.k] === 'empty' ? 'sin información' : 'responde'));
+    if (it.clickable) head.append(el('span', `mode ${modes[it.k]}`, MODE_TEXT[modes[it.k]]));
     lbl.append(head, el('div', 'csub', it.sub));
     for (const t of it.detail) lbl.append(el('div', 'cdet', t));
     row.append(rail, lbl); box.append(row);
