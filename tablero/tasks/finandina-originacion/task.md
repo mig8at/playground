@@ -31,9 +31,6 @@ final y no se hace plantilla propia de la 149.
   `/available-quota`.
 - [ ] Ubicar la suite `tests/test_finandina.py` (sin commitear en ningún repo), subirla y dejar los resultados por
   caso en CRED-519. Depende de: quien corrió el QA.
-- [ ] Que un rechazo del motor cancele la solicitud: `available-quota/extended` devuelve `next_step = rejected` sin
-  cambiar el estado, y la 505289 quedó en 3 con el cliente viendo «cancelada». Termina con la solicitud en su estado
-  de cancelación.
 - [ ] Que la vinculación firmada no diga `[aquí]` literal («Términos y Condiciones [aquí]»): el mapa del 10-11 lo
   deja pendiente. Termina con el enlace a los T&C o con un texto acordado. Depende de: Finandina — qué va ahí.
 - [ ] Decidir si pre-approvals-service se queda consultando el motor de cupo de qa (desde el 2026-11-26 también para
@@ -41,6 +38,11 @@ final y no se hace plantilla propia de la 149.
   `dev/pre-approvals-service` en develop y el servicio redesplegado. Depende de: Miguel.
 
 ### Hecho
+
+- [x] ~~Que un rechazo del motor cancele la solicitud~~ — no era un bug (2026-11-27): con `next_step = rejected` el
+  wizard lleva a `request-canceled`, cuyo loader cancela (`DELETE /api/identity/request/{id}` → `safeCancel`, sin
+  distinción de riel; deja 8). La 505289 quedó en 3 porque el caminador HTTP se detiene antes de esa pantalla a
+  propósito: su loader escribe. En qa la 149 tiene cancelaciones por esa ruta (504837 y otras 5, código 5001).
 
 - [x] ~~Que el backend revise la preaprobación en el riel 4 y no autorice por encima del cupo~~ — ya lo hace el
   [#2115](pr:legacy-backend#2115) en qa: `OfferStillStandsGuard` compara `amount` con lo que aprueba hoy el motor al
