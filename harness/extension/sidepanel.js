@@ -680,7 +680,8 @@ async function refreshCascade(force = false) {
 function modesOf(central) {
   const base = DICTATED.includes(central) ? ['ok', 'empty'] : ['ok'];
   if (!sw.available) return base;
-  return [...base, 'fail', ...(sw.realAllowed ? ['real'] : [])];
+  // «real» se muestra siempre: si la cédula no está entre las permitidas, al tocarla se dice cuáles sí.
+  return [...base, 'fail', 'real'];
 }
 /** Le pide al conmutador lo elegido para esa central (o quita el pedido). Devuelve el texto para el aviso. */
 async function pushSwitch(central) {
@@ -706,6 +707,14 @@ async function cycleMode(central) {
   try { await chrome.storage.local.set({ modes }); } catch { /* sin almacenamiento */ }
   renderCascade();
   if (!target || digits($('doc').value).length < 6) { say('Cambiado: se aplica con «Nueva solicitud».'); return; }
+  if (modes[central] === 'real' && !sw.realAllowed) {
+    const docs = sw.realDocuments || [];
+    say(docs.length ? `Real sólo con una cédula de prueba del proveedor: ${docs.join(', ')}. Escribila en «Cédula» y volvé a tocar.`
+      : 'Real: el backend local no tiene cédulas de prueba permitidas (RISK_CENTRAL_OVERRIDES_REAL_DOCUMENTS vacío en su .env).', 'warn');
+    if (['fail', 'real'].includes(before)) await pushSwitch(central).catch(() => {});
+    renderCascade();
+    return;
+  }
   const name = { agildata: 'Ágil Data', mareigua: 'Mareigua', tusdatos: 'TusDatos', experian: 'Experian' }[central];
   say(`${name}: ${MODE_TEXT[modes[central]]}…`);
   try {
@@ -731,7 +740,7 @@ function renderCascade() {
   note.className = 'catnote' + (casc.error || d?.lokiError ? ' warn' : '');
   note.textContent = casc.error ? casc.error
     : consulted ? `Lo que contestó cada central en ${d.ureq} y quién contestó (las marcas de Loki en esa ventana).${d.lokiError ? ` Loki: ${d.lokiError}.` : ''}`
-    : sw.available ? `Tocá una bolita para cambiar lo que contesta: responde, sin información, falla${sw.realAllowed ? ' o real' : ' (real, sólo con una cédula de prueba del proveedor)'}. Al consultarse, cada una dice lo que pasó.`
+    : sw.available ? `Tocá una bolita para cambiar lo que contesta: responde, sin información, falla o real${sw.realAllowed ? '' : ` (real, sólo con una cédula de prueba${sw.realDocuments?.length ? `: ${sw.realDocuments.join(', ')}` : '; el backend local no tiene ninguna permitida'})`}. Al consultarse, cada una dice lo que pasó.`
     : `Tocá la bolita de Ágil Data o de Mareigua para cambiar lo que contesta; se vuelve a dictar.${sw.why ? ` Falla y real: ${sw.why}.` : ''}`;
   const p = profileBody();
   const FAIL_TEXT = { agildata: 'no disponible: el backend contesta 503, como con el proveedor caído', mareigua: 'no disponible: el backend contesta 503, como con el proveedor caído',
@@ -744,7 +753,7 @@ function renderCascade() {
   };
   for (const k of Object.keys(plan)) {
     if (modes[k] === 'fail') plan[k] = FAIL_TEXT[k];
-    if (modes[k] === 'real') plan[k] = 'el proveedor real, con la cuenta que toque (consulta de verdad, se paga)';
+    if (modes[k] === 'real') plan[k] = sw.realAllowed ? 'el proveedor real, con la cuenta que toque (consulta de verdad, se paga)' : 'real: esta cédula no está entre las de prueba, no se pidió';
   }
   const NAMES = { agildata: 'Ágil Data', mareigua: 'Mareigua', tusdatos: 'TusDatos', experian: 'Experian' };
   const rows = ['agildata', 'mareigua', 'tusdatos', 'experian'].map((k) => {

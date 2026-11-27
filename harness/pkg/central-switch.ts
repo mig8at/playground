@@ -27,6 +27,8 @@ export type SwitchState = {
     overrides: Partial<Record<SwitchCentral, { mode: string; expiresAt: string }>>;
     /** Si esa cédula puede ir al proveedor real. */
     realAllowed: boolean;
+    /** Las cédulas que pueden ir al real (personas de prueba de los proveedores; vacía, ninguna). */
+    realDocuments: string[];
 };
 
 const digits = (s: unknown) => String(s ?? '').replace(/[^0-9A-Za-z]/g, '').toUpperCase();
@@ -37,7 +39,7 @@ function artisan(args: string[], timeout = 60_000): Promise<{ ok: boolean; out: 
 }
 
 const notLocal = (target: string): SwitchState => ({
-    available: false, overrides: {}, realAllowed: false,
+    available: false, overrides: {}, realAllowed: false, realDocuments: [],
     why: `en ${target} el conmutador está apagado hasta que el servicio tenga RISK_CENTRAL_OVERRIDES_SCOPE, y su API pide un token de staff que el harness no tiene: falla y real, sólo en local`,
 });
 
@@ -46,20 +48,20 @@ export async function switchState(target: string, doc: string): Promise<SwitchSt
     if (target !== 'local') return notLocal(target);
     const d = digits(doc);
     const php = `$s = app(App\\Services\\RiskCentrals\\RiskCentralOverrides::class);`
-        + ` echo json_encode(['enabled' => $s->enabled(), 'scope' => $s->scope(), 'real' => $s->allowsReal('${d}'),`
+        + ` echo json_encode(['enabled' => $s->enabled(), 'scope' => $s->scope(), 'real' => $s->allowsReal('${d}'), 'docs' => $s->realDocuments(),`
         + ` 'rows' => '${d}' === '' ? [] : $s->active('${d}')->map(fn ($o) => ['central' => $o->central, 'mode' => $o->mode, 'expires' => (string) $o->expires_at])->values()]);`;
     const r = await artisan(['tinker', '--execute', php]);
     const line = r.out.split('\n').reverse().find((l) => l.startsWith('{'));
     if (!line) {
         const missing = /RiskCentralOverrides|not found|Class .* does not exist/i.test(r.out);
-        return { available: false, overrides: {}, realAllowed: false,
+        return { available: false, overrides: {}, realAllowed: false, realDocuments: [],
             why: missing ? 'el backend local no tiene el conmutador: la rama que corre no lo trae (está en qa desde el 2026-11-27)' : `el backend local no contestó: ${r.out.split('\n').pop() || 'docker no responde'}` };
     }
     const j = JSON.parse(line);
-    if (!j.enabled) return { available: false, overrides: {}, realAllowed: false, why: 'el backend local tiene el conmutador apagado: falta RISK_CENTRAL_OVERRIDES_SCOPE=local en su .env' };
+    if (!j.enabled) return { available: false, overrides: {}, realAllowed: false, realDocuments: [], why: 'el backend local tiene el conmutador apagado: falta RISK_CENTRAL_OVERRIDES_SCOPE=local en su .env' };
     const overrides: SwitchState['overrides'] = {};
     for (const o of j.rows ?? []) overrides[o.central as SwitchCentral] = { mode: o.mode, expiresAt: o.expires };
-    return { available: true, why: '', scope: j.scope, overrides, realAllowed: !!j.real };
+    return { available: true, why: '', scope: j.scope, overrides, realAllowed: !!j.real, realDocuments: j.docs ?? [] };
 }
 
 /** Pide `fail` o `real` para esa cédula y central, o quita el pedido (`mock`). */
