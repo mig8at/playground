@@ -148,6 +148,8 @@ type Board struct {
 	Race      *Race      `json:"race,omitempty"`
 	Lives     []Life     `json:"lives,omitempty"`
 	Portfolio *Portfolio `json:"portfolio,omitempty"` // la cartera CreditopX (portfolio.go)
+	Watch     *Watch     `json:"watch,omitempty"`     // lo que Sentinel marca ahora (group4.go)
+	AppSales  *AppSales  `json:"appSales,omitempty"`  // las compras desde la app (group4.go)
 	At        time.Time  `json:"at"`
 }
 

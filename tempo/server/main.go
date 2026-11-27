@@ -32,6 +32,7 @@ import (
 const defaultAddr = "127.0.0.1:5257"
 
 type app struct {
+	root    string // la raíz de my-tools (para `bin/sentinel`)
 	zone    *time.Location
 	mem     *Memory
 	rules   *rules
@@ -404,7 +405,7 @@ func main() {
 	exitOn(err)
 	gs, err := openGoals(filepath.Join(root, "tempo", ".data"))
 	exitOn(err)
-	a := &app{zone: zone, mem: newMemory(zone, time.Now()), rules: rs, goals: gs, sources: sources(), notify: !*once, subs: map[chan Event]bool{}}
+	a := &app{root: root, zone: zone, mem: newMemory(zone, time.Now()), rules: rs, goals: gs, sources: sources(), notify: !*once, subs: map[chan Event]bool{}}
 
 	if *once {
 		a.refreshAll()

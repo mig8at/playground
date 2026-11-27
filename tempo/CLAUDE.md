@@ -72,7 +72,7 @@ de a uno. ● es un panel hecho con datos reales; ○, uno por hacer, que dice q
   de la fuente «El ritmo de los últimos 28 días» (cada hora, ~1.400 filas en ~1,6 s), que la memoria guarda pero no
   manda a la interfaz. La curva del día arranca cuando «lo normal» pasa de 3 ventas: antes, una sola venta lo movía 50
   puntos. De madrugada, sin base, el panel dice «TODAVÍA SIN BASE».
-- **Hechos (39 de 51, al 2026-11-27)**:
+- **Hechos (41 de 51, al 2026-11-27)**:
   - **Ventas de hoy**: las ventas y su monto de hoy contra ayer a la misma hora. El monto es
     `COALESCE(final_amount, amount, purchase_amount)`, el mismo que midió la #141.
   - **Solicitudes en vivo**: los sapitos con los eventos reales, reproducidos con 2 minutos de retraso, cada uno a la
@@ -133,6 +133,19 @@ de a uno. ● es un panel hecho con datos reales; ○, uno por hacer, que dice q
       0 en 116 parejas que desembolsaron $8.353 M en noviembre, así que no es la comisión.
     - Medido al cargarla: 9.760 créditos por $17.699 M, 2.642 en mora y 16,1 % del saldo con +30 días; el 16-nov
       vencían 3.268 cuotas y 976 pagaron a tiempo; recaudo de noviembre $1.384 M (+6 %); 306 a paz y salvo.
+  - **El grupo 4** (2026-11-27, `server/group4.go`): de nueve, dos tienen fuente.
+    - **Alerta de Sentinel** (antes «Alerta crítica»): lo que Sentinel marca ahora como «Pide atención» en la
+      originación. Lo lee de `bin/sentinel now --json` cada minuto (~0,6 s, lo que Sentinel guardó). Sin alertas, «TODO
+      EN ORDEN» y cuántas señales vigila; con alertas, parpadea en rojo y las pasa de a una con su porqué.
+    - **Primera compra en la app**: los créditos CreditopX que nacieron de canjear el código de la app (`is_app` en la
+      fila CREACIÓN). Muestra el comercio más reciente con su primera compra por la app y las compras del mes. Medido:
+      60 en total, la primera el 30-oct, 59 en noviembre, y la última primera fue la de Motai el 24-nov.
+    - **Sin fuente** (lo que falta, en su `need`):
+      - Uptime: Sentinel no mide uptime y sólo guarda episodios abiertos.
+      - Proyectos: en Jira hay una sola épica en curso, así que hay que decidir qué mostrar.
+      - Descargas de la app: no hay conector a las tiendas.
+      - En vivo: `allieds.production_date` la tiene 1 de 407 comercios.
+      - Bienvenida, cumpleaños y aniversario: RR. HH., y son datos personales.
 
 ## La línea de tiempo: volver atrás en los paneles (2026-11-27)
 

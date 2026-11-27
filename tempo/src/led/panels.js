@@ -1062,15 +1062,51 @@ export const PANELS = [
   },
 
   // ── 4 · otra fuente ──
-  { id: 'alert', label: 'Alerta crítica', tier: 4, need: 'El estado de la API: Sentinel o el monitoreo.' },
-  { id: 'uptime', label: 'Uptime', tier: 4, need: 'Qué tanto estuvo arriba la plataforma en 30 días (monitoreo).' },
-  { id: 'projects', label: 'Proyectos', tier: 4, need: 'El avance de las integraciones (Jira).' },
-  { id: 'app-downloads', label: 'Descargas de la app', tier: 4, need: 'Las descargas de las tiendas de apps.' },
-  { id: 'first-app', label: 'Primera compra en la app', tier: 4, need: 'Saber qué compra entró por la app (el canal de la solicitud o la analítica).' },
-  { id: 'go-live', label: 'En vivo', tier: 4, need: 'Cuándo un comercio sale a producción: hoy no queda escrito en ningún lado.' },
-  { id: 'welcome', label: 'Bienvenida', tier: 4, need: 'Quién entra al equipo (RR. HH.).' },
-  { id: 'birthday', label: 'Cumpleaños', tier: 4, need: 'Los cumpleaños del equipo (RR. HH.).' },
-  { id: 'anniversary', label: 'Aniversario', tier: 4, need: 'Los aniversarios en CreditOp (RR. HH.).' },
+  {
+    id: 'alert', label: 'Alerta de Sentinel', tier: 4, live: true,
+    desc: 'Lo que Sentinel marca ahora como «Pide atención» en la originación (entidades, comercios, servicios, el embudo): con alertas, parpadea en rojo y las pasa de a una con su porqué; sin alertas, dice cuántas señales vigila y que todo está en orden. Lee lo que Sentinel guardó (`bin/sentinel now`), cada minuto. Es la originación, no el uptime de la API.',
+    draw(b, t, data) {
+      const w = data?.board?.watch
+      if (!w) return pfLoading(b)
+      const al = [...(w.attention || [])]
+      if (!al.length) {
+        head(b, 'SENTINEL · LA ORIGINACION', C.hNeg, w.freshness ? w.freshness.toUpperCase() : null, C.gray, t)
+        if (t > 0.2) art(b, ICONS.check, 4, 20, 2, { g: [20, 160, 100], w: C.white })
+        text(b, 'TODO EN ORDEN', 34, 18, 3, C.green)
+        text(b, `${w.following} SEÑALES VIGILADAS${w.known?.length ? ` · ${w.known.length} CONOCIDAS` : ''}`, 34, 46, 1, mul(C.gray, ease((t - 0.8) / 0.5)))
+        return
+      }
+      const per = 6, i = Math.floor(t / per) % al.length, s = al[i], on = (t * 2 | 0) % 2 === 0
+      if (on) { rect(b, 0, 0, b.w, 1, C.red); rect(b, 0, b.h - 1, b.w, 1, C.red); rect(b, 0, 0, 1, b.h, C.red); rect(b, b.w - 1, 0, 1, b.h, C.red) }
+      art(b, ICONS.siren, 6, 6, 2, { y: C.yellow, r: C.red, w: C.white, k: [60, 60, 70] })
+      text(b, 'ATENCION', 40, 6, 1, C.red)
+      if (al.length > 1) { const n = `${i + 1} DE ${al.length}`; text(b, n, rx(b, n, 1), 6, 1, C.gray) }
+      text(b, fitName(b, s.name).name.slice(0, 22), 40, 18, 2, C.white)
+      const why = (s.why || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      const words = why.split(' '), lines = ['']
+      for (const wd of words) { if (tw(lines[lines.length - 1] + ' ' + wd, 1) > b.w - 44 && lines.length < 3) lines.push(wd); else lines[lines.length - 1] = (lines[lines.length - 1] + ' ' + wd).trim() }
+      lines.slice(0, 3).forEach((l, k) => text(b, l, 40, 36 + k * 9, 1, mul(C.yellow, ease((t % per - 0.4 - k * 0.2) / 0.4))))
+    },
+  },
+  { id: 'uptime', label: 'Uptime', tier: 4, need: 'Un monitoreo que mida si la plataforma estuvo arriba. Sentinel vigila la originación, no el uptime, y sólo guarda los episodios abiertos, no el historial de 30 días.' },
+  { id: 'projects', label: 'Proyectos', tier: 4, need: 'Decidir qué proyectos mostrar: en Jira hoy hay una sola épica en curso (CORE-1, Credifamilia), así que «las integraciones en curso» no se pueden sacar solas de las épicas.' },
+  { id: 'app-downloads', label: 'Descargas de la app', tier: 4, need: 'Las descargas de las tiendas (App Store Connect, Google Play Console): no hay conector a ninguna.' },
+  {
+    id: 'first-app', label: 'Primera compra en la app', tier: 4, live: true,
+    desc: 'La primera compra hecha desde la app en un comercio: el más reciente que vendió por la app por primera vez, con el día, y cuántas compras van por la app en el mes. Son los créditos CreditopX que nacieron de canjear el código de la app (`is_app`). Sale de la fuente «Las compras desde la app», cada 10 minutos.',
+    draw(b, t, data) {
+      const s = data?.board?.appSales
+      if (!s) return pfLoading(b)
+      if (!s.merchant) { head(b, 'PRIMERA COMPRA EN LA APP', C.hNeg, null, C.gray, t); const msg = 'TODAVIA NINGUNA'; text(b, msg, cx(b, msg, 2), 28, 2, C.bLav); return }
+      const d = new Date(s.at), today = d.toDateString() === dateOf(data).toDateString()
+      const when = today ? `HOY A LAS ${hhmm(d.getTime())}` : `EL ${d.getDate()} ${MON(d)}`
+      firstOf(b, t, { icon: 'phone', what: 'PRIMERA COMPRA EN LA APP', name: fitName(b, s.merchant).name, foot: `${when} · ${fmt(s.month)} POR LA APP EN ${MONTHS[dateOf(data).getMonth()]}` })
+    },
+  },
+  { id: 'go-live', label: 'En vivo', tier: 4, need: 'Cuándo un comercio sale a producción: `allieds.production_date` existe pero sólo 1 de 407 comercios la tiene (medido el 2026-11-27). Mientras tanto, «Primera venta (comercio)» avisa cuando uno empieza a vender.' },
+  { id: 'welcome', label: 'Bienvenida', tier: 4, need: 'Quién entra al equipo (RR. HH.): no hay fuente, y es un dato personal que la pantalla no debería mostrar sin acordarlo.' },
+  { id: 'birthday', label: 'Cumpleaños', tier: 4, need: 'Los cumpleaños del equipo (RR. HH.): no hay fuente, y es un dato personal que la pantalla no debería mostrar sin acordarlo.' },
+  { id: 'anniversary', label: 'Aniversario', tier: 4, need: 'Los aniversarios en CreditOp (RR. HH.): no hay fuente, y es un dato personal que la pantalla no debería mostrar sin acordarlo.' },
 ]
 
 // El panel de lo que falta: el nombre y «POR HACER», para que el tablero no quede en negro.
