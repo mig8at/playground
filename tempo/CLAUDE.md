@@ -210,7 +210,7 @@ los momentáneos, como los topes cuando se cumple una meta; así podemos cambiar
   - Al arrastrar la barra, si el círculo pasa a menos de 8 px de una marca visible, se pega exactamente a su momento
     (la más cercana), y la mezcla muestra ese corte.
   - Si después se arrastra lejos, el corte se suelta enseguida y vuelve el fondo.
-  - Con play, mientras una mezcla muestra un corte, el reloj se detiene () y después sigue.
+  - Con play, mientras una mezcla muestra un corte, el reloj se detiene (`cutRemaining`) y después sigue.
 - **Los hitos:** el estado trae `hitos` (primera por e-commerce, primera compra en la app, topes del total y de cada
   comercio, hasta ese momento) además de `firsts` y `events`.
 - **Los topes:**
