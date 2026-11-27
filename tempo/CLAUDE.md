@@ -191,6 +191,8 @@ los momentáneos, como los topes cuando se cumple una meta; así podemos cambiar
   - primera compra en la app (12 s; desde el 2026-11-27 viaja con la línea de tiempo, de los hitos);
   - topes del total de ventas (15 s, con confeti);
   - topes de cada comercio (12 s).
+- **Las mezclas van arriba de todo en el sidebar izquierdo** (Miguel, ese día: «no veo el panel que trae todo»: en su
+  Cockpit el sidebar derecho estaba cerrado). Al elegir una se abre sola la edición en el sidebar derecho.
 - **Mezcla:** un fondo más los momentos que lo cortan, como la pantalla de verdad. En el sidebar derecho («Mezclas y
   reglas»), la mezcla abierta se edita ahí mismo: nombre, fondo (una lista) y momentos (casillas, con cuánto dura cada
   uno); «Nueva mezcla» crea otra y se puede borrar.

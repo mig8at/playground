@@ -404,6 +404,11 @@ const auxResize = {
   commit: (v) => { saveSize('tempo.aux-open', v ? 1 : 0); if (v) saveSize('tempo.aux-w', auxW.value) },
 }
 function toggleSidebar() { sidebarOpen.value = !shown.value.sidebar; saveSize('tempo.sidebar-open', sidebarOpen.value ? 1 : 0) }
+// abrir una mezcla: además del tablero, el sidebar derecho con su editor (si estaba cerrado, se abre)
+function openMix(id) {
+  choosePanel(id)
+  if (!shown.value.aux) { auxOpen.value = true; saveSize('tempo.aux-open', 1) }
+}
 function toggleAux() { auxOpen.value = !shown.value.aux; saveSize('tempo.aux-open', auxOpen.value ? 1 : 0) }
 const onWindowResize = () => { viewportW.value = window.innerWidth }
 
@@ -443,6 +448,14 @@ onBeforeUnmount(() => {
       <div class="rsz rsz-edge-right" v-resize="sidebarResize"></div>
       <div class="region-head"><span>Paneles</span><span class="head-count" :title="`${panelsDone} con datos de la base, de ${PANELS.length}`">{{ panelsDone }} / {{ PANELS.length }}</span></div>
       <div class="region-body">
+        <!-- LAS MEZCLAS, arriba de todo: lo que va a la pantalla (Miguel, 2026-11-27: «no veo el panel que trae todo»).
+             Se editan en el sidebar derecho, que se abre solo al elegir una. -->
+        <section v-if="mixes.length" class="tier">
+          <div class="tier-section" title="Un fondo más los momentos que lo cortan cuando pasa algo, como la pantalla de verdad. Se editan en el sidebar derecho.">Mezclas</div>
+          <button v-for="m in mixes" :key="m.id" type="button" class="row panel-row done" :class="{ on: view === 'panels' && panelId === m.id }" :title="mixPanels.find((x) => x.id === m.id)?.desc" @click="openMix(m.id)">
+            <i class="panel-dot" aria-hidden="true"></i><span>{{ m.label }}</span>
+          </button>
+        </section>
         <section v-for="tier in panelTiers" :key="tier.id" class="tier">
           <div v-if="tier.section" class="tier-section" :title="tier.sectionDesc">{{ tier.section }}</div>
           <div class="tier-title" :title="tier.desc">{{ tier.title }} <span class="tier-count">{{ tier.panels.length }}</span></div>
