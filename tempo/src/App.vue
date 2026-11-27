@@ -669,13 +669,10 @@ onBeforeUnmount(() => {
       </div>
     </main>
 
-    <aside v-show="shown.aux" class="auxiliarybar" aria-label="Las mezclas y las reglas">
+    <aside v-show="shown.aux" class="auxiliarybar" aria-label="Las mezclas: sus momentos y programados">
       <div class="rsz rsz-edge-left" v-resize="auxResize"></div>
       <div class="region-head">
-        <span>Mezclas y reglas</span>
-        <button type="button" class="region-action" :aria-pressed="adding" title="Nueva regla" aria-label="Nueva regla" @click="adding = !adding">
-          <span class="ui-icon" data-icon="plus" aria-hidden="true"></span>
-        </button>
+        <span>Mezclas</span>
       </div>
       <div class="region-body">
         <!-- LAS MEZCLAS: un fondo y sus momentos. La que está abierta se edita acá mismo; se guarda en el servidor. -->
@@ -717,50 +714,6 @@ onBeforeUnmount(() => {
             </fieldset>
           </div>
         </section>
-        <div class="tier-title">Reglas</div>
-        <form v-if="adding" class="rule-form" @submit.prevent="addRule">
-          <label>Avisar cuando
-            <select v-model="form.when" class="input input-sm">
-              <option v-for="(label, id) in kinds" :key="id" :value="id">{{ label }}</option>
-            </select>
-          </label>
-          <template v-if="needsWho">
-            <label>Entidad (parte del nombre)<input v-model="form.lender" class="input input-sm" placeholder="Finandina" /></label>
-            <label>Comercio (parte del nombre)<input v-model="form.merchant" class="input input-sm" placeholder="Pullman" /></label>
-            <p class="hint">Sin entidad ni comercio, vale para cualquiera.</p>
-          </template>
-          <template v-else>
-            <label>Métrica
-              <select v-model="form.metric" class="input input-sm">
-                <option v-for="(label, id) in metricNames" :key="id" :value="id">{{ label }}</option>
-              </select>
-            </label>
-            <label>Avisar al llegar a<input v-model="form.value" class="input input-sm" type="number" min="1" /></label>
-          </template>
-          <label>Nombre (opcional)<input v-model="form.name" class="input input-sm" placeholder="Se lo pone solo" /></label>
-          <span v-if="needsWho" class="inline"><button type="button" role="switch" class="switch switch-sm" :aria-checked="form.once" @click="form.once = !form.once"></button>Avisar una sola vez y apagarse</span>
-          <p v-if="formError" class="hint warn-text">{{ formError }}</p>
-          <button type="submit" class="btn btn-sm">Crear regla</button>
-        </form>
-        <div v-for="r in rules" :id="`rule-${r.id}`" :key="r.id" class="rule" :class="{ on: r.id === ruleId, 'is-off': !r.enabled }">
-          <div class="rule-top">
-            <span class="rule-name">{{ r.name }}</span>
-            <button type="button" role="switch" class="switch switch-sm" :aria-checked="r.enabled" :title="r.enabled ? 'Apagar' : 'Prender'" @click="setEnabled(r, !r.enabled)"></button>
-            <button type="button" class="region-action" title="Borrar la regla" aria-label="Borrar la regla" @click="removeRule(r)"><span class="ui-icon" data-icon="trash" aria-hidden="true"></span></button>
-          </div>
-          <span class="rule-meta">{{ ruleMeta(r) }}</span>
-          <ul v-if="r.fired?.length" class="rule-fired">
-            <li v-for="(f, i) in [...r.fired].reverse().slice(0, 5)" :key="i"><time>{{ short(f.at) }}</time><span>{{ f.text }}</span></li>
-          </ul>
-          <span v-else class="rule-meta">Todavía no se cumplió.</span>
-        </div>
-        <div v-if="data && !rules.length && !adding" class="empty">
-          <div class="empty-head">
-            <div class="empty-title">Sin reglas</div>
-            <div class="empty-desc">Una regla avisa por Cockpit cuando pasa algo: la primera venta de una entidad, cada venta de un comercio o una cifra que llega a un valor.</div>
-          </div>
-          <button type="button" class="btn btn-sm" @click="adding = true">Nueva regla</button>
-        </div>
       </div>
     </aside>
 
@@ -773,7 +726,7 @@ onBeforeUnmount(() => {
         <button type="button" class="region-action" :aria-pressed="!!shown.sidebar" title="Mostrar u ocultar la memoria" aria-label="Mostrar u ocultar la memoria" @click="toggleSidebar">
           <span class="ui-icon" data-icon="sidebar" aria-hidden="true"></span>
         </button>
-        <button type="button" class="region-action" :aria-pressed="!!shown.aux" title="Mostrar u ocultar las reglas" aria-label="Mostrar u ocultar las reglas" @click="toggleAux">
+        <button type="button" class="region-action" :aria-pressed="!!shown.aux" title="Mostrar u ocultar las mezclas" aria-label="Mostrar u ocultar las mezclas" @click="toggleAux">
           <span class="ui-icon" data-icon="detail" aria-hidden="true"></span>
         </button>
       </div>

@@ -36,7 +36,8 @@ Dani en el playground compartido; Tempo es donde se prueba la idea.
   Los de la primera carga salen marcados `replay`: se listan, no avisan.
 - **Las métricas** (`server/metrics.go`) se calculan sólo con la memoria: hoy, última hora, ayer a esta hora, el mes y
   los tops del día. Sus nombres son los que usa una regla de umbral.
-- **Las reglas** (`server/rules.go`, guardadas en `tempo/.data/rules.json`): `first_sale` · `sale` · `request` (con
+- **Las reglas** (sin interfaz desde el 2026-11-27, Miguel: «quitá la sección Reglas, no la veo útil»; siguen en el
+  servidor y por `bin/tempo rule …`. `server/rules.go`, guardadas en `tempo/.data/rules.json`): `first_sale` · `sale` · `request` (con
   parte del nombre de la entidad o del comercio) y `threshold` (una métrica llega a un valor: una vez por día). `--once`
   la apaga después de cumplirse. Avisan por `lib/notice` (importante, con sonido); tocar el aviso abre
   `cockpit://tempo/#/rules/<id>`.
