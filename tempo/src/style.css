@@ -128,3 +128,25 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .tier-count { margin-left: 4px; font-weight: 400; opacity: .6 }
 .tl-spans { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--border); border-radius: 999px }
 .tl-spans .btn[aria-pressed="true"] { background: var(--accent); color: var(--accent-foreground) }
+
+/* LAS MARCAS de la línea de tiempo: una rayita por hito, encima del fondo de actividad; al tocarla, la barra va ahí */
+.tl-marks { position: absolute; left: 0; right: 0; top: 0; height: 26px; pointer-events: none }
+.tl-mark { position: absolute; top: 0; width: 7px; height: 26px; margin-left: -3px; padding: 0; border: 0; background: transparent; cursor: pointer; pointer-events: auto }
+.tl-mark::before { content: ""; position: absolute; left: 3px; top: 0; width: 1px; height: 100%; background: currentColor; opacity: .75 }
+.tl-mark::after { content: ""; position: absolute; left: 1px; top: 0; width: 5px; height: 5px; border-radius: 50%; background: currentColor }
+.tl-mark:hover::before, .tl-mark:focus-visible::before { width: 2px; opacity: 1 }
+.mk-first_merchant { color: var(--chart-2) }
+.mk-first_lender { color: var(--chart-1) }
+.mk-first_app { color: var(--primary) }
+.mk-first_ecommerce { color: var(--chart-3) }
+.mk-record { color: var(--tl-red) }
+.tl-legend { display: flex; flex-wrap: wrap; gap: 4px 12px }
+.tl-kind { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: var(--fg-2); font: inherit; font-size: var(--text-xs, 11px); cursor: pointer }
+.tl-kind i { width: 8px; height: 8px; border-radius: 50% }
+.tl-kind i.mk-first_merchant { background: var(--chart-2) }
+.tl-kind i.mk-first_lender { background: var(--chart-1) }
+.tl-kind i.mk-first_app { background: var(--primary) }
+.tl-kind i.mk-first_ecommerce { background: var(--chart-3) }
+.tl-kind i.mk-record { background: var(--tl-red) }
+.tl-kind span { color: var(--fg-3) }
+.tl-kind.off { opacity: .4; text-decoration: line-through }

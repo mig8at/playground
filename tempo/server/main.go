@@ -294,6 +294,13 @@ func (a *app) routes() *http.ServeMux {
 		}
 		writeJSON(w, http.StatusOK, a.mem.metrics(at))
 	})
+	mux.HandleFunc("GET /api/markers", func(w http.ResponseWriter, r *http.Request) {
+		from := atParamNamed(r, "from")
+		if from.IsZero() {
+			from = a.mem.info().WindowStart
+		}
+		writeJSON(w, http.StatusOK, a.markersFrom(from))
+	})
 	mux.HandleFunc("GET /api/activity", func(w http.ResponseWriter, r *http.Request) {
 		info := a.mem.info()
 		// ?from=<ms>: más atrás que la memoria, por día desde la base (un año, o desde el origen)

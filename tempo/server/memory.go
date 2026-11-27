@@ -146,6 +146,8 @@ type Board struct {
 	Pace map[string][]int `json:"-"`
 	// FirstSales: la primera venta de cada entidad y comercio, de la más reciente a la más vieja (firsts.go)
 	FirstSales []FirstSale `json:"-"`
+	// Markers: las primeras compras desde la app y por e-commerce, para las marcas de la línea de tiempo (markers.go)
+	Markers []Marker `json:"-"`
 	// Lo del grupo 2 de paneles (attention.go): lo que pide mirar, la carrera del año y la vida de un comercio o entidad.
 	Attention *Attention `json:"attention,omitempty"`
 	Race      *Race      `json:"race,omitempty"`

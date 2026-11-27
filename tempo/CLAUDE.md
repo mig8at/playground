@@ -221,6 +221,16 @@ hasta el 2026-11-27 eran 7) hasta ahora. Con más de 10 días, la barra marca ca
     - el estado de una solicitud (las aprobadas sin desembolsar);
     - si una transacción de la pasarela fue aprobada.
   - Medido: hace 3 días a las 10:00, 9.635 créditos y 2.803 en mora; el recaudo del mes iba en $1.244 M.
+- **Las marcas de los hitos** (Miguel, ese día: «unas líneas o topes cuando sucede la primera venta de un comercio o
+  la primera venta desde la app»; `server/markers.go`, `GET /api/markers?from=<ms>`). Como los capítulos de un video:
+  una rayita de color por hito sobre la barra; al pasar el mouse dice qué fue y al tocarla la barra salta a ese
+  momento. Abajo, la leyenda con cuántas hay de cada clase, y cada clase se apaga tocándola. Las clases:
+  - la primera venta de un comercio y de una entidad (la lista de `firsts.go`);
+  - la primera compra desde la app en un comercio (`is_app`);
+  - la primera venta por e-commerce de un comercio en una plataforma;
+  - los récords: el día que se vendió más que cualquier día anterior (desde el segundo mes).
+  Medido: 26 marcas en el último mes y 356 desde el origen, con 29 récords. El último récord es de 913 ventas, el
+  31-oct-2025.
 - **Precargadas y guardadas en disco** (Miguel, ese día: «veo mucho "trayendo esa hora"; deberíamos tenerlo
   precargado»; `server/timeline.go`).
   - **Qué fotos:** una por hora en los últimos 7 días y una por día más atrás. La de un día muestra cómo estaba al

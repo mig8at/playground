@@ -1,0 +1,99 @@
+package main
+
+// LAS MARCAS DE LA LÍNEA DE TIEMPO (Miguel, 2026-11-27: «dejar en la línea de tiempo unas líneas o topes, por ejemplo
+// cuando sucede la primera venta de un comercio o la primera venta desde la app»). Como los capítulos de un video: una
+// rayita en cada hito, que al tocarla lleva la barra a ese momento. Todo sale de la base:
+//
+//   - la primera venta de cada comercio y de cada entidad (la lista de firsts.go);
+//   - la primera compra desde la app en cada comercio (`creditop_x_requests_history.is_app`, la fila CREACIÓN);
+//   - la primera venta por e-commerce de cada comercio en cada plataforma (sin «Desarrollo propio» ni la tienda de
+//     pruebas de Creditop, como el panel);
+//   - los récords: el día que se vendió más que cualquier día anterior (desde el segundo mes, para no marcar cada día
+//     del arranque), de la actividad diaria.
+//
+// Las dos primeras consultas van en la fuente «markers», cada hora (~2 s).
+
+import (
+	"fmt"
+	"sort"
+	"time"
+)
+
+// Marker: un hito de la línea de tiempo.
+type Marker struct {
+	At    time.Time `json:"at"`
+	Kind  string    `json:"kind"` // first_merchant · first_lender · first_app · first_ecommerce · record
+	Label string    `json:"label"`
+}
+
+func loadMarkers(a *app, now time.Time) (int, error) {
+	var out []Marker
+	read := func(kind, q string, label func(r map[string]any) string) error {
+		rows, err := a.rows(q)
+		if err != nil {
+			return err
+		}
+		for _, r := range rows {
+			if t, ok := parseTime(r["first"], a.zone); ok {
+				out = append(out, Marker{At: t, Kind: kind, Label: label(r)})
+			}
+		}
+		return nil
+	}
+	str := func(v any) string { s, _ := v.(string); return s }
+	if err := read("first_app", fmt.Sprintf(`SELECT a.name, MIN(h.created_at) AS first FROM creditop_x_requests_history h %s
+		JOIN allieds a ON a.id = ur.allied_id WHERE h.is_app = 1 AND h.movement_type = 'CREACIÓN' GROUP BY a.id`, notTestRequest),
+		func(r map[string]any) string { return "Primera compra en la app · " + str(r["name"]) }); err != nil {
+		return 0, err
+	}
+	if err := read("first_ecommerce", fmt.Sprintf(`SELECT a.name, e.name AS platform, MIN(u.disbursed_at) AS first
+		FROM ecommerce_requests r JOIN user_requests u ON u.id = r.user_request_id JOIN allieds a ON a.id = r.allied_id
+		JOIN ecommerces e ON e.id = r.ecommerce_id WHERE u.disbursed_at IS NOT NULL AND e.name <> 'Desarrollo propio' AND a.name <> 'Creditop' AND %s
+		GROUP BY r.allied_id, r.ecommerce_id`, notTestMerchant),
+		func(r map[string]any) string {
+			return "Primera venta por " + str(r["platform"]) + " · " + str(r["name"])
+		}); err != nil {
+		return 0, err
+	}
+	a.mem.setBoard(func(b *Board) { b.Markers = out })
+	return len(out), nil
+}
+
+// markersFrom: todas las marcas desde `from`, de la más vieja a la más nueva.
+func (a *app) markersFrom(from time.Time) []Marker {
+	b := a.mem.boardView()
+	out := []Marker{}
+	for _, f := range b.FirstSales {
+		if f.At.Before(from) {
+			continue
+		}
+		kind, what := "first_merchant", "Primera venta del comercio · "
+		if f.Type == "first_sale.lender" {
+			kind, what = "first_lender", "Primera venta de la entidad · "
+		}
+		out = append(out, Marker{At: f.At, Kind: kind, Label: what + f.Name})
+	}
+	for _, m := range b.Markers {
+		if !m.At.Before(from) {
+			out = append(out, m)
+		}
+	}
+	// los récords de ventas en un día, de la actividad diaria desde el origen (guardada una hora)
+	if origin := a.origin(); !origin.IsZero() {
+		if act, err := a.activityDaily(origin); err == nil {
+			best := 0
+			for i, n := range act.Sales {
+				day := act.From.AddDate(0, 0, i)
+				if n > best {
+					best = n
+					if day.After(origin.AddDate(0, 1, 0)) && !day.Before(from) {
+						out = append(out, Marker{At: day.Add(23*time.Hour + 59*time.Minute), Kind: "record",
+							Label: fmt.Sprintf("Récord: %d ventas en un día", n)})
+					}
+				}
+			}
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].At.Before(out[j].At) })
+	return out
+}

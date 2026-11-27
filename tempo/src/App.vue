@@ -120,7 +120,33 @@ async function loadActivity() {
   // en un mes, de la memoria, por hora; en un año o desde el origen, de la base, por día
   const q = tlSpan.value === 'month' ? 'step=60' : `from=${Math.round(tlFrom.value)}`
   try { activity.value = await api(`/api/activity?${q}`) } catch { /* la barra sirve igual sin fondo */ }
+  loadMarkers()
 }
+// LAS MARCAS (Miguel, 2026-11-27: «unas líneas o topes cuando sucede la primera venta de un comercio o la primera venta
+// desde la app»): una rayita por hito, como los capítulos de un video; al tocarla, la barra salta a ese momento. Cada
+// clase se puede apagar en la leyenda (se recuerda por navegador).
+const MARK_KINDS = [
+  { id: 'first_merchant', label: 'Primera venta de un comercio' },
+  { id: 'first_lender', label: 'Primera venta de una entidad' },
+  { id: 'first_app', label: 'Primera compra en la app' },
+  { id: 'first_ecommerce', label: 'Primera venta por e-commerce' },
+  { id: 'record', label: 'Récord de ventas en un día' },
+]
+const markers = ref([])
+const hiddenKinds = ref((() => { try { return JSON.parse(localStorage.getItem('tempo.tl-marks-off') || '[]') } catch { return [] } })())
+async function loadMarkers() { try { markers.value = await api(`/api/markers?from=${Math.round(tlFrom.value)}`) } catch { /* sin marcas, la barra sirve igual */ } }
+function toggleKind(id) {
+  const off = new Set(hiddenKinds.value)
+  if (off.has(id)) off.delete(id); else off.add(id)
+  hiddenKinds.value = [...off]
+  try { localStorage.setItem('tempo.tl-marks-off', JSON.stringify(hiddenKinds.value)) } catch { /* sólo se recuerda si se puede */ }
+}
+const markCounts = computed(() => Object.fromEntries(MARK_KINDS.map((k) => [k.id, markers.value.filter((m) => m.kind === k.id).length])))
+const shownMarks = computed(() => markers.value
+  .filter((m) => !hiddenKinds.value.includes(m.kind))
+  .map((m) => ({ ...m, ms: new Date(m.at).getTime() }))
+  .filter((m) => m.ms >= tlFrom.value && m.ms <= tlNow.value))
+const markWhen = (m) => new Date(m.ms).toLocaleString('es-CO', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false })
 const H_ACT = 36
 function areaPath(vals, from, stepMs, h) {
   if (!vals?.length) return ''
@@ -452,10 +478,16 @@ onBeforeUnmount(() => {
                 <path class="act-sale is-played" :d="actPaths.sales" />
               </g>
             </svg>
+            <div class="tl-marks">
+              <button v-for="m in shownMarks" :key="m.kind + m.ms + m.label" type="button" class="tl-mark" :class="`mk-${m.kind}`" :style="{ left: tlPct(m.ms) }" :title="`${m.label} · ${markWhen(m)}`" :aria-label="`${m.label}, ${markWhen(m)}: ir a ese momento`" @click="seek(m.ms)"></button>
+            </div>
             <input class="tl-range" type="range" :min="tlFrom" :max="tlNow" step="60000" :value="tlPos" aria-label="Momento que se muestra" @input="onScrub" />
             <div class="tl-days" aria-hidden="true">
               <span v-for="d in tlDays" :key="d.at" class="tl-day" :style="{ left: tlPct(d.at) }">{{ d.label }}</span>
             </div>
+          </div>
+          <div v-if="markers.length" class="tl-legend" role="group" aria-label="Qué marcas se ven">
+            <button v-for="k in MARK_KINDS" v-show="markCounts[k.id]" :key="k.id" type="button" class="tl-kind" :class="{ off: hiddenKinds.includes(k.id) }" :aria-pressed="!hiddenKinds.includes(k.id)" @click="toggleKind(k.id)"><i :class="`mk-${k.id}`"></i>{{ k.label }} <span>{{ markCounts[k.id] }}</span></button>
           </div>
           <p v-if="data?.snapshots?.missing" class="hint tl-off-note" title="Las fotos de cada hora de la semana y de cada día hasta el origen se arman de fondo y quedan guardadas: las ya listas salen al instante.">Precargando el pasado: {{ num(data.snapshots.ready) }} listas, faltan {{ num(data.snapshots.missing) }}.</p>
           <p v-if="noTimeline" class="hint tl-off-note">Este panel no tiene línea de tiempo: su dato sólo existe como está ahora.</p>
