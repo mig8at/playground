@@ -176,6 +176,27 @@ La fuente del clima tampoco corre (`loadWeather` queda en el código para retoma
       - En vivo: `allieds.production_date` la tiene 1 de 407 comercios.
       - Bienvenida, cumpleaños y aniversario: RR. HH., y son datos personales.
 
+## Las mezclas: un panel que corta a otro (sidebar derecho, 2026-11-27)
+
+Pedido de Miguel: «un panel llamado all que mezcle varias cosas: ventas de hoy con la primera venta de un comercio, que
+corte en ese momento para mostrar la venta, y si voy atrás en el tiempo veo en qué momento pasó». Arriba del sidebar
+derecho, sobre las reglas, está la sección **Mezclas** (`MIXES` y `mixPanel`, al final de `src/led/panels.js`).
+
+- **Qué hace una mezcla:** muestra un panel de base y, cuando pasa algo que merece la pantalla, CORTA unos segundos a
+  otro y vuelve, como la pantalla de verdad.
+- **«Todo»:** la base es Ventas de hoy y corta 12 segundos a «Primera venta» cuando un comercio vende por primera vez.
+- **Qué dispara un corte:**
+  - que el reloj del tablero pase la hora del hito (en vivo o reproduciendo la línea de tiempo);
+  - que llegue un hito nuevo y reciente: los datos llegan un poco después que el reloj (en vivo, hasta un minuto; al
+    reproducir rápido, el pedido de ese momento tarda), así que su hora ya pasó;
+  - saltar en la barra (arrastrar o tocar una marca) hasta 3 minutos después de un hito.
+- **Al abrirla no corta:** sólo cuenta lo que pase después.
+- **El corte dura lo mismo a cualquier velocidad**, en segundos de verdad.
+- **Comprobado:** reproduciendo el 23-nov desde las 18:40, a las 19:00 cortó a Sercell Chiriguana y a los 12 s volvió a
+  Ventas de hoy. Al tocar la marca de Wifiredes, la barra fue al 26-nov a las 10:05 y cortó a esa venta.
+- **Para sumar algo a una mezcla:** otro `cuts` (`type` del evento, `seconds` y cómo se dibuja). Para otra mezcla, otro
+  `mixPanel` en `MIXES`.
+
 ## La línea de tiempo: volver atrás en los paneles (2026-11-27)
 
 Pedido de Miguel: «como en los directos de YouTube». Debajo del tablero hay una barra que va de hace un mes (31 días;

@@ -55,8 +55,9 @@ function fitName(b, name) {
   return { name: s.trimEnd() + '.' }
 }
 const hhmm = (ms) => new Date(ms).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit', hour12: false })
-function firstSale(b, t, data, type, what) {
-  const e = latestFirst(data, type)
+// `ev`: una primera venta en particular (el corte de una mezcla); sin ella, la más reciente hasta ese momento.
+function firstSale(b, t, data, type, what, ev) {
+  const e = ev || latestFirst(data, type)
   if (!e) {
     head(b, what, C.hNeg, 'HOY', C.gray, t)
     const msg = 'TODAVIA NINGUNA'
@@ -1215,3 +1216,53 @@ export function drawPending(b, t, p) {
   const msg = 'TODAVIA SIN DATOS'
   text(b, msg, Math.floor((b.w - tw(msg, 2)) / 2), 26, 2, mul(C.bLav, ease(t / 0.8)))
 }
+
+// LAS MEZCLAS (Miguel, 2026-11-27: «un panel llamado all que mezcle varias cosas: ventas de hoy con la primera venta de
+// un comercio, que corte en ese momento para mostrar la venta, y si voy atrás en el tiempo veo en qué momento pasó»).
+// Una mezcla muestra un panel de base y, cuando pasa algo que merece la pantalla, CORTA unos segundos a otro panel y
+// vuelve, como la pantalla de verdad. Lo que dispara un corte:
+//   - al reproducir (en vivo o con la línea de tiempo andando), que el reloj del tablero pase la hora del hito;
+//   - que llegue un hito nuevo y reciente: los datos llegan un poco después que el reloj (en vivo, hasta un minuto; al
+//     reproducir rápido, el pedido del momento tarda y en ese rato pasan minutos u horas), así que su hora ya pasó;
+//   - al saltar en la línea de tiempo (arrastrar o tocar una marca), caer hasta 3 minutos después de un hito.
+// El corte dura `seconds` segundos de verdad, a cualquier velocidad de la línea de tiempo.
+const MIX_JUMP = 15 * 60e3, MIX_NEAR = 3 * 60e3, MIX_FRESH = 2 * 3600e3
+const evKey = (e) => `${e.type}|${e.at}|${e.lender || ''}|${e.merchant || ''}`
+function mixPanel(def) {
+  const st = { last: null, seen: null, cut: null, cutStart: 0, segStart: 0 }
+  const byId = (id) => PANELS.find((p) => p.id === id)
+  return {
+    id: def.id, label: def.label, tier: 0, mix: true, desc: def.desc,
+    draw(b, t, data) {
+      const now = nowOf(data), real = performance.now()
+      const evs = [...(data?.firsts || []), ...(data?.events || [])].filter((e) => def.cuts.some((c) => c.type === e.type))
+      if (st.seen === null) { st.seen = new Set(evs.map(evKey)); st.segStart = real } // al abrir no corta: sólo lo que pase después
+      let hit = null
+      const pick = (e) => { if (!hit || at(e) > at(hit)) hit = e }
+      if (st.last !== null) {
+        const jumped = Math.abs(now - st.last) > MIX_JUMP || now < st.last - 1000
+        for (const e of evs) {
+          const a = at(e), fresh = !st.seen.has(evKey(e))
+          if (jumped) { if (now - a >= 0 && now - a <= MIX_NEAR) pick(e) }                  // saltó cerca de un hito
+          else if (a > st.last && a <= now) pick(e)                                          // el reloj pasó su hora
+          else if (fresh && a <= now && now - a <= MIX_FRESH) pick(e)                        // llegó uno nuevo y reciente
+        }
+      }
+      for (const e of evs) st.seen.add(evKey(e))
+      st.last = now
+      if (hit && (!st.cut || evKey(hit) !== evKey(st.cut.e))) st.cut = { e: hit, def: def.cuts.find((c) => c.type === hit.type) }, st.cutStart = real
+      if (st.cut && real - st.cutStart < st.cut.def.seconds * 1000) return st.cut.def.draw(b, (real - st.cutStart) / 1000, data, st.cut.e)
+      if (st.cut) { st.cut = null; st.segStart = real }                                         // terminó el corte: vuelve la base desde su entrada
+      return byId(def.base).draw(b, (real - st.segStart) / 1000, data)
+    },
+  }
+}
+export const MIXES = [
+  mixPanel({
+    id: 'all', label: 'Todo',
+    desc: 'Ventas de hoy y, cuando un comercio hace su primera venta, un corte de 12 segundos con esa venta. En la línea de tiempo corta en el momento en que pasó (al reproducir, o al saltar a una marca).',
+    base: 'today-sales',
+    cuts: [{ type: 'first_sale.merchant', seconds: 12, draw: (b, t, data, e) => firstSale(b, t, data, 'first_sale.merchant', 'PRIMERA VENTA DE UN COMERCIO', e) }],
+  }),
+]
+PANELS.push(...MIXES)

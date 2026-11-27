@@ -9,7 +9,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import Pond from './Pond.vue'
 import PaperView from './PaperView.vue'
 import LedBoard from './LedBoard.vue'
-import { PANELS, SPANS } from './led/panels.js'
+import { MIXES, PANELS, SPANS } from './led/panels.js'
 import { vResize, readSize, saveSize, fitRegions, cssSize, bindThemeToggle, confirmDialog, toast } from './workbench.js'
 
 const data = ref(null)
@@ -28,14 +28,14 @@ const panelTiers = computed(() => {
   const byId = Object.fromEntries(PANELS.map((p) => [p.id, p])), placed = new Set(SPANS.flatMap((s) => s.ids))
   const ready = (p) => p?.draw && !p.external // los que dependen de algo fuera de la base van a «Pendientes»
   const groups = SPANS.map((s) => ({ id: s.id, title: s.title, desc: s.desc, panels: s.ids.map((id) => byId[id]).filter(ready) }))
-  const loose = PANELS.filter((p) => ready(p) && !placed.has(p.id))
+  const loose = PANELS.filter((p) => ready(p) && !p.mix && !placed.has(p.id)) // las mezclas van en el sidebar derecho
   if (loose.length) groups.push({ id: 'loose', title: 'Sin tramo', desc: 'Paneles que todavía no están en ningún tramo (SPANS, en led/panels.js).', panels: loose })
   // al final, lo pendiente (Miguel, 2026-11-27): lo que no sale de la base de datos (la meta cargada a mano, el clima, las
   // celebraciones, las tiendas de apps), lo que leía de otra herramienta (Sentinel) y lo que todavía no tiene fuente
-  groups.push({ id: 'pending', title: 'Pendientes', desc: 'Lo que no sale de la base de datos o todavía no tiene fuente: cada uno dice qué le falta.', panels: PANELS.filter((p) => !ready(p)) })
+  groups.push({ id: 'pending', title: 'Pendientes', desc: 'Lo que no sale de la base de datos o todavía no tiene fuente: cada uno dice qué le falta.', panels: PANELS.filter((p) => !ready(p) && !p.mix) })
   return groups.filter((g) => g.panels.length)
 })
-const panelsDone = PANELS.filter((p) => p.draw && !p.external).length
+const panelsDone = PANELS.filter((p) => p.draw && !p.external && !p.mix).length
 const goalForm = ref({ sales: null, amount: null })
 const goalNote = ref('')
 const monthLabel = new Date().toLocaleDateString('es-CO', { month: 'long', year: 'numeric' })
@@ -409,7 +409,7 @@ onBeforeUnmount(() => {
   <div class="workbench" :style="layoutVars">
     <aside v-show="shown.sidebar" class="sidebar" aria-label="Los paneles y la memoria">
       <div class="rsz rsz-edge-right" v-resize="sidebarResize"></div>
-      <div class="region-head"><span>Paneles</span><span class="head-count" :title="`${panelsDone} hechos de ${PANELS.length}`">{{ panelsDone }} / {{ PANELS.length }}</span></div>
+      <div class="region-head"><span>Paneles</span><span class="head-count" :title="`${panelsDone} hechos de ${PANELS.length - MIXES.length}`">{{ panelsDone }} / {{ PANELS.length - MIXES.length }}</span></div>
       <div class="region-body">
         <section v-for="tier in panelTiers" :key="tier.id" class="tier">
           <div class="tier-title" :title="tier.desc">{{ tier.title }} <span class="tier-count">{{ tier.panels.length }}</span></div>
@@ -542,6 +542,14 @@ onBeforeUnmount(() => {
         </button>
       </div>
       <div class="region-body">
+        <!-- LAS MEZCLAS (Miguel, 2026-11-27): un panel de base que corta a otro cuando pasa algo, como la pantalla de verdad -->
+        <section class="tier mixes">
+          <div class="tier-title" title="Un panel de base que corta unos segundos a otro cuando pasa algo, como la pantalla de verdad. En la línea de tiempo corta en el momento en que pasó.">Mezclas <span class="tier-count">{{ MIXES.length }}</span></div>
+          <button v-for="p in MIXES" :key="p.id" type="button" class="row panel-row done" :class="{ on: view === 'panels' && panelId === p.id }" :title="p.desc" @click="choosePanel(p.id)">
+            <i class="panel-dot" aria-hidden="true"></i><span>{{ p.label }}</span>
+          </button>
+        </section>
+        <div class="tier-title">Reglas</div>
         <form v-if="adding" class="rule-form" @submit.prevent="addRule">
           <label>Avisar cuando
             <select v-model="form.when" class="input input-sm">
