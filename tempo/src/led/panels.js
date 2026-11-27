@@ -40,6 +40,18 @@ const at = (e) => new Date(e.at).getTime()
 // Un panel con `live: true` no tiene línea de tiempo: muestra algo que su fuente sólo da como está ahora (los tops del
 // año, la historia mes a mes, el clima) o que no depende del tiempo (la marca). Con él, la barra queda desactivada.
 const nowOf = (data) => (data?.clock ? data.clock() : Date.now())
+// EN EL PASADO, LOS MENSAJES CUENTAN LO QUE PASÓ (Miguel, 2026-11-27: «si vuelvo en el tiempo, los mensajes cambian de
+// "felicidades, hoy tal cosa" a "felicidades, tal día a tal hora pasó esto"»). El estado de un momento pasado trae su
+// reloj (`clock`); el vivo no.
+const isPast = (data) => !!data?.clock
+// cuándo fue un hito: en el pasado, la fecha y la hora enteras; en vivo, hoy o ayer con la hora, o la fecha
+function whenOf(e, data) {
+  const d = new Date(e.at), ref = dateOf(data), y = new Date(ref.getFullYear(), ref.getMonth(), ref.getDate() - 1)
+  if (isPast(data)) return `EL ${d.getDate()} ${MON(d)} ${d.getFullYear()} A LAS ${hhmm(d.getTime())}`
+  if (d.toDateString() === ref.toDateString()) return `HOY A LAS ${hhmm(d.getTime())}`
+  if (d.toDateString() === y.toDateString()) return `AYER A LAS ${hhmm(d.getTime())}`
+  return `EL ${d.getDate()} ${MON(d)}${d.getFullYear() !== ref.getFullYear() ? ` ${d.getFullYear()}` : ''}`
+}
 const dateOf = (data) => new Date(nowOf(data))
 
 // La primera venta más reciente de ese tipo hasta ese momento (de la memoria o de la lista de todas, `firsts`).
@@ -67,11 +79,10 @@ function firstSale(b, t, data, type, what, ev) {
   const who = type === 'first_sale.lender' ? e.lender : e.merchant
   const f = fitName(b, who)
   // cuándo: hoy o ayer con la hora; si fue antes, la fecha (la lista de todas las primeras ventas trae las de hace meses)
-  const d = new Date(e.at), ref = dateOf(data), y = new Date(ref.getFullYear(), ref.getMonth(), ref.getDate() - 1)
-  const foot = d.toDateString() === ref.toDateString() ? `HOY A LAS ${hhmm(at(e))}` : d.toDateString() === y.toDateString() ? `AYER A LAS ${hhmm(at(e))}`
-    : `EL ${d.getDate()} ${MON(d)}${d.getFullYear() !== ref.getFullYear() ? ` ${d.getFullYear()}` : ''}`
+  const foot = whenOf(e, data), past = isPast(data)
   const lender = type === 'first_sale.lender'
-  momentCard(b, t, { accent: lender ? KIND_COLOR.lender : KIND_COLOR.merchant, icon: 'medal', kicker: lender ? 'PRIMERA VENTA · ENTIDAD' : 'PRIMERA VENTA · COMERCIO', name: f.name, foot })
+  const kicker = `${past ? 'ASI FUE SU ' : ''}PRIMERA VENTA · ${lender ? 'ENTIDAD' : 'COMERCIO'}`
+  momentCard(b, t, { accent: lender ? KIND_COLOR.lender : KIND_COLOR.merchant, icon: 'medal', kicker, name: f.name, foot })
 }
 
 // EL TOP DEL AÑO: tres filas con medalla, nombre, barra y cifra; entran de a una desde la derecha.
@@ -1343,8 +1354,7 @@ function topParty(b, t, data, e, o) {
   const w = tw(full, 3) + 8 + tw(o.unit, 2), x = (b.w - w) >> 1
   rainbowText(b, n, x, 18, 3, t)
   text(b, o.unit, x + tw(full, 3) + 8, 25, 2, mul(WHITE, ease((t - 1) / 0.5)))
-  const d = new Date(e.at), ref = dateOf(data)
-  const when = d.toDateString() === ref.toDateString() ? `HOY A LAS ${hhmm(d.getTime())}` : `EL ${d.getDate()} ${MON(d)} ${d.getFullYear()}`
+  const when = whenOf(e, data)
   const foot = o.who ? `${o.who} · ${when}` : when
   text(b, foot, cx(b, foot, 1), 52, 1, mul(C.bLav, ease((t - 1.8) / 0.5)))
 }
@@ -1352,29 +1362,28 @@ function topParty(b, t, data, e, o) {
 // EL RÉCORD DE VENTAS EN UN DÍA (Miguel, 2026-11-27): la fiesta en rojo, en el momento en que se rompió, con el récord que
 // superó.
 function recordCheer(b, t, data, e) {
-  topParty(b, t, data, e, { accent: KIND_COLOR.record, bursts: 8, kicker: 'NUEVO RECORD · EL DIA CON MAS VENTAS DESDE EL ORIGEN', unit: 'VENTAS EN EL DIA', who: (e.text || '').toUpperCase() })
+  topParty(b, t, data, e, { accent: KIND_COLOR.record, bursts: 8, kicker: isPast(data) ? 'ESE DIA FUE RECORD · EL DIA CON MAS VENTAS HASTA ENTONCES' : 'NUEVO RECORD · EL DIA CON MAS VENTAS DESDE EL ORIGEN', unit: 'VENTAS EN EL DIA', who: (e.text || '').toUpperCase() })
 }
 
 // El corte de una primera venta por e-commerce: el comercio y la plataforma, con su hora o su fecha.
 function ecomFirst(b, t, data, e) {
-  const d = new Date(e.at), ref = dateOf(data)
-  const when = d.toDateString() === ref.toDateString() ? `HOY A LAS ${hhmm(d.getTime())}` : `EL ${d.getDate()} ${MON(d)}${d.getFullYear() !== ref.getFullYear() ? ` ${d.getFullYear()}` : ''}`
-  momentCard(b, t, { accent: KIND_COLOR.ecommerce, icon: 'cart', kicker: 'PRIMERA VENTA POR ECOMMERCE', name: fitName(b, e.merchant).name, foot: `${(e.lender || '').toUpperCase()} · ${when}` })
+  const when = whenOf(e, data)
+  momentCard(b, t, { accent: KIND_COLOR.ecommerce, icon: 'cart', kicker: `${isPast(data) ? 'ASI FUE SU ' : ''}PRIMERA VENTA POR ECOMMERCE`, name: fitName(b, e.merchant).name, foot: `${(e.lender || '').toUpperCase()} · ${when}` })
 }
 
 // LOS TOPES (Miguel, 2026-11-27: «felicitar en topes como 100, 1.000, 10.000, 50.000…»): confeti, la cifra y cuándo.
 function milestoneCheer(b, t, data, e) {
-  topParty(b, t, data, e, { accent: KIND_COLOR.milestone, bursts: 7, kicker: 'NUEVO TOPE · FELICITACIONES, EQUIPO!', unit: 'VENTAS', who: 'DESDE EL PRIMER CREDITO' })
+  topParty(b, t, data, e, { accent: KIND_COLOR.milestone, bursts: 7, kicker: isPast(data) ? 'ESE DIA LLEGAMOS AL TOPE · FELICITACIONES, EQUIPO!' : 'NUEVO TOPE · FELICITACIONES, EQUIPO!', unit: 'VENTAS', who: 'DESDE EL PRIMER CREDITO' })
 }
 
 // EL TOPE DE UN COMERCIO (Miguel, 2026-11-27: «topes por comercios»): el comercio, a cuántas ventas llegó y cuándo.
 function merchantCheer(b, t, data, e) {
-  topParty(b, t, data, e, { accent: KIND_COLOR.merchantTop, bursts: 5, kicker: `FELICITACIONES, ${shortName(e.merchant, 34)}!`, unit: 'VENTAS', who: 'EN SU HISTORIA' })
+  topParty(b, t, data, e, { accent: KIND_COLOR.merchantTop, bursts: 5, kicker: isPast(data) ? `ESE DIA LLEGO AL TOPE · FELICITACIONES, ${shortName(e.merchant, 24)}!` : `FELICITACIONES, ${shortName(e.merchant, 34)}!`, unit: 'VENTAS', who: 'EN SU HISTORIA' })
 }
 
 // LOS TOPES DE LA APP (Miguel, 2026-11-27): confeti, a cuántas compras desde la app se llegó y cuándo.
 function appCheer(b, t, data, e) {
-  topParty(b, t, data, e, { accent: KIND_COLOR.appTop, bursts: 6, kicker: 'NUEVO TOPE DE LA APP · FELICITACIONES!', unit: 'COMPRAS EN LA APP' })
+  topParty(b, t, data, e, { accent: KIND_COLOR.appTop, bursts: 6, kicker: isPast(data) ? 'ESE DIA LA APP LLEGO AL TOPE · FELICITACIONES!' : 'NUEVO TOPE DE LA APP · FELICITACIONES!', unit: 'COMPRAS EN LA APP' })
 }
 
 // FONDOS Y MOMENTOS (Miguel, 2026-11-27: «debe haber dos cosas: fondos de pantalla que no cambian, como las solicitudes
@@ -1388,9 +1397,7 @@ function appCheer(b, t, data, e) {
 
 // La primera compra desde la app de un comercio, como momento.
 function appFirst(b, t, data, e) {
-  const d = new Date(e.at), ref = dateOf(data)
-  const when = d.toDateString() === ref.toDateString() ? `HOY A LAS ${hhmm(d.getTime())}` : `EL ${d.getDate()} ${MON(d)}${d.getFullYear() !== ref.getFullYear() ? ` ${d.getFullYear()}` : ''}`
-  momentCard(b, t, { accent: KIND_COLOR.app, icon: 'phone', kicker: 'PRIMERA COMPRA EN LA APP', name: fitName(b, e.merchant).name, foot: when })
+  momentCard(b, t, { accent: KIND_COLOR.app, icon: 'phone', kicker: `${isPast(data) ? 'ASI FUE SU ' : ''}PRIMERA COMPRA EN LA APP`, name: fitName(b, e.merchant).name, foot: whenOf(e, data) })
 }
 const MOMENT_DEFS = {
   'first-disb-merchant': { type: 'first_sale.merchant', seconds: 12, cut: (b, t, data, e) => firstSale(b, t, data, 'first_sale.merchant', 'PRIMERA VENTA DE UN COMERCIO', e) },

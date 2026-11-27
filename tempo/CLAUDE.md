@@ -288,6 +288,13 @@ los momentáneos, como los topes cuando se cumple una meta; así podemos cambiar
     - rosado el de un comercio («¡Felicitaciones, Motai!»);
     - verde el de la app.
   - Los colores de las clases están en `KIND_COLOR` (`src/led/panels.js`).
+  - **En el pasado, cuentan lo que pasó** (Miguel, ese día: «si vuelvo en el tiempo, los mensajes cambian de "felicidades,
+    hoy tal cosa" a "felicidades, tal día a tal hora pasó esto"»). Con la barra atrás (el estado trae su `clock`):
+    - la fecha y la hora van enteras: «EL 25 NOV 2026 A LAS 15:54» (`whenOf`);
+    - el rótulo pasa a pasado: «ASÍ FUE SU PRIMERA VENTA · COMERCIO», «ESE DÍA LLEGAMOS AL TOPE · FELICITACIONES, EQUIPO!»,
+      «ESE DÍA LLEGÓ AL TOPE · FELICITACIONES, MOTAI!», «ESE DÍA FUE RÉCORD · EL DÍA CON MÁS VENTAS HASTA ENTONCES».
+    En vivo siguen diciendo «HOY A LAS…» y «NUEVO TOPE». Comprobado dibujando las ocho tarjetas en vivo y en el pasado:
+    todas entran en el tablero.
 - **El imán y la pausa** (Miguel, ese día: «al mover el círculo no veo el mensaje temporal; debería parar como un tope que
   me permita ver qué pasó en ese momento»):
   - Al arrastrar la barra, si el círculo pasa a menos de 8 px de una marca visible, se pega exactamente a su momento
