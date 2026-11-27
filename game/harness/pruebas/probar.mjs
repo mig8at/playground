@@ -113,6 +113,7 @@ const NIVELES=[
   {n:'entrada',f:'validar-entrada.mjs',a:[],fallas:F,res:/^entrada/},
   {n:'abordo',f:'validar-abordo.mjs',a:[],fallas:F,res:/^abordo/},// (2026-11-26: subirse a un bus, viajar sentado, cambiar de asiento y bajar)
   {n:'encima',f:'validar-encima.mjs',a:[],fallas:F,res:/^encima ·/},// (2026-11-27: subirse al techo de un bus, que lo lleve, bajarse; no atravesar los vehículos)
+  {n:'taller',f:'validar-taller.mjs',a:[],fallas:F,res:/^taller ·/},// (2026-11-27: pintar un bus en la ciudad: partes, trazo con el puntero, guardado por vehículo y encima del bus en la calle)
   {n:'capas',f:'validar-capas.mjs',a:[S0],fallas:F,res:/^capas ·/,lento:true}]}]// (2026-11-26: desarmar la ciudad —lib/capas3d.js—: nada sin capa, quitar y poner, nada flotando sin edificios ni arriba del piso con ?pisos=1)
  .filter(L=>L.n>=NV0&&L.n<=NV1).map(L=>({...L,p:L.p.filter(p=>(!solo.length||solo.some(s=>p.n.startsWith(s)))&&!(RAP&&p.lento&&!solo.length))})).filter(L=>L.p.length);
 // Para el panel del harness (2026-10-30): --lista imprime los niveles y sus pruebas («LISTA {json}») y termina; --eventos,
