@@ -119,6 +119,10 @@ legacy. Tempo prueba la idea en local:
   El estanque sumó la hoja PREAPROB. entre ENTRAN y ENTIDAD: cada preaprobación de CreditopX salta ahí a la hora en que
   pasó (fuente nueva de un minuto).
   Con eso, El embudo de CreditopX salió del sidebar (lo cubre el estanque).
+- **El barrido de canales** (2026-11-28, tarde): un canal se mueve con cada solicitud o venta y compara contra lo
+  normal. Quedan cinco (El marcador, El estanque, La curva del día, La cinta, El latido); La pizarra, La carrera de hoy,
+  El cielo, Índice CreditOp y La semana pasaron a propagandas del día, y Los preaprobados y La cascada a un grupo nuevo
+  de propagandas, «CreditopX y centrales». Falta darles lo normal a esos dos.
 - **Los programas, por clase** (2026-11-28): el sidebar va de lo que puede estar todo el día a lo que se mira aparte:
   TV, Canales (El marcador, El estanque, La curva del día, La cinta, La pizarra, Índice), Propagandas (del día, del año
   y la historia, buenas noticias de la cartera), Hitos, Para mirar aparte (avisos internos, operación, cartera y mora) y

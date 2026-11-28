@@ -253,6 +253,17 @@ clasificalos». La pantalla funciona como un canal de tele: un programa corre y,
   - **Pendientes**.
   El Cierre del día quedó como propaganda porque repite lo de El marcador y El estanque. Un programa nuevo se suma a la
   lista de su grupo; si no está en ninguno, sale en «Sin clase».
+- **El barrido de la tarde** (Miguel, 2026-11-28: «dejemos en canales lo que sí realmente valga la pena y otras cosas
+  pueden ir en otros lugares; da más valor comparar contra el día hacia atrás y el mes anterior»). La vara de un canal:
+  se mueve con CADA solicitud o venta y, si muestra una cifra, la compara contra lo normal. **Manda esta lista sobre las
+  de arriba y abajo:**
+  - **Canales (5):** El marcador, El estanque, La curva del día, La cinta y El latido.
+  - **Pasaron a Propagandas, «Del día y la semana»:** La pizarra, La carrera de hoy y El cielo (los tres dicen «quién
+    vende más hoy»), Índice CreditOp (un número que El marcador ya da) y La semana (cambia una vez por hora).
+  - **Propagandas, grupo nuevo «CreditopX y centrales»:** Los preaprobados y La cascada (se leen cada 5 minutos y
+    todavía no se comparan contra lo normal).
+  - **Pendiente, si Miguel lo aprueba:** lo normal para La cascada, Los preaprobados y la hoja PREAPROB. del estanque
+    (hoy no tienen historia cargada), y pasar a última hora lo que es un instante (una venta del día nueva).
 - **Los canales nuevos** (Miguel, 2026-11-28: «trabajemos en canales, lo que se va a mostrar casi todo el tiempo;
   gráficas de cosas que no cambian mucho, porque la demanda no es tan alta»). Cada uno vive aunque no llegue nada y
   cambia de verdad cuando entra algo:

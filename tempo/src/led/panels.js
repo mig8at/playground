@@ -36,9 +36,16 @@ export const RETIRED_PROGRAMS = new Set(['brand', 'cx-funnel'])
 // Un programa nuevo se suma a la lista de su grupo; si no está en ninguno, sale en «Sin clase».
 export const GENRES = [
   { id: 'live', kind: 'channel', title: 'Canales', desc: 'Lo que se puede ver todo el día: se mueve cuando entran solicitudes y ventas. Cada uno se abre como canal, con los hitos encima.',
-    ids: ['today-sales', 'funnel', 'intraday', 'ticker', 'market', 'index', 'heartbeat', 'week-heat', 'race-today', 'cascade', 'sky', 'preapproved', 'idle', 'alert', 'go-live'] },
-  { id: 'ads-day', kind: 'ad', title: 'Del día', desc: 'Una foto de cómo va hoy: quién sube, la venta más grande, el ticket, las ciudades.',
-    ids: ['movers', 'biggest-sale', 'avg-ticket', 'top-cities', 'active-today', 'today', 'month-days', 'disbursed', 'goal', 'projection', 'revenue', 'revenue-parts', 'app-downloads'] },
+    // EL BARRIDO DEL 2026-11-28 (Miguel: «dejemos en canales lo que sí realmente valga la pena»). La vara de un canal: se
+    // mueve con CADA solicitud o venta y, si muestra una cifra, la compara contra lo normal. Quedaron cinco. Salieron a
+    // propagandas: La pizarra, La carrera de hoy y El cielo (los tres dicen «quién vende más hoy»), Índice CreditOp (un
+    // número que El marcador ya da), La semana (cambia una vez por hora) y La cascada y Los preaprobados (se leen cada 5
+    // minutos y todavía no se comparan contra lo normal).
+    ids: ['today-sales', 'funnel', 'intraday', 'ticker', 'heartbeat', 'idle', 'alert', 'go-live'] },
+  { id: 'ads-day', kind: 'ad', title: 'Del día y la semana', desc: 'Una foto de cómo va hoy: quién vende más, quién sube, la venta más grande, el ticket, las ciudades, y la semana hora por hora.',
+    ids: ['market', 'race-today', 'sky', 'index', 'week-heat', 'movers', 'biggest-sale', 'avg-ticket', 'top-cities', 'active-today', 'today', 'month-days', 'disbursed', 'goal', 'projection', 'revenue', 'revenue-parts', 'app-downloads'] },
+  { id: 'ads-cx', kind: 'ad', title: 'CreditopX y centrales', desc: 'Lo que pasa antes de la venta: a cuántas personas preaprobó CreditopX hoy y por qué central se validó cada una.',
+    ids: ['preapproved', 'cascade'] },
   { id: 'ads-year', kind: 'ad', title: 'Del año y la historia', desc: 'Quién va arriba en el año, cómo crecimos y lo que ya pasó, contado con su fecha.',
     ids: ['ranking', 'top-merchants', 'race', 'growth', 'merchant-growth', 'goal-light', 'stories', 'projects', 'welcome', 'birthday', 'anniversary'] },
   { id: 'ads-portfolio', kind: 'ad', title: 'Buenas noticias de la cartera', desc: 'Lo que se paga: los créditos que llegaron a paz y salvo y la plata que entró en cuotas.',
