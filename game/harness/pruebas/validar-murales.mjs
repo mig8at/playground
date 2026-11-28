@@ -11,14 +11,14 @@
 import {generateBlueprint} from '../../src/engine/blueprint.js';
 import {paredesDeLaCiudad,PENTHOUSE} from '../../src/engine/muros.js';
 import {validarDiseno,lienzoDeDiseno,lienzoDesplegado,partirDiseno,componerDiseno,protegidoHasta,PROTECCION} from '../../src/engine/murales.js';
-import {vacio,aTexto,lienzoDe,huellaDePared} from '../../src/engine/grafiti.js';
+import {vacio,aTexto,lienzoDe,huellaDePared,marcoDe,GRAFITI} from '../../src/engine/grafiti.js';
 import {abrir} from '../../servidor/pintura.mjs';
 import {planoCascaron} from '../../src/lib/capas3d.js';
 import {paredesDeCasas} from '../../src/engine/casas-muros.js';
 import {plantaDe,trazarDivision,validarDivisiones,paredesDeDivisiones} from '../../src/engine/divisiones.js';
 
 const N=+(process.argv[2]||1),S0=+(process.argv[3]||1);
-const medPH={lotes:0,con:0,paredes:0,hueco:0};const fallas=new Map();const falla=(k,ej)=>{const f=fallas.get(k)||fallas.set(k,{n:0,ej:[]}).get(k);f.n++;if(f.ej.length<3)f.ej.push(ej);};
+const medAc={techos:0,terrazas:0};const medPH={lotes:0,con:0,paredes:0,hueco:0};const fallas=new Map();const falla=(k,ej)=>{const f=fallas.get(k)||fallas.set(k,{n:0,ej:[]}).get(k);f.n++;if(f.ej.length<3)f.ej.push(ej);};
 const DIA=864e5,t=(d,h=0)=>new Date(Date.UTC(2026,10,24)+d*DIA+h*36e5).toISOString();
 // (lo pintado de una pared: todo de un color, recortado por su máscara vía el lienzo del diseño)
 const pinta=(bp,ws,color)=>{const Z=lienzoDeDiseno(bp,ws),g=vacio(Z.cols,Z.rows);g.d.fill(color);return partirDiseno(Z,g);};
@@ -49,6 +49,17 @@ for(let s=S0;s<S0+N;s++){const bp=generateBlueprint({seed:s,team:3}),PC=paredesD
    if(Z.partes.length!==3)falla('el departamento desarmado no lleva las paredes elegidas',{ciudad:s,partes:Z.partes.length});}}
  // (el penthouse —2026-11-28, Miguel: «primero el penthouse»—: su fachada SE PINTA, como las demás —engine/muros.js PENTHOUSE.pintable—; con el
  // interruptor apagado, ninguna pared de afuera de su piso es pintable)
+ // (LAS CARAS ACOSTADAS de las casas —2026-11-28, Miguel: «en los dúplex… pintar también el tejado, las terrazas»; engine/casas-muros.js—:
+ // toda casa de techo plano tiene su techo pintable; cada acostada, con su marco derecho —T × U = N, hacia arriba— y su centro dentro de la
+ // casa; y la casa entera desarmada las lleva al final y guarda lo que se pinta en ellas)
+ {const cs=bp.isla?.casas||[],ac=PC.filter(w=>w.plano);medAc.techos+=ac.filter(w=>w.parte==='techo').length;medAc.terrazas+=ac.filter(w=>w.parte==='terraza').length;
+  cs.forEach((c,i)=>{if(c.spec?.techo==='plano'&&!ac.some(w=>w.casa===i&&w.parte==='techo'))falla('una casa de techo plano sin su techo pintable',{ciudad:s,casa:i});});
+  for(const w of ac){const F=marcoDe(w),x=[F.T[1]*F.U[2]-F.T[2]*F.U[1],F.T[2]*F.U[0]-F.T[0]*F.U[2],F.T[0]*F.U[1]-F.T[1]*F.U[0]];if(Math.hypot(x[0]-F.N[0],x[1]-F.N[1],x[2]-F.N[2])>1e-3||F.N[1]!==1)falla('una cara acostada con el marco torcido',{ciudad:s,pared:w.id});
+   const c=cs[w.casa];if(Math.hypot(w.c.x-c.x,w.c.z-c.z)>12)falla('una cara acostada lejos de su casa',{ciudad:s,pared:w.id});if(w.y0<(c.nivel||0)+2)falla('una cara acostada a ras del suelo',{ciudad:s,pared:w.id,y0:w.y0});}
+  const i=ac[0]?.casa;if(i!=null){const ws=PC.filter(w=>w.casa===i&&w.clase==='exterior');if(!validarDiseno(ws).ok)falla('no deja juntar la casa entera con su techo',{ciudad:s,casa:i});
+   const Z=lienzoDesplegado(bp,ws),g=vacio(Z.cols,Z.rows);for(let k=0;k<g.d.length;k++)g.d[k]=1+k%11;const v=componerDiseno(Z,partirDiseno(Z,g));let mal=0;for(let k=0;k<g.d.length;k++)if(Z.mascara[k]&&v.d[k]!==g.d[k])mal++;if(mal)falla('la casa desarmada con su techo no guarda lo que se pinta',{ciudad:s,casa:i,mal});
+   const n=ws.filter(w=>w.plano).length,fin=Z.caras.slice(-n).map(q=>q.nombre);if(!fin.every(t=>t==='Techo'||t==='Terraza'))falla('el techo y las terrazas no van al final del lienzo',{ciudad:s,casa:i,fin});
+   const T=ws.find(w=>w.parte==='techo'),q=Z.partes.find(q=>q.numero===T.numero);if(!q||q.cols!==Math.round(T.ancho/GRAFITI.px)||q.rows!==Math.round(T.alto/GRAFITI.px))falla('el techo no entra entero al lienzo',{ciudad:s,casa:i,q:q&&[q.cols,q.rows],mide:[T.ancho,T.alto]});}}
  // (el cascarón —lib/capas3d.js planoCascaron— lleva su plano ENTERO: de él salen las paredes que se pintan; del hueco saldrían otras —una por
  // fachada y piso— y los pisos altos a la calle sin acceso, por no tener núcleo)
  {const C=planoCascaron(bp);if(C.entero!==bp)falla('el cascarón no lleva su plano entero',{ciudad:s});else{const deAfuera=P.filter(w=>w.clase==='exterior').length,delHueco=paredesDeLaCiudad(C).filter(w=>w.clase==='exterior').length;medPH.hueco+=deAfuera-delHueco;}}
@@ -101,6 +112,7 @@ for(let s=S0;s<S0+N;s++){const bp=generateBlueprint({seed:s,team:3}),PC=paredesD
  B.cerrar();}
 console.log(`murales · ${N} ciudades · ${disenos} diseños publicados, el mayor de ${grupo} paredes en un lienzo · ${votos} votos · protección: ${PROTECCION.dias} días, +${PROTECCION.porLike} h por like neto hasta ${PROTECCION.max}; se libera con ${-PROTECCION.libera.neto} dislikes netos y ${PROTECCION.libera.votos} votos`);
 if(PENTHOUSE.pintable&&medPH.lotes&&!medPH.con)falla('hay penthouses y ninguno tiene una pared de afuera pintable',medPH);
+console.log(`casas · caras acostadas pintables: ${medAc.techos} techos y ${medAc.terrazas} terrazas`);
 console.log(`penthouse · ${medPH.lotes} edificios con penthouse, ${medPH.con} con su fachada pintable (${medPH.paredes} paredes) · interruptor PENTHOUSE.pintable=${PENTHOUSE.pintable} · el cascarón lleva su plano entero (del hueco saldrían ${medPH.hueco} paredes de afuera menos)`);
 for(const [k,f] of fallas)console.log(`  ${f.n}\t${k}\n        ${f.ej.map(e=>JSON.stringify(e)).join('\n        ')}`);
 console.log(`fallas: ${[...fallas.values()].reduce((a,f)=>a+f.n,0)}`);process.exit(fallas.size?1:0);

@@ -40,6 +40,13 @@ export function paredesDeCasa(c,i){if(!c?.spec)return [];const P=planHouse(entre
    const hi=huecos.filter(h=>h.y0<ai).map(h=>({...h,u0:r3(ancho-h.u1),u1:r3(ancho-h.u0),y1:r3(Math.min(ai,h.y1))}));
    out.push({id:`C${i}-P${nivel}-I${kk}`,numero:dos(901+Math.floor(i/100),3)+dos(i%100,2)+dos(50+nivel,2)+dos(kk+1,3),clase:'interior',lote:'c'+i,casa:i,cuarto:'casa',unidad:null,codigo:'I'+codigo,lado,nivel,ancho,alto:ai,huecos:hi,c:Ci,n:ni,y0:r3(y0c+e.y0+.02),sale:.01,color:null,
     nombre:`Pared de adentro ${kk+1} del piso ${nivel}, lado ${LADO[lado]}`});}}
+ // (LAS CARAS ACOSTADAS —2026-11-28, Miguel: «en los dúplex deberíamos poder pintar también el tejado, las terrazas»—: el techo plano y el
+ // piso de cada terraza (engine/vivienda.js planos) son paredes como las demás, con plano:'h': c es su centro, n hacia donde sube su
+ // lienzo —el fondo de la casa: se la mira desde el frente—, y0 su altura, `alto` su fondo (engine/grafiti.js marcoDe). Cada una es su
+ // cara —'T0', 'T1'…—; su número, con el «piso» 80)
+ (P.planos||[]).forEach((p,k)=>{const C=W((p.x0+p.x1)/2,(p.z0+p.z1)/2),ancho=r3(p.x1-p.x0),alto=r3(p.z1-p.z0);if(ancho<.5||alto<.5)return;const techo=p.parte==='techo';
+  out.push({id:`C${i}-T${k}`,numero:dos(901+Math.floor(i/100),3)+dos(i%100,2)+'80'+dos(k+1,3),clase:'exterior',plano:'h',parte:p.parte,lote:'c'+i,casa:i,codigo:'T'+k,lado:'T',nivel:Math.max(0,Math.round(p.y/2.9)),ancho,alto,huecos:[],
+   c:{x:r3(C.x),z:r3(C.z)},n:N(0,-1),y0:r3(y0c+p.y),sale:0,color:null,nombre:techo?'Techo':'Terraza',acceso:techo?'azotea':'cuarto'});});
  return out.filter(esPintable);}
 export const paredesDeCasas=bp=>(bp.isla?.casas||[]).flatMap((c,i)=>paredesDeCasa(c,i));
 
@@ -57,15 +64,16 @@ export function conCaras(ws){const k=new Map();return ws.map(w=>{if(w.codigo)ret
 export function caraDe(ws,soloEstas=null){const E=ejeCara(ws),M=new Uint8Array(E.cols*E.rows),partes=[];
  ponerParedes(E,ws,E.cols,0,0,(w,L,c0,f0)=>{if(soloEstas&&!soloEstas.has(w.numero))return;const m=mascaraDe(w);for(let f=0;f<L.rows;f++)for(let c=0;c<L.cols;c++){const i=(f0+f)*E.cols+c0+c;if(m[f*L.cols+c]&&i>=0&&i<M.length)M[i]=1;}partes.push({numero:w.numero,h:huellaDePared(w),c0,f0,cols:L.cols,rows:L.rows});});
  const w=ws[0],k=(E.u0+E.u1)/2-E.s(w.c);
+ if(w.plano)return {cols:E.cols,rows:E.rows,px,muro:w,u0:lienzoDe(w).du,y0:lienzoDe(w).dy,mascara:M,partes,pared:w};/* (acostada: es su propia cara, en su marco) */
  return {cols:E.cols,rows:E.rows,px,muro:{c:{x:w.c.x+E.T[0]*k,z:w.c.z+E.T[1]*k},n:w.n,ancho:E.u1-E.u0,y0:0,clase:w.clase,sale:w.sale},u0:0,y0:E.y0,mascara:M,partes,pared:w};}
 // (interior: las caras van en el orden en que se las ve al girar ADENTRO —norte, este, sur, oeste—; afuera, al rodear la casa)
 export function desplegarParedes(todas0,elegidas,pintado={},separa=8){todas0=conCaras(todas0);const interior=todas0[0]?.clase==='interior',todas=todas0,el=new Set(elegidas.map(w=>w.numero)),por=new Map();for(const w of todas)(por.get(w.codigo)||por.set(w.codigo,[]).get(w.codigo)).push(w);
  const cx=todas.reduce((a,w)=>a+w.c.x,0)/todas.length,cz=todas.reduce((a,w)=>a+w.c.z,0)/todas.length;
- const caras=[...por.entries()].map(([codigo,ws])=>{const m=ws.reduce((a,w)=>({x:a.x+w.c.x/ws.length,z:a.z+w.c.z/ws.length}),{x:0,z:0}),a=Math.atan2(m.x-cx,-(m.z-cz))*180/Math.PI;return {codigo,ws,E:ejeCara(ws),orden:(((interior?a:-a))%360+360)%360};}).sort((a,b)=>a.orden-b.orden);
+ const caras=[...por.entries()].map(([codigo,ws])=>{const m=ws.reduce((a,w)=>({x:a.x+w.c.x/ws.length,z:a.z+w.c.z/ws.length}),{x:0,z:0}),a=Math.atan2(m.x-cx,-(m.z-cz))*180/Math.PI;return {codigo,ws,E:ejeCara(ws),orden:ws[0].plano?1000+(+codigo.slice(1)):(((interior?a:-a))%360+360)%360};/* (las acostadas, al final: el techo y las terrazas) */}).sort((a,b)=>a.orden-b.orden);
  const rows=Math.max(...caras.map(c=>c.E.rows)),cols=caras.reduce((n,c)=>n+c.E.cols,0)+separa*(caras.length-1),mascara=new Uint8Array(cols*rows),contexto=new Uint8Array(cols*rows),fondo=new Uint8Array(cols*rows),partes=[],salida=[];let x=0;
  for(const c of caras){const f0=rows-c.E.rows;
   ponerParedes(c.E,c.ws,cols,x,f0,(w,L,c0,fp)=>{const m=mascaraDe(w),s=pintado?.[w.numero],g=s?.t&&s.cols===L.cols&&s.rows===L.rows?deTexto(s.t,L.cols,L.rows):null,elegida=el.has(w.numero);
    for(let f=0;f<L.rows;f++)for(let k=0;k<L.cols;k++){const i=(fp+f)*cols+c0+k,j=f*L.cols+k;if(i<0||i>=contexto.length)continue;contexto[i]=m[j]?(elegida?3:2):1;if(m[j]&&elegida)mascara[i]=1;if(g?.d[j])fondo[i]=g.d[j];}
    if(elegida)partes.push({numero:w.numero,h:huellaDePared(w),c0,f0:fp,cols:L.cols,rows:L.rows});});
-  salida.push({codigo:c.codigo,nombre:`${interior?'Pared':'Fachada'} ${LADO[c.ws[0].lado]||c.ws[0].lado}${+c.codigo.slice(1)?' '+(+c.codigo.slice(1)+1):''}`,c0:x,cols:c.E.cols,f0,rows:c.E.rows});x+=c.E.cols+separa;}
+  salida.push({codigo:c.codigo,nombre:c.ws[0].plano?c.ws[0].nombre:`${interior?'Pared':'Fachada'} ${LADO[c.ws[0].lado]||c.ws[0].lado}${+c.codigo.slice(1)?' '+(+c.codigo.slice(1)+1):''}`,c0:x,cols:c.E.cols,f0,rows:c.E.rows});x+=c.E.cols+separa;}
  return {cols,rows,px,mascara,partes,contexto,fondo,caras:salida,tapadas:[],penthouse:[]};}

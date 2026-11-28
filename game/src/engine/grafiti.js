@@ -52,7 +52,14 @@ export const claveCiudad=(seed,team)=>seed+'|'+team;
 // La versión de la ciudad es el hash de todas las huellas con su número: dice de un vistazo si hay que conciliar.
 const cm=v=>Math.round(v*100);
 const fnv=t=>{let a=0x811c9dc5,b=0x9747b28c;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=Math.imul(a^c,0x01000193);b=Math.imul(b^c,0x5bd1e995)^(b>>>13);}return (a>>>0).toString(16).padStart(8,'0')+(b>>>0).toString(16).padStart(8,'0');};
-export const huellaDePared=w=>fnv([w.clase,w.nivel,cm(w.c.x),cm(w.c.z),w.n[0],w.n[1],cm(w.y0),cm(w.ancho),cm(w.alto)].join('|'));
+// EL MARCO DE UNA PARED EN EL MUNDO (2026-11-28, las caras acostadas —el techo plano y las terrazas de las casas: w.plano==='h'—): de dónde
+// sale su lienzo (O: su esquina de abajo a la izquierda, mirándola), hacia dónde corre (T), hacia dónde sube (U) y hacia dónde mira (N).
+// La parada: c es el medio de su pie, n hacia donde mira, y0 su pie. La acostada: c es su centro, n hacia donde «sube» el lienzo —el fondo
+// de la casa—, y0 su altura, y `alto` su fondo; mira hacia arriba.
+export function marcoDe(w){const ry=Math.atan2(w.n[0],w.n[1]),co=Math.cos(ry),si=Math.sin(ry),h=w.ancho/2;
+ if(w.plano==='h')return {T:[-co,0,si],U:[w.n[0],0,w.n[1]],N:[0,1,0],O:[w.c.x+co*h-w.n[0]*w.alto/2,w.y0||0,w.c.z-si*h-w.n[1]*w.alto/2]};
+ return {T:[co,0,-si],U:[0,1,0],N:[w.n[0],0,w.n[1]],O:[w.c.x-co*h,w.y0||0,w.c.z+si*h]};}
+export const huellaDePared=w=>fnv([w.clase,w.nivel,cm(w.c.x),cm(w.c.z),w.n[0],w.n[1],cm(w.y0),cm(w.ancho),cm(w.alto),...(w.plano?[w.plano]:[])].join('|'));
 export function versionDeParedes(paredes){const t=paredes.map(w=>w.numero+':'+huellaDePared(w)).sort().join(',');return {version:fnv(t),paredes:paredes.length};}
 // guardados: {numero: {h?, cols, rows, t}}. Devuelve {vigentes: {numero: {h, cols, rows, t}}, mudadas: [{de, a}],
 // huerfanas: {numero: lo guardado}}. (lo guardado antes de la huella —sin `h`— vale si su grilla es la de esa pared)

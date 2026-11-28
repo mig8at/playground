@@ -157,6 +157,10 @@ export function planHouse(input){
  // dónde queda afuera (+1 / −1 en el eje perpendicular).
  // (exteriores: cada pared de afuera tal como se arma —2026-11-24, las casas también se pintan: engine/casas-muros.js—)
  const exteriores=[];
+ // (planos: las caras ACOSTADAS que se pintan —2026-11-28, Miguel: «en los dúplex deberíamos poder pintar también el tejado, las terrazas»—:
+ // el techo plano, por dentro de su pretil, y el piso de cada terraza, por dentro de su baranda; {x0,z0,x1,z1,y,parte}. Los tejados
+ // inclinados, con sus tejas, no: engine/casas-muros.js los vuelve paredes acostadas)
+ const planos=[];
  const outer=(axis,at,out,a0,a1,y0,y1,holes,inside=cIn,cuts=[])=>(exteriores.push({axis,at,out,dentro:at-out*T*.5,a0:Math.min(a0,a1),a1:Math.max(a0,a1),y0,y1}),/* (dentro: la línea de su cara de adentro —2026-11-27, los interiores de las casas—) */wall(axis,at,a0,a1,y0,y1,[[T*.6,out*T*.2,wallCat,cWall],[T*.4,-out*T*.3,'interior',inside,cuts]],holes));
  // Tabique: dos caras, cada una del color del cuarto de su lado (cNeg: hacia −x / −z).
  // (EL CASCARÓN —s.cascaron, lib/capas3d.js planoCascaron, 2026-11-28—: la casa hueca: sin tabiques, puertas de adentro, muebles, losa del
@@ -317,7 +321,7 @@ export function planHouse(input){
   // (la terraza: su piso, y baranda en los bordes que dan afuera —ni a un cuarto ni a otra terraza—)
   for(const B of bordesDe(terrs,enTerraza,(x,z)=>!adentro(x,z))){const t=.08,rail=(x0,z0,x1,z1)=>box('marco',x0,yF,z0,x1,yF+TERRAZA_CASA.baranda,z1,cTrim);
    if(B.axis==='x')rail(B.a,B.n<0?B.e-t:B.e,B.b,B.n<0?B.e:B.e+t);else rail(B.n>0?B.e:B.e-t,B.a,B.n>0?B.e+t:B.e,B.b);}
-  for(const t of terrs)floor(t.x0,t.z0,t.x1,t.z1,yF);
+  for(const t of terrs){floor(t.x0,t.z0,t.x1,t.z1,yF);if(HUECA&&yF>1)box('madera',t.x0,yF-.2,t.z0,t.x1,yF,t.z1,WOOD,false);/* (en el cascarón no hay losa entre pisos, pero la terraza es de afuera: conserva su piso —se pisa y se pinta—) */if(yF>1)planos.push({x0:t.x0+.08,z0:t.z0+.08,x1:t.x1-.08,z1:t.z1-.08,y:yF,parte:'terraza'});}
   // (LOS MUROS DESDE EL GRAFO —2026-11-22, Miguel: «sí, hazlo»—: el 3D de la casa ya no arma sus muros por su cuenta. Cada
   // pieza del grafo de la casa —grafo-muros.js grafoDeCasa y murosConEspesor: la misma cuenta de los edificios, con las
   // juntas resueltas en cada nodo— se levanta tal cual: la de afuera con su cara de afuera (60 % del espesor, el color de la
@@ -469,7 +473,7 @@ export function planHouse(input){
   if(split){inner('z',xm,T,Du-T,H1,H2-.02,[{c:Du-T-.7,w:INNER_DOOR_W,y0:0,y1:H1+INNER_H+.02}],cBed1,cBed2);innerLeaf('z',xm,Du-T-.7,INNER_DOOR_W,H1,-1,'tablero');}
   // Franja entre pisos (afuera) y la terraza del retirado, con baranda.
   box('marco',-.04,H1-.08,-.04,W+.04,H1+.06,-.02,cTrim,false);box('marco',-.04,H1-.08,D+.02,W+.04,H1+.06,D+.04,cTrim,false);
-  if(setback){box('techo',0,H1-.2,Du-T,W,H1,D,'#b9b2a6',false);floor(0,Du-T,W,D,H1);
+  if(setback){box('techo',0,H1-.2,Du-T,W,H1,D,'#b9b2a6',false);floor(0,Du-T,W,D,H1);planos.push({x0:.08,z0:Du,x1:W-.08,z1:D-.08,y:H1,parte:'terraza'});
    const rail=(x0,z0,x1,z1)=>{box('marco',x0,H1,z0,x1,H1+1,z1,cTrim);};rail(0,D-.08,W,D);rail(0,Du,.08,D);rail(W-.08,Du,W,D);}
   rooms.push({x0:T,x1:W-T,z0:T,z1:Du-T,y0:H1,y1:H2});}
  if(HG&&two){hogarWalls(1);rooms.push({x0:T,x1:W-T,z0:T,z1:D-T,y0:H1,y1:H2});}
@@ -519,7 +523,7 @@ export function planHouse(input){
    else{box('marco',Math.min(at+dir*.1,wf),yy-.22,u0,Math.max(at+dir*.1,wf),yy-.1,u1,GUT,false);box('marco',Math.min(wf,wf+dir*.1),yBot,u0,Math.max(wf,wf+dir*.1),yy-.12,u1,GUT,false);}}};
  const roof=(x0,z0,x1,z1,y,kind,ridge,chimney=false,frontBot=0,noGutter=null)=>{const e=EAVE,w=x1-x0,d=z1-z0;
   if(kind==='plano'){for(const [a,b,c,dd] of [[x0,z0,x1,z0+T],[x0,z1-T,x1,z1],[x0,z0,x0+T,z1],[x1-T,z0,x1,z1]])box(wallCat,a,y,b,c,y+.45,dd,cWall);
-   box('techo',x0+T,y-.01,z0+T,x1-T,y+.08,z1-T,cRoof,false);box('marco',x0-.04,y+.45,z0-.04,x1+.04,y+.53,z1+.04,cTrim,false);return y+.53;}
+   box('techo',x0+T,y-.01,z0+T,x1-T,y+.08,z1-T,cRoof,false);planos.push({x0,z0,x1,z1,y:y+.53,parte:'techo'});/* (lo que se ve y se pinta es la tapa: va de borde a borde, sobre el pretil) */box('marco',x0-.04,y+.45,z0-.04,x1+.04,y+.53,z1+.04,cTrim,false);return y+.53;}
   const th=.14,P=(x,yy,z)=>[x,yy,z];
   if(kind==='dos_aguas'){const alongX=ridge==='x',half=(alongX?d:w)/2,hR=half*pitch,low=y-e*pitch,hi=y+hR,eps=.01;
    if(alongX){const zm=(z0+z1)/2;
@@ -649,13 +653,13 @@ export function planHouse(input){
  // ---- Centrar: el origen va al centro de la huella entera ----
  const hx0=gar?Math.min(0,gar.x0):0,hx1=gar?Math.max(W,gar.x1):W,hz1=D+(s.porche?PORCH_D:.8),ox=(hx0+hx1)/2,oz=hz1/2;
  const sh=o=>{for(const k of ['x0','x1','x','zLow','zHigh','z0','z1','z'])if(o[k]!=null)o[k]=k.startsWith('x')?o[k]-ox:o[k]-oz;return o;};
- boxes.forEach(sh);floors.forEach(sh);ramps.forEach(sh);furniture.forEach(sh);rooms.forEach(sh);lights.forEach(sh);solids.forEach(sh);pisables.forEach(sh);bedSpots.forEach(b=>{sh(b);b.sides?.forEach(sh);});seatSpots.forEach(sh);
+ boxes.forEach(sh);planos.forEach(sh);floors.forEach(sh);ramps.forEach(sh);furniture.forEach(sh);rooms.forEach(sh);lights.forEach(sh);solids.forEach(sh);pisables.forEach(sh);bedSpots.forEach(b=>{sh(b);b.sides?.forEach(sh);});seatSpots.forEach(sh);
  for(const q of quads)q.p=q.p.map(([x,y,z])=>[x-ox,y,z-oz]);
  for(const o of openings){if(o.axis==='x'){o.at-=oz;o.c-=ox;}else{o.at-=ox;o.c-=oz;}}
  for(const e of exteriores){if(e.axis==='x'){e.at-=oz;if(e.dentro!=null)e.dentro-=oz;e.a0-=ox;e.a1-=ox;}else{e.at-=ox;if(e.dentro!=null)e.dentro-=ox;e.a0-=oz;e.a1-=oz;}}
  // (ox, oz: el centrado —el plano de hogar.js está en u, v: x = u − ox, z = D − v − oz—; H1, FLOOR0: los pisos. Para las
  // acciones del jugador, que pasan los usos del plano a la casa)
- return {spec:s,w:hx1-hx0,d:hz1,h:mainTop,W,D,ox,oz,H1,FLOOR0,front:{x:doorX-ox,z:D-oz},boxes,quads,floors,ramps,openings,exteriores,furniture,rooms,lights,solids,pisables,bedSpots,seatSpots,
+ return {spec:s,w:hx1-hx0,d:hz1,h:mainTop,W,D,ox,oz,H1,FLOOR0,front:{x:doorX-ox,z:D-oz},boxes,quads,floors,ramps,openings,exteriores,planos,furniture,rooms,lights,solids,pisables,bedSpots,seatSpots,
   // la caja de la casa sin porche ni escalón (para no plantar árboles encima)
   body:{x0:hx0-ox,x1:hx1-ox,z0:-oz,z1:D-oz}};
 }
