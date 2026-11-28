@@ -113,9 +113,13 @@ func upToNow(slots []int, now time.Time) float64 {
 
 // EL RÉCORD A ESTA HORA (Miguel, 2026-11-28: «cuando dice récord 913, ¿es a esa hora?» — no: era el mejor día entero,
 // y al lado de 20 ventas a las 9:42 no decía nada; «récord a esta hora tiene más sentido, lo otro es un hito o una
-// historia»). Lo máximo que llevó cualquier día de la historia, antes de hoy, a esta misma hora del día. Sale del ritmo
-// de toda la historia: el de los últimos `paceDays` días (Board.Pace, cada hora) más el de antes (Board.OldPace, una vez
-// al día: ~35.000 filas de día y tramo, unos segundos).
+// historia»). Lo máximo que llevó cualquier día de toda la historia, antes de hoy, a esta misma hora del día.
+//
+// Va MINUTO A MINUTO, de la base: hay tandas de desembolsos (el 9-feb-2026, ~30 ventas a las 9:46 y 33 a las 9:59), y
+// repartir un tramo de 15 minutos parejo daba 83,5 donde eran 89. Una consulta (~1,8 s, ~1.200 filas) trae, para cada
+// minuto del día que tuvo ventas, el día que más llevaba acumulado hasta ahí; el máximo corrido da la curva entera (lo
+// acumulado de un día no baja, así que el récord a las 9:48 es el mayor de todos los minutos hasta las 9:48). Se trae
+// cada 6 horas; vale para el día de hoy (en un momento del pasado de la línea de tiempo no se muestra).
 
 // RecordAtHour: el récord a esta hora y de qué día es.
 type RecordAtHour struct {
@@ -123,36 +127,48 @@ type RecordAtHour struct {
 	Day string  `json:"day"`
 }
 
-func loadOldPace(a *app, now time.Time) (int, error) {
-	origin := a.origin()
-	if origin.IsZero() {
-		return 0, fmt.Errorf("todavía no se sabe el origen")
-	}
-	upTo := startOfDay(now.In(a.zone)).AddDate(0, 0, -paceDays)
-	days := int(upTo.Sub(startOfDay(origin)).Hours()/24) + 1
-	pace, err := computePace(a, upTo, days)
+// RecordCurve: el récord a cada minuto del día (1.440), calculado el día `Of` (con los días antes de ése).
+type RecordCurve struct {
+	Of     string
+	Minute [1440]RecordAtHour
+}
+
+func loadRecordCurve(a *app, now time.Time) (int, error) {
+	today := startOfDay(now.In(a.zone))
+	rows, err := a.rows(fmt.Sprintf(`SELECT y.m, y.c, y.d FROM (SELECT t.m, t.d, t.c, ROW_NUMBER() OVER (PARTITION BY t.m ORDER BY t.c DESC, t.d) rn FROM
+		(SELECT a.d, a.m, SUM(a.n) OVER (PARTITION BY a.d ORDER BY a.m) c FROM (SELECT DATE(disbursed_at) d, HOUR(disbursed_at) * 60 + MINUTE(disbursed_at) m, COUNT(*) n
+		 FROM user_requests WHERE disbursed_at IS NOT NULL AND disbursed_at < '%s' GROUP BY d, m) a) t) y WHERE y.rn = 1 ORDER BY y.m`, sqlTime(today)))
 	if err != nil {
 		return 0, err
 	}
-	a.mem.setBoard(func(b *Board) { b.OldPace = pace })
-	return len(pace), nil
-}
-
-// recordAtHour: el día con más ventas hasta esta hora, de los que cubren los dos ritmos, antes de hoy.
-func recordAtHour(recent, old map[string][]int, now time.Time) *RecordAtHour {
-	if len(old) == 0 { // sin la historia vieja, el «récord» de 95 días engañaría
-		return nil
-	}
-	today := startOfDay(now).Format("2006-01-02")
-	best := &RecordAtHour{}
-	for _, pace := range []map[string][]int{old, recent} {
-		for d, sl := range pace {
-			if d < today {
-				if v := upToNow(sl, now); v > best.N {
-					best.N, best.Day = v, d
-				}
+	rc := &RecordCurve{Of: today.Format("2006-01-02")}
+	for _, r := range rows {
+		if m := int(toInt(r["m"])); m >= 0 && m < 1440 {
+			d, _ := r["d"].(string)
+			if len(d) >= 10 {
+				d = d[:10]
 			}
+			rc.Minute[m] = RecordAtHour{N: toFloat(r["c"]), Day: d}
 		}
 	}
-	return best
+	for m := 1; m < 1440; m++ { // el máximo corrido
+		if rc.Minute[m-1].N > rc.Minute[m].N {
+			rc.Minute[m] = rc.Minute[m-1]
+		}
+	}
+	a.mem.setBoard(func(b *Board) { b.RecordCurve = rc })
+	return len(rows), nil
+}
+
+// recordAtHour: el récord hasta el minuto anterior al de `now` (lo de este minuto todavía corre), sólo para hoy.
+func recordAtHour(rc *RecordCurve, now time.Time) *RecordAtHour {
+	if rc == nil || now.Format("2006-01-02") != rc.Of {
+		return nil
+	}
+	m := now.Hour()*60 + now.Minute() - 1
+	if m < 0 || rc.Minute[m].N == 0 {
+		return nil
+	}
+	r := rc.Minute[m]
+	return &r
 }

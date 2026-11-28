@@ -172,11 +172,11 @@ var metricNames = map[string]string{
 
 func (m *Memory) metrics(now time.Time) Metrics {
 	m.mu.RLock()
-	pace, pd, oldPace := m.board.Pace, m.board.PaceDetail, m.board.OldPace
+	pace, pd, rc := m.board.Pace, m.board.PaceDetail, m.board.RecordCurve
 	m.mu.RUnlock()
 	out := m.metricsOf(now)
 	out.Index = dayIndex(pace, pd, out.Intraday.Today, now.In(m.zone))
-	out.RecordAtHour = recordAtHour(pace, oldPace, now.In(m.zone))
+	out.RecordAtHour = recordAtHour(rc, now.In(m.zone))
 	// el récord de ventas en un día hasta ese momento (records.go), para El marcador
 	m.mu.RLock()
 	best := 0

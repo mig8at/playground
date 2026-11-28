@@ -324,3 +324,25 @@ func TestNormalDays(t *testing.T) {
 		t.Fatalf("hasta las 9:02: %v", v)
 	}
 }
+
+// El récord a esta hora: hasta el minuto anterior, el mayor de todos los minutos hasta ahí; sólo para el día de hoy.
+func TestRecordAtHour(t *testing.T) {
+	z := bogota(t)
+	rc := &RecordCurve{Of: "2026-11-28"}
+	rc.Minute[585] = RecordAtHour{N: 63, Day: "2026-02-26"} // 9:45
+	rc.Minute[588] = RecordAtHour{N: 89, Day: "2026-02-09"} // 9:48
+	for m := 1; m < 1440; m++ {
+		if rc.Minute[m-1].N > rc.Minute[m].N {
+			rc.Minute[m] = rc.Minute[m-1]
+		}
+	}
+	if r := recordAtHour(rc, time.Date(2026, 11, 28, 9, 48, 30, 0, z)); r == nil || r.N != 63 {
+		t.Fatalf("a las 9:48 (hasta las 9:47): %+v", r)
+	}
+	if r := recordAtHour(rc, time.Date(2026, 11, 28, 9, 49, 0, 0, z)); r == nil || r.N != 89 || r.Day != "2026-02-09" {
+		t.Fatalf("a las 9:49: %+v", r)
+	}
+	if r := recordAtHour(rc, time.Date(2026, 11, 27, 9, 49, 0, 0, z)); r != nil {
+		t.Fatalf("otro día no tiene récord: %+v", r)
+	}
+}

@@ -505,6 +505,9 @@ const boardData = computed(() => {
   if (!noTimeline.value && !live.value && past.value) return { ...past.value, clock: () => asOf.value }
   return data.value ? { ...data.value, events: events.value } : null
 })
+const guideOpen = ref(readSize('tempo.guide-open', 1) === 1)
+function onGuideToggle(ev) { guideOpen.value = ev.target.open; saveSize('tempo.guide-open', guideOpen.value ? 1 : 0) }
+const dayLabel = (d) => new Date(`${d}T12:00:00`).toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 const memOpen = ref(readSize('tempo.mem-open', 0) === 1)
 function toggleMem() { memOpen.value = !memOpen.value; saveSize('tempo.mem-open', memOpen.value ? 1 : 0) }
 
@@ -812,8 +815,32 @@ onBeforeUnmount(() => {
             <button type="submit" class="btn btn-sm">Guardar</button>
             <span v-if="goalNote" class="hint">{{ goalNote }}</span>
           </form>
-          <p v-if="panel.id === 'today-sales' && data" class="hint">Desde la memoria: {{ num(values.sales_today) }} ventas por ${{ num(Math.round((values.sales_amount_today || 0) / 1e6)) }} M; ayer a esta hora, {{ num(values.sales_yesterday) }}. Se actualiza cada minuto.</p>
+          <p v-if="panel.id === 'today-sales' && data" class="hint">Ahora: {{ num(values.sales_today) }} ventas por ${{ num(Math.round((values.sales_amount_today || 0) / 1e6)) }} M; lo normal a esta hora, {{ num(Math.round(values.sales_normal || 0)) }} (con {{ values.normal_days || 0 }} días)<template v-if="data.metrics?.recordAtHour">; el récord a esta hora, {{ num(Math.round(data.metrics.recordAtHour.n)) }}, del {{ dayLabel(data.metrics.recordAtHour.day) }}</template>. Se actualiza cada minuto.</p>
         </div>
+        <!-- CÓMO SE LEE LA PANTALLA (Miguel, 2026-11-28: «mejor que diga sólo RÉCORD y que exista una documentación para
+             entender, para aprovechar el espacio: esto lo vamos a ver todo el tiempo»). El tablero no explica sus
+             convenciones (no hay espacio): las explica esto, una vez. -->
+        <details class="reading-guide" :open="guideOpen" @toggle="onGuideToggle">
+          <summary>Cómo se lee la pantalla</summary>
+          <dl>
+            <dt>El porcentaje y las pastillas ▲ ▼</dt>
+            <dd>Contra <b>lo normal</b>: lo que suele llevar a esta misma hora el mismo día de la semana, en el mes en curso y el anterior (un sábado se compara con los sábados de esos dos meses). Es la comparación de siempre: por eso no se escribe.</dd>
+            <dt>La rayita blanca y la línea punteada</dt>
+            <dd>Dónde va lo normal: sobre la barra de hoy, o como la curva de un día normal entero detrás de la de hoy.</dd>
+            <dt>RÉCORD</dt>
+            <dd>Lo máximo que llevó cualquier día de toda la historia a esta misma hora. «RÉCORD!» en amarillo: hoy ya lo pasó. El mejor día entero es un hito, no un récord de la pantalla.</dd>
+            <dt>SAB PASADO (o el día que sea)</dt>
+            <dd>El mismo día de la semana pasada, a esta hora.</dd>
+            <dt>NUEVO</dt>
+            <dd>No suele vender a esta hora: lo normal es cero.</dd>
+            <dt>VS AYER</dt>
+            <dd>Todavía no cargó lo normal (recién arrancó Tempo): mientras tanto, contra ayer a esta hora.</dd>
+            <dt>Verde · rojo · violeta</dt>
+            <dd>Sube · baja · nuevo.</dd>
+            <dt>Canal, parrilla, boletín, hito, historia</dt>
+            <dd>La pantalla es un canal: un programa principal; cuando lleva un rato quieto, la parrilla cambia a otro programa; un boletín sale a hora fija; un hito (tope, récord o nivel) corta cualquier programa cuando pasa algo grande; las historias cuentan lo que ya pasó.</dd>
+          </dl>
+        </details>
       </div>
       <div v-else class="region-body">
         <div v-if="apiError && !data" class="alert alert-destructive" role="alert" style="margin: var(--space-3)"><span class="ui-icon alert-icon" data-icon="alert" aria-hidden="true"></span><div class="alert-desc"><p>{{ apiError }}</p></div></div>

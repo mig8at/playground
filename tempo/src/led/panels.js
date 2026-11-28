@@ -320,7 +320,7 @@ export const PANELS = [
       const sx = 32 + tw(fmt(v), 3) + 8
       text(b, millions(amount), sx, 21, 1, C.gray)
       if (record) {
-        const beat = v > record, rs = beat ? '· RECORD A ESTA HORA!' : `· RECORD A ESTA HORA ${fmt(record)}`
+        const beat = v > record, rs = beat ? '· RECORD!' : `· RECORD ${fmt(record)}` // a esta hora: lo dice «Cómo se lee»
         text(b, rs, sx + tw(millions(amount), 1) + 6, 21, 1, beat ? mul(C.yellow, 0.6 + 0.4 * Math.abs(Math.sin(t * 3))) : C.gray)
       }
       if (d) text(b, d, rx(b, d, 3), 14, 3, mul(up ? C.green : C.red, da))
