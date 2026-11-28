@@ -126,6 +126,20 @@ ambiente. La extensión no guarda credenciales. `make harness-extension` dice c�
   Ágil Data del lambda; leída la 505359, Mareigua real por la credencial 14 con 400 y Experian Acierta+Quanto por la
   cuenta de Creditop.
 
+**Probeta por consola** (2026-11-28, `bin/probeta`): un agente la configura sin abrirla ni pedirle nada a la persona.
+`bin/probeta set --scenario <id> --profile <id> [--occupation …] [--income …] [--new]` deja una configuración pedida en
+el panel (`/api/ext/probeta/config`). Probeta la toma en su vuelta de cada 2 s y la aplica una sola vez, como si se
+tocara a mano: perfil, valores, escenario (dictado y conmutador) y, con `--new`, «Nueva solicitud». Si la pestaña activa
+no es el wizard, trae al frente la última del wizard, porque Probeta sigue a la activa. `set` espera a que lo confirme e
+imprime cómo quedó; `bin/probeta state` lee lo que Probeta reporta en cada vuelta; `bin/probeta scenarios` lista los
+escenarios. Probeta tiene que estar abierta: al recargar la extensión, Chrome cierra el panel lateral, y lo pedido
+queda esperando hasta que se abra. ⚠ Con Probeta abierta, su perfil manda: antes del «Siguiente» de datos personales
+vuelve a dictar con él para la cédula tecleada en la página, así que un dictado hecho por fuera queda pisado. Por eso se
+configura con `bin/probeta`, no dictando aparte. Probado el 2026-11-28 en qa con Jarvis recorriendo el wizard en el
+Chrome de Miguel: `set --scenario noAgil --profile approves --new` → 505368, con Ágil Data sin información, el ingreso
+de Mareigua (2.500.000, cuenta de Banco Finandina, credencial 14) y Finandina aprobada en el listado (Riesgo Y ·
+Empleado, cupo 7.500.000).
+
 ⚠ Sólo qa y local aceptan dictado (F-149): en dev y staging el panel lo avisa y las centrales contestan lo de por
 defecto. Nunca prod. `sidepanel.html#tab=<id>` ata el panel a una pestaña (para abrirlo como página o probarlo).
 

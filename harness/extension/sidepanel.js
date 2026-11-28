@@ -1035,6 +1035,74 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   return false;
 });
 
+// ── PROBETA POR CONSOLA (`bin/probeta`, `/api/ext/probeta/*` del panel): en cada vuelta, Probeta mira si hay una
+// configuración pedida (escenario de la Cascada, perfil de «Centrales», valores sueltos, «Nueva solicitud») y la aplica
+// como si se tocara a mano, una sola vez; después manda lo que toque la persona. Y reporta su estado, para que quien la
+// configura sepa cómo está sin abrirla.
+let configDone = '';
+const probetaApi = (path, body) => fetch(`${API}/probeta/${path}`, body
+  ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {}).then((r) => r.json());
+function probetaSnapshot() {
+  return {
+    target, tab: tabId, url: entryBase, ureq: lastUreq,
+    person: Object.fromEntries(PERSON.map((k) => [k, $(k).value.trim()])),
+    profile: Object.fromEntries(PROFILE.map((k) => [k, $(k).value.trim()])),
+    preset: document.querySelector('#presets .on')?.dataset.p || '', experian,
+    modes: { ...modes }, scenario: SCENARIOS.find((sc) => sameModes(sc.modes, modes))?.id || '',
+    switch: sw.available ? sw.overrides : null, client: !$('state').hidden ? $('state').textContent : '', log: $('log').textContent,
+  };
+}
+async function applyConsoleConfig(c) {
+  const done = [];
+  if (c.profile && PRESETS[c.profile]) { applyPreset(c.profile); done.push(`perfil ${c.profile}`); }
+  for (const k of PROFILE) if (c[k] != null && c[k] !== '') { $(k).value = String(c[k]); done.push(`${k} ${c[k]}`); }
+  if (c.experian === 'empty' || c.experian === 'ok') experian = c.experian;
+  save();
+  const sc = c.scenario ? SCENARIOS.find((x) => x.id === c.scenario || x.label.toLowerCase() === String(c.scenario).toLowerCase()) : null;
+  if (c.scenario && !sc) return { ok: false, detail: `escenario desconocido: ${c.scenario} (${SCENARIOS.map((x) => x.id).join(', ')})`, done };
+  if (sc && sc.switch && !sw.available) return { ok: false, detail: `«${sc.label}» necesita el conmutador: ${sw.why || 'el backend no lo tiene'}`, done };
+  if (c.newRequest) {
+    // «Nueva solicitud» pide al conmutador y dicta para la persona nueva con lo elegido: el escenario sólo se marca.
+    if (sc) { modes = { ...modes, ...sc.modes }; try { await chrome.storage.local.set({ modes }); } catch { /* sin almacenamiento */ } done.push(`escenario ${sc.label}`); }
+    // Si la pestaña activa no es el wizard (quien configura por consola suele tener el wizard en otra, p. ej. la de
+    // Jarvis), se trae al frente la última pestaña del wizard de una sucursal: Probeta sigue a la activa.
+    if (!entryBase && !pinnedTab) {
+      const tabs = (await chrome.tabs.query({})).filter((t) => targetOf(t.url || '') && entryOf(t.url || ''));
+      const pick = tabs.sort((a, b) => (b.lastAccessed || 0) - (a.lastAccessed || 0))[0];
+      if (pick) {
+        await chrome.tabs.update(pick.id, { active: true });
+        await chrome.windows.update(pick.windowId, { focused: true }).catch(() => {});
+        await syncTab();
+        done.push('traje al frente la pestaña del wizard');
+      }
+    }
+    if (!entryBase) return { ok: false, detail: 'para «Nueva solicitud» hace falta una pestaña con el wizard de una sucursal', done };
+    await $('ready').onclick();
+    done.push(`nueva solicitud: ${$('doc').value}`);
+  } else if (sc) {
+    await applyScenario(sc); done.push(`escenario ${sc.label}`);
+  } else if (done.length && target && digits($('doc').value).length >= 6) {
+    const d = await dictate(); done.push(d.text);
+  }
+  renderCascade();
+  return { ok: true, detail: $('log').textContent, done };
+}
+async function pollConsole() {
+  try {
+    const r = await probetaApi('config');
+    const c = r.config;
+    if (c && !c.done && c.id !== configDone) {
+      configDone = c.id;
+      say('Configurando desde la consola…');
+      const res = await applyConsoleConfig(c).catch((e) => ({ ok: false, detail: e.message, done: [] }));
+      say(`Desde la consola: ${res.done.join(' · ') || 'nada'}${res.ok ? '' : ` · ${res.detail}`}`, res.ok ? 'ok' : 'warn');
+      await probetaApi('ack', { id: c.id, ...res, state: probetaSnapshot() });
+    }
+    await probetaApi('state', probetaSnapshot());
+  } catch { /* sin panel: no hay consola que atender */ }
+}
+setInterval(pollConsole, 2000);
+
 chrome.tabs.onActivated.addListener(syncTab);
 chrome.tabs.onUpdated.addListener((id, info) => { if (id === tabId && info.url) syncTab(); });
 setInterval(() => { syncTab(); readOtp(); refreshDb(); refreshDocs(); refreshVoucher(); refreshCats(); refreshCascade(); }, 5000);

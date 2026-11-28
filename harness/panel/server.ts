@@ -112,6 +112,10 @@ const BOOT = {
 };
 for (const f of codeFiles()) BOOT.mtimes.set(f, mtimeOf(f));
 const envDriftCache = new Map<string, { at: number; data: any }>();
+/** Probeta por consola (`/api/ext/probeta/*`, `bin/probeta`): lo pedido, si Probeta ya lo aplicó y lo último que reportó. */
+let probetaConfig: any = null;
+let probetaAck: any = null;
+let probetaState: any = null;
 /** Las miniaturas de los documentos firmados para Probeta (`/api/ext/document?thumb=1`), por la URL del archivo. */
 const extThumbs = new Map<string, Buffer>();
 
@@ -1891,6 +1895,27 @@ const server = createServer(async (req, res) => {
         if (origin && !origin.startsWith('chrome-extension://')) { res.writeHead(403); return res.end(); }
         if (req.method === 'OPTIONS') { res.writeHead(204, cors); return res.end(); }
         const send = (code: number, body: unknown) => { res.writeHead(code, { 'content-type': 'application/json', 'cache-control': 'no-store', ...cors }); res.end(JSON.stringify(body)); };
+        // PROBETA POR CONSOLA (`bin/probeta`): una configuración pedida (escenario, perfil, valores, «Nueva solicitud») que
+        // Probeta toma en su vuelta de cada 5 s y aplica como si se tocara a mano, y el estado que Probeta reporta en esa
+        // misma vuelta. No dependen del ambiente: van antes de la guarda de `target`. En memoria: un reinicio los borra.
+        if (path === '/api/ext/probeta/config') {
+            if (req.method === 'POST') {
+                const b = await readBody(req);
+                probetaConfig = { ...b, id: `${Date.now()}`, at: new Date().toISOString() };
+                probetaAck = null;
+                return send(200, { ok: true, id: probetaConfig.id });
+            }
+            return send(200, { config: probetaConfig, ack: probetaAck });
+        }
+        if (path === '/api/ext/probeta/ack' && req.method === 'POST') {
+            const b = await readBody(req);
+            if (probetaConfig && b.id === probetaConfig.id) { probetaAck = { ...b, at: new Date().toISOString() }; probetaConfig = { ...probetaConfig, done: true }; }
+            return send(200, { ok: true });
+        }
+        if (path === '/api/ext/probeta/state') {
+            if (req.method === 'POST') { probetaState = { ...(await readBody(req)), at: new Date().toISOString() }; return send(200, { ok: true }); }
+            return send(200, { state: probetaState });
+        }
         const q = url.searchParams;
         const tgt = String(q.get('target') || '').toLowerCase();
         if (!['local', 'dev', 'qa', 'staging'].includes(tgt)) return send(400, { error: `ambiente «${tgt}» no admitido (local, dev, qa, staging; nunca prod)` });
