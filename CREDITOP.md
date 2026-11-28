@@ -94,6 +94,32 @@ en el código de `main` (los dos monolitos) y se suma a knowledge.
 - [lender-response-types#el-plan-del-riel-4-una-ruta-por-pantalla-y-un-solo-calculo](knowledge/lender-response-types/rules.md).
 - [renting-plans](knowledge/renting-plans/rules.md) y [motai-renting](knowledge/motai-renting/rules.md): renting y RTO.
 
+### La plata: cómo calcula Creditop cuotas, garantías y costos
+
+Montos en pesos colombianos. Cada línea es el comportamiento; el detalle y las fuentes, en el enlace.
+
+- **Cuota:** cuota francesa (PMT) sobre lo financiado, más los cargos fijos de cada cuota.
+  - CreditopX: tasa `rate/100` (quincenal, `rate/200`), base = (monto − cuota inicial + costos) + FGA: [creditopx-offer-calculation#valor-a-financiar-fga-y-cuota](knowledge/creditopx-offer-calculation/rules.md).
+  - Riel 4: la M.V. del preaprobado o la TEA llevada a mensual; la última cuota cierra el saldo en cero: [credifamilia-financing#el-plan-de-pagos-tasas-fechas-y-cuotas](knowledge/credifamilia-financing/rules.md).
+- **Tres garantías distintas:** [creditopx-offer-calculation#fga-seguro-de-garantia-y-fianza-tres-garantias-que-no-son-lo-mismo](knowledge/creditopx-offer-calculation/rules.md).
+  - **FGA** (CreditopX): subtotal × FGA% × (1 + IVA), y vive **dentro del capital**.
+  - **Seguro de garantía** (CreditopX): un cargo fijo por mes, con su propio saldo.
+  - **Fianza o aval** (riel 4): monto × %, más IVA del 19 %, más 4x1000 sobre los dos si el perfil lo cobra. Anticipada, se suma a lo financiado; vencida, se reparte en las cuotas: [lender-response-types#el-plan-del-riel-4-una-ruta-por-pantalla-y-un-solo-calculo](knowledge/lender-response-types/rules.md).
+- **Seguro de vida:** fijo en cada cuota. En el riel 4, sobre todo lo financiado (aval incluido). En el plan CreditopX, sobre `original_amount`; en su tarjeta, sobre la base con FGA.
+- **La tarjeta y el plan de CreditopX no dan la misma cuota** si aplica alguno de estos: IVA del FGA fijo en 19 % en el plan, factor de plazo, seguro sobre `original_amount`, tasa semanal o cuotas congeladas: [creditopx-offer-calculation#el-backend-repite-la-regla-con-iva-fijo](knowledge/creditopx-offer-calculation/rules.md).
+- **Primera cuota (riel 4):**
+  - el día de pago del mes siguiente; si quedan menos de 30 días calendario, un mes más;
+  - los días que pasan de 30 se cobran con tasa diaria en la cuota 1 (en `qa` la entidad elige primera o última; Finandina, la última): [credifamilia-financing#el-plan-de-pagos-tasas-fechas-y-cuotas](knowledge/credifamilia-financing/rules.md) y [finandina-policy#la-fianza-el-seguro-y-la-cuota-los-documentos-de-finandina-contra-el-plan](knowledge/finandina-policy/rules.md).
+- **Cuota inicial mínima:** el mayor entre lo que el monto pasa del cupo y el % de política sobre el monto con costos: [creditopx-offer-calculation#la-cuota-inicial-minima-es-el-mayor-de-dos-pisos](knowledge/creditopx-offer-calculation/rules.md).
+- **De la capacidad al cupo:**
+  - la cuota que aguanta el cliente, llevada a monto con la anualidad del plazo máximo, o N veces la capacidad si la categoría tiene multiplicador;
+  - después se topa con el cupo del perfil, la línea y el tope del mes;
+  - Finandina tiene su propia fórmula: [lender-profile-rules#de-la-capacidad-mensual-al-cupo](knowledge/lender-profile-rules/rules.md).
+- **Pago de una cuota (CreditopX):**
+  - en cascada: gasto de cobranza → interés de mora → interés corriente → seguro de vida → seguro de garantía → capital;
+  - el FGA no tiene paso propio: sale en proporción del capital: [creditopx-payment-application#el-pago-minimo-va-en-cascada](knowledge/creditopx-payment-application/rules.md).
+- **Cada noche (CreditopX):** el corte suma la cuota y acumula el mínimo sin pagar; el interés se causa por día: [creditopx-portfolio-servicing#la-causacion-por-dentro-corte-interes-del-dia-y-mora](knowledge/creditopx-portfolio-servicing/rules.md).
+
 ### 7. Formulario dinámico
 
 - [origination-paths#campos-que-pide-el-formulario-en-cada-comercio](knowledge/origination-paths/rules.md).
