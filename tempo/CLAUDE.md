@@ -196,11 +196,27 @@ clasificalos». La pantalla funciona como un canal de tele: un programa corre y,
 |---|---|---|---|
 | **Canal** | `channel` (`buildChannel`, `/api/channels`, `server/channels.go`) | lo que sale en la pantalla: un programa principal con su parrilla, sus boletines y sus hitos | mezcla (`mix`) |
 | **Programa** | `program` (un panel que no es hito; `GENRES`) | lo que se ve mientras no pasa nada | fondo |
+| **TV** | `tv` (`tvSlotAt`, `TV_MINUTES`; el canal `channel-tv`) | la programación FIJA por reloj: los programas se turnan, cada uno sus minutos, desde la medianoche | (nuevo, 2026-11-28) |
 | **Parrilla** | `lineup` (`lineupIdleSec`, `lineupMinSec`) | los programas que se turnan con el principal cuando está quieto | canales, fondos que rotan (`rotation`) |
 | **Boletín** | `bulletin` | un programa que sale a hora fija, cada tantos minutos | programado (`scheduled`) |
 | **Hito** | `milestone` (`MILESTONE_DEFS`, `isMilestone`, `data.milestones`) | lo que corta cualquier programa cuando pasa algo grande | momento (`moment`), `hitos` |
 | **Historia** | `stories` (`server/stories.go`) | lo que ya pasó, contado con su fecha | (nuevo) |
 
+- **La TV** (Miguel, 2026-11-28: «como si cambiáramos de canal cada cierto tiempo, le damos un tiempo a cada canal, y en
+  la línea de tiempo se ven secciones de color de lo que se está mostrando; ponelo en el sidebar derecho como TV; en vez
+  de "en vivo", ponle canales»). Es un canal más, el primero del grupo **Canales** del sidebar izquierdo (antes «En
+  vivo»; `#/panels/channel-tv`). Sus programas se turnan en orden, cada uno sus minutos, y la vuelta arranca a la
+  medianoche (`tvSlotAt` en `src/led/panels.js`): a cualquier hora se sabe qué sale. Por eso, a diferencia de la
+  parrilla (que cambia cuando no pasa nada), se puede dibujar: en la línea de tiempo, una franja fina al pie de las
+  montañitas con un color por programa (`--tv-1…5`, de los colores de gráficos del tema) y su leyenda, que marca el que
+  está saliendo; el mouse sobre la barra muestra el programa de ese momento. Al pasar de uno a otro con el reloj
+  andando, el zapping de 0,7 s. Los hitos y los boletines la cortan igual que a cualquier canal.
+  - Se arma en el sidebar derecho, sección **TV**: cada programa con sus minutos (1, 5, 10, 15, 30 o 60), sacar y
+    «Sumar un programa…». Se guarda en el canal (`tv` en `channels.json`); de fábrica, El marcador y El estanque, 30 min
+    cada uno.
+  - Con la semana entera en la barra, 1 px son ~11 min: dos programas de 30 min se ven como rayitas que alternan.
+  - Comprobado: a las 10:10 del jueves 26 sale El marcador (18 ventas) y a las 10:40 El estanque (22); a las 10:30 cambia
+    con el zapping.
 - **Los programas van por GÉNERO** (`GENRES` en `src/led/panels.js`), no por tramo de tiempo: **En vivo** (los que se
   abren como canal: El marcador, El estanque, La cinta, Cortina) · **Mercado** (La curva del día, Índice CreditOp, La
   pizarra, Suben y bajan, El cierre del día, La venta del día, Ticket promedio, El mapa del día, En la cancha, El mes

@@ -23,7 +23,7 @@ export const TIERS = [
 // canales (con su parrilla, sus boletines y sus hitos encima). Un panel sin `draw` (sin fuente) va al final, en
 // «Pendientes». Un programa nuevo se suma a la lista de su género; si no está en ninguno, cae en «Sin género».
 export const GENRES = [
-  { id: 'live', title: 'En vivo', desc: 'Lo que cambia minuto a minuto: las solicitudes que entran, las ventas que corren.',
+  { id: 'live', title: 'Canales', desc: 'Lo que cambia minuto a minuto: las solicitudes que entran, las ventas que corren.',
     ids: ['today-sales', 'funnel', 'ticker', 'brand', 'idle', 'alert', 'go-live'] },
   { id: 'market', title: 'Mercado', desc: 'El día como la bolsa: la curva, el índice, la pizarra y quién sube o baja contra ayer a esta hora.',
     ids: ['intraday', 'index', 'market', 'movers', 'today', 'biggest-sale', 'avg-ticket', 'top-cities', 'active-today', 'month-days', 'disbursed', 'goal', 'projection', 'revenue', 'revenue-parts', 'app-downloads'] },
@@ -1857,6 +1857,24 @@ export const milestoneSeconds = (def, id) => def?.seconds?.[id] ?? MILESTONE_DEF
 //     no, sigue al siguiente, y la vuelta termina otra vez en el principal.
 // El cambio es un zapping de 0,7 s: estática con el número y el nombre del canal, como un televisor. Un momento (un hito)
 // gana siempre, en cualquier canal; al terminar, el canal vuelve a contar su tiempo.
+// LA TV: LA PROGRAMACIÓN FIJA, POR RELOJ (Miguel, 2026-11-28: «como si cambiáramos de canal cada cierto tiempo, le damos
+// un tiempo a cada canal, y en la línea de tiempo se ven secciones de color de lo que se está mostrando»). A diferencia de
+// la parrilla (que cambia cuando no pasa nada y por eso no se puede dibujar de antemano), la TV turna sus programas en
+// orden, cada uno sus minutos, y la vuelta arranca a la medianoche: a cualquier hora se sabe qué sale, la barra pinta sus
+// franjas y el mouse sobre la barra muestra el programa de ese momento. Un hito o un boletín la cortan igual.
+export const TV_MINUTES = [1, 5, 10, 15, 30, 60]
+export function tvSlotAt(tv, ms) {
+  const cycle = tv.reduce((n, s) => n + s.minutes, 0) * 60e3
+  if (!cycle) return null
+  const midnight = new Date(ms).setHours(0, 0, 0, 0), into = ms - midnight, round = Math.floor(into / cycle)
+  let t = into - round * cycle
+  for (let i = 0; i < tv.length; i++) {
+    const len = tv[i].minutes * 60e3
+    if (t < len) return { i, key: `${midnight}|${round}|${i}`, start: ms - t, end: ms - t + len }
+    t -= len
+  }
+  return { i: tv.length - 1, key: `${midnight}|${round}|${tv.length - 1}`, start: ms, end: ms }
+}
 export const LINEUP_IDLE = [5, 10, 20, 30, 60]
 export const LINEUP_MIN = [15, 25, 40, 60, 120]
 const ZAP_MS = 700
@@ -1894,8 +1912,11 @@ export function buildChannel(def) {
   // los canales: el principal y los que rotan (sólo fondos con datos)
   const chans = [base, ...(def.lineup || []).filter((id) => id !== base.id).map(byId).filter((p) => p?.draw && !p.external && !isMilestone(p) && !p.channel)]
   const idleMs = (def.lineupIdleSec || 10) * 1000, minMs = (def.lineupMinSec || 25) * 1000
+  // la TV, si el canal la tiene: sus programas por reloj en vez de la parrilla
+  const tv = (def.tv || []).map((s) => ({ ...s, p: byId(s.program) })).filter((s) => s.p?.draw && !s.p.channel && !isMilestone(s.p) && s.minutes > 0)
   return {
     id: def.id, label: def.label, tier: 0, channel: true, program: base.id, live: base.live,
+    tv: tv.map((s) => ({ program: s.program, minutes: s.minutes, label: s.p.label })), // la programación, para las franjas de la barra
     desc: `Programa principal: ${base.label}${chans.length > 1 ? `. Parrilla: ${chans.slice(1).map((c) => c.label).join(', ')} (se turnan cuando no pasa nada)` : ''}. ${cuts.length ? `Hitos: ${cuts.map((c) => c.label).join(', ')}.` : 'Sin hitos todavía.'} En la línea de tiempo, cada hito corta en el momento en que pasó.`,
     chain: [base.id, ...cuts.map((c) => c.id)],
     // cuánto le falta al corte que se está mostrando (ms); la línea de tiempo detiene el play mientras tanto
@@ -1972,6 +1993,13 @@ export function buildChannel(def) {
       if (st.cut) return st.cut.m.cut(b, (real - st.cutStart) / 1000, data, st.cut.e)
       if (st.bulletin && real - st.bulletin.start < st.bulletin.s.seconds * 1000) return st.bulletin.s.p.draw(b, (real - st.bulletin.start) / 1000, data)
       if (st.bulletin) { st.bulletin = null; st.segStart = real; st.chStart = real }
+      // LA TV: el programa que toca a esta hora; al pasar al siguiente (con el reloj andando, no saltando), el zapping
+      if (tv.length) {
+        const slot = tvSlotAt(tv, now)
+        if (st.tvKey !== slot.key) { if (st.tvKey != null && !jumpedNow) st.zap = real; st.tvKey = slot.key; st.segStart = real }
+        if (real - st.zap < ZAP_MS) { channelZap(b, (real - st.zap) / ZAP_MS, slot.i + 1, tv[slot.i].p.label.replace(/\s*\(.*\)/, '')); return }
+        return tv[slot.i].p.draw(b, (real - st.segStart) / 1000, data)
+      }
       // EL CANAL: el principal mientras haya novedades; si no, los que rotan
       const sig = activitySig(data)
       if (sig !== st.sig) { if (st.sig !== null) st.changed = real; st.sig = sig }

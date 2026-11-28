@@ -38,7 +38,22 @@ type Channel struct {
 	Lineup        []string `json:"lineup,omitempty"`
 	LineupIdleSec int      `json:"lineupIdleSec,omitempty"`
 	LineupMinSec  int      `json:"lineupMinSec,omitempty"`
+	// TV: la programación FIJA, por reloj (Miguel, 2026-11-28: «como si cambiáramos de canal cada cierto tiempo, le damos
+	// un tiempo a cada canal, y en la línea de tiempo se ven secciones de color de lo que se está mostrando»). Los
+	// programas se turnan en orden, cada uno sus minutos, y la vuelta se repite desde la medianoche: así se sabe de
+	// antemano qué sale a cada hora y la barra lo pinta. La regla, en buildChannel y tvSlotAt (src/led/panels.js). Sin
+	// `json:",omitempty"`: una lista vacía es «sin TV», no «la de fábrica».
+	TV []TVSlot `json:"tv"`
 }
+
+// TVSlot: un programa de la TV y cuántos minutos sale en cada vuelta.
+type TVSlot struct {
+	Program string `json:"program"`
+	Minutes int    `json:"minutes"`
+}
+
+// defaultTV: El marcador y El estanque, media hora cada uno (Miguel, ese día: «empezamos con dos nomás»).
+var defaultTV = []TVSlot{{Program: "today-sales", Minutes: 30}, {Program: "funnel", Minutes: 30}}
 
 // Bulletin: un boletín. Sale cada EveryMin minutos (a las :00, :10… del reloj del tablero) por Seconds segundos.
 type Bulletin struct {
@@ -54,7 +69,7 @@ var defaultBulletins = []Bulletin{{Panel: "movers", EveryMin: 10, Seconds: 15}}
 var defaultChannels = []Channel{{ID: "all", Label: "Todo", Program: "today-sales",
 	Milestones: []string{"milestones", "daily-level", "client-milestones", "amount-milestones", "month-amount-record", "merchant-count", "city-count", "active-merchants", "active-lenders", "day-record", "record", "month-sales-record", "app-milestones", "merchant-milestones", "lender-milestones", "merchant-month-record"},
 	Bulletins:  defaultBulletins,
-	Lineup:     []string{"funnel", "movers", "intraday", "index", "stories"}, LineupIdleSec: 10, LineupMinSec: 25}}
+	Lineup:     []string{"funnel", "movers", "intraday", "index", "stories"}, LineupIdleSec: 10, LineupMinSec: 25, TV: defaultTV}}
 
 type channels struct {
 	mu   sync.Mutex
@@ -112,6 +127,9 @@ func openChannels(dir string) (*channels, error) {
 		if list[i].Bulletins == nil {
 			list[i].Bulletins = append([]Bulletin(nil), defaultBulletins...)
 		}
+		if list[i].TV == nil { // guardado antes de que existiera la TV
+			list[i].TV = append([]TVSlot(nil), defaultTV...)
+		}
 	}
 	c.list = list
 	return c, nil
@@ -139,6 +157,14 @@ func (c *channels) set(list []Channel) error {
 		}
 		if list[i].Bulletins == nil {
 			list[i].Bulletins = []Bulletin{}
+		}
+		if list[i].TV == nil {
+			list[i].TV = []TVSlot{}
+		}
+		for _, s := range list[i].TV {
+			if s.Program == "" || s.Minutes < 1 || s.Minutes > 240 {
+				return fmt.Errorf("el canal %q tiene un programa de la TV inválido: %+v (de 1 a 240 min)", x.ID, s)
+			}
 		}
 		for _, s := range list[i].Bulletins {
 			if s.Panel == "" || s.EveryMin < 1 || s.EveryMin > 1440 || s.Seconds < 5 || s.Seconds > 120 {

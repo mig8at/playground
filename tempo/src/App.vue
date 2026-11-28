@@ -9,7 +9,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch 
 import Pond from './Pond.vue'
 import PaperView from './PaperView.vue'
 import LedBoard from './LedBoard.vue'
-import { PANELS, GENRES, buildChannel, isMilestone, MILESTONE_GROUPS, milestonePreview, RETIRED_MILESTONES, LINEUP_IDLE, LINEUP_MIN, PRIORITY_LABEL, MILESTONE_SECONDS, milestonePriority, milestoneSeconds } from './led/panels.js'
+import { PANELS, GENRES, buildChannel, isMilestone, MILESTONE_GROUPS, milestonePreview, RETIRED_MILESTONES, LINEUP_IDLE, LINEUP_MIN, TV_MINUTES, tvSlotAt, PRIORITY_LABEL, MILESTONE_SECONDS, milestonePriority, milestoneSeconds } from './led/panels.js'
 import { vResize, readSize, saveSize, fitRegions, cssSize, bindThemeToggle, confirmDialog, toast } from './workbench.js'
 
 // EL ESTADO VA EN shallowRef (2026-11-28, optimización): el tablero lo lee 20 veces por segundo, propiedad por propiedad,
@@ -43,6 +43,14 @@ function editBulletin(i, change) { setBulletins(channelBulletins.value.map((s, j
 function removeBulletin(i) { setBulletins(channelBulletins.value.filter((_, j) => j !== i)) }
 const channelPanels = computed(() => PANELS.filter((p) => p.draw && !p.external && !isMilestone(p))
   .map((p) => buildChannel({ id: `channel-${p.id}`, label: p.label, program: p.id, milestones: channelMilestones.value, bulletins: channelBulletins.value, priority: sharedChannel.value?.priority, seconds: sharedChannel.value?.seconds, lineup: channelLineup.value, lineupIdleSec: sharedChannel.value?.lineupIdleSec, lineupMinSec: sharedChannel.value?.lineupMinSec })))
+// LA TV (Miguel, 2026-11-28: «como si cambiáramos de canal cada cierto tiempo, le damos un tiempo a cada canal; ponelo en
+// el sidebar derecho como TV»): un canal más, arriba de todo, que turna sus programas por reloj (tvSlotAt, panels.js) con
+// los mismos hitos y boletines. En la línea de tiempo, cada programa es una franja de color.
+const channelTV = computed(() => sharedChannel.value?.tv || [])
+function setTV(list) { if (sharedChannel.value) editChannel(sharedChannel.value.id, { tv: list }) }
+const tvOptions = computed(() => PANELS.filter((p) => ready(p) && !isMilestone(p) && !channelTV.value.some((s) => s.program === p.id)))
+const tvChannel = computed(() => buildChannel({ id: 'channel-tv', label: 'TV', program: channelTV.value[0]?.program || 'today-sales', tv: channelTV.value, milestones: channelMilestones.value, bulletins: channelBulletins.value, priority: sharedChannel.value?.priority, seconds: sharedChannel.value?.seconds }))
+const TV_ENTRY = { id: 'tv', label: 'TV', draw: true, desc: 'La programación fija: los programas se turnan por reloj, cada uno sus minutos, con los hitos y los boletines encima. Se arma en el sidebar derecho; en la línea de tiempo, cada programa es una franja de color.' }
 const channelOf = (id) => `channel-${id}`
 async function loadChannels() { try { channels.value = await api('/api/channels') } catch { /* sin canales, los programas sirven igual */ } }
 async function saveChannels(list) {
@@ -57,7 +65,7 @@ function toggleMilestone(id) {
   if (!m) return
   editChannel(m.id, { milestones: m.milestones.includes(id) ? m.milestones.filter((x) => x !== id) : [...m.milestones, id] })
 }
-const allPanels = computed(() => [...channelPanels.value, ...PANELS])
+const allPanels = computed(() => [tvChannel.value, ...channelPanels.value, ...PANELS])
 // la mezcla guardada («Todo», id `all`) era Ventas de hoy con los momentos: su ruta vieja abre esa
 const panel = computed(() => allPanels.value.find((p) => p.id === (panelId.value === sharedChannel.value?.id ? channelOf(sharedChannel.value.program) : panelId.value)) || PANELS[0])
 const panelById = (id) => PANELS.find((p) => p.id === id)
@@ -87,7 +95,8 @@ const panelTiers = computed(() => {
   // tramos son paneles sueltos.
   const isProgram = (p) => ready(p) && !isMilestone(p)
   const groups = GENRES.map((s) => (s.id === 'live'
-    ? { id: s.id, channels: true, section: 'Canales', sectionDesc: 'Lo que sale en la pantalla: un programa principal con su parrilla, sus boletines y sus hitos encima (se arman en el sidebar derecho).', title: 'En vivo', desc: 'Cada uno se abre como canal: cuando pasa algo grande, un hito corta el programa unos segundos y vuelve.', panels: s.ids.map((id) => byId[id]).filter(isProgram) }
+    // «en vez de "en vivo", ponle canales» (Miguel, 2026-11-28): arriba la TV, y cada programa que se abre como canal
+    ? { id: s.id, channels: true, title: 'Canales', desc: 'Lo que sale en la pantalla. La TV turna sus programas por reloj; cada uno de los demás es un programa solo. En todos, cuando pasa algo grande, un hito corta unos segundos y vuelve.', panels: [TV_ENTRY, ...s.ids.map((id) => byId[id]).filter(isProgram)] }
     : { id: s.id, ...(s.id === 'market' ? { section: 'Programas', sectionDesc: 'Lo que se ve mientras no pasa nada, por género. Cualquiera puede ir en la parrilla de un canal.' } : {}), title: s.title, desc: s.desc, panels: s.ids.map((id) => byId[id]).filter(isProgram) }))
   const loose = PANELS.filter((p) => isProgram(p) && !placed.has(p.id))
   if (loose.length) groups.push({ id: 'loose', title: 'Sin género', desc: 'Programas que todavía no están en ningún género (GENRES, en led/panels.js).', panels: loose })
@@ -337,6 +346,26 @@ const bulletinLanes = computed(() => {
     }
   })
 })
+// LAS FRANJAS DE LA TV (Miguel, 2026-11-28: «que en la línea de tiempo se vean fragmentos de color según el canal que se
+// está mostrando»): detrás de las montañitas, un día por bloque (la vuelta arranca a la medianoche), cada programa en su
+// color. Con una semana a la vista, 1 px son ~7 min: un programa de menos de un cuarto de hora apenas se ve.
+const TV_COLORS = ['var(--tv-1)', 'var(--tv-2)', 'var(--tv-3)', 'var(--tv-4)', 'var(--tv-5)']
+const tvColor = (i) => TV_COLORS[i % TV_COLORS.length]
+const tvBands = computed(() => {
+  const tv = panel.value?.tv
+  if (!tv?.length || !trackW.value) return []
+  const cycle = tv.reduce((n, s) => n + s.minutes, 0) * 60e3, msPerPx = tlSpanMs.value / trackW.value
+  let at = 0
+  const stops = tv.map((s, i) => { const a = at / msPerPx; at += s.minutes * 60e3; const c = `color-mix(in oklab, ${tvColor(i)} 85%, transparent)`; return `${c} ${a}px ${at / msPerPx}px` }).join(', ')
+  const out = [], d = new Date(tlFrom.value)
+  d.setHours(0, 0, 0, 0)
+  for (; d.getTime() < tlTo.value; d.setDate(d.getDate() + 1)) {
+    const from = d.getTime(), to = new Date(from).setDate(new Date(from).getDate() + 1)
+    out.push({ key: from, style: { left: tlPct(from), width: `${(100 * (to - from)) / tlSpanMs.value}%`, background: `linear-gradient(90deg, ${stops}) 0 0 / ${cycle / msPerPx}px 100% repeat-x` } })
+  }
+  return out
+})
+const tvNow = computed(() => { const tv = panel.value?.tv; return tv?.length ? tvSlotAt(tv, tlNow.value)?.i ?? -1 : -1 })
 // el momento bajo el puntero: lo que da la pista en ese x, pegado a la marca más cercana (a 8 px) si hay una. `live` si
 // cae en el borde del vivo.
 function timeAt(clientX) {
@@ -702,6 +731,7 @@ onBeforeUnmount(() => {
             <button v-if="viewEnd !== null" type="button" class="btn btn-ghost btn-xs" title="Correr la barra hasta hoy" @click="viewEnd = null">Ahora →</button>
           </div>
           <div ref="track" class="tl-track" :inert="noTimeline" aria-label="La semana: pasá el mouse para ver cada momento; el scroll la corre al pasado" @pointermove="hoverMove" @pointerleave="hoverEnd" @wheel.prevent="onWheel">
+            <div v-for="b in tvBands" :key="b.key" class="tl-tv" :style="b.style" aria-hidden="true"></div>
             <svg v-if="actPaths" v-memo="[actPaths, playedW]" class="tl-activity" :viewBox="`0 0 1000 ${H_ACT}`" preserveAspectRatio="none" aria-hidden="true">
               <defs><clipPath id="tl-played"><rect x="0" y="0" :width="playedW" :height="H_ACT" /></clipPath></defs>
               <path class="act-req" :d="actPaths.requests" />
@@ -721,6 +751,9 @@ onBeforeUnmount(() => {
             <div v-memo="[tlDays, tlFrom, tlSpanMs]" class="tl-days" aria-hidden="true">
               <span v-for="d in tlDays" :key="d.at" class="tl-day" :class="{ minor: !d.label }" :style="{ left: tlPct(d.at) }">{{ d.label }}</span>
             </div>
+          </div>
+          <div v-if="panel.tv?.length" class="tl-legend tl-tv-legend" role="group" aria-label="La programación de la TV">
+            <span v-for="(s, i) in panel.tv" :key="s.program" class="tl-kind" :class="{ now: i === tvNow }" :title="`Sale ${s.minutes} min en cada vuelta${i === tvNow ? ': es el que está saliendo ahora' : ''}`"><i class="tv" :style="{ background: tvColor(i) }"></i>{{ s.label }} <span>{{ s.minutes }} min</span></span>
           </div>
           <div v-if="markers.length || bulletinLanes.length" v-memo="[markCounts, hiddenKinds, bulletinLanes]" class="tl-legend" role="group" aria-label="Qué marcas se ven">
             <button v-for="l in bulletinLanes" :key="l.key" type="button" class="tl-kind" :class="{ off: l.hidden }" :aria-pressed="!l.hidden" :title="`Boletín: sale cada ${l.everyMin} min. Se prende, se apaga o se cambia en el sidebar derecho.`" @click="toggleKind(l.key)"><i class="sched"></i>{{ l.label }} <span>cada {{ l.everyMin }} min</span></button>
@@ -800,6 +833,26 @@ onBeforeUnmount(() => {
       </div>
       <div class="region-body">
         <!-- LAS MEZCLAS: un fondo y sus momentos. La que está abierta se edita acá mismo; se guarda en el servidor. -->
+        <section v-if="sharedChannel" class="tier channels">
+          <div class="tier-title" title="La programación fija de la TV: los programas se turnan en orden, cada uno sus minutos, y la vuelta arranca a la medianoche. En la línea de tiempo, cada uno es una franja de su color.">TV <span class="tier-count">{{ channelTV.length }}</span></div>
+          <div class="channel-edit">
+            <div v-for="(s, i) in channelTV" :key="s.program" class="channel-milestone-card">
+              <div class="channel-row tv-row">
+                <i class="tv-chip" :style="{ background: tvColor(i) }" aria-hidden="true"></i>
+                <span>{{ i + 1 }} · {{ panelById(s.program)?.label || s.program }}</span>
+                <select class="input input-sm" :value="s.minutes" :aria-label="`${panelById(s.program)?.label}: minutos en cada vuelta`" @change="setTV(channelTV.map((x, j) => (j === i ? { ...x, minutes: Number($event.target.value) } : x)))">
+                  <option v-for="n in TV_MINUTES" :key="n" :value="n">{{ n }} min</option>
+                </select>
+                <button type="button" class="region-action" title="Sacar de la TV" aria-label="Sacar de la TV" @click="setTV(channelTV.filter((_, j) => j !== i))"><span class="ui-icon" data-icon="trash" aria-hidden="true"></span></button>
+              </div>
+              <LedBoard v-if="panelById(s.program)" class="channel-preview" :panel="panelById(s.program)" :data="boardData" :still="3.5" :caption="false" title="Con el mouse encima, se anima" />
+            </div>
+            <select class="input input-sm" value="" aria-label="Sumar un programa a la TV" @change="setTV([...channelTV, { program: $event.target.value, minutes: 30 }]); $event.target.value = ''">
+              <option value="" disabled>Sumar un programa…</option>
+              <option v-for="p in tvOptions" :key="p.id" :value="p.id">{{ p.label }}</option>
+            </select>
+          </div>
+        </section>
         <section class="tier channels">
           <div class="tier-title" title="Los hitos que cortan cualquier programa del canal unos segundos cuando pasa algo grande. En la línea de tiempo cortan en el momento en que pasó.">Hitos del canal <span class="tier-count">{{ channelMilestones.length }}</span></div>
           <div v-if="sharedChannel" class="channel-edit">
