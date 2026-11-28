@@ -14,6 +14,7 @@ import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+import {OutlinePass} from 'three/addons/postprocessing/OutlinePass.js';
 import {COLORS} from '../engine/vestuario.js';
 import {EdgePass} from '../lib/edges3d.js';
 import {materialAristas} from '../lib/aristas3d.js';
@@ -426,7 +427,7 @@ function trepar(t){if(!t)return;player.x=t.x;player.z=t.z;player.feet=t.y;player
 // El clic abre la pregunta con la vista que gira (otra cámara, dibujada en el recuadro de la derecha); «Sí, pintar» entra al modo de
 // siempre de ese edificio —ver sólo ese y elegir sus partes— (entrarEdificio, entrarCasa).
 const MIRA={lejos:45,paso:.5,verde:'#2ee88a',gris:'#9aa3a8'};
-let mirado=null,contornoMira=null,camVista=null,vistaAng=0;const pregunta=ref(null),cajaVista=ref(null),miraTexto=ref('');
+let mirado=null,contornoMira=null,camVista=null,vistaAng=0,contornoPass=null,siluetaMira=null;const pregunta=ref(null),cajaVista=ref(null),miraTexto=ref('');
 // (el rayo del centro de la vista contra los vehículos —su caja girada—, los edificios y las casas: lo más cerca)
 function objetivoMirado(){const o=camera.position,d=new THREE.Vector3();camera.getWorldDirection(d);let mejor=null;
  // (LOS INTERIORES —2026-11-27, Miguel: «lo mismo para interiores»—: adentro de un apartamento, lo que se pinta es ese apartamento —sus paredes de
@@ -440,7 +441,7 @@ function objetivoMirado(){const o=camera.position,d=new THREE.Vector3();camera.g
  for(const x of exhibidos||[]){if(!esMio(estado,x.id))continue;const M=carroDe(x.modelo),v={x:x.x,z:x.z,yaw:x.ry||0,y:(world.lots.get(x.lote)?.raise||0),len:M.largo,wid:M.ancho,alto:M.alto};const s=Math.sin(v.yaw),c=Math.cos(v.yaw),L=(px,py,pz)=>[px*c-pz*s,py,px*s+pz*c],P=L(o.x-v.x,o.y-v.y,o.z-v.z),D=L(d.x,d.y,d.z),mn=[-v.wid/2,0,-v.len/2],mx=[v.wid/2,v.alto,v.len/2];let t0=0,t1=MIRA.lejos,ok=true;
   for(let k=0;k<3&&ok;k++){if(Math.abs(D[k])<1e-9){if(P[k]<mn[k]||P[k]>mx[k])ok=false;continue;}let a=(mn[k]-P[k])/D[k],b=(mx[k]-P[k])/D[k];if(a>b)[a,b]=[b,a];t0=Math.max(t0,a);t1=Math.min(t1,b);if(t0>t1)ok=false;}
   if(ok&&(!mejor||t0<mejor.t))mejor={t:t0,tipo:'vehiculo',v,puede:true,nombre:`tu ${M.nombre}`,mio:x};}
- if(D)return mejor||adentro;/* (adentro, el vehículo mirado o el cuarto; no los edificios de afuera) */
+ if(D){const v=mejor?.v,enCuarto=v&&cuartosDe(D).some(r=>v.x>r.x-.5&&v.x<r.x+r.w+.5&&v.z>r.y-.5&&v.z<r.y+r.h+.5);return enCuarto?mejor:adentro;}/* (adentro, el vehículo mirado si está en ese cuarto —tu carro en el salón; uno de afuera, a través de la pared, no— o el cuarto; no los edificios de afuera) */
  // (los edificios y las casas: se avanza por el rayo hasta dar con uno, por debajo de su techo)
  for(let t=1;t<Math.min(MIRA.lejos,mejor?mejor.t:Infinity);t+=MIRA.paso){const x=o.x+d.x*t,y=o.y+d.y*t,z=o.z+d.z*t;if(y<-1)break;
   const k=world.lotAt(x,z);if(k>=0){const W=world.lots.get(k),top=(W?.raise||0)+(plan.lots[k]?.floors||1)*3+.5;if(y<=top&&plan.lots[k]?.parts?.length){mejor={t,tipo:'edificio',lote:k,puede:true,nombre:plan.lots[k].shopName?`«${plan.lots[k].shopName}»`:'este edificio'};break;}}
@@ -462,14 +463,28 @@ function cajasDe(m){if(m.tipo==='depto'){const D=m.D,qs=cuartosDe(D),y=pisoDepto
  if(m.tipo==='casa'){const ws=paredes.filter(w=>w.casa===m.casa),h=viviendas.houses[m.casa];if(!ws.length)return [{x:h.x,z:h.z,y:h.y+h.alto/2,w:6,h:h.alto,d:6,ry:h.ry}];const pts=ws.flatMap(w=>{const ry=Math.atan2(w.n[0],w.n[1]),t=[Math.cos(ry),-Math.sin(ry)];return [[w.c.x-t[0]*w.ancho/2,w.c.z-t[1]*w.ancho/2],[w.c.x+t[0]*w.ancho/2,w.c.z+t[1]*w.ancho/2]];});
   const xs=pts.map(p=>p[0]),zs=pts.map(p=>p[1]),y0=Math.min(...ws.map(w=>w.y0)),y1=Math.max(...ws.map(w=>w.y0+w.alto))+1.2;return [{x:(Math.min(...xs)+Math.max(...xs))/2,z:(Math.min(...zs)+Math.max(...zs))/2,y:(y0+y1)/2,w:Math.max(...xs)-Math.min(...xs),h:y1-y0,d:Math.max(...zs)-Math.min(...zs),ry:0}];}
  const v=m.v;return [{x:v.x,z:v.z,y:(v.y||0)+v.alto/2,w:v.wid+.08,h:v.alto+.08,d:v.len+.08,ry:v.yaw}];}
-function ponerContorno(m){if(contornoMira){scene.remove(contornoMira);contornoMira.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});contornoMira=null;}if(!m)return;
+// (LA SILUETA —2026-11-27, Miguel: «que el verde sea de todo el exterior del edificio —paredes, escaleras de entrada, techo— y que sólo
+// delinee la parte que se ve; no hacen falta las líneas de profundidad»—: del edificio, la casa o el vehículo, una copia armada sola
+// —mundoDeLote, createHouses, autoAislado— con un material que no pinta nada, en la escena, y el contorno de su silueta (contornoPass); el
+// apartamento, que se mira desde adentro, sigue con sus cajas)
+// (¿lo mismo? el mismo edificio, casa, apartamento o vehículo —tu carro, por su id: su caja se arma de nuevo en cada mirada—)
+const mismaMira=(a,b)=>!!a&&!!b&&a.tipo===b.tipo&&a.lote===b.lote&&a.casa===b.casa&&(a.mio||b.mio?a.mio?.id===b.mio?.id:a.v===b.v)&&(a.tipo!=='depto'||mismoDepto(a.D,b.D));
+const matSilueta=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false});
+function soltarSilueta(){if(!siluetaMira)return;const S=siluetaMira;siluetaMira=null;scene.remove(S.cont.group);S.cont.dispose?.();if(contornoPass){contornoPass.selectedObjects=[];contornoPass.enabled=false;}}
+function ponerSilueta(m){soltarSilueta();let cont=null;try{if(m.tipo==='vehiculo')cont=autoAislado(m,{grilla:false});else if(m.tipo==='edificio')cont=mundoDeLote(m.lote);else if(m.tipo==='casa')cont=createHouses([itemDeCasa(plan.isla.casas[m.casa])],{kit:kitCasas()});}catch(e){console.warn('la silueta',e);}
+ if(!cont||!contornoPass)return false;const mats=new Map();cont.group.traverse(o=>{if(o.isMesh||o.isInstancedMesh||o.isBatchedMesh){mats.set(o,o.material);o.material=matSilueta;o.castShadow=o.receiveShadow=false;}else if(o.isLine||o.isPoints||o.isSprite)o.visible=false;});
+ const d0=cont.dispose;cont.dispose=()=>{for(const [o,mt] of mats)o.material=mt;d0?.();};/* (cada uno suelta lo suyo con sus materiales de vuelta) */
+ scene.add(cont.group);siluetaMira={cont,m};contornoPass.visibleEdgeColor.set(m.puede?MIRA.verde:MIRA.gris);contornoPass.hiddenEdgeColor.copy(contornoPass.visibleEdgeColor);contornoPass.selectedObjects=[cont.group];contornoPass.enabled=true;return true;}
+function moverSilueta(){const S=siluetaMira;if(!S||S.m.tipo!=='vehiculo'||S.m.mio)return;const v=S.m.v,c=S.cont.group.children[0];if(c){c.position.set(v.x,v.y||0,v.z);c.rotation.set(v.pitch||0,v.yaw,0,'YXZ');}}
+function ponerContorno(m){if(contornoMira){scene.remove(contornoMira);contornoMira.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});contornoMira=null;}if(siluetaMira&&!mismaMira(siluetaMira.m,m))soltarSilueta();if(!m)return;
+ if(m.tipo!=='depto'&&(siluetaMira||ponerSilueta(m))){contornoMira=new THREE.Group();contornoMira.userData.m=m;return;}/* (con silueta, sin cajas) */
  const g=new THREE.Group(),col=m.puede?MIRA.verde:MIRA.gris;for(const b of cajasDe(m)){const box=new THREE.BoxGeometry(b.w+.06,b.h+.06,b.d+.06);
   const l=new THREE.LineSegments(new THREE.EdgesGeometry(box),new THREE.LineBasicMaterial({color:col,depthTest:false,transparent:true,opacity:.95}));const f=new THREE.Mesh(box,new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.06,depthWrite:false}));
   for(const o of [l,f]){o.position.set(b.x,b.y,b.z);o.rotation.y=b.ry;o.renderOrder=20;g.add(o);}}g.userData.m=m;scene.add(g);contornoMira=g;}
 // (cada cuadro: con Mayús quieto, busca lo mirado; el contorno de un vehículo lo sigue)
 function pasoMira(pide){const quiere=(keys.has('ShiftLeft')||keys.has('ShiftRight'))&&!pide&&!drone.value&&!edificio.value&&!pintando.value&&!aBordo&&!pregunta.value&&!editor.value&&!taller.value;
  if(!quiere){if(mirado){mirado=null;ponerContorno(null);}return;}const m=objetivoMirado();
- const igual=m&&mirado&&m.tipo===mirado.tipo&&m.lote===mirado.lote&&m.casa===mirado.casa&&m.v===mirado.v&&(m.tipo!=='depto'||mismoDepto(m.D,mirado.D));if(!igual){mirado=m;ponerContorno(m);}
+ const igual=mismaMira(m,mirado);if(!igual){mirado=m;ponerContorno(m);}
  else if(m?.tipo==='vehiculo'&&contornoMira){const b=cajasDe(m)[0];for(const o of contornoMira.children){o.position.set(b.x,b.y,b.z);o.rotation.y=b.ry;}}}
 function abrirPregunta(){if(!mirado)return;const m=mirado;controls?.unlock();mirado=null;ponerContorno(m);
  const B=cajasDe(m),xs=B.flatMap(b=>[b.x-b.w/2,b.x+b.w/2]),zs=B.flatMap(b=>[b.z-b.d/2,b.z+b.d/2]),ys=B.flatMap(b=>[b.y-b.h/2,b.y+b.h/2]);
@@ -909,7 +924,7 @@ function renderFrame(){
  if(contornoMira?.userData.m?.tipo==='vehiculo'&&pregunta.value){const b=cajasDe(contornoMira.userData.m)[0];for(const o of contornoMira.children){o.position.set(b.x,b.y,b.z);o.rotation.y=b.ry;}}
  if(recuadro&&grafitis&&(muralReloj-=1/60)<=0){muralReloj=.3;const cp=camera.getWorldPosition(_cpMural);recuadro.acercar(cp.x,cp.y,cp.z);}
  if((shadowTick=(shadowTick+1)%2)===0||!sun.shadow.map)renderer.shadowMap.needsUpdate=true;
- moverCalcasCiudad();composer.render();dibujarVista(1/60);}
+ moverCalcasCiudad();moverSilueta();composer.render();dibujarVista(1/60);}
 
 function loop(t){
  frame=requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000||0);last=t;
@@ -1231,7 +1246,13 @@ onMounted(async()=>{
  composer=new EffectComposer(renderer,new THREE.WebGLRenderTarget(1,1,{type:THREE.HalfFloatType,samples:4,stencilBuffer:true}));
  // Contornos grises en aristas y siluetas (antes del brillo nocturno).
  composer.addPass(new RenderPass(scene,camera));composer.addPass(edgePass=new EdgePass(scene,camera));
- bloom=new UnrealBloomPass(new THREE.Vector2(1,1),.55,.45,.92);composer.addPass(bloom);composer.addPass(new OutputPass());
+ bloom=new UnrealBloomPass(new THREE.Vector2(1,1),.55,.45,.92);composer.addPass(bloom);
+ // (el contorno de lo mirado con Mayús, por su silueta —2026-11-27—: una copia invisible del objeto, seleccionada; sólo el borde de afuera, sin
+ // las aristas de atrás. Visible y tapado, del mismo color: la copia coincide con el original y la prueba de profundidad del pase daba los
+ // bordes por tapados —detrás de un árbol, el borde también se ve—)
+ contornoPass=new OutlinePass(new THREE.Vector2(256,256),scene,camera);Object.assign(contornoPass,{edgeStrength:5,edgeThickness:2,edgeGlow:0,pulsePeriod:0});contornoPass.visibleEdgeColor.set(MIRA.verde);contornoPass.hiddenEdgeColor.set(MIRA.verde);contornoPass.enabled=false;
+
+ composer.addPass(contornoPass);composer.addPass(new OutputPass());
  for(const rt of [composer.renderTarget1,composer.renderTarget2])rt.samples=CALIDADES[grafico.calidad].msaa;sun.castShadow=CALIDADES[grafico.calidad].sombras>0;if(CALIDADES[grafico.calidad].sombras)sun.shadow.mapSize.set(CALIDADES[grafico.calidad].sombras,CALIDADES[grafico.calidad].sombras);
  controls=new PointerLockControls(camera,renderer.domElement);
  controls.addEventListener('lock',()=>{locked.value=true;});
