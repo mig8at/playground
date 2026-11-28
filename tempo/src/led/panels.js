@@ -52,7 +52,7 @@ export const GENRES = [
   { id: 'ads-event', kind: 'ad', title: 'Cuando pasa algo', desc: 'Salen en el cambio de canal siguiente a su suceso: una venta más grande, un cambio de líder, alguien que dobla su normal…',
     ids: ['biggest-sale', 'race-today', 'movers', 'week-heat', 'month-days', 'top-cities', 'preapproved', 'paid-off', 'comeback'] },
   { id: 'ads-clock', kind: 'ad', title: 'Por reloj', desc: 'No tienen un suceso: sale una cada 6 cambios de canal, turnándose.',
-    ids: ['stories', 'ranking', 'cascade', 'top-merchants', 'collections-month', 'race', 'growth', 'sky',
+    ids: ['stories', 'amounts', 'ranking', 'cascade', 'speed', 'top-merchants', 'collections-month', 'race', 'growth', 'sky',
       'disbursed', 'goal', 'projection', 'revenue', 'revenue-parts', 'app-downloads', 'projects', 'welcome', 'birthday', 'anniversary'] },
   { id: 'aside-merchants', kind: 'aside', title: 'Comercios y entidades', desc: 'Los que se durmieron, frenan o no convierten, y lo aprobado que no se desembolsó.',
     ids: ['idle-merchants', 'idle-lenders', 'low-conversion', 'approved-idle', 'slowing-merchants', 'no-rate'] },
@@ -160,6 +160,25 @@ const fit = (b, s, k, room) => { while (tw(s, k) > room && s.length > 3) s = s.s
 
 // el nombre corto de El cielo: sin lo que va después de un guion («Bancolombia - Compra y paga después» → BANCOLOMBIA)
 const skyName = (n) => (n || '').split(' - ')[0].normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim()
+
+// UN REPARTO EN SEIS COLUMNAS (Los montos, La velocidad): una columna por rango y por panel físico (64 LEDs), con su
+// porcentaje arriba, la rayita de lo usual y, si el rango trae vendidas, lo dorado adentro.
+function spreadCols(b, t, s, { title, right, color, inner }) {
+  strip(b, title, right)
+  if (!s?.total) { const m = 'TODAVIA SIN DATOS HOY'; text(b, m, cx(b, m, 1), 32, 1, C.gray); return }
+  const share = s.buckets.map((x) => x.today / s.total), max = Math.max(0.01, ...share, ...s.buckets.map((x) => x.usual))
+  const top = 22, base = 53, H = base - top, grow = ease(t / 1.4), best = share.indexOf(Math.max(...share))
+  s.buckets.forEach((x, i) => {
+    const x0 = i * 64 + 12, w = 40, h = Math.round((H * share[i]) / max * grow), c = i === best ? color : mul(color, 0.6)
+    rect(b, x0, base - h, w, h, c)
+    if (inner && x.sold) { const hs = Math.max(1, Math.round((h * x.sold) / Math.max(1, x.today))); rect(b, x0 + 4, base - hs, w - 8, hs, inner) }
+    const uy = base - Math.round((H * x.usual) / max)
+    if (x.usual > 0) rect(b, x0 - 3, uy, w + 6, 1, WHITE)
+    const pct = `${Math.round(100 * share[i])}%`
+    text(b, pct, x0 + (w >> 1) - (tw(pct, 1) >> 1), Math.min(base - h, uy) - 9, 1, i === best ? WHITE : C.bLav)
+    text(b, x.label, i * 64 + 32 - (tw(x.label, 1) >> 1), 56, 1, i === best ? WHITE : mul(C.bLav, 0.8))
+  })
+}
 
 // LAS VITRINAS Y LAS VENTANILLAS: doce recuadros, uno por panel físico (64 × 32), de comercios o de entidades.
 function tileGrid(b, t, data, kind) {
@@ -884,6 +903,25 @@ export const PANELS = [
       const e = [...(data?.promos || [])].reverse().find((x) => x.panel === 'comeback')
       if (!e) { strip(b, 'VOLVIO', null); const s = 'HOY TODAVIA NO VOLVIO NADIE'; text(b, s, cx(b, s, 1), 32, 1, C.gray); return }
       milestoneCard(b, t, { accent: C.teal, icon: 'hand', kicker: `VOLVIO A VENDER · HOY A LAS ${hhmm(at(e))}`, name: fitName(b, e.name).name, foot: `NO VENDIA HACE ${e.count} DIAS` })
+    },
+  },
+  {
+    id: 'amounts', label: 'Los montos', tier: 1,
+    desc: 'Cuánto pide la gente hoy: las solicitudes del día por rango del monto pedido, una columna por rango (y por panel físico). El porcentaje es la parte de las solicitudes de hoy que cae en ese rango; la rayita blanca, la parte que suele caer ahí (los demás días del último mes). Lo dorado, adentro de cada barra, son las que ya se vendieron. Sale de la memoria, así que funciona en la línea de tiempo.',
+    read: [['Cada columna', 'Un rango del monto pedido, en pesos.'], ['El porcentaje', 'Qué parte de las solicitudes de hoy pide ese rango.'], ['La rayita blanca', 'La parte que suele pedir ese rango (el último mes).'], ['Lo dorado', 'Las de ese rango que ya se vendieron.']],
+    draw(b, t, data) {
+      const s = data?.metrics?.amounts
+      spreadCols(b, t, s, { title: 'LOS MONTOS · LO QUE SE PIDE HOY', right: s ? `${fmt(s.total)} SOLICITUDES` : null, color: [90, 150, 255], inner: C.yellow })
+    },
+  },
+  {
+    id: 'speed', label: 'La velocidad', tier: 1,
+    desc: 'Cuánto tarda una venta desde que entra la solicitud: las ventas de hoy por tramo de tiempo, una columna por tramo. El porcentaje es la parte de las ventas de hoy que tardó eso; la rayita blanca, lo que suele tardar (los demás días del último mes). Arriba, la mediana de hoy y la usual. Sale de la memoria, así que funciona en la línea de tiempo.',
+    read: [['Cada columna', 'Cuánto pasó entre que entró la solicitud y se vendió.'], ['El porcentaje', 'Qué parte de las ventas de hoy tardó eso.'], ['La rayita blanca', 'La parte que suele tardar eso (el último mes).'], ['MEDIANA', 'La mitad de las ventas de hoy tardó menos que eso; al lado, la usual.']],
+    draw(b, t, data) {
+      const s = data?.metrics?.speed
+      const mins = (m) => (m >= 90 ? `${(m / 60).toFixed(1).replace('.', ',')} H` : `${Math.round(m)} MIN`)
+      spreadCols(b, t, s, { title: 'DE SOLICITUD A VENTA', right: s?.total ? `MEDIANA ${mins(s.median)} · USUAL ${mins(s.medianUsual)}` : null, color: C.bG })
     },
   },
   {
@@ -2413,7 +2451,7 @@ const ZAP_MS = 700, TV_FADE_MS = 1200
 // las propagandas de la TV: cuánto duran, cada cuántos cambios de canal sale una de reloj, cuánto descansa una misma y
 // cuánto espera un suceso antes de vencer
 const AD_MS = 12e3, AD_WHY_MS = 3500, AD_EVERY = 6, AD_REST = 20 * 60e3, AD_STALE = 15 * 60e3
-export const AD_CLOCK = ['stories', 'ranking', 'cascade', 'top-merchants', 'collections-month', 'race', 'growth', 'sky']
+export const AD_CLOCK = ['stories', 'amounts', 'ranking', 'cascade', 'speed', 'top-merchants', 'collections-month', 'race', 'growth', 'sky']
 export const AD_EVENTS = [['biggest-sale', 'entra una venta más grande que todas las de hoy'], ['race-today', 'cambia la entidad que va primera'], ['movers', 'alguien dobla su normal con 5 ventas o más'], ['week-heat', 'cierra la mejor hora de la semana'], ['month-days', 'hoy pasa a ser el mejor día del mes'],
   ['top-cities', 'cambia la ciudad que va primera'], ['preapproved', 'CreditopX llega a otras 100 personas preaprobadas'], ['paid-off', 'un crédito llega a paz y salvo'],
   ['comeback', 'vende alguien que no vendía hace 7 días o más'], ['heartbeat', 'una ráfaga: 8 ventas en 10 minutos'], ['day-forecast', 'hoy ya vendió lo de un día normal entero']]

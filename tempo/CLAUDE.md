@@ -286,6 +286,15 @@ clasificalos». La pantalla funciona como un canal de tele: un programa corre y,
     - **Pruebas guardadas:** `make tempo-test` corre `go test ./tempo/server` (con `TestPromosAt`: venta más grande,
       cambio de líder, ráfaga) y `node --test tempo/src/led/tv.test.mjs` (la TV sin navegador: turnos, suceso con su
       tarjeta, propaganda de reloj, sucesos viejos al abrir y la última hora que corta).
+    - **Dos propagandas más, por reloj** (ese día: «los rangos de montos que más pide la gente; buscá otras que puedan
+      encajar»), de `server/spread.go` (`metrics.amounts` y `metrics.speed`, de la memoria, así que viajan con la línea
+      de tiempo) y dibujadas con `spreadCols` (seis columnas, una por panel físico): **Los montos** (`amounts`: las
+      solicitudes de hoy por rango del monto pedido, con lo dorado de las ya vendidas) y **La velocidad** (`speed`: las
+      ventas de hoy por cuánto pasó entre la solicitud y la venta, con la mediana). Las dos contra LO USUAL, la rayita
+      blanca: el mismo reparto en los demás días que la memoria guarda (el último mes). Medido el 28-nov: lo más pedido
+      es de 2 a 5 millones (34 %, usual 31 %) y de 5 a 10 (23 %, usual 20 %); la mediana de solicitud a venta fue 22
+      minutos (usual 29), con el 47 % de las ventas entre 10 y 30 minutos (usual 36 %). «Las entidades que más
+      preaprueban» ya es la segunda vista de Los preaprobados (cambia cada 15 s).
     - **Pendiente:** editar listas y tiempos desde el sidebar, y verlo correr un rato en pantalla.
   - **Por ahora, sólo dos programas y los hitos** (Miguel, ese día: «el televisor por ahora sólo va a tener 2 canales, el
     marcador y el estanque; saca el resto, deja sólo los hitos; vamos paso a paso, que ya no sé cómo estamos armando

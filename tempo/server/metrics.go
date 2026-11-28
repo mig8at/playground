@@ -36,6 +36,9 @@ type Metrics struct {
 	// Mosaic: una letra por cada solicitud que entró hoy, en el orden en que entraron (para el canal El mosaico): `r`
 	// entró, `l` eligió entidad, `s` se vendió (hasta ese momento). De la memoria, así que viaja con la línea de tiempo.
 	Mosaic string `json:"mosaic"`
+	// Amounts y Speed: las solicitudes de hoy por rango de monto y las ventas por cuánto tardaron (spread.go)
+	Amounts *Spread `json:"amounts,omitempty"`
+	Speed   *Spread `json:"speed,omitempty"`
 }
 
 // Intraday: la curva del día, hoy y ayer.
@@ -202,6 +205,7 @@ func (m *Memory) metrics(now time.Time) Metrics {
 	out.Values["streak_days"] = float64(streakDays(m.board.Pace, startOfDay(now.In(m.zone)))) // la racha (promos.go)
 	m.mu.RUnlock()
 	out.Extra = m.extraOf(now)
+	out.Amounts, out.Speed = m.spreadsOf(now)
 	m.monthAsOf(&out, now)
 	return out
 }
