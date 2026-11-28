@@ -102,7 +102,10 @@ export function agildataAnswer(doc: string, ibc: number, occupation?: string, pe
         };
     });
     return {
-        usuario: null, codRespuesta: '01', observaciones: 'Consulta Exitosa.',
+        // `21` es como Ágil Data marca a un pensionado: `AgildataService` (legacy-backend) guarda entonces `retired` y, en
+        // la ocupación (campo 29), «Desempleado», porque sólo distingue Empleado e Independiente. Con `01` el pensionado
+        // salía Empleado y una regla de ocupación no se podía probar (2026-11-28).
+        usuario: null, codRespuesta: /pension/i.test(String(occupation ?? '')) ? '21' : '01', observaciones: 'Consulta Exitosa.',
         codConsulta: 14744568681490196,
         respuesta: {
             type: 'aorg.asofondos.agildata.domain.AfiliadoDetalladoa', fechaVinculacion: null,
