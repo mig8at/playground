@@ -67,10 +67,12 @@ console.log(`  entrega vivo (${INST}.x): ${vivos.map(([k,e])=>k+(e.escribe?'✎'
 if(malEscritos.length)console.log(`  ✗ el bloque cambia algo que la vista declara fijo: ${malEscritos.join(', ')}`);
 if(vivosEnPlantilla.length)console.log(`  ✗ la plantilla usa algo vivo del bloque (no se puede leer como ${INST}.x sin tocarla): ${vivosEnPlantilla.join(', ')}`);
 if(!APLICAR||malEscritos.length||vivosEnPlantilla.length)process.exit(malEscritos.length||vivosEnPlantilla.length?1:0);
+// (el nombre de lo que presta la vista: X, salvo que el bloque ya use ese nombre —una X local lo taparía: pasó con la linterna, 2026-11-28—)
+const usados=new Set();walk(ast,{enter(n){if(n.type==='Identifier'&&n.start>=A&&n.start<B)usados.add(n.name);}});const CTX=['X','V_','VISTA_X','CTX_'].find(n=>!usados.has(n)&&!top.has(n));
 // ---- el corte ----
 // (los cambios de texto, de atrás para adelante, sobre el JS de la vista)
 const cambios=[];
-for(const [k,u] of porX)for(const r of u.refs)cambios.push({a:r.nodo.start,b:r.nodo.end,t:r.corta?`${k}:X.${k}`:`X.${k}`});
+for(const [k,u] of porX)for(const r of u.refs)cambios.push({a:r.nodo.start,b:r.nodo.end,t:r.corta?`${k}:${CTX}.${k}`:`${CTX}.${k}`});
 for(const [k,e] of vivos)for(const r of e.refs)cambios.push({a:r.nodo.start,b:r.nodo.end,t:r.corta?`${k}:${INST}.${k}`:`${INST}.${k}`});
 // (una propiedad abreviada sale dos veces —clave y valor en el mismo lugar—: una sola)
 const vistos=new Set(),limpios=cambios.filter(c=>{const k=c.a+':'+c.b;if(vistos.has(k))return false;vistos.add(k);return true;}).sort((p,q)=>q.a-p.a);
@@ -83,7 +85,7 @@ const porFuente=new Map();for(const k of importados){const {nodo,sp}=top.get(k),
  if(sp.type==='ImportDefaultSpecifier')e.def=k;else if(sp.type==='ImportNamespaceSpecifier')e.ns=k;else e.nom.push(sp.imported.name===k?k:`${sp.imported.name} as ${k}`);}
 const imports=[...porFuente].map(([f,e])=>e.ns?`import * as ${e.ns} from '${f}';`:`import ${[e.def,e.nom.length?`{${e.nom.join(',')}}`:null].filter(Boolean).join(',')} from '${f}';`).join('\n');
 const devuelve=[...fijos.map(([k])=>k),...vivos.map(([k,e])=>`get ${k}(){return ${k};}`+(e.escribe?`,set ${k}(v){${k}=v;}`:''))].join(',');
-const modulo=`// ${TITULO.toUpperCase()}, fuera de la vista (cortado de ${path.basename(VISTA)} con harness/cortar-bloque.mjs, ${new Date().toISOString().slice(0,10)}).\n// ${FABRICA}(X): X es lo que la vista le presta —cada X.nombre se lee (y, si lleva set, se cambia) al usarlo—; devuelve lo que la vista usa de acá.\n${imports}\n\nexport function ${FABRICA}(X){\n${cuerpo}\n return {${devuelve}};}\n`;
+const modulo=`// ${TITULO.toUpperCase()}, fuera de la vista (cortado de ${path.basename(VISTA)} con harness/cortar-bloque.mjs, ${new Date().toISOString().slice(0,10)}).\n// ${FABRICA}(${CTX}): ${CTX} es lo que la vista le presta —cada ${CTX}.nombre se lee (y, si lleva set, se cambia) al usarlo—; devuelve lo que la vista usa de acá.\n${imports}\n\nexport function ${FABRICA}(${CTX}){\n${cuerpo}\n return {${devuelve}};}\n`;
 const presta=porX.map(([k,u])=>`get ${k}(){return ${k};}`+(u.escribe?`,set ${k}(v){${k}=v;}`:'')).join(',');
 const enVista=`// ${TITULO.toUpperCase()} (views/demo/${NOMBRE}.js): la vista le presta lo suyo y recibe lo que usa.\nconst ${INST}=${FABRICA}({${presta}});\n${fijos.length?`const {${fijos.map(([k])=>k).join(',')}}=${INST};\n`:''}`;
 nuevo=nuevo.slice(0,A2)+enVista+nuevo.slice(B2);
