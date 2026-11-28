@@ -246,7 +246,7 @@ function delta(today, base) {
 // EL TICKER: dos cintas (entidades y comercios) con nombre, cifra y pastilla; una etiqueta de color fija a la izquierda.
 function tickerLane(b, t, items, { y, speed, tag, tagStyle, normal }) {
   const TAG = 36, k = 2
-  const parts = items.map((it) => ({ name: shortName(it.name), n: fmt(it.today), d: delta(it.today, normal ? it.normal : it.yesterday) }))
+  const parts = items.map((it) => ({ name: shortName(it.name), n: fmt(it.today), d: it.weekBase >= 7 ? delta(it.week, it.weekBase) : normal ? { s: '-', ...FLAT } : delta(it.today, it.yesterday) }))   // la tendencia de 7 días; sin base, sin pastilla
   const widthOf = (p) => tw(p.name, k) + 8 + tw(p.n, k) + 6 + tw(p.d.s, k) + 4 * k + 2 + 22
   const total = parts.reduce((a, p) => a + widthOf(p), 0)
   if (!total) text(b, 'SIN VENTAS TODAVIA', TAG + 8, y + 5, 1, C.gray)
@@ -445,9 +445,11 @@ export const PANELS = [
     id: 'movers', label: 'Suben y bajan', tier: 1,
     desc: 'Los que más suben y los que más bajan hoy contra lo normal para ese día de la semana a esta misma hora (el mismo día de la semana en el mes en curso y el anterior; en un día viejo de la línea de tiempo, contra ayer), de todas las entidades y comercios, también los que suelen vender a esta hora y hoy no llevan nada, cada mitad con su color y una barra del tamaño del cambio. Se ordena por diferencia de ventas, no por porcentaje: con números chicos «de 1 a 2» sería +100 % y no dice nada. Alterna entre entidades y comercios cada 10 segundos.',
     draw(b, t, data) {
-      const mv = data?.metrics?.movers || {}, lap = Math.floor(t / 10), local = t - lap * 10
+      // POR SEMANA (2026-11-28: el día solo es ruido): los últimos 7 días cerrados contra sus 4 semanas anteriores; sin el
+      // ritmo cargado, lo de hoy contra lo normal, como antes
+      const wk = data?.metrics?.moversWeek, mv = wk || data?.metrics?.movers || {}, lap = Math.floor(t / 10), local = t - lap * 10
       const kind = lap % 2 ? 'merchant' : 'lender', m = mv[kind] || {}
-      strip(b, kind === 'lender' ? 'ENTIDADES QUE SE MUEVEN' : 'COMERCIOS QUE SE MUEVEN', vsNormal(data).label || null)
+      strip(b, kind === 'lender' ? 'ENTIDADES QUE SE MUEVEN' : 'COMERCIOS QUE SE MUEVEN', wk ? 'ULTIMOS 7 DIAS' : vsNormal(data).label || null)
       moversHalf(b, local, m.up || [], { x0: 0, w: 191, up: true })
       moversHalf(b, local, m.down || [], { x0: 193, w: 191, up: false })
     },
@@ -1172,7 +1174,7 @@ export const PANELS = [
     desc: 'Las cinco ciudades que más venden hoy (la ciudad de la sucursal), cada una con su barra, sus ventas y la variación contra ayer a esta misma hora.',
     draw(b, t, data) {
       const rows = data?.metrics?.extra?.cities
-      strip(b, 'VENTAS POR CIUDAD · HOY', 'VS AYER A ESTA HORA')
+      strip(b, 'VENTAS POR CIUDAD · HOY', 'TENDENCIA DE 7 DIAS')
       if (!rows) return pfLoading(b, data)
       if (!rows.length) { const msg = 'SIN VENTAS TODAVIA'; text(b, msg, cx(b, msg, 2), 30, 2, C.bLav); return }
       const top = Math.max(1, ...rows.map((r) => r.today)), bar = 150, barW = 150
@@ -1184,7 +1186,7 @@ export const PANELS = [
         text(b, fit(b, shortName(r.name, 24), 1, bar - 20), 13, y + 1, 1, mul(WHITE, a))
         rect(b, bar, y + 2, barW, 5, GRID)
         rect(b, bar, y + 2, Math.max(1, Math.round((barW * r.today * ease((t - i * 0.1) / 1)) / top)), 5, i === 0 ? C.bLG : C.bG)
-        const n = fmt(r.today), d = delta(r.today, r.yesterday)
+        const n = fmt(r.today), d = r.weekBase >= 7 ? delta(r.week, r.weekBase) : { s: '-', ...FLAT }   // 7 días contra las 3 semanas anteriores
         text(b, n, 318 - tw(n, 1), y + 1, 1, mul(WHITE, a))
         pill(b, 324, y, d.s, 1, { bg: mul(d.bg, a), fg: mul(d.fg, a) })
       })

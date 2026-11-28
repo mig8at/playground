@@ -314,8 +314,16 @@ clasificalos». La pantalla funciona como un canal de tele: un programa corre y,
       - **Los montos y La velocidad:** los últimos 7 días con hoy, contra los ~25 días anteriores de la memoria.
       - **Se quedan por día**, porque son el día en vivo y el total alcanza: El marcador, El estanque, La curva del día,
         Hora por hora, El latido, El pronóstico, El mosaico y Las últimas (el total del día se aleja ±14 % de lo normal).
-      - **Pendiente de pasar a 7 días:** las pastillas de La cinta, Suben y bajan, El mapa del día, y evaluar La cascada
-        y Los preaprobados (sus totales del día son de 500 a 700, pero por entidad son chicos).
+      - **También pasaron a 7 días, y se quedan** (ese día: «intentalo; si aporta lo dejamos y si no lo quitamos»):
+        **Suben y bajan** (`metrics.moversWeek`: los últimos 7 días cerrados contra el promedio de las 4 semanas
+        anteriores, de todas las entidades y comercios; el 28-nov, Addi +124 (435 contra 311) y CREDIMOVIL −31), **La
+        cinta** (la pastilla de cada uno es su tendencia de 7 días; el total del día sigue contra lo normal) y **El mapa
+        del día** (las ventas de hoy por ciudad, con la pastilla de 7 días contra las 3 semanas anteriores, que es lo que
+        cubre la memoria: `extra.cities[].week` y `weekBase`). Sin el ritmo cargado, Suben y bajan cae a lo de hoy contra
+        lo normal.
+      - ⚠ Una «ciudad» de los datos se llama «TODAS LAS CIUDADES» (sucursales sin ciudad propia): sale tercera en El mapa.
+      - **Sin evaluar todavía:** La cascada y Los preaprobados (sus totales del día son de 500 a 700, pero la vista por
+        entidad es chica).
     - **Pendiente:** editar listas y tiempos desde el sidebar, y verlo correr un rato en pantalla.
   - **Por ahora, sólo dos programas y los hitos** (Miguel, ese día: «el televisor por ahora sólo va a tener 2 canales, el
     marcador y el estanque; saca el resto, deja sólo los hitos; vamos paso a paso, que ya no sé cómo estamos armando

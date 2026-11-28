@@ -34,6 +34,9 @@ type CityCount struct {
 	Name      string `json:"name"`
 	Today     int    `json:"today"`
 	Yesterday int    `json:"yesterday"` // ayer a esta misma hora
+	// Week y WeekBase: los últimos 7 días cerrados y el promedio de las 3 semanas anteriores (lo que cubre la memoria)
+	Week     int     `json:"week"`
+	WeekBase float64 `json:"weekBase"`
 }
 
 type Active struct {
@@ -60,6 +63,7 @@ func (m *Memory) extraOf(now time.Time) *DayExtra {
 	first := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, m.zone)
 	out := &DayExtra{MonthDays: make([]int, now.Day())}
 	cityT, cityY := map[string]int{}, map[string]int{}
+	cityW, cityB := map[string]int{}, map[string]float64{}
 	lT, mT, lY, mY := map[int64]bool{}, map[int64]bool{}, map[int64]bool{}, map[int64]bool{}
 	for _, r := range m.requests {
 		if r.DisbursedAt == nil {
@@ -70,6 +74,13 @@ func (m *Memory) extraOf(now time.Time) *DayExtra {
 			out.MonthDays[d.In(m.zone).Day()-1]++
 		}
 		city := m.cities[r.BranchID]
+		if city != "" && d.Before(today) {
+			if k := int(today.Sub(startOfDay(d.In(m.zone))).Hours()/24 + 0.5); k >= 1 && k <= 7 {
+				cityW[city]++
+			} else if k >= 8 && k <= 28 {
+				cityB[city] += 1.0 / 3
+			}
+		}
 		if !d.Before(today) && !d.After(now) {
 			if out.Biggest == nil || r.Amount > out.Biggest.Amount {
 				out.Biggest = &BigSale{Amount: r.Amount, Merchant: m.alliedName(r.AlliedID), Lender: m.lenderName(r.LenderID), At: d}
@@ -96,7 +107,7 @@ func (m *Memory) extraOf(now time.Time) *DayExtra {
 		}
 	}
 	for name, n := range cityT {
-		out.Cities = append(out.Cities, CityCount{Name: name, Today: n, Yesterday: cityY[name]})
+		out.Cities = append(out.Cities, CityCount{Name: name, Today: n, Yesterday: cityY[name], Week: cityW[name], WeekBase: cityB[name]})
 	}
 	sort.Slice(out.Cities, func(i, j int) bool {
 		if out.Cities[i].Today != out.Cities[j].Today {
