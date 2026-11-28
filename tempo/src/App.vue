@@ -9,7 +9,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch 
 import Pond from './Pond.vue'
 import PaperView from './PaperView.vue'
 import LedBoard from './LedBoard.vue'
-import { PANELS, SPANS, buildMix, isMoment, MOMENT_GROUPS, momentPreview, PRIORITY_LABEL, MOMENT_SECONDS, momentPriority, momentSeconds } from './led/panels.js'
+import { PANELS, SPANS, buildMix, isMoment, MOMENT_GROUPS, momentPreview, RETIRED_MOMENTS, PRIORITY_LABEL, MOMENT_SECONDS, momentPriority, momentSeconds } from './led/panels.js'
 import { vResize, readSize, saveSize, fitRegions, cssSize, bindThemeToggle, confirmDialog, toast } from './workbench.js'
 
 const data = ref(null)
@@ -29,7 +29,7 @@ const mixes = ref([])
 // las ranitas con los momentos también»). Los momentos son UNA lista, la misma para todos los fondos: la de la mezcla
 // guardada (la primera, «Todo», en /api/mixes). Cada fondo se abre como `mix-<fondo>` con esos momentos encima.
 const sharedMix = computed(() => mixes.value[0] || null)
-const sharedMoments = computed(() => sharedMix.value?.moments || [])
+const sharedMoments = computed(() => (sharedMix.value?.moments || []).filter((id) => !RETIRED_MOMENTS.has(id)))
 // LOS PROGRAMADOS (Miguel, 2026-11-27: «momentos programados que se muestran cada cierto tiempo, por ejemplo suben y
 // bajan»): un panel que corta el fondo cada tantos minutos. También son una lista para todas las mezclas.
 const sharedScheduled = computed(() => sharedMix.value?.scheduled || [])
@@ -60,7 +60,7 @@ const panel = computed(() => allPanels.value.find((p) => p.id === (panelId.value
 const panelById = (id) => PANELS.find((p) => p.id === id)
 const ready = (p) => p?.draw && !p.external // lo que no sale de la base va a «Pendientes»
 // los fondos que se pueden elegir para una mezcla, y los momentos que se le pueden sumar
-const momentOptions = computed(() => PANELS.filter((p) => ready(p) && isMoment(p)))
+const momentOptions = computed(() => PANELS.filter((p) => ready(p) && isMoment(p) && !RETIRED_MOMENTS.has(p.id)))
 // lo que se puede programar: los paneles que no son momentos (un programado es un panel entero que entra un rato)
 const scheduleOptions = computed(() => PANELS.filter((p) => ready(p) && !isMoment(p) && !sharedScheduled.value.some((s) => s.panel === p.id)))
 // el sidebar derecho: los momentos agrupados por de quién hablan, cada uno con su vista previa
@@ -83,7 +83,7 @@ const panelTiers = computed(() => {
     : { id: s.id, title: s.title, desc: s.desc, panels: s.ids.map((id) => byId[id]).filter(fondo) }))
   const loose = PANELS.filter((p) => fondo(p) && !placed.has(p.id))
   if (loose.length) groups.push({ id: 'loose', title: 'Sin tramo', desc: 'Paneles que todavía no están en ningún tramo (SPANS, en led/panels.js).', panels: loose })
-  groups.push({ id: 'moments', section: 'Momentos', sectionDesc: 'Lo que aparece un rato cuando pasa algo y se va. Suelto, cada uno muestra el último; los que van encima de las mezclas se marcan en el sidebar derecho.', title: 'Cuando pasa algo', desc: 'Suelto, cada uno muestra el último.', panels: PANELS.filter((p) => ready(p) && isMoment(p)) })
+  groups.push({ id: 'moments', section: 'Momentos', sectionDesc: 'Lo que aparece un rato cuando pasa algo y se va. Suelto, cada uno muestra el último; los que van encima de las mezclas se marcan en el sidebar derecho.', title: 'Cuando pasa algo', desc: 'Suelto, cada uno muestra el último.', panels: momentOptions.value })
   // al final, lo pendiente (Miguel, 2026-11-27): lo que no sale de la base de datos (la meta cargada a mano, el clima, las
   // celebraciones, las tiendas de apps), lo que leía de otra herramienta (Sentinel) y lo que todavía no tiene fuente
   groups.push({ id: 'pending', section: 'Pendientes', title: 'Sin fuente en la base', desc: 'Lo que no sale de la base de datos o todavía no tiene fuente: cada uno dice qué le falta.', panels: PANELS.filter((p) => !ready(p)) })
@@ -223,26 +223,17 @@ let weeksWait = 0
 // LAS MARCAS (Miguel, 2026-11-27: «unas líneas o topes cuando sucede la primera venta de un comercio o la primera venta
 // desde la app»): una rayita por hito, como los capítulos de un video; al tocarla, la barra salta a ese momento. Cada
 // clase se puede apagar en la leyenda (se recuerda por navegador).
+// sólo los hitos (Miguel, 2026-11-28: «quita los que realmente no sean hitos»; el criterio, en tempo/server/levels.go)
 const MARK_KINDS = [
-  { id: 'first_merchant', label: 'Primera venta de un comercio' },
-  { id: 'first_lender', label: 'Primera venta de una entidad' },
-  { id: 'first_app', label: 'Primera compra en la app' },
-  { id: 'first_ecommerce', label: 'Primera venta por e-commerce' },
-  { id: 'record', label: 'Récord de ventas en un día' },
   { id: 'milestone', label: 'Tope del total de ventas' },
-  { id: 'merchant_milestone', label: 'Tope de un comercio' },
-  { id: 'lender_milestone', label: 'Tope de una entidad' },
-  { id: 'merchant_month_record', label: 'Mes récord de un comercio' },
-  { id: 'alliance', label: 'Nueva alianza' },
-  { id: 'app_milestone', label: 'Tope de la app' },
-  { id: 'paid_milestone', label: 'Tope de créditos pagados' },
-  { id: 'request_milestone', label: 'Tope de solicitudes del mes' },
-  { id: 'month_record', label: 'Récord de solicitudes en un mes' },
+  { id: 'daily_level', label: 'Nuevo nivel de ventas al día' },
+  { id: 'record', label: 'Récord de ventas en un día' },
   { id: 'month_sales_record', label: 'Récord de ventas en un mes' },
-  { id: 'first_city', label: 'Primera venta en una ciudad' },
-  { id: 'sales_month_milestone', label: 'Tope de ventas del mes' },
-  { id: 'amount_month_milestone', label: 'Tope de monto vendido del mes' },
-  { id: 'collect_milestone', label: 'Tope de recaudo del mes' },
+  { id: 'month_record', label: 'Récord de solicitudes en un mes' },
+  { id: 'app_milestone', label: 'Tope de la app' },
+  { id: 'merchant_milestone', label: 'Tope de un comercio (1.000+)' },
+  { id: 'lender_milestone', label: 'Tope de una entidad (1.000+)' },
+  { id: 'merchant_month_record', label: 'Mes récord de un comercio grande' },
 ]
 const markers = ref([])
 const hiddenKinds = ref((() => { try { return JSON.parse(localStorage.getItem('tempo.tl-marks-off') || '[]') } catch { return [] } })())

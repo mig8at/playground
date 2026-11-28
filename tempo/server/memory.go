@@ -179,6 +179,8 @@ type Board struct {
 	TotalApp              int             `json:"totalApp,omitempty"`
 	// Records: los récords de ventas en un día, con el momento en que se rompió cada uno (records.go)
 	Records []DayRecord `json:"-"`
+	// DailyLevels: cada vez que el promedio de 7 días pasó un nivel nuevo de ventas al día (levels.go)
+	DailyLevels []DailyLevel `json:"-"`
 	// Lo del grupo 2 de paneles (attention.go): lo que pide mirar, la carrera del año y la vida de un comercio o entidad.
 	Attention *Attention `json:"attention,omitempty"`
 	Race      *Race      `json:"race,omitempty"`

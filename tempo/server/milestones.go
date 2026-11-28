@@ -129,13 +129,18 @@ func loadMilestones(a *app, now time.Time) (int, error) {
 	if err != nil {
 		return n + len(salesM) + len(amountM) + len(lms) + len(mmr), err
 	}
+	levels, err := loadDailyLevels(a)
+	if err != nil {
+		return n + len(salesM) + len(amountM) + len(lms) + len(mmr) + len(alls), err
+	}
 	a.mem.setBoard(func(b *Board) {
+		b.DailyLevels = levels
 		b.LenderMilestones, b.MerchantMonthRecords, b.Alliances = lms, mmr, alls
 		b.CityFirsts, b.CollectMilestones, b.SalesMonthMilestones, b.AmountMonthMilestones = cities, collects, salesM, amountM
 		b.Milestones, b.TotalSales, b.MerchantMilestones, b.AppMilestones, b.TotalApp = ms, total, mms, ams, appTotal
 		b.Records, b.PaidMilestones, b.RequestMilestones, b.MonthRecords, b.MonthSalesRecords = recs, paid, reqs, mrecs, srecs
 	})
-	return n + len(salesM) + len(amountM) + len(lms) + len(mmr) + len(alls), nil
+	return n + len(salesM) + len(amountM) + len(lms) + len(mmr) + len(alls) + len(levels), nil
 }
 
 // hitosAt: los hitos que cortan la pantalla, hasta `at`: las primeras ventas por e-commerce de cada comercio y los
@@ -172,6 +177,11 @@ func allHitos(b Board, at time.Time) []Event {
 	for _, m := range b.Milestones {
 		if !m.At.After(at) {
 			out = append(out, Event{Type: "milestone", At: m.At, Count: m.N, Text: "Llegamos a " + thousands(m.N) + " ventas", Replay: true})
+		}
+	}
+	for _, l := range b.DailyLevels {
+		if !l.At.After(at) {
+			out = append(out, Event{Type: "daily_level", At: l.At, Count: l.Level, Text: dailyLevelText(l), Replay: true})
 		}
 	}
 	for _, r := range b.Records {
@@ -237,7 +247,7 @@ func allHitos(b Board, at time.Time) []Event {
 		}
 	}
 	for _, r := range b.MerchantMonthRecords {
-		if !r.At.After(at) {
+		if !r.At.After(at) && r.Prev >= hitoMinMonthPrev {
 			out = append(out, Event{Type: "merchant_month_record", At: r.At, Merchant: r.Name, Count: r.N,
 				Text: monthsES[r.Month.Month()-1] + " · " + merchantRecordText(r), Replay: true})
 		}
@@ -248,7 +258,14 @@ func allHitos(b Board, at time.Time) []Event {
 				Text: "primera venta de " + x.Lender + " en " + x.Merchant, Replay: true})
 		}
 	}
-	return out
+	// sólo lo que es un hito (levels.go)
+	kept := out[:0]
+	for _, e := range out {
+		if isHito(e.Type, e.Count) {
+			kept = append(kept, e)
+		}
+	}
+	return kept
 }
 
 // LOS TOPES DE CADA COMERCIO (Miguel, 2026-11-27: «topes por comercios»): cuando un comercio llega a 100, 500, 1.000,

@@ -20,7 +20,7 @@ export const TIERS = [
 // «Sin fuente». Un panel nuevo se suma a la lista de su tramo; si no está en ninguna, cae en «Sin tramo».
 export const SPANS = [
   { id: 'live', title: 'En vivo', desc: 'Lo que pasa ahora: las solicitudes que entran, las ventas que corren, las alertas y los «primeros».',
-    ids: ['funnel', 'today-sales', 'ticker', 'milestones', 'merchant-milestones', 'lender-milestones', 'merchant-month-record', 'alliance', 'app-milestones', 'paid-milestones', 'day-record', 'alert', 'first-disb-lender', 'first-disb-merchant', 'first-ecommerce', 'first-app', 'idle', 'brand', 'go-live'] },
+    ids: ['funnel', 'today-sales', 'ticker', 'milestones', 'merchant-milestones', 'lender-milestones', 'merchant-month-record', 'alliance', 'app-milestones', 'paid-milestones', 'daily-level', 'day-record', 'alert', 'first-disb-lender', 'first-disb-merchant', 'first-ecommerce', 'first-app', 'idle', 'brand', 'go-live'] },
   { id: 'day', title: 'Por días', desc: 'Lo de hoy contra ayer a esta hora, y la cartera de hoy.',
     ids: ['today', 'intraday', 'index', 'market', 'movers', 'biggest-sale', 'avg-ticket', 'top-cities', 'active-today', 'servicing-night', 'due-today', 'arrears-bands', 'uptime'] },
   { id: 'week', title: 'Por semanas', desc: 'Los últimos 7 días.', ids: ['slowing-merchants', 'vouchers-missing'] },
@@ -524,6 +524,16 @@ export const PANELS = [
       text(b, s, cx(b, s, 2), 22, 2, WHITE)
       const f = `FALTAN ${fmt(100 - total)} PARA LAS 100`
       if (total < 100) text(b, f, cx(b, f, 1), 46, 1, mul(C.bLav, ease((t - 0.8) / 0.5)))
+    },
+  },
+  {
+    id: 'daily-level', label: 'Nuevo nivel de ventas al día', tier: 1,
+    desc: 'El último nivel nuevo de ventas diarias: cuando el promedio de los últimos 7 días pasó por primera vez 100, 150, 200, 300, 500… ventas al día, en el momento de la venta que lo hizo pasar, con el nivel anterior y cuándo fue.',
+    draw(b, t, data) {
+      if (!data?.hitos) return pfLoading(b, data)
+      const e = data.hitos.find((x) => x.type === 'daily_level')
+      if (!e) { head(b, 'NUEVO NIVEL DE VENTAS AL DIA', C.hNeg, null, C.gray, t); const msg = 'TODAVIA NINGUNO'; text(b, msg, cx(b, msg, 2), 28, 2, C.bLav); return }
+      levelCheer(b, t, data, e)
     },
   },
   {
@@ -1378,6 +1388,7 @@ const KIND_COLOR = {
   lenderTop: [70, 200, 240],  // tope de una entidad: celeste
   merchantRecord: [255, 120, 50], // mes récord de un comercio: naranja fuego
   alliance: [120, 220, 255],  // nueva alianza: celeste claro
+  level: [110, 235, 120],     // nivel nuevo de ventas al día: verde
 }
 
 // UNA TARJETA DE MOMENTO: un marco del color de la clase que se enciende desde el centro, el rótulo en una pastilla de
@@ -1445,6 +1456,11 @@ function topParty(b, t, data, e, o) {
 
 // EL RÉCORD DE VENTAS EN UN DÍA (Miguel, 2026-11-27): la fiesta en rojo, en el momento en que se rompió, con el récord que
 // superó.
+// EL NIVEL NUEVO DE VENTAS AL DÍA (Miguel, 2026-11-28: «como que pasó de vender aprox 100 al día a 500 al día»): la
+// fiesta en verde con el nivel, «ventas al día», y el nivel anterior con su mes.
+function levelCheer(b, t, data, e) {
+  topParty(b, t, data, e, { accent: KIND_COLOR.level, bursts: 9, kicker: isPast(data) ? 'ESE DIA SUBIMOS DE NIVEL · PROMEDIO DE 7 DIAS' : 'SUBIMOS DE NIVEL! · PROMEDIO DE 7 DIAS', unit: 'VENTAS AL DIA', who: (e.text || '').toUpperCase() })
+}
 function recordCheer(b, t, data, e) {
   topParty(b, t, data, e, { accent: KIND_COLOR.record, bursts: 8, kicker: isPast(data) ? 'ESE DIA FUE RECORD · EL DIA CON MAS VENTAS HASTA ENTONCES' : 'NUEVO RECORD · EL DIA CON MAS VENTAS DESDE EL ORIGEN', unit: 'VENTAS EN EL DIA', who: (e.text || '').toUpperCase() })
 }
@@ -1582,18 +1598,22 @@ const MOMENT_DEFS = {
   'collect-milestones': { type: 'collect_milestone', seconds: 15, cut: (b, t, data, e) => collectCheer(b, t, data, e) },
   'paid-milestones': { type: 'paid_milestone', seconds: 15, cut: (b, t, data, e) => paidCheer(b, t, data, e) },
   'day-record': { type: 'record', seconds: 15, cut: (b, t, data, e) => recordCheer(b, t, data, e) },
+  'daily-level': { type: 'daily_level', seconds: 15, cut: (b, t, data, e) => levelCheer(b, t, data, e) },
 }
 for (const p of PANELS) if (MOMENT_DEFS[p.id]) p.moment = MOMENT_DEFS[p.id]
 // LOS MOMENTOS, POR DE QUIÉN HABLAN (Miguel, 2026-11-27: «agrupalos por entidades, comercios, e-commerce…»)
+// LOS MOMENTOS QUE NO SON HITOS (Miguel, 2026-11-28: «que lo que se muestre sea realmente algo que celebrar; quita los
+// que no sean hitos»). Lo del día a día —primeras ventas de comercio, entidad, ciudad, app y e-commerce, las alianzas y
+// los topes de cada mes, que vuelven todos los meses— salió del sidebar, de las mezclas y de la línea de tiempo (el
+// servidor ya no los manda como hitos: tempo/server/levels.go). Los paneles siguen en el código por si vuelven.
+export const RETIRED_MOMENTS = new Set(['first-disb-merchant', 'first-disb-lender', 'alliance', 'first-city', 'first-app', 'first-ecommerce',
+  'team', 'sales-month-milestones', 'amount-month-milestones', 'paid-milestones', 'collect-milestones'])
 export const MOMENT_GROUPS = [
-  { id: 'lenders', title: 'Entidades', ids: ['first-disb-lender', 'lender-milestones', 'alliance'] },
-  { id: 'merchants', title: 'Comercios', ids: ['first-disb-merchant', 'merchant-milestones', 'merchant-month-record'] },
-  { id: 'ecommerce', title: 'E-commerce', ids: ['first-ecommerce'] },
-  { id: 'app', title: 'App', ids: ['first-app', 'app-milestones'] },
-  { id: 'requests', title: 'Solicitudes', ids: ['team', 'record'] },
-  { id: 'all', title: 'Todas las ventas', ids: ['sales-month-milestones', 'amount-month-milestones', 'milestones', 'day-record', 'month-sales-record'] },
-  { id: 'cities', title: 'Ciudades', ids: ['first-city'] },
-  { id: 'portfolio', title: 'Cartera', ids: ['paid-milestones', 'collect-milestones'] },
+  { id: 'all', title: 'Todas las ventas', ids: ['milestones', 'daily-level', 'day-record', 'month-sales-record'] },
+  { id: 'requests', title: 'Solicitudes', ids: ['record'] },
+  { id: 'app', title: 'App', ids: ['app-milestones'] },
+  { id: 'lenders', title: 'Entidades (desde 1.000 ventas)', ids: ['lender-milestones'] },
+  { id: 'merchants', title: 'Comercios (los grandes)', ids: ['merchant-milestones', 'merchant-month-record'] },
 ]
 // los datos de ejemplo de cada plantilla: nombres genéricos, no un hito que pasó
 const MOMENT_SAMPLE = {
@@ -1602,6 +1622,7 @@ const MOMENT_SAMPLE = {
   milestone: { count: 1000 }, merchant_milestone: { merchant: 'Comercio', count: 1000 }, lender_milestone: { lender: 'Entidad', count: 1000 },
   merchant_month_record: { merchant: 'Comercio', count: 101, text: 'noviembre · supera las 100 de oct 2026' }, alliance: { merchant: 'Comercio', lender: 'Entidad' }, app_milestone: { count: 100 },
   record: { count: 1000, text: 'supera las 999 del día anterior' },
+  daily_level: { count: 500, text: 'antes 400 al día · oct 2025' },
   paid_milestone: { count: 100, text: 'noviembre' },
   sales_month_milestone: { count: 1000, text: 'noviembre' }, amount_month_milestone: { count: 10000, text: 'noviembre' },
   first_city: { merchant: 'Ciudad', lender: 'Comercio' }, collect_milestone: { count: 1000, text: 'noviembre' },
@@ -1645,7 +1666,7 @@ export const isMoment = (p) => !!p?.moment
 const MIX_JUMP = 15 * 60e3, MIX_NEAR = 3 * 60e3, MIX_FRESH = 2 * 3600e3
 const evKey = (e) => `${e.type}|${e.at}|${e.lender || ''}|${e.merchant || ''}`
 // el momento de una clase de hito (la marca bajo el mouse), para mostrarlo encima de cualquier panel
-export function momentOf(type) { return PANELS.find((p) => isMoment(p) && p.moment.type === type)?.moment || null }
+export function momentOf(type) { return PANELS.find((p) => isMoment(p) && !RETIRED_MOMENTS.has(p.id) && p.moment.type === type)?.moment || null }
 
 // LA PRIORIDAD DE LOS MOMENTOS (Miguel, 2026-11-28: «si se pisan, que aparezca primero uno y luego el que quedó
 // pendiente, asignándoles tiempos»). Si caen varios a la vez, o llega uno mientras se muestra otro, hacen fila: sale el de
@@ -1655,8 +1676,8 @@ export function momentOf(type) { return PANELS.find((p) => isMoment(p) && p.mome
 export const PRIORITY_LABEL = { 1: 'Alta', 2: 'Media', 3: 'Baja' }
 export const MOMENT_SECONDS = [6, 8, 10, 12, 15, 20, 30]
 const DEFAULT_PRIORITY = {
-  milestones: 1, 'day-record': 1, record: 1, 'month-sales-record': 1, 'first-disb-lender': 1, alliance: 1,
-  'merchant-milestones': 3, team: 3, 'first-city': 3,
+  milestones: 1, 'daily-level': 1, 'day-record': 1, record: 1, 'month-sales-record': 1,
+  'merchant-milestones': 3, 'merchant-month-record': 3,
 }
 export const momentPriority = (def, id) => def?.priority?.[id] ?? DEFAULT_PRIORITY[id] ?? 2
 export const momentSeconds = (def, id) => def?.seconds?.[id] ?? MOMENT_DEFS[id]?.seconds ?? 12
@@ -1667,7 +1688,7 @@ export function buildMix(def) {
   // los PROGRAMADOS: un panel que corta el fondo cada tantos minutos, en horas fijas del reloj del tablero (así también
   // salen al reproducir la línea de tiempo). Un hito gana sobre un programado, y un programado no frena el play.
   const sched = (def.scheduled || []).filter((s) => !s.off).map((s) => ({ ...s, p: byId(s.panel) })).filter((s) => s.p?.draw && !isMoment(s.p) && !s.p.mix)
-  const cuts = (def.moments || []).map(byId).filter(isMoment)
+  const cuts = (def.moments || []).filter((id) => !RETIRED_MOMENTS.has(id)).map(byId).filter(isMoment)
   const base = byId(def.base) || byId('today-sales')
   return {
     id: def.id, label: def.label, tier: 0, mix: true, base: base.id, live: base.live,
@@ -1687,7 +1708,7 @@ export function buildMix(def) {
       // el momento se muestra mientras el puntero siga ahí, sin los 12 s del corte ni la lógica de saltos, y aunque esa
       // clase de momento no esté en esta mezcla. Al salir, vuelve el fondo.
       const pin = data.pin
-      const pinMoment = pin && (cuts.find((c) => c.moment.type === pin.type) || PANELS.find((p) => isMoment(p) && p.moment.type === pin.type))?.moment
+      const pinMoment = pin && (cuts.find((c) => c.moment.type === pin.type)?.moment || momentOf(pin.type))
       if (pinMoment) {
         if (st.pinKey !== evKey(pin)) { st.pinKey = evKey(pin); st.pinStart = real }
         for (const e of evs) st.seen.add(evKey(e))

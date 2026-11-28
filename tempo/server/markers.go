@@ -153,13 +153,19 @@ func (a *app) markersFrom(from time.Time) []Marker {
 		}
 	}
 	for _, r := range b.MerchantMonthRecords {
-		if !r.At.Before(from) {
+		if !r.At.Before(from) && r.Prev >= hitoMinMonthPrev {
 			out = append(out, Marker{At: r.At, Kind: "merchant_month_record", Label: fmt.Sprintf("Mes récord de %s: %s ventas en %s (%s)", r.Name, thousands(r.N), monthsES[r.Month.Month()-1], merchantRecordText(r))})
 		}
 	}
 	for _, x := range b.Alliances {
 		if !x.At.Before(from) {
 			out = append(out, Marker{At: x.At, Kind: "alliance", Label: "Primera venta de " + x.Lender + " en " + x.Merchant})
+		}
+	}
+	// los niveles nuevos de ventas al día (levels.go)
+	for _, l := range b.DailyLevels {
+		if !l.At.Before(from) {
+			out = append(out, Marker{At: l.At, Kind: "daily_level", Label: fmt.Sprintf("Nuevo nivel: %s ventas al día en promedio · %s", thousands(l.Level), dailyLevelText(l))})
 		}
 	}
 	// los récords de ventas en un día, en el momento en que se rompió cada uno (records.go)
@@ -180,6 +186,18 @@ func (a *app) markersFrom(from time.Time) []Marker {
 			}
 		}
 	}
+	// sólo lo que es un hito (levels.go)
+	kept := out[:0]
+	for _, m := range out {
+		n := 0
+		if m.Event != nil {
+			n = m.Event.Count
+		}
+		if isHito(m.Kind, n) {
+			kept = append(kept, m)
+		}
+	}
+	out = kept
 	sort.Slice(out, func(i, j int) bool { return out[i].At.Before(out[j].At) })
 	return out
 }

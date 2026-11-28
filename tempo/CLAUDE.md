@@ -270,6 +270,22 @@ los momentáneos, como los topes cuando se cumple una meta; así podemos cambiar
   abren como mezcla, con los momentos encima; los demás tramos vuelven a ser paneles sueltos. La sección «Mezclas» de
   arriba y su lista «Encima de cada fondo» se quitaron; Momentos lista todos, y cuáles van encima se marca en el
   sidebar derecho. Lo de abajo es el paso anterior:
+- **Sólo hitos** (Miguel, 2026-11-28: «que lo que se muestre sea realmente algo que celebrar, como que pasó de vender
+  aprox 100 al día a 500 al día; valida y quita los que realmente no sean hitos»). Medido en prod ese día: la línea de
+  tiempo marcaba ~18 cosas por semana (1.624 desde el origen) y casi todo era el día a día. Quedan 173, ~1,2 por semana
+  en los últimos 90 días. El criterio vive en `server/levels.go` (`isHito`) y vale para las marcas y para los hitos que
+  cortan las mezclas:
+  - **Quedan:** los topes del total de ventas (cada 25.000), el **nivel nuevo de ventas al día** (abajo), los récords
+    de un día y de un mes (ventas y solicitudes), los topes de la app, los topes de un comercio o una entidad **desde
+    1.000 ventas** y el mes récord de un comercio que ya vendía **300 o más** en su mejor mes.
+  - **Salen** (de la línea de tiempo, las mezclas y los sidebars; los paneles siguen en el código, en
+    `RETIRED_MOMENTS`): primera venta de un comercio, de una entidad, en una ciudad, en la app y por e-commerce; las
+    alianzas nuevas; y los topes de cada mes (solicitudes, ventas, monto, pagados, recaudo), que vuelven todos los meses
+    y ya los cubre el récord del mes.
+  - **El nivel nuevo de ventas al día** (`daily_level`, panel `daily-level`): el promedio de los últimos 7 días pasa por
+    primera vez 10, 25, 50, 100, 150, 200, 300, 400, 500, 750, 1.000… El momento es la venta que lo hizo pasar.
+    Medido: 9 desde el origen; 100 el 28-nov-2024, 150 el 25-ago-2025, 200 el 27-sep-2025, y 300, 400 y 500 entre el
+    29 y el 31-oct-2025. Hoy el promedio va en ~213. Prioridad alta, 15 s.
 - **La fila de los momentos, por prioridad** (Miguel, 2026-11-28: «si se pisan, que aparezca primero uno y luego el que
   quedó pendiente, asignándoles tiempos de mostrar»). Antes un hito nuevo reemplazaba al que se estaba mostrando. Ahora,
   si caen varios a la vez o llega uno mientras se muestra otro, hacen fila: sale el de mayor prioridad (Alta · Media ·
