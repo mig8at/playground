@@ -24,8 +24,8 @@ En qa Finandina funciona de punta a punta, con los ajustes de la reunión del 20
 el total financiado, y la confirmación sale sin detalle. `main` no se audita: Laura u Oscar cargan qa → main.
 Lo único abierto:
 
-- [ ] Mareigua: una cuenta API de Finandina que el proveedor acepte (la de prueba da 400 «Login o contraseña incorrecta»). Depende de: Finandina.
-- [ ] Experian: credenciales REST (OAuth) de prueba; las entregadas son del HC2 SOAP. Y si su código de producto cubre Quanto (si no, Acierta+Quanto sale con la cuenta de Creditop). Depende de: Finandina.
+- [x] Experian: Finandina entregó las credenciales REST (OAuth) y están vinculadas en qa (credencial 15, «Experian - Acierta»: client id y secret, usuario, clave y shortcode). La corrida del 2026-11-28 consultó con ella; en local el UAT de Experian contestó con esa cuenta (score 776, 2026-11-27).
+- [ ] Mareigua: falta la URL del servicio de Finandina; la cuenta (credencial 14) ya está cargada. Mientras tanto, probar en qa que la consulta sale con la cuenta de Finandina y que, al fallar, la cascada sigue. Depende de: Finandina — la URL.
 - [ ] Alta en producción: migraciones, la 149 en riel 4 con su perfil (`shows_confirmation_detail = 0`, días de más en la última cuota), categorías, plantillas del pdf-mapper, catálogo de firma, el formulario adicional con la PEP A sin campos y los convenios. Depende de: Oscar o Laura.
 
 Lo que sigue abajo es el plan por fases de antes de la reunión; lo que quede abierto ahí y no esté en esta lista no
