@@ -35,7 +35,7 @@ export const RETIRED_PROGRAMS = new Set(['brand'])
 // Un programa nuevo se suma a la lista de su grupo; si no está en ninguno, sale en «Sin clase».
 export const GENRES = [
   { id: 'live', kind: 'channel', title: 'Canales', desc: 'Lo que se puede ver todo el día: se mueve cuando entran solicitudes y ventas. Cada uno se abre como canal, con los hitos encima.',
-    ids: ['today-sales', 'funnel', 'intraday', 'ticker', 'market', 'index', 'heartbeat', 'week-heat', 'race-today', 'cascade', 'idle', 'alert', 'go-live'] },
+    ids: ['today-sales', 'funnel', 'intraday', 'ticker', 'market', 'index', 'heartbeat', 'week-heat', 'race-today', 'cascade', 'sky', 'idle', 'alert', 'go-live'] },
   { id: 'ads-day', kind: 'ad', title: 'Del día', desc: 'Una foto de cómo va hoy: quién sube, la venta más grande, el ticket, las ciudades.',
     ids: ['movers', 'biggest-sale', 'avg-ticket', 'top-cities', 'active-today', 'today', 'month-days', 'disbursed', 'goal', 'projection', 'revenue', 'revenue-parts', 'app-downloads'] },
   { id: 'ads-year', kind: 'ad', title: 'Del año y la historia', desc: 'Quién va arriba en el año, cómo crecimos y lo que ya pasó, contado con su fecha.',
@@ -145,6 +145,9 @@ const NEW = { bg: C.bP, fg: [240, 238, 255] }, FLAT = { bg: [40, 40, 54], fg: [1
 const BLACK = [0, 0, 0]
 const shortName = (n, max = 18) => { let s = (n || '').toUpperCase().replace(/\s+/g, ' ').trim(); if (s.length > max) s = s.slice(0, max - 1).trimEnd() + '.'; return s }
 const fit = (b, s, k, room) => { while (tw(s, k) > room && s.length > 3) s = s.slice(0, -2) + '.'; return s }
+
+// el nombre corto de El cielo: sin lo que va después de un guion («Bancolombia - Compra y paga después» → BANCOLOMBIA)
+const skyName = (n) => (n || '').split(' - ')[0].normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim()
 
 // La cabecera de todos: una franja violeta con la marca en verde, el título en blanco y, a la derecha, un dato.
 function strip(b, title, right, rightColor = C.bLav) {
@@ -547,6 +550,43 @@ export const PANELS = [
             px(b, xx, yy, mul(s.c, 1 - f * 0.6))
           }
         }
+      })
+    },
+  },
+  {
+    id: 'sky', label: 'El cielo', tier: 1,
+    desc: 'Las ocho entidades que más venden hoy, como estrellas: más ventas, más grande y más brillante. Cuando entra una venta (con los dos minutos de retraso de El estanque), una estrella fugaz cruza hasta la estrella de esa entidad y la enciende. Cada 20 segundos cambia a los ocho comercios. El nombre va sin lo que sigue a un guion («Bancolombia - Compra y paga después» es BANCOLOMBIA). Detrás, el cielo titila todo el tiempo.',
+    draw(b, t, data) {
+      const turn = Math.floor(t / 20) % 2, kind = turn ? 'merchant' : 'lender', local = t % 20
+      const list = (data?.metrics?.tickers || []).filter((x) => x.kind === kind && x.today > 0).sort((a, z) => z.today - a.today).slice(0, 8)
+      const total = list.reduce((a, x) => a + x.today, 0)
+      // el cielo de fondo: estrellitas fijas que titilan
+      for (let i = 0; i < 90; i++) {
+        const x = Math.floor(hash(i * 3.7) * b.w), y = 11 + Math.floor(hash(i * 9.1) * 52), tw2 = (Math.sin(t * (1 + hash(i) * 2) + i) + 1) / 2
+        px(b, x, y, mul([150, 150, 210], 0.15 + 0.35 * tw2))
+      }
+      strip(b, `EL CIELO · ${turn ? 'COMERCIOS' : 'ENTIDADES'} DE HOY`, `${fmt(total)} VENTAS`)
+      if (!list.length) { text(b, 'TODAVIA SIN ESTRELLAS HOY', cx(b, 'TODAVIA SIN ESTRELLAS HOY', 1), 32, 1, C.gray); return }
+      const now = nowOf(data) - DELAY, max = list[0].today, slot = b.w / list.length
+      const recent = (data?.events || []).filter((e) => e.type === 'sale' && at(e) <= now && now - at(e) < 20e3)
+      list.forEach((s, i) => {
+        // dos alturas que se alternan, así los nombres no se pisan
+        const x = Math.round(slot * i + slot / 2), y = i % 2 ? 22 : 31
+        const r = 1 + Math.round(4 * Math.sqrt(s.today / max) * ease(local / 1.2))
+        const hit = recent.find((e) => (kind === 'lender' ? e.lender : e.merchant) === s.name)
+        const flash = hit ? Math.max(0, 1 - (now - at(hit)) / 20e3) : 0
+        const c = mix(i === 0 ? C.yellow : [200, 210, 255], WHITE, flash)
+        // la estrella: una cruz con brillo, más grande cuanto más vende
+        for (let k = -r - 1 - Math.round(flash * 3); k <= r + 1 + Math.round(flash * 3); k++) { px(b, x + k, y, mul(c, 1 - Math.abs(k) / (r + 3 + flash * 3))); px(b, x, y + k, mul(c, 1 - Math.abs(k) / (r + 3 + flash * 3))) }
+        rect(b, x - (r >> 1), y - (r >> 1), r, r, c)
+        // la estrella fugaz de la venta que acaba de entrar
+        if (flash > 0.75) {
+          const f = (1 - flash) / 0.25, sx = x - 60 + Math.round(60 * f), sy = 11 + Math.round((y - 11) * f)
+          for (let k = 0; k < 10; k++) px(b, sx - k * 2, sy - k, mul(C.bLG, 1 - k / 10))
+        }
+        const name = fit(b, skyName(s.name), 1, slot - 4), n = fmt(s.today)
+        text(b, name, x - (tw(name, 1) >> 1), y + 6 + (i % 2 ? 0 : 0), 1, i === 0 ? C.yellow : C.bLav)
+        text(b, n, x - (tw(n, 1) >> 1), y + 14, 1, flash ? C.bLG : WHITE)
       })
     },
   },
