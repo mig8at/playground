@@ -102,6 +102,11 @@ legacy. Tempo prueba la idea en local:
   Por ahora la TV lleva sólo El marcador, El estanque y los hitos: sin boletines ni parrilla (paso a paso).
   Después, los demás canales también: ningún canal lleva boletines ni parrilla, y en Canales quedan El marcador y El
   estanque (La cinta pasó a Mercado; Cortina salió del sidebar).
+- **Los programas, por clase** (2026-11-28): el sidebar va de lo que puede estar todo el día a lo que se mira aparte:
+  TV, Canales (El marcador, El estanque, La curva del día, La cinta, La pizarra, Índice), Propagandas (del día, del año
+  y la historia, buenas noticias de la cartera), Hitos, Para mirar aparte (avisos internos, operación, cartera y mora) y
+  Pendientes. La TV sigue con El marcador y El estanque: lo siguiente es ver cómo se encadenan los canales y las
+  propagandas.
 - **Las montañitas de la barra, precargadas** (2026-11-28): toda la historia hora por hora en disco
   (`tempo/.data/activity-hourly.json`) y una sola vez a la interfaz. El scroll redibuja en 32 ms sin consultar nada
   (antes, ~1,3 s por semana nueva).

@@ -25,21 +25,29 @@ export const TIERS = [
 // LOS PROGRAMAS RETIRADOS (Miguel, 2026-11-28: «saca Cortina también»): siguen en el código pero no salen en el sidebar.
 export const RETIRED_PROGRAMS = new Set(['brand'])
 
+// LOS PROGRAMAS, POR CLASE (Miguel, 2026-11-28: «ordenemos de lo que podría ir durante mucho tiempo, los canales, a las
+// propagandas; dejame en canales lo que uno podría ver todo el día»). Cuatro clases, en este orden en el sidebar:
+//   - canal (`channel`): se puede ver todo el día porque se mueve cuando entran solicitudes y ventas; es lo que va a la TV;
+//   - propaganda (`ad`): dice una cosa en 10–20 s y cambia despacio (de un día a otro, o de un mes a otro);
+//   - los hitos (MILESTONE_GROUPS), que cortan cuando pasa algo grande;
+//   - para mirar aparte (`aside`): avisos internos y operación, para quien tiene que actuar; no van a la pantalla de la
+//     oficina.
+// Un programa nuevo se suma a la lista de su grupo; si no está en ninguno, sale en «Sin clase».
 export const GENRES = [
-  // sólo El marcador y El estanque (Miguel, 2026-11-28: «quita La cinta y Cortina»): La cinta pasó a Mercado y Cortina,
-  // que no pide datos, quedó sin género
-  { id: 'live', title: 'Canales', desc: 'Lo que cambia minuto a minuto: las solicitudes que entran, las ventas que corren.',
-    ids: ['today-sales', 'funnel', 'idle', 'alert', 'go-live'] },
-  { id: 'market', title: 'Mercado', desc: 'El día como la bolsa: la curva, el índice, la pizarra y quién sube o baja contra ayer a esta hora.',
-    ids: ['ticker', 'intraday', 'index', 'market', 'movers', 'today', 'biggest-sale', 'avg-ticket', 'top-cities', 'active-today', 'month-days', 'disbursed', 'goal', 'projection', 'revenue', 'revenue-parts', 'app-downloads'] },
-  { id: 'portfolio', title: 'Cartera', desc: 'La vida de los créditos CreditopX después del desembolso: lo que vence, lo que se paga y la mora.',
-    ids: ['servicing-night', 'due-today', 'arrears-bands', 'paid-off', 'collections-month', 'arrears-by-cut', 'portfolio-close', 'interest-subsidy', 'unapplied-payments'] },
-  { id: 'alerts', title: 'Alertas', desc: 'Lo que pide mirar: comercios que frenan o se durmieron, solicitudes que no terminan en venta.',
-    ids: ['slowing-merchants', 'vouchers-missing', 'idle-merchants', 'idle-lenders', 'low-conversion', 'approved-idle', 'no-rate', 'uptime'] },
-  { id: 'rankings', title: 'Rankings', desc: 'Quién va arriba y cómo crecimos: los tops, la carrera del año y la trayectoria.',
-    ids: ['ranking', 'top-merchants', 'race', 'growth', 'merchant-growth', 'goal-light', 'projects'] },
-  { id: 'stories', title: 'Historias', desc: 'Lo que ya pasó, contado con su fecha: el año en hitos, lo de hace un año y cómo empezó.',
-    ids: ['stories', 'welcome', 'birthday', 'anniversary'] },
+  { id: 'live', kind: 'channel', title: 'Canales', desc: 'Lo que se puede ver todo el día: se mueve cuando entran solicitudes y ventas. Cada uno se abre como canal, con los hitos encima.',
+    ids: ['today-sales', 'funnel', 'intraday', 'ticker', 'market', 'index', 'idle', 'alert', 'go-live'] },
+  { id: 'ads-day', kind: 'ad', title: 'Del día', desc: 'Una foto de cómo va hoy: quién sube, la venta más grande, el ticket, las ciudades.',
+    ids: ['movers', 'biggest-sale', 'avg-ticket', 'top-cities', 'active-today', 'today', 'month-days', 'disbursed', 'goal', 'projection', 'revenue', 'revenue-parts', 'app-downloads'] },
+  { id: 'ads-year', kind: 'ad', title: 'Del año y la historia', desc: 'Quién va arriba en el año, cómo crecimos y lo que ya pasó, contado con su fecha.',
+    ids: ['ranking', 'top-merchants', 'race', 'growth', 'merchant-growth', 'goal-light', 'stories', 'projects', 'welcome', 'birthday', 'anniversary'] },
+  { id: 'ads-portfolio', kind: 'ad', title: 'Buenas noticias de la cartera', desc: 'Lo que se paga: los créditos que llegaron a paz y salvo y la plata que entró en cuotas.',
+    ids: ['paid-off', 'collections-month'] },
+  { id: 'aside-merchants', kind: 'aside', title: 'Comercios y entidades', desc: 'Los que se durmieron, frenan o no convierten, y lo aprobado que no se desembolsó.',
+    ids: ['idle-merchants', 'idle-lenders', 'low-conversion', 'approved-idle', 'slowing-merchants', 'no-rate'] },
+  { id: 'aside-ops', kind: 'aside', title: 'Operación', desc: 'Lo que tiene que funcionar de fondo: los vouchers, los pagos de la pasarela y la causación de cada noche.',
+    ids: ['vouchers-missing', 'unapplied-payments', 'servicing-night', 'uptime'] },
+  { id: 'aside-portfolio', kind: 'aside', title: 'Cartera y mora', desc: 'La cartera CreditopX: lo que vence, la mora por franjas y mes contra mes, el cierre y el subsidio de intereses.',
+    ids: ['arrears-bands', 'arrears-by-cut', 'portfolio-close', 'due-today', 'interest-subsidy'] },
 ]
 
 // LOS EVENTOS, COMO UN STREAM: lo que entra a la memoria cada minuto se reproduce con 2 minutos de retraso, cada uno a

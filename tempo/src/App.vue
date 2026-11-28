@@ -77,26 +77,27 @@ const milestoneGroups = computed(() => {
   if (loose.length) groups.push({ id: 'other', title: 'Otros', milestones: loose })
   return groups.filter((g) => g.milestones.length).map((g) => ({ ...g, milestones: g.milestones.map((p) => ({ p, preview: milestonePreview(p) })) }))
 })
-// EL SIDEBAR IZQUIERDO: los FONDOS, por tramo de tiempo; los MOMENTOS; y al final lo pendiente.
+// EL SIDEBAR IZQUIERDO, DE LO QUE PUEDE IR TODO EL DÍA A LO QUE SE MIRA APARTE (Miguel, 2026-11-28: «ordénalo así»): la TV,
+// los canales, las propagandas, los hitos, lo que se mira aparte y al final lo pendiente. Las clases, en GENRES
+// (led/panels.js); los hitos, en MILESTONE_GROUPS.
+const SECTIONS = {
+  ad: { section: 'Propagandas', sectionDesc: 'Dicen una cosa en 10–20 segundos y cambian despacio: entran un rato y se van.' },
+  aside: { section: 'Para mirar aparte', sectionDesc: 'Avisos internos y operación, para quien tiene que actuar: no van a la pantalla de la oficina.' },
+}
 const panelTiers = computed(() => {
   const byId = Object.fromEntries(PANELS.map((p) => [p.id, p])), placed = new Set(GENRES.flatMap((s) => s.ids))
-  // EL TRAMO «EN VIVO» SON LAS MEZCLAS (Miguel, 2026-11-27: «cuando hablaba de mezclas es lo que tenés en vivo:
-  // cambiale el nombre a En vivo por Mezclas»): sus fondos se abren con los momentos encima (`mix-<fondo>`). Los demás
-  // tramos son paneles sueltos.
   const isProgram = (p) => ready(p) && !isMilestone(p) && !RETIRED_PROGRAMS.has(p.id)
-  const groups = GENRES.map((s) => (s.id === 'live'
-    // «en vez de "en vivo", ponle canales» (Miguel, 2026-11-28): cada programa que se abre como canal
-    ? { id: s.id, channels: true, title: 'Canales', desc: 'Cada programa solo, como canal: cuando pasa algo grande, un hito corta unos segundos y vuelve.', panels: s.ids.map((id) => byId[id]).filter(isProgram) }
-    : { id: s.id, ...(s.id === 'market' ? { section: 'Programas', sectionDesc: 'Lo que se ve mientras no pasa nada, por género. Cualquiera puede ir en la parrilla de un canal.' } : {}), title: s.title, desc: s.desc, panels: s.ids.map((id) => byId[id]).filter(isProgram) }))
+  const ofKind = (kind) => GENRES.filter((g) => g.kind === kind).map((g, i) => ({ id: g.id, channels: kind === 'channel', ...(i === 0 ? SECTIONS[kind] || {} : {}), title: g.title, desc: g.desc, panels: g.ids.map((id) => byId[id]).filter(isProgram) }))
   // LA TV, ARRIBA DE TODO (Miguel, 2026-11-28: «la TV debe ir fuera de canales, al inicio: la que va a contener todo lo
   // que hay de ahí para abajo; quiero empezar poco a poco»): hoy turna dos programas, pero es lo que sale en la pantalla
-  groups.unshift({ id: 'tv', channels: true, title: 'TV', desc: 'Lo que sale en la pantalla: sus programas se turnan por reloj, con los hitos y los boletines encima. Se arma en el sidebar derecho.', panels: [TV_ENTRY] })
-  const loose = PANELS.filter((p) => isProgram(p) && !placed.has(p.id))
-  if (loose.length) groups.push({ id: 'loose', title: 'Sin género', desc: 'Programas que todavía no están en ningún género (GENRES, en led/panels.js).', panels: loose })
+  const groups = [{ id: 'tv', channels: true, title: 'TV', desc: 'Lo que sale en la pantalla: sus programas se turnan por reloj, con los hitos encima. Se arma en el sidebar derecho.', panels: [TV_ENTRY] }, ...ofKind('channel'), ...ofKind('ad')]
   MILESTONE_GROUPS.forEach((g, i) => groups.push({ id: `milestones-${g.id}`, ...(i === 0 ? { section: 'Hitos', sectionDesc: 'Lo que corta cualquier programa cuando pasa algo grande, y se va. Suelto, cada uno muestra el último; los que van en el canal se marcan en el sidebar derecho.' } : {}),
     title: g.title, desc: g.desc, panels: g.ids.map((id) => milestoneOptions.value.find((p) => p.id === id)).filter(Boolean) }))
   const unplaced = milestoneOptions.value.filter((p) => !MILESTONE_GROUPS.some((g) => g.ids.includes(p.id)))
   if (unplaced.length) groups.push({ id: 'milestones-other', title: 'Sin familia', desc: 'Hitos que todavía no están en ninguna familia (MILESTONE_GROUPS).', panels: unplaced })
+  groups.push(...ofKind('aside'))
+  const loose = PANELS.filter((p) => isProgram(p) && !placed.has(p.id))
+  if (loose.length) groups.push({ id: 'loose', title: 'Sin clase', desc: 'Programas que todavía no están en ninguna clase (GENRES, en led/panels.js).', panels: loose })
   // al final, lo pendiente (Miguel, 2026-11-27): lo que no sale de la base de datos (la meta cargada a mano, el clima, las
   // celebraciones, las tiendas de apps), lo que leía de otra herramienta (Sentinel) y lo que todavía no tiene fuente
   groups.push({ id: 'pending', section: 'Pendientes', title: 'Sin fuente en la base', desc: 'Lo que no sale de la base de datos o todavía no tiene fuente: cada uno dice qué le falta.', panels: PANELS.filter((p) => !ready(p)) })

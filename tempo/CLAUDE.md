@@ -228,12 +228,24 @@ clasificalos». La pantalla funciona como un canal de tele: un programa corre y,
   - Con la semana entera en la barra, 1 px son ~11 min: dos programas de 30 min se ven como rayitas que alternan.
   - Comprobado: a las 10:10 del jueves 26 sale El marcador (18 ventas) y a las 10:40 El estanque (22); a las 10:30 cambia
     con el zapping.
-- **Los programas van por GÉNERO** (`GENRES` en `src/led/panels.js`), no por tramo de tiempo: **En vivo** (los que se
-  abren como canal: El marcador, El estanque, La cinta, Cortina) · **Mercado** (La curva del día, Índice CreditOp, La
-  pizarra, Suben y bajan, El cierre del día, La venta del día, Ticket promedio, El mapa del día, En la cancha, El mes
-  día por día) · **Cartera** · **Alertas** (Comercios que frenan, Comercios y entidades dormidos…) · **Rankings**
-  (Ranking de entidades y de comercios, La carrera del año, Crecimiento mes a mes, Trayectoria, El trimestre) ·
-  **Historias**. Un programa nuevo se suma a la lista de su género.
+- **Los programas van por CLASE** (Miguel, 2026-11-28: «ordenemos de lo que podría ir durante mucho tiempo, los canales,
+  a las propagandas; en canales, lo que uno podría ver todo el día, así sea animándolo»; `GENRES` en `src/led/panels.js`,
+  cada grupo con su `kind`). El sidebar izquierdo va, de arriba abajo:
+  - **TV**;
+  - **Canales** (`channel`, se pueden ver todo el día porque se mueven cuando entran solicitudes y ventas; es lo que va
+    a la TV): El marcador, El estanque, La curva del día, La cinta, La pizarra, Índice CreditOp. Cada uno se abre como
+    canal, con los hitos encima;
+  - **Propagandas** (`ad`, dicen una cosa en 10–20 s y cambian despacio): *Del día* (Suben y bajan, La venta del día,
+    Ticket promedio, El mapa del día, En la cancha, El cierre del día, El mes día por día), *Del año y la historia*
+    (los rankings, La carrera del año, Crecimiento mes a mes, Trayectoria, El trimestre, Historias) y *Buenas noticias de
+    la cartera* (Créditos pagados, Recaudo del mes);
+  - **Hitos** (por familia, abajo);
+  - **Para mirar aparte** (`aside`, avisos internos y operación, para quien tiene que actuar; no van a la pantalla de la
+    oficina): *Comercios y entidades* (dormidos, que frenan, sin venta, aprobadas sin desembolsar), *Operación*
+    (vouchers, pagos sin aplicar, la noche de cartera) y *Cartera y mora*;
+  - **Pendientes**.
+  El Cierre del día quedó como propaganda porque repite lo de El marcador y El estanque. Un programa nuevo se suma a la
+  lista de su grupo; si no está en ninguno, sale en «Sin clase».
 - **Los hitos van por FAMILIA** (`MILESTONE_GROUPS`), con la regla para nombrar uno nuevo: un **Tope** es una cifra
   redonda de toda la historia (de ventas, clientes, plata colocada, comercios, ciudades, la app, un comercio, una
   entidad); un **Récord** supera al mejor de antes (del día, del mes en ventas, en plata y en solicitudes, de un
