@@ -181,6 +181,8 @@ type Board struct {
 	Records []DayRecord `json:"-"`
 	// DailyLevels: cada vez que el promedio de 7 días pasó un nivel nuevo de ventas al día (levels.go)
 	DailyLevels []DailyLevel `json:"-"`
+	// Reaches: los hitos de alcance (clientes, plata colocada, mes récord en plata, comercios, ciudades…; reach.go)
+	Reaches []Reach `json:"-"`
 	// Lo del grupo 2 de paneles (attention.go): lo que pide mirar, la carrera del año y la vida de un comercio o entidad.
 	Attention *Attention `json:"attention,omitempty"`
 	Race      *Race      `json:"race,omitempty"`

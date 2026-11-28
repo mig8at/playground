@@ -133,14 +133,18 @@ func loadMilestones(a *app, now time.Time) (int, error) {
 	if err != nil {
 		return n + len(salesM) + len(amountM) + len(lms) + len(mmr) + len(alls), err
 	}
+	reaches, err := loadReaches(a)
+	if err != nil {
+		return n + len(salesM) + len(amountM) + len(lms) + len(mmr) + len(alls) + len(levels), err
+	}
 	a.mem.setBoard(func(b *Board) {
-		b.DailyLevels = levels
+		b.DailyLevels, b.Reaches = levels, reaches
 		b.LenderMilestones, b.MerchantMonthRecords, b.Alliances = lms, mmr, alls
 		b.CityFirsts, b.CollectMilestones, b.SalesMonthMilestones, b.AmountMonthMilestones = cities, collects, salesM, amountM
 		b.Milestones, b.TotalSales, b.MerchantMilestones, b.AppMilestones, b.TotalApp = ms, total, mms, ams, appTotal
 		b.Records, b.PaidMilestones, b.RequestMilestones, b.MonthRecords, b.MonthSalesRecords = recs, paid, reqs, mrecs, srecs
 	})
-	return n + len(salesM) + len(amountM) + len(lms) + len(mmr) + len(alls) + len(levels), nil
+	return n + len(salesM) + len(amountM) + len(lms) + len(mmr) + len(alls) + len(levels) + len(reaches), nil
 }
 
 // hitosAt: los hitos que cortan la pantalla, hasta `at`: las primeras ventas por e-commerce de cada comercio y los
@@ -177,6 +181,11 @@ func allHitos(b Board, at time.Time) []Event {
 	for _, m := range b.Milestones {
 		if !m.At.After(at) {
 			out = append(out, Event{Type: "milestone", At: m.At, Count: m.N, Text: "Llegamos a " + thousands(m.N) + " ventas", Replay: true})
+		}
+	}
+	for _, r := range b.Reaches {
+		if !r.At.After(at) {
+			out = append(out, reachEvent(r))
 		}
 	}
 	for _, l := range b.DailyLevels {

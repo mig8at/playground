@@ -1600,6 +1600,44 @@ const MOMENT_DEFS = {
   'day-record': { type: 'record', seconds: 15, cut: (b, t, data, e) => recordCheer(b, t, data, e) },
   'daily-level': { type: 'daily_level', seconds: 15, cut: (b, t, data, e) => levelCheer(b, t, data, e) },
 }
+// LOS HITOS DE ALCANCE (Miguel, 2026-11-28: «sigue buscando más hitos que valga la pena celebrar»): clientes, plata
+// colocada, el mes récord en plata, comercios y ciudades que ya vendieron, y comercios y entidades vendiendo en un mismo
+// mes. Cada uno pasa una vez en la historia (tempo/server/reach.go). La fiesta es la de los topes, con su unidad.
+const REACH = [
+  { id: 'client-milestones', type: 'client_milestone', label: 'Clientes', color: [255, 205, 60], unit: 'CLIENTES', kicker: ['NUEVO TOPE · FELICITACIONES, EQUIPO!', 'ESE DIA LLEGAMOS AL TOPE · CLIENTES'], who: () => 'CON SU PRIMER CREDITO CREDITOP',
+    desc: 'La persona número 1.000, 5.000, 10.000, 25.000 y cada 25.000 en recibir su primer crédito: en el momento de ese desembolso.' },
+  { id: 'amount-milestones', type: 'amount_milestone', label: 'Plata colocada', color: [110, 235, 120], unit: 'MILLONES', kicker: ['NUEVO TOPE · PLATA COLOCADA!', 'ESE DIA LLEGAMOS AL TOPE · PLATA COLOCADA'], who: () => 'DESEMBOLSADOS DESDE EL PRIMER CREDITO',
+    desc: 'El total desembolsado desde el origen pasa $1.000 M, $5.000 M, $10.000 M, $25.000 M y cada $50.000 M: en la venta que lo hizo pasar.' },
+  { id: 'merchant-count', type: 'merchant_count', label: 'Comercios que ya vendieron', color: [255, 150, 60], unit: 'COMERCIOS', kicker: ['FELICITACIONES, EQUIPO! · COMERCIOS', 'ESE DIA LLEGAMOS · COMERCIOS'], who: (e) => `YA VENDIERON · ${shortName(e.merchant || '', 24).toUpperCase()}`,
+    desc: 'El comercio número 10, 25, 50, 100, 150, 200… en hacer su primera venta con CreditOp, con su nombre.' },
+  { id: 'city-count', type: 'city_count', label: 'Ciudades con ventas', color: [255, 150, 210], unit: 'CIUDADES', kicker: ['FELICITACIONES, EQUIPO! · CIUDADES', 'ESE DIA LLEGAMOS · CIUDADES'], who: (e) => `CON VENTAS · ${shortName(e.merchant || '', 24).toUpperCase()}`,
+    desc: 'La ciudad número 10, 25, 50, 75, 100, 150… con una venta, con su nombre.' },
+  { id: 'active-merchants', type: 'active_merchants', label: 'Comercios vendiendo en un mes', color: [255, 120, 50], unit: 'COMERCIOS', kicker: ['PRIMER MES CON TANTOS · FELICITACIONES!', 'ESE MES LLEGAMOS · COMERCIOS VENDIENDO'], who: (e) => `VENDIENDO EN ${(e.text || '').toUpperCase()}`,
+    desc: 'La primera vez que un mes tuvo 10, 25, 50, 75, 100… comercios con al menos una venta.' },
+  { id: 'active-lenders', type: 'active_lenders', label: 'Entidades con ventas en un mes', color: [70, 200, 240], unit: 'ENTIDADES', kicker: ['PRIMER MES CON TANTAS · FELICITACIONES!', 'ESE MES LLEGAMOS · ENTIDADES CON VENTAS'], who: (e) => `CON VENTAS EN ${(e.text || '').toUpperCase()}`,
+    desc: 'La primera vez que un mes tuvo 10, 25, 50, 75, 100… entidades con al menos una venta.' },
+]
+const reachCheer = (r) => (b, t, data, e) => topParty(b, t, data, e, { accent: r.color, bursts: 7, kicker: r.kicker[isPast(data) ? 1 : 0], unit: r.unit, who: r.who(e) })
+for (const r of REACH) {
+  PANELS.push({ id: r.id, label: r.label, tier: 1, desc: r.desc,
+    draw(b, t, data) {
+      if (!data?.hitos) return pfLoading(b, data)
+      const e = data.hitos.find((x) => x.type === r.type)
+      if (!e) { head(b, r.label.toUpperCase(), C.hNeg, null, C.gray, t); const msg = 'TODAVIA NINGUNO'; text(b, msg, cx(b, msg, 2), 28, 2, C.bLav); return }
+      reachCheer(r)(b, t, data, e)
+    } })
+  MOMENT_DEFS[r.id] = { type: r.type, seconds: 15, cut: reachCheer(r) }
+}
+// EL MES RÉCORD EN PLATA: el de los récords de mes, en millones, con el récord que superó
+PANELS.push({ id: 'month-amount-record', label: 'Récord de plata vendida en un mes', tier: 1,
+  desc: 'El mes con más plata vendida de la historia, en el momento de la venta que pasó al mejor mes anterior, con el récord que superó.',
+  draw(b, t, data) {
+    if (!data?.hitos) return pfLoading(b, data)
+    const e = data.hitos.find((x) => x.type === 'amount_month_record')
+    if (!e) { head(b, 'RECORD DE PLATA EN UN MES', C.hNeg, null, C.gray, t); const msg = 'TODAVIA NINGUNO'; text(b, msg, cx(b, msg, 2), 28, 2, C.bLav); return }
+    monthRecordCheer(b, t, data, e, 'MILLONES')
+  } })
+MOMENT_DEFS['month-amount-record'] = { type: 'amount_month_record', seconds: 15, cut: (b, t, data, e) => monthRecordCheer(b, t, data, e, 'MILLONES') }
 for (const p of PANELS) if (MOMENT_DEFS[p.id]) p.moment = MOMENT_DEFS[p.id]
 // LOS MOMENTOS, POR DE QUIÉN HABLAN (Miguel, 2026-11-27: «agrupalos por entidades, comercios, e-commerce…»)
 // LOS MOMENTOS QUE NO SON HITOS (Miguel, 2026-11-28: «que lo que se muestre sea realmente algo que celebrar; quita los
@@ -1610,6 +1648,7 @@ export const RETIRED_MOMENTS = new Set(['first-disb-merchant', 'first-disb-lende
   'team', 'sales-month-milestones', 'amount-month-milestones', 'paid-milestones', 'collect-milestones'])
 export const MOMENT_GROUPS = [
   { id: 'all', title: 'Todas las ventas', ids: ['milestones', 'daily-level', 'day-record', 'month-sales-record'] },
+  { id: 'reach', title: 'Crecimiento', ids: ['client-milestones', 'amount-milestones', 'month-amount-record', 'merchant-count', 'city-count', 'active-merchants', 'active-lenders'] },
   { id: 'requests', title: 'Solicitudes', ids: ['record'] },
   { id: 'app', title: 'App', ids: ['app-milestones'] },
   { id: 'lenders', title: 'Entidades (desde 1.000 ventas)', ids: ['lender-milestones'] },
@@ -1623,6 +1662,8 @@ const MOMENT_SAMPLE = {
   merchant_month_record: { merchant: 'Comercio', count: 101, text: 'noviembre · supera las 100 de oct 2026' }, alliance: { merchant: 'Comercio', lender: 'Entidad' }, app_milestone: { count: 100 },
   record: { count: 1000, text: 'supera las 999 del día anterior' },
   daily_level: { count: 500, text: 'antes 400 al día · oct 2025' },
+  client_milestone: { count: 100000 }, amount_milestone: { count: 300000 }, amount_month_record: { count: 16641, text: 'supera los $15.730 M de sep 2026' },
+  merchant_count: { count: 200, merchant: 'Comercio' }, city_count: { count: 100, merchant: 'Ciudad' }, active_merchants: { count: 75, text: 'noviembre 2026' }, active_lenders: { count: 50, text: 'agosto 2026' },
   paid_milestone: { count: 100, text: 'noviembre' },
   sales_month_milestone: { count: 1000, text: 'noviembre' }, amount_month_milestone: { count: 10000, text: 'noviembre' },
   first_city: { merchant: 'Ciudad', lender: 'Comercio' }, collect_milestone: { count: 1000, text: 'noviembre' },
@@ -1676,7 +1717,7 @@ export function momentOf(type) { return PANELS.find((p) => isMoment(p) && !RETIR
 export const PRIORITY_LABEL = { 1: 'Alta', 2: 'Media', 3: 'Baja' }
 export const MOMENT_SECONDS = [6, 8, 10, 12, 15, 20, 30]
 const DEFAULT_PRIORITY = {
-  milestones: 1, 'daily-level': 1, 'day-record': 1, record: 1, 'month-sales-record': 1,
+  milestones: 1, 'daily-level': 1, 'day-record': 1, record: 1, 'month-sales-record': 1, 'client-milestones': 1, 'amount-milestones': 1, 'month-amount-record': 1,
   'merchant-milestones': 3, 'merchant-month-record': 3,
 }
 export const momentPriority = (def, id) => def?.priority?.[id] ?? DEFAULT_PRIORITY[id] ?? 2

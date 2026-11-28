@@ -162,6 +162,12 @@ func (a *app) markersFrom(from time.Time) []Marker {
 			out = append(out, Marker{At: x.At, Kind: "alliance", Label: "Primera venta de " + x.Lender + " en " + x.Merchant})
 		}
 	}
+	// los hitos de alcance: clientes, plata colocada, mes récord en plata, comercios, ciudades… (reach.go)
+	for _, r := range b.Reaches {
+		if !r.At.Before(from) {
+			out = append(out, Marker{At: r.At, Kind: r.Type, Label: reachLabel(r)})
+		}
+	}
 	// los niveles nuevos de ventas al día (levels.go)
 	for _, l := range b.DailyLevels {
 		if !l.At.Before(from) {

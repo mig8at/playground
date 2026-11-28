@@ -286,6 +286,24 @@ los momentáneos, como los topes cuando se cumple una meta; así podemos cambiar
     primera vez 10, 25, 50, 100, 150, 200, 300, 400, 500, 750, 1.000… El momento es la venta que lo hizo pasar.
     Medido: 9 desde el origen; 100 el 28-nov-2024, 150 el 25-ago-2025, 200 el 27-sep-2025, y 300, 400 y 500 entre el
     29 y el 31-oct-2025. Hoy el promedio va en ~213. Prioridad alta, 15 s.
+- **Más hitos: el crecimiento** (Miguel, 2026-11-28: «sigue buscando más hitos que valga la pena celebrar»). Siete
+  clases nuevas, en `server/reach.go`, con el mismo criterio (pasan una vez en la historia y dicen que CreditOp creció).
+  Medidas en prod ese día; cada una es una consulta de ~3 s por pasada y el momento es la venta que lo hizo pasar:
+  - **Clientes** (`client-milestones`): la persona número 1.000, 5.000, 10.000, 25.000 y cada 25.000 con su primer
+    crédito. 100.000 el 21-ago-2026; hoy ~116.000.
+  - **Plata colocada** (`amount-milestones`): el total desembolsado pasa $1.000 M, $5.000 M, $10.000 M, $25.000 M y
+    cada $50.000 M. $300.000 M el 19-sep-2026; hoy ~$337.700 M.
+  - **Mes récord en plata** (`month-amount-record`): el mes con más plata vendida, desde que el mejor mes pasó
+    $1.000 M. 15; el último, octubre de 2026 ($16.627 M sobre los $15.721 M de septiembre). La tarjeta muestra lo
+    que vendió ese mes.
+  - **Comercios que ya vendieron** (`merchant-count`): el número 10, 25, 50, 100, 150, 200… con su nombre. Van 194: el
+    200 está cerca.
+  - **Ciudades con ventas** (`city-count`): la número 10, 25, 50, 75, 100… 100 el 21-oct-2026 (Montelíbano).
+  - **Comercios vendiendo en un mes** y **entidades con ventas en un mes** (`active-merchants`, `active-lenders`): la
+    primera vez que un mes llega a 10, 25, 50, 75, 100… 50 comercios en diciembre de 2025; 50 entidades en octubre de
+    2026.
+  Suman 48 hitos a la historia: quedan 221, ~1,6 por semana en los últimos 90 días. Clientes, plata colocada y el mes
+  récord en plata van con prioridad alta; los demás, media. Se excluyen los comercios de prueba y `is_test`.
 - **La fila de los momentos, por prioridad** (Miguel, 2026-11-28: «si se pisan, que aparezca primero uno y luego el que
   quedó pendiente, asignándoles tiempos de mostrar»). Antes un hito nuevo reemplazaba al que se estaba mostrando. Ahora,
   si caen varios a la vez o llega uno mientras se muestra otro, hacen fila: sale el de mayor prioridad (Alta · Media ·
