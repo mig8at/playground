@@ -219,6 +219,10 @@ clasificalos». La pantalla funciona como un canal de tele: un programa corre y,
   montañitas, con un color por programa (`--tv-1…5`, de los colores de gráficos del tema) y su leyenda, que marca el que
   está saliendo; el mouse sobre la barra muestra el programa de ese momento. Al pasar de uno a otro con el reloj
   andando, el zapping de 0,7 s. Los hitos y los boletines la cortan igual que a cualquier canal.
+  - **Sin zapping: un fundido** (Miguel, 2026-11-28: «quitar el ruido ese de cambio de canal; simplemente una
+    transición del uno al otro»). Al cambiar de programa, la TV funde el que sale con el que entra en 1,2 s
+    (`TV_FADE_MS`); un salto en la línea de tiempo cambia de una. La última hora corta igual (comprobado en simulación).
+    Los minutos de un programa ahora pueden ser 1, 2, 3, 5, 10, 15, 30 o 60.
   - **Por ahora, sólo dos programas y los hitos** (Miguel, ese día: «el televisor por ahora sólo va a tener 2 canales, el
     marcador y el estanque; saca el resto, deja sólo los hitos; vamos paso a paso, que ya no sé cómo estamos armando
     todo»). La TV no lleva boletines (Suben y bajan) ni parrilla: ni cortan, ni salen en la barra, ni en el sidebar

@@ -4,7 +4,7 @@
 //
 // `draw(b, t, data)`: b es el búfer de 384 × 64, t los segundos desde que entró la escena y data lo que da la API de
 // Tempo (`metrics.values` y lo demás del estado). Todo sale de la memoria: un panel nunca le pregunta a la base.
-import { BILL, C, ICONS, ICON_COLORS, MEDAL, art, attentionHead, bar, confetti, spark, cx, ease, firstOf, fmt, hash, head, hsv, mix, mul, px, rect, rx, sparkles, text, tw, typed, wave } from './engine.js'
+import { BILL, C, ICONS, ICON_COLORS, MEDAL, art, attentionHead, bar, confetti, spark, cx, ease, firstOf, fmt, hash, head, hsv, makeBuf, mix, mul, px, rect, rx, sparkles, text, tw, typed, wave } from './engine.js'
 
 export const TIERS = [
   { id: 1, title: 'Con la memoria de hoy', desc: 'Lo que Tempo ya trae cada minuto: solicitudes, ventas y montos del día.' },
@@ -2353,7 +2353,7 @@ export const milestoneSeconds = (def, id) => def?.seconds?.[id] ?? MILESTONE_DEF
 // la parrilla (que cambia cuando no pasa nada y por eso no se puede dibujar de antemano), la TV turna sus programas en
 // orden, cada uno sus minutos, y la vuelta arranca a la medianoche: a cualquier hora se sabe qué sale, la barra pinta sus
 // franjas y el mouse sobre la barra muestra el programa de ese momento. Un hito o un boletín la cortan igual.
-export const TV_MINUTES = [1, 5, 10, 15, 30, 60]
+export const TV_MINUTES = [1, 2, 3, 5, 10, 15, 30, 60]
 export function tvSlotAt(tv, ms) {
   const cycle = tv.reduce((n, s) => n + s.minutes, 0) * 60e3
   if (!cycle) return null
@@ -2368,7 +2368,7 @@ export function tvSlotAt(tv, ms) {
 }
 export const LINEUP_IDLE = [5, 10, 20, 30, 60]
 export const LINEUP_MIN = [15, 25, 40, 60, 120]
-const ZAP_MS = 700
+const ZAP_MS = 700, TV_FADE_MS = 1200
 function channelZap(b, f, n, label) {
   const seed = Math.floor(f * 14)
   for (let y = 0; y < b.h; y++) {
@@ -2487,8 +2487,22 @@ export function buildChannel(def) {
       // LA TV: el programa que toca a esta hora; al pasar al siguiente (con el reloj andando, no saltando), el zapping
       if (tv.length) {
         const slot = tvSlotAt(tv, now)
-        if (st.tvKey !== slot.key) { if (st.tvKey != null && !jumpedNow) st.zap = real; st.tvKey = slot.key; st.segStart = real }
-        if (real - st.zap < ZAP_MS) { channelZap(b, (real - st.zap) / ZAP_MS, slot.i + 1, tv[slot.i].p.label.replace(/\s*\(.*\)/, '')); return }
+        // SIN ZAPPING (Miguel, 2026-11-28: «quitar el ruido ese de cambio de canal: simplemente una transición del uno al
+        // otro»): al cambiar de programa, el que sale se funde con el que entra durante TV_FADE_MS. Un salto en la línea
+        // de tiempo no funde: cambia de una.
+        if (st.tvKey !== slot.key) {
+          if (st.tvKey != null && !jumpedNow) { st.zap = real; st.tvPrev = st.tvI; st.tvPrevStart = st.segStart }
+          st.tvKey = slot.key; st.tvI = slot.i; st.segStart = real
+        }
+        const f = (real - st.zap) / TV_FADE_MS
+        if (f < 1 && tv[st.tvPrev]) {
+          const old = makeBuf(b.w, b.h)
+          tv[st.tvPrev].p.draw(old, (real - st.tvPrevStart) / 1000, data)
+          tv[slot.i].p.draw(b, (real - st.segStart) / 1000, data)
+          const k = f * f * (3 - 2 * f)
+          for (let i = 0; i < b.d.length; i++) b.d[i] = old.d[i] + (b.d[i] - old.d[i]) * k
+          return
+        }
         return tv[slot.i].p.draw(b, (real - st.segStart) / 1000, data)
       }
       // EL CANAL: el principal mientras haya novedades; si no, los que rotan
