@@ -34,7 +34,8 @@ final y no se hace plantilla propia de la 149.
   - [x] Campos de entidad y fechas sólo en la pregunta B en dev/qa: `forms` 469-471 (campos 346-348 de la pregunta 322, formulario 25) en `status = 0` y el esquema regenerado con `PUT /v1/dynamic-form/25/schema` (2026-11-27). Para deshacer: `status = 1` en esas tres filas y el mismo PUT.
   - [ ] Lo mismo en producción, donde los ids de `forms` y `fields` son otros: buscar los hijos de «¿Tú, tu cónyuge o familiar…» en el formulario `finandina-creditop-x-additional-info`, apagarlos y regenerar el esquema. Depende de: Oscar o Laura — escritura en producción.
   - [x] Pasar las dos ramas por Goldfish y abrir los PR a `qa`: [legacy-backend#2149](https://github.com/Creditop-SAS/legacy-backend/pull/2149) y [frontend-monorepo#1590](https://github.com/Creditop-SAS/frontend-monorepo/pull/1590) (2026-11-27; lo que encontró Goldfish, corregido).
-  - [ ] Después del merge: migrar en qa con `--path` (`2026_11_28_100000_add_shows_confirmation_detail…`) y probar en qa la confirmación sin detalle y el documento con el total financiado.
+  - [x] Después del merge: migrada en qa con `--path` (Finandina en 0) y probado en qa (2026-11-27): la confirmación de 505320 y 505321 llega sin detalle, y los documentos de 505321 dicen el total financiado (6.036.029).
+  - [ ] Producción: correr la migración (Oscar o Laura) y crear el perfil del riel 4 de Finandina con `shows_confirmation_detail = 0` antes de pasarla a ese riel.
 - [ ] Correr las 10 revisiones del backoffice de la guía: el simulador tiene que dar el mismo perfil y monto que
   `/available-quota` (en qa: 505331 rechazada; 505332 y 505346 en Riesgo Y por 7,5 MM). Bloqueado: con la 149 en tipo
   4, el editor de reglas oculta Perfiles y Simulador (`soloPolitica={!esCreditopX(…)}` en
