@@ -406,8 +406,20 @@ hasta el 2026-11-27 eran 7) hasta ahora. Con más de 10 días, la barra marca ca
     perilla; y que al pasar por encima de un momento me lo muestre»). El puntero sobre la pista muestra en el tablero ese
     momento como vista previa: una aguja fantasma punteada con la hora encima. A 8 px de una marca se pega a ella (la
     aguja se vuelve sólida y arriba dice la marca), así que la mezcla corta con ese momento. Al salir de la barra vuelve a
-    donde está la perilla (el vivo o el punto elegido). Hacer clic o arrastrar deja la perilla ahí, como antes. Pide
-    `/api/state?at=` de a uno (el último gana). Con el dedo no hay vista previa.
+    donde está la perilla (el vivo o el punto elegido). Hacer clic o arrastrar deja la perilla ahí, como antes. Con el
+    dedo no hay vista previa.
+    - **Sin latencia** (Miguel, ese día: «hay latencia; que el panel reaccione a la misma velocidad»). Lo que la
+      frenaba, medido: cada movimiento cambiaba un ref y Vue redibujaba la página entera (cientos de marcas), y el
+      tablero esperaba el estado del momento (`/api/state?at=`: ~20 ms dentro del mes; ~6 s la primera vez de un día
+      viejo, porque trae ese día de la base). Ahora la aguja fantasma se mueve directo en el DOM, el reloj del tablero
+      es una variable que el dibujo lee en cada cuadro, y el estado del momento tampoco pasa por Vue: el tablero recibe
+      un objeto (`hoverView`, un Proxy) que mira las variables del hover, así que un estado que llega cada ~20 ms no
+      redibuja la página. Vue sólo se entera al entrar y al salir. Las marcas, los rótulos, la leyenda y el fondo de
+      actividad van con `v-memo`. Los estados se guardan por minuto en el navegador (los últimos 300).
+      Medido en Chromium, de un movimiento al cuadro siguiente: antes ~26 ms con el mes a la vista y ~109 ms desde el
+      origen (1.623 marcas); ahora 8,3 ms en los dos, lo mismo que un cuadro sin mover nada.
+    - **Cada marca trae su hito** (`/api/markers` → `event`, de `allHitos`, sin el tope de 12 por clase): sobre una marca,
+      la mezcla corta al instante con ese hito aunque el estado de ese día no haya llegado.
   - **El zoom con la rueda** (Miguel, 2026-11-27: «que la línea de tiempo sea un scroll: hacia atrás se va alejando hasta
     el origen; acercándola va por años, trimestres, meses, semanas»). La barra muestra una ventana dentro de
     [origen, ahora]. La rueda hacia atrás (o pellizcar para afuera) aleja; hacia adelante acerca, y el momento bajo el

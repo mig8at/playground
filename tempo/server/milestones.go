@@ -141,6 +141,23 @@ func loadMilestones(a *app, now time.Time) (int, error) {
 // hitosAt: los hitos que cortan la pantalla, hasta `at`: las primeras ventas por e-commerce de cada comercio y los
 // topes. Como eventos, para que la mezcla los trate igual que a las primeras ventas.
 func hitosAt(b Board, at time.Time) []Event {
+	out := allHitos(b, at)
+	// los 12 más recientes de cada clase (con un tope para todos, una clase con muchos hitos nuevos tapaba a las otras:
+	// el último récord, de 2025, quedaba afuera)
+	sort.Slice(out, func(i, j int) bool { return out[i].At.After(out[j].At) })
+	per, kept := map[string]int{}, out[:0]
+	for _, e := range out {
+		if per[e.Type] < 12 {
+			per[e.Type]++
+			kept = append(kept, e)
+		}
+	}
+	return kept
+}
+
+// allHitos: todos los hitos hasta `at`, sin tope (las marcas de la línea de tiempo llevan el suyo, para cortar al pasar el
+// mouse sin esperar el estado de ese momento).
+func allHitos(b Board, at time.Time) []Event {
 	out := []Event{}
 	for _, m := range b.Markers {
 		if m.Kind == "first_ecommerce" && !m.At.After(at) {
@@ -231,17 +248,6 @@ func hitosAt(b Board, at time.Time) []Event {
 				Text: "primera venta de " + x.Lender + " en " + x.Merchant, Replay: true})
 		}
 	}
-	// los 12 más recientes de cada clase (con un tope para todos, una clase con muchos hitos nuevos tapaba a las otras:
-	// el último récord, de 2025, quedaba afuera)
-	sort.Slice(out, func(i, j int) bool { return out[i].At.After(out[j].At) })
-	per, kept := map[string]int{}, out[:0]
-	for _, e := range out {
-		if per[e.Type] < 12 {
-			per[e.Type]++
-			kept = append(kept, e)
-		}
-	}
-	out = kept
 	return out
 }
 

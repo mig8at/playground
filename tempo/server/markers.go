@@ -27,6 +27,9 @@ type Marker struct {
 	// de una primera venta por e-commerce: el comercio y la plataforma (para el corte de la mezcla)
 	Merchant string `json:"merchant,omitempty"`
 	Platform string `json:"platform,omitempty"`
+	// Event: el hito tal como lo dibuja su momento. Al pasar el mouse por la marca, la mezcla corta con él al instante, sin
+	// esperar el estado de ese momento (que para un día viejo tarda ~6 s).
+	Event *Event `json:"event,omitempty"`
 }
 
 func loadMarkers(a *app, now time.Time) (int, error) {
@@ -71,10 +74,12 @@ func (a *app) markersFrom(from time.Time) []Marker {
 			continue
 		}
 		kind, what := "first_merchant", "Primera venta del comercio · "
+		ev := &Event{Type: f.Type, At: f.At, Merchant: f.Name, Text: "Primera venta del comercio " + f.Name, Replay: true}
 		if f.Type == "first_sale.lender" {
 			kind, what = "first_lender", "Primera venta de la entidad · "
+			ev = &Event{Type: f.Type, At: f.At, Lender: f.Name, Text: "Primera venta de la entidad " + f.Name, Replay: true}
 		}
-		out = append(out, Marker{At: f.At, Kind: kind, Label: what + f.Name})
+		out = append(out, Marker{At: f.At, Kind: kind, Label: what + f.Name, Event: ev})
 	}
 	for _, m := range b.Markers {
 		if !m.At.Before(from) {
@@ -161,6 +166,18 @@ func (a *app) markersFrom(from time.Time) []Marker {
 	for _, r := range b.Records {
 		if !r.At.Before(from) {
 			out = append(out, Marker{At: r.At, Kind: "record", Label: fmt.Sprintf("Récord: %s ventas en un día (%s)", thousands(r.Count), recordText(r))})
+		}
+	}
+	// cada marca lleva su hito (la clase de la marca es el tipo del hito, salvo las primeras ventas, que ya lo traen)
+	byKey := map[string]Event{}
+	for _, e := range allHitos(b, time.Now().Add(time.Hour)) {
+		byKey[e.Type+"|"+e.At.Format(time.RFC3339Nano)] = e
+	}
+	for i := range out {
+		if out[i].Event == nil {
+			if e, ok := byKey[out[i].Kind+"|"+out[i].At.Format(time.RFC3339Nano)]; ok {
+				out[i].Event = &e
+			}
 		}
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].At.Before(out[j].At) })

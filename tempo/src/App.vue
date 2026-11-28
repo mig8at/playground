@@ -361,35 +361,79 @@ function scrubAt(clientX) {
 // como vista previa (una aguja fantasma y la hora o la marca encima); al pasar por una marca se pega a ella y la mezcla
 // corta con ese momento. Al salir, vuelve a donde está la perilla (el vivo o el punto elegido). Hacer clic o arrastrar la
 // deja ahí, como antes.
-const hover = ref(null)          // { ms, mark, live } bajo el puntero, o null
-const hoverState = ref(null)     // el estado de ese momento
+// RÁPIDO (Miguel, 2026-11-27: «hay latencia al pasar el mouse; que el panel reaccione a la misma velocidad»). Medido:
+// cada movimiento cambiaba un ref y Vue redibujaba la página entera (cientos de marcas), y el tablero esperaba el estado
+// de ese momento (20 ms dentro del mes, ~6 s la primera vez de un día viejo). Ahora:
+//   - la aguja fantasma y su rótulo se mueven directo en el DOM, sin pasar por Vue;
+//   - el reloj del tablero es una variable que el dibujo lee en cada cuadro: la hora cambia en el mismo cuadro;
+//   - Vue sólo se entera al entrar, al salir, al cambiar de marca o cuando llega un estado;
+//   - cada marca trae su hito: sobre una marca, la mezcla corta al instante con él, aunque el estado no haya llegado;
+//   - los estados se guardan por minuto (los últimos 300): volver a pasar por un lugar no pide nada.
+const hoverOn = ref(false)       // el puntero está sobre la pista (y no en el borde del vivo): lo único que ve Vue
+const ghost = ref(null), ghostLabel = ref(null)
+let hoverMs = 0, hoverWanted = 0, hoverMark = null, hoverRaw = null, hoverHitos = null, hoverHitosOf = null
+const hoverCache = new Map()     // minuto → estado
 let hoverBusy = false, hoverAgain = false
+// lo que se mostraba antes de pasar el mouse (mientras llega el estado del momento)
+const shownData = computed(() => (!live.value && past.value) || (data.value ? { ...data.value, events: events.value } : null))
+const hoverBase = () => hoverRaw || shownData.value
+// EL ESTADO DEL HOVER, POR FUERA DE VUE: el tablero lee `data` en cada cuadro, así que se le pasa un objeto que mira las
+// variables de acá. Que llegue un estado nuevo (uno cada ~20 ms al mover el mouse) no redibuja la página.
+const hoverView = new Proxy({}, {
+  get(_, k) {
+    if (k === 'clock') return () => hoverMs
+    const base = hoverBase()
+    if (k === 'hitos') {
+      const ev = hoverMark?.event
+      if (!ev) return base?.hitos
+      if (hoverHitosOf !== base || hoverHitos?.[0] !== ev) { hoverHitos = [ev, ...(base?.hitos || [])]; hoverHitosOf = base }
+      return hoverHitos
+    }
+    return base?.[k]
+  },
+  has(_, k) { const base = hoverBase(); return k === 'clock' || (!!base && k in base) },
+  ownKeys() { return [...Object.keys(hoverBase() || {}), 'clock'] },
+  getOwnPropertyDescriptor(_, k) { return { enumerable: true, configurable: true, value: this.get(_, k) } },
+})
 async function loadHover() {
-  if (!hover.value || hover.value.live) return
+  if (!hoverOn.value) return
+  const key = Math.round(hoverMs / 60e3)
+  if (hoverCache.has(key)) { hoverRaw = hoverCache.get(key); return }
   if (hoverBusy) { hoverAgain = true; return }
   hoverBusy = true
-  const ms = hover.value.ms
-  try { const st = await api(`/api/state?n=300&at=${Math.round(ms)}`); if (hover.value) hoverState.value = st } catch { /* el próximo movimiento lo vuelve a pedir */ }
+  hoverWanted = key
+  try {
+    const st = await api(`/api/state?n=300&at=${key * 60e3}`)
+    hoverCache.set(key, st)
+    if (hoverCache.size > 300) hoverCache.delete(hoverCache.keys().next().value)
+    if (hoverOn.value) hoverRaw = st
+  } catch { /* el próximo movimiento lo vuelve a pedir */ }
   hoverBusy = false
-  if (hoverAgain) { hoverAgain = false; loadHover() }
+  if (hoverAgain || (hoverOn.value && Math.round(hoverMs / 60e3) !== hoverWanted)) { hoverAgain = false; loadHover() }
+}
+const hoverFmt = (ms) => {
+  const d = new Date(ms), other = d.getFullYear() !== new Date().getFullYear()
+  return d.toLocaleString('es-CO', { weekday: 'short', day: 'numeric', month: 'short', ...(other ? { year: 'numeric' } : {}), hour: '2-digit', minute: '2-digit', hour12: false })
 }
 function hoverMove(ev) {
   if (scrubbing || noTimeline.value || ev.pointerType === 'touch') return
   const h = timeAt(ev.clientX)
   if (!h) return
-  const moved = !hover.value || hover.value.ms !== h.ms
-  hover.value = h
-  if (moved) loadHover()
+  if (h.live) { hoverEnd(); return }
+  hoverMs = h.ms
+  const frac = (h.ms - tlFrom.value) / tlSpanMs.value
+  if (ghost.value) {
+    ghost.value.style.left = `${100 * frac}%`
+    ghost.value.classList.toggle('on-mark', !!h.mark)
+    ghostLabel.value.textContent = h.mark ? `${h.mark.label} · ${markWhen(h.mark)}` : hoverFmt(h.ms)
+    ghostLabel.value.classList.toggle('to-left', frac > 0.7)
+    ghostLabel.value.classList.toggle('to-right', frac < 0.3)
+  }
+  hoverMark = h.mark || null
+  if (!hoverOn.value) hoverOn.value = true
+  loadHover()
 }
-function hoverEnd() { hover.value = null; hoverState.value = null }
-const hoverLabel = computed(() => {
-  const h = hover.value
-  if (!h) return ''
-  if (h.live) return 'En vivo'
-  if (h.mark) return `${h.mark.label} · ${markWhen(h.mark)}`
-  const d = new Date(h.ms), other = d.getFullYear() !== new Date().getFullYear()
-  return d.toLocaleString('es-CO', { weekday: 'short', day: 'numeric', month: 'short', ...(other ? { year: 'numeric' } : {}), hour: '2-digit', minute: '2-digit', hour12: false })
-})
+function hoverEnd() { if (hoverOn.value) { hoverOn.value = false; hoverMark = null; hoverRaw = null } }
 function scrubStart(ev) {
   if (ev.button !== 0 || ev.target.closest('.tl-mark')) return
   scrubbing = true
@@ -438,9 +482,9 @@ watch(playing, (on) => {
 const noTimeline = computed(() => !panel.value.draw || !!panel.value.live)
 watch(noTimeline, (off) => { if (off) goLive() })
 const boardData = computed(() => {
-  const h = hover.value
-  if (!noTimeline.value && h && !h.live && hoverState.value) return { ...hoverState.value, clock: () => h.ms }
-  if (!noTimeline.value && h?.live) return data.value ? { ...data.value, events: events.value } : null
+  // con el mouse sobre la barra: el estado que haya (el del momento, o el que se mostraba mientras llega) con el reloj del
+  // puntero y, sobre una marca, su hito adelante para que la mezcla corte ya
+  if (!noTimeline.value && hoverOn.value) return hoverView
   if (!noTimeline.value && !live.value && past.value) return { ...past.value, clock: () => asOf.value }
   return data.value ? { ...data.value, events: events.value } : null
 })
@@ -711,7 +755,7 @@ onBeforeUnmount(() => {
             <button type="button" class="tl-live" :disabled="live" :title="live ? 'Estás viendo lo de ahora' : 'Volver al vivo'" @click="goLive"><span class="tl-dot"></span>EN VIVO</button>
           </div>
           <div ref="track" class="tl-track" :inert="noTimeline" role="slider" tabindex="0" aria-label="Momento que se muestra" :aria-valuemin="Math.round(tlFrom)" :aria-valuemax="Math.round(tlTo)" :aria-valuenow="Math.round(tlPos)" :aria-valuetext="live ? 'En vivo' : tlLabel" @pointerdown="scrubStart" @pointermove="scrubMove" @pointerup="scrubEnd" @pointercancel="scrubEnd" @pointerleave="hoverEnd" @keydown="scrubKey" @wheel.prevent="onWheel">
-            <svg v-if="actPaths" class="tl-activity" :viewBox="`0 0 1000 ${H_ACT}`" preserveAspectRatio="none" aria-hidden="true">
+            <svg v-if="actPaths" v-memo="[actPaths, playedW]" class="tl-activity" :viewBox="`0 0 1000 ${H_ACT}`" preserveAspectRatio="none" aria-hidden="true">
               <defs><clipPath id="tl-played"><rect x="0" y="0" :width="playedW" :height="H_ACT" /></clipPath></defs>
               <path class="act-req" :d="actPaths.requests" />
               <path class="act-sale" :d="actPaths.sales" />
@@ -722,16 +766,16 @@ onBeforeUnmount(() => {
             </svg>
             <div v-for="l in schedLanes" v-show="!l.hidden" :key="l.key" class="tl-sched" :class="{ dense: l.style.dense }" :style="{ left: l.style.left, background: l.style.background, top: `${l.top}px` }" aria-hidden="true"></div>
             <div class="tl-needle" :style="{ left: tlPct(tlPos) }" aria-hidden="true"></div>
-            <div v-if="hover" class="tl-ghost" :class="{ 'on-mark': hover.mark }" :style="{ left: tlPct(hover.ms) }" aria-hidden="true"><span class="tl-ghost-label" :class="{ 'to-left': hover.ms > tlFrom + tlSpanMs * 0.7, 'to-right': hover.ms < tlFrom + tlSpanMs * 0.3 }">{{ hoverLabel }}</span></div>
-            <div class="tl-marks">
+            <div v-show="hoverOn" ref="ghost" class="tl-ghost" aria-hidden="true"><span ref="ghostLabel" class="tl-ghost-label"></span></div>
+            <div v-memo="[shownMarks, tlFrom, tlSpanMs]" class="tl-marks">
               <button v-for="m in shownMarks" :key="m.kind + m.ms + m.label" type="button" class="tl-mark" :class="`mk-${m.kind}`" :style="{ left: tlPct(m.ms) }" :title="`${m.label} · ${markWhen(m)}`" :aria-label="`${m.label}, ${markWhen(m)}: ir a ese momento`" @click="seek(m.ms)"></button>
             </div>
             <div class="tl-rail" aria-hidden="true"><div class="tl-fill" :style="{ width: tlPct(tlPos) }"></div><div class="tl-thumb" :style="{ left: tlPct(tlPos) }"></div></div>
-            <div class="tl-days" aria-hidden="true">
+            <div v-memo="[tlDays, tlFrom, tlSpanMs]" class="tl-days" aria-hidden="true">
               <span v-for="d in tlDays" :key="d.at" class="tl-day" :class="{ minor: !d.label }" :style="{ left: tlPct(d.at) }">{{ d.label }}</span>
             </div>
           </div>
-          <div v-if="markers.length || schedLanes.length" class="tl-legend" role="group" aria-label="Qué marcas se ven">
+          <div v-if="markers.length || schedLanes.length" v-memo="[markCounts, hiddenKinds, schedLanes]" class="tl-legend" role="group" aria-label="Qué marcas se ven">
             <button v-for="l in schedLanes" :key="l.key" type="button" class="tl-kind" :class="{ off: l.hidden }" :aria-pressed="!l.hidden" :title="`Programado: sale cada ${l.everyMin} min. Se prende, se apaga o se cambia en el sidebar derecho.`" @click="toggleKind(l.key)"><i class="sched"></i>{{ l.label }} <span>cada {{ l.everyMin }} min</span></button>
             <button v-for="k in MARK_KINDS" v-show="markCounts[k.id]" :key="k.id" type="button" class="tl-kind" :class="{ off: hiddenKinds.includes(k.id) }" :aria-pressed="!hiddenKinds.includes(k.id)" @click="toggleKind(k.id)"><i :class="`mk-${k.id}`"></i>{{ k.label }} <span>{{ markCounts[k.id] }}</span></button>
           </div>
