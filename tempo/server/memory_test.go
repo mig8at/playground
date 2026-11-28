@@ -221,9 +221,23 @@ func TestTickers(t *testing.T) {
 
 // Los movers salen de todas, ordenados por diferencia: el que bajó de 5 a 0 va primero entre los que bajan.
 func TestMovers(t *testing.T) {
-	mv := moversOf(map[string]int{"A": 3, "B": 1, "C": 0}, map[string]int{"A": 1, "B": 2, "C": 5})
+	mv := moversOf(map[string]int{"A": 3, "B": 1, "C": 0}, map[string]int{"A": 1, "B": 2, "C": 5}, nil, false)
 	if len(mv.Up) != 1 || mv.Up[0].Name != "A" || len(mv.Down) != 2 || mv.Down[0].Name != "C" {
 		t.Fatalf("movers: %+v", mv)
+	}
+}
+
+// Contra lo normal: el que suele vender a esta hora y hoy no lleva nada entra entre los que bajan, aunque no esté en
+// los de hoy ni en los de ayer; una diferencia de menos de media venta no cuenta.
+func TestMoversAgainstNormal(t *testing.T) {
+	today := map[string]int{"A": 4, "B": 2}
+	normal := map[string]float64{"A": 1.5, "B": 1.75, "D": 6}
+	mv := moversOf(today, map[string]int{"A": 9}, normal, true)
+	if len(mv.Up) != 1 || mv.Up[0].Name != "A" || mv.Up[0].Base != 1.5 {
+		t.Fatalf("suben: %+v", mv.Up)
+	}
+	if len(mv.Down) != 1 || mv.Down[0].Name != "D" || mv.Down[0].Base != 6 {
+		t.Fatalf("bajan: %+v", mv.Down)
 	}
 }
 

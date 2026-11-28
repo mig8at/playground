@@ -256,8 +256,12 @@ El mejor día (913 ventas, el 31-oct-2025) lo dejaría en rojo casi siempre. Que
     37,5, ventas 14 contra 7,2.
   - ⚠ «Con entidad» de semanas anteriores cuenta las que eligieron entidad DESPUÉS de esa hora también (el dato es el de
     hoy, no el de entonces): la base sale un poco alta. Casi todas eligen en minutos.
-- **Suben y bajan, La pizarra y La curva del día siguen contra ayer**: son la lectura de la bolsa (quién se movió desde
-  ayer) y no se pidió cambiarlas.
+- **Suben y bajan también** (Miguel, ese día: «pasa también Suben y bajan»): ordena por diferencia contra lo normal de
+  cada entidad o comercio (`moversOf` con `normal`, y `base` dice contra qué se comparó). Entran también los que suelen
+  vender a esa hora y hoy no llevan nada, que antes no podían aparecer (no estaban ni en hoy ni en ayer): el sábado 28 a
+  las 9:21 bajaba Welli (0 contra 1,25 normales). Una diferencia de menos de media venta no cuenta, y las chicas se
+  muestran con un decimal («−0,5»), porque lo normal es un promedio.
+- **La pizarra y La curva del día siguen contra ayer**: no se pidió cambiarlas.
 
 Lo de abajo es la historia de cómo se armó, con los nombres de ese momento (mezcla = canal, fondo = programa, momento =
 hito, programado = boletín).

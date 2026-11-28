@@ -238,17 +238,22 @@ function moversHalf(b, t, rows, { x0, w, up }) {
   rect(b, x0, 11, w, 53, up ? [4, 22, 14] : [24, 6, 6])
   pill(b, x0 + 3, 13, up ? '▲ SUBEN' : '▼ BAJAN', 1, st)
   if (!rows.length) { text(b, 'NADIE TODAVIA', x0 + 6, 30, 1, C.gray); return }
-  const big = Math.max(1, ...rows.map((r) => Math.abs(r.today - r.yesterday)))
+  // la base es lo normal de ese día de la semana a esta hora (o ayer, en un día viejo): la trae el servidor en `base`
+  const baseOf = (r) => (r.base ?? r.yesterday) || 0
+  const big = Math.max(1, ...rows.map((r) => Math.abs(r.today - baseOf(r))))
   rows.slice(0, 4).forEach((r, i) => {
     const y = 25 + i * 10, a = ease((t - 0.15 - i * 0.1) / 0.35)
     if (a <= 0) return
-    const dd = r.today - r.yesterday, ds = `${dd > 0 ? '+' : ''}${dd}`
-    const pct = r.yesterday ? `${Math.round((100 * dd) / r.yesterday)}%` : 'NUEVO'
+    // la diferencia, con un decimal si es chica y no es entera (lo normal es un promedio: 0,5 ventas)
+    const base = baseOf(r), d0 = r.today - base
+    const dd = Math.abs(d0) < 10 && Math.abs(d0 - Math.round(d0)) > 0.05 ? d0.toFixed(1).replace('.', ',') : String(Math.round(d0))
+    const ds = `${d0 > 0 ? '+' : ''}${dd}`
+    const pct = base >= 0.5 ? `${Math.round((100 * (r.today - base)) / base)}%` : 'NUEVO'
     const right = x0 + w - 4
     text(b, pct, right - tw(pct, 1), y, 1, mul(st.fg, a * 0.55))
     text(b, ds, right - tw(pct, 1) - 6 - tw(ds, 1), y, 1, mul(st.fg, a))
     const barX = right - tw(pct, 1) - 12 - tw(ds, 1) - 40
-    rect(b, barX, y + 2, Math.max(1, Math.round((36 * Math.abs(dd) * ease((t - i * 0.1) / 0.9)) / big)), 3, mul(st.fg, 0.7))
+    rect(b, barX, y + 2, Math.max(1, Math.round((36 * Math.abs(r.today - base) * ease((t - i * 0.1) / 0.9)) / big)), 3, mul(st.fg, 0.7))
     text(b, fit(b, shortName(r.name, 22), 1, barX - x0 - 10), x0 + 4, y, 1, mul(WHITE, a))
   })
 }
@@ -351,11 +356,11 @@ export const PANELS = [
   },
   {
     id: 'movers', label: 'Suben y bajan', tier: 1,
-    desc: 'Los que más suben y los que más bajan hoy contra ayer a esta misma hora, de todas las entidades y comercios, cada mitad con su color y una barra del tamaño del cambio. Se ordena por diferencia de ventas, no por porcentaje: con números chicos «de 1 a 2» sería +100 % y no dice nada. Alterna entre entidades y comercios cada 10 segundos.',
+    desc: 'Los que más suben y los que más bajan hoy contra lo normal para ese día de la semana a esta misma hora (el promedio de los mismos días de las 4 semanas anteriores; en un día viejo de la línea de tiempo, contra ayer), de todas las entidades y comercios, también los que suelen vender a esta hora y hoy no llevan nada, cada mitad con su color y una barra del tamaño del cambio. Se ordena por diferencia de ventas, no por porcentaje: con números chicos «de 1 a 2» sería +100 % y no dice nada. Alterna entre entidades y comercios cada 10 segundos.',
     draw(b, t, data) {
       const mv = data?.metrics?.movers || {}, lap = Math.floor(t / 10), local = t - lap * 10
       const kind = lap % 2 ? 'merchant' : 'lender', m = mv[kind] || {}
-      strip(b, kind === 'lender' ? 'ENTIDADES QUE SE MUEVEN' : 'COMERCIOS QUE SE MUEVEN', 'HOY VS AYER A ESTA HORA')
+      strip(b, kind === 'lender' ? 'ENTIDADES QUE SE MUEVEN' : 'COMERCIOS QUE SE MUEVEN', vsNormal(data).label)
       moversHalf(b, local, m.up || [], { x0: 0, w: 191, up: true })
       moversHalf(b, local, m.down || [], { x0: 193, w: 191, up: false })
     },

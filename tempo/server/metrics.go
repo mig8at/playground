@@ -129,7 +129,9 @@ type Ticker struct {
 	Yesterday int    `json:"yesterday"`
 	// Normal: lo que solía llevar a esta hora los mismos días de la semana de las 4 semanas anteriores (con `normal_weeks`)
 	Normal float64 `json:"normal"`
-	Hours  []int   `json:"hours"` // las ventas de hoy, hora por hora (0 a 23): la mini curva de la tabla de mercado
+	// Base: contra qué se comparó en Suben y bajan (lo normal o ayer)
+	Base  float64 `json:"base,omitempty"`
+	Hours []int   `json:"hours"` // las ventas de hoy, hora por hora (0 a 23): la mini curva de la tabla de mercado
 }
 
 // Count: un nombre y cuántas.
@@ -333,7 +335,7 @@ func (m *Memory) metricsOf(now time.Time) Metrics {
 		return out
 	}
 	intraday := Intraday{Step: step, Today: cum(perToday, slot(now)), Yesterday: cum(perYesterday, slots-1)}
-	movers := map[string]Movers{"lender": moversOf(lenders, lendersY), "merchant": moversOf(merchants, merchantsY)}
+	movers := map[string]Movers{"lender": moversOf(lenders, lendersY, lendersN, nw > 0), "merchant": moversOf(merchants, merchantsY, merchantsN, nw > 0)}
 	return Metrics{At: now, Values: v, TopLenders: top(lenders, 5), TopMerchants: top(merchants, 5), Tickers: tickers, Movers: movers, Intraday: intraday}
 }
 
@@ -387,19 +389,37 @@ func tickerRows(kind string, today, yesterday map[string]int, normal map[string]
 	return out
 }
 
-func moversOf(today, yesterday map[string]int) Movers {
-	all := tickerRows("", today, yesterday, nil, map[string][]int{}, 1<<30)
+func moversOf(today, yesterday map[string]int, normal map[string]float64, useNormal bool) Movers {
+	// contra lo normal de ese día de la semana a esta hora (Miguel, 2026-11-28: «pasa también Suben y bajan»); sin
+	// semanas en la memoria, contra ayer. Entran también los que suelen vender a esta hora y hoy no llevan nada: ésos son
+	// los que más bajan.
+	all := tickerRows("", today, yesterday, normal, map[string][]int{}, 1<<30)
+	if useNormal {
+		have := map[string]bool{}
+		for _, t := range all {
+			have[t.Name] = true
+		}
+		for name, n := range normal {
+			if name != "" && !have[name] && n > 0 {
+				all = append(all, Ticker{Name: name, Normal: n, Yesterday: yesterday[name]})
+			}
+		}
+	}
 	var up, down []Ticker
 	for _, t := range all {
 		t.Hours = nil
-		switch d := t.Today - t.Yesterday; {
-		case d > 0:
+		t.Base = float64(t.Yesterday)
+		if useNormal {
+			t.Base = t.Normal
+		}
+		switch d := float64(t.Today) - t.Base; {
+		case d >= 0.5:
 			up = append(up, t)
-		case d < 0:
+		case d <= -0.5:
 			down = append(down, t)
 		}
 	}
-	diff := func(t Ticker) int { return t.Today - t.Yesterday }
+	diff := func(t Ticker) float64 { return float64(t.Today) - t.Base }
 	sort.SliceStable(up, func(i, j int) bool { return diff(up[i]) > diff(up[j]) })
 	sort.SliceStable(down, func(i, j int) bool { return diff(down[i]) < diff(down[j]) })
 	if len(up) > 5 {
