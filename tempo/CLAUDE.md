@@ -62,6 +62,11 @@ panel nuevo se suma a la lista de su tramo (si no está en ninguna, aparece en �
 La fuente del clima tampoco corre (`loadWeather` queda en el código para retomarla). ● es un panel con datos de la base;
 ○, uno pendiente.
 
+- **El tablero pinta por píxeles y sólo los LEDs que cambiaron** (`paint` en `src/LedBoard.vue`, 2026-11-28): una
+  máscara del punto por tamaño, un ImageData y `putImageData` del rectángulo que cambió; las costuras son CSS
+  (`.board-screen`). Con `arc` por LED era el 90 % del trabajo (~35 % del hilo, cuadros de 300 ms); ahora 4–8 % y ~10 ms.
+  ⚠ Un efecto nuevo del tablero (brillo, parpadeo) va en la máscara o en el búfer, no dibujando encima del lienzo: lo
+  que no cambia de color no se vuelve a pintar.
 - El motor (fuente 5×7, búfer y piezas de dibujo) es `src/led/engine.js`, copiado sin cambios del artifact (v62). Los
   paneles, con su `draw(b, t, data)` y lo que les falta, están en `src/led/panels.js`. El tablero es `src/LedBoard.vue`.
 - Un panel lee sólo lo que da la API (la memoria): nunca la base.

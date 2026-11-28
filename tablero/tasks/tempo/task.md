@@ -81,6 +81,12 @@ legacy. Tempo prueba la idea en local:
     15 minutos, también por entidad y comercio, que se traen cada hora. Así existe también para un día viejo de la línea
     de tiempo y cuenta hasta el minuto exacto.
   - En Suben y bajan entran también los que suelen vender a esa hora y hoy no llevan nada (los que más bajan).
+- **El tablero se pinta por píxeles y sólo lo que cambió** (2026-11-28, Miguel: «mirá qué optimizaciones harías»).
+  Medido en Chromium, 20 s de un canal: pintar los 24.576 LEDs con `arc` + `fill` en cada cuadro era el 90 % del
+  trabajo y dejaba el hilo ocupado ~35 %, con cuadros de hasta 300 ms; dibujar los paneles costaba menos del 1 %. Ahora
+  el punto es una máscara calculada una vez, cada LED se escribe en un ImageData sólo si cambió de color y se sube el
+  rectángulo que cambió; las costuras van por CSS encima (`tempo/src/LedBoard.vue`). Quedó en 4–8 % del hilo y el peor
+  cuadro en ~10 ms, con el mismo dibujo (puntos redondos, apagados tenues, costuras).
 
 ## Lo que se evaluó y NO se eligió
 
@@ -121,6 +127,7 @@ legacy. Tempo prueba la idea en local:
     curl -s localhost:5257/api/state | jq '.metrics.values | {sales_today, sales_normal, normal_days}'
     make tempo ONCE=1
     bin/tempo status · bin/tempo events --type first_sale
+    # el costo del tablero: % del hilo principal y el peor cuadro en 10 s (script en la pila del 2026-11-28)
 
 ## Referencias
 
