@@ -7,7 +7,8 @@ package main
 // menos una fila con perfil hoy; «compró», una con una venta de una entidad CreditopX hoy. El monto de la fila
 // (`current_available_amount`) es lo que le queda a la bolsa del perfil, no el cupo de la persona: no se usa.
 //
-// Medido el 2026-11-28 a las 14:00: 455 personas evaluadas, 414 preaprobadas (91 %) y 34 compraron, de 39 entidades.
+// Medido el 2026-11-28 a las 14:00: 455 personas evaluadas, 414 preaprobadas (91 %) y 34 compraron, de 39 entidades. A
+// las 14:20, el embudo: entran 658, evaluadas 461, preaprobadas 419, eligieron CreditopX 56, compraron 39.
 
 import (
 	"fmt"
@@ -26,7 +27,11 @@ type PreapprovedLender struct {
 // Preapproved: las personas que CreditopX evaluó hoy, en el orden en que llegaron: `People` lleva una letra por persona
 // (`a` preaprobada, `r` sin perfil, `s` preaprobada que compró), y lo de cada entidad.
 type Preapproved struct {
-	At      time.Time           `json:"at"`
+	At time.Time `json:"at"`
+	// Entered y Chose, para El embudo: las personas con una solicitud hoy y las que eligieron una entidad CreditopX en una
+	// solicitud de hoy (Miguel, 2026-11-28: «haz el embudo de CreditopX»).
+	Entered int                 `json:"entered"`
+	Chose   int                 `json:"chose"`
 	People  string              `json:"people"`
 	Lenders []PreapprovedLender `json:"lenders"`
 }
@@ -51,6 +56,11 @@ func loadPreapproved(a *app, now time.Time) (int, error) {
 	if err != nil {
 		return 0, err
 	}
+	funnel, err := a.rows(fmt.Sprintf(`SELECT COUNT(DISTINCT u.user_id) AS entered, COUNT(DISTINCT CASE WHEN l.response_type IN (2, 3) THEN u.user_id END) AS chose
+		FROM user_requests u LEFT JOIN lenders l ON l.id = u.lender_id WHERE u.created_at >= '%s' AND u.created_at < '%s'`, from, to))
+	if err != nil {
+		return 0, err
+	}
 	bought, soldBy := map[int64]bool{}, map[string]int{}
 	for _, r := range sales {
 		bought[toInt(r["u"])] = true
@@ -69,6 +79,9 @@ func loadPreapproved(a *app, now time.Time) (int, error) {
 		}
 	}
 	out := &Preapproved{At: now, People: string(codes)}
+	if len(funnel) > 0 {
+		out.Entered, out.Chose = int(toFloat(funnel[0]["entered"])), int(toFloat(funnel[0]["chose"]))
+	}
 	for _, r := range byLender {
 		name, _ := r["lender"].(string)
 		out.Lenders = append(out.Lenders, PreapprovedLender{Name: name, Evaluated: int(toFloat(r["evaluated"])), Approved: int(toFloat(r["approved"])), Sold: soldBy[name]})

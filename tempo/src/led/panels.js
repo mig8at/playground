@@ -35,7 +35,7 @@ export const RETIRED_PROGRAMS = new Set(['brand'])
 // Un programa nuevo se suma a la lista de su grupo; si no está en ninguno, sale en «Sin clase».
 export const GENRES = [
   { id: 'live', kind: 'channel', title: 'Canales', desc: 'Lo que se puede ver todo el día: se mueve cuando entran solicitudes y ventas. Cada uno se abre como canal, con los hitos encima.',
-    ids: ['today-sales', 'funnel', 'intraday', 'ticker', 'market', 'index', 'heartbeat', 'week-heat', 'race-today', 'cascade', 'sky', 'preapproved', 'idle', 'alert', 'go-live'] },
+    ids: ['today-sales', 'funnel', 'intraday', 'ticker', 'market', 'index', 'heartbeat', 'week-heat', 'race-today', 'cascade', 'sky', 'preapproved', 'cx-funnel', 'idle', 'alert', 'go-live'] },
   { id: 'ads-day', kind: 'ad', title: 'Del día', desc: 'Una foto de cómo va hoy: quién sube, la venta más grande, el ticket, las ciudades.',
     ids: ['movers', 'biggest-sale', 'avg-ticket', 'top-cities', 'active-today', 'today', 'month-days', 'disbursed', 'goal', 'projection', 'revenue', 'revenue-parts', 'app-downloads'] },
   { id: 'ads-year', kind: 'ad', title: 'Del año y la historia', desc: 'Quién va arriba en el año, cómo crecimos y lo que ya pasó, contado con su fecha.',
@@ -633,6 +633,65 @@ export const PANELS = [
         if (l.sold) rect(b, x0, y + 1, Math.max(1, w(l.sold)), 6, GOLD) // las que compraron
         const s = `${fmt(l.evaluated)} · ${fmt(l.approved)} · ${fmt(l.sold)}`
         text(b, s, b.w - 2 - tw(s, 1), y + 1, 1, WHITE)
+      })
+    },
+  },
+  {
+    id: 'cx-funnel', label: 'El embudo de CreditopX', tier: 1, live: true,
+    desc: 'El camino de hoy hacia CreditopX, de izquierda a derecha: las personas que entraron (con una solicitud hoy), las que el motor de cupo evaluó para una entidad CreditopX, las preaprobadas (les salió un perfil), las que eligieron una entidad CreditopX y las que compraron. El embudo se angosta en cada etapa y abajo va el porcentaje sobre las que entraron. Las personas corren por adentro y las que no siguen caen por el borde. Se lee cada 5 minutos, así que no viaja con la línea de tiempo.',
+    draw(b, t, data) {
+      const p = data?.board?.preapproved
+      if (!p || !p.entered) { strip(b, 'EL EMBUDO DE CREDITOPX', null); text(b, 'TRAYENDO EL EMBUDO', cx(b, 'TRAYENDO EL EMBUDO', 1), 32, 1, C.gray); return }
+      const ppl = p.people || ''
+      const approved = [...ppl].filter((c) => c !== 'r').length, sold = [...ppl].filter((c) => c === 's').length
+      const st = [
+        { label: 'ENTRAN', n: p.entered, c: WHITE },
+        { label: 'EVALUADAS', n: ppl.length, c: [150, 150, 255] },
+        { label: 'PREAPROB.', n: approved, c: C.bG },
+        { label: 'ELIGIERON', n: p.chose, c: C.teal },
+        { label: 'COMPRARON', n: sold, c: C.yellow },
+      ]
+      strip(b, 'EL EMBUDO DE CREDITOPX · HOY', null)
+      const xs = st.map((_, i) => 38 + i * 77), mid = 32, maxH = 11, grow = ease(t / 1.4)
+      // la mitad de alto de cada etapa: raíz, así las etapas chicas se siguen viendo
+      const half = st.map((s) => Math.max(1, Math.round(maxH * Math.sqrt((s.n || 0) / st[0].n) * grow)))
+      const halfAt = (x) => {
+        if (x <= xs[0]) return half[0]
+        if (x >= xs[4]) return half[4]
+        const i = Math.min(3, Math.floor((x - xs[0]) / 77)), f = (x - xs[i]) / 77
+        return half[i] + (half[i + 1] - half[i]) * f
+      }
+      const colorAt = (x) => { const i = Math.max(0, Math.min(3, Math.floor((x - xs[0]) / 77))), f = Math.max(0, Math.min(1, (x - xs[i]) / 77)); return mix(st[i].c, st[i + 1].c, f) }
+      // el cuerpo del embudo y su borde
+      for (let x = 4; x < b.w - 4; x++) {
+        const h = Math.round(halfAt(x)), c = colorAt(x)
+        for (let y = mid - h; y <= mid + h; y++) px(b, x, y, mul(c, 0.16))
+        px(b, x, mid - h - 1, mul(c, 0.7)); px(b, x, mid + h + 1, mul(c, 0.7))
+      }
+      // las personas que corren por adentro; las que no siguen caen por el borde al cruzar la etapa
+      for (let k = 0; k < 70; k++) {
+        const speed = 34 + hash(k) * 18, x = 4 + ((t * speed + hash(k + 9) * 400) % (b.w - 8)), lane = hash(k * 7.3) * 2 - 1
+        let alive = true, dropX = 0
+        for (let i = 1; i < 5; i++) {
+          if (x < xs[i]) break
+          if (hash(k * 13.1 + i) > (st[i].n || 0) / Math.max(1, st[i - 1].n || 0)) { alive = false; dropX = xs[i]; break }
+        }
+        const c = colorAt(x)
+        if (alive) px(b, Math.round(x), Math.round(mid + lane * halfAt(x) * 0.85), mix(c, WHITE, 0.7))
+        else {
+          const fall = (x - dropX) * 0.9                                     // cae por el borde, apagándose
+          const y = Math.round(mid + halfAt(dropX) + 2 + fall)
+          if (y < 53) px(b, Math.round(dropX + (x - dropX) * 0.3), y, mul(c, Math.max(0, 1 - fall / 12)))
+        }
+      }
+      // las etapas: nombre arriba, cifra y porcentaje abajo
+      st.forEach((s, i) => {
+        const x = xs[i], n = fmt(s.n || 0), pct = i ? `${Math.round((100 * (s.n || 0)) / st[0].n)}%` : ''
+        text(b, s.label, x - (tw(s.label, 1) >> 1), 12, 1, mul(s.c, 0.85))
+        rect(b, x, mid - half[i] - 1, 1, 2 * half[i] + 3, s.c)
+        const head = pct ? `${n} · ` : n, x0 = x - (tw(head + pct, 1) >> 1)
+        text(b, head, x0, 55, 1, WHITE)
+        if (pct) text(b, pct, x0 + tw(head, 1), 55, 1, s.c)
       })
     },
   },

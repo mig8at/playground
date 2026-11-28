@@ -112,6 +112,8 @@ legacy. Tempo prueba la idea en local:
   ventas por ciudad quedó afuera: las sucursales no tienen coordenadas en la base.
   Y el primero de CreditopX, Los preaprobados: cada persona que el motor evaluó hoy es un punto (verde preaprobada,
   rojo sin perfil, dorado si compró), y por entidad (`users_category_log`, cada 5 min).
+  Y El embudo de CreditopX: entran → evaluadas → preaprobadas → eligieron CreditopX → compraron (hoy: 660 · 465 · 421
+  · 56 · 39; la caída grande es de preaprobada a elegir).
 - **Los programas, por clase** (2026-11-28): el sidebar va de lo que puede estar todo el día a lo que se mira aparte:
   TV, Canales (El marcador, El estanque, La curva del día, La cinta, La pizarra, Índice), Propagandas (del día, del año
   y la historia, buenas noticias de la cartera), Hitos, Para mirar aparte (avisos internos, operación, cartera y mora) y
