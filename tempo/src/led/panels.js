@@ -149,17 +149,25 @@ function pill(b, x, y, s, k, { bg, fg }) {
   return w
 }
 
-// La variación de hoy contra ayer a esta hora, con su estilo de pastilla.
-function delta(today, yesterday) {
-  if (!yesterday) return today ? { s: 'NUEVO', ...NEW } : { s: '-', ...FLAT }
-  const p = Math.round((100 * (today - yesterday)) / yesterday)
+// CONTRA QUÉ SE COMPARA (El marcador, El estanque y La cinta; Miguel, 2026-11-28): contra lo normal de ese día de la
+// semana a esta hora si la memoria tiene las semanas (`normal_weeks`), si no contra ayer. Devuelve el rótulo a mostrar.
+const WEEKDAY_SHORT = ['DOM', 'LUN', 'MAR', 'MIE', 'JUE', 'VIE', 'SAB']
+function vsNormal(data) {
+  const normal = (data?.metrics?.values?.normal_weeks || 0) > 0
+  return { normal, label: normal ? `VS UN ${WEEKDAY_SHORT[new Date(nowOf(data)).getDay()]} NORMAL` : 'VS AYER' }
+}
+
+// La variación de hoy contra su base (lo normal o ayer), con su estilo de pastilla.
+function delta(today, base) {
+  if (!base) return today ? { s: 'NUEVO', ...NEW } : { s: '-', ...FLAT }
+  const p = Math.round((100 * (today - base)) / base)
   return p > 0 ? { s: `▲${p}%`, ...UP } : p < 0 ? { s: `▼${-p}%`, ...DOWN } : { s: '=0%', ...FLAT }
 }
 
 // EL TICKER: dos cintas (entidades y comercios) con nombre, cifra y pastilla; una etiqueta de color fija a la izquierda.
-function tickerLane(b, t, items, { y, speed, tag, tagStyle }) {
+function tickerLane(b, t, items, { y, speed, tag, tagStyle, normal }) {
   const TAG = 36, k = 2
-  const parts = items.map((it) => ({ name: shortName(it.name), n: fmt(it.today), d: delta(it.today, it.yesterday) }))
+  const parts = items.map((it) => ({ name: shortName(it.name), n: fmt(it.today), d: delta(it.today, normal ? it.normal : it.yesterday) }))
   const widthOf = (p) => tw(p.name, k) + 8 + tw(p.n, k) + 6 + tw(p.d.s, k) + 4 * k + 2 + 22
   const total = parts.reduce((a, p) => a + widthOf(p), 0)
   if (!total) text(b, 'SIN VENTAS TODAVIA', TAG + 8, y + 5, 1, C.gray)
@@ -266,7 +274,6 @@ const pfLoading = (b, data) => { const msg = data?.live === false ? 'TRAYENDO ES
 const pct1 = (x) => `${(100 * (x || 0)).toLocaleString('es-CO', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`
 // Un monto en millones con un decimal («$2,2 M»).
 const mill1 = (v) => `$${(v / 1e6).toLocaleString('es-CO', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} M`
-const WEEKDAY_SHORT = ['DOM', 'LUN', 'MAR', 'MIE', 'JUE', 'VIE', 'SAB']
 const millions = (v) => `$${fmt(Math.round(v / 1e6))} M`
 
 export const PANELS = [
@@ -284,9 +291,13 @@ export const PANELS = [
     draw(b, t, data) {
       const m = data?.metrics?.values || {}, ix = data?.metrics?.index
       const v = m.sales_today || 0, amount = m.sales_amount_today || 0, record = m.sales_record_day || 0
-      const normal = ix?.base || 0, last = ix && ix.lastWeek >= 0 ? Math.round(ix.lastWeek) : null
+      // lo normal y la semana pasada, de la memoria (lo mismo que El estanque y La cinta); con un día viejo de la línea
+      // de tiempo, la base del índice (el ritmo de esas 4 semanas, de la base)
+      const base = vsNormal(data)
+      const normal = base.normal ? m.sales_normal || 0 : ix?.base || 0
+      const last = base.normal ? m.sales_last_week || 0 : ix && ix.lastWeek >= 0 ? Math.round(ix.lastWeek) : null
       const day = new Date(nowOf(data)), wd = WEEKDAY_SHORT[day.getDay()]
-      const sameWeekday = ix?.days?.length && ix.days.every((d) => new Date(`${d}T12:00:00`).getDay() === day.getDay())
+      const sameWeekday = base.normal || (ix?.days?.length && ix.days.every((d) => new Date(`${d}T12:00:00`).getDay() === day.getDay()))
       const cur = v * ease(t / 1.6), num = fmt(cur)
       const pct = normal >= 1 ? Math.round((100 * (v - normal)) / normal) : null
       const d = pct === null ? '' : `${pct >= 0 ? '+' : ''}${pct}%`, up = (pct || 0) >= 0, da = ease((t - 1.4) / 0.5)
@@ -312,20 +323,21 @@ export const PANELS = [
   },
   {
     id: 'ticker', label: 'La cinta', tier: 1,
-    desc: 'Dos cintas que corren, como las de la bolsa: arriba las entidades y abajo los comercios, cada uno con sus ventas de hoy y una pastilla con la variación contra ayer a esta misma hora (verde sube, rojo baja, violeta «nuevo»). Abajo, el total del día. Sale de la memoria de Tempo.',
+    desc: 'Dos cintas que corren, como las de la bolsa: arriba las entidades y abajo los comercios, cada uno con sus ventas de hoy y una pastilla con la variación contra lo normal para ese día de la semana a esta hora (el promedio de los mismos días de las 4 semanas anteriores; verde sube, rojo baja, violeta «nuevo»: no solía vender a esta hora). Abajo, el total del día. En un día viejo de la línea de tiempo, contra ayer. Sale de la memoria de Tempo.',
     draw(b, t, data) {
       const m = data?.metrics || {}, v = m.values || {}, tk = m.tickers || []
       const now = dateOf(data), hm = String(now.getHours()).padStart(2, '0') + (now.getSeconds() % 2 ? ':' : ' ') + String(now.getMinutes()).padStart(2, '0')
       strip(b, 'VENTAS EN VIVO', hm, WHITE)
-      tickerLane(b, t, tk.filter((x) => x.kind === 'lender'), { y: 13, speed: 34, tag: 'ENT', tagStyle: { bg: C.bP, fg: WHITE } })
-      tickerLane(b, t + 7, tk.filter((x) => x.kind === 'merchant'), { y: 34, speed: 26, tag: 'COM', tagStyle: { bg: C.bG, fg: [6, 30, 20] } })
-      const today = v.sales_today || 0, d = delta(today, v.sales_yesterday || 0)
+      const base = vsNormal(data)
+      tickerLane(b, t, tk.filter((x) => x.kind === 'lender'), { y: 13, speed: 34, tag: 'ENT', tagStyle: { bg: C.bP, fg: WHITE }, normal: base.normal })
+      tickerLane(b, t + 7, tk.filter((x) => x.kind === 'merchant'), { y: 34, speed: 26, tag: 'COM', tagStyle: { bg: C.bG, fg: [6, 30, 20] }, normal: base.normal })
+      const today = v.sales_today || 0, d = delta(today, base.normal ? v.sales_normal || 0 : v.sales_yesterday || 0)
       const label = 'TOTAL DEL DIA', n = fmt(today), y = 55
       let x = b.w - 3 - (tw(d.s, 1) + 6) - 5 - tw(n, 1) - 6 - tw(label, 1)
       text(b, label, x, y + 1, 1, C.bLav); x += tw(label, 1) + 6
       text(b, n, x, y + 1, 1, WHITE); x += tw(n, 1) + 5
       pill(b, x, y, d.s, 1, d)
-      text(b, 'VS AYER A ESTA HORA', 3, y + 1, 1, mul(C.bLav, 0.7))
+      text(b, `${base.label} A ESTA HORA`, 3, y + 1, 1, mul(C.bLav, 0.7))
     },
   },
   {
@@ -672,7 +684,7 @@ export const PANELS = [
   },
   {
     id: 'funnel', label: 'El estanque', tier: 1,
-    desc: 'Cada sapito es una solicitud que entró de verdad, dos minutos después (como un stream con buffer). Salta a «Entidad» si ya eligió una; el que no, se cae. Las ventas aparecen en «Entidad» y saltan a «Venta». Las cifras son las del día.',
+    desc: 'Cada sapito es una solicitud que entró de verdad, dos minutos después (como un stream con buffer). Salta a «Entidad» si ya eligió una; el que no, se cae. Las ventas aparecen en «Entidad» y saltan a «Venta». Las cifras son las del día, cada una con su variación contra lo normal para ese día de la semana a esta hora (el promedio de los mismos días de las 4 semanas anteriores; en un día viejo de la línea de tiempo, contra ayer).',
     draw(b, t, data) {
       const m = data?.metrics?.values || {}, now = nowOf(data)
       const S = [64, 192, 320], ty = 34, rightX = 10, ry = 3, floor = 61, hop = 7
@@ -736,11 +748,19 @@ export const PANELS = [
           for (let q = 0; q < 6.283; q += 0.2) px(b, S[2] + Math.cos(q) * R, ty - 2 + Math.sin(q) * R * 0.6, mul(C.bG, a))
         } else frog(st.x, st.state === 'sit' ? ty - ry - 1 : st.y - ry - 1, st.state === 'jump' ? 'hop' : 'sit', false, st.pop ?? 1)
       }
+      // cada cifra contra lo normal de ese día de la semana a esta hora (como El marcador); sin semanas en la memoria
+      // (un día viejo de la línea de tiempo), contra ayer
+      const base = vsNormal(data)
+      const refs = base.normal ? [m.requests_normal, m.requests_lender_normal, m.sales_normal] : [m.requests_yesterday, m.requests_lender_yesterday, m.sales_yesterday]
       S.forEach((x, k) => {
         const n = fmt(counts[k]), c = k === 2 ? C.bG : C.white
         text(b, n, x - (tw(n, 2) >> 1), 3, 2, c)
-        text(b, L[k], x - (tw(L[k], 1) >> 1), 45, 1, C.bLav)
+        const dl = refs[k] >= 1 ? delta(counts[k], refs[k]) : null
+        const lbl = dl ? `${L[k]} ${dl.s}` : L[k], lx = x - (tw(lbl, 1) >> 1)
+        text(b, L[k], lx, 45, 1, C.bLav)
+        if (dl) text(b, dl.s, lx + tw(L[k], 1) + 6, 45, 1, dl.s[0] === '▲' || dl.s === 'NUEVO' ? C.bG : dl.s[0] === '▼' ? C.red : C.bLav)
       })
+      text(b, base.label, rx(b, base.label, 1), 55, 1, mul(C.bLav, 0.6))
     },
   },
   {

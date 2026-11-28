@@ -127,7 +127,9 @@ type Ticker struct {
 	Name      string `json:"name"`
 	Today     int    `json:"today"`
 	Yesterday int    `json:"yesterday"`
-	Hours     []int  `json:"hours"` // las ventas de hoy, hora por hora (0 a 23): la mini curva de la tabla de mercado
+	// Normal: lo que solía llevar a esta hora los mismos días de la semana de las 4 semanas anteriores (con `normal_weeks`)
+	Normal float64 `json:"normal"`
+	Hours  []int   `json:"hours"` // las ventas de hoy, hora por hora (0 a 23): la mini curva de la tabla de mercado
 }
 
 // Count: un nombre y cuántas.
@@ -152,6 +154,13 @@ var metricNames = map[string]string{
 	"requests_lender_yesterday": "solicitudes de ayer a esta hora que eligieron entidad",
 	"sales_amount_yesterday":    "pesos vendidos ayer a esta hora",
 	"sales_record_day":          "el récord de ventas en un día",
+	"normal_weeks":              "cuántas semanas tiene «lo normal» (0: la memoria no las cubre)",
+	"requests_normal":           "solicitudes que solían entrar a esta hora ese día de la semana",
+	"requests_lender_normal":    "solicitudes con entidad que solían llevar a esta hora ese día de la semana",
+	"sales_normal":              "ventas que solían llevar a esta hora ese día de la semana",
+	"requests_last_week":        "solicitudes del mismo día de la semana pasada a esta hora",
+	"requests_lender_last_week": "solicitudes con entidad del mismo día de la semana pasada a esta hora",
+	"sales_last_week":           "ventas del mismo día de la semana pasada a esta hora",
 }
 
 func (m *Memory) metrics(now time.Time) Metrics {
@@ -169,7 +178,8 @@ func (m *Memory) metrics(now time.Time) Metrics {
 		}
 	}
 	m.mu.RUnlock()
-	if today := int(out.Values["sales_today"]); today > best {
+	// sin los récords cargados todavía (recién arrancado), no hay récord que mostrar: hoy no es «el récord»
+	if today := int(out.Values["sales_today"]); best > 0 && today > best {
 		best = today
 	}
 	out.Values["sales_record_day"] = float64(best)
@@ -219,6 +229,19 @@ func (m *Memory) metricsOf(now time.Time) Metrics {
 	slot := func(t time.Time) int { return (t.Hour()*60 + t.Minute()) / step }
 	lendersY, merchantsY := map[string]int{}, map[string]int{}
 	lendersH, merchantsH := map[string][]int{}, map[string][]int{}
+	// LO NORMAL A ESTA HORA (Miguel, 2026-11-28: «haz lo mismo que en El marcador con El estanque y La cinta»): el promedio
+	// de los mismos días de la semana de las 4 semanas anteriores, hasta esta misma hora, de lo que la memoria alcanza a
+	// cubrir (guarda 32 días: las 4 semanas). Con la memoria de un día viejo (sólo ese día y el anterior) no hay semanas, y
+	// los paneles vuelven a comparar contra ayer (`normal_weeks` = 0). La semana pasada es la primera.
+	type weekCut struct{ start, cut time.Time }
+	var weeks []weekCut
+	for k := 1; k <= 4; k++ {
+		if st := today.AddDate(0, 0, -7*k); !st.Before(m.windowStart) {
+			weeks = append(weeks, weekCut{st, now.AddDate(0, 0, -7*k)})
+		}
+	}
+	nw := float64(len(weeks))
+	lendersN, merchantsN := map[string]float64{}, map[string]float64{}
 	hour := func(mm map[string][]int, name string, h int) {
 		if mm[name] == nil {
 			mm[name] = make([]int, 24)
@@ -240,6 +263,28 @@ func (m *Memory) metricsOf(now time.Time) Metrics {
 			v["requests_yesterday"]++
 			if r.LenderID != 0 {
 				v["requests_lender_yesterday"]++
+			}
+		}
+		for i, w := range weeks {
+			if !c.Before(w.start) && !c.After(w.cut) {
+				v["requests_normal"] += 1 / nw
+				if r.LenderID != 0 {
+					v["requests_lender_normal"] += 1 / nw
+				}
+				if i == 0 {
+					v["requests_last_week"]++
+					if r.LenderID != 0 {
+						v["requests_lender_last_week"]++
+					}
+				}
+			}
+			if r.DisbursedAt != nil && !r.DisbursedAt.Before(w.start) && !r.DisbursedAt.After(w.cut) {
+				v["sales_normal"] += 1 / nw
+				lendersN[m.lenderName(r.LenderID)] += 1 / nw
+				merchantsN[m.alliedName(r.AlliedID)] += 1 / nw
+				if i == 0 {
+					v["sales_last_week"]++
+				}
 			}
 		}
 		if r.DisbursedAt == nil {
@@ -277,7 +322,8 @@ func (m *Memory) metricsOf(now time.Time) Metrics {
 			v[k] = 0
 		}
 	}
-	tickers := append(tickerRows("lender", lenders, lendersY, lendersH, 15), tickerRows("merchant", merchants, merchantsY, merchantsH, 15)...)
+	v["normal_weeks"] = nw
+	tickers := append(tickerRows("lender", lenders, lendersY, lendersN, lendersH, 15), tickerRows("merchant", merchants, merchantsY, merchantsN, merchantsH, 15)...)
 	cum := func(per []int, upTo int) []int {
 		out, acc := make([]int, 0, upTo+1), 0
 		for i := 0; i <= upTo && i < len(per); i++ {
@@ -311,7 +357,7 @@ func top(counts map[string]int, n int) []Count {
 }
 
 // tickerRows: los que vendieron hoy o ayer a esta hora, ordenados por las de hoy (los n primeros).
-func tickerRows(kind string, today, yesterday map[string]int, hours map[string][]int, n int) []Ticker {
+func tickerRows(kind string, today, yesterday map[string]int, normal map[string]float64, hours map[string][]int, n int) []Ticker {
 	names := map[string]bool{}
 	for k := range today {
 		names[k] = true
@@ -326,7 +372,7 @@ func tickerRows(kind string, today, yesterday map[string]int, hours map[string][
 			if h == nil {
 				h = make([]int, 24)
 			}
-			out = append(out, Ticker{Kind: kind, Name: name, Today: today[name], Yesterday: yesterday[name], Hours: h})
+			out = append(out, Ticker{Kind: kind, Name: name, Today: today[name], Yesterday: yesterday[name], Normal: normal[name], Hours: h})
 		}
 	}
 	sort.Slice(out, func(i, j int) bool {
@@ -342,7 +388,7 @@ func tickerRows(kind string, today, yesterday map[string]int, hours map[string][
 }
 
 func moversOf(today, yesterday map[string]int) Movers {
-	all := tickerRows("", today, yesterday, map[string][]int{}, 1<<30)
+	all := tickerRows("", today, yesterday, nil, map[string][]int{}, 1<<30)
 	var up, down []Ticker
 	for _, t := range all {
 		t.Hours = nil

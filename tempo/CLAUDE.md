@@ -244,6 +244,20 @@ El mejor día (913 ventas, el 31-oct-2025) lo dejaría en rojo casi siempre. Que
   el Índice CreditOp usa la misma.
 - Medido el 2026-11-28 a las 9:02 (sábado): hoy 12, lo normal 6,2 (los sábados 21, 14 y 7 de noviembre y 31 de
   octubre), el sábado pasado 5, récord 913 → «+93 %».
+- **El estanque y La cinta comparan igual** (Miguel, ese día: «haz lo mismo con El estanque y La cinta»). La memoria guarda
+  32 días, así que «lo normal» sale exacto de ahí (`metricsOf`): `requests_normal`, `requests_lender_normal`,
+  `sales_normal` y lo de cada entidad y comercio (`tickers[].normal`), más la semana pasada (`*_last_week`).
+  `normal_weeks` dice cuántas semanas cubrió; con la memoria de un día viejo de la línea de tiempo (sólo ese día y el
+  anterior) es 0 y los tres paneles vuelven a comparar contra ayer («VS AYER»). El marcador usa los mismos números
+  (con un día viejo, la base del índice).
+  - El estanque: cada cifra (entran, entidad, venta) con su variación al lado del rótulo y «VS UN SAB NORMAL» abajo.
+  - La cinta: la pastilla de cada entidad y comercio contra su normal («NUEVO»: no solía vender a esta hora), y el total.
+  - Medido el sábado 28 a las 9:05: entran 109 contra 92 normales (+18 %; el sábado pasado, 112), con entidad 52 contra
+    37,5, ventas 14 contra 7,2.
+  - ⚠ «Con entidad» de semanas anteriores cuenta las que eligieron entidad DESPUÉS de esa hora también (el dato es el de
+    hoy, no el de entonces): la base sale un poco alta. Casi todas eligen en minutos.
+- **Suben y bajan, La pizarra y La curva del día siguen contra ayer**: son la lectura de la bolsa (quién se movió desde
+  ayer) y no se pidió cambiarlas.
 
 Lo de abajo es la historia de cómo se armó, con los nombres de ese momento (mezcla = canal, fondo = programa, momento =
 hito, programado = boletín).
