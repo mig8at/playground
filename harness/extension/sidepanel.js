@@ -201,6 +201,8 @@ $('ready').onclick = async () => {
     const amount = digits($('amount').value) || '5000000';
     lockPerson(false);
     await chrome.tabs.update(tabId, { url: `${entryBase}/solicitar?amount=${amount}` });
+    // La solicitud anterior ya no es la de la pestaña: la nueva la crea el backend al validar el código.
+    lastUreq = null; lastStatus = null; $('reqLine').textContent = '';
     const bad = switched.filter((t) => t.includes(':'));
     say(!d.ok ? d.text : bad.length ? `Conmutador: ${bad.join(' · ')}` : switched.length ? `Conmutador: ${switched.join(' · ')}` : '', !d.ok || bad.length ? 'warn' : '');
   } catch (e) { say(`No se armó la solicitud nueva: ${e.message}`, 'bad'); }
@@ -1095,7 +1097,7 @@ async function applyConsoleConfig(c) {
     }
     if (!entryBase) return { ok: false, detail: 'para «Nueva solicitud» hace falta una pestaña con el wizard de una sucursal', done };
     await $('ready').onclick();
-    done.push(`nueva solicitud: ${$('doc').value}`);
+    done.push(`persona nueva: cédula ${$('doc').value}`);
   } else if (sc) {
     await applyScenario(sc); done.push(`escenario ${sc.label}`);
   } else if (done.length && target && digits($('doc').value).length >= 6) {

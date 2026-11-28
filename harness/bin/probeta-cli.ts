@@ -44,7 +44,7 @@ function showState(s: any) {
     console.log(`  perfil     ${s.preset || 'a mano'} · ${s.profile?.occupation} · $ ${money(s.profile?.income)} · ${s.profile?.months} meses · score ${s.profile?.score} · Quanto ${s.profile?.quanto === '' || s.profile?.quanto == null ? 'igual al ingreso' : `$ ${money(s.profile.quanto)}`}`);
     console.log(`  cascada    ${s.scenario ? `escenario ${s.scenario}` : 'sin escenario'} · ${Object.entries(s.modes || {}).map(([k, v]) => `${k} ${v}`).join(' · ')}`);
     if (s.switch) console.log(`  conmutador ${Object.entries(s.switch).map(([k, v]: any) => `${k} ${v.mode} hasta ${v.expiresAt}`).join(' · ') || 'sin pedidos'}`);
-    console.log(`  solicitud  ${s.ureq ?? '—'}${s.url ? ` · ${s.url}` : ''}`);
+    console.log(`  solicitud  ${s.ureq ?? '— (la crea el backend al validar el código: bin/probeta next)'}${s.url ? ` · ${s.url}` : ''}`);
     if (s.log) console.log(`  aviso      ${s.log}`);
 }
 
