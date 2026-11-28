@@ -189,3 +189,52 @@ func (a *app) activityDaily(from time.Time) (Activity, error) {
 	dailyActivity.mu.Unlock()
 	return act, nil
 }
+
+// LA ACTIVIDAD POR HORA DE UNA SEMANA VIEJA (Miguel, 2026-11-28: la barra es una semana fija que se corre hacia el
+// pasado). La memoria tiene las horas del último mes; para lo anterior, la barra pide de a tramos de 7 días y esto los
+// trae de la base. Un tramo que ya terminó no cambia: se guarda para siempre; uno que llega a hoy, una hora.
+var hourlyActivity = &activityCache{byKey: map[string]Activity{}, at: map[string]time.Time{}}
+
+func (a *app) activityHourly(from, to time.Time) (Activity, error) {
+	from, to = from.In(a.zone).Truncate(time.Hour), to.In(a.zone)
+	if to.Sub(from) > 8*24*time.Hour { // un tramo es una semana; más, no se pide por hora
+		to = from.Add(8 * 24 * time.Hour)
+	}
+	key := from.Format(time.RFC3339) + "|" + to.Format(time.RFC3339)
+	done := to.Before(time.Now().Add(-time.Hour))
+	hourlyActivity.mu.Lock()
+	if act, ok := hourlyActivity.byKey[key]; ok && (done || time.Since(hourlyActivity.at[key]) < time.Hour) {
+		hourlyActivity.mu.Unlock()
+		return act, nil
+	}
+	hourlyActivity.mu.Unlock()
+	n := int(to.Sub(from).Hours()) + 1
+	act := Activity{From: from, Step: 60, Requests: make([]int, n), Sales: make([]int, n)}
+	fill := func(col string, into []int) error {
+		rows, err := a.rows(fmt.Sprintf("SELECT DATE_FORMAT(%[1]s, '%%Y-%%m-%%d %%H') AS h, COUNT(*) AS n FROM user_requests WHERE %[1]s >= '%[2]s' AND %[1]s < '%[3]s' GROUP BY h", col, sqlTime(from), sqlTime(to)))
+		if err != nil {
+			return err
+		}
+		for _, r := range rows {
+			hs, _ := r["h"].(string)
+			t, err := time.ParseInLocation("2006-01-02 15", hs, a.zone)
+			if err != nil {
+				continue
+			}
+			if i := int(t.Sub(from).Hours()); i >= 0 && i < n {
+				into[i] += int(toFloat(r["n"]))
+			}
+		}
+		return nil
+	}
+	if err := fill("created_at", act.Requests); err != nil {
+		return act, err
+	}
+	if err := fill("disbursed_at", act.Sales); err != nil {
+		return act, err
+	}
+	hourlyActivity.mu.Lock()
+	hourlyActivity.byKey[key], hourlyActivity.at[key] = act, time.Now()
+	hourlyActivity.mu.Unlock()
+	return act, nil
+}

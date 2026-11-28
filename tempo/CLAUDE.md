@@ -400,8 +400,20 @@ hasta el 2026-11-27 eran 7) hasta ahora. Con más de 10 días, la barra marca ca
   marcas, y el final no llegaba al vivo. Ahora el puntero se mide contra el ancho de toda la pista (también el fondo de
   actividad se puede tocar y arrastrar), la perilla y el relleno salen del mismo porcentaje que la aguja, y los últimos
   6 px (`LIVE_PX`) son EN VIVO. Teclado: ← → una hora (Mayús, un día), Inicio y Fin.
-- **Hasta el origen** (Miguel, ese día: «un año atrás o desde el origen de CreditOp»). La barra tiene un selector de
-  alcance: **Mes · Año · Desde el origen** (agosto de 2023, el primer mes con solicitudes; se recuerda por navegador).
+- **Una semana fija que se corre hasta el origen** (Miguel, 2026-11-28: «una sola línea de tiempo, sin zoom, sólo el
+  scroll; entre más muevo a la izquierda más carga el pasado»). La barra muestra siempre 7 días; el origen es agosto de
+  2023, el primer mes con solicitudes. Reemplazó al zoom del 27 (abajo, como historia).
+  - **El scroll la corre**: de lado (trackpad) como el dedo, y la rueda del mouse hacia abajo va al pasado. Pegada al
+    borde derecho sigue al vivo; corrida al pasado queda quieta, al lado de la velocidad dice qué semana es
+    («25 de dic de 2025 – 1 de ene») y **Ahora →** la devuelve sin salir del momento elegido. EN VIVO también la
+    devuelve. Si el play o un salto saca la aguja de la ventana, la ventana la sigue. Si el mouse está sobre la barra
+    mientras corre, la vista previa sigue al tiempo que queda debajo.
+  - **Rótulos**: un día cada ~185 px y una rayita por hora (la misma regla de escalas de antes, que con 7 días cae ahí).
+  - **El fondo de actividad va por hora siempre.** El último mes sale de la memoria; para lo anterior la barra pide
+    tramos de 7 días alineados a la época (`GET /api/activity?step=60&from=<ms>&to=<ms>`, `activityHourly` en
+    `server/daymem.go`): los dos que toca la ventana y el anterior, por si se sigue hacia atrás. Medido: ~2 s un tramo
+    nuevo; un tramo que ya terminó queda guardado para siempre en el servidor (y en el navegador mientras la página está
+    abierta). Mientras llega, se dibuja el de días.
   - **Ver sin tocar** (Miguel, 2026-11-27: «que sólo con pasar el mouse por encima vea cómo va cambiando, sin coger la
     perilla; y que al pasar por encima de un momento me lo muestre»). El puntero sobre la pista muestra en el tablero ese
     momento como vista previa: una aguja fantasma punteada con la hora encima. A 8 px de una marca se pega a ella (la
@@ -420,7 +432,7 @@ hasta el 2026-11-27 eran 7) hasta ahora. Con más de 10 días, la barra marca ca
       origen (1.623 marcas); ahora 8,3 ms en los dos, lo mismo que un cuadro sin mover nada.
     - **Cada marca trae su hito** (`/api/markers` → `event`, de `allHitos`, sin el tope de 12 por clase): sobre una marca,
       la mezcla corta al instante con ese hito aunque el estado de ese día no haya llegado.
-  - **El zoom con la rueda** (Miguel, 2026-11-27: «que la línea de tiempo sea un scroll: hacia atrás se va alejando hasta
+  - *(Historia, sacado el 2026-11-28)* **El zoom con la rueda** (Miguel, 2026-11-27: «que la línea de tiempo sea un scroll: hacia atrás se va alejando hasta
     el origen; acercándola va por años, trimestres, meses, semanas»). La barra muestra una ventana dentro de
     [origen, ahora]. La rueda hacia atrás (o pellizcar para afuera) aleja; hacia adelante acerca, y el momento bajo el
     cursor queda quieto. De lado la corre. Lo más cerca son 3 h; lo más lejos, el origen. **Semana · Mes · Año · Desde

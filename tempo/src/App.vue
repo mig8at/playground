@@ -5,7 +5,7 @@
  *   · al centro, las cifras del día (calculadas sólo con la memoria) y LOS EVENTOS EN VIVO, cada uno con su hora real;
  *   · a la derecha, LAS REGLAS: «avisame cuando…», y cuándo se cumplieron. Avisa el servidor, por Cockpit.
  * La ruta es `#/rules/<id>`: el aviso de una regla, al tocarlo, abre Tempo con esa regla marcada. */
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import Pond from './Pond.vue'
 import PaperView from './PaperView.vue'
 import LedBoard from './LedBoard.vue'
@@ -110,66 +110,46 @@ const SPEEDS = [1, 60, 600, 3600, 86400]
 const SPEED_LABEL = { 1: 'tiempo real', 60: '1 min / s', 600: '10 min / s', 3600: '1 h / s', 86400: '1 día / s' }
 const speed = ref(60)
 const past = ref(null)           // el estado de ese momento
-// EL ZOOM DE LA BARRA (Miguel, 2026-11-27: «que la línea de tiempo sea un scroll: hacia atrás se va alejando hasta el
-// origen, y acercándola va por años, trimestres, meses, semanas»). La barra muestra una VENTANA [tlFrom, tlTo] dentro de
-// [origen, ahora]. La rueda (o el pellizco del trackpad) acerca y aleja dejando quieto el momento bajo el cursor; el
-// desplazamiento de lado la corre. Las marcas de fecha eligen solas su escala según cuánto cabe. Pegada al borde
-// derecho, la ventana sigue al vivo (viewEnd = null); corrida al pasado, queda quieta. Mes, Año y Origen son atajos.
+// LA BARRA ES UNA SEMANA FIJA (Miguel, 2026-11-28: «una sola línea de tiempo, sin zoom, sólo el scroll; entre más
+// muevo a la izquierda más carga el pasado»). Antes tenía zoom hasta el origen; se cambió por una ventana de 7 días que
+// se corre con el scroll (de lado o la rueda) y pide las horas de cada semana a medida que entra en pantalla. Pegada al
+// borde derecho, sigue al vivo (viewEnd = null); corrida al pasado, queda quieta, y «Ahora» la devuelve.
 const DAY = 864e5
-const ZOOM_MIN = 3 * 3600e3      // lo más cerca: tres horas a lo ancho
-const PRESETS = [{ id: 'week', label: 'Semana', ms: 7 * DAY }, { id: 'month', label: 'Mes', ms: 31 * DAY }, { id: 'year', label: 'Año', ms: 365 * DAY }, { id: 'all', label: 'Desde el origen', ms: Infinity }]
+const WEEK = 7 * DAY
 const tlOrigin = computed(() => {
   const month = data.value?.from ? new Date(data.value.from).getTime() : nowTick.value - DAY
   return data.value?.origin ? new Date(data.value.origin).getTime() : month
 })
-const viewSpan = ref((() => {
-  try {
-    const z = Number(localStorage.getItem('tempo.tl-zoom'))
-    if (z > 0) return z
-    return PRESETS.find((x) => x.id === localStorage.getItem('tempo.tl-span'))?.ms || 31 * DAY
-  } catch { return 31 * DAY }
-})())
 const viewEnd = ref(null)        // null: el borde derecho es el vivo
 const tlNow = computed(() => nowTick.value)
 const tlTo = computed(() => Math.min(tlNow.value, viewEnd.value ?? tlNow.value))
-const tlFrom = computed(() => Math.max(tlOrigin.value, tlTo.value - viewSpan.value))
+const tlFrom = computed(() => Math.max(tlOrigin.value, tlTo.value - WEEK))
 const tlSpanMs = computed(() => Math.max(1, tlTo.value - tlFrom.value))
 const tlPos = computed(() => (live.value ? tlNow.value : asOf.value))
-let zoomSave = 0
-function setWindow(from, span) {
-  const total = Math.max(ZOOM_MIN, tlNow.value - tlOrigin.value)
-  span = Math.max(ZOOM_MIN, Math.min(total, span))
-  from = Math.max(tlOrigin.value, Math.min(tlNow.value - span, from))
-  viewSpan.value = span
-  // a menos de un 1 % del borde derecho, se pega al vivo
-  viewEnd.value = from + span >= tlNow.value - span * 0.01 ? null : from + span
-  clearTimeout(zoomSave)
-  zoomSave = setTimeout(() => { try { localStorage.setItem('tempo.tl-zoom', String(span)) } catch { /* sólo se recuerda si se puede */ } }, 400)
+function setWindow(from) {
+  const end = Math.max(tlOrigin.value + WEEK, Math.min(tlNow.value, from + WEEK))
+  // a menos de 10 minutos del vivo, se pega
+  viewEnd.value = end >= tlNow.value - 10 * 60e3 ? null : end
 }
-function setPreset(p) {
-  setWindow(tlNow.value - p.ms, p.ms)
-  viewEnd.value = null
-  if (p.ms > 31 * DAY && speed.value < 3600) speed.value = 86400
-  if (!live.value && asOf.value < tlFrom.value) seek(tlFrom.value)
-}
-const presetOn = (p) => viewEnd.value === null && (p.ms === Infinity ? tlFrom.value <= tlOrigin.value : Math.abs(viewSpan.value - p.ms) < p.ms * 0.02 && tlFrom.value > tlOrigin.value)
 function onWheel(ev) {
   const r = track.value?.getBoundingClientRect()
   if (!r || !r.width) return
   const k = ev.deltaMode === 1 ? 16 : ev.deltaMode === 2 ? r.width : 1
-  const dx = ev.deltaX * k, dy = ev.deltaY * k
-  const msPerPx = tlSpanMs.value / r.width
-  if (!ev.ctrlKey && Math.abs(dx) > Math.abs(dy)) { setWindow(tlFrom.value + dx * msPerPx, tlSpanMs.value); return }
-  // hacia atrás (o pellizcar para afuera) aleja; hacia adelante acerca. El pellizco del trackpad llega con ctrlKey.
-  const factor = Math.exp(dy * (ev.ctrlKey ? 0.01 : 0.002))
-  const frac = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width))
-  const at = tlFrom.value + frac * tlSpanMs.value, span = tlSpanMs.value * factor
-  setWindow(at - frac * span, span)
+  // de lado corre la barra como el dedo; la rueda del mouse, hacia abajo, va al pasado
+  const d = Math.abs(ev.deltaX) > Math.abs(ev.deltaY) ? ev.deltaX : -ev.deltaY
+  setWindow(tlFrom.value + d * k * (WEEK / r.width))
+  // el mouse quedó quieto pero el tiempo debajo cambió: la vista previa lo sigue
+  hoverMove({ clientX: ev.clientX, pointerType: 'mouse' })
 }
+const tlRange = computed(() => {
+  const a = new Date(tlFrom.value), b = new Date(tlTo.value), y = new Date().getFullYear()
+  const f = (d, yr) => d.toLocaleDateString('es-CO', { day: 'numeric', month: 'short', ...(yr ? { year: 'numeric' } : {}) }).replace('.', '')
+  return `${f(a, a.getFullYear() !== b.getFullYear())} – ${f(b, b.getFullYear() !== y)}`
+})
 // si el play o un salto lleva la aguja fuera de la ventana, la ventana la sigue
 watch(() => (live.value ? null : asOf.value), (t) => {
   if (t === null || viewEnd.value === null && t >= tlFrom.value) return
-  if (t > tlTo.value || t < tlFrom.value) setWindow(t - tlSpanMs.value * (t > tlTo.value ? 0.1 : 0.9), tlSpanMs.value)
+  if (t > tlTo.value || t < tlFrom.value) setWindow(t - WEEK * (t > tlTo.value ? 0.1 : 0.9))
 })
 // LAS MARCAS DE FECHA: de las escalas, la más fina cuyas etiquetas quedan a más de 64 px; la siguiente más fina pone
 // rayitas sin rótulo si caben a más de 6 px.
@@ -187,12 +167,6 @@ const tlScale = computed(() => {
   const msPerPx = tlSpanMs.value / Math.max(1, trackW.value || 1000)
   const i = SCALES.findIndex((s) => s.ms / msPerPx >= 64)
   return { major: SCALES[i < 0 ? SCALES.length - 1 : i], minor: i > 0 && SCALES[i - 1].ms / msPerPx >= 6 ? SCALES[i - 1] : null }
-})
-// el año de lo que se ve, cuando no es el de hoy (con la escala fina «10 de nov» no dice de qué año es)
-const tlYears = computed(() => {
-  const a = new Date(tlFrom.value).getFullYear(), b = new Date(tlTo.value).getFullYear()
-  if (tlScale.value.major.id === 'year' || tlScale.value.major.id === 'quarter') return ''
-  return a === b ? (a === new Date().getFullYear() ? '' : String(a)) : `${a}–${b}`
 })
 function ticksOf(sc, label) {
   const out = [], d = new Date(tlFrom.value)
@@ -219,12 +193,31 @@ const behind = computed(() => {
 // entraron y cuántas ventas hubo en cada hora. Se ve de un vistazo dónde hubo movimiento y a dónde vale la pena ir.
 const activity = ref(null), activityDaily = ref(null)
 async function loadActivity() {
-  // las dos se piden una vez: por hora, de la memoria (el último mes); por día, de la base desde el origen. Con la ventana
-  // corta y dentro del mes se dibuja la de horas; si no, la de días.
+  // por hora, de la memoria (el último mes); por día, de la base desde el origen (lo que se ve mientras llegan las horas
+  // de una semana vieja)
   try { activity.value = await api('/api/activity?step=60') } catch { /* la barra sirve igual sin fondo */ }
   try { activityDaily.value = await api(`/api/activity?from=${Math.round(tlOrigin.value)}`) } catch { /* idem */ }
   loadMarkers()
 }
+// las horas de lo que la memoria no tiene, de a tramos de 7 días (alineados a la época, así dos ventanas comparten tramo)
+const weeks = shallowRef(new Map())
+const weeksAsked = new Set()
+function needWeeks() {
+  if (!activity.value) return       // hasta saber desde cuándo tiene horas la memoria, no se pide nada
+  const mem = new Date(activity.value.from).getTime()
+  // la de antes también: lo más probable es que se siga corriendo hacia el pasado
+  for (const t of [tlFrom.value, tlTo.value, tlFrom.value - WEEK]) {
+    if (t >= mem) continue
+    const k = Math.floor(t / WEEK) * WEEK
+    if (weeksAsked.has(k)) continue
+    weeksAsked.add(k)
+    api(`/api/activity?step=60&from=${k}&to=${k + WEEK}`)
+      .then((a) => { const m = new Map(weeks.value); m.set(k, a); weeks.value = m })
+      .catch(() => weeksAsked.delete(k))
+  }
+}
+let weeksWait = 0
+// (el watch se arma en onMounted: tlFrom lee nowTick, que se declara más abajo)
 // LAS MARCAS (Miguel, 2026-11-27: «unas líneas o topes cuando sucede la primera venta de un comercio o la primera venta
 // desde la app»): una rayita por hito, como los capítulos de un video; al tocarla, la barra salta a ese momento. Cada
 // clase se puede apagar en la leyenda (se recuerda por navegador).
@@ -276,13 +269,26 @@ function areaPath(vals, from, stepMs, h) {
   idx.forEach((i) => { d += ` L${x(i).toFixed(1)},${(H_ACT - (h * sm[i]) / max).toFixed(1)}` })
   return d + ` L${x(idx[idx.length - 1]).toFixed(1)},${H_ACT} Z`
 }
+// la serie por hora de la ventana, armada de la memoria y de los tramos; si falta alguna hora, la de días
+function hourlyInView() {
+  const H = 3600e3, start = Math.floor(tlFrom.value / H) * H - H, end = tlTo.value + H
+  const mem = activity.value, memFrom = mem ? new Date(mem.from).getTime() : Infinity
+  const req = [], sal = []
+  for (let h = start; h <= end; h += H) {
+    let src = null, from = 0
+    if (h >= memFrom) { src = mem; from = memFrom }
+    else { src = weeks.value.get(Math.floor(h / WEEK) * WEEK); from = src ? new Date(src.from).getTime() : 0 }
+    const i = src ? Math.floor((h - from) / H) : -1
+    if (!src || i < 0) { if (h < tlNow.value - H) return null; req.push(0); sal.push(0); continue }
+    req.push(src.requests[i] ?? 0); sal.push(src.sales[i] ?? 0)
+  }
+  return { from: start, step: H, requests: req, sales: sal }
+}
 const actPaths = computed(() => {
-  const hourly = activity.value, daily = activityDaily.value
-  const useHourly = hourly && tlFrom.value >= new Date(hourly.from).getTime() && tlSpanMs.value <= 45 * DAY
-  const a = useHourly ? hourly : daily || hourly
+  const h = hourlyInView()
+  const a = h || (activityDaily.value && { from: new Date(activityDaily.value.from).getTime(), step: DAY, requests: activityDaily.value.requests, sales: activityDaily.value.sales })
   if (!a) return null
-  const from = new Date(a.from).getTime(), step = a.stepMinutes * 60e3
-  return { requests: areaPath(a.requests, from, step, H_ACT - 2), sales: areaPath(a.sales, from, step, (H_ACT - 2) * 0.7) }
+  return { requests: areaPath(a.requests, a.from, a.step, H_ACT - 2), sales: areaPath(a.sales, a.from, a.step, (H_ACT - 2) * 0.7) }
 })
 const playedW = computed(() => Math.max(0, Math.min(1000, (1000 * (tlPos.value - tlFrom.value)) / tlSpanMs.value)))
 
@@ -298,7 +304,7 @@ async function loadPast() {
   pastBusy = false
   if (pastAgain) { pastAgain = false; loadPast() }
 }
-function goLive() { live.value = true; playing.value = false; past.value = null; clearTimeout(snapWait) }
+function goLive() { viewEnd.value = null; live.value = true; playing.value = false; past.value = null; clearTimeout(snapWait) }
 function seek(ms) {
   if (ms >= tlNow.value - 60e3) { if (!playing.value) goLive(); else { live.value = true; past.value = null; playing.value = false } return }
   live.value = false
@@ -668,6 +674,7 @@ onMounted(() => {
   document.addEventListener('visibilitychange', onVisibility)
   if (themeToggle.value) themeBinding = bindThemeToggle(themeToggle.value)
   readRoute()
+  watch([tlFrom, activity], () => { clearTimeout(weeksWait); weeksWait = setTimeout(needWeeks, 120) })
   load().then(() => { readRoute(); loadActivity() }) // la actividad, después del estado: el alcance necesita el origen
   loadMixes()
   actTimer = setInterval(() => { if (!document.hidden) loadActivity() }, 300_000)
@@ -747,10 +754,8 @@ onBeforeUnmount(() => {
                 <option v-for="x in SPEEDS" :key="x" :value="x">{{ SPEED_LABEL[x] }}</option>
               </select>
             </label>
-            <div class="tl-spans" role="group" aria-label="Cuánto se ve en la barra" title="Con la rueda sobre la barra se acerca y se aleja; de lado, se corre">
-              <button v-for="sp in PRESETS" :key="sp.id" type="button" class="btn btn-ghost btn-xs" :aria-pressed="presetOn(sp)" @click="setPreset(sp)">{{ sp.label }}</button>
-            </div>
-            <span class="tl-scale" title="La escala de la barra: cambia sola al acercar o alejar con la rueda">por {{ tlScale.major.name }}<template v-if="tlYears"> · {{ tlYears }}</template></span>
+            <span class="tl-scale" title="La barra muestra siempre una semana: con el scroll (de lado, o la rueda) se corre al pasado">{{ tlRange }}</span>
+            <button v-if="viewEnd !== null" type="button" class="btn btn-ghost btn-xs" title="Correr la barra hasta hoy, sin salir del momento que estás viendo" @click="viewEnd = null">Ahora →</button>
             <span class="tl-when">{{ tlLabel }} <span v-if="behind" class="tl-behind">{{ behind }}</span></span>
             <button type="button" class="tl-live" :disabled="live" :title="live ? 'Estás viendo lo de ahora' : 'Volver al vivo'" @click="goLive"><span class="tl-dot"></span>EN VIVO</button>
           </div>

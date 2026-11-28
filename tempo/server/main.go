@@ -319,6 +319,16 @@ func (a *app) routes() *http.ServeMux {
 	})
 	mux.HandleFunc("GET /api/activity", func(w http.ResponseWriter, r *http.Request) {
 		info := a.mem.info()
+		// ?from=<ms>&to=<ms>&step=60: las horas de un tramo (una semana vieja de la barra), de la base
+		if from, to := atParamNamed(r, "from"), atParamNamed(r, "to"); !from.IsZero() && !to.IsZero() && r.URL.Query().Get("step") == "60" {
+			act, err := a.activityHourly(from, to)
+			if err != nil {
+				writeJSON(w, http.StatusBadGateway, map[string]string{"error": err.Error()})
+				return
+			}
+			writeJSON(w, http.StatusOK, act)
+			return
+		}
 		// ?from=<ms>: más atrás que la memoria, por día desde la base (un año, o desde el origen)
 		if from := atParamNamed(r, "from"); !from.IsZero() && from.Before(info.WindowStart.AddDate(0, 0, 1)) {
 			act, err := a.activityDaily(from)
