@@ -22,6 +22,9 @@ export const TIERS = [
 // (por días, semanas, meses…); en una parrilla sirve más de QUÉ habla cada programa. Los de «En vivo» se abren como
 // canales (con su parrilla, sus boletines y sus hitos encima). Un panel sin `draw` (sin fuente) va al final, en
 // «Pendientes». Un programa nuevo se suma a la lista de su género; si no está en ninguno, cae en «Sin género».
+// LOS PROGRAMAS RETIRADOS (Miguel, 2026-11-28: «saca Cortina también»): siguen en el código pero no salen en el sidebar.
+export const RETIRED_PROGRAMS = new Set(['brand'])
+
 export const GENRES = [
   // sólo El marcador y El estanque (Miguel, 2026-11-28: «quita La cinta y Cortina»): La cinta pasó a Mercado y Cortina,
   // que no pide datos, quedó sin género

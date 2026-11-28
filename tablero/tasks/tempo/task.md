@@ -101,7 +101,7 @@ legacy. Tempo prueba la idea en local:
   ocupan casi todo el alto de la barra.
   Por ahora la TV lleva sólo El marcador, El estanque y los hitos: sin boletines ni parrilla (paso a paso).
   Después, los demás canales también: ningún canal lleva boletines ni parrilla, y en Canales quedan El marcador y El
-  estanque (La cinta pasó a Mercado; Cortina, sin género).
+  estanque (La cinta pasó a Mercado; Cortina salió del sidebar).
 - **Las montañitas de la barra, precargadas** (2026-11-28): toda la historia hora por hora en disco
   (`tempo/.data/activity-hourly.json`) y una sola vez a la interfaz. El scroll redibuja en 32 ms sin consultar nada
   (antes, ~1,3 s por semana nueva).

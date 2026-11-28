@@ -9,7 +9,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch 
 import Pond from './Pond.vue'
 import PaperView from './PaperView.vue'
 import LedBoard from './LedBoard.vue'
-import { PANELS, GENRES, buildChannel, isMilestone, MILESTONE_GROUPS, milestonePreview, RETIRED_MILESTONES, TV_MINUTES, tvSlotAt, PRIORITY_LABEL, MILESTONE_SECONDS, milestonePriority, milestoneSeconds } from './led/panels.js'
+import { PANELS, GENRES, buildChannel, isMilestone, MILESTONE_GROUPS, milestonePreview, RETIRED_MILESTONES, RETIRED_PROGRAMS, TV_MINUTES, tvSlotAt, PRIORITY_LABEL, MILESTONE_SECONDS, milestonePriority, milestoneSeconds } from './led/panels.js'
 import { vResize, readSize, saveSize, fitRegions, cssSize, bindThemeToggle, confirmDialog, toast } from './workbench.js'
 
 // EL ESTADO VA EN shallowRef (2026-11-28, optimización): el tablero lo lee 20 veces por segundo, propiedad por propiedad,
@@ -83,7 +83,7 @@ const panelTiers = computed(() => {
   // EL TRAMO «EN VIVO» SON LAS MEZCLAS (Miguel, 2026-11-27: «cuando hablaba de mezclas es lo que tenés en vivo:
   // cambiale el nombre a En vivo por Mezclas»): sus fondos se abren con los momentos encima (`mix-<fondo>`). Los demás
   // tramos son paneles sueltos.
-  const isProgram = (p) => ready(p) && !isMilestone(p)
+  const isProgram = (p) => ready(p) && !isMilestone(p) && !RETIRED_PROGRAMS.has(p.id)
   const groups = GENRES.map((s) => (s.id === 'live'
     // «en vez de "en vivo", ponle canales» (Miguel, 2026-11-28): cada programa que se abre como canal
     ? { id: s.id, channels: true, title: 'Canales', desc: 'Cada programa solo, como canal: cuando pasa algo grande, un hito corta unos segundos y vuelve.', panels: s.ids.map((id) => byId[id]).filter(isProgram) }
