@@ -402,6 +402,12 @@ hasta el 2026-11-27 eran 7) hasta ahora. Con más de 10 días, la barra marca ca
   6 px (`LIVE_PX`) son EN VIVO. Teclado: ← → una hora (Mayús, un día), Inicio y Fin.
 - **Hasta el origen** (Miguel, ese día: «un año atrás o desde el origen de CreditOp»). La barra tiene un selector de
   alcance: **Mes · Año · Desde el origen** (agosto de 2023, el primer mes con solicitudes; se recuerda por navegador).
+  - **Ver sin tocar** (Miguel, 2026-11-27: «que sólo con pasar el mouse por encima vea cómo va cambiando, sin coger la
+    perilla; y que al pasar por encima de un momento me lo muestre»). El puntero sobre la pista muestra en el tablero ese
+    momento como vista previa: una aguja fantasma punteada con la hora encima. A 8 px de una marca se pega a ella (la
+    aguja se vuelve sólida y arriba dice la marca), así que la mezcla corta con ese momento. Al salir de la barra vuelve a
+    donde está la perilla (el vivo o el punto elegido). Hacer clic o arrastrar deja la perilla ahí, como antes. Pide
+    `/api/state?at=` de a uno (el último gana). Con el dedo no hay vista previa.
   - **El zoom con la rueda** (Miguel, 2026-11-27: «que la línea de tiempo sea un scroll: hacia atrás se va alejando hasta
     el origen; acercándola va por años, trimestres, meses, semanas»). La barra muestra una ventana dentro de
     [origen, ahora]. La rueda hacia atrás (o pellizcar para afuera) aleja; hacia adelante acerca, y el momento bajo el

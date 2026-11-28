@@ -336,27 +336,68 @@ const schedLanes = computed(() => {
   })
 })
 let scrubbing = false
-function scrubAt(clientX) {
+// el momento bajo el puntero: lo que da la pista en ese x, pegado a la marca más cercana (a 8 px) si hay una. `live` si
+// cae en el borde del vivo.
+function timeAt(clientX) {
   const r = track.value?.getBoundingClientRect()
-  if (!r || !r.width) return
+  if (!r || !r.width) return null
   const x = Math.max(0, Math.min(r.width, clientX - r.left))
-  if (viewEnd.value === null && r.width - x <= LIVE_PX) { goLive(); return }
+  if (viewEnd.value === null && r.width - x <= LIVE_PX) return { live: true, ms: tlNow.value }
   const msPerPx = tlSpanMs.value / r.width
   let v = tlFrom.value + x * msPerPx, best = null
   for (const m of shownMarks.value) {
     const d = Math.abs(m.ms - v)
     if (d <= SNAP_PX * msPerPx && (!best || d < Math.abs(best.ms - v))) best = m
   }
-  if (best) v = best.ms
-  seek(v)
+  return { ms: best ? best.ms : v, mark: best }
 }
+function scrubAt(clientX) {
+  const h = timeAt(clientX)
+  if (!h) return
+  if (h.live) goLive(); else seek(h.ms)
+}
+// VER SIN TOCAR (Miguel, 2026-11-27: «que sólo con pasar el mouse por encima vea cómo va cambiando, sin coger la perilla;
+// y que al pasar por encima de un momento me lo muestre»). El puntero sobre la pista muestra en el tablero ese momento
+// como vista previa (una aguja fantasma y la hora o la marca encima); al pasar por una marca se pega a ella y la mezcla
+// corta con ese momento. Al salir, vuelve a donde está la perilla (el vivo o el punto elegido). Hacer clic o arrastrar la
+// deja ahí, como antes.
+const hover = ref(null)          // { ms, mark, live } bajo el puntero, o null
+const hoverState = ref(null)     // el estado de ese momento
+let hoverBusy = false, hoverAgain = false
+async function loadHover() {
+  if (!hover.value || hover.value.live) return
+  if (hoverBusy) { hoverAgain = true; return }
+  hoverBusy = true
+  const ms = hover.value.ms
+  try { const st = await api(`/api/state?n=300&at=${Math.round(ms)}`); if (hover.value) hoverState.value = st } catch { /* el próximo movimiento lo vuelve a pedir */ }
+  hoverBusy = false
+  if (hoverAgain) { hoverAgain = false; loadHover() }
+}
+function hoverMove(ev) {
+  if (scrubbing || noTimeline.value || ev.pointerType === 'touch') return
+  const h = timeAt(ev.clientX)
+  if (!h) return
+  const moved = !hover.value || hover.value.ms !== h.ms
+  hover.value = h
+  if (moved) loadHover()
+}
+function hoverEnd() { hover.value = null; hoverState.value = null }
+const hoverLabel = computed(() => {
+  const h = hover.value
+  if (!h) return ''
+  if (h.live) return 'En vivo'
+  if (h.mark) return `${h.mark.label} · ${markWhen(h.mark)}`
+  const d = new Date(h.ms), other = d.getFullYear() !== new Date().getFullYear()
+  return d.toLocaleString('es-CO', { weekday: 'short', day: 'numeric', month: 'short', ...(other ? { year: 'numeric' } : {}), hour: '2-digit', minute: '2-digit', hour12: false })
+})
 function scrubStart(ev) {
   if (ev.button !== 0 || ev.target.closest('.tl-mark')) return
   scrubbing = true
+  hoverEnd()
   ev.currentTarget.setPointerCapture?.(ev.pointerId)
   scrubAt(ev.clientX)
 }
-function scrubMove(ev) { if (scrubbing) scrubAt(ev.clientX) }
+function scrubMove(ev) { if (scrubbing) scrubAt(ev.clientX); else hoverMove(ev) }
 function scrubEnd() { scrubbing = false }
 // el teclado: ← → una hora (con Mayús, un día), Fin al vivo, Inicio al principio
 function scrubKey(ev) {
@@ -397,6 +438,9 @@ watch(playing, (on) => {
 const noTimeline = computed(() => !panel.value.draw || !!panel.value.live)
 watch(noTimeline, (off) => { if (off) goLive() })
 const boardData = computed(() => {
+  const h = hover.value
+  if (!noTimeline.value && h && !h.live && hoverState.value) return { ...hoverState.value, clock: () => h.ms }
+  if (!noTimeline.value && h?.live) return data.value ? { ...data.value, events: events.value } : null
   if (!noTimeline.value && !live.value && past.value) return { ...past.value, clock: () => asOf.value }
   return data.value ? { ...data.value, events: events.value } : null
 })
@@ -666,7 +710,7 @@ onBeforeUnmount(() => {
             <span class="tl-when">{{ tlLabel }} <span v-if="behind" class="tl-behind">{{ behind }}</span></span>
             <button type="button" class="tl-live" :disabled="live" :title="live ? 'Estás viendo lo de ahora' : 'Volver al vivo'" @click="goLive"><span class="tl-dot"></span>EN VIVO</button>
           </div>
-          <div ref="track" class="tl-track" :inert="noTimeline" role="slider" tabindex="0" aria-label="Momento que se muestra" :aria-valuemin="Math.round(tlFrom)" :aria-valuemax="Math.round(tlTo)" :aria-valuenow="Math.round(tlPos)" :aria-valuetext="live ? 'En vivo' : tlLabel" @pointerdown="scrubStart" @pointermove="scrubMove" @pointerup="scrubEnd" @pointercancel="scrubEnd" @keydown="scrubKey" @wheel.prevent="onWheel">
+          <div ref="track" class="tl-track" :inert="noTimeline" role="slider" tabindex="0" aria-label="Momento que se muestra" :aria-valuemin="Math.round(tlFrom)" :aria-valuemax="Math.round(tlTo)" :aria-valuenow="Math.round(tlPos)" :aria-valuetext="live ? 'En vivo' : tlLabel" @pointerdown="scrubStart" @pointermove="scrubMove" @pointerup="scrubEnd" @pointercancel="scrubEnd" @pointerleave="hoverEnd" @keydown="scrubKey" @wheel.prevent="onWheel">
             <svg v-if="actPaths" class="tl-activity" :viewBox="`0 0 1000 ${H_ACT}`" preserveAspectRatio="none" aria-hidden="true">
               <defs><clipPath id="tl-played"><rect x="0" y="0" :width="playedW" :height="H_ACT" /></clipPath></defs>
               <path class="act-req" :d="actPaths.requests" />
@@ -678,6 +722,7 @@ onBeforeUnmount(() => {
             </svg>
             <div v-for="l in schedLanes" v-show="!l.hidden" :key="l.key" class="tl-sched" :class="{ dense: l.style.dense }" :style="{ left: l.style.left, background: l.style.background, top: `${l.top}px` }" aria-hidden="true"></div>
             <div class="tl-needle" :style="{ left: tlPct(tlPos) }" aria-hidden="true"></div>
+            <div v-if="hover" class="tl-ghost" :class="{ 'on-mark': hover.mark }" :style="{ left: tlPct(hover.ms) }" aria-hidden="true"><span class="tl-ghost-label" :class="{ 'to-left': hover.ms > tlFrom + tlSpanMs * 0.7, 'to-right': hover.ms < tlFrom + tlSpanMs * 0.3 }">{{ hoverLabel }}</span></div>
             <div class="tl-marks">
               <button v-for="m in shownMarks" :key="m.kind + m.ms + m.label" type="button" class="tl-mark" :class="`mk-${m.kind}`" :style="{ left: tlPct(m.ms) }" :title="`${m.label} · ${markWhen(m)}`" :aria-label="`${m.label}, ${markWhen(m)}: ir a ese momento`" @click="seek(m.ms)"></button>
             </div>
