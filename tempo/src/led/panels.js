@@ -23,7 +23,8 @@ export const TIERS = [
 // canales (con su parrilla, sus boletines y sus hitos encima). Un panel sin `draw` (sin fuente) va al final, en
 // «Pendientes». Un programa nuevo se suma a la lista de su género; si no está en ninguno, cae en «Sin género».
 // LOS PROGRAMAS RETIRADOS (Miguel, 2026-11-28: «saca Cortina también»): siguen en el código pero no salen en el sidebar.
-export const RETIRED_PROGRAMS = new Set(['brand'])
+// El embudo de CreditopX salió el mismo día: lo cubre El estanque con su hoja de preaprobadas («sí, sácalo»).
+export const RETIRED_PROGRAMS = new Set(['brand', 'cx-funnel'])
 
 // LOS PROGRAMAS, POR CLASE (Miguel, 2026-11-28: «ordenemos de lo que podría ir durante mucho tiempo, los canales, a las
 // propagandas; dejame en canales lo que uno podría ver todo el día»). Cuatro clases, en este orden en el sidebar:
@@ -35,7 +36,7 @@ export const RETIRED_PROGRAMS = new Set(['brand'])
 // Un programa nuevo se suma a la lista de su grupo; si no está en ninguno, sale en «Sin clase».
 export const GENRES = [
   { id: 'live', kind: 'channel', title: 'Canales', desc: 'Lo que se puede ver todo el día: se mueve cuando entran solicitudes y ventas. Cada uno se abre como canal, con los hitos encima.',
-    ids: ['today-sales', 'funnel', 'intraday', 'ticker', 'market', 'index', 'heartbeat', 'week-heat', 'race-today', 'cascade', 'sky', 'preapproved', 'cx-funnel', 'idle', 'alert', 'go-live'] },
+    ids: ['today-sales', 'funnel', 'intraday', 'ticker', 'market', 'index', 'heartbeat', 'week-heat', 'race-today', 'cascade', 'sky', 'preapproved', 'idle', 'alert', 'go-live'] },
   { id: 'ads-day', kind: 'ad', title: 'Del día', desc: 'Una foto de cómo va hoy: quién sube, la venta más grande, el ticket, las ciudades.',
     ids: ['movers', 'biggest-sale', 'avg-ticket', 'top-cities', 'active-today', 'today', 'month-days', 'disbursed', 'goal', 'projection', 'revenue', 'revenue-parts', 'app-downloads'] },
   { id: 'ads-year', kind: 'ad', title: 'Del año y la historia', desc: 'Quién va arriba en el año, cómo crecimos y lo que ya pasó, contado con su fecha.',

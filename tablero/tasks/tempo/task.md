@@ -116,6 +116,7 @@ legacy. Tempo prueba la idea en local:
   · 56 · 39; la caída grande es de preaprobada a elegir).
   El estanque sumó la hoja PREAPROB. entre ENTRAN y ENTIDAD: cada preaprobación de CreditopX salta ahí a la hora en que
   pasó (fuente nueva de un minuto).
+  Con eso, El embudo de CreditopX salió del sidebar (lo cubre el estanque).
 - **Los programas, por clase** (2026-11-28): el sidebar va de lo que puede estar todo el día a lo que se mira aparte:
   TV, Canales (El marcador, El estanque, La curva del día, La cinta, La pizarra, Índice), Propagandas (del día, del año
   y la historia, buenas noticias de la cartera), Hitos, Para mirar aparte (avisos internos, operación, cartera y mora) y

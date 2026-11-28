@@ -241,8 +241,7 @@ clasificalos». La pantalla funciona como un canal de tele: un programa corre y,
   - **TV**;
   - **Canales** (`channel`, se pueden ver todo el día porque se mueven cuando entran solicitudes y ventas; es lo que va
     a la TV): El marcador, El estanque, La curva del día, La cinta, La pizarra, Índice CreditOp, El latido, La semana y
-    La carrera de hoy, La cascada, El cielo, Los preaprobados y El embudo de CreditopX. Cada uno se abre como canal,
-    con la última hora encima;
+    La carrera de hoy, La cascada, El cielo y Los preaprobados. Cada uno se abre como canal, con la última hora encima;
   - **Propagandas** (`ad`, dicen una cosa en 10–20 s y cambian despacio): *Del día* (Suben y bajan, La venta del día,
     Ticket promedio, El mapa del día, En la cancha, El cierre del día, El mes día por día), *Del año y la historia*
     (los rankings, La carrera del año, Crecimiento mes a mes, Trayectoria, El trimestre, Historias) y *Buenas noticias de
@@ -288,7 +287,8 @@ clasificalos». La pantalla funciona como un canal de tele: un programa corre y,
     esas entidades. El monto de la fila es la bolsa del perfil, no el cupo de la persona: no se usa. `live: true`.
     Medido el 2026-11-28 a las 14:00: 461 personas, 419 preaprobadas, 39 compraron; Mediarte X Tunja evaluó 208 y
     preaprobó 197 sin ventas todavía; CrediPullman, 159 · 112 · 10.
-  - **El embudo de CreditopX** (`cx-funnel`; Miguel, ese día: «haz el embudo de CreditopX»): de izquierda a derecha,
+  - *(Retirado ese mismo día: lo cubre El estanque con su hoja de preaprobadas; `RETIRED_PROGRAMS`, el código sigue.)*
+    **El embudo de CreditopX** (`cx-funnel`; Miguel, ese día: «haz el embudo de CreditopX»): de izquierda a derecha,
     las personas con una solicitud hoy, las que el motor evaluó para una entidad CreditopX, las preaprobadas, las que
     eligieron una entidad CreditopX en una solicitud de hoy y las que compraron, con el porcentaje sobre las que
     entraron. El embudo se angosta (raíz, para que las etapas chicas se vean) y las personas corren por adentro; las que
