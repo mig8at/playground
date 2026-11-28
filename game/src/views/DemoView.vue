@@ -473,13 +473,21 @@ const mismaMira=(a,b)=>!!a&&!!b&&a.tipo===b.tipo&&a.lote===b.lote&&a.casa===b.ca
 // se dibuja verde y translúcida, un poco hacia la cámara —polygonOffset— para ganarle al original; lo que tapa un árbol la tapa a ella)
 const matSilueta=new THREE.MeshBasicMaterial({color:MIRA.verde,transparent:true,opacity:.16,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-8});
 function soltarSilueta(){if(!siluetaMira)return;const S=siluetaMira;siluetaMira=null;scene.remove(S.cont.group);S.cont.dispose?.();if(contornoPass){contornoPass.selectedObjects=[];contornoPass.enabled=false;}}
-function ponerSilueta(m){soltarSilueta();let cont=null;try{if(m.tipo==='vehiculo')cont=autoAislado(m,{grilla:false});else if(m.tipo==='edificio')cont=mundoDeLote(m.lote);else if(m.tipo==='casa')cont=createHouses([itemDeCasa(plan.isla.casas[m.casa])],{kit:kitCasas()});}catch(e){console.warn('la silueta',e);}
+// (el apartamento —o el cuarto, o la casa por dentro— para el velo y el borde: sus paredes de adentro como planos con sus huecos —puertas,
+// ventanas—, en su cara —c más n por lo que sale—, mirando al cuarto; 2026-11-27, Miguel: «lo mismo para el apartamento por dentro»)
+function paredesAdentro(D){const g=new THREE.Group(),up=new THREE.Vector3(0,1,0);
+ for(const w of paredes.filter(deDepto(D))){const ry=Math.atan2(w.n[0],w.n[1]),t=new THREE.Vector3(Math.cos(ry),0,-Math.sin(ry)),n=new THREE.Vector3(w.n[0],0,w.n[1]),A=w.ancho/2;
+  const sh=new THREE.Shape();sh.moveTo(-A,0);sh.lineTo(A,0);sh.lineTo(A,w.alto);sh.lineTo(-A,w.alto);sh.closePath();
+  for(const h of w.huecos||[]){const p=new THREE.Path();p.moveTo(h.u0-A,h.y0);p.lineTo(h.u0-A,h.y1);p.lineTo(h.u1-A,h.y1);p.lineTo(h.u1-A,h.y0);p.closePath();sh.holes.push(p);}
+  const o=new THREE.Mesh(new THREE.ShapeGeometry(sh),matSilueta);o.matrixAutoUpdate=false;o.matrix.makeBasis(t,up,n).setPosition(w.c.x+n.x*((w.sale||0)+.015),w.y0,w.c.z+n.z*((w.sale||0)+.015));g.add(o);}
+ return {group:g,dispose:()=>g.traverse(o=>o.geometry?.dispose())};}
+function ponerSilueta(m){soltarSilueta();let cont=null;try{if(m.tipo==='depto')cont=paredesAdentro(m.D);else if(m.tipo==='vehiculo')cont=autoAislado(m,{grilla:false});else if(m.tipo==='edificio')cont=mundoDeLote(m.lote);else if(m.tipo==='casa')cont=createHouses([itemDeCasa(plan.isla.casas[m.casa])],{kit:kitCasas()});}catch(e){console.warn('la silueta',e);}
  if(!cont||!contornoPass)return false;const mats=new Map();cont.group.traverse(o=>{if(o.isMesh||o.isInstancedMesh||o.isBatchedMesh){mats.set(o,o.material);o.material=matSilueta;o.castShadow=o.receiveShadow=false;}else if(o.isLine||o.isPoints||o.isSprite)o.visible=false;});
  const d0=cont.dispose;cont.dispose=()=>{for(const [o,mt] of mats)o.material=mt;d0?.();};/* (cada uno suelta lo suyo con sus materiales de vuelta) */
  scene.add(cont.group);siluetaMira={cont,m};contornoPass.visibleEdgeColor.set(m.puede?MIRA.verde:MIRA.gris);matSilueta.color.set(m.puede?MIRA.verde:MIRA.gris);contornoPass.selectedObjects=[cont.group];contornoPass.enabled=true;return true;}
 function moverSilueta(){const S=siluetaMira;if(!S||S.m.tipo!=='vehiculo'||S.m.mio)return;const v=S.m.v,c=S.cont.group.children[0];if(c){c.position.set(v.x,v.y||0,v.z);c.rotation.set(v.pitch||0,v.yaw,0,'YXZ');}}
 function ponerContorno(m){if(contornoMira){scene.remove(contornoMira);contornoMira.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});contornoMira=null;}if(siluetaMira&&!mismaMira(siluetaMira.m,m))soltarSilueta();if(!m)return;
- if(m.tipo!=='depto'&&(siluetaMira||ponerSilueta(m))){contornoMira=new THREE.Group();contornoMira.userData.m=m;return;}/* (con silueta, sin cajas) */
+ if(siluetaMira||ponerSilueta(m)){contornoMira=new THREE.Group();contornoMira.userData.m=m;return;}/* (con silueta, sin cajas) */
  const g=new THREE.Group(),col=m.puede?MIRA.verde:MIRA.gris;for(const b of cajasDe(m)){const box=new THREE.BoxGeometry(b.w+.06,b.h+.06,b.d+.06);
   const l=new THREE.LineSegments(new THREE.EdgesGeometry(box),new THREE.LineBasicMaterial({color:col,depthTest:false,transparent:true,opacity:.95}));const f=new THREE.Mesh(box,new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.06,depthWrite:false}));
   for(const o of [l,f]){o.position.set(b.x,b.y,b.z);o.rotation.y=b.ry;o.renderOrder=20;g.add(o);}}g.userData.m=m;scene.add(g);contornoMira=g;}
