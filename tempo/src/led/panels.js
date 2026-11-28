@@ -44,15 +44,16 @@ export const GENRES = [
     // propagandas: La pizarra, La carrera de hoy y El cielo (los tres dicen «quién vende más hoy»), Índice CreditOp (un
     // número que El marcador ya da), La semana (cambia una vez por hora) y La cascada y Los preaprobados (se leen cada 5
     // minutos y todavía no se comparan contra lo normal).
-    ids: ['today-sales', 'funnel', 'intraday', 'ticker', 'heartbeat', 'hourly', 'latest-sales', 'day-forecast', 'storefronts', 'counters', 'mosaic', 'idle', 'alert', 'go-live'] },
-  { id: 'ads-day', kind: 'ad', title: 'Del día y la semana', desc: 'Una foto de cómo va hoy: quién vende más, quién sube, la venta más grande, el ticket, las ciudades, y la semana hora por hora.',
-    ids: ['market', 'race-today', 'sky', 'index', 'week-heat', 'movers', 'biggest-sale', 'avg-ticket', 'top-cities', 'active-today', 'today', 'month-days', 'disbursed', 'goal', 'projection', 'revenue', 'revenue-parts', 'app-downloads'] },
-  { id: 'ads-cx', kind: 'ad', title: 'CreditopX y centrales', desc: 'Lo que pasa antes de la venta: a cuántas personas preaprobó CreditopX hoy y por qué central se validó cada una.',
-    ids: ['preapproved', 'cascade'] },
-  { id: 'ads-year', kind: 'ad', title: 'Del año y la historia', desc: 'Quién va arriba en el año, cómo crecimos y lo que ya pasó, contado con su fecha.',
-    ids: ['ranking', 'top-merchants', 'race', 'growth', 'merchant-growth', 'goal-light', 'stories', 'projects', 'welcome', 'birthday', 'anniversary'] },
-  { id: 'ads-portfolio', kind: 'ad', title: 'Buenas noticias de la cartera', desc: 'Lo que se paga: los créditos que llegaron a paz y salvo y la plata que entró en cuotas.',
-    ids: ['paid-off', 'collections-month'] },
+    // en el orden en que salen en la TV
+    ids: ['today-sales', 'funnel', 'hourly', 'storefronts', 'intraday', 'heartbeat', 'counters', 'day-forecast', 'mosaic', 'latest-sales', 'ticker', 'idle', 'alert', 'go-live'] },
+  // LAS PROPAGANDAS, POR CÓMO ENTRAN A LA TV (Miguel, 2026-11-28: «volvé a reordenar el sidebar para mostrar lo que
+  // realmente encaja como canal, como propaganda o como momento, y lo vamos afinando»). Las dos listas son las mismas de
+  // AD_EVENTS y AD_CLOCK (más abajo): al mover una de lista, se mueve en los dos lugares.
+  { id: 'ads-event', kind: 'ad', title: 'Cuando pasa algo', desc: 'Salen en el cambio de canal siguiente a su suceso: una venta más grande, un cambio de líder, alguien que dobla su normal…',
+    ids: ['biggest-sale', 'race-today', 'movers', 'week-heat', 'month-days', 'top-cities', 'preapproved', 'paid-off'] },
+  { id: 'ads-clock', kind: 'ad', title: 'Por reloj', desc: 'No tienen un suceso: sale una cada 6 cambios de canal, turnándose.',
+    ids: ['stories', 'ranking', 'cascade', 'top-merchants', 'collections-month', 'race', 'growth', 'sky',
+      'disbursed', 'goal', 'projection', 'revenue', 'revenue-parts', 'app-downloads', 'projects', 'welcome', 'birthday', 'anniversary'] },
   { id: 'aside-merchants', kind: 'aside', title: 'Comercios y entidades', desc: 'Los que se durmieron, frenan o no convierten, y lo aprobado que no se desembolsó.',
     ids: ['idle-merchants', 'idle-lenders', 'low-conversion', 'approved-idle', 'slowing-merchants', 'no-rate'] },
   { id: 'aside-ops', kind: 'aside', title: 'Operación', desc: 'Lo que tiene que funcionar de fondo: los vouchers, los pagos de la pasarela y la causación de cada noche.',

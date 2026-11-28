@@ -87,7 +87,7 @@ const milestoneGroups = computed(() => {
 // los canales, las propagandas, los hitos, lo que se mira aparte y al final lo pendiente. Las clases, en GENRES
 // (led/panels.js); los hitos, en MILESTONE_GROUPS.
 const SECTIONS = {
-  ad: { section: 'Propagandas', sectionDesc: 'Dicen una cosa en 10–20 segundos y cambian despacio: entran un rato y se van.' },
+  ad: { section: 'Propagandas', sectionDesc: 'Dicen una cosa en 12 segundos y se van. Entran a la TV en el cambio de canal: cuando pasa su suceso, o por reloj.' },
   aside: { section: 'Para mirar aparte', sectionDesc: 'Avisos internos y operación, para quien tiene que actuar: no van a la pantalla de la oficina.' },
 }
 const panelTiers = computed(() => {
@@ -110,6 +110,7 @@ const panelTiers = computed(() => {
   return groups.filter((g) => g.panels.length)
 })
 const panelRowId = (tier, p) => (tier.channels ? channelOf(p.id) : p.id)
+const adWhy = Object.fromEntries(AD_EVENTS) // el suceso que dispara cada propaganda, para mostrarlo en su fila
 const panelsDone = PANELS.filter((p) => ready(p)).length
 const goalForm = ref({ sales: null, amount: null })
 const goalNote = ref('')
@@ -671,7 +672,7 @@ onBeforeUnmount(() => {
           <div v-if="tier.section" class="tier-section" :title="tier.sectionDesc">{{ tier.section }}</div>
           <div class="tier-title" :title="tier.desc">{{ tier.title }} <span class="tier-count">{{ tier.panels.length }}</span></div>
           <button v-for="p in tier.panels" :key="p.id" type="button" class="row panel-row" :class="{ on: view === 'panels' && panelId === panelRowId(tier, p), done: p.draw && !p.external }" :title="p.external ? 'Pendiente: ' + p.external : p.draw ? p.desc : p.need" @click="tier.channels ? openChannel(panelRowId(tier, p)) : choosePanel(p.id)">
-            <i class="panel-dot" aria-hidden="true"></i><span>{{ p.label }}</span>
+            <i class="panel-dot" aria-hidden="true"></i><span>{{ p.label }}<small v-if="tier.id === 'ads-event' && adWhy[p.id]" class="row-why">{{ adWhy[p.id] }}</small></span>
           </button>
         </section>
         <button type="button" class="tier-title mem-toggle" :aria-expanded="memOpen" @click="toggleMem">Memoria · {{ memory ? `${num(memory.requests)} solicitudes` : 'cargando' }}</button>

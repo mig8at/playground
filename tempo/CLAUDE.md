@@ -258,6 +258,12 @@ clasificalos». La pantalla funciona como un canal de tele: un programa corre y,
       algo que no digan Las vitrinas y Las ventanillas). **Por reloj quedan:** Historias, Ranking de entidades, La
       cascada, Ranking de comercios, Recaudo del mes, La carrera del año, Crecimiento mes a mes y El cielo. Así toda
       propaganda del sidebar sale por una vía o la otra.
+    - **El sidebar izquierdo refleja cómo entra cada cosa** (ese día: «volvé a reordenar el sidebar para mostrar lo que
+      realmente encaja como canal, como propaganda o como momento, y lo vamos afinando»; manda sobre los grupos de
+      «clase» de arriba): TV · **Canales** (los once, en el orden de la TV) · **Propagandas**, en dos grupos, «Cuando
+      pasa algo» (las ocho por suceso, cada fila con su suceso escrito debajo) y «Por reloj» (las ocho) · **Última hora**
+      (topes, récords, niveles) · Para mirar aparte · Pendientes. Los grupos de propagandas de `GENRES` (`ads-event`,
+      `ads-clock`) repiten las listas `AD_EVENTS` y `AD_CLOCK`: al mover una, se mueve en los dos lugares.
     - **Pendiente:** editar listas y tiempos desde el sidebar, y verlo correr un rato en pantalla.
   - **Por ahora, sólo dos programas y los hitos** (Miguel, ese día: «el televisor por ahora sólo va a tener 2 canales, el
     marcador y el estanque; saca el resto, deja sólo los hitos; vamos paso a paso, que ya no sé cómo estamos armando

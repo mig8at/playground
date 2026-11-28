@@ -139,7 +139,8 @@ legacy. Tempo prueba la idea en local:
   cambia el líder, alguien dobla su normal, mejor hora de la semana, mejor día del mes; `tempo/server/promos.go`) o, si
   no pasó nada, una de reloj cada 6 cambios. Las frecuencias se simularon con 28 días guardados antes de elegir.
   Segunda tanda: suman la ciudad que pasa a ir primera, cada 100 preaprobadas de CreditopX y cada crédito a paz y
-  salvo; el recaudo quedó por reloj y En la cancha salió.
+  salvo; el recaudo quedó por reloj y En la cancha salió. El sidebar izquierdo quedó por cómo entra cada cosa: TV, Canales (en el
+  orden de la TV), Propagandas «Cuando pasa algo» (con su suceso escrito) y «Por reloj», y Última hora.
 - **Los programas, por clase** (2026-11-28): el sidebar va de lo que puede estar todo el día a lo que se mira aparte:
   TV, Canales (El marcador, El estanque, La curva del día, La cinta, La pizarra, Índice), Propagandas (del día, del año
   y la historia, buenas noticias de la cartera), Hitos, Para mirar aparte (avisos internos, operación, cartera y mora) y
