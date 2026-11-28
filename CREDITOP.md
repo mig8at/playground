@@ -28,6 +28,53 @@ en el código de `main` (los dos monolitos) y se suma a knowledge.
 - **El vocabulario de un recorrido** (canal, tramo común, riel, producto, variaciones, desenlace):
   [origination-paths](knowledge/origination-paths/rules.md).
 
+- **Quién decide en una solicitud**, en cuatro pasos: [origination-paths#quien-decide-en-el-tramo-comun-datos-listado-y-preaprobacion](knowledge/origination-paths/rules.md).
+  1. Datos personales: se consultan y guardan las centrales; no se decide nada.
+  2. Listado: las reglas duras sólo sacan a los rieles 2 y 3.
+  3. Preaprobación: la entidad, o el motor de cupo, aprueba o rechaza.
+  4. Plan del riel, al elegir.
+
+### Las palabras que se confunden, en una línea
+
+- **Estado 11 «Autorizada»:** es el éxito de la originación, porque el crédito existe. Los desembolsos se cuentan con `user_requests.disbursed_at`, no con el estado: [user-request-lifecycle#el-catalogo-no-esta-versionado-y-se-lee-por-nombre](knowledge/user-request-lifecycle/rules.md).
+- **Los estados se leen por nombre:** los ids nuevos cambian entre ambientes. La tabla de ids de producción está en la misma sección.
+- **Cupo, valor a financiar y total financiado:**
+  - el cupo (`available`) es cuánto le alcanza al cliente;
+  - el valor a financiar es el monto menos la cuota inicial, más costos;
+  - el total financiado suma además la garantía que se financia (FGA o aval anticipado).
+  - Enlaces: [creditopx-offer-calculation#el-cupo-que-llega-como-available](knowledge/creditopx-offer-calculation/rules.md) y `#valor-a-financiar-fga-y-cuota`.
+- **Preaprobación o categoría:**
+  - la preaprobación es la respuesta de la entidad o del motor, y no se guarda: cada consulta vuelve a evaluar ([pre-approvals-service#cada-consulta-vuelve-a-la-entidad-no-hay-cache-de-preaprobaciones](knowledge/pre-approvals-service/rules.md));
+  - la categoría (o perfil) es la fila de reglas del motor que gana primero ([lender-profile-rules#gana-la-primera-regla-que-se-cumple](knowledge/lender-profile-rules/rules.md)).
+- **Tasa M.V. (o N.M.) y E.A.:** mensual y efectiva anual. El plan del riel 4 pasa de una a otra con `(1+TEA)^(1/12) − 1`: [credifamilia-financing#el-plan-de-pagos-tasas-fechas-y-cuotas](knowledge/credifamilia-financing/rules.md).
+- **FGA, seguro de garantía y fianza o aval:** son tres garantías distintas (ver «La plata», más abajo).
+- **Mock, fixture y real:** fuera de producción contesta un lambda de mocks. Si falla, el backend sigue en silencio con un fixture (otra persona), así que el flujo «termina bien» con datos que nadie pidió: F-139 en [traps](knowledge/traps/traps.md).
+
+### Los estados que más se ven
+
+| id | estado | qué significa |
+|---|---|---|
+| 9 | Formulario de perfil | pasó datos personales; está en el listado |
+| 3 | Seleccionó entidad | eligió una entidad |
+| 10 | Pendiente de autorización | firmó o está por firmar |
+| 11 | Autorizada | crédito creado (éxito) |
+| 28 o 30 | Autorizado pendiente desembolso | intermedio; se busca por nombre, porque el id cambia |
+| 6 · 8 · 12 · 24 | Negada · Cancelado · Autorización negada · Rechazado por identidad | cerradas sin crédito |
+
+Cuáles cierran y cuáles se pueden retomar: [user-request-lifecycle#que-estados-cierran-una-solicitud](knowledge/user-request-lifecycle/rules.md).
+
+### Las centrales de riesgo, en una línea
+
+- **Ágil Data:** empleo e ingreso por aportes. Es la primera de la cascada.
+- **Mareigua:** lo mismo, sólo si Ágil Data no trajo información. El nombre que devuelve puede reemplazar al tipeado: [identity-name-validation#agil-data-y-mareigua-pueden-devolver-una-version-adoptada](knowledge/identity-name-validation/rules.md).
+- **TusDatos:** identidad. Las listas restrictivas (AML) sólo frenan con hallazgos «alto»: [identity-validation#las-listas-restrictivas-tusdatos-aml-solo-frenan-con-hallazgos-alto](knowledge/identity-validation/rules.md).
+- **Experian:**
+  - Acierta trae score y obligaciones; Quanto, el ingreso estimado;
+  - cuándo se compra cada uno: [kyc-path-and-experian-trigger#el-disparador-etapa-por-etapa](knowledge/kyc-path-and-experian-trigger/rules.md);
+  - con qué cuenta: [lender-credential-sources#credencial-de-central-la-entidad-primero-solo-en-legacy-backend](knowledge/lender-credential-sources/rules.md).
+- **ADO:** documento y selfie, después de elegir una entidad que origina en casa: [identity-validation#ado-documento-y-selfie-y-la-re-validacion-solo-con-selfie](knowledge/identity-validation/rules.md).
+- **Deceval:** el pagaré desmaterializado: [deceval-promissory-note](knowledge/deceval-promissory-note/rules.md).
+
 ## El recorrido de una solicitud, paso a paso
 
 ### 1. Entrada: por dónde llega el cliente
@@ -195,6 +242,14 @@ Montos en pesos colombianos. Cada línea es el comportamiento; el detalle y las 
 ## Fuera de los temas
 
 - **¿Ya nos pasó?** [knowledge/traps/traps.md](knowledge/traps/traps.md): las trampas `F-xx`, se entra por el índice de síntomas.
+  - Las que confunden la lectura de un resultado:
+    - **F-162:** una regla de grupo clasifica, no excluye.
+    - **F-139:** el mock cae al fixture sin avisar.
+    - **F-176:** el runner dice «0 cerraron» y la base igual se escribió.
+    - **F-187:** el target por defecto es `dev`, no `local`.
+- **Los ambientes** (local, dev, qa, staging, prod), en el [harness](harness/CLAUDE.md), sección «Qué es real en cada target»:
+  - qué rama sirve cada uno y qué es real y qué es mock;
+  - dev, qa y staging comparten la base, no el backend: una solicitud de qa se ve desde dev, pero la atiende otro código.
 - **El porqué del negocio, según Jira** (intenciones, no código): [knowledge/business-context.md](knowledge/business-context.md).
 - **Qué se quiere y qué se decidió** (cosas dichas, no medidas): [knowledge/meetings/weekly-ct.md](knowledge/meetings/weekly-ct.md).
 
