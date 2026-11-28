@@ -35,7 +35,7 @@ export const RETIRED_PROGRAMS = new Set(['brand'])
 // Un programa nuevo se suma a la lista de su grupo; si no está en ninguno, sale en «Sin clase».
 export const GENRES = [
   { id: 'live', kind: 'channel', title: 'Canales', desc: 'Lo que se puede ver todo el día: se mueve cuando entran solicitudes y ventas. Cada uno se abre como canal, con los hitos encima.',
-    ids: ['today-sales', 'funnel', 'intraday', 'ticker', 'market', 'index', 'heartbeat', 'week-heat', 'race-today', 'cascade', 'sky', 'idle', 'alert', 'go-live'] },
+    ids: ['today-sales', 'funnel', 'intraday', 'ticker', 'market', 'index', 'heartbeat', 'week-heat', 'race-today', 'cascade', 'sky', 'preapproved', 'idle', 'alert', 'go-live'] },
   { id: 'ads-day', kind: 'ad', title: 'Del día', desc: 'Una foto de cómo va hoy: quién sube, la venta más grande, el ticket, las ciudades.',
     ids: ['movers', 'biggest-sale', 'avg-ticket', 'top-cities', 'active-today', 'today', 'month-days', 'disbursed', 'goal', 'projection', 'revenue', 'revenue-parts', 'app-downloads'] },
   { id: 'ads-year', kind: 'ad', title: 'Del año y la historia', desc: 'Quién va arriba en el año, cómo crecimos y lo que ya pasó, contado con su fecha.',
@@ -587,6 +587,52 @@ export const PANELS = [
         const name = fit(b, skyName(s.name), 1, slot - 4), n = fmt(s.today)
         text(b, name, x - (tw(name, 1) >> 1), y + 6 + (i % 2 ? 0 : 0), 1, i === 0 ? C.yellow : C.bLav)
         text(b, n, x - (tw(n, 1) >> 1), y + 14, 1, flash ? C.bLG : WHITE)
+      })
+    },
+  },
+  {
+    id: 'preapproved', label: 'Los preaprobados', tier: 1, live: true,
+    desc: 'CreditopX hoy (consumo y rotativo, las entidades donde Creditop pone la política): cada punto es una persona que el motor de cupo evaluó, en el orden en que llegaron. Verde, preaprobada (le salió un perfil); rojo, sin perfil; dorado y titilando, preaprobada que compró. El tablero se llena durante el día. Cada 15 segundos cambia a las entidades: cuántas personas evaluó cada una, cuántas preaprobó y cuántas compraron. Se lee cada 5 minutos (users_category_log), así que no viaja con la línea de tiempo.',
+    draw(b, t, data) {
+      const p = data?.board?.preapproved
+      if (!p) { strip(b, 'CREDITOPX · PREAPROBADOS', null); text(b, 'TRAYENDO LOS PREAPROBADOS', cx(b, 'TRAYENDO LOS PREAPROBADOS', 1), 32, 1, C.gray); return }
+      const ppl = p.people || '', n = ppl.length
+      const approved = [...ppl].filter((c) => c !== 'r').length, sold = [...ppl].filter((c) => c === 's').length
+      const GOLD = C.yellow, OK = C.bG, NO = [200, 60, 50]
+      const byLender = Math.floor(t / 15) % 2 === 1, local = t % 15
+      if (!byLender) {
+        strip(b, 'CREDITOPX · PREAPROBADOS DE HOY', null)
+        // a la izquierda, las tres cifras con su color; a la derecha, el tablero de personas
+        ;[[n, 'EVALUADAS', C.bLav], [approved, 'PREAPROBADAS', OK], [sold, 'COMPRARON', GOLD]].forEach(([v, l, c], i) => {
+          const y = 15 + i * 16, s = fmt(v)
+          text(b, s, 2, y, 1, c); text(b, l, 2, y + 8, 1, mul(c, 0.7))
+        })
+        // el tamaño del punto: el más grande con el que entran todos en el área (de 2 a 6 px)
+        const X0 = 84, top = 12, W = b.w - X0, H = b.h - top
+        let cell = 7
+        while (cell > 3 && Math.ceil(n / Math.floor(W / cell)) * cell > H) cell--
+        const dot = cell - 1, cols = Math.floor(W / cell)
+        const shown = Math.min(n, Math.round(n * ease(local / 1.6)))
+        for (let i = 0; i < shown; i++) {
+          const x0 = X0 + (i % cols) * cell, y0 = top + Math.floor(i / cols) * cell
+          if (y0 + dot > b.h) break
+          const c = ppl[i]
+          let col = c === 's' ? mix(GOLD, WHITE, (Math.sin(t * 4 + i) + 1) / 4) : c === 'a' ? OK : NO
+          if (i >= n - 8) col = mix(col, WHITE, (Math.sin(t * 3 + i) + 1) / 3)   // los últimos que llegaron, latiendo
+          rect(b, x0, y0, dot, dot, col)
+        }
+        return
+      }
+      strip(b, 'CREDITOPX · POR ENTIDAD', 'EVAL · PREAP · COMPRA')
+      const list = (p.lenders || []).slice(0, 5), max = Math.max(1, ...list.map((l) => l.evaluated)), x0 = 104, x1 = b.w - 86, grow = ease(local / 1.4)
+      list.forEach((l, i) => {
+        const y = 13 + i * 10, w = (v) => Math.round(((x1 - x0) * v) / max * grow)
+        text(b, fit(b, skyName(l.name), 1, x0 - 6), 2, y + 1, 1, i === 0 ? WHITE : C.bLav)
+        rect(b, x0, y + 1, w(l.evaluated), 6, mul(NO, 0.6))           // las evaluadas (lo rojo es lo que no salió)
+        rect(b, x0, y + 1, w(l.approved), 6, mul(OK, 0.55))           // las preaprobadas
+        if (l.sold) rect(b, x0, y + 1, Math.max(1, w(l.sold)), 6, GOLD) // las que compraron
+        const s = `${fmt(l.evaluated)} · ${fmt(l.approved)} · ${fmt(l.sold)}`
+        text(b, s, b.w - 2 - tw(s, 1), y + 1, 1, WHITE)
       })
     },
   },

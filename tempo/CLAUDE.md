@@ -241,7 +241,7 @@ clasificalos». La pantalla funciona como un canal de tele: un programa corre y,
   - **TV**;
   - **Canales** (`channel`, se pueden ver todo el día porque se mueven cuando entran solicitudes y ventas; es lo que va
     a la TV): El marcador, El estanque, La curva del día, La cinta, La pizarra, Índice CreditOp, El latido, La semana y
-    La carrera de hoy, La cascada y El cielo. Cada uno se abre como canal, con la última hora encima;
+    La carrera de hoy, La cascada, El cielo y Los preaprobados. Cada uno se abre como canal, con la última hora encima;
   - **Propagandas** (`ad`, dicen una cosa en 10–20 s y cambian despacio): *Del día* (Suben y bajan, La venta del día,
     Ticket promedio, El mapa del día, En la cancha, El cierre del día, El mes día por día), *Del año y la historia*
     (los rankings, La carrera del año, Crecimiento mes a mes, Trayectoria, El trimestre, Historias) y *Buenas noticias de
@@ -277,6 +277,16 @@ clasificalos». La pantalla funciona como un canal de tele: un programa corre y,
     amarillo), con su nombre corto y sus ventas; cada 20 s, los ocho comercios. Cuando entra una venta (con el retraso
     de 2 min de El estanque), una estrella fugaz cruza hasta la de esa entidad y la enciende unos segundos. El cielo de
     fondo titila siempre.
+  - **Los preaprobados** (`preapproved`; Miguel, ese día: «canales sobre CreditopX: cuántos preaprobados se generaron,
+    aunque nunca lleguen a un cierre»). Cada punto es una persona que el motor de cupo evaluó hoy para una entidad
+    CreditopX (consumo y rotativo, `response_type` 2 y 3), en el orden en que llegó: verde preaprobada (le salió un
+    perfil), rojo sin perfil, dorado y titilando la preaprobada que compró. El punto toma el tamaño más grande con el que
+    entran todos, así el tablero se ve lleno a cualquier hora. Cada 15 s, por entidad: evaluadas, preaprobadas y
+    compraron. Sale de la fuente «preapproved» (`server/creditopx_preapproved.go`, cada 5 min, tres consultas de ~2 s):
+    `users_category_log` (una fila por evaluación; con perfil = `lender_users_category_id > 0`) y las ventas de hoy de
+    esas entidades. El monto de la fila es la bolsa del perfil, no el cupo de la persona: no se usa. `live: true`.
+    Medido el 2026-11-28 a las 14:00: 461 personas, 419 preaprobadas, 39 compraron; Mediarte X Tunja evaluó 208 y
+    preaprobó 197 sin ventas todavía; CrediPullman, 159 · 112 · 10.
   - **El mapa no se pudo**: ni las sucursales (`allied_branches`, 0 de 2.619) ni `allied_locations` (0 de 490) tienen
     latitud y longitud en prod (medido el 2026-11-28). Para dibujar dónde se vende habría que cargar las coordenadas.
 - **Los hitos van por FAMILIA** (`MILESTONE_GROUPS`), con la regla para nombrar uno nuevo: un **Tope** es una cifra

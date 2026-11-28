@@ -70,6 +70,7 @@ func sources() []*Source {
 		{ID: "reach", Title: "Los hitos del crecimiento: clientes, plata colocada, comercios, ciudades, mes récord en plata", Every: 30 * time.Minute, run: loadReachSource},
 		{ID: "activity-history", Title: "Las montañitas de la barra: solicitudes y ventas de cada hora desde el origen (en disco)", Every: time.Hour, run: loadActivityHistory},
 		{ID: "centrals", Title: "Las consultas a las centrales de riesgo, hoy y en el mes", Every: 5 * time.Minute, run: loadCentrals},
+		{ID: "preapproved", Title: "Los preaprobados de CreditopX de hoy (personas evaluadas, con perfil y que compraron)", Every: 5 * time.Minute, run: loadPreapproved},
 		{ID: "app-sales", Title: "Las compras desde la app", Every: 10 * time.Minute, run: loadAppSales},
 		{ID: "lives", Title: "Comercios y entidades en el tiempo (la carrera, mes a mes)", Every: 6 * time.Hour, run: loadLives},
 	}
