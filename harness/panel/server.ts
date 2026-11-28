@@ -1941,7 +1941,7 @@ const server = createServer(async (req, res) => {
                     // Ágil Data y Mareigua (la cascada del ingreso): «ok» o «empty», como los deja la pestaña Cascada.
                     bureaus: { agildata: b.modes?.agildata === 'empty' ? 'empty' : 'ok', mareigua: b.modes?.mareigua === 'empty' ? 'empty' : 'ok',
                         tusdatos: 'ok', experian: b.experian === 'empty' ? 'empty' : 'ok' },
-                    bureauData: { agildata: { income: b.income, occupation: b.occupation, months: b.months }, mareigua: { income: b.income, months: b.months } },
+                    bureauData: { agildata: { income: b.income, occupation: b.occupation, months: b.months }, mareigua: { income: b.income, months: b.months, occupation: b.occupation } },
                     experian: { score: b.score, negatives: b.negatives, consulted: b.consulted, delinquencies: b.delinquencies } };
                 const { COMPANY_LAMBDA } = await import('../pkg/risk-lambda.ts');
                 const r = tgt === 'local' ? await applyBureauModes(order, tgt)

@@ -254,8 +254,17 @@ export const bureauSupports = (central: Bureau, mode: BureauMode): boolean => mo
 /** Mareigua con un ingreso y una cantidad de meses: la misma forma que el default del mock de burós, que es la
  *  del lambda (`respuesta_id: 4`, que es la única que el backend acepta). El ingreso va como media, mínimo y
  *  máximo del aportante y en cada pago. */
-export function mareiguaAnswer(doc: string, income: number, months = 8, name?: string) {
+export function mareiguaAnswer(doc: string, income: number, months = 8, name?: string, occupation?: string) {
     const ibc = Math.round(income);
+    // La ocupación la deduce el backend con `FN_Mareigua_Occupation` (en la base) a partir de cada aportante: su
+    // `tipo_cotizante_persona_natural` (1 Empleado, 2 Independiente, 3 Pensionado), que no tenga novedad de retiro y
+    // que el último mes reportado esté pagado. Sin esos campos el backend guarda «Desempleado» aunque haya ingreso, y una
+    // regla de ocupación (Finandina pide Empleado o Pensionado) rechaza. Medido el 2026-11-28 en qa (505363). La forma es
+    // la de `app/Actions/RiskCentrals/MareiguaFixture.php` de legacy-backend: los pagos, del mes anterior hacia atrás.
+    const kind = /independ/i.test(occupation || '') ? 2 : /pension/i.test(occupation || '') ? 3 : 1;
+    const unemployed = /sin empleo|desemplead/i.test(occupation || '');
+    const now = new Date();
+    const period = (i: number) => { const d = new Date(now.getFullYear(), now.getMonth() - (i + 1), 1); return { ano_periodo_validado: d.getFullYear(), mes_periodo_validado: d.getMonth() + 1 }; };
     // El nombre que contesta, si se da («NOMBRES APELLIDOS», dos y dos como los arma Probeta): si Ágil Data no tiene
     // información, la identidad compara el de Mareigua con el tecleado. Sin él, CARLOS RUIZ MENDOZA, el de siempre.
     const w = String(name || '').trim().toUpperCase().split(/\s+/).filter(Boolean);
@@ -267,12 +276,14 @@ export function mareiguaAnswer(doc: string, income: number, months = 8, name?: s
         primer_apellido_persona_natural: a1, segundo_apellido_persona_natural: a2,
         numero_identificacion_persona_natural: doc, tipo_identificacion_persona_natural_id: 1,
         AFP: 'COLPENSIONES', EPS: 'COMPENSAR', servidor_publico: false,
-        aportantes: [{
-            nivel_riesgo: 'Bajo', media_ingresos: ibc, minimo: ibc, maximo: ibc, CIIU_aportante: '8412',
+        aportantes: unemployed ? [] : [{
+            nivel_riesgo: 'Bajo', media_ingresos: ibc, minimo: ibc, maximo: ibc, promedio_ingresos: ibc, CIIU_aportante: '8412',
             regimen: '', tipo_contrato: '', fecha_ingreso: '',
-            resultado_pagos: Array.from({ length: months }, () => ({
+            tipo_cotizante_persona_natural: kind, tiene_novedad_retiro_actualmente: false, tiene_novedad_ingreso_actualmente: false,
+            resultado_pagos: Array.from({ length: months }, (_, i) => ({
                 ingresos: ibc, total_ingreso: ibc, ingreso_neto: ibc, realizo_pago: true, retefuente: 0,
                 indemnizacion: 0, bonificaciones: 0, deducciones_ley: Math.round(ibc * 0.115), otras_deducciones: 0,
+                ...period(i),
             })),
         }],
     };
@@ -299,7 +310,7 @@ export async function dictateBureauMode(doc: string, central: Bureau, mode: Bure
     if (mode === 'fail') ok = await dictate(doc, central, { __http_status: 500, __body: { error: 'falla simulada por el panel del harness' } });
     else if (mode === 'empty') ok = await dictate(doc, central, NO_INFO[central]!(doc));
     else if (central === 'agildata') ok = await dictate(doc, 'agildata', agildataAnswer(doc, c.income || 2_500_000, c.occupation, c.months || 8, c.name));
-    else if (central === 'mareigua') ok = await dictate(doc, 'mareigua', mareiguaAnswer(doc, c.income || 2_500_000, c.months || 8, c.name));
+    else if (central === 'mareigua') ok = await dictate(doc, 'mareigua', mareiguaAnswer(doc, c.income || 2_500_000, c.months || 8, c.name, c.occupation));
     else ok = await forgetDictation(doc, central);
     const money = (n?: number) => '$' + Math.round(n || 2_500_000).toLocaleString('es-CO');
     const what = mode === 'fail' ? 'falla (HTTP 500)' : mode === 'empty' ? 'sin información'
@@ -469,7 +480,7 @@ export async function dictateCompanyLambda(target: string, doc: string, c: Compa
                 if (r === null) return null;
                 return agilEmpty ? /"codRespuesta"\s*:\s*"02"/.test(r) : r.includes(c.name) && r.includes(String(c.income));
             }),
-        spreadDictation(() => dictate(doc, 'mareigua', mareiguaEmpty ? NO_INFO.mareigua!(doc) : mareiguaAnswer(doc, c.income, c.months, c.name), base), mareiguaRead),
+        spreadDictation(() => dictate(doc, 'mareigua', mareiguaEmpty ? NO_INFO.mareigua!(doc) : mareiguaAnswer(doc, c.income, c.months, c.name, c.occupation), base), mareiguaRead),
     ]);
     lines.push(agil.ok ? `Ágil Data ✓ ${agilEmpty ? 'sin información' : `${c.name} · ${c.occupation} · ${c.income} · ${c.months} meses`} · ${agil.hits}/${agil.reads} lecturas`
         : `Ágil Data ✗ sólo ${agil.hits}/${agil.reads} lecturas contestan lo dictado: el resto, su default`);
