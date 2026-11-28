@@ -148,6 +148,13 @@ perfiles de Chromium que quedaron de antes del 2026-11-07 ya no se usan).
   terminar).
 - **Los eventos de depuración tienen que salir en orden**: la extensión mira qué pestañas están permitidas en una
   copia en memoria, sin `await`. Con una lectura asíncrona por evento se pueden desordenar.
+- **Con el servidor apagado, la extensión llenaba `chrome://extensions` → Errores** (2026-11-27): cada reintento
+  (cada 3 s) hacía un `new WebSocket` que fallaba con `ERR_CONNECTION_REFUSED`, y Chrome lo anota como error de la
+  extensión aunque esté en un `try` y haya `onerror`. Desde la 0.2.18 `connect()` pregunta antes por HTTP
+  (`GET /api/chrome`, 2 s de tope): un `fetch` fallido no se anota, y el socket se abre sólo si el servidor contestó.
+  Medido con una copia apuntando a :5291: apagado queda «desconectado», y al levantar el servidor conecta en 1,5-2,3 s
+  (también tras reiniciarlo). La página de errores del Chromium de Playwright no anota nada (ni un `console.error`):
+  eso se mira en el Chrome de la persona. Los errores viejos no se borran solos: «Borrar todo».
 - **Al reconectarse, la extensión suelta el depurador de las pestañas**: si el servidor se reinició con una sesión
   abierta, la pestaña quedaba enganchada con el estado del Playwright anterior y la sesión siguiente no arrancaba
   («no arrancó en 60 s»).
