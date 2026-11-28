@@ -387,7 +387,20 @@ hasta el 2026-11-27 eran 7) hasta ahora. Con más de 10 días, la barra marca ca
   6 px (`LIVE_PX`) son EN VIVO. Teclado: ← → una hora (Mayús, un día), Inicio y Fin.
 - **Hasta el origen** (Miguel, ese día: «un año atrás o desde el origen de CreditOp»). La barra tiene un selector de
   alcance: **Mes · Año · Desde el origen** (agosto de 2023, el primer mes con solicitudes; se recuerda por navegador).
-  - Rótulos: en un año, una marca por mes; desde el origen, una por trimestre, con el año en enero.
+  - **El zoom con la rueda** (Miguel, 2026-11-27: «que la línea de tiempo sea un scroll: hacia atrás se va alejando hasta
+    el origen; acercándola va por años, trimestres, meses, semanas»). La barra muestra una ventana dentro de
+    [origen, ahora]. La rueda hacia atrás (o pellizcar para afuera) aleja; hacia adelante acerca, y el momento bajo el
+    cursor queda quieto. De lado la corre. Lo más cerca son 3 h; lo más lejos, el origen. **Semana · Mes · Año · Desde
+    el origen** quedaron como atajos (se marcan si la ventana coincide) y el ancho se recuerda por navegador
+    (`tempo.tl-zoom`).
+    - Pegada al borde derecho, la ventana sigue al vivo y los últimos 6 px son EN VIVO; corrida al pasado, queda quieta.
+      Si el play o un salto saca la aguja de la ventana, la ventana la sigue.
+    - Los rótulos eligen solos la escala: la más fina (horas, 6 h, días, semanas, meses, trimestres, años) cuyas
+      etiquetas quedan a 64 px o más, con rayitas sin rótulo de la siguiente si caben a 6 px. Al lado de los atajos dice
+      «por semanas · 2025» (el año, cuando la ventana no está en el de hoy).
+    - El fondo de actividad se pide una vez por hora (memoria, el último mes) y una por día (desde el origen); se dibuja el
+      de horas si la ventana es de 45 días o menos y cae en el mes, y la altura va contra el máximo de lo que se ve. Las
+      marcas se piden desde el origen; la leyenda cuenta las de la ventana.
   - Velocidad «1 día / s» para recorrerlo.
   - **La memoria de un día viejo** (`server/daymem.go`): más atrás que la memoria, el servidor trae a pedido el día de
     ese momento y el anterior (~2.500 solicitudes), quién ya vendía antes y el ritmo de sus 4 semanas anteriores (el

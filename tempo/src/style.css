@@ -124,8 +124,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .tl-day { position: absolute; transform: translateX(-50%); font-size: 0.7rem; color: var(--fg-3); white-space: nowrap }
 .tl-day::before { content: ""; position: absolute; left: 50%; top: -6px; width: 1px; height: 5px; background: var(--border) }
 .tl-day:empty::before { height: 3px; top: -6px }
-.tl-day:first-child { transform: none }
-.tl-day:first-child::before { left: 0 }
+.tl-day.minor::before { height: 3px; background: color-mix(in oklab, var(--border) 70%, transparent) }
+.tl-days { overflow: hidden }
+/* la escala que eligió el zoom (por años, trimestres, meses, semanas, días, horas) */
+.tl-scale { font-size: 0.75rem; color: var(--fg-3); white-space: nowrap }
 /* un panel sin línea de tiempo: la barra queda a la vista, apagada */
 .timeline.is-off .tl-controls, .timeline.is-off .tl-track { opacity: 0.35; filter: grayscale(1) }
 .timeline.is-off .tl-live .tl-dot { animation: none }
