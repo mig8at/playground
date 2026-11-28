@@ -361,7 +361,7 @@ export async function dictateTusdatosVerdict(doc: string, verdict: TusdatosVerdi
  * de mejores condiciones. */
 export interface BureauConfig {
     agildata?: { mode?: BureauMode; income?: number; occupation?: string; months?: number; name?: string };
-    mareigua?: { mode?: BureauMode; income?: number; months?: number; name?: string };
+    mareigua?: { mode?: BureauMode; income?: number; months?: number; name?: string; occupation?: string };
     tusdatos?: { mode?: BureauMode };
     experian?: { mode?: BureauMode; score?: number; negatives?: number; consulted?: number; delinquencies?: number; creditCards?: number; quantoIncome?: number };
 }
@@ -433,6 +433,8 @@ export interface CompanyCase {
     /** Lo que contesta cada central de la cascada del ingreso: «ok» (lo de arriba) o «empty» (sin información, la
      *  respuesta real del lambda: Ágil Data `codRespuesta 02`, Mareigua `respuesta_id 2`). Sin decir, «ok». */
     modes?: { agildata?: 'ok' | 'empty'; mareigua?: 'ok' | 'empty' };
+    /** QUANTO, el ingreso que estima Experian (lo trae Acierta+Quanto): en pesos. 0 = no estima. Sin decir, el del caso. */
+    quantoIncome?: number;
 }
 
 const HDCPLUS = '/experian/cs/credit-history/v1/hdcplus';
@@ -506,7 +508,7 @@ export async function dictateCompanyLambda(target: string, doc: string, c: Compa
         // Quanto (el ingreso estimado): este mismo reporte también lo sirve Acierta+Quanto, y el backend pisa el ingreso
         // con el promedio de los productCode 62 (por posición, en miles). Va del ingreso del caso, o lo pisa con otro.
         const quanto = (r.productValueList?.[0] ?? []).filter((p: any) => Number(p.productCode) === 62);
-        const avg = Math.round(c.income / 1000);
+        const avg = Math.round((c.quantoIncome ?? c.income) / 1000);
         [avg, Math.round(avg * 0.7), Math.round(avg * 1.3)].forEach((v, k) => { if (quanto[k]) quanto[k].value = v; });
         report = got;
     }

@@ -6,12 +6,13 @@ const $ = (id) => document.getElementById(id);
 const PERSON = ['doc', 'firstName', 'lastName', 'phone', 'email', 'amount', 'issueDate'];
 // La fecha de expedición por defecto: la del harness (`syntheticDates` en `pkg/date-trio.ts`), posterior a la mayoría de edad.
 const ISSUE_DATE = '2010-08-20';
-const PROFILE = ['occupation', 'income', 'months', 'score', 'negatives', 'consulted'];
+// `quanto`: el ingreso que estima Experian (Acierta+Quanto). Vacío = el mismo ingreso de arriba; 0 = no estima.
+const PROFILE = ['occupation', 'income', 'months', 'score', 'negatives', 'consulted', 'quanto'];
 const PRESETS = {
-  approves: { occupation: 'Empleado', income: '2500000', months: '13', score: '700', negatives: '0', consulted: '1', experian: 'ok' },
-  unemployed: { occupation: 'Sin empleo', income: '0', months: '0', score: '650', negatives: '0', consulted: '1', experian: 'ok' },
-  lowScore: { occupation: 'Empleado', income: '2500000', months: '13', score: '420', negatives: '3', consulted: '6', experian: 'ok' },
-  noExperian: { occupation: 'Empleado', income: '2500000', months: '13', score: '700', negatives: '0', consulted: '1', experian: 'empty' },
+  approves: { occupation: 'Empleado', income: '2500000', months: '13', score: '700', negatives: '0', consulted: '1', quanto: '', experian: 'ok' },
+  unemployed: { occupation: 'Sin empleo', income: '0', months: '0', score: '650', negatives: '0', consulted: '1', quanto: '', experian: 'ok' },
+  lowScore: { occupation: 'Empleado', income: '2500000', months: '13', score: '420', negatives: '3', consulted: '6', quanto: '', experian: 'ok' },
+  noExperian: { occupation: 'Empleado', income: '2500000', months: '13', score: '700', negatives: '0', consulted: '1', quanto: '', experian: 'empty' },
 };
 let target = null;       // el ambiente de la pestaña activa (local, dev, qa, staging) o null si no es el wizard
 let tabId = null;
@@ -166,6 +167,7 @@ const profileBody = () => ({
   doc: digits($('doc').value), firstName: $('firstName').value.trim().toUpperCase(), lastName: $('lastName').value.trim().toUpperCase(),
   occupation: $('occupation').value, income: Number(digits($('income').value)), months: Number(digits($('months').value)),
   score: Number(digits($('score').value)), negatives: Number(digits($('negatives').value)), consulted: Number(digits($('consulted').value)),
+  quanto: $('quanto').value.trim() === '' ? undefined : Number(digits($('quanto').value)),
   delinquencies: Number(digits($('negatives').value)), experian, modes: { ...modes },
 });
 async function dictate() {
@@ -819,7 +821,7 @@ function renderCascade() {
     agildata: modes.agildata === 'empty' ? 'contesta codRespuesta 02, como el lambda a una cédula sin aportes' : `$ ${Number(p.income).toLocaleString('es-CO')} · ${p.occupation.toLowerCase()} · ${p.months} meses`,
     mareigua: modes.mareigua === 'empty' ? 'contesta respuesta_id 2, como el lambda a una cédula sin aportes' : `$ ${Number(p.income).toLocaleString('es-CO')} · ${p.months} meses`,
     tusdatos: 'el lambda contesta lo de por defecto',
-    experian: experian === 'empty' ? 'sin información (sólo local)' : `score ${p.score} · ${p.negatives} negativos · ${p.consulted} consultas`,
+    experian: experian === 'empty' ? 'sin información (sólo local)' : `score ${p.score} · ${p.negatives} negativos · ${p.consulted} consultas · Quanto ${p.quanto == null ? 'igual al ingreso' : p.quanto ? `$ ${Number(p.quanto).toLocaleString('es-CO')}` : 'no estima'}`,
   };
   for (const k of Object.keys(plan)) {
     if (modes[k] === 'fail') plan[k] = FAIL_TEXT[k];
@@ -1058,7 +1060,16 @@ async function applyConsoleConfig(c) {
   for (const k of PROFILE) if (c[k] != null && c[k] !== '') { $(k).value = String(c[k]); done.push(`${k} ${c[k]}`); }
   if (c.experian === 'empty' || c.experian === 'ok') experian = c.experian;
   save();
-  const sc = c.scenario ? SCENARIOS.find((x) => x.id === c.scenario || x.label.toLowerCase() === String(c.scenario).toLowerCase()) : null;
+  let sc = c.scenario ? SCENARIOS.find((x) => x.id === c.scenario || x.label.toLowerCase() === String(c.scenario).toLowerCase()) : null;
+  // Lo de cada central suelto (`--agildata empty --mareigua fail`), como las bolitas: sobre el escenario si lo hay, o sobre
+  // lo que ya tiene Probeta. «mock» es «ok».
+  if (c.modes && typeof c.modes === 'object') {
+    const norm = Object.fromEntries(Object.entries(c.modes).map(([k, v]) => [k, v === 'mock' ? 'ok' : v]));
+    const base = sc ? sc.modes : modes;
+    const custom = { ...base, ...norm };
+    sc = { id: 'custom', label: Object.entries(custom).map(([k, v]) => `${k} ${MODE_TEXT[v] || v}`).join(' · '), modes: custom,
+      switch: Object.values(custom).some((v) => v === 'fail' || v === 'real') };
+  }
   if (c.scenario && !sc) return { ok: false, detail: `escenario desconocido: ${c.scenario} (${SCENARIOS.map((x) => x.id).join(', ')})`, done };
   if (sc && sc.switch && !sw.available) return { ok: false, detail: `«${sc.label}» necesita el conmutador: ${sw.why || 'el backend no lo tiene'}`, done };
   if (c.newRequest) {

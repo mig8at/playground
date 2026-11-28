@@ -111,6 +111,10 @@ ambiente. La extensión no guarda credenciales. `make harness-extension` dice c�
   Mareigua en falla para una cédula nueva (solicitud 468466) → Mareigua no guardó nada, siguió TusDatos y el ingreso salió
   de Quanto; la cascada marcó a Mareigua con la falla pedida y a las otras tres con el lambda.
 
+  ⚠ **Los botones de escenarios se sacaron el mismo día** (pedido de Miguel: ruido para depurar). En la pestaña se
+  toca cada bolita; los escenarios siguen sólo para `bin/probeta set --scenario`. «Quanto» (en «Ajustar valores») es el
+  ingreso que estima Experian por Acierta+Quanto: vacío, igual al ingreso; 0, no estima. Se dicta también en qa.
+
   **Escenarios y la cuenta de cada central** (2026-11-28): arriba de la cascada, una fila de escenarios deja las cuatro
   centrales como hace falta de un toque, en vez de pasar bolita por bolita: «Todo mock», «Ágil Data sin aportes» (el
   ingreso sale de Mareigua), «Sin ingreso» (ni Ágil Data ni Mareigua traen), «Ágil Data caída», «Mareigua caída»,

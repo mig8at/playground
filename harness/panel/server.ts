@@ -595,7 +595,7 @@ async function applyBureauModes(order: any, target: string): Promise<{ ok: boole
         // El nombre, el que teclea el autorrelleno (o el del caso): por el pipeline de KYC la central se CONSULTA y se compara.
         agildata: { mode: modes.agildata, income: num(data.agildata?.income), occupation: data.agildata?.occupation || undefined, months: num(data.agildata?.months),
             name: [order?.firstName, order?.lastName].map((x: unknown) => String(x ?? '').trim()).filter(Boolean).join(' ').toUpperCase() || `${envData().nombre} ${envData().apellido}` },
-        mareigua: { mode: modes.mareigua, income: num(data.mareigua?.income), months: num(data.mareigua?.months),
+        mareigua: { mode: modes.mareigua, income: num(data.mareigua?.income), months: num(data.mareigua?.months), occupation: data.mareigua?.occupation || undefined,
             name: [order?.firstName, order?.lastName].map((x: unknown) => String(x ?? '').trim()).filter(Boolean).join(' ').toUpperCase() || `${envData().nombre} ${envData().apellido}` },
         tusdatos: { mode: modes.tusdatos },
         experian: { mode: modes.experian, score: num(exp.score), negatives: num(exp.negatives), consulted: num(exp.consulted), delinquencies: num(exp.delinquencies),
@@ -630,6 +630,7 @@ async function dictateCompanyCase(order: any, target: string): Promise<{ ok: boo
         score: num(exp.score, 700), consulted: num(exp.consulted, D.consulted), creditCards: Math.min(num(data.experian?.creditCards, D.creditCards), 10),
         delinquencies: num(exp.delinquencies, D.delinquencies), negatives: num(exp.negatives, D.negatives), maturationSince: D.maturationSince,
         modes: { agildata: order?.bureaus?.agildata === 'empty' ? 'empty' : 'ok', mareigua: order?.bureaus?.mareigua === 'empty' ? 'empty' : 'ok' },
+        quantoIncome: data.experian?.quantoIncome == null || String(data.experian.quantoIncome).trim() === '' ? undefined : num(data.experian.quantoIncome, 0),
     });
     return { ok: r.ok, detalle: `cédula ${doc} · lambda de ${target}`, burós: r.lines };
 }
@@ -1966,7 +1967,9 @@ const server = createServer(async (req, res) => {
                     // Ágil Data y Mareigua (la cascada del ingreso): «ok» o «empty», como los deja la pestaña Cascada.
                     bureaus: { agildata: b.modes?.agildata === 'empty' ? 'empty' : 'ok', mareigua: b.modes?.mareigua === 'empty' ? 'empty' : 'ok',
                         tusdatos: 'ok', experian: b.experian === 'empty' ? 'empty' : 'ok' },
-                    bureauData: { agildata: { income: b.income, occupation: b.occupation, months: b.months }, mareigua: { income: b.income, months: b.months, occupation: b.occupation } },
+                    bureauData: { agildata: { income: b.income, occupation: b.occupation, months: b.months }, mareigua: { income: b.income, months: b.months, occupation: b.occupation },
+                        // Quanto: el ingreso que estima Experian (Acierta+Quanto). Vacío, el del caso; 0, no estima.
+                        experian: { quantoIncome: b.quanto ?? undefined } },
                     experian: { score: b.score, negatives: b.negatives, consulted: b.consulted, delinquencies: b.delinquencies } };
                 const { COMPANY_LAMBDA } = await import('../pkg/risk-lambda.ts');
                 const r = tgt === 'local' ? await applyBureauModes(order, tgt)

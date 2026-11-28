@@ -15,10 +15,12 @@ const HELP = `bin/probeta — configurar Probeta desde la consola (tiene que est
       --profile <id>                   ${PROFILES.join(' · ')}  (el perfil de «Centrales»)
       --occupation <Empleado|Independiente|Pensionado|Sin empleo>  --income <pesos>  --months <n>
       --score <n>  --negatives <n>  --consulted <n>
+      --quanto <pesos>                 el ingreso que estima Experian (Acierta+Quanto); 0 = no estima
+      --agildata|--mareigua <mock|empty|fail|real>  --tusdatos|--experian <mock|fail|real>   cada central, como sus bolitas
       --new                            y «Nueva solicitud»: persona nueva, dictado y la pestaña al inicio del flujo
   bin/probeta scenarios                los escenarios, con lo que deja en cada central
 
-  Ej.: bin/probeta set --scenario noAgil --profile approves --new`;
+  Ej.: bin/probeta set --profile approves --agildata fail --mareigua fail --quanto 3000000 --new`;
 
 const SCENARIO_TEXT: Record<string, string> = {
     normal: 'Todo mock: las cuatro contestan el mock', noAgil: 'Ágil Data sin aportes: el ingreso sale de Mareigua',
@@ -36,7 +38,7 @@ function showState(s: any) {
     const money = (v: unknown) => Number(v || 0).toLocaleString('es-CO');
     console.log(`Probeta · ${s.target ?? 'sin wizard en la pestaña'} · hace ${age} s${age > 10 ? ' ⚠ no reporta: ¿está abierta?' : ''}`);
     console.log(`  persona    ${s.person?.doc || '—'} · ${s.person?.firstName || ''} ${s.person?.lastName || ''} · cel ${s.person?.phone || '—'}${s.client ? ` · ⚠ ${s.client}` : ''}`);
-    console.log(`  perfil     ${s.preset || 'a mano'} · ${s.profile?.occupation} · $ ${money(s.profile?.income)} · ${s.profile?.months} meses · score ${s.profile?.score}`);
+    console.log(`  perfil     ${s.preset || 'a mano'} · ${s.profile?.occupation} · $ ${money(s.profile?.income)} · ${s.profile?.months} meses · score ${s.profile?.score} · Quanto ${s.profile?.quanto === '' || s.profile?.quanto == null ? 'igual al ingreso' : `$ ${money(s.profile.quanto)}`}`);
     console.log(`  cascada    ${s.scenario ? `escenario ${s.scenario}` : 'sin escenario'} · ${Object.entries(s.modes || {}).map(([k, v]) => `${k} ${v}`).join(' · ')}`);
     if (s.switch) console.log(`  conmutador ${Object.entries(s.switch).map(([k, v]: any) => `${k} ${v.mode} hasta ${v.expiresAt}`).join(' · ') || 'sin pedidos'}`);
     console.log(`  solicitud  ${s.ureq ?? '—'}${s.url ? ` · ${s.url}` : ''}`);
@@ -58,7 +60,12 @@ try {
             if (v == null) { console.error(`falta el valor de --${k}`); process.exit(2); }
             if (k === 'scenario' && !SCENARIOS.includes(v)) { console.error(`escenario desconocido: ${v} (${SCENARIOS.join(', ')})`); process.exit(2); }
             if (k === 'profile' && !PROFILES.includes(v)) { console.error(`perfil desconocido: ${v} (${PROFILES.join(', ')})`); process.exit(2); }
-            if (!['scenario', 'profile', 'occupation', 'income', 'months', 'score', 'negatives', 'consulted'].includes(k)) { console.error(`opción desconocida: --${k}`); process.exit(2); }
+            if (['agildata', 'mareigua', 'tusdatos', 'experian'].includes(k)) {
+                const ok = ['agildata', 'mareigua'].includes(k) ? ['mock', 'empty', 'fail', 'real'] : ['mock', 'fail', 'real'];
+                if (!ok.includes(v)) { console.error(`--${k}: ${ok.join(', ')}`); process.exit(2); }
+                c.modes = { ...(c.modes as object || {}), [k]: v }; continue;
+            }
+            if (!['scenario', 'profile', 'occupation', 'income', 'months', 'score', 'negatives', 'consulted', 'quanto'].includes(k)) { console.error(`opción desconocida: --${k}`); process.exit(2); }
             c[k] = v;
         }
         if (!Object.keys(c).length) { console.error('nada que configurar: bin/probeta set --scenario … --profile … [--new]'); process.exit(2); }

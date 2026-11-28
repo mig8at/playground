@@ -44,6 +44,7 @@
     <label for="score">Score</label><input id="score" inputmode="numeric">
     <label for="negatives">Moras 12 m</label><input id="negatives" inputmode="numeric">
     <label for="consulted">Consultas 6 m</label><input id="consulted" inputmode="numeric">
+    <label for="quanto" title="El ingreso que estima Experian. Sólo cuenta si Ágil Data y Mareigua no traen ingreso (se compra Acierta+Quanto). 0 = no estima">Quanto</label><input id="quanto" inputmode="numeric" placeholder="igual al ingreso">
   </div>
   </details>
 
@@ -92,7 +93,6 @@
   </section>
 
   <section class="pane" id="pane-cascade" hidden>
-    <div class="chips scenarios" id="scenarios" role="group" aria-label="Escenarios de las centrales"></div>
     <p class="catnote" id="cascadeNote"></p>
     <div id="cascade" class="flow cascade"></div>
   </section>
