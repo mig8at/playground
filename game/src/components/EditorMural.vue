@@ -127,7 +127,7 @@ const HERR=[['lapiz','Lápiz','L'],['borrador','Borrador','E'],['balde','Balde',
   <div ref="caja" class="area"><canvas ref="lienzo" @pointerdown="abajo" @pointermove="mueve" @pointerup="arriba" @pointerleave="cursor=null;redibujar()" @wheel="rueda"></canvas></div>
   <footer>
    <button v-for="(c,i) in PALETA" v-show="i>0" :key="i" class="color" :class="{on:color===i}" :style="{background:c}" :title="'Color '+i+(i<9?' ('+i+')':'')" @click="color=i;if(herramienta==='borrador'||herramienta==='gotero'||herramienta==='mano')herramienta='lapiz'"></button>
-   <span class="ayuda"><template v-if="CARAS.length">Lo claro es lo tuyo; lo atenuado, el resto del edificio; lo rojo lo tapa un vecino; lo violeta es del penthouse · </template>Rueda: acercar · espacio o rueda apretada: mover · clic derecho: tomar color · 9: todo · Esc: guardar y salir</span>
+   <span class="ayuda"><template v-if="CARAS.length">Lo claro es lo tuyo; lo atenuado, el resto del edificio; lo rojo lo tapa un vecino<template v-if="PENTHOUSE.length">; lo violeta es del penthouse</template> · </template>Rueda: acercar · espacio o rueda apretada: mover · clic derecho: tomar color · 9: todo · Esc: guardar y salir</span>
   </footer>
  </div>
 </template>

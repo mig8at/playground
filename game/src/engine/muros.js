@@ -197,7 +197,10 @@ export function tapadaPor(bp,L,w){if(w.clase!=='exterior')return null;const x=w.
 // LA FACHADA DEL PENTHOUSE NO SE PINTA (2026-11-24, Miguel: «el penthouse no permite edición por fuera; ésa sería la única regla… hace parte
 // del penthouse»): el último piso de un edificio con penthouse —engine/duplex.js L.duplex.penthouse: el piso de abajo del dúplex; el de arriba
 // va bajo la mansarda— no tiene paredes de afuera pintables.
-export const dePenthouse=(L,w)=>w.clase==='exterior'&&!!L.duplex?.penthouse&&w.nivel>=L.floors-1;
+// (2026-11-28, Miguel, al pedir aprovechar toda el área pintable: «primero el penthouse»: SE PINTA. La regla de arriba queda como un
+// interruptor —PENTHOUSE.pintable— por si vuelve: con false, su fachada deja de ser pintable y sale violeta en el editor y en el estudio)
+export const PENTHOUSE={pintable:true};
+export const dePenthouse=(L,w)=>!PENTHOUSE.pintable&&w.clase==='exterior'&&!!L.duplex?.penthouse&&w.nivel>=L.floors-1;
 export const paredesPenthouse=L=>L.duplex?.penthouse?tramosDe(L).flatMap(t=>paredesDeFachada(L,t.codigo)).filter(w=>dePenthouse(L,w)):[];
 // Las paredes de fachada de un edificio que tapa un vecino.
 export const paredesTapadas=(bp,L)=>tramosDe(L).flatMap(t=>paredesDeFachada(L,t.codigo)).filter(w=>tapadaPor(bp,L,w));

@@ -91,7 +91,7 @@ function abrirPregunta(){if(!mirado)return;const m=mirado;X.controls?.unlock();m
 function cerrarPregunta(){pregunta.value=null;ponerContorno(null);X.soltarVista();}
 let pintarDesdeMira=false;// (el modo edificio abierto desde la pregunta: al salir, se vuelve a caminar —sin el modo pintar—)
 // («Sí, pintar» —2026-11-28, Miguel: «sin necesidad de seleccionar»—: derecho a pintar TODO lo pintable de lo elegido —views/demo/pintar.js
-// pintarTodo—: el edificio entero desarmado (sin lo que tapa un vecino ni el penthouse), la casa por fuera, el apartamento o la casa por dentro;
+// pintarTodo—: el edificio entero desarmado (sin lo que tapa un vecino; con su penthouse —engine/muros.js PENTHOUSE.pintable—), la casa por fuera, el apartamento o la casa por dentro;
 // el vehículo, al taller con todas sus partes)
 function paredesDe(q){if(q.tipo==='depto')return X.paredes.filter(deDepto(q.D));if(q.tipo==='casa')return X.paredes.filter(w=>w.casa===q.casa&&w.clase==='exterior');
  const L=X.plan.lots[q.lote],no=new Set(paredesTapadas(X.plan,L).map(w=>w.id));return X.paredes.filter(w=>w.clase==='exterior'&&w.lote===q.lote&&w.casa==null&&!no.has(w.id));}

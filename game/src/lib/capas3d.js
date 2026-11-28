@@ -57,7 +57,10 @@ export function planoHastaPiso(plan,n){if(!(n>=1))return plan;
 export function planoCascaron(plan){
  const lots=plan.lots.map(L=>!L?.levels?L:{...L,levels:L.levels.map(lv=>({...lv,rooms:[],corridor:[],core:null,units:[],doors:(lv.doors||[]).filter(d=>d.street),furniture:(lv.furniture||[]).filter(f=>f.kind==='vehiculo'&&f.giro==='concesionario')/* (la mercancía del concesionario se queda, como en la entrega —engine/entrega.js—) */,stair:null}))});
  const casas=plan.isla?.casas?.map(c=>c.spec?{...c,spec:{...c.spec,cascaron:true}}:c);
- return {...plan,cascaron:true,lots,...(plan.isla?{isla:{...plan.isla,...(casas?{casas}:{})}}:{})};}
+ // (`entero`: el plano completo, a mano y sin copiarse —no enumerable—. LAS PAREDES QUE SE PINTAN SALEN DE ÉL (views/demo/carga.js), no del
+ // cascarón —2026-11-28—: sin los departamentos, cada fachada era una sola pared por piso —otra que la del servidor de murales, que mira el
+ // plano completo— y, sin el núcleo, los pisos altos a la calle perdían su acceso por la azotea (engine/muros.js accesoDe): no se podían pintar)
+ const out={...plan,cascaron:true,lots,...(plan.isla?{isla:{...plan.isla,...(casas?{casas}:{})}}:{})};Object.defineProperty(out,'entero',{value:plan.entero||plan,enumerable:false});return out;}
 
 // LAS CAPAS, AL CATÁLOGO (lib/piezas3d.js, 2026-11-28, Miguel: «sí, sigue»: las casas, la calle y los árboles): lo que ya lleva capa —un
 // farol, una banca, un árbol— se vuelve fila: tipo, la raíz de su capa ('calle', 'naturaleza', 'isla', 'barrios'); parte, lo que sigue

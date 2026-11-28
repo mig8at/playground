@@ -9,15 +9,16 @@
 //  · pintar encima: el diseño de antes pierde esas paredes, o queda reemplazado si las pierde todas.
 // Uso: node harness/pruebas/validar-murales.mjs [ciudades=1] [semilla0=1]
 import {generateBlueprint} from '../../src/engine/blueprint.js';
-import {paredesDeLaCiudad} from '../../src/engine/muros.js';
+import {paredesDeLaCiudad,PENTHOUSE} from '../../src/engine/muros.js';
 import {validarDiseno,lienzoDeDiseno,lienzoDesplegado,partirDiseno,componerDiseno,protegidoHasta,PROTECCION} from '../../src/engine/murales.js';
 import {vacio,aTexto,lienzoDe,huellaDePared} from '../../src/engine/grafiti.js';
 import {abrir} from '../../servidor/pintura.mjs';
+import {planoCascaron} from '../../src/lib/capas3d.js';
 import {paredesDeCasas} from '../../src/engine/casas-muros.js';
 import {plantaDe,trazarDivision,validarDivisiones,paredesDeDivisiones} from '../../src/engine/divisiones.js';
 
 const N=+(process.argv[2]||1),S0=+(process.argv[3]||1);
-const fallas=new Map();const falla=(k,ej)=>{const f=fallas.get(k)||fallas.set(k,{n:0,ej:[]}).get(k);f.n++;if(f.ej.length<3)f.ej.push(ej);};
+const medPH={lotes:0,con:0,paredes:0,hueco:0};const fallas=new Map();const falla=(k,ej)=>{const f=fallas.get(k)||fallas.set(k,{n:0,ej:[]}).get(k);f.n++;if(f.ej.length<3)f.ej.push(ej);};
 const DIA=864e5,t=(d,h=0)=>new Date(Date.UTC(2026,10,24)+d*DIA+h*36e5).toISOString();
 // (lo pintado de una pared: todo de un color, recortado por su máscara vía el lienzo del diseño)
 const pinta=(bp,ws,color)=>{const Z=lienzoDeDiseno(bp,ws),g=vacio(Z.cols,Z.rows);g.d.fill(color);return partirDiseno(Z,g);};
@@ -46,8 +47,12 @@ for(let s=S0;s<S0+N;s++){const bp=generateBlueprint({seed:s,team:3}),PC=paredesD
   const [u1,u2]=[...por.values()].filter(v=>v.length>=3);if(u1){if(!validarDiseno(u1.slice(0,3)).ok)falla('no deja juntar paredes de un departamento',{ciudad:s});if(u2&&validarDiseno([u1[0],u2[0]]).ok)falla('deja juntar paredes de dos departamentos',{ciudad:s});
    const Z=lienzoDesplegado(bp,u1.slice(0,3)),g=vacio(Z.cols,Z.rows);for(let i=0;i<g.d.length;i++)g.d[i]=1+i%11;const v=componerDiseno(Z,partirDiseno(Z,g));let mal=0;for(let i=0;i<g.d.length;i++)if(Z.mascara[i]&&v.d[i]!==g.d[i])mal++;if(mal)falla('el departamento desarmado no guarda lo que se pinta',{ciudad:s,mal});
    if(Z.partes.length!==3)falla('el departamento desarmado no lleva las paredes elegidas',{ciudad:s,partes:Z.partes.length});}}
- // (el penthouse: ninguna pared de afuera de su piso es pintable)
- for(const L of bp.lots.filter(l=>l.duplex?.penthouse))if(P.some(w=>w.lote===L.id&&w.clase==='exterior'&&w.nivel>=L.floors-1))falla('una pared de afuera del penthouse es pintable',{ciudad:s,lote:L.id});
+ // (el penthouse —2026-11-28, Miguel: «primero el penthouse»—: su fachada SE PINTA, como las demás —engine/muros.js PENTHOUSE.pintable—; con el
+ // interruptor apagado, ninguna pared de afuera de su piso es pintable)
+ // (el cascarón —lib/capas3d.js planoCascaron— lleva su plano ENTERO: de él salen las paredes que se pintan; del hueco saldrían otras —una por
+ // fachada y piso— y los pisos altos a la calle sin acceso, por no tener núcleo)
+ {const C=planoCascaron(bp);if(C.entero!==bp)falla('el cascarón no lleva su plano entero',{ciudad:s});else{const deAfuera=P.filter(w=>w.clase==='exterior').length,delHueco=paredesDeLaCiudad(C).filter(w=>w.clase==='exterior').length;medPH.hueco+=deAfuera-delHueco;}}
+ {const conPH=bp.lots.filter(l=>l.duplex?.penthouse);medPH.lotes+=conPH.length;for(const L of conPH){const n=P.filter(w=>w.lote===L.id&&w.clase==='exterior'&&w.nivel>=L.floors-1).length;medPH.paredes+=n;if(n)medPH.con++;if(n&&!PENTHOUSE.pintable)falla('una pared de afuera del penthouse es pintable con el interruptor apagado',{ciudad:s,lote:L.id});}}
  // 2: el servidor, con el plano de esta ciudad
  const B=abrir(':memory:',{plano:c=>c===clave?{paredes:porN}:null});const A=fach.slice(0,2).map(w=>w.numero),Bn=[fach[2]?.numero||A[1]];
  const r1=B.crear({ciudad:clave,usuario:'ana',titulo:'Sol',paredes:A},t(0));if(!r1.ok)falla('no se pudo crear un diseño',{ciudad:s,r:r1});
@@ -95,5 +100,7 @@ for(let s=S0;s<S0+N;s++){const bp=generateBlueprint({seed:s,team:3}),PC=paredesD
  const v1=B.crear({ciudad:clave,usuario:'ana',paredes:[fach[3]?.numero||fach.at(-1).numero]},t(9));if(B.publicar({ciudad:clave,usuario:'ana',diseno:v1.diseno},t(9)).ok)falla('publicó un borrador vacío',{ciudad:s});
  B.cerrar();}
 console.log(`murales · ${N} ciudades · ${disenos} diseños publicados, el mayor de ${grupo} paredes en un lienzo · ${votos} votos · protección: ${PROTECCION.dias} días, +${PROTECCION.porLike} h por like neto hasta ${PROTECCION.max}; se libera con ${-PROTECCION.libera.neto} dislikes netos y ${PROTECCION.libera.votos} votos`);
+if(PENTHOUSE.pintable&&medPH.lotes&&!medPH.con)falla('hay penthouses y ninguno tiene una pared de afuera pintable',medPH);
+console.log(`penthouse · ${medPH.lotes} edificios con penthouse, ${medPH.con} con su fachada pintable (${medPH.paredes} paredes) · interruptor PENTHOUSE.pintable=${PENTHOUSE.pintable} · el cascarón lleva su plano entero (del hueco saldrían ${medPH.hueco} paredes de afuera menos)`);
 for(const [k,f] of fallas)console.log(`  ${f.n}\t${k}\n        ${f.ej.map(e=>JSON.stringify(e)).join('\n        ')}`);
 console.log(`fallas: ${[...fallas.values()].reduce((a,f)=>a+f.n,0)}`);process.exit(fallas.size?1:0);
