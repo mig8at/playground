@@ -264,3 +264,6 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .tv-row > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 
 .reading-guide dt.guide-own { grid-column: 1 / -1; margin-top: var(--space-2); color: var(--fg-3); font-size: var(--text-xs, 11px); text-transform: uppercase; letter-spacing: 0.06em }
+
+.ad-row { display: grid; gap: 2px; padding: var(--space-1) 0; font-size: var(--text-small, 0.85rem) }
+.ad-row span { color: var(--fg-2) }

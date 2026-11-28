@@ -230,6 +230,27 @@ clasificalos». La pantalla funciona como un canal de tele: un programa corre y,
     no se distinguen en la semana (1 px ≈ 11 min). Cada programa tiene su color: una paleta armónica de doce
     (`--tv-1…12` en `src/style.css`: oklch con la misma claridad y saturación, el tono saltando de a 137,5° desde el
     verde de la marca, para que dos seguidos no se parezcan).
+  - **Las propagandas entran en el cambio de canal** (Miguel, 2026-11-28: «hay propagandas que podrían activarse bajo
+    un suceso: un acumulado y de repente, ¡pum!»; «sí, dale, y vas probando y cuadrando»). Al terminar el turno de un
+    canal sale UNA propaganda de 12 s (con el mismo fundido) y después el canal siguiente; nunca corta un canal a la
+    mitad, y la última hora le gana a todo. Cuál sale (`buildChannel`, constantes `AD_*` en `src/led/panels.js`):
+    - **por suceso** (`State.promos`, `server/promos.go`, que recorre las ventas de hoy de la memoria, así que existe
+      también en un día viejo): La venta del día (entra una más grande que todas las de hoy, desde la sexta), La carrera
+      de hoy (cambia la entidad que va primera), Suben y bajan (una entidad o un comercio dobla su normal con 5+ ventas),
+      La semana (cierra la mejor hora de la semana) y El mes día por día (hoy pasa al mejor día del mes). Espera al
+      siguiente cambio de canal; vence a los 15 min, y un mismo panel descansa 20 min;
+    - **por reloj**, si no hay suceso: una cada 6 cambios de canal (~13 min), turnándose: Historias, Ranking de
+      entidades, Los preaprobados, Ranking de comercios, La cascada, La carrera del año, El mapa del día, El cielo.
+    - Al abrir la TV no salen los sucesos viejos, y un salto en la línea de tiempo vacía la fila.
+    - **Con qué se decidió** (simulado sobre los 28 días de `request-days/`, mediana por día): venta más grande 4,
+      cambia el líder de entidades 2 (de comercios, 0), dobla su normal 4 entidades y 4 comercios, mejor hora de la
+      semana y mejor día del mes 0 a 1. Descartados por demasiado frecuentes: cambia el orden de los cinco primeros (22)
+      y la primera venta del día de cada uno (24 + 24). El sábado 28 hubo 16 sucesos hasta las 14:14.
+    - Salieron del sidebar La pizarra (la cubre La carrera de hoy), Ticket promedio, Trayectoria y El trimestre.
+    - El sidebar derecho, con la TV abierta, lista las propagandas (sólo lectura por ahora). Probado en simulación:
+      el suceso sale en el primer cambio de canal, 12 s, y la de reloj cada 6 cambios. Falta verlo correr en pantalla.
+    - **Segunda tanda, pendiente:** Créditos pagados, Los preaprobados cada 100, el recaudo y las ciudades (piden
+      consultar la base), y poder editar listas y tiempos desde el sidebar.
   - **Por ahora, sólo dos programas y los hitos** (Miguel, ese día: «el televisor por ahora sólo va a tener 2 canales, el
     marcador y el estanque; saca el resto, deja sólo los hitos; vamos paso a paso, que ya no sé cómo estamos armando
     todo»). La TV no lleva boletines (Suben y bajan) ni parrilla: ni cortan, ni salen en la barra, ni en el sidebar

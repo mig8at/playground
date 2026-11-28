@@ -9,7 +9,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch 
 import Pond from './Pond.vue'
 import PaperView from './PaperView.vue'
 import LedBoard from './LedBoard.vue'
-import { PANELS, GENRES, buildChannel, isMilestone, MILESTONE_GROUPS, milestonePreview, RETIRED_MILESTONES, RETIRED_PROGRAMS, TV_MINUTES, tvSlotAt, PRIORITY_LABEL, MILESTONE_SECONDS, milestonePriority, milestoneSeconds } from './led/panels.js'
+import { PANELS, GENRES, buildChannel, isMilestone, MILESTONE_GROUPS, milestonePreview, RETIRED_MILESTONES, RETIRED_PROGRAMS, AD_CLOCK, AD_EVENTS, TV_MINUTES, tvSlotAt, PRIORITY_LABEL, MILESTONE_SECONDS, milestonePriority, milestoneSeconds } from './led/panels.js'
 import { vResize, readSize, saveSize, fitRegions, cssSize, bindThemeToggle, confirmDialog, toast } from './workbench.js'
 
 // EL ESTADO VA EN shallowRef (2026-11-28, optimización): el tablero lo lee 20 veces por segundo, propiedad por propiedad,
@@ -53,7 +53,7 @@ const isTV = computed(() => panel.value?.id === 'channel-tv')
 const readPanel = computed(() => (panel.value?.read ? panel.value : panelById(panel.value?.program)))
 const readOf = computed(() => readPanel.value?.read || [])
 const readLabel = computed(() => readPanel.value?.label || '')
-const TV_ENTRY = { id: 'tv', label: 'TV', draw: true, desc: 'La programación fija: los programas se turnan por reloj, cada uno sus minutos, con los hitos y los boletines encima. Se arma en el sidebar derecho; en la línea de tiempo, cada programa es una franja de color.' }
+const TV_ENTRY = { id: 'tv', label: 'TV', draw: true, desc: 'La programación fija: los canales se turnan por reloj, cada uno sus minutos; en el cambio de canal puede entrar una propaganda, y la última hora corta cuando pasa algo grande. Se arma en el sidebar derecho; en la línea de tiempo, cada programa es una franja de color.' }
 const channelOf = (id) => `channel-${id}`
 async function loadChannels() { try { channels.value = await api('/api/channels') } catch { /* sin canales, los programas sirven igual */ } }
 async function saveChannels(list) {
@@ -839,6 +839,20 @@ onBeforeUnmount(() => {
               <option value="" disabled>Sumar un programa…</option>
               <option v-for="p in tvOptions" :key="p.id" :value="p.id">{{ p.label }}</option>
             </select>
+          </div>
+        </section>
+        <section v-if="isTV" class="tier channels">
+          <div class="tier-title" title="Entran en el cambio de canal: al terminar el turno de un canal sale una sola, de 12 segundos, y después entra el canal siguiente. Nunca cortan un canal a la mitad.">Propagandas <span class="tier-count">{{ AD_EVENTS.length + AD_CLOCK.length }}</span></div>
+          <div class="channel-edit">
+            <p class="hint">Una de 12 s en el cambio de canal. La misma descansa 20 min.</p>
+            <fieldset class="channel-milestones">
+              <legend>Cuando pasa algo</legend>
+              <div v-for="[id, why] in AD_EVENTS" :key="id" class="ad-row"><b>{{ panelById(id)?.label || id }}</b><span>{{ why }}</span></div>
+            </fieldset>
+            <fieldset class="channel-milestones">
+              <legend>Por reloj, cada 6 cambios de canal</legend>
+              <div class="ad-row"><span>{{ AD_CLOCK.map((id) => panelById(id)?.label || id).join(' · ') }}</span></div>
+            </fieldset>
           </div>
         </section>
         <section class="tier channels">

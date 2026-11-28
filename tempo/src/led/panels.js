@@ -25,7 +25,9 @@ export const TIERS = [
 // LOS PROGRAMAS RETIRADOS (Miguel, 2026-11-28: «saca Cortina también»): siguen en el código pero no salen en el sidebar.
 // El embudo de CreditopX salió el mismo día: lo cubre El estanque con su hoja de preaprobadas («sí, sácalo»).
 // El cierre del día e Índice CreditOp salieron en el repaso del 2026-11-28: repiten lo de El marcador y El estanque.
-export const RETIRED_PROGRAMS = new Set(['brand', 'cx-funnel', 'today', 'index'])
+// La pizarra (la cubre La carrera de hoy), Ticket promedio, Trayectoria y El trimestre salieron al armar las propagandas:
+// no tienen un suceso ni cambian en el día.
+export const RETIRED_PROGRAMS = new Set(['brand', 'cx-funnel', 'today', 'index', 'market', 'avg-ticket', 'merchant-growth', 'goal-light'])
 
 // LOS PROGRAMAS, POR CLASE (Miguel, 2026-11-28: «ordenemos de lo que podría ir durante mucho tiempo, los canales, a las
 // propagandas; dejame en canales lo que uno podría ver todo el día»). Cuatro clases, en este orden en el sidebar:
@@ -2369,6 +2371,11 @@ export function tvSlotAt(tv, ms) {
 export const LINEUP_IDLE = [5, 10, 20, 30, 60]
 export const LINEUP_MIN = [15, 25, 40, 60, 120]
 const ZAP_MS = 700, TV_FADE_MS = 1200
+// las propagandas de la TV: cuánto duran, cada cuántos cambios de canal sale una de reloj, cuánto descansa una misma y
+// cuánto espera un suceso antes de vencer
+const AD_MS = 12e3, AD_EVERY = 6, AD_REST = 20 * 60e3, AD_STALE = 15 * 60e3
+export const AD_CLOCK = ['stories', 'ranking', 'preapproved', 'top-merchants', 'cascade', 'race', 'top-cities', 'sky']
+export const AD_EVENTS = [['biggest-sale', 'entra una venta más grande que todas las de hoy'], ['race-today', 'cambia la entidad que va primera'], ['movers', 'alguien dobla su normal con 5 ventas o más'], ['week-heat', 'cierra la mejor hora de la semana'], ['month-days', 'hoy pasa a ser el mejor día del mes']]
 function channelZap(b, f, n, label) {
   const seed = Math.floor(f * 14)
   for (let y = 0; y < b.h; y++) {
@@ -2393,7 +2400,7 @@ function activitySig(data) {
 }
 
 export function buildChannel(def) {
-  const st = { last: null, seen: null, cut: null, cutStart: 0, segStart: 0, jump: null, bulletin: null, pinKey: null, pinStart: 0, queue: [], ch: 0, chStart: 0, sig: null, changed: 0, zap: -1e9 }
+  const st = { last: null, seen: null, cut: null, cutStart: 0, segStart: 0, jump: null, bulletin: null, pinKey: null, pinStart: 0, queue: [], promoSeen: null, promoQ: [], adLast: {}, ad: null, scene: null, from: null, ch: 0, chStart: 0, sig: null, changed: 0, zap: -1e9 }
   const byId = (id) => PANELS.find((p) => p.id === id)
   // los PROGRAMADOS: un panel que corta el fondo cada tantos minutos, en horas fijas del reloj del tablero (así también
   // salen al reproducir la línea de tiempo). Un hito gana sobre un programado, y un programado no frena el play.
@@ -2488,22 +2495,47 @@ export function buildChannel(def) {
       if (tv.length) {
         const slot = tvSlotAt(tv, now)
         // SIN ZAPPING (Miguel, 2026-11-28: «quitar el ruido ese de cambio de canal: simplemente una transición del uno al
-        // otro»): al cambiar de programa, el que sale se funde con el que entra durante TV_FADE_MS. Un salto en la línea
-        // de tiempo no funde: cambia de una.
+        // otro»): cada cambio de escena se funde durante TV_FADE_MS. Un salto en la línea de tiempo cambia de una.
+        // LAS PROPAGANDAS ENTRAN EN EL CAMBIO DE CANAL (Miguel, ese día: «sí, dale, y vas probando y cuadrando»): al
+        // terminar el turno de un canal sale UNA propaganda de AD_MS y después entra el canal siguiente. Cuál:
+        //   - por suceso (`data.promos`, tempo/server/promos.go): la más vieja que espera, si pasó hace menos de
+        //     AD_STALE y su panel no salió en los últimos AD_REST (para que la misma no se repita con cada venta);
+        //   - si no hay ninguna, por reloj: una de AD_CLOCK cada AD_EVERY cambios de canal, turnándose.
+        // Nunca corta un canal a la mitad: eso es de la última hora, que le gana a todo (corta antes de llegar acá).
+        const promos = data.promos || []
+        if (st.promoSeen == null) st.promoSeen = new Set(promos.map((x) => `${x.panel}|${x.at}`))   // al abrir no salen las viejas
+        for (const x of promos) { const k = `${x.panel}|${x.at}`; if (!st.promoSeen.has(k)) { st.promoSeen.add(k); st.promoQ.push(x) } }
         if (st.tvKey !== slot.key) {
-          if (st.tvKey != null && !jumpedNow) { st.zap = real; st.tvPrev = st.tvI; st.tvPrevStart = st.segStart }
-          st.tvKey = slot.key; st.tvI = slot.i; st.segStart = real
+          const first = st.tvKey == null
+          st.tvKey = slot.key
+          if (first || jumpedNow) { st.scene = { p: tv[slot.i].p, start: real }; st.ad = null; st.from = null; st.promoQ = [] }
+          else {
+            st.promoQ = st.promoQ.filter((x) => now - at(x) <= AD_STALE)
+            const k = st.promoQ.findIndex((x) => now - (st.adLast[x.panel] ?? -Infinity) >= AD_REST && byId(x.panel)?.draw)
+            let ad = null
+            if (k >= 0) { ad = byId(st.promoQ[k].panel); st.promoQ.splice(k, 1) }
+            else {
+              const seq = Math.floor(now / 60e3 / Math.max(1, tv.reduce((n, s) => n + s.minutes, 0))) * tv.length + slot.i   // cambios desde el origen
+              const clock = AD_CLOCK.map(byId).filter((x) => x?.draw)
+              if (clock.length && seq % AD_EVERY === 0) ad = clock[Math.floor(seq / AD_EVERY) % clock.length]
+            }
+            st.from = st.scene; st.zap = real
+            if (ad) { st.adLast[ad.id] = now; st.ad = { p: ad, start: real }; st.scene = st.ad }
+            else st.scene = { p: tv[slot.i].p, start: real }
+          }
         }
+        // terminó la propaganda: entra el canal que toca
+        if (st.ad && real - st.ad.start >= AD_MS) { st.from = st.ad; st.ad = null; st.zap = real; st.scene = { p: tv[slot.i].p, start: real } }
         const f = (real - st.zap) / TV_FADE_MS
-        if (f < 1 && tv[st.tvPrev]) {
+        if (f < 1 && st.from) {
           const old = makeBuf(b.w, b.h)
-          tv[st.tvPrev].p.draw(old, (real - st.tvPrevStart) / 1000, data)
-          tv[slot.i].p.draw(b, (real - st.segStart) / 1000, data)
+          st.from.p.draw(old, (real - st.from.start) / 1000, data)
+          st.scene.p.draw(b, (real - st.scene.start) / 1000, data)
           const k = f * f * (3 - 2 * f)
           for (let i = 0; i < b.d.length; i++) b.d[i] = old.d[i] + (b.d[i] - old.d[i]) * k
           return
         }
-        return tv[slot.i].p.draw(b, (real - st.segStart) / 1000, data)
+        return st.scene.p.draw(b, (real - st.scene.start) / 1000, data)
       }
       // EL CANAL: el principal mientras haya novedades; si no, los que rotan
       const sig = activitySig(data)

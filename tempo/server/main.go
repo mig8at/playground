@@ -184,6 +184,8 @@ type State struct {
 	Milestones []Event `json:"milestones"`
 	// Stories: lo que ya pasó, contado (stories.go): el año, hace un año y cómo empezó
 	Stories Stories `json:"stories"`
+	// Promos: los sucesos del día que disparan una propaganda en la TV (promos.go)
+	Promos []Promo `json:"promos"`
 	// Snapshots: cuántas fotos del pasado hay listas y cuántas faltan por precargar (timeline.go)
 	Snapshots *SnapshotsInfo `json:"snapshots,omitempty"`
 	// Snapshot: en un momento del pasado, si la foto de atención y cartera de esa hora ya está (timeline.go)
@@ -274,7 +276,7 @@ func (a *app) state(n int, at time.Time) State {
 		sv.Err = dayErr.Error()
 	}
 	si := a.snapshotsInfo()
-	return State{Milestones: milestonesAt(a.mem.boardView(), at), Stories: a.storiesAt(at), Snapshot: sv, Snapshots: &si, Now: at.In(a.zone), Live: live, From: info.WindowStart.AddDate(0, 0, 1), Origin: origin, Goal: goal, Memory: info, Sources: views,
+	return State{Promos: mem.promosAt(at), Milestones: milestonesAt(a.mem.boardView(), at), Stories: a.storiesAt(at), Snapshot: sv, Snapshots: &si, Now: at.In(a.zone), Live: live, From: info.WindowStart.AddDate(0, 0, 1), Origin: origin, Goal: goal, Memory: info, Sources: views,
 		Metrics: metrics, Rules: a.rules.all(), Events: mem.eventsUpTo(n, "", upTo), Board: board,
 		Firsts: firstsAt(mem.eventsUpTo(20, "first_sale", upTo), board.FirstSales, at), Kinds: ruleKinds, MetricNames: metricNames}
 }
