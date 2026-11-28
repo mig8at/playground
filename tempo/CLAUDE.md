@@ -221,6 +221,30 @@ clasificalos». La pantalla funciona como un canal de tele: un programa corre y,
   `hoy`, `fondo`, `proy`— se renombró; las palabras inglesas que el diccionario no trae están en
   `tablero/tools/naming-allow.txt`).
 
+### El marcador: contra qué se compara (2026-11-28)
+
+Miguel: «en vez de compararnos con ayer, ¿con el mejor día de la historia, con el mismo día de la semana pasada a la misma
+hora, o con el mismo día del mes anterior?». Medido en prod con las ventas de cada día desde junio de 2026 (179 días):
+cuánto se aleja un día normal de su comparación (mediana de |hoy / base|):
+
+| contra | diferencia típica |
+|---|---|
+| el mismo día del mes pasado | ±34 % |
+| ayer | ±23 % (y los domingos venden ~66 contra ~170: todos los lunes salían +150 %) |
+| el mismo día de la semana pasada | ±18 % |
+| el promedio de los mismos días de las 4 semanas anteriores | ±14 % |
+
+El mejor día (913 ventas, el 31-oct-2025) lo dejaría en rojo casi siempre. Quedó así:
+- **El porcentaje grande** es contra lo normal para ese día de la semana a esa hora («VS UN SAB NORMAL»): la base del
+  Índice CreditOp (`metrics.index.base`, el promedio de los mismos días de las 4 semanas anteriores). Una rayita blanca
+  marca ese «normal» sobre la barra de hoy.
+- **La barra de abajo** es el mismo día de la semana pasada a esa hora («SAB PASADO», `metrics.index.lastWeek`).
+- **El récord** de ventas en un día va chico al lado del monto (`sales_record_day`, de los récords de `records.go`).
+- La base ahora cuenta hasta el minuto exacto dentro del tramo de 15 minutos (antes, a las 9:01 contaba hasta las 9:15);
+  el Índice CreditOp usa la misma.
+- Medido el 2026-11-28 a las 9:02 (sábado): hoy 12, lo normal 6,2 (los sábados 21, 14 y 7 de noviembre y 31 de
+  octubre), el sábado pasado 5, récord 913 → «+93 %».
+
 Lo de abajo es la historia de cómo se armó, con los nombres de ese momento (mezcla = canal, fondo = programa, momento =
 hito, programado = boletín).
 

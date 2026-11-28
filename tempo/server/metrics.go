@@ -43,6 +43,10 @@ type DayIndex struct {
 	Base   float64   `json:"base"`  // lo que solían llevar a esta hora
 	Days   []string  `json:"days"`  // los días con que se compara
 	Series []float64 `json:"series"`
+	// LastWeek: lo que llevaba a esta misma hora el mismo día de la semana pasada (El marcador, Miguel, 2026-11-28:
+	// «en vez de compararnos con ayer, con el mismo día de la semana pasada a la misma hora»); -1 si no hay datos.
+	LastWeek    float64 `json:"lastWeek"`
+	LastWeekDay string  `json:"lastWeekDay,omitempty"`
 }
 
 // dayIndex: compara lo acumulado hoy contra el promedio acumulado de los mismos días de la semana (hasta 4). Si no hay
@@ -81,11 +85,34 @@ func dayIndex(pace map[string][]int, todayCum []int, now time.Time) *DayIndex {
 		}
 	}
 	last := len(todayCum) - 1
-	value := -1.0 // sin base todavía (de madrugada, «lo normal» es 0)
-	if base[last] > 0 {
-		value = 100 * float64(todayCum[last]) / base[last]
+	// a esta hora EXACTA: lo de los tramos anteriores más la parte del tramo en curso que ya pasó (sin esto, a las 9:01
+	// «lo normal» contaba hasta las 9:15)
+	frac := float64(now.Hour()*60+now.Minute()-last*15) / 15
+	if frac < 0 || frac > 1 {
+		frac = 1
 	}
-	return &DayIndex{Value: value, Today: todayCum[last], Base: base[last], Days: days, Series: series}
+	upTo := func(cum []float64) float64 {
+		if last == 0 {
+			return cum[0] * frac
+		}
+		return cum[last-1] + (cum[last]-cum[last-1])*frac
+	}
+	baseNow := upTo(base)
+	value := -1.0 // sin base todavía (de madrugada, «lo normal» es 0)
+	if baseNow > 0 {
+		value = 100 * float64(todayCum[last]) / baseNow
+	}
+	out := &DayIndex{Value: value, Today: todayCum[last], Base: baseNow, Days: days, Series: series, LastWeek: -1}
+	lw := now.AddDate(0, 0, -7).Format("2006-01-02")
+	if pace[lw] != nil {
+		cum, acc := make([]float64, 96), 0
+		for s := 0; s < 96; s++ {
+			acc += pace[lw][s]
+			cum[s] = float64(acc)
+		}
+		out.LastWeek, out.LastWeekDay = upTo(cum), lw
+	}
+	return out
 }
 
 // Movers: los cinco que más suben y los cinco que más bajan.
@@ -124,6 +151,7 @@ var metricNames = map[string]string{
 	"sales_amount_month":        "pesos vendidos en el mes",
 	"requests_lender_yesterday": "solicitudes de ayer a esta hora que eligieron entidad",
 	"sales_amount_yesterday":    "pesos vendidos ayer a esta hora",
+	"sales_record_day":          "el récord de ventas en un día",
 }
 
 func (m *Memory) metrics(now time.Time) Metrics {
@@ -132,6 +160,19 @@ func (m *Memory) metrics(now time.Time) Metrics {
 	m.mu.RUnlock()
 	out := m.metricsOf(now)
 	out.Index = dayIndex(pace, out.Intraday.Today, now.In(m.zone))
+	// el récord de ventas en un día hasta ese momento (records.go), para El marcador
+	m.mu.RLock()
+	best := 0
+	for _, r := range m.board.Records {
+		if !r.At.After(now) && r.Total > best {
+			best = r.Total
+		}
+	}
+	m.mu.RUnlock()
+	if today := int(out.Values["sales_today"]); today > best {
+		best = today
+	}
+	out.Values["sales_record_day"] = float64(best)
 	out.Extra = m.extraOf(now)
 	m.monthAsOf(&out, now)
 	return out

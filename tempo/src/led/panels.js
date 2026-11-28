@@ -266,31 +266,48 @@ const pfLoading = (b, data) => { const msg = data?.live === false ? 'TRAYENDO ES
 const pct1 = (x) => `${(100 * (x || 0)).toLocaleString('es-CO', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`
 // Un monto en millones con un decimal («$2,2 M»).
 const mill1 = (v) => `$${(v / 1e6).toLocaleString('es-CO', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} M`
+const WEEKDAY_SHORT = ['DOM', 'LUN', 'MAR', 'MIE', 'JUE', 'VIE', 'SAB']
 const millions = (v) => `$${fmt(Math.round(v / 1e6))} M`
 
 export const PANELS = [
   // ── 1 · con la memoria de hoy ──
   {
     id: 'today-sales', label: 'El marcador', tier: 1,
-    desc: 'Las ventas (créditos desembolsados) de hoy y su monto, contra las que llevábamos ayer a esta misma hora.',
+    // CONTRA QUÉ SE COMPARA (Miguel, 2026-11-28: «en vez de compararnos con ayer, ¿con el mejor día, con el mismo día de
+    // la semana pasada o del mes anterior a la misma hora?»). Medido en prod (179 días desde junio), cuánto se aleja un
+    // día normal de su comparación: el mismo día del mes pasado ±34 %, ayer ±23 % (y todos los lunes salían +150 % contra
+    // el domingo), el mismo día de la semana pasada ±18 %, el promedio de los mismos días de las 4 semanas anteriores
+    // ±14 %. El mejor día (913, el 31-oct-2025) dejaría el marcador en rojo casi siempre. Por eso: el porcentaje grande es
+    // contra LO NORMAL de ese día de la semana a esta hora (la base del Índice CreditOp), la barra de abajo es el mismo día
+    // de la semana pasada a esta hora, y el récord va chico, como referencia.
+    desc: 'Las ventas (créditos desembolsados) de hoy y su monto. El porcentaje compara contra lo normal para ese día de la semana a esta misma hora (el promedio de los mismos días de las 4 semanas anteriores); la barra de abajo es el mismo día de la semana pasada a esta hora, y al lado del monto va el récord de ventas en un día.',
     draw(b, t, data) {
-      const m = data?.metrics?.values || {}
-      const v = m.sales_today || 0, prev = m.sales_yesterday || 0, amount = m.sales_amount_today || 0
+      const m = data?.metrics?.values || {}, ix = data?.metrics?.index
+      const v = m.sales_today || 0, amount = m.sales_amount_today || 0, record = m.sales_record_day || 0
+      const normal = ix?.base || 0, last = ix && ix.lastWeek >= 0 ? Math.round(ix.lastWeek) : null
+      const day = new Date(nowOf(data)), wd = WEEKDAY_SHORT[day.getDay()]
+      const sameWeekday = ix?.days?.length && ix.days.every((d) => new Date(`${d}T12:00:00`).getDay() === day.getDay())
       const cur = v * ease(t / 1.6), num = fmt(cur)
-      const pct = prev ? Math.round((100 * (v - prev)) / prev) : 0
-      const d = `${pct >= 0 ? '+' : ''}${pct}%`, up = pct >= 0, da = ease((t - 1.4) / 0.5)
-      head(b, 'VENTAS DE HOY', C.hNeg, 'VS AYER', C.gray, t)
+      const pct = normal >= 1 ? Math.round((100 * (v - normal)) / normal) : null
+      const d = pct === null ? '' : `${pct >= 0 ? '+' : ''}${pct}%`, up = (pct || 0) >= 0, da = ease((t - 1.4) / 0.5)
+      head(b, 'VENTAS DE HOY', C.hNeg, sameWeekday ? `VS UN ${wd} NORMAL` : 'VS LO NORMAL', C.gray, t)
       const flap = (t * 3 | 0) % 2
       art(b, ICONS.bill, 2, 12 + flap, 2, BILL)
       text(b, num, 32, 14, 3, C.white)
-      text(b, millions(amount), 32 + tw(fmt(v), 3) + 8, 21, 1, C.gray)
-      if (prev) text(b, d, rx(b, d, 3), 14, 3, mul(up ? C.green : C.red, da))
-      const top = Math.max(v, prev, 1), bx = 32, bw = b.w - 2 - 24 - bx // hoy y ayer, en la misma escala
+      const side = record ? `${millions(amount)} · RECORD ${fmt(record)}` : millions(amount)
+      text(b, side, 32 + tw(fmt(v), 3) + 8, 21, 1, C.gray)
+      if (d) text(b, d, rx(b, d, 3), 14, 3, mul(up ? C.green : C.red, da))
+      const lbl = `${wd} PASADO`, bx = 4 + tw(lbl, 1) + 6, bw = b.w - 2 - 24 - bx
+      const top = Math.max(v, last || 0, normal, 1) // hoy y la semana pasada, en la misma escala
       text(b, 'HOY', 2, 42, 1, C.gray); bar(b, bx, 42, bw, 5, cur / top, C.green, t)
+      // lo normal a esta hora, como una rayita sobre la barra de hoy
+      if (normal >= 1) { const nx = bx + Math.round((bw * normal) / top); rect(b, nx, 40, 1, 9, mul(WHITE, da)) }
       text(b, fmt(cur), rx(b, fmt(cur), 1), 41, 1, C.white)
-      const pa = ease((t - 0.4) / 1.4)
-      text(b, 'AYER', 2, 53, 1, C.gray); rect(b, bx, 53, bw, 5, C.dim); rect(b, bx, 53, Math.round((bw * prev) / top * pa), 5, C.bLav)
-      text(b, fmt(prev), rx(b, fmt(prev), 1), 52, 1, C.gray)
+      if (last !== null) {
+        const pa = ease((t - 0.4) / 1.4)
+        text(b, lbl, 2, 53, 1, C.gray); rect(b, bx, 53, bw, 5, C.dim); rect(b, bx, 53, Math.round((bw * last) / top * pa), 5, C.bLav)
+        text(b, fmt(last), rx(b, fmt(last), 1), 52, 1, C.gray)
+      }
     },
   },
   {
