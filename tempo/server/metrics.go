@@ -47,6 +47,8 @@ type DayIndex struct {
 	// «en vez de compararnos con ayer, con el mismo día de la semana pasada a la misma hora»); -1 si no hay datos.
 	LastWeek    float64 `json:"lastWeek"`
 	LastWeekDay string  `json:"lastWeekDay,omitempty"`
+	// Curve: «lo normal» acumulado del día entero, de 15 en 15 minutos (96): la línea punteada de La curva del día
+	Curve []float64 `json:"curve"`
 }
 
 // dayIndex: compara lo acumulado hoy contra el promedio acumulado de los mismos días de la semana (hasta 4). Si no hay
@@ -102,7 +104,7 @@ func dayIndex(pace map[string][]int, todayCum []int, now time.Time) *DayIndex {
 	if baseNow > 0 {
 		value = 100 * float64(todayCum[last]) / baseNow
 	}
-	out := &DayIndex{Value: value, Today: todayCum[last], Base: baseNow, Days: days, Series: series, LastWeek: -1}
+	out := &DayIndex{Value: value, Today: todayCum[last], Base: baseNow, Days: days, Series: series, LastWeek: -1, Curve: base}
 	lw := now.AddDate(0, 0, -7).Format("2006-01-02")
 	if pace[lw] != nil {
 		cum, acc := make([]float64, 96), 0

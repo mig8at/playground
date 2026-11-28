@@ -261,7 +261,13 @@ El mejor día (913 ventas, el 31-oct-2025) lo dejaría en rojo casi siempre. Que
   vender a esa hora y hoy no llevan nada, que antes no podían aparecer (no estaban ni en hoy ni en ayer): el sábado 28 a
   las 9:21 bajaba Welli (0 contra 1,25 normales). Una diferencia de menos de media venta no cuenta, y las chicas se
   muestran con un decimal («−0,5»), porque lo normal es un promedio.
-- **La pizarra y La curva del día siguen contra ayer**: no se pidió cambiarlas.
+- **La pizarra y La curva del día también** (Miguel, ese día). La pizarra: la rayita de cada barra y la pastilla van contra
+  lo normal de esa entidad o comercio («VS UN SAB NORMAL» arriba). La curva del día: detrás, punteada, la curva de un día
+  normal para el día entero (`index.curve`: el promedio acumulado de los mismos días de la semana de las 4 semanas
+  anteriores, de 15 en 15 minutos; sale del ritmo, así que existe también para un día viejo) en lugar de la de ayer, con
+  el rótulo «UN SAB NORMAL»; la pastilla, la misma cuenta que El marcador.
+- Con esto, ningún panel del tablero compara contra ayer salvo en un día viejo de la línea de tiempo (sin semanas en la
+  memoria), donde lo dicen («VS AYER»).
 
 Lo de abajo es la historia de cómo se armó, con los nombres de ese momento (mezcla = canal, fondo = programa, momento =
 hito, programado = boletín).

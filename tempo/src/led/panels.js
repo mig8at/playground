@@ -194,7 +194,7 @@ function tickerLane(b, t, items, { y, speed, tag, tagStyle, normal }) {
 
 // EL MONITOR: cinco filas con puesto, nombre, barra de volumen (hoy, con la marca de ayer), cifra, pastilla y la curva
 // de las ventas de hoy por hora.
-function marketTable(b, t, rows, kind, now = new Date()) {
+function marketTable(b, t, rows, kind, now = new Date(), vs = { normal: false, label: 'VS AYER' }) {
   rect(b, 0, 0, b.w, 10, STRIP)
   let x = 3
   for (const [k, label] of [['lender', 'ENTIDADES'], ['merchant', 'COMERCIOS']]) {
@@ -205,23 +205,26 @@ function marketTable(b, t, rows, kind, now = new Date()) {
   }
   const COL = { bar: 150, barW: 80, n: 262, d: 268, spark: 312 }
   text(b, 'HOY POR HORA', COL.spark, 2, 1, mul(C.bLav, 0.8))
+  text(b, vs.label, COL.bar, 2, 1, mul(C.bLav, 0.6))
+  // la base de cada uno: lo normal de ese día de la semana a esta hora, o ayer (en un día viejo de la línea de tiempo)
+  const baseOf = (r) => (vs.normal ? r.normal : r.yesterday) || 0
   if (!rows.length) { const msg = 'SIN VENTAS TODAVIA'; text(b, msg, cx(b, msg, 1), 32, 1, C.gray); return }
-  const top = Math.max(1, ...rows.slice(0, 5).map((r) => Math.max(r.today, r.yesterday))), hourNow = now.getHours()
+  const top = Math.max(1, ...rows.slice(0, 5).map((r) => Math.max(r.today, baseOf(r)))), hourNow = now.getHours()
   rows.slice(0, 5).forEach((r, i) => {
     const y = 12 + i * 10, a = ease((t - i * 0.1) / 0.35)
     if (a <= 0) return
     if (i % 2 === 0) rect(b, 0, y - 1, b.w, 10, [10, 9, 24])
     text(b, String(i + 1), 3, y + 1, 1, mul(i === 0 ? C.yellow : C.bLav, a))
     text(b, fit(b, shortName(r.name, 24), 1, COL.bar - 20), 13, y + 1, 1, mul(WHITE, a))
-    // la barra: hoy en verde, ayer a esta hora como una rayita lavanda
+    // la barra: hoy en verde, y una rayita lavanda donde iría lo normal (o ayer) a esta hora
     const g = ease((t - i * 0.1) / 1.0)
     rect(b, COL.bar, y + 2, COL.barW, 5, GRID)
     rect(b, COL.bar, y + 2, Math.max(1, Math.round((COL.barW * r.today * g) / top)), 5, i === 0 ? C.bLG : C.bG)
-    const yx = COL.bar + Math.round((COL.barW * r.yesterday) / top)
+    const yx = COL.bar + Math.round((COL.barW * baseOf(r)) / top)
     rect(b, Math.min(COL.bar + COL.barW - 1, yx), y, 1, 9, C.bLav)
     const n = fmt(r.today * g)
     text(b, n, COL.n - tw(n, 1), y + 1, 1, mul(WHITE, a))
-    const d = delta(r.today, r.yesterday)
+    const d = delta(r.today, baseOf(r))
     pill(b, COL.d, y, d.s, 1, { bg: mul(d.bg, a), fg: mul(d.fg, a) })
     const hs = r.hours || [], max = Math.max(1, ...hs)
     for (let h = 0; h <= Math.min(23, hourNow); h++) {
@@ -347,11 +350,11 @@ export const PANELS = [
   },
   {
     id: 'market', label: 'La pizarra', tier: 1,
-    desc: 'Las cinco entidades y los cinco comercios que más venden hoy, como el monitor de un terminal: el puesto, una barra con las ventas de hoy (y una rayita donde iban ayer a esta hora), la cifra, la pastilla con la variación y la curva de las ventas de hoy por hora. Alterna entre entidades y comercios cada 10 segundos.',
+    desc: 'Las cinco entidades y los cinco comercios que más venden hoy, como el monitor de un terminal: el puesto, una barra con las ventas de hoy (y una rayita donde va lo normal para ese día de la semana a esta hora: el promedio de los mismos días de las 4 semanas anteriores; en un día viejo de la línea de tiempo, ayer), la cifra, la pastilla con la variación y la curva de las ventas de hoy por hora. Alterna entre entidades y comercios cada 10 segundos.',
     draw(b, t, data) {
       const tk = data?.metrics?.tickers || [], lap = Math.floor(t / 10), local = t - lap * 10
       const kind = lap % 2 ? 'merchant' : 'lender'
-      marketTable(b, local, tk.filter((x) => x.kind === kind), kind, dateOf(data))
+      marketTable(b, local, tk.filter((x) => x.kind === kind), kind, dateOf(data), vsNormal(data))
     },
   },
   {
@@ -367,11 +370,17 @@ export const PANELS = [
   },
   {
     id: 'intraday', label: 'La curva del día', tier: 1,
-    desc: 'Las ventas acumuladas de hoy, de 15 en 15 minutos, como la línea de una acción, con la de ayer punteada detrás (el día entero). El área entre las dos se pinta de verde donde hoy va adelante y de rojo donde va atrás. Arriba, el último valor con su pastilla.',
+    desc: 'Las ventas acumuladas de hoy, de 15 en 15 minutos, como la línea de una acción, con la de un día normal punteada detrás (el día entero: el promedio acumulado de los mismos días de la semana de las 4 semanas anteriores; sin esas semanas, la de ayer). El área entre las dos se pinta de verde donde hoy va adelante y de rojo donde va atrás. Arriba, el último valor con su pastilla.',
     draw(b, t, data) {
-      const id = data?.metrics?.intraday || {}, T = id.today || [], Y = id.yesterday || []
-      const now = T.length ? T[T.length - 1] : 0, ref = Y.length && T.length ? Y[Math.min(Y.length - 1, T.length - 1)] : 0
+      // detrás, punteada, la curva de lo normal para ese día de la semana (el promedio acumulado de los mismos días de las
+      // 4 semanas anteriores, `index.curve`); sin ella, la de ayer. La pastilla, la misma cuenta que El marcador.
+      const id = data?.metrics?.intraday || {}, ix = data?.metrics?.index, vs = vsNormal(data), v = data?.metrics?.values || {}
+      const useN = !!ix?.curve?.length && (vs.normal || !!ix.days?.length)
+      const T = id.today || [], Y = useN ? ix.curve : id.yesterday || []
+      const now = T.length ? T[T.length - 1] : 0
+      const ref = useN ? (vs.normal ? v.sales_normal || 0 : ix.base || 0) : Y.length && T.length ? Y[Math.min(Y.length - 1, T.length - 1)] : 0
       const d = delta(now, ref)
+      const wd = WEEKDAY_SHORT[new Date(nowOf(data)).getDay()], refLabel = useN ? `UN ${wd} NORMAL` : 'AYER'
       strip(b, 'VENTAS DE HOY · INTRADIA', null)
       const pw = tw(d.s, 1) + 6, vx = b.w - 3 - pw - 5 - tw(fmt(now), 1)
       text(b, fmt(now), vx, 2, 1, WHITE); pill(b, b.w - 3 - pw, 0, d.s, 1, d)
@@ -402,7 +411,7 @@ export const PANELS = [
         const x = xOf(T.length - 1), y = yOf(now), on = (t * 2 | 0) % 2
         rect(b, x - 1, y - 1, 3, 3, on ? WHITE : C.bLG)
       }
-      text(b, 'AYER', b.w - 3 - tw('AYER', 1), Math.max(top, yOf(Y[Y.length - 1] ?? 0) - 9), 1, C.bLav)
+      text(b, refLabel, b.w - 3 - tw(refLabel, 1), Math.max(top, yOf(Y[Y.length - 1] ?? 0) - 9), 1, C.bLav)
     },
   },
   {
