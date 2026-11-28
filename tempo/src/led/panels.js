@@ -1644,6 +1644,9 @@ export const isMoment = (p) => !!p?.moment
 // El corte dura `seconds` segundos de verdad, a cualquier velocidad de la línea de tiempo. Al abrirla no corta.
 const MIX_JUMP = 15 * 60e3, MIX_NEAR = 3 * 60e3, MIX_FRESH = 2 * 3600e3
 const evKey = (e) => `${e.type}|${e.at}|${e.lender || ''}|${e.merchant || ''}`
+// el momento de una clase de hito (la marca bajo el mouse), para mostrarlo encima de cualquier panel
+export function momentOf(type) { return PANELS.find((p) => isMoment(p) && p.moment.type === type)?.moment || null }
+
 export function buildMix(def) {
   const st = { last: null, seen: null, cut: null, cutStart: 0, segStart: 0, jump: null, sched: null, pinKey: null, pinStart: 0 }
   const byId = (id) => PANELS.find((p) => p.id === id)

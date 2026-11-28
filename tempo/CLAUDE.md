@@ -437,6 +437,10 @@ hasta el 2026-11-27 eran 7) hasta ahora. Con más de 10 días, la barra marca ca
       momento se iba. Ahora el hover pasa la marca al tablero (`pin` en `hoverView`) y la mezcla la muestra mientras el
       puntero siga ahí, sin la lógica de saltos ni el tope de 12 s, aunque esa clase no esté en la mezcla. Al salir,
       vuelve el fondo. Medido: a los 14 s sigue el momento.
+      **Y en cualquier panel, no sólo en las mezclas** (Miguel, ese día: «sigue sin funcionar; los momentos tienen más
+      prioridad que el fondo»): en Cockpit estaba en el panel suelto «Ventas de hoy», que no es una mezcla, y ahí la marca
+      no hacía nada. `LedBoard` dibuja el momento de la marca (`momentOf(tipo)`) encima del panel que sea; las mezclas lo
+      siguen haciendo solas.
     - **Cada marca trae su hito** (`/api/markers` → `event`, de `allHitos`, sin el tope de 12 por clase): sobre una marca,
       la mezcla corta al instante con ese hito aunque el estado de ese día no haya llegado.
   - *(Historia, sacado el 2026-11-28)* **El zoom con la rueda** (Miguel, 2026-11-27: «que la línea de tiempo sea un scroll: hacia atrás se va alejando hasta
