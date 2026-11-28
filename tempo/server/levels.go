@@ -25,6 +25,39 @@ import (
 
 var dailyLevelSteps = []int{10, 25, 50, 100, 150, 200, 300, 400, 500, 750, 1000, 1500, 2000, 3000}
 
+// LOS RÉCORDS VAN POR ESCALONES (Miguel, 2026-11-28: «felicitar cuando algo realmente superó un tope, escalonados, no por
+// cada nuevo crédito»). Un récord que supera al anterior por una venta («635 ventas en octubre, su récord era 634») no es
+// algo que celebrar. Ahora un récord (el día, el mes en ventas, en solicitudes y en plata, el mes de un comercio) cuenta
+// sólo cuando llega por PRIMERA VEZ a un escalón de esta escalera que el mejor de antes no había alcanzado, y el momento
+// es la venta (o la solicitud) que llegó al escalón: «primer día con 500 ventas», «primer mes con 30.000 solicitudes».
+var recordLadder = []int{10, 25, 50, 100, 150, 200, 250, 300, 400, 500, 750, 1000, 1500, 2000, 2500, 3000, 4000, 5000,
+	7500, 10000, 15000, 20000, 25000, 30000, 40000, 50000, 75000, 100000, 150000, 200000, 250000}
+
+// ladderStep: el escalón más alto que alcanza n (0 si no llega al primero).
+func ladderStep(n int) int {
+	s := 0
+	for _, x := range recordLadder {
+		if n >= x {
+			s = x
+		}
+	}
+	return s
+}
+
+// ladderSQL: los escalones desde `min`, como filas de una tabla `s` (para una consulta).
+func ladderSQL(min int) string {
+	out := ""
+	for _, x := range recordLadder {
+		if x >= min {
+			if out != "" {
+				out += " UNION ALL "
+			}
+			out += fmt.Sprintf("SELECT %d AS s", x)
+		}
+	}
+	return out
+}
+
 // el piso de lo grande de un comercio o una entidad
 const (
 	milestoneMinSales     = 1000 // topes de un comercio o una entidad

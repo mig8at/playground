@@ -1527,7 +1527,8 @@ function levelCheer(b, t, data, e) {
   topParty(b, t, data, e, { accent: KIND_COLOR.level, bursts: 9, kicker: isPast(data) ? 'ESE DIA SUBIMOS DE NIVEL · PROMEDIO DE 7 DIAS' : 'SUBIMOS DE NIVEL! · PROMEDIO DE 7 DIAS', unit: 'VENTAS AL DIA', who: (e.text || '').toUpperCase() })
 }
 function recordCheer(b, t, data, e) {
-  topParty(b, t, data, e, { accent: KIND_COLOR.record, bursts: 8, kicker: isPast(data) ? 'ESE DIA FUE RECORD · EL DIA CON MAS VENTAS HASTA ENTONCES' : 'NUEVO RECORD · EL DIA CON MAS VENTAS DESDE EL ORIGEN', unit: 'VENTAS EN EL DIA', who: (e.text || '').toUpperCase() })
+  // por escalones (2026-11-28): la cifra es el escalón al que llegó por primera vez («primer día con 500 ventas»)
+  topParty(b, t, data, e, { accent: KIND_COLOR.record, bursts: 8, kicker: isPast(data) ? 'ESE DIA FUE EL PRIMERO CON' : 'RECORD · PRIMER DIA CON', unit: 'VENTAS EN UN DIA', who: (e.text || '').toUpperCase() })
 }
 
 // LOS TOPES DE VENTAS DEL MES (500 y cada 1.000) y DE MONTO VENDIDO DEL MES (cada $5.000 M), la fiesta con el mes
@@ -1617,7 +1618,7 @@ function lenderCheer(b, t, data, e) {
 function merchantRecordCard(b, t, data, e) {
   const [month, beat] = (e.text || '').split(' · '), prev = (beat || '').match(/[\d.]+/)?.[0]
   const when = whenOf(e, data)
-  milestoneCard(b, t, { accent: KIND_COLOR.merchantRecord, icon: 'trophy', kicker: isPast(data) ? `ROMPIO SU MES RECORD · ${when}` : `MES RECORD DE UN COMERCIO! · ${when}`, name: fitName(b, e.merchant).name, foot: `${fmt(e.count)} VENTAS EN ${(month || '').toUpperCase()}${prev ? ` · SU RECORD ERA ${prev}` : ''}` })
+  milestoneCard(b, t, { accent: KIND_COLOR.merchantRecord, icon: 'trophy', kicker: isPast(data) ? `SU PRIMER MES CON ${fmt(e.count)} VENTAS · ${when}` : `PRIMER MES CON ${fmt(e.count)} VENTAS! · ${when}`, name: fitName(b, e.merchant).name, foot: `${fmt(e.count)} VENTAS EN ${(month || '').toUpperCase()}${prev ? ` · SU MEJOR MES ERA ${prev}` : ''}` })
 }
 
 // UNA NUEVA ALIANZA: la entidad que empezó a vender en ese comercio.
@@ -1899,7 +1900,13 @@ export function buildChannel(def) {
     cutRemaining: () => (st.cut ? Math.max(0, st.cut.secs * 1000 - (performance.now() - st.cutStart)) : 0) + st.queue.reduce((n, q) => n + q.secs * 1000, 0),
     draw(b, t, data) {
       const now = nowOf(data), real = performance.now()
-      const evs = [...(data?.firsts || []), ...(data?.events || []), ...(data?.milestones || [])].filter((e) => cuts.some((c) => c.milestone.type === e.type))
+      // los hitos de esta mezcla, armados sólo cuando cambian los datos (antes, en cada cuadro: 20 veces por segundo)
+      if (!st.evsOf || st.evsOf[0] !== data?.firsts || st.evsOf[1] !== data?.events || st.evsOf[2] !== data?.milestones) {
+        st.evsOf = [data?.firsts, data?.events, data?.milestones]
+        st.evs = [...(data?.firsts || []), ...(data?.events || []), ...(data?.milestones || [])].filter((e) => cuts.some((c) => c.milestone.type === e.type))
+        st.evsNew = true
+      }
+      const evs = st.evs
       // lo ya visto se toma de los PRIMEROS datos: si se tomara antes de que lleguen (data null), al llegar todo hito de las
       // últimas 2 h parecería nuevo y la mezcla cortaría sola al abrirla
       if (!data) return base.draw(b, t, data)
@@ -1927,14 +1934,14 @@ export function buildChannel(def) {
         if (jumped) { st.jump = now; jumpedNow = true }
         else if (st.jump !== null && now !== st.jump) st.jump = null
         for (const e of evs) {
-          const a = at(e), fresh = !st.seen.has(evKey(e))
+          const a = at(e), fresh = st.evsNew && !st.seen.has(evKey(e))
           if (st.jump !== null) { if (now - a >= 0 && now - a <= CUT_NEAR) hits.push(e) }   // saltó cerca de un hito
           else if (a > st.last && a <= now) hits.push(e)                                     // el reloj pasó su hora
           else if (fresh && a <= now && now - a <= CUT_FRESH) hits.push(e)                   // llegó uno nuevo y reciente
         }
         if (hits.length) st.jump = null                                                      // un salto, un corte (o una fila)
       }
-      for (const e of evs) st.seen.add(evKey(e))
+      if (st.evsNew) { for (const e of evs) st.seen.add(evKey(e)); st.evsNew = false }
       // al arrastrar la barra lejos, lo que se mostraba y lo que esperaba se van (no se quedan los segundos que les faltan)
       if (jumpedNow) {
         if (st.cut) { const d = now - at(st.cut.e); if (hits.length || d < 0 || d > CUT_NEAR) { st.cut = null; st.segStart = real } }

@@ -51,7 +51,7 @@ func storyTitle(m Marker) string {
 	case "amount_milestone":
 		return "$" + num + " M colocados"
 	case "amount_month_record":
-		return "Mes récord en plata: $" + num + " M"
+		return "Primer mes con $" + num + " M vendidos"
 	case "merchant_count":
 		return num + " comercios ya vendieron"
 	case "city_count":
@@ -63,17 +63,17 @@ func storyTitle(m Marker) string {
 	case "daily_level":
 		return num + " ventas al día en promedio"
 	case "record":
-		return "Récord: " + num + " ventas en un día"
-	case "month_sales_record": // el número del evento es el de la venta que rompió el récord, no cómo cerró el mes
-		return monthTitle(m.At) + ": mes récord en ventas"
+		return "Primer día con " + num + " ventas"
+	case "month_sales_record": // el número es el escalón al que llegó (recordLadder), no cómo cerró el mes
+		return monthTitle(m.At) + ": primer mes con " + num + " ventas"
 	case "month_record":
-		return monthTitle(m.At) + ": mes récord en solicitudes"
+		return monthTitle(m.At) + ": primer mes con " + num + " solicitudes"
 	case "app_milestone":
 		return num + " compras desde la app"
 	case "merchant_milestone", "lender_milestone":
 		return shortWho(who) + " llegó a " + num + " ventas"
 	case "merchant_month_record":
-		return "Mes récord de " + shortWho(who) + ": " + num
+		return shortWho(who) + ": primer mes con " + num + " ventas"
 	}
 	return m.Label
 }

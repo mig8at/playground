@@ -183,6 +183,8 @@ type Board struct {
 	TotalApp              int             `json:"totalApp,omitempty"`
 	// Records: los récords de ventas en un día, con el momento en que se rompió cada uno (records.go)
 	Records []DayRecord `json:"-"`
+	// RecordDays: todos los días que fueron récord (el récord de El marcador), con At al final de ese día (records.go)
+	RecordDays []DayRecord `json:"-"`
 	// DailyLevels: cada vez que el promedio de 7 días pasó un nivel nuevo de ventas al día (levels.go)
 	DailyLevels []DailyLevel `json:"-"`
 	// Reaches: los hitos de alcance (clientes, plata colocada, mes récord en plata, comercios, ciudades…; reach.go)

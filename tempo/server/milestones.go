@@ -80,15 +80,15 @@ func loadMilestones(a *app, now time.Time) (int, error) {
 	if err != nil {
 		return len(ms) + len(mms), err
 	}
-	recs, err := loadRecords(a)
+	recs, recordDays, err := loadRecords(a)
 	if err != nil {
 		return len(ms) + len(mms) + len(ams), err
 	}
-	paid, err := loadPaidMilestones(a)
+	paid, err := unlessRetired("paid_milestone", a, loadPaidMilestones)
 	if err != nil {
 		return len(ms) + len(mms) + len(ams) + len(recs), err
 	}
-	reqs, err := loadRequestMilestones(a)
+	reqs, err := unlessRetired("request_milestone", a, loadRequestMilestones)
 	if err != nil {
 		return len(ms) + len(mms) + len(ams) + len(recs) + len(paid), err
 	}
@@ -100,20 +100,20 @@ func loadMilestones(a *app, now time.Time) (int, error) {
 	if err != nil {
 		return len(ms) + len(mms) + len(ams) + len(recs) + len(paid) + len(reqs) + len(requestRecords), err
 	}
-	cities, err := loadCityFirsts(a)
+	cities, err := unlessRetired("first_city", a, loadCityFirsts)
 	if err != nil {
 		return len(ms) + len(mms) + len(ams) + len(recs) + len(paid) + len(reqs) + len(requestRecords) + len(salesRecords), err
 	}
-	collects, err := loadCollectMilestones(a)
+	collects, err := unlessRetired("collect_milestone", a, loadCollectMilestones)
 	if err != nil {
 		return len(ms) + len(mms) + len(ams) + len(recs) + len(paid) + len(reqs) + len(requestRecords) + len(salesRecords) + len(cities), err
 	}
 	n := len(ms) + len(mms) + len(ams) + len(recs) + len(paid) + len(reqs) + len(requestRecords) + len(salesRecords) + len(cities) + len(collects)
-	salesM, err := loadSalesMonthMilestones(a)
+	salesM, err := unlessRetired("sales_month_milestone", a, loadSalesMonthMilestones)
 	if err != nil {
 		return n, err
 	}
-	amountM, err := loadAmountMonthMilestones(a)
+	amountM, err := unlessRetired("amount_month_milestone", a, loadAmountMonthMilestones)
 	if err != nil {
 		return n + len(salesM), err
 	}
@@ -125,7 +125,7 @@ func loadMilestones(a *app, now time.Time) (int, error) {
 	if err != nil {
 		return n + len(salesM) + len(amountM) + len(lms), err
 	}
-	alls, err := loadAlliances(a)
+	alls, err := unlessRetired("alliance", a, loadAlliances)
 	if err != nil {
 		return n + len(salesM) + len(amountM) + len(lms) + len(merchantRecords), err
 	}
@@ -133,18 +133,38 @@ func loadMilestones(a *app, now time.Time) (int, error) {
 	if err != nil {
 		return n + len(salesM) + len(amountM) + len(lms) + len(merchantRecords) + len(alls), err
 	}
-	reaches, err := loadReaches(a)
-	if err != nil {
-		return n + len(salesM) + len(amountM) + len(lms) + len(merchantRecords) + len(alls) + len(levels), err
-	}
 	a.mem.setBoard(func(b *Board) {
-		b.DailyLevels, b.Reaches = levels, reaches
+		b.DailyLevels, b.RecordDays = levels, recordDays
 		b.LenderMilestones, b.MerchantMonthRecords, b.Alliances = lms, merchantRecords, alls
 		b.CityFirsts, b.CollectMilestones, b.SalesMonthMilestones, b.AmountMonthMilestones = cities, collects, salesM, amountM
 		b.Milestones, b.TotalSales, b.MerchantMilestones, b.AppMilestones, b.TotalApp = ms, total, mms, ams, appTotal
 		b.Records, b.PaidMilestones, b.RequestMilestones, b.MonthRecords, b.MonthSalesRecords = recs, paid, reqs, requestRecords, salesRecords
 	})
-	return n + len(salesM) + len(amountM) + len(lms) + len(merchantRecords) + len(alls) + len(levels) + len(reaches), nil
+	return n + len(salesM) + len(amountM) + len(lms) + len(merchantRecords) + len(alls) + len(levels), nil
+}
+
+// unlessRetired: lo que consulta un hito retirado (`notMilestoneKinds`, en levels.go) no se pide (2026-11-28, optimización):
+// las marcas y los eventos de esas clases se descartan igual, y eran ~7 s de Redash en cada pasada de 10 minutos. El
+// cargador queda en el código: para volver a una clase, se la saca de `notMilestoneKinds`.
+func unlessRetired[T any](kind string, a *app, load func(*app) (T, error)) (T, error) {
+	if notMilestoneKinds[kind] {
+		var none T
+		return none, nil
+	}
+	return load(a)
+}
+
+// loadReachSource: los hitos del crecimiento (reach.go), en su propia fuente cada 30 min (2026-11-28, optimización). Son
+// siete consultas sobre toda la historia (~15 s) y pasan pocas veces al año: dentro de la fuente de los topes, cada 10 min,
+// eran la mitad de su tiempo. Un hito que aparece hasta 30 min tarde igual corta la pantalla: el canal toma como nuevo
+// cualquier hito de las últimas 2 h que no había visto.
+func loadReachSource(a *app, _ time.Time) (int, error) {
+	reaches, err := loadReaches(a)
+	if err != nil {
+		return 0, err
+	}
+	a.mem.setBoard(func(b *Board) { b.Reaches = reaches })
+	return len(reaches), nil
 }
 
 // milestonesAt: los hitos que cortan la pantalla, hasta `at`: las primeras ventas por e-commerce de cada comercio y los

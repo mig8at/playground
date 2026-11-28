@@ -168,15 +168,15 @@ func loadAmountMonthRecords(a *app) ([]Reach, error) {
 		if s <= best {
 			continue
 		}
-		if best >= 1e9 {
-			key := month.Format("2006-01")
+		if st := ladderStep(int(s / 1e6)); best >= 1e9 && st > ladderStep(int(best/1e6)) {
+			key := month.Format("2006-01") + "|" + fmt.Sprint(st)
 			amountRecordMoments.Lock()
 			t, ok := amountRecordMoments.at[key]
 			amountRecordMoments.Unlock()
 			if !ok {
 				rs, err := a.rows(fmt.Sprintf(`SELECT x.disbursed_at FROM (SELECT disbursed_at, SUM(amount) OVER (ORDER BY disbursed_at, id) c FROM user_requests
-					WHERE disbursed_at >= '%s' AND disbursed_at < '%s' AND is_test = 0) x WHERE x.c > %.0f ORDER BY x.disbursed_at LIMIT 1`,
-					sqlTime(month), sqlTime(month.AddDate(0, 1, 0)), best))
+					WHERE disbursed_at >= '%s' AND disbursed_at < '%s' AND is_test = 0) x WHERE x.c >= %d ORDER BY x.disbursed_at LIMIT 1`,
+					sqlTime(month), sqlTime(month.AddDate(0, 1, 0)), int64(st)*1e6))
 				if err != nil {
 					return out, err
 				}
@@ -190,7 +190,7 @@ func loadAmountMonthRecords(a *app) ([]Reach, error) {
 				}
 			}
 			if ok {
-				out = append(out, Reach{Type: "amount_month_record", N: int(s / 1e6), Total: int(s / 1e6), At: t, Month: month, Prev: int(best / 1e6), PrevM: bestMonth})
+				out = append(out, Reach{Type: "amount_month_record", N: st, Total: int(s / 1e6), At: t, Month: month, Prev: int(best / 1e6), PrevM: bestMonth})
 			}
 		}
 		best, bestMonth = s, month
@@ -207,7 +207,7 @@ func reachLabel(r Reach) string {
 	case "amount_milestone":
 		return fmt.Sprintf("Llegamos a $%s M colocados", thousands(r.N))
 	case "amount_month_record":
-		return fmt.Sprintf("Récord: el mes con más plata vendida (%s, supera los $%s M de %s)", mon(r.Month), thousands(r.Prev), mon(r.PrevM))
+		return fmt.Sprintf("Primer mes con $%s M vendidos (%s; el mejor era $%s M, de %s)", thousands(r.N), mon(r.Month), thousands(r.Prev), mon(r.PrevM))
 	case "merchant_count":
 		return fmt.Sprintf("%s comercios ya vendieron con CreditOp (el número %s: %s)", thousands(r.N), thousands(r.N), r.Name)
 	case "city_count":
@@ -226,10 +226,8 @@ func reachEvent(r Reach) Event {
 	mon := fmt.Sprintf("%s %d", spanishMonths[r.Month.Month()-1], r.Month.Year())
 	switch r.Type {
 	case "amount_month_record":
-		// lo que vendió ese mes (o lo que lleva, si es el de hoy), con el récord que superó
-		short := []string{"ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"}
-		e.Count = r.Total
-		e.Text = fmt.Sprintf("%s · supera $%s M de %s %d", mon, thousands(r.Prev), short[r.PrevM.Month()-1], r.PrevM.Year())
+		// el escalón al que llegó ese mes (recordLadder), con el mejor mes de antes
+		e.Text = fmt.Sprintf("%s · el mejor era $%s M", mon, thousands(r.Prev)) // con el mes del mejor no cabía en el pie
 	case "merchant_count":
 		e.Merchant, e.Text = r.Name, "el número "+thousands(r.N)+": "+r.Name
 	case "city_count":

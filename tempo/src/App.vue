@@ -12,9 +12,12 @@ import LedBoard from './LedBoard.vue'
 import { PANELS, GENRES, buildChannel, isMilestone, MILESTONE_GROUPS, milestonePreview, RETIRED_MILESTONES, LINEUP_IDLE, LINEUP_MIN, PRIORITY_LABEL, MILESTONE_SECONDS, milestonePriority, milestoneSeconds } from './led/panels.js'
 import { vResize, readSize, saveSize, fitRegions, cssSize, bindThemeToggle, confirmDialog, toast } from './workbench.js'
 
-const data = ref(null)
+// EL ESTADO VA EN shallowRef (2026-11-28, optimización): el tablero lo lee 20 veces por segundo, propiedad por propiedad,
+// y con `ref` cada lectura pasaba por el proxy reactivo de Vue (`get`, lo segundo que más gastaba después de pintar).
+// Siempre se reemplaza entero (nunca se cambia por dentro), así que Vue se entera igual.
+const data = shallowRef(null)
 const apiError = ref('')
-const events = ref([])        // los más nuevos primero
+const events = shallowRef([])  // los más nuevos primero
 const freshSeq = ref(new Set()) // los que llegaron en vivo desde que se abrió (se resaltan un momento)
 const filter = ref('')
 const ruleId = ref('')
@@ -113,13 +116,10 @@ async function saveGoal() {
 // La barra va del primer día que se puede ver (la memoria guarda 8; se vuelve atrás 7) hasta ahora. Al final está EN
 // VIVO; arrastrada hacia atrás, el servidor devuelve el estado de ese momento (`/api/state?at=`) y todos los paneles se
 // dibujan con esa hora. Play avanza el tiempo a la velocidad elegida y, si llega al final, vuelve al vivo.
-const live = ref(true)
-const asOf = ref(Date.now())     // el momento que se muestra cuando no es el vivo (ms)
-const playing = ref(false)
-const SPEEDS = [1, 60, 600, 3600, 86400]
-const SPEED_LABEL = { 1: 'tiempo real', 60: '1 min / s', 600: '10 min / s', 3600: '1 h / s', 86400: '1 día / s' }
-const speed = ref(60)
-const past = ref(null)           // el estado de ese momento
+// SIEMPRE EN VIVO (Miguel, 2026-11-28: «quitar el play y la velocidad: eso ya lo hace el hover; y la perilla para mover
+// tampoco hace falta»). El tablero muestra siempre lo de ahora; el pasado se mira pasando el mouse sobre la barra (la
+// vista previa) y la semana se corre con el scroll. Antes había play (tiempo real a 1 día/s), −10/+10 min, una perilla
+// que se arrastraba y fijaba un momento, el teclado (← → una hora) y el clic en una marca para saltar ahí.
 // LA BARRA ES UNA SEMANA FIJA (Miguel, 2026-11-28: «una sola línea de tiempo, sin zoom, sólo el scroll; entre más
 // muevo a la izquierda más carga el pasado»). Antes tenía zoom hasta el origen; se cambió por una ventana de 7 días que
 // se corre con el scroll (de lado o la rueda) y pide las horas de cada semana a medida que entra en pantalla. Pegada al
@@ -135,7 +135,7 @@ const tlNow = computed(() => nowTick.value)
 const tlTo = computed(() => Math.min(tlNow.value, viewEnd.value ?? tlNow.value))
 const tlFrom = computed(() => Math.max(tlOrigin.value, tlTo.value - WEEK))
 const tlSpanMs = computed(() => Math.max(1, tlTo.value - tlFrom.value))
-const tlPos = computed(() => (live.value ? tlNow.value : asOf.value))
+const tlPos = tlNow             // la aguja: siempre el vivo
 function setWindow(from) {
   const end = Math.max(tlOrigin.value + WEEK, Math.min(tlNow.value, from + WEEK))
   // a menos de 10 minutos del vivo, se pega
@@ -155,11 +155,6 @@ const tlRange = computed(() => {
   const a = new Date(tlFrom.value), b = new Date(tlTo.value), y = new Date().getFullYear()
   const f = (d, yr) => d.toLocaleDateString('es-CO', { day: 'numeric', month: 'short', ...(yr ? { year: 'numeric' } : {}) }).replace('.', '')
   return `${f(a, a.getFullYear() !== b.getFullYear())} – ${f(b, b.getFullYear() !== y)}`
-})
-// si el play o un salto lleva la aguja fuera de la ventana, la ventana la sigue
-watch(() => (live.value ? null : asOf.value), (t) => {
-  if (t === null || viewEnd.value === null && t >= tlFrom.value) return
-  if (t > tlTo.value || t < tlFrom.value) setWindow(t - WEEK * (t > tlTo.value ? 0.1 : 0.9))
 })
 // LAS MARCAS DE FECHA: de las escalas, la más fina cuyas etiquetas quedan a más de 64 px; la siguiente más fina pone
 // rayitas sin rótulo si caben a más de 6 px.
@@ -190,15 +185,6 @@ const tlDays = computed(() => {
   return [...(minor ? ticksOf(minor, false).filter((t) => !seen.has(t.at)) : []), ...big]
 })
 const tlPct = (ms) => `${(100 * (ms - tlFrom.value)) / tlSpanMs.value}%`
-const tlLabel = computed(() => {
-  const d = new Date(tlPos.value), other = d.getFullYear() !== new Date().getFullYear()
-  return d.toLocaleString('es-CO', { weekday: 'short', day: 'numeric', month: 'short', ...(other ? { year: 'numeric' } : {}), hour: '2-digit', minute: '2-digit', hour12: false })
-})
-const behind = computed(() => {
-  const m = Math.round((tlNow.value - tlPos.value) / 60e3)
-  if (live.value || m < 1) return ''
-  return m < 60 ? `−${m} min` : m < 1440 ? `−${Math.floor(m / 60)} h ${m % 60} min` : `−${Math.floor(m / 1440)} d ${Math.floor((m % 1440) / 60)} h`
-})
 // LA ACTIVIDAD DE FONDO (Miguel, 2026-11-27: «como YouTube, donde más se vio»): detrás de la barra, cuántas solicitudes
 // entraron y cuántas ventas hubo en cada hora. Se ve de un vistazo dónde hubo movimiento y a dónde vale la pena ir.
 const activity = ref(null), activityDaily = ref(null)
@@ -302,25 +288,6 @@ const actPaths = computed(() => {
 const posIn = computed(() => tlPos.value >= tlFrom.value && tlPos.value <= tlTo.value)
 const playedW = computed(() => Math.max(0, Math.min(1000, (1000 * (tlPos.value - tlFrom.value)) / tlSpanMs.value)))
 
-let pastBusy = false, pastAgain = false, snapWait = 0
-async function loadPast() {
-  if (live.value) return
-  if (pastBusy) { pastAgain = true; return }
-  pastBusy = true
-  try { past.value = await api(`/api/state?n=300&at=${Math.round(asOf.value)}`) } catch { /* el próximo intento lo vuelve a pedir */ }
-  // la foto de atención y cartera de esa hora se arma en el servidor (~15 s): mientras no está, se vuelve a preguntar
-  clearTimeout(snapWait)
-  if (!live.value && past.value?.snapshot && !past.value.snapshot.ready) snapWait = setTimeout(loadPast, 3000)
-  pastBusy = false
-  if (pastAgain) { pastAgain = false; loadPast() }
-}
-function goLive() { viewEnd.value = null; live.value = true; playing.value = false; past.value = null; clearTimeout(snapWait) }
-function seek(ms) {
-  if (ms >= tlNow.value - 60e3) { if (!playing.value) goLive(); else { live.value = true; past.value = null; playing.value = false } return }
-  live.value = false
-  asOf.value = Math.max(tlOrigin.value, ms)
-  loadPast()
-}
 // EL IMÁN DE LAS MARCAS (Miguel, 2026-11-27: «al mover el círculo no veo el cambio al mensaje temporal; debería parar
 // como un tope que me permita ver qué pasó en ese momento»). Al arrastrar, si el círculo pasa a menos de 8 px de una
 // marca que se ve, se pega exactamente a su momento: así la mezcla muestra ese corte.
@@ -351,7 +318,6 @@ const bulletinLanes = computed(() => {
     }
   })
 })
-let scrubbing = false
 // el momento bajo el puntero: lo que da la pista en ese x, pegado a la marca más cercana (a 8 px) si hay una. `live` si
 // cae en el borde del vivo.
 function timeAt(clientX) {
@@ -366,11 +332,6 @@ function timeAt(clientX) {
     if (d <= SNAP_PX * msPerPx && (!best || d < Math.abs(best.ms - v))) best = m
   }
   return { ms: best ? best.ms : v, mark: best }
-}
-function scrubAt(clientX) {
-  const h = timeAt(clientX)
-  if (!h) return
-  if (h.live) goLive(); else seek(h.ms)
 }
 // VER SIN TOCAR (Miguel, 2026-11-27: «que sólo con pasar el mouse por encima vea cómo va cambiando, sin coger la perilla;
 // y que al pasar por encima de un momento me lo muestre»). El puntero sobre la pista muestra en el tablero ese momento
@@ -391,7 +352,7 @@ let hoverMs = 0, hoverWanted = 0, hoverMark = null, hoverRaw = null, hoverMilest
 const hoverCache = new Map()     // minuto → estado
 let hoverBusy = false, hoverAgain = false
 // lo que se mostraba antes de pasar el mouse (mientras llega el estado del momento)
-const shownData = computed(() => (!live.value && past.value) || (data.value ? { ...data.value, events: events.value } : null))
+const shownData = computed(() => (data.value ? { ...data.value, events: events.value } : null))
 const hoverBase = () => hoverRaw || shownData.value
 // EL ESTADO DEL HOVER, POR FUERA DE VUE: el tablero lee `data` en cada cuadro, así que se le pasa un objeto que mira las
 // variables de acá. Que llegue un estado nuevo (uno cada ~20 ms al mover el mouse) no redibuja la página.
@@ -433,7 +394,7 @@ const hoverFmt = (ms) => {
   return d.toLocaleString('es-CO', { weekday: 'short', day: 'numeric', month: 'short', ...(other ? { year: 'numeric' } : {}), hour: '2-digit', minute: '2-digit', hour12: false })
 }
 function hoverMove(ev) {
-  if (scrubbing || noTimeline.value || ev.pointerType === 'touch') return
+  if (noTimeline.value || ev.pointerType === 'touch') return
   const h = timeAt(ev.clientX)
   if (!h) return
   if (h.live) { hoverEnd(); return }
@@ -451,58 +412,14 @@ function hoverMove(ev) {
   loadHover()
 }
 function hoverEnd() { if (hoverOn.value) { hoverOn.value = false; hoverMark = null; hoverRaw = null } }
-function scrubStart(ev) {
-  if (ev.button !== 0 || ev.target.closest('.tl-mark')) return
-  scrubbing = true
-  hoverEnd()
-  ev.currentTarget.setPointerCapture?.(ev.pointerId)
-  scrubAt(ev.clientX)
-}
-function scrubMove(ev) { if (scrubbing) scrubAt(ev.clientX); else hoverMove(ev) }
-function scrubEnd() { scrubbing = false }
-// el teclado: ← → una hora (con Mayús, un día), Fin al vivo, Inicio al principio
-function scrubKey(ev) {
-  const step = ev.shiftKey ? 864e5 : 3600e3
-  if (ev.key === 'ArrowLeft') seek(tlPos.value - step)
-  else if (ev.key === 'ArrowRight') seek(tlPos.value + step)
-  else if (ev.key === 'End') goLive()
-  else if (ev.key === 'Home') seek(tlFrom.value)
-  else return
-  ev.preventDefault()
-}
-// en vivo no hay nada que reproducir: play se apaga (se va atrás arrastrando, con −10 min o tocando una marca)
-function togglePlay() {
-  if (live.value) return
-  playing.value = !playing.value
-}
-function jump(min) { seek(tlPos.value + min * 60e3) }
-let actTimer = null, playTimer = null, lastStep = 0, lastFetch = 0
-watch(playing, (on) => {
-  clearInterval(playTimer)
-  if (!on) return
-  lastStep = performance.now()
-  playTimer = setInterval(() => {
-    const t = performance.now(), dt = t - lastStep
-    lastStep = t
-    // mientras una mezcla muestra un corte, el reloj se detiene: se ve el momento y después sigue (si no, a 1 h/s se irían
-    // 12 horas del pasado con el mensaje en pantalla)
-    if (panel.value?.cutRemaining?.() > 0) return
-    const next = asOf.value + dt * speed.value
-    if (next >= Date.now() - 60e3) { goLive(); return }
-    asOf.value = next
-    // a 1× alcanza con pedir cada 5 s; más rápido, cada medio segundo (sin pisarse)
-    if (t - lastFetch > (speed.value === 1 ? 5000 : 500)) { lastFetch = t; loadPast() }
-  }, 100)
-})
+let actTimer = null
 // Los paneles sin línea de tiempo (`live: true`, y los que están por hacer) muestran sólo lo de ahora: la barra se
-// desactiva y, si estaba en el pasado, vuelve al vivo.
+// desactiva.
 const noTimeline = computed(() => !panel.value.draw || !!panel.value.live)
-watch(noTimeline, (off) => { if (off) goLive() })
 const boardData = computed(() => {
   // con el mouse sobre la barra: el estado que haya (el del momento, o el que se mostraba mientras llega) con el reloj del
   // puntero y, sobre una marca, su hito adelante para que la mezcla corte ya
   if (!noTimeline.value && hoverOn.value) return hoverView
-  if (!noTimeline.value && !live.value && past.value) return { ...past.value, clock: () => asOf.value }
   return data.value ? { ...data.value, events: events.value } : null
 })
 const guideOpen = ref(readSize('tempo.guide-open', 1) === 1)
@@ -703,7 +620,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('resize', onWindowResize)
   window.removeEventListener('hashchange', readRoute)
   document.removeEventListener('visibilitychange', onVisibility)
-  clearInterval(timer); clearInterval(tick); clearInterval(playTimer); clearInterval(actTimer)
+  clearInterval(timer); clearInterval(tick); clearInterval(actTimer)
   stream?.close()
   themeBinding?.destroy?.()
 })
@@ -759,22 +676,13 @@ onBeforeUnmount(() => {
       <div v-else-if="view === 'paper'" class="region-body"><PaperView /></div>
       <div v-else-if="view === 'panels'" class="region-body panel-view">
         <LedBoard :panel="panel" :data="boardData" />
-        <div class="timeline" :class="{ 'is-live': live, 'is-off': noTimeline }">
+        <div class="timeline is-live" :class="{ 'is-off': noTimeline }">
           <div class="tl-controls" :inert="noTimeline">
-            <button type="button" class="btn btn-ghost btn-xs" title="10 minutos atrás" @click="jump(-10)">−10 min</button>
-            <button type="button" class="btn btn-sm tl-play" :aria-pressed="playing" :disabled="live" :title="live ? 'En vivo no hay nada que reproducir: volvé atrás para reproducir' : playing ? 'Pausar' : 'Reproducir'" @click="togglePlay">{{ playing ? '❚❚' : '▶' }}</button>
-            <button type="button" class="btn btn-ghost btn-xs" title="10 minutos adelante" :disabled="live" @click="jump(10)">+10 min</button>
-            <label class="tl-speed">Velocidad
-              <select v-model.number="speed" class="input input-sm">
-                <option v-for="x in SPEEDS" :key="x" :value="x">{{ SPEED_LABEL[x] }}</option>
-              </select>
-            </label>
+            <span class="tl-live" title="El tablero muestra siempre lo de ahora: el pasado se mira pasando el mouse sobre la barra"><span class="tl-dot"></span>EN VIVO</span>
             <span class="tl-scale" title="La barra muestra siempre una semana: con el scroll (de lado, o la rueda) se corre al pasado">{{ tlRange }}</span>
-            <button v-if="viewEnd !== null" type="button" class="btn btn-ghost btn-xs" title="Correr la barra hasta hoy, sin salir del momento que estás viendo" @click="viewEnd = null">Ahora →</button>
-            <span class="tl-when">{{ tlLabel }} <span v-if="behind" class="tl-behind">{{ behind }}</span></span>
-            <button type="button" class="tl-live" :disabled="live" :title="live ? 'Estás viendo lo de ahora' : 'Volver al vivo'" @click="goLive"><span class="tl-dot"></span>EN VIVO</button>
+            <button v-if="viewEnd !== null" type="button" class="btn btn-ghost btn-xs" title="Correr la barra hasta hoy" @click="viewEnd = null">Ahora →</button>
           </div>
-          <div ref="track" class="tl-track" :inert="noTimeline" role="slider" tabindex="0" aria-label="Momento que se muestra" :aria-valuemin="Math.round(tlFrom)" :aria-valuemax="Math.round(tlTo)" :aria-valuenow="Math.round(tlPos)" :aria-valuetext="live ? 'En vivo' : tlLabel" @pointerdown="scrubStart" @pointermove="scrubMove" @pointerup="scrubEnd" @pointercancel="scrubEnd" @pointerleave="hoverEnd" @keydown="scrubKey" @wheel.prevent="onWheel">
+          <div ref="track" class="tl-track" :inert="noTimeline" aria-label="La semana: pasá el mouse para ver cada momento; el scroll la corre al pasado" @pointermove="hoverMove" @pointerleave="hoverEnd" @wheel.prevent="onWheel">
             <svg v-if="actPaths" v-memo="[actPaths, playedW]" class="tl-activity" :viewBox="`0 0 1000 ${H_ACT}`" preserveAspectRatio="none" aria-hidden="true">
               <defs><clipPath id="tl-played"><rect x="0" y="0" :width="playedW" :height="H_ACT" /></clipPath></defs>
               <path class="act-req" :d="actPaths.requests" />
@@ -788,9 +696,9 @@ onBeforeUnmount(() => {
             <div v-show="posIn" class="tl-needle" :style="{ left: tlPct(tlPos) }" aria-hidden="true"></div>
             <div v-show="hoverOn" ref="ghost" class="tl-ghost" aria-hidden="true"><span ref="ghostLabel" class="tl-ghost-label"></span></div>
             <div v-memo="[shownMarks, tlFrom, tlSpanMs]" class="tl-marks">
-              <button v-for="m in shownMarks" :key="m.kind + m.ms + m.label" type="button" class="tl-mark" :class="`mk-${m.kind}`" :style="{ left: tlPct(m.ms) }" :title="`${m.label} · ${markWhen(m)}`" :aria-label="`${m.label}, ${markWhen(m)}: ir a ese momento`" @click="seek(m.ms)"></button>
+              <span v-for="m in shownMarks" :key="m.kind + m.ms + m.label" class="tl-mark" :class="`mk-${m.kind}`" :style="{ left: tlPct(m.ms) }" :title="`${m.label} · ${markWhen(m)}`"></span>
             </div>
-            <div class="tl-rail" aria-hidden="true"><div class="tl-fill" :style="{ width: `${playedW / 10}%` }"></div><div v-show="posIn" class="tl-thumb" :style="{ left: tlPct(tlPos) }"></div></div>
+            <div class="tl-rail" aria-hidden="true"><div class="tl-fill" :style="{ width: `${playedW / 10}%` }"></div></div>
             <div v-memo="[tlDays, tlFrom, tlSpanMs]" class="tl-days" aria-hidden="true">
               <span v-for="d in tlDays" :key="d.at" class="tl-day" :class="{ minor: !d.label }" :style="{ left: tlPct(d.at) }">{{ d.label }}</span>
             </div>
@@ -801,7 +709,6 @@ onBeforeUnmount(() => {
           </div>
           <p v-if="data?.snapshots?.missing" class="hint tl-off-note" title="Las fotos de cada hora de la semana y de cada día hasta el origen se arman de fondo y quedan guardadas: las ya listas salen al instante.">Precargando el pasado: {{ num(data.snapshots.ready) }} listas, faltan {{ num(data.snapshots.missing) }}.</p>
           <p v-if="noTimeline" class="hint tl-off-note">Este panel no tiene línea de tiempo: su dato sólo existe como está ahora.</p>
-          <p v-if="!live && past?.metrics?.monthPartial" class="hint">Ese momento es del mes pasado: las cifras del mes muestran el mes en curso.</p>
         </div>
         <div class="panel-info">
           <h2>{{ panel.label }} <span class="badge badge-xs" :class="panel.draw && !panel.external ? 'badge-secondary' : 'badge-outline'">{{ panel.draw && !panel.external ? 'con datos reales' : 'pendiente' }}</span></h2>

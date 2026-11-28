@@ -67,6 +67,10 @@ La fuente del clima tampoco corre (`loadWeather` queda en el código para retoma
   (`.board-screen`). Con `arc` por LED era el 90 % del trabajo (~35 % del hilo, cuadros de 300 ms); ahora 4–8 % y ~10 ms.
   ⚠ Un efecto nuevo del tablero (brillo, parpadeo) va en la máscara o en el búfer, no dibujando encima del lienzo: lo
   que no cambia de color no se vuelve a pintar.
+- **El estado del tablero va en `shallowRef`** (`data`, `events`, en `src/App.vue`) y la mezcla arma su lista de hitos
+  sólo cuando cambian los datos (`buildChannel`, `st.evs`): el tablero lee el estado 20 veces por segundo y con `ref`
+  cada lectura pasaba por el proxy de Vue. Siempre se reemplaza entero, nunca se cambia por dentro: si algún día hay que
+  cambiar algo adentro, se arma un objeto nuevo.
 - El motor (fuente 5×7, búfer y piezas de dibujo) es `src/led/engine.js`, copiado sin cambios del artifact (v62). Los
   paneles, con su `draw(b, t, data)` y lo que les falta, están en `src/led/panels.js`. El tablero es `src/LedBoard.vue`.
 - Un panel lee sólo lo que da la API (la memoria): nunca la base.
@@ -396,11 +400,25 @@ los momentáneos, como los topes cuando se cumple una meta; así podemos cambiar
   - **Salen** (de la línea de tiempo, las mezclas y los sidebars; los paneles siguen en el código, en
     `RETIRED_MILESTONES`): primera venta de un comercio, de una entidad, en una ciudad, en la app y por e-commerce; las
     alianzas nuevas; y los topes de cada mes (solicitudes, ventas, monto, pagados, recaudo), que vuelven todos los meses
-    y ya los cubre el récord del mes.
+    y ya los cubre el récord del mes. Desde el 2026-11-28 tampoco se consultan (`unlessRetired` en `milestones.go`: eran
+    ~7 s de Redash cada 10 min); para volver a una clase, se la saca de `notMilestoneKinds`.
   - **El nivel nuevo de ventas al día** (`daily_level`, panel `daily-level`): el promedio de los últimos 7 días pasa por
     primera vez 10, 25, 50, 100, 150, 200, 300, 400, 500, 750, 1.000… El momento es la venta que lo hizo pasar.
     Medido: 9 desde el origen; 100 el 28-nov-2024, 150 el 25-ago-2025, 200 el 27-sep-2025, y 300, 400 y 500 entre el
     29 y el 31-oct-2025. Hoy el promedio va en ~213. Prioridad alta, 15 s.
+- **Los récords, por escalones** (Miguel, 2026-11-28: «felicitar cuando algo realmente superó un tope, escalonados, no por
+  cada nuevo crédito»; venía de ver «CREDIMOVIL: 635 ventas en octubre, su récord era 634»). Un récord (el del día, el
+  mes en ventas, en solicitudes y en plata, el mes de un comercio) cuenta sólo cuando llega por PRIMERA VEZ a un escalón
+  de `recordLadder` (`levels.go`: 10, 25, 50, 100, 150, 200, 250, 300, 400, 500, 750, 1.000, 1.500, 2.000, 2.500, 3.000,
+  4.000, 5.000, 7.500, 10.000…) que el mejor de antes no había alcanzado. El momento es la venta o la solicitud que llegó
+  al escalón, y se dice así: «Primer día con 500 ventas (cerró en 697 · el mejor era 410)», «Primer mes con 30.000
+  solicitudes», «Seven seven: primer mes con 2.000 ventas». El mes de un comercio, desde el escalón 300.
+  - El récord de El marcador sigue saliendo de todos los días récord (`Board.RecordDays`, no de los escalones).
+  - Medido en prod ese día: de 221 marcas a 165 (en los últimos 90 días, de 20 a 14). El día récord, de 29 a 10; el mes
+    de un comercio, de 19 a 7 (los tres de CREDIMOVIL de 2026 salen: 512, 603 y 635 no cruzan escalón); el mes en
+    ventas, de 18 a 10; en solicitudes, de 15 a 9; en plata, de 15 a 4. Los topes y los niveles ya eran escalonados.
+  - El 29-oct-2025 llegó a 500 ventas a las 18:29 y cerró en 697; el 30-oct, a 750 a las 19:12 y cerró en 891; el 31-oct
+    (913) fue récord del día pero no cruzó escalón (`TestLadderStep`).
 - **Más hitos: el crecimiento** (Miguel, 2026-11-28: «sigue buscando más hitos que valga la pena celebrar»). Siete
   clases nuevas, en `server/reach.go`, con el mismo criterio (pasan una vez en la historia y dicen que CreditOp creció).
   Medidas en prod ese día; cada una es una consulta de ~3 s por pasada y el momento es la venta que lo hizo pasar:
@@ -417,6 +435,7 @@ los momentáneos, como los topes cuando se cumple una meta; así podemos cambiar
   - **Comercios vendiendo en un mes** y **entidades con ventas en un mes** (`active-merchants`, `active-lenders`): la
     primera vez que un mes llega a 10, 25, 50, 75, 100… 50 comercios en diciembre de 2025; 50 entidades en octubre de
     2026.
+  Van en su propia fuente, «reach», cada 30 min (~15 s; dentro de la de los topes eran la mitad de su tiempo).
   Suman 48 hitos a la historia: quedan 221, ~1,6 por semana en los últimos 90 días. Clientes, plata colocada y el mes
   récord en plata van con prioridad alta; los demás, media. Se excluyen los comercios de prueba y `is_test`.
 - **Los fondos rotan como canales de TV** (Miguel, 2026-11-28: «que las mezclas funcionen como los canales de
@@ -563,6 +582,14 @@ los momentáneos, como los topes cuando se cumple una meta; así podemos cambiar
     se vio; después se borró.
 
 ## La línea de tiempo: volver atrás en los paneles (2026-11-27)
+
+**Desde el 2026-11-28, siempre en vivo, con hover y scroll** (Miguel: «quitar el play y la velocidad: eso ya lo hace el
+hover, puedo ver cómo cambió a la velocidad con que paso el mouse; y la perillita que uno corre tampoco hace falta»). El
+tablero muestra siempre lo de ahora. El pasado se mira **pasando el mouse** sobre la barra (la vista previa, que se pega a
+las marcas) y la semana se corre con el **scroll**; «Ahora →» la devuelve. Salieron el play y su velocidad, −10/+10 min,
+la perilla que se arrastraba y fijaba un momento, el clic en la barra o en una marca para saltar ahí y el teclado (← →).
+EN VIVO quedó como indicador, no como botón. Lo de abajo que hable de play, de la perilla, del clic, de `seek` o de
+`/api/state?at=` desde la perilla es historia; el hover sigue usando `/api/state?at=`.
 
 Pedido de Miguel: «como en los directos de YouTube». Debajo del tablero hay una barra que va de hace un mes (31 días;
 hasta el 2026-11-27 eran 7) hasta ahora. Con más de 10 días, la barra marca cada día y rotula sólo los lunes.

@@ -87,6 +87,18 @@ legacy. Tempo prueba la idea en local:
   el punto es una máscara calculada una vez, cada LED se escribe en un ImageData sólo si cambió de color y se sube el
   rectángulo que cambió; las costuras van por CSS encima (`tempo/src/LedBoard.vue`). Quedó en 4–8 % del hilo y el peor
   cuadro en ~10 ms, con el mismo dibujo (puntos redondos, apagados tenues, costuras).
+  Después, el estado del tablero pasó a `shallowRef` y la mezcla arma su lista de hitos sólo cuando cambian los datos:
+  el armado del canal y los proxies de Vue salieron del perfil (el script de un canal, de 3,5 % a 1,2 %).
+- **Los récords, por escalones** (2026-11-28, Miguel: «felicitar cuando algo realmente superó un tope, escalonados»).
+  Un récord cuenta sólo cuando llega por primera vez a una cifra redonda (`recordLadder`): «primer día con 500 ventas»,
+  no «635, su récord era 634». De 221 marcas a 165; en 90 días, de 20 a 14.
+- **La línea de tiempo, siempre en vivo** (2026-11-28, Miguel: «quitar el play y la velocidad, eso ya lo hace el hover;
+  la perillita que uno corre tampoco hace falta»). El pasado se mira pasando el mouse y la semana se corre con el scroll.
+- **Menos consultas a Redash** (2026-11-28). Medido: las fuentes suman ~345 s de consultas por hora y la de los topes
+  sola, ~30 s cada 10 min. De esos 30 s, ~7 s eran de hitos retirados (que se consultaban y se descartaban) y ~15 s de los
+  hitos del crecimiento. Lo retirado ya no se consulta (`unlessRetired`) y el crecimiento pasó a su propia fuente, cada
+  30 min (`loadReachSource`): un hito que llega hasta 30 min tarde igual corta, porque el canal toma como nuevo lo de las
+  últimas 2 h.
 
 ## Lo que se evaluó y NO se eligió
 
@@ -113,6 +125,10 @@ legacy. Tempo prueba la idea en local:
   erraba (83,5 donde eran 89 el 9-feb-2026 a las 9:49). Va minuto a minuto, de la base.
 - **Escribir en el tablero qué es cada cifra** («VS UN SAB NORMAL», «RÉCORD A ESTA HORA»): se ve todo el tiempo y quita
   espacio; las convenciones van en «Cómo se lee la pantalla».
+- **Cada récord, aunque supere al anterior por una venta**: el día récord salía cuatro días seguidos (28 al 31-oct-2025)
+  y los meses récord de un comercio decían «635, su récord era 634». Se celebran los escalones.
+- **El play, la velocidad y la perilla de la línea de tiempo**: el hover ya muestra cada momento a la velocidad del mouse,
+  y lo que se ve no cambia tanto como para reproducirlo.
 - **Sacar «lo normal» de la memoria.** Guarda 32 días: alcanzaba para 4 semanas, no para dos meses, y no servía para los
   días viejos de la línea de tiempo.
 

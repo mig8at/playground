@@ -100,12 +100,12 @@ func (a *app) markersFrom(from time.Time) []Marker {
 	}
 	for _, r := range b.MonthRecords {
 		if !r.At.Before(from) {
-			out = append(out, Marker{At: r.At, Kind: "month_record", Label: fmt.Sprintf("Récord: el mes con más solicitudes (%s)", monthRecordText(r))})
+			out = append(out, Marker{At: r.At, Kind: "month_record", Label: fmt.Sprintf("Primer mes con %s solicitudes (%s %d; %s)", thousands(r.Count), spanishMonths[r.At.Month()-1], r.At.Year(), monthRecordText(r))})
 		}
 	}
 	for _, r := range b.MonthSalesRecords {
 		if !r.At.Before(from) {
-			out = append(out, Marker{At: r.At, Kind: "month_sales_record", Label: fmt.Sprintf("Récord: el mes con más ventas (%s)", monthRecordText(r))})
+			out = append(out, Marker{At: r.At, Kind: "month_sales_record", Label: fmt.Sprintf("Primer mes con %s ventas (%s %d; %s)", thousands(r.Count), spanishMonths[r.At.Month()-1], r.At.Year(), monthRecordText(r))})
 		}
 	}
 	for _, c := range b.CityFirsts {
@@ -154,7 +154,7 @@ func (a *app) markersFrom(from time.Time) []Marker {
 	}
 	for _, r := range b.MerchantMonthRecords {
 		if !r.At.Before(from) && r.Prev >= milestoneMinMonthPrev {
-			out = append(out, Marker{At: r.At, Kind: "merchant_month_record", Label: fmt.Sprintf("Mes récord de %s: %s ventas en %s (%s)", r.Name, thousands(r.N), spanishMonths[r.Month.Month()-1], merchantRecordText(r))})
+			out = append(out, Marker{At: r.At, Kind: "merchant_month_record", Label: fmt.Sprintf("%s: primer mes con %s ventas (%s; %s)", r.Name, thousands(r.N), spanishMonths[r.Month.Month()-1], merchantRecordText(r))})
 		}
 	}
 	for _, x := range b.Alliances {
@@ -177,7 +177,7 @@ func (a *app) markersFrom(from time.Time) []Marker {
 	// los récords de ventas en un día, en el momento en que se rompió cada uno (records.go)
 	for _, r := range b.Records {
 		if !r.At.Before(from) {
-			out = append(out, Marker{At: r.At, Kind: "record", Label: fmt.Sprintf("Récord: %s ventas en un día (%s)", thousands(r.Count), recordText(r))})
+			out = append(out, Marker{At: r.At, Kind: "record", Label: fmt.Sprintf("Primer día con %s ventas (%s)", thousands(r.Count), recordText(r))})
 		}
 	}
 	// cada marca lleva su hito (la clase de la marca es el tipo del hito, salvo las primeras ventas, que ya lo traen)

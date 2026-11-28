@@ -64,10 +64,12 @@ func loadMerchantMonthRecords(a *app) ([]MerchantMonthRecord, error) {
 	rows, err := a.rows(`WITH s AS (SELECT u.id, u.allied_id, u.disbursed_at, DATE_FORMAT(u.disbursed_at, '%Y-%m') AS m FROM user_requests u WHERE u.disbursed_at IS NOT NULL),
 		mc AS (SELECT allied_id, m, COUNT(*) AS c FROM s GROUP BY allied_id, m),
 		mr AS (SELECT allied_id, m, c, MAX(c) OVER (PARTITION BY allied_id ORDER BY m ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) AS prev FROM mc),
-		pm AS (SELECT mr.allied_id, mr.m, (SELECT MAX(m2.m) FROM mc m2 WHERE m2.allied_id = mr.allied_id AND m2.m < mr.m AND m2.c = mr.prev) AS prev_m FROM mr WHERE mr.prev >= 50 AND mr.c > mr.prev),
+		st AS (` + ladderSQL(milestoneMinMonthPrev) + `),
+		hit AS (SELECT mr.allied_id, mr.m, mr.prev, MAX(st.s) AS s FROM mr JOIN st ON st.s > mr.prev AND st.s <= mr.c WHERE mr.prev IS NOT NULL GROUP BY mr.allied_id, mr.m, mr.prev),
+		pm AS (SELECT hit.allied_id, hit.m, (SELECT MAX(m2.m) FROM mc m2 WHERE m2.allied_id = hit.allied_id AND m2.m < hit.m AND m2.c = hit.prev) AS prev_m FROM hit),
 		r AS (SELECT s.allied_id, s.m, s.disbursed_at, ROW_NUMBER() OVER (PARTITION BY s.allied_id, s.m ORDER BY s.disbursed_at, s.id) AS rn FROM s)
-		SELECT a.name, mr.m, mr.prev, pm.prev_m, r.disbursed_at FROM mr JOIN pm ON pm.allied_id = mr.allied_id AND pm.m = mr.m
-		JOIN r ON r.allied_id = mr.allied_id AND r.m = mr.m AND r.rn = mr.prev + 1 JOIN allieds a ON a.id = mr.allied_id
+		SELECT a.name, hit.m, hit.prev, hit.s, pm.prev_m, r.disbursed_at FROM hit JOIN pm ON pm.allied_id = hit.allied_id AND pm.m = hit.m
+		JOIN r ON r.allied_id = hit.allied_id AND r.m = hit.m AND r.rn = hit.s JOIN allieds a ON a.id = hit.allied_id
 		WHERE ` + notTestMerchant)
 	if err != nil {
 		return nil, err
@@ -80,20 +82,19 @@ func loadMerchantMonthRecords(a *app) ([]MerchantMonthRecord, error) {
 		m, err1 := time.ParseInLocation("2006-01", monthText, a.zone)
 		pm, _ := time.ParseInLocation("2006-01", prevMonth, a.zone)
 		if t, ok := parseTime(r["disbursed_at"], a.zone); ok && name != "" && err1 == nil {
-			prev := int(toFloat(r["prev"]))
-			out = append(out, MerchantMonthRecord{Name: name, Month: m, N: prev + 1, Prev: prev, PrevMonth: pm, At: t})
+			out = append(out, MerchantMonthRecord{Name: name, Month: m, N: int(toFloat(r["s"])), Prev: int(toFloat(r["prev"])), PrevMonth: pm, At: t})
 		}
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].At.Before(out[j].At) })
 	return out, nil
 }
 
-// el texto de un mes récord de comercio: «supera las 88 de oct 2026»
+// el texto de un mes récord de comercio: «su mejor mes era 488, de jul 2026»
 func merchantRecordText(r MerchantMonthRecord) string {
 	if r.PrevMonth.IsZero() {
-		return fmt.Sprintf("supera las %s de su mejor mes", thousands(r.Prev))
+		return fmt.Sprintf("su mejor mes era %s", thousands(r.Prev))
 	}
-	return fmt.Sprintf("supera las %s de %s %d", thousands(r.Prev), spanishMonths[r.PrevMonth.Month()-1][:3], r.PrevMonth.Year())
+	return fmt.Sprintf("su mejor mes era %s, de %s %d", thousands(r.Prev), spanishMonths[r.PrevMonth.Month()-1][:3], r.PrevMonth.Year())
 }
 
 // Alliance: la primera venta de una entidad en un comercio.

@@ -55,14 +55,14 @@ func loadMonthRecords(a *app, col string) ([]DayRecord, error) {
 		if n <= best {
 			continue
 		}
-		if i > 0 {
-			key := col + "|" + month.Format("2006-01")
+		if st := ladderStep(n); i > 0 && st > ladderStep(best) {
+			key := col + "|" + month.Format("2006-01") + "|" + fmt.Sprint(st)
 			monthRecordMoments.Lock()
 			t, ok := monthRecordMoments.at[key]
 			monthRecordMoments.Unlock()
 			if !ok {
 				rs, err := a.rows(fmt.Sprintf("SELECT %[1]s AS at FROM user_requests WHERE %[1]s >= '%[2]s' AND %[1]s < '%[3]s' ORDER BY %[1]s, id LIMIT 1 OFFSET %[4]d",
-					col, sqlTime(month), sqlTime(month.AddDate(0, 1, 0)), best))
+					col, sqlTime(month), sqlTime(month.AddDate(0, 1, 0)), st-1))
 				if err != nil {
 					return out, err
 				}
@@ -76,7 +76,7 @@ func loadMonthRecords(a *app, col string) ([]DayRecord, error) {
 				}
 			}
 			if ok {
-				out = append(out, DayRecord{At: t, Count: best + 1, Total: n, Prev: best, PrevDay: bestMonth})
+				out = append(out, DayRecord{At: t, Count: st, Total: n, Prev: best, PrevDay: bestMonth})
 			}
 		}
 		best, bestMonth = n, month
@@ -84,10 +84,10 @@ func loadMonthRecords(a *app, col string) ([]DayRecord, error) {
 	return out, nil
 }
 
-// monthRecordText: «supera las 32.405 de abr 2026».
+// monthRecordText: «el mejor era 32.405, de abr 2026».
 func monthRecordText(r DayRecord) string {
 	months := []string{"ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"}
-	return fmt.Sprintf("supera las %s de %s %d", thousands(r.Prev), months[r.PrevDay.Month()-1], r.PrevDay.Year())
+	return fmt.Sprintf("el mejor era %s, de %s %d", thousands(r.Prev), months[r.PrevDay.Month()-1], r.PrevDay.Year())
 }
 
 // requestText: «30.000 solicitudes en noviembre».

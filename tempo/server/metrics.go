@@ -180,7 +180,7 @@ func (m *Memory) metrics(now time.Time) Metrics {
 	// el récord de ventas en un día hasta ese momento (records.go), para El marcador
 	m.mu.RLock()
 	best := 0
-	for _, r := range m.board.Records {
+	for _, r := range m.board.RecordDays {
 		if !r.At.After(now) && r.Total > best {
 			best = r.Total
 		}
