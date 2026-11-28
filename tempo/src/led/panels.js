@@ -520,7 +520,7 @@ export const PANELS = [
   },
   {
     id: 'cascade', label: 'La cascada', tier: 1, live: true,
-    desc: 'Cómo se valida a las personas que entran hoy, como una cascada de respaldo: primero se consulta Ágil Data; si no trae datos, baja a Mareigua; y si Mareigua tampoco resuelve (o los nombres no coinciden), baja a TusDatos. Cada fila empieza donde la de arriba dejó de resolver: lo verde es lo que resolvió esa central y lo azul lo que baja a la siguiente, con el agua cayendo. Abajo, las personas sin consulta hoy (reusaron un dato de menos de un mes, o no llegaron a los datos personales). Experian va aparte, en la cabecera: lo decide la sucursal. Se lee cada 5 minutos, así que no viaja con la línea de tiempo.',
+    desc: 'Cómo se valida a las personas que entran hoy, como una cascada de respaldo: primero se consulta Ágil Data; si no trae datos, baja a Mareigua; y si Mareigua tampoco resuelve (o los nombres no coinciden), baja a TusDatos. Cada fila empieza donde la de arriba dejó de resolver: lo verde es lo que resolvió esa central y lo azul lo que baja a la siguiente, con el agua cayendo. La pastilla de cada fila compara contra lo normal a esta hora (el mismo día de la semana en el mes en curso y el anterior). Abajo, las personas sin consulta hoy (reusaron un dato de menos de un mes, o no llegaron a los datos personales). Experian va aparte, en la cabecera: lo decide la sucursal. Se lee cada 5 minutos, así que no viaja con la línea de tiempo.',
     draw(b, t, data) {
       const cs = data?.board?.centrals, chain = cs?.chain
       if (!chain) { strip(b, 'LA CASCADA', null); text(b, 'TRAYENDO LAS CENTRALES', cx(b, 'TRAYENDO LAS CENTRALES', 1), 32, 1, C.gray); return }
@@ -530,6 +530,10 @@ export const PANELS = [
       const agil = count((p) => p[0] !== '-'), agilOK = count((p) => p[0] === 'A' && p[2] !== 'T')
       const mar = count((p) => p[1] === 'M'), marOK = count((p) => p[1] === 'M' && p[2] !== 'T')
       const tus = count((p) => p[2] === 'T')
+      // lo normal a esta hora (el mismo día de la semana, el mes en curso y el anterior), con las mismas cuentas: la
+      // pastilla de cada fila, sin rótulo como en los demás paneles
+      const nz = cs.chainNormal ? Object.entries(cs.chainNormal) : null, ncount = (f) => (nz ? nz.reduce((n, [p, v]) => n + (f(p) ? v : 0), 0) : 0)
+      const normal = nz && [ncount(() => true), ncount((p) => p[0] === 'A' && p[2] !== 'T'), ncount((p) => p[1] === 'M' && p[2] !== 'T'), ncount((p) => p[2] === 'T'), ncount((p) => p === '---')]
       const exp = (cs.list || []).filter((c) => [1, 8, 9, 13].includes(c.id)).reduce((n, c) => n + c.today, 0)
       strip(b, 'LA CASCADA · IDENTIDAD HOY', `EXPERIAN APARTE ${fmt(exp)}`)
       const x0 = 62, room = 226, grow = ease(t / 1.4), w = (n) => Math.round((room * n) / Math.max(1, total) * grow)
@@ -558,9 +562,9 @@ export const PANELS = [
         }
         if (i === 0) for (let k = 0; k < w(total) / 6; k++) { const x = xs + ((k * 6 + t * 30) % Math.max(1, w(total))); px(b, x, y + 2, WHITE) }
         if (r.grey) rect(b, xs, y + 2, w(r.grey), 5, GREY)
-        const nx = x0 + room + 6
-        if (i === 0 || i === 3 || i === 4) text(b, r.note, nx, y + 1, 1, i === 3 ? OK : i === 4 ? C.bLav : WHITE)
-        else { const [a, rest] = r.note.split(' · '); text(b, a, nx, y + 1, 1, OK); text(b, `· ${rest}`, nx + tw(a, 1) + 4, y + 1, 1, DOWN) }
+        const nx = x0 + room + 6, main = r.note.split(' · ')[0], val = [total, agilOK, marOK, tus, none][i]
+        text(b, main, nx, y + 1, 1, i === 0 ? WHITE : i === 4 ? C.bLav : OK)
+        if (normal && normal[i] >= 1) { const d = delta(val, normal[i]); pill(b, nx + tw(main, 1) + 5, y, d.s, 1, d) }
       })
     },
   },
@@ -603,7 +607,7 @@ export const PANELS = [
   },
   {
     id: 'preapproved', label: 'Los preaprobados', tier: 1, live: true,
-    desc: 'CreditopX hoy (consumo y rotativo, las entidades donde Creditop pone la política): cada punto es una persona que el motor de cupo evaluó, en el orden en que llegaron. Verde, preaprobada (le salió un perfil); rojo, sin perfil; dorado y titilando, preaprobada que compró. El tablero se llena durante el día. Cada 15 segundos cambia a las entidades: cuántas personas evaluó cada una, cuántas preaprobó y cuántas compraron. Se lee cada 5 minutos (users_category_log), así que no viaja con la línea de tiempo.',
+    desc: 'CreditopX hoy (consumo y rotativo, las entidades donde Creditop pone la política): cada punto es una persona que el motor de cupo evaluó, en el orden en que llegaron. Verde, preaprobada (le salió un perfil); rojo, sin perfil; dorado y titilando, preaprobada que compró. El tablero se llena durante el día y cada cifra lleva su pastilla contra lo normal a esta hora (el mismo día de la semana en el mes en curso y el anterior). Cada 15 segundos cambia a las entidades: cuántas personas evaluó cada una, cuántas preaprobó y cuántas compraron. Se lee cada 5 minutos (users_category_log), así que no viaja con la línea de tiempo.',
     draw(b, t, data) {
       const p = data?.board?.preapproved
       if (!p) { strip(b, 'CREDITOPX · PREAPROBADOS', null); text(b, 'TRAYENDO LOS PREAPROBADOS', cx(b, 'TRAYENDO LOS PREAPROBADOS', 1), 32, 1, C.gray); return }
@@ -615,8 +619,9 @@ export const PANELS = [
         strip(b, 'CREDITOPX · PREAPROBADOS DE HOY', null)
         // a la izquierda, las tres cifras con su color; a la derecha, el tablero de personas
         ;[[n, 'EVALUADAS', C.bLav], [approved, 'PREAPROBADAS', OK], [sold, 'COMPRARON', GOLD]].forEach(([v, l, c], i) => {
-          const y = 15 + i * 16, s = fmt(v)
+          const y = 15 + i * 16, s = fmt(v), nv = p.normal && [p.normal.evaluated, p.normal.approved, p.normal.sold][i]
           text(b, s, 2, y, 1, c); text(b, l, 2, y + 8, 1, mul(c, 0.7))
+          if (nv >= 1) { const d = delta(v, nv); pill(b, 4 + tw(s, 1) + 3, y - 1, d.s, 1, d) }   // contra lo normal a esta hora
         })
         // el tamaño del punto: el más grande con el que entran todos en el área (de 2 a 6 px)
         const X0 = 84, top = 12, W = b.w - X0, H = b.h - top
@@ -1017,7 +1022,7 @@ export const PANELS = [
   },
   {
     id: 'funnel', label: 'El estanque', tier: 1,
-    desc: 'Cada sapito es algo que pasó de verdad, dos minutos después (como un stream con buffer), en cuatro hojas. Una solicitud que entra corre hasta «Entran» y, si ya eligió entidad, salta derecho a «Entidad»; si no, se cae. Una preaprobación de CreditopX (la primera vez que a una persona le sale un perfil hoy) aparece en «Entran» y salta a «Preaprob.». Una venta aparece en «Entidad» y salta a «Venta». La hoja de las preaprobadas cuenta las personas preaprobadas hoy (sin comparación: todavía no hay un normal). Las cifras son las del día, cada una con su variación contra lo normal para ese día de la semana a esta hora (el mismo día de la semana en el mes en curso y el anterior; en un día viejo de la línea de tiempo, contra ayer).',
+    desc: 'Cada sapito es algo que pasó de verdad, dos minutos después (como un stream con buffer), en cuatro hojas. Una solicitud que entra corre hasta «Entran» y, si ya eligió entidad, salta derecho a «Entidad»; si no, se cae. Una preaprobación de CreditopX (la primera vez que a una persona le sale un perfil hoy) aparece en «Entran» y salta a «Preaprob.». Una venta aparece en «Entidad» y salta a «Venta». La hoja de las preaprobadas cuenta las personas preaprobadas hoy, también contra lo normal. Las cifras son las del día, cada una con su variación contra lo normal para ese día de la semana a esta hora (el mismo día de la semana en el mes en curso y el anterior; en un día viejo de la línea de tiempo, contra ayer).',
     draw(b, t, data) {
       const m = data?.metrics?.values || {}, now = nowOf(data)
       // CUATRO HOJAS (Miguel, 2026-11-28: «el embudo de CreditopX puede encajar con el de los sapitos: se le agregan más
@@ -1099,7 +1104,7 @@ export const PANELS = [
       // cada cifra contra lo normal de ese día de la semana a esta hora (como El marcador); sin semanas en la memoria
       // (un día viejo de la línea de tiempo), contra ayer
       const base = vsNormal(data)
-      const refs = base.normal ? [m.requests_normal, null, m.requests_lender_normal, m.sales_normal] : [m.requests_yesterday, null, m.requests_lender_yesterday, m.sales_yesterday]
+      const refs = base.normal ? [m.requests_normal, ptToday ? data?.board?.preapproved?.normal?.approved : null, m.requests_lender_normal, m.sales_normal] : [m.requests_yesterday, null, m.requests_lender_yesterday, m.sales_yesterday]
       S.forEach((x, k) => {
         const n = fmt(counts[k]), c = k === 3 ? C.bG : k === 1 ? C.teal : C.white
         text(b, n, x - (tw(n, 2) >> 1), 3, 2, c)

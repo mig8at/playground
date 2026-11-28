@@ -122,7 +122,8 @@ legacy. Tempo prueba la idea en local:
 - **El barrido de canales** (2026-11-28, tarde): un canal se mueve con cada solicitud o venta y compara contra lo
   normal. Quedan cinco (El marcador, El estanque, La curva del día, La cinta, El latido); La pizarra, La carrera de hoy,
   El cielo, Índice CreditOp y La semana pasaron a propagandas del día, y Los preaprobados y La cascada a un grupo nuevo
-  de propagandas, «CreditopX y centrales». Falta darles lo normal a esos dos.
+  de propagandas, «CreditopX y centrales». Después se les dio lo normal a esos dos y a la hoja PREAPROB. del estanque
+  (las mismas fuentes repiten su cuenta sobre los días normales hasta esta hora).
 - **Los programas, por clase** (2026-11-28): el sidebar va de lo que puede estar todo el día a lo que se mira aparte:
   TV, Canales (El marcador, El estanque, La curva del día, La cinta, La pizarra, Índice), Propagandas (del día, del año
   y la historia, buenas noticias de la cartera), Hitos, Para mirar aparte (avisos internos, operación, cartera y mora) y

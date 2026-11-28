@@ -172,3 +172,21 @@ func recordAtHour(rc *RecordCurve, now time.Time) *RecordAtHour {
 	r := rc.Minute[m]
 	return &r
 }
+
+// normalRanges: lo normal para una consulta propia (la cascada, los preaprobados): los días de `normalDays` y un filtro
+// SQL que toma, de cada uno, desde las 00:00 hasta esta misma hora. Sin el ritmo cargado, sin días.
+func (a *app) normalRanges(col string, now time.Time) ([]string, string) {
+	days := normalDays(a.mem.boardView().PaceDetail, now)
+	if len(days) == 0 {
+		return nil, ""
+	}
+	clock := now.Format("15:04:05")
+	out := ""
+	for i, d := range days {
+		if i > 0 {
+			out += " OR "
+		}
+		out += fmt.Sprintf("(%[1]s >= '%[2]s 00:00:00' AND %[1]s < '%[2]s %[3]s')", col, d, clock)
+	}
+	return days, "(" + out + ")"
+}

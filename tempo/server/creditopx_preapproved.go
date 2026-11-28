@@ -30,6 +30,9 @@ type Preapproved struct {
 	At time.Time `json:"at"`
 	// Entered y Chose, para El embudo: las personas con una solicitud hoy y las que eligieron una entidad CreditopX en una
 	// solicitud de hoy (Miguel, 2026-11-28: «haz el embudo de CreditopX»).
+	// Normal: lo mismo, en promedio, los mismos días de la semana del mes en curso y el anterior hasta esta hora
+	// (normal.go). Nil si el ritmo todavía no cargó.
+	Normal  *PreapprovedNormal  `json:"normal,omitempty"`
 	Entered int                 `json:"entered"`
 	Chose   int                 `json:"chose"`
 	People  string              `json:"people"`
@@ -87,6 +90,27 @@ func loadPreapproved(a *app, now time.Time) (int, error) {
 		out.Lenders = append(out.Lenders, PreapprovedLender{Name: name, Evaluated: int(toFloat(r["evaluated"])), Approved: int(toFloat(r["approved"])), Sold: soldBy[name]})
 	}
 	sort.Slice(out.Lenders, func(i, j int) bool { return out.Lenders[i].Approved > out.Lenders[j].Approved })
+	if days, where := a.normalRanges("g.created_at", now); len(days) > 0 {
+		n := float64(len(days))
+		norm := &PreapprovedNormal{Days: len(days)}
+		rows, err := a.rows(`SELECT COUNT(DISTINCT DATE(g.created_at), g.user_id) AS evaluated, COUNT(DISTINCT CASE WHEN g.lender_users_category_id > 0 THEN CONCAT(DATE(g.created_at), '|', g.user_id) END) AS approved
+			FROM users_category_log g JOIN lenders l ON l.id = g.lender_id AND l.response_type IN (2, 3) WHERE ` + where)
+		if err != nil {
+			return 0, err
+		}
+		if len(rows) > 0 {
+			norm.Evaluated, norm.Approved = toFloat(rows[0]["evaluated"])/n, toFloat(rows[0]["approved"])/n
+		}
+		_, whereSale := a.normalRanges("u.disbursed_at", now)
+		rows, err = a.rows(`SELECT COUNT(DISTINCT DATE(u.disbursed_at), u.user_id) AS sold FROM user_requests u JOIN lenders l ON l.id = u.lender_id AND l.response_type IN (2, 3) WHERE ` + whereSale)
+		if err != nil {
+			return 0, err
+		}
+		if len(rows) > 0 {
+			norm.Sold = toFloat(rows[0]["sold"]) / n
+		}
+		out.Normal = norm
+	}
 	a.mem.setBoard(func(b *Board) { b.Preapproved = out })
 	return len(codes), nil
 }
@@ -118,4 +142,12 @@ func loadPreapprovedTimes(a *app, now time.Time) (int, error) {
 type PreapprovedTimes struct {
 	Day   string  `json:"day"`
 	Times []int64 `json:"times"`
+}
+
+// PreapprovedNormal: lo normal a esta hora (personas por día, en promedio de `Days` días).
+type PreapprovedNormal struct {
+	Days      int     `json:"days"`
+	Evaluated float64 `json:"evaluated"`
+	Approved  float64 `json:"approved"`
+	Sold      float64 `json:"sold"`
 }

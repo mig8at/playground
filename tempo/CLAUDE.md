@@ -261,9 +261,15 @@ clasificalos». La pantalla funciona como un canal de tele: un programa corre y,
   - **Pasaron a Propagandas, «Del día y la semana»:** La pizarra, La carrera de hoy y El cielo (los tres dicen «quién
     vende más hoy»), Índice CreditOp (un número que El marcador ya da) y La semana (cambia una vez por hora).
   - **Propagandas, grupo nuevo «CreditopX y centrales»:** Los preaprobados y La cascada (se leen cada 5 minutos y
-    todavía no se comparan contra lo normal).
-  - **Pendiente, si Miguel lo aprueba:** lo normal para La cascada, Los preaprobados y la hoja PREAPROB. del estanque
-    (hoy no tienen historia cargada), y pasar a última hora lo que es un instante (una venta del día nueva).
+    al barrido todavía no se comparaban contra lo normal).
+  - **Lo normal en La cascada, Los preaprobados y la hoja PREAPROB. del estanque** (Miguel, ese día: «sí, hazlo»):
+    cada cifra lleva su pastilla contra lo normal a esta hora, sin rótulo como en los demás paneles. Sale de las mismas
+    fuentes de 5 minutos, que repiten su cuenta sobre los días de `normalDays` hasta esta hora (`normalRanges` en
+    `normal.go`; `Preapproved.Normal`, `Centrals.ChainNormal`); necesita el ritmo cargado, así que recién reiniciado
+    tarda una pasada. Las fuentes pasaron a ~4 s (centrales) y ~5,4 s (preaprobados). Medido a las 14:55 con 8 sábados:
+    preaprobadas 442 contra 361 normales (▲22 %), compraron 41 contra 34 (▲19 %); Ágil Data resolvió 232 contra 172
+    (▲35 %), Mareigua 105 contra 87 (▲21 %), TusDatos 205 contra 202 (▲2 %).
+  - **Pendiente:** pasar a última hora lo que es un instante (una venta del día nueva).
 - **Los canales nuevos** (Miguel, 2026-11-28: «trabajemos en canales, lo que se va a mostrar casi todo el tiempo;
   gráficas de cosas que no cambian mucho, porque la demanda no es tan alta»). Cada uno vive aunque no llegue nada y
   cambia de verdad cuando entra algo:

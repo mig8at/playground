@@ -38,6 +38,8 @@ type Centrals struct {
 	List []CentralCount `json:"list"`
 	// Chain: cuántas personas con una solicitud hoy hicieron cada camino por las centrales de identidad (arriba).
 	Chain map[string]int `json:"chain"`
+	// ChainNormal: lo mismo, en promedio, los mismos días de la semana del mes en curso y el anterior hasta esta hora.
+	ChainNormal map[string]float64 `json:"chainNormal,omitempty"`
 }
 
 func loadCentrals(a *app, now time.Time) (int, error) {
@@ -68,6 +70,23 @@ func loadCentrals(a *app, now time.Time) (int, error) {
 	for _, r := range chain {
 		path, _ := r["path"].(string)
 		out.Chain[path] = int(toFloat(r["n"]))
+	}
+	if days, where := a.normalRanges("created_at", now); len(days) > 0 {
+		rows, err := a.rows(fmt.Sprintf(`SELECT p.path, COUNT(*) AS n FROM (SELECT u.d, u.user_id, CONCAT(
+			IFNULL(MAX(CASE WHEN d.risk_central_id = 3 THEN IF(JSON_UNQUOTE(JSON_EXTRACT(d.additional_info, '$.codRespuesta')) = '01', 'A', 'a') END), '-'),
+			IFNULL(MAX(CASE WHEN d.risk_central_id = 6 THEN 'M' END), '-'), IFNULL(MAX(CASE WHEN d.risk_central_id = 2 THEN 'T' END), '-')) AS path
+			FROM (SELECT DISTINCT DATE(created_at) AS d, user_id FROM user_requests WHERE %[1]s) u
+			LEFT JOIN risk_central_user_data d ON d.user_id = u.user_id AND d.risk_central_id IN (2, 3, 6)
+				AND d.created_at >= u.d AND d.created_at < TIMESTAMP(u.d, '%[2]s')
+			GROUP BY u.d, u.user_id) p GROUP BY p.path`, where, now.Format("15:04:05")))
+		if err != nil {
+			return 0, err
+		}
+		out.ChainNormal = map[string]float64{}
+		for _, r := range rows {
+			path, _ := r["path"].(string)
+			out.ChainNormal[path] = toFloat(r["n"]) / float64(len(days))
+		}
 	}
 	a.mem.setBoard(func(b *Board) { b.Centrals = out })
 	return len(out.List), nil
