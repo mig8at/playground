@@ -257,7 +257,13 @@ clasificalos». La pantalla funciona como un canal de tele: un programa corre y,
   pueden ir en otros lugares; da más valor comparar contra el día hacia atrás y el mes anterior»). La vara de un canal:
   se mueve con CADA solicitud o venta y, si muestra una cifra, la compara contra lo normal. **Manda esta lista sobre las
   de arriba y abajo:**
-  - **Canales (5):** El marcador, El estanque, La curva del día, La cinta y El latido.
+  - **Canales (7):** El marcador, El estanque, La curva del día, La cinta, El latido y, hechos después del barrido con
+    esa vara, **Hora por hora** (`hourly`: una barra por hora de hoy, verde o roja contra la rayita de lo normal de esa
+    hora, que sale de restar `index.curve`; la hora en curso titila y se compara contra la parte de lo normal que ya
+    debería llevar a ese minuto) y **Las últimas** (`latest-sales`: las últimas cinco ventas como un tablero de salidas,
+    hora · comercio · entidad; la nueva entra arriba encendida y empuja a las demás).
+  - ⚠ Las horas «medido a las…» de las notas de esa tarde (13:40 a 14:55) son aproximadas: no se tomaron con `date`.
+    A las 14:20 por reloj la última tanda de capturas ya estaba hecha.
   - **Pasaron a Propagandas, «Del día y la semana»:** La pizarra, La carrera de hoy y El cielo (los tres dicen «quién
     vende más hoy»), Índice CreditOp (un número que El marcador ya da) y La semana (cambia una vez por hora).
   - **Propagandas, grupo nuevo «CreditopX y centrales»:** Los preaprobados y La cascada (se leen cada 5 minutos y

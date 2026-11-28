@@ -41,7 +41,7 @@ export const GENRES = [
     // propagandas: La pizarra, La carrera de hoy y El cielo (los tres dicen «quién vende más hoy»), Índice CreditOp (un
     // número que El marcador ya da), La semana (cambia una vez por hora) y La cascada y Los preaprobados (se leen cada 5
     // minutos y todavía no se comparan contra lo normal).
-    ids: ['today-sales', 'funnel', 'intraday', 'ticker', 'heartbeat', 'idle', 'alert', 'go-live'] },
+    ids: ['today-sales', 'funnel', 'intraday', 'ticker', 'heartbeat', 'hourly', 'latest-sales', 'idle', 'alert', 'go-live'] },
   { id: 'ads-day', kind: 'ad', title: 'Del día y la semana', desc: 'Una foto de cómo va hoy: quién vende más, quién sube, la venta más grande, el ticket, las ciudades, y la semana hora por hora.',
     ids: ['market', 'race-today', 'sky', 'index', 'week-heat', 'movers', 'biggest-sale', 'avg-ticket', 'top-cities', 'active-today', 'today', 'month-days', 'disbursed', 'goal', 'projection', 'revenue', 'revenue-parts', 'app-downloads'] },
   { id: 'ads-cx', kind: 'ad', title: 'CreditopX y centrales', desc: 'Lo que pasa antes de la venta: a cuántas personas preaprobó CreditopX hoy y por qué central se validó cada una.',
@@ -708,6 +708,54 @@ export const PANELS = [
         const head = pct ? `${n} · ` : n, x0 = x - (tw(head + pct, 1) >> 1)
         text(b, head, x0, 55, 1, WHITE)
         if (pct) text(b, pct, x0 + tw(head, 1), 55, 1, s.c)
+      })
+    },
+  },
+  {
+    id: 'hourly', label: 'Hora por hora', tier: 1,
+    desc: 'Las ventas de hoy en cada hora del día, una barra por hora: verde si esa hora va igual o mejor que lo normal (el mismo día de la semana en el mes en curso y el anterior), roja si va por debajo, con una rayita blanca donde va lo normal. La hora en curso titila y crece con cada venta; las horas que faltan muestran sólo la rayita de lo normal, así se ve lo que viene. Arriba, la hora en curso con su pastilla, contra la parte de lo normal que ya debería llevar a ese minuto.',
+    draw(b, t, data) {
+      const today = data?.metrics?.week?.[6], curve = data?.metrics?.index?.curve, hNow = dateOf(data).getHours()
+      if (!today) { strip(b, 'HORA POR HORA · VENTAS', null); text(b, 'CARGANDO', cx(b, 'CARGANDO', 1), 30, 1, C.gray); return }
+      // lo normal de cada hora: la curva acumulada de lo normal, de 15 en 15 minutos, restada
+      const norm = curve?.length >= 96 ? Array.from({ length: 24 }, (_, h) => curve[4 * h + 3] - (h ? curve[4 * h - 1] : 0)) : null
+      strip(b, 'HORA POR HORA · VENTAS', null)
+      // la hora en curso se compara contra la parte de lo normal que ya debería llevar (los minutos que pasaron)
+      const cur = `${hNow}H  ${fmt(today[hNow])}`, d = norm ? delta(today[hNow], (norm[hNow] * (dateOf(data).getMinutes() + 1)) / 60) : null
+      const pw = d ? tw(d.s, 1) + 6 : 0
+      text(b, cur, b.w - 3 - pw - (d ? 5 : 0) - tw(cur, 1), 2, 1, WHITE); if (d) pill(b, b.w - 3 - pw, 0, d.s, 1, d)
+      const top = 13, base = 54, H = base - top, max = Math.max(1, ...today, ...(norm || [])), grow = ease(t / 1.4)
+      for (let h = 0; h < 24; h++) {
+        const x = h * 16 + 2, n = today[h], hh = Math.round((H * n) / max * grow), nh = norm ? Math.round((H * norm[h]) / max) : -1
+        if (h <= hNow && n) {
+          const ok = !norm || n >= norm[h], blink = h === hNow && (t * 2 | 0) % 2
+          rect(b, x, base - hh, 12, hh, h === hNow ? (blink ? WHITE : C.bLG) : ok ? mul(C.bG, 0.8) : [150, 50, 44])
+        }
+        if (nh > 0) rect(b, x - 1, base - nh, 14, 1, h <= hNow ? WHITE : mul(C.bLav, 0.6))   // la rayita de lo normal
+        if (h % 3 === 0) { const s = String(h); text(b, s, x + 6 - (tw(s, 1) >> 1), 57, 1, h === hNow ? WHITE : mul(C.bLav, 0.6)) }
+      }
+      for (let x = 0; x < b.w; x += 2) px(b, x, base, GRID)
+    },
+  },
+  {
+    id: 'latest-sales', label: 'Las últimas', tier: 1,
+    desc: 'Las últimas cinco ventas, como el tablero de salidas de un aeropuerto: la hora, el comercio y la entidad. Cada venta nueva entra arriba encendida y empuja a las demás hacia abajo (con los dos minutos de retraso de El estanque). A la derecha de la cabecera, hace cuánto fue la última.',
+    draw(b, t, data) {
+      const now = nowOf(data) - DELAY
+      const sales = (data?.events || []).filter((e) => e.type === 'sale' && at(e) <= now).sort((x, z) => at(z) - at(x)).slice(0, 6)
+      const mins = sales.length ? Math.floor((now - at(sales[0])) / 60e3) : null
+      strip(b, 'LAS ULTIMAS VENTAS', mins == null ? null : mins < 1 ? 'RECIEN' : `HACE ${mins} MIN`)
+      if (!sales.length) { text(b, 'TODAVIA SIN VENTAS', cx(b, 'TODAVIA SIN VENTAS', 1), 32, 1, C.gray); return }
+      const tau = (now - at(sales[0])) / 1000, slide = Math.round((1 - ease(tau / 0.6)) * 10)   // la nueva empuja a las demás
+      sales.forEach((e, i) => {
+        const y = 13 + i * 10 - slide
+        if (y < 11 || y > 56) return
+        const fresh = i === 0 && tau < 8, c = fresh ? mix(C.bLG, WHITE, (Math.sin(t * 6) + 1) / 2) : i === 0 ? WHITE : mul(C.bLav, 1 - i * 0.12)
+        if (fresh) rect(b, 0, y - 1, b.w, 9, [10, 44, 28])
+        text(b, hhmm(at(e)), 3, y, 1, fresh ? C.bLG : C.yellow)
+        text(b, fit(b, shortName(e.merchant, 30), 1, 190), 40, y, 1, c)
+        const l = fit(b, skyName(e.lender || ''), 1, 140)
+        text(b, l, b.w - 3 - tw(l, 1), y, 1, fresh ? C.bLG : mul(C.bG, 1 - i * 0.12))
       })
     },
   },
