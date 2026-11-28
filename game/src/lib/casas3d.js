@@ -12,7 +12,7 @@ export function createCasas(plan,{nature=null,nature2=null,rampaEn=null}={}){
  const group=new THREE.Group(),casas=plan?.isla?.casas||[],own=[];
  // Choques: una caja por casa (girada), y los troncos de los árboles.
  const cajas=casas.map(c=>({x:c.x,z:c.z,cs:Math.cos(c.ry),sn:Math.sin(c.ry),hw:c.w/2,hd:c.d/2,y:c.nivel}));
- const troncos=[],piedras=[],vallas=[],lotes=[];let lodSet=null;
+ const troncos=[],piedras=[],vallas=[],lotes=[];let lodSet=null,lodItems=[];
  const enCasa=(x,z,r=0)=>cajas.some(b=>{const dx=x-b.x,dz=z-b.z,lx=dx*b.cs-dz*b.sn,lz=dx*b.sn+dz*b.cs;return Math.abs(lx)<b.hw+r&&Math.abs(lz)<b.hd+r;});
  // El jardín (Naturaleza2, con nivel de detalle: lod3d.js). Árboles: en cada casilla de las mitades, lejos de las casas
  // (3 m) y fuera de las rampas, uno o dos, de 5 a 8 m; de cerca (40 m) los de Naturaleza2 y de lejos los livianos de
@@ -42,8 +42,8 @@ export function createCasas(plan,{nature=null,nature2=null,rampaEn=null}={}){
    const gar=P.openings.find(o=>o.kind==='garage');
    for(let lx=P.body.x0+.45;lx<=P.body.x1-.45;lx+=.8){if(Math.abs(lx-P.front.x)<1.1||gar&&Math.abs(lx-gar.c)<gar.w/2+.4)continue;const p=W(lx,zb),[hi,s0]=FLOR[Math.floor(h(i*7+Math.round(lx*3),3,61)*FLOR.length)];
     lod.push({hi,lo:null,paso:2,x:p.x,y:c.nivel+.05,z:p.z,ry:h(i,Math.round(lx*3),62)*6.28,sHi:s0,tint:'#ffffff'});}
-   for(let k=0,lz=P.d/2+.3;lz<P.d/2+2.6;lz+=.62,k++){const p=W(P.front.x+(h(i,k,63)-.5)*.25,lz);piedras.push({x:p.x,y:c.nivel+.08,z:p.z,ry:c.ry+h(k,i,64)*.6});}});
-  lodSet=lodInstances(group,{hi:nature2||{},lo:nature},lod.map(it=>nature2?it:{...it,hi:it.lo,sHi:it.sLo,lo:null}),{near:it=>umbralDetalle(it.paso||1),capaDe:n=>/tree|pine|palm|birch|willow|stump/i.test(n)?'naturaleza:arboles':'naturaleza:plantas'});}
+   for(let k=0,lz=P.d/2+.3;lz<P.d/2+2.6;lz+=.62,k++){const p=W(P.front.x+(h(i,k,63)-.5)*.25,lz);piedras.push({x:p.x,y:c.nivel+.08,z:p.z,ry:c.ry+h(k,i,64)*.6,casa:i});}});
+  lodItems=lod.map(it=>nature2?it:{...it,hi:it.lo,sHi:it.sLo,lo:null});lodSet=lodInstances(group,{hi:nature2||{},lo:nature},lodItems,{near:it=>umbralDetalle(it.paso||1),capaDe:n=>/tree|pine|palm|birch|willow|stump/i.test(n)?'naturaleza:arboles':'naturaleza:plantas'});}
   // (2026-11-24, Miguel: «que eso solo pasara después del umbral de donde se empieza a generar la neblina»: el árbol pasa a su versión
   // liviana en el primer umbral de la niebla —antes a 40 m— y lo chico —matas, flores, piedras: paso 2— deja de ponerse en el segundo
   // —antes a 30 y 35 m—; niebla-detalle.js)
@@ -52,6 +52,10 @@ export function createCasas(plan,{nature=null,nature2=null,rampaEn=null}={}){
  // cerca del frente va a 2 m de la casa (0,5 m antes de la calle), con un paso frente a la puerta y otro frente al
  // garaje; cada casa pone la cerca de su izquierda, y la última también la de su derecha. Postes cada 1,6 m (0,9 m de
  // alto) y dos travesaños. El buzón, a la derecha del paso. No estorban al caminar (son bajas, de adorno).
+ // (EL JARDÍN ES DE SU CASA —2026-11-28, Miguel: «jardín de su casa»—: la cerca, el buzón, la entrada de autos, el caminito y lo plantado
+ // dentro del lote de una casa llevan su casa —tipo 'casa', id— en el catálogo: quitar la casa se lleva su jardín. Lo plantado fuera de
+ // todo lote sigue siendo de la naturaleza. filas: lo que pide catalogo.agregar; refrescarPiezas aplica lo quitado)
+ const filas=[],CERO=new THREE.Matrix4().makeScale(0,0,0);
  const piezas=[],postes=new Set();
  if(casas.some(c=>c.spec)){const mitades=new Map();casas.forEach((c,i)=>{if(!planes[i])return;const k=c.manzana+'|'+c.frente;(mitades.get(k)||mitades.set(k,[]).get(k)).push(i);});
   for(const idx of mitades.values()){idx.sort((a,b)=>{const A=casas[a],B=casas[b];return (A.x*Math.cos(A.ry)-A.z*Math.sin(A.ry))-(B.x*Math.cos(B.ry)-B.z*Math.sin(B.ry));});
@@ -59,7 +63,7 @@ export function createCasas(plan,{nature=null,nature2=null,rampaEn=null}={}){
     const col=houseColor('marco',P.spec.marco),wood=col.toLowerCase()==='#f5f0e6'?'#f2ede2':col;
     const at=(lx,lz)=>({x:c.x+lx*cs+lz*sn,z:c.z-lx*sn+lz*cs});
     // una caja en coordenadas de la casa (centro lx, ly, lz; medidas sx a lo largo de x de la casa, sz a lo largo de z)
-    const pc=(lx,ly,lz,sx,sy,sz,color)=>{const p=at(lx,lz);piezas.push({x:p.x,y:y0+ly,z:p.z,ry:c.ry,sx,sy,sz,color});};
+    let parteAhora='cerca';const pc=(lx,ly,lz,sx,sy,sz,color)=>{const p=at(lx,lz);piezas.push({x:p.x,y:y0+ly,z:p.z,ry:c.ry,sx,sy,sz,color,casa:i,parte:parteAhora});};/* (cada caja, de su casa y de su parte: cerca, buzón o entrada —el catálogo, lib/piezas3d.js—) */
     const run=(ax,a0,a1,fix)=>{const len=a1-a0;if(len<.3)return;const n2=Math.max(1,Math.ceil(len/1.6));
      {const p=ax==='x'?at(a0,fix):at(fix,a0),q=ax==='x'?at(a1,fix):at(fix,a1);vallas.push({ax:p.x,az:p.z,bx:q.x,bz:q.z});}
      // (un poste por lugar: donde se juntan dos tramos —el de una casa y el de su vecina— va uno solo; 2026-10-16, medido
@@ -71,17 +75,17 @@ export function createCasas(plan,{nature=null,nature2=null,rampaEn=null}={}){
     let a=-L;for(const [g0,g1] of gaps){run('x',a,Math.max(a,g0),zf);a=Math.max(a,g1);}run('x',a,L,zf);
     run('z',back,zf,-L);if(n===idx.length-1)run('z',back,zf,L);
     // el lote (para pasar por la puerta de la cerca): adentro, de la espalda de la casa a la cerca del frente
-    const pin=at(P.front.x,zf-.9),pout=at(P.front.x,zf+.9);lotes.push({x:c.x,z:c.z,cs,sn,L,zf,back,pin,pout,front:P.d/2,door:P.front.x,at,y:c.nivel});
+    const pin=at(P.front.x,zf-.9),pout=at(P.front.x,zf+.9);lotes.push({i,x:c.x,z:c.z,cs,sn,L,zf,back,pin,pout,front:P.d/2,door:P.front.x,at,y:c.nivel});
     // el buzón: poste, caja del color de la puerta y su banderita
-    const bx=P.front.x+1.15,bz=zf+.3,pd=houseColor('puerta',P.spec.puertaColor);pc(bx,.5,bz,.08,1,.08,'#5e4a3a');pc(bx,1.08,bz,.24,.22,.42,pd);pc(bx+.13,1.2,bz+.08,.02,.16,.08,'#c8402e');
+    parteAhora='buzon';const bx=P.front.x+1.15,bz=zf+.3,pd=houseColor('puerta',P.spec.puertaColor);pc(bx,.5,bz,.08,1,.08,'#5e4a3a');pc(bx,1.08,bz,.24,.22,.42,pd);pc(bx+.13,1.2,bz+.08,.02,.16,.08,'#c8402e');
     // la entrada de autos: del portón a la calle
-    if(g){const z0=g.at+.12,z1=P.d/2+2.5;pc(g.c,.015,(z0+z1)/2,g.w+.5,.05,z1-z0,'#a9a397');}});}}
+    parteAhora='entrada';if(g){const z0=g.at+.12,z1=P.d/2+2.5;pc(g.c,.015,(z0+z1)/2,g.w+.5,.05,z1-z0,'#a9a397');}});}}
  if(piezas.length){const g=new THREE.BoxGeometry(1,1,1),m=new THREE.MeshStandardMaterial({roughness:.85,flatShading:true}),im=new THREE.InstancedMesh(g,m,piezas.length),o=new THREE.Object3D(),cc=new THREE.Color();
   piezas.forEach((p,i)=>{o.position.set(p.x,p.y,p.z);o.rotation.set(0,p.ry,0);o.scale.set(p.sx,p.sy,p.sz);o.updateMatrix();im.setMatrixAt(i,o.matrix);im.setColorAt(i,cc.set(p.color));});
-  im.castShadow=true;im.receiveShadow=true;group.add(im);own.push(g,m);}
+  im.castShadow=true;im.receiveShadow=true;im.userData.conDueno=true;group.add(im);own.push(g,m);piezas.forEach((p,i)=>{im.getMatrixAt(i,o.matrix);filas.push({tipo:'casa',id:p.casa,parte:p.parte,piso:0,material:'madera',tri:12,x:Math.round(p.x*10)/10,z:Math.round(p.z*10)/10,clase:'im',im,i,m0:o.matrix.clone(),quitada:false});});}
  // Las piedras del caminito: un cilindro bajo de 7 lados, en instancias.
  if(piedras.length){const g=new THREE.CylinderGeometry(.32,.36,.06,7),m=new THREE.MeshStandardMaterial({color:'#a59c8e',roughness:.95,flatShading:true}),im=new THREE.InstancedMesh(g,m,piedras.length),o=new THREE.Object3D();
-  piedras.forEach((p,i)=>{o.position.set(p.x,p.y,p.z);o.rotation.set(0,p.ry,0);o.scale.set(1,1,.85);o.updateMatrix();im.setMatrixAt(i,o.matrix);});im.receiveShadow=true;group.add(im);own.push(g,m);}
+  piedras.forEach((p,i)=>{o.position.set(p.x,p.y,p.z);o.rotation.set(0,p.ry,0);o.scale.set(1,1,.85);o.updateMatrix();im.setMatrixAt(i,o.matrix);filas.push({tipo:'casa',id:p.casa,parte:'camino',piso:0,material:'piedra',tri:28,x:Math.round(p.x*10)/10,z:Math.round(p.z*10)/10,clase:'im',im,i,m0:o.matrix.clone(),quitada:false});});im.receiveShadow=true;im.userData.conDueno=true;group.add(im);own.push(g,m);}
  // Troncos y cercas por casillas de 8 m (las consultas son muchas: la gente de la isla las usa para buscar caminos).
  const CK=8,grid=new Map(),cel=(i,j)=>i+','+j,add=(o,x0,z0,x1,z1)=>{for(let i=Math.floor(x0/CK);i<=Math.floor(x1/CK);i++)for(let j=Math.floor(z0/CK);j<=Math.floor(z1/CK);j++){const k=cel(i,j);(grid.get(k)||grid.set(k,[]).get(k)).push(o);}};
  for(const t of troncos)add({t},t.x-1,t.z-1,t.x+1,t.z+1);
@@ -90,7 +94,10 @@ export function createCasas(plan,{nature=null,nature2=null,rampaEn=null}={}){
  function collide(x,z,r=.3){const L=grid.get(cel(Math.floor(x/CK),Math.floor(z/CK)));if(!L)return false;
   for(const o of L){if(o.t){if((o.t.x-x)**2+(o.t.z-z)**2<(r+.35)**2)return true;}else if(segD2(o.v,x,z)<(r+.06)**2)return true;}return false;}
  const loteDe=(x,z)=>{for(const l of lotes){const dx=x-l.x,dz=z-l.z,lx=dx*l.cs-dz*l.sn,lz=dx*l.sn+dz*l.cs;if(Math.abs(lx)<l.L&&lz>l.back&&lz<l.zf)return l;}return null;};
- return {group,count:casas.length,
+ // (lo plantado —los items del nivel de detalle—: el del lote de una casa es su jardín; el resto, naturaleza)
+ lodItems.forEach((it,k)=>{const l=loteDe(it.x,it.z),arbol=/tree|pine|palm|birch|willow|stump/i.test(it.hi||it.lo||'');Object.assign(it,l?{tipo:'casa',id:l.i,parte:'jardin'}:{tipo:'naturaleza',id:k,parte:arbol?'arboles':'plantas'},{piso:0,material:it.hi||it.lo||'',tri:0,clase:'lod',quitada:false});filas.push(it);});
+ const refrescarPiezas=()=>{const tocadas=new Set(),m=new THREE.Matrix4();for(const f of filas)if(f.clase==='im'){f.im.getMatrixAt(f.i,m);const es=m.elements[0]===0&&m.elements[5]===0&&m.elements[10]===0;if(es!==!!f.quitada){f.im.setMatrixAt(f.i,f.quitada?CERO:f.m0);tocadas.add(f.im);}}for(const im of tocadas)im.instanceMatrix.needsUpdate=true;lodSet?.refrescar();};
+ return {group,count:casas.length,piezas:filas,refrescarPiezas,
   // El detalle del jardín según dónde está la cámara.
   update(cx,cz,lejos=Infinity){lodSet?.update(cx,cz,false,lejos);},get lod(){return lodSet;},
   // lo que la oclusión desde la calle da por tapado no se pone (fn(x, z, alto) o null: todo)

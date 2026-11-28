@@ -9,12 +9,14 @@
 //  · quitar del catálogo un edificio apaga sus instancias, y la oclusión no las vuelve a prender; poner las devuelve;
 //  · LAS CASAS, LA CALLE Y LOS ÁRBOLES en el catálogo: cada casa con su cascarón; quitar una apaga sólo la suya y la oclusión no la
 //    devuelve; lo instanciado de la calle queda en cero y vuelve a su lugar; cada pieza trae su x, z;
+//  · EL JARDÍN ES DE SU CASA (lib/casas3d.js): cerca, buzón, caminito y lo plantado en su lote llevan su casa; quitarla se los lleva —lo
+//    plantado no vuelve cuando el nivel de detalle reparte de nuevo— y poner los trae;
 //  · LA CASA HUECA (engine/vivienda.js, spec.cascaron): sin rampa, sin la losa del segundo piso (las terrazas de afuera quedan), sin muebles ni puertas de adentro, con
 //    su techo y las mismas paredes de afuera que la entera.
 // Uso: node harness/pruebas/validar-piezas.mjs [ciudad=1]
 await import('./sin-pantalla.mjs');await import('./node-model-env.mjs');
 const {crearCatalogo,leerCondicion,cumple}=await import('../../src/lib/piezas3d.js');
-const {planoCascaron,filasDeCapas}=await import('../../src/lib/capas3d.js'),{createHouses}=await import('../../src/lib/vivienda3d.js');
+const {planoCascaron,filasDeCapas}=await import('../../src/lib/capas3d.js'),{createHouses}=await import('../../src/lib/vivienda3d.js'),{createCasas}=await import('../../src/lib/casas3d.js');
 const {generateBlueprint}=await import('../../src/engine/blueprint.js');
 const {planHouse}=await import('../../src/engine/vivienda.js'),{entregaCasa}=await import('../../src/engine/entrega.js');
 const {buildWorld}=await import('../../src/lib/world3d.js'),{loadDowntown}=await import('../../src/lib/downtown3d.js'),N3=await import('../../src/lib/nature3d.js');
@@ -65,6 +67,13 @@ const WC=armar(bp),losasCompleta=WC.piezas.donde({parte:'losa',piso:{'>=':1}}).c
  const ins=capas.filas.filter(f=>f.clase==='im'),m=new (await import('three')).Matrix4(),cero=f=>{f.o.getMatrixAt(f.i,m);return m.elements[0]===0&&m.elements[5]===0&&m.elements[10]===0;},igual=f=>{f.o.getMatrixAt(f.i,m);return m.equals(f.m0);};
  if(!ins.length)falla('no hay piezas instanciadas de la calle para probar quitar y poner');else{capas.quitar();const q=ins.filter(cero).length,ocultas=capas.filas.filter(f=>f.clase==='obj'&&!f.o.visible).length;capas.poner();const v=ins.filter(igual).length;if(q!==ins.length||v!==ins.length||ocultas!==capas.filas.filter(f=>f.clase==='obj').length)falla('quitar y poner la calle no deja sus instancias en cero —y sus mallas ocultas— y de vuelta en su lugar',{instancias:ins.length,q,v,ocultas});}
  if(capas.filas.some(f=>f.x==null||f.z==null))falla('hay piezas de la calle sin su lugar (x, z)');
+ // (el jardín es de su casa: la cerca, el buzón, el caminito y lo plantado en su lote se van con ella, y lo plantado no vuelve al repartir)
+ {const J=createCasas(hueco,{nature,rampaEn:null});P.agregar(J.piezas,J.refrescarPiezas);const de=(i,parte)=>P.donde({tipo:'casa',id:i,parte}),conCerca=cs.map((_,i)=>i).filter(i=>de(i,'cerca').contar()),conJardin=cs.map((_,i)=>i).filter(i=>de(i,'jardin').contar());
+  if(conCerca.length<cs.length*.8)falla('casi ninguna casa tiene su cerca en el catálogo',{conCerca:conCerca.length,de:cs.length});if(!conJardin.length)falla('ninguna casa tiene lo plantado de su lote como jardín');
+  if(conJardin.length){const i=conJardin[0],c=hueco.isla.casas[i];J.update(c.x,c.z);/* (el nivel de detalle, repartido junto a la casa) */const antes=J.lod.tris(),n=P.donde({tipo:'casa',id:i}).quitar();J.update(c.x+3,c.z+3);J.update(c.x,c.z);const sin=J.lod.tris();
+   const m=new (await import('three')).Matrix4(),enCero=de(i,['cerca','buzon','camino','entrada']).filas.filter(f=>{f.im.getMatrixAt(f.i,m);return m.elements[0]===0&&m.elements[5]===0;}).length,cajas=de(i,['cerca','buzon','camino','entrada']).contar();
+   P.donde({tipo:'casa',id:i}).poner();J.update(c.x,c.z);const vuelve=J.lod.tris();/* (sin los modelos de las plantas —fuera del navegador— el nivel de detalle no dibuja nada: ahí cuenta que lo plantado quede marcado y vuelva) */const plantado=de(i,'jardin').filas,marcado=antes>0?sin<antes&&vuelve===antes:plantado.length>0&&plantado.every(f=>!f.quitada)&&J.lod.items.includes(plantado[0]);if(!marcado||enCero!==cajas||!cajas)falla('quitar una casa no se lleva su jardín —lo plantado y sus cajas—, o no vuelve',{casa:i,piezas:n,antes,sin,vuelve,cajas,enCero});}
+  med.jardin=P.donde({tipo:'casa',parte:['jardin','cerca','buzon','camino','entrada']}).contar();}
  med.casas=P.donde({tipo:'casa'}).contar();med.calle=calle.contar();med.naturaleza=nat.contar();}
 // ---- la casa hueca ----
 const casas=bp.isla.casas.filter(c=>c.spec).slice(0,12);let conDos=0;
@@ -75,6 +84,6 @@ for(const [i,c] of casas.entries()){const E=planHouse(entregaCasa(c.spec)),H=pla
  if(H.exteriores.length!==E.exteriores.length)falla('una casa hueca no tiene las mismas paredes de afuera',{casa:i,hueca:H.exteriores.length,entera:E.exteriores.length});
  if(H.boxes.length>=E.boxes.length&&(E.ramps.length||E.openings.some(o=>o.inner)))falla('una casa hueca no tiene menos piezas que la entera',{casa:i});}
 if(!conDos)falla('ninguna casa de la muestra es de dos pisos: la prueba no mide la losa ni la escalera');
-console.log(`piezas · ciudad ${semilla} · ${med.edificios} edificios huecos (${med.niveles} niveles, ${med.muebles} carros de concesionario) · catálogo: ${P.todas().contar()} piezas — ${Object.entries(g).map(([k,v])=>`${k} ${v.filas}`).join(', ')} · losas entre pisos: 0 (completa: ${losasCompleta}) · casas ${med.casas} piezas, calle ${med.calle}, naturaleza ${med.naturaleza} · ${casas.length} casas huecas, ${conDos} de dos pisos`);
+console.log(`piezas · ciudad ${semilla} · ${med.edificios} edificios huecos (${med.niveles} niveles, ${med.muebles} carros de concesionario) · catálogo: ${P.todas().contar()} piezas — ${Object.entries(g).map(([k,v])=>`${k} ${v.filas}`).join(', ')} · losas entre pisos: 0 (completa: ${losasCompleta}) · casas ${med.casas} piezas (${med.jardin} de jardín), calle ${med.calle}, naturaleza ${med.naturaleza} · ${casas.length} casas huecas, ${conDos} de dos pisos`);
 console.log(`fallas: ${fallas.length}`);for(const f of fallas.slice(0,12))console.log('  '+f);
 process.exit(fallas.length?1:0);
