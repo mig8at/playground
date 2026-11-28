@@ -112,10 +112,13 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
 .board { display: grid; gap: var(--space-2); justify-items: center }
 .board-bezel { width: 100%; padding: 6px; border-radius: 4px; background: #2a2c31; box-shadow: 0 0 0 1px #111, 0 18px 36px -18px rgba(0,0,0,.6); box-sizing: border-box }
 /* las costuras entre los 6 × 2 paneles P4 (cada 64 LEDs): encima del lienzo, para no repintarlas en cada cuadro */
-.board-screen { position: relative }
+.board-screen {
+  position: relative;
+  --led-seam: #78808c59; /* la costura entre paneles: el tablero es siempre oscuro, no sigue al tema */
+}
 .board-screen::before, .board-screen::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 1 }
-.board-screen::before { right: calc(100% / 6); background: linear-gradient(90deg, transparent calc(100% - 1px), rgba(120,128,140,.35) 0) 0 0 / 20% 100% }
-.board-screen::after { background: linear-gradient(transparent calc(50% - .5px), rgba(120,128,140,.35) 0 calc(50% + .5px), transparent 0) }
+.board-screen::before { right: calc(100% / 6); background: linear-gradient(90deg, transparent calc(100% - 1px), var(--led-seam) 0) 0 0 / 20% 100% }
+.board-screen::after { background: linear-gradient(transparent calc(50% - .5px), var(--led-seam) 0 calc(50% + .5px), transparent 0) }
 .board-bezel canvas { display: block; width: 100%; height: auto; aspect-ratio: 6 / 1; image-rendering: pixelated }
 .board-caption { font-size: var(--text-xs); color: var(--fg-3); font-variant-numeric: tabular-nums }
 </style>
