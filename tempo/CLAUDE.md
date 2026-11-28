@@ -334,6 +334,15 @@ clasificalos». La pantalla funciona como un canal de tele: un programa corre y,
         por azar). El 28-nov pasaron de 8 y 10 a 4 y 4.
       - El comodín «TODAS LAS CIUDADES» ya no cuenta como ciudad en El mapa del día.
     - **Pendiente:** editar listas y tiempos desde el sidebar, y verlo correr un rato en pantalla.
+  - **La interfaz de la TV, repasada** (Miguel, 2026-11-28: «mejorá la interfaz de Tempo donde veas partes de mejora»):
+    - **La vuelta de la TV** (`.tv-cycle`, debajo de la línea de tiempo, en vez de la leyenda): una barra con un tramo
+      por canal, tan ancho como su turno y de su color; el que está saliendo va encendido, una raya dice por dónde va, y
+      debajo «Ahora X · sigue Y en 40 s · una vuelta son 24 min» (`tvCycle`).
+    - Las franjas de la línea de tiempo sólo se dibujan si cada turno mide 3 px o más (con turnos de 2 minutos eran un
+      borrón) y van recortadas a la pista (`.tl-tv-clip`): antes se salían por los dos lados.
+    - En el sidebar derecho, cada canal de la TV muestra su nombre (el selector lo aplastaba a cero).
+    - La descripción de la TV dice lo que hace hoy (canales, propagandas y última hora), no la lista de hitos.
+    - La pestaña «Estanque · prueba» salió de la barra de arriba (la ruta `#/pond` sigue): lo cubre El estanque.
   - **Por ahora, sólo dos programas y los hitos** (Miguel, ese día: «el televisor por ahora sólo va a tener 2 canales, el
     marcador y el estanque; saca el resto, deja sólo los hitos; vamos paso a paso, que ya no sé cómo estamos armando
     todo»). La TV no lleva boletines (Suben y bajan) ni parrilla: ni cortan, ni salen en la barra, ni en el sidebar

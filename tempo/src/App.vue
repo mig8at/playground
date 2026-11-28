@@ -341,6 +341,8 @@ const tvBands = computed(() => {
   const tv = panel.value?.tv
   if (!tv?.length || !trackW.value) return []
   const cycle = tv.reduce((n, s) => n + s.minutes, 0) * 60e3, msPerPx = tlSpanMs.value / trackW.value
+  // con turnos más angostos que 3 px las franjas se vuelven un borrón: no se dibujan (la vuelta se ve en la barra de la TV)
+  if (Math.min(...tv.map((s) => s.minutes)) * 60e3 / msPerPx < 3) return []
   let at = 0
   const stops = tv.map((s, i) => { const a = at / msPerPx; at += s.minutes * 60e3; const c = `color-mix(in oklab, ${tvColor(i)} 30%, transparent)`; return `${c} ${a}px ${at / msPerPx}px` }).join(', ')
   const out = [], d = new Date(tlFrom.value)
@@ -350,6 +352,14 @@ const tvBands = computed(() => {
     out.push({ key: from, style: { left: tlPct(from), width: `${(100 * (to - from)) / tlSpanMs.value}%`, background: `linear-gradient(90deg, ${stops}) 0 0 / ${cycle / msPerPx}px 100% repeat-x` } })
   }
   return out
+})
+// por dónde va la vuelta: qué parte ya pasó y cuánto le queda al canal que está saliendo
+const tvCycle = computed(() => {
+  const tv = panel.value?.tv
+  if (!tv?.length) return { pct: 0, total: 0, left: '' }
+  const total = tv.reduce((n, s) => n + s.minutes, 0), slot = tvSlotAt(tv, tlNow.value)
+  const before = tv.slice(0, slot.i).reduce((n, s) => n + s.minutes, 0) * 60e3, secs = Math.max(0, Math.ceil((slot.end - tlNow.value) / 1000))
+  return { pct: (100 * (before + tlNow.value - slot.start)) / (total * 60e3), total, left: secs >= 60 ? `${Math.floor(secs / 60)} min ${secs % 60} s` : `${secs} s` }
 })
 const tvNow = computed(() => { const tv = panel.value?.tv; return tv?.length ? tvSlotAt(tv, tlNow.value)?.i ?? -1 : -1 })
 // el momento bajo el puntero: lo que da la pista en ese x, pegado a la marca más cercana (a 8 px) si hay una. `live` si
@@ -698,7 +708,6 @@ onBeforeUnmount(() => {
         <div class="toggle-group" role="group" aria-label="Vista">
           <button type="button" class="btn btn-ghost btn-xs" :aria-pressed="view === 'panels'" @click="setView('panels')">Paneles</button>
           <button type="button" class="btn btn-ghost btn-xs" :aria-pressed="view === 'live'" @click="setView('live')">En vivo</button>
-          <button type="button" class="btn btn-ghost btn-xs" :aria-pressed="view === 'pond'" title="Reproducir el día con los sapitos" @click="setView('pond')">Estanque · prueba</button>
         </div>
         <div v-if="view === 'live'" class="region-actions">
           <div class="toggle-group" role="group" aria-label="Qué eventos mostrar">
@@ -717,7 +726,7 @@ onBeforeUnmount(() => {
             <button v-if="viewEnd !== null" type="button" class="btn btn-ghost btn-xs" title="Correr la barra hasta hoy" @click="viewEnd = null">Ahora →</button>
           </div>
           <div ref="track" class="tl-track" :inert="noTimeline" aria-label="La semana: pasá el mouse para ver cada momento; el scroll la corre al pasado" @pointermove="hoverMove" @pointerleave="hoverEnd" @wheel.prevent="onWheel">
-            <div v-for="b in tvBands" :key="b.key" class="tl-tv" :style="b.style" aria-hidden="true"></div>
+            <div v-if="tvBands.length" class="tl-tv-clip" aria-hidden="true"><div v-for="b in tvBands" :key="b.key" class="tl-tv" :style="b.style"></div></div>
             <svg v-if="actPaths" v-memo="[actPaths, playedW]" class="tl-activity" :viewBox="`0 0 1000 ${H_ACT}`" preserveAspectRatio="none" aria-hidden="true">
               <defs><clipPath id="tl-played"><rect x="0" y="0" :width="playedW" :height="H_ACT" /></clipPath></defs>
               <path class="act-req" :d="actPaths.requests" />
@@ -737,9 +746,12 @@ onBeforeUnmount(() => {
               <span v-for="d in tlDays" :key="d.at" class="tl-day" :class="{ minor: !d.label }" :style="{ left: tlPct(d.at) }">{{ d.label }}</span>
             </div>
           </div>
-          <div v-if="panel.tv?.length" class="tl-legend tl-tv-legend" role="group" aria-label="La programación de la TV">
-            <span v-for="(s, i) in panel.tv" :key="s.program" class="tl-kind" :class="{ now: i === tvNow }" :title="`Sale ${s.minutes} min en cada vuelta${i === tvNow ? ': es el que está saliendo ahora' : ''}`"><i class="tv" :style="{ background: tvColor(i) }"></i>{{ s.label }} <span>{{ s.minutes }} min</span></span>
+          <!-- LA VUELTA DE LA TV: cada canal ocupa lo que dura su turno; el que está saliendo va encendido y la raya dice por dónde va -->
+          <div v-if="panel.tv?.length" class="tv-cycle" role="group" :aria-label="`La vuelta de la TV: ${tvCycle.total} minutos`">
+            <span v-for="(s, i) in panel.tv" :key="s.program" class="tv-seg" :class="{ now: i === tvNow }" :style="{ flexGrow: s.minutes, '--seg': tvColor(i) }" :title="`${s.label}: ${s.minutes} min${i === tvNow ? ' · saliendo ahora' : ''}`">{{ s.label }}</span>
+            <i class="tv-cursor" :style="{ left: `${tvCycle.pct}%` }" aria-hidden="true"></i>
           </div>
+          <p v-if="panel.tv?.length" class="hint tv-cycle-note">Ahora <b>{{ panel.tv[tvNow]?.label }}</b> · sigue {{ panel.tv[(tvNow + 1) % panel.tv.length]?.label }} en {{ tvCycle.left }} · una vuelta son {{ tvCycle.total }} min</p>
           <div v-if="markers.length" v-memo="[markCounts, hiddenKinds]" class="tl-legend" role="group" aria-label="Qué marcas se ven">
             <button v-for="k in MARK_KINDS" v-show="markCounts[k.id]" :key="k.id" type="button" class="tl-kind" :class="{ off: hiddenKinds.includes(k.id) }" :aria-pressed="!hiddenKinds.includes(k.id)" @click="toggleKind(k.id)"><i :class="`mk-${k.id}`"></i>{{ k.label }} <span>{{ markCounts[k.id] }}</span></button>
           </div>

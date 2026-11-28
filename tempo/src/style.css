@@ -258,8 +258,6 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
    (Miguel, 2026-11-28: «que ocupen casi todo el alto, para ver cómo transcurren los colores») */
 .tl-tv { position: absolute; top: 0; bottom: 18px; pointer-events: none }
 .tl-kind i.tv, .tv-chip { flex: none; width: 12px; height: 9px; border-radius: 2px }
-.tl-tv-legend .tl-kind { cursor: default }
-.tl-tv-legend .tl-kind.now { color: var(--foreground); font-weight: 600 }
 .tv-row { display: flex; align-items: center; gap: var(--space-2) }
 .tv-row > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 
@@ -269,3 +267,15 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .ad-row span { color: var(--fg-2) }
 
 .row-why { display: block; color: var(--fg-3); font-size: var(--text-xs, 11px); font-weight: 400; white-space: normal }
+
+/* las franjas de la TV, recortadas a la pista (un día empieza a la medianoche, fuera de la ventana) */
+.tl-tv-clip { position: absolute; inset: 0 0 18px 0; overflow: hidden; pointer-events: none }
+/* LA VUELTA DE LA TV: una barra con un tramo por canal, tan ancho como su turno */
+.tv-cycle { position: relative; display: flex; gap: 2px; height: 22px; margin-top: var(--space-2) }
+.tv-seg { flex: 1 1 0; min-width: 0; padding: 0 6px; border-radius: 3px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--text-xs, 11px); line-height: 22px;
+  background: color-mix(in oklab, var(--seg) 22%, transparent); color: var(--fg-2); border-bottom: 2px solid color-mix(in oklab, var(--seg) 70%, transparent) }
+.tv-seg.now { background: color-mix(in oklab, var(--seg) 55%, transparent); color: var(--foreground); font-weight: 600 }
+.tv-cursor { position: absolute; top: -2px; bottom: -2px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--foreground) }
+.tv-cycle-note { margin: var(--space-1) 0 0 }
+/* el sidebar de la TV: el nombre del canal no se achica a cero por el selector */
+.tv-row select { flex: none; width: auto }

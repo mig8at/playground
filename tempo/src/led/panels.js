@@ -2513,7 +2513,9 @@ export function buildChannel(def) {
   return {
     id: def.id, label: def.label, tier: 0, channel: true, program: base.id, live: base.live,
     tv: tv.map((s) => ({ program: s.program, minutes: s.minutes, label: s.p.label })), // la programación, para las franjas de la barra
-    desc: `Programa principal: ${base.label}${chans.length > 1 ? `. Parrilla: ${chans.slice(1).map((c) => c.label).join(', ')} (se turnan cuando no pasa nada)` : ''}. ${cuts.length ? `Hitos: ${cuts.map((c) => c.label).join(', ')}.` : 'Sin hitos todavía.'} En la línea de tiempo, cada hito corta en el momento en que pasó.`,
+    desc: tv.length
+      ? `La TV turna ${tv.length} canales por reloj (una vuelta de ${tv.reduce((n, s) => n + s.minutes, 0)} minutos). En cada cambio de canal puede entrar una propaganda de 12 segundos, por un suceso del día o por reloj, y la última hora corta lo que esté saliendo cuando pasa algo grande.`
+      : `Programa principal: ${base.label}${chans.length > 1 ? `. Parrilla: ${chans.slice(1).map((c) => c.label).join(', ')} (se turnan cuando no pasa nada)` : ''}. ${cuts.length ? `Hitos: ${cuts.map((c) => c.label).join(', ')}.` : 'Sin hitos todavía.'} En la línea de tiempo, cada hito corta en el momento en que pasó.`,
     chain: [base.id, ...cuts.map((c) => c.id)],
     // cuánto le falta al corte que se está mostrando (ms); la línea de tiempo detiene el play mientras tanto
     // (con los que esperan en la fila)
