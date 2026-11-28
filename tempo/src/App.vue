@@ -91,10 +91,10 @@ const panelTiers = computed(() => {
   // LA TV, ARRIBA DE TODO (Miguel, 2026-11-28: «la TV debe ir fuera de canales, al inicio: la que va a contener todo lo
   // que hay de ahí para abajo; quiero empezar poco a poco»): hoy turna dos programas, pero es lo que sale en la pantalla
   const groups = [{ id: 'tv', channels: true, title: 'TV', desc: 'Lo que sale en la pantalla: sus programas se turnan por reloj, con los hitos encima. Se arma en el sidebar derecho.', panels: [TV_ENTRY] }, ...ofKind('channel'), ...ofKind('ad')]
-  MILESTONE_GROUPS.forEach((g, i) => groups.push({ id: `milestones-${g.id}`, ...(i === 0 ? { section: 'Hitos', sectionDesc: 'Lo que corta cualquier programa cuando pasa algo grande, y se va. Suelto, cada uno muestra el último; los que van en el canal se marcan en el sidebar derecho.' } : {}),
+  MILESTONE_GROUPS.forEach((g, i) => groups.push({ id: `milestones-${g.id}`, ...(i === 0 ? { section: 'Última hora', sectionDesc: 'Como en las noticias: cuando pasa algo grande, corta lo que esté saliendo unos segundos y vuelve (los hitos).' } : {}),
     title: g.title, desc: g.desc, panels: g.ids.map((id) => milestoneOptions.value.find((p) => p.id === id)).filter(Boolean) }))
   const unplaced = milestoneOptions.value.filter((p) => !MILESTONE_GROUPS.some((g) => g.ids.includes(p.id)))
-  if (unplaced.length) groups.push({ id: 'milestones-other', title: 'Sin familia', desc: 'Hitos que todavía no están en ninguna familia (MILESTONE_GROUPS).', panels: unplaced })
+  if (unplaced.length) groups.push({ id: 'milestones-other', title: 'Sin familia', desc: 'Lo de última hora que todavía no está en ninguna familia (MILESTONE_GROUPS).', panels: unplaced })
   groups.push(...ofKind('aside'))
   const loose = PANELS.filter((p) => isProgram(p) && !placed.has(p.id))
   if (loose.length) groups.push({ id: 'loose', title: 'Sin clase', desc: 'Programas que todavía no están en ninguna clase (GENRES, en led/panels.js).', panels: loose })
@@ -830,7 +830,7 @@ onBeforeUnmount(() => {
           </div>
         </section>
         <section class="tier channels">
-          <div class="tier-title" title="Los hitos que cortan cualquier programa del canal unos segundos cuando pasa algo grande. En la línea de tiempo cortan en el momento en que pasó.">Hitos del canal <span class="tier-count">{{ channelMilestones.length }}</span></div>
+          <div class="tier-title" title="Como en las noticias: cuando pasa algo grande, corta el canal unos segundos y vuelve (los hitos). En la línea de tiempo cortan en el momento en que pasó.">Última hora <span class="tier-count">{{ channelMilestones.length }}</span></div>
           <div v-if="sharedChannel" class="channel-edit">
             <p v-if="isTV" class="hint">La TV: sus programas y estos hitos encima, nada más.</p>
             <p v-else-if="panel.channel" class="hint">Canal {{ panel.label }}: ése es su programa principal, con estos hitos encima.</p>

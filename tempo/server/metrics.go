@@ -29,6 +29,10 @@ type Metrics struct {
 	MonthPartial bool `json:"monthPartial,omitempty"`
 	// Extra: lo de los paneles de la tanda del 2026-11-27 (extra.go)
 	Extra *DayExtra `json:"extra,omitempty"`
+	// Week: las ventas de cada hora de los últimos 7 días, el más viejo primero y hoy al final (hasta esta hora), para el
+	// canal La semana. Los días pasados salen del ritmo (normal.go) y hoy de la memoria, así que también existe en un
+	// momento viejo de la línea de tiempo.
+	Week [][]int `json:"week"`
 }
 
 // Intraday: la curva del día, hoy y ayer.
@@ -331,7 +335,22 @@ func (m *Memory) metricsOf(now time.Time) Metrics {
 	}
 	intraday := Intraday{Step: step, Today: cum(perToday, slot(now)), Yesterday: cum(perYesterday, slots-1)}
 	movers := map[string]Movers{"lender": moversOf(lenders, lendersY, lendersN, nw > 0), "merchant": moversOf(merchants, merchantsY, merchantsN, nw > 0)}
-	return Metrics{At: now, Values: v, TopLenders: top(lenders, 5), TopMerchants: top(merchants, 5), Tickers: tickers, Movers: movers, Intraday: intraday}
+	week := make([][]int, 7)
+	for i := range week {
+		week[i] = make([]int, 24)
+		if i == 6 { // hoy, de los tramos de 15 minutos de la memoria
+			for s, n := range perToday {
+				week[i][s/4] += n
+			}
+			continue
+		}
+		if sl := m.board.Pace[today.AddDate(0, 0, i-6).Format("2006-01-02")]; sl != nil {
+			for s, n := range sl {
+				week[i][s/4] += n
+			}
+		}
+	}
+	return Metrics{At: now, Values: v, TopLenders: top(lenders, 5), TopMerchants: top(merchants, 5), Tickers: tickers, Movers: movers, Intraday: intraday, Week: week}
 }
 
 func top(counts map[string]int, n int) []Count {

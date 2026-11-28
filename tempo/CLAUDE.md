@@ -188,6 +188,13 @@ La fuente del clima tampoco corre (`loadWeather` queda en el código para retoma
 
 ## Canales, programas, parrilla, boletines, hitos e historias (el vocabulario de la tele)
 
+**Los tres conceptos de la tele** (Miguel, 2026-11-28: «manejemos el concepto de la televisión: un programa, una
+propaganda y una última hora, que es como cuando uno está viendo algo y de repente "última hora" y cambia»):
+- **Canal** (programa): lo que se ve casi todo el tiempo; se mueve cuando entran solicitudes y ventas.
+- **Propaganda**: entra un rato y se va; cuándo (cada cierto tiempo, o cuando pasa algo en los datos) está por decidir.
+- **Última hora**: los hitos; cortan cualquier cosa cuando pasa algo grande. En la interfaz se dice «Última hora»; en el
+  código sigue siendo `milestone`.
+
 Decisión de Miguel (2026-11-28): «me gusta el concepto de canales de televisión; usá los conceptos en inglés y
 clasificalos». La pantalla funciona como un canal de tele: un programa corre y, cuando pasa algo grande, entra la
 «propaganda». Lo que estaba en español en el código pasó a inglés (sin alias: el código es de esta herramienta sola):
@@ -199,7 +206,7 @@ clasificalos». La pantalla funciona como un canal de tele: un programa corre y,
 | **TV** | `tv` (`tvSlotAt`, `TV_MINUTES`; el canal `channel-tv`) | la programación FIJA por reloj: los programas se turnan, cada uno sus minutos, desde la medianoche | (nuevo, 2026-11-28) |
 | **Parrilla** | `lineup` (`lineupIdleSec`, `lineupMinSec`) | los programas que se turnan con el principal cuando está quieto | canales, fondos que rotan (`rotation`) |
 | **Boletín** | `bulletin` | un programa que sale a hora fija, cada tantos minutos | programado (`scheduled`) |
-| **Hito** | `milestone` (`MILESTONE_DEFS`, `isMilestone`, `data.milestones`) | lo que corta cualquier programa cuando pasa algo grande | momento (`moment`), `hitos` |
+| **Última hora** (antes «hito») | `milestone` (`MILESTONE_DEFS`, `isMilestone`, `data.milestones`) | lo que corta cualquier programa cuando pasa algo grande | momento (`moment`), `hitos` |
 | **Historia** | `stories` (`server/stories.go`) | lo que ya pasó, contado con su fecha | (nuevo) |
 
 - **La TV** (Miguel, 2026-11-28: «como si cambiáramos de canal cada cierto tiempo, le damos un tiempo a cada canal, y en
@@ -233,8 +240,8 @@ clasificalos». La pantalla funciona como un canal de tele: un programa corre y,
   cada grupo con su `kind`). El sidebar izquierdo va, de arriba abajo:
   - **TV**;
   - **Canales** (`channel`, se pueden ver todo el día porque se mueven cuando entran solicitudes y ventas; es lo que va
-    a la TV): El marcador, El estanque, La curva del día, La cinta, La pizarra, Índice CreditOp. Cada uno se abre como
-    canal, con los hitos encima;
+    a la TV): El marcador, El estanque, La curva del día, La cinta, La pizarra, Índice CreditOp, El latido, La semana y
+    La carrera de hoy. Cada uno se abre como canal, con la última hora encima;
   - **Propagandas** (`ad`, dicen una cosa en 10–20 s y cambian despacio): *Del día* (Suben y bajan, La venta del día,
     Ticket promedio, El mapa del día, En la cancha, El cierre del día, El mes día por día), *Del año y la historia*
     (los rankings, La carrera del año, Crecimiento mes a mes, Trayectoria, El trimestre, Historias) y *Buenas noticias de
@@ -246,6 +253,17 @@ clasificalos». La pantalla funciona como un canal de tele: un programa corre y,
   - **Pendientes**.
   El Cierre del día quedó como propaganda porque repite lo de El marcador y El estanque. Un programa nuevo se suma a la
   lista de su grupo; si no está en ninguno, sale en «Sin clase».
+- **Los canales nuevos** (Miguel, 2026-11-28: «trabajemos en canales, lo que se va a mostrar casi todo el tiempo;
+  gráficas de cosas que no cambian mucho, porque la demanda no es tan alta»). Cada uno vive aunque no llegue nada y
+  cambia de verdad cuando entra algo:
+  - **El latido** (`heartbeat`): el monitor de un hospital con los últimos 30 minutos (con el retraso de 2 min de El
+    estanque): cada solicitud, un latido chico; cada venta, un pico grande con su moneda. La grilla corre con el tiempo y
+    un barrido de luz cruza la pantalla cada 4 s. Medido ese día a las 13:30: 57 solicitudes y 21 ventas en la ventana.
+  - **La semana** (`week-heat`): las ventas de cada hora de los últimos 7 días, una fila por día (hoy abajo), en verde
+    según cuánto; la hora en curso titila y a la derecha va el total del día. Sin cabecera: las 7 filas necesitan las 64
+    de alto. Sale de `metrics.week` (los días pasados del ritmo, hoy de la memoria), así que viaja con la línea de tiempo.
+  - **La carrera de hoy** (`race-today`): las cinco entidades que más venden hoy, cada una corriendo en su carril; la
+    meta es la que va primera (con corona), así que un adelantamiento se ve. Cada 15 s, los cinco comercios.
 - **Los hitos van por FAMILIA** (`MILESTONE_GROUPS`), con la regla para nombrar uno nuevo: un **Tope** es una cifra
   redonda de toda la historia (de ventas, clientes, plata colocada, comercios, ciudades, la app, un comercio, una
   entidad); un **Récord** supera al mejor de antes (del día, del mes en ventas, en plata y en solicitudes, de un

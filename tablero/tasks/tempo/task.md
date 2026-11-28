@@ -102,6 +102,10 @@ legacy. Tempo prueba la idea en local:
   Por ahora la TV lleva sólo El marcador, El estanque y los hitos: sin boletines ni parrilla (paso a paso).
   Después, los demás canales también: ningún canal lleva boletines ni parrilla, y en Canales quedan El marcador y El
   estanque (La cinta pasó a Mercado; Cortina salió del sidebar).
+- **Canal, propaganda y última hora** (2026-11-28): los tres conceptos de la tele. Los hitos se dicen «Última hora» en
+  la interfaz. Y tres canales nuevos que viven todo el día: El latido (cada solicitud, un latido; cada venta, un pico),
+  La semana (las ventas por hora de los últimos 7 días) y La carrera de hoy (las cinco entidades o comercios que más
+  venden, corriendo).
 - **Los programas, por clase** (2026-11-28): el sidebar va de lo que puede estar todo el día a lo que se mira aparte:
   TV, Canales (El marcador, El estanque, La curva del día, La cinta, La pizarra, Índice), Propagandas (del día, del año
   y la historia, buenas noticias de la cartera), Hitos, Para mirar aparte (avisos internos, operación, cartera y mora) y

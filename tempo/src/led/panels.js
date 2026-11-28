@@ -35,7 +35,7 @@ export const RETIRED_PROGRAMS = new Set(['brand'])
 // Un programa nuevo se suma a la lista de su grupo; si no está en ninguno, sale en «Sin clase».
 export const GENRES = [
   { id: 'live', kind: 'channel', title: 'Canales', desc: 'Lo que se puede ver todo el día: se mueve cuando entran solicitudes y ventas. Cada uno se abre como canal, con los hitos encima.',
-    ids: ['today-sales', 'funnel', 'intraday', 'ticker', 'market', 'index', 'idle', 'alert', 'go-live'] },
+    ids: ['today-sales', 'funnel', 'intraday', 'ticker', 'market', 'index', 'heartbeat', 'week-heat', 'race-today', 'idle', 'alert', 'go-live'] },
   { id: 'ads-day', kind: 'ad', title: 'Del día', desc: 'Una foto de cómo va hoy: quién sube, la venta más grande, el ticket, las ciudades.',
     ids: ['movers', 'biggest-sale', 'avg-ticket', 'top-cities', 'active-today', 'today', 'month-days', 'disbursed', 'goal', 'projection', 'revenue', 'revenue-parts', 'app-downloads'] },
   { id: 'ads-year', kind: 'ad', title: 'Del año y la historia', desc: 'Quién va arriba en el año, cómo crecimos y lo que ya pasó, contado con su fecha.',
@@ -433,6 +433,105 @@ export const PANELS = [
         rect(b, x - 1, y - 1, 3, 3, on ? WHITE : C.bLG)
       }
       if (refLabel) text(b, refLabel, b.w - 3 - tw(refLabel, 1), Math.max(top, yOf(Y[Y.length - 1] ?? 0) - 9), 1, C.bLav)
+    },
+  },
+  // LOS CANALES NUEVOS (Miguel, 2026-11-28: «trabajemos en canales: lo que se va a mostrar casi todo el tiempo; gráficas
+  // de cosas que no cambian mucho, porque la demanda no es tan alta, pero que se muevan cuando llega algo»). Cada uno vive
+  // aunque no llegue nada (algo se mueve siempre) y cambia de verdad cuando entra una solicitud o una venta.
+  {
+    id: 'heartbeat', label: 'El latido', tier: 1,
+    desc: 'Como el monitor de un hospital: la línea corre y cada solicitud que entra es un latido chico; cada venta, un pico grande. Muestra los últimos 30 minutos, con los dos minutos de retraso de El estanque (las solicitudes llegan espaciadas como llegaron). Un barrido de luz recorre la pantalla todo el tiempo, así nunca se ve quieta.',
+    draw(b, t, data) {
+      const WIN = 30 * 60e3, now = nowOf(data) - DELAY
+      const evs = (data?.events || []).filter((e) => (e.type === 'request.created' || e.type === 'sale') && at(e) <= now && at(e) > now - WIN)
+      const nSale = evs.filter((e) => e.type === 'sale').length, nReq = evs.length - nSale
+      strip(b, 'EL LATIDO · 30 MIN', `${nReq} SOLICITUDES · ${nSale} VENTAS`)
+      const top = 12, base = 46, right = b.w - 6
+      // la grilla del monitor, corriendo hacia la izquierda con el tiempo
+      const shift = Math.floor((now / WIN) * (right - 2)) % 16
+      for (let x = 16 - shift; x < b.w; x += 16) for (let y = top; y < b.h; y += 3) px(b, x, y, GRID)
+      for (let x = 0; x < b.w; x += 3) px(b, x, base, [20, 18, 44])
+      // la línea: cada evento le pone su forma (un latido o un pico) en su minuto
+      const dev = new Array(b.w).fill(0), sales = []
+      const xOf = (ms) => right - Math.round(((now - ms) / WIN) * (right - 2))
+      const put = (x, dy) => { if (x >= 0 && x < b.w && Math.abs(dy) > Math.abs(dev[x])) dev[x] = dy }
+      for (const e of evs) {
+        const x = xOf(at(e))
+        if (e.type === 'sale') { [[-2, 3], [-1, -12], [0, -30], [1, 9], [2, 4], [3, 1]].forEach(([dx, dy]) => put(x + dx, dy)); sales.push(x) }
+        else [[-1, 2], [0, -9], [1, 4]].forEach(([dx, dy]) => put(x + dx, dy))
+      }
+      // el barrido: una banda de luz que recorre la pantalla cada 4 segundos
+      const sweep = ((t / 4) % 1) * b.w
+      const colorAt = (x, y) => {
+        const glow = Math.max(0, 1 - Math.abs(x - sweep) / 40)
+        const sale = y < base - 14
+        const c = sale ? C.bLG : C.bG
+        return mix(mul(c, 0.35 + 0.65 * (x / b.w)), WHITE, glow * 0.6)
+      }
+      for (let x = 1; x <= right; x++) {
+        const y0 = base + dev[x - 1], y1 = base + dev[x]
+        for (let y = Math.min(y0, y1); y <= Math.max(y0, y1); y++) px(b, x, Math.max(top, y), colorAt(x, y))
+      }
+      for (const x of sales) if (x >= 0 && x <= right) { rect(b, x - 1, top + 1, 3, 3, C.bLG) } // la venta, con su moneda arriba
+      // el punto que escribe, latiendo
+      const on = (t * 2 | 0) % 2
+      rect(b, right - 1, base - 1, 3, 3, on ? WHITE : C.bG)
+    },
+  },
+  {
+    id: 'week-heat', label: 'La semana', tier: 1,
+    desc: 'Las ventas de cada hora de los últimos 7 días, una fila por día y hoy abajo: más venta, más verde. Se ve de un vistazo a qué horas se vende y cómo va hoy contra los días anteriores; la hora en curso titila y, a la derecha, el total de cada día. Los días pasados salen del ritmo y hoy de la memoria, así que funciona en la línea de tiempo.',
+    draw(b, t, data) {
+      // sin cabecera: los 7 días necesitan las 64 filas (9 cada uno: 8 de celda y 1 de aire, así se leen los rótulos)
+      const W = data?.metrics?.week
+      const now = dateOf(data)
+      if (!W?.length) { text(b, 'LA SEMANA', cx(b, 'LA SEMANA', 1), 28, 1, C.gray); return }
+      const totals = W.map((d) => d.reduce((a, n) => a + n, 0))
+      const max = Math.max(1, ...W.flat()), rowH = 9, cellW = 12, x0 = 44, curH = now.getHours()
+      const days = ['DOM', 'LUN', 'MAR', 'MIE', 'JUE', 'VIE', 'SAB']
+      const reveal = Math.floor(ease(t / 1.4) * 25)
+      for (let i = 0; i < 7; i++) {
+        const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (6 - i)), y = 1 + i * rowH, today = i === 6
+        text(b, `${days[day.getDay()]} ${day.getDate()}`, 2, y, 1, today ? WHITE : C.bLav)
+        for (let h = 0; h < 24; h++) {
+          const x = x0 + h * cellW
+          if (h >= reveal) continue
+          if (today && h > curH) { for (let xx = x; xx < x + cellW - 1; xx += 2) px(b, xx, y + 6, [30, 28, 60]); continue }
+          const f = Math.sqrt(W[i][h] / max)          // raíz: así una hora con poco también se distingue de cero
+          const c = W[i][h] ? (f > 0.8 ? mix(C.bG, C.bLG, (f - 0.8) * 5) : mix([24, 20, 70], C.bG, f / 0.8)) : [14, 12, 30]
+          rect(b, x, y, cellW - 1, rowH - 2, c)
+          if (today && h === curH && (t * 2 | 0) % 2) { rect(b, x, y, cellW - 1, 1, WHITE); rect(b, x, y + rowH - 3, cellW - 1, 1, WHITE) }
+        }
+        const tot = fmt(totals[i])
+        text(b, tot, b.w - 2 - tw(tot, 1), y, 1, today ? C.bLG : C.bLav)
+      }
+    },
+  },
+  {
+    id: 'race-today', label: 'La carrera de hoy', tier: 1,
+    desc: 'Las cinco entidades que más venden hoy, cada una en su carril: el corredor avanza con cada venta y el que va adelante lleva corona. Cada 15 segundos cambia a los cinco comercios. La meta es el que va primero, así que cuando alguien lo pasa se ve el adelantamiento.',
+    draw(b, t, data) {
+      const lenders = (data?.metrics?.tickers || []).filter((x) => x.kind === 'lender')
+      const merchants = (data?.metrics?.tickers || []).filter((x) => x.kind === 'merchant')
+      const turn = Math.floor(t / 15) % 2, list = (turn ? merchants : lenders).filter((x) => x.today > 0).sort((a, z) => z.today - a.today).slice(0, 5)
+      const total = (turn ? merchants : lenders).reduce((a, x) => a + x.today, 0)
+      strip(b, `LA CARRERA DE HOY · ${turn ? 'COMERCIOS' : 'ENTIDADES'}`, `${fmt(total)} VENTAS`)
+      if (!list.length) { text(b, 'TODAVIA NADIE VENDE HOY', cx(b, 'TODAVIA NADIE VENDE HOY', 1), 32, 1, C.gray); return }
+      const lead = list[0].today, nameW = 96, x0 = nameW + 4, x1 = b.w - 30, local = t % 15
+      list.forEach((r, i) => {
+        const y = 13 + i * 10
+        text(b, fit(b, shortName(r.name, 16), 1, nameW - 2), 2, y + 1, 1, i === 0 ? WHITE : C.bLav)
+        for (let x = x0; x < x1; x += 4) px(b, x, y + 8, [30, 28, 60])          // el carril
+        px(b, x1, y, C.bLav); px(b, x1, y + 4, C.bLav); px(b, x1, y + 8, C.bLav) // la línea de llegada
+        const pos = x0 + Math.round((x1 - x0 - 8) * (r.today / lead) * ease(local / 1.6))
+        const legs = (t * 8 + i) | 0, c = i === 0 ? C.yellow : C.bG
+        // el corredor: cabeza, cuerpo y piernas que se mueven
+        rect(b, pos + 2, y, 3, 3, c); rect(b, pos + 1, y + 3, 5, 2, c)
+        if (legs % 2) { px(b, pos + 1, y + 6, c); px(b, pos + 5, y + 7, c) } else { px(b, pos + 2, y + 7, c); px(b, pos + 4, y + 6, c) }
+        if (i === 0) { px(b, pos + 2, y - 1, C.yellow); px(b, pos + 4, y - 1, C.yellow) } // la corona
+        const n = fmt(r.today)
+        text(b, n, Math.min(b.w - 2 - tw(n, 1), pos + 10), y + 1, 1, i === 0 ? C.yellow : WHITE)
+      })
     },
   },
   {
