@@ -241,7 +241,7 @@ clasificalos». La pantalla funciona como un canal de tele: un programa corre y,
   - **TV**;
   - **Canales** (`channel`, se pueden ver todo el día porque se mueven cuando entran solicitudes y ventas; es lo que va
     a la TV): El marcador, El estanque, La curva del día, La cinta, La pizarra, Índice CreditOp, El latido, La semana y
-    La carrera de hoy. Cada uno se abre como canal, con la última hora encima;
+    La carrera de hoy y La cascada. Cada uno se abre como canal, con la última hora encima;
   - **Propagandas** (`ad`, dicen una cosa en 10–20 s y cambian despacio): *Del día* (Suben y bajan, La venta del día,
     Ticket promedio, El mapa del día, En la cancha, El cierre del día, El mes día por día), *Del año y la historia*
     (los rankings, La carrera del año, Crecimiento mes a mes, Trayectoria, El trimestre, Historias) y *Buenas noticias de
@@ -264,6 +264,15 @@ clasificalos». La pantalla funciona como un canal de tele: un programa corre y,
     de alto. Sale de `metrics.week` (los días pasados del ritmo, hoy de la memoria), así que viaja con la línea de tiempo.
   - **La carrera de hoy** (`race-today`): las cinco entidades que más venden hoy, cada una corriendo en su carril; la
     meta es la que va primera (con corona), así que un adelantamiento se ve. Cada 15 s, los cinco comercios.
+  - **La cascada** (`cascade`; Miguel, ese día: «algo como una cascada: cuántos pasaron por Agildata, por Mareigua, por
+    Experian»): una barra por etapa (Entran, Agildata, Mareigua, TusDatos, Experian, Ventas), con el agua corriendo por
+    cada una y cayendo a la de abajo; cambia de hoy al mes cada 12 s. Las centrales salen de la fuente «centrals»
+    (`server/centrals.go`, cada 5 min, ~4 s): las filas de `risk_central_user_data` por central (`risk_centrals`), o
+    sea CONSULTAS HECHAS (lo que se paga; un dato reusado no deja fila). Experian suma Acierta, Quanto, Acierta+Quanto e
+    Información Crediticia (ids 1, 8, 9, 13). No es un embudo estricto: cada central se consulta con sus reglas, y
+    Experian (474 hoy) puede pasar a Mareigua (288). Va con `live: true`: la fuente es la de ahora, no viaja con la línea
+    de tiempo. Medido el 2026-11-28 a las 13:45: entran 693, Agildata 502, Mareigua 288, TusDatos 268, Experian 474,
+    ventas 137; en noviembre, 34.758 · 24.347 · 14.750 · 14.521 · 22.264 · 5.112.
 - **Los hitos van por FAMILIA** (`MILESTONE_GROUPS`), con la regla para nombrar uno nuevo: un **Tope** es una cifra
   redonda de toda la historia (de ventas, clientes, plata colocada, comercios, ciudades, la app, un comercio, una
   entidad); un **Récord** supera al mejor de antes (del día, del mes en ventas, en plata y en solicitudes, de un

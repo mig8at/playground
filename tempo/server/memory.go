@@ -181,6 +181,8 @@ type Board struct {
 	SalesMonthMilestones  []PaidMilestone `json:"-"`
 	AmountMonthMilestones []PaidMilestone `json:"-"`
 	TotalApp              int             `json:"totalApp,omitempty"`
+	// Centrals: las consultas de cada central de riesgo, hoy y en el mes (centrals.go)
+	Centrals *Centrals `json:"centrals,omitempty"`
 	// Records: los récords de ventas en un día, con el momento en que se rompió cada uno (records.go)
 	Records []DayRecord `json:"-"`
 	// RecordDays: todos los días que fueron récord (el récord de El marcador), con At al final de ese día (records.go)

@@ -106,6 +106,8 @@ legacy. Tempo prueba la idea en local:
   la interfaz. Y tres canales nuevos que viven todo el día: El latido (cada solicitud, un latido; cada venta, un pico),
   La semana (las ventas por hora de los últimos 7 días) y La carrera de hoy (las cinco entidades o comercios que más
   venden, corriendo).
+  Después, La cascada: cuántas solicitudes entran, cuántas consultas se le hacen a Agildata, Mareigua, TusDatos y
+  Experian y cuántas terminan en venta, hoy y en el mes (fuente nueva, `centrals.go`, cada 5 min).
 - **Los programas, por clase** (2026-11-28): el sidebar va de lo que puede estar todo el día a lo que se mira aparte:
   TV, Canales (El marcador, El estanque, La curva del día, La cinta, La pizarra, Índice), Propagandas (del día, del año
   y la historia, buenas noticias de la cartera), Hitos, Para mirar aparte (avisos internos, operación, cartera y mora) y

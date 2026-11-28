@@ -35,7 +35,7 @@ export const RETIRED_PROGRAMS = new Set(['brand'])
 // Un programa nuevo se suma a la lista de su grupo; si no está en ninguno, sale en «Sin clase».
 export const GENRES = [
   { id: 'live', kind: 'channel', title: 'Canales', desc: 'Lo que se puede ver todo el día: se mueve cuando entran solicitudes y ventas. Cada uno se abre como canal, con los hitos encima.',
-    ids: ['today-sales', 'funnel', 'intraday', 'ticker', 'market', 'index', 'heartbeat', 'week-heat', 'race-today', 'idle', 'alert', 'go-live'] },
+    ids: ['today-sales', 'funnel', 'intraday', 'ticker', 'market', 'index', 'heartbeat', 'week-heat', 'race-today', 'cascade', 'idle', 'alert', 'go-live'] },
   { id: 'ads-day', kind: 'ad', title: 'Del día', desc: 'Una foto de cómo va hoy: quién sube, la venta más grande, el ticket, las ciudades.',
     ids: ['movers', 'biggest-sale', 'avg-ticket', 'top-cities', 'active-today', 'today', 'month-days', 'disbursed', 'goal', 'projection', 'revenue', 'revenue-parts', 'app-downloads'] },
   { id: 'ads-year', kind: 'ad', title: 'Del año y la historia', desc: 'Quién va arriba en el año, cómo crecimos y lo que ya pasó, contado con su fecha.',
@@ -505,6 +505,49 @@ export const PANELS = [
         const tot = fmt(totals[i])
         text(b, tot, b.w - 2 - tw(tot, 1), y, 1, today ? C.bLG : C.bLav)
       }
+    },
+  },
+  {
+    id: 'cascade', label: 'La cascada', tier: 1, live: true,
+    desc: 'Por dónde pasan las solicitudes: cuántas entraron, cuántas consultas se le hicieron a cada central (Agildata, Mareigua, TusDatos, Experian) y cuántas terminaron en venta, hoy y en el mes (cambia cada 12 segundos). Cada barra es una etapa y el agua corre por ella y cae a la siguiente. No es un embudo estricto: cada central se consulta con sus propias reglas, y Experian suma sus productos (Acierta y Acierta+Quanto), así que puede pasar a Mareigua o TusDatos. Cuenta consultas hechas (lo que se paga): un dato reusado no cuenta otra vez. Se lee cada 5 minutos, así que no viaja con la línea de tiempo.',
+    draw(b, t, data) {
+      const list = data?.board?.centrals?.list, v = data?.metrics?.values || {}
+      if (!list) { strip(b, 'LA CASCADA', null); text(b, 'TRAYENDO LAS CENTRALES', cx(b, 'TRAYENDO LAS CENTRALES', 1), 32, 1, C.gray); return }
+      const month = Math.floor(t / 12) % 2 === 1, local = t % 12
+      const sum = (ids) => list.filter((c) => ids.includes(c.id)).reduce((a, c) => a + (month ? c.month : c.today), 0)
+      // las etapas: lo que entra, las cuatro centrales del tramo común (la de Experian, con sus productos) y la venta
+      const stages = [
+        { label: 'ENTRAN', n: month ? v.requests_month : v.requests_today, c: WHITE },
+        { label: 'AGILDATA', n: sum([3]), c: [90, 170, 255] },
+        { label: 'MAREIGUA', n: sum([6]), c: [70, 150, 245] },
+        { label: 'TUSDATOS', n: sum([2]), c: [60, 130, 235] },
+        { label: 'EXPERIAN', n: sum([1, 8, 9, 13]), c: [80, 110, 230] },
+        { label: 'VENTAS', n: month ? v.sales_month : v.sales_today, c: C.bG },
+      ]
+      const MON = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JULIO', 'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE']
+      strip(b, `LA CASCADA · ${month ? MON[dateOf(data).getMonth()] : 'HOY'}`, 'CONSULTAS A CENTRALES')
+      const max = Math.max(1, ...stages.map((s) => s.n || 0)), x0 = 62, room = b.w - x0 - 44, grow = ease(local / 1.4)
+      const ends = stages.map((s) => x0 + Math.max(2, Math.round((room * (s.n || 0)) / max * grow)))
+      stages.forEach((s, i) => {
+        const y = 11 + i * 9
+        text(b, s.label, 2, y + 1, 1, i === 0 || i === 5 ? WHITE : C.bLav)
+        rect(b, x0, y + 2, ends[i] - x0, 5, mul(s.c, 0.35))
+        // el agua que corre por la barra, hacia la derecha
+        for (let k = 0; k < (ends[i] - x0) / 6; k++) {
+          const x = x0 + ((k * 6 + t * 30 + i * 7) % Math.max(1, ends[i] - x0))
+          px(b, x, y + 2, s.c); px(b, x + 1, y + 3, mul(s.c, 0.7))
+        }
+        const n = fmt(s.n || 0)
+        text(b, n, ends[i] + 4, y + 1, 1, i === 5 ? C.bLG : WHITE)
+        // lo que cae a la etapa de abajo: gotas desde el final de esta barra
+        if (i < stages.length - 1) {
+          for (let k = 0; k < 3; k++) {
+            const f = ((t * 1.4 + k / 3 + i * 0.17) % 1), yy = y + 7 + Math.round(f * 7)
+            const xx = ends[i] - 1 - k
+            px(b, xx, yy, mul(s.c, 1 - f * 0.6))
+          }
+        }
+      })
     },
   },
   {
