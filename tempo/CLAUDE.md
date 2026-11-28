@@ -408,6 +408,8 @@ hasta el 2026-11-27 eran 7) hasta ahora. Con más de 10 días, la barra marca ca
     («25 de dic de 2025 – 1 de ene») y **Ahora →** la devuelve sin salir del momento elegido. EN VIVO también la
     devuelve. Si el play o un salto saca la aguja de la ventana, la ventana la sigue. Si el mouse está sobre la barra
     mientras corre, la vista previa sigue al tiempo que queda debajo.
+  - Con la semana en el pasado, la aguja y la perilla del vivo quedan afuera y no se dibujan; la barra de progreso no
+    pasa del borde.
   - **Rótulos**: un día cada ~185 px y una rayita por hora (la misma regla de escalas de antes, que con 7 días cae ahí).
   - **El fondo de actividad va por hora siempre.** El último mes sale de la memoria; para lo anterior la barra pide
     tramos de 7 días alineados a la época (`GET /api/activity?step=60&from=<ms>&to=<ms>`, `activityHourly` en
@@ -430,6 +432,11 @@ hasta el 2026-11-27 eran 7) hasta ahora. Con más de 10 días, la barra marca ca
       actividad van con `v-memo`. Los estados se guardan por minuto en el navegador (los últimos 300).
       Medido en Chromium, de un movimiento al cuadro siguiente: antes ~26 ms con el mes a la vista y ~109 ms desde el
       origen (1.623 marcas); ahora 8,3 ms en los dos, lo mismo que un cuadro sin mover nada.
+    - **Sobre una marca, el momento se queda** (Miguel, 2026-11-28: «al pasar el mouse sobre un momento no me muestra
+      el momento»). El corte de una mezcla dura 12 s y después vuelve el fondo: con el mouse quieto sobre la marca, el
+      momento se iba. Ahora el hover pasa la marca al tablero (`pin` en `hoverView`) y la mezcla la muestra mientras el
+      puntero siga ahí, sin la lógica de saltos ni el tope de 12 s, aunque esa clase no esté en la mezcla. Al salir,
+      vuelve el fondo. Medido: a los 14 s sigue el momento.
     - **Cada marca trae su hito** (`/api/markers` → `event`, de `allHitos`, sin el tope de 12 por clase): sobre una marca,
       la mezcla corta al instante con ese hito aunque el estado de ese día no haya llegado.
   - *(Historia, sacado el 2026-11-28)* **El zoom con la rueda** (Miguel, 2026-11-27: «que la línea de tiempo sea un scroll: hacia atrás se va alejando hasta

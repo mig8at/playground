@@ -290,6 +290,8 @@ const actPaths = computed(() => {
   if (!a) return null
   return { requests: areaPath(a.requests, a.from, a.step, H_ACT - 2), sales: areaPath(a.sales, a.from, a.step, (H_ACT - 2) * 0.7) }
 })
+// la aguja y la perilla, sólo si el momento cae en la semana que se ve (corrida al pasado, el vivo queda afuera)
+const posIn = computed(() => tlPos.value >= tlFrom.value && tlPos.value <= tlTo.value)
 const playedW = computed(() => Math.max(0, Math.min(1000, (1000 * (tlPos.value - tlFrom.value)) / tlSpanMs.value)))
 
 let pastBusy = false, pastAgain = false, snapWait = 0
@@ -388,6 +390,7 @@ const hoverBase = () => hoverRaw || shownData.value
 const hoverView = new Proxy({}, {
   get(_, k) {
     if (k === 'clock') return () => hoverMs
+    if (k === 'pin') return hoverMark?.event || null
     const base = hoverBase()
     if (k === 'hitos') {
       const ev = hoverMark?.event
@@ -397,8 +400,8 @@ const hoverView = new Proxy({}, {
     }
     return base?.[k]
   },
-  has(_, k) { const base = hoverBase(); return k === 'clock' || (!!base && k in base) },
-  ownKeys() { return [...Object.keys(hoverBase() || {}), 'clock'] },
+  has(_, k) { const base = hoverBase(); return k === 'clock' || k === 'pin' || (!!base && k in base) },
+  ownKeys() { return [...Object.keys(hoverBase() || {}), 'clock', 'pin'] },
   getOwnPropertyDescriptor(_, k) { return { enumerable: true, configurable: true, value: this.get(_, k) } },
 })
 async function loadHover() {
@@ -770,12 +773,12 @@ onBeforeUnmount(() => {
               </g>
             </svg>
             <div v-for="l in schedLanes" v-show="!l.hidden" :key="l.key" class="tl-sched" :class="{ dense: l.style.dense }" :style="{ left: l.style.left, background: l.style.background, top: `${l.top}px` }" aria-hidden="true"></div>
-            <div class="tl-needle" :style="{ left: tlPct(tlPos) }" aria-hidden="true"></div>
+            <div v-show="posIn" class="tl-needle" :style="{ left: tlPct(tlPos) }" aria-hidden="true"></div>
             <div v-show="hoverOn" ref="ghost" class="tl-ghost" aria-hidden="true"><span ref="ghostLabel" class="tl-ghost-label"></span></div>
             <div v-memo="[shownMarks, tlFrom, tlSpanMs]" class="tl-marks">
               <button v-for="m in shownMarks" :key="m.kind + m.ms + m.label" type="button" class="tl-mark" :class="`mk-${m.kind}`" :style="{ left: tlPct(m.ms) }" :title="`${m.label} · ${markWhen(m)}`" :aria-label="`${m.label}, ${markWhen(m)}: ir a ese momento`" @click="seek(m.ms)"></button>
             </div>
-            <div class="tl-rail" aria-hidden="true"><div class="tl-fill" :style="{ width: tlPct(tlPos) }"></div><div class="tl-thumb" :style="{ left: tlPct(tlPos) }"></div></div>
+            <div class="tl-rail" aria-hidden="true"><div class="tl-fill" :style="{ width: `${playedW / 10}%` }"></div><div v-show="posIn" class="tl-thumb" :style="{ left: tlPct(tlPos) }"></div></div>
             <div v-memo="[tlDays, tlFrom, tlSpanMs]" class="tl-days" aria-hidden="true">
               <span v-for="d in tlDays" :key="d.at" class="tl-day" :class="{ minor: !d.label }" :style="{ left: tlPct(d.at) }">{{ d.label }}</span>
             </div>

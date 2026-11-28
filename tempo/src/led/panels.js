@@ -1645,7 +1645,7 @@ export const isMoment = (p) => !!p?.moment
 const MIX_JUMP = 15 * 60e3, MIX_NEAR = 3 * 60e3, MIX_FRESH = 2 * 3600e3
 const evKey = (e) => `${e.type}|${e.at}|${e.lender || ''}|${e.merchant || ''}`
 export function buildMix(def) {
-  const st = { last: null, seen: null, cut: null, cutStart: 0, segStart: 0, jump: null, sched: null }
+  const st = { last: null, seen: null, cut: null, cutStart: 0, segStart: 0, jump: null, sched: null, pinKey: null, pinStart: 0 }
   const byId = (id) => PANELS.find((p) => p.id === id)
   // los PROGRAMADOS: un panel que corta el fondo cada tantos minutos, en horas fijas del reloj del tablero (así también
   // salen al reproducir la línea de tiempo). Un hito gana sobre un programado, y un programado no frena el play.
@@ -1665,6 +1665,18 @@ export function buildMix(def) {
       // últimas 2 h parecería nuevo y la mezcla cortaría sola al abrirla
       if (!data) return base.draw(b, t, data)
       if (st.seen === null) { st.seen = new Set(evs.map(evKey)); st.segStart = real }
+      // CON EL MOUSE SOBRE UNA MARCA (Miguel, 2026-11-28: «al pasar el mouse sobre un momento no me muestra el momento»):
+      // el momento se muestra mientras el puntero siga ahí, sin los 12 s del corte ni la lógica de saltos, y aunque esa
+      // clase de momento no esté en esta mezcla. Al salir, vuelve el fondo.
+      const pin = data.pin
+      const pinMoment = pin && (cuts.find((c) => c.moment.type === pin.type) || PANELS.find((p) => isMoment(p) && p.moment.type === pin.type))?.moment
+      if (pinMoment) {
+        if (st.pinKey !== evKey(pin)) { st.pinKey = evKey(pin); st.pinStart = real }
+        for (const e of evs) st.seen.add(evKey(e))
+        st.last = now; st.jump = null; st.cut = null; st.sched = null
+        return pinMoment.cut(b, (real - st.pinStart) / 1000, data, pin)
+      }
+      if (st.pinKey) { st.pinKey = null; st.segStart = real }
       let hit = null
       const pick = (e) => { if (!hit || at(e) > at(hit)) hit = e }
       if (st.last !== null) {
