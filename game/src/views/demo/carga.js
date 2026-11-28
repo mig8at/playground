@@ -76,7 +76,7 @@ if(X.world){X.scene.remove(X.world.group);X.world.dispose();X.barrios?.dispose()
  // su lugar, con su giro y su medida, sobre el suelo del 3D. window.__contrato.revisar() compara lo dibujado con el plano.
  // (el suelo: el piso que hay justo encima del terreno —adentro de una casa del monte, su planta baja; afuera, el terreno—)
  const sueloPlano=(x,z)=>{const g=groundHere(x,z,0);return groundHere(x,z,g+1);};
- X.planoVista=dibujarPlano(X.plan,{kits:{nature2:X.nature2,plants:X.plants},suelo:sueloPlano});X.world.group.add(X.planoVista.group);lap('plano 3d');X.niebla=crearNiebla([X.viviendas.group,X.planoVista.group]);
+ X.planoVista=dibujarPlano(X.plan,{kits:{nature2:X.nature2,plants:X.plants},suelo:sueloPlano});X.world.group.add(X.planoVista.group);X.world.piezas?.agregar(X.planoVista.piezas,X.planoVista.refrescarPiezas);/* (cada farol, semáforo y banca del plano, una fila del catálogo —2026-11-28—) */lap('plano 3d');X.niebla=crearNiebla([X.viviendas.group,X.planoVista.group]);
  {const pv=X.planoVista;window.__contrato={esperado:pv.esperado,registro:pv.registro,choques:pv.choques,collide:pv.collide,revisar:()=>revisarContrato(pv.esperado,pv.registro),
   // suelo(n): n puntos al azar (fijo) por zona caminable —calles del monte, playa, monte natural, veredas de la ciudad—
   suelo:(n=300)=>{let q=7;const rnd=()=>(q=(q*16807)%2147483647)/2147483647,cs=X.plan.isla.cells,pts=[],W=X.world.size;

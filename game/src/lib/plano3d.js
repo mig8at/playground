@@ -79,8 +79,8 @@ export function dibujarPlano(bp,{kits={},suelo=()=>0}={}){
   // bajo la más baja; así ninguna esquina se hunde ni deja ver por debajo)
   if(e.kit==='objeto'){let yb=y,losa=null;
    if(PLANA.has(e.modelo)){const c=Math.cos(e.ang||0),sn=Math.sin(e.ang||0),a=u.ancho/2,b=u.fondo/2,hs=[[-a,-b],[a,-b],[a,b],[-a,b]].map(([du,dv])=>suelo(e.x+du*c+dv*sn,e.z-du*sn+dv*c));
-    const hmax=Math.max(y,...hs),hmin=Math.min(y,...hs);if(hmax-hmin>.02){yb=hmax;losa={y0:+(hmin-.05).toFixed(3),y1:+hmax.toFixed(3)};poner(e.modelo,[{x:e.x,y:losa.y0,z:e.z,ry:e.ang||0,sx:u.ancho+.12,sy:losa.y1-losa.y0,sz:u.fondo+.12,color:'#b9b4aa'}]);}}
-   if(e.modelo!=='cebra')poner(e.modelo,placeParts(u.piezas,{x:e.x,y:yb+(e.y0||0),z:e.z,ry:e.ang}));registro.push({id:e.id,modelo:e.modelo,x:e.x,y:yb,z:e.z,ry:e.ang,ancho:u.ancho,fondo:u.fondo,alto:u.alto,...(losa?{losa}:{})});}
+    const hmax=Math.max(y,...hs),hmin=Math.min(y,...hs);if(hmax-hmin>.02){yb=hmax;losa={y0:+(hmin-.05).toFixed(3),y1:+hmax.toFixed(3)};poner(e.modelo,[{x:e.x,y:losa.y0,z:e.z,ry:e.ang||0,sx:u.ancho+.12,sy:losa.y1-losa.y0,sz:u.fondo+.12,color:'#b9b4aa',obj:e.id,modelo:e.modelo,ox:e.x,oz:e.z}]);}}
+   if(e.modelo!=='cebra')poner(e.modelo,placeParts(u.piezas,{x:e.x,y:yb+(e.y0||0),z:e.z,ry:e.ang},{obj:e.id,modelo:e.modelo,ox:e.x,oz:e.z}/* (cada pieza, de su objeto: una fila por farol, semáforo, banca… —objetos3d partsBatched—) */));registro.push({id:e.id,modelo:e.modelo,x:e.x,y:yb,z:e.z,ry:e.ang,ancho:u.ancho,fondo:u.fondo,alto:u.alto,...(losa?{losa}:{})});}
   else{nombres.set(u.M,e.modelo);(plantas.get(u.M)||plantas.set(u.M,[]).get(u.M)).push({x:u.px,y:y+u.py0,z:u.pz,ry:e.ang,sx:u.sx,sy:u.sy,sz:u.sz,tint:e.tint});
    registro.push({id:e.id,modelo:e.modelo,x:u.tx,y,z:u.tz,ry:e.ang,ancho:u.ancho,fondo:u.fondo,alto:u.alto,tronco:u.tronco});}}
  // las luces (para las de noche del demo): la luminaria del farol de calle, en la punta del brazo; la del de parque, arriba
@@ -99,7 +99,9 @@ export function dibujarPlano(bp,{kits={},suelo=()=>0}={}){
  // las que no mira y la niebla —niebla3d.js— las que quedan detrás de ella)
  // (2026-11-23: en mallas por lotes —objetos3d partsBatched—: cada pieza se descarta sola, también en el pase de sombras)
  // (2026-11-26: una malla por lotes por capa —alumbrado, semáforos, mobiliario—, para poder quitar cada una sola)
- const equipos=[];for(const [capa,ps] of piezasPor){if(!ps.length)continue;const q=partsBatched(ps);etiquetar(q.group,capa);group.add(q.group);equipos.push(q);}
+ const equipos=[],filas=[];for(const [capa,ps] of piezasPor){if(!ps.length)continue;const q=partsBatched(ps);etiquetar(q.group,capa);group.add(q.group);equipos.push(q);const parte=capa.split(':')[1];for(const r of q.objetos)filas.push(Object.assign(r,{tipo:'calle',parte,piso:0,material:r.modelo}));}
+ // (el catálogo —lib/piezas3d.js—: cada objeto del equipamiento, una fila; refrescarPiezas aplica lo quitado)
+ const refrescarPiezas=()=>{for(const q of equipos)q.refrescar();};
  const pintura=dibujarPintura(bp.pintura||[],suelo);etiquetar(pintura.mesh,'calle:suelo');group.add(pintura.mesh);
  if(placas.length)group.add(etiquetar(dibujarPlacas(placas),'calle:placas'));
  // las colisiones: las del 2D (colisiones.js, COLISION de medidas.js), cada una con la altura del suelo donde está.
@@ -107,7 +109,7 @@ export function dibujarPlano(bp,{kits={},suelo=()=>0}={}){
  const {lista:choques}=colisiones(bp);for(const c of choques)c.y=suelo(c.x,c.z);const I=indiceColisiones(choques);
  const collide=(x,z,r,pies=-Infinity)=>{for(const [f,c] of I.cerca(x,z)){if(pies-c.y>=c.alto-.05)continue;if(distForma(f,x,z)<r)return c;}return null;};
  const dispose=()=>{group.traverse(o=>{if(o.isInstancedMesh||o.isBatchedMesh)o.dispose();});};
- return {group,registro,esperado,lights,choques,collide,dispose,setCeldas,setArboles,setLejos,plantas:()=>lotes.flatMap(b=>b.estado())};}
+ return {group,piezas:filas,refrescarPiezas,registro,esperado,lights,choques,collide,dispose,setCeldas,setArboles,setLejos,plantas:()=>lotes.flatMap(b=>b.estado())};}
 
 // Las placas de dirección: una malla de caras por lámina de PORLAMINA placas y, atrás, el marco azul (una caja un poco más grande).
 // (SIN TEXTURA EN EL MAPA —2026-11-26, Miguel: «todo lo que son texturas sácalas del mapa, déjalas ahí como en catálogo mientras; ya

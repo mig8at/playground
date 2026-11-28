@@ -11,12 +11,14 @@
 //    devuelve; lo instanciado de la calle queda en cero y vuelve a su lugar; cada pieza trae su x, z;
 //  · EL JARDÍN ES DE SU CASA (lib/casas3d.js): cerca, buzón, caminito y lo plantado en su lote llevan su casa; quitarla se los lleva —lo
 //    plantado no vuelve cuando el nivel de detalle reparte de nuevo— y poner los trae;
+//  · UN FAROL POR FILA (lib/plano3d.js, objetos3d partsBatched): una fila por farol del plano —y por semáforo, banca…—; quitar uno apaga sólo
+//    sus piezas y la oclusión no las devuelve;
 //  · LA CASA HUECA (engine/vivienda.js, spec.cascaron): sin rampa, sin la losa del segundo piso (las terrazas de afuera quedan), sin muebles ni puertas de adentro, con
 //    su techo y las mismas paredes de afuera que la entera.
 // Uso: node harness/pruebas/validar-piezas.mjs [ciudad=1]
 await import('./sin-pantalla.mjs');await import('./node-model-env.mjs');
 const {crearCatalogo,leerCondicion,cumple}=await import('../../src/lib/piezas3d.js');
-const {planoCascaron,filasDeCapas}=await import('../../src/lib/capas3d.js'),{createHouses}=await import('../../src/lib/vivienda3d.js'),{createCasas}=await import('../../src/lib/casas3d.js');
+const {planoCascaron,filasDeCapas}=await import('../../src/lib/capas3d.js'),{createHouses}=await import('../../src/lib/vivienda3d.js'),{createCasas}=await import('../../src/lib/casas3d.js'),{dibujarPlano}=await import('../../src/lib/plano3d.js');
 const {generateBlueprint}=await import('../../src/engine/blueprint.js');
 const {planHouse}=await import('../../src/engine/vivienda.js'),{entregaCasa}=await import('../../src/engine/entrega.js');
 const {buildWorld}=await import('../../src/lib/world3d.js'),{loadDowntown}=await import('../../src/lib/downtown3d.js'),N3=await import('../../src/lib/nature3d.js');
@@ -74,6 +76,14 @@ const WC=armar(bp),losasCompleta=WC.piezas.donde({parte:'losa',piso:{'>=':1}}).c
    const m=new (await import('three')).Matrix4(),enCero=de(i,['cerca','buzon','camino','entrada']).filas.filter(f=>{f.im.getMatrixAt(f.i,m);return m.elements[0]===0&&m.elements[5]===0;}).length,cajas=de(i,['cerca','buzon','camino','entrada']).contar();
    P.donde({tipo:'casa',id:i}).poner();J.update(c.x,c.z);const vuelve=J.lod.tris();/* (sin los modelos de las plantas —fuera del navegador— el nivel de detalle no dibuja nada: ahí cuenta que lo plantado quede marcado y vuelva) */const plantado=de(i,'jardin').filas,marcado=antes>0?sin<antes&&vuelve===antes:plantado.length>0&&plantado.every(f=>!f.quitada)&&J.lod.items.includes(plantado[0]);if(!marcado||enCero!==cajas||!cajas)falla('quitar una casa no se lleva su jardín —lo plantado y sus cajas—, o no vuelve',{casa:i,piezas:n,antes,sin,vuelve,cajas,enCero});}
   med.jardin=P.donde({tipo:'casa',parte:['jardin','cerca','buzon','camino','entrada']}).contar();}
+ // (un farol por fila —y un semáforo, una banca—: cada objeto del equipamiento del plano; quitar uno apaga sólo sus piezas, y la oclusión
+ // —setCeldas— no las devuelve)
+ {const V=dibujarPlano(hueco,{kits:{},suelo:()=>0});P.agregar(V.piezas,V.refrescarPiezas);const fa=P.donde({tipo:'calle',parte:'alumbrado'}),esperados=V.esperado.filter(e=>/^farol/.test(e.modelo)).length;
+  if(!esperados)falla('el plano no trae faroles: la prueba no mide el alumbrado');if(fa.contar()!==esperados)falla('no hay una fila por farol',{filas:fa.contar(),faroles:esperados});
+  if(new Set(fa.filas.map(f=>f.id)).size!==fa.contar()||fa.filas.some(f=>!f.partes.length||f.x==null))falla('hay faroles repetidos, sin piezas o sin lugar');
+  if(fa.contar()>2){const ve=f=>f.partes.filter(([M,i])=>M.bm.getVisibleAt(M.ids[i])).length,a=fa.filas[0],b=fa.filas[1];P.donde({tipo:'calle',id:a.id}).quitar();const a1=ve(a),b1=ve(b);V.setCeldas(new Set(),1,1,()=>true);V.setCeldas(null);const a2=ve(a),b2=ve(b);P.donde({tipo:'calle',id:a.id}).poner();
+   if(a1!==0||a2!==0||b1!==b.partes.length||b2!==b.partes.length||ve(a)!==a.partes.length)falla('quitar un farol no apaga sólo el suyo, o la oclusión lo devuelve, o poner no lo trae',{piezas:a.partes.length,a1,a2,b1,b2,vuelve:ve(a)});}
+  med.faroles=fa.contar();med.semaforos=P.donde({tipo:'calle',parte:'semaforos'}).contar();}
  med.casas=P.donde({tipo:'casa'}).contar();med.calle=calle.contar();med.naturaleza=nat.contar();}
 // ---- la casa hueca ----
 const casas=bp.isla.casas.filter(c=>c.spec).slice(0,12);let conDos=0;
@@ -84,6 +94,6 @@ for(const [i,c] of casas.entries()){const E=planHouse(entregaCasa(c.spec)),H=pla
  if(H.exteriores.length!==E.exteriores.length)falla('una casa hueca no tiene las mismas paredes de afuera',{casa:i,hueca:H.exteriores.length,entera:E.exteriores.length});
  if(H.boxes.length>=E.boxes.length&&(E.ramps.length||E.openings.some(o=>o.inner)))falla('una casa hueca no tiene menos piezas que la entera',{casa:i});}
 if(!conDos)falla('ninguna casa de la muestra es de dos pisos: la prueba no mide la losa ni la escalera');
-console.log(`piezas · ciudad ${semilla} · ${med.edificios} edificios huecos (${med.niveles} niveles, ${med.muebles} carros de concesionario) · catálogo: ${P.todas().contar()} piezas — ${Object.entries(g).map(([k,v])=>`${k} ${v.filas}`).join(', ')} · losas entre pisos: 0 (completa: ${losasCompleta}) · casas ${med.casas} piezas (${med.jardin} de jardín), calle ${med.calle}, naturaleza ${med.naturaleza} · ${casas.length} casas huecas, ${conDos} de dos pisos`);
+console.log(`piezas · ciudad ${semilla} · ${med.edificios} edificios huecos (${med.niveles} niveles, ${med.muebles} carros de concesionario) · catálogo: ${P.todas().contar()} piezas — ${Object.entries(g).map(([k,v])=>`${k} ${v.filas}`).join(', ')} · losas entre pisos: 0 (completa: ${losasCompleta}) · casas ${med.casas} piezas (${med.jardin} de jardín), calle ${med.calle}, naturaleza ${med.naturaleza} · ${med.faroles} faroles y ${med.semaforos} semáforos, uno por fila · ${casas.length} casas huecas, ${conDos} de dos pisos`);
 console.log(`fallas: ${fallas.length}`);for(const f of fallas.slice(0,12))console.log('  '+f);
 process.exit(fallas.length?1:0);
