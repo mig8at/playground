@@ -1259,7 +1259,9 @@ async function traverse(c: Case, i: number): Promise<Res> {
         // que es un mensaje que no dice nada y manda a leer logs.
         if (pi.json?.errors?.error_code === 'ONB004') {
             const lab = await post(`/api/onboarding/loan-application/laboral-info/${br.hash}/${ur}`, {
-                income_amount: c.income, employment_situation: 'Empleado',
+                // La situación laboral es la del caso (`ocupacion=`): la regla de ocupación de una entidad se
+                // prueba eligiendo otra en este paso, como lo haría la persona en la pantalla.
+                income_amount: c.income, employment_situation: c.ocupacion ?? 'Empleado',
                 original_amount: c.amount, amount: c.amount });
 
             if (lab.json?.success !== true) {
