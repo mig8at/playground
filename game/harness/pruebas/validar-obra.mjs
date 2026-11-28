@@ -1,0 +1,56 @@
+// LA OBRA: PINTAR UNA CASA Y UN EDIFICIO SOBRE EL 3D (2026-11-28, Miguel: «que la misma persona pinte sobre el 3D… que vaya viendo cómo va
+// quedando la casa»; views/demo/obra.js). En el navegador sin ventana (con el servidor en 5181), en la ciudad de siempre —EL CASCARÓN—:
+//  · una casa con terraza: de la pregunta, «Sí, pintar» la deja sola con el panel de la obra —sin el plano 2D—, con TODAS sus paredes (y su
+//    techo y su terraza entre ellas); un trazo con el puntero sobre una fachada pinta; el balde sobre el techo lo llena; deshacer y rehacer;
+//    la rueda acerca; «Ver en plano» abre el editor 2D con «Volver al 3D» y al volver sigue lo pintado; «Listo» guarda y vuelve a caminar; al
+//    reabrirla, lo pintado está;
+//  · un edificio: abre con las mismas paredes que se pidieron —el lienzo sale del plano ENTERO: con el hueco coincidían 4 de 10— y se pinta;
+//  · la página no da ningún error. No deja nada tomado (usuario de prueba, y suelta sus borradores).
+// Uso: node harness/pruebas/validar-obra.mjs
+import {abrirNavegador} from './navegador.mjs';
+const fallas=[],nav=await abrirNavegador({ancho:1280,alto:800});let r={};const W=ms=>`await new Promise(r=>setTimeout(r,${ms}));`;
+try{const p=await nav.abrir('http://localhost:5181/ciudad?lugar=bogota&jugadores=3&ciudad=1&cascaron=1&usuario=prueba-obra');
+ await p.evaluar(`(async()=>{window.__e=[];window.addEventListener('error',e=>window.__e.push(String(e.error?.stack||e.message).split('\\n').slice(0,2).join(' ')));window.addEventListener('unhandledrejection',e=>window.__e.push(String(e.reason?.stack||e.reason).split('\\n').slice(0,2).join(' ')));
+  for(let i=0;i<120&&!(window.__demo&&window.__demo.recuadro);i++)await new Promise(r=>setTimeout(r,1000));await new Promise(r=>setTimeout(r,2500));document.querySelector('.start')?.style.setProperty('display','none');return 1})()`,{tiempo:150000});
+ // (el puntero: E(tipo, x, y, botón) sobre el lienzo del juego; pant(l): dónde cae en la pantalla el medio de una lámina)
+ const util=`const d=window.__demo,cv=document.querySelector('canvas'),R=cv.getBoundingClientRect(),E=(t,x,y,b=0)=>{const o={clientX:R.left+x,clientY:R.top+y,button:b,buttons:t==='pointerup'?0:1,bubbles:true,pointerId:1};(t==='pointerdown'?cv:window).dispatchEvent(new PointerEvent(t,o));},
+  pant=l=>{d.camera.updateMatrixWorld();const v=l.malla.position.clone().project(d.camera);return [(v.x+1)/2*R.width,(1-v.y)/2*R.height,v.z];},trazo=async(x,y,dx)=>{E('pointerdown',x,y);for(let k=1;k<=10;k++){E('pointermove',x+dx*k/10,y);${W(12)}}E('pointerup',x+dx,y);${W(250)}};`;
+ const abrir=`d.teclas.add('ShiftLeft');${W(800)}const m=d.mirado;d.abrirPregunta();d.teclas.delete('ShiftLeft');${W(400)}const ra=await d.aceptarPregunta();${W(3000)}`;
+ const casa=`const CM=await import('/src/engine/casas-muros.js'),P=CM.paredesDeCasas(d.plan),i=[...new Set(P.filter(w=>w.plano&&w.parte==='terraza').map(w=>w.casa))][0],h=d.viviendas.houses[i],fx=Math.sin(h.ry||0),fz=Math.cos(h.ry||0);d.player.x=h.x+fx*13;d.player.z=h.z+fz*13;d.player.feet=h.y;${W(500)}d.euler.set(.05,Math.atan2(-(h.x-d.player.x),-(h.z-d.player.z)),0,'YXZ');d.camera.quaternion.setFromEuler(d.euler);`;
+ r.casa=JSON.parse(await p.evaluar(`(async()=>{${util}const o={};await d.soltarMios();${casa}${abrir}
+  o.mira=m?.tipo;o.pedidas=ra?.paredes;o.obra=d.obra&&{paredes:d.obra.paredes,plano:d.obra.plano};o.panel=!!document.querySelector('.obra');o.editor2d=!!document.querySelector('.herramientas');if(!d.obra)return JSON.stringify(o);
+  const L=d.OBRA.en.laminas;o.acostadas=L.filter(l=>l.w.plano).map(l=>l.w.parte);
+  // (un trazo sobre la fachada que mejor se ve de frente: la de más área en pantalla entre las paradas)
+  const cam=d.camera.getWorldDirection(d.camera.position.clone()),de=L.filter(l=>!l.w.plano&&l.w.clase==='exterior').map(l=>({l,k:-(l.F.N[0]*cam.x+l.F.N[2]*cam.z)*l.w.ancho*l.w.alto})).sort((a,b)=>b.k-a.k)[0].l;
+  d.OBRA.grosor.value=4;d.OBRA.pincel.value=3;let [x,y]=pant(de);const n0=d.obra.n;
+  // (el medio puede caer en una ventana: se busca hacia abajo y a los lados un punto que se pueda pintar)
+  let pt=null;for(const dy of [0,-30,30,-60,60])for(const dx of [0,-40,40,-80,80]){if(pt)break;if(d.OBRA.bajo({clientX:R.left+x+dx,clientY:R.top+y+dy}))pt=[x+dx,y+dy];}o.punto=!!pt;
+  if(pt){await trazo(pt[0],pt[1],30);}o.trazo=d.obra.n-n0;d.OBRA.deshacer();${W(100)}o.trasDeshacer=d.obra.n-n0;d.OBRA.rehacer();${W(100)}o.trasRehacer=d.obra.n-n0;
+  // (el balde sobre el techo: se gira para verlo desde arriba —arrastrar con el botón derecho— y un clic en su medio)
+  E('pointerdown',300,200,2);for(let k=1;k<=12;k++){E('pointermove',300,200+k*18,2);${W(12)}}E('pointerup',300,416,2);${W(500)}
+  const te=L.find(l=>l.w.parte==='techo'),[tx,ty]=pant(te),n1=d.obra.n;d.OBRA.herramienta.value='balde';d.OBRA.pincel.value=7;E('pointerdown',tx,ty);E('pointerup',tx,ty);${W(300)}o.balde=d.obra.n-n1;o.techo=te.L.cols*te.L.rows;d.OBRA.herramienta.value='lapiz';
+  // (la rueda acerca)
+  const d0=d.OBRA.en.dist0;for(let k=0;k<6;k++){cv.dispatchEvent(new WheelEvent('wheel',{deltaY:-100,clientX:R.left+tx,clientY:R.top+ty,bubbles:true,cancelable:true}));${W(20)}}o.rueda=+(d.orbitaDe().dist/d0).toFixed(2);
+  // (el plano 2D y de vuelta)
+  const n2=d.obra.n;d.OBRA.verPlano();${W(1200)}o.plano={abre:!!document.querySelector('.herramientas'),boton:document.querySelector('.sale')?.textContent?.trim(),panel:!!document.querySelector('.obra')};document.querySelector('.sale')?.click();${W(1200)}o.vuelve={plano:d.obra?.plano,n:d.obra?.n===n2,panel:!!document.querySelector('.obra')};
+  await d.OBRA.listo();${W(2000)}o.fin={obra:d.obra,editor:!!d.editor,pintando:d.pintando};
+  // (al reabrirla, lo pintado está)
+  {${casa}${abrir}}o.reabre=d.obra?.n===n2;if(d.obra){await d.descartarEditor();d.OBRA.cerrar();}await d.soltarMios();return JSON.stringify(o)})()`,{tiempo:180000}));
+ r.edificio=JSON.parse(await p.evaluar(`(async()=>{${util}const o={};const L=d.plan.lots[53],pp=L.parts[0],cx=pp.x+pp.w/2,cz=pp.y+pp.h/2,dx=147.5-cx,dz=90-cz,n=Math.hypot(dx,dz);d.player.x=147.5+dx/n*8;d.player.z=90+dz/n*8;d.player.feet=0;${W(500)}d.euler.set(.15,Math.atan2(-(cx-d.player.x),-(cz-d.player.z)),0,'YXZ');d.camera.quaternion.setFromEuler(d.euler);
+  ${abrir}o.mira=m?.tipo;o.pedidas=ra?.paredes;o.obra=d.obra?.paredes;if(!d.obra)return JSON.stringify(o);d.OBRA.grosor.value=10;d.OBRA.pincel.value=10;const n0=d.obra.n,cam=d.camera.getWorldDirection(d.camera.position.clone());
+  for(const {l} of d.OBRA.en.laminas.map(l=>({l,k:-(l.F.N[0]*cam.x+l.F.N[2]*cam.z)*l.w.ancho*l.w.alto})).sort((a,b)=>b.k-a.k).slice(0,3)){const [x,y]=pant(l);let pt=null;for(const dy of [0,-25,25,-50,50])for(const dx of [0,-40,40,-80,80]){if(pt)break;if(d.OBRA.bajo({clientX:R.left+x+dx,clientY:R.top+y+dy}))pt=[x+dx,y+dy];}if(pt)await trazo(pt[0],pt[1],40);}o.pinta=d.obra.n-n0;
+  await d.descartarEditor();d.OBRA.cerrar();${W(1500)}o.fin={obra:d.obra,pintando:d.pintando};await d.soltarMios();return JSON.stringify(o)})()`,{tiempo:120000}));
+ r.errores=[...(await p.evaluar('JSON.stringify(window.__e)').then(JSON.parse)),...p.errores];
+}catch(e){fallas.push('la prueba no terminó: '+String(e.message||e).split('\n')[0]);}finally{await nav.cerrar();}
+const C=r.casa||{},B=r.edificio||{};
+if(C.mira!=='casa')fallas.push(`la casa no se señala (${C.mira})`);if(!C.obra||!C.panel||C.editor2d)fallas.push('«Sí, pintar» no deja la casa en la obra 3D (o abre el plano 2D)');
+else{if(C.obra.paredes!==C.pedidas)fallas.push(`la obra de la casa trae ${C.obra.paredes} paredes de ${C.pedidas}`);if(!C.acostadas?.includes('techo')||!C.acostadas?.includes('terraza'))fallas.push('la obra de la casa no trae su techo y su terraza');
+ if(!C.punto||!(C.trazo>0))fallas.push('un trazo sobre la fachada no pinta');if(C.trasDeshacer!==0)fallas.push('deshacer no quita el trazo');if(C.trasRehacer!==C.trazo)fallas.push('rehacer no lo devuelve');
+ if(!(C.balde>=C.techo*.9))fallas.push(`el balde no llena el techo (${C.balde} de ${C.techo})`);if(!(C.rueda<.8))fallas.push(`la rueda no acerca (${C.rueda})`);
+ if(!C.plano?.abre||C.plano.boton!=='Volver al 3D'||C.plano.panel)fallas.push('«Ver en plano» no abre el editor 2D con «Volver al 3D»');if(C.vuelve?.plano!==false||!C.vuelve.n||!C.vuelve.panel)fallas.push('al volver del plano no sigue la obra con lo pintado');
+ if(C.fin?.obra||C.fin?.editor||C.fin?.pintando)fallas.push('«Listo» no vuelve a caminar');if(!C.reabre)fallas.push('al reabrir la casa no está lo pintado');}
+if(B.mira!=='edificio')fallas.push(`el edificio no se señala (${B.mira})`);else{if(B.obra!==B.pedidas)fallas.push(`la obra del edificio trae ${B.obra} paredes de ${B.pedidas}`);if(!(B.pinta>0))fallas.push('en el edificio no se pinta');if(B.fin?.obra||B.fin?.pintando)fallas.push('al cerrar la obra del edificio no se vuelve a caminar');}
+for(const e of r.errores||[])fallas.push('error de la página: '+e);
+console.log(`obra · casa: ${C.obra?.paredes??'—'} paredes (${(C.acostadas||[]).join(' y ')}), trazo ${C.trazo} px, balde ${C.balde} de ${C.techo}, rueda a ${C.rueda} · edificio: ${B.obra??'—'} de ${B.pedidas??'—'} paredes, ${B.pinta} px`);
+console.log(`fallas: ${fallas.length}`);for(const f of fallas)console.log('  '+f);
+process.exitCode=fallas.length?1:0;

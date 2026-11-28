@@ -13,7 +13,7 @@
 import {ref,computed,onMounted,onBeforeUnmount,watch} from 'vue';
 import {GRAFITI} from '../engine/grafiti.js';
 
-const props=defineProps({lienzo:{type:Object,required:true},inicial:{type:Object,default:null},titulo:{type:String,default:''},estado:{type:String,default:''},paredes:{type:Number,default:1},publicable:{type:Boolean,default:true}});
+const props=defineProps({lienzo:{type:Object,required:true},inicial:{type:Object,default:null},titulo:{type:String,default:''},estado:{type:String,default:''},paredes:{type:Number,default:1},publicable:{type:Boolean,default:true},salida:{type:String,default:'Guardar y salir'}});/* (salida: el texto del botón de salir —desde la obra en 3D, «Volver al 3D»: views/demo/obra.js—) */
 const emit=defineEmits(['guardar','publicar','salir']);
 const HISTORIA=60,AUTOGUARDA=1500,PALETA=GRAFITI.paleta;
 const Z=props.lienzo,cols=Z.cols,rows=Z.rows;
@@ -111,7 +111,7 @@ const HERR=[['lapiz','Lápiz','L'],['borrador','Borrador','E'],['balde','Balde',
    <span class="estado">{{ estado }}</span>
    <button @click="deshacer" title="Deshacer (Ctrl+Z)">↶</button><button @click="rehacer" title="Rehacer (Ctrl+Mayús+Z)">↷</button>
    <button :class="{on:grilla}" @click="grilla=!grilla" title="Ver la grilla">#</button><span class="vistas"><button :class="{on:vista==='elegido'}" @click="encuadrar()" title="Encuadrar lo elegido (0)">Lo elegido</button><template v-if="CARAS.length"><button @click="verCara(-1)" title="Fachada anterior">◀</button><button :class="{on:vista==='fachada'}" @click="verCara(0)" title="Una fachada a la vez">{{ vista==='fachada'?CARAS[caraI].nombre:'Por fachada' }}</button><button @click="verCara(1)" title="Fachada siguiente">▶</button><button :class="{on:vista==='todo'}" @click="encuadrar(true)" title="Ver todo el edificio (9)">Todo</button></template></span>
-   <button class="sale" @click="salir">Guardar y salir</button>
+   <button class="sale" @click="salir">{{ salida }}</button>
    <button class="publica" :disabled="!publicable||!pintados" @click="publicar">Publicar</button>
   </header>
   <aside class="herramientas">

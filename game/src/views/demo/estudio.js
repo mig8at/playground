@@ -8,6 +8,7 @@ import {paredesPenthouse,paredesTapadas,muroExterior} from '../../engine/muros.j
 import {createHouses} from '../../lib/vivienda3d.js';
 
 export function crearEstudio(X){
+const PM=()=>X.plan.entero||X.plan;/* (el plano de los muros: el entero aunque la ciudad sea el cascarón —views/demo/pintar.js—) */
 // EL MODO EDIFICIO (2026-11-24, Miguel: «que al trabajar en un edificio se cargue en 3D sólo el edificio, en un plano 3D, y ahí sí
 // seleccionamos los espacios a trabajar; así podemos ver sin salir a la ciudad»). F, con el ratón sobre una pared (o con algo elegido, o
 // parado junto a un edificio): se ve sólo ese edificio —lo demás de la ciudad se esconde— y la cámara gira a su alrededor: arrastrar gira,
@@ -82,16 +83,16 @@ function entrarEdificio(lote){if(esCasa(lote))return entrarCasa(+lote.slice(1));
  orbita.aisla=aisla;X.visKey='edificio';
  X.edificio.value={lote,nombre:L.bname||L.name||'Edificio'};if(!X.pintando.value)setPintando(true);X.controls?.unlock();X.recuadro?.vestir(X.scene);}
 // (lo que tapa un vecino: el cartel rojo «AQUÍ NO SE PUEDE PINTAR» —violeta, el penthouse— y detrás el muro; para el estudio y la vista de la pregunta)
-function tapadasGrupo(L){const aisla=new THREE.Group();aisla.name='tapadas';
- for(const T of [...tapadasDe(L),...tapadasDe(L,paredesPenthouse(L).filter(w=>!paredesTapadas(X.plan,L).some(t=>t.id===w.id))).map(T=>({...T,ph:true}))/* (lo tapado gana: ya no se ve) */]){const m=new THREE.Mesh(new THREE.PlaneGeometry(T.ancho,T.alto),new THREE.MeshBasicMaterial({map:texturaTapada(T.ancho,T.alto,T.ph),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3}));
+function tapadasGrupo(L0){const L=PM().lots[L0.id]||L0,aisla=new THREE.Group();aisla.name='tapadas';
+ for(const T of [...tapadasDe(L),...tapadasDe(L,paredesPenthouse(L).filter(w=>!paredesTapadas(PM(),L).some(t=>t.id===w.id))).map(T=>({...T,ph:true}))/* (lo tapado gana: ya no se ve) */]){const m=new THREE.Mesh(new THREE.PlaneGeometry(T.ancho,T.alto),new THREE.MeshBasicMaterial({map:texturaTapada(T.ancho,T.alto,T.ph),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3}));
   m.position.set(T.x+T.n[0]*.06,T.y,T.z+T.n[1]*.06);m.rotation.y=Math.atan2(T.n[0],T.n[1]);m.renderOrder=3;aisla.add(m);}
  // (detrás del cartel de lo tapado, el muro: el 3D no lo pone —se apoya en el del vecino— y en el estudio, sin vecino, se veía el
  // interior a través del cartel; en el cascarón y el corte esa cara quedaba abierta. 2026-11-24, el recorrido de render)
  {const mm=new THREE.MeshStandardMaterial({color:'#b9b3a8',roughness:1});for(const T of tapadasDe(L)){const b=new THREE.Mesh(new THREE.BoxGeometry(T.ancho,T.alto,.2),mm);b.position.set(T.x-T.n[0]*.1,T.y,T.z-T.n[1]*.1);b.rotation.y=Math.atan2(T.n[0],T.n[1]);b.castShadow=b.receiveShadow=true;aisla.add(b);}}
  return aisla;}
 // (las paredes que tapa un vecino, juntas por fachada y por tramo: los pisos con el mismo tramo, un solo rectángulo —su centro, su normal y su medida—)
-function tapadasDe(L,lista=paredesTapadas(X.plan,L)){const por=new Map();for(const w of lista){const g=por.get(w.codigo)||por.set(w.codigo,{w,u0:1e9,u1:-1e9,y0:1e9,y1:-1e9}).get(w.codigo);g.u0=Math.min(g.u0,w.u0);g.u1=Math.max(g.u1,w.u1);g.y0=Math.min(g.y0,w.y0);g.y1=Math.max(g.y1,w.y0+w.alto);}/* (todo lo tapado de una fachada, un solo rectángulo) */
- return [...por.values()].map(({w,u0,u1,y0,y1})=>{const F=muroExterior(X.plan.lots[w.lote],w.codigo),ry=Math.atan2(w.n[0],w.n[1]),k=(u0+u1)/2-F.ancho/2;return {x:F.c.x+Math.cos(ry)*k,z:F.c.z-Math.sin(ry)*k,y:(y0+y1)/2,n:w.n,ancho:u1-u0,alto:y1-y0};});}
+function tapadasDe(L,lista=paredesTapadas(PM(),PM().lots[L.id]||L)){const por=new Map();for(const w of lista){const g=por.get(w.codigo)||por.set(w.codigo,{w,u0:1e9,u1:-1e9,y0:1e9,y1:-1e9}).get(w.codigo);g.u0=Math.min(g.u0,w.u0);g.u1=Math.max(g.u1,w.u1);g.y0=Math.min(g.y0,w.y0);g.y1=Math.max(g.y1,w.y0+w.alto);}/* (todo lo tapado de una fachada, un solo rectángulo) */
+ return [...por.values()].map(({w,u0,u1,y0,y1})=>{const F=muroExterior(PM().lots[w.lote],w.codigo),ry=Math.atan2(w.n[0],w.n[1]),k=(u0+u1)/2-F.ancho/2;return {x:F.c.x+Math.cos(ry)*k,z:F.c.z-Math.sin(ry)*k,y:(y0+y1)/2,n:w.n,ancho:u1-u0,alto:y1-y0};});}
 // (la textura de una pared tapada: rojo con franjas y el letrero, a 64 px por metro)
 function texturaTapada(an,al,ph=false){/* (ph: la del penthouse, violeta —su fachada no se pinta—) */const k=64,c=document.createElement('canvas');c.width=Math.max(64,Math.round(an*k));c.height=Math.max(64,Math.round(al*k));const g=c.getContext('2d');
  g.fillStyle=ph?'rgba(112,62,160,.9)':'rgba(196,48,43,.9)';g.fillRect(0,0,c.width,c.height);g.strokeStyle='rgba(255,255,255,.14)';g.lineWidth=10;for(let x=-c.height;x<c.width;x+=36){g.beginPath();g.moveTo(x,c.height);g.lineTo(x+c.height,0);g.stroke();}
@@ -104,7 +105,7 @@ function texturaTapada(an,al,ph=false){/* (ph: la del penthouse, violeta —su f
 // esconde todo lo demás del mundo: la ciudad, las demás casas, el suelo)
 function entrarCasa(i){const c=X.plan.isla?.casas?.[i];if(!c?.spec||X.edificio.value)return;X.seleccion=[];X.seleccionN.value=0;X.adentroSel.value=false;X.zonaSel=null;X.avisoSel='';X.recuadro?.ocultar();
  const ws=X.paredes.filter(w=>w.casa===i);if(!ws.length)return;const pts=ws.flatMap(w=>{const ry=Math.atan2(w.n[0],w.n[1]),t=[Math.cos(ry),-Math.sin(ry)];return [[w.c.x-t[0]*w.ancho/2,w.c.z-t[1]*w.ancho/2],[w.c.x+t[0]*w.ancho/2,w.c.z+t[1]*w.ancho/2]];});
- const xs=pts.map(p=>p[0]),zs=pts.map(p=>p[1]),cx=(Math.min(...xs)+Math.max(...xs))/2,cz=(Math.min(...zs)+Math.max(...zs))/2,base=c.nivel||0,alto=Math.max(...ws.map(w=>w.y0+w.alto))-base+1.5,r=Math.max(Math.max(...xs)-Math.min(...xs),Math.max(...zs)-Math.min(...zs),alto);
+ const xs=pts.map(p=>p[0]),zs=pts.map(p=>p[1]),cx=(Math.min(...xs)+Math.max(...xs))/2,cz=(Math.min(...zs)+Math.max(...zs))/2,base=c.nivel||0,alto=Math.max(...ws.map(w=>w.plano?w.y0:w.y0+w.alto))-base+1.5,r=Math.max(Math.max(...xs)-Math.min(...xs),Math.max(...zs)-Math.min(...zs),alto);
  orbita={cx,cy:base+alto/2,cz,yaw:Math.atan2(X.camera.position.x-cx,X.camera.position.z-cz),pitch:.32,dist:Math.min(ORBITA.max,Math.max(ORBITA.min+4,r*1.9)),antes:{pos:X.camera.position.clone(),quat:X.camera.quaternion.clone()}};
  orbita.aisla=abrirEstudio(createHouses([itemDeCasa(c)],{kit:kitCasas()}),{cx,cz,base,R:Math.max(30,r*3),lote:'c'+i});X.visKey='edificio';
  X.edificio.value={lote:'c'+i,nombre:X.edificioNombre('c'+i)};if(!X.pintando.value)setPintando(true);X.controls?.unlock();X.recuadro?.vestir(X.scene);}

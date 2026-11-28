@@ -11,6 +11,9 @@ import {lienzoDe} from '../../engine/grafiti.js';
 import {textoPared,porRayo} from '../../lib/recuadro3d.js';
 
 export function crearPintar(X){
+// (EL PLANO DE LOS MUROS: el entero —lib/capas3d.js planoCascaron `entero`— aunque la ciudad sea el cascarón: las paredes, sus números y sus
+// lienzos salen de él, como en el servidor de murales; con el hueco, el lienzo de un edificio traía otras paredes —2026-11-28—)
+const PM=()=>X.plan.entero||X.plan;
 // LA HERRAMIENTA DE DIVISIONES (en la casa de muñecas): arrastrar sobre el piso traza una —se ve mientras tanto—; un clic sobre una la borra.
 let trazo=null,previa=null;
 function pisoBajo(e){const D=X.edificio.value?.depto;if(!D)return null;const ref=X.paredes.find(X.deDepto(D));if(!ref)return null;const r=X.renderer.domElement.getBoundingClientRect();
@@ -41,7 +44,7 @@ function puedeVer(o,d){if(X.edificio.value?.depto){const D=X.edificio.value.dept
 // lo pintado sobre una división quedaría huérfano—; después lo pintado)
 function cargarPintura(){const s0=X.seed.value,t0=X.team.value,W=X.world;
  return leerMurales(s0,t0,X.yo).then(m=>{if(X.world!==W)return null;X.murales=m;ponerDivisiones(m.divisiones||[]);return sincronizar(s0,t0,X.paredes);}).then(r=>{if(!r||X.world!==W||X.seed.value!==s0||X.team.value!==t0)return;X.pintado=r.vigentes||{};if(X.grafitis){X.grafitis.group.parent?.remove(X.grafitis.group);X.grafitis.dispose();}
-  X.grafitis=createGrafitis(X.plan,X.pintado,X.paredesCasa);etiquetar(X.grafitis.group,'grafitis');X.padrePintura().add(X.grafitis.group);X.filtrarEstudio();X.recuadro?.setMurales(X.grafitis.murales);X.muralReloj=0;ponerPropios();});}
+  X.grafitis=createGrafitis(PM(),X.pintado,X.paredesCasa);etiquetar(X.grafitis.group,'grafitis');X.padrePintura().add(X.grafitis.group);X.filtrarEstudio();X.recuadro?.setMurales(X.grafitis.murales);X.muralReloj=0;ponerPropios();});}
 // LAS DIVISIONES (2026-11-24, Miguel: «haz que las divisiones del apartamento se puedan agregar» —engine/divisiones.js—): cada una, un
 // tabique de 12 cm del piso al cielo raso en el 3D, un obstáculo y dos paredes pintables más (en la lista de paredes y en el mapa de lo pintado).
 let divisiones=[],grupoDiv=null,cajasDiv=[],paredesDiv=[];
@@ -71,11 +74,11 @@ let zonaSel=null;const zonaDeSel=()=>{if(zonaSel)return zonaSel;
  // (adentro, una zona por cara del departamento —su plano—: engine/casas-muros.js conCaras y caraDe)
  if(X.seleccion[0]?.clase!=='exterior'){const por=new Map();for(const w of conCaras(X.seleccion))(por.get(w.codigo)||por.set(w.codigo,[]).get(w.codigo)).push(w);return zonaSel=[...por.values()].map(ws=>ws.length<2?X.recuadro.zonaDe(X.seleccion.find(x=>x.numero===ws[0].numero)):caraDe(ws));}
  const por=new Map();for(const w of X.seleccion)(por.get(w.codigo)||por.set(w.codigo,[]).get(w.codigo)).push(w);
- return zonaSel=[...por.values()].map(ws=>ws.length<2?X.recuadro.zonaDe(ws[0]):ws[0].casa!=null?caraDe(ws):{...lienzoDeDiseno(X.plan,ws),pared:ws[0]});};
+ return zonaSel=[...por.values()].map(ws=>ws.length<2?X.recuadro.zonaDe(ws[0]):ws[0].casa!=null?caraDe(ws):{...lienzoDeDiseno(PM(),ws),pared:ws[0]});};
 const pixelesSel=()=>{const Z=X.seleccion[0]?.clase==='exterior'?null:zonaDeSel()[0];let n=0;for(const w of X.seleccion){const L=lienzoDe(w);n+=L.cols*L.rows;}return Z?Z.cols*Z.rows:n;};
 async function abrirEditor(){if(!X.seleccion.length||X.editor.value)return;const ws=X.seleccion.slice(),ns=ws.map(w=>w.numero);
  // (afuera, el edificio desarmado —engine/murales.js lienzoDesplegado: todas sus fachadas, lo elegido para pintar y lo demás atenuado—; adentro, la pared sola)
- const Z=lienzoDesplegado(X.plan,ws,X.pintado,paredesDiv);/* (afuera, el edificio o la casa; adentro, el departamento —2026-11-24—) */
+ const Z=lienzoDesplegado(PM(),ws,X.pintado,paredesDiv);/* (afuera, el edificio o la casa; adentro, el departamento —2026-11-24—) */
  let d=(X.murales.mios||[]).find(d=>d.paredes.length===ns.length&&ns.every(n=>d.paredes.includes(n)));
  if(!d){const r=await accionMural(X.seed.value,X.team.value,X.yo,{accion:'crear',titulo:'Mural',paredes:ns});
   if(!r.ok){const c=r.conflictos?.[0];avisoSel=c?(c.razon==='reservada'?`Una pared la está usando ${c.usuario}`:`Una pared está protegida hasta el ${fecha(new Date(c.hasta))}`):r.razon;actualizarLetrero();return r;}

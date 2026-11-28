@@ -32,7 +32,7 @@ function entrarTaller(q){if(X.edificio.value||taller.value)return;const mio=q.mi
  /* (2026-11-28, Miguel: «sin necesidad de seleccionar»: todas las partes, y derecho a pintar) */enTaller={C,clave,v,mio,sel:new Set(C.lienzos.map(l=>l.p.id)),encima:null};X.controls?.unlock();C.marcar('pintar',enTaller.sel);
  taller.value={nombre:q.nombre,fase:'pintar',partes:C.lienzos.map(l=>({id:l.p.id,nombre:l.p.nombre})),elegidas:[...enTaller.sel],n:C.cuantos()};}
 // (el vehículo, centrado en lo que deja libre el panel de la derecha: la vista se corre —setViewOffset— medio panel; en una pantalla angosta, menos)
-function correrVista(){const W=X.renderer.domElement.clientWidth,H=X.renderer.domElement.clientHeight,dx=taller.value?Math.min(W*.22,(Math.min(320,W-32)+32)/2):0;
+function correrVista(){const W=X.renderer.domElement.clientWidth,H=X.renderer.domElement.clientHeight,dx=taller.value||X.obra&&!X.obra.plano?Math.min(W*.22,(Math.min(320,W-32)+32)/2):0;
  if(dx>0){if(X.camera.view?.offsetX!==dx||X.camera.view?.fullWidth!==W||X.camera.view?.fullHeight!==H)X.camera.setViewOffset(W,H,dx,0,W,H);}else if(X.camera.view?.enabled)X.camera.clearViewOffset();}
 // (a qué distancia cabe entero, de costado, en lo que deja libre el panel: el ancho visible a esa distancia, TALLER.dist veces su largo)
 function distTaller(largo){const W=X.renderer.domElement.clientWidth||1,H=X.renderer.domElement.clientHeight||1,libre=Math.max(.35,1-2*Math.min(W*.22,(Math.min(320,W-32)+32)/2)/W);
