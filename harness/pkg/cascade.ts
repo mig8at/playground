@@ -75,6 +75,14 @@ export async function requestCascade(target: string, ureq: number) {
             JSON_EXTRACT(quanto, '$.average_monthly_income') AS quanto FROM user_summaries WHERE user_id = ${uid} ORDER BY id DESC LIMIT 1`),
         sql(target, `SELECT field_id, value FROM user_field_values WHERE user_id = ${uid} AND field_id IN (87, 234) ORDER BY id`),
     ]);
+    // Las filas son del CLIENTE, no de la solicitud: un cliente que vuelve trae las de una solicitud anterior, y el backend
+    // las usa sin consultar de nuevo (medido el 2026-11-28 en qa: la 505361 reusó las de la 505354 del día antes y no llamó a
+    // ninguna central, aunque el conmutador tenía pedidos). Cuentan como de ESTA solicitud las que se escribieron desde que se
+    // creó (un minuto de margen); las otras se dicen aparte, con su fecha.
+    const created = colToUtc(req.created_at, target);
+    const isMine = (r: any) => colToUtc(r.updated_at, target) >= created - 60_000;
+    const older = rows.filter((r: any) => !isMine(r));
+    rows.splice(0, rows.length, ...rows.filter(isMine));
     // Las marcas de Loki en la ventana de las filas (un minuto de margen a cada lado).
     let sources: { central: string; source: string; ts: number }[] = [];
     // Lo que pidió el conmutador de centrales (`pkg/central-switch.ts`): «Risk central override applied», con la central y el modo.
@@ -88,7 +96,6 @@ export async function requestCascade(target: string, ureq: number) {
     let lokiError = '';
     {
         // La ventana: la de las filas y, si una central real falló sin dejar fila, desde que se creó la solicitud.
-        const created = colToUtc(req.created_at, target);
         const times = [...rows.flatMap((r: any) => [colToUtc(r.created_at, target), colToUtc(r.updated_at, target)]), created].filter(Number.isFinite);
         if (!rows.length) times.push(created + 15 * 60_000);
         try {
@@ -149,6 +156,8 @@ export async function requestCascade(target: string, ureq: number) {
         return {
             central: c, consulted: mine.length > 0,
             answers: mine.map((r: any) => ({ central: r.central_name, at: r.updated_at, ...summarize(c, r) })),
+            // Lo guardado de una solicitud anterior de este cliente, que el backend reusó sin consultar.
+            reused: mine.length ? [] : older.filter((r: any) => CENTRAL_OF[Number(r.risk_central_id)] === c).map((r: any) => ({ central: r.central_name, at: r.updated_at, ...summarize(c, r) })),
             source: winningSource,
             // El backend marca «real» cuando sale por el host del proveedor; si ese host es el lambda (qa hoy, en Ágil Data,
             // Mareigua y Experian), contestó el mock.

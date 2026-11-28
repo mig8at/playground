@@ -773,8 +773,12 @@ async function applyScenario(sc) {
     try { await chrome.storage.local.set({ modes }); } catch { /* sin almacenamiento */ }
     const consulted = !!casc.data?.centrals?.some((c) => c.consulted);
     renderCascade();
-    say(parts.length ? `${sc.label}: ${parts.join(' · ')}` : `${sc.label}: listo${consulted ? '. Esta solicitud ya consultó las centrales: se ve con «Nueva solicitud»' : ''}.`,
-      parts.length ? 'warn' : 'ok');
+    // Un cliente que vuelve no consulta las centrales: el backend usa lo guardado y lo pedido no se ve.
+    const client = !$('state').hidden;
+    say(parts.length ? `${sc.label}: ${parts.join(' · ')}`
+      : client ? `${sc.label}: pedido, pero esta cédula ya es cliente y el backend va a usar lo guardado sin consultar. Para verlo, «Nueva solicitud».`
+      : `${sc.label}: listo${consulted ? '. Esta solicitud ya consultó las centrales: se ve con «Nueva solicitud»' : ''}.`,
+      parts.length || client ? 'warn' : 'ok');
   } catch (e) { say(`${sc.label}: no se aplicó (${e.message})`, 'bad'); }
   finally { switchBusy = false; }
 }
@@ -798,11 +802,13 @@ function renderCascade() {
   box.replaceChildren();
   if (!target) { note.textContent = 'Abrí el wizard en esta pestaña.'; return; }
   const d = casc.data && casc.data.ureq === lastUreq ? casc.data : null;
-  const consulted = !!d?.centrals?.some((c) => c.consulted);
+  const consulted = !!d?.centrals?.some((c) => c.consulted || c.reused?.length);
+  const reusedOnly = !!d && !d.centrals.some((c) => c.consulted) && d.centrals.some((c) => c.reused?.length);
   const hash = entryBase ? hashOf(entryBase) : null;
   const exp = hash ? expByHash[`${target}|${hash}`] : null;
   note.className = 'catnote' + (casc.error || d?.lokiError ? ' warn' : '');
   note.textContent = casc.error ? casc.error
+    : reusedOnly ? `${d.ureq} no consultó ninguna central: la cédula ya era cliente y el backend usó lo guardado de una solicitud anterior. Lo pedido acá no se aplicó: para probar un escenario, «Nueva solicitud» (persona nueva).`
     : consulted ? `Lo que contestó cada central en ${d.ureq} y quién contestó (las marcas de Loki en esa ventana).${d.lokiError ? ` Loki: ${d.lokiError}.` : ''}`
     : sw.available ? `Tocá una bolita para cambiar lo que contesta: mock, sin datos, falla o real (el proveedor de verdad, con cualquier cédula). Al consultarse, cada una dice lo que pasó.`
     : `Tocá la bolita de Ágil Data o de Mareigua para cambiar lo que contesta; se vuelve a dictar.${sw.why ? ` Falla y real: ${sw.why}.` : ''}`;
@@ -827,15 +833,19 @@ function renderCascade() {
     // El real que no dejó respuesta: el proveedor la rechazó o no se llegó (lo dice su llamada saliente).
     const realFailed = c?.override === 'real' && !c?.consulted;
     const OUTCOME = { sin_conexion: 'no se llegó al host', rechazo: 'rechazó', timeout: 'no contestó a tiempo' };
-    const callText = (c?.calls || []).map((x) => `${x.host}: ${x.status ? `${x.status}` : ''}${x.status && OUTCOME[x.outcome] ? ' · ' : ''}${OUTCOME[x.outcome] || (x.status ? '' : x.outcome)}`).join(' · ');
+    const callCount = new Map();
+    for (const x of c?.calls || []) { const t = `${x.host}: ${x.status ? `${x.status}` : ''}${x.status && OUTCOME[x.outcome] ? ' · ' : ''}${OUTCOME[x.outcome] || (x.status ? '' : x.outcome)}`; callCount.set(t, (callCount.get(t) || 0) + 1); }
+    const callText = [...callCount].map(([t, n]) => n > 1 ? `${t} ×${n}` : t).join(' · ');
     let state, mark, sub = '', detail = [];
     if (consulted) {
       const ans = c?.answers || [];
       const fixture = /fixture/.test(c?.source || '');
       const noInfo = ans.length && !ans.some((a) => a.info);
-      state = !c?.consulted && (failed || realFailed) ? 'bad' : !c?.consulted ? 'pend' : fixture || c?.mixed ? 'warn' : noInfo ? 'warn' : 'done';
+      state = !c?.consulted && c?.reused?.length ? 'warn' : !c?.consulted && (failed || realFailed) ? 'bad' : !c?.consulted ? 'pend' : fixture || c?.mixed ? 'warn' : noInfo ? 'warn' : 'done';
       mark = state === 'done' ? '✓' : state === 'warn' ? '!' : state === 'bad' ? '✗' : '';
-      sub = !c?.consulted && failed ? 'falló a propósito (conmutador): no guardó respuesta'
+      const reusedAt = c?.reused?.[0]?.at ? new Date(String(c.reused[0].at).replace(/Z$|\s\+0000 UTC$/, '').replace(' ', 'T')).toLocaleString('es-CO', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+      sub = !c?.consulted && c?.reused?.length ? `no se consultó: usó lo guardado el ${reusedAt} (otra solicitud de esta cédula) · ${c.reused.map((a) => a.text).join(' · ')}`
+        : !c?.consulted && failed ? 'falló a propósito (conmutador): no guardó respuesta'
         : realFailed ? `real sin respuesta: ${callText || 'el proveedor no devolvió nada (sin llamada en Loki)'}`
         : !c?.consulted ? (k === 'mareigua' ? 'no se consultó: Ágil Data trajo la información' : k === 'experian' && exp?.verdict === 'NUNCA' ? 'no se consultó: la sucursal no lo compra' : 'no se consultó')
         : ans.map((a) => a.text).join(' · ');
