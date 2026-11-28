@@ -71,11 +71,12 @@ legacy. Tempo prueba la idea en local:
   El marcador, y «VS AYER» si el ritmo todavía no cargó.
   - **El récord del marcador es A ESTA HORA**: lo máximo que llevó cualquier día de toda la historia (desde agosto de
     2023, cualquier día de la semana) a esta misma hora; si hoy lo pasa, «RÉCORD!». En pantalla dice sólo «RÉCORD».
-    Va minuto a minuto, de la base (una consulta cada 6 horas), porque hay tandas de desembolsos. El sábado 28 a las
-    9:51: 96, del 9-feb-2026.
+    Va minuto a minuto, de la base (una consulta cada 6 horas, ~1,8 s), porque hay tandas de desembolsos. El sábado 28
+    a las 9:51: 96, del 9-feb-2026. Vale para el día de hoy: en un momento del pasado de la línea de tiempo no se muestra.
+    Debajo del panel, una línea da el detalle: lo normal a esta hora (con cuántos días) y el récord con su fecha.
 - **Lo que la pantalla no escribe lo explica «Cómo se lee la pantalla»**, debajo de cada panel: lo normal, la rayita y
   la punteada, RÉCORD, SAB PASADO, NUEVO, VS AYER, los colores, y canal, parrilla, boletín, hito e historia. Una
-  convención nueva se agrega ahí, no en el tablero.
+  convención nueva se agrega ahí, no en el tablero. Se abre y se cierra, y cada navegador recuerda cómo la dejó.
   - Sale del ritmo (`tempo/server/normal.go`): las ventas y las solicitudes de cada día de los últimos 95 días, de 15 en
     15 minutos, también por entidad y comercio, que se traen cada hora. Así existe también para un día viejo de la línea
     de tiempo y cuenta hasta el minuto exacto.
