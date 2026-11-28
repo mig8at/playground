@@ -29,6 +29,8 @@ type Promo struct {
 	Panel string    `json:"panel"` // el id del panel que se muestra
 	At    time.Time `json:"at"`
 	Text  string    `json:"text"`
+	Name  string    `json:"name,omitempty"`  // de quién habla (Volvió)
+	Count int       `json:"count,omitempty"` // su cifra (los días que llevaba sin vender)
 }
 
 func (m *Memory) promosAt(now time.Time) []Promo {
@@ -83,6 +85,31 @@ func (m *Memory) promosAt(now time.Time) []Promo {
 			}
 		}
 	}
+	// TERCERA TANDA (2026-11-28), simulada antes con los 28 días guardados (mediana por día):
+	//   - `heartbeat`: una ráfaga, 8 ventas en 10 minutos, con 30 min de descanso (3 al día; 5 en 5 min daba 5,5);
+	//   - `day-forecast`: hoy ya vendió lo de un día normal entero (0 a 1);
+	//   - `comeback`: vende alguien que no vendía hace 7 días o más y sí antes, dentro de lo que cubre el ritmo (1 entidad
+	//     y 1 comercio al día).
+	// Descartados: «pasa su día normal entero» por entidad o comercio (3 + 3 al día, pero repite a «dobla su normal») y
+	// las centenas del día (lo dice El marcador).
+	normDay := 0.0
+	for _, d := range ndays {
+		for _, x := range pace[d] {
+			normDay += float64(x) / float64(len(ndays))
+		}
+	}
+	normDayDone, lastBurst := false, time.Time{}
+	daysSince := func(by map[string]map[int64][]int, id int64) int { // hace cuántos días vendió por última vez (0: no se sabe)
+		if pd == nil {
+			return 0
+		}
+		for k := 1; k <= pd.Days; k++ {
+			if _, ok := by[today.AddDate(0, 0, -k).Format("2006-01-02")][id]; ok {
+				return k
+			}
+		}
+		return 0
+	}
 	maxAmount, leader, bestDayDone := 0.0, int64(0), false
 	byLender, byMerchant := map[int64]int{}, map[int64]int{}
 	movedL, movedM := map[int64]bool{}, map[int64]bool{}
@@ -93,7 +120,7 @@ func (m *Memory) promosAt(now time.Time) []Promo {
 		if s.amount > maxAmount {
 			maxAmount = s.amount
 			if i >= 5 {
-				out = append(out, Promo{"biggest-sale", s.at, fmt.Sprintf("La venta más grande del día: $%s M en %s", thousands(int(s.amount/1e6)), m.alliedName(s.merchant))})
+				out = append(out, Promo{Panel: "biggest-sale", At: s.at, Text: fmt.Sprintf("La venta más grande del día: $%s M en %s", thousands(int(s.amount/1e6)), m.alliedName(s.merchant))})
 			}
 		}
 		// la ciudad que va primera (la de la sucursal), desde la décima venta
@@ -101,40 +128,58 @@ func (m *Memory) promosAt(now time.Time) []Promo {
 			byCity[city]++
 			if cityLeader == "" || byCity[city] > byCity[cityLeader] {
 				if cityLeader != "" && city != cityLeader && i >= 9 {
-					out = append(out, Promo{"top-cities", s.at, fmt.Sprintf("%s pasa a ser la ciudad que más vende hoy, con %d", city, byCity[city])})
+					out = append(out, Promo{Panel: "top-cities", At: s.at, Text: fmt.Sprintf("%s pasa a ser la ciudad que más vende hoy, con %d", city, byCity[city])})
 				}
 				cityLeader = city
+			}
+		}
+		if i >= 7 && s.at.Sub(sales[i-7].at) <= 10*time.Minute && s.at.Sub(lastBurst) > 30*time.Minute {
+			lastBurst = s.at
+			out = append(out, Promo{Panel: "heartbeat", At: s.at, Text: "Una ráfaga: 8 ventas en 10 minutos"})
+		}
+		if !normDayDone && normDay >= 10 && float64(i+1) > normDay {
+			normDayDone = true
+			out = append(out, Promo{Panel: "day-forecast", At: s.at, Text: fmt.Sprintf("Hoy ya vendió lo de un día normal entero: %d ventas", i+1)})
+		}
+		if byLender[s.lender] == 0 {
+			if n := daysSince(pd.lendersOrNil(), s.lender); n >= 8 {
+				out = append(out, Promo{Panel: "comeback", At: s.at, Name: m.lenderName(s.lender), Count: n, Text: fmt.Sprintf("%s volvió a vender: no vendía hace %d días", m.lenderName(s.lender), n)})
+			}
+		}
+		if byMerchant[s.merchant] == 0 {
+			if n := daysSince(pd.merchantsOrNil(), s.merchant); n >= 8 {
+				out = append(out, Promo{Panel: "comeback", At: s.at, Name: m.alliedName(s.merchant), Count: n, Text: fmt.Sprintf("%s volvió a vender: no vendía hace %d días", m.alliedName(s.merchant), n)})
 			}
 		}
 		byLender[s.lender]++
 		byMerchant[s.merchant]++
 		if leader == 0 || byLender[s.lender] > byLender[leader] {
 			if leader != 0 && s.lender != leader && i >= 9 {
-				out = append(out, Promo{"race-today", s.at, fmt.Sprintf("%s pasa a ir primera, con %d ventas", m.lenderName(s.lender), byLender[s.lender])})
+				out = append(out, Promo{Panel: "race-today", At: s.at, Text: fmt.Sprintf("%s pasa a ir primera, con %d ventas", m.lenderName(s.lender), byLender[s.lender])})
 			}
 			leader = s.lender
 		}
 		if n := byLender[s.lender]; n >= 5 && !movedL[s.lender] {
 			if norm := normalAt(pd.lendersOrNil(), s.lender, s.at); norm >= 0 && float64(n) >= 2*norm {
 				movedL[s.lender] = true
-				out = append(out, Promo{"movers", s.at, fmt.Sprintf("%s lleva %d ventas: el doble de lo normal", m.lenderName(s.lender), n)})
+				out = append(out, Promo{Panel: "movers", At: s.at, Text: fmt.Sprintf("%s lleva %d ventas: el doble de lo normal", m.lenderName(s.lender), n)})
 			}
 		}
 		if n := byMerchant[s.merchant]; n >= 5 && !movedM[s.merchant] {
 			if norm := normalAt(pd.merchantsOrNil(), s.merchant, s.at); norm >= 0 && float64(n) >= 2*norm {
 				movedM[s.merchant] = true
-				out = append(out, Promo{"movers", s.at, fmt.Sprintf("%s lleva %d ventas: el doble de lo normal", m.alliedName(s.merchant), n)})
+				out = append(out, Promo{Panel: "movers", At: s.at, Text: fmt.Sprintf("%s lleva %d ventas: el doble de lo normal", m.alliedName(s.merchant), n)})
 			}
 		}
 		if !bestDayDone && monthDays >= 3 && i+1 > bestDay {
 			bestDayDone = true
-			out = append(out, Promo{"month-days", s.at, fmt.Sprintf("Hoy ya es el mejor día del mes: %d ventas", i+1)})
+			out = append(out, Promo{Panel: "month-days", At: s.at, Text: fmt.Sprintf("Hoy ya es el mejor día del mes: %d ventas", i+1)})
 		}
 	}
 	// las horas que ya cerraron
 	for h := 0; h < now.Hour(); h++ {
 		if bestHour > 0 && perHour[h] > bestHour {
-			out = append(out, Promo{"week-heat", today.Add(time.Duration(h+1) * time.Hour), fmt.Sprintf("De %d a %d fue la mejor hora de la semana: %d ventas", h, h+1, perHour[h])})
+			out = append(out, Promo{Panel: "week-heat", At: today.Add(time.Duration(h+1) * time.Hour), Text: fmt.Sprintf("De %d a %d fue la mejor hora de la semana: %d ventas", h, h+1, perHour[h])})
 		}
 	}
 	// SEGUNDA TANDA (2026-11-28), con lo que traen otras fuentes y sólo para el día de hoy:
@@ -142,13 +187,13 @@ func (m *Memory) promosAt(now time.Time) []Promo {
 	if pt := m.board.PreapprovedTimes; pt != nil && pt.Day == today.Format("2006-01-02") {
 		for k := 100; k <= len(pt.Times); k += 100 {
 			if at := time.UnixMilli(pt.Times[k-1]).In(m.zone); !at.After(now) {
-				out = append(out, Promo{"preapproved", at, fmt.Sprintf("CreditopX ya preaprobó a %d personas hoy", k)})
+				out = append(out, Promo{Panel: "preapproved", At: at, Text: fmt.Sprintf("CreditopX ya preaprobó a %d personas hoy", k)})
 			}
 		}
 	}
 	// un crédito CreditopX llegó a paz y salvo: el último que vio la fuente de cartera (cada 10 min)
 	if pf := m.board.Portfolio; pf != nil && !pf.PaidOff.Last.IsZero() && !pf.PaidOff.Last.Before(today) && !pf.PaidOff.Last.After(now) {
-		out = append(out, Promo{"paid-off", pf.PaidOff.Last, fmt.Sprintf("Un crédito llegó a paz y salvo: van %d en el mes", pf.PaidOff.Month)})
+		out = append(out, Promo{Panel: "paid-off", At: pf.PaidOff.Last, Text: fmt.Sprintf("Un crédito llegó a paz y salvo: van %d en el mes", pf.PaidOff.Month)})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].At.Before(out[j].At) })
 	return out

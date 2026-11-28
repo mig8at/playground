@@ -264,6 +264,14 @@ clasificalos». La pantalla funciona como un canal de tele: un programa corre y,
       pasa algo» (las ocho por suceso, cada fila con su suceso escrito debajo) y «Por reloj» (las ocho) · **Última hora**
       (topes, récords, niveles) · Para mirar aparte · Pendientes. Los grupos de propagandas de `GENRES` (`ads-event`,
       `ads-clock`) repiten las listas `AD_EVENTS` y `AD_CLOCK`: al mover una, se mueve en los dos lugares.
+    - **Tercera tanda** (ese día: «sigue mirando qué agregar y qué descartar, y qué métricas pueden activar la
+      secuencia»), simulada antes sobre los 28 días guardados: **Volvió** (`comeback`, panel nuevo: vende una entidad o
+      un comercio que no vendía hace 7 días o más; 1 + 1 al día; el 25-nov, cinco, de 14 a 26 días), **una ráfaga** (8
+      ventas en 10 minutos, con 30 min de descanso: 3 al día, 6 el sábado 28; muestra El latido) y **hoy ya vendió lo de
+      un día normal entero** (0 a 1; el 28 fue a las 16:31 con 217; muestra El pronóstico). Descartados: «pasa su día
+      normal entero» por entidad o comercio (3 + 3 al día, repite a «dobla su normal»), la ráfaga de 5 en 5 minutos
+      (5,5 al día, demasiado) y las centenas de ventas del día (ya lo dice El marcador). `Promo` lleva ahora `name` y
+      `count`. Por suceso quedan once.
     - **Pendiente:** editar listas y tiempos desde el sidebar, y verlo correr un rato en pantalla.
   - **Por ahora, sólo dos programas y los hitos** (Miguel, ese día: «el televisor por ahora sólo va a tener 2 canales, el
     marcador y el estanque; saca el resto, deja sólo los hitos; vamos paso a paso, que ya no sé cómo estamos armando

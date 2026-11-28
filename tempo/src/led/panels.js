@@ -50,7 +50,7 @@ export const GENRES = [
   // realmente encaja como canal, como propaganda o como momento, y lo vamos afinando»). Las dos listas son las mismas de
   // AD_EVENTS y AD_CLOCK (más abajo): al mover una de lista, se mueve en los dos lugares.
   { id: 'ads-event', kind: 'ad', title: 'Cuando pasa algo', desc: 'Salen en el cambio de canal siguiente a su suceso: una venta más grande, un cambio de líder, alguien que dobla su normal…',
-    ids: ['biggest-sale', 'race-today', 'movers', 'week-heat', 'month-days', 'top-cities', 'preapproved', 'paid-off'] },
+    ids: ['biggest-sale', 'race-today', 'movers', 'week-heat', 'month-days', 'top-cities', 'preapproved', 'paid-off', 'comeback'] },
   { id: 'ads-clock', kind: 'ad', title: 'Por reloj', desc: 'No tienen un suceso: sale una cada 6 cambios de canal, turnándose.',
     ids: ['stories', 'ranking', 'cascade', 'top-merchants', 'collections-month', 'race', 'growth', 'sky',
       'disbursed', 'goal', 'projection', 'revenue', 'revenue-parts', 'app-downloads', 'projects', 'welcome', 'birthday', 'anniversary'] },
@@ -871,6 +871,16 @@ export const PANELS = [
         if (i >= n - 6) col = mix(col, WHITE, (Math.sin(t * 3 + i) + 1) / 2.5)   // las últimas que entraron, latiendo
         rect(b, x0, y0, dot, dot, col)
       }
+    },
+  },
+  {
+    id: 'comeback', label: 'Volvió', tier: 1,
+    desc: 'Una entidad o un comercio que vuelve a vender después de 7 días o más sin ventas: su nombre en grande, hace cuántos días no vendía y a qué hora volvió. Suelto, muestra el último de hoy. En la TV sale como propaganda cuando pasa.',
+    read: [['El nombre', 'Quién volvió a vender hoy.'], ['Abajo', 'Hace cuántos días no vendía.']],
+    draw(b, t, data) {
+      const e = [...(data?.promos || [])].reverse().find((x) => x.panel === 'comeback')
+      if (!e) { strip(b, 'VOLVIO', null); const s = 'HOY TODAVIA NO VOLVIO NADIE'; text(b, s, cx(b, s, 1), 32, 1, C.gray); return }
+      milestoneCard(b, t, { accent: C.teal, icon: 'hand', kicker: `VOLVIO A VENDER · HOY A LAS ${hhmm(at(e))}`, name: fitName(b, e.name).name, foot: `NO VENDIA HACE ${e.count} DIAS` })
     },
   },
   {
@@ -2377,7 +2387,8 @@ const ZAP_MS = 700, TV_FADE_MS = 1200
 const AD_MS = 12e3, AD_EVERY = 6, AD_REST = 20 * 60e3, AD_STALE = 15 * 60e3
 export const AD_CLOCK = ['stories', 'ranking', 'cascade', 'top-merchants', 'collections-month', 'race', 'growth', 'sky']
 export const AD_EVENTS = [['biggest-sale', 'entra una venta más grande que todas las de hoy'], ['race-today', 'cambia la entidad que va primera'], ['movers', 'alguien dobla su normal con 5 ventas o más'], ['week-heat', 'cierra la mejor hora de la semana'], ['month-days', 'hoy pasa a ser el mejor día del mes'],
-  ['top-cities', 'cambia la ciudad que va primera'], ['preapproved', 'CreditopX llega a otras 100 personas preaprobadas'], ['paid-off', 'un crédito llega a paz y salvo']]
+  ['top-cities', 'cambia la ciudad que va primera'], ['preapproved', 'CreditopX llega a otras 100 personas preaprobadas'], ['paid-off', 'un crédito llega a paz y salvo'],
+  ['comeback', 'vende alguien que no vendía hace 7 días o más'], ['heartbeat', 'una ráfaga: 8 ventas en 10 minutos'], ['day-forecast', 'hoy ya vendió lo de un día normal entero']]
 function channelZap(b, f, n, label) {
   const seed = Math.floor(f * 14)
   for (let y = 0; y < b.h; y++) {
