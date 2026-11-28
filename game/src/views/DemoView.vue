@@ -469,12 +469,14 @@ function cajasDe(m){if(m.tipo==='depto'){const D=m.D,qs=cuartosDe(D),y=pisoDepto
 // apartamento, que se mira desde adentro, sigue con sus cajas)
 // (¿lo mismo? el mismo edificio, casa, apartamento o vehículo —tu carro, por su id: su caja se arma de nuevo en cada mirada—)
 const mismaMira=(a,b)=>!!a&&!!b&&a.tipo===b.tipo&&a.lote===b.lote&&a.casa===b.casa&&(a.mio||b.mio?a.mio?.id===b.mio?.id:a.v===b.v)&&(a.tipo!=='depto'||mismoDepto(a.D,b.D));
-const matSilueta=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false});
+// (el velo —2026-11-27, Miguel: «que a las paredes les aplique un color verde semitransparente, para ver que se está seleccionando»—: la copia
+// se dibuja verde y translúcida, un poco hacia la cámara —polygonOffset— para ganarle al original; lo que tapa un árbol la tapa a ella)
+const matSilueta=new THREE.MeshBasicMaterial({color:MIRA.verde,transparent:true,opacity:.16,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-8});
 function soltarSilueta(){if(!siluetaMira)return;const S=siluetaMira;siluetaMira=null;scene.remove(S.cont.group);S.cont.dispose?.();if(contornoPass){contornoPass.selectedObjects=[];contornoPass.enabled=false;}}
 function ponerSilueta(m){soltarSilueta();let cont=null;try{if(m.tipo==='vehiculo')cont=autoAislado(m,{grilla:false});else if(m.tipo==='edificio')cont=mundoDeLote(m.lote);else if(m.tipo==='casa')cont=createHouses([itemDeCasa(plan.isla.casas[m.casa])],{kit:kitCasas()});}catch(e){console.warn('la silueta',e);}
  if(!cont||!contornoPass)return false;const mats=new Map();cont.group.traverse(o=>{if(o.isMesh||o.isInstancedMesh||o.isBatchedMesh){mats.set(o,o.material);o.material=matSilueta;o.castShadow=o.receiveShadow=false;}else if(o.isLine||o.isPoints||o.isSprite)o.visible=false;});
  const d0=cont.dispose;cont.dispose=()=>{for(const [o,mt] of mats)o.material=mt;d0?.();};/* (cada uno suelta lo suyo con sus materiales de vuelta) */
- scene.add(cont.group);siluetaMira={cont,m};contornoPass.visibleEdgeColor.set(m.puede?MIRA.verde:MIRA.gris);contornoPass.hiddenEdgeColor.copy(contornoPass.visibleEdgeColor);contornoPass.selectedObjects=[cont.group];contornoPass.enabled=true;return true;}
+ scene.add(cont.group);siluetaMira={cont,m};contornoPass.visibleEdgeColor.set(m.puede?MIRA.verde:MIRA.gris);matSilueta.color.set(m.puede?MIRA.verde:MIRA.gris);contornoPass.selectedObjects=[cont.group];contornoPass.enabled=true;return true;}
 function moverSilueta(){const S=siluetaMira;if(!S||S.m.tipo!=='vehiculo'||S.m.mio)return;const v=S.m.v,c=S.cont.group.children[0];if(c){c.position.set(v.x,v.y||0,v.z);c.rotation.set(v.pitch||0,v.yaw,0,'YXZ');}}
 function ponerContorno(m){if(contornoMira){scene.remove(contornoMira);contornoMira.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});contornoMira=null;}if(siluetaMira&&!mismaMira(siluetaMira.m,m))soltarSilueta();if(!m)return;
  if(m.tipo!=='depto'&&(siluetaMira||ponerSilueta(m))){contornoMira=new THREE.Group();contornoMira.userData.m=m;return;}/* (con silueta, sin cajas) */
@@ -1247,10 +1249,14 @@ onMounted(async()=>{
  // Contornos grises en aristas y siluetas (antes del brillo nocturno).
  composer.addPass(new RenderPass(scene,camera));composer.addPass(edgePass=new EdgePass(scene,camera));
  bloom=new UnrealBloomPass(new THREE.Vector2(1,1),.55,.45,.92);composer.addPass(bloom);
- // (el contorno de lo mirado con Mayús, por su silueta —2026-11-27—: una copia invisible del objeto, seleccionada; sólo el borde de afuera, sin
- // las aristas de atrás. Visible y tapado, del mismo color: la copia coincide con el original y la prueba de profundidad del pase daba los
- // bordes por tapados —detrás de un árbol, el borde también se ve—)
- contornoPass=new OutlinePass(new THREE.Vector2(256,256),scene,camera);Object.assign(contornoPass,{edgeStrength:5,edgeThickness:2,edgeGlow:0,pulsePeriod:0});contornoPass.visibleEdgeColor.set(MIRA.verde);contornoPass.hiddenEdgeColor.set(MIRA.verde);contornoPass.enabled=false;
+ // (el contorno de lo mirado con Mayús, por su silueta —2026-11-27—: una copia del objeto, seleccionada; sólo el borde de afuera que se ve, sin
+ // las aristas de atrás)
+ contornoPass=new OutlinePass(new THREE.Vector2(256,256),scene,camera);Object.assign(contornoPass,{edgeStrength:5,edgeThickness:2,edgeGlow:0,pulsePeriod:0});contornoPass.visibleEdgeColor.set(MIRA.verde);contornoPass.hiddenEdgeColor.set(0,0,0);contornoPass.enabled=false;
+ // (lo tapado no se dibuja —2026-11-27, Miguel: «que el borde no se vea detrás de los árboles»—: la profundidad del pase, en 8 bits por canal
+ // —el empaquetado RGBA de three la espera así; en media precisión erraba 1 a 2 m a 20 m— y leída sin filtrar —con el filtro lineal, en la
+ // silueta mezclaba la del edificio con la del cielo y el borde salía «tapado»—; y un margen chico, porque la copia coincide con el original)
+ {const M=contornoPass.prepareMaskMaterial;M.fragmentShader=M.fragmentShader.replace('(-vPosition.z > viewZ)','(-vPosition.z > viewZ + 0.1 + viewZ*0.002)');M.needsUpdate=true;
+  const D=contornoPass.renderTargetDepthBuffer;contornoPass.renderTargetDepthBuffer=new THREE.WebGLRenderTarget(D.width,D.height,{type:THREE.UnsignedByteType,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter});contornoPass.renderTargetDepthBuffer.texture.name='OutlinePass.depth';D.dispose();}
 
  composer.addPass(contornoPass);composer.addPass(new OutputPass());
  for(const rt of [composer.renderTarget1,composer.renderTarget2])rt.samples=CALIDADES[grafico.calidad].msaa;sun.castShadow=CALIDADES[grafico.calidad].sombras>0;if(CALIDADES[grafico.calidad].sombras)sun.shadow.mapSize.set(CALIDADES[grafico.calidad].sombras,CALIDADES[grafico.calidad].sombras);
