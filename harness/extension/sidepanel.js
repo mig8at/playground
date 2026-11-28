@@ -1046,7 +1046,7 @@ const probetaApi = (path, body) => fetch(`${API}/probeta/${path}`, body
   ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {}).then((r) => r.json());
 function probetaSnapshot() {
   return {
-    target, tab: tabId, url: entryBase, ureq: lastUreq,
+    version: chrome.runtime.getManifest().version, target, tab: tabId, url: entryBase, ureq: lastUreq,
     person: Object.fromEntries(PERSON.map((k) => [k, $(k).value.trim()])),
     profile: Object.fromEntries(PROFILE.map((k) => [k, $(k).value.trim()])),
     preset: document.querySelector('#presets .on')?.dataset.p || '', experian,
@@ -1056,7 +1056,13 @@ function probetaSnapshot() {
 }
 async function applyConsoleConfig(c) {
   const done = [];
+  if (c.action === 'next') {
+    if (!entryBase) return { ok: false, detail: 'la pestaña no está en el wizard de una sucursal', done };
+    const r = await advanceWizard(c.until || 'lenders');
+    return { ok: r.ok, detail: r.ok ? `llegó a ${r.reached}` : r.detail, done: [...r.log, `en ${r.path}`] };
+  }
   if (c.profile && PRESETS[c.profile]) { applyPreset(c.profile); done.push(`perfil ${c.profile}`); }
+  if (c.amount != null && c.amount !== '') { $('amount').value = digits(c.amount); done.push(`monto ${digits(c.amount)}`); }
   for (const k of PROFILE) if (c[k] != null && c[k] !== '') { $(k).value = String(c[k]); done.push(`${k} ${c[k]}`); }
   if (c.experian === 'empty' || c.experian === 'ok') experian = c.experian;
   save();
@@ -1098,6 +1104,45 @@ async function applyConsoleConfig(c) {
   renderCascade();
   return { ok: true, detail: $('log').textContent, done };
 }
+// AVANZAR (`bin/probeta next`): pantalla por pantalla en la pestaña del wizard, rellenando y tocando continuar desde la
+// página misma (el content script), hasta la pantalla pedida (`until`: lenders, employment-info…) o hasta que no avance.
+// La pantalla es la ruta MÁS la búsqueda: del monto al celular el wizard sólo cambia `?step=phoneNumber`.
+const screenPath = async () => { try { const u = new URL((await chrome.tabs.get(tabId)).url); return u.pathname + u.search; } catch { return ''; } };
+async function advanceWizard(until = 'lenders', maxSteps = 12) {
+  const log = [];
+  let waits = 0;
+  for (let i = 0; i < maxSteps; i++) {
+    const path = await screenPath();
+    if (new RegExp(`/${until}(/|$|\\?)`).test(path)) return { ok: true, log, path, reached: until };
+    // La identidad que pide el admin (canal de asesor): el mismo botón «Aprobar identidad» del panel.
+    if (step?.kind === 'identity' && !$('step').hidden) { await $('stepBtn').onclick(); log.push('identidad aprobada'); await new Promise((r) => setTimeout(r, 2000)); continue; }
+    if (/\/(otp|otp-validation)(\/|$|\?)/.test(path)) await readOtp();
+    const data = Object.fromEntries(PERSON.map((k) => [k, $(k).value.trim()]));
+    data.amount = digits(data.amount); data.phone = digits(data.phone); data.doc = digits(data.doc);
+    data.firstName = data.firstName.toUpperCase(); data.lastName = data.lastName.toUpperCase();
+    data.otp = digits($('otp').textContent); data.occupation = $('occupation').value; data.income = digits($('income').value);
+    let r;
+    const before = await (async () => { try { return (await chrome.tabs.sendMessage(tabId, { type: 'page' }))?.sig || ''; } catch { return ''; } })();
+    try { r = await chrome.tabs.sendMessage(tabId, { type: 'advance', data }); if (r) r.sig = before; }
+    catch { return { ok: false, log, path, detail: 'la página no contesta: recargala' }; }
+    log.push(`${path.split('?')[0].split('/').pop()}${/step=/.test(path) ? ` (${new URLSearchParams(path.split('?')[1]).get('step')})` : ''}: ${[...(r?.done || []), r?.clicked ? `«${r.clicked}»` : ''].filter(Boolean).join(', ')}${r?.warnings?.length ? ` ⚠ ${r.warnings.join(' · ')}` : ''}`);
+    // Una pantalla que todavía carga («Estamos cargando…») no tiene botón: se espera y se vuelve a mirar, hasta 5 veces.
+    if (!r?.clicked && (r?.warnings || []).some((w) => /no hay botón/.test(w)) && (waits = (waits || 0) + 1) <= 5) { log.pop(); i--; await new Promise((res) => setTimeout(res, 3000)); continue; }
+    if (!r?.clicked) return { ok: false, log, path, detail: r?.warnings?.join(' · ') || 'no avanzó' };
+    waits = 0;
+    // Que cambie la ruta (el envío de datos personales consulta las centrales: puede tardar).
+    const sigOf = async () => { try { return (await chrome.tabs.sendMessage(tabId, { type: 'page' }))?.sig || ''; } catch { return ''; } };
+    let moved = false;
+    for (let t = 0; t < 60 && !moved; t++) {
+      await new Promise((res) => setTimeout(res, 500));
+      const now = await screenPath();
+      moved = now !== path || (!!r.sig && (await sigOf()) !== r.sig);
+    }
+    if (!moved) return { ok: false, log, path, detail: `después de «${r.clicked}» la pantalla no cambió en 30 s` };
+  }
+  return { ok: false, log, path: await screenPath(), detail: `${maxSteps} pantallas sin llegar a ${until}` };
+}
+
 async function pollConsole() {
   try {
     const r = await probetaApi('config');

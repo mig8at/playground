@@ -15,9 +15,12 @@ const HELP = `bin/probeta — configurar Probeta desde la consola (tiene que est
       --profile <id>                   ${PROFILES.join(' · ')}  (el perfil de «Centrales»)
       --occupation <Empleado|Independiente|Pensionado|Sin empleo>  --income <pesos>  --months <n>
       --score <n>  --negatives <n>  --consulted <n>
+      --amount <pesos>                 el monto de la solicitud
       --quanto <pesos>                 el ingreso que estima Experian (Acierta+Quanto); 0 = no estima
       --agildata|--mareigua <mock|empty|fail|real>  --tusdatos|--experian <mock|fail|real>   cada central, como sus bolitas
       --new                            y «Nueva solicitud»: persona nueva, dictado y la pestaña al inicio del flujo
+  bin/probeta next [--until <pantalla>] avanza el wizard en la pestaña: rellena y toca continuar, pantalla por pantalla,
+                                       desde la página misma, hasta el listado (o lenders, employment-info, …)
   bin/probeta scenarios                los escenarios, con lo que deja en cada central
 
   Ej.: bin/probeta set --profile approves --agildata fail --mareigua fail --quanto 3000000 --new`;
@@ -36,7 +39,7 @@ function showState(s: any) {
     if (!s) { console.log('Probeta no reportó nada: abrila en Chrome (el panel lateral, en la pestaña del wizard).'); return; }
     const age = s.at ? Math.round((Date.now() - Date.parse(s.at)) / 1000) : 0;
     const money = (v: unknown) => Number(v || 0).toLocaleString('es-CO');
-    console.log(`Probeta · ${s.target ?? 'sin wizard en la pestaña'} · hace ${age} s${age > 10 ? ' ⚠ no reporta: ¿está abierta?' : ''}`);
+    console.log(`Probeta ${s.version ?? '(anterior a 0.4.0)'} · ${s.target ?? 'sin wizard en la pestaña'} · hace ${age} s${age > 10 ? ' ⚠ no reporta: ¿está abierta?' : ''}`);
     console.log(`  persona    ${s.person?.doc || '—'} · ${s.person?.firstName || ''} ${s.person?.lastName || ''} · cel ${s.person?.phone || '—'}${s.client ? ` · ⚠ ${s.client}` : ''}`);
     console.log(`  perfil     ${s.preset || 'a mano'} · ${s.profile?.occupation} · $ ${money(s.profile?.income)} · ${s.profile?.months} meses · score ${s.profile?.score} · Quanto ${s.profile?.quanto === '' || s.profile?.quanto == null ? 'igual al ingreso' : `$ ${money(s.profile.quanto)}`}`);
     console.log(`  cascada    ${s.scenario ? `escenario ${s.scenario}` : 'sin escenario'} · ${Object.entries(s.modes || {}).map(([k, v]) => `${k} ${v}`).join(' · ')}`);
@@ -51,8 +54,14 @@ try {
     if (!cmd || cmd === 'help' || cmd === '--help') { console.log(HELP); process.exit(cmd ? 0 : 2); }
     if (cmd === 'scenarios') { for (const id of SCENARIOS) console.log(`  ${id.padEnd(13)} ${SCENARIO_TEXT[id]}`); process.exit(0); }
     if (cmd === 'state') { showState((await get('state')).state); process.exit(0); }
-    if (cmd === 'set') {
-        const c: Record<string, unknown> = {};
+    if (cmd === 'set' || cmd === 'next') {
+        const c: Record<string, unknown> = cmd === 'next' ? { action: 'next' } : {};
+        if (cmd === 'next') {
+            const i = args.indexOf('--until');
+            c.until = i > 0 ? args[i + 1] : 'lenders';
+            if (!/^[a-z-]+$/.test(String(c.until))) { console.error('--until: el último tramo de la ruta, p. ej. lenders o employment-info'); process.exit(2); }
+            args.splice(1);
+        }
         for (let i = 1; i < args.length; i++) {
             const k = args[i].replace(/^--/, '');
             if (k === 'new') { c.newRequest = true; continue; }
@@ -65,18 +74,19 @@ try {
                 if (!ok.includes(v)) { console.error(`--${k}: ${ok.join(', ')}`); process.exit(2); }
                 c.modes = { ...(c.modes as object || {}), [k]: v }; continue;
             }
-            if (!['scenario', 'profile', 'occupation', 'income', 'months', 'score', 'negatives', 'consulted', 'quanto'].includes(k)) { console.error(`opción desconocida: --${k}`); process.exit(2); }
+            if (!['scenario', 'profile', 'occupation', 'income', 'months', 'score', 'negatives', 'consulted', 'quanto', 'amount'].includes(k)) { console.error(`opción desconocida: --${k}`); process.exit(2); }
             c[k] = v;
         }
-        if (!Object.keys(c).length) { console.error('nada que configurar: bin/probeta set --scenario … --profile … [--new]'); process.exit(2); }
+        if (cmd === 'set' && !Object.keys(c).length) { console.error('nada que configurar: bin/probeta set --scenario … --profile … [--new]'); process.exit(2); }
         const { id } = await post('config', c);
         // «Nueva solicitud» en qa tarda: el dictado al lambda lee varias veces hasta que lo toma.
-        const until = Date.now() + (c.newRequest ? 90_000 : 30_000);
+        const until = Date.now() + (c.action === 'next' ? 240_000 : c.newRequest ? 90_000 : 30_000);
         while (Date.now() < until) {
             await new Promise((r) => setTimeout(r, 1000));
             const r = await get('config');
             if (r.ack?.id === id) {
-                console.log(`${r.ack.ok ? '✓' : '✗'} ${(r.ack.done || []).join(' · ') || 'nada'}${r.ack.ok ? '' : ` · ${r.ack.detail}`}`);
+                if (c.action === 'next') { for (const l of r.ack.done || []) console.log(`  ${l}`); console.log(`${r.ack.ok ? '✓' : '✗'} ${r.ack.detail}`); }
+                else console.log(`${r.ack.ok ? '✓' : '✗'} ${(r.ack.done || []).join(' · ') || 'nada'}${r.ack.ok ? '' : ` · ${r.ack.detail}`}`);
                 showState(r.ack.state);
                 process.exit(r.ack.ok ? 0 : 1);
             }

@@ -144,6 +144,16 @@ Chrome de Miguel: `set --scenario noAgil --profile approves --new` → 505368, c
 de Mareigua (2.500.000, cuenta de Banco Finandina, credencial 14) y Finandina aprobada en el listado (Riesgo Y ·
 Empleado, cupo 7.500.000).
 
+**Avanzar el wizard desde la consola** (2026-11-28, `bin/probeta next [--until <pantalla>]`, extensión 0.4.0): Probeta
+recorre la pestaña del wizard pantalla por pantalla desde la página misma (el content script): rellena lo de la persona
+(monto, celular, el OTP leído del servicio, datos personales, expedición), confirma la titularidad, en información
+laboral pone la situación y el ingreso del perfil, y toca continuar cuando se habilita. Para hasta la pantalla pedida
+(por defecto `lenders`). Un cambio de pantalla se nota por la URL entera (el monto y el celular comparten ruta) o por
+la firma del contenido (datos personales tiene dos fases en la misma ruta), y una pantalla que todavía carga se espera.
+Medido el 2026-11-28 en qa, en el Chrome de Miguel: `set … --new` + `next` → 505379 en el listado de Finandina en 38 s
+(con Jarvis, pantalla por pantalla, eran 4 a 5 minutos). Más allá del listado (elegir la entidad, formulario 25, firma)
+no avanza: para llegar a 11, el caminador del harness. `bin/probeta state` dice la versión de la extensión.
+
 ⚠ Sólo qa y local aceptan dictado (F-149): en dev y staging el panel lo avisa y las centrales contestan lo de por
 defecto. Nunca prod. `sidepanel.html#tab=<id>` ata el panel a una pestaña (para abrirlo como página o probarlo).
 

@@ -124,8 +124,48 @@
   };
   const docTyped = () => find('docnum-input', FIELDS[2][2])?.value?.replace(/\D/g, '') || '';
 
+  /* AVANZAR UNA PANTALLA (`bin/probeta next`): rellena lo de la persona, resuelve lo propio de la pantalla —confirmar la
+   * titularidad en datos personales, la situación laboral y el ingreso en información laboral— y toca el botón de
+   * continuar cuando se habilita. No adivina pantallas que no conoce: si no hay un botón de continuar, lo dice. */
+  const setSelect = (el, value) => {
+    const opt = [...el.options].find((o) => norm(o.value) === norm(value) || norm(o.textContent) === norm(value));
+    if (!opt) return false;
+    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(el, opt.value);
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  };
+  const CONTINUE = /^(iniciar solicitud|continuar|confirmar|siguiente)$/i;
+  const continueButton = () => [...document.querySelectorAll('button')].filter(visible)
+    .find((b) => /-submit$/.test(b.dataset.testid || '') || CONTINUE.test((b.textContent || '').trim()));
+  // La firma de la pantalla: ruta, el primer título y los campos a la vista. Cambia también cuando la ruta no (datos
+  // personales pasa de los datos a la fecha de expedición sin cambiar de ruta).
+  const screenSig = () => [location.pathname + location.search, document.querySelector('h1,h2')?.textContent?.trim() || '',
+    [...document.querySelectorAll('input:not([type=hidden]),select,[role=combobox]')].filter(visible).length,
+    !!document.querySelector('#confirmIdentity')].join('|');
+  const advance = async (data) => {
+    const warnings = [], done = fill(data);
+    if (await fillIssueDate(String(data.issueDate || ''), warnings)) done.push('expedición');
+    const confirm = document.querySelector('#confirmIdentity');
+    if (confirm && visible(confirm) && confirm.getAttribute('aria-checked') !== 'true' && !confirm.checked) { confirm.click(); done.push('titularidad'); await wait(200); }
+    if (/\/employment-info/.test(location.pathname)) {
+      const sel = [...document.querySelectorAll('select')].find((x) => [...x.options].some((o) => /empleado/i.test(o.textContent)));
+      if (sel && data.occupation && setSelect(sel, data.occupation === 'Sin empleo' ? 'Desempleado' : data.occupation)) done.push(`situación ${data.occupation}`);
+      else warnings.push('no encontré la situación laboral');
+      await wait(300);
+      const inc = find('', /ingreso/i);
+      if (inc && data.income != null) { setValue(inc, String(data.income)); done.push(`ingreso ${data.income}`); }
+    }
+    let btn = null;
+    for (let i = 0; i < 30; i++) { btn = continueButton(); if (btn && !btn.disabled && btn.getAttribute('aria-disabled') !== 'true') break; await wait(200); }
+    if (!btn) return { done, warnings: [...warnings, 'no hay botón de continuar en esta pantalla'], clicked: false, path: location.pathname };
+    if (btn.disabled) return { done, warnings: [...warnings, `«${btn.textContent.trim()}» sigue deshabilitado`], clicked: false, path: location.pathname };
+    btn.click();
+    return { done, warnings, clicked: (btn.textContent || '').trim(), path: location.pathname };
+  };
+
   chrome.runtime.onMessage.addListener((msg, _s, reply) => {
-    if (msg?.type === 'page') { reply({ url: location.href, doc: docTyped() }); return false; }
+    if (msg?.type === 'page') { reply({ url: location.href, doc: docTyped(), sig: screenSig() }); return false; }
+    if (msg?.type === 'advance') { advance(msg.data || {}).then(reply).catch((e) => reply({ done: [], warnings: [e.message], clicked: false, path: location.pathname })); return true; }
     if (msg?.type === 'fill') {
       const data = msg.data || {};
       const filled = fill(data), warnings = [];
