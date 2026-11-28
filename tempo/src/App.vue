@@ -9,7 +9,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch 
 import Pond from './Pond.vue'
 import PaperView from './PaperView.vue'
 import LedBoard from './LedBoard.vue'
-import { PANELS, SPANS, buildMix, isMoment, MOMENT_GROUPS, momentPreview, RETIRED_MOMENTS, PRIORITY_LABEL, MOMENT_SECONDS, momentPriority, momentSeconds } from './led/panels.js'
+import { PANELS, SPANS, buildMix, isMoment, MOMENT_GROUPS, momentPreview, RETIRED_MOMENTS, ROTATE_IDLE, ROTATE_MIN, PRIORITY_LABEL, MOMENT_SECONDS, momentPriority, momentSeconds } from './led/panels.js'
 import { vResize, readSize, saveSize, fitRegions, cssSize, bindThemeToggle, confirmDialog, toast } from './workbench.js'
 
 const data = ref(null)
@@ -39,7 +39,7 @@ function addScheduled(id) { if (id && !sharedScheduled.value.some((s) => s.panel
 function editScheduled(i, change) { setScheduled(sharedScheduled.value.map((s, j) => (j === i ? { ...s, ...change } : s))) }
 function removeScheduled(i) { setScheduled(sharedScheduled.value.filter((_, j) => j !== i)) }
 const mixPanels = computed(() => PANELS.filter((p) => p.draw && !p.external && !isMoment(p))
-  .map((p) => buildMix({ id: `mix-${p.id}`, label: p.label, base: p.id, moments: sharedMoments.value, scheduled: sharedScheduled.value, priority: sharedMix.value?.priority, seconds: sharedMix.value?.seconds })))
+  .map((p) => buildMix({ id: `mix-${p.id}`, label: p.label, base: p.id, moments: sharedMoments.value, scheduled: sharedScheduled.value, priority: sharedMix.value?.priority, seconds: sharedMix.value?.seconds, rotation: sharedRotation.value, rotateIdleSec: sharedMix.value?.rotateIdleSec, rotateMinSec: sharedMix.value?.rotateMinSec })))
 const mixOf = (id) => `mix-${id}`
 async function loadMixes() { try { mixes.value = await api('/api/mixes') } catch { /* sin mezclas, los paneles sirven igual */ } }
 async function saveMixes(list) {
@@ -62,6 +62,11 @@ const ready = (p) => p?.draw && !p.external // lo que no sale de la base va a «
 // los fondos que se pueden elegir para una mezcla, y los momentos que se le pueden sumar
 const momentOptions = computed(() => PANELS.filter((p) => ready(p) && isMoment(p) && !RETIRED_MOMENTS.has(p.id)))
 // lo que se puede programar: los paneles que no son momentos (un programado es un panel entero que entra un rato)
+// LOS FONDOS QUE ROTAN (Miguel, 2026-11-28: «como cambiar de canal cuando el fondo lleva un rato sin cambiar»): una lista
+// para todas las mezclas; el fondo de cada mezcla es su canal principal.
+const sharedRotation = computed(() => sharedMix.value?.rotation || [])
+function setRotation(list) { if (sharedMix.value) editMix(sharedMix.value.id, { rotation: list }) }
+const rotationOptions = computed(() => PANELS.filter((p) => ready(p) && !isMoment(p) && !sharedRotation.value.includes(p.id)))
 const scheduleOptions = computed(() => PANELS.filter((p) => ready(p) && !isMoment(p) && !sharedScheduled.value.some((s) => s.panel === p.id)))
 // el sidebar derecho: los momentos agrupados por de quién hablan, cada uno con su vista previa
 const momentGroups = computed(() => {
@@ -877,6 +882,30 @@ onBeforeUnmount(() => {
               <select class="input input-sm" value="" aria-label="Programar otro panel" @change="addScheduled($event.target.value); $event.target.value = ''">
                 <option value="" disabled>Programar otro panel…</option>
                 <option v-for="p in scheduleOptions" :key="p.id" :value="p.id">{{ p.label }}</option>
+              </select>
+            </fieldset>
+            <!-- los fondos que rotan: como canales de TV, cuando el principal lleva un rato sin novedades -->
+            <fieldset class="mix-moments">
+              <legend title="Cuando el fondo de la mezcla lleva un rato sin que llegue nada nuevo, cambia de canal a uno de éstos, como un televisor; si llega algo, vuelve al principal.">Canales (fondos que rotan)</legend>
+              <div class="mix-moment rot-row">
+                <span>Cambia tras</span>
+                <select class="input input-sm" :value="sharedMix.rotateIdleSec || 10" aria-label="Sin novedades durante" @change="editMix(sharedMix.id, { rotateIdleSec: Number($event.target.value) })">
+                  <option v-for="n in ROTATE_IDLE" :key="n" :value="n">{{ n }} s quieto</option>
+                </select>
+                <select class="input input-sm" :value="sharedMix.rotateMinSec || 25" aria-label="Mínimo en cada canal" @change="editMix(sharedMix.id, { rotateMinSec: Number($event.target.value) })">
+                  <option v-for="n in ROTATE_MIN" :key="n" :value="n">{{ n }} s mín.</option>
+                </select>
+              </div>
+              <div v-for="(id, i) in sharedRotation" :key="id" class="mix-moment-card">
+                <div class="mix-moment rot-row">
+                  <span>{{ i + 2 }} · {{ panelById(id)?.label || id }}</span>
+                  <button type="button" class="region-action" title="Sacar el canal" aria-label="Sacar el canal" @click="setRotation(sharedRotation.filter((x) => x !== id))"><span class="ui-icon" data-icon="trash" aria-hidden="true"></span></button>
+                </div>
+                <LedBoard v-if="panelById(id)" class="mix-preview" :panel="panelById(id)" :data="boardData" :still="3.5" :caption="false" title="Con el mouse encima, se anima" />
+              </div>
+              <select class="input input-sm" value="" aria-label="Sumar un canal" @change="setRotation([...sharedRotation, $event.target.value]); $event.target.value = ''">
+                <option value="" disabled>Sumar un canal…</option>
+                <option v-for="p in rotationOptions" :key="p.id" :value="p.id">{{ p.label }}</option>
               </select>
             </fieldset>
           </div>

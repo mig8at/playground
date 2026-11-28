@@ -241,3 +241,6 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .chain-row span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .chain-mark { flex: none; width: 50px; color: var(--fg-3); font-size: var(--text-xs, 11px) }
 .mix-moment:not(.sched-row) > span:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.mix-moment.rot-row { flex-wrap: nowrap }
+.mix-moment.rot-row > span:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.mix-moment.rot-row > select { flex: none; width: auto; min-width: 0 }

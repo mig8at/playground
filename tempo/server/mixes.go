@@ -29,6 +29,12 @@ type Mix struct {
 	// fábrica (`DEFAULT_PRIORITY` y `MOMENT_DEFS` en src/led/panels.js).
 	Priority map[string]int `json:"priority,omitempty"`
 	Seconds  map[string]int `json:"seconds,omitempty"`
+	// Rotation: los fondos que se turnan con el principal, como canales de TV, cuando no pasa nada (Miguel,
+	// 2026-11-28). RotateIdleSec: cuánto sin novedades antes de cambiar; RotateMinSec: lo mínimo en cada canal. La
+	// regla, en buildMix (src/led/panels.js).
+	Rotation      []string `json:"rotation,omitempty"`
+	RotateIdleSec int      `json:"rotateIdleSec,omitempty"`
+	RotateMinSec  int      `json:"rotateMinSec,omitempty"`
 }
 
 // Scheduled: un panel programado. Sale cada EveryMin minutos (a las :00, :10… del reloj del tablero) por Seconds segundos.
@@ -52,7 +58,8 @@ type mixes struct {
 var defaultMixes = []Mix{{ID: "all", Label: "Todo", Base: "today-sales",
 	// sólo los hitos (levels.go): lo del día a día se sacó el 2026-11-28
 	Moments:   []string{"milestones", "daily-level", "client-milestones", "amount-milestones", "month-amount-record", "merchant-count", "city-count", "active-merchants", "active-lenders", "day-record", "record", "month-sales-record", "app-milestones", "merchant-milestones", "lender-milestones", "merchant-month-record"},
-	Scheduled: defaultScheduled}}
+	Scheduled: defaultScheduled,
+	Rotation:  []string{"funnel", "movers", "intraday", "index"}, RotateIdleSec: 10, RotateMinSec: 25}}
 
 var mixIDRe = regexp.MustCompile(`^[a-z0-9-]{1,40}$`)
 

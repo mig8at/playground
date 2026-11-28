@@ -17,6 +17,10 @@ jira_title: ""
       con la memoria, el vivo y la regla de Finandina a la vista (`make ui-shot COCKPIT=1 APP=tempo`).
 - [ ] Ver avisar la regla «Primera venta de Finandina» (Banco Finandina, id 149, sin ventas en prod al 2026-11-26).
       Termina con el aviso en la campana de Cockpit.
+- [x] ~~Hacer que el fondo de una mezcla cambie solo, como cambiar de canal, cuando lleva un rato sin novedades~~.
+      Hecho el 2026-11-28: «Canales» en el sidebar derecho, con zapping; probado en Chromium.
+- [ ] Ver la rotación de canales un rato en Cockpit con datos reales y ajustar los tiempos (10 s quieto, 25 s mínimo)
+      si cansa o si cambia de más. Termina con Miguel conforme.
 - [ ] Decidir qué de Tempo pasa al servicio de la TV con Dani: las fuentes, la ventana en memoria y las reglas.
       Depende de: Dani — dónde corre el servicio y el acceso de lectura a Redash (tarea #142).
 
@@ -43,6 +47,19 @@ legacy. Tempo prueba la idea en local:
 - **La memoria guarda la ventana desde las 00:00 de ayer** (~2.500 solicitudes) y produce los eventos.
 - **Las métricas y las reglas leen sólo la memoria.**
 - **La primera carga sale marcada como «replay»**: se muestra, pero no avisa.
+- **La pantalla es una mezcla, como un canal de TV**: un FONDO que se ve siempre (la «novela») y MOMENTOS que lo
+  cortan unos segundos cuando pasa un hito (la «propaganda»). Cuando el fondo lleva un rato sin novedades, cambia de
+  canal a otro fondo más dinámico (los sapitos, Suben y bajan, el intradía…) y vuelve al principal cuando llega algo. Los momentos hacen fila por prioridad (alta, media,
+  baja), cada uno con sus segundos; se eligen en el sidebar derecho y se guardan en la mezcla (`/api/mixes`).
+- **Un momento es un HITO o no sale**: algo que pasa una vez en la historia y dice que CreditOp creció. Quedan los topes
+  del total de ventas, el nivel nuevo de ventas al día (el promedio de 7 días pasa 100, 150, 200, 300, 500…), los
+  récords de día y de mes (ventas, solicitudes y plata), los clientes (cada 25.000), la plata colocada (cada
+  $50.000 M), los comercios y ciudades que ya vendieron, los comercios y entidades vendiendo en un mismo mes, y lo
+  grande de un comercio o entidad (desde 1.000 ventas; el mes récord de un comercio que ya vendía 300+). Da ~1,6 hitos
+  por semana. El criterio vive en `tempo/server/levels.go` y `tempo/server/reach.go`; el detalle medido, en
+  `tempo/CLAUDE.md`.
+- **La línea de tiempo es una semana fija que se corre con el scroll hasta el origen** (agosto de 2023), con una marca
+  por hito; con el mouse encima, el tablero muestra ese momento (y sobre una marca, el hito gana a cualquier fondo).
 
 ## Lo que se evaluó y NO se eligió
 
@@ -53,6 +70,12 @@ legacy. Tempo prueba la idea en local:
 - **RxGo.** Con goroutines, un ticker y un slice ordenado alcanza; RxJS podría tener sentido del lado de la TV, no acá.
 - **Contadores incrementales** («2.000 + lo que entró después»). Se descuadran cuando una solicitud cambia después
   (llega a 11 más tarde, o sale de Autorizada). Las métricas se recalculan sobre la ventana.
+
+- **Los momentos del día a día** (primera venta de cada comercio, entidad, ciudad, app o e-commerce; cada alianza
+  nueva; los topes de cada mes de solicitudes, ventas, monto, pagados y recaudo; un comercio que llega a 100 ventas).
+  Daban ~18 marcas por semana y no eran algo que celebrar. Los paneles siguen en el código (`RETIRED_MOMENTS`).
+- **El crédito más grande de la historia como hito.** Los datos no sirven: en mayo de 2026 aparece uno de $1.064 M.
+- **El zoom de la línea de tiempo** (de 3 h al origen): se cambió por la semana fija con scroll, que se lee mejor.
 
 ## Lo que NO entra
 

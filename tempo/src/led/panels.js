@@ -1723,17 +1723,57 @@ const DEFAULT_PRIORITY = {
 export const momentPriority = (def, id) => def?.priority?.[id] ?? DEFAULT_PRIORITY[id] ?? 2
 export const momentSeconds = (def, id) => def?.seconds?.[id] ?? MOMENT_DEFS[id]?.seconds ?? 12
 
+// LOS FONDOS QUE ROTAN, COMO CANALES DE TV (Miguel, 2026-11-28: «que las mezclas funcionen como los canales de
+// televisión: estaban dando una novela y pum, una propaganda, que son los momentos. Hay fondos que se quedan estáticos
+// porque en CreditOp pasan pocas operaciones: cuando el fondo lleva 5 o 10 segundos sin cambiar, cambiamos de canal a
+// otro más dinámico, los sapitos o los Qs que suben y bajan, encadenándolos de forma orgánica, que se pueda leer y no
+// canse»). El fondo principal de la mezcla es el canal 1. La regla:
+//   - en el principal: si no llegó nada nuevo (ni una solicitud ni una venta) en `rotateIdleSec` (10 s de fábrica) y ya
+//     lleva `rotateMinSec` (25 s), cambia al siguiente de la rotación;
+//   - en otro canal: a los `rotateMinSec`, si mientras tanto llegó algo, vuelve al principal (ahí está la acción); si
+//     no, sigue al siguiente, y la vuelta termina otra vez en el principal.
+// El cambio es un zapping de 0,7 s: estática con el número y el nombre del canal, como un televisor. Un momento (un hito)
+// gana siempre, en cualquier canal; al terminar, el canal vuelve a contar su tiempo.
+export const ROTATE_IDLE = [5, 10, 20, 30, 60]
+export const ROTATE_MIN = [15, 25, 40, 60, 120]
+const ZAP_MS = 700
+function channelZap(b, f, n, label) {
+  const seed = Math.floor(f * 14)
+  for (let y = 0; y < b.h; y++) {
+    const band = Math.abs(((y / b.h) + f * 1.6) % 1 - 0.5) < 0.06
+    for (let x = 0; x < b.w; x += 1) {
+      const v = hash(x * 7.13 + y * 131.7 + seed * 977)
+      if (v > 0.55) { const g = (band ? 150 : 70) * v; px(b, x, y, [g, g, g * 1.05]) }
+    }
+  }
+  const osd = `${n} · ${label}`.toUpperCase()
+  const w = tw(osd, 2) + 16, x0 = (b.w - w) >> 1
+  rect(b, x0, 22, w, 20, [8, 10, 14])
+  text(b, osd, x0 + 8, 25, 2, [120, 235, 140])
+}
+// lo que cambia cuando pasa algo en CreditOp: cuántos eventos hay y el último
+function activitySig(data) {
+  const evs = data?.events
+  if (!evs?.length) return '0'
+  let top = 0
+  for (const e of evs) if ((e.seq || 0) > top) top = e.seq
+  return `${evs.length}|${top}|${evs[0]?.at || ''}`
+}
+
 export function buildMix(def) {
-  const st = { last: null, seen: null, cut: null, cutStart: 0, segStart: 0, jump: null, sched: null, pinKey: null, pinStart: 0, queue: [] }
+  const st = { last: null, seen: null, cut: null, cutStart: 0, segStart: 0, jump: null, sched: null, pinKey: null, pinStart: 0, queue: [], ch: 0, chStart: 0, sig: null, changed: 0, zap: -1e9 }
   const byId = (id) => PANELS.find((p) => p.id === id)
   // los PROGRAMADOS: un panel que corta el fondo cada tantos minutos, en horas fijas del reloj del tablero (así también
   // salen al reproducir la línea de tiempo). Un hito gana sobre un programado, y un programado no frena el play.
   const sched = (def.scheduled || []).filter((s) => !s.off).map((s) => ({ ...s, p: byId(s.panel) })).filter((s) => s.p?.draw && !isMoment(s.p) && !s.p.mix)
   const cuts = (def.moments || []).filter((id) => !RETIRED_MOMENTS.has(id)).map(byId).filter(isMoment)
   const base = byId(def.base) || byId('today-sales')
+  // los canales: el principal y los que rotan (sólo fondos con datos)
+  const chans = [base, ...(def.rotation || []).filter((id) => id !== base.id).map(byId).filter((p) => p?.draw && !p.external && !isMoment(p) && !p.mix)]
+  const idleMs = (def.rotateIdleSec || 10) * 1000, minMs = (def.rotateMinSec || 25) * 1000
   return {
     id: def.id, label: def.label, tier: 0, mix: true, base: base.id, live: base.live,
-    desc: `Fondo: ${base.label}. ${cuts.length ? `Momentos: ${cuts.map((c) => c.label).join(', ')}.` : 'Sin momentos todavía.'} En la línea de tiempo corta en el momento en que pasó (al reproducir, o al saltar a una marca).`,
+    desc: `Fondo: ${base.label}${chans.length > 1 ? ` (rota con ${chans.slice(1).map((c) => c.label).join(', ')} cuando no pasa nada)` : ''}. ${cuts.length ? `Momentos: ${cuts.map((c) => c.label).join(', ')}.` : 'Sin momentos todavía.'} En la línea de tiempo corta en el momento en que pasó (al reproducir, o al saltar a una marca).`,
     chain: [base.id, ...cuts.map((c) => c.id)],
     // cuánto le falta al corte que se está mostrando (ms); la línea de tiempo detiene el play mientras tanto
     // (con los que esperan en la fila)
@@ -1798,12 +1838,22 @@ export function buildMix(def) {
       }
       st.last = now
       // terminó el que se mostraba: sale el siguiente de la fila, o vuelve el fondo desde su entrada
-      if (st.cut && real - st.cutStart >= st.cut.secs * 1000) { st.cut = null; if (!st.queue.length) st.segStart = real }
+      if (st.cut && real - st.cutStart >= st.cut.secs * 1000) { st.cut = null; if (!st.queue.length) { st.segStart = real; st.chStart = real } }
       if (!st.cut && st.queue.length) { st.cut = st.queue.shift(); st.cutStart = real; st.sched = null }
       if (st.cut) return st.cut.m.cut(b, (real - st.cutStart) / 1000, data, st.cut.e)
       if (st.sched && real - st.sched.start < st.sched.s.seconds * 1000) return st.sched.s.p.draw(b, (real - st.sched.start) / 1000, data)
-      if (st.sched) { st.sched = null; st.segStart = real }
-      return base.draw(b, (real - st.segStart) / 1000, data)
+      if (st.sched) { st.sched = null; st.segStart = real; st.chStart = real }
+      // EL CANAL: el principal mientras haya novedades; si no, los que rotan
+      const sig = activitySig(data)
+      if (sig !== st.sig) { if (st.sig !== null) st.changed = real; st.sig = sig }
+      if (!st.chStart) { st.chStart = real; st.changed = real }
+      if (chans.length > 1 && real - st.chStart >= minMs) {
+        const zapTo = (i) => { st.ch = i; st.chStart = real; st.segStart = real; st.zap = real }
+        if (st.ch === 0) { if (real - st.changed >= idleMs) zapTo(1) }
+        else zapTo(st.changed > st.chStart ? 0 : (st.ch + 1) % chans.length)
+      }
+      if (real - st.zap < ZAP_MS) { channelZap(b, (real - st.zap) / ZAP_MS, st.ch + 1, chans[st.ch].label.replace(/\s*\(.*\)/, '')); return }
+      return chans[st.ch].draw(b, (real - st.segStart) / 1000, data)
     },
   }
 }

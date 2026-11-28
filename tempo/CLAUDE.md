@@ -304,6 +304,21 @@ los momentáneos, como los topes cuando se cumple una meta; así podemos cambiar
     2026.
   Suman 48 hitos a la historia: quedan 221, ~1,6 por semana en los últimos 90 días. Clientes, plata colocada y el mes
   récord en plata van con prioridad alta; los demás, media. Se excluyen los comercios de prueba y `is_test`.
+- **Los fondos rotan como canales de TV** (Miguel, 2026-11-28: «que las mezclas funcionen como los canales de
+  televisión: una novela y pum, una propaganda, que son los momentos. Hay fondos que se quedan estáticos porque en
+  CreditOp pasan pocas operaciones: cuando lleva 5 o 10 segundos sin cambiar, cambiamos de canal a otro más dinámico,
+  encadenándolos de forma orgánica, que se pueda leer y no canse»). El fondo de la mezcla es el canal 1; los de la
+  lista «Canales» del sidebar derecho son el 2, el 3… (de fábrica: Solicitudes en vivo —los sapitos—, Suben y bajan,
+  Gráfico intradía e Índice del día). La regla, en `buildMix`:
+  - en el principal: si no llegó nada nuevo (una solicitud o una venta) en «tras N s quieto» (10 de fábrica) y ya
+    lleva el mínimo (25 s), pasa al siguiente canal;
+  - en otro canal: al cumplir el mínimo, si mientras tanto llegó algo vuelve al principal; si no, sigue al siguiente,
+    y la vuelta termina en el principal;
+  - el cambio es un zapping de 0,7 s: estática con «2 · SOLICITUDES EN VIVO», como un televisor;
+  - un momento gana en cualquier canal, y al terminar el canal vuelve a contar su mínimo.
+  Se guarda en la mezcla (`rotation`, `rotateIdleSec`, `rotateMinSec`). Probado sin navegador (quieto: principal →
+  sapitos a los 25 s → Suben y bajan a los 50 s; llega una venta a los 60 s → vuelve al principal a los 75 s) y en
+  Chromium con datos reales (zapping a los ~25 s y los sapitos después).
 - **La fila de los momentos, por prioridad** (Miguel, 2026-11-28: «si se pisan, que aparezca primero uno y luego el que
   quedó pendiente, asignándoles tiempos de mostrar»). Antes un hito nuevo reemplazaba al que se estaba mostrando. Ahora,
   si caen varios a la vez o llega uno mientras se muestra otro, hacen fila: sale el de mayor prioridad (Alta · Media ·
