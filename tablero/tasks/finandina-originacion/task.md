@@ -27,6 +27,12 @@ Deceval (Hans, CRED-463) y el paso a producción van al final y no son parte de 
 llega la integración. El pagaré genérico, con CREDITOP COLOMBIA S.A.S como acreedor, se queda así: no es la versión
 final y no se hace plantilla propia de la 149.
 
+- [ ] Ajustes de la reunión con Finandina del 2026-11-27, validados en local; termina con los PR a `qa` abiertos y probados allá:
+  - [x] El valor del crédito de los T&C y la vinculación es el total financiado (rama `fix/CORE-845-finandina-reunion-ajustes` de legacy-backend, `FinandinaPayloadBuilder`).
+  - [x] La confirmación muestra sólo la tarjeta: `delegated_origination_profiles.shows_confirmation_detail` (migración; Finandina en 0) en la misma rama.
+  - [x] El formulario PEP no duplica ni deja campos fantasma: claves de React por id y no por nombre (rama `fix/CORE-845-finandina-pep-form` de frontend-monorepo).
+  - [ ] Campos de entidad y fechas sólo en la pregunta B: cambiar el esquema del formulario 25 en el form-service compartido de dev/qa (sacar los hijos 346-348 de la pregunta 322) y después en prod (otros ids). Depende de: Miguel — OK para escribir en el form-service compartido.
+  - [ ] Pasar las dos ramas por Goldfish, abrir los PR a `qa`, migrar en qa con `--path` y probar en qa.
 - [ ] Correr las 10 revisiones del backoffice de la guía: el simulador tiene que dar el mismo perfil y monto que
   `/available-quota` (en qa: 505331 rechazada; 505332 y 505346 en Riesgo Y por 7,5 MM). Bloqueado: con la 149 en tipo
   4, el editor de reglas oculta Perfiles y Simulador (`soloPolitica={!esCreditopX(…)}` en
