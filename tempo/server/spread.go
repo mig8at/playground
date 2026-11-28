@@ -1,8 +1,10 @@
 package main
 
 // LOS MONTOS Y LA VELOCIDAD (Miguel, 2026-11-28: «los rangos de montos que más pide la gente; buscá otras que puedan
-// encajar»). Dos repartos del día, de la memoria (así viajan con la línea de tiempo), cada uno contra LO USUAL: el mismo
-// reparto en los demás días que la memoria guarda (el último mes, antes de hoy).
+// encajar»). Dos repartos de LOS ÚLTIMOS 7 DÍAS (con hoy), de la memoria (así viajan con la línea de tiempo), cada uno
+// contra LO USUAL: el mismo reparto en los días anteriores que la memoria guarda (~25). Empezaron por día; pasaron a 7
+// días porque el reparto de un día se mueve solo (medido: un rango de la velocidad se corre 5,5 puntos por día y 2,6 por
+// semana; la mediana de solicitud a venta va de 21 a 42 minutos según el día).
 //   - Amounts: las solicitudes de hoy por rango del monto pedido (`COALESCE(final_amount, amount, purchase_amount)`), y
 //     cuántas de cada rango se vendieron;
 //   - Speed: las ventas de hoy por cuánto pasó entre que entró la solicitud y se vendió, con la mediana.
@@ -54,7 +56,7 @@ func (m *Memory) spreadsOf(now time.Time) (amounts, speed *Spread) {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	now = now.In(m.zone)
-	today := startOfDay(now)
+	today := startOfDay(now).AddDate(0, 0, -6) // la ventana: los últimos 7 días, con hoy
 	amounts = &Spread{Buckets: make([]SpreadBucket, len(amountLabels))}
 	speed = &Spread{Buckets: make([]SpreadBucket, len(speedLabels))}
 	for i, l := range amountLabels {

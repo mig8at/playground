@@ -184,7 +184,7 @@ function spreadCols(b, t, s, { title, right, color, inner }) {
 function tileGrid(b, t, data, kind) {
     const list = (data?.metrics?.tickers || []).filter((x) => x.kind === kind && x.today > 0).sort((a, z) => z.today - a.today).slice(0, 12)
     if (!list.length) { const s = kind === 'merchant' ? 'TODAVIA NINGUN COMERCIO VENDE HOY' : 'TODAVIA NINGUNA ENTIDAD VENDE HOY'; text(b, s, cx(b, s, 1), 28, 1, C.gray); return }
-    const now = nowOf(data) - DELAY, useN = vsNormal(data).normal
+    const now = nowOf(data) - DELAY
     const evs = (data?.events || []).filter((e) => at(e) <= now && now - at(e) < 30 * 60e3)
     list.forEach((m, i) => {
       const x0 = (i % 6) * 64, y0 = Math.floor(i / 6) * 32
@@ -198,8 +198,9 @@ function tileGrid(b, t, data, kind) {
       text(b, fit(b, (kind === 'merchant' ? shortName(m.name, 12) : skyName(m.name)), 1, 56).replace(/\s+\.$/, '.'), x0 + 4, y0 + 4, 1, i === 0 ? WHITE : C.bLav)
       const n = fmt(m.today * ease(t / 1.2))
       text(b, n, x0 + 4, y0 + 13, 2, sold ? WHITE : C.bG)
-      const d = delta(m.today, useN ? m.normal : m.yesterday), pw = tw(d.s, 1) + 6
-      if (x0 + 4 + tw(fmt(m.today), 2) + 3 + pw <= x0 + 61) pill(b, x0 + 61 - pw, y0 + 15, d.s, 1, d)
+      // la pastilla es la TENDENCIA DE 7 DÍAS (los últimos 7 cerrados contra sus 4 semanas anteriores): la de un solo día
+      // era ruido (±50 % por azar). Sin base de 7 ventas por semana, no se muestra.
+      if (m.weekBase >= 7) { const d = delta(m.week, m.weekBase), pw = tw(d.s, 1) + 6; if (x0 + 4 + tw(fmt(m.today), 2) + 3 + pw <= x0 + 61) pill(b, x0 + 61 - pw, y0 + 15, d.s, 1, d) }
       // las solicitudes de la última media hora: un punto cada una, la más nueva a la derecha
       reqs.sort((a, z) => at(a) - at(z)).slice(-19).forEach((e, k, arr) => {
         const age = (now - at(e)) / (30 * 60e3)
@@ -856,13 +857,13 @@ export const PANELS = [
   },
   {
     id: 'storefronts', label: 'Las vitrinas', tier: 1,
-    read: [['Cada recuadro', 'Un comercio, en su panel físico: sus ventas de hoy y la pastilla contra su normal.'], ['Los puntos de abajo', 'Las solicitudes que le entraron en la última media hora.'], ['El marco se enciende · todo en verde', 'Le entró una solicitud · vendió.']],
+    read: [['Cada recuadro', 'Un comercio, en su panel físico: sus ventas de hoy.'], ['La pastilla', 'Su tendencia: los últimos 7 días contra sus 4 semanas anteriores (un solo día sube y baja por azar).'], ['Los puntos de abajo', 'Las solicitudes que le entraron en la última media hora.'], ['El marco se enciende · todo en verde', 'Le entró una solicitud · vendió.']],
     desc: 'Los doce comercios que más venden hoy, uno por cada panel físico del tablero (6 × 2), como vitrinas: el nombre, sus ventas de hoy y la pastilla contra lo normal de ese comercio a esta hora. Abajo, un punto por cada solicitud que le entró en la última media hora. Cuando le entra una solicitud, el marco de su vitrina se enciende; cuando vende, toda la vitrina se prende en verde (con los dos minutos de retraso de El estanque). Sin cabecera: cada vitrina ocupa su panel entero.',
     draw: (b, t, data) => tileGrid(b, t, data, 'merchant'),
   },
   {
     id: 'counters', label: 'Las ventanillas', tier: 1,
-    read: [['Cada recuadro', 'Una entidad, en su panel físico: sus ventas de hoy y la pastilla contra su normal.'], ['Los puntos de abajo', 'Las solicitudes que la eligieron en la última media hora.'], ['Todo en verde', 'Acaba de vender.']],
+    read: [['Cada recuadro', 'Una entidad, en su panel físico: sus ventas de hoy.'], ['La pastilla', 'Su tendencia: los últimos 7 días contra sus 4 semanas anteriores (un solo día sube y baja por azar).'], ['Los puntos de abajo', 'Las solicitudes que la eligieron en la última media hora.'], ['Todo en verde', 'Acaba de vender.']],
     desc: 'Las doce entidades que más venden hoy, una por cada panel físico del tablero (6 × 2), como las ventanillas de un banco: el nombre, sus ventas de hoy y la pastilla contra lo normal de esa entidad a esta hora. Abajo, un punto por cada solicitud que la eligió en la última media hora. Cuando vende, la ventanilla se prende en verde (con los dos minutos de retraso de El estanque). Es Las vitrinas, del lado de las entidades.',
     draw: (b, t, data) => tileGrid(b, t, data, 'lender'),
   },
@@ -908,20 +909,20 @@ export const PANELS = [
   {
     id: 'amounts', label: 'Los montos', tier: 1,
     desc: 'Cuánto pide la gente hoy: las solicitudes del día por rango del monto pedido, una columna por rango (y por panel físico). El porcentaje es la parte de las solicitudes de hoy que cae en ese rango; la rayita blanca, la parte que suele caer ahí (los demás días del último mes). Lo dorado, adentro de cada barra, son las que ya se vendieron. Sale de la memoria, así que funciona en la línea de tiempo.',
-    read: [['Cada columna', 'Un rango del monto pedido, en pesos.'], ['El porcentaje', 'Qué parte de las solicitudes de hoy pide ese rango.'], ['La rayita blanca', 'La parte que suele pedir ese rango (el último mes).'], ['Lo dorado', 'Las de ese rango que ya se vendieron.']],
+    read: [['Cada columna', 'Un rango del monto pedido, en pesos.'], ['El porcentaje', 'Qué parte de las solicitudes de los últimos 7 días pide ese rango.'], ['La rayita blanca', 'La parte que suele pedir ese rango (las semanas anteriores).'], ['Lo dorado', 'Las de ese rango que ya se vendieron.']],
     draw(b, t, data) {
       const s = data?.metrics?.amounts
-      spreadCols(b, t, s, { title: 'LOS MONTOS · LO QUE SE PIDE HOY', right: s ? `${fmt(s.total)} SOLICITUDES` : null, color: [90, 150, 255], inner: C.yellow })
+      spreadCols(b, t, s, { title: 'LOS MONTOS · ULTIMOS 7 DIAS', right: s ? `${fmt(s.total)} SOLICITUDES` : null, color: [90, 150, 255], inner: C.yellow })
     },
   },
   {
     id: 'speed', label: 'La velocidad', tier: 1,
     desc: 'Cuánto tarda una venta desde que entra la solicitud: las ventas de hoy por tramo de tiempo, una columna por tramo. El porcentaje es la parte de las ventas de hoy que tardó eso; la rayita blanca, lo que suele tardar (los demás días del último mes). Arriba, la mediana de hoy y la usual. Sale de la memoria, así que funciona en la línea de tiempo.',
-    read: [['Cada columna', 'Cuánto pasó entre que entró la solicitud y se vendió.'], ['El porcentaje', 'Qué parte de las ventas de hoy tardó eso.'], ['La rayita blanca', 'La parte que suele tardar eso (el último mes).'], ['MEDIANA', 'La mitad de las ventas de hoy tardó menos que eso; al lado, la usual.']],
+    read: [['Cada columna', 'Cuánto pasó entre que entró la solicitud y se vendió.'], ['El porcentaje', 'Qué parte de las ventas de los últimos 7 días tardó eso.'], ['La rayita blanca', 'La parte que suele tardar eso (las semanas anteriores).'], ['MED', 'La mediana: la mitad de las ventas tardó menos que eso; al lado, la usual.']],
     draw(b, t, data) {
       const s = data?.metrics?.speed
       const mins = (m) => (m >= 90 ? `${(m / 60).toFixed(1).replace('.', ',')} H` : `${Math.round(m)} MIN`)
-      spreadCols(b, t, s, { title: 'DE SOLICITUD A VENTA', right: s?.total ? `MEDIANA ${mins(s.median)} · USUAL ${mins(s.medianUsual)}` : null, color: C.bG })
+      spreadCols(b, t, s, { title: 'A LA VENTA · 7 DIAS', right: s?.total ? `MED ${mins(s.median)} · USUAL ${mins(s.medianUsual)}` : null, color: C.bG })
     },
   },
   {

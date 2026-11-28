@@ -295,6 +295,27 @@ clasificalos». La pantalla funciona como un canal de tele: un programa corre y,
       es de 2 a 5 millones (34 %, usual 31 %) y de 5 a 10 (23 %, usual 20 %); la mediana de solicitud a venta fue 22
       minutos (usual 29), con el 47 % de las ventas entre 10 y 30 minutos (usual 36 %). «Las entidades que más
       preaprueban» ya es la segunda vista de Los preaprobados (cambia cada 15 s).
+    - **El rango de tiempo de cada gráfica** (ese día: «buscá los rangos de tiempo para cada gráfica: las medidas
+      diarias no dan indicadores valiosos»; manda sobre lo de «hoy» de arriba donde lo contradiga). Medido con los días
+      guardados en disco, cuánto se mueve cada medida sólo por azar:
+
+      | medida | por día | por 7 días |
+      |---|---|---|
+      | ventas de una entidad contra su normal | ±46 % | ±21 % |
+      | ventas de un comercio contra su normal | ±50 % | ±23 % |
+      | un rango de La velocidad contra lo usual | 5,5 puntos | 2,6 |
+      | un rango de Los montos contra lo usual | 3,3 puntos | 2,6 |
+
+      La mediana de solicitud a venta va de 21 a 42 minutos según el día. Lo que cambió:
+      - **Las vitrinas y Las ventanillas:** la cifra sigue siendo la de hoy (es lo que se mueve en vivo), pero la pastilla
+        es la TENDENCIA DE 7 DÍAS: los últimos 7 días cerrados contra el promedio de las 4 semanas anteriores
+        (`tickers[].week` y `weekBase`, del ritmo); sin base de 7 ventas por semana, no hay pastilla. Antes salían cosas
+        como ▲433 % con 2 ventas.
+      - **Los montos y La velocidad:** los últimos 7 días con hoy, contra los ~25 días anteriores de la memoria.
+      - **Se quedan por día**, porque son el día en vivo y el total alcanza: El marcador, El estanque, La curva del día,
+        Hora por hora, El latido, El pronóstico, El mosaico y Las últimas (el total del día se aleja ±14 % de lo normal).
+      - **Pendiente de pasar a 7 días:** las pastillas de La cinta, Suben y bajan, El mapa del día, y evaluar La cascada
+        y Los preaprobados (sus totales del día son de 500 a 700, pero por entidad son chicos).
     - **Pendiente:** editar listas y tiempos desde el sidebar, y verlo correr un rato en pantalla.
   - **Por ahora, sólo dos programas y los hitos** (Miguel, ese día: «el televisor por ahora sólo va a tener 2 canales, el
     marcador y el estanque; saca el resto, deja sólo los hitos; vamos paso a paso, que ya no sé cómo estamos armando

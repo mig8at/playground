@@ -147,6 +147,13 @@ type Ticker struct {
 	// Base: contra qué se comparó en Suben y bajan (lo normal o ayer)
 	Base  float64 `json:"base,omitempty"`
 	Hours []int   `json:"hours"` // las ventas de hoy, hora por hora (0 a 23): la mini curva de la tabla de mercado
+	// Week y WeekBase: LA TENDENCIA DE 7 DÍAS (Miguel, 2026-11-28: «buscá los rangos de tiempo para cada gráfica:
+	// las medidas diarias no dan indicadores valiosos»). Las ventas de los últimos 7 días cerrados (hasta ayer) y el
+	// promedio de las 4 semanas anteriores. Medido con los días guardados: las ventas de UN día de una entidad o un
+	// comercio se alejan ±46–50 % de su normal sólo por azar; las de 7 días, ±21–23 %. Por eso la pastilla de Las vitrinas,
+	// Las ventanillas y La cinta compara semanas y no el día.
+	Week     int     `json:"week"`
+	WeekBase float64 `json:"weekBase"`
 }
 
 // Count: un nombre y cuántas.
@@ -348,6 +355,29 @@ func (m *Memory) metricsOf(now time.Time) Metrics {
 	}
 	v["normal_days"] = nw
 	tickers := append(tickerRows("lender", lenders, lendersY, lendersN, lendersH, 15), tickerRows("merchant", merchants, merchantsY, merchantsN, merchantsH, 15)...)
+	if pd != nil {
+		week, base := map[string]map[string]float64{"lender": {}, "merchant": {}}, map[string]map[string]float64{"lender": {}, "merchant": {}}
+		for k := 1; k <= 35; k++ {
+			d := today.AddDate(0, 0, -k).Format("2006-01-02")
+			into, w := base, 0.25
+			if k <= 7 {
+				into, w = week, 1
+			}
+			for id, sl := range pd.Lenders[d] {
+				for _, x := range sl {
+					into["lender"][m.lenderName(id)] += float64(x) * w
+				}
+			}
+			for id, sl := range pd.Merchants[d] {
+				for _, x := range sl {
+					into["merchant"][m.alliedName(id)] += float64(x) * w
+				}
+			}
+		}
+		for i := range tickers {
+			tickers[i].Week, tickers[i].WeekBase = int(week[tickers[i].Kind][tickers[i].Name]), base[tickers[i].Kind][tickers[i].Name]
+		}
+	}
 	cum := func(per []int, upTo int) []int {
 		out, acc := make([]int, 0, upTo+1), 0
 		for i := 0; i <= upTo && i < len(per); i++ {
