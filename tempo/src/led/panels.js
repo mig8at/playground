@@ -23,10 +23,12 @@ export const TIERS = [
 // canales (con su parrilla, sus boletines y sus hitos encima). Un panel sin `draw` (sin fuente) va al final, en
 // «Pendientes». Un programa nuevo se suma a la lista de su género; si no está en ninguno, cae en «Sin género».
 export const GENRES = [
+  // sólo El marcador y El estanque (Miguel, 2026-11-28: «quita La cinta y Cortina»): La cinta pasó a Mercado y Cortina,
+  // que no pide datos, quedó sin género
   { id: 'live', title: 'Canales', desc: 'Lo que cambia minuto a minuto: las solicitudes que entran, las ventas que corren.',
-    ids: ['today-sales', 'funnel', 'ticker', 'brand', 'idle', 'alert', 'go-live'] },
+    ids: ['today-sales', 'funnel', 'idle', 'alert', 'go-live'] },
   { id: 'market', title: 'Mercado', desc: 'El día como la bolsa: la curva, el índice, la pizarra y quién sube o baja contra ayer a esta hora.',
-    ids: ['intraday', 'index', 'market', 'movers', 'today', 'biggest-sale', 'avg-ticket', 'top-cities', 'active-today', 'month-days', 'disbursed', 'goal', 'projection', 'revenue', 'revenue-parts', 'app-downloads'] },
+    ids: ['ticker', 'intraday', 'index', 'market', 'movers', 'today', 'biggest-sale', 'avg-ticket', 'top-cities', 'active-today', 'month-days', 'disbursed', 'goal', 'projection', 'revenue', 'revenue-parts', 'app-downloads'] },
   { id: 'portfolio', title: 'Cartera', desc: 'La vida de los créditos CreditopX después del desembolso: lo que vence, lo que se paga y la mora.',
     ids: ['servicing-night', 'due-today', 'arrears-bands', 'paid-off', 'collections-month', 'arrears-by-cut', 'portfolio-close', 'interest-subsidy', 'unapplied-payments'] },
   { id: 'alerts', title: 'Alertas', desc: 'Lo que pide mirar: comercios que frenan o se durmieron, solicitudes que no terminan en venta.',

@@ -216,6 +216,12 @@ clasificalos». La pantalla funciona como un canal de tele: un programa corre y,
     marcador y el estanque; saca el resto, deja sólo los hitos; vamos paso a paso, que ya no sé cómo estamos armando
     todo»). La TV no lleva boletines (Suben y bajan) ni parrilla: ni cortan, ni salen en la barra, ni en el sidebar
     derecho, que con la TV abierta muestra sólo **TV** y **Hitos del canal**. Los demás canales los conservan.
+  - **Los demás canales, también limpios** (Miguel, ese día: «limpia también los otros canales, quita La cinta y
+    Cortina»). Ningún canal lleva boletines ni parrilla: un canal es un programa (o la TV) con los hitos encima. Salieron
+    del sidebar derecho las secciones Boletines y Parrilla, y de la barra las rayitas de los boletines. Lo que queda en el
+    grupo **Canales** es El marcador y El estanque; La cinta pasó a **Mercado** y Cortina (el eslogan, sin datos) quedó
+    en «Sin género». Lo de abajo sobre boletines y parrilla es historia: `buildChannel` todavía sabe correrlos si un canal
+    los trae, y `channels.json` conserva los de antes, pero la interfaz ya no los manda.
   - Se arma en el sidebar derecho, sección **TV**: cada programa con sus minutos (1, 5, 10, 15, 30 o 60), sacar y
     «Sumar un programa…». Se guarda en el canal (`tv` en `channels.json`); de fábrica, El marcador y El estanque, 30 min
     cada uno.
