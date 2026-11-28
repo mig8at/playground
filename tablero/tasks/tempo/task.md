@@ -97,7 +97,8 @@ legacy. Tempo prueba la idea en local:
   y de 25 s a 15 s (crecimiento), con las mismas 165 marcas.
 - **La TV** (2026-11-28): un canal con programación fija por reloj (de fábrica, El marcador y El estanque, 30 min cada
   uno), que se arma en el sidebar derecho («TV») y se ve en la línea de tiempo como franjas de color. El grupo del
-  sidebar izquierdo «En vivo» pasó a llamarse «Canales», con la TV arriba.
+  sidebar izquierdo «En vivo» pasó a llamarse «Canales»; la TV va arriba de todo, en su propio grupo, y sus franjas
+  ocupan casi todo el alto de la barra.
 - **Las montañitas de la barra, precargadas** (2026-11-28): toda la historia hora por hora en disco
   (`tempo/.data/activity-hourly.json`) y una sola vez a la interfaz. El scroll redibuja en 32 ms sin consultar nada
   (antes, ~1,3 s por semana nueva).

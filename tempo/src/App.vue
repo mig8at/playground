@@ -95,9 +95,12 @@ const panelTiers = computed(() => {
   // tramos son paneles sueltos.
   const isProgram = (p) => ready(p) && !isMilestone(p)
   const groups = GENRES.map((s) => (s.id === 'live'
-    // «en vez de "en vivo", ponle canales» (Miguel, 2026-11-28): arriba la TV, y cada programa que se abre como canal
-    ? { id: s.id, channels: true, title: 'Canales', desc: 'Lo que sale en la pantalla. La TV turna sus programas por reloj; cada uno de los demás es un programa solo. En todos, cuando pasa algo grande, un hito corta unos segundos y vuelve.', panels: [TV_ENTRY, ...s.ids.map((id) => byId[id]).filter(isProgram)] }
+    // «en vez de "en vivo", ponle canales» (Miguel, 2026-11-28): cada programa que se abre como canal
+    ? { id: s.id, channels: true, title: 'Canales', desc: 'Cada programa solo, como canal: cuando pasa algo grande, un hito corta unos segundos y vuelve.', panels: s.ids.map((id) => byId[id]).filter(isProgram) }
     : { id: s.id, ...(s.id === 'market' ? { section: 'Programas', sectionDesc: 'Lo que se ve mientras no pasa nada, por género. Cualquiera puede ir en la parrilla de un canal.' } : {}), title: s.title, desc: s.desc, panels: s.ids.map((id) => byId[id]).filter(isProgram) }))
+  // LA TV, ARRIBA DE TODO (Miguel, 2026-11-28: «la TV debe ir fuera de canales, al inicio: la que va a contener todo lo
+  // que hay de ahí para abajo; quiero empezar poco a poco»): hoy turna dos programas, pero es lo que sale en la pantalla
+  groups.unshift({ id: 'tv', channels: true, title: 'TV', desc: 'Lo que sale en la pantalla: sus programas se turnan por reloj, con los hitos y los boletines encima. Se arma en el sidebar derecho.', panels: [TV_ENTRY] })
   const loose = PANELS.filter((p) => isProgram(p) && !placed.has(p.id))
   if (loose.length) groups.push({ id: 'loose', title: 'Sin género', desc: 'Programas que todavía no están en ningún género (GENRES, en led/panels.js).', panels: loose })
   MILESTONE_GROUPS.forEach((g, i) => groups.push({ id: `milestones-${g.id}`, ...(i === 0 ? { section: 'Hitos', sectionDesc: 'Lo que corta cualquier programa cuando pasa algo grande, y se va. Suelto, cada uno muestra el último; los que van en el canal se marcan en el sidebar derecho.' } : {}),
@@ -356,7 +359,7 @@ const tvBands = computed(() => {
   if (!tv?.length || !trackW.value) return []
   const cycle = tv.reduce((n, s) => n + s.minutes, 0) * 60e3, msPerPx = tlSpanMs.value / trackW.value
   let at = 0
-  const stops = tv.map((s, i) => { const a = at / msPerPx; at += s.minutes * 60e3; const c = `color-mix(in oklab, ${tvColor(i)} 85%, transparent)`; return `${c} ${a}px ${at / msPerPx}px` }).join(', ')
+  const stops = tv.map((s, i) => { const a = at / msPerPx; at += s.minutes * 60e3; const c = `color-mix(in oklab, ${tvColor(i)} 30%, transparent)`; return `${c} ${a}px ${at / msPerPx}px` }).join(', ')
   const out = [], d = new Date(tlFrom.value)
   d.setHours(0, 0, 0, 0)
   for (; d.getTime() < tlTo.value; d.setDate(d.getDate() + 1)) {

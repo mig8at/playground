@@ -204,11 +204,12 @@ clasificalos». La pantalla funciona como un canal de tele: un programa corre y,
 
 - **La TV** (Miguel, 2026-11-28: «como si cambiáramos de canal cada cierto tiempo, le damos un tiempo a cada canal, y en
   la línea de tiempo se ven secciones de color de lo que se está mostrando; ponelo en el sidebar derecho como TV; en vez
-  de "en vivo", ponle canales»). Es un canal más, el primero del grupo **Canales** del sidebar izquierdo (antes «En
-  vivo»; `#/panels/channel-tv`). Sus programas se turnan en orden, cada uno sus minutos, y la vuelta arranca a la
+  de "en vivo", ponle canales»). Va arriba de todo en el sidebar izquierdo, en su propio grupo **TV** (Miguel, ese día: «la TV debe ir fuera de
+  canales, al inicio: la que va a contener todo lo de abajo; quiero empezar poco a poco»; `#/panels/channel-tv`); debajo,
+  **Canales** (antes «En vivo»), cada programa solo. Sus programas se turnan en orden, cada uno sus minutos, y la vuelta arranca a la
   medianoche (`tvSlotAt` en `src/led/panels.js`): a cualquier hora se sabe qué sale. Por eso, a diferencia de la
-  parrilla (que cambia cuando no pasa nada), se puede dibujar: en la línea de tiempo, una franja fina al pie de las
-  montañitas con un color por programa (`--tv-1…5`, de los colores de gráficos del tema) y su leyenda, que marca el que
+  parrilla (que cambia cuando no pasa nada), se puede dibujar: en la línea de tiempo, franjas a casi todo el alto de la barra, detrás de las
+  montañitas, con un color por programa (`--tv-1…5`, de los colores de gráficos del tema) y su leyenda, que marca el que
   está saliendo; el mouse sobre la barra muestra el programa de ese momento. Al pasar de uno a otro con el reloj
   andando, el zapping de 0,7 s. Los hitos y los boletines la cortan igual que a cualquier canal.
   - Se arma en el sidebar derecho, sección **TV**: cada programa con sus minutos (1, 5, 10, 15, 30 o 60), sacar y

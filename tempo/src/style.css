@@ -248,8 +248,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
   --tv-4: var(--primary);
   --tv-5: var(--chart-5);
 }
-/* una franja fina al pie de las montañitas, sin taparlas */
-.tl-tv { position: absolute; top: 28px; height: 6px; pointer-events: none }
+/* casi todo el alto de la barra, detrás de las montañitas y de la barra de progreso (sin los rótulos de los días)
+   (Miguel, 2026-11-28: «que ocupen casi todo el alto, para ver cómo transcurren los colores») */
+.tl-tv { position: absolute; top: 0; bottom: 18px; pointer-events: none }
 .tl-kind i.tv, .tv-chip { flex: none; width: 12px; height: 9px; border-radius: 2px }
 .tl-tv-legend .tl-kind { cursor: default }
 .tl-tv-legend .tl-kind.now { color: var(--foreground); font-weight: 600 }
