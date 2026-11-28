@@ -54,8 +54,10 @@ import {createRecuadro,textoPared,porRayo} from '../lib/recuadro3d.js';
 import {estadoDePared,validarDiseno,lienzoDeDiseno,lienzoDesplegado,partirDiseno,componerDiseno} from '../engine/murales.js';
 import EditorMural from '../components/EditorMural.vue';
 import {usuarioActual,leerMurales,accionMural} from '../lib/pinturaGuardada.js';
-import {claveCiudad,lienzoDe,GRAFITI} from '../engine/grafiti.js';
-import {calcasAuto,almacen} from '../lib/calcas3d.js';
+import {claveCiudad,lienzoDe} from '../engine/grafiti.js';
+import {crearTaller} from './demo/taller.js';
+import {crearGraficos} from './demo/graficos.js';
+import PanelTaller from '../components/PanelTaller.vue';
 import {sincronizar} from '../lib/pinturaGuardada.js';
 import {createColorPlano} from '../lib/colorPlano3d.js';
 import {cambiar,puertaClave,abiertas} from '../engine/estadoMundo.js';
@@ -97,7 +99,7 @@ let cerraduras=null;
 let estado=null,verPortales=false;const anotar=(tipo,clave,valor)=>{if(estado&&cambiar(estado,tipo,clave,valor))guardarEstado(seed.value,team.value,estado);};
 // La carga (2026-11-19): antes eran ~20 s de pantalla negra. `carga.parte` va de 0 a 1 y `lista` la quita.
 const carga=ref({parte:0,etapa:'Trayendo la ciudad…',lista:false});
-const rinde=ref(null);let rindeN=0,rindeT=0,rindeLlamadas=0,rindeTris=0,rindePeor=0;
+const rinde=ref(null);
 const pared=ref(null),trazando=ref(false),pintando=ref(false),editor=ref(null),edificio=ref(null),seleccionN=ref(0),adentroSel=ref(false),accionTexto=ref(''),accionAlterna=ref(''),host=ref(null),mini=ref(null),locked=ref(false),sinCaptura=ref(false),night=ref(false),showMap=ref(true),place=ref(''),drone=ref(false),lugar=ref(null);let niebla=null;
 // Modo dron: la cámara vuela libre (sin choques) y el jugador se queda donde estaba, marcado desde arriba.
 const DRONE_SPEED=22,DRONE_FAST=60,DRONE_MIN=-320,DRONE_MAX=260;
@@ -508,55 +510,11 @@ function aceptarPregunta(){const q=pregunta.value;if(!q?.puede)return cerrarPreg
  if(q.tipo==='depto'){setPintando(true);entrarDepartamento(q.D);}else if(q.tipo==='edificio'){setPintando(true);entrarEdificio(q.lote);}else if(q.tipo==='casa'){setPintando(true);entrarCasa(q.casa);}
  else entrarTaller(q);}
 const avisoVehiculo=ref('');
-// EL TALLER: PINTAR UN VEHÍCULO EN LA CIUDAD (2026-11-27, Miguel: «al hacer clic pasa a primer plano y te deja seleccionar las áreas a pintar y se
-// habilita el botón pintar»). El bus elegido —o tu carro— queda solo en el estudio (el de los edificios: fondo gris, piso con grilla), quieto, y
-// se gira arrastrando alrededor. Paso 2, las partes: cada lienzo de la carrocería (lib/calcas3d.js: costados, capó, techo, baúl, frente, cola)
-// se marca con un clic —o en la lista—; «Pintar» pasa al paso 3, donde sólo esas llevan la grilla y el clic pinta píxel por píxel con la paleta
-// de los grafitis. Lo pintado se guarda en este navegador POR VEHÍCULO —cada bus el suyo, como cada pared; tu carro, por su placa— y se ve
-// encima de él en la calle, de cerca (en los niveles 0 y 1: de lejos, la carrocería simplificada ya no lo calza).
-const TALLER={llave:'mycity:vehiculos:pintura',dist:1.15,minDist:6};
-const taller=ref(null),pinturasVeh=almacen(TALLER.llave);let enTaller=null,pincelTaller=ref(3),grosorTaller=ref(4),pintandoTaller=false;
-const calcasCiudad=new Map();let grupoCalcas=null;// clave → {c (calcas), v (vehículo del tráfico) o x (exhibido)}; en su grupo, colgado de la escena —en el del mundo, lo que arma la ciudad después le cambia los materiales y pierden la textura—
-const claveVeh=m=>m.mio?`carro:${m.mio.id}`:`${seed.value}:${team.value}:${m.v.type}:${traffic.vehicles.indexOf(m.v)}`;
-// (un vehículo solo, entero —nivel 0, con lo pintado encima—, donde está: para el taller y para la vista de la pregunta)
-function autoAislado(q,{grilla=true}={}){const mio=q.mio,v=q.v,id=mio?mio.modelo:v.diseno,y0=mio?(world.lots.get(mio.lote)?.raise||0)+.02:(v.y||0),yaw=mio?mio.ry||0:v.yaw,cx=mio?mio.x:v.x,cz=mio?mio.z:v.z;
- const G=geometriaAuto(id,0),col=new THREE.Color(mio?carroDe(mio.modelo).color:v.color),grupo=new THREE.Group(),carro=new THREE.Group();carro.position.set(cx,y0,cz);carro.rotation.y=yaw;grupo.add(carro);
- const mats=[new THREE.MeshStandardMaterial({color:col,vertexColors:true,roughness:.42,metalness:.25}),new THREE.MeshStandardMaterial({color:'#fff',vertexColors:true,roughness:.35,metalness:.1}),materialVidrioAuto()];
- [G.pintura,G.fijo,G.vidrio].forEach((g,i)=>{const m=new THREE.Mesh(g,mats[i]);m.castShadow=i<2;m.receiveShadow=true;if(i===2)m.renderOrder=2;carro.add(m);});
- const clave=claveVeh(q),P={...(pinturasVeh.de(clave)||{})},C=calcasAuto(id,P,{grilla});carro.add(C.group);
- return {group:grupo,C,clave,cx,cz,y0,alto:mio?carroDe(mio.modelo).alto:v.alto,largo:mio?carroDe(mio.modelo).largo:v.len,dispose:()=>{C.dispose();mats.forEach(m=>m.dispose());}};}
-function entrarTaller(q){if(edificio.value||taller.value)return;const mio=q.mio,v=q.v,A=autoAislado(q),{C,clave,cx,cz,y0,alto,largo}=A,grupo=A.group,mats=null;
- orbita={cx,cy:y0+alto*.45,cz,yaw:Math.atan2(camera.position.x-cx,camera.position.z-cz),pitch:.38,dist:distTaller(largo),antes:{pos:camera.position.clone(),quat:camera.quaternion.clone()}};
- orbita.aisla=abrirEstudio({group:grupo,dispose:A.dispose},{cx,cz,base:y0,R:Math.max(24,largo*3),lote:'vehiculo'});visKey='edificio';
- enTaller={C,clave,v,mio,sel:new Set(),encima:null};controls?.unlock();C.marcar('elegir',enTaller.sel);
- taller.value={nombre:q.nombre,fase:'elegir',partes:C.lienzos.map(l=>({id:l.p.id,nombre:l.p.nombre})),elegidas:[],n:C.cuantos()};}
-// (el vehículo, centrado en lo que deja libre el panel de la derecha: la vista se corre —setViewOffset— medio panel; en una pantalla angosta, menos)
-function correrVista(){const W=renderer.domElement.clientWidth,H=renderer.domElement.clientHeight,dx=taller.value?Math.min(W*.22,(Math.min(320,W-32)+32)/2):0;
- if(dx>0){if(camera.view?.offsetX!==dx||camera.view?.fullWidth!==W||camera.view?.fullHeight!==H)camera.setViewOffset(W,H,dx,0,W,H);}else if(camera.view?.enabled)camera.clearViewOffset();}
-// (a qué distancia cabe entero, de costado, en lo que deja libre el panel: el ancho visible a esa distancia, TALLER.dist veces su largo)
-function distTaller(largo){const W=renderer.domElement.clientWidth||1,H=renderer.domElement.clientHeight||1,libre=Math.max(.35,1-2*Math.min(W*.22,(Math.min(320,W-32)+32)/2)/W);
- return Math.min(ORBITA.max,Math.max(TALLER.minDist,largo*TALLER.dist/(2*Math.tan(camera.fov*Math.PI/360)*(W/H)*libre)));}
-function marcarTaller(){const T=taller.value,E=enTaller;if(!T||!E)return;E.C.marcar(T.fase,E.sel,E.encima);T.elegidas=[...E.sel];T.n=E.C.cuantos();}
-function alternarParte(id){const E=enTaller;if(!E||taller.value?.fase!=='elegir')return;if(E.sel.has(id))E.sel.delete(id);else E.sel.add(id);marcarTaller();}
-function faseTaller(f){const T=taller.value;if(!T||(f==='pintar'&&!enTaller.sel.size))return;T.fase=f;enTaller.encima=null;marcarTaller();}
-function borrarTaller(){const E=enTaller;if(!E)return;E.C.borrar(E.sel);pinturasVeh.poner(E.clave,E.C.texto());marcarTaller();}
-function salirTaller(){const E=enTaller;if(!E)return;pinturasVeh.poner(E.clave,E.C.texto());enTaller=null;taller.value=null;pintandoTaller=false;cerrarEstudio();
- camera.position.copy(orbita.antes.pos);camera.quaternion.copy(orbita.antes.quat);euler.setFromQuaternion(camera.quaternion,'YXZ');orbita=null;visKey='';correrVista();armarCalcasCiudad();}
-// (el puntero en el taller: lo que tiene debajo —sólo las partes elegidas al pintar—)
-const _rayT=new THREE.Raycaster(),_ndcT=new THREE.Vector2();
-function bajoTaller(e){const E=enTaller;if(!E)return null;const r=renderer.domElement.getBoundingClientRect();_ndcT.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);_rayT.setFromCamera(_ndcT,camera);E.C.group.updateMatrixWorld(true);return E.C.bajo(_rayT,taller.value.fase==='pintar'?E.sel:null);}
-// (un trazo es una línea: del píxel anterior al de ahora, en el mismo lienzo, se pintan todos los del medio —el ratón salta varios entre dos eventos—)
-let trazoTaller=null;
-function pintarTaller(e){const b=bajoTaller(e);if(!b){trazoTaller=null;return;}const C=enTaller.C,k=pincelTaller.value,a=trazoTaller?.lz===b.lz?trazoTaller:b;let hubo=false;
- const n=Math.max(Math.abs(b.c-a.c),Math.abs(b.f-a.f));const g=grosorTaller.value,g0=-Math.floor((g-1)/2);for(let i=0;i<=n;i++){const t=n?i/n:0,c=Math.round(a.c+(b.c-a.c)*t),f=Math.round(a.f+(b.f-a.f)*t);for(let dy=0;dy<g;dy++)for(let dx=0;dx<g;dx++)if(C.pintarEn(b.lz,c+g0+dx,f+g0+dy,k))hubo=true;}/* (el pincel: un cuadrado de grosorTaller píxeles) */
- trazoTaller=b;if(hubo){taller.value.n=C.cuantos();pinturasVeh.poner(enTaller.clave,C.texto);}}
-// (lo pintado, en la calle: las calcomanías de cada vehículo con algo guardado, que lo siguen —sin grilla—)
-function armarCalcasCiudad(){for(const {c} of calcasCiudad.values()){c.group.parent?.remove(c.group);c.dispose();}calcasCiudad.clear();if(!world||!traffic)return;
- const pre=`${seed.value}:${team.value}:`;for(const [clave,txt] of Object.entries(pinturasVeh.todas())){let v=null,x=null,id;
-  if(clave.startsWith('carro:')){x=(exhibidos||[]).find(e=>'carro:'+e.id===clave&&esMio(estado,e.id));if(!x)continue;id=x.modelo;}
-  else if(clave.startsWith(pre)){const i=+clave.split(':').pop();v=traffic.vehicles[i];if(!v||clave!==pre+v.type+':'+i)continue;id=v.diseno;}else continue;
-  const c=calcasAuto(id,{...txt},{grilla:false});if(x){c.group.position.set(x.x,(world.lots.get(x.lote)?.raise||0)+.02,x.z);c.group.rotation.y=x.ry||0;}if(!grupoCalcas){grupoCalcas=new THREE.Group();grupoCalcas.name='calcas-vehiculos';scene.add(grupoCalcas);}grupoCalcas.add(c.group);calcasCiudad.set(clave,{c,v,x});}}
-function moverCalcasCiudad(){if(grupoCalcas)grupoCalcas.visible=!estudio;for(const {c,v} of calcasCiudad.values()){if(!v)continue;const ve=v.group?.visible!==false&&v.nivel<=1;c.group.visible=ve;if(!ve)continue;c.group.position.set(v.x,v.y||0,v.z);c.group.rotation.set(v.pitch||0,v.yaw,0,'YXZ');}}
+// EL TALLER DE LOS VEHÍCULOS (views/demo/taller.js, 2026-11-28): pintar un bus o tu carro en la ciudad. La vista le presta lo suyo.
+const TALLER_=crearTaller({get scene(){return scene;},get camera(){return camera;},get renderer(){return renderer;},get world(){return world;},get traffic(){return traffic;},get controls(){return controls;},get euler(){return euler;},
+ get orbita(){return orbita;},set orbita(v){orbita=v;},get visKey(){return visKey;},set visKey(v){visKey=v;},get estudio(){return estudio;},get exhibidos(){return exhibidos;},get estado(){return estado;},edificio,seed,team,
+ abrirEstudio:(...a)=>abrirEstudio(...a),cerrarEstudio:()=>cerrarEstudio(),get ORBITA(){return ORBITA;}});
+const {taller,pincelTaller,grosorTaller,calcasCiudad,autoAislado,entrarTaller,salirTaller,alternarParte,faseTaller,borrarTaller,correrVista,armarCalcasCiudad,moverCalcasCiudad}=TALLER_;
 // (la vista que gira: otra cámara alrededor de lo elegido, dibujada en el recuadro de la pregunta después del cuadro de siempre)
 // LA VISTA, SOBRE UN PLANO DESPEJADO (2026-11-27, Miguel: «al dar Mayús clic debe rotar la casa sobre un plano despejado, lo mismo para buses,
 // carros y apartamentos»): lo elegido, armado solo —el edificio (mundoDeLote), la casa (createHouses), el vehículo (autoAislado)— en una escena
@@ -825,47 +783,9 @@ function drawMini(){
 // lo pone) y cada dibujo que recibe sombra falla con GL_INVALID_OPERATION y no se pinta.
 // (el rendimiento: se junta medio segundo y se muestra el promedio; llamadas y triángulos, sumando todas las pasadas del
 // cuadro —la escena, los contornos, el brillo—, por eso el contador del renderizador se pone en cero a mano)
-let rindeUlt=0;
-// LA RESOLUCIÓN QUE SE ADAPTA (2026-11-26, Miguel, con Chrome a pantalla completa en su monitor 5K: 13 cuadros/s): el juego dibuja a 1,5 × la
-// resolución de la ventana —en 5K, casi 4K, con suavizado y dos pasos de posproceso encima—. Cada medio segundo mira lo que tardó el cuadro:
-// pasado RESOLUCION.lento ms, baja la escala de píxeles un 15 % (hasta RESOLUCION.min); por debajo de RESOLUCION.holgado, la sube de a 8 %
-// hasta la de siempre. El recuadro de los cuadros dice la tarjeta que usa el navegador y a cuánto dibuja. ?resolucion=fija la deja quieta.
-const RESOLUCION={max:Math.min(1.5,window.devicePixelRatio||1),min:.5,lento:36,holgado:22,fija:new URLSearchParams(location.search).get('resolucion')==='fija'};
-// LA CALIDAD Y LA RESOLUCIÓN, A ELEGIR (2026-11-27, Miguel: «agrégale resolución para poder hacer pruebas, e incluso low, medium, high para el
-// rendimiento del PC»). El botón Gráficos (o la tecla G) abre el menú; se guarda en este navegador y también va por la dirección
-// (?calidad=baja|media|alta&resolucion=auto|50|75|100). La calidad decide:
-//  · max: la escala de píxeles más alta (sobre los píxeles de la ventana; 1,5 es más fino que la pantalla);
-//  · msaa: el suavizado de bordes (muestras); sombras: el tamaño del mapa de sombras del sol (0, sin sombras);
-//  · brillo (el bloom de la noche) y contornos (las aristas de adentro de los edificios);
-//  · autos: los píxeles de alto en que cada auto baja de nivel (autos3d AUTOS_DETALLE); plantas: dónde, dentro de la niebla, bajan las
-//    plantas (niebla-detalle NIEBLA_DETALLE.pasos).
-// La resolución: auto —baja sola si el cuadro pasa de 36 ms y vuelve cuando sobra—, o fija al 50, 75 o 100 % de la pantalla.
-const CALIDADES={baja:{nombre:'Baja',max:1,msaa:0,sombras:0,brillo:false,contornos:false,autos:[120,50,20],plantas:[.45,.6,.75]},
- media:{nombre:'Media',max:1.25,msaa:2,sombras:1024,brillo:true,contornos:true,autos:[80,35,14],plantas:[.6,.72,.85]},
- alta:{nombre:'Alta',max:1.5,msaa:4,sombras:2048,brillo:true,contornos:true,autos:[60,25,10],plantas:[.7,.8,.9]}};
-const ESCALAS=['auto','50','75','100'];
-const grafico=reactive((()=>{const q=new URLSearchParams(location.search);let g={};try{g=JSON.parse(localStorage.getItem('mycity:graficos')||'{}');}catch{}
- const calidad=CALIDADES[q.get('calidad')]?q.get('calidad'):CALIDADES[g.calidad]?g.calidad:'alta',escala=ESCALAS.includes(q.get('resolucion'))?q.get('resolucion'):q.get('resolucion')==='fija'?'100':ESCALAS.includes(g.escala)?g.escala:'auto';return {calidad,escala,abierto:false};})());
-function aplicarGraficos(){const C=CALIDADES[grafico.calidad],dpr=window.devicePixelRatio||1;try{localStorage.setItem('mycity:graficos',JSON.stringify({calidad:grafico.calidad,escala:grafico.escala}));}catch{}
- RESOLUCION.max=Math.min(C.max,dpr*1.5);RESOLUCION.fija=grafico.escala!=='auto';AUTOS_DETALLE.px=[...C.autos];NIEBLA_DETALLE.pasos=[...C.plantas];
- if(!renderer||!composer)return;const pr=RESOLUCION.fija?dpr*(+grafico.escala)/100:RESOLUCION.max;
- const w=host.value.clientWidth,h=host.value.clientHeight;renderer.setPixelRatio(pr);renderer.setSize(w,h);
- for(const rt of [composer.renderTarget1,composer.renderTarget2])if(rt.samples!==C.msaa){rt.samples=C.msaa;rt.dispose();}composer.setPixelRatio(pr);composer.setSize(w,h);
- if(sun){sun.castShadow=C.sombras>0;if(C.sombras&&sun.shadow.mapSize.x!==C.sombras){sun.shadow.mapSize.set(C.sombras,C.sombras);sun.shadow.map?.dispose();sun.shadow.map=null;}renderer.shadowMap.needsUpdate=true;}
- if(bloom&&!C.brillo)bloom.enabled=false;else applyLight?.(true);}
-watch(()=>[grafico.calidad,grafico.escala],aplicarGraficos);
-const _tamBuf=new THREE.Vector2();let _tarjeta=null;
-function tarjetaDe(){if(_tarjeta!=null)return _tarjeta;try{const gl=renderer.getContext(),e=gl.getExtension('WEBGL_debug_renderer_info'),t=e?gl.getParameter(e.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER);
-  const m=/ANGLE \(([^,]*),\s*([^,(]*)/.exec(t);_tarjeta=(m?m[2]:t).replace(/\/PCIe.*|Direct3D.*|\(0x[0-9a-f]+\)/gi,'').replace(/\s+/g,' ').trim().slice(0,34);}catch{_tarjeta='—';}return _tarjeta;}
-function ajustarResolucion(ms){if(RESOLUCION.fija||!composer)return;const pr=renderer.getPixelRatio();let n=pr;
- if(ms>RESOLUCION.lento&&pr>RESOLUCION.min)n=Math.max(RESOLUCION.min,pr*.85);else if(ms<RESOLUCION.holgado&&pr<RESOLUCION.max)n=Math.min(RESOLUCION.max,pr*1.08);
- if(Math.abs(n-pr)<.01)return;const w=host.value.clientWidth,h=host.value.clientHeight;renderer.setPixelRatio(n);renderer.setSize(w,h);composer.setPixelRatio(n);composer.setSize(w,h);}
-function medir(){
- const ahora=performance.now(),dt=rindeUlt?(ahora-rindeUlt)/1000:0;rindeUlt=ahora;if(!dt||dt>1)return;// (el tiempo de verdad entre cuadros: el del bucle va recortado a 50 ms)
- const I=renderer.info.render;rindeN++;rindeT+=dt;rindeLlamadas+=I.calls;rindeTris+=I.triangles;rindePeor=Math.max(rindePeor,dt);renderer.info.reset();
- if(rindeT>=.5){const ms=rindeT/rindeN*1000;ajustarResolucion(ms);const b=renderer.getDrawingBufferSize(_tamBuf);
-  rinde.value={fps:Math.round(rindeN/rindeT),ms:ms.toFixed(1),peor:Math.round(rindePeor*1000),llamadas:Math.round(rindeLlamadas/rindeN),tris:Math.round(rindeTris/rindeN/1000),tarjeta:tarjetaDe(),res:`${b.x}×${b.y}`,escala:Math.round(100*renderer.getPixelRatio()/(window.devicePixelRatio||1))};/* (sobre los píxeles de la pantalla) */rindeN=rindeT=rindeLlamadas=rindeTris=rindePeor=0;}
-}
+
+// LOS GRÁFICOS (views/demo/graficos.js, 2026-11-28): la calidad, la resolución y la medición de cada cuadro.
+const {CALIDADES,ESCALAS,grafico,aplicarGraficos,medir}=crearGraficos({get renderer(){return renderer;},get composer(){return composer;},host,get sun(){return sun;},get bloom(){return bloom;},applyLight:(...a)=>applyLight?.(...a),rinde});
 // DESARMAR LA CIUDAD (2026-11-26, Miguel: «si digo quitar los árboles, se quiten todos… todo lo de la calle con un solo comando… todos los
 // edificios, todas las casas»): quitarCapa('naturaleza:arboles') —o 'calle', 'edificios', 'casas'…: capas3d.js CAPAS— apaga todo lo de esa
 // capa y lo de adentro; ponerCapa la vuelve a prender. Lo quitado se vuelve a apagar en cada cuadro (otros —la oclusión, lo hermético—
@@ -971,7 +891,7 @@ function loop(t){
 let drag=null;
 const noMenu=e=>{if(view.value==='primera')e.preventDefault();};
 function onDown(e){if(mirado&&e.button===0){abrirPregunta();return;}
- if(taller.value&&e.button===0){const b=bajoTaller(e);if(b){if(taller.value.fase==='elegir')alternarParte(b.lz.p.id);else{pintandoTaller=true;pintarTaller(e);}drag=null;return;}drag={x:e.clientX,y:e.clientY,moved:false};return;}/* (en el taller: sobre una parte, elegirla o pintarla; fuera, arrastrar gira) */
+ if(taller.value&&e.button===0){if(TALLER_.alBajar(e)){drag=null;return;}drag={x:e.clientX,y:e.clientY,moved:false};return;}/* (en el taller: sobre una parte, elegirla o pintarla; fuera, arrastrar gira) */
  if(locked.value)return;if(trazando.value&&edificio.value?.depto){const p=pisoBajo(e);if(p){trazo={a:p,b:p};verTrazo();}drag=null;return;}drag={x:e.clientX,y:e.clientY,moved:false};}
 // LA HERRAMIENTA DE DIVISIONES (en la casa de muñecas): arrastrar sobre el piso traza una —se ve mientras tanto—; un clic sobre una la borra.
 let trazo=null,previa=null;
@@ -1203,7 +1123,7 @@ function loteParaEdificio(){if(paredBajo)return paredBajo.lote;if(seleccion.leng
 function setPintando(v){pintando.value=v;paredFija=paredBajo=null;seleccion=[];seleccionN.value=0;adentroSel.value=false;zonaSel=null;avisoSel='';ultimoEvento=null;if(v){controls?.unlock();recuadro?.vestir(scene);}else{recuadro?.ocultar();pared.value=null;if(edificio.value)salirEdificio();}}
 // (sin el puntero capturado se mira arrastrando con el clic apretado —2026-10-18, Miguel lo probó sin clic y prefirió
 // volver a esto—)
-function onMove(e){if(taller.value&&e.target===renderer?.domElement||pintandoTaller){if(pintandoTaller){pintarTaller(e);return;}if(!drag&&taller.value.fase==='elegir'){const b=bajoTaller(e),id=b?.lz.p.id||null;if(id!==enTaller.encima){enTaller.encima=id;marcarTaller();}renderer.domElement.style.cursor=b?'pointer':'grab';}else if(!drag)renderer.domElement.style.cursor=bajoTaller(e)?'crosshair':'grab';}
+function onMove(e){if(TALLER_.alMover(e,!!drag))return;
  if(trazo){const p=pisoBajo(e);if(p){trazo.b=p;verTrazo();}return;}if(!drag&&!locked.value&&pintando.value&&e.target===renderer?.domElement&&!trazando.value)senalarRaton(e);if(!drag||locked.value)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>3)drag.moved=true;drag.x=e.clientX;drag.y=e.clientY;
  if((edificio.value||taller.value)&&orbita){orbita.yaw-=dx*.006;orbita.pitch=Math.max(-.1,Math.min(1.35,orbita.pitch+dy*.005));return;}/* (en el modo edificio, arrastrar gira alrededor) */
  euler.setFromQuaternion(camera.quaternion,'YXZ');euler.y-=dx*.004;euler.x=Math.max(-1.45,Math.min(1.45,euler.x-dy*.004));camera.quaternion.setFromEuler(euler);}
@@ -1211,7 +1131,7 @@ function onLockError(){sinCaptura.value=true;}
 // (EL CLIC DEL MODO PINTAR, por paso —2026-11-24, Miguel: «de la ciudad sale la selección "quiero pintar este edificio", luego pasa al 3D y ahí
 // selecciona qué partes va a pintar»—: en la ciudad, una pared de afuera lleva a su edificio aislado —paso 2—; una de adentro se elige sola.
 // En el edificio aislado, cada clic suma o quita una pared —sin Mayús: elegir es lo que se hace ahí—; la de un borrador mío, todas las suyas)
-function onUp(e){if(taller.value||pintandoTaller){if(pintandoTaller&&taller.value)pintarTaller(e);/* (el último tramo del trazo) */pintandoTaller=false;trazoTaller=null;drag=null;return;}if(trazo){cerrarTrazo();return;}if(drag&&!drag.moved&&pintando.value){if(!edificio.value&&paredBajo?.clase==='exterior'){const l=paredBajo.lote;drag=null;entrarEdificio(l);return;}
+function onUp(e){if(TALLER_.alSoltar(e)){drag=null;return;}if(trazo){cerrarTrazo();return;}if(drag&&!drag.moved&&pintando.value){if(!edificio.value&&paredBajo?.clase==='exterior'){const l=paredBajo.lote;drag=null;entrarEdificio(l);return;}
   elegir(paredBajo,!!edificio.value||e.shiftKey||paredBajo?.clase==='interior');/* (adentro, cada clic suma o quita paredes del departamento) */senalarRaton(e);drag=null;return;}if(drag&&!drag.moved&&!sinCaptura.value)controls.lock();drag=null;}
 function onKey(e){
  if(editor.value)return;/* (con el editor abierto, las teclas son suyas) */
@@ -1292,7 +1212,7 @@ onMounted(async()=>{
  // (el modo aristas —lib/aristas3d.js, 2026-11-22—: para leer una captura; ?aristas=1 o __demo.aristas(true))
 let matAristas=null;const aristas=(on=true)=>{if(!scene)return false;scene.overrideMaterial=on?(matAristas||(matAristas=materialAristas())):null;return !!on;};
 if(import.meta.env.DEV&&new URLSearchParams(location.search).get('aristas')==='1'){const prende=()=>{if(!aristas(true))setTimeout(prende,500);};setTimeout(prende,0);}// (hasta que la escena exista)
-if(import.meta.env.DEV)window.__demo={get piezas(){return world?.piezas;},sql:t=>world?.piezas.sql(t),get pintando(){return pintando.value;},get vista3d(){return vista3d;},get taller(){return taller.value;},get enTaller(){return enTaller;},entrarTaller,salirTaller,alternarParte,faseTaller,borrarTaller,pincelTaller,grosorTaller,get calcasCiudad(){return calcasCiudad;},armarCalcasCiudad,get mirado(){return mirado;},objetivoMirado,abrirPregunta,aceptarPregunta,cerrarPregunta,get pregunta(){return pregunta.value;},pasoMira,grafico,get encima(){return encima;},trepar,teclas:keys,subirBus,bajarBus,cambiarAsiento,busCerca,seguirBus,get aBordo(){return aBordo;},get exhibidos(){return exhibidos;},abrirCarro,comprarCarro,get carroSel(){return carroSel.value;},get estadoMundo(){return estado;},capasCiudad,capa,cortarEn,capas,alternarLinterna,get linterna(){return linterna.value;},get recuadro(){return recuadro;},entrarDepartamento:D=>{if(!pintando.value)setPintando(true);entrarDepartamento(D);},entrarEdificio:l=>{if(!pintando.value)setPintando(true);entrarEdificio(l);},salirEdificio:()=>salirEdificio(),get orbita(){return orbita;},get oclusion(){return oclusion;},set oclusion(v){oclusion.on=!!v;if(visKey==='calle')soltarFuera();visKey='';},oclusionAhora(){if(visKey==='calle')soltarFuera();visKey='';actualizarVisibles();return oclusion;},aristas,caminar,get mundo(){return world;},get plan(){return plan;},get ayudaEsquinas(){return ayudaEsquinas;},set ayudaEsquinas(v){ayudaEsquinas=v;},get cerraduras(){return cerraduras;},tiempos,WORLD_TIMES,THREE,fps,get scene(){return scene;},player,camera,euler,get avatar(){return avatar;},view,get world(){return world;},get city(){return city;},get plan(){return plan;},get composer(){return composer;},get renderer(){return renderer;},get crowd(){return crowd;},get traffic(){return traffic;},get island(){return island;},get folk(){return folk;},get animals(){return animals;},get indoor(){return indoor;},get viviendas(){return viviendas;},get casas(){return casas;},keys,step,dronePos,render:renderFrame,get visKey(){return visKey;},get acciones(){return acciones;},portales:on=>{const r=world?.portales?.(on);barrios?.portales?.(r);verPortales=!!r;return r;},get estado(){return estado;},alternarPuerta,puertasCerca,get niebla(){return niebla;},get lugar(){return lugar.value;},fijarDron(x,y,z){Object.assign(dronePos,{x,y,z});despegue=null;},huecosTerrazas(){// (2026-10-16: rayos hacia abajo en 3×3 puntos de cada casilla de lote del monte: un hueco es ver más de 1 m bajo el lote y bajo la calle de al lado)
+if(import.meta.env.DEV)window.__demo={get piezas(){return world?.piezas;},sql:t=>world?.piezas.sql(t),get pintando(){return pintando.value;},get vista3d(){return vista3d;},get taller(){return taller.value;},get enTaller(){return TALLER_.enTaller;},entrarTaller,salirTaller,alternarParte,faseTaller,borrarTaller,pincelTaller,grosorTaller,get calcasCiudad(){return calcasCiudad;},armarCalcasCiudad,get mirado(){return mirado;},objetivoMirado,abrirPregunta,aceptarPregunta,cerrarPregunta,get pregunta(){return pregunta.value;},pasoMira,grafico,get encima(){return encima;},trepar,teclas:keys,subirBus,bajarBus,cambiarAsiento,busCerca,seguirBus,get aBordo(){return aBordo;},get exhibidos(){return exhibidos;},abrirCarro,comprarCarro,get carroSel(){return carroSel.value;},get estadoMundo(){return estado;},capasCiudad,capa,cortarEn,capas,alternarLinterna,get linterna(){return linterna.value;},get recuadro(){return recuadro;},entrarDepartamento:D=>{if(!pintando.value)setPintando(true);entrarDepartamento(D);},entrarEdificio:l=>{if(!pintando.value)setPintando(true);entrarEdificio(l);},salirEdificio:()=>salirEdificio(),get orbita(){return orbita;},get oclusion(){return oclusion;},set oclusion(v){oclusion.on=!!v;if(visKey==='calle')soltarFuera();visKey='';},oclusionAhora(){if(visKey==='calle')soltarFuera();visKey='';actualizarVisibles();return oclusion;},aristas,caminar,get mundo(){return world;},get plan(){return plan;},get ayudaEsquinas(){return ayudaEsquinas;},set ayudaEsquinas(v){ayudaEsquinas=v;},get cerraduras(){return cerraduras;},tiempos,WORLD_TIMES,THREE,fps,get scene(){return scene;},player,camera,euler,get avatar(){return avatar;},view,get world(){return world;},get city(){return city;},get plan(){return plan;},get composer(){return composer;},get renderer(){return renderer;},get crowd(){return crowd;},get traffic(){return traffic;},get island(){return island;},get folk(){return folk;},get animals(){return animals;},get indoor(){return indoor;},get viviendas(){return viviendas;},get casas(){return casas;},keys,step,dronePos,render:renderFrame,get visKey(){return visKey;},get acciones(){return acciones;},portales:on=>{const r=world?.portales?.(on);barrios?.portales?.(r);verPortales=!!r;return r;},get estado(){return estado;},alternarPuerta,puertasCerca,get niebla(){return niebla;},get lugar(){return lugar.value;},fijarDron(x,y,z){Object.assign(dronePos,{x,y,z});despegue=null;},huecosTerrazas(){// (2026-10-16: rayos hacia abajo en 3×3 puntos de cada casilla de lote del monte: un hueco es ver más de 1 m bajo el lote y bajo la calle de al lado)
   const I=plan.isla,ray=new THREE.Raycaster(),out=[];let n=0;island.group.updateMatrixWorld(true);const objs=[];island.group.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh)objs.push(o);});
   const ejes=I.carreteras.filter(c=>c.puntos).flatMap(c=>c.puntos.slice(1).map((p,i)=>({a:c.puntos[i],b:p})));
   const calle=(x,z)=>{let best=null,bd=1e9;for(const {a,b} of ejes){const dx=b.x-a.x,dz=b.z-a.z,L2=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/L2)),dd=Math.hypot(x-a.x-t*dx,z-a.z-t*dz);if(dd<bd){bd=dd;best=a.h+(b.h-a.h)*t;}}return bd<14?best:null;};
@@ -1350,14 +1270,7 @@ onBeforeUnmount(()=>{
    <Transition name="lado"><aside v-if="pregunta" class="pregunta"><div class="cab"><b>{{ pregunta.titulo }}</b><p>{{ pregunta.texto }}</p></div><div ref="cajaVista" class="vista"></div>
     <div class="botones"><button v-if="pregunta.puede" class="si" @click="aceptarPregunta">Sí, pintar</button><button @click="cerrarPregunta">{{ pregunta.puede?'No':'Cerrar' }}</button></div></aside></Transition>
    <template v-if="taller"><nav class="pasos" aria-label="Pasos para pintar"><span class="hecho">1 · Vehículo</span><i>›</i><span :class="{on:taller.fase==='elegir',hecho:taller.fase==='pintar'}">2 · Partes</span><i>›</i><span :class="{on:taller.fase==='pintar'}">3 · Pintar</span></nav>
-    <aside class="taller" aria-label="Pintar el vehículo"><div class="cab"><b>{{ taller.nombre[0].toUpperCase()+taller.nombre.slice(1) }}</b>
-      <p v-if="taller.fase==='elegir'">Toca las partes que quieres pintar: se marcan en verde. Arrastra afuera para girarlo.</p><p v-else>Clic o arrastra sobre la grilla para pintar; las ventanas, las ruedas y las luces no se pintan.</p></div>
-     <div v-if="taller.fase==='elegir'" class="partes"><button v-for="p in taller.partes" :key="p.id" :class="{on:taller.elegidas.includes(p.id)}" @click="alternarParte(p.id)">{{ p.nombre }}</button></div>
-     <div v-else class="paleta"><button v-for="(c,i) in GRAFITI.paleta" :key="i" :class="{on:pincelTaller===i,borra:!c}" :style="c?{background:c}:{}" :title="c||'Borrar'" @click="pincelTaller=i">{{ c?'':'×' }}</button></div>
-     <div v-if="taller.fase==='pintar'" class="grosor"><span>Pincel</span><button v-for="g in [1,4,10]" :key="g" :class="{on:grosorTaller===g}" @click="grosorTaller=g"><i :style="{width:(4+g*1.4)+'px',height:(4+g*1.4)+'px'}"></i>{{ g*5 }} cm</button></div>
-     <small class="cuenta">{{ taller.n }} píxeles pintados<template v-if="taller.fase==='pintar'"> · {{ taller.elegidas.length }} {{ taller.elegidas.length===1?'parte':'partes' }}</template></small>
-     <div class="botones"><template v-if="taller.fase==='elegir'"><button class="si" :disabled="!taller.elegidas.length" @click="faseTaller('pintar')" title="Enter">{{ taller.elegidas.length?`Pintar ${taller.elegidas.length} ${taller.elegidas.length===1?'parte':'partes'}`:'Pintar' }}</button><button @click="salirTaller">Listo</button></template>
-      <template v-else><button @click="faseTaller('elegir')">‹ Partes</button><button @click="borrarTaller">Borrar</button><button class="si" @click="salirTaller">Listo</button></template></div></aside></template>
+    <PanelTaller :taller="taller" v-model:pincel="pincelTaller" v-model:grosor="grosorTaller" @parte="alternarParte" @fase="faseTaller" @borrar="borrarTaller" @salir="salirTaller"/></template>
    <Transition name="sube"><div v-if="accionTexto&&!edificio&&!taller&&!miraTexto&&!pregunta&&(locked||sinCaptura)" class="accion"><kbd>E</kbd> {{ accionTexto }}<template v-if="accionAlterna"> · <kbd>R</kbd> {{ accionAlterna }}</template></div></Transition>
    <div class="where"><b>{{ lugar?.titulo }}</b><span v-if="lugar?.sub" class="via">{{ lugar.sub }}</span><small><template v-if="LUGAR">{{ LUGAR.nombre }}, {{ LUGAR.pais.nombre }} · </template><kbd class="tabk">V</kbd> {{ drone?'aterrizar':'volar' }} · <kbd class="tabk">N</kbd> día/noche<template v-if="LAB"> · ciudad {{ seed }} · tamaño {{ team }}</template></small></div>
    <!-- (los botones de prueba —tamaño, otra ciudad, dron, día/noche—: sólo con ?lab=1; quedan en la página,
@@ -1468,14 +1381,6 @@ onBeforeUnmount(()=>{
 .pregunta b{font:700 17px system-ui;color:var(--tx1,#fff)}.pregunta p{margin:0;font-size:13px;color:var(--tx3);line-height:1.4}.pregunta .vista{height:240px;border-radius:12px;border:2px solid #2ee88a;background:transparent;box-shadow:0 6px 24px rgba(0,0,0,.35)}
 .pregunta .botones{display:flex;gap:8px}.pregunta .botones button{flex:1;border:1px solid var(--borde);background:rgba(255,255,255,.08);color:var(--tx1,#fff);border-radius:9px;padding:8px;font:600 14px system-ui;cursor:pointer}.pregunta .botones .si{background:#2ee88a;color:#0f2a1d;border-color:#2ee88a}
 .accion.mira kbd{background:#2ee88a;color:#0f2a1d}
-/* (el taller de los vehículos: el panel a la derecha, como la pregunta) */
-.taller{position:fixed;right:16px;top:50%;transform:translateY(-50%);z-index:9;width:min(320px,calc(100vw - 32px));display:grid;gap:10px;padding:14px;background:var(--panel);border:1px solid var(--borde);border-radius:12px;backdrop-filter:blur(14px);color:var(--tx2)}
-.taller .cab{display:grid;gap:6px}.taller b{font:700 17px system-ui;color:var(--tx1,#fff)}.taller p{margin:0;font-size:13px;color:var(--tx3);line-height:1.4}
-.taller .partes{display:flex;flex-wrap:wrap;gap:6px}.taller .partes button{border:1px solid var(--borde);background:rgba(255,255,255,.08);color:var(--tx1,#fff);border-radius:8px;padding:6px 10px;font:600 13px system-ui;cursor:pointer}.taller .partes button.on{background:rgba(46,232,138,.22);border-color:#2ee88a;color:#c9ffe3}
-.taller .paleta{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}.taller .paleta button{height:24px;border-radius:5px;border:1px solid rgba(255,255,255,.25);cursor:pointer;color:#fff;font:700 13px system-ui;background:transparent}.taller .paleta button.on{outline:2px solid #2ee88a;outline-offset:1px}
-.taller .cuenta{font-size:12px;color:var(--tx3)}
-.taller .grosor{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--tx3)}.taller .grosor button{display:flex;align-items:center;gap:6px;border:1px solid var(--borde);background:rgba(255,255,255,.08);color:var(--tx1,#fff);border-radius:8px;padding:4px 8px;font:600 12px system-ui;cursor:pointer}.taller .grosor button.on{border-color:#2ee88a;background:rgba(46,232,138,.18)}.taller .grosor i{display:inline-block;background:currentColor;border-radius:2px}
-.taller .botones{display:flex;gap:8px}.taller .botones button{flex:1;border:1px solid var(--borde);background:rgba(255,255,255,.08);color:var(--tx1,#fff);border-radius:9px;padding:8px;font:600 14px system-ui;cursor:pointer}.taller .botones .si{background:#2ee88a;color:#0f2a1d;border-color:#2ee88a}.taller .botones button:disabled{opacity:.45;cursor:default}
 .lado-enter-active,.lado-leave-active{transition:opacity .2s,transform .2s}.lado-enter-from,.lado-leave-to{opacity:0;transform:translate(20px,-50%)}
 .graf-btn{position:fixed;right:16px;top:176px;z-index:7;background:var(--panel);border:1px solid var(--borde);border-radius:9px;padding:4px 10px;color:var(--tx2);font:600 12px system-ui;cursor:pointer;backdrop-filter:blur(12px)}.graf-btn.on{color:#1b1b1b;background:#ffb547}
 .graf{position:fixed;right:16px;top:208px;z-index:8;width:250px;background:var(--panel);border:1px solid var(--borde);border-radius:12px;padding:10px 12px;backdrop-filter:blur(12px);display:grid;gap:4px;font-size:12px;color:var(--tx2)}.graf b{color:var(--tx1,#fff);font-size:12px;margin-top:4px}.graf small{color:var(--tx3);font-size:11px;line-height:1.35}
