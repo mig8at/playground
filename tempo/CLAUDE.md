@@ -270,6 +270,19 @@ los momentáneos, como los topes cuando se cumple una meta; así podemos cambiar
   abren como mezcla, con los momentos encima; los demás tramos vuelven a ser paneles sueltos. La sección «Mezclas» de
   arriba y su lista «Encima de cada fondo» se quitaron; Momentos lista todos, y cuáles van encima se marca en el
   sidebar derecho. Lo de abajo es el paso anterior:
+- **La fila de los momentos, por prioridad** (Miguel, 2026-11-28: «si se pisan, que aparezca primero uno y luego el que
+  quedó pendiente, asignándoles tiempos de mostrar»). Antes un hito nuevo reemplazaba al que se estaba mostrando. Ahora,
+  si caen varios a la vez o llega uno mientras se muestra otro, hacen fila: sale el de mayor prioridad (Alta · Media ·
+  Baja) y, a igual prioridad, el que pasó antes; ninguno corta al que se está mostrando. Un salto en la línea de tiempo
+  vacía la fila. El play espera también lo que queda en la fila (`cutRemaining`).
+  - **Dónde se eligen:** en cada momento del sidebar derecho, la prioridad y los segundos (6 a 30). Se guardan en la
+    mezcla (`priority` y `seconds`, por id de momento, en `/api/mixes`) y valen para todos los fondos.
+  - **De fábrica** (`DEFAULT_PRIORITY` en `src/led/panels.js`): alta, los topes y récords grandes (total de ventas, día y
+    mes récord, ventas del mes récord), la primera venta de una entidad y la nueva alianza; baja, los topes de un
+    comercio, los de solicitudes del mes y la primera venta en una ciudad; el resto, media. Los segundos, los de cada
+    momento (12 o 15).
+  - Probado sin navegador con tres hitos al mismo minuto: sale el tope del total (alta, 15 s), después el tope de un
+    comercio (baja, 6 s elegidos) y la primera venta en una ciudad (baja, 12 s), y vuelve el fondo.
 - **Los programados** (Miguel, 2026-11-27: «momentos programados que se muestran cada cierto tiempo, por ejemplo suben y
   bajan»). Un panel entero corta el fondo de las mezclas cada tantos minutos por unos segundos. De fábrica: Suben y bajan
   hoy, cada 10 min, 15 s.

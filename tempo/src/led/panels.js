@@ -1647,8 +1647,22 @@ const evKey = (e) => `${e.type}|${e.at}|${e.lender || ''}|${e.merchant || ''}`
 // el momento de una clase de hito (la marca bajo el mouse), para mostrarlo encima de cualquier panel
 export function momentOf(type) { return PANELS.find((p) => isMoment(p) && p.moment.type === type)?.moment || null }
 
+// LA PRIORIDAD DE LOS MOMENTOS (Miguel, 2026-11-28: «si se pisan, que aparezca primero uno y luego el que quedó
+// pendiente, asignándoles tiempos»). Si caen varios a la vez, o llega uno mientras se muestra otro, hacen fila: sale el de
+// mayor prioridad (1 alta, 2 media, 3 baja) y, a igual prioridad, el que pasó antes. Ninguno interrumpe al que se está
+// mostrando; un salto en la línea de tiempo sí vacía la fila. La prioridad y los segundos se eligen por momento en el
+// sidebar de las mezclas; éstos son los de fábrica.
+export const PRIORITY_LABEL = { 1: 'Alta', 2: 'Media', 3: 'Baja' }
+export const MOMENT_SECONDS = [6, 8, 10, 12, 15, 20, 30]
+const DEFAULT_PRIORITY = {
+  milestones: 1, 'day-record': 1, record: 1, 'month-sales-record': 1, 'first-disb-lender': 1, alliance: 1,
+  'merchant-milestones': 3, team: 3, 'first-city': 3,
+}
+export const momentPriority = (def, id) => def?.priority?.[id] ?? DEFAULT_PRIORITY[id] ?? 2
+export const momentSeconds = (def, id) => def?.seconds?.[id] ?? MOMENT_DEFS[id]?.seconds ?? 12
+
 export function buildMix(def) {
-  const st = { last: null, seen: null, cut: null, cutStart: 0, segStart: 0, jump: null, sched: null, pinKey: null, pinStart: 0 }
+  const st = { last: null, seen: null, cut: null, cutStart: 0, segStart: 0, jump: null, sched: null, pinKey: null, pinStart: 0, queue: [] }
   const byId = (id) => PANELS.find((p) => p.id === id)
   // los PROGRAMADOS: un panel que corta el fondo cada tantos minutos, en horas fijas del reloj del tablero (así también
   // salen al reproducir la línea de tiempo). Un hito gana sobre un programado, y un programado no frena el play.
@@ -1660,7 +1674,8 @@ export function buildMix(def) {
     desc: `Fondo: ${base.label}. ${cuts.length ? `Momentos: ${cuts.map((c) => c.label).join(', ')}.` : 'Sin momentos todavía.'} En la línea de tiempo corta en el momento en que pasó (al reproducir, o al saltar a una marca).`,
     chain: [base.id, ...cuts.map((c) => c.id)],
     // cuánto le falta al corte que se está mostrando (ms); la línea de tiempo detiene el play mientras tanto
-    cutRemaining: () => (st.cut ? Math.max(0, st.cut.m.seconds * 1000 - (performance.now() - st.cutStart)) : 0),
+    // (con los que esperan en la fila)
+    cutRemaining: () => (st.cut ? Math.max(0, st.cut.secs * 1000 - (performance.now() - st.cutStart)) : 0) + st.queue.reduce((n, q) => n + q.secs * 1000, 0),
     draw(b, t, data) {
       const now = nowOf(data), real = performance.now()
       const evs = [...(data?.firsts || []), ...(data?.events || []), ...(data?.hitos || [])].filter((e) => cuts.some((c) => c.moment.type === e.type))
@@ -1680,43 +1695,50 @@ export function buildMix(def) {
         return pinMoment.cut(b, (real - st.pinStart) / 1000, data, pin)
       }
       if (st.pinKey) { st.pinKey = null; st.segStart = real }
-      let hit = null
-      const pick = (e) => { if (!hit || at(e) > at(hit)) hit = e }
+      const hits = []
+      let jumpedNow = false
       if (st.last !== null) {
         const jumped = Math.abs(now - st.last) > MIX_JUMP || now < st.last - 1000
         // EL SALTO QUEDA ARMADO mientras la aguja siga quieta ahí (Miguel, 2026-11-27: «de derecha a izquierda se queda
         // pegado en el fondo»). Al ir hacia atrás, el estado en pantalla es el de un momento posterior, que trae sólo las
         // 3 primeras ventas más recientes de cada clase: el hito al que se saltó llega recién con el estado nuevo, y para
         // entonces la aguja ya no «saltó». Así corta cuando llega el dato, en las dos direcciones.
-        if (jumped) st.jump = now
+        if (jumped) { st.jump = now; jumpedNow = true }
         else if (st.jump !== null && now !== st.jump) st.jump = null
         for (const e of evs) {
           const a = at(e), fresh = !st.seen.has(evKey(e))
-          if (st.jump !== null) { if (now - a >= 0 && now - a <= MIX_NEAR) pick(e) }        // saltó cerca de un hito
-          else if (a > st.last && a <= now) pick(e)                                          // el reloj pasó su hora
-          else if (fresh && a <= now && now - a <= MIX_FRESH) pick(e)                        // llegó uno nuevo y reciente
+          if (st.jump !== null) { if (now - a >= 0 && now - a <= MIX_NEAR) hits.push(e) }   // saltó cerca de un hito
+          else if (a > st.last && a <= now) hits.push(e)                                     // el reloj pasó su hora
+          else if (fresh && a <= now && now - a <= MIX_FRESH) hits.push(e)                   // llegó uno nuevo y reciente
         }
-        if (hit) st.jump = null                                                              // un salto, un corte
+        if (hits.length) st.jump = null                                                      // un salto, un corte (o una fila)
       }
       for (const e of evs) st.seen.add(evKey(e))
-      // al arrastrar la barra lejos del momento que se estaba mostrando, el corte se va (no se queda los segundos que le faltan)
-      if (st.last !== null && !hit && st.cut && (Math.abs(now - st.last) > MIX_JUMP || now < st.last - 1000)) {
-        const d = now - at(st.cut.e)
-        if (d < 0 || d > MIX_NEAR) { st.cut = null; st.segStart = real }
+      // al arrastrar la barra lejos, lo que se mostraba y lo que esperaba se van (no se quedan los segundos que les faltan)
+      if (jumpedNow) {
+        if (st.cut) { const d = now - at(st.cut.e); if (hits.length || d < 0 || d > MIX_NEAR) { st.cut = null; st.segStart = real } }
+        st.queue = []
       }
+      // a la fila, sin repetir lo que ya se muestra o ya espera
+      for (const e of hits) {
+        const k = evKey(e), c = cuts.find((x) => x.moment.type === e.type)
+        if (!c || (st.cut && evKey(st.cut.e) === k) || st.queue.some((q) => evKey(q.e) === k)) continue
+        st.queue.push({ e, m: c.moment, prio: momentPriority(def, c.id), secs: momentSeconds(def, c.id) })
+      }
+      st.queue.sort((x, y) => x.prio - y.prio || at(x.e) - at(y.e))
       // un programado sale cuando el reloj, avanzando sin saltar, cruza su hora (:00, :10…); un salto lo suelta
       if (st.last !== null) {
-        const jumped = Math.abs(now - st.last) > MIX_JUMP || now < st.last - 1000
-        if (jumped) st.sched = null
-        else if (!st.sched && !st.cut) {
+        if (jumpedNow) st.sched = null
+        else if (!st.sched && !st.cut && !st.queue.length) {
           const due = sched.find((s) => Math.floor(now / (s.everyMin * 60e3)) > Math.floor(st.last / (s.everyMin * 60e3)))
           if (due) st.sched = { s: due, start: real }
         }
       }
       st.last = now
-      if (hit && (!st.cut || evKey(hit) !== evKey(st.cut.e))) { st.cut = { e: hit, m: cuts.find((c) => c.moment.type === hit.type).moment }; st.cutStart = real; st.sched = null }
-      if (st.cut && real - st.cutStart < st.cut.m.seconds * 1000) return st.cut.m.cut(b, (real - st.cutStart) / 1000, data, st.cut.e)
-      if (st.cut) { st.cut = null; st.segStart = real }                                         // terminó el corte: vuelve el fondo desde su entrada
+      // terminó el que se mostraba: sale el siguiente de la fila, o vuelve el fondo desde su entrada
+      if (st.cut && real - st.cutStart >= st.cut.secs * 1000) { st.cut = null; if (!st.queue.length) st.segStart = real }
+      if (!st.cut && st.queue.length) { st.cut = st.queue.shift(); st.cutStart = real; st.sched = null }
+      if (st.cut) return st.cut.m.cut(b, (real - st.cutStart) / 1000, data, st.cut.e)
       if (st.sched && real - st.sched.start < st.sched.s.seconds * 1000) return st.sched.s.p.draw(b, (real - st.sched.start) / 1000, data)
       if (st.sched) { st.sched = null; st.segStart = real }
       return base.draw(b, (real - st.segStart) / 1000, data)

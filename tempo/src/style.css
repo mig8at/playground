@@ -189,7 +189,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .tier-section { margin: var(--space-3) var(--space-2) var(--space-1); color: var(--foreground); font-size: var(--text-xs, 11px); font-weight: 700; letter-spacing: .08em; text-transform: uppercase }
 .tier:first-child .tier-section { margin-top: var(--space-1) }
 .mix-new { margin: var(--space-1) var(--space-2) var(--space-2) }
-.mix-edit { display: grid; gap: var(--space-2); margin: var(--space-1) var(--space-2) var(--space-3) 22px }
+.mix-edit { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); margin: var(--space-1) var(--space-2) var(--space-3) 22px }
 .mix-field { display: grid; gap: 4px; color: var(--fg-2); font-size: var(--text-xs, 11px) }
 .mix-moments { display: grid; gap: 2px; margin: 0; padding: 0; border: 0 }
 .mix-moments legend { margin-bottom: 4px; padding: 0; color: var(--fg-2); font-size: var(--text-xs, 11px) }
@@ -198,11 +198,12 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .mix-moment:not(.sched-row) > span:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .mix-moment:not(.sched-row) > .mix-secs { flex: none }
 .mix-secs { color: var(--fg-3); font-size: var(--text-xs, 11px) }
+.mix-moment > .mix-opt { flex: none; width: 5.2em; min-width: 0; padding-inline: 4px 0; font-size: var(--text-xs, 11px) }
 .mix-moments + .mix-moments { margin-top: var(--space-2) }
 .mix-moments legend { text-transform: uppercase; letter-spacing: .06em; font-weight: 600 }
-.mix-moment-card { display: grid; gap: 4px; padding-bottom: var(--space-2) }
+.mix-moment-card { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 4px; padding-bottom: var(--space-2) }
 .mix-moment-card.off .mix-preview { opacity: .4; filter: grayscale(1) }
-.mix-preview { cursor: default }
+.mix-preview { cursor: default; max-width: 100% }
 .sched-row { cursor: default; flex-wrap: wrap }
 .sched-row > span:first-child { flex: 1 0 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .sched-row .mix-secs { flex: 1 }
@@ -225,3 +226,4 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .chain-row { padding-left: 22px; justify-content: flex-start; gap: 8px }
 .chain-row span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .chain-mark { flex: none; width: 50px; color: var(--fg-3); font-size: var(--text-xs, 11px) }
+.mix-moment:not(.sched-row) > span:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }

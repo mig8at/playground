@@ -24,6 +24,11 @@ type Mix struct {
 	// Scheduled: los PROGRAMADOS (Miguel, 2026-11-27: «momentos programados que se muestran cada cierto tiempo, por
 	// ejemplo suben y bajan»): un panel que corta el fondo cada tantos minutos, en horas fijas del reloj.
 	Scheduled []Scheduled `json:"scheduled"`
+	// Priority y Seconds, por id de momento (Miguel, 2026-11-28: «si se pisan, que salga primero uno y luego el
+	// pendiente, asignándoles tiempos»): 1 alta, 2 media, 3 baja, y cuántos segundos se muestra. Sin entrada, los de
+	// fábrica (`DEFAULT_PRIORITY` y `MOMENT_DEFS` en src/led/panels.js).
+	Priority map[string]int `json:"priority,omitempty"`
+	Seconds  map[string]int `json:"seconds,omitempty"`
 }
 
 // Scheduled: un panel programado. Sale cada EveryMin minutos (a las :00, :10… del reloj del tablero) por Seconds segundos.

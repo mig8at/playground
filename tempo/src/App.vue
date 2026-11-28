@@ -9,7 +9,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch 
 import Pond from './Pond.vue'
 import PaperView from './PaperView.vue'
 import LedBoard from './LedBoard.vue'
-import { PANELS, SPANS, buildMix, isMoment, MOMENT_GROUPS, momentPreview } from './led/panels.js'
+import { PANELS, SPANS, buildMix, isMoment, MOMENT_GROUPS, momentPreview, PRIORITY_LABEL, MOMENT_SECONDS, momentPriority, momentSeconds } from './led/panels.js'
 import { vResize, readSize, saveSize, fitRegions, cssSize, bindThemeToggle, confirmDialog, toast } from './workbench.js'
 
 const data = ref(null)
@@ -39,7 +39,7 @@ function addScheduled(id) { if (id && !sharedScheduled.value.some((s) => s.panel
 function editScheduled(i, change) { setScheduled(sharedScheduled.value.map((s, j) => (j === i ? { ...s, ...change } : s))) }
 function removeScheduled(i) { setScheduled(sharedScheduled.value.filter((_, j) => j !== i)) }
 const mixPanels = computed(() => PANELS.filter((p) => p.draw && !p.external && !isMoment(p))
-  .map((p) => buildMix({ id: `mix-${p.id}`, label: p.label, base: p.id, moments: sharedMoments.value, scheduled: sharedScheduled.value })))
+  .map((p) => buildMix({ id: `mix-${p.id}`, label: p.label, base: p.id, moments: sharedMoments.value, scheduled: sharedScheduled.value, priority: sharedMix.value?.priority, seconds: sharedMix.value?.seconds })))
 const mixOf = (id) => `mix-${id}`
 async function loadMixes() { try { mixes.value = await api('/api/mixes') } catch { /* sin mezclas, los paneles sirven igual */ } }
 async function saveMixes(list) {
@@ -47,6 +47,8 @@ async function saveMixes(list) {
   catch (e) { toast(`No se guardó la mezcla: ${e.message}`) }
 }
 function editMix(id, change) { saveMixes(mixes.value.map((m) => (m.id === id ? { ...m, ...change } : m))) }
+// la prioridad y los segundos de un momento, para todas las mezclas
+function setMomentOpt(field, id, v) { const m = sharedMix.value; if (m) editMix(m.id, { [field]: { ...(m[field] || {}), [id]: v } }) }
 function toggleMoment(id) {
   const m = sharedMix.value
   if (!m) return
@@ -848,7 +850,12 @@ onBeforeUnmount(() => {
               <div v-for="{ p, preview } in g.moments" :key="p.id" class="mix-moment-card" :class="{ off: !sharedMoments.includes(p.id) }">
                 <div class="mix-moment" :title="p.desc">
                   <span>{{ p.label }}</span>
-                  <span class="mix-secs">{{ p.moment.seconds }} s</span>
+                  <select class="input input-sm mix-opt" :value="momentPriority(sharedMix, p.id)" :aria-label="`${p.label}: prioridad`" title="Si se pisa con otro, sale primero el de mayor prioridad y el otro espera su turno" @change="setMomentOpt('priority', p.id, Number($event.target.value))">
+                    <option v-for="(l, n) in PRIORITY_LABEL" :key="n" :value="Number(n)">{{ l }}</option>
+                  </select>
+                  <select class="input input-sm mix-opt" :value="momentSeconds(sharedMix, p.id)" :aria-label="`${p.label}: segundos`" title="Cuánto se muestra" @change="setMomentOpt('seconds', p.id, Number($event.target.value))">
+                    <option v-for="n in MOMENT_SECONDS" :key="n" :value="n">{{ n }} s</option>
+                  </select>
                   <button type="button" role="switch" class="switch switch-sm" :aria-checked="sharedMoments.includes(p.id)" :aria-label="`${p.label}: ${sharedMoments.includes(p.id) ? 'apagar' : 'prender'}`" @click="toggleMoment(p.id)"></button>
                 </div>
                 <LedBoard class="mix-preview" :panel="preview" :data="data" :still="3.5" :caption="false" title="Con el mouse encima, se anima" />
