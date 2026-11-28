@@ -17,6 +17,20 @@ desde el 2026-11-12, pensada para el tipo 2). Desde el 2026-11-17 Miguel sigue C
 decidió que Finandina va por el riel 4 y dejó a Miguel cómo se hace. Las fases 1 y 2 se pueden hacer sin esperar
 a producto; de la 3 en adelante dependen de las respuestas de la fase 0.
 
+### Lo que falta (al 2026-11-28)
+
+En qa Finandina funciona de punta a punta, con los ajustes de la reunión del 2026-11-27 adentro: la corrida
+`finandina` en qa (solicitud 505355) llegó a «Autorizada», con el monto sin FGA de más. Los documentos firmados dicen
+el total financiado, y la confirmación sale sin detalle. `main` no se audita: Laura u Oscar cargan qa → main.
+Lo único abierto:
+
+- [ ] Mareigua: una cuenta API de Finandina que el proveedor acepte (la de prueba da 400 «Login o contraseña incorrecta»). Depende de: Finandina.
+- [ ] Experian: credenciales REST (OAuth) de prueba; las entregadas son del HC2 SOAP. Y si su código de producto cubre Quanto (si no, Acierta+Quanto sale con la cuenta de Creditop). Depende de: Finandina.
+- [ ] Alta en producción: migraciones, la 149 en riel 4 con su perfil (`shows_confirmation_detail = 0`, días de más en la última cuota), categorías, plantillas del pdf-mapper, catálogo de firma, el formulario adicional con la PEP A sin campos y los convenios. Depende de: Oscar o Laura.
+
+Lo que sigue abajo es el plan por fases de antes de la reunión; lo que quede abierto ahí y no esté en esta lista no
+bloquea el cierre en qa.
+
 ### Lo que cierra la tarea en qa (lo nuestro, para el 2026-11-26)
 
 **Decisión.** Miguel, 2026-11-25: la tarea se da por terminada cuando lo nuestro quede listo en qa. El pagaré en
