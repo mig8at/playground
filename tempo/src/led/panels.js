@@ -42,7 +42,7 @@ export const GENRES = [
     // propagandas: La pizarra, La carrera de hoy y El cielo (los tres dicen «quién vende más hoy»), Índice CreditOp (un
     // número que El marcador ya da), La semana (cambia una vez por hora) y La cascada y Los preaprobados (se leen cada 5
     // minutos y todavía no se comparan contra lo normal).
-    ids: ['today-sales', 'funnel', 'intraday', 'ticker', 'heartbeat', 'hourly', 'latest-sales', 'day-forecast', 'storefronts', 'mosaic', 'idle', 'alert', 'go-live'] },
+    ids: ['today-sales', 'funnel', 'intraday', 'ticker', 'heartbeat', 'hourly', 'latest-sales', 'day-forecast', 'storefronts', 'counters', 'mosaic', 'idle', 'alert', 'go-live'] },
   { id: 'ads-day', kind: 'ad', title: 'Del día y la semana', desc: 'Una foto de cómo va hoy: quién vende más, quién sube, la venta más grande, el ticket, las ciudades, y la semana hora por hora.',
     ids: ['market', 'race-today', 'sky', 'index', 'week-heat', 'movers', 'biggest-sale', 'avg-ticket', 'top-cities', 'active-today', 'today', 'month-days', 'disbursed', 'goal', 'projection', 'revenue', 'revenue-parts', 'app-downloads'] },
   { id: 'ads-cx', kind: 'ad', title: 'CreditopX y centrales', desc: 'Lo que pasa antes de la venta: a cuántas personas preaprobó CreditopX hoy y por qué central se validó cada una.',
@@ -157,6 +157,34 @@ const fit = (b, s, k, room) => { while (tw(s, k) > room && s.length > 3) s = s.s
 
 // el nombre corto de El cielo: sin lo que va después de un guion («Bancolombia - Compra y paga después» → BANCOLOMBIA)
 const skyName = (n) => (n || '').split(' - ')[0].normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim()
+
+// LAS VITRINAS Y LAS VENTANILLAS: doce recuadros, uno por panel físico (64 × 32), de comercios o de entidades.
+function tileGrid(b, t, data, kind) {
+    const list = (data?.metrics?.tickers || []).filter((x) => x.kind === kind && x.today > 0).sort((a, z) => z.today - a.today).slice(0, 12)
+    if (!list.length) { const s = kind === 'merchant' ? 'TODAVIA NINGUN COMERCIO VENDE HOY' : 'TODAVIA NINGUNA ENTIDAD VENDE HOY'; text(b, s, cx(b, s, 1), 28, 1, C.gray); return }
+    const now = nowOf(data) - DELAY, useN = vsNormal(data).normal
+    const evs = (data?.events || []).filter((e) => at(e) <= now && now - at(e) < 30 * 60e3)
+    list.forEach((m, i) => {
+      const x0 = (i % 6) * 64, y0 = Math.floor(i / 6) * 32
+      const mine = evs.filter((e) => (kind === 'merchant' ? e.merchant : e.lender) === m.name), reqs = mine.filter((e) => e.type === 'request.created'), sales = mine.filter((e) => e.type === 'sale')
+      const lastReq = reqs.length ? Math.min(...reqs.map((e) => now - at(e))) : 1e9, lastSale = sales.length ? Math.min(...sales.map((e) => now - at(e))) : 1e9
+      const sold = Math.max(0, 1 - lastSale / 10e3), knock = Math.max(0, 1 - lastReq / 5e3)
+      if (sold) rect(b, x0 + 1, y0 + 1, 62, 30, mul(C.bG, 0.35 * sold))                    // vendió: la vitrina se prende
+      const frame = mix(mix([34, 30, 70], WHITE, knock), C.bLG, sold)                      // entró una solicitud: el marco
+      for (let x = x0 + 1; x < x0 + 63; x++) { px(b, x, y0 + 1, frame); px(b, x, y0 + 30, frame) }
+      for (let y = y0 + 1; y < y0 + 31; y++) { px(b, x0 + 1, y, frame); px(b, x0 + 62, y, frame) }
+      text(b, fit(b, (kind === 'merchant' ? shortName(m.name, 12) : skyName(m.name)), 1, 56).replace(/\s+\.$/, '.'), x0 + 4, y0 + 4, 1, i === 0 ? WHITE : C.bLav)
+      const n = fmt(m.today * ease(t / 1.2))
+      text(b, n, x0 + 4, y0 + 13, 2, sold ? WHITE : C.bG)
+      const d = delta(m.today, useN ? m.normal : m.yesterday), pw = tw(d.s, 1) + 6
+      if (x0 + 4 + tw(fmt(m.today), 2) + 3 + pw <= x0 + 61) pill(b, x0 + 61 - pw, y0 + 15, d.s, 1, d)
+      // las solicitudes de la última media hora: un punto cada una, la más nueva a la derecha
+      reqs.sort((a, z) => at(a) - at(z)).slice(-19).forEach((e, k, arr) => {
+        const age = (now - at(e)) / (30 * 60e3)
+        rect(b, x0 + 59 - (arr.length - 1 - k) * 3, y0 + 27, 2, 2, mul([150, 150, 255], 1 - age * 0.7))
+      })
+    })
+}
 
 // La cabecera de todos: una franja violeta con la marca en verde, el título en blanco y, a la derecha, un dato.
 function strip(b, title, right, rightColor = C.bLav) {
@@ -805,32 +833,13 @@ export const PANELS = [
     id: 'storefronts', label: 'Las vitrinas', tier: 1,
     read: [['Cada recuadro', 'Un comercio, en su panel físico: sus ventas de hoy y la pastilla contra su normal.'], ['Los puntos de abajo', 'Las solicitudes que le entraron en la última media hora.'], ['El marco se enciende · todo en verde', 'Le entró una solicitud · vendió.']],
     desc: 'Los doce comercios que más venden hoy, uno por cada panel físico del tablero (6 × 2), como vitrinas: el nombre, sus ventas de hoy y la pastilla contra lo normal de ese comercio a esta hora. Abajo, un punto por cada solicitud que le entró en la última media hora. Cuando le entra una solicitud, el marco de su vitrina se enciende; cuando vende, toda la vitrina se prende en verde (con los dos minutos de retraso de El estanque). Sin cabecera: cada vitrina ocupa su panel entero.',
-    draw(b, t, data) {
-      const list = (data?.metrics?.tickers || []).filter((x) => x.kind === 'merchant' && x.today > 0).sort((a, z) => z.today - a.today).slice(0, 12)
-      if (!list.length) { const s = 'TODAVIA NINGUN COMERCIO VENDE HOY'; text(b, s, cx(b, s, 1), 28, 1, C.gray); return }
-      const now = nowOf(data) - DELAY, useN = vsNormal(data).normal
-      const evs = (data?.events || []).filter((e) => at(e) <= now && now - at(e) < 30 * 60e3)
-      list.forEach((m, i) => {
-        const x0 = (i % 6) * 64, y0 = Math.floor(i / 6) * 32
-        const mine = evs.filter((e) => e.merchant === m.name), reqs = mine.filter((e) => e.type === 'request.created'), sales = mine.filter((e) => e.type === 'sale')
-        const lastReq = reqs.length ? Math.min(...reqs.map((e) => now - at(e))) : 1e9, lastSale = sales.length ? Math.min(...sales.map((e) => now - at(e))) : 1e9
-        const sold = Math.max(0, 1 - lastSale / 10e3), knock = Math.max(0, 1 - lastReq / 5e3)
-        if (sold) rect(b, x0 + 1, y0 + 1, 62, 30, mul(C.bG, 0.35 * sold))                    // vendió: la vitrina se prende
-        const frame = mix(mix([34, 30, 70], WHITE, knock), C.bLG, sold)                      // entró una solicitud: el marco
-        for (let x = x0 + 1; x < x0 + 63; x++) { px(b, x, y0 + 1, frame); px(b, x, y0 + 30, frame) }
-        for (let y = y0 + 1; y < y0 + 31; y++) { px(b, x0 + 1, y, frame); px(b, x0 + 62, y, frame) }
-        text(b, fit(b, shortName(m.name, 12), 1, 56).replace(/\s+\.$/, '.'), x0 + 4, y0 + 4, 1, i === 0 ? WHITE : C.bLav)
-        const n = fmt(m.today * ease(t / 1.2))
-        text(b, n, x0 + 4, y0 + 13, 2, sold ? WHITE : C.bG)
-        const d = delta(m.today, useN ? m.normal : m.yesterday), pw = tw(d.s, 1) + 6
-        if (x0 + 4 + tw(fmt(m.today), 2) + 3 + pw <= x0 + 61) pill(b, x0 + 61 - pw, y0 + 15, d.s, 1, d)
-        // las solicitudes de la última media hora: un punto cada una, la más nueva a la derecha
-        reqs.sort((a, z) => at(a) - at(z)).slice(-19).forEach((e, k, arr) => {
-          const age = (now - at(e)) / (30 * 60e3)
-          rect(b, x0 + 59 - (arr.length - 1 - k) * 3, y0 + 27, 2, 2, mul([150, 150, 255], 1 - age * 0.7))
-        })
-      })
-    },
+    draw: (b, t, data) => tileGrid(b, t, data, 'merchant'),
+  },
+  {
+    id: 'counters', label: 'Las ventanillas', tier: 1,
+    read: [['Cada recuadro', 'Una entidad, en su panel físico: sus ventas de hoy y la pastilla contra su normal.'], ['Los puntos de abajo', 'Las solicitudes que la eligieron en la última media hora.'], ['Todo en verde', 'Acaba de vender.']],
+    desc: 'Las doce entidades que más venden hoy, una por cada panel físico del tablero (6 × 2), como las ventanillas de un banco: el nombre, sus ventas de hoy y la pastilla contra lo normal de esa entidad a esta hora. Abajo, un punto por cada solicitud que la eligió en la última media hora. Cuando vende, la ventanilla se prende en verde (con los dos minutos de retraso de El estanque). Es Las vitrinas, del lado de las entidades.',
+    draw: (b, t, data) => tileGrid(b, t, data, 'lender'),
   },
   {
     id: 'mosaic', label: 'El mosaico', tier: 1,

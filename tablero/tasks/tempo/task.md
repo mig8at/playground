@@ -129,6 +129,7 @@ legacy. Tempo prueba la idea en local:
   Y El pronóstico: a cuánto va a cerrar el día si sigue a este ritmo, contra el cierre de un día normal.
   Y Las vitrinas: los doce comercios que más venden hoy, uno por panel físico, que se encienden con cada solicitud y venta.
   Y El mosaico: cada solicitud de hoy es un punto (gris entró, azul eligió entidad, dorado se vendió).
+  Y Las ventanillas: Las vitrinas, del lado de las entidades.
   Repaso de los canales: «Cómo se lee la pantalla» muestra arriba lo propio del canal abierto (`read` de cada panel), Las
   últimas pasó a diez ventas en dos columnas, Hora por hora lleva la cifra sobre cada barra, y salieron El cierre del día
   e Índice CreditOp por repetir.
