@@ -82,6 +82,9 @@ export async function requestCascade(target: string, ureq: number) {
     // Las llamadas a cada proveedor («Llamada saliente»: host y estado): dicen qué contestó el real, también cuando falló
     // y no dejó fila.
     const calls: { central: string; host: string; status: number | null; outcome: string; lambda: boolean; ts: number }[] = [];
+    // La cuenta con la que salió cada central (Experian por producto: Acierta o Acierta+Quanto): la de una entidad de la
+    // sucursal («using the account of a lender of the branch», con la credencial) o la de Creditop por configuración.
+    const accounts: { central: CascadeCentral; product: string; credentialId: number | null; lenderId: number | null }[] = [];
     let lokiError = '';
     {
         // La ventana: la de las filas y, si una central real falló sin dejar fila, desde que se creó la solicitud.
@@ -90,7 +93,7 @@ export async function requestCascade(target: string, ureq: number) {
         if (!rows.length) times.push(created + 15 * 60_000);
         try {
             const j = await pg(['logs', '--target', target, '--json', '--limit', '300', '--start', new Date(Math.min(...times) - 60_000).toISOString(), '--end', new Date(Math.max(...times) + 60_000).toISOString(),
-                '--query', '{service_name=~".+"} |~ "risk_central.source|Resolved response source|falling back to the local fixture|Risk central override applied|Llamada saliente"']);
+                '--query', '{service_name=~".+"} |~ "risk_central.source|Resolved response source|falling back to the local fixture|Risk central override applied|Llamada saliente|using the account of a lender|using the default account|getCredentials finished"']);
             for (const st of j.streams ?? []) for (const [ns, line] of st.values ?? []) {
                 let msg = String(line), ctx: Record<string, unknown> = {};
                 try { const o = JSON.parse(line); msg = String(o.message ?? line); ctx = o.context ?? {}; } catch { /* línea sin JSON */ }
@@ -101,6 +104,18 @@ export async function requestCascade(target: string, ureq: number) {
                     // La marca trae el usuario: en un ambiente compartido, sólo la de este cliente.
                     const who = get('user.id');
                     if (central && mode && (who == null || Number(who) === uid)) overrides.push({ central, mode });
+                    continue;
+                }
+                const accountMark = /(Experian|Mareigua): using the account of a lender|Mareigua: using the default account|Experian::getCredentials finished/.exec(msg);
+                if (accountMark) {
+                    // Sólo las de esta solicitud: en un ambiente compartido hay otras en la misma ventana.
+                    if (Number(get('user_request.id')) !== ureq) continue;
+                    const central: CascadeCentral = /^Experian/.test(accountMark[0]) ? 'experian' : 'mareigua';
+                    const product = central === 'experian' ? String(get('risk_central.name') ?? '') : '';
+                    const lenderId = get('credential.lender_id'), credentialId = get('credential.id');
+                    // «getCredentials finished» repite lo que ya dijo «using the account…»: sólo cuenta si salió por config.
+                    if (/getCredentials finished/.test(accountMark[0]) && get('credential.source') !== 'config') continue;
+                    accounts.push({ central, product, credentialId: credentialId == null ? null : Number(credentialId), lenderId: lenderId == null ? null : Number(lenderId) });
                     continue;
                 }
                 if (/Llamada saliente/.test(msg)) {
@@ -119,6 +134,13 @@ export async function requestCascade(target: string, ureq: number) {
             }
         } catch (e) { lokiError = (e as Error).message; }
     }
+    // El nombre de cada entidad dueña de una cuenta, para decir «la de Banco Finandina» y no un número.
+    const lenderIds = [...new Set(accounts.map((a) => a.lenderId).filter((x): x is number => x != null))];
+    const lenderName: Record<number, string> = {};
+    if (lenderIds.length) for (const l of await sql(target, `SELECT id, name FROM lenders WHERE id IN (${lenderIds.join(',')})`)) lenderName[Number(l.id)] = String(l.name);
+    const accountText = (a: typeof accounts[number]) => `${a.product ? `${a.product}: ` : ''}${a.lenderId != null
+        ? `la de ${lenderName[a.lenderId] ?? `la entidad ${a.lenderId}`}${a.credentialId != null ? ` (credencial ${a.credentialId})` : ''}`
+        : 'la de Creditop (configuración)'}`;
     const SOURCE_TEXT: Record<string, string> = { lambda: 'el lambda de mocks', real: 'el proveedor real', real_experian: 'el proveedor real', fixture: 'el fixture (mock_rules)', fixture_fallback: 'el fixture: el lambda falló' };
     const centrals = CASCADE.map((c) => {
         const mine = rows.filter((r: any) => CENTRAL_OF[Number(r.risk_central_id)] === c);
@@ -135,6 +157,7 @@ export async function requestCascade(target: string, ureq: number) {
                 : winningSource ? (SOURCE_TEXT[winningSource] ?? winningSource) : null,
             mixed: marks.filter((m) => m !== '?').length > 1,
             override: overrides.filter((o) => o.central === c).map((o) => o.mode).pop() ?? null,
+            accounts: [...new Set(accounts.filter((a) => a.central === c).map(accountText))],
             calls: calls.filter((k) => k.central === c).sort((a, b) => a.ts - b.ts).map(({ host, status, outcome, lambda }) => ({ host, status, outcome, lambda })),
         };
     });

@@ -188,10 +188,13 @@ $('newPerson').onclick = async () => {
 $('ready').onclick = async () => {
   if (!entryBase) { say('Abrí el wizard de una sucursal en esta pestaña (autogestión o asesor).', 'bad'); return; }
   $('ready').disabled = true; say('…');
+  const wanted = { ...modes };
+  switchBusy = true;
   try {
     await freshPerson();
     const d = await dictate();
     await refreshSwitch(false); // la cédula es nueva: no tiene pedidos, y lo elegido se le pide ahora
+    modes = { ...modes, ...wanted };
     const switched = await applySwitch();
     const amount = digits($('amount').value) || '5000000';
     lockPerson(false);
@@ -199,6 +202,7 @@ $('ready').onclick = async () => {
     const bad = switched.filter((t) => t.includes(':'));
     say(!d.ok ? d.text : bad.length ? `Conmutador: ${bad.join(' · ')}` : switched.length ? `Conmutador: ${switched.join(' · ')}` : '', !d.ok || bad.length ? 'warn' : '');
   } catch (e) { say(`No se armó la solicitud nueva: ${e.message}`, 'bad'); }
+  finally { switchBusy = false; }
   $('ready').disabled = false;
 };
 $('fill').onclick = async () => {
@@ -643,6 +647,9 @@ chrome.storage.local.get('modes').then((r) => { if (r.modes) modes = { ...modes,
 let casc = { key: '', data: null, error: '' }, cascAt = 0, cascBusy = false;
 // Lo que dice el conmutador del backend para la cédula del formulario: si se puede usar y qué tiene pedido.
 let sw = { available: false, why: '', overrides: {}, key: '' };
+// Mientras «Nueva solicitud» o un escenario le piden algo al conmutador, la lectura de cada pocos segundos no adopta lo del
+// backend: leería la cédula antes del pedido y devolvería «real» o «falla» a «mock».
+let switchBusy = false;
 const expByHash = {};
 async function refreshSwitch(adopt = true) {
   const doc = digits($('doc').value);
@@ -650,8 +657,9 @@ async function refreshSwitch(adopt = true) {
   try {
     const r = await api(`/switch?doc=${doc}`);
     sw = { ...r, key };
-    // El backend manda: un pedido que venció vuelve a «mock»; uno hecho por otro lado se ve.
-    if (adopt && sw.available) for (const c of Object.keys(modes)) {
+    // El backend manda: un pedido que venció vuelve a «mock»; uno hecho por otro lado se ve. Sin cédula no hay pedidos que
+    // leer: lo elegido (una bolita o un escenario) espera a «Nueva solicitud» y no se borra.
+    if (adopt && !switchBusy && sw.available && doc.length >= 6) for (const c of Object.keys(modes)) {
       const o = sw.overrides?.[c];
       if (o) modes[c] = o.mode === 'mock' ? (modes[c] === 'empty' ? 'empty' : 'ok') : o.mode;
       else if (modes[c] === 'fail' || modes[c] === 'real') modes[c] = 'ok';
@@ -719,7 +727,72 @@ async function cycleMode(central) {
     say(`${name}: ${parts.join(' · ')}`, parts.some((t) => /no |falta|apagado|niega|no está/i.test(t)) ? 'warn' : 'ok');
   } catch (e) { say(`${name}: no se aplicó (${e.message})`, 'bad'); }
 }
+// ── LOS ESCENARIOS: lo que se quiere ver, de un toque, en vez de pasar bolita por bolita. Cada uno deja las cuatro centrales
+// como hace falta (mock, sin datos, falla o real) y lo aplica para la cédula de arriba: dicta Ágil Data y Mareigua y le pide
+// al conmutador la falla o el real. Los que usan el conmutador sólo se ofrecen si el backend lo tiene.
+const SCENARIOS = [
+  { id: 'normal', label: 'Todo mock', modes: { agildata: 'ok', mareigua: 'ok', tusdatos: 'ok', experian: 'ok' },
+    title: 'Las cuatro contestan el mock con lo de «Centrales»: el camino de siempre' },
+  { id: 'noAgil', label: 'Ágil Data sin aportes', modes: { agildata: 'empty', mareigua: 'ok', tusdatos: 'ok', experian: 'ok' },
+    title: 'Ágil Data no trae información: se consulta Mareigua y el ingreso sale de ahí' },
+  { id: 'noIncome', label: 'Sin ingreso', modes: { agildata: 'empty', mareigua: 'empty', tusdatos: 'ok', experian: 'ok' },
+    title: 'Ni Ágil Data ni Mareigua traen información: el ingreso queda en Quanto o en ninguna' },
+  { id: 'agilDown', label: 'Ágil Data caída', switch: true, modes: { agildata: 'fail', mareigua: 'ok', tusdatos: 'ok', experian: 'ok' },
+    title: 'Ágil Data no está disponible (503): qué hace el flujo sin ella' },
+  { id: 'mareiguaDown', label: 'Mareigua caída', switch: true, modes: { agildata: 'empty', mareigua: 'fail', tusdatos: 'ok', experian: 'ok' },
+    title: 'Ágil Data sin aportes y Mareigua no disponible: qué hace el flujo sin ingreso verificado' },
+  { id: 'experianDown', label: 'Experian caído', switch: true, modes: { agildata: 'ok', mareigua: 'ok', tusdatos: 'ok', experian: 'fail' },
+    title: 'Experian no contesta (la excepción de conexión): qué hace el flujo sin score' },
+  { id: 'experianReal', label: 'Experian real', switch: true, modes: { agildata: 'ok', mareigua: 'ok', tusdatos: 'ok', experian: 'real' },
+    title: 'Experian de verdad, con la cuenta que toque a la sucursal; el resto, mock. Con una cédula inventada contesta su error' },
+  { id: 'mareiguaReal', label: 'Mareigua real', switch: true, modes: { agildata: 'empty', mareigua: 'real', tusdatos: 'ok', experian: 'ok' },
+    title: 'Ágil Data sin aportes y Mareigua de verdad, con la cuenta que toque a la sucursal' },
+];
+const sameModes = (a, b) => Object.keys(a).every((k) => a[k] === b[k]);
+async function applyScenario(sc) {
+  const before = { ...modes };
+  modes = { ...modes, ...sc.modes };
+  switchBusy = true;
+  try { await chrome.storage.local.set({ modes }); } catch { /* sin almacenamiento */ }
+  renderCascade();
+  if (!target || digits($('doc').value).length < 6) { say(`${sc.label}: se aplica con «Nueva solicitud».`); return; }
+  say(`${sc.label}…`);
+  try {
+    const parts = [];
+    // El conmutador: cada central que entra o sale de falla/real.
+    for (const c of Object.keys(modes)) {
+      if (before[c] === modes[c] || !(['fail', 'real'].includes(modes[c]) || ['fail', 'real'].includes(before[c]))) continue;
+      const r = await pushSwitch(c);
+      if (!r.ok) parts.push(`${c}: ${r.detail}`);
+    }
+    // El dictado: Ágil Data y Mareigua, si alguna quedó en mock o sin datos (lo dictado vale para las dos a la vez).
+    if (DICTATED.some((c) => !['fail', 'real'].includes(modes[c]))) {
+      const d = await api('/dictate', profileBody());
+      if (!d.ok) parts.push(d.detalle || 'no se pudo dictar');
+    }
+    try { await chrome.storage.local.set({ modes }); } catch { /* sin almacenamiento */ }
+    const consulted = !!casc.data?.centrals?.some((c) => c.consulted);
+    renderCascade();
+    say(parts.length ? `${sc.label}: ${parts.join(' · ')}` : `${sc.label}: listo${consulted ? '. Esta solicitud ya consultó las centrales: se ve con «Nueva solicitud»' : ''}.`,
+      parts.length ? 'warn' : 'ok');
+  } catch (e) { say(`${sc.label}: no se aplicó (${e.message})`, 'bad'); }
+  finally { switchBusy = false; }
+}
+function renderScenarios() {
+  const box = $('scenarios');
+  if (!box) return;
+  box.replaceChildren();
+  for (const sc of SCENARIOS) {
+    const b = el('button', sameModes(sc.modes, modes) ? 'on' : '', sc.label);
+    const off = !target || (sc.switch && !sw.available);
+    b.disabled = off;
+    b.title = off && target ? `${sc.title}. Necesita el conmutador de centrales: ${sw.why || 'el backend no lo tiene'}` : sc.title;
+    b.onclick = () => applyScenario(sc);
+    box.append(b);
+  }
+}
 function renderCascade() {
+  renderScenarios();
   const box = $('cascade'), note = $('cascadeNote');
   if (!box) return;
   box.replaceChildren();
@@ -767,7 +840,8 @@ function renderCascade() {
         : !c?.consulted ? (k === 'mareigua' ? 'no se consultó: Ágil Data trajo la información' : k === 'experian' && exp?.verdict === 'NUNCA' ? 'no se consultó: la sucursal no lo compra' : 'no se consultó')
         : ans.map((a) => a.text).join(' · ');
       if (c?.override) detail.push(`el conmutador pidió ${MODE_TEXT[c.override] || c.override}`);
-      if (c?.consulted && c?.override === 'real' && callText) detail.push(`llamada: ${callText}`);
+      if (c?.accounts?.length) detail.push(`cuenta: ${c.accounts.join(' · ')}`);
+      if (c?.consulted && callText) detail.push(`llamada: ${callText}`);
       if (c?.consulted) detail.push(c.sourceText ? `contestó ${c.sourceText}${c.mixed ? ' (hubo marcas distintas en la ventana: otra prueba al mismo tiempo)' : ''}` : 'sin marca de origen en el log');
     } else {
       state = ['empty', 'fail', 'real'].includes(modes[k]) && clickable ? modes[k] : 'plan';

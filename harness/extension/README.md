@@ -111,6 +111,21 @@ ambiente. La extensión no guarda credenciales. `make harness-extension` dice c�
   Mareigua en falla para una cédula nueva (solicitud 468466) → Mareigua no guardó nada, siguió TusDatos y el ingreso salió
   de Quanto; la cascada marcó a Mareigua con la falla pedida y a las otras tres con el lambda.
 
+  **Escenarios y la cuenta de cada central** (2026-11-28): arriba de la cascada, una fila de escenarios deja las cuatro
+  centrales como hace falta de un toque, en vez de pasar bolita por bolita: «Todo mock», «Ágil Data sin aportes» (el
+  ingreso sale de Mareigua), «Sin ingreso» (ni Ágil Data ni Mareigua traen), «Ágil Data caída», «Mareigua caída»,
+  «Experian caído», «Experian real» y «Mareigua real». Los que piden falla o real se apagan si el backend no tiene el
+  conmutador. Se aplican a la cédula de arriba (dictado y conmutador) o, sin cédula, esperan a «Nueva solicitud», que
+  los toma al tocarla. Mientras se aplican, la lectura periódica del conmutador no los devuelve a «mock» (pasaba con
+  una cédula nueva, cuyo dictado en qa tarda más de 15 s). Después de la consulta, cada central dice además con qué
+  CUENTA salió —la de una entidad de la sucursal con su credencial, o la de Creditop por configuración; Experian, por
+  producto— (las marcas «using the account of a lender of the branch», «using the default account» y
+  «getCredentials finished» de Loki, sólo las de esa solicitud) y a qué host llamó, también sin pedir real. Probado el
+  2026-11-28 en qa con la extensión cargada en un Chromium: «Experian real» y «Nueva solicitud» → 505360 con Experian
+  real por la cuenta de Banco Finandina (credencial 15) contra el UAT de Datacrédito, sin score (cédula inventada), y
+  Ágil Data del lambda; leída la 505359, Mareigua real por la credencial 14 con 400 y Experian Acierta+Quanto por la
+  cuenta de Creditop.
+
 ⚠ Sólo qa y local aceptan dictado (F-149): en dev y staging el panel lo avisa y las centrales contestan lo de por
 defecto. Nunca prod. `sidepanel.html#tab=<id>` ata el panel a una pestaña (para abrirlo como página o probarlo).
 
