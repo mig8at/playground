@@ -348,7 +348,7 @@ style-theme: ## @dia cambia el tema de LAS CUATRO UIs de un saque: pegás un exp
 # `pulso` y no `tablero-pulso` por dos razones: es un nombre propio más (como `panel`, que tampoco es
 # una carpeta), y los nombres de 23 caracteres desalinean la ayuda de `make`.
 .PHONY: sentinel-install sentinel-status sentinel-uninstall chat-install chat-status chat-uninstall
-.PHONY: models point news vault sabueso wally correo correo-install correo-status correo-uninstall tempo tempo-install tempo-status tempo-uninstall knowledge-flow knowledge-flow-install knowledge-flow-status knowledge-flow-uninstall wally-install wally-status wally-uninstall jarvis-install jarvis-status jarvis-uninstall
+.PHONY: models point news vault sabueso wally correo correo-install correo-status correo-uninstall tempo tempo-install tempo-test tempo-status tempo-uninstall knowledge-flow knowledge-flow-install knowledge-flow-status knowledge-flow-uninstall wally-install wally-status wally-uninstall jarvis-install jarvis-status jarvis-uninstall
 .PHONY: pulse pulse-install pulse-status pulse-uninstall
 pulse: ## @dia mi jornada REAL: cuándo toqué los repos de la compañía, en tramos de 5'. DAYS=7
 	@cd tablero/server && go run ./cmd/pulse report -days $(or $(DAYS),7)
@@ -484,6 +484,9 @@ tempo: ## @dia abre Tempo (:5256 · API :5257): el motor de tiempo de la pantall
 
 tempo-install: ## @dia deja Tempo DE FONDO (LaunchAgent: lee y avisa aunque Cockpit esté cerrado). Volvé a correrlo después de cambiar su servidor
 	@mkdir -p tempo/bin && go build -o tempo/bin/tempo ./tempo/server && bin/sign tempo/bin/tempo com.creditop.my-tools.tempo && tempo/bin/tempo -install
+
+tempo-test: ## @dia las pruebas de Tempo: el servidor (go test) y la TV sin navegador (turnos, propagandas por suceso y por reloj, última hora)
+	@go test ./tempo/server && node --test tempo/src/led/tv.test.mjs
 
 tempo-status: ## @dia ¿Tempo corre de fondo?
 	@go run ./tempo/server -status

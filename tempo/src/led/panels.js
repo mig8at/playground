@@ -803,7 +803,7 @@ export const PANELS = [
   },
   {
     id: 'day-forecast', label: 'El pronóstico', tier: 1,
-    read: [['El número grande', 'A cuánto cierra el día si sigue a este ritmo.'], ['Verde · rayado', 'Lo ya vendido · lo que falta según el pronóstico.'], ['La raya blanca', 'Dónde cierra un día normal.']],
+    read: [['El número grande', 'A cuánto cierra el día si sigue a este ritmo.'], ['Verde · rayado', 'Lo ya vendido · lo que falta según el pronóstico.'], ['La raya blanca', 'Dónde cierra un día normal.'], ['RACHA', 'Cuántos días seguidos cerraron por encima de lo normal de su día de la semana.']],
     desc: 'A cuánto va a cerrar el día si sigue al ritmo que lleva: las ventas de hoy, multiplicadas por lo que un día normal (el mismo día de la semana en el mes en curso y el anterior) todavía vende de esta hora al cierre. La barra muestra lo que ya se vendió (verde), lo que falta según el pronóstico (rayado, corriendo) y una raya blanca donde cierra un día normal. El número se mueve con cada venta. Antes de que lo normal llegue a 3 ventas, todavía es temprano para pronosticar.',
     draw(b, t, data) {
       const v = data?.metrics?.values || {}, curve = data?.metrics?.index?.curve
@@ -830,6 +830,9 @@ export const PANELS = [
       rect(b, X(normEnd), y - 3, 1, h + 6, WHITE)                              // dónde cierra un día normal
       const nl = `NORMAL ${fmt(normEnd)}`, nx = Math.min(b.w - 3 - tw(nl, 1), Math.max(3, X(normEnd) - (tw(nl, 1) >> 1)))
       text(b, nl, nx, 55, 1, C.bLav)
+      // la racha: cuántos días seguidos (hasta ayer) cerraron sobre lo normal; hoy suma si ya pasó la raya
+      const streak = (v.streak_days || 0) + (today > normEnd ? 1 : 0)
+      if (streak >= 2) { const s = `RACHA ${streak} DIAS SOBRE LO NORMAL`; if (4 + tw(s, 1) < nx - 6) text(b, s, 4, 55, 1, C.yellow) }
     },
   },
   {
@@ -2361,6 +2364,31 @@ export const milestoneSeconds = (def, id) => def?.seconds?.[id] ?? MILESTONE_DEF
 //     no, sigue al siguiente, y la vuelta termina otra vez en el principal.
 // El cambio es un zapping de 0,7 s: estática con el número y el nombre del canal, como un televisor. Un momento (un hito)
 // gana siempre, en cualquier canal; al terminar, el canal vuelve a contar su tiempo.
+// LA TARJETA DEL SUCESO: «AHORA» y lo que pasó, en grande, antes del panel de la propaganda (Miguel, 2026-11-28: «un
+// acumulado y de repente, ¡pum!»; sin esto, Suben y bajan salía porque Addi dobló su normal y no lo decía). El texto viene
+// de tempo/server/promos.go; si trae «:», lo de antes va arriba y lo de después abajo.
+function whyCard(b, t, why) {
+  const [a, z] = why.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(': ')
+  const lines = z ? [a, z] : [a], pop = ease(t / 0.5)
+  sparkles(b, t, 18, mul(C.bLG, 0.7))
+  const tag = 'AHORA', tw0 = tw(tag, 1) + 10
+  rect(b, (b.w - tw0) >> 1, 4, tw0, 9, mul(C.bG, 0.35 * pop)); text(b, tag, ((b.w - tw0) >> 1) + 5, 5, 1, mul(C.bLG, pop))
+  lines.forEach((s, i) => {
+    const k = tw(s, 2) <= b.w - 8 ? 2 : 1, y = (lines.length === 1 ? 28 : 20 + i * 20) + (k === 1 ? 4 : 0)
+    typed(b, s, cx(b, s, k), y, k, i === 0 ? WHITE : C.bLG, t, 0.3 + i * 0.7, 40)
+  })
+}
+function withWhy(p, why) {
+  const lead = AD_WHY_MS / 1000, mixT = 0.5
+  return { id: p.id, label: p.label, draw(b, t, data) {
+    if (t < lead - mixT) return whyCard(b, t, why)
+    if (t >= lead) return p.draw(b, t - lead + mixT, data)
+    const card = makeBuf(b.w, b.h); whyCard(card, t, why); p.draw(b, t - lead + mixT, data)
+    const f = (t - (lead - mixT)) / mixT
+    for (let i = 0; i < b.d.length; i++) b.d[i] = card.d[i] + (b.d[i] - card.d[i]) * f
+  } }
+}
+
 // LA TV: LA PROGRAMACIÓN FIJA, POR RELOJ (Miguel, 2026-11-28: «como si cambiáramos de canal cada cierto tiempo, le damos
 // un tiempo a cada canal, y en la línea de tiempo se ven secciones de color de lo que se está mostrando»). A diferencia de
 // la parrilla (que cambia cuando no pasa nada y por eso no se puede dibujar de antemano), la TV turna sus programas en
@@ -2384,7 +2412,7 @@ export const LINEUP_MIN = [15, 25, 40, 60, 120]
 const ZAP_MS = 700, TV_FADE_MS = 1200
 // las propagandas de la TV: cuánto duran, cada cuántos cambios de canal sale una de reloj, cuánto descansa una misma y
 // cuánto espera un suceso antes de vencer
-const AD_MS = 12e3, AD_EVERY = 6, AD_REST = 20 * 60e3, AD_STALE = 15 * 60e3
+const AD_MS = 12e3, AD_WHY_MS = 3500, AD_EVERY = 6, AD_REST = 20 * 60e3, AD_STALE = 15 * 60e3
 export const AD_CLOCK = ['stories', 'ranking', 'cascade', 'top-merchants', 'collections-month', 'race', 'growth', 'sky']
 export const AD_EVENTS = [['biggest-sale', 'entra una venta más grande que todas las de hoy'], ['race-today', 'cambia la entidad que va primera'], ['movers', 'alguien dobla su normal con 5 ventas o más'], ['week-heat', 'cierra la mejor hora de la semana'], ['month-days', 'hoy pasa a ser el mejor día del mes'],
   ['top-cities', 'cambia la ciudad que va primera'], ['preapproved', 'CreditopX llega a otras 100 personas preaprobadas'], ['paid-off', 'un crédito llega a paz y salvo'],
@@ -2526,19 +2554,21 @@ export function buildChannel(def) {
             st.promoQ = st.promoQ.filter((x) => now - at(x) <= AD_STALE)
             const k = st.promoQ.findIndex((x) => now - (st.adLast[x.panel] ?? -Infinity) >= AD_REST && byId(x.panel)?.draw)
             let ad = null
-            if (k >= 0) { ad = byId(st.promoQ[k].panel); st.promoQ.splice(k, 1) }
+            let why = null
+            if (k >= 0) { ad = byId(st.promoQ[k].panel); why = st.promoQ[k].text; st.promoQ.splice(k, 1) }
             else {
               const seq = Math.floor(now / 60e3 / Math.max(1, tv.reduce((n, s) => n + s.minutes, 0))) * tv.length + slot.i   // cambios desde el origen
               const clock = AD_CLOCK.map(byId).filter((x) => x?.draw)
               if (clock.length && seq % AD_EVERY === 0) ad = clock[Math.floor(seq / AD_EVERY) % clock.length]
             }
             st.from = st.scene; st.zap = real
-            if (ad) { st.adLast[ad.id] = now; st.ad = { p: ad, start: real }; st.scene = st.ad }
+            // la propaganda por suceso DICE POR QUÉ SALIÓ: primero una tarjeta con el suceso (AD_WHY_MS) y después el panel
+            if (ad) { st.adLast[ad.id] = now; st.ad = { p: why ? withWhy(ad, why) : ad, start: real, ms: AD_MS + (why ? AD_WHY_MS : 0) }; st.scene = st.ad }
             else st.scene = { p: tv[slot.i].p, start: real }
           }
         }
         // terminó la propaganda: entra el canal que toca
-        if (st.ad && real - st.ad.start >= AD_MS) { st.from = st.ad; st.ad = null; st.zap = real; st.scene = { p: tv[slot.i].p, start: real } }
+        if (st.ad && real - st.ad.start >= st.ad.ms) { st.from = st.ad; st.ad = null; st.zap = real; st.scene = { p: tv[slot.i].p, start: real } }
         const f = (real - st.zap) / TV_FADE_MS
         if (f < 1 && st.from) {
           const old = makeBuf(b.w, b.h)

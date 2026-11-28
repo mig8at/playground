@@ -198,6 +198,9 @@ func (m *Memory) metrics(now time.Time) Metrics {
 		best = today
 	}
 	out.Values["sales_record_day"] = float64(best)
+	m.mu.RLock()
+	out.Values["streak_days"] = float64(streakDays(m.board.Pace, startOfDay(now.In(m.zone)))) // la racha (promos.go)
+	m.mu.RUnlock()
 	out.Extra = m.extraOf(now)
 	m.monthAsOf(&out, now)
 	return out

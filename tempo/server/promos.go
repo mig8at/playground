@@ -21,6 +21,7 @@ package main
 import (
 	"fmt"
 	"sort"
+	"strings"
 	"time"
 )
 
@@ -120,7 +121,7 @@ func (m *Memory) promosAt(now time.Time) []Promo {
 		if s.amount > maxAmount {
 			maxAmount = s.amount
 			if i >= 5 {
-				out = append(out, Promo{Panel: "biggest-sale", At: s.at, Text: fmt.Sprintf("La venta más grande del día: $%s M en %s", thousands(int(s.amount/1e6)), m.alliedName(s.merchant))})
+				out = append(out, Promo{Panel: "biggest-sale", At: s.at, Text: fmt.Sprintf("La venta más grande del día: $%s M en %s", thousands(int(s.amount/1e6)), short(m.alliedName(s.merchant)))})
 			}
 		}
 		// la ciudad que va primera (la de la sucursal), desde la décima venta
@@ -139,36 +140,36 @@ func (m *Memory) promosAt(now time.Time) []Promo {
 		}
 		if !normDayDone && normDay >= 10 && float64(i+1) > normDay {
 			normDayDone = true
-			out = append(out, Promo{Panel: "day-forecast", At: s.at, Text: fmt.Sprintf("Hoy ya vendió lo de un día normal entero: %d ventas", i+1)})
+			out = append(out, Promo{Panel: "day-forecast", At: s.at, Text: fmt.Sprintf("Hoy ya vendió lo de un día normal: %d ventas", i+1)})
 		}
 		if byLender[s.lender] == 0 {
 			if n := daysSince(pd.lendersOrNil(), s.lender); n >= 8 {
-				out = append(out, Promo{Panel: "comeback", At: s.at, Name: m.lenderName(s.lender), Count: n, Text: fmt.Sprintf("%s volvió a vender: no vendía hace %d días", m.lenderName(s.lender), n)})
+				out = append(out, Promo{Panel: "comeback", At: s.at, Name: short(m.lenderName(s.lender)), Count: n, Text: fmt.Sprintf("%s volvió a vender: no vendía hace %d días", short(m.lenderName(s.lender)), n)})
 			}
 		}
 		if byMerchant[s.merchant] == 0 {
 			if n := daysSince(pd.merchantsOrNil(), s.merchant); n >= 8 {
-				out = append(out, Promo{Panel: "comeback", At: s.at, Name: m.alliedName(s.merchant), Count: n, Text: fmt.Sprintf("%s volvió a vender: no vendía hace %d días", m.alliedName(s.merchant), n)})
+				out = append(out, Promo{Panel: "comeback", At: s.at, Name: short(m.alliedName(s.merchant)), Count: n, Text: fmt.Sprintf("%s volvió a vender: no vendía hace %d días", short(m.alliedName(s.merchant)), n)})
 			}
 		}
 		byLender[s.lender]++
 		byMerchant[s.merchant]++
 		if leader == 0 || byLender[s.lender] > byLender[leader] {
 			if leader != 0 && s.lender != leader && i >= 9 {
-				out = append(out, Promo{Panel: "race-today", At: s.at, Text: fmt.Sprintf("%s pasa a ir primera, con %d ventas", m.lenderName(s.lender), byLender[s.lender])})
+				out = append(out, Promo{Panel: "race-today", At: s.at, Text: fmt.Sprintf("%s pasa a ir primera, con %d ventas", short(m.lenderName(s.lender)), byLender[s.lender])})
 			}
 			leader = s.lender
 		}
 		if n := byLender[s.lender]; n >= 5 && !movedL[s.lender] {
 			if norm := normalAt(pd.lendersOrNil(), s.lender, s.at); norm >= 0 && float64(n) >= 2*norm {
 				movedL[s.lender] = true
-				out = append(out, Promo{Panel: "movers", At: s.at, Text: fmt.Sprintf("%s lleva %d ventas: el doble de lo normal", m.lenderName(s.lender), n)})
+				out = append(out, Promo{Panel: "movers", At: s.at, Text: fmt.Sprintf("%s lleva %d ventas: el doble de lo normal", short(m.lenderName(s.lender)), n)})
 			}
 		}
 		if n := byMerchant[s.merchant]; n >= 5 && !movedM[s.merchant] {
 			if norm := normalAt(pd.merchantsOrNil(), s.merchant, s.at); norm >= 0 && float64(n) >= 2*norm {
 				movedM[s.merchant] = true
-				out = append(out, Promo{Panel: "movers", At: s.at, Text: fmt.Sprintf("%s lleva %d ventas: el doble de lo normal", m.alliedName(s.merchant), n)})
+				out = append(out, Promo{Panel: "movers", At: s.at, Text: fmt.Sprintf("%s lleva %d ventas: el doble de lo normal", short(m.alliedName(s.merchant)), n)})
 			}
 		}
 		if !bestDayDone && monthDays >= 3 && i+1 > bestDay {
@@ -211,4 +212,43 @@ func (pd *PaceDetail) merchantsOrNil() map[string]map[int64][]int {
 		return nil
 	}
 	return pd.Merchants
+}
+
+// short: el nombre sin lo que va después de « - » («Bancolombia - Compra y paga después» → «Bancolombia»): el texto del
+// suceso sale en grande en la pantalla.
+func short(name string) string {
+	if i := strings.Index(name, " - "); i > 0 {
+		return name[:i]
+	}
+	return name
+}
+
+// streakDays: la RACHA (idea tomada de las guías de tableros de ventas: mostrar constancia, no sólo quién va primero):
+// cuántos días seguidos, terminando ayer, cerraron por encima de lo normal de su día de la semana (el promedio de ese
+// mismo día en las 4 semanas anteriores, del ritmo).
+func streakDays(pace map[string][]int, today time.Time) int {
+	total := func(d time.Time) (int, bool) {
+		sl, ok := pace[d.Format("2006-01-02")]
+		n := 0
+		for _, x := range sl {
+			n += x
+		}
+		return n, ok
+	}
+	streak := 0
+	for d := today.AddDate(0, 0, -1); streak < 60; d = d.AddDate(0, 0, -1) {
+		n, _ := total(d)
+		sum, weeks := 0, 0
+		for k := 1; k <= 4; k++ {
+			if x, ok := total(d.AddDate(0, 0, -7*k)); ok {
+				sum += x
+				weeks++
+			}
+		}
+		if weeks < 3 || float64(n) <= float64(sum)/float64(weeks) {
+			break
+		}
+		streak++
+	}
+	return streak
 }

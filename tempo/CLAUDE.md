@@ -272,6 +272,20 @@ clasificalos». La pantalla funciona como un canal de tele: un programa corre y,
       normal entero» por entidad o comercio (3 + 3 al día, repite a «dobla su normal»), la ráfaga de 5 en 5 minutos
       (5,5 al día, demasiado) y las centenas de ventas del día (ya lo dice El marcador). `Promo` lleva ahora `name` y
       `count`. Por suceso quedan once.
+    - **La propaganda dice por qué salió** (2026-11-28, con Miguel fuera: «documentate de internet, tomá ideas y andá
+      ajustando»). Una propaganda por suceso abre con una tarjeta de 3,5 s, «AHORA» y el texto del suceso en grande
+      («ADDI LLEVA 7 VENTAS / EL DOBLE DE LO NORMAL», `whyCard` y `withWhy` en `src/led/panels.js`), y se funde con su
+      panel, que dura sus 12 s. Los textos de `promos.go` usan el nombre corto (`short`: sin lo que va tras « - »).
+    - **La racha** (idea de las guías de tableros de ventas: mostrar constancia, no sólo quién va primero, porque los
+      primeros son siempre los mismos): `streak_days` (`streakDays` en `promos.go`) cuenta los días seguidos, hasta ayer,
+      que cerraron sobre lo normal de su día de la semana (el promedio de ese día en las 4 semanas anteriores). El
+      pronóstico la muestra abajo a la izquierda desde 2 días («RACHA 9 DIAS SOBRE LO NORMAL» el 28-nov, contando hoy).
+    - **Lo que se leyó y no se aplicó:** no señalar a los de peor desempeño en una pantalla pública (acá los que bajan
+      son comercios y entidades, no personas: Suben y bajan y las pastillas rojas se quedan, pero es para revisar si la
+      pantalla la ven comercios) y horas de silencio para las celebraciones (la pantalla es de oficina).
+    - **Pruebas guardadas:** `make tempo-test` corre `go test ./tempo/server` (con `TestPromosAt`: venta más grande,
+      cambio de líder, ráfaga) y `node --test tempo/src/led/tv.test.mjs` (la TV sin navegador: turnos, suceso con su
+      tarjeta, propaganda de reloj, sucesos viejos al abrir y la última hora que corta).
     - **Pendiente:** editar listas y tiempos desde el sidebar, y verlo correr un rato en pantalla.
   - **Por ahora, sólo dos programas y los hitos** (Miguel, ese día: «el televisor por ahora sólo va a tener 2 canales, el
     marcador y el estanque; saca el resto, deja sólo los hitos; vamos paso a paso, que ya no sé cómo estamos armando

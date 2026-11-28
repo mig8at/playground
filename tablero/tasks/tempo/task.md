@@ -140,7 +140,8 @@ legacy. Tempo prueba la idea en local:
   no pasó nada, una de reloj cada 6 cambios. Las frecuencias se simularon con 28 días guardados antes de elegir.
   Segunda tanda: suman la ciudad que pasa a ir primera, cada 100 preaprobadas de CreditopX y cada crédito a paz y
   salvo; el recaudo quedó por reloj y En la cancha salió. Tercera tanda: Volvió (vende alguien que no vendía hace 7+
-  días), una ráfaga de 8 ventas en 10 minutos y «hoy ya vendió lo de un día normal entero». El sidebar izquierdo quedó por cómo entra cada cosa: TV, Canales (en el
+  días), una ráfaga de 8 ventas en 10 minutos y «hoy ya vendió lo de un día normal entero». Cada propaganda por suceso abre con una tarjeta que dice qué pasó; El pronóstico muestra la racha
+  de días sobre lo normal; y hay pruebas guardadas (`make tempo-test`). El sidebar izquierdo quedó por cómo entra cada cosa: TV, Canales (en el
   orden de la TV), Propagandas «Cuando pasa algo» (con su suceso escrito) y «Por reloj», y Última hora.
 - **Los programas, por clase** (2026-11-28): el sidebar va de lo que puede estar todo el día a lo que se mira aparte:
   TV, Canales (El marcador, El estanque, La curva del día, La cinta, La pizarra, Índice), Propagandas (del día, del año
@@ -203,6 +204,7 @@ legacy. Tempo prueba la idea en local:
 
 ## Cómo se comprueba
 
+    make tempo-test     # el servidor y la TV sin navegador (turnos, propagandas, última hora)
     go test ./tempo/server
     curl -s localhost:5257/api/state | jq '.metrics.values | {sales_today, sales_normal, normal_days}'
     make tempo ONCE=1
