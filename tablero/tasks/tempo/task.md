@@ -108,6 +108,8 @@ legacy. Tempo prueba la idea en local:
   venden, corriendo).
   Después, La cascada: cuántas solicitudes entran, cuántas consultas se le hacen a Agildata, Mareigua, TusDatos y
   Experian y cuántas terminan en venta, hoy y en el mes (fuente nueva, `centrals.go`, cada 5 min).
+  Corregida el mismo día: las centrales de identidad son una cadena de respaldo (Ágil Data → Mareigua → TusDatos), así
+  que cuenta personas por el camino que hicieron, no consultas; Experian va aparte.
   Y El cielo: las entidades (o comercios) de hoy como estrellas, con una estrella fugaz en cada venta. El mapa de
   ventas por ciudad quedó afuera: las sucursales no tienen coordenadas en la base.
   Y el primero de CreditopX, Los preaprobados: cada persona que el motor evaluó hoy es un punto (verde preaprobada,

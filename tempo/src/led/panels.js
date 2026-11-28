@@ -513,44 +513,47 @@ export const PANELS = [
   },
   {
     id: 'cascade', label: 'La cascada', tier: 1, live: true,
-    desc: 'Por dónde pasan las solicitudes: cuántas entraron, cuántas consultas se le hicieron a cada central (Agildata, Mareigua, TusDatos, Experian) y cuántas terminaron en venta, hoy y en el mes (cambia cada 12 segundos). Cada barra es una etapa y el agua corre por ella y cae a la siguiente. No es un embudo estricto: cada central se consulta con sus propias reglas, y Experian suma sus productos (Acierta y Acierta+Quanto), así que puede pasar a Mareigua o TusDatos. Cuenta consultas hechas (lo que se paga): un dato reusado no cuenta otra vez. Se lee cada 5 minutos, así que no viaja con la línea de tiempo.',
+    desc: 'Cómo se valida a las personas que entran hoy, como una cascada de respaldo: primero se consulta Ágil Data; si no trae datos, baja a Mareigua; y si Mareigua tampoco resuelve (o los nombres no coinciden), baja a TusDatos. Cada fila empieza donde la de arriba dejó de resolver: lo verde es lo que resolvió esa central y lo azul lo que baja a la siguiente, con el agua cayendo. Abajo, las personas sin consulta hoy (reusaron un dato de menos de un mes, o no llegaron a los datos personales). Experian va aparte, en la cabecera: lo decide la sucursal. Se lee cada 5 minutos, así que no viaja con la línea de tiempo.',
     draw(b, t, data) {
-      const list = data?.board?.centrals?.list, v = data?.metrics?.values || {}
-      if (!list) { strip(b, 'LA CASCADA', null); text(b, 'TRAYENDO LAS CENTRALES', cx(b, 'TRAYENDO LAS CENTRALES', 1), 32, 1, C.gray); return }
-      const month = Math.floor(t / 12) % 2 === 1, local = t % 12
-      const sum = (ids) => list.filter((c) => ids.includes(c.id)).reduce((a, c) => a + (month ? c.month : c.today), 0)
-      // las etapas: lo que entra, las cuatro centrales del tramo común (la de Experian, con sus productos) y la venta
-      const stages = [
-        { label: 'ENTRAN', n: month ? v.requests_month : v.requests_today, c: WHITE },
-        { label: 'AGILDATA', n: sum([3]), c: [90, 170, 255] },
-        { label: 'MAREIGUA', n: sum([6]), c: [70, 150, 245] },
-        { label: 'TUSDATOS', n: sum([2]), c: [60, 130, 235] },
-        { label: 'EXPERIAN', n: sum([1, 8, 9, 13]), c: [80, 110, 230] },
-        { label: 'VENTAS', n: month ? v.sales_month : v.sales_today, c: C.bG },
+      const cs = data?.board?.centrals, chain = cs?.chain
+      if (!chain) { strip(b, 'LA CASCADA', null); text(b, 'TRAYENDO LAS CENTRALES', cx(b, 'TRAYENDO LAS CENTRALES', 1), 32, 1, C.gray); return }
+      // los caminos (centrals.go): A Ágil Data respondió, a sin datos, M Mareigua, T TusDatos, «-» sin consulta hoy
+      const paths = Object.entries(chain), count = (f) => paths.reduce((n, [p, v]) => n + (f(p) ? v : 0), 0)
+      const total = count(() => true), none = chain['---'] || 0
+      const agil = count((p) => p[0] !== '-'), agilOK = count((p) => p[0] === 'A' && p[2] !== 'T')
+      const mar = count((p) => p[1] === 'M'), marOK = count((p) => p[1] === 'M' && p[2] !== 'T')
+      const tus = count((p) => p[2] === 'T')
+      const exp = (cs.list || []).filter((c) => [1, 8, 9, 13].includes(c.id)).reduce((n, c) => n + c.today, 0)
+      strip(b, 'LA CASCADA · IDENTIDAD HOY', `EXPERIAN APARTE ${fmt(exp)}`)
+      const x0 = 62, room = 226, grow = ease(t / 1.4), w = (n) => Math.round((room * n) / Math.max(1, total) * grow)
+      const OK = C.bG, DOWN = [80, 150, 255], GREY = [70, 68, 96]
+      const rows = [
+        { label: 'ENTRAN', start: 0, ok: 0, down: 0, note: `${fmt(total)}`, c: WHITE },
+        { label: 'AGIL DATA', start: 0, ok: agilOK, down: agil - agilOK, note: `${fmt(agilOK)} · ${fmt(agil - agilOK)} BAJAN` },
+        { label: 'MAREIGUA', start: agilOK, ok: marOK, down: mar - marOK, note: `${fmt(marOK)} · ${fmt(mar - marOK)} BAJAN` },
+        { label: 'TUSDATOS', start: agilOK + marOK, ok: tus, down: 0, note: `${fmt(tus)}` },
+        { label: 'SIN CONSULTA', start: total - none, ok: 0, down: 0, grey: none, note: `${fmt(none)}` },
       ]
-      const MON = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JULIO', 'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE']
-      strip(b, `LA CASCADA · ${month ? MON[dateOf(data).getMonth()] : 'HOY'}`, 'CONSULTAS A CENTRALES')
-      const max = Math.max(1, ...stages.map((s) => s.n || 0)), x0 = 62, room = b.w - x0 - 44, grow = ease(local / 1.4)
-      const ends = stages.map((s) => x0 + Math.max(2, Math.round((room * (s.n || 0)) / max * grow)))
-      stages.forEach((s, i) => {
-        const y = 11 + i * 9
-        text(b, s.label, 2, y + 1, 1, i === 0 || i === 5 ? WHITE : C.bLav)
-        rect(b, x0, y + 2, ends[i] - x0, 5, mul(s.c, 0.35))
-        // el agua que corre por la barra, hacia la derecha
-        for (let k = 0; k < (ends[i] - x0) / 6; k++) {
-          const x = x0 + ((k * 6 + t * 30 + i * 7) % Math.max(1, ends[i] - x0))
-          px(b, x, y + 2, s.c); px(b, x + 1, y + 3, mul(s.c, 0.7))
-        }
-        const n = fmt(s.n || 0)
-        text(b, n, ends[i] + 4, y + 1, 1, i === 5 ? C.bLG : WHITE)
-        // lo que cae a la etapa de abajo: gotas desde el final de esta barra
-        if (i < stages.length - 1) {
-          for (let k = 0; k < 3; k++) {
-            const f = ((t * 1.4 + k / 3 + i * 0.17) % 1), yy = y + 7 + Math.round(f * 7)
-            const xx = ends[i] - 1 - k
-            px(b, xx, yy, mul(s.c, 1 - f * 0.6))
+      rows.forEach((r, i) => {
+        const y = 11 + i * 9, xs = x0 + w(r.start)
+        text(b, r.label, 2, y + 1, 1, i === 0 ? WHITE : C.bLav)
+        if (i === 0) rect(b, xs, y + 2, w(total), 5, mul(WHITE, 0.3))
+        if (r.ok) rect(b, xs, y + 2, w(r.ok), 5, mul(OK, 0.75))                         // lo que resolvió
+        if (r.down) {                                                                     // lo que baja, corriendo
+          const dx = xs + w(r.ok), dw = w(r.down)
+          rect(b, dx, y + 2, dw, 5, mul(DOWN, 0.3))
+          for (let k = 0; k < dw / 5; k++) { const x = dx + ((k * 5 + t * 24 + i * 3) % Math.max(1, dw)); px(b, x, y + 2, DOWN) }
+          // el agua cae a la fila de abajo, que empieza justo donde empieza lo azul
+          for (let k = 0; k < Math.max(2, dw / 12); k++) {
+            const f = (t * 1.3 + hash(k + i * 31)) % 1, x = dx + Math.round(hash(k * 7 + i) * Math.max(1, dw - 1))
+            px(b, x, y + 7 + Math.round(f * 4), mul(DOWN, 1 - f * 0.5))
           }
         }
+        if (i === 0) for (let k = 0; k < w(total) / 6; k++) { const x = xs + ((k * 6 + t * 30) % Math.max(1, w(total))); px(b, x, y + 2, WHITE) }
+        if (r.grey) rect(b, xs, y + 2, w(r.grey), 5, GREY)
+        const nx = x0 + room + 6
+        if (i === 0 || i === 3 || i === 4) text(b, r.note, nx, y + 1, 1, i === 3 ? OK : i === 4 ? C.bLav : WHITE)
+        else { const [a, rest] = r.note.split(' · '); text(b, a, nx, y + 1, 1, OK); text(b, `· ${rest}`, nx + tw(a, 1) + 4, y + 1, 1, DOWN) }
       })
     },
   },

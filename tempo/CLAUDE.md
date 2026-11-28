@@ -264,15 +264,23 @@ clasificalos». La pantalla funciona como un canal de tele: un programa corre y,
     de alto. Sale de `metrics.week` (los días pasados del ritmo, hoy de la memoria), así que viaja con la línea de tiempo.
   - **La carrera de hoy** (`race-today`): las cinco entidades que más venden hoy, cada una corriendo en su carril; la
     meta es la que va primera (con corona), así que un adelantamiento se ve. Cada 15 s, los cinco comercios.
-  - **La cascada** (`cascade`; Miguel, ese día: «algo como una cascada: cuántos pasaron por Agildata, por Mareigua, por
-    Experian»): una barra por etapa (Entran, Agildata, Mareigua, TusDatos, Experian, Ventas), con el agua corriendo por
-    cada una y cayendo a la de abajo; cambia de hoy al mes cada 12 s. Las centrales salen de la fuente «centrals»
-    (`server/centrals.go`, cada 5 min, ~4 s): las filas de `risk_central_user_data` por central (`risk_centrals`), o
-    sea CONSULTAS HECHAS (lo que se paga; un dato reusado no deja fila). Experian suma Acierta, Quanto, Acierta+Quanto e
-    Información Crediticia (ids 1, 8, 9, 13). No es un embudo estricto: cada central se consulta con sus reglas, y
-    Experian (474 hoy) puede pasar a Mareigua (288). Va con `live: true`: la fuente es la de ahora, no viaja con la línea
-    de tiempo. Medido el 2026-11-28 a las 13:45: entran 693, Agildata 502, Mareigua 288, TusDatos 268, Experian 474,
-    ventas 137; en noviembre, 34.758 · 24.347 · 14.750 · 14.521 · 22.264 · 5.112.
+  - **La cascada** (`cascade`): cómo se valida hoy a las personas que entran, como una **cadena de respaldo** (Miguel,
+    ese día: «si pasa por Ágil Data no cae en Mareigua ni en TusDatos; si Ágil Data no devuelve datos, toma Mareigua, y
+    así»; knowledge: origination-paths, identity-name-validation). Primero Ágil Data; si no trae datos, Mareigua; si
+    tampoco resuelve (o los nombres no coinciden), TusDatos. Cada fila empieza donde la de arriba dejó de resolver: verde
+    lo que resolvió, azul lo que baja a la siguiente (con el agua cayendo), y abajo las personas sin consulta hoy
+    (reusaron un dato de menos de un mes o no llegaron a los datos). Experian va aparte, en la cabecera: lo decide la
+    sucursal.
+    - La primera versión sumaba CONSULTAS por central (Experian quedaba por encima de Mareigua): no servía, porque una
+      persona no pasa por todas.
+    - De dónde sale (`server/centrals.go`, fuente «centrals», cada 5 min): por cada persona con una solicitud hoy, su
+      camino por `risk_central_user_data` (A Ágil Data respondió, a sin datos, M Mareigua, T TusDatos, «-» sin
+      consulta). Ágil Data «respondió» es `additional_info.codRespuesta = '01'` (con respuesta); 99, 16 y 19 vuelven
+      vacías. El contenido (`data`) va cifrado con la llave de la app: no se lee. Mareigua y TusDatos no guardan un
+      código parecido, así que «resolvió» es «no bajó a la siguiente».
+    - Medido el 2026-11-28 a las 14:40: entran 691; Ágil Data resolvió 228 y bajaron 304; Mareigua resolvió 102 y
+      bajaron 199; TusDatos 203 (199 + 4 de Ágil Data con nombres que no coinciden); 158 sin consulta hoy
+      (228 + 102 + 203 + 158 = 691). Experian, 526 consultas aparte.
   - **El cielo** (`sky`): las ocho entidades que más venden hoy como estrellas (más ventas, más grande; la primera en
     amarillo), con su nombre corto y sus ventas; cada 20 s, los ocho comercios. Cuando entra una venta (con el retraso
     de 2 min de El estanque), una estrella fugaz cruza hasta la de esa entidad y la enciende unos segundos. El cielo de
