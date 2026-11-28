@@ -99,6 +99,7 @@ legacy. Tempo prueba la idea en local:
   uno), que se arma en el sidebar derecho («TV») y se ve en la línea de tiempo como franjas de color. El grupo del
   sidebar izquierdo «En vivo» pasó a llamarse «Canales»; la TV va arriba de todo, en su propio grupo, y sus franjas
   ocupan casi todo el alto de la barra.
+  Por ahora la TV lleva sólo El marcador, El estanque y los hitos: sin boletines ni parrilla (paso a paso).
 - **Las montañitas de la barra, precargadas** (2026-11-28): toda la historia hora por hora en disco
   (`tempo/.data/activity-hourly.json`) y una sola vez a la interfaz. El scroll redibuja en 32 ms sin consultar nada
   (antes, ~1,3 s por semana nueva).

@@ -49,7 +49,11 @@ const channelPanels = computed(() => PANELS.filter((p) => p.draw && !p.external 
 const channelTV = computed(() => sharedChannel.value?.tv || [])
 function setTV(list) { if (sharedChannel.value) editChannel(sharedChannel.value.id, { tv: list }) }
 const tvOptions = computed(() => PANELS.filter((p) => ready(p) && !isMilestone(p) && !channelTV.value.some((s) => s.program === p.id)))
-const tvChannel = computed(() => buildChannel({ id: 'channel-tv', label: 'TV', program: channelTV.value[0]?.program || 'today-sales', tv: channelTV.value, milestones: channelMilestones.value, bulletins: channelBulletins.value, priority: sharedChannel.value?.priority, seconds: sharedChannel.value?.seconds }))
+// SÓLO SUS PROGRAMAS Y LOS HITOS (Miguel, 2026-11-28: «el televisor por ahora sólo va a tener 2 canales, el marcador y
+// el estanque, y los hitos; saca el resto, vamos paso a paso»): sin boletines (Suben y bajan) ni parrilla. Los boletines y
+// la parrilla siguen para los demás canales.
+const tvChannel = computed(() => buildChannel({ id: 'channel-tv', label: 'TV', program: channelTV.value[0]?.program || 'today-sales', tv: channelTV.value, milestones: channelMilestones.value, bulletins: [], priority: sharedChannel.value?.priority, seconds: sharedChannel.value?.seconds }))
+const isTV = computed(() => panel.value?.id === 'channel-tv')
 const TV_ENTRY = { id: 'tv', label: 'TV', draw: true, desc: 'La programación fija: los programas se turnan por reloj, cada uno sus minutos, con los hitos y los boletines encima. Se arma en el sidebar derecho; en la línea de tiempo, cada programa es una franja de color.' }
 const channelOf = (id) => `channel-${id}`
 async function loadChannels() { try { channels.value = await api('/api/channels') } catch { /* sin canales, los programas sirven igual */ } }
@@ -336,7 +340,7 @@ const trackW = ref(0)
 let trackObs = null
 watch(track, (el) => { trackObs?.disconnect(); if (el) { trackObs = new ResizeObserver(() => { trackW.value = el.clientWidth }); trackObs.observe(el) } })
 const bulletinLanes = computed(() => {
-  if (!trackW.value) return []
+  if (!trackW.value || isTV.value) return [] // la TV no lleva boletines
   const msPerPx = tlSpanMs.value / trackW.value
   return channelBulletins.value.filter((s) => !s.off).map((s, i) => {
     const every = s.everyMin * 60e3, first = Math.ceil(tlFrom.value / every) * every, gap = every / msPerPx
@@ -836,7 +840,7 @@ onBeforeUnmount(() => {
       </div>
       <div class="region-body">
         <!-- LAS MEZCLAS: un fondo y sus momentos. La que está abierta se edita acá mismo; se guarda en el servidor. -->
-        <section v-if="sharedChannel" class="tier channels">
+        <section v-if="sharedChannel && isTV" class="tier channels">
           <div class="tier-title" title="La programación fija de la TV: los programas se turnan en orden, cada uno sus minutos, y la vuelta arranca a la medianoche. En la línea de tiempo, cada uno es una franja de su color.">TV <span class="tier-count">{{ channelTV.length }}</span></div>
           <div class="channel-edit">
             <div v-for="(s, i) in channelTV" :key="s.program" class="channel-milestone-card">
@@ -859,7 +863,8 @@ onBeforeUnmount(() => {
         <section class="tier channels">
           <div class="tier-title" title="Los hitos que cortan cualquier programa del canal unos segundos cuando pasa algo grande. En la línea de tiempo cortan en el momento en que pasó.">Hitos del canal <span class="tier-count">{{ channelMilestones.length }}</span></div>
           <div v-if="sharedChannel" class="channel-edit">
-            <p v-if="panel.channel" class="hint">Canal {{ panel.label }}: ése es su programa principal, con estos hitos encima.</p>
+            <p v-if="isTV" class="hint">La TV: sus programas y estos hitos encima, nada más.</p>
+            <p v-else-if="panel.channel" class="hint">Canal {{ panel.label }}: ése es su programa principal, con estos hitos encima.</p>
             <!-- las plantillas, por de quién hablan: cómo corta la pantalla cuando llega un hito, con datos de ejemplo (con el mouse encima, se anima) -->
             <fieldset v-for="g in milestoneGroups" :key="g.id" class="channel-milestones">
               <legend>{{ g.title }}</legend>
@@ -877,8 +882,8 @@ onBeforeUnmount(() => {
                 <LedBoard class="channel-preview" :panel="preview" :data="data" :still="3.5" :caption="false" title="Con el mouse encima, se anima" />
               </div>
             </fieldset>
-            <!-- los programados: un panel entero que corta el fondo cada tantos minutos, en horas fijas del reloj -->
-            <fieldset class="channel-milestones">
+            <!-- los programados: un panel entero que corta el fondo cada tantos minutos, en horas fijas del reloj (la TV no los lleva) -->
+            <fieldset v-if="!isTV" class="channel-milestones">
               <legend title="Un programa que sale a hora fija, cada tantos minutos (:00, :10…). Un hito gana sobre un boletín.">Boletines</legend>
               <div v-for="(s, i) in channelBulletins" :key="s.panel" class="channel-milestone-card" :class="{ off: s.off }">
                 <div class="channel-row bulletin-row">
@@ -897,8 +902,8 @@ onBeforeUnmount(() => {
                 <option v-for="p in bulletinOptions" :key="p.id" :value="p.id">{{ p.label }}</option>
               </select>
             </fieldset>
-            <!-- los fondos que rotan: como canales de TV, cuando el principal lleva un rato sin novedades -->
-            <fieldset class="channel-milestones">
+            <!-- los fondos que rotan, cuando el principal lleva un rato sin novedades (la TV no la lleva: turna por reloj) -->
+            <fieldset v-if="!isTV" class="channel-milestones">
               <legend title="Cuando el programa principal lleva un rato sin que llegue nada nuevo, pasa a uno de éstos, como cambiar de programa en la tele; si llega algo, vuelve al principal.">Parrilla</legend>
               <div class="channel-row lineup-row">
                 <span>Cambia tras</span>

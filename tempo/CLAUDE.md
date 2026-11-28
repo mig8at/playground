@@ -212,6 +212,10 @@ clasificalos». La pantalla funciona como un canal de tele: un programa corre y,
   montañitas, con un color por programa (`--tv-1…5`, de los colores de gráficos del tema) y su leyenda, que marca el que
   está saliendo; el mouse sobre la barra muestra el programa de ese momento. Al pasar de uno a otro con el reloj
   andando, el zapping de 0,7 s. Los hitos y los boletines la cortan igual que a cualquier canal.
+  - **Por ahora, sólo dos programas y los hitos** (Miguel, ese día: «el televisor por ahora sólo va a tener 2 canales, el
+    marcador y el estanque; saca el resto, deja sólo los hitos; vamos paso a paso, que ya no sé cómo estamos armando
+    todo»). La TV no lleva boletines (Suben y bajan) ni parrilla: ni cortan, ni salen en la barra, ni en el sidebar
+    derecho, que con la TV abierta muestra sólo **TV** y **Hitos del canal**. Los demás canales los conservan.
   - Se arma en el sidebar derecho, sección **TV**: cada programa con sus minutos (1, 5, 10, 15, 30 o 60), sacar y
     «Sumar un programa…». Se guarda en el canal (`tv` en `channels.json`); de fábrica, El marcador y El estanque, 30 min
     cada uno.
