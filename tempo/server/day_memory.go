@@ -11,7 +11,9 @@ package main
 // Lo demás (atención, cartera, el mes, el año) ya sale de la foto por hora (timeline.go), que sirve para cualquier fecha.
 
 import (
+	connsql "creditop/my-tools/connectors/sql"
 	"fmt"
+	"log"
 	"sort"
 	"sync"
 	"time"
@@ -29,7 +31,52 @@ type dayMemEntry struct {
 	err  error
 }
 
-const maxDayMems = 40
+const maxDayMems = 80 // con los vecinos que se preparan de fondo, una semana para cada lado de lo que se mira
+
+// LOS DÍAS DE AL LADO, DE FONDO (2026-11-28, Miguel: «al hacer scroll con el mouse encima no veo el panel en ese
+// momento»). Un día viejo tarda ~4 s en armarse (con las consultas en paralelo; antes, ~9 s): al pasar el mouse por un
+// día que no se había visto, el tablero se quedaba con el estado de antes. Ahora, cada vez que se pide un día viejo, se
+// preparan de fondo los 3 de cada lado (de a 2 a la vez, sin repetir los que ya están o se están armando), así el
+// siguiente día del scroll o del mouse ya está listo. Lo preparado de fondo no prepara a sus vecinos: no hay cadena.
+var dayPrefetch = struct {
+	sync.Mutex
+	pending map[string]bool
+}{pending: map[string]bool{}}
+
+var dayPrefetchSlots = make(chan struct{}, 2)
+
+func (a *app) prefetchDays(at time.Time) {
+	day := startOfDay(at.In(a.zone))
+	windowStart := a.mem.info().WindowStart
+	a.dayOnce.Do(func() { a.days = &dayMems{byDay: map[string]*dayMemEntry{}} })
+	for _, d := range []int{-1, 1, -2, 2, -3, 3} {
+		x := day.AddDate(0, 0, d)
+		if !x.Before(windowStart.AddDate(0, 0, 1)) { // ése ya sale de la memoria grande
+			continue
+		}
+		key := x.Format("2006-01-02")
+		a.days.mu.Lock()
+		_, have := a.days.byDay[key]
+		a.days.mu.Unlock()
+		dayPrefetch.Lock()
+		busy := dayPrefetch.pending[key]
+		if !have && !busy {
+			dayPrefetch.pending[key] = true
+		}
+		dayPrefetch.Unlock()
+		if have || busy {
+			continue
+		}
+		go func(x time.Time, key string) {
+			dayPrefetchSlots <- struct{}{}
+			_, _ = a.dayMemory(x)
+			<-dayPrefetchSlots
+			dayPrefetch.Lock()
+			delete(dayPrefetch.pending, key)
+			dayPrefetch.Unlock()
+		}(x, key)
+	}
+}
 
 // dayMemory devuelve la memoria del día de `at` (y su día anterior), armándola la primera vez.
 func (a *app) dayMemory(at time.Time) (*Memory, error) {
@@ -86,36 +133,66 @@ func (a *app) buildDayMemory(day time.Time) (*Memory, error) {
 	a.mem.mu.RUnlock()
 	m.setCities(cities) // el mapa no se modifica: se reemplaza entero al recargar
 
-	// quién ya vendía antes de esos dos días
-	ids := func(col string) ([]int64, error) {
-		rows, err := a.rows(fmt.Sprintf("SELECT DISTINCT %[1]s AS id FROM user_requests WHERE disbursed_at IS NOT NULL AND disbursed_at < '%[2]s' AND %[1]s IS NOT NULL", col, sqlTime(from)))
+	// LAS CONSULTAS VAN EN PARALELO (2026-11-28, Miguel: «al hacer scroll con el mouse encima ya no veo el panel en ese
+	// momento»): un día viejo tardaba 8,5–9,4 s la primera vez, con siete consultas una detrás de otra, y mientras tanto el
+	// tablero seguía con el estado de antes. Son independientes, así que ahora corren a la vez.
+	t0 := time.Now()
+	var (
+		wg     sync.WaitGroup
+		sl, sa []int64
+		rows   []connsql.Row
+		pace   map[string][]int
+		pd     *PaceDetail
+		errs   [5]error
+		ids    = func(col string) ([]int64, error) { // quién ya vendía antes de esos dos días
+			rows, err := a.rows(fmt.Sprintf("SELECT DISTINCT %[1]s AS id FROM user_requests WHERE disbursed_at IS NOT NULL AND disbursed_at < '%[2]s' AND %[1]s IS NOT NULL", col, sqlTime(from)))
+			if err != nil {
+				return nil, err
+			}
+			out := make([]int64, 0, len(rows))
+			for _, r := range rows {
+				out = append(out, toInt(r["id"]))
+			}
+			return out, nil
+		}
+	)
+	run := func(f func()) { wg.Add(1); go func() { defer wg.Done(); f() }() }
+	// quién ya vendía: de la primera venta de cada uno (firsts.go, en memoria), sin consultar; recién arrancado, de la base
+	if firsts := a.mem.boardView().FirstSales; len(firsts) > 0 && firsts[len(firsts)-1].ID != 0 {
+		for _, f := range firsts {
+			if f.At.Before(from) && f.ID != 0 {
+				if f.Type == "first_sale.lender" {
+					sl = append(sl, f.ID)
+				} else {
+					sa = append(sa, f.ID)
+				}
+			}
+		}
+	} else {
+		run(func() { sl, errs[0] = ids("lender_id") })
+		run(func() { sa, errs[1] = ids("allied_id") })
+	}
+	// las solicitudes de esos dos días (y las ventas de esos días de solicitudes anteriores)
+	local, haveLocal := a.localRequests(from, end) // del disco, si esas dos fechas ya se guardaron (request_days.go)
+	run(func() {
+		if haveLocal {
+			return
+		}
+		rows, errs[2] = a.rows(fmt.Sprintf(`SELECT id, created_at, disbursed_at, user_request_status_id AS status, lender_id, allied_id, allied_branch_id,
+		COALESCE(final_amount, amount, purchase_amount) AS amount FROM user_requests
+		WHERE (created_at >= '%[1]s' AND created_at < '%[2]s') OR (disbursed_at >= '%[1]s' AND disbursed_at < '%[2]s')`, sqlTime(from), sqlTime(end)))
+	})
+	// el ritmo del mes de ese día y el anterior, para «lo normal» (normal.go)
+	run(func() { pace, pd, errs[3] = paceAround(a, day, 62) }) // sólo las fechas que no están guardadas (pace_days.go)
+	wg.Wait()
+	for _, err := range errs {
 		if err != nil {
 			return nil, err
 		}
-		out := make([]int64, 0, len(rows))
-		for _, r := range rows {
-			out = append(out, toInt(r["id"]))
-		}
-		return out, nil
-	}
-	sl, err := ids("lender_id")
-	if err != nil {
-		return nil, err
-	}
-	sa, err := ids("allied_id")
-	if err != nil {
-		return nil, err
 	}
 	m.markSold(sl, sa)
-
-	// las solicitudes de esos dos días (y las ventas de esos días de solicitudes anteriores)
-	rows, err := a.rows(fmt.Sprintf(`SELECT id, created_at, disbursed_at, user_request_status_id AS status, lender_id, allied_id, allied_branch_id,
-		COALESCE(final_amount, amount, purchase_amount) AS amount FROM user_requests
-		WHERE (created_at >= '%[1]s' AND created_at < '%[2]s') OR (disbursed_at >= '%[1]s' AND disbursed_at < '%[2]s')`, sqlTime(from), sqlTime(end)))
-	if err != nil {
-		return nil, err
-	}
-	batch := make([]Request, 0, len(rows))
+	batch := make([]Request, 0, len(rows)+len(local))
+	batch = append(batch, local...)
 	for _, r := range rows {
 		created, ok := parseTime(r["created_at"], a.zone)
 		if !ok {
@@ -129,16 +206,7 @@ func (a *app) buildDayMemory(day time.Time) (*Memory, error) {
 	}
 	sort.Slice(batch, func(i, j int) bool { return batch[i].CreatedAt.Before(batch[j].CreatedAt) })
 	m.ingest(batch, end)
-
-	// el ritmo del mes de ese día y el anterior, para «lo normal» (normal.go)
-	pace, err := computePace(a, day, 62)
-	if err != nil {
-		return nil, err
-	}
-	pd, err := computePaceDetail(a, day, 62)
-	if err != nil {
-		return nil, err
-	}
+	log.Printf("tempo: el día %s armado en %v", day.Format("2006-01-02"), time.Since(t0).Round(10*time.Millisecond))
 	m.setBoard(func(b *Board) { b.Pace, b.PaceDetail = pace, pd })
 	return m, nil
 }

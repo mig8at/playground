@@ -16,11 +16,12 @@ type FirstSale struct {
 	Type string // first_sale.lender · first_sale.merchant
 	Name string
 	At   time.Time
+	ID   int64 // el id de la entidad o el comercio (para saber quién ya vendía antes de un día viejo, day_memory.go)
 }
 
 func loadFirsts(a *app, now time.Time) (int, error) {
 	read := func(typ, col, join string) ([]FirstSale, error) {
-		rows, err := a.rows("SELECT x.name, MIN(u.disbursed_at) AS first FROM user_requests u " + join +
+		rows, err := a.rows("SELECT x.name, u." + col + " AS id, MIN(u.disbursed_at) AS first FROM user_requests u " + join +
 			" WHERE u.disbursed_at IS NOT NULL GROUP BY u." + col)
 		if err != nil {
 			return nil, err
@@ -29,7 +30,7 @@ func loadFirsts(a *app, now time.Time) (int, error) {
 		for _, r := range rows {
 			name, _ := r["name"].(string)
 			if t, ok := parseTime(r["first"], a.zone); ok && name != "" {
-				out = append(out, FirstSale{Type: typ, Name: name, At: t})
+				out = append(out, FirstSale{Type: typ, Name: name, At: t, ID: toInt(r["id"])})
 			}
 		}
 		return out, nil

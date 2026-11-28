@@ -246,7 +246,15 @@ const MARK_KINDS = [
 ]
 const markers = ref([])
 const hiddenKinds = ref((() => { try { return JSON.parse(localStorage.getItem('tempo.tl-marks-off') || '[]') } catch { return [] } })())
-async function loadMarkers() { try { markers.value = await api(`/api/markers?from=${Math.round(tlOrigin.value)}`) } catch { /* sin marcas, la barra sirve igual */ } }
+// Recién reiniciado el servidor, los hitos tardan unos segundos en cargar y la lista llega vacía: antes quedaba así hasta
+// el próximo pedido, 5 minutos después, y las estrellitas desaparecían (Miguel, 2026-11-28: «dejé de ver los hitos»).
+// Vacía, se vuelve a pedir a los 10 s.
+let markersRetry = 0
+async function loadMarkers() {
+  clearTimeout(markersRetry)
+  try { markers.value = await api(`/api/markers?from=${Math.round(tlOrigin.value)}`) } catch { /* sin marcas, la barra sirve igual */ }
+  if (!markers.value.length) markersRetry = setTimeout(loadMarkers, 10_000)
+}
 function toggleKind(id) {
   const off = new Set(hiddenKinds.value)
   if (off.has(id)) off.delete(id); else off.add(id)

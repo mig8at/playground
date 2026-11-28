@@ -98,6 +98,12 @@ legacy. Tempo prueba la idea en local:
 - **Las montañitas de la barra, precargadas** (2026-11-28): toda la historia hora por hora en disco
   (`tempo/.data/activity-hourly.json`) y una sola vez a la interfaz. El scroll redibuja en 32 ms sin consultar nada
   (antes, ~1,3 s por semana nueva).
+- **El pasado en disco, para el hover** (2026-11-28): un día viejo tardaba ~9 s en armarse (Redash, ~2,4 s por consulta)
+  y el tablero se quedaba quieto. Ahora las solicitudes y el ritmo de cada fecha cerrada se guardan en
+  `tempo/.data/request-days/` y `pace-days/` (un trabajo de fondo, una vez), quién ya vendía sale de las primeras ventas
+  y los días de al lado se preparan de fondo: un día viejo se arma en 10 ms y el scroll con el mouse encima no espera.
+- **Las marcas no desaparecen al reiniciar**: si la lista llega vacía (los hitos todavía cargando), se vuelve a pedir a los
+  10 s en vez de a los 5 min.
 - **La línea de tiempo, siempre en vivo** (2026-11-28, Miguel: «quitar el play y la velocidad, eso ya lo hace el hover;
   la perillita que uno corre tampoco hace falta»). El pasado se mira pasando el mouse y la semana se corre con el scroll.
 - **Menos consultas a Redash** (2026-11-28). Medido: las fuentes suman ~345 s de consultas por hora y la de los topes

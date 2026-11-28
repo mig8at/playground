@@ -680,6 +680,22 @@ hasta el 2026-11-27 eran 7) hasta ahora. Con más de 10 días, la barra marca ca
       de horas si la ventana es de 45 días o menos y cae en el mes, y la altura va contra el máximo de lo que se ve. Las
       marcas se piden desde el origen; la leyenda cuenta las de la ventana.
   - Velocidad «1 día / s» para recorrerlo.
+  - **Un día viejo sale del disco, sin consultar** (2026-11-28, Miguel: «al hacer scroll con el mouse encima ya no veo el
+    panel en ese momento; a veces funciona»). Un día que no estaba armado tardaba 8,5–9,4 s (siete consultas en fila) y el
+    tablero se quedaba con el estado de antes; «a veces funciona» eran los días ya armados (40, en memoria, se perdían al
+    reiniciar). Medido: Redash tarda ~2,4 s por consulta aunque sea `SELECT 1` y no corre muchas a la vez, así que en
+    paralelo bajó sólo a ~4,5 s y a 6–10 s con los vecinos compitiendo. Lo que quedó:
+    - **el pasado en disco** (`request_days.go`, `pace_days.go`): por fecha, las solicitudes que entraron o se vendieron
+      (`tempo/.data/request-days/<fecha>.json.gz`) y el ritmo de 15 en 15 minutos con cada entidad y comercio
+      (`pace-days/<fecha>.json`). Un trabajo de fondo los llena una vez, del más nuevo al más viejo, de a 7 días (~16 min,
+      ~30 MB) y cada hora suma las fechas que se cierran (sólo fechas cerradas hace 2 días o más);
+    - **quién ya vendía** sale de la primera venta de cada uno (`firsts.go`, ahora con su id), sin las dos consultas que
+      recorrían la tabla entera;
+    - **los días de al lado, de fondo**: al pedir un día viejo se preparan los 3 de cada lado (de a 2), y se guardan 80;
+    - lo que todavía no está en disco se consulta como antes, en paralelo.
+    Medido: un día desde el disco se arma en 10 ms; corriendo el scroll día por día con el mouse encima, 10 pedidos y
+    ninguno lento (mediana 2 ms). Comparado con el armado por consultas, tres días (mar-2025, sep-2025, jun-2026) dieron
+    lo mismo: ventas, lo normal, el índice y lo normal de cada entidad.
   - **La memoria de un día viejo** (`server/day_memory.go`): más atrás que la memoria, el servidor trae a pedido el día de
     ese momento y el anterior (~2.500 solicitudes), quién ya vendía antes y el ritmo de sus 4 semanas anteriores (el
     índice). Así funcionan ventas de hoy, intradía, ticker, movers, índice y los sapitos. Se guardan las últimas 40. La

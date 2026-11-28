@@ -225,6 +225,7 @@ func (a *app) state(n int, at time.Time) State {
 	if !live && at.Before(info.WindowStart.AddDate(0, 0, 1)) {
 		if dm, err := a.dayMemory(at); err == nil {
 			mem = dm
+			a.prefetchDays(at) // los días de al lado, de fondo (day_memory.go)
 		} else {
 			dayErr = err
 		}
@@ -531,6 +532,8 @@ func main() {
 	exitOn(err)
 	openMoments(filepath.Join(root, "tempo", ".data"))         // los momentos de los hitos que ya se buscaron (moments_store.go)
 	openActivityHistory(filepath.Join(root, "tempo", ".data")) // las montañitas de la barra, hora por hora (activity_history.go)
+	openPaceDays(filepath.Join(root, "tempo", ".data"))        // el ritmo de cada fecha, para lo normal de un día viejo (pace_days.go)
+	openRequestDays(filepath.Join(root, "tempo", ".data"))     // las solicitudes de cada fecha, para armar un día viejo sin consultar (request_days.go)
 	a := &app{channels: channelStore, root: root, zone: zone, mem: newMemory(zone, time.Now()), rules: rs, goals: gs, sources: sources(), notify: !*once, subs: map[chan Event]bool{}}
 
 	if *once {
@@ -541,7 +544,8 @@ func main() {
 	ln, err := launchagent.Listen("tempo", *serve)
 	exitOn(err)
 	go a.loop(context.Background())
-	go func() { // las fotos del pasado se precargan de fondo desde que arranca (timeline.go)
+	a.startPastWorker() // el pasado en disco, de fondo (request_days.go)
+	go func() {         // las fotos del pasado se precargan de fondo desde que arranca (timeline.go)
 		s := a.snaps()
 		s.mu.Lock()
 		a.startSnapshotWorker(s)
