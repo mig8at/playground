@@ -298,10 +298,13 @@ export const PANELS = [
     // ±14 %. El mejor día (913, el 31-oct-2025) dejaría el marcador en rojo casi siempre. Por eso: el porcentaje grande es
     // contra LO NORMAL de ese día de la semana a esta hora (la base del Índice CreditOp), la barra de abajo es el mismo día
     // de la semana pasada a esta hora, y el récord va chico, como referencia.
-    desc: 'Las ventas (créditos desembolsados) de hoy y su monto. El porcentaje compara contra lo normal para ese día de la semana a esta misma hora (el mismo día de la semana en el mes en curso y el anterior); la barra de abajo es el mismo día de la semana pasada a esta hora, y al lado del monto va el récord de ventas en un día.',
+    desc: 'Las ventas (créditos desembolsados) de hoy y su monto. El porcentaje compara contra lo normal para ese día de la semana a esta misma hora (el mismo día de la semana en el mes en curso y el anterior); la barra de abajo es el mismo día de la semana pasada a esta hora, y al lado del monto, el récord a esta hora: lo máximo que llevó cualquier día de la historia a esta misma hora (si hoy ya lo pasó, lo dice).',
     draw(b, t, data) {
       const m = data?.metrics?.values || {}, ix = data?.metrics?.index
-      const v = m.sales_today || 0, amount = m.sales_amount_today || 0, record = m.sales_record_day || 0
+      const v = m.sales_today || 0, amount = m.sales_amount_today || 0
+      // el récord A ESTA HORA: lo máximo que llevó cualquier día antes de hoy a esta misma hora (no el mejor día entero:
+      // ése es un hito). Si hoy ya lo pasó, lo dice en amarillo.
+      const rec = data?.metrics?.recordAtHour, record = rec ? Math.round(rec.n) : 0
       // lo normal y la semana pasada, del ritmo (lo mismo que los demás paneles); sin el ritmo cargado, contra ayer
       const base = vsNormal(data)
       const normal = base.normal ? m.sales_normal || 0 : m.sales_yesterday || 0
@@ -314,8 +317,12 @@ export const PANELS = [
       const flap = (t * 3 | 0) % 2
       art(b, ICONS.bill, 2, 12 + flap, 2, BILL)
       text(b, num, 32, 14, 3, C.white)
-      const side = record ? `${millions(amount)} · RECORD ${fmt(record)}` : millions(amount)
-      text(b, side, 32 + tw(fmt(v), 3) + 8, 21, 1, C.gray)
+      const sx = 32 + tw(fmt(v), 3) + 8
+      text(b, millions(amount), sx, 21, 1, C.gray)
+      if (record) {
+        const beat = v > record, rs = beat ? '· RECORD A ESTA HORA!' : `· RECORD A ESTA HORA ${fmt(record)}`
+        text(b, rs, sx + tw(millions(amount), 1) + 6, 21, 1, beat ? mul(C.yellow, 0.6 + 0.4 * Math.abs(Math.sin(t * 3))) : C.gray)
+      }
       if (d) text(b, d, rx(b, d, 3), 14, 3, mul(up ? C.green : C.red, da))
       const lbl = `${wd} PASADO`, bx = 4 + tw(lbl, 1) + 6, bw = b.w - 2 - 24 - bx
       const top = Math.max(v, last || 0, normal, 1) // hoy y la semana pasada, en la misma escala

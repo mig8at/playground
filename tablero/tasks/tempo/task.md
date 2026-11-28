@@ -67,8 +67,11 @@ legacy. Tempo prueba la idea en local:
 - **Toda comparación es contra «lo normal», y no se rotula**: el promedio del mismo día de la semana en el mes en curso
   y el anterior (antes de hoy), hasta esa misma hora; el sábado 28-nov-2026, los 8 sábados de octubre y noviembre. Es la
   de por defecto en los seis paneles que comparan (El marcador, El estanque, La cinta, Suben y bajan, La pizarra y La
-  curva del día) y en el Índice CreditOp. Sólo se rotula lo que mide otra cosa: «SAB PASADO» y «RÉCORD 913» en El
-  marcador, y «VS AYER» si el ritmo todavía no cargó.
+  curva del día) y en el Índice CreditOp. Sólo se rotula lo que mide otra cosa: «SAB PASADO» y el récord a esta hora en
+  El marcador, y «VS AYER» si el ritmo todavía no cargó.
+  - **El récord del marcador es A ESTA HORA**: lo máximo que llevó cualquier día de toda la historia (desde agosto de
+    2023, cualquier día de la semana) a esta misma hora; si hoy lo pasa, lo dice. El sábado 28 a las 9:46: 63, del
+    26-feb-2026. Sale del ritmo de 95 días más el de toda la historia antes, que se trae una vez al día.
   - Sale del ritmo (`tempo/server/normal.go`): las ventas y las solicitudes de cada día de los últimos 95 días, de 15 en
     15 minutos, también por entidad y comercio, que se traen cada hora. Así existe también para un día viejo de la línea
     de tiempo y cuenta hasta el minuto exacto.
@@ -94,7 +97,7 @@ legacy. Tempo prueba la idea en local:
   (y todos los domingos salían −57 %: el domingo vende un tercio), ±23 % contra ayer (y los lunes salían +150 %), ±18 %
   contra el mismo día de la semana pasada, y ±14 % contra el mismo día de la semana (de las 4 semanas anteriores, o del
   mes actual y el anterior, que es la que quedó). El mejor día de la historia (913 ventas, el 31-oct-2025) dejaría todo
-  en rojo: va como dato chico.
+  en rojo; como dato chico («RÉCORD 913») tampoco servía, porque es el día entero: es un hito o una historia.
 - **Sacar «lo normal» de la memoria.** Guarda 32 días: alcanzaba para 4 semanas, no para dos meses, y no servía para los
   días viejos de la línea de tiempo.
 

@@ -110,3 +110,49 @@ func upToNow(slots []int, now time.Time) float64 {
 	}
 	return acc + float64(slots[last])*float64(mins-last*15)/15
 }
+
+// EL RÉCORD A ESTA HORA (Miguel, 2026-11-28: «cuando dice récord 913, ¿es a esa hora?» — no: era el mejor día entero,
+// y al lado de 20 ventas a las 9:42 no decía nada; «récord a esta hora tiene más sentido, lo otro es un hito o una
+// historia»). Lo máximo que llevó cualquier día de la historia, antes de hoy, a esta misma hora del día. Sale del ritmo
+// de toda la historia: el de los últimos `paceDays` días (Board.Pace, cada hora) más el de antes (Board.OldPace, una vez
+// al día: ~35.000 filas de día y tramo, unos segundos).
+
+// RecordAtHour: el récord a esta hora y de qué día es.
+type RecordAtHour struct {
+	N   float64 `json:"n"`
+	Day string  `json:"day"`
+}
+
+func loadOldPace(a *app, now time.Time) (int, error) {
+	origin := a.origin()
+	if origin.IsZero() {
+		return 0, fmt.Errorf("todavía no se sabe el origen")
+	}
+	upTo := startOfDay(now.In(a.zone)).AddDate(0, 0, -paceDays)
+	days := int(upTo.Sub(startOfDay(origin)).Hours()/24) + 1
+	pace, err := computePace(a, upTo, days)
+	if err != nil {
+		return 0, err
+	}
+	a.mem.setBoard(func(b *Board) { b.OldPace = pace })
+	return len(pace), nil
+}
+
+// recordAtHour: el día con más ventas hasta esta hora, de los que cubren los dos ritmos, antes de hoy.
+func recordAtHour(recent, old map[string][]int, now time.Time) *RecordAtHour {
+	if len(old) == 0 { // sin la historia vieja, el «récord» de 95 días engañaría
+		return nil
+	}
+	today := startOfDay(now).Format("2006-01-02")
+	best := &RecordAtHour{}
+	for _, pace := range []map[string][]int{old, recent} {
+		for d, sl := range pace {
+			if d < today {
+				if v := upToNow(sl, now); v > best.N {
+					best.N, best.Day = v, d
+				}
+			}
+		}
+	}
+	return best
+}

@@ -23,6 +23,8 @@ type Metrics struct {
 	Intraday Intraday `json:"intraday"`
 	// Index: 100 = lo normal a esta hora: el mismo día de la semana en el mes en curso y el anterior (normal.go).
 	Index *DayIndex `json:"index,omitempty"`
+	// RecordAtHour: lo máximo que llevó cualquier día antes de hoy a esta misma hora (normal.go)
+	RecordAtHour *RecordAtHour `json:"recordAtHour,omitempty"`
 	// MonthPartial: el momento elegido en la línea de tiempo es de otro mes, y lo del mes no se pudo llevar a ese momento.
 	MonthPartial bool `json:"monthPartial,omitempty"`
 	// Extra: lo de los paneles de la tanda del 2026-11-27 (extra.go)
@@ -170,10 +172,11 @@ var metricNames = map[string]string{
 
 func (m *Memory) metrics(now time.Time) Metrics {
 	m.mu.RLock()
-	pace, pd := m.board.Pace, m.board.PaceDetail
+	pace, pd, oldPace := m.board.Pace, m.board.PaceDetail, m.board.OldPace
 	m.mu.RUnlock()
 	out := m.metricsOf(now)
 	out.Index = dayIndex(pace, pd, out.Intraday.Today, now.In(m.zone))
+	out.RecordAtHour = recordAtHour(pace, oldPace, now.In(m.zone))
 	// el récord de ventas en un día hasta ese momento (records.go), para El marcador
 	m.mu.RLock()
 	best := 0

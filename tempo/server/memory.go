@@ -149,6 +149,8 @@ type Board struct {
 	Pace map[string][]int `json:"-"`
 	// PaceDetail: el resto del ritmo (solicitudes, ventas por entidad y comercio): de ahí sale «lo normal» (normal.go)
 	PaceDetail *PaceDetail `json:"-"`
+	// OldPace: el ritmo de toda la historia antes de Pace (una vez al día), para el récord a esta hora (normal.go)
+	OldPace map[string][]int `json:"-"`
 	// FirstSales: la primera venta de cada entidad y comercio, de la más reciente a la más vieja (firsts.go)
 	FirstSales []FirstSale `json:"-"`
 	// Markers: las primeras compras desde la app y por e-commerce, para las marcas de la línea de tiempo (markers.go)

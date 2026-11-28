@@ -61,6 +61,7 @@ func sources() []*Source {
 		{ID: "tops", Title: "Tops del año", Every: 10 * time.Minute, run: loadTops},
 		{ID: "history", Title: "La historia, mes a mes", Every: 6 * time.Hour, run: loadHistory},
 		{ID: "pace", Title: "El ritmo de los últimos 95 días", Every: time.Hour, run: loadPace},
+		{ID: "old-pace", Title: "El ritmo de toda la historia (el récord a esta hora)", Every: 24 * time.Hour, run: loadOldPace},
 		{ID: "attention", Title: "Lo que pide mirar (sin uso, sin venta, que frenan, el trimestre)", Every: 10 * time.Minute, run: loadAttention},
 		{ID: "portfolio", Title: "La cartera CreditopX (mora, recaudo, la noche, vouchers)", Every: 10 * time.Minute, run: loadPortfolio},
 		{ID: "firsts", Title: "La primera venta de cada entidad y comercio", Every: time.Hour, run: loadFirsts},

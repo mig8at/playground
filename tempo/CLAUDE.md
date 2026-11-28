@@ -225,7 +225,7 @@ clasificalos». La pantalla funciona como un canal de tele: un programa corre y,
 
 **La regla:** toda comparación de los paneles es contra LO NORMAL: el promedio del **mismo día de la semana en el mes
 en curso y el anterior** (antes de hoy), hasta esa misma hora. Es la de por defecto y **no se rotula**. Sólo se rotula lo
-que mide otra cosa: «SAB PASADO» en El marcador, el récord, y «VS AYER» si el ritmo todavía no cargó.
+que mide otra cosa: «SAB PASADO» en El marcador, el récord a esta hora, y «VS AYER» si el ritmo todavía no cargó.
 
 Cómo se llegó (Miguel, ese día): primero «en vez de compararnos con ayer, ¿con el mejor día de la historia, con el mismo
 día de la semana pasada a la misma hora, o con el mismo día del mes anterior?», y después «que por defecto sea el promedio
@@ -242,7 +242,11 @@ cuánto se aleja un día normal de su comparación:
 | **el mismo día de la semana en el mes actual y el anterior** | **±14 %** (los domingos, +6 %) |
 | el mismo día de la semana de las 4 semanas anteriores | ±14 % |
 
-El mejor día (913 ventas, el 31-oct-2025) lo dejaría en rojo casi siempre: va chico, como «RÉCORD 913».
+El mejor día (913 ventas, el 31-oct-2025) lo dejaría en rojo casi siempre, y como dato chico al lado de «20 ventas a
+las 9:42» tampoco decía nada (Miguel: «¿récord 913 es a esa hora?»). Quedó **el récord A ESTA HORA**: lo máximo que llevó
+cualquier día de toda la historia (desde agosto de 2023, cualquier día de la semana), antes de hoy, a esta misma hora
+(«RÉCORD A ESTA HORA 63»; si hoy ya lo pasó, «RÉCORD A ESTA HORA!» en amarillo). El mejor día entero es un hito
+(«Récord del día») o una historia, no una referencia para el marcador.
 
 - **De dónde sale** (`server/normal.go`): del RITMO, que se trae cada hora (`loadPace`, `paceDays` = 95): las ventas y
   las solicitudes de cada día de 15 en 15 minutos, también por entidad y comercio (`PaceDetail`, tres consultas). No
@@ -255,7 +259,10 @@ El mejor día (913 ventas, el 31-oct-2025) lo dejaría en rojo casi siempre: va 
   ayer, con «VS AYER») e `index` (el Índice CreditOp, con la misma base, y `index.curve`: lo normal acumulado del día entero).
 - **Cada panel:**
   - **El marcador:** el porcentaje grande contra lo normal, una rayita blanca donde va lo normal sobre la barra de hoy,
-    abajo «SAB PASADO» (el mismo día de la semana pasada a esa hora) y «RÉCORD 913» al lado del monto.
+    abajo «SAB PASADO» (el mismo día de la semana pasada a esa hora) y el récord a esta hora al lado del monto
+    (`metrics.recordAtHour`, `recordAtHour` en `normal.go`: el ritmo de los últimos 95 días más `OldPace`, el de toda la
+    historia antes, que se trae una vez al día, ~35.000 filas). Medido el sábado 28 a las 9:46: 63 ventas, del jueves
+    26-feb-2026 (igual que contar en la base las ventas de cada día antes de las 9:46: 63, 61 el 24-feb, 58 el 12-feb).
   - **El estanque:** la variación de cada cifra (entran, entidad, venta) al lado del rótulo.
   - **La cinta:** la pastilla de cada entidad y comercio contra su normal («NUEVO»: no suele vender a esta hora) y el total.
   - **Suben y bajan:** ordena por diferencia contra lo normal de cada uno; entran también los que suelen vender a esa hora
