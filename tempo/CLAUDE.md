@@ -227,7 +227,9 @@ clasificalos». La pantalla funciona como un canal de tele: un programa corre y,
     once canales en turnos cortos, una vuelta de 24 minutos: El marcador 3 · El estanque 3 · Hora por hora 2 · Las
     vitrinas 2 · La curva del día 2 · El latido 2 · Las ventanillas 2 · El pronóstico 2 · El mosaico 2 · Las últimas 2 ·
     La cinta 2. Guardada en `channels.json` y de fábrica (`defaultTV`). Con turnos así las franjas de la línea de tiempo
-    no se distinguen en la semana (1 px ≈ 11 min), y hay 5 colores para 11 programas, así que se repiten.
+    no se distinguen en la semana (1 px ≈ 11 min). Cada programa tiene su color: una paleta armónica de doce
+    (`--tv-1…12` en `src/style.css`: oklch con la misma claridad y saturación, el tono saltando de a 137,5° desde el
+    verde de la marca, para que dos seguidos no se parezcan).
   - **Por ahora, sólo dos programas y los hitos** (Miguel, ese día: «el televisor por ahora sólo va a tener 2 canales, el
     marcador y el estanque; saca el resto, deja sólo los hitos; vamos paso a paso, que ya no sé cómo estamos armando
     todo»). La TV no lleva boletines (Suben y bajan) ni parrilla: ni cortan, ni salen en la barra, ni en el sidebar

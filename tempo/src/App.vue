@@ -333,7 +333,8 @@ watch(track, (el) => { trackObs?.disconnect(); if (el) { trackObs = new ResizeOb
 // LAS FRANJAS DE LA TV (Miguel, 2026-11-28: «que en la línea de tiempo se vean fragmentos de color según el canal que se
 // está mostrando»): detrás de las montañitas, un día por bloque (la vuelta arranca a la medianoche), cada programa en su
 // color. Con una semana a la vista, 1 px son ~7 min: un programa de menos de un cuarto de hora apenas se ve.
-const TV_COLORS = ['var(--tv-1)', 'var(--tv-2)', 'var(--tv-3)', 'var(--tv-4)', 'var(--tv-5)']
+// la paleta, en style.css (escrita entera: el revisor de estilos busca cada variable por su nombre)
+const TV_COLORS = ['var(--tv-1)', 'var(--tv-2)', 'var(--tv-3)', 'var(--tv-4)', 'var(--tv-5)', 'var(--tv-6)', 'var(--tv-7)', 'var(--tv-8)', 'var(--tv-9)', 'var(--tv-10)', 'var(--tv-11)', 'var(--tv-12)']
 const tvColor = (i) => TV_COLORS[i % TV_COLORS.length]
 const tvBands = computed(() => {
   const tv = panel.value?.tv

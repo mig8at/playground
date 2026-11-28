@@ -237,13 +237,22 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .reading-guide dd { margin: 0; line-height: 1.5 }
 
 /* LA TV (2026-11-28): un color por programa, en la barra (franjas detrás de las montañitas), su leyenda y el sidebar.
-   Salen de los colores de gráficos del tema, así siguen a cada paleta. */
+   UNA PALETA ARMÓNICA DE DOCE (Miguel: «que cada canal tenga su color, armónico y bonito»): la misma claridad y la misma
+   saturación (oklch 0.74 0.13), y sólo cambia el tono, saltando de a 137,5° (el ángulo áureo) desde el verde de la marca:
+   así dos canales seguidos nunca se parecen y ninguno grita más que otro. */
 :root {
-  --tv-1: var(--chart-2);
-  --tv-2: var(--chart-1);
-  --tv-3: var(--chart-3);
-  --tv-4: var(--primary);
-  --tv-5: var(--chart-5);
+  --tv-1: oklch(0.74 0.13 155);
+  --tv-2: oklch(0.74 0.13 292);
+  --tv-3: oklch(0.74 0.13 70);
+  --tv-4: oklch(0.74 0.13 208);
+  --tv-5: oklch(0.74 0.13 345);
+  --tv-6: oklch(0.74 0.13 122);
+  --tv-7: oklch(0.74 0.13 260);
+  --tv-8: oklch(0.74 0.13 38);
+  --tv-9: oklch(0.74 0.13 175);
+  --tv-10: oklch(0.74 0.13 312);
+  --tv-11: oklch(0.74 0.13 90);
+  --tv-12: oklch(0.74 0.13 228);
 }
 /* casi todo el alto de la barra, detrás de las montañitas y de la barra de progreso (sin los rótulos de los días)
    (Miguel, 2026-11-28: «que ocupen casi todo el alto, para ver cómo transcurren los colores») */
