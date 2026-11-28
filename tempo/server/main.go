@@ -319,6 +319,15 @@ func (a *app) routes() *http.ServeMux {
 		}
 		writeJSON(w, http.StatusOK, a.markersFrom(from))
 	})
+	// GET /api/activity/history: toda la historia hora por hora (hasta ayer), para que la barra no pregunte al hacer scroll
+	mux.HandleFunc("GET /api/activity/history", func(w http.ResponseWriter, r *http.Request) {
+		act := historyActivity()
+		if act == nil {
+			writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "la actividad de la historia todavía está cargando"})
+			return
+		}
+		writeJSON(w, http.StatusOK, act)
+	})
 	mux.HandleFunc("GET /api/activity", func(w http.ResponseWriter, r *http.Request) {
 		info := a.mem.info()
 		// ?from=<ms>&to=<ms>&step=60: las horas de un tramo (una semana vieja de la barra), de la base
@@ -520,7 +529,8 @@ func main() {
 	exitOn(err)
 	channelStore, err := openChannels(filepath.Join(root, "tempo", ".data"))
 	exitOn(err)
-	openMoments(filepath.Join(root, "tempo", ".data")) // los momentos de los hitos que ya se buscaron (moments_store.go)
+	openMoments(filepath.Join(root, "tempo", ".data"))         // los momentos de los hitos que ya se buscaron (moments_store.go)
+	openActivityHistory(filepath.Join(root, "tempo", ".data")) // las montañitas de la barra, hora por hora (activity_history.go)
 	a := &app{channels: channelStore, root: root, zone: zone, mem: newMemory(zone, time.Now()), rules: rs, goals: gs, sources: sources(), notify: !*once, subs: map[chan Event]bool{}}
 
 	if *once {

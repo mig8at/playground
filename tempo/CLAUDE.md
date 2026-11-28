@@ -625,6 +625,14 @@ hasta el 2026-11-27 eran 7) hasta ahora. Con más de 10 días, la barra marca ca
   - Con la semana en el pasado, la aguja y la perilla del vivo quedan afuera y no se dibujan; la barra de progreso no
     pasa del borde.
   - **Rótulos**: un día cada ~185 px y una rayita por hora (la misma regla de escalas de antes, que con 7 días cae ahí).
+  - **Las montañitas, precargadas** (2026-11-28, Miguel: «al hacer scroll se demoran en cargar; dejémoslas en local»;
+    `server/activity_history.go`). Cada semana vieja se pedía a Redash al entrar en la barra (~1,3 s, dos consultas) y
+    mientras llegaba se veía la de días. Ahora la fuente «activity-history» trae una vez todas las horas desde el origen
+    (en tramos de 90 días: 25 s, 29.160 horas), las guarda en `tempo/.data/activity-hourly.json` y después suma cada día
+    que termina; al arrancar se lee del disco. La interfaz la pide una vez (`GET /api/activity/history`, 135 KB, 3 ms) y
+    la barra arma cualquier semana sola. Medido en Chromium, 30 semanas hacia atrás: el dibujo cambia en 32 ms (antes
+    ~1,3 s más la espera) y no sale ningún pedido de semanas. Una semana, comparada hora por hora con la consulta de
+    antes, dio igual (3.990 solicitudes, 840 ventas). Lo de abajo es cómo era antes.
   - **El fondo de actividad va por hora siempre.** El último mes sale de la memoria; para lo anterior la barra pide
     tramos de 7 días alineados a la época (`GET /api/activity?step=60&from=<ms>&to=<ms>`, `activityHourly` en
     `server/day_memory.go`): los dos que toca la ventana y el anterior, por si se sigue hacia atrás. Medido: ~2 s un tramo

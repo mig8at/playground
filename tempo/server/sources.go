@@ -68,6 +68,7 @@ func sources() []*Source {
 		{ID: "markers", Title: "Los hitos de la línea de tiempo (primeras compras en la app y por e-commerce)", Every: time.Hour, run: loadMarkers},
 		{ID: "milestones", Title: "Los topes: del total de ventas, de cada comercio, de la app y de créditos pagados", Every: 10 * time.Minute, run: loadMilestones},
 		{ID: "reach", Title: "Los hitos del crecimiento: clientes, plata colocada, comercios, ciudades, mes récord en plata", Every: 30 * time.Minute, run: loadReachSource},
+		{ID: "activity-history", Title: "Las montañitas de la barra: solicitudes y ventas de cada hora desde el origen (en disco)", Every: time.Hour, run: loadActivityHistory},
 		{ID: "app-sales", Title: "Las compras desde la app", Every: 10 * time.Minute, run: loadAppSales},
 		{ID: "lives", Title: "Comercios y entidades en el tiempo (la carrera, mes a mes)", Every: 6 * time.Hour, run: loadLives},
 	}

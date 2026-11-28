@@ -195,15 +195,23 @@ async function loadActivity() {
   try { activityDaily.value = await api(`/api/activity?from=${Math.round(tlOrigin.value)}`) } catch { /* idem */ }
   loadMarkers()
 }
+// LA HISTORIA HORA POR HORA, PRECARGADA (Miguel, 2026-11-28: «las montañitas se demoran al hacer scroll; dejémoslas
+// precargadas»): el servidor la guarda en disco (activity_history.go) y acá se pide una vez; con ella, la barra arma
+// cualquier semana sin preguntar nada. Los tramos de abajo quedan sólo para cuando todavía no cargó.
+const history = shallowRef(null)
+async function loadHistory() {
+  try { history.value = await api('/api/activity/history') } catch { setTimeout(loadHistory, 30_000) } // cargando: se reintenta
+}
 // las horas de lo que la memoria no tiene, de a tramos de 7 días (alineados a la época, así dos ventanas comparten tramo)
 const weeks = shallowRef(new Map())
 const weeksAsked = new Set()
 function needWeeks() {
   if (!activity.value) return       // hasta saber desde cuándo tiene horas la memoria, no se pide nada
   const mem = new Date(activity.value.from).getTime()
+  const hist = history.value, histFrom = hist ? new Date(hist.from).getTime() : Infinity
   // la de antes también: lo más probable es que se siga corriendo hacia el pasado
   for (const t of [tlFrom.value, tlTo.value, tlFrom.value - WEEK]) {
-    if (t >= mem) continue
+    if (t >= mem || t >= histFrom) continue  // la memoria o la historia precargada ya la tienen
     const k = Math.floor(t / WEEK) * WEEK
     if (weeksAsked.has(k)) continue
     weeksAsked.add(k)
@@ -267,10 +275,13 @@ function areaPath(vals, from, stepMs, h) {
 function hourlyInView() {
   const H = 3600e3, start = Math.floor(tlFrom.value / H) * H - H, end = tlTo.value + H
   const mem = activity.value, memFrom = mem ? new Date(mem.from).getTime() : Infinity
+  const hist = history.value, histFrom = hist ? new Date(hist.from).getTime() : Infinity
+  const histTo = hist ? histFrom + hist.requests.length * H : -Infinity
   const req = [], sal = []
   for (let h = start; h <= end; h += H) {
     let src = null, from = 0
     if (h >= memFrom) { src = mem; from = memFrom }
+    else if (h >= histFrom && h < histTo) { src = hist; from = histFrom }
     else { src = weeks.value.get(Math.floor(h / WEEK) * WEEK); from = src ? new Date(src.from).getTime() : 0 }
     const i = src ? Math.floor((h - from) / H) : -1
     if (!src || i < 0) { if (h < tlNow.value - H) return null; req.push(0); sal.push(0); continue }
@@ -607,7 +618,7 @@ onMounted(() => {
   if (themeToggle.value) themeBinding = bindThemeToggle(themeToggle.value)
   readRoute()
   watch([tlFrom, activity], () => { clearTimeout(weeksWait); weeksWait = setTimeout(needWeeks, 120) })
-  load().then(() => { readRoute(); loadActivity() }) // la actividad, después del estado: el alcance necesita el origen
+  load().then(() => { readRoute(); loadActivity(); loadHistory() }) // la actividad, después del estado: el alcance necesita el origen
   loadChannels()
   actTimer = setInterval(() => { if (!document.hidden) loadActivity() }, 300_000)
   listen()
