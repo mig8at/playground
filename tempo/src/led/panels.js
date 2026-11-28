@@ -42,7 +42,7 @@ export const GENRES = [
     // propagandas: La pizarra, La carrera de hoy y El cielo (los tres dicen «quién vende más hoy»), Índice CreditOp (un
     // número que El marcador ya da), La semana (cambia una vez por hora) y La cascada y Los preaprobados (se leen cada 5
     // minutos y todavía no se comparan contra lo normal).
-    ids: ['today-sales', 'funnel', 'intraday', 'ticker', 'heartbeat', 'hourly', 'latest-sales', 'day-forecast', 'storefronts', 'idle', 'alert', 'go-live'] },
+    ids: ['today-sales', 'funnel', 'intraday', 'ticker', 'heartbeat', 'hourly', 'latest-sales', 'day-forecast', 'storefronts', 'mosaic', 'idle', 'alert', 'go-live'] },
   { id: 'ads-day', kind: 'ad', title: 'Del día y la semana', desc: 'Una foto de cómo va hoy: quién vende más, quién sube, la venta más grande, el ticket, las ciudades, y la semana hora por hora.',
     ids: ['market', 'race-today', 'sky', 'index', 'week-heat', 'movers', 'biggest-sale', 'avg-ticket', 'top-cities', 'active-today', 'today', 'month-days', 'disbursed', 'goal', 'projection', 'revenue', 'revenue-parts', 'app-downloads'] },
   { id: 'ads-cx', kind: 'ad', title: 'CreditopX y centrales', desc: 'Lo que pasa antes de la venta: a cuántas personas preaprobó CreditopX hoy y por qué central se validó cada una.',
@@ -830,6 +830,35 @@ export const PANELS = [
           rect(b, x0 + 59 - (arr.length - 1 - k) * 3, y0 + 27, 2, 2, mul([150, 150, 255], 1 - age * 0.7))
         })
       })
+    },
+  },
+  {
+    id: 'mosaic', label: 'El mosaico', tier: 1,
+    desc: 'Todas las solicitudes de hoy, una por punto, en el orden en que entraron: gris la que entró y no siguió, azul la que eligió entidad, dorada la que se vendió. El mosaico crece con cada solicitud y los puntos cambian de color cuando avanzan; los últimos laten. A la izquierda, las tres cifras del día con su pastilla contra lo normal. Sale de la memoria, así que funciona en la línea de tiempo.',
+    read: [['Cada punto', 'Una solicitud de hoy, en el orden en que entró.'], ['Gris · azul · dorado', 'Entró · eligió entidad · se vendió.'], ['VENTAS', 'Todas las de hoy: también las de solicitudes de días anteriores, que no tienen punto.']],
+    draw(b, t, data) {
+      const ms = data?.metrics?.mosaic || '', v = data?.metrics?.values || {}, n = ms.length
+      const base = vsNormal(data), GOLD = C.yellow, PICK = [90, 150, 255], IN = [70, 68, 96]
+      const refs = base.normal ? [v.requests_normal, v.requests_lender_normal, v.sales_normal] : [v.requests_yesterday, v.requests_lender_yesterday, v.sales_yesterday]
+      ;[[v.requests_today || 0, 'ENTRAN', WHITE], [v.requests_lender_today || 0, 'ENTIDAD', PICK], [v.sales_today || 0, 'VENTAS', GOLD]].forEach(([val, l, c], i) => {
+        const y = 2 + i * 21, s = fmt(val), lx = 2 + tw(s, 2) + 5
+        text(b, s, 2, y, 2, c); text(b, l, lx, y, 1, mul(c, 0.7))
+        if (refs[i] >= 1) { const d = delta(val, refs[i]); pill(b, lx, y + 8, d.s, 1, d) }
+      })
+      if (!n) return
+      // el punto más grande con el que entran todas (de 2 a 6 px)
+      const X0 = 92, W = b.w - X0, H = b.h - 2
+      let cell = 7
+      while (cell > 3 && Math.ceil(n / Math.floor(W / cell)) * cell > H) cell--
+      const dot = cell - 1, cols = Math.floor(W / cell), shown = Math.min(n, Math.round(n * ease(t / 1.6)))
+      for (let i = 0; i < shown; i++) {
+        const x0 = X0 + (i % cols) * cell, y0 = 1 + Math.floor(i / cols) * cell
+        if (y0 + dot > b.h) break
+        const c = ms[i]
+        let col = c === 's' ? mix(GOLD, WHITE, (Math.sin(t * 4 + i) + 1) / 5) : c === 'l' ? PICK : IN
+        if (i >= n - 6) col = mix(col, WHITE, (Math.sin(t * 3 + i) + 1) / 2.5)   // las últimas que entraron, latiendo
+        rect(b, x0, y0, dot, dot, col)
+      }
     },
   },
   {

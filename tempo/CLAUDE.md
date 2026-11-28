@@ -257,7 +257,7 @@ clasificalos». La pantalla funciona como un canal de tele: un programa corre y,
   pueden ir en otros lugares; da más valor comparar contra el día hacia atrás y el mes anterior»). La vara de un canal:
   se mueve con CADA solicitud o venta y, si muestra una cifra, la compara contra lo normal. **Manda esta lista sobre las
   de arriba y abajo:**
-  - **Canales (9):** El marcador, El estanque, La curva del día, La cinta, El latido y, hechos después del barrido con
+  - **Canales (10):** El marcador, El estanque, La curva del día, La cinta, El latido y, hechos después del barrido con
     esa vara, **Hora por hora** (`hourly`: una barra por hora de hoy, verde o roja contra la rayita de lo normal de esa
     hora, que sale de restar `index.curve`; la hora en curso titila y se compara contra la parte de lo normal que ya
     debería llevar a ese minuto) y **Las últimas** (`latest-sales`: las últimas cinco ventas como un tablero de salidas,
@@ -270,6 +270,11 @@ clasificalos». La pantalla funciona como un canal de tele: un programa corre y,
     (6 × 2, 64 × 32 LEDs cada uno, sin cabecera): nombre, ventas de hoy, pastilla contra su normal (si cabe al lado de
     la cifra) y un punto por solicitud de la última media hora. Una solicitud enciende el marco 5 s; una venta prende la
     vitrina en verde 10 s. Las solicitudes salen de los eventos, por nombre de comercio.
+    Y **El mosaico** (`mosaic`, el décimo): un punto por cada solicitud de hoy, en el orden en que entró: gris la que
+    entró, azul la que eligió entidad, dorada la que se vendió; los últimos laten. A la izquierda, las tres cifras del
+    día con su pastilla contra lo normal. Sale de `metrics.mosaic` (una letra por solicitud, de la memoria), así que
+    viaja con la línea de tiempo. «VENTAS» cuenta todas las de hoy, también las de solicitudes de días anteriores, que
+    no tienen punto (a las 14:35 por reloj: 811 puntos, 131 dorados y 152 ventas).
   - **El repaso de los canales** (Miguel, ese día: «mejorá los que existen, borrá los que no aporten, y si hace falta
     agregá el cómo se lee en su apartado para aprovechar el espacio del panel»):
     - **Cómo se lee, por canal:** un panel puede traer `read` (pares «qué se ve → qué significa», en

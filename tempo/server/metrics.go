@@ -33,6 +33,9 @@ type Metrics struct {
 	// canal La semana. Los días pasados salen del ritmo (normal.go) y hoy de la memoria, así que también existe en un
 	// momento viejo de la línea de tiempo.
 	Week [][]int `json:"week"`
+	// Mosaic: una letra por cada solicitud que entró hoy, en el orden en que entraron (para el canal El mosaico): `r`
+	// entró, `l` eligió entidad, `s` se vendió (hasta ese momento). De la memoria, así que viaja con la línea de tiempo.
+	Mosaic string `json:"mosaic"`
 }
 
 // Intraday: la curva del día, hoy y ayer.
@@ -271,9 +274,22 @@ func (m *Memory) metricsOf(now time.Time) Metrics {
 		}
 		mm[name][h]++
 	}
-	for _, r := range m.requests {
+	type dot struct {
+		at   time.Time
+		id   int64
+		code byte
+	}
+	var dots []dot
+	for id, r := range m.requests {
 		c := r.CreatedAt
 		if !c.Before(today) && !c.After(now) {
+			code := byte('r')
+			if r.DisbursedAt != nil && !r.DisbursedAt.After(now) {
+				code = 's'
+			} else if r.LenderID != 0 {
+				code = 'l'
+			}
+			dots = append(dots, dot{c, id, code})
 			v["requests_today"]++
 			if r.LenderID != 0 {
 				v["requests_lender_today"]++
@@ -335,6 +351,16 @@ func (m *Memory) metricsOf(now time.Time) Metrics {
 	}
 	intraday := Intraday{Step: step, Today: cum(perToday, slot(now)), Yesterday: cum(perYesterday, slots-1)}
 	movers := map[string]Movers{"lender": moversOf(lenders, lendersY, lendersN, nw > 0), "merchant": moversOf(merchants, merchantsY, merchantsN, nw > 0)}
+	sort.Slice(dots, func(i, j int) bool {
+		if !dots[i].at.Equal(dots[j].at) {
+			return dots[i].at.Before(dots[j].at)
+		}
+		return dots[i].id < dots[j].id
+	})
+	mosaic := make([]byte, len(dots))
+	for i, d := range dots {
+		mosaic[i] = d.code
+	}
 	week := make([][]int, 7)
 	for i := range week {
 		week[i] = make([]int, 24)
@@ -350,7 +376,7 @@ func (m *Memory) metricsOf(now time.Time) Metrics {
 			}
 		}
 	}
-	return Metrics{At: now, Values: v, TopLenders: top(lenders, 5), TopMerchants: top(merchants, 5), Tickers: tickers, Movers: movers, Intraday: intraday, Week: week}
+	return Metrics{At: now, Values: v, TopLenders: top(lenders, 5), TopMerchants: top(merchants, 5), Tickers: tickers, Movers: movers, Intraday: intraday, Week: week, Mosaic: string(mosaic)}
 }
 
 func top(counts map[string]int, n int) []Count {
