@@ -27,7 +27,7 @@ export const TIERS = [
 // El cierre del día e Índice CreditOp salieron en el repaso del 2026-11-28: repiten lo de El marcador y El estanque.
 // La pizarra (la cubre La carrera de hoy), Ticket promedio, Trayectoria y El trimestre salieron al armar las propagandas:
 // no tienen un suceso ni cambian en el día.
-export const RETIRED_PROGRAMS = new Set(['brand', 'cx-funnel', 'today', 'index', 'market', 'avg-ticket', 'merchant-growth', 'goal-light'])
+export const RETIRED_PROGRAMS = new Set(['brand', 'cx-funnel', 'today', 'index', 'market', 'avg-ticket', 'merchant-growth', 'goal-light', 'active-today'])
 
 // LOS PROGRAMAS, POR CLASE (Miguel, 2026-11-28: «ordenemos de lo que podría ir durante mucho tiempo, los canales, a las
 // propagandas; dejame en canales lo que uno podría ver todo el día»). Cuatro clases, en este orden en el sidebar:
@@ -2374,8 +2374,9 @@ const ZAP_MS = 700, TV_FADE_MS = 1200
 // las propagandas de la TV: cuánto duran, cada cuántos cambios de canal sale una de reloj, cuánto descansa una misma y
 // cuánto espera un suceso antes de vencer
 const AD_MS = 12e3, AD_EVERY = 6, AD_REST = 20 * 60e3, AD_STALE = 15 * 60e3
-export const AD_CLOCK = ['stories', 'ranking', 'preapproved', 'top-merchants', 'cascade', 'race', 'top-cities', 'sky']
-export const AD_EVENTS = [['biggest-sale', 'entra una venta más grande que todas las de hoy'], ['race-today', 'cambia la entidad que va primera'], ['movers', 'alguien dobla su normal con 5 ventas o más'], ['week-heat', 'cierra la mejor hora de la semana'], ['month-days', 'hoy pasa a ser el mejor día del mes']]
+export const AD_CLOCK = ['stories', 'ranking', 'cascade', 'top-merchants', 'collections-month', 'race', 'growth', 'sky']
+export const AD_EVENTS = [['biggest-sale', 'entra una venta más grande que todas las de hoy'], ['race-today', 'cambia la entidad que va primera'], ['movers', 'alguien dobla su normal con 5 ventas o más'], ['week-heat', 'cierra la mejor hora de la semana'], ['month-days', 'hoy pasa a ser el mejor día del mes'],
+  ['top-cities', 'cambia la ciudad que va primera'], ['preapproved', 'CreditopX llega a otras 100 personas preaprobadas'], ['paid-off', 'un crédito llega a paz y salvo']]
 function channelZap(b, f, n, label) {
   const seed = Math.floor(f * 14)
   for (let y = 0; y < b.h; y++) {

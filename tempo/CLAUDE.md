@@ -249,8 +249,16 @@ clasificalos». La pantalla funciona como un canal de tele: un programa corre y,
     - Salieron del sidebar La pizarra (la cubre La carrera de hoy), Ticket promedio, Trayectoria y El trimestre.
     - El sidebar derecho, con la TV abierta, lista las propagandas (sólo lectura por ahora). Probado en simulación:
       el suceso sale en el primer cambio de canal, 12 s, y la de reloj cada 6 cambios. Falta verlo correr en pantalla.
-    - **Segunda tanda, pendiente:** Créditos pagados, Los preaprobados cada 100, el recaudo y las ciudades (piden
-      consultar la base), y poder editar listas y tiempos desde el sidebar.
+    - **Segunda tanda** (ese día: «dale, continúa y ve agregando y descartando»; manda sobre las listas de arriba):
+      tres sucesos más, con lo que ya traen otras fuentes y sólo para hoy: El mapa del día (cambia la ciudad que va
+      primera, desde la décima venta: 0 a 2 al día en cinco días medidos, 3 el sábado 28), Los preaprobados (cada 100
+      preaprobadas de CreditopX: 5 ese día) y Créditos pagados (el último crédito a paz y salvo que ve la fuente de
+      cartera, cada 10 min). **Descartados:** el recaudo como suceso («pasa al mes pasado a la misma fecha» compara
+      contra una base que se mueve todo el día: va por reloj) y En la cancha (salió del sidebar: no tiene suceso ni dice
+      algo que no digan Las vitrinas y Las ventanillas). **Por reloj quedan:** Historias, Ranking de entidades, La
+      cascada, Ranking de comercios, Recaudo del mes, La carrera del año, Crecimiento mes a mes y El cielo. Así toda
+      propaganda del sidebar sale por una vía o la otra.
+    - **Pendiente:** editar listas y tiempos desde el sidebar, y verlo correr un rato en pantalla.
   - **Por ahora, sólo dos programas y los hitos** (Miguel, ese día: «el televisor por ahora sólo va a tener 2 canales, el
     marcador y el estanque; saca el resto, deja sólo los hitos; vamos paso a paso, que ya no sé cómo estamos armando
     todo»). La TV no lleva boletines (Suben y bajan) ni parrilla: ni cortan, ni salen en la barra, ni en el sidebar

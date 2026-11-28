@@ -14,6 +14,9 @@ package main
 //   - `week-heat`: cierra una hora con más ventas que cualquier hora de los 6 días anteriores (0 a 1);
 //   - `month-days`: hoy pasa al mejor día del mes (0 a 1).
 // «La primera venta del día de una entidad o comercio» salta 48 veces al día: no es un suceso.
+// Segunda tanda: `top-cities` (cambia la ciudad que va primera), `preapproved` (cada 100 preaprobadas de CreditopX) y
+// `paid-off` (un crédito llegó a paz y salvo). El recaudo quedó afuera: «pasa al mes pasado a la misma fecha» compara
+// contra una base que se mueve todo el día, así que no hay un instante limpio.
 
 import (
 	"fmt"
@@ -37,12 +40,13 @@ func (m *Memory) promosAt(now time.Time) []Promo {
 		at       time.Time
 		lender   int64
 		merchant int64
+		branch   int64
 		amount   float64
 	}
 	var sales []sale
 	for _, r := range m.requests {
 		if r.DisbursedAt != nil && !r.DisbursedAt.Before(today) && !r.DisbursedAt.After(now) {
-			sales = append(sales, sale{*r.DisbursedAt, r.LenderID, r.AlliedID, r.Amount})
+			sales = append(sales, sale{*r.DisbursedAt, r.LenderID, r.AlliedID, r.BranchID, r.Amount})
 		}
 	}
 	sort.Slice(sales, func(i, j int) bool { return sales[i].at.Before(sales[j].at) })
@@ -83,12 +87,23 @@ func (m *Memory) promosAt(now time.Time) []Promo {
 	byLender, byMerchant := map[int64]int{}, map[int64]int{}
 	movedL, movedM := map[int64]bool{}, map[int64]bool{}
 	perHour := make([]int, 24)
+	byCity, cityLeader := map[string]int{}, ""
 	for i, s := range sales {
 		perHour[s.at.Hour()]++
 		if s.amount > maxAmount {
 			maxAmount = s.amount
 			if i >= 5 {
 				out = append(out, Promo{"biggest-sale", s.at, fmt.Sprintf("La venta más grande del día: $%s M en %s", thousands(int(s.amount/1e6)), m.alliedName(s.merchant))})
+			}
+		}
+		// la ciudad que va primera (la de la sucursal), desde la décima venta
+		if city := m.cities[s.branch]; city != "" {
+			byCity[city]++
+			if cityLeader == "" || byCity[city] > byCity[cityLeader] {
+				if cityLeader != "" && city != cityLeader && i >= 9 {
+					out = append(out, Promo{"top-cities", s.at, fmt.Sprintf("%s pasa a ser la ciudad que más vende hoy, con %d", city, byCity[city])})
+				}
+				cityLeader = city
 			}
 		}
 		byLender[s.lender]++
@@ -121,6 +136,19 @@ func (m *Memory) promosAt(now time.Time) []Promo {
 		if bestHour > 0 && perHour[h] > bestHour {
 			out = append(out, Promo{"week-heat", today.Add(time.Duration(h+1) * time.Hour), fmt.Sprintf("De %d a %d fue la mejor hora de la semana: %d ventas", h, h+1, perHour[h])})
 		}
+	}
+	// SEGUNDA TANDA (2026-11-28), con lo que traen otras fuentes y sólo para el día de hoy:
+	// cada 100 personas preaprobadas por CreditopX (creditopx_preapproved.go, cada minuto)
+	if pt := m.board.PreapprovedTimes; pt != nil && pt.Day == today.Format("2006-01-02") {
+		for k := 100; k <= len(pt.Times); k += 100 {
+			if at := time.UnixMilli(pt.Times[k-1]).In(m.zone); !at.After(now) {
+				out = append(out, Promo{"preapproved", at, fmt.Sprintf("CreditopX ya preaprobó a %d personas hoy", k)})
+			}
+		}
+	}
+	// un crédito CreditopX llegó a paz y salvo: el último que vio la fuente de cartera (cada 10 min)
+	if pf := m.board.Portfolio; pf != nil && !pf.PaidOff.Last.IsZero() && !pf.PaidOff.Last.Before(today) && !pf.PaidOff.Last.After(now) {
+		out = append(out, Promo{"paid-off", pf.PaidOff.Last, fmt.Sprintf("Un crédito llegó a paz y salvo: van %d en el mes", pf.PaidOff.Month)})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].At.Before(out[j].At) })
 	return out
