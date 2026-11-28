@@ -92,6 +92,9 @@ legacy. Tempo prueba la idea en local:
 - **Los récords, por escalones** (2026-11-28, Miguel: «felicitar cuando algo realmente superó un tope, escalonados»).
   Un récord cuenta sólo cuando llega por primera vez a una cifra redonda (`recordLadder`): «primer día con 500 ventas»,
   no «635, su récord era 634». De 221 marcas a 165; en 90 días, de 20 a 14.
+- **Los momentos de los hitos, en disco** (2026-11-28, Miguel: «guardá en disco lo de los hitos para no rearmarlo al
+  reiniciar»): `tempo/.data/milestone-moments.json`. La primera pasada después de reiniciar bajó de 41,7 s a 9 s (topes)
+  y de 25 s a 15 s (crecimiento), con las mismas 165 marcas.
 - **La línea de tiempo, siempre en vivo** (2026-11-28, Miguel: «quitar el play y la velocidad, eso ya lo hace el hover;
   la perillita que uno corre tampoco hace falta»). El pasado se mira pasando el mouse y la semana se corre con el scroll.
 - **Menos consultas a Redash** (2026-11-28). Medido: las fuentes suman ~345 s de consultas por hora y la de los topes

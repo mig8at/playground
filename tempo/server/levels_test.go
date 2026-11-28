@@ -1,6 +1,9 @@
 package main
 
-import "testing"
+import (
+	"testing"
+	"time"
+)
 
 // Los récords por escalones: un récord que supera al anterior por poco no cruza escalón; uno que llega a una cifra
 // redonda nueva, sí (los casos son los de la base, 2026-11-28).
@@ -26,5 +29,32 @@ func TestLadderStep(t *testing.T) {
 	}
 	if s := ladderStep(9); s != 0 {
 		t.Errorf("ladderStep(9) = %d, se esperaba 0", s)
+	}
+}
+
+// Los momentos de los hitos sobreviven a un reinicio: se guardan, se vacían los cachés y se vuelven a leer.
+func TestMomentsRoundTrip(t *testing.T) {
+	dir := t.TempDir()
+	openMoments(dir) // sin archivo: no pasa nada
+	at := time.Date(2025, 10, 29, 18, 29, 0, 0, time.UTC)
+	milestoneCache.Lock()
+	milestoneCache.found[125000] = at
+	milestoneCache.Unlock()
+	recordMoments.Lock()
+	recordMoments.at["2025-10-29|500"] = at
+	recordMoments.Unlock()
+	saveMoments()
+	milestoneCache.Lock()
+	delete(milestoneCache.found, 125000)
+	milestoneCache.Unlock()
+	recordMoments.Lock()
+	delete(recordMoments.at, "2025-10-29|500")
+	recordMoments.Unlock()
+	openMoments(dir)
+	if got := milestoneCache.found[125000]; !got.Equal(at) {
+		t.Errorf("el tope 125.000 volvió como %v, se esperaba %v", got, at)
+	}
+	if got := recordMoments.at["2025-10-29|500"]; !got.Equal(at) {
+		t.Errorf("el escalón del 29-oct volvió como %v, se esperaba %v", got, at)
 	}
 }

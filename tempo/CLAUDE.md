@@ -435,6 +435,10 @@ los momentáneos, como los topes cuando se cumple una meta; así podemos cambiar
   - **Comercios vendiendo en un mes** y **entidades con ventas en un mes** (`active-merchants`, `active-lenders`): la
     primera vez que un mes llega a 10, 25, 50, 75, 100… 50 comercios en diciembre de 2025; 50 entidades en octubre de
     2026.
+  **Los momentos de los hitos se guardan en disco** (`tempo/.data/milestone-moments.json`, `moments_store.go`, desde el
+  2026-11-28): el instante de cada tope, escalón y nivel se busca una vez en la base y se guarda al terminar cada pasada.
+  Al arrancar se lee, así que la primera pasada tarda lo mismo que las demás (medido: de 41,7 s a 9 s la de los topes, y
+  de 25 s a 15 s la del crecimiento). Si un instante quedara mal, se borra el archivo y se rearma solo.
   Van en su propia fuente, «reach», cada 30 min (~15 s; dentro de la de los topes eran la mitad de su tiempo).
   Suman 48 hitos a la historia: quedan 221, ~1,6 por semana en los últimos 90 días. Clientes, plata colocada y el mes
   récord en plata van con prioridad alta; los demás, media. Se excluyen los comercios de prueba y `is_test`.

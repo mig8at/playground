@@ -133,6 +133,7 @@ func loadMilestones(a *app, now time.Time) (int, error) {
 	if err != nil {
 		return n + len(salesM) + len(amountM) + len(lms) + len(merchantRecords) + len(alls), err
 	}
+	saveMoments()
 	a.mem.setBoard(func(b *Board) {
 		b.DailyLevels, b.RecordDays = levels, recordDays
 		b.LenderMilestones, b.MerchantMonthRecords, b.Alliances = lms, merchantRecords, alls
@@ -163,6 +164,7 @@ func loadReachSource(a *app, _ time.Time) (int, error) {
 	if err != nil {
 		return 0, err
 	}
+	saveMoments()
 	a.mem.setBoard(func(b *Board) { b.Reaches = reaches })
 	return len(reaches), nil
 }

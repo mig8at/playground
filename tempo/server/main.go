@@ -520,6 +520,7 @@ func main() {
 	exitOn(err)
 	channelStore, err := openChannels(filepath.Join(root, "tempo", ".data"))
 	exitOn(err)
+	openMoments(filepath.Join(root, "tempo", ".data")) // los momentos de los hitos que ya se buscaron (moments_store.go)
 	a := &app{channels: channelStore, root: root, zone: zone, mem: newMemory(zone, time.Now()), rules: rs, goals: gs, sources: sources(), notify: !*once, subs: map[chan Event]bool{}}
 
 	if *once {
