@@ -64,6 +64,15 @@ legacy. Tempo prueba la idea en local:
   `tempo/CLAUDE.md`.
 - **La línea de tiempo es una semana fija que se corre con el scroll hasta el origen** (agosto de 2023), con una marca
   por hito; con el mouse encima, el tablero muestra ese momento (y sobre una marca, el hito gana a cualquier fondo).
+- **Toda comparación es contra «lo normal», y no se rotula**: el promedio del mismo día de la semana en el mes en curso
+  y el anterior (antes de hoy), hasta esa misma hora; el sábado 28-nov-2026, los 8 sábados de octubre y noviembre. Es la
+  de por defecto en los seis paneles que comparan (El marcador, El estanque, La cinta, Suben y bajan, La pizarra y La
+  curva del día) y en el Índice CreditOp. Sólo se rotula lo que mide otra cosa: «SAB PASADO» y «RÉCORD 913» en El
+  marcador, y «VS AYER» si el ritmo todavía no cargó.
+  - Sale del ritmo (`tempo/server/normal.go`): las ventas y las solicitudes de cada día de los últimos 95 días, de 15 en
+    15 minutos, también por entidad y comercio, que se traen cada hora. Así existe también para un día viejo de la línea
+    de tiempo y cuenta hasta el minuto exacto.
+  - En Suben y bajan entran también los que suelen vender a esa hora y hoy no llevan nada (los que más bajan).
 
 ## Lo que se evaluó y NO se eligió
 
@@ -80,6 +89,14 @@ legacy. Tempo prueba la idea en local:
   Daban ~18 marcas por semana y no eran algo que celebrar. Los paneles siguen en el código (`RETIRED_MOMENTS`).
 - **El crédito más grande de la historia como hito.** Los datos no sirven: en mayo de 2026 aparece uno de $1.064 M.
 - **El zoom de la línea de tiempo** (de 3 h al origen): se cambió por la semana fija con scroll, que se lee mejor.
+- **Otras bases para comparar.** Medido en prod con las ventas de cada día desde junio de 2026: un día normal se aleja de
+  su comparación ±34 % contra el mismo día del mes pasado, ±24 % contra todos los días del mes actual y el anterior
+  (y todos los domingos salían −57 %: el domingo vende un tercio), ±23 % contra ayer (y los lunes salían +150 %), ±18 %
+  contra el mismo día de la semana pasada, y ±14 % contra el mismo día de la semana (de las 4 semanas anteriores, o del
+  mes actual y el anterior, que es la que quedó). El mejor día de la historia (913 ventas, el 31-oct-2025) dejaría todo
+  en rojo: va como dato chico.
+- **Sacar «lo normal» de la memoria.** Guarda 32 días: alcanzaba para 4 semanas, no para dos meses, y no servía para los
+  días viejos de la línea de tiempo.
 
 ## Lo que NO entra
 
@@ -89,6 +106,7 @@ legacy. Tempo prueba la idea en local:
 ## Cómo se comprueba
 
     go test ./tempo/server
+    curl -s localhost:5257/api/state | jq '.metrics.values | {sales_today, sales_normal, normal_days}'
     make tempo ONCE=1
     bin/tempo status · bin/tempo events --type first_sale
 
