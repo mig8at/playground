@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Perfiles de una entidad: orden, criterios y bloqueos del cupo",
   "summary": "En legacy-backend: la primera regla activa por priority asigna la categoría, la capacidad se vuelve cupo por anualidad o por multiplicador, el otorgamiento especial se topa con max_amount, la continuidad laboral en escalones 0/3/6/12, la vigencia de la licencia sólo en la etapa extendida, cuándo se puede saltar Ábaco, el rechazo por riel 0/1 y por crédito vigente con la misma entidad, y el corte que se congela.",
-  "reviewedAt": "2026-11-25T14:24:33+00:00",
+  "reviewedAt": "2026-11-28T13:41:18+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -150,6 +150,15 @@
       "blob": "29fb27108695ba493b57963c11a7d716b1ec2df7",
       "sections": [
         "de-la-capacidad-mensual-al-cupo"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Loans/App/Services/Income/MonthlyIncomeResolver.php",
+      "commit": "276e343ae3d558275816bd16d4323a3b97d45abe",
+      "blob": "e1c01e7b6ea42628c795626419954d9e320ab92d",
+      "sections": [
+        "la-continuidad-laboral-va-por-escalones"
       ]
     }
   ]

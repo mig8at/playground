@@ -2,7 +2,7 @@
   "version": 1,
   "title": "De dónde sale cada credencial de una entidad",
   "summary": "Las dos tablas de credenciales (lender_allied_credentials y risk_central_credentials), el orden en que cada monolito busca la fila, qué integraciones leen certificados y cómo (y el desajuste de llaves y el log de contraseña de Credifamilia Consumo), la ausencia de control de vencimiento, la elección POS/PAY de Sistecrédito y cómo se genera el token de una tienda ecommerce.",
-  "reviewedAt": "2026-11-25T14:24:33+00:00",
+  "reviewedAt": "2026-11-28T13:40:14+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -92,7 +92,7 @@
     {
       "repo": "legacy-backend",
       "path": "app/Actions/RiskCentrals/Experian.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
+      "commit": "276e343ae3d558275816bd16d4323a3b97d45abe",
       "blob": "1649ca1876331315b68133329056e9653c5c7e59",
       "sections": [
         "credencial-de-central-la-entidad-primero-solo-en-legacy-backend"
@@ -383,7 +383,7 @@
     {
       "repo": "legacy-application",
       "path": "app/Actions/RiskCentrals/Experian.php",
-      "commit": "1755ab4fa3a50cac5669cdff4826131979a15def",
+      "commit": "b0e8bce1275e5d0538d245b7100d8a5e3dbca040",
       "blob": "bc7e710aeb7a8872d3ff408a6596ce83945ae1e0",
       "sections": [
         "credencial-de-central-la-entidad-primero-solo-en-legacy-backend"

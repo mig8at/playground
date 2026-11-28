@@ -74,6 +74,11 @@ Mareigua** y la continuidad da 0 aunque Mareigua traiga meses. En legacy-applica
 y, después, a Quanto (continuidad 0). Una regla que pide 8 meses exige en la práctica 12, y una que pide
 más de 12 no la cumple nadie. Sin datos, la continuidad es 0.
 
+El ingreso con que se evalúa un perfil en legacy-backend es `MonthlyIncomeResolver::resolve`:
+- el formal es el primer monto mayor que 0 de Ágil Data → Mareigua → Quanto (`user_summaries`);
+- se le suma lo informal (campo 235, lo que devolvió Ábaco);
+- si el total da 0, se toma lo declarado (campo 87).
+
 En legacy-backend, un perfil cuya fila de reglas declara `income_sources` (centrales separadas por `|`, como
 `agildata|mareigua`) no usa esa cascada: el ingreso es el de la primera de esas centrales con monto
 (`MonthlyIncomeResolver::verifiedIncome`) y la continuidad sale de **esa misma** central, con los mismos

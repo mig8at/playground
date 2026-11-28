@@ -77,6 +77,8 @@ credencial. Si tampoco hay (o si se pidió una entidad concreta), arma una crede
 `config('services.experian.<producto>.*')`. ADO, sin fila, cae directo a `config('services.ado.*')`; Deceval no tiene
 ese respaldo.
 
+En los dos monolitos, Experian busca la central por nombre, `RiskCentral::firstWhere('name', "Experian - {producto}")`, así que cada producto es una central aparte con sus propias credenciales: «Experian - Acierta», «Experian - Quanto», «Experian - Acierta+Quanto» y «Experian - Información Crediticia Abierta Al Cliente». Una entidad que entregó su cuenta sólo para Acierta consulta Acierta con la suya. Cuando el paso laboral compra Acierta+Quanto, en cambio, esa central no tiene fila de la entidad, y la consulta sale con la de configuración (Creditop) aunque la cuenta sea la misma. Para usar la cuenta de la entidad en los dos productos hay que cargarla en las dos centrales.
+
 Mareigua en legacy-backend no usa `findForUserRequest`: `Mareigua::getCredentials($userRequest)` llama directo a
 `RiskCentralCredential::forBranchLenders(central, allied_branch_id)` y usa la primera credencial devuelta. Se mira la
 sucursal y no la entidad de la solicitud porque la consulta del onboarding sale antes de que el cliente elija entidad. Si
