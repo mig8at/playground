@@ -18,6 +18,7 @@ import {OBJETOS,placeParts,partsMesh,kitModel} from './objetos3d.js';
 import {celdasDePiso,huecosDePiso,cuartosVisibles} from '../engine/cuartos-visibles.js';
 import {VISIBLES_CALLE} from '../engine/visibles.js';
 import {conCapa,etiquetar} from './capas3d.js';
+import {crearCatalogo} from './piezas3d.js';
 // (los cuartos por portales en los interiores —updateInteriors—: apagable para comparar)
 export const CUARTOS={on:true};
 
@@ -1335,7 +1336,9 @@ export function buildWorld(map,{downtown=null,nature=null,furniture=null,vehicle
  const glassMat=new THREE.MeshStandardMaterial({color:'#bcd6e2',transparent:true,opacity:.28,roughness:.05,metalness:.1,depthWrite:false});own.push(glassMat);
  const bedBox=base(new THREE.BoxGeometry(1,1,1));own.push(bedBox);
  WORLD_TIMES.lap("fin");
- return {group,doorFronts,station:stationInfo,updateAds,updateInteriors,lots:lotFurniture,duplexes:duplexByLot,get mansardaArmada(){return mansardaArmada_;},get cascarones(){return cascarones_;},fachadaArmada:fachadaArmada_,
+ // (EL CATÁLOGO —lib/piezas3d.js, 2026-11-28—: las piezas del mundo como una tabla que se consulta; por ahora, las de los edificios)
+ const catalogo=crearCatalogo();if(town?.piezas)catalogo.agregar(town.piezas,town.refrescarPiezas);
+ return {group,piezas:catalogo,doorFronts,station:stationInfo,updateAds,updateInteriors,lots:lotFurniture,duplexes:duplexByLot,get mansardaArmada(){return mansardaArmada_;},get cascarones(){return cascarones_;},fachadaArmada:fachadaArmada_,
   // Las bancas de parques y plazas: dos puestos por banca, para la gente de la calle (se sientan mirando hacia ry).
   cuartosDeLote,pisoJuego,armarInterior,setOcultos:fn=>{ocultoFn=fn;activeKey=null;clock=0;},setCerrados:fn=>{cerradoFn=fn;activeKey=null;clock=0;},setTrancadas:fn=>{trancadaFn=fn;},refrescarInteriores:()=>{activeKey=null;clock=0;},get lotFurniture(){return lotFurniture;},
   benchSeats:benches.flatMap(b=>[-.42,.42].map(o=>({x:b.x+Math.cos(b.ry||0)*o,y:0,z:b.z-Math.sin(b.ry||0)*o,yaw:b.ry||0,lift:.24,ap:.45,by:null}))),roofBoards,clearance,floorAt,curbAt:(x,z)=>curbAt(Math.floor(x/SW),Math.floor(z/SW)),kindAt:(x,z)=>at(Math.floor(x/S),Math.floor(z/S)),elevatorAt,updateElevators,buildings:town,// las puertas cerca de (x, z) a la altura y —las de los cuartos y las de calle—: para abrirlas y cerrarlas con E y para

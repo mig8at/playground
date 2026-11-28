@@ -159,7 +159,10 @@ export function planHouse(input){
  const exteriores=[];
  const outer=(axis,at,out,a0,a1,y0,y1,holes,inside=cIn,cuts=[])=>(exteriores.push({axis,at,out,dentro:at-out*T*.5,a0:Math.min(a0,a1),a1:Math.max(a0,a1),y0,y1}),/* (dentro: la línea de su cara de adentro —2026-11-27, los interiores de las casas—) */wall(axis,at,a0,a1,y0,y1,[[T*.6,out*T*.2,wallCat,cWall],[T*.4,-out*T*.3,'interior',inside,cuts]],holes));
  // Tabique: dos caras, cada una del color del cuarto de su lado (cNeg: hacia −x / −z).
- const inner=(axis,at,a0,a1,y0,y1,holes,cNeg=cIn,cPos=cIn)=>wall(axis,at,a0,a1,y0,y1,[[TI/2,-TI/4,'interior',cNeg],[TI/2,TI/4,'interior',cPos]],holes);
+ // (EL CASCARÓN —s.cascaron, lib/capas3d.js planoCascaron, 2026-11-28—: la casa hueca: sin tabiques, puertas de adentro, muebles, losa del
+ // segundo piso ni escalera; quedan las paredes de afuera con sus ventanas y su puerta, el piso de abajo y el techo —una sola pieza—)
+ const HUECA=!!s.cascaron;
+ const inner=(axis,at,a0,a1,y0,y1,holes,cNeg=cIn,cPos=cIn)=>HUECA?null:wall(axis,at,a0,a1,y0,y1,[[TI/2,-TI/4,'interior',cNeg],[TI/2,TI/4,'interior',cPos]],holes);
  // Un vano en una pared de afuera: la ventana o la puerta del paquete, y lo que lo rodea (alféizar, dintel, postigos).
  const win=(axis,at,out,c,yFloor,type)=>{const k=WINDOWS[type],y0=yFloor+k.sill,y1=y0+k.h;openings.push({kind:'window',m:k.m,axis,at,out,c,w:k.w,y0,h:k.h,ext:s.postigos?k.w/2+.08+k.w*.45:k.w/2+.08});
   const o=out*(T/2+.03);// el marco sobresale un poco de la pared
@@ -206,14 +209,14 @@ export function planHouse(input){
  // Un objeto del catálogo en cajas planas (decoración: no estorba al caminar).
  const deco=(id,o,x,y,z,ry)=>{for(const b of partsBoxes(OBJETOS[id].piezas(o),{x,y,z,ry}))box('liso',b.x0,b.y0,b.z0,b.x1,b.y1,b.z1,b.color,false);};
  // (las camas, si no hay lugar sin ventana, van igual: un dormitorio sin cama es peor)
- const fur=(m,x,y,z,rot=0,solid=true,alts=[])=>{for(const win of BEDS.has(m)?[true,false]:[true])for(const [ax,az] of [[x,z],...alts])if(!solid||free(m,ax,az,y,rot,win)){const it={m,x:ax,y,z:az,rot,solid};furniture.push(it);
+ const fur=(m,x,y,z,rot=0,solid=true,alts=[])=>{if(HUECA)return null;for(const win of BEDS.has(m)?[true,false]:[true])for(const [ax,az] of [[x,z],...alts])if(!solid||free(m,ax,az,y,rot,win)){const it={m,x:ax,y,z:az,rot,solid};furniture.push(it);
    // lo que estorba también ocupa: lo que venga después no se le encima
    if(solid&&FURN_SIZE[m]){const t=Math.abs(Math.sin(rot))>.5,[sw,sd]=FURN_SIZE[m],hw=(t?sd:sw)/2,hd=(t?sw:sd)/2;keep(ax-hw+.02,az-hd+.02,ax+hw-.02,az+hd-.02,y);}return it;}return null;};
 
  // La puerta de un cuarto (2026-10-12): la hoja del catálogo (estilo: tablero, lisa, vidrio o rejilla), a la medida del
  // vano, que abre hacia el lado contrario de out (como la de calle: out es el pasillo, la hoja va hacia el cuarto), y el
  // marco por las dos caras del tabique.
- const innerLeaf=(axis,at,c,w,yF,out,style,abierta=false)=>{openings.push({kind:'door',inner:true,m:'Leaf_'+style,axis,at,out,c,w,y0:yF,h:INNER_H,abierta});
+ const innerLeaf=(axis,at,c,w,yF,out,style,abierta=false)=>{if(HUECA)return;openings.push({kind:'door',inner:true,m:'Leaf_'+style,axis,at,out,c,w,y0:yF,h:INNER_H,abierta});
   for(const sg of [-1,1]){const o=sg*(TI/2+.012);
    if(axis==='x'){for(const e of [-1,1])box('marco',c+e*(w/2+.04)-.04,yF,at+o-.012,c+e*(w/2+.04)+.04,yF+INNER_H+.06,at+o+.012,cTrim,false);box('marco',c-w/2-.08,yF+INNER_H,at+o-.012,c+w/2+.08,yF+INNER_H+.08,at+o+.012,cTrim,false);}
    else{for(const e of [-1,1])box('marco',at+o-.012,yF,c+e*(w/2+.04)-.04,at+o+.012,yF+INNER_H+.06,c+e*(w/2+.04)+.04,cTrim,false);box('marco',at+o-.012,yF+INNER_H,c-w/2-.08,at+o+.012,yF+INNER_H+.08,c+w/2+.08,cTrim,false);}}};
@@ -340,13 +343,13 @@ export function planHouse(input){
     const ext=out>0?[b1-T*.6,b1]:[b0,b0+T*.6],int=out>0?[b0,b1-T*.6]:[b0+T*.6,b1],dentro=(out>0?b0:b1)-out*.1;
     if(t.clase===CLASE.fachada)exteriores.push({axis,at:out>0?b1:b0,cara:true,out,dentro:out>0?b0:b1,a0:Math.min(a0,a1),a1:Math.max(a0,a1),y0:y0w,y1:yTop,nivel:lv});/* (at: la cara de afuera) */
     wall(axis,at,a0,a1,y0w,yTop,[...capa(ext[0],ext[1],wallCat,cWall),...capa(int[0],int[1],'interior',colorEn(dentro))],enPieza(huecos.filter(h=>h.axis===axis&&Math.abs(h.at-c)<.01),a0,a1));}
-   else wall(axis,at,a0,a1,yF,yHi,[...capa(b0,c,'interior',colorEn(c-.2)),...capa(c,b1,'interior',colorEn(c+.2))],sinCostados(enPieza(huecosDeTabique(axis,c),a0,a1),t));}
+   else if(!HUECA)wall(axis,at,a0,a1,yF,yHi,[...capa(b0,c,'interior',colorEn(c-.2)),...capa(c,b1,'interior',colorEn(c+.2))],sinCostados(enPieza(huecosDeTabique(axis,c),a0,a1),t));}
   // Las puertas de los cuartos (2026-10-12): el marco por las dos caras del tabique y la hoja (del catálogo, a la medida
   // del vano) que abre hacia adentro del cuarto; de tablero en los dormitorios, con rejilla en el baño, con vidrio en la
   // cocina y lisa en lo demás. Los vanos abiertos (sala-comedor, la escalera) y la de calle no llevan.
   // (y sólo las que el plano marca con hoja —d.hoja, engine/puertas.js—: dormitorios, baños, oficina, depósito; la cocina
   // y la sala, vano abierto)
-  for(const d of L.doors){if(d.street||d.patio||d.afuera||d.open||d.hoja===false)continue;const q=L.rooms.find(r=>r.id===d.a);if(!q)continue;
+  for(const d of L.doors){if(HUECA||d.street||d.patio||d.afuera||d.open||d.hoja===false)continue;const q=L.rooms.find(r=>r.id===d.a);if(!q)continue;
    const style=s.estilo==='moderna'?'minimal':q.type==='dormitorio'?'tablero':q.type==='bano'?'rejilla':q.type==='cocina'?'vidrio':'lisa',c0=d.from+d.len/2,w=d.len;// (la moderna, la hoja minimalista en todas —objetos3d puerta—)
    // (out: hacia el pasillo —la hoja gira hacia el otro lado, como la de calle, que abre hacia adentro—)
    let axis,at,c,out;if(d.axis==='u'){axis='x';at=D-d.at;c=c0;out=(q.v0+q.v1)/2>d.at?1:-1;}else{axis='z';at=d.at;c=D-c0;out=(q.u0+q.u1)/2>d.at?-1:1;}
@@ -360,7 +363,7 @@ export function planHouse(input){
   mesa_noche:'mesa_noche',inodoro:'inodoro',lavamanos:'lavamanos',ducha:'ducha',tv:'tv',archivador:'archivador',mesa_centro:'mesa_centro'};
  const KIT_M={estufa:'Kitchen_Oven',sillon:'C2_Sofa',silla:'C2_ChairCushioned',lavadora:'Bathroom_WashingMachine',tina:'Bathroom_Bathtub',planta:'Houseplant_8',lampara:'C2_Lamp'};
  function hogarFurniture(){for(const L of HG.levels){const y=L.level?H1:FLOOR0;
-  for(const f of L.furniture){const nb=boxes.length,nf=furniture.length;(()=>{const d=f.dir||[0,1],rot=Math.atan2(d[0],-d[1]),along=Math.abs(d[1])>.5,w=along?f.u1-f.u0:f.v1-f.v0,dd=along?f.v1-f.v0:f.u1-f.u0,x=(f.u0+f.u1)/2,z=D-(f.v0+f.v1)/2;
+  for(const f of HUECA?[]:L.furniture){const nb=boxes.length,nf=furniture.length;(()=>{const d=f.dir||[0,1],rot=Math.atan2(d[0],-d[1]),along=Math.abs(d[1])>.5,w=along?f.u1-f.u0:f.v1-f.v0,dd=along?f.v1-f.v0:f.u1-f.u0,x=(f.u0+f.u1)/2,z=D-(f.v0+f.v1)/2;
    // (el choque, el de CHOQUE_MUEBLE —medidas.js—: lo pisable, además, es una superficie donde pararse; lo que no
    // choca, nada)
    const foot=()=>{const r=CHOQUE_MUEBLE[f.kind]||{choque:'solido',alto:.9};if(r.choque==='ninguno')return;const b={x0:f.u0,x1:f.u1,z0:D-f.v1,z1:D-f.v0,y0:y,y1:y+r.alto};solids.push(b);if(r.choque==='pisable')pisables.push({...b,y:y+r.alto});};
@@ -397,7 +400,8 @@ export function planHouse(input){
  box('madera',T,FLOOR0-.02,T,W-T,FLOOR0+.005,zF0-T,WOOD,false);
  if(VO){box('liso',0,H1-.25,D-T,W,H1,D,cWall,false);box('liso',0,H1-.25,zF0-T,T,H1,D-T,cWall,false);box('liso',W-T,H1-.25,zF0-T,W,H1,D-T,cWall,false);}
  const ceil=(x0,z0,x1,z1,y)=>box('cielo',x0,y-.04,z0,x1,y,z1,CEIL,false);
- if(two){// la losa del primer piso, con el hueco de la escalera
+ if(two&&HUECA){ceil(T,T,W-T,Du-T,H2-.02);if(setback)ceil(T,Du-T,W-T,D-T,H1-.2);}
+ else if(two){// la losa del primer piso, con el hueco de la escalera
   const slab=(x0,z0,x1,z1)=>{box('madera',x0,H1-.2,z0,x1,H1,z1,WOOD,false);ceil(x0,z0,x1,z1,H1-.2);floor(x0,z0,x1,z1,H1);};
   slab(sx1,T,W-T,Du-T);slab(sx0,T,sx1,stTop);slab(sx0,holeZ1,sx1,Du-T);
   if(setback)ceil(T,Du-T,W-T,D-T,H1-.2);// abajo sigue la planta entera (encima, la terraza)

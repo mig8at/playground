@@ -222,11 +222,11 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
   // último piso, que es el piso de arriba)
   const huecosDuplex=(B.duplex?.unidades||[]).flatMap(u=>[u.escalera,...(u.vacios||[])].map(r=>({x:r.x,z:r.y,w:r.w,h:r.h})));
   for(const [x,y] of cells){const cx=(x+.5)*S,cz=(y+.5)*S,fs4=S/4;
-   for(let f=0;f<L.floors;f++){const hole=ST?.hole(f),C={x:x*S,z:y*S,w:S,h:S};
+   for(let f=0;f<L.floors;f++){if(f&&bp.cascaron)break;/* (el cascarón —capas3d planoCascaron—: sin las losas entre pisos; queda la de la planta baja) */const hole=ST?.hole(f),C={x:x*S,z:y*S,w:S,h:S};
     // La losa de cada piso, menos el hueco de la escalera (en rectángulos: la pieza de piso del paquete se estira).
-    for(const q of hole?minus(C,hole):[C])items.push({piece:'Floor_4x4',x:q.x+q.w/2,y:f?f*FLOOR:.02,z:q.z+q.h/2,sx:q.w/4,sz:q.h/4});}
+    for(const q of hole?minus(C,hole):[C])items.push({piece:'Floor_4x4',x:q.x+q.w/2,y:f?f*FLOOR:.02,z:q.z+q.h/2,sx:q.w/4,sz:q.h/4,parte:'losa',piso:f});}/* (su parte y su piso, para el catálogo —downtown3d PIEZAS—) */
    // (el techo, menos el hueco de la escalera si sube a la azotea)
-   {const C={x:x*S,z:y*S,w:S,h:S},hr=ST?.azotea?ST.hole(L.floors):null;let qs=hr?minus(C,hr):[C];for(const hd of huecosDuplex)qs=qs.flatMap(q=>minus(q,hd));for(const q of qs){items.push({piece:'Floor_4x4',x:q.x+q.w/2,y:L.h-.03,z:q.z+q.h/2,sx:q.w/4,sz:q.h/4});if(!fs.mansard)items.push({piece:'Roof_4x4',x:q.x+q.w/2,y:L.h+.2,z:q.z+q.h/2,sx:q.w/4,sz:q.h/4});}}
+   {const C={x:x*S,z:y*S,w:S,h:S},hr=ST?.azotea?ST.hole(L.floors):null;let qs=hr?minus(C,hr):[C];for(const hd of huecosDuplex)qs=qs.flatMap(q=>minus(q,hd));for(const q of qs){items.push({piece:'Floor_4x4',x:q.x+q.w/2,y:L.h-.03,z:q.z+q.h/2,sx:q.w/4,sz:q.h/4,parte:'techo'});/* (el cielo raso del último piso es del techo: una sola pieza con él) */if(!fs.mansard)items.push({piece:'Roof_4x4',x:q.x+q.w/2,y:L.h+.2,z:q.z+q.h/2,sx:q.w/4,sz:q.h/4});}}
    // (la mansarda: su cubierta, abajo, sólo donde el 2D la pone —techos.js—; antes la losa iba en toda la casilla y tapaba la pizarra)
   }
   // Lo de la azotea (engine/azoteas.js —el 2D lo reparte con la pista del borde libre—): el tanque, la antena, el tendedero y

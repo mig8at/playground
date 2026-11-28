@@ -47,3 +47,13 @@ export function planoHastaPiso(plan,n){if(!(n>=1))return plan;
  const lots=plan.lots.map(L=>{if(!(L.floors>n))return L;return {...L,floors:n,levels:L.levels?.slice(0,n),modulos:L.modulos?.filter(m=>(m.f??0)<n)};});
  const casas=plan.isla?.casas?.map(c=>c.spec&&c.spec.pisos>n?{...c,spec:{...c.spec,pisos:n}}:c);
  return {...plan,lots,...(plan.isla?{isla:{...plan.isla,...(casas?{casas}:{})}}:{})};}
+
+// EL CASCARÓN (2026-11-28, Miguel: «por el momento elimina todas las divisiones entre pisos: quedémonos con un edificio con sólo el cascarón de
+// afuera… igual para las casas»): el plano con cada edificio hueco —cada nivel sin cuartos, pasillos, núcleo, puertas de adentro, muebles ni
+// escalera; su fachada (módulos, ventanas, puertas de calle), su alto y su techo, intactos— y `cascaron: true`, que le dice al 3D que no arme
+// las losas entre pisos. Como planoHastaPiso: la ciudad se arma con él como si fuera así, y lo de adentro no se arma (no se esconde). Copia lo
+// que cambia; el plano de entrada no se toca. Vuelve entero con ?completo=1.
+export function planoCascaron(plan){
+ const lots=plan.lots.map(L=>!L?.levels?L:{...L,levels:L.levels.map(lv=>({...lv,rooms:[],corridor:[],core:null,units:[],doors:(lv.doors||[]).filter(d=>d.street),furniture:(lv.furniture||[]).filter(f=>f.kind==='vehiculo'&&f.giro==='concesionario')/* (la mercancía del concesionario se queda, como en la entrega —engine/entrega.js—) */,stair:null}))});
+ const casas=plan.isla?.casas?.map(c=>c.spec?{...c,spec:{...c.spec,cascaron:true}}:c);
+ return {...plan,cascaron:true,lots,...(plan.isla?{isla:{...plan.isla,...(casas?{casas}:{})}}:{})};}
