@@ -7,7 +7,9 @@
 //  · Esc vuelve a las partes y otro Esc sale: el mundo vuelve, la vista deja de correrse, lo pintado queda guardado en este navegador por
 //    vehículo y en la calle va encima del bus —con su textura— y lo sigue cuando anda (en los cuadros en que se ve: oculto, no se mueve).
 //  · los interiores: adentro de un apartamento, de un local (un cuarto sin departamento) y de una casa del monte, Mayús marca ese lugar, sale
-//    la pregunta y «Sí, pintar» entra a su casa de muñecas (los seis cortes); al salir no quedan cortes.
+//    la pregunta —su vista, sola sobre un plano: una escena propia sin la ciudad, que se suelta al aceptar— y «Sí, pintar» entra a su casa de
+//    muñecas (los seis cortes); al salir no quedan cortes;
+//  · tu carro, en el salón del concesionario: apuntarle gana al cuarto, y su vista va sola sobre el plano.
 // Uso: node harness/pruebas/validar-taller.mjs
 import {abrirNavegador} from './navegador.mjs';
 const fallas=[],nav=await abrirNavegador({ancho:1280,alto:720});let r={};
@@ -39,12 +41,17 @@ try{const p=await nav.abrir('http://localhost:5181/ciudad?lugar=bogota&jugadores
   // corte de la casa de muñecas; «Sí, pintar» entra al apartamento cortado)
   // (tres casos: un apartamento, un cuarto sin departamento —un local— y una casa del monte; en cada uno, el jugador adentro)
   const P=d.plan,V=d.viviendas,probar=async(lugar,espera)=>{if(!lugar)return {sinLugar:true};d.player.x=lugar.x;d.player.z=lugar.z;d.player.feet=lugar.y;d.player.vy=0;d.player.ground=true;
-    for(let k=0;k<4;k++)await cuadro();d.teclas.add('ShiftLeft');for(let k=0;k<3;k++)await cuadro();const m=d.mirado;d.abrirPregunta();d.teclas.delete('ShiftLeft');await cuadro();const pr=d.pregunta;d.aceptarPregunta();await cuadro();
-    const o={tipo:m?.tipo||null,D:m?.D||null,espera,titulo:pr?.titulo||null,entra:!!d.orbita,cortes:d.renderer.clippingPlanes.length};d.salirEdificio();await cuadro();o.sale=!d.orbita&&d.renderer.clippingPlanes.length===0;window.dispatchEvent(new KeyboardEvent('keydown',{code:'Escape',bubbles:true}));window.dispatchEvent(new KeyboardEvent('keyup',{code:'Escape',bubbles:true}));await cuadro();/* (Esc: deja el modo pintar, como el jugador) */return o;};
+    for(let k=0;k<4;k++)await cuadro();d.teclas.add('ShiftLeft');for(let k=0;k<3;k++)await cuadro();const m=d.mirado;d.abrirPregunta();d.teclas.delete('ShiftLeft');await cuadro();const pr=d.pregunta,V=d.vista3d,vista=!!V&&!V.S.children.includes(d.mundo.group)&&V.S.children.includes(V.cont.group);d.aceptarPregunta();await cuadro();
+    const o={tipo:m?.tipo||null,D:m?.D||null,espera,vista,suelta:!d.vista3d,titulo:pr?.titulo||null,entra:!!d.orbita,cortes:d.renderer.clippingPlanes.length};d.salirEdificio();await cuadro();o.sale=!d.orbita&&d.renderer.clippingPlanes.length===0;window.dispatchEvent(new KeyboardEvent('keydown',{code:'Escape',bubbles:true}));window.dispatchEvent(new KeyboardEvent('keyup',{code:'Escape',bubbles:true}));await cuadro();/* (Esc: deja el modo pintar, como el jugador) */return o;};
   const enCuarto=f=>{for(const L of P.lots){if(!L?.levels)continue;for(let n=0;n<L.levels.length;n++){const q=(L.levels[n].rooms||[]).find(q=>f(q,n,L)&&q.w>3&&q.h>3);if(q)return {x:q.x+q.w/2,z:q.y+q.h/2,y:(d.mundo.lots.get(L.id)?.raise||0)+n*3+.05,q,L,n};}}return null;};
   const apto=enCuarto((q,n)=>q.unit!=null&&n>0),local=enCuarto(q=>q.unit==null&&q.type==='local');
   let casa=null;for(let i=0;i<V.houses.length&&!casa;i++){const h=V.houses[i];for(const [dx,dz] of [[0,0],[1,1],[-1,1],[1,-1],[-1,-1],[2,0],[0,2]]){const x=h.x+dx,z=h.z+dz;if(V.houseAt(x,z)===i&&V.dentro(x,z,h.y+1.2)){casa={x,z,y:h.y+.2,i};break;}}}
   out.adentro={apto:await probar(apto,apto&&{unidad:apto.q.unit}),local:await probar(local,local&&{cuarto:local.q.id,lote:local.L.id}),casa:await probar(casa,casa&&{casa:casa.i})};
+  // (TU CARRO, en el salón del concesionario —adentro de un cuarto—: apuntarle gana al cuarto, y su vista va sola sobre el plano)
+  {const x=d.exhibidos[0];if(!x)out.carro={sinSalon:true};else{d.abrirCarro(x);if(!d.carroSel?.mio){d.estadoMundo.plata=1e9;d.comprarCarro();}document.querySelector('.ficha-carro .botones button:last-child')?.click();const y0=d.mundo.lots.get(x.lote)?.raise||0;let m=null;
+   for(const a of [0,1.57,3.14,4.71,.78,2.35,3.92,5.5]){const px=x.x+Math.sin(a)*3.2,pz=x.z+Math.cos(a)*3.2;d.player.x=px;d.player.z=pz;d.player.feet=y0;d.player.vy=0;for(let k=0;k<3;k++)await cuadro();d.euler.set(-.3,Math.atan2(-(x.x-px),-(x.z-pz)),0,'YXZ');d.camera.quaternion.setFromEuler(d.euler);d.teclas.add('ShiftLeft');for(let k=0;k<3;k++)await cuadro();m=d.mirado;d.teclas.delete('ShiftLeft');if(m?.mio)break;}
+   let vista=false,titulo=null;if(m?.mio){d.teclas.add('ShiftLeft');await cuadro();d.abrirPregunta();d.teclas.delete('ShiftLeft');await cuadro();const V=d.vista3d;vista=!!V&&!V.S.children.includes(d.mundo.group);titulo=d.pregunta?.titulo||null;d.cerrarPregunta();}
+   out.carro={mio:!!m?.mio,titulo,vista,suelta:!d.vista3d};}}
   try{localStorage.removeItem('mycity:vehiculos:pintura');}catch{}return JSON.stringify(out);})()`,{tiempo:120000}));
 }finally{await nav.cerrar();}
 if(r.sinBus)fallas.push('no hay un bus en la ciudad');else{
@@ -59,7 +66,8 @@ if(r.sinBus)fallas.push('no hay un bus en la ciudad');else{
  const K=r.calle;if(!K.hay)fallas.push('en la calle el bus no lleva lo pintado');else{if(!K.textura)fallas.push('la calcomanía de la calle perdió su textura');if(!K.enLaEscena)fallas.push('la calcomanía no está en la escena');if(!K.vistos)fallas.push('el bus pintado no se vio en ningún cuadro');if(K.separado>.01)fallas.push(`la calcomanía se separa del bus (${K.separado} m)`);}}
 {const A=r.adentro||{};for(const [k,o] of Object.entries({apto:'apartamento',local:'local',casa:'casa'})){const C=A[k];if(!C||C.sinLugar){fallas.push(`no hay un ${o} para probar los interiores`);continue;}
   const e=C.espera,bien=C.tipo==='depto'&&C.D&&(e.unidad!=null?C.D.unidad===e.unidad:e.casa!=null?C.D.casa===e.casa:C.D.cuarto===e.cuarto&&C.D.lote===e.lote);if(!bien)fallas.push(`adentro del ${o}, Mayús marca otra cosa (${C.tipo} ${JSON.stringify(C.D)})`);
-  if(!/^¿Quieres pintar/.test(C.titulo||''))fallas.push(`la pregunta adentro del ${o} no sale`);if(!C.entra||C.cortes!==6)fallas.push(`«Sí, pintar» no entra cortado al ${o}`);if(!C.sale)fallas.push(`al salir del ${o} quedan los cortes`);}}
+  if(!/^¿Quieres pintar/.test(C.titulo||''))fallas.push(`la pregunta adentro del ${o} no sale`);if(!C.entra||C.cortes!==6)fallas.push(`«Sí, pintar» no entra cortado al ${o}`);if(!C.sale)fallas.push(`al salir del ${o} quedan los cortes`);if(!C.vista)fallas.push(`la vista del ${o} no va sola sobre su plano (escena propia, sin la ciudad)`);if(!C.suelta)fallas.push(`al aceptar, la vista del ${o} no se suelta`);}}
+{const K=r.carro;if(!K||K.sinSalon)fallas.push('no hay un concesionario para probar tu carro');else{if(!K.mio)fallas.push('adentro del salón, apuntarle a tu carro no lo marca');if(!/tu /.test(K.titulo||''))fallas.push('la pregunta de tu carro no sale');if(!K.vista)fallas.push('la vista de tu carro no va sola sobre su plano');if(!K.suelta)fallas.push('al cerrar, la vista de tu carro no se suelta');}}
 console.log(`taller · ${JSON.stringify(r)}`);
 console.log(`fallas: ${fallas.length}`);for(const f of fallas)console.log('  '+f);
 process.exitCode=fallas.length?1:0;
