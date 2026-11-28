@@ -12,6 +12,7 @@ package main
 
 import (
 	"sort"
+	"strings"
 	"time"
 )
 
@@ -85,7 +86,7 @@ func (m *Memory) extraOf(now time.Time) *DayExtra {
 			if out.Biggest == nil || r.Amount > out.Biggest.Amount {
 				out.Biggest = &BigSale{Amount: r.Amount, Merchant: m.alliedName(r.AlliedID), Lender: m.lenderName(r.LenderID), At: d}
 			}
-			if city != "" {
+			if city != "" && !strings.EqualFold(city, "TODAS LAS CIUDADES") { // un comodín de los datos, no una ciudad
 				cityT[city]++
 			}
 			if r.LenderID != 0 {

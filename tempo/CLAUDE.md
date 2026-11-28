@@ -322,8 +322,17 @@ clasificalos». La pantalla funciona como un canal de tele: un programa corre y,
         cubre la memoria: `extra.cities[].week` y `weekBase`). Sin el ritmo cargado, Suben y bajan cae a lo de hoy contra
         lo normal.
       - ⚠ Una «ciudad» de los datos se llama «TODAS LAS CIUDADES» (sucursales sin ciudad propia): sale tercera en El mapa.
-      - **Sin evaluar todavía:** La cascada y Los preaprobados (sus totales del día son de 500 a 700, pero la vista por
-        entidad es chica).
+      - **La cascada y Los preaprobados se quedan por día, pero muestran la TASA** (ese día: «continuá buscando mejores
+        configuraciones»). Medido en prod con 28 días: la parte en que Ágil Data responde va de 36 a 45 % (mediana 40,8,
+        ±2,1 puntos por día) y la tasa de preaprobación de CreditopX de 77 a 93 % (mediana 81,9, ±2,3 puntos): son
+        estables, así que el día alcanza; lo que no decía nada era comparar el CONTEO, que sólo sigue al volumen. Ahora
+        cada fila de La cascada dice qué parte de las que entran resolvió esa central y la pastilla va en puntos contra
+        la parte usual (`deltaPts`: «▲5 PT»); Los preaprobados muestra la tasa (de las evaluadas, las preaprobadas; de
+        las preaprobadas, las que compraron) con su pastilla en puntos. El 28-nov: 91 % de preaprobación, ▲13 puntos.
+      - **Sucesos más exigentes**, simulados antes con los días guardados: la venta más grande cuenta desde la venta 21
+        (antes la 6ª: de 4,5 a 2,5 al día) y «dobla su normal» pide 10 ventas (antes 5: de 8 a 3 al día; con 5 saltaba
+        por azar). El 28-nov pasaron de 8 y 10 a 4 y 4.
+      - El comodín «TODAS LAS CIUDADES» ya no cuenta como ciudad en El mapa del día.
     - **Pendiente:** editar listas y tiempos desde el sidebar, y verlo correr un rato en pantalla.
   - **Por ahora, sólo dos programas y los hitos** (Miguel, ese día: «el televisor por ahora sólo va a tener 2 canales, el
     marcador y el estanque; saca el resto, deja sólo los hitos; vamos paso a paso, que ya no sé cómo estamos armando

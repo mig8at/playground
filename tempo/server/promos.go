@@ -120,7 +120,7 @@ func (m *Memory) promosAt(now time.Time) []Promo {
 		perHour[s.at.Hour()]++
 		if s.amount > maxAmount {
 			maxAmount = s.amount
-			if i >= 5 {
+			if i >= 20 { // desde la venta 21: antes, cualquier venta era «la más grande» (4,5 al día; así, 2,5)
 				out = append(out, Promo{Panel: "biggest-sale", At: s.at, Text: fmt.Sprintf("La venta más grande del día: $%s M en %s", thousands(int(s.amount/1e6)), short(m.alliedName(s.merchant)))})
 			}
 		}
@@ -160,13 +160,14 @@ func (m *Memory) promosAt(now time.Time) []Promo {
 			}
 			leader = s.lender
 		}
-		if n := byLender[s.lender]; n >= 5 && !movedL[s.lender] {
+		// con 10 ventas o más: con 5, «dobla su normal» saltaba 8 veces al día sólo por azar (así, 3)
+		if n := byLender[s.lender]; n >= 10 && !movedL[s.lender] {
 			if norm := normalAt(pd.lendersOrNil(), s.lender, s.at); norm >= 0 && float64(n) >= 2*norm {
 				movedL[s.lender] = true
 				out = append(out, Promo{Panel: "movers", At: s.at, Text: fmt.Sprintf("%s lleva %d ventas: el doble de lo normal", short(m.lenderName(s.lender)), n)})
 			}
 		}
-		if n := byMerchant[s.merchant]; n >= 5 && !movedM[s.merchant] {
+		if n := byMerchant[s.merchant]; n >= 10 && !movedM[s.merchant] {
 			if norm := normalAt(pd.merchantsOrNil(), s.merchant, s.at); norm >= 0 && float64(n) >= 2*norm {
 				movedM[s.merchant] = true
 				out = append(out, Promo{Panel: "movers", At: s.at, Text: fmt.Sprintf("%s lleva %d ventas: el doble de lo normal", short(m.alliedName(s.merchant)), n)})

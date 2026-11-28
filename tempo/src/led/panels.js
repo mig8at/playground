@@ -236,6 +236,13 @@ function vsNormal(data) {
   return { normal, label: normal ? '' : 'VS AYER' }
 }
 
+// La diferencia de una TASA contra la usual, en puntos («▲9 PT»): para lo que se mide en porcentaje (la tasa de
+// preaprobación, la parte que resuelve cada central), donde el conteo sólo sigue al volumen del día.
+function deltaPts(share, usual) {
+  const p = Math.round(100 * (share - usual))
+  return p > 0 ? { s: `▲${p} PT`, ...UP } : p < 0 ? { s: `▼${-p} PT`, ...DOWN } : { s: '=', ...FLAT }
+}
+
 // La variación de hoy contra su base (lo normal o ayer), con su estilo de pastilla.
 function delta(today, base) {
   if (!base) return today ? { s: 'NUEVO', ...NEW } : { s: '-', ...FLAT }
@@ -578,7 +585,7 @@ export const PANELS = [
   },
   {
     id: 'cascade', label: 'La cascada', tier: 1, live: true,
-    read: [['Verde', 'Las personas que esa central resolvió.'], ['Azul, con el agua cayendo', 'Las que bajan a la central siguiente porque ésa no trajo datos.'], ['SIN CONSULTA', 'Reusaron un dato de menos de un mes o no llegaron a los datos personales.'], ['EXPERIAN APARTE', 'No es parte de la cadena: lo decide la sucursal.']],
+    read: [['Verde', 'Las personas que esa central resolvió, y qué parte son de las que entraron.'], ['La pastilla en puntos', 'Cuánto se aleja esa parte de la usual a esta hora (▲5 PT: cinco puntos más).'], ['Azul, con el agua cayendo', 'Las que bajan a la central siguiente porque ésa no trajo datos.'], ['SIN CONSULTA', 'Reusaron un dato de menos de un mes o no llegaron a los datos personales.'], ['EXPERIAN APARTE', 'No es parte de la cadena: lo decide la sucursal.']],
     desc: 'Cómo se valida a las personas que entran hoy, como una cascada de respaldo: primero se consulta Ágil Data; si no trae datos, baja a Mareigua; y si Mareigua tampoco resuelve (o los nombres no coinciden), baja a TusDatos. Cada fila empieza donde la de arriba dejó de resolver: lo verde es lo que resolvió esa central y lo azul lo que baja a la siguiente, con el agua cayendo. La pastilla de cada fila compara contra lo normal a esta hora (el mismo día de la semana en el mes en curso y el anterior). Abajo, las personas sin consulta hoy (reusaron un dato de menos de un mes, o no llegaron a los datos personales). Experian va aparte, en la cabecera: lo decide la sucursal. Se lee cada 5 minutos, así que no viaja con la línea de tiempo.',
     draw(b, t, data) {
       const cs = data?.board?.centrals, chain = cs?.chain
@@ -621,9 +628,13 @@ export const PANELS = [
         }
         if (i === 0) for (let k = 0; k < w(total) / 6; k++) { const x = xs + ((k * 6 + t * 30) % Math.max(1, w(total))); px(b, x, y + 2, WHITE) }
         if (r.grey) rect(b, xs, y + 2, w(r.grey), 5, GREY)
-        const nx = x0 + room + 6, main = r.note.split(' · ')[0], val = [total, agilOK, marOK, tus, none][i]
+        // ENTRAN, el conteo contra lo normal; las demás filas, QUÉ PARTE de las que entran resolvió cada una, y su
+        // diferencia en puntos contra la parte usual (medido: la parte de Ágil Data se mueve ±2 puntos por día, así que
+        // 5 puntos ya dicen algo; el conteo sólo seguía al volumen)
+        const nx = x0 + room + 6, val = [total, agilOK, marOK, tus, none][i]
+        const main = i === 0 ? fmt(val) : `${fmt(val)} ${Math.round((100 * val) / Math.max(1, total))}%`
         text(b, main, nx, y + 1, 1, i === 0 ? WHITE : i === 4 ? C.bLav : OK)
-        if (normal && normal[i] >= 1) { const d = delta(val, normal[i]); pill(b, nx + tw(main, 1) + 5, y, d.s, 1, d) }
+        if (normal && normal[0] >= 1) { const d = i === 0 ? delta(val, normal[0]) : deltaPts(val / Math.max(1, total), normal[i] / normal[0]); if (nx + tw(main, 1) + 5 + tw(d.s, 1) + 6 <= b.w) pill(b, nx + tw(main, 1) + 5, y, d.s, 1, d) }
       })
     },
   },
@@ -666,7 +677,7 @@ export const PANELS = [
   },
   {
     id: 'preapproved', label: 'Los preaprobados', tier: 1, live: true,
-    read: [['Cada punto', 'Una persona que CreditopX evaluó hoy, en el orden en que llegó.'], ['Verde · rojo · dorado', 'Preaprobada · sin perfil · preaprobada que compró.'], ['Los que laten', 'Los últimos que llegaron.']],
+    read: [['Cada punto', 'Una persona que CreditopX evaluó hoy, en el orden en que llegó.'], ['Los porcentajes', 'La tasa: de las evaluadas, cuántas se preaprobaron; de las preaprobadas, cuántas compraron. La pastilla en puntos la compara con la usual.'], ['Verde · rojo · dorado', 'Preaprobada · sin perfil · preaprobada que compró.'], ['Los que laten', 'Los últimos que llegaron.']],
     desc: 'CreditopX hoy (consumo y rotativo, las entidades donde Creditop pone la política): cada punto es una persona que el motor de cupo evaluó, en el orden en que llegaron. Verde, preaprobada (le salió un perfil); rojo, sin perfil; dorado y titilando, preaprobada que compró. El tablero se llena durante el día y cada cifra lleva su pastilla contra lo normal a esta hora (el mismo día de la semana en el mes en curso y el anterior). Cada 15 segundos cambia a las entidades: cuántas personas evaluó cada una, cuántas preaprobó y cuántas compraron. Se lee cada 5 minutos (users_category_log), así que no viaja con la línea de tiempo.',
     draw(b, t, data) {
       const p = data?.board?.preapproved
@@ -679,9 +690,14 @@ export const PANELS = [
         strip(b, 'CREDITOPX · PREAPROBADOS DE HOY', null)
         // a la izquierda, las tres cifras con su color; a la derecha, el tablero de personas
         ;[[n, 'EVALUADAS', C.bLav], [approved, 'PREAPROBADAS', OK], [sold, 'COMPRARON', GOLD]].forEach(([v, l, c], i) => {
-          const y = 15 + i * 16, s = fmt(v), nv = p.normal && [p.normal.evaluated, p.normal.approved, p.normal.sold][i]
-          text(b, s, 2, y, 1, c); text(b, l, 2, y + 8, 1, mul(c, 0.7))
-          if (nv >= 1) { const d = delta(v, nv); pill(b, 4 + tw(s, 1) + 3, y - 1, d.s, 1, d) }   // contra lo normal a esta hora
+          // EVALUADAS, el conteo contra lo normal; las otras dos, la TASA (de las evaluadas, cuántas se preaprobaron; de
+          // las preaprobadas, cuántas compraron) y su diferencia en puntos contra la usual (la tasa de preaprobación se
+          // mueve ±2 puntos por día: va de 77 a 93 %)
+          const y = 15 + i * 16, N = p.normal, den = [0, n, approved][i], nden = N && [0, N.evaluated, N.approved][i], nv = N && [N.evaluated, N.approved, N.sold][i]
+          // arriba la tasa con su pastilla; abajo, el conteo con su nombre (así entra todo en la columna)
+          const s = i && den ? `${Math.round((100 * v) / den)}%` : fmt(v), l2 = i && den ? `${fmt(v)} ${l === 'PREAPROBADAS' ? 'PREAPROB.' : l}` : l
+          text(b, s, 2, y, 1, c); text(b, l2, 2, y + 8, 1, mul(c, 0.7))
+          if (nv >= 1) { const d = i && den && nden ? deltaPts(v / den, nv / nden) : delta(v, nv); if (4 + tw(s, 1) + 3 + tw(d.s, 1) + 6 <= 84) pill(b, 4 + tw(s, 1) + 3, y - 1, d.s, 1, d) }
         })
         // el tamaño del punto: el más grande con el que entran todos en el área (de 2 a 6 px)
         const X0 = 84, top = 12, W = b.w - X0, H = b.h - top
@@ -2455,7 +2471,7 @@ const ZAP_MS = 700, TV_FADE_MS = 1200
 // cuánto espera un suceso antes de vencer
 const AD_MS = 12e3, AD_WHY_MS = 3500, AD_EVERY = 6, AD_REST = 20 * 60e3, AD_STALE = 15 * 60e3
 export const AD_CLOCK = ['stories', 'amounts', 'ranking', 'cascade', 'speed', 'top-merchants', 'collections-month', 'race', 'growth', 'sky']
-export const AD_EVENTS = [['biggest-sale', 'entra una venta más grande que todas las de hoy'], ['race-today', 'cambia la entidad que va primera'], ['movers', 'alguien dobla su normal con 5 ventas o más'], ['week-heat', 'cierra la mejor hora de la semana'], ['month-days', 'hoy pasa a ser el mejor día del mes'],
+export const AD_EVENTS = [['biggest-sale', 'entra una venta más grande que todas las de hoy (desde la venta 21)'], ['race-today', 'cambia la entidad que va primera'], ['movers', 'alguien dobla su normal con 10 ventas o más'], ['week-heat', 'cierra la mejor hora de la semana'], ['month-days', 'hoy pasa a ser el mejor día del mes'],
   ['top-cities', 'cambia la ciudad que va primera'], ['preapproved', 'CreditopX llega a otras 100 personas preaprobadas'], ['paid-off', 'un crédito llega a paz y salvo'],
   ['comeback', 'vende alguien que no vendía hace 7 días o más'], ['heartbeat', 'una ráfaga: 8 ventas en 10 minutos'], ['day-forecast', 'hoy ya vendió lo de un día normal entero']]
 function channelZap(b, f, n, label) {
