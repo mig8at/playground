@@ -54,7 +54,7 @@ function dibujar(){if(!ctx)return;const c=ctx,dpr=window.devicePixelRatio||1;c.s
  c.textAlign='center';c.textBaseline='middle';for(const [T,a,b] of [...TAPADAS.map(T=>[T,'AQUÍ NO SE PUEDE PINTAR','La tapa el edificio vecino']),...PENTHOUSE.map(T=>[T,'PENTHOUSE','Su fachada no se pinta'])]){const w=T.cols*s,h=T.rows*s;if(w<70||h<22)continue;const fs=Math.max(9,Math.min(16,w/16,h/3));c.font=`800 ${fs}px system-ui`;c.fillStyle='#fff';
   c.fillText(a,ox+(T.c0+T.cols/2)*s,oy+(T.f0+T.rows/2)*s-fs*.55,w-8);c.font=`600 ${fs*.75}px system-ui`;c.fillText(b,ox+(T.c0+T.cols/2)*s,oy+(T.f0+T.rows/2)*s+fs*.65,w-8);}
  c.textAlign='left';c.textBaseline='alphabetic';
- c.strokeStyle='#18a06a';c.lineWidth=2;c.strokeRect(ox+EB.c0*s-1,oy+EB.f0*s-1,(EB.c1-EB.c0)*s+2,(EB.f1-EB.f0)*s+2);
+ c.strokeStyle='#2ee88a';c.lineWidth=2;c.strokeRect(ox+EB.c0*s-1,oy+EB.f0*s-1,(EB.c1-EB.c0)*s+2,(EB.f1-EB.f0)*s+2);
  const p=cursor.value;if(p){const n=herramienta.value==='lapiz'||herramienta.value==='borrador'?pincel.value:1,a=Math.floor((n-1)/2);c.strokeStyle='#fff';c.lineWidth=1.5;c.strokeRect(ox+(p.c-a)*s+.5,oy+(p.f-a)*s+.5,n*s-1,n*s-1);}}
 function ajustar(){const r=caja.value.getBoundingClientRect(),dpr=window.devicePixelRatio||1;ancho=r.width;alto=r.height;lienzo.value.width=Math.round(ancho*dpr);lienzo.value.height=Math.round(alto*dpr);lienzo.value.style.width=ancho+'px';lienzo.value.style.height=alto+'px';ctx=lienzo.value.getContext('2d');dibujar();}
 // (LAS VISTAS —2026-11-24, Miguel: «que pueda ser varias vistas»—: lo elegido, con un margen; una fachada a la vez —◀ ▶—; o todo el edificio)
@@ -138,8 +138,8 @@ header{grid-column:1/3;display:flex;align-items:center;gap:8px;padding:8px 12px;
 .titulo{background:#262b31;border:1px solid #343a41;color:#fff;border-radius:8px;padding:6px 10px;font:600 15px system-ui;min-width:220px}
 .dato{opacity:.7;font-size:12px}.vistas{display:flex;gap:4px}.vistas button{padding:6px 8px}.estado{margin-left:auto;font-size:12px;color:#9ed27a}
 header button,.herramientas button{background:#262b31;border:1px solid #343a41;color:#eef0ee;border-radius:8px;padding:6px 10px;cursor:pointer;font:600 14px system-ui}
-header button.on,.herramientas button.on{background:#18a06a;border-color:#5fd49f}
-.sale{background:#2f343b}.publica{background:#18a06a!important;border-color:#5fd49f!important}.publica:disabled{opacity:.45;cursor:default}
+header button.on,.herramientas button.on{background:#2ee88a;border-color:#2ee88a;color:#0f2a1d}
+.sale{background:#2f343b}.publica{background:#2ee88a!important;border-color:#2ee88a!important;color:#0f2a1d!important}.publica:disabled{opacity:.45;cursor:default}
 .herramientas{display:flex;flex-direction:column;gap:6px;padding:10px 7px;border-right:1px solid #2a2f35;background:#1d2126}
 .herramientas button{padding:6px;display:grid;place-items:center}.herramientas svg{width:22px;height:22px}
 .pincel{display:flex;flex-direction:column;gap:4px;margin-top:10px}.pincel button{height:30px}.pincel i{display:block;background:currentColor;border-radius:2px}

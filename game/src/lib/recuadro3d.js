@@ -2,14 +2,18 @@
 // hacer pixel art»; y enseguida: «un botón de pintar, un tarrito de pintura, y que al cliquearlo me salga la rejilla por donde
 // yo pase el ratón: así puede seleccionar dónde quiere hacer algo en vez de acercarse» —el modo pintar: porRayo—). Al caminar frente a una pared pintable —engine/muros.js paredesPintables: sin ventanas ni puertas, con su
 // número de 10 cifras—, sobre ella aparece su lienzo: un marco verde del tamaño exacto de la grilla (engine/grafiti.js lienzoDe,
-// píxeles de GRAFITI.px) y, adentro, la cuadrícula tenue de sus píxeles; abajo, en la pantalla, qué pared es y cuánto mide.
+// píxeles de GRAFITI.px) y, adentro, la cuadrícula tenue de sus píxeles —desde el 2026-11-27, el velo verde: ver EL ESTÁNDAR—; abajo, en la
+// pantalla, qué pared es y cuánto mide.
 // Puro en lo que elige (elegirPared, porRayo); el 3D, una proyección sobre los materiales del muro (ver «la cuadrícula proyectada»).
 import * as THREE from 'three';
 import {GRAFITI,lienzoDe,pixelEn,pintable,mascaraDe} from '../engine/grafiti.js';
 
 // lejos: hasta cuántos m delante de la pared se muestra; costado: cuánto se puede pasar de sus bordes; mira: el coseno mínimo
 // entre hacia dónde mira el jugador y la pared (0,35: unos 70° de cada lado); celda: la grilla del índice (m).
-export const RECUADRO={lejos:2.2,costado:.3,mira:.35,celda:6,color:'#18a06a',marco:.025,cada:10};
+// EL ESTÁNDAR (2026-11-27, Miguel: «paso por edificios y sale la grilla cuando debería ser el velo verde… que todo el juego respete los cambios»):
+// lo que se señala o se elige para pintar lleva el VELO —verde semitransparente, RECUADRO.velo— con su BORDE —el marco, del verde de la mira
+// de DemoView—; la cuadrícula de los píxeles es sólo para pintar (grilla: true, el editor y el taller la traen aparte).
+export const RECUADRO={lejos:2.2,costado:.3,mira:.35,celda:6,color:'#2ee88a',marco:.025,cada:10,velo:.22,grilla:false};
 
 // El índice: cada pared, en las celdas que toca su frente (hasta RECUADRO.lejos delante de ella).
 export function indiceParedes(paredes){const C=RECUADRO.celda,M=new Map(),pon=(i,j,w)=>{const k=i+','+j;(M.get(k)||M.set(k,[]).get(k)).push(w);};
@@ -95,6 +99,7 @@ vec4 lienzoZona(int z,vec3 nf){vec3 N=uLzNr[z],q=vLienzoPos-uLzO[z];vec4 Tm=uLzT
  if((lienzoM(at,cel-vec2(1.,0.))<.5&&fr.x<k)||(lienzoM(at,cel+vec2(1.,0.))<.5&&px-fr.x<k)||(lienzoM(at,cel-vec2(0.,1.))<.5&&fr.y<k)||(lienzoM(at,cel+vec2(0.,1.))<.5&&px-fr.y<k))return vec4(uLienzoColor,.95);
  vec2 g=vec2(lu,ly)/px,fw=max(fwidth(g),vec2(1e-4)),d=min(fract(g),1.-fract(g))/fw;float fino=1.-clamp(min(d.x,d.y),0.,1.);
  vec2 g10=g/${RECUADRO.cada.toFixed(1)},fw10=max(fwidth(g10),vec2(1e-4)),d10=min(fract(g10),1.-fract(g10))/fw10;float grueso=1.-clamp(min(d10.x,d10.y)-.5,0.,1.);
+ if(${RECUADRO.grilla?'false':'true'})return vec4(uLienzoColor,${RECUADRO.velo.toFixed(2)});/* (el velo: verde parejo, sin las líneas) */
  if(float(z)==uLienzoPix.x&&cel.x==uLienzoPix.y&&cel.y==uLienzoPix.z)return vec4(1.,1.,1.,.85);
  /* (las líneas finas se apagan de lejos, cuando un píxel mide menos de 3 de pantalla: si no, la grilla se vuelve un velo) */
  float lejos=clamp((1./max(fw.x,fw.y)-1.5)/3.,0.,1.);
