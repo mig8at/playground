@@ -223,6 +223,11 @@ clasificalos». La pantalla funciona como un canal de tele: un programa corre y,
     transición del uno al otro»). Al cambiar de programa, la TV funde el que sale con el que entra en 1,2 s
     (`TV_FADE_MS`); un salto en la línea de tiempo cambia de una. La última hora corta igual (comprobado en simulación).
     Los minutos de un programa ahora pueden ser 1, 2, 3, 5, 10, 15, 30 o 60.
+  - **La programación cargada** (Miguel, 2026-11-28: «sí, cárgala»; manda sobre lo de «dos programas» de abajo): los
+    once canales en turnos cortos, una vuelta de 24 minutos: El marcador 3 · El estanque 3 · Hora por hora 2 · Las
+    vitrinas 2 · La curva del día 2 · El latido 2 · Las ventanillas 2 · El pronóstico 2 · El mosaico 2 · Las últimas 2 ·
+    La cinta 2. Guardada en `channels.json` y de fábrica (`defaultTV`). Con turnos así las franjas de la línea de tiempo
+    no se distinguen en la semana (1 px ≈ 11 min), y hay 5 colores para 11 programas, así que se repiten.
   - **Por ahora, sólo dos programas y los hitos** (Miguel, ese día: «el televisor por ahora sólo va a tener 2 canales, el
     marcador y el estanque; saca el resto, deja sólo los hitos; vamos paso a paso, que ya no sé cómo estamos armando
     todo»). La TV no lleva boletines (Suben y bajan) ni parrilla: ni cortan, ni salen en la barra, ni en el sidebar

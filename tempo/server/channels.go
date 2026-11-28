@@ -52,8 +52,9 @@ type TVSlot struct {
 	Minutes int    `json:"minutes"`
 }
 
-// defaultTV: El marcador y El estanque, media hora cada uno (Miguel, ese día: «empezamos con dos nomás»).
-var defaultTV = []TVSlot{{Program: "today-sales", Minutes: 30}, {Program: "funnel", Minutes: 30}}
+// defaultTV: los once canales en turnos cortos, una vuelta de 24 minutos (Miguel, 2026-11-28: «sí, cárgala»). Empezó
+// con El marcador y El estanque, media hora cada uno.
+var defaultTV = []TVSlot{{Program: "today-sales", Minutes: 3}, {Program: "funnel", Minutes: 3}, {Program: "hourly", Minutes: 2}, {Program: "storefronts", Minutes: 2}, {Program: "intraday", Minutes: 2}, {Program: "heartbeat", Minutes: 2}, {Program: "counters", Minutes: 2}, {Program: "day-forecast", Minutes: 2}, {Program: "mosaic", Minutes: 2}, {Program: "latest-sales", Minutes: 2}, {Program: "ticker", Minutes: 2}}
 
 // Bulletin: un boletín. Sale cada EveryMin minutos (a las :00, :10… del reloj del tablero) por Seconds segundos.
 type Bulletin struct {

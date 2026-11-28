@@ -133,6 +133,8 @@ legacy. Tempo prueba la idea en local:
   Repaso de los canales: «Cómo se lee la pantalla» muestra arriba lo propio del canal abierto (`read` de cada panel), Las
   últimas pasó a diez ventas en dos columnas, Hora por hora lleva la cifra sobre cada barra, y salieron El cierre del día
   e Índice CreditOp por repetir.
+- **La TV, con los once canales** (2026-11-28): turnos de 2 y 3 minutos (una vuelta de 24), con un fundido de 1,2 s en
+  vez del zapping; la última hora corta igual. Falta decidir cómo entran las propagandas.
 - **Los programas, por clase** (2026-11-28): el sidebar va de lo que puede estar todo el día a lo que se mira aparte:
   TV, Canales (El marcador, El estanque, La curva del día, La cinta, La pizarra, Índice), Propagandas (del día, del año
   y la historia, buenas noticias de la cartera), Hitos, Para mirar aparte (avisos internos, operación, cartera y mora) y
