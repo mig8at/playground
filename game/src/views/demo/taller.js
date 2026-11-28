@@ -29,8 +29,8 @@ function autoAislado(q,{grilla=true}={}){const mio=q.mio,v=q.v,id=mio?mio.modelo
 function entrarTaller(q){if(X.edificio.value||taller.value)return;const mio=q.mio,v=q.v,A=autoAislado(q),{C,clave,cx,cz,y0,alto,largo}=A,grupo=A.group,mats=null;
  X.orbita={cx,cy:y0+alto*.45,cz,yaw:Math.atan2(X.camera.position.x-cx,X.camera.position.z-cz),pitch:.38,dist:distTaller(largo),antes:{pos:X.camera.position.clone(),quat:X.camera.quaternion.clone()}};
  X.orbita.aisla=X.abrirEstudio({group:grupo,dispose:A.dispose},{cx,cz,base:y0,R:Math.max(24,largo*3),lote:'vehiculo'});X.visKey='edificio';
- enTaller={C,clave,v,mio,sel:new Set(),encima:null};X.controls?.unlock();C.marcar('elegir',enTaller.sel);
- taller.value={nombre:q.nombre,fase:'elegir',partes:C.lienzos.map(l=>({id:l.p.id,nombre:l.p.nombre})),elegidas:[],n:C.cuantos()};}
+ /* (2026-11-28, Miguel: «sin necesidad de seleccionar»: todas las partes, y derecho a pintar) */enTaller={C,clave,v,mio,sel:new Set(C.lienzos.map(l=>l.p.id)),encima:null};X.controls?.unlock();C.marcar('pintar',enTaller.sel);
+ taller.value={nombre:q.nombre,fase:'pintar',partes:C.lienzos.map(l=>({id:l.p.id,nombre:l.p.nombre})),elegidas:[...enTaller.sel],n:C.cuantos()};}
 // (el vehículo, centrado en lo que deja libre el panel de la derecha: la vista se corre —setViewOffset— medio panel; en una pantalla angosta, menos)
 function correrVista(){const W=X.renderer.domElement.clientWidth,H=X.renderer.domElement.clientHeight,dx=taller.value?Math.min(W*.22,(Math.min(320,W-32)+32)/2):0;
  if(dx>0){if(X.camera.view?.offsetX!==dx||X.camera.view?.fullWidth!==W||X.camera.view?.fullHeight!==H)X.camera.setViewOffset(W,H,dx,0,W,H);}else if(X.camera.view?.enabled)X.camera.clearViewOffset();}
@@ -48,8 +48,8 @@ const _rayT=new THREE.Raycaster(),_ndcT=new THREE.Vector2();
 function bajoTaller(e){const E=enTaller;if(!E)return null;const r=X.renderer.domElement.getBoundingClientRect();_ndcT.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);_rayT.setFromCamera(_ndcT,X.camera);E.C.group.updateMatrixWorld(true);return E.C.bajo(_rayT,taller.value.fase==='pintar'?E.sel:null);}
 // (un trazo es una línea: del píxel anterior al de ahora, en el mismo lienzo, se pintan todos los del medio —el ratón salta varios entre dos eventos—)
 let trazoTaller=null;
-function pintarTaller(e){const b=bajoTaller(e);if(!b){trazoTaller=null;return;}const C=enTaller.C,k=pincelTaller.value,a=trazoTaller?.lz===b.lz?trazoTaller:b;let hubo=false;
- const n=Math.max(Math.abs(b.c-a.c),Math.abs(b.f-a.f));const g=grosorTaller.value,g0=-Math.floor((g-1)/2);for(let i=0;i<=n;i++){const t=n?i/n:0,c=Math.round(a.c+(b.c-a.c)*t),f=Math.round(a.f+(b.f-a.f)*t);for(let dy=0;dy<g;dy++)for(let dx=0;dx<g;dx++)if(C.pintarEn(b.lz,c+g0+dx,f+g0+dy,k))hubo=true;}/* (el pincel: un cuadrado de grosorTaller píxeles) */
+function pintarTaller(e){const b=bajoTaller(e);if(!b){trazoTaller=null;return;}const C=enTaller.C,k=pincelTaller.value,a=trazoTaller?.carta===b.carta?trazoTaller:b;/* (el trazo sigue sólo dentro de la misma cara de la piel) */let hubo=false;
+ const n=Math.max(Math.abs(b.c-a.c),Math.abs(b.f-a.f));const g=grosorTaller.value,g0=-Math.floor((g-1)/2);for(let i=0;i<=n;i++){const t=n?i/n:0,c=Math.round(a.c+(b.c-a.c)*t),f=Math.round(a.f+(b.f-a.f)*t);for(let dy=0;dy<g;dy++)for(let dx=0;dx<g;dx++)if(C.pintarEn(b.lz,c+g0+dx,f+g0+dy,k,b.carta))hubo=true;}/* (el pincel: un cuadrado de grosorTaller píxeles) */
  trazoTaller=b;if(hubo){taller.value.n=C.cuantos();pinturasVeh.poner(enTaller.clave,C.texto);}}
 // (lo pintado, en la calle: las calcomanías de cada vehículo con algo guardado, que lo siguen —sin grilla—)
 function armarCalcasCiudad(){for(const {c} of calcasCiudad.values()){c.group.parent?.remove(c.group);c.dispose();}calcasCiudad.clear();if(!X.world||!X.traffic)return;

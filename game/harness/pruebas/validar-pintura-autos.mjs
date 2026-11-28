@@ -1,35 +1,47 @@
-// EL PIXEL ART SOBRE LOS AUTOS, MEDIDO (2026-11-26, Miguel: «que se pueda aplicar pixel art sobre el bus o sobre el carro, quitando las
-// ventanas, como se hace con los edificios»): los lienzos de lib/autos3d.js contra la geometría del nivel 0, sin dibujo:
-//  · cada diseño tiene lienzos, todos con píxeles pintables, y su marco es derecho (u y v de largo 1 y perpendiculares, n = u × v);
-//  · SOBRE LA CARROCERÍA: de cada píxel pintable —todos, o MUESTRA al azar en los grandes— un rayo que entra derecho desde PIXEL.afuera m
-//    afuera topa primero con la pintura del auto, a ras del lienzo (a PIXEL.holgura m o menos), y no con un vidrio, una rueda, un faro…
-//    (eso es «quitando las ventanas»: ningún píxel cae sobre un vidrio); lo que va pegado a la carrocería —a PIXEL.ras m: las juntas de las
-//    puertas, la franja del taxi— se pinta encima;
-//  · lo pintado se guarda y vuelve igual (aTexto / deTexto de engine/grafiti.js) y no se puede pintar fuera de la máscara.
+// EL PIXEL ART SOBRE LOS AUTOS, MEDIDO (2026-11-26; sobre la PIEL desde el 2026-11-28, Miguel: «en los carros se debería poder ocupar todo lo
+// que no sean ventanas y la llanta… aprovechar todo el espacio posible»). La piel de cada diseño (lib/piel3d.js) contra su geometría del
+// nivel 0, sin dibujo:
+//  · tiene sus cinco cartas —los dos costados, arriba, el frente y la cola— y todas con píxeles;
+//  · APROVECHA LA CARROCERÍA: lo pintable —píxeles × PIEL.px²— cubre al menos PIEL_MIN de lo que se ve de afuera, y no más de lo que hay
+//    (las caras inclinadas se proyectan derechas: algo menos que su área);
+//  · CADA PÍXEL ES CARROCERÍA: de una muestra de píxeles pintables, un rayo que entra derecho desde afuera hacia su lugar topa primero con
+//    la pintura del auto —no con un vidrio, una rueda o una luz—, o con algo pegado a ella (las juntas, la franja del taxi), a RAS m o menos;
+//  · las caras de adentro —el auto es hueco— no se pintan: sus uv van al píxel vacío, y ningún píxel es de dos cartas;
+//  · lo pintado se guarda y vuelve igual (aTexto / deTexto de engine/grafiti.js), y fuera de la carrocería no se puede pintar.
 // Uso: node harness/pruebas/validar-pintura-autos.mjs
-import * as THREE from 'three';
-import {DISENOS,geometriaAuto,lienzosAuto} from '../../src/lib/autos3d.js';
-import {lienzoDe,mascaraDe,vacio,pintar,aTexto,deTexto,GRAFITI} from '../../src/engine/grafiti.js';
-export const PIXEL={afuera:.06,holgura:.012,ras:.006},MUESTRA=400;
+await import('./sin-pantalla.mjs');
+const THREE=await import('three');
+const {DISENOS,geometriaAuto}=await import('../../src/lib/autos3d.js'),{pielDeAuto,PIEL}=await import('../../src/lib/piel3d.js');
+const {vacio,pintar,aTexto,deTexto,GRAFITI}=await import('../../src/engine/grafiti.js');
+export const PIEL_MIN=.85,PIEL_MAX=1.02,RAS=.02,AFUERA=.25,MUESTRA=300,PIEL_PISO={bus:20000,carro:3000};
 const fallas=new Map();const falla=(k,ej)=>{const f=fallas.get(k)||fallas.set(k,{n:0,ej:[]}).get(k);f.n++;if(f.ej.length<4)f.ej.push(ej);};
-let rnd=7;const azar=()=>(rnd=(rnd*16807)%2147483647)/2147483647;
-const med={lienzos:0,pixeles:0,probados:0},filas=[];const V=a=>new THREE.Vector3(...a);
-for(const d of DISENOS){const g=geometriaAuto(d.id,0),mat=new THREE.MeshBasicMaterial({side:THREE.DoubleSide}),mallas=[['pintura',g.pintura],['fijo',g.fijo],['vidrio',g.vidrio]].map(([k,G])=>{const m=new THREE.Mesh(G,mat);m.userData.k=k;m.updateMatrixWorld();return m;});
- const Ls=lienzosAuto(d.id);if(!Ls.length)falla('un diseño sin lienzos',{diseno:d.id});let tot=0;
- for(const p of Ls){med.lienzos++;const u=V(p.u),v=V(p.v),n=V(p.n);if(Math.abs(u.length()-1)>1e-6||Math.abs(v.length()-1)>1e-6||Math.abs(u.dot(v))>1e-6||u.clone().cross(v).distanceTo(n)>1e-6)falla('un lienzo con el marco torcido',{diseno:d.id,lienzo:p.id});
-  const m={ancho:p.ancho,alto:p.alto,huecos:p.huecos},L=lienzoDe(m),M=mascaraDe(m),ids=[];for(let i=0;i<M.length;i++)if(M[i])ids.push(i);tot+=ids.length;med.pixeles+=ids.length;
-  if(!ids.length){falla('un lienzo sin píxeles pintables',{diseno:d.id,lienzo:p.id});continue;}
-  const prueba=ids.length<=MUESTRA?ids:Array.from({length:MUESTRA},()=>ids[Math.floor(azar()*ids.length)]),ray=new THREE.Raycaster();
-  for(const i of prueba){med.probados++;const c=i%L.cols,fr=Math.floor(i/L.cols),q=V(p.o).addScaledVector(u,L.du+(c+.5)*L.px).addScaledVector(v,L.dy+(L.rows-1-fr+.5)*L.px);
-   ray.set(q.clone().addScaledVector(n,PIXEL.afuera),n.clone().negate());ray.far=PIXEL.afuera+.3;const h=ray.intersectObjects(mallas,false)[0];
-   if(!h){falla('un píxel que no cae sobre el auto',{diseno:d.id,lienzo:p.id,c,f:fr});continue;}
-   /* (lo que va a ras de la carrocería —las juntas de las puertas, la franja del taxi, las puertas blancas de la patrulla— se pinta encima) */if(h.object.userData.k==='fijo'&&Math.abs(h.distance-PIXEL.afuera)<=PIXEL.ras)continue;
-   if(h.object.userData.k!=='pintura'){falla('un píxel que cae sobre otra cosa ('+h.object.userData.k+')',{diseno:d.id,lienzo:p.id,c,f:fr,a:+(h.distance-PIXEL.afuera).toFixed(3)});continue;}
-   if(Math.abs(h.distance-PIXEL.afuera)>PIXEL.holgura)falla('un píxel lejos de la carrocería',{diseno:d.id,lienzo:p.id,c,f:fr,m:+(h.distance-PIXEL.afuera).toFixed(3)});}
-  // (guardar y volver; fuera de la máscara no se pinta)
-  const G=vacio(L.cols,L.rows);for(let k=0;k<30;k++){const i=ids[Math.floor(azar()*ids.length)];pintar(G,i%L.cols,Math.floor(i/L.cols),1+Math.floor(azar()*(GRAFITI.paleta.length-1)),M);}
-  const fuera=M.findIndex(x=>!x);if(fuera>=0&&pintar(G,fuera%L.cols,Math.floor(fuera/L.cols),3,M))falla('se puede pintar fuera de la máscara',{diseno:d.id,lienzo:p.id});
-  const B=deTexto(aTexto(G),L.cols,L.rows);if(B.d.some((x,k)=>x!==G.d[k]))falla('lo pintado no vuelve igual',{diseno:d.id,lienzo:p.id});}
- filas.push(`${d.nombre} ${Ls.length} lienzos, ${tot} píxeles`);}
-console.log(`pintura de autos · ${med.lienzos} lienzos · ${med.pixeles} píxeles pintables (${med.probados} probados con su rayo) · ${filas.join(' · ')}`);
+let rnd=7;const azar=()=>(rnd=(rnd*16807)%2147483647)/2147483647;const filas=[],med={pixeles:0,probados:0};
+for(const d of DISENOS){const S=pielDeAuto(d.id),g=geometriaAuto(d.id,0),mat=new THREE.MeshBasicMaterial({side:THREE.DoubleSide});
+ const mallas=[['pintura',g.pintura],['fijo',g.fijo],['vidrio',g.vidrio]].map(([k,G])=>{const m=new THREE.Mesh(G,mat);m.userData.k=k;m.updateMatrixWorld();return m;});
+ const claves=S.cartas.map(c=>(c.signo>0?'+':'-')+c.eje).sort().join(' ');if(claves!=='+x +y +z -x -z')falla('un diseño sin sus cinco cartas',{diseno:d.id,claves});
+ for(const c of S.cartas)if(!c.usados)falla('una carta sin píxeles',{diseno:d.id,carta:(c.signo>0?'+':'-')+c.eje});
+ const cubre=S.pintables*S.px*S.px/S.afuera;if(cubre<PIEL_MIN||cubre>PIEL_MAX)falla('la piel no aprovecha la carrocería (o le sobra)',{diseno:d.id,cubre:+cubre.toFixed(2),pintables:S.pintables,afuera:+S.afuera.toFixed(1)});
+ if(S.pintables<(d.bus?PIEL_PISO.bus:PIEL_PISO.carro))falla('la piel tiene menos píxeles que el piso',{diseno:d.id,pintables:S.pintables});
+ if(S.mascara[0]||S.carta[0])falla('el píxel vacío —adonde apuntan las caras de adentro— es pintable',{diseno:d.id});
+ for(let i=0;i<S.mascara.length;i++)if(!!S.mascara[i]!==!!S.carta[i]){falla('un píxel pintable sin carta, o al revés',{diseno:d.id,i});break;}
+ // (cada píxel, a su lugar en el auto: por las uv de los triángulos de su carta; y el rayo desde afuera)
+ const uv=S.geo.attributes.uv,pos=S.geo.attributes.position,porCarta=S.cartas.map(()=>[]);
+ for(let t=0;t<pos.count/3;t++){const u=[0,1,2].map(k=>[uv.getX(t*3+k)*S.cols,uv.getY(t*3+k)*S.rows]);if(u.every(q=>q[0]<1&&q[1]<1))continue;const cx=(u[0][0]+u[1][0]+u[2][0])/3,cy=(u[0][1]+u[1][1]+u[2][1])/3,k=S.cartas.findIndex(c=>cx>=c.ox-.01&&cx<=c.ox+c.cols+.01&&cy>=c.oy-.01&&cy<=c.oy+c.rows+.01);if(k>=0)porCarta[k].push({t,u});}
+ const pint=[];for(let i=0;i<S.mascara.length;i++)if(S.mascara[i])pint.push(i);med.pixeles+=pint.length;
+ const ray=new THREE.Raycaster(),A=new THREE.Vector3(),B=new THREE.Vector3(),C=new THREE.Vector3();let sinLugar=0;
+ for(let n=0;n<Math.min(MUESTRA,pint.length);n++){const i=pint[Math.floor(azar()*pint.length)],c=i%S.cols,f=Math.floor(i/S.cols),px=c+.5,py=f+.5,K=S.carta[i]-1,cart=S.cartas[K];let lugar=null;
+  for(const {t,u} of porCarta[K]){const dd=(u[1][1]-u[2][1])*(u[0][0]-u[2][0])+(u[2][0]-u[1][0])*(u[0][1]-u[2][1]);if(Math.abs(dd)<1e-12)continue;const l1=((u[1][1]-u[2][1])*(px-u[2][0])+(u[2][0]-u[1][0])*(py-u[2][1]))/dd,l2=((u[2][1]-u[0][1])*(px-u[2][0])+(u[0][0]-u[2][0])*(py-u[2][1]))/dd;
+   if(l1<-1e-4||l2<-1e-4||l1+l2>1+1e-4)continue;A.fromBufferAttribute(pos,t*3);B.fromBufferAttribute(pos,t*3+1);C.fromBufferAttribute(pos,t*3+2);const q=A.clone().multiplyScalar(l1).addScaledVector(B,l2).addScaledVector(C,1-l1-l2);if(!lugar||cart.signo*q[cart.eje]>cart.signo*lugar[cart.eje])lugar=q;/* (si dos caras comparten el píxel, la de más afuera: la que se ve) */}
+  if(!lugar){sinLugar++;continue;}med.probados++;const dir=new THREE.Vector3();dir[cart.eje]=-cart.signo;ray.set(lugar.clone().addScaledVector(dir,-AFUERA),dir);ray.far=AFUERA+.3;const h=ray.intersectObjects(mallas,false)[0];
+  if(!h){falla('un píxel que no cae sobre el auto',{diseno:d.id,c,f});continue;}const hondo=h.distance-AFUERA;
+  if(h.object.userData.k==='pintura'){if(Math.abs(hondo)>RAS)falla('un píxel tapado por otra parte de la carrocería',{diseno:d.id,c,f,m:+hondo.toFixed(3)});}
+  else if(hondo<-RAS)falla('un píxel que cae sobre otra cosa ('+h.object.userData.k+')',{diseno:d.id,c,f,m:+hondo.toFixed(3)});/* (lo pegado a la carrocería —a RAS— se pinta encima) */}
+ if(sinLugar>MUESTRA*.05)falla('píxeles pintables que ningún triángulo cubre',{diseno:d.id,sinLugar});
+ // (guardar y volver; fuera de la carrocería no se pinta)
+ const G=vacio(S.cols,S.rows);for(let k=0;k<60;k++){const i=pint[Math.floor(azar()*pint.length)];pintar(G,i%S.cols,Math.floor(i/S.cols),1+Math.floor(azar()*(GRAFITI.paleta.length-1)),S.mascara);}
+ const fuera=S.mascara.findIndex(x=>!x);if(pintar(G,fuera%S.cols,Math.floor(fuera/S.cols),3,S.mascara))falla('se puede pintar fuera de la carrocería',{diseno:d.id});
+ const R=deTexto(aTexto(G),S.cols,S.rows);if(!R||R.d.some((x,k)=>x!==G.d[k]))falla('lo pintado no vuelve igual',{diseno:d.id});
+ filas.push(`${d.nombre} ${S.pintables} px (${Math.round(cubre*100)} %)`);}
+console.log(`pintura de autos · la piel: ${med.pixeles} píxeles pintables en ${DISENOS.length} diseños (${med.probados} probados con su rayo) · ${filas.join(' · ')}`);
 console.log(`fallas: ${[...fallas.values()].reduce((a,f)=>a+f.n,0)}`);for(const [k,f] of fallas)console.log(`  ${f.n}\t${k}\n${f.ej.map(e=>'        '+JSON.stringify(e)).join('\n')}`);
+process.exit(fallas.size?1:0);

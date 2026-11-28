@@ -20,7 +20,7 @@ import {paredesPintables} from './muros.js';
 
 export const PROTECCION={dias:7,porLike:12,max:30,libera:{neto:-5,votos:5}};
 export const RESERVA={minutos:30};
-export const DISENO={paredes:64,titulo:60};
+export const DISENO={paredes:128,titulo:60};// (128 y no 64 —2026-11-28—: un edificio entero se pinta de una vez, sin elegir paredes; el más grande de la ciudad 1 tiene 92)
 const HORA=3600e3,DIA=24*HORA;
 
 // Hasta cuándo está protegido un diseño publicado (un Date), o null si no tiene protección (de adentro, o ya liberado por los votos).

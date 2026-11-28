@@ -78,16 +78,28 @@ async function abrirEditor(){if(!X.seleccion.length||X.editor.value)return;const
  const Z=lienzoDesplegado(X.plan,ws,X.pintado,paredesDiv);/* (afuera, el edificio o la casa; adentro, el departamento —2026-11-24—) */
  let d=(X.murales.mios||[]).find(d=>d.paredes.length===ns.length&&ns.every(n=>d.paredes.includes(n)));
  if(!d){const r=await accionMural(X.seed.value,X.team.value,X.yo,{accion:'crear',titulo:'Mural',paredes:ns});
-  if(!r.ok){const c=r.conflictos?.[0];avisoSel=c?(c.razon==='reservada'?`Una pared la está usando ${c.usuario}`:`Una pared está protegida hasta el ${fecha(new Date(c.hasta))}`):r.razon;actualizarLetrero();return;}
+  if(!r.ok){const c=r.conflictos?.[0];avisoSel=c?(c.razon==='reservada'?`Una pared la está usando ${c.usuario}`:`Una pared está protegida hasta el ${fecha(new Date(c.hasta))}`):r.razon;actualizarLetrero();return r;}
   d={id:r.diseno,titulo:'Mural',paredes:ns,borrador:{}};X.murales.mios=[...(X.murales.mios||[]),d];}
  const base=Object.keys(d.borrador||{}).length?d.borrador:X.pintado;
  X.editor.value={Z,diseno:d.id,titulo:d.titulo,inicial:componerDiseno(Z,base),paredes:ws.length,estado:'Borrador · reservado 30 min'};X.controls?.unlock();}
 async function guardarEditor(g,titulo){const E=X.editor.value;if(!E)return null;const cambios=partirDiseno(E.Z,g),r=await accionMural(X.seed.value,X.team.value,X.yo,{accion:'borrador',diseno:E.diseno,cambios,titulo});
  if(X.editor.value===E)E.estado=r.ok?`Guardado ${new Date().toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'})}`:(r.razon||'No se pudo guardar');
  const d=(X.murales.mios||[]).find(x=>x.id===E.diseno);if(r.ok&&d){d.borrador=cambios;d.titulo=titulo||d.titulo;}return r;}
-async function salirEditor(g,titulo){await guardarEditor(g,titulo);X.editor.value=null;ponerPropios();actualizarLetrero();}
+async function salirEditor(g,titulo){await guardarEditor(g,titulo);X.editor.value=null;ponerPropios();actualizarLetrero();soltarDirecto();}
+// PINTAR TODO, SIN ELEGIR (2026-11-28, Miguel: «quitar la selección de espacios: si selecciono un carro, una vivienda o un edificio, que pueda
+// pintarlo todo… que me muestre toda la fachada que pueda pintar, sin necesidad de seleccionar»): de la pregunta se pasa derecho al editor con
+// TODAS las paredes pintables de lo elegido —el edificio desarmado, la casa, el apartamento—. Si alguna la tiene otro mural —reservada o
+// protegida—, se abre sin ésas. Al salir del editor se vuelve a caminar, sin selección a la vista.
+let directo=false;
+function soltarDirecto(){if(!directo)return;directo=false;X.seleccion=[];X.seleccionN.value=0;X.adentroSel.value=false;zonaSel=null;X.recuadro?.ocultar();X.pared.value=null;}
+async function pintarTodo(ws){ws=(ws||[]).filter(Boolean);if(!ws.length||X.editor.value)return {ok:false,razon:'Aquí no hay nada que se pueda pintar.'};directo=true;let fuera=0,r=null;
+ for(let intento=0;intento<2&&ws.length;intento++){X.seleccion=ws;X.seleccionN.value=ws.length;zonaSel=null;avisoSel='';r=await abrirEditor();if(X.editor.value)return {ok:true,paredes:ws.length,fuera};
+  if(!r?.conflictos?.length)break;const no=new Set(r.conflictos.map(c=>String(c.numero)));fuera+=ws.filter(w=>no.has(String(w.numero))).length;ws=ws.filter(w=>!no.has(String(w.numero)));}
+ const razon=avisoSel||r?.razon||'No se pudo abrir para pintar.';soltarDirecto();return {ok:false,razon};}
+// (soltar el borrador abierto sin guardarlo —y su reserva—: para las pruebas, que no deben dejar paredes tomadas)
+async function descartarEditor(){const E=X.editor.value;if(!E)return false;await accionMural(X.seed.value,X.team.value,X.yo,{accion:'soltar',diseno:E.diseno});X.editor.value=null;X.murales.mios=(X.murales.mios||[]).filter(d=>d.id!==E.diseno);ponerPropios();soltarDirecto();return true;}
 async function publicarEditor(g,titulo){const E=X.editor.value;const r0=await guardarEditor(g,titulo);if(!r0?.ok)return;const r=await accionMural(X.seed.value,X.team.value,X.yo,{accion:'publicar',diseno:E.diseno});
- if(!r.ok){E.estado=r.razon||'No se pudo publicar';return;}X.editor.value=null;X.seleccion=[];X.seleccionN.value=0;X.adentroSel.value=false;zonaSel=null;X.murales.mios=(X.murales.mios||[]).filter(d=>d.id!==E.diseno);await cargarPintura();actualizarLetrero();}
+ if(!r.ok){E.estado=r.razon||'No se pudo publicar';return;}X.editor.value=null;X.seleccion=[];X.seleccionN.value=0;X.adentroSel.value=false;zonaSel=null;X.murales.mios=(X.murales.mios||[]).filter(d=>d.id!==E.diseno);await cargarPintura();actualizarLetrero();soltarDirecto();}
 let ultimoEvento=null;const actualizarLetrero=()=>{if(ultimoEvento)senalarRaton(ultimoEvento);else{const w=X.seleccion[0];X.pared.value=w?letreroDe(w,null):null;}};
 function letreroDe(w,P){const base={id:w.id,...textoPared(w,P,false),...muralDe(w)};
  if(X.seleccion.length){const fs=new Set(X.seleccion.map(w=>w.codigo)).size;base.titulo=X.seleccion.length>1?`${X.seleccion.length} paredes elegidas`:'Pared elegida';base.sub=`${fs>1&&X.seleccion[0].clase==='exterior'?fs+' fachadas · ':''}${pixelesSel().toLocaleString('es-CO')} píxeles · Enter para pintar${X.edificio.value||X.seleccion[0].clase==='interior'?' · clic suma o quita':' · Mayús+clic suma'}`;}
@@ -109,4 +121,4 @@ function muralDe(w){const E=estadoDePared(w.numero,X.murales,new Date(),X.yo),d=
 async function votar(valor){const d=X.pared.value?.diseno;if(!d||d.mio)return;const v=d.miVoto===valor?0:valor,r=await accionMural(X.seed.value,X.team.value,X.yo,{accion:'votar',diseno:d.id,valor:v});
  if(!r.ok)return;const D=X.murales.disenos.find(x=>x.id===d.id);if(D){D.likes=r.likes;D.dislikes=r.dislikes;D.miVoto=v;D.protegidoHasta=r.protegidoHasta;}
  const w=X.paredFija||X.paredBajo;if(w)X.pared.value={...X.pared.value,...muralDe(w)};}
- return {cargarPintura,divisionEn,edificioNombre,_cpMural,pisoBajo,verTrazo,senalarRaton,cerrarTrazo,elegir,abrirEditor,guardarEditor,salirEditor,publicarEditor,votar,get trazo(){return trazo;},set trazo(v){trazo=v;},get grupoDiv(){return grupoDiv;},get zonaSel(){return zonaSel;},set zonaSel(v){zonaSel=v;},get avisoSel(){return avisoSel;},set avisoSel(v){avisoSel=v;},get previa(){return previa;},get ultimoEvento(){return ultimoEvento;},set ultimoEvento(v){ultimoEvento=v;}};}
+ return {pintarTodo,descartarEditor,cargarPintura,divisionEn,edificioNombre,_cpMural,pisoBajo,verTrazo,senalarRaton,cerrarTrazo,elegir,abrirEditor,guardarEditor,salirEditor,publicarEditor,votar,get trazo(){return trazo;},set trazo(v){trazo=v;},get grupoDiv(){return grupoDiv;},get zonaSel(){return zonaSel;},set zonaSel(v){zonaSel=v;},get avisoSel(){return avisoSel;},set avisoSel(v){avisoSel=v;},get previa(){return previa;},get ultimoEvento(){return ultimoEvento;},set ultimoEvento(v){ultimoEvento=v;}};}
