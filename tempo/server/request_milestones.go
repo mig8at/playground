@@ -92,5 +92,5 @@ func monthRecordText(r DayRecord) string {
 
 // requestText: «30.000 solicitudes en noviembre».
 func requestText(m PaidMilestone) string {
-	return fmt.Sprintf("%s solicitudes en %s", thousands(m.N), monthsES[m.Month.Month()-1])
+	return fmt.Sprintf("%s solicitudes en %s", thousands(m.N), spanishMonths[m.Month.Month()-1])
 }

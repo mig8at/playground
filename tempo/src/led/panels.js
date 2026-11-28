@@ -4,7 +4,7 @@
 //
 // `draw(b, t, data)`: b es el búfer de 384 × 64, t los segundos desde que entró la escena y data lo que da la API de
 // Tempo (`metrics.values` y lo demás del estado). Todo sale de la memoria: un panel nunca le pregunta a la base.
-import { BILL, C, ICONS, ICON_COLORS, MEDAL, art, attnHead, bar, confetti, spark, cx, ease, firstOf, fmt, hash, head, hsv, mix, mul, px, rect, rx, sparkles, text, tw, typed, wave } from './engine.js'
+import { BILL, C, ICONS, ICON_COLORS, MEDAL, art, attentionHead, bar, confetti, spark, cx, ease, firstOf, fmt, hash, head, hsv, mix, mul, px, rect, rx, sparkles, text, tw, typed, wave } from './engine.js'
 
 export const TIERS = [
   { id: 1, title: 'Con la memoria de hoy', desc: 'Lo que Tempo ya trae cada minuto: solicitudes, ventas y montos del día.' },
@@ -18,17 +18,23 @@ export const TIERS = [
 // meta cargada a mano, el clima; decisión de Miguel ese mismo día: «lo que no podamos obtener de la base de datos»).
 // Cada lista va en el orden en que se muestra. Un panel sin `draw` (sin fuente) no va en su tramo: va al final, en
 // «Sin fuente». Un panel nuevo se suma a la lista de su tramo; si no está en ninguna, cae en «Sin tramo».
-export const SPANS = [
-  { id: 'live', title: 'En vivo', desc: 'Lo que pasa ahora: las solicitudes que entran, las ventas que corren, las alertas y los «primeros».',
-    ids: ['funnel', 'today-sales', 'ticker', 'milestones', 'merchant-milestones', 'lender-milestones', 'merchant-month-record', 'alliance', 'app-milestones', 'paid-milestones', 'daily-level', 'day-record', 'alert', 'first-disb-lender', 'first-disb-merchant', 'first-ecommerce', 'first-app', 'idle', 'brand', 'go-live'] },
-  { id: 'day', title: 'Por días', desc: 'Lo de hoy contra ayer a esta hora, y la cartera de hoy.',
-    ids: ['today', 'intraday', 'index', 'market', 'movers', 'biggest-sale', 'avg-ticket', 'top-cities', 'active-today', 'servicing-night', 'due-today', 'arrears-bands', 'uptime'] },
-  { id: 'week', title: 'Por semanas', desc: 'Los últimos 7 días.', ids: ['slowing-merchants', 'vouchers-missing'] },
-  { id: 'month', title: 'Por meses', desc: 'El mes en curso o los últimos 30 días.',
-    ids: ['disbursed', 'goal', 'projection', 'team', 'month-days', 'paid-off', 'collections-month', 'arrears-by-cut', 'portfolio-close', 'interest-subsidy', 'idle-merchants', 'idle-lenders', 'low-conversion', 'approved-idle', 'unapplied-payments', 'revenue', 'no-rate', 'app-downloads'] },
-  { id: 'quarter', title: 'Por trimestre', desc: 'El trimestre contra el mismo tramo del anterior.', ids: ['goal-light', 'revenue-parts', 'projects'] },
-  { id: 'year', title: 'Por año', desc: 'El año y la historia: los tops, la carrera, el crecimiento y los récords.',
-    ids: ['ranking', 'top-merchants', 'race', 'growth', 'merchant-growth', 'record', 'welcome', 'birthday', 'anniversary'] },
+// LOS GÉNEROS DE LOS PROGRAMAS (Miguel, 2026-11-28: «clasificalos como canales de tele»). Antes eran tramos de tiempo
+// (por días, semanas, meses…); en una parrilla sirve más de QUÉ habla cada programa. Los de «En vivo» se abren como
+// canales (con su parrilla, sus boletines y sus hitos encima). Un panel sin `draw` (sin fuente) va al final, en
+// «Pendientes». Un programa nuevo se suma a la lista de su género; si no está en ninguno, cae en «Sin género».
+export const GENRES = [
+  { id: 'live', title: 'En vivo', desc: 'Lo que cambia minuto a minuto: las solicitudes que entran, las ventas que corren.',
+    ids: ['today-sales', 'funnel', 'ticker', 'brand', 'idle', 'alert', 'go-live'] },
+  { id: 'market', title: 'Mercado', desc: 'El día como la bolsa: la curva, el índice, la pizarra y quién sube o baja contra ayer a esta hora.',
+    ids: ['intraday', 'index', 'market', 'movers', 'today', 'biggest-sale', 'avg-ticket', 'top-cities', 'active-today', 'month-days', 'disbursed', 'goal', 'projection', 'revenue', 'revenue-parts', 'app-downloads'] },
+  { id: 'portfolio', title: 'Cartera', desc: 'La vida de los créditos CreditopX después del desembolso: lo que vence, lo que se paga y la mora.',
+    ids: ['servicing-night', 'due-today', 'arrears-bands', 'paid-off', 'collections-month', 'arrears-by-cut', 'portfolio-close', 'interest-subsidy', 'unapplied-payments'] },
+  { id: 'alerts', title: 'Alertas', desc: 'Lo que pide mirar: comercios que frenan o se durmieron, solicitudes que no terminan en venta.',
+    ids: ['slowing-merchants', 'vouchers-missing', 'idle-merchants', 'idle-lenders', 'low-conversion', 'approved-idle', 'no-rate', 'uptime'] },
+  { id: 'rankings', title: 'Rankings', desc: 'Quién va arriba y cómo crecimos: los tops, la carrera del año y la trayectoria.',
+    ids: ['ranking', 'top-merchants', 'race', 'growth', 'merchant-growth', 'goal-light', 'projects'] },
+  { id: 'stories', title: 'Historias', desc: 'Lo que ya pasó, contado con su fecha: el año en hitos, lo de hace un año y cómo empezó.',
+    ids: ['stories', 'welcome', 'birthday', 'anniversary'] },
 ]
 
 // LOS EVENTOS, COMO UN STREAM: lo que entra a la memoria cada minuto se reproduce con 2 minutos de retraso, cada uno a
@@ -82,7 +88,7 @@ function firstSale(b, t, data, type, what, ev) {
   const foot = whenOf(e, data), past = isPast(data)
   const lender = type === 'first_sale.lender'
   const kicker = `${past ? 'ASI FUE SU ' : ''}PRIMERA VENTA · ${lender ? 'ENTIDAD' : 'COMERCIO'}`
-  momentCard(b, t, { accent: lender ? KIND_COLOR.lender : KIND_COLOR.merchant, icon: 'medal', kicker, name: f.name, foot })
+  milestoneCard(b, t, { accent: lender ? KIND_COLOR.lender : KIND_COLOR.merchant, icon: 'medal', kicker, name: f.name, foot })
 }
 
 // EL TOP DEL AÑO: tres filas con medalla, nombre, barra y cifra; entran de a una desde la derecha.
@@ -90,7 +96,7 @@ function topYear(b, t, title, rows, data) {
   head(b, title, C.hNeg, null, C.gray, t)
   rows = (rows || []).slice(0, 3)
   if (!rows.length) return pfLoading(b, data)
-  const ys = [17, 33, 49], bx = 150, vw = tw(fmt(rows[0].n), 1), bmax = b.w - 2 - vw - 6 - bx
+  const ys = [17, 33, 49], bx = 150, vw = tw(fmt(rows[0].n), 1), barMax = b.w - 2 - vw - 6 - bx
   rows.forEach(({ name, n }, i) => {
     const t0 = 0.2 + i * 0.2, off = Math.round((1 - ease((t - t0) / 0.45)) * b.w), y = ys[i]
     if (off >= b.w) return
@@ -99,7 +105,7 @@ function topYear(b, t, title, rows, data) {
     while (tw(label, 1) > bx - 18 && label.length > 3) label = label.slice(0, -1)
     text(b, label, 12 + off, y, 1, i === 0 ? C.amber : C.white)
     const g = ease((t - t0 - 0.3) / 0.9)
-    rect(b, bx + off, y + 1, Math.max(1, Math.round(((bmax * n) / rows[0].n) * g)), 5, i === 0 ? C.amber : C.amberDim)
+    rect(b, bx + off, y + 1, Math.max(1, Math.round(((barMax * n) / rows[0].n) * g)), 5, i === 0 ? C.amber : C.amberDim)
     const v = fmt(n * g)
     text(b, v, rx(b, v, 1) + off, y, 1, i === 0 ? C.amber : C.white)
   })
@@ -265,7 +271,7 @@ const millions = (v) => `$${fmt(Math.round(v / 1e6))} M`
 export const PANELS = [
   // ── 1 · con la memoria de hoy ──
   {
-    id: 'today-sales', label: 'Ventas de hoy', tier: 1,
+    id: 'today-sales', label: 'El marcador', tier: 1,
     desc: 'Las ventas (créditos desembolsados) de hoy y su monto, contra las que llevábamos ayer a esta misma hora.',
     draw(b, t, data) {
       const m = data?.metrics?.values || {}
@@ -288,7 +294,7 @@ export const PANELS = [
     },
   },
   {
-    id: 'ticker', label: 'Ticker (Bloomberg)', tier: 1,
+    id: 'ticker', label: 'La cinta', tier: 1,
     desc: 'Dos cintas que corren, como las de la bolsa: arriba las entidades y abajo los comercios, cada uno con sus ventas de hoy y una pastilla con la variación contra ayer a esta misma hora (verde sube, rojo baja, violeta «nuevo»). Abajo, el total del día. Sale de la memoria de Tempo.',
     draw(b, t, data) {
       const m = data?.metrics || {}, v = m.values || {}, tk = m.tickers || []
@@ -306,7 +312,7 @@ export const PANELS = [
     },
   },
   {
-    id: 'market', label: 'Tabla de mercado (Bloomberg)', tier: 1,
+    id: 'market', label: 'La pizarra', tier: 1,
     desc: 'Las cinco entidades y los cinco comercios que más venden hoy, como el monitor de un terminal: el puesto, una barra con las ventas de hoy (y una rayita donde iban ayer a esta hora), la cifra, la pastilla con la variación y la curva de las ventas de hoy por hora. Alterna entre entidades y comercios cada 10 segundos.',
     draw(b, t, data) {
       const tk = data?.metrics?.tickers || [], lap = Math.floor(t / 10), local = t - lap * 10
@@ -315,7 +321,7 @@ export const PANELS = [
     },
   },
   {
-    id: 'movers', label: 'Suben y bajan hoy (Bloomberg)', tier: 1,
+    id: 'movers', label: 'Suben y bajan', tier: 1,
     desc: 'Los que más suben y los que más bajan hoy contra ayer a esta misma hora, de todas las entidades y comercios, cada mitad con su color y una barra del tamaño del cambio. Se ordena por diferencia de ventas, no por porcentaje: con números chicos «de 1 a 2» sería +100 % y no dice nada. Alterna entre entidades y comercios cada 10 segundos.',
     draw(b, t, data) {
       const mv = data?.metrics?.movers || {}, lap = Math.floor(t / 10), local = t - lap * 10
@@ -326,7 +332,7 @@ export const PANELS = [
     },
   },
   {
-    id: 'intraday', label: 'Gráfico intradía (Bloomberg)', tier: 1,
+    id: 'intraday', label: 'La curva del día', tier: 1,
     desc: 'Las ventas acumuladas de hoy, de 15 en 15 minutos, como la línea de una acción, con la de ayer punteada detrás (el día entero). El área entre las dos se pinta de verde donde hoy va adelante y de rojo donde va atrás. Arriba, el último valor con su pastilla.',
     draw(b, t, data) {
       const id = data?.metrics?.intraday || {}, T = id.today || [], Y = id.yesterday || []
@@ -366,7 +372,7 @@ export const PANELS = [
     },
   },
   {
-    id: 'index', label: 'Índice del día (Bloomberg)', tier: 1,
+    id: 'index', label: 'Índice CreditOp', tier: 1,
     desc: 'Un solo número: 100 es lo que solían llevar a esta hora los mismos días de la semana de las últimas 4 semanas (los viernes, si hoy es viernes). Un velocímetro de rojo a verde con su aguja, el valor con su pastilla, y a la derecha su curva en el día, verde arriba de 100 y roja abajo.',
     draw(b, t, data) {
       const ix = data?.metrics?.index
@@ -404,11 +410,11 @@ export const PANELS = [
     },
   },
   {
-    id: 'milestones', label: 'Topes de ventas', tier: 1,
+    id: 'milestones', label: 'Tope de ventas', tier: 1,
     desc: 'El último tope del total histórico de ventas que se alcanzó (100, 1.000, 10.000, 25.000…, y desde 100.000 cada 25.000), con el día, y en vivo cuántas ventas faltan para el siguiente.',
     draw(b, t, data) {
-      const hs = (data?.hitos || []).filter((e) => e.type === 'milestone')
-      if (!data?.hitos) return pfLoading(b, data)
+      const hs = (data?.milestones || []).filter((e) => e.type === 'milestone')
+      if (!data?.milestones) return pfLoading(b, data)
       const e = hs[0]
       if (!e) { head(b, 'TOPES DE VENTAS', C.hNeg, null, C.gray, t); const msg = 'TODAVIA NINGUNO'; text(b, msg, cx(b, msg, 2), 28, 2, C.bLav); return }
       milestoneCheer(b, t, data, e)
@@ -422,31 +428,31 @@ export const PANELS = [
     },
   },
   {
-    id: 'merchant-milestones', label: 'Topes de cada comercio', tier: 1,
+    id: 'merchant-milestones', label: 'Tope de un comercio', tier: 1,
     desc: 'El último comercio que llegó a un tope de ventas en su historia (100, 500, 1.000, 2.500, 5.000, 10.000 y después cada 5.000), con el día.',
     draw(b, t, data) {
-      if (!data?.hitos) return pfLoading(b, data)
-      const e = data.hitos.find((x) => x.type === 'merchant_milestone')
+      if (!data?.milestones) return pfLoading(b, data)
+      const e = data.milestones.find((x) => x.type === 'merchant_milestone')
       if (!e) { head(b, 'TOPES DE CADA COMERCIO', C.hNeg, null, C.gray, t); const msg = 'TODAVIA NINGUNO'; text(b, msg, cx(b, msg, 2), 28, 2, C.bLav); return }
       merchantCheer(b, t, data, e)
     },
   },
   {
-    id: 'lender-milestones', label: 'Topes de cada entidad', tier: 1,
+    id: 'lender-milestones', label: 'Tope de una entidad', tier: 1,
     desc: 'La última entidad que llegó a un tope de ventas en su historia (100, 500, 1.000, 2.500, 5.000, 10.000 y después cada 5.000), en el momento de la venta que lo alcanzó. Llegan 3 o 4 por mes. Suelto, muestra el último.',
     draw(b, t, data) {
-      if (!data?.hitos) return pfLoading(b, data)
-      const e = data.hitos.find((x) => x.type === 'lender_milestone')
+      if (!data?.milestones) return pfLoading(b, data)
+      const e = data.milestones.find((x) => x.type === 'lender_milestone')
       if (e) return lenderCheer(b, t, data, e)
       pfLoading(b, data)
     },
   },
   {
-    id: 'merchant-month-record', label: 'Mes récord de un comercio', tier: 1,
+    id: 'merchant-month-record', label: 'Récord de un comercio', tier: 1,
     desc: 'Cuando un comercio vende en el mes más que en cualquier mes anterior suyo (si su mejor mes ya pasaba las 50 ventas), en el momento de la venta que lo rompió, con el récord que superó. Salen entre 2 y 5 por mes. Suelto, muestra el último.',
     draw(b, t, data) {
-      if (!data?.hitos) return pfLoading(b, data)
-      const e = data.hitos.find((x) => x.type === 'merchant_month_record')
+      if (!data?.milestones) return pfLoading(b, data)
+      const e = data.milestones.find((x) => x.type === 'merchant_month_record')
       if (e) return merchantRecordCard(b, t, data, e)
       pfLoading(b, data)
     },
@@ -455,8 +461,8 @@ export const PANELS = [
     id: 'alliance', label: 'Nueva alianza', tier: 1,
     desc: 'La primera venta de una entidad en un comercio, cuando ni el comercio ni la entidad son nuevos (esas tienen su propio momento). Hay 249 desde el origen, unas cada 4 días. Suelto, muestra la última.',
     draw(b, t, data) {
-      if (!data?.hitos) return pfLoading(b, data)
-      const e = data.hitos.find((x) => x.type === 'alliance')
+      if (!data?.milestones) return pfLoading(b, data)
+      const e = data.milestones.find((x) => x.type === 'alliance')
       if (e) return allianceCard(b, t, data, e)
       pfLoading(b, data)
     },
@@ -465,8 +471,8 @@ export const PANELS = [
     id: 'sales-month-milestones', label: 'Topes de ventas del mes', tier: 1,
     desc: 'Cuando las ventas del mes llegan a 500 y después a cada 1.000, en el momento de la venta que lo alcanzó, con el mes. Suelto, muestra el último.',
     draw(b, t, data) {
-      if (!data?.hitos) return pfLoading(b, data)
-      const e = data.hitos.find((x) => x.type === 'sales_month_milestone')
+      if (!data?.milestones) return pfLoading(b, data)
+      const e = data.milestones.find((x) => x.type === 'sales_month_milestone')
       if (e) return salesMonthCheer(b, t, data, e)
       pfLoading(b, data)
     },
@@ -475,8 +481,8 @@ export const PANELS = [
     id: 'amount-month-milestones', label: 'Topes de monto vendido del mes', tier: 1,
     desc: 'Cuando lo vendido en el mes llega a $5.000 M, $10.000 M, $15.000 M…, en el momento de la venta que lo pasó, con el mes. Se venden unos $13.000 M por mes.',
     draw(b, t, data) {
-      if (!data?.hitos) return pfLoading(b, data)
-      const e = data.hitos.find((x) => x.type === 'amount_month_milestone')
+      if (!data?.milestones) return pfLoading(b, data)
+      const e = data.milestones.find((x) => x.type === 'amount_month_milestone')
       if (e) return amountMonthCheer(b, t, data, e)
       pfLoading(b, data)
     },
@@ -485,8 +491,8 @@ export const PANELS = [
     id: 'first-city', label: 'Primera venta en una ciudad', tier: 1,
     desc: 'La primera venta hecha en una sucursal de una ciudad donde nunca se había vendido (la ciudad de la sucursal), con el comercio que la hizo. Hay 104 ciudades con ventas; llegan casi cada mes. Suelto, muestra la última.',
     draw(b, t, data) {
-      if (!data?.hitos) return pfLoading(b, data)
-      const e = data.hitos.find((x) => x.type === 'first_city')
+      if (!data?.milestones) return pfLoading(b, data)
+      const e = data.milestones.find((x) => x.type === 'first_city')
       if (e) return cityFirst(b, t, data, e)
       pfLoading(b, data)
     },
@@ -495,8 +501,8 @@ export const PANELS = [
     id: 'collect-milestones', label: 'Topes de recaudo del mes', tier: 1,
     desc: 'Cuando el dinero recibido en cuotas CreditopX en el mes (sin la cuota inicial, como el panel «Recaudo del mes») llega a $500 M, $1.000 M, $1.500 M…, en el momento del pago que lo pasó, con el mes. Suelto, muestra el último.',
     draw(b, t, data) {
-      if (!data?.hitos) return pfLoading(b, data)
-      const e = data.hitos.find((x) => x.type === 'collect_milestone')
+      if (!data?.milestones) return pfLoading(b, data)
+      const e = data.milestones.find((x) => x.type === 'collect_milestone')
       if (e) return collectCheer(b, t, data, e)
       pfLoading(b, data)
     },
@@ -505,18 +511,18 @@ export const PANELS = [
     id: 'paid-milestones', label: 'Topes de créditos pagados', tier: 1,
     desc: 'Cuando los créditos CreditopX que pasaron a paz y salvo en el mes llegan a 50, 100, 200, 300 y después cada 100, en el momento del crédito que lo alcanzó, con el mes. Suelto, muestra el último.',
     draw(b, t, data) {
-      if (!data?.hitos) return pfLoading(b, data)
-      const e = data.hitos.find((x) => x.type === 'paid_milestone')
+      if (!data?.milestones) return pfLoading(b, data)
+      const e = data.milestones.find((x) => x.type === 'paid_milestone')
       if (e) return paidCheer(b, t, data, e)
       head(b, 'TOPES DE CREDITOS PAGADOS', C.hNeg, null, C.gray, t); const msg = 'TODAVIA NINGUNO'; text(b, msg, cx(b, msg, 2), 28, 2, C.bLav)
     },
   },
   {
-    id: 'app-milestones', label: 'Topes de la app', tier: 1,
+    id: 'app-milestones', label: 'Tope de la app', tier: 1,
     desc: 'El último tope de compras hechas desde la app (100, 500, 1.000, 5.000, 10.000 y después cada 10.000), con el día; si todavía no llega ninguno, cuántas van y cuántas faltan para el primero.',
     draw(b, t, data) {
-      if (!data?.hitos) return pfLoading(b, data)
-      const e = data.hitos.find((x) => x.type === 'app_milestone')
+      if (!data?.milestones) return pfLoading(b, data)
+      const e = data.milestones.find((x) => x.type === 'app_milestone')
       if (e) return appCheer(b, t, data, e)
       const total = data?.board?.totalApp || 0
       head(b, 'TOPES DE LA APP', C.hNeg, null, C.gray, t)
@@ -527,27 +533,27 @@ export const PANELS = [
     },
   },
   {
-    id: 'daily-level', label: 'Nuevo nivel de ventas al día', tier: 1,
+    id: 'daily-level', label: 'Nivel de ventas al día', tier: 1,
     desc: 'El último nivel nuevo de ventas diarias: cuando el promedio de los últimos 7 días pasó por primera vez 100, 150, 200, 300, 500… ventas al día, en el momento de la venta que lo hizo pasar, con el nivel anterior y cuándo fue.',
     draw(b, t, data) {
-      if (!data?.hitos) return pfLoading(b, data)
-      const e = data.hitos.find((x) => x.type === 'daily_level')
+      if (!data?.milestones) return pfLoading(b, data)
+      const e = data.milestones.find((x) => x.type === 'daily_level')
       if (!e) { head(b, 'NUEVO NIVEL DE VENTAS AL DIA', C.hNeg, null, C.gray, t); const msg = 'TODAVIA NINGUNO'; text(b, msg, cx(b, msg, 2), 28, 2, C.bLav); return }
       levelCheer(b, t, data, e)
     },
   },
   {
-    id: 'day-record', label: 'Récord de ventas en un día', tier: 1,
+    id: 'day-record', label: 'Récord del día', tier: 1,
     desc: 'El último día que vendió más que cualquier día anterior desde el origen, en el momento exacto en que se rompió el récord (la venta que pasó la marca), con el récord que superó. Hoy se mira en la memoria: un récord se ve en cuanto pasa.',
     draw(b, t, data) {
-      if (!data?.hitos) return pfLoading(b, data)
-      const e = data.hitos.find((x) => x.type === 'record')
+      if (!data?.milestones) return pfLoading(b, data)
+      const e = data.milestones.find((x) => x.type === 'record')
       if (!e) { head(b, 'RECORD DE VENTAS EN UN DIA', C.hNeg, null, C.gray, t); const msg = 'TODAVIA NINGUNO'; text(b, msg, cx(b, msg, 2), 28, 2, C.bLav); return }
       recordCheer(b, t, data, e)
     },
   },
   {
-    id: 'biggest-sale', label: 'La venta más grande de hoy', tier: 1,
+    id: 'biggest-sale', label: 'La venta del día', tier: 1,
     desc: 'La venta de mayor monto del día hasta ese momento: el monto, el comercio, la entidad y la hora. Sale de la memoria de Tempo, así que funciona con la línea de tiempo.',
     draw(b, t, data) {
       const e = data?.metrics?.extra, s = e?.biggest
@@ -581,7 +587,7 @@ export const PANELS = [
     },
   },
   {
-    id: 'top-cities', label: 'Ventas por ciudad', tier: 1,
+    id: 'top-cities', label: 'El mapa del día', tier: 1,
     desc: 'Las cinco ciudades que más venden hoy (la ciudad de la sucursal), cada una con su barra, sus ventas y la variación contra ayer a esta misma hora.',
     draw(b, t, data) {
       const rows = data?.metrics?.extra?.cities
@@ -604,7 +610,7 @@ export const PANELS = [
     },
   },
   {
-    id: 'active-today', label: 'Quién vende hoy', tier: 1,
+    id: 'active-today', label: 'En la cancha', tier: 1,
     desc: 'Cuántas entidades y cuántos comercios hicieron al menos una venta hoy, contra ayer a esta misma hora.',
     draw(b, t, data) {
       const a = data?.metrics?.extra?.active
@@ -648,11 +654,11 @@ export const PANELS = [
     },
   },
   {
-    id: 'funnel', label: 'Solicitudes en vivo', tier: 1,
+    id: 'funnel', label: 'El estanque', tier: 1,
     desc: 'Cada sapito es una solicitud que entró de verdad, dos minutos después (como un stream con buffer). Salta a «Entidad» si ya eligió una; el que no, se cae. Las ventas aparecen en «Entidad» y saltan a «Venta». Las cifras son las del día.',
     draw(b, t, data) {
       const m = data?.metrics?.values || {}, now = nowOf(data)
-      const S = [64, 192, 320], ty = 34, rxp = 10, ry = 3, floor = 61, hop = 7
+      const S = [64, 192, 320], ty = 34, rightX = 10, ry = 3, floor = 61, hop = 7
       const L = ['ENTRAN', 'ENTIDAD', 'VENTA'], counts = [m.requests_today || 0, m.requests_lender_today || 0, m.sales_today || 0]
       const glow = [0, 0, 0], frogs = []
       for (const e of data?.events || []) {
@@ -687,18 +693,18 @@ export const PANELS = [
       for (let x = 2; x < b.w - 2; x++) px(b, x, wy + Math.round(Math.sin(x / 6 + t * 3) * 0.6), [30, 70, 130])
       S.forEach((x, k) => {
         const lit = glow[k], fill = lit ? [35, 120, 60] : [20, 85, 45], rim = lit ? [90, 200, 110] : [40, 130, 70]
-        for (let dx = -rxp; dx <= rxp; dx++) {
-          const h = Math.max(0, Math.round(ry * Math.sqrt(1 - (dx / rxp) ** 2)))
+        for (let dx = -rightX; dx <= rightX; dx++) {
+          const h = Math.max(0, Math.round(ry * Math.sqrt(1 - (dx / rightX) ** 2)))
           for (let yy = ty - h; yy <= ty + h; yy++) {
-            const slit = dx > 1 && yy < ty && yy === ty - Math.round((dx * ry) / rxp)
+            const slit = dx > 1 && yy < ty && yy === ty - Math.round((dx * ry) / rightX)
             if (!slit) px(b, x + dx, yy, yy === ty - h ? rim : fill)
           }
         }
-        if (k === 2) { const fx = x - rxp + 2, fy = ty - 1; px(b, fx, fy - 1, C.pink); px(b, fx - 1, fy, C.pink); px(b, fx + 1, fy, C.pink); px(b, fx, fy, C.yellow) }
+        if (k === 2) { const fx = x - rightX + 2, fy = ty - 1; px(b, fx, fy - 1, C.pink); px(b, fx - 1, fy, C.pink); px(b, fx + 1, fy, C.pink); px(b, fx, fy, C.yellow) }
       })
       const FROG = { sit: ['.w...w.', 'ggggggg', 'gglllgg', '.ggggg.', 'gg...gg'], hop: ['.w...w.', 'ggggggg', 'gglllgg', '.ggggg.', 'g.....g'] }
       const FC = { g: [160, 235, 70], w: C.white, l: [235, 250, 180] }
-      const sapito = (x, feet, pose, flip, a = 1) => {
+      const frog = (x, feet, pose, flip, a = 1) => {
         const rows = flip ? [...FROG[pose]].reverse() : FROG[pose]
         const map = a < 1 ? { g: mul(FC.g, a), w: mul(FC.w, a), l: mul(FC.l, a) } : FC
         art(b, rows, Math.round(x) - 3, Math.round(feet) - rows.length + 1, 1, map)
@@ -707,11 +713,11 @@ export const PANELS = [
         if (st.state === 'pum') {
           const a = Math.max(0, 1 - st.p / 0.45)
           for (let j = 0; j < 7; j++) px(b, st.x + (j - 3) * 2 * st.p * 6, st.y - Math.abs(Math.sin(j * 1.7)) * 7 * st.p * (1 - st.p * 1.5), mul(j % 2 ? [255, 90, 60] : [160, 235, 70], a))
-        } else if (st.state === 'fall') sapito(st.x, st.y, 'hop', true)
+        } else if (st.state === 'fall') frog(st.x, st.y, 'hop', true)
         else if (st.state === 'sale') {
-          const a = Math.max(0, 1 - st.f / 0.65), R = rxp + 1 + st.f * 8
+          const a = Math.max(0, 1 - st.f / 0.65), R = rightX + 1 + st.f * 8
           for (let q = 0; q < 6.283; q += 0.2) px(b, S[2] + Math.cos(q) * R, ty - 2 + Math.sin(q) * R * 0.6, mul(C.bG, a))
-        } else sapito(st.x, st.state === 'sit' ? ty - ry - 1 : st.y - ry - 1, st.state === 'jump' ? 'hop' : 'sit', false, st.pop ?? 1)
+        } else frog(st.x, st.state === 'sit' ? ty - ry - 1 : st.y - ry - 1, st.state === 'jump' ? 'hop' : 'sit', false, st.pop ?? 1)
       }
       S.forEach((x, k) => {
         const n = fmt(counts[k]), c = k === 2 ? C.bG : C.white
@@ -731,7 +737,7 @@ export const PANELS = [
     draw: (b, t, data) => firstSale(b, t, data, 'first_sale.merchant', 'PRIMERA VENTA DE UN COMERCIO'),
   },
   {
-    id: 'today', label: 'Resumen del día', tier: 1,
+    id: 'today', label: 'El cierre del día', tier: 1,
     desc: 'Lo del día: solicitudes, las que eligieron entidad y las ventas, contra ayer a la misma hora. (Las descargas de la app y las «aprobadas» del prototipo quedaron afuera: piden otra fuente.)',
     draw(b, t, data) {
       const m = data?.metrics?.values || {}
@@ -786,7 +792,7 @@ export const PANELS = [
     },
   },
   {
-    id: 'brand', label: 'Marca', tier: 1, live: true, desc: 'El eslogan de la marca, entre un mensaje y otro. No pide datos.',
+    id: 'brand', label: 'Cortina', tier: 1, live: true, desc: 'El eslogan de la marca, entre un mensaje y otro. No pide datos.',
     draw(b, t) {
       const k = 4, w = 'CREDITOP', x = cx(b, w, k), y = 9, ww = tw(w, k)
       const shown = Math.round(ease(t / 1.1) * (ww + 2))          // aparece de izquierda a derecha
@@ -800,29 +806,29 @@ export const PANELS = [
 
   // ── 2 · con una consulta más ──
   {
-    id: 'ranking', label: 'Top de entidades', tier: 2, desc: 'Las entidades con más ventas en lo que va del año. Se lee cada 10 minutos; en la línea de tiempo, hasta ese momento.',
+    id: 'ranking', label: 'Ranking de entidades', tier: 2, desc: 'Las entidades con más ventas en lo que va del año. Se lee cada 10 minutos; en la línea de tiempo, hasta ese momento.',
     draw: (b, t, data) => topYear(b, t, `TOP ENTIDADES · ${data?.board?.year || ''}`, data?.board?.topLenders, data),
   },
   {
-    id: 'top-merchants', label: 'Top de comercios', tier: 2, desc: 'Los comercios con más ventas en lo que va del año. Se lee cada 10 minutos; en la línea de tiempo, hasta ese momento.',
+    id: 'top-merchants', label: 'Ranking de comercios', tier: 2, desc: 'Los comercios con más ventas en lo que va del año. Se lee cada 10 minutos; en la línea de tiempo, hasta ese momento.',
     draw: (b, t, data) => topYear(b, t, `TOP COMERCIOS · ${data?.board?.year || ''}`, data?.board?.topMerchants, data),
   },
   {
-    id: 'month-sales-record', label: 'Récord de ventas en un mes', tier: 2,
+    id: 'month-sales-record', label: 'Récord del mes en ventas', tier: 2,
     desc: 'El mes con más ventas de la historia, en el momento exacto en que el mes pasó al mejor mes anterior (la venta que lo superó), con el récord que superó. El último fue noviembre de 2025 (11.377). Suelto, muestra el último.',
     draw(b, t, data) {
-      if (!data?.hitos) return pfLoading(b, data)
-      const e = data.hitos.find((x) => x.type === 'month_sales_record')
+      if (!data?.milestones) return pfLoading(b, data)
+      const e = data.milestones.find((x) => x.type === 'month_sales_record')
       if (e) return monthRecordCheer(b, t, data, e, 'VENTAS')
       pfLoading(b, data)
     },
   },
   {
-    id: 'record', label: 'Récord de solicitudes en un mes', tier: 2,
+    id: 'record', label: 'Récord del mes en solicitudes', tier: 2,
     desc: 'El mes con más solicitudes de la historia, en el momento exacto en que el mes pasó al mejor mes anterior (la solicitud que lo superó), con el récord que superó. Suelto, muestra el último.',
     draw(b, t, data) {
-      if (!data?.hitos) return pfLoading(b, data)
-      const e = data.hitos.find((x) => x.type === 'month_record')
+      if (!data?.milestones) return pfLoading(b, data)
+      const e = data.milestones.find((x) => x.type === 'month_record')
       if (e) return monthRecordCheer(b, t, data, e)
       pfLoading(b, data)
     },
@@ -832,8 +838,8 @@ export const PANELS = [
     id: 'team', label: 'Topes de solicitudes del mes', tier: 2,
     desc: 'Buen trabajo, equipo: las solicitudes del mes pasaron una cifra redonda (de 1.000 en 1.000 hasta 10.000, después de 5.000 en 5.000), en el momento de la solicitud que la alcanzó. Suelto, muestra el último.',
     draw(b, t, data) {
-      if (!data?.hitos) return pfLoading(b, data)
-      const e = data.hitos.find((x) => x.type === 'request_milestone')
+      if (!data?.milestones) return pfLoading(b, data)
+      const e = data.milestones.find((x) => x.type === 'request_milestone')
       if (e) return teamCheer(b, t, data, e)
       head(b, 'BUEN TRABAJO', C.hNeg, null, C.gray, t); const msg = 'TODAVIA SIN HITO'; text(b, msg, cx(b, msg, 2), 28, 2, C.bLav)
     },
@@ -867,31 +873,31 @@ export const PANELS = [
       const meta = data?.goal?.amount, title = `META · ${MON(dateOf(data))}`
       if (!meta) return noGoal(b, t, title)
       const now = dateOf(data), days = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()
-      const hoy = (now.getDate() - 1 + (now.getHours() * 60 + now.getMinutes()) / 1440) / days
+      const dayFrac = (now.getDate() - 1 + (now.getHours() * 60 + now.getMinutes()) / 1440) / days
       const amount = data?.metrics?.values?.sales_amount_month || 0, van = amount * ease(t / 1.6)
-      const proy = hoy > 0 ? amount / hoy / meta : 0
-      const pr = `${Math.round(100 * proy * ease((t - 1.6) / 0.8))}%`, col = proy >= 0.95 ? C.bG : proy >= 0.75 ? C.yellow : C.red
+      const projected = dayFrac > 0 ? amount / dayFrac / meta : 0
+      const pr = `${Math.round(100 * projected * ease((t - 1.6) / 0.8))}%`, col = projected >= 0.95 ? C.bG : projected >= 0.75 ? C.yellow : C.red
       text(b, title, 2, 3, 1, C.bLav)
       text(b, millions(van), 2, 14, 3, C.white)
       text(b, `DE ${millions(meta)}`, 2, 37, 1, C.bLav)
       if (t > 1.6) { text(b, 'CERRAMOS AL', rx(b, 'CERRAMOS AL', 1), 14, 1, C.bLav); text(b, pr, rx(b, pr, 3), 22, 3, col) }
       const bx = 2, bw = b.w - 4, by = 50, bh = 6
       rect(b, bx, by, bw, bh, C.bTrack)
-      if (t > 1.6) rect(b, bx, by, Math.round(bw * Math.min(1, proy) * ease((t - 1.6) / 0.8)), bh, mul(col, 0.3))
+      if (t > 1.6) rect(b, bx, by, Math.round(bw * Math.min(1, projected) * ease((t - 1.6) / 0.8)), bh, mul(col, 0.3))
       rect(b, bx, by, Math.round((bw * Math.min(amount, meta)) / meta), bh, C.amber)
-      const hx = bx + Math.round(bw * hoy)
+      const hx = bx + Math.round(bw * dayFrac)
       rect(b, hx, by - 2, 1, bh + 4, (t * 2 | 0) % 2 ? C.white : C.gray)
     },
   },
   {
-    id: 'growth', label: 'Crecimiento por mes', tier: 2,
+    id: 'growth', label: 'Crecimiento mes a mes', tier: 2,
     desc: 'Las ventas de toda la compañía mes a mes desde el primer desembolso, y cuánto creció cada año: el año pasado entero contra el anterior y este año contra los mismos meses del pasado. El mes en curso va en blanco y el mes récord en verde.',
     draw(b, t, data) {
       const ms = (data?.board?.months || []).filter((m) => m.sales > 0)
       if (!ms.length) return pfLoading(b, data)
       const D = ms.map((m) => m.sales), n = D.length, max = Math.max(...D), rec = D.indexOf(max)
       const step = Math.max(2, Math.floor((b.w - 8) / n)), bw = Math.max(1, step - 1), x0 = (b.w - (n * step - 1)) >> 1
-      const top = 2, bottom = 53, hmax = bottom - top + 1
+      const top = 2, bottom = 53, heightMax = bottom - top + 1
       // crecimiento por año
       const cur = thisMonth(data), year = +cur.slice(0, 4), mm = cur.slice(5)
       const sum = (y, upTo) => ms.filter((m) => m.month.startsWith(`${y}-`) && (!upTo || m.month.slice(5) < upTo)).reduce((a, m) => a + m.sales, 0)
@@ -904,7 +910,7 @@ export const PANELS = [
       })
       D.forEach((d, i) => {
         const g = ease((t - 0.3 - i * 0.05) / 0.25); if (g <= 0) return
-        const h = Math.max(1, Math.round(((hmax * d) / max) * g))
+        const h = Math.max(1, Math.round(((heightMax * d) / max) * g))
         const col = ms[i].month === cur ? C.white : i === rec && t > 2.7 ? C.bG : mul(C.bLav, 0.8)
         rect(b, x0 + i * step, bottom - h + 1, bw, h, col)
       })
@@ -922,7 +928,7 @@ export const PANELS = [
     },
   },
   {
-    id: 'race', label: 'Carrera del año', tier: 2,
+    id: 'race', label: 'La carrera del año', tier: 2,
     desc: 'Las ventas acumuladas del año, semana a semana, de los siete comercios que más venden: las barras corren y se ve quién rebasa a quién. Al llegar a la semana de hoy se queda un momento y vuelve a empezar. Sale de la fuente «Comercios y entidades en el tiempo», cada 6 horas.',
     draw(b, t, data) {
       const race = data?.board?.race
@@ -937,22 +943,22 @@ export const PANELS = [
       }
       const rankAt = (x) => { const vs = RACE.map(([, v]) => valAt(v, x)); return vs.map((a, i) => vs.filter((y, j) => y > a || (y === a && j < i)).length) }
       const N = 12, hist = Array.from({ length: N }, (_, k) => rankAt(Math.max(0, tt - k * 0.04)))
-      const wsum = (N * (N + 1)) / 2, pos = RACE.map((_, i) => hist.reduce((a, r, k) => a + r[i] * (N - k), 0) / wsum)
+      const weightSum = (N * (N + 1)) / 2, pos = RACE.map((_, i) => hist.reduce((a, r, k) => a + r[i] * (N - k), 0) / weightSum)
       const rNow = hist[0], rAgo = rankAt(Math.max(0, tt - 0.8)), now = RACE.map(([, v]) => valAt(v, tt))
       const passing = RACE.map((_, i) => rNow[i] < rAgo[i] && tt > 1)
-      const show = 5, rowH = 10, y0 = 11, mx = 2, nx = 10, bx = 92, bmax = b.w - 140
+      const show = 5, rowH = 10, y0 = 11, mx = 2, nx = 10, bx = 92, barMax = b.w - 140
       const week = Math.min(days, Math.floor(Math.max(0, (tt - 0.4) / per)) + 1)
-      const mes = MONTHS[Math.min(11, Math.floor(((week - 1) * 7) / 30.5))].slice(0, 3), anyPass = passing.some((p, i) => p && rNow[i] < show)
+      const monthName = MONTHS[Math.min(11, Math.floor(((week - 1) * 7) / 30.5))].slice(0, 3), anyPass = passing.some((p, i) => p && rNow[i] < show)
       art(b, ['wkwkwk', 'kwkwkw', 'wkwkwk', 'kwkwkw', 'w.....', 'w.....'], 2, 1, 1, { w: C.white, k: [60, 60, 70] })
       text(b, `CARRERA ${race.year}`, 11, 1, 1, C.gray)
-      const hd = mes + (anyPass ? ' · REBASO!' : ''); text(b, hd, rx(b, hd, 1), 1, 1, anyPass ? C.yellow : C.white)
+      const hd = monthName + (anyPass ? ' · REBASO!' : ''); text(b, hd, rx(b, hd, 1), 1, 1, anyPass ? C.yellow : C.white)
       const top = Math.max(300, ...now)
       RACE.forEach(([name], i) => {
         if (pos[i] > show - 0.5) return
         const y = Math.round(y0 + pos[i] * rowH); if (y + 7 > b.h) return
         const lead = rNow[i] === 0, pass = passing[i]
         if (rNow[i] < 3) for (let dy = 0; dy < 5; dy++) for (let dx = 0; dx < 5; dx++) if ((dx - 2) ** 2 + (dy - 2) ** 2 <= 5) px(b, mx + dx, y + 1 + dy, MEDAL[rNow[i]])
-        const w = Math.max(1, Math.round((bmax * now[i]) / top)), barC = pass ? C.yellow : lead ? C.green : C.amberDim
+        const w = Math.max(1, Math.round((barMax * now[i]) / top)), barC = pass ? C.yellow : lead ? C.green : C.amberDim
         text(b, name, nx, y, 1, pass ? C.yellow : lead ? C.green : C.white)
         rect(b, bx, y + 1, w, 5, barC)
         text(b, fmt(now[i]), bx + w + 4, y, 1, pass ? C.yellow : C.white)
@@ -960,14 +966,14 @@ export const PANELS = [
     },
   },
   {
-    id: 'merchant-growth', label: 'Un comercio o entidad en el tiempo', tier: 2,
+    id: 'merchant-growth', label: 'Trayectoria', tier: 2,
     desc: 'Las ventas de un comercio o una entidad mes a mes (hasta tres años): si crece, si bajó y su mes más alto. Alterna tres, elegidos solos: el comercio que más vende en el año, el que más cayó entre los diez primeros contra los mismos meses del año pasado, y la entidad que más vende. El mes en curso va en blanco; el porcentaje de cada año compara sus meses cerrados con los mismos del anterior.',
     draw(b, t, data) {
       const lives = (data?.board?.lives || []).filter((l) => l.sales?.length)
       if (!lives.length) return pfLoading(b, data)
       const per = 7, pi = Math.floor(Math.max(0, t) / per) % lives.length, tp = Math.max(0, t) - Math.floor(Math.max(0, t) / per) * per, L = lives[pi]
       const D = L.sales, M = L.months, n = D.length, closed = D.slice(0, -1), max = Math.max(1, ...D)
-      const step = Math.max(2, Math.floor((b.w - 8) / n)), bw = step - 1, x0 = (b.w - (n * step - 1)) >> 1, top = 23, bottom = 52, hmax = bottom - top + 1
+      const step = Math.max(2, Math.floor((b.w - 8) / n)), bw = step - 1, x0 = (b.w - (n * step - 1)) >> 1, top = 23, bottom = 52, heightMax = bottom - top + 1
       const cur = M[n - 1], byMonth = Object.fromEntries(M.map((m, i) => [m, D[i]]))
       // cada año contra el anterior, en los mismos meses cerrados (el año en curso, hasta el mes pasado)
       const years = [...new Set(M.map((m) => m.slice(0, 4)))].map((y) => {
@@ -993,7 +999,7 @@ export const PANELS = [
       })
       D.forEach((d, i) => {
         const g = ease((tp - 0.3 - i * 0.04) / 0.25); if (g <= 0) return
-        const h = Math.max(1, Math.round(((hmax * d) / max) * g)), lit = tp > 2.2
+        const h = Math.max(1, Math.round(((heightMax * d) / max) * g)), lit = tp > 2.2
         const col = i === n - 1 ? C.white : lit && i === hi ? (L.why === 'drop' ? C.yellow : C.bG) : lit && i === lo ? C.red : mul(C.bLav, 0.8)
         rect(b, x0 + i * step, bottom - h + 1, bw, h, col)
       })
@@ -1014,7 +1020,7 @@ export const PANELS = [
     },
   },
   {
-    id: 'goal-light', label: 'Suben y bajan (Q)', tier: 2,
+    id: 'goal-light', label: 'El trimestre', tier: 2,
     desc: 'Un tablero de aeropuerto con los comercios que más suben y más bajan en ventas este trimestre, contra el mismo tramo del trimestre anterior (sólo los que tenían 10 o más ventas). Las letras giran hasta quedarse quietas; alterna las dos listas.',
     draw(b, t, data) {
       const q = data?.board?.attention?.quarter
@@ -1051,7 +1057,7 @@ export const PANELS = [
     },
   },
   {
-    id: 'idle-merchants', label: 'Comercios sin uso', tier: 2,
+    id: 'idle-merchants', label: 'Comercios dormidos', tier: 2,
     desc: 'Los comercios activos que alguna vez usaron CreditOp y no tienen solicitudes en los últimos 30 días (una ventana que se corre: un mes calendario engaña a principio de mes), y cuántos de ellos sí tenían en los 30 anteriores. Sin comercios de prueba.',
     draw(b, t, data) {
       const im = data?.board?.attention?.idleMerchants
@@ -1069,11 +1075,11 @@ export const PANELS = [
     },
   },
   {
-    id: 'idle-lenders', label: 'Entidades sin uso', tier: 2,
+    id: 'idle-lenders', label: 'Entidades dormidas', tier: 2,
     desc: 'Las entidades activas, asignadas a comercios activos, que casi nadie usa: cuántas no tuvieron solicitudes en 30 días y las tres con más comercios asignados y 2 solicitudes o menos.',
     draw(b, t, data) {
       const il = data?.board?.attention?.idleLenders
-      attnHead(b, 'unplug', 'ENTIDADES SIN USO · 30 DIAS', null, t)
+      attentionHead(b, 'unplug', 'ENTIDADES SIN USO · 30 DIAS', null, t)
       if (!il) return pfLoading(b, data)
       const tot = `${il.idle} DE ${il.total}`; text(b, tot, rx(b, tot, 1), 3, 1, mul(C.yellow, ease((t - 0.4) / 0.5)))
       il.rows.forEach(({ name, merchants: com, requests: sol }, i) => {
@@ -1091,7 +1097,7 @@ export const PANELS = [
     desc: 'Las entidades con 100 o más solicitudes en 30 días y la peor conversión a venta: de tantas solicitudes, tantas ventas, y a la derecha cuántas vendió en los 30 días anteriores (▼ si bajó, = si igual, ▲ si subió).',
     draw(b, t, data) {
       const rows = data?.board?.attention?.lowConversion
-      attnHead(b, 'chartDown', 'SOLICITUDES → VENTAS · 30 DIAS', '30 DIAS ANT.', t)
+      attentionHead(b, 'chartDown', 'SOLICITUDES → VENTAS · 30 DIAS', '30 DIAS ANT.', t)
       if (!rows) return pfLoading(b, data)
       rows.forEach(({ name, requests: sol, sales: v, prevSales: before }, i) => {
         const t0 = 0.3 + i * 0.25, off = Math.round((1 - ease((t - t0) / 0.45)) * b.w), y = [17, 33, 49][i]
@@ -1110,7 +1116,7 @@ export const PANELS = [
     desc: 'Plata que quedó sobre la mesa: créditos que la entidad aprobó y nunca se desembolsaron (estado «Aprobada no desembolsada»), de solicitudes de los últimos 30 días, con su monto pedido y las tres entidades con más.',
     draw(b, t, data) {
       const ap = data?.board?.attention?.approved
-      attnHead(b, 'hourglass', 'APROBADAS SIN DESEMBOLSAR', '30 DIAS', t)
+      attentionHead(b, 'hourglass', 'APROBADAS SIN DESEMBOLSAR', '30 DIAS', t)
       if (!ap) return pfLoading(b, data)
       const total = Math.round(ap.amount / 1e6), m = `$${fmt(Math.round(total * ease((t - 0.3) / 1.4)))} M`
       text(b, m, 2, 17, 3, C.yellow)
@@ -1129,7 +1135,7 @@ export const PANELS = [
     desc: 'Los comercios que en los últimos 7 días venden menos que su promedio semanal de las 4 semanas anteriores (sólo los que venden 8 o más por semana): avisan antes de quedar «sin uso». A la derecha, las ventas de la semana contra su ritmo.',
     draw(b, t, data) {
       const rows = data?.board?.attention?.slowing
-      attnHead(b, 'arrowDown', 'VIENEN FRENANDO', 'VS SU RITMO', t)
+      attentionHead(b, 'arrowDown', 'VIENEN FRENANDO', 'VS SU RITMO', t)
       if (!rows) return pfLoading(b, data)
       if (!rows.length) { const msg = 'NINGUNO ESTA SEMANA'; text(b, msg, cx(b, msg, 1), 32, 1, C.bG); return }
       rows.forEach(({ name, week, avg }, i) => {
@@ -1157,7 +1163,7 @@ export const PANELS = [
 
   // ── 3 · cartera CreditopX ──
   {
-    id: 'paid-off', label: 'Crédito pagado', tier: 3,
+    id: 'paid-off', label: 'Créditos pagados', tier: 3,
     desc: 'Un crédito CreditopX llegó a paz y salvo: el final feliz de la cartera. Dice a qué hora fue el último y cuántos van en el mes, contra el mes pasado al mismo día. Sale de la fuente «La cartera CreditopX», cada 10 minutos.',
     draw(b, t, data) {
       const p = data?.board?.portfolio?.paidOff
@@ -1194,7 +1200,7 @@ export const PANELS = [
       const nx = due.next?.[0], now = dateOf(data)
       const dd = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d) }
       const label = (s) => { const d = dd(s), diff = Math.round((d - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5); return diff === 0 ? 'HOY' : diff === 1 ? 'MAÑANA' : `EL ${d.getDate()} ${MON(d)}` }
-      attnHead(b, 'hourglass', nx ? `VENCEN ${label(nx.day)}` : 'PROXIMOS VENCIMIENTOS', null, t)
+      attentionHead(b, 'hourglass', nx ? `VENCEN ${label(nx.day)}` : 'PROXIMOS VENCIMIENTOS', null, t)
       if (nx) {
         const s = fmt(Math.round(nx.credits * ease((t - 0.3) / 1.2)))
         text(b, s, 2, 17, 3, C.yellow)
@@ -1215,7 +1221,7 @@ export const PANELS = [
     draw(b, t, data) {
       const p = data?.board?.portfolio
       if (!p) return pfLoading(b, data)
-      attnHead(b, 'chartDown', `MORA POR DIAS · ${fmt(p.today.arrears)} CREDITOS`, null, t)
+      attentionHead(b, 'chartDown', `MORA POR DIAS · ${fmt(p.today.arrears)} CREDITOS`, null, t)
       const k = `+30 DIAS ${pct1(p.today.over30Balance / p.today.balance)}`, a0 = ease((t - 0.4) / 0.5)
       text(b, k, rx(b, k, 1), 3, 1, mul(C.red, a0))
       const top = Math.max(1, ...p.bands.map((x) => x.credits))
@@ -1228,7 +1234,7 @@ export const PANELS = [
     },
   },
   {
-    id: 'arrears-by-cut', label: 'Clientes en mora, mes contra mes', tier: 3,
+    id: 'arrears-by-cut', label: 'Mora, mes contra mes', tier: 3,
     desc: 'Cuántos créditos estaban en mora el mismo día del mes pasado y cuántos hoy (la mora de la causación de cada noche). Se compara el mismo día del mes para no leer el vaivén de los días de pago. Abajo, la cartera vigente de los dos días: crece, así que el porcentaje dice más que el número.',
     draw(b, t, data) {
       const p = data?.board?.portfolio, a = p?.monthAgo
@@ -1248,7 +1254,7 @@ export const PANELS = [
     },
   },
   {
-    id: 'portfolio-close', label: 'Cartera CreditopX al cierre', tier: 3,
+    id: 'portfolio-close', label: 'Cartera CreditopX', tier: 3,
     desc: 'Cuánta plata está prestada con CreditopX al cierre del mes pasado (la causación del día 1), qué parte del saldo tiene más de 30 días de mora y cómo viene ese indicador en los últimos meses.',
     draw(b, t, data) {
       const ms = data?.board?.portfolio?.months || []
@@ -1273,7 +1279,7 @@ export const PANELS = [
     draw(b, t, data) {
       const u = data?.board?.portfolio?.unapplied
       if (!u) return pfLoading(b, data)
-      attnHead(b, 'hourglass', 'PAGOS SIN APLICAR · 30 DIAS', null, t)
+      attentionHead(b, 'hourglass', 'PAGOS SIN APLICAR · 30 DIAS', null, t)
       if (!u.count) { const msg = 'TODOS APLICADOS'; text(b, msg, cx(b, msg, 2), 26, 2, C.green); return }
       text(b, String(Math.round(u.count * ease((t - 0.3) / 0.8))), 2, 17, 3, C.yellow)
       const x = 2 + tw(String(u.count), 3) + 10
@@ -1288,7 +1294,7 @@ export const PANELS = [
     draw(b, t, data) {
       const v = data?.board?.portfolio?.vouchers
       if (!v) return pfLoading(b, data)
-      attnHead(b, 'receipt', 'VOUCHERS SIN LLEGAR · 7 DIAS', null, t)
+      attentionHead(b, 'receipt', 'VOUCHERS SIN LLEGAR · 7 DIAS', null, t)
       ;[['DE COMPRA', v.purchasesMissed, v.purchases], ['DE PAGO', v.paymentsMissed, v.payments]].forEach(([n, m, of], i) => {
         const y = 20 + i * 20, off = Math.round((1 - ease((t - 0.3 - i * 0.25) / 0.45)) * b.w), s = `DE ${fmt(of)}`, ms = String(m)
         text(b, n, 2 + off, y, 2, C.white); text(b, s, rx(b, s, 1) + off, y + 7, 1, C.gray)
@@ -1393,7 +1399,7 @@ const KIND_COLOR = {
 
 // UNA TARJETA DE MOMENTO: un marco del color de la clase que se enciende desde el centro, el rótulo en una pastilla de
 // ese color, el ícono que rebota y el nombre que se escribe, con brillitos del mismo color.
-function momentCard(b, t, o) {
+function milestoneCard(b, t, o) {
   const A = o.accent, f = ease(t / 0.6), bw = Math.round(b.w * f), x0 = (b.w - bw) >> 1
   rect(b, x0, 0, bw, 1, A); rect(b, x0, b.h - 1, bw, 1, mul(A, 0.6))
   for (let y = 0; y < b.h; y++) { px(b, 0, y, mul(A, 0.5 * f)); px(b, b.w - 1, y, mul(A, 0.5 * f)) }
@@ -1479,7 +1485,7 @@ function amountMonthCheer(b, t, data, e) {
 // LA PRIMERA VENTA EN UNA CIUDAD (Miguel, 2026-11-27: «sigue mirando cuáles más encajan como momentos»): la ciudad en
 // grande, con el comercio que la hizo y cuándo. El evento trae la ciudad en `merchant` y el comercio en `lender`.
 function cityFirst(b, t, data, e) {
-  momentCard(b, t, { accent: KIND_COLOR.city, icon: 'shop', kicker: `${isPast(data) ? 'ASI FUE LA ' : ''}PRIMERA VENTA EN UNA CIUDAD`, name: fitName(b, e.merchant).name, foot: `${shortName(e.lender || '', 30)} · ${whenOf(e, data)}` })
+  milestoneCard(b, t, { accent: KIND_COLOR.city, icon: 'shop', kicker: `${isPast(data) ? 'ASI FUE LA ' : ''}PRIMERA VENTA EN UNA CIUDAD`, name: fitName(b, e.merchant).name, foot: `${shortName(e.lender || '', 30)} · ${whenOf(e, data)}` })
 }
 
 // LOS TOPES DE RECAUDO DEL MES: la fiesta en azul, en millones, con el mes.
@@ -1528,7 +1534,7 @@ function monthRecordCheer(b, t, data, e, unit = 'SOLICITUDES') {
 // El corte de una primera venta por e-commerce: el comercio y la plataforma, con su hora o su fecha.
 function ecomFirst(b, t, data, e) {
   const when = whenOf(e, data)
-  momentCard(b, t, { accent: KIND_COLOR.ecommerce, icon: 'cart', kicker: `${isPast(data) ? 'ASI FUE SU ' : ''}PRIMERA VENTA POR ECOMMERCE`, name: fitName(b, e.merchant).name, foot: `${(e.lender || '').toUpperCase()} · ${when}` })
+  milestoneCard(b, t, { accent: KIND_COLOR.ecommerce, icon: 'cart', kicker: `${isPast(data) ? 'ASI FUE SU ' : ''}PRIMERA VENTA POR ECOMMERCE`, name: fitName(b, e.merchant).name, foot: `${(e.lender || '').toUpperCase()} · ${when}` })
 }
 
 // LOS TOPES (Miguel, 2026-11-27: «felicitar en topes como 100, 1.000, 10.000, 50.000…»): confeti, la cifra y cuándo.
@@ -1552,12 +1558,12 @@ function lenderCheer(b, t, data, e) {
 function merchantRecordCard(b, t, data, e) {
   const [month, beat] = (e.text || '').split(' · '), prev = (beat || '').match(/[\d.]+/)?.[0]
   const when = whenOf(e, data)
-  momentCard(b, t, { accent: KIND_COLOR.merchantRecord, icon: 'trophy', kicker: isPast(data) ? `ROMPIO SU MES RECORD · ${when}` : `MES RECORD DE UN COMERCIO! · ${when}`, name: fitName(b, e.merchant).name, foot: `${fmt(e.count)} VENTAS EN ${(month || '').toUpperCase()}${prev ? ` · SU RECORD ERA ${prev}` : ''}` })
+  milestoneCard(b, t, { accent: KIND_COLOR.merchantRecord, icon: 'trophy', kicker: isPast(data) ? `ROMPIO SU MES RECORD · ${when}` : `MES RECORD DE UN COMERCIO! · ${when}`, name: fitName(b, e.merchant).name, foot: `${fmt(e.count)} VENTAS EN ${(month || '').toUpperCase()}${prev ? ` · SU RECORD ERA ${prev}` : ''}` })
 }
 
 // UNA NUEVA ALIANZA: la entidad que empezó a vender en ese comercio.
 function allianceCard(b, t, data, e) {
-  momentCard(b, t, { accent: KIND_COLOR.alliance, icon: 'hand', kicker: `${isPast(data) ? 'ASI FUE LA ' : ''}PRIMERA VENTA DE ${shortName(e.lender || '', 30)} EN`, name: fitName(b, e.merchant).name, foot: `NUEVA ALIANZA · ${whenOf(e, data)}` })
+  milestoneCard(b, t, { accent: KIND_COLOR.alliance, icon: 'hand', kicker: `${isPast(data) ? 'ASI FUE LA ' : ''}PRIMERA VENTA DE ${shortName(e.lender || '', 30)} EN`, name: fitName(b, e.merchant).name, foot: `NUEVA ALIANZA · ${whenOf(e, data)}` })
 }
 
 // LOS TOPES DE LA APP (Miguel, 2026-11-27): confeti, a cuántas compras desde la app se llegó y cuándo.
@@ -1572,13 +1578,13 @@ function appCheer(b, t, data, e) {
 //   - Un MOMENTO es un panel que aparece un rato cuando pasa algo y se va: tiene `moment` (qué evento lo dispara, cuántos
 //     segundos dura y cómo se dibuja ese evento). Suelto, muestra el último.
 //   - Una MEZCLA es un fondo más los momentos que lo cortan. Se guardan en el servidor (`/api/mixes`) y se arman con
-//     `buildMix`.
+//     `buildChannel`.
 
 // La primera compra desde la app de un comercio, como momento.
 function appFirst(b, t, data, e) {
-  momentCard(b, t, { accent: KIND_COLOR.app, icon: 'phone', kicker: `${isPast(data) ? 'ASI FUE SU ' : ''}PRIMERA COMPRA EN LA APP`, name: fitName(b, e.merchant).name, foot: whenOf(e, data) })
+  milestoneCard(b, t, { accent: KIND_COLOR.app, icon: 'phone', kicker: `${isPast(data) ? 'ASI FUE SU ' : ''}PRIMERA COMPRA EN LA APP`, name: fitName(b, e.merchant).name, foot: whenOf(e, data) })
 }
-const MOMENT_DEFS = {
+const MILESTONE_DEFS = {
   'first-disb-merchant': { type: 'first_sale.merchant', seconds: 12, cut: (b, t, data, e) => firstSale(b, t, data, 'first_sale.merchant', 'PRIMERA VENTA DE UN COMERCIO', e) },
   'first-disb-lender': { type: 'first_sale.lender', seconds: 12, cut: (b, t, data, e) => firstSale(b, t, data, 'first_sale.lender', 'PRIMERA VENTA DE UNA ENTIDAD', e) },
   'first-ecommerce': { type: 'first_ecommerce', seconds: 12, cut: (b, t, data, e) => ecomFirst(b, t, data, e) },
@@ -1600,62 +1606,116 @@ const MOMENT_DEFS = {
   'day-record': { type: 'record', seconds: 15, cut: (b, t, data, e) => recordCheer(b, t, data, e) },
   'daily-level': { type: 'daily_level', seconds: 15, cut: (b, t, data, e) => levelCheer(b, t, data, e) },
 }
+// LAS HISTORIAS (Miguel, 2026-11-28: «agregar uno que se llame historias: si estamos en 2026, decir "en marzo se cumplió
+// la meta de…"»). Un programa que cuenta lo que ya pasó, una historia cada 8 s, sin interrumpir: «Así va 2026» (los
+// hitos del año), «Hace un año» (lo de ese mismo día, un año antes) y «Así empezó» (el primero de cada clase). Las arma
+// el servidor (tempo/server/stories.go). La que toca sale del reloj de verdad, no del rato en pantalla: cada vez que la
+// parrilla vuelve a Historias, sigue con la siguiente en vez de empezar de nuevo.
+const STORY_MS = 8000
+const STORY_KINDS = {
+  year: { color: [255, 205, 60], head: (s, d) => `ASI VA ${d.getFullYear()} · ${MONTHS[new Date(s.at).getMonth()]}` },
+  ago: { color: [150, 160, 255], head: (s) => { const x = new Date(s.at); return `HACE UN AÑO · ${x.getDate()} ${MON(x)} ${x.getFullYear()}` } },
+  origin: { color: [110, 235, 120], head: (s) => { const x = new Date(s.at); return `ASI EMPEZO · ${MON(x)} ${x.getFullYear()}` } },
+}
+function storyList(data) {
+  const st = data?.stories
+  if (!st) return null
+  return [...(st.year || []).map((s) => ({ ...s, part: 'year' })), ...(st.ago || []).map((s) => ({ ...s, part: 'ago' })), ...(st.origin || []).map((s) => ({ ...s, part: 'origin' }))]
+}
+// parte una frase en líneas de hasta `max` letras, sin cortar palabras
+function wrapWords(s, max) {
+  const lines = []
+  let cur = ''
+  for (const w of s.split(' ')) {
+    if (cur && (cur + ' ' + w).length > max) { lines.push(cur); cur = w } else cur = cur ? cur + ' ' + w : w
+  }
+  if (cur) lines.push(cur)
+  return lines
+}
+function drawStory(b, t, s, i, n, data) {
+  const k = STORY_KINDS[s.part], A = k.color
+  const fade = Math.min(1, t / 0.4, Math.max(0, (STORY_MS / 1000 - t) / 0.5))
+  const col = (c, f = 1) => mul(c, fade * f)
+  rect(b, 0, 0, b.w, 1, col(A, 0.6)); rect(b, 0, b.h - 1, b.w, 1, col(A, 0.6))
+  const kick = k.head(s, new Date(nowOf(data)))
+  const kw = tw(kick, 1) + 12, kx = (b.w - kw) >> 1
+  rect(b, kx, 3, kw, 9, col(A, 0.25)); text(b, kick, kx + 6, 4, 1, col(A))
+  const title = (s.title || '').toUpperCase()
+  const lines = tw(title, 2) <= b.w - 8 ? [title] : wrapWords(title, Math.floor((b.w - 8) / 12)).slice(0, 2)
+  const y0 = lines.length === 1 ? 24 : 17
+  lines.forEach((l, j) => typed(b, l, cx(b, l, 2), y0 + j * 16, 2, col(WHITE), t, 0.3 + j * 0.8, 22))
+  const d = new Date(s.at)
+  const foot = `EL ${d.getDate()} DE ${MONTHS[d.getMonth()]} DE ${d.getFullYear()} · ${i + 1}/${n}`
+  text(b, foot, cx(b, foot, 1), 54, 1, col(C.bLav, ease((t - 1.2) / 0.5)))
+}
+PANELS.push({ id: 'stories', label: 'Historias', tier: 1,
+  desc: 'Lo que ya pasó, contado con su fecha, una historia cada 8 segundos: «Así va el año» (los hitos del año), «Hace un año» (lo de ese mismo día, un año antes) y «Así empezó» (el primero de cada clase). En la parrilla de un canal sigue donde quedó cada vez que vuelve.',
+  draw(b, t, data) {
+    const list = storyList(data)
+    if (!list || (!list.length && !data?.milestones?.length)) return pfLoading(b, data) // recién arrancado: los hitos todavía cargan
+    if (!list.length) { head(b, 'HISTORIAS', C.hNeg, null, C.gray, t); const msg = 'TODAVIA NINGUNA'; text(b, msg, cx(b, msg, 2), 28, 2, C.bLav); return }
+    const now = performance.now(), i = Math.floor(now / STORY_MS) % list.length
+    drawStory(b, (now % STORY_MS) / 1000, list[i], i, list.length, data)
+  } })
+
 // LOS HITOS DE ALCANCE (Miguel, 2026-11-28: «sigue buscando más hitos que valga la pena celebrar»): clientes, plata
 // colocada, el mes récord en plata, comercios y ciudades que ya vendieron, y comercios y entidades vendiendo en un mismo
 // mes. Cada uno pasa una vez en la historia (tempo/server/reach.go). La fiesta es la de los topes, con su unidad.
 const REACH = [
-  { id: 'client-milestones', type: 'client_milestone', label: 'Clientes', color: [255, 205, 60], unit: 'CLIENTES', kicker: ['NUEVO TOPE · FELICITACIONES, EQUIPO!', 'ESE DIA LLEGAMOS AL TOPE · CLIENTES'], who: () => 'CON SU PRIMER CREDITO CREDITOP',
+  { id: 'client-milestones', type: 'client_milestone', label: 'Tope de clientes', color: [255, 205, 60], unit: 'CLIENTES', kicker: ['NUEVO TOPE · FELICITACIONES, EQUIPO!', 'ESE DIA LLEGAMOS AL TOPE · CLIENTES'], who: () => 'CON SU PRIMER CREDITO CREDITOP',
     desc: 'La persona número 1.000, 5.000, 10.000, 25.000 y cada 25.000 en recibir su primer crédito: en el momento de ese desembolso.' },
-  { id: 'amount-milestones', type: 'amount_milestone', label: 'Plata colocada', color: [110, 235, 120], unit: 'MILLONES', kicker: ['NUEVO TOPE · PLATA COLOCADA!', 'ESE DIA LLEGAMOS AL TOPE · PLATA COLOCADA'], who: () => 'DESEMBOLSADOS DESDE EL PRIMER CREDITO',
+  { id: 'amount-milestones', type: 'amount_milestone', label: 'Tope de plata colocada', color: [110, 235, 120], unit: 'MILLONES', kicker: ['NUEVO TOPE · PLATA COLOCADA!', 'ESE DIA LLEGAMOS AL TOPE · PLATA COLOCADA'], who: () => 'DESEMBOLSADOS DESDE EL PRIMER CREDITO',
     desc: 'El total desembolsado desde el origen pasa $1.000 M, $5.000 M, $10.000 M, $25.000 M y cada $50.000 M: en la venta que lo hizo pasar.' },
-  { id: 'merchant-count', type: 'merchant_count', label: 'Comercios que ya vendieron', color: [255, 150, 60], unit: 'COMERCIOS', kicker: ['FELICITACIONES, EQUIPO! · COMERCIOS', 'ESE DIA LLEGAMOS · COMERCIOS'], who: (e) => `YA VENDIERON · ${shortName(e.merchant || '', 24).toUpperCase()}`,
+  { id: 'merchant-count', type: 'merchant_count', label: 'Tope de comercios', color: [255, 150, 60], unit: 'COMERCIOS', kicker: ['FELICITACIONES, EQUIPO! · COMERCIOS', 'ESE DIA LLEGAMOS · COMERCIOS'], who: (e) => `YA VENDIERON · ${shortName(e.merchant || '', 24).toUpperCase()}`,
     desc: 'El comercio número 10, 25, 50, 100, 150, 200… en hacer su primera venta con CreditOp, con su nombre.' },
-  { id: 'city-count', type: 'city_count', label: 'Ciudades con ventas', color: [255, 150, 210], unit: 'CIUDADES', kicker: ['FELICITACIONES, EQUIPO! · CIUDADES', 'ESE DIA LLEGAMOS · CIUDADES'], who: (e) => `CON VENTAS · ${shortName(e.merchant || '', 24).toUpperCase()}`,
+  { id: 'city-count', type: 'city_count', label: 'Tope de ciudades', color: [255, 150, 210], unit: 'CIUDADES', kicker: ['FELICITACIONES, EQUIPO! · CIUDADES', 'ESE DIA LLEGAMOS · CIUDADES'], who: (e) => `CON VENTAS · ${shortName(e.merchant || '', 24).toUpperCase()}`,
     desc: 'La ciudad número 10, 25, 50, 75, 100, 150… con una venta, con su nombre.' },
-  { id: 'active-merchants', type: 'active_merchants', label: 'Comercios vendiendo en un mes', color: [255, 120, 50], unit: 'COMERCIOS', kicker: ['PRIMER MES CON TANTOS · FELICITACIONES!', 'ESE MES LLEGAMOS · COMERCIOS VENDIENDO'], who: (e) => `VENDIENDO EN ${(e.text || '').toUpperCase()}`,
+  { id: 'active-merchants', type: 'active_merchants', label: 'Nivel de comercios activos', color: [255, 120, 50], unit: 'COMERCIOS', kicker: ['PRIMER MES CON TANTOS · FELICITACIONES!', 'ESE MES LLEGAMOS · COMERCIOS VENDIENDO'], who: (e) => `VENDIENDO EN ${(e.text || '').toUpperCase()}`,
     desc: 'La primera vez que un mes tuvo 10, 25, 50, 75, 100… comercios con al menos una venta.' },
-  { id: 'active-lenders', type: 'active_lenders', label: 'Entidades con ventas en un mes', color: [70, 200, 240], unit: 'ENTIDADES', kicker: ['PRIMER MES CON TANTAS · FELICITACIONES!', 'ESE MES LLEGAMOS · ENTIDADES CON VENTAS'], who: (e) => `CON VENTAS EN ${(e.text || '').toUpperCase()}`,
+  { id: 'active-lenders', type: 'active_lenders', label: 'Nivel de entidades activas', color: [70, 200, 240], unit: 'ENTIDADES', kicker: ['PRIMER MES CON TANTAS · FELICITACIONES!', 'ESE MES LLEGAMOS · ENTIDADES CON VENTAS'], who: (e) => `CON VENTAS EN ${(e.text || '').toUpperCase()}`,
     desc: 'La primera vez que un mes tuvo 10, 25, 50, 75, 100… entidades con al menos una venta.' },
 ]
 const reachCheer = (r) => (b, t, data, e) => topParty(b, t, data, e, { accent: r.color, bursts: 7, kicker: r.kicker[isPast(data) ? 1 : 0], unit: r.unit, who: r.who(e) })
 for (const r of REACH) {
   PANELS.push({ id: r.id, label: r.label, tier: 1, desc: r.desc,
     draw(b, t, data) {
-      if (!data?.hitos) return pfLoading(b, data)
-      const e = data.hitos.find((x) => x.type === r.type)
+      if (!data?.milestones) return pfLoading(b, data)
+      const e = data.milestones.find((x) => x.type === r.type)
       if (!e) { head(b, r.label.toUpperCase(), C.hNeg, null, C.gray, t); const msg = 'TODAVIA NINGUNO'; text(b, msg, cx(b, msg, 2), 28, 2, C.bLav); return }
       reachCheer(r)(b, t, data, e)
     } })
-  MOMENT_DEFS[r.id] = { type: r.type, seconds: 15, cut: reachCheer(r) }
+  MILESTONE_DEFS[r.id] = { type: r.type, seconds: 15, cut: reachCheer(r) }
 }
 // EL MES RÉCORD EN PLATA: el de los récords de mes, en millones, con el récord que superó
-PANELS.push({ id: 'month-amount-record', label: 'Récord de plata vendida en un mes', tier: 1,
+PANELS.push({ id: 'month-amount-record', label: 'Récord del mes en plata', tier: 1,
   desc: 'El mes con más plata vendida de la historia, en el momento de la venta que pasó al mejor mes anterior, con el récord que superó.',
   draw(b, t, data) {
-    if (!data?.hitos) return pfLoading(b, data)
-    const e = data.hitos.find((x) => x.type === 'amount_month_record')
+    if (!data?.milestones) return pfLoading(b, data)
+    const e = data.milestones.find((x) => x.type === 'amount_month_record')
     if (!e) { head(b, 'RECORD DE PLATA EN UN MES', C.hNeg, null, C.gray, t); const msg = 'TODAVIA NINGUNO'; text(b, msg, cx(b, msg, 2), 28, 2, C.bLav); return }
     monthRecordCheer(b, t, data, e, 'MILLONES')
   } })
-MOMENT_DEFS['month-amount-record'] = { type: 'amount_month_record', seconds: 15, cut: (b, t, data, e) => monthRecordCheer(b, t, data, e, 'MILLONES') }
-for (const p of PANELS) if (MOMENT_DEFS[p.id]) p.moment = MOMENT_DEFS[p.id]
+MILESTONE_DEFS['month-amount-record'] = { type: 'amount_month_record', seconds: 15, cut: (b, t, data, e) => monthRecordCheer(b, t, data, e, 'MILLONES') }
+for (const p of PANELS) if (MILESTONE_DEFS[p.id]) p.milestone = MILESTONE_DEFS[p.id]
 // LOS MOMENTOS, POR DE QUIÉN HABLAN (Miguel, 2026-11-27: «agrupalos por entidades, comercios, e-commerce…»)
 // LOS MOMENTOS QUE NO SON HITOS (Miguel, 2026-11-28: «que lo que se muestre sea realmente algo que celebrar; quita los
 // que no sean hitos»). Lo del día a día —primeras ventas de comercio, entidad, ciudad, app y e-commerce, las alianzas y
 // los topes de cada mes, que vuelven todos los meses— salió del sidebar, de las mezclas y de la línea de tiempo (el
 // servidor ya no los manda como hitos: tempo/server/levels.go). Los paneles siguen en el código por si vuelven.
-export const RETIRED_MOMENTS = new Set(['first-disb-merchant', 'first-disb-lender', 'alliance', 'first-city', 'first-app', 'first-ecommerce',
+export const RETIRED_MILESTONES = new Set(['first-disb-merchant', 'first-disb-lender', 'alliance', 'first-city', 'first-app', 'first-ecommerce',
   'team', 'sales-month-milestones', 'amount-month-milestones', 'paid-milestones', 'collect-milestones'])
-export const MOMENT_GROUPS = [
-  { id: 'all', title: 'Todas las ventas', ids: ['milestones', 'daily-level', 'day-record', 'month-sales-record'] },
-  { id: 'reach', title: 'Crecimiento', ids: ['client-milestones', 'amount-milestones', 'month-amount-record', 'merchant-count', 'city-count', 'active-merchants', 'active-lenders'] },
-  { id: 'requests', title: 'Solicitudes', ids: ['record'] },
-  { id: 'app', title: 'App', ids: ['app-milestones'] },
-  { id: 'lenders', title: 'Entidades (desde 1.000 ventas)', ids: ['lender-milestones'] },
-  { id: 'merchants', title: 'Comercios (los grandes)', ids: ['merchant-milestones', 'merchant-month-record'] },
+// LAS FAMILIAS DE HITOS (Miguel, 2026-11-28): un TOPE es una cifra redonda de toda la historia, un RÉCORD supera al
+// mejor de antes y un NIVEL es el ritmo que sube de escalón. Un hito nuevo entra en la que le toca por esa regla.
+export const MILESTONE_GROUPS = [
+  { id: 'totals', title: 'Topes', desc: 'Una cifra redonda de toda la historia.',
+    ids: ['milestones', 'client-milestones', 'amount-milestones', 'merchant-count', 'city-count', 'app-milestones', 'merchant-milestones', 'lender-milestones'] },
+  { id: 'records', title: 'Récords', desc: 'Supera al mejor de antes.',
+    ids: ['day-record', 'month-sales-record', 'month-amount-record', 'record', 'merchant-month-record'] },
+  { id: 'levels', title: 'Niveles', desc: 'El ritmo sube de escalón.',
+    ids: ['daily-level', 'active-merchants', 'active-lenders'] },
 ]
 // los datos de ejemplo de cada plantilla: nombres genéricos, no un hito que pasó
-const MOMENT_SAMPLE = {
+const MILESTONE_SAMPLE = {
   'first_sale.merchant': { merchant: 'Comercio', lender: 'Entidad' }, 'first_sale.lender': { lender: 'Entidad', merchant: 'Comercio' },
   first_ecommerce: { merchant: 'Comercio', lender: 'Woocommerce' }, first_app: { merchant: 'Comercio' },
   milestone: { count: 1000 }, merchant_milestone: { merchant: 'Comercio', count: 1000 }, lender_milestone: { lender: 'Entidad', count: 1000 },
@@ -1673,12 +1733,12 @@ const MOMENT_SAMPLE = {
 // LA PLANTILLA DE UN MOMENTO (Miguel, 2026-11-27: «el sidebar derecho muestra las posibles tarjetas, no las que se
 // registran: como los templates»): cómo corta la pantalla cuando llega un hito de esa clase, siempre con datos de
 // ejemplo. Se repite: el corte entero y un segundo de pausa.
-export function momentPreview(p) {
-  const m = p.moment
+export function milestonePreview(p) {
+  const m = p.milestone
   return {
     id: `preview-${p.id}`, label: p.label,
     draw(b, t, data) {
-      const e = { type: m.type, at: new Date(nowOf(data)).toISOString(), ...MOMENT_SAMPLE[m.type] }
+      const e = { type: m.type, at: new Date(nowOf(data)).toISOString(), ...MILESTONE_SAMPLE[m.type] }
       const loop = m.seconds + 1, tt = t % loop
       if (tt > m.seconds) return
       m.cut(b, tt, data, e)
@@ -1690,12 +1750,12 @@ const firstAppPanel = PANELS.find((p) => p.id === 'first-app')
 delete firstAppPanel.live
 firstAppPanel.desc = 'La primera compra hecha desde la app en un comercio (los créditos CreditopX que nacieron de canjear el código de la app): la más reciente hasta ese momento, con el día. Como momento, corta la pantalla cuando pasa.'
 firstAppPanel.draw = (b, t, data) => {
-  if (!data?.hitos) return pfLoading(b, data)
-  const e = data.hitos.find((x) => x.type === 'first_app')
+  if (!data?.milestones) return pfLoading(b, data)
+  const e = data.milestones.find((x) => x.type === 'first_app')
   if (!e) { head(b, 'PRIMERA COMPRA EN LA APP', C.hNeg, null, C.gray, t); const msg = 'TODAVIA NINGUNA'; text(b, msg, cx(b, msg, 2), 28, 2, C.bLav); return }
   appFirst(b, t, data, e)
 }
-export const isMoment = (p) => !!p?.moment
+export const isMilestone = (p) => !!p?.milestone
 
 // UNA MEZCLA, tal como corre. Muestra el fondo y, cuando pasa algo de sus momentos, CORTA unos segundos y vuelve, como la
 // pantalla de verdad. Lo que dispara un corte:
@@ -1704,10 +1764,10 @@ export const isMoment = (p) => !!p?.moment
 //     reproducir rápido, el pedido del momento tarda y en ese rato pasan minutos u horas), así que su hora ya pasó;
 //   - al saltar en la línea de tiempo (arrastrar o tocar una marca), caer hasta 3 minutos después de un hito.
 // El corte dura `seconds` segundos de verdad, a cualquier velocidad de la línea de tiempo. Al abrirla no corta.
-const MIX_JUMP = 15 * 60e3, MIX_NEAR = 3 * 60e3, MIX_FRESH = 2 * 3600e3
+const CUT_JUMP = 15 * 60e3, CUT_NEAR = 3 * 60e3, CUT_FRESH = 2 * 3600e3
 const evKey = (e) => `${e.type}|${e.at}|${e.lender || ''}|${e.merchant || ''}`
 // el momento de una clase de hito (la marca bajo el mouse), para mostrarlo encima de cualquier panel
-export function momentOf(type) { return PANELS.find((p) => isMoment(p) && !RETIRED_MOMENTS.has(p.id) && p.moment.type === type)?.moment || null }
+export function milestoneOf(type) { return PANELS.find((p) => isMilestone(p) && !RETIRED_MILESTONES.has(p.id) && p.milestone.type === type)?.milestone || null }
 
 // LA PRIORIDAD DE LOS MOMENTOS (Miguel, 2026-11-28: «si se pisan, que aparezca primero uno y luego el que quedó
 // pendiente, asignándoles tiempos»). Si caen varios a la vez, o llega uno mientras se muestra otro, hacen fila: sale el de
@@ -1715,27 +1775,27 @@ export function momentOf(type) { return PANELS.find((p) => isMoment(p) && !RETIR
 // mostrando; un salto en la línea de tiempo sí vacía la fila. La prioridad y los segundos se eligen por momento en el
 // sidebar de las mezclas; éstos son los de fábrica.
 export const PRIORITY_LABEL = { 1: 'Alta', 2: 'Media', 3: 'Baja' }
-export const MOMENT_SECONDS = [6, 8, 10, 12, 15, 20, 30]
+export const MILESTONE_SECONDS = [6, 8, 10, 12, 15, 20, 30]
 const DEFAULT_PRIORITY = {
   milestones: 1, 'daily-level': 1, 'day-record': 1, record: 1, 'month-sales-record': 1, 'client-milestones': 1, 'amount-milestones': 1, 'month-amount-record': 1,
   'merchant-milestones': 3, 'merchant-month-record': 3,
 }
-export const momentPriority = (def, id) => def?.priority?.[id] ?? DEFAULT_PRIORITY[id] ?? 2
-export const momentSeconds = (def, id) => def?.seconds?.[id] ?? MOMENT_DEFS[id]?.seconds ?? 12
+export const milestonePriority = (def, id) => def?.priority?.[id] ?? DEFAULT_PRIORITY[id] ?? 2
+export const milestoneSeconds = (def, id) => def?.seconds?.[id] ?? MILESTONE_DEFS[id]?.seconds ?? 12
 
 // LOS FONDOS QUE ROTAN, COMO CANALES DE TV (Miguel, 2026-11-28: «que las mezclas funcionen como los canales de
 // televisión: estaban dando una novela y pum, una propaganda, que son los momentos. Hay fondos que se quedan estáticos
 // porque en CreditOp pasan pocas operaciones: cuando el fondo lleva 5 o 10 segundos sin cambiar, cambiamos de canal a
 // otro más dinámico, los sapitos o los Qs que suben y bajan, encadenándolos de forma orgánica, que se pueda leer y no
 // canse»). El fondo principal de la mezcla es el canal 1. La regla:
-//   - en el principal: si no llegó nada nuevo (ni una solicitud ni una venta) en `rotateIdleSec` (10 s de fábrica) y ya
-//     lleva `rotateMinSec` (25 s), cambia al siguiente de la rotación;
-//   - en otro canal: a los `rotateMinSec`, si mientras tanto llegó algo, vuelve al principal (ahí está la acción); si
+//   - en el principal: si no llegó nada nuevo (ni una solicitud ni una venta) en `lineupIdleSec` (10 s de fábrica) y ya
+//     lleva `lineupMinSec` (25 s), cambia al siguiente de la rotación;
+//   - en otro canal: a los `lineupMinSec`, si mientras tanto llegó algo, vuelve al principal (ahí está la acción); si
 //     no, sigue al siguiente, y la vuelta termina otra vez en el principal.
 // El cambio es un zapping de 0,7 s: estática con el número y el nombre del canal, como un televisor. Un momento (un hito)
 // gana siempre, en cualquier canal; al terminar, el canal vuelve a contar su tiempo.
-export const ROTATE_IDLE = [5, 10, 20, 30, 60]
-export const ROTATE_MIN = [15, 25, 40, 60, 120]
+export const LINEUP_IDLE = [5, 10, 20, 30, 60]
+export const LINEUP_MIN = [15, 25, 40, 60, 120]
 const ZAP_MS = 700
 function channelZap(b, f, n, label) {
   const seed = Math.floor(f * 14)
@@ -1760,27 +1820,27 @@ function activitySig(data) {
   return `${evs.length}|${top}|${evs[0]?.at || ''}`
 }
 
-export function buildMix(def) {
-  const st = { last: null, seen: null, cut: null, cutStart: 0, segStart: 0, jump: null, sched: null, pinKey: null, pinStart: 0, queue: [], ch: 0, chStart: 0, sig: null, changed: 0, zap: -1e9 }
+export function buildChannel(def) {
+  const st = { last: null, seen: null, cut: null, cutStart: 0, segStart: 0, jump: null, bulletin: null, pinKey: null, pinStart: 0, queue: [], ch: 0, chStart: 0, sig: null, changed: 0, zap: -1e9 }
   const byId = (id) => PANELS.find((p) => p.id === id)
   // los PROGRAMADOS: un panel que corta el fondo cada tantos minutos, en horas fijas del reloj del tablero (así también
   // salen al reproducir la línea de tiempo). Un hito gana sobre un programado, y un programado no frena el play.
-  const sched = (def.scheduled || []).filter((s) => !s.off).map((s) => ({ ...s, p: byId(s.panel) })).filter((s) => s.p?.draw && !isMoment(s.p) && !s.p.mix)
-  const cuts = (def.moments || []).filter((id) => !RETIRED_MOMENTS.has(id)).map(byId).filter(isMoment)
-  const base = byId(def.base) || byId('today-sales')
+  const bulletins = (def.bulletins || []).filter((s) => !s.off).map((s) => ({ ...s, p: byId(s.panel) })).filter((s) => s.p?.draw && !isMilestone(s.p) && !s.p.channel)
+  const cuts = (def.milestones || []).filter((id) => !RETIRED_MILESTONES.has(id)).map(byId).filter(isMilestone)
+  const base = byId(def.program) || byId('today-sales')
   // los canales: el principal y los que rotan (sólo fondos con datos)
-  const chans = [base, ...(def.rotation || []).filter((id) => id !== base.id).map(byId).filter((p) => p?.draw && !p.external && !isMoment(p) && !p.mix)]
-  const idleMs = (def.rotateIdleSec || 10) * 1000, minMs = (def.rotateMinSec || 25) * 1000
+  const chans = [base, ...(def.lineup || []).filter((id) => id !== base.id).map(byId).filter((p) => p?.draw && !p.external && !isMilestone(p) && !p.channel)]
+  const idleMs = (def.lineupIdleSec || 10) * 1000, minMs = (def.lineupMinSec || 25) * 1000
   return {
-    id: def.id, label: def.label, tier: 0, mix: true, base: base.id, live: base.live,
-    desc: `Fondo: ${base.label}${chans.length > 1 ? ` (rota con ${chans.slice(1).map((c) => c.label).join(', ')} cuando no pasa nada)` : ''}. ${cuts.length ? `Momentos: ${cuts.map((c) => c.label).join(', ')}.` : 'Sin momentos todavía.'} En la línea de tiempo corta en el momento en que pasó (al reproducir, o al saltar a una marca).`,
+    id: def.id, label: def.label, tier: 0, channel: true, program: base.id, live: base.live,
+    desc: `Programa principal: ${base.label}${chans.length > 1 ? `. Parrilla: ${chans.slice(1).map((c) => c.label).join(', ')} (se turnan cuando no pasa nada)` : ''}. ${cuts.length ? `Hitos: ${cuts.map((c) => c.label).join(', ')}.` : 'Sin hitos todavía.'} En la línea de tiempo, cada hito corta en el momento en que pasó.`,
     chain: [base.id, ...cuts.map((c) => c.id)],
     // cuánto le falta al corte que se está mostrando (ms); la línea de tiempo detiene el play mientras tanto
     // (con los que esperan en la fila)
     cutRemaining: () => (st.cut ? Math.max(0, st.cut.secs * 1000 - (performance.now() - st.cutStart)) : 0) + st.queue.reduce((n, q) => n + q.secs * 1000, 0),
     draw(b, t, data) {
       const now = nowOf(data), real = performance.now()
-      const evs = [...(data?.firsts || []), ...(data?.events || []), ...(data?.hitos || [])].filter((e) => cuts.some((c) => c.moment.type === e.type))
+      const evs = [...(data?.firsts || []), ...(data?.events || []), ...(data?.milestones || [])].filter((e) => cuts.some((c) => c.milestone.type === e.type))
       // lo ya visto se toma de los PRIMEROS datos: si se tomara antes de que lleguen (data null), al llegar todo hito de las
       // últimas 2 h parecería nuevo y la mezcla cortaría sola al abrirla
       if (!data) return base.draw(b, t, data)
@@ -1789,18 +1849,18 @@ export function buildMix(def) {
       // el momento se muestra mientras el puntero siga ahí, sin los 12 s del corte ni la lógica de saltos, y aunque esa
       // clase de momento no esté en esta mezcla. Al salir, vuelve el fondo.
       const pin = data.pin
-      const pinMoment = pin && (cuts.find((c) => c.moment.type === pin.type)?.moment || momentOf(pin.type))
-      if (pinMoment) {
+      const pinMilestone = pin && (cuts.find((c) => c.milestone.type === pin.type)?.milestone || milestoneOf(pin.type))
+      if (pinMilestone) {
         if (st.pinKey !== evKey(pin)) { st.pinKey = evKey(pin); st.pinStart = real }
         for (const e of evs) st.seen.add(evKey(e))
-        st.last = now; st.jump = null; st.cut = null; st.sched = null
-        return pinMoment.cut(b, (real - st.pinStart) / 1000, data, pin)
+        st.last = now; st.jump = null; st.cut = null; st.bulletin = null
+        return pinMilestone.cut(b, (real - st.pinStart) / 1000, data, pin)
       }
       if (st.pinKey) { st.pinKey = null; st.segStart = real }
       const hits = []
       let jumpedNow = false
       if (st.last !== null) {
-        const jumped = Math.abs(now - st.last) > MIX_JUMP || now < st.last - 1000
+        const jumped = Math.abs(now - st.last) > CUT_JUMP || now < st.last - 1000
         // EL SALTO QUEDA ARMADO mientras la aguja siga quieta ahí (Miguel, 2026-11-27: «de derecha a izquierda se queda
         // pegado en el fondo»). Al ir hacia atrás, el estado en pantalla es el de un momento posterior, que trae sólo las
         // 3 primeras ventas más recientes de cada clase: el hito al que se saltó llega recién con el estado nuevo, y para
@@ -1809,40 +1869,40 @@ export function buildMix(def) {
         else if (st.jump !== null && now !== st.jump) st.jump = null
         for (const e of evs) {
           const a = at(e), fresh = !st.seen.has(evKey(e))
-          if (st.jump !== null) { if (now - a >= 0 && now - a <= MIX_NEAR) hits.push(e) }   // saltó cerca de un hito
+          if (st.jump !== null) { if (now - a >= 0 && now - a <= CUT_NEAR) hits.push(e) }   // saltó cerca de un hito
           else if (a > st.last && a <= now) hits.push(e)                                     // el reloj pasó su hora
-          else if (fresh && a <= now && now - a <= MIX_FRESH) hits.push(e)                   // llegó uno nuevo y reciente
+          else if (fresh && a <= now && now - a <= CUT_FRESH) hits.push(e)                   // llegó uno nuevo y reciente
         }
         if (hits.length) st.jump = null                                                      // un salto, un corte (o una fila)
       }
       for (const e of evs) st.seen.add(evKey(e))
       // al arrastrar la barra lejos, lo que se mostraba y lo que esperaba se van (no se quedan los segundos que les faltan)
       if (jumpedNow) {
-        if (st.cut) { const d = now - at(st.cut.e); if (hits.length || d < 0 || d > MIX_NEAR) { st.cut = null; st.segStart = real } }
+        if (st.cut) { const d = now - at(st.cut.e); if (hits.length || d < 0 || d > CUT_NEAR) { st.cut = null; st.segStart = real } }
         st.queue = []
       }
       // a la fila, sin repetir lo que ya se muestra o ya espera
       for (const e of hits) {
-        const k = evKey(e), c = cuts.find((x) => x.moment.type === e.type)
+        const k = evKey(e), c = cuts.find((x) => x.milestone.type === e.type)
         if (!c || (st.cut && evKey(st.cut.e) === k) || st.queue.some((q) => evKey(q.e) === k)) continue
-        st.queue.push({ e, m: c.moment, prio: momentPriority(def, c.id), secs: momentSeconds(def, c.id) })
+        st.queue.push({ e, m: c.milestone, prio: milestonePriority(def, c.id), secs: milestoneSeconds(def, c.id) })
       }
       st.queue.sort((x, y) => x.prio - y.prio || at(x.e) - at(y.e))
       // un programado sale cuando el reloj, avanzando sin saltar, cruza su hora (:00, :10…); un salto lo suelta
       if (st.last !== null) {
-        if (jumpedNow) st.sched = null
-        else if (!st.sched && !st.cut && !st.queue.length) {
-          const due = sched.find((s) => Math.floor(now / (s.everyMin * 60e3)) > Math.floor(st.last / (s.everyMin * 60e3)))
-          if (due) st.sched = { s: due, start: real }
+        if (jumpedNow) st.bulletin = null
+        else if (!st.bulletin && !st.cut && !st.queue.length) {
+          const due = bulletins.find((s) => Math.floor(now / (s.everyMin * 60e3)) > Math.floor(st.last / (s.everyMin * 60e3)))
+          if (due) st.bulletin = { s: due, start: real }
         }
       }
       st.last = now
       // terminó el que se mostraba: sale el siguiente de la fila, o vuelve el fondo desde su entrada
       if (st.cut && real - st.cutStart >= st.cut.secs * 1000) { st.cut = null; if (!st.queue.length) { st.segStart = real; st.chStart = real } }
-      if (!st.cut && st.queue.length) { st.cut = st.queue.shift(); st.cutStart = real; st.sched = null }
+      if (!st.cut && st.queue.length) { st.cut = st.queue.shift(); st.cutStart = real; st.bulletin = null }
       if (st.cut) return st.cut.m.cut(b, (real - st.cutStart) / 1000, data, st.cut.e)
-      if (st.sched && real - st.sched.start < st.sched.s.seconds * 1000) return st.sched.s.p.draw(b, (real - st.sched.start) / 1000, data)
-      if (st.sched) { st.sched = null; st.segStart = real; st.chStart = real }
+      if (st.bulletin && real - st.bulletin.start < st.bulletin.s.seconds * 1000) return st.bulletin.s.p.draw(b, (real - st.bulletin.start) / 1000, data)
+      if (st.bulletin) { st.bulletin = null; st.segStart = real; st.chStart = real }
       // EL CANAL: el principal mientras haya novedades; si no, los que rotan
       const sig = activitySig(data)
       if (sig !== st.sig) { if (st.sig !== null) st.changed = real; st.sig = sig }

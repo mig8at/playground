@@ -194,35 +194,35 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .tl-kind span { color: var(--fg-3) }
 .tl-kind.off { opacity: .4; text-decoration: line-through }
 /* los programados: una franja de rayitas, una en cada hora en que sale; pareja cuando no entran separadas */
-.tl-sched { position: absolute; right: 0; height: 5px; color: color-mix(in oklab, var(--primary) 70%, transparent); pointer-events: none }
-.tl-sched.dense { background: repeating-linear-gradient(90deg, color-mix(in oklab, var(--foreground) 30%, transparent) 0 1px, transparent 1px 2px) }
+.tl-bulletin { position: absolute; right: 0; height: 5px; color: color-mix(in oklab, var(--primary) 70%, transparent); pointer-events: none }
+.tl-bulletin.dense { background: repeating-linear-gradient(90deg, color-mix(in oklab, var(--foreground) 30%, transparent) 0 1px, transparent 1px 2px) }
 .tl-kind i.sched { border-radius: 0; width: 12px; height: 5px; background: repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px 3px) }
 
 
 /* FONDOS Y MOMENTOS: las secciones del sidebar izquierdo, y el editor de la mezcla abierta en el derecho */
 .tier-section { margin: var(--space-3) var(--space-2) var(--space-1); color: var(--foreground); font-size: var(--text-xs, 11px); font-weight: 700; letter-spacing: .08em; text-transform: uppercase }
 .tier:first-child .tier-section { margin-top: var(--space-1) }
-.mix-new { margin: var(--space-1) var(--space-2) var(--space-2) }
-.mix-edit { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); margin: var(--space-1) var(--space-2) var(--space-3) 22px }
-.mix-field { display: grid; gap: 4px; color: var(--fg-2); font-size: var(--text-xs, 11px) }
-.mix-moments { display: grid; gap: 2px; margin: 0; padding: 0; border: 0 }
-.mix-moments legend { margin-bottom: 4px; padding: 0; color: var(--fg-2); font-size: var(--text-xs, 11px) }
-.mix-moment { display: flex; align-items: center; gap: 6px; color: var(--foreground); font-size: var(--text-small, 13px); cursor: pointer }
-.mix-moment span:nth-child(2) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-.mix-moment:not(.sched-row) > span:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-.mix-moment:not(.sched-row) > .mix-secs { flex: none }
-.mix-secs { color: var(--fg-3); font-size: var(--text-xs, 11px) }
-.mix-moment > .mix-opt { flex: none; width: 5.2em; min-width: 0; padding-inline: 4px 0; font-size: var(--text-xs, 11px) }
-.mix-moments + .mix-moments { margin-top: var(--space-2) }
-.mix-moments legend { text-transform: uppercase; letter-spacing: .06em; font-weight: 600 }
-.mix-moment-card { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 4px; padding-bottom: var(--space-2) }
-.mix-moment-card.off .mix-preview { opacity: .4; filter: grayscale(1) }
-.mix-preview { cursor: default; max-width: 100% }
-.sched-row { cursor: default; flex-wrap: wrap }
-.sched-row > span:first-child { flex: 1 0 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-.sched-row .mix-secs { flex: 1 }
-.sched-row .input { width: auto; flex: none }
-.mix-remove { justify-self: start }
+.channel-new { margin: var(--space-1) var(--space-2) var(--space-2) }
+.channel-edit { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); margin: var(--space-1) var(--space-2) var(--space-3) 22px }
+.channel-field { display: grid; gap: 4px; color: var(--fg-2); font-size: var(--text-xs, 11px) }
+.channel-milestones { display: grid; gap: 2px; margin: 0; padding: 0; border: 0 }
+.channel-milestones legend { margin-bottom: 4px; padding: 0; color: var(--fg-2); font-size: var(--text-xs, 11px) }
+.channel-row { display: flex; align-items: center; gap: 6px; color: var(--foreground); font-size: var(--text-small, 13px); cursor: pointer }
+.channel-row span:nth-child(2) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.channel-row:not(.bulletin-row) > span:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.channel-row:not(.bulletin-row) > .channel-secs { flex: none }
+.channel-secs { color: var(--fg-3); font-size: var(--text-xs, 11px) }
+.channel-row > .channel-opt { flex: none; width: 5.2em; min-width: 0; padding-inline: 4px 0; font-size: var(--text-xs, 11px) }
+.channel-milestones + .channel-milestones { margin-top: var(--space-2) }
+.channel-milestones legend { text-transform: uppercase; letter-spacing: .06em; font-weight: 600 }
+.channel-milestone-card { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 4px; padding-bottom: var(--space-2) }
+.channel-milestone-card.off .channel-preview { opacity: .4; filter: grayscale(1) }
+.channel-preview { cursor: default; max-width: 100% }
+.bulletin-row { cursor: default; flex-wrap: wrap }
+.bulletin-row > span:first-child { flex: 1 0 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.bulletin-row .channel-secs { flex: 1 }
+.bulletin-row .input { width: auto; flex: none }
+.channel-remove { justify-self: start }
 
 /* LA AGUJA (Miguel, 2026-11-27: «una línea para saber en qué parte está, como los radios viejos»): atraviesa el fondo
    de actividad y las marcas en el momento que se muestra; roja en vivo, del color de la marca en el pasado. */
@@ -240,7 +240,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .chain-row { padding-left: 22px; justify-content: flex-start; gap: 8px }
 .chain-row span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .chain-mark { flex: none; width: 50px; color: var(--fg-3); font-size: var(--text-xs, 11px) }
-.mix-moment:not(.sched-row) > span:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-.mix-moment.rot-row { flex-wrap: nowrap }
-.mix-moment.rot-row > span:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-.mix-moment.rot-row > select { flex: none; width: auto; min-width: 0 }
+.channel-row:not(.bulletin-row) > span:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.channel-row.lineup-row { flex-wrap: nowrap }
+.channel-row.lineup-row > span:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.channel-row.lineup-row > select { flex: none; width: auto; min-width: 0 }

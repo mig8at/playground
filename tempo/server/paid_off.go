@@ -41,9 +41,9 @@ func loadPaidMilestones(a *app) ([]PaidMilestone, error) {
 	return out, nil
 }
 
-var monthsES = []string{"enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"}
+var spanishMonths = []string{"enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"}
 
 // paidText: «100 créditos pagados en noviembre».
 func paidText(m PaidMilestone) string {
-	return fmt.Sprintf("%s créditos pagados en %s", thousands(m.N), monthsES[m.Month.Month()-1])
+	return fmt.Sprintf("%s créditos pagados en %s", thousands(m.N), spanishMonths[m.Month.Month()-1])
 }

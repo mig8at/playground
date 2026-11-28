@@ -241,6 +241,7 @@ func Apps(root string) []Board {
 		app("sabueso", []string{"sabueso/server"}, vue("sabueso"), []string{"sabueso/server/", "sabueso/src/"}),
 		app("point", []string{"point"}, nil, []string{"point/"}),
 		app("goldfish", []string{"goldfish/server", "goldfish/review"}, vue("goldfish"), []string{"goldfish/server/", "goldfish/review/", "goldfish/src/", "goldfish/bin/"}),
+		app("tempo", []string{"tempo/server"}, append(vue("tempo"), "tempo/src/led/*.js", "tempo/src/paper/*.js"), []string{"tempo/server/", "tempo/src/", "tempo/bin/"}),
 		app("office", nil, []string{"office/*.js", "office/cli/*.mjs", "office/generation/*.mjs", "office/package/*.mjs", "office/package/*.html", "office/*.html"}, []string{"office/"}),
 	}
 }

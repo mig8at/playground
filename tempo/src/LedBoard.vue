@@ -4,7 +4,7 @@
  * Cada vez que cambia el panel, la escena empieza de nuevo (las cifras cuentan desde cero). */
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { makeBuf } from './led/engine.js'
-import { drawPending, momentOf } from './led/panels.js'
+import { drawPending, milestoneOf } from './led/panels.js'
 
 // `still`: la vista previa chica (el sidebar derecho) se dibuja quieta en ese segundo y se anima sólo con el mouse encima:
 // ocho tableros animados a la vez gastan la máquina. `caption` saca el rótulo de las medidas.
@@ -43,11 +43,11 @@ function frame(now) {
   const buf = makeBuf(W, H), t = (now - start) / 1000
   // EL MOMENTO GANA AL FONDO (Miguel, 2026-11-28: «los momentos tienen más prioridad que el fondo»): con el mouse sobre una
   // marca de la línea de tiempo, se muestra ese momento en cualquier panel, no sólo en las mezclas (que lo hacen solas)
-  const pin = props.panel.draw && !props.panel.mix ? props.data?.pin : null
-  const pinMoment = pin && momentOf(pin.type)
-  if (pinMoment) {
+  const pin = props.panel.draw && !props.panel.channel ? props.data?.pin : null
+  const pinMilestone = pin && milestoneOf(pin.type)
+  if (pinMilestone) {
     if (pinKey !== pin) { pinKey = pin; pinStart = now }
-    pinMoment.cut(buf, (now - pinStart) / 1000, props.data, pin)
+    pinMilestone.cut(buf, (now - pinStart) / 1000, props.data, pin)
     paint(buf)
     return
   }

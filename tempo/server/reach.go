@@ -200,7 +200,7 @@ func loadAmountMonthRecords(a *app) ([]Reach, error) {
 
 // reachLabel: el rótulo de la marca en la línea de tiempo.
 func reachLabel(r Reach) string {
-	mon := func(t time.Time) string { return fmt.Sprintf("%s %d", monthsES[t.Month()-1], t.Year()) }
+	mon := func(t time.Time) string { return fmt.Sprintf("%s %d", spanishMonths[t.Month()-1], t.Year()) }
 	switch r.Type {
 	case "client_milestone":
 		return fmt.Sprintf("Llegamos a %s clientes", thousands(r.N))
@@ -223,7 +223,7 @@ func reachLabel(r Reach) string {
 // reachEvent: el hito como evento para las mezclas. Text es el pie de la tarjeta.
 func reachEvent(r Reach) Event {
 	e := Event{Type: r.Type, At: r.At, Count: r.N, Replay: true}
-	mon := fmt.Sprintf("%s %d", monthsES[r.Month.Month()-1], r.Month.Year())
+	mon := fmt.Sprintf("%s %d", spanishMonths[r.Month.Month()-1], r.Month.Year())
 	switch r.Type {
 	case "amount_month_record":
 		// lo que vendió ese mes (o lo que lleva, si es el de hoy), con el récord que superó

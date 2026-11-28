@@ -203,15 +203,15 @@ func computePortfolio(a *app, now time.Time, live bool) (Portfolio, int, error) 
 	}
 	byDay := map[string]PortfolioDay{}
 	nights := map[string]Night{}
-	if err := read(fmt.Sprintf(`SELECT DATE_FORMAT(h.created_at, '%%Y-%%m-%%d') AS d, COUNT(*) AS n, SUM(h.creditop_x_requests_status_id = 2) AS mora,
-		SUM(h.total_payment_amount) AS bal, SUM(CASE WHEN h.creditop_x_requests_status_id = 2 THEN h.total_payment_amount ELSE 0 END) AS mbal,
+	if err := read(fmt.Sprintf(`SELECT DATE_FORMAT(h.created_at, '%%Y-%%m-%%d') AS d, COUNT(*) AS n, SUM(h.creditop_x_requests_status_id = 2) AS arrears,
+		SUM(h.total_payment_amount) AS bal, SUM(CASE WHEN h.creditop_x_requests_status_id = 2 THEN h.total_payment_amount ELSE 0 END) AS arrears_balance,
 		SUM(h.creditop_x_requests_status_id = 2 AND h.days_past_due > 30) AS m30,
 		SUM(CASE WHEN h.creditop_x_requests_status_id = 2 AND h.days_past_due > 30 THEN h.total_payment_amount ELSE 0 END) AS m30bal,
 		MIN(h.created_at) AS first, MAX(h.created_at) AS last
 		FROM creditop_x_requests_history h %s WHERE h.movement_type IS NULL AND (%s) GROUP BY d`, notTestRequest, where),
 		func(r map[string]any) {
 			d, _ := r["d"].(string)
-			byDay[d] = PortfolioDay{Day: d, Credits: num(r["n"]), Arrears: num(r["mora"]), Balance: toFloat(r["bal"]), ArrearsBal: toFloat(r["mbal"]),
+			byDay[d] = PortfolioDay{Day: d, Credits: num(r["n"]), Arrears: num(r["arrears"]), Balance: toFloat(r["bal"]), ArrearsBal: toFloat(r["arrears_balance"]),
 				Over30: num(r["m30"]), Over30Bal: toFloat(r["m30bal"])}
 			f, _ := parseTime(r["first"], a.zone)
 			l, _ := parseTime(r["last"], a.zone)
@@ -289,13 +289,13 @@ func computePortfolio(a *app, now time.Time, live bool) (Portfolio, int, error) 
 
 	// 5. el recaudo del mes contra el pasado al mismo momento
 	if err := read(fmt.Sprintf(`SELECT (r.created_at >= '%[1]s') AS cur, COUNT(*) AS n, SUM(r.paid_amount) AS m,
-		SUM(CASE WHEN EXISTS (SELECT 1 FROM creditop_x_payments p WHERE p.payment_register_id = r.id AND p.paid_late_payment_interest > 0) THEN r.paid_amount ELSE 0 END) AS mora
+		SUM(CASE WHEN EXISTS (SELECT 1 FROM creditop_x_payments p WHERE p.payment_register_id = r.id AND p.paid_late_payment_interest > 0) THEN r.paid_amount ELSE 0 END) AS arrears
 		FROM creditop_x_payment_register r WHERE r.status_id = 1 AND r.payment_type_id IN (1, 2, 3, 4, 9)
 		AND ((r.created_at >= '%[1]s' AND r.created_at <= '%[2]s') OR (r.created_at >= '%[3]s' AND r.created_at <= '%[4]s')) GROUP BY cur`,
 		sqlTime(first), sqlTime(now), sqlTime(prevFirst), sqlTime(prevCut)),
 		func(r map[string]any) {
 			if num(r["cur"]) == 1 {
-				out.Collect.Month, out.Collect.Arrears, out.Collect.Count = toFloat(r["m"]), toFloat(r["mora"]), num(r["n"])
+				out.Collect.Month, out.Collect.Arrears, out.Collect.Count = toFloat(r["m"]), toFloat(r["arrears"]), num(r["n"])
 			} else {
 				out.Collect.PrevMonth = toFloat(r["m"])
 			}

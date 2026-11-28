@@ -18,7 +18,7 @@ jira_title: ""
 - [ ] Ver avisar la regla «Primera venta de Finandina» (Banco Finandina, id 149, sin ventas en prod al 2026-11-26).
       Termina con el aviso en la campana de Cockpit.
 - [x] ~~Hacer que el fondo de una mezcla cambie solo, como cambiar de canal, cuando lleva un rato sin novedades~~.
-      Hecho el 2026-11-28: «Canales» en el sidebar derecho, con zapping; probado en Chromium.
+      Hecho el 2026-11-28: la «Parrilla» del sidebar derecho, con zapping; probado en Chromium.
 - [ ] Ver la rotación de canales un rato en Cockpit con datos reales y ajustar los tiempos (10 s quieto, 25 s mínimo)
       si cansa o si cambia de más. Termina con Miguel conforme.
 - [ ] Decidir qué de Tempo pasa al servicio de la TV con Dani: las fuentes, la ventana en memoria y las reglas.
@@ -47,10 +47,14 @@ legacy. Tempo prueba la idea en local:
 - **La memoria guarda la ventana desde las 00:00 de ayer** (~2.500 solicitudes) y produce los eventos.
 - **Las métricas y las reglas leen sólo la memoria.**
 - **La primera carga sale marcada como «replay»**: se muestra, pero no avisa.
-- **La pantalla es una mezcla, como un canal de TV**: un FONDO que se ve siempre (la «novela») y MOMENTOS que lo
-  cortan unos segundos cuando pasa un hito (la «propaganda»). Cuando el fondo lleva un rato sin novedades, cambia de
-  canal a otro fondo más dinámico (los sapitos, Suben y bajan, el intradía…) y vuelve al principal cuando llega algo. Los momentos hacen fila por prioridad (alta, media,
-  baja), cada uno con sus segundos; se eligen en el sidebar derecho y se guardan en la mezcla (`/api/mixes`).
+- **La pantalla es un canal de TV**: un PROGRAMA que se ve siempre (la «novela») y HITOS que lo
+  cortan unos segundos cuando pasa algo grande (la «propaganda»). Cuando el programa lleva un rato sin novedades, la
+  parrilla pasa a otro más dinámico (El estanque, Suben y bajan, La curva del día, Historias…) y vuelve al principal
+  cuando llega algo. Los hitos hacen fila por prioridad (alta, media, baja), cada uno con sus segundos; se eligen en el sidebar derecho y se guardan en el canal (`/api/channels`).
+- **Todo con nombres de tele** (en el código, en inglés): **canal** (`channel`) = programa principal + **parrilla**
+  (`lineup`) + **boletines** (`bulletin`) + **hitos** (`milestone`); los programas van por género (En vivo, Mercado,
+  Cartera, Alertas, Rankings, Historias) y los hitos por familia (Topes, Récords, Niveles). **Historias** (`stories`)
+  cuenta lo que ya pasó: así va el año, hace un año y así empezó. La tabla completa, en `tempo/CLAUDE.md`.
 - **Un momento es un HITO o no sale**: algo que pasa una vez en la historia y dice que CreditOp creció. Quedan los topes
   del total de ventas, el nivel nuevo de ventas al día (el promedio de 7 días pasa 100, 150, 200, 300, 500…), los
   récords de día y de mes (ventas, solicitudes y plata), los clientes (cada 25.000), la plata colocada (cada

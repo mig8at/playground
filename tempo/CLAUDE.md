@@ -49,7 +49,7 @@ como texto armado en Go, en Bogotá.
 
 El tablero de la versión 3 del artifact de la tarea #141: **12 paneles P4 (6 × 2), 384 × 64 LEDs, 1,54 m × 26 cm**, con sus
 costuras. El sidebar agrupa los paneles **por el tramo de tiempo del que hablan** (Miguel, 2026-11-27): En vivo · Por
-días · Por semanas · Por meses · Por trimestre · Por año. Los tramos y su orden son `SPANS`, en `src/led/panels.js`; un
+días · Por semanas · Por meses · Por trimestre · Por año. Los tramos y su orden son `GENRES`, en `src/led/panels.js`; un
 panel nuevo se suma a la lista de su tramo (si no está en ninguna, aparece en «Sin tramo»).
 
 **Al final, «Pendientes»** (Miguel, ese día: «lo que no podamos obtener de la base de datos»):
@@ -177,6 +177,53 @@ La fuente del clima tampoco corre (`loadWeather` queda en el código para retoma
       - En vivo: `allieds.production_date` la tiene 1 de 407 comercios.
       - Bienvenida, cumpleaños y aniversario: RR. HH., y son datos personales.
 
+## Canales, programas, parrilla, boletines, hitos e historias (el vocabulario de la tele)
+
+Decisión de Miguel (2026-11-28): «me gusta el concepto de canales de televisión; usá los conceptos en inglés y
+clasificalos». La pantalla funciona como un canal de tele: un programa corre y, cuando pasa algo grande, entra la
+«propaganda». Lo que estaba en español en el código pasó a inglés (sin alias: el código es de esta herramienta sola):
+
+| en la pantalla | en el código | qué es | antes se llamaba |
+|---|---|---|---|
+| **Canal** | `channel` (`buildChannel`, `/api/channels`, `server/channels.go`) | lo que sale en la pantalla: un programa principal con su parrilla, sus boletines y sus hitos | mezcla (`mix`) |
+| **Programa** | `program` (un panel que no es hito; `GENRES`) | lo que se ve mientras no pasa nada | fondo |
+| **Parrilla** | `lineup` (`lineupIdleSec`, `lineupMinSec`) | los programas que se turnan con el principal cuando está quieto | canales, fondos que rotan (`rotation`) |
+| **Boletín** | `bulletin` | un programa que sale a hora fija, cada tantos minutos | programado (`scheduled`) |
+| **Hito** | `milestone` (`MILESTONE_DEFS`, `isMilestone`, `data.milestones`) | lo que corta cualquier programa cuando pasa algo grande | momento (`moment`), `hitos` |
+| **Historia** | `stories` (`server/stories.go`) | lo que ya pasó, contado con su fecha | (nuevo) |
+
+- **Los programas van por GÉNERO** (`GENRES` en `src/led/panels.js`), no por tramo de tiempo: **En vivo** (los que se
+  abren como canal: El marcador, El estanque, La cinta, Cortina) · **Mercado** (La curva del día, Índice CreditOp, La
+  pizarra, Suben y bajan, El cierre del día, La venta del día, Ticket promedio, El mapa del día, En la cancha, El mes
+  día por día) · **Cartera** · **Alertas** (Comercios que frenan, Comercios y entidades dormidos…) · **Rankings**
+  (Ranking de entidades y de comercios, La carrera del año, Crecimiento mes a mes, Trayectoria, El trimestre) ·
+  **Historias**. Un programa nuevo se suma a la lista de su género.
+- **Los hitos van por FAMILIA** (`MILESTONE_GROUPS`), con la regla para nombrar uno nuevo: un **Tope** es una cifra
+  redonda de toda la historia (de ventas, clientes, plata colocada, comercios, ciudades, la app, un comercio, una
+  entidad); un **Récord** supera al mejor de antes (del día, del mes en ventas, en plata y en solicitudes, de un
+  comercio); un **Nivel** es el ritmo que sube de escalón (ventas al día, comercios activos, entidades activas). Las
+  marcas de la línea de tiempo llevan el mismo nombre que su hito.
+- **El canal guardado** pasó de `tempo/.data/mixes.json` a `channels.json`: al arrancar sin `channels.json`, el servidor
+  convierte el viejo una vez (`base`→`program`, `moments`→`milestones`, `scheduled`→`bulletins`, `rotation`→`lineup`).
+  El `mixes.json` queda ahí, sin uso.
+- **Historias** (`stories`, en la parrilla de fábrica): el servidor arma desde las marcas de la línea de tiempo tres
+  listas para el momento que se muestra (`State.stories`, `server/stories.go`), sin consultas nuevas:
+  - **Así va el año** (`year`): los hitos del año, en orden. El 2026-11-28: 30, de «Sistecrédito llegó a 15.000 ventas»
+    (14-ene) a «Llegamos a 125.000 ventas» (16-nov).
+  - **Hace un año** (`ago`): lo de ±7 días alrededor de ese día un año antes (o el más cercano en ±30). Ese día: 7,
+    del mes récord de noviembre de 2025 a «Mes récord en plata: $13.296 M».
+  - **Así empezó** (`origin`): «Arranca CreditOp» (agosto de 2023) y el primer tope o nivel de cada clase. Los récords
+    de los primeros meses («2 ventas en un día») no cuentan.
+  Van los hitos de la compañía; de un comercio o una entidad, sólo llegar a 10.000 ventas o más. El panel cuenta una
+  cada 8 s (rótulo «ASÍ VA 2026 · ENERO», la frase en grande y la fecha con «3/46»); la que toca sale del reloj de
+  verdad, así que cada vez que la parrilla vuelve a Historias sigue con la siguiente.
+- `make tablero-naming` vigila Tempo desde el 2026-11-28 (lo que quedaba en español —`hito`, `mora`, `mes`, `sapito`,
+  `hoy`, `fondo`, `proy`— se renombró; las palabras inglesas que el diccionario no trae están en
+  `tablero/tools/naming-allow.txt`).
+
+Lo de abajo es la historia de cómo se armó, con los nombres de ese momento (mezcla = canal, fondo = programa, momento =
+hito, programado = boletín).
+
 ## Fondos, momentos y mezclas (2026-11-27)
 
 Pedido de Miguel: «debe haber dos cosas: fondos de pantalla que no cambian, como las solicitudes en vivo o el reloj, y
@@ -185,7 +232,7 @@ los momentáneos, como los topes cuando se cumple una meta; así podemos cambiar
 - **Fondo:** un panel que la pantalla puede mostrar siempre. Son los del sidebar izquierdo bajo **Fondos**, por tramo de
   tiempo.
 - **Momento:** un panel que aparece un rato cuando pasa algo y se va. Lleva `moment` en `src/led/panels.js`
-  (`MOMENT_DEFS`: qué evento lo dispara, cuántos segundos dura y cómo se dibuja ese evento); suelto, muestra el último.
+  (`MILESTONE_DEFS`: qué evento lo dispara, cuántos segundos dura y cómo se dibuja ese evento); suelto, muestra el último.
   Están bajo **Momentos**:
   - primera venta de un comercio y de una entidad (12 s);
   - primera venta por e-commerce (12 s);
@@ -202,7 +249,7 @@ los momentáneos, como los topes cuando se cumple una meta; así podemos cambiar
   - **De fondo a momento** (Miguel, 2026-11-27: «ve mirando qué encaja mejor como momentos para sacarlos de fondos;
     solicitudes o ventas sí son fondos, es lo que más cambia en el día»). La vara: un momento es algo que PASA en un
     instante y se festeja; un fondo es algo que ESTÁ y cambia de a poco. De los 34 fondos, dos hablaban de un instante y
-    pasaron a momento (`server/reqmilestones.go`), con su diseño de antes:
+    pasaron a momento (`server/request_milestones.go`), con su diseño de antes:
     - **Topes de solicitudes del mes** (antes «Buen trabajo», 12 s): de 1.000 en 1.000 hasta 10.000 y después de 5.000 en
       5.000, en la hora de la solicitud número N del mes. Una consulta los trae todos (~4 s). En vivo dice «VAMOLA!!!»;
       en el pasado, cuándo fue.
@@ -218,7 +265,7 @@ los momentáneos, como los topes cuando se cumple una meta; así podemos cambiar
       32.406), igual que en la base; hay 15 récords de mes y 386 topes de solicitudes desde el origen.
     - La primera pasada de la fuente después de reiniciar tarda ~2 min (busca cada récord una vez, en memoria);
       después, ~10 s.
-    - **Dos más que no eran paneles** (`server/citycollect.go`):
+    - **Dos más que no eran paneles** (`server/city_collect.go`):
       - **Primera venta en una ciudad** (12 s, tarjeta rosada; grupo «Ciudades»): la primera venta hecha en una sucursal
         de esa ciudad, con el comercio que la hizo (~2 s, todas las ciudades). Medido: 104 ciudades con ventas; llegan
         casi cada mes (Chiriguaná el 23-nov, Toro el 31-oct, Ovejas el 29-oct).
@@ -226,7 +273,7 @@ los momentáneos, como los topes cuando se cumple una meta; así podemos cambiar
         el panel «Recaudo del mes») llega a $500 M, $1.000 M, $1.500 M…, en el momento del pago que lo pasó (~1,4 s).
         Medido: el recaudo pasó los $1.000 M por primera vez en julio de 2026; octubre llegó a $1.500 M el 29 a las
         18:48; noviembre pasó los $1.000 M el 18 a las 10:00.
-    - **Los gemelos de las ventas** (`server/salesmonth.go`, grupo «Todas las ventas»):
+    - **Los gemelos de las ventas** (`server/sales_month.go`, grupo «Todas las ventas»):
       - **Topes de ventas del mes** (15 s, fiesta naranja): 500 y después cada 1.000 ventas en el mes, en la venta número
         N (~4 s). Medido: noviembre llegó a 4.000 el 23 a las 19:22.
       - **Topes de monto vendido del mes** (15 s, fiesta violeta): cada $5.000 M vendidos en el mes. Se venden unos
@@ -256,7 +303,7 @@ los momentáneos, como los topes cuando se cumple una meta; así podemos cambiar
       - Quedan para pensar, porque son alertas más que festejos: «Pagos sin aplicar», «Vouchers que no llegaron» y «La
         noche de cartera» cuando no corre.
   - **topes de créditos pagados del mes** (15 s, la fiesta en verde menta; desde el 2026-11-27, Miguel: «los créditos
-    pagados deberían ser momentos y verse como hitos: 100 créditos pagados este mes»; `server/paidoff.go`). Un crédito
+    pagados deberían ser momentos y verse como hitos: 100 créditos pagados este mes»; `server/paid_off.go`). Un crédito
     CreditopX que pasa a paz y salvo (estado 3) cuenta en el mes en que pasó, como en el panel «Crédito pagado». Los topes
     son 50, 100, 200, 300 y después cada 100, mes por mes, en el momento del crédito que lo alcanzó; una consulta los trae
     todos (~1,5 s). Medido: el primer mes con 100 fue diciembre de 2025 (107); octubre de 2026 llegó a 341 y noviembre
@@ -273,13 +320,13 @@ los momentáneos, como los topes cuando se cumple una meta; así podemos cambiar
 - **Sólo hitos** (Miguel, 2026-11-28: «que lo que se muestre sea realmente algo que celebrar, como que pasó de vender
   aprox 100 al día a 500 al día; valida y quita los que realmente no sean hitos»). Medido en prod ese día: la línea de
   tiempo marcaba ~18 cosas por semana (1.624 desde el origen) y casi todo era el día a día. Quedan 173, ~1,2 por semana
-  en los últimos 90 días. El criterio vive en `server/levels.go` (`isHito`) y vale para las marcas y para los hitos que
+  en los últimos 90 días. El criterio vive en `server/levels.go` (`isMilestone`) y vale para las marcas y para los hitos que
   cortan las mezclas:
   - **Quedan:** los topes del total de ventas (cada 25.000), el **nivel nuevo de ventas al día** (abajo), los récords
     de un día y de un mes (ventas y solicitudes), los topes de la app, los topes de un comercio o una entidad **desde
     1.000 ventas** y el mes récord de un comercio que ya vendía **300 o más** en su mejor mes.
   - **Salen** (de la línea de tiempo, las mezclas y los sidebars; los paneles siguen en el código, en
-    `RETIRED_MOMENTS`): primera venta de un comercio, de una entidad, en una ciudad, en la app y por e-commerce; las
+    `RETIRED_MILESTONES`): primera venta de un comercio, de una entidad, en una ciudad, en la app y por e-commerce; las
     alianzas nuevas; y los topes de cada mes (solicitudes, ventas, monto, pagados, recaudo), que vuelven todos los meses
     y ya los cubre el récord del mes.
   - **El nivel nuevo de ventas al día** (`daily_level`, panel `daily-level`): el promedio de los últimos 7 días pasa por
@@ -309,14 +356,14 @@ los momentáneos, como los topes cuando se cumple una meta; así podemos cambiar
   CreditOp pasan pocas operaciones: cuando lleva 5 o 10 segundos sin cambiar, cambiamos de canal a otro más dinámico,
   encadenándolos de forma orgánica, que se pueda leer y no canse»). El fondo de la mezcla es el canal 1; los de la
   lista «Canales» del sidebar derecho son el 2, el 3… (de fábrica: Solicitudes en vivo —los sapitos—, Suben y bajan,
-  Gráfico intradía e Índice del día). La regla, en `buildMix`:
+  Gráfico intradía e Índice del día). La regla, en `buildChannel`:
   - en el principal: si no llegó nada nuevo (una solicitud o una venta) en «tras N s quieto» (10 de fábrica) y ya
     lleva el mínimo (25 s), pasa al siguiente canal;
   - en otro canal: al cumplir el mínimo, si mientras tanto llegó algo vuelve al principal; si no, sigue al siguiente,
     y la vuelta termina en el principal;
   - el cambio es un zapping de 0,7 s: estática con «2 · SOLICITUDES EN VIVO», como un televisor;
   - un momento gana en cualquier canal, y al terminar el canal vuelve a contar su mínimo.
-  Se guarda en la mezcla (`rotation`, `rotateIdleSec`, `rotateMinSec`). Probado sin navegador (quieto: principal →
+  Se guarda en la mezcla (`lineup`, `lineupIdleSec`, `lineupMinSec`). Probado sin navegador (quieto: principal →
   sapitos a los 25 s → Suben y bajan a los 50 s; llega una venta a los 60 s → vuelve al principal a los 75 s) y en
   Chromium con datos reales (zapping a los ~25 s y los sapitos después).
 - **La fila de los momentos, por prioridad** (Miguel, 2026-11-28: «si se pisan, que aparezca primero uno y luego el que
@@ -325,7 +372,7 @@ los momentáneos, como los topes cuando se cumple una meta; así podemos cambiar
   Baja) y, a igual prioridad, el que pasó antes; ninguno corta al que se está mostrando. Un salto en la línea de tiempo
   vacía la fila. El play espera también lo que queda en la fila (`cutRemaining`).
   - **Dónde se eligen:** en cada momento del sidebar derecho, la prioridad y los segundos (6 a 30). Se guardan en la
-    mezcla (`priority` y `seconds`, por id de momento, en `/api/mixes`) y valen para todos los fondos.
+    mezcla (`priority` y `seconds`, por id de momento, en `/api/channels`) y valen para todos los fondos.
   - **De fábrica** (`DEFAULT_PRIORITY` en `src/led/panels.js`): alta, los topes y récords grandes (total de ventas, día y
     mes récord, ventas del mes récord), la primera venta de una entidad y la nueva alianza; baja, los topes de un
     comercio, los de solicitudes del mes y la primera venta en una ciudad; el resto, media. Los segundos, los de cada
@@ -338,13 +385,13 @@ los momentáneos, como los topes cuando se cumple una meta; así podemos cambiar
   - **Cuándo sale:** en horas fijas del reloj del tablero (:00, :10…), así también salen al reproducir la línea de
     tiempo, pero sólo si el reloj avanza sin saltar.
   - **Contra los momentos:** un hito le gana a un programado, y un programado no frena el play.
-  - **Dónde se guardan:** como los momentos, una sola lista para todas las mezclas, en `scheduled` de la mezcla guardada
-    (`server/mixes.go`: panel, cada cuántos minutos de 1 a 1440, de 5 a 120 s). Una mezcla guardada antes arranca con
+  - **Dónde se guardan:** como los momentos, una sola lista para todas las mezclas, en `bulletins` del canal guardado
+    (`server/channels.go`: panel, cada cuántos minutos de 1 a 1440, de 5 a 120 s). Una mezcla guardada antes arranca con
     los de fábrica.
   - **Dónde se editan:** en el sidebar derecho, sección «Programados»: cada cuánto, sacar y «Programar otro panel…»,
     con vista previa.
   - **Prender y apagar** (Miguel, ese día): cada momento y cada programado lleva un switch en el sidebar derecho. Un
-    programado apagado queda en la lista sin salir (`off` en `mixes.json`).
+    programado apagado queda en la lista sin salir (`off` en `channels.json`).
   - **Sus líneas en la barra** (Miguel, ese día: «deberían aparecer las líneas de suben y bajan»): una franja de rayitas
     sobre la pista, una en cada hora en que sale, con su ítem en la leyenda (se oculta tocándolo). Con el mes a la vista,
     cada 10 min son menos de un píxel: si las rayitas quedan a menos de 3 px, la franja se ve pareja.
@@ -353,7 +400,7 @@ los momentáneos, como los topes cuando se cumple una meta; así podemos cambiar
     - al saltar a 15:31 no salió;
     - a las 15:40 con un hito a la vez, ganó el hito.
 - **El sidebar derecho, agrupado y con vista previa** (Miguel, 2026-11-27: «el preview de los momentos cuando llega a un
-  hito, y agrupalos por entidades, comercios, e-commerce…»). Los momentos van por de quién hablan (`MOMENT_GROUPS`):
+  hito, y agrupalos por entidades, comercios, e-commerce…»). Los momentos van por de quién hablan (`MILESTONE_GROUPS`, hoy por familia: topes, récords y niveles):
   Entidades, Comercios, E-commerce, App y Todas las ventas (los topes del total y el récord). Cada uno lleva un tablero
   chico con su corte (`momentPreview`): es la PLANTILLA de la tarjeta, siempre con datos de ejemplo («Comercio»,
   «Entidad», 1.000 ventas) y el estado en vivo aunque la barra esté atrás, no un hito que pasó (Miguel, ese día: «muestra las posibles tarjetas, no las que se
@@ -363,7 +410,7 @@ los momentáneos, como los topes cuando se cumple una meta; así podemos cambiar
 - *(Paso anterior)* **Cada fondo es una mezcla** (Miguel, 2026-11-27: «hay varios Todo: Ventas de hoy es el único fondo, pero podría ir
   el de las ranitas con los momentos también»). Los momentos son UNA lista, la misma para todos los fondos (la de la
   mezcla guardada, «Todo»). En el sidebar izquierdo, **Mezclas** lista arriba esos momentos («Encima de cada fondo») y
-  debajo cada fondo por tramo; al abrir uno (`#/panels/mix-<fondo>`, p. ej. `mix-funnel`, las ranitas) se ve con los
+  debajo cada fondo por tramo; al abrir uno (`#/panels/channel-<programa>`, p. ej. `channel-funnel`, el estanque; la ruta vieja `mix-<…>` sigue abriendo) se ve con los
   momentos encima. La ruta vieja `#/panels/all` abre `mix-today-sales`. En el sidebar derecho se suman o se sacan los
   momentos (casillas); ya no hay nombre, fondo, «Nueva mezcla» ni borrar. Comprobado: las ranitas cortaron con la fiesta
   del tope 125.000 al tocar su marca.
@@ -376,10 +423,10 @@ los momentáneos, como los topes cuando se cumple una meta; así podemos cambiar
 - **Mezcla:** un fondo más los momentos que lo cortan, como la pantalla de verdad. En el sidebar derecho («Mezclas y
   reglas»), la mezcla abierta se edita ahí mismo: nombre, fondo (una lista) y momentos (casillas, con cuánto dura cada
   uno); «Nueva mezcla» crea otra y se puede borrar.
-- **Dónde se guardan:** en el servidor, `tempo/.data/mixes.json` (`server/mixes.go`, `GET` y `PUT /api/mixes`), no en el
+- **Dónde se guardan:** en el servidor, `tempo/.data/channels.json` (`server/channels.go`, `GET` y `PUT /api/channels`; la primera vez convierte el `mixes.json` de antes), no en el
   navegador, porque la pantalla de verdad va a leer las mismas. La que viene de fábrica es **Todo**: fondo Ventas de hoy
   con ocho momentos (desde el 2026-11-27 también la primera compra en la app, los topes de la app y el récord de ventas en un día).
-- **Cómo corre una mezcla** (`buildMix`):
+- **Cómo corre una mezcla** (`buildChannel`):
   - corta cuando el reloj del tablero pasa la hora del hito (en vivo o reproduciendo la línea de tiempo);
   - también cuando llega un hito nuevo y reciente: los datos llegan un poco después que el reloj (en vivo, hasta un
     minuto; al reproducir rápido, el pedido de ese momento tarda), así que su hora ya pasó;
@@ -475,7 +522,7 @@ hasta el 2026-11-27 eran 7) hasta ahora. Con más de 10 días, la barra marca ca
   - **Rótulos**: un día cada ~185 px y una rayita por hora (la misma regla de escalas de antes, que con 7 días cae ahí).
   - **El fondo de actividad va por hora siempre.** El último mes sale de la memoria; para lo anterior la barra pide
     tramos de 7 días alineados a la época (`GET /api/activity?step=60&from=<ms>&to=<ms>`, `activityHourly` en
-    `server/daymem.go`): los dos que toca la ventana y el anterior, por si se sigue hacia atrás. Medido: ~2 s un tramo
+    `server/day_memory.go`): los dos que toca la ventana y el anterior, por si se sigue hacia atrás. Medido: ~2 s un tramo
     nuevo; un tramo que ya terminó queda guardado para siempre en el servidor (y en el navegador mientras la página está
     abierta). Mientras llega, se dibuja el de días.
   - **Ver sin tocar** (Miguel, 2026-11-27: «que sólo con pasar el mouse por encima vea cómo va cambiando, sin coger la
@@ -503,7 +550,7 @@ hasta el 2026-11-27 eran 7) hasta ahora. Con más de 10 días, la barra marca ca
       prioridad que el fondo»): en Cockpit estaba en el panel suelto «Ventas de hoy», que no es una mezcla, y ahí la marca
       no hacía nada. `LedBoard` dibuja el momento de la marca (`momentOf(tipo)`) encima del panel que sea; las mezclas lo
       siguen haciendo solas.
-    - **Cada marca trae su hito** (`/api/markers` → `event`, de `allHitos`, sin el tope de 12 por clase): sobre una marca,
+    - **Cada marca trae su hito** (`/api/markers` → `event`, de `allMilestones`, sin el tope de 12 por clase): sobre una marca,
       la mezcla corta al instante con ese hito aunque el estado de ese día no haya llegado.
   - *(Historia, sacado el 2026-11-28)* **El zoom con la rueda** (Miguel, 2026-11-27: «que la línea de tiempo sea un scroll: hacia atrás se va alejando hasta
     el origen; acercándola va por años, trimestres, meses, semanas»). La barra muestra una ventana dentro de
@@ -520,7 +567,7 @@ hasta el 2026-11-27 eran 7) hasta ahora. Con más de 10 días, la barra marca ca
       de horas si la ventana es de 45 días o menos y cae en el mes, y la altura va contra el máximo de lo que se ve. Las
       marcas se piden desde el origen; la leyenda cuenta las de la ventana.
   - Velocidad «1 día / s» para recorrerlo.
-  - **La memoria de un día viejo** (`server/daymem.go`): más atrás que la memoria, el servidor trae a pedido el día de
+  - **La memoria de un día viejo** (`server/day_memory.go`): más atrás que la memoria, el servidor trae a pedido el día de
     ese momento y el anterior (~2.500 solicitudes), quién ya vendía antes y el ritmo de sus 4 semanas anteriores (el
     índice). Así funcionan ventas de hoy, intradía, ticker, movers, índice y los sapitos. Se guardan las últimas 40. La
     primera vez de un día tarda ~6 s.

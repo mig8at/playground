@@ -153,7 +153,7 @@ const ICONS = {
 const BAG = { y: [215,150,55], w: [255,240,210], k: [140,90,45] }, BILL = { g: [40,170,90], w: [200,250,215] };
 const ICON_COLORS = { w: [235,235,230], g: [5,213,135], a: [255,176,59], y: [255,205,60], p: [135,122,255] };
 
-function attnHead(b, icon, label, right, t) {
+function attentionHead(b, icon, label, right, t) {
   const big = b.h >= 64, k = big ? 2 : 1, y = big ? 3 : 1, iy = big ? 0 : 1;
   art(b, ICONS[icon], 2, iy, k, { w: [190,190,205], r: C.red, y: C.yellow });
   if (icon === "unplug") for (let j = 0; j < 7; j++) rect(b, 2 + j * k, iy + (6 - j) * k, k, k, C.red);   // la raya de «sin uso»
@@ -225,4 +225,4 @@ function spark(b, x, y, w, h, vals, c, t, lo, hi) { // una línea de tendencia c
     rect(b, px0 - 1, py - 1, 3, 3, i === n - 1 ? c : mul(c, 0.55));
   });
 }
-export { ARROW, BAG, BILL, C, CAKE, F, ICONS, ICON_COLORS, MEDAL, OWL, art, attnHead, bar, brief, clamp, confetti, cx, ease, firstOf, fmt, hash, head, hsv, makeBuf, mix, mul, norm, owl, px, rect, rx, spark, sparkles, text, tw, typed, wave, wide }
+export { ARROW, BAG, BILL, C, CAKE, F, ICONS, ICON_COLORS, MEDAL, OWL, art, attentionHead, bar, brief, clamp, confetti, cx, ease, firstOf, fmt, hash, head, hsv, makeBuf, mix, mul, norm, owl, px, rect, rx, spark, sparkles, text, tw, typed, wave, wide }

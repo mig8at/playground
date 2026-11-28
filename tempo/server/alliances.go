@@ -75,10 +75,10 @@ func loadMerchantMonthRecords(a *app) ([]MerchantMonthRecord, error) {
 	out := make([]MerchantMonthRecord, 0, len(rows))
 	for _, r := range rows {
 		name, _ := r["name"].(string)
-		ms, _ := r["m"].(string)
-		pms, _ := r["prev_m"].(string)
-		m, err1 := time.ParseInLocation("2006-01", ms, a.zone)
-		pm, _ := time.ParseInLocation("2006-01", pms, a.zone)
+		monthText, _ := r["m"].(string)
+		prevMonth, _ := r["prev_m"].(string)
+		m, err1 := time.ParseInLocation("2006-01", monthText, a.zone)
+		pm, _ := time.ParseInLocation("2006-01", prevMonth, a.zone)
 		if t, ok := parseTime(r["disbursed_at"], a.zone); ok && name != "" && err1 == nil {
 			prev := int(toFloat(r["prev"]))
 			out = append(out, MerchantMonthRecord{Name: name, Month: m, N: prev + 1, Prev: prev, PrevMonth: pm, At: t})
@@ -93,7 +93,7 @@ func merchantRecordText(r MerchantMonthRecord) string {
 	if r.PrevMonth.IsZero() {
 		return fmt.Sprintf("supera las %s de su mejor mes", thousands(r.Prev))
 	}
-	return fmt.Sprintf("supera las %s de %s %d", thousands(r.Prev), monthsES[r.PrevMonth.Month()-1][:3], r.PrevMonth.Year())
+	return fmt.Sprintf("supera las %s de %s %d", thousands(r.Prev), spanishMonths[r.PrevMonth.Month()-1][:3], r.PrevMonth.Year())
 }
 
 // Alliance: la primera venta de una entidad en un comercio.

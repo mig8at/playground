@@ -32,14 +32,14 @@ import (
 const defaultAddr = "127.0.0.1:5257"
 
 type app struct {
-	root    string // la raíz de my-tools (para `bin/sentinel`)
-	zone    *time.Location
-	mem     *Memory
-	rules   *rules
-	goals   *goals
-	mixes   *mixes // las mezclas: un fondo y sus momentos (mixes.go)
-	sources []*Source
-	notify  bool // avisar por Cockpit (no con -once)
+	root     string // la raíz de my-tools (para `bin/sentinel`)
+	zone     *time.Location
+	mem      *Memory
+	rules    *rules
+	goals    *goals
+	channels *channels // los canales: un programa, su parrilla, sus boletines y sus hitos (channels.go)
+	sources  []*Source
+	notify   bool // avisar por Cockpit (no con -once)
 
 	srcMu sync.Mutex
 	src   connsql.Source
@@ -180,8 +180,10 @@ type State struct {
 	Live   bool      `json:"live"`   // es ahora, no un momento del pasado
 	From   time.Time `json:"from"`   // hasta dónde llega la memoria (un mes): más atrás, la memoria de ese día
 	Origin time.Time `json:"origin"` // el primer mes con solicitudes: hasta dónde se puede volver atrás
-	// Hitos: lo que corta la pantalla además de las primeras ventas: la primera por e-commerce y los topes (milestones.go)
-	Hitos []Event `json:"hitos"`
+	// Milestones: los hitos hasta ese momento, como eventos: lo que corta la pantalla (milestones.go, levels.go, reach.go)
+	Milestones []Event `json:"milestones"`
+	// Stories: lo que ya pasó, contado (stories.go): el año, hace un año y cómo empezó
+	Stories Stories `json:"stories"`
 	// Snapshots: cuántas fotos del pasado hay listas y cuántas faltan por precargar (timeline.go)
 	Snapshots *SnapshotsInfo `json:"snapshots,omitempty"`
 	// Snapshot: en un momento del pasado, si la foto de atención y cartera de esa hora ya está (timeline.go)
@@ -271,7 +273,7 @@ func (a *app) state(n int, at time.Time) State {
 		sv.Err = dayErr.Error()
 	}
 	si := a.snapshotsInfo()
-	return State{Hitos: hitosAt(a.mem.boardView(), at), Snapshot: sv, Snapshots: &si, Now: at.In(a.zone), Live: live, From: info.WindowStart.AddDate(0, 0, 1), Origin: origin, Goal: goal, Memory: info, Sources: views,
+	return State{Milestones: milestonesAt(a.mem.boardView(), at), Stories: a.storiesAt(at), Snapshot: sv, Snapshots: &si, Now: at.In(a.zone), Live: live, From: info.WindowStart.AddDate(0, 0, 1), Origin: origin, Goal: goal, Memory: info, Sources: views,
 		Metrics: metrics, Rules: a.rules.all(), Events: mem.eventsUpTo(n, "", upTo), Board: board,
 		Firsts: firstsAt(mem.eventsUpTo(20, "first_sale", upTo), board.FirstSales, at), Kinds: ruleKinds, MetricNames: metricNames}
 }
@@ -358,18 +360,18 @@ func (a *app) routes() *http.ServeMux {
 		g.Month = m
 		writeJSON(w, http.StatusOK, g)
 	})
-	mux.HandleFunc("GET /api/mixes", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, http.StatusOK, a.mixes.all()) })
-	mux.HandleFunc("PUT /api/mixes", func(w http.ResponseWriter, r *http.Request) {
-		var list []Mix
+	mux.HandleFunc("GET /api/channels", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, http.StatusOK, a.channels.all()) })
+	mux.HandleFunc("PUT /api/channels", func(w http.ResponseWriter, r *http.Request) {
+		var list []Channel
 		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64<<10)).Decode(&list); err != nil {
 			fail(w, http.StatusBadRequest, err)
 			return
 		}
-		if err := a.mixes.set(list); err != nil {
+		if err := a.channels.set(list); err != nil {
 			fail(w, http.StatusBadRequest, err)
 			return
 		}
-		writeJSON(w, http.StatusOK, a.mixes.all())
+		writeJSON(w, http.StatusOK, a.channels.all())
 	})
 	mux.HandleFunc("POST /api/goal", func(w http.ResponseWriter, r *http.Request) {
 		var body Goal
@@ -516,9 +518,9 @@ func main() {
 	exitOn(err)
 	gs, err := openGoals(filepath.Join(root, "tempo", ".data"))
 	exitOn(err)
-	ms, err := openMixes(filepath.Join(root, "tempo", ".data"))
+	channelStore, err := openChannels(filepath.Join(root, "tempo", ".data"))
 	exitOn(err)
-	a := &app{mixes: ms, root: root, zone: zone, mem: newMemory(zone, time.Now()), rules: rs, goals: gs, sources: sources(), notify: !*once, subs: map[chan Event]bool{}}
+	a := &app{channels: channelStore, root: root, zone: zone, mem: newMemory(zone, time.Now()), rules: rs, goals: gs, sources: sources(), notify: !*once, subs: map[chan Event]bool{}}
 
 	if *once {
 		a.refreshAll()

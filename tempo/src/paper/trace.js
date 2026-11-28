@@ -85,10 +85,10 @@ export async function traceDesign({ id, name, trace, colors = 12, width = 520, r
   cv.width = w; cv.height = h
   const g = cv.getContext('2d', { willReadFrequently: true })
   g.drawImage(img, 0, 0, w, h)
-  const imgd = g.getImageData(0, 0, w, h)
+  const imageData = g.getImageData(0, 0, w, h)
 
   // 1. los papeles: cada píxel a su color
-  const q = ImageTracer.colorquantization(imgd, ImageTracer.checkoptions({ numberofcolors: colors, colorsampling: 2, colorquantcycles: 4, mincolorratio: 0, blurradius: 0 }))
+  const q = ImageTracer.colorquantization(imageData, ImageTracer.checkoptions({ numberofcolors: colors, colorsampling: 2, colorquantcycles: 4, mincolorratio: 0, blurradius: 0 }))
   const idx = new Int16Array(w * h)
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) idx[y * w + x] = q.array[y + 1][x + 1]
 

@@ -28,14 +28,14 @@ func loadAppSales(a *app, now time.Time) (int, error) {
 	first := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, a.zone)
 	var out AppSales
 	rows, err := a.rows(fmt.Sprintf(`SELECT MIN(h.created_at) AS first, COUNT(DISTINCT h.user_request_id) AS n,
-		COUNT(DISTINCT CASE WHEN h.created_at >= '%s' THEN h.user_request_id END) AS mes
+		COUNT(DISTINCT CASE WHEN h.created_at >= '%s' THEN h.user_request_id END) AS this_month
 		FROM creditop_x_requests_history h %s WHERE h.is_app = 1 AND h.movement_type = 'CREACIÓN'`, sqlTime(first), notTestRequest))
 	if err != nil {
 		return 0, err
 	}
 	for _, r := range rows {
 		out.First, _ = parseTime(r["first"], a.zone)
-		out.Total, out.Month = int(toFloat(r["n"])), int(toFloat(r["mes"]))
+		out.Total, out.Month = int(toFloat(r["n"])), int(toFloat(r["this_month"]))
 	}
 	rows2, err := a.rows(fmt.Sprintf(`SELECT a.name, MIN(h.created_at) AS first FROM creditop_x_requests_history h %s
 		JOIN allieds a ON a.id = ur.allied_id WHERE h.is_app = 1 AND h.movement_type = 'CREACIÓN' GROUP BY a.id ORDER BY first DESC LIMIT 1`, notTestRequest))

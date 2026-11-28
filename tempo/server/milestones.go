@@ -92,23 +92,23 @@ func loadMilestones(a *app, now time.Time) (int, error) {
 	if err != nil {
 		return len(ms) + len(mms) + len(ams) + len(recs) + len(paid), err
 	}
-	mrecs, err := loadMonthRecords(a, "created_at")
+	requestRecords, err := loadMonthRecords(a, "created_at")
 	if err != nil {
 		return len(ms) + len(mms) + len(ams) + len(recs) + len(paid) + len(reqs), err
 	}
-	srecs, err := loadMonthRecords(a, "disbursed_at")
+	salesRecords, err := loadMonthRecords(a, "disbursed_at")
 	if err != nil {
-		return len(ms) + len(mms) + len(ams) + len(recs) + len(paid) + len(reqs) + len(mrecs), err
+		return len(ms) + len(mms) + len(ams) + len(recs) + len(paid) + len(reqs) + len(requestRecords), err
 	}
 	cities, err := loadCityFirsts(a)
 	if err != nil {
-		return len(ms) + len(mms) + len(ams) + len(recs) + len(paid) + len(reqs) + len(mrecs) + len(srecs), err
+		return len(ms) + len(mms) + len(ams) + len(recs) + len(paid) + len(reqs) + len(requestRecords) + len(salesRecords), err
 	}
 	collects, err := loadCollectMilestones(a)
 	if err != nil {
-		return len(ms) + len(mms) + len(ams) + len(recs) + len(paid) + len(reqs) + len(mrecs) + len(srecs) + len(cities), err
+		return len(ms) + len(mms) + len(ams) + len(recs) + len(paid) + len(reqs) + len(requestRecords) + len(salesRecords) + len(cities), err
 	}
-	n := len(ms) + len(mms) + len(ams) + len(recs) + len(paid) + len(reqs) + len(mrecs) + len(srecs) + len(cities) + len(collects)
+	n := len(ms) + len(mms) + len(ams) + len(recs) + len(paid) + len(reqs) + len(requestRecords) + len(salesRecords) + len(cities) + len(collects)
 	salesM, err := loadSalesMonthMilestones(a)
 	if err != nil {
 		return n, err
@@ -121,36 +121,36 @@ func loadMilestones(a *app, now time.Time) (int, error) {
 	if err != nil {
 		return n + len(salesM) + len(amountM), err
 	}
-	mmr, err := loadMerchantMonthRecords(a)
+	merchantRecords, err := loadMerchantMonthRecords(a)
 	if err != nil {
 		return n + len(salesM) + len(amountM) + len(lms), err
 	}
 	alls, err := loadAlliances(a)
 	if err != nil {
-		return n + len(salesM) + len(amountM) + len(lms) + len(mmr), err
+		return n + len(salesM) + len(amountM) + len(lms) + len(merchantRecords), err
 	}
 	levels, err := loadDailyLevels(a)
 	if err != nil {
-		return n + len(salesM) + len(amountM) + len(lms) + len(mmr) + len(alls), err
+		return n + len(salesM) + len(amountM) + len(lms) + len(merchantRecords) + len(alls), err
 	}
 	reaches, err := loadReaches(a)
 	if err != nil {
-		return n + len(salesM) + len(amountM) + len(lms) + len(mmr) + len(alls) + len(levels), err
+		return n + len(salesM) + len(amountM) + len(lms) + len(merchantRecords) + len(alls) + len(levels), err
 	}
 	a.mem.setBoard(func(b *Board) {
 		b.DailyLevels, b.Reaches = levels, reaches
-		b.LenderMilestones, b.MerchantMonthRecords, b.Alliances = lms, mmr, alls
+		b.LenderMilestones, b.MerchantMonthRecords, b.Alliances = lms, merchantRecords, alls
 		b.CityFirsts, b.CollectMilestones, b.SalesMonthMilestones, b.AmountMonthMilestones = cities, collects, salesM, amountM
 		b.Milestones, b.TotalSales, b.MerchantMilestones, b.AppMilestones, b.TotalApp = ms, total, mms, ams, appTotal
-		b.Records, b.PaidMilestones, b.RequestMilestones, b.MonthRecords, b.MonthSalesRecords = recs, paid, reqs, mrecs, srecs
+		b.Records, b.PaidMilestones, b.RequestMilestones, b.MonthRecords, b.MonthSalesRecords = recs, paid, reqs, requestRecords, salesRecords
 	})
-	return n + len(salesM) + len(amountM) + len(lms) + len(mmr) + len(alls) + len(levels) + len(reaches), nil
+	return n + len(salesM) + len(amountM) + len(lms) + len(merchantRecords) + len(alls) + len(levels) + len(reaches), nil
 }
 
-// hitosAt: los hitos que cortan la pantalla, hasta `at`: las primeras ventas por e-commerce de cada comercio y los
+// milestonesAt: los hitos que cortan la pantalla, hasta `at`: las primeras ventas por e-commerce de cada comercio y los
 // topes. Como eventos, para que la mezcla los trate igual que a las primeras ventas.
-func hitosAt(b Board, at time.Time) []Event {
-	out := allHitos(b, at)
+func milestonesAt(b Board, at time.Time) []Event {
+	out := allMilestones(b, at)
 	// los 12 más recientes de cada clase (con un tope para todos, una clase con muchos hitos nuevos tapaba a las otras:
 	// el último récord, de 2025, quedaba afuera)
 	sort.Slice(out, func(i, j int) bool { return out[i].At.After(out[j].At) })
@@ -164,9 +164,9 @@ func hitosAt(b Board, at time.Time) []Event {
 	return kept
 }
 
-// allHitos: todos los hitos hasta `at`, sin tope (las marcas de la línea de tiempo llevan el suyo, para cortar al pasar el
+// allMilestones: todos los hitos hasta `at`, sin tope (las marcas de la línea de tiempo llevan el suyo, para cortar al pasar el
 // mouse sin esperar el estado de ese momento).
-func allHitos(b Board, at time.Time) []Event {
+func allMilestones(b Board, at time.Time) []Event {
 	out := []Event{}
 	for _, m := range b.Markers {
 		if m.Kind == "first_ecommerce" && !m.At.After(at) {
@@ -200,7 +200,7 @@ func allHitos(b Board, at time.Time) []Event {
 	}
 	for _, m := range b.RequestMilestones {
 		if !m.At.After(at) {
-			out = append(out, Event{Type: "request_milestone", At: m.At, Count: m.N, Text: monthsES[m.Month.Month()-1], Replay: true})
+			out = append(out, Event{Type: "request_milestone", At: m.At, Count: m.N, Text: spanishMonths[m.Month.Month()-1], Replay: true})
 		}
 	}
 	for _, r := range b.MonthRecords {
@@ -215,17 +215,17 @@ func allHitos(b Board, at time.Time) []Event {
 	}
 	for _, m := range b.SalesMonthMilestones {
 		if !m.At.After(at) {
-			out = append(out, Event{Type: "sales_month_milestone", At: m.At, Count: m.N, Text: monthsES[m.Month.Month()-1], Replay: true})
+			out = append(out, Event{Type: "sales_month_milestone", At: m.At, Count: m.N, Text: spanishMonths[m.Month.Month()-1], Replay: true})
 		}
 	}
 	for _, m := range b.AmountMonthMilestones {
 		if !m.At.After(at) {
-			out = append(out, Event{Type: "amount_month_milestone", At: m.At, Count: m.N, Text: monthsES[m.Month.Month()-1], Replay: true})
+			out = append(out, Event{Type: "amount_month_milestone", At: m.At, Count: m.N, Text: spanishMonths[m.Month.Month()-1], Replay: true})
 		}
 	}
 	for _, m := range b.CollectMilestones {
 		if !m.At.After(at) {
-			out = append(out, Event{Type: "collect_milestone", At: m.At, Count: m.N, Text: monthsES[m.Month.Month()-1], Replay: true})
+			out = append(out, Event{Type: "collect_milestone", At: m.At, Count: m.N, Text: spanishMonths[m.Month.Month()-1], Replay: true})
 		}
 	}
 	for _, r := range b.MonthSalesRecords {
@@ -235,7 +235,7 @@ func allHitos(b Board, at time.Time) []Event {
 	}
 	for _, m := range b.PaidMilestones {
 		if !m.At.After(at) {
-			out = append(out, Event{Type: "paid_milestone", At: m.At, Count: m.N, Text: monthsES[m.Month.Month()-1], Replay: true})
+			out = append(out, Event{Type: "paid_milestone", At: m.At, Count: m.N, Text: spanishMonths[m.Month.Month()-1], Replay: true})
 		}
 	}
 	for _, m := range b.AppMilestones {
@@ -256,9 +256,9 @@ func allHitos(b Board, at time.Time) []Event {
 		}
 	}
 	for _, r := range b.MerchantMonthRecords {
-		if !r.At.After(at) && r.Prev >= hitoMinMonthPrev {
+		if !r.At.After(at) && r.Prev >= milestoneMinMonthPrev {
 			out = append(out, Event{Type: "merchant_month_record", At: r.At, Merchant: r.Name, Count: r.N,
-				Text: monthsES[r.Month.Month()-1] + " · " + merchantRecordText(r), Replay: true})
+				Text: spanishMonths[r.Month.Month()-1] + " · " + merchantRecordText(r), Replay: true})
 		}
 	}
 	for _, x := range b.Alliances {
@@ -270,7 +270,7 @@ func allHitos(b Board, at time.Time) []Event {
 	// sólo lo que es un hito (levels.go)
 	kept := out[:0]
 	for _, e := range out {
-		if isHito(e.Type, e.Count) {
+		if isMilestone(e.Type, e.Count) {
 			kept = append(kept, e)
 		}
 	}

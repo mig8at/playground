@@ -9,7 +9,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch 
 import Pond from './Pond.vue'
 import PaperView from './PaperView.vue'
 import LedBoard from './LedBoard.vue'
-import { PANELS, SPANS, buildMix, isMoment, MOMENT_GROUPS, momentPreview, RETIRED_MOMENTS, ROTATE_IDLE, ROTATE_MIN, PRIORITY_LABEL, MOMENT_SECONDS, momentPriority, momentSeconds } from './led/panels.js'
+import { PANELS, GENRES, buildChannel, isMilestone, MILESTONE_GROUPS, milestonePreview, RETIRED_MILESTONES, LINEUP_IDLE, LINEUP_MIN, PRIORITY_LABEL, MILESTONE_SECONDS, milestonePriority, milestoneSeconds } from './led/panels.js'
 import { vResize, readSize, saveSize, fitRegions, cssSize, bindThemeToggle, confirmDialog, toast } from './workbench.js'
 
 const data = ref(null)
@@ -23,78 +23,81 @@ const panelId = ref(PANELS[0].id)
 function setView(v) { location.hash = v === 'panels' ? `#/panels/${panelId.value}` : `#/${v}` }
 function choosePanel(id) { location.hash = `#/panels/${id}` }
 // LAS MEZCLAS (Miguel, 2026-11-27: un FONDO que se ve siempre más los MOMENTOS que lo cortan cuando pasa algo). Se
-// guardan en el servidor (`/api/mixes`, tempo/.data/mixes.json): la pantalla de verdad va a leer las mismas.
-const mixes = ref([])
+// guardan en el servidor (`/api/channels`, tempo/.data/channels.json): la pantalla de verdad va a leer las mismas.
+const channels = ref([])
 // CADA FONDO ES UNA MEZCLA (Miguel, 2026-11-27: «hay varios Todo: Ventas de hoy es el único fondo, pero podría ir el de
 // las ranitas con los momentos también»). Los momentos son UNA lista, la misma para todos los fondos: la de la mezcla
-// guardada (la primera, «Todo», en /api/mixes). Cada fondo se abre como `mix-<fondo>` con esos momentos encima.
-const sharedMix = computed(() => mixes.value[0] || null)
-const sharedMoments = computed(() => (sharedMix.value?.moments || []).filter((id) => !RETIRED_MOMENTS.has(id)))
+// guardada (la primera, «Todo», en /api/channels). Cada fondo se abre como `mix-<fondo>` con esos momentos encima.
+const sharedChannel = computed(() => channels.value[0] || null)
+const channelMilestones = computed(() => (sharedChannel.value?.milestones || []).filter((id) => !RETIRED_MILESTONES.has(id)))
 // LOS PROGRAMADOS (Miguel, 2026-11-27: «momentos programados que se muestran cada cierto tiempo, por ejemplo suben y
 // bajan»): un panel que corta el fondo cada tantos minutos. También son una lista para todas las mezclas.
-const sharedScheduled = computed(() => sharedMix.value?.scheduled || [])
+const channelBulletins = computed(() => sharedChannel.value?.bulletins || [])
 const EVERY_MIN = [5, 10, 15, 30, 60]
-function setScheduled(list) { if (sharedMix.value) editMix(sharedMix.value.id, { scheduled: list }) }
-function addScheduled(id) { if (id && !sharedScheduled.value.some((s) => s.panel === id)) setScheduled([...sharedScheduled.value, { panel: id, everyMin: 10, seconds: 15 }]) }
-function editScheduled(i, change) { setScheduled(sharedScheduled.value.map((s, j) => (j === i ? { ...s, ...change } : s))) }
-function removeScheduled(i) { setScheduled(sharedScheduled.value.filter((_, j) => j !== i)) }
-const mixPanels = computed(() => PANELS.filter((p) => p.draw && !p.external && !isMoment(p))
-  .map((p) => buildMix({ id: `mix-${p.id}`, label: p.label, base: p.id, moments: sharedMoments.value, scheduled: sharedScheduled.value, priority: sharedMix.value?.priority, seconds: sharedMix.value?.seconds, rotation: sharedRotation.value, rotateIdleSec: sharedMix.value?.rotateIdleSec, rotateMinSec: sharedMix.value?.rotateMinSec })))
-const mixOf = (id) => `mix-${id}`
-async function loadMixes() { try { mixes.value = await api('/api/mixes') } catch { /* sin mezclas, los paneles sirven igual */ } }
-async function saveMixes(list) {
-  try { mixes.value = await api('/api/mixes', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(list) }) }
-  catch (e) { toast(`No se guardó la mezcla: ${e.message}`) }
+function setBulletins(list) { if (sharedChannel.value) editChannel(sharedChannel.value.id, { bulletins: list }) }
+function addBulletin(id) { if (id && !channelBulletins.value.some((s) => s.panel === id)) setBulletins([...channelBulletins.value, { panel: id, everyMin: 10, seconds: 15 }]) }
+function editBulletin(i, change) { setBulletins(channelBulletins.value.map((s, j) => (j === i ? { ...s, ...change } : s))) }
+function removeBulletin(i) { setBulletins(channelBulletins.value.filter((_, j) => j !== i)) }
+const channelPanels = computed(() => PANELS.filter((p) => p.draw && !p.external && !isMilestone(p))
+  .map((p) => buildChannel({ id: `channel-${p.id}`, label: p.label, program: p.id, milestones: channelMilestones.value, bulletins: channelBulletins.value, priority: sharedChannel.value?.priority, seconds: sharedChannel.value?.seconds, lineup: channelLineup.value, lineupIdleSec: sharedChannel.value?.lineupIdleSec, lineupMinSec: sharedChannel.value?.lineupMinSec })))
+const channelOf = (id) => `channel-${id}`
+async function loadChannels() { try { channels.value = await api('/api/channels') } catch { /* sin canales, los programas sirven igual */ } }
+async function saveChannels(list) {
+  try { channels.value = await api('/api/channels', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(list) }) }
+  catch (e) { toast(`No se guardó el canal: ${e.message}`) }
 }
-function editMix(id, change) { saveMixes(mixes.value.map((m) => (m.id === id ? { ...m, ...change } : m))) }
+function editChannel(id, change) { saveChannels(channels.value.map((m) => (m.id === id ? { ...m, ...change } : m))) }
 // la prioridad y los segundos de un momento, para todas las mezclas
-function setMomentOpt(field, id, v) { const m = sharedMix.value; if (m) editMix(m.id, { [field]: { ...(m[field] || {}), [id]: v } }) }
-function toggleMoment(id) {
-  const m = sharedMix.value
+function setMilestoneOpt(field, id, v) { const m = sharedChannel.value; if (m) editChannel(m.id, { [field]: { ...(m[field] || {}), [id]: v } }) }
+function toggleMilestone(id) {
+  const m = sharedChannel.value
   if (!m) return
-  editMix(m.id, { moments: m.moments.includes(id) ? m.moments.filter((x) => x !== id) : [...m.moments, id] })
+  editChannel(m.id, { milestones: m.milestones.includes(id) ? m.milestones.filter((x) => x !== id) : [...m.milestones, id] })
 }
-const allPanels = computed(() => [...mixPanels.value, ...PANELS])
+const allPanels = computed(() => [...channelPanels.value, ...PANELS])
 // la mezcla guardada («Todo», id `all`) era Ventas de hoy con los momentos: su ruta vieja abre esa
-const panel = computed(() => allPanels.value.find((p) => p.id === (panelId.value === sharedMix.value?.id ? mixOf(sharedMix.value.base) : panelId.value)) || PANELS[0])
+const panel = computed(() => allPanels.value.find((p) => p.id === (panelId.value === sharedChannel.value?.id ? channelOf(sharedChannel.value.program) : panelId.value)) || PANELS[0])
 const panelById = (id) => PANELS.find((p) => p.id === id)
 const ready = (p) => p?.draw && !p.external // lo que no sale de la base va a «Pendientes»
 // los fondos que se pueden elegir para una mezcla, y los momentos que se le pueden sumar
-const momentOptions = computed(() => PANELS.filter((p) => ready(p) && isMoment(p) && !RETIRED_MOMENTS.has(p.id)))
+const milestoneOptions = computed(() => PANELS.filter((p) => ready(p) && isMilestone(p) && !RETIRED_MILESTONES.has(p.id)))
 // lo que se puede programar: los paneles que no son momentos (un programado es un panel entero que entra un rato)
 // LOS FONDOS QUE ROTAN (Miguel, 2026-11-28: «como cambiar de canal cuando el fondo lleva un rato sin cambiar»): una lista
 // para todas las mezclas; el fondo de cada mezcla es su canal principal.
-const sharedRotation = computed(() => sharedMix.value?.rotation || [])
-function setRotation(list) { if (sharedMix.value) editMix(sharedMix.value.id, { rotation: list }) }
-const rotationOptions = computed(() => PANELS.filter((p) => ready(p) && !isMoment(p) && !sharedRotation.value.includes(p.id)))
-const scheduleOptions = computed(() => PANELS.filter((p) => ready(p) && !isMoment(p) && !sharedScheduled.value.some((s) => s.panel === p.id)))
+const channelLineup = computed(() => sharedChannel.value?.lineup || [])
+function setLineup(list) { if (sharedChannel.value) editChannel(sharedChannel.value.id, { lineup: list }) }
+const lineupOptions = computed(() => PANELS.filter((p) => ready(p) && !isMilestone(p) && !channelLineup.value.includes(p.id)))
+const bulletinOptions = computed(() => PANELS.filter((p) => ready(p) && !isMilestone(p) && !channelBulletins.value.some((s) => s.panel === p.id)))
 // el sidebar derecho: los momentos agrupados por de quién hablan, cada uno con su vista previa
-const momentGroups = computed(() => {
-  const byId = Object.fromEntries(momentOptions.value.map((p) => [p.id, p])), placed = new Set(MOMENT_GROUPS.flatMap((g) => g.ids))
-  const groups = MOMENT_GROUPS.map((g) => ({ ...g, moments: g.ids.map((id) => byId[id]).filter(Boolean) }))
-  const loose = momentOptions.value.filter((p) => !placed.has(p.id))
-  if (loose.length) groups.push({ id: 'other', title: 'Otros', moments: loose })
-  return groups.filter((g) => g.moments.length).map((g) => ({ ...g, moments: g.moments.map((p) => ({ p, preview: momentPreview(p) })) }))
+const milestoneGroups = computed(() => {
+  const byId = Object.fromEntries(milestoneOptions.value.map((p) => [p.id, p])), placed = new Set(MILESTONE_GROUPS.flatMap((g) => g.ids))
+  const groups = MILESTONE_GROUPS.map((g) => ({ ...g, milestones: g.ids.map((id) => byId[id]).filter(Boolean) }))
+  const loose = milestoneOptions.value.filter((p) => !placed.has(p.id))
+  if (loose.length) groups.push({ id: 'other', title: 'Otros', milestones: loose })
+  return groups.filter((g) => g.milestones.length).map((g) => ({ ...g, milestones: g.milestones.map((p) => ({ p, preview: milestonePreview(p) })) }))
 })
 // EL SIDEBAR IZQUIERDO: los FONDOS, por tramo de tiempo; los MOMENTOS; y al final lo pendiente.
 const panelTiers = computed(() => {
-  const byId = Object.fromEntries(PANELS.map((p) => [p.id, p])), placed = new Set(SPANS.flatMap((s) => s.ids))
+  const byId = Object.fromEntries(PANELS.map((p) => [p.id, p])), placed = new Set(GENRES.flatMap((s) => s.ids))
   // EL TRAMO «EN VIVO» SON LAS MEZCLAS (Miguel, 2026-11-27: «cuando hablaba de mezclas es lo que tenés en vivo:
   // cambiale el nombre a En vivo por Mezclas»): sus fondos se abren con los momentos encima (`mix-<fondo>`). Los demás
   // tramos son paneles sueltos.
-  const fondo = (p) => ready(p) && !isMoment(p)
-  const groups = SPANS.map((s) => (s.id === 'live'
-    ? { id: s.id, mixes: true, title: 'Mezclas', desc: 'Lo que pasa ahora, con los momentos encima: cuando pasa algo, el momento corta el fondo unos segundos y vuelve. Los momentos se suman o se sacan en el sidebar derecho.', panels: s.ids.map((id) => byId[id]).filter(fondo) }
-    : { id: s.id, title: s.title, desc: s.desc, panels: s.ids.map((id) => byId[id]).filter(fondo) }))
-  const loose = PANELS.filter((p) => fondo(p) && !placed.has(p.id))
-  if (loose.length) groups.push({ id: 'loose', title: 'Sin tramo', desc: 'Paneles que todavía no están en ningún tramo (SPANS, en led/panels.js).', panels: loose })
-  groups.push({ id: 'moments', section: 'Momentos', sectionDesc: 'Lo que aparece un rato cuando pasa algo y se va. Suelto, cada uno muestra el último; los que van encima de las mezclas se marcan en el sidebar derecho.', title: 'Cuando pasa algo', desc: 'Suelto, cada uno muestra el último.', panels: momentOptions.value })
+  const isProgram = (p) => ready(p) && !isMilestone(p)
+  const groups = GENRES.map((s) => (s.id === 'live'
+    ? { id: s.id, channels: true, section: 'Canales', sectionDesc: 'Lo que sale en la pantalla: un programa principal con su parrilla, sus boletines y sus hitos encima (se arman en el sidebar derecho).', title: 'En vivo', desc: 'Cada uno se abre como canal: cuando pasa algo grande, un hito corta el programa unos segundos y vuelve.', panels: s.ids.map((id) => byId[id]).filter(isProgram) }
+    : { id: s.id, ...(s.id === 'market' ? { section: 'Programas', sectionDesc: 'Lo que se ve mientras no pasa nada, por género. Cualquiera puede ir en la parrilla de un canal.' } : {}), title: s.title, desc: s.desc, panels: s.ids.map((id) => byId[id]).filter(isProgram) }))
+  const loose = PANELS.filter((p) => isProgram(p) && !placed.has(p.id))
+  if (loose.length) groups.push({ id: 'loose', title: 'Sin género', desc: 'Programas que todavía no están en ningún género (GENRES, en led/panels.js).', panels: loose })
+  MILESTONE_GROUPS.forEach((g, i) => groups.push({ id: `milestones-${g.id}`, ...(i === 0 ? { section: 'Hitos', sectionDesc: 'Lo que corta cualquier programa cuando pasa algo grande, y se va. Suelto, cada uno muestra el último; los que van en el canal se marcan en el sidebar derecho.' } : {}),
+    title: g.title, desc: g.desc, panels: g.ids.map((id) => milestoneOptions.value.find((p) => p.id === id)).filter(Boolean) }))
+  const unplaced = milestoneOptions.value.filter((p) => !MILESTONE_GROUPS.some((g) => g.ids.includes(p.id)))
+  if (unplaced.length) groups.push({ id: 'milestones-other', title: 'Sin familia', desc: 'Hitos que todavía no están en ninguna familia (MILESTONE_GROUPS).', panels: unplaced })
   // al final, lo pendiente (Miguel, 2026-11-27): lo que no sale de la base de datos (la meta cargada a mano, el clima, las
   // celebraciones, las tiendas de apps), lo que leía de otra herramienta (Sentinel) y lo que todavía no tiene fuente
   groups.push({ id: 'pending', section: 'Pendientes', title: 'Sin fuente en la base', desc: 'Lo que no sale de la base de datos o todavía no tiene fuente: cada uno dice qué le falta.', panels: PANELS.filter((p) => !ready(p)) })
   return groups.filter((g) => g.panels.length)
 })
-const panelRowId = (tier, p) => (tier.mixes ? mixOf(p.id) : p.id)
+const panelRowId = (tier, p) => (tier.channels ? channelOf(p.id) : p.id)
 const panelsDone = PANELS.filter((p) => ready(p)).length
 const goalForm = ref({ sales: null, amount: null })
 const goalNote = ref('')
@@ -230,22 +233,22 @@ let weeksWait = 0
 // clase se puede apagar en la leyenda (se recuerda por navegador).
 // sólo los hitos (Miguel, 2026-11-28: «quita los que realmente no sean hitos»; el criterio, en tempo/server/levels.go)
 const MARK_KINDS = [
-  { id: 'milestone', label: 'Tope del total de ventas' },
-  { id: 'daily_level', label: 'Nuevo nivel de ventas al día' },
-  { id: 'record', label: 'Récord de ventas en un día' },
-  { id: 'month_sales_record', label: 'Récord de ventas en un mes' },
-  { id: 'month_record', label: 'Récord de solicitudes en un mes' },
-  { id: 'client_milestone', label: 'Clientes' },
-  { id: 'amount_milestone', label: 'Plata colocada' },
-  { id: 'amount_month_record', label: 'Récord de plata en un mes' },
-  { id: 'merchant_count', label: 'Comercios que ya vendieron' },
-  { id: 'city_count', label: 'Ciudades con ventas' },
-  { id: 'active_merchants', label: 'Comercios vendiendo en un mes' },
-  { id: 'active_lenders', label: 'Entidades con ventas en un mes' },
+  { id: 'milestone', label: 'Tope de ventas' },
+  { id: 'daily_level', label: 'Nivel de ventas al día' },
+  { id: 'record', label: 'Récord del día' },
+  { id: 'month_sales_record', label: 'Récord del mes en ventas' },
+  { id: 'month_record', label: 'Récord del mes en solicitudes' },
+  { id: 'client_milestone', label: 'Tope de clientes' },
+  { id: 'amount_milestone', label: 'Tope de plata colocada' },
+  { id: 'amount_month_record', label: 'Récord del mes en plata' },
+  { id: 'merchant_count', label: 'Tope de comercios' },
+  { id: 'city_count', label: 'Tope de ciudades' },
+  { id: 'active_merchants', label: 'Nivel de comercios activos' },
+  { id: 'active_lenders', label: 'Nivel de entidades activas' },
   { id: 'app_milestone', label: 'Tope de la app' },
-  { id: 'merchant_milestone', label: 'Tope de un comercio (1.000+)' },
-  { id: 'lender_milestone', label: 'Tope de una entidad (1.000+)' },
-  { id: 'merchant_month_record', label: 'Mes récord de un comercio grande' },
+  { id: 'merchant_milestone', label: 'Tope de un comercio' },
+  { id: 'lender_milestone', label: 'Tope de una entidad' },
+  { id: 'merchant_month_record', label: 'Récord de un comercio' },
 ]
 const markers = ref([])
 const hiddenKinds = ref((() => { try { return JSON.parse(localStorage.getItem('tempo.tl-marks-off') || '[]') } catch { return [] } })())
@@ -334,12 +337,12 @@ const track = ref(null)
 const trackW = ref(0)
 let trackObs = null
 watch(track, (el) => { trackObs?.disconnect(); if (el) { trackObs = new ResizeObserver(() => { trackW.value = el.clientWidth }); trackObs.observe(el) } })
-const schedLanes = computed(() => {
+const bulletinLanes = computed(() => {
   if (!trackW.value) return []
   const msPerPx = tlSpanMs.value / trackW.value
-  return sharedScheduled.value.filter((s) => !s.off).map((s, i) => {
+  return channelBulletins.value.filter((s) => !s.off).map((s, i) => {
     const every = s.everyMin * 60e3, first = Math.ceil(tlFrom.value / every) * every, gap = every / msPerPx
-    const label = panelById(s.panel)?.label || s.panel, key = `sched:${s.panel}`
+    const label = panelById(s.panel)?.label || s.panel, key = `bulletin:${s.panel}`
     return {
       key, label, everyMin: s.everyMin, hidden: hiddenKinds.value.includes(key), top: 22 - i * 5,
       style: gap >= 3
@@ -384,7 +387,7 @@ function scrubAt(clientX) {
 //   - los estados se guardan por minuto (los últimos 300): volver a pasar por un lugar no pide nada.
 const hoverOn = ref(false)       // el puntero está sobre la pista (y no en el borde del vivo): lo único que ve Vue
 const ghost = ref(null), ghostLabel = ref(null)
-let hoverMs = 0, hoverWanted = 0, hoverMark = null, hoverRaw = null, hoverHitos = null, hoverHitosOf = null
+let hoverMs = 0, hoverWanted = 0, hoverMark = null, hoverRaw = null, hoverMilestones = null, hoverMilestonesOf = null
 const hoverCache = new Map()     // minuto → estado
 let hoverBusy = false, hoverAgain = false
 // lo que se mostraba antes de pasar el mouse (mientras llega el estado del momento)
@@ -397,11 +400,11 @@ const hoverView = new Proxy({}, {
     if (k === 'clock') return () => hoverMs
     if (k === 'pin') return hoverMark?.event || null
     const base = hoverBase()
-    if (k === 'hitos') {
+    if (k === 'milestones') {
       const ev = hoverMark?.event
-      if (!ev) return base?.hitos
-      if (hoverHitosOf !== base || hoverHitos?.[0] !== ev) { hoverHitos = [ev, ...(base?.hitos || [])]; hoverHitosOf = base }
-      return hoverHitos
+      if (!ev) return base?.milestones
+      if (hoverMilestonesOf !== base || hoverMilestones?.[0] !== ev) { hoverMilestones = [ev, ...(base?.milestones || [])]; hoverMilestonesOf = base }
+      return hoverMilestones
     }
     return base?.[k]
   },
@@ -547,7 +550,8 @@ function readRoute() {
   // Papel (el motor de papel en capas) está oculto por ahora (Miguel, 2026-11-27): el código sigue en src/paper/ y se
   // vuelve a mostrar agregando 'paper' acá y su botón.
   view.value = ['pond', 'live'].includes(parts[0]) ? parts[0] : 'panels'
-  if (parts[0] === 'panels' && parts[1]) panelId.value = parts[1] // un panel o una mezcla (las mezclas llegan del servidor)
+  // un programa o un canal; `mix-<programa>` era la ruta de un canal cuando se llamaban mezclas (2026-11-28)
+  if (parts[0] === 'panels' && parts[1]) panelId.value = parts[1].replace(/^mix-/, 'channel-')
   if (ruleId.value) nextTick(() => document.getElementById(`rule-${ruleId.value}`)?.scrollIntoView({ block: 'nearest' }))
 }
 
@@ -663,7 +667,7 @@ const auxResize = {
 }
 function toggleSidebar() { sidebarOpen.value = !shown.value.sidebar; saveSize('tempo.sidebar-open', sidebarOpen.value ? 1 : 0) }
 // abrir una mezcla: además del tablero, el sidebar derecho con su editor (si estaba cerrado, se abre)
-function openMix(id) {
+function openChannel(id) {
   choosePanel(id)
   if (!shown.value.aux) { auxOpen.value = true; saveSize('tempo.aux-open', 1) }
 }
@@ -684,7 +688,7 @@ onMounted(() => {
   readRoute()
   watch([tlFrom, activity], () => { clearTimeout(weeksWait); weeksWait = setTimeout(needWeeks, 120) })
   load().then(() => { readRoute(); loadActivity() }) // la actividad, después del estado: el alcance necesita el origen
-  loadMixes()
+  loadChannels()
   actTimer = setInterval(() => { if (!document.hidden) loadActivity() }, 300_000)
   listen()
   timer = setInterval(() => { if (!document.hidden) load() }, 15_000)
@@ -713,7 +717,7 @@ onBeforeUnmount(() => {
         <section v-for="tier in panelTiers" :key="tier.id" class="tier">
           <div v-if="tier.section" class="tier-section" :title="tier.sectionDesc">{{ tier.section }}</div>
           <div class="tier-title" :title="tier.desc">{{ tier.title }} <span class="tier-count">{{ tier.panels.length }}</span></div>
-          <button v-for="p in tier.panels" :key="p.id" type="button" class="row panel-row" :class="{ on: view === 'panels' && panelId === panelRowId(tier, p), done: p.draw && !p.external }" :title="p.external ? 'Pendiente: ' + p.external : p.draw ? p.desc : p.need" @click="tier.mixes ? openMix(panelRowId(tier, p)) : choosePanel(p.id)">
+          <button v-for="p in tier.panels" :key="p.id" type="button" class="row panel-row" :class="{ on: view === 'panels' && panelId === panelRowId(tier, p), done: p.draw && !p.external }" :title="p.external ? 'Pendiente: ' + p.external : p.draw ? p.desc : p.need" @click="tier.channels ? openChannel(panelRowId(tier, p)) : choosePanel(p.id)">
             <i class="panel-dot" aria-hidden="true"></i><span>{{ p.label }}</span>
           </button>
         </section>
@@ -777,7 +781,7 @@ onBeforeUnmount(() => {
                 <path class="act-sale is-played" :d="actPaths.sales" />
               </g>
             </svg>
-            <div v-for="l in schedLanes" v-show="!l.hidden" :key="l.key" class="tl-sched" :class="{ dense: l.style.dense }" :style="{ left: l.style.left, background: l.style.background, top: `${l.top}px` }" aria-hidden="true"></div>
+            <div v-for="l in bulletinLanes" v-show="!l.hidden" :key="l.key" class="tl-bulletin" :class="{ dense: l.style.dense }" :style="{ left: l.style.left, background: l.style.background, top: `${l.top}px` }" aria-hidden="true"></div>
             <div v-show="posIn" class="tl-needle" :style="{ left: tlPct(tlPos) }" aria-hidden="true"></div>
             <div v-show="hoverOn" ref="ghost" class="tl-ghost" aria-hidden="true"><span ref="ghostLabel" class="tl-ghost-label"></span></div>
             <div v-memo="[shownMarks, tlFrom, tlSpanMs]" class="tl-marks">
@@ -788,8 +792,8 @@ onBeforeUnmount(() => {
               <span v-for="d in tlDays" :key="d.at" class="tl-day" :class="{ minor: !d.label }" :style="{ left: tlPct(d.at) }">{{ d.label }}</span>
             </div>
           </div>
-          <div v-if="markers.length || schedLanes.length" v-memo="[markCounts, hiddenKinds, schedLanes]" class="tl-legend" role="group" aria-label="Qué marcas se ven">
-            <button v-for="l in schedLanes" :key="l.key" type="button" class="tl-kind" :class="{ off: l.hidden }" :aria-pressed="!l.hidden" :title="`Programado: sale cada ${l.everyMin} min. Se prende, se apaga o se cambia en el sidebar derecho.`" @click="toggleKind(l.key)"><i class="sched"></i>{{ l.label }} <span>cada {{ l.everyMin }} min</span></button>
+          <div v-if="markers.length || bulletinLanes.length" v-memo="[markCounts, hiddenKinds, bulletinLanes]" class="tl-legend" role="group" aria-label="Qué marcas se ven">
+            <button v-for="l in bulletinLanes" :key="l.key" type="button" class="tl-kind" :class="{ off: l.hidden }" :aria-pressed="!l.hidden" :title="`Boletín: sale cada ${l.everyMin} min. Se prende, se apaga o se cambia en el sidebar derecho.`" @click="toggleKind(l.key)"><i class="sched"></i>{{ l.label }} <span>cada {{ l.everyMin }} min</span></button>
             <button v-for="k in MARK_KINDS" v-show="markCounts[k.id]" :key="k.id" type="button" class="tl-kind" :class="{ off: hiddenKinds.includes(k.id) }" :aria-pressed="!hiddenKinds.includes(k.id)" @click="toggleKind(k.id)"><i :class="`mk-${k.id}`"></i>{{ k.label }} <span>{{ markCounts[k.id] }}</span></button>
           </div>
           <p v-if="data?.snapshots?.missing" class="hint tl-off-note" title="Las fotos de cada hora de la semana y de cada día hasta el origen se arman de fondo y quedan guardadas: las ya listas salen al instante.">Precargando el pasado: {{ num(data.snapshots.ready) }} listas, faltan {{ num(data.snapshots.missing) }}.</p>
@@ -836,76 +840,76 @@ onBeforeUnmount(() => {
       </div>
     </main>
 
-    <aside v-show="shown.aux" class="auxiliarybar" aria-label="Las mezclas: sus momentos y programados">
+    <aside v-show="shown.aux" class="auxiliarybar" aria-label="El canal: sus hitos, boletines y parrilla">
       <div class="rsz rsz-edge-left" v-resize="auxResize"></div>
       <div class="region-head">
-        <span>Mezclas</span>
+        <span>Canal</span>
       </div>
       <div class="region-body">
         <!-- LAS MEZCLAS: un fondo y sus momentos. La que está abierta se edita acá mismo; se guarda en el servidor. -->
-        <section class="tier mixes">
-          <div class="tier-title" title="Los momentos que cortan cualquier fondo de las mezclas unos segundos cuando pasa algo. En la línea de tiempo cortan en el momento en que pasó.">Momentos de las mezclas <span class="tier-count">{{ sharedMoments.length }}</span></div>
-          <div v-if="sharedMix" class="mix-edit">
-            <p v-if="panel.mix" class="hint">Ahora: {{ panel.label }} de fondo, con estos momentos encima.</p>
+        <section class="tier channels">
+          <div class="tier-title" title="Los hitos que cortan cualquier programa del canal unos segundos cuando pasa algo grande. En la línea de tiempo cortan en el momento en que pasó.">Hitos del canal <span class="tier-count">{{ channelMilestones.length }}</span></div>
+          <div v-if="sharedChannel" class="channel-edit">
+            <p v-if="panel.channel" class="hint">Canal {{ panel.label }}: ése es su programa principal, con estos hitos encima.</p>
             <!-- las plantillas, por de quién hablan: cómo corta la pantalla cuando llega un hito, con datos de ejemplo (con el mouse encima, se anima) -->
-            <fieldset v-for="g in momentGroups" :key="g.id" class="mix-moments">
+            <fieldset v-for="g in milestoneGroups" :key="g.id" class="channel-milestones">
               <legend>{{ g.title }}</legend>
-              <div v-for="{ p, preview } in g.moments" :key="p.id" class="mix-moment-card" :class="{ off: !sharedMoments.includes(p.id) }">
-                <div class="mix-moment" :title="p.desc">
+              <div v-for="{ p, preview } in g.milestones" :key="p.id" class="channel-milestone-card" :class="{ off: !channelMilestones.includes(p.id) }">
+                <div class="channel-row" :title="p.desc">
                   <span>{{ p.label }}</span>
-                  <select class="input input-sm mix-opt" :value="momentPriority(sharedMix, p.id)" :aria-label="`${p.label}: prioridad`" title="Si se pisa con otro, sale primero el de mayor prioridad y el otro espera su turno" @change="setMomentOpt('priority', p.id, Number($event.target.value))">
+                  <select class="input input-sm channel-opt" :value="milestonePriority(sharedChannel, p.id)" :aria-label="`${p.label}: prioridad`" title="Si se pisa con otro, sale primero el de mayor prioridad y el otro espera su turno" @change="setMilestoneOpt('priority', p.id, Number($event.target.value))">
                     <option v-for="(l, n) in PRIORITY_LABEL" :key="n" :value="Number(n)">{{ l }}</option>
                   </select>
-                  <select class="input input-sm mix-opt" :value="momentSeconds(sharedMix, p.id)" :aria-label="`${p.label}: segundos`" title="Cuánto se muestra" @change="setMomentOpt('seconds', p.id, Number($event.target.value))">
-                    <option v-for="n in MOMENT_SECONDS" :key="n" :value="n">{{ n }} s</option>
+                  <select class="input input-sm channel-opt" :value="milestoneSeconds(sharedChannel, p.id)" :aria-label="`${p.label}: segundos`" title="Cuánto se muestra" @change="setMilestoneOpt('seconds', p.id, Number($event.target.value))">
+                    <option v-for="n in MILESTONE_SECONDS" :key="n" :value="n">{{ n }} s</option>
                   </select>
-                  <button type="button" role="switch" class="switch switch-sm" :aria-checked="sharedMoments.includes(p.id)" :aria-label="`${p.label}: ${sharedMoments.includes(p.id) ? 'apagar' : 'prender'}`" @click="toggleMoment(p.id)"></button>
+                  <button type="button" role="switch" class="switch switch-sm" :aria-checked="channelMilestones.includes(p.id)" :aria-label="`${p.label}: ${channelMilestones.includes(p.id) ? 'apagar' : 'prender'}`" @click="toggleMilestone(p.id)"></button>
                 </div>
-                <LedBoard class="mix-preview" :panel="preview" :data="data" :still="3.5" :caption="false" title="Con el mouse encima, se anima" />
+                <LedBoard class="channel-preview" :panel="preview" :data="data" :still="3.5" :caption="false" title="Con el mouse encima, se anima" />
               </div>
             </fieldset>
             <!-- los programados: un panel entero que corta el fondo cada tantos minutos, en horas fijas del reloj -->
-            <fieldset class="mix-moments">
-              <legend title="Un panel que corta el fondo de las mezclas cada tantos minutos, en horas fijas del reloj (:00, :10…). Un hito gana sobre un programado.">Programados</legend>
-              <div v-for="(s, i) in sharedScheduled" :key="s.panel" class="mix-moment-card" :class="{ off: s.off }">
-                <div class="mix-moment sched-row">
+            <fieldset class="channel-milestones">
+              <legend title="Un programa que sale a hora fija, cada tantos minutos (:00, :10…). Un hito gana sobre un boletín.">Boletines</legend>
+              <div v-for="(s, i) in channelBulletins" :key="s.panel" class="channel-milestone-card" :class="{ off: s.off }">
+                <div class="channel-row bulletin-row">
                   <span>{{ panelById(s.panel)?.label || s.panel }}</span>
-                  <select class="input input-sm" :value="s.everyMin" aria-label="Cada cuánto" @change="editScheduled(i, { everyMin: Number($event.target.value) })">
+                  <select class="input input-sm" :value="s.everyMin" aria-label="Cada cuánto" @change="editBulletin(i, { everyMin: Number($event.target.value) })">
                     <option v-for="n in EVERY_MIN" :key="n" :value="n">cada {{ n }} min</option>
                   </select>
-                  <span class="mix-secs">{{ s.seconds }} s</span>
-                  <button type="button" role="switch" class="switch switch-sm" :aria-checked="!s.off" :aria-label="`${panelById(s.panel)?.label || s.panel}: ${s.off ? 'prender' : 'apagar'}`" @click="editScheduled(i, { off: !s.off })"></button>
-                  <button type="button" class="region-action" title="Sacar el programado" aria-label="Sacar el programado" @click="removeScheduled(i)"><span class="ui-icon" data-icon="trash" aria-hidden="true"></span></button>
+                  <span class="channel-secs">{{ s.seconds }} s</span>
+                  <button type="button" role="switch" class="switch switch-sm" :aria-checked="!s.off" :aria-label="`${panelById(s.panel)?.label || s.panel}: ${s.off ? 'prender' : 'apagar'}`" @click="editBulletin(i, { off: !s.off })"></button>
+                  <button type="button" class="region-action" title="Sacar el boletín" aria-label="Sacar el boletín" @click="removeBulletin(i)"><span class="ui-icon" data-icon="trash" aria-hidden="true"></span></button>
                 </div>
-                <LedBoard v-if="panelById(s.panel)" class="mix-preview" :panel="panelById(s.panel)" :data="boardData" :still="3.5" :caption="false" title="Con el mouse encima, se anima" />
+                <LedBoard v-if="panelById(s.panel)" class="channel-preview" :panel="panelById(s.panel)" :data="boardData" :still="3.5" :caption="false" title="Con el mouse encima, se anima" />
               </div>
-              <select class="input input-sm" value="" aria-label="Programar otro panel" @change="addScheduled($event.target.value); $event.target.value = ''">
-                <option value="" disabled>Programar otro panel…</option>
-                <option v-for="p in scheduleOptions" :key="p.id" :value="p.id">{{ p.label }}</option>
+              <select class="input input-sm" value="" aria-label="Sumar un boletín" @change="addBulletin($event.target.value); $event.target.value = ''">
+                <option value="" disabled>Sumar un boletín…</option>
+                <option v-for="p in bulletinOptions" :key="p.id" :value="p.id">{{ p.label }}</option>
               </select>
             </fieldset>
             <!-- los fondos que rotan: como canales de TV, cuando el principal lleva un rato sin novedades -->
-            <fieldset class="mix-moments">
-              <legend title="Cuando el fondo de la mezcla lleva un rato sin que llegue nada nuevo, cambia de canal a uno de éstos, como un televisor; si llega algo, vuelve al principal.">Canales (fondos que rotan)</legend>
-              <div class="mix-moment rot-row">
+            <fieldset class="channel-milestones">
+              <legend title="Cuando el programa principal lleva un rato sin que llegue nada nuevo, pasa a uno de éstos, como cambiar de programa en la tele; si llega algo, vuelve al principal.">Parrilla</legend>
+              <div class="channel-row lineup-row">
                 <span>Cambia tras</span>
-                <select class="input input-sm" :value="sharedMix.rotateIdleSec || 10" aria-label="Sin novedades durante" @change="editMix(sharedMix.id, { rotateIdleSec: Number($event.target.value) })">
-                  <option v-for="n in ROTATE_IDLE" :key="n" :value="n">{{ n }} s quieto</option>
+                <select class="input input-sm" :value="sharedChannel.lineupIdleSec || 10" aria-label="Sin novedades durante" @change="editChannel(sharedChannel.id, { lineupIdleSec: Number($event.target.value) })">
+                  <option v-for="n in LINEUP_IDLE" :key="n" :value="n">{{ n }} s quieto</option>
                 </select>
-                <select class="input input-sm" :value="sharedMix.rotateMinSec || 25" aria-label="Mínimo en cada canal" @change="editMix(sharedMix.id, { rotateMinSec: Number($event.target.value) })">
-                  <option v-for="n in ROTATE_MIN" :key="n" :value="n">{{ n }} s mín.</option>
+                <select class="input input-sm" :value="sharedChannel.lineupMinSec || 25" aria-label="Mínimo en cada programa" @change="editChannel(sharedChannel.id, { lineupMinSec: Number($event.target.value) })">
+                  <option v-for="n in LINEUP_MIN" :key="n" :value="n">{{ n }} s mín.</option>
                 </select>
               </div>
-              <div v-for="(id, i) in sharedRotation" :key="id" class="mix-moment-card">
-                <div class="mix-moment rot-row">
+              <div v-for="(id, i) in channelLineup" :key="id" class="channel-milestone-card">
+                <div class="channel-row lineup-row">
                   <span>{{ i + 2 }} · {{ panelById(id)?.label || id }}</span>
-                  <button type="button" class="region-action" title="Sacar el canal" aria-label="Sacar el canal" @click="setRotation(sharedRotation.filter((x) => x !== id))"><span class="ui-icon" data-icon="trash" aria-hidden="true"></span></button>
+                  <button type="button" class="region-action" title="Sacar de la parrilla" aria-label="Sacar de la parrilla" @click="setLineup(channelLineup.filter((x) => x !== id))"><span class="ui-icon" data-icon="trash" aria-hidden="true"></span></button>
                 </div>
-                <LedBoard v-if="panelById(id)" class="mix-preview" :panel="panelById(id)" :data="boardData" :still="3.5" :caption="false" title="Con el mouse encima, se anima" />
+                <LedBoard v-if="panelById(id)" class="channel-preview" :panel="panelById(id)" :data="boardData" :still="3.5" :caption="false" title="Con el mouse encima, se anima" />
               </div>
-              <select class="input input-sm" value="" aria-label="Sumar un canal" @change="setRotation([...sharedRotation, $event.target.value]); $event.target.value = ''">
-                <option value="" disabled>Sumar un canal…</option>
-                <option v-for="p in rotationOptions" :key="p.id" :value="p.id">{{ p.label }}</option>
+              <select class="input input-sm" value="" aria-label="Sumar un programa a la parrilla" @change="setLineup([...channelLineup, $event.target.value]); $event.target.value = ''">
+                <option value="" disabled>Sumar un programa…</option>
+                <option v-for="p in lineupOptions" :key="p.id" :value="p.id">{{ p.label }}</option>
               </select>
             </fieldset>
           </div>
@@ -922,7 +926,7 @@ onBeforeUnmount(() => {
         <button type="button" class="region-action" :aria-pressed="!!shown.sidebar" title="Mostrar u ocultar la memoria" aria-label="Mostrar u ocultar la memoria" @click="toggleSidebar">
           <span class="ui-icon" data-icon="sidebar" aria-hidden="true"></span>
         </button>
-        <button type="button" class="region-action" :aria-pressed="!!shown.aux" title="Mostrar u ocultar las mezclas" aria-label="Mostrar u ocultar las mezclas" @click="toggleAux">
+        <button type="button" class="region-action" :aria-pressed="!!shown.aux" title="Mostrar u ocultar el canal" aria-label="Mostrar u ocultar el canal" @click="toggleAux">
           <span class="ui-icon" data-icon="detail" aria-hidden="true"></span>
         </button>
       </div>

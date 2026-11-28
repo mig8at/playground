@@ -412,11 +412,11 @@ export function crescentMoon({ x, y, r, thickness = 0.52, angle = 0.35 }) {
     localPts.push([cx + Math.cos(a) * ri, Math.sin(a) * ri])
   }
 
-  const cosA = Math.cos(angle), sinA = Math.sin(angle)
+  const cosA = Math.cos(angle), sineA = Math.sin(angle)
   const s = new THREE.Shape()
   localPts.forEach(([px, py], i) => {
-    const wx = x + px * cosA - py * sinA
-    const wy = y + px * sinA + py * cosA
+    const wx = x + px * cosA - py * sineA
+    const wy = y + px * sineA + py * cosA
     if (i === 0) s.moveTo(wx, wy)
     else s.lineTo(wx, wy)
   })
@@ -477,13 +477,13 @@ export function star4({ x, y, r, inner = r * 0.26, rot = 0 }) {
     const am = a0 + Math.PI / 4
     const a1 = a0 + Math.PI / 2
     const p0x = x + Math.cos(a0) * r, p0y = y + Math.sin(a0) * r
-    const pmx = x + Math.cos(am) * inner, pmy = y + Math.sin(am) * inner
+    const midX = x + Math.cos(am) * inner, midY = y + Math.sin(am) * inner
     const p1x = x + Math.cos(a1) * r, p1y = y + Math.sin(a1) * r
     // Puntos de control hacia el centro para curvar los lados sin riesgo de autointersección.
-    const c1x = x + (p0x + pmx - 2 * x) * 0.42, c1y = y + (p0y + pmy - 2 * y) * 0.42
-    const c2x = x + (pmx + p1x - 2 * x) * 0.42, c2y = y + (pmy + p1y - 2 * y) * 0.42
+    const c1x = x + (p0x + midX - 2 * x) * 0.42, c1y = y + (p0y + midY - 2 * y) * 0.42
+    const c2x = x + (midX + p1x - 2 * x) * 0.42, c2y = y + (midY + p1y - 2 * y) * 0.42
     if (k === 0) s.moveTo(p0x, p0y)
-    s.quadraticCurveTo(c1x, c1y, pmx, pmy)
+    s.quadraticCurveTo(c1x, c1y, midX, midY)
     s.quadraticCurveTo(c2x, c2y, p1x, p1y)
   }
   s.closePath()

@@ -115,12 +115,12 @@ func (a *app) markersFrom(from time.Time) []Marker {
 	}
 	for _, m := range b.SalesMonthMilestones {
 		if !m.At.Before(from) {
-			out = append(out, Marker{At: m.At, Kind: "sales_month_milestone", Label: fmt.Sprintf("%s ventas en %s", thousands(m.N), monthsES[m.Month.Month()-1])})
+			out = append(out, Marker{At: m.At, Kind: "sales_month_milestone", Label: fmt.Sprintf("%s ventas en %s", thousands(m.N), spanishMonths[m.Month.Month()-1])})
 		}
 	}
 	for _, m := range b.AmountMonthMilestones {
 		if !m.At.Before(from) {
-			out = append(out, Marker{At: m.At, Kind: "amount_month_milestone", Label: fmt.Sprintf("$%s M vendidos en %s", thousands(m.N), monthsES[m.Month.Month()-1])})
+			out = append(out, Marker{At: m.At, Kind: "amount_month_milestone", Label: fmt.Sprintf("$%s M vendidos en %s", thousands(m.N), spanishMonths[m.Month.Month()-1])})
 		}
 	}
 	for _, m := range b.CollectMilestones {
@@ -153,8 +153,8 @@ func (a *app) markersFrom(from time.Time) []Marker {
 		}
 	}
 	for _, r := range b.MerchantMonthRecords {
-		if !r.At.Before(from) && r.Prev >= hitoMinMonthPrev {
-			out = append(out, Marker{At: r.At, Kind: "merchant_month_record", Label: fmt.Sprintf("Mes récord de %s: %s ventas en %s (%s)", r.Name, thousands(r.N), monthsES[r.Month.Month()-1], merchantRecordText(r))})
+		if !r.At.Before(from) && r.Prev >= milestoneMinMonthPrev {
+			out = append(out, Marker{At: r.At, Kind: "merchant_month_record", Label: fmt.Sprintf("Mes récord de %s: %s ventas en %s (%s)", r.Name, thousands(r.N), spanishMonths[r.Month.Month()-1], merchantRecordText(r))})
 		}
 	}
 	for _, x := range b.Alliances {
@@ -182,7 +182,7 @@ func (a *app) markersFrom(from time.Time) []Marker {
 	}
 	// cada marca lleva su hito (la clase de la marca es el tipo del hito, salvo las primeras ventas, que ya lo traen)
 	byKey := map[string]Event{}
-	for _, e := range allHitos(b, time.Now().Add(time.Hour)) {
+	for _, e := range allMilestones(b, time.Now().Add(time.Hour)) {
 		byKey[e.Type+"|"+e.At.Format(time.RFC3339Nano)] = e
 	}
 	for i := range out {
@@ -199,7 +199,7 @@ func (a *app) markersFrom(from time.Time) []Marker {
 		if m.Event != nil {
 			n = m.Event.Count
 		}
-		if isHito(m.Kind, n) {
+		if isMilestone(m.Kind, n) {
 			kept = append(kept, m)
 		}
 	}

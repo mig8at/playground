@@ -196,3 +196,10 @@ blacklist
 
 # palabras de cartera en inglés que no salen en las bibliotecas estándar (flow/src/portfolio.js, 2026-11-26)
 arrears fund owed
+
+# ── tempo (2026-11-28): el motor de la pantalla de notificaciones. Inglés que la stdlib no usa: ventas, clima, la
+# cartera, la bolsa (intraday, ytd) y el dibujo del papel y del estanque (las formas del paisaje, los sapitos)
+sales sale sold weather watermark intraday ytd vouchers unapplied subsidy alliance alliances ingest gauge
+pine pines cypress vein snowcap pebble pebbles bush bushes valley notch wavy sparkles scallop pose pond petals owl lobes
+lap hill hills glow ghost dusk crater craters votes veil tuck texture sunny slit rainbow osd mill lerp lean fireworks
+erode cutout crescent lineup bulletin bulletins market rim genre genres

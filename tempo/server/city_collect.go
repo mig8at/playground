@@ -62,5 +62,5 @@ func loadCollectMilestones(a *app) ([]PaidMilestone, error) {
 
 // collectText: «$1.000 M recaudados en noviembre».
 func collectText(m PaidMilestone) string {
-	return fmt.Sprintf("$%s M recaudados en %s", thousands(m.N), monthsES[m.Month.Month()-1])
+	return fmt.Sprintf("$%s M recaudados en %s", thousands(m.N), spanishMonths[m.Month.Month()-1])
 }

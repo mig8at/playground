@@ -27,24 +27,24 @@ var dailyLevelSteps = []int{10, 25, 50, 100, 150, 200, 300, 400, 500, 750, 1000,
 
 // el piso de lo grande de un comercio o una entidad
 const (
-	hitoMinSales     = 1000 // topes de un comercio o una entidad
-	hitoMinMonthPrev = 300  // mes récord de un comercio: lo que ya vendía en su mejor mes
+	milestoneMinSales     = 1000 // topes de un comercio o una entidad
+	milestoneMinMonthPrev = 300  // mes récord de un comercio: lo que ya vendía en su mejor mes
 )
 
-// notHitoKinds: las clases que no marcan la línea de tiempo (marcas) ni se mandan como hitos (eventos).
-var notHitoKinds = map[string]bool{
+// notMilestoneKinds: las clases que no marcan la línea de tiempo (marcas) ni se mandan como hitos (eventos).
+var notMilestoneKinds = map[string]bool{
 	"first_merchant": true, "first_lender": true, "first_sale.merchant": true, "first_sale.lender": true,
 	"alliance": true, "first_city": true, "first_app": true, "first_ecommerce": true,
 	"request_milestone": true, "sales_month_milestone": true, "amount_month_milestone": true,
 	"paid_milestone": true, "collect_milestone": true,
 }
 
-// isHito: si un hito (por su clase y su número) vale una celebración.
-func isHito(kind string, count int) bool {
-	if notHitoKinds[kind] {
+// isMilestone: si un hito (por su clase y su número) vale una celebración.
+func isMilestone(kind string, count int) bool {
+	if notMilestoneKinds[kind] {
 		return false
 	}
-	if (kind == "merchant_milestone" || kind == "lender_milestone") && count < hitoMinSales {
+	if (kind == "merchant_milestone" || kind == "lender_milestone") && count < milestoneMinSales {
 		return false
 	}
 	return true
