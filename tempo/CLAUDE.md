@@ -270,6 +270,18 @@ clasificalos». La pantalla funciona como un canal de tele: un programa corre y,
     (6 × 2, 64 × 32 LEDs cada uno, sin cabecera): nombre, ventas de hoy, pastilla contra su normal (si cabe al lado de
     la cifra) y un punto por solicitud de la última media hora. Una solicitud enciende el marco 5 s; una venta prende la
     vitrina en verde 10 s. Las solicitudes salen de los eventos, por nombre de comercio.
+  - **El repaso de los canales** (Miguel, ese día: «mejorá los que existen, borrá los que no aporten, y si hace falta
+    agregá el cómo se lee en su apartado para aprovechar el espacio del panel»):
+    - **Cómo se lee, por canal:** un panel puede traer `read` (pares «qué se ve → qué significa», en
+      `src/led/panels.js`) y la guía «Cómo se lee la pantalla» los muestra arriba, bajo «En <canal>», antes de lo común
+      («En toda la pantalla»). Un canal muestra lo de su programa. **Una leyenda nueva va en `read`, no en el tablero.**
+      La tienen El estanque, La curva del día, El latido, Hora por hora, Las últimas, El pronóstico, Las vitrinas, La
+      cascada y Los preaprobados.
+    - Las últimas pasó a dos columnas y diez ventas (la mitad del tablero estaba vacía); Hora por hora lleva la cifra
+      sobre cada barra; El latido, su eje (−30 min … ahora); La curva del día, las horas de 3 en 3 y el número donde
+      cierra un día normal.
+    - Salieron del sidebar (`RETIRED_PROGRAMS`) El cierre del día e Índice CreditOp: repetían lo de El marcador y El
+      estanque. De los nueve canales no salió ninguno.
   - ⚠ Las horas «medido a las…» de las notas de esa tarde (13:40 a 14:55) son aproximadas: no se tomaron con `date`.
     A las 14:20 por reloj la última tanda de capturas ya estaba hecha.
   - **Pasaron a Propagandas, «Del día y la semana»:** La pizarra, La carrera de hoy y El cielo (los tres dicen «quién

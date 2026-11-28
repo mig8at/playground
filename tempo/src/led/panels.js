@@ -24,7 +24,8 @@ export const TIERS = [
 // «Pendientes». Un programa nuevo se suma a la lista de su género; si no está en ninguno, cae en «Sin género».
 // LOS PROGRAMAS RETIRADOS (Miguel, 2026-11-28: «saca Cortina también»): siguen en el código pero no salen en el sidebar.
 // El embudo de CreditopX salió el mismo día: lo cubre El estanque con su hoja de preaprobadas («sí, sácalo»).
-export const RETIRED_PROGRAMS = new Set(['brand', 'cx-funnel'])
+// El cierre del día e Índice CreditOp salieron en el repaso del 2026-11-28: repiten lo de El marcador y El estanque.
+export const RETIRED_PROGRAMS = new Set(['brand', 'cx-funnel', 'today', 'index'])
 
 // LOS PROGRAMAS, POR CLASE (Miguel, 2026-11-28: «ordenemos de lo que podría ir durante mucho tiempo, los canales, a las
 // propagandas; dejame en canales lo que uno podría ver todo el día»). Cuatro clases, en este orden en el sidebar:
@@ -402,6 +403,7 @@ export const PANELS = [
   },
   {
     id: 'intraday', label: 'La curva del día', tier: 1,
+    read: [['La línea', 'Las ventas acumuladas de hoy; el punto que titila es ahora.'], ['Los puntos sueltos', 'La curva de un día normal entero; el número de su final es dónde cierra.'], ['El relleno verde · rojo', 'Hoy va por encima · por debajo de lo normal.']],
     desc: 'Las ventas acumuladas de hoy, de 15 en 15 minutos, como la línea de una acción, con la de un día normal punteada detrás (el día entero: el promedio acumulado del mismo día de la semana en el mes en curso y el anterior; sin el ritmo cargado, la de ayer). El área entre las dos se pinta de verde donde hoy va adelante y de rojo donde va atrás. Arriba, el último valor con su pastilla.',
     draw(b, t, data) {
       // detrás, punteada, la curva de lo normal (el promedio acumulado del mismo día de la semana en el mes en curso y el
@@ -419,9 +421,9 @@ export const PANELS = [
       // el gráfico: 96 tramos de 4 px; la escala, el máximo de los dos días
       const top = 13, bottom = 54, H = bottom - top, max = Math.max(1, ...T, ...Y)
       const xOf = (i) => i * 4 + 2, yOf = (n) => bottom - Math.round((H * n) / max)
-      for (const h of [6, 12, 18]) {
+      for (const h of [3, 6, 9, 12, 15, 18, 21]) {
         const x = xOf(h * 4)
-        for (let y = top; y <= bottom; y += 2) px(b, x, y, GRID)
+        if (h % 6 === 0) for (let y = top; y <= bottom; y += 2) px(b, x, y, GRID)
         text(b, String(h), x - (tw(String(h), 1) >> 1), 57, 1, mul(C.bLav, 0.6))
       }
       for (let q = 1; q <= 3; q++) { const y = bottom - Math.round((H * q) / 4); for (let x = 0; x < b.w; x += 3) px(b, x, y, GRID) }
@@ -444,6 +446,7 @@ export const PANELS = [
         rect(b, x - 1, y - 1, 3, 3, on ? WHITE : C.bLG)
       }
       if (refLabel) text(b, refLabel, b.w - 3 - tw(refLabel, 1), Math.max(top, yOf(Y[Y.length - 1] ?? 0) - 9), 1, C.bLav)
+      else if (Y.length) { const s = fmt(Y[Y.length - 1]); text(b, s, b.w - 3 - tw(s, 1), yOf(Y[Y.length - 1]) + 4, 1, C.bLav) }   // dónde cierra un día normal
     },
   },
   // LOS CANALES NUEVOS (Miguel, 2026-11-28: «trabajemos en canales: lo que se va a mostrar casi todo el tiempo; gráficas
@@ -451,6 +454,7 @@ export const PANELS = [
   // aunque no llegue nada (algo se mueve siempre) y cambia de verdad cuando entra una solicitud o una venta.
   {
     id: 'heartbeat', label: 'El latido', tier: 1,
+    read: [['Latido chico', 'Entró una solicitud.'], ['Pico alto con su punto', 'Una venta.'], ['De izquierda a derecha', 'Los últimos 30 minutos; lo de ahora, a la derecha.']],
     desc: 'Como el monitor de un hospital: la línea corre y cada solicitud que entra es un latido chico; cada venta, un pico grande. Muestra los últimos 30 minutos, con los dos minutos de retraso de El estanque (las solicitudes llegan espaciadas como llegaron). Un barrido de luz recorre la pantalla todo el tiempo, así nunca se ve quieta.',
     draw(b, t, data) {
       const WIN = 30 * 60e3, now = nowOf(data) - DELAY
@@ -484,6 +488,7 @@ export const PANELS = [
         for (let y = Math.min(y0, y1); y <= Math.max(y0, y1); y++) px(b, x, Math.max(top, y), colorAt(x, y))
       }
       for (const x of sales) if (x >= 0 && x <= right) { rect(b, x - 1, top + 1, 3, 3, C.bLG) } // la venta, con su moneda arriba
+      ;[['-30 MIN', 2], ['-20', Math.round(right / 3) - 8], ['-10', Math.round((2 * right) / 3) - 8], ['AHORA', right - tw('AHORA', 1) + 4]].forEach(([s, x]) => text(b, s, x, 57, 1, mul(C.bLav, 0.6)))
       // el punto que escribe, latiendo
       const on = (t * 2 | 0) % 2
       rect(b, right - 1, base - 1, 3, 3, on ? WHITE : C.bG)
@@ -520,6 +525,7 @@ export const PANELS = [
   },
   {
     id: 'cascade', label: 'La cascada', tier: 1, live: true,
+    read: [['Verde', 'Las personas que esa central resolvió.'], ['Azul, con el agua cayendo', 'Las que bajan a la central siguiente porque ésa no trajo datos.'], ['SIN CONSULTA', 'Reusaron un dato de menos de un mes o no llegaron a los datos personales.'], ['EXPERIAN APARTE', 'No es parte de la cadena: lo decide la sucursal.']],
     desc: 'Cómo se valida a las personas que entran hoy, como una cascada de respaldo: primero se consulta Ágil Data; si no trae datos, baja a Mareigua; y si Mareigua tampoco resuelve (o los nombres no coinciden), baja a TusDatos. Cada fila empieza donde la de arriba dejó de resolver: lo verde es lo que resolvió esa central y lo azul lo que baja a la siguiente, con el agua cayendo. La pastilla de cada fila compara contra lo normal a esta hora (el mismo día de la semana en el mes en curso y el anterior). Abajo, las personas sin consulta hoy (reusaron un dato de menos de un mes, o no llegaron a los datos personales). Experian va aparte, en la cabecera: lo decide la sucursal. Se lee cada 5 minutos, así que no viaja con la línea de tiempo.',
     draw(b, t, data) {
       const cs = data?.board?.centrals, chain = cs?.chain
@@ -607,6 +613,7 @@ export const PANELS = [
   },
   {
     id: 'preapproved', label: 'Los preaprobados', tier: 1, live: true,
+    read: [['Cada punto', 'Una persona que CreditopX evaluó hoy, en el orden en que llegó.'], ['Verde · rojo · dorado', 'Preaprobada · sin perfil · preaprobada que compró.'], ['Los que laten', 'Los últimos que llegaron.']],
     desc: 'CreditopX hoy (consumo y rotativo, las entidades donde Creditop pone la política): cada punto es una persona que el motor de cupo evaluó, en el orden en que llegaron. Verde, preaprobada (le salió un perfil); rojo, sin perfil; dorado y titilando, preaprobada que compró. El tablero se llena durante el día y cada cifra lleva su pastilla contra lo normal a esta hora (el mismo día de la semana en el mes en curso y el anterior). Cada 15 segundos cambia a las entidades: cuántas personas evaluó cada una, cuántas preaprobó y cuántas compraron. Se lee cada 5 minutos (users_category_log), así que no viaja con la línea de tiempo.',
     draw(b, t, data) {
       const p = data?.board?.preapproved
@@ -713,6 +720,7 @@ export const PANELS = [
   },
   {
     id: 'hourly', label: 'Hora por hora', tier: 1,
+    read: [['Barra verde · roja', 'Esa hora vendió igual o más que lo normal · menos.'], ['La rayita', 'Lo normal de esa hora; en las horas que faltan, lo que suele venir.'], ['La barra que titila', 'La hora en curso; su pastilla compara contra lo que ya debería llevar a este minuto.']],
     desc: 'Las ventas de hoy en cada hora del día, una barra por hora: verde si esa hora va igual o mejor que lo normal (el mismo día de la semana en el mes en curso y el anterior), roja si va por debajo, con una rayita blanca donde va lo normal. La hora en curso titila y crece con cada venta; las horas que faltan muestran sólo la rayita de lo normal, así se ve lo que viene. Arriba, la hora en curso con su pastilla, contra la parte de lo normal que ya debería llevar a ese minuto.',
     draw(b, t, data) {
       const today = data?.metrics?.week?.[6], curve = data?.metrics?.index?.curve, hNow = dateOf(data).getHours()
@@ -724,12 +732,13 @@ export const PANELS = [
       const cur = `${hNow}H  ${fmt(today[hNow])}`, d = norm ? delta(today[hNow], (norm[hNow] * (dateOf(data).getMinutes() + 1)) / 60) : null
       const pw = d ? tw(d.s, 1) + 6 : 0
       text(b, cur, b.w - 3 - pw - (d ? 5 : 0) - tw(cur, 1), 2, 1, WHITE); if (d) pill(b, b.w - 3 - pw, 0, d.s, 1, d)
-      const top = 13, base = 54, H = base - top, max = Math.max(1, ...today, ...(norm || [])), grow = ease(t / 1.4)
+      const top = 20, base = 54, H = base - top, max = Math.max(1, ...today, ...(norm || [])), grow = ease(t / 1.4)
       for (let h = 0; h < 24; h++) {
         const x = h * 16 + 2, n = today[h], hh = Math.round((H * n) / max * grow), nh = norm ? Math.round((H * norm[h]) / max) : -1
         if (h <= hNow && n) {
           const ok = !norm || n >= norm[h], blink = h === hNow && (t * 2 | 0) % 2
           rect(b, x, base - hh, 12, hh, h === hNow ? (blink ? WHITE : C.bLG) : ok ? mul(C.bG, 0.8) : [150, 50, 44])
+          const s = fmt(n); text(b, s, x + 6 - (tw(s, 1) >> 1), base - Math.max(hh, nh) - 9, 1, h === hNow ? WHITE : ok ? C.bG : DOWN.fg)   // la cifra, sobre la barra
         }
         if (nh > 0) rect(b, x - 1, base - nh, 14, 1, h <= hNow ? WHITE : mul(C.bLav, 0.6))   // la rayita de lo normal
         if (h % 3 === 0) { const s = String(h); text(b, s, x + 6 - (tw(s, 1) >> 1), 57, 1, h === hNow ? WHITE : mul(C.bLav, 0.6)) }
@@ -739,28 +748,31 @@ export const PANELS = [
   },
   {
     id: 'latest-sales', label: 'Las últimas', tier: 1,
-    desc: 'Las últimas cinco ventas, como el tablero de salidas de un aeropuerto: la hora, el comercio y la entidad. Cada venta nueva entra arriba encendida y empuja a las demás hacia abajo (con los dos minutos de retraso de El estanque). A la derecha de la cabecera, hace cuánto fue la última.',
+    desc: 'Las últimas diez ventas, como el tablero de salidas de un aeropuerto, en dos columnas (las cinco más nuevas a la izquierda): la hora, el comercio y la entidad. Cada venta nueva entra arriba a la izquierda encendida y empuja a las demás (con los dos minutos de retraso de El estanque). A la derecha de la cabecera, hace cuánto fue la última.',
+    read: [['Amarillo · blanco · verde', 'La hora, el comercio y la entidad de cada venta.'], ['La fila encendida', 'La venta que acaba de entrar.']],
     draw(b, t, data) {
       const now = nowOf(data) - DELAY
-      const sales = (data?.events || []).filter((e) => e.type === 'sale' && at(e) <= now).sort((x, z) => at(z) - at(x)).slice(0, 6)
+      const sales = (data?.events || []).filter((e) => e.type === 'sale' && at(e) <= now).sort((x, z) => at(z) - at(x)).slice(0, 10)
       const mins = sales.length ? Math.floor((now - at(sales[0])) / 60e3) : null
       strip(b, 'LAS ULTIMAS VENTAS', mins == null ? null : mins < 1 ? 'RECIEN' : `HACE ${mins} MIN`)
       if (!sales.length) { text(b, 'TODAVIA SIN VENTAS', cx(b, 'TODAVIA SIN VENTAS', 1), 32, 1, C.gray); return }
       const tau = (now - at(sales[0])) / 1000, slide = Math.round((1 - ease(tau / 0.6)) * 10)   // la nueva empuja a las demás
+      for (let y = 12; y < b.h - 1; y += 2) px(b, 192, y, GRID)
       sales.forEach((e, i) => {
-        const y = 13 + i * 10 - slide
+        const col = i < 5 ? 0 : 1, x0 = col * 194, y = 13 + (i % 5) * 10 - (col === 0 ? slide : 0)
         if (y < 11 || y > 56) return
-        const fresh = i === 0 && tau < 8, c = fresh ? mix(C.bLG, WHITE, (Math.sin(t * 6) + 1) / 2) : i === 0 ? WHITE : mul(C.bLav, 1 - i * 0.12)
-        if (fresh) rect(b, 0, y - 1, b.w, 9, [10, 44, 28])
-        text(b, hhmm(at(e)), 3, y, 1, fresh ? C.bLG : C.yellow)
-        text(b, fit(b, shortName(e.merchant, 30), 1, 190), 40, y, 1, c)
-        const l = fit(b, skyName(e.lender || ''), 1, 140)
-        text(b, l, b.w - 3 - tw(l, 1), y, 1, fresh ? C.bLG : mul(C.bG, 1 - i * 0.12))
+        const fresh = i === 0 && tau < 8, dim = 1 - (i % 5) * 0.08 - col * 0.15
+        if (fresh) rect(b, 0, y - 1, 191, 9, [10, 44, 28])
+        text(b, hhmm(at(e)), x0 + 2, y, 1, fresh ? C.bLG : mul(C.yellow, dim))
+        text(b, fit(b, shortName(e.merchant, 20), 1, 92).replace(/\s+\.$/, '.'), x0 + 36, y, 1, fresh ? mix(C.bLG, WHITE, (Math.sin(t * 6) + 1) / 2) : mul(WHITE, dim))
+        const l = fit(b, skyName(e.lender || ''), 1, 58).replace(/\s+\.$/, '.')
+        text(b, l, x0 + 189 - tw(l, 1), y, 1, fresh ? C.bLG : mul(C.bG, dim))
       })
     },
   },
   {
     id: 'day-forecast', label: 'El pronóstico', tier: 1,
+    read: [['El número grande', 'A cuánto cierra el día si sigue a este ritmo.'], ['Verde · rayado', 'Lo ya vendido · lo que falta según el pronóstico.'], ['La raya blanca', 'Dónde cierra un día normal.']],
     desc: 'A cuánto va a cerrar el día si sigue al ritmo que lleva: las ventas de hoy, multiplicadas por lo que un día normal (el mismo día de la semana en el mes en curso y el anterior) todavía vende de esta hora al cierre. La barra muestra lo que ya se vendió (verde), lo que falta según el pronóstico (rayado, corriendo) y una raya blanca donde cierra un día normal. El número se mueve con cada venta. Antes de que lo normal llegue a 3 ventas, todavía es temprano para pronosticar.',
     draw(b, t, data) {
       const v = data?.metrics?.values || {}, curve = data?.metrics?.index?.curve
@@ -791,6 +803,7 @@ export const PANELS = [
   },
   {
     id: 'storefronts', label: 'Las vitrinas', tier: 1,
+    read: [['Cada recuadro', 'Un comercio, en su panel físico: sus ventas de hoy y la pastilla contra su normal.'], ['Los puntos de abajo', 'Las solicitudes que le entraron en la última media hora.'], ['El marco se enciende · todo en verde', 'Le entró una solicitud · vendió.']],
     desc: 'Los doce comercios que más venden hoy, uno por cada panel físico del tablero (6 × 2), como vitrinas: el nombre, sus ventas de hoy y la pastilla contra lo normal de ese comercio a esta hora. Abajo, un punto por cada solicitud que le entró en la última media hora. Cuando le entra una solicitud, el marco de su vitrina se enciende; cuando vende, toda la vitrina se prende en verde (con los dos minutos de retraso de El estanque). Sin cabecera: cada vitrina ocupa su panel entero.',
     draw(b, t, data) {
       const list = (data?.metrics?.tickers || []).filter((x) => x.kind === 'merchant' && x.today > 0).sort((a, z) => z.today - a.today).slice(0, 12)
@@ -1130,6 +1143,7 @@ export const PANELS = [
   },
   {
     id: 'funnel', label: 'El estanque', tier: 1,
+    read: [['Cada sapito', 'Algo que pasó de verdad hace dos minutos: una solicitud, una preaprobación de CreditopX o una venta.'], ['Salta · se cae', 'Siguió a la hoja siguiente · no siguió.'], ['Las cuatro cifras', 'Lo del día en cada hoja; PREAPROB. cuenta sólo CreditopX.']],
     desc: 'Cada sapito es algo que pasó de verdad, dos minutos después (como un stream con buffer), en cuatro hojas. Una solicitud que entra corre hasta «Entran» y, si ya eligió entidad, salta derecho a «Entidad»; si no, se cae. Una preaprobación de CreditopX (la primera vez que a una persona le sale un perfil hoy) aparece en «Entran» y salta a «Preaprob.». Una venta aparece en «Entidad» y salta a «Venta». La hoja de las preaprobadas cuenta las personas preaprobadas hoy, también contra lo normal. Las cifras son las del día, cada una con su variación contra lo normal para ese día de la semana a esta hora (el mismo día de la semana en el mes en curso y el anterior; en un día viejo de la línea de tiempo, contra ayer).',
     draw(b, t, data) {
       const m = data?.metrics?.values || {}, now = nowOf(data)

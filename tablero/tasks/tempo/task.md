@@ -128,6 +128,9 @@ legacy. Tempo prueba la idea en local:
   ventas, como un tablero de salidas).
   Y El pronóstico: a cuánto va a cerrar el día si sigue a este ritmo, contra el cierre de un día normal.
   Y Las vitrinas: los doce comercios que más venden hoy, uno por panel físico, que se encienden con cada solicitud y venta.
+  Repaso de los canales: «Cómo se lee la pantalla» muestra arriba lo propio del canal abierto (`read` de cada panel), Las
+  últimas pasó a diez ventas en dos columnas, Hora por hora lleva la cifra sobre cada barra, y salieron El cierre del día
+  e Índice CreditOp por repetir.
 - **Los programas, por clase** (2026-11-28): el sidebar va de lo que puede estar todo el día a lo que se mira aparte:
   TV, Canales (El marcador, El estanque, La curva del día, La cinta, La pizarra, Índice), Propagandas (del día, del año
   y la historia, buenas noticias de la cartera), Hitos, Para mirar aparte (avisos internos, operación, cartera y mora) y

@@ -47,6 +47,12 @@ const tvOptions = computed(() => PANELS.filter((p) => ready(p) && !isMilestone(p
 // ningún canal los lleva («limpia también los otros canales»).
 const tvChannel = computed(() => buildChannel({ id: 'channel-tv', label: 'TV', program: channelTV.value[0]?.program || 'today-sales', tv: channelTV.value, milestones: channelMilestones.value, bulletins: [], priority: sharedChannel.value?.priority, seconds: sharedChannel.value?.seconds }))
 const isTV = computed(() => panel.value?.id === 'channel-tv')
+// CÓMO SE LEE ESTE CANAL (Miguel, 2026-11-28: «si hace falta agregar el cómo se lee, lo agregamos ahí para aprovechar el
+// espacio del panel»): cada panel puede traer `read` (pares de qué se ve y qué significa, en led/panels.js) y la guía lo
+// muestra arriba de lo común. Así el tablero no gasta LEDs en leyendas. Un canal muestra lo de su programa.
+const readPanel = computed(() => (panel.value?.read ? panel.value : panelById(panel.value?.program)))
+const readOf = computed(() => readPanel.value?.read || [])
+const readLabel = computed(() => readPanel.value?.label || '')
 const TV_ENTRY = { id: 'tv', label: 'TV', draw: true, desc: 'La programación fija: los programas se turnan por reloj, cada uno sus minutos, con los hitos y los boletines encima. Se arma en el sidebar derecho; en la línea de tiempo, cada programa es una franja de color.' }
 const channelOf = (id) => `channel-${id}`
 async function loadChannels() { try { channels.value = await api('/api/channels') } catch { /* sin canales, los programas sirven igual */ } }
@@ -758,6 +764,11 @@ onBeforeUnmount(() => {
         <details class="reading-guide" :open="guideOpen" @toggle="onGuideToggle">
           <summary>Cómo se lee la pantalla</summary>
           <dl>
+            <template v-if="readOf.length">
+              <dt class="guide-own">En {{ readLabel }}</dt>
+              <template v-for="[k, v] in readOf" :key="k"><dt>{{ k }}</dt><dd>{{ v }}</dd></template>
+              <dt class="guide-own">En toda la pantalla</dt>
+            </template>
             <dt>El porcentaje y las pastillas ▲ ▼</dt>
             <dd>Contra <b>lo normal</b>: lo que suele llevar a esta misma hora el mismo día de la semana, en el mes en curso y el anterior (un sábado se compara con los sábados de esos dos meses). Es la comparación de siempre: por eso no se escribe.</dd>
             <dt>La rayita blanca y la línea punteada</dt>
@@ -772,8 +783,8 @@ onBeforeUnmount(() => {
             <dd>Todavía no cargó lo normal (recién arrancó Tempo): mientras tanto, contra ayer a esta hora.</dd>
             <dt>Verde · rojo · violeta</dt>
             <dd>Sube · baja · nuevo.</dd>
-            <dt>Canal, parrilla, boletín, hito, historia</dt>
-            <dd>La pantalla es un canal: un programa principal; cuando lleva un rato quieto, la parrilla cambia a otro programa; un boletín sale a hora fija; un hito (tope, récord o nivel) corta cualquier programa cuando pasa algo grande; las historias cuentan lo que ya pasó.</dd>
+            <dt>TV, canal, propaganda, última hora</dt>
+            <dd>La TV turna sus canales por reloj. Un canal es lo que se ve casi todo el tiempo y se mueve con cada solicitud o venta; una propaganda dice una cosa y se va; una última hora (tope, récord o nivel) corta lo que esté saliendo cuando pasa algo grande.</dd>
           </dl>
         </details>
       </div>
