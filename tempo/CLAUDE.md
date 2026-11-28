@@ -295,6 +295,15 @@ clasificalos». La pantalla funciona como un canal de tele: un programa corre y,
     no siguen caen por el borde. Misma fuente que Los preaprobados, más una consulta (`entered`, `chose`). Medido a las
     14:25: 660 · 465 (70 %) · 421 (64 %) · 56 (8 %) · 39 (6 %): la caída grande es de preaprobada a elegir CreditopX.
     «Compraron» cuenta las ventas de hoy aunque la solicitud sea de antes.
+  - **El estanque, con cuatro hojas** (Miguel, ese día: «el embudo puede encajar con el de los sapitos: se le agregan
+    más hojitas»): ENTRAN · PREAPROB. · ENTIDAD · VENTA. Cada sapito sigue siendo un evento real a su hora, con el
+    retraso de 2 min: una solicitud corre a ENTRAN y, si eligió entidad, salta derecho a ENTIDAD por encima de
+    PREAPROB.; una preaprobación de CreditopX aparece en ENTRAN y salta a PREAPROB.; una venta va de ENTIDAD a VENTA. La
+    hora de cada preaprobación viene de la fuente «preapproved-times» (cada minuto, ~1,1 s): la primera fila con perfil
+    de cada persona hoy en `users_category_log`, que guarda hora de Bogotá como las solicitudes (comprobado: la 482362
+    pidió a las 13:54 y la evaluó a las 13:59). La hoja de PREAPROB. no lleva comparación (no hay un normal todavía) y
+    sólo vale el día que trae la fuente. No es un embudo estricto: PREAPROB. cuenta CreditopX y ENTIDAD cualquier
+    entidad (a las 14:05, 421 y 353).
   - **El mapa no se pudo**: ni las sucursales (`allied_branches`, 0 de 2.619) ni `allied_locations` (0 de 490) tienen
     latitud y longitud en prod (medido el 2026-11-28). Para dibujar dónde se vende habría que cargar las coordenadas.
 - **Los hitos van por FAMILIA** (`MILESTONE_GROUPS`), con la regla para nombrar uno nuevo: un **Tope** es una cifra

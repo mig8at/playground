@@ -1006,33 +1006,48 @@ export const PANELS = [
   },
   {
     id: 'funnel', label: 'El estanque', tier: 1,
-    desc: 'Cada sapito es una solicitud que entró de verdad, dos minutos después (como un stream con buffer). Salta a «Entidad» si ya eligió una; el que no, se cae. Las ventas aparecen en «Entidad» y saltan a «Venta». Las cifras son las del día, cada una con su variación contra lo normal para ese día de la semana a esta hora (el mismo día de la semana en el mes en curso y el anterior; en un día viejo de la línea de tiempo, contra ayer).',
+    desc: 'Cada sapito es algo que pasó de verdad, dos minutos después (como un stream con buffer), en cuatro hojas. Una solicitud que entra corre hasta «Entran» y, si ya eligió entidad, salta derecho a «Entidad»; si no, se cae. Una preaprobación de CreditopX (la primera vez que a una persona le sale un perfil hoy) aparece en «Entran» y salta a «Preaprob.». Una venta aparece en «Entidad» y salta a «Venta». La hoja de las preaprobadas cuenta las personas preaprobadas hoy (sin comparación: todavía no hay un normal). Las cifras son las del día, cada una con su variación contra lo normal para ese día de la semana a esta hora (el mismo día de la semana en el mes en curso y el anterior; en un día viejo de la línea de tiempo, contra ayer).',
     draw(b, t, data) {
       const m = data?.metrics?.values || {}, now = nowOf(data)
-      const S = [64, 192, 320], ty = 34, rightX = 10, ry = 3, floor = 61, hop = 7
-      const L = ['ENTRAN', 'ENTIDAD', 'VENTA'], counts = [m.requests_today || 0, m.requests_lender_today || 0, m.sales_today || 0]
-      const glow = [0, 0, 0], frogs = []
+      // CUATRO HOJAS (Miguel, 2026-11-28: «el embudo de CreditopX puede encajar con el de los sapitos: se le agregan más
+      // hojitas»): la de las preaprobadas va entre «Entran» y «Entidad». Las horas de cada preaprobación vienen de la
+      // fuente de un minuto (board.preapprovedTimes) y sólo valen para el día que trae (en otro día de la línea de tiempo,
+      // la hoja queda en cero).
+      const S = [48, 144, 240, 336], ty = 34, rightX = 10, ry = 3, floor = 61, hop = 7
+      const pt = data?.board?.preapprovedTimes, ptToday = pt && pt.day === `${dateOf(data).getFullYear()}-${String(dateOf(data).getMonth() + 1).padStart(2, '0')}-${String(dateOf(data).getDate()).padStart(2, '0')}`
+      const preTimes = ptToday ? pt.times.filter((x) => x <= now) : []
+      const L = ['ENTRAN', 'PREAPROB.', 'ENTIDAD', 'VENTA'], counts = [m.requests_today || 0, preTimes.length, m.requests_lender_today || 0, m.sales_today || 0]
+      const glow = [0, 0, 0, 0], frogs = []
+      // las preaprobaciones: aparecen en ENTRAN y saltan a PREAPROB., a la hora en que pasaron
+      for (const at0 of preTimes) {
+        const tau = (now - at0 - DELAY) / 1000
+        if (tau < 0 || tau > 5) continue
+        const jx = Math.round((hash(at0 / 1000) - 0.5) * 12), a0 = S[0] + jx, a1 = S[1] + jx
+        if (tau < 0.8) frogs.push({ x: a0, y: ty, state: 'sit', pop: Math.min(1, tau / 0.3) })
+        else if (tau < 1.25) { const f = (tau - 0.8) / 0.45; frogs.push({ x: a0 + (a1 - a0) * f, y: ty - hop * 4 * f * (1 - f), state: 'jump' }); if (f > 0.8) glow[1] = 1 }
+        else frogs.push({ x: a1, y: ty, state: 'sit', pop: Math.max(0, Math.min(1, (5 - tau) / 0.8)) })
+      }
       for (const e of data?.events || []) {
         if (e.type !== 'request.created' && e.type !== 'sale') continue
         const tau = (now - at(e) - DELAY) / 1000
         if (tau < 0 || tau > 14) continue
         const jx = Math.round((hash(e.seq) - 0.5) * 12)
         if (e.type === 'sale') {                                   // aparece en ENTIDAD, salta a VENTA y festeja
-          const a1 = S[1] + jx
+          const a1 = S[2] + jx
           if (tau < 1.2) frogs.push({ x: a1, y: ty, state: 'sit', pop: Math.min(1, tau / 0.3) })
-          else if (tau < 1.65) { const f = (tau - 1.2) / 0.45; frogs.push({ x: a1 + (S[2] - a1) * f, y: ty - hop * 4 * f * (1 - f), state: 'jump' }); if (f > 0.8) glow[2] = 1 }
-          else if (tau < 2.3) frogs.push({ x: S[2], y: ty, state: 'sale', f: tau - 1.65 })
+          else if (tau < 1.65) { const f = (tau - 1.2) / 0.45; frogs.push({ x: a1 + (S[3] - a1) * f, y: ty - hop * 4 * f * (1 - f), state: 'jump' }); if (f > 0.8) glow[3] = 1 }
+          else if (tau < 2.3) frogs.push({ x: S[3], y: ty, state: 'sale', f: tau - 1.65 })
           continue
         }
         const roll = (S[0] + jx - 4) / 90                          // entra corriendo hasta ENTRAN
         if (tau < roll) { frogs.push({ x: 4 + tau * 90, y: ty, state: 'jump' }); continue }
         let clock = roll + 4, x = S[0] + jx
         if (tau < clock) { if (tau - roll < 0.2) glow[0] = 1; frogs.push({ x, y: ty, state: 'sit' }); continue }
-        if (e.lender) {                                            // eligió entidad: salta a ENTIDAD
-          const x2 = S[1] + jx
-          if (tau < clock + 0.45) { const f = (tau - clock) / 0.45; frogs.push({ x: x + (x2 - x) * f, y: ty - hop * 4 * f * (1 - f), state: 'jump' }); continue }
-          clock += 0.45; x = x2
-          if (tau < clock + 4) { if (tau - clock < 0.2) glow[1] = 1; frogs.push({ x, y: ty, state: 'sit' }); continue }
+        if (e.lender) {                                            // eligió entidad: salta derecho a ENTIDAD, por encima de PREAPROB.
+          const x2 = S[2] + jx
+          if (tau < clock + 0.7) { const f = (tau - clock) / 0.7; frogs.push({ x: x + (x2 - x) * f, y: ty - hop * 1.8 * 4 * f * (1 - f), state: 'jump' }); continue }
+          clock += 0.7; x = x2
+          if (tau < clock + 4) { if (tau - clock < 0.2) glow[2] = 1; frogs.push({ x, y: ty, state: 'sit' }); continue }
           clock += 4
         }
         const f = tau - clock, G = 300, y = ty - hop * 1.8 * f / 0.45 + 0.5 * G * f * f   // no siguió: se cae
@@ -1051,7 +1066,7 @@ export const PANELS = [
             if (!slit) px(b, x + dx, yy, yy === ty - h ? rim : fill)
           }
         }
-        if (k === 2) { const fx = x - rightX + 2, fy = ty - 1; px(b, fx, fy - 1, C.pink); px(b, fx - 1, fy, C.pink); px(b, fx + 1, fy, C.pink); px(b, fx, fy, C.yellow) }
+        if (k === 3) { const fx = x - rightX + 2, fy = ty - 1; px(b, fx, fy - 1, C.pink); px(b, fx - 1, fy, C.pink); px(b, fx + 1, fy, C.pink); px(b, fx, fy, C.yellow) }
       })
       const FROG = { sit: ['.w...w.', 'ggggggg', 'gglllgg', '.ggggg.', 'gg...gg'], hop: ['.w...w.', 'ggggggg', 'gglllgg', '.ggggg.', 'g.....g'] }
       const FC = { g: [160, 235, 70], w: C.white, l: [235, 250, 180] }
@@ -1067,15 +1082,15 @@ export const PANELS = [
         } else if (st.state === 'fall') frog(st.x, st.y, 'hop', true)
         else if (st.state === 'sale') {
           const a = Math.max(0, 1 - st.f / 0.65), R = rightX + 1 + st.f * 8
-          for (let q = 0; q < 6.283; q += 0.2) px(b, S[2] + Math.cos(q) * R, ty - 2 + Math.sin(q) * R * 0.6, mul(C.bG, a))
+          for (let q = 0; q < 6.283; q += 0.2) px(b, S[3] + Math.cos(q) * R, ty - 2 + Math.sin(q) * R * 0.6, mul(C.bG, a))
         } else frog(st.x, st.state === 'sit' ? ty - ry - 1 : st.y - ry - 1, st.state === 'jump' ? 'hop' : 'sit', false, st.pop ?? 1)
       }
       // cada cifra contra lo normal de ese día de la semana a esta hora (como El marcador); sin semanas en la memoria
       // (un día viejo de la línea de tiempo), contra ayer
       const base = vsNormal(data)
-      const refs = base.normal ? [m.requests_normal, m.requests_lender_normal, m.sales_normal] : [m.requests_yesterday, m.requests_lender_yesterday, m.sales_yesterday]
+      const refs = base.normal ? [m.requests_normal, null, m.requests_lender_normal, m.sales_normal] : [m.requests_yesterday, null, m.requests_lender_yesterday, m.sales_yesterday]
       S.forEach((x, k) => {
-        const n = fmt(counts[k]), c = k === 2 ? C.bG : C.white
+        const n = fmt(counts[k]), c = k === 3 ? C.bG : k === 1 ? C.teal : C.white
         text(b, n, x - (tw(n, 2) >> 1), 3, 2, c)
         const dl = refs[k] >= 1 ? delta(counts[k], refs[k]) : null
         const lbl = dl ? `${L[k]} ${dl.s}` : L[k], lx = x - (tw(lbl, 1) >> 1)

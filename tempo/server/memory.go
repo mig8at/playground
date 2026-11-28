@@ -185,6 +185,8 @@ type Board struct {
 	Centrals *Centrals `json:"centrals,omitempty"`
 	// Preapproved: las personas que CreditopX evaluó hoy y lo de cada entidad (creditopx_preapproved.go)
 	Preapproved *Preapproved `json:"preapproved,omitempty"`
+	// PreapprovedTimes: la hora de cada preaprobación de hoy, para el estanque (creditopx_preapproved.go)
+	PreapprovedTimes *PreapprovedTimes `json:"preapprovedTimes,omitempty"`
 	// Records: los récords de ventas en un día, con el momento en que se rompió cada uno (records.go)
 	Records []DayRecord `json:"-"`
 	// RecordDays: todos los días que fueron récord (el récord de El marcador), con At al final de ese día (records.go)

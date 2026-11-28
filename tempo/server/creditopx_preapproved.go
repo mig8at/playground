@@ -90,3 +90,32 @@ func loadPreapproved(a *app, now time.Time) (int, error) {
 	a.mem.setBoard(func(b *Board) { b.Preapproved = out })
 	return len(codes), nil
 }
+
+// LA HORA DE CADA PREAPROBACIÓN, PARA EL ESTANQUE (Miguel, 2026-11-28: «el embudo puede encajar con el de los sapitos:
+// se le agregan más hojitas»). Para que un sapito salte a «Preaprobada» en el momento en que pasó, hace falta la hora:
+// la primera fila con perfil de cada persona hoy (CreditopX consumo y rotativo). Una consulta liviana cada minuto
+// (~1,1 s, ~420 filas a las 14:00), aparte de la de cinco minutos.
+func loadPreapprovedTimes(a *app, now time.Time) (int, error) {
+	now = now.In(a.zone)
+	rows, err := a.rows(fmt.Sprintf(`SELECT MIN(g.created_at) AS t FROM users_category_log g JOIN lenders l ON l.id = g.lender_id AND l.response_type IN (2, 3)
+		WHERE g.created_at >= '%s' AND g.created_at < '%s' AND g.lender_users_category_id > 0 GROUP BY g.user_id`, sqlTime(startOfDay(now)), sqlTime(now.Add(time.Minute))))
+	if err != nil {
+		return 0, err
+	}
+	times := make([]int64, 0, len(rows))
+	for _, r := range rows {
+		if t, ok := parseTime(r["t"], a.zone); ok {
+			times = append(times, t.UnixMilli())
+		}
+	}
+	sort.Slice(times, func(i, j int) bool { return times[i] < times[j] })
+	day := startOfDay(now).Format("2006-01-02")
+	a.mem.setBoard(func(b *Board) { b.PreapprovedTimes = &PreapprovedTimes{Day: day, Times: times} })
+	return len(times), nil
+}
+
+// PreapprovedTimes: la hora (ms) de la primera preaprobación de cada persona en el día `Day`.
+type PreapprovedTimes struct {
+	Day   string  `json:"day"`
+	Times []int64 `json:"times"`
+}

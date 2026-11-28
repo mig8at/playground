@@ -71,6 +71,7 @@ func sources() []*Source {
 		{ID: "activity-history", Title: "Las montañitas de la barra: solicitudes y ventas de cada hora desde el origen (en disco)", Every: time.Hour, run: loadActivityHistory},
 		{ID: "centrals", Title: "Las consultas a las centrales de riesgo, hoy y en el mes", Every: 5 * time.Minute, run: loadCentrals},
 		{ID: "preapproved", Title: "Los preaprobados de CreditopX de hoy (personas evaluadas, con perfil y que compraron)", Every: 5 * time.Minute, run: loadPreapproved},
+		{ID: "preapproved-times", Title: "La hora de cada preaprobación de CreditopX de hoy (para El estanque)", Every: time.Minute, run: loadPreapprovedTimes},
 		{ID: "app-sales", Title: "Las compras desde la app", Every: 10 * time.Minute, run: loadAppSales},
 		{ID: "lives", Title: "Comercios y entidades en el tiempo (la carrera, mes a mes)", Every: 6 * time.Hour, run: loadLives},
 	}
