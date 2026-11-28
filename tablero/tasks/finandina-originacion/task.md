@@ -31,7 +31,8 @@ final y no se hace plantilla propia de la 149.
   - [x] El valor del crédito de los T&C y la vinculación es el total financiado (rama `fix/CORE-845-finandina-reunion-ajustes` de legacy-backend, `FinandinaPayloadBuilder`).
   - [x] La confirmación muestra sólo la tarjeta: `delegated_origination_profiles.shows_confirmation_detail` (migración; Finandina en 0) en la misma rama.
   - [x] El formulario PEP no duplica ni deja campos fantasma: claves de React por id y no por nombre (rama `fix/CORE-845-finandina-pep-form` de frontend-monorepo).
-  - [ ] Campos de entidad y fechas sólo en la pregunta B: cambiar el esquema del formulario 25 en el form-service compartido de dev/qa (sacar los hijos 346-348 de la pregunta 322) y después en prod (otros ids). Depende de: Miguel — OK para escribir en el form-service compartido.
+  - [x] Campos de entidad y fechas sólo en la pregunta B en dev/qa: `forms` 469-471 (campos 346-348 de la pregunta 322, formulario 25) en `status = 0` y el esquema regenerado con `PUT /v1/dynamic-form/25/schema` (2026-11-27). Para deshacer: `status = 1` en esas tres filas y el mismo PUT.
+  - [ ] Lo mismo en producción, donde los ids de `forms` y `fields` son otros: buscar los hijos de «¿Tú, tu cónyuge o familiar…» en el formulario `finandina-creditop-x-additional-info`, apagarlos y regenerar el esquema. Depende de: Oscar o Laura — escritura en producción.
   - [ ] Pasar las dos ramas por Goldfish, abrir los PR a `qa`, migrar en qa con `--path` y probar en qa.
 - [ ] Correr las 10 revisiones del backoffice de la guía: el simulador tiene que dar el mismo perfil y monto que
   `/available-quota` (en qa: 505331 rechazada; 505332 y 505346 en Riesgo Y por 7,5 MM). Bloqueado: con la 149 en tipo
