@@ -27,7 +27,7 @@ import {loadAnimals,createAnimals} from '../lib/animals3d.js';
 import {createTraffic,loadCars,buildVehicle} from '../lib/traffic3d.js';
 import {loadDowntown} from '../lib/downtown3d.js';
 import {detallePorPantalla,NIEBLA_DETALLE} from '../lib/niebla-detalle.js';
-import {etiquetar,inventario,mostrarCapa,CAPAS,planoHastaPiso,planoCascaron} from '../lib/capas3d.js';
+import {etiquetar,inventario,mostrarCapa,CAPAS,planoHastaPiso,planoCascaron,filasDeCapas} from '../lib/capas3d.js';
 import {exhibidosDe,carroDe,comprar,saldoDe,esMio} from '../engine/concesionario.js';
 import {cabinaDe,ojo,enMundo,libres} from '../engine/cabina.js';
 import {geometriaAuto,materialVidrio as materialVidrioAuto,AUTOS_DETALLE} from '../lib/autos3d.js';
@@ -226,7 +226,7 @@ if(world){scene.remove(world.group);world.dispose();barrios?.dispose();casas?.di
  grafitis?.dispose();grafitis=null;seleccion=[];seleccionN.value=0;adentroSel.value=false;cargarPintura();
  casas=createCasas(PRUEBA?{...plan,isla:{...plan.isla,casas:[]}}:plan,{nature,nature2,rampaEn:island.rampaEn});world.group.add(casas.group);lap('casas');
  // Las casas armadas (vivienda3d.js): se entra, se sube y se ve por las ventanas.
- viviendas=createHouses((PRUEBA?[]:plan.isla?.casas||[]).filter(c=>c.spec).map(itemDeCasa),{kit:kitCasas()});world.group.add(viviendas.group);lap('viviendas');
+ viviendas=createHouses((PRUEBA?[]:plan.isla?.casas||[]).filter(c=>c.spec).map(itemDeCasa),{kit:kitCasas()});world.group.add(viviendas.group);world.piezas?.agregar(viviendas.piezas,viviendas.refrescarPiezas);/* (las casas, al catálogo —lib/piezas3d.js—) */lap('viviendas');
  // (lo que queda entero detrás de la niebla no se dibuja: las casas del monte, por baldosas —niebla3d.js—)
  niebla=crearNiebla([viviendas.group]);// (el plano se suma al dibujarlo, más abajo)
  // La vegetación y el equipamiento del plano, por el contrato del 2D con el 3D (src/engine/contrato3d.js): cada cosa en
@@ -262,6 +262,8 @@ if(world){scene.remove(world.group);world.dispose();barrios?.dispose();casas?.di
  // (LAS CAPAS —capas3d.js, 2026-11-26, Miguel: «poder desarmar la ciudad de forma fácil»—: cada sistema con la suya; lo de adentro de
  // cada uno ya trae la propia)
  etiquetar(crowd.group,'gente');etiquetar(folk.group,'gente');etiquetar(traffic.group,'trafico');etiquetar(island.group,'isla');etiquetar(barrios.group,'barrios');
+ // (la calle, los árboles, la isla y los barrios, al catálogo —capas3d filasDeCapas—: una fila por farol, banca, árbol… con su lugar)
+ for(const raiz of [world.group,island?.group,barrios?.group].filter(g=>g&&(g===world.group||g.parent!==world.group))){const F=filasDeCapas(raiz);world.piezas?.agregar(F.filas,F.refrescar);}
  etiquetar(recuadro.group,'pintura');etiquetar(casas.group,'casas:jardines');etiquetar(viviendas.group,'casas');etiquetar(animals.group,'animales');etiquetar(indoor.group,'gente');
  scene.add(world.group);sinDeLaDireccion();
 makeAvatar();lap('muñeco');

@@ -5,6 +5,7 @@
 // «edificios:interiores», «calle:alumbrado»— y la heredan sus partes; quitar una capa quita también las de adentro («edificios» se lleva
 // sus interiores, letreros y toldos). Lo que no tiene capa sale en el inventario como «sin capa»: la prueba (harness/pruebas/
 // validar-capas.mjs) falla si queda algo así, que es lo que después queda flotando.
+import {Matrix4} from 'three';
 export const CAPAS={
  'edificios':'Edificios de la ciudad: todo lo suyo','edificios:estructura':'Paredes, pisos, techos y fachadas','edificios:interiores':'Tabiques, muebles, escaleras y puertas de adentro',
  'edificios:vidrios':'Vidrios y paños de las ventanas','edificios:letreros':'Letreros, avisos y placas de los locales','edificios:azoteas':'Lo de las azoteas: tanques, antenas, escaleras',
@@ -57,3 +58,16 @@ export function planoCascaron(plan){
  const lots=plan.lots.map(L=>!L?.levels?L:{...L,levels:L.levels.map(lv=>({...lv,rooms:[],corridor:[],core:null,units:[],doors:(lv.doors||[]).filter(d=>d.street),furniture:(lv.furniture||[]).filter(f=>f.kind==='vehiculo'&&f.giro==='concesionario')/* (la mercancía del concesionario se queda, como en la entrega —engine/entrega.js—) */,stair:null}))});
  const casas=plan.isla?.casas?.map(c=>c.spec?{...c,spec:{...c.spec,cascaron:true}}:c);
  return {...plan,cascaron:true,lots,...(plan.isla?{isla:{...plan.isla,...(casas?{casas}:{})}}:{})};}
+
+// LAS CAPAS, AL CATÁLOGO (lib/piezas3d.js, 2026-11-28, Miguel: «sí, sigue»: las casas, la calle y los árboles): lo que ya lleva capa —un
+// farol, una banca, un árbol— se vuelve fila: tipo, la raíz de su capa ('calle', 'naturaleza', 'isla', 'barrios'); parte, lo que sigue
+// ('alumbrado', 'arboles'…; si no hay, el nombre de la malla); id, el número de la pieza en su malla; x, z, su lugar —para consultar por
+// zona: «quitar donde tipo=naturaleza y x>100»—. Una malla instanciada da una fila por instancia (se quita con su matriz en cero y vuelve
+// con la suya); las demás, una fila por malla (su `visible`). Devuelve {filas, refrescar}: lo que pide catalogo.agregar.
+export function filasDeCapas(raiz,tipos=['calle','naturaleza','isla','barrios']){const filas=[],ims=new Set(),cero=new Matrix4().makeScale(0,0,0),m=new Matrix4(),w=new Matrix4();raiz.updateMatrixWorld(true);
+ raiz.traverse(o=>{if(!(o.isMesh||o.isLine||o.isPoints))return;const c=capaDe(o);if(!c)return;const [tipo,...resto]=c.split(':');if(!tipos.includes(tipo))return;const parte=resto.join(':')||o.name||'malla',tg=o.geometry?(o.geometry.index?o.geometry.index.count:o.geometry.attributes.position?.count||0)/3:0;
+  if(o.isInstancedMesh){ims.add(o);for(let i=0;i<o.count;i++){o.getMatrixAt(i,m);const m0=m.clone();w.multiplyMatrices(o.matrixWorld,m0);filas.push({tipo,id:i,parte,piso:0,material:o.name||'',tri:tg,x:Math.round(w.elements[12]*10)/10,z:Math.round(w.elements[14]*10)/10,clase:'im',o,i,m0,quitada:false});}}
+  else{const e=o.matrixWorld.elements;filas.push({tipo,id:filas.length,parte,piso:0,material:o.name||'',tri:tg,x:Math.round(e[12]*10)/10,z:Math.round(e[14]*10)/10,clase:'obj',o,quitada:false});}});
+ const refrescar=()=>{const tocadas=new Set();for(const f of filas){if(f.clase==='im'){f.o.getMatrixAt(f.i,m);const es=m.elements[0]===0&&m.elements[5]===0&&m.elements[10]===0;if(es!==f.quitada){f.o.setMatrixAt(f.i,f.quitada?cero:f.m0);tocadas.add(f.o);}}else if(f.o.visible===f.quitada)f.o.visible=!f.quitada;}
+  for(const o of tocadas){o.instanceMatrix.needsUpdate=true;o.computeBoundingSphere?.();}};
+ return {filas,refrescar};}

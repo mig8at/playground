@@ -65,9 +65,13 @@ export function createHouses(items,{kit=null,shadows=true}={}){
  const LP=LOWPOLY.on&&!TEXTURAS3D.on,/* (2026-11-21: con TEXTURAS3D vuelven las tablas y las tejas dibujadas) */MATS={tablas:LP?{roughness:.85,flatShading:true}:{map:siding(),roughness:.85},liso:{roughness:.9},interior:{roughness:.95,emissive:'#2e2b27'},zocalo:{roughness:.95},techo:{roughness:.8},teja_barro:LP?{roughness:.8,flatShading:true}:{map:tileTex('barro'),roughness:.8},teja_madera:LP?{roughness:.85,flatShading:true}:{map:tileTex('madera'),roughness:.85},madera:{roughness:.75},cielo:{roughness:1,emissive:'#5a564e'},marco:{roughness:.7},farol:{roughness:.4,emissive:'#ffc46b',emissiveIntensity:0},
   // (el vidrio de las ventanas de los cuartos —objetos3d ventana—: transparente; de noche, con la luz de adentro)
   vidrio:{transparent:true,opacity:.22,roughness:.05,metalness:.1,depthWrite:false,side:THREE.DoubleSide,emissive:'#ffcf8a',emissiveIntensity:0}};
- const buf={},bufDe=(k,t)=>{const kk=k+'|'+t;return buf[kk]||(buf[kk]={p:[],n:[],c:[],u:[]});};
+ // (LAS PIEZAS —lib/piezas3d.js, 2026-11-28, Miguel: «poder desacoplar piezas del mundo… como consultas»—: la parte fija de cada casa es SUYA:
+ // un búfer por material, baldosa y casa, y por material y baldosa una BatchedMesh con una instancia por casa —las mismas llamadas de dibujo
+ // que la malla fundida de antes—; así una casa se quita y se pone sola. La casa es una sola pieza con su techo: parte 'cascaron')
+ const filas=[],ZERO=new THREE.Matrix4().makeScale(0,0,0);let casaAhora=0;
+ const buf={},bufDe=(k,t)=>{const kk=k+'|'+t+'|'+casaAhora;return buf[kk]||(buf[kk]={p:[],n:[],c:[],u:[]});};
  const col=new THREE.Color();
- for(const h of houses){const {c,s}=h,W=(lx,ly,lz)=>[h.x+lx*c+lz*s,h.y+ly,h.z-lx*s+lz*c],N=(nx,ny,nz)=>[nx*c+nz*s,ny,-nx*s+nz*c];
+ for(const h of houses){casaAhora=h.i;const {c,s}=h,W=(lx,ly,lz)=>[h.x+lx*c+lz*s,h.y+ly,h.z-lx*s+lz*c],N=(nx,ny,nz)=>[nx*c+nz*s,ny,-nx*s+nz*c];
   const tri=(B,a,b,d,n,ua,ub,ud)=>{for(const v of [a,b,d])B.p.push(...v);for(let i=0;i<3;i++){B.n.push(...n);B.c.push(col.r,col.g,col.b);}B.u.push(...ua,...ub,...ud);};
   for(const b of h.plan.boxes){if(b.ventana!=null||b.mueble)continue;/* (el vidrio de una ventana y los muebles, aparte: más abajo) */const B=bufDe(MATS[b.cat]?b.cat:'liso',h.t);col.set(b.color);const {x0,x1,y0,y1,z0,z1}=b,k=1/3;
    const F=[[[x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[1,0,0],'z'],[[x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0],[-1,0,0],'z'],[[x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[x0,y1,z0],[0,1,0],'y'],
@@ -83,10 +87,13 @@ export function createHouses(items,{kit=null,shadows=true}={}){
     const uv=(v,i)=>U?U[i]:[(v.x+v.z)/3,v.y/3];
     tri(B,W(p.x,p.y,p.z),W(qq.x,qq.y,qq.z),W(r.x,r.y,r.z),N(n.x,n.y,n.z),uv(p,i0),uv(qq,i1),uv(r,i2));
     if(!q.one)tri(B,W(p.x,p.y,p.z),W(r.x,r.y,r.z),W(qq.x,qq.y,qq.z),N(-n.x,-n.y,-n.z),uv(p,i0),uv(r,i2),uv(qq,i1));}}}
- let tris=0;const mats={};
- for(const [kk,B] of Object.entries(buf)){if(!B.p.length)continue;const k=kk.split('|')[0];const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(B.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(B.n,3));
-  g.setAttribute('color',new THREE.Float32BufferAttribute(B.c,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(B.u,2));g.computeBoundingSphere();
-  const m=new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,...MATS[k]});(mats[k]||(mats[k]=[])).push(m);const mesh=new THREE.Mesh(g,m);mesh.castShadow=shadows&&k!=='cielo'&&k!=='vidrio';if(k==='vidrio')mesh.renderOrder=2;mesh.receiveShadow=true;mesh.name='casas:'+k;grupoDe(kk.split('|')[1]).add(mesh);own.push(g,m);tris+=B.p.length/9;}
+ let tris=0;const mats={},porMalla=new Map();
+ for(const [kk,B] of Object.entries(buf)){if(!B.p.length)continue;const [k,t,casa]=kk.split('|');const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(B.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(B.n,3));
+  g.setAttribute('color',new THREE.Float32BufferAttribute(B.c,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(B.u,2));g.computeBoundingSphere();g.computeBoundingBox();(porMalla.get(k+'|'+t)||porMalla.set(k+'|'+t,[]).get(k+'|'+t)).push({g,casa:+casa});tris+=B.p.length/9;}
+ for(const [kt,lista] of porMalla){const [k,t]=kt.split('|'),m=new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,...MATS[k]});(mats[k]||(mats[k]=[])).push(m);
+  const bm=new THREE.BatchedMesh(lista.length,lista.reduce((a,o)=>a+o.g.attributes.position.count,0),0,m);bm.castShadow=shadows&&k!=='cielo'&&k!=='vidrio';if(k==='vidrio'){bm.renderOrder=2;bm.sortObjects=true;}bm.receiveShadow=true;bm.name='casas:'+k;
+  for(const {g,casa} of lista){const iid=bm.addInstance(bm.addGeometry(g));filas.push({tipo:'casa',id:casa,parte:'cascaron',piso:0,material:k,tri:g.attributes.position.count/3,clase:'bm',bm,iid});g.dispose();}
+  grupoDe(t).add(bm);own.push(bm,m);}
 
  // ---------- Ventanas, puertas y garajes ----------
  const glass=new THREE.MeshStandardMaterial({color:'#cfe4ee',transparent:true,opacity:.22,roughness:.05,metalness:.1,depthWrite:false,side:THREE.DoubleSide,emissive:'#ffcf8a',emissiveIntensity:0});own.push(glass);
@@ -109,25 +116,25 @@ export function createHouses(items,{kit=null,shadows=true}={}){
  for(const h of houses)for(const o of h.plan.openings){
   if(o.kind==='window'){const m=kit?.[o.m];if(!m)continue;const b=m.box,bw=b.max.x-b.min.x,bh=b.max.y-b.min.y,bd=b.max.z-b.min.z;
    const M=frameOf(h,o).multiply(mm.makeScale(o.w/bw,o.h/bh,.12/bd)).multiply(new THREE.Matrix4().makeTranslation(-(b.min.x+b.max.x)/2,-b.min.y,-(b.min.z+b.max.z)/2));
-   (wins[o.m]||(wins[o.m]=[])).push({m:M,color:houseColorTrim(h)});vidriosKit.push({modelo:o.m,M,key:'c'+h.i+':v'+h.plan.openings.indexOf(o),casa:h.i});}
+   (wins[o.m]||(wins[o.m]=[])).push({m:M,color:houseColorTrim(h),casa:h.i});vidriosKit.push({modelo:o.m,M,key:'c'+h.i+':v'+h.plan.openings.indexOf(o),casa:h.i});}
   // (la que queda siempre abierta —o.abierta— va sin hoja: sólo el marco, 2026-10-18)
   else if(o.kind==='door'&&!o.abierta)doors.push({h,o,a:0,frame:frameOf(h,o),color:houseColorDoor(h)});
   else if(o.kind==='garage')garages.push({h,o,a:0,frame:frameOf(h,o),color:o.color});}
  // (por baldosa, como la parte fija)
  const porBaldosa=list=>{const m=new Map();for(const it of list){const t=it.h?it.h.t:baldosaDe(it.m.elements[12],it.m.elements[14]);(m.get(t)||m.set(t,[]).get(t)).push(it);}return [...m.entries()].map(([t,l])=>Object.assign(l,{t}));};
- for(const [n,list] of Object.entries(wins))for(const sub of porBaldosa(list))kitInstances(n,sub,'White','fuera',sub.t);
+ for(const [n,list] of Object.entries(wins))for(const sub of porBaldosa(list)){const ims=kitInstances(n,sub,'White','fuera',sub.t);sub.forEach((it,i)=>filas.push({tipo:'casa',id:it.casa,parte:'ventana',piso:0,material:n,tri:0,clase:'im',ims,i,m0:it.m}));}
  // Las hojas: una instancia por puerta, agrupadas por modelo; la matriz cambia al abrirse.
  const leafM=d=>{const m=kit?.[d.o.m];const b=m.box,bw=b.max.x-b.min.x,bh=b.max.y-b.min.y;
   return d.frame.clone().multiply(new THREE.Matrix4().makeTranslation(d.o.w/2,0,0)).multiply(new THREE.Matrix4().makeRotationY(-1.5*d.a))
    .multiply(mm.makeScale(d.o.w/bw,d.o.h/bh,.45)).multiply(new THREE.Matrix4().makeTranslation(-b.max.x,-b.min.y,-(b.min.z+b.max.z)/2));};
  const byModel={};for(const d of doors)if(kit?.[d.o.m])(byModel[d.o.m]||(byModel[d.o.m]=[])).push(d);
- for(const [n,list0] of Object.entries(byModel))for(const list of porBaldosa(list0)){list.forEach((d,i)=>{d.i=i;d.m=leafM(d);});const meshes=kitInstances(n,list,'White','opaco',list.t);list.forEach(d=>{d.meshes=meshes;});}
+ for(const [n,list0] of Object.entries(byModel))for(const list of porBaldosa(list0)){list.forEach((d,i)=>{d.i=i;d.m=leafM(d);});const meshes=kitInstances(n,list,'White','opaco',list.t);list.forEach(d=>{d.meshes=meshes;filas.push({tipo:'casa',id:d.h.i,parte:'puerta',piso:0,material:n,tri:0,clase:'puerta',d});});}
  // El portón del garaje: un panel de tablas que gira hacia adentro y arriba desde su borde de arriba.
  const gGeo=new THREE.BoxGeometry(1,1,1),gMat=new THREE.MeshStandardMaterial(LOWPOLY.on&&!TEXTURAS3D.on?{roughness:.8,flatShading:true}:{map:siding(),roughness:.8});own.push(gGeo,gMat);
  const gIm=garages.length?new THREE.InstancedMesh(gGeo,gMat,garages.length):null;
  const garageM=g=>g.frame.clone().multiply(new THREE.Matrix4().makeTranslation(0,g.o.y0+g.o.h,0)).multiply(new THREE.Matrix4().makeRotationX(-Math.PI/2*.92*g.a))
   .multiply(new THREE.Matrix4().makeTranslation(0,-g.o.h/2,0)).multiply(mm.makeScale(g.o.w-.04,g.o.h-.02,.06));
- if(gIm){garages.forEach((g,i)=>{gIm.setMatrixAt(i,garageM(g));gIm.setColorAt(i,tint.set(g.color));});gIm.castShadow=shadows;group.add(gIm);}
+ if(gIm){garages.forEach((g,i)=>{gIm.setMatrixAt(i,garageM(g));gIm.setColorAt(i,tint.set(g.color));filas.push({tipo:'casa',id:g.h.i,parte:'garaje',piso:0,material:'porton',tri:12,clase:'garaje',g,i});});gIm.castShadow=shadows;group.add(gIm);}
 
  // ---------- Los vidrios de las ventanas ----------
  // (2026-11-22, Miguel: «sí, las casas»: como en la ciudad —downtown3d VIDRIO—, el vidrio de cada ventana es una instancia con
@@ -146,7 +153,7 @@ export function createHouses(items,{kit=null,shadows=true}={}){
   const m=new THREE.MeshStandardMaterial({color:'#ffffff',roughness:.3,metalness:0,transparent:true,depthWrite:false,side:THREE.DoubleSide});m.userData.plano=true;own.push(m);
   vidriosBM=new THREE.BatchedMesh(VID.length,nv,0,m);vidriosBM.sortObjects=true;vidriosBM.renderOrder=2;vidriosBM.castShadow=false;vidriosBM.name='casas:vidrios';
   for(const g of uni)gid.set(g,vidriosBM.addGeometry(g));
-  for(const v of VID){const iid=vidriosBM.addInstance(gid.get(v.geo));vidriosBM.setMatrixAt(iid,v.M);const t=houses[v.casa].t;(vidrioBaldosa.get(t)||vidrioBaldosa.set(t,[]).get(t)).push(iid);(vidrios.get(v.key)||vidrios.set(v.key,[]).get(v.key)).push(iid);}
+  for(const v of VID){const iid=vidriosBM.addInstance(gid.get(v.geo));vidriosBM.setMatrixAt(iid,v.M);const t=houses[v.casa].t;(vidrioBaldosa.get(t)||vidrioBaldosa.set(t,[]).get(t)).push(iid);filas.push({tipo:'casa',id:v.casa,parte:'vidrio',piso:0,material:'vidrio',tri:v.geo.attributes.position.count/3,clase:'vidrio',iid,t});(vidrios.get(v.key)||vidrios.set(v.key,[]).get(v.key)).push(iid);}
   group.add(vidriosBM);own.push(vidriosBM,...uni);}
  const abiertas=new Set(),marcas=new Map();
  const pintar=key=>{const ids=vidrios.get(key);if(!ids)return;const [hex,a]=VIDRIO[abiertas.has(key)?marcas.get(key)||'abierta':'cerrada'];_c.set(hex);_v4.set(_c.r,_c.g,_c.b,a);for(const i of ids)vidriosBM.setColorAt(i,_v4);};
@@ -211,9 +218,9 @@ export function createHouses(items,{kit=null,shadows=true}={}){
  function updateDoors(dt,people){
   // (2026-10-18, Miguel: «que toque abrir y cerrar con E»: al jugador —p.esJugador— no se le abren solas; d.mano, la abrió él)
   for(const d of doors){if(d.fija)continue;const want=!(trancadaFn&&trancadaFn(d.cx,d.cz,d.cy))&&(d.mano||people.some(p=>!p.esJugador&&(p.x-d.cx)**2+(p.z-d.cz)**2<3.2&&Math.abs((p.feet??p.y??d.cy)-d.cy)<2))?1:0;if(d.a===want||!d.meshes)continue;
-   d.a=want>d.a?Math.min(1,d.a+dt*3):Math.max(0,d.a-dt*2);const M=leafM(d);for(const im of d.meshes){im.setMatrixAt(d.i,M);im.instanceMatrix.needsUpdate=true;}}
+   d.a=want>d.a?Math.min(1,d.a+dt*3):Math.max(0,d.a-dt*2);const M=d.quitada?ZERO:leafM(d);for(const im of d.meshes){im.setMatrixAt(d.i,M);im.instanceMatrix.needsUpdate=true;}}
   // (el portón del garaje de una casa trancada tampoco: si no, se entraba por ahí)
-  garages.forEach((g,i)=>{const want=!(trancadaFn&&doors.some(d=>d.h===g.h&&!d.o.inner&&trancadaFn(d.cx,d.cz,d.cy)))&&(g.mano||people.some(p=>!p.esJugador&&(p.x-g.cx)**2+(p.z-g.cz)**2<9))?1:0;if(g.a===want)return;g.a=want>g.a?Math.min(1,g.a+dt*1.2):Math.max(0,g.a-dt*1.2);gIm.setMatrixAt(i,garageM(g));gIm.instanceMatrix.needsUpdate=true;});}
+  garages.forEach((g,i)=>{const want=!(trancadaFn&&doors.some(d=>d.h===g.h&&!d.o.inner&&trancadaFn(d.cx,d.cz,d.cy)))&&(g.mano||people.some(p=>!p.esJugador&&(p.x-g.cx)**2+(p.z-g.cz)**2<9))?1:0;if(g.a===want)return;g.a=want>g.a?Math.min(1,g.a+dt*1.2):Math.max(0,g.a-dt*1.2);gIm.setMatrixAt(i,g.quitada?ZERO:garageM(g));gIm.instanceMatrix.needsUpdate=true;});}
  // El portón del garaje cerrado estorba (abierto, no).
  const collideAll=(x,z,r=.3,hard=true,feet=0)=>collide(x,z,r,hard,feet)||garages.some(g=>{if(g.a>.6)return false;const dx=x-g.cx,dz=z-g.cz;return dx*dx+dz*dz<(g.o.w/2+r)**2&&(()=>{const [lx,lz]=local(g.h,x,z),[gx,gz]=local(g.h,g.cx,g.cz);return Math.abs(lz-gz)<.25+r&&Math.abs(lx-gx)<g.o.w/2;})();});
  const world=(h,p)=>({x:h.x+p.x*h.c+p.z*h.s,y:h.y+p.y,z:h.z-p.x*h.s+p.z*h.c,porch:!!p.porch});
@@ -280,13 +287,21 @@ export function createHouses(items,{kit=null,shadows=true}={}){
  // (fn(x, z, alto) → ¿se ve? —engine/visibles.js visibilidadFuera—, o null: todas)
  // (2026-11-24, Miguel: «casas con la oclusión»: con la baldosa se apagan también el vidrio de sus ventanas —sus instancias de
  // la BatchedMesh de los vidrios— y sus muebles —setInteriores los deja afuera—)
+ // (lo que una consulta del catálogo quitó —fila.quitada— manda: la oclusión no lo devuelve; las puertas y los portones, que se mueven, se
+ // quedan en cero mientras estén quitados —updateDoors—)
+ const aplicarVidrios=()=>{if(vidriosBM)for(const f of filas)if(f.clase==='vidrio')vidriosBM.setVisibleAt(f.iid,!f.quitada&&!baldosasApagadas.has(f.t));};
+ const refrescarPiezas=()=>{const tocadas=new Set();for(const f of filas){if(f.clase==='bm')f.bm.setVisibleAt(f.iid,!f.quitada);
+   else if(f.clase==='im'){for(const im of f.ims){im.setMatrixAt(f.i,f.quitada?ZERO:f.m0);tocadas.add(im);}}
+   else if(f.clase==='puerta'){f.d.quitada=!!f.quitada;const M=f.quitada?ZERO:leafM(f.d);for(const im of f.d.meshes||[]){im.setMatrixAt(f.d.i,M);tocadas.add(im);}}
+   else if(f.clase==='garaje'&&gIm){f.g.quitada=!!f.quitada;gIm.setMatrixAt(f.i,f.quitada?ZERO:garageM(f.g));tocadas.add(gIm);}}
+  for(const im of tocadas)im.instanceMatrix.needsUpdate=true;aplicarVidrios();if(selUltima.size){selKey='';setInteriores(selUltima);}};
  const setVisiblesFuera=fn=>{let n=0;const ve=new Map();if(fn)for(const h of houses)if(!ve.get(h.t)&&fn(h.x,h.z,h.y+h.alto))ve.set(h.t,true);
   const apagadas=new Set();for(const [t,g] of baldosas){g.visible=!fn||!!ve.get(t);if(!g.visible){n++;apagadas.add(t);}}
   if([...apagadas].join(',')!==[...baldosasApagadas].join(',')){baldosasApagadas=apagadas;
-   if(vidriosBM)for(const [t,ids] of vidrioBaldosa){const on=!apagadas.has(t);for(const i of ids)vidriosBM.setVisibleAt(i,on);}
+   aplicarVidrios();
    if(selUltima.size)setInteriores(selUltima);}
   return n;};
- return {group,houses,count:houses.length,setVisiblesFuera,tris:Math.round(tris),lights,floorAt,collide:collideAll,dentro,houseAt,updateDoors,puertasCerca,setTrancadas:fn=>{trancadaFn=fn;},update,sofa,visita,setInteriores:sel=>{porVista=true;return setInteriores(sel);},get piezasInterior(){return piezasInterior;},get baldosasApagadas(){return new Set(baldosasApagadas);},vidriosVisibles:()=>vidriosBM?[...Array(vidriosBM.instanceCount).keys()].filter(i=>vidriosBM.getVisibleAt(i)).length:0,
+ return {group,houses,count:houses.length,piezas:filas,refrescarPiezas,setVisiblesFuera,tris:Math.round(tris),lights,floorAt,collide:collideAll,dentro,houseAt,updateDoors,puertasCerca,setTrancadas:fn=>{trancadaFn=fn;},update,sofa,visita,setInteriores:sel=>{porVista=true;return setInteriores(sel);},get piezasInterior(){return piezasInterior;},get baldosasApagadas(){return new Set(baldosasApagadas);},vidriosVisibles:()=>vidriosBM?[...Array(vidriosBM.instanceCount).keys()].filter(i=>vidriosBM.getVisibleAt(i)).length:0,
   vidrios:()=>vidrios,ventanaAbierta:k=>abiertas.has(k),setVentana(k,abierta){if(!vidrios.has(k))return false;abierta?abiertas.add(k):abiertas.delete(k);pintar(k);return abierta;},
   setMarcas(m){const antes=[...marcas.keys()];marcas.clear();for(const [k,c] of m)marcas.set(k,c);for(const k of new Set([...antes,...marcas.keys()]))pintar(k);},
   setNight(on){glass.emissiveIntensity=on?.9:0;glass.opacity=on?.55:.22;for(const m of mats.vidrio||[]){m.emissiveIntensity=on?.9:0;m.opacity=on?.55:.22;}for(const m of mats.farol||[])m.emissiveIntensity=on?2.2:0;},

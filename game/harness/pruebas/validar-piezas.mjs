@@ -7,12 +7,14 @@
 //  · LA CIUDAD ARMADA con ese plano: cada pieza de un edificio trae tipo, id, parte y piso; no hay losas entre pisos (ninguna de piso ≥ 1) y
 //    cada edificio con piezas tiene fachada y techo; con el plano completo, sí hay losas arriba —la diferencia es el cascarón—;
 //  · quitar del catálogo un edificio apaga sus instancias, y la oclusión no las vuelve a prender; poner las devuelve;
+//  · LAS CASAS, LA CALLE Y LOS ÁRBOLES en el catálogo: cada casa con su cascarón; quitar una apaga sólo la suya y la oclusión no la
+//    devuelve; lo instanciado de la calle queda en cero y vuelve a su lugar; cada pieza trae su x, z;
 //  · LA CASA HUECA (engine/vivienda.js, spec.cascaron): sin rampa, sin la losa del segundo piso (las terrazas de afuera quedan), sin muebles ni puertas de adentro, con
 //    su techo y las mismas paredes de afuera que la entera.
 // Uso: node harness/pruebas/validar-piezas.mjs [ciudad=1]
 await import('./sin-pantalla.mjs');await import('./node-model-env.mjs');
 const {crearCatalogo,leerCondicion,cumple}=await import('../../src/lib/piezas3d.js');
-const {planoCascaron}=await import('../../src/lib/capas3d.js');
+const {planoCascaron,filasDeCapas}=await import('../../src/lib/capas3d.js'),{createHouses}=await import('../../src/lib/vivienda3d.js');
 const {generateBlueprint}=await import('../../src/engine/blueprint.js');
 const {planHouse}=await import('../../src/engine/vivienda.js'),{entregaCasa}=await import('../../src/engine/entrega.js');
 const {buildWorld}=await import('../../src/lib/world3d.js'),{loadDowntown}=await import('../../src/lib/downtown3d.js'),N3=await import('../../src/lib/nature3d.js');
@@ -42,7 +44,7 @@ if(!hueco.isla.casas.filter(c=>c.spec).every(c=>c.spec.cascaron))falla('una casa
 // ---- la ciudad armada ----
 const kit=async f=>{try{return await f();}catch{return null;}};
 const [downtown,nature,houseKit,office0,casa2,tienda]=await Promise.all([kit(loadDowntown),kit(N3.loadNature),kit(N3.loadHouseKit),kit(N3.loadOffice),kit(N3.loadCasa2),kit(N3.loadTienda)]);
-const furniture={...(houseKit||{}),...(office0||{}),...(casa2||{}),...(tienda||{})},armar=p=>buildWorld(p.map,{plan:p,downtown,nature,furniture,arboles:false,mobiliario:false});
+const furniture={...(houseKit||{}),...(office0||{}),...(casa2||{}),...(tienda||{})},armar=p=>buildWorld(p.map,{plan:p,downtown,nature,furniture,arboles:true,mobiliario:!p.equipamiento});
 const W=armar(hueco),P=W.piezas,g=P.sql('agrupar parte'),losasArriba=P.donde({parte:'losa',piso:{'>=':1}}).contar();
 if(!P.todas().contar())falla('la ciudad hueca no tiene piezas en el catálogo');
 if(P.todas().filas.some(f=>f.tipo!=='edificio'||f.id==null||!f.parte||f.piso==null))falla('hay piezas sin tipo, id, parte o piso');
@@ -53,6 +55,17 @@ const WC=armar(bp),losasCompleta=WC.piezas.donde({parte:'losa',piso:{'>=':1}}).c
 // (quitar y poner contra las instancias; la oclusión no devuelve lo quitado)
 {const id=ids[Math.floor(ids.length/2)],fs=P.donde({id}).filas,vis=()=>fs.filter(f=>f.bm.getVisibleAt(f.iid)).length,n0=vis();P.donde({id}).quitar();const n1=vis();W.buildings.setVisibles(new Set([id]));W.buildings.setVisibles(null);const n2=vis();P.donde({id}).poner();const n3=vis();
  if(n0!==fs.length||n1!==0||n2!==0||n3!==fs.length)falla('quitar y poner un edificio no apaga y prende sus instancias, o la oclusión lo devuelve',{id,piezas:fs.length,n0,n1,n2,n3});}
+// ---- las casas, la calle y los árboles, en el catálogo ----
+{const cs=hueco.isla.casas.filter(c=>c.spec).slice(0,14),V=createHouses(cs.map(c=>({spec:c.spec,x:c.x,y:c.nivel,z:c.z,ry:c.ry})),{kit:{...(houseKit||{}),...(casa2||{}),...(tienda||{})}});P.agregar(V.piezas,V.refrescarPiezas);
+ const sinCasco=cs.map((_,i)=>i).filter(i=>!P.donde({tipo:'casa',id:i,parte:'cascaron'}).contar());if(sinCasco.length)falla('casas sin su cascarón en el catálogo',{casas:sinCasco});
+ const de=i=>P.donde({tipo:'casa',id:i,parte:'cascaron'}).filas,ve=fs=>fs.filter(f=>f.bm.getVisibleAt(f.iid)).length,a=de(3),b=de(4);P.sql('quitar donde tipo=casa y id=3');const a1=ve(a),b1=ve(b);V.setVisiblesFuera(()=>true);V.setVisiblesFuera(null);const a2=ve(a);P.sql('poner donde tipo=casa');
+ if(a1!==0||a2!==0||b1!==b.length||ve(a)!==a.length)falla('quitar una casa no apaga sólo la suya, o la oclusión la devuelve, o poner no la trae',{a:a.length,a1,a2,b:b.length,b1,vuelve:ve(a)});
+ const vid=P.donde({tipo:'casa',id:3,parte:'vidrio'}).filas.length,pu=P.donde({tipo:'casa',id:3,parte:['puerta','ventana','garaje']}).contar();if(!vid&&!pu)falla('la casa 3 no tiene vidrios, puertas ni ventanas en el catálogo');
+ const F=filasDeCapas(W.group);P.agregar(F.filas,F.refrescar);const nat=P.donde({tipo:'naturaleza'}),calle=P.donde({tipo:'calle'});if(!calle.contar())falla('la calle no tiene filas',{calle:calle.contar()});/* (los árboles los agrega el juego aparte del mundo: aquí pueden no estar) */const capas=P.donde({tipo:['calle','naturaleza','isla','barrios']});
+ const ins=capas.filas.filter(f=>f.clase==='im'),m=new (await import('three')).Matrix4(),cero=f=>{f.o.getMatrixAt(f.i,m);return m.elements[0]===0&&m.elements[5]===0&&m.elements[10]===0;},igual=f=>{f.o.getMatrixAt(f.i,m);return m.equals(f.m0);};
+ if(!ins.length)falla('no hay piezas instanciadas de la calle para probar quitar y poner');else{capas.quitar();const q=ins.filter(cero).length,ocultas=capas.filas.filter(f=>f.clase==='obj'&&!f.o.visible).length;capas.poner();const v=ins.filter(igual).length;if(q!==ins.length||v!==ins.length||ocultas!==capas.filas.filter(f=>f.clase==='obj').length)falla('quitar y poner la calle no deja sus instancias en cero —y sus mallas ocultas— y de vuelta en su lugar',{instancias:ins.length,q,v,ocultas});}
+ if(capas.filas.some(f=>f.x==null||f.z==null))falla('hay piezas de la calle sin su lugar (x, z)');
+ med.casas=P.donde({tipo:'casa'}).contar();med.calle=calle.contar();med.naturaleza=nat.contar();}
 // ---- la casa hueca ----
 const casas=bp.isla.casas.filter(c=>c.spec).slice(0,12);let conDos=0;
 for(const [i,c] of casas.entries()){const E=planHouse(entregaCasa(c.spec)),H=planHouse(entregaCasa({...c.spec,cascaron:true})),y0=Math.min(...E.floors.map(f=>f.y));if(E.ramps.length)conDos++;
@@ -62,6 +75,6 @@ for(const [i,c] of casas.entries()){const E=planHouse(entregaCasa(c.spec)),H=pla
  if(H.exteriores.length!==E.exteriores.length)falla('una casa hueca no tiene las mismas paredes de afuera',{casa:i,hueca:H.exteriores.length,entera:E.exteriores.length});
  if(H.boxes.length>=E.boxes.length&&(E.ramps.length||E.openings.some(o=>o.inner)))falla('una casa hueca no tiene menos piezas que la entera',{casa:i});}
 if(!conDos)falla('ninguna casa de la muestra es de dos pisos: la prueba no mide la losa ni la escalera');
-console.log(`piezas · ciudad ${semilla} · ${med.edificios} edificios huecos (${med.niveles} niveles, ${med.muebles} carros de concesionario) · catálogo: ${P.todas().contar()} piezas — ${Object.entries(g).map(([k,v])=>`${k} ${v.filas}`).join(', ')} · losas entre pisos: 0 (completa: ${losasCompleta}) · ${casas.length} casas huecas, ${conDos} de dos pisos`);
+console.log(`piezas · ciudad ${semilla} · ${med.edificios} edificios huecos (${med.niveles} niveles, ${med.muebles} carros de concesionario) · catálogo: ${P.todas().contar()} piezas — ${Object.entries(g).map(([k,v])=>`${k} ${v.filas}`).join(', ')} · losas entre pisos: 0 (completa: ${losasCompleta}) · casas ${med.casas} piezas, calle ${med.calle}, naturaleza ${med.naturaleza} · ${casas.length} casas huecas, ${conDos} de dos pisos`);
 console.log(`fallas: ${fallas.length}`);for(const f of fallas.slice(0,12))console.log('  '+f);
 process.exit(fallas.length?1:0);
