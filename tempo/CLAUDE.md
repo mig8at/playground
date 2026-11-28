@@ -235,6 +235,21 @@ los momentáneos, como los topes cuando se cumple una meta; así podemos cambiar
         casi nunca saltaría.
       - El récord de la venta más grande de la historia no entró: la consulta no terminó en Redash en 60 s, y el último
         récord es de abril de 2025 ($79,8 M), así que casi nunca saltaría.
+    - **De quién vende con quién** (`server/alliances.go`; Miguel, 2026-11-27, la tercera vuelta de «sigue mirando
+      cuáles más encajan como momentos»). Una consulta de ~1,5 s cada uno, todos desde el origen:
+      - **Topes de cada entidad** (12 s, fiesta celeste; grupo «Entidades»): como los de un comercio, a 100, 500, 1.000,
+        2.500, 5.000, 10.000 y después cada 5.000 ventas en su historia. Medido: 90 desde el origen, 3 o 4 por mes; el
+        último, Credi Free llegó a 500 el 24-nov a las 19:37.
+      - **Mes récord de un comercio** (12 s, tarjeta naranja con el trofeo; grupo «Comercios»): un comercio vende en el
+        mes más que en cualquier mes anterior suyo, si ese mejor mes ya pasaba las 50 ventas (si no, salta cada comercio
+        chico). El momento es la venta «récord anterior + 1» de ese mes. Arriba va cuándo; abajo, «89 VENTAS EN
+        NOVIEMBRE · SU RECORD ERA 88». Medido: entre 2 y 5 por mes en 2026; Motai pasó sus 88 de enero el 27-nov a
+        las 17:28.
+      - **Nueva alianza** (12 s, tarjeta celeste con la mano; grupo «Entidades»): la primera venta de una entidad en un
+        comercio, cuando ni el comercio ni la entidad son nuevos (esas ya tienen su momento). Medido: 249 desde el
+        origen, 7 en noviembre; la última, BodyBrite con Welli el 25-nov a las 14:57.
+      - «Meta cumplida» sería un momento natural, pero hoy no salta: la meta se carga a mano (`/api/goal`) y no hay
+        ninguna cargada.
     - **Lo que se miró y sigue como fondo**, porque muestra un estado y no hay un instante que festejar:
       - «La venta más grande»: cambia muchas veces en un mes.
       - La mora, el recaudo, los tops, la carrera, el índice y los paneles de atención.

@@ -117,12 +117,25 @@ func loadMilestones(a *app, now time.Time) (int, error) {
 	if err != nil {
 		return n + len(salesM), err
 	}
+	lms, err := loadLenderMilestones(a)
+	if err != nil {
+		return n + len(salesM) + len(amountM), err
+	}
+	mmr, err := loadMerchantMonthRecords(a)
+	if err != nil {
+		return n + len(salesM) + len(amountM) + len(lms), err
+	}
+	alls, err := loadAlliances(a)
+	if err != nil {
+		return n + len(salesM) + len(amountM) + len(lms) + len(mmr), err
+	}
 	a.mem.setBoard(func(b *Board) {
+		b.LenderMilestones, b.MerchantMonthRecords, b.Alliances = lms, mmr, alls
 		b.CityFirsts, b.CollectMilestones, b.SalesMonthMilestones, b.AmountMonthMilestones = cities, collects, salesM, amountM
 		b.Milestones, b.TotalSales, b.MerchantMilestones, b.AppMilestones, b.TotalApp = ms, total, mms, ams, appTotal
 		b.Records, b.PaidMilestones, b.RequestMilestones, b.MonthRecords, b.MonthSalesRecords = recs, paid, reqs, mrecs, srecs
 	})
-	return n + len(salesM) + len(amountM), nil
+	return n + len(salesM) + len(amountM) + len(lms) + len(mmr) + len(alls), nil
 }
 
 // hitosAt: los hitos que cortan la pantalla, hasta `at`: las primeras ventas por e-commerce de cada comercio y los
@@ -198,6 +211,24 @@ func hitosAt(b Board, at time.Time) []Event {
 		if !m.At.After(at) {
 			out = append(out, Event{Type: "merchant_milestone", At: m.At, Merchant: m.Name, Count: m.N,
 				Text: m.Name + " llegó a " + thousands(m.N) + " ventas", Replay: true})
+		}
+	}
+	for _, m := range b.LenderMilestones {
+		if !m.At.After(at) {
+			out = append(out, Event{Type: "lender_milestone", At: m.At, Lender: m.Name, Count: m.N,
+				Text: m.Name + " llegó a " + thousands(m.N) + " ventas", Replay: true})
+		}
+	}
+	for _, r := range b.MerchantMonthRecords {
+		if !r.At.After(at) {
+			out = append(out, Event{Type: "merchant_month_record", At: r.At, Merchant: r.Name, Count: r.N,
+				Text: monthsES[r.Month.Month()-1] + " · " + merchantRecordText(r), Replay: true})
+		}
+	}
+	for _, x := range b.Alliances {
+		if !x.At.After(at) {
+			out = append(out, Event{Type: "alliance", At: x.At, Merchant: x.Merchant, Lender: x.Lender,
+				Text: "primera venta de " + x.Lender + " en " + x.Merchant, Replay: true})
 		}
 	}
 	// los 12 más recientes de cada clase (con un tope para todos, una clase con muchos hitos nuevos tapaba a las otras:

@@ -20,7 +20,7 @@ export const TIERS = [
 // «Sin fuente». Un panel nuevo se suma a la lista de su tramo; si no está en ninguna, cae en «Sin tramo».
 export const SPANS = [
   { id: 'live', title: 'En vivo', desc: 'Lo que pasa ahora: las solicitudes que entran, las ventas que corren, las alertas y los «primeros».',
-    ids: ['funnel', 'today-sales', 'ticker', 'milestones', 'merchant-milestones', 'app-milestones', 'paid-milestones', 'day-record', 'alert', 'first-disb-lender', 'first-disb-merchant', 'first-ecommerce', 'first-app', 'idle', 'brand', 'go-live'] },
+    ids: ['funnel', 'today-sales', 'ticker', 'milestones', 'merchant-milestones', 'lender-milestones', 'merchant-month-record', 'alliance', 'app-milestones', 'paid-milestones', 'day-record', 'alert', 'first-disb-lender', 'first-disb-merchant', 'first-ecommerce', 'first-app', 'idle', 'brand', 'go-live'] },
   { id: 'day', title: 'Por días', desc: 'Lo de hoy contra ayer a esta hora, y la cartera de hoy.',
     ids: ['today', 'intraday', 'index', 'market', 'movers', 'biggest-sale', 'avg-ticket', 'top-cities', 'active-today', 'servicing-night', 'due-today', 'arrears-bands', 'uptime'] },
   { id: 'week', title: 'Por semanas', desc: 'Los últimos 7 días.', ids: ['slowing-merchants', 'vouchers-missing'] },
@@ -429,6 +429,36 @@ export const PANELS = [
       const e = data.hitos.find((x) => x.type === 'merchant_milestone')
       if (!e) { head(b, 'TOPES DE CADA COMERCIO', C.hNeg, null, C.gray, t); const msg = 'TODAVIA NINGUNO'; text(b, msg, cx(b, msg, 2), 28, 2, C.bLav); return }
       merchantCheer(b, t, data, e)
+    },
+  },
+  {
+    id: 'lender-milestones', label: 'Topes de cada entidad', tier: 1,
+    desc: 'La última entidad que llegó a un tope de ventas en su historia (100, 500, 1.000, 2.500, 5.000, 10.000 y después cada 5.000), en el momento de la venta que lo alcanzó. Llegan 3 o 4 por mes. Suelto, muestra el último.',
+    draw(b, t, data) {
+      if (!data?.hitos) return pfLoading(b, data)
+      const e = data.hitos.find((x) => x.type === 'lender_milestone')
+      if (e) return lenderCheer(b, t, data, e)
+      pfLoading(b, data)
+    },
+  },
+  {
+    id: 'merchant-month-record', label: 'Mes récord de un comercio', tier: 1,
+    desc: 'Cuando un comercio vende en el mes más que en cualquier mes anterior suyo (si su mejor mes ya pasaba las 50 ventas), en el momento de la venta que lo rompió, con el récord que superó. Salen entre 2 y 5 por mes. Suelto, muestra el último.',
+    draw(b, t, data) {
+      if (!data?.hitos) return pfLoading(b, data)
+      const e = data.hitos.find((x) => x.type === 'merchant_month_record')
+      if (e) return merchantRecordCard(b, t, data, e)
+      pfLoading(b, data)
+    },
+  },
+  {
+    id: 'alliance', label: 'Nueva alianza', tier: 1,
+    desc: 'La primera venta de una entidad en un comercio, cuando ni el comercio ni la entidad son nuevos (esas tienen su propio momento). Hay 249 desde el origen, unas cada 4 días. Suelto, muestra la última.',
+    draw(b, t, data) {
+      if (!data?.hitos) return pfLoading(b, data)
+      const e = data.hitos.find((x) => x.type === 'alliance')
+      if (e) return allianceCard(b, t, data, e)
+      pfLoading(b, data)
     },
   },
   {
@@ -1345,6 +1375,9 @@ const KIND_COLOR = {
   collect: [120, 190, 255],   // tope de recaudo del mes: azul
   salesMonth: [255, 150, 60], // tope de ventas del mes: naranja
   amountMonth: [200, 140, 255], // tope de monto vendido del mes: violeta
+  lenderTop: [70, 200, 240],  // tope de una entidad: celeste
+  merchantRecord: [255, 120, 50], // mes récord de un comercio: naranja fuego
+  alliance: [120, 220, 255],  // nueva alianza: celeste claro
 }
 
 // UNA TARJETA DE MOMENTO: un marco del color de la clase que se enciende desde el centro, el rótulo en una pastilla de
@@ -1492,6 +1525,25 @@ function merchantCheer(b, t, data, e) {
   topParty(b, t, data, e, { accent: KIND_COLOR.merchantTop, bursts: 5, kicker: isPast(data) ? `ESE DIA LLEGO AL TOPE · FELICITACIONES, ${shortName(e.merchant, 24)}!` : `FELICITACIONES, ${shortName(e.merchant, 34)}!`, unit: 'VENTAS', who: 'EN SU HISTORIA' })
 }
 
+// EL TOPE DE UNA ENTIDAD (Miguel, 2026-11-27: «sigue mirando cuáles más encajan como momentos»): como el de un
+// comercio, en celeste.
+function lenderCheer(b, t, data, e) {
+  topParty(b, t, data, e, { accent: KIND_COLOR.lenderTop, bursts: 5, kicker: isPast(data) ? `ESE DIA LLEGO AL TOPE · FELICITACIONES, ${shortName(e.lender, 24)}!` : `FELICITACIONES, ${shortName(e.lender, 34)}!`, unit: 'VENTAS', who: 'EN SU HISTORIA' })
+}
+
+// EL MES RÉCORD DE UN COMERCIO: el comercio en grande con el fuego, a cuántas ventas llegó ese mes y el récord que
+// superó. El texto del evento es «noviembre · supera las 88 de oct 2026».
+function merchantRecordCard(b, t, data, e) {
+  const [month, beat] = (e.text || '').split(' · '), prev = (beat || '').match(/[\d.]+/)?.[0]
+  const when = whenOf(e, data)
+  momentCard(b, t, { accent: KIND_COLOR.merchantRecord, icon: 'trophy', kicker: isPast(data) ? `ROMPIO SU MES RECORD · ${when}` : `MES RECORD DE UN COMERCIO! · ${when}`, name: fitName(b, e.merchant).name, foot: `${fmt(e.count)} VENTAS EN ${(month || '').toUpperCase()}${prev ? ` · SU RECORD ERA ${prev}` : ''}` })
+}
+
+// UNA NUEVA ALIANZA: la entidad que empezó a vender en ese comercio.
+function allianceCard(b, t, data, e) {
+  momentCard(b, t, { accent: KIND_COLOR.alliance, icon: 'hand', kicker: `${isPast(data) ? 'ASI FUE LA ' : ''}PRIMERA VENTA DE ${shortName(e.lender || '', 30)} EN`, name: fitName(b, e.merchant).name, foot: `NUEVA ALIANZA · ${whenOf(e, data)}` })
+}
+
 // LOS TOPES DE LA APP (Miguel, 2026-11-27): confeti, a cuántas compras desde la app se llegó y cuándo.
 function appCheer(b, t, data, e) {
   topParty(b, t, data, e, { accent: KIND_COLOR.appTop, bursts: 6, kicker: isPast(data) ? 'ESE DIA LA APP LLEGO AL TOPE · FELICITACIONES!' : 'NUEVO TOPE DE LA APP · FELICITACIONES!', unit: 'COMPRAS EN LA APP' })
@@ -1517,6 +1569,9 @@ const MOMENT_DEFS = {
   'first-app': { type: 'first_app', seconds: 12, cut: (b, t, data, e) => appFirst(b, t, data, e) },
   'milestones': { type: 'milestone', seconds: 15, cut: (b, t, data, e) => milestoneCheer(b, t, data, e) },
   'merchant-milestones': { type: 'merchant_milestone', seconds: 12, cut: (b, t, data, e) => merchantCheer(b, t, data, e) },
+  'lender-milestones': { type: 'lender_milestone', seconds: 12, cut: (b, t, data, e) => lenderCheer(b, t, data, e) },
+  'merchant-month-record': { type: 'merchant_month_record', seconds: 12, cut: (b, t, data, e) => merchantRecordCard(b, t, data, e) },
+  'alliance': { type: 'alliance', seconds: 12, cut: (b, t, data, e) => allianceCard(b, t, data, e) },
   'app-milestones': { type: 'app_milestone', seconds: 15, cut: (b, t, data, e) => appCheer(b, t, data, e) },
   'team': { type: 'request_milestone', seconds: 12, cut: (b, t, data, e) => teamCheer(b, t, data, e) },
   'record': { type: 'month_record', seconds: 15, cut: (b, t, data, e) => monthRecordCheer(b, t, data, e) },
@@ -1531,8 +1586,8 @@ const MOMENT_DEFS = {
 for (const p of PANELS) if (MOMENT_DEFS[p.id]) p.moment = MOMENT_DEFS[p.id]
 // LOS MOMENTOS, POR DE QUIÉN HABLAN (Miguel, 2026-11-27: «agrupalos por entidades, comercios, e-commerce…»)
 export const MOMENT_GROUPS = [
-  { id: 'lenders', title: 'Entidades', ids: ['first-disb-lender'] },
-  { id: 'merchants', title: 'Comercios', ids: ['first-disb-merchant', 'merchant-milestones'] },
+  { id: 'lenders', title: 'Entidades', ids: ['first-disb-lender', 'lender-milestones', 'alliance'] },
+  { id: 'merchants', title: 'Comercios', ids: ['first-disb-merchant', 'merchant-milestones', 'merchant-month-record'] },
   { id: 'ecommerce', title: 'E-commerce', ids: ['first-ecommerce'] },
   { id: 'app', title: 'App', ids: ['first-app', 'app-milestones'] },
   { id: 'requests', title: 'Solicitudes', ids: ['team', 'record'] },
@@ -1544,7 +1599,8 @@ export const MOMENT_GROUPS = [
 const MOMENT_SAMPLE = {
   'first_sale.merchant': { merchant: 'Comercio', lender: 'Entidad' }, 'first_sale.lender': { lender: 'Entidad', merchant: 'Comercio' },
   first_ecommerce: { merchant: 'Comercio', lender: 'Woocommerce' }, first_app: { merchant: 'Comercio' },
-  milestone: { count: 1000 }, merchant_milestone: { merchant: 'Comercio', count: 1000 }, app_milestone: { count: 100 },
+  milestone: { count: 1000 }, merchant_milestone: { merchant: 'Comercio', count: 1000 }, lender_milestone: { lender: 'Entidad', count: 1000 },
+  merchant_month_record: { merchant: 'Comercio', count: 101, text: 'noviembre · supera las 100 de oct 2026' }, alliance: { merchant: 'Comercio', lender: 'Entidad' }, app_milestone: { count: 100 },
   record: { count: 1000, text: 'supera las 999 del día anterior' },
   paid_milestone: { count: 100, text: 'noviembre' },
   sales_month_milestone: { count: 1000, text: 'noviembre' }, amount_month_milestone: { count: 10000, text: 'noviembre' },

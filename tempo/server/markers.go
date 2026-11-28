@@ -141,6 +141,22 @@ func (a *app) markersFrom(from time.Time) []Marker {
 			out = append(out, Marker{At: m.At, Kind: "merchant_milestone", Label: m.Name + " llegó a " + thousands(m.N) + " ventas"})
 		}
 	}
+	// los topes de cada entidad, los meses récord de cada comercio y las alianzas nuevas (alliances.go)
+	for _, m := range b.LenderMilestones {
+		if !m.At.Before(from) {
+			out = append(out, Marker{At: m.At, Kind: "lender_milestone", Label: m.Name + " llegó a " + thousands(m.N) + " ventas"})
+		}
+	}
+	for _, r := range b.MerchantMonthRecords {
+		if !r.At.Before(from) {
+			out = append(out, Marker{At: r.At, Kind: "merchant_month_record", Label: fmt.Sprintf("Mes récord de %s: %s ventas en %s (%s)", r.Name, thousands(r.N), monthsES[r.Month.Month()-1], merchantRecordText(r))})
+		}
+	}
+	for _, x := range b.Alliances {
+		if !x.At.Before(from) {
+			out = append(out, Marker{At: x.At, Kind: "alliance", Label: "Primera venta de " + x.Lender + " en " + x.Merchant})
+		}
+	}
 	// los récords de ventas en un día, en el momento en que se rompió cada uno (records.go)
 	for _, r := range b.Records {
 		if !r.At.Before(from) {

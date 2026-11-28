@@ -154,6 +154,11 @@ type Board struct {
 	// Milestones: los topes del total histórico de ventas y cuándo se alcanzó cada uno (milestones.go)
 	Milestones []Milestone `json:"-"`
 	TotalSales int         `json:"totalSales,omitempty"`
+	// LenderMilestones, MerchantMonthRecords y Alliances: los topes de cada entidad, los meses récord de cada comercio y
+	// las primeras ventas de una entidad en un comercio (alliances.go)
+	LenderMilestones     []LenderMilestone     `json:"-"`
+	MerchantMonthRecords []MerchantMonthRecord `json:"-"`
+	Alliances            []Alliance            `json:"-"`
 	// MerchantMilestones: los topes de cada comercio (milestones.go)
 	MerchantMilestones []MerchantMilestone `json:"-"`
 	// AppMilestones: los topes de las compras desde la app, y cuántas van (milestones.go)
