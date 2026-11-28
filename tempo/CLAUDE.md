@@ -554,6 +554,12 @@ los momentáneos, como los topes cuando se cumple una meta; así podemos cambiar
       «ESE DÍA LLEGÓ AL TOPE · FELICITACIONES, MOTAI!», «ESE DÍA FUE RÉCORD · EL DÍA CON MÁS VENTAS HASTA ENTONCES».
     En vivo siguen diciendo «HOY A LAS…» y «NUEVO TOPE». Comprobado dibujando las ocho tarjetas en vivo y en el pasado:
     todas entran en el tablero.
+  - **Los topes, sin ruido** (Miguel, 2026-11-28: «en vez de "ese día llegó al tope · felicitaciones", simplemente
+    felicitaciones, Amoblando Pullman; quitar "en su historia": para aprovechar el espacio»). Un tope dice arriba sólo
+    «FELICITACIONES, <COMERCIO o ENTIDAD>!» o «FELICITACIONES, EQUIPO!», igual en vivo y en el pasado; en el medio la
+    cifra, y abajo la fecha (y sólo lo que suma: el nombre del comercio o la ciudad número N, «COLOCADOS», el mes). Vale
+    para los topes del total, de un comercio, de una entidad, de la app y los del crecimiento. Lo de arriba sobre los
+    rótulos en pasado («ESE DÍA LLEGAMOS AL TOPE…») ya no corre para los topes.
 - **El imán y la pausa** (Miguel, ese día: «al mover el círculo no veo el mensaje temporal; debería parar como un tope que
   me permita ver qué pasó en ese momento»):
   - Al arrastrar la barra, si el círculo pasa a menos de 8 px de una marca visible, se pega exactamente a su momento

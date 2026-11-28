@@ -1599,18 +1599,20 @@ function ecomFirst(b, t, data, e) {
 
 // LOS TOPES (Miguel, 2026-11-27: «felicitar en topes como 100, 1.000, 10.000, 50.000…»): confeti, la cifra y cuándo.
 function milestoneCheer(b, t, data, e) {
-  topParty(b, t, data, e, { accent: KIND_COLOR.milestone, bursts: 7, kicker: isPast(data) ? 'ESE DIA LLEGAMOS AL TOPE · FELICITACIONES, EQUIPO!' : 'NUEVO TOPE · FELICITACIONES, EQUIPO!', unit: 'VENTAS', who: 'DESDE EL PRIMER CREDITO' })
+  // sin «ese día llegamos al tope» ni «desde el primer crédito» (Miguel, 2026-11-28: «quitar el ruido, para aprovechar
+  // el espacio»): la fecha de abajo ya dice cuándo, y un tope es siempre de toda la historia
+  topParty(b, t, data, e, { accent: KIND_COLOR.milestone, bursts: 7, kicker: 'FELICITACIONES, EQUIPO!', unit: 'VENTAS' })
 }
 
 // EL TOPE DE UN COMERCIO (Miguel, 2026-11-27: «topes por comercios»): el comercio, a cuántas ventas llegó y cuándo.
 function merchantCheer(b, t, data, e) {
-  topParty(b, t, data, e, { accent: KIND_COLOR.merchantTop, bursts: 5, kicker: isPast(data) ? `ESE DIA LLEGO AL TOPE · FELICITACIONES, ${shortName(e.merchant, 24)}!` : `FELICITACIONES, ${shortName(e.merchant, 34)}!`, unit: 'VENTAS', who: 'EN SU HISTORIA' })
+  topParty(b, t, data, e, { accent: KIND_COLOR.merchantTop, bursts: 5, kicker: `FELICITACIONES, ${shortName(e.merchant, 40)}!`, unit: 'VENTAS' })
 }
 
 // EL TOPE DE UNA ENTIDAD (Miguel, 2026-11-27: «sigue mirando cuáles más encajan como momentos»): como el de un
 // comercio, en celeste.
 function lenderCheer(b, t, data, e) {
-  topParty(b, t, data, e, { accent: KIND_COLOR.lenderTop, bursts: 5, kicker: isPast(data) ? `ESE DIA LLEGO AL TOPE · FELICITACIONES, ${shortName(e.lender, 24)}!` : `FELICITACIONES, ${shortName(e.lender, 34)}!`, unit: 'VENTAS', who: 'EN SU HISTORIA' })
+  topParty(b, t, data, e, { accent: KIND_COLOR.lenderTop, bursts: 5, kicker: `FELICITACIONES, ${shortName(e.lender, 40)}!`, unit: 'VENTAS' })
 }
 
 // EL MES RÉCORD DE UN COMERCIO: el comercio en grande con el fuego, a cuántas ventas llegó ese mes y el récord que
@@ -1628,7 +1630,7 @@ function allianceCard(b, t, data, e) {
 
 // LOS TOPES DE LA APP (Miguel, 2026-11-27): confeti, a cuántas compras desde la app se llegó y cuándo.
 function appCheer(b, t, data, e) {
-  topParty(b, t, data, e, { accent: KIND_COLOR.appTop, bursts: 6, kicker: isPast(data) ? 'ESE DIA LA APP LLEGO AL TOPE · FELICITACIONES!' : 'NUEVO TOPE DE LA APP · FELICITACIONES!', unit: 'COMPRAS EN LA APP' })
+  topParty(b, t, data, e, { accent: KIND_COLOR.appTop, bursts: 6, kicker: 'FELICITACIONES, EQUIPO!', unit: 'COMPRAS EN LA APP' })
 }
 
 // FONDOS Y MOMENTOS (Miguel, 2026-11-27: «debe haber dos cosas: fondos de pantalla que no cambian, como las solicitudes
@@ -1722,20 +1724,21 @@ PANELS.push({ id: 'stories', label: 'Historias', tier: 1,
 // colocada, el mes récord en plata, comercios y ciudades que ya vendieron, y comercios y entidades vendiendo en un mismo
 // mes. Cada uno pasa una vez en la historia (tempo/server/reach.go). La fiesta es la de los topes, con su unidad.
 const REACH = [
-  { id: 'client-milestones', type: 'client_milestone', label: 'Tope de clientes', color: [255, 205, 60], unit: 'CLIENTES', kicker: ['NUEVO TOPE · FELICITACIONES, EQUIPO!', 'ESE DIA LLEGAMOS AL TOPE · CLIENTES'], who: () => 'CON SU PRIMER CREDITO CREDITOP',
+  { id: 'client-milestones', type: 'client_milestone', label: 'Tope de clientes', color: [255, 205, 60], unit: 'CLIENTES', who: () => '',
     desc: 'La persona número 1.000, 5.000, 10.000, 25.000 y cada 25.000 en recibir su primer crédito: en el momento de ese desembolso.' },
-  { id: 'amount-milestones', type: 'amount_milestone', label: 'Tope de plata colocada', color: [110, 235, 120], unit: 'MILLONES', kicker: ['NUEVO TOPE · PLATA COLOCADA!', 'ESE DIA LLEGAMOS AL TOPE · PLATA COLOCADA'], who: () => 'DESEMBOLSADOS DESDE EL PRIMER CREDITO',
+  { id: 'amount-milestones', type: 'amount_milestone', label: 'Tope de plata colocada', color: [110, 235, 120], unit: 'MILLONES', who: () => 'COLOCADOS',
     desc: 'El total desembolsado desde el origen pasa $1.000 M, $5.000 M, $10.000 M, $25.000 M y cada $50.000 M: en la venta que lo hizo pasar.' },
-  { id: 'merchant-count', type: 'merchant_count', label: 'Tope de comercios', color: [255, 150, 60], unit: 'COMERCIOS', kicker: ['FELICITACIONES, EQUIPO! · COMERCIOS', 'ESE DIA LLEGAMOS · COMERCIOS'], who: (e) => `YA VENDIERON · ${shortName(e.merchant || '', 24).toUpperCase()}`,
+  { id: 'merchant-count', type: 'merchant_count', label: 'Tope de comercios', color: [255, 150, 60], unit: 'COMERCIOS', who: (e) => shortName(e.merchant || '', 34).toUpperCase(),
     desc: 'El comercio número 10, 25, 50, 100, 150, 200… en hacer su primera venta con CreditOp, con su nombre.' },
-  { id: 'city-count', type: 'city_count', label: 'Tope de ciudades', color: [255, 150, 210], unit: 'CIUDADES', kicker: ['FELICITACIONES, EQUIPO! · CIUDADES', 'ESE DIA LLEGAMOS · CIUDADES'], who: (e) => `CON VENTAS · ${shortName(e.merchant || '', 24).toUpperCase()}`,
+  { id: 'city-count', type: 'city_count', label: 'Tope de ciudades', color: [255, 150, 210], unit: 'CIUDADES', who: (e) => shortName(e.merchant || '', 34).toUpperCase(),
     desc: 'La ciudad número 10, 25, 50, 75, 100, 150… con una venta, con su nombre.' },
-  { id: 'active-merchants', type: 'active_merchants', label: 'Nivel de comercios activos', color: [255, 120, 50], unit: 'COMERCIOS', kicker: ['PRIMER MES CON TANTOS · FELICITACIONES!', 'ESE MES LLEGAMOS · COMERCIOS VENDIENDO'], who: (e) => `VENDIENDO EN ${(e.text || '').toUpperCase()}`,
+  { id: 'active-merchants', type: 'active_merchants', label: 'Nivel de comercios activos', color: [255, 120, 50], unit: 'COMERCIOS', who: (e) => `VENDIENDO EN ${(e.text || '').toUpperCase()}`,
     desc: 'La primera vez que un mes tuvo 10, 25, 50, 75, 100… comercios con al menos una venta.' },
-  { id: 'active-lenders', type: 'active_lenders', label: 'Nivel de entidades activas', color: [70, 200, 240], unit: 'ENTIDADES', kicker: ['PRIMER MES CON TANTAS · FELICITACIONES!', 'ESE MES LLEGAMOS · ENTIDADES CON VENTAS'], who: (e) => `CON VENTAS EN ${(e.text || '').toUpperCase()}`,
+  { id: 'active-lenders', type: 'active_lenders', label: 'Nivel de entidades activas', color: [70, 200, 240], unit: 'ENTIDADES', who: (e) => `CON VENTAS EN ${(e.text || '').toUpperCase()}`,
     desc: 'La primera vez que un mes tuvo 10, 25, 50, 75, 100… entidades con al menos una venta.' },
 ]
-const reachCheer = (r) => (b, t, data, e) => topParty(b, t, data, e, { accent: r.color, bursts: 7, kicker: r.kicker[isPast(data) ? 1 : 0], unit: r.unit, who: r.who(e) })
+// un solo encabezado, en vivo y en el pasado: la fecha de abajo ya dice cuándo (Miguel, 2026-11-28: «quitar el ruido»)
+const reachCheer = (r) => (b, t, data, e) => topParty(b, t, data, e, { accent: r.color, bursts: 7, kicker: 'FELICITACIONES, EQUIPO!', unit: r.unit, who: r.who(e) })
 for (const r of REACH) {
   PANELS.push({ id: r.id, label: r.label, tier: 1, desc: r.desc,
     draw(b, t, data) {
