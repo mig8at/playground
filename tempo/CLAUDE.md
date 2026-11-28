@@ -257,7 +257,7 @@ clasificalos». La pantalla funciona como un canal de tele: un programa corre y,
   pueden ir en otros lugares; da más valor comparar contra el día hacia atrás y el mes anterior»). La vara de un canal:
   se mueve con CADA solicitud o venta y, si muestra una cifra, la compara contra lo normal. **Manda esta lista sobre las
   de arriba y abajo:**
-  - **Canales (8):** El marcador, El estanque, La curva del día, La cinta, El latido y, hechos después del barrido con
+  - **Canales (9):** El marcador, El estanque, La curva del día, La cinta, El latido y, hechos después del barrido con
     esa vara, **Hora por hora** (`hourly`: una barra por hora de hoy, verde o roja contra la rayita de lo normal de esa
     hora, que sale de restar `index.curve`; la hora en curso titila y se compara contra la parte de lo normal que ya
     debería llevar a ese minuto) y **Las últimas** (`latest-sales`: las últimas cinco ventas como un tablero de salidas,
@@ -266,6 +266,10 @@ clasificalos». La pantalla funciona como un canal de tele: un programa corre y,
     × (cierre de un día normal ÷ lo normal a esta hora), con `index.curve`. La barra lleva lo vendido, lo que falta
     (rayado, corriendo) y la raya de un día normal; antes de 3 ventas normales dice que es temprano. Medido a las 14:25
     (reloj): lleva 149 contra 101 normales, un sábado normal cierra en 217 y el pronóstico da 319 (▲47 %).
+    Y **Las vitrinas** (`storefronts`, el noveno): los doce comercios que más venden hoy, uno por cada panel físico
+    (6 × 2, 64 × 32 LEDs cada uno, sin cabecera): nombre, ventas de hoy, pastilla contra su normal (si cabe al lado de
+    la cifra) y un punto por solicitud de la última media hora. Una solicitud enciende el marco 5 s; una venta prende la
+    vitrina en verde 10 s. Las solicitudes salen de los eventos, por nombre de comercio.
   - ⚠ Las horas «medido a las…» de las notas de esa tarde (13:40 a 14:55) son aproximadas: no se tomaron con `date`.
     A las 14:20 por reloj la última tanda de capturas ya estaba hecha.
   - **Pasaron a Propagandas, «Del día y la semana»:** La pizarra, La carrera de hoy y El cielo (los tres dicen «quién

@@ -41,7 +41,7 @@ export const GENRES = [
     // propagandas: La pizarra, La carrera de hoy y El cielo (los tres dicen «quién vende más hoy»), Índice CreditOp (un
     // número que El marcador ya da), La semana (cambia una vez por hora) y La cascada y Los preaprobados (se leen cada 5
     // minutos y todavía no se comparan contra lo normal).
-    ids: ['today-sales', 'funnel', 'intraday', 'ticker', 'heartbeat', 'hourly', 'latest-sales', 'day-forecast', 'idle', 'alert', 'go-live'] },
+    ids: ['today-sales', 'funnel', 'intraday', 'ticker', 'heartbeat', 'hourly', 'latest-sales', 'day-forecast', 'storefronts', 'idle', 'alert', 'go-live'] },
   { id: 'ads-day', kind: 'ad', title: 'Del día y la semana', desc: 'Una foto de cómo va hoy: quién vende más, quién sube, la venta más grande, el ticket, las ciudades, y la semana hora por hora.',
     ids: ['market', 'race-today', 'sky', 'index', 'week-heat', 'movers', 'biggest-sale', 'avg-ticket', 'top-cities', 'active-today', 'today', 'month-days', 'disbursed', 'goal', 'projection', 'revenue', 'revenue-parts', 'app-downloads'] },
   { id: 'ads-cx', kind: 'ad', title: 'CreditopX y centrales', desc: 'Lo que pasa antes de la venta: a cuántas personas preaprobó CreditopX hoy y por qué central se validó cada una.',
@@ -787,6 +787,36 @@ export const PANELS = [
       rect(b, X(normEnd), y - 3, 1, h + 6, WHITE)                              // dónde cierra un día normal
       const nl = `NORMAL ${fmt(normEnd)}`, nx = Math.min(b.w - 3 - tw(nl, 1), Math.max(3, X(normEnd) - (tw(nl, 1) >> 1)))
       text(b, nl, nx, 55, 1, C.bLav)
+    },
+  },
+  {
+    id: 'storefronts', label: 'Las vitrinas', tier: 1,
+    desc: 'Los doce comercios que más venden hoy, uno por cada panel físico del tablero (6 × 2), como vitrinas: el nombre, sus ventas de hoy y la pastilla contra lo normal de ese comercio a esta hora. Abajo, un punto por cada solicitud que le entró en la última media hora. Cuando le entra una solicitud, el marco de su vitrina se enciende; cuando vende, toda la vitrina se prende en verde (con los dos minutos de retraso de El estanque). Sin cabecera: cada vitrina ocupa su panel entero.',
+    draw(b, t, data) {
+      const list = (data?.metrics?.tickers || []).filter((x) => x.kind === 'merchant' && x.today > 0).sort((a, z) => z.today - a.today).slice(0, 12)
+      if (!list.length) { const s = 'TODAVIA NINGUN COMERCIO VENDE HOY'; text(b, s, cx(b, s, 1), 28, 1, C.gray); return }
+      const now = nowOf(data) - DELAY, useN = vsNormal(data).normal
+      const evs = (data?.events || []).filter((e) => at(e) <= now && now - at(e) < 30 * 60e3)
+      list.forEach((m, i) => {
+        const x0 = (i % 6) * 64, y0 = Math.floor(i / 6) * 32
+        const mine = evs.filter((e) => e.merchant === m.name), reqs = mine.filter((e) => e.type === 'request.created'), sales = mine.filter((e) => e.type === 'sale')
+        const lastReq = reqs.length ? Math.min(...reqs.map((e) => now - at(e))) : 1e9, lastSale = sales.length ? Math.min(...sales.map((e) => now - at(e))) : 1e9
+        const sold = Math.max(0, 1 - lastSale / 10e3), knock = Math.max(0, 1 - lastReq / 5e3)
+        if (sold) rect(b, x0 + 1, y0 + 1, 62, 30, mul(C.bG, 0.35 * sold))                    // vendió: la vitrina se prende
+        const frame = mix(mix([34, 30, 70], WHITE, knock), C.bLG, sold)                      // entró una solicitud: el marco
+        for (let x = x0 + 1; x < x0 + 63; x++) { px(b, x, y0 + 1, frame); px(b, x, y0 + 30, frame) }
+        for (let y = y0 + 1; y < y0 + 31; y++) { px(b, x0 + 1, y, frame); px(b, x0 + 62, y, frame) }
+        text(b, fit(b, shortName(m.name, 12), 1, 56).replace(/\s+\.$/, '.'), x0 + 4, y0 + 4, 1, i === 0 ? WHITE : C.bLav)
+        const n = fmt(m.today * ease(t / 1.2))
+        text(b, n, x0 + 4, y0 + 13, 2, sold ? WHITE : C.bG)
+        const d = delta(m.today, useN ? m.normal : m.yesterday), pw = tw(d.s, 1) + 6
+        if (x0 + 4 + tw(fmt(m.today), 2) + 3 + pw <= x0 + 61) pill(b, x0 + 61 - pw, y0 + 15, d.s, 1, d)
+        // las solicitudes de la última media hora: un punto cada una, la más nueva a la derecha
+        reqs.sort((a, z) => at(a) - at(z)).slice(-19).forEach((e, k, arr) => {
+          const age = (now - at(e)) / (30 * 60e3)
+          rect(b, x0 + 59 - (arr.length - 1 - k) * 3, y0 + 27, 2, 2, mul([150, 150, 255], 1 - age * 0.7))
+        })
+      })
     },
   },
   {
