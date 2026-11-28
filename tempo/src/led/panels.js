@@ -41,7 +41,7 @@ export const GENRES = [
     // propagandas: La pizarra, La carrera de hoy y El cielo (los tres dicen «quién vende más hoy»), Índice CreditOp (un
     // número que El marcador ya da), La semana (cambia una vez por hora) y La cascada y Los preaprobados (se leen cada 5
     // minutos y todavía no se comparan contra lo normal).
-    ids: ['today-sales', 'funnel', 'intraday', 'ticker', 'heartbeat', 'hourly', 'latest-sales', 'idle', 'alert', 'go-live'] },
+    ids: ['today-sales', 'funnel', 'intraday', 'ticker', 'heartbeat', 'hourly', 'latest-sales', 'day-forecast', 'idle', 'alert', 'go-live'] },
   { id: 'ads-day', kind: 'ad', title: 'Del día y la semana', desc: 'Una foto de cómo va hoy: quién vende más, quién sube, la venta más grande, el ticket, las ciudades, y la semana hora por hora.',
     ids: ['market', 'race-today', 'sky', 'index', 'week-heat', 'movers', 'biggest-sale', 'avg-ticket', 'top-cities', 'active-today', 'today', 'month-days', 'disbursed', 'goal', 'projection', 'revenue', 'revenue-parts', 'app-downloads'] },
   { id: 'ads-cx', kind: 'ad', title: 'CreditopX y centrales', desc: 'Lo que pasa antes de la venta: a cuántas personas preaprobó CreditopX hoy y por qué central se validó cada una.',
@@ -757,6 +757,36 @@ export const PANELS = [
         const l = fit(b, skyName(e.lender || ''), 1, 140)
         text(b, l, b.w - 3 - tw(l, 1), y, 1, fresh ? C.bLG : mul(C.bG, 1 - i * 0.12))
       })
+    },
+  },
+  {
+    id: 'day-forecast', label: 'El pronóstico', tier: 1,
+    desc: 'A cuánto va a cerrar el día si sigue al ritmo que lleva: las ventas de hoy, multiplicadas por lo que un día normal (el mismo día de la semana en el mes en curso y el anterior) todavía vende de esta hora al cierre. La barra muestra lo que ya se vendió (verde), lo que falta según el pronóstico (rayado, corriendo) y una raya blanca donde cierra un día normal. El número se mueve con cada venta. Antes de que lo normal llegue a 3 ventas, todavía es temprano para pronosticar.',
+    draw(b, t, data) {
+      const v = data?.metrics?.values || {}, curve = data?.metrics?.index?.curve
+      strip(b, 'EL PRONOSTICO · CIERRE DE HOY', null)
+      const today = v.sales_today || 0, normNow = v.sales_normal || 0, normEnd = curve?.length ? curve[curve.length - 1] : 0
+      if (!normEnd || normNow < 3) { const s = 'TODAVIA ES TEMPRANO PARA PRONOSTICAR'; text(b, s, cx(b, s, 1), 30, 1, C.gray); return }
+      const proj = Math.max(today, Math.round((today / normNow) * normEnd)), d = delta(proj, normEnd)
+      // el número grande, que cuenta al entrar, y su pastilla contra un día normal
+      const big = `${fmt(proj * ease(t / 1.4))}`, bx = 4
+      text(b, big, bx, 14, 3, C.bLG)
+      const lx = bx + tw(fmt(proj), 3) + 8
+      text(b, 'VENTAS AL CIERRE', lx, 15, 1, WHITE)
+      text(b, 'SI SIGUE A ESTE RITMO', lx, 25, 1, C.bLav)
+      pill(b, lx + tw('VENTAS AL CIERRE', 1) + 8, 13, d.s, 1, d)
+      const r1 = `LLEVA ${fmt(today)}`, r2 = `FALTAN ${fmt(proj - today)}`
+      text(b, r1, b.w - 3 - tw(r1, 1), 15, 1, C.bG); text(b, r2, b.w - 3 - tw(r2, 1), 25, 1, C.bLav)
+      // la barra: lo vendido, lo que falta según el pronóstico y la raya de un día normal
+      const x0 = 4, W = b.w - 8, y = 40, h = 10, max = Math.max(proj, normEnd) * 1.06, X = (n) => x0 + Math.round((W * n) / max)
+      rect(b, x0, y, W, h, [14, 12, 30])
+      rect(b, x0, y, X(today) - x0, h, mul(C.bG, 0.85))
+      for (let x = X(today); x < X(proj); x++) for (let yy = 0; yy < h; yy++) if (((x - yy - Math.floor(t * 12)) % 6 + 6) % 6 < 2) px(b, x, y + yy, mul(C.bLG, 0.55))
+      const blink = (t * 2 | 0) % 2
+      rect(b, X(today) - 1, y - 1, 2, h + 2, blink ? WHITE : C.bLG)            // dónde va hoy
+      rect(b, X(normEnd), y - 3, 1, h + 6, WHITE)                              // dónde cierra un día normal
+      const nl = `NORMAL ${fmt(normEnd)}`, nx = Math.min(b.w - 3 - tw(nl, 1), Math.max(3, X(normEnd) - (tw(nl, 1) >> 1)))
+      text(b, nl, nx, 55, 1, C.bLav)
     },
   },
   {

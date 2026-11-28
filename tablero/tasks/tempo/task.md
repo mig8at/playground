@@ -126,6 +126,7 @@ legacy. Tempo prueba la idea en local:
   (las mismas fuentes repiten su cuenta sobre los días normales hasta esta hora).
   Y dos canales más con esa vara: Hora por hora (cada hora de hoy contra su normal) y Las últimas (las últimas cinco
   ventas, como un tablero de salidas).
+  Y El pronóstico: a cuánto va a cerrar el día si sigue a este ritmo, contra el cierre de un día normal.
 - **Los programas, por clase** (2026-11-28): el sidebar va de lo que puede estar todo el día a lo que se mira aparte:
   TV, Canales (El marcador, El estanque, La curva del día, La cinta, La pizarra, Índice), Propagandas (del día, del año
   y la historia, buenas noticias de la cartera), Hitos, Para mirar aparte (avisos internos, operación, cartera y mora) y
