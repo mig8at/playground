@@ -261,7 +261,7 @@ func TestIntraday(t *testing.T) {
 	}
 }
 
-// El índice: hoy contra el promedio de los mismos días de la semana, a la misma hora.
+// El índice: hoy contra lo normal (el mismo día de la semana, normal.go), a la misma hora.
 func TestDayIndex(t *testing.T) {
 	z := bogota(t)
 	now := at(z, "10:07") // tramo 40
@@ -276,7 +276,8 @@ func TestDayIndex(t *testing.T) {
 	for i := 33; i < 41; i++ {
 		todayCum[i] = 15
 	}
-	ix := dayIndex(pace, todayCum, now)
+	pd := &PaceDetail{From: startOfDay(now).AddDate(0, 0, -14), Days: 14} // el ritmo cubre esas dos semanas
+	ix := dayIndex(pace, pd, todayCum, now)
 	if ix == nil || len(ix.Days) != 2 || ix.Base != 10 || ix.Value != 150 || ix.Series[0] != -1 || ix.Series[31] != -1 {
 		t.Fatalf("índice: %+v", ix)
 	}
@@ -299,5 +300,27 @@ func TestFirstsAt(t *testing.T) {
 	old := firstsAt(nil, all, d("2024-12-13"))
 	if len(old) != 1 || old[0].Merchant != "Corona" {
 		t.Fatalf("en 2024: %+v", old)
+	}
+}
+
+// Lo normal: el mismo día de la semana en el mes en curso y el anterior, dentro de lo que cubre el ritmo. El sábado
+// 28-nov-2026 son los 8 sábados de octubre y noviembre; un sábado que el ritmo no cubre no cuenta.
+func TestNormalDays(t *testing.T) {
+	z := bogota(t)
+	now := time.Date(2026, 11, 28, 9, 2, 0, 0, z)
+	pd := &PaceDetail{From: startOfDay(now).AddDate(0, 0, -95), Days: 95}
+	got := normalDays(pd, now)
+	if len(got) != 8 || got[0] != "2026-11-21" || got[7] != "2026-10-03" {
+		t.Fatalf("días: %v", got)
+	}
+	short := &PaceDetail{From: startOfDay(now).AddDate(0, 0, -20), Days: 20}
+	if got := normalDays(short, now); len(got) != 2 {
+		t.Fatalf("con 20 días de ritmo: %v", got)
+	}
+	// hasta esta hora: los tramos enteros y la parte del que corre (9:02 = 2 de los 15 minutos del tramo 36)
+	sl := make([]int, 96)
+	sl[30], sl[36] = 4, 15
+	if v := upToNow(sl, now); v != 6 {
+		t.Fatalf("hasta las 9:02: %v", v)
 	}
 }

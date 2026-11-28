@@ -221,53 +221,52 @@ clasificalos». La pantalla funciona como un canal de tele: un programa corre y,
   `hoy`, `fondo`, `proy`— se renombró; las palabras inglesas que el diccionario no trae están en
   `tablero/tools/naming-allow.txt`).
 
-### El marcador: contra qué se compara (2026-11-28)
+### Contra qué se compara: «lo normal», por defecto y sin rotular (2026-11-28)
 
-Miguel: «en vez de compararnos con ayer, ¿con el mejor día de la historia, con el mismo día de la semana pasada a la misma
-hora, o con el mismo día del mes anterior?». Medido en prod con las ventas de cada día desde junio de 2026 (179 días):
-cuánto se aleja un día normal de su comparación (mediana de |hoy / base|):
+**La regla:** toda comparación de los paneles es contra LO NORMAL: el promedio del **mismo día de la semana en el mes
+en curso y el anterior** (antes de hoy), hasta esa misma hora. Es la de por defecto y **no se rotula**. Sólo se rotula lo
+que mide otra cosa: «SAB PASADO» en El marcador, el récord, y «VS AYER» si el ritmo todavía no cargó.
+
+Cómo se llegó (Miguel, ese día): primero «en vez de compararnos con ayer, ¿con el mejor día de la historia, con el mismo
+día de la semana pasada a la misma hora, o con el mismo día del mes anterior?», y después «que por defecto sea el promedio
+de los días del mes actual y el anterior, para no especificarlo todo el tiempo, y que sí se muestre lo que es una medición
+diferente». Medido en prod con las ventas de cada día (179 días desde junio; 150 desde julio para las bases de dos meses),
+cuánto se aleja un día normal de su comparación:
 
 | contra | diferencia típica |
 |---|---|
 | el mismo día del mes pasado | ±34 % |
-| ayer | ±23 % (y los domingos venden ~66 contra ~170: todos los lunes salían +150 %) |
+| todos los días del mes actual y el anterior | ±24 %, y **todos los domingos salían −57 %** (el domingo vende un tercio) |
+| ayer | ±23 % (y los lunes salían +150 % contra el domingo) |
 | el mismo día de la semana pasada | ±18 % |
-| el promedio de los mismos días de las 4 semanas anteriores | ±14 % |
+| **el mismo día de la semana en el mes actual y el anterior** | **±14 %** (los domingos, +6 %) |
+| el mismo día de la semana de las 4 semanas anteriores | ±14 % |
 
-El mejor día (913 ventas, el 31-oct-2025) lo dejaría en rojo casi siempre. Quedó así:
-- **El porcentaje grande** es contra lo normal para ese día de la semana a esa hora («VS UN SAB NORMAL»): la base del
-  Índice CreditOp (`metrics.index.base`, el promedio de los mismos días de las 4 semanas anteriores). Una rayita blanca
-  marca ese «normal» sobre la barra de hoy.
-- **La barra de abajo** es el mismo día de la semana pasada a esa hora («SAB PASADO», `metrics.index.lastWeek`).
-- **El récord** de ventas en un día va chico al lado del monto (`sales_record_day`, de los récords de `records.go`).
-- La base ahora cuenta hasta el minuto exacto dentro del tramo de 15 minutos (antes, a las 9:01 contaba hasta las 9:15);
-  el Índice CreditOp usa la misma.
-- Medido el 2026-11-28 a las 9:02 (sábado): hoy 12, lo normal 6,2 (los sábados 21, 14 y 7 de noviembre y 31 de
-  octubre), el sábado pasado 5, récord 913 → «+93 %».
-- **El estanque y La cinta comparan igual** (Miguel, ese día: «haz lo mismo con El estanque y La cinta»). La memoria guarda
-  32 días, así que «lo normal» sale exacto de ahí (`metricsOf`): `requests_normal`, `requests_lender_normal`,
-  `sales_normal` y lo de cada entidad y comercio (`tickers[].normal`), más la semana pasada (`*_last_week`).
-  `normal_weeks` dice cuántas semanas cubrió; con la memoria de un día viejo de la línea de tiempo (sólo ese día y el
-  anterior) es 0 y los tres paneles vuelven a comparar contra ayer («VS AYER»). El marcador usa los mismos números
-  (con un día viejo, la base del índice).
-  - El estanque: cada cifra (entran, entidad, venta) con su variación al lado del rótulo y «VS UN SAB NORMAL» abajo.
-  - La cinta: la pastilla de cada entidad y comercio contra su normal («NUEVO»: no solía vender a esta hora), y el total.
-  - Medido el sábado 28 a las 9:05: entran 109 contra 92 normales (+18 %; el sábado pasado, 112), con entidad 52 contra
-    37,5, ventas 14 contra 7,2.
-  - ⚠ «Con entidad» de semanas anteriores cuenta las que eligieron entidad DESPUÉS de esa hora también (el dato es el de
-    hoy, no el de entonces): la base sale un poco alta. Casi todas eligen en minutos.
-- **Suben y bajan también** (Miguel, ese día: «pasa también Suben y bajan»): ordena por diferencia contra lo normal de
-  cada entidad o comercio (`moversOf` con `normal`, y `base` dice contra qué se comparó). Entran también los que suelen
-  vender a esa hora y hoy no llevan nada, que antes no podían aparecer (no estaban ni en hoy ni en ayer): el sábado 28 a
-  las 9:21 bajaba Welli (0 contra 1,25 normales). Una diferencia de menos de media venta no cuenta, y las chicas se
-  muestran con un decimal («−0,5»), porque lo normal es un promedio.
-- **La pizarra y La curva del día también** (Miguel, ese día). La pizarra: la rayita de cada barra y la pastilla van contra
-  lo normal de esa entidad o comercio («VS UN SAB NORMAL» arriba). La curva del día: detrás, punteada, la curva de un día
-  normal para el día entero (`index.curve`: el promedio acumulado de los mismos días de la semana de las 4 semanas
-  anteriores, de 15 en 15 minutos; sale del ritmo, así que existe también para un día viejo) en lugar de la de ayer, con
-  el rótulo «UN SAB NORMAL»; la pastilla, la misma cuenta que El marcador.
-- Con esto, ningún panel del tablero compara contra ayer salvo en un día viejo de la línea de tiempo (sin semanas en la
-  memoria), donde lo dicen («VS AYER»).
+El mejor día (913 ventas, el 31-oct-2025) lo dejaría en rojo casi siempre: va chico, como «RÉCORD 913».
+
+- **De dónde sale** (`server/normal.go`): del RITMO, que se trae cada hora (`loadPace`, `paceDays` = 95): las ventas y
+  las solicitudes de cada día de 15 en 15 minutos, también por entidad y comercio (`PaceDetail`, tres consultas). No
+  depende de la memoria (32 días: no alcanza para dos meses) y existe también para un día viejo de la línea de tiempo
+  (`day_memory.go` trae 62 días de ritmo). `normalDays` elige los días (un día sin ventas cuenta con cero) y `upToNow`
+  cuenta hasta el minuto exacto dentro del tramo en curso. El 28-nov-2026 (sábado) son los 8 sábados de octubre y
+  noviembre (`TestNormalDays`).
+- **Lo que queda en el estado:** `requests_normal`, `requests_lender_normal`, `sales_normal`, `tickers[].normal` (cada
+  entidad y comercio), `*_last_week`, `normal_days` (cuántos días; 0 = el ritmo no cargó y los paneles comparan contra
+  ayer, con «VS AYER») e `index` (el Índice CreditOp, con la misma base, y `index.curve`: lo normal acumulado del día entero).
+- **Cada panel:**
+  - **El marcador:** el porcentaje grande contra lo normal, una rayita blanca donde va lo normal sobre la barra de hoy,
+    abajo «SAB PASADO» (el mismo día de la semana pasada a esa hora) y «RÉCORD 913» al lado del monto.
+  - **El estanque:** la variación de cada cifra (entran, entidad, venta) al lado del rótulo.
+  - **La cinta:** la pastilla de cada entidad y comercio contra su normal («NUEVO»: no suele vender a esta hora) y el total.
+  - **Suben y bajan:** ordena por diferencia contra lo normal de cada uno; entran también los que suelen vender a esa hora
+    y hoy no llevan nada (`moversOf` con `normal`; `base` dice contra qué se comparó). Menos de media venta no cuenta, y
+    las diferencias chicas van con un decimal («−0,5»).
+  - **La pizarra:** la rayita de cada barra y la pastilla contra lo normal de cada entidad o comercio.
+  - **La curva del día:** detrás, punteada, la curva de lo normal para el día entero (`index.curve`).
+- ⚠ «Con entidad» de los días anteriores cuenta las que eligieron entidad después de esa hora también (el dato es el de
+  hoy): esa base sale un poco alta. Casi todas eligen en minutos.
+- Medido el sábado 28 a las 9:39: ventas 19 contra 10,5 normales (+81 %; el sábado pasado, 10), entran 168 contra 125
+  (+34 %).
 
 Lo de abajo es la historia de cómo se armó, con los nombres de ese momento (mezcla = canal, fondo = programa, momento =
 hito, programado = boletín).

@@ -60,7 +60,7 @@ func sources() []*Source {
 		{ID: "requests", Title: "Solicitudes y ventas", Every: time.Minute, run: loadRequests},
 		{ID: "tops", Title: "Tops del año", Every: 10 * time.Minute, run: loadTops},
 		{ID: "history", Title: "La historia, mes a mes", Every: 6 * time.Hour, run: loadHistory},
-		{ID: "pace", Title: "El ritmo de los últimos 60 días", Every: time.Hour, run: loadPace},
+		{ID: "pace", Title: "El ritmo de los últimos 95 días", Every: time.Hour, run: loadPace},
 		{ID: "attention", Title: "Lo que pide mirar (sin uso, sin venta, que frenan, el trimestre)", Every: 10 * time.Minute, run: loadAttention},
 		{ID: "portfolio", Title: "La cartera CreditopX (mora, recaudo, la noche, vouchers)", Every: 10 * time.Minute, run: loadPortfolio},
 		{ID: "firsts", Title: "La primera venta de cada entidad y comercio", Every: time.Hour, run: loadFirsts},
@@ -376,18 +376,23 @@ func weatherText(code int) string {
 	return "NUBLADO"
 }
 
-// loadPace: las ventas de cada uno de los últimos 60 días (sin hoy), de 15 en 15 minutos. Con eso el índice compara
-// lo que va hoy contra lo que solían llevar los mismos días de la semana a esta misma hora. ~1.400 filas, ~1,6 s.
-// paceDays: cuántos días de ritmo se guardan. El índice de un día lo compara con los mismos días de la semana de sus 4
-// semanas anteriores, y la línea de tiempo va un mes atrás: 31 + 28, con aire.
-const paceDays = 60
+// loadPace: las ventas y las solicitudes de cada uno de los últimos `paceDays` días (sin hoy), de 15 en 15 minutos, también
+// por entidad y comercio. Con eso se arma «lo normal» (normal.go): el mismo día de la semana en el mes en curso y el
+// anterior. ~3 consultas, unos segundos.
+// paceDays: el mes en curso y el anterior son hasta 62 días; la línea de tiempo vuelve un mes atrás (31) en la memoria.
+const paceDays = 95
 
 func loadPace(a *app, now time.Time) (int, error) {
-	pace, err := computePace(a, startOfDay(now.In(a.zone)), paceDays)
+	today := startOfDay(now.In(a.zone))
+	pace, err := computePace(a, today, paceDays)
 	if err != nil {
 		return 0, err
 	}
-	a.mem.setBoard(func(b *Board) { b.Pace = pace })
+	pd, err := computePaceDetail(a, today, paceDays)
+	if err != nil {
+		return 0, err
+	}
+	a.mem.setBoard(func(b *Board) { b.Pace, b.PaceDetail = pace, pd })
 	return len(pace), nil
 }
 

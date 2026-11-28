@@ -144,9 +144,11 @@ type Board struct {
 	TopMerchants []Count    `json:"topMerchants"` // ventas del año por comercio, los 5 primeros
 	Months       []MonthRow `json:"months"`       // toda la historia, mes a mes
 	Weather      *Weather   `json:"weather,omitempty"`
-	// Pace: las ventas de cada uno de los últimos 60 días (paceDays), de 15 en 15 minutos (fecha «2026-11-26» → 96 tramos). Es la
+	// Pace: las ventas de cada uno de los últimos 95 días (paceDays), de 15 en 15 minutos (fecha «2026-11-26» → 96 tramos). Es la
 	// base del índice del día; no se manda a la interfaz (`json:"-"`): pesa y la interfaz recibe el índice ya hecho.
 	Pace map[string][]int `json:"-"`
+	// PaceDetail: el resto del ritmo (solicitudes, ventas por entidad y comercio): de ahí sale «lo normal» (normal.go)
+	PaceDetail *PaceDetail `json:"-"`
 	// FirstSales: la primera venta de cada entidad y comercio, de la más reciente a la más vieja (firsts.go)
 	FirstSales []FirstSale `json:"-"`
 	// Markers: las primeras compras desde la app y por e-commerce, para las marcas de la línea de tiempo (markers.go)

@@ -21,7 +21,7 @@ type Metrics struct {
 	// Intraday: las ventas ACUMULADAS del día en tramos de 15 minutos (96 por día). Hoy llega hasta el tramo en curso;
 	// ayer, el día entero (para dibujar detrás la curva completa, como la de una acción el día anterior).
 	Intraday Intraday `json:"intraday"`
-	// Index: 100 = lo que solían llevar a esta hora los mismos días de la semana de las últimas 4 semanas.
+	// Index: 100 = lo normal a esta hora: el mismo día de la semana en el mes en curso y el anterior (normal.go).
 	Index *DayIndex `json:"index,omitempty"`
 	// MonthPartial: el momento elegido en la línea de tiempo es de otro mes, y lo del mes no se pudo llevar a ese momento.
 	MonthPartial bool `json:"monthPartial,omitempty"`
@@ -51,17 +51,18 @@ type DayIndex struct {
 	Curve []float64 `json:"curve"`
 }
 
-// dayIndex: compara lo acumulado hoy contra el promedio acumulado de los mismos días de la semana (hasta 4). Si no hay
-// ninguno con datos, usa todos los días que haya.
-func dayIndex(pace map[string][]int, todayCum []int, now time.Time) *DayIndex {
+// dayIndex: compara lo acumulado hoy contra lo normal (el promedio acumulado del mismo día de la semana en el mes en
+// curso y el anterior, normal.go). Si el ritmo no cubre ninguno, usa todos los días que haya.
+func dayIndex(pace map[string][]int, pd *PaceDetail, todayCum []int, now time.Time) *DayIndex {
 	if len(pace) == 0 || len(todayCum) == 0 {
 		return nil
 	}
-	var days []string
-	for k := 1; k <= 4; k++ {
-		d := now.AddDate(0, 0, -7*k).Format("2006-01-02")
-		if pace[d] != nil {
-			days = append(days, d)
+	// lo normal: el mismo día de la semana en el mes en curso y el anterior (normal.go); un día sin ventas cuenta con cero
+	days := normalDays(pd, now)
+	zero := make([]int, 96)
+	for _, d := range days {
+		if pace[d] == nil {
+			pace = withDay(pace, d, zero)
 		}
 	}
 	if len(days) == 0 {
@@ -129,7 +130,7 @@ type Ticker struct {
 	Name      string `json:"name"`
 	Today     int    `json:"today"`
 	Yesterday int    `json:"yesterday"`
-	// Normal: lo que solía llevar a esta hora los mismos días de la semana de las 4 semanas anteriores (con `normal_weeks`)
+	// Normal: lo normal a esta hora (normal.go; con `normal_days` > 0)
 	Normal float64 `json:"normal"`
 	// Base: contra qué se comparó en Suben y bajan (lo normal o ayer)
 	Base  float64 `json:"base,omitempty"`
@@ -158,10 +159,10 @@ var metricNames = map[string]string{
 	"requests_lender_yesterday": "solicitudes de ayer a esta hora que eligieron entidad",
 	"sales_amount_yesterday":    "pesos vendidos ayer a esta hora",
 	"sales_record_day":          "el récord de ventas en un día",
-	"normal_weeks":              "cuántas semanas tiene «lo normal» (0: la memoria no las cubre)",
-	"requests_normal":           "solicitudes que solían entrar a esta hora ese día de la semana",
-	"requests_lender_normal":    "solicitudes con entidad que solían llevar a esta hora ese día de la semana",
-	"sales_normal":              "ventas que solían llevar a esta hora ese día de la semana",
+	"normal_days":               "con cuántos días se arma «lo normal» (0: el ritmo no los cubre)",
+	"requests_normal":           "solicitudes que suelen entrar a esta hora (lo normal: normal.go)",
+	"requests_lender_normal":    "solicitudes con entidad que suelen llevar a esta hora",
+	"sales_normal":              "ventas que suelen llevar a esta hora",
 	"requests_last_week":        "solicitudes del mismo día de la semana pasada a esta hora",
 	"requests_lender_last_week": "solicitudes con entidad del mismo día de la semana pasada a esta hora",
 	"sales_last_week":           "ventas del mismo día de la semana pasada a esta hora",
@@ -169,10 +170,10 @@ var metricNames = map[string]string{
 
 func (m *Memory) metrics(now time.Time) Metrics {
 	m.mu.RLock()
-	pace := m.board.Pace
+	pace, pd := m.board.Pace, m.board.PaceDetail
 	m.mu.RUnlock()
 	out := m.metricsOf(now)
-	out.Index = dayIndex(pace, out.Intraday.Today, now.In(m.zone))
+	out.Index = dayIndex(pace, pd, out.Intraday.Today, now.In(m.zone))
 	// el récord de ventas en un día hasta ese momento (records.go), para El marcador
 	m.mu.RLock()
 	best := 0
@@ -233,19 +234,30 @@ func (m *Memory) metricsOf(now time.Time) Metrics {
 	slot := func(t time.Time) int { return (t.Hour()*60 + t.Minute()) / step }
 	lendersY, merchantsY := map[string]int{}, map[string]int{}
 	lendersH, merchantsH := map[string][]int{}, map[string][]int{}
-	// LO NORMAL A ESTA HORA (Miguel, 2026-11-28: «haz lo mismo que en El marcador con El estanque y La cinta»): el promedio
-	// de los mismos días de la semana de las 4 semanas anteriores, hasta esta misma hora, de lo que la memoria alcanza a
-	// cubrir (guarda 32 días: las 4 semanas). Con la memoria de un día viejo (sólo ese día y el anterior) no hay semanas, y
-	// los paneles vuelven a comparar contra ayer (`normal_weeks` = 0). La semana pasada es la primera.
-	type weekCut struct{ start, cut time.Time }
-	var weeks []weekCut
-	for k := 1; k <= 4; k++ {
-		if st := today.AddDate(0, 0, -7*k); !st.Before(m.windowStart) {
-			weeks = append(weeks, weekCut{st, now.AddDate(0, 0, -7*k)})
+	// LO NORMAL A ESTA HORA (normal.go): el mismo día de la semana en el mes en curso y el anterior, del ritmo. También lo
+	// de cada entidad y comercio (La cinta, Suben y bajan, La pizarra) y la semana pasada (El marcador).
+	lendersN, merchantsN := map[string]float64{}, map[string]float64{}
+	pd := m.board.PaceDetail
+	ndays := normalDays(pd, now)
+	if n := float64(len(ndays)); n > 0 {
+		for _, d := range ndays {
+			v["requests_normal"] += upToNow(pd.Requests[d], now) / n
+			v["requests_lender_normal"] += upToNow(pd.RequestsLender[d], now) / n
+			v["sales_normal"] += upToNow(m.board.Pace[d], now) / n
+			for id, sl := range pd.Lenders[d] {
+				lendersN[m.lenderName(id)] += upToNow(sl, now) / n
+			}
+			for id, sl := range pd.Merchants[d] {
+				merchantsN[m.alliedName(id)] += upToNow(sl, now) / n
+			}
+		}
+		if lw := today.AddDate(0, 0, -7).Format("2006-01-02"); lw == ndays[0] {
+			v["requests_last_week"] = upToNow(pd.Requests[lw], now)
+			v["requests_lender_last_week"] = upToNow(pd.RequestsLender[lw], now)
+			v["sales_last_week"] = upToNow(m.board.Pace[lw], now)
 		}
 	}
-	nw := float64(len(weeks))
-	lendersN, merchantsN := map[string]float64{}, map[string]float64{}
+	nw := float64(len(ndays))
 	hour := func(mm map[string][]int, name string, h int) {
 		if mm[name] == nil {
 			mm[name] = make([]int, 24)
@@ -267,28 +279,6 @@ func (m *Memory) metricsOf(now time.Time) Metrics {
 			v["requests_yesterday"]++
 			if r.LenderID != 0 {
 				v["requests_lender_yesterday"]++
-			}
-		}
-		for i, w := range weeks {
-			if !c.Before(w.start) && !c.After(w.cut) {
-				v["requests_normal"] += 1 / nw
-				if r.LenderID != 0 {
-					v["requests_lender_normal"] += 1 / nw
-				}
-				if i == 0 {
-					v["requests_last_week"]++
-					if r.LenderID != 0 {
-						v["requests_lender_last_week"]++
-					}
-				}
-			}
-			if r.DisbursedAt != nil && !r.DisbursedAt.Before(w.start) && !r.DisbursedAt.After(w.cut) {
-				v["sales_normal"] += 1 / nw
-				lendersN[m.lenderName(r.LenderID)] += 1 / nw
-				merchantsN[m.alliedName(r.AlliedID)] += 1 / nw
-				if i == 0 {
-					v["sales_last_week"]++
-				}
 			}
 		}
 		if r.DisbursedAt == nil {
@@ -326,7 +316,7 @@ func (m *Memory) metricsOf(now time.Time) Metrics {
 			v[k] = 0
 		}
 	}
-	v["normal_weeks"] = nw
+	v["normal_days"] = nw
 	tickers := append(tickerRows("lender", lenders, lendersY, lendersN, lendersH, 15), tickerRows("merchant", merchants, merchantsY, merchantsN, merchantsH, 15)...)
 	cum := func(per []int, upTo int) []int {
 		out, acc := make([]int, 0, upTo+1), 0
@@ -431,4 +421,14 @@ func moversOf(today, yesterday map[string]int, normal map[string]float64, useNor
 		down = down[:5]
 	}
 	return Movers{Up: up, Down: down}
+}
+
+// withDay: una copia del ritmo con un día más (un día sin ventas, en cero), sin tocar el del tablero.
+func withDay(pace map[string][]int, d string, slots []int) map[string][]int {
+	out := make(map[string][]int, len(pace)+1)
+	for k, v := range pace {
+		out[k] = v
+	}
+	out[d] = slots
+	return out
 }

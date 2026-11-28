@@ -149,12 +149,15 @@ function pill(b, x, y, s, k, { bg, fg }) {
   return w
 }
 
-// CONTRA QUÉ SE COMPARA (El marcador, El estanque y La cinta; Miguel, 2026-11-28): contra lo normal de ese día de la
-// semana a esta hora si la memoria tiene las semanas (`normal_weeks`), si no contra ayer. Devuelve el rótulo a mostrar.
+// CONTRA QUÉ SE COMPARA (Miguel, 2026-11-28: «que por defecto las mediciones comparen contra el promedio del mes actual
+// y el anterior, sin especificarlo todo el tiempo; que sí se muestre lo que es una medición diferente»). Toda comparación
+// es contra LO NORMAL: el mismo día de la semana en el mes en curso y el anterior, a esta hora (tempo/server/normal.go).
+// Es la de por defecto y NO se rotula (`label` vacío). Sólo se rotula lo que mide otra cosa: «VS AYER» cuando el ritmo
+// todavía no cargó, el «SAB PASADO» de El marcador o el récord.
 const WEEKDAY_SHORT = ['DOM', 'LUN', 'MAR', 'MIE', 'JUE', 'VIE', 'SAB']
 function vsNormal(data) {
-  const normal = (data?.metrics?.values?.normal_weeks || 0) > 0
-  return { normal, label: normal ? `VS UN ${WEEKDAY_SHORT[new Date(nowOf(data)).getDay()]} NORMAL` : 'VS AYER' }
+  const normal = (data?.metrics?.values?.normal_days || 0) > 0
+  return { normal, label: normal ? '' : 'VS AYER' }
 }
 
 // La variación de hoy contra su base (lo normal o ayer), con su estilo de pastilla.
@@ -205,7 +208,7 @@ function marketTable(b, t, rows, kind, now = new Date(), vs = { normal: false, l
   }
   const COL = { bar: 150, barW: 80, n: 262, d: 268, spark: 312 }
   text(b, 'HOY POR HORA', COL.spark, 2, 1, mul(C.bLav, 0.8))
-  text(b, vs.label, COL.bar, 2, 1, mul(C.bLav, 0.6))
+  if (vs.label) text(b, vs.label, COL.bar, 2, 1, mul(C.bLav, 0.6))
   // la base de cada uno: lo normal de ese día de la semana a esta hora, o ayer (en un día viejo de la línea de tiempo)
   const baseOf = (r) => (vs.normal ? r.normal : r.yesterday) || 0
   if (!rows.length) { const msg = 'SIN VENTAS TODAVIA'; text(b, msg, cx(b, msg, 1), 32, 1, C.gray); return }
@@ -291,25 +294,23 @@ export const PANELS = [
     // CONTRA QUÉ SE COMPARA (Miguel, 2026-11-28: «en vez de compararnos con ayer, ¿con el mejor día, con el mismo día de
     // la semana pasada o del mes anterior a la misma hora?»). Medido en prod (179 días desde junio), cuánto se aleja un
     // día normal de su comparación: el mismo día del mes pasado ±34 %, ayer ±23 % (y todos los lunes salían +150 % contra
-    // el domingo), el mismo día de la semana pasada ±18 %, el promedio de los mismos días de las 4 semanas anteriores
+    // el domingo), el mismo día de la semana pasada ±18 %, el mismo día de la semana en el mes en curso y el anterior
     // ±14 %. El mejor día (913, el 31-oct-2025) dejaría el marcador en rojo casi siempre. Por eso: el porcentaje grande es
     // contra LO NORMAL de ese día de la semana a esta hora (la base del Índice CreditOp), la barra de abajo es el mismo día
     // de la semana pasada a esta hora, y el récord va chico, como referencia.
-    desc: 'Las ventas (créditos desembolsados) de hoy y su monto. El porcentaje compara contra lo normal para ese día de la semana a esta misma hora (el promedio de los mismos días de las 4 semanas anteriores); la barra de abajo es el mismo día de la semana pasada a esta hora, y al lado del monto va el récord de ventas en un día.',
+    desc: 'Las ventas (créditos desembolsados) de hoy y su monto. El porcentaje compara contra lo normal para ese día de la semana a esta misma hora (el mismo día de la semana en el mes en curso y el anterior); la barra de abajo es el mismo día de la semana pasada a esta hora, y al lado del monto va el récord de ventas en un día.',
     draw(b, t, data) {
       const m = data?.metrics?.values || {}, ix = data?.metrics?.index
       const v = m.sales_today || 0, amount = m.sales_amount_today || 0, record = m.sales_record_day || 0
-      // lo normal y la semana pasada, de la memoria (lo mismo que El estanque y La cinta); con un día viejo de la línea
-      // de tiempo, la base del índice (el ritmo de esas 4 semanas, de la base)
+      // lo normal y la semana pasada, del ritmo (lo mismo que los demás paneles); sin el ritmo cargado, contra ayer
       const base = vsNormal(data)
-      const normal = base.normal ? m.sales_normal || 0 : ix?.base || 0
-      const last = base.normal ? m.sales_last_week || 0 : ix && ix.lastWeek >= 0 ? Math.round(ix.lastWeek) : null
+      const normal = base.normal ? m.sales_normal || 0 : m.sales_yesterday || 0
+      const last = base.normal ? Math.round(m.sales_last_week || 0) : null
       const day = new Date(nowOf(data)), wd = WEEKDAY_SHORT[day.getDay()]
-      const sameWeekday = base.normal || (ix?.days?.length && ix.days.every((d) => new Date(`${d}T12:00:00`).getDay() === day.getDay()))
       const cur = v * ease(t / 1.6), num = fmt(cur)
       const pct = normal >= 1 ? Math.round((100 * (v - normal)) / normal) : null
       const d = pct === null ? '' : `${pct >= 0 ? '+' : ''}${pct}%`, up = (pct || 0) >= 0, da = ease((t - 1.4) / 0.5)
-      head(b, 'VENTAS DE HOY', C.hNeg, sameWeekday ? `VS UN ${wd} NORMAL` : 'VS LO NORMAL', C.gray, t)
+      head(b, 'VENTAS DE HOY', C.hNeg, base.label || null, C.gray, t)
       const flap = (t * 3 | 0) % 2
       art(b, ICONS.bill, 2, 12 + flap, 2, BILL)
       text(b, num, 32, 14, 3, C.white)
@@ -320,7 +321,7 @@ export const PANELS = [
       const top = Math.max(v, last || 0, normal, 1) // hoy y la semana pasada, en la misma escala
       text(b, 'HOY', 2, 42, 1, C.gray); bar(b, bx, 42, bw, 5, cur / top, C.green, t)
       // lo normal a esta hora, como una rayita sobre la barra de hoy
-      if (normal >= 1) { const nx = bx + Math.round((bw * normal) / top); rect(b, nx, 40, 1, 9, mul(WHITE, da)) }
+      if (base.normal && normal >= 1) { const nx = bx + Math.round((bw * normal) / top); rect(b, nx, 40, 1, 9, mul(WHITE, da)) }
       text(b, fmt(cur), rx(b, fmt(cur), 1), 41, 1, C.white)
       if (last !== null) {
         const pa = ease((t - 0.4) / 1.4)
@@ -331,7 +332,7 @@ export const PANELS = [
   },
   {
     id: 'ticker', label: 'La cinta', tier: 1,
-    desc: 'Dos cintas que corren, como las de la bolsa: arriba las entidades y abajo los comercios, cada uno con sus ventas de hoy y una pastilla con la variación contra lo normal para ese día de la semana a esta hora (el promedio de los mismos días de las 4 semanas anteriores; verde sube, rojo baja, violeta «nuevo»: no solía vender a esta hora). Abajo, el total del día. En un día viejo de la línea de tiempo, contra ayer. Sale de la memoria de Tempo.',
+    desc: 'Dos cintas que corren, como las de la bolsa: arriba las entidades y abajo los comercios, cada uno con sus ventas de hoy y una pastilla con la variación contra lo normal para ese día de la semana a esta hora (lo normal: el mismo día de la semana en el mes en curso y el anterior; verde sube, rojo baja, violeta «nuevo»: no suele vender a esta hora). Abajo, el total del día. En un día viejo de la línea de tiempo, contra ayer. Sale de la memoria de Tempo.',
     draw(b, t, data) {
       const m = data?.metrics || {}, v = m.values || {}, tk = m.tickers || []
       const now = dateOf(data), hm = String(now.getHours()).padStart(2, '0') + (now.getSeconds() % 2 ? ':' : ' ') + String(now.getMinutes()).padStart(2, '0')
@@ -345,12 +346,12 @@ export const PANELS = [
       text(b, label, x, y + 1, 1, C.bLav); x += tw(label, 1) + 6
       text(b, n, x, y + 1, 1, WHITE); x += tw(n, 1) + 5
       pill(b, x, y, d.s, 1, d)
-      text(b, `${base.label} A ESTA HORA`, 3, y + 1, 1, mul(C.bLav, 0.7))
+      if (base.label) text(b, `${base.label} A ESTA HORA`, 3, y + 1, 1, mul(C.bLav, 0.7))
     },
   },
   {
     id: 'market', label: 'La pizarra', tier: 1,
-    desc: 'Las cinco entidades y los cinco comercios que más venden hoy, como el monitor de un terminal: el puesto, una barra con las ventas de hoy (y una rayita donde va lo normal para ese día de la semana a esta hora: el promedio de los mismos días de las 4 semanas anteriores; en un día viejo de la línea de tiempo, ayer), la cifra, la pastilla con la variación y la curva de las ventas de hoy por hora. Alterna entre entidades y comercios cada 10 segundos.',
+    desc: 'Las cinco entidades y los cinco comercios que más venden hoy, como el monitor de un terminal: el puesto, una barra con las ventas de hoy (y una rayita donde va lo normal para ese día de la semana a esta hora: el mismo día de la semana en el mes en curso y el anterior; en un día viejo de la línea de tiempo, ayer), la cifra, la pastilla con la variación y la curva de las ventas de hoy por hora. Alterna entre entidades y comercios cada 10 segundos.',
     draw(b, t, data) {
       const tk = data?.metrics?.tickers || [], lap = Math.floor(t / 10), local = t - lap * 10
       const kind = lap % 2 ? 'merchant' : 'lender'
@@ -359,28 +360,28 @@ export const PANELS = [
   },
   {
     id: 'movers', label: 'Suben y bajan', tier: 1,
-    desc: 'Los que más suben y los que más bajan hoy contra lo normal para ese día de la semana a esta misma hora (el promedio de los mismos días de las 4 semanas anteriores; en un día viejo de la línea de tiempo, contra ayer), de todas las entidades y comercios, también los que suelen vender a esta hora y hoy no llevan nada, cada mitad con su color y una barra del tamaño del cambio. Se ordena por diferencia de ventas, no por porcentaje: con números chicos «de 1 a 2» sería +100 % y no dice nada. Alterna entre entidades y comercios cada 10 segundos.',
+    desc: 'Los que más suben y los que más bajan hoy contra lo normal para ese día de la semana a esta misma hora (el mismo día de la semana en el mes en curso y el anterior; en un día viejo de la línea de tiempo, contra ayer), de todas las entidades y comercios, también los que suelen vender a esta hora y hoy no llevan nada, cada mitad con su color y una barra del tamaño del cambio. Se ordena por diferencia de ventas, no por porcentaje: con números chicos «de 1 a 2» sería +100 % y no dice nada. Alterna entre entidades y comercios cada 10 segundos.',
     draw(b, t, data) {
       const mv = data?.metrics?.movers || {}, lap = Math.floor(t / 10), local = t - lap * 10
       const kind = lap % 2 ? 'merchant' : 'lender', m = mv[kind] || {}
-      strip(b, kind === 'lender' ? 'ENTIDADES QUE SE MUEVEN' : 'COMERCIOS QUE SE MUEVEN', vsNormal(data).label)
+      strip(b, kind === 'lender' ? 'ENTIDADES QUE SE MUEVEN' : 'COMERCIOS QUE SE MUEVEN', vsNormal(data).label || null)
       moversHalf(b, local, m.up || [], { x0: 0, w: 191, up: true })
       moversHalf(b, local, m.down || [], { x0: 193, w: 191, up: false })
     },
   },
   {
     id: 'intraday', label: 'La curva del día', tier: 1,
-    desc: 'Las ventas acumuladas de hoy, de 15 en 15 minutos, como la línea de una acción, con la de un día normal punteada detrás (el día entero: el promedio acumulado de los mismos días de la semana de las 4 semanas anteriores; sin esas semanas, la de ayer). El área entre las dos se pinta de verde donde hoy va adelante y de rojo donde va atrás. Arriba, el último valor con su pastilla.',
+    desc: 'Las ventas acumuladas de hoy, de 15 en 15 minutos, como la línea de una acción, con la de un día normal punteada detrás (el día entero: el promedio acumulado del mismo día de la semana en el mes en curso y el anterior; sin el ritmo cargado, la de ayer). El área entre las dos se pinta de verde donde hoy va adelante y de rojo donde va atrás. Arriba, el último valor con su pastilla.',
     draw(b, t, data) {
-      // detrás, punteada, la curva de lo normal para ese día de la semana (el promedio acumulado de los mismos días de las
-      // 4 semanas anteriores, `index.curve`); sin ella, la de ayer. La pastilla, la misma cuenta que El marcador.
+      // detrás, punteada, la curva de lo normal (el promedio acumulado del mismo día de la semana en el mes en curso y el
+      // anterior, `index.curve`); sin ella, la de ayer. La pastilla, la misma cuenta que El marcador.
       const id = data?.metrics?.intraday || {}, ix = data?.metrics?.index, vs = vsNormal(data), v = data?.metrics?.values || {}
-      const useN = !!ix?.curve?.length && (vs.normal || !!ix.days?.length)
+      const useN = vs.normal && !!ix?.curve?.length
       const T = id.today || [], Y = useN ? ix.curve : id.yesterday || []
       const now = T.length ? T[T.length - 1] : 0
-      const ref = useN ? (vs.normal ? v.sales_normal || 0 : ix.base || 0) : Y.length && T.length ? Y[Math.min(Y.length - 1, T.length - 1)] : 0
+      const ref = useN ? v.sales_normal || 0 : Y.length && T.length ? Y[Math.min(Y.length - 1, T.length - 1)] : 0
       const d = delta(now, ref)
-      const wd = WEEKDAY_SHORT[new Date(nowOf(data)).getDay()], refLabel = useN ? `UN ${wd} NORMAL` : 'AYER'
+      const refLabel = useN ? '' : 'AYER' // la punteada de lo normal es la de por defecto: no se rotula
       strip(b, 'VENTAS DE HOY · INTRADIA', null)
       const pw = tw(d.s, 1) + 6, vx = b.w - 3 - pw - 5 - tw(fmt(now), 1)
       text(b, fmt(now), vx, 2, 1, WHITE); pill(b, b.w - 3 - pw, 0, d.s, 1, d)
@@ -411,12 +412,12 @@ export const PANELS = [
         const x = xOf(T.length - 1), y = yOf(now), on = (t * 2 | 0) % 2
         rect(b, x - 1, y - 1, 3, 3, on ? WHITE : C.bLG)
       }
-      text(b, refLabel, b.w - 3 - tw(refLabel, 1), Math.max(top, yOf(Y[Y.length - 1] ?? 0) - 9), 1, C.bLav)
+      if (refLabel) text(b, refLabel, b.w - 3 - tw(refLabel, 1), Math.max(top, yOf(Y[Y.length - 1] ?? 0) - 9), 1, C.bLav)
     },
   },
   {
     id: 'index', label: 'Índice CreditOp', tier: 1,
-    desc: 'Un solo número: 100 es lo que solían llevar a esta hora los mismos días de la semana de las últimas 4 semanas (los viernes, si hoy es viernes). Un velocímetro de rojo a verde con su aguja, el valor con su pastilla, y a la derecha su curva en el día, verde arriba de 100 y roja abajo.',
+    desc: 'Un solo número: 100 es lo normal a esta hora: lo que suele llevar el mismo día de la semana en el mes en curso y el anterior (los viernes, si hoy es viernes). Un velocímetro de rojo a verde con su aguja, el valor con su pastilla, y a la derecha su curva en el día, verde arriba de 100 y roja abajo.',
     draw(b, t, data) {
       const ix = data?.metrics?.index
       const DAYS = ['DOMINGOS', 'LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'SABADOS']
@@ -698,7 +699,7 @@ export const PANELS = [
   },
   {
     id: 'funnel', label: 'El estanque', tier: 1,
-    desc: 'Cada sapito es una solicitud que entró de verdad, dos minutos después (como un stream con buffer). Salta a «Entidad» si ya eligió una; el que no, se cae. Las ventas aparecen en «Entidad» y saltan a «Venta». Las cifras son las del día, cada una con su variación contra lo normal para ese día de la semana a esta hora (el promedio de los mismos días de las 4 semanas anteriores; en un día viejo de la línea de tiempo, contra ayer).',
+    desc: 'Cada sapito es una solicitud que entró de verdad, dos minutos después (como un stream con buffer). Salta a «Entidad» si ya eligió una; el que no, se cae. Las ventas aparecen en «Entidad» y saltan a «Venta». Las cifras son las del día, cada una con su variación contra lo normal para ese día de la semana a esta hora (el mismo día de la semana en el mes en curso y el anterior; en un día viejo de la línea de tiempo, contra ayer).',
     draw(b, t, data) {
       const m = data?.metrics?.values || {}, now = nowOf(data)
       const S = [64, 192, 320], ty = 34, rightX = 10, ry = 3, floor = 61, hop = 7
@@ -774,7 +775,7 @@ export const PANELS = [
         text(b, L[k], lx, 45, 1, C.bLav)
         if (dl) text(b, dl.s, lx + tw(L[k], 1) + 6, 45, 1, dl.s[0] === '▲' || dl.s === 'NUEVO' ? C.bG : dl.s[0] === '▼' ? C.red : C.bLav)
       })
-      text(b, base.label, rx(b, base.label, 1), 55, 1, mul(C.bLav, 0.6))
+      if (base.label) text(b, base.label, rx(b, base.label, 1), 55, 1, mul(C.bLav, 0.6))
     },
   },
   {

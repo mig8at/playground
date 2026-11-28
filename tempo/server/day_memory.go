@@ -130,12 +130,16 @@ func (a *app) buildDayMemory(day time.Time) (*Memory, error) {
 	sort.Slice(batch, func(i, j int) bool { return batch[i].CreatedAt.Before(batch[j].CreatedAt) })
 	m.ingest(batch, end)
 
-	// el ritmo de las 4 semanas anteriores, para el índice
-	pace, err := computePace(a, day, 28)
+	// el ritmo del mes de ese día y el anterior, para «lo normal» (normal.go)
+	pace, err := computePace(a, day, 62)
 	if err != nil {
 		return nil, err
 	}
-	m.setBoard(func(b *Board) { b.Pace = pace })
+	pd, err := computePaceDetail(a, day, 62)
+	if err != nil {
+		return nil, err
+	}
+	m.setBoard(func(b *Board) { b.Pace, b.PaceDetail = pace, pd })
 	return m, nil
 }
 
