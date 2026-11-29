@@ -53,7 +53,7 @@ if(X.world){X.scene.remove(X.world.group);X.world.dispose();X.barrios?.dispose()
  // (con el plano, faroles, bancas, cebras, árboles… los pone su contrato —plano3d.js—: ni la ciudad, ni la isla ni los barrios los ponen por su cuenta)
  ISLA3D.faroles=!X.plan.equipamiento;
  // La gente de la calle: la misma cantidad que en el prototipo (crowd por jugador, los dos equipos).
- X.crowd=createCitizens(X.world,{count:0,/* (la gente de la calle es la de la sociedad: sociedad3d.js) */seed:X.seed.value,templates:X.characters,seats:X.world.benchSeats});X.world.group.add(X.crowd.group);lap('gente calle');
+ X.crowd=createCitizens(X.world,{count:Math.max(0,Math.min(2000,+X.route.query.gente||0)),/* (?gente=N —2026-11-29, la medida de cuántos personajes aguanta la ciudad—: N caminantes de más; sin eso, 0) *//* (la gente de la calle es la de la sociedad: sociedad3d.js) */seed:X.seed.value,templates:X.characters,seats:X.world.benchSeats});X.world.group.add(X.crowd.group);lap('gente calle');
  X.traffic=createTraffic(X.world,{seed:X.seed.value,models:X.carModels,plan:X.plan});X.world.group.add(X.traffic.group);lap('tráfico');
  // La isla alrededor: playa, montañas y mar; los pueblos, casas, senderos, globo y parapente salen del plano (etapa 9).
  X.island=buildIsland(X.city,{plan:X.plan,buildings:X.buildings,plants:X.plants,nature:X.nature,furniture:X.furniture||X.office?{...(X.furniture||{}),...(X.office||{})}:null});X.world.group.add(X.island.group);lap('isla');
