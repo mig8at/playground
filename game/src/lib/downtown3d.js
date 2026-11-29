@@ -50,7 +50,7 @@ const BOUNCE_DAY='#6b665e',BOUNCE_PLAIN='#4d4840',BOUNCE_NIGHT='#1c1a17';
 // paquete, un color plano con caras planas —sin la foto, sin el relieve (normalMap) ni el brillo por textura—; el tinte
 // de cada edificio (sus colores del 2D, color.js) lo pinta tal cual. BASE: el color de cada material sin tinte.
 export const LOWPOLY={on:true,BASE:{MI_RedBrick:'#d9765f',MI_RedBrick_Pale:'#e8a58f',MI_InteriorWall:'#ece5d8',MI_Trim:'#f4efe4',MI_Trim_Dark:'#5d6266',MI_Trim_Green:'#5f8f6a',
- MI_Trim_MetalConcrete:'#9aa3a8',MI_Concrete:'#c9c4bb',MI_InteriorRoof:'#f3efe7',MI_Asphalt:'#9b958d',MI_InteriorFloor:'#d8cdbd',MI_Roof_Slate:'#6e6a72',MI_Ornaments:'#f4efe4',MI_Dirt:'#8a7a62',MI_Marco:'#f4efe4',MI_Zocalo:'#5d6266',MI_Blanco:'#f6f5f0',MI_Cruz:'#d0312d'}};
+ MI_Trim_MetalConcrete:'#9aa3a8',MI_Concrete:'#c9c4bb',MI_InteriorRoof:'#f3efe7',MI_Asphalt:'#9b958d',MI_InteriorFloor:'#d8cdbd',MI_Roof_Slate:'#6e6a72',MI_Ornaments:'#f4efe4',MI_Dirt:'#8a7a62',MI_Marco:'#f4efe4',MI_Muro:'#c9c4bb',MI_Zocalo:'#5d6266',MI_Blanco:'#f6f5f0',MI_Cruz:'#d0312d'}};
 
 let cache=null;
 export function loadDowntown(){

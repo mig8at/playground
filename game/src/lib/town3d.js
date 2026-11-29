@@ -13,7 +13,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {LOWPOLY,BUHARDILLA_MODERNA} from './downtown3d.js';
 import {texturaDeMuro} from '../engine/fachada-medida.js';
 import {modulosDeFachada,VENTANAL as VENTANAL_PLANO,TERRAZA} from '../engine/fachada-piezas.js';
-import {PUERTA_DOBLE,MARQUESINA,VENTANAL,PARED} from './fachada3d.js';
+import {PUERTA_DOBLE,MARQUESINA,VENTANAL,PARED,MURO} from './fachada3d.js';
 import {pendienteEn} from '../engine/techos.js';
 import {ALTURA,COLUMNA,CHOQUE_MUEBLE,CORTINA,AZOTEA,MANSARDA,ESCALERA,esVidriera,PUERTA} from '../engine/medidas.js';
 const HOJA_CALLE=PUERTA.calle-2*PUERTA.marco;// (la hoja de la puerta de calle sencilla: la luz libre de su vano, lo que mide el hueco de su marco)
@@ -190,7 +190,11 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
   // (el esquema del 2D —color.js esquemaDe—: el acento en la carpintería —puertas, barandas—, y los marcos y el zócalo
   // en sus materiales propios —fachada3d MARCO y ZOCALO—; sin él, los marcos de la moldura)
   const tzC=C2?.acento?[C2.acento,(tz[2]?.[1]?.length?tz[2][1]:['MI_Trim_MetalConcrete','MI_Trim_Green','MI_Trim_Dark'])]:tz[2];
-  const tint={zones:[tz[0]||Z0,tz[1]||Z0,tzC||Z0,[hallC,['MI_InteriorWall']],[C2?.marco||tz[1]?.[0]||null,['MI_Marco']],[C2?.zocalo||null,['MI_Zocalo']],[C2?.techo||null,['MI_Roof_Slate']]]};
+  // (2026-11-28, Miguel: «eliminá los colores mezclados»; «un pequeño espacio entre dos ventanas da continuidad a un dibujo»: el muro de las
+  // vidrieras y de los portales de la planta baja era de MI_Trim_MetalConcrete, que en ladrillo y piedra se teñía como carpintería —madera
+  // oscura—: el paño entre la puerta y la vidriera no se leía como pared. Con el esquema del 2D va del color de la pared)
+  const tzP=tz[0]?[tz[0][0],[...new Set([...tz[0][1],MURO])]]:tz[0],tzJ=tzC;/* (MURO: el material propio de ese muro —fachada3d.js—; las hojas de las puertas y las barandas siguen con la carpintería) */
+  const tint={zones:[tzP||Z0,tz[1]||Z0,tzJ||Z0,[hallC,['MI_InteriorWall']],[C2?.marco||tz[1]?.[0]||null,['MI_Marco']],[C2?.zocalo||null,['MI_Zocalo']],[C2?.techo||null,['MI_Roof_Slate']]]};
   // (la culata —el muro ciego sobre el vecino más bajo—: del color de C2.culata, ladrillo a la vista; FACHADAS.md mejora 2)
   // (la textura del muro: la que dice el plano para esta familia y este color —engine/fachada-medida.js—; la culata, ladrillo)
   tint.textura=texturaDeMuro(fs.spec?.familia,C2?.fachada||fs.paint);

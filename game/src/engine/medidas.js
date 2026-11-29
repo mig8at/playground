@@ -116,7 +116,7 @@ export const CORTINA={cerradas:{vivienda:.3,hotel:.35,oficinas:.25,comercio:.2,c
 // módulo; 2026-10-15). En el 3D (town3d.js): planta baja, la vidriera de la familia; primer piso, ventana1; del segundo
 // para arriba, ventana (fachada.js WINDOWS / FAMILIES). Las de 4 m (doble) se cuentan como dos simples.
 export const VIDRIO={ventana:{ventanal:1.5*1.5,clave:.99*2.01,moldura:.45*1.30,cuadrada:.44*1.24,piedra:.99*1.07,vidrio:1.81*2.44,media:1.81*2.44},
- vidriera:{ladrillo:1.81*1.98,metal:1.81*1.98,piedra:1.89*1.88}};// (2026-11-24: con el tope del vidrio a 2,5 m —fachada.js VIDRIO_TOPE—; antes 2,64, 2,43 y 2,23 de alto)
+ vidriera:{ladrillo:1.24*1.98,metal:1.24*1.98,piedra:1.24*1.88}};/* (2026-11-28: 1,24 de ancho —fachada.js VIDRIERA: 30 cm de muro a cada lado—; antes 1,81 y 1,89) */// (2026-11-24: con el tope del vidrio a 2,5 m —fachada.js VIDRIO_TOPE—; antes 2,64, 2,43 y 2,23 de alto)
 // Las ventanas a las que puede subir cada familia de fachada si a un cuarto le falta luz (de menos a más vidrio), para
 // no mezclar materiales: ladrillo y piedra con sus molduras; metal con vidrio.
 export const VENTANAS_FAMILIA={ladrillo:['cuadrada','moldura','clave'],piedra:['cuadrada','piedra','clave'],metal:['media','vidrio']};
@@ -532,6 +532,9 @@ export const PANO={on:false,cada:2,ciego:2.8,minimo:.2};
 // (la luz que se le pide a un cuarto habitable con los paños: la mitad de las ventanas, la mitad del vidrio —MINIMO.luz/cada—. Se cambia luz por
 // lienzo a propósito; el cuarto sigue eligiendo la ventana más grande de su familia para acercarse a MINIMO.luz)
 export const luzPedida=()=>PANO.on?MINIMO.luz/PANO.cada:MINIMO.luz;
+// (un cuarto de planta baja que se ilumina por vidrieras: la vidriera cedió 57 cm de ancho al muro —fachada.js VIDRIERA— y con ella la luz;
+// se le pide esta parte de la norma. Luz por lienzo, a propósito: 2 recepciones de 165 edificios quedaban cortas)
+export const LUZ_VIDRIERA=.75;
 export const PALETA={
  // (cada familia, con colores a ΔE ≥ 15 entre sí —medido: con los neutros casi iguales, dos depósitos vecinos o un
  // depósito y su pasillo quedaban del mismo color—)

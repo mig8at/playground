@@ -11,14 +11,17 @@
 // barandas, aire acondicionado, mansarda, losas) siguen siendo del paquete, ya lisos. (2026-11-22: las hojas de puerta, también
 // propias: la minimalista —ver piezaBase—)
 import {COLUMNA,PUERTA} from '../engine/medidas.js';
-import {VIDRIO_TOPE,ACABADO} from '../engine/fachada.js';
+import {VIDRIO_TOPE,ACABADO,vidrioEnX} from '../engine/fachada.js';
 export const ES_DE_FACHADA=n=>(/(Window|FirstFloor|Plain|BottomTrim|TopTrim|Inset|Cornice_|Column|Ornament|DoorFrame)/.test(n)||/^Door_\d$/.test(n))&&!/InteriorWall|Wall_Guard|SlateCornice/.test(n);
 // Medidas del acabado (m): el marco alrededor del vidrio, lo que sobresale, el alféizar y el dintel.
 export {ACABADO};/* (2026-11-24: vive en engine/fachada.js —el hueco pintable de cada ventana, engine/fachada-piezas.js huecosDeModulo, mide con él—) */
 // Los materiales propios de las zonas del esquema (color.js esquemaDe, 2026-10-18): los marcos de ventanas y puertas, y el
 // zócalo de la planta baja (de .35 a .8 m: la franja de Guatapé, que se lee de lejos).
 export const MARCO='MI_Marco',ZOCALO='MI_Zocalo';
-export const PARED=['MI_RedBrick','MI_RedBrick_Pale','MI_Trim_MetalConcrete','MI_Concrete','MI_Trim'];
+// (2026-11-28: el muro de las vidrieras y de los portales de planta baja, cuando el del paquete es de carpintería —MI_Trim_MetalConcrete—:
+// town3d lo tiñe con la pared del edificio, para que el paño entre la puerta y la vidriera se lea como pared)
+export const MURO='MI_Muro';
+export const PARED=['MI_RedBrick','MI_RedBrick_Pale','MI_Trim_MetalConcrete','MI_Concrete','MI_Trim','MI_Muro'];
 
 // La pared de la pieza: el material pintable más grande (el que lleva el color de la fachada)
 const paredDe=M=>{let best=null,ba=-1;for(const k of PARED){const b=M[k];if(!b)continue;const a=(b.max[0]-b.min[0])*(b.max[1]-b.min[1]);if(a>ba){ba=a;best=k;}}return best||'MI_RedBrick';};
@@ -59,7 +62,7 @@ function sinTitilar(C){const ejes=[['x','y','z'],['y','x','z'],['z','x','y']];
 export function piezaLowPoly(nombre,M){return sinTitilar(piezaBase(nombre,M));}
 // (2026-11-21, lo encontró validar-fachada-piezas: el marco de madera del paquete mide 2,30 m y la pieza salía 15 cm de
 // cada lado de su módulo de 2 m, sobre los vecinos. Un marco de puerta va en UN módulo: su huella se recorta a ±1 m)
-function piezaBase(nombre,M){const out=[],X0=M.__x||[-1,1],X=/DoorFrame/.test(nombre)?[Math.max(-1,X0[0]),Math.min(1,X0[1])]:X0,Y=M.__y||[0,3],pared=paredDe(M),A=ACABADO,mol='MI_Trim',g0=M.MI_Glass,g=g0&&!/^Door_\d$/.test(nombre)?{min:g0.min,max:[g0.max[0],Math.min(g0.max[1],VIDRIO_TOPE),g0.max[2]]}:g0;/* (el vidrio, hasta VIDRIO_TOPE —engine/fachada.js—: arriba, muro) */
+function piezaBase(nombre,M){const out=[],X0=M.__x||[-1,1],X=/DoorFrame/.test(nombre)?[Math.max(-1,X0[0]),Math.min(1,X0[1])]:X0,Y=M.__y||[0,3],pared0=paredDe(M),pared=/FirstFloor_Window|DoorFrame/.test(nombre)&&pared0==='MI_Trim_MetalConcrete'?MURO:pared0,A=ACABADO,mol='MI_Trim',g0=M.MI_Glass,gx=g0?vidrioEnX(nombre,g0.min[0],g0.max[0]):null,g=g0&&!/^Door_\d$/.test(nombre)?{min:[gx[0],g0.min[1],g0.min[2]],max:[gx[1],Math.min(g0.max[1],VIDRIO_TOPE),g0.max[2]]}:g0;/* (el vidrio, hasta VIDRIO_TOPE —engine/fachada.js—: arriba, muro) */
  const x0=X[0],x1=X[1],y0=Y[0],y1=Y[1];
  // (la caja de toda la pieza original, en z también)
  const Zs=Object.entries(M).filter(([k])=>!k.startsWith('__')).map(([,v])=>v),z0=Math.min(...Zs.map(v=>v.min[2])),z1=Math.max(...Zs.map(v=>v.max[2]));

@@ -292,7 +292,7 @@ export function openings(L,F,plan,level,r){// (PC: el ancho de la puerta de call
     // frentes a la calle de la ciudad 1 tenían más del 80 % de vano. Ahora se alternan desde la puerta: el módulo de al lado
     // es vidriera, el siguiente muro, el otro vidriera… Queda un paño ciego de 2 m entre vidrieras, y el local sigue con
     // su vidriera pegada a la entrada.
-    if(q.type==='local')for(const m of mods)if(!dm.includes(m)&&conVidriera(m,dm))windows.push({axis:'u',at:0,from:m+.1,len:1.8,a:i,shop:true});}}
+    if(q.type==='local')for(const m of mods)if(!dm.includes(m)&&conVidriera(m,dm))windows.push({axis:'u',at:0,from:m+.3,len:1.4,a:i,shop:true});}}
  });
  // Casa sin pasillo: la puerta de calle en el primer cuarto.
  if(level===0&&Lv<=8&&rooms.length){const m=modulesIn(rooms[0].u0,rooms[0].u1)[0];if(m!=null){doors.push({axis:'u',at:0,from:m+(2-pcDe(rooms[0]))/2,len:pcDe(rooms[0]),a:0,b:'calle',street:true});
@@ -303,7 +303,7 @@ export function openings(L,F,plan,level,r){// (PC: el ancho de la puerta de call
   for(const q of rooms){if(q.type!=='local'||q.v0>1e-6)continue;const ms=modulesIn(q.u0,q.u1).filter(k=>['calle','avenida'].includes(F.at('front',k+1)));if(!ms.length)continue;
    const suya=doors.find(d=>d.street&&d.axis==='u'&&Math.abs(d.at)<1e-6&&d.from>=q.u0-1e-6&&d.from+d.len<=q.u1+1e-6),dm=suya?Math.floor(suya.from/2)*2:ms[0];
    if(!suya)doors.push({axis:'u',at:0,from:dm+(2-pcDe(q))/2,len:pcDe(q),a:q.id??rooms.indexOf(q),b:'calle',street:true});
-   for(const k of ms)if(k!==dm&&conVidriera(k,[dm]))windows.push({axis:'u',at:0,from:k+.1,len:1.8,a:q.id??rooms.indexOf(q),shop:true});}}}
+   for(const k of ms)if(k!==dm&&conVidriera(k,[dm]))windows.push({axis:'u',at:0,from:k+.3,len:1.4,a:q.id??rooms.indexOf(q),shop:true});}}}
  // Un edificio que se roba tiene al menos JUEGO.puertasRobable puertas de calle (2026-10-15): las que faltan, primero en
  // un costado que da a otra calle (lote de esquina: dos calles distintas, mejores escapes) y si no en otro módulo del
  // frente; en un cuarto de planta baja, en un módulo entero sin otra puerta.
@@ -328,7 +328,7 @@ export function openings(L,F,plan,level,r){// (PC: el ancho de la puerta de call
   for(const q of rooms){if(q.type!=='local'||q.band!=='back'||q.v1<Lv-1e-6)continue;const mods=modulesIn(q.u0,q.u1).filter(m=>alPatio(m+.2)&&alPatio(m+1.8)&&libre(m));if(!mods.length)continue;
    const mid=(q.u0+q.u1)/2,dm=[...mods].sort((a,b)=>Math.abs(a+1-mid)-Math.abs(b+1-mid))[0];q.alPatio=true;
    doors.push({axis:'u',at:Lv,from:dm+(2-pcDe(q))/2,len:pcDe(q),a:q.id,b:'patio',street:true,patio:true});
-   for(const m of mods)if(m!==dm&&conVidriera(m,[dm]))windows.push({axis:'u',at:Lv,from:m+.1,len:1.8,a:q.id,shop:true});}
+   for(const m of mods)if(m!==dm&&conVidriera(m,[dm]))windows.push({axis:'u',at:Lv,from:m+.3,len:1.4,a:q.id,shop:true});}
   // (atrás o en un costado: en un lote de esquina el patio puede quedar al lado)
   if(!doors.some(d=>d.patio)){const cands=[],LADOS=[['back','u',Lv,(r)=>r.v1>=Lv-1e-6,r=>[r.u0,r.u1]],['left','v',0,r=>r.u0<=1e-6,r=>[r.v0,r.v1]],['right','v',Lu,r=>r.u1>=Lu-1e-6,r=>[r.v0,r.v1]]];
    const da=(s,t)=>F.at(s,t,0)==='patio',suelta=(ax,at,m)=>!doors.some(d=>d.axis===ax&&Math.abs(d.at-at)<1e-6&&d.from<m+2&&d.from+d.len>m);

@@ -43,7 +43,12 @@ export const VIDRIO_TOPE=2.5;
 // El acabado de las piezas de fachada (lib/fachada3d.js las arma con esto): el marco alrededor del vidrio, lo que sale, el alféizar y el
 // dintel —alto, lo que sale del muro y lo que sobra a cada lado del vano—, el zócalo y la capa. (2026-11-24: se mudó de lib/fachada3d.js)
 export const ACABADO={marco:.08,saliente:.05,alfeizar:{alto:.06,sale:.1,sobra:.08},dintel:{alto:.12,sale:.06,sobra:.06},zocalo:.8,capa:.1};
-export const VIDRIO_PIEZA=Object.fromEntries(Object.entries(VIDRIO_GLTF).map(([k,g])=>[k,[g[0],g[1],g[2],Math.min(g[3],VIDRIO_TOPE)]]));
+// EL MURO A LOS LADOS DE LA VIDRIERA (2026-11-28, Miguel: «un pequeño espacio entre dos ventanas da continuidad a un dibujo»): la vidriera del
+// paquete llenaba su módulo de 2 m y entre ella y la puerta, o entre dos vidrieras, quedaban 20 cm de muro. Ahora deja VIDRIERA.muro a cada
+// lado —60 cm entre dos vidrieras—: el vidrio se recorta a lo ancho igual que a lo alto (vidrioEnX; fachada3d piezaBase hace lo mismo).
+export const VIDRIERA={muro:.3};
+export const vidrioEnX=(nombre,a,b)=>{if(!/FirstFloor_Window/.test(nombre))return [a,b];const m=1-VIDRIERA.muro-ACABADO.marco;return [Math.max(a,-m),Math.min(b,m)];};
+export const VIDRIO_PIEZA=Object.fromEntries(Object.entries(VIDRIO_GLTF).map(([k,g])=>[k,[...vidrioEnX(k,g[0],g[1]),g[2],Math.min(g[3],VIDRIO_TOPE)]]));
 // (el ventanal de vivienda —fachada3d VENTANAL, una pieza propia, sin modelo del paquete—: su vidrio, como los de arriba)
 // (2026-11-24, Miguel: «valida la altura de las ventanas, creo que están muy pegadas al techo»: el dintel a 2,4 m —antes 2,7, a 30 cm del
 // piso de arriba—; el antepecho sigue en 0,9)
