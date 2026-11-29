@@ -54,8 +54,10 @@ export function planoHastaPiso(plan,n){if(!(n>=1))return plan;
 // escalera; su fachada (módulos, ventanas, puertas de calle), su alto y su techo, intactos— y `cascaron: true`, que le dice al 3D que no arme
 // las losas entre pisos. Como planoHastaPiso: la ciudad se arma con él como si fuera así, y lo de adentro no se arma (no se esconde). Copia lo
 // que cambia; el plano de entrada no se toca. Vuelve entero con ?completo=1.
-export function planoCascaron(plan){
- const lots=plan.lots.map(L=>!L?.levels?L:{...L,levels:L.levels.map(lv=>({...lv,rooms:[],corridor:[],core:null,units:[],doors:(lv.doors||[]).filter(d=>d.street),furniture:(lv.furniture||[]).filter(f=>f.kind==='vehiculo'&&f.giro==='concesionario')/* (la mercancía del concesionario se queda, como en la entrega —engine/entrega.js—) */,stair:null}))});
+// (enteros —2026-11-29, «el interior se arma donde alguien entra»—: los lotes que NO se vacían —el edificio donde el jugador tiene su
+// propiedad—: quedan como en el plano entero, marcados `armado` para que el 3D les ponga sus losas)
+export function planoCascaron(plan,{enteros=null}={}){
+ const lots=plan.lots.map(L=>!L?.levels?L:enteros?.has(L.id)?{...L,armado:true}:{...L,levels:L.levels.map(lv=>({...lv,rooms:[],corridor:[],core:null,units:[],doors:(lv.doors||[]).filter(d=>d.street),furniture:(lv.furniture||[]).filter(f=>f.kind==='vehiculo'&&f.giro==='concesionario')/* (la mercancía del concesionario se queda, como en la entrega —engine/entrega.js—) */,stair:null}))});
  const casas=plan.isla?.casas?.map(c=>c.spec?{...c,spec:{...c.spec,cascaron:true}}:c);
  // (`entero`: el plano completo, a mano y sin copiarse —no enumerable—. LAS PAREDES QUE SE PINTAN SALEN DE ÉL (views/demo/carga.js), no del
  // cascarón —2026-11-28—: sin los departamentos, cada fachada era una sola pared por piso —otra que la del servidor de murales, que mira el
