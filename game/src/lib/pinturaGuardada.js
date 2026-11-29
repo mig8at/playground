@@ -31,9 +31,18 @@ export async function guardarPintura(seed,team,cambios){if(!Object.keys(cambios)
 
 // LOS MURALES (2026-11-24, engine/murales.js): quién soy —por ahora un nombre: ?usuario= o 'fuga.usuario'; todavía no hay cuentas—,
 // los diseños publicados con sus votos y su protección, las reservas, y votar.
-export function usuarioActual(){try{const q=new URLSearchParams(location.search).get('usuario');if(q){localStorage.setItem('fuga.usuario',q);return q;}return localStorage.getItem('fuga.usuario')||'miguel';}catch{return 'miguel';}}
-export async function leerMurales(seed,team,usuario){try{const r=await fetch('/api/pintura?ciudad='+encodeURIComponent(claveCiudad(seed,team))+'&usuario='+encodeURIComponent(usuario));const o=await r.json();return o.murales||{disenos:[],reservas:{},mios:[]};}catch{return {disenos:[],reservas:{},mios:[]};}}
-export async function accionMural(seed,team,usuario,o){try{const r=await fetch('/api/pintura',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({ciudad:claveCiudad(seed,team),usuario,...o})});return await r.json();}catch{return {ok:false,razon:'La base no contestó.'};}}
+// LA SESIÓN (2026-11-29, servidor/pintura.mjs «las cuentas»): {usuario, token} en 'fuga.sesion'. Va en la cabecera x-sesion de cada pedido de
+// ese usuario; quién soy: ?usuario= (las pruebas, mirar como otro), la sesión guardada, o el nombre de siempre.
+const SESION='fuga.sesion';
+export const sesionGuardada=()=>{try{const s=JSON.parse(localStorage.getItem(SESION)||'null');return s?.usuario&&s?.token?s:null;}catch{return null;}};
+const cabeceras=(usuario,extra={})=>{const s=sesionGuardada();return s&&s.usuario===usuario?{...extra,'x-sesion':s.token}:extra;};
+export function usuarioActual(){try{const q=new URLSearchParams(location.search).get('usuario');if(q){localStorage.setItem('fuga.usuario',q);return q;}return sesionGuardada()?.usuario||localStorage.getItem('fuga.usuario')||'miguel';}catch{return 'miguel';}}
+export async function leerMurales(seed,team,usuario){try{const r=await fetch('/api/pintura?ciudad='+encodeURIComponent(claveCiudad(seed,team))+'&usuario='+encodeURIComponent(usuario),{headers:cabeceras(usuario)});const o=await r.json();return o.murales||{disenos:[],reservas:{},mios:[]};}catch{return {disenos:[],reservas:{},mios:[]};}}
+export async function accionMural(seed,team,usuario,o){try{const r=await fetch('/api/pintura',{method:'POST',headers:cabeceras(usuario,{'content-type':'application/json'}),body:JSON.stringify({ciudad:claveCiudad(seed,team),usuario,...o})});return await r.json();}catch{return {ok:false,razon:'La base no contestó.'};}}
+// registrar o entrar: {ok, usuario, token} y la sesión queda guardada (y el nombre, para la próxima vez); salir la borra
+export async function cuenta(accion,usuario,clave){try{const r=await fetch('/api/pintura',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({accion,usuario,clave})}),o=await r.json();
+  if(o?.ok&&o.token){localStorage.setItem(SESION,JSON.stringify({usuario:o.usuario,token:o.token}));localStorage.setItem('fuga.usuario',o.usuario);}return o;}catch{return {ok:false,razon:'La base no contestó.'};}}
+export async function salirDeCuenta(){const s=sesionGuardada();try{localStorage.removeItem(SESION);}catch{}if(!s)return {ok:true};try{await fetch('/api/pintura',{method:'POST',headers:{'content-type':'application/json','x-sesion':s.token},body:JSON.stringify({accion:'salir'})});}catch{}return {ok:true};}
 
 // LA MARCA de lo pintado (2026-11-29, servidor/pintura.mjs marca): cambia cuando cambia lo que se ve de la ciudad. null si la base no contesta.
 export async function leerMarca(seed,team){try{const r=await fetch('/api/pintura?marca=1&ciudad='+encodeURIComponent(claveCiudad(seed,team)));if(!/json/.test(r.headers.get('content-type')||''))return null;return (await r.json()).marca??null;}catch{return null;}}

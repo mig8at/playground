@@ -120,6 +120,7 @@ const NIVELES=[
   {n:'teclas',f:'validar-teclas.mjs',a:[],fallas:F,res:/^teclas ·/},// (2026-11-28: lo que se maneja con el teclado —dron, noche, linterna, capas, gráficos, pintar, comprar— sin un solo error de la página)
   {n:'obra',f:'validar-obra.mjs',a:[],fallas:F,res:/^obra ·/},
   {n:'dos jugadores',f:'validar-dos-jugadores.mjs',a:[],fallas:F,res:/^dos jugadores ·/},
+  {n:'cuentas',f:'validar-cuentas.mjs',a:[],fallas:F,res:/^cuentas ·/},// (2026-11-29: un nombre con clave sólo actúa con su sesión)
   {n:'mi edificio',f:'validar-mi-edificio.mjs',a:[],fallas:F,res:/^mi edificio ·/},// (2026-11-29: al jugador nuevo se le entrega un departamento; su edificio, armado con una losa por piso; pinta adentro)// (2026-11-29: lo que guarda otro jugador se ve sin recargar, y lo que borra deja de verse)
 // (2026-11-28: pintar una casa y un edificio sobre el 3D, en el cascarón: trazo, balde, deshacer, rueda, el plano 2D y vuelta, guardar)
   {n:'capas',f:'validar-capas.mjs',a:[S0],fallas:F,res:/^capas ·/,lento:true}]}]// (2026-11-26: desarmar la ciudad —lib/capas3d.js—: nada sin capa, quitar y poner, nada flotando sin edificios ni arriba del piso con ?pisos=1)

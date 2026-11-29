@@ -17,6 +17,7 @@
 import {DatabaseSync} from 'node:sqlite';
 import {mkdirSync} from 'node:fs';
 import path from 'node:path';
+import {scryptSync,randomBytes,timingSafeEqual} from 'node:crypto';
 import {deTexto,GRAFITI} from '../src/engine/grafiti.js';
 import {validarDiseno,protegido,protegidoHasta,RESERVA,DISENO} from '../src/engine/murales.js';
 import {propiedadDePared,puedePintar,razonParaNoTomar,propiedadDeEntrada} from '../src/engine/duenos.js';
@@ -45,6 +46,8 @@ export function abrir(ruta,{plano=null}={}){if(ruta!==':memory:')mkdirSync(path.
   CREATE TABLE IF NOT EXISTS borrador(diseno INTEGER NOT NULL,numero TEXT NOT NULL,huella TEXT NOT NULL,cols INTEGER NOT NULL,rows INTEGER NOT NULL,datos TEXT NOT NULL,PRIMARY KEY(diseno,numero)) WITHOUT ROWID;
   CREATE TABLE IF NOT EXISTS reserva(ciudad TEXT NOT NULL,numero TEXT NOT NULL,usuario TEXT NOT NULL,diseno INTEGER NOT NULL,vence TEXT NOT NULL,PRIMARY KEY(ciudad,numero)) WITHOUT ROWID;
   CREATE TABLE IF NOT EXISTS voto(diseno INTEGER NOT NULL,usuario TEXT NOT NULL,valor INTEGER NOT NULL,PRIMARY KEY(diseno,usuario)) WITHOUT ROWID;
+  CREATE TABLE IF NOT EXISTS cuenta(usuario TEXT PRIMARY KEY,sal TEXT NOT NULL,huella TEXT NOT NULL,creada TEXT NOT NULL) WITHOUT ROWID;
+  CREATE TABLE IF NOT EXISTS sesion(token TEXT PRIMARY KEY,usuario TEXT NOT NULL,vence TEXT NOT NULL) WITHOUT ROWID;
   CREATE TABLE IF NOT EXISTS propiedad(ciudad TEXT NOT NULL,clave TEXT NOT NULL,usuario TEXT NOT NULL,desde TEXT NOT NULL,PRIMARY KEY(ciudad,clave)) WITHOUT ROWID;
   CREATE TABLE IF NOT EXISTS division(ciudad TEXT NOT NULL,lote INTEGER NOT NULL,nivel INTEGER NOT NULL,unidad INTEGER NOT NULL,usuario TEXT NOT NULL,datos TEXT NOT NULL,prefijo TEXT NOT NULL,y0 REAL NOT NULL,actualizada TEXT NOT NULL,PRIMARY KEY(ciudad,lote,nivel,unidad)) WITHOUT ROWID;`);
  // (la pared publicada sabe de qué diseño es y en qué versión va: un borrador hecho sobre otra versión no se publica encima)
@@ -86,6 +89,13 @@ export function abrir(ruta,{plano=null}={}){if(ruta!==':memory:')mkdirSync(path.
 // LAS OPERACIONES DE LOS MURALES. Cada una: {ok, …} o {ok:false, razon, conflictos?}. usuario: quién pide (por ahora, el nombre
 // que manda el juego: todavía no hay cuentas). ahora: para las pruebas.
 const ES_USUARIO=/^[\p{L}\p{N}_.-]{1,40}$/u;
+// LAS CUENTAS (2026-11-29, Miguel: «sigue como consideres mejor» → que nadie se haga pasar por otro): un nombre se PROTEGE con una clave.
+//  · registrar {usuario, clave}: si el nombre no tiene cuenta, la crea (la clave no se guarda: su huella scrypt con sal) y abre una sesión;
+//  · entrar {usuario, clave}: abre una sesión —un token al azar que el juego guarda y manda con cada pedido—;
+//  · un nombre CON cuenta sólo actúa con una sesión suya: crear, publicar, votar, tomar… se niegan sin ella, y sus borradores no se leen;
+//  · un nombre SIN cuenta sigue como siempre (las pruebas, jugar en la propia máquina): la cuenta es lo que lo vuelve de alguien.
+// CUENTA: el largo mínimo de la clave, cuántos intentos fallidos seguidos y cuánto se espera después, y cuánto dura una sesión.
+export const CUENTA={claveMin:6,claveMax:200,intentos:5,esperaMin:5,sesionDias:60};
 function murales(db,q,plano,pixeles){
  const Q={diseno:db.prepare('SELECT * FROM diseno WHERE id=?'),nuevo:db.prepare("INSERT INTO diseno(ciudad,autor,titulo,estado,paredes,privado,creado) VALUES(?,?,?,'borrador',?,?,?)"),
   publicados:db.prepare("SELECT * FROM diseno WHERE ciudad=? AND estado='publicado'"),deMio:db.prepare("SELECT * FROM diseno WHERE ciudad=? AND autor=? AND estado='borrador'"),
@@ -103,7 +113,13 @@ function murales(db,q,plano,pixeles){
  // (las paredes de las divisiones que puso cada quien —engine/divisiones.js—: también se pintan)
  const deDivisiones=ciudad=>{const m=new Map();for(const r of Q.divs.all(ciudad))for(const w of paredesDeDivisiones({lote:r.lote,nivel:r.nivel,unidad:r.unidad,prefijo:r.prefijo,y0:r.y0},JSON.parse(r.datos)))m.set(w.numero,w);return m;};
  const delPlano=(ciudad,numeros)=>{const P=plano?.(ciudad);if(!P)return {razon:'El servidor no tiene el plano de esa ciudad.'};const D=deDivisiones(ciudad),ws=[];for(const n of numeros){const w=P.paredes.get(String(n))||D.get(String(n));if(!w)return {razon:'La pared '+n+' no es pintable en esta ciudad.'};ws.push(w);}return {ws};};
- const base=(o)=>{if(!ES.ciudad.test(String(o?.ciudad)))return 'Esa ciudad no es válida.';if(!ES_USUARIO.test(String(o?.usuario||'')))return 'Falta quién pinta.';return null;};
+ const QC={cuenta:db.prepare('SELECT * FROM cuenta WHERE usuario=?'),crea:db.prepare('INSERT INTO cuenta(usuario,sal,huella,creada) VALUES(?,?,?,?)'),sesion:db.prepare('SELECT usuario,vence FROM sesion WHERE token=?'),abre:db.prepare('INSERT INTO sesion(token,usuario,vence) VALUES(?,?,?)'),cierra:db.prepare('DELETE FROM sesion WHERE token=?'),limpia:db.prepare('DELETE FROM sesion WHERE vence<?')};
+ const huellaDe=(clave,sal)=>scryptSync(String(clave),Buffer.from(sal,'hex'),32).toString('hex'),fallidos=new Map();
+ const sesionNueva=(usuario,ahora)=>{const token=randomBytes(24).toString('hex');QC.limpia.run(ahora);QC.abre.run(token,usuario,new Date(Date.parse(ahora)+CUENTA.sesionDias*864e5).toISOString());return token;};
+ // ¿este pedido puede actuar como `usuario`? sin cuenta, sí; con cuenta, sólo con una sesión suya vigente
+ const esDe=(usuario,token,ahora=new Date().toISOString())=>{if(!QC.cuenta.get(String(usuario)))return true;const s=typeof token==='string'&&/^[0-9a-f]{48}$/.test(token)?QC.sesion.get(token):null;return !!s&&s.usuario===usuario&&s.vence>ahora;};
+ const claveMal=c=>typeof c!=='string'||c.length<CUENTA.claveMin?`La clave lleva al menos ${CUENTA.claveMin} caracteres.`:c.length>CUENTA.claveMax?'La clave es demasiado larga.':null;
+ const base=(o)=>{if(!ES.ciudad.test(String(o?.ciudad)))return 'Esa ciudad no es válida.';if(!ES_USUARIO.test(String(o?.usuario||'')))return 'Falta quién pinta.';if(!esDe(o.usuario,o.token))return 'Ese nombre tiene cuenta: entra con su clave.';return null;};
  // (¿puede este usuario tomar esta pared ahora? la reserva de otro que no venció, o lo publicado de otro que sigue protegido, lo impiden)
  const choque=(ciudad,numero,usuario,diseno,ahora,privado)=>{const r=Q.reserva.get(ciudad,numero);if(r&&r.vence>ahora&&r.usuario!==usuario&&r.diseno!==diseno)return {numero,razon:'reservada',usuario:r.usuario,hasta:r.vence};
   if(privado)return null;const p=Q.pared.get(ciudad,numero);const d=p?.diseno?fila(Q.diseno.get(p.diseno)):null;
@@ -147,6 +163,19 @@ function murales(db,q,plano,pixeles){
   votar(o){const mal=base(o);if(mal)return {ok:false,razon:mal};const d=fila(Q.diseno.get(o.diseno|0)),v=Number(o.valor);if(!d||d.estado!=='publicado')return {ok:false,razon:'Ese diseño no está publicado.'};
    if(d.autor===o.usuario)return {ok:false,razon:'No se vota lo propio.'};if(![1,-1,0].includes(v))return {ok:false,razon:'El voto es 1, -1 o 0.'};
    return tx(()=>{if(v)Q.voto_pone.run(d.id,o.usuario,v);else Q.voto_quita.run(d.id,o.usuario);const c=Q.cuenta.get(d.id);Q.votos.run(c.l|0,c.d|0,d.id);const n=fila(Q.diseno.get(d.id));return {ok:true,likes:n.likes,dislikes:n.dislikes,protegidoHasta:protegidoHasta(n)?.toISOString()||null};});},
+  // LAS CUENTAS: {usuario, clave} → {ok, usuario, token}
+  registrar(o,ahora=new Date().toISOString()){const u=String(o?.usuario||'');if(!ES_USUARIO.test(u))return {ok:false,razon:'Ese nombre no es válido.'};const mal=claveMal(o?.clave);if(mal)return {ok:false,razon:mal};
+   if(QC.cuenta.get(u))return {ok:false,razon:'Ese nombre ya tiene cuenta: entra con su clave.'};const sal=randomBytes(16).toString('hex');QC.crea.run(u,sal,huellaDe(o.clave,sal),ahora);return {ok:true,usuario:u,token:sesionNueva(u,ahora),nueva:true};},
+  entrar(o,ahora=new Date().toISOString()){const u=String(o?.usuario||''),c=ES_USUARIO.test(u)?QC.cuenta.get(u):null,f=fallidos.get(u);
+   if(f&&f.n>=CUENTA.intentos&&Date.parse(ahora)<f.hasta)return {ok:false,razon:`Demasiados intentos: espera ${CUENTA.esperaMin} minutos.`,espera:true};
+   // (se compara siempre, haya cuenta o no: que la respuesta no diga cuáles nombres existen)
+   const sal=c?.sal||'00'.repeat(16),a=Buffer.from(huellaDe(typeof o?.clave==='string'?o.clave.slice(0,CUENTA.claveMax):'',sal),'hex'),b=Buffer.from(c?.huella||'00'.repeat(32),'hex');
+   if(!c||!timingSafeEqual(a,b)){const n=(f&&Date.parse(ahora)<f.hasta+CUENTA.esperaMin*6e4?f.n:0)+1;fallidos.set(u,{n,hasta:Date.parse(ahora)+CUENTA.esperaMin*6e4});return {ok:false,razon:'El nombre o la clave no coinciden.'};}
+   fallidos.delete(u);return {ok:true,usuario:u,token:sesionNueva(u,ahora)};},
+  salir(o){return {ok:true,cerradas:typeof o?.token==='string'?Number(QC.cierra.run(o.token).changes):0};},
+  // Cerrar la cuenta (con su sesión): el nombre vuelve a quedar sin clave. {usuario, token}
+  cerrarCuenta(o){const u=String(o?.usuario||'');if(!QC.cuenta.get(u)||!esDe(u,o?.token))return {ok:false,razon:'Ese nombre tiene cuenta: entra con su clave.'};db.prepare('DELETE FROM sesion WHERE usuario=?').run(u);db.prepare('DELETE FROM cuenta WHERE usuario=?').run(u);return {ok:true};},
+  tieneCuenta(usuario){return !!QC.cuenta.get(String(usuario||''));},
   // Tomar una propiedad (la primera, gratis: engine/duenos.js): {ciudad, usuario, propiedad}. Lo que hubiera pintado ahí se borra: es de su dueño.
   // (propiedad:'entrada' —la que se entrega al entrar—: si ya tiene una, ésa; si no, el departamento libre más chico)
   tomar(o,ahora=new Date().toISOString()){const mal=base(o);if(mal)return {ok:false,razon:mal};const P=plano?.(o.ciudad);if(!P)return {ok:false,razon:'El servidor no tiene el plano de esa ciudad.'};let clave=String(o.propiedad||'');
@@ -168,20 +197,22 @@ function murales(db,q,plano,pixeles){
    const e=validarDivisiones(planta,o.lista);if(e)return {ok:false,razon:e};let ref=null;for(const w of P.paredes.values())if(w.clase==='interior'&&w.lote===lote&&w.nivel===nivel&&w.unidad===unidad){ref=w;break;}if(!ref)return {ok:false,razon:'Ese departamento no tiene paredes.'};
    if(!o.lista.length)Q.div_quita.run(o.ciudad,lote,nivel,unidad);else Q.div_pone.run(o.ciudad,lote,nivel,unidad,o.usuario,JSON.stringify(o.lista),ref.numero.slice(0,7),ref.y0,ahora);return {ok:true,divisiones:o.lista.length};},
   // Lo de los murales de una ciudad: los diseños publicados (con su protección), las reservas vigentes y, si se dice quién, sus borradores y sus votos.
-  murales(clave,usuario=null,ahora=new Date().toISOString()){if(!ES.ciudad.test(String(clave)))return {error:'Esa ciudad no es válida.'};
+  // (token: la sesión de quien pide; un nombre con cuenta sin su sesión se lee como un visitante —sin borradores ni votos propios—)
+  murales(clave,usuario=null,ahora=new Date().toISOString(),token=null){if(!ES.ciudad.test(String(clave)))return {error:'Esa ciudad no es válida.'};const conCuenta=!!usuario&&!!QC.cuenta.get(String(usuario)),sinSesion=conCuenta&&!esDe(usuario,token,ahora);if(sinSesion)usuario=null;
    const disenos=Q.publicados.all(clave).map(fila).map(d=>({...d,protegidoHasta:protegidoHasta(d)?.toISOString()||null,miVoto:usuario?Q.voto.get(d.id,usuario)?.valor||0:0})),reservas={};
    for(const r of Q.reservas.all(clave,ahora))reservas[r.numero]={usuario:r.usuario,diseno:r.diseno,vence:r.vence};
    const mios=usuario&&ES_USUARIO.test(usuario)?Q.deMio.all(clave,usuario).map(fila).map(d=>({...d,borrador:Object.fromEntries(Q.bor.all(d.id).map(b=>[b.numero,{h:b.huella,cols:b.cols,rows:b.rows,t:b.datos}]))})):[];
    const divisiones=Q.divs.all(clave).map(r=>({lote:r.lote,nivel:r.nivel,unidad:r.unidad,lista:JSON.parse(r.datos),prefijo:r.prefijo,y0:r.y0,usuario:r.usuario}));
-   return {ciudad:clave,disenos,reservas,mios,divisiones,duenos:duenosDe(clave)};}};}
+   return {ciudad:clave,disenos,reservas,mios,divisiones,duenos:duenosDe(clave),cuenta:{protegido:conCuenta,sesion:conCuenta&&!sinSesion}};}};}
 
 // El pedido HTTP (lo usa el servidor de desarrollo, vite.config.js): GET /api/pintura?ciudad=1|3 · POST /api/pintura {ciudad, …}
 // (antes(ciudad): una promesa que deja listo el plano de esa ciudad —vite.config.js—, antes de una acción de los murales)
 export function atender(base,{antes=null}={}){return (req,res,next)=>{const u=new URL(req.url,'http://x');if(u.pathname!=='/api/pintura')return next();
  const di=(c,o)=>{res.statusCode=c;res.setHeader('content-type','application/json');res.setHeader('cache-control','no-store');res.end(JSON.stringify(o));};
  if(req.method==='GET'&&u.searchParams.get('marca')){const r=base.marca(u.searchParams.get('ciudad'));return di(r.error?400:200,r);}
- if(req.method==='GET'){const c=u.searchParams.get('ciudad'),r=base.leer(c);if(!r.error&&base.murales)Object.assign(r,{murales:base.murales(c,u.searchParams.get('usuario'))});return di(r.error?400:200,r);}
+ if(req.method==='GET'){const c=u.searchParams.get('ciudad'),r=base.leer(c);if(!r.error&&base.murales)Object.assign(r,{murales:base.murales(c,u.searchParams.get('usuario'),undefined,req.headers['x-sesion']||null)});return di(r.error?400:200,r);}
  if(req.method!=='POST')return di(405,{ok:false,razon:'Sólo GET y POST.'});
  let t='',pasa=false;req.on('data',d=>{t+=d;if(t.length>LIMITE.bytes){pasa=true;req.destroy();}});req.on('end',()=>{if(pasa)return;let o;try{o=JSON.parse(t);}catch{return di(400,{ok:false,razon:'El pedido no es JSON.'});}
-  const A=o?.accion,OP={crear:1,borrador:1,publicar:1,soltar:1,votar:1,divisiones:1,tomar:1,dejar:1};if(A&&!OP[A])return di(400,{ok:false,razon:'Esa acción no existe.'});
-  Promise.resolve(A&&antes?antes(o?.ciudad):null).then(()=>{const r=A?base[A](o):base.guardar(o?.ciudad,o||{});di(r.ok?200:r.conflictos?409:400,r);}).catch(e=>di(500,{ok:false,razon:'No se pudo armar el plano: '+e.message}));});};}
+  const A=o?.accion,OP={crear:1,borrador:1,publicar:1,soltar:1,votar:1,divisiones:1,tomar:1,dejar:1,registrar:1,entrar:1,salir:1,cerrarCuenta:1};if(A&&!OP[A])return di(400,{ok:false,razon:'Esa acción no existe.'});
+  /* (la sesión llega en la cabecera x-sesion —no en la dirección ni mezclada con lo pintado—) */if(o&&typeof o==='object'&&A)o.token=req.headers['x-sesion']||o.token||null;
+  Promise.resolve(A&&antes&&!/^(registrar|entrar|salir|cerrarCuenta)$/.test(A)?antes(o?.ciudad):null).then(()=>{const r=A?base[A](o):base.guardar(o?.ciudad,o||{});di(r.ok?200:r.conflictos?409:r.espera?429:400,r);}).catch(e=>di(500,{ok:false,razon:'No se pudo armar el plano: '+e.message}));});};}
