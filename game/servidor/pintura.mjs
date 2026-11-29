@@ -50,6 +50,7 @@ export function abrir(ruta,{plano=null}={}){if(ruta!==':memory:')mkdirSync(path.
   pone:db.prepare('INSERT INTO pared(ciudad,numero,huella,cols,rows,datos,pixeles,actualizada) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(ciudad,numero) DO UPDATE SET huella=excluded.huella,cols=excluded.cols,rows=excluded.rows,datos=excluded.datos,pixeles=excluded.pixeles,actualizada=excluded.actualizada'),
   quita:db.prepare('DELETE FROM pared WHERE ciudad=? AND numero=?'),aparta:db.prepare('INSERT INTO huerfana(ciudad,numero,huella,cols,rows,datos,version,desde) VALUES(?,?,?,?,?,?,?,?)'),
   huerfanas:db.prepare('SELECT COUNT(*) n FROM huerfana WHERE ciudad=?'),version:db.prepare('INSERT INTO ciudad(clave,version,paredes,actualizada) VALUES(?,?,?,?) ON CONFLICT(clave) DO UPDATE SET version=excluded.version,paredes=excluded.paredes,actualizada=excluded.actualizada')};
+ const qm={pared:db.prepare('SELECT COUNT(*) n,MAX(actualizada) m FROM pared WHERE ciudad=?'),diseno:db.prepare("SELECT COUNT(*) n,MAX(publicado) m FROM diseno WHERE ciudad=? AND estado='publicado'"),division:db.prepare('SELECT COUNT(*) n,MAX(actualizada) m FROM division WHERE ciudad=?')};
  const pixeles=(s)=>{const g=deTexto(s.t,s.cols,s.rows);let n=0;for(let i=0;i<g.d.length;i++)if(g.d[i])n++;return n;};
  return {
   // Lo pintado de una ciudad: {version, paredes: {numero: {h, cols, rows, t}}, huerfanas: cuántas hay apartadas}.
@@ -71,6 +72,11 @@ export function abrir(ruta,{plano=null}={}){if(ruta!==':memory:')mkdirSync(path.
     for(const [n,s] of E){if(s===null){r.borradas+=Number(q.quita.run(clave,n).changes);}else{q.pone.run(clave,n,s.h,s.cols,s.rows,s.t,pixeles(s),ahora);r.guardadas++;}}
     if(version)q.version.run(clave,version,total|0,ahora);db.exec('COMMIT');}catch(e){db.exec('ROLLBACK');return {ok:false,razon:'No se pudo guardar: '+e.message};}
    return r;},
+  // LA MARCA (2026-11-29, que lo que pinta una persona lo vea otra): un texto corto que cambia cuando cambia lo que se VE de la ciudad —una
+  // pared pintada, borrada o mudada, un diseño publicado, una división—. El juego la pregunta cada pocos segundos (barata: tres cuentas) y
+  // sólo si cambió vuelve a traer lo pintado. Los votos y las reservas no la mueven: no cambian lo que se ve.
+  marca(clave){if(!ES.ciudad.test(String(clave)))return {error:'Esa ciudad no es válida.'};const p=qm.pared.get(clave),d=qm.diseno.get(clave),v=qm.division.get(clave);
+   return {ciudad:clave,marca:[p.n,p.m||'',d.n,d.m||'',v.n,v.m||''].join('|')};},
   ...murales(db,q,plano,pixeles),
   cerrar(){db.close();}};}
 
@@ -149,6 +155,7 @@ function murales(db,q,plano,pixeles){
 // (antes(ciudad): una promesa que deja listo el plano de esa ciudad —vite.config.js—, antes de una acción de los murales)
 export function atender(base,{antes=null}={}){return (req,res,next)=>{const u=new URL(req.url,'http://x');if(u.pathname!=='/api/pintura')return next();
  const di=(c,o)=>{res.statusCode=c;res.setHeader('content-type','application/json');res.setHeader('cache-control','no-store');res.end(JSON.stringify(o));};
+ if(req.method==='GET'&&u.searchParams.get('marca')){const r=base.marca(u.searchParams.get('ciudad'));return di(r.error?400:200,r);}
  if(req.method==='GET'){const c=u.searchParams.get('ciudad'),r=base.leer(c);if(!r.error&&base.murales)Object.assign(r,{murales:base.murales(c,u.searchParams.get('usuario'))});return di(r.error?400:200,r);}
  if(req.method!=='POST')return di(405,{ok:false,razon:'Sólo GET y POST.'});
  let t='',pasa=false;req.on('data',d=>{t+=d;if(t.length>LIMITE.bytes){pasa=true;req.destroy();}});req.on('end',()=>{if(pasa)return;let o;try{o=JSON.parse(t);}catch{return di(400,{ok:false,razon:'El pedido no es JSON.'});}

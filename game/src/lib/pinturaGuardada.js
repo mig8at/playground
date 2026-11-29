@@ -14,7 +14,9 @@ const pedir=async(metodo,cuerpo,clave)=>{try{const r=await fetch('/api/pintura'+
 // Devuelve {vigentes, mudadas, huerfanas (cuántas, contando las ya apartadas), base (si contestó), version}.
 export async function sincronizar(seed,team,paredes){const clave=claveCiudad(seed,team),todo=leerLocal(),local=todo[clave]||{},V=versionDeParedes(paredes),S=await pedir('GET',null,clave),hay=!!S&&!S.error;
  // (lo del navegador que la base no tiene: se sube; si están los dos, gana la base)
- const C=conciliar(paredes,hay?{...local,...S.paredes}:local);
+ // (2026-11-29, con varios jugadores: la copia del navegador sólo se sube si la base nunca tuvo esta ciudad —S.version nula: lo pintado antes
+ // de que hubiera base—. Después manda la base sola: si no, una pared que otro borró o cambió volvía a subirse desde la copia vieja de cada navegador)
+ const C=conciliar(paredes,hay?(S.version?S.paredes:{...local,...S.paredes}):local);
  if(hay){const cambios={};for(const [n,s] of Object.entries(C.vigentes)){const b=S.paredes[n];if(!b||b.h!==s.h||b.t!==s.t)cambios[n]=s;}
   const mudadas=C.mudadas.filter(m=>S.paredes[m.de]),huerfanas=Object.keys(C.huerfanas).filter(n=>S.paredes[n]);
   if(Object.keys(cambios).length||mudadas.length||huerfanas.length||S.version!==V.version)await pedir('POST',{ciudad:clave,version:V.version,total:V.paredes,cambios,mudadas,huerfanas});}
@@ -32,3 +34,6 @@ export async function guardarPintura(seed,team,cambios){if(!Object.keys(cambios)
 export function usuarioActual(){try{const q=new URLSearchParams(location.search).get('usuario');if(q){localStorage.setItem('fuga.usuario',q);return q;}return localStorage.getItem('fuga.usuario')||'miguel';}catch{return 'miguel';}}
 export async function leerMurales(seed,team,usuario){try{const r=await fetch('/api/pintura?ciudad='+encodeURIComponent(claveCiudad(seed,team))+'&usuario='+encodeURIComponent(usuario));const o=await r.json();return o.murales||{disenos:[],reservas:{},mios:[]};}catch{return {disenos:[],reservas:{},mios:[]};}}
 export async function accionMural(seed,team,usuario,o){try{const r=await fetch('/api/pintura',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({ciudad:claveCiudad(seed,team),usuario,...o})});return await r.json();}catch{return {ok:false,razon:'La base no contestó.'};}}
+
+// LA MARCA de lo pintado (2026-11-29, servidor/pintura.mjs marca): cambia cuando cambia lo que se ve de la ciudad. null si la base no contesta.
+export async function leerMarca(seed,team){try{const r=await fetch('/api/pintura?marca=1&ciudad='+encodeURIComponent(claveCiudad(seed,team)));if(!/json/.test(r.headers.get('content-type')||''))return null;return (await r.json()).marca??null;}catch{return null;}}
