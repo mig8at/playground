@@ -525,7 +525,10 @@ export const COLISION={
 // La fachada de un edificio va en módulos de 2 m y cada módulo de un cuarto llevaba su ventana: entre dos quedaban 80 cm de muro. Ahora la
 // ventana va un módulo sí y `cada`-1 no (los mismos módulos en todos los pisos): entre dos ventanas queda un paño de `ciego` m, de la vereda
 // a la cornisa. plano/plantas.js lo reparte; validar-panos lo mide.
-export const PANO={on:true,cada:2,ciego:2.8};
+// (el mismo día Miguel lo afinó: «un pequeño espacio entre dos ventanas da continuidad a un dibujo… no hace falta eliminar o achicar». El
+// módulo por medio QUITABA ventanas —770 en una ciudad—: queda apagado (on:false) y vuelven todas. Lo que se pide y se mide es `minimo`: entre
+// dos vanos vecinos —ventana, puerta o vidriera— siempre queda al menos ese muro, para que el dibujo pase de un paño al otro)
+export const PANO={on:false,cada:2,ciego:2.8,minimo:.2};
 // (la luz que se le pide a un cuarto habitable con los paños: la mitad de las ventanas, la mitad del vidrio —MINIMO.luz/cada—. Se cambia luz por
 // lienzo a propósito; el cuarto sigue eligiendo la ventana más grande de su familia para acercarse a MINIMO.luz)
 export const luzPedida=()=>PANO.on?MINIMO.luz/PANO.cada:MINIMO.luz;
