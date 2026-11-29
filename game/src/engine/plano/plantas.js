@@ -1,5 +1,5 @@
 // LAS PLANTAS DEL PLANO: la distribución de cada piso y sus vanos — movido de blueprint.js con harness/mover-declaraciones.mjs (2026-11-28).
-import {PUERTA,MURO,JUEGO,HABITABLE,RESIDENCIAL,VENTANAS_VIVIENDA,VENTANAS_FAMILIA,VIDRIO,MINIMO,esVidriera,FRANJA,ESCALERA} from '../medidas.js';
+import {PUERTA,MURO,JUEGO,HABITABLE,RESIDENCIAL,VENTANAS_VIVIENDA,VENTANAS_FAMILIA,VIDRIO,MINIMO,esVidriera,FRANJA,ESCALERA,PANO,luzPedida} from '../medidas.js';
 import {MINIMOS} from '../cuartos-minimos.js';
 import {CELL,TYPES,stairWidth,ASCENSOR,corridorAt,pasilloDe,unitLengths,SUITE,unitPlan,PASO_CUARTO} from '../blueprint.js';
 
@@ -373,9 +373,16 @@ export function openings(L,F,plan,level,r){// (PC: el ancho de la puerta de call
   // (2026-11-22, la auditoría de coherencia: el baño de planta baja no abre ventana a la calle —desde la vereda se vería
   // adentro—: ventila por extracción, como los demás baños sin ventana; al patio, sí. 40 en dos ciudades)
   const bajoALaCalle=level===0&&(q.type==='bano'||q.type==='sanitario');
-  const pone=ok=>{const n0=windows.length;for(const e of edges){if(q.type==='bano'&&e.b-e.a<=2+1e-6)continue;const wd=q.type==='bano'?.8:1.2;for(const m of modulesIn(e.a,e.b))if(!doorIn(e,m)&&ok(e.side,m+.2)&&ok(e.side,m+1.8)&&!(bajoALaCalle&&['calle','avenida'].includes(F.at(e.side,m+1,level))))windows.push({axis:e.axis,at:e.at,from:m+1-wd/2,len:wd,a:q.id});}return windows.length-n0;};
-  const n=pone(glazed);
-  if(CULATAS_CIEGAS&&HABITABLE.has(q.type)&&n*vidrioMax<(q.u1-q.u0)*(q.v1-q.v0)*MINIMO.luz-1e-9){windows.splice(windows.length-n,n);pone(glazedAlto);}}
+  const saltadas=[];const pone=ok=>{const n0=windows.length;saltadas.length=0;for(const e of edges){if(q.type==='bano'&&e.b-e.a<=2+1e-6)continue;const wd=q.type==='bano'?.8:1.2;const cand=modulesIn(e.a,e.b).filter(m=>!doorIn(e,m)&&ok(e.side,m+.2)&&ok(e.side,m+1.8)&&!(bajoALaCalle&&['calle','avenida'].includes(F.at(e.side,m+1,level))));
+    // PAÑOS PARA PINTAR (2026-11-28, Miguel: «des espacios entre puertas y ventanas para poder dar continuidad a las pinturas»): la ventana va
+    // módulo por medio —los de índice par de la fachada, los mismos en todos los pisos—, así entre dos ventanas queda un paño ciego de
+    // PANO.ciego m de arriba abajo del edificio. Un cuarto que sólo toca módulos impares se queda con el primero: ninguno pierde su ventana.
+    const pares=PANO.on?cand.filter(m=>Math.round(m/2)%PANO.cada===0):cand,van=pares.length||windows.length>n0?pares:cand.slice(0,1);
+    for(const m of van)windows.push({axis:e.axis,at:e.at,from:m+1-wd/2,len:wd,a:q.id});for(const m of cand)if(!van.includes(m))saltadas.push({axis:e.axis,at:e.at,from:m+1-wd/2,len:wd,a:q.id});}return windows.length-n0;};
+  let n=pone(glazed);
+  // (si con los paños el cuarto no llega a la luz que se le pide —luzPedida—, recupera de a una las ventanas que se saltó)
+  const recupera=k=>{if(HABITABLE.has(q.type))while(saltadas.length&&k*vidrioMax<(q.u1-q.u0)*(q.v1-q.v0)*luzPedida()-1e-9){windows.push(saltadas.shift());k++;}return k;};n=recupera(n);
+  if(CULATAS_CIEGAS&&HABITABLE.has(q.type)&&n*vidrioMax<(q.u1-q.u0)*(q.v1-q.v0)*MINIMO.luz-1e-9){windows.splice(windows.length-n,n);recupera(pone(glazedAlto));}}
  // La pieza de cada ventana (2026-10-15, decisión de Miguel): la del estilo del edificio (primer piso ventana1, más
  // arriba ventana); si a un cuarto habitable no le alcanza para MINIMO.luz de su piso con el vidrio medido (VIDRIO), todas
  // sus ventanas suben a la pieza más chica de su familia que alcance (o a la más grande). El 3D dibuja w.pieza.

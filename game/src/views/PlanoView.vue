@@ -23,7 +23,7 @@ import {cuartoEn} from '../engine/colocar.js';
 import {BANOS} from '../engine/muros.js';
 import {tramosDe,ejeDe} from '../engine/fachada-medida.js';
 import {CELL,TYPES} from '../engine/blueprint.js';
-import {PAQUETES} from '../lib/texturas2d.js';
+import {PAQUETES,TEXTURAS2D} from '../lib/texturas2d.js';
 
 // EL PRIMER MUNDO (2026-11-21, Miguel: «que la primera ciudad sea Colombia, y por defecto la más grande»): los mundos van
 // por país o por idioma, no por ciudad real. Colombia es la ciudad 1 en su tamaño mayor; sin nada en la URL se abre ésa.
@@ -233,7 +233,7 @@ onBeforeUnmount(()=>{clearTimeout(relojNitido);window.removeEventListener('keydo
     <button :disabled="nivel>=maxPisos" @click="nivel++" title="Subir un piso (+): arriba del último se ven las azoteas">+</button>
    </div>
    <div class="capas"><label v-for="(n,k) in NOMBRE_CAPA" :key="k" :class="{on:capas[k]}"><input type="checkbox" v-model="capas[k]">{{ n }}</label></div>
-   <label class="sel-paquete" title="El paquete de texturas de fachadas y techos">Texturas <select v-model="paquete"><option v-for="(P,k) in PAQUETES" :key="k" :value="k">{{ P.nombre }}</option></select></label>
+   <label v-if="TEXTURAS2D.on" class="sel-paquete" title="El paquete de texturas de fachadas y techos">Texturas <select v-model="paquete"><option v-for="(P,k) in PAQUETES" :key="k" :value="k">{{ P.nombre }}</option></select></label>
    <div class="gente" role="group" aria-label="Gente" title="Cada punto amarillo es una persona. El punto verde es donde aparece la próxima: el sitio del andén con menos gente alrededor (30 m). El cupo es una persona por vivienda.">
     <span><b>{{ cuanta.toLocaleString('es-CO') }}</b> de {{ cupo.toLocaleString('es-CO') }} personas</span>
     <button :disabled="cuanta>=cupo" @click="entra(1)">Entra una</button>
@@ -293,7 +293,7 @@ onBeforeUnmount(()=>{clearTimeout(relojNitido);window.removeEventListener('keydo
    <ul class="cuartos"><li v-for="[t,n] in cuartos" :key="t"><span>{{ t }}</span><b>{{ n }}</b></li></ul>
    <div class="alzado-cab"><b>La fachada</b>
     <div class="lados" role="group" aria-label="Lado de la fachada"><button v-for="l in ladosAbiertos" :key="l" :class="{on:l===ladoAlzado}" @click="ladoAlzado=l">{{ nombreTramo(l) }}<small v-if="l===elegido.front+'0'"> · frente</small></button></div></div>
-   <div class="paquetes" role="group" aria-label="Paquete de texturas"><span>Texturas</span><button v-for="(P,k) in PAQUETES" :key="k" :class="{on:k===paquete}" :title="P.nota" @click="paquete=k">{{ P.nombre }}</button><small>{{ PAQUETES[paquete].nota }}</small></div>
+   <div v-if="TEXTURAS2D.on" class="paquetes" role="group" aria-label="Paquete de texturas"><span>Texturas</span><button v-for="(P,k) in PAQUETES" :key="k" :class="{on:k===paquete}" :title="P.nota" @click="paquete=k">{{ P.nombre }}</button><small>{{ PAQUETES[paquete].nota }}</small></div>
    <div class="ficha-piso pintable"><canvas ref="alzado" @click="alzadoClic"></canvas></div>
    <p class="alzado-med">Se pintan las paredes sin puertas ni ventanas (y no las de los baños). Tocá la fachada para pintar las suyas, o <button class="enlace" :class="{on:eligePared}" @click="eligePared=!eligePared;objeto=null">{{ eligePared?'tocá ahora una pared en el plano del piso…':'pintá una pared de adentro' }}</button>. <template v-if="murosPintados">{{ murosPintados }} {{ murosPintados===1?'muro pintado':'muros pintados' }} en esta ciudad.</template><template v-if="pintura">{{ ' ' }}{{ pintura.base?'Guardado en la base.':'Sin base: queda sólo en este navegador.' }}<template v-if="pintura.mudadas.length"> {{ pintura.mudadas.length }} se mudaron de número con su pared.</template><template v-if="pintura.huerfanas"> {{ pintura.huerfanas }} quedaron sin pared (el plano cambió) y están apartadas.</template></template></p>
    <p class="alzado-med"><button class="enlace" :class="{on:verMapa}" @click="verMapa=!verMapa">{{ verMapa?'Volver a la fachada':'Ver qué se pinta: blanco sí, gris no' }}</button><template v-if="verMapa&&medidoAlzado"> · {{ medidoAlzado.pintablesN||0 }} {{ medidoAlzado.pintablesN===1?'pared pintable':'paredes pintables' }} de este lado; el número es el de la pared dentro de su piso.</template></p>

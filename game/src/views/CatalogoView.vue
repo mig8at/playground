@@ -14,12 +14,12 @@ import {planoDe} from '../lib/mapasGuardados.js';
 import {drawMueble,drawElevation,ROOM_LABEL} from '../lib/drawPlan.js';
 import {ITEMS,SIZES,RECIPE} from '../engine/blueprint.js';
 import {MUEBLES_MEDIDOS} from '../engine/muebles-medidos.js';
-import {TEXTURAS,PAQUETES,baldosa} from '../lib/texturas2d.js';
+import {TEXTURAS,PAQUETES,baldosa,TEXTURAS2D} from '../lib/texturas2d.js';
 import {contrato} from '../engine/contrato3d.js';
 import {hojaDePlacas,PORLAMINA} from '../lib/placas2d.js';
 
 const route=useRoute(),router=useRouter();
-const SECCIONES={muebles:'Muebles',fachadas:'Fachadas',texturas:'Texturas',placas:'Placas'};
+const SECCIONES={muebles:'Muebles',fachadas:'Fachadas',...(TEXTURAS2D.on?{texturas:'Texturas'}:{}),placas:'Placas'};/* (sin texturas —2026-11-28—: la sección vuelve con el interruptor) */
 const seccion=ref(SECCIONES[route.query.seccion]?route.query.seccion:'muebles'),seed=ref(Math.max(1,Number(route.query.ciudad)||1));
 const guardado=(()=>{try{return localStorage.getItem('fuga.paquete');}catch{return null;}})(),paquete=ref(PAQUETES[guardado]?guardado:'clasico');
 watch(paquete,v=>{try{localStorage.setItem('fuga.paquete',v);}catch{}});
@@ -83,7 +83,7 @@ onMounted(pintar);
    <RouterLink to="/" class="logo" title="Volver al inicio">mycity</RouterLink>
    <b class="titulo">El catálogo</b>
    <nav><button v-for="(n,k) in SECCIONES" :key="k" :class="{on:k===seccion}" @click="seccion=k">{{ n }}</button></nav>
-   <label v-if="seccion==='fachadas'||seccion==='texturas'" class="sel">Texturas <select v-model="paquete"><option v-for="(P,k) in PAQUETES" :key="k" :value="k">{{ P.nombre }}</option></select></label>
+   <label v-if="TEXTURAS2D.on&&(seccion==='fachadas'||seccion==='texturas')" class="sel">Texturas <select v-model="paquete"><option v-for="(P,k) in PAQUETES" :key="k" :value="k">{{ P.nombre }}</option></select></label>
    <label v-if="seccion==='fachadas'||seccion==='placas'" class="sel">Ciudad <input type="number" min="1" v-model.number="seed"></label>
    <RouterLink class="ir" :to="{path:'/plano',query:{ciudad:seed,jugadores:3}}">Ver el plano</RouterLink>
   </header>

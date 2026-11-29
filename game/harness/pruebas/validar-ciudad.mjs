@@ -3,7 +3,7 @@
 // (src/engine/volumenes.js).
 // Uso: node scripts/validar-ciudad.mjs [ciudades=10] [semilla0=1] [--todo]   (--todo: lista todos los ejemplos)
 import {generateBlueprint,USE_AT,ITEMS,anchoCalle,enCentro,maxPisos} from '../../src/engine/blueprint.js';
-import {MURO,PUERTA,MINIMO,PASILLO,CUERPO,ERGO,mm,VIDRIO,HABITABLE,JUEGO,ENCIERRO,ALTURA,INTERIOR,esVidriera} from '../../src/engine/medidas.js';
+import {MURO,PUERTA,MINIMO,PASILLO,CUERPO,ERGO,mm,VIDRIO,HABITABLE,JUEGO,ENCIERRO,ALTURA,INTERIOR,esVidriera,luzPedida} from '../../src/engine/medidas.js';
 import {volumesOf,spanOf} from '../../src/engine/volumenes.js';
 
 const args=process.argv.slice(2).filter(a=>!a.startsWith('--')),TODO=process.argv.includes('--todo');
@@ -132,7 +132,7 @@ for(let seed=S0;seed<S0+N;seed++){const bp=generateBlueprint({seed,team:3});bpMa
    // (la planta abierta de un dúplex —engine/duplex.js: q.abierto— es un solo espacio: su luz se cuenta junta)
    const grupo=q=>q.abierto?lv.rooms.filter(o=>o.abierto&&o.unit===q.unit):[q],vistos=new Set();
    for(const q of lv.rooms){if(q.abierto){const k='u'+q.unit;if(vistos.has(k))continue;vistos.add(k);}const G=grupo(q),ws=[...new Set(G.flatMap(winOf))],vid=ws.reduce((t,w)=>t+vidrioDe(w),0),piso=G.filter(o=>!q.abierto||HABITABLE.has(o.type)).reduce((t,o)=>t+o.w*o.h,0);// (en la planta abierta, la luz se pide por lo habitable: el cuarto de ropas o un depósito abiertos no la piden)
-    if(G.some(o=>HABITABLE.has(o.type))){if(!ws.length)falla('cuarto habitable sin ventana',{...tag,cuarto:q.type,m2:+piso.toFixed(1)});else if(vid<piso*MINIMO.luz-1e-6)falla('ventana chica para el cuarto',{...tag,cuarto:q.type,vidrio:+vid.toFixed(2),necesita:+(piso*MINIMO.luz).toFixed(2)});}
+    if(G.some(o=>HABITABLE.has(o.type))){if(!ws.length)falla('cuarto habitable sin ventana',{...tag,cuarto:q.type,m2:+piso.toFixed(1)});else if(vid<piso*luzPedida()-1e-6)falla('ventana chica para el cuarto',{...tag,cuarto:q.type,vidrio:+vid.toFixed(2),necesita:+(piso*luzPedida()).toFixed(2)});}
     else if(/bano|cocina|cocineta/.test(q.type)&&!ws.length)avisos[q.type]=(avisos[q.type]||0)+1;}
    // ---- Proporciones (2026-10-15): ningún cuarto habitable más alargado que MINIMO.proporcion (lados libres, sin los
    // tabiques), y en cada departamento la sala no más chica que la alcoba más grande ----

@@ -8,7 +8,7 @@
 // Una baldosa mide LADO metros y se repite; las medidas son las de obra (un ladrillo de 24 × 6 cm, un sillar de 50 × 25).
 import * as THREE from 'three';
 
-export const TEXTURAS3D={on:true,LADO:2,PX:256};
+export const TEXTURAS3D={on:false,/* (2026-11-28, Miguel: «eliminá todas las texturas del juego»: color plano; el interruptor queda) */LADO:2,PX:256};
 const rnd=s=>()=>((s=(s*1664525+1013904223)>>>0)/4294967296);
 const gris=v=>{const n=Math.max(0,Math.min(255,Math.round(v*255)));return `rgb(${n},${n},${n})`;};
 // (el grano: puntitos apenas más claros o más oscuros, para que ninguna superficie sea un color exacto)

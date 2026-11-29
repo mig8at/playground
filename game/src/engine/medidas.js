@@ -520,6 +520,15 @@ export const COLISION={
 // tranquilos, salas y comedores cálidos, cocinas frescas, baños agua, trabajo neutro cálido; los pasos (pasillo, hall,
 // núcleo) neutros claros. Afuera: fachadas en pasteles vivos de pueblo caribeño, molduras claras (contrastan), techos
 // en tierra y teja.
+// ======== Paños para pintar (2026-11-28, Miguel: «des espacios entre puertas y ventanas para poder dar continuidad a las pinturas, incluso
+// sin poder pintar las puertas ni ventanas») ========
+// La fachada de un edificio va en módulos de 2 m y cada módulo de un cuarto llevaba su ventana: entre dos quedaban 80 cm de muro. Ahora la
+// ventana va un módulo sí y `cada`-1 no (los mismos módulos en todos los pisos): entre dos ventanas queda un paño de `ciego` m, de la vereda
+// a la cornisa. plano/plantas.js lo reparte; validar-panos lo mide.
+export const PANO={on:true,cada:2,ciego:2.8};
+// (la luz que se le pide a un cuarto habitable con los paños: la mitad de las ventanas, la mitad del vidrio —MINIMO.luz/cada—. Se cambia luz por
+// lienzo a propósito; el cuarto sigue eligiendo la ventana más grande de su familia para acercarse a MINIMO.luz)
+export const luzPedida=()=>PANO.on?MINIMO.luz/PANO.cada:MINIMO.luz;
 export const PALETA={
  // (cada familia, con colores a ΔE ≥ 15 entre sí —medido: con los neutros casi iguales, dos depósitos vecinos o un
  // depósito y su pasillo quedaban del mismo color—)
@@ -544,37 +553,28 @@ export const PALETA={
  //  · puerta: la carpintería —las puertas y las barandas—;
  //  · zocalo: la franja de abajo de la planta baja; techo: la cubierta; culata: el muro ciego sobre el vecino más bajo.
  // fachadasDe: qué esquemas caben en cada tipo de barrio (L.barrio; las casas y los lotes del monte, «monte»).
- fachadas:{
-  // La Candelaria colonial: cal blanca, zócalo y carpintería del mismo color oscuro, teja de barro
-  candelaria_verde:{t:'Colonial · verde',pared:['#f3eee2','#ede6d6'],detalle:'#d8cbb0',marco:'#2f5a45',puerta:'#2f5a45',zocalo:'#2f5a45',techo:'#a5573c',culata:'#a5573c'},
-  candelaria_azul:{t:'Colonial · azul',pared:['#f2ede3','#ebe4d4'],detalle:'#d6cab2',marco:'#2c4a6b',puerta:'#2c4a6b',zocalo:'#2c4a6b',techo:'#9c5236',culata:'#9c5236'},
-  candelaria_rojo:{t:'Colonial · rojo óxido',pared:['#f1eadc','#ece2cf'],detalle:'#e0d2b6',marco:'#7a2e26',puerta:'#6b3b2a',zocalo:'#7a2e26',techo:'#a5573c',culata:'#a5573c'},
-  candelaria_ocre:{t:'Colonial · ocre',pared:['#e8c98f','#e0bd83'],detalle:'#f2ead8',marco:'#5a3a26',puerta:'#5a3a26',zocalo:'#8a5a3a',techo:'#9c5236',culata:'#9c5236'},
-  candelaria_almagre:{t:'Colonial · almagre',pared:['#b4573f','#a9503a'],detalle:'#efe6d4',marco:'#efe6d4',puerta:'#3e2a20',zocalo:'#5a3426',techo:'#8a4a34',culata:'#8a4a34'},
-  // Republicano y Teusaquillo: ladrillo inglés con piedra clara, o pañete crema y salvia con pizarra
-  ladrillo_ingles:{t:'Republicano · ladrillo',pared:['#9c4f3a','#a5573c','#8e4835'],detalle:'#e8ddc8',marco:'#f0ebe0',puerta:'#3b2a20',zocalo:'#7b746a',techo:'#5a5550',culata:'#8e4835'},
-  republicano_crema:{t:'Republicano · crema',pared:['#e9dcc0','#e2d2b2'],detalle:'#f4eee2',marco:'#4a4038',puerta:'#4a3426',zocalo:'#9b9388',techo:'#6a5f58',culata:'#a0573f'},
-  republicano_salvia:{t:'Republicano · salvia',pared:['#c9cfb8','#bdc5ab'],detalle:'#f1ede2',marco:'#3f4a3c',puerta:'#3f4a3c',zocalo:'#8d867a',techo:'#5f5a55',culata:'#9a5a3e'},
-  // Lo moderno: el ladrillo de Salmona, el concreto, el blanco y el grafito
-  salmona:{t:'Moderno · ladrillo',pared:['#a95a3e','#b0623f'],detalle:'#8f4b35',marco:'#2e2f31',puerta:'#6b4a32',zocalo:'#6f3a2a',techo:'#6b6e70',culata:'#a95a3e'},
-  concreto:{t:'Moderno · concreto',pared:['#c9c6bf','#bdbab3'],detalle:'#a7a49d',marco:'#2e3033',puerta:'#5a4632',zocalo:'#8f8c86',techo:'#7c7f82',culata:'#a0573f'},
-  moderno_blanco:{t:'Moderno · blanco',pared:['#efede7','#e6e3db'],detalle:'#d4d0c6',marco:'#34383c',puerta:'#8c6342',zocalo:'#9a958c',techo:'#6e7174',culata:'#9a5a3e'},
-  moderno_grafito:{t:'Moderno · grafito',pared:['#4c5156','#555a5f'],detalle:'#c9c6bf',marco:'#1f2123',puerta:'#b07b4a',zocalo:'#8f8c86',techo:'#8a8d90',culata:'#8e4b36'},// (sobre la pared oscura, el zócalo y la cubierta de concreto claro)
-  // Los barrios de casas: pañetes suaves con marcos claros, carpintería oscura y teja
-  barrio_durazno:{t:'Barrio · durazno',pared:['#e9b99a','#e2ad8c'],detalle:'#f3ebdd',marco:'#f3ebdd',puerta:'#6b4a32',zocalo:'#a5573c',techo:'#a5573c',culata:'#a5573c'},
-  barrio_menta:{t:'Barrio · menta',pared:['#bcd3c3','#b1c9b7'],detalle:'#f2efe6',marco:'#f2efe6',puerta:'#3f5a4c',zocalo:'#7b8a7f',techo:'#9c5236',culata:'#9c5236'},
-  barrio_cielo:{t:'Barrio · cielo',pared:['#bccbd8','#b0c1cf'],detalle:'#f2efe8',marco:'#f2efe8',puerta:'#34495e',zocalo:'#7f8a94',techo:'#8a4a34',culata:'#8a4a34'},
-  barrio_amarillo:{t:'Barrio · amarillo',pared:['#ecd38e','#e5c97f'],detalle:'#f3ecdc',marco:'#5c4632',puerta:'#5c4632',zocalo:'#9a7a52',techo:'#a5573c',culata:'#a5573c'},
-  // El monte: fincas de cal con madera, o de tierra
-  finca_cal:{t:'Finca · cal y madera',pared:['#f2ede2','#ebe4d6'],detalle:'#6e4f36',marco:'#6e4f36',puerta:'#6e4f36',zocalo:'#8a5a3a',techo:'#a5573c',culata:'#a5573c'},
-  finca_tierra:{t:'Finca · tierra',pared:['#d9b98f','#cead83'],detalle:'#f1e9d8',marco:'#4f3a28',puerta:'#4f3a28',zocalo:'#7a5a3e',techo:'#8a4a34',culata:'#8a4a34'}},
- fachadasDe:{historico:['candelaria_verde','candelaria_azul','candelaria_rojo','candelaria_ocre','candelaria_almagre','republicano_crema'],
-  elegante:['ladrillo_ingles','republicano_crema','republicano_salvia','candelaria_ocre','moderno_blanco'],
-  moderno:['salmona','concreto','moderno_blanco','moderno_grafito','ladrillo_ingles'],
-  monte:['finca_cal','finca_tierra','barrio_durazno','barrio_menta','barrio_cielo','barrio_amarillo','candelaria_verde','candelaria_azul']},
+ // ---- UN COLOR POR COSA (2026-11-28, Miguel: «eliminá todos los colores mezclados de casas… qué color debería tener cada cosa para
+ // mejorar la estética de la ciudad») ----
+ // Cada edificio y cada casa llevaba siete colores (pared, zócalo, culata, molduras, marcos, puertas, techo) y de uno a otro cambiaban
+ // todos: la cuadra se veía revuelta y la pared —lo que se pinta— quedaba cortada por franjas de otro color. Ahora:
+ //  · LA PARED ES UNA SOLA: el zócalo, la culata, las cornisas y las molduras van del color de la pared (el relieve lo da la sombra). Es el
+ //    lienzo: de la vereda a la cornisa, un solo color claro;
+ //  · LO QUE NO SE PINTA ES IGUAL EN TODA LA CIUDAD (`fijo`): los marcos y las barandas, grafito; las puertas y los toldos, madera; los
+ //    techos, gris. Así se lee de lejos qué es pared y qué no;
+ //  · de un edificio a otro sólo cambia la pared, entre `pared`: tonos claros de una misma familia (cal, crema, arena, durazno…).
+ // fachadasDe: qué paredes caben en cada tipo de barrio (L.barrio; las casas y los lotes del monte, «monte»).
+ fijo:{marco:'#3a3d40',puerta:'#8c6342',techo:'#6b6e70'},
+ pared:{cal:['Cal','#f1ece0'],blanco:['Blanco','#efede7'],crema:['Crema','#e9dcc0'],arena:['Arena','#d9c3a0'],ocre:['Ocre','#e8c98f'],amarillo:['Amarillo','#ecd38e'],
+  durazno:['Durazno','#e9b99a'],rosa:['Rosa viejo','#dfb3a8'],terracota:['Terracota','#c98a6a'],menta:['Menta','#bcd3c3'],salvia:['Salvia','#c9cfb8'],
+  cielo:['Cielo','#bccbd8'],perla:['Gris perla','#c9c6bf']},
+ fachadasDe:{historico:['cal','ocre','durazno','menta','cielo','rosa'],
+  elegante:['crema','salvia','cal','perla','cielo','ocre'],
+  moderno:['blanco','perla','arena','salvia','terracota','cielo'],
+  monte:['cal','durazno','menta','cielo','amarillo','arena']},
  // (la diferencia mínima —ΔE de CIE76—: dos cuartos que se tocan, dos fachadas de lotes vecinos —color.js distanciaFachadas:
  // la pared y la mitad de la puerta—, dos colores de una misma familia de cuartos)
  reglas:{vecinos:12,fachadas:18,familia:15}};
+PALETA.fachadas=Object.fromEntries(Object.entries(PALETA.pared).map(([k,[t,c]])=>[k,{t,pared:[c],detalle:c,zocalo:c,culata:c,...PALETA.fijo}]));
 // la familia de cada tipo de cuarto (los del plano y los de las casas)
 export const FAMILIA_CUARTO={dormitorio:'dormitorio',habitacion:'dormitorio',habitacion_h:'dormitorio',celda:'deposito',
  sala:'sala',sala_cocina:'sala',comedor:'sala',estudio:'sala',sala_prof:'sala',

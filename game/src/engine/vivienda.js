@@ -133,6 +133,9 @@ export function planHouse(input){
  // ellos, los de siempre)
  const C2=s.colores2d||null;
  const cWall=C2?.fachada||col('pared',s.pared),cIn=col('interior',s.interior),cRoof=C2?.techo||col('techo',s.techoColor),cTrim=C2?.moldura||col('marco',s.marco),cDoor=C2?.puerta||col('puerta',s.puertaColor),cBase=C2?.zocalo||col('zocalo',s.zocalo);
+ // (2026-11-28, Miguel: «eliminá los colores mezclados de casas»: lo que es muro —las barandas macizas de las terrazas, las bandas de entrepiso,
+ // el remate del techo y las esquinas— va del color de la pared; el color de marco queda para los marcos de puertas y ventanas)
+ const cBorde=C2?cWall:cTrim;
  const wallCat=s.revestimiento==='tablas'?'tablas':'liso',WOOD='#b08a5e',CEIL='#f4f1ea',DECK='#a88462';
  // Los colores de adentro por cuarto (2026-10-12): la sala y el pasillo, el de la casa (s.interior); la pared de la
  // cocina, cálida; el baño, de baldosa blanca o celeste; cada dormitorio, un pastel distinto. Fijos por casa (salen de
@@ -319,7 +322,7 @@ export function planHouse(input){
   // (las puertas a la terraza y al porche: en el muro del lado del cuarto —el del pasillo—)
   for(const td of L.doors.filter(d=>d.afuera)){const zc=D-td.at,n=adentro(td.from+td.len/2,zc-.01)?-1:1,c=zc+n*T/2;huecos.push({...door('x',c,-n,td.from+td.len/2,yF,s.estilo==='moderna'?'Leaf_minimal':'Door_6',DOOR_W),axis:'x',at:c});}
   // (la terraza: su piso, y baranda en los bordes que dan afuera —ni a un cuarto ni a otra terraza—)
-  for(const B of bordesDe(terrs,enTerraza,(x,z)=>!adentro(x,z))){const t=.08,rail=(x0,z0,x1,z1)=>box('marco',x0,yF,z0,x1,yF+TERRAZA_CASA.baranda,z1,cTrim);
+  for(const B of bordesDe(terrs,enTerraza,(x,z)=>!adentro(x,z))){const t=.08,rail=(x0,z0,x1,z1)=>box('marco',x0,yF,z0,x1,yF+TERRAZA_CASA.baranda,z1,cBorde);
    if(B.axis==='x')rail(B.a,B.n<0?B.e-t:B.e,B.b,B.n<0?B.e:B.e+t);else rail(B.n>0?B.e:B.e-t,B.a,B.n>0?B.e+t:B.e,B.b);}
   for(const t of terrs){floor(t.x0,t.z0,t.x1,t.z1,yF);if(HUECA&&yF>1)box('madera',t.x0,yF-.2,t.z0,t.x1,yF,t.z1,WOOD,false);/* (en el cascarón no hay losa entre pisos, pero la terraza es de afuera: conserva su piso —se pisa y se pinta—) */if(yF>1)planos.push({x0:t.x0+.08,z0:t.z0+.08,x1:t.x1-.08,z1:t.z1-.08,y:yF,parte:'terraza'});}
   // (LOS MUROS DESDE EL GRAFO —2026-11-22, Miguel: «sí, hazlo»—: el 3D de la casa ya no arma sus muros por su cuenta. Cada
@@ -472,9 +475,9 @@ export function planHouse(input){
   inner('z',sx1+TI/2,T,Du-T,H1,H2-.02,[{c:T+STAIR.landing/2,w:INNER_DOOR_W,y0:0,y1:H1+INNER_H+.02}],cIn,cBed1);innerLeaf('z',sx1+TI/2,T+STAIR.landing/2,INNER_DOOR_W,H1,-1,'tablero');
   if(split){inner('z',xm,T,Du-T,H1,H2-.02,[{c:Du-T-.7,w:INNER_DOOR_W,y0:0,y1:H1+INNER_H+.02}],cBed1,cBed2);innerLeaf('z',xm,Du-T-.7,INNER_DOOR_W,H1,-1,'tablero');}
   // Franja entre pisos (afuera) y la terraza del retirado, con baranda.
-  box('marco',-.04,H1-.08,-.04,W+.04,H1+.06,-.02,cTrim,false);box('marco',-.04,H1-.08,D+.02,W+.04,H1+.06,D+.04,cTrim,false);
+  box('marco',-.04,H1-.08,-.04,W+.04,H1+.06,-.02,cBorde,false);box('marco',-.04,H1-.08,D+.02,W+.04,H1+.06,D+.04,cBorde,false);
   if(setback){box('techo',0,H1-.2,Du-T,W,H1,D,'#b9b2a6',false);floor(0,Du-T,W,D,H1);planos.push({x0:.08,z0:Du,x1:W-.08,z1:D-.08,y:H1,parte:'terraza'});
-   const rail=(x0,z0,x1,z1)=>{box('marco',x0,H1,z0,x1,H1+1,z1,cTrim);};rail(0,D-.08,W,D);rail(0,Du,.08,D);rail(W-.08,Du,W,D);}
+   const rail=(x0,z0,x1,z1)=>{box('marco',x0,H1,z0,x1,H1+1,z1,cBorde);};rail(0,D-.08,W,D);rail(0,Du,.08,D);rail(W-.08,Du,W,D);}
   rooms.push({x0:T,x1:W-T,z0:T,z1:Du-T,y0:H1,y1:H2});}
  if(HG&&two){hogarWalls(1);rooms.push({x0:T,x1:W-T,z0:T,z1:D-T,y0:H1,y1:H2});}
 
@@ -523,7 +526,7 @@ export function planHouse(input){
    else{box('marco',Math.min(at+dir*.1,wf),yy-.22,u0,Math.max(at+dir*.1,wf),yy-.1,u1,GUT,false);box('marco',Math.min(wf,wf+dir*.1),yBot,u0,Math.max(wf,wf+dir*.1),yy-.12,u1,GUT,false);}}};
  const roof=(x0,z0,x1,z1,y,kind,ridge,chimney=false,frontBot=0,noGutter=null)=>{const e=EAVE,w=x1-x0,d=z1-z0;
   if(kind==='plano'){for(const [a,b,c,dd] of [[x0,z0,x1,z0+T],[x0,z1-T,x1,z1],[x0,z0,x0+T,z1],[x1-T,z0,x1,z1]])box(wallCat,a,y,b,c,y+.45,dd,cWall);
-   box('techo',x0+T,y-.01,z0+T,x1-T,y+.08,z1-T,cRoof,false);planos.push({x0,z0,x1,z1,y:y+.53,parte:'techo'});/* (lo que se ve y se pinta es la tapa: va de borde a borde, sobre el pretil) */box('marco',x0-.04,y+.45,z0-.04,x1+.04,y+.53,z1+.04,cTrim,false);return y+.53;}
+   box('techo',x0+T,y-.01,z0+T,x1-T,y+.08,z1-T,cRoof,false);planos.push({x0,z0,x1,z1,y:y+.53,parte:'techo'});/* (lo que se ve y se pinta es la tapa: va de borde a borde, sobre el pretil) */box('marco',x0-.04,y+.45,z0-.04,x1+.04,y+.53,z1+.04,cBorde,false);return y+.53;}
   const th=.14,P=(x,yy,z)=>[x,yy,z];
   if(kind==='dos_aguas'){const alongX=ridge==='x',half=(alongX?d:w)/2,hR=half*pitch,low=y-e*pitch,hi=y+hR,eps=.01;
    if(alongX){const zm=(z0+z1)/2;
@@ -557,7 +560,7 @@ export function planHouse(input){
   return hi;};
  const kind=s.techo,mainTop=roof(0,0,W,Du,top,kind,'x',s.chimenea&&kind!=='plano',setback?H1:s.porche?(two?H1+.05:H1-.08):0);
  // Las vigas bajo el alero, a la vista: una franja de marco al pie de las paredes del techo.
- if(kind!=='plano'){box('marco',-.04,top-.3,-.04,W+.04,top-.18,0,cTrim,false);box('marco',-.04,top-.3,Du,W+.04,top-.18,Du+.04,cTrim,false);}
+ if(kind!=='plano'){box('marco',-.04,top-.3,-.04,W+.04,top-.18,0,cBorde,false);box('marco',-.04,top-.3,Du,W+.04,top-.18,Du+.04,cBorde,false);}
 
  // ---- Garaje ----
  if(gar){const {x0,x1,z0,z1}=gar,out=s.garaje==='izq'?-1:1,xo=out<0?x0+T/2:x1-T/2;
@@ -583,7 +586,7 @@ export function planHouse(input){
  else{box('zocalo',doorX-doorW/2-.4,-.4,D,doorX+doorW/2+.4,FLOOR0,D+.8,cBase,false);floor(doorX-doorW/2-.4,D,doorX+doorW/2+.4,D+.8,FLOOR0);
   {const zl=D-(HG?.voladizo||0),lx=doorX+doorW/2+.4,y=FLOOR0+2.25;box('marco',lx-.03,y-.04,zl,lx+.03,y+.02,zl+.2,LAMP_DARK,false);lantern(lx,y,zl+.2);lights.push({x:lx,y:y-.2,z:zl+.3,porch:true});}}
  // Esquineros.
- for(const [x,z] of [[0,0],[W,0],[0,D],[W,D]])box('marco',x-.1,z===D&&VO?H1-.25:0,z-.1,x+.1,z===D&&setback?H1:top,z+.1,cTrim,false);/* (con voladizo, la esquina de adelante arranca en su canto: abajo no hay columna) */
+ for(const [x,z] of [[0,0],[W,0],[0,D],[W,D]])box('marco',x-.1,z===D&&VO?H1-.25:0,z-.1,x+.1,z===D&&setback?H1:top,z+.1,cBorde,false);/* (con voladizo, la esquina de adelante arranca en su canto: abajo no hay columna) */
 
  if(HG)hogarFurniture();else{
  // ---- Muebles ----
