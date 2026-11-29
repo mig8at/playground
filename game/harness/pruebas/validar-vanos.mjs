@@ -7,15 +7,19 @@
 // Y los ejes (2026-10-30): al menos EJES_MIN de las ventanas de arriba, sobre el eje de un vano de abajo de su pared.
 // Uso: node harness/pruebas/validar-vanos.mjs [ciudades=3] [semilla0=1]
 import {generateBlueprint} from '../../src/engine/blueprint.js';
-import {planHouse,VANO,VENTANA} from '../../src/engine/vivienda.js';
+import {planHouse,VANO,VENTANA,PRETIL,pretilDe} from '../../src/engine/vivienda.js';
+import {entregaCasa} from '../../src/engine/entrega.js';
+// (2026-11-29, la silueta: el pretil de cada casa sale sólo de su plano —igual con y sin colores: lo dibujado y lo que se pinta coinciden—,
+// y ningún alto se lleva más de PRETIL_MAX de las casas)
+export const PRETIL_MAX=.6;
 // (2026-11-29: junto a una puerta, el muro pide VANO.puerta —40 cm— salvo que la ventana tuviera que ceder de más: al menos
 // JUNTO_MIN de los pares puerta-ventana lo tienen)
 export const JUNTO_MIN=.75;
 const A=process.argv.slice(2).filter(a=>!a.startsWith('--')),N=+(A[0]||3),S0=+(A[1]||1),HUECO_MIN=.2,ESQUINA_MIN=.25,EJE=.1,EJES_MIN=.85;
 const fallas=new Map();const falla=(k,ej)=>{const f=fallas.get(k)||fallas.set(k,{n:0,ej:[]}).get(k);f.n++;if(f.ej.length<4)f.ej.push(ej);};
-const medidas=new Set();let junto=0,juntoAncho=0,ejesArriba=0,ejesAlineados=0,ejesPosibles=0,sinVentana=0,casas=0,paredes=0,vanos=0,pares=0,huecoMin=Infinity;const t0=performance.now();
+const medidas=new Set(),pretiles=[];let junto=0,juntoAncho=0,ejesArriba=0,ejesAlineados=0,ejesPosibles=0,sinVentana=0,casas=0,paredes=0,vanos=0,pares=0,huecoMin=Infinity;const t0=performance.now();
 for(let sd=S0;sd<S0+N;sd++){const bp=generateBlueprint({seed:sd,team:3});
- for(const [i,h] of (bp.isla.casas||[]).filter(h=>h.spec).entries()){const P=planHouse({...h.spec,...(h.colores?{colores2d:h.colores}:{})});casas++;
+ for(const [i,h] of (bp.isla.casas||[]).filter(h=>h.spec).entries()){const P=planHouse({...h.spec,...(h.colores?{colores2d:h.colores}:{})});casas++;{const k=pretilDe({...h.spec,colores2d:h.colores});pretiles[k]=(pretiles[k]||0)+1;if(k!==pretilDe(entregaCasa(h.spec)))falla('el pretil dibujado no es el que se pinta',{semilla:sd,casa:i});}
   for(const l of h.spec.hogar?.levels||[])for(const q of l.rooms)if(l.windows.some(w=>w.a===q.id)&&!P.openings.some(o=>o.kind==='window'&&o.cuarto===q.id&&o.nivel===l.level)){sinVentana++;falla('cuarto sin su ventana',{semilla:sd,casa:i,cuarto:q.type,nivel:l.level});}
   // (por muro —su línea— para los huecos y las esquinas; por lado de la fachada para los ejes —2026-11-22: con el voladizo, el
   // frente de abajo queda detrás del de arriba, y la puerta de un porche va en un muro de adentro—)
@@ -32,6 +36,7 @@ for(let sd=S0;sd<S0+N;sd++){const bp=generateBlueprint({seed:sd,team:3});
    for(const o of l){if(o.kind!=='window')continue;ejesArriba++;if(!abajo.length)continue;ejesPosibles++;
     if(abajo.some(b=>Math.abs(b.c-o.c)<EJE))ejesAlineados++;}}}}
 console.log(`vanos · ${casas} casas · ${paredes} paredes · ${vanos} vanos · ${pares} pares vecinos: el hueco más chico ${huecoMin.toFixed(2)} m (mínimo ${HUECO_MIN}) · ${((performance.now()-t0)/1000).toFixed(0)} s`);
+console.log(`  pretiles: ${PRETIL.altos.map((h,k)=>h+' m × '+(pretiles[k]||0)).join(' · ')}`);if(Math.max(...PRETIL.altos.map((_,k)=>pretiles[k]||0))>PRETIL_MAX*casas)falla('casi todas las casas con el mismo pretil',{pretiles});
 console.log(`  anchos de ventana: ${[...medidas].sort().join(' · ')} m`);console.log(`  junto a una puerta: ${juntoAncho} de ${junto} pares con ${VANO.puerta} m de muro o más`);if(juntoAncho<JUNTO_MIN*junto)falla('poco muro entre la puerta y la ventana de al lado',{anchos:juntoAncho,de:junto,minimo:JUNTO_MIN});
 if(ejesAlineados<EJES_MIN*ejesPosibles)falla('ventanas de arriba fuera de los ejes de abajo',{alineadas:ejesAlineados,de:ejesPosibles,minimo:EJES_MIN});
 let tot=0;for(const [k,f] of fallas){tot+=f.n;console.log(`  ${f.n}\t${k}`);for(const e of f.ej)console.log('     '+JSON.stringify(e));}

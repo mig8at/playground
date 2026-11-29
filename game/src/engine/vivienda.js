@@ -21,6 +21,9 @@ import {CHOQUE_MUEBLE} from './medidas.js';
 export const MOD=3,FH=2.8,T=.2,TI=.12,FLOOR0=.15;
 // Los vanos de afuera (2026-10-18; validar-vanos): lo mínimo de pared entre dos vanos y entre un vano y la esquina.
 export const VANO={hueco:.25,esquina:.3,puerta:.4,cede:.8};// (puerta —2026-11-29—: junto a una puerta, 40 cm de muro, como entre puerta y vidriera en los edificios: el dibujo pasa de un paño al otro; si para eso la ventana quedara por debajo de `cede` de su ancho, se fuera de su eje o no cupiera, se queda con `hueco`)
+export const PRETIL={altos:[.45,.75,1.05]};
+// (cuál le toca a una casa: sólo de su plano —lo dibujado y lo que se pinta lo calculan aparte, con y sin colores: tiene que dar igual; puro, sin azar: la misma casa, el mismo pretil—)
+export const pretilDe=s=>{const H=s.hogar,k=`${H?.W}|${H?.D}|${H?.area}|${H?.variant}|${(H?.levels||[]).map(l=>l.rooms.length+':'+l.windows.map(w=>w.from.toFixed(1)).join(',')).join('/')}`;let h=7;for(let i=0;i<k.length;i++)h=(h*31+k.charCodeAt(i))>>>0;return h%PRETIL.altos.length;};
 export const VENTANA={modulo:.65,chica:.5,holgura:.03};// (holgura: a 3 cm de un módulo, sube a él)
 export const EJE={corre:1.7,angosta:.75,angostaModerna:.5};// (la moderna, de ventanales anchos: para caer en el eje puede angostarse hasta la mitad —2026-11-22—)// (las ventanas de arriba, sobre los ejes de abajo: hogarWalls)
 // La escalera (medidas reales, 2026-10-15; antes 1 m y 14 peldaños de 20 × 25 cm): 1,2 m de ancho, 16 peldaños de
@@ -128,6 +131,7 @@ export function planHouse(input){
  const s=houseSpec(input),col=(cat,v)=>houseColor(cat,v);
  // (spec.hogar: una casa desde la familia —engine/hogar.js—: sus medidas, sus cuartos, sus vanos y sus muebles)
  const HG=s.hogar||null,W=HG?HG.W:s.ancho*MOD,D=HG?HG.D:s.fondo*MOD,two=HG?HG.floors>1:s.pisos>1,setback=!HG&&two&&s.arriba==='retirado',Du=setback?D-MOD:D;
+ const PR=s.techo==='plano'?(s.pretil??PRETIL.altos[pretilDe(s)]):PRETIL.altos[0];
  const H1=FLOOR0+FH,H2=FLOOR0+2*FH,top=two?H2:H1,stRun=stairRun(Du);
  const grafosCasa=HG?grafoDeCasa(HG,'casa'):null;// (los muros de la casa salen de su grafo —grafo-muros.js—)
 // (s.colores2d —los del 2D, color.js: la casa del plan—: la fachada, el techo, la moldura, la puerta y cada cuarto; sin
@@ -532,8 +536,8 @@ export function planHouse(input){
    if(axis==='x'){box('marco',u0,yy-.22,Math.min(at+dir*.1,wf),u1,yy-.1,Math.max(at+dir*.1,wf),GUT,false);box('marco',u0,yBot,Math.min(wf,wf+dir*.1),u1,yy-.12,Math.max(wf,wf+dir*.1),GUT,false);}
    else{box('marco',Math.min(at+dir*.1,wf),yy-.22,u0,Math.max(at+dir*.1,wf),yy-.1,u1,GUT,false);box('marco',Math.min(wf,wf+dir*.1),yBot,u0,Math.max(wf,wf+dir*.1),yy-.12,u1,GUT,false);}}};
  const roof=(x0,z0,x1,z1,y,kind,ridge,chimney=false,frontBot=0,noGutter=null)=>{const e=EAVE,w=x1-x0,d=z1-z0;
-  if(kind==='plano'){for(const [a,b,c,dd] of [[x0,z0,x1,z0+T],[x0,z1-T,x1,z1],[x0,z0,x0+T,z1],[x1-T,z0,x1,z1]])box(wallCat,a,y,b,c,y+.45,dd,cWall);
-   box('techo',x0+T,y-.01,z0+T,x1-T,y+.08,z1-T,cRoof,false);planos.push({x0,z0,x1,z1,y:y+.53,parte:'techo'});/* (lo que se ve y se pinta es la tapa: va de borde a borde, sobre el pretil) */box('marco',x0-.04,y+.45,z0-.04,x1+.04,y+.53,z1+.04,cBorde,false);return y+.53;}
+  if(kind==='plano'){for(const [a,b,c,dd] of [[x0,z0,x1,z0+T],[x0,z1-T,x1,z1],[x0,z0,x0+T,z1],[x1-T,z0,x1,z1]])box(wallCat,a,y,b,c,y+PR,dd,cWall);
+   box('techo',x0+T,y-.01,z0+T,x1-T,y+.08,z1-T,cRoof,false);planos.push({x0,z0,x1,z1,y:y+PR+.08,parte:'techo'});/* (lo que se ve y se pinta es la tapa: va de borde a borde, sobre el pretil) */box('marco',x0-.04,y+PR,z0-.04,x1+.04,y+PR+.08,z1+.04,cBorde,false);return y+PR+.08;}
   const th=.14,P=(x,yy,z)=>[x,yy,z];
   if(kind==='dos_aguas'){const alongX=ridge==='x',half=(alongX?d:w)/2,hR=half*pitch,low=y-e*pitch,hi=y+hR,eps=.01;
    if(alongX){const zm=(z0+z1)/2;
@@ -565,6 +569,9 @@ export function planHouse(input){
   for(const [p,q] of [[a,r0],[dd,r0],[b,r1],[c,r1],[r0,r1]])if(Math.hypot(...V3.sub(p,q))>.05)cap(p,q);
   if(chimney){const cx=x0+w*.75,cz=z0+d*.35;box('zocalo',cx-.35,y,cz-.35,cx+.35,hi+.5,cz+.35,cBase);box('marco',cx-.42,hi+.5,cz-.42,cx+.42,hi+.62,cz+.42,'#5e5a55');}
   return hi;};
+ // (LA SILUETA —2026-11-29, PRETIL—: el pretil del techo plano, de tres altos según la casa: la línea de techos de una cuadra deja de ser
+ // una sola raya. Sin cajas nuevas. Y la pared del último piso que sube derecho al pretil se pinta hasta arriba: más lienzo)
+ if(s.techo==='plano'&&HG)for(const e of exteriores)if(e.cara&&e.nivel===(two?1:0)&&Math.abs(e.y1-top)<.01&&(e.axis==='x'?Math.abs(e.at)<.01||Math.abs(e.at-Du)<.01:Math.abs(e.at)<.01||Math.abs(e.at-W)<.01))e.y1=top+PR;
  const kind=s.techo,mainTop=roof(0,0,W,Du,top,kind,'x',s.chimenea&&kind!=='plano',setback?H1:s.porche?(two?H1+.05:H1-.08):0);
  // Las vigas bajo el alero, a la vista: una franja de marco al pie de las paredes del techo.
  if(kind!=='plano'){box('marco',-.04,top-.3,-.04,W+.04,top-.18,0,cBorde,false);box('marco',-.04,top-.3,Du,W+.04,top-.18,Du+.04,cBorde,false);}
