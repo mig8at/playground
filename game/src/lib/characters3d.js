@@ -14,7 +14,7 @@ import {ANIM,CUERPO as MEDIDA_CUERPO} from '../engine/medidas.js';
 import {COLORS} from '../engine/vestuario.js';
 import * as THREE from 'three';
 import {clone as cloneSkinned} from 'three/addons/utils/SkeletonUtils.js';
-import {nivelDetalle} from './niebla-detalle.js';
+import {nivelDetalle,nivelDeGente} from './niebla-detalle.js';
 import {PEINADOS,NIV,Z,materialRopa,armarCuerpo,cargarTodo,aplicarContextura,contexturaAlAzar} from './personajes3d.js';
 import {zonasDeRopa,PALETTE} from './ropa.js';
 
@@ -79,9 +79,9 @@ export function plantillaJugador(cuerpo,outfit){const {quien,pelos}=peinadoDe(cu
 // Los niveles de detalle por distancia a la cámara (la demo copia acá la cámara en cada cuadro); se cambia la geometría de la
 // misma malla (comparte esqueleto y animación).
 export const ANIM_EVERY=[1,1,2,4,4];// (cada cuántos cuadros se anima, por nivel; el último, fuera de cámara)
-export const LOD_CAM={x:0,y:0,z:0};
+export const LOD_CAM={x:0,y:0,z:0,alto:0,fov:72};// (alto: los píxeles de alto de la vista; fov: el de la cámara —para el tamaño en pantalla—)
 export function updateLod(c,cam){if(!c.lods?.length||!c.mesh)return;const p=c.holder.position,d=Math.hypot(p.x-cam.x,p.y-cam.y,p.z-cam.z);let k=c.lod;
- k=nivelDetalle(d,k||0,c.lods.length-1);// (2026-11-24: los pasos, sólo dentro de la niebla —niebla-detalle.js—; antes a 25, 50 y 90 m, a la vista)
+ k=nivelDeGente(d,k||0,c.lods.length-1,cam);/* (con GENTE_DETALLE.on, además por su tamaño en pantalla —niebla-detalle.js, 2026-11-29—) */// (2026-11-24: los pasos, sólo dentro de la niebla —niebla-detalle.js—; antes a 25, 50 y 90 m, a la vista)
  if(c.lod!==k){c.lod=k;c.mesh.geometry=c.lods[k];}}
 export function makeCharacter(t,rand){
  const root=cloneSkinned(t.scene);let mesh=null;root.traverse(o=>{if(o.isSkinnedMesh&&!mesh)mesh=o;});
@@ -98,7 +98,7 @@ export function makeCharacter(t,rand){
  let seenAt=0;if(mesh)mesh.onBeforeRender=()=>{seenAt=performance.now();};
  const c={holder,mixer,acts,state:'idle',mesh,full:mesh?.geometry,lods:mesh?NIV[mesh.name]:[],lod:0,parts:null,extractPart:()=>null};
  const inner=mixer.update.bind(mixer);let acc=0,tick=Math.floor(rand()*6);
- mixer.update=dt=>{acc+=dt;const off=performance.now()-seenAt>250,k=ANIM_EVERY[off?4:c.lod||0];if(k>1&&(++tick)%k)return mixer;const d=acc;acc=0;const r=inner(d);updateLod(c,LOD_CAM);return r;};
+ mixer.update=dt=>{if(c.oculto){acc=0;return mixer;}/* (tapado por la oclusión —views/demo/oculto.js verPersona—: no se anima) */acc+=dt;const off=performance.now()-seenAt>250,k=ANIM_EVERY[off?4:c.lod||0];if(k>1&&(++tick)%k)return mixer;const d=acc;acc=0;const r=inner(d);updateLod(c,LOD_CAM);return r;};
  return c;}
 
 // Cambiar de quieto a caminar (o correr) con un fundido corto; al caminar, el paso sigue a la velocidad.
