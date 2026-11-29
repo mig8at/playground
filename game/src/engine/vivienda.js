@@ -418,7 +418,10 @@ export function planHouse(input){
  box('madera',T,FLOOR0-.02,T,W-T,FLOOR0+.005,zF0-T,WOOD,false);
  if(VO){box('liso',0,H1-.25,D-T,W,H1,D,cWall,false);box('liso',0,H1-.25,zF0-T,T,H1,D-T,cWall,false);box('liso',W-T,H1-.25,zF0-T,W,H1,D-T,cWall,false);}
  const ceil=(x0,z0,x1,z1,y)=>box('cielo',x0,y-.04,z0,x1,y,z1,CEIL,false);
- if(two&&HUECA){ceil(T,T,W-T,Du-T,H2-.02);if(setback)ceil(T,Du-T,W-T,D-T,H1-.2);}
+ if(two&&HUECA){ceil(T,T,W-T,Du-T,H2-.02);if(setback)ceil(T,Du-T,W-T,D-T,H1-.2);
+  // (2026-11-29, Miguel: «el segundo piso pareciera que no tuviera piso»: en el cascarón no hay losa entre pisos, pero la franja del
+  // voladizo es de afuera —se la ve desde la calle, por debajo—: conserva su losa, como la terraza; sin ella se veía el segundo piso hueco)
+  if(VO)box('madera',T,H1-.2,zF0-T,W-T,H1,D-T,cWall,false);}
  else if(two){// la losa del primer piso, con el hueco de la escalera
   const slab=(x0,z0,x1,z1)=>{box('madera',x0,H1-.2,z0,x1,H1,z1,WOOD,false);ceil(x0,z0,x1,z1,H1-.2);floor(x0,z0,x1,z1,H1);};
   slab(sx1,T,W-T,Du-T);slab(sx0,T,sx1,stTop);slab(sx0,holeZ1,sx1,Du-T);
