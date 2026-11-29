@@ -21,6 +21,7 @@ import {CHOQUE_MUEBLE} from './medidas.js';
 export const MOD=3,FH=2.8,T=.2,TI=.12,FLOOR0=.15;
 // Los vanos de afuera (2026-10-18; validar-vanos): lo mínimo de pared entre dos vanos y entre un vano y la esquina.
 export const VANO={hueco:.25,esquina:.3,puerta:.4,cede:.8};// (puerta —2026-11-29—: junto a una puerta, 40 cm de muro, como entre puerta y vidriera en los edificios: el dibujo pasa de un paño al otro; si para eso la ventana quedara por debajo de `cede` de su ancho, se fuera de su eje o no cupiera, se queda con `hueco`)
+export const VENTANA={modulo:.65,chica:.5,holgura:.03};// (holgura: a 3 cm de un módulo, sube a él)
 export const EJE={corre:1.7,angosta:.75,angostaModerna:.5};// (la moderna, de ventanales anchos: para caer en el eje puede angostarse hasta la mitad —2026-11-22—)// (las ventanas de arriba, sobre los ejes de abajo: hogarWalls)
 // La escalera (medidas reales, 2026-10-15; antes 1 m y 14 peldaños de 20 × 25 cm): 1,2 m de ancho, 16 peldaños de
 // 17,5 cm de alto y 28 de huella (4,48 m); el descanso de arriba, 1,2 m. En una casa corta el tramo se acorta lo justo
@@ -239,7 +240,7 @@ export function planHouse(input){
  // (LA MODERNA —2026-11-22, Miguel: «arquitectura moderna»—: ventanales de piso casi a techo, con todas las cabezas a
  // MODERNA_DINTEL, la línea horizontal de la fachada; la cocina, sobre el mesón; el baño, igual)
  if(s.estilo==='moderna')Object.assign(ROOM_WIN,{cocina:{v:'cocina',h:1.25,sill:MODERNA_DINTEL-1.25,maxW:2.6},dormitorio:{v:'dos_hojas',h:2.05,sill:MODERNA_DINTEL-2.05,maxW:2.6},
-  sala:{v:'tres_panos',h:2.35,sill:MODERNA_DINTEL-2.35,maxW:3.2},oficina:{v:'simple',h:2.05,sill:MODERNA_DINTEL-2.05,maxW:2.2},otro:{v:'dos_hojas',h:2.05,sill:MODERNA_DINTEL-2.05,maxW:2.4}});
+  sala:{v:'tres_panos',h:2.05,sill:MODERNA_DINTEL-2.05,maxW:3.25}/* (2026-11-29: el antepecho de la sala, el de los dormitorios —antes 30 cm más abajo—: una sola línea de abajo por fachada) */,oficina:{v:'simple',h:2.05,sill:MODERNA_DINTEL-2.05,maxW:2.2},otro:{v:'dos_hojas',h:2.05,sill:MODERNA_DINTEL-2.05,maxW:2.4}});
  const roomWin=(axis,at,out,c,yF,K,w,tela=null,sinPostigos=false)=>{const y0=yF+K.sill,h=K.h,ry=axis==='x'?(out>0?0:Math.PI):(out>0?Math.PI/2:-Math.PI/2);
   openings.push({kind:'window',m:null,axis,at,out,c,w,y0,h,room:K.v,tela,ext:conPostigos(K,w,sinPostigos)?w+.06:w/2+.08});
   const nbV=boxes.length;
@@ -297,7 +298,10 @@ export function planHouse(input){
    return {w,ww,sinP,c};};
   // (primero con el muro ancho junto a la puerta —VANO.puerta—; si la ventana pierde mucho ancho o su eje, como antes)
   const enEje=u=>!lv||(ejes.get(ejeK(u.w.axis,u.w.at))||[]).some(e=>Math.abs(e-u.c)<1e-6);
-  const ubicar=(w,q,K)=>{const v=ubicar1(w,q,K,VANO.hueco),n=v&&ubicar1(w,q,K,VANO.puerta);return n&&n.ww>=v.ww*VANO.cede-1e-6&&(enEje(n)||!enEje(v))?n:v;};
+  const ubicar0=(w,q,K)=>{const v=ubicar1(w,q,K,VANO.hueco),n=v&&ubicar1(w,q,K,VANO.puerta);return n&&n.ww>=v.ww*VANO.cede-1e-6&&(enEje(n)||!enEje(v))?n:v;};
+  // (EL ORDEN DE LA FACHADA —2026-11-29, VENTANA.modulo—: el ancho de cada ventana, a un múltiplo del módulo —65 cm: 0,65 · 1,3 · 1,95 · 2,6…—,
+  // hacia abajo: pocas medidas que se repiten en vez de una por cuarto; la de menos de un módulo —el baño— queda en VENTANA.chica)
+  const ubicar=(w,q,K)=>{const u=ubicar0(w,q,K);if(u)u.ww=u.ww>=VENTANA.modulo-VENTANA.holgura?Math.floor((u.ww+VENTANA.holgura)/VENTANA.modulo)*VENTANA.modulo:VENTANA.chica;return u;};
   for(const w0 of L.windows){const q=L.rooms.find(r=>r.id===w0.a),K=ROOM_WIN[q?.type]||ROOM_WIN.otro;if(!q)continue;
    const unica=L.windows.filter(o=>o.a===q.id).length===1,costados=unica&&w0.axis==='u'?[q.u0<.01?{axis:'v',at:0}:null,Math.abs(q.u1-W)<.01?{axis:'v',at:W}:null].filter(Boolean).map(o=>({...o,from:q.v0+.3,len:q.v1-q.v0-.6,a:q.id})):[];
    const u=[w0,...costados].reduce((r,w)=>r||ubicar(w,q,K),null);if(!u)continue;const {w,ww,sinP,c}=u;
