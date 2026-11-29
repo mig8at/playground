@@ -54,7 +54,12 @@ export function pintar(bp){const r=rng((bp.seed*7919+(bp.team||0)*104729)>>>0),R
  // las casas del monte
  const casas=(bp.isla?.casas||[]).filter(h=>h.spec);
  // (las casas, como los lotes: un esquema del monte; su moldura son sus marcos —vivienda.js: los marcos de la casa—)
- casas.forEach((h,i)=>{const vec=casas.slice(0,i).filter(o=>Math.hypot(o.x-h.x,o.z-h.z)<24).map(o=>o.colores);const E=elegirEsquema(PALETA.fachadasDe.monte,vec,R.fachadas,rf);
+ // (EL BARRIO DE CADA CASA —2026-11-29, PALETA.barriosDeCasas—: las manzanas que se tocan —la «x,y» de h.manzana, a un paso— son un barrio;
+ // los barrios, en el orden de su primera manzana, toman su paleta por turno)
+ const barrioDe=new Map();{const ms=[...new Set(casas.map(h=>h.manzana).filter(Boolean))].sort(),xy=m=>m.split(',').map(Number);let n=0;
+  for(const m of ms){if(barrioDe.has(m))continue;const cola=[m];barrioDe.set(m,n);while(cola.length){const [x,y]=xy(cola.pop());for(const o of ms)if(!barrioDe.has(o)){const [a,b]=xy(o);if(Math.abs(a-x)<=1&&Math.abs(b-y)<=1){barrioDe.set(o,n);cola.push(o);}}}n++;}}
+ const paletaDe=h=>{const B=PALETA.barriosDeCasas,k=barrioDe.get(h.manzana);return k==null||!B?.length?PALETA.fachadasDe.monte:B[k%B.length];};
+ casas.forEach((h,i)=>{const vec=casas.slice(0,i).filter(o=>Math.hypot(o.x-h.x,o.z-h.z)<24).map(o=>o.colores);const E=elegirEsquema(paletaDe(h),vec,R.fachadas,rf);h.barrio=barrioDe.get(h.manzana)??0;
   h.colores={...E,moldura:E.marco,cuartos:{}};
   for(const lv of h.spec.hogar?.levels||[]){const cs=lv.rooms.map(q=>({id:q.id,tipo:q.type,rect:{x0:q.u0,x1:q.u1,z0:q.v0,z1:q.v1}}));
    for(const [id,c] of Object.entries(pintarPiso(cs,[],r)))h.colores.cuartos[lv.level+':'+id]=c;}});

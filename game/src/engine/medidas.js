@@ -577,6 +577,9 @@ export const PALETA={
   elegante:['crema','salvia','cal','perla','cielo','ocre'],
   moderno:['blanco','perla','arena','salvia','terracota','cielo'],
   monte:['cal','durazno','menta','cielo','amarillo','arena']},
+ // barriosDeCasas (2026-11-29): cada barrio de casas del monte —un grupo de manzanas que se tocan— lleva su paleta, por turno: los
+ // barrios se distinguen de lejos, como en los programas de fachadas de Bogotá (una paleta por barrio). Una fila más, un barrio más.
+ barriosDeCasas:[['cal','durazno','menta','cielo','amarillo','arena'],['blanco','terracota','salvia','rosa','perla','ocre']],
  // (la diferencia mínima —ΔE de CIE76—: dos cuartos que se tocan, dos fachadas de lotes vecinos —color.js distanciaFachadas:
  // la pared y la mitad de la puerta—, dos colores de una misma familia de cuartos)
  reglas:{vecinos:12,fachadas:18,familia:15}};
