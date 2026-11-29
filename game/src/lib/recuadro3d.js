@@ -35,11 +35,14 @@ export function elegirPared(M,x,z,pies,fx,fz,abierta=null){const C=RECUADRO.celd
 // en 3D), por su cara de adentro del lienzo, a RECUADRO.rayo m o menos; puede(w, t) descarta la que no se ve —la tapa otro
 // edificio, o es de otro cuarto—. Devuelve {w, t, u (desde el borde izquierdo de la pared, mirándola), y (desde su pie)} o null.
 RECUADRO.rayo=80;
-export function porRayo(paredes,o,d,puede=null){let mejor=null;
+// tapa (2026-11-28, pintando sobre el 3D: «el pincel pinta a través de las ventanas»): con tapa, la pared que el rayo corta PRIMERO manda
+// aunque ahí no se pinte —un vidrio, una puerta, el zócalo—: si queda delante de la elegida, no hay pared bajo el ratón (null). Sin tapa,
+// como antes: el rayo sigue hasta la primera donde se puede pintar (caminando, apuntar por una ventana a la pared de adentro sirve).
+export function porRayo(paredes,o,d,puede=null,tapa=false){let mejor=null,cerca=1e9;
  for(const w of paredes){const F=marcoDe(w),[nx,ny,nz]=F.N,den=d.x*nx+d.y*ny+d.z*nz;if(den>-1e-4)continue;const sl=w.sale||0,t=((F.O[0]+nx*sl-o.x)*nx+(F.O[1]+ny*sl-o.y)*ny+(F.O[2]+nz*sl-o.z)*nz)/den;
-  if(t<.05||t>RECUADRO.rayo||mejor&&t>=mejor.t)continue;const hx=o.x+d.x*t,hy=o.y+d.y*t,hz=o.z+d.z*t,qx=hx-F.O[0],qy=hy-F.O[1],qz=hz-F.O[2],u=qx*F.T[0]+qy*F.T[1]+qz*F.T[2],y=qx*F.U[0]+qy*F.U[1]+qz*F.U[2];
-  if(u<0||u>w.ancho||y<0||y>w.alto)continue;const V=lienzoVisible(w);if(y<V.y0||y>V.y1)continue;{const P=pixelEn(w,u,y);if(!P||!pintable(w,P.c,P.f))continue;}/* (sobre una ventana o una puerta no se señala: es hueco —2026-11-24—) */if(puede&&!puede(w,t))continue;mejor={w,t,u,y,p:{x:hx,y:hy,z:hz}};}
- return mejor;}
+  if(t<.05||t>RECUADRO.rayo||mejor&&t>=mejor.t&&!(tapa&&t<cerca))continue;const hx=o.x+d.x*t,hy=o.y+d.y*t,hz=o.z+d.z*t,qx=hx-F.O[0],qy=hy-F.O[1],qz=hz-F.O[2],u=qx*F.T[0]+qy*F.T[1]+qz*F.T[2],y=qx*F.U[0]+qy*F.U[1]+qz*F.U[2];
+  if(u<0||u>w.ancho||y<0||y>w.alto)continue;if(tapa&&t<cerca&&(!puede||puede(w,t)))cerca=t;const V=lienzoVisible(w);if(y<V.y0||y>V.y1)continue;{const P=pixelEn(w,u,y);if(!P||!pintable(w,P.c,P.f))continue;}/* (sobre una ventana o una puerta no se señala: es hueco —2026-11-24—) */if(puede&&!puede(w,t))continue;if(mejor&&t>=mejor.t)continue;mejor={w,t,u,y,p:{x:hx,y:hy,z:hz}};}
+ return tapa&&mejor&&cerca<mejor.t-.02?null:mejor;}
 
 // El lienzo de una pared en metros de ella: lo que se pinta, sin el zócalo de la planta baja (se pinta de ahí para arriba).
 export function lienzoVisible(w){const L=lienzoDe(w),z=(w.huecos||[]).filter(h=>h.clase==='zocalo').reduce((a,h)=>Math.max(a,h.y1),0);

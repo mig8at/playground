@@ -62,7 +62,7 @@ function abrir(q,ws){const E=X.editor.value;if(!E||en)return false;
 // (lo que hay bajo el puntero: la pared, su lámina y el píxel —f de arriba abajo—, si se puede pintar)
 const _ray=new THREE.Raycaster(),_ndc=new THREE.Vector2();
 function bajo(e){if(!en)return null;const r=X.renderer.domElement.getBoundingClientRect();_ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);_ray.setFromCamera(_ndc,X.camera);
- const h=porRayo(en.ws,_ray.ray.origin,_ray.ray.direction,recorte);if(!h)return null;const P=pixelEn(h.w,h.u,h.y),l=en.porNumero.get(h.w.numero);if(!P||!l||!en.Z.mascara[idx(l,P.c,P.f)])return null;return {l,c:P.c,f:P.f,p:h.p};}
+ const h=porRayo(en.ws,_ray.ray.origin,_ray.ray.direction,recorte,true);/* (true: lo que está delante tapa —no se pinta a través de una ventana—) */if(!h)return null;const P=pixelEn(h.w,h.u,h.y),l=en.porNumero.get(h.w.numero);if(!P||!l||!en.Z.mascara[idx(l,P.c,P.f)])return null;return {l,c:P.c,f:P.f,p:h.p};}
 // (con un corte —la casa de muñecas—, lo que el corte quita no se pinta)
 function recorte(w,t){const ps=X.renderer.clippingPlanes;if(!ps?.length)return true;const o=_ray.ray.origin,d=_ray.ray.direction,p=_v.set(o.x+d.x*t,o.y+d.y*t,o.z+d.z*t);return ps.every(pl=>pl.distanceToPoint(p)>=-.01);}
 const _v=new THREE.Vector3();

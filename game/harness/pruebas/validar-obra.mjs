@@ -39,10 +39,19 @@ try{const p=await nav.abrir('http://localhost:5181/ciudad?lugar=bogota&jugadores
  r.edificio=JSON.parse(await p.evaluar(`(async()=>{${util}const o={};const L=d.plan.lots[53],pp=L.parts[0],cx=pp.x+pp.w/2,cz=pp.y+pp.h/2,dx=147.5-cx,dz=90-cz,n=Math.hypot(dx,dz);d.player.x=147.5+dx/n*8;d.player.z=90+dz/n*8;d.player.feet=0;${W(500)}d.euler.set(.15,Math.atan2(-(cx-d.player.x),-(cz-d.player.z)),0,'YXZ');d.camera.quaternion.setFromEuler(d.euler);
   ${abrir}o.mira=m?.tipo;o.pedidas=ra?.paredes;o.obra=d.obra?.paredes;if(!d.obra)return JSON.stringify(o);d.OBRA.grosor.value=10;d.OBRA.pincel.value=10;const n0=d.obra.n,cam=d.camera.getWorldDirection(d.camera.position.clone());
   for(const {l} of d.OBRA.en.laminas.map(l=>({l,k:-(l.F.N[0]*cam.x+l.F.N[2]*cam.z)*l.w.ancho*l.w.alto})).sort((a,b)=>b.k-a.k).slice(0,3)){const [x,y]=pant(l);let pt=null;for(const dy of [0,-25,25,-50,50])for(const dx of [0,-40,40,-80,80]){if(pt)break;if(d.OBRA.bajo({clientX:R.left+x+dx,clientY:R.top+y+dy}))pt=[x+dx,y+dy];}if(pt)await trazo(pt[0],pt[1],40);}o.pinta=d.obra.n-n0;
+  // (LO DE ADELANTE TAPA —2026-11-28—: apuntando al centro de cada ventana, puerta o vidriera de las fachadas que miran a la cámara, no hay
+  // píxel bajo el puntero: antes el rayo seguía y pintaba la pared de atrás)
+  o.huecos=0;o.atraviesa=0;d.camera.updateMatrixWorld();for(const l of d.OBRA.en.laminas){if(l.F.N[0]*cam.x+l.F.N[1]*cam.y+l.F.N[2]*cam.z>-.3)continue;for(const h of (l.w.huecos||[]).filter(h=>h.clase!=='zocalo'&&h.u1-h.u0>.6&&h.y1-h.y0>.6)){const u=(h.u0+h.u1)/2,y=(h.y0+h.y1)/2,v=d.camera.position.clone().set(l.F.O[0]+l.F.T[0]*u+l.F.U[0]*y,l.F.O[1]+l.F.T[1]*u+l.F.U[1]*y,l.F.O[2]+l.F.T[2]*u+l.F.U[2]*y).project(d.camera);if(Math.abs(v.x)>.95||Math.abs(v.y)>.95||v.z>1)continue;o.huecos++;if(d.OBRA.bajo({clientX:R.left+(v.x+1)/2*R.width,clientY:R.top+(1-v.y)/2*R.height}))o.atraviesa++;}}
   await d.descartarEditor();d.OBRA.cerrar();${W(1500)}o.fin={obra:d.obra,pintando:d.pintando};await d.soltarMios();return JSON.stringify(o)})()`,{tiempo:120000}));
  r.errores=[...(await p.evaluar('JSON.stringify(window.__e)').then(JSON.parse)),...p.errores];
 }catch(e){fallas.push('la prueba no terminó: '+String(e.message||e).split('\n')[0]);}finally{await nav.cerrar();}
 const C=r.casa||{},B=r.edificio||{};
+// (LO DE ADELANTE TAPA, en seco —2026-11-28—: dos paredes paralelas, la de adelante con una ventana. Por la ventana, sin tapa el rayo llega
+// a la de atrás —así se pintaba a través—; con tapa, nada. Por el muro, la de adelante. En los dos órdenes de la lista)
+{await import('./sin-pantalla.mjs');const {porRayo}=await import('../../src/lib/recuadro3d.js'),W=(z,huecos)=>({numero:'p'+z,n:[0,1],c:{x:0,z},ancho:6,alto:3,y0:0,huecos}),A=W(0,[{u0:2,u1:4,y0:1,y1:2,clase:'ventana'}]),Z=W(-3,[]),d={x:0,y:0,z:-1},hueco={x:0,y:1.5,z:8},muro={x:2.5,y:1.5,z:8};
+ if(porRayo([A,Z],hueco,d)?.w!==Z)fallas.push('sin tapa, el rayo por una ventana no llega a la pared de atrás (la comprobación no mide nada)');
+ for(const ws of [[A,Z],[Z,A]]){if(porRayo(ws,hueco,d,null,true))fallas.push('con tapa, el rayo pinta a través de una ventana');if(porRayo(ws,muro,d,null,true)?.w!==A)fallas.push('con tapa, el rayo al muro no da la pared de adelante');}}
+if(B.obra&&!(B.huecos>0))fallas.push('no se probó ningún hueco del edificio contra el pincel');if(B.atraviesa>0)fallas.push(`el pincel pinta a través de ${B.atraviesa} de ${B.huecos} huecos (ventanas, puertas)`);
 if(C.mira!=='casa')fallas.push(`la casa no se señala (${C.mira})`);if(!C.obra||!C.panel||C.editor2d)fallas.push('«Sí, pintar» no deja la casa en la obra 3D (o abre el plano 2D)');
 else{if(C.obra.paredes!==C.pedidas)fallas.push(`la obra de la casa trae ${C.obra.paredes} paredes de ${C.pedidas}`);if(!C.acostadas?.includes('techo')||!C.acostadas?.includes('terraza'))fallas.push('la obra de la casa no trae su techo y su terraza');
  if(!C.punto||!(C.trazo>0))fallas.push('un trazo sobre la fachada no pinta');if(C.trasDeshacer!==0)fallas.push('deshacer no quita el trazo');if(C.trasRehacer!==C.trazo)fallas.push('rehacer no lo devuelve');
@@ -51,6 +60,6 @@ else{if(C.obra.paredes!==C.pedidas)fallas.push(`la obra de la casa trae ${C.obra
  if(C.fin?.obra||C.fin?.editor||C.fin?.pintando)fallas.push('«Listo» no vuelve a caminar');if(!C.reabre)fallas.push('al reabrir la casa no está lo pintado');}
 if(B.mira!=='edificio')fallas.push(`el edificio no se señala (${B.mira})`);else{if(B.obra!==B.pedidas)fallas.push(`la obra del edificio trae ${B.obra} paredes de ${B.pedidas}`);if(!(B.pinta>0))fallas.push('en el edificio no se pinta');if(B.fin?.obra||B.fin?.pintando)fallas.push('al cerrar la obra del edificio no se vuelve a caminar');}
 for(const e of r.errores||[])fallas.push('error de la página: '+e);
-console.log(`obra · casa: ${C.obra?.paredes??'—'} paredes (${(C.acostadas||[]).join(' y ')}), trazo ${C.trazo} px, balde ${C.balde} de ${C.techo}, rueda a ${C.rueda} · edificio: ${B.obra??'—'} de ${B.pedidas??'—'} paredes, ${B.pinta} px`);
+console.log(`obra · casa: ${C.obra?.paredes??'—'} paredes (${(C.acostadas||[]).join(' y ')}), trazo ${C.trazo} px, balde ${C.balde} de ${C.techo}, rueda a ${C.rueda} · edificio: ${B.obra??'—'} de ${B.pedidas??'—'} paredes, ${B.pinta} px, ${B.huecos??'—'} huecos probados y ${B.atraviesa??'—'} atravesados`);
 console.log(`fallas: ${fallas.length}`);for(const f of fallas)console.log('  '+f);
 process.exitCode=fallas.length?1:0;
