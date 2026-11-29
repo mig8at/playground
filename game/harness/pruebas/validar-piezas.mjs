@@ -52,7 +52,8 @@ const furniture={...(houseKit||{}),...(office0||{}),...(casa2||{}),...(tienda||{
 const W=armar(hueco),P=W.piezas,g=P.sql('agrupar parte'),losasArriba=P.donde({parte:'losa',piso:{'>=':1}}).contar();
 if(!P.todas().contar())falla('la ciudad hueca no tiene piezas en el catálogo');
 if(P.todas().filas.some(f=>f.tipo!=='edificio'||f.id==null||!f.parte||f.piso==null))falla('hay piezas sin tipo, id, parte o piso');
-if(losasArriba)falla('la ciudad hueca tiene losas entre pisos',{losasArriba});
+/* (2026-11-29: el cascarón conserva sus pisos —town3d CASCARON.losas—: cada edificio hueco de más de un piso tiene losa en todos) */if(!losasArriba)falla('la ciudad hueca no tiene losas entre pisos',{losasArriba});
+{let sin=0;for(const L of hueco.lots){if(!L?.levels||!(L.floors>1))continue;const ps=new Set(P.donde({tipo:'edificio',id:L.id,parte:'losa'}).filas?.map(f=>f.piso)||[]);if(ps.size&&ps.size<L.floors)sin++;}if(sin)falla('edificios huecos con pisos sin losa',{sin});}
 const ids=P.sql('valores id').filter(i=>i>=0),sinFachada=ids.filter(i=>!P.donde({id:i,parte:'fachada'}).contar()),sinTecho=ids.filter(i=>!P.donde({id:i,parte:'techo'}).contar());
 if(sinFachada.length)falla('edificios con piezas y sin fachada',{lotes:sinFachada.slice(0,6)});if(sinTecho.length)falla('edificios con piezas y sin techo —el techo es de la pieza—',{lotes:sinTecho.slice(0,6)});
 const WC=armar(bp),losasCompleta=WC.piezas.donde({parte:'losa',piso:{'>=':1}}).contar();if(!losasCompleta)falla('la ciudad completa no tiene losas entre pisos: la prueba no distingue el cascarón');
@@ -94,6 +95,6 @@ for(const [i,c] of casas.entries()){const E=planHouse(entregaCasa(c.spec)),H=pla
  if(H.exteriores.length!==E.exteriores.length)falla('una casa hueca no tiene las mismas paredes de afuera',{casa:i,hueca:H.exteriores.length,entera:E.exteriores.length});
  if(H.boxes.length>=E.boxes.length&&(E.ramps.length||E.openings.some(o=>o.inner)))falla('una casa hueca no tiene menos piezas que la entera',{casa:i});}
 if(!conDos)falla('ninguna casa de la muestra es de dos pisos: la prueba no mide la losa ni la escalera');
-console.log(`piezas · ciudad ${semilla} · ${med.edificios} edificios huecos (${med.niveles} niveles, ${med.muebles} carros de concesionario) · catálogo: ${P.todas().contar()} piezas — ${Object.entries(g).map(([k,v])=>`${k} ${v.filas}`).join(', ')} · losas entre pisos: 0 (completa: ${losasCompleta}) · casas ${med.casas} piezas (${med.jardin} de jardín), calle ${med.calle}, naturaleza ${med.naturaleza} · ${med.faroles} faroles y ${med.semaforos} semáforos, uno por fila · ${casas.length} casas huecas, ${conDos} de dos pisos`);
+console.log(`piezas · ciudad ${semilla} · ${med.edificios} edificios huecos (${med.niveles} niveles, ${med.muebles} carros de concesionario) · catálogo: ${P.todas().contar()} piezas — ${Object.entries(g).map(([k,v])=>`${k} ${v.filas}`).join(', ')} · losas entre pisos: ${losasArriba} (completa: ${losasCompleta}) · casas ${med.casas} piezas (${med.jardin} de jardín), calle ${med.calle}, naturaleza ${med.naturaleza} · ${med.faroles} faroles y ${med.semaforos} semáforos, uno por fila · ${casas.length} casas huecas, ${conDos} de dos pisos`);
 console.log(`fallas: ${fallas.length}`);for(const f of fallas.slice(0,12))console.log('  '+f);
 process.exit(fallas.length?1:0);

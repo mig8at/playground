@@ -113,6 +113,9 @@ function recortarModulo3d(items,leaves,i0,l0,{Rc,mx,mz,tx,tz,ry,yb,band,muro,tin
  for(let i=l0;i<leaves.length;i++)correr(leaves[i],true);
  const c=Rc.lado*(1-Rc.r/2);items.push({piece:muro,x:mx+tx*c,y:yb,z:mz+tz*c,ry,sx:Rc.r/2,tint});}
 
+// EL CASCARÓN CONSERVA SUS PISOS (2026-11-29): un edificio hueco no tiene cuartos, tabiques, muebles ni escalera, pero sí una losa por piso —dos
+// piezas, 20 triángulos por piso—. losas:false vuelve al cascarón sin pisos del 2026-11-28.
+export const CASCARON={losas:true};
 export function stairKind(type,fs){const e=fs?.spec?.estilo,fam=fs?.spec?.familia;
  if(['hospital','colegio','biblioteca','comisaria','puesto','bomberos','objetivo'].includes(type))return 'granito';
  if(e==='industrial')return 'acero';
@@ -226,7 +229,7 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
   // último piso, que es el piso de arriba)
   const huecosDuplex=(B.duplex?.unidades||[]).flatMap(u=>[u.escalera,...(u.vacios||[])].map(r=>({x:r.x,z:r.y,w:r.w,h:r.h})));
   for(const [x,y] of cells){const cx=(x+.5)*S,cz=(y+.5)*S,fs4=S/4;
-   for(let f=0;f<L.floors;f++){if(f&&bp.cascaron&&!B.armado)break;/* (el cascarón —capas3d planoCascaron—: sin las losas entre pisos; queda la de la planta baja) */const hole=ST?.hole(f),C={x:x*S,z:y*S,w:S,h:S};
+   for(let f=0;f<L.floors;f++){if(f&&bp.cascaron&&!B.armado&&!CASCARON.losas)break;/* (el cascarón —capas3d planoCascaron—: sin lo de adentro; las LOSAS se quedan desde el 2026-11-29 —CASCARON.losas—: Miguel entró a un edificio hueco y preguntó «¿por qué no tiene pisos?») */const hole=ST?.hole(f),C={x:x*S,z:y*S,w:S,h:S};
     // La losa de cada piso, menos el hueco de la escalera (en rectángulos: la pieza de piso del paquete se estira).
     for(const q of hole?minus(C,hole):[C])items.push({piece:'Floor_4x4',x:q.x+q.w/2,y:f?f*FLOOR:.02,z:q.z+q.h/2,sx:q.w/4,sz:q.h/4,parte:'losa',piso:f});}/* (su parte y su piso, para el catálogo —downtown3d PIEZAS—) */
    // (el techo, menos el hueco de la escalera si sube a la azotea)

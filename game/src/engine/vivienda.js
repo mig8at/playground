@@ -29,6 +29,7 @@ export const VENTANAS_CUARTO={
  moderna:{cocina:{v:'cocina',h:1.25,maxW:2.6},dormitorio:{v:'dos_hojas',h:2.05,maxW:2.6},sala:{v:'tres_panos',h:2.05,maxW:3.25},oficina:{v:'simple',h:2.05,maxW:2.2},otro:{v:'dos_hojas',h:2.05,maxW:2.4}}};
 // (2026-11-29, a números con nombre) LOSA: el espesor de la losa entre pisos. MARCO: lo que una puerta o una ventana ocupa de pared a cada
 // lado de su vano —de ahí sale cuánto muro queda entre dos vanos (VANO)—; con postigos, la ventana ocupa su ancho entero más `postigo`.
+export const CASA_HUECA={losa:true};// (la casa hueca —el cascarón— conserva la losa del segundo piso; false: sin ella, como el 2026-11-28)
 export const LOSA=.2,MARCO={ventana:.08,puerta:.12,postigo:.06};
 export const PRETIL={altos:[.45,.75,1.05]};
 // (cuál le toca a una casa: sólo de su plano —lo dibujado y lo que se pinta lo calculan aparte, con y sin colores: tiene que dar igual; puro, sin azar: la misma casa, el mismo pretil—)
@@ -426,7 +427,9 @@ export function planHouse(input){
  if(two&&HUECA){ceil(T,T,W-T,Du-T,H2-.02);if(setback)ceil(T,Du-T,W-T,D-T,H1-LOSA);
   // (2026-11-29, Miguel: «el segundo piso pareciera que no tuviera piso»: en el cascarón no hay losa entre pisos, pero la franja del
   // voladizo es de afuera —se la ve desde la calle, por debajo—: conserva su losa, como la terraza; sin ella se veía el segundo piso hueco)
-  if(VO)box('madera',T,H1-LOSA,zF0-T,W-T,H1,D-T,cWall,false);}
+  if(VO)box('madera',T,H1-LOSA,zF0-T,W-T,H1,D-T,cWall,false);
+  // (2026-11-29, Miguel: «¿por qué no tiene pisos?»: la casa hueca conserva también la losa del segundo piso —entera: no hay escalera que le abra hueco—)
+  if(CASA_HUECA.losa){box('madera',T,H1-LOSA,T,W-T,H1,Du-T,WOOD,false);ceil(T,T,W-T,Du-T,H1-LOSA);floor(T,T,W-T,Du-T,H1);}}
  else if(two){// la losa del primer piso, con el hueco de la escalera
   const slab=(x0,z0,x1,z1)=>{box('madera',x0,H1-LOSA,z0,x1,H1,z1,WOOD,false);ceil(x0,z0,x1,z1,H1-LOSA);floor(x0,z0,x1,z1,H1);};
   slab(sx1,T,W-T,Du-T);slab(sx0,T,sx1,stTop);slab(sx0,holeZ1,sx1,Du-T);
