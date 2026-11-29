@@ -43,6 +43,7 @@ const NIVELES=[
   {n:'núcleos',f:'validar-nucleos.mjs',a:[N,S0],fallas:/(\d+) con fallas/,res:/con escalera/},
   {n:'casas modernas',f:'validar-casas-modernas.mjs',a:[N,S0],fallas:F,res:/^casas modernas/},// (2026-11-22: dúplex modernas del monte —hogar.js, vivienda.js—)
   {n:'escaleras de casa',f:'validar-escaleras-casa.mjs',a:[],fallas:/(\d+) con fallas/,res:/casas de dos pisos/},
+  {n:'unidades',f:'validar-unidades.mjs',a:[Math.min(N,3),S0],fallas:F,res:/^unidades ·/},// (2026-11-29: cada apartamento, revisado contra lo que se espera de un apartamento —engine/unidades.js—)
   {n:'vanos de casa',f:'validar-vanos.mjs',a:[Math.min(N,3),S0],fallas:F,res:/^vanos/},
   {n:'fachada y uso',f:'validar-fachada-uso.mjs',a:[N,S0],fallas:F,res:/^fachada y uso/},
   {n:'fachada medida',f:'validar-fachada-medida.mjs',a:[N,S0],fallas:F,res:/^fachada medida/},

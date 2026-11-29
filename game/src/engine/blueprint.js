@@ -206,7 +206,10 @@ export const pasilloDe=Lv=>Lv<=14?PASILLO.ancho:Math.max(PASILLO.ancho,Lv-2*corr
 // escaleras?» → «sí, desde 6 pisos»). Antes iba desde 4: un edificio de 4 o 5 pisos muchas veces no tiene ascensor, y sus
 // 2 m de núcleo vuelven a los departamentos. Desde 6 se queda: en primera persona subir 6 pisos o más por la escalera es
 // largo, y un edificio así lo tiene.
-export const ASCENSOR={desde:6};
+// (on —2026-11-29, Miguel: «si consideras que para el juego vale la pena eliminar los ascensores, que sea sólo escaleras»—: APAGADO. Con
+// ascensor, el penthouse de un edificio alto quedaba abierto al núcleo —el ascensor llegaba directo a la casa, sin puerta que trancar: lo
+// encontró engine/unidades.js—; sin él, a cada apartamento se entra por la escalera y por SU puerta. true los devuelve desde `desde` pisos)
+export const ASCENSOR={desde:6,on:false};
 // (los de los locales con giro: el horno de leña de la pizzería y la plancha de la hamburguesería)
 
 // Los nombres de los letreros (inventados).
@@ -339,7 +342,7 @@ export function generateBlueprint({seed=1,team=3,parks=JUEGO.parques}={}){
   buildLot(L,seed,stat);}
  const count=(fn)=>lots.reduce((a,L)=>a+L.levels.reduce((b,lv)=>b+fn(lv),0),0);
  const stats={blocks:blocks.length,byUse:blocks.reduce((a,b)=>(a[b.use]=(a[b.use]||0)+1,a),{}),lots:lots.length,byType:lots.reduce((a,L)=>(a[L.type]=(a[L.type]||0)+1,a),{}),
-  floors:lots.reduce((a,L)=>a+L.floors,0),lifts:lots.filter(L=>L.floors>=ASCENSOR.desde).length,corners:lots.filter(L=>L.shape==='L').length,units:count(lv=>(lv.units||[]).length),rooms:count(lv=>lv.rooms.length),doors:count(lv=>lv.doors.length),windows:count(lv=>lv.windows.length),
+  floors:lots.reduce((a,L)=>a+L.floors,0),lifts:ASCENSOR.on?lots.filter(L=>L.floors>=ASCENSOR.desde).length:0,corners:lots.filter(L=>L.shape==='L').length,units:count(lv=>(lv.units||[]).length),rooms:count(lv=>lv.rooms.length),doors:count(lv=>lv.doors.length),windows:count(lv=>lv.windows.length),
   items:count(lv=>lv.furniture.length),pcs:count(lv=>lv.furniture.filter(f=>f.pc).length),boxes:count(lv=>lv.furniture.filter(f=>f.kind==='caja').length),withPc:lots.filter(L=>L.pcs>0).length};
  const isla=islaStage(map,lots,seed);
 

@@ -138,7 +138,7 @@ export function layoutFloor(L,F,level,r,opt={}){
  // Núcleo: la escalera (STAIR_W m: dos tramos de ~1,9 m, medidas reales y cómoda para jugar, 2026-10-15; antes 2 m,
  // tramos de 0,88 m) y, desde ASCENSOR.desde pisos, el ascensor de 2 m al lado. Donde no cabe —un lote de 6 m de frente y una sola
  // fila de cuartos— la escalera se angosta a ESCALERA.anchoAngosta (2,5 m: tramos de 1,13 m) y sin ascensor, para que el piso tenga cuartos.
- const {Lu,Lv}=F,T=TYPES[L.type],sw=stairWidth(Lu,Lv),lift=L.floors>=ASCENSOR.desde&&!(Lv<=8&&Lu-sw-2<4),cw=sw+(lift?2:0);
+ const {Lu,Lv}=F,T=TYPES[L.type],sw=stairWidth(Lu,Lv),lift=ASCENSOR.on&&L.floors>=ASCENSOR.desde&&!(Lv<=8&&Lu-sw-2<4),cw=sw+(lift?2:0);
  const rooms=[],corr=[],units=[];let core;
  const homes=level>0&&(L.type==='vivienda'||L.type==='comercio'||L.type==='residencial');// pisos de departamentos
  const suite=level>0&&(L.type==='hotel'||L.type==='hospital')?(L.type==='hotel'?'habitacion':'habitacion_h'):null;// pisos de habitaciones en suite
