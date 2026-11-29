@@ -19,6 +19,22 @@ export const UNIDAD={paso:.5,tol:.02,entradaA:new Set(['pasillo','nucleo','calle
 const r2=v=>Math.round(v*100)/100;
 // (¿el punto está en alguno de estos rectángulos {x, y, w, h}?)
 const en=(rs,x,y)=>rs.some(q=>x>q.x&&x<q.x+q.w&&y>q.y&&y<q.y+q.h);
+// EL TIPO DE UN APARTAMENTO (2026-11-29, Miguel: «la generación es automática: sabemos cuál es cada uno y cómo se repiten en cualquier ciudad;
+// la validación es por cada apartamento, no en toda la ciudad»). Dos apartamentos son del mismo TIPO si tienen las mismas zonas, las mismas
+// puertas de borde y las mismas ventanas, puestas igual —aunque uno esté girado o en espejo, en otro piso, en otro edificio o en otra ciudad—.
+// La firma: todo eso relativo a su esquina, en la menor de sus 8 vueltas y espejos; el tipo, su huella corta («T-…»). Medido en 8 ciudades:
+// 1.898 apartamentos, 157 tipos (53 formas sin contar los vanos). Lo caro —mirar la luz en lo dibujado— se hace una vez por tipo.
+const huella=s=>{let a=2166136261,b=5381;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,16777619)>>>0;b=(Math.imul(b,33)^c)>>>0;}return a.toString(36).padStart(7,'0')+b.toString(36).padStart(7,'0');};
+export function firmaDeUnidad(L,lv,piso,n){const qs=lv.rooms.filter(q=>q.unit===n),ids=new Set(qs.map(q=>q.id)),x0=Math.min(...qs.map(q=>q.x)),y0=Math.min(...qs.map(q=>q.y)),W=Math.max(...qs.map(q=>q.x+q.w))-x0,H=Math.max(...qs.map(q=>q.y+q.h))-y0;
+ const rects=qs.map(q=>[q.x-x0,q.y-y0,q.w,q.h]),segs=[];for(const d of lv.doors||[]){if(ids.has(d.a)===ids.has(d.b))continue;segs.push(['p',d.x0-x0,d.y0-y0,d.x1-x0,d.y1-y0]);}
+ const enBorde=(x,y)=>qs.some(q=>x>=q.x-.05&&x<=q.x+q.w+.05&&y>=q.y-.05&&y<=q.y+q.h+.05&&(Math.abs(x-q.x)<.05||Math.abs(x-q.x-q.w)<.05||Math.abs(y-q.y)<.05||Math.abs(y-q.y-q.h)<.05)),deOtro=(x,y)=>lv.rooms.some(q=>!ids.has(q.id)&&x>q.x+.05&&x<q.x+q.w-.05&&y>q.y+.05&&y<q.y+q.h-.05);
+ for(const w of lv.windows||[]){const mx=(w.x0+w.x1)/2,my=(w.y0+w.y1)/2;if(enBorde(mx,my)&&!deOtro(mx,my))segs.push(['v',w.x0-x0,w.y0-y0,w.x1-x0,w.y1-y0]);}
+ const T=[(x,y)=>[x,y],(x,y)=>[W-x,y],(x,y)=>[x,H-y],(x,y)=>[W-x,H-y],(x,y)=>[y,x],(x,y)=>[H-y,x],(x,y)=>[y,W-x],(x,y)=>[H-y,W-x]];let mejor=null;
+ for(const f of T){const rs=rects.map(([x,y,w,h])=>{const [a,b]=f(x,y),[c,d]=f(x+w,y+h);return [r2(Math.min(a,c)),r2(Math.min(b,d)),r2(Math.abs(c-a)),r2(Math.abs(d-b))].join(',');}).sort(),ss=segs.map(([k,a,b,c,d])=>{const [p,q]=f(a,b),[u,v]=f(c,d);return k+[r2(Math.min(p,u)),r2(Math.min(q,v)),r2(Math.max(p,u)),r2(Math.max(q,v))].join(',');}).sort(),s=rs.join(';')+'|'+ss.join(';');if(mejor==null||s<mejor)mejor=s;}
+ const dx=piso===L.floors-1?L.duplex?.unidades?.find(u=>u.n===n):null;return (dx?'D':'A')+'|'+mejor+(dx?'|'+r2(dx.area):'');}
+// Los tipos de un listado (el de una ciudad o el de varias juntas): {tipo: {tipo, veces, ejemplo (el primero), cumple, reglas}}.
+export function tiposDe(us){const out=new Map();for(const u of us){let T=out.get(u.tipo);if(!T)out.set(u.tipo,T={tipo:u.tipo,veces:0,ejemplo:u,area:u.area,forma:u.forma,zonas:u.zonas,ventanas:u.ventanas,duplex:u.duplex,cumple:!u.fallas.length,reglas:[...new Set(u.fallas.map(f=>f.regla))].sort(),dispar:false});
+  T.veces++;if([...new Set(u.fallas.map(f=>f.regla))].sort().join('|')!==T.reglas.join('|'))T.dispar=true;/* (dispar: dos del mismo tipo con distinto veredicto —la firma no alcanza—) */}return out;}
 export function unidadesDe(bp){const out=[],S=UNIDAD.paso;
  for(const L of bp.lots){if(!L.levels?.length||L.type==='casa')continue;const partes=L.parts||[],escalera=L.levels[0]?.stair||null;
   L.levels.slice(0,L.floors).forEach((lv,piso)=>{const porUnidad=new Map();for(const q of lv.rooms)if(q.unit!=null)(porUnidad.get(q.unit)||porUnidad.set(q.unit,[]).get(q.unit)).push(q);
@@ -58,7 +74,7 @@ export function unidadesDe(bp){const out=[],S=UNIDAD.paso;
     // VACÍO: lo que hay adentro
     const muebles=(lv.furniture||[]).filter(f=>en(qs,f.x+(f.w||0)/2,f.y+(f.h||0)/2)),ajenos=muebles.filter(f=>!DE_OBRA.has(f.kind));
     if(bp.entrega&&ajenos.length)falla('en el plano de entrega tiene muebles',{n:ajenos.length,cuales:[...new Set(ajenos.map(f=>f.kind))].slice(0,5)});
-    out.push({id:`L${L.id}-${n}`,lote:L.id,edificio:L.name||null,n,nivel:piso,pisos:L.floors,zonas:qs.length,area,caja:{x:x0,y:y0,w:r2(x1-x0),h:r2(y1-y0)},forma:Math.abs(area-(x1-x0)*(y1-y0))<.05?'rectángulo':'en L',borde:Object.fromEntries(Object.entries(borde).map(([k,v])=>[k,r2(v)])),
+    out.push({id:`L${L.id}-${n}`,tipo:'T-'+huella(firmaDeUnidad(L,lv,piso,n)),lote:L.id,edificio:L.name||null,n,nivel:piso,pisos:L.floors,zonas:qs.length,area,caja:{x:x0,y:y0,w:r2(x1-x0),h:r2(y1-y0)},forma:Math.abs(area-(x1-x0)*(y1-y0))<.05?'rectángulo':'en L',borde:Object.fromEntries(Object.entries(borde).map(([k,v])=>[k,r2(v)])),
      entradas:entradas.length,ventanas:ventanas.length,balcon:ventanas.some(w=>/balcon/i.test(w.pieza||''))||puertas.some(d=>d.balcon||d.afuera),duplex:!!dx,techo,ascensor:!!lv.core?.lift,muebles:muebles.length,deObra:muebles.length-ajenos.length,fallas});}});}
  return out;}
 // El resumen: cuántos hay, cuántos cumplen y de qué falla el resto.
