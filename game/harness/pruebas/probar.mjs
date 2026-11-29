@@ -126,6 +126,7 @@ const NIVELES=[
   {n:'presencia',f:'validar-presencia.mjs',a:[],fallas:F,res:/^presencia ·/},// (2026-11-29: del otro jugador viaja su punto; su personaje, de acá, se muestra cuando se ve)
   {n:'gente oculta',f:'validar-gente-oculta.mjs',a:[],fallas:F,res:/^gente oculta ·/},// (2026-11-29: el que la oclusión tapa sale de la escena y no se anima; su punto sigue)
   {n:'mi edificio',f:'validar-mi-edificio.mjs',a:[],fallas:F,res:/^mi edificio ·/},// (2026-11-29: al jugador nuevo se le entrega un departamento; su edificio, armado con una losa por piso; pinta adentro)// (2026-11-29: lo que guarda otro jugador se ve sin recargar, y lo que borra deja de verse)
+  {n:'ciudad de entrega',f:'validar-mi-edificio.mjs',a:['entrega'],fallas:F,res:/^mi edificio \(ciudad de entrega\) ·/},// (2026-11-29: la ciudad que se abre de fábrica: el plano de entrega del motor, sin lámparas ni muebles)
 // (2026-11-28: pintar una casa y un edificio sobre el 3D, en el cascarón: trazo, balde, deshacer, rueda, el plano 2D y vuelta, guardar)
   {n:'capas',f:'validar-capas.mjs',a:[S0],fallas:F,res:/^capas ·/,lento:true}]}]// (2026-11-26: desarmar la ciudad —lib/capas3d.js—: nada sin capa, quitar y poner, nada flotando sin edificios ni arriba del piso con ?pisos=1)
  .filter(L=>L.n>=NV0&&L.n<=NV1).map(L=>({...L,p:L.p.filter(p=>(!solo.length||solo.some(s=>p.n.startsWith(s)))&&!(RAP&&p.lento&&!solo.length))})).filter(L=>L.p.length);

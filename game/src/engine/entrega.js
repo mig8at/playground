@@ -11,6 +11,10 @@
 // inodoro». La casa viene con el baño —inodoro, lavamanos, ducha, tina— y el mesón de la cocina con su lavaplatos; la estufa,
 // la nevera y la lavadora se compran. El plano sigue guardando su lugar —ver colocar.js—, pero no se entregan)
 import {VIVIENDA} from './duplex.js';
+// QUÉ TRAE LO QUE SE ENTREGA, graduable desde acá (2026-11-29, Miguel: «sin cuartos ni adornos por el momento: borra las lámparas, mesas,
+// estufas, televisores, computadores… debe poder graduarse desde el motor, no desde la parte 3D»). lamparas: la de techo que el 3D colgaba en
+// cada cuarto por su cuenta —no estaba en el plano—; apagada, no se cuelga ninguna.
+export const ENTREGA={lamparas:false};
 export const DE_OBRA=new Set(['inodoro','lavamanos','ducha','tina','meson']);
 // (lo que tiene su lugar fijo en el plano: la obra y los aparatos que se compran —su toma, su desagüe—; nada se pone encima)
 export const LUGAR_FIJO=new Set([...DE_OBRA,'estufa','nevera','lavadora']);

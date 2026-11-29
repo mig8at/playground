@@ -6,6 +6,7 @@
    que no tiene modelo). Los tabiques y los muebles se dibujan sólo cerca de la cámara (world3d.updateInteriors); los
    choques están siempre. */
 import * as THREE from 'three';
+import {ENTREGA} from '../engine/entrega.js';
 import {facadeStyle,LEGACY,WINDOWS,VIDRIO_PIEZA,VIDRIO_VENTANAL} from '../engine/fachada.js';
 import {liftFor} from './sitting3d.js';
 import {OBJETOS,placeParts,RUG_COUNT,kitModel,REEMPLAZOS} from './objetos3d.js';
@@ -543,7 +544,7 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
    const lamp=['Light_Ceiling1','Light_Ceiling3'].filter(n=>furniture?.[n]);
    // (no en el último piso de un dúplex bajo su vacío a doble altura —engine/duplex.js—: ahí no hay techo de donde colgarla)
    const enVacio=(x,z)=>f===L.floors-1&&(B.duplex?.unidades||[]).some(u=>(u.vacios||[]).some(v=>x>v.x&&x<v.x+v.w&&z>v.y&&z<v.y+v.h));
-   if(lamp.length)for(const q of lv.rooms)if(q.w*q.h>=4&&!enVacio(q.x+q.w/2,q.y+q.h/2))models.push({name:lamp[(q.id+id)%lamp.length],x:q.x+q.w/2,y:yb+2.78,z:q.y+q.h/2,ry:0,s:furniture[lamp[0]].scale||.52,f});
+   if(lamp.length&&ENTREGA.lamparas/* (la decide el motor: engine/entrega.js) */)for(const q of lv.rooms)if(q.w*q.h>=4&&!enVacio(q.x+q.w/2,q.y+q.h/2))models.push({name:lamp[(q.id+id)%lamp.length],x:q.x+q.w/2,y:yb+2.78,z:q.y+q.h/2,ry:0,s:furniture[lamp[0]].scale||.52,f});
    // Los muebles.
    for(const it of lv.furniture){if(it.kind==='vehiculo'&&it.giro==='concesionario')continue;/* (los carros del concesionario los dibuja el juego —DemoView, engine/concesionario.js—: se compran) */const cx=it.x+it.w/2,cz=it.y+it.h/2,turned=Math.abs(Math.sin(it.ry))>.5,wAlong=turned?it.h:it.w,dIn=turned?it.w:it.h;
     // La silla: de oficina junto a un escritorio; acolchada en comedores, cocinas y salas de reuniones; de madera en

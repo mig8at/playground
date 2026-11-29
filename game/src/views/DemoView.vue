@@ -359,7 +359,10 @@ onMounted(async()=>{
  const cuadro=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
  // El plano, en un worker mientras bajan los modelos (si el worker falla, load() lo arma acá).
  // (el plano: el guardado en IndexedDB —mapasGuardados.js, las salas precargadas— o armado en un worker y guardado)
- const planReady=T('plano',planoDe({seed:seed.value,team:team.value,parks}).then(async r=>{tiempos.planoGuardado=r.guardado;/* (?pisos=N: la ciudad hasta su piso N —capas3d planoHastaPiso—) */const Q=new URLSearchParams(location.search),np=+(Q.get('pisos')||0),pl=np>=1?planoHastaPiso(r.plano,np):r.plano;/* (el cascarón, lo de siempre desde el 2026-11-28 —edificios y casas huecos—; ?completo=1 trae los pisos y los interiores) */if(Q.get('completo')==='1')return pl;
+ const planReady=T('plano',planoDe({seed:seed.value,team:team.value,parks}).then(async r=>{tiempos.planoGuardado=r.guardado;/* (?pisos=N: la ciudad hasta su piso N —capas3d planoHastaPiso—) */const Q=new URLSearchParams(location.search),np=+(Q.get('pisos')||0),pl=np>=1?planoHastaPiso(r.plano,np):r.plano;/* (el cascarón, lo de siempre desde el 2026-11-28 —edificios y casas huecos—; ?completo=1 trae los pisos y los interiores) *//* (2026-11-29, Miguel: «lo primero es la ciudad, y lo que espera el usuario… cada apartamento con su piso y su techo, sin cuartos ni adornos»:
+     LA CIUDAD QUE SE ABRE ES LA DE ENTREGA —el plano entero del motor: cada apartamento cerrado, abierto por dentro y vacío (engine/entrega.js,
+     engine/unidades.js)—. Medido: pesa lo mismo que la hueca en la calle (706 contra 696 mil triángulos; 10,7 contra 10,3 ms). La hueca —el
+     cascarón del 2026-11-28— queda a pedido: ?cascaron=1, que es como la abren sus pruebas) */if(Q.get('cascaron')!=='1')return pl;
   /* (LO MÍO, ARMADO —2026-11-29—: antes de armar la ciudad se pide mi propiedad de entrada —si no la tengo— y se leen los dueños: el edificio
      donde tengo algo no se vacía; los demás, huecos. Si la base no contesta, todo hueco, como antes. Los usuarios «prueba-…» no piden solos) */
   let enteros=null;try{if(!/^prueba/.test(yo))await accionMural(seed.value,team.value,yo,{accion:'tomar',propiedad:'entrada'});const m=await leerMurales(seed.value,team.value,yo);
