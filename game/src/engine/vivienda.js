@@ -20,7 +20,7 @@ import {CHOQUE_MUEBLE} from './medidas.js';
 
 export const MOD=3,FH=2.8,T=.2,TI=.12,FLOOR0=.15;
 // Los vanos de afuera (2026-10-18; validar-vanos): lo mínimo de pared entre dos vanos y entre un vano y la esquina.
-export const VANO={hueco:.25,esquina:.3};
+export const VANO={hueco:.25,esquina:.3,puerta:.4,cede:.8};// (puerta —2026-11-29—: junto a una puerta, 40 cm de muro, como entre puerta y vidriera en los edificios: el dibujo pasa de un paño al otro; si para eso la ventana quedara por debajo de `cede` de su ancho, se fuera de su eje o no cupiera, se queda con `hueco`)
 export const EJE={corre:1.7,angosta:.75,angostaModerna:.5};// (la moderna, de ventanales anchos: para caer en el eje puede angostarse hasta la mitad —2026-11-22—)// (las ventanas de arriba, sobre los ejes de abajo: hogarWalls)
 // La escalera (medidas reales, 2026-10-15; antes 1 m y 14 peldaños de 20 × 25 cm): 1,2 m de ancho, 16 peldaños de
 // 17,5 cm de alto y 28 de huella (4,48 m); el descanso de arriba, 1,2 m. En una casa corta el tramo se acorta lo justo
@@ -282,11 +282,11 @@ export function planHouse(input){
   // tramo: el de su cuarto a lo largo de la pared, sin la puerta dibujada con su marco, a VANO.esquina de las esquinas y
   // VANO.hueco/2 de la pared del cuarto vecino; ahí cabe con postigos, o sin ellos, o más angosta, o no va.)
   const largoDe=w=>w.axis==='u'?W:D,puertasDe=w=>(L.doors||[]).filter(d=>(d.street||d.patio)&&enPared(d,w)).map(d=>{const c=d.from+d.len/2,e=(d.patio?DOOR_W:doorW)/2+.12;return [c-e,c+e];});
-  const tramoDe=(w,q)=>{const r0=w.axis==='u'?q.u0:q.v0,r1=w.axis==='u'?q.u1:q.v1,lo=Math.max(r0+VANO.hueco/2,(w.axis==='u'?0:vf)+VANO.esquina),hi=Math.min(r1-VANO.hueco/2,largoDe(w)-VANO.esquina);
-   let piezas=[[lo,hi]];for(const [a,b] of puertasDe(w))piezas=piezas.flatMap(([x,y])=>[[x,Math.min(y,a-VANO.hueco)],[Math.max(x,b+VANO.hueco),y]]).filter(([x,y])=>y-x>.05);
+  const tramoDe=(w,q,g=VANO.hueco)=>{const r0=w.axis==='u'?q.u0:q.v0,r1=w.axis==='u'?q.u1:q.v1,lo=Math.max(r0+VANO.hueco/2,(w.axis==='u'?0:vf)+VANO.esquina),hi=Math.min(r1-VANO.hueco/2,largoDe(w)-VANO.esquina);
+   let piezas=[[lo,hi]];for(const [a,b] of puertasDe(w))piezas=piezas.flatMap(([x,y])=>[[x,Math.min(y,a-g)],[Math.max(x,b+g),y]]).filter(([x,y])=>y-x>.05);
    const c=w.from+w.len/2;return piezas.find(([x,y])=>c>=x&&c<=y)||piezas.sort((p,q2)=>(q2[1]-q2[0])-(p[1]-p[0]))[0]||null;};
   // (si en su pared no cabe —la cocina chica con la puerta del patio—, la del costado de la casa, si el cuarto llega)
-  const ubicar=(w,q,K)=>{const tr=tramoDe(w,q);if(!tr)return null;const edge=w.axis==='u'?q.u1-q.u0:q.v1-q.v0,medio=(tr[1]-tr[0])/2;let ww=Math.min(K.maxW,edge-.7,w.len-.1),sinP=false;
+  const ubicar1=(w,q,K,g)=>{const tr=tramoDe(w,q,g);if(!tr)return null;const edge=w.axis==='u'?q.u1-q.u0:q.v1-q.v0,medio=(tr[1]-tr[0])/2;let ww=Math.min(K.maxW,edge-.7,w.len-.1),sinP=false;
    if(conPostigos(K,ww)&&ww+.06>medio)sinP=true;if(sinP||!conPostigos(K,ww))ww=Math.min(ww,2*(medio-.08));if(ww<.5)return null;
    const ext=conPostigos(K,ww,sinP)?ww+.06:ww/2+.08;let c=Math.min(Math.max(w.from+w.len/2,tr[0]+ext),tr[1]-ext);
    // (si en el eje no entra con postigos, sin ellos; si no, más angosta —hasta EJE.angosta de su ancho—)
@@ -295,6 +295,9 @@ export function planHouse(input){
      if(ext<=medioE+1e-6)return {w,ww,sinP,c:e};
      const w2=Math.min(ww,2*(medioE-.08));if(w2>=Math.max(.5,ww*(s.estilo==='moderna'?EJE.angostaModerna:EJE.angosta)))return {w,ww:w2,sinP:true,c:e};}}
    return {w,ww,sinP,c};};
+  // (primero con el muro ancho junto a la puerta —VANO.puerta—; si la ventana pierde mucho ancho o su eje, como antes)
+  const enEje=u=>!lv||(ejes.get(ejeK(u.w.axis,u.w.at))||[]).some(e=>Math.abs(e-u.c)<1e-6);
+  const ubicar=(w,q,K)=>{const v=ubicar1(w,q,K,VANO.hueco),n=v&&ubicar1(w,q,K,VANO.puerta);return n&&n.ww>=v.ww*VANO.cede-1e-6&&(enEje(n)||!enEje(v))?n:v;};
   for(const w0 of L.windows){const q=L.rooms.find(r=>r.id===w0.a),K=ROOM_WIN[q?.type]||ROOM_WIN.otro;if(!q)continue;
    const unica=L.windows.filter(o=>o.a===q.id).length===1,costados=unica&&w0.axis==='u'?[q.u0<.01?{axis:'v',at:0}:null,Math.abs(q.u1-W)<.01?{axis:'v',at:W}:null].filter(Boolean).map(o=>({...o,from:q.v0+.3,len:q.v1-q.v0-.6,a:q.id})):[];
    const u=[w0,...costados].reduce((r,w)=>r||ubicar(w,q,K),null);if(!u)continue;const {w,ww,sinP,c}=u;
