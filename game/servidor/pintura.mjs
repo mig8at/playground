@@ -22,6 +22,7 @@ import {deTexto,GRAFITI} from '../src/engine/grafiti.js';
 import {validarDiseno,protegido,protegidoHasta,RESERVA,DISENO} from '../src/engine/murales.js';
 import {propiedadDePared,puedePintar,razonParaNoTomar,propiedadDeEntrada} from '../src/engine/duenos.js';
 import {propiedadesDe} from '../src/engine/propiedades.js';
+import {MONEDA,razonParaNoComprar} from '../src/engine/moneda.js';
 import {plantaDe,validarDivisiones,paredesDeDivisiones} from '../src/engine/divisiones.js';
 
 // (píxeles por lado de una pared, letras del texto, paredes por pedido y bytes del pedido. Una conciliación va en UN pedido
@@ -46,6 +47,8 @@ export function abrir(ruta,{plano=null}={}){if(ruta!==':memory:')mkdirSync(path.
   CREATE TABLE IF NOT EXISTS borrador(diseno INTEGER NOT NULL,numero TEXT NOT NULL,huella TEXT NOT NULL,cols INTEGER NOT NULL,rows INTEGER NOT NULL,datos TEXT NOT NULL,PRIMARY KEY(diseno,numero)) WITHOUT ROWID;
   CREATE TABLE IF NOT EXISTS reserva(ciudad TEXT NOT NULL,numero TEXT NOT NULL,usuario TEXT NOT NULL,diseno INTEGER NOT NULL,vence TEXT NOT NULL,PRIMARY KEY(ciudad,numero)) WITHOUT ROWID;
   CREATE TABLE IF NOT EXISTS voto(diseno INTEGER NOT NULL,usuario TEXT NOT NULL,valor INTEGER NOT NULL,PRIMARY KEY(diseno,usuario)) WITHOUT ROWID;
+  CREATE TABLE IF NOT EXISTS movimiento(id INTEGER PRIMARY KEY,ciudad TEXT NOT NULL,usuario TEXT NOT NULL,cantidad INTEGER NOT NULL,motivo TEXT NOT NULL,ref TEXT NOT NULL,cuando TEXT NOT NULL);
+  CREATE INDEX IF NOT EXISTS movimiento_de ON movimiento(ciudad,usuario);
   CREATE TABLE IF NOT EXISTS cuenta(usuario TEXT PRIMARY KEY,sal TEXT NOT NULL,huella TEXT NOT NULL,creada TEXT NOT NULL) WITHOUT ROWID;
   CREATE TABLE IF NOT EXISTS sesion(token TEXT PRIMARY KEY,usuario TEXT NOT NULL,vence TEXT NOT NULL) WITHOUT ROWID;
   CREATE TABLE IF NOT EXISTS propiedad(ciudad TEXT NOT NULL,clave TEXT NOT NULL,usuario TEXT NOT NULL,desde TEXT NOT NULL,PRIMARY KEY(ciudad,clave)) WITHOUT ROWID;
@@ -130,6 +133,10 @@ function murales(db,q,plano,pixeles){
   pone:db.prepare('INSERT INTO propiedad(ciudad,clave,usuario,desde) VALUES(?,?,?,?)'),quita:db.prepare('DELETE FROM propiedad WHERE ciudad=? AND clave=? AND usuario=?')};
  const duenosDe=ciudad=>Object.fromEntries(QD.todos.all(ciudad).map(r=>[r.clave,r.usuario]));
  const ajenas=(ciudad,ws,usuario)=>{const D=duenosDe(ciudad);return ws.map(w=>({w,p:puedePintar(w,usuario,D)})).filter(x=>!x.p.ok).map(x=>({numero:x.w.numero,razon:'ajena',dueno:x.p.dueno,propiedad:x.p.propiedad}));};
+ // LA MONEDA (2026-11-29, engine/moneda.js): el saldo de cada quien es la suma de sus movimientos en esa ciudad
+ const QM={saldo:db.prepare('SELECT COALESCE(SUM(cantidad),0) s FROM movimiento WHERE ciudad=? AND usuario=?'),pone:db.prepare('INSERT INTO movimiento(ciudad,usuario,cantidad,motivo,ref,cuando) VALUES(?,?,?,?,?,?)'),
+  reciente:db.prepare("SELECT 1 FROM movimiento WHERE ciudad=? AND usuario=? AND motivo='pared' AND ref=? AND cuando>? LIMIT 1"),ultimos:db.prepare('SELECT cantidad,motivo,ref,cuando FROM movimiento WHERE ciudad=? AND usuario=? ORDER BY id DESC LIMIT 20')};
+ const saldoDe=(ciudad,usuario)=>Number(QM.saldo.get(ciudad,usuario).s)||0,mover=(ciudad,usuario,cantidad,motivo,ref,ahora)=>{if(cantidad)QM.pone.run(ciudad,usuario,Math.round(cantidad),motivo,String(ref),ahora);};
  const tx=f=>{db.exec('BEGIN');try{const r=f();db.exec(r.ok?'COMMIT':'ROLLBACK');return r;}catch(e){db.exec('ROLLBACK');return {ok:false,razon:'No se pudo: '+e.message};}};
  return {
   // Un diseño nuevo, en borrador, con sus paredes reservadas. {ciudad, usuario, titulo, paredes: [numero]}
@@ -156,13 +163,17 @@ function murales(db,q,plano,pixeles){
      const b=B.find(b=>b.numero===n);if(b)Q.publica.run(o.ciudad,n,b.huella,b.cols,b.rows,b.datos,pixeles({t:b.datos,cols:b.cols,rows:b.rows}),ahora,d.id);else q.quita.run(o.ciudad,n);}
     // (el diseño de antes pierde las paredes que se le pintaron encima; si las pierde todas, queda reemplazado)
     for(const [id,ns] of tocados){const v=fila(Q.diseno.get(id));const quedan=v.paredes.filter(n=>!ns.has(n));if(quedan.length)Q.paredesDe.run(JSON.stringify(quedan),id);else Q.estado.run('reemplazado',v.publicado,id);}
-    Q.estado.run('publicado',ahora,d.id);Q.reserva_quita.run(o.ciudad,d.id);return {ok:true,diseno:d.id,reemplazados:[...tocados.keys()]};});},
+    // (la moneda: cada pared pública con algo pintado paga, si no le pagó ya a este jugador en las últimas MONEDA.cadaHoras)
+    let ganado=0;if(!d.privado){const desde=new Date(Date.parse(ahora)-MONEDA.cadaHoras*36e5).toISOString(),P=delPlano(o.ciudad,d.paredes);for(const w of P.ws||[]){if(propiedadDePared(w))continue;const b=B.find(b=>b.numero===w.numero);
+      if(!b||!pixeles({t:b.datos,cols:b.cols,rows:b.rows})||QM.reciente.get(o.ciudad,o.usuario,w.numero,desde))continue;mover(o.ciudad,o.usuario,MONEDA.porPared,'pared',w.numero,ahora);ganado+=MONEDA.porPared;}}
+    Q.estado.run('publicado',ahora,d.id);Q.reserva_quita.run(o.ciudad,d.id);return {ok:true,diseno:d.id,reemplazados:[...tocados.keys()],ganado,saldo:saldoDe(o.ciudad,o.usuario)};});},
   // Suelta las paredes de un borrador (el borrador queda guardado). {ciudad, usuario, diseno}
   soltar(o){const mal=base(o);if(mal)return {ok:false,razon:mal};const d=fila(Q.diseno.get(o.diseno|0));if(!d||d.autor!==o.usuario)return {ok:false,razon:'Ese diseño no es tuyo.'};Q.reserva_quita.run(o.ciudad,d.id);return {ok:true};},
   // Un voto: valor 1 (me gusta), -1 (no me gusta) o 0 (quitarlo). {ciudad, usuario, diseno, valor}
   votar(o){const mal=base(o);if(mal)return {ok:false,razon:mal};const d=fila(Q.diseno.get(o.diseno|0)),v=Number(o.valor);if(!d||d.estado!=='publicado')return {ok:false,razon:'Ese diseño no está publicado.'};
    if(d.autor===o.usuario)return {ok:false,razon:'No se vota lo propio.'};if(![1,-1,0].includes(v))return {ok:false,razon:'El voto es 1, -1 o 0.'};
-   return tx(()=>{if(v)Q.voto_pone.run(d.id,o.usuario,v);else Q.voto_quita.run(d.id,o.usuario);const c=Q.cuenta.get(d.id);Q.votos.run(c.l|0,c.d|0,d.id);const n=fila(Q.diseno.get(d.id));return {ok:true,likes:n.likes,dislikes:n.dislikes,protegidoHasta:protegidoHasta(n)?.toISOString()||null};});},
+   return tx(()=>{/* (la moneda: el «me gusta» de un jugador con cuenta le paga al autor; quitarlo se lo descuenta) */{const antes=Q.voto.get(d.id,o.usuario)?.valor||0,delta=(v===1?1:0)-(antes===1?1:0);if(delta&&QC.cuenta.get(o.usuario))mover(o.ciudad,d.autor,delta*MONEDA.porLike,'like',d.id,new Date().toISOString());}
+    if(v)Q.voto_pone.run(d.id,o.usuario,v);else Q.voto_quita.run(d.id,o.usuario);const c=Q.cuenta.get(d.id);Q.votos.run(c.l|0,c.d|0,d.id);const n=fila(Q.diseno.get(d.id));return {ok:true,likes:n.likes,dislikes:n.dislikes,protegidoHasta:protegidoHasta(n)?.toISOString()||null};});},
   // LAS CUENTAS: {usuario, clave} → {ok, usuario, token}
   registrar(o,ahora=new Date().toISOString()){const u=String(o?.usuario||'');if(!ES_USUARIO.test(u))return {ok:false,razon:'Ese nombre no es válido.'};const mal=claveMal(o?.clave);if(mal)return {ok:false,razon:mal};
    if(QC.cuenta.get(u))return {ok:false,razon:'Ese nombre ya tiene cuenta: entra con su clave.'};const sal=randomBytes(16).toString('hex');QC.crea.run(u,sal,huellaDe(o.clave,sal),ahora);return {ok:true,usuario:u,token:sesionNueva(u,ahora),nueva:true};},
@@ -186,8 +197,10 @@ function murales(db,q,plano,pixeles){
     const e=propiedadDeEntrada(P.props.filter(p=>P.conParedes.has(p.id)&&!conPintura.has(p.id)),D);if(!e)return {ok:false,razon:'No quedan departamentos libres.'};clave=e.id;}
    const ws=[...P.paredes.values()].filter(w=>propiedadDePared(w)===clave);if(!ws.length)return {ok:false,razon:'Esa propiedad no existe.'};
    const dueno=QD.uno.get(o.ciudad,clave)?.usuario||null;if(dueno===o.usuario)return {ok:true,propiedad:clave,ya:true};
-   const no=razonParaNoTomar(clave,dueno,o.usuario,QD.mias.get(o.ciudad,o.usuario).n);if(no)return {ok:false,razon:no};
-   return tx(()=>{QD.pone.run(o.ciudad,clave,o.usuario,ahora);let borradas=0;for(const w of ws)borradas+=Number(q.quita.run(o.ciudad,w.numero).changes);return {ok:true,propiedad:clave,paredes:ws.length,borradas};});},
+   // (si no le toca gratis —ya tiene la suya, o es una casa—, se COMPRA con la moneda: el precio base del listado, engine/propiedades.js)
+   const no=razonParaNoTomar(clave,dueno,o.usuario,QD.mias.get(o.ciudad,o.usuario).n);let precio=0;
+   if(no){if(dueno||!P.bp)return {ok:false,razon:no};if(!P.props)P.props=propiedadesDe(P.bp);precio=P.props.find(p=>p.id===clave)?.precio||0;const caro=razonParaNoComprar(precio,saldoDe(o.ciudad,o.usuario));if(caro)return {ok:false,razon:caro,precio};}
+   return tx(()=>{if(precio)mover(o.ciudad,o.usuario,-precio,'compra',clave,ahora);QD.pone.run(o.ciudad,clave,o.usuario,ahora);let borradas=0;for(const w of ws)borradas+=Number(q.quita.run(o.ciudad,w.numero).changes);return {ok:true,propiedad:clave,paredes:ws.length,borradas,pagado:precio,saldo:saldoDe(o.ciudad,o.usuario)};});},
   // Dejarla: {ciudad, usuario, propiedad}
   dejar(o){const mal=base(o);if(mal)return {ok:false,razon:mal};return {ok:true,dejadas:Number(QD.quita.run(o.ciudad,String(o.propiedad||''),o.usuario).changes)};},
   // Las divisiones de un departamento (las reemplaza todas): {ciudad, usuario, lote, nivel, unidad, lista: [{x0, z0, x1, z1}]}. Se validan con su
@@ -203,7 +216,7 @@ function murales(db,q,plano,pixeles){
    for(const r of Q.reservas.all(clave,ahora))reservas[r.numero]={usuario:r.usuario,diseno:r.diseno,vence:r.vence};
    const mios=usuario&&ES_USUARIO.test(usuario)?Q.deMio.all(clave,usuario).map(fila).map(d=>({...d,borrador:Object.fromEntries(Q.bor.all(d.id).map(b=>[b.numero,{h:b.huella,cols:b.cols,rows:b.rows,t:b.datos}]))})):[];
    const divisiones=Q.divs.all(clave).map(r=>({lote:r.lote,nivel:r.nivel,unidad:r.unidad,lista:JSON.parse(r.datos),prefijo:r.prefijo,y0:r.y0,usuario:r.usuario}));
-   return {ciudad:clave,disenos,reservas,mios,divisiones,duenos:duenosDe(clave),cuenta:{protegido:conCuenta,sesion:conCuenta&&!sinSesion}};}};}
+   return {ciudad:clave,disenos,reservas,mios,divisiones,duenos:duenosDe(clave),cuenta:{protegido:conCuenta,sesion:conCuenta&&!sinSesion},saldo:usuario&&ES_USUARIO.test(usuario)?saldoDe(clave,usuario):0,movimientos:usuario&&ES_USUARIO.test(usuario)?QM.ultimos.all(clave,usuario):[]};}};}
 
 // El pedido HTTP (lo usa el servidor de desarrollo, vite.config.js): GET /api/pintura?ciudad=1|3 · POST /api/pintura {ciudad, …}
 // (antes(ciudad): una promesa que deja listo el plano de esa ciudad —vite.config.js—, antes de una acción de los murales)

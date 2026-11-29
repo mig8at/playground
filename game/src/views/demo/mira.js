@@ -7,6 +7,8 @@ import {createHouses} from '../../lib/vivienda3d.js';
 import {paredesTapadas} from '../../engine/muros.js';
 import {propiedadDePared,claseDePropiedad,razonParaNoTomar} from '../../engine/duenos.js';
 import {accionMural} from '../../lib/pinturaGuardada.js';
+import {propiedadesDe} from '../../engine/propiedades.js';
+import {dinero,razonParaNoComprar} from '../../engine/moneda.js';
 
 export function crearMira(X){
 // ELEGIR QUÉ PINTAR, CAMINANDO (2026-11-27, Miguel: «caminando por la ciudad, presiono Shift y se le pone contorno verde al edificio, bus
@@ -92,10 +94,13 @@ function abrirPregunta(){if(!mirado)return;const m=mirado;X.controls?.unlock();m
  vistaAng=Math.atan2(X.camera.position.x-c.x,X.camera.position.z-c.z);pregunta.value={...m,centro:c,radio:r,titulo:m.puede?`¿Quieres pintar ${m.nombre}?`:m.nombre[0].toUpperCase()+m.nombre.slice(1),texto:m.puede?(m.tipo==='depto'?`${m.donde}, piso ${m.D.nivel+1}. Se abren todas sus paredes de adentro para pintar; las ventanas y las puertas quedan como están.`:m.tipo==='vehiculo'?'Lo pintado va sobre la carrocería; las ventanas, las ruedas y las luces quedan como están.':'Se abre entero, desarmado, para pintar todo lo que se puede; las ventanas y las puertas quedan como están.'):m.por};X.armarVista(pregunta.value);marcarDueno();}
 // DE QUIÉN ES (2026-11-29, engine/duenos.js: la calle es de todos, lo propio de su dueño): la propiedad de lo elegido sale de sus paredes; con
 // dueño ajeno no se pinta —se dice de quién es—; sin dueño, se pinta y, si todavía no tengo la mía y es un departamento, se puede TOMAR gratis.
+let preciosDe=null,preciosPlan=null;const precioDe=k=>{const PM=X.plan.entero||X.plan;if(preciosPlan!==PM){preciosPlan=PM;preciosDe=new Map(propiedadesDe(PM).map(p=>[p.id,p.precio]));}return preciosDe.get(k)||0;};
 function marcarDueno(){const q=pregunta.value;if(!q||q.tipo==='vehiculo'||q.tipo==='edificio')return;let k=null;try{k=propiedadDePared(paredesDe(q)[0]);}catch{}if(!k)return;
  const D=X.murales?.duenos||{},dueno=D[k]||null,mias=Object.values(D).filter(u=>u===X.yo).length,mia=dueno===X.yo,ajena=!!dueno&&!mia,no=razonParaNoTomar(k,dueno,X.yo,mias);
- pregunta.value={...q,propiedad:k,dueno,mia,ajena,tomable:!dueno&&!no,puede:q.puede&&!ajena,...(ajena?{titulo:q.nombre[0].toUpperCase()+q.nombre.slice(1),texto:`Es de ${dueno}: sólo su dueño lo pinta.`}:{}),
-  nota:mia?'Es tuyo: sólo tú lo pintas.':ajena?'':!dueno&&!no?'No tiene dueño. Puedes tomarlo gratis: es tu primera propiedad, y sólo tú podrás pintarlo.':!dueno?(claseDePropiedad(k)==='casa_monte'?'No tiene dueño: por ahora lo pinta cualquiera. Las casas se comprarán con la moneda del juego.':'No tiene dueño: por ahora lo pinta cualquiera.'):''};
+ // (sin dueño: gratis si es mi primera —un departamento—; si no, se compra con la moneda —engine/moneda.js— al precio del listado)
+ const gratis=!dueno&&!no,precio=!dueno&&no?precioDe(k):0,caro=precio?razonParaNoComprar(precio,X.murales?.saldo||0):null,compra=!!precio&&!caro;
+ pregunta.value={...q,propiedad:k,dueno,mia,ajena,tomable:gratis||compra,precio:gratis?0:precio,tomarTexto:gratis?'Tomarlo gratis':compra?`Comprar por ${dinero(precio)}`:'',puede:q.puede&&!ajena,...(ajena?{titulo:q.nombre[0].toUpperCase()+q.nombre.slice(1),texto:`Es de ${dueno}: sólo su dueño lo pinta.`}:{}),
+  nota:mia?'Es tuyo: sólo tú lo pintas.':ajena?'':gratis?'No tiene dueño. Puedes tomarlo gratis: es tu primera propiedad, y sólo tú podrás pintarlo.':compra?`No tiene dueño. Cuesta ${dinero(precio)} y tienes ${dinero(X.murales?.saldo||0)}: si lo compras, sólo tú podrás pintarlo.`:precio?`No tiene dueño: por ahora lo pinta cualquiera. ${caro} Se gana pintando la calle y con los me gusta.`:'No tiene dueño: por ahora lo pinta cualquiera.'};
  if(ajena&&siluetaMira){contornoPass?.visibleEdgeColor.set(MIRA.gris);matSilueta.color.set(MIRA.gris);}}
 async function tomarPropiedad(){const q=pregunta.value;if(!q?.tomable)return {ok:false};const r=await accionMural(X.seed.value,X.team.value,X.yo,{accion:'tomar',propiedad:q.propiedad});
  if(!r?.ok){if(pregunta.value)pregunta.value={...pregunta.value,nota:r?.razon||'No se pudo tomar.'};return r;}await X.cargarPintura();if(pregunta.value?.propiedad===q.propiedad)marcarDueno();return r;}

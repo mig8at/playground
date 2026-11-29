@@ -51,6 +51,7 @@ const NIVELES=[
   {n:'grafiti',f:'validar-grafiti.mjs',a:[N,S0],fallas:F,res:/^grafiti/},
   {n:'guardado',f:'validar-guardado.mjs',a:[N,S0],fallas:F,res:/^guardado/},
   {n:'murales',f:'validar-murales.mjs',a:[N,S0],fallas:F,res:/^murales/},// (2026-11-24: diseños de varias paredes, reservas, borradores, protección de 7 días con votos —engine/murales.js, servidor/pintura.mjs—)
+  {n:'moneda',f:'validar-moneda.mjs',a:[S0],fallas:F,res:/^moneda ·/},// (2026-11-29: se gana publicando en la calle y por me gusta; con el saldo se compra)
   {n:'dueños',f:'validar-duenos.mjs',a:[S0],fallas:F,res:/^dueños ·/},// (2026-11-29: la calle es de todos y lo propio de su dueño; la primera propiedad, gratis)
   {n:'grafo de muros',f:'validar-grafo-muros.mjs',a:[N,S0],fallas:F,res:/^grafo de muros/},// (2026-11-22: tramos, nodos, vanos y lo que no encaja —engine/grafo-muros.js—)
   {n:'departamentos',f:'validar-departamentos.mjs',a:[N,S0],fallas:F,res:/^departamentos/},
