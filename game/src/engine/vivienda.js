@@ -21,6 +21,12 @@ import {CHOQUE_MUEBLE} from './medidas.js';
 export const MOD=3,FH=2.8,T=.2,TI=.12,FLOOR0=.15;
 // Los vanos de afuera (2026-10-18; validar-vanos): lo mínimo de pared entre dos vanos y entre un vano y la esquina.
 export const VANO={hueco:.25,esquina:.3,puerta:.4,cede:.8};// (puerta —2026-11-29—: junto a una puerta, 40 cm de muro, como entre puerta y vidriera en los edificios: el dibujo pasa de un paño al otro; si para eso la ventana quedara por debajo de `cede` de su ancho, se fuera de su eje o no cupiera, se queda con `hueco`)
+// LAS VENTANAS POR TIPO DE CUARTO (2026-11-29, la tabla: antes, dentro de planHouse): v, la variante del catálogo (objetos3d ventana);
+// h, el alto; maxW, el ancho máximo (el real: lo que da la pared, a un múltiplo de VENTANA.modulo). La cabeza de todas va a una misma
+// línea —DOOR_H; en la moderna, MODERNA_DINTEL—: el antepecho sale de ahí. `moderna` pisa a `comun` en los cuartos que nombra.
+export const VENTANAS_CUARTO={
+ comun:{bano:{v:'bano',h:.6,maxW:.7},cocina:{v:'cocina',h:1.1,maxW:1.4},dormitorio:{v:'dos_hojas',h:1.3,maxW:1.5},sala:{v:'tres_panos',h:1.5,maxW:2.1},oficina:{v:'simple',h:1.3,maxW:1.1},otro:{v:'dos_hojas',h:1.3,maxW:1.3}},
+ moderna:{cocina:{v:'cocina',h:1.25,maxW:2.6},dormitorio:{v:'dos_hojas',h:2.05,maxW:2.6},sala:{v:'tres_panos',h:2.05,maxW:3.25},oficina:{v:'simple',h:2.05,maxW:2.2},otro:{v:'dos_hojas',h:2.05,maxW:2.4}}};
 export const PRETIL={altos:[.45,.75,1.05]};
 // (cuál le toca a una casa: sólo de su plano —lo dibujado y lo que se pinta lo calculan aparte, con y sin colores: tiene que dar igual; puro, sin azar: la misma casa, el mismo pretil—)
 export const pretilDe=s=>{const H=s.hogar,k=`${H?.W}|${H?.D}|${H?.area}|${H?.variant}|${(H?.levels||[]).map(l=>l.rooms.length+':'+l.windows.map(w=>w.from.toFixed(1)).join(',')).join('/')}`;let h=7;for(let i=0;i<k.length;i++)h=(h*31+k.charCodeAt(i))>>>0;return h%PRETIL.altos.length;};
@@ -239,12 +245,8 @@ export function planHouse(input){
  const conPostigos=(K,w,sin=false)=>!sin&&s.postigos&&K.v!=='bano'&&w<=1.5;
  // (2026-10-30: todos los dinteles a la altura de la puerta —DOOR_H, 2,2 m—: alinear las cabezas de las ventanas de un
  // piso da a la fachada su línea, aunque los anchos cambien; antes iban de 2,05 a 2,2 m según el cuarto)
- const ROOM_WIN={bano:{v:'bano',h:.6,sill:DOOR_H-.6,maxW:.7},cocina:{v:'cocina',h:1.1,sill:DOOR_H-1.1,maxW:1.4},dormitorio:{v:'dos_hojas',h:1.3,sill:DOOR_H-1.3,maxW:1.5},
-  sala:{v:'tres_panos',h:1.5,sill:DOOR_H-1.5,maxW:2.1},oficina:{v:'simple',h:1.3,sill:DOOR_H-1.3,maxW:1.1},otro:{v:'dos_hojas',h:1.3,sill:DOOR_H-1.3,maxW:1.3}};
- // (LA MODERNA —2026-11-22, Miguel: «arquitectura moderna»—: ventanales de piso casi a techo, con todas las cabezas a
- // MODERNA_DINTEL, la línea horizontal de la fachada; la cocina, sobre el mesón; el baño, igual)
- if(s.estilo==='moderna')Object.assign(ROOM_WIN,{cocina:{v:'cocina',h:1.25,sill:MODERNA_DINTEL-1.25,maxW:2.6},dormitorio:{v:'dos_hojas',h:2.05,sill:MODERNA_DINTEL-2.05,maxW:2.6},
-  sala:{v:'tres_panos',h:2.05,sill:MODERNA_DINTEL-2.05,maxW:3.25}/* (2026-11-29: el antepecho de la sala, el de los dormitorios —antes 30 cm más abajo—: una sola línea de abajo por fachada) */,oficina:{v:'simple',h:2.05,sill:MODERNA_DINTEL-2.05,maxW:2.2},otro:{v:'dos_hojas',h:2.05,sill:MODERNA_DINTEL-2.05,maxW:2.4}});
+ // (2026-11-29: las medidas, en la tabla VENTANAS_CUARTO —arriba, con las demás—; acá sólo se arma el antepecho: cabeza − alto)
+ const ROOM_WIN=Object.fromEntries(Object.entries({...VENTANAS_CUARTO.comun,...(s.estilo==='moderna'?VENTANAS_CUARTO.moderna:{})}).map(([k,v])=>[k,{...v,sill:(s.estilo==='moderna'&&VENTANAS_CUARTO.moderna[k]?MODERNA_DINTEL:DOOR_H)-v.h}]));
  const roomWin=(axis,at,out,c,yF,K,w,tela=null,sinPostigos=false)=>{const y0=yF+K.sill,h=K.h,ry=axis==='x'?(out>0?0:Math.PI):(out>0?Math.PI/2:-Math.PI/2);
   openings.push({kind:'window',m:null,axis,at,out,c,w,y0,h,room:K.v,tela,ext:conPostigos(K,w,sinPostigos)?w+.06:w/2+.08});
   const nbV=boxes.length;
