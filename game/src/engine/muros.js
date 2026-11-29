@@ -18,7 +18,7 @@ import {ALTURA,esVidriera,PINTAR} from './medidas.js';
 import {fachadaMedida,VANO,ladosDeCalle,tramosDe} from './fachada-medida.js';
 export {tramosDe};
 export const ladosDeCalleDe=ladosDeCalle;
-import {RAISE,facadeStyle,WINDOWS,VIDRIO_PIEZA,VIDRIO_VENTANAL} from './fachada.js';
+import {RAISE,facadeStyle,WINDOWS,VIDRIO_PIEZA,VIDRIO_VENTANAL,VIDRIERA} from './fachada.js';
 import {paredesDe} from './colocar.js';
 import {GRAFITI,lienzoDe,vacio,aTexto,deTexto} from './grafiti.js';
 import {PLACA} from './contrato3d.js';
@@ -45,7 +45,7 @@ function vidrioDe(fs,w,nivel,len){if(w.pieza==='ventanal')return [VIDRIO_VENTANA
 function ocupaVano(L,fs,v,nivel,base,sube,cercaDeCalle){const c=(v.u0+v.u1)/2,m0=Math.floor(c/MOD+1e-6)*MOD,m1=m0+MOD,out=[];
  if(v.clase==='puerta'){out.push({u0:Math.min(m0,v.u0-.2),u1:Math.max(m1,v.u1+.2),y0:0,y1:sube+3,clase:'puerta'});return out;}
  // (en la planta baja de lo que no es vivienda —oficinas, hoteles, lo público— toda ventana es una vidriera: medidas.js esVidriera)
- if(v.clase==='vidriera'||nivel===0&&esVidriera(L.type,{shop:false})){out.push({u0:m0,u1:m1,y0:0,y1:sube+3,clase:'vidriera'});return out;}
+ if(v.clase==='vidriera'||nivel===0&&esVidriera(L.type,{shop:false})){out.push({u0:m0+VIDRIERA.muro,u1:m1-VIDRIERA.muro,y0:0,y1:sube+3,clase:'vidriera'});return out;}/* (2026-11-28: la vidriera deja VIDRIERA.muro de pared a cada lado —fachada.js—, y esa pared se pinta) */
  for(const G of vidrioDe(fs,v,nivel,v.u1-v.u0))out.push({u0:c+G[0]-CERCO,u1:c+G[1]+CERCO,y0:base+G[2]-CERCO-.08,y1:base+G[3]+CERCO+.1,clase:'ventana'});
  if(!out.length)out.push({u0:v.u0-CERCO,u1:v.u1+CERCO,y0:base+.3,y1:base+2.8,clase:'ventana'});
  // (el balcón —de la segunda planta para arriba— es una puerta con su losa y sus barandas; la doble une dos módulos)
@@ -97,7 +97,7 @@ export function murosDeCuarto(L,nivel,q,enOtroLote=null){const fs=estiloDe(L),su
   const esDeFachada=L.modulos&&(L.modulos.some(m=>(m.dy!==0)===P.horiz&&Math.abs((P.horiz?(m.y+.5+m.dy*.5):(m.x+.5+m.dx*.5))*CELDA-P.fija)<.01));
   for(const {d,puerta} of crudos){if(esDeFachada&&(!puerta||d.street))continue;const p=P.horiz?Math.min(d.x0,d.x1):Math.min(d.y0,d.y1),qq=P.horiz?Math.max(d.x0,d.x1):Math.max(d.y0,d.y1);if(qq<=P.a0+.01||p>=P.a1-.01)continue;const cu=aU((p+qq)/2),len=qq-p,pon=(a,b,y0,y1,clase)=>huecos.push({u0:r3(Math.max(0,a)),u1:r3(Math.min(ancho,b)),y0:r3(Math.max(0,y0)),y1:r3(Math.min(H,y1)),clase});
    if(puerta){if(d.street)pon(cu-Math.max(1,len/2+.2),cu+Math.max(1,len/2+.2),0,H,'puerta');else pon(cu-len/2-.1,cu+len/2+.1,0,2.3,'puerta');}
-   else if(d.shop||nivel===0&&esVidriera(L.type,d))pon(cu-1,cu+1,0,H,'vidriera');
+   else if(d.shop||nivel===0&&esVidriera(L.type,d))pon(cu-1+VIDRIERA.muro,cu+1-VIDRIERA.muro,0,H,'vidriera');
    else{const Gs=vidrioDe(fs,d,nivel,len);if(!Gs.length)pon(cu-len/2-CERCO,cu+len/2+CERCO,.3,2.8,'ventana');for(const G of Gs)pon(cu+G[0]-CERCO,cu+G[1]+CERCO,G[2]-CERCO-.08,G[3]+CERCO+.1,'ventana');if(fs.balconies&&nivel>=2||fs.double&&nivel>=1)pon(cu-1,cu+1,0,H,'ventana');}}
   for(let i=huecos.length-1;i>=0;i--)if(huecos[i].u1-huecos[i].u0<=.01||huecos[i].y1-huecos[i].y0<=.01)huecos.splice(i,1);
   const ox=c.x-n[0]*.3,oz=c.z-n[1]*.3,sale=dentro(ox,oz)?SALE.tabique:enOtroLote?.(ox,oz)?SALE.medianera:SALE.fachada;

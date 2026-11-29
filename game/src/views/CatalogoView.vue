@@ -106,7 +106,7 @@ onMounted(pintar);
   </main>
 
   <main v-else-if="seccion==='fachadas'">
-   <p class="intro">La fachada del frente de los {{ lotes.length }} edificios de la ciudad {{ seed }}, de frente y a escala, con el paquete «{{ PAQUETES[paquete].nombre }}». {{ PAQUETES[paquete].nota }}</p>
+   <p class="intro">La fachada del frente de los {{ lotes.length }} edificios de la ciudad {{ seed }}, de frente y a escala<template v-if="TEXTURAS2D.on">, con el paquete «{{ PAQUETES[paquete].nombre }}». {{ PAQUETES[paquete].nota }}</template><template v-else>, en color plano: la pared de un solo color.</template></p>
    <div class="filtros"><button :class="{on:tipo==='todos'}" @click="tipo='todos'">Todos <b>{{ lotes.length }}</b></button><button v-for="(n,k) in tipos" :key="k" :class="{on:tipo===k}" @click="tipo=k">{{ TIPO[k]||k }} <b>{{ n }}</b></button></div>
    <p v-if="estado" class="estado-carga">{{ estado }}</p>
    <ul class="grilla fachadas">

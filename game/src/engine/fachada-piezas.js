@@ -17,7 +17,7 @@
 // Puro: sale del plano, sin azar. modulosDeFachada(bp, L) da la lista; cada uno {lote, x, y, dx, dy, k, f, tipo, pieza}.
 import {CELL} from './veredas.js';
 import {ALTURA,esVidriera,PUERTA} from './medidas.js';
-import {facadeStyle,LEGACY,WINDOWS,VIDRIO_PIEZA,VIDRIO_VENTANAL,ACABADO} from './fachada.js';
+import {facadeStyle,LEGACY,WINDOWS,VIDRIO_PIEZA,VIDRIO_VENTANAL,ACABADO,VIDRIERA} from './fachada.js';
 
 export const GRILLA_FACHADA={casilla:CELL,modulo:2,modulos:3,piso:ALTURA.piso};
 export const PUBLICOS=new Set(['hospital','bomberos','colegio','mercado','biblioteca','cine','comisaria']);
@@ -116,7 +116,8 @@ function vanoSinRecorte(m){const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
  if(m.tipo==='ventana'||m.tipo==='doble'){const g=vidrioCrudo(m),x1=m.tipo==='doble'?3:1;return g?[cl(g[0]-CERCO.lado,-1,x1),cl(g[1]+CERCO.lado,-1,x1),cl(g[2]-CERCO.abajo,0,3),cl(g[3]+CERCO.arriba,0,3)]:[-1,x1,.3,2.8];}
  if(m.tipo==='puerta')return PUERTA_VANO[m.pieza]||[-1,1,0,3];
  if(m.tipo==='puerta_doble'){const a=cl(PUERTA.doble.ancho/2+PUERTA.jamba(PUERTA.doble.ancho/2),0,1);return [-a,a,0,PUERTA_DOBLE_ALTO];}
- if(m.tipo==='vidriera'||m.tipo==='porton')return [-1,1,0,3];
+ if(m.tipo==='vidriera')return [-1+VIDRIERA.muro,1-VIDRIERA.muro,0,3];/* (2026-11-28: con su pared a los lados —fachada.js VIDRIERA—, que se pinta) */
+ if(m.tipo==='porton')return [-1,1,0,3];
  // (2026-11-22, Miguel: «esto debería ser lineal, sin sobreposiciones: ¿por qué el morado baja más de su planta?»: el
  // balcón ocupaba desde −0,15 —el canto de su losa— y se metía 15 cm en el piso de abajo. La losa sale hacia afuera, delante
  // del muro: en el plano de la fachada el vano es la puerta, de su piso al de arriba, como todo módulo)

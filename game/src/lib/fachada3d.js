@@ -106,7 +106,7 @@ function piezaBase(nombre,M){const out=[],X0=M.__x||[-1,1],X=/DoorFrame/.test(no
   out.push(caja(vano[0],vano[0]+F,vano[2],vano[3],-.2,A.saliente,MARCO),caja(vano[1]-F,vano[1],vano[2],vano[3],-.2,A.saliente,MARCO),caja(vano[0],vano[1],vano[3]-F,vano[3],-.2,A.saliente,MARCO),caja(vano[0],vano[1],vano[2],vano[2]+F,-.2,A.saliente,MARCO));
   if(gx1-gx0>=.9)out.push(caja((gx0+gx1)/2-.025,(gx0+gx1)/2+.025,gy0,gy1,-.12,-.06,MARCO));
   if(vidriera){// el zócalo bajo la vidriera
-   if(vano[2]>y0+.05)out.push(caja(x0,x1,y0,Math.min(vano[2],A.zocalo),-.2,A.saliente,ZOCALO));}
+   if(vano[2]>y0+.05)out.push(caja(vano[0],vano[1],y0,Math.min(vano[2],A.zocalo),-.2,A.saliente,ZOCALO));}/* (2026-11-28: sólo bajo la vidriera; a sus lados, pared lisa hasta el piso, que se pinta) */
   else{const S=A.alfeizar,D=A.dintel,cx=v=>Math.max(x0,Math.min(x1,v));// el alféizar y el dintel, un poco más anchos que el vano (dentro de la pieza)
    if(vano[2]-S.alto>=y0-1e-6)out.push(caja(cx(vano[0]-S.sobra),cx(vano[1]+S.sobra),vano[2]-S.alto,vano[2],-.2,S.sale,mol));
    if(vano[3]+D.alto<=y1+1e-6)out.push(caja(cx(vano[0]-D.sobra),cx(vano[1]+D.sobra),vano[3],vano[3]+D.alto,-.2,D.sale,mol));}
