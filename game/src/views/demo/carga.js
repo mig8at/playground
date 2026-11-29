@@ -23,6 +23,7 @@ import {cargarEstado} from '../../lib/estadoGuardado.js';
 import {aberturasDeCasas,vistaDesde} from '../../engine/portales.js';
 import {abiertas,puertaClave} from '../../engine/estadoMundo.js';
 import {cerradurasDe,adentroCerrado,puertaTrancadaEn,trancada} from '../../engine/propiedad.js';
+import {viviendaDePropiedad} from '../../engine/duenos.js';
 import {createColorPlano} from '../../lib/colorPlano3d.js';
 import {aparecerEn,sitiosDe} from '../../engine/aparecer.js';
 import {createMapaPintable} from '../../lib/grafitis3d.js';
@@ -162,6 +163,9 @@ makeAvatar();lap('muñeco');
 function trancar(R,conPlano){X.cerraduras=R;
  for(const p of R.puertas){if(p.lote!=null)p.y=(X.world.lots.get(p.lote)?.raise||0)+(p.nivel||0)*3+.02;else{const h=X.viviendas?.houses?.[conPlano.indexOf(p.casa)];if(h)p.y=h.y+(h.plan.FLOOR0||0);}}
  const f=(x,z,y)=>!!X.cerraduras&&puertaTrancadaEn(X.cerraduras,x,z,y);X.world.setTrancadas?.(f);X.viviendas?.setTrancadas?.(f);X.island?.setTrancadas?.(f);}
+// LO MÍO, ABIERTO (2026-11-29, engine/duenos.js): la puerta de la vivienda de cada propiedad mía deja de estar trancada (las demás siguen)
+function ponerDuenos(duenos,yo){const R=X.cerraduras;if(!R)return 0;const mias=Object.keys(duenos||{}).filter(k=>duenos[k]===yo).map(viviendaDePropiedad).filter(Boolean),antes=[...R.abiertas].sort().join();
+ R.abiertas=new Set(mias);if([...R.abiertas].sort().join()!==antes){X.cerradoAlPasear=adentroCerrado(X.plan,R);X.world.setCerrados?.(X.cerradoAlPasear);}return mias.length;}
 const trancadoEn=(x,z,r,F)=>!!X.cerraduras&&trancada(X.cerraduras,x,z,r,F);
 // (tFijo: con esa plantilla —al cambiarse de ropa, la misma persona con otra ropa—; si no, una al azar)
 function makeAvatar(tFijo=null){
@@ -252,4 +256,4 @@ function caminar(mx,mz){
  const x=X.player.x,z=X.player.z;if(!hit(x+mx,z))X.player.x+=mx;if(!hit(X.player.x,z+mz))X.player.z+=mz;
  if(!ayudaEsquinas||(X.player.x-x)**2+(X.player.z-z)**2>.09*(mx*mx+mz*mz))return;
  for(const a of [.26,.52,.79,1.05,1.31])for(const sg of [1,-1]){const c=Math.cos(a),sn=Math.sin(a)*sg,k=Math.max(.5,c),rx=(mx*c-mz*sn)*k,rz=(mx*sn+mz*c)*k;if(!hit(x+rx,z+rz)){X.player.x=x+rx;X.player.z=z+rz;return;}}}
- return {fps,puertaParaE,caminar,enPared,groundHere,alternarPuerta,load,puertasCerca,otherCity,setTeam,get ayudaEsquinas(){return ayudaEsquinas;},set ayudaEsquinas(v){ayudaEsquinas=v;}};}
+ return {ponerDuenos,fps,puertaParaE,caminar,enPared,groundHere,alternarPuerta,load,puertasCerca,otherCity,setTeam,get ayudaEsquinas(){return ayudaEsquinas;},set ayudaEsquinas(v){ayudaEsquinas=v;}};}

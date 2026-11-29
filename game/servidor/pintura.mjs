@@ -19,7 +19,8 @@ import {mkdirSync} from 'node:fs';
 import path from 'node:path';
 import {deTexto,GRAFITI} from '../src/engine/grafiti.js';
 import {validarDiseno,protegido,protegidoHasta,RESERVA,DISENO} from '../src/engine/murales.js';
-import {propiedadDePared,puedePintar,razonParaNoTomar} from '../src/engine/duenos.js';
+import {propiedadDePared,puedePintar,razonParaNoTomar,propiedadDeEntrada} from '../src/engine/duenos.js';
+import {propiedadesDe} from '../src/engine/propiedades.js';
 import {plantaDe,validarDivisiones,paredesDeDivisiones} from '../src/engine/divisiones.js';
 
 // (píxeles por lado de una pared, letras del texto, paredes por pedido y bytes del pedido. Una conciliación va en UN pedido
@@ -147,7 +148,13 @@ function murales(db,q,plano,pixeles){
    if(d.autor===o.usuario)return {ok:false,razon:'No se vota lo propio.'};if(![1,-1,0].includes(v))return {ok:false,razon:'El voto es 1, -1 o 0.'};
    return tx(()=>{if(v)Q.voto_pone.run(d.id,o.usuario,v);else Q.voto_quita.run(d.id,o.usuario);const c=Q.cuenta.get(d.id);Q.votos.run(c.l|0,c.d|0,d.id);const n=fila(Q.diseno.get(d.id));return {ok:true,likes:n.likes,dislikes:n.dislikes,protegidoHasta:protegidoHasta(n)?.toISOString()||null};});},
   // Tomar una propiedad (la primera, gratis: engine/duenos.js): {ciudad, usuario, propiedad}. Lo que hubiera pintado ahí se borra: es de su dueño.
-  tomar(o,ahora=new Date().toISOString()){const mal=base(o);if(mal)return {ok:false,razon:mal};const clave=String(o.propiedad||''),P=plano?.(o.ciudad);if(!P)return {ok:false,razon:'El servidor no tiene el plano de esa ciudad.'};
+  // (propiedad:'entrada' —la que se entrega al entrar—: si ya tiene una, ésa; si no, el departamento libre más chico)
+  tomar(o,ahora=new Date().toISOString()){const mal=base(o);if(mal)return {ok:false,razon:mal};const P=plano?.(o.ciudad);if(!P)return {ok:false,razon:'El servidor no tiene el plano de esa ciudad.'};let clave=String(o.propiedad||'');
+   if(clave==='entrada'){const D=duenosDe(o.ciudad),mia=Object.keys(D).find(k=>D[k]===o.usuario);if(mia)return {ok:true,propiedad:mia,ya:true};if(!P.bp)return {ok:false,razon:'El servidor no tiene el plano de esa ciudad.'};
+    if(!P.props)P.props=propiedadesDe(P.bp);if(!P.conParedes){P.conParedes=new Set();for(const w of P.paredes.values()){const k=propiedadDePared(w);if(k)P.conParedes.add(k);}}
+    // (la que se entrega sola no puede costarle a nadie lo pintado: se saltan las que ya tienen algo pintado)
+    const conPintura=new Set();for(const r of q.paredes.all(o.ciudad)){const k=propiedadDePared(P.paredes.get(r.numero));if(k)conPintura.add(k);}
+    const e=propiedadDeEntrada(P.props.filter(p=>P.conParedes.has(p.id)&&!conPintura.has(p.id)),D);if(!e)return {ok:false,razon:'No quedan departamentos libres.'};clave=e.id;}
    const ws=[...P.paredes.values()].filter(w=>propiedadDePared(w)===clave);if(!ws.length)return {ok:false,razon:'Esa propiedad no existe.'};
    const dueno=QD.uno.get(o.ciudad,clave)?.usuario||null;if(dueno===o.usuario)return {ok:true,propiedad:clave,ya:true};
    const no=razonParaNoTomar(clave,dueno,o.usuario,QD.mias.get(o.ciudad,o.usuario).n);if(no)return {ok:false,razon:no};

@@ -5,6 +5,8 @@ import * as THREE from 'three';
 import {esMio,carroDe} from '../../engine/concesionario.js';
 import {createHouses} from '../../lib/vivienda3d.js';
 import {paredesTapadas} from '../../engine/muros.js';
+import {propiedadDePared,claseDePropiedad,razonParaNoTomar} from '../../engine/duenos.js';
+import {accionMural} from '../../lib/pinturaGuardada.js';
 
 export function crearMira(X){
 // ELEGIR QUÉ PINTAR, CAMINANDO (2026-11-27, Miguel: «caminando por la ciudad, presiono Shift y se le pone contorno verde al edificio, bus
@@ -87,7 +89,16 @@ function pasoMira(pide){const quiere=(X.keys.has('ShiftLeft')||X.keys.has('Shift
 function abrirPregunta(){if(!mirado)return;const m=mirado;X.controls?.unlock();mirado=null;ponerContorno(m);
  const B=cajasDe(m),xs=B.flatMap(b=>[b.x-b.w/2,b.x+b.w/2]),zs=B.flatMap(b=>[b.z-b.d/2,b.z+b.d/2]),ys=B.flatMap(b=>[b.y-b.h/2,b.y+b.h/2]);
  const c={x:(Math.min(...xs)+Math.max(...xs))/2,y:(Math.min(...ys)+Math.max(...ys))/2,z:(Math.min(...zs)+Math.max(...zs))/2},r=Math.max(Math.max(...xs)-Math.min(...xs),Math.max(...zs)-Math.min(...zs),Math.max(...ys)-Math.min(...ys));
- vistaAng=Math.atan2(X.camera.position.x-c.x,X.camera.position.z-c.z);pregunta.value={...m,centro:c,radio:r,titulo:m.puede?`¿Quieres pintar ${m.nombre}?`:m.nombre[0].toUpperCase()+m.nombre.slice(1),texto:m.puede?(m.tipo==='depto'?`${m.donde}, piso ${m.D.nivel+1}. Se abren todas sus paredes de adentro para pintar; las ventanas y las puertas quedan como están.`:m.tipo==='vehiculo'?'Lo pintado va sobre la carrocería; las ventanas, las ruedas y las luces quedan como están.':'Se abre entero, desarmado, para pintar todo lo que se puede; las ventanas y las puertas quedan como están.'):m.por};X.armarVista(pregunta.value);}
+ vistaAng=Math.atan2(X.camera.position.x-c.x,X.camera.position.z-c.z);pregunta.value={...m,centro:c,radio:r,titulo:m.puede?`¿Quieres pintar ${m.nombre}?`:m.nombre[0].toUpperCase()+m.nombre.slice(1),texto:m.puede?(m.tipo==='depto'?`${m.donde}, piso ${m.D.nivel+1}. Se abren todas sus paredes de adentro para pintar; las ventanas y las puertas quedan como están.`:m.tipo==='vehiculo'?'Lo pintado va sobre la carrocería; las ventanas, las ruedas y las luces quedan como están.':'Se abre entero, desarmado, para pintar todo lo que se puede; las ventanas y las puertas quedan como están.'):m.por};X.armarVista(pregunta.value);marcarDueno();}
+// DE QUIÉN ES (2026-11-29, engine/duenos.js: la calle es de todos, lo propio de su dueño): la propiedad de lo elegido sale de sus paredes; con
+// dueño ajeno no se pinta —se dice de quién es—; sin dueño, se pinta y, si todavía no tengo la mía y es un departamento, se puede TOMAR gratis.
+function marcarDueno(){const q=pregunta.value;if(!q||q.tipo==='vehiculo'||q.tipo==='edificio')return;let k=null;try{k=propiedadDePared(paredesDe(q)[0]);}catch{}if(!k)return;
+ const D=X.murales?.duenos||{},dueno=D[k]||null,mias=Object.values(D).filter(u=>u===X.yo).length,mia=dueno===X.yo,ajena=!!dueno&&!mia,no=razonParaNoTomar(k,dueno,X.yo,mias);
+ pregunta.value={...q,propiedad:k,dueno,mia,ajena,tomable:!dueno&&!no,puede:q.puede&&!ajena,...(ajena?{titulo:q.nombre[0].toUpperCase()+q.nombre.slice(1),texto:`Es de ${dueno}: sólo su dueño lo pinta.`}:{}),
+  nota:mia?'Es tuyo: sólo tú lo pintas.':ajena?'':!dueno&&!no?'No tiene dueño. Puedes tomarlo gratis: es tu primera propiedad, y sólo tú podrás pintarlo.':!dueno?(claseDePropiedad(k)==='casa_monte'?'No tiene dueño: por ahora lo pinta cualquiera. Las casas se comprarán con la moneda del juego.':'No tiene dueño: por ahora lo pinta cualquiera.'):''};
+ if(ajena&&siluetaMira){contornoPass?.visibleEdgeColor.set(MIRA.gris);matSilueta.color.set(MIRA.gris);}}
+async function tomarPropiedad(){const q=pregunta.value;if(!q?.tomable)return {ok:false};const r=await accionMural(X.seed.value,X.team.value,X.yo,{accion:'tomar',propiedad:q.propiedad});
+ if(!r?.ok){if(pregunta.value)pregunta.value={...pregunta.value,nota:r?.razon||'No se pudo tomar.'};return r;}await X.cargarPintura();if(pregunta.value?.propiedad===q.propiedad)marcarDueno();return r;}
 function cerrarPregunta(){pregunta.value=null;ponerContorno(null);X.soltarVista();}
 let pintarDesdeMira=false;// (el modo edificio abierto desde la pregunta: al salir, se vuelve a caminar —sin el modo pintar—)
 // («Sí, pintar» —2026-11-28, Miguel: «sin necesidad de seleccionar»—: derecho a pintar TODO lo pintable de lo elegido —views/demo/pintar.js
@@ -99,4 +110,4 @@ function aceptarPregunta(){const q=pregunta.value;if(!q?.puede)return cerrarPreg
  if(q.tipo==='vehiculo')return X.entrarTaller(q);
  const ws=paredesDe(q);return X.pintarTodo(ws).then(r=>{if(r.ok)X.abrirObra(q,ws);/* (derecho al 3D —views/demo/obra.js, 2026-11-28—: lo elegido solo, para pintarlo encima; el plano, a un botón) */if(!r.ok){avisoVehiculo.value=r.razon;setTimeout(()=>{avisoVehiculo.value='';},6000);}else if(r.fuera){avisoVehiculo.value=`${r.fuera} ${r.fuera===1?'pared la tiene':'paredes las tiene'} otro mural: se abrió sin ${r.fuera===1?'ella':'ellas'}.`;setTimeout(()=>{avisoVehiculo.value='';},6000);}return r;});}
 const avisoVehiculo=ref('');
- return {cajasDe,pregunta,cajaVista,miraTexto,pasoMira,moverSilueta,abrirPregunta,deDepto,cuartosDe,pisoDepto,nombreDepto,MIRA,objetivoMirado,aceptarPregunta,cerrarPregunta,avisoVehiculo,get camVista(){return camVista;},set camVista(v){camVista=v;},get vistaAng(){return vistaAng;},set vistaAng(v){vistaAng=v;},get mirado(){return mirado;},get contornoMira(){return contornoMira;},get pintarDesdeMira(){return pintarDesdeMira;},set pintarDesdeMira(v){pintarDesdeMira=v;},get contornoPass(){return contornoPass;},set contornoPass(v){contornoPass=v;}};}
+ return {tomarPropiedad,cajasDe,pregunta,cajaVista,miraTexto,pasoMira,moverSilueta,abrirPregunta,deDepto,cuartosDe,pisoDepto,nombreDepto,MIRA,objetivoMirado,aceptarPregunta,cerrarPregunta,avisoVehiculo,get camVista(){return camVista;},set camVista(v){camVista=v;},get vistaAng(){return vistaAng;},set vistaAng(v){vistaAng=v;},get mirado(){return mirado;},get contornoMira(){return contornoMira;},get pintarDesdeMira(){return pintarDesdeMira;},set pintarDesdeMira(v){pintarDesdeMira=v;},get contornoPass(){return contornoPass;},set contornoPass(v){contornoPass=v;}};}

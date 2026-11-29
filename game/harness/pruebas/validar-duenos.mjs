@@ -10,10 +10,10 @@ import {generateBlueprint} from '../../src/engine/blueprint.js';
 import {paredesDeLaCiudad} from '../../src/engine/muros.js';
 import {paredesDeCasas} from '../../src/engine/casas-muros.js';
 import {propiedadesDe} from '../../src/engine/propiedades.js';
-import {propiedadDePared,claseDePropiedad,puedePintar,DUENOS} from '../../src/engine/duenos.js';
+import {propiedadDePared,claseDePropiedad,puedePintar,viviendaDePropiedad,DUENOS} from '../../src/engine/duenos.js';
 import {lienzoDe,vacio,pintar,mascaraDe,aTexto,huellaDePared,claveCiudad} from '../../src/engine/grafiti.js';
 import {abrir} from '../../servidor/pintura.mjs';
-const S=+(process.argv[2]||1),fallas=new Map();const falla=(k,ej)=>{const f=fallas.get(k)||fallas.set(k,{n:0,ej:[]}).get(k);f.n++;if(f.ej.length<3)f.ej.push(ej);};
+let entrada=null;const S=+(process.argv[2]||1),fallas=new Map();const falla=(k,ej)=>{const f=fallas.get(k)||fallas.set(k,{n:0,ej:[]}).get(k);f.n++;if(f.ej.length<3)f.ej.push(ej);};
 const bp=generateBlueprint({seed:S,team:3}),P=[...paredesDeLaCiudad(bp),...paredesDeCasas(bp)],porN=new Map(P.map(w=>[w.numero,w])),clave=claveCiudad(S,3);
 const porProp=new Map();let publicas=0;for(const w of P){const k=propiedadDePared(w);if(!k){publicas++;continue;}if(!claseDePropiedad(k))falla('una pared con una propiedad sin clase',{numero:w.numero,k});(porProp.get(k)||porProp.set(k,[]).get(k)).push(w);}
 const lista=propiedadesDe(bp).filter(p=>p.clase==='departamento'||p.clase==='casa_monte');let sinParedes=0;for(const p of lista)if(!porProp.has(p.id))sinParedes++;
@@ -40,7 +40,15 @@ if(B.murales(clave,'beto').duenos?.[d1]!=='ana')falla('la lista de dueños no ll
  else{const g=B.borrador({ciudad:clave,usuario:'ana',diseno:r.diseno,cambios:{[w1.numero]:pintada(w1)}},t(7)),pu=B.publicar({ciudad:clave,usuario:'ana',diseno:r.diseno},t(8));if(!g.ok||!pu.ok)falla('el dueño no pudo publicar lo suyo',{g,pu});}}
 {const r=B.crear({ciudad:clave,usuario:'beto',titulo:'calle',paredes:[fach.numero]},t(9));if(!r.ok)falla('la calle dejó de ser de todos',{r});}
 {const r=B.dejar({ciudad:clave,usuario:'beto',propiedad:d1});if(r.dejadas)falla('otro pudo dejar una propiedad ajena',{r});const r2=B.dejar({ciudad:clave,usuario:'ana',propiedad:d1});if(r2.dejadas!==1||B.murales(clave).duenos?.[d1])falla('la propiedad no quedó libre al dejarla',{r2});}
+// (la de entrada: el departamento libre más chico; pedirla dos veces da la misma; a otro le toca otra)
+// (la que tiene algo pintado no se entrega sola: se salta)
+{const libres=lista.filter(p=>p.clase==='departamento'&&!p.duplex&&porProp.has(p.id)).sort((a,b)=>a.area-b.area||(a.id<b.id?-1:1)),chica=libres[0],w=porProp.get(chica.id)[0];B.guardar(clave,{cambios:{[w.numero]:pintada(w)}},t(18));
+ const e=B.tomar({ciudad:clave,usuario:'eva',propiedad:'entrada'},t(19));if(!e.ok||e.propiedad===chica.id||e.borradas)falla('la entrega sola tomó una propiedad con algo pintado',{e,chica:chica.id});B.dejar({ciudad:clave,usuario:'eva',propiedad:e.propiedad});B.guardar(clave,{cambios:{[w.numero]:null}},t(19));}
+{const e1=B.tomar({ciudad:clave,usuario:'caro',propiedad:'entrada'},t(20)),e2=B.tomar({ciudad:clave,usuario:'caro',propiedad:'entrada'},t(21)),e3=B.tomar({ciudad:clave,usuario:'dani',propiedad:'entrada'},t(22));
+ if(!e1.ok||claseDePropiedad(e1.propiedad)!=='departamento')falla('no se entregó un departamento al entrar',{e1});if(e2.propiedad!==e1.propiedad||!e2.ya)falla('pedir la de entrada dos veces dio otra',{e1,e2});if(!e3.ok||e3.propiedad===e1.propiedad)falla('dos jugadores con la misma propiedad de entrada',{e1,e3});
+ const a1=lista.find(p=>p.id===e1.propiedad)?.area,menor=Math.min(...lista.filter(p=>p.clase==='departamento'&&!p.duplex&&porProp.has(p.id)).map(p=>p.area));if(a1!==menor)falla('la de entrada no es el departamento más chico',{a1,menor});
+ if(viviendaDePropiedad(e1.propiedad)!==e1.propiedad.replace('-',':'))falla('la vivienda de la propiedad no es la suya',{e1});entrada=e1.propiedad;}
 B.cerrar();
-console.log(`dueños · ciudad ${S} · ${P.length} paredes: ${publicas} públicas y ${P.length-publicas} de ${porProp.size} propiedades (${deptos.length} departamentos, ${porProp.size-deptos.length} casas del monte; ${sinParedes} del listado sin paredes) · la primera, gratis (${DUENOS.claseGratis}); con dueño, sólo él pinta; la calle, cualquiera`);
+console.log(`dueños · ciudad ${S} · ${P.length} paredes: ${publicas} públicas y ${P.length-publicas} de ${porProp.size} propiedades (${deptos.length} departamentos, ${porProp.size-deptos.length} casas del monte; ${sinParedes} del listado sin paredes) · la primera, gratis (${DUENOS.claseGratis}); con dueño, sólo él pinta; la calle, cualquiera · al entrar se entrega ${entrada}`);
 console.log(`fallas: ${[...fallas.values()].reduce((a,f)=>a+f.n,0)}`);for(const [k,f] of fallas)console.log(`  ${f.n}\t${k}\n${f.ej.map(e=>'        '+JSON.stringify(e).slice(0,300)).join('\n')}`);
 process.exit(fallas.size?1:0);
