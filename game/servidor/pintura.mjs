@@ -17,7 +17,7 @@
 import {DatabaseSync} from 'node:sqlite';
 import {mkdirSync} from 'node:fs';
 import path from 'node:path';
-import {scryptSync,randomBytes,timingSafeEqual} from 'node:crypto';
+import {scryptSync,randomBytes,timingSafeEqual,createPublicKey,createVerify} from 'node:crypto';
 import {deTexto,GRAFITI} from '../src/engine/grafiti.js';
 import {validarDiseno,protegido,protegidoHasta,RESERVA,DISENO} from '../src/engine/murales.js';
 import {propiedadDePared,puedePintar,razonParaNoTomar,propiedadDeEntrada} from '../src/engine/duenos.js';
@@ -36,7 +36,7 @@ export function revisar(numero,s){if(!ES.numero.test(String(numero)))return 'El 
  if(typeof s.t!=='string'||s.t.length>LIMITE.texto)return 'Lo pintado es demasiado largo.';const g=deTexto(s.t,s.cols,s.rows);if(!g)return 'Lo pintado no llena la grilla de esa pared.';
  for(let i=0;i<g.d.length;i++)if(g.d[i]>=GRAFITI.paleta.length)return 'Hay un color que no está en la paleta.';return null;}
 
-export function abrir(ruta,{plano=null}={}){if(ruta!==':memory:')mkdirSync(path.dirname(ruta),{recursive:true});const db=new DatabaseSync(ruta);
+export function abrir(ruta,{plano=null,google=null}={}){if(ruta!==':memory:')mkdirSync(path.dirname(ruta),{recursive:true});const db=new DatabaseSync(ruta);
  db.exec(`PRAGMA journal_mode=WAL;
   CREATE TABLE IF NOT EXISTS ciudad(clave TEXT PRIMARY KEY,version TEXT NOT NULL,paredes INTEGER NOT NULL,actualizada TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS pared(ciudad TEXT NOT NULL,numero TEXT NOT NULL,huella TEXT NOT NULL,cols INTEGER NOT NULL,rows INTEGER NOT NULL,datos TEXT NOT NULL,pixeles INTEGER NOT NULL,actualizada TEXT NOT NULL,PRIMARY KEY(ciudad,numero)) WITHOUT ROWID;
@@ -49,6 +49,7 @@ export function abrir(ruta,{plano=null}={}){if(ruta!==':memory:')mkdirSync(path.
   CREATE TABLE IF NOT EXISTS voto(diseno INTEGER NOT NULL,usuario TEXT NOT NULL,valor INTEGER NOT NULL,PRIMARY KEY(diseno,usuario)) WITHOUT ROWID;
   CREATE TABLE IF NOT EXISTS movimiento(id INTEGER PRIMARY KEY,ciudad TEXT NOT NULL,usuario TEXT NOT NULL,cantidad INTEGER NOT NULL,motivo TEXT NOT NULL,ref TEXT NOT NULL,cuando TEXT NOT NULL);
   CREATE INDEX IF NOT EXISTS movimiento_de ON movimiento(ciudad,usuario);
+  CREATE TABLE IF NOT EXISTS google(sub TEXT PRIMARY KEY,usuario TEXT NOT NULL UNIQUE,desde TEXT NOT NULL) WITHOUT ROWID;
   CREATE TABLE IF NOT EXISTS cuenta(usuario TEXT PRIMARY KEY,sal TEXT NOT NULL,huella TEXT NOT NULL,creada TEXT NOT NULL) WITHOUT ROWID;
   CREATE TABLE IF NOT EXISTS sesion(token TEXT PRIMARY KEY,usuario TEXT NOT NULL,vence TEXT NOT NULL) WITHOUT ROWID;
   CREATE TABLE IF NOT EXISTS propiedad(ciudad TEXT NOT NULL,clave TEXT NOT NULL,usuario TEXT NOT NULL,desde TEXT NOT NULL,PRIMARY KEY(ciudad,clave)) WITHOUT ROWID;
@@ -86,7 +87,7 @@ export function abrir(ruta,{plano=null}={}){if(ruta!==':memory:')mkdirSync(path.
   // sólo si cambió vuelve a traer lo pintado. Los votos y las reservas no la mueven: no cambian lo que se ve.
   marca(clave){if(!ES.ciudad.test(String(clave)))return {error:'Esa ciudad no es válida.'};const p=qm.pared.get(clave),d=qm.diseno.get(clave),v=qm.division.get(clave),o=qm.propiedad.get(clave);
    return {ciudad:clave,marca:[p.n,p.m||'',d.n,d.m||'',v.n,v.m||'',o.n,o.m||''].join('|')};},
-  ...murales(db,q,plano,pixeles),
+  ...murales(db,q,plano,pixeles,google),
   cerrar(){db.close();}};}
 
 // LAS OPERACIONES DE LOS MURALES. Cada una: {ok, …} o {ok:false, razon, conflictos?}. usuario: quién pide (por ahora, el nombre
@@ -98,8 +99,28 @@ const ES_USUARIO=/^[\p{L}\p{N}_.-]{1,40}$/u;
 //  · un nombre CON cuenta sólo actúa con una sesión suya: crear, publicar, votar, tomar… se niegan sin ella, y sus borradores no se leen;
 //  · un nombre SIN cuenta sigue como siempre (las pruebas, jugar en la propia máquina): la cuenta es lo que lo vuelve de alguien.
 // CUENTA: el largo mínimo de la clave, cuántos intentos fallidos seguidos y cuánto se espera después, y cuánto dura una sesión.
+// ENTRAR CON GOOGLE (2026-11-29, Miguel: «la idea es multijugador con la cuenta de Google»): el juego recibe de Google un comprobante firmado
+// (un JWT) y lo manda; acá se verifica —la firma RS256 con las llaves públicas de Google, que es de Google (iss), que es para ESTE juego (aud:
+// el ID de cliente) y que no venció— y de su `sub` (el número de esa cuenta de Google, que no cambia) sale quién es. No se guarda el correo ni
+// la foto: sólo sub → nombre en el juego. El nombre, la primera vez: el que ya usaba en este navegador si no era de nadie con cuenta (así lo
+// que tenía —su propiedad, su saldo— sigue siendo suyo), o su nombre de pila de Google; si está tomado, con un número.
+// google: {clientId, llaves?: async () => [jwk]} (llaves: para las pruebas; si falta, se bajan de GOOGLE.certs y se guardan una hora).
+export const GOOGLE={certs:'https://www.googleapis.com/oauth2/v3/certs',emisores:['accounts.google.com','https://accounts.google.com'],cacheMin:60,holguraSeg:60};
+const b64u=s=>Buffer.from(String(s).replace(/-/g,'+').replace(/_/g,'/'),'base64');
+let llavesGoogle=null;
+async function llavesDe(google){if(google.llaves)return google.llaves();if(llavesGoogle&&llavesGoogle.hasta>Date.now())return llavesGoogle.keys;const r=await fetch(GOOGLE.certs);if(!r.ok)throw Error('Google no entregó sus llaves.');
+ llavesGoogle={keys:(await r.json()).keys||[],hasta:Date.now()+GOOGLE.cacheMin*6e4};return llavesGoogle.keys;}
+// → {ok, sub, nombre} o {ok:false, razon}
+export async function verificarGoogle(credential,google,ahora=Date.now()){if(!google?.clientId)return {ok:false,razon:'Entrar con Google no está configurado en este servidor.'};
+ const p=String(credential||'').split('.');if(p.length!==3)return {ok:false,razon:'El comprobante de Google no es válido.'};let h,c;try{h=JSON.parse(b64u(p[0]));c=JSON.parse(b64u(p[1]));}catch{return {ok:false,razon:'El comprobante de Google no es válido.'};}
+ if(h.alg!=='RS256')return {ok:false,razon:'El comprobante de Google no es válido.'};let jwk;try{jwk=(await llavesDe(google)).find(k=>k.kid===h.kid);}catch(e){return {ok:false,razon:e.message};}
+ if(!jwk)return {ok:false,razon:'El comprobante no está firmado con una llave de Google.'};
+ let firma=false;try{firma=createVerify('RSA-SHA256').update(p[0]+'.'+p[1]).verify(createPublicKey({key:jwk,format:'jwk'}),b64u(p[2]));}catch{}if(!firma)return {ok:false,razon:'La firma del comprobante no es de Google.'};
+ if(!GOOGLE.emisores.includes(c.iss))return {ok:false,razon:'El comprobante no lo emitió Google.'};if(c.aud!==google.clientId)return {ok:false,razon:'El comprobante es para otra aplicación.'};
+ const s=ahora/1000;if(!(c.exp>s-GOOGLE.holguraSeg))return {ok:false,razon:'El comprobante de Google venció: entra de nuevo.'};if(c.nbf&&c.nbf>s+GOOGLE.holguraSeg)return {ok:false,razon:'El comprobante de Google todavía no vale.'};
+ if(!c.sub)return {ok:false,razon:'El comprobante de Google no dice de quién es.'};return {ok:true,sub:String(c.sub),nombre:String(c.given_name||c.name||'').trim()};}
 export const CUENTA={claveMin:6,claveMax:200,intentos:5,esperaMin:5,sesionDias:60};
-function murales(db,q,plano,pixeles){
+function murales(db,q,plano,pixeles,google=null){
  const Q={diseno:db.prepare('SELECT * FROM diseno WHERE id=?'),nuevo:db.prepare("INSERT INTO diseno(ciudad,autor,titulo,estado,paredes,privado,creado) VALUES(?,?,?,'borrador',?,?,?)"),
   publicados:db.prepare("SELECT * FROM diseno WHERE ciudad=? AND estado='publicado'"),deMio:db.prepare("SELECT * FROM diseno WHERE ciudad=? AND autor=? AND estado='borrador'"),
   reserva:db.prepare('SELECT * FROM reserva WHERE ciudad=? AND numero=?'),reservas:db.prepare('SELECT * FROM reserva WHERE ciudad=? AND vence>?'),
@@ -116,6 +137,7 @@ function murales(db,q,plano,pixeles){
  // (las paredes de las divisiones que puso cada quien —engine/divisiones.js—: también se pintan)
  const deDivisiones=ciudad=>{const m=new Map();for(const r of Q.divs.all(ciudad))for(const w of paredesDeDivisiones({lote:r.lote,nivel:r.nivel,unidad:r.unidad,prefijo:r.prefijo,y0:r.y0},JSON.parse(r.datos)))m.set(w.numero,w);return m;};
  const delPlano=(ciudad,numeros)=>{const P=plano?.(ciudad);if(!P)return {razon:'El servidor no tiene el plano de esa ciudad.'};const D=deDivisiones(ciudad),ws=[];for(const n of numeros){const w=P.paredes.get(String(n))||D.get(String(n));if(!w)return {razon:'La pared '+n+' no es pintable en esta ciudad.'};ws.push(w);}return {ws};};
+ const QG={deSub:db.prepare('SELECT usuario FROM google WHERE sub=?'),pone:db.prepare('INSERT INTO google(sub,usuario,desde) VALUES(?,?,?)'),quita:db.prepare('DELETE FROM google WHERE usuario=?')};
  const QC={cuenta:db.prepare('SELECT * FROM cuenta WHERE usuario=?'),crea:db.prepare('INSERT INTO cuenta(usuario,sal,huella,creada) VALUES(?,?,?,?)'),sesion:db.prepare('SELECT usuario,vence FROM sesion WHERE token=?'),abre:db.prepare('INSERT INTO sesion(token,usuario,vence) VALUES(?,?,?)'),cierra:db.prepare('DELETE FROM sesion WHERE token=?'),limpia:db.prepare('DELETE FROM sesion WHERE vence<?')};
  const huellaDe=(clave,sal)=>scryptSync(String(clave),Buffer.from(sal,'hex'),32).toString('hex'),fallidos=new Map();
  const sesionNueva=(usuario,ahora)=>{const token=randomBytes(24).toString('hex');QC.limpia.run(ahora);QC.abre.run(token,usuario,new Date(Date.parse(ahora)+CUENTA.sesionDias*864e5).toISOString());return token;};
@@ -183,9 +205,17 @@ function murales(db,q,plano,pixeles){
    const sal=c?.sal||'00'.repeat(16),a=Buffer.from(huellaDe(typeof o?.clave==='string'?o.clave.slice(0,CUENTA.claveMax):'',sal),'hex'),b=Buffer.from(c?.huella||'00'.repeat(32),'hex');
    if(!c||!timingSafeEqual(a,b)){const n=(f&&Date.parse(ahora)<f.hasta+CUENTA.esperaMin*6e4?f.n:0)+1;fallidos.set(u,{n,hasta:Date.parse(ahora)+CUENTA.esperaMin*6e4});return {ok:false,razon:'El nombre o la clave no coinciden.'};}
    fallidos.delete(u);return {ok:true,usuario:u,token:sesionNueva(u,ahora)};},
+  // Entrar con Google: {credential, nombre?} → {ok, usuario, token, nueva}. (nombre: el que usaba en este navegador)
+  async google(o,ahora=new Date().toISOString()){const v=await verificarGoogle(o?.credential,google,Date.parse(ahora));if(!v.ok)return v;const ya=QG.deSub.get(v.sub);
+   if(ya)return {ok:true,usuario:ya.usuario,token:sesionNueva(ya.usuario,ahora),nueva:false};
+   const limpio=s=>String(s||'').normalize('NFC').replace(/[^\p{L}\p{N}_.-]/gu,'').slice(0,32),libre=u=>ES_USUARIO.test(u)&&!QC.cuenta.get(u)&&!/^prueba/.test(u);
+   let u=libre(limpio(o?.nombre))?limpio(o.nombre):limpio(v.nombre)||'jugador';if(!libre(u)){let k=2;while(!libre(u+k))k++;u=u+k;}
+   // (el nombre queda con cuenta —protegido—, con una huella al azar: no se entra a él con clave, sólo con Google)
+   QC.crea.run(u,randomBytes(16).toString('hex'),randomBytes(32).toString('hex'),ahora);QG.pone.run(v.sub,u,ahora);return {ok:true,usuario:u,token:sesionNueva(u,ahora),nueva:true};},
+  configuracion(){return {google:google?.clientId?{clientId:google.clientId}:null};},
   salir(o){return {ok:true,cerradas:typeof o?.token==='string'?Number(QC.cierra.run(o.token).changes):0};},
   // Cerrar la cuenta (con su sesión): el nombre vuelve a quedar sin clave. {usuario, token}
-  cerrarCuenta(o){const u=String(o?.usuario||'');if(!QC.cuenta.get(u)||!esDe(u,o?.token))return {ok:false,razon:'Ese nombre tiene cuenta: entra con su clave.'};db.prepare('DELETE FROM sesion WHERE usuario=?').run(u);db.prepare('DELETE FROM cuenta WHERE usuario=?').run(u);return {ok:true};},
+  cerrarCuenta(o){const u=String(o?.usuario||'');if(!QC.cuenta.get(u)||!esDe(u,o?.token))return {ok:false,razon:'Ese nombre tiene cuenta: entra con su clave.'};db.prepare('DELETE FROM sesion WHERE usuario=?').run(u);db.prepare('DELETE FROM cuenta WHERE usuario=?').run(u);QG.quita.run(u);return {ok:true};},
   tieneCuenta(usuario){return !!QC.cuenta.get(String(usuario||''));},
   // Tomar una propiedad (la primera, gratis: engine/duenos.js): {ciudad, usuario, propiedad}. Lo que hubiera pintado ahí se borra: es de su dueño.
   // (propiedad:'entrada' —la que se entrega al entrar—: si ya tiene una, ésa; si no, el departamento libre más chico)
@@ -222,10 +252,11 @@ function murales(db,q,plano,pixeles){
 // (antes(ciudad): una promesa que deja listo el plano de esa ciudad —vite.config.js—, antes de una acción de los murales)
 export function atender(base,{antes=null}={}){return (req,res,next)=>{const u=new URL(req.url,'http://x');if(u.pathname!=='/api/pintura')return next();
  const di=(c,o)=>{res.statusCode=c;res.setHeader('content-type','application/json');res.setHeader('cache-control','no-store');res.end(JSON.stringify(o));};
+ if(req.method==='GET'&&u.searchParams.get('config'))return di(200,base.configuracion());
  if(req.method==='GET'&&u.searchParams.get('marca')){const r=base.marca(u.searchParams.get('ciudad'));return di(r.error?400:200,r);}
  if(req.method==='GET'){const c=u.searchParams.get('ciudad'),r=base.leer(c);if(!r.error&&base.murales)Object.assign(r,{murales:base.murales(c,u.searchParams.get('usuario'),undefined,req.headers['x-sesion']||null)});return di(r.error?400:200,r);}
  if(req.method!=='POST')return di(405,{ok:false,razon:'Sólo GET y POST.'});
  let t='',pasa=false;req.on('data',d=>{t+=d;if(t.length>LIMITE.bytes){pasa=true;req.destroy();}});req.on('end',()=>{if(pasa)return;let o;try{o=JSON.parse(t);}catch{return di(400,{ok:false,razon:'El pedido no es JSON.'});}
-  const A=o?.accion,OP={crear:1,borrador:1,publicar:1,soltar:1,votar:1,divisiones:1,tomar:1,dejar:1,registrar:1,entrar:1,salir:1,cerrarCuenta:1};if(A&&!OP[A])return di(400,{ok:false,razon:'Esa acción no existe.'});
+  const A=o?.accion,OP={crear:1,borrador:1,publicar:1,soltar:1,votar:1,divisiones:1,tomar:1,dejar:1,registrar:1,entrar:1,salir:1,cerrarCuenta:1,google:1};if(A&&!OP[A])return di(400,{ok:false,razon:'Esa acción no existe.'});
   /* (la sesión llega en la cabecera x-sesion —no en la dirección ni mezclada con lo pintado—) */if(o&&typeof o==='object'&&A)o.token=req.headers['x-sesion']||o.token||null;
-  Promise.resolve(A&&antes&&!/^(registrar|entrar|salir|cerrarCuenta)$/.test(A)?antes(o?.ciudad):null).then(()=>{const r=A?base[A](o):base.guardar(o?.ciudad,o||{});di(r.ok?200:r.conflictos?409:r.espera?429:400,r);}).catch(e=>di(500,{ok:false,razon:'No se pudo armar el plano: '+e.message}));});};}
+  Promise.resolve(A&&antes&&!/^(registrar|entrar|salir|cerrarCuenta|google)$/.test(A)?antes(o?.ciudad):null).then(()=>A?base[A](o):base.guardar(o?.ciudad,o||{})).then(r=>{di(r.ok?200:r.conflictos?409:r.espera?429:400,r);}).catch(e=>di(500,{ok:false,razon:'No se pudo armar el plano: '+e.message}));});};}

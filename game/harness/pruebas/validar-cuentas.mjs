@@ -26,6 +26,25 @@ if(sin(B.votar({ciudad:C,usuario:'caro',diseno:1,valor:1})))falla('un nombre sin
 B.salir({token:e.token});if(!sin(B.votar({ciudad:C,usuario:'ana',token:e.token,diseno:1,valor:1})))falla('una sesión cerrada sigue valiendo',{});
 if(B.cerrarCuenta({usuario:'ana',token:rb.token}).ok)falla('otro pudo cerrar la cuenta',{});if(!B.cerrarCuenta({usuario:'ana',token:r.token}).ok||B.tieneCuenta('ana'))falla('no se pudo cerrar la cuenta propia',{});
 B.cerrar();
+// ENTRAR CON GOOGLE (2026-11-29): comprobantes firmados acá, con una llave propia que el servidor toma por la de Google (google.llaves)
+let google='';{const {generateKeyPairSync,createSign}=await import('node:crypto'),par=generateKeyPairSync('rsa',{modulusLength:2048}),otro=generateKeyPairSync('rsa',{modulusLength:2048}),jwk={...par.publicKey.export({format:'jwk'}),kid:'k1',alg:'RS256',use:'sig'};
+ const u64=o=>Buffer.from(typeof o==='string'?o:JSON.stringify(o)).toString('base64url'),AHORA=Date.UTC(2026,10,29,12)/1000,ID='cliente-de-prueba.apps.googleusercontent.com';
+ const jwt=(c,{llave=par.privateKey,kid='k1',alg='RS256'}={})=>{const a=u64({alg,kid,typ:'JWT'})+'.'+u64({iss:'https://accounts.google.com',aud:ID,sub:'1001',given_name:'Ana María',exp:AHORA+3600,iat:AHORA,...c});return a+'.'+createSign('RSA-SHA256').update(a).sign(llave).toString('base64url');};
+ const G=abrir(':memory:',{google:{clientId:ID,llaves:async()=>[jwk]}}),cu=new Date(AHORA*1000).toISOString(),ent=(c,o,extra={})=>G.google({credential:jwt(c,o),...extra},cu);
+ const g1=await ent({});if(!g1.ok||!g1.nueva||g1.usuario!=='AnaMaría'||!/^[0-9a-f]{48}$/.test(g1.token||''))falla('entrar con Google no creó el jugador con su nombre y su sesión',{g1});
+ const g2=await ent({});if(!g2.ok||g2.nueva||g2.usuario!==g1.usuario)falla('la misma cuenta de Google no volvió al mismo jugador',{g2});
+ const g3=await ent({sub:'1002'});if(!g3.ok||g3.usuario===g1.usuario)falla('dos cuentas de Google con el mismo nombre quedaron como un solo jugador',{g3});
+ if(!sin(G.votar({ciudad:C,usuario:g1.usuario,diseno:1,valor:1}))||sin(G.votar({ciudad:C,usuario:g1.usuario,token:g1.token,diseno:1,valor:1})))falla('el nombre que entró con Google no quedó protegido por su sesión',{});
+ if(G.entrar({usuario:g1.usuario,clave:''},cu).ok||G.entrar({usuario:g1.usuario,clave:'cualquiera'},cu).ok)falla('se entró con clave a un nombre de Google',{});
+ // (el nombre que ya usaba en este navegador, si no era de nadie con cuenta: lo conserva; uno con cuenta o de prueba, no)
+ const g4=await ent({sub:'1003',given_name:'Beto'},{}, {nombre:'miguel'});if(g4.usuario!=='miguel')falla('no conservó el nombre que ya usaba',{g4});
+ const g5=await ent({sub:'1004',given_name:'Caro'},{}, {nombre:'miguel'});if(g5.usuario==='miguel')falla('se quedó con un nombre que ya tenía cuenta',{g5});
+ const g6=await ent({sub:'1005',given_name:'Dani'},{}, {nombre:'prueba-x'});if(g6.usuario!=='Dani')falla('se quedó con un nombre de prueba',{g6});
+ for(const [n,c,o] of [['otra aplicación',{aud:'otra.apps.googleusercontent.com'},{}],['vencido',{exp:AHORA-3600},{}],['otro emisor',{iss:'https://evil.example'},{}],['otra llave',{},{llave:otro.privateKey}],['llave desconocida',{},{kid:'k9'}],['sin sub',{sub:''},{}]]){const r=await ent(c,o);if(r.ok)falla('se aceptó un comprobante inválido',{caso:n});}
+ {const bueno=jwt({}),p=bueno.split('.'),falso=p[0]+'.'+u64({iss:'https://accounts.google.com',aud:ID,sub:'9999',exp:AHORA+3600})+'.'+p[2];if((await G.google({credential:falso},cu)).ok)falla('se aceptó un comprobante con el contenido cambiado',{});
+  if((await G.google({credential:'no.es.jwt'},cu)).ok||(await G.google({credential:jwt({}, {alg:'none'})},cu)).ok)falla('se aceptó un comprobante mal formado o sin algoritmo',{});}
+ if((await abrir(':memory:').google({credential:jwt({})},cu)).ok)falla('sin ID de cliente configurado se pudo entrar con Google',{});
+ if(G.configuracion().google?.clientId!==ID)falla('la configuración no entrega el ID de cliente',{});G.cerrar();google=' · con Google: mismo jugador para la misma cuenta, 8 comprobantes inválidos rechazados';}
 let nav='sin navegador';
 if(!process.argv.includes('--sin-navegador')){const {abrirNavegador}=await import('./navegador.mjs'),N=await abrirNavegador({ancho:1100,alto:700}),U='cuenta-prueba-'+Date.now().toString(36);
  try{const p=await N.abrir('http://localhost:5181/ciudad?lugar=bogota&jugadores=3&ciudad=1&cascaron=1&usuario=prueba-cuentas');
@@ -39,6 +58,6 @@ if(!process.argv.includes('--sin-navegador')){const {abrirNavegador}=await impor
   if(!R.panel)falla('el panel de la cuenta no está en la página',R);if(!R.reg||!R.ses)falla('registrar desde la página no dejó la sesión',R);if(R.sinS!=='Ese nombre tiene cuenta: entra con su clave.')falla('un pedido sin sesión con un nombre protegido pasó',R);
   if(R.conS==='Ese nombre tiene cuenta: entra con su clave.'||!R.cuenta?.sesion)falla('con la sesión guardada, el juego no actúa como ese nombre',R);if(!R.cierre)falla('no se pudo cerrar la cuenta de prueba',R);
   if(p.errores.length)falla('errores de la página',{e:p.errores.slice(0,3)});nav='en el navegador: panel, registro con sesión, rechazo sin ella';}finally{await N.cerrar();}}
-console.log(`cuentas · registrar, entrar y salir; ${CUENTA.intentos} intentos fallidos → ${CUENTA.esperaMin} min de espera; clave de ${CUENTA.claveMin} o más · un nombre con cuenta no actúa sin su sesión (5 acciones) ni con la de otro · sin cuenta, como siempre · ${nav}`);
+console.log(`cuentas · registrar, entrar y salir; ${CUENTA.intentos} intentos fallidos → ${CUENTA.esperaMin} min de espera; clave de ${CUENTA.claveMin} o más · un nombre con cuenta no actúa sin su sesión (5 acciones) ni con la de otro · sin cuenta, como siempre${google} · ${nav}`);
 console.log(`fallas: ${[...fallas.values()].reduce((a,f)=>a+f.n,0)}`);for(const [k,f] of fallas)console.log(`  ${f.n}\t${k}\n${f.ej.map(x=>'        '+JSON.stringify(x).slice(0,400)).join('\n')}`);
 process.exit(fallas.size?1:0);

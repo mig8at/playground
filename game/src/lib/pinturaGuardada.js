@@ -46,3 +46,10 @@ export async function salirDeCuenta(){const s=sesionGuardada();try{localStorage.
 
 // LA MARCA de lo pintado (2026-11-29, servidor/pintura.mjs marca): cambia cuando cambia lo que se ve de la ciudad. null si la base no contesta.
 export async function leerMarca(seed,team){try{const r=await fetch('/api/pintura?marca=1&ciudad='+encodeURIComponent(claveCiudad(seed,team)));if(!/json/.test(r.headers.get('content-type')||''))return null;return (await r.json()).marca??null;}catch{return null;}}
+
+// ENTRAR CON GOOGLE (2026-11-29, servidor/pintura.mjs): la configuración del servidor ({google: {clientId} | null}) y el canje del comprobante
+// que entrega Google por una sesión del juego. nombre: el que se usaba en este navegador (el servidor lo conserva si no es de nadie con cuenta).
+export async function leerConfig(){try{const r=await fetch('/api/pintura?config=1');if(!/json/.test(r.headers.get('content-type')||''))return {google:null};return await r.json();}catch{return {google:null};}}
+export async function cuentaGoogle(credential){let nombre='';try{nombre=localStorage.getItem('fuga.usuario')||'';}catch{}
+ try{const r=await fetch('/api/pintura',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({accion:'google',credential,nombre})}),o=await r.json();
+  if(o?.ok&&o.token){localStorage.setItem(SESION,JSON.stringify({usuario:o.usuario,token:o.token}));localStorage.setItem('fuga.usuario',o.usuario);}return o;}catch{return {ok:false,razon:'La base no contestó.'};}}
