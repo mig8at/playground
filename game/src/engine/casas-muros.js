@@ -6,7 +6,7 @@
 // alféizar y el dintel. Al mundo, como las pone lib/vivienda3d.js: x = h.x + lx·cos + lz·sin, z = h.z − lx·sin + lz·cos.
 // El número, de 10 cifras como los de la ciudad: la «cuadra» 901… (las casas, de a cien), la casa dentro de ella, el piso y la pared.
 // Puro.
-import {planHouse} from './vivienda.js';
+import {planHouse,MARCO} from './vivienda.js';
 import {entregaCasa} from './entrega.js';
 import {GRAFITI,lienzoDe,mascaraDe,deTexto,huellaDePared} from './grafiti.js';
 import {esPintable} from './muros.js';
@@ -27,7 +27,7 @@ export function paredesDeCasa(c,i){if(!c?.spec)return [];const P=planHouse(entre
   const p0=e.axis==='x'?W(e.a0,e.at):W(e.at,e.a0),p1=e.axis==='x'?W(e.a1,e.at):W(e.at,e.a1),C={x:r3((p0.x+p1.x)/2),z:r3((p0.z+p1.z)/2)},ancho=r3(e.a1-e.a0),alto=r3(e.y1-e.y0);
   if(ancho<.5||alto<.5)continue;const ryw=Math.atan2(n[0],n[1]),T=[Math.cos(ryw),-Math.sin(ryw)],uDe=p=>(p.x-C.x)*T[0]+(p.z-C.z)*T[1]+ancho/2;
   const huecos=[];for(const o of P.openings||[]){if(o.inner||o.axis!==e.axis||o.out!==e.out||Math.abs(o.at-e.at)>.25)continue;if(o.c<e.a0-.01||o.c>e.a1+.01)continue;const y0o=o.y0-e.y0,y1o=o.y0+o.h-e.y0;if(y1o<=0||y0o>=alto)continue;
-   const P_=e.axis==='x'?W(o.c,e.at):W(e.at,o.c),uc=uDe(P_),half=o.ext??o.w/2+.08;
+   const P_=e.axis==='x'?W(o.c,e.at):W(e.at,o.c),uc=uDe(P_),half=o.ext??o.w/2+MARCO.ventana;
    huecos.push({u0:r3(Math.max(0,uc-half)),u1:r3(Math.min(ancho,uc+half)),y0:r3(Math.max(0,y0o-(o.kind==='window'?CASA_HUECO.alfeizar:0))),y1:r3(Math.min(alto,y1o+CASA_HUECO.dintel)),clase:o.kind==='window'?'ventana':'puerta'});}
   const nivel=e.nivel??Math.max(0,Math.round((e.y0)/2.8)),kk=porPiso.get(nivel)||0;porPiso.set(nivel,kk+1);
   out.push({id:`C${i}-P${nivel}-W${kk}`,numero:dos(901+Math.floor(i/100),3)+dos(i%100,2)+dos(nivel,2)+dos(kk+1,3),clase:'exterior',lote:'c'+i,casa:i,codigo,lado,nivel,ancho,alto,huecos,c:C,n,y0:r3(y0c+e.y0),sale:0,color:null,

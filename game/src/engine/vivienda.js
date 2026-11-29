@@ -27,6 +27,9 @@ export const VANO={hueco:.25,esquina:.3,puerta:.4,cede:.8};// (puerta —2026-11
 export const VENTANAS_CUARTO={
  comun:{bano:{v:'bano',h:.6,maxW:.7},cocina:{v:'cocina',h:1.1,maxW:1.4},dormitorio:{v:'dos_hojas',h:1.3,maxW:1.5},sala:{v:'tres_panos',h:1.5,maxW:2.1},oficina:{v:'simple',h:1.3,maxW:1.1},otro:{v:'dos_hojas',h:1.3,maxW:1.3}},
  moderna:{cocina:{v:'cocina',h:1.25,maxW:2.6},dormitorio:{v:'dos_hojas',h:2.05,maxW:2.6},sala:{v:'tres_panos',h:2.05,maxW:3.25},oficina:{v:'simple',h:2.05,maxW:2.2},otro:{v:'dos_hojas',h:2.05,maxW:2.4}}};
+// (2026-11-29, a números con nombre) LOSA: el espesor de la losa entre pisos. MARCO: lo que una puerta o una ventana ocupa de pared a cada
+// lado de su vano —de ahí sale cuánto muro queda entre dos vanos (VANO)—; con postigos, la ventana ocupa su ancho entero más `postigo`.
+export const LOSA=.2,MARCO={ventana:.08,puerta:.12,postigo:.06};
 export const PRETIL={altos:[.45,.75,1.05]};
 // (cuál le toca a una casa: sólo de su plano —lo dibujado y lo que se pinta lo calculan aparte, con y sin colores: tiene que dar igual; puro, sin azar: la misma casa, el mismo pretil—)
 export const pretilDe=s=>{const H=s.hogar,k=`${H?.W}|${H?.D}|${H?.area}|${H?.variant}|${(H?.levels||[]).map(l=>l.rooms.length+':'+l.windows.map(w=>w.from.toFixed(1)).join(',')).join('/')}`;let h=7;for(let i=0;i<k.length;i++)h=(h*31+k.charCodeAt(i))>>>0;return h%PRETIL.altos.length;};
@@ -197,7 +200,7 @@ export function planHouse(input){
   box('liso',x0+.04,y1,zFace+.04,x1-.04,y1+.1,zFace+.2,LEAF,false);
   const n=Math.max(3,Math.round((x1-x0)/.17));for(let i=0;i<n;i++){const x=x0+.1+(x1-x0-.2)*(i+.5)/n,z=zFace+(i%2?.16:.08),hh=.1+((i*7)%3)*.035;
    box('liso',x-.05,y1+.06,z-.04,x+.05,y1+.06+hh,z+.04,i%3===1?LEAF2:LEAF,false);box('liso',x-.045,y1+.06+hh,z-.045,x+.045,y1+.13+hh,z+.045,i%2?cFlor:cFlor2,false);}};
- const door=(axis,at,out,c,yFloor,m,w=DOOR_W,h=DOOR_H)=>{openings.push({kind:'door',m,axis,at,out,c,w,y0:yFloor,h,ext:w/2+.12});/* (ext: lo que ocupa a lo largo de la pared, con el marco) */const o=out*(T/2+.02);
+ const door=(axis,at,out,c,yFloor,m,w=DOOR_W,h=DOOR_H)=>{openings.push({kind:'door',m,axis,at,out,c,w,y0:yFloor,h,ext:w/2+MARCO.puerta});/* (ext: lo que ocupa a lo largo de la pared, con el marco) */const o=out*(T/2+.02);
   if(axis==='x'){for(const sg of [-1,1])box('marco',c+sg*(w/2+.06)-.06,yFloor,at+o-.04,c+sg*(w/2+.06)+.06,yFloor+h+.08,at+o+.04,cTrim,false);box('marco',c-w/2-.12,yFloor+h,at+o-.05,c+w/2+.12,yFloor+h+.16,at+o+.05,cTrim,false);}
   else{for(const sg of [-1,1])box('marco',at+o-.04,yFloor,c+sg*(w/2+.06)-.06,at+o+.04,yFloor+h+.08,c+sg*(w/2+.06)+.06,cTrim,false);box('marco',at+o-.05,yFloor+h,c-w/2-.12,at+o+.05,yFloor+h+.16,c+w/2+.12,cTrim,false);}
   return {c,w,y0:yFloor-.2,y1:yFloor+h};};
@@ -248,7 +251,7 @@ export function planHouse(input){
  // (2026-11-29: las medidas, en la tabla VENTANAS_CUARTO —arriba, con las demás—; acá sólo se arma el antepecho: cabeza − alto)
  const ROOM_WIN=Object.fromEntries(Object.entries({...VENTANAS_CUARTO.comun,...(s.estilo==='moderna'?VENTANAS_CUARTO.moderna:{})}).map(([k,v])=>[k,{...v,sill:(s.estilo==='moderna'&&VENTANAS_CUARTO.moderna[k]?MODERNA_DINTEL:DOOR_H)-v.h}]));
  const roomWin=(axis,at,out,c,yF,K,w,tela=null,sinPostigos=false)=>{const y0=yF+K.sill,h=K.h,ry=axis==='x'?(out>0?0:Math.PI):(out>0?Math.PI/2:-Math.PI/2);
-  openings.push({kind:'window',m:null,axis,at,out,c,w,y0,h,room:K.v,tela,ext:conPostigos(K,w,sinPostigos)?w+.06:w/2+.08});
+  openings.push({kind:'window',m:null,axis,at,out,c,w,y0,h,room:K.v,tela,ext:conPostigos(K,w,sinPostigos)?w+MARCO.postigo:w/2+MARCO.ventana});
   const nbV=boxes.length;
   // (el vidrio es la última pieza de la ventana —objetos3d ventana—: también el esmerilado del baño, que trae color)
   {const bx=partsBoxes(OBJETOS.ventana.piezas({w,h,variante:K.v,color:cTrim}),{x:axis==='x'?c:at,y:y0,z:axis==='x'?at:c,ry});bx.forEach((b,bi)=>box(bi===bx.length-1||!b.color?'vidrio':'marco',b.x0,b.y0,b.z0,b.x1,b.y1,b.z1,b.color||'#cfe4ee',false));}
@@ -288,14 +291,14 @@ export function planHouse(input){
   // esquinas; validar-vanos midió 169 ventanas encima o pegadas a la puerta en dos ciudades. Ahora cada ventana va en su
   // tramo: el de su cuarto a lo largo de la pared, sin la puerta dibujada con su marco, a VANO.esquina de las esquinas y
   // VANO.hueco/2 de la pared del cuarto vecino; ahí cabe con postigos, o sin ellos, o más angosta, o no va.)
-  const largoDe=w=>w.axis==='u'?W:D,puertasDe=w=>(L.doors||[]).filter(d=>(d.street||d.patio)&&enPared(d,w)).map(d=>{const c=d.from+d.len/2,e=(d.patio?DOOR_W:doorW)/2+.12;return [c-e,c+e];});
+  const largoDe=w=>w.axis==='u'?W:D,puertasDe=w=>(L.doors||[]).filter(d=>(d.street||d.patio)&&enPared(d,w)).map(d=>{const c=d.from+d.len/2,e=(d.patio?DOOR_W:doorW)/2+MARCO.puerta;return [c-e,c+e];});
   const tramoDe=(w,q,g=VANO.hueco)=>{const r0=w.axis==='u'?q.u0:q.v0,r1=w.axis==='u'?q.u1:q.v1,lo=Math.max(r0+VANO.hueco/2,(w.axis==='u'?0:vf)+VANO.esquina),hi=Math.min(r1-VANO.hueco/2,largoDe(w)-VANO.esquina);
    let piezas=[[lo,hi]];for(const [a,b] of puertasDe(w))piezas=piezas.flatMap(([x,y])=>[[x,Math.min(y,a-g)],[Math.max(x,b+g),y]]).filter(([x,y])=>y-x>.05);
    const c=w.from+w.len/2;return piezas.find(([x,y])=>c>=x&&c<=y)||piezas.sort((p,q2)=>(q2[1]-q2[0])-(p[1]-p[0]))[0]||null;};
   // (si en su pared no cabe —la cocina chica con la puerta del patio—, la del costado de la casa, si el cuarto llega)
   const ubicar1=(w,q,K,g)=>{const tr=tramoDe(w,q,g);if(!tr)return null;const edge=w.axis==='u'?q.u1-q.u0:q.v1-q.v0,medio=(tr[1]-tr[0])/2;let ww=Math.min(K.maxW,edge-.7,w.len-.1),sinP=false;
    if(conPostigos(K,ww)&&ww+.06>medio)sinP=true;if(sinP||!conPostigos(K,ww))ww=Math.min(ww,2*(medio-.08));if(ww<.5)return null;
-   const ext=conPostigos(K,ww,sinP)?ww+.06:ww/2+.08;let c=Math.min(Math.max(w.from+w.len/2,tr[0]+ext),tr[1]-ext);
+   const ext=conPostigos(K,ww,sinP)?ww+MARCO.postigo:ww/2+MARCO.ventana;let c=Math.min(Math.max(w.from+w.len/2,tr[0]+ext),tr[1]-ext);
    // (si en el eje no entra con postigos, sin ellos; si no, más angosta —hasta EJE.angosta de su ancho—)
    if(lv){const cerca=(ejes.get(ejeK(w.axis,w.at))||[]).filter(e=>Math.abs(e-c)<=EJE.corre).sort((a,b)=>Math.abs(a-c)-Math.abs(b-c));
     for(const e of cerca){const medioE=Math.min(e-tr[0],tr[1]-e);if(medioE<=0)continue;
@@ -420,14 +423,14 @@ export function planHouse(input){
  box('madera',T,FLOOR0-.02,T,W-T,FLOOR0+.005,zF0-T,WOOD,false);
  if(VO){box('liso',0,H1-.25,D-T,W,H1,D,cWall,false);box('liso',0,H1-.25,zF0-T,T,H1,D-T,cWall,false);box('liso',W-T,H1-.25,zF0-T,W,H1,D-T,cWall,false);}
  const ceil=(x0,z0,x1,z1,y)=>box('cielo',x0,y-.04,z0,x1,y,z1,CEIL,false);
- if(two&&HUECA){ceil(T,T,W-T,Du-T,H2-.02);if(setback)ceil(T,Du-T,W-T,D-T,H1-.2);
+ if(two&&HUECA){ceil(T,T,W-T,Du-T,H2-.02);if(setback)ceil(T,Du-T,W-T,D-T,H1-LOSA);
   // (2026-11-29, Miguel: «el segundo piso pareciera que no tuviera piso»: en el cascarón no hay losa entre pisos, pero la franja del
   // voladizo es de afuera —se la ve desde la calle, por debajo—: conserva su losa, como la terraza; sin ella se veía el segundo piso hueco)
-  if(VO)box('madera',T,H1-.2,zF0-T,W-T,H1,D-T,cWall,false);}
+  if(VO)box('madera',T,H1-LOSA,zF0-T,W-T,H1,D-T,cWall,false);}
  else if(two){// la losa del primer piso, con el hueco de la escalera
-  const slab=(x0,z0,x1,z1)=>{box('madera',x0,H1-.2,z0,x1,H1,z1,WOOD,false);ceil(x0,z0,x1,z1,H1-.2);floor(x0,z0,x1,z1,H1);};
+  const slab=(x0,z0,x1,z1)=>{box('madera',x0,H1-LOSA,z0,x1,H1,z1,WOOD,false);ceil(x0,z0,x1,z1,H1-LOSA);floor(x0,z0,x1,z1,H1);};
   slab(sx1,T,W-T,Du-T);slab(sx0,T,sx1,stTop);slab(sx0,holeZ1,sx1,Du-T);
-  if(setback)ceil(T,Du-T,W-T,D-T,H1-.2);// abajo sigue la planta entera (encima, la terraza)
+  if(setback)ceil(T,Du-T,W-T,D-T,H1-LOSA);// abajo sigue la planta entera (encima, la terraza)
   ceil(T,T,W-T,Du-T,H2-.02);
   // Peldaños (2026-10-12): el macizo pintado, la huella de madera con su nariz que asoma 3 cm hacia el frente; y su
   // rampa para caminar.
@@ -466,7 +469,7 @@ export function planHouse(input){
   outer('x',D-T/2,1,0,W,yw0,H1,front);outer('x',T/2,-1,0,W,yw0,H1,back,bath?u=>u>bath.x0-TI/2?cBath:cKit:cKit,bath?[bath.x0-TI/2]:[]);
   outer('z',T/2,-1,T,D-T,yw0,H1,left);outer('z',W-T/2,1,T,D-T,yw0,H1,right,bath?u=>u<bath.z1+TI/2?cBath:cIn:cIn,bath?[bath.z1+TI/2]:[]);}
  // Tabiques de la planta baja: el baño (con su puerta hacia el frente).
- if(bath){inner('z',bath.x0-TI/2,T,bath.z1+TI,FLOOR0,H1-.2,[],cIn,cBath);inner('x',bath.z1+TI/2,bath.x0-TI,W-T,FLOOR0,H1-.2,[{c:(bath.x0+bath.x1)/2,w:INNER_DOOR_W,y0:0,y1:FLOOR0+INNER_H+.02}],cBath,cIn);innerLeaf('x',bath.z1+TI/2,(bath.x0+bath.x1)/2,INNER_DOOR_W,FLOOR0,1,'rejilla');}}
+ if(bath){inner('z',bath.x0-TI/2,T,bath.z1+TI,FLOOR0,H1-LOSA,[],cIn,cBath);inner('x',bath.z1+TI/2,bath.x0-TI,W-T,FLOOR0,H1-LOSA,[{c:(bath.x0+bath.x1)/2,w:INNER_DOOR_W,y0:0,y1:FLOOR0+INNER_H+.02}],cBath,cIn);innerLeaf('x',bath.z1+TI/2,(bath.x0+bath.x1)/2,INNER_DOOR_W,FLOOR0,1,'rejilla');}}
  rooms.push({x0:T,x1:W-T,z0:T,z1:(HG?.voladizo?D-HG.voladizo:D)-T,y0:FLOOR0,y1:two&&!HG?.voladizo?H2:H1});
 
  // ---- El piso de arriba ----
@@ -492,7 +495,7 @@ export function planHouse(input){
   if(split){inner('z',xm,T,Du-T,H1,H2-.02,[{c:Du-T-.7,w:INNER_DOOR_W,y0:0,y1:H1+INNER_H+.02}],cBed1,cBed2);innerLeaf('z',xm,Du-T-.7,INNER_DOOR_W,H1,-1,'tablero');}
   // Franja entre pisos (afuera) y la terraza del retirado, con baranda.
   box('marco',-.04,H1-.08,-.04,W+.04,H1+.06,-.02,cBorde,false);box('marco',-.04,H1-.08,D+.02,W+.04,H1+.06,D+.04,cBorde,false);
-  if(setback){box('techo',0,H1-.2,Du-T,W,H1,D,'#b9b2a6',false);floor(0,Du-T,W,D,H1);planos.push({x0:.08,z0:Du,x1:W-.08,z1:D-.08,y:H1,parte:'terraza'});
+  if(setback){box('techo',0,H1-LOSA,Du-T,W,H1,D,'#b9b2a6',false);floor(0,Du-T,W,D,H1);planos.push({x0:.08,z0:Du,x1:W-.08,z1:D-.08,y:H1,parte:'terraza'});
    const rail=(x0,z0,x1,z1)=>{box('marco',x0,H1,z0,x1,H1+1,z1,cBorde);};rail(0,D-.08,W,D);rail(0,Du,.08,D);rail(W-.08,Du,W,D);}
   rooms.push({x0:T,x1:W-T,z0:T,z1:Du-T,y0:H1,y1:H2});}
  if(HG&&two){hogarWalls(1);rooms.push({x0:T,x1:W-T,z0:T,z1:D-T,y0:H1,y1:H2});}
@@ -622,7 +625,7 @@ export function planHouse(input){
  const tx=two?(sx1+W-T)/2:W/2+.4,tz=Math.min(D-T-1.6,T+2.6);
  {const alts=[[tx-1,tz],[tx+1,tz],[tx,tz+1]];let k=-1;for(const [i,[ax,az]] of [[tx,tz],...alts].entries())if(free('Table_RoundSmall',ax,az,FLOOR0,0)&&free('Table_RoundSmall',ax-.8,az,FLOOR0,0)&&free('Table_RoundSmall',ax+.8,az,FLOOR0,0)){k=i;break;}
   if(k>=0){const [ax,az]=[[tx,tz],...alts][k];fur('Carpet_Round',ax,FLOOR0,az,0,false);fur('Table_RoundSmall',ax,FLOOR0,az,0);deco('florero',{variante:['rojas','amarillas','lilas'][Math.floor(hs('f')*3)],paleta:Math.floor(hs('g')*3)},ax,FLOOR0+.6,az,0);fur('C2_ChairCushioned',ax-.8,FLOOR0,az,Math.PI/2,false);fur('C2_ChairCushioned',ax+.8,FLOOR0,az,-Math.PI/2,false);}}
- fur('Light_Ceiling3',tx,(two?H1-.2:H1-.04),tz,0,false);lights.push({x:tx,y:(two?H1-.6:H1-.45),z:tz});bulb(tx,(two?H1-.5:H1-.34),tz);
+ fur('Light_Ceiling3',tx,(two?H1-LOSA:H1-.04),tz,0,false);lights.push({x:tx,y:(two?H1-.6:H1-.45),z:tz});bulb(tx,(two?H1-.5:H1-.34),tz);
  // La sala (Casa2): el sofá contra una pared, la mesa de centro delante y una lámpara de pie al lado. Primero contra la
  // pared derecha (donde iba siempre); si ahí no cabe (en las casitas con garaje, el baño y el paso del garaje se comen
  // esa pared), se recorre la pared derecha entera, después la del frente (el sofá es más bajo que el antepecho) y, en
