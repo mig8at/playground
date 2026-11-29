@@ -17,7 +17,7 @@
 import {DatabaseSync} from 'node:sqlite';
 import {mkdirSync} from 'node:fs';
 import path from 'node:path';
-import {scryptSync,randomBytes,timingSafeEqual,createPublicKey,createVerify} from 'node:crypto';
+import {scryptSync,randomBytes,timingSafeEqual,createPublicKey,createVerify,generateKeyPairSync,createSign,createHash} from 'node:crypto';
 import {deTexto,GRAFITI} from '../src/engine/grafiti.js';
 import {validarDiseno,protegido,protegidoHasta,RESERVA,DISENO} from '../src/engine/murales.js';
 import {propiedadDePared,puedePintar,razonParaNoTomar,propiedadDeEntrada} from '../src/engine/duenos.js';
@@ -119,6 +119,17 @@ export async function verificarGoogle(credential,google,ahora=Date.now()){if(!go
  if(!GOOGLE.emisores.includes(c.iss))return {ok:false,razon:'El comprobante no lo emitió Google.'};if(c.aud!==google.clientId)return {ok:false,razon:'El comprobante es para otra aplicación.'};
  const s=ahora/1000;if(!(c.exp>s-GOOGLE.holguraSeg))return {ok:false,razon:'El comprobante de Google venció: entra de nuevo.'};if(c.nbf&&c.nbf>s+GOOGLE.holguraSeg)return {ok:false,razon:'El comprobante de Google todavía no vale.'};
  if(!c.sub)return {ok:false,razon:'El comprobante de Google no dice de quién es.'};return {ok:true,sub:String(c.sub),nombre:String(c.given_name||c.name||'').trim()};}
+// GOOGLE SIMULADO (2026-11-29, Miguel: «por ahora simulemos todo para seguir trabajando en local: una cuenta de Google simulada»): sin ID de
+// cliente de verdad, el servidor hace de Google. googleSimulado() arma una configuración con una llave propia —nace con el servidor, vive en
+// memoria— y `emitir(cuenta)`, que firma un comprobante con la MISMA forma que el de Google para una cuenta inventada (un correo cualquiera:
+// su sub sale de él). Lo demás es el camino de verdad: el juego manda el comprobante y verificarGoogle lo revisa igual. El día que haya ID de
+// cliente, se pone y esto no se usa: con un ID real NO se emiten comprobantes simulados.
+export const SIMULADO={clientId:'simulado.mycity.local',dominio:'mycity.local',duraSeg:3600};
+export function googleSimulado(){const par=generateKeyPairSync('rsa',{modulusLength:2048}),kid='sim-'+randomBytes(4).toString('hex'),jwk={...par.publicKey.export({format:'jwk'}),kid,alg:'RS256',use:'sig'},u64=o=>Buffer.from(JSON.stringify(o)).toString('base64url');
+ return {clientId:SIMULADO.clientId,simulado:true,llaves:async()=>[jwk],
+  emitir(cuenta,ahora=Date.now()){const c=String(cuenta||'').trim().toLowerCase();if(!/^[a-z0-9._-]{1,40}(@[a-z0-9.-]{1,60})?$/.test(c))return {ok:false,razon:'Escribe una cuenta simulada: un nombre o un correo, sin espacios.'};
+   const correo=c.includes('@')?c:c+'@'+SIMULADO.dominio,nombre=correo.split('@')[0],s=Math.floor(ahora/1000),a=u64({alg:'RS256',kid,typ:'JWT'})+'.'+u64({iss:GOOGLE.emisores[1],aud:SIMULADO.clientId,sub:'sim-'+createHash('sha256').update(correo).digest('hex').slice(0,20),given_name:nombre[0].toUpperCase()+nombre.slice(1),iat:s,exp:s+SIMULADO.duraSeg});
+   return {ok:true,credential:a+'.'+createSign('RSA-SHA256').update(a).sign(par.privateKey).toString('base64url'),cuenta:correo};}};}
 export const CUENTA={claveMin:6,claveMax:200,intentos:5,esperaMin:5,sesionDias:60};
 function murales(db,q,plano,pixeles,google=null){
  const Q={diseno:db.prepare('SELECT * FROM diseno WHERE id=?'),nuevo:db.prepare("INSERT INTO diseno(ciudad,autor,titulo,estado,paredes,privado,creado) VALUES(?,?,?,'borrador',?,?,?)"),
@@ -212,7 +223,9 @@ function murales(db,q,plano,pixeles,google=null){
    let u=libre(limpio(o?.nombre))?limpio(o.nombre):limpio(v.nombre)||'jugador';if(!libre(u)){let k=2;while(!libre(u+k))k++;u=u+k;}
    // (el nombre queda con cuenta —protegido—, con una huella al azar: no se entra a él con clave, sólo con Google)
    QC.crea.run(u,randomBytes(16).toString('hex'),randomBytes(32).toString('hex'),ahora);QG.pone.run(v.sub,u,ahora);return {ok:true,usuario:u,token:sesionNueva(u,ahora),nueva:true};},
-  configuracion(){return {google:google?.clientId?{clientId:google.clientId}:null};},
+  configuracion(){return {google:google?.clientId?{clientId:google.clientId,simulado:!!google.simulado}:null};},
+  // El comprobante de una cuenta simulada (sólo si el servidor hace de Google: SIMULADO): {cuenta} → {ok, credential}
+  googleSimulado(o){return google?.simulado&&google.emitir?google.emitir(o?.cuenta):{ok:false,razon:'Este servidor no simula cuentas de Google.'};},
   salir(o){return {ok:true,cerradas:typeof o?.token==='string'?Number(QC.cierra.run(o.token).changes):0};},
   // Cerrar la cuenta (con su sesión): el nombre vuelve a quedar sin clave. {usuario, token}
   cerrarCuenta(o){const u=String(o?.usuario||'');if(!QC.cuenta.get(u)||!esDe(u,o?.token))return {ok:false,razon:'Ese nombre tiene cuenta: entra con su clave.'};db.prepare('DELETE FROM sesion WHERE usuario=?').run(u);db.prepare('DELETE FROM cuenta WHERE usuario=?').run(u);QG.quita.run(u);return {ok:true};},
@@ -257,6 +270,6 @@ export function atender(base,{antes=null}={}){return (req,res,next)=>{const u=ne
  if(req.method==='GET'){const c=u.searchParams.get('ciudad'),r=base.leer(c);if(!r.error&&base.murales)Object.assign(r,{murales:base.murales(c,u.searchParams.get('usuario'),undefined,req.headers['x-sesion']||null)});return di(r.error?400:200,r);}
  if(req.method!=='POST')return di(405,{ok:false,razon:'Sólo GET y POST.'});
  let t='',pasa=false;req.on('data',d=>{t+=d;if(t.length>LIMITE.bytes){pasa=true;req.destroy();}});req.on('end',()=>{if(pasa)return;let o;try{o=JSON.parse(t);}catch{return di(400,{ok:false,razon:'El pedido no es JSON.'});}
-  const A=o?.accion,OP={crear:1,borrador:1,publicar:1,soltar:1,votar:1,divisiones:1,tomar:1,dejar:1,registrar:1,entrar:1,salir:1,cerrarCuenta:1,google:1};if(A&&!OP[A])return di(400,{ok:false,razon:'Esa acción no existe.'});
+  const A=o?.accion,OP={crear:1,borrador:1,publicar:1,soltar:1,votar:1,divisiones:1,tomar:1,dejar:1,registrar:1,entrar:1,salir:1,cerrarCuenta:1,google:1,googleSimulado:1};if(A&&!OP[A])return di(400,{ok:false,razon:'Esa acción no existe.'});
   /* (la sesión llega en la cabecera x-sesion —no en la dirección ni mezclada con lo pintado—) */if(o&&typeof o==='object'&&A)o.token=req.headers['x-sesion']||o.token||null;
-  Promise.resolve(A&&antes&&!/^(registrar|entrar|salir|cerrarCuenta|google)$/.test(A)?antes(o?.ciudad):null).then(()=>A?base[A](o):base.guardar(o?.ciudad,o||{})).then(r=>{di(r.ok?200:r.conflictos?409:r.espera?429:400,r);}).catch(e=>di(500,{ok:false,razon:'No se pudo armar el plano: '+e.message}));});};}
+  Promise.resolve(A&&antes&&!/^(registrar|entrar|salir|cerrarCuenta|google|googleSimulado)$/.test(A)?antes(o?.ciudad):null).then(()=>A?base[A](o):base.guardar(o?.ciudad,o||{})).then(r=>{di(r.ok?200:r.conflictos?409:r.espera?429:400,r);}).catch(e=>di(500,{ok:false,razon:'No se pudo armar el plano: '+e.message}));});};}

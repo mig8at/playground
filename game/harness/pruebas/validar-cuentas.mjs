@@ -7,7 +7,7 @@
 //  · salir cierra la sesión; cerrar la cuenta deja el nombre libre.
 // En el navegador (con el servidor en :5181): el panel de la cuenta está; registrar desde la página deja la sesión, y un pedido sin ella con ese
 // nombre se rechaza. Deja la base como estaba. Uso: node harness/pruebas/validar-cuentas.mjs [--sin-navegador]
-import {abrir,CUENTA} from '../../servidor/pintura.mjs';
+import {abrir,CUENTA,googleSimulado} from '../../servidor/pintura.mjs';
 const fallas=new Map();const falla=(k,ej)=>{const f=fallas.get(k)||fallas.set(k,{n:0,ej:[]}).get(k);f.n++;if(f.ej.length<3)f.ej.push(ej);};
 const B=abrir(':memory:'),t=m=>new Date(Date.UTC(2026,10,29,12,m)).toISOString(),C='1|3';
 const r=B.registrar({usuario:'ana',clave:'secreta1'},t(0));if(!r.ok||!/^[0-9a-f]{48}$/.test(r.token||''))falla('registrar no abrió una sesión',{r});
@@ -44,7 +44,12 @@ let google='';{const {generateKeyPairSync,createSign}=await import('node:crypto'
  {const bueno=jwt({}),p=bueno.split('.'),falso=p[0]+'.'+u64({iss:'https://accounts.google.com',aud:ID,sub:'9999',exp:AHORA+3600})+'.'+p[2];if((await G.google({credential:falso},cu)).ok)falla('se aceptó un comprobante con el contenido cambiado',{});
   if((await G.google({credential:'no.es.jwt'},cu)).ok||(await G.google({credential:jwt({}, {alg:'none'})},cu)).ok)falla('se aceptó un comprobante mal formado o sin algoritmo',{});}
  if((await abrir(':memory:').google({credential:jwt({})},cu)).ok)falla('sin ID de cliente configurado se pudo entrar con Google',{});
- if(G.configuracion().google?.clientId!==ID)falla('la configuración no entrega el ID de cliente',{});G.cerrar();google=' · con Google: mismo jugador para la misma cuenta, 8 comprobantes inválidos rechazados';}
+ if(G.configuracion().google?.clientId!==ID)falla('la configuración no entrega el ID de cliente',{});G.cerrar();
+ // (GOOGLE SIMULADO: el servidor hace de Google; la misma cuenta inventada vuelve al mismo jugador; con un ID real no se emiten; la llave es de ESE servidor)
+ {const sim=googleSimulado(),H=abrir(':memory:',{google:sim}),c1=H.googleSimulado({cuenta:'Ana@gmail.com'}),s1=await H.google({credential:c1.credential,nombre:'miguel'}),s2=await H.google({credential:H.googleSimulado({cuenta:'ana@gmail.com'}).credential}),s3=await H.google({credential:H.googleSimulado({cuenta:'beto'}).credential,nombre:'miguel'});
+  if(!c1.ok||!s1.ok||s1.usuario!=='miguel'||!s1.nueva)falla('la cuenta simulada no entró conservando el nombre que usaba',{c1:c1.ok,s1});if(s2.usuario!==s1.usuario||s2.nueva)falla('la misma cuenta simulada no volvió al mismo jugador',{s2});if(!s3.ok||s3.usuario===s1.usuario)falla('otra cuenta simulada quedó como el mismo jugador',{s3});
+  if(H.googleSimulado({cuenta:'a b'}).ok||H.googleSimulado({cuenta:''}).ok)falla('se emitió un comprobante para una cuenta simulada inválida',{});if(G.googleSimulado({cuenta:'ana'}).ok)falla('un servidor con ID de cliente real emitió un comprobante simulado',{});
+  if((await H.google({credential:googleSimulado().emitir('ana@gmail.com').credential})).ok)falla('se aceptó un comprobante simulado de otro servidor',{});if(!H.configuracion().google?.simulado)falla('la configuración no dice que Google es simulado',{});H.cerrar();}google=' · con Google: mismo jugador para la misma cuenta, 8 comprobantes inválidos rechazados; simulado para local';}
 let nav='sin navegador';
 if(!process.argv.includes('--sin-navegador')){const {abrirNavegador}=await import('./navegador.mjs'),N=await abrirNavegador({ancho:1100,alto:700}),U='cuenta-prueba-'+Date.now().toString(36);
  try{const p=await N.abrir('http://localhost:5181/ciudad?lugar=bogota&jugadores=3&ciudad=1&cascaron=1&usuario=prueba-cuentas');
@@ -53,11 +58,14 @@ if(!process.argv.includes('--sin-navegador')){const {abrirNavegador}=await impor
    const panel=!!document.querySelector('.cuenta .ficha'),reg=await L.cuenta('registrar',U,'clave-de-prueba'),ses=L.sesionGuardada();
    const post=(o,h={})=>fetch('/api/pintura',{method:'POST',headers:{'content-type':'application/json',...h},body:JSON.stringify(o)}).then(r=>r.json().then(j=>({c:r.status,...j})));
    const sinS=await post({accion:'votar',ciudad:'1|3',usuario:U,diseno:1,valor:1}),conS=await L.accionMural(1,3,U,{accion:'votar',diseno:999999,valor:1}),m=await L.leerMurales(1,3,U);
-   const cierre=await post({accion:'cerrarCuenta',usuario:U},{'x-sesion':ses?.token||''});if(antes)localStorage.setItem('fuga.sesion',antes);else localStorage.removeItem('fuga.sesion');if(nombre)localStorage.setItem('fuga.usuario',nombre);
-   return JSON.stringify({panel,reg:reg.ok,ses:!!ses&&ses.usuario===U,sinS:sinS.razon,conS:conS.razon,cuenta:m.cuenta,cierre:cierre.ok})})()`,{tiempo:60000}));
+   const cierre=await post({accion:'cerrarCuenta',usuario:U},{'x-sesion':ses?.token||''});
+   /* (la cuenta de Google simulada, por el camino del juego) */const cfg=await L.leerConfig();let sim=null;if(cfg.google?.simulado){localStorage.setItem('fuga.usuario','prueba-nadie');const a=await L.cuentaGoogleSimulada(U+'@gmail.com'),sa=L.sesionGuardada(),b=await L.cuentaGoogleSimulada(U+'@gmail.com');
+    const cz=a.ok?await post({accion:'cerrarCuenta',usuario:a.usuario},{'x-sesion':L.sesionGuardada()?.token||''}):null;sim={a:a.ok,nueva:a.nueva,ses:!!sa&&sa.usuario===a.usuario,mismo:b.usuario===a.usuario&&b.nueva===false,cierre:cz?.ok};}if(antes)localStorage.setItem('fuga.sesion',antes);else localStorage.removeItem('fuga.sesion');if(nombre)localStorage.setItem('fuga.usuario',nombre);
+   return JSON.stringify({sim,panel,reg:reg.ok,ses:!!ses&&ses.usuario===U,sinS:sinS.razon,conS:conS.razon,cuenta:m.cuenta,cierre:cierre.ok})})()`,{tiempo:60000}));
   if(!R.panel)falla('el panel de la cuenta no está en la página',R);if(!R.reg||!R.ses)falla('registrar desde la página no dejó la sesión',R);if(R.sinS!=='Ese nombre tiene cuenta: entra con su clave.')falla('un pedido sin sesión con un nombre protegido pasó',R);
   if(R.conS==='Ese nombre tiene cuenta: entra con su clave.'||!R.cuenta?.sesion)falla('con la sesión guardada, el juego no actúa como ese nombre',R);if(!R.cierre)falla('no se pudo cerrar la cuenta de prueba',R);
-  if(p.errores.length)falla('errores de la página',{e:p.errores.slice(0,3)});nav='en el navegador: panel, registro con sesión, rechazo sin ella';}finally{await N.cerrar();}}
+  if(R.sim&&(!R.sim.a||!R.sim.nueva||!R.sim.ses||!R.sim.mismo||!R.sim.cierre))falla('la cuenta de Google simulada no funcionó desde la página',R.sim);
+  if(p.errores.length)falla('errores de la página',{e:p.errores.slice(0,3)});nav='en el navegador: panel, registro con sesión, rechazo sin ella'+(R.sim?', cuenta de Google simulada':'');}finally{await N.cerrar();}}
 console.log(`cuentas · registrar, entrar y salir; ${CUENTA.intentos} intentos fallidos → ${CUENTA.esperaMin} min de espera; clave de ${CUENTA.claveMin} o más · un nombre con cuenta no actúa sin su sesión (5 acciones) ni con la de otro · sin cuenta, como siempre${google} · ${nav}`);
 console.log(`fallas: ${[...fallas.values()].reduce((a,f)=>a+f.n,0)}`);for(const [k,f] of fallas)console.log(`  ${f.n}\t${k}\n${f.ej.map(x=>'        '+JSON.stringify(x).slice(0,400)).join('\n')}`);
 process.exit(fallas.size?1:0);
