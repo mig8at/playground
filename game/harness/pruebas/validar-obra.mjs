@@ -8,6 +8,8 @@
 //  · la página no da ningún error. No deja nada tomado (usuario de prueba, y suelta sus borradores).
 // Uso: node harness/pruebas/validar-obra.mjs
 import {abrirNavegador} from './navegador.mjs';
+// (el gotero: lo que toma, a ΔE de lo que se ve como mucho; el aerosol: un trazo corto con la nube de 14 px deja menos que su mancha llena)
+export const GOTERO_DE=25,AEROSOL_LLENO=1200;
 const fallas=[],nav=await abrirNavegador({ancho:1280,alto:800});let r={};const W=ms=>`await new Promise(r=>setTimeout(r,${ms}));`;
 try{const p=await nav.abrir('http://localhost:5181/ciudad?lugar=bogota&jugadores=3&ciudad=1&cascaron=1&usuario=prueba-obra');
  await p.evaluar(`(async()=>{window.__e=[];window.addEventListener('error',e=>window.__e.push(String(e.error?.stack||e.message).split('\\n').slice(0,2).join(' ')));window.addEventListener('unhandledrejection',e=>window.__e.push(String(e.reason?.stack||e.reason).split('\\n').slice(0,2).join(' ')));
@@ -26,6 +28,11 @@ try{const p=await nav.abrir('http://localhost:5181/ciudad?lugar=bogota&jugadores
   // (el medio puede caer en una ventana: se busca hacia abajo y a los lados un punto que se pueda pintar)
   let pt=null;for(const dy of [0,-30,30,-60,60])for(const dx of [0,-40,40,-80,80]){if(pt)break;if(d.OBRA.bajo({clientX:R.left+x+dx,clientY:R.top+y+dy}))pt=[x+dx,y+dy];}o.punto=!!pt;
   if(pt){await trazo(pt[0],pt[1],30);}o.trazo=d.obra.n-n0;d.OBRA.deshacer();${W(100)}o.trasDeshacer=d.obra.n-n0;d.OBRA.rehacer();${W(100)}o.trasRehacer=d.obra.n-n0;
+  // (EL GOTERO DEL MUNDO —2026-11-28—: sobre la pared sin pintar toma el color que se ve y lo lleva a la paleta; y EL AEROSOL: un trazo deja
+  // píxeles sueltos —menos que la mancha llena de su nube—)
+  if(pt){let libre=null;for(const dy of [45,-45,80,-80,0,120,-120])for(const dx of [0,-50,50,-100,100,-150,150]){if(libre)break;const b=d.OBRA.bajo({clientX:R.left+pt[0]+dx,clientY:R.top+pt[1]+dy});if(b&&!d.OBRA.en.g.d[(b.l.parte.f0+b.f)*d.OBRA.en.Z.cols+b.l.parte.c0+b.c])libre=[pt[0]+dx,pt[1]+dy];}
+   if(libre){const ev={clientX:R.left+libre[0],clientY:R.top+libre[1]},g=d.OBRA.gotear(ev,d.OBRA.bajo(ev));o.gotero={k:g.k,visto:g.visto,pincel:d.OBRA.pincel.value,herr:d.OBRA.herramienta.value};
+    const na=d.obra.n;d.OBRA.herramienta.value='aerosol';d.OBRA.grosor.value=10;await trazo(libre[0],libre[1],30);o.aerosol=d.obra.n-na;d.OBRA.herramienta.value='lapiz';d.OBRA.grosor.value=4;}}
   // (el balde sobre el techo: se gira para verlo desde arriba —arrastrar con el botón derecho— y un clic en su medio)
   E('pointerdown',300,200,2);for(let k=1;k<=12;k++){E('pointermove',300,200+k*18,2);${W(12)}}E('pointerup',300,416,2);${W(500)}
   const te=L.find(l=>l.w.parte==='techo'),[tx,ty]=pant(te),n1=d.obra.n;d.OBRA.herramienta.value='balde';d.OBRA.pincel.value=7;E('pointerdown',tx,ty);E('pointerup',tx,ty);${W(300)}o.balde=d.obra.n-n1;o.techo=te.L.cols*te.L.rows;d.OBRA.herramienta.value='lapiz';
@@ -46,6 +53,9 @@ try{const p=await nav.abrir('http://localhost:5181/ciudad?lugar=bogota&jugadores
  r.errores=[...(await p.evaluar('JSON.stringify(window.__e)').then(JSON.parse)),...p.errores];
 }catch(e){fallas.push('la prueba no terminó: '+String(e.message||e).split('\n')[0]);}finally{await nav.cerrar();}
 const C=r.casa||{},B=r.edificio||{};
+{const {lab}=await import('../../src/engine/color.js'),{GRAFITI}=await import('../../src/engine/grafiti.js'),G=C.gotero;if(G)G.toma=GRAFITI.paleta[G.k];if(!G)fallas.push('no se probó el gotero del mundo (no hubo pared sin pintar a mano)');
+ else{const a=lab(G.visto),b=lab(G.toma),dE=Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);C.goteroDE=+dE.toFixed(1);if(!(G.k>=1)||G.pincel!==G.k||G.herr!=='lapiz')fallas.push('el gotero del mundo no deja su color en el pincel');if(dE>GOTERO_DE)fallas.push(`el gotero del mundo toma un color lejano de lo que se ve (ΔE ${dE.toFixed(1)}: vio ${G.visto}, tomó ${G.toma})`);}
+ if(!(C.aerosol>0))fallas.push('el aerosol no pinta');else if(C.aerosol>AEROSOL_LLENO)fallas.push(`el aerosol llena en vez de rociar (${C.aerosol} píxeles en un trazo)`);}
 // (LO DE ADELANTE TAPA, en seco —2026-11-28—: dos paredes paralelas, la de adelante con una ventana. Por la ventana, sin tapa el rayo llega
 // a la de atrás —así se pintaba a través—; con tapa, nada. Por el muro, la de adelante. En los dos órdenes de la lista)
 {await import('./sin-pantalla.mjs');const {porRayo}=await import('../../src/lib/recuadro3d.js'),W=(z,huecos)=>({numero:'p'+z,n:[0,1],c:{x:0,z},ancho:6,alto:3,y0:0,huecos}),A=W(0,[{u0:2,u1:4,y0:1,y1:2,clase:'ventana'}]),Z=W(-3,[]),d={x:0,y:0,z:-1},hueco={x:0,y:1.5,z:8},muro={x:2.5,y:1.5,z:8};
@@ -60,6 +70,6 @@ else{if(C.obra.paredes!==C.pedidas)fallas.push(`la obra de la casa trae ${C.obra
  if(C.fin?.obra||C.fin?.editor||C.fin?.pintando)fallas.push('«Listo» no vuelve a caminar');if(!C.reabre)fallas.push('al reabrir la casa no está lo pintado');}
 if(B.mira!=='edificio')fallas.push(`el edificio no se señala (${B.mira})`);else{if(B.obra!==B.pedidas)fallas.push(`la obra del edificio trae ${B.obra} paredes de ${B.pedidas}`);if(!(B.pinta>0))fallas.push('en el edificio no se pinta');if(B.fin?.obra||B.fin?.pintando)fallas.push('al cerrar la obra del edificio no se vuelve a caminar');}
 for(const e of r.errores||[])fallas.push('error de la página: '+e);
-console.log(`obra · casa: ${C.obra?.paredes??'—'} paredes (${(C.acostadas||[]).join(' y ')}), trazo ${C.trazo} px, balde ${C.balde} de ${C.techo}, rueda a ${C.rueda} · edificio: ${B.obra??'—'} de ${B.pedidas??'—'} paredes, ${B.pinta} px, ${B.huecos??'—'} huecos probados y ${B.atraviesa??'—'} atravesados`);
+console.log(`obra · casa: ${C.obra?.paredes??'—'} paredes (${(C.acostadas||[]).join(' y ')}), trazo ${C.trazo} px, balde ${C.balde} de ${C.techo}, rueda a ${C.rueda}, gotero ${C.gotero?.toma??'—'} (vio ${C.gotero?.visto??'—'}, ΔE ${C.goteroDE??'—'}), aerosol ${C.aerosol??'—'} px · edificio: ${B.obra??'—'} de ${B.pedidas??'—'} paredes, ${B.pinta} px, ${B.huecos??'—'} huecos probados y ${B.atraviesa??'—'} atravesados`);
 console.log(`fallas: ${fallas.length}`);for(const f of fallas)console.log('  '+f);
 process.exitCode=fallas.length?1:0;

@@ -20,9 +20,14 @@ import * as THREE from 'three';
 import {ref} from 'vue';
 import {GRAFITI,lienzoDe,pixelEn,marcoDe} from '../../engine/grafiti.js';
 import {porRayo} from '../../lib/recuadro3d.js';
+import {lab} from '../../engine/color.js';
 
-export const OBRA={cerca:.85,lejos:1.8,sale:.02,guarda:1500,deshacer:30,minDist:1.6,haciaRaton:.2,gruesos:[1,4,10]};
-const RGB=GRAFITI.paleta.map(h=>{if(!h)return null;const c=new THREE.Color(h);return [Math.round(c.r*255),Math.round(c.g*255),Math.round(c.b*255)];});
+export const OBRA={cerca:.85,lejos:1.8,sale:.02,guarda:1500,deshacer:30,minDist:1.6,haciaRaton:.2,gruesos:[1,4,10],
+ // (el aerosol: el radio de la nube por grueso —en píxeles— y cuánto deposita por pasada en su centro; hacia el borde, menos)
+ aerosol:{radios:{1:3,4:7,10:14},carga:.35}};
+// (los bytes del color TAL CUAL —la textura es sRGB—: con THREE.Color salían en lineal y lo pintado se veía más oscuro que en la ciudad —el
+// amarillo, naranja; el rojo, vinotinto—; 2026-11-28)
+const RGB=GRAFITI.paleta.map(h=>h?[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)):null);
 // (la baldosa de la cuadrícula: el borde de un píxel, repetida una vez por píxel; con sus mipmaps, de lejos se apaga sola)
 let baldosa=null;const baldosaDe=()=>{if(baldosa)return baldosa;const K=32,c=document.createElement('canvas');c.width=c.height=K;const x=c.getContext('2d');x.clearRect(0,0,K,K);x.strokeStyle='rgba(46,232,138,.75)';x.lineWidth=2;x.strokeRect(0,0,K,K);
  baldosa=new THREE.CanvasTexture(c);baldosa.wrapS=baldosa.wrapT=THREE.RepeatWrapping;baldosa.anisotropy=4;return baldosa;};
@@ -68,14 +73,20 @@ function recorte(w,t){const ps=X.renderer.clippingPlanes;if(!ps?.length)return t
 const _v=new THREE.Vector3();
 function guardarPaso(){en.pila.push(en.g.d.slice());if(en.pila.length>OBRA.deshacer)en.pila.shift();en.futuro=[];}
 function poner(l,c,f,k){if(c<0||f<0||c>=l.L.cols||f>=l.L.rows)return false;const i=idx(l,c,f);if(!en.Z.mascara[i]||en.g.d[i]===k)return false;en.g.d[i]=k;texel(l,c,f);return true;}
-function pintar(e){const b=bajo(e);if(!b){trazo=null;return;}const k=herramienta.value==='borrador'?0:pincel.value,a=trazo?.l===b.l?trazo:b,n=Math.max(Math.abs(b.c-a.c),Math.abs(b.f-a.f)),G=grosor.value,g0=-Math.floor((G-1)/2);let hubo=false;
+// (EL AEROSOL —2026-11-28, Miguel: sí a «pintar rápido superficies grandes»—: una nube redonda que deja píxeles sueltos, más en el centro y
+// menos hacia el borde; al repasar se va cerrando. Son píxeles de la paleta como los del lápiz: el dibujo sigue siendo pixel art)
+const radioAerosol=()=>OBRA.aerosol.radios[grosor.value]||OBRA.aerosol.radios[1];
+function rociar(l,c,f,k){const R=radioAerosol();let hubo=false;for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){const q=(dx*dx+dy*dy)/(R*R);if(q<=1&&Math.random()<OBRA.aerosol.carga*(1-q)&&poner(l,c+dx,f+dy,k))hubo=true;}return hubo;}
+function pintar(e){const b=bajo(e);if(!b){trazo=null;return;}if(herramienta.value==='aerosol'){const a=trazo?.l===b.l?trazo:b,R=radioAerosol(),n=Math.ceil(Math.max(Math.abs(b.c-a.c),Math.abs(b.f-a.f))/Math.max(1,R/2));let hubo=false;
+  for(let i=0;i<=n;i++){const t=n?i/n:0;if(rociar(b.l,Math.round(a.c+(b.c-a.c)*t),Math.round(a.f+(b.f-a.f)*t),pincel.value))hubo=true;}trazo=b;if(hubo){b.l.tex.needsUpdate=true;en.sucio=true;}return;}
+ const k=herramienta.value==='borrador'?0:pincel.value,a=trazo?.l===b.l?trazo:b,n=Math.max(Math.abs(b.c-a.c),Math.abs(b.f-a.f)),G=grosor.value,g0=-Math.floor((G-1)/2);let hubo=false;
  for(let i=0;i<=n;i++){const t=n?i/n:0,c=Math.round(a.c+(b.c-a.c)*t),f=Math.round(a.f+(b.f-a.f)*t);for(let dy=0;dy<G;dy++)for(let dx=0;dx<G;dx++)if(poner(b.l,c+g0+dx,f+g0+dy,k))hubo=true;}
  trazo=b;if(hubo){b.l.tex.needsUpdate=true;en.sucio=true;}}
 // (el balde: lo que toca del mismo color, dentro de esa pared)
 function rellenar(b){const l=b.l,{cols,rows}=l.L,de=en.g.d[idx(l,b.c,b.f)],a=pincel.value;if(de===a)return;const pila=[[b.c,b.f]];
  while(pila.length){const [c,f]=pila.pop();if(c<0||f<0||c>=cols||f>=rows)continue;const i=idx(l,c,f);if(!en.Z.mascara[i]||en.g.d[i]!==de)continue;en.g.d[i]=a;texel(l,c,f);pila.push([c+1,f],[c-1,f],[c,f+1],[c,f-1]);}
  l.tex.needsUpdate=true;en.sucio=true;}
-function senalar(b){const cu=en?.cursor;if(!cu)return;if(!b||herramienta.value==='mano'){cu.visible=false;return;}const l=b.l,G=herramienta.value==='lapiz'||herramienta.value==='borrador'?grosor.value:1,g0=-Math.floor((G-1)/2),px=l.L.px,u=l.L.du+(b.c+g0+G/2)*px,y=l.L.dy+(l.L.rows-(b.f+g0)-G/2)*px,s=(l.w.sale||0)+OBRA.sale+.005,F=l.F;
+function senalar(b){const cu=en?.cursor;if(!cu)return;if(!b||herramienta.value==='mano'){cu.visible=false;return;}const l=b.l,G=herramienta.value==='aerosol'?2*radioAerosol()+1:herramienta.value==='lapiz'||herramienta.value==='borrador'?grosor.value:1,g0=-Math.floor((G-1)/2),px=l.L.px,u=l.L.du+(b.c+g0+G/2)*px,y=l.L.dy+(l.L.rows-(b.f+g0)-G/2)*px,s=(l.w.sale||0)+OBRA.sale+.005,F=l.F;
  cu.position.set(F.O[0]+F.T[0]*u+F.U[0]*y+F.N[0]*s,F.O[1]+F.T[1]*u+F.U[1]*y+F.N[1]*s,F.O[2]+F.T[2]*u+F.U[2]*y+F.N[2]*s);cu.quaternion.copy(l.malla.quaternion);cu.scale.set(G*px,G*px,1);cu.visible=true;}
 function programarGuardado(){clearTimeout(reloj);reloj=setTimeout(guardar,OBRA.guarda);}
 async function guardar(){clearTimeout(reloj);if(!en||!X.editor.value)return null;en.sucio=false;const r=await X.guardarEditor(en.g,obra.value?.titulo);if(obra.value)obra.value.estado=X.editor.value?.estado||obra.value.estado;return r;}
@@ -96,8 +107,17 @@ async function publicar(){if(!en)return;clearTimeout(reloj);await X.publicarEdit
 const alPublicarPlano=async(g,titulo)=>{traer(g,titulo);await X.publicarEditor(g,titulo);if(!X.editor.value)cerrar();};
 // EL PUNTERO, LA RUEDA Y LAS TECLAS, para la vista: cada uno dice si la obra se hizo cargo.
 const activa=()=>!!en&&!obra.value?.plano;
-const alBajar=e=>{if(!activa()||e.button!==0||herramienta.value==='mano')return false;const b=bajo(e);if(!b)return false;
- if(herramienta.value==='gotero'){const k=en.g.d[idx(b.l,b.c,b.f)];if(k){pincel.value=k;herramienta.value='lapiz';}return true;}
+// (EL GOTERO DEL MUNDO —2026-11-28, Miguel: sí a «tomar el color de cualquier cosa de la ciudad»—: sobre un píxel pintado, su color; sobre
+// cualquier otra cosa —la pared sin pintar, una puerta, el techo, el pasto—, el color que SE VE en ese punto de la pantalla, llevado al más
+// parecido de la paleta —que desde hoy trae las paredes, la madera, los marcos y los techos de la ciudad—. Se dibuja un cuadro sin el
+// cursor ni la cuadrícula y se lee el píxel)
+const LAB=GRAFITI.paleta.map(h=>h?lab(h):null);
+function colorVisto(e){const cv=X.renderer.domElement,r=cv.getBoundingClientRect(),gl=X.renderer.getContext(),x=Math.round((e.clientX-r.left)/r.width*gl.drawingBufferWidth),y=Math.round((1-(e.clientY-r.top)/r.height)*gl.drawingBufferHeight);
+ const cu=en.cursor.visible,gr=en.laminas.map(l=>l.grilla.visible);en.cursor.visible=false;for(const l of en.laminas)l.grilla.visible=false;X.dibujar?.();const px=new Uint8Array(4);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.readPixels(Math.max(0,Math.min(gl.drawingBufferWidth-1,x)),Math.max(0,Math.min(gl.drawingBufferHeight-1,y)),1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);
+ en.cursor.visible=cu;en.laminas.forEach((l,i)=>l.grilla.visible=gr[i]);X.dibujar?.();return '#'+[px[0],px[1],px[2]].map(v=>v.toString(16).padStart(2,'0')).join('');}
+function gotear(e,b){const k=b?en.g.d[idx(b.l,b.c,b.f)]:0;if(k){pincel.value=k;herramienta.value='lapiz';return {k,visto:null};}
+ const visto=colorVisto(e),V=lab(visto);let mejor=1,md=1e9;for(let i=1;i<LAB.length;i++){const q=LAB[i],d=Math.hypot(q[0]-V[0],q[1]-V[1],q[2]-V[2]);if(d<md){md=d;mejor=i;}}pincel.value=mejor;herramienta.value='lapiz';return {k:mejor,visto};}
+const alBajar=e=>{if(!activa()||e.button!==0||herramienta.value==='mano')return false;if(herramienta.value==='gotero'){if(e.target!==X.renderer?.domElement)return false;gotear(e,bajo(e));return true;}const b=bajo(e);if(!b)return false;
  guardarPaso();if(herramienta.value==='balde'){rellenar(b);contar();programarGuardado();return true;}
  pintando=true;trazo=null;pintar(e);return true;};
 // alMover(e, arrastrando): pintando, pinta; sin arrastrar, señala el píxel y pone el cursor (true: la vista no hace nada más); arrastrando, gira la vista
@@ -109,10 +129,10 @@ const rueda=e=>{if(!activa())return false;const o=X.orbita;if(!o)return false;e.
  if(entra){const b=bajo(e);if(b){o.cx+=(b.p.x-o.cx)*k;o.cy+=(b.p.y-o.cy)*k;o.cz+=(b.p.z-o.cz)*k;}o.dist=Math.max(OBRA.minDist,o.dist/1.15);}
  else{o.dist=Math.min(X.ORBITA.max,en.dist0*OBRA.lejos,o.dist*1.15);const q=o.dist>=en.dist0?1:k;o.cx+=(en.centro.x-o.cx)*q;o.cy+=(en.centro.y-o.cy)*q;o.cz+=(en.centro.z-o.cz)*q;}
  return true;};
-const TECLAS={KeyB:'lapiz',KeyE:'borrador',KeyG:'balde',KeyI:'gotero',KeyH:'mano'};
+const TECLAS={KeyB:'lapiz',KeyE:'borrador',KeyR:'aerosol',KeyG:'balde',KeyI:'gotero',KeyH:'mano'};
 const alTecla=e=>{if(!en)return false;if(obra.value?.plano)return false;/* (en el plano, las teclas son del editor) */if(e.type!=='keydown')return true;if(e.target.closest?.('input,textarea'))return true;
  if(e.code==='Escape')listo();else if((e.ctrlKey||e.metaKey)&&e.code==='KeyZ'){e.preventDefault();e.shiftKey?rehacer():deshacer();}else if((e.ctrlKey||e.metaKey)&&e.code==='KeyY'){e.preventDefault();rehacer();}
  else if(TECLAS[e.code]&&!e.ctrlKey&&!e.metaKey)herramienta.value=TECLAS[e.code];else if(e.key==='#')verGrilla();return true;};
- return {obra,pincel,grosor,herramienta,abrir,cerrar,listo,publicar,guardar,deshacer,rehacer,borrarTodo,verGrilla,verPlano,alGuardarPlano,alSalirPlano,alPublicarPlano,alBajar,alMover,alSoltar,rueda,alTecla,get activa(){return activa();},get en(){return en;},bajo,
+ return {obra,pincel,grosor,herramienta,abrir,cerrar,listo,publicar,guardar,deshacer,rehacer,borrarTodo,verGrilla,verPlano,alGuardarPlano,alSalirPlano,alPublicarPlano,alBajar,alMover,alSoltar,rueda,alTecla,get activa(){return activa();},get en(){return en;},bajo,gotear,
   // (para las pruebas: pintar un píxel de una pared por su número —c, f de su grilla, f de arriba abajo—)
   pintarEn(numero,c,f,k){const l=en?.porNumero.get(numero);if(!l)return false;const r=poner(l,c,f,k);if(r){l.tex.needsUpdate=true;}return r;}};}

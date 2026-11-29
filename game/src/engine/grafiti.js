@@ -11,7 +11,12 @@
 //   tramos del mismo color: una pared casi vacía ocupa unas pocas letras).
 // (marco: lo que se aparta de un hueco; 2026-11-24, «que la grilla vaya hasta el borde del marco»: medio píxel —antes 8 cm, encima del
 // cerco que ya traía el hueco—: un píxel se pinta si cae entero fuera del hueco, sin tocar el marco de la ventana)
-export const GRAFITI={px:.05,marco:.025,paleta:[null,'#16181b','#ffffff','#e2433b','#f07f2c','#f2c230','#2f9e6b','#3fb6c4','#2f6fbf','#6a3fa0','#c2408a','#8a5a3a','#9aa3a8','#5d6266','#9ed27a','#f4c7c3']};
+import {PALETA} from './medidas.js';
+export const GRAFITI={px:.05,marco:.025,paleta:[null,'#16181b','#ffffff','#e2433b','#f07f2c','#f2c230','#2f9e6b','#3fb6c4','#2f6fbf','#6a3fa0','#c2408a','#8a5a3a','#9aa3a8','#5d6266','#9ed27a','#f4c7c3',
+ // LOS COLORES DE LA CIUDAD (2026-11-28, Miguel: sí al gotero del mundo): las 13 paredes y lo fijo —marcos, madera, techos— de PALETA
+ // (medidas.js), para pintar con el color de lo que hay —tapar, empalmar con la pared, camuflar—. Van al final: lo ya pintado conserva sus
+ // números. 32 lugares en total, uno por dígito de base 32 (aTexto).
+ ...Object.values(PALETA.pared).map(p=>p[1]),PALETA.fijo.marco,PALETA.fijo.puerta,PALETA.fijo.techo]};
 
 // La grilla de un muro: cuántos píxeles tiene y lo que sobra a cada lado (du, dy), en metros.
 export function lienzoDe(m){const px=GRAFITI.px,cols=Math.floor(m.ancho/px+1e-6),rows=Math.floor(m.alto/px+1e-6);return {cols,rows,px,du:(m.ancho-cols*px)/2,dy:(m.alto-rows*px)/2};}
@@ -31,8 +36,8 @@ export const colorEn=(g,c,f)=>c<0||f<0||c>=g.cols||f>=g.rows?null:GRAFITI.paleta
 export function pintar(g,c,f,color,mascara=null){if(c<0||f<0||c>=g.cols||f>=g.rows||!(Number.isInteger(color)&&color>=0&&color<GRAFITI.paleta.length))return false;const i=f*g.cols+c;if(mascara&&!mascara[i])return false;if(g.d[i]===color)return false;g.d[i]=color;return true;}
 export const pintados=g=>{let n=0;for(let i=0;i<g.d.length;i++)if(g.d[i])n++;return n;};
 // Para guardar: tramos «letra del color + cuántos seguidos (en base 36)», separados por punto.
-export function aTexto(g){const out=[];let i=0;const d=g.d;while(i<d.length){let j=i+1;while(j<d.length&&d[j]===d[i])j++;out.push(d[i].toString(16)+(j-i).toString(36));i=j;}return out.join('.');}
-export function deTexto(t,cols,rows){const g=vacio(cols,rows);let i=0;for(const tr of String(t||'').split('.')){if(!tr)continue;const c=parseInt(tr[0],16),n=parseInt(tr.slice(1),36);if(!(c>=0&&c<16)||!(n>0)||i+n>g.d.length)return null;g.d.fill(c,i,i+n);i+=n;}return i===g.d.length?g:null;}
+export function aTexto(g){const out=[];let i=0;const d=g.d;while(i<d.length){let j=i+1;while(j<d.length&&d[j]===d[i])j++;out.push(d[i].toString(32)+(j-i).toString(36));/* (el color, un dígito de base 32 —hasta el 15 es el mismo de antes, en base 16—) */i=j;}return out.join('.');}
+export function deTexto(t,cols,rows){const g=vacio(cols,rows);let i=0;for(const tr of String(t||'').split('.')){if(!tr)continue;const c=parseInt(tr[0],32),n=parseInt(tr.slice(1),36);if(!(c>=0&&c<32)||!(n>0)||i+n>g.d.length)return null;g.d.fill(c,i,i+n);i+=n;}return i===g.d.length?g:null;}
 // ¿Este grafiti es de este muro? (lo que valida un servidor antes de aceptarlo): su grilla, sus colores, y nada pintado
 // encima de una ventana o de una puerta.
 export function valido(g,m){const L=lienzoDe(m);if(!g||g.cols!==L.cols||g.rows!==L.rows||!g.d||g.d.length!==L.cols*L.rows)return {ok:false,razon:`La grilla de este muro es de ${L.cols} × ${L.rows} píxeles.`};

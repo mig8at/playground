@@ -8,7 +8,8 @@ import * as THREE from 'three';
 import {pielDeAuto} from './piel3d.js';
 import {GRAFITI,vacio,pintar as pintarPixel,aTexto,deTexto,pintados} from '../engine/grafiti.js';
 
-const RGB=GRAFITI.paleta.map(h=>{if(!h)return null;const c=new THREE.Color(h);return [Math.round(c.r*255),Math.round(c.g*255),Math.round(c.b*255)];});
+// (los bytes del color tal cual —la textura es sRGB—: con THREE.Color salían en lineal y lo pintado se veía más oscuro; 2026-11-28)
+const RGB=GRAFITI.paleta.map(h=>h?[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)):null);
 export const CALCAS={verde:'#2ee88a',parte:'carroceria',grilla:8};
 // (P: {carroceria: grafiti o su texto}; se completa con uno vacío y queda con el objeto —lo que se pinta lo cambia ahí mismo—)
 export function calcasAuto(id,P,{grilla=true}={}){const S=pielDeAuto(id),{cols,rows}=S,group=new THREE.Group();group.name='calcas';

@@ -267,7 +267,7 @@ const ESTUDIO_=crearEstudio({get furniture(){return furniture;},get casa2(){retu
 const {itemDeCasa,kitCasas,deptoDelJugador,CORTE,mundoDeLote,setPintando,entrarDepartamento,entrarEdificio,entrarCasa,abrirEstudio,cerrarEstudio,ORBITA,tapadasGrupo,cortesDepto,pasoEdificio,padrePintura,filtrarEstudio,esCasa,salirEdificio,loteParaEdificio,capa,cortarEn,capas,ruedaEdificio,corte,pisosEst}=ESTUDIO_;
 // LA OBRA (views/demo/obra.js, 2026-11-28, Miguel: «que la misma persona pinte sobre el 3D»): del «Sí, pintar» de un edificio, una casa o un
 // apartamento, lo elegido queda solo y se pinta encima; el plano 2D, a un botón.
-const OBRA_=crearObra({get editor(){return editor;},get correrVista(){return TALLER_.correrVista;},get estudio(){return ESTUDIO_.estudio;},get orbita(){return ESTUDIO_.orbita;},get ORBITA(){return ORBITA;},get recuadro(){return recuadro;},get pared(){return pared;},get edificio(){return edificio;},get renderer(){return renderer;},get camera(){return camera;},
+const OBRA_=crearObra({dibujar:()=>composer.render(),get editor(){return editor;},get correrVista(){return TALLER_.correrVista;},get estudio(){return ESTUDIO_.estudio;},get orbita(){return ESTUDIO_.orbita;},get ORBITA(){return ORBITA;},get recuadro(){return recuadro;},get pared(){return pared;},get edificio(){return edificio;},get renderer(){return renderer;},get camera(){return camera;},
  entrarDepartamento,entrarCasa,entrarEdificio,salirEdificio,setPintando,get guardarEditor(){return guardarEditor;},get salirEditor(){return salirEditor;},get publicarEditor(){return publicarEditor;}});
 const {obra,pincel:pincelObra,grosor:grosorObra,herramienta:herramientaObra}=OBRA_;
 function onMove(e){if(OBRA_.alMover(e,!!drag))return;if(TALLER_.alMover(e,!!drag))return;
