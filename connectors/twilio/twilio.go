@@ -14,6 +14,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strings"
 	"time"
 
@@ -35,7 +36,21 @@ type Config struct {
 	AccountSID, AuthToken  string // AC… + token: acceso completo a la subcuenta
 	APIKey, APISecret      string // SK… + secret: una API Key de esa misma cuenta
 	ClientID, ClientSecret string // OQ… + FK…: la app OAuth de la organización
+	// Named son las OTRAS cuentas, por su nombre (README §2b): en Twilio todo es por cuenta, y una credencial de la
+	// subcuenta «Support» no ve los templates de otra. Desde el 2026-11-30 (Grupo Alianza, onvacation).
+	Named map[string]Named
 }
+
+// Named es la credencial de una cuenta con nombre: su SID y, para autenticar, su token o una API Key de ella.
+type Named struct {
+	AccountSID, AuthToken string
+	APIKey, APISecret     string
+}
+
+// DefaultAccount es el nombre de la cuenta de `TWILIO_SID`: la subcuenta «Support».
+const DefaultAccount = "support"
+
+var accountName = regexp.MustCompile(`^[a-z][a-z0-9]{0,30}$`)
 
 // LoadConfig lee `TWILIO_*` del proceso o de `connectors/.env` (el proceso gana).
 func LoadConfig() (Config, error) {
@@ -43,11 +58,60 @@ func LoadConfig() (Config, error) {
 	if err != nil {
 		return Config{}, err
 	}
-	return Config{
+	c := Config{
 		AccountSID: v.Get("TWILIO_SID"), AuthToken: v.Get("TWILIO_TOKEN"),
 		APIKey: v.Get("TWILIO_API_KEY"), APISecret: v.Get("TWILIO_API_SECRET"),
 		ClientID: v.Get("TWILIO_CLIENT_ID"), ClientSecret: v.Get("TWILIO_CLIENT_SECRET"),
-	}, nil
+		Named: map[string]Named{},
+	}
+	// TWILIO_ACCOUNTS=alianza,otra → TWILIO_ALIANZA_SID + (TWILIO_ALIANZA_TOKEN | TWILIO_ALIANZA_API_KEY + _API_SECRET).
+	for _, n := range strings.Split(v.Get("TWILIO_ACCOUNTS"), ",") {
+		n = strings.ToLower(strings.TrimSpace(n))
+		if n == "" {
+			continue
+		}
+		if !accountName.MatchString(n) || n == DefaultAccount {
+			return Config{}, fmt.Errorf("TWILIO_ACCOUNTS: %q no sirve de nombre (minúsculas y dígitos, y no %q)", n, DefaultAccount)
+		}
+		p := "TWILIO_" + strings.ToUpper(n) + "_"
+		c.Named[n] = Named{AccountSID: v.Get(p + "SID"), AuthToken: v.Get(p + "TOKEN"),
+			APIKey: v.Get(p + "API_KEY"), APISecret: v.Get(p + "API_SECRET")}
+	}
+	return c, nil
+}
+
+// Names son las cuentas configuradas: la por defecto primero y las demás en orden.
+func (c Config) Names() []string {
+	out := []string{DefaultAccount}
+	var rest []string
+	for n := range c.Named {
+		rest = append(rest, n)
+	}
+	sortStrings(rest)
+	return append(out, rest...)
+}
+
+// For es el cliente de la cuenta `name` ("" o "support" es la de TWILIO_SID) y el SID de esa cuenta. Con una
+// cuenta con nombre usa su token si lo hay; si no, su API Key.
+func (c Config) For(name string) (*Client, string, error) {
+	if name == "" || name == DefaultAccount {
+		cl, err := c.Account()
+		return cl, c.AccountSID, err
+	}
+	n, ok := c.Named[name]
+	if !ok {
+		return nil, "", fmt.Errorf("no conozco la cuenta %q (hay: %s); se agrega en TWILIO_ACCOUNTS de connectors/.env", name, strings.Join(c.Names(), ", "))
+	}
+	p := "TWILIO_" + strings.ToUpper(name) + "_"
+	switch {
+	case n.AccountSID == "":
+		return nil, "", fmt.Errorf("falta %sSID (el AC… de la cuenta) en connectors/.env", p)
+	case n.AuthToken != "":
+		return newClient(basic(n.AccountSID, n.AuthToken)), n.AccountSID, nil
+	case n.APIKey != "" && n.APISecret != "":
+		return newClient(basic(n.APIKey, n.APISecret)), n.AccountSID, nil
+	}
+	return nil, "", fmt.Errorf("falta %sTOKEN, o %sAPI_KEY y %sAPI_SECRET, en connectors/.env", p, p, p)
 }
 
 // Account es el cliente con la credencial de la cuenta: la que sirve para casi todo.

@@ -112,3 +112,33 @@ func TestNoOtherTwilioClientInTheRepo(t *testing.T) {
 		t.Errorf("hay clientes de Twilio fuera de connectors/ (usá connectors/twilio): %v", offenders)
 	}
 }
+
+// Cada cuenta con nombre autentica con SU credencial: si For devolviera la de la cuenta por defecto, los templates de
+// Grupo Alianza saldrían vacíos sin error (son por cuenta) y se leerían como «no tiene ninguno».
+func TestForUsesTheNamedAccountCredential(t *testing.T) {
+	c := Config{AccountSID: "ACsupport", AuthToken: "tok-support", Named: map[string]Named{
+		"alianza": {AccountSID: "ACalianza", AuthToken: "tok-alianza"},
+		"otra":    {AccountSID: "ACotra", APIKey: "SKotra", APISecret: "sec-otra"},
+		"rota":    {AccountSID: "ACrota"},
+	}}
+	for name, want := range map[string]struct{ sid, auth string }{
+		"":        {"ACsupport", basic("ACsupport", "tok-support")},
+		"support": {"ACsupport", basic("ACsupport", "tok-support")},
+		"alianza": {"ACalianza", basic("ACalianza", "tok-alianza")},
+		"otra":    {"ACotra", basic("SKotra", "sec-otra")},
+	} {
+		cl, sid, err := c.For(name)
+		if err != nil || sid != want.sid || cl.auth != want.auth {
+			t.Errorf("For(%q) = %s, %v; quería %s con su credencial", name, sid, err, want.sid)
+		}
+	}
+	if _, _, err := c.For("rota"); err == nil || !strings.Contains(err.Error(), "TWILIO_ROTA_TOKEN") {
+		t.Errorf("sin credencial tiene que decir qué falta; dio %v", err)
+	}
+	if _, _, err := c.For("nadie"); err == nil || !strings.Contains(err.Error(), "TWILIO_ACCOUNTS") {
+		t.Errorf("una cuenta desconocida tiene que decir dónde se agrega; dio %v", err)
+	}
+	if got := strings.Join(c.Names(), ","); got != "support,alianza,otra,rota" {
+		t.Errorf("Names = %s", got)
+	}
+}

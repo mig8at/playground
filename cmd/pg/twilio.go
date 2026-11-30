@@ -14,10 +14,24 @@ import (
 // mensaje no está acá a propósito (cuesta plata y le llega a una persona); la receta a mano vive en
 // connectors/twilio/README.md.
 
-func twilioClient(auth string) (*twilio.Client, int) {
+func twilioClient(auth string) (*twilio.Client, int) { return twilioClientFor(auth, "") }
+
+// twilioClientFor: con --account (una cuenta con nombre de TWILIO_ACCOUNTS), su credencial; si no, la de --auth sobre
+// la cuenta por defecto (la subcuenta «Support»).
+func twilioClientFor(auth, account string) (*twilio.Client, int) {
 	cfg, err := twilio.LoadConfig()
 	if err != nil {
 		return nil, fail(2, "%v", err)
+	}
+	if account != "" && account != twilio.DefaultAccount {
+		if auth != "" && auth != "account" {
+			return nil, fail(2, "--auth es sólo para la cuenta por defecto; con --account se usa la credencial de esa cuenta")
+		}
+		cl, _, err := cfg.For(account)
+		if err != nil {
+			return nil, fail(2, "%v", err)
+		}
+		return cl, 0
 	}
 	var cl *twilio.Client
 	switch auth {
@@ -45,10 +59,11 @@ func probeRows(rows []twilio.Probe) {
 func runTwilioTemplates(args []string) int {
 	fs := flag.NewFlagSet("twilio templates", flag.ContinueOnError)
 	auth := fs.String("auth", "account", "account o key")
+	account := fs.String("account", "", "la cuenta con nombre (pg twilio accounts); sin esto, la por defecto")
 	if fs.Parse(args) != nil {
 		return 2
 	}
-	cl, code := twilioClient(*auth)
+	cl, code := twilioClientFor(*auth, *account)
 	if cl == nil {
 		return code
 	}
@@ -80,10 +95,11 @@ func runTwilioTemplates(args []string) int {
 func runTwilioInventory(args []string) int {
 	fs := flag.NewFlagSet("twilio inventory", flag.ContinueOnError)
 	auth := fs.String("auth", "account", "account o key")
+	account := fs.String("account", "", "la cuenta con nombre (pg twilio accounts); sin esto, la por defecto")
 	if fs.Parse(args) != nil {
 		return 2
 	}
-	cl, code := twilioClient(*auth)
+	cl, code := twilioClientFor(*auth, *account)
 	if cl == nil {
 		return code
 	}
@@ -140,13 +156,14 @@ func runTwilioGet(args []string) int {
 	fs := flag.NewFlagSet("twilio get", flag.ContinueOnError)
 	u := fs.String("url", "", "la URL de Twilio")
 	auth := fs.String("auth", "account", "account, key u oauth")
+	account := fs.String("account", "", "la cuenta con nombre (pg twilio accounts); sin esto, la por defecto")
 	if fs.Parse(args) != nil {
 		return 2
 	}
 	if *u == "" {
 		return fail(2, "falta --url")
 	}
-	cl, code := twilioClient(*auth)
+	cl, code := twilioClientFor(*auth, *account)
 	if cl == nil {
 		return code
 	}
@@ -156,6 +173,37 @@ func runTwilioGet(args []string) int {
 	}
 	fmt.Printf("%d  %s\n", status, twilio.Why(status, body))
 	if status != 200 {
+		return 1
+	}
+	return 0
+}
+
+// runTwilioAccounts: las cuentas configuradas y si su credencial autentica (sin mostrarla).
+func runTwilioAccounts(args []string) int {
+	cfg, err := twilio.LoadConfig()
+	if err != nil {
+		return fail(2, "%v", err)
+	}
+	ctx := context.Background()
+	bad := 0
+	fmt.Println("las cuentas de Twilio configuradas (⚠ los templates son POR CUENTA)")
+	for _, name := range cfg.Names() {
+		cl, sid, err := cfg.For(name)
+		if sid == "" {
+			sid = cfg.Named[name].AccountSID
+		}
+		if err == nil {
+			var accts []twilio.AccountInfo
+			if accts, err = cl.Accounts(ctx); err == nil && len(accts) > 0 {
+				fmt.Printf("  ✓ %-10s %s  %s · %s\n", name, sid, accts[0].FriendlyName, accts[0].Status)
+				continue
+			}
+		}
+		bad++
+		fmt.Printf("  ✗ %-10s %s  %v\n", name, sid, err)
+	}
+	fmt.Println("\notra cuenta: TWILIO_ACCOUNTS=<nombre> y TWILIO_<NOMBRE>_SID + _TOKEN (o _API_KEY + _API_SECRET) en connectors/.env")
+	if bad > 0 {
 		return 1
 	}
 	return 0

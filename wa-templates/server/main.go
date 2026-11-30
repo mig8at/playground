@@ -8,8 +8,9 @@
 //     de DynamoDB, `whatsapp_config_repository.go` en su main). La relación comercio → templates la lleva ESTA
 //     herramienta, en `wa-templates/assignments.json`: qué template usa cada comercio, para qué y qué va en cada
 //     variable.
-//   - Twilio se lee en vivo, por el conector (`connectors/twilio`), con la credencial de la subcuenta «Support». Los
-//     templates son POR CUENTA: los de la cuenta de producción no se ven desde acá (connectors/twilio/README.md).
+//   - Twilio se lee en vivo, por el conector (`connectors/twilio`), de TODAS las cuentas configuradas: la subcuenta
+//     «Support» y las de `TWILIO_ACCOUNTS` (Grupo Alianza, desde el 2026-11-30). Los templates son POR CUENTA: cada uno
+//     sale con la suya, y una cuenta sin credencial no se ve (connectors/twilio/README.md).
 //   - Sólo lee de Twilio y de la base. No crea templates ni los manda a Meta.
 //
 // La API (:5265) la sirve este proceso; la interfaz (:5264) es Vite con proxy a /api.
@@ -39,6 +40,7 @@ import (
 // Template es un template de la cuenta de Twilio con lo que hace falta para leerlo: el texto, las variables con su
 // ejemplo, los botones o el adjunto, y en qué quedó la aprobación de Meta.
 type Template struct {
+	Account   string            `json:"account"` // el nombre de la cuenta en el conector (support, alianza…)
 	SID       string            `json:"sid"`
 	Name      string            `json:"name"`
 	Language  string            `json:"language"`
@@ -87,14 +89,26 @@ type Use struct {
 type cached[T any] struct {
 	at   time.Time
 	data T
-	note string // de qué cuenta salió (los templates)
+}
+
+// AccountState es una cuenta de Twilio configurada y cómo le fue a la última lectura.
+type AccountState struct {
+	Name      string `json:"name"`
+	SID       string `json:"sid"`
+	Templates int    `json:"templates"`
+	Error     string `json:"error,omitempty"`
+}
+
+type templateRead struct {
+	templates []Template
+	accounts  []AccountState
 }
 
 type server struct {
 	file string
 
 	mu        sync.Mutex
-	templates cached[[]Template]
+	templates cached[templateRead]
 	merchants map[string]cached[[]Merchant]
 	fileMu    sync.Mutex
 }
@@ -158,45 +172,78 @@ func (s *server) getTemplates(w http.ResponseWriter, r *http.Request) {
 	c := s.templates
 	s.mu.Unlock()
 	if r.URL.Query().Get("fresh") == "" && !c.at.IsZero() && time.Since(c.at) < templatesTTL {
-		writeJSON(w, 200, map[string]any{"templates": c.data, "fetched": c.at, "account": c.note})
+		writeJSON(w, 200, map[string]any{"templates": c.data.templates, "accounts": c.data.accounts, "fetched": c.at})
 		return
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
 	defer cancel()
-	list, account, err := fetchTemplates(ctx)
+	read, err := fetchAll(ctx)
 	if err != nil {
 		fail(w, 502, err)
 		return
 	}
 	now := time.Now()
 	s.mu.Lock()
-	s.templates = cached[[]Template]{at: now, data: list, note: account}
+	s.templates = cached[templateRead]{at: now, data: read}
 	s.mu.Unlock()
-	writeJSON(w, 200, map[string]any{"templates": list, "fetched": now, "account": account})
+	writeJSON(w, 200, map[string]any{"templates": read.templates, "accounts": read.accounts, "fetched": now})
 }
 
-func fetchTemplates(ctx context.Context) ([]Template, string, error) {
+// fetchAll lee las cuentas en paralelo. Una que falla no tapa a las otras: queda con su error en `accounts`, para que
+// «no tiene templates» y «no se pudo leer» no se vean iguales.
+func fetchAll(ctx context.Context) (templateRead, error) {
 	cfg, err := twilio.LoadConfig()
 	if err != nil {
-		return nil, "", err
+		return templateRead{}, err
 	}
-	cl, err := cfg.Account()
-	if err != nil {
-		return nil, "", err
+	names := cfg.Names()
+	states := make([]AccountState, len(names))
+	lists := make([][]Template, len(names))
+	var wg sync.WaitGroup
+	for i, name := range names {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			states[i].Name = name
+			cl, sid, err := cfg.For(name)
+			if sid == "" {
+				sid = cfg.Named[name].AccountSID // sin credencial, el SID igual se muestra
+			}
+			states[i].SID = sid
+			if err == nil {
+				lists[i], err = fetchTemplates(ctx, cl, name)
+			}
+			if err != nil {
+				states[i].Error = err.Error()
+			}
+			states[i].Templates = len(lists[i])
+		}()
 	}
+	wg.Wait()
 	var out []Template
+	for _, l := range lists {
+		out = append(out, l...)
+	}
+	sort.SliceStable(out, func(i, j int) bool { return out[i].Name < out[j].Name })
+	return templateRead{templates: out, accounts: states}, nil
+}
+
+func fetchTemplates(ctx context.Context, cl *twilio.Client, account string) ([]Template, error) {
+	out := []Template{}
 	next := cl.URL(twilio.ContentAPI, "/v1/ContentAndApprovals?PageSize=100")
 	for page := 0; next != "" && page < 20; page++ {
 		status, body, err := cl.Get(ctx, next)
 		if err != nil {
-			return nil, "", err
+			return nil, err
 		}
 		if status != 200 {
-			return nil, "", fmt.Errorf("Twilio respondió %d: %s", status, twilio.Why(status, body))
+			return nil, fmt.Errorf("Twilio respondió %d: %s", status, twilio.Why(status, body))
 		}
 		m, _ := body.(map[string]any)
 		for _, it := range list(m["contents"]) {
-			out = append(out, parseTemplate(obj(it)))
+			t := parseTemplate(obj(it))
+			t.Account = account
+			out = append(out, t)
 		}
 		next = str(obj(m["meta"])["next_page_url"])
 		if next != "" {
@@ -205,8 +252,7 @@ func fetchTemplates(ctx context.Context) ([]Template, string, error) {
 			}
 		}
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
-	return out, cfg.AccountSID, nil
+	return out, nil
 }
 
 func parseTemplate(t map[string]any) Template {

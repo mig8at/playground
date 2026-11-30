@@ -30,6 +30,27 @@ padre ni ninguna cuenta hermana. Antes de crear, confirmá que ésta es la cuent
 Para tu tarea: usá `AC…`+token. Para código que se despliegue, una **API Key restringida** — se revoca
 sin tocar la cuenta. La `SK53bc…` que creaste puede haber quedado con 0 permisos; se editan en la consola.
 
+## 2b. Las otras cuentas (desde el 2026-11-30)
+
+El usuario de Miguel en la consola ve **7 cuentas**, medido con Jarvis el 2026-11-30: la principal **«WhatsApp OTP»**
+(`AC591c2b70…`, la padre de «Support») y sus subcuentas Callbook, Cobranza, Creditop Tech (suspendida), **Grupo
+Alianza**, Línea internacional y Support. Las credenciales de arriba sólo alcanzan «Support».
+
+| cuenta | SID | WhatsApp | templates |
+|---|---|---|---|
+| **Grupo Alianza** (onvacation) | `ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` | `+573127772989` «Elite Vacances», ONLINE, WABA `1137888865520366`, Business Manager `1611813620258418` | **0** el 2026-11-30, y 0 messaging services: los de onvacation se crean acá |
+
+**Para leer otra cuenta**, se la nombra en `connectors/.env` con su propia credencial (una API Key de ESA cuenta es
+lo mejor: se revoca sin tocar el token):
+
+    TWILIO_ACCOUNTS=alianza
+    TWILIO_ALIANZA_SID=ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+    TWILIO_ALIANZA_API_KEY=SK…        # o TWILIO_ALIANZA_TOKEN=<su Auth Token>
+    TWILIO_ALIANZA_API_SECRET=…
+
+`bin/pg twilio accounts` dice cuáles autentican; los comandos de §7 toman `--account alianza`; la app Templates WA
+(`wa-templates/`) las lee todas.
+
 ⚠ El **truco más útil**: cuando Twilio te da 401, **el mensaje dice el nombre exacto del permiso que
 falta** (`twilio/messaging/content-templates/list`). Es la forma de saber qué marcar sin adivinar:
 `bin/pg twilio get --url <url>`.
@@ -238,6 +259,9 @@ nombre (`_v1`).
     bin/pg twilio inventory             # la cuenta y qué alcanza la credencial en cada producto
     bin/pg twilio oauth                 # app OAuth: identidad + qué permiso pediría cada producto
     bin/pg twilio get --url <url>       # un GET puntual, resumido (--auth account|key|oauth)
+    bin/pg twilio accounts              # las cuentas configuradas (§2b) y si su credencial autentica
+
+`templates`, `inventory` y `get` toman `--account <nombre>` para leer otra cuenta con su credencial.
 
 Por defecto van con la credencial de la cuenta; `--auth key` usa la API Key. Un GET sólo sale hacia un
 host `*.twilio.com` por https: la credencial viaja en cada pedido. Registrados en el MCP, los tres

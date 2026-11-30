@@ -7,7 +7,8 @@ import { vResize, readSize, saveSize, fitRegions, cssSize, bindThemeToggle } fro
 
 const templates = ref([])
 const fetched = ref(null)
-const account = ref('')
+// las cuentas de Twilio configuradas (connectors/.env): { name, sid, templates, error }
+const accounts = ref([])
 const assignments = ref([])
 const merchants = ref([])
 const target = ref(localStorage.getItem('wa-templates.target') || 'qa')
@@ -40,7 +41,7 @@ async function loadTemplates(fresh = false) {
     const d = await api(`/api/templates${fresh ? '?fresh=1' : ''}`)
     templates.value = d.templates || []
     fetched.value = d.fetched
-    if (d.account) account.value = d.account
+    accounts.value = d.accounts || []
     apiError.value = ''
   } catch (e) { apiError.value = `Twilio: ${e.message}` }
 }
@@ -175,10 +176,14 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
             <span class="ui-icon" data-icon="merchant" aria-hidden="true"></span><span class="nav-name">{{ a.name }}</span><span class="count">{{ a.templates.length }}</span>
           </a>
           <div v-if="!assignments.length" class="nav-row muted"><span class="nav-name">Ningún comercio todavía: agregá uno con +</span></div>
-          <div class="region-head group"><span>Catálogo de la cuenta</span><span class="count">{{ templates.length }}</span></div>
-          <a v-for="t in catalog" :key="t.sid" class="nav-row" :class="{ on: picked?.kind === 'template' && picked.id === t.sid }" :href="`#/template/${t.sid}`" :title="`${t.name} · ${STATUS[t.status] || t.status}`">
+          <template v-for="acc in accounts" :key="acc.name">
+          <div class="region-head group"><span>Catálogo · {{ acc.name }}</span><span class="count" :title="acc.sid">{{ acc.error ? '!' : acc.templates }}</span></div>
+          <div v-if="acc.error" class="nav-row muted bad-text" :title="acc.error"><span class="nav-name">No se pudo leer: {{ acc.error }}</span></div>
+          <div v-else-if="!acc.templates" class="nav-row muted"><span class="nav-name">La cuenta no tiene templates todavía</span></div>
+          <a v-for="t in catalog.filter((x) => x.account === acc.name)" :key="t.sid" class="nav-row" :class="{ on: picked?.kind === 'template' && picked.id === t.sid }" :href="`#/template/${t.sid}`" :title="`${t.name} · ${STATUS[t.status] || t.status}`">
             <span class="dot" :class="statusClass(t.status)" aria-hidden="true"></span><span class="nav-name mono">{{ t.name }}</span><span class="count">{{ usedBy(t.sid).length || '' }}</span>
           </a>
+          </template>
         </template>
       </div>
     </aside>
@@ -216,6 +221,7 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
                 <header class="card-head">
                   <a class="tpl-name mono" :href="`#/template/${u.sid}`">{{ bySid[u.sid].name }}</a>
                   <span class="chip" :class="statusClass(bySid[u.sid].status)">{{ STATUS[bySid[u.sid].status] || bySid[u.sid].status }}</span>
+                  <span class="chip plain" title="La cuenta de Twilio donde vive">{{ bySid[u.sid].account }}</span>
                   <span class="chip plain">{{ bySid[u.sid].category || 'sin categoría' }}</span>
                   <span class="chip plain">{{ bySid[u.sid].types.join(' · ') }}</span>
                   <button type="button" class="region-action push" title="Quitarle este template" aria-label="Quitar template" @click="removeTemplate(i)"><span class="ui-icon" data-icon="close" aria-hidden="true"></span></button>
@@ -238,7 +244,7 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
               <template v-else>
                 <header class="card-head"><span class="mono">{{ u.sid }}</span><span class="chip bad">no está en esta cuenta</span>
                   <button type="button" class="region-action push" aria-label="Quitar template" @click="removeTemplate(i)"><span class="ui-icon" data-icon="close" aria-hidden="true"></span></button></header>
-                <p class="warn-line">Twilio no lo devuelve: o se borró, o vive en otra cuenta (los templates son por cuenta).</p>
+                <p class="warn-line">Ninguna cuenta configurada lo devuelve: o se borró, o vive en una cuenta sin credencial en connectors/.env (los templates son por cuenta).</p>
               </template>
             </article>
           </div>
@@ -254,6 +260,7 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
         <div class="region-body">
           <div class="page">
             <dl class="facts">
+              <dt>Cuenta</dt><dd>{{ template.account }} <span class="muted mono">{{ accounts.find((a) => a.name === template.account)?.sid }}</span></dd>
               <dt>Estado</dt><dd><span class="chip" :class="statusClass(template.status)">{{ STATUS[template.status] || template.status }}</span></dd>
               <dt>Categoría</dt><dd>{{ template.category || '—' }}</dd>
               <dt>Tipo</dt><dd>{{ template.types.join(' · ') }}</dd>
@@ -278,13 +285,14 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
         <div class="region-head"><span>Templates de WhatsApp por comercio</span></div>
         <div class="region-body"><div class="page intro">
           <p>Elegí un comercio para ver qué templates usa, para qué y qué va en cada variable, o un template del catálogo para ver cómo se ve y quién lo usa.</p>
-          <p class="muted">Los templates se leen en vivo de la cuenta de Twilio {{ account ? `(${account.slice(0, 10)}…)` : '' }}. Qué template usa cada comercio lo lleva esta herramienta: en el backend los templates no son por comercio.</p>
+          <p class="muted">Los templates se leen en vivo de las cuentas de Twilio configuradas ({{ accounts.map((a) => a.name).join(', ') || '—' }}): son por cuenta, y cada uno dice la suya. Qué template usa cada comercio lo lleva esta herramienta: en el backend los templates no son por comercio.</p>
         </div></div>
       </template>
     </main>
 
     <footer class="statusbar">
       <span v-if="apiError" class="bad-text">{{ apiError }}</span>
+      <span v-else-if="accounts.some((a) => a.error)" class="bad-text">No se pudo leer la cuenta {{ accounts.filter((a) => a.error).map((a) => a.name).join(', ') }} de Twilio</span>
       <span v-else-if="saveError" class="bad-text">No se guardó: {{ saveError }}</span>
       <span v-else>Twilio al {{ clock(fetched) }} · {{ templates.length }} templates · {{ assignments.length }} comercios{{ saving ? ' · guardando…' : '' }}</span>
       <div class="layout-controls" role="group" aria-label="Tema y regiones visibles">
