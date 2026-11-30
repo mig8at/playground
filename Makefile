@@ -488,6 +488,9 @@ tempo-install: ## @dia deja Tempo DE FONDO (LaunchAgent: lee y avisa aunque Cock
 tempo-test: ## @dia las pruebas de Tempo: el servidor (go test) y la TV sin navegador (turnos, propagandas por suceso y por reloj, última hora)
 	@go test ./tempo/server && node --test tempo/src/led/tv.test.mjs
 
+tempo-wall: ## @dia la pared LED de Tempo SIN navegador, en la terminal (el mismo dibujo que irá a la Raspberry Pi). CHANNEL=<programa> (por defecto la TV); más opciones: node tempo/wall/render.mjs --help
+	@node tempo/wall/render.mjs --channel $(or $(CHANNEL),tv)
+
 tempo-status: ## @dia ¿Tempo corre de fondo?
 	@go run ./tempo/server -status
 

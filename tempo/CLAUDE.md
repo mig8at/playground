@@ -186,6 +186,11 @@ La fuente del clima tampoco corre (`loadWeather` queda en el código para retoma
       - En vivo: `allieds.production_date` la tiene 1 de 407 comercios.
       - Bienvenida, cumpleaños y aniversario: RR. HH., y son datos personales.
 
+**La pared sin navegador** (`tempo/wall/`, 2026-11-30, para la Raspberry Pi de los 12 paneles HUB75): `make tempo-wall`
+dibuja la TV en la terminal con el mismo `panels.js`, y `node tempo/wall/render.mjs --out raw` saca los cuadros RGB
+(73.728 bytes cada uno) para el puente que prende los LEDs, que está por hacer. Un panel nuevo no usa nada del navegador
+(ni `window` ni `document`): si lo usa, la pared se cae. El hardware recomendado y el contrato: `tempo/wall/README.md`.
+
 ## Canales, programas, parrilla, boletines, hitos e historias (el vocabulario de la tele)
 
 **Los tres conceptos de la tele** (Miguel, 2026-11-28: «manejemos el concepto de la televisión: un programa, una
