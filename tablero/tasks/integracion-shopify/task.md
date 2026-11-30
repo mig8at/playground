@@ -27,13 +27,16 @@ correo: [shopify]
          Que `ecommerce-app.creditop.com` quede «DNS only» en Cloudflare (hoy con proxy: el 8443 da 520). Termina con el
          dominio resolviendo a las IPs del ALB y el 8443 cortando sin certificado de cliente, como `shopify-app.creditop.com`.
          Depende de: Dani (Infra).
-  2. [ ] Cambiar `SHOPIFY_APP_URL` a `https://ecommerce-app.creditop.com` en `prod/shopify-app` y reiniciar el servicio;
+  2. [x] ~~Cambiar `SHOPIFY_APP_URL`~~ — 2026-11-30, Dani (secreto 11:22, servicio 11:29).
+         Cambiar `SHOPIFY_APP_URL` a `https://ecommerce-app.creditop.com` en `prod/shopify-app` y reiniciar el servicio;
          termina con `GET https://ecommerce-app.creditop.com/` en 200 después del reinicio. Depende de: Dani (Infra).
-  3. [ ] Desplegar la versión nueva: en `shopify-produccion` (rama local `feat/core-801-app-publica-produccion`, con el
+  3. [x] ~~Desplegar la versión nueva~~ — **creditop-5**, 2026-11-30; sólo cambió el dominio.
+         Desplegar la versión nueva: en `shopify-produccion` (rama local `feat/core-801-app-publica-produccion`, con el
          revert del uid `f0708ea` y el README `af04cf3`), `SHOPIFY_APP_URL=https://ecommerce-app.creditop.com
          SHOPIFY_PAYMENTS_URL=https://ecommerce-app.creditop.com:8443 npm run deploy:production`. La extensión conserva el uid
          `badac230…`. Termina con la versión activa nueva y el checkout pagando contra el dominio nuevo.
-  4. [ ] Repetir las cuatro pruebas (aprobar, rechazar, cancelar, reembolsar) contra el dominio nuevo, con logs.
+  4. [x] ~~Repetir las cuatro pruebas~~ — 2026-11-30, las cuatro con `ok: true` (pedido #1044).
+         Repetir las cuatro pruebas (aprobar, rechazar, cancelar, reembolsar) contra el dominio nuevo, con logs.
   5. [ ] En la página de revisión: elegir **inglés** como idioma principal (decisión 2026-11-30) y confirmar que «URLs
          sin Shopify» quedó en verde.
   6. [ ] Un solo correo a Danny (ticket 72090155): dominio nuevo, versión nueva con el mismo uid, las cuatro pruebas y la
