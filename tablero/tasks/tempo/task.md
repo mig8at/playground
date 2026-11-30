@@ -21,8 +21,13 @@ jira_title: ""
       Hecho el 2026-11-28: la «Parrilla» del sidebar derecho, con zapping; probado en Chromium.
 - [ ] Ver la rotación de canales un rato en Cockpit con datos reales y ajustar los tiempos (10 s quieto, 25 s mínimo)
       si cansa o si cambia de más. Termina con Miguel conforme.
-- [ ] Decidir qué de Tempo pasa al servicio de la TV con Dani: las fuentes, la ventana en memoria y las reglas.
-      Depende de: Dani — dónde corre el servicio y el acceso de lectura a Redash (tarea #142).
+- [ ] Llevar el servidor de la pared (Tempo y el que dibuja) al playground compartido, como `tools/<nombre>` con un solo
+      contenedor de una réplica (la memoria vive en el proceso) y la llave de Redash de sólo lectura en `prod/<nombre>`,
+      como credibot. La Pi lee los cuadros por HTTPS (`/frames`, que ya existe) con un token de servicio
+      (`task token-servicio`, que vence a los 90 días), y `wall-pi` pasa de TCP a HTTPS. Es la recomendación del
+      2026-11-30 (ver «Cómo se ataca»). Termina cuando la Pi de la oficina pinte la TV desde el playground con la Mac
+      apagada. Depende de: Dani — si el balanceador del playground se alcanza sin VPN desde la red de la oficina (el
+      repo se contradice) y si la TV entra como herramienta del playground (tarea #142).
 - [x] ~~Armar el kit de instalación de la Pi en `tempo/pi/`~~. Hecho el 2026-11-30: `install.sh`, el servicio
       `tempo-wall` y `/etc/tempo-wall.conf`, probados en el contenedor ARM. Falta verlo arrancar al prender, en la Pi.
 - [x] ~~Poner una clave entre la pared servida y la Pi~~. Hecho el 2026-11-30: sin la clave, 0 cuadros
@@ -36,8 +41,6 @@ jira_title: ""
 - [ ] Apagar el ahorro de energía del WiFi de la Zero e instalar el servicio (`sudo ./install.sh … --no-panels`): las dos
       cosas piden root y `sudo` le pide contraseña al usuario `tempo`. Termina cuando la Zero arranque sola con el espejo
       después de reiniciarla. Depende de: Miguel o Dani — correr esos `sudo` (o darle a `tempo` sudo sin contraseña).
-- [ ] Decidir dónde vive el que dibuja (un mini PC en la oficina, la nube o la misma Pi): hoy es la Mac de Miguel y,
-      si se duerme, la pared se queda quieta. Depende de: Miguel — dónde.
 - [ ] Colgar los paneles y ajustar `wall-pi` mirándolos (`--led-slowdown-gpio`, el mapeo de la placa, el brillo, el
       orden de los paneles). Termina con la TV entera y en orden en los 12 paneles, sin parpadeo en cámara.
       Depende de: Miguel — comprar el hardware.
@@ -204,12 +207,29 @@ legacy. Tempo prueba la idea en local:
     deja `wall-pi` como servicio con su configuración. Todo en `tempo/pi/README.md`.
   - **El espejo** (`wall-pi --mirror 8080`): la Pi sirve lo que armó a cualquier navegador de la red, que lo dibuja como
     los 12 paneles. Así el PC hace de panel y se prueba la cadena entera (servidor → WiFi → Pi) sin paneles.
+  - **Dónde va el servidor** (2026-11-30, Miguel: «¿la parte del servidor sería en el playground, o dónde?»).
+    Recomendado: **el playground compartido**. Hoy dibuja la Mac de Miguel, y si se duerme la pared se queda quieta. En
+    el playground corre siempre, en la red de AWS que llega a Redash, con la llave de sólo lectura en su secreto, y lo
+    mantiene infra. La Pi de la oficina sólo sale hacia afuera: no hay que abrir puertos en la oficina. Lo que cambia:
+    - el playground sólo publica HTTPS por un balanceador (no hay TCP crudo), así que la Pi lee `/frames` por HTTPS, como
+      la pestaña Raspberry, y `wall-pi` necesita un cliente HTTPS (libcurl) en vez del TCP de ahora;
+    - entra con un token de servicio del playground (`Authorization: Bearer`), que vence a los 90 días y hay que renovar;
+    - el balanceador corta una conexión que pasa 60 s sin datos: el stream manda 20 mensajes por segundo, no le pasa;
+    - una sola réplica, porque la memoria de Tempo vive en el proceso (igual que forecast con su caché de Redash).
+    Lo que falta saber, y es de infra: si el balanceador se alcanza sin VPN. El repo del playground se contradice
+    (canon y tracer dicen que sólo por VPN; los ganchos del home lo dan por público) y la Pi no va a tener VPN.
   - La pestaña **Raspberry** de Tempo muestra lo que llega por la red, y su sidebar derecho, el stream mensaje por
     mensaje.
   - El hardware recomendado (Pi 4, placa adaptadora, dos cadenas de 6, fuente de 5 V y ~60 A) está en
     `tempo/wall/README.md`, sin probar.
 
 ## Lo que se evaluó y NO se eligió
+
+- **El servidor de la pared en un equipo de la oficina** (un mini PC, o la misma Pi 4 corriendo Tempo y el dibujo): el
+  equipo necesitaría llegar a Redash, que según el tracer del playground es interno y sin VPN da timeout, y tener la
+  llave de producción en un aparato de la oficina. Y la Pi dejaría de ser «sólo recibe». Queda como plan B si el
+  playground no se alcanza sin VPN. (2026-11-30)
+- **TCP crudo desde el playground**: no hay balanceador de red ni puertos que no sean HTTPS; todo pasa por el ALB.
 
 - **Capturar el evento en el código de legacy.** No hay un punto único donde cambie una solicitud: el paso a 11 se
   escribe en más de 20 lugares de los dos monolitos. Lo que sí lo ve todo es la base (#142, bloque de arquitectura).
