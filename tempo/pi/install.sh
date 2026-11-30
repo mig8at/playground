@@ -2,7 +2,8 @@
 # EL KIT DE LA PI: deja `wall-pi` corriendo solo al prender, y reiniciándose si se cae. Se corre EN LA PI, como root,
 # desde esta carpeta:
 #
-#     sudo ./install.sh --from 192.168.1.50:5258 --token-file wall-token
+#     sudo ./install.sh --from https://tempo.playground.creditop.com/frames --token-file token-servicio   # el playground
+#     sudo ./install.sh --from 192.168.1.50:5258 --token-file wall-token                                  # una máquina de la red
 #     sudo ./install.sh --from 192.168.1.50:5258 --token-file wall-token --no-panels   # sin paneles: el PC hace de panel
 #
 # Qué hace, en orden (se puede volver a correr: no pisa la configuración que ya está):
@@ -21,7 +22,7 @@ while [ $# -gt 0 ]; do
     --token-file) TOKEN_FILE="$2"; shift 2 ;;
     --no-build) NO_BUILD=1; shift ;; # ya está compilado (build/wall-pi)
     --no-panels) NO_PANELS=1; shift ;; # sin paneles: sólo el espejo, el PC hace de panel
-    -h|--help) sed -n '2,14p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
     *) echo "install.sh: no conozco $1 (mirá --help)" >&2; exit 2 ;;
   esac
 done
@@ -31,7 +32,7 @@ say() { printf '\n== %s\n' "$*"; }
 say "1. lo que hace falta para compilar"
 if [ "$NO_BUILD" -eq 0 ]; then
   apt-get update -qq
-  apt-get install -y -qq build-essential git zlib1g-dev ca-certificates >/dev/null
+  apt-get install -y -qq build-essential git zlib1g-dev libcurl4-openssl-dev ca-certificates >/dev/null
 fi
 
 say "2. wall-pi"

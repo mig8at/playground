@@ -27,8 +27,11 @@ jira_title: ""
       Falta: el PR (cuando Miguel lo pida), lo de AWS (INFRA.md, «Para publicar `tempo`») y el token de servicio de la
       Pi. Termina cuando la Pi de la oficina pinte la TV desde el playground con la Mac apagada.
       Depende de: Dani — quitar la VPN del playground (dejar sólo Google; lo está validando) y crear lo de AWS.
-- [ ] Que `wall-pi` lea `/frames` por HTTPS con el token de servicio (hoy habla TCP con la Mac). Termina cuando la Zero
-      reciba la TV desde la herramienta del playground corrida en local.
+- [x] ~~Que `wall-pi` lea `/frames` por HTTPS con el token de servicio~~. Hecho el 2026-11-30: `--from https://…/frames`
+      con libcurl; probado contra la herramienta en local con un token firmado como el del playground (19,5 cuadros/s).
+- [ ] Instalar `libcurl4-openssl-dev` en la Zero (`sudo apt install libcurl4-openssl-dev`) y recompilar: sin eso queda
+      sólo con TCP. Termina cuando `./build/wall-pi --from https://…` no diga «se compiló sin HTTPS».
+      Depende de: Miguel o Dani — el `sudo` de la Zero.
 - [ ] Apagar el ahorro de energía del WiFi de la Zero e instalar el servicio (`sudo ./install.sh … --no-panels`): las dos
       cosas piden root y `sudo` le pide contraseña al usuario `tempo`. Termina cuando la Zero arranque sola con el espejo
       después de reiniciarla. Depende de: Miguel o Dani — correr esos `sudo` (o darle a `tempo` sudo sin contraseña).

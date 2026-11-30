@@ -209,6 +209,10 @@ en `/etc/tempo-wall.conf`; probado en el contenedor ARM, no en una Pi.
 **El espejo** (ese día: «la Pi conectada al servidor, y el PC como panel»): `wall-pi --mirror 8080` sirve por HTTP lo
 que la Pi armó (`tempo/pi/mirror.h` y `mirror.html`, metida en el binario) y un navegador de la red lo dibuja como los 12
 paneles, con las cuentas de la Pi abajo. `install.sh --no-panels` la deja sólo como receptor y espejo (la Zero W de prueba).
+**El servidor de la pared en el playground** (ese día): `tools/tempo` en el playground compartido (rama `feat/tempo`), el
+motor de Tempo en Go más un server de Node que sirve `/frames` con la sesión del playground. La Pi lo lee por HTTPS con un
+token de servicio: `wall-pi --from https://tempo.playground.creditop.com/frames` (libcurl). ⚠ Un cambio al motor o a los
+paneles se hace acá y se copia allá: son dos copias (`tempo/server` → `core/`, `tempo/src/led` → `wall/led`).
 
 ## Canales, programas, parrilla, boletines, hitos e historias (el vocabulario de la tele)
 

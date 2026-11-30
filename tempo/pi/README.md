@@ -86,6 +86,27 @@ Después:
 
 Sin probar: que el servicio arranque al prender y el reinicio por el audio. Eso pide la Pi.
 
+## Por HTTPS, desde el playground (2026-11-30)
+
+Miguel: «para el playground dejalo con HTTPS con token». Si `--from` es una dirección, `wall-pi` lee `/frames` de la
+herramienta `tempo` del playground compartido por HTTPS (libcurl), con el token de servicio en `Authorization: Bearer`:
+
+    wall-pi --from https://tempo.playground.creditop.com/frames      # TEMPO_WALL_TOKEN = el token de servicio
+    wall-pi --from 192.168.20.101:5260                               # por TCP a una máquina de la red, como hasta ahora
+
+- Los cuadros son los mismos (`K`/`D`, CRC, zlib): sólo cambia el camino. Lo que arma y pinta no se tocó.
+- El token lo emite el playground (`task token-servicio NOMBRE=pared-oficina DIAS=90`) y **vence a los 90 días**. Un 401
+  se dice una vez: «pide el token de servicio» sin token, «el token no vale o venció» con uno; reintenta cada 5 s.
+- Sin datos en 5 s (llega un `K` cada 2), da la conexión por caída y vuelve a conectar.
+- **Sin las cabeceras de libcurl** (`libcurl4-openssl-dev`) el Makefile compila sólo con TCP y lo avisa; pedirle una
+  dirección `https://` dice qué instalar. `install.sh` ya la instala.
+
+**Probado el 2026-11-30**, contra la herramienta del playground corrida en la Mac: con sesión, 19,9 cuadros/s y 0
+descartados; sin token y con uno falso, 401 y su mensaje; con un token de servicio firmado como el del playground (un
+home de prueba con su llave, como hace `task conforme`), 19,5 cuadros/s, y la herramienta anotó «mira
+pared-oficina@servicios.playground.creditop.com». El TLS, contra un sitio público. Compila para ARM64 con libcurl, y en la
+Zero (sin las cabeceras todavía) queda sólo con TCP. Falta: contra el playground de verdad, cuando esté publicado.
+
 ## El espejo: el PC como panel (2026-11-30)
 
 Miguel: «la Pi conectada al WiFi y al servidor, empieza a transmitir y usa el PC como panel». Con `--mirror 8080`,
