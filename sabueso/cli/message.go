@@ -159,7 +159,7 @@ func brief(st *state, c *company, asJSON bool) error {
 	b.CreditOp.Note = "créditos desembolsados y comercios con solicitudes en los últimos 180 días, medidos en prod, de TODOS los países juntos: no citarlos como si fueran del país del comercio"
 	for _, s := range st.Sectors {
 		if s.ID == c.Sector {
-			b.Company.Sector, b.CreditOp.Sector = s.Name, s.Name
+			b.Company.Sector, b.CreditOp.Sector = s.Name, strings.TrimSpace(s.Industry) // la industria de CreditOp: puede juntar varios sectores (Movilidad: motos y carros)
 			b.CreditOp.Disbursed180d, b.CreditOp.Merchants180d = s.Disbursed, s.Merchants
 		}
 	}
@@ -210,7 +210,7 @@ func brief(st *state, c *company, asJSON bool) error {
 		fmt.Printf("  %-9s %-34s %s\n", w.Kind, trim(w.Value, 34), w.Who)
 	}
 	if b.CreditOp.Sector != "" {
-		fmt.Printf("\nEn CreditOp, %s: %d créditos desembolsados en %d comercios (180 días, prod, todos los países: no son del país del comercio)\n", b.CreditOp.Sector, b.CreditOp.Disbursed180d, b.CreditOp.Merchants180d)
+		fmt.Printf("\nEn CreditOp, la industria %s: %d créditos desembolsados en %d comercios (180 días, prod, todos los países: no son del país del comercio)\n", b.CreditOp.Sector, b.CreditOp.Disbursed180d, b.CreditOp.Merchants180d)
 	}
 	if b.Current != nil {
 		fmt.Printf("\nMensaje actual (%s, para %s):\n", b.Current.Channel, b.Current.To)

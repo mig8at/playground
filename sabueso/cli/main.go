@@ -186,8 +186,8 @@ type messageT struct{ To, Channel, Subject, Body, At string }
 type state struct {
 	Companies []company
 	Sectors   []struct {
-		ID, Name, Ticket     string
-		Disbursed, Merchants int
+		ID, Name, Ticket, Industry string
+		Disbursed, Merchants       int
 	}
 }
 
