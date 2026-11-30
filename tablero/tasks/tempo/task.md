@@ -28,8 +28,9 @@ jira_title: ""
       (repo `Creditop-SAS/infrastructure`, `environments/internal`), en el orden que pide su README:
       https://github.com/Creditop-SAS/infrastructure/pull/406 (ECR `creditop/tempo`, el secret `tempo` y su patrón en
       el portal de sólo lectura) y https://github.com/Creditop-SAS/infrastructure/pull/407 (el servicio en
-      `internal-tools`, sin `oidc` en el ALB para que entre la Pi; en borrador con el tag `PENDIENTE-internal`).
-      El orden: #406 → merge de playground#456 (publica la imagen `<sha>-internal`) → completar el tag en #407 → merge.
+      `internal-tools`, sin `oidc` en el ALB para que entre la Pi). Al 2026-11-30: playground#456 y #406
+      mergeados; la imagen `creditop/tempo:20665e6-internal` publicada (el job `production / push` falló: no hay
+      `creditop/tempo` en el ECR de la cuenta legacy); #407 actualizado con ese tag y listo para revisión.
       Falta además: cargar el secret, que el ALB acepte la red de la oficina (hoy sólo 3 IPs, las de la VPN) y el token
       de servicio de la Pi. Termina cuando la Pi de la oficina pinte la TV desde el playground con la Mac apagada.
       Depende de: Dani — quitar la VPN del playground (dejar sólo Google; lo está validando) y crear lo de AWS.
