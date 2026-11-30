@@ -426,6 +426,56 @@ func routes() *http.ServeMux {
 		reply(w, err)
 	})
 
+	// El mensaje para la primera conversación: lo escribe Claude en la conversación con Miguel y lo guarda
+	// `bin/sabueso message`; la app lo muestra con «Copiar». Sabueso no lo envía.
+	mux.HandleFunc("PUT /api/companies/{id}/message", func(w http.ResponseWriter, r *http.Request) {
+		var m Message
+		if !decode(w, r, &m) {
+			return
+		}
+		m.To, m.Channel, m.Subject, m.Body = strings.TrimSpace(m.To), strings.TrimSpace(m.Channel), strings.TrimSpace(m.Subject), strings.TrimSpace(m.Body)
+		if !validMessageChannel[m.Channel] {
+			writeErr(w, 400, errors.New("el canal es email, whatsapp, phone, web o linkedin"))
+			return
+		}
+		if m.Body == "" || m.To == "" {
+			writeErr(w, 400, errors.New("faltan el texto o para quién"))
+			return
+		}
+		if m.Channel != "email" {
+			m.Subject = ""
+		}
+		m.At = now()
+		_, err := withState(func(st *State) error {
+			c := find(st, r.PathValue("id"))
+			if c == nil {
+				return errNotFound
+			}
+			verb := "Mensaje escrito"
+			if c.Message != nil {
+				verb = "Mensaje reescrito"
+			}
+			c.Message = &m
+			c.log("note", verb+" para "+m.To+" ("+m.Channel+")")
+			return nil
+		})
+		reply(w, err)
+	})
+	mux.HandleFunc("DELETE /api/companies/{id}/message", func(w http.ResponseWriter, r *http.Request) {
+		_, err := withState(func(st *State) error {
+			c := find(st, r.PathValue("id"))
+			if c == nil {
+				return errNotFound
+			}
+			if c.Message != nil {
+				c.Message = nil
+				c.log("note", "Mensaje borrado")
+			}
+			return nil
+		})
+		reply(w, err)
+	})
+
 	// Buscar en internet, con Claude, el contacto para la propuesta (un par de minutos; contact.go).
 	mux.HandleFunc("POST /api/companies/{id}/contact", func(w http.ResponseWriter, r *http.Request) {
 		mu.Lock()

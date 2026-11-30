@@ -13,6 +13,7 @@ la app.
     bin/sabueso hunt --sector motorcycles [--count 1] [--tries 3] [--min 5]   encontrar y conseguir el contacto
     bin/sabueso contact <nombre|id>                                            el contacto de uno que ya está
     bin/sabueso find --sector dental                                           los del registro, sin agregar nada
+    bin/sabueso message <nombre|id> [--json]                                   el brief del mensaje; con --channel/--to/--body lo guarda
     bin/sabueso list · sectors
 
 **Por país** (Miguel, 2026-11-21): el sidebar va en secciones, Colombia y Perú (`COUNTRIES` en `src/App.vue`, `countries`
@@ -86,8 +87,11 @@ muestra); después la empresa, sólo el mejor canal de cada tipo, y la web: el f
 el sitio. Un comercio con sitio ya tiene por dónde llegar. Al fondo, **el mensaje** para la primera conversación (`message` en
 `Company`, Miguel, 2026-11-30, por lo que dijo Andrés: lo que genera valor es un correo personalizado por marca, no una
 secuencia genérica): para quién, por qué canal, el asunto si es correo, el texto y «Copiar». Sabueso no lo envía. Sólo
-se ve si existe; **todavía no hay comando que lo escriba** (la idea: `bin/sabueso message <comercio>` con Claude, con lo
-del comercio, lo medido de CreditOp y sin la frase «más entidades = más aprobación»). **Sólo se lee**: no hay campos para escribir; lo que cambia lo hace la
+se ve si existe. **Lo escribe Claude en la conversación con Miguel, no un `claude -p`**: `bin/sabueso message <comercio>`
+imprime el brief (el comercio, por dónde llegar, lo medido en CreditOp —de todos los países: no se cita como del país del
+comercio— y las reglas que salen del paquete de Andrés: al gerente comercial, nada de «más entidades = más aprobación»,
+corto por WhatsApp o LinkedIn); `--channel … --to … [--subject …] --body-file -` lo guarda y `--clear` lo borra
+(`sabueso/cli/message.go`). **Sólo se lee**: no hay campos para escribir; lo que cambia lo hace la
 consola (`bin/sabueso`) con Claude y la app lo muestra. Un comercio que se buscó y no tiene canal sale de Sabueso y
 queda en `noChannel` (el estado), para que `hunt` no lo vuelva a buscar; el registro lo marca «ya se buscó».
 

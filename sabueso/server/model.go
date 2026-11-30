@@ -126,6 +126,8 @@ type Company struct {
 	Activities []Activity `json:"activities"`
 }
 
+var validMessageChannel = map[string]bool{"email": true, "whatsapp": true, "phone": true, "web": true, "linkedin": true}
+
 // Message: el borrador para la primera conversación con un comercio.
 type Message struct {
 	To      string `json:"to"`                // a quién: la persona (nombre y cargo) o «la empresa»
