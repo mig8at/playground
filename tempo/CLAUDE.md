@@ -345,6 +345,18 @@ clasificalos». La pantalla funciona como un canal de tele: un programa corre y,
       Descanso 460 (▲95 %), Celulares 172 (▼30 %); convierten Hogar 27 %, Odontología 24 %, Retail 7 %, Movilidad 4 %.
       **Descartado:** el suceso «una industria se despega de su semana»: la semana cerrada sólo cambia a la medianoche,
       así que no hay un instante del día que disparar.
+    - **Quién presta y La concentración** (2026-11-30, del diagnóstico de RevOps del equipo de growth: su palanca es
+      CreditopX y su métrica de riesgo, la concentración en los comercios más grandes). Dos propagandas por reloj,
+      `live: true`, de `metrics.lenderMix` y `metrics.concentration` (`sharesOf` en `server/industries.go`, de la
+      memoria: los últimos 7 días cerrados contra las 3 semanas anteriores), dibujadas con `shareBar` (una barra partida):
+      **Quién presta** (`lender-mix`: las ventas por riel de la entidad, que la fuente de nombres trae en
+      `Memory.lenderKinds`: `response_type` 2 y 3 CreditopX, 4 delegada, el resto terceros) y **La concentración**
+      (`concentration`: los cinco comercios que más venden y el resto, con «TOP 5» y su cambio en puntos). Medido el
+      30-nov, igual que una consulta directa a la base: Entidades 1.027 ventas (63 %, ▲7 puntos), CreditopX 562 (35 %,
+      ▼6 puntos), Delegada 39; los cinco primeros comercios suman 74 % (▲3 puntos): Sonría 32 % y Amoblando Pullman 25 %.
+    - **Del paquete, lo que no se pudo o no se hizo:** los asesores activos y su productividad (`user_requests` no
+      tiene una columna de asesor con los nombres que se buscaron; hay que ubicar dónde queda), los clientes que
+      repiten (la memoria no guarda el cliente) y la rampa por cohorte de comercio (es un análisis, no una pantalla).
     - **Pendiente:** editar listas y tiempos desde el sidebar, y verlo correr un rato en pantalla.
   - **La interfaz de la TV, repasada** (Miguel, 2026-11-28: «mejorá la interfaz de Tempo donde veas partes de mejora»):
     - **La vuelta de la TV** (`.tv-cycle`, debajo de la línea de tiempo, en vez de la leyenda): una barra con un tramo

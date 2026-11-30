@@ -52,7 +52,7 @@ export const GENRES = [
   { id: 'ads-event', kind: 'ad', title: 'Cuando pasa algo', desc: 'Salen en el cambio de canal siguiente a su suceso: una venta más grande, un cambio de líder, alguien que dobla su normal…',
     ids: ['biggest-sale', 'race-today', 'movers', 'week-heat', 'month-days', 'top-cities', 'preapproved', 'paid-off', 'comeback'] },
   { id: 'ads-clock', kind: 'ad', title: 'Por reloj', desc: 'No tienen un suceso: sale una cada 6 cambios de canal, turnándose.',
-    ids: ['stories', 'industries', 'amounts', 'industry-conversion', 'ranking', 'cascade', 'speed', 'top-merchants', 'collections-month', 'race', 'growth', 'sky',
+    ids: ['stories', 'industries', 'lender-mix', 'amounts', 'industry-conversion', 'concentration', 'ranking', 'cascade', 'speed', 'top-merchants', 'collections-month', 'race', 'growth', 'sky',
       'disbursed', 'goal', 'projection', 'revenue', 'revenue-parts', 'app-downloads', 'projects', 'welcome', 'birthday', 'anniversary'] },
   { id: 'aside-merchants', kind: 'aside', title: 'Comercios y entidades', desc: 'Los que se durmieron, frenan o no convierten, y lo aprobado que no se desembolsó.',
     ids: ['idle-merchants', 'idle-lenders', 'low-conversion', 'approved-idle', 'slowing-merchants', 'no-rate'] },
@@ -163,6 +163,35 @@ const skyName = (n) => (n || '').split(' - ')[0].normalize('NFD').replace(/[\u03
 
 // el nombre corto de una industria, para una columna de 64 LEDs («Hogar y Descanso» → HOGAR, «Óptica Audiología» → OPTICA)
 const industryName = (n) => (n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim().split(/\s+Y\s+|\s+/)[0]
+
+// UNA BARRA PARTIDA (Quién presta, La concentración): el total de 7 días en un solo riel, un tramo por parte, con su
+// nombre arriba, su porcentaje adentro y, si trae base, su diferencia en puntos abajo.
+function shareBar(b, t, rows, { title, right, rightPill }) {
+  strip(b, title, null)
+  if (right) { const pw = rightPill ? tw(rightPill.s, 1) + 6 : 0; text(b, right, b.w - 3 - pw - (pw ? 5 : 0) - tw(right, 1), 2, 1, WHITE); if (rightPill) pill(b, b.w - 3 - pw, 0, rightPill.s, 1, rightPill) }
+  const total = rows.reduce((n, r) => n + r.week, 0), totalB = rows.reduce((n, r) => n + (r.base || 0), 0)
+  if (!total) { const m = 'TODAVIA SIN DATOS'; text(b, m, cx(b, m, 1), 32, 1, C.gray); return }
+  const x0 = 4, W = b.w - 8, y = 26, h = 16, grow = ease(t / 1.4)
+  let x = x0
+  rows.forEach((r, i) => {
+    const w = Math.round((W * r.week) / total), wNow = Math.round(w * grow), pct = `${Math.round((100 * r.week) / total)}%`
+    rect(b, x, y, Math.max(0, wNow - 1), h, mul(r.c, 0.75))
+    for (let k = 0; k < wNow / 10; k++) px(b, x + ((k * 10 + t * 14 + i * 3) % Math.max(1, wNow - 1)), y + 1, r.c)   // un brillo que corre
+    const label = fit(b, r.label, 1, Math.max(0, w - 4)).replace(/\s+\.$/, '.')
+    const ink = r.c[0] + r.c[1] + r.c[2] < 330 ? WHITE : BLACK   // sobre un tramo oscuro, la cifra va en blanco
+    if (w >= 24 && (label === r.label || label.length >= 5)) text(b, label, x + 2, 15, 1, r.c[0] + r.c[1] + r.c[2] < 330 ? C.bLav : r.c)
+    if (w >= tw(pct, 2) + 4) text(b, pct, x + 3, y + 1, 2, ink)
+    else if (w >= tw(pct, 1) + 4) text(b, pct, x + 2, y + 5, 1, ink)
+    if (w >= 30) {
+      const n = fmt(r.week)
+      text(b, n, x + 2, 46, 1, C.bLav)
+      if (r.base && totalB) { const d = deltaPts(r.week / total, r.base / totalB); if (tw(n, 1) + 8 + tw(d.s, 1) + 6 <= w) pill(b, x + 2 + tw(n, 1) + 5, 45, d.s, 1, d) }
+    }
+    x += w
+  })
+  const foot = `${fmt(total)} VENTAS EN 7 DIAS`
+  text(b, foot, b.w - 4 - tw(foot, 1), 56, 1, mul(C.bLav, 0.7))
+}
 
 // UN REPARTO EN SEIS COLUMNAS (Los montos, La velocidad): una columna por rango y por panel físico (64 LEDs), con su
 // porcentaje arriba, la rayita de lo usual y, si el rango trae vendidas, lo dorado adentro.
@@ -974,6 +1003,29 @@ export const PANELS = [
       // el mismo dibujo de Los montos: la «parte» de cada columna es su conversión
       const s = rows.length ? { total: 1, buckets: rows.map((r) => ({ label: fit(b, industryName(r.name), 1, 62).replace(/\s+\.$/, '.'), today: r.sold / Math.max(1, r.requests), usual: r.convUsual })) } : null
       spreadCols(b, t, s, { title: 'LA CONVERSION · SOLICITUDES QUE SE VENDEN', right: '7 DIAS', color: C.teal })
+    },
+  },
+  {
+    id: 'lender-mix', label: 'Quién presta', tier: 1, live: true,
+    desc: 'De las ventas de los últimos 7 días cerrados, qué parte la prestó una entidad de terceros, cuál salió por CreditopX (la línea propia del comercio, con la política de Creditop) y cuál por originación delegada. Una barra partida en esas partes, con el porcentaje de cada una y su diferencia en puntos contra las 3 semanas anteriores. No viaja con la línea de tiempo.',
+    read: [['La barra', 'Las ventas de 7 días, partidas por quién prestó.'], ['CreditopX', 'La línea propia del comercio: Creditop pone la política y el comercio el capital.'], ['La pastilla en puntos', 'Cuánto cambió esa parte contra las 3 semanas anteriores.']],
+    draw(b, t, data) {
+      const rows = data?.metrics?.lenderMix || []
+      const color = { Entidades: [90, 150, 255], CreditopX: C.bG, Delegada: C.yellow }
+      shareBar(b, t, rows.map((r) => ({ label: r.name.toUpperCase(), week: r.week, base: r.base, c: color[r.name] || C.bLav })), { title: 'QUIEN PRESTA · VENTAS DE 7 DIAS' })
+    },
+  },
+  {
+    id: 'concentration', label: 'La concentración', tier: 1, live: true,
+    desc: 'Cuánto pesan los comercios más grandes: de las ventas de los últimos 7 días cerrados, la parte de cada uno de los cinco que más venden y la del resto. A la derecha de la cabecera, lo que suman los cinco primeros y cuánto cambió en puntos contra las 3 semanas anteriores. Menos concentración es menos riesgo: no depender de dos o tres comercios. No viaja con la línea de tiempo.',
+    read: [['La barra', 'Las ventas de 7 días, partidas entre los cinco comercios que más venden y el resto.'], ['TOP 5', 'La parte que suman los cinco primeros; al lado, su cambio en puntos contra las 3 semanas anteriores.']],
+    draw(b, t, data) {
+      const c = data?.metrics?.concentration, top = c?.top || []
+      const sum = top.reduce((n, r) => n + r.week, 0), pal = [C.bLG, C.bG, C.teal, [90, 150, 255], [150, 150, 255]]
+      const rows = top.map((r, i) => ({ label: shortName(r.name, 14), week: r.week, c: pal[i] }))
+      if (c?.total > sum) rows.push({ label: 'EL RESTO', week: c.total - sum, c: [70, 68, 96] })
+      const share = c?.total ? sum / c.total : 0, d = c?.usualTop5 ? deltaPts(share, c.usualTop5) : null
+      shareBar(b, t, rows, { title: 'LA CONCENTRACION · 7 DIAS', right: c?.total ? `TOP 5  ${Math.round(100 * share)}%` : null, rightPill: d })
     },
   },
   {
@@ -2503,7 +2555,7 @@ const ZAP_MS = 700, TV_FADE_MS = 1200
 // las propagandas de la TV: cuánto duran, cada cuántos cambios de canal sale una de reloj, cuánto descansa una misma y
 // cuánto espera un suceso antes de vencer
 const AD_MS = 12e3, AD_WHY_MS = 3500, AD_EVERY = 6, AD_REST = 20 * 60e3, AD_STALE = 15 * 60e3
-export const AD_CLOCK = ['stories', 'industries', 'amounts', 'industry-conversion', 'ranking', 'cascade', 'speed', 'top-merchants', 'collections-month', 'race', 'growth', 'sky']
+export const AD_CLOCK = ['stories', 'industries', 'lender-mix', 'amounts', 'industry-conversion', 'concentration', 'ranking', 'cascade', 'speed', 'top-merchants', 'collections-month', 'race', 'growth', 'sky']
 export const AD_EVENTS = [['biggest-sale', 'entra una venta más grande que todas las de hoy (desde la venta 21)'], ['race-today', 'cambia la entidad que va primera'], ['movers', 'alguien dobla su normal con 10 ventas o más'], ['week-heat', 'cierra la mejor hora de la semana'], ['month-days', 'hoy pasa a ser el mejor día del mes'],
   ['top-cities', 'cambia la ciudad que va primera'], ['preapproved', 'CreditopX llega a otras 100 personas preaprobadas'], ['paid-off', 'un crédito llega a paz y salvo'],
   ['comeback', 'vende alguien que no vendía hace 7 días o más'], ['heartbeat', 'una ráfaga: 8 ventas en 10 minutos'], ['day-forecast', 'hoy ya vendió lo de un día normal entero']]

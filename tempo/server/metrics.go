@@ -44,6 +44,9 @@ type Metrics struct {
 	Speed   *Spread `json:"speed,omitempty"`
 	// Industries: cada industria en los últimos 7 días cerrados (industries.go)
 	Industries []IndustryRow `json:"industries,omitempty"`
+	// LenderMix y Concentration: quién presta y cuánto pesan los comercios más grandes, en 7 días (industries.go)
+	LenderMix     []ShareRow     `json:"lenderMix,omitempty"`
+	Concentration *Concentration `json:"concentration,omitempty"`
 }
 
 // Intraday: la curva del día, hoy y ayer.
@@ -219,6 +222,7 @@ func (m *Memory) metrics(now time.Time) Metrics {
 	out.Extra = m.extraOf(now)
 	out.Amounts, out.Speed = m.spreadsOf(now)
 	out.Industries = m.industriesOf(now)
+	out.LenderMix, out.Concentration = m.sharesOf(now)
 	m.monthAsOf(&out, now)
 	return out
 }

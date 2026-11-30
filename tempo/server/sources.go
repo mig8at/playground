@@ -123,6 +123,12 @@ func loadNames(a *app, _ time.Time) (int, error) {
 	a.mem.setNames(lenders, allieds)
 	a.mem.setCities(cities)
 	a.mem.setIndustries(industries)
+	// el riel de cada entidad (knowledge: lender-response-types): 2 y 3 son CreditopX, 4 originación delegada, el resto terceros
+	kinds, err := read("SELECT id, CASE WHEN response_type IN (2, 3) THEN 'CreditopX' WHEN response_type = 4 THEN 'Delegada' ELSE 'Entidades' END AS name FROM lenders")
+	if err != nil {
+		return 0, err
+	}
+	a.mem.setLenderKinds(kinds)
 	return len(lenders) + len(allieds) + len(cities), nil
 }
 

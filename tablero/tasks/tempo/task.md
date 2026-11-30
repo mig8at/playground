@@ -148,7 +148,8 @@ legacy. Tempo prueba la idea en local:
   por día pero mostrando la tasa en puntos contra la usual (son estables: ±2 puntos por día), y dos sucesos piden más
   evidencia (venta más grande desde la venta 21; «dobla su normal» con 10 ventas). Por tipo de comercio (2026-11-30): Las industrias (ventas de 7
   días por industria) y La conversión (qué parte de las solicitudes se vende, por industria), con la industria que cada
-  comercio tiene en la base. El sidebar izquierdo quedó por cómo entra cada cosa: TV, Canales (en el
+  comercio tiene en la base. Y dos más: Quién presta (entidades de terceros, CreditopX y delegada,
+  en 7 días) y La concentración (cuánto pesan los cinco comercios más grandes). El sidebar izquierdo quedó por cómo entra cada cosa: TV, Canales (en el
   orden de la TV), Propagandas «Cuando pasa algo» (con su suceso escrito) y «Por reloj», y Última hora.
 - **Los programas, por clase** (2026-11-28): el sidebar va de lo que puede estar todo el día a lo que se mira aparte:
   TV, Canales (El marcador, El estanque, La curva del día, La cinta, La pizarra, Índice), Propagandas (del día, del año
