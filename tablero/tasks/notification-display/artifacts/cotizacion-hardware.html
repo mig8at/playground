@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cotización pared LED</title>
+<style>
+:root {
+  --bg: #f6f6f3; --surface: #ffffff; --fg: #1c1d1a; --fg-2: #4b4d47; --fg-3: #7a7c75; --border: #e2e2dc;
+  --accent: #1d7a4f; --accent-soft: #e3f1e9; --warn: #9a5b00; --warn-soft: #fbf0dc; --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #141513; --surface: #1c1d1a; --fg: #ecece6; --fg-2: #b9bab3; --fg-3: #8b8c85; --border: #2e2f2b;
+  --accent: #5cc792; --accent-soft: #183126; --warn: #f0b354; --warn-soft: #33270f; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #141513; --surface: #1c1d1a; --fg: #ecece6; --fg-2: #b9bab3; --fg-3: #8b8c85; --border: #2e2f2b;
+  --accent: #5cc792; --accent-soft: #183126; --warn: #f0b354; --warn-soft: #33270f; color-scheme: dark }
+* { box-sizing: border-box }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif }
+main { max-width: 1040px; margin: 0 auto; padding-block: 32px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 28px }
+h1 { margin: 0; font-size: 1.75rem; line-height: 1.2; text-wrap: balance }
+h2 { margin: 0 0 10px; font-size: 1.125rem }
+p { margin: 0; max-width: 70ch; color: var(--fg-2) }
+.meta { font-size: .8125rem; color: var(--fg-3); letter-spacing: .02em }
+.summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px }
+.stat { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; display: grid; gap: 2px }
+.stat b { font-size: 1.375rem; font-variant-numeric: tabular-nums }
+.stat span { font-size: .8125rem; color: var(--fg-3) }
+.stat.main { background: var(--accent-soft); border-color: transparent }
+.stat.main b { color: var(--accent) }
+section { display: grid; gap: 10px }
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 10px }
+table { border-collapse: collapse; width: 100%; min-width: 820px; font-size: .875rem }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top }
+th { font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; color: var(--fg-3); font-weight: 600 }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap }
+tr:last-child td { border-bottom: 0 }
+tr.done td { opacity: .5 }
+tr.done td:first-child { opacity: 1 }
+td small { display: block; color: var(--fg-3); margin-top: 2px }
+.tag { display: inline-block; font-size: .6875rem; padding: 1px 6px; border-radius: 4px; margin-left: 4px; vertical-align: 1px }
+.tag.seen { background: var(--accent-soft); color: var(--accent) }
+.tag.est { background: var(--warn-soft); color: var(--warn) }
+tfoot td { font-weight: 600; border-top: 2px solid var(--border) }
+a { color: var(--accent) }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; display: grid; gap: 8px; min-width: 0 }
+.card h3 { margin: 0; font-size: .9375rem }
+.card ul, .card ol { margin: 0; padding-left: 18px; color: var(--fg-2); font-size: .875rem; display: grid; gap: 4px }
+.warn { background: var(--warn-soft); border-radius: 10px; padding: 12px 16px; font-size: .875rem; color: var(--fg) }
+.wall { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; max-width: 560px }
+.wall div { aspect-ratio: 2 / 1; border: 1px solid var(--border); border-radius: 3px; background: var(--surface); display: grid; place-content: center; font-size: .6875rem; color: var(--fg-3); text-align: center; font-family: var(--mono) }
+code { font-family: var(--mono); font-size: .8125rem }
+.sources { font-size: .8125rem; color: var(--fg-3) }
+.sources ul { margin: 0; padding-left: 18px; display: grid; gap: 2px }
+</style>
+</head>
+<body>
+<main>
+  <header style="display:grid;gap:8px">
+    <div class="meta">COTIZACIÓN · 30 DE NOVIEMBRE DE 2026 · TAREA #141, OPCIÓN 3</div>
+    <h1>Pared LED de 12 paneles: lo que hay que comprar</h1>
+    <p>12 paneles P4 de 64 × 32 LEDs en dos filas de 6: 384 × 64 LEDs, 1,54 m × 26 cm. La maneja una Raspberry Pi 4 que sólo
+      recibe los cuadros por la red (el programa ya está hecho y probado, falta el hardware). Precios en pesos colombianos;
+      los marcados <span class="tag seen">visto</span> salieron de la tienda en noviembre de 2026, los
+      <span class="tag est">estimado</span> hay que confirmarlos al comprar.</p>
+  </header>
+
+  <div class="summary">
+    <div class="stat main"><span>Total</span><b id="total">—</b><span>con 2 paneles de repuesto</span></div>
+    <div class="stat"><span>Con 10 % de imprevistos</span><b id="total-buffer">—</b><span>envíos, una pieza que llega mala</span></div>
+    <div class="stat"><span>Visto en tienda</span><b id="seen">—</b><span>el resto es estimado</span></div>
+    <div class="stat"><span>Comprado</span><b id="bought">0 de 10</b><span>se marca abajo, en este navegador</span></div>
+  </div>
+
+  <section>
+    <h2>La lista</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>✓</th><th>Pieza</th><th class="num">Cant.</th><th>Dónde</th><th class="num">Unidad</th><th class="num">Subtotal</th></tr></thead>
+        <tbody id="rows"></tbody>
+        <tfoot><tr><td></td><td colspan="4">Total</td><td class="num" id="total-foot">—</td></tr></tfoot>
+      </table>
+    </div>
+    <p class="meta">TRM de referencia: $3.310 por dólar (18 de noviembre de 2026). Lo que se compra afuera por más de US$50 paga IVA del 19 %
+      al entrar; hasta US$200 no paga arancel.</p>
+  </section>
+
+  <div class="warn"><b>Antes de pagar los paneles, preguntale al vendedor esto</b> (un panel distinto a los demás no se ve igual, y
+    algunos chips piden otra configuración):
+    <ul style="margin:6px 0 0;padding-left:18px;display:grid;gap:3px">
+      <li>¿Son <b>256 × 128 mm, 64 × 32 píxeles, interior (SMD2121), escaneo 1/16</b> y entrada <b>HUB75</b>? Los de exterior suelen
+        ser 1/8 y piden otra configuración.</li>
+      <li>¿Los <b>14 son del mismo lote</b>? De lotes distintos cambian el tono y el brillo.</li>
+      <li>¿Qué <b>chip de control</b> tienen (ICN2037, FM6124, FM6126A…)? Cualquiera sirve, pero hay que saberlo para configurar.</li>
+      <li>¿Cada panel trae su <b>cable plano de 16 hilos</b> y su <b>cable de corriente</b>? Normalmente sí.</li>
+    </ul>
+  </div>
+
+  <div class="cards">
+    <div class="card">
+      <h3>Cómo van colgados</h3>
+      <div class="wall" id="wall"></div>
+      <ul>
+        <li>Cada fila es una cadena: la placa de la Pi sale con un cable plano al panel 1 y de ahí pasa al 2, al 3…</li>
+        <li>La corriente va aparte, de la fuente a cada fila por su lado, nunca de panel a panel por los 12.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Por qué alcanza una fuente de 60 A</h3>
+      <ul>
+        <li>Un panel gasta hasta <b>4 A</b> con todo en blanco a pleno brillo: 12 × 4 = <b>48 A</b>, el peor caso.</li>
+        <li>La fuente da 60 A: queda un 20 % de margen aun en ese caso.</li>
+        <li>En la práctica la pantalla es casi toda negra y va al 60 % de brillo: se espera bastante menos de 10 A.</li>
+        <li>La Pi va con su propia fuente; sólo comparte la tierra (el negativo) con la de los paneles.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Lo que no está en el total</h3>
+      <ul>
+        <li><b>Tarjeta Colorlight 5A-75B</b> (~US$25–35): sólo si la pared parpadea en cámara. La Pi le pasaría la imagen por cable y
+          el resto no cambia.</li>
+        <li><b>Mano de obra</b> para colgarla, si no la hace el equipo.</li>
+        <li><b>Un punto eléctrico</b> cerca, si no lo hay: la pared va arriba, a unos 1,9–2,0 m.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Al llegar</h3>
+      <ol>
+        <li>Probar un panel solo con la Pi antes de armar los 12.</li>
+        <li>En la Pi: <code>sudo ./install.sh --from &lt;ip&gt;:5258 --token-file wall-token</code> (está en <code>tempo/pi/</code>).</li>
+        <li>Ajustar brillo y velocidad mirando los paneles, y probar con una cámara de celular.</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="sources">
+    <h2 style="font-size:.9375rem;color:var(--fg-2)">De dónde salen los precios</h2>
+    <ul>
+      <li><a href="https://listado.mercadolibre.com.co/pantalla-led-p4" target="_blank" rel="noopener">Mercado Libre Colombia, «pantalla led p4»</a> y <a href="https://listado.mercadolibre.com.co/pantalla-led-p3-p4" target="_blank" rel="noopener">«pantalla led p3 p4»</a>: módulos P4 de 256 × 128 mm en pares, de compra internacional.</li>
+      <li><a href="https://www.aliexpress.us/w/wholesale-64x32-p4.html" target="_blank" rel="noopener">AliExpress, P4 64 × 32</a>: ~US$10–15 cada uno, más envío e IVA.</li>
+      <li><a href="https://www.fervicom.com/producto/modulo-pantalla-rgb-smd2020-p4-indoor/" target="_blank" rel="noopener">Fervicom (Bogotá)</a>: P4 interior a $90.000, pero de 80 × 40 (32 × 16 cm), otro tamaño: no encaja con este diseño.</li>
+      <li><a href="https://electronilab.co/tienda/raspberry-pi-4-modelo-b-4gb-ram/" target="_blank" rel="noopener">Electronilab: Raspberry Pi 4 de 4 GB</a>, $549.900 con IVA; <a href="https://www.sigmaelectronica.net/producto/rpi4-4gb/" target="_blank" rel="noopener">Sigma Electrónica</a>, $448.630 (sin confirmar si trae IVA).</li>
+      <li><a href="https://www.didacticaselectronicas.com/shop/s-300-5-fuente-suicheada-5v-60a-300w-9143" target="_blank" rel="noopener">Didácticas Electrónicas: fuente 5 V 60 A S-300-5</a>, $176.001 con IVA; <a href="https://www.electronicasafg.com/productos/fuente-suichada-conmutada-industrial-5v-60a-s-300-5-sompom/" target="_blank" rel="noopener">Electrónica SAFG</a>, $170.000.</li>
+      <li><a href="https://www.electrodragon.com/?p=40901" target="_blank" rel="noopener">Electrodragon: RGB LED Matrix Panel Drive Board</a>, US$4 más envío; es la que recomienda la librería de los paneles (<a href="https://github.com/hzeller/rpi-rgb-led-matrix/blob/master/wiring.md" target="_blank" rel="noopener">rpi-rgb-led-matrix</a>). Otra igual: <a href="https://learn.adafruit.com/adafruit-triple-led-matrix-bonnet-for-raspberry-pi-with-hub75" target="_blank" rel="noopener">Adafruit Triple LED Matrix Bonnet</a>.</li>
+      <li>Consumo de un panel: <a href="https://www.waveshare.com/rgb-matrix-p4-64x32.htm" target="_blank" rel="noopener">Waveshare</a> y <a href="https://www.adafruit.com/product/2278" target="_blank" rel="noopener">Adafruit</a>, ~4 A a 5 V con todo encendido.</li>
+      <li>Importación: <a href="https://normograma.dian.gov.co/dian/compilacion/docs/oficio_dian_0407_2026.htm" target="_blank" rel="noopener">DIAN, oficio 407 de 2026</a> (IVA desde US$50) y <a href="https://www.dian.gov.co/Viajeros-y-Servicios-aduaneros/Paginas/Modalidad-de-trafico-postal-y-envios-urgentes.aspx" target="_blank" rel="noopener">tráfico postal</a> (sin arancel hasta US$200).</li>
+    </ul>
+  </div>
+</main>
+
+<script>
+// la lista: [pieza, detalle, cantidad, dónde (texto), enlace, precio por unidad en COP, visto o estimado]
+const ITEMS = [
+  ['Paneles LED P4 64 × 32, interior', '256 × 128 mm, HUB75, escaneo 1/16. 12 + 2 de repuesto, en 7 pares. ⚠ Confirmar que el precio es por el par: si es por panel, son 14 y el total sube ~$820.000', 7, 'Mercado Libre (par de 2)', 'https://listado.mercadolibre.com.co/pantalla-led-p4', 117270, 'seen'],
+  ['Raspberry Pi 4 Modelo B, 4 GB', 'La Pi 5 no: la librería de los paneles no la soporta', 1, 'Electronilab', 'https://electronilab.co/tienda/raspberry-pi-4-modelo-b-4gb-ram/', 549900, 'seen'],
+  ['Fuente oficial de la Pi, USB-C 5,1 V 3 A', 'La Pi va con su propia fuente, no con la de los paneles', 1, 'Electronilab o Sigma', 'https://electronilab.co/', 45000, 'est'],
+  ['Tarjeta microSD 32 GB (A1, clase 10)', 'Para Raspberry Pi OS Lite de 64 bits', 1, 'Electronilab o Sigma', 'https://electronilab.co/', 35000, 'est'],
+  ['Carcasa para Pi 4 con disipador', 'Sin la tapa de arriba, o abierta: la placa adaptadora va encima de los pines', 1, 'Electronilab o Sigma', 'https://electronilab.co/', 40000, 'est'],
+  ['Placa adaptadora HUB75 de 3 salidas', 'Electrodragon RGB LED Matrix Panel Drive Board: 2 (una de repuesto), US$4 c/u + ~US$15 de envío', 2, 'Electrodragon', 'https://www.electrodragon.com/?p=40901', 38000, 'est'],
+  ['Fuente 5 V 60 A 300 W', 'S-300-5 (o Mean Well LRS-350-5 si aparece). Ver que el selector esté en 110 V', 1, 'Didácticas Electrónicas', 'https://www.didacticaselectronicas.com/shop/s-300-5-fuente-suicheada-5v-60a-300w-9143', 176001, 'seen'],
+  ['Cableado de la corriente', 'Cable de poder con polo a tierra, interruptor y portafusible; 6 m de cable AWG 14 rojo y negro; 2 borneras; terminales de horquilla', 1, 'Ferretería eléctrica', '', 90000, 'est'],
+  ['Montaje', 'Lámina de MDF de 9 mm o aluminio compuesto de 1,56 × 0,28 m, tornillos M3 o imanes para los paneles, y chazos para la pared', 1, 'Ferretería o corte a medida', '', 150000, 'est'],
+  ['Cable de red cat6', 'Si hay punto de red cerca; si no, la Pi va por WiFi', 1, 'Cualquier tienda', '', 15000, 'est'],
+]
+const cop = (n) => '$' + Math.round(n).toLocaleString('es-CO')
+const KEY = 'cotizacion-pared-led:comprado'
+let bought = {}
+try { bought = JSON.parse(localStorage.getItem(KEY) || '{}') } catch { bought = {} }
+
+function render() {
+  const tbody = document.getElementById('rows')
+  tbody.textContent = ''
+  let total = 0, seen = 0, done = 0
+  ITEMS.forEach(([name, detail, qty, where, url, unit, kind], i) => {
+    const sub = qty * unit
+    total += sub
+    if (kind === 'seen') seen += sub
+    if (bought[i]) done++
+    const tr = document.createElement('tr')
+    if (bought[i]) tr.className = 'done'
+    const check = document.createElement('input')
+    check.type = 'checkbox'; check.checked = !!bought[i]; check.setAttribute('aria-label', `Comprado: ${name}`)
+    check.addEventListener('change', () => { bought[i] = check.checked; try { localStorage.setItem(KEY, JSON.stringify(bought)) } catch {} render() })
+    const c0 = document.createElement('td'); c0.append(check)
+    const c1 = document.createElement('td')
+    c1.innerHTML = `<b></b><span class="tag ${kind}">${kind === 'seen' ? 'visto' : 'estimado'}</span><small></small>`
+    c1.querySelector('b').textContent = name; c1.querySelector('small').textContent = detail
+    const c2 = document.createElement('td'); c2.className = 'num'; c2.textContent = qty
+    const c3 = document.createElement('td')
+    if (url) { const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = where; c3.append(a) } else c3.textContent = where
+    const c4 = document.createElement('td'); c4.className = 'num'; c4.textContent = cop(unit)
+    const c5 = document.createElement('td'); c5.className = 'num'; c5.textContent = cop(sub)
+    tr.append(c0, c1, c2, c3, c4, c5)
+    tbody.append(tr)
+  })
+  document.getElementById('total').textContent = cop(total)
+  document.getElementById('total-foot').textContent = cop(total)
+  document.getElementById('total-buffer').textContent = cop(total * 1.1)
+  document.getElementById('seen').textContent = cop(seen)
+  document.getElementById('bought').textContent = `${done} de ${ITEMS.length}`
+}
+render()
+
+// los 12 paneles: dos cadenas, la señal entra por la izquierda
+const wall = document.getElementById('wall')
+for (const chain of [1, 2]) for (let n = 1; n <= 6; n++) { const d = document.createElement('div'); d.textContent = `C${chain} · ${n}`; wall.append(d) }
+</script>
+</body>
+</html>

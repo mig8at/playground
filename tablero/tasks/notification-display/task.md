@@ -13,7 +13,9 @@ jira_title: ""
 - [ ] Elegir entre la opción 1 (4 paneles, 256×32) la opción 2 (8 paneles, 256×64) y la opción 3 (12 paneles, 384×64); termina cuando la elegida quede en «Cómo se ataca» y las descartadas en «Lo que se evaluó y NO se eligió».
   Depende de: Miguel — si caben imágenes y el presupuesto.
 - [ ] Medir la pared y fijar altura y punto de anclaje; termina cuando haya ancho útil, altura y toma de corriente medidos en sitio. La pared mide unos 2,4–2,5 m de alto, lo normal de una casa (Miguel, 2026-11-26; el pedido decía 2 m): el tablero va arriba, con el borde inferior hacia 1,9–2,0 m.
-- [ ] Cotizar en pesos y comprar el hardware de la lista del prototipo (paneles Waveshare P4 64×32, Matrix Portal S3, Mean Well LRS-200-5); termina cuando todo esté en la oficina y un panel prenda con un patrón de prueba. Fervicom (Bogotá) debe confirmar si tiene P4 de 64×32.
+- [x] ~~Cotizar en pesos el hardware de la opción 3 (12 paneles con Raspberry Pi 4)~~. Hecho el 2026-11-30: `artifacts/cotizacion-hardware.html`, ≈ $2,0 M con 2 paneles de repuesto (≈ $2,2 M con 10 % de imprevistos); $1,55 M visto en tiendas, el resto estimado. Fervicom (Bogotá) sólo tiene P4 de 80×40: no sirve.
+- [ ] Comprar el hardware de la cotización; termina cuando todo esté en la oficina y un panel prenda con la Pi. Antes de pagar los paneles, confirmar con el vendedor tamaño, escaneo 1/16, HUB75, mismo lote, chip y si el precio es por el par.
+  Depende de: Miguel — la aprobación del gasto.
 - [ ] Probar los 8 paneles encadenados en un solo ESP32-S3; termina cuando 256×64 se vea sin parpadeo con el color planeado, o se pase a Raspberry Pi. Si se elige la opción 3, se arranca directo con la Raspberry Pi.
 - [ ] Probar la voz en el mismo ESP32-S3 que maneja los paneles (amplificador I2S MAX98357A y parlante de 3 W); termina cuando un MP3 bajado por WiFi suene sin que los paneles parpadeen, o se pase el audio a una segunda placa.
 - [ ] Definir el contrato JSON de los cinco tipos (texto, imagen, contador, sonido, voz); termina cuando el controlador rechace cualquier otro tipo y un mensaje mal formado no lo cuelgue.
