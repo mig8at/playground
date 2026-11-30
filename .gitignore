@@ -99,3 +99,6 @@ tablero/tasks/*/artifacts/centrales-reales-*/
 /jarvis/cli/cli
 /jarvis/server/server
 harness/.mock-modes.json
+
+# Templates WA: las fotos de cuentas de Twilio (textos internos de los templates), locales
+wa-templates/.data/

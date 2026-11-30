@@ -27,6 +27,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 	"sync"
@@ -75,10 +76,10 @@ type Assignment struct {
 	MerchantID int64  `json:"merchantId"`
 	Name       string `json:"name"`
 	// Account es el grupo del comercio: la cuenta de Twilio desde la que se le escribe a sus clientes (alianza…).
-	Account string `json:"account,omitempty"`
-	Target     string `json:"target"`
-	Notes      string `json:"notes,omitempty"`
-	Templates  []Use  `json:"templates"`
+	Account   string `json:"account,omitempty"`
+	Target    string `json:"target"`
+	Notes     string `json:"notes,omitempty"`
+	Templates []Use  `json:"templates"`
 }
 
 // Use es un template en un comercio: para qué se usa y qué dato del sistema va en cada variable.
@@ -100,6 +101,8 @@ type AccountState struct {
 	SID       string `json:"sid"`
 	Templates int    `json:"templates"`
 	Error     string `json:"error,omitempty"`
+	// Snapshot es la fecha de la foto cuando la cuenta se lee de un archivo y no en vivo (ver importSnapshot).
+	Snapshot string `json:"snapshot,omitempty"`
 }
 
 type templateRead struct {
@@ -109,6 +112,8 @@ type templateRead struct {
 
 type server struct {
 	file string
+	// snapshots: las fotos de cuentas sin credencial (`.data/snapshots/<nombre>.json`), ver importSnapshot.
+	snapshots string
 
 	mu        sync.Mutex
 	templates cached[templateRead]
@@ -118,12 +123,24 @@ type server struct {
 
 func main() {
 	serve := flag.String("serve", "127.0.0.1:5265", "host:puerto de la API")
+	importFile := flag.String("import", "", "importa una foto de los templates de una cuenta (el JSON de ContentAndApprovals) y sale")
+	account := flag.String("account", "", "con -import: el nombre del grupo (minúsculas, p. ej. otp)")
+	label := flag.String("label", "", "con -import: el nombre para mostrarlo")
 	flag.Parse()
 	root := os.Getenv("MY_TOOLS_ROOT")
 	if root == "" {
 		root, _ = os.Getwd()
 	}
-	s := &server{file: filepath.Join(root, "wa-templates", "assignments.json"), merchants: map[string]cached[[]Merchant]{}}
+	s := &server{file: filepath.Join(root, "wa-templates", "assignments.json"),
+		snapshots: filepath.Join(root, "wa-templates", ".data", "snapshots"), merchants: map[string]cached[[]Merchant]{}}
+	if *importFile != "" {
+		n, err := importSnapshot(s.snapshots, *importFile, *account, *label)
+		if err != nil {
+			log.Fatal("wa-templates: ", err)
+		}
+		fmt.Printf("foto de %q: %d templates en %s\n", *account, n, filepath.Join(s.snapshots, *account+".json"))
+		return
+	}
 	ln, err := launchagent.Listen("wa-templates", *serve)
 	if err != nil {
 		log.Fatal(err)
@@ -180,7 +197,7 @@ func (s *server) getTemplates(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
 	defer cancel()
-	read, err := fetchAll(ctx)
+	read, err := s.fetchAll(ctx)
 	if err != nil {
 		fail(w, 502, err)
 		return
@@ -194,7 +211,7 @@ func (s *server) getTemplates(w http.ResponseWriter, r *http.Request) {
 
 // fetchAll lee las cuentas en paralelo. Una que falla no tapa a las otras: queda con su error en `accounts`, para que
 // «no tiene templates» y «no se pudo leer» no se vean iguales.
-func fetchAll(ctx context.Context) (templateRead, error) {
+func (s *server) fetchAll(ctx context.Context) (templateRead, error) {
 	cfg, err := twilio.LoadConfig()
 	if err != nil {
 		return templateRead{}, err
@@ -228,6 +245,19 @@ func fetchAll(ctx context.Context) (templateRead, error) {
 		}()
 	}
 	wg.Wait()
+	// Las fotos: cuentas que se leyeron una vez con la sesión de la consola y no tienen credencial acá. Una cuenta en
+	// vivo con el mismo nombre gana: la foto es para lo que la API no alcanza.
+	live := map[string]bool{}
+	for _, n := range names {
+		live[n] = true
+	}
+	for _, snap := range readSnapshots(s.snapshots) {
+		if live[snap.state.Name] {
+			continue
+		}
+		states = append(states, snap.state)
+		lists = append(lists, snap.templates)
+	}
 	var out []Template
 	for _, l := range lists {
 		out = append(out, l...)
@@ -429,4 +459,89 @@ func str(v any) string {
 		return s
 	}
 	return fmt.Sprint(v)
+}
+
+// ---- Las fotos ----
+
+// Una foto es lo que devolvió ContentAndApprovals para una cuenta, guardado con su nombre y su fecha. Existe porque la
+// consola de Twilio lee TODAS las cuentas del usuario con su sesión y la API sólo las que tienen credencial: la cuenta
+// principal («WhatsApp OTP», 182 templates el 2026-11-30) se bajó con Jarvis desde el endpoint de la consola,
+// `https://www.twilio.com/console/channels/api/v2/content/approvals?PageSize=200`, que devuelve el mismo JSON.
+// No se actualiza sola: se vuelve a importar.
+type snapshotFile struct {
+	Name     string           `json:"name"`
+	Label    string           `json:"label,omitempty"`
+	SID      string           `json:"sid"`
+	Taken    string           `json:"taken"`
+	Contents []map[string]any `json:"contents"`
+}
+
+type snapshot struct {
+	state     AccountState
+	templates []Template
+}
+
+var snapshotName = regexp.MustCompile(`^[a-z][a-z0-9]{0,30}$`)
+
+func importSnapshot(dir, file, name, label string) (int, error) {
+	if !snapshotName.MatchString(name) {
+		return 0, fmt.Errorf("-account %q: minúsculas y dígitos (p. ej. otp)", name)
+	}
+	b, err := os.ReadFile(file)
+	if err != nil {
+		return 0, err
+	}
+	var in struct {
+		Contents []map[string]any `json:"contents"`
+		Meta     map[string]any   `json:"meta"`
+	}
+	if err := json.Unmarshal(b, &in); err != nil {
+		return 0, fmt.Errorf("%s no es el JSON de ContentAndApprovals: %w", file, err)
+	}
+	if in.Contents == nil {
+		return 0, fmt.Errorf("%s no trae `contents`", file)
+	}
+	if next := str(in.Meta["next_page_url"]); next != "" {
+		return 0, fmt.Errorf("la foto está incompleta (hay otra página: %s); bajala con un PageSize mayor", next)
+	}
+	sid := ""
+	for _, c := range in.Contents {
+		if sid = str(c["account_sid"]); sid != "" {
+			break
+		}
+	}
+	out, _ := json.MarshalIndent(snapshotFile{Name: name, Label: label, SID: sid, Taken: time.Now().Format(time.RFC3339), Contents: in.Contents}, "", "  ")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return 0, err
+	}
+	return len(in.Contents), os.WriteFile(filepath.Join(dir, name+".json"), out, 0o644)
+}
+
+func readSnapshots(dir string) []snapshot {
+	files, _ := filepath.Glob(filepath.Join(dir, "*.json"))
+	sort.Strings(files)
+	var out []snapshot
+	for _, f := range files {
+		var sf snapshotFile
+		b, err := os.ReadFile(f)
+		if err == nil {
+			err = json.Unmarshal(b, &sf)
+		}
+		name := strings.TrimSuffix(filepath.Base(f), ".json")
+		st := AccountState{Name: name, Label: sf.Label, SID: sf.SID, Snapshot: sf.Taken}
+		if err != nil {
+			st.Error = fmt.Sprintf("la foto %s no se pudo leer: %v", filepath.Base(f), err)
+			out = append(out, snapshot{state: st})
+			continue
+		}
+		var list []Template
+		for _, c := range sf.Contents {
+			t := parseTemplate(c)
+			t.Account = name
+			list = append(list, t)
+		}
+		st.Templates = len(list)
+		out = append(out, snapshot{state: st, templates: list})
+	}
+	return out
 }

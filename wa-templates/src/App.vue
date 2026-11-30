@@ -213,6 +213,7 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
               <button type="button" class="group-tog" :aria-expanded="isOpen(g.name)" :title="g.sid || ''" @click="toggleGroup(g.name)">
                 <span class="ui-icon chev" data-icon="chevron" aria-hidden="true"></span>
                 <span class="group-name">{{ g.label }}</span>
+                <span v-if="g.snapshot" class="snap" :title="`Foto del ${shortDate(g.snapshot)}, leída con la sesión de la consola: no se actualiza sola (wa-templates/CLAUDE.md)`">foto</span>
               </button>
               <span class="group-counts" :title="`${g.merchants.length} comercios · ${g.error ? 'sin leer' : g.templates.length + ' templates'}`">
                 <span class="ui-icon" data-icon="merchant" aria-hidden="true"></span>{{ g.merchants.length }}
@@ -318,7 +319,7 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
         <div class="region-body">
           <div class="page">
             <dl class="facts">
-              <dt>Grupo</dt><dd>{{ groupLabel(template.account) }} <span class="muted mono">{{ accounts.find((a) => a.name === template.account)?.sid }}</span></dd>
+              <dt>Grupo</dt><dd>{{ groupLabel(template.account) }}<span v-if="accounts.find((a) => a.name === template.account)?.snapshot" class="snap">foto del {{ shortDate(accounts.find((a) => a.name === template.account).snapshot) }}</span> <span class="muted mono">{{ accounts.find((a) => a.name === template.account)?.sid }}</span></dd>
               <dt>Estado</dt><dd><span class="chip" :class="statusClass(template.status)">{{ STATUS[template.status] || template.status }}</span></dd>
               <dt>Categoría</dt><dd>{{ template.category || '—' }}</dd>
               <dt>Tipo</dt><dd>{{ template.types.join(' · ') }}</dd>
@@ -343,7 +344,7 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
         <div class="region-head"><span>Templates de WhatsApp por comercio</span></div>
         <div class="region-body"><div class="page intro">
           <p>Elegí un comercio para ver qué templates usa, para qué y qué va en cada variable, o un template del catálogo para ver cómo se ve y quién lo usa.</p>
-          <p class="muted">Cada grupo es una cuenta de Twilio ({{ accounts.map((a) => groupLabel(a.name)).join(', ') || '—' }}), con sus comercios y sus templates, leídos en vivo: un template sólo se puede mandar desde la cuenta donde vive. Qué template usa cada comercio lo lleva esta herramienta: en el backend los templates no son por comercio.</p>
+          <p class="muted">Cada grupo es una cuenta de Twilio ({{ accounts.map((a) => groupLabel(a.name)).join(', ') || '—' }}), con sus comercios y sus templates, leídos en vivo (o de una foto, las marcadas así): un template sólo se puede mandar desde la cuenta donde vive. Qué template usa cada comercio lo lleva esta herramienta: en el backend los templates no son por comercio.</p>
         </div></div>
       </template>
     </main>

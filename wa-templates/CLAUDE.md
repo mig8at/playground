@@ -20,6 +20,22 @@ tarea de onboarding que pide crear templates.
   catálogo. Un comercio va al grupo que se le elige (`account` en `assignments.json`) o, si no, al de su primer
   template. Un template sólo se puede mandar desde la cuenta donde vive: asignarle a un comercio uno de otro grupo lo
   marca. El nombre del grupo sale de Twilio o de `TWILIO_<NOMBRE>_LABEL`.
+- **Una cuenta sin credencial entra como FOTO** (`wa-templates/.data/snapshots/<nombre>.json`, fuera de git: son textos
+  internos). La consola de Twilio lee todas las cuentas del usuario con su sesión; su endpoint
+  `https://www.twilio.com/console/channels/api/v2/content/approvals?PageSize=200` devuelve el mismo JSON que
+  `ContentAndApprovals`. Se baja con Jarvis, con la cuenta elegida en la consola, y se importa:
+
+      bin/jarvis download 'https://www.twilio.com/console/channels/api/v2/content/approvals?PageSize=200'
+      go run ./wa-templates/server -import jarvis/.data/descargas/approvals -account otp -label 'WhatsApp OTP (principal)'
+
+  El grupo sale con la marca «foto» y su fecha: no se actualiza solo. Si después esa cuenta tiene credencial en
+  `connectors/.env` con el mismo nombre, la lectura en vivo gana. La primera foto: la cuenta principal «WhatsApp OTP»,
+  182 templates (139 aprobados, 34 rechazados, 9 sin mandar) el 2026-11-30.
+- ⚠ **El nombre que pide el backend NO es el nombre del template en Twilio.** El backend pide `whatsapp_auth_otp_co`,
+  `continue_on_mobile_co`… y el messaging-service lo traduce a un Content SID con su tabla de DynamoDB
+  (`messaging_service_twilio_whatsapp_configs`). En Twilio esos templates tienen otro `friendly_name`: de los 12 del
+  flujo de onvacation, sólo `elite_vacations_otp_complement` y `payment_voucher` coinciden. Sin leer esa tabla (pide
+  AWS) no se sabe cuál de los 182 es cuál.
 - **Sólo lee.** Twilio por el conector (`connectors/twilio`, `ContentAndApprovals`), los comercios de la tabla `allieds`
   del ambiente elegido por `connectors/sql` (sólo lectura, también prod por Redash). Crear un template o mandarlo a Meta
   sigue siendo a mano, con la receta de `connectors/twilio/README.md`.
