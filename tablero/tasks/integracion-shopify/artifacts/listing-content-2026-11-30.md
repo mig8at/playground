@@ -34,15 +34,16 @@ Lo que va entre corchetes lo decide o lo pega Miguel.
 
 **Demo store URL** (opcional): vacío (pide una tienda propia y pública; `creditop-dev-store` tiene contraseña).
 
-**Feature media** (obligatorio: video o imagen 1600 × 900): una imagen 1600 × 900 armada con la página de configuración y
-el checkout (ver «Imágenes»).
+**Feature media** (obligatorio): elegir «Image» y subir `listing-media/feature-image.png` (1600 × 900).
 
-**Desktop screenshots** (al menos 3, sin datos personales ni barra del navegador; texto alternativo ≤ 64):
+**Desktop screenshots** (al menos 3; 1600 × 900, sin barra del navegador ni datos de personas reales; alt ≤ 64), en
+`listing-media/`:
 
-1. La página de la app con la sucursal conectada — alt: `Connect your Creditop branch with its code and token` (52)
-2. Creditop en Configuración → Pagos con el modo de prueba — alt: `Creditop payment settings with test mode on` (43)
-3. El checkout con Creditop elegido — alt: `Customers choose Creditop at checkout` (37)
-4. La página de prueba (aprobar, rechazar, cancelar) — alt: `Test mode page to simulate the credit outcome` (45)
+1. `screenshot-1-connect-branch.png` — alt: `Connect your Creditop branch with its code and token` (52)
+2. `screenshot-2-payment-settings-test-mode.png` — alt: `Creditop payment settings with test mode on` (43)
+3. `screenshot-3-checkout-creditop.png` — alt: `Customers choose Creditop at checkout` (37)
+4. `screenshot-4-test-mode-page.png` — alt: `Test mode page to simulate the credit outcome` (45)
+5. `screenshot-5-order-confirmed.png` — alt: `Order confirmed after the credit is approved` (44)
 
 **Support**: preferred channel `Support email address` → `[correo de soporte]` (no está publicado en creditop.com).
 
