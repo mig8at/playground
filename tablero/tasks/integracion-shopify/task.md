@@ -37,7 +37,9 @@ correo: [shopify]
          `badac230…`. Termina con la versión activa nueva y el checkout pagando contra el dominio nuevo.
   4. [x] ~~Repetir las cuatro pruebas~~ — 2026-11-30, las cuatro con `ok: true` (pedido #1044).
          Repetir las cuatro pruebas (aprobar, rechazar, cancelar, reembolsar) contra el dominio nuevo, con logs.
-  5. [ ] En la página de revisión: elegir **inglés** como idioma principal (decisión 2026-11-30) y confirmar que «URLs
+  5. [x] ~~Elegir inglés y confirmar la configuración en verde~~ — 2026-11-30. Apareció un paso nuevo: completar el
+         contenido de la publicación en inglés (botón «Completar»).
+         En la página de revisión: elegir **inglés** como idioma principal (decisión 2026-11-30) y confirmar que «URLs
          sin Shopify» quedó en verde.
   6. [ ] Un solo correo a Danny (ticket 72090155): dominio nuevo, versión nueva con el mismo uid, las cuatro pruebas y la
          pregunta de «datos de clientes protegidos» (la app no lee la API de clientes; recibe en la sesión de pago nombre,
