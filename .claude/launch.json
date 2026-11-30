@@ -280,16 +280,6 @@
       }
     },
     {
-      "name": "pdf-mapper-editor",
-      "runtimeExecutable": "sh",
-      "runtimeArgs": [
-        "-c",
-        "cd ../github/pdf-mapper-editor && exec npx vite --port 3000 --strictPort --open false"
-      ],
-      "port": 3000,
-      "autoPort": false
-    },
-    {
       "name": "jarvis",
       "runtimeExecutable": "npm",
       "runtimeArgs": [
