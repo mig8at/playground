@@ -24,8 +24,14 @@ jira_title: ""
 - [ ] Publicar el servidor de la pared en el playground compartido. **Hecho el 2026-11-30 en local**: la herramienta
       `tools/tempo` (rama `feat/tempo`, worktree `~/Desktop/CREDITOP/github/playground-tempo`) pasa `task check` y
       `task conforme`, y corrida en la Mac contra Redash dio las mismas cifras que este Tempo. **PR abierto el 2026-11-30:
-      https://github.com/Creditop-SAS/playground/pull/456** (un solo commit, aed3286), para Dani. Falta: que lo revisen y
-      mergeen, lo de AWS (INFRA.md, «Para publicar `tempo`») y el token de servicio de la Pi. Termina cuando la Pi de la oficina pinte la TV desde el playground con la Mac apagada.
+      https://github.com/Creditop-SAS/playground/pull/456** (un solo commit, aed3286), para Dani. Y los dos de infra
+      (repo `Creditop-SAS/infrastructure`, `environments/internal`), en el orden que pide su README:
+      https://github.com/Creditop-SAS/infrastructure/pull/406 (ECR `creditop/tempo`, el secret `tempo` y su patrón en
+      el portal de sólo lectura) y https://github.com/Creditop-SAS/infrastructure/pull/407 (el servicio en
+      `internal-tools`, sin `oidc` en el ALB para que entre la Pi; en borrador con el tag `PENDIENTE-internal`).
+      El orden: #406 → merge de playground#456 (publica la imagen `<sha>-internal`) → completar el tag en #407 → merge.
+      Falta además: cargar el secret, que el ALB acepte la red de la oficina (hoy sólo 3 IPs, las de la VPN) y el token
+      de servicio de la Pi. Termina cuando la Pi de la oficina pinte la TV desde el playground con la Mac apagada.
       Depende de: Dani — quitar la VPN del playground (dejar sólo Google; lo está validando) y crear lo de AWS.
 - [x] ~~Que `wall-pi` lea `/frames` por HTTPS con el token de servicio~~. Hecho el 2026-11-30: `--from https://…/frames`
       con libcurl; probado contra la herramienta en local con un token firmado como el del playground (19,5 cuadros/s).
