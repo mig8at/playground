@@ -5,9 +5,9 @@ After=network-online.target
 Wants=network-online.target
 
 [Service]
-# FROM, TEMPO_WALL_TOKEN y LED_FLAGS; la clave llega por la variable, así no se ve en la lista de procesos
+# FROM, TEMPO_WALL_TOKEN, LED_FLAGS y EXTRA_FLAGS (el espejo); la clave llega por la variable, así no se ve en la lista de procesos
 EnvironmentFile=/etc/tempo-wall.conf
-ExecStart=/usr/local/bin/wall-pi --from ${FROM} $LED_FLAGS
+ExecStart=/usr/local/bin/wall-pi --from ${FROM} $LED_FLAGS $EXTRA_FLAGS
 # la librería de los paneles abre /dev/mem: corre como root (y después baja sus permisos sola)
 Restart=always
 RestartSec=3

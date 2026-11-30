@@ -33,6 +33,7 @@
 #ifdef WITH_MATRIX
 #include "led-matrix.h"
 #endif
+#include "mirror.h"
 
 static const int W = 384, H = 64, FRAME = W * H * 3, HEADER = 9;
 static volatile sig_atomic_t stop_now = 0;
@@ -49,6 +50,7 @@ struct Options {
   double seconds = 0;    // 0 = para siempre
   double at = 0;         // png: el cuadro de este segundo
   std::string token;     // la clave de la pared: TEMPO_WALL_TOKEN o --token-file
+  int mirror = 0;        // el espejo por HTTP en este puerto (0 = sin espejo)
 };
 
 // sin espacios ni saltos al principio y al final (el archivo de la clave suele terminar en \n)
@@ -77,6 +79,7 @@ static void usage() {
           "  wall-pi --from HOST:PUERTO --out png --at 5 --file wall.png\n"
           "  wall-pi --from HOST:PUERTO --out raw          los cuadros de 73.728 bytes por la salida estándar\n"
           "  wall-pi --from HOST:PUERTO --out none --seconds 30   sólo las cuentas\n\n"
+          "  wall-pi --from HOST:PUERTO --mirror 8080       además, lo que pinta en http://<la pi>:8080 (el PC como panel)\n\n"
           "La clave de la pared, si la pide: la variable TEMPO_WALL_TOKEN o --token-file RUTA.\n"
           "Por defecto: --from 127.0.0.1:5258; en los paneles, 2 cadenas de 6 paneles de 64x32\n"
           "(--led-rows=32 --led-cols=64 --led-chain=6 --led-parallel=2).\n");
@@ -178,6 +181,7 @@ int main(int argc, char** argv) {
     else if (a == "--seconds") o.seconds = atof(next().c_str());
     else if (a == "--at") o.at = atof(next().c_str());
     else if (a == "--token-file") o.token = read_file(next());
+    else if (a == "--mirror") o.mirror = atoi(next().c_str());
     else if (a == "-h" || a == "--help") { usage(); return 0; }
     else { fprintf(stderr, "wall-pi: no conozco %s\n", a.c_str()); usage(); return 2; }
   }
@@ -202,6 +206,13 @@ int main(int argc, char** argv) {
               canvas->width(), canvas->height(), W, H);
   }
 #endif
+  // el espejo: lo que pinta la Pi, en un navegador de la red (mirror.h)
+  MirrorStats mstats;
+#ifdef WITH_MATRIX
+  mstats.panels = canvas != nullptr;
+#endif
+  Mirror* mirror = nullptr;
+  if (o.mirror > 0) { mirror = new Mirror(o.mirror, o.token, &mstats); if (!mirror->start()) { delete mirror; mirror = nullptr; } }
   if (o.out == "term") fputs("\x1b[2J\x1b[?25l", stdout);
 
   std::vector<uint8_t> frame(FRAME), raw(FRAME), next(FRAME);
@@ -233,7 +244,9 @@ int main(int argc, char** argv) {
   };
 
   // un mensaje entero: lo arma, lo comprueba y lo muestra
-  auto take = [&](char type, uint32_t crc, const uint8_t* body, uint32_t len) {
+  auto take = [&](char type, uint32_t crc, const uint8_t* msg, uint32_t len) {
+    const uint8_t* body = msg + HEADER;
+    auto t0 = Clock::now();
     uLongf out = FRAME;
     bool ok = uncompress(raw.data(), &out, body, len) == Z_OK && out == (uLongf)FRAME;
     if (ok && type == 'K') next = raw;
@@ -245,9 +258,20 @@ int main(int argc, char** argv) {
       total.frames++; win.frames++;
       if (type == 'K') total.keys++;
       show();
+      // lo que tarda la Pi en armarlo y pintarlo: en una Zero es lo que hay que mirar
+      double ms = std::chrono::duration<double, std::milli>(Clock::now() - t0).count();
+      {
+        std::lock_guard<std::mutex> g(mstats.m);
+        mstats.frames = total.frames; mstats.keys = total.keys;
+        mstats.take_ms_sum += ms;
+        if (ms > mstats.take_ms_max) mstats.take_ms_max = ms;
+      }
+      if (mirror) mirror->forward(type, msg, HEADER + len);
     } else if (type == 'K' || have) { // se perdió el hilo: hasta el próximo 'K', con el último cuadro a la vista
       total.bad++;
+      { std::lock_guard<std::mutex> g(mstats.m); mstats.bad = total.bad; }
       have = false;
+      if (mirror) mirror->reset();
     }
   };
 
@@ -272,6 +296,7 @@ int main(int argc, char** argv) {
     buf.clear();
     double got = 0; // lo que llegó por esta conexión: si se corta en cero, el servidor no la quiso
     have = false; // la conexión nueva empieza con un 'K'
+    if (mirror) mirror->reset();
     while (!stop_now) {
       if (o.seconds > 0 && secs_since(started) >= o.seconds) break;
       if (o.out == "png" && png_done) break;
@@ -279,6 +304,7 @@ int main(int argc, char** argv) {
       if (n <= 0) break;
       buf.insert(buf.end(), chunk.begin(), chunk.begin() + n);
       win.bytes += n; total.bytes += n; got += n;
+      { std::lock_guard<std::mutex> g(mstats.m); mstats.bytes = total.bytes; }
       size_t at = 0;
       while (buf.size() - at >= (size_t)HEADER) {
         const uint8_t* m = &buf[at];
@@ -286,7 +312,7 @@ int main(int argc, char** argv) {
         uint32_t len = ((uint32_t)m[5] << 24) | (m[6] << 16) | (m[7] << 8) | m[8];
         if (len > (uint32_t)FRAME * 2) { total.bad++; at = buf.size(); have = false; break; } // basura: se descarta lo que hay
         if (buf.size() - at < HEADER + len) break;
-        take((char)m[0], crc, m + HEADER, len);
+        take((char)m[0], crc, m, len);
         at += HEADER + len;
       }
       buf.erase(buf.begin(), buf.begin() + at);

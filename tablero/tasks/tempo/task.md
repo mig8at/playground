@@ -30,6 +30,10 @@ jira_title: ""
 - [x] ~~Generar la clave en la máquina que dibuje y reiniciar Tempo para que la pared servida la tome~~. Hecho el
       2026-11-30 en la Mac de Miguel: la pared sirve «con clave»; con ella 19,9 cuadros/s, sin ella 0, y la pestaña
       Raspberry sigue. Si el que dibuja pasa a otra máquina, se copia `tempo/.data/wall-token` o se arma otra.
+- [ ] Probar la cadena entera con la Raspberry Pi Zero W (la está instalando Dani: Raspberry Pi OS Lite de 32 bits, SSH y
+      el WiFi de 2,4 GHz de la oficina): `install.sh --no-panels` en la Zero y la pared servida a la red desde la Mac.
+      Termina cuando el espejo (`http://<la zero>.local:8080/?key=…`) muestre la TV en el PC y se sepa cuántos cuadros por
+      segundo arma la Zero y en cuánto tiempo. Depende de: Dani — el usuario y el nombre o la IP de la Zero.
 - [ ] Decidir dónde vive el que dibuja (un mini PC en la oficina, la nube o la misma Pi): hoy es la Mac de Miguel y,
       si se duerme, la pared se queda quieta. Depende de: Miguel — dónde.
 - [ ] Colgar los paneles y ajustar `wall-pi` mirándolos (`--led-slowdown-gpio`, el mapeo de la placa, el brillo, el
@@ -196,6 +200,8 @@ legacy. Tempo prueba la idea en local:
     librería real, fija en un commit).
   - **La clave y el kit**: abierta a la red, la pared servida pide una clave y sin ella no escucha; `tempo/pi/install.sh`
     deja `wall-pi` como servicio con su configuración. Todo en `tempo/pi/README.md`.
+  - **El espejo** (`wall-pi --mirror 8080`): la Pi sirve lo que armó a cualquier navegador de la red, que lo dibuja como
+    los 12 paneles. Así el PC hace de panel y se prueba la cadena entera (servidor → WiFi → Pi) sin paneles.
   - La pestaña **Raspberry** de Tempo muestra lo que llega por la red, y su sidebar derecho, el stream mensaje por
     mensaje.
   - El hardware recomendado (Pi 4, placa adaptadora, dos cadenas de 6, fuente de 5 V y ~60 A) está en

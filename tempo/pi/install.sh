@@ -3,6 +3,7 @@
 # desde esta carpeta:
 #
 #     sudo ./install.sh --from 192.168.1.50:5258 --token-file wall-token
+#     sudo ./install.sh --from 192.168.1.50:5258 --token-file wall-token --no-panels   # sin paneles: el PC hace de panel
 #
 # Qué hace, en orden (se puede volver a correr: no pisa la configuración que ya está):
 #   1. instala lo que hace falta para compilar (build-essential, git, zlib);
@@ -13,13 +14,14 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-FROM="" TOKEN_FILE="" NO_BUILD=0
+FROM="" TOKEN_FILE="" NO_BUILD=0 NO_PANELS=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --from) FROM="$2"; shift 2 ;;
     --token-file) TOKEN_FILE="$2"; shift 2 ;;
     --no-build) NO_BUILD=1; shift ;; # ya está compilado (build/wall-pi)
-    -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
+    --no-panels) NO_PANELS=1; shift ;; # sin paneles: sólo el espejo, el PC hace de panel
+    -h|--help) sed -n '2,14p' "$0"; exit 0 ;;
     *) echo "install.sh: no conozco $1 (mirá --help)" >&2; exit 2 ;;
   esac
 done
@@ -56,6 +58,7 @@ if [ -n "$TOKEN_FILE" ]; then
   set_conf TEMPO_WALL_TOKEN "$(tr -d ' \t\r\n' <"$TOKEN_FILE")"
   echo "la clave quedó en la configuración (no se muestra)"
 fi
+if [ "$NO_PANELS" -eq 1 ]; then set_conf EXTRA_FLAGS '--out none --mirror 8080'; echo 'sin paneles: sólo el espejo en el puerto 8080'; fi
 
 say "4. el audio de la placa"
 BOOT=/boot/firmware/config.txt
@@ -80,6 +83,7 @@ if [ -d /run/systemd/system ]; then
   if grep -q '^FROM=..*' "$CONF"; then
     systemctl restart tempo-wall
     echo "arrancado; se mira con: journalctl -u tempo-wall -f"
+    echo "y en un navegador de la red: http://$(hostname).local:8080/?key=<la clave>"
   else
     echo "⚠ falta FROM en $CONF (la dirección de la pared servida); después: sudo systemctl restart tempo-wall"
   fi

@@ -86,6 +86,44 @@ Después:
 
 Sin probar: que el servicio arranque al prender y el reinicio por el audio. Eso pide la Pi.
 
+## El espejo: el PC como panel (2026-11-30)
+
+Miguel: «la Pi conectada al WiFi y al servidor, empieza a transmitir y usa el PC como panel». Con `--mirror 8080`,
+`wall-pi` sirve por HTTP lo que está pintando, y cualquier navegador de la red lo muestra como los 12 paneles, con sus
+puntos y sus costuras:
+
+    http://<la pi>.local:8080/?key=<la clave de la pared>
+
+- **Es lo que la Pi armó, no lo que mandó el servidor.** La Pi reenvía tal cual los mensajes que llegaron bien (no
+  vuelve a comprimir nada), y el navegador los arma con el mismo CRC. Si la Pi pierde el hilo, el navegador espera el
+  próximo cuadro completo igual que ella. Un navegador lento se corta: nunca frena a los paneles.
+- **Abajo, las cuentas de la Pi** (`/status`): cuadros por segundo, kbps, cuánto tarda en armar un cuadro (lo que hay
+  que mirar en una Zero), descartados y si tiene paneles conectados. Doble clic: pantalla completa.
+- Con clave, la página, los cuadros y las cuentas piden `?key=`: sin ella, 403.
+- El kit lo deja prendido (`EXTRA_FLAGS=--mirror 8080` en `/etc/tempo-wall.conf`). **Sin paneles**:
+  `sudo ./install.sh … --no-panels` pone `--out none --mirror 8080`, y la Pi sólo hace de receptor y espejo.
+- En la Mac: `make tempo-pi OUT=none MIRROR=8090` y abrir `http://localhost:8090/?key=…`.
+
+**Probado el 2026-11-30 en la Mac**, contra una pared servida con clave de prueba: la Pi armó 20 cuadros/s en 0,2 ms cada
+uno (el peor, 0,7), 0 descartados; el navegador mostró la TV a 20 cuadros/s; sin la clave, 403.
+
+La pestaña Raspberry de Tempo es parecida, pero muestra lo que sale del servidor. El espejo muestra lo que llegó a la Pi:
+prueba también el WiFi y la Pi.
+
+## Con una Raspberry Pi Zero W
+
+Sirve para probar todo esto, no para los 12 paneles: tiene un solo núcleo y la librería usa uno entero para refrescar
+los LEDs.
+- **Raspberry Pi OS Lite de 32 bits**: la Zero W no corre 64 bits, así que el binario de `make tempo-pi-arm` no le sirve;
+  `install.sh` compila en la misma Pi (más lento: unos 15–20 minutos la primera vez).
+- **Compilado para ARM de 32 bits** (2026-11-30): con el compilador cruzado de Debian y la librería de los paneles, enlaza
+  sin errores. Es una prueba de que compila, no de que corre en ARMv6: el contenedor ARMv6 emulado (qemu) se cae en su
+  propio `apt` («Illegal instruction») y no se pudo usar. Las cuentas del espejo van con un candado y no con atomics de 8
+  bytes, que en 32 bits piden `libatomic`.
+- WiFi sólo de 2,4 GHz; el stream pesa 30–180 kbps.
+- `sudo ./install.sh --from <la Mac>:5260 --token-file ../wall-token --no-panels`, y en la Mac
+  `make tempo-wall-serve HOST=0.0.0.0 PORT=5260` (el 5258 lo usa la pared que levanta Cockpit).
+
 ## Las opciones de los paneles
 
 - Por defecto: 2 cadenas de 6 paneles de 64 × 32, una por fila (`--led-rows=32 --led-cols=64 --led-chain=6

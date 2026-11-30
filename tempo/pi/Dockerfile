@@ -8,5 +8,5 @@ WORKDIR /src
 ARG RGB_COMMIT=a8dd6854580b7e2b18d0f697cec94415dd8824cd
 RUN git clone https://github.com/hzeller/rpi-rgb-led-matrix.git && git -C rpi-rgb-led-matrix checkout -q $RGB_COMMIT \
   && make -C rpi-rgb-led-matrix/lib
-COPY wall-pi.cc Makefile ./
+COPY wall-pi.cc mirror.h mirror.html Makefile ./
 RUN make && file build/wall-pi

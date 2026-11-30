@@ -206,6 +206,9 @@ servida (sale a la terminal) y `make tempo-pi-arm` lo compila como en la Pi, en 
 `tempo/.data/wall-token`; el receptor manda `TEMPO-WALL <clave>` al conectarse) y sin ella no escucha. Viaja en claro: es
 una llave de paso, no cifrado. `tempo/pi/install.sh` deja `wall-pi` como servicio (`tempo-wall`) con su configuración
 en `/etc/tempo-wall.conf`; probado en el contenedor ARM, no en una Pi.
+**El espejo** (ese día: «la Pi conectada al servidor, y el PC como panel»): `wall-pi --mirror 8080` sirve por HTTP lo
+que la Pi armó (`tempo/pi/mirror.h` y `mirror.html`, metida en el binario) y un navegador de la red lo dibuja como los 12
+paneles, con las cuentas de la Pi abajo. `install.sh --no-panels` la deja sólo como receptor y espejo (la Zero W de prueba).
 
 ## Canales, programas, parrilla, boletines, hitos e historias (el vocabulario de la tele)
 

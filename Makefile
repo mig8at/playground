@@ -502,7 +502,7 @@ tempo-wall-receive: ## @dia recibe la pared servida y la muestra en la terminal 
 	@node tempo/wall/receive.mjs --from $(or $(FROM),127.0.0.1:5258)
 
 tempo-pi: ## @dia el programa de la Raspberry Pi (C++, tempo/pi) compilado en la Mac y recibiendo la pared servida en la terminal. FROM=host:puerto (127.0.0.1:5258), OUT=term|png|none
-	@$(MAKE) -s -C tempo/pi test && tempo/pi/build/wall-pi-test --from $(or $(FROM),127.0.0.1:5258) --out $(or $(OUT),term) $(if $(wildcard tempo/.data/wall-token),--token-file tempo/.data/wall-token)
+	@$(MAKE) -s -C tempo/pi test && tempo/pi/build/wall-pi-test --from $(or $(FROM),127.0.0.1:5258) --out $(or $(OUT),term) $(if $(wildcard tempo/.data/wall-token),--token-file tempo/.data/wall-token) $(if $(MIRROR),--mirror $(MIRROR))
 
 tempo-wall-token: ## @dia la clave de la pared (tempo/.data/wall-token): la arma si no está y dice cómo llevarla a la Pi. Sin clave, la pared servida no se abre a la red
 	@f=tempo/.data/wall-token; mkdir -p tempo/.data; \
