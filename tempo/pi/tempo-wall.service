@@ -1,0 +1,16 @@
+# La pared de Tempo en los paneles: wall-pi recibe los cuadros y prende los LEDs. Lo instala install.sh.
+[Unit]
+Description=La pared de Tempo (wall-pi)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+# FROM, TEMPO_WALL_TOKEN y LED_FLAGS; la clave llega por la variable, así no se ve en la lista de procesos
+EnvironmentFile=/etc/tempo-wall.conf
+ExecStart=/usr/local/bin/wall-pi --from ${FROM} $LED_FLAGS
+# la librería de los paneles abre /dev/mem: corre como root (y después baja sus permisos sola)
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

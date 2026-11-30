@@ -502,7 +502,14 @@ tempo-wall-receive: ## @dia recibe la pared servida y la muestra en la terminal 
 	@node tempo/wall/receive.mjs --from $(or $(FROM),127.0.0.1:5258)
 
 tempo-pi: ## @dia el programa de la Raspberry Pi (C++, tempo/pi) compilado en la Mac y recibiendo la pared servida en la terminal. FROM=host:puerto (127.0.0.1:5258), OUT=term|png|none
-	@$(MAKE) -s -C tempo/pi test && tempo/pi/build/wall-pi-test --from $(or $(FROM),127.0.0.1:5258) --out $(or $(OUT),term)
+	@$(MAKE) -s -C tempo/pi test && tempo/pi/build/wall-pi-test --from $(or $(FROM),127.0.0.1:5258) --out $(or $(OUT),term) $(if $(wildcard tempo/.data/wall-token),--token-file tempo/.data/wall-token)
+
+tempo-wall-token: ## @dia la clave de la pared (tempo/.data/wall-token): la arma si no está y dice cómo llevarla a la Pi. Sin clave, la pared servida no se abre a la red
+	@f=tempo/.data/wall-token; mkdir -p tempo/.data; \
+	if [ -s $$f ]; then echo "la clave ya está en $$f (no se muestra)"; \
+	else (umask 077; openssl rand -hex 24 > $$f) && echo "clave nueva en $$f (sólo para vos; no se muestra)"; fi; \
+	echo "a la Pi:  scp $$f <usuario>@<ip de la pi>:  y allá  sudo ./install.sh --from <esta ip>:5258 --token-file wall-token"; \
+	echo "⚠ la pared servida que ya corre la toma al reiniciarse (bin/cockpit restart tempo --wait)"
 
 tempo-pi-arm: ## @dia compila el programa de la Pi como en la Pi (Debian ARM en Docker, con la librería real de los paneles): prueba que compila, no prende nada
 	@$(MAKE) -s -C tempo/pi arm

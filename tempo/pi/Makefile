@@ -16,7 +16,7 @@ test: $(BUILD)/wall-pi-test
 
 $(BUILD)/wall-pi: wall-pi.cc $(RGB_LIB)/lib/librgbmatrix.a
 	@mkdir -p $(BUILD)
-	$(CXX) $(CXXFLAGS) -DWITH_MATRIX -I$(RGB_LIB)/include $< -o $@ -L$(RGB_LIB)/lib -lrgbmatrix -lrt -lm -lpthread -lz
+	$(CXX) $(CXXFLAGS) -DWITH_MATRIX -isystem $(RGB_LIB)/include $< -o $@ -L$(RGB_LIB)/lib -lrgbmatrix -lrt -lm -lpthread -lz
 
 $(RGB_LIB)/lib/librgbmatrix.a:
 	@test -d $(RGB_LIB) || { git clone https://github.com/hzeller/rpi-rgb-led-matrix.git $(RGB_LIB) && git -C $(RGB_LIB) checkout -q $(RGB_COMMIT); }

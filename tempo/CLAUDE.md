@@ -202,6 +202,10 @@ canales cambian ~12.000 LEDs por cuadro y sube a ~2.400 bytes (~350 kbps) durant
 prende los LEDs con `rpi-rgb-led-matrix`; en la Pi no va Node. `make tempo-pi` lo corre en la Mac contra la pared
 servida (sale a la terminal) y `make tempo-pi-arm` lo compila como en la Pi, en Docker ARM con la librería real.
 ⚠ Un cambio del formato de `frames.mjs` se hace también en `tempo/pi/wall-pi.cc`: son dos receptores del mismo envío.
+**La clave y el kit** (ese día): abierta a la red, la pared servida pide una clave (`make tempo-wall-token`, en
+`tempo/.data/wall-token`; el receptor manda `TEMPO-WALL <clave>` al conectarse) y sin ella no escucha. Viaja en claro: es
+una llave de paso, no cifrado. `tempo/pi/install.sh` deja `wall-pi` como servicio (`tempo-wall`) con su configuración
+en `/etc/tempo-wall.conf`; probado en el contenedor ARM, no en una Pi.
 
 ## Canales, programas, parrilla, boletines, hitos e historias (el vocabulario de la tele)
 

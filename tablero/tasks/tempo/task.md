@@ -23,9 +23,12 @@ jira_title: ""
       si cansa o si cambia de más. Termina con Miguel conforme.
 - [ ] Decidir qué de Tempo pasa al servicio de la TV con Dani: las fuentes, la ventana en memoria y las reglas.
       Depende de: Dani — dónde corre el servicio y el acceso de lectura a Redash (tarea #142).
-- [ ] Armar el kit de instalación de la Pi en `tempo/pi/`: el servicio que arranca `wall-pi` al prender y se
-      reinicia si se cae, y un archivo con la IP del servidor y el brillo. Termina cuando se prueba en el contenedor ARM.
-- [ ] Poner una clave entre la pared servida y la Pi. Termina cuando `wall-pi` sin la clave no recibe cuadros.
+- [x] ~~Armar el kit de instalación de la Pi en `tempo/pi/`~~. Hecho el 2026-11-30: `install.sh`, el servicio
+      `tempo-wall` y `/etc/tempo-wall.conf`, probados en el contenedor ARM. Falta verlo arrancar al prender, en la Pi.
+- [x] ~~Poner una clave entre la pared servida y la Pi~~. Hecho el 2026-11-30: sin la clave, 0 cuadros
+      (`make tempo-wall-token`). Va en claro: es una llave de paso, no cifrado.
+- [ ] Generar la clave en la máquina que dibuje (`make tempo-wall-token`) y reiniciar Tempo para que la pared servida
+      la tome. Termina cuando `make tempo-pi OUT=none` recibe con la clave.
 - [ ] Decidir dónde vive el que dibuja (un mini PC en la oficina, la nube o la misma Pi): hoy es la Mac de Miguel y,
       si se duerme, la pared se queda quieta. Depende de: Miguel — dónde.
 - [ ] Colgar los paneles y ajustar `wall-pi` mirándolos (`--led-slowdown-gpio`, el mapeo de la placa, el brillo, el
@@ -190,6 +193,8 @@ legacy. Tempo prueba la idea en local:
     el CRC y prende los LEDs con `rpi-rgb-led-matrix`. En la Pi no hace falta Node. Se prueba sin la Pi: en la Mac
     sale a la terminal o a un PNG, y `make tempo-pi-arm` lo compila como en la Pi (Debian ARM en Docker, con la
     librería real, fija en un commit).
+  - **La clave y el kit**: abierta a la red, la pared servida pide una clave y sin ella no escucha; `tempo/pi/install.sh`
+    deja `wall-pi` como servicio con su configuración. Todo en `tempo/pi/README.md`.
   - La pestaña **Raspberry** de Tempo muestra lo que llega por la red, y su sidebar derecho, el stream mensaje por
     mensaje.
   - El hardware recomendado (Pi 4, placa adaptadora, dos cadenas de 6, fuente de 5 V y ~60 A) está en

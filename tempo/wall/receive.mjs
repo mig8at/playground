@@ -7,11 +7,12 @@
 //   none  sólo cuenta: cuadros, kbps y si alguno llegó mal.
 // No sabe nada de Tempo ni de los paneles: lo que cambie en el dibujo no lo toca. Si se corta, vuelve a conectarse solo.
 
-import { writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { connect } from 'node:net'
 import { decoder, png, term } from './frames.mjs'
 
-const o = { from: '127.0.0.1:5258', out: 'term', seconds: 0, at: 3, file: 'wall.png' }
+const o = { from: '127.0.0.1:5258', out: 'term', seconds: 0, at: 3, file: 'wall.png', 'token-file': fileURLToPath(new URL('../.data/wall-token', import.meta.url)) }
 const argv = process.argv.slice(2)
 for (let i = 0; i < argv.length; i++) {
   const k = argv[i].replace(/^--/, '')
@@ -21,7 +22,8 @@ for (let i = 0; i < argv.length; i++) {
   --from HOST:PUERTO        de dónde (por defecto 127.0.0.1:5258)
   --out raw|term|png|none   para el puente de los LEDs, la terminal (por defecto), un PNG o sólo contar
   --seconds N               cuánto corre (0 = siempre)
-  --at N, --file RUTA       con --out png: el segundo y el archivo`)
+  --at N, --file RUTA       con --out png: el segundo y el archivo
+  --token-file RUTA         la clave de la pared, si la pide (por defecto tempo/.data/wall-token; TEMPO_WALL_TOKEN gana)`)
     process.exit(0)
   }
   if (!(k in o)) { console.error(`no conozco --${k} (mirá --help)`); process.exit(1) }
@@ -29,6 +31,9 @@ for (let i = 0; i < argv.length; i++) {
 }
 const log = (m) => process.stderr.write(`tempo-wall-receive: ${m}\n`)
 const [host, port] = [o.from.split(':')[0], Number(o.from.split(':')[1] || 5258)]
+// la clave, si hay: se manda apenas se conecta (un servidor sin clave la ignora)
+let token = (process.env.TEMPO_WALL_TOKEN || '').trim()
+if (!token) { try { token = readFileSync(o['token-file'], 'utf8').trim() } catch { /* sin clave */ } }
 const t0 = Date.now()
 // lo contado: las conexiones que ya se cerraron más la de ahora
 const closed = { frames: 0, keys: 0, bad: 0, bytes: 0 }
@@ -57,7 +62,7 @@ function onFrame(frame) {
 function open() {
   if (cur) for (const k of Object.keys(closed)) closed[k] += cur.stats[k]
   const d = (cur = decoder())
-  sock = connect({ host, port }, () => { log(`conectado a ${host}:${port}`); open.down = false })
+  sock = connect({ host, port }, () => { if (token) sock.write(`TEMPO-WALL ${token}\n`); log(`conectado a ${host}:${port}`); open.down = false })
   sock.setNoDelay(true)
   sock.on('data', (chunk) => d.push(chunk, onFrame))
   sock.on('error', () => {})

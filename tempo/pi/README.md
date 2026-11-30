@@ -32,14 +32,65 @@ deja el binario en `tempo/pi/build/wall-pi-arm64`. En Docker no hay pines, así 
 - Sin pines, el modo de paneles falla con «Must run as root…» y su mensaje: «no se pudo abrir los paneles (¿corre como
   root? ¿el audio de la placa apagado?)».
 
-## En la Pi (cuando llegue)
+## La clave
 
-    sudo apt install -y build-essential git zlib1g-dev
-    git clone <este repo> && cd tempo/pi && make     # baja la librería en ese commit y compila build/wall-pi
-    sudo ./build/wall-pi --from <ip del que dibuja>:5258 --led-brightness=60
+Desde el 2026-11-30 la pared servida pide una clave para abrirse a la red: con `HOST=0.0.0.0` y sin clave, no escucha
+por TCP (la pestaña Raspberry sigue, que va por HTTP en la misma máquina). Con clave, un receptor tiene que mandar
+`TEMPO-WALL <clave>\n` apenas se conecta; si no la manda en 3 s, o no es la suya, se corta sin recibir nada.
+
+    make tempo-wall-token                     # la arma en tempo/.data/wall-token (no se muestra) y dice cómo llevarla
+    make tempo-wall-serve HOST=0.0.0.0        # ya con la clave
+
+- `wall-pi` la toma de la variable `TEMPO_WALL_TOKEN` (así la pasa el servicio) o de `--token-file`;
+  `tempo/wall/receive.mjs` y `make tempo-pi`, del mismo archivo.
+- Un receptor con clave entra también en un servidor sin clave: el servidor no lee lo que le llega.
+- ⚠ **Es una llave de paso, no cifrado**: la clave y los cuadros viajan en claro por la red de la oficina. Alcanza para que
+  no cualquiera se cuelgue de la pared; no esconde las cifras de quien escucha la red.
+- La pared servida que ya corre la toma al reiniciarse (`bin/cockpit restart tempo --wait`); desde ahí también
+  `make tempo-pi` la necesita, y la usa sola.
+
+**Probado el 2026-11-30** contra una pared servida con clave: sin clave y con una equivocada, 0 cuadros, y el servidor
+anota «mandó una clave que no es: cortado»; con la buena, 19,9 cuadros/s desde `wall-pi` y desde `receive.mjs`. Abierta a
+la red sin clave: «no abro 0.0.0.0:5269 sin clave».
+
+## En la Pi: el kit
+
+Con Raspberry Pi OS Lite de 64 bits, la carpeta `tempo/pi` y la clave copiadas a la Pi:
+
+    scp -r tempo/pi tempo/.data/wall-token <usuario>@<ip de la pi>:
+    # en la Pi:
+    cd pi && sudo ./install.sh --from <ip del que dibuja>:5258 --token-file ../wall-token
+    sudo reboot                                    # una vez, por el audio de la placa
+
+`install.sh` (se puede volver a correr: no pisa la configuración):
+
+1. instala lo que hace falta para compilar;
+2. compila `wall-pi` con la librería en su commit fijo y lo deja en `/usr/local/bin`;
+3. escribe `/etc/tempo-wall.conf` (sólo para root, a partir de `tempo-wall.conf`): `FROM`, `TEMPO_WALL_TOKEN` y
+   `LED_FLAGS`;
+4. apaga el audio de la placa (`dtparam=audio=off` y el módulo en la lista negra);
+5. instala el servicio `tempo-wall` (`tempo-wall.service`), que arranca al prender y vuelve a los 3 s si se cae.
+
+Después:
+
+    journalctl -u tempo-wall -f                    # lo que cuenta: cuadros/s, kbps, descartados
+    sudo nano /etc/tempo-wall.conf && sudo systemctl restart tempo-wall     # cambiar el servidor o el brillo
+    sudo systemctl disable --now tempo-wall        # apagarla
+
+**Probado el 2026-11-30 en el contenedor ARM** (Debian bookworm, sin systemd corriendo ni pines):
+- el kit compiló e instaló, dejó la configuración en 600 con la clave sin mostrarla, apagó el audio en un
+  `config.txt` de prueba y la segunda corrida no pisó nada;
+- `systemd-analyze verify` aceptó la unidad;
+- el binario instalado, con la clave de la configuración, recibió 19,9 cuadros/s sin descartar ninguno; sin ella,
+  «el servidor cortó sin mandar nada: pide una clave», una sola vez.
+
+Sin probar: que el servicio arranque al prender y el reinicio por el audio. Eso pide la Pi.
+
+## Las opciones de los paneles
 
 - Por defecto: 2 cadenas de 6 paneles de 64 × 32, una por fila (`--led-rows=32 --led-cols=64 --led-chain=6
-  --led-parallel=2`, `--led-gpio-mapping=regular`). Cualquier `--led-*` de la librería las cambia.
+  --led-parallel=2`, `--led-gpio-mapping=regular`). Cualquier `--led-*` de la librería las cambia: en la Pi van en
+  `LED_FLAGS` de `/etc/tempo-wall.conf`.
 - Lo que se ajusta mirando los paneles, y no se puede antes:
   - `--led-slowdown-gpio` (en la Pi 4 suele hacer falta 2 o más);
   - `--led-gpio-mapping`, según la placa adaptadora;
@@ -53,7 +104,6 @@ deja el binario en `tempo/pi/build/wall-pi-arm64`. En Docker no hay pines, así 
 
 ## Lo que falta
 
-- El kit de instalación: el servicio que lo arranca solo al prender, y la configuración (IP del servidor, brillo).
-- Una clave entre el servidor y la Pi: con `HOST=0.0.0.0` cualquiera en la red de la oficina ve las cifras del día.
+- Decidir dónde vive el que dibuja: hoy es la Mac de Miguel, y si se duerme la pared se queda quieta.
 - Ajustar las opciones de arriba con los paneles colgados, y ver si parpadea en cámara (si sí, la tarjeta Colorlight
   5A-75B: ver `tempo/wall/README.md`).

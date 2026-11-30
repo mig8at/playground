@@ -50,7 +50,9 @@ levanta la pared servida sola (`npm run dev:wall`) y ésta saca los mismos mensa
 mismo formato y el mismo CRC, así que se ve lo que llega por la red, no lo que dibuja la interfaz. Sin nadie mirando
 (ni la Pi ni la pestaña), la pared servida no dibuja. Medido: 19 cuadros/s, ~37 kbps, 0 descartados.
 
-⚠ `HOST=0.0.0.0` deja ver la pared (las cifras del día) a cualquiera en esa red: abrilo sólo en la de la oficina.
+⚠ `HOST=0.0.0.0` abre la pared (las cifras del día) a esa red: sólo en la de la oficina. Desde el 2026-11-30 no se
+abre sin clave (`make tempo-wall-token`; un receptor la manda apenas se conecta), y la clave viaja en claro: es una
+llave de paso, no cifrado. Detalle en `tempo/pi/README.md` §«La clave».
 ⚠ El que dibuja tiene que quedar prendido: hoy es la Mac de Miguel; si se duerme, la pared se queda quieta.
 
 ## El contrato con el puente (`--out raw`)

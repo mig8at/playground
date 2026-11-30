@@ -48,7 +48,26 @@ struct Options {
   std::string file = "wall.png";
   double seconds = 0;    // 0 = para siempre
   double at = 0;         // png: el cuadro de este segundo
+  std::string token;     // la clave de la pared: TEMPO_WALL_TOKEN o --token-file
 };
+
+// sin espacios ni saltos al principio y al final (el archivo de la clave suele terminar en \n)
+static std::string trim(std::string s) {
+  const char* ws = " \t\r\n";
+  s.erase(0, s.find_first_not_of(ws));
+  s.erase(s.find_last_not_of(ws) + 1);
+  return s;
+}
+static std::string read_file(const std::string& path) {
+  std::string out;
+  FILE* fp = fopen(path.c_str(), "r");
+  if (!fp) { perror(path.c_str()); exit(2); }
+  char b[256];
+  size_t n;
+  while ((n = fread(b, 1, sizeof b, fp)) > 0) out.append(b, n);
+  fclose(fp);
+  return trim(out);
+}
 
 static void usage() {
   fprintf(stderr,
@@ -58,6 +77,7 @@ static void usage() {
           "  wall-pi --from HOST:PUERTO --out png --at 5 --file wall.png\n"
           "  wall-pi --from HOST:PUERTO --out raw          los cuadros de 73.728 bytes por la salida estándar\n"
           "  wall-pi --from HOST:PUERTO --out none --seconds 30   sólo las cuentas\n\n"
+          "La clave de la pared, si la pide: la variable TEMPO_WALL_TOKEN o --token-file RUTA.\n"
           "Por defecto: --from 127.0.0.1:5258; en los paneles, 2 cadenas de 6 paneles de 64x32\n"
           "(--led-rows=32 --led-cols=64 --led-chain=6 --led-parallel=2).\n");
 }
@@ -157,9 +177,11 @@ int main(int argc, char** argv) {
     else if (a == "--file") o.file = next();
     else if (a == "--seconds") o.seconds = atof(next().c_str());
     else if (a == "--at") o.at = atof(next().c_str());
+    else if (a == "--token-file") o.token = read_file(next());
     else if (a == "-h" || a == "--help") { usage(); return 0; }
     else { fprintf(stderr, "wall-pi: no conozco %s\n", a.c_str()); usage(); return 2; }
   }
+  if (const char* t = getenv("TEMPO_WALL_TOKEN")) if (*t) o.token = trim(t); // la variable gana al archivo
 #ifndef WITH_MATRIX
   if (o.out.empty()) o.out = "term"; // sin la librería no hay paneles: se mira en la terminal
 #endif
@@ -186,7 +208,7 @@ int main(int argc, char** argv) {
   bool have = false; // hay un cuadro bueno al que se le pueden aplicar diferencias
   struct { long frames = 0, keys = 0, bad = 0; double bytes = 0; } total, win;
   auto started = Clock::now(), win_at = Clock::now();
-  bool told_down = false, png_done = false;
+  bool told_down = false, told_refused = false, png_done = false;
 
   auto show = [&]() {
 #ifdef WITH_MATRIX
@@ -240,9 +262,15 @@ int main(int argc, char** argv) {
       std::this_thread::sleep_for(std::chrono::seconds(2));
       continue;
     }
-    fprintf(stderr, "wall-pi: conectado a %s:%d\n", o.host.c_str(), o.port);
+    // con clave, va primero; un servidor sin clave no la lee. Una clave que no es: el servidor corta sin mandar nada.
+    if (!o.token.empty()) {
+      std::string hello = "TEMPO-WALL " + o.token + "\n";
+      send(fd, hello.data(), hello.size(), 0);
+    }
+    if (!told_refused) fprintf(stderr, "wall-pi: conectado a %s:%d%s\n", o.host.c_str(), o.port, o.token.empty() ? "" : " (con clave)");
     told_down = false;
     buf.clear();
+    double got = 0; // lo que llegó por esta conexión: si se corta en cero, el servidor no la quiso
     have = false; // la conexión nueva empieza con un 'K'
     while (!stop_now) {
       if (o.seconds > 0 && secs_since(started) >= o.seconds) break;
@@ -250,7 +278,7 @@ int main(int argc, char** argv) {
       ssize_t n = recv(fd, chunk.data(), chunk.size(), 0);
       if (n <= 0) break;
       buf.insert(buf.end(), chunk.begin(), chunk.begin() + n);
-      win.bytes += n; total.bytes += n;
+      win.bytes += n; total.bytes += n; got += n;
       size_t at = 0;
       while (buf.size() - at >= (size_t)HEADER) {
         const uint8_t* m = &buf[at];
@@ -272,7 +300,12 @@ int main(int argc, char** argv) {
     close(fd);
     if (o.out == "png" && png_done) break;
     if (!stop_now && !(o.seconds > 0 && secs_since(started) >= o.seconds)) {
-      fprintf(stderr, "wall-pi: se cortó; la pared se queda con el último cuadro\n");
+      if (got > 0) { fprintf(stderr, "wall-pi: se cortó; la pared se queda con el último cuadro\n"); told_refused = false; }
+      else if (!told_refused) { // una vez: reintentar con la misma clave cada 2 s no llena el registro
+        fprintf(stderr, "wall-pi: el servidor cortó sin mandar nada: %s; reintento cada 2 s\n",
+                o.token.empty() ? "pide una clave (TEMPO_WALL_TOKEN o --token-file)" : "la clave no es la suya");
+        told_refused = true;
+      }
       std::this_thread::sleep_for(std::chrono::seconds(2));
     }
   }
