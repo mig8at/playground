@@ -5,6 +5,8 @@ Para el formulario «App Listing Submission» de la app pública Creditop (44724
 2026-11-30: tenía **19 problemas** (los campos obligatorios vacíos). Cada campo va con su límite; los textos ya lo cumplen.
 Lo que va entre corchetes lo decide o lo pega Miguel.
 
+Los textos van sin «pay», «paid» ni «offer»: Shopify los marca con «Review tip» (sólo pueden hablar de precio en la sección de precios). Aplicado el 2026-11-30.
+
 ## Basic app information
 
 | campo | valor |
@@ -18,16 +20,16 @@ Lo que va entre corchetes lo decide o lo pega Miguel.
 
 **App introduction** (≤ 100) — 99 caracteres:
 
-> Offer Buy Now, Pay Later credit at checkout. Customers apply online and return with the order paid.
+> Let customers in Colombia buy on credit at checkout. They apply online and get the order confirmed.
 
-**App details** (≤ 500, sin enlaces ni formato) — 459 caracteres:
+**App details** (≤ 500, sin enlaces ni formato) — 462 caracteres:
 
-> Creditop adds a credit payment option to your checkout for stores in Colombia. When a customer chooses Creditop, they complete a short online credit application with Creditop and, once approved, return to your store with the order paid. If the credit is declined or the customer cancels, they go back to checkout to pay another way. Refunds are started from the Shopify admin as usual. You connect your store with the branch code and token Creditop gives you.
+> Creditop adds a credit option to your checkout for stores in Colombia. When a customer chooses Creditop, they complete a short online credit application with Creditop and, once approved, return to your store with the order confirmed. If the credit is declined or the customer cancels, they go back to checkout to choose another method. Refunds are started from the Shopify admin as usual. You connect your store with the branch code and token Creditop gives you.
 
 **Features** (3 a 5, ≤ 80 cada una):
 
 1. `Credit payment option at checkout for customers in Colombia (COP)` (65)
-2. `Online credit application; approved orders return to your store as paid` (71)
+2. `Online credit application; approved orders return to your store confirmed` (73)
 3. `Declined or cancelled payments return the customer to checkout` (62)
 4. `Refunds started from the Shopify admin, like any other payment` (62)
 5. `Test mode to try approve, decline, cancel and refund without real credit` (72)
@@ -59,7 +61,7 @@ con cada comercio. Preguntárselo a Danny en el mismo correo.
 
 ## App discovery content
 
-**App card subtitle** (≤ 62) — 50 caracteres: `Buy Now, Pay Later credit at checkout for Colombia`
+**App card subtitle** (≤ 62) — 44 caracteres: `Credit at checkout for customers in Colombia`
 
 **Search terms** (1 a 5, ≤ 20 cada uno, sin «Shopify»): `buy now pay later` · `credit` · `financing` ·
 `installments` · `Colombia`
