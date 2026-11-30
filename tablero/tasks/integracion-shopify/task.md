@@ -21,18 +21,35 @@ correo: [shopify]
       Probar un reembolso de prueba iniciado desde el admin de Shopify sobre un pedido pagado con Creditop: en modo de
       prueba `payments.refund` lo resuelve solo (`resolveRefundSession`); termina con el reembolso «completado» en el
       pedido y el log `creditop.refund_session.test_resolved { ok: true }`. Lo pidió Danny el 2026-11-23.
-- [ ] Preparar para los revisores una sucursal de prueba DEDICADA (código y token) y las instrucciones para instalar y
-      configurar Creditop; termina con la sucursal creada, probada en una tienda y la persona que entrega el token
-      definida. Depende de: Miguel / Producto — qué sucursal y quién la entrega.
-- [ ] Terminar las instrucciones para la revisión (instalar, configurar y probar Aprobar, Rechazar, Cancelar y
-      reembolso en modo de prueba): borrador en `artifacts/review-instructions-2026-11-23.md`; faltan el código y token de
-      la sucursal dedicada, el enlace de instalación, el contacto y confirmar con captura el nombre del interruptor del
-      modo de prueba. Termina con el texto sin corchetes.
-- [ ] Grabar un screencast corto: configuración de la app, checkout y reembolso; termina con el video listo para subir.
-- [ ] Completar en Partner Dashboard → la app pública → Distribution el listado y los requisitos de revisión y enviarla a
-      «payments review» (guía: https://shopify.dev/docs/apps/build/payments/payments-extension-review); termina con la
-      app en revisión. Si los controles no aparecen, captura de la página y del bloqueo al ticket 72090155.
-      Depende de: los cinco pendientes de arriba.
+- [ ] **El plan hasta enviar la revisión, en orden** (acordado con Miguel el 2026-11-30: seguimos solos y mandamos UN solo
+      correo a Danny al final, con los resultados y la pregunta de datos de clientes):
+  1. [ ] Que `ecommerce-app.creditop.com` quede «DNS only» en Cloudflare (hoy con proxy: el 8443 da 520). Termina con el
+         dominio resolviendo a las IPs del ALB y el 8443 cortando sin certificado de cliente, como `shopify-app.creditop.com`.
+         Depende de: Dani (Infra).
+  2. [ ] Cambiar `SHOPIFY_APP_URL` a `https://ecommerce-app.creditop.com` en `prod/shopify-app` y reiniciar el servicio;
+         termina con `GET https://ecommerce-app.creditop.com/` en 200 después del reinicio. Depende de: Dani (Infra).
+  3. [ ] Desplegar la versión nueva: en `shopify-produccion` (rama local `feat/core-801-app-publica-produccion`, con el
+         revert del uid `f0708ea` y el README `af04cf3`), `SHOPIFY_APP_URL=https://ecommerce-app.creditop.com
+         SHOPIFY_PAYMENTS_URL=https://ecommerce-app.creditop.com:8443 npm run deploy:production`. La extensión conserva el uid
+         `badac230…`. Termina con la versión activa nueva y el checkout pagando contra el dominio nuevo.
+  4. [ ] Repetir las cuatro pruebas (aprobar, rechazar, cancelar, reembolsar) contra el dominio nuevo, con logs.
+  5. [ ] En la página de revisión: elegir **inglés** como idioma principal (decisión 2026-11-30) y confirmar que «URLs
+         sin Shopify» quedó en verde.
+  6. [ ] Un solo correo a Danny (ticket 72090155): dominio nuevo, versión nueva con el mismo uid, las cuatro pruebas y la
+         pregunta de «datos de clientes protegidos» (la app no lee la API de clientes; recibe en la sesión de pago nombre,
+         correo, teléfono y direcciones y le pasa nombre, correo y teléfono a Creditop sin guardarlos). Depende de: Miguel — enviarlo.
+  7. [ ] Con su respuesta: marcar datos de clientes, «Ejecutar» las comprobaciones automáticas, seleccionar las
+         capacidades, llenar «App testing information» con `artifacts/review-instructions-2026-11-23.md` (pegando a mano la
+         contraseña de la tienda, el token de `e1a675cc3` y el enlace del video, que antes hay que subir a Drive o YouTube
+         oculto) y enviar a revisión. Termina con la app en revisión.
+- [x] ~~Preparar la sucursal de prueba dedicada~~ — `e1a675cc3` (prod, 2623, sin entidades; 2026-11-23).
+- [x] ~~Grabar el screencast~~ — `artifacts/screencast-revision-shopify-2026-11-23.mp4` (54 s, con texto por paso).
+- [x] ~~Pagar el registro de la App Store (19 USD)~~ — Oscar, 2026-11-27; la presentación quedó en Borrador.
+- [x] ~~Ícono de la app~~ — 2026-11-30, en Dev Dashboard → Configuración (no en «Corregir configuración», que crea una
+      versión); reemplazarlo ahí cuando llegue el definitivo del diseñador.
+- [x] ~~Dominio sin «shopify»~~ — `ecommerce-app.creditop.com`, [#392](https://github.com/Creditop-SAS/infrastructure/pull/392)
+      aplicado el 2026-11-30 (el viejo sigue en el ALB hasta que la versión nueva esté publicada; después, quitarlo).
+- [x] ~~Revertir el mapa de uid de `scripts/app-url.mjs` (fc5c234)~~ — `f0708ea`, 2026-11-30 (local, sin push).
 - [ ] Después de aprobada y publicada: la app NO sale en la App Store (las apps de pago no se listan); se comparte el
       enlace de instalación con los comercios. Salir en la lista de proveedores de pago de Shopify es otra solicitud,
       más adelante.
@@ -40,9 +57,6 @@ correo: [shopify]
       apps mientras Shopify revisa (lo pidió Danny el 2026-11-16 y el 2026-11-19); creditop-4 queda sin publicar.
       Reinstalarla después es con el enlace de su distribución personalizada en Partners y volver a cargarle sucursal y
       token. Termina cuando Shopify cierre la revisión. Depende de: Danny (Shopify Support).
-- [ ] Revertir en `shopify-produccion` el mapa de uid de `scripts/app-url.mjs` (commit local fc5c234, sin push), que le
-      asigna a la pública el uid `8d19603e…`, ANTES de cualquier `npm run deploy:production`: la pública conserva
-      `badac230…` (creditop-3). Termina con ese commit revertido o el mapa apuntando la pública a `badac230…`.
 - [ ] Poner en `shopify` el `docker/README.md` al día: qué rutas tiene que reenviar el ALB del 443 (`/`, `/app*`,
       `/assets/*`, `/auth/*`, `/webhooks/*`, `/payments/go/*`, `/payments/return/*`, `/payments/test/*`) y que al
       cambiar las llaves de producción una tienda ya instalada necesita abrir la app en el admin (OAuth) antes de
