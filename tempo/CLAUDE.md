@@ -193,7 +193,11 @@ dibuja la TV en la terminal con el mismo `panels.js`, y `node tempo/wall/render.
 Por la red (ese día: «la Pi sólo recibe, como un televisor»): `make tempo-wall-serve` sirve los cuadros por TCP con sólo
 lo que cambió, comprimido (`frames.mjs`; medido ~70 kbps contra 11.800 sin comprimir) y la Pi los recibe con
 `receive.mjs`, que no sabe nada de Tempo. La pestaña **Raspberry** (`#/raspberry`) muestra esos cuadros como los armaría la
-Pi: `make tempo` levanta la pared servida sola (`dev:wall`), que también los saca por HTTP (:5259, proxy `/wall`).
+Pi: `make tempo` levanta la pared servida sola (`dev:wall`), que también los saca por HTTP (:5259, proxy `/wall`). Con
+esa pestaña, el sidebar derecho muestra **el stream tal como llega** (`RaspberryStream.vue`; la conexión es una sola,
+`src/wallStream.js`): el último mensaje como JSON, sus primeros bytes con la cabecera marcada y los últimos 80 mensajes
+(hora, K o D, bytes, LEDs que cambiaron y CRC). Visto: con la TV quieta un D pesa ~100–200 bytes; en el fundido entre
+canales cambian ~12.000 LEDs por cuadro y sube a ~2.400 bytes (~350 kbps) durante 1,2 s.
 
 ## Canales, programas, parrilla, boletines, hitos e historias (el vocabulario de la tele)
 

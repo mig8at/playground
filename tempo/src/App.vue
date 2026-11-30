@@ -8,6 +8,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import Pond from './Pond.vue'
 import Raspberry from './Raspberry.vue'
+import RaspberryStream from './RaspberryStream.vue'
 import PaperView from './PaperView.vue'
 import LedBoard from './LedBoard.vue'
 import { PANELS, GENRES, buildChannel, isMilestone, MILESTONE_GROUPS, milestonePreview, RETIRED_MILESTONES, RETIRED_PROGRAMS, AD_CLOCK, AD_EVENTS, TV_MINUTES, tvSlotAt, PRIORITY_LABEL, MILESTONE_SECONDS, milestonePriority, milestoneSeconds } from './led/panels.js'
@@ -833,9 +834,11 @@ onBeforeUnmount(() => {
     <aside v-show="shown.aux" class="auxiliarybar" aria-label="El canal: la TV y sus hitos">
       <div class="rsz rsz-edge-left" v-resize="auxResize"></div>
       <div class="region-head">
-        <span>Canal</span>
+        <span>{{ view === 'raspberry' ? 'Raspberry' : 'Canal' }}</span>
       </div>
-      <div class="region-body">
+      <!-- con la pestaña Raspberry: el stream de la pared tal como llega (RaspberryStream.vue) -->
+      <div v-if="view === 'raspberry'" class="region-body"><RaspberryStream /></div>
+      <div v-else class="region-body">
         <!-- LAS MEZCLAS: un fondo y sus momentos. La que está abierta se edita acá mismo; se guarda en el servidor. -->
         <section v-if="sharedChannel && isTV" class="tier channels">
           <div class="tier-title" title="La programación fija de la TV: los programas se turnan en orden, cada uno sus minutos, y la vuelta arranca a la medianoche. En la línea de tiempo, cada uno es una franja de su color.">TV <span class="tier-count">{{ channelTV.length }}</span></div>

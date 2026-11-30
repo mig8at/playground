@@ -4,81 +4,14 @@
  * que `make tempo` levanta sola; por HTTP en /wall/frames) y arma cada cuadro con el mismo formato que la Pi
  * (`wall/frames.mjs`: 'K' completo, 'D' sólo lo que cambió, CRC-32 y zlib). Si algo se pierde en el camino, se ve acá
  * igual que allá: la pared se queda con el último cuadro. */
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed } from 'vue'
 import LedBoard from './LedBoard.vue'
+import { info, status, useWallStream, wallFrame } from './wallStream.js'
 
-const W = 384, H = 64, FRAME = W * H * 3, HEADER = 9
-let frame = null // el último cuadro armado (lo que la pared muestra)
+// la conexión es compartida con el sidebar derecho (el stream tal como llega): wallStream.js
+useWallStream()
 // el tablero dibuja este «panel» 20 veces por segundo: copia el último cuadro que llegó
-const wallPanel = { id: 'raspberry', label: 'Raspberry', draw(b) { if (frame) b.d.set(frame) } }
-
-const CRC_TABLE = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0 })
-function crc32(buf) { let c = 0xffffffff; for (let i = 0; i < buf.length; i++) c = CRC_TABLE[(c ^ buf[i]) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0 }
-async function inflate(bytes) {
-  const s = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate'))
-  return new Uint8Array(await new Response(s).arrayBuffer())
-}
-
-const status = ref('connecting') // connecting · live · stalled · down
-const info = ref({ fps: 0, kbps: 0, keys: 0, deltas: 0, bad: 0, channel: '', key: 0 })
-let total = { frames: 0, keys: 0, deltas: 0, bad: 0 }, lastFrameAt = 0
-let ctrl = null, timer = 0, retry = 0, alive = true
-// la cuenta de cada segundo, para cuadros por segundo y kbps
-let win = { frames: 0, bytes: 0, at: performance.now() }
-
-async function connect() {
-  status.value = frame ? 'stalled' : 'connecting'
-  ctrl = new AbortController()
-  try {
-    const res = await fetch('/wall/frames', { signal: ctrl.signal, cache: 'no-store' })
-    if (!res.ok) throw new Error(`HTTP ${res.status}`)
-    info.value = { ...info.value, channel: res.headers.get('x-wall-channel') || '', key: Number(res.headers.get('x-wall-key') || 0) }
-    const reader = res.body.getReader()
-    let pending = new Uint8Array(0)
-    for (;;) {
-      const { value, done } = await reader.read()
-      if (done) break
-      win.bytes += value.length
-      const joined = new Uint8Array(pending.length + value.length)
-      joined.set(pending); joined.set(value, pending.length); pending = joined
-      while (pending.length >= HEADER) {
-        const v = new DataView(pending.buffer, pending.byteOffset)
-        const len = v.getUint32(5)
-        if (pending.length < HEADER + len) break
-        const type = String.fromCharCode(pending[0]), crc = v.getUint32(1), body = pending.slice(HEADER, HEADER + len)
-        pending = pending.slice(HEADER + len)
-        await take(type, crc, body)
-      }
-    }
-  } catch { /* sin la pared servida, o se cortó */ }
-  if (!alive) return
-  status.value = frame ? 'stalled' : 'down'
-  retry = setTimeout(connect, 3000)
-}
-async function take(type, crc, body) {
-  let next = null
-  try {
-    const raw = await inflate(body)
-    if (raw.length !== FRAME) throw new Error('largo')
-    if (type === 'K') next = raw
-    else if (type === 'D' && frame) { next = new Uint8Array(FRAME); for (let i = 0; i < FRAME; i++) next[i] = frame[i] ^ raw[i] }
-  } catch { next = null }
-  if (next && crc32(next) === crc) {
-    frame = next; lastFrameAt = performance.now(); win.frames++; total.frames++
-    if (type === 'K') total.keys++; else total.deltas++
-    status.value = 'live'
-  } else if (type === 'K' || frame) total.bad++ // como la Pi: se descarta hasta el próximo cuadro completo
-}
-
-function tick() {
-  const now = performance.now(), secs = (now - win.at) / 1000
-  info.value = { ...info.value, fps: win.frames / secs, kbps: (win.bytes * 8) / 1000 / secs, keys: total.keys, deltas: total.deltas, bad: total.bad }
-  win = { frames: 0, bytes: 0, at: now }
-  if (status.value === 'live' && now - lastFrameAt > 2000) status.value = 'stalled'
-}
-
-onMounted(() => { connect(); timer = setInterval(tick, 1000) })
-onBeforeUnmount(() => { alive = false; ctrl?.abort(); clearTimeout(retry); clearInterval(timer) })
+const wallPanel = { id: 'raspberry', label: 'Raspberry', draw(b) { const f = wallFrame(); if (f) b.d.set(f) } }
 
 const STATUS = {
   connecting: 'Conectando con la pared servida…',
