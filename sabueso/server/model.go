@@ -119,8 +119,20 @@ type Company struct {
 	Research *Research `json:"research,omitempty"`
 	// Quién decide (people.go): nombres y cargos públicos, con su fuente.
 	People *PeopleResearch `json:"people,omitempty"`
+	// El mensaje para la primera conversación, personalizado para esta marca y su canal. Sabueso no lo envía: Miguel
+	// lo copia y lo manda a mano.
+	Message *Message `json:"message,omitempty"`
 	// La bitácora, de la más vieja a la más nueva.
 	Activities []Activity `json:"activities"`
+}
+
+// Message: el borrador para la primera conversación con un comercio.
+type Message struct {
+	To      string `json:"to"`                // a quién: la persona (nombre y cargo) o «la empresa»
+	Channel string `json:"channel"`           // por dónde: email · whatsapp · phone · web · linkedin
+	Subject string `json:"subject,omitempty"` // sólo para un correo
+	Body    string `json:"body"`
+	At      string `json:"at"`
 }
 
 // State: el archivo entero.

@@ -286,6 +286,10 @@ function waysOf(c) {
   if (!seen.size && c.website) out.push({ kind: 'web', value: hostOf(c.website), href: c.website, who: 'La empresa · su sitio', fit: 'general', source: '' })
   return out
 }
+async function copyMessage(m) {
+  const text = m.subject ? `${m.subject}\n\n${m.body}` : m.body
+  try { await navigator.clipboard.writeText(text); toast('Mensaje copiado', { description: 'Pegalo en el canal y mandalo vos.' }) } catch (err) { toast('No se pudo copiar', { description: err.message, kind: 'destructive' }) }
+}
 const PERSON_FIT = { decides: 'decide', influences: 'influye', other: 'otro' }
 const sortedPeople = (c) => [...(c.people?.people || [])].sort((a, b) => ['decides', 'influences', 'other'].indexOf(a.fit) - ['decides', 'influences', 'other'].indexOf(b.fit))
 const logOf = (c) => [...c.activities].reverse()
@@ -424,6 +428,20 @@ onBeforeUnmount(() => {
           <span v-else-if="w.fit !== 'general'" class="badge badge-xs" :class="w.fit === 'proposals' ? '' : 'badge-outline'">{{ FIT[w.fit] }}</span>
         </a>
         <p v-if="!waysOf(picked).length" class="channels-hint">Sin un canal: ni correo, ni WhatsApp, ni teléfono, ni web.</p>
+        <!-- El mensaje para esta marca, al fondo: se copia y lo manda Miguel; Sabueso no envía nada. -->
+        <section v-if="picked.message" class="message" aria-label="Mensaje para el comercio">
+          <div class="region-head group"><span>Mensaje</span></div>
+          <div class="message-to">
+            <span class="ui-icon" :data-icon="(WAY[picked.message.channel] || WAY.web)[0]" aria-hidden="true"></span>
+            <span>Para {{ picked.message.to }} · {{ (WAY[picked.message.channel] || WAY.web)[1] }}</span>
+          </div>
+          <div v-if="picked.message.subject" class="message-subject">{{ picked.message.subject }}</div>
+          <p class="message-body">{{ picked.message.body }}</p>
+          <div class="message-foot">
+            <button type="button" class="btn btn-sm" @click="copyMessage(picked.message)"><span class="ui-icon" data-icon="copy" aria-hidden="true"></span>Copiar</button>
+            <span>Escrito por Claude el {{ shortDate(picked.message.at) }}</span>
+          </div>
+        </section>
       </div>
     </aside>
 

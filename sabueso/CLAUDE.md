@@ -83,7 +83,11 @@ es** el comercio (lo que dijo Claude, sector, ciudad, puntos, sitio y por qué e
 llegar** (`waysOf`, Miguel, 2026-11-30: «de nada sirve tener el nombre si la idea es el contacto»): una sola lista de
 canales con su ícono —correo, WhatsApp, teléfono, web, LinkedIn—. Primero lo de quien decide (un nombre sin canal no se
 muestra); después la empresa, sólo el mejor canal de cada tipo, y la web: el formulario o, si no hay ningún otro canal,
-el sitio. Un comercio con sitio ya tiene por dónde llegar. **Sólo se lee**: no hay campos para escribir; lo que cambia lo hace la
+el sitio. Un comercio con sitio ya tiene por dónde llegar. Al fondo, **el mensaje** para la primera conversación (`message` en
+`Company`, Miguel, 2026-11-30, por lo que dijo Andrés: lo que genera valor es un correo personalizado por marca, no una
+secuencia genérica): para quién, por qué canal, el asunto si es correo, el texto y «Copiar». Sabueso no lo envía. Sólo
+se ve si existe; **todavía no hay comando que lo escriba** (la idea: `bin/sabueso message <comercio>` con Claude, con lo
+del comercio, lo medido de CreditOp y sin la frase «más entidades = más aprobación»). **Sólo se lee**: no hay campos para escribir; lo que cambia lo hace la
 consola (`bin/sabueso`) con Claude y la app lo muestra. Un comercio que se buscó y no tiene canal sale de Sabueso y
 queda en `noChannel` (el estado), para que `hunt` no lo vuelva a buscar; el registro lo marca «ya se buscó».
 
