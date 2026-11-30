@@ -444,6 +444,16 @@
       "cwd": "pdf-studio",
       "port": 5260,
       "autoPort": false
+    },
+    {
+      "name": "wa-templates",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
+      "cwd": "wa-templates",
+      "port": 5264
     }
   ]
 }

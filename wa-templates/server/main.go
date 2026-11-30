@@ -1,0 +1,375 @@
+// Templates WA: los templates de WhatsApp de Twilio, ordenados por comercio (Miguel, 2026-11-30: «una herramienta en
+// Cockpit que tenga listada la información de cosas específicas, similar a PDF Mapper, pero para los templates por
+// comercio»). Prototipo.
+//
+// Lo que hay que saber antes de tocarlo:
+//
+//   - En el backend los templates NO son por comercio: el messaging-service los identifica por nombre + país (su tabla
+//     de DynamoDB, `whatsapp_config_repository.go` en su main). La relación comercio → templates la lleva ESTA
+//     herramienta, en `wa-templates/assignments.json`: qué template usa cada comercio, para qué y qué va en cada
+//     variable.
+//   - Twilio se lee en vivo, por el conector (`connectors/twilio`), con la credencial de la subcuenta «Support». Los
+//     templates son POR CUENTA: los de la cuenta de producción no se ven desde acá (connectors/twilio/README.md).
+//   - Sólo lee de Twilio y de la base. No crea templates ni los manda a Meta.
+//
+// La API (:5265) la sirve este proceso; la interfaz (:5264) es Vite con proxy a /api.
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"log"
+	"net/http"
+	"net/url"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+	"sync"
+	"time"
+
+	"creditop/my-tools/connectors/sql"
+	"creditop/my-tools/connectors/twilio"
+	"creditop/my-tools/lib/launchagent"
+)
+
+// Template es un template de la cuenta de Twilio con lo que hace falta para leerlo: el texto, las variables con su
+// ejemplo, los botones o el adjunto, y en qué quedó la aprobación de Meta.
+type Template struct {
+	SID       string            `json:"sid"`
+	Name      string            `json:"name"`
+	Language  string            `json:"language"`
+	Types     []string          `json:"types"`
+	Body      string            `json:"body"`
+	Variables map[string]string `json:"variables"`
+	Actions   []Action          `json:"actions,omitempty"`
+	Media     []string          `json:"media,omitempty"`
+	// Status: unsubmitted · received · pending · approved · rejected · paused · disabled.
+	Status    string `json:"status"`
+	Category  string `json:"category"`
+	Rejection string `json:"rejection,omitempty"`
+	Created   string `json:"created"`
+	Updated   string `json:"updated"`
+}
+
+// Action es un botón del template (call-to-action, quick-reply).
+type Action struct {
+	Type  string `json:"type"`
+	Title string `json:"title"`
+	Value string `json:"value,omitempty"`
+}
+
+// Merchant es un comercio de la base (`allieds`).
+type Merchant struct {
+	ID   int64  `json:"id"`
+	Name string `json:"name"`
+}
+
+// Assignment es lo que esta herramienta sabe de un comercio y que el backend no guarda: qué templates usa.
+type Assignment struct {
+	MerchantID int64  `json:"merchantId"`
+	Name       string `json:"name"`
+	Target     string `json:"target"`
+	Notes      string `json:"notes,omitempty"`
+	Templates  []Use  `json:"templates"`
+}
+
+// Use es un template en un comercio: para qué se usa y qué dato del sistema va en cada variable.
+type Use struct {
+	SID       string            `json:"sid"`
+	Purpose   string            `json:"purpose,omitempty"`
+	Variables map[string]string `json:"variables,omitempty"`
+}
+
+type cached[T any] struct {
+	at   time.Time
+	data T
+}
+
+type server struct {
+	file string
+
+	mu        sync.Mutex
+	templates cached[[]Template]
+	merchants map[string]cached[[]Merchant]
+	fileMu    sync.Mutex
+}
+
+func main() {
+	serve := flag.String("serve", "127.0.0.1:5265", "host:puerto de la API")
+	flag.Parse()
+	root := os.Getenv("MY_TOOLS_ROOT")
+	if root == "" {
+		root, _ = os.Getwd()
+	}
+	s := &server{file: filepath.Join(root, "wa-templates", "assignments.json"), merchants: map[string]cached[[]Merchant]{}}
+	ln, err := launchagent.Listen("wa-templates", *serve)
+	if err != nil {
+		log.Fatal(err)
+	}
+	log.Printf("wa-templates: API en http://%s", *serve)
+	log.Fatal(http.Serve(ln, s.routes()))
+}
+
+func (s *server) routes() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /api/templates", s.getTemplates)
+	mux.HandleFunc("GET /api/merchants", s.getMerchants)
+	mux.HandleFunc("GET /api/assignments", s.getAssignments)
+	mux.HandleFunc("PUT /api/assignments", s.putAssignments)
+	return onlyLocal(mux)
+}
+
+// onlyLocal: la API escribe un archivo; sólo la atiende quien la llama por localhost (lo mismo que exige News).
+func onlyLocal(h http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		host := r.Host
+		if i := strings.LastIndex(host, ":"); i >= 0 {
+			host = host[:i]
+		}
+		if host != "localhost" && host != "127.0.0.1" {
+			http.Error(w, "sólo localhost", http.StatusForbidden)
+			return
+		}
+		h.ServeHTTP(w, r)
+	})
+}
+
+func writeJSON(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(v)
+}
+
+func fail(w http.ResponseWriter, status int, err error) {
+	writeJSON(w, status, map[string]string{"error": err.Error()})
+}
+
+// ---- Twilio ----
+
+const templatesTTL = time.Minute
+
+func (s *server) getTemplates(w http.ResponseWriter, r *http.Request) {
+	s.mu.Lock()
+	c := s.templates
+	s.mu.Unlock()
+	if r.URL.Query().Get("fresh") == "" && !c.at.IsZero() && time.Since(c.at) < templatesTTL {
+		writeJSON(w, 200, map[string]any{"templates": c.data, "fetched": c.at})
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
+	defer cancel()
+	list, account, err := fetchTemplates(ctx)
+	if err != nil {
+		fail(w, 502, err)
+		return
+	}
+	now := time.Now()
+	s.mu.Lock()
+	s.templates = cached[[]Template]{at: now, data: list}
+	s.mu.Unlock()
+	writeJSON(w, 200, map[string]any{"templates": list, "fetched": now, "account": account})
+}
+
+func fetchTemplates(ctx context.Context) ([]Template, string, error) {
+	cfg, err := twilio.LoadConfig()
+	if err != nil {
+		return nil, "", err
+	}
+	cl, err := cfg.Account()
+	if err != nil {
+		return nil, "", err
+	}
+	var out []Template
+	next := cl.URL(twilio.ContentAPI, "/v1/ContentAndApprovals?PageSize=100")
+	for page := 0; next != "" && page < 20; page++ {
+		status, body, err := cl.Get(ctx, next)
+		if err != nil {
+			return nil, "", err
+		}
+		if status != 200 {
+			return nil, "", fmt.Errorf("Twilio respondió %d: %s", status, twilio.Why(status, body))
+		}
+		m, _ := body.(map[string]any)
+		for _, it := range list(m["contents"]) {
+			out = append(out, parseTemplate(obj(it)))
+		}
+		next = str(obj(m["meta"])["next_page_url"])
+		if next != "" {
+			if u, err := url.Parse(next); err != nil || u.Host != "content.twilio.com" {
+				next = ""
+			}
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
+	return out, cfg.AccountSID, nil
+}
+
+func parseTemplate(t map[string]any) Template {
+	ap := obj(t["approval_requests"])
+	tpl := Template{
+		SID: str(t["sid"]), Name: str(t["friendly_name"]), Language: str(t["language"]),
+		Status: str(ap["status"]), Category: str(ap["category"]), Rejection: str(ap["rejection_reason"]),
+		Created: str(t["date_created"]), Updated: str(t["date_updated"]), Variables: map[string]string{},
+	}
+	if tpl.Status == "" {
+		tpl.Status = "unsubmitted"
+	}
+	for k, v := range obj(t["variables"]) {
+		tpl.Variables[k] = str(v)
+	}
+	types := obj(t["types"])
+	for k := range types {
+		tpl.Types = append(tpl.Types, k)
+	}
+	sort.Strings(tpl.Types)
+	for _, k := range tpl.Types {
+		ty := obj(types[k])
+		if tpl.Body == "" {
+			tpl.Body = str(ty["body"])
+		}
+		for _, m := range list(ty["media"]) {
+			tpl.Media = append(tpl.Media, str(m))
+		}
+		for _, a := range list(ty["actions"]) {
+			ao := obj(a)
+			val := str(ao["url"])
+			if val == "" {
+				val = str(ao["phone"])
+			}
+			if val == "" {
+				val = str(ao["id"])
+			}
+			tpl.Actions = append(tpl.Actions, Action{Type: str(ao["type"]), Title: str(ao["title"]), Value: val})
+		}
+	}
+	return tpl
+}
+
+// ---- La base ----
+
+const merchantsTTL = 10 * time.Minute
+
+func (s *server) getMerchants(w http.ResponseWriter, r *http.Request) {
+	target := r.URL.Query().Get("target")
+	if target == "" {
+		target = "qa"
+	}
+	if !sql.ValidTarget(target) {
+		fail(w, 400, fmt.Errorf("ambiente %q no permitido", target))
+		return
+	}
+	s.mu.Lock()
+	c, ok := s.merchants[target]
+	s.mu.Unlock()
+	if ok && time.Since(c.at) < merchantsTTL {
+		writeJSON(w, 200, map[string]any{"merchants": c.data, "target": target})
+		return
+	}
+	cfg, _, err := sql.LoadConfig(target)
+	if err != nil {
+		fail(w, 502, err)
+		return
+	}
+	rows, _, err := sql.Query(cfg, "SELECT id, name FROM allieds ORDER BY name")
+	if err != nil {
+		fail(w, 502, err)
+		return
+	}
+	out := make([]Merchant, 0, len(rows))
+	for _, row := range rows {
+		var id int64
+		fmt.Sscan(fmt.Sprint(row["id"]), &id)
+		out = append(out, Merchant{ID: id, Name: strings.TrimSpace(fmt.Sprint(row["name"]))})
+	}
+	s.mu.Lock()
+	s.merchants[target] = cached[[]Merchant]{at: time.Now(), data: out}
+	s.mu.Unlock()
+	writeJSON(w, 200, map[string]any{"merchants": out, "target": target})
+}
+
+// ---- Lo que lleva la herramienta ----
+
+func (s *server) readAssignments() ([]Assignment, error) {
+	b, err := os.ReadFile(s.file)
+	if errors.Is(err, os.ErrNotExist) {
+		return []Assignment{}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var v struct {
+		Merchants []Assignment `json:"merchants"`
+	}
+	if err := json.Unmarshal(b, &v); err != nil {
+		return nil, fmt.Errorf("%s no es JSON válido: %w", s.file, err)
+	}
+	if v.Merchants == nil {
+		v.Merchants = []Assignment{}
+	}
+	return v.Merchants, nil
+}
+
+func (s *server) getAssignments(w http.ResponseWriter, r *http.Request) {
+	s.fileMu.Lock()
+	defer s.fileMu.Unlock()
+	a, err := s.readAssignments()
+	if err != nil {
+		fail(w, 500, err)
+		return
+	}
+	writeJSON(w, 200, map[string]any{"merchants": a})
+}
+
+func (s *server) putAssignments(w http.ResponseWriter, r *http.Request) {
+	var v struct {
+		Merchants []Assignment `json:"merchants"`
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 2_000_000)).Decode(&v); err != nil {
+		fail(w, 400, err)
+		return
+	}
+	for _, m := range v.Merchants {
+		if m.MerchantID <= 0 || strings.TrimSpace(m.Name) == "" {
+			fail(w, 400, fmt.Errorf("cada comercio lleva id y nombre"))
+			return
+		}
+		for _, u := range m.Templates {
+			if !strings.HasPrefix(u.SID, "HX") {
+				fail(w, 400, fmt.Errorf("%s: %q no es un Content SID (HX…)", m.Name, u.SID))
+				return
+			}
+		}
+	}
+	sort.SliceStable(v.Merchants, func(i, j int) bool { return strings.ToLower(v.Merchants[i].Name) < strings.ToLower(v.Merchants[j].Name) })
+	b, _ := json.MarshalIndent(v, "", "  ")
+	s.fileMu.Lock()
+	defer s.fileMu.Unlock()
+	tmp := s.file + ".tmp"
+	if err := os.WriteFile(tmp, append(b, '\n'), 0o644); err != nil {
+		fail(w, 500, err)
+		return
+	}
+	if err := os.Rename(tmp, s.file); err != nil {
+		fail(w, 500, err)
+		return
+	}
+	writeJSON(w, 200, map[string]any{"merchants": v.Merchants})
+}
+
+// ---- JSON suelto ----
+
+func obj(v any) map[string]any { m, _ := v.(map[string]any); return m }
+func list(v any) []any         { l, _ := v.([]any); return l }
+func str(v any) string {
+	if v == nil {
+		return ""
+	}
+	if s, ok := v.(string); ok {
+		return s
+	}
+	return fmt.Sprint(v)
+}

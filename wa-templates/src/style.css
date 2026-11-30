@@ -1,0 +1,85 @@
+/* EL VOCABULARIO VISUAL DE TEMPLATES WA.
+ *
+ * Las mismas capas que las demás herramientas: Tailwind (utilidades, sin preflight), el tema compartido y la base
+ * (`workbench.css`). Abajo, lo propio: la lista, la tarjeta de cada template y la burbuja que imita a WhatsApp.
+ */
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "./theme.css";
+@import "./workbench.css";
+
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--background); color: var(--foreground);
+  font-family: var(--font-sans); font-size: var(--text-base) }
+#app { height: 100% }
+.mono { font-family: var(--font-mono); font-size: var(--text-sm) }
+.muted { color: var(--fg-3) }
+.small { font-size: var(--text-sm) }
+.bad-text { color: var(--status-bad) }
+
+/* la izquierda */
+.side-search { display: flex; gap: var(--space-2); padding: var(--space-2) var(--space-3) }
+.side-search .input { flex: 1; min-width: 0 }
+.side-search .target { flex: none; width: 84px }
+.nav-row { box-sizing: border-box; display: flex; align-items: center; gap: var(--space-2); width: calc(100% - 2 * var(--space-1)); margin: 0 var(--space-1);
+  padding: 6px var(--space-2); border: 0; border-radius: var(--radius-sm); background: none; color: var(--fg-2); font: inherit; text-align: left; cursor: pointer; text-decoration: none }
+.nav-row:hover { background: var(--hover); color: var(--foreground) }
+.nav-row.on { background: var(--accent); color: var(--accent-foreground); box-shadow: inset 2px 0 0 var(--primary) }
+.nav-row.muted { cursor: default; color: var(--fg-3) }
+.nav-row.muted:hover { background: none }
+.nav-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.nav-row .count { font-size: var(--text-xs); color: var(--fg-3); white-space: nowrap }
+.dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--fg-3) }
+.dot.ok { background: var(--status-ok) } .dot.warn { background: var(--status-warn) } .dot.bad { background: var(--status-bad) }
+
+/* el centro */
+.editor .region-head { justify-content: flex-start; gap: var(--space-2) }
+.editor .region-head .region-actions { margin-left: auto }
+/* la base le da todo el ancho al primer span de la banda (el título); acá el primero es un ícono o el punto del estado */
+.editor .region-head > .ui-icon, .editor .region-head > .dot { flex: none }
+.page { padding: var(--space-4) var(--space-6) var(--space-6); max-width: 860px; display: flex; flex-direction: column; gap: var(--space-3) }
+.intro p { margin: 0; line-height: 1.6 }
+.field-label { font-size: var(--text-xs); color: var(--fg-3); text-transform: uppercase; letter-spacing: .04em; margin-top: var(--space-2) }
+.notes { height: auto; padding: var(--space-2); resize: vertical; font: inherit }
+.add-row { display: flex; gap: var(--space-2) }
+.add-row select { flex: 1 }
+.empty { color: var(--fg-3); margin: 0 }
+
+.card { border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--card); padding: var(--space-3) var(--space-4);
+  display: flex; flex-direction: column; gap: var(--space-3) }
+.card-head { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap }
+.card-head .push { margin-left: auto }
+.tpl-name { color: var(--foreground); font-weight: 600; text-decoration: none }
+.tpl-name:hover { text-decoration: underline }
+.chip { font-size: var(--text-xs); padding: 1px 7px; border-radius: var(--radius-full); white-space: nowrap;
+  background: color-mix(in oklab, var(--c, var(--fg-3)) 14%, transparent); color: var(--c, var(--fg-2)) }
+.chip.ok { --c: var(--status-ok) } .chip.warn { --c: var(--status-warn) } .chip.bad { --c: var(--status-bad) }
+.chip.plain { --c: var(--fg-3) }
+
+/* El verde de WhatsApp, propio (el tema no lo tiene): sólo tiñe la burbuja. */
+:root {
+  --wa-green: #25d366;
+}
+
+/* La burbuja de WhatsApp: el texto con *negrita* tal cual llega; cada variable resaltada con lo que va en ella. */
+.bubble { align-self: flex-start; max-width: 520px; white-space: pre-wrap; line-height: 1.5; padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-lg) var(--radius-lg) var(--radius-lg) var(--radius-sm); background: color-mix(in oklab, var(--wa-green) 12%, var(--card));
+  border: 1px solid color-mix(in oklab, var(--wa-green) 30%, var(--border)) }
+.bubble mark { background: color-mix(in oklab, var(--primary) 22%, transparent); color: inherit; border-radius: 3px; padding: 0 2px }
+.buttons { display: flex; gap: var(--space-2); flex-wrap: wrap }
+.wa-button { font-size: var(--text-sm); padding: 4px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border); color: var(--primary-ink) }
+
+.vars { border-collapse: collapse; width: 100%; font-size: var(--text-sm) }
+.vars th { text-align: left; font-weight: 500; color: var(--fg-3); font-size: var(--text-xs); padding: 4px 8px 4px 0 }
+.vars td { padding: 3px 8px 3px 0; vertical-align: middle }
+.vars td:first-child { width: 70px }
+.vars .example { color: var(--fg-3); max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.vars .input { width: 100% }
+.warn-line { margin: 0; color: var(--status-warn); font-size: var(--text-sm) }
+.confirm { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; padding: var(--space-3); border-radius: var(--radius-md);
+  border: 1px solid var(--status-bad); font-size: var(--text-sm) }
+.confirm .actions { display: flex; gap: var(--space-2); margin-left: auto }
+
+.facts { display: grid; grid-template-columns: 120px 1fr; gap: 6px var(--space-3); margin: 0; font-size: var(--text-sm) }
+.facts dt { color: var(--fg-3) } .facts dd { margin: 0; display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center }
+.used { color: var(--primary-ink); text-decoration: none } .used:hover { text-decoration: underline }
+.raw { margin: 0; padding: var(--space-3); border-radius: var(--radius-sm); background: var(--muted); font-family: var(--font-mono); font-size: var(--text-sm); white-space: pre-wrap }

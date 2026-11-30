@@ -1,0 +1,296 @@
+<script setup>
+/* Templates WA: los templates de WhatsApp de Twilio ordenados por comercio. A la izquierda, los comercios que tienen
+ * templates asignados y el catálogo de la cuenta; al centro, lo elegido. Qué template usa cada comercio lo lleva esta
+ * herramienta (el backend no lo guarda: el messaging-service los busca por nombre + país), en assignments.json. */
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { vResize, readSize, saveSize, fitRegions, cssSize, bindThemeToggle } from './workbench.js'
+
+const templates = ref([])
+const fetched = ref(null)
+const account = ref('')
+const assignments = ref([])
+const merchants = ref([])
+const target = ref(localStorage.getItem('wa-templates.target') || 'qa')
+const apiError = ref('')
+const saving = ref(false)
+const saveError = ref('')
+
+// lo elegido: { kind: 'merchant', id } · { kind: 'template', sid }
+const picked = ref(parseHash())
+function parseHash() {
+  const m = location.hash.match(/^#\/(merchant|template)\/([^/?]+)/)
+  return m ? { kind: m[1], id: decodeURIComponent(m[2]) } : null
+}
+function go(kind, id) { location.hash = `#/${kind}/${encodeURIComponent(id)}` }
+const onHash = () => { picked.value = parseHash() }
+
+const STATUS = { approved: 'aprobado', pending: 'en revisión', received: 'en revisión', rejected: 'rechazado', unsubmitted: 'sin mandar a Meta', paused: 'pausado', disabled: 'deshabilitado' }
+const statusClass = (s) => (s === 'approved' ? 'ok' : s === 'rejected' || s === 'disabled' ? 'bad' : 'warn')
+const bySid = computed(() => Object.fromEntries(templates.value.map((t) => [t.sid, t])))
+const usedBy = (sid) => assignments.value.filter((a) => a.templates.some((u) => u.sid === sid))
+
+async function api(path, opts) {
+  const r = await fetch(path, opts)
+  const body = await r.json().catch(() => ({}))
+  if (!r.ok) throw new Error(body.error || `HTTP ${r.status}`)
+  return body
+}
+async function loadTemplates(fresh = false) {
+  try {
+    const d = await api(`/api/templates${fresh ? '?fresh=1' : ''}`)
+    templates.value = d.templates || []
+    fetched.value = d.fetched
+    if (d.account) account.value = d.account
+    apiError.value = ''
+  } catch (e) { apiError.value = `Twilio: ${e.message}` }
+}
+async function loadAssignments() {
+  try { assignments.value = (await api('/api/assignments')).merchants } catch (e) { apiError.value = e.message }
+}
+async function loadMerchants() {
+  try { merchants.value = (await api(`/api/merchants?target=${target.value}`)).merchants } catch (e) { merchants.value = []; apiError.value = `Comercios de ${target.value}: ${e.message}` }
+}
+watch(target, (t) => { localStorage.setItem('wa-templates.target', t); loadMerchants() })
+
+let saveTimer = null
+function save() {
+  clearTimeout(saveTimer)
+  saveTimer = setTimeout(async () => {
+    saving.value = true
+    try { assignments.value = (await api('/api/assignments', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ merchants: assignments.value }) })).merchants; saveError.value = '' }
+    catch (e) { saveError.value = e.message }
+    finally { saving.value = false }
+  }, 400)
+}
+
+// ---- la izquierda ----
+const query = ref('')
+const adding = ref(false)
+const norm = (s) => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+const assignedList = computed(() => assignments.value.filter((a) => !query.value || norm(a.name).includes(norm(query.value)) || String(a.merchantId) === query.value))
+const catalog = computed(() => templates.value.filter((t) => !query.value || norm(t.name).includes(norm(query.value)) || norm(t.body).includes(norm(query.value))))
+const candidates = computed(() => {
+  if (!adding.value || !query.value) return []
+  const taken = new Set(assignments.value.map((a) => a.merchantId))
+  return merchants.value.filter((m) => !taken.has(m.id) && (norm(m.name).includes(norm(query.value)) || String(m.id) === query.value)).slice(0, 30)
+})
+function addMerchant(m) {
+  assignments.value = [...assignments.value, { merchantId: m.id, name: m.name, target: target.value, notes: '', templates: [] }]
+  adding.value = false; query.value = ''
+  save(); go('merchant', m.id)
+}
+
+// ---- el centro ----
+const merchant = computed(() => (picked.value?.kind === 'merchant' ? assignments.value.find((a) => String(a.merchantId) === picked.value.id) : null))
+const template = computed(() => (picked.value?.kind === 'template' ? bySid.value[picked.value.id] : null))
+const toAdd = ref('')
+function addTemplate() {
+  if (!merchant.value || !toAdd.value) return
+  merchant.value.templates.push({ sid: toAdd.value, purpose: '', variables: {} })
+  toAdd.value = ''; save()
+}
+function removeTemplate(i) { merchant.value.templates.splice(i, 1); save() }
+const confirmRemove = ref(false)
+function removeMerchant() {
+  assignments.value = assignments.value.filter((a) => a !== merchant.value)
+  confirmRemove.value = false; save(); location.hash = ''
+}
+const available = computed(() => templates.value.filter((t) => !merchant.value?.templates.some((u) => u.sid === t.sid)))
+const varKeys = (t) => {
+  const keys = new Set(Object.keys(t?.variables || {}))
+  for (const m of (t?.body || '').matchAll(/\{\{(\w+)\}\}/g)) keys.add(m[1])
+  for (const a of t?.actions || []) for (const m of (a.value || '').matchAll(/\{\{(\w+)\}\}/g)) keys.add(m[1])
+  return [...keys].sort((a, b) => Number(a) - Number(b) || a.localeCompare(b))
+}
+// El texto partido en trozos: lo fijo y cada {{n}}, para pintar la variable con lo que va en ella.
+const pieces = (body) => (body || '').split(/(\{\{\w+\}\})/g).filter(Boolean).map((p) => { const m = p.match(/^\{\{(\w+)\}\}$/); return m ? { v: m[1] } : { t: p } })
+// `{{n}}` armado en JS: escrito dentro de una interpolación del template, Vue lo lee como el cierre de la suya.
+const brace = (v) => '{' + '{' + v + '}' + '}'
+const shortDate = (s) => (s ? new Date(s).toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' }) : '—')
+const clock = (s) => (s ? new Date(s).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' }) : '')
+const copied = ref('')
+function copy(text) { navigator.clipboard?.writeText(text); copied.value = text; setTimeout(() => { if (copied.value === text) copied.value = '' }, 1200) }
+
+// ---- la forma ----
+const viewportW = ref(window.innerWidth)
+const sidebarOpen = ref(readSize('wa-templates.sidebar-open', 1) !== 0)
+const sidebarW = ref(readSize('wa-templates.sidebar-w', 300))
+const shown = computed(() => {
+  const [sidebar] = fitRegions(viewportW.value - cssSize('--editor-min', 420), [{ size: sidebarOpen.value ? sidebarW.value : 0, min: cssSize('--sidebar-min', 220) }])
+  return { sidebar }
+})
+const layoutVars = computed(() => ({ '--sidebar-w': `${shown.value.sidebar}px` }))
+const sidebarResize = {
+  label: 'Ancho de la lista', sign: 1, defaultValue: 300,
+  min: () => cssSize('--sidebar-min', 220), max: () => viewportW.value - cssSize('--editor-min', 420),
+  get: () => shown.value.sidebar,
+  set: (v) => { if (!v) sidebarOpen.value = false; else { sidebarOpen.value = true; sidebarW.value = v } },
+  reopen: () => sidebarW.value,
+  commit: (v) => { saveSize('wa-templates.sidebar-open', v ? 1 : 0); if (v) saveSize('wa-templates.sidebar-w', sidebarW.value) },
+}
+const toggleSidebar = () => { sidebarOpen.value = !shown.value.sidebar; saveSize('wa-templates.sidebar-open', sidebarOpen.value ? 1 : 0) }
+const onResize = () => { viewportW.value = window.innerWidth }
+const themeToggle = ref(null)
+let themeBinding = null
+let timer = null
+onMounted(() => {
+  window.addEventListener('resize', onResize)
+  window.addEventListener('hashchange', onHash)
+  if (themeToggle.value) themeBinding = bindThemeToggle(themeToggle.value)
+  loadAssignments(); loadTemplates(); loadMerchants()
+  timer = setInterval(() => { if (!document.hidden) loadTemplates() }, 60000)
+})
+onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize', onResize); window.removeEventListener('hashchange', onHash); themeBinding?.destroy?.() })
+</script>
+
+<template>
+  <div class="workbench" :style="layoutVars">
+    <aside v-show="shown.sidebar" class="sidebar" aria-label="Comercios y catálogo">
+      <div class="rsz rsz-edge-right" v-resize="sidebarResize"></div>
+      <div class="region-head">
+        <span>Templates WA</span>
+        <div class="region-actions">
+          <button type="button" class="region-action" :aria-pressed="adding" title="Agregar un comercio de la base" aria-label="Agregar un comercio" @click="adding = !adding; query = ''"><span class="ui-icon" data-icon="plus" aria-hidden="true"></span></button>
+          <button type="button" class="region-action" title="Volver a leer Twilio" aria-label="Volver a leer Twilio" @click="loadTemplates(true)"><span class="ui-icon" data-icon="refresh" aria-hidden="true"></span></button>
+        </div>
+      </div>
+      <div class="side-search">
+        <input v-model="query" class="input input-sm" :placeholder="adding ? `Buscar un comercio en ${target}…` : 'Filtrar comercios y templates'" />
+        <select v-if="adding" v-model="target" class="input input-sm target" title="De qué base salen los comercios">
+          <option v-for="t in ['local', 'dev', 'qa', 'staging', 'prod']" :key="t" :value="t">{{ t }}</option>
+        </select>
+      </div>
+      <div class="region-body">
+        <template v-if="adding">
+          <div class="region-head group"><span>Agregar desde {{ target }}</span><span class="count">{{ merchants.length }}</span></div>
+          <button v-for="m in candidates" :key="m.id" type="button" class="nav-row" @click="addMerchant(m)">
+            <span class="ui-icon" data-icon="plus" aria-hidden="true"></span><span class="nav-name">{{ m.name }}</span><span class="count">{{ m.id }}</span>
+          </button>
+          <div v-if="!query" class="nav-row muted"><span class="nav-name">Escribí el nombre o el id del comercio</span></div>
+          <div v-else-if="!candidates.length" class="nav-row muted"><span class="nav-name">Ningún comercio sin asignar con «{{ query }}»</span></div>
+        </template>
+        <template v-else>
+          <div class="region-head group"><span>Comercios</span><span class="count">{{ assignments.length }}</span></div>
+          <a v-for="a in assignedList" :key="a.merchantId" class="nav-row" :class="{ on: picked?.kind === 'merchant' && picked.id === String(a.merchantId) }" :href="`#/merchant/${a.merchantId}`">
+            <span class="ui-icon" data-icon="merchant" aria-hidden="true"></span><span class="nav-name">{{ a.name }}</span><span class="count">{{ a.templates.length }}</span>
+          </a>
+          <div v-if="!assignments.length" class="nav-row muted"><span class="nav-name">Ningún comercio todavía: agregá uno con +</span></div>
+          <div class="region-head group"><span>Catálogo de la cuenta</span><span class="count">{{ templates.length }}</span></div>
+          <a v-for="t in catalog" :key="t.sid" class="nav-row" :class="{ on: picked?.kind === 'template' && picked.id === t.sid }" :href="`#/template/${t.sid}`" :title="`${t.name} · ${STATUS[t.status] || t.status}`">
+            <span class="dot" :class="statusClass(t.status)" aria-hidden="true"></span><span class="nav-name mono">{{ t.name }}</span><span class="count">{{ usedBy(t.sid).length || '' }}</span>
+          </a>
+        </template>
+      </div>
+    </aside>
+
+    <main class="editor">
+      <!-- UN COMERCIO -->
+      <template v-if="merchant">
+        <div class="region-head">
+          <span class="ui-icon" data-icon="merchant" aria-hidden="true"></span><strong>{{ merchant.name }}</strong>
+          <span class="count">id {{ merchant.merchantId }} · {{ merchant.target }}</span>
+          <div class="region-actions">
+            <button type="button" class="region-action" title="Sacar el comercio de la lista" aria-label="Sacar el comercio" @click="confirmRemove = true"><span class="ui-icon" data-icon="trash" aria-hidden="true"></span></button>
+          </div>
+        </div>
+        <div class="region-body">
+          <div class="page">
+            <div v-if="confirmRemove" class="confirm">
+              <span>¿Sacar a {{ merchant.name }} de la lista? Se pierde lo anotado de sus {{ merchant.templates.length }} templates (los templates de Twilio no se tocan).</span>
+              <span class="actions"><button type="button" class="btn btn-sm btn-destructive" @click="removeMerchant">Sacar</button><button type="button" class="btn btn-sm btn-outline" @click="confirmRemove = false">Cancelar</button></span>
+            </div>
+            <label class="field-label">Notas</label>
+            <textarea v-model="merchant.notes" class="input notes" rows="2" placeholder="Para qué le escribimos a sus clientes, quién lo pidió, qué falta…" @input="save"></textarea>
+
+            <div class="add-row">
+              <select v-model="toAdd" class="input input-sm">
+                <option value="">Asignarle un template de la cuenta…</option>
+                <option v-for="t in available" :key="t.sid" :value="t.sid">{{ t.name }} · {{ STATUS[t.status] || t.status }}</option>
+              </select>
+              <button type="button" class="btn btn-sm" :disabled="!toAdd" @click="addTemplate">Asignar</button>
+            </div>
+
+            <p v-if="!merchant.templates.length" class="empty">Todavía no tiene templates asignados.</p>
+            <article v-for="(u, i) in merchant.templates" :key="u.sid" class="card">
+              <template v-if="bySid[u.sid]">
+                <header class="card-head">
+                  <a class="tpl-name mono" :href="`#/template/${u.sid}`">{{ bySid[u.sid].name }}</a>
+                  <span class="chip" :class="statusClass(bySid[u.sid].status)">{{ STATUS[bySid[u.sid].status] || bySid[u.sid].status }}</span>
+                  <span class="chip plain">{{ bySid[u.sid].category || 'sin categoría' }}</span>
+                  <span class="chip plain">{{ bySid[u.sid].types.join(' · ') }}</span>
+                  <button type="button" class="region-action push" title="Quitarle este template" aria-label="Quitar template" @click="removeTemplate(i)"><span class="ui-icon" data-icon="close" aria-hidden="true"></span></button>
+                </header>
+                <input v-model="u.purpose" class="input input-sm" placeholder="¿Para qué lo usa este comercio? (p. ej. continuar la solicitud tras validación)" @input="save" />
+                <div class="bubble"><template v-for="(p, k) in pieces(bySid[u.sid].body)" :key="k"><span v-if="p.t">{{ p.t }}</span><mark v-else :title="`Ejemplo en Twilio: ${bySid[u.sid].variables[p.v] || '—'}`">{{ u.variables?.[p.v] || brace(p.v) }}</mark></template></div>
+                <div v-if="bySid[u.sid].actions?.length" class="buttons"><span v-for="a in bySid[u.sid].actions" :key="a.title + a.type" class="wa-button" :title="a.value">{{ a.title || a.type }}</span></div>
+                <table v-if="varKeys(bySid[u.sid]).length" class="vars">
+                  <thead><tr><th>Variable</th><th>Qué va (en este comercio)</th><th>Ejemplo en Twilio</th></tr></thead>
+                  <tbody>
+                    <tr v-for="k in varKeys(bySid[u.sid])" :key="k">
+                      <td class="mono">{{ brace(k) }}</td>
+                      <td><input :value="u.variables?.[k] || ''" class="input input-xs" placeholder="p. ej. nombre del cliente" @input="(e) => { u.variables = { ...(u.variables || {}), [k]: e.target.value }; save() }" /></td>
+                      <td class="example">{{ bySid[u.sid].variables[k] || '—' }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+                <p v-if="bySid[u.sid].rejection" class="warn-line">Meta lo rechazó: {{ bySid[u.sid].rejection }}</p>
+              </template>
+              <template v-else>
+                <header class="card-head"><span class="mono">{{ u.sid }}</span><span class="chip bad">no está en esta cuenta</span>
+                  <button type="button" class="region-action push" aria-label="Quitar template" @click="removeTemplate(i)"><span class="ui-icon" data-icon="close" aria-hidden="true"></span></button></header>
+                <p class="warn-line">Twilio no lo devuelve: o se borró, o vive en otra cuenta (los templates son por cuenta).</p>
+              </template>
+            </article>
+          </div>
+        </div>
+      </template>
+
+      <!-- UN TEMPLATE -->
+      <template v-else-if="template">
+        <div class="region-head">
+          <span class="dot" :class="statusClass(template.status)" aria-hidden="true"></span><strong class="mono">{{ template.name }}</strong>
+          <span class="count">{{ template.language }}</span>
+        </div>
+        <div class="region-body">
+          <div class="page">
+            <dl class="facts">
+              <dt>Estado</dt><dd><span class="chip" :class="statusClass(template.status)">{{ STATUS[template.status] || template.status }}</span></dd>
+              <dt>Categoría</dt><dd>{{ template.category || '—' }}</dd>
+              <dt>Tipo</dt><dd>{{ template.types.join(' · ') }}</dd>
+              <dt>Content SID</dt><dd><button type="button" class="btn-link mono" title="Copiar" @click="copy(template.sid)">{{ template.sid }}</button><span v-if="copied === template.sid" class="count"> copiado</span></dd>
+              <dt>Creado</dt><dd>{{ shortDate(template.created) }} · cambiado {{ shortDate(template.updated) }}</dd>
+              <dt>Lo usan</dt><dd><template v-if="usedBy(template.sid).length"><a v-for="a in usedBy(template.sid)" :key="a.merchantId" class="used" :href="`#/merchant/${a.merchantId}`">{{ a.name }}</a></template><span v-else class="muted">ningún comercio de la lista</span></dd>
+            </dl>
+            <p v-if="template.rejection" class="warn-line">Meta lo rechazó: {{ template.rejection }}</p>
+            <div class="field-label">Cómo se ve, con los ejemplos de Twilio</div>
+            <div class="bubble"><template v-for="(p, k) in pieces(template.body)" :key="k"><span v-if="p.t">{{ p.t }}</span><mark v-else :title="brace(p.v)">{{ template.variables[p.v] || brace(p.v) }}</mark></template></div>
+            <div v-if="template.actions?.length" class="buttons"><span v-for="a in template.actions" :key="a.title + a.type" class="wa-button" :title="a.value">{{ a.title || a.type }}</span></div>
+            <template v-if="template.media?.length"><div class="field-label">Adjunto</div><p class="mono small">{{ template.media.join(' · ') }}</p></template>
+            <template v-if="template.actions?.length"><div class="field-label">Botones</div>
+              <ul class="small"><li v-for="a in template.actions" :key="a.title + a.type"><span class="mono">{{ a.type }}</span> · {{ a.title || '—' }}<span v-if="a.value" class="mono muted"> → {{ a.value }}</span></li></ul></template>
+            <div class="field-label">Texto crudo</div>
+            <pre class="raw">{{ template.body }}</pre>
+          </div>
+        </div>
+      </template>
+
+      <template v-else>
+        <div class="region-head"><span>Templates de WhatsApp por comercio</span></div>
+        <div class="region-body"><div class="page intro">
+          <p>Elegí un comercio para ver qué templates usa, para qué y qué va en cada variable, o un template del catálogo para ver cómo se ve y quién lo usa.</p>
+          <p class="muted">Los templates se leen en vivo de la cuenta de Twilio {{ account ? `(${account.slice(0, 10)}…)` : '' }}. Qué template usa cada comercio lo lleva esta herramienta: en el backend los templates no son por comercio.</p>
+        </div></div>
+      </template>
+    </main>
+
+    <footer class="statusbar">
+      <span v-if="apiError" class="bad-text">{{ apiError }}</span>
+      <span v-else-if="saveError" class="bad-text">No se guardó: {{ saveError }}</span>
+      <span v-else>Twilio al {{ clock(fetched) }} · {{ templates.length }} templates · {{ assignments.length }} comercios{{ saving ? ' · guardando…' : '' }}</span>
+      <div class="layout-controls" role="group" aria-label="Tema y regiones visibles">
+        <button ref="themeToggle" type="button" class="region-action theme-toggle"><span class="ui-icon" aria-hidden="true"></span></button>
+        <button type="button" class="region-action" :aria-pressed="!!shown.sidebar" title="Mostrar u ocultar la lista" aria-label="Mostrar u ocultar la lista" @click="toggleSidebar"><span class="ui-icon" data-icon="sidebar" aria-hidden="true"></span></button>
+      </div>
+    </footer>
+  </div>
+</template>

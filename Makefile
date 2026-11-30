@@ -151,6 +151,10 @@ minutes: ## @dia abre Minutes (:5248 · API :5249): grabar una reunión sin toma
 pdf-studio: ## @dia abre PDF Mapper Studio (:5260 · servidor :5261): armar la plantilla PDF y el mapper de un documento de firma desde la referencia de la entidad (PDF o Word), revisarlo página por página y guardarlo en el pdf-mapper-service del ambiente. Por consola, Claude lo maneja a la vista con bin/studio
 	@cd pdf-studio && npm run dev
 
+.PHONY: wa-templates
+wa-templates: ## @dia abre Templates WA (:5264 · API :5265): los templates de WhatsApp de la cuenta de Twilio, en vivo, ordenados por comercio: qué template usa cada uno, para qué y qué va en cada variable, cómo se ve y en qué quedó la aprobación de Meta. La relación comercio → template la lleva la herramienta (wa-templates/assignments.json): el backend no la guarda. Sólo lee de Twilio y de la base
+	@cd wa-templates && npm run dev
+
 .PHONY: captura-panel
 captura-panel: ## @dia deja Captura como un PANEL flotante y movible (siempre encima, recuerda dónde lo dejaste): 📷 abre el selector de `make captura` y al terminar el panel vuelve · Abc la ORTOGRAFÍA de `make captura SPELL=1` (seleccionás un texto y «Corregir») · 📁 abre captura/shots/ · ✕ lo cierra. Se queda corriendo aunque cierres la terminal; un `make captura` suelto no lo cierra. [OUT=<carpeta>] [NO_CLIP=1] [NO_SOUND=1] [DEBUG=1 tres fotos de la pantalla con el panel]
 	@captura/build.sh

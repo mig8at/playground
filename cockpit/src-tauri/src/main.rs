@@ -195,6 +195,14 @@ const APPS: &[AppDef] = &[
         ready: &["localhost:5260", "127.0.0.1:5261"],
         start: Start::Make("pdf-studio"),
     },
+    AppDef {
+        // Templates WA (wa-templates/): los templates de WhatsApp de Twilio ordenados por comercio. Prototipo.
+        id: "wa-templates",
+        name: "Templates WA",
+        url: "http://localhost:5264/",
+        ready: &["localhost:5264", "127.0.0.1:5265"],
+        start: Start::Make("wa-templates"),
+    },
 ];
 
 fn answers(hostport: &str) -> bool {
