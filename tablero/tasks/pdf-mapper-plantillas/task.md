@@ -23,8 +23,8 @@ ramas: pdf-mapper-editor:pdf-v2, pdf-mapper-service:convert-docx
   o decidir un contenedor aparte (Gotenberg). Termina cuando `/api/convert` responde 200 en develop; hoy sólo en local
   (sin LibreOffice responde 503).
 - [ ] Una raya de firma dibujada (no con `____`) no se reconoce como zona de firma: el pagaré de ejemplo la tiene.
-- [ ] Validar la v2 con el equipo desde la rama `pdf-v2` (publicada en GitHub, sin PR). Termina cuando se decide si
-  pasa a `main`; el PR se arma recién entonces, con `artifacts/pr-pdf-v2.md`. Depende de: Miguel — cuándo abrir el PR.
+- [x] Validar la v2 con el equipo desde la rama `pdf-v2`. No pasa a `main`: el equipo prefiere la versión de antes, y
+  el estudio quedó como herramienta de Miguel en Cockpit (`pdf-studio/`, 2026-11-30).
 - [ ] Conectar la caja de cada página con Claude (pedidos acotados a esa página), con las herramientas de la skill
   (`layout.py`, `grid.py`) para que ubique sin adivinar.
 - [ ] Un marcador que en la referencia se sale de su recuadro (`[AnioNacimiento]` en el formulario de ejemplo) deja un
@@ -46,9 +46,10 @@ estaban los marcadores. El servicio no distingue un PDF hecho por nosotros de un
 
 ## Dónde vive
 
-**En el PDF Mapper Studio** (`pdf-mapper-editor`), no en el backoffice (decisión de Miguel, 2026-11-24). La tarea
-`pdf-mapper` (#105, CORE-818) sigue su camino aparte. Esta versión es la **v2** y vive en la rama `pdf-v2`, publicada
-sin PR: el PR a `main` se decide después de validarla con el equipo.
+**En Cockpit, como `pdf-studio/` de my-tools** (2026-11-30): la interfaz en :5260 y su servidor de Rust en :5261
+(`make pdf-studio`; Claude lo maneja con `bin/studio`). Antes fue la v2 de `pdf-mapper-editor` (rama `pdf-v2`, sin PR):
+el equipo prefirió la versión de `main` y la v2 quedó como herramienta de Miguel. La tarea `pdf-mapper` (#105,
+CORE-818) sigue su camino aparte.
 
 ## Hecho
 
