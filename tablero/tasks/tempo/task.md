@@ -21,23 +21,14 @@ jira_title: ""
       Hecho el 2026-11-28: la «Parrilla» del sidebar derecho, con zapping; probado en Chromium.
 - [ ] Ver la rotación de canales un rato en Cockpit con datos reales y ajustar los tiempos (10 s quieto, 25 s mínimo)
       si cansa o si cambia de más. Termina con Miguel conforme.
-- [ ] Llevar el servidor de la pared (Tempo y el que dibuja) al playground compartido, como `tools/<nombre>` con un solo
-      contenedor de una réplica (la memoria vive en el proceso) y la llave de Redash de sólo lectura en `prod/<nombre>`,
-      como credibot. La Pi lee los cuadros por HTTPS (`/frames`, que ya existe) con un token de servicio
-      (`task token-servicio`, que vence a los 90 días), y `wall-pi` pasa de TCP a HTTPS. Es la recomendación del
-      2026-11-30 (ver «Cómo se ataca»). Termina cuando la Pi de la oficina pinte la TV desde el playground con la Mac
-      apagada. Depende de: Dani — si el balanceador del playground se alcanza sin VPN desde la red de la oficina (el
-      repo se contradice) y si la TV entra como herramienta del playground (tarea #142).
-- [x] ~~Armar el kit de instalación de la Pi en `tempo/pi/`~~. Hecho el 2026-11-30: `install.sh`, el servicio
-      `tempo-wall` y `/etc/tempo-wall.conf`, probados en el contenedor ARM. Falta verlo arrancar al prender, en la Pi.
-- [x] ~~Poner una clave entre la pared servida y la Pi~~. Hecho el 2026-11-30: sin la clave, 0 cuadros
-      (`make tempo-wall-token`). Va en claro: es una llave de paso, no cifrado.
-- [x] ~~Generar la clave en la máquina que dibuje y reiniciar Tempo para que la pared servida la tome~~. Hecho el
-      2026-11-30 en la Mac de Miguel: la pared sirve «con clave»; con ella 19,9 cuadros/s, sin ella 0, y la pestaña
-      Raspberry sigue. Si el que dibuja pasa a otra máquina, se copia `tempo/.data/wall-token` o se arma otra.
-- [x] ~~Probar la cadena entera con la Raspberry Pi Zero W~~. Hecho el 2026-11-30: la Zero (`creditop-tempo`, 192.168.20.102,
-      Raspbian 13 de 32 bits) compiló `wall-pi` en 14 min y recibe la TV de la Mac a 20 cuadros/s, 3,6 ms por cuadro, ~8 %
-      de CPU, 0 descartados; el espejo la muestra en el navegador. Sin paneles.
+- [ ] Publicar el servidor de la pared en el playground compartido. **Hecho el 2026-11-30 en local**: la herramienta
+      `tools/tempo` (rama `feat/tempo`, worktree `~/Desktop/CREDITOP/github/playground-tempo`, commit 3d789c7, sin push
+      ni PR) pasa `task check` y `task conforme`, y corrida en la Mac contra Redash dio las mismas cifras que este Tempo.
+      Falta: el PR (cuando Miguel lo pida), lo de AWS (INFRA.md, «Para publicar `tempo`») y el token de servicio de la
+      Pi. Termina cuando la Pi de la oficina pinte la TV desde el playground con la Mac apagada.
+      Depende de: Dani — quitar la VPN del playground (dejar sólo Google; lo está validando) y crear lo de AWS.
+- [ ] Que `wall-pi` lea `/frames` por HTTPS con el token de servicio (hoy habla TCP con la Mac). Termina cuando la Zero
+      reciba la TV desde la herramienta del playground corrida en local.
 - [ ] Apagar el ahorro de energía del WiFi de la Zero e instalar el servicio (`sudo ./install.sh … --no-panels`): las dos
       cosas piden root y `sudo` le pide contraseña al usuario `tempo`. Termina cuando la Zero arranque sola con el espejo
       después de reiniciarla. Depende de: Miguel o Dani — correr esos `sudo` (o darle a `tempo` sudo sin contraseña).
