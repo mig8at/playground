@@ -20,6 +20,13 @@ tarea de onboarding que pide crear templates.
   catálogo. Un comercio va al grupo que se le elige (`account` en `assignments.json`) o, si no, al de su primer
   template. Un template sólo se puede mandar desde la cuenta donde vive: asignarle a un comercio uno de otro grupo lo
   marca. El nombre del grupo sale de Twilio o de `TWILIO_<NOMBRE>_LABEL`.
+- **Dentro de cada grupo, los templates van en árbol por el prefijo del nombre**, como un explorador de claves de Redis:
+  Twilio no tiene carpetas ni etiquetas (un template trae `friendly_name`, `language`, `variables`, `types` y la
+  aprobación, nada más), así que el único lugar para ordenar es el nombre. Un prefijo que comparten dos o más es una
+  carpeta; uno solo queda como hoja; hasta 3 niveles. La convención para los nuevos, por posiciones fijas (el `_` ya
+  aparece dentro de las palabras): `{grupo}_{área}_{mensaje…}_{país}_v{n}` — p. ej. `alianza_auth_otp_co_v1`. La
+  versión, porque un template ya mandado a Meta no se puede volver a mandar. Este nombre es el de Twilio, NO el que pide
+  el backend (ése lo traduce la tabla del messaging-service, abajo).
 - **Una cuenta sin credencial entra como FOTO** (`wa-templates/.data/snapshots/<nombre>.json`, fuera de git: son textos
   internos). La consola de Twilio lee todas las cuentas del usuario con su sesión; su endpoint
   `https://www.twilio.com/console/channels/api/v2/content/approvals?PageSize=200` devuelve el mismo JSON que

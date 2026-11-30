@@ -95,6 +95,53 @@ function toggleGroup(name) {
   closed.value = next
   try { localStorage.setItem('wa-templates.closed', JSON.stringify([...next])) } catch {}
 }
+// ---- el árbol por prefijo: dentro de cada grupo, los templates por los segmentos de su nombre ----
+// Twilio no tiene carpetas ni etiquetas: el único lugar para ordenar es el nombre, por posiciones fijas
+// ({grupo}_{área}_{mensaje…}_{país}_v{n}, wa-templates/CLAUDE.md). Como en un explorador de claves de Redis, un
+// prefijo que comparten dos o más templates es una carpeta; uno solo queda como hoja. Hasta MAX_DEPTH niveles.
+const MAX_DEPTH = 3
+function buildTree(list, depth = 0, prefix = '') {
+  const buckets = new Map()
+  for (const t of list) {
+    const segs = t.name.split('_')
+    const key = depth < segs.length - 1 ? segs[depth] : null // el último segmento nunca es carpeta
+    const k = key ?? '\u0000' + t.sid
+    if (!buckets.has(k)) buckets.set(k, { key, items: [] })
+    buckets.get(k).items.push(t)
+  }
+  const out = []
+  for (const { key, items } of buckets.values()) {
+    if (key === null || items.length === 1 || depth >= MAX_DEPTH) {
+      for (const t of items) out.push({ leaf: t, label: t.name.split('_').slice(depth).join('_') })
+    } else {
+      const path = prefix + key + '_'
+      out.push({ path, label: key, count: items.length, children: buildTree(items, depth + 1, path) })
+    }
+  }
+  // carpetas primero, cada parte por nombre
+  return out.sort((a, b) => (!!b.children - !!a.children) || a.label.localeCompare(b.label))
+}
+const openNodes = ref(new Set(JSON.parse(localStorage.getItem('wa-templates.open-nodes') || '[]')))
+const nodeOpen = (g, path) => !!query.value || openNodes.value.has(g + ':' + path)
+function toggleNode(g, path) {
+  const k = g + ':' + path, next = new Set(openNodes.value)
+  next.has(k) ? next.delete(k) : next.add(k)
+  openNodes.value = next
+  try { localStorage.setItem('wa-templates.open-nodes', JSON.stringify([...next])) } catch {}
+}
+// Las filas visibles del árbol de un grupo, aplanadas con su profundidad (más simple que un componente recursivo).
+function treeRows(g) {
+  const rows = []
+  const walk = (nodes, depth) => {
+    for (const n of nodes) {
+      rows.push({ ...n, depth })
+      if (n.children && nodeOpen(g.name, n.path)) walk(n.children, depth + 1)
+    }
+  }
+  walk(buildTree(g.templates), 0)
+  return rows
+}
+
 const addTo = ref(localStorage.getItem('wa-templates.add-to') || 'support')
 watch(addTo, (g) => { try { localStorage.setItem('wa-templates.add-to', g) } catch {} })
 function startAdding(group) { if (group !== undefined) addTo.value = group; adding.value = true; query.value = '' }
@@ -230,9 +277,14 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
               <div v-if="!g.merchants.length" class="nav-row muted"><span class="nav-name">{{ query ? 'Ninguno coincide' : 'Ninguno todavía' }}</span></div>
               <template v-if="g.name">
                 <div v-if="!g.error" class="sub-head">Templates</div>
-                <a v-for="t in g.templates" :key="t.sid" class="nav-row" :class="{ on: picked?.kind === 'template' && picked.id === t.sid }" :href="`#/template/${t.sid}`" :title="`${t.name} · ${STATUS[t.status] || t.status}`">
-                  <span class="dot" :class="statusClass(t.status)" aria-hidden="true"></span><span class="nav-name mono">{{ t.name }}</span><span class="count">{{ usedBy(t.sid).length || '' }}</span>
-                </a>
+                <template v-for="r in treeRows(g)" :key="r.path || r.leaf.sid">
+                  <button v-if="r.children" type="button" class="nav-row tree-node" :style="{ '--depth': r.depth }" :aria-expanded="nodeOpen(g.name, r.path)" :title="`${r.path}… · ${r.count} templates`" @click="toggleNode(g.name, r.path)">
+                    <span class="ui-icon chev" :class="{ open: nodeOpen(g.name, r.path) }" data-icon="chevron" aria-hidden="true"></span><span class="nav-name mono">{{ r.label }}</span><span class="count">{{ r.count }}</span>
+                  </button>
+                  <a v-else class="nav-row tree-leaf" :style="{ '--depth': r.depth }" :class="{ on: picked?.kind === 'template' && picked.id === r.leaf.sid }" :href="`#/template/${r.leaf.sid}`" :title="`${r.leaf.name} · ${STATUS[r.leaf.status] || r.leaf.status}`">
+                    <span class="dot" :class="statusClass(r.leaf.status)" aria-hidden="true"></span><span class="nav-name mono">{{ r.label }}</span><span class="count">{{ usedBy(r.leaf.sid).length || '' }}</span>
+                  </a>
+                </template>
                 <div v-if="!g.error && !g.templates.length" class="nav-row muted"><span class="nav-name">{{ query ? 'Ninguno coincide' : 'La cuenta no tiene templates todavía' }}</span></div>
               </template>
             </div>
