@@ -45,6 +45,8 @@ type Config struct {
 type Named struct {
 	AccountSID, AuthToken string
 	APIKey, APISecret     string
+	// Label es el nombre para mostrarla (TWILIO_<NOMBRE>_LABEL): una llave restringida puede no leer el de Twilio.
+	Label string
 }
 
 // DefaultAccount es el nombre de la cuenta de `TWILIO_SID`: la subcuenta «Support».
@@ -75,7 +77,7 @@ func LoadConfig() (Config, error) {
 		}
 		p := "TWILIO_" + strings.ToUpper(n) + "_"
 		c.Named[n] = Named{AccountSID: v.Get(p + "SID"), AuthToken: v.Get(p + "TOKEN"),
-			APIKey: v.Get(p + "API_KEY"), APISecret: v.Get(p + "API_SECRET")}
+			APIKey: v.Get(p + "API_KEY"), APISecret: v.Get(p + "API_SECRET"), Label: v.Get(p + "LABEL")}
 	}
 	return c, nil
 }

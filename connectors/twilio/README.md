@@ -44,9 +44,13 @@ Alianza**, Línea internacional y Support. Las credenciales de arriba sólo alca
 lo mejor: se revoca sin tocar el token):
 
     TWILIO_ACCOUNTS=alianza
-    TWILIO_ALIANZA_SID=ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+    TWILIO_ALIANZA_SID=ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx   # el AC… de la cuenta, NO el SK… de la llave
+    TWILIO_ALIANZA_LABEL=Grupo Alianza (onvacation)          # opcional: el nombre para mostrarla
     TWILIO_ALIANZA_API_KEY=SK…        # o TWILIO_ALIANZA_TOKEN=<su Auth Token>
     TWILIO_ALIANZA_API_SECRET=…
+
+⚠ Una API Key **Restricted** recién creada no tiene NINGÚN permiso: autentica y Twilio contesta `401 actor doesn't have any
+assertions`. Hay que marcarle al menos Messaging → content templates (Read y List) y guardar, o crearla **Standard**.
 
 `bin/pg twilio accounts` dice cuáles autentican; los comandos de §7 toman `--account alianza`; la app Templates WA
 (`wa-templates/`) las lee todas.

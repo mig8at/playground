@@ -74,6 +74,8 @@ type Merchant struct {
 type Assignment struct {
 	MerchantID int64  `json:"merchantId"`
 	Name       string `json:"name"`
+	// Account es el grupo del comercio: la cuenta de Twilio desde la que se le escribe a sus clientes (alianza…).
+	Account string `json:"account,omitempty"`
 	Target     string `json:"target"`
 	Notes      string `json:"notes,omitempty"`
 	Templates  []Use  `json:"templates"`
@@ -94,6 +96,7 @@ type cached[T any] struct {
 // AccountState es una cuenta de Twilio configurada y cómo le fue a la última lectura.
 type AccountState struct {
 	Name      string `json:"name"`
+	Label     string `json:"label,omitempty"` // el nombre de la cuenta en Twilio («Grupo Alianza»), si la credencial lo lee
 	SID       string `json:"sid"`
 	Templates int    `json:"templates"`
 	Error     string `json:"error,omitempty"`
@@ -210,7 +213,12 @@ func fetchAll(ctx context.Context) (templateRead, error) {
 				sid = cfg.Named[name].AccountSID // sin credencial, el SID igual se muestra
 			}
 			states[i].SID = sid
+			states[i].Label = cfg.Named[name].Label
 			if err == nil {
+				// el nombre visible es un extra: una llave restringida puede leer templates y no la cuenta
+				if accts, aerr := cl.Accounts(ctx); aerr == nil && len(accts) > 0 && states[i].Label == "" {
+					states[i].Label = accts[0].FriendlyName
+				}
 				lists[i], err = fetchTemplates(ctx, cl, name)
 			}
 			if err != nil {

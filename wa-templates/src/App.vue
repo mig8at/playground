@@ -1,6 +1,6 @@
 <script setup>
-/* Templates WA: los templates de WhatsApp de Twilio ordenados por comercio. A la izquierda, los comercios que tienen
- * templates asignados y el catálogo de la cuenta; al centro, lo elegido. Qué template usa cada comercio lo lleva esta
+/* Templates WA: los templates de WhatsApp de Twilio ordenados por comercio. A la izquierda, los GRUPOS: cada uno es una
+ * cuenta de Twilio (Support, Grupo Alianza…) con sus comercios y su catálogo de templates; al centro, lo elegido. Qué template usa cada comercio lo lleva esta
  * herramienta (el backend no lo guarda: el messaging-service los busca por nombre + país), en assignments.json. */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { vResize, readSize, saveSize, fitRegions, cssSize, bindThemeToggle } from './workbench.js'
@@ -75,8 +75,32 @@ const candidates = computed(() => {
   const taken = new Set(assignments.value.map((a) => a.merchantId))
   return merchants.value.filter((m) => !taken.has(m.id) && (norm(m.name).includes(norm(query.value)) || String(m.id) === query.value)).slice(0, 30)
 })
+// ---- los grupos: una cuenta de Twilio, con sus comercios y sus templates ----
+const groupLabel = (name) => { const a = accounts.value.find((x) => x.name === name); return a?.label || (name ? name[0].toUpperCase() + name.slice(1) : 'Sin grupo') }
+// El grupo de un comercio: el que se le eligió; si no, la cuenta de su primer template; si no, ninguno.
+const groupOf = (m) => m.account || bySid.value[m.templates[0]?.sid]?.account || ''
+const groups = computed(() => {
+  const list = accounts.value.map((a) => ({ ...a, label: groupLabel(a.name),
+    merchants: assignedList.value.filter((m) => groupOf(m) === a.name),
+    templates: catalog.value.filter((t) => t.account === a.name) }))
+  const loose = assignedList.value.filter((m) => !accounts.value.some((a) => a.name === groupOf(m)))
+  if (loose.length) list.push({ name: '', label: 'Sin grupo', merchants: loose, templates: [] })
+  return list
+})
+const closed = ref(new Set(JSON.parse(localStorage.getItem('wa-templates.closed') || '[]')))
+const isOpen = (name) => !!query.value || !closed.value.has(name)
+function toggleGroup(name) {
+  const next = new Set(closed.value)
+  next.has(name) ? next.delete(name) : next.add(name)
+  closed.value = next
+  try { localStorage.setItem('wa-templates.closed', JSON.stringify([...next])) } catch {}
+}
+const addTo = ref(localStorage.getItem('wa-templates.add-to') || 'support')
+watch(addTo, (g) => { try { localStorage.setItem('wa-templates.add-to', g) } catch {} })
+function startAdding(group) { if (group !== undefined) addTo.value = group; adding.value = true; query.value = '' }
+
 function addMerchant(m) {
-  assignments.value = [...assignments.value, { merchantId: m.id, name: m.name, target: target.value, notes: '', templates: [] }]
+  assignments.value = [...assignments.value, { merchantId: m.id, name: m.name, account: addTo.value, target: target.value, notes: '', templates: [] }]
   adding.value = false; query.value = ''
   save(); go('merchant', m.id)
 }
@@ -96,7 +120,14 @@ function removeMerchant() {
   assignments.value = assignments.value.filter((a) => a !== merchant.value)
   confirmRemove.value = false; save(); location.hash = ''
 }
-const available = computed(() => templates.value.filter((t) => !merchant.value?.templates.some((u) => u.sid === t.sid)))
+// Lo que se le puede asignar, por grupo: primero el del comercio (de esa cuenta salen sus mensajes).
+const available = computed(() => {
+  const free = templates.value.filter((t) => !merchant.value?.templates.some((u) => u.sid === t.sid))
+  const own = merchant.value ? groupOf(merchant.value) : ''
+  return accounts.value.map((a) => ({ name: a.name, label: groupLabel(a.name) + (a.name === own ? ' · su grupo' : ''), templates: free.filter((t) => t.account === a.name) }))
+    .filter((g) => g.templates.length).sort((x, y) => (y.name === own) - (x.name === own))
+})
+function setGroup(e) { merchant.value.account = e.target.value; save() }
 const varKeys = (t) => {
   const keys = new Set(Object.keys(t?.variables || {}))
   for (const m of (t?.body || '').matchAll(/\{\{(\w+)\}\}/g)) keys.add(m[1])
@@ -151,7 +182,7 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
       <div class="region-head">
         <span>Templates WA</span>
         <div class="region-actions">
-          <button type="button" class="region-action" :aria-pressed="adding" title="Agregar un comercio de la base" aria-label="Agregar un comercio" @click="adding = !adding; query = ''"><span class="ui-icon" data-icon="plus" aria-hidden="true"></span></button>
+          <button type="button" class="region-action" :aria-pressed="adding" title="Agregar un comercio de la base" aria-label="Agregar un comercio" @click="adding ? (adding = false, query = '') : startAdding()"><span class="ui-icon" data-icon="plus" aria-hidden="true"></span></button>
           <button type="button" class="region-action" title="Volver a leer Twilio" aria-label="Volver a leer Twilio" @click="loadTemplates(true)"><span class="ui-icon" data-icon="refresh" aria-hidden="true"></span></button>
         </div>
       </div>
@@ -163,7 +194,13 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
       </div>
       <div class="region-body">
         <template v-if="adding">
-          <div class="region-head group"><span>Agregar desde {{ target }}</span><span class="count">{{ merchants.length }}</span></div>
+          <div class="add-to">
+            <span>Al grupo</span>
+            <select v-model="addTo" class="input input-xs">
+              <option v-for="a in accounts" :key="a.name" :value="a.name">{{ groupLabel(a.name) }}</option>
+            </select>
+          </div>
+          <div class="region-head group"><span>Comercios de {{ target }}</span><span class="count">{{ merchants.length }}</span></div>
           <button v-for="m in candidates" :key="m.id" type="button" class="nav-row" @click="addMerchant(m)">
             <span class="ui-icon" data-icon="plus" aria-hidden="true"></span><span class="nav-name">{{ m.name }}</span><span class="count">{{ m.id }}</span>
           </button>
@@ -171,19 +208,34 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
           <div v-else-if="!candidates.length" class="nav-row muted"><span class="nav-name">Ningún comercio sin asignar con «{{ query }}»</span></div>
         </template>
         <template v-else>
-          <div class="region-head group"><span>Comercios</span><span class="count">{{ assignments.length }}</span></div>
-          <a v-for="a in assignedList" :key="a.merchantId" class="nav-row" :class="{ on: picked?.kind === 'merchant' && picked.id === String(a.merchantId) }" :href="`#/merchant/${a.merchantId}`">
-            <span class="ui-icon" data-icon="merchant" aria-hidden="true"></span><span class="nav-name">{{ a.name }}</span><span class="count">{{ a.templates.length }}</span>
-          </a>
-          <div v-if="!assignments.length" class="nav-row muted"><span class="nav-name">Ningún comercio todavía: agregá uno con +</span></div>
-          <template v-for="acc in accounts" :key="acc.name">
-          <div class="region-head group"><span>Catálogo · {{ acc.name }}</span><span class="count" :title="acc.sid">{{ acc.error ? '!' : acc.templates }}</span></div>
-          <div v-if="acc.error" class="nav-row muted bad-text" :title="acc.error"><span class="nav-name">No se pudo leer: {{ acc.error }}</span></div>
-          <div v-else-if="!acc.templates" class="nav-row muted"><span class="nav-name">La cuenta no tiene templates todavía</span></div>
-          <a v-for="t in catalog.filter((x) => x.account === acc.name)" :key="t.sid" class="nav-row" :class="{ on: picked?.kind === 'template' && picked.id === t.sid }" :href="`#/template/${t.sid}`" :title="`${t.name} · ${STATUS[t.status] || t.status}`">
-            <span class="dot" :class="statusClass(t.status)" aria-hidden="true"></span><span class="nav-name mono">{{ t.name }}</span><span class="count">{{ usedBy(t.sid).length || '' }}</span>
-          </a>
-          </template>
+          <section v-for="g in groups" :key="g.name" class="group-block" :class="{ open: isOpen(g.name), broken: g.error }">
+            <div class="group-head">
+              <button type="button" class="group-tog" :aria-expanded="isOpen(g.name)" :title="g.sid || ''" @click="toggleGroup(g.name)">
+                <span class="ui-icon chev" data-icon="chevron" aria-hidden="true"></span>
+                <span class="group-name">{{ g.label }}</span>
+              </button>
+              <span class="group-counts" :title="`${g.merchants.length} comercios · ${g.error ? 'sin leer' : g.templates.length + ' templates'}`">
+                <span class="ui-icon" data-icon="merchant" aria-hidden="true"></span>{{ g.merchants.length }}
+                <span class="ui-icon" data-icon="text" aria-hidden="true"></span>{{ g.error ? '!' : g.templates.length }}
+              </span>
+              <button v-if="g.name" type="button" class="region-action" :title="`Agregar un comercio a ${g.label}`" :aria-label="`Agregar un comercio a ${g.label}`" @click="startAdding(g.name)"><span class="ui-icon" data-icon="plus" aria-hidden="true"></span></button>
+            </div>
+            <div v-if="isOpen(g.name)" class="group-body">
+              <div v-if="g.error" class="group-error" :title="g.error">No se pudo leer la cuenta: {{ g.error }}</div>
+              <div class="sub-head">Comercios</div>
+              <a v-for="a in g.merchants" :key="a.merchantId" class="nav-row" :class="{ on: picked?.kind === 'merchant' && picked.id === String(a.merchantId) }" :href="`#/merchant/${a.merchantId}`">
+                <span class="ui-icon" data-icon="merchant" aria-hidden="true"></span><span class="nav-name">{{ a.name }}</span><span class="count">{{ a.templates.length }}</span>
+              </a>
+              <div v-if="!g.merchants.length" class="nav-row muted"><span class="nav-name">{{ query ? 'Ninguno coincide' : 'Ninguno todavía' }}</span></div>
+              <template v-if="g.name">
+                <div v-if="!g.error" class="sub-head">Templates</div>
+                <a v-for="t in g.templates" :key="t.sid" class="nav-row" :class="{ on: picked?.kind === 'template' && picked.id === t.sid }" :href="`#/template/${t.sid}`" :title="`${t.name} · ${STATUS[t.status] || t.status}`">
+                  <span class="dot" :class="statusClass(t.status)" aria-hidden="true"></span><span class="nav-name mono">{{ t.name }}</span><span class="count">{{ usedBy(t.sid).length || '' }}</span>
+                </a>
+                <div v-if="!g.error && !g.templates.length" class="nav-row muted"><span class="nav-name">{{ query ? 'Ninguno coincide' : 'La cuenta no tiene templates todavía' }}</span></div>
+              </template>
+            </div>
+          </section>
         </template>
       </div>
     </aside>
@@ -194,6 +246,10 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
         <div class="region-head">
           <span class="ui-icon" data-icon="merchant" aria-hidden="true"></span><strong>{{ merchant.name }}</strong>
           <span class="count">id {{ merchant.merchantId }} · {{ merchant.target }}</span>
+          <select class="input input-xs group-select" :value="groupOf(merchant)" title="El grupo: la cuenta de Twilio desde la que se le escribe a sus clientes" @change="setGroup">
+            <option value="" disabled>Sin grupo</option>
+            <option v-for="a in accounts" :key="a.name" :value="a.name">{{ groupLabel(a.name) }}</option>
+          </select>
           <div class="region-actions">
             <button type="button" class="region-action" title="Sacar el comercio de la lista" aria-label="Sacar el comercio" @click="confirmRemove = true"><span class="ui-icon" data-icon="trash" aria-hidden="true"></span></button>
           </div>
@@ -210,7 +266,9 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
             <div class="add-row">
               <select v-model="toAdd" class="input input-sm">
                 <option value="">Asignarle un template de la cuenta…</option>
-                <option v-for="t in available" :key="t.sid" :value="t.sid">{{ t.name }} · {{ STATUS[t.status] || t.status }}</option>
+                <optgroup v-for="g in available" :key="g.name" :label="g.label">
+                  <option v-for="t in g.templates" :key="t.sid" :value="t.sid">{{ t.name }} · {{ STATUS[t.status] || t.status }}</option>
+                </optgroup>
               </select>
               <button type="button" class="btn btn-sm" :disabled="!toAdd" @click="addTemplate">Asignar</button>
             </div>
@@ -221,7 +279,7 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
                 <header class="card-head">
                   <a class="tpl-name mono" :href="`#/template/${u.sid}`">{{ bySid[u.sid].name }}</a>
                   <span class="chip" :class="statusClass(bySid[u.sid].status)">{{ STATUS[bySid[u.sid].status] || bySid[u.sid].status }}</span>
-                  <span class="chip plain" title="La cuenta de Twilio donde vive">{{ bySid[u.sid].account }}</span>
+                  <span class="chip plain" :class="{ warn: bySid[u.sid].account !== groupOf(merchant) }" :title="bySid[u.sid].account !== groupOf(merchant) ? 'Vive en otro grupo: el comercio no lo puede mandar desde su cuenta' : 'El grupo (la cuenta de Twilio) donde vive'">{{ groupLabel(bySid[u.sid].account) }}</span>
                   <span class="chip plain">{{ bySid[u.sid].category || 'sin categoría' }}</span>
                   <span class="chip plain">{{ bySid[u.sid].types.join(' · ') }}</span>
                   <button type="button" class="region-action push" title="Quitarle este template" aria-label="Quitar template" @click="removeTemplate(i)"><span class="ui-icon" data-icon="close" aria-hidden="true"></span></button>
@@ -260,7 +318,7 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
         <div class="region-body">
           <div class="page">
             <dl class="facts">
-              <dt>Cuenta</dt><dd>{{ template.account }} <span class="muted mono">{{ accounts.find((a) => a.name === template.account)?.sid }}</span></dd>
+              <dt>Grupo</dt><dd>{{ groupLabel(template.account) }} <span class="muted mono">{{ accounts.find((a) => a.name === template.account)?.sid }}</span></dd>
               <dt>Estado</dt><dd><span class="chip" :class="statusClass(template.status)">{{ STATUS[template.status] || template.status }}</span></dd>
               <dt>Categoría</dt><dd>{{ template.category || '—' }}</dd>
               <dt>Tipo</dt><dd>{{ template.types.join(' · ') }}</dd>
@@ -285,7 +343,7 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
         <div class="region-head"><span>Templates de WhatsApp por comercio</span></div>
         <div class="region-body"><div class="page intro">
           <p>Elegí un comercio para ver qué templates usa, para qué y qué va en cada variable, o un template del catálogo para ver cómo se ve y quién lo usa.</p>
-          <p class="muted">Los templates se leen en vivo de las cuentas de Twilio configuradas ({{ accounts.map((a) => a.name).join(', ') || '—' }}): son por cuenta, y cada uno dice la suya. Qué template usa cada comercio lo lleva esta herramienta: en el backend los templates no son por comercio.</p>
+          <p class="muted">Cada grupo es una cuenta de Twilio ({{ accounts.map((a) => groupLabel(a.name)).join(', ') || '—' }}), con sus comercios y sus templates, leídos en vivo: un template sólo se puede mandar desde la cuenta donde vive. Qué template usa cada comercio lo lleva esta herramienta: en el backend los templates no son por comercio.</p>
         </div></div>
       </template>
     </main>
