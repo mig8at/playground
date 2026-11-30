@@ -27,8 +27,9 @@ jira_title: ""
       `tempo-wall` y `/etc/tempo-wall.conf`, probados en el contenedor ARM. Falta verlo arrancar al prender, en la Pi.
 - [x] ~~Poner una clave entre la pared servida y la Pi~~. Hecho el 2026-11-30: sin la clave, 0 cuadros
       (`make tempo-wall-token`). Va en claro: es una llave de paso, no cifrado.
-- [ ] Generar la clave en la máquina que dibuje (`make tempo-wall-token`) y reiniciar Tempo para que la pared servida
-      la tome. Termina cuando `make tempo-pi OUT=none` recibe con la clave.
+- [x] ~~Generar la clave en la máquina que dibuje y reiniciar Tempo para que la pared servida la tome~~. Hecho el
+      2026-11-30 en la Mac de Miguel: la pared sirve «con clave»; con ella 19,9 cuadros/s, sin ella 0, y la pestaña
+      Raspberry sigue. Si el que dibuja pasa a otra máquina, se copia `tempo/.data/wall-token` o se arma otra.
 - [ ] Decidir dónde vive el que dibuja (un mini PC en la oficina, la nube o la misma Pi): hoy es la Mac de Miguel y,
       si se duerme, la pared se queda quieta. Depende de: Miguel — dónde.
 - [ ] Colgar los paneles y ajustar `wall-pi` mirándolos (`--led-slowdown-gpio`, el mapeo de la placa, el brillo, el
