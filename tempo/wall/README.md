@@ -44,6 +44,12 @@ cuadros y retoma con un `K`: la demora no se acumula.
 - Dos receptores a la vez: cada uno recibe su `K` al conectarse.
 - Con el que dibuja apagado 5 s, el receptor siguió con el último cuadro y se reconectó solo.
 
+**La pestaña Raspberry de Tempo** (`#/raspberry`, `src/Raspberry.vue`): muestra lo que recibiría la Pi. `make tempo`
+levanta la pared servida sola (`npm run dev:wall`) y ésta saca los mismos mensajes también por HTTP
+(`127.0.0.1:5259/frames`, por el proxy `/wall` de Vite), porque el navegador no abre TCP. La pestaña los arma con el
+mismo formato y el mismo CRC, así que se ve lo que llega por la red, no lo que dibuja la interfaz. Sin nadie mirando
+(ni la Pi ni la pestaña), la pared servida no dibuja. Medido: 19 cuadros/s, ~37 kbps, 0 descartados.
+
 ⚠ `HOST=0.0.0.0` deja ver la pared (las cifras del día) a cualquiera en esa red: abrilo sólo en la de la oficina.
 ⚠ El que dibuja tiene que quedar prendido: hoy es la Mac de Miguel; si se duerme, la pared se queda quieta.
 

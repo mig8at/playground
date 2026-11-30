@@ -18,12 +18,13 @@
 
 import { writeFileSync } from 'node:fs'
 import { createServer } from 'node:net'
+import { createServer as createHttpServer } from 'node:http'
 import { PANELS, buildChannel, RETIRED_MILESTONES } from '../src/led/panels.js'
 import { makeBuf } from '../src/led/engine.js'
 import { W, H, FRAME, png, term, keyMessage, deltaMessage } from './frames.mjs'
 
 function args(argv) {
-  const o = { api: 'http://127.0.0.1:5257', channel: 'tv', out: 'term', fps: 20, seconds: 0, at: 3, file: 'wall.png', bright: 100, port: 5258, host: '127.0.0.1', key: 2 }
+  const o = { api: 'http://127.0.0.1:5257', channel: 'tv', out: 'term', fps: 20, seconds: 0, at: 3, file: 'wall.png', bright: 100, port: 5258, http: 5259, host: '127.0.0.1', key: 2 }
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i].replace(/^--/, ''), v = argv[i + 1]
     if (k === 'help' || k === 'h') o.help = true
@@ -38,6 +39,8 @@ const HELP = `tempo/wall/render.mjs: dibuja la pared LED de Tempo sin navegador.
   --out term|raw|png|serve|none
                             la terminal (por defecto), los cuadros RGB por la salida estándar, un PNG, por la red o nada
   --port N, --host H        con --out serve: dónde escucha (por defecto 127.0.0.1:5258; 0.0.0.0 para la red de la oficina)
+  --http N                  con --out serve: los mismos cuadros por HTTP, para la pestaña Raspberry de Tempo (por defecto
+                            5259, siempre en 127.0.0.1; 0 lo apaga)
   --key N                   con --out serve: un cuadro completo cada N segundos (por defecto 2)
   --api URL                 la API de Tempo (por defecto http://127.0.0.1:5257)
   --fps N                   cuadros por segundo (por defecto 20)
@@ -104,19 +107,38 @@ function toBytes(b, bright) {
 }
 // EL ENVÍO POR LA RED: cada receptor recibe primero el cuadro completo y después sólo lo que cambió. Si un receptor se
 // atrasa (la red no da abasto), se saltan sus cuadros y vuelve a empezar con uno completo: nunca se acumula la demora.
+//
+// LA PESTAÑA RASPBERRY (Miguel, 2026-11-30: «una pestaña para ver cómo se renderizaría al final en los paneles»): los
+// mismos mensajes salen también por HTTP (`GET /frames`, en 127.0.0.1:--http), porque el navegador no abre TCP. La
+// pestaña los arma igual que la Pi, así que muestra lo que llega por la red, no lo que dibuja la interfaz.
+// Sin nadie mirando no se dibuja: la pared servida no gasta máquina hasta que alguien se conecta.
 function wallServer(o) {
   const clients = new Set()
   let prev = null, sinceKey = 0, sent = 0, sentAt = Date.now()
+  const join = (out, peer, onClose) => {
+    const c = { out, fresh: true, peer }
+    clients.add(c); log(`se conectó ${peer} (${clients.size} mirando)`)
+    out.on('drain', () => { c.busy = false })
+    const bye = () => { if (clients.delete(c)) log(`se fue ${peer} (${clients.size} mirando)`) }
+    onClose(bye)
+    return c
+  }
   const server = createServer((sock) => {
     sock.setNoDelay(true)
-    const c = { sock, fresh: true, peer: `${sock.remoteAddress}:${sock.remotePort}` }
-    clients.add(c); log(`se conectó ${c.peer} (${clients.size} mirando)`)
-    sock.on('drain', () => { c.busy = false })
-    const bye = () => { if (clients.delete(c)) log(`se fue ${c.peer} (${clients.size} mirando)`) }
-    sock.on('close', bye); sock.on('error', bye)
+    join(sock, `${sock.remoteAddress}:${sock.remotePort}`, (bye) => { sock.on('close', bye); sock.on('error', bye) })
   })
   server.listen(o.port, o.host, () => log(`sirviendo la pared en ${o.host}:${o.port} (un cuadro completo cada ${o.key} s)`))
-  server.on('error', (e) => { log(`no se pudo escuchar en ${o.host}:${o.port}: ${e.message}`); process.exit(1) })
+  // sin el puerto (otra pared servida ya lo tiene) sigue igual para la pestaña: `make tempo` la levanta sola y no debe
+  // tumbar lo demás
+  server.on('error', (e) => log(`no se pudo escuchar en ${o.host}:${o.port} (${e.message}): sin la Pi, sólo la pestaña`))
+  const web = o.http ? createHttpServer((req, res) => {
+    if (req.url !== '/frames') { res.writeHead(404).end(); return }
+    res.writeHead(200, { 'content-type': 'application/octet-stream', 'cache-control': 'no-store', 'x-wall-fps': String(o.fps), 'x-wall-key': String(o.key), 'x-wall-channel': o.channel })
+    res.socket?.setNoDelay(true)
+    join(res, `navegador ${req.socket.remotePort}`, (bye) => { res.on('close', bye); res.on('error', bye) })
+  }) : null
+  web?.listen(o.http, '127.0.0.1', () => log(`y para la pestaña Raspberry en http://127.0.0.1:${o.http}/frames`))
+  web?.on('error', (e) => log(`sin la pestaña Raspberry (${o.http}: ${e.message}); la Pi sigue igual`))
   return {
     send(frame) {
       const keyNow = !prev || ++sinceKey >= o.key * o.fps
@@ -127,7 +149,7 @@ function wallServer(o) {
         const needKey = keyNow || c.fresh
         const msg = needKey ? (key ||= keyMessage(frame)) : (delta ||= deltaMessage(frame, prev))
         c.fresh = false
-        if (!c.sock.write(msg)) c.busy = true
+        if (!c.out.write(msg)) c.busy = true
         sent += msg.length
       }
       prev = Buffer.from(frame)
@@ -136,7 +158,8 @@ function wallServer(o) {
         sent = 0; sentAt = Date.now()
       }
     },
-    close() { for (const c of clients) c.sock.destroy(); server.close() },
+    watching: () => clients.size,
+    close() { for (const c of clients) c.out.destroy(); server.close(); web?.close() },
   }
 }
 
@@ -157,6 +180,8 @@ async function main() {
     log(`sin /api/channels (${e.message}): la TV de fábrica`); channel = channelFrom([], o.channel)
   }
   await loadState()
+  // servida, espera a la API (con `make tempo` arrancan juntas); suelta, avisa y sale
+  while (!state && o.out === 'serve') { await new Promise((r) => setTimeout(r, 5000)); await loadState() }
   if (!state) throw new Error(`la API de Tempo no contesta en ${o.api}: ¿está arriba? (make tempo, o make tempo-install)`)
   const timers = [setInterval(loadState, 15_000), setInterval(async () => { try { channel = channelFrom(await api(o.api, '/api/channels'), o.channel) } catch { /* queda el de antes */ } }, 60_000)]
   const stopListen = listen(o.api, (e) => { if (!events.has(e.seq)) { events.set(e.seq, e); eventList = sorted(); if (e.type === 'rule.fired') loadState() } })
@@ -179,6 +204,7 @@ async function main() {
 
   for (let next = performance.now(); ; next += period) {
     const t = (performance.now() - t0) / 1000
+    if (wall && !wall.watching()) { if (o.seconds && t >= o.seconds) finish(0); await new Promise((r) => setTimeout(r, 200)); next = performance.now(); continue }
     const s = performance.now()
     const b = makeBuf(W, H)
     channel.draw(b, t, { ...state, events: eventList })

@@ -7,6 +7,7 @@
  * La ruta es `#/rules/<id>`: el aviso de una regla, al tocarlo, abre Tempo con esa regla marcada. */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import Pond from './Pond.vue'
+import Raspberry from './Raspberry.vue'
 import PaperView from './PaperView.vue'
 import LedBoard from './LedBoard.vue'
 import { PANELS, GENRES, buildChannel, isMilestone, MILESTONE_GROUPS, milestonePreview, RETIRED_MILESTONES, RETIRED_PROGRAMS, AD_CLOCK, AD_EVENTS, TV_MINUTES, tvSlotAt, PRIORITY_LABEL, MILESTONE_SECONDS, milestonePriority, milestoneSeconds } from './led/panels.js'
@@ -21,7 +22,7 @@ const events = shallowRef([])  // los más nuevos primero
 const freshSeq = ref(new Set()) // los que llegaron en vivo desde que se abrió (se resaltan un momento)
 const filter = ref('')
 const ruleId = ref('')
-const view = ref('panels') // panels (el tablero LED) · live · pond (el estanque en modo prueba)
+const view = ref('panels') // panels (el tablero LED) · live · raspberry (lo que recibiría la Pi) · pond (el estanque en modo prueba)
 const panelId = ref(PANELS[0].id)
 function setView(v) { location.hash = v === 'panels' ? `#/panels/${panelId.value}` : `#/${v}` }
 function choosePanel(id) { location.hash = `#/panels/${id}` }
@@ -513,7 +514,7 @@ function readRoute() {
   ruleId.value = parts[0] === 'rules' ? parts[1] || '' : ''
   // Papel (el motor de papel en capas) está oculto por ahora (Miguel, 2026-11-27): el código sigue en src/paper/ y se
   // vuelve a mostrar agregando 'paper' acá y su botón.
-  view.value = ['pond', 'live'].includes(parts[0]) ? parts[0] : 'panels'
+  view.value = ['pond', 'live', 'raspberry'].includes(parts[0]) ? parts[0] : 'panels'
   // un programa o un canal; `mix-<programa>` era la ruta de un canal cuando se llamaban mezclas (2026-11-28)
   if (parts[0] === 'panels' && parts[1]) panelId.value = parts[1].replace(/^mix-/, 'channel-')
   if (ruleId.value) nextTick(() => document.getElementById(`rule-${ruleId.value}`)?.scrollIntoView({ block: 'nearest' }))
@@ -708,6 +709,7 @@ onBeforeUnmount(() => {
         <div class="toggle-group" role="group" aria-label="Vista">
           <button type="button" class="btn btn-ghost btn-xs" :aria-pressed="view === 'panels'" @click="setView('panels')">Paneles</button>
           <button type="button" class="btn btn-ghost btn-xs" :aria-pressed="view === 'live'" @click="setView('live')">En vivo</button>
+          <button type="button" class="btn btn-ghost btn-xs" :aria-pressed="view === 'raspberry'" title="Lo que mostrarían los paneles colgados: los cuadros que llegan por la red, como los recibe la Raspberry Pi" @click="setView('raspberry')">Raspberry</button>
         </div>
         <div v-if="view === 'live'" class="region-actions">
           <div class="toggle-group" role="group" aria-label="Qué eventos mostrar">
@@ -716,6 +718,7 @@ onBeforeUnmount(() => {
         </div>
       </div>
       <div v-if="view === 'pond'" class="region-body"><Pond /></div>
+      <div v-else-if="view === 'raspberry'" class="region-body"><Raspberry /></div>
       <div v-else-if="view === 'paper'" class="region-body"><PaperView /></div>
       <div v-else-if="view === 'panels'" class="region-body panel-view">
         <LedBoard :panel="panel" :data="boardData" />
