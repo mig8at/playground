@@ -87,6 +87,7 @@ type Use struct {
 type cached[T any] struct {
 	at   time.Time
 	data T
+	note string // de qué cuenta salió (los templates)
 }
 
 type server struct {
@@ -157,7 +158,7 @@ func (s *server) getTemplates(w http.ResponseWriter, r *http.Request) {
 	c := s.templates
 	s.mu.Unlock()
 	if r.URL.Query().Get("fresh") == "" && !c.at.IsZero() && time.Since(c.at) < templatesTTL {
-		writeJSON(w, 200, map[string]any{"templates": c.data, "fetched": c.at})
+		writeJSON(w, 200, map[string]any{"templates": c.data, "fetched": c.at, "account": c.note})
 		return
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
@@ -169,7 +170,7 @@ func (s *server) getTemplates(w http.ResponseWriter, r *http.Request) {
 	}
 	now := time.Now()
 	s.mu.Lock()
-	s.templates = cached[[]Template]{at: now, data: list}
+	s.templates = cached[[]Template]{at: now, data: list, note: account}
 	s.mu.Unlock()
 	writeJSON(w, 200, map[string]any{"templates": list, "fetched": now, "account": account})
 }
@@ -344,7 +345,9 @@ func (s *server) putAssignments(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
-	sort.SliceStable(v.Merchants, func(i, j int) bool { return strings.ToLower(v.Merchants[i].Name) < strings.ToLower(v.Merchants[j].Name) })
+	sort.SliceStable(v.Merchants, func(i, j int) bool {
+		return strings.ToLower(v.Merchants[i].Name) < strings.ToLower(v.Merchants[j].Name)
+	})
 	b, _ := json.MarshalIndent(v, "", "  ")
 	s.fileMu.Lock()
 	defer s.fileMu.Unlock()
