@@ -198,6 +198,11 @@ func runTwilioAccounts(args []string) int {
 				fmt.Printf("  ✓ %-10s %s  %s · %s\n", name, sid, accts[0].FriendlyName, accts[0].Status)
 				continue
 			}
+			// Una llave restringida puede no leer la cuenta y sí los templates, que es para lo que está.
+			if items, terr := cl.Templates(ctx); terr == nil {
+				fmt.Printf("  ✓ %-10s %s  lee los templates (%d) · la llave no puede leer la cuenta (%v)\n", name, sid, len(items), err)
+				continue
+			}
 		}
 		bad++
 		fmt.Printf("  ✗ %-10s %s  %v\n", name, sid, err)

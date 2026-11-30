@@ -50,7 +50,9 @@ lo mejor: se revoca sin tocar el token):
     TWILIO_ALIANZA_API_SECRET=…
 
 ⚠ Una API Key **Restricted** recién creada no tiene NINGÚN permiso: autentica y Twilio contesta `401 actor doesn't have any
-assertions`. Hay que marcarle al menos Messaging → content templates (Read y List) y guardar, o crearla **Standard**.
+assertions`. Hay que marcarle al menos Messaging → content templates (Read y List), tocar Save **y confirmar el diálogo «Save changes
+to this API key»** (sin confirmarlo no guarda, aunque avise «edited»), o crearla **Standard**. Así, la de Grupo Alianza
+lee los templates pero no la cuenta (`twilio/iam/accounts/list`): `pg twilio accounts` la da por buena igual.
 
 `bin/pg twilio accounts` dice cuáles autentican; los comandos de §7 toman `--account alianza`; la app Templates WA
 (`wa-templates/`) las lee todas.
