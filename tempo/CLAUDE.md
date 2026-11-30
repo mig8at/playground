@@ -190,6 +190,9 @@ La fuente del clima tampoco corre (`loadWeather` queda en el código para retoma
 dibuja la TV en la terminal con el mismo `panels.js`, y `node tempo/wall/render.mjs --out raw` saca los cuadros RGB
 (73.728 bytes cada uno) para el puente que prende los LEDs, que está por hacer. Un panel nuevo no usa nada del navegador
 (ni `window` ni `document`): si lo usa, la pared se cae. El hardware recomendado y el contrato: `tempo/wall/README.md`.
+Por la red (ese día: «la Pi sólo recibe, como un televisor»): `make tempo-wall-serve` sirve los cuadros por TCP con sólo
+lo que cambió, comprimido (`frames.mjs`; medido ~70 kbps contra 11.800 sin comprimir) y la Pi los recibe con
+`receive.mjs`, que no sabe nada de Tempo.
 
 ## Canales, programas, parrilla, boletines, hitos e historias (el vocabulario de la tele)
 

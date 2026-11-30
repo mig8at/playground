@@ -11,18 +11,19 @@
 //   term  la pared en la terminal, con colores (un carácter ▀ por dos LEDs de alto, a la mitad de ancho): para mirarla
 //         por SSH en la Pi o en la Mac sin abrir nada;
 //   png   un cuadro a un archivo (`--file`, después de `--at` segundos), para comparar con la interfaz;
+//   serve los cuadros por la red, comprimidos y sólo con lo que cambió (`--port`, `--host`): la Pi se conecta con
+//         receive.mjs y no dibuja nada (el formato, en frames.mjs);
 //   none  sólo dibuja y mide (con `--seconds`): cuánto tarda un cuadro.
 // Lo que no hace: no toca la base ni Redash (todo sale de la API), ni prende LEDs (eso es del puente).
 
 import { writeFileSync } from 'node:fs'
-import { deflateSync } from 'node:zlib'
+import { createServer } from 'node:net'
 import { PANELS, buildChannel, RETIRED_MILESTONES } from '../src/led/panels.js'
 import { makeBuf } from '../src/led/engine.js'
-
-const W = 384, H = 64, FRAME = W * H * 3
+import { W, H, FRAME, png, term, keyMessage, deltaMessage } from './frames.mjs'
 
 function args(argv) {
-  const o = { api: 'http://127.0.0.1:5257', channel: 'tv', out: 'term', fps: 20, seconds: 0, at: 3, file: 'wall.png', bright: 100 }
+  const o = { api: 'http://127.0.0.1:5257', channel: 'tv', out: 'term', fps: 20, seconds: 0, at: 3, file: 'wall.png', bright: 100, port: 5258, host: '127.0.0.1', key: 2 }
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i].replace(/^--/, ''), v = argv[i + 1]
     if (k === 'help' || k === 'h') o.help = true
@@ -34,7 +35,10 @@ function args(argv) {
 const HELP = `tempo/wall/render.mjs: dibuja la pared LED de Tempo sin navegador.
 
   --channel tv|<programa>   la TV (por defecto) o un programa con los hitos encima (p. ej. today-sales, funnel)
-  --out term|raw|png|none   la terminal (por defecto), los cuadros RGB por la salida estándar, un PNG o nada
+  --out term|raw|png|serve|none
+                            la terminal (por defecto), los cuadros RGB por la salida estándar, un PNG, por la red o nada
+  --port N, --host H        con --out serve: dónde escucha (por defecto 127.0.0.1:5258; 0.0.0.0 para la red de la oficina)
+  --key N                   con --out serve: un cuadro completo cada N segundos (por defecto 2)
   --api URL                 la API de Tempo (por defecto http://127.0.0.1:5257)
   --fps N                   cuadros por segundo (por defecto 20)
   --seconds N               cuánto corre (0 = siempre; png sale solo)
@@ -98,27 +102,42 @@ function toBytes(b, bright) {
   for (let i = 0; i < FRAME; i++) out[i] = b.d[i] * k
   return out
 }
-function png(bytes) {
-  const crcTable = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0 })
-  const crc = (buf) => { let c = 0xffffffff; for (const x of buf) c = crcTable[(c ^ x) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0 }
-  const chunk = (type, data) => { const len = Buffer.alloc(4); len.writeUInt32BE(data.length); const td = Buffer.concat([Buffer.from(type), data]); const c = Buffer.alloc(4); c.writeUInt32BE(crc(td)); return Buffer.concat([len, td, c]) }
-  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(W, 0); ihdr.writeUInt32BE(H, 4); ihdr[8] = 8; ihdr[9] = 2
-  const rows = Buffer.alloc(H * (W * 3 + 1))
-  for (let y = 0; y < H; y++) bytes.copy(rows, y * (W * 3 + 1) + 1, y * W * 3, (y + 1) * W * 3)
-  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(rows)), chunk('IEND', Buffer.alloc(0))])
-}
-// La terminal: cada carácter ▀ lleva dos LEDs de alto (arriba el color del texto, abajo el del fondo) y se toma uno de
-// cada dos de ancho, así la pared entra en 192 columnas × 32 líneas.
-function term(bytes) {
-  let s = '\x1b[H'
-  for (let y = 0; y < H; y += 2) {
-    for (let x = 0; x < W; x += 2) {
-      const a = (y * W + x) * 3, b = ((y + 1) * W + x) * 3
-      s += `\x1b[38;2;${bytes[a]};${bytes[a + 1]};${bytes[a + 2]}m\x1b[48;2;${bytes[b]};${bytes[b + 1]};${bytes[b + 2]}m▀`
-    }
-    s += '\x1b[0m\n'
+// EL ENVÍO POR LA RED: cada receptor recibe primero el cuadro completo y después sólo lo que cambió. Si un receptor se
+// atrasa (la red no da abasto), se saltan sus cuadros y vuelve a empezar con uno completo: nunca se acumula la demora.
+function wallServer(o) {
+  const clients = new Set()
+  let prev = null, sinceKey = 0, sent = 0, sentAt = Date.now()
+  const server = createServer((sock) => {
+    sock.setNoDelay(true)
+    const c = { sock, fresh: true, peer: `${sock.remoteAddress}:${sock.remotePort}` }
+    clients.add(c); log(`se conectó ${c.peer} (${clients.size} mirando)`)
+    sock.on('drain', () => { c.busy = false })
+    const bye = () => { if (clients.delete(c)) log(`se fue ${c.peer} (${clients.size} mirando)`) }
+    sock.on('close', bye); sock.on('error', bye)
+  })
+  server.listen(o.port, o.host, () => log(`sirviendo la pared en ${o.host}:${o.port} (un cuadro completo cada ${o.key} s)`))
+  server.on('error', (e) => { log(`no se pudo escuchar en ${o.host}:${o.port}: ${e.message}`); process.exit(1) })
+  return {
+    send(frame) {
+      const keyNow = !prev || ++sinceKey >= o.key * o.fps
+      if (keyNow) sinceKey = 0
+      let key = null, delta = null
+      for (const c of clients) {
+        if (c.busy) { c.fresh = true; continue } // atrasado: se salta y retoma con un cuadro completo
+        const needKey = keyNow || c.fresh
+        const msg = needKey ? (key ||= keyMessage(frame)) : (delta ||= deltaMessage(frame, prev))
+        c.fresh = false
+        if (!c.sock.write(msg)) c.busy = true
+        sent += msg.length
+      }
+      prev = Buffer.from(frame)
+      if (Date.now() - sentAt >= 30_000) {
+        if (clients.size) log(`${((sent * 8) / (Date.now() - sentAt)).toFixed(0)} kbps en los últimos 30 s, a ${clients.size} receptor(es)`)
+        sent = 0; sentAt = Date.now()
+      }
+    },
+    close() { for (const c of clients) c.sock.destroy(); server.close() },
   }
-  return s
 }
 
 async function main() {
@@ -145,16 +164,18 @@ async function main() {
   const t0 = performance.now(), period = 1000 / o.fps
   let frames = 0, busy = 0, worst = 0
   if (o.out === 'term') process.stdout.write('\x1b[2J\x1b[?25l')
+  const wall = o.out === 'serve' ? wallServer(o) : null
   const finish = (code = 0) => {
     for (const t of timers) clearInterval(t)
     stopListen()
+    wall?.close()
     if (o.out === 'term') process.stdout.write('\x1b[0m\x1b[?25h\n')
     if (frames) log(`${frames} cuadros; cada uno tardó ${(busy / frames).toFixed(1)} ms en promedio y ${worst.toFixed(1)} ms el peor (hay ${period.toFixed(0)} ms por cuadro)`)
     process.exit(code)
   }
   process.on('SIGINT', () => finish(0))
   process.on('SIGTERM', () => finish(0))
-  process.stdout.on('error', () => finish(0)) // el puente se cerró
+  if (o.out === 'raw') process.stdout.on('error', () => finish(0)) // el puente se cerró
 
   for (let next = performance.now(); ; next += period) {
     const t = (performance.now() - t0) / 1000
@@ -166,6 +187,7 @@ async function main() {
     const bytes = toBytes(b, o.bright)
     if (o.out === 'raw') { if (!process.stdout.write(bytes)) await new Promise((r) => process.stdout.once('drain', r)) }
     else if (o.out === 'term') process.stdout.write(term(bytes))
+    else if (wall) wall.send(bytes)
     else if (o.out === 'png' && t >= o.at) { writeFileSync(o.file, png(bytes)); log(`guardado ${o.file} (segundo ${t.toFixed(1)})`); finish(0) }
     if (o.seconds && t >= o.seconds) finish(0)
     const wait = next + period - performance.now()

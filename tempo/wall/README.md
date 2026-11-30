@@ -16,6 +16,37 @@ el SSE (`/api/stream`) y la programación de la TV de `/api/channels`. No toca l
 **Medido en la Mac (2026-11-30):** un cuadro tarda 0,6–0,9 ms en promedio y ~13 ms el peor, de los 50 ms que hay a
 20 cuadros por segundo. En una Pi 4 debería entrar con margen (unas 5 a 10 veces más lenta); está por medir allá.
 
+## Por la red: la Pi sólo recibe (2026-11-30)
+
+Miguel: «la Pi sólo recibe, como un televisor de antes; así los cambios se hacen en el servidor y no hay que
+reprogramarla». El que dibuja sirve los cuadros por TCP y la Pi los recibe con `receive.mjs`, que no sabe nada de Tempo:
+un panel nuevo o una TV distinta no la tocan.
+
+    make tempo-wall-serve                                  # dibuja y sirve en 127.0.0.1:5258
+    make tempo-wall-serve HOST=0.0.0.0                     # para que la Pi llegue por la red de la oficina
+    make tempo-wall-receive FROM=<ip del que dibuja>:5258  # mirarla en una terminal
+    node tempo/wall/receive.mjs --from <ip>:5258 --out raw | <el puente de los LEDs>   # en la Pi
+
+**El formato** (`frames.mjs`): un mensaje por cuadro, con un byte `K` (cuadro completo) o `D` (sólo lo que cambió: el
+cuadro XOR el anterior, que deja en cero lo igual), el CRC-32 del cuadro armado, el largo y el cuerpo comprimido con
+zlib. Un receptor nuevo recibe primero un `K`, y hay otro cada 2 s (`--key`). Un receptor que se atrasa se salta
+cuadros y retoma con un `K`: la demora no se acumula.
+
+**Medido en la Mac (2026-11-30, 20 cuadros/s, la TV):**
+
+| | kbps |
+|---|---|
+| sin comprimir | 11.800 |
+| cada cuadro comprimido | ~420 |
+| **sólo los cambios, comprimidos** (lo que se manda) | **66–71** |
+
+- 640 cuadros en 32 s, 0 descartados: cada cuadro llegó idéntico (lo dice el CRC).
+- Dos receptores a la vez: cada uno recibe su `K` al conectarse.
+- Con el que dibuja apagado 5 s, el receptor siguió con el último cuadro y se reconectó solo.
+
+⚠ `HOST=0.0.0.0` deja ver la pared (las cifras del día) a cualquiera en esa red: abrilo sólo en la de la oficina.
+⚠ El que dibuja tiene que quedar prendido: hoy es la Mac de Miguel; si se duerme, la pared se queda quieta.
+
 ## El contrato con el puente (`--out raw`)
 
 Cada cuadro son **73.728 bytes** seguidos por la salida estándar: 384 × 64 LEDs × 3 (R, G, B, de 0 a 255), fila por

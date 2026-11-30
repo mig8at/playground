@@ -491,6 +491,12 @@ tempo-test: ## @dia las pruebas de Tempo: el servidor (go test) y la TV sin nave
 tempo-wall: ## @dia la pared LED de Tempo SIN navegador, en la terminal (el mismo dibujo que irá a la Raspberry Pi). CHANNEL=<programa> (por defecto la TV); más opciones: node tempo/wall/render.mjs --help
 	@node tempo/wall/render.mjs --channel $(or $(CHANNEL),tv)
 
+tempo-wall-serve: ## @dia dibuja la pared y SIRVE los cuadros por la red, comprimidos (sólo lo que cambió, ~70 kbps), para la Pi. HOST=0.0.0.0 la abre a la red de la oficina; PORT (5258), CHANNEL
+	@node tempo/wall/render.mjs --out serve --channel $(or $(CHANNEL),tv) --host $(or $(HOST),127.0.0.1) --port $(or $(PORT),5258)
+
+tempo-wall-receive: ## @dia recibe la pared servida y la muestra en la terminal (lo mismo que corre la Pi). FROM=host:puerto (127.0.0.1:5258)
+	@node tempo/wall/receive.mjs --from $(or $(FROM),127.0.0.1:5258)
+
 tempo-status: ## @dia ¿Tempo corre de fondo?
 	@go run ./tempo/server -status
 
