@@ -132,6 +132,16 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .row.lender.missing, .row.lender.missing .row-meta, .row.lender.missing .ui-icon { color: var(--fg-3) }
 
 /* quién decide, arriba del contacto */
-.person { display: flex; align-items: center; gap: var(--space-2); margin: 0 var(--space-1); padding: var(--space-2) }
+.person { margin: 0 var(--space-1); padding: var(--space-2) }
+.person-head { display: flex; align-items: center; gap: var(--space-2) }
 .person .ui-icon { color: var(--fg-2) }
+/* su contacto propio, debajo del nombre, alineado con el texto (no con el ícono) */
+.person-reach { list-style: none; margin: var(--space-1) 0 0; padding: 0 0 0 calc(16px + var(--space-2)); display: flex; flex-direction: column; gap: 2px;
+  font-size: var(--text-xs); color: var(--fg-3) }
+.person-reach li { display: flex; align-items: center; gap: var(--space-1); min-width: 0; overflow-wrap: anywhere }
+.person-reach .ui-icon { width: 12px; height: 12px; flex: none; color: var(--fg-3) }
+.person-reach a { color: var(--primary-ink) }
+.person-reach li:has(> .ui-icon) { color: var(--foreground) }
+.person-reach .missing { font-style: italic }
+.channels-hint { margin: 0 var(--gutter) var(--space-2); font-size: var(--text-xs); color: var(--fg-3); line-height: 1.4 }
 .contact-source a { color: var(--primary-ink) }

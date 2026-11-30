@@ -67,7 +67,10 @@ nadie.**
    de LinkedIn prohíben el acceso automatizado y una cuenta personal no se arriesga. De un perfil público toma el nombre,
    el cargo y el enlace tal como salen en el buscador.
 
-Sólo se guarda lo que la persona publica profesionalmente; nunca correos o celulares personales. ⚠ Los directorios de
+Sólo se guarda lo que la persona publica profesionalmente; nunca correos o celulares personales. **El contacto propio
+de quien decide** (`email`, `phone` y `contactSource` en `Person`, Miguel, 2026-11-30) es el de trabajo, de a una
+persona y con su fuente (p. ej. revelado a mano en Apollo); la pantalla lo pone debajo de su nombre y, si no hay, lo
+dice. La línea general de la empresa nunca se le asigna a una persona: va en «Canales de la empresa». ⚠ Los directorios de
 terceros (RocketReach, por ejemplo) pueden estar desactualizados: por eso la fuente se ve junto a cada nombre. Medido
 con Dismerca el 2026-11-21: sin la pista no encontró a nadie (96 s, US$0,75); con el registro, el representante legal
 gratis, y Claude sumó un gerente financiero y dos jefes comerciales de RocketReach (140 s, US$0,70).
@@ -122,7 +125,8 @@ La vista completa sigue en el código (con `SIMPLE = false`):
 
 - Escribirle a nadie: encuentra el canal; el mensaje lo manda Miguel, a mano.
 - Escribir en una base de CreditOp: prod se lee.
-- Guardar datos personales en masa: el correo y la línea son los públicos de la empresa (ventas@, contacto@).
+- Guardar datos personales en masa: el correo y la línea son los públicos de la empresa (ventas@, contacto@), y el de
+  trabajo de quien decide sólo de a una persona, con su fuente.
 
 ## Dónde queda
 

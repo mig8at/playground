@@ -392,16 +392,26 @@ onBeforeUnmount(() => {
         <template v-if="picked.people?.people?.length">
           <div class="region-head group"><span>Quién decide</span><span class="count">{{ picked.people.people.length }}</span></div>
           <div v-for="p in sortedPeople(picked)" :key="p.name" class="person" :title="p.evidence">
-            <span class="ui-icon" data-icon="person" aria-hidden="true"></span>
-            <span class="contact-body">
-              <span class="contact-value">{{ p.name }}</span>
-              <span class="contact-area">{{ p.role }}</span>
-              <span class="contact-source"><a :href="p.source" target="_blank" rel="noopener">{{ hostOf(p.source) }}</a><template v-if="p.profile"> · <a :href="p.profile" target="_blank" rel="noopener">perfil</a></template></span>
-            </span>
-            <span class="badge badge-xs" :class="p.fit === 'decides' ? '' : 'badge-outline'">{{ PERSON_FIT[p.fit] || p.fit }}</span>
+            <div class="person-head">
+              <span class="ui-icon" data-icon="person" aria-hidden="true"></span>
+              <span class="contact-body">
+                <span class="contact-value">{{ p.name }}</span>
+                <span class="contact-area">{{ p.role }}</span>
+              </span>
+              <span class="badge badge-xs" :class="p.fit === 'decides' ? '' : 'badge-outline'">{{ PERSON_FIT[p.fit] || p.fit }}</span>
+            </div>
+            <!-- Debajo, sólo lo que es de la persona; la línea general de la empresa va en sus canales, más abajo. -->
+            <ul class="person-reach">
+              <li v-if="p.email"><span class="ui-icon" data-icon="send" aria-hidden="true"></span><a :href="`mailto:${p.email}`">{{ p.email }}</a></li>
+              <li v-if="p.phone"><span class="ui-icon" data-icon="audio" aria-hidden="true"></span><a :href="`tel:${p.phone.replace(/[^+\d]/g, '')}`">{{ p.phone }}</a></li>
+              <li v-if="p.profile"><span class="ui-icon" data-icon="external" aria-hidden="true"></span><a :href="p.profile" target="_blank" rel="noopener">{{ /linkedin\./.test(p.profile) ? 'LinkedIn' : hostOf(p.profile) }}</a></li>
+              <li v-if="!p.email && !p.phone" class="missing">Sin correo ni teléfono propio</li>
+              <li class="seen">Visto en <a :href="p.source" target="_blank" rel="noopener">{{ hostOf(p.source) }}</a><template v-if="p.contactSource && (p.email || p.phone)"> · contacto de {{ p.contactSource }}</template></li>
+            </ul>
           </div>
         </template>
-        <div class="region-head group"><span>Cómo contactarlo</span><span class="count">{{ picked.research?.contacts?.length || 0 }}</span></div>
+        <div class="region-head group"><span>Canales de la empresa</span><span class="count">{{ picked.research?.contacts?.length || 0 }}</span></div>
+        <p v-if="picked.people?.people?.length && picked.research?.contacts?.length" class="channels-hint">Las líneas generales: si no hay un contacto directo, escribí acá y pedí que te pasen con quien decide.</p>
         <a v-for="ct in sortedContacts(picked)" :key="ct.channel + ct.value" class="contact" :href="contactHref(ct)" target="_blank" rel="noopener">
           <span class="ui-icon" :data-icon="CH_ICON[ct.channel]" aria-hidden="true"></span>
           <span class="contact-body">
