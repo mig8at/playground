@@ -1,0 +1,288 @@
+// EL PROGRAMA DE LA RASPBERRY PI (Miguel, 2026-11-30: «la Pi sólo recibe, como un televisor de antes»).
+//
+// Un solo binario: se conecta por TCP a la pared servida (tempo/wall/render.mjs --out serve), arma cada cuadro con el
+// formato de tempo/wall/frames.mjs, lo comprueba con su CRC-32 y prende los LEDs con rpi-rgb-led-matrix. No sabe nada de
+// Tempo: un panel nuevo o una TV distinta se cambian en el servidor, nunca acá.
+//
+// El formato, un mensaje por cuadro (los números en big-endian):
+//     1 byte   'K' cuadro completo · 'D' sólo lo que cambió (el cuadro XOR el anterior)
+//     4 bytes  CRC-32 del cuadro ya armado
+//     4 bytes  largo de lo que sigue
+//     N bytes  el cuadro, o la diferencia, comprimido con zlib
+// Si el CRC no da, se descarta hasta el próximo 'K' y la pared se queda con el último cuadro bueno.
+//
+// Se compila de dos formas (Makefile):
+//   - con WITH_MATRIX (en la Pi): prende los paneles; con --out además, muestra en la terminal o un PNG en vez de eso.
+//   - sin él (en la Mac): sólo las salidas de prueba, para ver que arma bien los cuadros contra la pared servida.
+#include <arpa/inet.h>
+#include <netdb.h>
+#include <signal.h>
+#include <sys/socket.h>
+#include <unistd.h>
+#include <zlib.h>
+
+#include <chrono>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <string>
+#include <thread>
+#include <vector>
+
+#ifdef WITH_MATRIX
+#include "led-matrix.h"
+#endif
+
+static const int W = 384, H = 64, FRAME = W * H * 3, HEADER = 9;
+static volatile sig_atomic_t stop_now = 0;
+static void on_signal(int) { stop_now = 1; }
+
+using Clock = std::chrono::steady_clock;
+static double secs_since(Clock::time_point t) { return std::chrono::duration<double>(Clock::now() - t).count(); }
+
+struct Options {
+  std::string host = "127.0.0.1";
+  int port = 5258;
+  std::string out;       // "" = los paneles · term · png · raw · none
+  std::string file = "wall.png";
+  double seconds = 0;    // 0 = para siempre
+  double at = 0;         // png: el cuadro de este segundo
+};
+
+static void usage() {
+  fprintf(stderr,
+          "wall-pi: recibe los cuadros de la pared de Tempo y prende los paneles.\n\n"
+          "  wall-pi --from HOST:PUERTO [--led-...]       los paneles (las opciones --led-* son de rpi-rgb-led-matrix)\n"
+          "  wall-pi --from HOST:PUERTO --out term         la pared en la terminal\n"
+          "  wall-pi --from HOST:PUERTO --out png --at 5 --file wall.png\n"
+          "  wall-pi --from HOST:PUERTO --out raw          los cuadros de 73.728 bytes por la salida estándar\n"
+          "  wall-pi --from HOST:PUERTO --out none --seconds 30   sólo las cuentas\n\n"
+          "Por defecto: --from 127.0.0.1:5258; en los paneles, 2 cadenas de 6 paneles de 64x32\n"
+          "(--led-rows=32 --led-cols=64 --led-chain=6 --led-parallel=2).\n");
+}
+
+// ── las salidas de prueba ──
+static void write_png(const std::vector<uint8_t>& f, const std::string& path) {
+  std::vector<uint8_t> rows;
+  rows.reserve(H * (W * 3 + 1));
+  for (int y = 0; y < H; y++) {
+    rows.push_back(0);
+    rows.insert(rows.end(), f.begin() + y * W * 3, f.begin() + (y + 1) * W * 3);
+  }
+  uLongf zlen = compressBound(rows.size());
+  std::vector<uint8_t> z(zlen);
+  compress(z.data(), &zlen, rows.data(), rows.size());
+  z.resize(zlen);
+  FILE* fp = fopen(path.c_str(), "wb");
+  if (!fp) { perror(path.c_str()); return; }
+  auto chunk = [&](const char* type, const std::vector<uint8_t>& data) {
+    uint32_t len = htonl(data.size());
+    fwrite(&len, 4, 1, fp);
+    std::vector<uint8_t> td(type, type + 4);
+    td.insert(td.end(), data.begin(), data.end());
+    fwrite(td.data(), 1, td.size(), fp);
+    uint32_t c = htonl(crc32(0, td.data(), td.size()));
+    fwrite(&c, 4, 1, fp);
+  };
+  const uint8_t sig[8] = {137, 80, 78, 71, 13, 10, 26, 10};
+  fwrite(sig, 1, 8, fp);
+  std::vector<uint8_t> ihdr(13, 0);
+  uint32_t w = htonl(W), h = htonl(H);
+  memcpy(&ihdr[0], &w, 4); memcpy(&ihdr[4], &h, 4);
+  ihdr[8] = 8; ihdr[9] = 2;
+  chunk("IHDR", ihdr);
+  chunk("IDAT", z);
+  chunk("IEND", {});
+  fclose(fp);
+}
+
+// cada carácter ▀ lleva dos LEDs de alto y se toma uno de cada dos de ancho: 192 columnas × 32 líneas
+static void write_term(const std::vector<uint8_t>& f) {
+  std::string s = "\x1b[H";
+  char cell[64];
+  for (int y = 0; y < H; y += 2) {
+    for (int x = 0; x < W; x += 2) {
+      const uint8_t* a = &f[(y * W + x) * 3];
+      const uint8_t* b = &f[((y + 1) * W + x) * 3];
+      snprintf(cell, sizeof cell, "\x1b[38;2;%d;%d;%dm\x1b[48;2;%d;%d;%dm\xe2\x96\x80", a[0], a[1], a[2], b[0], b[1], b[2]);
+      s += cell;
+    }
+    s += "\x1b[0m\n";
+  }
+  fwrite(s.data(), 1, s.size(), stdout);
+  fflush(stdout);
+}
+
+// ── la conexión ──
+static int dial(const Options& o) {
+  addrinfo hints{}, *res = nullptr;
+  hints.ai_family = AF_UNSPEC;
+  hints.ai_socktype = SOCK_STREAM;
+  if (getaddrinfo(o.host.c_str(), std::to_string(o.port).c_str(), &hints, &res) != 0) return -1;
+  int fd = -1;
+  for (addrinfo* p = res; p; p = p->ai_next) {
+    fd = socket(p->ai_family, p->ai_socktype, p->ai_protocol);
+    if (fd < 0) continue;
+    if (connect(fd, p->ai_addr, p->ai_addrlen) == 0) break;
+    close(fd);
+    fd = -1;
+  }
+  freeaddrinfo(res);
+  if (fd >= 0) {
+    timeval tv{5, 0}; // sin nada en 5 s (llega un 'K' cada 2), se da por caída
+    setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof tv);
+  }
+  return fd;
+}
+
+int main(int argc, char** argv) {
+  Options o;
+#ifdef WITH_MATRIX
+  rgb_matrix::RGBMatrix::Options mo;
+  mo.rows = 32; mo.cols = 64; mo.chain_length = 6; mo.parallel = 2;
+  mo.hardware_mapping = "regular";
+  rgb_matrix::RuntimeOptions ro;
+  // las --led-* las toma la librería y las saca de argv; lo que queda es nuestro
+  if (!rgb_matrix::ParseOptionsFromFlags(&argc, &argv, &mo, &ro)) { usage(); return 2; }
+#endif
+  for (int i = 1; i < argc; i++) {
+    std::string a = argv[i];
+    auto next = [&]() -> std::string { if (i + 1 >= argc) { usage(); exit(2); } return argv[++i]; };
+    if (a == "--from") {
+      std::string v = next();
+      auto c = v.rfind(':');
+      if (c == std::string::npos) o.host = v; else { o.host = v.substr(0, c); o.port = atoi(v.c_str() + c + 1); }
+    } else if (a == "--out") o.out = next();
+    else if (a == "--file") o.file = next();
+    else if (a == "--seconds") o.seconds = atof(next().c_str());
+    else if (a == "--at") o.at = atof(next().c_str());
+    else if (a == "-h" || a == "--help") { usage(); return 0; }
+    else { fprintf(stderr, "wall-pi: no conozco %s\n", a.c_str()); usage(); return 2; }
+  }
+#ifndef WITH_MATRIX
+  if (o.out.empty()) o.out = "term"; // sin la librería no hay paneles: se mira en la terminal
+#endif
+
+  signal(SIGINT, on_signal);
+  signal(SIGTERM, on_signal);
+  signal(SIGPIPE, SIG_IGN);
+
+#ifdef WITH_MATRIX
+  rgb_matrix::RGBMatrix* matrix = nullptr;
+  rgb_matrix::FrameCanvas* canvas = nullptr;
+  if (o.out.empty()) {
+    matrix = rgb_matrix::RGBMatrix::CreateFromOptions(mo, ro);
+    if (!matrix) { fprintf(stderr, "wall-pi: no se pudo abrir los paneles (¿corre como root? ¿el audio de la placa apagado?)\n"); return 1; }
+    canvas = matrix->CreateFrameCanvas();
+    if (canvas->width() != W || canvas->height() != H)
+      fprintf(stderr, "wall-pi: ⚠ los paneles suman %dx%d y el cuadro es %dx%d: revisá --led-chain y --led-parallel\n",
+              canvas->width(), canvas->height(), W, H);
+  }
+#endif
+  if (o.out == "term") fputs("\x1b[2J\x1b[?25l", stdout);
+
+  std::vector<uint8_t> frame(FRAME), raw(FRAME), next(FRAME);
+  bool have = false; // hay un cuadro bueno al que se le pueden aplicar diferencias
+  struct { long frames = 0, keys = 0, bad = 0; double bytes = 0; } total, win;
+  auto started = Clock::now(), win_at = Clock::now();
+  bool told_down = false, png_done = false;
+
+  auto show = [&]() {
+#ifdef WITH_MATRIX
+    if (canvas) {
+      const int cw = canvas->width() < W ? canvas->width() : W, ch = canvas->height() < H ? canvas->height() : H;
+      for (int y = 0; y < ch; y++)
+        for (int x = 0; x < cw; x++) {
+          const uint8_t* p = &frame[(y * W + x) * 3];
+          canvas->SetPixel(x, y, p[0], p[1], p[2]);
+        }
+      canvas = matrix->SwapOnVSync(canvas);
+      return;
+    }
+#endif
+    if (o.out == "term") write_term(frame);
+    else if (o.out == "raw") { fwrite(frame.data(), 1, FRAME, stdout); fflush(stdout); }
+    else if (o.out == "png" && !png_done && secs_since(started) >= o.at) {
+      write_png(frame, o.file);
+      png_done = true;
+      fprintf(stderr, "wall-pi: %s\n", o.file.c_str());
+    }
+  };
+
+  // un mensaje entero: lo arma, lo comprueba y lo muestra
+  auto take = [&](char type, uint32_t crc, const uint8_t* body, uint32_t len) {
+    uLongf out = FRAME;
+    bool ok = uncompress(raw.data(), &out, body, len) == Z_OK && out == (uLongf)FRAME;
+    if (ok && type == 'K') next = raw;
+    else if (ok && type == 'D' && have) for (int i = 0; i < FRAME; i++) next[i] = frame[i] ^ raw[i];
+    else ok = false;
+    if (ok && crc32(0, next.data(), FRAME) == crc) {
+      frame.swap(next);
+      have = true;
+      total.frames++; win.frames++;
+      if (type == 'K') total.keys++;
+      show();
+    } else if (type == 'K' || have) { // se perdió el hilo: hasta el próximo 'K', con el último cuadro a la vista
+      total.bad++;
+      have = false;
+    }
+  };
+
+  std::vector<uint8_t> buf;
+  std::vector<uint8_t> chunk(64 * 1024);
+  while (!stop_now) {
+    if (o.seconds > 0 && secs_since(started) >= o.seconds) break;
+    int fd = dial(o);
+    if (fd < 0) {
+      if (!told_down) fprintf(stderr, "wall-pi: no llego a %s:%d; reintento cada 2 s\n", o.host.c_str(), o.port);
+      told_down = true;
+      std::this_thread::sleep_for(std::chrono::seconds(2));
+      continue;
+    }
+    fprintf(stderr, "wall-pi: conectado a %s:%d\n", o.host.c_str(), o.port);
+    told_down = false;
+    buf.clear();
+    have = false; // la conexión nueva empieza con un 'K'
+    while (!stop_now) {
+      if (o.seconds > 0 && secs_since(started) >= o.seconds) break;
+      if (o.out == "png" && png_done) break;
+      ssize_t n = recv(fd, chunk.data(), chunk.size(), 0);
+      if (n <= 0) break;
+      buf.insert(buf.end(), chunk.begin(), chunk.begin() + n);
+      win.bytes += n; total.bytes += n;
+      size_t at = 0;
+      while (buf.size() - at >= (size_t)HEADER) {
+        const uint8_t* m = &buf[at];
+        uint32_t crc = ((uint32_t)m[1] << 24) | (m[2] << 16) | (m[3] << 8) | m[4];
+        uint32_t len = ((uint32_t)m[5] << 24) | (m[6] << 16) | (m[7] << 8) | m[8];
+        if (len > (uint32_t)FRAME * 2) { total.bad++; at = buf.size(); have = false; break; } // basura: se descarta lo que hay
+        if (buf.size() - at < HEADER + len) break;
+        take((char)m[0], crc, m + HEADER, len);
+        at += HEADER + len;
+      }
+      buf.erase(buf.begin(), buf.begin() + at);
+      if (secs_since(win_at) >= 30) {
+        double s = secs_since(win_at);
+        fprintf(stderr, "wall-pi: %.1f cuadros/s · %.0f kbps · %ld completos · %ld descartados\n",
+                win.frames / s, win.bytes * 8 / 1000 / s, total.keys, total.bad);
+        win = {}; win_at = Clock::now();
+      }
+    }
+    close(fd);
+    if (o.out == "png" && png_done) break;
+    if (!stop_now && !(o.seconds > 0 && secs_since(started) >= o.seconds)) {
+      fprintf(stderr, "wall-pi: se cortó; la pared se queda con el último cuadro\n");
+      std::this_thread::sleep_for(std::chrono::seconds(2));
+    }
+  }
+
+  if (o.out == "term") fputs("\x1b[0m\x1b[?25h\n", stdout);
+  double s = secs_since(started);
+  fprintf(stderr, "wall-pi: %ld cuadros en %.0f s (%.1f/s) · %.0f kbps · %ld completos · %ld descartados\n",
+          total.frames, s, total.frames / s, total.bytes * 8 / 1000 / s, total.keys, total.bad);
+#ifdef WITH_MATRIX
+  if (matrix) { matrix->Clear(); delete matrix; }
+#endif
+  return 0;
+}

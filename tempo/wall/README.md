@@ -59,9 +59,9 @@ Cada cuadro son **73.728 bytes** seguidos por la salida estándar: 384 × 64 LED
 fila, empezando arriba a la izquierda. Sin cabecera ni separador; 20 por segundo (`--fps`). `--bright 40` baja el
 brillo antes de mandarlo. Si el puente se cierra, el dibujo sale.
 
-El puente es un programa chico que lee cuadros de 73.728 bytes y los pasa a la librería de los paneles. **Está por
-hacer**, cuando esté la Pi: en C++ con `rpi-rgb-led-matrix` (un `FrameCanvas`, `SetPixel` por LED y
-`SwapOnVSync`), o en Python con `SetImage` para probar el armado.
+Sirve para otro puente o para mirar los cuadros. **Lo que va en la Pi es `tempo/pi/`** (2026-11-30): un solo binario
+en C++ que recibe por la red, arma, comprueba y prende los LEDs con `rpi-rgb-led-matrix`, sin Node ni este contrato.
+Ver `tempo/pi/README.md`.
 
 ## El hardware recomendado (sin probar todavía)
 

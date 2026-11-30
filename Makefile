@@ -501,6 +501,12 @@ tempo-wall-serve: ## @dia dibuja la pared y SIRVE los cuadros por la red, compri
 tempo-wall-receive: ## @dia recibe la pared servida y la muestra en la terminal (lo mismo que corre la Pi). FROM=host:puerto (127.0.0.1:5258)
 	@node tempo/wall/receive.mjs --from $(or $(FROM),127.0.0.1:5258)
 
+tempo-pi: ## @dia el programa de la Raspberry Pi (C++, tempo/pi) compilado en la Mac y recibiendo la pared servida en la terminal. FROM=host:puerto (127.0.0.1:5258), OUT=term|png|none
+	@$(MAKE) -s -C tempo/pi test && tempo/pi/build/wall-pi-test --from $(or $(FROM),127.0.0.1:5258) --out $(or $(OUT),term)
+
+tempo-pi-arm: ## @dia compila el programa de la Pi como en la Pi (Debian ARM en Docker, con la librería real de los paneles): prueba que compila, no prende nada
+	@$(MAKE) -s -C tempo/pi arm
+
 tempo-status: ## @dia ¿Tempo corre de fondo?
 	@go run ./tempo/server -status
 

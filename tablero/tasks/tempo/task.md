@@ -23,6 +23,14 @@ jira_title: ""
       si cansa o si cambia de más. Termina con Miguel conforme.
 - [ ] Decidir qué de Tempo pasa al servicio de la TV con Dani: las fuentes, la ventana en memoria y las reglas.
       Depende de: Dani — dónde corre el servicio y el acceso de lectura a Redash (tarea #142).
+- [ ] Armar el kit de instalación de la Pi en `tempo/pi/`: el servicio que arranca `wall-pi` al prender y se
+      reinicia si se cae, y un archivo con la IP del servidor y el brillo. Termina cuando se prueba en el contenedor ARM.
+- [ ] Poner una clave entre la pared servida y la Pi. Termina cuando `wall-pi` sin la clave no recibe cuadros.
+- [ ] Decidir dónde vive el que dibuja (un mini PC en la oficina, la nube o la misma Pi): hoy es la Mac de Miguel y,
+      si se duerme, la pared se queda quieta. Depende de: Miguel — dónde.
+- [ ] Colgar los paneles y ajustar `wall-pi` mirándolos (`--led-slowdown-gpio`, el mapeo de la placa, el brillo, el
+      orden de los paneles). Termina con la TV entera y en orden en los 12 paneles, sin parpadeo en cámara.
+      Depende de: Miguel — comprar el hardware.
 
 ## Objetivo
 
@@ -172,6 +180,20 @@ legacy. Tempo prueba la idea en local:
   hitos del crecimiento. Lo retirado ya no se consulta (`unlessRetired`) y el crecimiento pasó a su propia fuente, cada
   30 min (`loadReachSource`): un hito que llega hasta 30 min tarde igual corta, porque el canal toma como nuevo lo de las
   últimas 2 h.
+- **La pared, de Tempo a los paneles** (2026-11-30, Miguel: «la Pi sólo recibe, como un televisor de antes; así los
+  cambios se hacen en el servidor»). Tres piezas:
+  - **El que dibuja** (`tempo/wall/render.mjs --out serve`, que `make tempo` levanta solo): la TV con el mismo
+    `panels.js`, sin navegador, a 20 cuadros por segundo.
+  - **El envío** (`tempo/wall/frames.mjs`): por TCP, un cuadro completo cada 2 s y entre medio sólo lo que cambió,
+    comprimido. ~30 kbps con la TV quieta, ~180 en un fundido, contra 11.800 sin comprimir.
+  - **El programa de la Pi** (`tempo/pi/`, `make tempo-pi`): un solo binario en C++ que recibe, arma, comprueba con
+    el CRC y prende los LEDs con `rpi-rgb-led-matrix`. En la Pi no hace falta Node. Se prueba sin la Pi: en la Mac
+    sale a la terminal o a un PNG, y `make tempo-pi-arm` lo compila como en la Pi (Debian ARM en Docker, con la
+    librería real, fija en un commit).
+  - La pestaña **Raspberry** de Tempo muestra lo que llega por la red, y su sidebar derecho, el stream mensaje por
+    mensaje.
+  - El hardware recomendado (Pi 4, placa adaptadora, dos cadenas de 6, fuente de 5 V y ~60 A) está en
+    `tempo/wall/README.md`, sin probar.
 
 ## Lo que se evaluó y NO se eligió
 
@@ -217,6 +239,8 @@ legacy. Tempo prueba la idea en local:
     curl -s localhost:5257/api/state | jq '.metrics.values | {sales_today, sales_normal, normal_days}'
     make tempo ONCE=1
     bin/tempo status · bin/tempo events --type first_sale
+    make tempo-pi OUT=none          # el programa de la Pi contra la pared servida: cuadros/s, kbps, 0 descartados
+    make tempo-pi-arm               # el mismo, compilado como en la Pi (Docker ARM, con la librería de los paneles)
     # el costo del tablero: % del hilo principal y el peor cuadro en 10 s (script en la pila del 2026-11-28)
 
 ## Referencias

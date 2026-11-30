@@ -198,6 +198,10 @@ esa pestaña, el sidebar derecho muestra **el stream tal como llega** (`Raspberr
 `src/wallStream.js`): el último mensaje como JSON, sus primeros bytes con la cabecera marcada y los últimos 80 mensajes
 (hora, K o D, bytes, LEDs que cambiaron y CRC). Visto: con la TV quieta un D pesa ~100–200 bytes; en el fundido entre
 canales cambian ~12.000 LEDs por cuadro y sube a ~2.400 bytes (~350 kbps) durante 1,2 s.
+**El programa de la Pi** (`tempo/pi/`, 2026-11-30): un solo binario en C++ (`wall-pi`) que recibe, arma, comprueba y
+prende los LEDs con `rpi-rgb-led-matrix`; en la Pi no va Node. `make tempo-pi` lo corre en la Mac contra la pared
+servida (sale a la terminal) y `make tempo-pi-arm` lo compila como en la Pi, en Docker ARM con la librería real.
+⚠ Un cambio del formato de `frames.mjs` se hace también en `tempo/pi/wall-pi.cc`: son dos receptores del mismo envío.
 
 ## Canales, programas, parrilla, boletines, hitos e historias (el vocabulario de la tele)
 
