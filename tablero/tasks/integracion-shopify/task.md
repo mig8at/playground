@@ -23,7 +23,8 @@ correo: [shopify]
       pedido y el log `creditop.refund_session.test_resolved { ok: true }`. Lo pidió Danny el 2026-11-23.
 - [ ] **El plan hasta enviar la revisión, en orden** (acordado con Miguel el 2026-11-30: seguimos solos y mandamos UN solo
       correo a Danny al final, con los resultados y la pregunta de datos de clientes):
-  1. [ ] Que `ecommerce-app.creditop.com` quede «DNS only» en Cloudflare (hoy con proxy: el 8443 da 520). Termina con el
+  1. [x] ~~Que `ecommerce-app.creditop.com` quede «DNS only»~~ — 2026-11-30, medido igual que el viejo (también el 8443).
+         Que `ecommerce-app.creditop.com` quede «DNS only» en Cloudflare (hoy con proxy: el 8443 da 520). Termina con el
          dominio resolviendo a las IPs del ALB y el 8443 cortando sin certificado de cliente, como `shopify-app.creditop.com`.
          Depende de: Dani (Infra).
   2. [ ] Cambiar `SHOPIFY_APP_URL` a `https://ecommerce-app.creditop.com` en `prod/shopify-app` y reiniciar el servicio;
