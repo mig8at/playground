@@ -42,6 +42,8 @@ type Metrics struct {
 	// Amounts y Speed: las solicitudes de hoy por rango de monto y las ventas por cuánto tardaron (spread.go)
 	Amounts *Spread `json:"amounts,omitempty"`
 	Speed   *Spread `json:"speed,omitempty"`
+	// Industries: cada industria en los últimos 7 días cerrados (industries.go)
+	Industries []IndustryRow `json:"industries,omitempty"`
 }
 
 // Intraday: la curva del día, hoy y ayer.
@@ -216,6 +218,7 @@ func (m *Memory) metrics(now time.Time) Metrics {
 	m.mu.RUnlock()
 	out.Extra = m.extraOf(now)
 	out.Amounts, out.Speed = m.spreadsOf(now)
+	out.Industries = m.industriesOf(now)
 	m.monthAsOf(&out, now)
 	return out
 }

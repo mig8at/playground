@@ -116,8 +116,13 @@ func loadNames(a *app, _ time.Time) (int, error) {
 	if err != nil {
 		return 0, err
 	}
+	industries, err := read("SELECT a.id, i.name FROM allieds a JOIN allied_industries i ON i.id = a.allied_industry_id WHERE a.name NOT LIKE '%prueba%' AND a.name NOT LIKE '%test%'")
+	if err != nil {
+		return 0, err
+	}
 	a.mem.setNames(lenders, allieds)
 	a.mem.setCities(cities)
+	a.mem.setIndustries(industries)
 	return len(lenders) + len(allieds) + len(cities), nil
 }
 

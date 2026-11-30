@@ -63,6 +63,7 @@ type Memory struct {
 	lenders     map[int64]string
 	allieds     map[int64]string
 	cities      map[int64]string // sucursal → ciudad
+	industries  map[int64]string // comercio → industria (`allieds.allied_industry_id`), para Las industrias (industries.go)
 	soldLenders map[int64]bool   // ya tenían una venta antes de la ventana, o se vio una
 	soldAllieds map[int64]bool
 	month       MonthCount

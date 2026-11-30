@@ -146,7 +146,9 @@ legacy. Tempo prueba la idea en local:
   pastillas de Las vitrinas y Las ventanillas, Los montos y La velocidad): las ventas de un comercio en un día se alejan
   ±50 % de su normal por azar, y en 7 días, ±23 %. Después también Suben y bajan, La cinta y El mapa del día. La cascada y Los preaprobados quedaron
   por día pero mostrando la tasa en puntos contra la usual (son estables: ±2 puntos por día), y dos sucesos piden más
-  evidencia (venta más grande desde la venta 21; «dobla su normal» con 10 ventas). El sidebar izquierdo quedó por cómo entra cada cosa: TV, Canales (en el
+  evidencia (venta más grande desde la venta 21; «dobla su normal» con 10 ventas). Por tipo de comercio (2026-11-30): Las industrias (ventas de 7
+  días por industria) y La conversión (qué parte de las solicitudes se vende, por industria), con la industria que cada
+  comercio tiene en la base. El sidebar izquierdo quedó por cómo entra cada cosa: TV, Canales (en el
   orden de la TV), Propagandas «Cuando pasa algo» (con su suceso escrito) y «Por reloj», y Última hora.
 - **Los programas, por clase** (2026-11-28): el sidebar va de lo que puede estar todo el día a lo que se mira aparte:
   TV, Canales (El marcador, El estanque, La curva del día, La cinta, La pizarra, Índice), Propagandas (del día, del año

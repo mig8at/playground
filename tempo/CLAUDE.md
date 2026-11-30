@@ -333,6 +333,18 @@ clasificalos». La pantalla funciona como un canal de tele: un programa corre y,
         (antes la 6ª: de 4,5 a 2,5 al día) y «dobla su normal» pide 10 ventas (antes 5: de 8 a 3 al día; con 5 saltaba
         por azar). El 28-nov pasaron de 8 y 10 a 4 y 4.
       - El comodín «TODAS LAS CIUDADES» ya no cuenta como ciudad en El mapa del día.
+    - **Por tipo de comercio** (Miguel, 2026-11-30: «gráficas por tipo de comercio»; la idea salió de leer el paquete
+      de RevOps del equipo de growth, que deducía el sector por el nombre: acá sale de la base). Cada comercio tiene su
+      industria (`allieds.allied_industry_id` → `allied_industries`; la trae la fuente de nombres, `Memory.industries`) y
+      `server/industries.go` arma `metrics.industries` de la memoria: por industria, las ventas de los últimos 7 días
+      cerrados, el promedio de las 3 semanas anteriores, y la conversión de las solicitudes que ENTRARON en esos 7 días
+      (cohorte, no ventas de la semana) con la de las 3 semanas anteriores. Dos propagandas por reloj, `live: true`
+      (miran semanas, no viajan con la línea de tiempo): **Las industrias** (`industries`: las seis que más venden, una
+      por panel físico, con su pastilla) y **La conversión** (`industry-conversion`: las seis con más solicitudes, con la
+      rayita de su conversión usual; usa `spreadCols`). Medido el 30-nov: Odontología 590 ventas (▲28 %), Hogar y
+      Descanso 460 (▲95 %), Celulares 172 (▼30 %); convierten Hogar 27 %, Odontología 24 %, Retail 7 %, Movilidad 4 %.
+      **Descartado:** el suceso «una industria se despega de su semana»: la semana cerrada sólo cambia a la medianoche,
+      así que no hay un instante del día que disparar.
     - **Pendiente:** editar listas y tiempos desde el sidebar, y verlo correr un rato en pantalla.
   - **La interfaz de la TV, repasada** (Miguel, 2026-11-28: «mejorá la interfaz de Tempo donde veas partes de mejora»):
     - **La vuelta de la TV** (`.tv-cycle`, debajo de la línea de tiempo, en vez de la leyenda): una barra con un tramo
