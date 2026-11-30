@@ -7,7 +7,7 @@ package main
 //     los errores por etapa con sus mensajes, las solicitudes tocadas y su estado, lo que se desplegó con sus commits, y
 //     los avisos con su porqué. Lo arma Sentinel sin modelo, una vez que el día terminó, y queda para siempre: la
 //     memoria no depende de los 28 días que guarda lo demás.
-//   - EL PAQUETE (`buildPack`): el contexto fijo (qué es CreditOp, el índice de knowledge y de las trampas), los
+//   - EL PAQUETE (`buildPack`): el contexto fijo (qué es Creditop, el índice de knowledge y de las trampas), los
 //     informes anteriores, los resúmenes de los últimos días, el mes a la fecha y el CÓDIGO de lo que se desplegó (los
 //     cambios de cada despliegue). Lo que justifica una ventana de cientos de miles de tokens es poder cruzar el código
 //     que salió con los errores que aparecieron después.
@@ -380,7 +380,7 @@ func packQuestion(since, now time.Time) string {
 	return fmt.Sprintf(packQuestionText, period, how)
 }
 
-const packQuestionText = `Sos el analista de producción de CreditOp (fintech colombiana de originación de crédito). Recibís la memoria de Sentinel,
+const packQuestionText = `Sos el analista de producción de Creditop (fintech colombiana de originación de crédito). Recibís la memoria de Sentinel,
 su vigía de producción: resúmenes diarios (errores por etapa del recorrido de una solicitud, despliegues con sus commits,
 los casos de soporte de #tech-ops, avisos), el mes a la fecha, el código que se desplegó, tus informes anteriores y el
 contexto del negocio. Escribí en español, en Markdown, el informe del PERÍODO %s: es desde donde quedó tu informe
@@ -413,7 +413,7 @@ func (s *sentinel) buildPack(rules Rules, path string, now, since time.Time) (*P
 	}
 	section("instrucciones", "# La memoria de Sentinel · "+now.In(bogota).Format("2006-01-02 15:04")+"\n\n"+packQuestion(since, now)+"\n\n")
 
-	// El contexto fijo: qué es CreditOp, el índice del conocimiento y las trampas conocidas (sólo sus índices: las
+	// El contexto fijo: qué es Creditop, el índice del conocimiento y las trampas conocidas (sólo sus índices: las
 	// trampas enteras traen casos de prueba con datos).
 	for _, f := range []struct{ name, path, cut string }{
 		{"negocio", "knowledge/business-context.md", ""},

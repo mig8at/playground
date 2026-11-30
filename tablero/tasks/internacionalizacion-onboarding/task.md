@@ -1,15 +1,15 @@
 ---
 id: 43
-title: "Internacionalización de CreditOp"
+title: "Internacionalización de Creditop"
 stage: tasks
 created: "2026-08-05T17:11:17-05:00"
 knowledge: [country-context, country-geography#relacion-entre-pais-zona-y-ciudad, dynamic-form-schema#composicion-del-esquema, dynamic-form-schema#lectura-y-reconstruccion, merchant-onboarding, origination-paths, lender-listing, device-imei-validation]
 jira: [CORE-365]
-jira_title: "Internacionalización de CreditOp"
+jira_title: "Internacionalización de Creditop"
 ramas: pais/el-pais-deja-de-suponerse, pais/el-usuario-temporal-no-nace-colombiano, pais/la-autoridad-emisora-sale-del-pais-y-el-tipo, documento/la-tarjeta-muestra-la-fecha-de-nacimiento, pais-como-dato, pais-configuracion, pais/el-pais-es-configuracion, pais/backfill-del-default-historico, pais/reparar-columnas-de-documentos, pais/documentos-que-acepta-el-backend, pais/borrar-documentos-de-sucursal, pais/monto-y-telefono-en-solicitar, pais/el-largo-del-celular-en-el-flujo-dinamico
 ---
 
-# Internacionalización de CreditOp
+# Internacionalización de Creditop
 
 ## Lectura técnica vigente · 2026-10-03
 
@@ -612,7 +612,7 @@ hay que sumarla al catálogo (qué buró/proveedor aplica en cada país), no sol
 13. El backend también tiene copy y **no tiene infraestructura**: `config/app.php` declara `'locale' => 'es'`
     y **no hay directorio `lang/` en `main`**. Regla propuesta: **el back manda `code`, el front pinta el
     texto** — el contrato `ONB0xx`/`BDPH00x` ya existe y el wizard ya rutea por código; el `message` queda
-    como debug. Lo que sí traduce el back es lo que **sale** de CreditOp (SMS/WhatsApp por plantilla con
+    como debug. Lo que sí traduce el back es lo que **sale** de Creditop (SMS/WhatsApp por plantilla con
     sufijo de país, mails, PDFs). Ojo con `ACTION_ERRORS` en `register-imei-action.server.ts:29-71`: 9
     mensajes en español duros **en el server del front**.
 14. Moneda y fecha del país, no del componente. El patrón bueno ya está en `main`:
@@ -1008,7 +1008,7 @@ CreditopX-3: formalización/pagos por país) · geo de RD (INSERT diferido) · i
 comparten español) · timezone de servicing.
 
 ## Paso a paso para internacionalizar CreditopX
-CreditopX (rt=2/3 in-platform) es el corte correcto para arrancar: **CreditOp decide con datos locales**,
+CreditopX (rt=2/3 in-platform) es el corte correcto para arrancar: **Creditop decide con datos locales**,
 así que no hay contrato con un tercero que renegociar por país — al revés de los agregadores rt=1, que son
 instituciones colombianas. Y ya hay prueba de vida: **SmartPay RD es un miembro de la familia corriendo en
 país 60**. La vara de éxito: **dar de alta el tercer país sin escribir código**.

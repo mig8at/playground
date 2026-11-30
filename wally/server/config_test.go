@@ -3,7 +3,7 @@ package main
 import "testing"
 
 // Con DeepSeek elegido, un chat va por DeepSeek; un agente o el asistente van por Claude (queda en la cuenta de
-// CreditOp) salvo que se permita. Gemini y Claude elegidos valen para todo.
+// Creditop) salvo que se permita. Gemini y Claude elegidos valen para todo.
 func TestProviderFor(t *testing.T) {
 	ds := Config{Provider: "deepseek"}
 	cases := []struct {

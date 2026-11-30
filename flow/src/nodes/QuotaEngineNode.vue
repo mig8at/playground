@@ -4,7 +4,7 @@ import { Handle, Position } from '@vue-flow/core'
 import { ui, findLenderDef, lenders, usesQuotaEngine, isInHouse, money, openFieldInfo } from '../store'
 import { Cpu } from 'lucide-vue-next'
 
-// El motor de cupo de CreditOp, en legacy-backend: aplica las categorías de perfilamiento de la entidad con los datos
+// El motor de cupo de Creditop, en legacy-backend: aplica las categorías de perfilamiento de la entidad con los datos
 // guardados de las centrales y contesta si aprueba, con qué cupo y qué plazos. No es un paso que vea el cliente: se le
 // PREGUNTA. Verificado en main (legacy-backend e98bfe119, 2026-11-25): `POST /api/loans/lender/available-quota`
 // (CreditopXQuotaController::getAvailableQuota, política titular inicial), que pide pre-approvals-service por cada

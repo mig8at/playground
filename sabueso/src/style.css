@@ -124,7 +124,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .contact-source { font-size: var(--text-xs); color: var(--fg-3) }
 .side-empty code, .empty-desc code { font-family: var(--font-mono); font-size: var(--text-xs) }
 
-/* las entidades, al fondo del sidebar: en gris las que todavía no trabajan con CreditOp */
+/* las entidades, al fondo del sidebar: en gris las que todavía no trabajan con Creditop */
 .side-stack { display: flex; flex-direction: column }
 .side-bottom { margin-top: auto; padding-top: var(--space-3) }
 .row.lender { cursor: default; color: var(--foreground) }

@@ -113,7 +113,7 @@ correo: [shopify]
       local contra el mock; la idempotencia está atada a la tienda.
 - [x] ~~Probar la app en la tienda de desarrollo con el checkout real~~ — `creditop-dev-store.myshopify.com`, con
       `shopify app dev`: la compra llega a `payment-link` y el comprador cae en el wizard (pedido 7407).
-- [x] ~~Resolver la sesión de pago en Shopify cuando llega el webhook de CreditOp~~ — resolve, reject y pending por
+- [x] ~~Resolver la sesión de pago en Shopify cuando llega el webhook de Creditop~~ — resolve, reject y pending por
       la Payments Apps API, con el webhook firmado por sesión (HMAC). Aprobada → pedido #1009 «Pagado»; negada →
       vuelve al checkout. Probado con el checkout real y el simulador de resultado del backend local.
 - [x] ~~Probar el cierre con una solicitud real, sin atarla a mano~~ — en qa, con el `payment-link` de dev: la solicitud
@@ -129,7 +129,7 @@ correo: [shopify]
 - [ ] Pedir el ícono propio de Creditop en la lista de medios de pago de Shopify (repo público
       `activemerchant/payment_icons`); termina cuando la extensión puede declarar `creditop` en vez de
       `generalfinancing`.
-- [ ] Que el webhook de CreditOp a las tiendas traiga autenticación propia (hoy, para «Desarrollo propio», va sin
+- [ ] Que el webhook de Creditop a las tiendas traiga autenticación propia (hoy, para «Desarrollo propio», va sin
       nada y la app se protege con la firma en la URL); termina con una decisión escrita acá.
       Depende de: Oscar — el contrato del webhook de la doc v1.0.2.
 - [x] ~~Sacar de la tienda de desarrollo el método manual «creditop» y pasar la moneda base a COP~~ — hecho el
@@ -218,7 +218,7 @@ correo: [shopify]
 
 ## Objetivo
 
-Que una compra en una tienda Shopify llegue a CreditOp por la misma puerta que VTEX y quede atribuida a su sucursal:
+Que una compra en una tienda Shopify llegue a Creditop por la misma puerta que VTEX y quede atribuida a su sucursal:
 
 1. **URL**: Shopify llama a la app (sesión de pago offsite); la app le pide la URL a `POST /api/ecommerce/payment-link`
    (CORE-746) servidor a servidor y responde un `redirect_url` que sólo lleva `?ref=`. Ni el token de la sucursal ni
@@ -240,7 +240,7 @@ commit inicial)
   `paymentsAppConfigure`. Reemplaza la pantalla que tenía el Bearer y la PII escritos.
 - `app/payments-apps.server`: el cliente de la Payments Apps API (`paymentsAppConfigure`, `paymentSessionResolve`,
   `Reject`, `Pending`), con la sesión offline de la tienda.
-- `app/routes/webhooks.creditop`: valida la firma de la URL (`?s=&sig=`), traduce el `status` de CreditOp
+- `app/routes/webhooks.creditop`: valida la firma de la URL (`?s=&sig=`), traduce el `status` de Creditop
   (`completed` / `failed` / `cancelled` / `pending payment`) y resuelve, rechaza o deja pendiente la sesión.
 - `app/routes/payments.return.$sessionId`: devuelve al comprador a donde dijo Shopify; si el resultado todavía no
   llegó, deja la sesión pendiente. `app/routes/payments.go.$sessionId`: el salto HTTPS al wizard.
@@ -271,7 +271,7 @@ commit inicial)
   directo a `payment-link`, la misma API que usan todas las tiendas.
 - **Todo en legacy-backend (sin app)**: habría que replicar en PHP el OAuth de Shopify, el guardado de tokens por
   tienda y la autenticación de cada request de Shopify. El análisis de CORE-689 recomienda la app.
-- **Un checkout UI extension (`purchase.checkout.block.render`) con un botón «Pagar con CreditOp»**: depende del plan
+- **Un checkout UI extension (`purchase.checkout.block.render`) con un botón «Pagar con Creditop»**: depende del plan
   de la tienda y no es el flujo de Payments Apps; Shopify no lo reconoce como medio de pago.
 - **Mandar la sucursal en cada sesión**: una tienda = una sucursal (decisión de Miguel, 2026-10-19).
 
@@ -287,10 +287,10 @@ commit inicial)
 contrato (el de legacy-backend#1682) más el plugin de Shopify simulado, con el wizard en :5174 y legacy-backend local:
 
 ```sh
-make harness-store            # http://localhost:8113/ · elegir «Shopify» y la sucursal c390eed9, «Pagar con CreditOp»
+make harness-store            # http://localhost:8113/ · elegir «Shopify» y la sucursal c390eed9, «Pagar con Creditop»
 ```
 
-La página muestra los cuatro saltos (plataforma → plugin → `payment-link` → plugin → comprador) y «Ir a CreditOp»
+La página muestra los cuatro saltos (plataforma → plugin → `payment-link` → plugin → comprador) y «Ir a Creditop»
 abre el wizard con `?ref=`. El webhook del backend llega a `/webhook/shopify` y se ve en la misma página.
 Con la app REAL (repo `shopify`, rama `payment-link`): `npm ci && npx prisma generate && npx prisma migrate deploy`
 y `npm run local` la levanta en :8115 sin Shopify; la tienda carga la sucursal por `POST /local/shop-config` (sólo
@@ -383,7 +383,7 @@ PAYMENT_LINK_TOKEN=<token de ecommerce:issue-token>`.
 ## Tarea (publicable)
 
 ## En una línea
-Una tienda Shopify puede ofrecer CreditOp como medio de pago y cada solicitud queda atribuida a la sucursal de esa
+Una tienda Shopify puede ofrecer Creditop como medio de pago y cada solicitud queda atribuida a la sucursal de esa
 tienda.
 
 ## Por qué
@@ -391,8 +391,8 @@ Hoy no existe una integración de Shopify que funcione: la app es un prototipo s
 contiene credenciales y datos personales que no deberían estar ahí.
 
 ## Qué cambia
-- Al elegir CreditOp en el checkout de Shopify, el comprador llega a CreditOp con un enlace que sólo lleva una
-  referencia; los datos del pedido los guarda CreditOp.
+- Al elegir Creditop en el checkout de Shopify, el comprador llega a Creditop con un enlace que sólo lleva una
+  referencia; los datos del pedido los guarda Creditop.
 - El comercio configura en la app la sucursal a la que pertenece su tienda, y cada pedido queda registrado con esa
   sucursal y con Shopify como plataforma.
 - Cuando la solicitud termina, el pago se cierra solo en Shopify: aprobada queda pagada, negada o cancelada vuelve
@@ -407,7 +407,7 @@ contiene credenciales y datos personales que no deberían estar ahí.
 QA, con una tienda de desarrollo de Shopify y una sucursal ecommerce configurada como Shopify.
 
 ## Cómo validar
-- Pagar con CreditOp en la tienda de desarrollo: el comprador llega a CreditOp con el monto precargado.
+- Pagar con Creditop en la tienda de desarrollo: el comprador llega a Creditop con el monto precargado.
 - El enlace no trae datos del pedido ni la credencial del comercio.
 - Dos tiendas configuradas con sucursales distintas generan pedidos en sus sucursales.
 - Aprobar la solicitud: el pedido en Shopify queda pagado. Negarla: el pago queda fallido.
@@ -421,5 +421,5 @@ QA, con una tienda de desarrollo de Shopify y una sucursal ecommerce configurada
 - Ninguna credencial ni dato personal queda escrito en el código de la integración.
 
 ## Dependencias / contraparte
-- Shopify: que admita la app de pagos para Colombia y la aprobación de CreditOp como socio de pagos.
+- Shopify: que admita la app de pagos para Colombia y la aprobación de Creditop como socio de pagos.
 - Infra: revocar el token expuesto.

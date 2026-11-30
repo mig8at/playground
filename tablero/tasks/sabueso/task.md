@@ -26,7 +26,7 @@ jira_title: ""
 
 ## Objetivo
 
-Sabueso es la herramienta de Miguel para **capturar clientes del negocio**: encontrar **comercios** que todavía no venden a crédito con CreditOp (y **entidades** que todavía no están integradas), decir por qué encajan y llevar la relación con cada uno hasta que entra, o hasta que se la pasa a alguien del equipo comercial para que la siga en persona.
+Sabueso es la herramienta de Miguel para **capturar clientes del negocio**: encontrar **comercios** que todavía no venden a crédito con Creditop (y **entidades** que todavía no están integradas), decir por qué encajan y llevar la relación con cada uno hasta que entra, o hasta que se la pasa a alguien del equipo comercial para que la siga en persona.
 
 Por ahora es **sólo de Miguel**, que orquesta todo desde Cockpit, como el resto de my-tools. No es una herramienta de la compañía, no tiene usuarios ni login, y no reemplaza el CRM del equipo comercial si lo hay.
 
@@ -35,7 +35,7 @@ Por ahora es **sólo de Miguel**, que orquesta todo desde Cockpit, como el resto
 - `sabueso/`: servidor Go (:5245) y la interfaz en Vue con `tools/ui` (:5244), como las demás apps de Cockpit; cómo funciona, en `sabueso/CLAUDE.md`.
 - Cockpit: su entrada en `APPS` (`cockpit/src-tauri/src/main.rs`) y su ícono (`cockpit/shell/index.html`).
 - **La fuente pública**: el registro mercantil de Confecámaras en datos.gov.co, por la API de Socrata, sin llave: [empresas](https://www.datos.gov.co/d/c82u-588k) (razón social, NIT, CIIU, estado) y [establecimientos](https://www.datos.gov.co/d/nb3d-v3n7) (cada uno con el NIT de su dueño: contarlos da los puntos de venta). Licencia CC BY-SA 4.0. No trae contacto ni municipio, sólo la cámara de comercio.
-- Datos de CreditOp, sólo leyendo: `bin/pg sql --target prod` (Redash). Las tablas que ya sirven: `allieds` (con `allied_industry_id`, `min_amount`, `max_amount`), `allied_industries`, `user_requests` (`amount`, `disbursed_at`, `allied_id`) y `allied_pre_registrations`.
+- Datos de Creditop, sólo leyendo: `bin/pg sql --target prod` (Redash). Las tablas que ya sirven: `allieds` (con `allied_industry_id`, `min_amount`, `max_amount`), `allied_industries`, `user_requests` (`amount`, `disbursed_at`, `allied_id`) y `allied_pre_registrations`.
 - Avisos (un paso vencido, un prospecto que contestó): por `lib/notice`, como todas las herramientas.
 
 ## Cómo se ataca
@@ -45,11 +45,11 @@ Por ahora es **sólo de Miguel**, que orquesta todo desde Cockpit, como el resto
 - **cuántos puntos de venta tiene**: es lo que más pesa. En prod, un comercio con 21 o más puntos origina unas 40 veces más que uno de uno solo, y los de 1 a 5 puntos casi no originan (pila del 2026-11-21). Buscar tiendas chicas de un solo punto rinde poco; la excepción es la venta en línea de ticket alto (Tripleten, educación, con un punto);
 - se parece a los comercios que hoy originan: odontología, celulares, hogar y descanso, salud y óptica, con ticket de 1,4 a 6 M;
 - vende, y no sólo presta un servicio;
-- vende **en línea**, en cualquier plataforma (CreditOp da el soporte de la integración), o en puntos físicos, con enlace y QR. En la base propia no se puede medir todavía: ningún punto de venta es de tipo en línea y el campo de tienda en línea del comercio está vacío en los que más originan;
+- vende **en línea**, en cualquier plataforma (Creditop da el soporte de la integración), o en puntos físicos, con enlace y QR. En la base propia no se puede medir todavía: ningún punto de venta es de tipo en línea y el campo de tienda en línea del comercio está vacío en los que más originan;
 - no ofrece pago a cuotas, o lo ofrece con una sola entidad;
 - en qué ciudad está.
 
-Se excluye a quien ya es comercio, cruzando por NIT **y por nombre**: 139 de los 213 comercios activos no tienen NIT en CreditOp, así que el NIT solo no alcanza; Miguel puede marcar a mano «ya es comercio». **Los prerregistros** (unos 55 al mes en prod) entran como una fuente más, en el segmento «Se prerregistró»: ya mostraron interés, pero casi todos tienen 1 a 5 puntos y ninguno se volvió comercio; los que más originan, las cadenas, no llegan solos. Para las entidades, las listas públicas de vigiladas (Superfinanciera, Supersolidaria).
+Se excluye a quien ya es comercio, cruzando por NIT **y por nombre**: 139 de los 213 comercios activos no tienen NIT en Creditop, así que el NIT solo no alcanza; Miguel puede marcar a mano «ya es comercio». **Los prerregistros** (unos 55 al mes en prod) entran como una fuente más, en el segmento «Se prerregistró»: ya mostraron interés, pero casi todos tienen 1 a 5 puntos y ninguno se volvió comercio; los que más originan, las cadenas, no llegan solos. Para las entidades, las listas públicas de vigiladas (Superfinanciera, Supersolidaria).
 
 **El encaje del ticket por sector** sale de lo medido en prod (pila del 2026-11-21): odontología, celulares, hogar y descanso y movilidad (motos) encajan. **Carros encaja con variación**: el monto que se presta hoy no cubre un carro entero (en movilidad casi todo va de 5 a 15 M y el máximo fue 24,8 M), así que sirve para usados económicos, accesorios, cuota inicial o con una entidad vehicular.
 
@@ -57,7 +57,7 @@ Se excluye a quien ya es comercio, cruzando por NIT **y por nombre**: 139 de los
 
 - **Sidebar:** dos vistas apiladas, Comercios y Entidades, agrupadas por etapa en el orden del embudo. Prospectos por encaje; en negociación, por próximo paso (lo vencido arriba); vendiendo, por originación; entidades, por días en su etapa. El menú filtra por sector, ciudad y dueño.
 - **Editor:** la pestaña fija **Embudo** (conteos por etapa, dónde se traba, pasos vencidos) y una pestaña por empresa abierta, con su subbanda (sector, ciudad, barra de etapas), el próximo paso arriba, la bitácora y el campo para registrar una llamada o una nota en segundos.
-- **Secundario:** Datos (dueño, encaje, puntos), Contactos por área, Señales y «En CreditOp» (lo real: cuánto origina, el caso de vinculación, o las pruebas de integración de una entidad).
+- **Secundario:** Datos (dueño, encaje, puntos), Contactos por área, Señales y «En Creditop» (lo real: cuánto origina, el caso de vinculación, o las pruebas de integración de una entidad).
 - **Panel:** la actividad, en vivo, y los próximos pasos vencidos.
 - **Pie:** totales, pasos vencidos y cuántos están vendiendo.
 
@@ -72,7 +72,7 @@ Se excluye a quien ya es comercio, cruzando por NIT **y por nombre**: 139 de los
 - **Captar personas** (quienes se quedaron a mitad de una solicitud, rechazos con otra opción, cupos sin usar): se descartó por ahora. Lo legal pesa (Ley 1581 de 2012 y Ley 1266 de 2008: la consulta a las centrales se autoriza para evaluar esa solicitud, no para mercadeo) y no se sabe si la autorización de contacto comercial está guardada como dato. La maqueta no se guardó: se descartó antes.
 - **Sesgar las tiendas en línea a Shopify y VTEX**: no. La señal es «vende en línea», en cualquier plataforma.
 - **Mandar correos en masa solos**: no. Daña el dominio de creditop.com (listas de spam) y la Ley 1581 pide cuidado con los correos de personas. Redacta Sabueso, envía una persona.
-- **WhatsApp en frío**: no. WhatsApp Business exige que la persona haya aceptado recibir mensajes; escribirle a un comercio que nunca habló con CreditOp viola su política.
+- **WhatsApp en frío**: no. WhatsApp Business exige que la persona haya aceptado recibir mensajes; escribirle a un comercio que nunca habló con Creditop viola su política.
 - **El correo de notificación judicial del registro mercantil**: no. Es público, pero es para notificaciones legales.
 - **Hacerla para toda la compañía ahora** (login, base compartida, en el playground compartido): no. Primero, sólo de Miguel.
 - **Un CRM propio que reemplace al del equipo comercial**: no. Si el equipo usa uno, Sabueso le pasa las señales y los datos reales, no lo reemplaza.
@@ -81,7 +81,7 @@ Se excluye a quien ya es comercio, cruzando por NIT **y por nombre**: 139 de los
 
 - Escribirle a nadie sin que Miguel lo vea y lo mande.
 - Guardar datos personales en masa: el correo y el teléfono de una persona se guardan sólo si los dio o los publicó para contacto comercial.
-- Escribir en ninguna base de CreditOp: prod se lee.
+- Escribir en ninguna base de Creditop: prod se lee.
 
 ## Cómo se comprueba
 

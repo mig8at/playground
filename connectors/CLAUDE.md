@@ -34,7 +34,7 @@ El conector de canon se sacó el 2026-11-18: canon se mantiene en el repo compar
 
 ## Claude: el modelo de canon en producción, por su puente
 
-`claude/` (2026-11-18) llama a Claude Sonnet 5.5 en el Bedrock de CreditOp por el puente `/api/model/stream` de canon,
+`claude/` (2026-11-18) llama a Claude Sonnet 5.5 en el Bedrock de Creditop por el puente `/api/model/stream` de canon,
 el que canon deja para usarse desde una máquina sin credenciales de AWS. Lo usan Wally (su proveedor por defecto) y lo
 que corre en segundo plano (`bin/pg model ask`). No es un segundo cliente del playground: **usa la sesión del CLI**
 (`~/.config/creditop-playground/token.json`, sin crear otra) y sólo toca esa ruta, por el gateway del home

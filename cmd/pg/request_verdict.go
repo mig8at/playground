@@ -2,7 +2,7 @@ package main
 
 // request verdict — EL DICTAMEN DE UNA SOLICITUD, en un solo bloque (2026-11-19): por qué estados pasó y quién la movió,
 // cómo terminó (y el código si se canceló), qué centrales se consultaron y CON QUÉ CUENTA (la de la entidad o la de
-// CreditOp), qué dejó el backend en su tabla `logs` y qué dice Loki de ella en su ventana. Antes eso eran tres o cuatro
+// Creditop), qué dejó el backend en su tabla `logs` y qué dice Loki de ella en su ventana. Antes eso eran tres o cuatro
 // consultas a mano por solicitud (Finandina, 2026-11-19: 505165, 468444). Lo usan la consola, el panel del harness al
 // terminar una corrida y `make harness-run`. Sólo lectura (también prod, salvo Loki, que en prod no se consulta desde acá).
 
@@ -79,7 +79,7 @@ func runRequestVerdict(args []string) int {
 		return fail(1, "historial: %v", err)
 	}
 	// Las centrales consultadas PARA ESTA SOLICITUD: las del cliente desde un rato antes de crearla hasta su último cambio.
-	// La cuenta es la de `credential_id` en lo que se le mandó a la central; sin él, la de CreditOp (la de config).
+	// La cuenta es la de `credential_id` en lo que se le mandó a la central; sin él, la de Creditop (la de config).
 	centrals, err := rowsOf(src, `SELECT d.created_at, c.name AS central,
 			JSON_UNQUOTE(JSON_EXTRACT(d.request, '$.credential_id')) AS credential_id,
 			k.credentialable_type AS owner_type, COALESCE(ol.name, oa.name, ob.name) AS owner
@@ -184,7 +184,7 @@ func runRequestVerdict(args []string) int {
 		verdict = append(verdict, fmt.Sprintf("quedó en %d «%s»", st, rowCell(h, "status")))
 	}
 	for _, c := range centrals {
-		who := "la de CreditOp"
+		who := "la de Creditop"
 		if id := rowCell(c, "credential_id"); id != "" && id != "null" {
 			who = "la de " + nonEmpty(rowCell(c, "owner"), "otro dueño") + " (credencial " + id + ")"
 		}

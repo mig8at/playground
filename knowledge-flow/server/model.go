@@ -465,7 +465,7 @@ func (f *flow) stepSecond(ctx context.Context, r *Run, st *Step) error {
 
 // ── 8 · verificar ────────────────────────────────────────────────────────────────────────────────────────────────
 
-const verifyPrompt = `Sos un VERIFICADOR independiente de knowledge, la biblioteca técnica local de CreditOp. No sabés qué opinó nadie antes.
+const verifyPrompt = `Sos un VERIFICADOR independiente de knowledge, la biblioteca técnica local de Creditop. No sabés qué opinó nadie antes.
 Te llega UNA sección de un rules.md: su texto vigente, el TEXTO NUEVO que alguien propuso y, de cada archivo que la
 respalda y cambió en main, el diff y el archivo como está en main.
 

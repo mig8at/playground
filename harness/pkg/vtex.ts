@@ -201,7 +201,7 @@ export async function waitVtex(orderId: string, done: (s: VtexState) => boolean,
 }
 
 /** Corre `fn` con la condición de pago de Creditop apuntada a la afiliación cuyo App key es `hash` (la sucursal de
- *  CreditOp a la que irán las compras), y la DEVUELVE a la que tenía al terminar: también si `fn` falla o si cortan el
+ *  Creditop a la que irán las compras), y la DEVUELVE a la que tenía al terminar: también si `fn` falla o si cortan el
  *  proceso con Ctrl-C. Mientras dura, TODAS las compras de la tienda de pruebas van a esa sucursal (las de otras
  *  personas también): por eso se usa sólo para el caso que lo necesita y se deja como estaba enseguida.
  *  Nació para el rotativo de la copia de Mario en qa («Creditop · pruebas Mario», sucursal 1126106a); desde el
@@ -263,7 +263,7 @@ export async function affiliationFor(hash: string): Promise<{ id: string; name: 
     throw new Error(`VTEX: ninguna afiliación de Creditop tiene App key ${hash}`);
 }
 
-/** La sucursal de CreditOp a la que va hoy una compra de la tienda: el App key de la afiliación que usa la condición de
+/** La sucursal de Creditop a la que va hoy una compra de la tienda: el App key de la afiliación que usa la condición de
  *  pago activa del conector Creditop. Cambia cuando alguien apunta la condición a otra afiliación (la copia de Mario en
  *  qa, 2026-11-06): asumir una fija hacía correr el caso contra el comercio equivocado. */
 export async function activeBranchHash(): Promise<{ hash: string; affiliation: string; rule: string }> {

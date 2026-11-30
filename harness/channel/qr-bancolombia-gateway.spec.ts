@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
  *
  * POR QUÉ EXISTE. El oráculo de este canal era `dev/sandbox-bancolombia.ts`, que pega contra
  * `gw-sandbox-qa` y es el único capaz de contradecirnos: un mock no puede contradecir la documentación
- * de la que nació. **Ese oráculo hoy no se puede correr** — desde la red de CreditOp el WAF (Imperva)
+ * de la que nació. **Ese oráculo hoy no se puede correr** — desde la red de Creditop el WAF (Imperva)
  * devuelve 503 a todo, incluido `HEAD /health` pelado, y nunca se llega a hablar con APIC (F-226).
  *
  * Así que esto hace lo segundo mejor: toma las respuestas que el banco YA dio —medidas el 2026-08-04 y

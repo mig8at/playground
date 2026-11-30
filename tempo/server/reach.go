@@ -1,7 +1,7 @@
 package main
 
 // MÁS HITOS QUE VALE LA PENA CELEBRAR (Miguel, 2026-11-28: «sigue buscando más hitos que valga la pena celebrar»). Con el
-// mismo criterio de levels.go —pasa una vez en la historia y dice que CreditOp creció—, medidos en prod ese día:
+// mismo criterio de levels.go —pasa una vez en la historia y dice que Creditop creció—, medidos en prod ese día:
 //   - CLIENTES: la persona número N que recibe su primer crédito (1.000, 5.000, 10.000, 25.000 y de 25.000 en 25.000).
 //     Llegamos a 100.000 en agosto de 2026; noviembre va en ~116.000.
 //   - PLATA COLOCADA: el total desembolsado pasa $1.000 M, $5.000 M, $10.000 M, $25.000 M y de $50.000 M en $50.000 M.
@@ -209,7 +209,7 @@ func reachLabel(r Reach) string {
 	case "amount_month_record":
 		return fmt.Sprintf("Primer mes con $%s M vendidos (%s; el mejor era $%s M, de %s)", thousands(r.N), mon(r.Month), thousands(r.Prev), mon(r.PrevM))
 	case "merchant_count":
-		return fmt.Sprintf("%s comercios ya vendieron con CreditOp (el número %s: %s)", thousands(r.N), thousands(r.N), r.Name)
+		return fmt.Sprintf("%s comercios ya vendieron con Creditop (el número %s: %s)", thousands(r.N), thousands(r.N), r.Name)
 	case "city_count":
 		return fmt.Sprintf("Ya vendemos en %s ciudades (la número %s: %s)", thousands(r.N), thousands(r.N), r.Name)
 	case "active_merchants":

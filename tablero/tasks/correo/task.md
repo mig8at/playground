@@ -26,7 +26,7 @@ jira_title: ""
 
 Correo: los correos de los remitentes que Miguel sigue (los trámites con Shopify y VTEX, para empezar), con aviso de
 macOS cuando llega uno nuevo, sin tener que estar mirando Gmail. Una herramienta de my-tools, lo personal de Miguel: no
-es de CreditOp y no va a Jira. Esta tarea junta la historia de sus cambios (la pila) y lo que queda abierto; cómo
+es de Creditop y no va a Jira. Esta tarea junta la historia de sus cambios (la pila) y lo que queda abierto; cómo
 funciona está en su CLAUDE.md.
 
 ## Dónde se toca

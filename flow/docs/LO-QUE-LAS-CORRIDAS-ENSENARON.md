@@ -38,7 +38,7 @@ Medido corriendo las cinco familias en una sola tanda paralela:
 
 | familia | dónde termina | qué significa |
 |---|---|---|
-| rt=2 · CreditopX | **11** Autorizada | decidió CreditOp |
+| rt=2 · CreditopX | **11** Autorizada | decidió Creditop |
 | rt=4 · Credifamilia | **11** + `CREDIT_COMPLETED` | autorizada **y** radicada |
 | rt=0 / rt=1 | **3** Seleccionó entidad | esperando el webhook de afuera |
 | **Bancolombia (canal QR)** | **25** Pendiente de facturación | + código de compra; el desembolso es posterior y por afuera |

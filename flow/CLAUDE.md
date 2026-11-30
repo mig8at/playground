@@ -153,8 +153,8 @@ La lógica es `src/portfolio.js` (`simulate`, día por día) y la vista `src/Por
   abre la noche que se toca en el reloj o en la bitácora (cómo se repartió el pago, el mínimo ese día, el estado), y
   la **consola** (`PortfolioConsole.vue`) es la bitácora hasta el día del reloj. Los estilos que comparten están en
   `src/portfolio.css`, todos con prefijo `pf-`.
-- **Arriba, los tres rieles lado a lado**: quién presta, quién cobra las cuotas, si hay voucher de pago y qué gana CreditOp
-  (SaaS + comisión CTX o la que paga la entidad: el modelo de revenue de `tools/forecast` del repo compartido). CreditOp
+- **Arriba, los tres rieles lado a lado**: quién presta, quién cobra las cuotas, si hay voucher de pago y qué gana Creditop
+  (SaaS + comisión CTX o la que paga la entidad: el modelo de revenue de `tools/forecast` del repo compartido). Creditop
   no cobra intereses.
 - **Cinco historias** (en el sidebar): paga a tiempo, se atrasa 45 días, abona de más (sobrante tipo 1: acorta el plazo), deja de pagar
   (a los 180 días el reporte la llama «castigada»; a los 200 paga el fondo de garantías → 7) y fallece (9, saldo
@@ -181,7 +181,7 @@ La lógica es `src/portfolio.js` (`simulate`, día por día) y la vista `src/Por
 
 | rt | riel | quién decide | después de elegir |
 |---|---|---|---|
-| 2 | CreditopX | CreditOp, con categorías y tramos | elegir → identidad → [Ábaco, codeudor] → plan (5/16/28, entre 26 y 60 días) → firma → 11 |
+| 2 | CreditopX | Creditop, con categorías y tramos | elegir → identidad → [Ábaco, codeudor] → plan (5/16/28, entre 26 y 60 días) → firma → 11 |
 | 4 | originación delegada | la entidad, por el servicio de preaprobación | recheck → identidad → formulario de la entidad → plan con su ficha → firma → [radicación] → 11 |
 | 1 | agregador | la API de la entidad | radica → la entidad contesta después |
 | 0 | redirect | la entidad, en su sitio | se redirige |

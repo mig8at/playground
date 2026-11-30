@@ -1,7 +1,7 @@
 # Simulador de onboarding (flow) — mapeo campo → tabla → uso real
 
 Este documento ancla los campos económicos que muestra el simulador (`flow`) contra
-el código real de CreditOp, para separar lo que **decide la oferta** de lo que es
+el código real de Creditop, para separar lo que **decide la oferta** de lo que es
 **economía de negocio** o simplemente **no se usa**.
 
 - **Repos auditados:** `application` (bitbucket, monolito Laravel viejo, vivo/default:
@@ -116,7 +116,7 @@ oferta al cliente.
 
 | Campo | Columna | Qué es |
 |---|---|---|
-| Comisión | `comission_percentage` (doble-s) | `%·final_amount` = lo que CreditOp le cobra al comercio, calculado **después** de originar (`UserRequest.php:127`). Liquidación, no oferta. |
+| Comisión | `comission_percentage` (doble-s) | `%·final_amount` = lo que Creditop le cobra al comercio, calculado **después** de originar (`UserRequest.php:127`). Liquidación, no oferta. |
 
 ### Balde C — NO se usan en el backend de originación (decorativos)
 

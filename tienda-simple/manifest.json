@@ -8,8 +8,8 @@
     "assets": "0.x",
     "checkout-ui-custom": "0.x"
   },
-  "title": "CreditOp · tienda simple",
-  "description": "Tienda de pruebas mínima: elegir un producto, carrito y pago. Existe para probar el checkout de CreditOp.",
+  "title": "Creditop · tienda simple",
+  "description": "Tienda de pruebas mínima: elegir un producto, carrito y pago. Existe para probar el checkout de Creditop.",
   "dependencies": {
     "vtex.store": "2.x",
     "vtex.store-header": "2.x",

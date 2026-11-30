@@ -1,4 +1,4 @@
-// SÓLO LECTURA · ¿en qué estado están las apps de Shopify de CreditOp? Por cada app de la organización Partner: cómo
+// SÓLO LECTURA · ¿en qué estado están las apps de Shopify de Creditop? Por cada app de la organización Partner: cómo
 // se distribuye (personalizada, pública o sin elegir) y, si es de pagos, su estado (Development, Hidden, Generally
 // Available). Es lo que se miraba entrando a Partners → la app → Distribución, una por una.
 //

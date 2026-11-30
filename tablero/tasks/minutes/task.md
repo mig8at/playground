@@ -14,7 +14,7 @@ jira_title: ""
 Minutes: un recordatorio de cada reunión que funciona como un dictado. Graba la pantalla (≈1 captura por segundo,
 sólo las que cambian), el micrófono y el audio de la reunión sin quitarle el micrófono a Meet, Zoom o Slack, lo
 transcribe en vivo y al final cruza lo dicho con lo que estaba en pantalla («esto que les muestro»). Es una
-herramienta personal de Miguel en my-tools: no es de CreditOp y no va a Jira. Cómo funciona está en
+herramienta personal de Miguel en my-tools: no es de Creditop y no va a Jira. Cómo funciona está en
 `minutes/CLAUDE.md`.
 
 ## Dónde se toca

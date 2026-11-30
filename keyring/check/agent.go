@@ -1,6 +1,6 @@
 package check
 
-// LO QUE NECESITA UN AGENTE (grupo `agent`, 2026-11-18): lo que no es un servicio de CreditOp ni un servicio de fondo,
+// LO QUE NECESITA UN AGENTE (grupo `agent`, 2026-11-18): lo que no es un servicio de Creditop ni un servicio de fondo,
 // pero si falta deja a una sesión de Claude a medias sin decir por qué.
 //
 //   - la sesión del playground (`playground login`): por ella van el chat del equipo y Claude por el puente de canon;

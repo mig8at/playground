@@ -10,7 +10,7 @@
 // Necesita: Jarvis conectado en Chrome y tu sesión de Kimi abierta en kimi.ai (el login lo hacés vos, con Google).
 // ⚠ ESCRIBE en tu cuenta: cada pregunta queda como un chat en el historial de Kimi (no tiene chat temporal).
 // ⚠ Kimi es de Moonshot, una empresa china: lo que se manda queda en sus servidores. Nada de datos de clientes,
-//   credenciales ni contexto o código interno de CreditOp sin decidirlo.
+//   credenciales ni contexto o código interno de Creditop sin decidirlo.
 import fs from 'node:fs';
 import { flag, has, JSON_OUT, say, resolvePath, readInput } from '../aistudio/page.ts';
 import { openKimi, askKimi, MODEL, KIMI_MODELS } from './page.ts';

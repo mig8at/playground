@@ -1,7 +1,7 @@
 package main
 
 // LOS TOPES (Miguel, 2026-11-27: «felicitar en topes como 100, 1.000, 10.000, 50.000…»). Cuando el total histórico de
-// ventas de CreditOp llega a una cifra redonda, la pantalla felicita. El momento exacto es el de la venta que la alcanzó:
+// ventas de Creditop llega a una cifra redonda, la pantalla felicita. El momento exacto es el de la venta que la alcanzó:
 // la N-ésima por `disbursed_at` (~1,4 s por tope). Los ya encontrados no se vuelven a buscar; la fuente corre cada
 // 10 minutos, así que un tope nuevo se ve a lo sumo 10 minutos después (y la mezcla «Todo» corta cuando llega).
 //

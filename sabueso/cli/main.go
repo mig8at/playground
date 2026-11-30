@@ -20,7 +20,7 @@ import (
 
 const api = "http://127.0.0.1:5245"
 
-const usage = `bin/sabueso — encontrar comercios que no trabajan con CreditOp y su contacto para la propuesta
+const usage = `bin/sabueso — encontrar comercios que no trabajan con Creditop y su contacto para la propuesta
 
   bin/sabueso hunt [--country CO|PE] [--sector motorcycles] [--count 1] [--tries 3] [--min 5]
         busca en el registro mercantil los comercios del sector que encajan y no son clientes, los agrega y le
@@ -381,7 +381,7 @@ func contactByID(id string) (bool, error) {
 		return false, err
 	}
 	if r.Client != "" {
-		fmt.Printf("  ya es comercio de CreditOp: %s\n", r.Client)
+		fmt.Printf("  ya es comercio de Creditop: %s\n", r.Client)
 		return false, nil
 	}
 	if r.Website != "" {

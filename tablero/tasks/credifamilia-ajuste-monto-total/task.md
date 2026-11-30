@@ -36,8 +36,8 @@ ramas: fix/CORE-653-credifamilia-monto-total, fix/CORE-653-credifamilia-4x1000-b
 
 ## Objetivo
 
-Que el `montoTotalCredito` que CreditOp informa a Credifamilia en la radicación (operación SOAP
-`transaccionConsumo`, la «orden de desembolso») sea el calculado por CreditOp con la regla del alcance:
+Que el `montoTotalCredito` que Creditop informa a Credifamilia en la radicación (operación SOAP
+`transaccionConsumo`, la «orden de desembolso») sea el calculado por Creditop con la regla del alcance:
 **monto solicitado + total fianza** (fianza + IVA + 4x1000) cuando la fianza es anticipada, y que sea el
 mismo total que ya muestran el voucher y el plan de cuotas.
 
@@ -157,7 +157,7 @@ obligatorios, no la fórmula.** Cada 200 deja una transacción de prueba en el Q
 ## Tarea (publicable)
 
 ## En una línea
-El monto total del crédito que CreditOp informa a Credifamilia al radicar incluye la fianza cuando es anticipada.
+El monto total del crédito que Creditop informa a Credifamilia al radicar incluye la fianza cuando es anticipada.
 
 ## Por qué
 Antes, al radicar, el monto total informado era igual al monto solicitado, aun cuando la fianza es anticipada y por lo tanto se financia dentro del capital. El comprobante que ve el cliente sí mostraba el total con fianza, así que la orden de desembolso y el comprobante no coincidían.

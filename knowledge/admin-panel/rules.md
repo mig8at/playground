@@ -58,7 +58,7 @@ cerrada.
 
 ## Créditos CreditopX
 
-«Créditos de consumo» (`/solicitudes-originadas`) es la cartera de los créditos que originó CreditOp:
+«Créditos de consumo» (`/solicitudes-originadas`) es la cartera de los créditos que originó Creditop:
 estado, amortización y pagos; registrar o reversar pagos; cambiar fecha de pago o plazo; anular,
 condonar o refinanciar; marcar el producto recuperado; bloquear o desbloquear el celular financiado y
 mandar el link de pago. Con `manage creditop interest subsidy` se fija el subsidio de intereses de un

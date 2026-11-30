@@ -1,5 +1,5 @@
 <script setup>
-/* SABUESO: encontrar comercios (y entidades) que todavía no trabajan con CreditOp y llevar la relación con cada uno.
+/* SABUESO: encontrar comercios (y entidades) que todavía no trabajan con Creditop y llevar la relación con cada uno.
  *
  * Las regiones del workbench (tablero/tasks/sabueso: la maqueta):
  *   - sidebar: dos vistas apiladas, Comercios y Entidades, agrupadas por etapa en el orden del embudo. Prospectos por
@@ -259,7 +259,7 @@ const COUNTRIES = [{ id: 'CO', name: 'Colombia', tax: 'NIT' }, { id: 'PE', name:
 const countryOf = (c) => COUNTRIES.find((x) => x.id === (c.country || 'CO')) || COUNTRIES[0]
 const byCountry = (id) => reachable.value.filter((c) => (c.country || 'CO') === id)
 // El detalle de una entidad, al pasar el mouse: si la tenemos, qué países activaría y dónde opera.
-const lenderTitle = (l) => [l.have ? 'Ya trabaja con CreditOp' : 'Todavía no trabaja con CreditOp',
+const lenderTitle = (l) => [l.have ? 'Ya trabaja con Creditop' : 'Todavía no trabaja con Creditop',
   l.activates.length ? `Activaría: ${l.activates.join(', ')}` : 'No activa países nuevos',
   `Opera en: ${l.countries.map((c) => c.country + (c.unconfirmed ? ' (sin confirmar)' : '')).join(', ')}`].join('\n')
 // ── por dónde llegar: UNA lista de canales, para cualquier empresa ──
@@ -377,8 +377,8 @@ onBeforeUnmount(() => {
           <div v-if="loaded && !byCountry(co.id).length" class="side-empty">Ninguno con canal todavía: <code>bin/sabueso hunt --country {{ co.id }}</code>.</div>
         </template>
         <div v-if="apiError" class="side-empty late">{{ apiError }}</div>
-        <!-- Al fondo: las entidades que llevarían a CreditOp a otros países, de la que más activa a la que menos. En
-             gris las que todavía no trabajan con CreditOp. Sólo para tenerlas pendientes. -->
+        <!-- Al fondo: las entidades que llevarían a Creditop a otros países, de la que más activa a la que menos. En
+             gris las que todavía no trabajan con Creditop. Sólo para tenerlas pendientes. -->
         <div v-if="lenders.length" class="side-bottom">
           <div class="region-head group"><span>Entidades</span><span class="count">{{ lenders.length }}</span></div>
           <div v-for="l in lenders" :key="l.name" class="row lender" :class="{ missing: !l.have }" :title="lenderTitle(l)">
@@ -582,7 +582,7 @@ onBeforeUnmount(() => {
         </section>
         <section class="block">
           <h2>Sectores</h2>
-          <p class="muted">Lo que cada sector origina hoy en CreditOp (prod, últimos 180 días){{ measuredAt ? `, medido el ${shortDate(measuredAt)} a las ${clock(measuredAt)}` : '' }}. El encaje del ticket sale de ahí.
+          <p class="muted">Lo que cada sector origina hoy en Creditop (prod, últimos 180 días){{ measuredAt ? `, medido el ${shortDate(measuredAt)} a las ${clock(measuredAt)}` : '' }}. El encaje del ticket sale de ahí.
             <button type="button" class="btn-link" :disabled="measuring" @click="remeasure">{{ measuring ? 'Midiendo…' : 'Volver a medir' }}</button></p>
           <div v-if="measureError" class="alert alert-warn"><div class="alert-desc">No se pudo medir en prod: {{ measureError }}</div></div>
           <table class="table">
@@ -617,7 +617,7 @@ onBeforeUnmount(() => {
           <div v-if="disc.busy" class="region-progress" aria-hidden="true"></div>
           <div v-if="!disc.list && !disc.busy" class="empty"><div class="empty-head">
             <div class="empty-title">Buscar comercios en el registro mercantil</div>
-            <div class="empty-desc">Las empresas del sector con más establecimientos activos: cada establecimiento es un punto de venta. Se descartan las que ya son comercio de CreditOp, por NIT y por nombre.</div>
+            <div class="empty-desc">Las empresas del sector con más establecimientos activos: cada establecimiento es un punto de venta. Se descartan las que ya son comercio de Creditop, por NIT y por nombre.</div>
           </div><button type="button" class="btn" @click="runDiscover()">Buscar en {{ sectorName(disc.sector) }}</button></div>
           <template v-else-if="disc.list">
             <p class="muted">{{ plural(discShown.length, 'empresa', 'empresas') }} de {{ sectorName(disc.sector) }} con {{ disc.minPoints }} o más establecimientos activos. Fuente: {{ disc.source }}.</p>
@@ -631,7 +631,7 @@ onBeforeUnmount(() => {
                   <td class="num">{{ c.renewed }}</td>
                   <td class="num">{{ c.fit }}</td>
                   <td class="num">
-                    <span v-if="c.client" class="badge badge-secondary" :title="`En CreditOp: ${c.client}`">ya es cliente</span>
+                    <span v-if="c.client" class="badge badge-secondary" :title="`En Creditop: ${c.client}`">ya es cliente</span>
                     <a v-else-if="c.tracked" class="btn btn-sm btn-ghost" :href="`#/c/${c.tracked}`">Abrir</a>
                     <button v-else type="button" class="btn btn-sm btn-outline" @click="track(c)">Agregar</button>
                   </td>
@@ -730,7 +730,7 @@ onBeforeUnmount(() => {
       <span>{{ apiError || (SHOW_LENDERS ? `${plural(count('merchant'), 'comercio', 'comercios')} · ${plural(count('lender'), 'entidad', 'entidades')}` : plural(count('merchant'), 'comercio', 'comercios')) }}</span>
       <span v-if="overdueCount" class="late">{{ plural(overdueCount, 'paso vencido', 'pasos vencidos') }}</span>
       <span v-if="sellingCount">{{ sellingCount }} vendiendo o en producción</span>
-      <span v-if="clientCount">{{ clientCount }} clientes de CreditOp descartados al buscar</span>
+      <span v-if="clientCount">{{ clientCount }} clientes de Creditop descartados al buscar</span>
       <div class="layout-controls" role="group" aria-label="Tema y regiones visibles">
         <button ref="themeToggle" type="button" class="region-action theme-toggle"><span class="ui-icon" aria-hidden="true"></span></button>
         <button type="button" class="region-action" :aria-pressed="!!shown.sidebar" title="Mostrar u ocultar las listas" aria-label="Mostrar u ocultar las listas" @click="toggle('sidebar', sidebarOpen)"><span class="ui-icon" data-icon="sidebar" aria-hidden="true"></span></button>

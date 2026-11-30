@@ -1,7 +1,7 @@
 # Balance del simulador visual — qué logramos, qué falta y los próximos nodos
 
 > **Para quién.** Cualquiera del equipo (negocio, producto, soporte, tech) que quiera entender qué es
-> el simulador `flow`, qué tan completo está frente a **todo** lo que contempla CreditOp, y hacia
+> el simulador `flow`, qué tan completo está frente a **todo** lo que contempla Creditop, y hacia
 > dónde conviene crecerlo. Sin jerga: el detalle técnico vive en [MAP.md](MAP.md) (el mapa del código
 > real) y [DOCUMENTATION.md](DOCUMENTATION.md) (campo por campo).
 >
@@ -246,7 +246,7 @@ Ambos son **variantes** del flujo, no productos aparte — por eso mueven la agu
   de formalización solo corre en rt==4**; si se trata como rt=2 se salta ese cierre.
 - **KYC distinto.** No usa ADO: usa **Evidente + CrossCore + Jumio** (stack V2, greenfield en
   legacy-backend). Es un pipeline de identidad propio.
-- **Formalización ASÍNCRONA.** CreditOp origina y **radica** contra Credifamilia por SOAP; el
+- **Formalización ASÍNCRONA.** Creditop origina y **radica** contra Credifamilia por SOAP; el
   **aprobado/rechazado llega después** (no en la misma sesión). De ahí el "queda en proceso".
 - **La carrera de timeouts** que ya trazamos: front espera ~40s, el MS escribe con timeout ~30s →
   puede divergir lo que ve el usuario de lo que persiste.

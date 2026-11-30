@@ -1,6 +1,6 @@
-# CreditOp Mobile: la app del cliente final
+# Creditop Mobile: la app del cliente final
 
-CreditOp Mobile es la app Flutter (iOS, Android y web) para el **consumidor final**, no para el
+Creditop Mobile es la app Flutter (iOS, Android y web) para el **consumidor final**, no para el
 comercio ni el asesor. Le muestra al cliente dónde tiene cupo, le da un código para comprar en un
 comercio aliado, le deja ver y pagar sus créditos, y vende «Salud Financiera», un diagnóstico de su
 buró con versión gratuita y premium. La rama de producción del repo es `main-pro` (su `main` está

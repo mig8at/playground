@@ -876,7 +876,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 .rc-refresh { display: inline-flex; align-items: center; justify-content: center; gap: 5px; width: fit-content; border: 1px solid var(--line); border-radius: 6px; background: var(--card2); color: var(--ink); font-size: 10px; padding: 4px 7px; }
 .rc-refresh:hover { border-color: var(--amber); color: var(--amber); }
 .rc-model { padding-top: 5px; border-top: 1px dashed var(--line); font-style: italic; }
-/* Retorno: la señal externa puede llegar más tarde, o nunca volver a CreditOp. */
+/* Retorno: la señal externa puede llegar más tarde, o nunca volver a Creditop. */
 .node--return { min-width: 242px; max-width: 270px; border-color: color-mix(in oklab, var(--amber) 62%, var(--line)); }
 .return-body { display: flex; flex-direction: column; gap: 8px; }
 .return-hint { font-size: 10px; color: var(--mut); line-height: 1.4; }
@@ -954,7 +954,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 
 /* LO QUE CONTESTA UN TERCERO va con un HALO (un anillo apartado del borde y un brillo suave; antes punteado) (2026-11-25): las centrales (Experian, Quanto, Ágil Data, TusDatos,
    Mareigua), Ábaco y, en el servicio de preaprobación, la API de la entidad cuando es ella la que decide (agregador o
-   delegada sin el motor de cupo). Lo de CreditOp, sin halo. */
+   delegada sin el motor de cupo). Lo de Creditop, sin halo. */
 .node--exp, .node--quanto, .node--agil, .node--tus, .node--mareigua, .node--extra, .node--external {
   outline: 2px solid var(--ext-ring); outline-offset: 4px;
   box-shadow: 0 0 18px var(--ext-glow), var(--shadow-1);

@@ -1,6 +1,6 @@
 ---
 name: harness-canal-qr
-description: Probar el canal QR de CreditOp (comercios Corbeta → Bancolombia BNPL 68 / Consumo 100) en el harness harness. Usala cuando la tarea toque el QR de la caja, Alkosto/K-TRONIX/Alkomprar, el código de compra en punto de venta, los mocks del banco (:8104) o de la API Fondos de Corbeta (:8103), el contrato zod del wizard, o cuando el recorrido visual se caiga con «Error al cargar la información» y el runner por consola esté verde.
+description: Probar el canal QR de Creditop (comercios Corbeta → Bancolombia BNPL 68 / Consumo 100) en el harness harness. Usala cuando la tarea toque el QR de la caja, Alkosto/K-TRONIX/Alkomprar, el código de compra en punto de venta, los mocks del banco (:8104) o de la API Fondos de Corbeta (:8103), el contrato zod del wizard, o cuando el recorrido visual se caiga con «Error al cargar la información» y el runner por consola esté verde.
 ---
 
 # Canal QR · Corbeta → Bancolombia

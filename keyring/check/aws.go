@@ -65,7 +65,7 @@ type Account struct {
 	NoCredentials bool `json:"noCredentials,omitempty"`
 }
 
-// accountLabels nombra las cuentas de CreditOp. Sale del README y de los ARNs de `infrastructure`: la de
+// accountLabels nombra las cuentas de Creditop. Sale del README y de los ARNs de `infrastructure`: la de
 // desarrollo es `accounts/development-697767917359`, y los recursos de `environments/prod` (ECS, ALB,
 // ECR) viven en 299276669008, que el README llama «cuenta compartida (ECR)».
 var accountLabels = map[string]string{

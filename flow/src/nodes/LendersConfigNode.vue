@@ -9,7 +9,7 @@ import { Plus, Trash2, Copy } from 'lucide-vue-next'
 const PRODUCTOS = [{ key: 'credito', label: 'Crédito' }, { key: 'consumo', label: 'Consumo' }, { key: 'renting', label: 'Renting' }, { key: 'rto', label: 'Renting con compra' }]
 const productoLabel = (k) => PRODUCTOS.find(p => p.key === k)?.label || ''
 // Nombre y "quién decide" por response_type — más descriptivo que "rt2" y más visual.
-const RT_WHO = { 0: 'redirige a su sitio', 1: 'decide su API', 2: 'decide CreditOp', 4: 'decide su política, cierra acá' }
+const RT_WHO = { 0: 'redirige a su sitio', 1: 'decide su API', 2: 'decide Creditop', 4: 'decide su política, cierra acá' }
 const rtName = (rt) => RT_LABEL[rt] || ('rt' + rt) // RT_LABEL unificado, importado de store.js
 const rtWho = (rt) => RT_WHO[rt] || ''
 const entities = computed(() => [...customLenders]) // catálogo = solo lo que creó el usuario

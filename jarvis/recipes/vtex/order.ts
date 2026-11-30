@@ -12,7 +12,7 @@
 //   GET /api/payments/pvt/transactions/<transacción>         el pago en el gateway
 //   GET /api/payments/pvt/transactions/<transacción>/interactions
 //        el registro: cada pedido de autorización al conector de Creditop y lo que contestó, con el link del wizard
-//        al que mandó al cliente (`paymentUrl`). Con ese link, `make ecommerce` sigue la solicitud del lado de CreditOp.
+//        al que mandó al cliente (`paymentUrl`). Con ese link, `make ecommerce` sigue la solicitud del lado de Creditop.
 // Las horas, en hora de Colombia como el admin. No muestra datos del comprador ni el cuerpo de lo que se le manda al conector (llevan sus datos).
 import '../args.ts';
 import { must, hosts } from './api.ts';
@@ -149,7 +149,7 @@ out();
 out(`→ ${verdict}`);
 if (wizard) {
     out(`  wizard: ${wizard}`);
-    out(`  del lado de CreditOp: make ecommerce, pegando ese link (o cd ecommerce && go run ./server -target qa -q '<link>')`);
+    out(`  del lado de Creditop: make ecommerce, pegando ese link (o cd ecommerce && go run ./server -target qa -q '<link>')`);
 }
 out();
 out('registro del pago (lo más viejo arriba):');

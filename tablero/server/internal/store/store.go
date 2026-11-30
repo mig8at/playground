@@ -594,7 +594,7 @@ type Effort struct {
 	Stage string `json:"stage"` // evaluation | work | tasks
 	// CLASE: qué es esto, que es otra pregunta que en qué etapa está.
 	//
-	//	"tarea"     (default) trabajo del día a día sobre CreditOp. Va, o irá, a Jira.
+	//	"tarea"     (default) trabajo del día a día sobre Creditop. Va, o irá, a Jira.
 	//	"proyecto"  un contenedor: el general de un nivel o el de una herramienta (ver Level). NO va a Jira nunca.
 	//
 	// Existe porque el tablero las trataba igual y no lo son: medido el 2026-09-15, 23 de las 40
@@ -606,7 +606,7 @@ type Effort struct {
 	Class string `json:"class,omitempty"`
 	// NIVEL: de qué mundo es (`nivel:` en el frontmatter; decisión de Miguel, 2026-11-13). «miguel»: my-tools,
 	// lo personal, nunca a Jira. «playground»: el compartido de la compañía, por ahora sin Jira. «creditop» (default):
-	// el trabajo de CreditOp. La UI agrupa por nivel y sólo ofrece Jira en creditop.
+	// el trabajo de Creditop. La UI agrupa por nivel y sólo ofrece Jira en creditop.
 	Level     string `json:"level"`
 	CreatedAt string `json:"createdAt"`
 	// TouchedAt: el último día que alguien tocó el archivo de la tarea (YYYY-MM-DD), según git. Es lo
@@ -627,7 +627,7 @@ type Effort struct {
 	// verlos al lado es lo que permite decidir entre ellos.
 	// Un artefacto es UN html sin build; si necesita `npm install` no es un artefacto, es una carpeta
 	// de my-tools. Y NO gradúa a `context/`: describe lo que se acordó un día, no cómo funciona
-	// CreditOp — muere con la tarea.
+	// Creditop — muere con la tarea.
 	Artifacts []Artifact `json:"artifacts"`
 	// RAMAS: el PATRÓN de nombre de rama con el que se trabaja esta tarea (ej. `pais-como-dato`). Es lo
 	// ÚNICO que se escribe a mano; qué ramas existen y hasta dónde llegó cada una lo mide git —ver

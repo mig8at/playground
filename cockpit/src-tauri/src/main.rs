@@ -170,7 +170,7 @@ const APPS: &[AppDef] = &[
         start: Start::Make("flow"),
     },
     AppDef {
-        // Sabueso (sabueso/): encontrar comercios y entidades que no trabajan con CreditOp y llevar la relación.
+        // Sabueso (sabueso/): encontrar comercios y entidades que no trabajan con Creditop y llevar la relación.
         id: "sabueso",
         name: "Sabueso",
         url: "http://localhost:5244/",

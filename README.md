@@ -1,6 +1,6 @@
 # my-tools
 
-Espacio propio de Miguel: el conocimiento de **CreditOp** —fintech colombiana de originación de
+Espacio propio de Miguel: el conocimiento de **Creditop** —fintech colombiana de originación de
 crédito— junto a las herramientas para probarlo. No es un repo de la empresa: es el taller. **Su
 objetivo explícito es orientar a un modelo LLM antes de que ataque una tarea**: que alguien que llega
 en frío entienda cómo funciona el sistema real y pueda actuar en minutos, en vez de deducirlo

@@ -17,15 +17,15 @@ reuniones sin resumen y la tech sync del 27 de marzo (fue una demostración).
 - Se planteó un microservicio «Risk Central» (gateway de burós) para centralizar la consulta a Experian y otros burós: disparador, frecuencia y vencimiento de la consulta, conteo y restricción de consultas por usuario. Responsable: Yamid Viloria; Jose Escobar documenta los servicios de burós (colección de Postman).
 - «Plan de choque» del OTP: el flujo está repartido en cuatro APIs que hacen varias cosas a la vez y eso dificulta rastrear errores; se reparte backend (Joel Riascos) y frontend (Miguel Ochoa).
 - Límite de intentos para adivinar la fecha de expedición: el backend ya bloqueaba, pero devolvía un error genérico; faltaba el mensaje claro en el front para los comerciales.
-- El perfilador es un modelo de machine learning general de CreditOp, con modelos de más de seis meses; se sospechaba de él por los pocos desembolsos de una entidad y se pidió un spike (2 puntos) para el cambio de perfilador del Banco de Bogotá, quizá con modelo propio.
+- El perfilador es un modelo de machine learning general de Creditop, con modelos de más de seis meses; se sospechaba de él por los pocos desembolsos de una entidad y se pidió un spike (2 puntos) para el cambio de perfilador del Banco de Bogotá, quizá con modelo propio.
 - Usuarios temporales en Corbeta: los nombres no se capturan y se podría desembolsar a nombre temporal; se abrió un spike (Joel Riascos).
-- Desembolsos del dashboard de CAMs: Metabase pasó a contar por fecha de actualización (no de creación), pero los CAMs descargan del admin de CreditOp, que seguía con la lógica vieja; se abrió una tarea aparte para el admin.
+- Desembolsos del dashboard de CAMs: Metabase pasó a contar por fecha de actualización (no de creación), pero los CAMs descargan del admin de Creditop, que seguía con la lógica vieja; se abrió una tarea aparte para el admin.
 - Trustonic: las reglas de formularios dinámicos se separaron en backend (reglas y microservicio que entrega los JSON) y frontend, que queda para un sprint posterior.
 - República Dominicana: para la mensajería se replica Twilio en vez de evaluar otra plataforma, por tiempo (investigación a cargo de Joel Riascos).
 - La prueba de integración de e-commerce se arrastró: faltaba conectar la app y validar la lógica de retorno, y dependía del apoyo del equipo de CreditopX.
 
 **Para contrastar con el código o los datos:**
-- Que los desembolsos del admin de CreditOp y Metabase se calculen hoy por la misma fecha (en la base actual la vara es `disbursed_at`).
+- Que los desembolsos del admin de Creditop y Metabase se calculen hoy por la misma fecha (en la base actual la vara es `disbursed_at`).
 - Si el microservicio Risk Central / gateway de burós llegó a existir y qué hace hoy con frecuencia y vencimiento de Experian.
 - Que el bloqueo por intentos de fecha de expedición esté en el backend y qué mensaje muestra el front.
 - Nombres corregidos de la transcripción: «Merchans» → merchants (comercios); «MOC» → mock; «Corveta» → Corbeta; «Crédito X / APX» → CreditopX; «Amarigua / Mareigua» → Mareigua; «Triumph» y «UMA» quedaron sin identificar; «Agilidad Data» probablemente un buró, sin confirmar.
@@ -38,7 +38,7 @@ reuniones sin resumen y la tech sync del 27 de marzo (fue una demostración).
 - La `return_url` y la `process_url` de la tienda se guardan en `ecommerce_request` y hay que inyectarlas en la pantalla final para redirigir y notificar al comercio.
 - Hoy (abril) el flujo va de Aliados/Application a Legacy, que valida los datos y arma la URL de retorno; la idea es unificar en legacy-backend y redirigir desde el monorepo, con una vista única de «crédito aprobado» en el front de lenders.
 - El flujo debe mirar primero si el usuario tiene BNPL o consumo y mandarlo al camino que corresponde.
-- Las entidades que sacan al usuario de la app confirman aprobación o rechazo por webhook: hay doble notificación (entidad → CreditOp → comercio).
+- Las entidades que sacan al usuario de la app confirman aprobación o rechazo por webhook: hay doble notificación (entidad → Creditop → comercio).
 - Riesgo de doble consumo: la URL de originaciones consume servicios de validación que el flujo de lenders podría repetir.
 - Corbeta usa sólo Bancolombia y por ahora se queda en Application hasta que todo pase a Legacy.
 - Bancolombia tiene un sandbox estático e inestable, con parámetros fijos, que provoca timeouts en dev; Santiago Villaquiran compartió su rama como referencia.
@@ -56,7 +56,7 @@ reuniones sin resumen y la tech sync del 27 de marzo (fue una demostración).
 
 **Lo que conviene saber:**
 - Dos negocios: el agregador (entidades financieras) y CreditopX, que incluye cupo rotativo, crédito de consumo y una línea de renting.
-- En CreditopX el comercio es el dueño de los pagarés y el que financia; CreditOp pone la tecnología, el motor de riesgo y la administración de cartera y cobranza, no gana como entidad financiera.
+- En CreditopX el comercio es el dueño de los pagarés y el que financia; Creditop pone la tecnología, el motor de riesgo y la administración de cartera y cobranza, no gana como entidad financiera.
 - Amortización francesa: cuota fija para el cliente, pero el interés se causa sobre el saldo diario, así que el saldo consultado cambia día a día.
 - Cupo rotativo para tickets menores a ~1 millón (el cupo se libera al pagar); consumo para tickets mayores (no se libera).
 - En vez de codeudores, fondos de garantía que cobran un porcentaje adicional (5% o más) y cubren deudas de más de 90 días de mora; seguro de vida opcional vía broker con Seguros Mundial.
@@ -132,7 +132,7 @@ reuniones sin resumen y la tech sync del 27 de marzo (fue una demostración).
 **De qué fue:** traspaso técnico (Santiago Villaquiran a Miguel Ochoa) para que el código de compra del canal QR de Corbeta se genere y consulte por la API de Bancolombia en vez de directo contra Corbeta.
 
 **Lo que conviene saber:**
-- Hasta entonces CreditOp hablaba directo con Corbeta para generar y consultar los PIN del código de compra que el cliente paga en caja con QR; con el cambio, Bancolombia queda de intermediario y consume los servicios de Corbeta.
+- Hasta entonces Creditop hablaba directo con Corbeta para generar y consultar los PIN del código de compra que el cliente paga en caja con QR; con el cambio, Bancolombia queda de intermediario y consume los servicios de Corbeta.
 - La tarea es sólo de backend: cambiar en el controlador del código de compra la llamada a Corbeta por la de Bancolombia, sin tocar el front ni crear tablas, reutilizando validaciones y el código de facturación existentes.
 - La consulta de Bancolombia va sin cuerpo: el código va en cabeceras y se usa el ID de transacción (antes, con Corbeta, iban fechas de inicio y fin).
 - Hay que validar el estado de la orden (pendiente de facturar, cancelada, facturada); si ya está facturada, no se vuelve a mostrar el código.

@@ -2,7 +2,7 @@
 // «Generate speech», toca Run y guarda el audio en un WAV.
 //
 //   make jarvis-recipe APP=aistudio RECIPE=speak ARGS='--text "Hola" --out hola.wav'
-//   bin/aistudio speak --text 'Bienvenido a CreditOp' --voice Enzo --out bienvenida.wav
+//   bin/aistudio speak --text 'Bienvenido a Creditop' --voice Enzo --out bienvenida.wav
 //   cat guion.txt | bin/aistudio speak --out guion.wav
 //
 // Pasos: Generate speech con el modelo → «Create new dialog» → la voz, si se pide (Speaker settings: se busca por

@@ -77,7 +77,7 @@ verdad** — usá sólo números propios.
 |---|---|
 | «no admite cambios: tienes una deuda pendiente» | el crédito tiene una cuota por pagar. Correcto, no es un bug |
 | «ya hiciste un cambio recientemente» | sólo se permite un cambio cada 6 meses. Correcto |
-| «este crédito lo administra la entidad que lo otorgó» | ese crédito no lo gestiona CreditOp. Correcto |
+| «este crédito lo administra la entidad que lo otorgó» | ese crédito no lo gestiona Creditop. Correcto |
 | «no hay plazos alternativos» | puede pasar con la fecha sí disponible: son dos cosas distintas |
 | «el token del canal no sirve» | el token está mal pegado o venció. Pedí uno nuevo — no es un bug |
 | ⚠ «problema técnico del canal» | **eso sí es un bug.** Reportalo con «copiar reporte» |

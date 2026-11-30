@@ -1,5 +1,5 @@
 {
- "about": "En qué países opera cada entidad que origina en CreditOp Colombia. Lo buscó Claude por internet (claude -p con WebSearch y WebFetch) el 2026-11-21; cada país trae su fuente. Revisado a mano: Welli en Perú (Forbes), PayJoy en México, KrediYA en Centroamérica y México, y la salida de Addi de Brasil se sostienen; la fuente de PayJoy en Perú no lo menciona.",
+ "about": "En qué países opera cada entidad que origina en Creditop Colombia. Lo buscó Claude por internet (claude -p con WebSearch y WebFetch) el 2026-11-21; cada país trae su fuente. Revisado a mano: Welli en Perú (Forbes), PayJoy en México, KrediYA en Centroamérica y México, y la salida de Addi de Brasil se sostienen; la fuente de PayJoy en Perú no lo menciona.",
  "lenders": [
   {
    "name": "Addi",
@@ -147,7 +147,7 @@
   },
   {
    "name": "Bancolombia (Grupo Cibest)",
-   "what": "Banco comercial colombiano, principal filial de Grupo Cibest; ofrece crédito de consumo y el producto BNPL 'Compra y paga después' (compre ahora, pague después en 4 cuotas sin interés) usado hoy por CreditOp en Colombia",
+   "what": "Banco comercial colombiano, principal filial de Grupo Cibest; ofrece crédito de consumo y el producto BNPL 'Compra y paga después' (compre ahora, pague después en 4 cuotas sin interés) usado hoy por Creditop en Colombia",
    "countries": [
     {
      "country": "Colombia",

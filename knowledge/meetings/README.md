@@ -1,6 +1,6 @@
 # Notas de reuniones
 
-Lo que se dice en las reuniones de CreditOp sobre crédito: qué se quiere, cómo se va y qué se decidió. **No es un tema
+Lo que se dice en las reuniones de Creditop sobre crédito: qué se quiere, cómo se va y qué se decidió. **No es un tema
 de la biblioteca**: son intenciones, metas y cifras dichas en una reunión, no comportamiento comprobado en el código
 ni números medidos. Lo verificado en `main` está en los temas (`make knowledge-map`).
 

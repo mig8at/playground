@@ -3,7 +3,7 @@
 // registró con minutos medidos), por tarea, y la escribe el modelo de segundo plano (lib/background: Claude por defecto)
 // en primera persona y pocas líneas. Queda en `data/daily/<día>.md`, fuera de git, y el tablero la muestra en el home.
 //
-// QUÉ ENTRA: las entradas de tareas de CreditOp y del playground compartido. QUÉ NO: las de nivel `miguel` (my-tools y
+// QUÉ ENTRA: las entradas de tareas de Creditop y del playground compartido. QUÉ NO: las de nivel `miguel` (my-tools y
 // sus herramientas: Sentinel, Wally, Goldfish…) y las que no tienen tarea (no se sabe de qué son). Sólo lo REGISTRADO:
 // lo que no se anotó no aparece, y el modelo tiene prohibido inventar.
 package daily
@@ -146,7 +146,7 @@ func Prompt(in Input) string {
 	return strings.TrimSpace(b.String())
 }
 
-// Previous: el último día ANTERIOR a `today` que tiene algo registrado de CreditOp, hasta 10 días atrás. Así el lunes
+// Previous: el último día ANTERIOR a `today` que tiene algo registrado de Creditop, hasta 10 días atrás. Así el lunes
 // toma el viernes, y un festivo o un día sin registro no deja la daily vacía. "" si no hay ninguno.
 func Previous(st *store.Store, today time.Time) string {
 	entries, err := st.List(14, 0)
@@ -189,7 +189,7 @@ func Make(ctx context.Context, root string, in Input) (Daily, error) {
 		d.Tasks = append(d.Tasks, strings.Trim(it.Title, `"`))
 	}
 	if len(in.Items) == 0 {
-		return d, fmt.Errorf("el %s no hay nada registrado de CreditOp (sólo de my-tools o sin tarea)", in.Day)
+		return d, fmt.Errorf("el %s no hay nada registrado de Creditop (sólo de my-tools o sin tarea)", in.Day)
 	}
 	ans, err := background.Ask(ctx, root, background.Request{Prompt: Prompt(in), System: System})
 	if err != nil {

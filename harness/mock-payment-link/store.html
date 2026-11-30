@@ -72,14 +72,14 @@
     <label for="email">Correo</label><input id="email">
     <div class="mut" id="shopifyDocNote" hidden>Shopify no manda la cédula en la sesión de pago: Creditop se la pide al comprador.</div>
 
-    <button class="pay" id="pay" type="button">Pagar con CreditOp</button>
+    <button class="pay" id="pay" type="button">Pagar con Creditop</button>
     <div id="payNote"></div>
   </section>
 
   <section class="card" aria-label="Lo que pasó por detrás">
     <h2>Lo que pasó por detrás</h2>
     <div id="returned"></div>
-    <div id="steps"><div class="empty">Tocá «Pagar con CreditOp» para ver el viaje: plataforma → plugin → Creditop → plugin → comprador.</div></div>
+    <div id="steps"><div class="empty">Tocá «Pagar con Creditop» para ver el viaje: plataforma → plugin → Creditop → plugin → comprador.</div></div>
     <h2 style="margin-top:16px">Lo que recibió la tienda</h2>
     <div class="mut">El webhook que manda el backend al llegar a un estado final, y la vuelta del comprador.</div>
     <div id="events"><div class="empty">Nada todavía.</div></div>
@@ -195,7 +195,7 @@ async function pay() {
       step(3, 'Creditop → plugin', trace.response ?? { nota: trace.note || 'el plugin real llamó a Creditop directo; esta tienda no ve esa llamada' }, trace.status, true) +
       step(4, platform === 'vtex' ? 'Conector → VTEX: redirect' : 'App → Shopify: redirect_url', answer, r.status) +
       (redirect
-        ? `<div class="go"><a href="${redirect}" target="_blank" rel="noopener">Ir a CreditOp →</a><code>${redirect}</code></div>`
+        ? `<div class="go"><a href="${redirect}" target="_blank" rel="noopener">Ir a Creditop →</a><code>${redirect}</code></div>`
           + (platform === 'vtex' ? `<div class="mut">Cuando la solicitud quede aprobada y llegue el aviso (abajo), VTEX cobra el pago:</div>
              <div class="go"><button type="button" id="settle">Cobrar (settle de VTEX)</button>
              <button type="button" id="cancelOrder">Cancelar pedido (la tienda)</button></div><div id="settleOut"></div>` : '')

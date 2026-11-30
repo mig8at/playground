@@ -176,7 +176,7 @@ final. Sin pedido identificado se conserva el flujo viejo por sesión.
 ## Nequi: un pago de contado que puede salir de Autorizada
 
 Nequi aparece en el listado de entidades como una entidad de riel 0, pero **no presta**: cobra la
-compra completa por cuenta de Nequi, con CreditOp como agregador y los datos del comercio viajando en
+compra completa por cuenta de Nequi, con Creditop como agregador y los datos del comercio viajando en
 cada operación. El asistente abre su pantalla de cobro por el id de la entidad (`NEQUI_LENDER_ID` en
 frontend-monorepo; no hay configuración que lo diga), y legacy-backend decide la vía por contexto:
 notificación push en autogestión, QR dinámico en el punto de venta. Crear el intento es idempotente.
@@ -190,7 +190,7 @@ pasa la solicitud a 8 sólo si sigue en 3 (el estado cobrable), sin notificar al
 
 ## Nequi: nadie pregunta el estado cuando se cierra la pantalla
 
-Nequi no avisa cuando el cliente aprueba el cobro: CreditOp tiene que preguntarle. Lo pregunta el endpoint de
+Nequi no avisa cuando el cliente aprueba el cobro: Creditop tiene que preguntarle. Lo pregunta el endpoint de
 estado (`GET {user_request_id}/nequi-payment/status`): `NequiPaymentService::checkStatus` toma los intentos que
 siguen pendientes, `NequiIntentResolver` consulta cada vía en Nequi, persiste lo que contesta y, si alguna quedó
 aprobada, sella la solicitud (la sección anterior). Ese endpoint sólo lo llama la pantalla de cobro del asistente

@@ -17,7 +17,7 @@ import (
 )
 
 type Config struct {
-	// Provider: «claude» (Claude Sonnet 5.5 en el Bedrock de CreditOp, por el puente de canon: claude.go; el de
+	// Provider: «claude» (Claude Sonnet 5.5 en el Bedrock de Creditop, por el puente de canon: claude.go; el de
 	// siempre desde el 2026-11-18), o por su web: «aistudio» (Gemini 4 Hydrogen), «deepseek», «chatgpt», «groq».
 	Provider string `json:"provider"`
 	// Thinking: el «Thinking level» de AI Studio (Low, Medium, High).
@@ -30,7 +30,7 @@ type Config struct {
 	// GroqModel: el modelo de Groq Chat (el ultra rápido), su id en la URL.
 	GroqModel string `json:"groqModel"`
 	// AgentsOther: si los agentes y el asistente pueden ir por un proveedor que no sea AI Studio. Apagado: llevan
-	// contexto interno de CreditOp (knowledge, código de main), que DeepSeek guarda en China y ChatGPT puede guardar
+	// contexto interno de Creditop (knowledge, código de main), que DeepSeek guarda en China y ChatGPT puede guardar
 	// 30 días; además, ChatGPT gratis no acepta mensajes de ~77 mil caracteres (sí ~40 mil). Siguen por AI Studio.
 	AgentsOther bool `json:"agentsOther"`
 	// AgentsDeepSeek: el nombre de AgentsOther hasta que llegó ChatGPT (2026-11-17); se lee y se pasa a AgentsOther.
@@ -55,7 +55,7 @@ var groqModelNames = map[string]string{"openai/gpt-oss-120b": "GPT OSS 120B", "o
 
 // Los modelos que puede usar Wally, por proveedor: el nombre es lo que queda en cada respuesta.
 var providerModels = map[string]Model{
-	"claude":   {Name: "claude-sonnet-5-5", DisplayName: "Claude Sonnet 5.5", Note: "Bedrock de CreditOp, por el puente de canon"},
+	"claude":   {Name: "claude-sonnet-5-5", DisplayName: "Claude Sonnet 5.5", Note: "Bedrock de Creditop, por el puente de canon"},
 	"aistudio": {Name: "gemini-4-hydrogen", DisplayName: "Gemini 4 Hydrogen", Note: "Gemini, por la web de AI Studio"},
 	"deepseek": {Name: "deepseek-web", DisplayName: "DeepSeek", Note: "chat.deepseek.com"},
 	"chatgpt":  {Name: "chatgpt-web", DisplayName: "ChatGPT", Note: "chatgpt.com, chat temporal"},
@@ -131,7 +131,7 @@ func (c Config) providerForAgent(mode string, agent *Agent) string {
 }
 
 // providerFor: por dónde va una pregunta. Un agente o el asistente no van por una web que guarda su contexto afuera
-// (DeepSeek, ChatGPT, Groq) salvo que se haya permitido: van por Claude, que queda en la cuenta de AWS de CreditOp.
+// (DeepSeek, ChatGPT, Groq) salvo que se haya permitido: van por Claude, que queda en la cuenta de AWS de Creditop.
 // Gemini sigue permitido como antes (chat temporal, sin Drive).
 func (c Config) providerFor(mode string, agent bool) string {
 	if c.Provider != "aistudio" && c.Provider != claudeProvider && (agent || mode != "") && !c.AgentsOther {

@@ -1,7 +1,7 @@
-# Negocio: cómo funciona CreditOp
+# Negocio: cómo funciona Creditop
 
-CreditOp es una fintech colombiana de **originación de crédito en el punto de compra**: cuando un
-cliente quiere comprar algo en un comercio aliado y no lo paga de contado, CreditOp le muestra qué
+Creditop es una fintech colombiana de **originación de crédito en el punto de compra**: cuando un
+cliente quiere comprar algo en un comercio aliado y no lo paga de contado, Creditop le muestra qué
 entidades le pueden financiar esa compra, lo lleva por la validación y la firma, y entrega el crédito.
 Este tema es el mapa: nombra las piezas, dice cómo encajan y remite al tema que explica cada una.
 Cada afirmación tiene su fuente, pero el detalle y los límites están en el tema enlazado.
@@ -39,8 +39,8 @@ Para ir directo a una pregunta:
   queda a su nombre (`user_requests.corporate_user_id`).
 - **Entidad** (`lenders`): quien presta. Puede ser externa (un banco, una fintech) o una entidad
   **CreditopX** (`response_type` 2 y 3): la política, el flujo y la administración de la cartera son de
-  CreditOp, pero **el capital lo pone el comercio**, que es el dueño del crédito (así lo cuenta el modelo de
-  revenue: ver «Cómo gana plata CreditOp»). Por eso el cobro de una cuota firma con la credencial de Wompi de
+  Creditop, pero **el capital lo pone el comercio**, que es el dueño del crédito (así lo cuenta el modelo de
+  revenue: ver «Cómo gana plata Creditop»). Por eso el cobro de una cuota firma con la credencial de Wompi de
   la sucursal o del comercio (`creditopx-payment-application#wompi-intencion-y-webhook`).
 - **Solicitud** (`user_requests`): un intento de financiar una compra: cliente, comercio, sucursal,
   entidad elegida, monto, plazo, cuota, cuota inicial y tasa.
@@ -51,10 +51,10 @@ La columna que más cambia el comportamiento es `lenders.response_type`. Separa 
 **de quién es la política de crédito** y **por qué riel se origina**:
 
 - **0 Redirección** y **1 Integrada**: la entidad decide y origina en su propio sitio o flujo;
-  CreditOp refiere al cliente (y en la 1 consulta su preaprobación por API).
-- **2 CreditopX consumo** y **3 CreditopX rotativo**: la política es de CreditOp, que calcula cupo
+  Creditop refiere al cliente (y en la 1 consulta su preaprobación por API).
+- **2 CreditopX consumo** y **3 CreditopX rotativo**: la política es de Creditop, que calcula cupo
   con su motor de perfiles y origina, firma y administra la cartera.
-- **4 Originación delegada**: la política es de la entidad pero CreditOp origina por sus rieles
+- **4 Originación delegada**: la política es de la entidad pero Creditop origina por sus rieles
   (identidad, firma, pagaré) y, al autorizar, radica ante la entidad (`legacy-backend`,
   `LoanAuthorizationService`).
 
@@ -74,7 +74,7 @@ la base: una escritura que no pase por ese modelo puede pisarlo. El asistente s�
 - **`ecommerce`**: una tienda online manda el pedido, serializado en la URL de checkout o creado antes
   con `payment-link` (el conector de VTEX usa este); el pedido se vincula a su solicitud, y ese
   vínculo puede pasar a otra solicitud si se recrea.
-- **`mobile`**: el cliente se registra en CreditOp Mobile; la app le pide a self-manager-api un
+- **`mobile`**: el cliente se registra en Creditop Mobile; la app le pide a self-manager-api un
   código para comprar en un comercio aliado por venta asistida o tienda física.
 
 Detalle: `onboarding-origin`, `ecommerce-context`, `creditop-mobile`.
@@ -105,8 +105,8 @@ el pago se reversa vuelve a Cancelado (ver `user-request-lifecycle`).
 
 ## Después de originar
 
-- **Entidad externa**: desembolsa y cobra ella. CreditOp conserva la solicitud y su estado.
-- **CreditopX**: CreditOp administra la cartera. Cada noche loan-servicing agenda, por hora y dependencias, comandos
+- **Entidad externa**: desembolsa y cobra ella. Creditop conserva la solicitud y su estado.
+- **CreditopX**: Creditop administra la cartera. Cada noche loan-servicing agenda, por hora y dependencias, comandos
   de `legacy-application`: concilia pagos Wompi no aplicados, condona colillas, causa intereses (y ahí el
   gasto de cobranza por días de mora, que no se carga a un crédito en Insolvencia; un crédito con cuotas congeladas
   no causa interés hasta su inicio de amortización), aplica pagos retenidos, actualiza los créditos rotativos,
@@ -119,9 +119,9 @@ el pago se reversa vuelve a Cancelado (ver `user-request-lifecycle`).
 
 Detalle: `creditopx-payment-application`, `creditopx-portfolio-servicing`, `device-locking`.
 
-## Cómo gana plata CreditOp
+## Cómo gana plata Creditop
 
-CreditOp **no presta ni cobra intereses para sí**. Su ingreso por comercio y mes, como lo calcula `forecast`
+Creditop **no presta ni cobra intereses para sí**. Su ingreso por comercio y mes, como lo calcula `forecast`
 (la herramienta del equipo comercial, en el repo compartido; el detalle y lo que queda sin confirmar, en
 [business-context.md](../business-context.md)):
 
@@ -133,17 +133,17 @@ CreditOp **no presta ni cobra intereses para sí**. Su ingreso por comercio y me
 
 Lo que se mide es el **desembolso** (`user_requests.disbursed_at`), no el estado 11. Los intereses, la mora y el
 gasto de cobranza de un crédito CreditopX son de la cartera del comercio; el subsidio de intereses de las primeras
-cuotas es un **costo** de CreditOp, que se los paga a la entidad (`creditopx-portfolio-servicing#subsidio-de-intereses-creditop`).
+cuotas es un **costo** de Creditop, que se los paga a la entidad (`creditopx-portfolio-servicing#subsidio-de-intereses-creditop`).
 
 «Cartera» quiere decir dos cosas según quién hable: en producto y operación, **los créditos CreditopX vivos** que
-CreditOp administra (sus saldos, su mora, el reporte por riesgo: `creditopx-portfolio-servicing`); en el equipo
+Creditop administra (sus saldos, su mora, el reporte por riesgo: `creditopx-portfolio-servicing`); en el equipo
 comercial, **los comercios que lleva cada KAM** (gerente de cuenta), con metas de monto desembolsado y de revenue.
 
 ## Los dos vouchers
 
 El cliente recibe dos comprobantes distintos, con la misma forma de tirilla: el de la **compra**, una vez, cuando
 la solicitud queda Autorizada (es lo que mira el comercio para entregar), y el de **cada pago** de una cuota, que
-sólo existe cuando CreditOp administra la cartera (CreditopX). El detalle: `vouchers`.
+sólo existe cuando Creditop administra la cartera (CreditopX). El detalle: `vouchers`.
 
 ## Qué sistema hace qué
 

@@ -79,8 +79,8 @@ function preApprovalCell(c, first) {
 const NEXT_BY_RT = {
   0: 'redirige al sitio de la entidad',
   1: 'se radica en la API de la entidad',
-  2: 'sigue en CreditOp: validación de identidad',
-  4: 'sigue en CreditOp: validación de identidad',
+  2: 'sigue en Creditop: validación de identidad',
+  4: 'sigue en Creditop: validación de identidad',
 }
 function selectionCell(c, previous) {
   if (stops(previous)) return { status: 'off', title: 'No llega', line: 'se cortó antes' }
@@ -329,7 +329,7 @@ const setPa = (k, v) => { setPreApprovalField(open.value.name, k, v) }
 
         <div v-if="listingDetail" class="region-body tv-calc__b">
           <h3>¿Aparece la tarjeta?</h3>
-          <p class="tv-p">Antes de preguntarle a nadie, CreditOp mira las <b>reglas duras</b> de la sucursal para esta entidad:
+          <p class="tv-p">Antes de preguntarle a nadie, Creditop mira las <b>reglas duras</b> de la sucursal para esta entidad:
             requisitos que el cliente cumple o no. {{ openCol.c.def.rt === 2
               ? 'Es CreditopX: si no las cumple, la tarjeta no sale.'
               : 'No es CreditopX: aunque no las cumpla, la tarjeta sale con probabilidad baja, porque la que decide es la entidad.' }}</p>
@@ -365,7 +365,7 @@ const setPa = (k, v) => { setPreApprovalField(open.value.name, k, v) }
 
         <div v-else-if="preDetail" class="region-body tv-calc__b">
           <h3>¿Cuánto le prestan?</h3>
-          <p v-if="preDetail.l.rt === 0" class="tv-p">Nadie: {{ preDetail.l.name }} es un <b>redirect</b>. CreditOp no le pregunta un cupo;
+          <p v-if="preDetail.l.rt === 0" class="tv-p">Nadie: {{ preDetail.l.name }} es un <b>redirect</b>. Creditop no le pregunta un cupo;
             la tarjeta se muestra y la decisión la toma la entidad en su sitio.</p>
           <p v-else class="tv-p">El servicio de preaprobación le pregunta a <b>{{ preDetail.who }}</b>. Lo que contesta es el <b>cupo</b>:
             el máximo que le prestan a este cliente. Si pide más, la tarjeta le pide bajar el monto.</p>
@@ -566,7 +566,7 @@ const setPa = (k, v) => { setPreApprovalField(open.value.name, k, v) }
         <div v-else-if="closeDetail" class="region-body tv-calc__b">
           <h3>¿Qué firma y cómo termina?</h3>
           <template v-if="closeDetail.l.rt === 0 || closeDetail.l.rt === 1">
-            <p class="tv-p">{{ closeDetail.l.rt === 0 ? 'El redirect cierra en el sitio de la entidad: CreditOp no sella el resultado.' : 'El agregador: la entidad firma y decide en su flujo, y le informa el resultado a CreditOp.' }}</p>
+            <p class="tv-p">{{ closeDetail.l.rt === 0 ? 'El redirect cierra en el sitio de la entidad: Creditop no sella el resultado.' : 'El agregador: la entidad firma y decide en su flujo, y le informa el resultado a Creditop.' }}</p>
           </template>
           <template v-else>
             <p class="tv-p">El cliente ve los documentos llenos con sus datos, los firma con un <b>código OTP</b> que le llega al celular, y

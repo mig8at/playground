@@ -5,7 +5,7 @@ package main
 // model ask`): cómo se llega, la sesión, la llave y el stream están ahí.
 //
 // Es el único proveedor que NO va por la web ni por el pool: es una API. Y es el único que no saca el contexto de
-// CreditOp afuera: queda en la cuenta de AWS de la empresa. Por eso los agentes pueden ir por él sin el permiso de
+// Creditop afuera: queda en la cuenta de AWS de la empresa. Por eso los agentes pueden ir por él sin el permiso de
 // `agentsOther`.
 
 import (

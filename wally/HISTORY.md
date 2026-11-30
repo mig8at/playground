@@ -35,7 +35,7 @@ rigen. Cada punto de «Lo que hay que saber» de [`CLAUDE.md`](CLAUDE.md) tiene 
   inteligente» de DeepSeek; la ventana de Chrome (minimizada, aparte o pestaña), y lo de hoy por modelo (preguntas,
   cortes, media, cupo agotado y pausa). ⚠ **Los agentes y el asistente sólo van por AI Studio** aunque se elija otro
   (`providerFor`), salvo que se marque «Permitir» (`agentsOther`; antes `agentsDeepSeek`, que se migra solo): llevan
-  contexto interno de CreditOp, que DeepSeek guarda en China (y deja en el historial) y ChatGPT puede guardar 30 días;
+  contexto interno de Creditop, que DeepSeek guarda en China (y deja en el historial) y ChatGPT puede guardar 30 días;
   y ChatGPT gratis no acepta los ~77 mil caracteres de un agente (sí ~40 mil), ni Groq más de ~20 mil. Medido el 2026-11-17 con DeepSeek
   elegido: un chat contestó por DeepSeek en 8,7 s y Pikachu fue por AI Studio (y dio la pausa de Hydrogen).
 - **Un solo modelo por proveedor: Gemini 4 Hydrogen con «Thinking level: High»** (Miguel, la tarde del 2026-11-17: «no le veo

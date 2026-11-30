@@ -1,9 +1,9 @@
-// Sabueso: la API de la app (sabueso/, :5245). Encuentra comercios que todavía no venden a crédito con CreditOp (y
+// Sabueso: la API de la app (sabueso/, :5245). Encuentra comercios que todavía no venden a crédito con Creditop (y
 // entidades que no están integradas), dice por qué encajan y lleva la relación con cada uno hasta que entra, o hasta
 // que Miguel se la pasa a alguien. Es sólo de Miguel: no tiene usuarios ni login. La interfaz (:5244) la muestra en
 // Cockpit. El planteamiento y lo medido: tarea 136 del tablero (tablero/tasks/sabueso).
 //
-// Lo que Sabueso no hace: escribirle a nadie (redacta; envía una persona), escribir en una base de CreditOp (prod se
+// Lo que Sabueso no hace: escribirle a nadie (redacta; envía una persona), escribir en una base de Creditop (prod se
 // lee) ni guardar datos personales en masa (el correo y el teléfono son los PÚBLICOS de la empresa).
 package main
 

@@ -11,7 +11,7 @@ jira_title: ""
 
 ## Objetivo
 
-Sentinel: el vigía de producción: entidades y comercios contra lo normal. Una herramienta de my-tools, lo personal de Miguel: no es de CreditOp y no va a Jira. Esta tarea junta la historia de sus cambios (la pila) y lo que queda abierto; cómo funciona está en su CLAUDE.md, que es lo que tiene que sobrevivir a cualquier reorganización de tareas.
+Sentinel: el vigía de producción: entidades y comercios contra lo normal. Una herramienta de my-tools, lo personal de Miguel: no es de Creditop y no va a Jira. Esta tarea junta la historia de sus cambios (la pila) y lo que queda abierto; cómo funciona está en su CLAUDE.md, que es lo que tiene que sobrevivir a cualquier reorganización de tareas.
 
 ## Dónde se toca
 

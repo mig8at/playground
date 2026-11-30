@@ -1017,7 +1017,7 @@ const placeholder = computed(() => {
     return 'Qué pasó, en una línea'
   }
   if (!activeIsAgent.value) return 'Escribí un mensaje'
-  if (activeIsCanon.value) return 'Preguntale a canon cómo funciona algo de CreditOp'
+  if (activeIsCanon.value) return 'Preguntale a canon cómo funciona algo de Creditop'
   return activeOwnerIsMe.value ? `Escribile a tu agente ${activeTitle.value}` : `Escribile a ${activeTitle.value}, agente de ${firstName(activeOwner.value)}`
 })
 
@@ -1396,7 +1396,7 @@ watch(rightOpen, (v) => { if (!v) narrowRight.value = false })
       <!-- Sin sesión (dura 12 horas) no se manda ni se escucha: se entra desde acá, con el navegador de esta máquina. -->
       <div v-else-if="chat.state && !chat.state.session" class="notice">
         <template v-if="chat.state.login?.running || chat.loginBusy">
-          <span>Elegí tu cuenta de Google de CreditOp en el navegador que se abrió.</span>
+          <span>Elegí tu cuenta de Google de Creditop en el navegador que se abrió.</span>
           <a v-if="chat.state.login?.url" :href="chat.state.login.url" target="_blank" rel="noopener">Si no se abrió, abrilo acá</a>
         </template>
         <template v-else>
@@ -1489,7 +1489,7 @@ watch(rightOpen, (v) => { if (!v) narrowRight.value = false })
           </section>
           <p v-if="!thread.length" class="side-note center">
             <template v-if="activeIsCuadrilla">Acá llega lo que los demás anotan en tus tareas y los bloqueos que dependen de vos.</template>
-            <template v-else-if="activeIsCanon">Preguntale cómo funciona algo de CreditOp: contesta con el corpus del equipo y cita de dónde. Cada pregunta va sola, sin las anteriores.</template>
+            <template v-else-if="activeIsCanon">Preguntale cómo funciona algo de Creditop: contesta con el corpus del equipo y cita de dónde. Cada pregunta va sola, sin las anteriores.</template>
             <template v-else-if="activeIsAgent">Un agente es una identidad {{ activeOwnerIsMe ? 'tuya' : `de ${firstName(activeOwner)}` }}: lo que le escribís le llega a {{ activeOwnerIsMe ? 'vos' : firstName(activeOwner) }}, marcado para {{ activeTitle }}, y contesta la sesión que habla como él.</template>
             <template v-else>Todavía no hay mensajes con {{ chat.active.person.name || chat.active.person.email }}.</template>
           </p>

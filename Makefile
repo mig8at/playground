@@ -453,7 +453,7 @@ vault: ## @dia abre el Llavero (:5236 · API :5237): tus llaves en llaveros, cif
 flow: ## @dia abre Flow (:5252): el simulador de cómo camina una solicitud —comercio, burós, reglas, perfilamiento, listado y lo que pasa después de elegir—, con el riel 4 (originación delegada) aparte. Para entender, no para medir
 	@cd flow && npm run dev
 
-sabueso: ## @dia abre Sabueso (:5244 · API :5245): encontrar comercios (y entidades) que no trabajan con CreditOp en el registro mercantil abierto, su encaje medido en prod, y llevar la relación con cada uno (etapa, próximo paso, bitácora, a quién se le pasa). Sólo de Miguel
+sabueso: ## @dia abre Sabueso (:5244 · API :5245): encontrar comercios (y entidades) que no trabajan con Creditop en el registro mercantil abierto, su encaje medido en prod, y llevar la relación con cada uno (etapa, próximo paso, bitácora, a quién se le pasa). Sólo de Miguel
 	@cd sabueso && npm run dev
 
 knowledge-flow: ## @dia abre Knowledge (:5232 · API :5233): el vigía de knowledge/. Mira main cada 30 min y, si una fuente cambió, la pone al día SOLO con los diez pasos de knowledge-drift (el modelo de segundo plano lee, verifica, aplica y commitea), como un workflow de GitHub. ONCE=1: una mirada y, si hace falta, una corrida, por consola

@@ -8,9 +8,9 @@
 //
 // 1. El checkout de `creditop-dev-store` en el Chrome de la persona (Jarvis): el carrito con la BMX (`--variant`), el
 //    comprador sintético del harness, «Creditop» como medio de pago y «Pay now». Shopify llama a la app de Creditop
-//    (`payments/session`), que pide el link a CreditOp (payment-link) y manda al wizard de qa.
+//    (`payments/session`), que pide el link a Creditop (payment-link) y manda al wizard de qa.
 // 2. El caminador del harness por HTTP, desde ESE link (`walk-wizard.ts --entry-url`), hasta el listado (~25 s).
-// 3. El simulador de qa pone la solicitud en 11, 6 u 8. CreditOp avisa a la app por su webhook (la app desplegada en dev), la app
+// 3. El simulador de qa pone la solicitud en 11, 6 u 8. Creditop avisa a la app por su webhook (la app desplegada en dev), la app
 //    le pregunta el resultado y lo aplica en Shopify (`paymentSessionResolve` o `paymentSessionReject`).
 // 4. Lo que aplicó la app (su registro) y el pedido por la Admin API: PAID con 11; con 6 u 8 no hay pedido.
 // Medido el 2026-11-07: pedido #1025, solicitud 504733 en 11 → Shopify «Pagado».
@@ -128,8 +128,8 @@ if (!r.ok) { console.error(`  ✗ el simulador dio ${r.status}`); process.exit(1
 say(`simulador: solicitud ${walked.ur} → ${STATUS[outcome]} (${outcome}) · ${secs()}`);
 
 // ── 4 · qué aplicó la app en Shopify y, si aprobó, el pedido en el admin ──
-// CreditOp avisa a la app y la app a Shopify: casi siempre en segundos. Si el aviso no llega, la app CONCILIA sola: cada
-// `CREDITOP_RECONCILE_MINUTES` (10 por defecto, `app/settlement.server.ts` del repo shopify) le pregunta a CreditOp por
+// Creditop avisa a la app y la app a Shopify: casi siempre en segundos. Si el aviso no llega, la app CONCILIA sola: cada
+// `CREDITOP_RECONCILE_MINUTES` (10 por defecto, `app/settlement.server.ts` del repo shopify) le pregunta a Creditop por
 // las sesiones pendientes de más de 2 min y aplica el resultado.
 // Los logs de la app de dev no van a Loki. Una aprobada se ve en Shopify: el pedido pagado. Una negada o cancelada no
 // crea pedido: lo que se mide es el aviso de qa a la app en Loki (`ecommerce_store_notified` con `store_status` 200 = la

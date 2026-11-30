@@ -286,10 +286,10 @@ const filtersMenu = computed(() => {
   // Las LOCALES son otro eje —las de arriba filtran por ESTADO, esto por ORIGEN—, así que van
   // separadas. Y arranca apagada: el tablero es el sprint primero.
   its.push({ separator: true });
-  // (las de Miguel y del playground compartido van siempre en su vista: esto es sólo lo de CreditOp sin Jira)
-  its.push({ id: '_locales', label: 'CreditOp sin Jira', count: localCount.value, checked: showLocals.value,
+  // (las de Miguel y del playground compartido van siempre en su vista: esto es sólo lo de Creditop sin Jira)
+  its.push({ id: '_locales', label: 'Creditop sin Jira', count: localCount.value, checked: showLocals.value,
              disabled: !localCount.value,
-             title: showLocals.value ? 'ocultar las tareas de CreditOp que todavía no tienen Jira' : 'mostrar también las tareas de CreditOp que todavía no tienen Jira' });
+             title: showLocals.value ? 'ocultar las tareas de Creditop que todavía no tienen Jira' : 'mostrar también las tareas de Creditop que todavía no tienen Jira' });
   // El ancho del sprint es otro eje más: se alterna y se toca poco, que es justo lo que va al menú.
   // Vivía en el titlebar, que ya no existe.
   its.push({ separator: true });
@@ -343,7 +343,7 @@ const showLocals = ref(readPreference('show-locals', false) === true);
 watch(showLocals, (value) => savePreference('show-locals', value));
 
 // LOS NIVELES: las tareas de Miguel (my-tools, lo personal) y del playground compartido van siempre, en su vista
-// al final del acordeón; «locales» prende y apaga sólo las de CreditOp que todavía no tienen Jira.
+// al final del acordeón; «locales» prende y apaga sólo las de Creditop que todavía no tienen Jira.
 const inOwnView = (e) => e.level === 'miguel' || e.level === 'playground';
 const allLocals = computed(() => {
   const linked = new Set(Object.values(taskLocals.value).map(v => v?.effortId).filter(Boolean));

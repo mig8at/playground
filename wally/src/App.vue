@@ -173,7 +173,7 @@ async function saveConfig(patch) {
 }
 function openConfig() { if (shown.value.aux && auxTab.value === 'model') toggleAux(false); else { toggleAux(true); setAuxTab('model') } }
 const PROVIDERS = [
-  { id: 'claude', name: 'Claude', note: 'Claude Sonnet 5.5 en el Bedrock de CreditOp, por el puente de canon (el mismo modelo de canon en producción). Una API, no una web: no pasa por Chrome y el contexto no sale de la cuenta de la empresa. Pide `playground login`.' },
+  { id: 'claude', name: 'Claude', note: 'Claude Sonnet 5.5 en el Bedrock de Creditop, por el puente de canon (el mismo modelo de canon en producción). Una API, no una web: no pasa por Chrome y el contexto no sale de la cuenta de la empresa. Pide `playground login`.' },
   { id: 'aistudio', name: 'Gemini', note: 'Gemini 4 Hydrogen (pensando a fondo) por la web de Google AI Studio, con tu cuenta. Cupo diario.' },
   { id: 'deepseek', name: 'DeepSeek', note: 'chat.deepseek.com con tu sesión. Cada pregunta queda en su historial, en servidores en China.' },
   { id: 'chatgpt', name: 'ChatGPT', note: 'chatgpt.com en chat temporal: no queda en tu historial (puede guardar una copia 30 días). Gratis: hasta ~40 mil caracteres.' },
@@ -188,7 +188,7 @@ const WINDOWS = { minimized: 'Minimizada', aside: 'Ventana aparte', tab: 'Pesta�
 // El proveedor de ahora, para los textos: sale del modelo que da el servidor (la configuración se carga sólo en su pestaña).
 const providerName = computed(() => PROVIDER_NAME[effectiveProvider.value] || 'Claude')
 // Por dónde va, para los textos: Claude es una API de la empresa; los demás, una web en tu Chrome.
-const providerVia = computed(() => (effectiveProvider.value === 'claude' ? 'Claude, en el Bedrock de CreditOp' : `la web de ${providerName.value}, en tu Chrome`))
+const providerVia = computed(() => (effectiveProvider.value === 'claude' ? 'Claude, en el Bedrock de Creditop' : `la web de ${providerName.value}, en tu Chrome`))
 const USAGE_NAME = { 'gemini-4-hydrogen': 'Gemini (4 Hydrogen)', 'gemini-3.8-flash': 'Gemini (3.8 Flash)', 'deepseek-web': 'DeepSeek', 'chatgpt-web': 'ChatGPT', 'groq-web:openai/gpt-oss-120b': 'Groq (GPT OSS 120B)', 'groq-web:openai/gpt-oss-20b': 'Groq (GPT OSS 20B)', 'kimi-web': 'Kimi' }
 
 // ── LOS AGENTES ── (wally/server/agents.go) Cada uno es UNA conversación larga con nombre propio y una intención (poner y
@@ -1132,7 +1132,7 @@ onBeforeUnmount(() => {
           <article class="answer chat-in">
             <span class="msg-avatar" :class="{ wally: !speaker.agent }" :style="agentStyle(speaker.agent && speaker.name)" aria-hidden="true">{{ speaker.name[0] }}</span>
             <div class="chat-bubble">
-              <div class="answer-who"><b :style="agentInk(speaker.agent && speaker.name)">{{ speaker.name }}</b><span>{{ effectiveProvider === 'claude' ? 'Claude, en el Bedrock de CreditOp' : `${providerName}, en tu Chrome` }} · {{ elapsed }} s</span></div>
+              <div class="answer-who"><b :style="agentInk(speaker.agent && speaker.name)">{{ speaker.name }}</b><span>{{ effectiveProvider === 'claude' ? 'Claude, en el Bedrock de Creditop' : `${providerName}, en tu Chrome` }} · {{ elapsed }} s</span></div>
               <div class="typing" aria-label="pensando"><i></i><i></i><i></i></div>
             </div>
           </article>
@@ -1286,7 +1286,7 @@ onBeforeUnmount(() => {
           <template v-if="auxTab === 'model'">
             <p class="group-lede">Con qué contesta Wally y cómo. Se guarda al tocarla y vale desde la próxima pregunta; cada respuesta dice con qué salió.</p>
             <div class="group-option column">
-              <div><b>Proveedor</b><span>Claude es una API de la empresa (el Bedrock de CreditOp); Gemini va por su web, en tu Chrome con Jarvis y tu sesión.</span></div>
+              <div><b>Proveedor</b><span>Claude es una API de la empresa (el Bedrock de Creditop); Gemini va por su web, en tu Chrome con Jarvis y tu sesión.</span></div>
               <div class="provider-pick" role="radiogroup" aria-label="Proveedor">
                 <button v-for="p in shownProviders" :key="p.id" type="button" class="mode-card" role="radio" :aria-checked="config.provider === p.id" @click="saveConfig({ provider: p.id })">
                   <b>{{ p.name }}</b><span>{{ p.note }}</span>
@@ -1384,7 +1384,7 @@ onBeforeUnmount(() => {
 
     <footer class="statusbar">
       <span v-if="apiError" class="warn-text">{{ apiError }}</span>
-      <span v-else>{{ tabs.length }} abierta{{ tabs.length === 1 ? '' : 's' }} · por {{ effectiveProvider === 'claude' ? 'Claude (Bedrock de CreditOp)' : `la web de ${providerName}` }}{{ effectivePaused ? ` · en pausa hasta las ${effectivePaused}` : '' }}</span>
+      <span v-else>{{ tabs.length }} abierta{{ tabs.length === 1 ? '' : 's' }} · por {{ effectiveProvider === 'claude' ? 'Claude (Bedrock de Creditop)' : `la web de ${providerName}` }}{{ effectivePaused ? ` · en pausa hasta las ${effectivePaused}` : '' }}</span>
       <div class="layout-controls" role="group" aria-label="Tema y regiones visibles">
         <button ref="themeToggle" type="button" class="region-action theme-toggle"><span class="ui-icon" aria-hidden="true"></span></button>
         <button type="button" class="region-action" :aria-pressed="!!shown.sidebar" title="Mostrar u ocultar las conversaciones" aria-label="Mostrar u ocultar las conversaciones" @click="toggleSidebar">

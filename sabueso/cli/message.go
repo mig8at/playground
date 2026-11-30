@@ -13,7 +13,7 @@ import (
 )
 
 const messageUsage = `bin/sabueso message <nombre|id>              el brief para escribir el mensaje: el comercio, por dónde
-                                              llegar, lo medido en CreditOp y las reglas (--json para un agente)
+                                              llegar, lo medido en Creditop y las reglas (--json para un agente)
 bin/sabueso message <nombre|id> --channel email|whatsapp|phone|web|linkedin --to '<a quién>'
         [--subject '<asunto>'] (--body '<texto>' | --body-file <archivo> | --body-file -)
                                               guarda el mensaje (reemplaza el que había)
@@ -25,10 +25,10 @@ var messageRules = []string{
 	"Personalizado para ESTA marca: qué vende, cuántos puntos tiene, dónde. Nada que sirva igual para otra.",
 	"Al gerente comercial (o a quien decide), por la venta que se pierde cuando el cliente no tiene cómo pagar; al dueño, en un segundo toque.",
 	"No decir «más entidades = más aprobación»: está refutado (menos de un punto). Lo que sube la aprobación es CreditopX.",
-	"Sólo cifras que estén en este brief o medidas en prod; nada inventado sobre el comercio ni sobre CreditOp.",
+	"Sólo cifras que estén en este brief o medidas en prod; nada inventado sobre el comercio ni sobre Creditop.",
 	"Pedir una cosa: una conversación corta o que lo pasen con quien decide.",
 	"WhatsApp o LinkedIn: 3 o 4 líneas, sin asunto. Correo: asunto concreto y hasta ~120 palabras.",
-	"Firma: Miguel · CreditOp. Sabueso no lo envía: Miguel lo copia y lo manda.",
+	"Firma: Miguel · Creditop. Sabueso no lo envía: Miguel lo copia y lo manda.",
 }
 
 // usageErr: el comando existe pero lo llamaron mal; sale con 2 y el uso (tools/CLAUDE.md, «La ayuda de un CLI»).
@@ -137,7 +137,7 @@ type briefT struct {
 		FitWhy                                              []string
 	}
 	Ways     []way
-	CreditOp struct {
+	Creditop struct {
 		Sector        string
 		Disbursed180d int
 		Merchants180d int
@@ -156,11 +156,11 @@ func brief(st *state, c *company, asJSON bool) error {
 	if c.Research != nil {
 		b.Company.Summary = c.Research.Summary
 	}
-	b.CreditOp.Note = "créditos desembolsados y comercios con solicitudes en los últimos 180 días, medidos en prod, de TODOS los países juntos: no citarlos como si fueran del país del comercio"
+	b.Creditop.Note = "créditos desembolsados y comercios con solicitudes en los últimos 180 días, medidos en prod, de TODOS los países juntos: no citarlos como si fueran del país del comercio"
 	for _, s := range st.Sectors {
 		if s.ID == c.Sector {
-			b.Company.Sector, b.CreditOp.Sector = s.Name, strings.TrimSpace(s.Industry) // la industria de CreditOp: puede juntar varios sectores (Movilidad: motos y carros)
-			b.CreditOp.Disbursed180d, b.CreditOp.Merchants180d = s.Disbursed, s.Merchants
+			b.Company.Sector, b.Creditop.Sector = s.Name, strings.TrimSpace(s.Industry) // la industria de Creditop: puede juntar varios sectores (Movilidad: motos y carros)
+			b.Creditop.Disbursed180d, b.Creditop.Merchants180d = s.Disbursed, s.Merchants
 		}
 	}
 	if c.People != nil {
@@ -209,8 +209,8 @@ func brief(st *state, c *company, asJSON bool) error {
 	for _, w := range b.Ways {
 		fmt.Printf("  %-9s %-34s %s\n", w.Kind, trim(w.Value, 34), w.Who)
 	}
-	if b.CreditOp.Sector != "" {
-		fmt.Printf("\nEn CreditOp, la industria %s: %d créditos desembolsados en %d comercios (180 días, prod, todos los países: no son del país del comercio)\n", b.CreditOp.Sector, b.CreditOp.Disbursed180d, b.CreditOp.Merchants180d)
+	if b.Creditop.Sector != "" {
+		fmt.Printf("\nEn Creditop, la industria %s: %d créditos desembolsados en %d comercios (180 días, prod, todos los países: no son del país del comercio)\n", b.Creditop.Sector, b.Creditop.Disbursed180d, b.Creditop.Merchants180d)
 	}
 	if b.Current != nil {
 		fmt.Printf("\nMensaje actual (%s, para %s):\n", b.Current.Channel, b.Current.To)

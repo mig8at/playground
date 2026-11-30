@@ -171,7 +171,7 @@ const bodyTx = (b) => b?.data?.security?.transactionId ?? b?.transactionId ?? b?
 // ── LA SEGURIDAD DEL GATEWAY, COMO LA DEVOLVIÓ EL BANCO ───────────────────────────────────────────
 // Esto NO sale del OpenAPI: sale de las 20 respuestas MEDIDAS contra `gw-sandbox-qa` el 2026-08-04 y
 // congeladas en `dev/sandbox-bancolombia.ts`. Se reproduce acá porque ese script hoy **no se puede
-// correr**: desde la red de CreditOp el WAF (Imperva) devuelve 503 a todo, incluido `HEAD /health`
+// correr**: desde la red de Creditop el WAF (Imperva) devuelve 503 a todo, incluido `HEAD /health`
 // pelado, así que el único oráculo que podía contradecirnos quedó fuera de alcance (F-226).
 //
 // QUÉ SE REPRODUCE Y QUÉ NO — la distinción es lo que hace que esto valga:

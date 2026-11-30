@@ -28,7 +28,7 @@
   /* La cita de un mensaje: una regla del acento y un fondo que apenas se separa de la burbuja. */
   --quote-rule: var(--primary);
   --quote-bg: color-mix(in oklab, var(--foreground) 6%, transparent);
-  /* Los agentes: un cuadrado neutro; el tuyo, con el morado de CreditOp. */
+  /* Los agentes: un cuadrado neutro; el tuyo, con el morado de Creditop. */
   --agent-bg: color-mix(in oklab, var(--foreground) 14%, var(--background));
   --agent-ink: var(--foreground);
   --agent-mine-bg: #4c39ff;

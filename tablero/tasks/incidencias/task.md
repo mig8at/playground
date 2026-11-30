@@ -13,7 +13,7 @@ ramas: fix/cuota-inicial-no-supera-el-total
 
 ## Pendientes
 
-Cada casilla es un defecto de los sistemas de CreditOp encontrado al verificar `main`. Se cierra cuando
+Cada casilla es un defecto de los sistemas de Creditop encontrado al verificar `main`. Se cierra cuando
 se reproduce (o se descarta con evidencia) y, si es real, cuando tiene su tarea con Jira o su PR.
 Salvo donde se dice «corrido», salen de LEER el código: falta reproducirlos.
 

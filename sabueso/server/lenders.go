@@ -2,7 +2,7 @@ package main
 
 // LAS ENTIDADES QUE LLEVARÍAN A CREDITOP A OTROS PAÍSES (la sección «Entidades» al fondo del sidebar). Salen de
 // `sabueso/lenders.json`, que armó Claude buscando en internet dónde opera cada una (tarea 136), y se cruzan con prod:
-// si CreditOp ya la tiene (por sus nombres en `lenders`) y qué países activaría (los que tiene la entidad y CreditOp
+// si Creditop ya la tiene (por sus nombres en `lenders`) y qué países activaría (los que tiene la entidad y Creditop
 // todavía no). Se ordenan de la que más países activa a la que menos. Sólo se muestran: quedan pendientes.
 
 import (
@@ -28,8 +28,8 @@ type Lender struct {
 	Aliases   []string        `json:"aliases"`
 	What      string          `json:"what"`
 	Countries []LenderCountry `json:"countries"`
-	Have      bool            `json:"have"`      // CreditOp ya la tiene (en algún país)
-	Activates []string        `json:"activates"` // los países donde opera y CreditOp todavía no
+	Have      bool            `json:"have"`      // Creditop ya la tiene (en algún país)
+	Activates []string        `json:"activates"` // los países donde opera y Creditop todavía no
 }
 
 // spanishCountry: el nombre en español de un país de la tabla `countries` (que está en inglés).
@@ -53,7 +53,7 @@ func loadLenders() ([]Lender, error) {
 	return doc.Lenders, json.Unmarshal(b, &doc)
 }
 
-// rankLenders marca las que CreditOp ya tiene, calcula qué países activaría cada una y las ordena.
+// rankLenders marca las que Creditop ya tiene, calcula qué países activaría cada una y las ordena.
 func rankLenders(list []Lender, m *Measured) []Lender {
 	operating := map[string]bool{}
 	for _, c := range m.Countries {

@@ -43,7 +43,7 @@ bloquea el cierre en qa.
 **Decisión.** Miguel, 2026-11-25: la tarea se da por terminada cuando lo nuestro quede listo en qa. El pagaré en
 Deceval (Hans, CRED-463) y el paso a producción van al final y no son parte de este cierre.
 
-**Decisión.** Santi, 2026-11-26: por ahora Finandina firma con el OTP de CreditOp (pagaré tradicional,
+**Decisión.** Santi, 2026-11-26: por ahora Finandina firma con el OTP de Creditop (pagaré tradicional,
 `promissory_type_id` 1, como ya está en qa y prod) para mostrar el flujo de punta a punta. Deceval se conecta si
 llega la integración. El pagaré genérico, con CREDITOP COLOMBIA S.A.S como acreedor, se queda así: no es la versión
 final y no se hace plantilla propia de la 149.

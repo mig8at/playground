@@ -105,7 +105,7 @@ Si desmarco una entidad de una sucursal en el panel de administración, ¿por qu
 ¿Por qué dos sucursales creadas con segundos de diferencia terminaron con el mismo hash de acceso en el link de onboarding?
 ¿Por qué no veo ninguna línea de log del wizard en Loki a pesar de que está recibiendo tráfico real en producción?
 ¿Por qué el servicio self-manager-api registra decenas de miles de líneas de log diarias si casi no tiene actividad de usuarios ni errores?
-Estoy buscando la tabla kyc_pipelines en la base de datos MySQL de CreditOp y no aparece, ¿dónde se almacena la configuración de los grafos de KYC?
+Estoy buscando la tabla kyc_pipelines en la base de datos MySQL de Creditop y no aparece, ¿dónde se almacena la configuración de los grafos de KYC?
 ¿Cómo se conecta actualmente customer-profiling-service con el monolito si el backend legacy no lo invoca de forma directa?
 Creamos una sucursal nueva para Motai pero en el formulario de solicitud no aparece la opción de documento PEP para migrantes, ¿por qué pasó?
 ¿Por qué al guardar una fórmula en lenders.calculator como un objeto JSON el cálculo falla indicando que una variable no está definida?
@@ -118,7 +118,7 @@ El microservicio de pre-aprobaciones me está devolviendo un HTTP 500 en /v1/pre
 En el marketplace de entidades el wizard muestra un error 422 de monto por debajo del mínimo, ¿eso significa que la API del banco rechazó la solicitud?
 ¿Por qué los resultados de pre-aprobación que quedan en estado pending no se sincronizan en displayed_lenders dentro de la base de datos de legacy?
 Un comercio aliado reclama que en el panel administrativo ve dos valores distintos de monto a recibir para las mismas solicitudes, ¿de dónde sale esa diferencia?
-¿En qué parte del código o de la cascada de imputación de pagos se descuenta y separa automáticamente la comisión que le corresponde a CreditOp por cuota?
+¿En qué parte del código o de la cascada de imputación de pagos se descuenta y separa automáticamente la comisión que le corresponde a Creditop por cuota?
 ¿Cuál es la diferencia operativa y de configuración entre el fondo de garantías y el seguro de vida si ambos aplican porcentajes sobre el crédito?
 Si un crédito bajo CreditopX supera los 90 días en mora, ¿por qué el sistema no lo marca de forma automática como cubierto o reclamado ante el fondo de garantía?
 Si un comercio aliado decide cancelar el servicio con nosotros, ¿por qué no debemos simplemente dar de baja o apagar su configuración en la base de datos?

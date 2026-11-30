@@ -153,13 +153,13 @@ tarea. Los clientes con historial en varios comercios no se descifran con la lla
 Los administradores de un comercio (Superadmin comercio y Admin comercio) a los que se les dé el permiso pueden ver el perfil de riesgo de los clientes de su comercio desde Perfilamiento Usuarios.
 
 ## Por qué
-En septiembre se restringió el perfil de riesgo del cliente sólo al administrador de CreditOp, porque cualquier usuario de comercio podía ver los datos de buró de cualquier cliente. Los administradores de algunos comercios necesitan volver a verlo, pero sólo para sus propios clientes.
+En septiembre se restringió el perfil de riesgo del cliente sólo al administrador de Creditop, porque cualquier usuario de comercio podía ver los datos de buró de cualquier cliente. Los administradores de algunos comercios necesitan volver a verlo, pero sólo para sus propios clientes.
 
 ## Qué cambia
-- Se usa el mismo permiso del módulo de validación de usuario que ya tiene el administrador de CreditOp. Se asigna por usuario a los administradores del comercio que corresponda.
+- Se usa el mismo permiso del módulo de validación de usuario que ya tiene el administrador de Creditop. Se asigna por usuario a los administradores del comercio que corresponda.
 - Con el permiso, ven en Perfilamiento Usuarios la columna Perfil y el ojo, y pueden abrir el perfil de riesgo sólo de los clientes que tienen solicitudes en su comercio.
 - Con la cédula de un cliente de otro comercio reciben acceso denegado, y la respuesta no trae datos del cliente.
-- El botón para consultar Datacrédito no se les muestra: esa consulta sigue siendo del administrador de CreditOp.
+- El botón para consultar Datacrédito no se les muestra: esa consulta sigue siendo del administrador de Creditop.
 - Quien no tenga el permiso no ve ningún cambio.
 
 ## Alcance
@@ -176,14 +176,14 @@ Dev, con un Admin comercio y un Superadmin comercio de un comercio con clientes,
 5. Abrir la consulta de Datacrédito: acceso denegado.
 6. Entrar con un Superadmin comercio sin el permiso: no se ven la columna Perfil ni el ojo, y la validación de usuario responde acceso denegado.
 7. Quitar el permiso al Admin comercio: deja de ver el perfil.
-8. Con el administrador de CreditOp: todo funciona como antes.
+8. Con el administrador de Creditop: todo funciona como antes.
 
 ## Criterios de aceptación
 - Un administrador de comercio con el permiso ve el perfil de los clientes de su comercio.
 - Nunca ve el de clientes de otros comercios.
 - Sin el permiso, no ve nada nuevo.
 - La consulta manual a Datacrédito sigue cerrada para ellos.
-- El administrador de CreditOp no tiene cambios.
+- El administrador de Creditop no tiene cambios.
 
 ## Dependencias / contraparte
 Oscar: a qué comercios se les asigna el permiso.

@@ -12,7 +12,7 @@ en el código de `main` (los dos monolitos) y se suma a knowledge.
 
 - **Quién es quién** (cliente, comercio y sucursal, asesor, entidad, solicitud) y qué sistema hace qué:
   [business-overview](knowledge/business-overview/rules.md).
-- **Cómo gana plata CreditOp** (SaaS, comisión del agregador y comisión CreditopX; nunca intereses) y quién pone el
+- **Cómo gana plata Creditop** (SaaS, comisión del agregador y comisión CreditopX; nunca intereses) y quién pone el
   capital de CreditopX (el comercio): [business-overview#como-gana-plata-creditop](knowledge/business-overview/rules.md).
 - **Los rieles** (`lenders.response_type`): de quién es la política y por dónde se origina.
   [lender-response-types#la-politica-es-lo-que-separa-a-los-rieles](knowledge/lender-response-types/rules.md)

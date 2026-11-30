@@ -1,7 +1,7 @@
 <script setup>
 /* PAPEL: el motor de render de papel en capas (paper/engine.js) con un diseño de prueba. El televisor es sólo el marco;
  * detrás, una caja con profundidad donde cada recorte tiene grosor y tira sombra sobre el de atrás. Pasar el mouse por
- * encima inclina la cámara y se ve la profundidad. Sin datos de CreditOp todavía. */
+ * encima inclina la cámara y se ve la profundidad. Sin datos de Creditop todavía. */
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { mountPaper } from './paper/engine.js'
 import { DESIGNS } from './paper/designs.js'

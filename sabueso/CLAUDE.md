@@ -1,7 +1,7 @@
 # sabueso — encontrar comercios y entidades, y llevar la relación
 
 **Para qué existe** (Miguel, 2026-11-21): capturar clientes del negocio. Encuentra **comercios** que todavía no venden a
-crédito con CreditOp (y **entidades** que no están integradas), dice por qué encajan y lleva la relación con cada uno
+crédito con Creditop (y **entidades** que no están integradas), dice por qué encajan y lleva la relación con cada uno
 hasta que entra, o hasta que Miguel se la pasa a alguien del equipo comercial. Es **sólo de Miguel**: no tiene usuarios
 ni login y no reemplaza el CRM del equipo. El planteamiento, lo descartado y lo medido: la tarea 136 del tablero
 (`tablero/tasks/sabueso`).
@@ -21,14 +21,14 @@ en `server/model.go`). En **Colombia** los comercios salen del registro mercanti
 no hay un registro abierto con la actividad y los locales (el padrón de SUNAT es una descarga masiva sin la actividad),
 así que los encuentra **Claude por internet** (`server/web_find.go`, `bin/sabueso hunt --country PE --sector cars`): las
 cadenas del sector con sus locales y la fuente; cada búsqueda gasta el asiento del plan. En Perú carros encaja del todo
-(BCP Vehicular financia el vehículo entero; `ticketFor` en `server/fit.go`). Las entidades de CreditOp Colombia que
+(BCP Vehicular financia el vehículo entero; `ticketFor` en `server/fit.go`). Las entidades de Creditop Colombia que
 operan en otros países: `tablero/tasks/sabueso/artifacts/entidades-por-pais.json`.
 
 **Las entidades, al fondo del sidebar** (Miguel, 2026-11-21: «sólo para tenerlas pendientes»): las que llevarían a
-CreditOp a otros países, de la que más países activa a la que menos; en gris las que todavía no trabajan con CreditOp.
+Creditop a otros países, de la que más países activa a la que menos; en gris las que todavía no trabajan con Creditop.
 Salen de `sabueso/lenders.json` (dónde opera cada una en América Latina, con su fuente, buscado por Claude) cruzado con
 prod (`server/lenders.go`): si ya la tenemos (por sus nombres en `lenders`) y qué países activaría (donde opera y
-CreditOp todavía no; hoy CreditOp está en Colombia, Perú y República Dominicana). Las que no activan ningún país no van.
+Creditop todavía no; hoy Creditop está en Colombia, Perú y República Dominicana). Las que no activan ningún país no van.
 Al pasar el mouse, el detalle. Para sumar una, se agrega a `lenders.json` con su fuente.
 
 **Por ahora sólo comercios** (Miguel, 2026-11-21: «empecemos por comercio; oculta, no elimines»): las entidades están
@@ -88,7 +88,7 @@ el sitio. Un comercio con sitio ya tiene por dónde llegar. Al fondo, **el mensa
 `Company`, Miguel, 2026-11-30, por lo que dijo Andrés: lo que genera valor es un correo personalizado por marca, no una
 secuencia genérica): para quién, por qué canal, el asunto si es correo, el texto y «Copiar». Sabueso no lo envía. Sólo
 se ve si existe. **Lo escribe Claude en la conversación con Miguel, no un `claude -p`**: `bin/sabueso message <comercio>`
-imprime el brief (el comercio, por dónde llegar, lo medido en CreditOp —de todos los países: no se cita como del país del
+imprime el brief (el comercio, por dónde llegar, lo medido en Creditop —de todos los países: no se cita como del país del
 comercio— y las reglas que salen del paquete de Andrés: al gerente comercial, nada de «más entidades = más aprobación»,
 corto por WhatsApp o LinkedIn); `--channel … --to … [--subject …] --body-file -` lo guarda y `--clear` lo borra
 (`sabueso/cli/message.go`). **Sólo se lee**: no hay campos para escribir; lo que cambia lo hace la
@@ -104,7 +104,7 @@ La vista completa sigue en el código (con `SIMPLE = false`):
   en negociación, por próximo paso (lo vencido arriba, en rojo); entidades, por días en su etapa. Si se la pasaste a
   alguien, la fila dice a quién.
 - **Editor:** la pestaña **Embudo** (conteos por etapa, próximos pasos, y los sectores con lo que originan hoy en
-  CreditOp), la de **Registro** (buscar en el registro mercantil) y una pestaña por empresa: la barra de etapas, el
+  Creditop), la de **Registro** (buscar en el registro mercantil) y una pestaña por empresa: la barra de etapas, el
   próximo paso, la bitácora y abajo el campo para registrar una llamada, un correo, una reunión o una nota. La que se
   abre con un clic reemplaza a la vista previa (itálica); doble clic la fija.
 - **Secundario:** los datos (se guardan al salir del campo), el encaje con sus razones, el contacto PÚBLICO de la
@@ -120,13 +120,13 @@ La vista completa sigue en el código (con `SIMPLE = false`):
   establecimientos activos por NIT del dueño (los puntos de venta) para los CIIU del sector y les pone la razón social.
   Gratis, sin llave, licencia CC BY-SA 4.0 (se cita la fuente). No trae contacto ni municipio: el contacto se busca en el
   sitio de la empresa.
-- **Quién ya es cliente**: los comercios activos de CreditOp, leídos en prod por `bin/pg sql` (sólo lectura). Se cruza
-  por NIT **y por nombre**, porque 139 de 213 comercios activos no tienen NIT en CreditOp. El registro los marca «ya es
+- **Quién ya es cliente**: los comercios activos de Creditop, leídos en prod por `bin/pg sql` (sólo lectura). Se cruza
+  por NIT **y por nombre**, porque 139 de 213 comercios activos no tienen NIT en Creditop. El registro los marca «ya es
   cliente» y por defecto los oculta. ⚠ La razón social del registro no siempre se parece a la marca (Inversiones Crear
   Rama vende como Dentisalud; Organización Dental Planet, como Odontofamily: las dos ya son clientes): por eso Claude
   devuelve también las **marcas** y el sitio, y después de buscar el contacto se cruzan con los clientes
   (`clientByBrand`, también el sitio con algo adelante: `clinicasodontofamily` contiene `odontofamily`). Si resulta
-  cliente, `hunt` lo saca y queda anotado con su nombre en CreditOp (`noChannel` con `client`).
+  cliente, `hunt` lo saca y queda anotado con su nombre en Creditop (`noChannel` con `client`).
 - **Lo medido en prod** (cuánto origina cada sector y los clientes) se guarda 6 horas en `.data/measured.json`;
   «Volver a medir» lo fuerza. Sin VPN o sin la sesión del conector, el embudo lo dice y sigue con lo último medido.
 - **Pasar a una persona** marca «lo retoma <persona>» en la bitácora: desde ahí la conversación sigue en persona, fuera
@@ -135,7 +135,7 @@ La vista completa sigue en el código (con `SIMPLE = false`):
 ## Lo que NO hace
 
 - Escribirle a nadie: encuentra el canal; el mensaje lo manda Miguel, a mano.
-- Escribir en una base de CreditOp: prod se lee.
+- Escribir en una base de Creditop: prod se lee.
 - Guardar datos personales en masa: el correo y la línea son los públicos de la empresa (ventas@, contacto@), y el de
   trabajo de quien decide sólo de a una persona, con su fuente.
 

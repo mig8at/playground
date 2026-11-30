@@ -405,7 +405,7 @@ clasificalos». La pantalla funciona como un canal de tele: un programa corre y,
   cada grupo con su `kind`). El sidebar izquierdo va, de arriba abajo:
   - **TV**;
   - **Canales** (`channel`, se pueden ver todo el día porque se mueven cuando entran solicitudes y ventas; es lo que va
-    a la TV): El marcador, El estanque, La curva del día, La cinta, La pizarra, Índice CreditOp, El latido, La semana y
+    a la TV): El marcador, El estanque, La curva del día, La cinta, La pizarra, Índice Creditop, El latido, La semana y
     La carrera de hoy, La cascada, El cielo y Los preaprobados. Cada uno se abre como canal, con la última hora encima;
   - **Propagandas** (`ad`, dicen una cosa en 10–20 s y cambian despacio): *Del día* (Suben y bajan, La venta del día,
     Ticket promedio, El mapa del día, En la cancha, El cierre del día, El mes día por día), *Del año y la historia*
@@ -453,12 +453,12 @@ clasificalos». La pantalla funciona como un canal de tele: un programa corre y,
     - Las últimas pasó a dos columnas y diez ventas (la mitad del tablero estaba vacía); Hora por hora lleva la cifra
       sobre cada barra; El latido, su eje (−30 min … ahora); La curva del día, las horas de 3 en 3 y el número donde
       cierra un día normal.
-    - Salieron del sidebar (`RETIRED_PROGRAMS`) El cierre del día e Índice CreditOp: repetían lo de El marcador y El
+    - Salieron del sidebar (`RETIRED_PROGRAMS`) El cierre del día e Índice Creditop: repetían lo de El marcador y El
       estanque. De los nueve canales no salió ninguno.
   - ⚠ Las horas «medido a las…» de las notas de esa tarde (13:40 a 14:55) son aproximadas: no se tomaron con `date`.
     A las 14:20 por reloj la última tanda de capturas ya estaba hecha.
   - **Pasaron a Propagandas, «Del día y la semana»:** La pizarra, La carrera de hoy y El cielo (los tres dicen «quién
-    vende más hoy»), Índice CreditOp (un número que El marcador ya da) y La semana (cambia una vez por hora).
+    vende más hoy»), Índice Creditop (un número que El marcador ya da) y La semana (cambia una vez por hora).
   - **Propagandas, grupo nuevo «CreditopX y centrales»:** Los preaprobados y La cascada (se leen cada 5 minutos y
     al barrido todavía no se comparaban contra lo normal).
   - **Lo normal en La cascada, Los preaprobados y la hoja PREAPROB. del estanque** (Miguel, ese día: «sí, hazlo»):
@@ -544,7 +544,7 @@ clasificalos». La pantalla funciona como un canal de tele: un programa corre y,
     (14-ene) a «Llegamos a 125.000 ventas» (16-nov).
   - **Hace un año** (`ago`): lo de ±7 días alrededor de ese día un año antes (o el más cercano en ±30). Ese día: 7,
     del mes récord de noviembre de 2025 a «Mes récord en plata: $13.296 M».
-  - **Así empezó** (`origin`): «Arranca CreditOp» (agosto de 2023) y el primer tope o nivel de cada clase. Los récords
+  - **Así empezó** (`origin`): «Arranca Creditop» (agosto de 2023) y el primer tope o nivel de cada clase. Los récords
     de los primeros meses («2 ventas en un día») no cuentan.
   Van los hitos de la compañía; de un comercio o una entidad, sólo llegar a 10.000 ventas o más. El panel cuenta una
   cada 8 s (rótulo «ASÍ VA 2026 · ENERO», la frase en grande y la fecha con «3/46»); la que toca sale del reloj de
@@ -595,7 +595,7 @@ pantalla se agrega ahí**, no como texto en el tablero.
   noviembre (`TestNormalDays`).
 - **Lo que queda en el estado:** `requests_normal`, `requests_lender_normal`, `sales_normal`, `tickers[].normal` (cada
   entidad y comercio), `*_last_week`, `normal_days` (cuántos días; 0 = el ritmo no cargó y los paneles comparan contra
-  ayer, con «VS AYER») e `index` (el Índice CreditOp, con la misma base, y `index.curve`: lo normal acumulado del día entero).
+  ayer, con «VS AYER») e `index` (el Índice Creditop, con la misma base, y `index.curve`: lo normal acumulado del día entero).
 - **Cada panel:**
   - **El marcador:** el porcentaje grande contra lo normal, una rayita blanca donde va lo normal sobre la barra de hoy,
     abajo «SAB PASADO» (el mismo día de la semana pasada a esa hora) y «RÉCORD» al lado del monto
@@ -743,7 +743,7 @@ los momentáneos, como los topes cuando se cumple una meta; así podemos cambiar
   - El 29-oct-2025 llegó a 500 ventas a las 18:29 y cerró en 697; el 30-oct, a 750 a las 19:12 y cerró en 891; el 31-oct
     (913) fue récord del día pero no cruzó escalón (`TestLadderStep`).
 - **Más hitos: el crecimiento** (Miguel, 2026-11-28: «sigue buscando más hitos que valga la pena celebrar»). Siete
-  clases nuevas, en `server/reach.go`, con el mismo criterio (pasan una vez en la historia y dicen que CreditOp creció).
+  clases nuevas, en `server/reach.go`, con el mismo criterio (pasan una vez en la historia y dicen que Creditop creció).
   Medidas en prod ese día; cada una es una consulta de ~3 s por pasada y el momento es la venta que lo hizo pasar:
   - **Clientes** (`client-milestones`): la persona número 1.000, 5.000, 10.000, 25.000 y cada 25.000 con su primer
     crédito. 100.000 el 21-ago-2026; hoy ~116.000.
@@ -767,7 +767,7 @@ los momentáneos, como los topes cuando se cumple una meta; así podemos cambiar
   récord en plata van con prioridad alta; los demás, media. Se excluyen los comercios de prueba y `is_test`.
 - **Los fondos rotan como canales de TV** (Miguel, 2026-11-28: «que las mezclas funcionen como los canales de
   televisión: una novela y pum, una propaganda, que son los momentos. Hay fondos que se quedan estáticos porque en
-  CreditOp pasan pocas operaciones: cuando lleva 5 o 10 segundos sin cambiar, cambiamos de canal a otro más dinámico,
+  Creditop pasan pocas operaciones: cuando lleva 5 o 10 segundos sin cambiar, cambiamos de canal a otro más dinámico,
   encadenándolos de forma orgánica, que se pueda leer y no canse»). El fondo de la mezcla es el canal 1; los de la
   lista «Canales» del sidebar derecho son el 2, el 3… (de fábrica: Solicitudes en vivo —los sapitos—, Suben y bajan,
   Gráfico intradía e Índice del día). La regla, en `buildChannel`:
@@ -1105,7 +1105,7 @@ lleva a Paneles. El código sigue en `src/paper/` y `src/PaperView.vue`; para vo
 su botón en `App.vue`.
 
 Pedido de Miguel (2026-11-26): un motor para armar diseños de papel cortado como los de referencia, en el marco de un
-televisor, con profundidad. Por ahora sin datos de CreditOp: un diseño de prueba («Valle»).
+televisor, con profundidad. Por ahora sin datos de Creditop: un diseño de prueba («Valle»).
 
 - **Three.js** (`three` 0.170.0, fijo). `src/paper/engine.js` arma la escena: el marco del televisor (un anillo
   extruido) y detrás, hasta 6,4 unidades de fondo, cada capa del diseño como un recorte extruido con grosor de papel

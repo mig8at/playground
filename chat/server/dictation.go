@@ -109,7 +109,7 @@ func transcribe(ctx context.Context, t dictationTools, audio []byte) (string, er
 
 // dictationVocabulary orienta a Whisper con las palabras del trabajo: sin esto, «hash» salía «hashtag» (medido con una
 // voz de prueba). No obliga a usarlas: sólo las hace más probables.
-const dictationVocabulary = "CreditOp, CreditopX, VTEX, Shopify, hash, token, llavero, sucursal, comercio, solicitud, " +
+const dictationVocabulary = "Creditop, CreditopX, VTEX, Shopify, hash, token, llavero, sucursal, comercio, solicitud, " +
 	"Duncan, Cockpit, tablero, harness, cuadrilla, Jarvis, canon, QA, prod, PR, Jira, Experian, Datacrédito"
 
 // cleanTranscript junta las líneas en un solo texto y saca lo que Whisper escribe cuando no oye nada.

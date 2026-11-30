@@ -2,7 +2,7 @@
 // dibujo, los mismos gestos y el mismo recuadro. Un personaje es un objeto plano (ver CAST en index.html y las
 // opciones en OPTIONS, abajo); person(p) lo dibuja y tile(p) arma su recuadro de la llamada.
 
-// El logo de CreditOp (la palabra), del repo móvil: packages/cds_mobile/assets/logos/creditop_logo.svg. Va una sola
+// El logo de Creditop (la palabra), del repo móvil: packages/cds_mobile/assets/logos/creditop_logo.svg. Va una sola
 // vez en la página como símbolo, en sus colores y en la versión bordada: las letras en currentColor (blanco en las
 // chaquetas) y la E en su verde de marca.
 // En Node (el CLI de personajes) no hay página: el logo va dentro de cada SVG que se genera (LOGO_SVG). En el paquete
@@ -466,7 +466,7 @@ function face(h, f) {
 }
 
 // El torso: la chaqueta del equipo, igual para todos en el color de cada uno. Tiene cuello de solapas, cremallera,
-// la camiseta asomando en la V y el logo de CreditOp bordado en el pecho (se balancea con el cuerpo).
+// la camiseta asomando en la V y el logo de Creditop bordado en el pecho (se balancea con el cuerpo).
 function torso(p, neck, chest) {
   const j = p.shirt, jd = shade(j, .78), jl = shade(j, 1.18), nk = neck || p.skin
   return `<g class="body">

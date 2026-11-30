@@ -57,7 +57,7 @@ const server = http.createServer((req, res) => {
         const amount = String(p.amount ?? '0').replace(/\D/g, '') || '0';
 
         // El checkout va SIN esquema porque el backend le antepone 'https://'.
-        const qs = new URLSearchParams({ lender: LENDER, monto: amount, comercio: 'CreditOp (demo)' });
+        const qs = new URLSearchParams({ lender: LENDER, monto: amount, comercio: 'Creditop (demo)' });
         if (RETURN_URL) qs.set('volver', RETURN_URL);
         const checkout = `${SENTINEL}/checkout/${order}?${qs.toString()}`;
 

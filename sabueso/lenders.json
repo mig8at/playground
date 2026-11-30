@@ -1,5 +1,5 @@
 {
- "about": "Las entidades que podrían llevar a CreditOp a otros países: dónde operan hoy en América Latina, con su fuente. Lo buscó Claude por internet el 2026-11-21 (tarea 136, artifacts entidades-por-pais.json y bancos-por-pais.json). `aliases`: cómo aparece en las entidades de CreditOp, para saber si ya la tenemos. Sólo las que operan en algún país además de Colombia.",
+ "about": "Las entidades que podrían llevar a Creditop a otros países: dónde operan hoy en América Latina, con su fuente. Lo buscó Claude por internet el 2026-11-21 (tarea 136, artifacts entidades-por-pais.json y bancos-por-pais.json). `aliases`: cómo aparece en las entidades de Creditop, para saber si ya la tenemos. Sólo las que operan en algún país además de Colombia.",
  "lenders": [
   {
    "name": "PayJoy",

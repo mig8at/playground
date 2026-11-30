@@ -142,7 +142,7 @@
     <div class="phone">
       <div class="ph-head">
         <div class="avatar">🤖</div>
-        <div><div class="ph-who">CreditOp</div>
+        <div><div class="ph-who">Creditop</div>
           <div class="ph-sub"><span id="estado">en línea</span> · <span id="quien-num"></span></div></div>
         <button class="ph-reset" id="reiniciar" title="Empezar la conversación de nuevo">↺</button>
       </div>
@@ -369,7 +369,7 @@ function sms(codigo) {
   const v = document.getElementById("sms"); if (v) v.remove();
   const n = document.createElement("div");
   n.className = "sms"; n.id = "sms";
-  n.innerHTML = `<div class="hd">💬 Mensajes · ahora</div>CreditOp: tu código es
+  n.innerHTML = `<div class="hd">💬 Mensajes · ahora</div>Creditop: tu código es
     <span class="code">${codigo}</span>. No lo compartas con nadie.`;
   $("#chat").parentElement.appendChild(n);
 }
@@ -424,7 +424,7 @@ const FASES = {
     // No se saluda por NOMBRE todavía, a propósito: acá la persona no probó nada, sólo tiene el
     // teléfono en la mano. El nombre se usa después del código.
     C.d.nombre = (p.json.data || {}).first_name;
-    await dice("Hola 👋 Soy el asistente de <b>CreditOp</b>.<br><br>Antes de nada tengo que confirmar que eres tú. ¿Me pasas tu número de cédula?");
+    await dice("Hola 👋 Soy el asistente de <b>Creditop</b>.<br><br>Antes de nada tengo que confirmar que eres tú. ¿Me pasas tu número de cédula?");
     pedirTexto("Tu número de cédula", "cedula");
     C.fase = "cedula";
   },

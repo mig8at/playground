@@ -23,7 +23,7 @@ const FIELDS = [
   { key: 'fondoGarantias', cuota: true, label: 'Fondo de garantías', unit: '%', desc: 'guarantee_fund_percentage — colchón anti-impago (con IVA 19%). Se suma al capital → sube la cuota. Override por categoría.' },
   { key: 'seguroVidaVar', cuota: true, label: 'Seguro de vida (variable)', unit: '%', desc: 'life_insurance_percentage — prima que paga el CLIENTE: % que se suma a la cuota mensual.' },
   { key: 'seguroVidaFijo', cuota: true, label: 'Seguro de vida (fijo)', unit: '$', sep: true, desc: 'life_insurance_fixed — prima fija mensual que paga el CLIENTE: se suma a la cuota.' },
-  { key: 'comision', biz: true, label: 'Comisión', unit: '%', desc: 'comission_percentage — lo que CreditOp le cobra al COMERCIO (%·final_amount), después de originar. Fuera de la solicitud.' },
+  { key: 'comision', biz: true, label: 'Comisión', unit: '%', desc: 'comission_percentage — lo que Creditop le cobra al COMERCIO (%·final_amount), después de originar. Fuera de la solicitud.' },
 ]
 // Campos que el admin PIDE pero el cálculo real ignora (muerto) o pisa antes de usar (pisado).
 // Atenuados + no editables; clic → sidebar con la causa (fieldDocs.js, verificado contra el código).

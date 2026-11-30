@@ -32,7 +32,7 @@
 --     que el canal está roto.
 --
 --  3. **El lender tiene que ser `response_type = 2`** («Creditop X»): son los únicos créditos que
---     administra CreditOp, y por lo tanto los únicos gestionables desde el canal.
+--     administra Creditop, y por lo tanto los únicos gestionables desde el canal.
 --
 --  4. **`next_payment_amount = 0`** es la condición de «no tiene cuota por pagar». Con cualquier valor
 --     mayor, el backend contesta `HAS_PENDING_PAYMENT` y no deja cambiar nada. ⚠ No es la mora: un

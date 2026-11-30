@@ -1,4 +1,4 @@
-# code: leer el código de los repos de CreditOp como está hoy en main
+# code: leer el código de los repos de Creditop como está hoy en main
 
 | comando | para qué |
 |---|---|

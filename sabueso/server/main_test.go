@@ -54,7 +54,7 @@ func TestNormalize(t *testing.T) {
 		t.Error("por NIT")
 	}
 	if m.IsClient("", "AMOBLANDO PULLMAN S.A.S") == "" {
-		t.Error("por nombre, cuando CreditOp no tiene el NIT")
+		t.Error("por nombre, cuando Creditop no tiene el NIT")
 	}
 	if m.IsClient("", "Amoblando Pullman Medellín") == "" {
 		t.Error("por nombre que empieza igual")

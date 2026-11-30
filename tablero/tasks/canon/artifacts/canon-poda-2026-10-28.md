@@ -131,7 +131,7 @@ F1: si 552, parcial 62, no 16 · F2: media 274, alta 324, baja 32
 - `vocabulario/context` · [Triage] · las queries guardadas  
   Consultas guardadas de Redash: no es código de main; además habla del corpus.
 - `repos/operar` · Dónde vive cada cosa en canon  
-  Describe el funcionamiento interno de canon, no el sistema de CreditOp.
+  Describe el funcionamiento interno de canon, no el sistema de Creditop.
 - `arquitectura/context` · Operar fuera de Colombia abre su propio tema  
   Sólo un puntero a internacionalizacion; no aporta conocimiento.
 - `observabilidad/operar` · Contar logs no cuenta solicitudes ni rechazos  

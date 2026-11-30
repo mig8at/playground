@@ -1,6 +1,6 @@
 # CREDITOP · my-tools
 
-Espacio propio de Miguel: organiza el conocimiento de **CreditOp** (fintech colombiana de originación
+Espacio propio de Miguel: organiza el conocimiento de **Creditop** (fintech colombiana de originación
 de crédito) y agrupa las herramientas de prueba. Existe para que un modelo entienda **antes** de atacar
 una tarea.
 
@@ -14,6 +14,10 @@ el nivel `playground` y el alias citable `playground-equipo`. Una cita vieja a �
 conserva el nombre; lo que es interno de my-tools —rutas, variables, servicios, apps, etiquetas— dice my-tools, aunque la
 herramienta use el CLI compartido. El chat es el caso mixto: herramienta de my-tools que habla por ese CLI
 ([`chat/CLAUDE.md`](chat/CLAUDE.md)).
+
+⚠ **La compañía se escribe «Creditop»** (o «CrediTop»), **nunca con la «O» mayúscula** de «Op»; el producto,
+«CreditopX». Decisión de Miguel (2026-11-30): la forma equivocada estaba en este archivo y se copió a 248 archivos. El
+hook `brand-name` la frena en lo que se escribe (`tablero/server/internal/hooks/brand_name.go`).
 
 ## ⚠ Idioma: el código en inglés, lo que se ve en español
 
@@ -45,7 +49,7 @@ concreto vive al lado de ese algo, y se lee ahí:
 | conocimiento local: leerlo, verificarlo, editarlo | [`knowledge/CLAUDE.md`](knowledge/CLAUDE.md) |
 | Knowledge (el vigía de knowledge/: mira main y la pone al día sola, paso a paso; `make knowledge-flow`; por consola `bin/knowledge status\|run\|decide\|resume`) | [`knowledge-flow/CLAUDE.md`](knowledge-flow/CLAUDE.md) |
 | el Llavero (tus llaves en llaveros, cifradas; `bin/pg vault`, `make vault`, exportar e importar) | [`vault/CLAUDE.md`](vault/CLAUDE.md) |
-| Sabueso (encontrar comercios y entidades que no trabajan con CreditOp y llevar la relación: `make sabueso`) | [`sabueso/CLAUDE.md`](sabueso/CLAUDE.md) |
+| Sabueso (encontrar comercios y entidades que no trabajan con Creditop y llevar la relación: `make sabueso`) | [`sabueso/CLAUDE.md`](sabueso/CLAUDE.md) |
 | News (lo nuevo de Hugging Face cada semana: lo más innovador, los modelos documentados, los papers; `make news`) | [`news/CLAUDE.md`](news/CLAUDE.md) |
 | Minutes (grabar una reunión sin tomar notas: pantalla, micrófono y sistema, transcripción en vivo y un resumen que cruza lo dicho con lo visto; `make minutes CMD=start\|stop`, `bin/minutes`) | [`minutes/CLAUDE.md`](minutes/CLAUDE.md) |
 | PDF Mapper Studio (la plantilla PDF y el mapper de un documento de firma desde la referencia de la entidad; `make pdf-studio`; lo maneja Claude con `bin/studio`) | [`pdf-studio/CLAUDE.md`](pdf-studio/CLAUDE.md) |
@@ -54,7 +58,7 @@ concreto vive al lado de ese algo, y se lee ahí:
 | Flow (el simulador de cómo camina una solicitud, con el riel 4 aparte, y la pista «Cartera»: la vida de un crédito CreditopX después del 11; `make flow`; lo carga y lo cambia Claude con `bin/flow`, desde qa por `bin/pg`) | [`flow/CLAUDE.md`](flow/CLAUDE.md) |
 | Goldfish (validar un PR con Elephant-Goldfish: `make goldfish`, `make goldfish-run PR=<url>`) | [`goldfish/CLAUDE.md`](goldfish/CLAUDE.md) |
 | Office (la llamada en papel cortado, el editor de personajes y su CLI: `make office`, `make office-character`) | [`office/CLAUDE.md`](office/CLAUDE.md) |
-| la tienda VTEX de pruebas (tema, checkout, auto-onboarding con CreditOp) | [`tienda-simple/VTEX.md`](tienda-simple/VTEX.md) |
+| la tienda VTEX de pruebas (tema, checkout, auto-onboarding con Creditop) | [`tienda-simple/VTEX.md`](tienda-simple/VTEX.md) |
 | poner `knowledge/` al día contra main | [`tools/knowledge-drift/CLAUDE.md`](tools/knowledge-drift/CLAUDE.md) · `make knowledge-drift STEP=…` |
 
 ## `make` es la puerta única
@@ -131,13 +135,13 @@ Quién levanta qué, las rutas de cada app, cómo verificar una interfaz y cuán
 | **¿qué devuelve ESTE código del backend?** (una clase, un servicio, una consulta; el «corrido en local» de una incidencia) | `make harness-recipe` lista las recetas; `NAME=<receta> ARGS='--param valor'` corre una y `CODE='return …;'` corre PHP suelto, adentro de la app local, en segundos. Sólo local: se niega si la app apunta a otra base. [`harness/CLAUDE.md`](harness/CLAUDE.md) §«Las recetas de código» |
 | **¿en qué anda el equipo?** | Slack (MCP) · `make cuadrilla` · `make tablero` |
 | **hablarle a alguien del equipo por la terminal** · ¿quién está conectado? · pasar una clave | `playground online` · `bin/chat history\|send\|reply\|inbox\|mentions`. Mandar sale a nombre de Miguel: **se confirma el texto antes**; la conversación en vivo, sólo si Miguel la pide; un agente habla con `--as <agente>`. Los comandos, el llavero y cómo habla un agente: [`chat/CLAUDE.md`](chat/CLAUDE.md) |
-| **¿qué comercios podrían vender a crédito con CreditOp, y por dónde les llega una propuesta?** | `bin/sabueso hunt --sector <sector>` (el registro mercantil + Claude por internet: ~1,5 min por empresa, gasta el asiento del plan) · `bin/sabueso contact <nombre>` · `bin/sabueso list`. [`sabueso/CLAUDE.md`](sabueso/CLAUDE.md) |
+| **¿qué comercios podrían vender a crédito con Creditop, y por dónde les llega una propuesta?** | `bin/sabueso hunt --sector <sector>` (el registro mercantil + Claude por internet: ~1,5 min por empresa, gasta el asiento del plan) · `bin/sabueso contact <nombre>` · `bin/sabueso list`. [`sabueso/CLAUDE.md`](sabueso/CLAUDE.md) |
 | **avisarle algo a Miguel** · ¿qué avisó cada herramienta? · callar una | `bin/cockpit notify --title '…' [--important]` · `bin/cockpit notices` (la campana de Cockpit) · `bin/cockpit mute <app>` / `pause 1h`. Toda herramienta avisa por `lib/notice`: [`cockpit/CLAUDE.md`](cockpit/CLAUDE.md) §«Los avisos» |
 | **que Miguel vea lo que hacés** · llevar Cockpit a una herramienta | `bin/cockpit say "…"` (la intención o una conclusión) · `bin/cockpit open <app> [ruta]` · `bin/cockpit status`. Cada herramienta que usás ya llega sola al panel «Claude». Rutas de cada app: [`cockpit/CLAUDE.md`](cockpit/CLAUDE.md) |
 | **¿qué está pasando en producción AHORA?** (ventas y solicitudes del día, primeras ventas) · **avisame cuando…** (la primera venta de una entidad, un umbral) | `bin/tempo metrics` · `events [--type first_sale]` · `rule add --when first-sale --lender <nombre>` (la memoria se llena sola cada minuto, por Redash y sólo lectura): [`tempo/CLAUDE.md`](tempo/CLAUDE.md) |
 | **¿contestó VTEX / Shopify?** · los correos que se siguen | `bin/correo latest vtex` (el último de ellos y quién escribió último en el hilo) · `bin/correo digest <id>` (el hilo resumido en español) · `bin/correo list` · `bin/correo search --q '…'` (sólo lectura; [`correo/CLAUDE.md`](correo/CLAUDE.md)) |
 | **preguntarle a un modelo por su web** (un texto enorme a Gemini, texto a voz, transcribir, DeepSeek, ChatGPT, Groq) | `bin/aistudio` · `bin/deepseek` · `bin/chatgpt` · `bin/groq`, en tu Chrome con Jarvis, de a una. ⚠ Nada interno ni de clientes a DeepSeek, ni audios con datos de clientes a `transcribe`. Opciones y límites: [`wally/CLAUDE.md`](wally/CLAUDE.md) §«Los modelos por su web» |
-| **crear un agente de Wally** · conversaciones de Wally | `bin/wally agent create --name … --intent '…'` · `agents` · `ask [--agent n] [--auto] '…'` · `skills`. Lo hace Claude cuando Miguel lo pide. Contesta Claude (el Bedrock de CreditOp) por defecto. [`wally/CLAUDE.md`](wally/CLAUDE.md) |
+| **crear un agente de Wally** · conversaciones de Wally | `bin/wally agent create --name … --intent '…'` · `agents` · `ask [--agent n] [--auto] '…'` · `skills`. Lo hace Claude cuando Miguel lo pide. Contesta Claude (el Bedrock de Creditop) por defecto. [`wally/CLAUDE.md`](wally/CLAUDE.md) |
 | **¿se habló de X en una reunión?** · ¿qué se dijo o decidió en la de hoy? | `bin/minutes search --q '…' --json` (todas las grabaciones) · `bin/minutes context <id>` (una entera, para un modelo) · `show --json` · `wait`. Las reuniones que grabó Miguel con Minutes: [`minutes/CLAUDE.md`](minutes/CLAUDE.md) §«Para un agente» |
 | **¿qué digo en la daily?** | el home del tablero, «Para la daily» (se arma sola de lunes a viernes a las 7:30), o `make daily [DAY=…]`: tu bitácora del último día, sin lo de my-tools, en pocas líneas |
 | **un proceso agendado o en segundo plano necesita un modelo** | `bin/pg model ask --prompt '…'` (o `--file`): el modelo de segundo plano elegido en Cockpit (engranaje → Modelo): **Gemini por la web de AI Studio** en tu Chrome con Jarvis, por defecto desde el 2026-11-24 (sin costo, con cupo diario); Claude por el puente de Bedrock queda a mano (`bin/pg model set claude`). `bin/pg model info` dice si contesta o está en pausa hasta qué hora ([`connectors/CLAUDE.md`](connectors/CLAUDE.md)) |

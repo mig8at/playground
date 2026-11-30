@@ -12,7 +12,7 @@ jira_title: ""
 
 ## Objetivo
 
-Una tarea GLOBAL de un repo de CreditOp: la historia del trabajo hecho ahí y el desglose cuando toca una implementación nueva. Lo técnico verificado NO va acá: vive en `knowledge/` (y se enlaza en `knowledge:`), así no queda escrito en dos lados. Cada trabajo concreto sigue siendo su tarea con Jira.
+Una tarea GLOBAL de un repo de Creditop: la historia del trabajo hecho ahí y el desglose cuando toca una implementación nueva. Lo técnico verificado NO va acá: vive en `knowledge/` (y se enlaza en `knowledge:`), así no queda escrito en dos lados. Cada trabajo concreto sigue siendo su tarea con Jira.
 
 ## Dónde se toca
 

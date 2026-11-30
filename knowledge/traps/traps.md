@@ -331,7 +331,7 @@ distinto según con qué pregunta llegues.
 | F-68 | El guiado AUTO de Motai renting/rto nunca pasaba por Ábaco — lo salteaba el driver del harness, … | cerrado |
 | F-69 | "Advisor validation error" en el `/continue` del asesor para lenders None-identity + Ábaco — un … | cerrado |
 | F-70 | La pantalla del asesor (`financial-profile`) muere con `fetch failed` en local — falta el MS fin… | cerrado |
-| F-71 | En CreditOp conviven DOS convenciones de tasa — nominal (el canon) y efectiva (Credifamilia) — y… | → creditopx |
+| F-71 | En Creditop conviven DOS convenciones de tasa — nominal (el canon) y efectiva (Credifamilia) — y… | → creditopx |
 | F-72 | Tres divergencias entre la calculadora de negocio y el código: el IVA cableado, el 4×1000 que no… | TRAMPA |
 | F-73 | El backend de `qa` es OTRO servicio del mismo cluster — probar contra `dev` mide la rama equivoc… | TRAMPA |
 | F-74 | El sweep resolvía el backend por su cuenta: contra `dev` registraba en LOCAL y dejaba la solicit… | cerrado |
@@ -493,7 +493,7 @@ distinto según con qué pregunta llegues.
 | F-235 | La clave que el front manda al microservicio de preaprobaciones **ES el slug del lender**, y en el dump local los slugs de Bancolombia 68/100 son los ESPAÑOLES con guion (`bancolombia-compra-y-paga-despues`) mientras prod tiene `bancolombia_bnpl`/`bancolombia_consumer_loan`. El microservicio no reconoce la clave, contesta 400, y el loader del marketplace lo TRAGA: la entidad no preaprueba y nada se pone rojo. 942 y 435 sucursales locales | ABIERTO · deriva del dump |
 | F-234 | `make harness-loki` no fijaba `E2E_TARGET`, así que caía al default **dev** y consultaba el Loki COMPARTIDO buscando un uReq **local**: contestaba «cero anclas» con los logs ahí mismo. Y el modo de falla peor es el otro — un uReq local puede EXISTIR en dev y devolverte la corrida de otra persona | ARREGLADO |
 | F-233 | El overlay de `react-scan` —que el wizard inyecta sólo en dev— cubre el viewport e INTERCEPTA LOS CLICKS con viewport angosto. Parecía un defecto de móvil del producto y no lo era. Lo tapaba además un `.catch` vacío en `clickAdvance`, que devolvía `ok: true` aunque el click fallara: el log decía «click «X»» sin haber clickeado | ARREGLADO |
-| F-232 | El código del front dice que el simulador de Cuotéalo no se puede embeber porque BCP manda `X-Frame-Options: SAMEORIGIN`. **Ya no es cierto**: ese host no manda XFO y su `frame-ancestors` habilita los tres dominios de CreditOp. El paso debería verse en qa, staging y producción; sólo `localhost` queda afuera, y para eso está `bin/mock-cuotealo` | ABIERTO · el comentario del front quedó viejo |
+| F-232 | El código del front dice que el simulador de Cuotéalo no se puede embeber porque BCP manda `X-Frame-Options: SAMEORIGIN`. **Ya no es cierto**: ese host no manda XFO y su `frame-ancestors` habilita los tres dominios de Creditop. El paso debería verse en qa, staging y producción; sólo `localhost` queda afuera, y para eso está `bin/mock-cuotealo` | ABIERTO · el comentario del front quedó viejo |
 | F-231 | El generador de móviles del harness fijaba sólo el PRIMER dígito (`3`), pero el front valida `^3[0-5][0-9]{8}$`: el segundo salía de la base de la corrida y podía caer 6-9. El canal de asesor moría en la primera pantalla con «Ingresa un número de teléfono colombiano válido», unas corridas sí y otras no | ARREGLADO |
 | F-230 | Sin `ADO_HOST` en el `.env`, `config('services.ado.host')` es null y la URL del proveedor de identidad queda **RELATIVA**: el navegador la resuelve contra el wizard, cae en una ruta que no existe y el recorrido muere sin botón. Un host nulo no falla — produce una URL con pinta de válida | ABIERTO · config de local |
 | F-229 | `walk-qr.ts` restauraba el escenario del mock con una lista A MANO que se quedó vieja: no incluía `hasQuota`, así que una corrida con esa perilla dejaba al mock sin cupo y **la siguiente moría en `no-preapproved` a los 3 pasos**. Se lee como «BNPL perdió el cupo» | ARREGLADO |
@@ -834,7 +834,7 @@ Gotchas: las rutas de fechas/cronograma viven bajo el prefijo `promissory-note` 
 Cobertura del barrido headless sobre **todos** los comercios de `.flows.json`. Conductas observadas, agrupadas:
 
 - **standBy (in-platform)** — todos los rt=2 y Credifamilia rt=4. Único grupo que puede cerrarse en local (ver F-32 para las excepciones).
-- **modal + url de config** — el caso más común, sin tráfico saliente: Addi, Sufi, Servicrédito, Brilla, Global Care, Abanta, Su+pay, Welli, Meddipay, y **Bancolombia #68/#100**, cuya url apunta a `originaciones-stg.dev.creditop.com` (staging de CreditOp, no del banco).
+- **modal + url de config** — el caso más común, sin tráfico saliente: Addi, Sufi, Servicrédito, Brilla, Global Care, Abanta, Su+pay, Welli, Meddipay, y **Bancolombia #68/#100**, cuya url apunta a `originaciones-stg.dev.creditop.com` (staging de Creditop, no del banco).
 - **processModal** (`openProcessModal` con `showModal:false`) — Lagobo, Davivienda, Meddipay en sonria.
 - **otp-lender** — Sistecrédito donde hay credencial POS.
 - **ERROR** — Banco de Bogotá donde hay credencial (F-26/F-34); Prami #12 (`array offset on null`).
@@ -1279,7 +1279,7 @@ Firma `URV13000`, `flow_id` 1 → 2. **Lo único que cambió entre ambas medicio
 ### F-78 · El badge del marketplace lo decide PREAPROBADOS, que le pregunta a OTRO backend — un fix de cupo mergeado en `qa` no mueve la tarjeta
 > **Graduó** → `ms-preapprovals` — el hecho vive allá; la crónica, en git.
 
-### F-71 · En CreditOp conviven DOS convenciones de tasa — nominal (el canon) y efectiva (Credifamilia) — y ya divergieron en producción: 1,82 % N.M. vs TEA 28,79 %
+### F-71 · En Creditop conviven DOS convenciones de tasa — nominal (el canon) y efectiva (Credifamilia) — y ya divergieron en producción: 1,82 % N.M. vs TEA 28,79 %
 > **Graduó** → `creditopx · rotativo` — el hecho vive allá; la crónica, en git.
 
 ### F-72 · Tres divergencias entre la calculadora de negocio y el código: el IVA cableado, el 4×1000 que no existe, y una fianza "mensual" que no es un total repartido
@@ -1609,7 +1609,7 @@ Sin `errors`, `['errors'][0]['code']` lanza. Y como lo llama `Integration::handl
 
 ### F-109 · El «solo lectura» del `-sql` del trazador dependía del motor, no de su guarda: `INTO OUTFILE` pasaba
 > **Graduó** → `trazador/CLAUDE.md` — el hecho vive allá; la crónica, en git.
-> *(2026-09-21: apuntaba al nodo `trazador`, que se retiró del árbol. El hecho es de la herramienta, no de CreditOp, así que su casa es el `CLAUDE.md` que vive al lado de su código.)*
+> *(2026-09-21: apuntaba al nodo `trazador`, que se retiró del árbol. El hecho es de la herramienta, no de Creditop, así que su casa es el `CLAUDE.md` que vive al lado de su código.)*
 
 ### F-110 · El rotativo (rt=3) NO usa categorías: calcula un PLAZO MÍNIMO y por eso «desaparecen» las cuotas parametrizadas
 
@@ -1664,9 +1664,9 @@ una regla de negocio que nadie escribió.
 
 ### F-111 · El webhook de Prami ata SÓLO por `order_id`: si no matchea, la solicitud se queda en «Seleccionó entidad» para siempre
 
-**Síntoma.** «Aprobado por Prami / el cliente ya firmó, pero en CreditOp sigue en *Seleccionó entidad*».
+**Síntoma.** «Aprobado por Prami / el cliente ya firmó, pero en Creditop sigue en *Seleccionó entidad*».
 Reportado **seis veces en una semana** en #tech-ops (2026-08-01 al 2026-08-04, cuatro personas
-distintas). Se ve idéntico a «el agregador no llamó», y no lo es: el agregador llamó y CreditOp descartó
+distintas). Se ve idéntico a «el agregador no llamó», y no lo es: el agregador llamó y Creditop descartó
 la llamada.
 
 **Causa raíz** (verificada en código; el diagnóstico original lo dio un dev en el hilo del 2026-08-02).
@@ -1870,8 +1870,8 @@ en producción — el webhook no deja registro cuando `firstOrFail()` lanza, as�
 - **El riesgo que sí es estructural** es otro: la tabla es un literal en un archivo de export. Si cambia
   el acuerdo con Corbeta, **nada obliga a actualizarla** y el reporte sigue saliendo con las cifras
   viejas, sin avisar. Es la única fuente de ese número.
-- **Contexto:** ese archivo es **el único lugar del código donde se calcula un ingreso de CreditOp**
-  (Consumo: el total se parte 50/50 con Corbeta; BNPL: 1 % CreditOp + 0,5 % Bancolombia). El
+- **Contexto:** ese archivo es **el único lugar del código donde se calcula un ingreso de Creditop**
+  (Consumo: el total se parte 50/50 con Corbeta; BNPL: 1 % Creditop + 0,5 % Bancolombia). El
   `comission_percentage` configurable por par comercio-entidad **no se usa para cobrar** (F-128 y el
   nodo `negocio`), y la liquidación real la hace otro departamento a mano desde el «Reporte de Recaudo».
 - **Arreglo:** sacar la tabla a configuración (o a la BD, junto al resto del acuerdo comercial) y elegir
@@ -5742,7 +5742,7 @@ cliente corrige (¿se reescribe la solicitud, o la corrección exige rehacer el 
 
 - **Evidencia (2026-09-17):** los 20 casos en 503, `retry-after: 5` y tres reintentos respetándolo con el
   mismo resultado. Comprobado **desde la terminal de la máquina, no sólo desde el sandbox del agente**:
-  la IP de salida es `3.151.190.239` (rango de **AWS**, no una red de CreditOp) y el WAF la reporta como
+  la IP de salida es `3.151.190.239` (rango de **AWS**, no una red de Creditop) y el WAF la reporta como
   `cip` en el incidente. La medición base del script es del **2026-08-04**, así que algo cambió entre
   medio.
 - **NO es detección de bot, y no hay que perder tiempo ahí — medido.** El 503 llega con el iframe de

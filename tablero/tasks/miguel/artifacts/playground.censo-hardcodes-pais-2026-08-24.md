@@ -1,4 +1,4 @@
-# Censo de supuestos de país — qué hay que desarmar para que CreditOp opere en Perú
+# Censo de supuestos de país — qué hay que desarmar para que Creditop opere en Perú
 
 ## 1. El titular
 

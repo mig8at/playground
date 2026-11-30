@@ -1,11 +1,11 @@
-# FAQ-SOPORTE.md — Guía de diagnóstico para soporte CreditOp
+# FAQ-SOPORTE.md — Guía de diagnóstico para soporte Creditop
 
 > **Qué es.** Respuestas a los dolores más frecuentes reportados en **#tech-ops**, cruzados con el
 > mapa verificado del flujo ([MAP.md](MAP.md)). Para cada pregunta: **causa más probable**, **qué
 > revisar / dónde escalar**, y una marca de **confianza**.
 >
 > **Confianza:** 🟢 lo entendemos y explicamos con el mapa del flujo · 🟡 sabemos dónde vive, falta
-> confirmar el caso puntual · 🔴 depende de un tercero externo (fuera de CreditOp).
+> confirmar el caso puntual · 🔴 depende de un tercero externo (fuera de Creditop).
 >
 > **Base:** barrido de ~590 mensajes de #tech-ops (jun–jul 2026) + MAP.md. No incluye datos de clientes.
 > Las causas son la explicación **más probable** según el flujo; un caso individual puede diferir.
@@ -65,7 +65,7 @@ Etapas del flujo (recordatorio): `registro/OTP → formulario → burós → lis
 ## D · Estado y desembolso
 
 ### D1. "El lender (Prami/Meddipay) ya confirmó el desembolso pero el estado no cambia / no genera voucher / no aparece 'gestionar'" 🟢
-**Causa probable.** La sincronización del estado depende del **webhook del lender** (`lender-result`). Ese aviso es *best-effort*: si falla, o (en el refactor) todavía no está cableado para ese agregador, CreditOp se queda "abierto" aunque el lender ya desembolsó.
+**Causa probable.** La sincronización del estado depende del **webhook del lender** (`lender-result`). Ese aviso es *best-effort*: si falla, o (en el refactor) todavía no está cableado para ese agregador, Creditop se queda "abierto" aunque el lender ya desembolsó.
 **Qué revisar.** ¿Llegó el webhook del lender? Escalar a back para reprocesar el resultado del lender.
 **Ref:** MAP.md §S6 (webhook lender-result, best-effort) · migración (webhooks agregadores pendientes).
 
@@ -120,8 +120,8 @@ Etapas del flujo (recordatorio): `registro/OTP → formulario → burós → lis
 ## I · Agregador externo
 
 ### I1. "Bancolombia aprobó, activó el producto y luego lo canceló + debitó de la cuenta" 🔴
-**Causa.** rt=1: **Bancolombia decide y ejecuta todo de su lado**; CreditOp solo muestra y espeja el resultado. La activación/cancelación/débito ocurrió en Bancolombia.
-**Qué hacer.** **Escalar a Bancolombia** con el caso. CreditOp no lo controla ni puede revertir el débito.
+**Causa.** rt=1: **Bancolombia decide y ejecuta todo de su lado**; Creditop solo muestra y espeja el resultado. La activación/cancelación/débito ocurrió en Bancolombia.
+**Qué hacer.** **Escalar a Bancolombia** con el caso. Creditop no lo controla ni puede revertir el débito.
 **Ref:** MAP.md §S6 (frontera rt=1: la API externa decide).
 
 ---

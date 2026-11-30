@@ -63,7 +63,7 @@ legacy. Tempo prueba la idea en local:
   (`lineup`) + **boletines** (`bulletin`) + **hitos** (`milestone`); los programas van por género (En vivo, Mercado,
   Cartera, Alertas, Rankings, Historias) y los hitos por familia (Topes, Récords, Niveles). **Historias** (`stories`)
   cuenta lo que ya pasó: así va el año, hace un año y así empezó. La tabla completa, en `tempo/CLAUDE.md`.
-- **Un momento es un HITO o no sale**: algo que pasa una vez en la historia y dice que CreditOp creció. Quedan los topes
+- **Un momento es un HITO o no sale**: algo que pasa una vez en la historia y dice que Creditop creció. Quedan los topes
   del total de ventas, el nivel nuevo de ventas al día (el promedio de 7 días pasa 100, 150, 200, 300, 500…), los
   récords de día y de mes (ventas, solicitudes y plata), los clientes (cada 25.000), la plata colocada (cada
   $50.000 M), los comercios y ciudades que ya vendieron, los comercios y entidades vendiendo en un mismo mes, y lo
@@ -75,7 +75,7 @@ legacy. Tempo prueba la idea en local:
 - **Toda comparación es contra «lo normal», y no se rotula**: el promedio del mismo día de la semana en el mes en curso
   y el anterior (antes de hoy), hasta esa misma hora; el sábado 28-nov-2026, los 8 sábados de octubre y noviembre. Es la
   de por defecto en los seis paneles que comparan (El marcador, El estanque, La cinta, Suben y bajan, La pizarra y La
-  curva del día) y en el Índice CreditOp. Sólo se rotula lo que mide otra cosa: «SAB PASADO» y el récord a esta hora en
+  curva del día) y en el Índice Creditop. Sólo se rotula lo que mide otra cosa: «SAB PASADO» y el récord a esta hora en
   El marcador, y «VS AYER» si el ritmo todavía no cargó.
   - **El récord del marcador es A ESTA HORA**: lo máximo que llevó cualquier día de toda la historia (desde agosto de
     2023, cualquier día de la semana) a esta misma hora; si hoy lo pasa, «RÉCORD!». En pantalla dice sólo «RÉCORD».
@@ -129,7 +129,7 @@ legacy. Tempo prueba la idea en local:
   Con eso, El embudo de CreditopX salió del sidebar (lo cubre el estanque).
 - **El barrido de canales** (2026-11-28, tarde): un canal se mueve con cada solicitud o venta y compara contra lo
   normal. Quedan cinco (El marcador, El estanque, La curva del día, La cinta, El latido); La pizarra, La carrera de hoy,
-  El cielo, Índice CreditOp y La semana pasaron a propagandas del día, y Los preaprobados y La cascada a un grupo nuevo
+  El cielo, Índice Creditop y La semana pasaron a propagandas del día, y Los preaprobados y La cascada a un grupo nuevo
   de propagandas, «CreditopX y centrales». Después se les dio lo normal a esos dos y a la hoja PREAPROB. del estanque
   (las mismas fuentes repiten su cuenta sobre los días normales hasta esta hora).
   Y dos canales más con esa vara: Hora por hora (cada hora de hoy contra su normal) y Las últimas (las últimas cinco
@@ -140,7 +140,7 @@ legacy. Tempo prueba la idea en local:
   Y Las ventanillas: Las vitrinas, del lado de las entidades.
   Repaso de los canales: «Cómo se lee la pantalla» muestra arriba lo propio del canal abierto (`read` de cada panel), Las
   últimas pasó a diez ventas en dos columnas, Hora por hora lleva la cifra sobre cada barra, y salieron El cierre del día
-  e Índice CreditOp por repetir.
+  e Índice Creditop por repetir.
 - **La TV, con los once canales** (2026-11-28): turnos de 2 y 3 minutos (una vuelta de 24), con un fundido de 1,2 s en
   vez del zapping; la última hora corta igual.
 - **Las propagandas** (2026-11-28): entran en el cambio de canal, una de 12 s: por suceso (venta más grande del día,

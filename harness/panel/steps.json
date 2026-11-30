@@ -471,7 +471,7 @@
             "app/Services/Pdf/CredifamiliaFormalizationService.php",
             "Modules/Onboarding/App/Services/lenders/CredifamiliaConsumo/CredifamiliaConsumoService.php"
           ],
-          "nota": "SIN PANTALLA: el usuario ve 'Aprobado' y esto corre en el backend, en su propia transacción. Es idempotente (si ya existe una LenderTransaction de radicación la reusa, así que un authorize reintentado no radica dos veces). El veredicto FINAL del crédito llega acá, no en el Estado 11: CreditOp originó, pero decide Credifamilia."
+          "nota": "SIN PANTALLA: el usuario ve 'Aprobado' y esto corre en el backend, en su propia transacción. Es idempotente (si ya existe una LenderTransaction de radicación la reusa, así que un authorize reintentado no radica dos veces). El veredicto FINAL del crédito llega acá, no en el Estado 11: Creditop originó, pero decide Credifamilia."
         }
       ]
     }

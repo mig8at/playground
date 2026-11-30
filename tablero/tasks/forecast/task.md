@@ -11,7 +11,7 @@ jira_title: ""
 
 ## Objetivo
 
-Forecast: cómo van las metas del equipo (Redash y Postgres). Del playground COMPARTIDO de la compañía (`Creditop-SAS/playground`, clonado en `~/Desktop/CREDITOP/github/playground`): es de CreditOp, pero por ahora se trabaja en local y sin Jira.
+Forecast: cómo van las metas del equipo (Redash y Postgres). Del playground COMPARTIDO de la compañía (`Creditop-SAS/playground`, clonado en `~/Desktop/CREDITOP/github/playground`): es de Creditop, pero por ahora se trabaja en local y sin Jira.
 
 ## Dónde se toca
 

@@ -2,7 +2,7 @@ package main
 
 // DE DÓNDE SALE LO QUE SABUESO NO GUARDA A MANO.
 //
-//   - CreditOp, en prod y SÓLO LEYENDO, por `bin/pg sql` (el conector): cuánto origina cada sector y quiénes ya son
+//   - Creditop, en prod y SÓLO LEYENDO, por `bin/pg sql` (el conector): cuánto origina cada sector y quiénes ya son
 //     comercio (para no proponerlos). Se guarda unas horas en `.data/` para no ir a Redash en cada pantalla.
 //   - El registro mercantil abierto de Confecámaras en datos.gov.co (Socrata, sin llave, CC BY-SA 4.0): los
 //     establecimientos activos por NIT del dueño (los puntos de venta) y la razón social de cada empresa.
@@ -30,7 +30,7 @@ const (
 	cacheFor          = 6 * time.Hour
 )
 
-// ── CreditOp, por bin/pg ─────────────────────────────────────────────────────────────────────────────────────
+// ── Creditop, por bin/pg ─────────────────────────────────────────────────────────────────────────────────────
 
 // pgRows corre `bin/pg sql --target prod --json` y devuelve las filas.
 func pgRows(ctx context.Context, query string) ([]map[string]any, error) {
@@ -77,7 +77,7 @@ func str(v any) string {
 	return fmt.Sprint(v)
 }
 
-// Client: un comercio que ya trabaja con CreditOp.
+// Client: un comercio que ya trabaja con Creditop.
 type Client struct {
 	Name string `json:"name"`
 	NIT  string `json:"nit"`
@@ -88,7 +88,7 @@ type Measured struct {
 	At      string            `json:"at"`
 	Sectors map[string]Sector `json:"sectors"` // por id
 	Clients []Client          `json:"clients"`
-	// Dónde opera CreditOp (los países de sus comercios activos, en español) y los nombres de sus entidades activas:
+	// Dónde opera Creditop (los países de sus comercios activos, en español) y los nombres de sus entidades activas:
 	// con eso se sabe qué entidades ya tiene y qué países nuevos activaría cada una (lenders.go).
 	Countries []string          `json:"countries"`
 	Lenders   []string          `json:"lenders"`
@@ -148,8 +148,8 @@ func (m *Measured) index() {
 	}
 }
 
-// IsClient: si una empresa ya es comercio de CreditOp, por NIT o por nombre (139 de 213 comercios activos no tienen
-// NIT en CreditOp: el NIT solo no alcanza). Devuelve el nombre con que está en CreditOp.
+// IsClient: si una empresa ya es comercio de Creditop, por NIT o por nombre (139 de 213 comercios activos no tienen
+// NIT en Creditop: el NIT solo no alcanza). Devuelve el nombre con que está en Creditop.
 func (m *Measured) IsClient(nit, name string) string {
 	if m == nil {
 		return ""
@@ -251,7 +251,7 @@ type Candidate struct {
 	Region    string `json:"region"`
 	CIIU      string `json:"ciiu"`
 	Renewed   string `json:"renewed"`
-	Client    string `json:"client,omitempty"`  // ya es comercio de CreditOp (con ese nombre)
+	Client    string `json:"client,omitempty"`  // ya es comercio de Creditop (con ese nombre)
 	Tracked   string `json:"tracked,omitempty"` // ya está en Sabueso (su id)
 	Fit       int    `json:"fit"`
 	Sector    string `json:"sector"`

@@ -30,7 +30,7 @@ type Attention struct {
 	At            time.Time     `json:"at"`
 }
 
-// IdleMerchants: de los comercios activos que alguna vez usaron CreditOp, cuántos no tienen solicitudes en 30 días y
+// IdleMerchants: de los comercios activos que alguna vez usaron Creditop, cuántos no tienen solicitudes en 30 días y
 // cuántos de esos sí tenían en los 30 anteriores (los que dejaron de usar).
 type IdleMerchants struct {
 	Idle  int `json:"idle"`

@@ -335,7 +335,7 @@ func historyAt(a *app, months []MonthRow, at time.Time) ([]MonthRow, error) {
 }
 
 // Weather: el tiempo en Bogotá, para el panel de la hora. Sale de Open-Meteo (gratis, sin llave): sólo se le manda la
-// ubicación de Bogotá, nada de CreditOp.
+// ubicación de Bogotá, nada de Creditop.
 type Weather struct {
 	Temp float64   `json:"temp"`
 	Code int       `json:"code"`

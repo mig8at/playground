@@ -1,6 +1,6 @@
 # Personajes de Office
 
-Personajes en papel cortado (personas y 20 animales), con la chaqueta de CreditOp y cuatro gestos animados:
+Personajes en papel cortado (personas y 20 animales), con la chaqueta de Creditop y cuatro gestos animados:
 **escucha, teclea, piensa y habla**. Todo viene en un solo archivo, `office-characters.js`: el dibujo, el estilo y
 el logo. No usa librerías ni framework.
 

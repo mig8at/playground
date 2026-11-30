@@ -3,12 +3,12 @@
 //   make jarvis-recipe APP=vtex RECIPE=creditop-payment [JSON=1]
 //
 // En el admin son tres pantallas de Store Settings que nadie cruza: Providers (las AFILIACIONES: cada una, un comercio
-// de CreditOp con su versión del conector y su workspace), Settings de pagos (las REGLAS o condiciones de pago: cuál
+// de Creditop con su versión del conector y su workspace), Settings de pagos (las REGLAS o condiciones de pago: cuál
 // afiliación cobra de verdad) y My Apps (qué versión de la app de Creditop hay en cada workspace). Acá, junto:
 //   GET /api/payments/pvt/affiliations     las afiliaciones (sin el appToken: VTEX lo devuelve enmascarado)
 //   GET /api/payments/pvt/rules            las reglas
 //   infra.io.vtex.com …/apps               la versión de creditop.creditop por workspace (`connectorVersions` del harness)
-//   y el `appKey` de cada afiliación —el hash de la sucursal de CreditOp, el mismo del link del wizard— buscado en
+//   y el `appKey` de cada afiliación —el hash de la sucursal de Creditop, el mismo del link del wizard— buscado en
 //   qa y en prod (`bin/pg sql`, sólo lectura) para decir qué comercio y sucursal es.
 // Avisa lo que se ve raro: una regla activa a una afiliación «[NO USAR]», una afiliación a un workspace sin la app, un
 // hash que no aparece en ningún ambiente o una sucursal inactiva.

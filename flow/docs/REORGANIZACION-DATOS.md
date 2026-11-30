@@ -9,7 +9,7 @@
 > afirmación de "muerto/vivo" (2026-07-11). Las citas `archivo:línea` son de ese día.
 >
 > **Alcance.** Es reorganización de EMPAQUE, no de dominio: el modelo conceptual (catálogo →
-> gate de sucursal → categoría → tramo → cuota) es fiel al CreditOp real (verificado en la
+> gate de sucursal → categoría → tramo → cuota) es fiel al Creditop real (verificado en la
 > auditoría de cobertura) y **no se toca**. Lo que se reordena es dónde viven los datos, cómo
 > reaccionan y qué sobra.
 
@@ -209,8 +209,8 @@ export const PROVIDERS = [
 export const RT_DEF = {
   0: { label: 'Redirect',  color: 'blue',   decide: 'su sitio', decideLocal: false, usaCategorias: false, usaPreaprobacion: false, creable: true },
   1: { label: 'Agregador', color: 'amber',  decide: 'su API',   decideLocal: false, usaCategorias: false, usaPreaprobacion: true,  creable: true },
-  2: { label: 'CreditopX', color: 'purple', decide: 'CreditOp', decideLocal: true,  usaCategorias: true,  usaPreaprobacion: false, creable: true },
-  3: { label: 'Rotativo',  color: 'purple', decide: 'CreditOp', decideLocal: true,  usaCategorias: true,  usaPreaprobacion: false, creable: false /* → BALANCE grupo C */ },
+  2: { label: 'CreditopX', color: 'purple', decide: 'Creditop', decideLocal: true,  usaCategorias: true,  usaPreaprobacion: false, creable: true },
+  3: { label: 'Rotativo',  color: 'purple', decide: 'Creditop', decideLocal: true,  usaCategorias: true,  usaPreaprobacion: false, creable: false /* → BALANCE grupo C */ },
 }
 // el computed lenders pregunta rtDef(l.rt).usaCategorias, no `l.rt === 2`
 ```

@@ -127,7 +127,7 @@ Comprobadas el 2026-11-18 contra la rama de los PRs, merchant-api y prod; el det
 
 ## En una línea
 
-Marcar los pedidos de ecommerce que salen de la app de CreditOp, para medir cuántas compras de la tienda virtual
+Marcar los pedidos de ecommerce que salen de la app de Creditop, para medir cuántas compras de la tienda virtual
 vienen de la app.
 
 ## Por qué
@@ -165,7 +165,7 @@ la prueba.
 
 ## Cómo validar
 
-1. Desde la app, abrir la tienda del comercio y comprar financiando con CreditOp: el pedido queda marcado `mobile_app`.
+1. Desde la app, abrir la tienda del comercio y comprar financiando con Creditop: el pedido queda marcado `mobile_app`.
 2. Abrir el mismo checkout desde la web, sin pasar por la app: el pedido queda `no_token`.
 3. Abrir el enlace desde la app y esperar más de 2 horas antes de pagar: el pedido queda `no_token`.
 4. Un pedido de un comercio en el checkout anterior: el origen queda vacío.

@@ -12,7 +12,7 @@ import (
 	"creditop/my-tools/tablero/server/internal/taskcontext"
 )
 
-// Los tres niveles: una tarea de Miguel no va a Jira; una de CreditOp puede vivir sin Jira mientras se evalúa; un
+// Los tres niveles: una tarea de Miguel no va a Jira; una de Creditop puede vivir sin Jira mientras se evalúa; un
 // contenedor nunca se vincula a Jira.
 func TestLocalProblemFollowsTheLevels(t *testing.T) {
 	tests := []struct {

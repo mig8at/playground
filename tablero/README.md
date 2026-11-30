@@ -210,7 +210,7 @@ ramas de `context`: ninguno tenía quien lo llamara, y se retiraron.)*
 
 ## Es el hogar del TRABAJO (y `context` el del conocimiento)
 
-Desde el **2026-07-21** la partición es explícita: **`context/` (de my-tools) responde "cómo *es* CreditOp"**
+Desde el **2026-07-21** la partición es explícita: **`context/` (de my-tools) responde "cómo *es* Creditop"**
 (contextos + el mapa del código, markdown durable) y **este tablero responde "en qué se está
 *trabajando*"** (esfuerzos, tiempo, estado, Jira). El árbol de context ya **no lleva nodos-tarea**: los 4
 que tenía se migraron acá.
@@ -244,7 +244,7 @@ Esa asimetría es deliberada: lo técnico y lo publicable son dos textos distint
 frontera. Por eso el detalle de archivos **no puede** vivir en las notas de avance.
 
 ⚠ **Al terminar una tarea:** lo que se **mergea** gradúa al nodo de `context` que corresponda (pasa a ser
-"cómo funciona CreditOp"); lo que no se mergeó se queda acá.
+"cómo funciona Creditop"); lo que no se mergeó se queda acá.
 
 ### Del esfuerzo a Jira: crear, mover y notificar al evaluador
 
@@ -417,7 +417,7 @@ Dos cosas más, que son de higiene y no de mecánica:
 - **Lleva la fecha adentro, visible.** Un prototipo sin fecha se lee como estado actual; con fecha se
   lee como lo que es: lo que se acordó ese día.
 - **No gradúa a knowledge.** Cuando la tarea se archiva, el prototipo se archiva con ella. Describe
-  lo que se propuso, no cómo funciona CreditOp — y un prototipo viejo en el árbol de contexto miente
+  lo que se propuso, no cómo funciona Creditop — y un prototipo viejo en el árbol de contexto miente
   con mucha convicción. Si algo de ahí resultó verdad perenne, se escribe en el nodo con palabras.
 
 ### Avances (`entries/`)
