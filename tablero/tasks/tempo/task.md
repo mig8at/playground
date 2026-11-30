@@ -22,10 +22,10 @@ jira_title: ""
 - [ ] Ver la rotación de canales un rato en Cockpit con datos reales y ajustar los tiempos (10 s quieto, 25 s mínimo)
       si cansa o si cambia de más. Termina con Miguel conforme.
 - [ ] Publicar el servidor de la pared en el playground compartido. **Hecho el 2026-11-30 en local**: la herramienta
-      `tools/tempo` (rama `feat/tempo`, worktree `~/Desktop/CREDITOP/github/playground-tempo`, commit 3d789c7, sin push
-      ni PR) pasa `task check` y `task conforme`, y corrida en la Mac contra Redash dio las mismas cifras que este Tempo.
-      Falta: el PR (cuando Miguel lo pida), lo de AWS (INFRA.md, «Para publicar `tempo`») y el token de servicio de la
-      Pi. Termina cuando la Pi de la oficina pinte la TV desde el playground con la Mac apagada.
+      `tools/tempo` (rama `feat/tempo`, worktree `~/Desktop/CREDITOP/github/playground-tempo`) pasa `task check` y
+      `task conforme`, y corrida en la Mac contra Redash dio las mismas cifras que este Tempo. **PR abierto el 2026-11-30:
+      https://github.com/Creditop-SAS/playground/pull/456** (un solo commit, aed3286), para Dani. Falta: que lo revisen y
+      mergeen, lo de AWS (INFRA.md, «Para publicar `tempo`») y el token de servicio de la Pi. Termina cuando la Pi de la oficina pinte la TV desde el playground con la Mac apagada.
       Depende de: Dani — quitar la VPN del playground (dejar sólo Google; lo está validando) y crear lo de AWS.
 - [x] ~~Que `wall-pi` lea `/frames` por HTTPS con el token de servicio~~. Hecho el 2026-11-30: `--from https://…/frames`
       con libcurl; probado contra la herramienta en local con un token firmado como el del playground (19,5 cuadros/s).
