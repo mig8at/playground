@@ -30,10 +30,12 @@ jira_title: ""
 - [x] ~~Generar la clave en la máquina que dibuje y reiniciar Tempo para que la pared servida la tome~~. Hecho el
       2026-11-30 en la Mac de Miguel: la pared sirve «con clave»; con ella 19,9 cuadros/s, sin ella 0, y la pestaña
       Raspberry sigue. Si el que dibuja pasa a otra máquina, se copia `tempo/.data/wall-token` o se arma otra.
-- [ ] Probar la cadena entera con la Raspberry Pi Zero W (la está instalando Dani: Raspberry Pi OS Lite de 32 bits, SSH y
-      el WiFi de 2,4 GHz de la oficina): `install.sh --no-panels` en la Zero y la pared servida a la red desde la Mac.
-      Termina cuando el espejo (`http://<la zero>.local:8080/?key=…`) muestre la TV en el PC y se sepa cuántos cuadros por
-      segundo arma la Zero y en cuánto tiempo. Depende de: Dani — el usuario y el nombre o la IP de la Zero.
+- [x] ~~Probar la cadena entera con la Raspberry Pi Zero W~~. Hecho el 2026-11-30: la Zero (`creditop-tempo`, 192.168.20.102,
+      Raspbian 13 de 32 bits) compiló `wall-pi` en 14 min y recibe la TV de la Mac a 20 cuadros/s, 3,6 ms por cuadro, ~8 %
+      de CPU, 0 descartados; el espejo la muestra en el navegador. Sin paneles.
+- [ ] Apagar el ahorro de energía del WiFi de la Zero e instalar el servicio (`sudo ./install.sh … --no-panels`): las dos
+      cosas piden root y `sudo` le pide contraseña al usuario `tempo`. Termina cuando la Zero arranque sola con el espejo
+      después de reiniciarla. Depende de: Miguel o Dani — correr esos `sudo` (o darle a `tempo` sudo sin contraseña).
 - [ ] Decidir dónde vive el que dibuja (un mini PC en la oficina, la nube o la misma Pi): hoy es la Mac de Miguel y,
       si se duerme, la pared se queda quieta. Depende de: Miguel — dónde.
 - [ ] Colgar los paneles y ajustar `wall-pi` mirándolos (`--led-slowdown-gpio`, el mapeo de la placa, el brillo, el

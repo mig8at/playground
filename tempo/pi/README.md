@@ -120,6 +120,12 @@ los LEDs.
   sin errores. Es una prueba de que compila, no de que corre en ARMv6: el contenedor ARMv6 emulado (qemu) se cae en su
   propio `apt` («Illegal instruction») y no se pudo usar. Las cuentas del espejo van con un candado y no con atomics de 8
   bytes, que en 32 bits piden `libatomic`.
+- **Medido en la Zero de prueba** (2026-11-30, `creditop-tempo`, Raspbian 13 de 32 bits, sin paneles, con el espejo y un
+  navegador mirando): compiló en 14 minutos; recibe la TV a 20 cuadros/s, arma cada cuadro en 3,6 ms en promedio (el peor
+  15 ms, de 50 ms que hay por cuadro), ~8 % de CPU, 3,4 MB de memoria, 47,6 °C, 0 descartados en 93 s. Falta lo que no se
+  pudo sin paneles: cuánto le quita el refresco de la librería, que usa un núcleo entero (la Zero tiene uno solo).
+- ⚠ Su WiFi venía con el ahorro de energía prendido (`iw dev wlan0 get power_save`) y la Zero se cayó de la red una vez;
+  apagarlo pide root: `sudo iw dev wlan0 set power_save off` (y que quede al reiniciar).
 - WiFi sólo de 2,4 GHz; el stream pesa 30–180 kbps.
 - `sudo ./install.sh --from <la Mac>:5260 --token-file ../wall-token --no-panels`, y en la Mac
   `make tempo-wall-serve HOST=0.0.0.0 PORT=5260` (el 5258 lo usa la pared que levanta Cockpit).
