@@ -7,6 +7,7 @@
    choques están siempre. */
 import * as THREE from 'three';
 import {ENTREGA} from '../engine/entrega.js';
+import {cierreDeTabique} from '../engine/unidades.js';
 import {facadeStyle,LEGACY,WINDOWS,VIDRIO_PIEZA,VIDRIO_VENTANAL} from '../engine/fachada.js';
 import {liftFor} from './sitting3d.js';
 import {OBJETOS,placeParts,RUG_COUNT,kitModel,REEMPLAZOS} from './objetos3d.js';
@@ -453,8 +454,7 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
    const segs=new Map(),add=(k,a,b,rank)=>{(segs.get(k)||segs.set(k,[]).get(k)).push([a,b,rank]);};
    // (las líneas de tabique, del GRAFO DE MUROS del plano —engine/grafo-muros.js: la misma fuente que mide y corrige el plano—;
    // cada pedazo con su rango según los cuartos que separa. Las celdas: rejas hacia el pasillo, rango 1,5; entre celdas, pared)
-   {const G=grafoDePiso(B,f),reg=new Map(regionesDe(lv).map(r=>[r.id,r])),rangoDe=(id,otro)=>{if(id==='nucleo')return 2;const r=reg.get(id);if(!r||r.tipo==='pasillo')return -1;const haciaPasillo=otro==='pasillo';
-     return OPEN.has(r.tipo)&&haciaPasillo?0:r.tipo==='celda'?(haciaPasillo?1.5:2):GLASS.has(r.tipo)?1:2;};
+   {const G=grafoDePiso(B,f),reg=new Map(regionesDe(lv).map(r=>[r.id,r])),rangoDe=(id,otro)=>id==='nucleo'?2:cierreDeTabique(reg.get(id),otro);/* (lo decide el motor —engine/unidades.js cierreDeTabique—: un cuarto de vivienda, macizo hacia lo que no es suyo) */
     for(const t of G.tramos){if(t.clase!=='tabique'&&t.clase!=='nucleo')continue;const k=(t.h?'h:':'v:')+t.f.toFixed(2);
      for(const l of t.lados){const [A,B2]=l.lados,r=Math.max(rangoDe(A,B2),rangoDe(B2,A));if(r>=0)add(k,l.a0,l.a1,r);}}}
    // El núcleo es un módulo cerrado (2026-10-12): su contorno y, si hay ascensor, la caja del ascensor entera —el tabique

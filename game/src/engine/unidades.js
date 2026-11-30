@@ -19,6 +19,14 @@ export const UNIDAD={paso:.5,tol:.02,entradaA:new Set(['pasillo','nucleo','calle
 const r2=v=>Math.round(v*100)/100;
 // (¿el punto está en alguno de estos rectángulos {x, y, w, h}?)
 const en=(rs,x,y)=>rs.some(q=>x>q.x&&x<q.x+q.w&&y>q.y&&y<q.y+q.h);
+// CÓMO SE CIERRA UN TABIQUE, decidido acá y no en el 3D (2026-11-29: la luz por tipo —harness validar-luz-tipos— encontró que la zona «comedor»
+// de un apartamento quedaba ABIERTA al pasillo del edificio: el 3D tenía su propia lista de cuartos abiertos —el comedor de un colegio— y no
+// miraba si el cuarto era de una vivienda). cierreDeTabique(region, otro): 0 abierto, 1 de vidrio, 1,5 reja, 2 macizo; −1 si no es un cuarto.
+// region: {tipo, unidad} (engine/grafo-muros.js regionesDe); otro: el id de lo que hay del otro lado ('pasillo', 'nucleo'…).
+// LA REGLA DE LA VIVIENDA: un cuarto con unidad es macizo hacia todo lo que no es suyo, se llame como se llame.
+export const TABIQUES={abiertos:new Set(['abierta','recepcion','lectura','prestamo','comedor']),vidrio:new Set(['oficina','reuniones','sala_prof','consultorio','enfermeria','secretaria','interrogatorio'])};
+export function cierreDeTabique(r,otro){if(!r||r.tipo==='pasillo')return -1;if(r.unidad!=null)return 2;const haciaPasillo=otro==='pasillo';
+ return TABIQUES.abiertos.has(r.tipo)&&haciaPasillo?0:r.tipo==='celda'?(haciaPasillo?1.5:2):TABIQUES.vidrio.has(r.tipo)?1:2;}
 // EL TIPO DE UN APARTAMENTO (2026-11-29, Miguel: «la generación es automática: sabemos cuál es cada uno y cómo se repiten en cualquier ciudad;
 // la validación es por cada apartamento, no en toda la ciudad»). Dos apartamentos son del mismo TIPO si tienen las mismas zonas, las mismas
 // puertas de borde y las mismas ventanas, puestas igual —aunque uno esté girado o en espejo, en otro piso, en otro edificio o en otra ciudad—.
