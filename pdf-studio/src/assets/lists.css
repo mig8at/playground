@@ -1,0 +1,55 @@
+/* Las listas (proyectos y documentos): barra de arriba, encabezado con la acción principal y una grilla de tarjetas. */
+.ls { min-height: 100vh; padding-bottom: 30px; background: var(--surface2); color: var(--text); }
+.dark .ls { background: var(--bg); }
+.ls-top { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 16px; background: var(--bg); border-bottom: 1px solid var(--border); font-size: 13px; }
+.ls-brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+.ls-brand .logo { width: 24px; height: 24px; margin: 0 -2px; }
+.ls-brand .mark { width: 22px; height: 22px; border-radius: 6px; background: var(--brand); color: var(--brand-foreground); display: inline-flex; align-items: center; justify-content: center; }
+.ls-crumb { color: var(--text2); }
+.ls-crumb a { color: var(--text2); cursor: pointer; }
+.ls-crumb a:hover { color: var(--text); }
+.ls-sep { color: var(--text3); }
+.ls-top .grow { flex: 1; }
+.ls-btn { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text2); font-size: 12px; }
+.ls-btn:hover { color: var(--text); border-color: var(--border2); }
+.ls-btn:disabled { opacity: .5; pointer-events: none; }
+.ls-head .ls-btn + .ls-btn { margin-left: -8px; }
+.ls-btn .n { font-family: var(--font-mono); font-size: 11px; color: var(--text3); }
+.ls-btn.primary { background: var(--brand); color: var(--brand-foreground); border-color: var(--brand); font-weight: 500; }
+
+.ls-main { max-width: 1120px; margin: 0 auto; padding: 40px 24px 56px; }
+.ls-head { display: flex; align-items: flex-end; gap: 16px; margin-bottom: 24px; }
+.ls-head h1 { font-size: 26px; font-weight: 600; letter-spacing: -0.02em; }
+.ls-head p { font-size: 13px; color: var(--text2); margin-top: 4px; max-width: 620px; }
+.ls-head .grow { flex: 1; }
+
+.ls-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+.ls-card { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg); text-align: left; cursor: pointer; transition: border-color 120ms, box-shadow 120ms, transform 120ms; }
+.ls-card:hover { border-color: var(--border2); box-shadow: var(--shadow-md); transform: translateY(-1px); }
+.ls-card .thumb { aspect-ratio: 8.5 / 11; }
+.ls-card .name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ls-card .meta { font-size: 11px; color: var(--text3); display: flex; gap: 8px; }
+/* Abajo a la derecha de un proyecto: sus documentos de ejemplo (llenos con datos demo), siempre a la vista. */
+.ls-card .examples { position: absolute; right: 10px; bottom: 10px; display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 9px; border-radius: 7px; border: 1px solid var(--border); background: var(--bg); color: var(--text2); font-size: 11.5px; cursor: pointer; transition: color 120ms, border-color 120ms, background 120ms; }
+.ls-card .examples:hover { color: var(--text); border-color: color-mix(in oklch, var(--brand) 55%, var(--border)); background: color-mix(in oklch, var(--brand) 6%, var(--bg)); }
+.ls-card .examples:disabled { opacity: .5; cursor: default; }
+/* Las acciones de una tarjeta (exportar, eliminar): arriba a la derecha, al pasar. Exportar en curso queda a la vista. */
+.ls-card .acts { position: absolute; top: 8px; right: 8px; display: flex; gap: 4px; opacity: 0; transition: opacity 120ms; }
+.ls-card:hover .acts, .ls-card .acts:has(button:disabled) { opacity: 1; }
+.ls-card .acts button { width: 26px; height: 26px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; color: var(--text3); background: var(--bg); border: 1px solid var(--border); cursor: pointer; }
+.ls-card .acts button:hover { color: var(--text); border-color: var(--border2); }
+.ls-card .acts button.danger:hover { color: var(--danger); border-color: var(--danger); }
+
+/* La tarjeta de la acción principal. */
+.ls-new { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 10px; padding: 20px; border-radius: 12px; border: 1px dashed var(--border2); background: transparent; cursor: pointer; text-align: left; min-height: 160px; transition: border-color 120ms, background 120ms; }
+.ls-new:hover { border-color: var(--text2); background: var(--bg); }
+.ls-new .ic { width: 34px; height: 34px; border-radius: 9px; background: var(--brand); color: var(--brand-foreground); display: inline-flex; align-items: center; justify-content: center; }
+.ls-new .t1 { font-size: 14px; font-weight: 600; }
+.ls-new .t2 { font-size: 12px; color: var(--text2); line-height: 1.45; }
+
+.ls-folder { display: flex; flex-direction: column; gap: 14px; min-height: 120px; }
+.ls-folder .ic { width: 34px; height: 34px; border-radius: 9px; background: var(--surface2); border: 1px solid var(--border); display: inline-flex; align-items: center; justify-content: center; color: var(--text2); }
+
+.ls-empty { grid-column: 1 / -1; padding: 40px; border: 1px dashed var(--border); border-radius: 12px; text-align: center; font-size: 13px; color: var(--text3); }
+.ls-skel { border-radius: 12px; background: var(--bg); border: 1px solid var(--border); min-height: 120px; animation: ls-pulse 1.2s ease-in-out infinite; }
+@keyframes ls-pulse { 50% { opacity: .5; } }

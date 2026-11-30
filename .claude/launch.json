@@ -443,6 +443,17 @@
       "cwd": "tempo",
       "port": 5256,
       "autoPort": false
+    },
+    {
+      "name": "pdf-studio",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
+      "cwd": "pdf-studio",
+      "port": 5260,
+      "autoPort": false
     }
   ]
 }

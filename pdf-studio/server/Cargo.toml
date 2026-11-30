@@ -1,0 +1,22 @@
+[package]
+name = "pdf-studio-server"
+version = "0.1.0"
+description = "PDF Mapper Studio en Cockpit: lo que el estudio no puede hacer desde la página (convertir un Word con LibreOffice, guardar un archivo donde elija Miguel) y el puente para que Claude lo maneje (bin/studio)"
+edition = "2024"
+rust-version = "1.90"
+publish = false
+
+[dependencies]
+axum = "0.8"
+base64 = "0.22"
+futures-util = "0.3"
+regex = "1"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = { version = "1.0", features = ["preserve_order"] }
+tokio = { version = "1", features = ["sync", "net", "time", "macros", "rt-multi-thread", "process", "fs"] }
+tokio-stream = { version = "0.1.19", features = ["sync"] }
+uuid = { version = "1", features = ["v4"] }
+zip = { version = "2", default-features = false, features = ["deflate"] }
+
+[profile.release]
+strip = true

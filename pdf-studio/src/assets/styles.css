@@ -1,0 +1,324 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+    /* Los nombres del estudio, sacados del tema (theme.css): cambian solos con claro y oscuro. */
+    :root {
+        --bg: var(--background);
+        --surface: var(--card);
+        --surface2: var(--muted);
+        --surface3: var(--accent);
+        --border2: color-mix(in oklch, var(--border), var(--foreground) 14%);
+        --brand: var(--primary);
+        --brand-foreground: var(--primary-foreground);
+        --text: var(--foreground);
+        --text2: var(--muted-foreground);
+        --text3: color-mix(in oklch, var(--muted-foreground) 70%, var(--background));
+        --danger: var(--status-bad);
+
+        --radius-sm: 6px;
+        --radius: 8px;
+        --radius-lg: 12px;
+        --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
+        --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.06);
+        --shadow-pop: 0 8px 32px rgba(0, 0, 0, 0.12);
+        --focus-ring: color-mix(in oklch, var(--ring) 28%, transparent);
+    }
+
+    .dark {
+        --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.6);
+        --shadow-md: 0 4px 14px rgba(0, 0, 0, 0.5);
+        --shadow-pop: 0 12px 40px rgba(0, 0, 0, 0.6);
+    }
+
+    html {
+        font-family: var(--font-sans);
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        text-rendering: optimizeLegibility;
+    }
+
+    body {
+        margin: 0;
+        font-family: var(--font-sans);
+        letter-spacing: -0.005em;
+        @apply bg-bg text-text;
+    }
+
+    code,
+    pre,
+    .font-mono {
+        font-family: var(--font-mono);
+    }
+
+    input,
+    select,
+    textarea {
+        font-family: inherit;
+        background: var(--bg);
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        padding: 6px 10px;
+        font-size: 13px;
+        outline: none;
+        transition: border-color 120ms ease, box-shadow 120ms ease;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+        border-color: var(--ring);
+        box-shadow: 0 0 0 3px var(--focus-ring);
+    }
+
+    ::selection {
+        background: color-mix(in oklch, var(--primary) 30%, transparent);
+        color: var(--text);
+    }
+
+    /* Scrollbars */
+    ::-webkit-scrollbar {
+        width: 10px;
+        height: 10px;
+    }
+
+    ::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+        background: var(--surface3);
+        border-radius: 8px;
+        border: 2px solid var(--bg);
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+        background: var(--border2);
+    }
+}
+
+@layer components {
+    .btn-primary {
+        @apply inline-flex items-center justify-center gap-2 px-3.5 py-1.5 text-xs font-medium cursor-pointer transition-all border;
+        background: var(--brand);
+        color: var(--brand-foreground);
+        border-color: var(--brand);
+        border-radius: var(--radius);
+    }
+
+    .btn-primary:hover {
+        opacity: 0.85;
+    }
+
+    .btn-secondary {
+        @apply inline-flex items-center justify-center gap-2 px-3.5 py-1.5 text-xs font-medium cursor-pointer transition-colors border;
+        background: var(--bg);
+        color: var(--text);
+        border-color: var(--border);
+        border-radius: var(--radius);
+    }
+
+    .btn-secondary:hover {
+        background: var(--surface);
+        border-color: var(--border2);
+    }
+
+    .btn-ghost {
+        @apply inline-flex items-center justify-center gap-2 px-3 py-1.5 text-xs font-medium cursor-pointer transition-colors;
+        color: var(--text2);
+        background: transparent;
+        border: 1px solid transparent;
+        border-radius: var(--radius);
+    }
+
+    .btn-ghost:hover {
+        color: var(--text);
+        background: var(--surface2);
+    }
+
+    .btn-danger {
+        @apply inline-flex items-center justify-center gap-2 px-3.5 py-1.5 text-xs font-medium cursor-pointer transition-all border;
+        background: var(--danger);
+        color: var(--on-status-bad);
+        border-color: var(--danger);
+        border-radius: var(--radius);
+    }
+
+    .btn-danger:hover {
+        opacity: 0.9;
+    }
+
+    .tb-btn {
+        @apply inline-flex items-center justify-center cursor-pointer transition-colors;
+        color: var(--text2);
+        padding: 6px;
+        border-radius: var(--radius-sm);
+    }
+
+    .tb-btn:hover {
+        color: var(--text);
+        background: var(--surface2);
+    }
+
+    /* Cards */
+    .card {
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+    }
+
+    .card:hover {
+        border-color: var(--border2);
+        box-shadow: var(--shadow-md);
+    }
+}
+
+/* =========================================
+   PDF marker styles
+   ========================================= */
+.marker {
+    position: absolute;
+    box-sizing: border-box;
+    padding: 0;
+    margin: 0;
+    color: #000;
+    cursor: pointer;
+    user-select: none;
+}
+
+.text-marker {
+    background: transparent;
+}
+
+.cross-marker {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+}
+
+.marker.selected {
+    outline: 1.5px dashed var(--text);
+    outline-offset: 2px;
+}
+
+.drag-handle {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    background-color: var(--text);
+    border: 1px solid var(--bg);
+    border-radius: 50%;
+    display: none;
+}
+
+.marker.selected .drag-handle {
+    display: block;
+}
+
+.handle-width {
+    right: -4px;
+    top: 50%;
+    transform: translateY(-50%);
+    cursor: ew-resize;
+}
+
+.handle-pos {
+    left: -4px;
+    top: -4px;
+    cursor: move;
+}
+
+/* Table grid overlay */
+.grid-divider {
+    position: absolute;
+    background: var(--text2);
+    opacity: 0.45;
+    transition: opacity 100ms ease, background-color 100ms ease;
+}
+
+.grid-divider:hover {
+    opacity: 1;
+    background: var(--text);
+}
+
+.grid-divider-v {
+    width: 3px;
+    transform: translateX(-1.5px);
+    cursor: ew-resize;
+}
+
+.grid-divider-h {
+    height: 3px;
+    transform: translateY(-1.5px);
+    cursor: ns-resize;
+}
+
+.grid-move {
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    transform: translate(-50%, -50%);
+    background: var(--text);
+    border: 2px solid var(--bg);
+    border-radius: 3px;
+    cursor: move;
+}
+
+.grid-resize {
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    transform: translate(-50%, -50%);
+    background: var(--text);
+    border: 2px solid var(--bg);
+    border-radius: 50%;
+    cursor: nwse-resize;
+}
+
+/* Celda de una tabla con rejilla: el valor de ejemplo va dentro con padding */
+.grid-cell {
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    white-space: nowrap;
+    box-sizing: border-box;
+    border: 1px solid rgba(0, 0, 0, 0.18);
+}
+
+.grid-cell .grid-cell-text {
+    width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.grid-cell-input {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    background: #fff;
+    color: #000;
+    font: inherit;
+    box-sizing: border-box;
+    outline: 2px solid var(--brand);
+    outline-offset: -2px;
+}
+
+.grid-cell-input:focus {
+    box-shadow: none;
+    outline: 2px solid var(--brand);
+    outline-offset: -2px;
+}
+
+/* Al mover una marca (X), se resalta en el sidebar el input de esa opción
+   con un borde más claro, para saber cuál se está moviendo. */
+.opt-active {
+    border-color: var(--text) !important;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--text) 30%, transparent);
+}

@@ -1,0 +1,176 @@
+/*
+ * Workbench «Paneles» para el editor de documentos.
+ *
+ * Cada región es un panel redondeado sobre un lienzo un poco más oscuro, con aire alrededor. Sólo aplica
+ * dentro de `.wb`: la lista de proyectos y la de documentos conservan sus tarjetas.
+ *
+ * Vocabulario (el de VS Code): `sidebar` (navegación, a la izquierda), `editor` (el contenido) y `statusbar`
+ * (estado, abajo). Adentro de cada región:
+ * `region-head` (40 px, título y acciones), `subband` (36 px, herramientas del contenido) y `region-body`
+ * (lo que scrollea: la región no scrollea, su cuerpo sí; la página nunca).
+ */
+
+.wb {
+  --canvas: var(--surface2);
+  --panel: var(--bg);
+  --panel-border: var(--border);
+  --gap: 8px;
+  --region-radius: 12px;
+  --region-head-h: 40px;
+  --subband-h: 36px;
+  --statusbar-h: 30px;
+  --row-h: 28px;
+
+  display: grid;
+  grid-template-columns: var(--wb-cols, 300px minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr) var(--statusbar-h);
+  gap: var(--gap);
+  height: 100vh;
+  width: 100%;
+  box-sizing: border-box;
+  padding: var(--gap) var(--gap) 0;
+  background: var(--canvas);
+  overflow: hidden;
+}
+
+.dark .wb {
+  --canvas: var(--bg);
+  --panel: var(--surface);
+}
+
+.wb-region {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--region-radius);
+  overflow: hidden;
+}
+
+/* Banda superior: título a la izquierda, acciones al borde. */
+.wb .region-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--region-head-h);
+  box-sizing: border-box;
+  padding: 0 8px 0 12px;
+  border-bottom: 1px solid var(--panel-border);
+  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--text2);
+  min-width: 0;
+}
+
+.wb .region-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wb .region-count {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text3);
+}
+
+.wb .region-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+/* Un botón de la banda es un icono de 24×24; lo que dice lo dice su title. */
+.wb .region-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  color: var(--text2);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease;
+}
+
+.wb .region-action:hover {
+  background: var(--surface2);
+  color: var(--text);
+}
+
+.wb .region-action.on {
+  background: var(--surface3);
+  color: var(--text);
+}
+
+.wb .region-action:disabled,
+.wb .region-action.disabled {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.wb .region-sep {
+  width: 1px;
+  height: 16px;
+  background: var(--panel-border);
+  margin: 0 6px;
+  flex-shrink: 0;
+}
+
+/* Subbanda: las herramientas del contenido, debajo de la banda. */
+.wb .subband {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: var(--subband-h);
+  box-sizing: border-box;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--panel-border);
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--text2);
+}
+
+.wb .region-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+/* Pie: estado a la izquierda, lo demás a la derecha. Sin fondo propio: se apoya en el lienzo. */
+.wb .statusbar {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: var(--statusbar-h);
+  padding: 0 6px;
+  font-size: 11px;
+  color: var(--text3);
+  min-width: 0;
+}
+
+.wb .statusbar .grow {
+  flex: 1 1 auto;
+}
+
+.wb .statusbar .item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.wb .statusbar .warn {
+  color: var(--danger);
+}

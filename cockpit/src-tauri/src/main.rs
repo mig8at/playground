@@ -186,6 +186,15 @@ const APPS: &[AppDef] = &[
         ready: &["localhost:5248", "127.0.0.1:5249"],
         start: Start::Make("minutes"),
     },
+    AppDef {
+        // PDF Mapper Studio (pdf-studio/): armar la plantilla y el mapper de un documento de firma desde la referencia de
+        // la entidad. Su servidor (Rust, :5261) convierte el Word con LibreOffice y es el puente de `bin/studio`.
+        id: "pdf-studio",
+        name: "PDF Studio",
+        url: "http://localhost:5260/",
+        ready: &["localhost:5260", "127.0.0.1:5261"],
+        start: Start::Make("pdf-studio"),
+    },
 ];
 
 fn answers(hostport: &str) -> bool {

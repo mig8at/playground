@@ -147,6 +147,10 @@ captura: ## @dia captura de pantalla (Captura.app nativa, captura/main.swift): o
 minutes: ## @dia abre Minutes (:5248 · API :5249): grabar una reunión sin tomar notas. La pantalla (las capturas que cambian), el micrófono y el audio del sistema sin quitarle el micrófono a la reunión, la transcripción en vivo con Whisper y un recordatorio que cruza lo dicho con lo visto (Qwen3-VL), todo en esta Mac; queda en minutes/recordings/. Por consola (bin/minutes): CMD=start|stop|status|live|list|open|summarize [TITLE='…'] [DIRECT=1 con los permisos de la terminal] [LOCAL=1 el resumen con el modelo local, sin sacar el texto de la Mac; por defecto lo escribe Claude Haiku 5.5 por claude -p, con el asiento del plan]
 	@$(if $(CMD),bin/minutes $(CMD) $(if $(filter start,$(CMD)),$(if $(TITLE),--title '$(TITLE)') $(if $(DIRECT),--direct)) $(if $(filter summarize,$(CMD)),$(if $(LOCAL),--local)),cd minutes && npm run dev)
 
+.PHONY: pdf-studio
+pdf-studio: ## @dia abre PDF Mapper Studio (:5260 · servidor :5261): armar la plantilla PDF y el mapper de un documento de firma desde la referencia de la entidad (PDF o Word), revisarlo página por página y guardarlo en el pdf-mapper-service del ambiente. Por consola, Claude lo maneja a la vista con bin/studio
+	@cd pdf-studio && npm run dev
+
 .PHONY: captura-panel
 captura-panel: ## @dia deja Captura como un PANEL flotante y movible (siempre encima, recuerda dónde lo dejaste): 📷 abre el selector de `make captura` y al terminar el panel vuelve · Abc la ORTOGRAFÍA de `make captura SPELL=1` (seleccionás un texto y «Corregir») · 📁 abre captura/shots/ · ✕ lo cierra. Se queda corriendo aunque cierres la terminal; un `make captura` suelto no lo cierra. [OUT=<carpeta>] [NO_CLIP=1] [NO_SOUND=1] [DEBUG=1 tres fotos de la pantalla con el panel]
 	@captura/build.sh
