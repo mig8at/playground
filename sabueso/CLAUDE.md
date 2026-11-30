@@ -69,8 +69,8 @@ nadie.**
 
 Sólo se guarda lo que la persona publica profesionalmente; nunca correos o celulares personales. **El contacto propio
 de quien decide** (`email`, `phone` y `contactSource` en `Person`, Miguel, 2026-11-30) es el de trabajo, de a una
-persona y con su fuente (p. ej. revelado a mano en Apollo); la pantalla lo pone debajo de su nombre y, si no hay, lo
-dice. La línea general de la empresa nunca se le asigna a una persona: va en «Canales de la empresa». ⚠ Los directorios de
+persona y con su fuente (p. ej. revelado a mano en Apollo); en la pantalla va primero en «Por dónde llegar», con su
+nombre y cargo. La línea general de la empresa nunca se le asigna a una persona. ⚠ Los directorios de
 terceros (RocketReach, por ejemplo) pueden estar desactualizados: por eso la fuente se ve junto a cada nombre. Medido
 con Dismerca el 2026-11-21: sin la pista no encontró a nadie (96 s, US$0,75); con el registro, el representante legal
 gratis, y Claude sumó un gerente financiero y dos jefes comerciales de RocketReach (140 s, US$0,70).
@@ -79,8 +79,11 @@ gratis, y Claude sumó un gerente financiero y dos jefes comerciales de RocketRe
 
 **Hoy, la vista simple** (Miguel, 2026-11-21: «hagamos lo simple»; `SIMPLE = true` en `src/App.vue`): a la izquierda
 **sólo los comercios que tienen por dónde contactarlos** (teléfono, WhatsApp, correo o formulario), al centro **de qué
-es** el comercio (lo que dijo Claude, sector, ciudad, puntos, sitio y por qué encaja) y a la derecha **cómo
-contactarlo**, cada canal con su área y su fuente. **Sólo se lee**: no hay campos para escribir; lo que cambia lo hace la
+es** el comercio (lo que dijo Claude, sector, ciudad, puntos, sitio y por qué encaja) y a la derecha **por dónde
+llegar** (`waysOf`, Miguel, 2026-11-30: «de nada sirve tener el nombre si la idea es el contacto»): una sola lista de
+canales con su ícono —correo, WhatsApp, teléfono, web, LinkedIn—. Primero lo de quien decide (un nombre sin canal no se
+muestra); después la empresa, sólo el mejor canal de cada tipo, y la web: el formulario o, si no hay ningún otro canal,
+el sitio. Un comercio con sitio ya tiene por dónde llegar. **Sólo se lee**: no hay campos para escribir; lo que cambia lo hace la
 consola (`bin/sabueso`) con Claude y la app lo muestra. Un comercio que se buscó y no tiene canal sale de Sabueso y
 queda en `noChannel` (el estado), para que `hunt` no lo vuelva a buscar; el registro lo marca «ya se buscó».
 

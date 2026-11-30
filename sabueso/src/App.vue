@@ -236,8 +236,8 @@ const CH_ICON = { email: 'send', phone: 'audio', whatsapp: 'comment', form: 'edi
 const FIT_RANK = { proposals: 0, commercial: 1, general: 2 }
 const CH_RANK = { email: 0, whatsapp: 1, phone: 2, form: 3 }
 const sortedContacts = (c) => [...(c.research?.contacts || [])].sort((a, b) => FIT_RANK[a.fit] - FIT_RANK[b.fit] || CH_RANK[a.channel] - CH_RANK[b.channel])
-const reachIcon = (c) => (c.research?.contacts.length ? CH_ICON[sortedContacts(c)[0].channel] : 'eye-off')
-const reachTitle = (c) => { const b = sortedContacts(c)[0]; return b ? `${CHANNEL[b.channel]} ${b.value} · ${FIT[b.fit]}` : 'Sin canal público' }
+const reachIcon = (c) => { const w = waysOf(c)[0]; return w ? WAY[w.kind][0] : 'eye-off' }
+const reachTitle = (c) => { const w = waysOf(c)[0]; return w ? `${WAY[w.kind][1]} ${w.value} · ${w.who}` : 'Sin canal público' }
 // Un formulario: su URL si la trae el valor; si no, la página donde está.
 const formUrl = (ct) => (ct.value.match(/https?:\/\/\S+/) || [ct.source])[0].replace(/[)'.,]+$/, '')
 const contactHref = (ct) => ct.channel === 'form' ? formUrl(ct) : ({ email: `mailto:${ct.value}`, phone: `tel:${ct.value.replace(/[^+\d]/g, '')}`, whatsapp: `https://wa.me/${ct.value.replace(/\D/g, '')}` }[ct.channel] || ct.source)
@@ -252,7 +252,7 @@ const ACT_ICON = { research: 'search', note: 'comment', call: 'audio', email: 's
 const ACT_KINDS = [['call', 'Llamada'], ['email', 'Correo'], ['meeting', 'Reunión'], ['note', 'Nota']]
 const hostOf = (u) => { try { return new URL(u).hostname.replace(/^www\./, '') } catch { return u } }
 // Los comercios que tienen al menos un canal, del que más encaja al que menos; el elegido es el de la ruta o el primero.
-const reachable = computed(() => companies.value.filter((c) => c.kind === 'merchant' && c.research?.contacts?.length).sort((a, b) => b.fit - a.fit || a.name.localeCompare(b.name, 'es')))
+const reachable = computed(() => companies.value.filter((c) => c.kind === 'merchant' && waysOf(c).length).sort((a, b) => b.fit - a.fit || a.name.localeCompare(b.name, 'es')))
 const picked = computed(() => (route.value.view === 'company' && reachable.value.find((c) => c.id === route.value.id)) || reachable.value[0] || null)
 // Los países, en el orden del sidebar. Colombia sale del registro mercantil; Perú, de lo que encuentra Claude.
 const COUNTRIES = [{ id: 'CO', name: 'Colombia', tax: 'NIT' }, { id: 'PE', name: 'Perú', tax: 'RUC' }]
@@ -262,6 +262,30 @@ const byCountry = (id) => reachable.value.filter((c) => (c.country || 'CO') === 
 const lenderTitle = (l) => [l.have ? 'Ya trabaja con CreditOp' : 'Todavía no trabaja con CreditOp',
   l.activates.length ? `Activaría: ${l.activates.join(', ')}` : 'No activa países nuevos',
   `Opera en: ${l.countries.map((c) => c.country + (c.unconfirmed ? ' (sin confirmar)' : '')).join(', ')}`].join('\n')
+// ── por dónde llegar: UNA lista de canales, para cualquier empresa ──
+// Primero lo de quien decide (su correo, teléfono o LinkedIn: un nombre sin canal no se muestra). Después la empresa,
+// sólo el mejor canal de cada tipo (tres teléfonos generales no suman), y la web —el formulario o, si no hay otro
+// canal, el sitio—, que la tienen casi todas aunque no publiquen nada más (Dismerca).
+const WAY = { email: ['send', 'Correo'], whatsapp: ['comment', 'WhatsApp'], phone: ['audio', 'Teléfono'], web: ['globe', 'Web'], linkedin: ['external', 'LinkedIn'] }
+const telHref = (v) => `tel:${v.replace(/[^+\d]/g, '')}`
+function waysOf(c) {
+  const out = []
+  for (const p of sortedPeople(c)) {
+    const who = `${p.name} · ${p.role}`
+    if (p.email) out.push({ kind: 'email', value: p.email, href: `mailto:${p.email}`, who, person: p, source: p.contactSource })
+    if (p.phone) out.push({ kind: 'phone', value: p.phone, href: telHref(p.phone), who, person: p, source: p.contactSource })
+    if (p.profile) out.push({ kind: 'linkedin', value: p.name, href: p.profile, who: p.role, person: p, source: hostOf(p.profile) })
+  }
+  const seen = new Set()
+  for (const ct of sortedContacts(c)) {
+    const kind = ct.channel === 'form' ? 'web' : ct.channel
+    if (seen.has(kind)) continue
+    seen.add(kind)
+    out.push({ kind, value: kind === 'web' ? `Formulario · ${hostOf(formUrl(ct))}` : ct.value, href: contactHref(ct), who: ct.area ? `La empresa · ${ct.area}` : 'La empresa', fit: ct.fit, source: hostOf(ct.source) })
+  }
+  if (!seen.size && c.website) out.push({ kind: 'web', value: hostOf(c.website), href: c.website, who: 'La empresa · su sitio', fit: 'general', source: '' })
+  return out
+}
 const PERSON_FIT = { decides: 'decide', influences: 'influye', other: 'otro' }
 const sortedPeople = (c) => [...(c.people?.people || [])].sort((a, b) => ['decides', 'influences', 'other'].indexOf(a.fit) - ['decides', 'influences', 'other'].indexOf(b.fit))
 const logOf = (c) => [...c.activities].reverse()
@@ -384,43 +408,22 @@ onBeforeUnmount(() => {
       </div></div></div>
     </main>
 
-    <aside v-show="shown.aux" class="auxiliarybar" aria-label="Cómo contactarlo">
+    <aside v-show="shown.aux" class="auxiliarybar" aria-label="Por dónde llegar">
       <div class="rsz rsz-edge-left" v-resize="auxResize"></div>
-      <div class="region-head"><span>Contacto</span></div>
+      <div class="region-head"><span>Por dónde llegar</span><span class="count">{{ picked ? waysOf(picked).length : 0 }}</span></div>
+      <!-- Una lista de canales (waysOf): lo de quien decide arriba, después el mejor canal de la empresa de cada tipo. -->
       <div v-if="picked" :key="picked.id" class="region-body">
-        <!-- Quién decide (server/people.go): nombres y cargos públicos, con su fuente; sin abrir LinkedIn. -->
-        <template v-if="picked.people?.people?.length">
-          <div class="region-head group"><span>Quién decide</span><span class="count">{{ picked.people.people.length }}</span></div>
-          <div v-for="p in sortedPeople(picked)" :key="p.name" class="person" :title="p.evidence">
-            <div class="person-head">
-              <span class="ui-icon" data-icon="person" aria-hidden="true"></span>
-              <span class="contact-body">
-                <span class="contact-value">{{ p.name }}</span>
-                <span class="contact-area">{{ p.role }}</span>
-              </span>
-              <span class="badge badge-xs" :class="p.fit === 'decides' ? '' : 'badge-outline'">{{ PERSON_FIT[p.fit] || p.fit }}</span>
-            </div>
-            <!-- Debajo, sólo lo que es de la persona; la línea general de la empresa va en sus canales, más abajo. -->
-            <ul class="person-reach">
-              <li v-if="p.email"><span class="ui-icon" data-icon="send" aria-hidden="true"></span><a :href="`mailto:${p.email}`">{{ p.email }}</a></li>
-              <li v-if="p.phone"><span class="ui-icon" data-icon="audio" aria-hidden="true"></span><a :href="`tel:${p.phone.replace(/[^+\d]/g, '')}`">{{ p.phone }}</a></li>
-              <li v-if="p.profile"><span class="ui-icon" data-icon="external" aria-hidden="true"></span><a :href="p.profile" target="_blank" rel="noopener">{{ /linkedin\./.test(p.profile) ? 'LinkedIn' : hostOf(p.profile) }}</a></li>
-              <li v-if="!p.email && !p.phone" class="missing">Sin correo ni teléfono propio</li>
-              <li class="seen">Visto en <a :href="p.source" target="_blank" rel="noopener">{{ hostOf(p.source) }}</a><template v-if="p.contactSource && (p.email || p.phone)"> · contacto de {{ p.contactSource }}</template></li>
-            </ul>
-          </div>
-        </template>
-        <div class="region-head group"><span>Canales de la empresa</span><span class="count">{{ picked.research?.contacts?.length || 0 }}</span></div>
-        <p v-if="picked.people?.people?.length && picked.research?.contacts?.length" class="channels-hint">Las líneas generales: si no hay un contacto directo, escribí acá y pedí que te pasen con quien decide.</p>
-        <a v-for="ct in sortedContacts(picked)" :key="ct.channel + ct.value" class="contact" :href="contactHref(ct)" target="_blank" rel="noopener">
-          <span class="ui-icon" :data-icon="CH_ICON[ct.channel]" aria-hidden="true"></span>
+        <a v-for="w in waysOf(picked)" :key="w.kind + w.value" class="contact" :class="{ direct: w.person }" :href="w.href" target="_blank" rel="noopener" :title="w.person?.evidence || ''">
+          <span class="ui-icon" :data-icon="WAY[w.kind][0]" :aria-label="WAY[w.kind][1]"></span>
           <span class="contact-body">
-            <span class="contact-value">{{ ct.channel === 'form' ? `Formulario · ${hostOf(formUrl(ct))}` : ct.value }}</span>
-            <span class="contact-area">{{ CHANNEL[ct.channel] }} · {{ ct.area }}</span>
-            <span class="contact-source">{{ hostOf(ct.source) }}</span>
+            <span class="contact-value">{{ w.value }}</span>
+            <span class="contact-area">{{ w.who }}</span>
+            <span v-if="w.source" class="contact-source">{{ w.source }}</span>
           </span>
-          <span class="badge badge-xs" :class="ct.fit === 'proposals' ? '' : 'badge-outline'">{{ FIT[ct.fit] }}</span>
+          <span v-if="w.person" class="badge badge-xs" :class="w.person.fit === 'decides' ? '' : 'badge-outline'">{{ PERSON_FIT[w.person.fit] || w.person.fit }}</span>
+          <span v-else-if="w.fit !== 'general'" class="badge badge-xs" :class="w.fit === 'proposals' ? '' : 'badge-outline'">{{ FIT[w.fit] }}</span>
         </a>
+        <p v-if="!waysOf(picked).length" class="channels-hint">Sin un canal: ni correo, ni WhatsApp, ni teléfono, ni web.</p>
       </div>
     </aside>
 
