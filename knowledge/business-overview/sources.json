@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Negocio: cómo funciona Creditop",
   "summary": "El mapa del negocio: quién es quién (cliente, comercio y sucursal, asesor, entidad, solicitud), los rieles por response_type, los cuatro canales de entrada, las etapas de una originación hasta Autorizada, qué pasa después según la entidad, qué sistema hace qué, y qué tema de esta biblioteca contesta cada pregunta.",
-  "reviewedAt": "2026-12-01T13:48:11+00:00",
+  "reviewedAt": "2026-12-01T18:40:00+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -265,8 +265,8 @@
     {
       "repo": "playground-equipo",
       "path": "tools/forecast/server.js",
-      "commit": "04beba18bb28db554e67605c109ac41a6f05a3fc",
-      "blob": "f90e351efbee531c94be34588c798858b71987ba",
+      "commit": "222389487a807ac1249cf00bd080d59dc7268baf",
+      "blob": "4e76b06fed6f0c6fec38c6c4677bb5b28a91c7e3",
       "sections": [
         "como-gana-plata-creditop",
         "quien-es-quien"
