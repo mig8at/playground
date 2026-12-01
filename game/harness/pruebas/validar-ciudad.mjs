@@ -80,8 +80,8 @@ for(let seed=S0;seed<S0+N;seed++){const bp=generateBlueprint({seed,team:3});bpMa
      const [wa,wb]=h?[R.x,R.x+R.w]:[R.y,R.y+R.h];
      if(wa<b-.005&&wb>a+.005){falla(w.kind==='fachada'?'vano metido en la fachada':'tabique dentro de un vano',{...tag,pared:w.kind,entre:[d.a,d.b],vano:[+a.toFixed(2),+b.toFixed(2)],pared_en:[+wa.toFixed(2),+wb.toFixed(2)],linea:(h?'y=':'x=')+at.toFixed(2)});continue;}
      // (un vano de más de 1,25 m —uno abierto, el de la escalera del núcleo— va sin marco ni dintel —town3d VANO_ABIERTO—: no
-     // tiene marco que meter)
-     const gap=wa>=b?wa-b:a-wb;if(gap<MINIMO.aPuerta-1e-3&&!(b-a>1.25))falla('marco metido en una pared',{...tag,pared:w.kind,entre:[d.a,d.b],gap:+gap.toFixed(3)});}}
+     // tiene marco que meter; tampoco el que el plano da abierto —ancho y sin hoja—, mida lo que mida)
+     const gap=wa>=b?wa-b:a-wb;if(gap<MINIMO.aPuerta-1e-3&&!(b-a>1.25||d.wide&&!d.hoja))falla('marco metido en una pared',{...tag,pared:w.kind,entre:[d.a,d.b],gap:+gap.toFixed(3)});}}
    // dos vanos en la misma línea que se pisan
    for(let i=0;i<doors.length;i++)for(let j=i+1;j<doors.length;j++){const p=doors[i],q=doors[j];if(p.h===q.h&&Math.abs(p.at-q.at)<E&&p.a<q.b-E&&q.a<p.b-E)falla('dos vanos encimados',{...tag,entre:[[p.d.a,p.d.b],[q.d.a,q.d.b]]});}
    // ---- Paredes ----

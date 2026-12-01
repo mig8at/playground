@@ -25,7 +25,7 @@ import {CELL} from './veredas.js';
 // su gusto»): un departamento no lleva baño (ni sus paredes ni sus aparatos) ni mesón. En true vuelve lo de antes: un baño —el más
 // grande, cerrado— y una cocina —la más grande con mesón—.
 export const VIVIENDA={bano:false,cocina:false};
-export const DUPLEX={aire:2.1,cabeza:2,escalera:{ancho:1,largo:4,peldanos:15},corta:{ancho:1,largo:3,peldanos:12},cerrados:['bano'],cara:{fachada:.25,tabique:.07},pasoMin:1.3,penthouse:{max:450},isla:{paso:1.1,libre:1,largo:2.4,hondo:.9},ventana:'ventanal',/* (2026-11-24, Miguel: «las ventanas a lo alto no son muy realistas: normalmente el piso hace que las ventanas estén más alejadas del piso» —el vidrio entero iba de 6 cm a 2,7 m y quedaba pegado a la vidriera de abajo—: el ventanal, con antepecho de 0,9 m) */arranque:1,vacio:{lado:3,piso:6,max:.45},otros:['dormitorio','hall'],paso:1,cuartos:['sala_cocina','sala','estudio','comedor']};
+export const DUPLEX={aire:2.1,cabeza:2,escalera:{ancho:1,largo:4,peldanos:15},corta:{ancho:1,largo:3,peldanos:12},cerrados:['bano'],cara:{fachada:.25,tabique:.07},pasoMin:1.3,/* (pasoLibre: en el apartamento entregado y en la planta libre no hay puertas que pasar, sólo muro que sobra: se abre todo lo que comparten dos zonas desde 20 cm —Miguel, 2026-12-01: «no le veo sentido a esas divisiones»—; con pasoMin quedaban retazos de 1 m) */pasoLibre:.2,penthouse:{max:450},isla:{paso:1.1,libre:1,largo:2.4,hondo:.9},ventana:'ventanal',/* (2026-11-24, Miguel: «las ventanas a lo alto no son muy realistas: normalmente el piso hace que las ventanas estén más alejadas del piso» —el vidrio entero iba de 6 cm a 2,7 m y quedaba pegado a la vidriera de abajo—: el ventanal, con antepecho de 0,9 m) */arranque:1,vacio:{lado:3,piso:6,max:.45},otros:['dormitorio','hall'],paso:1,cuartos:['sala_cocina','sala','estudio','comedor']};
 const pisa=(a,b,t=.01)=>Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x)>t&&Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y)>t;
 const dentro=(a,b,t=.01)=>a.x>=b.x-t&&a.y>=b.y-t&&a.x+a.w<=b.x+b.w+t&&a.y+a.h<=b.y+b.h+t;
 
@@ -120,7 +120,7 @@ function arribaDe(L,U,esc,n,esquina=()=>false,partes=[U]){const rooms=partes.map
 // —hasta la cara del muro de al lado en cada punta—
 // —town3d lo dibuja sin muro, hasta el techo—, y los dormitorios de abajo pasan a ser comedor o sala. Devuelve cómo
 // deshacerlo (si después no cabe la escalera).
-function abrirAbajo(lv,qs,enContorno=()=>false,{retipar=true,cerrados=DUPLEX.cerrados}={}){const antes={doors:lv.doors,furniture:lv.furniture,tipos:qs.map(q=>[q,q.type])},abiertos=qs.filter(q=>!cerrados.includes(q.type)),ids=new Set(abiertos.map(q=>q.id));
+function abrirAbajo(lv,qs,enContorno=()=>false,{retipar=true,cerrados=DUPLEX.cerrados,pasoMin=DUPLEX.pasoMin}={}){const antes={doors:lv.doors,furniture:lv.furniture,tipos:qs.map(q=>[q,q.type])},abiertos=qs.filter(q=>!cerrados.includes(q.type)),ids=new Set(abiertos.map(q=>q.id));
  let comedor=qs.some(q=>q.type==='comedor');
  if(retipar)for(const q of abiertos)if(q.type==='dormitorio'){q.type=comedor?'sala':'comedor';comedor=true;}
  for(const q of abiertos)q.abierto=true;// (parte de la planta abierta; sus muebles, cuando vuelvan los muebles)
@@ -147,7 +147,7 @@ function abrirAbajo(lv,qs,enContorno=()=>false,{retipar=true,cerrados=DUPLEX.cer
  const armar=()=>{
   const base=crudos.map(c=>({...c,p0:c.p,q0:c.q}));
   vigentes=base;
-  for(let vuelta=0;vuelta<8;vuelta++){const nuevos=[];for(const c of base){const p=c.p0+cara(c,c.p0),q=c.q0-cara(c,c.q0);if(q-p>=DUPLEX.pasoMin-1e-6)nuevos.push({...c,p,q});}
+  for(let vuelta=0;vuelta<8;vuelta++){const nuevos=[];for(const c of base){const p=c.p0+cara(c,c.p0),q=c.q0-cara(c,c.q0);if(q-p>=pasoMin-1e-6)nuevos.push({...c,p,q});}
    const igual=nuevos.length===vigentes.length&&nuevos.every((c,i)=>c===vigentes[i]||Math.abs(c.p-vigentes[i].p)<1e-6&&Math.abs(c.q-vigentes[i].q)<1e-6&&c.p0===vigentes[i].p0);vigentes=nuevos;if(igual)break;}
   lv.doors=[...doors,...vigentes.map(c=>c.h?{x0:c.p,y0:c.at,x1:c.q,y1:c.at,a:c.a,b:c.b,wide:true,hoja:false,abierta:true}:{x0:c.at,y0:c.p,x1:c.at,y1:c.q,a:c.a,b:c.b,wide:true,hoja:false,abierta:true})];};
  armar();
@@ -321,7 +321,7 @@ export function abrirDepartamentos(bp){let deptos=0,banos=0,cocinas=0;const COC=
   for(const q of conMeson.slice(VIVIENDA.cocina?1:0)){sacar(q,new Set(['meson','estufa','nevera']));q.type=q.type==='cocina'?'comedor':'sala';cocinas++;}
   // (y sin baño ni cocina, sus aparatos y su mesón no quedan en ninguna zona: también los que el plano puso fuera de la cocina)
   for(const q of qs){if(!VIVIENDA.bano)sacar(q,new Set(['inodoro','lavamanos','ducha','tina']));if(!VIVIENDA.cocina)sacar(q,new Set(['meson','estufa','nevera']));}
-  abrirAbajo(lv,qs,contornoDe(L),{retipar:false});deptos++;}
+  abrirAbajo(lv,qs,contornoDe(L),{retipar:false,pasoMin:DUPLEX.pasoLibre});deptos++;}
  return {deptos,banos,cocinas};}
 
 // LA PLANTA LIBRE (2026-12-01, Miguel: «sí, todos vacíos»): lo que no es un apartamento —las oficinas, el hotel, el colegio, el hospital, la
@@ -333,7 +333,7 @@ export function abrirDepartamentos(bp){let deptos=0,banos=0,cocinas=0;const COC=
 export const LIBRE={on:true,quedan:[]};// (2026-12-01, Miguel: «sí, vacíalos»: los locales de la planta baja también quedan libres —sin paredes entre ellos ni hacia el pasillo—; cada uno sigue siendo su cuarto, con su vidriera y su puerta de calle, y su propiedad)
 export function plantaLibre(bp){let pisos=0,cuartos=0;if(!LIBRE.on)return {pisos,cuartos};
  for(const L of bp.lots)for(const lv of L.levels||[]){const qs=lv.rooms.filter(q=>q.unit==null&&!LIBRE.quedan.includes(q.type));if(!qs.length)continue;const ids=new Set(qs.map(q=>q.id));for(const q of qs)q.libre=true;
-  abrirAbajo(lv,qs,contornoDe(L),{retipar:false,cerrados:[]});for(const d of lv.doors||[])if(!d.street&&(ids.has(d.a)||ids.has(d.b))){d.hoja=false;d.abierta=true;}
+  abrirAbajo(lv,qs,contornoDe(L),{retipar:false,cerrados:[],pasoMin:DUPLEX.pasoLibre});for(const d of lv.doors||[])if(!d.street&&(ids.has(d.a)||ids.has(d.b))){d.hoja=false;d.abierta=true;}
   // (sin astillas: un vano entre dos cuartos libres que quedó a 7 cm de la punta de lo que comparten —el resto que se deja contra un tabique que
   // llega de costado— va hasta la punta: en la planta libre ese tabique también está abierto, y quedaba un poste de 7 cm suelto)
   for(const d of lv.doors||[]){if(!d.wide||!ids.has(d.a)||!ids.has(d.b))continue;const A=lv.rooms.find(q=>q.id===d.a),B=lv.rooms.find(q=>q.id===d.b);if(!A||!B)continue;const h=Math.abs(d.y0-d.y1)<1e-6;
@@ -353,7 +353,7 @@ export function duplexDe(bp){let n=0,no=0,penthouses=0,incompletos=0;
   // (cada departamento del piso, su dúplex si cabe la escalera)
   const armar=()=>{const unidades=[];let sin=0;
    for(const u of top.units){const qs=top.rooms.filter(q=>q.unit===u.n),U={x:u.x,y:u.y,w:u.w,h:u.h};if(!qs.length)continue;
-    const ab=abrirAbajo(top,qs,contornoDe(L)),esc=escaleraDe(L,top,qs);
+    const ab=abrirAbajo(top,qs,contornoDe(L),{pasoMin:DUPLEX.pasoLibre}),esc=escaleraDe(L,top,qs);
     if(!esc){ab.deshacer();sin++;continue;}
     const arriba=arribaDe(L,U,esc,u.n,esquinaDe(bp,L),u.partes||[U]);
     // (la escalera llega a lo abierto: su hueco, adentro de uno de sus cuartos)

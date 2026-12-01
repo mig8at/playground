@@ -477,12 +477,12 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
     const pts=[...new Set(list.flatMap(([a,b])=>[a,b]))].sort((a,b)=>a-b),merged=[];
     for(let i=0;i+1<pts.length;i++){const a=pts[i],b=pts[i+1],m=(a+b)/2,cov=list.filter(([p,q])=>m>p&&m<q);if(!cov.length)continue;const rank=Math.max(...cov.map(c=>c[2])),l=merged[merged.length-1];
      if(l&&l[2]===rank&&Math.abs(l[1]-a)<1e-6)l[1]=b;else merged.push([a,b,rank]);}
-    const cuts=(doorsBy.get(k)||[]).map(d=>along(d,h)).sort((a,b)=>a[0]-b[0]);
+    const cuts=(doorsBy.get(k)||[]).map(d=>{const c=along(d,h);/* (el vano que el plano da abierto —ancho y sin hoja: el de entre zonas de un apartamento o de la planta libre— va sin marco ni dintel aunque mida menos de VANO_ABIERTO) */c.abierto=!!(d.wide&&!d.hoja);return c;}).sort((a,b)=>a[0]-b[0]);
     for(const [a,b,rank] of merged){if(rank===0)continue;// abierto: sin tabique
      // (2026-11-24, el recorrido de render: entre una puerta y el tabique que cruza quedaba un pedazo de 7 cm —la puerta llega hasta
      // 7 cm del eje del otro— que asomaba 1 cm por la cara del otro tabique: una raya clara de alto completo en cada cruce. Un resto
      // de RESTO_PUERTA o menos no se pone: la jamba lo tapa, y arriba el dintel llega hasta el tabique —abajo, `hasta`—)
-     let pieces=[[a,b]];for(const [c0,c1] of cuts)pieces=pieces.flatMap(([p,q])=>c1<=p||c0>=q?[[p,q]]:[[p,c0],[c1,q]].filter(([u,v])=>v-u>(c1-c0<=VANO_ABIERTO?RESTO_PUERTA:.05)));/* (el vano abierto, sin jamba ni dintel: su resto se queda) */
+     let pieces=[[a,b]];for(const C of cuts){const [c0,c1]=C;pieces=pieces.flatMap(([p,q])=>c1<=p||c0>=q?[[p,q]]:[[p,c0],[c1,q]].filter(([u,v])=>v-u>(c1-c0<=VANO_ABIERTO&&!C.abierto?RESTO_PUERTA:.05)));}/* (el vano abierto, sin jamba ni dintel: su resto se queda) */
      // (partido también donde empieza o termina una parte del edificio: un tramo puede seguir de un tabique de adentro
      // a un borde de afuera en la misma línea, y mirando sólo su punto medio se perdía entero —el fondo del descanso de
      // la escalera, contra el patio, quedaba sin pared y se seguía derecho hasta caer a la planta baja—)
@@ -505,7 +505,7 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
      // (2026-10-18, Miguel, con una captura del vano ancho del vestíbulo: «elimina este estilo de puerta y deja mejor sin
      // pared en esas situaciones»): un vano de más de 1,25 m —los que no llevan hoja— va abierto hasta el techo, sin dintel
      // ni marco. Las puertas de los cuartos, igual que antes.
-     for(const [c0,c1] of cuts){if(c1<=a||c0>=b)continue;const m=(c0+c1)/2,len=c1-c0,FC=rank<2?MULL:FRAME_COLOR;if(len>VANO_ABIERTO)continue;
+     for(const C of cuts){const [c0,c1]=C;if(c1<=a||c0>=b)continue;const m=(c0+c1)/2,len=c1-c0,FC=rank<2?MULL:FRAME_COLOR;if(len>VANO_ABIERTO||C.abierto)continue;
       if(rank===2){const [ta,tb]=trim(a,b,h,at),hasta=(e,lim)=>Math.abs(lim-e)<=RESTO_PUERTA?lim:e;solid(h,at,hasta(c0,ta),hasta(c1,tb),yb+2.1,CEIL-2.12);}/* (hasta la fachada, no más: trim) */
       // (el dintel también choca, de 2,1 m para arriba: a quien camina no lo toca —los choques miran pies + 1 m—, pero la
       // cámara de tercera persona pasaba por encima de la puerta, a través de él, al pasillo; 2026-10-15)
