@@ -48,7 +48,10 @@ productos se pueden pagar; un celular de $480.000 sólo con Su+pay (Celupresto f
 
 Las regiones de `tools/ui`, estilo «Paneles»:
 
-- **Sidebar**: el formulario y, debajo, los comercios con cuántos productos se pueden pagar (`4 / 7`).
+- **Sidebar**: el formulario y, debajo, los comercios con cuántos productos se pueden pagar (`4 / 7`). **En el modo de
+  ejemplo abre precargado y evaluado** con una persona ficticia (Laura Gómez Restrepo, cédula 1000000006: 10 de 14
+  entidades le dan cupo, hasta $15.000.000), para verla en Cockpit sin escribir nada; el ícono de persona la vuelve a
+  cargar y la goma borra. En el modo de datos reales arranca vacío: esa cédula se consultaría en prod.
 - **Editor**: los productos que se pueden pagar, del más barato al más caro, cada uno con «N formas de pagar · desde
   $X/mes» y las entidades. El menú (⋯): ver los que no alcanzan, el perfil de prueba y «Mostrar datos reales».
 - **Sidebar secundario**: sin producto elegido, el **perfil** (lo que dijeron las centrales y el tope de cada entidad,

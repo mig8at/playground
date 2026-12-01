@@ -45,7 +45,13 @@ function someTerms(terms = []) {
 }
 
 // ── el cliente ──
-const form = reactive({ firstName: '', lastName: '', document: '', issueDate: '', email: '', phone: '', authorized: false })
+/* La persona de EJEMPLO con que abre el modo simulado (ficticia; elegida porque su cédula da un resultado variado: 10
+ * de 14 entidades le dan cupo y otras la rechazan). En el modo de datos reales el formulario arranca vacío: esa cédula
+ * se consultaría en prod. */
+const DEMO_CLIENT = { firstName: 'Laura', lastName: 'Gómez Restrepo', document: '1000000006', issueDate: '2012-03-15',
+  email: 'laura.gomez@example.com', phone: '3001234567', authorized: true }
+const EMPTY_CLIENT = { firstName: '', lastName: '', document: '', issueDate: '', email: '', phone: '', authorized: false }
+const form = reactive({ ...EMPTY_CLIENT })
 const fieldErrors = ref({})
 const profile = ref(readPref('marketplace.profile', 'auto'))
 const pickProfile = (id) => { profile.value = id; savePref('marketplace.profile', id); if (evaluation.value) evaluate() }
@@ -61,8 +67,10 @@ async function pickMode(id) {
   if (mode.value === id) return
   const again = !!evaluation.value
   mode.value = id; savePref('marketplace.mode', id)
-  evaluation.value = null; selectedId.value = ''; merchantFilter.value = 'all'
+  evaluation.value = null; selectedId.value = ''; merchantFilter.value = 'all'; fieldErrors.value = {}
   await loadCatalog()
+  if (id === 'demo') { loadDemoClient(); return }
+  Object.assign(form, EMPTY_CLIENT) // la persona de ejemplo no se consulta en prod
   if (again) evaluate()
 }
 const target = ref(readPref('marketplace.target', 'prod'))
@@ -111,8 +119,14 @@ async function evaluate() {
   } catch (e) { apiError.value = e.message } finally { loading.value = false; loadSide() }
 }
 function reset() {
-  Object.assign(form, { firstName: '', lastName: '', document: '', issueDate: '', email: '', phone: '', authorized: false })
+  Object.assign(form, EMPTY_CLIENT)
   evaluation.value = null; fieldErrors.value = {}; selectedId.value = ''
+}
+/** Carga la persona de ejemplo y la evalúa: es como abre el modo simulado. */
+function loadDemoClient() {
+  Object.assign(form, DEMO_CLIENT)
+  fieldErrors.value = {}; selectedId.value = ''
+  evaluate()
 }
 
 // ── los productos ──
@@ -226,7 +240,7 @@ onMounted(() => {
       else if (id.startsWith('target:')) pickTarget(id.slice(7))
     },
   })
-  loadCatalog()
+  loadCatalog().then(() => { if (mode.value === 'demo') loadDemoClient() })
   loadSide()
 })
 onBeforeUnmount(() => { window.removeEventListener('resize', onWindowResize); themeBinding?.destroy?.(); menuBinding?.destroy?.() })
@@ -239,6 +253,7 @@ onBeforeUnmount(() => { window.removeEventListener('resize', onWindowResize); th
       <div class="region-head">
         <span>Cliente</span>
         <div class="region-actions">
+          <button v-if="mode === 'demo'" type="button" class="region-action" title="Cargar la persona de ejemplo" aria-label="Cargar la persona de ejemplo" @click="loadDemoClient"><span class="ui-icon" data-icon="person" aria-hidden="true"></span></button>
           <button type="button" class="region-action" title="Empezar con otro cliente" aria-label="Empezar con otro cliente" @click="reset"><span class="ui-icon" data-icon="eraser" aria-hidden="true"></span></button>
         </div>
       </div>
