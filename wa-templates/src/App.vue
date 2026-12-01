@@ -80,6 +80,8 @@ const candidates = computed(() => {
 const groupLabel = (name) => { const a = accounts.value.find((x) => x.name === name); return a?.label || (name ? name[0].toUpperCase() + name.slice(1) : 'Sin grupo') }
 // El grupo de un comercio: el que se le eligió; si no, la cuenta de su primer template; si no, ninguno.
 const groupOf = (m) => m.account || bySid.value[m.templates[0]?.sid]?.account || ''
+// +573127772989 → +57 312 777 2989 (Colombia); otro país, tal cual.
+const phoneLabel = (p) => (/^\+57\d{10}$/.test(p) ? `+57 ${p.slice(3, 6)} ${p.slice(6, 9)} ${p.slice(9)}` : p)
 const groups = computed(() => {
   const list = accounts.value.map((a) => ({ ...a, label: groupLabel(a.name),
     merchants: assignedList.value.filter((m) => groupOf(m) === a.name),
@@ -259,6 +261,7 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
               <button type="button" class="group-tog" :aria-expanded="isOpen(g.name)" :title="g.sid || ''" @click="toggleGroup(g.name)">
                 <span class="ui-icon chev" data-icon="chevron" aria-hidden="true"></span>
                 <span class="group-name">{{ g.label }}</span>
+                <span v-if="g.phone" class="group-phone">{{ phoneLabel(g.phone) }}</span>
                 <span v-if="g.snapshot" class="snap" :title="`Foto del ${shortDate(g.snapshot)}, leída con la sesión de la consola: no se actualiza sola (wa-templates/CLAUDE.md)`">foto</span>
               </button>
               <span class="group-counts" :title="`${g.merchants.length} comercios · ${g.error ? 'sin leer' : g.templates.length + ' templates'}`">

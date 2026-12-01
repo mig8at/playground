@@ -21,8 +21,10 @@ adjunto arriba y los botones abajo; el OTP con el texto fijo que pone Meta.
   subcuenta «Support» y las de `TWILIO_ACCOUNTS` (Grupo Alianza / onvacation desde el 2026-11-30;
   `connectors/twilio/README.md` §2b). Cada template dice su cuenta, y una cuenta sin credencial sale con su error en
   el catálogo (no como vacía). Un template asignado que ninguna devuelve sale «no está en esta cuenta».
-- **Se organiza por GRUPOS: un grupo es una cuenta de Twilio** (Support, Grupo Alianza…), con sus comercios y su
-  catálogo. Un comercio va al grupo que se le elige (`account` en `assignments.json`) o, si no, al de su primer
+- **Se organiza por GRUPOS: un grupo es una cuenta de Twilio y su número de WhatsApp** («Grupo Alianza +57 312 777
+  2989»), con sus comercios y su catálogo. Adentro, los grupos internos (onvacation dentro de Grupo Alianza) salen del
+  prefijo del nombre, en el árbol. El número sale de los senders de la cuenta si la llave alcanza
+  (`twilio/messaging/whatsapp-senders/list`); si no, de `TWILIO_<NOMBRE>_PHONE`; en una foto, de `-phone` al importar. Un comercio va al grupo que se le elige (`account` en `assignments.json`) o, si no, al de su primer
   template. Un template sólo se puede mandar desde la cuenta donde vive: asignarle a un comercio uno de otro grupo lo
   marca. El nombre del grupo sale de Twilio o de `TWILIO_<NOMBRE>_LABEL`.
 - **Dentro de cada grupo, los templates van en árbol por el prefijo del nombre**, como un explorador de claves de Redis:
@@ -38,7 +40,7 @@ adjunto arriba y los botones abajo; el OTP con el texto fijo que pone Meta.
   `ContentAndApprovals`. Se baja con Jarvis, con la cuenta elegida en la consola, y se importa:
 
       bin/jarvis download 'https://www.twilio.com/console/channels/api/v2/content/approvals?PageSize=200'
-      go run ./wa-templates/server -import jarvis/.data/descargas/approvals -account otp -label 'WhatsApp OTP (principal)'
+      go run ./wa-templates/server -import jarvis/.data/descargas/approvals -account otp -label 'WhatsApp OTP (principal)' -phone +57…
 
   El grupo sale con la marca «foto» y su fecha: no se actualiza solo. Si después esa cuenta tiene credencial en
   `connectors/.env` con el mismo nombre, la lectura en vivo gana. La primera foto: la cuenta principal «WhatsApp OTP»,

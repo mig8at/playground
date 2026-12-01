@@ -45,7 +45,8 @@ lo mejor: se revoca sin tocar el token):
 
     TWILIO_ACCOUNTS=alianza
     TWILIO_ALIANZA_SID=ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx   # el AC… de la cuenta, NO el SK… de la llave
-    TWILIO_ALIANZA_LABEL=Grupo Alianza (onvacation)          # opcional: el nombre para mostrarla
+    TWILIO_ALIANZA_LABEL=Grupo Alianza                       # opcional: el nombre para mostrarla
+    TWILIO_ALIANZA_PHONE=+573127772989                       # opcional: su número, si la llave no lee los senders
     TWILIO_ALIANZA_API_KEY=SK…        # o TWILIO_ALIANZA_TOKEN=<su Auth Token>
     TWILIO_ALIANZA_API_SECRET=…
 

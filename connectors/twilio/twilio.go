@@ -24,9 +24,10 @@ import (
 // Los hosts reales. Un GET sólo sale hacia un host de Twilio: la credencial viaja en cada pedido, y un
 // `pg twilio get --url` apuntado a otro lado la regalaría.
 const (
-	CoreAPI    = "https://api.twilio.com"
-	ContentAPI = "https://content.twilio.com"
-	IAM        = "https://iam.twilio.com"
+	CoreAPI      = "https://api.twilio.com"
+	ContentAPI   = "https://content.twilio.com"
+	IAM          = "https://iam.twilio.com"
+	MessagingAPI = "https://messaging.twilio.com"
 	// maxBody es el tope de una respuesta: más que esto es un error, no algo que se lee a medias.
 	maxBody = 5_000_000
 )
@@ -47,6 +48,8 @@ type Named struct {
 	APIKey, APISecret     string
 	// Label es el nombre para mostrarla (TWILIO_<NOMBRE>_LABEL): una llave restringida puede no leer el de Twilio.
 	Label string
+	// Phone es su número de WhatsApp (TWILIO_<NOMBRE>_PHONE), para cuando la llave no puede leer los senders.
+	Phone string
 }
 
 // DefaultAccount es el nombre de la cuenta de `TWILIO_SID`: la subcuenta «Support».
@@ -77,7 +80,7 @@ func LoadConfig() (Config, error) {
 		}
 		p := "TWILIO_" + strings.ToUpper(n) + "_"
 		c.Named[n] = Named{AccountSID: v.Get(p + "SID"), AuthToken: v.Get(p + "TOKEN"),
-			APIKey: v.Get(p + "API_KEY"), APISecret: v.Get(p + "API_SECRET"), Label: v.Get(p + "LABEL")}
+			APIKey: v.Get(p + "API_KEY"), APISecret: v.Get(p + "API_SECRET"), Label: v.Get(p + "LABEL"), Phone: v.Get(p + "PHONE")}
 	}
 	return c, nil
 }
@@ -300,6 +303,39 @@ func (c *Client) Accounts(ctx context.Context) ([]AccountInfo, error) {
 		am, _ := a.(map[string]any)
 		out = append(out, AccountInfo{SID: s(am["sid"]), Status: s(am["status"]), Type: s(am["type"]),
 			FriendlyName: s(am["friendly_name"]), Owner: s(am["owner_account_sid"])})
+	}
+	return out, nil
+}
+
+// Sender es un número de WhatsApp de la cuenta: `whatsapp:+57…`, su estado (ONLINE, OFFLINE…) y el nombre que ve el
+// cliente. Necesita el permiso twilio/messaging/whatsapp-senders/list.
+type Sender struct {
+	ID, Status, Name string
+}
+
+// SandboxSender es el número compartido de pruebas de Twilio: aparece en las cuentas y no es de nadie.
+const SandboxSender = "whatsapp:+14155238886"
+
+// Senders son los números de WhatsApp de la cuenta, sin el sandbox.
+func (c *Client) Senders(ctx context.Context) ([]Sender, error) {
+	status, body, err := c.Get(ctx, c.URL(MessagingAPI, "/v2/Channels/Senders?Channel=whatsapp&PageSize=50"))
+	if err != nil {
+		return nil, err
+	}
+	if status != 200 {
+		return nil, fmt.Errorf("HTTP %d: %s", status, Why(status, body))
+	}
+	m, _ := body.(map[string]any)
+	list, _ := m["senders"].([]any)
+	var out []Sender
+	for _, it := range list {
+		sm, _ := it.(map[string]any)
+		profile, _ := sm["profile"].(map[string]any)
+		sd := Sender{ID: s(sm["sender_id"]), Status: s(sm["status"]), Name: s(profile["name"])}
+		if sd.ID == SandboxSender {
+			continue
+		}
+		out = append(out, sd)
 	}
 	return out, nil
 }

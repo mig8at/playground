@@ -52,7 +52,7 @@ type Template struct {
 	// Detail son los types tal como los da Twilio (botón de la lista, opciones, encabezado, la recomendación de
 	// seguridad del OTP…): la vista previa estilo WhatsApp los necesita y no vale la pena modelar cada uno.
 	Detail map[string]any `json:"detail,omitempty"`
-	Media     []string          `json:"media,omitempty"`
+	Media  []string       `json:"media,omitempty"`
 	// Status: unsubmitted · received · pending · approved · rejected · paused · disabled.
 	Status    string `json:"status"`
 	Category  string `json:"category"`
@@ -99,9 +99,11 @@ type cached[T any] struct {
 
 // AccountState es una cuenta de Twilio configurada y cómo le fue a la última lectura.
 type AccountState struct {
-	Name      string `json:"name"`
-	Label     string `json:"label,omitempty"` // el nombre de la cuenta en Twilio («Grupo Alianza»), si la credencial lo lee
-	SID       string `json:"sid"`
+	Name  string `json:"name"`
+	Label string `json:"label,omitempty"` // el nombre de la cuenta en Twilio («Grupo Alianza»), si la credencial lo lee
+	SID   string `json:"sid"`
+	// Phone es el número de WhatsApp de la cuenta: el grupo grande se nombra por él (cada cuenta, su número).
+	Phone     string `json:"phone,omitempty"`
 	Templates int    `json:"templates"`
 	Error     string `json:"error,omitempty"`
 	// Snapshot es la fecha de la foto cuando la cuenta se lee de un archivo y no en vivo (ver importSnapshot).
@@ -129,6 +131,7 @@ func main() {
 	importFile := flag.String("import", "", "importa una foto de los templates de una cuenta (el JSON de ContentAndApprovals) y sale")
 	account := flag.String("account", "", "con -import: el nombre del grupo (minúsculas, p. ej. otp)")
 	label := flag.String("label", "", "con -import: el nombre para mostrarlo")
+	phone := flag.String("phone", "", "con -import: el número de WhatsApp de la cuenta (+57…)")
 	flag.Parse()
 	root := os.Getenv("MY_TOOLS_ROOT")
 	if root == "" {
@@ -137,7 +140,7 @@ func main() {
 	s := &server{file: filepath.Join(root, "wa-templates", "assignments.json"),
 		snapshots: filepath.Join(root, "wa-templates", ".data", "snapshots"), merchants: map[string]cached[[]Merchant]{}}
 	if *importFile != "" {
-		n, err := importSnapshot(s.snapshots, *importFile, *account, *label)
+		n, err := importSnapshot(s.snapshots, *importFile, *account, *label, *phone)
 		if err != nil {
 			log.Fatal("wa-templates: ", err)
 		}
@@ -234,10 +237,15 @@ func (s *server) fetchAll(ctx context.Context) (templateRead, error) {
 			}
 			states[i].SID = sid
 			states[i].Label = cfg.Named[name].Label
+			states[i].Phone = cfg.Named[name].Phone
 			if err == nil {
 				// el nombre visible es un extra: una llave restringida puede leer templates y no la cuenta
 				if accts, aerr := cl.Accounts(ctx); aerr == nil && len(accts) > 0 && states[i].Label == "" {
 					states[i].Label = accts[0].FriendlyName
+				}
+				// el número, de los senders si la llave alcanza; si no, el de TWILIO_<NOMBRE>_PHONE
+				if senders, serr := cl.Senders(ctx); serr == nil && len(senders) > 0 {
+					states[i].Phone = pickSender(senders)
 				}
 				lists[i], err = fetchTemplates(ctx, cl, name)
 			}
@@ -476,6 +484,7 @@ type snapshotFile struct {
 	Name     string           `json:"name"`
 	Label    string           `json:"label,omitempty"`
 	SID      string           `json:"sid"`
+	Phone    string           `json:"phone,omitempty"`
 	Taken    string           `json:"taken"`
 	Contents []map[string]any `json:"contents"`
 }
@@ -487,7 +496,7 @@ type snapshot struct {
 
 var snapshotName = regexp.MustCompile(`^[a-z][a-z0-9]{0,30}$`)
 
-func importSnapshot(dir, file, name, label string) (int, error) {
+func importSnapshot(dir, file, name, label, phone string) (int, error) {
 	if !snapshotName.MatchString(name) {
 		return 0, fmt.Errorf("-account %q: minúsculas y dígitos (p. ej. otp)", name)
 	}
@@ -514,7 +523,7 @@ func importSnapshot(dir, file, name, label string) (int, error) {
 			break
 		}
 	}
-	out, _ := json.MarshalIndent(snapshotFile{Name: name, Label: label, SID: sid, Taken: time.Now().Format(time.RFC3339), Contents: in.Contents}, "", "  ")
+	out, _ := json.MarshalIndent(snapshotFile{Name: name, Label: label, SID: sid, Phone: phone, Taken: time.Now().Format(time.RFC3339), Contents: in.Contents}, "", "  ")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return 0, err
 	}
@@ -532,7 +541,7 @@ func readSnapshots(dir string) []snapshot {
 			err = json.Unmarshal(b, &sf)
 		}
 		name := strings.TrimSuffix(filepath.Base(f), ".json")
-		st := AccountState{Name: name, Label: sf.Label, SID: sf.SID, Snapshot: sf.Taken}
+		st := AccountState{Name: name, Label: sf.Label, SID: sf.SID, Phone: sf.Phone, Snapshot: sf.Taken}
 		if err != nil {
 			st.Error = fmt.Sprintf("la foto %s no se pudo leer: %v", filepath.Base(f), err)
 			out = append(out, snapshot{state: st})
@@ -548,4 +557,16 @@ func readSnapshots(dir string) []snapshot {
 		out = append(out, snapshot{state: st, templates: list})
 	}
 	return out
+}
+
+// pickSender: el número de la cuenta, el primero en línea (o el primero que haya), sin el `whatsapp:` del frente.
+func pickSender(list []twilio.Sender) string {
+	best := list[0]
+	for _, sd := range list {
+		if strings.EqualFold(sd.Status, "ONLINE") {
+			best = sd
+			break
+		}
+	}
+	return strings.TrimPrefix(best.ID, "whatsapp:")
 }
