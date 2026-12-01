@@ -64,9 +64,10 @@ function toggleGroup(name) {
 // prefijo que comparten dos o más templates es una carpeta; uno solo queda como hoja. Hasta MAX_DEPTH niveles.
 const MAX_DEPTH = 3
 // El orden dentro de cada número (decisión de Miguel, 2026-11-30), el MISMO para todos: primero el GRUPO (el primer
-// segmento del nombre: onvacation en alianza, capital o lenders en la cuenta principal), como carpeta padre; adentro, la
-// CATEGORÍA de Meta; adentro, el resto del nombre por prefijo. Un primer segmento es grupo si está declarado en
-// groups.json o si lo comparten dos o más templates; los que quedan solos van en la carpeta «sin grupo», al final.
+// segmento del nombre, p. ej. onvacation en alianza), como carpeta padre; adentro, la CATEGORÍA de Meta; adentro, el
+// resto del nombre por prefijo. SÓLO es grupo lo declarado en groups.json (2026-11-30): que dos nombres compartan el
+// primer segmento no lo hace un grupo (en la principal salían `copy`, `confim`, `app`…). Todo lo demás va a la carpeta
+// «sin grupo», al final, donde los prefijos compartidos siguen armando carpetas adentro.
 // La categoría es lo único que Twilio da para agrupar, además del nombre: dice para qué es y cuánto cuesta. Un template
 // sin mandar a Meta no tiene; Meta puede cambiarla al aprobar, y entonces el template se muda de carpeta
 // (connectors/twilio/README.md: UTILITY que vuelve MARKETING).
@@ -90,26 +91,22 @@ function categoryNodes(list, scope = '', depth = 0) {
 // Los nodos de un número: sus grupos (declarados primero, después por nombre; abiertos los declarados) y al final la
 // carpeta «sin grupo» con los sueltos, por categoría.
 function groupNodes(g) {
-  const declared = new Set(g.groups || [])
-  const buckets = new Map()
-  for (const t of g.templates) {
-    const head = t.name.split('_')[0]
-    if (!buckets.has(head)) buckets.set(head, [])
-    buckets.get(head).push(t)
-  }
-  for (const d of declared) if (!buckets.has(d) && !query.value) buckets.set(d, [])
-  const groups = [], loose = []
-  for (const [head, items] of buckets) {
-    if (declared.has(head) || items.length > 1) {
-      groups.push({ path: (declared.has(head) ? 'grp:' : 'pre:') + head, label: head, count: items.length,
-        children: categoryNodes(items, head + ':', 1), internal: declared.has(head) })
-    } else loose.push(...items)
-  }
-  groups.sort((a, b) => (b.internal - a.internal) || a.label.localeCompare(b.label))
+  const declared = g.groups || []
+  const inGroup = (t, grp) => t.name === grp || t.name.startsWith(grp + '_')
+  const groups = declared.map((grp) => {
+    const items = g.templates.filter((t) => inGroup(t, grp))
+    return { path: 'grp:' + grp, label: grp, count: items.length, children: categoryNodes(items, grp + ':', 1), internal: true }
+  }).filter((n) => n.count || !query.value)
+  const loose = g.templates.filter((t) => !declared.some((grp) => inGroup(t, grp)))
   // los sueltos también van en una carpeta, al final: así cada número tiene la misma forma (grupos y «sin grupo»)
   if (loose.length) groups.push({ path: 'pre:\u0000loose', label: 'sin grupo', count: loose.length, children: categoryNodes(loose, 'loose:'), loose: true })
   return groups
 }
+// El orden de las hojas: primero lo que se puede mandar (aprobado), después lo que está en revisión, y al final lo que
+// no se puede usar (sin mandar, rechazado, pausado o deshabilitado), atenuado.
+const STATUS_RANK = { approved: 0, received: 1, pending: 1, paused: 2, unsubmitted: 3, rejected: 4, disabled: 4 }
+const rank = (t) => STATUS_RANK[t.status] ?? 2
+const usable = (t) => rank(t) < 2
 function buildTree(list, depth = 0, prefix = '') {
   const buckets = new Map()
   for (const t of list) {
@@ -128,8 +125,8 @@ function buildTree(list, depth = 0, prefix = '') {
       out.push({ path, label: key, count: items.length, children: buildTree(items, depth + 1, path) })
     }
   }
-  // carpetas primero, cada parte por nombre
-  return out.sort((a, b) => (!!b.children - !!a.children) || a.label.localeCompare(b.label))
+  // carpetas primero, por nombre; después las hojas, primero las que se pueden mandar
+  return out.sort((a, b) => (!!b.children - !!a.children) || (a.leaf && b.leaf ? rank(a.leaf) - rank(b.leaf) : 0) || a.label.localeCompare(b.label))
 }
 const openNodes = ref(new Set(JSON.parse(localStorage.getItem('wa-templates.open-nodes') || '[]')))
 // Los grupos internos y las categorías arrancan abiertos; las carpetas de prefijo, cerradas. El mismo conjunto guarda la
@@ -225,7 +222,7 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
                   <button v-if="r.children" type="button" class="nav-row tree-node" :style="{ '--depth': r.depth }" :aria-expanded="nodeOpen(g.name, r.path)" :title="`${r.path}… · ${r.count} templates`" @click="toggleNode(g.name, r.path)">
                     <span class="ui-icon chev" :class="{ open: nodeOpen(g.name, r.path) }" data-icon="chevron" aria-hidden="true"></span><span class="nav-name" :class="r.internal ? 'grp mono' : r.loose ? 'loose' : r.path.startsWith('pre:') ? 'head mono' : r.category ? 'cat' : 'mono'">{{ r.label }}</span><span class="count">{{ r.count }}</span>
                   </button>
-                  <a v-else class="nav-row tree-leaf" :style="{ '--depth': r.depth }" :class="{ on: picked?.kind === 'template' && picked.id === r.leaf.sid }" :href="`#/template/${r.leaf.sid}`" :title="`${r.leaf.name} · ${STATUS[r.leaf.status] || r.leaf.status}`">
+                  <a v-else class="nav-row tree-leaf" :style="{ '--depth': r.depth }" :class="{ on: picked?.kind === 'template' && picked.id === r.leaf.sid, off: !usable(r.leaf) }" :href="`#/template/${r.leaf.sid}`" :title="`${r.leaf.name} · ${STATUS[r.leaf.status] || r.leaf.status}`">
                     <span class="dot" :class="statusClass(r.leaf.status)" aria-hidden="true"></span><span class="nav-name mono">{{ r.label }}</span>
                   </a>
                 </template>

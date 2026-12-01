@@ -53,6 +53,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .tree-node .nav-name.loose { font-style: italic; color: var(--fg-2) }
 .tree-node .nav-name.cat { font-weight: 600; font-size: var(--text-sm) }
 .tree-leaf .dot { margin: 0 2px }
+/* lo que no se puede mandar (sin mandar, rechazado…) queda atenuado y al final de su carpeta */
+.tree-leaf.off .nav-name { color: var(--fg-3) }
 
 .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--fg-3) }
 .dot.ok { background: var(--status-ok) } .dot.warn { background: var(--status-warn) } .dot.bad { background: var(--status-bad) }
