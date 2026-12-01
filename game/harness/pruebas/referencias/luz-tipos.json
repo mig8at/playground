@@ -5,7 +5,7 @@
   "area": 72,
   "duplex": false,
   "puntos": 4,
-  "porVentana": 0,
+  "porVentana": 4024,
   "porPuerta": 0,
   "fugas": []
  },
@@ -15,7 +15,7 @@
   "area": 108,
   "duplex": false,
   "puntos": 6,
-  "porVentana": 0,
+  "porVentana": 6862,
   "porPuerta": 0,
   "fugas": []
  },
@@ -25,7 +25,7 @@
   "area": 56,
   "duplex": false,
   "puntos": 3,
-  "porVentana": 0,
+  "porVentana": 1173,
   "porPuerta": 0,
   "fugas": []
  },
@@ -35,7 +35,7 @@
   "area": 60,
   "duplex": false,
   "puntos": 4,
-  "porVentana": 0,
+  "porVentana": 4198,
   "porPuerta": 0,
   "fugas": []
  },
@@ -45,7 +45,7 @@
   "area": 48,
   "duplex": false,
   "puntos": 3,
-  "porVentana": 0,
+  "porVentana": 4340,
   "porPuerta": 0,
   "fugas": []
  },
@@ -55,7 +55,7 @@
   "area": 24,
   "duplex": false,
   "puntos": 2,
-  "porVentana": 0,
+  "porVentana": 1405,
   "porPuerta": 0,
   "fugas": []
  },
@@ -65,18 +65,17 @@
   "area": 48,
   "duplex": false,
   "puntos": 3,
-  "porVentana": 0,
+  "porVentana": 3798,
   "porPuerta": 0,
   "fugas": []
  },
  "T-0h3aglp0qfk75d": {
   "cumple": true,
-  "parcial": "dúplex: sólo su primer nivel",
+  "duplex": true,
   "ejemplo": "1:L3-201",
   "area": 128,
-  "duplex": true,
-  "puntos": 9,
-  "porVentana": 3793,
+  "puntos": 10,
+  "porVentana": 14231,
   "porPuerta": 0,
   "fugas": []
  },
@@ -86,29 +85,27 @@
   "area": 84,
   "duplex": false,
   "puntos": 4,
-  "porVentana": 0,
+  "porVentana": 4033,
   "porPuerta": 0,
   "fugas": []
  },
  "T-0lsmagk1xo5vku": {
   "cumple": true,
-  "parcial": "dúplex: sólo su primer nivel",
+  "duplex": true,
   "ejemplo": "1:L7-101",
   "area": 200,
-  "duplex": true,
-  "puntos": 10,
-  "porVentana": 3782,
+  "puntos": 11,
+  "porVentana": 23201,
   "porPuerta": 0,
   "fugas": []
  },
  "T-0msyl4o0p1vggm": {
   "cumple": true,
-  "parcial": "dúplex: sólo su primer nivel",
+  "duplex": true,
   "ejemplo": "1:L55-301",
   "area": 272,
-  "duplex": true,
-  "puntos": 18,
-  "porVentana": 8508,
+  "puntos": 20,
+  "porVentana": 34046,
   "porPuerta": 0,
   "fugas": []
  },
@@ -118,18 +115,17 @@
   "area": 48,
   "duplex": false,
   "puntos": 3,
-  "porVentana": 0,
+  "porVentana": 4136,
   "porPuerta": 0,
   "fugas": []
  },
  "T-0nmndpn1viad9z": {
   "cumple": true,
-  "parcial": "dúplex: sólo su primer nivel",
+  "duplex": true,
   "ejemplo": "1:L53-201",
   "area": 128,
-  "duplex": true,
-  "puntos": 7,
-  "porVentana": 1872,
+  "puntos": 8,
+  "porVentana": 13749,
   "porPuerta": 0,
   "fugas": []
  },
@@ -139,7 +135,7 @@
   "area": 108,
   "duplex": false,
   "puntos": 6,
-  "porVentana": 0,
+  "porVentana": 5203,
   "porPuerta": 0,
   "fugas": []
  },
@@ -149,7 +145,7 @@
   "area": 108,
   "duplex": false,
   "puntos": 6,
-  "porVentana": 0,
+  "porVentana": 12016,
   "porPuerta": 0,
   "fugas": []
  },
@@ -159,7 +155,7 @@
   "area": 60,
   "duplex": false,
   "puntos": 4,
-  "porVentana": 0,
+  "porVentana": 3937,
   "porPuerta": 0,
   "fugas": []
  },
@@ -169,18 +165,17 @@
   "area": 56,
   "duplex": false,
   "puntos": 3,
-  "porVentana": 5,
+  "porVentana": 3819,
   "porPuerta": 0,
   "fugas": []
  },
  "T-0t7jg6p17fpuv3": {
   "cumple": true,
-  "parcial": "dúplex: sólo su primer nivel",
+  "duplex": true,
   "ejemplo": "1:L52-201",
   "area": 56,
-  "duplex": true,
-  "puntos": 4,
-  "porVentana": 1337,
+  "puntos": 5,
+  "porVentana": 7473,
   "porPuerta": 0,
   "fugas": []
  },
@@ -190,7 +185,7 @@
   "area": 32,
   "duplex": false,
   "puntos": 2,
-  "porVentana": 0,
+  "porVentana": 4355,
   "porPuerta": 0,
   "fugas": []
  },
@@ -200,7 +195,7 @@
   "area": 144,
   "duplex": false,
   "puntos": 6,
-  "porVentana": 0,
+  "porVentana": 7918,
   "porPuerta": 0,
   "fugas": []
  },
@@ -210,18 +205,17 @@
   "area": 144,
   "duplex": false,
   "puntos": 6,
-  "porVentana": 0,
+  "porVentana": 6046,
   "porPuerta": 0,
   "fugas": []
  },
  "T-0zfodv91ne0ghd": {
   "cumple": true,
-  "parcial": "dúplex: sólo su primer nivel",
+  "duplex": true,
   "ejemplo": "1:L5-101",
   "area": 128,
-  "duplex": true,
-  "puntos": 9,
-  "porVentana": 2415,
+  "puntos": 10,
+  "porVentana": 13225,
   "porPuerta": 0,
   "fugas": []
  },
@@ -231,7 +225,7 @@
   "area": 108,
   "duplex": false,
   "puntos": 6,
-  "porVentana": 0,
+  "porVentana": 7211,
   "porPuerta": 0,
   "fugas": []
  },
@@ -241,7 +235,7 @@
   "area": 72,
   "duplex": false,
   "puntos": 4,
-  "porVentana": 0,
+  "porVentana": 4046,
   "porPuerta": 0,
   "fugas": []
  },
@@ -251,62 +245,29 @@
   "area": 84,
   "duplex": false,
   "puntos": 4,
-  "porVentana": 0,
+  "porVentana": 1661,
   "porPuerta": 0,
   "fugas": []
  },
  "T-16tbxe611cn754": {
   "cumple": true,
-  "parcial": "dúplex: sólo su primer nivel",
+  "duplex": true,
   "ejemplo": "1:L4-101",
   "area": 200,
-  "duplex": true,
-  "puntos": 10,
-  "porVentana": 2945,
+  "puntos": 11,
+  "porVentana": 18784,
   "porPuerta": 0,
   "fugas": []
  },
  "T-17kxqds0p5d36s": {
-  "cumple": false,
-  "parcial": "dúplex: sólo su primer nivel",
+  "cumple": true,
+  "duplex": true,
   "ejemplo": "1:L51-201",
   "area": 200,
-  "duplex": true,
-  "puntos": 9,
-  "porVentana": 3376,
+  "puntos": 10,
+  "porVentana": 14953,
   "porPuerta": 0,
-  "fugas": [
-   {
-    "por": "muro",
-    "en": [
-     162,
-     7,
-     84
-    ],
-    "pixeles": 4,
-    "zona": "vestibulo"
-   },
-   {
-    "por": "muro",
-    "en": [
-     162,
-     7.5,
-     84
-    ],
-    "pixeles": 4,
-    "zona": "vestibulo"
-   },
-   {
-    "por": "muro",
-    "en": [
-     162,
-     8,
-     84
-    ],
-    "pixeles": 4,
-    "zona": "vestibulo"
-   }
-  ]
+  "fugas": []
  },
  "T-199h6pi0hmy4p2": {
   "cumple": true,
@@ -314,29 +275,27 @@
   "area": 24,
   "duplex": false,
   "puntos": 2,
-  "porVentana": 0,
+  "porVentana": 2469,
   "porPuerta": 0,
   "fugas": []
  },
  "T-1d3rxl1098i37j": {
   "cumple": true,
-  "parcial": "dúplex: sólo su primer nivel",
+  "duplex": true,
   "ejemplo": "1:L64-101",
   "area": 200,
-  "duplex": true,
-  "puntos": 10,
-  "porVentana": 1444,
+  "puntos": 11,
+  "porVentana": 20490,
   "porPuerta": 0,
   "fugas": []
  },
  "T-1dtujnq1dcl9zg": {
   "cumple": true,
-  "parcial": "dúplex: sólo su primer nivel",
+  "duplex": true,
   "ejemplo": "1:L26-501",
   "area": 344,
-  "duplex": true,
-  "puntos": 23,
-  "porVentana": 12255,
+  "puntos": 25,
+  "porVentana": 48020,
   "porPuerta": 0,
   "fugas": []
  },
@@ -346,7 +305,7 @@
   "area": 36,
   "duplex": false,
   "puntos": 3,
-  "porVentana": 0,
+  "porVentana": 3967,
   "porPuerta": 0,
   "fugas": []
  },
@@ -356,7 +315,7 @@
   "area": 56,
   "duplex": false,
   "puntos": 3,
-  "porVentana": 0,
+  "porVentana": 4851,
   "porPuerta": 0,
   "fugas": []
  },
@@ -366,7 +325,7 @@
   "area": 48,
   "duplex": false,
   "puntos": 3,
-  "porVentana": 0,
+  "porVentana": 1462,
   "porPuerta": 0,
   "fugas": []
  },
@@ -376,7 +335,7 @@
   "area": 32,
   "duplex": false,
   "puntos": 2,
-  "porVentana": 0,
+  "porVentana": 2191,
   "porPuerta": 0,
   "fugas": []
  },
@@ -386,7 +345,7 @@
   "area": 108,
   "duplex": false,
   "puntos": 6,
-  "porVentana": 0,
+  "porVentana": 6342,
   "porPuerta": 0,
   "fugas": []
  },
@@ -396,7 +355,7 @@
   "area": 84,
   "duplex": false,
   "puntos": 5,
-  "porVentana": 0,
+  "porVentana": 6977,
   "porPuerta": 0,
   "fugas": []
  },
@@ -406,7 +365,7 @@
   "area": 56,
   "duplex": false,
   "puntos": 3,
-  "porVentana": 0,
+  "porVentana": 2492,
   "porPuerta": 0,
   "fugas": []
  },
@@ -416,7 +375,7 @@
   "area": 60,
   "duplex": false,
   "puntos": 4,
-  "porVentana": 0,
+  "porVentana": 7140,
   "porPuerta": 0,
   "fugas": []
  },
@@ -426,7 +385,7 @@
   "area": 56,
   "duplex": false,
   "puntos": 3,
-  "porVentana": 0,
+  "porVentana": 3466,
   "porPuerta": 0,
   "fugas": []
  },
@@ -436,7 +395,7 @@
   "area": 48,
   "duplex": false,
   "puntos": 3,
-  "porVentana": 0,
+  "porVentana": 5463,
   "porPuerta": 0,
   "fugas": []
  },
@@ -446,7 +405,7 @@
   "area": 32,
   "duplex": false,
   "puntos": 2,
-  "porVentana": 0,
+  "porVentana": 2903,
   "porPuerta": 0,
   "fugas": []
  },
@@ -456,7 +415,7 @@
   "area": 108,
   "duplex": false,
   "puntos": 6,
-  "porVentana": 0,
+  "porVentana": 6815,
   "porPuerta": 0,
   "fugas": []
  },
@@ -466,7 +425,7 @@
   "area": 72,
   "duplex": false,
   "puntos": 4,
-  "porVentana": 0,
+  "porVentana": 3578,
   "porPuerta": 0,
   "fugas": []
  },
@@ -476,7 +435,7 @@
   "area": 36,
   "duplex": false,
   "puntos": 3,
-  "porVentana": 0,
+  "porVentana": 3967,
   "porPuerta": 0,
   "fugas": []
  },
@@ -486,29 +445,27 @@
   "area": 84,
   "duplex": false,
   "puntos": 5,
-  "porVentana": 0,
+  "porVentana": 6515,
   "porPuerta": 0,
   "fugas": []
  },
  "T-1uha5sp123fssl": {
   "cumple": true,
-  "parcial": "dúplex: sólo su primer nivel",
+  "duplex": true,
   "ejemplo": "1:L70-101",
   "area": 128,
-  "duplex": true,
-  "puntos": 9,
-  "porVentana": 2485,
+  "puntos": 10,
+  "porVentana": 11909,
   "porPuerta": 0,
   "fugas": []
  },
  "T-1vsf91601j0cqm": {
   "cumple": true,
-  "parcial": "dúplex: sólo su primer nivel",
+  "duplex": true,
   "ejemplo": "1:L63-101",
   "area": 56,
-  "duplex": true,
-  "puntos": 4,
-  "porVentana": 1312,
+  "puntos": 5,
+  "porVentana": 6768,
   "porPuerta": 0,
   "fugas": []
  },
@@ -518,7 +475,7 @@
   "area": 48,
   "duplex": false,
   "puntos": 3,
-  "porVentana": 0,
+  "porVentana": 4658,
   "porPuerta": 0,
   "fugas": []
  }

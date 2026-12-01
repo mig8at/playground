@@ -17,7 +17,10 @@ import {OBJETOS,placeParts} from './objetos3d.js';
 import {pendienteEn,alturaMansarda} from '../engine/techos.js';
 import {bordesDe} from '../engine/duplex.js';
 
-export const DUPLEX3D={enrase:.6,muro:.1,canto:.25,baranda:{alto:.95}};
+// (solape —2026-12-01, la luz por tipo: harness validar-luz-tipos—: los muros del altillo arrancan 22 cm por debajo de su piso —el espesor de
+// la losa y un poco más—. Donde hay losa quedan dentro de ella; en la sala a doble altura, donde no la hay, tapan la junta con el muro de
+// abajo, que llega a 2,8 m —hasta donde iría la losa—: por esa franja de 20 cm se veía el cielo (sondeado: 30 de 84 puntos a 24 m))
+export const DUPLEX3D={enrase:.6,muro:.1,canto:.25,baranda:{alto:.95},solape:.22};
 
 export function duplexDeLote(B,L,{box,wallAny,color='#ece6da',FLOOR=3}){
  if(!B?.duplex)return null;const H=MANSARDA.alto,y0=L.h,yb=(L.floors-1)*FLOOR,T=DUPLEX3D.muro,esc=[],dentro=[],cajasBaranda=[],vacios=B.duplex.unidades.flatMap(u=>u.vacios||[]);
@@ -35,13 +38,13 @@ export function duplexDeLote(B,L,{box,wallAny,color='#ece6da',FLOOR=3}){
    // sin dibujo, a DUPLEX3D.enrase del borde —donde la pendiente ya no deja pasar la cabeza—, y no sobre el vacío)
    if(enBorde(h,fija,a0,a1)){const f2=fija+sg*DUPLEX3D.enrase,sobre=(u.vacios||[]).filter(v=>h?f2>v.y&&f2<v.y+v.h:f2>v.x&&f2<v.x+v.w).map(v=>h?[v.x,v.x+v.w]:[v.y,v.y+v.h]).sort((p,q)=>p[0]-q[0]);
     let a=a0;const choque=(p,q)=>{if(q-p<.01)return;if(h)wallAny(p,f2-.05,q,f2+.05,y0,y0+H);else wallAny(f2-.05,p,f2+.05,q,y0,y0+H);};for(const [p,q] of sobre){choque(a,Math.min(p,a1));a=Math.max(a,q);}choque(a,a1);}
-   else muro(h,fija,a0,a1,y0,y0+H);}
+   else muro(h,fija,a0,a1,y0-DUPLEX3D.solape,y0+H);}
   // los tabiques de adentro (si un día vuelven cuartos arriba) con sus vanos: los bordes que no son del departamento
   for(const q of u.rooms){if(q.abierto)continue;
    for(const [h,fija,a0,a1] of [[true,q.y,q.x,q.x+q.w],[true,q.y+q.h,q.x,q.x+q.w],[false,q.x,q.y,q.y+q.h],[false,q.x+q.w,q.y,q.y+q.h]]){if(enBorde(h,fija,a0,a1)||(h?Math.abs(fija-U.y)<.05||Math.abs(fija-U.y-U.h)<.05:Math.abs(fija-U.x)<.05||Math.abs(fija-U.x-U.w)<.05))continue;
     const vanos=u.doors.filter(d=>(d.a===q.id||d.b===q.id)&&(h?Math.abs(d.y0-fija)<.05&&Math.abs(d.y1-fija)<.05:Math.abs(d.x0-fija)<.05&&Math.abs(d.x1-fija)<.05)).map(d=>h?[Math.min(d.x0,d.x1),Math.max(d.x0,d.x1)]:[Math.min(d.y0,d.y1),Math.max(d.y0,d.y1)]);
     // (sin altura completa contra la pendiente: hasta la cubierta)
-    muro(h,fija,a0,a1,y0,y0+H,vanos.map(([p,q])=>[p,q]),color);if(vanos.length)for(const [p,q] of vanos){const m=(p+q)/2;if(h)box(m,y0+2.1,fija,q-p,H-2.1,T,color,L.floors);else box(fija,y0+2.1,m,T,H-2.1,q-p,color,L.floors);}}}
+    muro(h,fija,a0,a1,y0-DUPLEX3D.solape,y0+H,vanos.map(([p,q])=>[p,q]),color);if(vanos.length)for(const [p,q] of vanos){const m=(p+q)/2;if(h)box(m,y0+2.1,fija,q-p,H-2.1,T,color,L.floors);else box(fija,y0+2.1,m,T,H-2.1,q-p,color,L.floors);}}}
   // LA ESCALERA, de yb (el piso de abajo) a y0 (la mansarda): cada peldaño, macizo hasta el piso
   const E=u.escalera,n=E.peldanos||15,rise=(y0-yb)/n,cs=[],ax=E.eje==='x',sg=ax?Math.sign(E.llegada[0]-E.pie[0])||1:Math.sign(E.llegada[1]-E.pie[1])||1,l=ax?E.w:E.h,tread=l/n,o0=ax?(sg>0?E.x:E.x+E.w):(sg>0?E.y:E.y+E.h),cm=ax?E.y+E.h/2:E.x+E.w/2,ancho=ax?E.h:E.w;
   // (la escalera, del catálogo —objetos3d escalera_flotante: Miguel, «eso debería estar en los objetos 3D, no en el plano»—:
