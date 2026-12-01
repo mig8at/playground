@@ -1,4 +1,4 @@
-// Mensajería: los templates de WhatsApp de Twilio, por grupo (Miguel, 2026-11-30). Un grupo es una cuenta de Twilio
+// Eco: los templates de WhatsApp de Twilio, por grupo (Miguel, 2026-11-30). Un grupo es una cuenta de Twilio
 // con su número de WhatsApp; adentro, los templates se ordenan por el prefijo del nombre. Prototipo.
 //
 // Lo que hay que saber antes de tocarlo:

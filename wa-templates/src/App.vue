@@ -1,5 +1,5 @@
 <script setup>
-/* Mensajería: los templates de WhatsApp de Twilio. A la izquierda, los GRUPOS: cada uno es una cuenta de Twilio con su
+/* Eco: los templates de WhatsApp de Twilio. A la izquierda, los GRUPOS: cada uno es una cuenta de Twilio con su
  * número («Grupo Alianza +57 312 777 2989»), y adentro sus templates en árbol por el prefijo del nombre (los grupos
  * internos, como onvacation, salen de ahí). Al centro, el template elegido como lo ve el cliente en WhatsApp.
  * Qué template va en cada grupo lo gestiona Claude, no esta interfaz: aquí se mira. */
@@ -194,7 +194,7 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
     <aside v-show="shown.sidebar" class="sidebar" aria-label="Grupos y templates">
       <div class="rsz rsz-edge-right" v-resize="sidebarResize"></div>
       <div class="region-head">
-        <span>Mensajería</span>
+        <span>Eco</span>
         <div class="region-actions">
           <button type="button" class="region-action" title="Volver a leer Twilio" aria-label="Volver a leer Twilio" @click="loadTemplates(true)"><span class="ui-icon" data-icon="refresh" aria-hidden="true"></span></button>
         </div>
