@@ -185,8 +185,10 @@ export function crearConsultas(X){
     for(const lf of L.leaves||[])if(lf.mano&&!lf.fija&&[[.6,0],[-.6,0],[0,.6],[0,-.6]].some(([a,b])=>!en(L,lf.cx+a,lf.cz+b)))mira(String(id),lf.cx,(lf.cy||0)+1,lf.cz,cajaPuerta([lf.x,lf.z,2*lf.cx-lf.x,2*lf.cz-lf.z],lf.cx,lf.cz,lf.cy));}}
   if(marcas)dibujarPortales(marcas);else if(portalesMesh)portalesMesh.rojo.count=portalesMesh.azul.count=portalesMesh.amarillo.count=0;
   {const antes=[...X.marcaVidrio.keys()];X.marcaVidrio.clear();if(marcas)for(const [gs,k] of marcas.vidrios)for(const g of gs)X.marcaVidrio.set(g,k);X.pintarVidrios(new Set([...antes,...X.marcaVidrio.keys()]));}
-  const cf=Math.floor(Math.max(0,py-.5)/X.FLOOR),act=[...X.lotFurniture].filter(([id,L])=>cerradoFn?adentro(L)||vistos.has(String(id)):Math.hypot(L.x-px,L.z-pz)<15+L.r).map(([id])=>id);
-  const near=it=>Math.abs(it.f-cf)<=1;
+  const cf=Math.floor(Math.max(0,py-.5)/X.FLOOR),act=[...X.lotFurniture].filter(([id,L])=>cerradoFn?adentro(L)||vistos.has(String(id)):Math.hypot(L.x-px,L.z-pz)<(inspeccion?.radio??15)+L.r).map(([id])=>id);
+  // (inspeccion —2026-12-01, «ver sólo el piso N» desde el aire: setInspeccion—: todos los edificios a ese radio, y de cada uno los pisos por
+  // debajo de `pisos`, esté la cámara a la altura que esté)
+  const near=it=>inspeccion?it.f<inspeccion.pisos:Math.abs(it.f-cf)<=1;
   // (2026-11-22, Miguel: «saber qué partes de adentro se van a mostrar por la ventana»): de un edificio que sólo se ve por sus
   // aberturas —la cámara no está adentro—, sólo lo de los cuartos que el motor dice que se ven (engine/portales.js cuartos: su
   // piso y su rectángulo), en el piso de cada uno —no el de la cámara—
@@ -214,6 +216,7 @@ export function crearConsultas(X){
  // EL INTERIOR ENTERO DE UN EDIFICIO (el estudio —DemoView—: 2026-11-24, Miguel: «mirarlos por fuera y por dentro… quitar los pisos y
  // escaleras y mirar sólo el cascarón»): lo de adentro —tabiques, escaleras, marcos, muebles, vidrios y hojas cerradas— de todos los
  // pisos (o sólo de los de `pisos`), en un grupo aparte, sin mirar la cámara. Quien lo pide lo agrega y lo descarta (dispose).
+ let inspeccion=null;const setInspeccion=v=>{inspeccion=v&&v.radio>0?{radio:v.radio,pisos:v.pisos||99}:null;activeKey=null;clock=0;};
  function armarInterior(id,{pisos=null}={}){const L=X.lotFurniture.get(id),g=new THREE.Group();g.name='interior-entero';if(!L)return {group:g,dispose(){}};const ok=it=>!pisos||pisos.has(it.f);
   const by={};for(const it of L.items)if(ok(it))(by[it.name]||(by[it.name]=[])).push(it);for(const [n,list] of Object.entries(by))plantInstances(X.furniture,n,list,g,{shadow:false});
   const bs=L.beds.filter(ok);if(bs.length)X.instanced(g,bedBox,bedMat,bs,{cast:false});const gl=(L.glass||[]).filter(ok);if(gl.length){const m=X.instanced(g,bedBox,glassMat,gl,{cast:false});m.renderOrder=2;}
@@ -234,4 +237,4 @@ export function crearConsultas(X){
  const glassMat=new THREE.MeshStandardMaterial({color:'#bcd6e2',transparent:true,opacity:.28,roughness:.05,metalness:.1,depthWrite:false});X.own.push(glassMat);
  const bedBox=X.base(new THREE.BoxGeometry(1,1,1));X.own.push(bedBox);
  X.WORLD_TIMES.lap("fin");
- return {updateInteriors,cuartosDeLote,pisoJuego,armarInterior,floorAt,elevatorAt,updateElevators,updateLeaves,spawn,collide,groundAt,where,setNight,dispose,fronts,get ocultoFn(){return ocultoFn;},set ocultoFn(v){ocultoFn=v;},get activeKey(){return activeKey;},set activeKey(v){activeKey=v;},get clock(){return clock;},set clock(v){clock=v;},get cerradoFn(){return cerradoFn;},set cerradoFn(v){cerradoFn=v;},get trancadaFn(){return trancadaFn;},set trancadaFn(v){trancadaFn=v;},get vistaFn(){return vistaFn;},set vistaFn(v){vistaFn=v;},get verPortales(){return verPortales;},set verPortales(v){verPortales=v;},get portalesMesh(){return portalesMesh;}};}
+ return {setInspeccion,updateInteriors,cuartosDeLote,pisoJuego,armarInterior,floorAt,elevatorAt,updateElevators,updateLeaves,spawn,collide,groundAt,where,setNight,dispose,fronts,get ocultoFn(){return ocultoFn;},set ocultoFn(v){ocultoFn=v;},get activeKey(){return activeKey;},set activeKey(v){activeKey=v;},get clock(){return clock;},set clock(v){clock=v;},get cerradoFn(){return cerradoFn;},set cerradoFn(v){cerradoFn=v;},get trancadaFn(){return trancadaFn;},set trancadaFn(v){trancadaFn=v;},get vistaFn(){return vistaFn;},set vistaFn(v){vistaFn=v;},get verPortales(){return verPortales;},set verPortales(v){verPortales=v;},get portalesMesh(){return portalesMesh;}};}

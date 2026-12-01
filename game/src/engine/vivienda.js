@@ -423,7 +423,9 @@ export function planHouse(input){
  const VO=HG?.voladizo||0,zF0=D-VO;
  box('madera',T,FLOOR0-.02,T,W-T,FLOOR0+.005,zF0-T,WOOD,false);
  if(VO){box('liso',0,H1-.25,D-T,W,H1,D,cWall,false);box('liso',0,H1-.25,zF0-T,T,H1,D-T,cWall,false);box('liso',W-T,H1-.25,zF0-T,W,H1,D-T,cWall,false);}
- const ceil=(x0,z0,x1,z1,y)=>box('cielo',x0,y-.04,z0,x1,y,z1,CEIL,false);
+ // (s.sinTecho —2026-12-01, lib/capas3d.js planoSoloPiso: el piso de arriba, destapado para mirarlo desde el aire—: sin el cielo raso del
+ // último piso y sin cubierta)
+ const ceil=(x0,z0,x1,z1,y)=>{if(s.sinTecho&&y>top-.3)return;box('cielo',x0,y-.04,z0,x1,y,z1,CEIL,false);};
  if(two&&HUECA){ceil(T,T,W-T,Du-T,H2-.02);if(setback)ceil(T,Du-T,W-T,D-T,H1-LOSA);
   // (2026-11-29, Miguel: «el segundo piso pareciera que no tuviera piso»: en el cascarón no hay losa entre pisos, pero la franja del
   // voladizo es de afuera —se la ve desde la calle, por debajo—: conserva su losa, como la terraza; sin ella se veía el segundo piso hueco)
@@ -583,7 +585,7 @@ export function planHouse(input){
  // (LA SILUETA —2026-11-29, PRETIL—: el pretil del techo plano, de tres altos según la casa: la línea de techos de una cuadra deja de ser
  // una sola raya. Sin cajas nuevas. Y la pared del último piso que sube derecho al pretil se pinta hasta arriba: más lienzo)
  if(s.techo==='plano'&&HG)for(const e of exteriores)if(e.cara&&e.nivel===(two?1:0)&&Math.abs(e.y1-top)<.01&&(e.axis==='x'?Math.abs(e.at)<.01||Math.abs(e.at-Du)<.01:Math.abs(e.at)<.01||Math.abs(e.at-W)<.01))e.y1=top+PR;
- const kind=s.techo,mainTop=roof(0,0,W,Du,top,kind,'x',s.chimenea&&kind!=='plano',setback?H1:s.porche?(two?H1+.05:H1-.08):0);
+ const kind=s.techo,mainTop=s.sinTecho?top:roof(0,0,W,Du,top,kind,'x',s.chimenea&&kind!=='plano',setback?H1:s.porche?(two?H1+.05:H1-.08):0);
  // Las vigas bajo el alero, a la vista: una franja de marco al pie de las paredes del techo.
  if(kind!=='plano'){box('marco',-.04,top-.3,-.04,W+.04,top-.18,0,cBorde,false);box('marco',-.04,top-.3,Du,W+.04,top-.18,Du+.04,cBorde,false);}
 

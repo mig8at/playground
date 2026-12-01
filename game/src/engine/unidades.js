@@ -85,6 +85,32 @@ export function unidadesDe(bp){const out=[],S=UNIDAD.paso;
     out.push({id:`L${L.id}-${n}`,tipo:'T-'+huella(firmaDeUnidad(L,lv,piso,n)),lote:L.id,edificio:L.name||null,n,nivel:piso,pisos:L.floors,zonas:qs.length,area,caja:{x:x0,y:y0,w:r2(x1-x0),h:r2(y1-y0)},forma:Math.abs(area-(x1-x0)*(y1-y0))<.05?'rectángulo':'en L',borde:Object.fromEntries(Object.entries(borde).map(([k,v])=>[k,r2(v)])),
      entradas:entradas.length,ventanas:ventanas.length,balcon:ventanas.some(w=>/balcon/i.test(w.pieza||''))||puertas.some(d=>d.balcon||d.afuera),duplex:!!dx,techo,ascensor:!!lv.core?.lift,muebles:muebles.length,deObra:muebles.length-ajenos.length,fallas});}});}
  return out;}
+// LAS CASAS, UNA POR UNA (2026-12-01, Miguel: «sí, pasa a las casas»): lo mismo que los apartamentos, sobre el plano de cada casa del monte
+// (engine/hogar.js: spec.hogar, en u a lo ancho y v desde el frente), ya en su forma de ENTREGA (engine/entrega.js entregaCasa). De cada una:
+//   · FORMA: en cada piso sus cuartos no se pisan y forman un solo espacio (el porche y la terraza son de afuera: no cuentan como adentro);
+//   · CERRADA: por el borde de adentro sólo se pasa por la puerta de calle, la del patio o las que dan al porche o a la terraza; cualquier
+//     otra puerta en el borde es un hueco; tiene puerta de calle;
+//   · LUZ: tiene ventanas, y cada una está en el borde de adentro —da a afuera—, no entre dos cuartos;
+//   · PISOS: con dos pisos, la escalera está en los dos y una encima de la otra;
+//   · VACÍA: sin muebles. `cerrados`: los cuartos que quedan con puerta de hoja (hoy, el baño): se informa, no es falla.
+// El tipo, como el de los apartamentos: la misma casa en cualquier ciudad tiene la misma huella («C-…»). En 3 ciudades: 244 casas, 14 tipos.
+export const CASA={afuera:new Set(['porche','terraza']),paso:.25};
+export function casasDe(bp,{entrega=s=>s}={}){const out=[],S=CASA.paso;
+ (bp.isla?.casas||[]).forEach((c,i)=>{const H=entrega(c.spec)?.hogar;if(!H?.levels)return;const fallas=[],falla=(regla,detalle={})=>fallas.push({regla,detalle});let ventanas=0,cerrados=0,muebles=0,area=0;const escaleras=[];
+  for(const lv of H.levels){const qs=lv.rooms.filter(q=>!CASA.afuera.has(q.type)),ids=new Set(qs.map(q=>q.id)),dentro=(u,v)=>qs.some(q=>u>q.u0&&u<q.u1&&v>q.v0&&v<q.v1);area+=qs.reduce((a,q)=>a+(q.u1-q.u0)*(q.v1-q.v0),0);muebles+=(lv.furniture||[]).length;
+   for(let a=0;a<qs.length;a++)for(let b=a+1;b<qs.length;b++){const A=qs[a],B=qs[b];if(Math.min(A.u1,B.u1)-Math.max(A.u0,B.u0)>UNIDAD.tol&&Math.min(A.v1,B.v1)-Math.max(A.v0,B.v0)>UNIDAD.tol)falla('dos cuartos se pisan',{nivel:lv.level,a:A.type,b:B.type});}
+   if(qs.length){const visto=new Set([0]),cola=[0],toca=(A,B)=>{const ou=Math.min(A.u1,B.u1)-Math.max(A.u0,B.u0),ov=Math.min(A.v1,B.v1)-Math.max(A.v0,B.v0);return ou>=-UNIDAD.tol&&ov>=-UNIDAD.tol&&(ou>.3||ov>.3);};while(cola.length){const k=cola.pop();qs.forEach((q,j)=>{if(!visto.has(j)&&toca(qs[k],q)){visto.add(j);cola.push(j);}});}if(visto.size<qs.length)falla('un piso no es un solo espacio',{nivel:lv.level,cuartos:qs.length,juntos:visto.size});}
+   // (un vano —puerta o ventana— está en el borde de adentro si de un lado hay adentro y del otro no)
+   const enBorde=o=>{const m=o.from+o.len/2,[u1,v1,u2,v2]=o.axis==='u'?[m,o.at-S,m,o.at+S]:[o.at-S,m,o.at+S,m];return dentro(u1,v1)!==dentro(u2,v2);};
+   for(const d of lv.doors||[]){const borde=enBorde(d);if(borde&&!(d.street||d.patio||d.afuera||d.porche))falla('una puerta en el borde de la casa que no es de calle, de patio ni a su porche o terraza',{nivel:lv.level,a:d.a,b:d.b});if(!borde&&d.hoja&&!d.open)cerrados++;}
+   for(const w of lv.windows||[]){ventanas++;if(!enBorde(w))falla('una ventana que no da a afuera',{nivel:lv.level,cuarto:lv.rooms.find(q=>q.id===w.a)?.type});}
+   const e=lv.rooms.find(q=>q.type==='escalera');if(e)escaleras.push(e);}
+  if(!H.levels[0].doors.some(d=>d.street))falla('no tiene puerta de calle',{});if(!ventanas)falla('no tiene ninguna ventana',{});if(muebles)falla('en el plano de entrega tiene muebles',{n:muebles});
+  if(H.floors>1){if(escaleras.length<2)falla('tiene dos pisos y la escalera no está en los dos',{en:escaleras.length});else{const [A,B]=escaleras;if(Math.min(A.u1,B.u1)-Math.max(A.u0,B.u0)<.5||Math.min(A.v1,B.v1)-Math.max(A.v0,B.v0)<.5)falla('la escalera de arriba no cae sobre la de abajo',{});}}
+  const firma=JSON.stringify([H.W,H.D,H.voladizo||0,H.floors,H.levels.map(l=>[l.rooms.map(q=>[q.type,q.u0,q.v0,q.u1,q.v1]),(l.doors||[]).map(d=>[d.axis,d.at,d.from,d.len]),(l.windows||[]).map(w=>[w.axis,w.at,w.from,w.len])])]);
+  out.push({id:'M'+i,casa:i,tipo:'C-'+huella(firma),nombre:H.label||'Casa',direccion:c.direccion?.texto||null,pisos:H.floors,ancho:H.W,fondo:H.D,voladizo:H.voladizo||0,area:r2(area),cuartos:H.levels.reduce((a,l)=>a+l.rooms.length,0),ventanas,cerrados,terraza:H.levels.some(l=>l.rooms.some(q=>q.type==='terraza')),porche:H.levels.some(l=>l.rooms.some(q=>q.type==='porche')),zonas:H.levels.length,forma:'casa',duplex:false,fallas});});
+ return out;}
+
 // El resumen: cuántos hay, cuántos cumplen y de qué falla el resto.
 export function resumenUnidades(us){const porRegla={};let bien=0;for(const u of us){if(!u.fallas.length)bien++;for(const f of new Set(u.fallas.map(f=>f.regla)))porRegla[f]=(porRegla[f]||0)+1;}
  return {total:us.length,bien,mal:us.length-bien,porRegla,duplex:us.filter(u=>u.duplex).length,conAscensor:us.filter(u=>u.ascensor).length,area:{min:Math.min(...us.map(u=>u.area)),max:Math.max(...us.map(u=>u.area))},formas:us.reduce((a,u)=>(a[u.forma]=(a[u.forma]||0)+1,a),{})};}

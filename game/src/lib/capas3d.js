@@ -49,6 +49,17 @@ export function planoHastaPiso(plan,n){if(!(n>=1))return plan;
  const casas=plan.isla?.casas?.map(c=>c.spec&&c.spec.pisos>n?{...c,spec:{...c.spec,pisos:n}}:c);
  return {...plan,lots,...(plan.isla?{isla:{...plan.isla,...(casas?{casas}:{})}}:{})};}
 
+// SÓLO EL PISO N, VISTO DESDE ARRIBA (2026-12-01, Miguel: «un menú donde yo pueda decir que sólo me muestre el primer piso de todos los
+// edificios y casas… para darme cuenta cómo se están creando por dentro los apartamentos… si me pongo a volar, ver el primer piso, o el segundo,
+// y así ir subiendo hasta la mayor cantidad de pisos que haya»). Como planoHastaPiso, pero el piso n queda DESTAPADO: cada edificio y cada casa
+// que llega a ese piso se arma hasta él y sin techo (`sinTecho`: sin cubierta, mansarda, altillo de dúplex ni cosas de azotea); el que tiene
+// menos pisos queda entero, con su techo —se ve que ahí termina—. pisosMax: el edificio más alto del plano entero, para el menú. ?piso=N.
+export const pisosMaxDe=plan=>Math.max(1,...plan.lots.map(L=>L.levels?L.floors||1:1),...(plan.isla?.casas||[]).map(c=>c.spec?(c.spec.hogar?.floors||c.spec.pisos||1):1));
+export function planoSoloPiso(plan,n){if(!(n>=1))return plan;const pisosMax=plan.pisosMax||pisosMaxDe(plan);
+ const lots=plan.lots.map(L=>!L.levels||!(L.floors>=n)?L:{...L,floors:n,levels:L.levels.slice(0,n),modulos:L.modulos?.filter(m=>(m.f??0)<n),duplex:null,mansarda:null,azotea:null,sinTecho:true});
+ const casas=plan.isla?.casas?.map(c=>{const s=c.spec,H=s?.hogar,p=s?(H?.floors||s.pisos||1):0;return !s||p<n?c:{...c,spec:{...s,pisos:n,sinTecho:true,...(H?{hogar:{...H,floors:n,levels:H.levels.slice(0,n)}}:{})}};});
+ return {...plan,lots,soloPiso:n,pisosMax,...(plan.isla?{isla:{...plan.isla,...(casas?{casas}:{})}}:{})};}
+
 // EL CASCARÓN (2026-11-28, Miguel: «por el momento elimina todas las divisiones entre pisos: quedémonos con un edificio con sólo el cascarón de
 // afuera… igual para las casas»): el plano con cada edificio hueco —cada nivel sin cuartos, pasillos, núcleo, puertas de adentro, muebles ni
 // escalera; su fachada (módulos, ventanas, puertas de calle), su alto y su techo, intactos— y `cascaron: true`, que le dice al 3D que no arme
