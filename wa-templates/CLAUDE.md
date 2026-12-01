@@ -1,7 +1,8 @@
 # Mensajería (`wa-templates/`)
 
-Los templates de WhatsApp de la cuenta de Twilio, leídos en vivo y ordenados **por comercio**: qué template usa cada
-comercio, para qué, qué dato va en cada variable, cómo se ve el mensaje y en qué quedó la aprobación de Meta. Es la app
+Los templates de WhatsApp de Twilio por **grupo**: cada grupo es una cuenta de Twilio con su número de WhatsApp, y
+adentro sus templates en árbol por el prefijo del nombre; de cada uno, cómo le llega al cliente y en qué quedó la
+aprobación de Meta. Es la app
 `wa-templates` de Cockpit (`make wa-templates`: interfaz :5264, API :5265). **Prototipo** (2026-11-30), pensado para la
 tarea de onboarding que pide crear templates.
 
@@ -14,19 +15,19 @@ adjunto arriba y los botones abajo; el OTP con el texto fijo que pone Meta.
 
 - **En el backend los templates NO son por comercio.** El messaging-service identifica un template por **nombre + país**
   (su tabla de DynamoDB, `internal/infra/storage/dynamodb/whatsapp_config_repository.go` en su main), y legacy-backend /
-  legacy-application mandan Content SID quemados (`TwilioController.php`, `OtpService.php`). La relación comercio →
-  templates la lleva ESTA herramienta, en `wa-templates/assignments.json` (comercio, ambiente de donde salió, notas, y
-  por template su propósito y qué va en cada variable). Si algún día el backend la guarda, la vara pasa a ser él.
+  legacy-application mandan Content SID quemados (`TwilioController.php`, `OtpService.php`). **Qué template va en cada
+  grupo lo gestiona Claude, no la interfaz** (decisión de Miguel, 2026-11-30: se quitaron los comercios y el «+»): la
+  interfaz sólo muestra; el orden dentro de cada grupo lo dan los prefijos.
 - **Los templates son POR CUENTA de Twilio.** Se leen de TODAS las cuentas configuradas en `connectors/.env`: la
   subcuenta «Support» y las de `TWILIO_ACCOUNTS` (Grupo Alianza / onvacation desde el 2026-11-30;
   `connectors/twilio/README.md` §2b). Cada template dice su cuenta, y una cuenta sin credencial sale con su error en
-  el catálogo (no como vacía). Un template asignado que ninguna devuelve sale «no está en esta cuenta».
+  el catálogo (no como vacía).
 - **Se organiza por GRUPOS: un grupo es una cuenta de Twilio y su número de WhatsApp** («Grupo Alianza +57 312 777
-  2989»), con sus comercios y su catálogo. Adentro, los grupos internos (onvacation dentro de Grupo Alianza) salen del
+  2989»), con su catálogo. Adentro, los grupos internos (onvacation dentro de Grupo Alianza) salen del
   prefijo del nombre, en el árbol. El número sale de los senders de la cuenta si la llave alcanza
-  (`twilio/messaging/whatsapp-senders/list`); si no, de `TWILIO_<NOMBRE>_PHONE`; en una foto, de `-phone` al importar. Un comercio va al grupo que se le elige (`account` en `assignments.json`) o, si no, al de su primer
-  template. Un template sólo se puede mandar desde la cuenta donde vive: asignarle a un comercio uno de otro grupo lo
-  marca. El nombre del grupo sale de Twilio o de `TWILIO_<NOMBRE>_LABEL`.
+  (`twilio/messaging/whatsapp-senders/list`); si no, de `TWILIO_<NOMBRE>_PHONE`; en una foto, de `-phone` al importar. Un
+  template sólo se puede mandar desde la cuenta donde vive. El nombre del grupo sale de Twilio o de
+  `TWILIO_<NOMBRE>_LABEL`.
 - **Dentro de cada grupo, los templates van en árbol por el prefijo del nombre**, como un explorador de claves de Redis:
   Twilio no tiene carpetas ni etiquetas (un template trae `friendly_name`, `language`, `variables`, `types` y la
   aprobación, nada más), así que el único lugar para ordenar es el nombre. Un prefijo que comparten dos o más es una
@@ -50,19 +51,15 @@ adjunto arriba y los botones abajo; el OTP con el texto fijo que pone Meta.
   (`messaging_service_twilio_whatsapp_configs`). En Twilio esos templates tienen otro `friendly_name`: de los 12 del
   flujo de onvacation, sólo `elite_vacations_otp_complement` y `payment_voucher` coinciden. Sin leer esa tabla (pide
   AWS) no se sabe cuál de los 182 es cuál.
-- **Sólo lee.** Twilio por el conector (`connectors/twilio`, `ContentAndApprovals`), los comercios de la tabla `allieds`
-  del ambiente elegido por `connectors/sql` (sólo lectura, también prod por Redash). Crear un template o mandarlo a Meta
-  sigue siendo a mano, con la receta de `connectors/twilio/README.md`.
-- **Lo único que escribe es `assignments.json`**, entero en cada guardado (la interfaz guarda sola al tipear).
+- **Sólo lee.** Twilio por el conector (`connectors/twilio`, `ContentAndApprovals` y los senders). No escribe nada fuera
+  de las fotos. Crear un template o mandarlo a Meta sigue siendo a mano, con la receta de `connectors/twilio/README.md`.
 - Un cambio en `server/` se toma con `bin/cockpit restart wa-templates --wait`.
 
 ## La API
 
     GET /api/templates[?fresh=1]   los templates de todas las cuentas (caché de 1 min), cada uno con su `account`: texto,
                                    variables con su ejemplo, botones, adjunto, estado y categoría de Meta, motivo del
-                                   rechazo; y `accounts`, cada cuenta con su SID, cuántos trajo o su error
-    GET /api/merchants?target=qa   los comercios (id, nombre) de ese ambiente (caché de 10 min)
-    GET /api/assignments           lo que lleva la herramienta
-    PUT /api/assignments           lo reemplaza entero: {"merchants":[{merchantId,name,account,target,notes,templates:[{sid,purpose,variables}]}]}
+                                   rechazo; y `accounts`, cada cuenta con su nombre, número, SID, cuántos trajo, si es
+                                   foto, o su error
 
-Rutas de la interfaz: `#/merchant/<id>` · `#/template/<HX…>`.
+Ruta de la interfaz: `#/template/<HX…>`.

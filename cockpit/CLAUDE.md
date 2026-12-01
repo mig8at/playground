@@ -30,7 +30,7 @@ La lista vive en UN lugar: `APPS`, en `src-tauri/src/main.rs`. `bin/cockpit stat
 | `vault` | el Llavero: tus llaves que no se comparten, en llaveros como tarjetas, cifradas con tu llave personal; exportar e importar para otra máquina | `vault/` | :5236 · :5237 | `make vault` |
 | `minutes` | Minutes: grabar una reunión sin tomar notas (pantalla, micrófono y sistema), la transcripción en vivo y un recordatorio que cruza lo dicho con lo visto | `minutes/` | :5248 · :5249 | `make minutes` |
 | `pdf-studio` | PDF Mapper Studio: armar la plantilla PDF y el mapper de un documento de firma desde la referencia de la entidad; Claude lo maneja con `bin/studio` | `pdf-studio/` | :5260 · :5261 | `make pdf-studio` |
-| `wa-templates` | Mensajería: los templates de WhatsApp de Twilio por comercio (qué usa cada uno, para qué, qué va en cada variable, su aprobación de Meta). Prototipo | `wa-templates/` | :5264 · :5265 | `make wa-templates` |
+| `wa-templates` | Mensajería: los templates de WhatsApp de Twilio por grupo (cada cuenta con su número), en árbol por prefijo y como los ve el cliente. Prototipo | `wa-templates/` | :5264 · :5265 | `make wa-templates` |
 
 En la barra el visor se llama **Designer**; por dentro la carpeta y sus `make` siguen siendo `visor`.
 

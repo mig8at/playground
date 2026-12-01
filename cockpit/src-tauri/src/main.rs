@@ -196,7 +196,7 @@ const APPS: &[AppDef] = &[
         start: Start::Make("pdf-studio"),
     },
     AppDef {
-        // Mensajería (wa-templates/): los templates de WhatsApp de Twilio ordenados por comercio. Prototipo.
+        // Mensajería (wa-templates/): los templates de WhatsApp de Twilio por grupo (cada cuenta con su número). Prototipo.
         id: "wa-templates",
         name: "Mensajería",
         url: "http://localhost:5264/",
