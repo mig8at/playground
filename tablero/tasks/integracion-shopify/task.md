@@ -47,7 +47,8 @@ correo: [shopify]
   7. [x] ~~Un solo correo a Danny~~ — Miguel lo respondió en el ticket 72090155 el 2026-12-01 10:31, con
          `artifacts/correo-danny-2026-12-01.md` (enviada, gratis, sin datos de clientes, video).
 - [ ] Recibir los correos de la revisión: Shopify escribe a **soporte@creditop.com** (el correo de envío de la
-      publicación), que Miguel no lee. Santi va a configurar en Gmail que esos correos le lleguen también a Miguel (no se
+      publicación), que Miguel no lee; hoy le llegan a **Viviana** (el 2026-12-01 recibió «Your app is now submitted»).
+      Agregar `noreply@shopify.com` a la lista permitida de soporte@ (lo pide ese correo). Santi va a configurar en Gmail que esos correos le lleguen también a Miguel (no se
       sabe si podrá responder desde su cuenta; con verlos alcanza). Termina con un correo de prueba a soporte@ visto en
       la bandeja de Miguel, y anotado qué configuró Santi y si se puede responder. Depende de: Santi — el reenvío.
 - [ ] Atender la revisión de Shopify hasta la aprobación: contestar rápido lo que pidan los revisores (por soporte@)
