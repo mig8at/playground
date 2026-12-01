@@ -230,6 +230,9 @@ function resetVars() { const { [shownKey.value]: _, ...rest } = overrides.value;
 const auxTab = ref((() => { try { return localStorage.getItem('wa-templates.aux-tab') || 'variables' } catch { return 'variables' } })())
 function pickAuxTab(t) { auxTab.value = t; try { localStorage.setItem('wa-templates.aux-tab', t) } catch { /* sin storage */ } }
 
+// El template en la consola de Twilio (medido en la consola, 2026-12-01). La consola abre en la cuenta que tenga elegida:
+// si está en otra, no lo encuentra.
+const twilioURL = (t) => `https://console.twilio.com/us1/develop/sms/content-template-builder/template/${t.sid}`
 const copied = ref('')
 function copy(text) { navigator.clipboard?.writeText(text); copied.value = text; setTimeout(() => { if (copied.value === text) copied.value = '' }, 1200) }
 
@@ -361,7 +364,7 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
               <dt>Estado</dt><dd><span class="chip" :class="statusClass(template.status)">{{ STATUS[template.status] || template.status }}</span></dd>
               <dt>Categoría</dt><dd>{{ template.category || '—' }}</dd>
               <dt>Tipo</dt><dd>{{ template.types.join(' · ') }}</dd>
-              <dt>Content SID</dt><dd v-if="template.draft" class="muted">—</dd><dd v-else><button type="button" class="btn-link mono" title="Copiar" @click="copy(template.sid)">{{ template.sid }}</button><span v-if="copied === template.sid" class="count"> copiado</span></dd>
+              <dt>Content SID</dt><dd v-if="template.draft" class="muted">—</dd><dd v-else><button type="button" class="btn-link mono" title="Copiar" @click="copy(template.sid)">{{ template.sid }}</button><span v-if="copied === template.sid" class="count"> copiado</span> <a class="btn-link" :href="twilioURL(template)" target="_blank" rel="noopener" :title="`Abre la consola de Twilio. Se ve si la consola está en la cuenta ${groupLabel(template.account)}`">ver en Twilio</a></dd>
               <dt>Creado</dt><dd>{{ shortDate(template.created) }} · cambiado {{ shortDate(template.updated) }}</dd>
             </dl>
             <p v-if="template.rejection" class="warn-line">Meta lo rechazó: {{ template.rejection }}</p>
