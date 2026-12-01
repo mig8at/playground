@@ -2,8 +2,10 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"flag"
 	"fmt"
+	"os"
 	"strings"
 	"time"
 
@@ -211,5 +213,138 @@ func runTwilioAccounts(args []string) int {
 	if bad > 0 {
 		return 1
 	}
+	return 0
+}
+
+// ---- Las escrituras de templates (connectors/twilio/write.go). Sin --apply sólo muestran. ----
+
+// twilioWriter: la cuenta es OBLIGATORIA para escribir (no hay «la por defecto» cuando se crea o se borra algo).
+func twilioWriter(account string) (*twilio.Client, int) {
+	if strings.TrimSpace(account) == "" {
+		return nil, fail(2, "falta --account (pg twilio accounts): para escribir no hay cuenta por defecto")
+	}
+	cfg, err := twilio.LoadConfig()
+	if err != nil {
+		return nil, fail(2, "%v", err)
+	}
+	cl, _, err := cfg.For(account)
+	if err != nil {
+		return nil, fail(2, "%v", err)
+	}
+	return cl, 0
+}
+
+func runTwilioCreate(args []string) int {
+	fs := flag.NewFlagSet("twilio create", flag.ContinueOnError)
+	account := fs.String("account", "", "la cuenta (pg twilio accounts)")
+	file := fs.String("file", "", "el template en JSON: friendly_name, language, variables, types (el cuerpo de la Content API)")
+	apply := applyFlag(fs)
+	if fs.Parse(args) != nil {
+		return 2
+	}
+	if *file == "" {
+		return fail(2, "falta --file")
+	}
+	raw, err := os.ReadFile(*file)
+	if err != nil {
+		return fail(2, "%v", err)
+	}
+	var spec map[string]any
+	if err := json.Unmarshal(raw, &spec); err != nil {
+		return fail(2, "%s no es JSON: %v", *file, err)
+	}
+	name, _ := spec["friendly_name"].(string)
+	if !twilio.TemplateName.MatchString(name) {
+		return fail(2, "friendly_name %q: sólo minúsculas, números y _ (hasta 450)", name)
+	}
+	var kinds []string
+	if types, ok := spec["types"].(map[string]any); ok {
+		for k := range types {
+			kinds = append(kinds, k)
+		}
+	}
+	cl, code := twilioWriter(*account)
+	if cl == nil {
+		return code
+	}
+	fmt.Printf("  Va a CREARSE en la cuenta %s el template %s (%s, %s). No se manda a Meta.\n", *account, name, spec["language"], strings.Join(kinds, ", "))
+	if !*apply {
+		return dryRun()
+	}
+	sid, err := cl.CreateTemplate(context.Background(), spec)
+	if err != nil {
+		return fail(1, "%v", err)
+	}
+	fmt.Printf("\n  creado: %s  %s (sin mandar a Meta: pg twilio submit --account %s --sid %s --category …)\n", sid, name, *account, sid)
+	return 0
+}
+
+func runTwilioSubmit(args []string) int {
+	fs := flag.NewFlagSet("twilio submit", flag.ContinueOnError)
+	account := fs.String("account", "", "la cuenta (pg twilio accounts)")
+	sid := fs.String("sid", "", "el Content SID (HX…)")
+	category := fs.String("category", "", "AUTHENTICATION, UTILITY o MARKETING")
+	apply := applyFlag(fs)
+	if fs.Parse(args) != nil {
+		return 2
+	}
+	if *sid == "" || *category == "" {
+		return fail(2, "faltan --sid y --category")
+	}
+	cl, code := twilioWriter(*account)
+	if cl == nil {
+		return code
+	}
+	ctx := context.Background()
+	t, err := cl.TemplateBySID(ctx, *sid)
+	if err != nil {
+		return fail(1, "%v", err)
+	}
+	if t.Status != "unsubmitted" {
+		return fail(1, "%s ya se mandó (estado %s): un template mandado no se puede volver a mandar; rehacerlo es crear %s_v2", t.Name, t.Status, t.Name)
+	}
+	fmt.Printf("  Va a MANDARSE a Meta como %s el template %s (%s) de la cuenta %s.\n  ⚠ No tiene vuelta: si Meta lo rechaza o hay que cambiarlo, se crea otro.\n", strings.ToUpper(*category), t.Name, t.SID, *account)
+	if !*apply {
+		return dryRun()
+	}
+	status, err := cl.SubmitTemplate(ctx, t.SID, t.Name, *category)
+	if err != nil {
+		return fail(1, "%v", err)
+	}
+	fmt.Printf("\n  mandado: %s · estado %s (Meta suele contestar en menos de 48 horas; puede cambiar la categoría)\n", t.Name, status)
+	return 0
+}
+
+func runTwilioDelete(args []string) int {
+	fs := flag.NewFlagSet("twilio delete", flag.ContinueOnError)
+	account := fs.String("account", "", "la cuenta (pg twilio accounts)")
+	sid := fs.String("sid", "", "el Content SID (HX…)")
+	apply := applyFlag(fs)
+	if fs.Parse(args) != nil {
+		return 2
+	}
+	if *sid == "" {
+		return fail(2, "falta --sid")
+	}
+	cl, code := twilioWriter(*account)
+	if cl == nil {
+		return code
+	}
+	ctx := context.Background()
+	t, err := cl.TemplateBySID(ctx, *sid)
+	if err != nil {
+		return fail(1, "%v", err)
+	}
+	fmt.Printf("  Va a BORRARSE de la cuenta %s el template %s (%s, estado %s) — IRREVERSIBLE.\n", *account, t.Name, t.SID, t.Status)
+	if t.Status == "approved" {
+		fmt.Println("  ⚠ Está APROBADO: si algún envío lo usa, deja de salir.")
+	}
+	if !*apply {
+		return dryRun()
+	}
+	if err := cl.DeleteTemplate(ctx, t.SID); err != nil {
+		return fail(1, "%v", err)
+	}
+	fmt.Printf("\n  borrado: %s (%s)\n", t.Name, t.SID)
 	return 0
 }

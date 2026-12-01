@@ -270,6 +270,18 @@ nombre (`_v1`).
 
 `templates`, `inventory` y `get` toman `--account <nombre>` para leer otra cuenta con su credencial.
 
+**Escribir templates** (desde el 2026-11-30, `write.go`). Sin `--apply` sólo muestran qué harían; `--account` es
+obligatorio; piden una llave con escritura en ESA cuenta (Standard, o Restricted con content-templates create/delete y el
+envío a aprobación):
+
+    bin/pg twilio create --account alianza --file template.json [--apply]   # el cuerpo de la Content API; no lo manda a Meta
+    bin/pg twilio submit --account alianza --sid HX… --category AUTHENTICATION|UTILITY|MARKETING [--apply]
+    bin/pg twilio delete --account alianza --sid HX… [--apply]               # IRREVERSIBLE
+
+`submit` se niega si el template ya se mandó (no se puede volver a mandar: rehacerlo es crear `<nombre>_v2`). El JSON de
+`create`, p. ej. el OTP: `{"friendly_name":"onvacation_otp","language":"es_MX","types":{"whatsapp/authentication":
+{"add_security_recommendation":true,"actions":[{"type":"COPY_CODE","copy_code_text":"Copiar"}]}}}`.
+
 Por defecto van con la credencial de la cuenta; `--auth key` usa la API Key. Un GET sólo sale hacia un
 host `*.twilio.com` por https: la credencial viaja en cada pedido. Registrados en el MCP, los tres
 primeros llegan como herramientas `twilio_*`.

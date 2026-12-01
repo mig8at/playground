@@ -1,6 +1,6 @@
-// Package twilio es la conexión con Twilio, y sólo LEE: la cuenta, los templates de WhatsApp con su
-// aprobación de Meta y qué alcanza cada credencial. No crea templates ni manda mensajes — eso cuesta
-// plata y le llega a una persona, y hoy se hace a mano con la receta del README de al lado.
+// Package twilio es la conexión con Twilio: lee la cuenta, los templates de WhatsApp con su aprobación de Meta y qué
+// alcanza cada credencial; y desde el 2026-11-30 ESCRIBE templates —crearlos, mandarlos a Meta, borrarlos— (write.go),
+// siempre detrás de un `--apply` en `bin/pg`. No manda mensajes: eso cuesta plata y le llega a una persona.
 //
 // Hasta el 2026-09-24 era `twilio/probe.py`, con su propio `.env`; se portó al conector y las
 // credenciales pasaron a `connectors/.env`.
@@ -195,6 +195,30 @@ func (c *Client) URL(host, path string) string {
 		host = o
 	}
 	return host + path
+}
+
+// Send manda `method` a `u` con `body` como JSON (nil: sin cuerpo). Las mismas guardas que Get: sólo a Twilio, sin
+// seguir redirecciones. Es la base de las escrituras de write.go.
+func (c *Client) Send(ctx context.Context, method, u string, body any) (int, any, error) {
+	if !c.allowed(u) {
+		return 0, nil, fmt.Errorf("sólo se le pide a hosts de Twilio (*.twilio.com por https): %q no lo es", u)
+	}
+	var r io.Reader
+	if body != nil {
+		b, err := json.Marshal(body)
+		if err != nil {
+			return 0, nil, err
+		}
+		r = strings.NewReader(string(b))
+	}
+	req, err := http.NewRequestWithContext(ctx, method, u, r)
+	if err != nil {
+		return 0, nil, err
+	}
+	if body != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	return c.do(req)
 }
 
 // Get pide `u` y devuelve el código y el cuerpo (un JSON decodificado, o el texto si no lo es). Un 4xx
