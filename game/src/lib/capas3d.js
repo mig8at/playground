@@ -56,7 +56,7 @@ export function planoHastaPiso(plan,n){if(!(n>=1))return plan;
 // menos pisos queda entero, con su techo —se ve que ahí termina—. pisosMax: el edificio más alto del plano entero, para el menú. ?piso=N.
 export const pisosMaxDe=plan=>Math.max(1,...plan.lots.map(L=>L.levels?L.floors||1:1),...(plan.isla?.casas||[]).map(c=>c.spec?(c.spec.hogar?.floors||c.spec.pisos||1):1));
 export function planoSoloPiso(plan,n){if(!(n>=1))return plan;const pisosMax=plan.pisosMax||pisosMaxDe(plan);
- const lots=plan.lots.map(L=>!L.levels||!(L.floors>=n)?L:{...L,floors:n,levels:L.levels.slice(0,n),modulos:L.modulos?.filter(m=>(m.f??0)<n),duplex:null,mansarda:null,azotea:null,sinTecho:true});
+ const lots=plan.lots.map(L=>!L.levels||!(L.floors>=n)?L:{...L,floors:n,levels:L.levels.slice(0,n),modulos:L.modulos?.filter(m=>(m.f??0)<n),duplex:null,mansarda:null,azotea:null,sinTecho:true,sigue:L.floors>n});
  const casas=plan.isla?.casas?.map(c=>{const s=c.spec,H=s?.hogar,p=s?(H?.floors||s.pisos||1):0;return !s||p<n?c:{...c,spec:{...s,pisos:n,sinTecho:true,...(H?{hogar:{...H,floors:n,levels:H.levels.slice(0,n)}}:{})}};});
  return {...plan,lots,soloPiso:n,pisosMax,...(plan.isla?{isla:{...plan.isla,...(casas?{casas}:{})}}:{})};}
 

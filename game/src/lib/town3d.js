@@ -224,8 +224,11 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
   // (2026-11-22, Miguel: «que las escaleras lleguen a la terraza»: con techo plano, la azotea cuenta como un piso más de la
   // escalera —un tramo más, del último piso al techo, y el hueco en la losa del techo—. Arriba, al aire libre: sin caseta
   // —Miguel: «que no tengan paredes ni techo, es mejor para la jugabilidad»— y sin reja: el hueco abierto)
-  const alAzotea=!!B.levels[0].stair&&L.floors>=2&&!fs.mansard;
-  const ST=B.levels[0].stair&&L.floors>=2?stairOf(B.levels[0].stair,L.floors+(alAzotea?1:0),FLOOR):null;if(ST){ST.azotea=alAzotea;stairs.set(id,ST);}
+  // (B.sigue —lib/capas3d.js planoSoloPiso: el edificio se cortó en ese piso y sigue para arriba—: el tramo que sube al piso de arriba se
+  // arma igual, como el de la azotea; sin él, el núcleo de la escalera quedaba como una caja vacía en medio de la planta —Miguel, 2026-12-01:
+  // «no le veo sentido a esas divisiones»—)
+  const alAzotea=!!B.levels[0].stair&&(L.floors>=2&&!fs.mansard||!!B.sigue);
+  const ST=B.levels[0].stair&&(L.floors>=2||B.sigue)?stairOf(B.levels[0].stair,L.floors+(alAzotea?1:0),FLOOR):null;if(ST){ST.azotea=alAzotea;stairs.set(id,ST);}
   // ---------- Pisos, cielo raso y techo (por casilla) ----------
   // (los dúplex —engine/duplex.js—: el hueco de su escalera privada y el vacío de la sala a doble altura, en la losa del
   // último piso, que es el piso de arriba)
