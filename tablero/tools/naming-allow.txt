@@ -206,3 +206,10 @@ erode cutout crescent lineup bulletin bulletins market rim genre genres
 ladder
 preapproved bought concentration mosaic merch tus ncount nden ppl
 raspberry
+# `probeta` es el nombre propio de la extensión de Chrome de pruebas a mano del wizard (harness/extension, bin/probeta;
+# 2026-11-28), como `tablero` o `sabueso`
+probeta
+# sentinel, harness y sabueso (2026-12-01): inglés común; `techops` es el canal de Slack #tech-ops
+unemployed headline trends trend techops linkedin
+# sentinel: los campos del formulario de casos del canal #tech-ops de Slack (el dato de otro sistema)
+json: sentinel/server/techops.go *                                   # sólo lee esos campos del formulario: sus etiquetas llevan espacios y una regla de claves no las nombra

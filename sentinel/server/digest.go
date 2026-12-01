@@ -618,8 +618,8 @@ func (s *sentinel) runReport(rules Rules, now, since time.Time) (string, *PackIn
 		// Sin el bloque, el título de la sección de la vista queda vacío: se saca.
 		report = strings.TrimSpace(regexp.MustCompile(`(?m)^#{1,3}\s*\d*\.?\s*La vista para el tablero\s*$`).ReplaceAllString(rest, ""))
 		validateView(view, s.knownSignals(rules, now))
-		if vraw, err := json.MarshalIndent(view, "", "  "); err == nil {
-			_ = os.WriteFile(filepath.Join(s.reportDir(), date+".json"), vraw, 0o644)
+		if viewJSON, err := json.MarshalIndent(view, "", "  "); err == nil {
+			_ = os.WriteFile(filepath.Join(s.reportDir(), date+".json"), viewJSON, 0o644)
 		}
 	} else {
 		log.Printf("sentinel: el informe del %s sin vista: %v", date, verr)
