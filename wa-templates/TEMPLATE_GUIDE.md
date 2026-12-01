@@ -26,14 +26,17 @@ Si algo de aquí choca con un rechazo nuevo, el rechazo gana: se anota aquí con
 - Convención: **`{grupo}_{mensaje…}`** — `onvacation_otp`, `onvacation_continue_on_mobile`. Un grupo por entidad, un solo
   nivel: después del primer `_` todo es el mensaje. El grupo se declara en `wa-templates/groups.json`. **[nuestro]**
 - **Twilio no deja renombrar.** Cambiar el nombre es borrar y crear otro.
-- ⛔ **El nombre de un template borrado no se puede reusar durante 30 días.** Lo dice Twilio, y lo medimos: recreado con el
-  mismo nombre, Meta lo rechazó en segundos («Unknown rejection reason», 2026-11-30); antes ya había contestado «There is
-  already Spanish content for this template» a un nombre registrado. Ante un rechazo, Twilio recomienda crear uno **con
-  otro nombre** y borrar el rechazado. **[medido + oficial: Twilio, approvals]**
+- ⛔ **El nombre de un template borrado no se puede reusar durante 30 días.** Lo dice Twilio; y en agosto Meta contestó
+  «There is already Spanish content for this template» a un nombre ya registrado. (Ojo: el «Unknown rejection reason» de
+  `onvacation_continue_on_mobile` NO era el nombre — el `_v2`, con nombre nuevo, se rechazó igual; ver §9.) Ante un rechazo, Twilio recomienda crear uno **con
+  otro nombre** y borrar el rechazado: para nosotros, la siguiente versión. **[medido + oficial: Twilio, approvals]**
 - Límite de cantidad: 250 templates por cuenta con el portafolio de Meta sin verificar (6.000 verificado), y 100 creaciones
   por hora. **[oficial: Meta, templates]**
-- La versión (`_v2`) va sólo cuando el anterior **sigue en uso** y hace falta cambiarlo. Si nada lo usa, se borra y se crea
-  con otro nombre. **[nuestro]**
+- **Rehacer un template = la siguiente versión** (decisión de Miguel, 2026-12-01). El primero va sin versión
+  (`onvacation_otp`, que se entiende como `v1`); cada vez que hay que rehacerlo —Meta lo rechazó, cambió el texto— el
+  siguiente es `_v2`, `_v3`… (`onvacation_otp_v2`), **aunque el anterior no lo use nadie**: como el nombre no se puede
+  reusar, la versión es la forma normal de rehacer, y no se inventan sinónimos (`continue_mobile`). El rechazado o el viejo
+  se borra cuando nada lo usa. **[nuestro]**
 - El nombre de Twilio NO es el que pide el backend: el backend pide `continue_on_mobile_co` y el messaging-service lo
   traduce a un Content SID con su tabla. Crear el template no lo conecta al flujo. **[medido]**
 
@@ -137,7 +140,8 @@ validador los enumera. **[medido]**
 
 ## 8. La lista de chequeo antes de mandar a Meta
 
-- [ ] Está en la cuenta del grupo correcto, y el nombre es `{grupo}_{mensaje}`, nuevo (nunca uno borrado).
+- [ ] Está en la cuenta del grupo correcto, y el nombre es `{grupo}_{mensaje}` (o su siguiente `_vN` si se rehace), nunca
+      uno ya usado.
 - [ ] La categoría es la que corresponde al contenido, y el tono no empuja a MARKETING si se pide UTILITY.
 - [ ] Ninguna variable al principio ni al final; ninguna pegada a otra; numeradas en orden; con ejemplo realista.
 - [ ] Al menos `2x + 1` palabras de texto para `x` variables; sin tabs, sin más de 4 espacios seguidos, hasta 10 emojis
@@ -156,7 +160,11 @@ validador los enumera. **[medido]**
    `INVALID_FORMAT` (variables o partes mal formadas) y `TAG_CONTENT_MISMATCH` (el idioma o la categoría no coinciden con
    el contenido). Meta no publica códigos: el detalle completo llega por correo y a Business Support Home. Anotarlo aquí si
    es nuevo.
-2. Corregir la spec, crear con **otro nombre** (o `_v2` si el anterior está en uso), y mandar de nuevo.
+   ⚠ **«Unknown rejection reason» en segundos** (medido 2026-12-01, dos veces con el mismo texto y nombres distintos) es un
+   rechazo por el **contenido** que Meta no le pasa a Twilio. El motivo real está en el **WhatsApp Manager** de la cuenta
+   (business.facebook.com → la WABA del número → Plantillas de mensajes). Mirarlo ahí antes de crear la siguiente versión:
+   rehacer a ciegas sólo gasta versiones.
+2. Corregir la spec, crear la **siguiente versión** (`…_v2`, `…_v3`), y mandar de nuevo.
 3. Borrar el rechazado si nada lo usa (`bin/pg twilio delete`).
 
 ## 10. Fuentes

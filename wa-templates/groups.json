@@ -1,5 +1,5 @@
 {
-  "about": "Los grupos de cada cuenta de Twilio: UN grupo por entidad (un comercio, como onvacation), y un solo nivel: el primer segmento del nombre ({grupo}_{mensaje…}); todo lo que sigue es el mensaje. No hay subgrupos: el segundo nivel es la categoría de Meta. Un producto o un flujo no es grupo. Decisión de Miguel, 2026-11-30. Eco arma la carpeta aunque tenga un solo template. Lo mantiene Claude (wa-templates/CLAUDE.md).",
+  "about": "Los grupos de cada cuenta de Twilio: UN grupo por entidad (un comercio, como onvacation), y un solo nivel: el primer segmento del nombre ({grupo}_{mensaje…}); todo lo que sigue es el mensaje. No hay subgrupos: el segundo nivel es la categoría de Meta. Un producto o un flujo no es grupo. Rehacer un template es la siguiente versión ({grupo}_{mensaje}_v2): el nombre de uno borrado no se reusa. Decisión de Miguel, 2026-11-30. Eco arma la carpeta aunque tenga un solo template. Lo mantiene Claude (wa-templates/CLAUDE.md).",
   "accounts": {
     "alianza": [
       "onvacation"

@@ -57,8 +57,9 @@ si es medida, oficial (Meta o Twilio, con enlace) o convención nuestra. Una reg
   hasta 3 niveles.
 - **La convención para los nuevos: `{grupo}_{mensaje…}`**, p. ej. `onvacation_otp` (decisión de Miguel, 2026-11-30). Sin
   área (la da la categoría), sin país (cada grupo es un número, y el número ya es de un país) y **sin versión la
-  primera vez**: si hay que rehacerlo (Meta lo rechaza o cambia el texto; un template mandado no se puede volver a
-  mandar), el siguiente es `{grupo}_{mensaje}_v2`. Las versiones sí pasan: en la cuenta principal
+  primera vez**; **rehacerlo es siempre la siguiente versión**, `_v2`, `_v3`…, aunque el anterior no lo use nadie
+  (decisión de Miguel, 2026-12-01: el nombre de uno borrado no se reusa en 30 días, así que la versión es la forma normal
+  de rehacer; nada de sinónimos). Las versiones sí pasan: en la cuenta principal
   `lenders_message_self_management` va por `_v5` y hay 34 rechazados. Twilio sólo admite minúsculas, números y `_`,
   hasta 450, y no deja renombrar: cambiar un nombre es borrar y crear. Este nombre es el de Twilio, NO el que pide el
   backend (ése lo traduce la tabla del messaging-service, abajo).
@@ -77,17 +78,17 @@ si es medida, oficial (Meta o Twilio, con enlace) o convención nuestra. Una reg
   |---|---|---|---|---|
   | `onvacation_otp` | `HXf81fe7ff…` | authentication | AUTHENTICATION, aprobado el mismo día | copia del OTP de producción `otp_message` (`HXbe5ecfa…`, el que quema `OtpService.php`) |
   | `onvacation_otp_complement` | `HX82587a61…` | text | UTILITY, aprobado | copia de `elite_vacations_otp_complement`, que `OtpService.php` manda tras el OTP sólo al allied 313 |
-  | `onvacation_continue_on_mobile` | `HXd26deca4…` | text, `{{1}}` nombre `{{2}}` enlace | rechazado dos veces: primero por terminar en variable; recreado con el mismo nombre, «Unknown rejection reason» en segundos | el «sigue en tu celular» (`sendContinueOnMobileLink`), más sobrio que `continue_user_flow_for_mobile` de la principal, que Meta pasó a MARKETING por los emojis |
+  | `onvacation_continue_on_mobile` y `_v2` | `HXd26deca4…` · `HX78a8776a…` | text, `{{1}}` nombre `{{2}}` enlace | rechazados: el primero por terminar en variable; el recreado y el `_v2`, «Unknown rejection reason» en segundos (el texto, no el nombre) | el «sigue en tu celular» (`sendContinueOnMobileLink`), más sobrio que `continue_user_flow_for_mobile` de la principal, que Meta pasó a MARKETING por los emojis |
 
   ⚠ `onvacation_continue_on_mobile` lo **rechazó Meta** en minutos: «Variables can’t be at the start or end of the
   template» (subCode 2388299). La regla vale aunque en la principal haya aprobados viejos que terminan en variable: un
   template nuevo no puede empezar ni terminar con `{{n}}`. Como nada lo usaba, se borró (`HXe03c59b5…`) para recrearlo
-  con el MISMO nombre y no sumar versiones (decisión de Miguel): el `_v2` es para cuando el anterior sigue en uso. Si Meta
-  no deja reusar el nombre de uno borrado, lo dirá el rechazo, y ahí va `_v2`.
-  **Medido:** recreado con el mismo nombre y un texto que cumple la regla (`HXd26deca4…`), Meta lo rechazó **en segundos**
-  con «Unknown rejection reason» (la API no da más detalle). Lo más probable, sin confirmar, es el nombre: Meta reserva el
-  nombre de un template borrado por un tiempo (se cita 30 días). Hasta comprobarlo, **no se reusa el nombre de un template
-  borrado**: se crea con otro nombre.
+  con el mismo nombre; recreado (`HXd26deca4…`), Meta lo rechazó en segundos con «Unknown rejection reason». Se supuso que
+  era el nombre (Twilio documenta que el de uno borrado no se reusa en 30 días), pero **la suposición quedó refutada**: el
+  `_v2` (`HX78a8776a…`), con nombre nuevo y el MISMO texto, también se rechazó en menos de un minuto con el mismo motivo
+  (2026-12-01). **El problema es el texto**, y Meta no dice cuál: el detalle está en el WhatsApp Manager / Business Support
+  Home de la cuenta. Hipótesis sin probar: el enlace como variable en el cuerpo, o la variable al final de una línea
+  (`{{2}}` + salto de línea). La regla de versiones sigue valiendo (el nombre de uno borrado no se reusa).
 
   El OTP se creó en la consola (antes de tener una llave con escritura) y se borraron dos nombres anteriores
   (`onvacation_auth_otp_co_v1`, `onvacation_otp_co_v1`) al acortar la convención; los demás, por API.
