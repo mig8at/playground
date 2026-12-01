@@ -330,7 +330,7 @@ export function abrirDepartamentos(bp){let deptos=0,banos=0,cocinas=0;const COC=
 // (abrirAbajo, sin ninguno cerrado: tampoco el baño) y abierto al pasillo (engine/unidades.js cierreDeTabique: sin muro, sin vidrio, sin reja)—,
 // y sus puertas dejan de tener hoja. Los LOCALES de la planta baja quedan como están —cada uno es un negocio aparte, con su vidriera—.
 // Cada cuarto conserva su tipo: de ahí salen los trabajos y los horarios de la gente.
-export const LIBRE={on:true,quedan:['local']};
+export const LIBRE={on:true,quedan:[]};// (2026-12-01, Miguel: «sí, vacíalos»: los locales de la planta baja también quedan libres —sin paredes entre ellos ni hacia el pasillo—; cada uno sigue siendo su cuarto, con su vidriera y su puerta de calle, y su propiedad)
 export function plantaLibre(bp){let pisos=0,cuartos=0;if(!LIBRE.on)return {pisos,cuartos};
  for(const L of bp.lots)for(const lv of L.levels||[]){const qs=lv.rooms.filter(q=>q.unit==null&&!LIBRE.quedan.includes(q.type));if(!qs.length)continue;const ids=new Set(qs.map(q=>q.id));for(const q of qs)q.libre=true;
   abrirAbajo(lv,qs,contornoDe(L),{retipar:false,cerrados:[]});for(const d of lv.doors||[])if(!d.street&&(ids.has(d.a)||ids.has(d.b))){d.hoja=false;d.abierta=true;}
