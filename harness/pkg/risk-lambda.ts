@@ -79,7 +79,9 @@ export async function dictate(doc: string, central: string, value: unknown, base
  *  Y esto NO es un detalle de laboratorio: la regla de Credifamilia exige `ocupación = Independiente`,
  *  así que con el empleador por defecto esa entidad **nunca sale en el listado** — y el síntoma es una
  *  ausencia silenciosa, no un rechazo visible. */
-export function agildataAnswer(doc: string, ibc: number, occupation?: string, periods = 8, name = 'CARLOS RUIZ MENDOZA') {
+// `age`: la `datosBasicos.edad` que devuelve. Cuando Ágil Data resuelve la identidad, es la edad con que el backend
+// evalúa la regla de edad de la entidad (`IdentityCentralRebuildService::applyIdentity`). Sin decir, 25.
+export function agildataAnswer(doc: string, ibc: number, occupation?: string, periods = 8, name = 'CARLOS RUIZ MENDOZA', age = 25) {
     // ⚠ EL PERÍODO ES `YYYYMM` Y NO SE PUEDE RESTAR COMO ENTERO. `202603 - k` parece razonable y a
     // partir del cuarto pago da 202599, 202598… meses que no existen. El backend calcula la
     // continuidad (3/6/12 meses) contando períodos, así que con basura ahí devuelve `employed: false`,
@@ -109,7 +111,7 @@ export function agildataAnswer(doc: string, ibc: number, occupation?: string, pe
         codConsulta: 14744568681490196,
         respuesta: {
             type: 'aorg.asofondos.agildata.domain.AfiliadoDetalladoa', fechaVinculacion: null,
-            datosBasicos: { edad: 25, type: 'org.asofondos.agildata.domain.AfiliadoDatosBasicos',
+            datosBasicos: { edad: age, type: 'org.asofondos.agildata.domain.AfiliadoDatosBasicos',
                             genero: 'M', nombre: name, tipoId: 'CC',
                             numeroId: doc, viabilidad: null },
             detalladoEmpleos: [{
@@ -132,9 +134,9 @@ export function agildataAnswer(doc: string, ibc: number, occupation?: string, pe
  * y escribe ocupación, ingreso y continuidad con lo que conteste. Reponer esos campos después no
  * alcanza, porque el perfilamiento ya evaluó las categorías con la respuesta del mock.
  */
-export async function dictateEmployment(doc: string, income: number, occupation?: string, periods = 8, name?: string): Promise<boolean> {
+export async function dictateEmployment(doc: string, income: number, occupation?: string, periods = 8, name?: string, age?: number): Promise<boolean> {
     for (let attempt = 0; attempt < 4; attempt++) {
-        await dictate(doc, 'agildata', agildataAnswer(doc, income, occupation, periods, name));
+        await dictate(doc, 'agildata', agildataAnswer(doc, income, occupation, periods, name, age));
         if (await confirmDictation(doc, 'agildata', String(income))) return true;
     }
     return false;
@@ -435,6 +437,8 @@ export interface CompanyCase {
     modes?: { agildata?: 'ok' | 'empty'; mareigua?: 'ok' | 'empty' };
     /** QUANTO, el ingreso que estima Experian (lo trae Acierta+Quanto): en pesos. 0 = no estima. Sin decir, el del caso. */
     quantoIncome?: number;
+    /** La edad que devuelve Ágil Data (`datosBasicos.edad`). Sin decir, 25. */
+    age?: number;
 }
 
 const HDCPLUS = '/experian/cs/credit-history/v1/hdcplus';
@@ -479,7 +483,7 @@ export async function dictateCompanyLambda(target: string, doc: string, c: Compa
     };
     const [agil, mar] = await Promise.all([
         spreadDictation(
-            () => dictate(doc, 'agildata', agilEmpty ? NO_INFO.agildata!(doc) : agildataAnswer(doc, c.income, c.occupation, c.months, c.name), base),
+            () => dictate(doc, 'agildata', agilEmpty ? NO_INFO.agildata!(doc) : agildataAnswer(doc, c.income, c.occupation, c.months, c.name, c.age), base),
             async () => {
                 const r = await fetch(agilPath, { signal: AbortSignal.timeout(15_000) }).then((x) => x.ok ? x.text() : null).catch(() => null);
                 if (r === null) return null;

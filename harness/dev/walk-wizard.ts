@@ -205,6 +205,14 @@ const WAIT_SCREEN_MS = Number(process.env.E2E_KYC_WAIT_MS ?? 180_000);
  *  Mismo caso, misma siembra, misma traza, mismo forense: lo único distinto es cómo se opera la pantalla. */
 // `browser` y no `navegador`: el valor viejo lo traduce `cli-aliases.ts` antes de llegar acá.
 const ENGINE = arg('engine', 'http') === 'browser' ? 'browser' : 'http';
+// `--age N`: la edad que devuelve Ágil Data (`datosBasicos.edad`), que es la que evalúa la regla de edad de la entidad
+// cuando Ágil Data resuelve la identidad. Sin decir, la del mock (25).
+const AGE = arg('age') ? Number(arg('age')) : undefined;
+// `--identity-late`: la identidad NO se aprueba antes (como `--manual`), sino en la pantalla de validación de identidad,
+// después del formulario adicional, como un cliente real que se saca la foto. Ahí se aprueba a mano y se sigue por la
+// acción de `identity-validation-status`, que es la que corre la etapa extendida (`resolvePostValidationStep`).
+// Sólo el motor HTTP.
+const IDENTITY_LATE = flag('identity-late');
 
 type Case = { ref: string; lender: number | null };
 function parseCases(): Case[] {
@@ -275,7 +283,7 @@ async function seed(ur: number, doc: string, log: (s: string) => void, lender?: 
     const u = await one<{ user_id: number }>('SELECT user_id FROM user_requests WHERE id=?', [ur]).catch(() => null);
     if (u?.user_id) await exec('UPDATE users SET front_url=?, back_url=?, updated_at=NOW() WHERE id=?',
         [synthIdImageUrl('frontal', doc), synthIdImageUrl('reverso', doc), u.user_id]).catch(() => null);
-    if (flag('manual') && u?.user_id) await manualValidation(u.user_id);
+    if (flag('manual') && !IDENTITY_LATE && u?.user_id) await manualValidation(u.user_id);
     log(`buró ${REAL_BUREAUS ? 'sin inyectar' : 'inyectado'} para uReq ${ur} (Experian ${injected.datacredito_forged})${flag('manual') ? ' · identidad aprobada a mano' : ''}`);
 }
 
@@ -310,12 +318,12 @@ async function employmentFor(doc: string, log: (s: string) => void): Promise<voi
     // y el reporte de Experian ENTERO—, porque ese lambda no conoce la clave `experian_profile` del mock local.
     if (TARGET !== 'local') {
         const { dictateCompanyLambda } = await import('../pkg/risk-lambda.ts');
-        const r = await dictateCompanyLambda(TARGET, doc, { name: dictatedName(), income: INCOME, occupation, months: 13,
+        const r = await dictateCompanyLambda(TARGET, doc, { name: dictatedName(), income: INCOME, occupation, months: 13, age: AGE,
             score: SCORE, consulted: 1, creditCards: 1, delinquencies: 0, negatives: 0, maturationSince: '2015-03-26' });
         for (const line of r.lines) log(`centrales de ${TARGET} para ${doc}: ${line}`);
         return;
     }
-    const ok = await dictateEmployment(doc, INCOME, occupation, 8, dictatedName());   // `--agilname`: el nombre que devuelve Ágil Data
+    const ok = await dictateEmployment(doc, INCOME, occupation, 8, dictatedName(), AGE);   // `--agilname`: el nombre que devuelve Ágil Data
     log(ok
         ? `empleo dictado al mock de centrales para ${doc}: ${occupation} · ${INCOME}`
         : `⚠ el empleo NO quedó dictado para ${doc} (${RISK_LAMBDA}): Agildata va a contestar su default`);
@@ -397,6 +405,9 @@ async function correr(c: Case, i: number): Promise<Result> {
     };
     // El teléfono y el documento salen del PAÍS del comercio: ver `merchantPhone`.
     tel = await merchantPhone(br.hash, i).catch(() => tel);
+    // `--phone`: fija el celular. Con `--doc` y el mismo celular de una corrida anterior, es el MISMO cliente pidiendo
+    // otro crédito: así se prueban el crédito activo y el tope de créditos del mes con la entidad.
+    if (arg('phone')) tel = arg('phone');
     r.tel = tel;
     // ⚠ El documento también sale del PAÍS, no sólo el teléfono: contra un comercio dominicano un
     // documento de 10 dígitos muere en `request-personal-info` con «la cédula debe tener exactamente 11».
@@ -817,6 +828,19 @@ async function correr(c: Case, i: number): Promise<Result> {
             if (!Object.keys(answers).length) return finish('trabado', `${seg.at(-2)}/${sheet}: el loader no trajo el esquema del formulario`);
             log(`formulario adicional ${sheet}: ${Object.keys(answers).length} respuestas`);
             jsonBody = { answers };
+        } else if (/^identity-validation/.test(sheet) && IDENTITY_LATE) {
+            // La foto, aprobada a mano, y la acción que usa el front al terminar la validación: corre la etapa extendida
+            // y dice adónde sigue (fecha de pago, codeudor o «solicitud cancelada»).
+            const owner = await one<{ user_id: number }>('SELECT user_id FROM user_requests WHERE id=?', [r.ur]).catch(() => null);
+            if (!owner?.user_id) return finish('trabado', `${sheet}: no encontré al titular de la solicitud`);
+            await manualValidation(owner.user_id);
+            const statusPath = `${path.replace(/\/identity-validation[^/]*$/, '')}/identity-validation-status?provider=aws`;
+            const done = await s.enviar(statusPath, {});
+            const body = (done.cuerpo?.data ?? done.cuerpo) as { redirectTo?: string; failed?: boolean } | undefined;
+            log(`identidad aprobada a mano DESPUÉS del formulario (--identity-late) → ${body?.redirectTo ?? (body?.failed ? 'la etapa extendida falló' : `HTTP ${done.status}`)}`);
+            if (!body?.redirectTo) return finish('trabado', `identity-validation-status: sin destino (${JSON.stringify(body ?? {}).slice(0, 120)})`);
+            routePath = body.redirectTo;
+            continue;
         } else if (/^identity-validation/.test(sheet)) {
             return finish('trabado', `pide validar identidad (${sheet})${flag('manual') ? ' A PESAR de la validación manual — eso es un hallazgo' : ' — corré con --manual para saltarla como lo haría el admin'}`);
         } else {
@@ -989,6 +1013,9 @@ async function runBrowser(c: Case, i: number, browser: any): Promise<Result> {
     const br = await findBranch(c.ref);
     if (!br) { r.motivo = `no encontré la sucursal «${c.ref}»`; r.ms = Date.now() - t0; return r; }
     tel = await merchantPhone(br.hash, i).catch(() => tel);
+    // `--phone`: fija el celular. Con `--doc` y el mismo celular de una corrida anterior, es el MISMO cliente pidiendo
+    // otro crédito: así se prueban el crédito activo y el tope de créditos del mes con la entidad.
+    if (arg('phone')) tel = arg('phone');
     r.tel = tel;
     // ⚠ El documento también sale del PAÍS, no sólo el teléfono: contra un comercio dominicano un
     // documento de 10 dígitos muere en `request-personal-info` con «la cédula debe tener exactamente 11».
@@ -1434,6 +1461,8 @@ if (TARGET !== 'local') {
     // ese caso va a fallar solo, con su propio mensaje, y no por culpa del bypass.
     const tels = await Promise.all(cases.map(async (c, i) => {
         const br = await findBranch(c.ref);
+        // `--phone` fija el celular del caso (el mismo cliente otra vez): ése es el que tiene que quedar en el bypass.
+        if (arg('phone')) return arg('phone');
         return br ? await merchantPhone(br.hash, i).catch(() => phoneOf(i)) : phoneOf(i);
     }));
     // ⚠ El aviso NOMBRA la causa, y eso no es cosmético: cuando el registro falla, la corrida no muere
