@@ -1,9 +1,14 @@
-# Templates WA (`wa-templates/`)
+# Mensajería (`wa-templates/`)
 
 Los templates de WhatsApp de la cuenta de Twilio, leídos en vivo y ordenados **por comercio**: qué template usa cada
 comercio, para qué, qué dato va en cada variable, cómo se ve el mensaje y en qué quedó la aprobación de Meta. Es la app
 `wa-templates` de Cockpit (`make wa-templates`: interfaz :5264, API :5265). **Prototipo** (2026-11-30), pensado para la
 tarea de onboarding que pide crear templates.
+
+En Cockpit se llama **Mensajería** (con el avión de papel); por dentro la carpeta, el id de la app y el `make` siguen
+siendo `wa-templates`. Cada template se ve **como le llega al cliente en WhatsApp** (`src/WaPreview.vue`): el chat con el
+remitente (el grupo), la burbuja con su hora, el formato de WhatsApp (`*negrita*`, `_cursiva_`, `~tachado~`), el
+adjunto arriba y los botones abajo; el OTP con el texto fijo que pone Meta.
 
 ## Lo que decide una tarea
 

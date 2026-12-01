@@ -1,8 +1,9 @@
 <script setup>
-/* Templates WA: los templates de WhatsApp de Twilio ordenados por comercio. A la izquierda, los GRUPOS: cada uno es una
+/* Mensajería: los templates de WhatsApp de Twilio ordenados por comercio. A la izquierda, los GRUPOS: cada uno es una
  * cuenta de Twilio (Support, Grupo Alianza…) con sus comercios y su catálogo de templates; al centro, lo elegido. Qué template usa cada comercio lo lleva esta
  * herramienta (el backend no lo guarda: el messaging-service los busca por nombre + país), en assignments.json. */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import WaPreview from './WaPreview.vue'
 import { vResize, readSize, saveSize, fitRegions, cssSize, bindThemeToggle } from './workbench.js'
 
 const templates = ref([])
@@ -181,8 +182,6 @@ const varKeys = (t) => {
   for (const a of t?.actions || []) for (const m of (a.value || '').matchAll(/\{\{(\w+)\}\}/g)) keys.add(m[1])
   return [...keys].sort((a, b) => Number(a) - Number(b) || a.localeCompare(b))
 }
-// El texto partido en trozos: lo fijo y cada {{n}}, para pintar la variable con lo que va en ella.
-const pieces = (body) => (body || '').split(/(\{\{\w+\}\})/g).filter(Boolean).map((p) => { const m = p.match(/^\{\{(\w+)\}\}$/); return m ? { v: m[1] } : { t: p } })
 // `{{n}}` armado en JS: escrito dentro de una interpolación del template, Vue lo lee como el cierre de la suya.
 const brace = (v) => '{' + '{' + v + '}' + '}'
 const shortDate = (s) => (s ? new Date(s).toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' }) : '—')
@@ -227,7 +226,7 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
     <aside v-show="shown.sidebar" class="sidebar" aria-label="Comercios y catálogo">
       <div class="rsz rsz-edge-right" v-resize="sidebarResize"></div>
       <div class="region-head">
-        <span>Templates WA</span>
+        <span>Mensajería</span>
         <div class="region-actions">
           <button type="button" class="region-action" :aria-pressed="adding" title="Agregar un comercio de la base" aria-label="Agregar un comercio" @click="adding ? (adding = false, query = '') : startAdding()"><span class="ui-icon" data-icon="plus" aria-hidden="true"></span></button>
           <button type="button" class="region-action" title="Volver a leer Twilio" aria-label="Volver a leer Twilio" @click="loadTemplates(true)"><span class="ui-icon" data-icon="refresh" aria-hidden="true"></span></button>
@@ -338,8 +337,7 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
                   <button type="button" class="region-action push" title="Quitarle este template" aria-label="Quitar template" @click="removeTemplate(i)"><span class="ui-icon" data-icon="close" aria-hidden="true"></span></button>
                 </header>
                 <input v-model="u.purpose" class="input input-sm" placeholder="¿Para qué lo usa este comercio? (p. ej. continuar la solicitud tras validación)" @input="save" />
-                <div class="bubble"><template v-for="(p, k) in pieces(bySid[u.sid].body)" :key="k"><span v-if="p.t">{{ p.t }}</span><mark v-else :title="`Ejemplo en Twilio: ${bySid[u.sid].variables[p.v] || '—'}`">{{ u.variables?.[p.v] || brace(p.v) }}</mark></template></div>
-                <div v-if="bySid[u.sid].actions?.length" class="buttons"><span v-for="a in bySid[u.sid].actions" :key="a.title + a.type" class="wa-button" :title="a.value">{{ a.title || a.type }}</span></div>
+                <WaPreview :template="bySid[u.sid]" :values="u.variables || {}" :sender="groupLabel(bySid[u.sid].account)" />
                 <table v-if="varKeys(bySid[u.sid]).length" class="vars">
                   <thead><tr><th>Variable</th><th>Qué va (en este comercio)</th><th>Ejemplo en Twilio</th></tr></thead>
                   <tbody>
@@ -381,8 +379,7 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
             </dl>
             <p v-if="template.rejection" class="warn-line">Meta lo rechazó: {{ template.rejection }}</p>
             <div class="field-label">Cómo se ve, con los ejemplos de Twilio</div>
-            <div class="bubble"><template v-for="(p, k) in pieces(template.body)" :key="k"><span v-if="p.t">{{ p.t }}</span><mark v-else :title="brace(p.v)">{{ template.variables[p.v] || brace(p.v) }}</mark></template></div>
-            <div v-if="template.actions?.length" class="buttons"><span v-for="a in template.actions" :key="a.title + a.type" class="wa-button" :title="a.value">{{ a.title || a.type }}</span></div>
+            <WaPreview :template="template" :values="template.variables" :sender="groupLabel(template.account)" />
             <template v-if="template.media?.length"><div class="field-label">Adjunto</div><p class="mono small">{{ template.media.join(' · ') }}</p></template>
             <template v-if="template.actions?.length"><div class="field-label">Botones</div>
               <ul class="small"><li v-for="a in template.actions" :key="a.title + a.type"><span class="mono">{{ a.type }}</span> · {{ a.title || '—' }}<span v-if="a.value" class="mono muted"> → {{ a.value }}</span></li></ul></template>

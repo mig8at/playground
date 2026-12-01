@@ -152,7 +152,7 @@ pdf-studio: ## @dia abre PDF Mapper Studio (:5260 · servidor :5261): armar la p
 	@cd pdf-studio && npm run dev
 
 .PHONY: wa-templates
-wa-templates: ## @dia abre Templates WA (:5264 · API :5265): los templates de WhatsApp de la cuenta de Twilio, en vivo, ordenados por comercio: qué template usa cada uno, para qué y qué va en cada variable, cómo se ve y en qué quedó la aprobación de Meta. La relación comercio → template la lleva la herramienta (wa-templates/assignments.json): el backend no la guarda. Sólo lee de Twilio y de la base
+wa-templates: ## @dia abre Mensajería (:5264 · API :5265): los templates de WhatsApp de la cuenta de Twilio, en vivo, ordenados por comercio: qué template usa cada uno, para qué y qué va en cada variable, cómo se ve y en qué quedó la aprobación de Meta. La relación comercio → template la lleva la herramienta (wa-templates/assignments.json): el backend no la guarda. Sólo lee de Twilio y de la base
 	@cd wa-templates && npm run dev
 
 .PHONY: captura-panel

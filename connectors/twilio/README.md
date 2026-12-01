@@ -54,7 +54,7 @@ assertions`. Hay que marcarle al menos Messaging → content templates (Read y L
 to this API key»** (sin confirmarlo no guarda, aunque avise «edited»), o crearla **Standard**. Así, la de Grupo Alianza
 lee los templates pero no la cuenta (`twilio/iam/accounts/list`): `pg twilio accounts` la da por buena igual.
 
-`bin/pg twilio accounts` dice cuáles autentican; los comandos de §7 toman `--account alianza`; la app Templates WA
+`bin/pg twilio accounts` dice cuáles autentican; los comandos de §7 toman `--account alianza`; la app Mensajería
 (`wa-templates/`) las lee todas.
 
 ⚠ El **truco más útil**: cuando Twilio te da 401, **el mensaje dice el nombre exacto del permiso que

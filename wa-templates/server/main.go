@@ -1,4 +1,4 @@
-// Templates WA: los templates de WhatsApp de Twilio, ordenados por comercio (Miguel, 2026-11-30: «una herramienta en
+// Mensajería: los templates de WhatsApp de Twilio, ordenados por comercio (Miguel, 2026-11-30: «una herramienta en
 // Cockpit que tenga listada la información de cosas específicas, similar a PDF Mapper, pero para los templates por
 // comercio»). Prototipo.
 //
@@ -49,6 +49,9 @@ type Template struct {
 	Body      string            `json:"body"`
 	Variables map[string]string `json:"variables"`
 	Actions   []Action          `json:"actions,omitempty"`
+	// Detail son los types tal como los da Twilio (botón de la lista, opciones, encabezado, la recomendación de
+	// seguridad del OTP…): la vista previa estilo WhatsApp los necesita y no vale la pena modelar cada uno.
+	Detail map[string]any `json:"detail,omitempty"`
 	Media     []string          `json:"media,omitempty"`
 	// Status: unsubmitted · received · pending · approved · rejected · paused · disabled.
 	Status    string `json:"status"`
@@ -307,6 +310,7 @@ func parseTemplate(t map[string]any) Template {
 		tpl.Variables[k] = str(v)
 	}
 	types := obj(t["types"])
+	tpl.Detail = types
 	for k := range types {
 		tpl.Types = append(tpl.Types, k)
 	}
