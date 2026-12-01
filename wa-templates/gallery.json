@@ -15,7 +15,7 @@
       "spec": {
         "friendly_name": "{grupo}_request_status",
         "language": "es",
-        "variables": { "1": "Laura", "2": "Elite Vacances" },
+        "variables": { "1": "Miguel", "2": "Elite Vacances" },
         "types": {
           "twilio/text": {
             "body": "Hola {{1}}, tu solicitud de crédito en {{2}} fue aprobada. Te escribiremos por este medio con los siguientes pasos."
@@ -60,7 +60,7 @@
       "spec": {
         "friendly_name": "{grupo}_payment_voucher",
         "language": "es",
-        "variables": { "1": "Laura", "2": "comprobante-130819.pdf" },
+        "variables": { "1": "Miguel", "2": "comprobante-130819.pdf" },
         "types": {
           "twilio/media": {
             "body": "Hola {{1}}, te enviamos el comprobante de tu pago. Gracias por pagar a tiempo.",
@@ -83,7 +83,7 @@
       "spec": {
         "friendly_name": "{grupo}_continue_request",
         "language": "es",
-        "variables": { "1": "Laura", "2": "130819" },
+        "variables": { "1": "Miguel", "2": "130819" },
         "types": {
           "twilio/call-to-action": {
             "body": "Hola {{1}}, para continuar tu solicitud de crédito toca el botón de abajo desde tu celular.",
@@ -109,7 +109,7 @@
       "spec": {
         "friendly_name": "{grupo}_confirm_payment_date",
         "language": "es",
-        "variables": { "1": "Laura", "2": "15 de diciembre" },
+        "variables": { "1": "Miguel", "2": "15 de diciembre" },
         "types": {
           "twilio/quick-reply": {
             "body": "Hola {{1}}, ¿confirmas que el pago de tu cuota será el {{2}} como lo acordamos?",
@@ -135,7 +135,7 @@
       "spec": {
         "friendly_name": "{grupo}_credit_disbursed",
         "language": "es",
-        "variables": { "1": "Laura" },
+        "variables": { "1": "Miguel" },
         "types": {
           "twilio/card": {
             "title": "Hola {{1}}, tu crédito ya fue desembolsado",
@@ -160,7 +160,7 @@
       "spec": {
         "friendly_name": "{grupo}_offers",
         "language": "es",
-        "variables": { "1": "Laura" },
+        "variables": { "1": "Miguel" },
         "types": {
           "twilio/carousel": {
             "body": "Hola {{1}}, estos son los planes que tenemos para ti este mes.",
@@ -197,7 +197,7 @@
       "spec": {
         "friendly_name": "{grupo}_support_menu",
         "language": "es",
-        "variables": { "1": "Laura" },
+        "variables": { "1": "Miguel" },
         "types": {
           "twilio/list-picker": {
             "body": "Hola {{1}}, ¿con qué te podemos ayudar hoy?",
