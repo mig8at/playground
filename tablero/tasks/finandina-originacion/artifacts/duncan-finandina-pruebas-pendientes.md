@@ -40,7 +40,7 @@ salió en Riesgo B; 505440, con 826, en Riesgo C.
 | A2 | Debajo del mínimo | `amount=2900000` | Finandina no se ofrece, o sale sin cupo: anotá qué muestra |
 | A3 | Monto máximo | `amount=15000000`, puntaje alto (Riesgo B o mejor) e ingreso alto | aprobado hasta 15.000.000 |
 | A4 | Arriba del máximo | `amount=16000000` | no debe ofrecer más de 15.000.000: anotá qué hace |
-| A5 | Monto mayor que el cupo del perfil | puntaje ~700 (Riesgo Y da 7.500.000) y `amount=10000000` | vuelve al listado con «offer_changed», o le ofrece hasta el cupo: anotá cuál |
+| A5 | Monto mayor que el cupo | ingreso de Ágil Data 2.500.000 (con ese ingreso Finandina presta hasta 3 veces: 7.500.000) y `amount=10000000` | vuelve al listado con «offer_changed», o le ofrece hasta el cupo: anotá cuál |
 | A6 | Plazos en el celular | cualquier caso que llegue a plazos | llegan 31 (6 a 36); confirmá cuál queda preseleccionado y si el del listado se respeta (es la mejora de pantalla que ya encontraste) |
 | A7 | Plazos 6, 12 y 36 | un cierre con cada uno | la cuota de la pantalla de plazos = la del plan de pagos = la de los documentos |
 
@@ -49,7 +49,7 @@ salió en Riesgo B; 505440, con 826, en Riesgo C.
 | # | caso | cómo | qué esperar |
 |---|---|---|---|
 | B1 | Independiente | Ágil Data con `nombreEmpleador` igual al nombre de la persona | rechazo en el listado: «Ocupación · Empleado o Pensionado → Independiente»; el cliente ve «Sin cupo disponible» |
-| B2 | Pensionado por Ágil Data | Ágil Data con `"codRespuesta":"21"` | ocupación «Pensionado» y aprobado en un perfil de Pensionado |
+| B2 | Pensionado por Ágil Data | Ágil Data con `"codRespuesta":"21"` | **Corregido el 2026-12-01:** con 21 el backend consulta además a Mareigua y el pensionado sale de ahí; sin dictar Mareigua queda Empleado (505464). Se prueba con la B3 |
 | B3 | Pensionado por Mareigua | Ágil Data «sin información» y Mareigua con `tipo_cotizante_persona_natural: 3` | lo mismo que B2, con el ingreso de Mareigua |
 | B4 | Edad | menor de 21 o mayor de 64 | rechazo por edad. Ojo: primero mirá de dónde toma la edad el backend; si no encontrás cómo variarla, saltalo y anotalo |
 | B5 | Documento | cédula de extranjería (C.E.) | rechazo por tipo de documento, o no se ofrece |
@@ -82,10 +82,10 @@ salió en Riesgo B; 505440, con 826, en Riesgo C.
 | # | caso | qué esperar |
 |---|---|---|
 | F1 | PEP «no» | no aparece el subformulario de PEP |
-| F2 | PEP «sí» | aparece el subformulario de PEP y se guarda; anotá si eso cambia la decisión |
+| F2 | PEP «sí» | con la pregunta A no aparece subformulario (en qa quedó sin campos a propósito); con la B, sí |
 | F3 | Fecha de la primera cuota | anotá la fecha que ofrece y el día en que corriste la prueba (se acordó con Finandina mes vencido) |
 | F4 | Pantalla de confirmación | que muestre el detalle acordado (anotá qué secciones ves) |
-| F5 | Documentos firmados | salen vinculación, términos y condiciones, y pagaré. El monto del crédito en los documentos es el **total financiado** (con la FGA), no el pedido: con 3.000.000 queda en 3.321.300 |
+| F5 | Documentos firmados | salen vinculación, términos y condiciones, y pagaré. El monto del crédito en los documentos es el **total financiado** (con la FGA), no el pedido: con 3.000.000 a 36 cuotas queda en 3.321.300; la garantía cambia con el plazo (a 6 cuotas, 3.322.585) |
 | F6 | Plan de pagos vs. documentos | cuota, plazo y fechas iguales en la pantalla y en los PDF |
 
 ## E · Centrales caídas o reales (pedíselas a Pikachu)
