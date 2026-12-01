@@ -1,11 +1,13 @@
 <script setup>
-/* MARKETPLACE — el prototipo: el cliente escribe sus datos y ve los productos de los comercios que le alcanzan.
+/* VITRINA — el prototipo del marketplace por cupo, en el orden INVERTIDO.
  *
- * El monto no lo escribe nadie: la API evalúa el tramo común (OTP, autorización, centrales, listado y preaprobación)
- * y devuelve, por comercio y entidad, hasta cuánto le prestan. Un producto «encaja» si alguna entidad de SU comercio
- * le aprueba al menos su precio. Dos motores: CONECTORES (por defecto: las entidades reales de cada comercio y el cupo
- * del último perfilamiento de la persona, leídos de prod por Redash; server/connectors.go) y SIMULADO (server/engine.go).
- * Los productos son de ejemplo: la base no los tiene.
+ * Hoy una solicitud arranca por el comercio y el monto, y después dice qué entidades lo aprueban. Acá va al revés: la
+ * persona escribe sus datos, se simulan las centrales (Experian, Ágil Data, TusDatos), cada entidad la perfila UNA vez
+ * y le pone un tope, y recién al final se recorren los comercios: cada producto muestra con qué entidades de SU
+ * comercio se puede pagar, y cuánto quedaría la cuota con cada una. El motor es server/engine.go.
+ *
+ * El modo de datos reales (el catálogo traído de la tienda de Pullman y el cupo de prod por los conectores) queda
+ * escondido detrás de «Mostrar datos reales» en el menú.
  *
  * Los datos de la persona no se guardan en ningún lado: ni en la URL ni en el navegador. Sólo se recuerdan las
  * preferencias de la interfaz (anchos, el perfil de prueba, si se ven los productos que no alcanzan).
@@ -17,9 +19,10 @@ const PROFILES = [
   { id: 'auto', label: 'Según la cédula' },
   { id: 'good', label: 'Bueno' },
   { id: 'medium', label: 'Medio' },
-  { id: 'rejected', label: 'Rechazado' },
+  { id: 'independent', label: 'Independiente sin aportes' },
+  { id: 'rejected', label: 'Con negativos' },
 ]
-const KIND_ICON = { vehicle: 'move', accessory: 'shield', phone: 'phone', laptop: 'code', tablet: 'image', console: 'play', watch: 'clock', tv: 'video' }
+const KIND_ICON = { vehicle: 'move', accessory: 'shield', phone: 'phone', laptop: 'code', tablet: 'image', console: 'play', watch: 'clock', tv: 'video', health: 'plus' }
 const DECISION = { approved: 'Aprobada', rejected: 'Rechazada', own_flow: 'Decide en su flujo', unknown: 'Sin evaluar' }
 /* Los dos modos. «De ejemplo» (el de siempre): comercios y productos de catalog.json y el cupo del motor simulado; no
  * toca ninguna base. «Reales»: sólo los comercios con su catálogo traído de la tienda (marketplace/scrape) y el cupo del
@@ -33,13 +36,26 @@ const RAIL = { 0: 'riel 0', 1: 'riel 1 · externa', 2: 'riel 2 · CreditopX', 3:
 
 const money = (v) => `$${Math.round(v).toLocaleString('es-CO')}`
 const installment = (amount, rate, n) => (rate ? (amount * rate) / (1 - (1 + rate) ** -n) : amount / n)
+const percent = (rate) => `${(rate * 100).toFixed(2).replace('.', ',')} %`
+/** A lo sumo cuatro plazos repartidos, siempre con el más largo: la tabla de cuotas no necesita los dieciocho de Su+pay. */
+function someTerms(terms = []) {
+  if (terms.length <= 4) return terms
+  const out = [0, 1, 2, 3].map((i) => terms[Math.round((i * (terms.length - 1)) / 3)])
+  return [...new Set(out)]
+}
 
 // ── el cliente ──
 const form = reactive({ firstName: '', lastName: '', document: '', issueDate: '', email: '', phone: '', authorized: false })
 const fieldErrors = ref({})
 const profile = ref(readPref('marketplace.profile', 'auto'))
 const pickProfile = (id) => { profile.value = id; savePref('marketplace.profile', id); if (evaluation.value) evaluate() }
-const mode = ref(readPref('marketplace.mode', 'demo') === 'real' ? 'real' : 'demo')
+/* «Mostrar datos reales» (apagado por defecto): sin él no se ve el selector y el modo es siempre el de ejemplo. */
+const showReal = ref(readPref('marketplace.show-real', false) === true)
+const mode = ref(showReal.value && readPref('marketplace.mode', 'demo') === 'real' ? 'real' : 'demo')
+function toggleShowReal() {
+  showReal.value = !showReal.value; savePref('marketplace.show-real', showReal.value)
+  if (!showReal.value) pickMode('demo')
+}
 const engine = computed(() => (mode.value === 'real' ? 'connectors' : 'sim'))
 async function pickMode(id) {
   if (mode.value === id) return
@@ -56,6 +72,7 @@ const engineLabel = computed(() => engine.value === 'sim'
   : `cupo de ${target.value} (sólo lectura) · catálogo de la tienda`)
 /** El nombre de un comercio: el real si el motor de conectores lo trajo, si no el del catálogo. */
 const merchantName = (m) => evaluation.value?.merchantNames?.[m.id] || m.name
+const merchantById = computed(() => Object.fromEntries(catalog.value.merchants.map((m) => [m.id, m])))
 
 const catalog = ref({ merchants: [] })
 const evaluation = ref(null)
@@ -103,17 +120,24 @@ const merchantFilter = ref('all')
 const showOut = ref(readPref('marketplace.show-out', false))
 const selectedId = ref('')
 
-/** El mejor plan de un producto: entre las entidades de su comercio que aprueban al menos el precio, la de menor tasa. */
-function bestOffer(merchantId, price) {
-  const fits = (evaluation.value?.offers || []).filter((o) => o.merchantId === merchantId && o.decision === 'approved' && o.terms?.length && o.maxAmount >= price)
-  fits.sort((a, b) => a.monthlyRate - b.monthlyRate)
-  return fits[0] || null
+/** Las formas de pagar un producto: las entidades de SU comercio que le dieron cupo para al menos su precio, de la
+ *  cuota más baja (al plazo más largo) a la más alta. Las demás entidades del comercio van aparte, con su porqué. */
+function paymentOptions(merchantId, price) {
+  const offers = (evaluation.value?.offers || []).filter((o) => o.merchantId === merchantId)
+  const options = offers
+    .filter((o) => o.decision === 'approved' && o.terms?.length && o.maxAmount >= price && price >= (o.minAmount || 0))
+    .map((o) => { const longest = Math.max(...o.terms); return { ...o, longest, from: installment(price, o.monthlyRate, longest) } })
+    .sort((a, b) => a.from - b.from)
+  const blocked = offers
+    .filter((o) => !options.some((x) => x.lenderId === o.lenderId))
+    .map((o) => ({ ...o, why: o.decision !== 'approved' ? o.reason
+      : price < (o.minAmount || 0) ? `Financia desde ${money(o.minAmount)}: el producto vale menos`
+      : `Su cupo es de ${money(o.maxAmount)}, no alcanza` }))
+  return { options, blocked }
 }
 const products = computed(() => catalog.value.merchants.flatMap((m) => m.products.map((p) => {
-  const offer = evaluation.value ? bestOffer(m.id, p.price) : null
-  const longest = offer ? Math.max(...offer.terms) : 0
-  return { ...p, merchantId: m.id, merchantName: merchantName(m), offer, fits: !!offer, longest,
-    fromInstallment: offer ? installment(p.price, offer.monthlyRate, longest) : 0 }
+  const { options, blocked } = evaluation.value ? paymentOptions(m.id, p.price) : { options: [], blocked: [] }
+  return { ...p, merchantId: m.id, merchantName: merchantName(m), options, blocked, fits: options.length > 0, best: options[0] || null }
 })))
 const fitCount = (id) => products.value.filter((p) => (id === 'all' || p.merchantId === id) && p.fits).length
 const totalCount = (id) => products.value.filter((p) => id === 'all' || p.merchantId === id).length
@@ -124,6 +148,11 @@ const visible = computed(() => products.value
 const realCount = computed(() => products.value.filter((p) => p.url).length)
 const selected = computed(() => products.value.find((p) => p.id === selectedId.value) || null)
 const merchantOffers = computed(() => (evaluation.value?.offers || []).filter((o) => !selected.value || o.merchantId === selected.value.merchantId))
+/** Las entidades evaluadas (una vez cada una), con los comercios donde están. */
+const entities = computed(() => (evaluation.value?.entities || []).map((e) => ({
+  ...e, where: e.merchants.map((id) => merchantById.value[id]?.name || id).join(' · '),
+})).sort((a, b) => (b.decision === 'approved') - (a.decision === 'approved') || b.maxAmount - a.maxAmount))
+const bureau = computed(() => evaluation.value?.bureau || null)
 
 function pick(p) { if (!p.fits && !showOut.value) return; selectedId.value = p.id; if (!shown.value.aux) toggle('aux', auxOpen) }
 
@@ -183,7 +212,7 @@ onMounted(() => {
     label: 'Opciones de los productos',
     getItems: () => [
       { id: 'show-out', label: 'Ver los que no alcanzan', checked: showOut.value },
-      { separator: true },
+      { id: 'show-real', label: 'Mostrar datos reales (Pullman y prod)', checked: showReal.value },
       { separator: true },
       ...(engine.value === 'sim'
         ? PROFILES.map((p) => ({ id: `profile:${p.id}`, label: `Perfil de prueba: ${p.label}`, selected: profile.value === p.id }))
@@ -192,6 +221,7 @@ onMounted(() => {
     // bindMenu pasa el id de la opción, no la opción
     onSelect: (id) => {
       if (id === 'show-out') { showOut.value = !showOut.value; savePref('marketplace.show-out', showOut.value) }
+      else if (id === 'show-real') toggleShowReal()
       else if (id.startsWith('profile:')) pickProfile(id.slice(8))
       else if (id.startsWith('target:')) pickTarget(id.slice(7))
     },
@@ -214,7 +244,7 @@ onBeforeUnmount(() => { window.removeEventListener('resize', onWindowResize); th
       </div>
       <div class="region-body">
         <form class="client-form" novalidate @submit.prevent="evaluate">
-          <div class="field">
+          <div v-if="showReal" class="field">
             <span class="label">Datos</span>
             <div class="toggle-group toggle-outline toggle-joined" role="radiogroup" aria-label="Datos">
               <button v-for="m in MODES" :key="m.id" type="button" class="toggle" role="radio" :title="m.hint"
@@ -263,7 +293,7 @@ onBeforeUnmount(() => { window.removeEventListener('resize', onWindowResize); th
         </div>
       </div>
       <div v-if="evaluation" class="subband">
-        <span class="grow" v-if="evaluation.approved"><strong>Hasta {{ money(evaluation.topAmount) }}</strong> · {{ evaluation.approved }} de {{ evaluation.offers.length }} entidades con cupo</span>
+        <span class="grow" v-if="evaluation.approved"><strong>Hasta {{ money(evaluation.topAmount) }}</strong> · {{ evaluation.approved }} de {{ evaluation.entities?.length || evaluation.offers.length }} entidades le dan cupo</span>
         <span class="grow" v-else><strong>Sin cupo</strong> · ninguna entidad aprobó con este perfil</span>
         <span class="count" :class="{ filtered: !showOut }">{{ visible.length }} / {{ totalCount(merchantFilter) }}</span>
       </div>
@@ -280,7 +310,7 @@ onBeforeUnmount(() => { window.removeEventListener('resize', onWindowResize); th
           <div class="empty-head">
             <div class="empty-media"><span class="ui-icon" data-icon="person" aria-hidden="true"></span></div>
             <div class="empty-title">Escribí los datos del cliente</div>
-            <div class="empty-desc">Con su cédula se lee cuánto le presta cada entidad, y acá aparecen sólo los productos que le alcanzan. Nadie escribe un monto.</div>
+            <div class="empty-desc">Primero se perfila a la persona y cada entidad le pone un tope; después aparecen los productos de todos los comercios que puede pagar, y con qué entidades. Nadie escribe un monto.</div>
           </div>
         </div>
         <div v-else-if="!visible.length" class="empty">
@@ -295,8 +325,11 @@ onBeforeUnmount(() => { window.removeEventListener('resize', onWindowResize); th
             <span class="product-name">{{ p.name }}</span>
             <span class="product-merchant">{{ p.merchantName }}</span>
             <span class="product-price">{{ money(p.price) }} <s v-if="p.listPrice" class="list-price">{{ money(p.listPrice) }}</s></span>
-            <span v-if="p.fits" class="product-offer ok">Con {{ p.offer.lenderName }} desde {{ money(p.fromInstallment) }}/mes en {{ p.longest }} cuotas</span>
-            <span v-else class="product-offer">No le alcanza el cupo</span>
+            <template v-if="p.fits">
+              <span class="product-offer ok">{{ p.options.length === 1 ? '1 forma de pagar' : `${p.options.length} formas de pagar` }} · desde {{ money(p.best.from) }}/mes</span>
+              <span class="lender-chips"><span v-for="o in p.options" :key="o.lenderId" class="badge badge-outline">{{ o.lenderName }}</span></span>
+            </template>
+            <span v-else class="product-offer">Ninguna entidad de este comercio le alcanza</span>
           </button>
         </div>
       </div>
@@ -332,43 +365,70 @@ onBeforeUnmount(() => { window.removeEventListener('resize', onWindowResize); th
 
     <aside v-show="shown.aux" class="auxiliarybar" aria-label="El detalle del cupo y del producto">
       <div class="rsz rsz-edge-left" v-resize="auxResize"></div>
-      <div class="region-head"><span>{{ selected ? 'Producto' : 'Cupo' }}</span>
+      <div class="region-head"><span>{{ selected ? 'Formas de pagar' : 'Perfil' }}</span>
         <div v-if="selected" class="region-actions">
-          <button type="button" class="region-action" title="Volver al cupo" aria-label="Volver al cupo" @click="selectedId = ''"><span class="ui-icon" data-icon="close" aria-hidden="true"></span></button>
+          <button type="button" class="region-action" title="Volver al perfil" aria-label="Volver al perfil" @click="selectedId = ''"><span class="ui-icon" data-icon="close" aria-hidden="true"></span></button>
         </div>
       </div>
       <div class="region-body">
-        <div v-if="!evaluation" class="detail"><p class="note">El cupo aparece después de evaluar al cliente.</p></div>
+        <div v-if="!evaluation" class="detail"><p class="note">El perfil y el tope de cada entidad aparecen después de evaluar al cliente.</p></div>
         <div v-else class="detail">
           <template v-if="selected">
             <h2>{{ selected.name }}</h2>
             <dl class="facts">
               <dt>Comercio</dt><dd>{{ selected.merchantName }}</dd>
               <dt>Precio</dt><dd>{{ money(selected.price) }}<template v-if="selected.listPrice"> · antes {{ money(selected.listPrice) }}</template></dd>
-              <dt>Entidad</dt><dd>{{ selected.offer.lenderName }} · {{ RAIL[selected.offer.rail] }}</dd>
-              <dt>Cupo</dt><dd>hasta {{ money(selected.offer.maxAmount) }}</dd>
-              <dt>Tasa</dt><dd>{{ (selected.offer.monthlyRate * 100).toFixed(2).replace('.', ',') }} % mensual</dd>
             </dl>
-            <table class="installments">
-              <tbody>
-                <tr v-for="n in selected.offer.terms" :key="n"><td>{{ n }} cuotas</td><td>{{ money(installment(selected.price, selected.offer.monthlyRate, n)) }}/mes</td></tr>
-              </tbody>
-            </table>
-            <p class="note">Cuotas estimadas con la tasa de la entidad, sin seguros, FGA ni cuota inicial.</p>
+            <span class="label">{{ selected.options.length ? `Puede pagarlo con ${selected.options.length === 1 ? '1 entidad' : `${selected.options.length} entidades`}` : 'Ninguna entidad le alcanza' }}</span>
+            <div v-for="o in selected.options" :key="o.lenderId" class="pay-option">
+              <div class="pay-head"><strong>{{ o.lenderName }}</strong><span class="field-hint">{{ RAIL[o.rail] }} · cupo {{ money(o.maxAmount) }} · {{ percent(o.monthlyRate) }} mes</span></div>
+              <table class="installments">
+                <tbody>
+                  <tr v-for="n in someTerms(o.terms)" :key="n"><td>{{ n }} {{ n === 1 ? 'cuota' : 'cuotas' }}</td><td>{{ money(installment(selected.price, o.monthlyRate, n)) }}/mes</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <template v-if="selected.blocked.length">
+              <span class="label">No le alcanzan</span>
+              <div v-for="o in selected.blocked" :key="o.lenderId" class="decision-row">
+                <span class="decision"><span class="dot" :class="o.decision"></span>{{ o.lenderName }}</span>
+                <span class="field-hint">{{ o.why }}</span>
+              </div>
+            </template>
+            <p class="note">Cuotas estimadas con la tasa de la línea de cada entidad, sin seguros, FGA ni cuota inicial.</p>
             <a v-if="selected.url" class="btn btn-outline" :href="selected.url" target="_blank" rel="noopener noreferrer"><span class="ui-icon" data-icon="external" aria-hidden="true"></span>Ver en la tienda</a>
-            <p v-else class="note">Producto de ejemplo: este comercio todavía no tiene su catálogo traído de la tienda.</p>
           </template>
-          <dl v-if="evaluation.engine === 'sim'" class="facts">
-            <dt>Perfil</dt><dd>{{ evaluation.profile.label }}</dd>
-            <dt>Puntaje</dt><dd>{{ evaluation.profile.score }}</dd>
-            <dt>Ingreso</dt><dd>{{ money(evaluation.profile.income) }}</dd>
-          </dl>
-          <div v-for="o in merchantOffers" :key="o.merchantId + o.lenderId" class="field">
-            <span class="label">{{ o.merchantName }} · {{ o.lenderName }}</span>
-            <span class="decision"><span class="dot" :class="o.decision"></span>{{ DECISION[o.decision] }}<template v-if="o.decision === 'approved'"> · hasta {{ money(o.maxAmount) }}</template></span>
-            <span class="field-hint">{{ o.reason }}</span>
-          </div>
-          <p v-if="evaluation.engine === 'sim'" class="note">Motor simulado: el puntaje y el ingreso salen de la cédula (o del perfil de prueba) y las políticas son de prueba. No se consulta ninguna central.</p>
+          <template v-else-if="bureau">
+            <span class="label">Lo que dijeron las centrales (simulado)</span>
+            <dl class="facts">
+              <dt>Experian</dt><dd>puntaje {{ bureau.experian.score }} · {{ bureau.experian.negatives12m }} negativos · {{ bureau.experian.consulted6m }} consultas · {{ bureau.experian.sectorMonths }} meses en el sector</dd>
+              <dt>Ya paga</dt><dd>{{ money(bureau.experian.installments) }}/mes en otros créditos</dd>
+              <dt>Ágil Data</dt><dd>{{ bureau.agildata.occupation }} · {{ bureau.agildata.income ? money(bureau.agildata.income) : 'sin aportes' }} · {{ bureau.agildata.continuityMonths }} meses de continuidad · {{ bureau.agildata.age }} años</dd>
+              <dt>TusDatos</dt><dd>{{ bureau.tusdatos.restrictedList ? 'en listas restrictivas' : 'identidad confirmada, sin listas' }}</dd>
+              <dt>Ingreso</dt><dd>{{ money(bureau.income) }} · {{ bureau.incomeSource === 'agildata' ? 'de Ágil Data' : 'el declarado' }}</dd>
+            </dl>
+            <span class="label">El tope de cada entidad</span>
+            <details v-for="e in entities" :key="e.lenderId" class="entity">
+              <summary>
+                <span class="decision"><span class="dot" :class="e.decision"></span><strong>{{ e.lenderName }}</strong></span>
+                <span class="entity-amount">{{ e.decision === 'approved' ? money(e.maxAmount) : 'sin cupo' }}</span>
+              </summary>
+              <span class="field-hint">{{ e.reason }}</span>
+              <span class="field-hint">{{ RAIL[e.rail] }} · en {{ e.where }}</span>
+              <span v-if="e.capacity" class="field-hint">Capacidad de pago: {{ money(e.capacity) }}/mes</span>
+              <ul class="checks">
+                <li v-for="(c, i) in e.checks" :key="i" :class="{ bad: !c.passed }"><span class="dot" :class="c.passed ? 'approved' : 'rejected'"></span>{{ c.label }}: {{ c.rule }} <span class="check-value">({{ c.value }})</span></li>
+              </ul>
+            </details>
+          </template>
+          <template v-else>
+            <div v-for="o in merchantOffers" :key="o.merchantId + o.lenderId" class="field">
+              <span class="label">{{ o.merchantName }} · {{ o.lenderName }}</span>
+              <span class="decision"><span class="dot" :class="o.decision"></span>{{ DECISION[o.decision] }}<template v-if="o.decision === 'approved'"> · hasta {{ money(o.maxAmount) }}</template></span>
+              <span class="field-hint">{{ o.reason }}</span>
+            </div>
+          </template>
+          <p v-if="evaluation.engine === 'sim'" class="note">Simulado: las centrales salen de la cédula (o del perfil de prueba) y los perfiles de cada entidad son inventados. Los comercios, qué entidades tiene cada uno y las líneas (tasa, plazos, mínimo y máximo) son los de producción. No se consulta ninguna central.</p>
           <p v-else class="note">Leído de {{ evaluation.target }} ({{ evaluation.source }}), sólo lectura: las entidades activas de cada comercio y el cupo de la última vez que el motor evaluó a la persona con cada una. Es una aproximación: no descuenta lo colocado desde entonces ni corre las compuertas de la preaprobación. Los productos son de ejemplo.</p>
         </div>
       </div>
@@ -376,8 +436,8 @@ onBeforeUnmount(() => { window.removeEventListener('resize', onWindowResize); th
 
     <footer class="statusbar">
       <span v-if="apiError">{{ apiError }}</span>
-      <span v-else-if="evaluation">evaluado {{ new Date(evaluation.evaluated).toLocaleTimeString('es-CO') }} · {{ evaluation.engine === 'sim' ? 'motor simulado' : `${evaluation.target} · ${evaluation.source}` }} · {{ realCount }} productos de tiendas, {{ totalCount('all') - realCount }} de ejemplo</span>
-      <span v-else>{{ totalCount('all') }} productos de prueba en {{ catalog.merchants.length }} comercios</span>
+      <span v-else-if="evaluation">evaluado {{ new Date(evaluation.evaluated).toLocaleTimeString('es-CO') }} · {{ evaluation.engine === 'sim' ? `simulado · perfil ${evaluation.profile.label}` : `${evaluation.target} · ${evaluation.source}` }} · {{ realCount ? `${realCount} productos de la tienda` : 'productos de ejemplo' }}</span>
+      <span v-else>{{ totalCount('all') }} productos en {{ catalog.merchants.length }} comercios</span>
       <div class="layout-controls" role="group" aria-label="Tema y regiones visibles">
         <button ref="themeToggle" type="button" class="region-action theme-toggle"><span class="ui-icon" aria-hidden="true"></span></button>
         <button type="button" class="region-action" :aria-pressed="!!shown.sidebar" title="Mostrar u ocultar el cliente" aria-label="Mostrar u ocultar el cliente" @click="toggle('sidebar', sidebarOpen)"><span class="ui-icon" data-icon="sidebar" aria-hidden="true"></span></button>

@@ -1,10 +1,27 @@
 package main
 
-import "testing"
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"testing"
+)
 
 func validClient() client {
 	return client{FirstName: "Ana", LastName: "Pérez Gómez", Document: "1031999123", IssueDate: "2010-05-04",
 		Email: "ana@example.com", Phone: "3001234567", Authorized: true}
+}
+
+func realCatalog(t *testing.T) catalog {
+	raw, err := os.ReadFile(filepath.Join("..", "catalog.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var c catalog
+	if err := json.Unmarshal(raw, &c); err != nil {
+		t.Fatal(err)
+	}
+	return c
 }
 
 func TestValidate(t *testing.T) {
@@ -21,25 +38,66 @@ func TestValidate(t *testing.T) {
 	}
 }
 
-func TestSameDocumentSameProfile(t *testing.T) {
-	a, b := profileFor("1031999123", "auto"), profileFor("1031999123", "auto")
+func TestSameDocumentSameBureau(t *testing.T) {
+	a, _, _ := simulateBureau(validClient(), "auto")
+	b, _, _ := simulateBureau(validClient(), "auto")
 	if a != b {
-		t.Fatalf("el mismo documento dio dos perfiles: %v %v", a, b)
+		t.Fatalf("la misma cédula dio dos respuestas: %+v %+v", a, b)
 	}
 }
 
-func TestRejectedProfileHasNoQuota(t *testing.T) {
-	cat := catalog{Merchants: []merchant{{ID: "m", Lenders: []lender{
-		{ID: "cx", Rail: 2, MinScore: 550, IncomeMultiple: 3, MaxAmount: 10000000},
-		{ID: "ext", Rail: 1},
-	}}}}
-	ev := simulate(validClient(), "rejected", cat)
-	if ev.Approved != 0 || ev.Offers[0].Decision != "rejected" || ev.Offers[1].Decision != "own_flow" {
-		t.Fatalf("decisiones inesperadas: %+v", ev.Offers)
+func TestIncomeFallsBackToDeclared(t *testing.T) {
+	b, _, _ := simulateBureau(validClient(), "independent")
+	if b.IncomeSource != "declared" || b.Income != b.DeclaredIncome {
+		t.Fatalf("sin aportes el ingreso es el declarado: %+v", b)
 	}
-	ev = simulate(validClient(), "good", cat)
-	if ev.Offers[0].Decision != "approved" || ev.Offers[0].MaxAmount <= 0 || ev.Offers[0].MaxAmount > 10000000 {
-		t.Fatalf("cupo inesperado: %+v", ev.Offers[0])
+}
+
+func TestFirstMatchingProfileWins(t *testing.T) {
+	l := lenderPolicy{ID: "x", Line: creditLine{Rate: 2, Terms: []int{12}, Min: 100000, Max: 50000000}, Profiles: []lenderProfile{
+		{Name: "A", MinScore: 900, LifePct: 30, MaxAmount: 9000000},
+		{Name: "B", MinScore: 500, LifePct: 30, Multiplier: 2, MaxAmount: 9000000},
+	}}
+	b, _, _ := simulateBureau(validClient(), "medium")
+	r := evaluateLender(l, b)
+	if r.Decision != "approved" || r.Profile != "B" {
+		t.Fatalf("esperaba el perfil B: %+v", r)
+	}
+	want := int64((float64(b.Income)*0.7-float64(b.Experian.Installments))*2/10000) * 10000
+	if r.MaxAmount != want {
+		t.Fatalf("tope %d, esperaba %d", r.MaxAmount, want)
+	}
+}
+
+func TestHardRuleRejectsBeforeProfiles(t *testing.T) {
+	zero := 0
+	l := lenderPolicy{ID: "x", Line: creditLine{Rate: 2, Terms: []int{12}, Max: 1e7}, Hard: hardRules{MaxNegatives12m: &zero},
+		Profiles: []lenderProfile{{Name: "Todos", LifePct: 30}}}
+	b, _, _ := simulateBureau(validClient(), "rejected")
+	if r := evaluateLender(l, b); r.Decision != "rejected" || r.Profile != "" {
+		t.Fatalf("la política dura debía rechazar antes de los perfiles: %+v", r)
+	}
+}
+
+func TestEachLenderOnceAndOffersPerMerchant(t *testing.T) {
+	c := realCatalog(t)
+	ev := simulate(validClient(), "good", c)
+	seen := map[string]bool{}
+	for _, e := range ev.Entities {
+		if seen[e.LenderID] {
+			t.Fatalf("la entidad %s se evaluó dos veces", e.LenderID)
+		}
+		seen[e.LenderID] = true
+	}
+	n := 0
+	for _, m := range c.Merchants {
+		n += len(m.LenderIDs)
+	}
+	if len(ev.Offers) != n {
+		t.Fatalf("ofertas %d, esperaba una por comercio y entidad (%d)", len(ev.Offers), n)
+	}
+	if ev.Approved == 0 {
+		t.Fatal("el perfil bueno no consiguió cupo en ninguna entidad")
 	}
 }
 

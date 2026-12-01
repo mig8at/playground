@@ -1,45 +1,514 @@
 {
-  "_comment": "Catálogo del prototipo. Los PRODUCTOS son de ejemplo salvo los del comercio con `productsFile` (el catálogo que trajo marketplace/scrape de su tienda) (nombres genéricos y precios en pesos colombianos): la base no tiene productos y todavía no se leen de las tiendas. Cada comercio lleva `alliedId`, el comercio REAL de prod (allieds.id) del que el motor de conectores lee sus entidades y el cupo de la persona; su nombre real lo trae ese motor. Las `lenders` de acá sólo las usa el motor simulado, con políticas inventadas.",
+  "_comment": "Catálogo de Vitrina. Los COMERCIOS y qué ENTIDAD tiene cada uno son los de prod (lenders_by_allieds, medido el 2026-12-01; sólo una parte de las de cada comercio), y las LÍNEAS de cada entidad (tasa mensual en %, plazos, mínimo y máximo) también (credit_line_by_lenders). Los PERFILES y la política dura (hardRules) de cada entidad son INVENTADOS: el motor simulado los usa para perfilar. Los productos son de ejemplo; `productsFile` es el catálogo traído de la tienda (marketplace/scrape), que sólo usa el modo de datos reales.",
+  "lenders": [
+    {
+      "id": "62",
+      "name": "Motai X",
+      "rail": 2,
+      "line": {
+        "rate": 1.82,
+        "terms": [
+          6,
+          12,
+          24,
+          36
+        ],
+        "min": 1000000,
+        "max": 20000000
+      },
+      "hardRules": {
+        "minAge": 18,
+        "maxAge": 70,
+        "maxNegatives12m": 0
+      },
+      "profiles": [
+        {
+          "name": "Premium",
+          "minScore": 700,
+          "minIncome": 3000000,
+          "minContinuity": 6,
+          "lifePct": 60,
+          "maxTerm": 36,
+          "maxAmount": 20000000
+        },
+        {
+          "name": "Estándar",
+          "minScore": 580,
+          "minIncome": 1500000,
+          "lifePct": 65,
+          "maxTerm": 24,
+          "maxAmount": 12000000
+        },
+        {
+          "name": "Independiente",
+          "minScore": 620,
+          "occupations": [
+            "Independiente"
+          ],
+          "lifePct": 65,
+          "multiplier": 3,
+          "maxAmount": 8000000
+        }
+      ]
+    },
+    {
+      "id": "77",
+      "name": "CrediPullman",
+      "rail": 2,
+      "line": {
+        "rate": 2.1,
+        "terms": [
+          6,
+          10,
+          12
+        ],
+        "min": 500000,
+        "max": 6000000
+      },
+      "hardRules": {
+        "minAge": 18,
+        "maxAge": 75,
+        "maxNegatives12m": 1
+      },
+      "profiles": [
+        {
+          "name": "A",
+          "minScore": 650,
+          "lifePct": 60,
+          "maxTerm": 12,
+          "maxAmount": 6000000
+        },
+        {
+          "name": "B",
+          "minScore": 520,
+          "minIncome": 1300000,
+          "lifePct": 65,
+          "multiplier": 2,
+          "maxAmount": 3000000
+        }
+      ]
+    },
+    {
+      "id": "96",
+      "name": "Celupresto",
+      "rail": 2,
+      "line": {
+        "rate": 1.82,
+        "terms": [
+          8
+        ],
+        "min": 550000,
+        "max": 6000000
+      },
+      "hardRules": {
+        "maxNegatives12m": 2
+      },
+      "profiles": [
+        {
+          "name": "Único",
+          "minScore": 450,
+          "lifePct": 65,
+          "multiplier": 1.5,
+          "maxAmount": 3000000
+        }
+      ]
+    },
+    {
+      "id": "140",
+      "name": "Crediteame CC",
+      "rail": 2,
+      "line": {
+        "rate": 2.87,
+        "terms": [
+          3,
+          6,
+          8,
+          12,
+          16,
+          18,
+          24
+        ],
+        "min": 500000,
+        "max": 7000000
+      },
+      "hardRules": {
+        "maxNegatives12m": 1,
+        "minSectorMonths": 6
+      },
+      "profiles": [
+        {
+          "name": "Alto",
+          "minScore": 680,
+          "minContinuity": 6,
+          "lifePct": 60,
+          "maxAmount": 7000000
+        },
+        {
+          "name": "Medio",
+          "minScore": 550,
+          "lifePct": 65,
+          "multiplier": 2,
+          "maxAmount": 3500000
+        }
+      ]
+    },
+    {
+      "id": "24",
+      "name": "Credifamilia",
+      "rail": 4,
+      "line": {
+        "rate": 1.82,
+        "terms": [
+          6,
+          9,
+          12,
+          18,
+          24,
+          36
+        ],
+        "min": 1000000,
+        "max": 13000000
+      },
+      "hardRules": {
+        "minAge": 18,
+        "maxAge": 69,
+        "maxNegatives12m": 0,
+        "minSectorMonths": 12
+      },
+      "profiles": [
+        {
+          "name": "Empleado",
+          "minScore": 650,
+          "minIncome": 2000000,
+          "minContinuity": 6,
+          "occupations": [
+            "Empleado"
+          ],
+          "lifePct": 65,
+          "maxTerm": 36,
+          "maxAmount": 13000000
+        }
+      ]
+    },
+    {
+      "id": "23",
+      "name": "Welli",
+      "rail": 1,
+      "line": {
+        "rate": 1.9,
+        "terms": [
+          3,
+          6,
+          12,
+          18,
+          24,
+          36
+        ],
+        "min": 300000,
+        "max": 25000000
+      },
+      "hardRules": {
+        "maxNegatives12m": 1
+      },
+      "profiles": [
+        {
+          "name": "Salud",
+          "minScore": 560,
+          "lifePct": 65,
+          "maxTerm": 24,
+          "maxAmount": 15000000
+        }
+      ]
+    },
+    {
+      "id": "39",
+      "name": "Meddipay",
+      "rail": 1,
+      "line": {
+        "rate": 1.98,
+        "terms": [
+          4,
+          6,
+          8,
+          12,
+          16,
+          18,
+          20,
+          22,
+          24
+        ],
+        "min": 50000,
+        "max": 13000000
+      },
+      "hardRules": {
+        "maxNegatives12m": 2
+      },
+      "profiles": [
+        {
+          "name": "Básico",
+          "minScore": 480,
+          "lifePct": 65,
+          "multiplier": 2.5,
+          "maxAmount": 6000000
+        }
+      ]
+    },
+    {
+      "id": "12",
+      "name": "Prami",
+      "rail": 1,
+      "line": {
+        "rate": 1.82,
+        "terms": [
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ],
+        "min": 300000,
+        "max": 5000000
+      },
+      "hardRules": {
+        "maxNegatives12m": 1
+      },
+      "profiles": [
+        {
+          "name": "Único",
+          "minScore": 520,
+          "lifePct": 65,
+          "multiplier": 2,
+          "maxAmount": 5000000
+        }
+      ]
+    },
+    {
+      "id": "100",
+      "name": "Bancolombia - Crédito de consumo",
+      "rail": 1,
+      "line": {
+        "rate": 1.82,
+        "terms": [
+          48,
+          60
+        ],
+        "min": 1000000,
+        "max": 200000000
+      },
+      "hardRules": {
+        "maxNegatives12m": 0,
+        "minSectorMonths": 24
+      },
+      "profiles": [
+        {
+          "name": "Cliente",
+          "minScore": 720,
+          "minIncome": 2500000,
+          "minContinuity": 12,
+          "occupations": [
+            "Empleado"
+          ],
+          "lifePct": 60,
+          "maxTerm": 60,
+          "maxAmount": 60000000
+        }
+      ]
+    },
+    {
+      "id": "6",
+      "name": "Addi",
+      "rail": 0,
+      "line": {
+        "rate": 1.82,
+        "terms": [
+          3,
+          6,
+          9,
+          12,
+          18,
+          24
+        ],
+        "min": 50000,
+        "max": 20000000
+      },
+      "hardRules": {
+        "maxNegatives12m": 1
+      },
+      "profiles": [
+        {
+          "name": "Alto",
+          "minScore": 650,
+          "lifePct": 65,
+          "maxTerm": 24,
+          "maxAmount": 10000000
+        },
+        {
+          "name": "Bajo",
+          "minScore": 480,
+          "lifePct": 70,
+          "multiplier": 1.2,
+          "maxAmount": 2500000
+        }
+      ]
+    },
+    {
+      "id": "9",
+      "name": "Sistecrédito",
+      "rail": 0,
+      "line": {
+        "rate": 1.82,
+        "terms": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "min": 50000,
+        "max": 3000000
+      },
+      "hardRules": {},
+      "profiles": [
+        {
+          "name": "Único",
+          "minScore": 380,
+          "lifePct": 70,
+          "multiplier": 1,
+          "maxAmount": 3000000
+        }
+      ]
+    },
+    {
+      "id": "5",
+      "name": "Banco de Bogotá",
+      "rail": 0,
+      "line": {
+        "rate": 1.82,
+        "terms": [
+          12,
+          24,
+          36,
+          48,
+          60,
+          72
+        ],
+        "min": 400000,
+        "max": 10000000
+      },
+      "hardRules": {
+        "maxNegatives12m": 0,
+        "minSectorMonths": 24
+      },
+      "profiles": [
+        {
+          "name": "Empleado",
+          "minScore": 700,
+          "minIncome": 2000000,
+          "occupations": [
+            "Empleado"
+          ],
+          "lifePct": 60,
+          "maxTerm": 72,
+          "maxAmount": 10000000
+        }
+      ]
+    },
+    {
+      "id": "11",
+      "name": "Su+pay",
+      "rail": 0,
+      "line": {
+        "rate": 1.82,
+        "terms": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          24,
+          36
+        ],
+        "min": 100000,
+        "max": 4000000
+      },
+      "hardRules": {
+        "maxNegatives12m": 2
+      },
+      "profiles": [
+        {
+          "name": "Único",
+          "minScore": 450,
+          "lifePct": 70,
+          "multiplier": 1.5,
+          "maxAmount": 4000000
+        }
+      ]
+    },
+    {
+      "id": "36",
+      "name": "Davivienda",
+      "rail": 0,
+      "line": {
+        "rate": 1.82,
+        "terms": [
+          6,
+          12,
+          18,
+          24,
+          36,
+          48,
+          60
+        ],
+        "min": 3000000,
+        "max": 40000000
+      },
+      "hardRules": {
+        "maxNegatives12m": 0,
+        "minSectorMonths": 36
+      },
+      "profiles": [
+        {
+          "name": "Preferente",
+          "minScore": 740,
+          "minIncome": 3500000,
+          "minContinuity": 12,
+          "lifePct": 60,
+          "maxTerm": 60,
+          "maxAmount": 40000000
+        }
+      ]
+    }
+  ],
   "merchants": [
     {
-      "id": "motos-demo",
-      "name": "Motos del Valle (demo)",
+      "id": "motai",
+      "name": "Motai",
       "alliedId": 158,
+      "realName": "Motai",
       "category": "Motos",
-      "lenders": [
-        {
-          "id": "creditopx",
-          "name": "CreditopX",
-          "rail": 2,
-          "minScore": 550,
-          "incomeMultiple": 3.2,
-          "maxAmount": 14000000,
-          "monthlyRate": 0.0215,
-          "terms": [
-            12,
-            24,
-            36
-          ]
-        },
-        {
-          "id": "integrada",
-          "name": "Banco Integrado (demo)",
-          "rail": 4,
-          "minScore": 640,
-          "incomeMultiple": 5,
-          "maxAmount": 22000000,
-          "monthlyRate": 0.0179,
-          "terms": [
-            24,
-            36,
-            48
-          ]
-        },
-        {
-          "id": "externa",
-          "name": "Financiera Externa (demo)",
-          "rail": 1
-        }
+      "lenderIds": [
+        "62",
+        "6",
+        "9",
+        "12",
+        "5"
       ],
       "products": [
         {
@@ -84,140 +553,41 @@
           "price": 690000,
           "kind": "accessory"
         }
-      ],
-      "realName": "Motai"
+      ]
     },
     {
-      "id": "tecno-demo",
-      "name": "TecnoPlaza (demo)",
-      "alliedId": 81,
-      "category": "Tecnología",
-      "lenders": [
-        {
-          "id": "creditopx",
-          "name": "CreditopX",
-          "rail": 2,
-          "minScore": 520,
-          "incomeMultiple": 2.4,
-          "maxAmount": 8000000,
-          "monthlyRate": 0.0229,
-          "terms": [
-            6,
-            12,
-            18
-          ]
-        },
-        {
-          "id": "externa",
-          "name": "Financiera Externa (demo)",
-          "rail": 1
-        }
-      ],
-      "products": [
-        {
-          "id": "t1",
-          "name": "Celular gama media 128 GB",
-          "price": 899000,
-          "kind": "phone"
-        },
-        {
-          "id": "t2",
-          "name": "Celular gama alta 256 GB",
-          "price": 3899000,
-          "kind": "phone"
-        },
-        {
-          "id": "t3",
-          "name": "Portátil 14\" 16 GB",
-          "price": 2799000,
-          "kind": "laptop"
-        },
-        {
-          "id": "t4",
-          "name": "Portátil para diseño 32 GB",
-          "price": 6990000,
-          "kind": "laptop"
-        },
-        {
-          "id": "t5",
-          "name": "Tableta 11\"",
-          "price": 1499000,
-          "kind": "tablet"
-        },
-        {
-          "id": "t6",
-          "name": "Consola de videojuegos",
-          "price": 2599000,
-          "kind": "console"
-        },
-        {
-          "id": "t7",
-          "name": "Reloj inteligente",
-          "price": 549000,
-          "kind": "watch"
-        },
-        {
-          "id": "t8",
-          "name": "Televisor 65\" 4K",
-          "price": 3290000,
-          "kind": "tv"
-        }
-      ],
-      "realName": "Refurbi"
-    },
-    {
-      "id": "hogar-demo",
-      "name": "Casa Hogar (demo)",
+      "id": "pullman",
+      "name": "Amoblando Pullman",
       "alliedId": 94,
+      "realName": "Amoblando Pullman",
       "category": "Hogar",
-      "lenders": [
-        {
-          "id": "creditopx",
-          "name": "CreditopX",
-          "rail": 2,
-          "minScore": 580,
-          "incomeMultiple": 2,
-          "maxAmount": 6000000,
-          "monthlyRate": 0.0199,
-          "terms": [
-            6,
-            12,
-            24
-          ]
-        },
-        {
-          "id": "integrada",
-          "name": "Banco Integrado (demo)",
-          "rail": 4,
-          "minScore": 680,
-          "incomeMultiple": 4,
-          "maxAmount": 15000000,
-          "monthlyRate": 0.0169,
-          "terms": [
-            12,
-            24,
-            36
-          ]
-        }
+      "lenderIds": [
+        "77",
+        "6",
+        "9",
+        "39",
+        "12",
+        "100"
       ],
+      "productsFile": "data/pullman.json",
       "products": [
         {
           "id": "h1",
-          "name": "Nevera no frost 420 L",
-          "price": 2690000,
-          "kind": "fridge"
-        },
-        {
-          "id": "h2",
-          "name": "Lavadora carga superior 19 kg",
-          "price": 1890000,
-          "kind": "washer"
-        },
-        {
-          "id": "h3",
           "name": "Colchón doble con base",
           "price": 1390000,
           "kind": "bed"
+        },
+        {
+          "id": "h2",
+          "name": "Sofá cama con brazos",
+          "price": 1890000,
+          "kind": "sofa"
+        },
+        {
+          "id": "h3",
+          "name": "Comedor de seis puestos",
+          "price": 2190000,
+          "kind": "table"
         },
         {
           "id": "h4",
@@ -227,25 +597,127 @@
         },
         {
           "id": "h5",
-          "name": "Cocina integral 2,4 m",
-          "price": 9800000,
-          "kind": "kitchen"
+          "name": "Combo colchón, cama y almohadas",
+          "price": 2650000,
+          "kind": "bed"
         },
         {
           "id": "h6",
-          "name": "Comedor de seis puestos",
-          "price": 2190000,
-          "kind": "table"
+          "name": "Juego de sábanas y almohadas",
+          "price": 290000,
+          "kind": "bedding"
         },
         {
           "id": "h7",
-          "name": "Aire acondicionado 12.000 BTU",
-          "price": 1790000,
-          "kind": "ac"
+          "name": "Silla reclinable eléctrica",
+          "price": 3290000,
+          "kind": "sofa"
         }
+      ]
+    },
+    {
+      "id": "sonria",
+      "name": "Sonría",
+      "alliedId": 26,
+      "realName": "Sonría",
+      "category": "Salud oral",
+      "lenderIds": [
+        "24",
+        "23",
+        "39",
+        "6",
+        "36"
       ],
-      "productsFile": "data/pullman.json",
-      "realName": "Amoblando Pullman"
+      "products": [
+        {
+          "id": "s1",
+          "name": "Limpieza y blanqueamiento",
+          "price": 450000,
+          "kind": "health"
+        },
+        {
+          "id": "s2",
+          "name": "Ortodoncia convencional",
+          "price": 3200000,
+          "kind": "health"
+        },
+        {
+          "id": "s3",
+          "name": "Implante dental",
+          "price": 4500000,
+          "kind": "health"
+        },
+        {
+          "id": "s4",
+          "name": "Ortodoncia invisible",
+          "price": 9800000,
+          "kind": "health"
+        },
+        {
+          "id": "s5",
+          "name": "Diseño de sonrisa",
+          "price": 12000000,
+          "kind": "health"
+        },
+        {
+          "id": "s6",
+          "name": "Rehabilitación oral completa",
+          "price": 18000000,
+          "kind": "health"
+        }
+      ]
+    },
+    {
+      "id": "celucambio",
+      "name": "Celucambio",
+      "alliedId": 196,
+      "realName": "Celucambio",
+      "category": "Celulares",
+      "lenderIds": [
+        "96",
+        "140",
+        "11",
+        "9",
+        "5"
+      ],
+      "products": [
+        {
+          "id": "c1",
+          "name": "Celular reacondicionado gama de entrada",
+          "price": 480000,
+          "kind": "phone"
+        },
+        {
+          "id": "c2",
+          "name": "Reloj inteligente",
+          "price": 650000,
+          "kind": "watch"
+        },
+        {
+          "id": "c3",
+          "name": "Celular reacondicionado gama media",
+          "price": 1100000,
+          "kind": "phone"
+        },
+        {
+          "id": "c4",
+          "name": "Tableta 11\"",
+          "price": 1300000,
+          "kind": "tablet"
+        },
+        {
+          "id": "c5",
+          "name": "Celular reacondicionado gama alta",
+          "price": 2900000,
+          "kind": "phone"
+        },
+        {
+          "id": "c6",
+          "name": "Celular tope de gama 256 GB",
+          "price": 5400000,
+          "kind": "phone"
+        }
+      ]
     }
   ]
 }

@@ -451,7 +451,7 @@ point: ## @dia dónde tocar en una captura: IMG=captura.png Q='¿dónde le doy p
 news: ## @dia abre News (:5240 · API :5241): lo que pasó en Hugging Face cada semana — lo más innovador, los modelos nuevos por tipo con su ficha documentada, los que siguen subiendo y los papers más votados en español (los textos, con el modelo de fondo). ONCE=1: actualiza la semana de hoy por consola
 	@$(if $(ONCE),MY_TOOLS_ROOT=$(CURDIR) go run ./news/server -once,cd news && npm run dev)
 
-marketplace: ## @dia abre Vitrina (:5268 · API :5269), el PROTOTIPO del marketplace por cupo: el cliente escribe nombre, cédula, expedición, correo y celular, y ve sólo los productos que le alcanzan (nadie escribe un monto). Dos modos: «De ejemplo» (mock, por defecto) y «Reales» (el catálogo traído de la tienda y el cupo de prod por los conectores, sólo lectura)
+marketplace: ## @dia abre Vitrina (:5268 · API :5269), el PROTOTIPO del marketplace por cupo, al revés: la persona escribe sus datos, se la perfila (centrales simuladas), cada entidad le pone un tope y cada producto de cada comercio muestra con qué entidades se puede pagar. Simulado; los datos reales (Pullman y prod) van detrás de «Mostrar datos reales»
 	@cd marketplace && npm run dev
 
 marketplace-scrape: ## @dia trae el catálogo de Amoblando Pullman de su tienda (pullman.com.co) para el modo «Reales» de Vitrina: recorre su sitemap de a una página y lee los datos estructurados (JSON-LD) que publica para los buscadores; respeta su robots.txt (~5 min). Escribe marketplace/data/pullman.json

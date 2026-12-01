@@ -23,17 +23,6 @@ import (
 	dbsql "creditop/my-tools/connectors/sql"
 )
 
-type lender struct {
-	ID             string  `json:"id"`
-	Name           string  `json:"name"`
-	Rail           int     `json:"rail"`
-	MinScore       int     `json:"minScore,omitempty"`
-	IncomeMultiple float64 `json:"incomeMultiple,omitempty"`
-	MaxAmount      int64   `json:"maxAmount,omitempty"`
-	MonthlyRate    float64 `json:"monthlyRate,omitempty"`
-	Terms          []int   `json:"terms,omitempty"`
-}
-
 type product struct {
 	ID    string `json:"id"`
 	Name  string `json:"name"`
@@ -48,11 +37,11 @@ type product struct {
 }
 
 type merchant struct {
-	ID       string    `json:"id"`
-	Name     string    `json:"name"`
-	Category string    `json:"category"`
-	Lenders  []lender  `json:"lenders"`
-	Products []product `json:"products"`
+	ID        string    `json:"id"`
+	Name      string    `json:"name"`
+	Category  string    `json:"category"`
+	LenderIDs []string  `json:"lenderIds"`
+	Products  []product `json:"products"`
 	// AlliedID: el comercio REAL (allieds.id) del que el motor de conectores lee las entidades
 	AlliedID int `json:"alliedId,omitempty"`
 	// ProductsFile: el catálogo real que dejó marketplace/scrape (relativo a marketplace/). Si existe, reemplaza a los
@@ -71,7 +60,8 @@ type scrapeInfo struct {
 }
 
 type catalog struct {
-	Merchants []merchant `json:"merchants"`
+	Lenders   []lenderPolicy `json:"lenders"`
+	Merchants []merchant     `json:"merchants"`
 }
 
 // activity: la bitácora del servidor que muestra la consola, en memoria.
