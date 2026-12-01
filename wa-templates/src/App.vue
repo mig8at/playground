@@ -260,8 +260,7 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
             <div class="group-head">
               <button type="button" class="group-tog" :aria-expanded="isOpen(g.name)" :title="g.sid || ''" @click="toggleGroup(g.name)">
                 <span class="ui-icon chev" data-icon="chevron" aria-hidden="true"></span>
-                <span class="group-name">{{ g.label }}</span>
-                <span v-if="g.phone" class="group-phone">{{ phoneLabel(g.phone) }}</span>
+                <span class="group-title"><span class="group-name">{{ g.label }}</span><span v-if="g.phone" class="group-phone">{{ phoneLabel(g.phone) }}</span></span>
                 <span v-if="g.snapshot" class="snap" :title="`Foto del ${shortDate(g.snapshot)}, leída con la sesión de la consola: no se actualiza sola (wa-templates/CLAUDE.md)`">foto</span>
               </button>
               <span class="group-counts" :title="`${g.merchants.length} comercios · ${g.error ? 'sin leer' : g.templates.length + ' templates'}`">
