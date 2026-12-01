@@ -64,8 +64,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 
 .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--fg-3) }
 .dot.ok { background: var(--status-ok) }
-/* un borrador local (spec que todavía no está en Twilio): el punto vacío */
-.dot.draft { background: transparent; border: 1.5px dashed var(--fg-3); box-sizing: border-box }
+/* un borrador local (spec que todavía no está en Twilio): el punto gris (verde publicado, naranja en revisión) */
+.dot.draft { background: var(--fg-3) }
 .chip.draft { --c: var(--fg-2) } .dot.warn { background: var(--status-warn) } .dot.bad { background: var(--status-bad) }
 
 /* el centro */

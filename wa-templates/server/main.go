@@ -510,7 +510,8 @@ func readDrafts(dir string, inTwilio map[string]bool) []Template {
 			continue
 		}
 		t := parseTemplate(spec)
-		t.Account, t.SID, t.Status = account, "draft:"+account+"/"+name, "draft"
+		// sin `/`: el SID va en la ruta de la interfaz (`#/template/<sid>`), que corta en la barra
+		t.Account, t.SID, t.Status = account, "draft-"+account+"-"+name, "draft"
 		t.Draft = filepath.Join("wa-templates", "specs", account, filepath.Base(f))
 		out = append(out, t)
 	}

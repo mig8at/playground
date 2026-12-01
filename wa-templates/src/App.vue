@@ -280,7 +280,7 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
                   <button v-if="r.children" type="button" class="nav-row tree-node" :style="{ '--depth': r.depth }" :aria-expanded="nodeOpen(g.name, r.path)" :title="`${r.path}… · ${r.count} templates`" @click="toggleNode(g.name, r.path)">
                     <span class="ui-icon chev" :class="{ open: nodeOpen(g.name, r.path) }" data-icon="chevron" aria-hidden="true"></span><span class="nav-name" :class="r.internal ? 'grp mono' : r.loose ? 'loose' : r.path.startsWith('pre:') ? 'head mono' : r.category ? 'cat' : 'mono'">{{ r.label }}</span><span class="count">{{ r.count }}</span>
                   </button>
-                  <a v-else class="nav-row tree-leaf" :style="{ '--depth': r.depth }" :class="{ on: picked?.kind === 'template' && picked.id === r.leaf.sid, off: !usable(r.leaf) }" :href="`#/template/${r.leaf.sid}`" :title="`${r.leaf.name} · ${categoryOf(r.leaf)?.label || 'sin categoría'} · ${STATUS[r.leaf.status] || r.leaf.status}`">
+                  <a v-else class="nav-row tree-leaf" :style="{ '--depth': r.depth }" :class="{ on: picked?.kind === 'template' && picked.id === r.leaf.sid, off: !usable(r.leaf) }" :href="`#/template/${encodeURIComponent(r.leaf.sid)}`" :title="`${r.leaf.name} · ${categoryOf(r.leaf)?.label || 'sin categoría'} · ${STATUS[r.leaf.status] || r.leaf.status}`">
                     <span class="dot" :class="statusClass(r.leaf.status)" aria-hidden="true"></span><span class="ui-icon cat-icon" :data-icon="categoryOf(r.leaf)?.icon" :title="categoryOf(r.leaf)?.label || 'Sin categoría'" :aria-label="categoryOf(r.leaf)?.label || 'Sin categoría'"></span><span class="nav-name mono">{{ r.label }}</span><span v-if="r.leaf.backend?.length" class="in-use" :class="{ off: !r.leaf.backend.some((u) => u.enabled) }" :title="`Lo pide el backend: ${r.leaf.backend.map((u) => u.name + ' · ' + u.country + (u.enabled ? '' : ' (deshabilitada)')).join(', ')}`">en uso</span>
                   </a>
                 </template>
@@ -335,7 +335,7 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
               <dt>Creado</dt><dd>{{ shortDate(template.created) }} · cambiado {{ shortDate(template.updated) }}</dd>
             </dl>
             <p v-if="template.rejection" class="warn-line">Meta lo rechazó: {{ template.rejection }}</p>
-            <div class="field-label">Cómo se ve, con los ejemplos de Twilio</div>
+            <div class="field-label">{{ template.draft ? 'Así se verá en WhatsApp cuando esté publicado (borrador local, con los ejemplos de la spec)' : 'Cómo se ve, con los ejemplos de Twilio' }}</div>
             <WaPreview :template="template" :values="template.variables" :sender="groupLabel(template.account)" />
             <template v-if="template.media?.length"><div class="field-label">Adjunto</div><p class="mono small">{{ template.media.join(' · ') }}</p></template>
             <template v-if="template.actions?.length"><div class="field-label">Botones</div>

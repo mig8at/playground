@@ -112,7 +112,7 @@ si es medida, oficial (Meta o Twilio, con enlace) o convención nuestra. Una reg
   `ReadOnlyAccess`), proyectando sólo `template_name, country_iso2, template_sid, whatsapp_number, account_sid, enabled`.
   ⚠ La cuenta **Support SÍ es de producción**: atiende Perú y `whatsapp_auth_otp_global` (2026-12-01).
 - **Borradores locales**: una spec de `specs/<cuenta>/` cuyo nombre no está en esa cuenta de Twilio aparece en su grupo como
-  «borrador local» (punto vacío), con la vista previa. Se escribe, se revisa con Miguel y recién después se crea en Twilio.
+  «borrador local» (punto gris: verde publicado, naranja en revisión), con la vista previa de WhatsApp. Su SID es `draft-<cuenta>-<nombre>`, sin `/`: la ruta `#/template/<sid>` corta en la barra. Se escribe, se revisa con Miguel y recién después se crea en Twilio.
 - **Qué se muestra**: sin los rechazados y, de cada mensaje, sólo la última versión aprobada (y las más nuevas en revisión);
   el ojo del encabezado muestra todo el historial (decisión de Miguel, 2026-12-01).
 - **Sólo lee.** Twilio por el conector (`connectors/twilio`, `ContentAndApprovals` y los senders). No escribe nada fuera
