@@ -1,0 +1,61 @@
+{
+  "_comment": "Catálogo de PRUEBA del prototipo: comercios y productos inventados, con precios en pesos colombianos. Las entidades de cada comercio imitan los rieles de Creditop (2 CreditopX, 4 integrada que se origina en casa, 1 externa que decide en su flujo) con políticas simuladas, no las reales. El paso siguiente es reemplazarlo por el catálogo de comercios aliados (VTEX o Shopify por API).",
+  "merchants": [
+    {
+      "id": "motos-demo",
+      "name": "Motos del Valle (demo)",
+      "category": "Motos",
+      "lenders": [
+        { "id": "creditopx", "name": "CreditopX", "rail": 2, "minScore": 550, "incomeMultiple": 3.2, "maxAmount": 14000000, "monthlyRate": 0.0215, "terms": [12, 24, 36] },
+        { "id": "integrada", "name": "Banco Integrado (demo)", "rail": 4, "minScore": 640, "incomeMultiple": 5, "maxAmount": 22000000, "monthlyRate": 0.0179, "terms": [24, 36, 48] },
+        { "id": "externa", "name": "Financiera Externa (demo)", "rail": 1 }
+      ],
+      "products": [
+        { "id": "m1", "name": "Moto urbana 110 cc", "price": 5490000, "kind": "vehicle" },
+        { "id": "m2", "name": "Moto automática 125 cc", "price": 7290000, "kind": "vehicle" },
+        { "id": "m3", "name": "Moto de trabajo 150 cc", "price": 8990000, "kind": "vehicle" },
+        { "id": "m4", "name": "Moto deportiva 200 cc", "price": 12490000, "kind": "vehicle" },
+        { "id": "m5", "name": "Moto doble propósito 250 cc", "price": 16900000, "kind": "vehicle" },
+        { "id": "m6", "name": "Moto touring 400 cc", "price": 26500000, "kind": "vehicle" },
+        { "id": "m7", "name": "Casco certificado y kit de seguridad", "price": 690000, "kind": "accessory" }
+      ]
+    },
+    {
+      "id": "tecno-demo",
+      "name": "TecnoPlaza (demo)",
+      "category": "Tecnología",
+      "lenders": [
+        { "id": "creditopx", "name": "CreditopX", "rail": 2, "minScore": 520, "incomeMultiple": 2.4, "maxAmount": 8000000, "monthlyRate": 0.0229, "terms": [6, 12, 18] },
+        { "id": "externa", "name": "Financiera Externa (demo)", "rail": 1 }
+      ],
+      "products": [
+        { "id": "t1", "name": "Celular gama media 128 GB", "price": 899000, "kind": "phone" },
+        { "id": "t2", "name": "Celular gama alta 256 GB", "price": 3899000, "kind": "phone" },
+        { "id": "t3", "name": "Portátil 14\" 16 GB", "price": 2799000, "kind": "laptop" },
+        { "id": "t4", "name": "Portátil para diseño 32 GB", "price": 6990000, "kind": "laptop" },
+        { "id": "t5", "name": "Tableta 11\"", "price": 1499000, "kind": "tablet" },
+        { "id": "t6", "name": "Consola de videojuegos", "price": 2599000, "kind": "console" },
+        { "id": "t7", "name": "Reloj inteligente", "price": 549000, "kind": "watch" },
+        { "id": "t8", "name": "Televisor 65\" 4K", "price": 3290000, "kind": "tv" }
+      ]
+    },
+    {
+      "id": "hogar-demo",
+      "name": "Casa Hogar (demo)",
+      "category": "Hogar",
+      "lenders": [
+        { "id": "creditopx", "name": "CreditopX", "rail": 2, "minScore": 580, "incomeMultiple": 2, "maxAmount": 6000000, "monthlyRate": 0.0199, "terms": [6, 12, 24] },
+        { "id": "integrada", "name": "Banco Integrado (demo)", "rail": 4, "minScore": 680, "incomeMultiple": 4, "maxAmount": 15000000, "monthlyRate": 0.0169, "terms": [12, 24, 36] }
+      ],
+      "products": [
+        { "id": "h1", "name": "Nevera no frost 420 L", "price": 2690000, "kind": "fridge" },
+        { "id": "h2", "name": "Lavadora carga superior 19 kg", "price": 1890000, "kind": "washer" },
+        { "id": "h3", "name": "Colchón doble con base", "price": 1390000, "kind": "bed" },
+        { "id": "h4", "name": "Sala modular en L", "price": 4590000, "kind": "sofa" },
+        { "id": "h5", "name": "Cocina integral 2,4 m", "price": 9800000, "kind": "kitchen" },
+        { "id": "h6", "name": "Comedor de seis puestos", "price": 2190000, "kind": "table" },
+        { "id": "h7", "name": "Aire acondicionado 12.000 BTU", "price": 1790000, "kind": "ac" }
+      ]
+    }
+  ]
+}

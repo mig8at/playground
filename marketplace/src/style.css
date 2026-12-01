@@ -1,0 +1,61 @@
+/* EL VOCABULARIO VISUAL DE MARKETPLACE.
+ *
+ * Las mismas capas que las demás herramientas: el tema compartido y la base (`workbench.css`). Abajo, lo propio: el
+ * formulario del cliente, la grilla de productos y la oferta de cada uno.
+ */
+@import "./theme.css";
+@import "./workbench.css";
+
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--background); color: var(--foreground);
+  font-family: var(--font-sans); font-size: var(--text-base) }
+#app { height: 100% }
+
+/* El formulario del cliente, en el sidebar */
+.client-form { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3) }
+.client-form .pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3) }
+.client-form .input { width: 100%; box-sizing: border-box }
+.client-form .consent { align-items: flex-start; line-height: 1.4; font-size: var(--text-sm); color: var(--fg-2) }
+.client-form .consent .checkbox { margin-top: 2px; flex: none }
+.client-form .btn { width: 100% }
+
+/* La grilla de productos, en el editor */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--space-3); padding: var(--space-4) }
+.product { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); text-align: left;
+  background: var(--card); color: var(--card-foreground); border: 1px solid var(--border); border-radius: var(--radius-control);
+  cursor: pointer; font: inherit }
+.product:hover { background: var(--hover) }
+.product.on { box-shadow: inset 0 0 0 2px var(--primary) }
+.product.out { cursor: default }
+.product.out .product-name, .product.out .product-price { color: var(--fg-3) }
+.product-media { display: flex; align-items: center; justify-content: center; height: 72px; border-radius: var(--radius-control);
+  background: var(--muted); color: var(--fg-2) }
+.product-name { font-weight: 600; line-height: 1.4 }
+.product-merchant { font-size: var(--text-xs); color: var(--fg-3) }
+.product-price { font-variant-numeric: tabular-nums; font-weight: 600 }
+.product-offer { font-size: var(--text-xs); color: var(--fg-2); line-height: 1.4 }
+.product-offer.ok { color: var(--status-ok) }
+
+.group-title { padding: var(--space-4) var(--space-4) 0; font-size: var(--text-sm); font-weight: 600; color: var(--fg-2) }
+
+/* El detalle, en el sidebar secundario */
+.detail { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-3) }
+.detail h2 { margin: 0; font-size: var(--text-title); font-weight: 600 }
+.facts { display: grid; grid-template-columns: auto 1fr; gap: var(--space-1) var(--space-3); font-size: var(--text-sm) }
+.facts dt { color: var(--fg-3) }
+.facts dd { margin: 0; font-variant-numeric: tabular-nums }
+.decision { display: flex; align-items: center; gap: var(--space-2) }
+.dot { width: 8px; height: 8px; border-radius: 999px; flex: none; background: var(--fg-3) }
+.dot.approved { background: var(--status-ok) }
+.dot.rejected { background: var(--status-bad) }
+.dot.own_flow { background: var(--status-warn) }
+.installments { width: 100%; border-collapse: collapse; font-size: var(--text-sm); font-variant-numeric: tabular-nums }
+.installments td { padding: var(--space-1) 0; border-top: 1px solid var(--border) }
+.installments td:last-child { text-align: right }
+.note { font-size: var(--text-xs); color: var(--fg-3); line-height: 1.4 }
+
+/* Los pasos del tramo común, en la consola */
+.step-line { display: flex; gap: var(--space-2); align-items: center; padding: 0 var(--gutter); min-height: 24px; font-size: var(--text-sm) }
+.step-line .dot.ok { background: var(--status-ok) }
+.step-line .dot.warn { background: var(--status-warn) }
+.step-line .dot.bad { background: var(--status-bad) }
+.step-line .step-detail { color: var(--fg-3) }

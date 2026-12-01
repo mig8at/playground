@@ -454,6 +454,17 @@
       ],
       "cwd": "wa-templates",
       "port": 5264
+    },
+    {
+      "name": "marketplace",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
+      "cwd": "marketplace",
+      "port": 5268,
+      "autoPort": false
     }
   ]
 }
