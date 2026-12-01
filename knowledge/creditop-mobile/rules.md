@@ -255,14 +255,18 @@ no existe en el User Pool la app lo crea en Cognito con `signUp` y usa las APIs 
 legacy (ver la entrada por OTP). Lo resuelve un solo provider (`authCognitoSignupEnabled`). El flavor
 mock no lo lee: siempre corre el flujo nuevo.
 
-Hay dos más:
+Hay tres más:
 
 - `ff_ad_consent_prompt` (en vivo, **encendido** por defecto): el interruptor de la pantalla de
   consentimiento de medición publicitaria (Meta y Google), que sale en el registro y una vez a quien
   ya tenía cuenta, sólo si no hay una decisión guardada. Apagado no sale y, sin decisión, no se mandan
   señales de anuncios; el toggle de Perfil > Privacidad (`/profile/privacy`) no depende del flag;
 - `ff_online_store` (de sesión, **apagado** por defecto): suma la tienda online a la selección de canal
-  de compra (ver «Comprar en un comercio»); apagado, sólo venta asistida y tienda física.
+  de compra (ver «Comprar en un comercio»); apagado, sólo venta asistida y tienda física;
+- `ff_posthog_enabled` (de sesión, **apagado** por defecto): kill switch de PostHog en producción
+  (mismos eventos, pantallas e identidad que GA4 al proyecto Mobile App). Apagado (también sin red ni
+  caché) no inicializa el SDK ni envía eventos; en dev envía siempre y en mock nunca. Lo resuelve
+  `posthogEnabledProvider` una vez por arranque.
 
 La app también trae el mecanismo para apagar un flujo entero (`ff_flow_<flujo>`, que manda sus rutas a
 «no disponible»), pero en `main-pro` no hay ningún flujo declarado (`appFlowKillSwitches` vacío).
