@@ -36,10 +36,12 @@ En qa Finandina funciona de punta a punta, con los ajustes de la reunión del 20
 2026-12-01 (reporte en `artifacts/duncan-qa-2026-12-01/`): cerró en 11 con mocks (505440) y con Experian real
 (505445, puntaje 870 con la credencial 15). `main` no se audita: Laura u Oscar cargan qa → main. Lo único abierto:
 
-- [ ] Selector de plazos (riel 4, también Credifamilia): llegan los 31 plazos (6 a 36), pero en el celular sólo se ven
-  6 a 9, en una fila que se desliza de lado, y queda preseleccionado el primero aunque el listado mostrara 36 (Duncan,
-  505445). Termina con un PR a `qa` de frontend-monorepo que muestre todos los plazos sin deslizar y preseleccione el
-  del listado, y con Santiago avisado (Credifamilia materiales).
+- [x] Selector de plazos (riel 4, también Credifamilia): llegan los 31 plazos (6 a 36) en la fila que se desliza de
+  lado (así está en el diseño), pero la pantalla arranca en el primero (6) aunque en el listado se eligiera 36 (Duncan,
+  505445). **Decisión de Miguel (2026-12-01): por ahora no se corrige.** En los comercios el asesor elige cualquier
+  plazo en el listado y el plazo real se acuerda con el cliente en esta pantalla. El arreglo mínimo quedó en la rama
+  local `fix/CORE-845-payment-schedule-all-terms` de frontend-monorepo, sin PR: arranca en el plazo del listado
+  (`user_request.fee_number`) y abre la fila mostrándolo.
 - [ ] Que Duncan corra la lista de `artifacts/duncan-finandina-pruebas-pendientes.md` (montos, ocupación, edad,
   puntaje, crédito activo, ciudades, formulario 25, fechas, documentos y centrales caídas) y reporte por caso.
   Depende de: Duncan.
