@@ -65,12 +65,13 @@ adjunto arriba y los botones abajo; el OTP con el texto fijo que pone Meta.
   |---|---|---|---|---|
   | `onvacation_otp` | `HXf81fe7ff…` | authentication | AUTHENTICATION, aprobado el mismo día | copia del OTP de producción `otp_message` (`HXbe5ecfa…`, el que quema `OtpService.php`) |
   | `onvacation_otp_complement` | `HX82587a61…` | text | UTILITY, en revisión | copia de `elite_vacations_otp_complement`, que `OtpService.php` manda tras el OTP sólo al allied 313 |
-  | `onvacation_continue_on_mobile` | `HXe03c59b5…` | text, `{{1}}` nombre `{{2}}` enlace | UTILITY, **rechazado** (termina en variable) | el «sigue en tu celular» (`sendContinueOnMobileLink`), más sobrio que `continue_user_flow_for_mobile` de la principal, que Meta pasó a MARKETING por los emojis |
+  | `onvacation_continue_on_mobile` | — | text, `{{1}}` nombre `{{2}}` enlace | rechazado (terminaba en variable) y **borrado**; se recrea con el mismo nombre y otro texto | el «sigue en tu celular» (`sendContinueOnMobileLink`), más sobrio que `continue_user_flow_for_mobile` de la principal, que Meta pasó a MARKETING por los emojis |
 
   ⚠ `onvacation_continue_on_mobile` lo **rechazó Meta** en minutos: «Variables can’t be at the start or end of the
   template» (subCode 2388299). La regla vale aunque en la principal haya aprobados viejos que terminan en variable: un
-  template nuevo no puede empezar ni terminar con `{{n}}`. Rehacerlo es `onvacation_continue_on_mobile_v2`, con texto
-  después del enlace.
+  template nuevo no puede empezar ni terminar con `{{n}}`. Como nada lo usaba, se borró (`HXe03c59b5…`) para recrearlo
+  con el MISMO nombre y no sumar versiones (decisión de Miguel): el `_v2` es para cuando el anterior sigue en uso. Si Meta
+  no deja reusar el nombre de uno borrado, lo dirá el rechazo, y ahí va `_v2`.
 
   El OTP se creó en la consola (antes de tener una llave con escritura) y se borraron dos nombres anteriores
   (`onvacation_auth_otp_co_v1`, `onvacation_otp_co_v1`) al acortar la convención; los demás, por API.
