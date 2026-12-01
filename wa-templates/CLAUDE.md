@@ -48,7 +48,7 @@ adjunto arriba y los botones abajo; el OTP con el texto fijo que pone Meta.
 - **Lo creado** (con la sesión de Miguel en la consola, no con la llave, para no darle escritura a una llave cuyo
   secret se vio): `onvacation_otp` (`HXf81fe7ff1ccc020a1951d5301f76c33e`) en Grupo Alianza, el 2026-11-30, copia del
   OTP de producción `otp_message` (`HXbe5ecfa…`, el que quema `OtpService.php`): Authentication, es_MX, botón «Copiar»,
-  con la recomendación de seguridad y sin vencimiento. Quedó **sin mandar a Meta**. (Antes se creó como
+  con la recomendación de seguridad y sin vencimiento. **Mandado a Meta el 2026-11-30 como AUTHENTICATION** (estado `received`). (Antes se creó como
   `onvacation_auth_otp_co_v1` y `onvacation_otp_co_v1`, y se borraron al acortar la convención.)
 - ⚠ **El nombre que pide el backend NO es el nombre del template en Twilio.** El backend pide `whatsapp_auth_otp_co`,
   `continue_on_mobile_co`… y el messaging-service lo traduce a un Content SID con su tabla de DynamoDB
