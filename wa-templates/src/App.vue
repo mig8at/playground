@@ -130,6 +130,9 @@ const rank = (t) => STATUS_RANK[t.status] ?? 2
 const usable = (t) => rank(t) < 2
 // las hojas: primero lo que se puede mandar, después por categoría (autenticación, utilidad, marketing), después por nombre
 const catRank = (t) => CATEGORY_ORDER[t.category] ?? 3
+// La versión (`_v2`, `_v3`) no se muestra en la lista, por limpieza: está en el título al pasar el mouse y en el detalle.
+// Con «ver todo» sí, porque ahí conviven varias versiones del mismo mensaje.
+const leafLabel = (label) => (showAll.value ? label : label.replace(/_v\d+$/, ''))
 const byLeaf = (a, b) => rank(a.leaf) - rank(b.leaf) || catRank(a.leaf) - catRank(b.leaf) || a.label.localeCompare(b.label)
 function buildTree(list, depth = 0, prefix = '') {
   const buckets = new Map()
@@ -307,8 +310,8 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
                   <button v-if="r.children" type="button" class="nav-row tree-node" :style="{ '--depth': r.depth }" :aria-expanded="nodeOpen(g.name, r.path)" :title="`${r.path}… · ${r.count} templates`" @click="toggleNode(g.name, r.path)">
                     <span class="ui-icon chev" :class="{ open: nodeOpen(g.name, r.path) }" data-icon="chevron" aria-hidden="true"></span><span class="nav-name" :class="r.internal ? 'grp mono' : r.loose ? 'loose' : r.path.startsWith('pre:') ? 'head mono' : r.category ? 'cat' : 'mono'">{{ r.label }}</span><span class="count">{{ r.count }}</span>
                   </button>
-                  <a v-else class="nav-row tree-leaf" :style="{ '--depth': r.depth }" :class="{ on: picked?.kind === 'template' && picked.id === r.leaf.sid, off: !usable(r.leaf) }" :href="`#/template/${encodeURIComponent(r.leaf.sid)}`" :title="`${r.leaf.name} · ${categoryOf(r.leaf)?.label || 'sin categoría'} · ${STATUS[r.leaf.status] || r.leaf.status}`">
-                    <span class="dot" :class="statusClass(r.leaf.status)" aria-hidden="true"></span><span class="ui-icon cat-icon" :data-icon="categoryOf(r.leaf)?.icon" :title="categoryOf(r.leaf)?.label || 'Sin categoría'" :aria-label="categoryOf(r.leaf)?.label || 'Sin categoría'"></span><span class="nav-name mono">{{ r.label }}</span><span v-if="r.leaf.backend?.length" class="in-use" :class="{ off: !r.leaf.backend.some((u) => u.enabled) }" :title="`Lo pide el backend: ${r.leaf.backend.map((u) => u.name + ' · ' + u.country + (u.enabled ? '' : ' (deshabilitada)')).join(', ')}`">en uso</span>
+                  <a v-else class="nav-row tree-leaf" :style="{ '--depth': r.depth }" :class="{ on: picked?.kind === 'template' && picked.id === r.leaf.sid, off: !usable(r.leaf) }" :href="`#/template/${encodeURIComponent(r.leaf.sid)}`" :title="`${r.leaf.name} · versión ${versionOf(r.leaf).n} · ${categoryOf(r.leaf)?.label || 'sin categoría'} · ${STATUS[r.leaf.status] || r.leaf.status}`">
+                    <span class="dot" :class="statusClass(r.leaf.status)" aria-hidden="true"></span><span class="ui-icon cat-icon" :data-icon="categoryOf(r.leaf)?.icon" :title="categoryOf(r.leaf)?.label || 'Sin categoría'" :aria-label="categoryOf(r.leaf)?.label || 'Sin categoría'"></span><span class="nav-name mono">{{ leafLabel(r.label) }}</span><span v-if="r.leaf.backend?.length" class="in-use" :class="{ off: !r.leaf.backend.some((u) => u.enabled) }" :title="`Lo pide el backend: ${r.leaf.backend.map((u) => u.name + ' · ' + u.country + (u.enabled ? '' : ' (deshabilitada)')).join(', ')}`">en uso</span>
                   </a>
                 </template>
                 <div v-if="!g.error && !g.templates.length" class="nav-row muted"><span class="nav-name">{{ query ? 'Ninguno coincide' : 'La cuenta no tiene templates todavía' }}</span></div>
