@@ -120,7 +120,7 @@ function arribaDe(L,U,esc,n,esquina=()=>false,partes=[U]){const rooms=partes.map
 // —hasta la cara del muro de al lado en cada punta—
 // —town3d lo dibuja sin muro, hasta el techo—, y los dormitorios de abajo pasan a ser comedor o sala. Devuelve cómo
 // deshacerlo (si después no cabe la escalera).
-function abrirAbajo(lv,qs,enContorno=()=>false,{retipar=true}={}){const antes={doors:lv.doors,furniture:lv.furniture,tipos:qs.map(q=>[q,q.type])},abiertos=qs.filter(q=>!DUPLEX.cerrados.includes(q.type)),ids=new Set(abiertos.map(q=>q.id));
+function abrirAbajo(lv,qs,enContorno=()=>false,{retipar=true,cerrados=DUPLEX.cerrados}={}){const antes={doors:lv.doors,furniture:lv.furniture,tipos:qs.map(q=>[q,q.type])},abiertos=qs.filter(q=>!cerrados.includes(q.type)),ids=new Set(abiertos.map(q=>q.id));
  let comedor=qs.some(q=>q.type==='comedor');
  if(retipar)for(const q of abiertos)if(q.type==='dormitorio'){q.type=comedor?'sala':'comedor';comedor=true;}
  for(const q of abiertos)q.abierto=true;// (parte de la planta abierta; sus muebles, cuando vuelvan los muebles)
@@ -323,6 +323,27 @@ export function abrirDepartamentos(bp){let deptos=0,banos=0,cocinas=0;const COC=
   for(const q of qs){if(!VIVIENDA.bano)sacar(q,new Set(['inodoro','lavamanos','ducha','tina']));if(!VIVIENDA.cocina)sacar(q,new Set(['meson','estufa','nevera']));}
   abrirAbajo(lv,qs,contornoDe(L),{retipar:false});deptos++;}
  return {deptos,banos,cocinas};}
+
+// LA PLANTA LIBRE (2026-12-01, Miguel: «sí, todos vacíos»): lo que no es un apartamento —las oficinas, el hotel, el colegio, el hospital, la
+// comisaría, la biblioteca, el banco; y en los edificios de vivienda, el vestíbulo y lo que quedó de cuartos comunes— también se entrega sin
+// divisiones: cada cuarto que no es de una unidad queda `libre` —abierto a los de al lado con el mismo vano de lado a lado de los apartamentos
+// (abrirAbajo, sin ninguno cerrado: tampoco el baño) y abierto al pasillo (engine/unidades.js cierreDeTabique: sin muro, sin vidrio, sin reja)—,
+// y sus puertas dejan de tener hoja. Los LOCALES de la planta baja quedan como están —cada uno es un negocio aparte, con su vidriera—.
+// Cada cuarto conserva su tipo: de ahí salen los trabajos y los horarios de la gente.
+export const LIBRE={on:true,quedan:['local']};
+export function plantaLibre(bp){let pisos=0,cuartos=0;if(!LIBRE.on)return {pisos,cuartos};
+ for(const L of bp.lots)for(const lv of L.levels||[]){const qs=lv.rooms.filter(q=>q.unit==null&&!LIBRE.quedan.includes(q.type));if(!qs.length)continue;const ids=new Set(qs.map(q=>q.id));for(const q of qs)q.libre=true;
+  abrirAbajo(lv,qs,contornoDe(L),{retipar:false,cerrados:[]});for(const d of lv.doors||[])if(!d.street&&(ids.has(d.a)||ids.has(d.b))){d.hoja=false;d.abierta=true;}
+  // (sin astillas: un vano entre dos cuartos libres que quedó a 7 cm de la punta de lo que comparten —el resto que se deja contra un tabique que
+  // llega de costado— va hasta la punta: en la planta libre ese tabique también está abierto, y quedaba un poste de 7 cm suelto)
+  for(const d of lv.doors||[]){if(!d.wide||!ids.has(d.a)||!ids.has(d.b))continue;const A=lv.rooms.find(q=>q.id===d.a),B=lv.rooms.find(q=>q.id===d.b);if(!A||!B)continue;const h=Math.abs(d.y0-d.y1)<1e-6;
+   const p=h?Math.max(A.x,B.x):Math.max(A.y,B.y),q=h?Math.min(A.x+A.w,B.x+B.w):Math.min(A.y+A.h,B.y+B.h),k0=h?'x0':'y0',k1=h?'x1':'y1',lo=Math.min(d[k0],d[k1]),hi=Math.max(d[k0],d[k1]);
+   // (sólo si pasada la punta lo que sigue es PASILLO a los dos lados de la línea: ahí lo que llega de costado es el borde del pasillo, que en la
+   // planta libre no lleva muro; si llega un tabique de verdad, sus 7 cm se respetan —si no, el vano se come su espesor—)
+   const at=h?d.y0:d.x0,enPasillo=(x,z)=>(lv.corridor||[]).some(c=>x>c.x&&x<c.x+c.w&&z>c.y&&z<c.y+c.h),sigue=e=>[-.1,.1].every(s=>h?enPasillo(e,at+s):enPasillo(at+s,e));
+   const nlo=lo-p>1e-6&&lo-p<=.08&&sigue(p-.1)?p:lo,nhi=q-hi>1e-6&&q-hi<=.08&&sigue(q+.1)?q:hi;if(nlo!==lo||nhi!==hi){d[k0]=nlo;d[k1]=nhi;}}
+  pisos++;cuartos+=qs.length;}
+ return {pisos,cuartos};}
 
 // El punto del frente de la escalera en U del núcleo (lv.stair, blueprint) donde llega el tramo que sube a ese piso: el
 // carril B —de HW a W, menos medio muro del medio—, en su centro y en el borde de adelante. null sin escalera.

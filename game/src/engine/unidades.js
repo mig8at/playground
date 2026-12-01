@@ -25,7 +25,7 @@ const en=(rs,x,y)=>rs.some(q=>x>q.x&&x<q.x+q.w&&y>q.y&&y<q.y+q.h);
 // region: {tipo, unidad} (engine/grafo-muros.js regionesDe); otro: el id de lo que hay del otro lado ('pasillo', 'nucleo'…).
 // LA REGLA DE LA VIVIENDA: un cuarto con unidad es macizo hacia todo lo que no es suyo, se llame como se llame.
 export const TABIQUES={abiertos:new Set(['abierta','recepcion','lectura','prestamo','comedor']),vidrio:new Set(['oficina','reuniones','sala_prof','consultorio','enfermeria','secretaria','interrogatorio'])};
-export function cierreDeTabique(r,otro){if(!r||r.tipo==='pasillo')return -1;if(r.unidad!=null)return 2;const haciaPasillo=otro==='pasillo';
+export function cierreDeTabique(r,otro){if(!r||r.tipo==='pasillo')return -1;if(r.unidad!=null)return 2;/* (la planta libre —engine/duplex.js plantaLibre—: abierta al pasillo; hacia otro cuarto, lo que su vano no abrió es muro, nunca vidrio ni reja) */if(r.libre)return otro==='pasillo'?0:2;const haciaPasillo=otro==='pasillo';
  return TABIQUES.abiertos.has(r.tipo)&&haciaPasillo?0:r.tipo==='celda'?(haciaPasillo?1.5:2):TABIQUES.vidrio.has(r.tipo)?1:2;}
 // EL TIPO DE UN APARTAMENTO (2026-11-29, Miguel: «la generación es automática: sabemos cuál es cada uno y cómo se repiten en cualquier ciudad;
 // la validación es por cada apartamento, no en toda la ciudad»). Dos apartamentos son del mismo TIPO si tienen las mismas zonas, las mismas
