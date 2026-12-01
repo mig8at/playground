@@ -36,17 +36,17 @@ export function agrandarDepartamentos(bp){const R={unidos:0,fondos:0,enteros:0,c
   // apartamentos chicos enfrentados al final de un pasillo pasan a ser uno grande que además se queda con el pasillo que los separaba.
   {const C0=lv.corridor||[],core0=lv.core||null,M=AGRANDAR.modulo,unidadDeCuarto=id=>lv.rooms.find(q=>q.id===id)?.unit;
    const rectEsc=lv.stair?(()=>{const s=lv.stair,sx=Math.min(s.x,s.x+s.ux*s.w+s.vx*s.d),sz=Math.min(s.z,s.z+s.uz*s.w+s.vz*s.d);return {x:sx,y:sz,w:Math.abs(s.ux*s.w+s.vx*s.d)||s.w,h:Math.abs(s.uz*s.w+s.vz*s.d)||s.d};})():null;
-   for(const c of C0){const horiz=c.w>=c.h;for(const lado of [1,-1]){const lo=horiz?c.x:c.y,hi=lo+(horiz?c.w:c.h),A=[];
+   for(const c of C0){if(c.fuera)continue;const horiz=c.w>=c.h;for(const lado of [1,-1]){const lo=horiz?c.x:c.y,hi=lo+(horiz?c.w:c.h),A=[];
      for(const d of lv.doors||[]){const mx=(d.x0+d.x1)/2,my=(d.y0+d.y1)/2;if(mx<c.x-.3||mx>c.x+c.w+.3||my<c.y-.3||my>c.y+c.h+.3)continue;const p0=horiz?Math.min(d.x0,d.x1):Math.min(d.y0,d.y1),p1=horiz?Math.max(d.x0,d.x1):Math.max(d.y0,d.y1);
       const cuarto=typeof d.a==='number'&&d.b==='pasillo'?d.a:typeof d.b==='number'&&d.a==='pasillo'?d.b:null,u=cuarto!=null?unidadDeCuarto(cuarto):null;A.push({p0,p1,d,u:u??null});}
-     for(const o of [core0,rectEsc,...C0.filter(o=>o!==c)]){if(!o||toca(c,o)<=0)continue;A.push({p0:horiz?Math.max(c.x,o.x):Math.max(c.y,o.y),p1:horiz?Math.min(c.x+c.w,o.x+o.w):Math.min(c.y+c.h,o.y+o.h),u:null});}
+     for(const o of [core0,rectEsc,...C0.filter(o=>o!==c&&!o.fuera)]){if(!o||toca(c,o)<=0)continue;A.push({p0:horiz?Math.max(c.x,o.x):Math.max(c.y,o.y),p1:horiz?Math.min(c.x+c.w,o.x+o.w):Math.min(c.y+c.h,o.y+o.h),u:null});}
      // (desde la punta hacia adentro: las puertas de apartamento que vienen ANTES de lo primero que no lo es —el núcleo, un cruce—, hasta AGRANDAR.fondo)
      const dist=a=>lado>0?hi-a.p1:a.p0-lo,orden=A.slice().sort((a,b)=>dist(a)-dist(b)),Z=[];for(const a of orden){if(a.u==null||dist(a)>AGRANDAR.fondo)break;Z.push(a);}let O=A.filter(a=>!Z.includes(a));if(!Z.length||!O.length)continue;
      // (dónde se corta: pasado lo último que no es del fondo, con su holgura, en el módulo; una puerta del fondo que no queda del lado que se
      // absorbe —pegada al núcleo— deja de ser del fondo y pasa a mandar ella: se repite hasta que cuadra)
-     let corte=null,ok=false;for(let v=0;v<6&&Z.length;v++){const tope=lado>0?Math.max(...O.map(a=>a.p1))+AGRANDAR.holgura:Math.min(...O.map(a=>a.p0))-AGRANDAR.holgura;corte=lado>0?hi-Math.floor((hi-tope+1e-6)/M)*M:lo+Math.floor((tope-lo+1e-6)/M)*M;
+     let corte=null,ok=false;for(let v=0;v<6&&Z.length;v++){const tope=lado>0?Math.max(...O.map(a=>a.p1+(a.d?AGRANDAR.holgura:0))):Math.min(...O.map(a=>a.p0-(a.d?AGRANDAR.holgura:0)));/* (la holgura, sólo junto a una puerta: contra el cruce con otro tramo no hay marco que respetar —con ella, dos puertas pegadas al cruce nunca quedaban del lado que se absorbe—) */corte=lado>0?hi-Math.floor((hi-tope+1e-6)/M)*M:lo+Math.floor((tope-lo+1e-6)/M)*M;
       const fuera=Z.filter(a=>lado>0?a.p0<corte+.05:a.p1>corte-.05);if(!fuera.length){ok=true;break;}Z.splice(0,Z.length,...Z.filter(a=>!fuera.includes(a)));O=A.filter(a=>!Z.includes(a));}
-     if(!ok||!Z.length)continue;if(lado>0?!(hi-corte>=M-1e-6&&corte>lo+1):!(corte-lo>=M-1e-6&&corte<hi-1))continue;
+     if(!ok||!Z.length)continue;/* (el tramo entero, si de ese lado sólo queda un cruce: la puerta nueva queda en la junta con el otro tramo) */const entero=!O.some(a=>a.d)&&Math.abs(corte-(lado>0?lo:hi))<1e-6;if(lado>0?!(hi-corte>=M-1e-6&&(corte>lo+1||entero)):!(corte-lo>=M-1e-6&&(corte<hi-1||entero)))continue;
      // (dos apartamentos de buen tamaño no se unen: sólo si alguno es chico —AGRANDAR.minimo—, o si es uno solo, que se queda con su fondo)
      {const a0=n=>lv.rooms.filter(q=>q.unit===n).reduce((s,q)=>s+q.w*q.h,0),usZ=[...new Set(Z.map(a=>a.u))];if(usZ.length>1&&!usZ.some(n=>a0(n)<AGRANDAR.minimo))continue;}
      const us=[...new Set(Z.map(a=>a.u))],areaDe=n=>lv.rooms.filter(q=>q.unit===n).reduce((s,q)=>s+q.w*q.h,0),queda=us.slice().sort((a,b)=>areaDe(b)-areaDe(a))[0],modelo=Z.find(a=>a.u===queda).d;
@@ -54,6 +54,7 @@ export function agrandarDepartamentos(bp){const R={unidos:0,fondos:0,enteros:0,c
      const quita=new Set(Z.map(a=>a.d));lv.doors=lv.doors.filter(d=>!quita.has(d));for(const q of lv.rooms)if(us.includes(q.unit)){q.unit=queda;q.abierto=true;}
      lv.rooms.push({id,type:'hall',x:r.x,y:r.y,w:r.w,h:r.h,unit:queda,abierto:true,absorbido:'pasillo'});lv.units=lv.units.filter(u=>u.n===queda||!us.includes(u.n));
      if(horiz){if(lado>0)c.w=corte-c.x;else{c.w=hi-corte;c.x=corte;}}else{if(lado>0)c.h=corte-c.y;else{c.h=hi-corte;c.y=corte;}}
+     if(entero)c.fuera=true;
      // (la puerta nueva, atravesada en el pasillo, en el corte)
      const an=Math.min(1,(horiz?c.h:c.w)-.6),m=(horiz?c.y+c.h/2:c.x+c.w/2);lv.doors.push({...modelo,...(horiz?{x0:corte,y0:m-an/2,x1:corte,y1:m+an/2}:{x0:m-an/2,y0:corte,x1:m+an/2,y1:corte}),a:id,b:'pasillo',hoja:true,abierta:false,wide:false});
      R.unidos+=us.length-1;R.fondos++;R.m2+=r.w*r.h;cambio=true;}}}
@@ -76,6 +77,16 @@ export function agrandarDepartamentos(bp){const R={unidos:0,fondos:0,enteros:0,c
     if(c0-lo>=M-1e-6){const r=horiz?{x:lo,y:c.y,w:c0-lo,h:c.h}:{x:c.x,y:lo,w:c.w,h:c0-lo};if(pasar(r)){if(horiz){c.x=c0;c.w=hi-c0;}else{c.y=c0;c.h=hi-c0;}hubo=cambio=true;}}
     const lo2=horiz?c.x:c.y;if(hi-c1>=M-1e-6&&c1>lo2+.5){const r=horiz?{x:c1,y:c.y,w:hi-c1,h:c.h}:{x:c.x,y:c1,w:c.w,h:hi-c1};if(pasar(r)){if(horiz)c.w=c1-c.x;else c.h=c1-c.y;hubo=cambio=true;}}}
    if(!hubo)break;}
+  // 2b · EL PASILLO QUE NO LLEVA A NINGUNA PARTE (2026-12-01, Miguel: «validar la mejor forma de aprovechar el espacio para cada piso…
+  // tratando de dejarlos amplios, no un apartamento diminuto»): un pedazo de pasillo —el ensanche junto al núcleo, sobre todo— al que no da
+  // ninguna puerta y sin el cual el resto del pasillo sigue llegando a la escalera pasa al apartamento con el que más pared comparte. Así
+  // el apartamento chico que el ensanche dejaba aislado gana pared con un vecino, y la regla 0 lo une en la pasada siguiente.
+  {const vivos=()=>C.filter(c=>!c.fuera),cerca=(d,c)=>{const mx=(d.x0+d.x1)/2,my=(d.y0+d.y1)/2;return mx>=c.x-.3&&mx<=c.x+c.w+.3&&my>=c.y-.3&&my<=c.y+c.h+.3;};
+   const alPasillo=()=>(lv.doors||[]).filter(d=>d.a==='pasillo'||d.b==='pasillo'),deEscalera=d=>typeof d.a==='string'&&typeof d.b==='string';
+   // (¿llega todo? desde los pedazos a los que da la escalera, por los que se tocan de lado, a cada puerta que da al pasillo)
+   const llega=cs=>{const ds=alPasillo(),ini=cs.filter(c=>ds.some(d=>deEscalera(d)&&cerca(d,c)));if(!ini.length)return false;const vis=new Set(ini),cola=[...ini];while(cola.length){const c=cola.pop();for(const o of cs)if(!vis.has(o)&&toca(c,o)>.05){vis.add(o);cola.push(o);}}return ds.every(d=>[...vis].some(c=>cerca(d,c)));};
+   for(let vuelta=0;vuelta<6;vuelta++){let hubo=false;for(const c of vivos()){if(alPasillo().some(d=>cerca(d,c)))continue;const resto=vivos().filter(o=>o!==c);if(!resto.length||!llega(resto))continue;
+     const u=mejorVecino(c);if(u==null)continue;lv.rooms.push({id:idNuevo++,type:'hall',x:c.x,y:c.y,w:c.w,h:c.h,unit:u,abierto:true,absorbido:'pasillo'});c.fuera=true;R.pasillo++;R.m2+=c.w*c.h;hubo=cambio=true;}if(!hubo)break;}}
   lv.corridor=C.filter(c=>!c.fuera);
   }
   // 3 · UN SOLO APARTAMENTO EN EL PISO: el pasillo entero es suyo, y su puerta es la del núcleo —la que daba de la escalera al pasillo—: se entra

@@ -11,6 +11,7 @@ import {generateBlueprint,ASCENSOR} from '../../src/engine/blueprint.js';
 import {entregaDe,entregaCasa} from '../../src/engine/entrega.js';
 import {unidadesDe,resumenUnidades,tiposDe,casasDe} from '../../src/engine/unidades.js';
 import {propiedadesDe} from '../../src/engine/propiedades.js';
+import {AGRANDAR} from '../../src/engine/agrandar.js';
 const A=process.argv.slice(2).filter(a=>!a.startsWith('--')),N=+(A[0]||3),S0=+(A[1]||1),LISTA=process.argv.includes('--lista');
 const fallas=new Map();const falla=(k,ej)=>{const f=fallas.get(k)||fallas.set(k,{n:0,ej:[]}).get(k);f.n++;if(f.ej.length<3)f.ej.push(ej);};
 const todas=[];let total=0,bien=0,duplex=0,amin=1e9,amax=0,vent=0,formas={};const t0=Date.now();
@@ -35,6 +36,13 @@ console.log(`  casas: ${casas.length} revisadas una por una, ${casas.filter(k=>!
 const TP=tiposDe(todas),vs=[...TP.values()].sort((a,b)=>b.veces-a.veces);for(const T of vs)if(T.dispar)falla('dos apartamentos del mismo tipo con distinto veredicto',{tipo:T.tipo,ejemplo:T.ejemplo.id});
 if(vs.length>total*.5)falla('casi no se repiten los tipos: validar por tipo no ahorra',{tipos:vs.length,total});
 if(process.argv.includes('--tipos'))for(const T of vs)console.log(`${T.tipo}\t×${T.veces}\t${T.area} m²\t${T.forma}\t${T.zonas} zonas\t${T.ventanas} ventanas\t${T.duplex?'dúplex':''}\tejemplo ${T.ejemplo.ciudad}:${T.ejemplo.id}\t${T.cumple?'cumple':'NO CUMPLE: '+T.reglas.join('; ')}`);
+// EL REPARTO DE CADA PISO (2026-12-01, Miguel: «validar la mejor forma de aprovechar el espacio para cada piso con 2, 3, 4… apartamentos, pero
+// tratando de dejarlos amplios, no un apartamento diminuto»): en un piso con más de un apartamento, ninguno mide menos de AGRANDAR.minimo
+// (engine/agrandar.js); el único de su piso mide lo que el piso deja. Un renglón por cantidad de apartamentos por piso.
+const reparto={};for(let s=S0;s<S0+N;s++){const bp=generateBlueprint({seed:s,team:3});for(const L of bp.lots)(L.levels||[]).slice(1,L.floors).forEach((lv,i)=>{const us=new Map();for(const q of lv.rooms)if(q.unit!=null)us.set(q.unit,(us.get(q.unit)||0)+q.w*q.h);if(!us.size)return;
+ const as=[...us.values()],n=as.length,k=n>=4?'4+':String(n),P=reparto[k]||(reparto[k]={pisos:0,min:1e9,suma:0,cuantos:0});P.pisos++;P.min=Math.min(P.min,...as);P.suma+=as.reduce((a,b)=>a+b,0);P.cuantos+=n;
+ if(n>1)for(const a of as)if(a<AGRANDAR.minimo-1e-6)falla('un apartamento chico en un piso con varios',{ciudad:s,lote:L.id,piso:i+1,apartamentos:as.map(Math.round)});});}
+console.log('  reparto por piso: '+Object.entries(reparto).sort().map(([k,P])=>`${k} por piso, ${P.pisos} pisos (el menor ${Math.round(P.min)} m², promedio ${Math.round(P.suma/P.cuantos)})`).join(' · '));
 console.log(`  por tipo: ${vs.length} tipos distintos para ${total} apartamentos (el más repetido, ${vs[0]?.veces} veces; ${vs.filter(T=>T.veces===1).length} de un solo uso) · ${vs.filter(T=>T.cumple).length} tipos cumplen`);
 console.log(`unidades · ${N} ciudades · ${total} apartamentos revisados uno por uno: ${bien} cumplen · ${duplex} dúplex · de ${amin} a ${amax} m² · ${JSON.stringify(formas).replace(/[{}"]/g,'')} · ${vent} ventanas, todas a la fachada · sin ascensores: se entra por la escalera · ${((Date.now()-t0)/1000).toFixed(0)} s`);
 console.log(`fallas: ${[...fallas.values()].reduce((a,f)=>a+f.n,0)}`);for(const [k,f] of fallas)console.log(`  ${f.n}\t${k}\n${f.ej.map(e=>'        '+JSON.stringify(e).slice(0,300)).join('\n')}`);
