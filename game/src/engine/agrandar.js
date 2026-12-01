@@ -12,6 +12,7 @@
 // (minimo: el apartamento que mide menos que eso se une al vecino con el que más pared comparte —y deja de tener puerta propia: una puerta
 // menos en el pasillo es más pasillo que sobra—; se repite hasta que ninguno quede por debajo, o no tenga con quién)
 import {llegadaArriba} from './duplex.js';
+import {PUERTA} from './medidas.js';
 export const AGRANDAR={on:true,modulo:2,holgura:1,paredMin:1,minimo:60,fondo:8};
 const toca=(a,b)=>{const ox=Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x),oy=Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y);return ox>=-.01&&oy>=-.01?Math.max(ox,oy):-1;};
 // (cuánta pared comparten dos rectángulos que se tocan de canto; 0 si sólo se tocan en una esquina o se pisan)
@@ -89,17 +90,32 @@ export function agrandarDepartamentos(bp){const R={unidos:0,fondos:0,enteros:0,c
      const u=mejorVecino(c);if(u==null)continue;lv.rooms.push({id:idNuevo++,type:'hall',x:c.x,y:c.y,w:c.w,h:c.h,unit:u,abierto:true,absorbido:'pasillo'});c.fuera=true;R.pasillo++;R.m2+=c.w*c.h;hubo=cambio=true;}if(!hubo)break;}}
   lv.corridor=C.filter(c=>!c.fuera);
   }
-  // 3 · UN SOLO APARTAMENTO EN EL PISO: el pasillo entero es suyo, y su puerta es la del núcleo —la que daba de la escalera al pasillo—: se entra
-  // del rellano derecho a la casa, como en el dúplex. Sin pasillo que no lleva a nadie más.
+  // 3 · UN SOLO APARTAMENTO EN EL PISO: el pasillo es suyo, MENOS EL RELLANO —el pedazo frente a la escalera, del ancho del núcleo—, que queda
+  // común: ahí llega el tramo que sube y de ahí sale el que sigue al piso de arriba (2026-12-01, Miguel: «las escaleras suben y quedan con una
+  // pared y no pueden voltear… que la puerta de las escaleras tenga sentido para entrar al piso»: el apartamento se llevaba también el rellano
+  // y su puerta tapaba la llegada; para seguir subiendo había que atravesar la casa). La puerta del apartamento da al rellano, por el lado
+  // donde más pared comparte con él.
   {const us=[...new Set(lv.rooms.filter(q=>q.unit!=null).map(q=>q.unit))],alPasillo=(lv.doors||[]).filter(d=>d.a==='pasillo'||d.b==='pasillo'),deNucleo=alPasillo.filter(d=>typeof d.a==='string'&&typeof d.b==='string'),deCuarto=alPasillo.filter(d=>typeof d.a==='number'||typeof d.b==='number');
-   if(us.length===1&&lv.corridor.length&&deNucleo.length===1&&deCuarto.every(d=>lv.rooms.find(q=>q.id===(typeof d.a==='number'?d.a:d.b))?.unit===us[0])){const u=us[0],dn=deNucleo[0],mx=(dn.x0+dn.x1)/2,my=(dn.y0+dn.y1)/2,modelo=deCuarto[0]||{};let idEntrada=null;
-    for(const c of lv.corridor){const id=idNuevo++,deEntrada=idEntrada==null&&mx>=c.x-.3&&mx<=c.x+c.w+.3&&my>=c.y-.3&&my<=c.y+c.h+.3;/* (el tramo al que da la escalera es el vestíbulo de la casa) */lv.rooms.push({id,type:deEntrada?'vestibulo':'hall',x:c.x,y:c.y,w:c.w,h:c.h,unit:u,abierto:true,absorbido:'pasillo'});R.pasillo++;R.m2+=c.w*c.h;if(idEntrada==null&&mx>=c.x-.3&&mx<=c.x+c.w+.3&&my>=c.y-.3&&my<=c.y+c.h+.3)idEntrada=id;}
-    if(idEntrada!=null){const otro=dn.a==='pasillo'?dn.b:dn.a,quita=new Set(deCuarto);lv.doors=lv.doors.filter(d=>!quita.has(d)&&d!==dn);
-     // (la puerta del núcleo era un vano ancho, sin hoja: la de la casa mide lo de una puerta, en su centro, y se tranca)
-     // (centrada en el tramo de la escalera que LLEGA a este piso —engine/duplex.js llegadaArriba, como la del dúplex—: al medio del vano quedaba
-     // media puerta sobre el hueco del tramo que baja)
-     const h=Math.abs(dn.y0-dn.y1)<1e-6,lle=llegadaArriba(lv.stair),cx=lle?(h?lle[0]:lle[1]):(h?mx:my),an=.9;lv.doors.push({...dn,...(h?{x0:cx-an/2,x1:cx+an/2}:{y0:cx-an/2,y1:cx+an/2}),a:idEntrada,b:otro,street:false,core:false,stair:false,wide:false,bay:false,hoja:true,abierta:false,entrada:true,numero:modelo.numero,etiqueta:modelo.etiqueta});
-     lv.corridor=[];R.enteros++;cambio=true;}
-    else{/* (no se encontró su tramo: se deshace) */lv.rooms=lv.rooms.filter(q=>q.absorbido!=='pasillo'||q.id<idNuevo-lv.corridor.length);}}}
+    if(us.length===1&&lv.corridor.length&&deNucleo.length===1&&lv.core&&deCuarto.every(d=>lv.rooms.find(q=>q.id===(typeof d.a==='number'?d.a:d.b))?.unit===us[0])){const u=us[0],dn=deNucleo[0],core=lv.core,h=Math.abs(dn.y0-dn.y1)<1e-6,at=h?dn.y0:dn.x0,mx=(dn.x0+dn.x1)/2,my=(dn.y0+dn.y1)/2;
+     const c0=lv.corridor.find(c=>mx>=c.x-.05&&mx<=c.x+c.w+.05&&my>=c.y-.05&&my<=c.y+c.h+.05);
+     if(c0){const dir=(h?core.y+core.h/2:core.x+core.w/2)<at?1:-1,fondo=h?(dir>0?c0.y+c0.h-at:at-c0.y):(dir>0?c0.x+c0.w-at:at-c0.x),D=Math.min(2,fondo),lo=Math.max(h?core.x:core.y,h?c0.x:c0.y),hi=Math.min(h?core.x+core.w:core.y+core.h,h?c0.x+c0.w:c0.y+c0.h);
+      if(D>=1.2&&hi-lo>=2){const rel=h?{x:lo,y:dir>0?at:at-D,w:hi-lo,h:D}:{x:dir>0?at:at-D,y:lo,w:D,h:hi-lo};
+       // (lo demás del pasillo, al apartamento)
+       const menos=(a,b)=>{const out=[],x0=Math.max(a.x,b.x),x1=Math.min(a.x+a.w,b.x+b.w),y0=Math.max(a.y,b.y),y1=Math.min(a.y+a.h,b.y+b.h);if(x1-x0<=1e-6||y1-y0<=1e-6)return [a];
+        if(y0>a.y)out.push({x:a.x,y:a.y,w:a.w,h:y0-a.y});if(y1<a.y+a.h)out.push({x:a.x,y:y1,w:a.w,h:a.y+a.h-y1});if(x0>a.x)out.push({x:a.x,y:y0,w:x0-a.x,h:y1-y0});if(x1<a.x+a.w)out.push({x:x1,y:y0,w:a.x+a.w-x1,h:y1-y0});return out.filter(r=>r.w>.05&&r.h>.05);};
+       for(const c of lv.corridor)for(const r of menos(c,rel)){lv.rooms.push({id:idNuevo++,type:'hall',...r,unit:u,abierto:true,absorbido:'pasillo'});R.pasillo++;R.m2+=r.w*r.h;}
+       // (la puerta: el lado del rellano —menos el del núcleo— que más pared comparte con el apartamento)
+       const lados=h?[{h:true,f:dir>0?rel.y+rel.h:rel.y,a0:rel.x,a1:rel.x+rel.w,s:dir},{h:false,f:rel.x,a0:rel.y,a1:rel.y+rel.h,s:-1},{h:false,f:rel.x+rel.w,a0:rel.y,a1:rel.y+rel.h,s:1}]
+        :[{h:false,f:dir>0?rel.x+rel.w:rel.x,a0:rel.y,a1:rel.y+rel.h,s:dir},{h:true,f:rel.y,a0:rel.x,a1:rel.x+rel.w,s:-1},{h:true,f:rel.y+rel.h,a0:rel.x,a1:rel.x+rel.w,s:1}];
+       let mejor=null;for(const l of lados)for(const q of lv.rooms){if(q.unit!==u)continue;const borde=l.h?(l.s>0?q.y:q.y+q.h):(l.s>0?q.x:q.x+q.w);if(Math.abs(borde-l.f)>.01)continue;const p0=Math.max(l.a0,l.h?q.x:q.y),p1=Math.min(l.a1,l.h?q.x+q.w:q.y+q.h);if(p1-p0>=PUERTA.cuarto+.2&&(!mejor||p1-p0>mejor.p1-mejor.p0))mejor={...l,p0,p1,q};}
+       if(mejor){const quita=new Set(deCuarto),modelo=deCuarto[0]||{},an=PUERTA.cuarto;
+        // (dónde, sobre ese lado: lo más al centro que no tape un mueble —1,2 m hacia adentro de la casa—)
+        const libre=c=>{const a0=c-an/2-.1,a1=c+an/2+.1,d0=mejor.s>0?mejor.f:mejor.f-1.2,d1=mejor.s>0?mejor.f+1.2:mejor.f,r=mejor.h?{x0:a0,x1:a1,z0:d0,z1:d1}:{x0:d0,x1:d1,z0:a0,z1:a1};return !(lv.furniture||[]).some(f=>f.x<r.x1&&f.x+(f.w||0)>r.x0&&f.y<r.z1&&f.y+(f.h||0)>r.z0);};
+        const mid=(mejor.p0+mejor.p1)/2,opciones=[];for(let c=mejor.p0+an/2+.1;c<=mejor.p1-an/2-.1+1e-6;c+=.1)opciones.push(c);opciones.sort((x,y)=>Math.abs(x-mid)-Math.abs(y-mid));const m=opciones.find(libre)??mid;
+        // (si ningún punto queda libre, se quita lo que estorba delante de ella: el apartamento se entrega sin muebles —engine/entrega.js—)
+        if(!libre(m)){const a0=m-an/2-.1,a1=m+an/2+.1,d0=mejor.s>0?mejor.f:mejor.f-1.2,d1=mejor.s>0?mejor.f+1.2:mejor.f,r=mejor.h?{x0:a0,x1:a1,z0:d0,z1:d1}:{x0:d0,x1:d1,z0:a0,z1:a1};lv.furniture=(lv.furniture||[]).filter(f=>!(f.x<r.x1&&f.x+(f.w||0)>r.x0&&f.y<r.z1&&f.y+(f.h||0)>r.z0));}/* (la de las demás puertas de apartamento: con 0,9 m no se pasaba caminando) */lv.doors=lv.doors.filter(d=>!quita.has(d));
+        lv.doors.push({...(mejor.h?{x0:m-an/2,y0:mejor.f,x1:m+an/2,y1:mejor.f}:{x0:mejor.f,y0:m-an/2,x1:mejor.f,y1:m+an/2}),a:mejor.q.id,b:'pasillo',street:false,core:false,wide:false,bay:false,stair:false,hoja:true,abierta:false,entrada:true,numero:modelo.numero,etiqueta:modelo.etiqueta});
+        lv.corridor=[rel];R.enteros++;cambio=true;}
+       else lv.rooms=lv.rooms.filter(q=>!(q.absorbido==='pasillo'&&q.id>=idNuevo-8&&q.unit===u&&lv.corridor.some(c=>q.x>=c.x-.01&&q.y>=c.y-.01&&q.x+q.w<=c.x+c.w+.01&&q.y+q.h<=c.y+c.h+.01)));}}}}
   if(cambio){R.pisos++;for(const u of lv.units){const qs=lv.rooms.filter(q=>q.unit===u.n);if(!qs.length)continue;const x0=Math.min(...qs.map(q=>q.x)),y0=Math.min(...qs.map(q=>q.y)),x1=Math.max(...qs.map(q=>q.x+q.w)),y1=Math.max(...qs.map(q=>q.y+q.h));Object.assign(u,{x:x0,y:y0,w:x1-x0,h:y1-y0});}}}
  R.m2=Math.round(R.m2);return R;}

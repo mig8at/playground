@@ -482,7 +482,7 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
      // (2026-11-24, el recorrido de render: entre una puerta y el tabique que cruza quedaba un pedazo de 7 cm —la puerta llega hasta
      // 7 cm del eje del otro— que asomaba 1 cm por la cara del otro tabique: una raya clara de alto completo en cada cruce. Un resto
      // de RESTO_PUERTA o menos no se pone: la jamba lo tapa, y arriba el dintel llega hasta el tabique —abajo, `hasta`—)
-     let pieces=[[a,b]];for(const C of cuts){const [c0,c1]=C;pieces=pieces.flatMap(([p,q])=>c1<=p||c0>=q?[[p,q]]:[[p,c0],[c1,q]].filter(([u,v])=>v-u>(c1-c0<=VANO_ABIERTO&&!C.abierto?RESTO_PUERTA:.05)));}/* (el vano abierto, sin jamba ni dintel: su resto se queda) */
+     let pieces=[[a,b]];for(const C of cuts){const [c0,c1]=C;pieces=pieces.flatMap(([p,q])=>c1<=p||c0>=q?[[p,q]]:[[p,c0],[c1,q]].filter(([u,v])=>v-u>(c1-c0<=VANO_ABIERTO||C.abierto?RESTO_PUERTA:.05)));}/* (2026-12-01, Miguel: «veo aún como palitos de intersecciones que no deberían ir»: junto al vano abierto el resto de 7 cm hasta el tabique que cruza tampoco se pone —asomaba 1 cm por su cara, una raya de alto completo—; el vano queda 1 cm más ancho, contra la cara del otro) */
      // (partido también donde empieza o termina una parte del edificio: un tramo puede seguir de un tabique de adentro
      // a un borde de afuera en la misma línea, y mirando sólo su punto medio se perdía entero —el fondo del descanso de
      // la escalera, contra el patio, quedaba sin pared y se seguía derecho hasta caer a la planta baja—)
@@ -490,7 +490,7 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
      pieces=pieces.flatMap(([p,q])=>{const cs=[p,...ends.filter(e=>e>p+.05&&e<q-.05).sort((u,v)=>u-v),q];return cs.slice(1).map((e,i)=>[cs[i],e]);});
      for(let [p,q] of pieces){const m=(p+q)/2,[px,pz]=h?[m,at]:[at,m],side=h?[outside(px,pz-.1),outside(px,pz+.1)]:[outside(px-.1,pz),outside(px+.1,pz)];if(side[0]||side[1])continue;// borde de afuera
       // La punta que llega a una fachada se corta donde empieza su pared (si no, asoma por el ladrillo como una raya).
-      [p,q]=trim(p,q,h,at);const len=q-p,m2=(p+q)/2;
+      const pegado=cuts.some(C=>C.abierto&&(Math.abs(C[0]-q)<.01||Math.abs(C[1]-p)<.01));[p,q]=trim(p,q,h,at);const len=q-p,m2=(p+q)/2;if(pegado&&len<=RESTO_PUERTA)continue;// (y lo que queda contra la fachada, recortado, junto a un vano abierto: otro palito)
       if(rank===2)solid(h,at,p,q,yb,CEIL-.02);
       else if(rank===1.5){// rejas: riel abajo y arriba, y un barrote cada 15 cm
        const strip=(y,hh)=>{if(h)box(m2,y,at,len,hh,.08,MULL,f);else box(at,y,m2,.08,hh,len,MULL,f);};strip(yb,.08);strip(yb+CEIL-.12,.1);strip(yb+1.1,.05);
@@ -670,7 +670,7 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
    // se metían 4 cm en el muro del medio y los pasamanos rozaban la pared).
    const side=(a,b=FR+run/2)=>{const [x,z]=P(a,b),o=lotAtCell(Math.floor(x/S),Math.floor(z/S));return o<0?FACE:o!==id?THIN+.01:THIN/2+.01;};
    const W=ST.W,A0=side(-.15),A1=W-side(W+.15),BD=sd.d-side(W/2,sd.d+.15);
-   escI0=boxes.length;stairBoxes(ST,M,{floors:ST.floors,FLOOR,hallC,A0,A1,BD,box,boxes,wallAny,deco:Math.floor(hash(id*19,7,seed+143)*16),frenteCerrado:!B.levels[ST.floors-1]?.doors.some(d=>d.core||d.stair)});}
+   escI0=boxes.length;stairBoxes(ST,M,{floors:ST.floors,FLOOR,hallC,A0,A1,BD,box,boxes,wallAny,deco:Math.floor(hash(id*19,7,seed+143)*16),frenteCerrado:!B.sigue&&!B.levels[ST.floors-1]?.doors.some(d=>d.core||d.stair)});}
   // ---------- Los dúplex (duplex3d.js): la escalera privada, los tabiques del altillo y sus muros bajo la pendiente ----------
   {const DX=duplexDeLote(B,L,{box,wallAny,FLOOR});if(DX){DX.R=R;duplexes.set(id,DX);}}
   // ---------- Sin caras que titilen (2026-10-16): las cajas del lote —muebles, marcos, escalera, decoración— con una
