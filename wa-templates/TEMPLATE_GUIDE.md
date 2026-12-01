@@ -32,6 +32,8 @@ Si algo de aquí choca con un rechazo nuevo, el rechazo gana: se anota aquí con
   otro nombre** y borrar el rechazado: para nosotros, la siguiente versión. **[medido + oficial: Twilio, approvals]**
 - Límite de cantidad: 250 templates por cuenta con el portafolio de Meta sin verificar (6.000 verificado), y 100 creaciones
   por hora. **[oficial: Meta, templates]**
+- Un template **nunca mandado a Meta** sí se puede borrar y crear de nuevo con el mismo nombre (medido 2026-12-01 con
+  `onvacation_payment_date_change`): la reserva del nombre es de Meta. **[medido]**
 - **Rehacer un template = la siguiente versión** (decisión de Miguel, 2026-12-01). El primero va sin versión
   (`onvacation_otp`, que se entiende como `v1`); cada vez que hay que rehacerlo —Meta lo rechazó, cambió el texto— el
   siguiente es `_v2`, `_v3`… (`onvacation_otp_v2`), **aunque el anterior no lo use nadie**: como el nombre no se puede
@@ -69,7 +71,9 @@ Definiciones de Meta: **[oficial: Meta, guías de categorías]**.
   setting up your {{new_profile}}, you need to upload a {{photo}}. Please click below to upload». Un **paso pendiente y
   concreto** que el cliente necesita hacer, sin «retomá donde lo dejaste», y con el enlace en un **botón**.
   `onvacation_continue_on_mobile_v3` («para terminar tu solicitud… necesitas continuar desde tu celular. Toca el botón…») pasó
-  el filtro automático que había frenado en segundos a las dos versiones de texto. **[oficial + medido]**
+  el filtro automático que había frenado en segundos a las dos versiones de texto… y Meta lo **aprobó como MARKETING**: aun
+  bien escrito, «seguí tu solicitud» Meta lo cuenta como marketing. Se puede pedir revisión de la categoría (60 días, desde el
+  WhatsApp Manager → Business Support). **[oficial + medido]**
 - La única forma de UTILITY para «seguí por WhatsApp/el celular» es *Continue a Conversation*: **sólo si el cliente pidió
   pasar la conversación a WhatsApp**, y como seguimiento de esa interacción concreta («Hola {{name}}, le damos seguimiento a
   tu llamada sobre {{issue}}: tu caso pasó al siguiente paso. Ingresa a tu cuenta para continuar»). **[oficial]**

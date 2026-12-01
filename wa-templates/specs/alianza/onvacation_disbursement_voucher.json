@@ -1,0 +1,15 @@
+{
+  "friendly_name": "onvacation_disbursement_voucher",
+  "language": "es",
+  "variables": {
+    "1": "admin/config/terms-and-conditions/TERMINOS_Y_CONDICIONES_CREDITOP_COLOMBIA_SAS_ONVACATION_V20260723.pdf"
+  },
+  "types": {
+    "twilio/media": {
+      "body": "Tu crédito con Elite Vacances fue desembolsado. Te enviamos el comprobante y tu plan de pagos para que los tengas a la mano.",
+      "media": [
+        "https://ct-app-dev.s3.us-east-2.amazonaws.com/{{1}}"
+      ]
+    }
+  }
+}
