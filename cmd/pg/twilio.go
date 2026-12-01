@@ -107,6 +107,13 @@ func runTwilioInventory(args []string) int {
 	}
 	ctx := context.Background()
 	accts, err := cl.Accounts(ctx)
+	if err != nil && *account != "" {
+		// Una llave Standard o Restricted no lee el recurso Accounts (Twilio lo reserva a las Main): el inventario sigue
+		// con el SID que dice connectors/.env.
+		cfg, _ := twilio.LoadConfig()
+		fmt.Printf("  (la llave no puede leer la cuenta: %v)\n", err)
+		accts, err = []twilio.AccountInfo{{SID: cfg.Named[*account].AccountSID, FriendlyName: cfg.Named[*account].Label}}, nil
+	}
 	if err != nil {
 		return fail(1, "%v", err)
 	}
