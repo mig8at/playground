@@ -34,6 +34,15 @@ jira_title: ""
       Falta además: cargar el secret, que el ALB acepte la red de la oficina (hoy sólo 3 IPs, las de la VPN) y el token
       de servicio de la Pi. Termina cuando la Pi de la oficina pinte la TV desde el playground con la Mac apagada.
       Depende de: Dani — quitar la VPN del playground (dejar sólo Google; lo está validando) y crear lo de AWS.
+- [ ] Dejar tempo andando en el playground. Al 2026-12-01 está desplegado (`tempo.playground.creditop.com`, sólo por VPN)
+      pero sin sesión ni datos: el motor se caía por los husos horarios y el registro no decía por qué el 401
+      (arreglado en https://github.com/Creditop-SAS/playground/pull/464, sin mergear), el secret `tempo` está vacío y el
+      contenedor no llega al home para bajar su llave (sale por el NAT 3.133.27.39, que el ALB no acepta). Termina
+      cuando la página muestre la pared con datos. Depende de: Dani — cargar el secret y que el contenedor llegue al home.
+- [ ] Seguir el PR de seguridad sin VPN de todas las herramientas del playground
+      (https://github.com/Creditop-SAS/playground/pull/465): la sesión de Google como única puerta. Termina cuando se
+      mergee y se decidan sus seis pendientes (revocar sesiones, otro dominio para los servicios publicados…).
+      Depende de: Dani — la revisión.
 - [x] ~~Que `wall-pi` lea `/frames` por HTTPS con el token de servicio~~. Hecho el 2026-11-30: `--from https://…/frames`
       con libcurl; probado contra la herramienta en local con un token firmado como el del playground (19,5 cuadros/s).
 - [ ] Instalar `libcurl4-openssl-dev` en la Zero (`sudo apt install libcurl4-openssl-dev`) y recompilar: sin eso queda
