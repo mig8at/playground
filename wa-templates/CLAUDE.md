@@ -48,8 +48,9 @@ adjunto arriba y los botones abajo; el OTP con el texto fijo que pone Meta.
   `lenders_message_self_management` va por `_v5` y hay 34 rechazados. Twilio sólo admite minúsculas, números y `_`,
   hasta 450, y no deja renombrar: cambiar un nombre es borrar y crear. Este nombre es el de Twilio, NO el que pide el
   backend (ése lo traduce la tabla del messaging-service, abajo).
-- **Los grupos internos de cada cuenta se declaran en `wa-templates/groups.json`** (`"alianza": ["onvacation"]`), y los
-  mantiene Claude: sin una marca en el nombre, es la única forma de saber que `onvacation` es un grupo y no un prefijo
+- **Los grupos internos de cada cuenta se declaran en `wa-templates/groups.json`** (`"alianza": ["onvacation"]`,
+  `"otp": ["pullman", "tuboleta", "tedu"]`), y los mantiene Claude. **Un grupo es un COMERCIO**, como onvacation; no
+  un producto ni un flujo (decisión de Miguel, 2026-11-30: `weekly`, `revolving`, `marketing`… quedan en «sin grupo»): sin una marca en el nombre, es la única forma de saber que `onvacation` es un grupo y no un prefijo
   suelto. Un grupo declarado es la carpeta padre dentro de su número, desde el primer template.
 - **Lo creado** (con la sesión de Miguel en la consola, no con la llave, para no darle escritura a una llave cuyo
   secret se vio): `onvacation_otp` (`HXf81fe7ff1ccc020a1951d5301f76c33e`) en Grupo Alianza, el 2026-11-30, copia del

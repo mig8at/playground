@@ -1,6 +1,13 @@
 {
-  "about": "Los grupos internos de cada cuenta de Twilio: el primer segmento del nombre de sus templates ({grupo}_{mensaje…}). Mensajería arma siempre su carpeta, aunque tenga un solo template. Lo mantiene Claude (wa-templates/CLAUDE.md).",
+  "about": "Los grupos internos de cada cuenta de Twilio: el primer segmento del nombre de sus templates ({grupo}_{mensaje…}). Un grupo es un COMERCIO (como onvacation), no un producto ni un flujo (decisión de Miguel, 2026-11-30). Mensajería arma su carpeta padre aunque tenga un solo template. Lo mantiene Claude (wa-templates/CLAUDE.md).",
   "accounts": {
-    "alianza": ["onvacation"]
+    "alianza": [
+      "onvacation"
+    ],
+    "otp": [
+      "pullman",
+      "tuboleta",
+      "tedu"
+    ]
   }
 }
