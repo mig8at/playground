@@ -3,7 +3,9 @@
  *
  * El monto no lo escribe nadie: la API evalúa el tramo común (OTP, autorización, centrales, listado y preaprobación)
  * y devuelve, por comercio y entidad, hasta cuánto le prestan. Un producto «encaja» si alguna entidad de SU comercio
- * le aprueba al menos su precio. Hoy contesta el motor simulado (server/engine.go).
+ * le aprueba al menos su precio. Dos motores: CONECTORES (por defecto: las entidades reales de cada comercio y el cupo
+ * del último perfilamiento de la persona, leídos de prod por Redash; server/connectors.go) y SIMULADO (server/engine.go).
+ * Los productos son de ejemplo: la base no los tiene.
  *
  * Los datos de la persona no se guardan en ningún lado: ni en la URL ni en el navegador. Sólo se recuerdan las
  * preferencias de la interfaz (anchos, el perfil de prueba, si se ven los productos que no alcanzan).
@@ -18,7 +20,12 @@ const PROFILES = [
   { id: 'rejected', label: 'Rechazado' },
 ]
 const KIND_ICON = { vehicle: 'move', accessory: 'shield', phone: 'phone', laptop: 'code', tablet: 'image', console: 'play', watch: 'clock', tv: 'video' }
-const DECISION = { approved: 'Aprobada', rejected: 'Rechazada', own_flow: 'Decide en su flujo' }
+const DECISION = { approved: 'Aprobada', rejected: 'Rechazada', own_flow: 'Decide en su flujo', unknown: 'Sin evaluar' }
+const ENGINES = [
+  { id: 'connectors', label: 'Conectores' },
+  { id: 'sim', label: 'Simulado' },
+]
+const TARGETS = ['prod', 'qa']
 const RAIL = { 0: 'riel 0', 1: 'riel 1 · externa', 2: 'riel 2 · CreditopX', 3: 'riel 3', 4: 'riel 4 · en casa' }
 
 const money = (v) => `$${Math.round(v).toLocaleString('es-CO')}`
@@ -29,6 +36,15 @@ const form = reactive({ firstName: '', lastName: '', document: '', issueDate: ''
 const fieldErrors = ref({})
 const profile = ref(readPref('marketplace.profile', 'auto'))
 const pickProfile = (id) => { profile.value = id; savePref('marketplace.profile', id); if (evaluation.value) evaluate() }
+const engine = ref(readPref('marketplace.engine', 'connectors'))
+const pickEngine = (id) => { engine.value = id; savePref('marketplace.engine', id); if (evaluation.value) evaluate() }
+const target = ref(readPref('marketplace.target', 'prod'))
+const pickTarget = (t) => { target.value = t; savePref('marketplace.target', t); if (evaluation.value) evaluate() }
+const engineLabel = computed(() => engine.value === 'sim'
+  ? `motor simulado · perfil ${PROFILES.find((p) => p.id === profile.value)?.label}`
+  : `motor de conectores · ${target.value} (sólo lectura)`)
+/** El nombre de un comercio: el real si el motor de conectores lo trajo, si no el del catálogo. */
+const merchantName = (m) => evaluation.value?.merchantNames?.[m.id] || m.name
 
 const catalog = ref({ merchants: [] })
 const evaluation = ref(null)
@@ -57,7 +73,7 @@ async function evaluate() {
   try {
     const r = await fetch('/api/evaluate', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ client: { ...form, document: form.document.trim(), phone: form.phone.trim(), email: form.email.trim() }, profile: profile.value, engine: 'sim' }),
+      body: JSON.stringify({ client: { ...form, document: form.document.trim(), phone: form.phone.trim(), email: form.email.trim() }, profile: profile.value, engine: engine.value, target: target.value }),
     })
     const body = await r.json()
     if (r.status === 422) { fieldErrors.value = body.fields || {}; return }
@@ -78,14 +94,14 @@ const selectedId = ref('')
 
 /** El mejor plan de un producto: entre las entidades de su comercio que aprueban al menos el precio, la de menor tasa. */
 function bestOffer(merchantId, price) {
-  const fits = (evaluation.value?.offers || []).filter((o) => o.merchantId === merchantId && o.decision === 'approved' && o.maxAmount >= price)
+  const fits = (evaluation.value?.offers || []).filter((o) => o.merchantId === merchantId && o.decision === 'approved' && o.terms?.length && o.maxAmount >= price)
   fits.sort((a, b) => a.monthlyRate - b.monthlyRate)
   return fits[0] || null
 }
 const products = computed(() => catalog.value.merchants.flatMap((m) => m.products.map((p) => {
   const offer = evaluation.value ? bestOffer(m.id, p.price) : null
   const longest = offer ? Math.max(...offer.terms) : 0
-  return { ...p, merchantId: m.id, merchantName: m.name, offer, fits: !!offer, longest,
+  return { ...p, merchantId: m.id, merchantName: merchantName(m), offer, fits: !!offer, longest,
     fromInstallment: offer ? installment(p.price, offer.monthlyRate, longest) : 0 }
 })))
 const fitCount = (id) => products.value.filter((p) => (id === 'all' || p.merchantId === id) && p.fits).length
@@ -156,12 +172,19 @@ onMounted(() => {
     getItems: () => [
       { id: 'show-out', label: 'Ver los que no alcanzan', checked: showOut.value },
       { separator: true },
-      ...PROFILES.map((p) => ({ id: `profile:${p.id}`, label: `Perfil de prueba: ${p.label}`, selected: profile.value === p.id })),
+      { separator: true },
+      ...ENGINES.map((e) => ({ id: `engine:${e.id}`, label: `Motor: ${e.label}`, selected: engine.value === e.id })),
+      { separator: true },
+      ...(engine.value === 'sim'
+        ? PROFILES.map((p) => ({ id: `profile:${p.id}`, label: `Perfil de prueba: ${p.label}`, selected: profile.value === p.id }))
+        : TARGETS.map((t) => ({ id: `target:${t}`, label: `Ambiente: ${t}`, selected: target.value === t }))),
     ],
     // bindMenu pasa el id de la opción, no la opción
     onSelect: (id) => {
       if (id === 'show-out') { showOut.value = !showOut.value; savePref('marketplace.show-out', showOut.value) }
       else if (id.startsWith('profile:')) pickProfile(id.slice(8))
+      else if (id.startsWith('engine:')) pickEngine(id.slice(7))
+      else if (id.startsWith('target:')) pickTarget(id.slice(7))
     },
   })
   loadCatalog()
@@ -202,7 +225,7 @@ onBeforeUnmount(() => { window.removeEventListener('resize', onWindowResize); th
             <span>Autorizo el tratamiento de mis datos y la consulta en centrales de riesgo</span></label>
           <span v-if="fieldErrors.authorized" class="field-error">{{ fieldErrors.authorized }}</span>
           <button class="btn" type="submit" :disabled="loading">{{ loading ? 'Evaluando…' : 'Ver lo que puedo llevar' }}</button>
-          <span class="field-hint">Perfil de prueba: {{ PROFILES.find((p) => p.id === profile)?.label }} · motor simulado</span>
+          <span class="field-hint">{{ engineLabel }}</span>
         </form>
         <div class="region-head group"><span>Comercios</span></div>
         <button type="button" class="row" :class="{ on: merchantFilter === 'all' }" @click="merchantFilter = 'all'">
@@ -210,7 +233,7 @@ onBeforeUnmount(() => { window.removeEventListener('resize', onWindowResize); th
           <span class="row-meta">{{ evaluation ? `${fitCount('all')} / ${totalCount('all')}` : totalCount('all') }}</span>
         </button>
         <button v-for="m in catalog.merchants" :key="m.id" type="button" class="row" :class="{ on: merchantFilter === m.id }" @click="merchantFilter = m.id">
-          <span class="ui-icon" data-icon="merchant" aria-hidden="true"></span><span>{{ m.name }}</span>
+          <span class="ui-icon" data-icon="merchant" aria-hidden="true"></span><span>{{ merchantName(m) }}</span>
           <span class="row-meta">{{ evaluation ? `${fitCount(m.id)} / ${totalCount(m.id)}` : totalCount(m.id) }}</span>
         </button>
       </div>
@@ -234,13 +257,13 @@ onBeforeUnmount(() => { window.removeEventListener('resize', onWindowResize); th
           <div class="empty-head">
             <div class="empty-media"><span class="ui-icon" data-icon="person" aria-hidden="true"></span></div>
             <div class="empty-title">Escribí los datos del cliente</div>
-            <div class="empty-desc">Con su cédula se evalúa cuánto le presta cada entidad, y acá aparecen sólo los productos que le alcanzan. Nadie escribe un monto.</div>
+            <div class="empty-desc">Con su cédula se lee cuánto le presta cada entidad, y acá aparecen sólo los productos que le alcanzan. Nadie escribe un monto.</div>
           </div>
         </div>
         <div v-else-if="!visible.length" class="empty">
           <div class="empty-head">
             <div class="empty-title">Ningún producto le alcanza</div>
-            <div class="empty-desc">Con este perfil ninguna entidad aprueba el precio de los productos de este comercio. «Ver los que no alcanzan», en el menú, los muestra igual.</div>
+            <div class="empty-desc">Ninguna entidad le aprueba el precio de los productos de este comercio: mirá el porqué de cada una en el detalle. «Ver los que no alcanzan», en el menú, los muestra igual.</div>
           </div>
         </div>
         <div v-else class="grid">
@@ -310,7 +333,7 @@ onBeforeUnmount(() => { window.removeEventListener('resize', onWindowResize); th
             </table>
             <p class="note">Cuotas estimadas con la tasa de prueba de la entidad, sin seguros ni cuota inicial.</p>
           </template>
-          <dl class="facts">
+          <dl v-if="evaluation.engine === 'sim'" class="facts">
             <dt>Perfil</dt><dd>{{ evaluation.profile.label }}</dd>
             <dt>Puntaje</dt><dd>{{ evaluation.profile.score }}</dd>
             <dt>Ingreso</dt><dd>{{ money(evaluation.profile.income) }}</dd>
@@ -320,14 +343,15 @@ onBeforeUnmount(() => { window.removeEventListener('resize', onWindowResize); th
             <span class="decision"><span class="dot" :class="o.decision"></span>{{ DECISION[o.decision] }}<template v-if="o.decision === 'approved'"> · hasta {{ money(o.maxAmount) }}</template></span>
             <span class="field-hint">{{ o.reason }}</span>
           </div>
-          <p class="note">Motor simulado: el puntaje y el ingreso salen de la cédula (o del perfil de prueba) y las políticas son de prueba. No se consulta ninguna central.</p>
+          <p v-if="evaluation.engine === 'sim'" class="note">Motor simulado: el puntaje y el ingreso salen de la cédula (o del perfil de prueba) y las políticas son de prueba. No se consulta ninguna central.</p>
+          <p v-else class="note">Leído de {{ evaluation.target }} ({{ evaluation.source }}), sólo lectura: las entidades activas de cada comercio y el cupo de la última vez que el motor evaluó a la persona con cada una. Es una aproximación: no descuenta lo colocado desde entonces ni corre las compuertas de la preaprobación. Los productos son de ejemplo.</p>
         </div>
       </div>
     </aside>
 
     <footer class="statusbar">
       <span v-if="apiError">{{ apiError }}</span>
-      <span v-else-if="evaluation">evaluado {{ new Date(evaluation.evaluated).toLocaleTimeString('es-CO') }} · motor simulado</span>
+      <span v-else-if="evaluation">evaluado {{ new Date(evaluation.evaluated).toLocaleTimeString('es-CO') }} · {{ evaluation.engine === 'sim' ? 'motor simulado' : `${evaluation.target} · ${evaluation.source}` }} · productos de ejemplo</span>
       <span v-else>{{ totalCount('all') }} productos de prueba en {{ catalog.merchants.length }} comercios</span>
       <div class="layout-controls" role="group" aria-label="Tema y regiones visibles">
         <button ref="themeToggle" type="button" class="region-action theme-toggle"><span class="ui-icon" aria-hidden="true"></span></button>

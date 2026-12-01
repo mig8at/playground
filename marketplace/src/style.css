@@ -48,6 +48,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .dot.approved { background: var(--status-ok) }
 .dot.rejected { background: var(--status-bad) }
 .dot.own_flow { background: var(--status-warn) }
+.dot.unknown { background: var(--fg-3) }
 .installments { width: 100%; border-collapse: collapse; font-size: var(--text-sm); font-variant-numeric: tabular-nums }
 .installments td { padding: var(--space-1) 0; border-top: 1px solid var(--border) }
 .installments td:last-child { text-align: right }

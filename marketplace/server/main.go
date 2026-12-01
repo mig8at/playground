@@ -2,8 +2,8 @@
 //
 // La evaluación imita el tramo común de una solicitud (OTP → autorización → centrales → listado →
 // preaprobación por entidad) para decir, por comercio y entidad, hasta cuánto le prestan. El monto no
-// lo escribe el cliente: sale de la evaluación. Hoy contesta el motor SIMULADO (engine.go); el motor que
-// corre el harness en local está declarado pero no conectado (ver CLAUDE.md).
+// lo escribe el cliente: sale de la evaluación. Dos motores: el de CONECTORES (connectors.go: las entidades reales y el
+// cupo del último perfilamiento, leídos de prod por Redash) y el SIMULADO (engine.go: políticas de prueba).
 //
 // No guarda nada de la persona: ni en disco ni en el log (del documento sólo se registran los últimos
 // cuatro dígitos).
@@ -13,13 +13,14 @@ import (
 	"encoding/json"
 	"flag"
 	"log"
-	"net"
 	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
 	"sync"
 	"time"
+
+	dbsql "creditop/my-tools/connectors/sql"
 )
 
 type lender struct {
@@ -46,6 +47,8 @@ type merchant struct {
 	Category string    `json:"category"`
 	Lenders  []lender  `json:"lenders"`
 	Products []product `json:"products"`
+	// AlliedID: el comercio REAL (allieds.id) del que el motor de conectores lee las entidades
+	AlliedID int `json:"alliedId,omitempty"`
 }
 
 type catalog struct {
@@ -96,16 +99,6 @@ func loadCatalog() (catalog, error) {
 	return c, err
 }
 
-// localDatabaseUp dice si la base local de legacy-backend contesta: es lo que el motor del harness necesita.
-func localDatabaseUp() bool {
-	conn, err := net.DialTimeout("tcp", "127.0.0.1:3306", 300*time.Millisecond)
-	if err != nil {
-		return false
-	}
-	conn.Close()
-	return true
-}
-
 func writeJSON(w http.ResponseWriter, status int, v any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
@@ -130,16 +123,10 @@ func main() {
 	})
 
 	mux.HandleFunc("GET /api/engines", func(w http.ResponseWriter, r *http.Request) {
-		up := localDatabaseUp()
-		harness := map[string]any{"id": "harness", "name": "Harness en local", "ready": false}
-		if up {
-			harness["note"] = "La base local contesta, pero este motor todavía no está conectado al prototipo."
-		} else {
-			harness["note"] = "La base local de legacy-backend (127.0.0.1:3306) no contesta."
-		}
 		writeJSON(w, 200, []map[string]any{
+			{"id": "connectors", "name": "Conectores (prod por Redash)", "ready": true,
+				"note": "Las entidades reales de cada comercio y el cupo del último perfilamiento guardado de la persona. Sólo lectura."},
 			{"id": "sim", "name": "Simulado", "ready": true, "note": "Políticas de prueba por entidad, calculadas a partir del documento."},
-			harness,
 		})
 	})
 
@@ -164,14 +151,32 @@ func main() {
 		}
 		engine := strings.TrimSpace(req.Engine)
 		if engine == "" {
-			engine = "sim"
+			engine = "connectors"
 		}
-		if engine != "sim" {
-			writeJSON(w, 501, map[string]string{"error": "el motor «" + engine + "» todavía no está conectado: usá el simulado"})
+		var res evaluation
+		switch engine {
+		case "sim":
+			res = simulate(req.Client, req.Profile, c)
+		case "connectors":
+			target := strings.TrimSpace(req.Target)
+			if target == "" {
+				target = "prod"
+			}
+			if !dbsql.ValidTarget(target) {
+				writeJSON(w, 400, map[string]string{"error": "ambiente desconocido: " + target})
+				return
+			}
+			res, err = evaluateWithConnectors(req.Client, target, c)
+			if err != nil {
+				acts.add("evaluación por conectores falló: " + err.Error())
+				writeJSON(w, 502, map[string]string{"error": "no se pudo leer " + target + ": " + err.Error()})
+				return
+			}
+		default:
+			writeJSON(w, 400, map[string]string{"error": "motor desconocido: " + engine})
 			return
 		}
-		res := simulate(req.Client, req.Profile, c)
-		acts.add("evaluación · documento …" + lastDigits(req.Client.Document, 4) + " · perfil " + res.Profile.ID +
+		acts.add("evaluación · documento …" + lastDigits(req.Client.Document, 4) + " · motor " + res.Engine + " · perfil " + res.Profile.ID +
 			" · " + itoa(res.Approved) + " de " + itoa(len(res.Offers)) + " entidades con cupo")
 		writeJSON(w, 200, res)
 	})

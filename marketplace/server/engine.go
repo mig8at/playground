@@ -29,6 +29,7 @@ type evaluateRequest struct {
 	Client  client `json:"client"`
 	Profile string `json:"profile"`
 	Engine  string `json:"engine"`
+	Target  string `json:"target"`
 }
 
 type profile struct {
@@ -51,7 +52,7 @@ type offer struct {
 	LenderID     string  `json:"lenderId"`
 	LenderName   string  `json:"lenderName"`
 	Rail         int     `json:"rail"`
-	Decision     string  `json:"decision"` // approved · rejected · own_flow
+	Decision     string  `json:"decision"` // approved · rejected · own_flow · unknown
 	Reason       string  `json:"reason"`
 	MaxAmount    int64   `json:"maxAmount"`
 	MonthlyRate  float64 `json:"monthlyRate,omitempty"`
@@ -59,14 +60,17 @@ type offer struct {
 }
 
 type evaluation struct {
-	Engine    string   `json:"engine"`
-	Profile   profile  `json:"profile"`
-	Steps     []step   `json:"steps"`
-	Offers    []offer  `json:"offers"`
-	Approved  int      `json:"approved"`
-	TopAmount int64    `json:"topAmount"`
-	Evaluated string   `json:"evaluated"`
-	Warnings  []string `json:"warnings,omitempty"`
+	Engine        string            `json:"engine"`
+	Profile       profile           `json:"profile"`
+	Steps         []step            `json:"steps"`
+	Offers        []offer           `json:"offers"`
+	Approved      int               `json:"approved"`
+	TopAmount     int64             `json:"topAmount"`
+	Evaluated     string            `json:"evaluated"`
+	Warnings      []string          `json:"warnings,omitempty"`
+	Target        string            `json:"target,omitempty"`
+	Source        string            `json:"source,omitempty"`
+	MerchantNames map[string]string `json:"merchantNames,omitempty"`
 }
 
 var (

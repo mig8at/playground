@@ -451,7 +451,7 @@ point: ## @dia dónde tocar en una captura: IMG=captura.png Q='¿dónde le doy p
 news: ## @dia abre News (:5240 · API :5241): lo que pasó en Hugging Face cada semana — lo más innovador, los modelos nuevos por tipo con su ficha documentada, los que siguen subiendo y los papers más votados en español (los textos, con el modelo de fondo). ONCE=1: actualiza la semana de hoy por consola
 	@$(if $(ONCE),MY_TOOLS_ROOT=$(CURDIR) go run ./news/server -once,cd news && npm run dev)
 
-marketplace: ## @dia abre Marketplace (:5268 · API :5269), el PROTOTIPO: el cliente escribe nombre, cédula, expedición, correo y celular, y ve sólo los productos de los comercios que le alcanzan (el cupo lo calcula la evaluación, nadie escribe un monto). Motor simulado y catálogo de prueba
+marketplace: ## @dia abre Marketplace (:5268 · API :5269), el PROTOTIPO: el cliente escribe nombre, cédula, expedición, correo y celular, y ve sólo los productos de los comercios que le alcanzan (nadie escribe un monto). Las entidades reales de cada comercio y el cupo del último perfilamiento, de prod por los conectores (sólo lectura); productos de ejemplo
 	@cd marketplace && npm run dev
 
 vault: ## @dia abre el Llavero (:5236 · API :5237): tus llaves en llaveros, cifradas con tu llave personal, con tarjetas, ver, copiar, exportar e importar. Por consola, sin servidor: bin/pg vault
