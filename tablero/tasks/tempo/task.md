@@ -7,6 +7,7 @@ stage: work
 created: "2026-11-26T18:30:00-05:00"
 jira: []
 jira_title: ""
+ramas: [feat/tempo, fix/tempo-arranque, fix/trivy-npm, feat/seguridad-sin-vpn, feat/internal-tempo]
 ---
 
 ## Pendientes
