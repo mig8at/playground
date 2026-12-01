@@ -12,6 +12,12 @@ siendo `wa-templates`. Cada template se ve **como le llega al cliente en WhatsAp
 remitente (el grupo), la burbuja con su hora, el formato de WhatsApp (`*negrita*`, `_cursiva_`, `~tachado~`), el
 adjunto arriba y los botones abajo; el OTP con el texto fijo que pone Meta.
 
+**La galería** (sidebar derecho, `wa-templates/gallery.json`, 2026-12-01): templates de EJEMPLO, uno por tipo que admite
+WhatsApp (texto, OTP, media, botón de enlace, respuesta rápida, tarjeta, carrusel, y el menú de lista, que sólo sirve como
+respuesta dentro de las 24 h), cada uno con lo que exige Meta para ese tipo —sacado de lo medido en
+`connectors/twilio/README.md` §4 y §4b, no de la doc— y su `spec` lista para `bin/pg twilio create` cambiando `{grupo}`.
+No están en Twilio ni se mandan a Meta. Ruta: `#/gallery/<id>`. Un tipo nuevo o una regla nueva medida se agrega ahí.
+
 ## Lo que decide una tarea
 
 - **En el backend los templates NO son por comercio.** El messaging-service identifica un template por **nombre + país**
@@ -97,4 +103,4 @@ adjunto arriba y los botones abajo; el OTP con el texto fijo que pone Meta.
                                    rechazo; y `accounts`, cada cuenta con su nombre, número, SID, cuántos trajo, si es
                                    foto, o su error
 
-Ruta de la interfaz: `#/template/<HX…>`.
+Rutas de la interfaz: `#/template/<HX…>` · `#/gallery/<id>`.

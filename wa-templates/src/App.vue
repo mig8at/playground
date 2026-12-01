@@ -5,6 +5,8 @@
  * Qué template va en cada grupo lo gestiona Claude, no esta interfaz: aquí se mira. */
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import WaPreview from './WaPreview.vue'
+// la galería: ejemplos que no se mandan a Meta pero cumplen lo que exige cada tipo (gallery.json)
+import gallery from '../gallery.json'
 import { vResize, readSize, saveSize, fitRegions, cssSize, bindThemeToggle } from './workbench.js'
 
 const templates = ref([])
@@ -16,7 +18,7 @@ const apiError = ref('')
 // lo elegido: { kind: 'template', id: <HX…> }
 const picked = ref(parseHash())
 function parseHash() {
-  const m = location.hash.match(/^#\/(template)\/([^/?]+)/)
+  const m = location.hash.match(/^#\/(template|gallery)\/([^/?]+)/)
   return m ? { kind: m[1], id: decodeURIComponent(m[2]) } : null
 }
 const onHash = () => { picked.value = parseHash() }
@@ -150,6 +152,24 @@ function treeRows(g) {
 
 // ---- el centro ----
 const template = computed(() => (picked.value?.kind === 'template' ? bySid.value[picked.value.id] : null))
+
+// ---- la galería (el sidebar derecho) ----
+// Un ejemplo de gallery.json en la forma que espera WaPreview (la misma que arma el servidor para un template de Twilio).
+function fromSpec(item) {
+  const types = item.spec.types || {}
+  const kinds = Object.keys(types)
+  const first = (k) => kinds.map((t) => types[t][k]).find((v) => v !== undefined)
+  const media = first('media')
+  return {
+    name: item.spec.friendly_name, types: kinds, detail: types, variables: item.spec.variables || {},
+    body: first('body') || '', media: Array.isArray(media) ? media : media ? [media] : [],
+    actions: (first('actions') || []).map((a) => ({ type: a.type || 'QUICK_REPLY', title: a.title || a.copy_code_text || '', value: a.url || a.phone || a.id || '' })),
+    category: item.category, status: item.notApprovable ? 'disabled' : 'approved',
+  }
+}
+const examples = gallery.items.map((it) => ({ ...it, template: fromSpec(it) }))
+const example = computed(() => (picked.value?.kind === 'gallery' ? examples.find((e) => e.id === picked.value.id) : null))
+const specJSON = (e) => JSON.stringify(e.spec, null, 2)
 // `{{n}}` armado en JS: escrito dentro de una interpolación del template, Vue lo lee como el cierre de la suya.
 const brace = (v) => '{' + '{' + v + '}' + '}'
 const shortDate = (s) => (s ? new Date(s).toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' }) : '—')
@@ -161,11 +181,26 @@ function copy(text) { navigator.clipboard?.writeText(text); copied.value = text;
 const viewportW = ref(window.innerWidth)
 const sidebarOpen = ref(readSize('wa-templates.sidebar-open', 1) !== 0)
 const sidebarW = ref(readSize('wa-templates.sidebar-w', 300))
+const auxOpen = ref(readSize('wa-templates.aux-open', 1) !== 0)
+const auxW = ref(readSize('wa-templates.aux-w', 380))
 const shown = computed(() => {
-  const [sidebar] = fitRegions(viewportW.value - cssSize('--editor-min', 420), [{ size: sidebarOpen.value ? sidebarW.value : 0, min: cssSize('--sidebar-min', 220) }])
-  return { sidebar }
+  const min = cssSize('--sidebar-min', 220)
+  const [aux, sidebar] = fitRegions(viewportW.value - cssSize('--editor-min', 420), [
+    { size: auxOpen.value ? auxW.value : 0, min },
+    { size: sidebarOpen.value ? sidebarW.value : 0, min },
+  ])
+  return { sidebar, aux }
 })
-const layoutVars = computed(() => ({ '--sidebar-w': `${shown.value.sidebar}px` }))
+const layoutVars = computed(() => ({ '--sidebar-w': `${shown.value.sidebar}px`, '--auxiliarybar-w': `${shown.value.aux}px` }))
+const auxResize = {
+  label: 'Ancho de la galería', sign: -1, defaultValue: 380,
+  min: () => cssSize('--sidebar-min', 220), max: () => viewportW.value - shown.value.sidebar - cssSize('--editor-min', 420),
+  get: () => shown.value.aux,
+  set: (v) => { if (!v) auxOpen.value = false; else { auxOpen.value = true; auxW.value = v } },
+  reopen: () => auxW.value,
+  commit: (v) => { saveSize('wa-templates.aux-open', v ? 1 : 0); if (v) saveSize('wa-templates.aux-w', auxW.value) },
+}
+const toggleAux = () => { auxOpen.value = !shown.value.aux; saveSize('wa-templates.aux-open', auxOpen.value ? 1 : 0) }
 const sidebarResize = {
   label: 'Ancho de la lista', sign: 1, defaultValue: 300,
   min: () => cssSize('--sidebar-min', 220), max: () => viewportW.value - cssSize('--editor-min', 420),
@@ -230,8 +265,32 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
     </aside>
 
     <main class="editor">
+      <!-- UN EJEMPLO DE LA GALERÍA -->
+      <template v-if="example">
+        <div class="region-head">
+          <span class="ui-icon cat-icon" :data-icon="categoryOf(example.template)?.icon" aria-hidden="true"></span><strong>{{ example.title }}</strong>
+          <span class="count mono">{{ example.type }}</span>
+        </div>
+        <div class="region-body">
+          <div class="page">
+            <p class="example-note">Ejemplo de la galería: no está en Twilio ni se manda a Meta. Para usarlo, Claude lo crea con <span class="mono">bin/pg twilio create</span> cambiando <span class="mono">{grupo}</span> por el grupo.</p>
+            <dl class="facts">
+              <dt>Tipo</dt><dd class="mono">{{ example.type }}</dd>
+              <dt>Categoría</dt><dd>{{ example.notApprovable ? 'no se puede mandar a aprobación' : (categoryOf(example.template)?.label || '—') }}</dd>
+              <dt>Para qué</dt><dd>{{ example.use }}</dd>
+            </dl>
+            <div class="field-label">Lo que cumple para Meta</div>
+            <ul class="rules"><li v-for="r in example.rules" :key="r">{{ r }}</li></ul>
+            <div class="field-label">Cómo se ve</div>
+            <WaPreview :template="example.template" :values="example.template.variables" sender="Grupo de ejemplo" />
+            <div class="field-label">Especificación <button type="button" class="btn-link" @click="copy(specJSON(example))">{{ copied === specJSON(example) ? 'copiada' : 'copiar' }}</button></div>
+            <pre class="raw">{{ specJSON(example) }}</pre>
+          </div>
+        </div>
+      </template>
+
       <!-- UN TEMPLATE -->
-      <template v-if="template">
+      <template v-else-if="template">
         <div class="region-head">
           <span class="dot" :class="statusClass(template.status)" aria-hidden="true"></span><strong class="mono">{{ template.name }}</strong>
           <span class="count">{{ template.language }}</span>
@@ -267,6 +326,22 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
       </template>
     </main>
 
+    <aside v-show="shown.aux" class="auxiliarybar" aria-label="Galería de templates de ejemplo">
+      <div class="rsz rsz-edge-left" v-resize="auxResize"></div>
+      <div class="region-head"><span>Galería</span><span class="count">{{ examples.length }} ejemplos</span></div>
+      <div class="region-body gallery">
+        <p class="gallery-note">Templates de ejemplo que cumplen lo que exige Meta para cada tipo. No se mandan: son para copiar.</p>
+        <a v-for="e in examples" :key="e.id" class="gallery-item" :class="{ on: picked?.kind === 'gallery' && picked.id === e.id }" :href="`#/gallery/${e.id}`">
+          <div class="gallery-head">
+            <span class="ui-icon cat-icon" :data-icon="categoryOf(e.template)?.icon" aria-hidden="true"></span>
+            <strong>{{ e.title }}</strong>
+            <span class="chip" :class="e.notApprovable ? 'warn' : 'plain'">{{ e.notApprovable ? 'sólo respuesta' : (categoryOf(e.template)?.label || '') }}</span>
+          </div>
+          <WaPreview :template="e.template" :values="e.template.variables" sender="Grupo de ejemplo" />
+        </a>
+      </div>
+    </aside>
+
     <footer class="statusbar">
       <span v-if="apiError" class="bad-text">{{ apiError }}</span>
       <span v-else-if="accounts.some((a) => a.error)" class="bad-text">No se pudo leer la cuenta {{ accounts.filter((a) => a.error).map((a) => a.name).join(', ') }} de Twilio</span>
@@ -274,6 +349,7 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
       <div class="layout-controls" role="group" aria-label="Tema y regiones visibles">
         <button ref="themeToggle" type="button" class="region-action theme-toggle"><span class="ui-icon" aria-hidden="true"></span></button>
         <button type="button" class="region-action" :aria-pressed="!!shown.sidebar" title="Mostrar u ocultar la lista" aria-label="Mostrar u ocultar la lista" @click="toggleSidebar"><span class="ui-icon" data-icon="sidebar" aria-hidden="true"></span></button>
+        <button type="button" class="region-action" :aria-pressed="!!shown.aux" title="Mostrar u ocultar la galería" aria-label="Mostrar u ocultar la galería" @click="toggleAux"><span class="ui-icon" data-icon="detail" aria-hidden="true"></span></button>
       </div>
     </footer>
   </div>

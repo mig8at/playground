@@ -1,0 +1,215 @@
+{
+  "about": "La galería de Eco: templates de ejemplo, reutilizables, que NO se mandan a Meta. Cada uno cumple lo que Meta exige para su tipo (connectors/twilio/README.md §4 y §4b, medido) y trae su `spec` lista para `bin/pg twilio create` (cambiando `{grupo}` por el grupo). Lo mantiene Claude.",
+  "items": [
+    {
+      "id": "text-status",
+      "title": "Aviso de estado",
+      "type": "twilio/text",
+      "category": "UTILITY",
+      "use": "Contarle al cliente en qué quedó algo que él inició: su solicitud, un pago, un cambio de fecha. Es el que casi siempre alcanza.",
+      "rules": [
+        "Texto antes de la primera variable y después de la última.",
+        "Sin emojis ni tono de promoción: así queda UTILITY y no lo pasan a MARKETING.",
+        "Las variables numeradas en orden y nunca dos pegadas."
+      ],
+      "spec": {
+        "friendly_name": "{grupo}_request_status",
+        "language": "es",
+        "variables": { "1": "Laura", "2": "Elite Vacances" },
+        "types": {
+          "twilio/text": {
+            "body": "Hola {{1}}, tu solicitud de crédito en {{2}} fue aprobada. Te escribiremos por este medio con los siguientes pasos."
+          }
+        }
+      }
+    },
+    {
+      "id": "auth-otp",
+      "title": "Código de verificación (OTP)",
+      "type": "whatsapp/authentication",
+      "category": "AUTHENTICATION",
+      "use": "Mandar un código de un solo uso. Es el único tipo que acepta la categoría AUTHENTICATION, y se aprueba en minutos.",
+      "rules": [
+        "El texto lo pone WhatsApp: no se escribe cuerpo propio.",
+        "La recomendación de seguridad («no lo compartas») va activada.",
+        "El botón COPY_CODE es obligatorio; el vencimiento es opcional y se muestra abajo."
+      ],
+      "spec": {
+        "friendly_name": "{grupo}_otp",
+        "language": "es",
+        "types": {
+          "whatsapp/authentication": {
+            "add_security_recommendation": true,
+            "code_expiration_minutes": 10,
+            "actions": [{ "type": "COPY_CODE", "copy_code_text": "Copiar código" }]
+          }
+        }
+      }
+    },
+    {
+      "id": "media-voucher",
+      "title": "Comprobante en PDF",
+      "type": "twilio/media",
+      "category": "UTILITY",
+      "use": "Mandar un documento: el comprobante de pago, el plan de pagos, el contrato firmado.",
+      "rules": [
+        "Un solo adjunto, y su URL tiene que ser pública: Meta la descarga al revisar.",
+        "La variable de la URL va al final, sobre una base fija.",
+        "El texto no termina en variable."
+      ],
+      "spec": {
+        "friendly_name": "{grupo}_payment_voucher",
+        "language": "es",
+        "variables": { "1": "Laura", "2": "comprobante-130819.pdf" },
+        "types": {
+          "twilio/media": {
+            "body": "Hola {{1}}, te enviamos el comprobante de tu pago. Gracias por pagar a tiempo.",
+            "media": ["https://ct-app.s3.us-east-2.amazonaws.com/admin/allieds/vouchers/{{2}}"]
+          }
+        }
+      }
+    },
+    {
+      "id": "cta-continue",
+      "title": "Botón para continuar",
+      "type": "twilio/call-to-action",
+      "category": "UTILITY",
+      "use": "Llevar al cliente a un enlace sin pegarlo en el texto: continuar la solicitud, ver el plan de pagos. Meta casi nunca lo rechaza.",
+      "rules": [
+        "Hasta 2 botones: uno de enlace y uno de llamada.",
+        "En el botón de enlace la variable sólo puede ir al final de una URL fija (el backend manda sólo el id).",
+        "El enlace no va en el cuerpo, así que el texto no termina en variable."
+      ],
+      "spec": {
+        "friendly_name": "{grupo}_continue_request",
+        "language": "es",
+        "variables": { "1": "Laura", "2": "130819" },
+        "types": {
+          "twilio/call-to-action": {
+            "body": "Hola {{1}}, para continuar tu solicitud de crédito toca el botón de abajo desde tu celular.",
+            "actions": [
+              { "type": "URL", "title": "Continuar solicitud", "url": "https://aliados.creditop.com/continuar-solicitud?user_request_id={{2}}" },
+              { "type": "PHONE_NUMBER", "title": "Llamar a soporte", "phone": "+573000000000" }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "quick-confirm",
+      "title": "Confirmar con un toque",
+      "type": "twilio/quick-reply",
+      "category": "UTILITY",
+      "use": "Pedirle al cliente que elija entre pocas opciones: confirmar una fecha, aceptar un cambio.",
+      "rules": [
+        "Hasta 3 botones.",
+        "La respuesta vuelve como mensaje entrante: sin webhook que la reciba, se pierde.",
+        "⚠ Meta pasó uno de estos de UTILITY a MARKETING: después de aprobado, mirar la categoría."
+      ],
+      "spec": {
+        "friendly_name": "{grupo}_confirm_payment_date",
+        "language": "es",
+        "variables": { "1": "Laura", "2": "15 de diciembre" },
+        "types": {
+          "twilio/quick-reply": {
+            "body": "Hola {{1}}, ¿confirmas que el pago de tu cuota será el {{2}} como lo acordamos?",
+            "actions": [
+              { "id": "confirm", "title": "Sí, confirmo" },
+              { "id": "change", "title": "Cambiar fecha" }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "card-disbursed",
+      "title": "Tarjeta con imagen",
+      "type": "twilio/card",
+      "category": "UTILITY",
+      "use": "Un aviso que se destaca: título, imagen, texto y un botón. Por ejemplo, que el crédito ya se desembolsó.",
+      "rules": [
+        "Al menos uno de título, cuerpo o imagen.",
+        "El subtítulo NO admite variables (medido: «Subtitle cannot contain variables»).",
+        "La imagen, con URL pública."
+      ],
+      "spec": {
+        "friendly_name": "{grupo}_credit_disbursed",
+        "language": "es",
+        "variables": { "1": "Laura" },
+        "types": {
+          "twilio/card": {
+            "title": "Hola {{1}}, tu crédito ya fue desembolsado",
+            "subtitle": "Creditop · tu aliado de crédito",
+            "media": ["https://placehold.co/600x300/png?text=Credito+desembolsado"],
+            "actions": [{ "type": "URL", "title": "Ver mi plan de pagos", "url": "https://aliados.creditop.com/mis-creditos" }]
+          }
+        }
+      }
+    },
+    {
+      "id": "carousel-offers",
+      "title": "Carrusel de ofertas",
+      "type": "twilio/carousel",
+      "category": "MARKETING",
+      "use": "Mostrar varias opciones deslizables. Sólo para promociones: Meta no lo acepta como UTILITY.",
+      "rules": [
+        "Obliga MARKETING (medido: «Carousel is not supported on template with UTILITY category»): más caro, y el cliente puede darse de baja.",
+        "Al menos 2 tarjetas; cada una con cuerpo, imagen y botón.",
+        "En cada tarjeta la imagen va como texto, no como lista (al revés que en twilio/media)."
+      ],
+      "spec": {
+        "friendly_name": "{grupo}_offers",
+        "language": "es",
+        "variables": { "1": "Laura" },
+        "types": {
+          "twilio/carousel": {
+            "body": "Hola {{1}}, estos son los planes que tenemos para ti este mes.",
+            "cards": [
+              {
+                "title": "Plan 6 cuotas",
+                "body": "Paga en 6 cuotas fijas.",
+                "media": "https://placehold.co/600x300/png?text=6+cuotas",
+                "actions": [{ "type": "URL", "title": "Ver plan", "url": "https://aliados.creditop.com/planes/6" }]
+              },
+              {
+                "title": "Plan 12 cuotas",
+                "body": "Paga en 12 cuotas fijas.",
+                "media": "https://placehold.co/600x300/png?text=12+cuotas",
+                "actions": [{ "type": "URL", "title": "Ver plan", "url": "https://aliados.creditop.com/planes/12" }]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "list-support",
+      "title": "Menú de opciones (sólo respuesta)",
+      "type": "twilio/list-picker",
+      "category": "",
+      "notApprovable": true,
+      "use": "Un menú de hasta 10 opciones para soporte. NO sirve para iniciar una conversación: sólo se manda dentro de las 24 horas después de que el cliente escribió.",
+      "rules": [
+        "No se puede mandar a aprobación (medido: «not eligible for WhatsApp approval»).",
+        "Hasta 10 opciones, y necesita webhook para recibir la elección.",
+        "Dentro de las 24 horas también se puede contestar con texto libre, sin template."
+      ],
+      "spec": {
+        "friendly_name": "{grupo}_support_menu",
+        "language": "es",
+        "variables": { "1": "Laura" },
+        "types": {
+          "twilio/list-picker": {
+            "body": "Hola {{1}}, ¿con qué te podemos ayudar hoy?",
+            "button": "Ver opciones",
+            "items": [
+              { "id": "status", "item": "Estado de mi solicitud", "description": "En qué va mi crédito" },
+              { "id": "payment", "item": "Pagar mi cuota", "description": "Enlace de pago" },
+              { "id": "agent", "item": "Hablar con una persona", "description": "Un asesor te escribe" }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

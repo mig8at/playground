@@ -41,7 +41,19 @@ const body = computed(() => {
   }
   return props.template.body || ''
 })
-const footer = computed(() => (isAuth.value && auth.value.code_expiration_minutes ? `Este código caduca en ${auth.value.code_expiration_minutes} minutos.` : ''))
+// La tarjeta (twilio/card o whatsapp/card): título arriba en negrita, el subtítulo o el pie abajo, apagado.
+const card = computed(() => detail.value['twilio/card'] || detail.value['whatsapp/card'] || null)
+const cardTitle = computed(() => card.value?.title || card.value?.header_text || '')
+const footer = computed(() => {
+  if (isAuth.value && auth.value.code_expiration_minutes) return `Este código caduca en ${auth.value.code_expiration_minutes} minutos.`
+  return card.value?.subtitle || card.value?.footer || ''
+})
+// El carrusel: las tarjetas deslizables que van debajo del mensaje, cada una con su imagen, texto y botón.
+const carousel = computed(() => (detail.value['twilio/carousel']?.cards || []).map((c) => ({
+  title: c.title || '', body: c.body || '',
+  media: typeof c.media === 'string' ? c.media : (c.media || [])[0] || '',
+  button: (c.actions || [])[0]?.title || '',
+})))
 
 // El adjunto: imagen si es una URL de imagen sin variables; si no, la tarjeta de documento con su nombre.
 const media = computed(() => (props.template.media || []).map((m) => {
@@ -83,9 +95,17 @@ const time = new Date().toLocaleTimeString('es-CO', { hour: 'numeric', minute: '
               <span class="wa-doc-name">{{ m.name }}</span>
             </div>
           </template>
+          <div v-if="cardTitle" class="wa-text wa-title" v-html="render(cardTitle)"></div>
           <div v-if="body" class="wa-text" v-html="render(body)"></div>
           <div v-if="footer" class="wa-footer">{{ footer }}</div>
           <span class="wa-time">{{ time }}</span>
+        </div>
+        <div v-if="carousel.length" class="wa-carousel">
+          <div v-for="(c, i) in carousel" :key="i" class="wa-ccard">
+            <img v-if="c.media && !/\{\{/.test(c.media)" class="wa-image" :src="c.media" :alt="c.title" loading="lazy" />
+            <div class="wa-text" v-html="render((c.title ? '*' + c.title + '*\n' : '') + c.body)"></div>
+            <span v-if="c.button" class="wa-button"><span class="ui-icon" data-icon="external" aria-hidden="true"></span>{{ c.button }}</span>
+          </div>
         </div>
         <div v-if="buttons.length" class="wa-buttons">
           <span v-for="(b, i) in buttons" :key="i" class="wa-button" :title="b.hint">

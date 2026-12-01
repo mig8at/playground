@@ -129,6 +129,13 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .wa-button { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 9px; border-radius: var(--radius-md);
   background: var(--wa-bubble); color: var(--wa-link); font-size: 14px; box-shadow: 0 1px .5px color-mix(in oklab, var(--wa-ink) 13%, transparent) }
 .wa-button .ui-icon { width: 15px; height: 15px }
+.wa-text.wa-title { font-weight: 600; margin-bottom: 4px }
+/* el carrusel: tarjetas que se deslizan de costado, debajo del mensaje */
+.wa-carousel { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scroll-snap-type: x mandatory }
+.wa-ccard { flex: 0 0 72%; scroll-snap-align: start; display: flex; flex-direction: column; gap: 6px; padding: 6px; border-radius: var(--radius-md);
+  background: var(--wa-bubble); color: var(--wa-ink); box-shadow: 0 1px .5px color-mix(in oklab, var(--wa-ink) 13%, transparent) }
+.wa-ccard .wa-text { padding-right: 0 }
+.wa-ccard .wa-button { box-shadow: none; border-top: 1px solid var(--wa-line); border-radius: 0 }
 
 .warn-line { margin: 0; color: var(--status-warn); font-size: var(--text-sm) }
 
@@ -136,3 +143,19 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .facts dt { color: var(--fg-3) } .facts dd { margin: 0; display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center }
 
 .raw { margin: 0; padding: var(--space-3); border-radius: var(--radius-sm); background: var(--muted); font-family: var(--font-mono); font-size: var(--text-sm); white-space: pre-wrap }
+
+/* LA GALERÍA (sidebar derecho): cada ejemplo con su vista previa estilo WhatsApp, para copiar */
+.gallery { padding: var(--space-2) var(--space-3) var(--space-4); display: flex; flex-direction: column; gap: var(--space-3) }
+.gallery-note { margin: 0; font-size: var(--text-xs); color: var(--fg-3); line-height: 1.5 }
+.gallery-item { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-2); border-radius: var(--radius-md);
+  border: 1px solid transparent; color: inherit; text-decoration: none }
+.gallery-item:hover { background: var(--hover) }
+.gallery-item.on { border-color: var(--primary); background: var(--accent) }
+.gallery-head { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm) }
+.gallery-head strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.gallery-head .cat-icon, .editor .region-head .cat-icon { flex: none; width: 14px; height: 14px; color: var(--fg-3) }
+.gallery-item .wa { max-width: none; pointer-events: none }
+.gallery-item .wa-head { display: none }
+.example-note { margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); border: 1px dashed var(--border); color: var(--fg-2); font-size: var(--text-sm) }
+.rules { margin: 0; padding-left: 18px; font-size: var(--text-sm); line-height: 1.6 }
+.chip.plain { --c: var(--fg-3) }
