@@ -30,13 +30,12 @@ adjunto arriba y los botones abajo; el OTP con el texto fijo que pone Meta.
   `TWILIO_<NOMBRE>_LABEL`.
 - **Dentro de cada número, el mismo orden para todos: GRUPO → mensaje, con la CATEGORÍA de Meta como ÍCONO** (2026-12-01:
   antes la categoría era una carpeta; Miguel prefirió el ícono: escudo = autenticación, campana = utilidad, megáfono =
-  marketing; sin categoría, ninguno). Lo que se ordenaba antes como (decisión de
-  Miguel, 2026-11-30: Grupo Alianza → onvacation → Autenticación → otp; en la principal, capital → Utilidad → payment…).
+  marketing; sin categoría, ninguno). Así: Grupo Alianza → onvacation → 🛡 otp.
   El grupo es el primer segmento del nombre, y **sólo lo es si está declarado en `groups.json`**: que dos nombres
   compartan el primer segmento no lo hace un grupo (en la principal salían `copy`, `confim`, `app`, `late`). Todo lo
   demás va a la carpeta «sin grupo», al final, donde los prefijos compartidos siguen armando carpetas adentro. Dentro de
   cada carpeta, primero lo que se puede mandar (aprobado, después en revisión) y al final, atenuado, lo que no (sin
-  mandar, rechazado, pausado). Twilio no tiene
+  mandar, rechazado, pausado); a igual estado, autenticación, utilidad y marketing, y después el nombre. Twilio no tiene
   carpetas ni etiquetas (un template trae `friendly_name`, `language`, `variables`, `types` y la aprobación, nada más):
   lo único que agrupa además del nombre es la categoría de la aprobación: Autenticación · Utilidad ·
   Marketing · Sin categoría (los que no se mandaron a Meta). ⚠ Meta puede cambiar la categoría al aprobar (UTILITY que
