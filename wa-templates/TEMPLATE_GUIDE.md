@@ -65,6 +65,11 @@ Definiciones de Meta: **[oficial: Meta, guías de categorías]**.
   su cuota vence el {{fecha}}, su solicitud cambió de estado, su comprobante; sin invitación a hacer algo para avanzar.
   `onvacation_continue_on_mobile` y su `_v2` se rechazaron pedidos como UTILITY (2026-12-01): la explicación más probable
   es ésta, y Meta marca ese rechazo como `INCORRECT_CATEGORY`. **[oficial: Meta, categorización + medido]**
+- **Cómo SÍ se escribe un paso del trámite como UTILITY** — el ejemplo oficial de *Account alerts or updates*: «To finish
+  setting up your {{new_profile}}, you need to upload a {{photo}}. Please click below to upload». Un **paso pendiente y
+  concreto** que el cliente necesita hacer, sin «retomá donde lo dejaste», y con el enlace en un **botón**.
+  `onvacation_continue_on_mobile_v3` («para terminar tu solicitud… necesitas continuar desde tu celular. Toca el botón…») pasó
+  el filtro automático que había frenado en segundos a las dos versiones de texto. **[oficial + medido]**
 - La única forma de UTILITY para «seguí por WhatsApp/el celular» es *Continue a Conversation*: **sólo si el cliente pidió
   pasar la conversación a WhatsApp**, y como seguimiento de esa interacción concreta («Hola {{name}}, le damos seguimiento a
   tu llamada sobre {{issue}}: tu caso pasó al siguiente paso. Ingresa a tu cuenta para continuar»). **[oficial]**

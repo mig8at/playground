@@ -45,7 +45,33 @@ async function loadTemplates(fresh = false) {
 // ---- la izquierda ----
 const query = ref('')
 const norm = (s) => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
-const catalog = computed(() => templates.value.filter((t) => !query.value || norm(t.name).includes(norm(query.value)) || norm(t.body).includes(norm(query.value))))
+// Lo que se muestra (decisión de Miguel, 2026-12-01): sin los rechazados y, de un mismo mensaje, sólo la ÚLTIMA versión
+// aprobada (`otp`, `otp_v2`… son versiones de `otp`); si hay una más nueva en revisión, también, para verla llegar. Así se
+// sabe cuál es la vigente. «Ver todo» (el ojo) muestra el historial completo.
+const showAll = ref(localStorage.getItem('wa-templates.show-all') === '1')
+function toggleShowAll() { showAll.value = !showAll.value; try { localStorage.setItem('wa-templates.show-all', showAll.value ? '1' : '0') } catch {} }
+const versionOf = (t) => { const m = t.name.match(/^(.*)_v(\d+)$/); return m ? { base: m[1], n: Number(m[2]) } : { base: t.name, n: 1 } }
+const DEAD = new Set(['rejected', 'disabled'])
+function currentVersions(list) {
+  const alive = list.filter((t) => !DEAD.has(t.status))
+  const byBase = new Map()
+  for (const t of alive) {
+    const k = t.account + ':' + versionOf(t).base
+    if (!byBase.has(k)) byBase.set(k, [])
+    byBase.get(k).push(t)
+  }
+  const out = []
+  for (const items of byBase.values()) {
+    items.sort((a, b) => versionOf(b).n - versionOf(a).n)
+    const approved = items.find((t) => t.status === 'approved')
+    // la última aprobada, y las más nuevas que ella que siguen en camino (en revisión o sin mandar)
+    for (const t of items) if (!approved || t === approved || versionOf(t).n > versionOf(approved).n) out.push(t)
+  }
+  return out
+}
+const visible = computed(() => (showAll.value ? templates.value : currentVersions(templates.value)))
+const hiddenCount = computed(() => templates.value.length - visible.value.length)
+const catalog = computed(() => visible.value.filter((t) => !query.value || norm(t.name).includes(norm(query.value)) || norm(t.body).includes(norm(query.value))))
 // ---- los grupos: una cuenta de Twilio y su número, con sus templates ----
 const groupLabel = (name) => { const a = accounts.value.find((x) => x.name === name); return a?.label || (name ? name[0].toUpperCase() + name.slice(1) : 'Sin grupo') }
 // +573127772989 → +57 312 777 2989 (Colombia); otro país, tal cual.
@@ -231,6 +257,7 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
       <div class="region-head">
         <span>Eco</span>
         <div class="region-actions">
+          <button type="button" class="region-action" :aria-pressed="showAll" :title="showAll ? 'Ocultar rechazados y versiones viejas' : `Ver todo: también ${hiddenCount} rechazados o versiones viejas`" :aria-label="showAll ? 'Ocultar rechazados y versiones viejas' : 'Ver rechazados y versiones viejas'" @click="toggleShowAll"><span class="ui-icon" :data-icon="showAll ? 'eye' : 'eye-off'" aria-hidden="true"></span></button>
           <button type="button" class="region-action" title="Volver a leer Twilio" aria-label="Volver a leer Twilio" @click="loadTemplates(true)"><span class="ui-icon" data-icon="refresh" aria-hidden="true"></span></button>
         </div>
       </div>
@@ -345,7 +372,7 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
     <footer class="statusbar">
       <span v-if="apiError" class="bad-text">{{ apiError }}</span>
       <span v-else-if="accounts.some((a) => a.error)" class="bad-text">No se pudo leer la cuenta {{ accounts.filter((a) => a.error).map((a) => a.name).join(', ') }} de Twilio</span>
-      <span v-else>Twilio al {{ clock(fetched) }} · {{ accounts.length }} grupos · {{ templates.length }} templates</span>
+      <span v-else>Twilio al {{ clock(fetched) }} · {{ accounts.length }} grupos · {{ visible.length }} templates{{ hiddenCount && !showAll ? ` · ${hiddenCount} ocultos (rechazados o versiones viejas)` : '' }}</span>
       <div class="layout-controls" role="group" aria-label="Tema y regiones visibles">
         <button ref="themeToggle" type="button" class="region-action theme-toggle"><span class="ui-icon" aria-hidden="true"></span></button>
         <button type="button" class="region-action" :aria-pressed="!!shown.sidebar" title="Mostrar u ocultar la lista" aria-label="Mostrar u ocultar la lista" @click="toggleSidebar"><span class="ui-icon" data-icon="sidebar" aria-hidden="true"></span></button>

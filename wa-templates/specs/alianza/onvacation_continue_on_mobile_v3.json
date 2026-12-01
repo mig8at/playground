@@ -1,0 +1,20 @@
+{
+  "friendly_name": "onvacation_continue_on_mobile_v3",
+  "language": "es",
+  "variables": {
+    "1": "Miguel",
+    "2": "self-service/6a6f27f7/130819/confirmation"
+  },
+  "types": {
+    "twilio/call-to-action": {
+      "body": "Hola {{1}}, para terminar tu solicitud de crédito en Elite Vacances necesitas continuar desde tu celular. Toca el botón de abajo para seguir con el paso que te falta.",
+      "actions": [
+        {
+          "type": "URL",
+          "title": "Continuar en mi celular",
+          "url": "https://originaciones.creditop.com/{{2}}"
+        }
+      ]
+    }
+  }
+}
