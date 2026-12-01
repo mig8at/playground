@@ -75,6 +75,9 @@ falta** (`twilio/messaging/content-templates/list`). Es la forma de saber qué m
 ⚠ **Y la regla que ahorra trabajo:** si la persona te escribió en las últimas **24 h**, le contestás
 con **texto libre, sin template**. Los templates son para **iniciar** la conversación vos.
 
+> Para ESCRIBIR un template que Meta apruebe (nombre, categoría, variables, límites, lista de chequeo), la guía es
+> `wa-templates/TEMPLATE_GUIDE.md`: junta lo medido aquí con la documentación oficial de Meta y Twilio.
+
 ## 4. Tus opciones: los `types` del template
 
 Un template declara uno o varios `types`; Twilio elige el mejor según el canal (así el mismo template

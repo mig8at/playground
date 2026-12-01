@@ -18,6 +18,10 @@ respuesta dentro de las 24 h), cada uno con lo que exige Meta para ese tipo —s
 `connectors/twilio/README.md` §4 y §4b, no de la doc— y su `spec` lista para `bin/pg twilio create` cambiando `{grupo}`.
 No están en Twilio ni se mandan a Meta. Ruta: `#/gallery/<id>`. Un tipo nuevo o una regla nueva medida se agrega ahí.
 
+⚠ **Antes de proponer o crear un template, leé [`TEMPLATE_GUIDE.md`](TEMPLATE_GUIDE.md)**: el nombre, la categoría, las
+variables, los límites de cada parte, la lista de chequeo antes de mandar a Meta y qué hacer si lo rechaza. Cada regla dice
+si es medida, oficial (Meta o Twilio, con enlace) o convención nuestra. Una regla nueva que aparezca en un rechazo se anota ahí.
+
 ## Lo que decide una tarea
 
 - **En el backend los templates NO son por comercio.** El messaging-service identifica un template por **nombre + país**
