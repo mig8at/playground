@@ -23,8 +23,8 @@ function parseHash() {
 }
 const onHash = () => { picked.value = parseHash() }
 
-const STATUS = { approved: 'aprobado', pending: 'en revisión', received: 'en revisión', rejected: 'rechazado', unsubmitted: 'sin mandar a Meta', paused: 'pausado', disabled: 'deshabilitado' }
-const statusClass = (s) => (s === 'approved' ? 'ok' : s === 'rejected' || s === 'disabled' ? 'bad' : 'warn')
+const STATUS = { draft: 'borrador local', approved: 'aprobado', pending: 'en revisión', received: 'en revisión', rejected: 'rechazado', unsubmitted: 'sin mandar a Meta', paused: 'pausado', disabled: 'deshabilitado' }
+const statusClass = (s) => (s === 'approved' ? 'ok' : s === 'rejected' || s === 'disabled' ? 'bad' : s === 'draft' ? 'draft' : 'warn')
 const bySid = computed(() => Object.fromEntries(templates.value.map((t) => [t.sid, t])))
 
 async function api(path, opts) {
@@ -125,7 +125,7 @@ function groupNodes(g) {
 }
 // El orden de las hojas: primero lo que se puede mandar (aprobado), después lo que está en revisión, y al final lo que
 // no se puede usar (sin mandar, rechazado, pausado o deshabilitado), atenuado.
-const STATUS_RANK = { approved: 0, received: 1, pending: 1, paused: 2, unsubmitted: 3, rejected: 4, disabled: 4 }
+const STATUS_RANK = { approved: 0, received: 1, pending: 1, paused: 2, unsubmitted: 3, draft: 3, rejected: 4, disabled: 4 }
 const rank = (t) => STATUS_RANK[t.status] ?? 2
 const usable = (t) => rank(t) < 2
 // las hojas: primero lo que se puede mandar, después por categoría (autenticación, utilidad, marketing), después por nombre
@@ -326,11 +326,12 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
           <div class="page">
             <dl class="facts">
               <dt>Grupo</dt><dd>{{ groupLabel(template.account) }}<span v-if="accounts.find((a) => a.name === template.account)?.phone" class="mono muted"> {{ phoneLabel(accounts.find((a) => a.name === template.account).phone) }}</span><span v-if="accounts.find((a) => a.name === template.account)?.snapshot" class="snap">foto del {{ shortDate(accounts.find((a) => a.name === template.account).snapshot) }}</span> <span class="muted mono">{{ accounts.find((a) => a.name === template.account)?.sid }}</span></dd>
+              <template v-if="template.draft"><dt>Borrador</dt><dd><span class="mono">{{ template.draft }}</span><span class="muted">— todavía no está en Twilio: se crea con <span class="mono">bin/pg twilio create</span> cuando esté aprobado</span></dd></template>
               <dt>Lo pide el backend</dt><dd><template v-if="template.backend?.length"><span v-for="u in template.backend" :key="u.name + u.country" class="chip" :class="u.enabled ? 'ok' : 'bad'" :title="u.enabled ? 'Habilitada en la tabla del messaging-service' : 'DESHABILITADA en la tabla del messaging-service: no se manda'"><span class="mono">{{ u.name }}</span> · {{ u.country }}{{ u.enabled ? '' : ' · deshabilitada' }}</span></template><span v-else class="muted">ninguna fila del messaging-service lo usa (según la foto de la tabla)</span></dd>
               <dt>Estado</dt><dd><span class="chip" :class="statusClass(template.status)">{{ STATUS[template.status] || template.status }}</span></dd>
               <dt>Categoría</dt><dd>{{ template.category || '—' }}</dd>
               <dt>Tipo</dt><dd>{{ template.types.join(' · ') }}</dd>
-              <dt>Content SID</dt><dd><button type="button" class="btn-link mono" title="Copiar" @click="copy(template.sid)">{{ template.sid }}</button><span v-if="copied === template.sid" class="count"> copiado</span></dd>
+              <dt>Content SID</dt><dd v-if="template.draft" class="muted">—</dd><dd v-else><button type="button" class="btn-link mono" title="Copiar" @click="copy(template.sid)">{{ template.sid }}</button><span v-if="copied === template.sid" class="count"> copiado</span></dd>
               <dt>Creado</dt><dd>{{ shortDate(template.created) }} · cambiado {{ shortDate(template.updated) }}</dd>
             </dl>
             <p v-if="template.rejection" class="warn-line">Meta lo rechazó: {{ template.rejection }}</p>

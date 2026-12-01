@@ -110,6 +110,15 @@ Definiciones de Meta: **[oficial: Meta, guías de categorías]**.
 - En un **botón de enlace**, la variable sólo puede ir **al final de una URL fija**
   (`…/continuar-solicitud?user_request_id={{2}}`): el backend manda la parte que cambia, no la URL entera. **[medido]**
 
+### Qué es variable y qué es texto fijo
+
+- **Una variable sólo puede ser algo que el backend manda.** Lo que manda cada mensaje está en `FLOW_TEMPLATES.md` (p. ej.
+  el comprobante de pago: `{1: nombre, 2: ruta del PDF}`; nada de entidad, comercio, monto ni medio de pago). Si hace falta
+  otro dato, es un cambio de backend, no del template.
+- **Todo lo demás es texto fijo, y tiene que ser verdadero para TODOS los mensajes que salen por ese número.** «tu compra en
+  Elite Vacances» lo es para el número de Elite Vacances; «tu crédito **con** Elite Vacances» no: el contrato es de Creditop
+  Colombia SAS. El remitente ya se ve como el comercio en WhatsApp: nombrarlo en el texto casi no suma. **[nuestro]**
+
 ## 5. Los límites de cada parte **[oficial: Meta, components]**
 
 | parte | límite |
@@ -144,6 +153,9 @@ validador los enumera. **[medido]**
 
 ## 7. El ciclo, y lo que no tiene vuelta
 
+0. **Borrador local** (decisión de Miguel, 2026-12-01): se escribe la spec en `wa-templates/specs/<cuenta>/<nombre>.json` y
+   **Eco la muestra en su grupo como «borrador local»** (punto vacío) con la vista previa, sin tocar Twilio. Ahí se revisa el
+   texto con Miguel: qué es variable y qué es fijo (abajo). Recién aprobado, se crea.
 1. **Crear** (`bin/pg twilio create --account <grupo> --file <spec> --apply`): queda «sin mandar a Meta», se puede borrar.
 2. **Revisar en Eco** cómo se ve en WhatsApp, con los valores de ejemplo.
 3. **Mandar a Meta** (`bin/pg twilio submit … --category …`). ⚠ **Un template mandado no se puede volver a mandar

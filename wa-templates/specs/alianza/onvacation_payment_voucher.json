@@ -7,7 +7,7 @@
   },
   "types": {
     "twilio/media": {
-      "body": "Hola {{1}}, recibimos el pago de la cuota de tu crédito con Elite Vacances. Te enviamos el comprobante para tus registros.",
+      "body": "Hola {{1}}, recibimos el pago de la cuota de tu crédito. Te enviamos el comprobante para tus registros.",
       "media": [
         "https://ct-app-dev.s3.us-east-2.amazonaws.com/{{2}}"
       ]

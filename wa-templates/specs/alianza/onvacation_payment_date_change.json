@@ -7,7 +7,7 @@
   },
   "types": {
     "twilio/text": {
-      "body": "Hola {{1}}, la fecha de pago de tu crédito con Elite Vacances quedó para el {{2}}, como lo solicitaste. Si no pediste este cambio, escríbenos por este medio."
+      "body": "Hola {{1}}, la fecha de pago de tu crédito quedó para el {{2}}, como lo solicitaste. Si no pediste este cambio, escríbenos por este medio."
     }
   }
 }

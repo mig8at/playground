@@ -45,6 +45,8 @@ type Template struct {
 	Body      string            `json:"body"`
 	Variables map[string]string `json:"variables"`
 	Actions   []Action          `json:"actions,omitempty"`
+	// Draft es la ruta de la spec cuando el template es un borrador local que todavía no está en Twilio.
+	Draft string `json:"draft,omitempty"`
 	// Backend son las filas de la tabla del messaging-service que apuntan a este template: con qué nombre lo pide el
 	// backend, para qué país y si está habilitada (wa-templates/.data/backend-map.json, una foto sin tokens).
 	Backend []BackendUse `json:"backend,omitempty"`
@@ -100,6 +102,8 @@ type templateRead struct {
 }
 
 type server struct {
+	// specs: los borradores locales (`specs/<cuenta>/<nombre>.json`): se muestran en su grupo aunque no estén en Twilio.
+	specs string
 	// backendMap: la foto de la tabla del messaging-service (`.data/backend-map.json`).
 	backendMap string
 	// groupsFile: wa-templates/groups.json, los grupos internos de cada cuenta.
@@ -124,7 +128,8 @@ func main() {
 	}
 	s := &server{snapshots: filepath.Join(root, "wa-templates", ".data", "snapshots"),
 		groupsFile: filepath.Join(root, "wa-templates", "groups.json"),
-		backendMap: filepath.Join(root, "wa-templates", ".data", "backend-map.json")}
+		backendMap: filepath.Join(root, "wa-templates", ".data", "backend-map.json"),
+		specs:      filepath.Join(root, "wa-templates", "specs")}
 	if *importFile != "" {
 		n, err := importSnapshot(s.snapshots, *importFile, *account, *label, *phone)
 		if err != nil {
@@ -260,6 +265,13 @@ func (s *server) fetchAll(ctx context.Context) (templateRead, error) {
 	for _, l := range lists {
 		out = append(out, l...)
 	}
+	// Los borradores: una spec cuyo nombre no está en su cuenta de Twilio se muestra como «borrador local» (estado
+	// `draft`), para verla y corregirla ANTES de crearla (decisión de Miguel, 2026-12-01).
+	inTwilio := map[string]bool{}
+	for _, t := range out {
+		inTwilio[t.Account+":"+t.Name] = true
+	}
+	out = append(out, readDrafts(s.specs, inTwilio)...)
 	uses := readBackendMap(s.backendMap)
 	for i := range out {
 		out[i].Backend = uses[out[i].SID]
@@ -476,6 +488,31 @@ func readBackendMap(file string) map[string][]BackendUse {
 	}
 	for _, r := range v.Rows {
 		out[r.SID] = append(out[r.SID], BackendUse{Name: r.Name, Country: r.Country, Enabled: r.Enabled})
+	}
+	return out
+}
+
+// readDrafts: las specs de `specs/<cuenta>/*.json` que todavía no existen en esa cuenta de Twilio. Una spec es el cuerpo de
+// la Content API (friendly_name, language, variables, types), así que se lee igual que un template de Twilio.
+func readDrafts(dir string, inTwilio map[string]bool) []Template {
+	files, _ := filepath.Glob(filepath.Join(dir, "*", "*.json"))
+	sort.Strings(files)
+	var out []Template
+	for _, f := range files {
+		account := filepath.Base(filepath.Dir(f))
+		var spec map[string]any
+		b, err := os.ReadFile(f)
+		if err != nil || json.Unmarshal(b, &spec) != nil {
+			continue
+		}
+		name := str(spec["friendly_name"])
+		if name == "" || inTwilio[account+":"+name] {
+			continue
+		}
+		t := parseTemplate(spec)
+		t.Account, t.SID, t.Status = account, "draft:"+account+"/"+name, "draft"
+		t.Draft = filepath.Join("wa-templates", "specs", account, filepath.Base(f))
+		out = append(out, t)
 	}
 	return out
 }

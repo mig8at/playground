@@ -6,7 +6,7 @@
   },
   "types": {
     "twilio/media": {
-      "body": "Tu crédito con Elite Vacances fue desembolsado. Te enviamos el comprobante y tu plan de pagos para que los tengas a la mano.",
+      "body": "Tu crédito fue desembolsado. Te enviamos el comprobante y tu plan de pagos para que los tengas a la mano.",
       "media": [
         "https://ct-app-dev.s3.us-east-2.amazonaws.com/{{1}}"
       ]
