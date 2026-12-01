@@ -211,7 +211,7 @@ que la Pi armó (`tempo/pi/mirror.h` y `mirror.html`, metida en el binario) y un
 paneles, con las cuentas de la Pi abajo. `install.sh --no-panels` la deja sólo como receptor y espejo (la Zero W de prueba).
 **El servidor de la pared en el playground** (ese día): `tools/tempo` en el playground compartido (rama `feat/tempo`), el
 motor de Tempo en Go más un server de Node que sirve `/frames` con la sesión del playground. La Pi lo lee por HTTPS con un
-token de servicio: `wall-pi --from https://tempo.playground.creditop.com/frames` (libcurl). **Desde la oficina, fuera de la VPN** (2026-12-01): el 8443 del balanceador con certificado de cliente (mTLS) y la ruta `/wall/frames`; `make tempo-wall-cert` y `tempo/pi/README.md` §«Desde la oficina». ⚠ Un cambio al motor o a los
+token de servicio: `wall-pi --from https://tempo.playground.creditop.com/frames` (libcurl). **Desde la oficina** (2026-12-01, con Dani): por la VPN (WireGuard) con su propio par de llaves; el camino del 8443 con certificado de cliente se descartó (`tempo/pi/README.md`). ⚠ Un cambio al motor o a los
 paneles se hace acá y se copia allá: son dos copias (`tempo/server` → `core/`, `tempo/src/led` → `wall/led`).
 
 ## Canales, programas, parrilla, boletines, hitos e historias (el vocabulario de la tele)

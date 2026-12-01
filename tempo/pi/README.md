@@ -107,7 +107,19 @@ home de prueba con su llave, como hace `task conforme`), 19,5 cuadros/s, y la he
 pared-oficina@servicios.playground.creditop.com». El TLS, contra un sitio público. Compila para ARM64 con libcurl, y en la
 Zero (sin las cabeceras todavía) queda sólo con TCP. Falta: contra el playground de verdad, cuando esté publicado.
 
-## Desde la oficina: el 8443 con certificado de cliente (2026-12-01)
+## Desde la oficina: por la VPN (WireGuard), como una persona (2026-12-01)
+
+**Decisión con Dani** (ese día: «la Raspberry con VPN»): la Raspberry entra por la VPN de la compañía, que es
+**WireGuard** (en Raspberry Pi OS: `sudo apt install wireguard`, y el túnel en `/etc/wireguard/wg0.conf`, como servicio
+`wg-quick@wg0`). Necesita **su propio par de llaves** en la VPN: no se copia el túnel de una persona. Con el túnel arriba
+lee `https://tempo.playground.creditop.com/frames` con su token de servicio, como en «Por HTTPS» de arriba. Tempo no
+pide Google: sólo la sesión o el token.
+
+## (Descartado) el 8443 con certificado de cliente
+
+Se cerraron Creditop-SAS/infrastructure#422 y Creditop-SAS/playground#468 cuando Dani prefirió la VPN. Queda el código
+de `wall-pi --cert/--key/--cacert` y `make tempo-wall-cert` por si algún día hace falta; lo de abajo es cómo era.
+
 
 La VPN se queda (Dani), y la Raspberry sale por el internet de la oficina, que no es ninguna IP de la VPN. Por eso el
 balanceador de internal-tools abre el **8443** a internet con **mTLS** (`verify`) y una sola regla: `tempo` +
