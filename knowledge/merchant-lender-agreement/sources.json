@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Convenio comercio–entidad y su habilitación en sucursales",
   "summary": "Qué escriben y borran crear, editar y quitar un convenio comercio–entidad en los dos admins (garantías y medios de pago por entidad, tope y cobranza, permisos CreditopX, subsidio), cómo guardar la sucursal recrea sus habilitaciones y exige convenio por efecto lateral, y cómo la sucursal ecommerce habilita por credencial sin mirar el convenio; y que «apagar» en main es borrar la fila: casi ningún listado mira el `status` de la habilitación.",
-  "reviewedAt": "2026-11-25T14:12:19+00:00",
+  "reviewedAt": "2026-12-01T13:48:11+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -218,8 +218,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/lenders/LenderListingService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "8a2522eaa4a2fe2a441cfdb44fe2f93ce746fda0",
+      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
+      "blob": "a9a26b7b07ce039e4ff4e39f5c437273a5339247",
       "sections": [
         "apagar-una-habilitacion-es-status-0-y-casi-todos-los-lectores-lo-filtran"
       ]

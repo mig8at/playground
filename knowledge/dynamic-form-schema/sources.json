@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Esquema y respuestas de formularios dinámicos",
   "summary": "Form types, campos y vínculos, caché del esquema, cascada geográfica y reemplazo de respuestas en form-service.",
-  "reviewedAt": "2026-11-26T13:37:06+00:00",
+  "reviewedAt": "2026-12-01T13:48:11+00:00",
   "sources": [
     {
       "repo": "form-service",
@@ -99,8 +99,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "modules/loan-request-wizard/backend-driven-form/src/ui/components/DynamicSection.tsx",
-      "commit": "68ce7349c4e2a52c83fe4ee174a23ac71fe667cc",
-      "blob": "36fc5bda055d8feec8905a4da5e3c9d94fdb3980",
+      "commit": "e7ab1173b15d7bb395f63eb6328ed5545d426b34",
+      "blob": "4fbda307f6a33c21f4964e63434ecf5400f74de9",
       "sections": [
         "cascada-de-zona-y-ciudad"
       ]

@@ -15,11 +15,25 @@ La lógica reutilizable vive en `modules/` y los valores de cada ambiente en `en
 ## Un cambio entra por PR; development e internal se aplican al mergear, prod a mano
 
 1. Rama desde `main` actualizado; nunca push directo a `main`.
-2. PR. Cada ambiente tiene su workflow (`development.yml`, `production.yml`, `internal.yml`), que se dispara en el PR por los paths de su ambiente (`environments/development/**`, `environments/prod/**` o `environments/internal/**`) o por `modules/**`. En el PR corren primero `pre-commit.yml` y `guard-single-environment.yml`, y sólo si los dos pasan, `terragrunt run --all plan` de ese ambiente (`terragrunt-run.yml`); el plan se revisa entero.
-3. Nadie mergea su propio PR sin revisión del equipo de infra. Los cambios en `.github/` tienen dueño en `CODEOWNERS` (`@Creditop-SAS/admins`).
-4. El `apply` depende del ambiente. En **development** e **internal**, mergear SÍ despliega: el push a `main` que toca sus paths (o `modules/**`) corre `terragrunt run --all apply` solo, y también se puede lanzar a mano (`workflow_dispatch`) desde `refs/heads/main`. En **production** el workflow del PR (`production.yml`, «Production Plan») sólo hace el plan: el apply está aparte, en `production-apply.yml`, que se lanza a mano (`workflow_dispatch`) y sólo aplica desde `refs/heads/main`; mergear no despliega prod. Los applies de un mismo ambiente se serializan (`concurrency` por ambiente, sin cancelar el que está en curso).
+2. PR. Cada ambiente tiene su workflow (`development.yml`, `production.yml`, `internal.yml`), que se dispara en el PR
+   por los paths de su ambiente (`environments/development/**`, `environments/prod/**` o `environments/internal/**`) o
+   por `modules/**` (y `production.yml` también por `.github/workflows/destroy-infra.yml`). En el PR corren primero
+   `pre-commit.yml` y `guard-single-environment.yml`, y sólo si los dos pasan, `terragrunt run --all plan` de ese
+   ambiente (`terragrunt-run.yml`); el plan se revisa entero.
+3. Nadie mergea su propio PR sin revisión del equipo de infra. Los cambios en `.github/` tienen dueño en `CODEOWNERS`
+   (`@Creditop-SAS/admins`).
+4. El `apply` depende del ambiente. En **development** e **internal**, mergear SÍ despliega: el push a `main` que toca
+   sus paths (o `modules/**`) corre `terragrunt run --all apply` solo, y también se puede lanzar a mano
+   (`workflow_dispatch`) desde `refs/heads/main`. En **production** el workflow del PR (`production.yml`, «Production
+   Plan») sólo hace el plan: el apply está aparte, en `production-apply.yml`, que se lanza a mano
+   (`workflow_dispatch`) y sólo aplica desde `refs/heads/main`; mergear no despliega prod. Los applies de un mismo
+   ambiente se serializan (`concurrency` por ambiente, sin cancelar el que está en curso).
 
-No se corre `terragrunt plan`, `apply` ni `destroy` en local, ni se propone como paso: el trabajo local es editar archivos. Como en development e internal el merge aplica, el plan del PR es la última revisión antes de que el cambio llegue a la cuenta. Los cambios en recursos base (VPC, RDS, DynamoDB, S3, KMS, SQS, Cognito, WAF, IAM compartido) se conversan con infra antes de abrir el PR, y un `destroy` o un reemplazo de un recurso con datos pide la confirmación explícita del dueño de infra.
+No se corre `terragrunt plan`, `apply` ni `destroy` en local, ni se propone como paso: el trabajo local es editar
+archivos. Como en development e internal el merge aplica, el plan del PR es la última revisión antes de que el cambio
+llegue a la cuenta. Los cambios en recursos base (VPC, RDS, DynamoDB, S3, KMS, SQS, Cognito, WAF, IAM compartido) se
+conversan con infra antes de abrir el PR, y un `destroy` o un reemplazo de un recurso con datos pide la confirmación
+explícita del dueño de infra.
 
 ## Un PR toca un solo ambiente: primero development, después prod
 

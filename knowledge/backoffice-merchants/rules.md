@@ -15,15 +15,16 @@ El navegador nunca le pega directo a un servicio. El servidor del front (React R
 - `api/backoffice/*` → legacy-backend, con el prefijo `/api/backoffice` (`routes/api-backoffice-proxy.ts`).
 - `backoffice/merchant-api-service/*` → `merchant-api` (`routes/api-merchant-api-proxy.ts`).
 
-Además publica `backoffice/access-service/*` y `backoffice/pdf-mapper-service/*` con el mismo esquema. Los proxies usan
-`proxyWithStaffToken`: el BFF adjunta el token del usuario de staff, y el navegador no lo ve. El prefijo
-`/backoffice/merchant-api-service` es el mismo con que el API gateway publica `merchant-api`
+Además publica `backoffice/access-service/*`, `backoffice/pdf-mapper-service/*` y
+`backoffice/self-manager-api/*` (`routes/api-self-manager-api-proxy.ts`, `SELF_MANAGER_API_UPSTREAM`) con el mismo
+esquema. Los proxies usan `proxyWithStaffToken`: el BFF adjunta el token del usuario de staff, y el navegador no lo ve.
+El prefijo `/backoffice/merchant-api-service` es el mismo con que el API gateway publica `merchant-api`
 (`providers/merchants/merchant-api-url.ts`, `PREFIJO_DE_MERCHANT_API` / `resolveMerchantApiUpstream`). Fuera de local el
 front va siempre al gateway; en local, a `MERCHANT_API_LOCAL_URL`, y sin esa variable el proxy responde 503.
 
 En `main`, las pantallas de comercios son el listado (`merchants`), el alta (`merchants/new`, declarada antes de la ruta
-con parámetro para que `new` no entre como id de comercio), la de superadministradores (`merchants/superadmins`), la
-ficha (`merchants/:merchantId`) y las reglas por entidad del comercio (`merchants/:merchantId/lenders/:lenderId/rules`).
+con parámetro para que `new` no entre como id de comercio), la de superadministradores (`merchants/superadmins`) y la
+ficha (`merchants/:merchantId`).
 
 ## Lo que hace legacy-backend con un comercio
 
@@ -38,8 +39,9 @@ En `main`, sobre comercios (`Route::prefix('merchants')`):
 - `GET /merchants`, `GET /merchants/filter-options`, `GET /merchants/{merchant}`, `GET /merchants/{merchant}/health` y
   `PUT /merchants/{merchant}`: el padrón (el listado trae `missingIntegrations`, las entidades que exigen credencial
   propia y no la tienen en ningún nivel), la ficha, la salud y la edición del comercio.
-- `GET /merchants/{merchant}/branches`, `PUT /merchants/{merchant}/branches/{branch}` y `POST /merchants/{merchant}/zones`:
-  las sedes, la edición de una y las zonas.
+- `GET /merchants/{merchant}/branches`, `PUT /merchants/{merchant}/branches/{branch}`,
+  `POST /merchants/{merchant}/branches/{branch}/seed` (`seedBranch`) y `POST /merchants/{merchant}/zones`:
+  las sedes, la edición y siembra de una y las zonas.
 - `GET /merchants/{merchant}/lenders`, `GET /merchants/{merchant}/lenders/available`, `POST /merchants/{merchant}/lenders`,
   `PUT` y `DELETE /merchants/{merchant}/lenders/{lender}` (`updateLenderByAllied`, `removeLender`),
   `GET /merchants/{merchant}/lenders/{lender}/removal-preview`, `GET /merchants/{merchant}/products`,

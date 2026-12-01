@@ -66,7 +66,12 @@ Finandina a personas fuera de las zonas.
 - **La oferta se sostiene hasta firmar.** Al elegir la entidad, `OfferSnapshotRecorder` guarda la cuota inicial que pide
   el resolutor para esa oferta. `OfferStillStandsGuard` vuelve a preguntarle en el plan, los documentos, el OTP y la
   autorización: si ahora pide más (bajó el cupo), contesta 409 `OFFER_CHANGED`. El mismo guard recuenta el tope de
-  créditos del cliente en el mes. No es exclusivo de Finandina: cubre cualquier perfil cuyo cupo pueda bajar.
+  créditos del cliente en el mes. Para entidades del riel 4 con preaprobación `creditop_x` (Finandina),
+  `assertDelegatedOfferStillStands` (`DelegatedOfferCheck`, llamado también en `simulate()` y `confirm()` de
+  `ExternallyManagedPaymentScheduleService`) reevalúa el cupo vigente en el motor vía
+  `CreditopXPreApprovalInputs::approvedAmountNow` (0 si `rejected` o `not_eligible`; `null` si el servicio falla o
+  responde `pending`, caso en que no frena) y responde 409 si `user_requests.amount` supera lo aprobado hoy, incluso
+  cuando `initial_fee > 0`. No es exclusivo de Finandina: cubre cualquier perfil cuyo cupo pueda bajar.
 
 ## Los topes del mes: de la entidad y por cliente
 
@@ -74,11 +79,14 @@ Finandina a personas fuera de las zonas.
 Bogotá y contando al autorizar, no al desembolsar:
 
 - **`monthly_disbursement_limit`**, el de la entidad: el tope menos la suma de `already_used_loan` de sus perfiles.
-  Entra como uno de los topes del monto y, agotado, rechaza con `lender_quota_exhausted`; no frena la autorización. El
-  bloqueo es por fila de perfil, así que dos autorizaciones en perfiles distintos pueden pasarse por un crédito.
+  Entra como uno de los topes del monto y, agotado, rechaza con `lender_quota_exhausted`. En riel 4 con
+  preaprobación `creditop_x`, `OfferStillStandsGuard` (`assertDelegatedOfferStillStands`) vuelve a consultar el motor en
+  el plan de pagos, documentos, OTP y autorización y frena con 409 (`OfferChangedException`) si el motor rechaza o
+  aprueba menos que `user_requests.amount` (salvo fallo de consulta, donde deja seguir). El bloqueo es por fila de
+  perfil, así que dos autorizaciones en perfiles distintos pueden pasarse por un crédito.
 - **`max_credits_per_client_month`**, por cliente: cuenta las solicitudes con `disbursed_at` en el mes, sin los estados
-  6, 8 y 12. Frena en el motor antes de los perfiles, en la cuota inicial y la firma (`OfferStillStandsGuard`) y en el
-  listado.
+  6, 8 y 12. Frena en el motor antes de los perfiles, en `OfferStillStandsGuard` (plan de pagos —incluido el riel 4—,
+  cuota inicial, documentos, OTP y autorización) y en el listado.
 
 El filtro del listado sigue atado al tipo 2, mientras que la reserva del cupo mensual ya cubre al riel 4:
 - El filtro del listado (`LenderValidationService::validateRulesByLender`, con `ClientMonthlyCreditRuleEvaluator`)
@@ -141,9 +149,11 @@ Según el runbook y las decisiones de configuración del ADR (`docs/finandina-po
   porcentaje, y el motor lo multiplica por el total financiado, aval incluido (`CalculationContext`). La política dice
   «por millón desembolsado». Si eso significa lo que recibe el cliente, la base sería otra; está sin confirmar con
   Finandina.
-- **Los días de más van a la primera cuota.** El motor cobra el interés de los días que pasan de 30 hasta la primera
-  fecha en la cuota 1 (`ScheduleGenerator`), que es la regla de Credifamilia. Los T&C de Finandina los ponen en la
-  última.
+- **Los días de más son configurables por perfil.** `delegated_origination_profiles.extra_days_interest`
+  (`DelegatedOriginationLenderProfile::extraDaysInterest`, enviado al motor por `PaymentPlanPayloadBuilder`) permite
+  cobrar el interés de los días que pasan de 30 hasta la primera fecha en la última cuota (`last_installment`, la regla
+  de los T&C de Finandina) o en la primera (`first_installment`, por defecto, la regla de Credifamilia) mediante
+  `CalculationContext::extraDaysInterestPeriod()` y `ScheduleGenerator`.
 - **Queda abierto «IVA incluido».** El numeral 6 dice que el IVA va dentro, pero el simulador y el plan lo suman aparte.
 - **La primera cuota, a 30 días o más: también para Finandina.** `DateCalculator::firstPaymentDate` pone la primera
   cuota el día de pago del mes siguiente al desembolso y, si quedan menos de 30 días calendario, la corre un mes más.

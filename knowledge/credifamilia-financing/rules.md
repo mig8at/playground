@@ -141,7 +141,9 @@ el día de pago del mes siguiente al desembolso; si entre las dos fechas hay men
 del mes se recorta a ese último día.
 
 - Los días de interés diario son `CalendarDaysCalculator(desembolso, primera cuota) − 30` (días calendario), y ese
-  interés (total a desembolsar × tasa diaria × días) se cobra sólo en la cuota 1.
+  interés (total a desembolsar × tasa diaria × días) se cobra en una sola cuota (`extraDaysInterestPeriod`): en la
+  cuota 1 por defecto (`first_installment`), o en la última si el perfil de la entidad declara
+  `extra_days_interest = last_installment` (enviado al payload por `PaymentPlanPayloadBuilder`).
 - La cuota base es `PMT(tasa mensual, plazo, total a desembolsar)`; el abono a capital es la cuota base menos el interés
   del saldo, y la última cuota toma el saldo que quede para cerrar en cero.
 - Cada cuota suma, fijos, el seguro de vida (total a desembolsar × `life_insurance_percentage`/100 de los insumos) y,
@@ -167,9 +169,9 @@ banda depende del paso: el plan de cuotas usa `user_requests.amount` y el listad
 (`PaymentPlanLoanOptionsService`) el monto que manda el front. Si no queda ningún plazo, `INVALID_TERM`. El listado
 recorre esos plazos de la línea de crédito de la entidad con la que calcula (la de la ruta o
 `DelegatedOriginationLenders::engineLenderIdFor`), con ese día por omisión y desembolso hoy, y muestra la cuota 2 como
-representativa porque la 1 lleva el interés diario. Al confirmar el plan (`ExternallyManagedPaymentScheduleService`),
-si la entidad tiene alguna banda, el plazo debe estar entre los permitidos para `user_requests.amount`; si no,
-`FeeNumberNotAllowedException` (422). Sin bandas no se valida el plazo.
+representativa porque en Credifamilia la 1 lleva el interés diario. Al confirmar el plan
+(`ExternallyManagedPaymentScheduleService`), si la entidad tiene alguna banda, el plazo debe estar entre los
+permitidos para `user_requests.amount`; si no, `FeeNumberNotAllowedException` (422). Sin bandas no se valida el plazo.
 
 Límites: `Days360Calculator` permanece en el código sin uso porque el motor y `DateCalculator` ahora cuentan días
 calendario (`CalendarDaysCalculator`), igual que la calculadora del proveedor. El seguro se calcula sobre el total a

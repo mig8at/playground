@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Credifamilia: preaprobación, identidad y radicación",
   "summary": "Cuándo aprueba la preaprobación de Credifamilia, cómo cae la identidad de CrossCore o ADO a un respaldo, cómo y cuándo se radica por SOAP (después del estado 11, con el 422 por documentos faltantes) y que autorizar no exige identidad terminada: estados, idempotencia, los nueve documentos del PDF y los datos derivados de la ocupación.",
-  "reviewedAt": "2026-11-25T14:12:19+00:00",
+  "reviewedAt": "2026-12-01T13:48:11+00:00",
   "sources": [
     {
       "repo": "pre-approvals-service",
@@ -17,8 +17,8 @@
     {
       "repo": "legacy-backend",
       "path": "app/Services/PaymentPlan/DelegatedOrigination/PaymentPlanPayloadBuilder.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "4faf332874c951d29e1a9ea2096153d77e0ef015",
+      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
+      "blob": "462f83f23753debc44b5f0fb36cb180568afbee2",
       "sections": [
         "la-preaprobacion-solo-aprueba-con-estado-3-y-aprobado"
       ]
@@ -35,8 +35,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Identity/App/Services/ValidationStatusService.php",
-      "commit": "dd1365e85b9cf825bc46991e0b513630c1a74da1",
-      "blob": "6c0e9d779c5fdb83df0e6d8f90f11150810c96b9",
+      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
+      "blob": "b0e87bb7c9a04c886a8bf9815075ad02019c20eb",
       "sections": [
         "identidad-proveedor-primario-y-respaldos"
       ]
@@ -276,8 +276,8 @@
     {
       "repo": "legacy-backend",
       "path": "app/Services/Lenders/CredifamiliaV2/Evidente/EvidenteFlowService.php",
-      "commit": "64e42360aa9081a752c22c56a0b2a42fd3b3c185",
-      "blob": "644eb0d6b9eed69b2894b25d1def3cfc32c1046e",
+      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
+      "blob": "294982faeb8035cb92afd76d78ee8674b0fc007f",
       "sections": [
         "crosscore-con-jumio-y-los-pasos-de-evidente"
       ]
@@ -285,8 +285,8 @@
     {
       "repo": "legacy-backend",
       "path": "app/Services/Lenders/CredifamiliaV2/Evidente/EvidenteOtpFlowService.php",
-      "commit": "64e42360aa9081a752c22c56a0b2a42fd3b3c185",
-      "blob": "4bacf6ec5f32130a09a15e148301c5d0dcd68b38",
+      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
+      "blob": "65bbe114be0ecf31a35ec1166ac8bca104e983d9",
       "sections": [
         "crosscore-con-jumio-y-los-pasos-de-evidente"
       ]

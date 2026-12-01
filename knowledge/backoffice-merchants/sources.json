@@ -2,13 +2,13 @@
   "version": 1,
   "title": "Comercios en el backoffice nuevo",
   "summary": "Qué hace el backoffice nuevo (apps/backoffice) con un comercio en main: el BFF y sus dos proxies, las rutas de legacy-backend con el token de staff, las ubicaciones en merchant-api y el gateway con su authorizer. El alta y la edición completa de CORE-562 todavía no están en main.",
-  "reviewedAt": "2026-11-26T13:37:06+00:00",
+  "reviewedAt": "2026-12-01T13:48:11+00:00",
   "sources": [
     {
       "repo": "frontend-monorepo",
       "path": "apps/backoffice/app/routes.ts",
-      "commit": "f8c10f715ed3feec165b2fc51cbcafe066833f15",
-      "blob": "fa204b0c15ec17b6334c5f3e25d1bac331b51495",
+      "commit": "e7ab1173b15d7bb395f63eb6328ed5545d426b34",
+      "blob": "40af71066cf95fca70268ac6805826bb6db0600b",
       "sections": [
         "quien-atiende-cada-pantalla"
       ]
@@ -16,8 +16,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "apps/backoffice/app/routes/api-backoffice-proxy.ts",
-      "commit": "33a5289bbe71b830a3ecf7cebdc69bf3e560588e",
-      "blob": "7efd1d19de30b40044079c07aace9123a13079bb",
+      "commit": "e7ab1173b15d7bb395f63eb6328ed5545d426b34",
+      "blob": "d534ae1f01d9b3fc7f12dbd1f1eb5216ecf90ce6",
       "sections": [
         "quien-atiende-cada-pantalla",
         "para-automatizarlo"
@@ -44,8 +44,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "apps/backoffice/app/utils/upstream.server.ts",
-      "commit": "f8c10f715ed3feec165b2fc51cbcafe066833f15",
-      "blob": "edbf8d27755b3b47a50e095e2c7a4a4a366d2955",
+      "commit": "e7ab1173b15d7bb395f63eb6328ed5545d426b34",
+      "blob": "4ce97eae87a99ad97d56ebdaeb4b74c97404f999",
       "sections": [
         "quien-atiende-cada-pantalla"
       ]
@@ -53,8 +53,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Backoffice/routes/backoffice.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "f8f3434f805d719995bcd0f5e0b00d1b128bbaa2",
+      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
+      "blob": "9e8a7525d1c1b07727e1880493348f6f04f11f32",
       "sections": [
         "lo-que-hace-legacy-backend-con-un-comercio",
         "la-ubicacion-de-las-sedes-es-de-merchant-api",
@@ -92,8 +92,8 @@
     {
       "repo": "infrastructure",
       "path": "environments/prod/api-gateway-backoffice/terragrunt.hcl",
-      "commit": "56e08e45a08e9f32754e85b81a9fbdede89190d3",
-      "blob": "062bc0064bb25412b2c3a02cc57647d0236808b9",
+      "commit": "187c623b7d61d4cfb070d02af9966bab019cb21c",
+      "blob": "9542e4d4032ad93909c2002b52f2fd90938a7aa2",
       "sections": [
         "el-gateway-del-backoffice"
       ]
@@ -101,8 +101,8 @@
     {
       "repo": "infrastructure",
       "path": "environments/prod/ecs-application/terragrunt.hcl",
-      "commit": "56e08e45a08e9f32754e85b81a9fbdede89190d3",
-      "blob": "48de55aab25b320a3296a9c18a21377b8c2253e0",
+      "commit": "187c623b7d61d4cfb070d02af9966bab019cb21c",
+      "blob": "14c6055086a62845a42a10bef062ff9225ae70c6",
       "sections": [
         "el-gateway-del-backoffice"
       ]

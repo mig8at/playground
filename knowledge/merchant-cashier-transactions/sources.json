@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Transacciones de caja del comercio",
   "summary": "API servidor a servidor de la caja del comercio (MerchantTransactionsV1): token del aliado, códigos de caja del servicio de códigos, consulta y confirmación, cancelaciones, entidad sin llamar y simulación con su perilla.",
-  "reviewedAt": "2026-11-25T14:12:19+00:00",
+  "reviewedAt": "2026-12-01T13:48:11+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -85,7 +85,7 @@
       "commit": "df3e36bacd1428c45f3f43955b300758bba31f1c",
       "blob": "d2a95e4da220e72916db21ba40968833805c48cd",
       "sections": [
-        "los-codigos-de-caja-los-emite-el-servicio-de-codigos-y-su-recurso-no-esta-en-main",
+        "los-codigos-de-caja-los-emite-el-servicio-de-codigos",
         "consultar-no-gasta-el-codigo-y-confirmar-lo-consume-antes-de-escribir",
         "que-escribe-confirmar-en-cada-resultado",
         "cancelar-exige-una-compra-completada-y-se-aplica-despues-de-responder",
@@ -99,7 +99,7 @@
       "commit": "df3e36bacd1428c45f3f43955b300758bba31f1c",
       "blob": "301cd1c110362af02fd8e8215ce012b65e8f70b7",
       "sections": [
-        "los-codigos-de-caja-los-emite-el-servicio-de-codigos-y-su-recurso-no-esta-en-main",
+        "los-codigos-de-caja-los-emite-el-servicio-de-codigos",
         "consultar-no-gasta-el-codigo-y-confirmar-lo-consume-antes-de-escribir",
         "la-simulacion-escribe-filas-reales-y-su-perilla-depende-de-app-env"
       ]
@@ -107,10 +107,10 @@
     {
       "repo": "legacy-backend",
       "path": "config/services.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "f6472f408e6eaa48f116aff0238abb9af32de1ab",
+      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
+      "blob": "394beb23bf8cc0a0dce8a2b79e4641d29a09d47e",
       "sections": [
-        "los-codigos-de-caja-los-emite-el-servicio-de-codigos-y-su-recurso-no-esta-en-main"
+        "los-codigos-de-caja-los-emite-el-servicio-de-codigos"
       ]
     },
     {
@@ -119,7 +119,7 @@
       "commit": "df3e36bacd1428c45f3f43955b300758bba31f1c",
       "blob": "79e732dbed95ffa30de6e39b5319a9a392d6146d",
       "sections": [
-        "los-codigos-de-caja-los-emite-el-servicio-de-codigos-y-su-recurso-no-esta-en-main"
+        "los-codigos-de-caja-los-emite-el-servicio-de-codigos"
       ]
     },
     {
@@ -128,7 +128,7 @@
       "commit": "df3e36bacd1428c45f3f43955b300758bba31f1c",
       "blob": "1d5b26329068debdedf76b34c4283e5b612ba20b",
       "sections": [
-        "los-codigos-de-caja-los-emite-el-servicio-de-codigos-y-su-recurso-no-esta-en-main",
+        "los-codigos-de-caja-los-emite-el-servicio-de-codigos",
         "consultar-no-gasta-el-codigo-y-confirmar-lo-consume-antes-de-escribir"
       ]
     },
@@ -138,7 +138,7 @@
       "commit": "df3e36bacd1428c45f3f43955b300758bba31f1c",
       "blob": "34e3eef667e75f3156143755fef4b2c64f37dbe7",
       "sections": [
-        "los-codigos-de-caja-los-emite-el-servicio-de-codigos-y-su-recurso-no-esta-en-main",
+        "los-codigos-de-caja-los-emite-el-servicio-de-codigos",
         "cancelar-exige-una-compra-completada-y-se-aplica-despues-de-responder"
       ]
     },
@@ -149,7 +149,7 @@
       "blob": "23905825eb1f23589778cdc7a61549d08c6d6b6a",
       "sections": [
         "consultar-no-gasta-el-codigo-y-confirmar-lo-consume-antes-de-escribir",
-        "los-codigos-de-caja-los-emite-el-servicio-de-codigos-y-su-recurso-no-esta-en-main"
+        "los-codigos-de-caja-los-emite-el-servicio-de-codigos"
       ]
     },
     {
@@ -302,10 +302,10 @@
     {
       "repo": "self-manager-api",
       "path": "openapi.yaml",
-      "commit": "f1d8002e1d88d6628f7a1172e5b704e15015beb6",
-      "blob": "10eda5b532500ae57660f55f2390a059e9a79511",
+      "commit": "88053cb5ee9b5b028062b0b02a3aacd089a96e55",
+      "blob": "d43affaaff8469cbf705ff1179657bd003997f23",
       "sections": [
-        "los-codigos-de-caja-los-emite-el-servicio-de-codigos-y-su-recurso-no-esta-en-main",
+        "los-codigos-de-caja-los-emite-el-servicio-de-codigos",
         "ninguna-entidad-se-llama-y-solo-la-simulacion-crea-la-transaccion"
       ]
     }

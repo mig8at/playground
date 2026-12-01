@@ -47,7 +47,12 @@ sesión, apagado por defecto; el flavor mock no lo lee y siempre sigue el camino
   a `POST /api/v1/mobile-onboarding/users/confirm-sign-up` de `MobileOnboardingV1` (no la llama la
   app): enlaza el `sub` al usuario de ese país y número o crea uno temporal.
 
-Al validar el OTP en el camino legacy (`validateOtpCodeOrchestor`, también con el usuario de prueba), si ya existe un `users` con ese celular, legacy refresca sus centrales de identidad (Ágil Data, Mareigua y TusDatos) con `RefreshIdentityBurosService`, de forma síncrona y sin cambiar lo que responde el login: sólo compra de nuevo si ninguna tiene una fila vigente (30 días), exige documento real (un temporal sale con `RKV212007`) y nunca consulta Experian. Los códigos `RKV212000`, `RKV212005`, `RKV212006` y `RKV212007` sólo se registran; cualquier otro se registra como advertencia y el login sigue.
+Al validar el OTP en el camino legacy (`validateOtpCodeOrchestor`, también con el usuario de prueba), si ya existe un
+`users` con ese celular, legacy refresca sus centrales de identidad (Ágil Data, Mareigua y TusDatos) con
+`RefreshIdentityBurosService`, de forma síncrona y sin cambiar lo que responde el login: sólo compra de nuevo si ninguna
+tiene una fila vigente (30 días), exige documento real (un temporal sale con `RKV212007`) y nunca consulta Experian. Los
+códigos `RKV212000`, `RKV212005`, `RKV212006` y `RKV212007` sólo se registran; cualquier otro se registra como advertencia y
+el login sigue.
 
 En el camino legacy, al validar, `MOBA2009` (409) no es un error: significa que el usuario tiene que
 registrarse. El registro (`register-user`) pide documento (cédula o cédula de extranjería), nombres,
@@ -64,9 +69,15 @@ apellidos, correo, fecha de expedición, ingreso, situación laboral y estrato, 
 - consulta Experian si `experian_rules.get_data` está prendido en ese mismo setting.
 
 El mismo setting trae un usuario de prueba (`mock_rules`, si `enable` está en `true`) con teléfono y
-OTP fijos. Borrar la cuenta (`delete-user`) se niega con `MOBA4003` si el usuario tiene una solicitud
-en los estados de `active_credit_status_ids` o ya no está activo; si no, borra el usuario de Cognito y
-lo da de baja.
+OTP fijos. Borrar la cuenta (`delete-user`, `deleteUserOrchestrator`) exige que `active_credit_status_ids`
+sea una lista no vacía de enteros positivos (`MOBA4004` si no), que `x-user-id` sea único, numérico y
+coincida con el usuario resuelto y que `x-cognito-identity-id`, si llega, coincida con su `cognito_id`
+(`MOBA4005` o `MOBA4002`). Se niega con `MOBA4003` si el usuario tiene una solicitud en los estados de
+`active_credit_status_ids`, ya no está activo, no tiene perfil cliente (`CUSTOMER_PROFILE_ID`), no tiene
+`cognito_id` o comparte ese `cognito_id` con otra fila activa. Luego borra el usuario de Cognito (si ya
+no existe por `UserNotFoundException`, continúa para completar reintentos), vuelve a verificar créditos
+activos (`MOBA4004` si apareció uno) y delega la baja lógica de la fila en `UsersV1\DisableUserService`
+(exige `USV21000`, si no `MOBA4004`).
 
 Con el flag, tras el OTP de Cognito la app acepta los términos
 (`/legacy-api/v1/mobile-onboarding/terms-and-conditions/accept`, sin esperar la respuesta) y consulta

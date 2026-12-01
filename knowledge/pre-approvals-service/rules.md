@@ -43,8 +43,9 @@ Reglas propias del servicio, antes o alrededor de esas etapas:
 - **El perfil del cliente:** para toda clave salvo `creditop_x` lo pide a legacy-backend (`GET {user_service}/user/{id}`)
   y lo pasa a la entidad. El motor de CreditopX ya tiene al cliente y no lo necesita.
 - **CreditopX:** llama a `POST /api/loans/lender/available-quota` de legacy-backend, sin autenticación. Es aprobada sólo
-  si la respuesta trae `has_quota` y `status = approved` (el monto es `quota_details.max_requestable`); los rechazos
-  preservan `rejection_reason` desde `data.reason` o el `reason` raíz.
+  si la respuesta trae `has_quota` y `status = approved` (el monto aprobado y `available` truncan
+  `quota_details.max_requestable` hacia abajo a unidades enteras con `Floor()`, conservando la cifra exacta en
+  `transaction_data`); los rechazos preservan `rejection_reason` desde `data.reason` o el `reason` raíz.
 - **Auditoría y errores:** ninguna clave guarda una fila de error en `preapprovals` cuando la entidad falla. Toda
   consulta, sea un veredicto o un fallo en cualquier etapa, graba una pata de auditoría (`auditLeg`, en el repositorio
   `workflowAudit`) con el tiempo y el estado de cada etapa y el último intercambio crudo que junta `StageRecorder`
@@ -128,15 +129,16 @@ cuando falta la regla o la frecuencia activa del comercio. El asistente no consu
 |---|---|---|
 | `approved` | `approved` | completa y elegible; toma el monto aprobado y, en `creditop_x`, la tasa y el FGA del perfil y el % de cuota inicial (`mergeLenderWithResolution`) |
 | `rejected` | `rejected` | inerte, «Sin cupo disponible» |
-| `not_eligible` | `not_eligible` | inerte, «No elegible por cupo desembolsado» |
+| `not_eligible` | `not_eligible` | inerte, «No elegible por cupo desembolsado»; con `transaction_data.reason === 'no_quotas'` (aprobó sin planes de pago) cambia el copy (`NO_PAYMENT_PLANS_MESSAGE` / `NoPaymentPlansPill`) y, si trae `maxApprovedAmount`, ofrece reintento cuando el monto pedido no lo supera (`canRetryInertResolution`) |
 | `frontend_response` | `frontend_response` | completa y elegible, «Probabilidad media» |
 | `pending` | `processing` | sigue esperando; para Credifamilia vuelve a preguntar hasta 6 veces en 3 minutos |
-| timeout, 4xx, 5xx o un cuerpo que no valida | `error` | inerte, y es el único estado con reintento: se ofrece si `isRetryableResolution` lo permite (bajo el monto mínimo, si el monto pedido lo alcanza) |
+| timeout, 4xx, 5xx o un cuerpo que no valida | `error` | inerte, con reintento si `isRetryableResolution` lo permite (o bajo `minimumAmount`, si el monto pedido lo alcanza) |
 | (vetada antes) | `policy_blocked` | inerte, sin reintento |
 
 Para el polling de respuestas transitorias (`isTransientError`), `isRetryableResolution` prioriza el campo `retryable`
-del servicio y sólo cae a `http_5xx` o `timeout` cuando no viene. Un 401 de Meddipay no queda en error: la tarjeta pasa
-a tipo 0 y el cliente sigue por el sitio de la entidad.
+del servicio y sólo cae a `http_5xx` o `timeout` cuando no viene. Los reintentos de `error` bajo `minimumAmount` y de
+`not_eligible` con `no_quotas` y `maxApprovedAmount` no consumen `MAX_RETRY_ATTEMPTS` (`useProgressiveLenderResolution`). Un
+401 de Meddipay no queda en error: la tarjeta pasa a tipo 0 y el cliente sigue por el sitio de la entidad.
 
 **Después, qué se ve y en qué orden** (`marketplace-view.service.ts`):
 

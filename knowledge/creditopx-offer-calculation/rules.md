@@ -52,8 +52,9 @@ usa el filtro de plazos.
 ## El cupo que llega como `available`
 
 El adaptador `creditop_x` del servicio de preaprobaciones llama a `available-quota` y, si la
-respuesta trae `has_quota` y estado `approved`, usa `quota_details.max_requestable` como monto
-aprobado y `available`. En CreditopX por categoría, `max_requestable` es el menor entre el cupo del
+respuesta trae `has_quota` y estado `approved`, trunca `quota_details.max_requestable` hacia abajo a
+unidades enteras (`Floor()`) para el monto aprobado y `available`, conservando la cifra exacta en
+`transaction_data`. En CreditopX por categoría, `max_requestable` es el menor entre el cupo del
 motor de categorías (ya topado por el tramo más alto de `creditop_x_conditions_by_amount_by_lender`
 menos 1, contando sólo los tramos cuyo plazo cabe en el de la categoría), lo que le queda al perfil
 en el mes y el `max_amount` del perfil. El cupo del motor incluye, si la entidad tiene
@@ -98,10 +99,12 @@ La tarjeta calcula con la cuota del campo. En la tienda el campo no se ofrece y 
 usa 0, y el caso de uso igual resta la mínima cuando la entidad la exige.
 
 Al elegir, el front manda `initial_fee` = lo que hay en el campo (0 sin campo) y, en las entidades de
-preaprobación, `amount` = la base con FGA ya reducida. `updateUserRequest` guarda los dos tal cual.
-Al liquidar, el plan financia `original_amount − initial_fee` y, si `initial_fee` es 0, resta la de
-la política; `final_amount` sale de ahí sin FGA. Así, sin campo y fuera de la tienda,
-`initial_fee` queda en 0 mientras el monto financiado sí descuenta la cuota inicial.
+preaprobación (`financedAmountWithGuarantee`), `amount` = la base ya reducida, con FGA en CreditopX
+(`response_type` 2 y 3) y sin FGA en originación delegada (`response_type` 4, donde
+`cardGuaranteeRate` devuelve 0 porque la fianza la calcula el plan de pagos del backend).
+`updateUserRequest` guarda los dos tal cual. Al liquidar, el plan financia `original_amount − initial_fee`
+y, si `initial_fee` es 0, resta la de la política; `final_amount` sale de ahí sin FGA. Así, sin campo
+y fuera de la tienda, `initial_fee` queda en 0 mientras el monto financiado sí descuenta la cuota inicial.
 
 Fuera de la tienda el backend no exige cobro por pasarela: `ValidateInitialFeePaid` deja pasar
 porque la cobra el comercio. Al firmar, `StoreInitialFeeRegisterService` registra el cobro en caja
@@ -113,14 +116,17 @@ sólo con `response_type` 2, `initial_fee` mayor que 0 y sin pago en línea apro
 Los costos administrativos se calculan sobre el monto solicitado completo, no sobre el reducido. El
 subtotal es (monto − cuota inicial) + costos; si la entidad tiene un factor de ajuste para el plazo
 elegido, el subtotal se multiplica por factor × plazo. El FGA es subtotal × FGA% × (1 + IVA de
-`lenders_by_allieds`), y la base de la cuota es subtotal + FGA. La cuota es la amortización francesa
-a `rate/100` (o `rate/200` si `cutoff_type_id` es 2), o base/plazo con tasa cero, más seguros de
-vida (porcentaje y fijo) y los porcentajes mensuales fijos, todos sobre esa base.
+`lenders_by_allieds`), y la base de la cuota (`amountRequested`) es subtotal + FGA, salvo en
+originación delegada (`response_type` 4), donde `cardGuaranteeRate` devuelve 0 (su fianza la
+calcula el plan de pagos del backend) y tanto `guaranteeFundCost` como `guaranteeFund` quedan en 0.
+La cuota es la amortización francesa a `rate/100` (o `rate/200` si `cutoff_type_id` es 2), o base/plazo
+con tasa cero, más seguros de vida (porcentaje y fijo) y los porcentajes mensuales fijos, todos sobre
+esa base.
 
-En CreditopX el «valor a financiar» mostrado es el subtotal sin FGA; para `response_type` 4 incluye
-el FGA. Lo que se persiste como `amount` en las entidades de preaprobación es la base con FGA
-(`financedAmountWithGuarantee`). El caso de uso muestra monto − cuota inicial cuando recibe
-`isEcommerce`, pero la tarjeta no se lo pasa.
+En CreditopX (`response_type` 2 y 3) el «valor a financiar» mostrado es el subtotal sin FGA y lo que
+se persiste como `amount` (`financedAmountWithGuarantee`) es la base con FGA; en `response_type` 4
+tanto el valor mostrado como `financedAmountWithGuarantee` equivalen al subtotal sin FGA. El caso de
+uso muestra monto − cuota inicial cuando recibe `isEcommerce`, pero la tarjeta no se lo pasa.
 
 ## FGA, seguro de garantía y fianza: tres garantías que no son lo mismo
 

@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Creditop Mobile: la app del cliente final",
   "summary": "Qué hace la app Flutter del consumidor (rama main-pro) y qué valida el backend de cada paso: OTP por Cognito o legacy y el registro MOBA, comercios y preaprobación por lotes, canales de compra por sedes y el código de self-manager (que ignora el canal y vence en UTC), Mis créditos y el cupo rotativo, Salud Financiera gratuita o premium por el beneficio de entitlement, identidad ADO sólo para premium; el regalo de premium por reglas versionadas, la identidad que identity-service no aprueba al volver, el registro de push sin backend, y la campaña de cero interés y la versión mínima por flags de Remote Config.",
-  "reviewedAt": "2026-11-25T14:24:33+00:00",
+  "reviewedAt": "2026-12-01T13:48:11+00:00",
   "sources": [
     {
       "repo": "creditop-mobile",
@@ -44,8 +44,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/routes/api.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "a0a88314475f99d50a446dafd6c80863367c40ad",
+      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
+      "blob": "ba71cf99185977c39d1f556e48d1c6aa71f0f747",
       "sections": [
         "entrada-otp-por-celular-y-registro-legacy-o-mobileonboardingv1"
       ]
@@ -53,8 +53,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/MobileOnboardingService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "50edec37dde513ff4162c23e39001d7c05164dee",
+      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
+      "blob": "b31258e6eb4738ad36a2456406c6df483bab5c58",
       "sections": [
         "entrada-otp-por-celular-y-registro-legacy-o-mobileonboardingv1"
       ]
@@ -323,8 +323,8 @@
     {
       "repo": "self-manager-api",
       "path": "internal/infra/generate/qr-generator.go",
-      "commit": "f1d8002e1d88d6628f7a1172e5b704e15015beb6",
-      "blob": "b02948b5c25fa153a48b5e77f6376aeb2b2915a1",
+      "commit": "88053cb5ee9b5b028062b0b02a3aacd089a96e55",
+      "blob": "a876367e983257fcaf3d6e174b69bd0a2f03a008",
       "sections": [
         "comprar-en-un-comercio-canal-y-codigo"
       ]
@@ -377,8 +377,8 @@
     {
       "repo": "self-manager-api",
       "path": "internal/infra/generate/code-generator.go",
-      "commit": "f1d8002e1d88d6628f7a1172e5b704e15015beb6",
-      "blob": "4a817a92ea02b1df8da2934c250f1eb9e06a3449",
+      "commit": "88053cb5ee9b5b028062b0b02a3aacd089a96e55",
+      "blob": "90bf2fd14917387d4c5122b916bdfe6bed9c396f",
       "sections": [
         "comprar-en-un-comercio-canal-y-codigo"
       ]
@@ -386,8 +386,8 @@
     {
       "repo": "self-manager-api",
       "path": "internal/infra/handlers/generate/http_handler.go",
-      "commit": "f1d8002e1d88d6628f7a1172e5b704e15015beb6",
-      "blob": "560dad1ca7e1b5c12b45ef78b1ac1ff5fa114237",
+      "commit": "88053cb5ee9b5b028062b0b02a3aacd089a96e55",
+      "blob": "c116088378d9ba8d026860827085bdacbaf4a677",
       "sections": [
         "comprar-en-un-comercio-canal-y-codigo"
       ]

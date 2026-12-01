@@ -2,13 +2,13 @@
   "version": 1,
   "title": "Oferta de CreditopX en la tarjeta: cupo, cuota inicial y cuota",
   "summary": "Cómo calcula el asistente la oferta de una entidad CreditopX o rotativa (CalculateLoanFinancialsUc): de dónde llegan cupo, FGA, tasa y porcentaje, la cuota inicial como el mayor entre excedente y política, qué pasa con la cuota escrita o sin campo al elegir y liquidar, el valor a financiar sin FGA, los plazos por categoría y tramo, y en qué difiere el plan de pagos del backend.",
-  "reviewedAt": "2026-11-25T22:10:02+00:00",
+  "reviewedAt": "2026-12-01T13:48:11+00:00",
   "sources": [
     {
       "repo": "frontend-monorepo",
       "path": "modules/loan-request-wizard/lenders-marketplace/src/lib/application/calculate-loan-financials.uc.ts",
-      "commit": "f8c10f715ed3feec165b2fc51cbcafe066833f15",
-      "blob": "4de00222c74cc4f32041e5fbd4e86583098e52c7",
+      "commit": "e7ab1173b15d7bb395f63eb6328ed5545d426b34",
+      "blob": "968d5aed63a3736cd56283a643242609bf510dc8",
       "sections": [
         "de-donde-salen-los-numeros-de-la-tarjeta",
         "la-cuota-inicial-minima-es-el-mayor-de-dos-pisos",
@@ -21,8 +21,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "modules/loan-request-wizard/lenders-marketplace/src/lib/domain/constants/lender.constants.ts",
-      "commit": "5026d80e45b74cfc0230e4544800cb60d333f14f",
-      "blob": "d79f612f06d6575476ea891e05c319eea08de900",
+      "commit": "e7ab1173b15d7bb395f63eb6328ed5545d426b34",
+      "blob": "2a36e125af1b0f2dc4f772d428d3bdb328dee8fa",
       "sections": [
         "cuando-se-resta-la-cuota-inicial",
         "valor-a-financiar-fga-y-cuota"
@@ -31,8 +31,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "modules/loan-request-wizard/lenders-marketplace/src/components/available-lenders/lender-resolution.service.ts",
-      "commit": "f8c10f715ed3feec165b2fc51cbcafe066833f15",
-      "blob": "7e95e7d880208eb340f1ccfbf29fa0ab833e95a3",
+      "commit": "e7ab1173b15d7bb395f63eb6328ed5545d426b34",
+      "blob": "927d59a1fa29266e195395d5850d88ddadd014a9",
       "sections": [
         "de-donde-salen-los-numeros-de-la-tarjeta"
       ]
@@ -40,8 +40,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "modules/loan-request-wizard/lenders-marketplace/src/lib/domain/services/lender-transaction-data.service.ts",
-      "commit": "f8c10f715ed3feec165b2fc51cbcafe066833f15",
-      "blob": "0fa030a7bfc1edaa07163e04de74d05a99abdf88",
+      "commit": "e7ab1173b15d7bb395f63eb6328ed5545d426b34",
+      "blob": "433732aa6afab749b7432283fd58edcb82d4dd23",
       "sections": [
         "de-donde-salen-los-numeros-de-la-tarjeta"
       ]
@@ -87,8 +87,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "modules/loan-request-wizard/lenders-marketplace/src/components/available-lenders/AvailableLenders.tsx",
-      "commit": "f8c10f715ed3feec165b2fc51cbcafe066833f15",
-      "blob": "8acb54b39fe114f3fb0e55a975877520f42599df",
+      "commit": "e7ab1173b15d7bb395f63eb6328ed5545d426b34",
+      "blob": "a01bb364b1af7e7dd8eecee2650d5c6067ae3ce7",
       "sections": [
         "la-cuota-inicial-escrita-y-la-que-no-se-escribe"
       ]
@@ -96,8 +96,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "apps/loan-request-wizard/app/routes/lenders-marketplace/available-lenders.tsx",
-      "commit": "f8c10f715ed3feec165b2fc51cbcafe066833f15",
-      "blob": "00ccde2e4bbacb91b980447b49bed7e37edd5e57",
+      "commit": "e7ab1173b15d7bb395f63eb6328ed5545d426b34",
+      "blob": "7d718a09e223639640b708ed2e632130652a4a22",
       "sections": [
         "la-cuota-inicial-escrita-y-la-que-no-se-escribe"
       ]
@@ -114,8 +114,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/lenders/LenderListingService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "8a2522eaa4a2fe2a441cfdb44fe2f93ce746fda0",
+      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
+      "blob": "a9a26b7b07ce039e4ff4e39f5c437273a5339247",
       "sections": [
         "de-donde-salen-los-numeros-de-la-tarjeta"
       ]
@@ -142,8 +142,8 @@
     {
       "repo": "pre-approvals-service",
       "path": "internal/infra/lending_products/creditop_x/adapter.go",
-      "commit": "b2684a2e697f67063d04ffa714a30b4d5fc367d4",
-      "blob": "b3e62db44cf65b324c808d1d216db6fdb044f3ee",
+      "commit": "ce751f18293b7f50871c07377b1ff47cb5fda686",
+      "blob": "5e9fe2570e94170b3fe0c7adc7fd327b3ded43e1",
       "sections": [
         "el-cupo-que-llega-como-available"
       ]
@@ -198,8 +198,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Services/PromissoryNoteService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "a4610e74b26fadcbe5e5d4ad63f5db62ef0daaaa",
+      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
+      "blob": "7a5f24750b72dcc055b5bdc806b0fb46c6b690cb",
       "sections": [
         "la-cuota-inicial-escrita-y-la-que-no-se-escribe"
       ]
@@ -289,8 +289,8 @@
     {
       "repo": "legacy-backend",
       "path": "app/Services/PaymentPlan/DelegatedOrigination/Engine/AmortizationEngine.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "231932d761ee0e1b5835f049c71ba4a1f80cd0bb",
+      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
+      "blob": "f2475ece4f34158625ed9e28f2d17a4d97fc0c30",
       "sections": [
         "fga-seguro-de-garantia-y-fianza-tres-garantias-que-no-son-lo-mismo"
       ]

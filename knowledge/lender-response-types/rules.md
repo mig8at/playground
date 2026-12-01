@@ -84,12 +84,15 @@ expresarse en la preaprobación. En `legacy-backend` la pertenencia al riel se d
   próximas como días tenga `payment_days` en el perfil de la entidad).
 - **Plan de cuotas:** `ExternallyManagedPaymentScheduleService` (su `supports()` pregunta por el tipo 4) simula el
   plan con `InstallmentPlanService` (con el día de `selected_payment_date`) y al confirmar sólo guarda `fee_number`
-  en la solicitud, sin recalcular. Antes valida que el plazo sea uno de los que la simulación ofrece para
-  `user_requests.amount` (`assertFeeNumberAllowed`): si no, lanza `FeeNumberNotAllowedException` (código
-  `INVALID_TERM`, HTTP 422) con los plazos permitidos (sólo si la entidad tiene bandas de monto,
-  `AmountBandTerms::hasBands`; sin bandas acepta el plazo que llegue). Después pregunta a `CapacityFittingTerms::fits`
-  si la cuota al plazo elegido cabe en la capacidad de pago y, si no cabe, responde 422; sólo frena cuando hay una
-  evaluación de la política de Finandina (`FinandinaEvaluationLog`) para el cliente y la entidad.
+  en la solicitud, sin recalcular. Tanto en `simulate()` como en `confirm()` llama primero a `assertOfferStillStands`
+  cuando aplica `DelegatedOfferCheck` (entidades que toman el cupo de la preaprobación `creditop_x`, como Banco
+  Finandina; Credifamilia no pasa por ahí), delegando en `OfferStillStandsGuard` (409 si el cupo bajó o ya no
+  aprueba). Al confirmar valida además que el plazo sea uno de los que la simulación ofrece para `user_requests.amount`
+  (`assertFeeNumberAllowed`): si no, lanza `FeeNumberNotAllowedException` (código `INVALID_TERM`, HTTP 422) con los
+  plazos permitidos (sólo si la entidad tiene bandas de monto, `AmountBandTerms::hasBands`; sin bandas acepta el plazo
+  que llegue). Después pregunta a `CapacityFittingTerms::fits` si la cuota al plazo elegido cabe en la capacidad de
+  pago y, si no cabe, responde 422; sólo frena cuando hay una evaluación de la política de Finandina
+  (`FinandinaEvaluationLog`) para el cliente y la entidad.
 - **Formalización al autorizar:** después del commit de la autorización y en su propia transacción,
   `LoanAuthorizationService::formalizeExternalManagedIfApplicable` lee la clave `formalization` del perfil de la
   entidad. Con null no radica y lo deja en el log; con una clave, `DelegatedOriginationFormalizations::for` devuelve la
@@ -111,8 +114,10 @@ pago (nunca toma el perfil de otra). Sus columnas son de dos clases:
   y lo resuelve un `if` en `PaymentPlanPayloadBuilder::resolveBond` (`pre_approval`, el `guarantee_percentage` que
   trajo la fuente de insumos, o `fng_table`, el % por plazo de `lender_term_fng_percentages`).
 - **Las que se usan tal cual.** `payment_days` (JSON; el primero es el que se usa cuando el cliente todavía no eligió),
-  `forced_bond_type` (pisa el tipo de fianza de la preaprobación; null lo deja en el de la preaprobación) y
-  `applies_four_per_thousand`.
+  `forced_bond_type` (pisa el tipo de fianza de la preaprobación; null lo deja en el de la preaprobación),
+  `applies_four_per_thousand` y `extra_days_interest` (`first_installment` por defecto si falta o está vacío, o
+  `last_installment` para cobrar en la última cuota el interés de los días que pasan de 30; un valor desconocido tira
+  `InvalidArgumentException`).
 
 Así, sumar una entidad que se comporta como otra ya registrada es agregar una fila; una que trae sus números o entrega
 la operación de otra forma pide escribir su clase y sumar su clave al registro.
@@ -124,11 +129,13 @@ fianza, o null con el motivo en `failureReason()`):
   preaprobación de Credifamilia en pre-approvals-service, para Salud y Materiales.
 - `creditop_x_pre_approval` → `CreditopXPreApprovalInputs`: para una entidad sin servicio de preaprobación propio
   cuya política vive en el motor de CreditopX (Banco Finandina). El monto máximo es el cupo que aprobó la preaprobación
-  `creditop_x` (pre-approvals-service, que llama a `available-quota`); la tasa, la de la línea de crédito activa
-  (`credit_line_by_lenders`, guardada N.M. y pasada a E.A.); el seguro, el del convenio con el comercio
-  (`lenders_by_allieds`, por millón o, si no hay, su % mensual); el % de fianza, el FGA de la categoría que eligió el
-  motor (`category.fga`) o, si no viene, el `guarantee_fund_percentage` del convenio; el tipo, siempre anticipada salvo
-  que el perfil fuerce otro. Sin línea activa, sin convenio o sin preaprobación aprobada devuelve null.
+  `creditop_x` (pre-approvals-service no la guarda: cada consulta llama a `available-quota` y vuelve a evaluar al
+  cliente); la tasa, la de la línea de crédito activa (`credit_line_by_lenders`, guardada N.M. y pasada a E.A.); el
+  seguro, el del convenio con el comercio (`lenders_by_allieds`, por millón o, si no hay, su % mensual); el % de
+  fianza, el FGA de la categoría que eligió el motor (`category.fga`) o, si no viene, el `guarantee_fund_percentage`
+  del convenio; el tipo, siempre anticipada salvo que el perfil fuerce otro. Sin línea activa, sin convenio o sin
+  preaprobación aprobada devuelve null. Expone además `approvedAmountNow()` para `OfferStillStandsGuard` (0 si el motor
+  responde `rejected` o `not_eligible`; `null` si falla o está `pending`).
 
 La migración que siembra los perfiles deja a Salud con fianza de la preaprobación y 4x1000, y a Materiales con fianza
 de la tabla FNG, anticipada y con 4x1000; los dos pagan el 2 o el 16, toman los insumos de la preaprobación de
@@ -156,16 +163,16 @@ fija. Cada servicio acota la solicitud con `DelegatedOriginationLenders::constra
 o a cualquier entidad de tipo 4 cuando lo llama un servicio interno sin entidad. `PaymentPlanContinueRequestService`
 devuelve, además de las cuotas, `advance_bond_total` y `total_amount` (monto más fianza) sólo cuando el tipo de
 fianza es el anticipado y su total es mayor que cero; con fianza vencida, que se cobra repartida en las cuotas, ambos
-van en null.
+van en null. Agrega además `first_installment_interest` y `first_installment_extra_days_interest` (0 si el perfil carga
+los días extra a la última cuota).
 
 Lo que sigue atado a Credifamilia y cómo entra una entidad sin preaprobado propio:
 
 - **Entidad de cálculo por defecto:** sin entidad de la ruta, `PaymentPlanLoanOptionsService` y
   `PaymentPlanPayloadBuilder` resuelven la entidad con `DelegatedOriginationLenders::engineLenderIdFor`: la de la
   solicitud si tiene perfil del riel; si no, `CredifamiliaLenders::engineLenderIdFor` (el id de la solicitud si es de
-  Credifamilia, y si no el 24). Además,
-  `PaymentPlanLoanOptionsService` acepta solicitudes sin entidad (null o 0) o del riel, y cualquiera con
-  `skip_lender_validation`.
+  Credifamilia, y si no el 24). Además, `PaymentPlanLoanOptionsService` acepta solicitudes sin entidad (null o 0) o
+  del riel, y cualquiera con `skip_lender_validation`.
 - **Preaprobación y alias:** `CredifamiliaPreApprovalInputs` consulta pre-approvals-service con la clave fija
   `credifamilia` (`CredifamiliaLenders::LENDING_PRODUCT_KEY`, no el `slug` de la entidad) y el id de la entidad como
   `lending_product_id`. El asistente manda el `slug`; pre-approvals-service normaliza en `LendingProductKey::Canonical`
@@ -190,10 +197,11 @@ Credifamilia, y su clave o alias en pre-approvals-service. `LenderIntegrationRul
 credencial propia al tipo 4 por su riel (`response_types.requires_credential`, y si es null la constante
 `REQUIRES_OWN_CREDENTIAL`, que incluye `RESPONSE_TYPE_CREDIFAMILIA`, 4), salvo que la entidad diga la suya en
 `lenders.requires_credential`: `false` la exime (Banco Finandina entra a pre-approvals-service con `NoAuthStrategy` y
-no lee credenciales de integración). En `legacy-application`, `UserController` delega la validación
-manual en `legacy-backend` y `solicitudesConValidacionManual` toma como candidata toda solicitud cuya entidad no sea
-de tipo 0 ni 1 (`whereNotIn('response_type', [0, 1])`), así que agrupa al 4 con el 2 y el 3; su listado de entidades (`LenderRetrievalService`) sigue tratando al 24 por id, no por tipo: le
-reescribe `response_type` a 1 y, con link de pago, lo incluye junto a las de tipo 1.
+no lee credenciales de integración). En `legacy-application`, `UserController` delega la validación manual en
+`legacy-backend` y `solicitudesConValidacionManual` toma como candidata toda solicitud cuya entidad no sea de tipo 0 ni
+1 (`whereNotIn('response_type', [0, 1])`), así que agrupa al 4 con el 2 y el 3; su listado de entidades
+(`LenderRetrievalService`) sigue tratando al 24 por id, no por tipo: le reescribe `response_type` a 1 y, con link de
+pago, lo incluye junto a las de tipo 1.
 
 ## El plan del riel 4: una ruta por pantalla y un solo cálculo
 
@@ -205,7 +213,7 @@ El asistente pide cada pantalla del plan a `payment-plan/{lender_slug}/…` (`Mo
 | `payment-dates/{solicitud}` | fecha de pago | una primera fecha por día de `payment_days` |
 | `installment-plan/{solicitud}/{día}` | plan de cuotas | las cuotas con el día elegido |
 | `payment-plan-summary/{solicitud}` | resumen antes de firmar | tasa, fianza con IVA, 4x1000, seguro y total |
-| `continue-request/{solicitud}` | retomar la solicitud | las cuotas, y el total de la fianza anticipada |
+| `continue-request/{solicitud}` | retomar la solicitud | las cuotas, el total de la fianza anticipada e intereses de cuota 1 |
 | `voucher/{solicitud}` | después de autorizar | el comprobante |
 
 Todas calculan con el mismo motor (`AmortizationEngine`, fórmula `CREDIFAMILIA_V3_FRENCH_PREAPPROVAL_MV_CALENDAR`),
@@ -219,10 +227,13 @@ sobre los insumos de la fuente que nombra el perfil:
   cuota base es una cuota francesa (PMT) sobre lo financiado.
 - **Seguro de vida:** lo financiado por el factor de seguro, en cada cuota.
 - **Primer período:** interés diario por los días calendario (`CalendarDaysCalculator`) entre el desembolso y la
-  primera fecha que pasan de 30.
+  primera fecha que pasan de 30, cargado en una sola cuota (`CalculationContext::extraDaysInterestPeriod`): la cuota 1
+  por defecto (`first_installment`), o la última si el perfil configura `extra_days_interest = last_installment`.
 
-Confirmar el plazo no recalcula: guarda `fee_number` después de validar que la simulación lo ofrece (ver la sección
-anterior) y que la cuota del plazo elegido cabe en la capacidad de pago (`CapacityFittingTerms::fits`),
+Para entidades con preaprobación `creditop_x` (`DelegatedOfferCheck`), tanto `simulate()` como `confirm()` en
+`ExternallyManagedPaymentScheduleService` ejecutan `OfferStillStandsGuard` (responde 409 si el cupo cayó o ya no
+aprueba). Confirmar el plazo no recalcula: guarda `fee_number` después de validar que la simulación lo ofrece (ver la
+sección anterior) y que la cuota del plazo elegido cabe en la capacidad de pago (`CapacityFittingTerms::fits`),
 rechazando con 422 si la supera.
 
 La carpeta `app/Services/PaymentPlan/DelegatedOrigination` se ordena en tres capas:

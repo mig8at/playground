@@ -2,13 +2,13 @@
   "version": 1,
   "title": "Credifamilia: fianza y monto de radicación",
   "summary": "Origen de la fianza, fórmula compartida y diferencias de entradas, formatos y respaldo entre SOAP, cuotas y comprobante; Salud y Materiales calculan la fianza distinto. También el plan de pagos: tasas, fechas (días 2 y 16), interés diario, seguro y cuota representativa.",
-  "reviewedAt": "2026-11-25T14:12:19+00:00",
+  "reviewedAt": "2026-12-01T13:48:11+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
       "path": "app/Services/PaymentPlan/DelegatedOrigination/PaymentPlanPayloadBuilder.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "4faf332874c951d29e1a9ea2096153d77e0ef015",
+      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
+      "blob": "462f83f23753debc44b5f0fb36cb180568afbee2",
       "sections": [
         "la-fianza-la-decide-el-perfil-de-la-entidad",
         "compartir-formula-no-garantiza-montos-ni-formatos-identicos",
@@ -51,8 +51,8 @@
     {
       "repo": "legacy-backend",
       "path": "app/Services/PaymentPlan/DelegatedOrigination/Engine/CalculationContext.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "c343c3af6982957f2593f5ac85341e629bbf6b97",
+      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
+      "blob": "eb917d306b2fd184886c461cc1ddd788f534545b",
       "sections": [
         "la-fianza-la-decide-el-perfil-de-la-entidad",
         "una-formula-compartida-con-dos-tratamientos-de-fianza",
@@ -101,8 +101,8 @@
     {
       "repo": "legacy-backend",
       "path": "app/Services/PaymentPlan/DelegatedOrigination/DelegatedOriginationLenderProfile.php",
-      "commit": "df3e36bacd1428c45f3f43955b300758bba31f1c",
-      "blob": "0dd1d7f24af3787387731e656ef44d2d896b8e2a",
+      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
+      "blob": "0a8bc39a0d2ed350fe618e7d8f7385222a7eef66",
       "sections": [
         "la-fianza-la-decide-el-perfil-de-la-entidad",
         "una-formula-compartida-con-dos-tratamientos-de-fianza",
@@ -131,8 +131,8 @@
     {
       "repo": "legacy-backend",
       "path": "app/Services/PaymentPlan/DelegatedOrigination/DTO/PaymentPlanInput.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "890756ebd2496c150e9ad09fa6a8be891931d92e",
+      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
+      "blob": "0c670b8ecb50d2805621a394ca2dbd5669297762",
       "sections": [
         "una-formula-compartida-con-dos-tratamientos-de-fianza"
       ]
@@ -167,8 +167,8 @@
     {
       "repo": "legacy-backend",
       "path": "app/Services/PaymentPlan/DelegatedOrigination/Engine/ScheduleGenerator.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "f6f8b5c00093b54ddb83dd974613ffe20e726a40",
+      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
+      "blob": "d4e4b98735465561091702a87ce9f0ba5266b74f",
       "sections": [
         "el-plan-de-pagos-tasas-fechas-y-cuotas"
       ]

@@ -16,14 +16,16 @@ de `AlliedBranchesByUser` (`allied_branch_id`, `user_id`) por cada sucursal de `
 
 ## La baja apaga, sufija el documento y borra el contacto
 
-`users` no tiene `deleted_at` y el modelo `User` no usa `SoftDeletes`, en ninguno de los dos monolitos: la baja no
-borra la fila. `UserRepository::disable()` (`Modules/UsersV1/App/Repositories/UserRepository.php`) sólo actúa sobre un
-usuario activo: calcula el sufijo y, en una transacción, deja `status` deshabilitado, `email`, `cell_phone` y
-`cognito_id` en `NULL`, y `document_number` con `-t<n>`. El número sale de las filas que ya llevan `-t` para ese
-documento (`SUBSTRING_INDEX(document_number, '-t', -1) + 1`), así que la misma persona dada de baja varias veces
-queda como `…-t1`, `…-t2`. El cálculo corre antes de la transacción, no dentro. Se llega por
-`DELETE /api/v1/mobile-onboarding/users` (`DeleteUserService`). `DisableUserService` responde éxito (`USV21000`) cuando
-no hay nada que deshabilitar.
+La baja lógica de `DisableUserService` no borra la fila ni escribe `deleted_at` (la baja del backoffice sí lo escribe),
+y `users` en `UsersV1` no usa `SoftDeletes`. `UserRepository::disable()`
+(`Modules/UsersV1/App/Repositories/UserRepository.php`) sólo actúa sobre un usuario activo: calcula el sufijo y, en una
+transacción, deja `status` deshabilitado, `email`, `cell_phone` y `cognito_id` en `NULL`, y `document_number` con
+`-t<n>`. El número sale de las filas que ya llevan `-t` para ese documento
+(`SUBSTRING_INDEX(document_number, '-t', -1) + 1`), así que la misma persona dada de baja varias veces queda como
+`…-t1`, `…-t2`. El cálculo corre antes de la transacción, no dentro. Se llega por
+`DELETE /api/v1/mobile-onboarding/users` (`DeleteUserService` de `MobileOnboardingV1`) y por
+`MobileOnboardingService::deleteUserOrchestrator` (módulo `Onboarding`), ambos vía `adaptDisableUserResponse`.
+`DisableUserService` responde éxito (`USV21000`) cuando no hay nada que deshabilitar.
 
 ## Buscar por documento o correo no encuentra a uno dado de baja
 

@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Cómo entra y se aplica un pago CreditopX",
   "summary": "La cascada del pago mínimo, qué se hace con el sobrante (pago total, abono o retenido), la idempotencia por transacción y cómo llega el pago por Wompi (intención, webhook, vista previa pública y su token, consulta de estado), la cuota inicial y la caja de Pullman, en los dos monolitos.",
-  "reviewedAt": "2026-11-25T14:24:33+00:00",
+  "reviewedAt": "2026-12-01T13:48:11+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -278,8 +278,8 @@
     {
       "repo": "legacy-backend",
       "path": "config/services.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "f6472f408e6eaa48f116aff0238abb9af32de1ab",
+      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
+      "blob": "394beb23bf8cc0a0dce8a2b79e4641d29a09d47e",
       "sections": [
         "wompi-intencion-y-webhook",
         "wompi-vista-previa-publica"

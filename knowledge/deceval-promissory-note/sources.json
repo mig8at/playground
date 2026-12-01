@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Pagaré en Deceval: ruteo, credencial y depuración",
   "summary": "Qué manda el pagaré de un lender a Deceval (promissory_types y catálogo de firma), cómo cada monolito elige al azar la credencial del depositante en crear y en firmar por separado, qué datos del girador se envían, cómo se reutiliza el título y dónde depurarlo (deceval_logs, logs, promissory_notes).",
-  "reviewedAt": "2026-11-25T14:24:33+00:00",
+  "reviewedAt": "2026-12-01T13:48:11+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -114,8 +114,8 @@
     {
       "repo": "legacy-backend",
       "path": "config/services.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "f6472f408e6eaa48f116aff0238abb9af32de1ab",
+      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
+      "blob": "394beb23bf8cc0a0dce8a2b79e4641d29a09d47e",
       "sections": [
         "la-credencial-del-depositante"
       ]
@@ -212,8 +212,8 @@
     {
       "repo": "legacy-backend",
       "path": "app/Actions/RiskCentrals/Experian.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "1649ca1876331315b68133329056e9653c5c7e59",
+      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
+      "blob": "eba1d24f0831bcc010313cdf316e292897520074",
       "sections": [
         "la-credencial-del-depositante"
       ]
@@ -221,8 +221,8 @@
     {
       "repo": "legacy-backend",
       "path": "app/Actions/RiskCentrals/Ado.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "66a344c2a9b0c36af0ac7a5fe40b1ff1fdbd4779",
+      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
+      "blob": "1dc68cd6cd89a00776474c75557f58343b7117f3",
       "sections": [
         "la-credencial-del-depositante"
       ]
@@ -230,8 +230,8 @@
     {
       "repo": "legacy-backend",
       "path": "app/Actions/RiskCentrals/Mareigua.php",
-      "commit": "64e42360aa9081a752c22c56a0b2a42fd3b3c185",
-      "blob": "e2243fd72d449ae83bcc1a56d07ac478cc2c91b3",
+      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
+      "blob": "ed9f02e01a9c6383c8848b8594d9169b8075b32c",
       "sections": [
         "la-credencial-del-depositante"
       ]

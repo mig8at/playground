@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Política de Finandina en el motor de CreditopX",
   "summary": "Perfiles con capacity_method finandina_v1: compuertas de la entidad, letra por Advance 1.1, ingreso sólo de Ágil Data o Mareigua, reporte de 60 días, experiencia, zonas en la etapa extendida, plazos que caben, oferta sostenida hasta firmar, topes del mes atados al tipo 2, y lo que se carga a mano.",
-  "reviewedAt": "2026-11-25T22:10:31+00:00",
+  "reviewedAt": "2026-12-01T13:48:11+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -193,8 +193,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Services/InitialFee/OfferStillStandsGuard.php",
-      "commit": "64e42360aa9081a752c22c56a0b2a42fd3b3c185",
-      "blob": "8f93b8024e07d090e9f3b22e3ee9d600b8a1f244",
+      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
+      "blob": "36c8ac60e800ffe65dabc7e1ecfc2e89f81f69be",
       "sections": [
         "del-cupo-a-la-firma-el-plazo-y-la-oferta",
         "los-topes-del-mes-de-la-entidad-y-por-cliente"
@@ -221,8 +221,8 @@
     {
       "repo": "pre-approvals-service",
       "path": "internal/infra/lending_products/creditop_x/adapter.go",
-      "commit": "b2684a2e697f67063d04ffa714a30b4d5fc367d4",
-      "blob": "b3e62db44cf65b324c808d1d216db6fdb044f3ee",
+      "commit": "ce751f18293b7f50871c07377b1ff47cb5fda686",
+      "blob": "5e9fe2570e94170b3fe0c7adc7fd327b3ded43e1",
       "sections": [
         "lo-que-el-adr-deja-fuera-o-da-por-supuesto"
       ]
@@ -230,8 +230,8 @@
     {
       "repo": "legacy-backend",
       "path": "app/Services/PaymentPlan/DelegatedOrigination/CreditopXPreApprovalInputs.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "08f3265146056ae5d9d9670ee86434ff7aea5a0e",
+      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
+      "blob": "48d4211fd340b7ad8a69112b02dda1ec5920327c",
       "sections": [
         "la-fianza-el-seguro-y-la-cuota-los-documentos-de-finandina-contra-el-plan",
         "lo-que-se-carga-a-mano"
@@ -249,8 +249,8 @@
     {
       "repo": "legacy-backend",
       "path": "app/Services/PaymentPlan/DelegatedOrigination/PaymentPlanPayloadBuilder.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "4faf332874c951d29e1a9ea2096153d77e0ef015",
+      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
+      "blob": "462f83f23753debc44b5f0fb36cb180568afbee2",
       "sections": [
         "la-fianza-el-seguro-y-la-cuota-los-documentos-de-finandina-contra-el-plan"
       ]
@@ -258,8 +258,8 @@
     {
       "repo": "legacy-backend",
       "path": "app/Services/PaymentPlan/DelegatedOrigination/Engine/CalculationContext.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "c343c3af6982957f2593f5ac85341e629bbf6b97",
+      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
+      "blob": "eb917d306b2fd184886c461cc1ddd788f534545b",
       "sections": [
         "la-fianza-el-seguro-y-la-cuota-los-documentos-de-finandina-contra-el-plan"
       ]
@@ -267,8 +267,8 @@
     {
       "repo": "legacy-backend",
       "path": "app/Services/PaymentPlan/DelegatedOrigination/Engine/ScheduleGenerator.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "f6f8b5c00093b54ddb83dd974613ffe20e726a40",
+      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
+      "blob": "d4e4b98735465561091702a87ce9f0ba5266b74f",
       "sections": [
         "la-fianza-el-seguro-y-la-cuota-los-documentos-de-finandina-contra-el-plan"
       ]
