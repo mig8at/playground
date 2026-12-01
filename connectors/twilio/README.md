@@ -280,6 +280,8 @@ envío a aprobación):
 
 Medido el 2026-11-30 con una llave Standard de Grupo Alianza: crea y borra (se probó con un template descartable) pero
 NO lee el recurso Accounts (401: Twilio lo reserva a las llaves Main); `accounts` e `inventory` siguen igual.
+⚠ Meta rechaza un template que EMPIEZA o TERMINA con una variable («Variables can’t be at the start or end of the template»,
+subCode 2388299; medido el 2026-11-30 con `onvacation_continue_on_mobile`): siempre texto antes y después de `{{n}}`.
 `submit` se niega si el template ya se mandó (no se puede volver a mandar: rehacerlo es crear `<nombre>_v2`). El JSON de
 `create`, p. ej. el OTP: `{"friendly_name":"onvacation_otp","language":"es_MX","types":{"whatsapp/authentication":
 {"add_security_recommendation":true,"actions":[{"type":"COPY_CODE","copy_code_text":"Copiar"}]}}}`.

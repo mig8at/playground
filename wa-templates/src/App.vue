@@ -79,13 +79,18 @@ const CATEGORIES = [
 ]
 // `scope` separa las carpetas de un grupo interno de las de otro (y de las sueltas); `depth` es desde qué segmento del
 // nombre se arma el árbol (1 dentro de un grupo interno: el primero es el grupo, ya dicho por la carpeta padre).
-function categoryNodes(list, scope = '', depth = 0) {
+// `whole`: dentro de un grupo declarado el resto del nombre es UN mensaje (`continue_on_mobile`), no más carpetas: la
+// convención es {grupo}_{mensaje…} y Twilio no admite `-` ni otro separador para distinguir niveles.
+function categoryNodes(list, scope = '', depth = 0, whole = false) {
   const known = new Set(CATEGORIES.map((c) => c.id))
   return CATEGORIES.map((c) => {
     const items = list.filter((t) => (known.has(t.category || '') ? (t.category || '') : '') === c.id)
     const id = c.id || 'none'
     // la carpeta de la categoría es `cat:…`; sus carpetas de prefijo van con `…/`, que no empieza con `cat:`
-    return { path: 'cat:' + scope + id, label: c.label, count: items.length, children: buildTree(items, depth, scope + id + '/'), category: true }
+    const children = whole
+      ? items.map((t) => ({ leaf: t, label: t.name.split('_').slice(depth).join('_') || t.name })).sort((a, b) => rank(a.leaf) - rank(b.leaf) || a.label.localeCompare(b.label))
+      : buildTree(items, depth, scope + id + '/')
+    return { path: 'cat:' + scope + id, label: c.label, count: items.length, children, category: true }
   }).filter((n) => n.count)
 }
 // Los nodos de un número: sus grupos (declarados primero, después por nombre; abiertos los declarados) y al final la
@@ -95,7 +100,7 @@ function groupNodes(g) {
   const inGroup = (t, grp) => t.name === grp || t.name.startsWith(grp + '_')
   const groups = declared.map((grp) => {
     const items = g.templates.filter((t) => inGroup(t, grp))
-    return { path: 'grp:' + grp, label: grp, count: items.length, children: categoryNodes(items, grp + ':', 1), internal: true }
+    return { path: 'grp:' + grp, label: grp, count: items.length, children: categoryNodes(items, grp + ':', 1, true), internal: true }
   }).filter((n) => n.count || !query.value)
   const loose = g.templates.filter((t) => !declared.some((grp) => inGroup(t, grp)))
   // los sueltos también van en una carpeta, al final: así cada número tiene la misma forma (grupos y «sin grupo»)

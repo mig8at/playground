@@ -39,7 +39,9 @@ adjunto arriba y los botones abajo; el OTP con el texto fijo que pone Meta.
   lo único que agrupa además del nombre es la categoría de la aprobación: Autenticación · Utilidad ·
   Marketing · Sin categoría (los que no se mandaron a Meta). ⚠ Meta puede cambiar la categoría al aprobar (UTILITY que
   vuelve MARKETING, `connectors/twilio/README.md`): el template se muda de carpeta, y eso avisa que cambió el precio.
-  Adentro, como un explorador de claves de Redis: un prefijo que comparten dos o más es carpeta; uno solo queda como hoja;
+  Dentro de un grupo declarado, el resto del nombre es UN mensaje y va entero (`continue_on_mobile`, no continue › on ›
+  mobile): Twilio sólo admite minúsculas, números y `_` (ni `-` ni otro separador), así que el nivel lo da la posición.
+  En «sin grupo», como un explorador de claves de Redis: un prefijo que comparten dos o más es carpeta; uno solo queda como hoja;
   hasta 3 niveles.
 - **La convención para los nuevos: `{grupo}_{mensaje…}`**, p. ej. `onvacation_otp` (decisión de Miguel, 2026-11-30). Sin
   área (la da la categoría), sin país (cada grupo es un número, y el número ya es de un país) y **sin versión la
@@ -59,8 +61,13 @@ adjunto arriba y los botones abajo; el OTP con el texto fijo que pone Meta.
   | template | SID | tipo | categoría | de dónde sale |
   |---|---|---|---|---|
   | `onvacation_otp` | `HXf81fe7ff…` | authentication | AUTHENTICATION, aprobado el mismo día | copia del OTP de producción `otp_message` (`HXbe5ecfa…`, el que quema `OtpService.php`) |
-  | `onvacation_otp_complement` | `HX82587a61…` | text | UTILITY, mandado | copia de `elite_vacations_otp_complement`, que `OtpService.php` manda tras el OTP sólo al allied 313 |
-  | `onvacation_continue_on_mobile` | `HXe03c59b5…` | text, `{{1}}` nombre `{{2}}` enlace | UTILITY, mandado | el «sigue en tu celular» (`sendContinueOnMobileLink`), más sobrio que `continue_user_flow_for_mobile` de la principal, que Meta pasó a MARKETING por los emojis |
+  | `onvacation_otp_complement` | `HX82587a61…` | text | UTILITY, en revisión | copia de `elite_vacations_otp_complement`, que `OtpService.php` manda tras el OTP sólo al allied 313 |
+  | `onvacation_continue_on_mobile` | `HXe03c59b5…` | text, `{{1}}` nombre `{{2}}` enlace | UTILITY, **rechazado** (termina en variable) | el «sigue en tu celular» (`sendContinueOnMobileLink`), más sobrio que `continue_user_flow_for_mobile` de la principal, que Meta pasó a MARKETING por los emojis |
+
+  ⚠ `onvacation_continue_on_mobile` lo **rechazó Meta** en minutos: «Variables can’t be at the start or end of the
+  template» (subCode 2388299). La regla vale aunque en la principal haya aprobados viejos que terminan en variable: un
+  template nuevo no puede empezar ni terminar con `{{n}}`. Rehacerlo es `onvacation_continue_on_mobile_v2`, con texto
+  después del enlace.
 
   El OTP se creó en la consola (antes de tener una llave con escritura) y se borraron dos nombres anteriores
   (`onvacation_auth_otp_co_v1`, `onvacation_otp_co_v1`) al acortar la convención; los demás, por API.
