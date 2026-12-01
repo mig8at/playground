@@ -33,11 +33,22 @@ try{const p=await nav.abrir('http://localhost:5181/ciudad?lugar=bogota&jugadores
   if(r.cumple&&PENDIENTES[u.tipo])falla('un pendiente anotado ya no falla: quitarlo de PENDIENTES',{tipo:u.tipo});
   if(!r.cumple&&PENDIENTES[u.tipo]){pend.push(u.tipo+': '+PENDIENTES[u.tipo]);continue;}
   if(!r.cumple)falla('un tipo de apartamento deja ver por donde no hay abertura',{tipo:u.tipo,ejemplo:u.id,veces:u.veces,cuenta:r.cuenta,fugas:r.fugas.slice(0,3)});}
+ // 3: LAS CASAS (2026-12-01), también una por tipo —engine/unidades.js casasDe, lib/fugas-luz.js fugasDeCasa—. El medidor se prueba con una:
+ // quitada entera del catálogo, tiene que ver por el muro; de vuelta, nada.
+ {const casas=JSON.parse(await p.evaluar(`(async()=>{const d=window.__demo,{casasDe}=await import('/src/engine/unidades.js'),{entregaCasa}=await import('/src/engine/entrega.js'),P=d.plan.entero||d.plan,K=casasDe(P,{entrega:entregaCasa}),orden=P.isla.casas.map((c,i)=>c.spec?i:-1).filter(i=>i>=0),T=new Map();
+   for(const k of K){if(!T.has(k.tipo))T.set(k.tipo,{tipo:k.tipo,id:k.id,k:orden.indexOf(k.casa),pisos:k.pisos,area:k.area,veces:0});T.get(k.tipo).veces++;}return JSON.stringify({casas:K.length,tipos:[...T.values()]})})()`,{tiempo:60000}));
+  R.casas=casas.casas;R.tiposCasa=casas.tipos.length;R.casasMal=0;R.casasNuevas=0;
+  const medirCasa=(k,antes='')=>p.evaluar(`(async()=>{const d=window.__demo,W=ms=>new Promise(r=>setTimeout(r,ms)),h=d.viviendas.houses[${k}];d.player.x=h.x;d.player.z=h.z;d.player.feet=h.y+.3;await W(2200);${antes}return JSON.stringify(d.fugasDeCasa(${k}))})()`,{tiempo:60000}).then(JSON.parse);
+  {const u=casas.tipos[0],q=s=>`try{d.sql(${JSON.stringify(s)});}catch(e){}await W(700);`;M.casaEntera=await medirCasa(u.k);M.casaQuitada=await medirCasa(u.k,q('quitar donde tipo=casa id='+u.id.slice(1)));M.casaVuelta=await medirCasa(u.k,q('poner donde tipo=casa id='+u.id.slice(1)));
+   if(!(M.casaQuitada.cuenta.muro>50))falla('el medidor no vio nada al quitar la casa entera',{id:u.id,cuenta:M.casaQuitada.cuenta});if(!M.casaVuelta.cumple)falla('con la casa de vuelta, el medidor sigue viendo fugas',{id:u.id,fugas:M.casaVuelta.fugas.slice(0,2)});}
+  for(const u of casas.tipos){if(!TODO&&visto[u.tipo]?.cumple)continue;R.casasNuevas++;const r=await medirCasa(u.k);visto[u.tipo]={cumple:r.cumple,casa:true,ejemplo:C+':'+u.id,area:u.area,pisos:u.pisos,puntos:r.puntos,porVentana:r.cuenta.ventana,porPuerta:r.cuenta.puerta,fugas:r.fugas.slice(0,3)};
+   if(!r.cumple){R.casasMal++;falla('un tipo de casa deja ver por donde no hay abertura',{tipo:u.tipo,ejemplo:u.id,veces:u.veces,cuenta:r.cuenta,fugas:r.fugas.slice(0,3)});}}}
  if(p.errores.length)falla('errores de la página',{e:p.errores.slice(0,3)});
 }finally{await nav.cerrar();}
 fs.writeFileSync(REF,JSON.stringify(Object.fromEntries(Object.entries(visto).sort()),null,1));
 const nuevos=R.medidos.filter(m=>!m.deAntes).length,mal=R.medidos.filter(m=>!m.cumple);
 console.log(`luz por tipo · ciudad ${C} · ${R.unidades} apartamentos, ${R.tipos} tipos: ${nuevos} medidos ahora y ${R.tipos-nuevos} ya vistos · ${R.tipos-mal.length} sin fugas${mal.length?', '+mal.length+' CON FUGAS (en '+mal.reduce((a,m)=>a+m.veces,0)+' apartamentos)':''} · ${R.medidos.filter(m=>m.duplex).length} dúplex, medidos en sus dos niveles · el medidor: sin fachada ${M.sinFachada?.cuenta.muro??'—'} píxeles por el muro, sin losas ${M.sinLosas?.cuenta.piso??'—'} por el piso · ${Object.keys(visto).length} tipos en la referencia · ${((Date.now()-t0)/1000).toFixed(0)} s`);
 for(const q of pend)console.log('  PENDIENTE (anotado, sin arreglar) · '+q);
+console.log(`  casas: ${R.casas??'—'}, ${R.tiposCasa??'—'} tipos: ${R.casasNuevas??'—'} medidos ahora · ${(R.tiposCasa||0)-(R.casasMal||0)} sin fugas · el medidor: con la casa quitada ${M.casaQuitada?.cuenta.muro??'—'} píxeles por el muro`);
 console.log(`fallas: ${[...fallas.values()].reduce((a,f)=>a+f.n,0)}`);for(const [k,f] of fallas)console.log(`  ${f.n}\t${k}\n${f.ej.map(e=>'        '+JSON.stringify(e).slice(0,500)).join('\n')}`);
 process.exit(fallas.size?1:0);

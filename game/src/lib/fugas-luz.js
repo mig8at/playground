@@ -53,3 +53,21 @@ export function fugasDeUnidad(X,L,lv,n,y0,{techoAbierto=false}={}){const qs=lv.r
  for(const r of arriba){let mejor=null,md=1e9;const cx=r.x+r.w/2,cz=r.y+r.h/2;for(let x=r.x+1;x<r.x+r.w;x+=1)for(let z=r.y+1;z<r.y+r.h;z+=1){if(en(vacios.map(v=>({x:v.x-.6,y:v.y-.6,w:v.w+1.2,h:v.h+1.2})),x,z))continue;const d=Math.hypot(x-cx,z-cz);if(d<md){md=d;mejor={x,z};}}if(mejor)ojos.push({x:mejor.x,y:y1+FUGAS.ojos,z:mejor.z,zona:'entrepiso'});}
  for(const ojo of ojos){const r=fugasDesde(X,ojo,salidaDe(ojo),vano);pixeles+=r.pixeles;for(const k in total)total[k]+=r.cuenta[k]||0;for(const [donde,px] of r.donde)if(px>=FUGAS.minimo){const [por,xyz]=donde.split('@');fugas.push({por,en:xyz.split(',').map(Number),pixeles:px,zona:ojo.zona});}}
  return {puntos:ojos.length,pixeles,cuenta:total,fugas,cumple:!fugas.length,duplex:!!dx,parcial:false};}
+
+// Las fugas de UNA CASA del monte (2026-12-01, Miguel: «sí, pasa a las casas»). h: la casa armada (lib/vivienda3d.js: {x, y, z, ry, plan}),
+// con su plano de adentro en plan.spec.hogar (u a lo ancho, v desde el frente; en la casa, x = u − ox, z = D − v − oz, y la casa girada ry en
+// el mundo). Su volumen: una caja por piso —sus cuartos de adentro; el porche y la terraza son afuera— y, entre los dos pisos, el hueco de la
+// ESCALERA: por ahí se pasa de uno a otro; fuera de él hay losa («entrepiso»). Las aberturas son las del plano armado (plan.openings: cada
+// puerta y cada ventana de afuera, con su ancho y su alto): salir por una, dentro de su alto, está permitido. Un punto por cuarto.
+export function fugasDeCasa(X,h){const P=h.plan,H=P.spec.hogar,co=Math.cos(h.ry||0),si=Math.sin(h.ry||0),AF=new Set(['porche','terraza']),paso=FUGAS.paso;
+ const aLocal=(wx,wy,wz)=>{const dx=wx-h.x,dz=wz-h.z;return [dx*co-dz*si,wy-h.y,dx*si+dz*co];},aMundo=(lx,ly,lz)=>({x:h.x+lx*co+lz*si,y:h.y+ly,z:h.z-lx*si+lz*co});
+ const rect=q=>({x0:q.u0-P.ox,x1:q.u1-P.ox,z0:P.D-q.v1-P.oz,z1:P.D-q.v0-P.oz,tipo:q.type}),en=(rs,x,z)=>rs.some(r=>x>=r.x0&&x<=r.x1&&z>=r.z0&&z<=r.z1);
+ const N=H.levels.map(lv=>lv.rooms.filter(q=>!AF.has(q.type)).map(rect)),yN=[P.FLOOR0,P.H1,P.H1+(P.H1-P.FLOOR0)],dos=H.levels.length>1,esc=dos?H.levels[1].rooms.filter(q=>q.type==='escalera').map(rect):[],yTope=dos?yN[2]:yN[1];
+ const vano=(wx,wy,wz)=>{const [x,y,z]=aLocal(wx,wy,wz);for(const o of P.openings||[]){if(o.inner)continue;const a=o.axis==='x'?x:z,b=o.axis==='x'?z:x,m=(o.ext??o.w/2)+.15;if(Math.abs(b-o.at)<FUGAS.cercaVano&&Math.abs(a-o.c)<m&&y>o.y0-.25&&y<o.y0+o.h+.25)return o.kind==='window'?'ventana':'puerta';}return null;};
+ const total={ventana:0,puerta:0,muro:0,piso:0,techo:0,entrepiso:0},fugas=[];let pixeles=0;const ojos=[];
+ H.levels.forEach((lv,k)=>{for(const q of lv.rooms){if(AF.has(q.type)||(q.type==='escalera'&&k>0))continue;const r=rect(q);ojos.push({l:[(r.x0+r.x1)/2,yN[k]+FUGAS.ojos,(r.z0+r.z1)/2],zona:q.type+(k?' (arriba)':'')});}});
+ for(const o of ojos){const [ex,ey,ez]=o.l,ojo=aMundo(ex,ey,ez);
+  const salida=(wdx,wdy,wdz)=>{const dx=wdx*co-wdz*si,dy=wdy,dz=wdx*si+wdz*co;let k=ey<yN[1]?0:1;const fin=(t,por,x,y,z)=>({t,por,...aMundo(x,y,z)});
+   for(let t=paso;t<60;t+=paso){const x=ex+dx*t,y=ey+dy*t,z=ez+dz*t;if(y<=yN[0])return fin(t,'piso',x,y,z);if(y>=yTope)return fin(t,'techo',x,y,z);const kk=y<yN[1]?0:1;if(kk!==k){if(!en(esc,x,z))return fin(t,'entrepiso',x,y,z);k=kk;}if(!en(N[k]||[],x,z))return fin(t,'muro',x,y,z);}return null;};
+  const r=fugasDesde(X,ojo,salida,vano);pixeles+=r.pixeles;for(const c in total)total[c]+=r.cuenta[c]||0;for(const [donde,px] of r.donde)if(px>=FUGAS.minimo){const [por,xyz]=donde.split('@');fugas.push({por,en:xyz.split(',').map(Number),pixeles:px,zona:o.zona});}}
+ return {puntos:ojos.length,pixeles,cuenta:total,fugas,cumple:!fugas.length};}
