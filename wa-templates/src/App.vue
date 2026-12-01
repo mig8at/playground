@@ -63,27 +63,39 @@ function toggleGroup(name) {
 // ({grupo}_{área}_{mensaje…}_{país}_v{n}, wa-templates/CLAUDE.md). Como en un explorador de claves de Redis, un
 // prefijo que comparten dos o más templates es una carpeta; uno solo queda como hoja. Hasta MAX_DEPTH niveles.
 const MAX_DEPTH = 3
-// Un grupo interno declarado en groups.json (onvacation en alianza) arma SIEMPRE su carpeta, aunque tenga un solo
-// template: existe desde el primero. Los demás prefijos sólo se vuelven carpeta si los comparten dos o más.
-let declaredGroups = new Set()
-const forced = (t, depth) => depth === 0 && declaredGroups.has(t.name.split('_')[0])
-// El primer nivel de cada grupo es la CATEGORÍA de Meta (lo único que Twilio da para agrupar, además del nombre): dice
-// para qué es y cuánto cuesta. Un template sin mandar a Meta no tiene; Meta puede cambiarla al aprobar, y entonces el
-// template se muda de carpeta (connectors/twilio/README.md: UTILITY que vuelve MARKETING).
+// El orden dentro de cada número (decisión de Miguel, 2026-11-30): primero los GRUPOS INTERNOS declarados en
+// groups.json (onvacation en alianza), cada uno como carpeta padre; adentro, la CATEGORÍA de Meta; adentro, el resto
+// del nombre por prefijo. Lo que no es de ningún grupo declarado (los nombres viejos) va directo por categoría.
+// La categoría es lo único que Twilio da para agrupar, además del nombre: dice para qué es y cuánto cuesta. Un template
+// sin mandar a Meta no tiene; Meta puede cambiarla al aprobar, y entonces el template se muda de carpeta
+// (connectors/twilio/README.md: UTILITY que vuelve MARKETING).
 const CATEGORIES = [
   { id: 'AUTHENTICATION', label: 'Autenticación' },
   { id: 'UTILITY', label: 'Utilidad' },
   { id: 'MARKETING', label: 'Marketing' },
   { id: '', label: 'Sin categoría' },
 ]
-function categoryNodes(list) {
+// `scope` separa las carpetas de un grupo interno de las de otro (y de las sueltas); `depth` es desde qué segmento del
+// nombre se arma el árbol (1 dentro de un grupo interno: el primero es el grupo, ya dicho por la carpeta padre).
+function categoryNodes(list, scope = '', depth = 0) {
   const known = new Set(CATEGORIES.map((c) => c.id))
   return CATEGORIES.map((c) => {
     const items = list.filter((t) => (known.has(t.category || '') ? (t.category || '') : '') === c.id)
     const id = c.id || 'none'
-    // la carpeta de la categoría es `cat:<id>`; sus carpetas de prefijo van con `<id>/…`, que no empieza con `cat:`
-    return { path: 'cat:' + id, label: c.label, count: items.length, children: buildTree(items, 0, id + '/'), category: true }
+    // la carpeta de la categoría es `cat:…`; sus carpetas de prefijo van con `…/`, que no empieza con `cat:`
+    return { path: 'cat:' + scope + id, label: c.label, count: items.length, children: buildTree(items, depth, scope + id + '/'), category: true }
   }).filter((n) => n.count)
+}
+// Los nodos de un número: sus grupos internos (abiertos por defecto) y después lo suelto, por categoría.
+function groupNodes(g) {
+  const declared = g.groups || []
+  const inGroup = (t, grp) => t.name === grp || t.name.startsWith(grp + '_')
+  const nodes = declared.map((grp) => {
+    const items = g.templates.filter((t) => inGroup(t, grp))
+    return { path: 'grp:' + grp, label: grp, count: items.length, children: categoryNodes(items, grp + ':', 1), internal: true }
+  }).filter((n) => n.count || !query.value)
+  const rest = g.templates.filter((t) => !declared.some((grp) => inGroup(t, grp)))
+  return [...nodes, ...categoryNodes(rest)]
 }
 function buildTree(list, depth = 0, prefix = '') {
   const buckets = new Map()
@@ -96,7 +108,7 @@ function buildTree(list, depth = 0, prefix = '') {
   }
   const out = []
   for (const { key, items } of buckets.values()) {
-    if (key === null || depth >= MAX_DEPTH || (items.length === 1 && !forced(items[0], depth))) {
+    if (key === null || depth >= MAX_DEPTH || items.length === 1) {
       for (const t of items) out.push({ leaf: t, label: t.name.split('_').slice(depth).join('_') })
     } else {
       const path = prefix + key + '_'
@@ -107,8 +119,10 @@ function buildTree(list, depth = 0, prefix = '') {
   return out.sort((a, b) => (!!b.children - !!a.children) || a.label.localeCompare(b.label))
 }
 const openNodes = ref(new Set(JSON.parse(localStorage.getItem('wa-templates.open-nodes') || '[]')))
-// Las categorías arrancan abiertas y las carpetas de prefijo cerradas: el mismo conjunto guarda la excepción de cada una.
-const nodeOpen = (g, path) => !!query.value || (path.startsWith('cat:') !== openNodes.value.has(g + ':' + path))
+// Los grupos internos y las categorías arrancan abiertos; las carpetas de prefijo, cerradas. El mismo conjunto guarda la
+// excepción de cada una.
+const openByDefault = (path) => path.startsWith('cat:') || path.startsWith('grp:')
+const nodeOpen = (g, path) => !!query.value || (openByDefault(path) !== openNodes.value.has(g + ':' + path))
 function toggleNode(g, path) {
   const k = g + ':' + path, next = new Set(openNodes.value)
   next.has(k) ? next.delete(k) : next.add(k)
@@ -124,8 +138,7 @@ function treeRows(g) {
       if (n.children && nodeOpen(g.name, n.path)) walk(n.children, depth + 1)
     }
   }
-  declaredGroups = new Set(g.groups || [])
-  walk(categoryNodes(g.templates), 0)
+  walk(groupNodes(g), 0)
   return rows
 }
 
@@ -197,7 +210,7 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
               <template v-if="g.name">
                 <template v-for="r in treeRows(g)" :key="r.path || r.leaf.sid">
                   <button v-if="r.children" type="button" class="nav-row tree-node" :style="{ '--depth': r.depth }" :aria-expanded="nodeOpen(g.name, r.path)" :title="`${r.path}… · ${r.count} templates`" @click="toggleNode(g.name, r.path)">
-                    <span class="ui-icon chev" :class="{ open: nodeOpen(g.name, r.path) }" data-icon="chevron" aria-hidden="true"></span><span class="nav-name" :class="r.category ? 'cat' : 'mono'">{{ r.label }}</span><span class="count">{{ r.count }}</span>
+                    <span class="ui-icon chev" :class="{ open: nodeOpen(g.name, r.path) }" data-icon="chevron" aria-hidden="true"></span><span class="nav-name" :class="r.internal ? 'grp' : r.category ? 'cat' : 'mono'">{{ r.label }}</span><span class="count">{{ r.count }}</span>
                   </button>
                   <a v-else class="nav-row tree-leaf" :style="{ '--depth': r.depth }" :class="{ on: picked?.kind === 'template' && picked.id === r.leaf.sid }" :href="`#/template/${r.leaf.sid}`" :title="`${r.leaf.name} · ${STATUS[r.leaf.status] || r.leaf.status}`">
                     <span class="dot" :class="statusClass(r.leaf.status)" aria-hidden="true"></span><span class="nav-name mono">{{ r.label }}</span>

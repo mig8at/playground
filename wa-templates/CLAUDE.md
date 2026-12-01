@@ -28,9 +28,11 @@ adjunto arriba y los botones abajo; el OTP con el texto fijo que pone Meta.
   (`twilio/messaging/whatsapp-senders/list`); si no, de `TWILIO_<NOMBRE>_PHONE`; en una foto, de `-phone` al importar. Un
   template sólo se puede mandar desde la cuenta donde vive. El nombre del grupo sale de Twilio o de
   `TWILIO_<NOMBRE>_LABEL`.
-- **Dentro de cada grupo: primero la CATEGORÍA de Meta, después el árbol por prefijo del nombre.** Twilio no tiene
+- **Dentro de cada número: primero los grupos internos, después la CATEGORÍA de Meta, después el prefijo** (decisión de
+  Miguel, 2026-11-30: Grupo Alianza → onvacation → Autenticación → otp). Lo que no es de un grupo interno declarado
+  (los nombres viejos) va directo por categoría. Twilio no tiene
   carpetas ni etiquetas (un template trae `friendly_name`, `language`, `variables`, `types` y la aprobación, nada más):
-  lo único que agrupa además del nombre es la categoría de la aprobación. El primer nivel es Autenticación · Utilidad ·
+  lo único que agrupa además del nombre es la categoría de la aprobación: Autenticación · Utilidad ·
   Marketing · Sin categoría (los que no se mandaron a Meta). ⚠ Meta puede cambiar la categoría al aprobar (UTILITY que
   vuelve MARKETING, `connectors/twilio/README.md`): el template se muda de carpeta, y eso avisa que cambió el precio.
   Adentro, como un explorador de claves de Redis: un prefijo que comparten dos o más es carpeta; uno solo queda como hoja;
@@ -44,7 +46,7 @@ adjunto arriba y los botones abajo; el OTP con el texto fijo que pone Meta.
   backend (ése lo traduce la tabla del messaging-service, abajo).
 - **Los grupos internos de cada cuenta se declaran en `wa-templates/groups.json`** (`"alianza": ["onvacation"]`), y los
   mantiene Claude: sin una marca en el nombre, es la única forma de saber que `onvacation` es un grupo y no un prefijo
-  suelto. Un grupo declarado tiene su carpeta desde el primer template.
+  suelto. Un grupo declarado es la carpeta padre dentro de su número, desde el primer template.
 - **Lo creado** (con la sesión de Miguel en la consola, no con la llave, para no darle escritura a una llave cuyo
   secret se vio): `onvacation_otp` (`HXf81fe7ff1ccc020a1951d5301f76c33e`) en Grupo Alianza, el 2026-11-30, copia del
   OTP de producción `otp_message` (`HXbe5ecfa…`, el que quema `OtpService.php`): Authentication, es_MX, botón «Copiar»,
