@@ -31,6 +31,7 @@ La lista vive en UN lugar: `APPS`, en `src-tauri/src/main.rs`. `bin/cockpit stat
 | `minutes` | Minutes: grabar una reunión sin tomar notas (pantalla, micrófono y sistema), la transcripción en vivo y un recordatorio que cruza lo dicho con lo visto | `minutes/` | :5248 · :5249 | `make minutes` |
 | `pdf-studio` | PDF Mapper Studio: armar la plantilla PDF y el mapper de un documento de firma desde la referencia de la entidad; Claude lo maneja con `bin/studio` | `pdf-studio/` | :5260 · :5261 | `make pdf-studio` |
 | `wa-templates` | Eco: los templates de WhatsApp de Twilio por grupo (cada cuenta con su número), en árbol por prefijo y como los ve el cliente. Prototipo | `wa-templates/` | :5264 · :5265 | `make wa-templates` |
+| `marketplace` | Vitrina: el cliente escribe sus datos y ve sólo los productos de los comercios que le alcanzan; modo de ejemplo (mock) por defecto o datos reales (prod por los conectores y el catálogo traído de la tienda). Prototipo | `marketplace/` | :5268 · :5269 | `make marketplace` |
 
 En la barra el visor se llama **Designer**; por dentro la carpeta y sus `make` siguen siendo `visor`.
 

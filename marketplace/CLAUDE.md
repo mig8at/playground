@@ -1,12 +1,24 @@
-# marketplace — el prototipo del marketplace por cupo
+# marketplace — Vitrina, el prototipo del marketplace por cupo
 
 **Para qué existe:** probar una idea de Miguel (2026-12-01) antes de pasarla a algo real. El cliente escribe nombre,
 apellidos, cédula, fecha de expedición, correo y celular, autoriza la consulta y ve **sólo los productos de los
 comercios que le alcanzan**. Nadie escribe un monto: el cupo sale de evaluar el tramo común de una solicitud (OTP →
 autorización → centrales → listado → preaprobación por entidad; `knowledge/origination-paths` §«Quién decide en el
-tramo común»). **No está validado con producto.** El cupo y las entidades salen de prod por los conectores; los productos son de ejemplo.
+tramo común»). **No está validado con producto.**
 
-`make marketplace` (UI :5268 · API :5269). Todavía no está en Cockpit.
+`make marketplace` (UI :5268 · API :5269) o la app **Vitrina** de Cockpit (ícono de tienda; el id sigue siendo
+`marketplace`, como la carpeta). El catálogo real se trae con `make marketplace-scrape`.
+
+## Los dos modos (decisión de Miguel, 2026-12-01)
+
+El selector «Datos» arriba del formulario; queda recordado en el navegador (`marketplace.mode`).
+
+| modo | comercios y productos | cupo |
+|---|---|---|
+| **De ejemplo** (por defecto, el mock) | los tres comercios inventados de `catalog.json` con sus productos de ejemplo | el motor simulado: no toca ninguna base |
+| **Reales** | sólo los comercios con su catálogo traído de la tienda (`productsFile`), con su nombre real; hoy Amoblando Pullman | el motor de conectores: prod por Redash, sólo lectura (abajo) |
+
+En el menú (⋯) del editor: el perfil de prueba en «De ejemplo» y el ambiente (prod o qa) en «Reales».
 
 ## Cómo está armada la pantalla
 
@@ -25,7 +37,7 @@ flujo), así que no cuentan para encajar: es la misma limitación que tendría e
 
 ## Los dos motores
 
-Se elige en el menú (⋯) del editor; queda recordado en el navegador.
+Cada modo usa el suyo.
 
 **Conectores (por defecto): lo real, de prod y sólo lectura** (`server/connectors.go`, por `connectors/sql`, o sea
 Redash; también `qa`). Decisión de Miguel (2026-12-01): «lee de prod los comercios y la base con Redash, es lo real».
@@ -56,10 +68,27 @@ Redash; también `qa`). Decisión de Miguel (2026-12-01): «lee de prod los come
 las políticas son las inventadas de `catalog.json` (`lenders`); los perfiles de prueba los fijan (Bueno 780, Medio 610,
 Rechazado 430). Sirve para mostrar la idea sin tocar ninguna base.
 
+## El catálogo real: `make marketplace-scrape`
+
+`marketplace/scrape` recorre el sitemap de la tienda y lee de cada página los datos estructurados que publica para los
+buscadores (JSON-LD de schema.org): un `Product` suelto, o un `ProductGroup` (el mismo mueble en varios colores o
+tamaños) que queda como UN producto con el precio de su variante más barata, cuántas variantes tiene, la imagen y el
+precio tachado. Respeta el robots.txt (en Pullman sólo prohíbe `/search`), pide de a una página con 0,7 s de pausa y
+se identifica como prototipo; una página sin producto (categorías, políticas) se salta. Deja
+`marketplace/data/pullman.json` (en git: es chico y es lo que muestra el modo «Reales»), y Vitrina muestra sólo lo
+disponible, con la foto de la tienda y «Ver en la tienda».
+
+- La URL de la tienda es la `app_ecommerce_url` del comercio en prod (`allieds.id = 94` → `https://www.pullman.com.co`);
+  la plataforma es propia (ulcommerce), sin API pública de catálogo.
+- ⚠ **Pullman es un comercio aliado y esto es un prototipo interno.** Para algo real, el catálogo se le pide al
+  comercio (un feed, o la API de VTEX o Shopify en los que la tienen), no se raspa: no se revisaron los términos de uso
+  del sitio.
+- Sumar otra tienda: su `productsFile` y `realName` en `catalog.json` y su línea en el `make`; si no publica JSON-LD,
+  hay que leer su HTML, que es más frágil.
+
 ## Lo que es de prueba
 
-- **Los productos** (`catalog.json`): nombres genéricos y precios en pesos, puestos a cada comercio real. La base no
-  tiene productos.
+- **Los productos del modo «De ejemplo»** (`catalog.json`): nombres genéricos y precios en pesos.
 - **Las cuotas**: una anualidad con la tasa de la línea (o la de prueba), sin seguros, FGA ni cuota inicial.
 - El OTP no se pide.
 
@@ -72,6 +101,6 @@ Rechazado 430). Sirve para mostrar la idea sin tocar ninguna base.
    sucursal (`lenders_by_allied_branches`), y el cupo es por entidad. Un marketplace real tiene que decidir si evalúa
    bajo una sucursal «marketplace» o por comercio. Es decisión de producto.
 2. **Cédulas nuevas**: consultar centrales y correr el motor de verdad (la preaprobación), no leer historia.
-3. **El catálogo real**: de los comercios aliados por la API de VTEX o Shopify (Creditop ya integra con las dos),
-   no por scraping.
-4. **Cockpit**: sumarla a `APPS` (`cockpit/CLAUDE.md` §«Agregar una app») cuando deje de ser prototipo.
+3. **Más comercios con catálogo real**: Motai y Refurbi todavía no lo tienen (en el modo «Reales» no aparecen). Para
+   algo real, un feed del comercio o la API de VTEX o Shopify (Creditop ya integra con las dos), no scraping.
+4. **Reinstalar Cockpit** (`make cockpit`) para que aparezca la app: el registro ya está en `main.rs`.

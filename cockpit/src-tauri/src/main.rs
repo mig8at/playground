@@ -203,6 +203,16 @@ const APPS: &[AppDef] = &[
         ready: &["localhost:5264", "127.0.0.1:5265"],
         start: Start::Make("wa-templates"),
     },
+    AppDef {
+        // Vitrina (marketplace/): el cliente escribe sus datos y ve sólo los productos de los comercios que le alcanzan.
+        // Dos modos: de ejemplo (mock, por defecto) y reales (prod por los conectores y el catálogo traído de la tienda).
+        // Prototipo.
+        id: "marketplace",
+        name: "Vitrina",
+        url: "http://localhost:5268/",
+        ready: &["localhost:5268", "127.0.0.1:5269"],
+        start: Start::Make("marketplace"),
+    },
 ];
 
 fn answers(hostport: &str) -> bool {

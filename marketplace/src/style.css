@@ -28,7 +28,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .product.out { cursor: default }
 .product.out .product-name, .product.out .product-price { color: var(--fg-3) }
 .product-media { display: flex; align-items: center; justify-content: center; height: 72px; border-radius: var(--radius-control);
-  background: var(--muted); color: var(--fg-2) }
+  background: var(--muted); color: var(--fg-2); overflow: hidden }
+.product-media:has(img) { height: 140px; background: var(--card) }
+.product-media img { width: 100%; height: 100%; object-fit: contain }
+.list-price { font-weight: 400; font-size: var(--text-xs); color: var(--fg-3) }
 .product-name { font-weight: 600; line-height: 1.4 }
 .product-merchant { font-size: var(--text-xs); color: var(--fg-3) }
 .product-price { font-variant-numeric: tabular-nums; font-weight: 600 }

@@ -21,9 +21,12 @@ const PROFILES = [
 ]
 const KIND_ICON = { vehicle: 'move', accessory: 'shield', phone: 'phone', laptop: 'code', tablet: 'image', console: 'play', watch: 'clock', tv: 'video' }
 const DECISION = { approved: 'Aprobada', rejected: 'Rechazada', own_flow: 'Decide en su flujo', unknown: 'Sin evaluar' }
-const ENGINES = [
-  { id: 'connectors', label: 'Conectores' },
-  { id: 'sim', label: 'Simulado' },
+/* Los dos modos. «De ejemplo» (el de siempre): comercios y productos de catalog.json y el cupo del motor simulado; no
+ * toca ninguna base. «Reales»: sólo los comercios con su catálogo traído de la tienda (marketplace/scrape) y el cupo del
+ * motor de conectores (prod por Redash, sólo lectura). */
+const MODES = [
+  { id: 'demo', label: 'De ejemplo', hint: 'Comercios, productos y cupo simulados: no toca ninguna base' },
+  { id: 'real', label: 'Reales', hint: 'Catálogo traído de la tienda y cupo leído de prod (sólo lectura)' },
 ]
 const TARGETS = ['prod', 'qa']
 const RAIL = { 0: 'riel 0', 1: 'riel 1 · externa', 2: 'riel 2 · CreditopX', 3: 'riel 3', 4: 'riel 4 · en casa' }
@@ -36,13 +39,21 @@ const form = reactive({ firstName: '', lastName: '', document: '', issueDate: ''
 const fieldErrors = ref({})
 const profile = ref(readPref('marketplace.profile', 'auto'))
 const pickProfile = (id) => { profile.value = id; savePref('marketplace.profile', id); if (evaluation.value) evaluate() }
-const engine = ref(readPref('marketplace.engine', 'connectors'))
-const pickEngine = (id) => { engine.value = id; savePref('marketplace.engine', id); if (evaluation.value) evaluate() }
+const mode = ref(readPref('marketplace.mode', 'demo') === 'real' ? 'real' : 'demo')
+const engine = computed(() => (mode.value === 'real' ? 'connectors' : 'sim'))
+async function pickMode(id) {
+  if (mode.value === id) return
+  const again = !!evaluation.value
+  mode.value = id; savePref('marketplace.mode', id)
+  evaluation.value = null; selectedId.value = ''; merchantFilter.value = 'all'
+  await loadCatalog()
+  if (again) evaluate()
+}
 const target = ref(readPref('marketplace.target', 'prod'))
 const pickTarget = (t) => { target.value = t; savePref('marketplace.target', t); if (evaluation.value) evaluate() }
 const engineLabel = computed(() => engine.value === 'sim'
-  ? `motor simulado · perfil ${PROFILES.find((p) => p.id === profile.value)?.label}`
-  : `motor de conectores · ${target.value} (sólo lectura)`)
+  ? `todo simulado · perfil ${PROFILES.find((p) => p.id === profile.value)?.label}`
+  : `cupo de ${target.value} (sólo lectura) · catálogo de la tienda`)
 /** El nombre de un comercio: el real si el motor de conectores lo trajo, si no el del catálogo. */
 const merchantName = (m) => evaluation.value?.merchantNames?.[m.id] || m.name
 
@@ -55,7 +66,7 @@ const engines = ref([])
 
 async function loadCatalog() {
   try {
-    const r = await fetch('/api/catalog')
+    const r = await fetch(`/api/catalog?source=${mode.value}`)
     if (!r.ok) throw new Error((await r.json()).error || r.statusText)
     catalog.value = await r.json()
     apiError.value = ''
@@ -110,6 +121,7 @@ const visible = computed(() => products.value
   .filter((p) => merchantFilter.value === 'all' || p.merchantId === merchantFilter.value)
   .filter((p) => showOut.value || p.fits)
   .sort((a, b) => (b.fits - a.fits) || a.price - b.price))
+const realCount = computed(() => products.value.filter((p) => p.url).length)
 const selected = computed(() => products.value.find((p) => p.id === selectedId.value) || null)
 const merchantOffers = computed(() => (evaluation.value?.offers || []).filter((o) => !selected.value || o.merchantId === selected.value.merchantId))
 
@@ -173,8 +185,6 @@ onMounted(() => {
       { id: 'show-out', label: 'Ver los que no alcanzan', checked: showOut.value },
       { separator: true },
       { separator: true },
-      ...ENGINES.map((e) => ({ id: `engine:${e.id}`, label: `Motor: ${e.label}`, selected: engine.value === e.id })),
-      { separator: true },
       ...(engine.value === 'sim'
         ? PROFILES.map((p) => ({ id: `profile:${p.id}`, label: `Perfil de prueba: ${p.label}`, selected: profile.value === p.id }))
         : TARGETS.map((t) => ({ id: `target:${t}`, label: `Ambiente: ${t}`, selected: target.value === t }))),
@@ -183,7 +193,6 @@ onMounted(() => {
     onSelect: (id) => {
       if (id === 'show-out') { showOut.value = !showOut.value; savePref('marketplace.show-out', showOut.value) }
       else if (id.startsWith('profile:')) pickProfile(id.slice(8))
-      else if (id.startsWith('engine:')) pickEngine(id.slice(7))
       else if (id.startsWith('target:')) pickTarget(id.slice(7))
     },
   })
@@ -205,6 +214,13 @@ onBeforeUnmount(() => { window.removeEventListener('resize', onWindowResize); th
       </div>
       <div class="region-body">
         <form class="client-form" novalidate @submit.prevent="evaluate">
+          <div class="field">
+            <span class="label">Datos</span>
+            <div class="toggle-group toggle-outline toggle-joined" role="radiogroup" aria-label="Datos">
+              <button v-for="m in MODES" :key="m.id" type="button" class="toggle" role="radio" :title="m.hint"
+                      :aria-checked="mode === m.id" :aria-pressed="mode === m.id" @click="pickMode(m.id)">{{ m.label }}</button>
+            </div>
+          </div>
           <div class="pair">
             <label class="field"><span class="label">Nombre</span><input v-model="form.firstName" class="input" autocomplete="off" />
               <span v-if="fieldErrors.firstName" class="field-error">{{ fieldErrors.firstName }}</span></label>
@@ -234,7 +250,7 @@ onBeforeUnmount(() => { window.removeEventListener('resize', onWindowResize); th
         </button>
         <button v-for="m in catalog.merchants" :key="m.id" type="button" class="row" :class="{ on: merchantFilter === m.id }" @click="merchantFilter = m.id">
           <span class="ui-icon" data-icon="merchant" aria-hidden="true"></span><span>{{ merchantName(m) }}</span>
-          <span class="row-meta">{{ evaluation ? `${fitCount(m.id)} / ${totalCount(m.id)}` : totalCount(m.id) }}</span>
+          <span class="row-meta" :title="m.scraped ? `Catálogo de ${m.scraped.source}, traído el ${new Date(m.scraped.fetchedAt).toLocaleDateString('es-CO')}` : 'Productos de ejemplo'">{{ evaluation ? `${fitCount(m.id)} / ${totalCount(m.id)}` : totalCount(m.id) }}</span>
         </button>
       </div>
     </aside>
@@ -253,7 +269,14 @@ onBeforeUnmount(() => { window.removeEventListener('resize', onWindowResize); th
       </div>
       <div class="region-body">
         <div v-if="apiError" class="alert alert-bad" style="margin: 12px"><div class="alert-title">{{ apiError }}</div></div>
-        <div v-if="!evaluation" class="empty">
+        <div v-if="mode === 'real' && !catalog.merchants.length" class="empty">
+          <div class="empty-head">
+            <div class="empty-media"><span class="ui-icon" data-icon="merchant" aria-hidden="true"></span></div>
+            <div class="empty-title">Todavía no hay catálogo real</div>
+            <div class="empty-desc">Se trae de la tienda con <code>make marketplace-scrape</code>. Mientras, el modo «De ejemplo» funciona sin datos reales.</div>
+          </div>
+        </div>
+        <div v-else-if="!evaluation" class="empty">
           <div class="empty-head">
             <div class="empty-media"><span class="ui-icon" data-icon="person" aria-hidden="true"></span></div>
             <div class="empty-title">Escribí los datos del cliente</div>
@@ -268,10 +291,10 @@ onBeforeUnmount(() => { window.removeEventListener('resize', onWindowResize); th
         </div>
         <div v-else class="grid">
           <button v-for="p in visible" :key="p.id" type="button" class="product" :class="{ on: selectedId === p.id, out: !p.fits }" :aria-disabled="!p.fits" @click="pick(p)">
-            <span class="product-media"><span class="ui-icon" :data-icon="KIND_ICON[p.kind] || 'box'" aria-hidden="true"></span></span>
+            <span class="product-media"><img v-if="p.image" :src="p.image" alt="" loading="lazy" referrerpolicy="no-referrer" /><span v-else class="ui-icon" :data-icon="KIND_ICON[p.kind] || 'box'" aria-hidden="true"></span></span>
             <span class="product-name">{{ p.name }}</span>
             <span class="product-merchant">{{ p.merchantName }}</span>
-            <span class="product-price">{{ money(p.price) }}</span>
+            <span class="product-price">{{ money(p.price) }} <s v-if="p.listPrice" class="list-price">{{ money(p.listPrice) }}</s></span>
             <span v-if="p.fits" class="product-offer ok">Con {{ p.offer.lenderName }} desde {{ money(p.fromInstallment) }}/mes en {{ p.longest }} cuotas</span>
             <span v-else class="product-offer">No le alcanza el cupo</span>
           </button>
@@ -321,7 +344,7 @@ onBeforeUnmount(() => { window.removeEventListener('resize', onWindowResize); th
             <h2>{{ selected.name }}</h2>
             <dl class="facts">
               <dt>Comercio</dt><dd>{{ selected.merchantName }}</dd>
-              <dt>Precio</dt><dd>{{ money(selected.price) }}</dd>
+              <dt>Precio</dt><dd>{{ money(selected.price) }}<template v-if="selected.listPrice"> · antes {{ money(selected.listPrice) }}</template></dd>
               <dt>Entidad</dt><dd>{{ selected.offer.lenderName }} · {{ RAIL[selected.offer.rail] }}</dd>
               <dt>Cupo</dt><dd>hasta {{ money(selected.offer.maxAmount) }}</dd>
               <dt>Tasa</dt><dd>{{ (selected.offer.monthlyRate * 100).toFixed(2).replace('.', ',') }} % mensual</dd>
@@ -331,7 +354,9 @@ onBeforeUnmount(() => { window.removeEventListener('resize', onWindowResize); th
                 <tr v-for="n in selected.offer.terms" :key="n"><td>{{ n }} cuotas</td><td>{{ money(installment(selected.price, selected.offer.monthlyRate, n)) }}/mes</td></tr>
               </tbody>
             </table>
-            <p class="note">Cuotas estimadas con la tasa de prueba de la entidad, sin seguros ni cuota inicial.</p>
+            <p class="note">Cuotas estimadas con la tasa de la entidad, sin seguros, FGA ni cuota inicial.</p>
+            <a v-if="selected.url" class="btn btn-outline" :href="selected.url" target="_blank" rel="noopener noreferrer"><span class="ui-icon" data-icon="external" aria-hidden="true"></span>Ver en la tienda</a>
+            <p v-else class="note">Producto de ejemplo: este comercio todavía no tiene su catálogo traído de la tienda.</p>
           </template>
           <dl v-if="evaluation.engine === 'sim'" class="facts">
             <dt>Perfil</dt><dd>{{ evaluation.profile.label }}</dd>
@@ -351,7 +376,7 @@ onBeforeUnmount(() => { window.removeEventListener('resize', onWindowResize); th
 
     <footer class="statusbar">
       <span v-if="apiError">{{ apiError }}</span>
-      <span v-else-if="evaluation">evaluado {{ new Date(evaluation.evaluated).toLocaleTimeString('es-CO') }} · {{ evaluation.engine === 'sim' ? 'motor simulado' : `${evaluation.target} · ${evaluation.source}` }} · productos de ejemplo</span>
+      <span v-else-if="evaluation">evaluado {{ new Date(evaluation.evaluated).toLocaleTimeString('es-CO') }} · {{ evaluation.engine === 'sim' ? 'motor simulado' : `${evaluation.target} · ${evaluation.source}` }} · {{ realCount }} productos de tiendas, {{ totalCount('all') - realCount }} de ejemplo</span>
       <span v-else>{{ totalCount('all') }} productos de prueba en {{ catalog.merchants.length }} comercios</span>
       <div class="layout-controls" role="group" aria-label="Tema y regiones visibles">
         <button ref="themeToggle" type="button" class="region-action theme-toggle"><span class="ui-icon" aria-hidden="true"></span></button>

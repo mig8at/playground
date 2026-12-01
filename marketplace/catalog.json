@@ -1,5 +1,5 @@
 {
-  "_comment": "Catálogo del prototipo. Los PRODUCTOS son de ejemplo (nombres genéricos y precios en pesos colombianos): la base no tiene productos y todavía no se leen de las tiendas. Cada comercio lleva `alliedId`, el comercio REAL de prod (allieds.id) del que el motor de conectores lee sus entidades y el cupo de la persona; su nombre real lo trae ese motor. Las `lenders` de acá sólo las usa el motor simulado, con políticas inventadas.",
+  "_comment": "Catálogo del prototipo. Los PRODUCTOS son de ejemplo salvo los del comercio con `productsFile` (el catálogo que trajo marketplace/scrape de su tienda) (nombres genéricos y precios en pesos colombianos): la base no tiene productos y todavía no se leen de las tiendas. Cada comercio lleva `alliedId`, el comercio REAL de prod (allieds.id) del que el motor de conectores lee sus entidades y el cupo de la persona; su nombre real lo trae ese motor. Las `lenders` de acá sólo las usa el motor simulado, con políticas inventadas.",
   "merchants": [
     {
       "id": "motos-demo",
@@ -84,7 +84,8 @@
           "price": 690000,
           "kind": "accessory"
         }
-      ]
+      ],
+      "realName": "Motai"
     },
     {
       "id": "tecno-demo",
@@ -161,7 +162,8 @@
           "price": 3290000,
           "kind": "tv"
         }
-      ]
+      ],
+      "realName": "Refurbi"
     },
     {
       "id": "hogar-demo",
@@ -241,7 +243,9 @@
           "price": 1790000,
           "kind": "ac"
         }
-      ]
+      ],
+      "productsFile": "data/pullman.json",
+      "realName": "Amoblando Pullman"
     }
   ]
 }

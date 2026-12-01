@@ -39,6 +39,12 @@ type product struct {
 	Name  string `json:"name"`
 	Price int64  `json:"price"`
 	Kind  string `json:"kind"`
+	// Lo que trae un producto de una tienda real (marketplace/scrape); los de ejemplo no lo tienen.
+	ListPrice int64  `json:"listPrice,omitempty"`
+	Image     string `json:"image,omitempty"`
+	URL       string `json:"url,omitempty"`
+	Category  string `json:"category,omitempty"`
+	InStock   *bool  `json:"inStock,omitempty"`
 }
 
 type merchant struct {
@@ -49,6 +55,19 @@ type merchant struct {
 	Products []product `json:"products"`
 	// AlliedID: el comercio REAL (allieds.id) del que el motor de conectores lee las entidades
 	AlliedID int `json:"alliedId,omitempty"`
+	// ProductsFile: el catálogo real que dejó marketplace/scrape (relativo a marketplace/). Si existe, reemplaza a los
+	// productos de ejemplo; si no, quedan ésos.
+	ProductsFile string `json:"productsFile,omitempty"`
+	// RealName: el nombre del comercio real, para el modo de datos reales.
+	RealName string `json:"realName,omitempty"`
+	// Scraped: de dónde y cuándo salieron los productos reales (lo llena loadCatalog).
+	Scraped *scrapeInfo `json:"scraped,omitempty"`
+}
+
+type scrapeInfo struct {
+	Source    string `json:"source"`
+	FetchedAt string `json:"fetchedAt"`
+	Total     int    `json:"total"`
 }
 
 type catalog struct {
@@ -89,14 +108,53 @@ func root() string {
 	return wd
 }
 
-func loadCatalog() (catalog, error) {
+// loadCatalog: el catálogo según el modo. `demo` son los comercios y productos de ejemplo de catalog.json; `real` son
+// sólo los comercios que tienen su catálogo traído de la tienda (`productsFile`), con esos productos y su nombre real.
+func loadCatalog(source string) (catalog, error) {
 	var c catalog
 	raw, err := os.ReadFile(filepath.Join(root(), "marketplace", "catalog.json"))
 	if err != nil {
 		return c, err
 	}
-	err = json.Unmarshal(raw, &c)
-	return c, err
+	if err := json.Unmarshal(raw, &c); err != nil {
+		return c, err
+	}
+	if source != "real" {
+		return c, nil
+	}
+	var real []merchant
+	for _, m := range c.Merchants {
+		if m.ProductsFile == "" {
+			continue
+		}
+		raw, err := os.ReadFile(filepath.Join(root(), "marketplace", m.ProductsFile))
+		if err != nil {
+			continue // sin el archivo, ese comercio no tiene datos reales todavía
+		}
+		var scraped struct {
+			Source    string    `json:"source"`
+			FetchedAt string    `json:"fetchedAt"`
+			Products  []product `json:"products"`
+		}
+		if err := json.Unmarshal(raw, &scraped); err != nil {
+			return c, err
+		}
+		// sólo lo que la tienda dice tener disponible
+		var inStock []product
+		for _, p := range scraped.Products {
+			if p.InStock == nil || *p.InStock {
+				inStock = append(inStock, p)
+			}
+		}
+		m.Products = inStock
+		m.Scraped = &scrapeInfo{Source: scraped.Source, FetchedAt: scraped.FetchedAt, Total: len(scraped.Products)}
+		if m.RealName != "" {
+			m.Name = m.RealName
+		}
+		real = append(real, m)
+	}
+	c.Merchants = real
+	return c, nil
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {
@@ -114,7 +172,7 @@ func main() {
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /api/catalog", func(w http.ResponseWriter, r *http.Request) {
-		c, err := loadCatalog()
+		c, err := loadCatalog(r.URL.Query().Get("source"))
 		if err != nil {
 			writeJSON(w, 500, map[string]string{"error": "no pude leer marketplace/catalog.json: " + err.Error()})
 			return
@@ -144,7 +202,11 @@ func main() {
 			writeJSON(w, 422, map[string]any{"error": "faltan datos o no son válidos", "fields": problems})
 			return
 		}
-		c, err := loadCatalog()
+		source := "demo"
+		if strings.TrimSpace(req.Engine) != "sim" {
+			source = "real"
+		}
+		c, err := loadCatalog(source)
 		if err != nil {
 			writeJSON(w, 500, map[string]string{"error": err.Error()})
 			return
