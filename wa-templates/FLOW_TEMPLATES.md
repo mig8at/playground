@@ -28,6 +28,23 @@ legacy-backend ──nombre + país──▶ messaging-service ──▶ Twilio 
   son **campañas** MARKETING (`pullman_black_days_*`, `pullman_activation_v1`, `sonria_marketing_message`, y
   `pullman_cupo_preaprobado` en `CampaignV1`).
 
+## Lo que dice la tabla real (prod, leída el 2026-12-01)
+
+La tabla `messaging_service_twilio_whatsapp_configs-prod` (64 filas; sin tokens en `wa-templates/.data/backend-map.json`; Eco
+marca «en uso» cada template al que apunta una fila). Lo que cambia respecto de leer sólo el código:
+
+- ⛔ **`continue_on_mobile_co` está DESHABILITADA** (y `_do` también): en Colombia el «sigue en tu celular» **no sale hoy
+  por WhatsApp**, a nadie. Apunta a `continue_user_flow_for_mobile` (MARKETING, principal).
+- ⛔ **`payment_date_confirmation_co` no existe**: el backend la pide al cambiar la fecha de pago y no hay fila. Tampoco
+  `fee_change_confirmation_co`, `fee_number_change_confirmation_co` ni `retained_payment_confirmation_co` (por eso salen
+  con HX quemados).
+- Las que sí están, para CO, en la cuenta principal (+57 316 936 5182): `whatsapp_auth_otp_co` → `otp_message` (`HXbe5ecfa…`),
+  `elite_vacations_otp_complement`, `send_terms_and_conditions_copy_co`, `continue_manual_validation_co`,
+  `disbursement_voucher_co`, `payment_voucher_co`, `lenders_message_self_management_co` y los `weekly_*_co` de cobranza.
+- **Tres cuentas de Twilio en uso**: la principal (37 filas, CO), **Support** (8, **Perú** y `whatsapp_auth_otp_global`, número
+  +57 313 859 1194) y una cuarta, `AC27e5f5f1…` con el número **+1 774 468 7110** (19, **República Dominicana**; el nombre de
+  la cuenta no está confirmado). **Ninguna fila apunta a Grupo Alianza todavía.**
+
 ## El catálogo
 
 Etapa · `mensaje` (el nombre genérico) · cuándo sale · lo que pide hoy el backend · tipo y categoría propuestos · onvacation.
@@ -38,7 +55,7 @@ Etapa · `mensaje` (el nombre genérico) · cuándo sale · lo que pide hoy el b
 |---|---|---|---|---|
 | **`otp`** | el código del registro **y** el de la firma del pagaré (es el mismo envío: `Onboarding/OtpService.php:426`, `Loans/OtpService.php:69-89`) | `whatsapp_auth_otp_<sufijo>` (otp-service); 1 = código | autenticación · AUTHENTICATION (sólo un template de autenticación puede mandar un código) | ✅ `onvacation_otp`, aprobado |
 | **`otp_complement`** | justo después del OTP, sólo al comercio 313 (prod) / 335 | `elite_vacations_otp_complement`, sin variables (`OtpComplementService.php`) | texto · UTILITY | ✅ `onvacation_otp_complement`, aprobado |
-| **`continue_on_mobile`** | el cliente abrió el enlace en un computador; una vez por día (`RedirectIdValidationIfDesktop.php:56-60`) | `continue_on_mobile_<sufijo>`; 1 = nombre, 2 = URL | texto · ⚠ **MARKETING** para Meta («continúa tu solicitud» es *retargeting*) | ❌ rechazado dos veces como UTILITY: decidir |
+| **`continue_on_mobile`** | el cliente abrió el enlace en un computador; una vez por día (`RedirectIdValidationIfDesktop.php:56-60`) | `continue_on_mobile_<sufijo>`; 1 = nombre, 2 = URL | **botón** · UTILITY si es un paso pendiente y concreto («para terminar tu solicitud necesitas…») | ⏳ `onvacation_continue_on_mobile_v3` en revisión; la fila `_co` general está **deshabilitada** |
 | **`terms_copy`** | después del OTP, la copia de los T&C sin firmar | `send_terms_and_conditions_copy_<sufijo>`; 1 = nombre del PDF | media (PDF) · UTILITY (aviso legal de su trámite) | ⏸ **hoy no sale**: la entidad 179 no está en `ENABLED_LENDERS_FOR_LEGAL` (`LegalService.php:40`) y su documento está comentado (`:198`) |
 | **`manual_validation_result`** | un admin resolvió la validación manual (ocasional) | `continue_manual_validation_<sufijo>`; 1 = URL | texto o botón · UTILITY si es un hecho de su trámite, sin invitación | posible |
 
@@ -48,7 +65,7 @@ Etapa · `mensaje` (el nombre genérico) · cuándo sale · lo que pide hoy el b
 |---|---|---|---|---|
 | **`disbursement_voucher`** | al autorizar: comprobante y plan de pagos (`VoucherService.php:107`) | `disbursement_voucher_<sufijo>`; 1 = ruta del PDF | media · UTILITY (*order management*) | sí |
 | **`payment_voucher`** | al registrar el pago de una cuota (`VoucherService.php:201`) | `payment_voucher_<sufijo>`; 1 = nombre, 2 = ruta del PDF | media · UTILITY | sí |
-| **`payment_date_change`** | el cliente o un admin cambió la fecha de pago (`CreditChangeController.php:212`) | `payment_date_confirmation_<sufijo>`; 1 = nombre, 2 = fecha | texto · UTILITY (*account update*) | sí |
+| **`payment_date_change`** | el cliente o un admin cambió la fecha de pago (`CreditChangeController.php:212`) | `payment_date_confirmation_<sufijo>`; 1 = nombre, 2 = fecha — **sin fila en prod: hoy falla** | texto · UTILITY (*account update*) | sí |
 | `fee_number_change` · `retained_payment` · `fee_change` | abono a capital, pago retenido, nueva cuota con plan | **HX quemados de la cuenta principal** (`CreditopXPaymentService.php:388-416,1457-1466`) | texto/botón · UTILITY | sale por la principal hasta que se den de alta sus filas |
 | `payment_reminder` | recordatorio de cobro | `creditop_x_reminder_messages.template_name` | texto · UTILITY si es «tu cuota de {{x}} vence el {{fecha}}», sin promo | **no se agenda solo para onvacation** (los comandos filtran SmartPay o corte 3) |
 

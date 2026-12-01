@@ -102,6 +102,12 @@ si es medida, oficial (Meta o Twilio, con enlace) o convención nuestra. Una reg
   (`messaging_service_twilio_whatsapp_configs`). En Twilio esos templates tienen otro `friendly_name`: de los 12 del
   flujo de onvacation, sólo `elite_vacations_otp_complement` y `payment_voucher` coinciden. Sin leer esa tabla (pide
   AWS) no se sabe cuál de los 182 es cuál.
+- **Qué usa el backend de verdad**: `wa-templates/.data/backend-map.json` es una foto de la tabla del messaging-service
+  (`messaging_service_twilio_whatsapp_configs-prod`, sin los tokens): Eco marca «en uso» cada template al que apunta una
+  fila (tachado si está deshabilitada) y muestra en la ficha con qué nombre y país lo pide el backend. Se vuelve a tomar
+  con el perfil de **sólo lectura** de AWS (`aws sso login --profile internal` abre la sesión; el perfil `prod` es
+  `ReadOnlyAccess`), proyectando sólo `template_name, country_iso2, template_sid, whatsapp_number, account_sid, enabled`.
+  ⚠ La cuenta **Support SÍ es de producción**: atiende Perú y `whatsapp_auth_otp_global` (2026-12-01).
 - **Qué se muestra**: sin los rechazados y, de cada mensaje, sólo la última versión aprobada (y las más nuevas en revisión);
   el ojo del encabezado muestra todo el historial (decisión de Miguel, 2026-12-01).
 - **Sólo lee.** Twilio por el conector (`connectors/twilio`, `ContentAndApprovals` y los senders). No escribe nada fuera

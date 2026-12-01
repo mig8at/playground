@@ -56,6 +56,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 /* la categoría de Meta como ícono (escudo · campana · megáfono); sin categoría, el lugar queda vacío para alinear */
 .tree-leaf .cat-icon { flex: none; width: 14px; height: 14px; color: var(--fg-3) }
 .tree-leaf .cat-icon:not([data-icon]) { visibility: hidden }
+/* «en uso»: una fila de la tabla del messaging-service apunta a este template (tachado si está deshabilitada) */
+.tree-leaf .in-use { flex: none; font-size: 10px; padding: 0 5px; border-radius: var(--radius-sm); color: var(--status-ok); border: 1px solid color-mix(in oklab, var(--status-ok) 45%, transparent) }
+.tree-leaf .in-use.off { color: var(--status-bad); border-color: color-mix(in oklab, var(--status-bad) 45%, transparent); text-decoration: line-through }
 /* lo que no se puede mandar (sin mandar, rechazado…) queda atenuado y al final de su carpeta */
 .tree-leaf.off .nav-name { color: var(--fg-3) }
 

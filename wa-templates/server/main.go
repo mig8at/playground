@@ -45,6 +45,9 @@ type Template struct {
 	Body      string            `json:"body"`
 	Variables map[string]string `json:"variables"`
 	Actions   []Action          `json:"actions,omitempty"`
+	// Backend son las filas de la tabla del messaging-service que apuntan a este template: con qué nombre lo pide el
+	// backend, para qué país y si está habilitada (wa-templates/.data/backend-map.json, una foto sin tokens).
+	Backend []BackendUse `json:"backend,omitempty"`
 	// Detail son los types tal como los da Twilio (botón de la lista, opciones, encabezado, la recomendación de
 	// seguridad del OTP…): la vista previa estilo WhatsApp los necesita y no vale la pena modelar cada uno.
 	Detail map[string]any `json:"detail,omitempty"`
@@ -55,6 +58,13 @@ type Template struct {
 	Rejection string `json:"rejection,omitempty"`
 	Created   string `json:"created"`
 	Updated   string `json:"updated"`
+}
+
+// BackendUse es una fila de la tabla del messaging-service: el nombre que pide el backend y el país.
+type BackendUse struct {
+	Name    string `json:"name"`
+	Country string `json:"country"`
+	Enabled bool   `json:"enabled"`
 }
 
 // Action es un botón del template (call-to-action, quick-reply).
@@ -90,6 +100,8 @@ type templateRead struct {
 }
 
 type server struct {
+	// backendMap: la foto de la tabla del messaging-service (`.data/backend-map.json`).
+	backendMap string
 	// groupsFile: wa-templates/groups.json, los grupos internos de cada cuenta.
 	groupsFile string
 	// snapshots: las fotos de cuentas sin credencial (`.data/snapshots/<nombre>.json`), ver importSnapshot.
@@ -111,7 +123,8 @@ func main() {
 		root, _ = os.Getwd()
 	}
 	s := &server{snapshots: filepath.Join(root, "wa-templates", ".data", "snapshots"),
-		groupsFile: filepath.Join(root, "wa-templates", "groups.json")}
+		groupsFile: filepath.Join(root, "wa-templates", "groups.json"),
+		backendMap: filepath.Join(root, "wa-templates", ".data", "backend-map.json")}
 	if *importFile != "" {
 		n, err := importSnapshot(s.snapshots, *importFile, *account, *label, *phone)
 		if err != nil {
@@ -246,6 +259,10 @@ func (s *server) fetchAll(ctx context.Context) (templateRead, error) {
 	var out []Template
 	for _, l := range lists {
 		out = append(out, l...)
+	}
+	uses := readBackendMap(s.backendMap)
+	for i := range out {
+		out[i].Backend = uses[out[i].SID]
 	}
 	sort.SliceStable(out, func(i, j int) bool { return out[i].Name < out[j].Name })
 	return templateRead{templates: out, accounts: states}, nil
@@ -442,4 +459,23 @@ func readGroups(file string) map[string][]string {
 		_ = json.Unmarshal(b, &v)
 	}
 	return v.Accounts
+}
+
+// readBackendMap: por SID, las filas de la tabla del messaging-service que lo usan. Sin la foto, ninguna (no es un error:
+// la foto se toma a mano con el perfil de sólo lectura de AWS, ver wa-templates/CLAUDE.md).
+func readBackendMap(file string) map[string][]BackendUse {
+	var v struct {
+		Rows []struct {
+			Name, Country, SID string
+			Enabled            bool
+		} `json:"rows"`
+	}
+	out := map[string][]BackendUse{}
+	if b, err := os.ReadFile(file); err == nil {
+		_ = json.Unmarshal(b, &v)
+	}
+	for _, r := range v.Rows {
+		out[r.SID] = append(out[r.SID], BackendUse{Name: r.Name, Country: r.Country, Enabled: r.Enabled})
+	}
+	return out
 }

@@ -40,6 +40,10 @@ Alianza**, Línea internacional y Support. Las credenciales de arriba sólo alca
 |---|---|---|---|
 | **Grupo Alianza** (onvacation) | `ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` | `+573127772989` «Elite Vacances», ONLINE, WABA `1137888865520366`, Business Manager `1611813620258418` | **0** el 2026-11-30, y 0 messaging services: los de onvacation se crean acá |
 
+**Qué cuenta usa producción** (la tabla del messaging-service, 2026-12-01): la principal «WhatsApp OTP» para Colombia,
+**Support para Perú** (y `whatsapp_auth_otp_global`; o sea que Support NO es sólo de pruebas), y una cuarta, `AC27e5f5f1…`
+con el número +1 774 468 7110, para República Dominicana. `wa-templates/FLOW_TEMPLATES.md` tiene el detalle.
+
 **Para leer otra cuenta**, se la nombra en `connectors/.env` con su propia credencial (una API Key de ESA cuenta es
 lo mejor: se revoca sin tocar el token):
 
