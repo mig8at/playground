@@ -28,25 +28,18 @@ adjunto arriba y los botones abajo; el OTP con el texto fijo que pone Meta.
   (`twilio/messaging/whatsapp-senders/list`); si no, de `TWILIO_<NOMBRE>_PHONE`; en una foto, de `-phone` al importar. Un
   template sólo se puede mandar desde la cuenta donde vive. El nombre del grupo sale de Twilio o de
   `TWILIO_<NOMBRE>_LABEL`.
-- **Dentro de cada grupo, los templates van en árbol por el prefijo del nombre**, como un explorador de claves de Redis:
-  Twilio no tiene carpetas ni etiquetas (un template trae `friendly_name`, `language`, `variables`, `types` y la
-  aprobación, nada más), así que el único lugar para ordenar es el nombre. Un prefijo que comparten dos o más es una
-  carpeta; uno solo queda como hoja; hasta 3 niveles. Un nombre que sigue la convención (termina en `_v<n>`) arma siempre
-  sus carpetas de grupo y área aunque sea el único: así el grupo interno existe desde su primer template. La convención para los nuevos, por posiciones fijas (el `_` ya
-  aparece dentro de las palabras): `{grupo}_{área}_{mensaje…}_{país}_v{n}` — p. ej. `alianza_auth_otp_co_v1`. La
-  versión, porque un template ya mandado a Meta no se puede volver a mandar. Este nombre es el de Twilio, NO el que pide
-  el backend (ése lo traduce la tabla del messaging-service, abajo).
-- **Una cuenta sin credencial entra como FOTO** (`wa-templates/.data/snapshots/<nombre>.json`, fuera de git: son textos
-  internos). La consola de Twilio lee todas las cuentas del usuario con su sesión; su endpoint
-  `https://www.twilio.com/console/channels/api/v2/content/approvals?PageSize=200` devuelve el mismo JSON que
-  `ContentAndApprovals`. Se baja con Jarvis, con la cuenta elegida en la consola, y se importa:
-
-      bin/jarvis download 'https://www.twilio.com/console/channels/api/v2/content/approvals?PageSize=200'
-      go run ./wa-templates/server -import jarvis/.data/descargas/approvals -account otp -label 'WhatsApp OTP (principal)' -phone +57…
-
-  El grupo sale con la marca «foto» y su fecha: no se actualiza solo. Si después esa cuenta tiene credencial en
-  `connectors/.env` con el mismo nombre, la lectura en vivo gana. La primera foto: la cuenta principal «WhatsApp OTP»,
-  182 templates (139 aprobados, 34 rechazados, 9 sin mandar) el 2026-11-30.
+- **Dentro de cada grupo: primero la CATEGORÍA de Meta, después el árbol por prefijo del nombre.** Twilio no tiene
+  carpetas ni etiquetas (un template trae `friendly_name`, `language`, `variables`, `types` y la aprobación, nada más):
+  lo único que agrupa además del nombre es la categoría de la aprobación. El primer nivel es Autenticación · Utilidad ·
+  Marketing · Sin categoría (los que no se mandaron a Meta). ⚠ Meta puede cambiar la categoría al aprobar (UTILITY que
+  vuelve MARKETING, `connectors/twilio/README.md`): el template se muda de carpeta, y eso avisa que cambió el precio.
+  Adentro, como un explorador de claves de Redis: un prefijo que comparten dos o más es carpeta; uno solo queda como hoja;
+  hasta 3 niveles.
+- **La convención para los nuevos: `{grupo}_{mensaje…}_{país}_v{n}`** — p. ej. `onvacation_otp_co_v1`. El área (auth,
+  cartera…) no va en el nombre: la da la categoría. Un nombre con la convención arma siempre la carpeta de su grupo
+  aunque sea el único. El país, porque el backend pide por país; la versión, porque un template ya mandado a Meta no se
+  puede volver a mandar. Twilio sólo admite minúsculas, números y `_`, hasta 450. Este nombre es el de Twilio, NO el que
+  pide el backend (ése lo traduce la tabla del messaging-service, abajo).
 - **Lo creado** (con la sesión de Miguel en la consola, no con la llave, para no darle escritura a una llave cuyo
   secret se vio): `onvacation_auth_otp_co_v1` (`HX1acf9cf3747f9fb78c1996c18c837856`) en Grupo Alianza, el 2026-11-30, copia
   del OTP de producción `otp_message` (`HXbe5ecfa…`, el que quema `OtpService.php`): Authentication, es_MX, botón

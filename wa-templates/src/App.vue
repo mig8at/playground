@@ -63,10 +63,28 @@ function toggleGroup(name) {
 // ({grupo}_{área}_{mensaje…}_{país}_v{n}, wa-templates/CLAUDE.md). Como en un explorador de claves de Redis, un
 // prefijo que comparten dos o más templates es una carpeta; uno solo queda como hoja. Hasta MAX_DEPTH niveles.
 const MAX_DEPTH = 3
-// Un nombre con la convención ({grupo}_{área}_{mensaje…}_v{n}) arma SIEMPRE sus carpetas de grupo y de área, aunque sea
-// el único: el grupo interno (onvacation) existe desde su primer template. Los nombres viejos sólo se agrupan si comparten.
-const CONVENTION = /^[a-z0-9]+_[a-z0-9]+_[a-z0-9_]+_v\d+$/
-const forced = (t, depth) => depth < 2 && CONVENTION.test(t.name)
+// Un nombre con la convención ({grupo}_{mensaje…}_{país}_v{n}) arma SIEMPRE la carpeta de su grupo, aunque sea el único:
+// el grupo interno (onvacation) existe desde su primer template. Los nombres viejos sólo se agrupan si comparten.
+const CONVENTION = /^[a-z0-9]+_[a-z0-9_]+_v\d+$/
+const forced = (t, depth) => depth < 1 && CONVENTION.test(t.name)
+// El primer nivel de cada grupo es la CATEGORÍA de Meta (lo único que Twilio da para agrupar, además del nombre): dice
+// para qué es y cuánto cuesta. Un template sin mandar a Meta no tiene; Meta puede cambiarla al aprobar, y entonces el
+// template se muda de carpeta (connectors/twilio/README.md: UTILITY que vuelve MARKETING).
+const CATEGORIES = [
+  { id: 'AUTHENTICATION', label: 'Autenticación' },
+  { id: 'UTILITY', label: 'Utilidad' },
+  { id: 'MARKETING', label: 'Marketing' },
+  { id: '', label: 'Sin categoría' },
+]
+function categoryNodes(list) {
+  const known = new Set(CATEGORIES.map((c) => c.id))
+  return CATEGORIES.map((c) => {
+    const items = list.filter((t) => (known.has(t.category || '') ? (t.category || '') : '') === c.id)
+    const id = c.id || 'none'
+    // la carpeta de la categoría es `cat:<id>`; sus carpetas de prefijo van con `<id>/…`, que no empieza con `cat:`
+    return { path: 'cat:' + id, label: c.label, count: items.length, children: buildTree(items, 0, id + '/'), category: true }
+  }).filter((n) => n.count)
+}
 function buildTree(list, depth = 0, prefix = '') {
   const buckets = new Map()
   for (const t of list) {
@@ -89,7 +107,8 @@ function buildTree(list, depth = 0, prefix = '') {
   return out.sort((a, b) => (!!b.children - !!a.children) || a.label.localeCompare(b.label))
 }
 const openNodes = ref(new Set(JSON.parse(localStorage.getItem('wa-templates.open-nodes') || '[]')))
-const nodeOpen = (g, path) => !!query.value || openNodes.value.has(g + ':' + path)
+// Las categorías arrancan abiertas y las carpetas de prefijo cerradas: el mismo conjunto guarda la excepción de cada una.
+const nodeOpen = (g, path) => !!query.value || (path.startsWith('cat:') !== openNodes.value.has(g + ':' + path))
 function toggleNode(g, path) {
   const k = g + ':' + path, next = new Set(openNodes.value)
   next.has(k) ? next.delete(k) : next.add(k)
@@ -105,7 +124,7 @@ function treeRows(g) {
       if (n.children && nodeOpen(g.name, n.path)) walk(n.children, depth + 1)
     }
   }
-  walk(buildTree(g.templates), 0)
+  walk(categoryNodes(g.templates), 0)
   return rows
 }
 
@@ -177,7 +196,7 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
               <template v-if="g.name">
                 <template v-for="r in treeRows(g)" :key="r.path || r.leaf.sid">
                   <button v-if="r.children" type="button" class="nav-row tree-node" :style="{ '--depth': r.depth }" :aria-expanded="nodeOpen(g.name, r.path)" :title="`${r.path}… · ${r.count} templates`" @click="toggleNode(g.name, r.path)">
-                    <span class="ui-icon chev" :class="{ open: nodeOpen(g.name, r.path) }" data-icon="chevron" aria-hidden="true"></span><span class="nav-name mono">{{ r.label }}</span><span class="count">{{ r.count }}</span>
+                    <span class="ui-icon chev" :class="{ open: nodeOpen(g.name, r.path) }" data-icon="chevron" aria-hidden="true"></span><span class="nav-name" :class="r.category ? 'cat' : 'mono'">{{ r.label }}</span><span class="count">{{ r.count }}</span>
                   </button>
                   <a v-else class="nav-row tree-leaf" :style="{ '--depth': r.depth }" :class="{ on: picked?.kind === 'template' && picked.id === r.leaf.sid }" :href="`#/template/${r.leaf.sid}`" :title="`${r.leaf.name} · ${STATUS[r.leaf.status] || r.leaf.status}`">
                     <span class="dot" :class="statusClass(r.leaf.status)" aria-hidden="true"></span><span class="nav-name mono">{{ r.label }}</span>
