@@ -53,6 +53,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .tree-node .nav-name.loose { font-style: italic; color: var(--fg-2) }
 .tree-node .nav-name.cat { font-weight: 600; font-size: var(--text-sm) }
 .tree-leaf .dot { margin: 0 2px }
+/* la categoría de Meta como ícono (escudo · campana · megáfono); sin categoría, el lugar queda vacío para alinear */
+.tree-leaf .cat-icon { flex: none; width: 14px; height: 14px; color: var(--fg-3) }
+.tree-leaf .cat-icon:not([data-icon]) { visibility: hidden }
 /* lo que no se puede mandar (sin mandar, rechazado…) queda atenuado y al final de su carpeta */
 .tree-leaf.off .nav-name { color: var(--fg-3) }
 

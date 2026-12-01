@@ -28,7 +28,9 @@ adjunto arriba y los botones abajo; el OTP con el texto fijo que pone Meta.
   (`twilio/messaging/whatsapp-senders/list`); si no, de `TWILIO_<NOMBRE>_PHONE`; en una foto, de `-phone` al importar. Un
   template sólo se puede mandar desde la cuenta donde vive. El nombre del grupo sale de Twilio o de
   `TWILIO_<NOMBRE>_LABEL`.
-- **Dentro de cada número, el mismo orden para todos: GRUPO → CATEGORÍA de Meta → resto del nombre** (decisión de
+- **Dentro de cada número, el mismo orden para todos: GRUPO → mensaje, con la CATEGORÍA de Meta como ÍCONO** (2026-12-01:
+  antes la categoría era una carpeta; Miguel prefirió el ícono: escudo = autenticación, campana = utilidad, megáfono =
+  marketing; sin categoría, ninguno). Lo que se ordenaba antes como (decisión de
   Miguel, 2026-11-30: Grupo Alianza → onvacation → Autenticación → otp; en la principal, capital → Utilidad → payment…).
   El grupo es el primer segmento del nombre, y **sólo lo es si está declarado en `groups.json`**: que dos nombres
   compartan el primer segmento no lo hace un grupo (en la principal salían `copy`, `confim`, `app`, `late`). Todo lo

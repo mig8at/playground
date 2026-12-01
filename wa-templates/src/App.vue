@@ -64,35 +64,21 @@ function toggleGroup(name) {
 // prefijo que comparten dos o más templates es una carpeta; uno solo queda como hoja. Hasta MAX_DEPTH niveles.
 const MAX_DEPTH = 3
 // El orden dentro de cada número (decisión de Miguel, 2026-11-30), el MISMO para todos: primero el GRUPO (el primer
-// segmento del nombre, p. ej. onvacation en alianza), como carpeta padre; adentro, la CATEGORÍA de Meta; adentro, el
-// resto del nombre por prefijo. SÓLO es grupo lo declarado en groups.json (2026-11-30): que dos nombres compartan el
+// segmento del nombre, p. ej. onvacation en alianza), como carpeta padre; adentro, sus mensajes, cada uno con el ÍCONO
+// de su categoría de Meta (2026-12-01: antes la categoría era otra carpeta; Miguel prefirió el ícono). SÓLO es grupo lo declarado en groups.json (2026-11-30): que dos nombres compartan el
 // primer segmento no lo hace un grupo (en la principal salían `copy`, `confim`, `app`…). Todo lo demás va a la carpeta
 // «sin grupo», al final, donde los prefijos compartidos siguen armando carpetas adentro.
 // La categoría es lo único que Twilio da para agrupar, además del nombre: dice para qué es y cuánto cuesta. Un template
 // sin mandar a Meta no tiene; Meta puede cambiarla al aprobar, y entonces el template se muda de carpeta
 // (connectors/twilio/README.md: UTILITY que vuelve MARKETING).
-const CATEGORIES = [
-  { id: 'AUTHENTICATION', label: 'Autenticación' },
-  { id: 'UTILITY', label: 'Utilidad' },
-  { id: 'MARKETING', label: 'Marketing' },
-  { id: '', label: 'Sin categoría' },
-]
-// `scope` separa las carpetas de un grupo interno de las de otro (y de las sueltas); `depth` es desde qué segmento del
-// nombre se arma el árbol (1 dentro de un grupo interno: el primero es el grupo, ya dicho por la carpeta padre).
-// `whole`: dentro de un grupo declarado el resto del nombre es UN mensaje (`continue_on_mobile`), no más carpetas: la
-// convención es {grupo}_{mensaje…} y Twilio no admite `-` ni otro separador para distinguir niveles.
-function categoryNodes(list, scope = '', depth = 0, whole = false) {
-  const known = new Set(CATEGORIES.map((c) => c.id))
-  return CATEGORIES.map((c) => {
-    const items = list.filter((t) => (known.has(t.category || '') ? (t.category || '') : '') === c.id)
-    const id = c.id || 'none'
-    // la carpeta de la categoría es `cat:…`; sus carpetas de prefijo van con `…/`, que no empieza con `cat:`
-    const children = whole
-      ? items.map((t) => ({ leaf: t, label: t.name.split('_').slice(depth).join('_') || t.name })).sort((a, b) => rank(a.leaf) - rank(b.leaf) || a.label.localeCompare(b.label))
-      : buildTree(items, depth, scope + id + '/')
-    return { path: 'cat:' + scope + id, label: c.label, count: items.length, children, category: true }
-  }).filter((n) => n.count)
+// La categoría como ícono al lado del nombre: escudo, campana o megáfono; sin categoría (sin mandar a Meta), ninguno.
+const CATEGORIES = {
+  AUTHENTICATION: { label: 'Autenticación', icon: 'shield' },
+  UTILITY: { label: 'Utilidad', icon: 'bell' },
+  MARKETING: { label: 'Marketing', icon: 'megaphone' },
 }
+const CATEGORY_ORDER = { AUTHENTICATION: 0, UTILITY: 1, MARKETING: 2 }
+const categoryOf = (t) => CATEGORIES[t.category] || null
 // Los nodos de un número: sus grupos (declarados primero, después por nombre; abiertos los declarados) y al final la
 // carpeta «sin grupo» con los sueltos, por categoría.
 function groupNodes(g) {
@@ -100,11 +86,13 @@ function groupNodes(g) {
   const inGroup = (t, grp) => t.name === grp || t.name.startsWith(grp + '_')
   const groups = declared.map((grp) => {
     const items = g.templates.filter((t) => inGroup(t, grp))
-    return { path: 'grp:' + grp, label: grp, count: items.length, children: categoryNodes(items, grp + ':', 1, true), internal: true }
+    // dentro de un grupo, el resto del nombre es UN mensaje: va entero, sin más carpetas
+    const children = items.map((t) => ({ leaf: t, label: t.name.split('_').slice(1).join('_') || t.name })).sort(byLeaf)
+    return { path: 'grp:' + grp, label: grp, count: items.length, children, internal: true }
   }).filter((n) => n.count || !query.value)
   const loose = g.templates.filter((t) => !declared.some((grp) => inGroup(t, grp)))
   // los sueltos también van en una carpeta, al final: así cada número tiene la misma forma (grupos y «sin grupo»)
-  if (loose.length) groups.push({ path: 'pre:\u0000loose', label: 'sin grupo', count: loose.length, children: categoryNodes(loose, 'loose:'), loose: true })
+  if (loose.length) groups.push({ path: 'pre:\u0000loose', label: 'sin grupo', count: loose.length, children: buildTree(loose, 0, 'loose/'), loose: true })
   return groups
 }
 // El orden de las hojas: primero lo que se puede mandar (aprobado), después lo que está en revisión, y al final lo que
@@ -112,6 +100,9 @@ function groupNodes(g) {
 const STATUS_RANK = { approved: 0, received: 1, pending: 1, paused: 2, unsubmitted: 3, rejected: 4, disabled: 4 }
 const rank = (t) => STATUS_RANK[t.status] ?? 2
 const usable = (t) => rank(t) < 2
+// las hojas: primero lo que se puede mandar, después por categoría (autenticación, utilidad, marketing), después por nombre
+const catRank = (t) => CATEGORY_ORDER[t.category] ?? 3
+const byLeaf = (a, b) => rank(a.leaf) - rank(b.leaf) || catRank(a.leaf) - catRank(b.leaf) || a.label.localeCompare(b.label)
 function buildTree(list, depth = 0, prefix = '') {
   const buckets = new Map()
   for (const t of list) {
@@ -131,12 +122,12 @@ function buildTree(list, depth = 0, prefix = '') {
     }
   }
   // carpetas primero, por nombre; después las hojas, primero las que se pueden mandar
-  return out.sort((a, b) => (!!b.children - !!a.children) || (a.leaf && b.leaf ? rank(a.leaf) - rank(b.leaf) : 0) || a.label.localeCompare(b.label))
+  return out.sort((a, b) => (!!b.children - !!a.children) || (a.leaf && b.leaf ? byLeaf(a, b) : a.label.localeCompare(b.label)))
 }
 const openNodes = ref(new Set(JSON.parse(localStorage.getItem('wa-templates.open-nodes') || '[]')))
-// Los grupos internos y las categorías arrancan abiertos; las carpetas de prefijo, cerradas. El mismo conjunto guarda la
+// Los grupos internos arrancan abiertos; las carpetas de prefijo, cerradas. El mismo conjunto guarda la
 // excepción de cada una.
-const openByDefault = (path) => path.startsWith('cat:') || path.startsWith('grp:')
+const openByDefault = (path) => path.startsWith('grp:')
 const nodeOpen = (g, path) => !!query.value || (openByDefault(path) !== openNodes.value.has(g + ':' + path))
 function toggleNode(g, path) {
   const k = g + ':' + path, next = new Set(openNodes.value)
@@ -227,8 +218,8 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
                   <button v-if="r.children" type="button" class="nav-row tree-node" :style="{ '--depth': r.depth }" :aria-expanded="nodeOpen(g.name, r.path)" :title="`${r.path}… · ${r.count} templates`" @click="toggleNode(g.name, r.path)">
                     <span class="ui-icon chev" :class="{ open: nodeOpen(g.name, r.path) }" data-icon="chevron" aria-hidden="true"></span><span class="nav-name" :class="r.internal ? 'grp mono' : r.loose ? 'loose' : r.path.startsWith('pre:') ? 'head mono' : r.category ? 'cat' : 'mono'">{{ r.label }}</span><span class="count">{{ r.count }}</span>
                   </button>
-                  <a v-else class="nav-row tree-leaf" :style="{ '--depth': r.depth }" :class="{ on: picked?.kind === 'template' && picked.id === r.leaf.sid, off: !usable(r.leaf) }" :href="`#/template/${r.leaf.sid}`" :title="`${r.leaf.name} · ${STATUS[r.leaf.status] || r.leaf.status}`">
-                    <span class="dot" :class="statusClass(r.leaf.status)" aria-hidden="true"></span><span class="nav-name mono">{{ r.label }}</span>
+                  <a v-else class="nav-row tree-leaf" :style="{ '--depth': r.depth }" :class="{ on: picked?.kind === 'template' && picked.id === r.leaf.sid, off: !usable(r.leaf) }" :href="`#/template/${r.leaf.sid}`" :title="`${r.leaf.name} · ${categoryOf(r.leaf)?.label || 'sin categoría'} · ${STATUS[r.leaf.status] || r.leaf.status}`">
+                    <span class="dot" :class="statusClass(r.leaf.status)" aria-hidden="true"></span><span class="ui-icon cat-icon" :data-icon="categoryOf(r.leaf)?.icon" :title="categoryOf(r.leaf)?.label || 'Sin categoría'" :aria-label="categoryOf(r.leaf)?.label || 'Sin categoría'"></span><span class="nav-name mono">{{ r.label }}</span>
                   </a>
                 </template>
                 <div v-if="!g.error && !g.templates.length" class="nav-row muted"><span class="nav-name">{{ query ? 'Ninguno coincide' : 'La cuenta no tiene templates todavía' }}</span></div>
