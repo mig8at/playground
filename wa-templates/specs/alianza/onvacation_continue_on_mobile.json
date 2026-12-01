@@ -1,0 +1,13 @@
+{
+  "friendly_name": "onvacation_continue_on_mobile",
+  "language": "es",
+  "variables": {
+    "1": "Laura",
+    "2": "https://aliados.creditop.com/continuar-solicitud?user_request_id=130819"
+  },
+  "types": {
+    "twilio/text": {
+      "body": "Hola {{1}}, continúa tu solicitud de crédito desde tu celular en este enlace: {{2}}"
+    }
+  }
+}

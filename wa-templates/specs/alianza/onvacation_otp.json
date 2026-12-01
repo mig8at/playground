@@ -1,0 +1,10 @@
+{
+  "friendly_name": "onvacation_otp",
+  "language": "es_MX",
+  "types": {
+    "whatsapp/authentication": {
+      "add_security_recommendation": true,
+      "actions": [{ "type": "COPY_CODE", "copy_code_text": "Copiar" }]
+    }
+  }
+}

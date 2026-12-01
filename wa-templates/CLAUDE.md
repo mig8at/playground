@@ -52,11 +52,18 @@ adjunto arriba y los botones abajo; el OTP con el texto fijo que pone Meta.
   `"otp": ["pullman", "tuboleta", "tedu"]`), y los mantiene Claude. **Un grupo es un COMERCIO**, como onvacation; no
   un producto ni un flujo (decisión de Miguel, 2026-11-30: `weekly`, `revolving`, `marketing`… quedan en «sin grupo»): sin una marca en el nombre, es la única forma de saber que `onvacation` es un grupo y no un prefijo
   suelto. Un grupo declarado es la carpeta padre dentro de su número, desde el primer template.
-- **Lo creado** (con la sesión de Miguel en la consola, no con la llave, para no darle escritura a una llave cuyo
-  secret se vio): `onvacation_otp` (`HXf81fe7ff1ccc020a1951d5301f76c33e`) en Grupo Alianza, el 2026-11-30, copia del
-  OTP de producción `otp_message` (`HXbe5ecfa…`, el que quema `OtpService.php`): Authentication, es_MX, botón «Copiar»,
-  con la recomendación de seguridad y sin vencimiento. **Mandado a Meta el 2026-11-30 como AUTHENTICATION y aprobado el mismo día** (los OTP se aprueban casi al instante). (Antes se creó como
-  `onvacation_auth_otp_co_v1` y `onvacation_otp_co_v1`, y se borraron al acortar la convención.)
+- **Lo creado en Grupo Alianza → onvacation** (2026-11-30). Cada uno tiene su especificación en
+  `wa-templates/specs/alianza/<nombre>.json`, el cuerpo de la Content API: se crea con
+  `bin/pg twilio create --account alianza --file <spec> --apply`, y es lo que se copia para un `_v2`.
+
+  | template | SID | tipo | categoría | de dónde sale |
+  |---|---|---|---|---|
+  | `onvacation_otp` | `HXf81fe7ff…` | authentication | AUTHENTICATION, aprobado el mismo día | copia del OTP de producción `otp_message` (`HXbe5ecfa…`, el que quema `OtpService.php`) |
+  | `onvacation_otp_complement` | `HX82587a61…` | text | UTILITY, mandado | copia de `elite_vacations_otp_complement`, que `OtpService.php` manda tras el OTP sólo al allied 313 |
+  | `onvacation_continue_on_mobile` | `HXe03c59b5…` | text, `{{1}}` nombre `{{2}}` enlace | UTILITY, mandado | el «sigue en tu celular» (`sendContinueOnMobileLink`), más sobrio que `continue_user_flow_for_mobile` de la principal, que Meta pasó a MARKETING por los emojis |
+
+  El OTP se creó en la consola (antes de tener una llave con escritura) y se borraron dos nombres anteriores
+  (`onvacation_auth_otp_co_v1`, `onvacation_otp_co_v1`) al acortar la convención; los demás, por API.
 - ⚠ **El nombre que pide el backend NO es el nombre del template en Twilio.** El backend pide `whatsapp_auth_otp_co`,
   `continue_on_mobile_co`… y el messaging-service lo traduce a un Content SID con su tabla de DynamoDB
   (`messaging_service_twilio_whatsapp_configs`). En Twilio esos templates tienen otro `friendly_name`: de los 12 del

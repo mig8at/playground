@@ -1,0 +1,9 @@
+{
+  "friendly_name": "onvacation_otp_complement",
+  "language": "es",
+  "types": {
+    "twilio/text": {
+      "body": "Ingresa el código que recibiste en el mensaje anterior para avanzar con el proceso."
+    }
+  }
+}
