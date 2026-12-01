@@ -165,3 +165,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .example-note { margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); border: 1px dashed var(--border); color: var(--fg-2); font-size: var(--text-sm) }
 .rules { margin: 0; padding-left: 18px; font-size: var(--text-sm); line-height: 1.6 }
 .chip.plain { --c: var(--fg-3) }
+
+/* la pestaña Variables del sidebar derecho: una fila por variable, con dónde aparece y su valor de prueba */
+.vars { padding: var(--space-2) var(--space-3) var(--space-4); display: flex; flex-direction: column; gap: var(--space-3) }
+.var-row { display: flex; flex-direction: column; gap: var(--space-1) }
+.var-head { display: flex; align-items: baseline; gap: var(--space-2) }
+.var-n { color: var(--foreground); font-size: var(--text-sm) }
+.vars .btn-link { align-self: flex-start }

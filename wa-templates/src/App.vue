@@ -200,6 +200,33 @@ const specJSON = (e) => JSON.stringify(e.spec, null, 2)
 const brace = (v) => '{' + '{' + v + '}' + '}'
 const shortDate = (s) => (s ? new Date(s).toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' }) : '—')
 const clock = (s) => (s ? new Date(s).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' }) : '')
+// La pestaña de Variables: los valores con que se ve el preview, por template (sólo en esta pantalla: no cambia Twilio).
+const overrides = ref({})
+const shownTemplate = computed(() => example.value?.template || template.value)
+const shownKey = computed(() => (example.value ? `gallery:${example.value.id}` : template.value?.sid))
+const valuesFor = (t, key) => ({ ...(t?.variables || {}), ...(overrides.value[key] || {}) })
+const previewValues = computed(() => valuesFor(shownTemplate.value, shownKey.value))
+// Dónde aparece cada variable: en el texto, el adjunto, un botón o el título de la tarjeta.
+const VAR_RE = /\{\{(\w+)\}\}/g
+function varsOf(t) {
+  if (!t) return []
+  const found = new Map()
+  const scan = (text, where) => { for (const m of String(text || '').matchAll(VAR_RE)) { if (!found.has(m[1])) found.set(m[1], new Set()); found.get(m[1]).add(where) } }
+  scan(t.body, 'texto')
+  ;(t.media || []).forEach((m) => scan(m, 'adjunto'))
+  ;(t.actions || []).forEach((a) => scan(JSON.stringify(a), 'botón'))
+  for (const d of Object.values(t.detail || {})) { scan(d?.title, 'título'); scan(d?.subtitle, 'subtítulo'); (d?.cards || []).forEach((c) => scan(JSON.stringify(c), 'tarjeta')) }
+  if ((t.types || []).includes('whatsapp/authentication') && !found.has('1')) found.set('1', new Set(['código (lo pone WhatsApp en su texto fijo)']))
+  for (const k of Object.keys(t.variables || {})) if (!found.has(k)) found.set(k, new Set(['sin uso en el texto']))
+  return [...found].sort((a, b) => Number(a[0]) - Number(b[0]) || a[0].localeCompare(b[0])).map(([n, w]) => ({ n, where: [...w].join(' · ') }))
+}
+const shownVars = computed(() => varsOf(shownTemplate.value))
+function setVar(n, v) { const k = shownKey.value; overrides.value = { ...overrides.value, [k]: { ...(overrides.value[k] || {}), [n]: v } } }
+const varsChanged = computed(() => Object.keys(overrides.value[shownKey.value] || {}).length > 0)
+function resetVars() { const { [shownKey.value]: _, ...rest } = overrides.value; overrides.value = rest }
+const auxTab = ref((() => { try { return localStorage.getItem('wa-templates.aux-tab') || 'variables' } catch { return 'variables' } })())
+function pickAuxTab(t) { auxTab.value = t; try { localStorage.setItem('wa-templates.aux-tab', t) } catch { /* sin storage */ } }
+
 const copied = ref('')
 function copy(text) { navigator.clipboard?.writeText(text); copied.value = text; setTimeout(() => { if (copied.value === text) copied.value = '' }, 1200) }
 
@@ -309,7 +336,7 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
             <div class="field-label">Lo que cumple para Meta</div>
             <ul class="rules"><li v-for="r in example.rules" :key="r">{{ r }}</li></ul>
             <div class="field-label">Cómo se ve</div>
-            <WaPreview :template="example.template" :values="example.template.variables" sender="Grupo de ejemplo" />
+            <WaPreview :template="example.template" :values="previewValues" sender="Grupo de ejemplo" />
             <div class="field-label">Especificación <button type="button" class="btn-link" @click="copy(specJSON(example))">{{ copied === specJSON(example) ? 'copiada' : 'copiar' }}</button></div>
             <pre class="raw">{{ specJSON(example) }}</pre>
           </div>
@@ -335,8 +362,8 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
               <dt>Creado</dt><dd>{{ shortDate(template.created) }} · cambiado {{ shortDate(template.updated) }}</dd>
             </dl>
             <p v-if="template.rejection" class="warn-line">Meta lo rechazó: {{ template.rejection }}</p>
-            <div class="field-label">{{ template.draft ? 'Así se verá en WhatsApp cuando esté publicado (borrador local, con los ejemplos de la spec)' : 'Cómo se ve, con los ejemplos de Twilio' }}</div>
-            <WaPreview :template="template" :values="template.variables" :sender="groupLabel(template.account)" />
+            <div class="field-label">{{ varsChanged ? 'Cómo se ve con tus valores (pestaña Variables)' : template.draft ? 'Así se verá en WhatsApp cuando esté publicado (borrador local, con los ejemplos de la spec)' : 'Cómo se ve, con los ejemplos de Twilio' }}</div>
+            <WaPreview :template="template" :values="previewValues" :sender="groupLabel(template.account)" />
             <template v-if="template.media?.length"><div class="field-label">Adjunto</div><p class="mono small">{{ template.media.join(' · ') }}</p></template>
             <template v-if="template.actions?.length"><div class="field-label">Botones</div>
               <ul class="small"><li v-for="a in template.actions" :key="a.title + a.type"><span class="mono">{{ a.type }}</span> · {{ a.title || '—' }}<span v-if="a.value" class="mono muted"> → {{ a.value }}</span></li></ul></template>
@@ -355,10 +382,27 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
       </template>
     </main>
 
-    <aside v-show="shown.aux" class="auxiliarybar" aria-label="Galería de templates de ejemplo">
+    <aside v-show="shown.aux" class="auxiliarybar" aria-label="Variables y galería">
       <div class="rsz rsz-edge-left" v-resize="auxResize"></div>
-      <div class="region-head"><span>Galería</span><span class="count">{{ examples.length }} ejemplos</span></div>
-      <div class="region-body gallery">
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab" role="tab" :aria-selected="auxTab === 'variables'" @click="pickAuxTab('variables')"><span class="tab-label"><span>Variables</span></span><span v-if="shownVars.length" class="count">{{ shownVars.length }}</span></button>
+        <button type="button" class="tab" role="tab" :aria-selected="auxTab === 'gallery'" @click="pickAuxTab('gallery')"><span class="tab-label"><span>Galería</span></span><span class="count">{{ examples.length }}</span></button>
+      </div>
+      <div v-if="auxTab === 'variables'" class="region-body vars">
+        <template v-if="shownTemplate">
+          <p class="gallery-note">Lo que cambia en cada envío de <span class="mono">{{ shownTemplate.name }}</span>. Probá valores: el preview del centro cambia en vivo. No toca Twilio; el valor real lo pone el backend al mandar.</p>
+          <p v-if="!shownVars.length" class="gallery-note">Este template no tiene variables: sale siempre igual.</p>
+          <label v-for="v in shownVars" :key="v.n" class="var-row">
+            <span class="var-head"><span class="mono var-n">{{ '{' + '{' + v.n + '}' + '}' }}</span><span class="muted small">{{ v.where }}</span></span>
+            <input class="input" type="text" :value="previewValues[v.n] ?? ''" :placeholder="v.where.startsWith('código') ? '483920' : 'vacío'" @input="setVar(v.n, $event.target.value)" />
+            <span v-if="shownTemplate.variables?.[v.n] !== undefined && (overrides[shownKey] || {})[v.n] !== undefined && (overrides[shownKey] || {})[v.n] !== shownTemplate.variables[v.n]" class="muted small">ejemplo: <span class="mono">{{ shownTemplate.variables[v.n] }}</span></span>
+          </label>
+          <button v-if="varsChanged" type="button" class="btn-link" @click="resetVars">Volver a los ejemplos</button>
+          <p v-if="shownVars.length" class="gallery-note">Para Meta: ninguna variable al principio ni al final del texto, ni dos pegadas; en un botón o un adjunto, sólo al final de una URL fija.</p>
+        </template>
+        <p v-else class="gallery-note">Elegí un template (o un ejemplo de la galería) para ver y probar sus variables.</p>
+      </div>
+      <div v-else class="region-body gallery">
         <p class="gallery-note">Templates de ejemplo que cumplen lo que exige Meta para cada tipo. No se mandan: son para copiar.</p>
         <a v-for="e in examples" :key="e.id" class="gallery-item" :class="{ on: picked?.kind === 'gallery' && picked.id === e.id }" :href="`#/gallery/${e.id}`">
           <div class="gallery-head">
@@ -378,7 +422,7 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
       <div class="layout-controls" role="group" aria-label="Tema y regiones visibles">
         <button ref="themeToggle" type="button" class="region-action theme-toggle"><span class="ui-icon" aria-hidden="true"></span></button>
         <button type="button" class="region-action" :aria-pressed="!!shown.sidebar" title="Mostrar u ocultar la lista" aria-label="Mostrar u ocultar la lista" @click="toggleSidebar"><span class="ui-icon" data-icon="sidebar" aria-hidden="true"></span></button>
-        <button type="button" class="region-action" :aria-pressed="!!shown.aux" title="Mostrar u ocultar la galería" aria-label="Mostrar u ocultar la galería" @click="toggleAux"><span class="ui-icon" data-icon="detail" aria-hidden="true"></span></button>
+        <button type="button" class="region-action" :aria-pressed="!!shown.aux" title="Mostrar u ocultar variables y galería" aria-label="Mostrar u ocultar variables y galería" @click="toggleAux"><span class="ui-icon" data-icon="detail" aria-hidden="true"></span></button>
       </div>
     </footer>
   </div>

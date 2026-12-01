@@ -12,7 +12,11 @@ siendo `wa-templates`. Cada template se ve **como le llega al cliente en WhatsAp
 remitente (el grupo), la burbuja con su hora, el formato de WhatsApp (`*negrita*`, `_cursiva_`, `~tachado~`), el
 adjunto arriba y los botones abajo; el OTP con el texto fijo que pone Meta.
 
-**La galería** (sidebar derecho, `wa-templates/gallery.json`, 2026-12-01): templates de EJEMPLO, uno por tipo que admite
+**El sidebar derecho tiene dos pestañas.** **Variables**: las `{{n}}` del template (o ejemplo) elegido, con dónde aparece
+cada una (texto, adjunto, botón, título) y un campo para probar valores; el preview del centro cambia en vivo. Es sólo de la
+pantalla: no toca Twilio ni la spec, y «Volver a los ejemplos» lo deshace. **Galería**: lo de abajo.
+
+**La galería** (pestaña del sidebar derecho, `wa-templates/gallery.json`, 2026-12-01): templates de EJEMPLO, uno por tipo que admite
 WhatsApp (texto, OTP, media, botón de enlace, respuesta rápida, tarjeta, carrusel, y el menú de lista, que sólo sirve como
 respuesta dentro de las 24 h), cada uno con lo que exige Meta para ese tipo —sacado de lo medido en
 `connectors/twilio/README.md` §4 y §4b, no de la doc— y su `spec` lista para `bin/pg twilio create` cambiando `{grupo}`.
