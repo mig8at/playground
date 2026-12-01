@@ -46,11 +46,11 @@ correo: [shopify]
          para revisar tu envío»). Plan Free (Oscar confirmó que no se cobra). Video: `https://youtu.be/fxemwD2ZvIw`.
   7. [x] ~~Un solo correo a Danny~~ — Miguel lo respondió en el ticket 72090155 el 2026-12-01 10:31, con
          `artifacts/correo-danny-2026-12-01.md` (enviada, gratis, sin datos de clientes, video).
-- [ ] Recibir los correos de la revisión: Shopify escribe a **soporte@creditop.com** (el correo de envío de la
-      publicación), que Miguel no lee; hoy le llegan a **Viviana** (el 2026-12-01 recibió «Your app is now submitted»).
-      Agregar `noreply@shopify.com` a la lista permitida de soporte@ (lo pide ese correo). Santi va a configurar en Gmail que esos correos le lleguen también a Miguel (no se
-      sabe si podrá responder desde su cuenta; con verlos alcanza). Termina con un correo de prueba a soporte@ visto en
-      la bandeja de Miguel, y anotado qué configuró Santi y si se puede responder. Depende de: Santi — el reenvío.
+- [ ] Comprobar que llegan los correos de la revisión: Shopify escribe a **soporte@creditop.com** (el correo de envío
+      de la publicación). El 2026-12-01 Viviana configuró el reenvío de soporte@ a Miguel (lo hizo ella, no Santi; no se
+      sabe cómo ni si Miguel puede responder desde su cuenta). Falta agregar `noreply@shopify.com` a la lista permitida de
+      soporte@. Termina con el primer correo de Shopify a soporte@ visto en la bandeja de Miguel y en el seguimiento
+      `shopify` de Correo (`bin/correo list shopify`). Depende de: Shopify — que escriba.
 - [ ] Atender la revisión de Shopify hasta la aprobación: contestar rápido lo que pidan los revisores (por soporte@)
       y, si piden cambios, hacerlos en la app o la publicación. Termina con la app aprobada (la página de revisión deja
       de decir «Enviado»). Depende de: Shopify (revisores).
