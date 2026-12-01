@@ -57,6 +57,17 @@ Definiciones de Meta: **[oficial: Meta, guías de categorías]**.
   placeholder («¡Felicitaciones!»); seguir la conversación por WhatsApp sin que el cliente lo haya pedido. **[oficial]**
   Y lo que vimos nosotros: emojis y tono de promoción («Es rápido y seguro 👉») — `continue_user_flow_for_mobile` quedó
   MARKETING. Para UTILITY: tono neutro, sobre algo concreto que el cliente ya inició. **[medido]**
+- ⛔ **«Continuá tu solicitud» es MARKETING para Meta, aunque el cliente lo haya pedido.** Entre los ejemplos oficiales de
+  MARKETING / *Retargeting* está «Your loan application is {{pending_approval}}! Please log in to pick up where you left off»,
+  con la aclaración «These are marketing even if requested by users». También lo son: un carrito abandonado, «encontramos
+  algo que coincide con tu búsqueda», renovar una suscripción, y **«fuiste pre-aprobado para nuestra tarjeta de crédito»**
+  (*Sales*). Para que algo de un crédito sea UTILITY tiene que ser un **hecho concreto de SU trámite**: su pago se recibió,
+  su cuota vence el {{fecha}}, su solicitud cambió de estado, su comprobante; sin invitación a hacer algo para avanzar.
+  `onvacation_continue_on_mobile` y su `_v2` se rechazaron pedidos como UTILITY (2026-12-01): la explicación más probable
+  es ésta, y Meta marca ese rechazo como `INCORRECT_CATEGORY`. **[oficial: Meta, categorización + medido]**
+- La única forma de UTILITY para «seguí por WhatsApp/el celular» es *Continue a Conversation*: **sólo si el cliente pidió
+  pasar la conversación a WhatsApp**, y como seguimiento de esa interacción concreta («Hola {{name}}, le damos seguimiento a
+  tu llamada sobre {{issue}}: tu caso pasó al siguiente paso. Ingresa a tu cuenta para continuar»). **[oficial]**
 - **Desde el 9 de abril de 2025** un UTILITY que Meta juzga MARKETING se **aprueba directamente como MARKETING**: sigue
   `APPROVED` y se puede mandar, sólo cambió el precio. La API expone la categoría esperada en `correct_category`. Una
   reclasificación se puede apelar (hasta 60 días); un rechazo, no. **[oficial: Meta, guías de categorías]**
@@ -109,7 +120,7 @@ cuenta se rechaza por duplicado (salvo autenticación). Twilio rechaza enlaces `
 | tipo | sirve para | trampa |
 |---|---|---|
 | `twilio/text` | casi todo | ninguna: el que casi siempre alcanza |
-| `whatsapp/authentication` | OTP | el texto es fijo («<código> es tu código de verificación.»); sólo se elige la recomendación de seguridad, el vencimiento (1 a 90 minutos) y el botón (copiar código, autocompletar en Android o sin botón); sin enlaces, adjuntos ni emojis **[oficial: Meta, authentication]** |
+| `whatsapp/authentication` | OTP | el texto es fijo («<código> es tu código de verificación.»); sólo se elige la recomendación de seguridad, el vencimiento (1 a 90 minutos) y el botón (copiar código, autocompletar en Android o sin botón); sin enlaces, adjuntos ni emojis, y **el código, de hasta 15 caracteres**. **Sólo un template de autenticación puede mandar un código**: uno UTILITY o MARKETING que lo haga se pasa a REJECTED el primer día del mes siguiente **[oficial: Meta, authentication y categorización]** |
 | `twilio/media` | un PDF o una imagen | **un** adjunto, URL **pública**: Meta la descarga al revisar |
 | `twilio/call-to-action` | un enlace o una llamada | hasta 2 botones; la variable del enlace, al final de la URL |
 | `twilio/quick-reply` | elegir entre pocas opciones | hasta 3; la respuesta llega como mensaje entrante: **sin webhook se pierde**; suele volver MARKETING |
@@ -182,5 +193,8 @@ validador los enumera. **[medido]**
   - Meta, archivado: https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/template-archival
   - Twilio, aprobaciones y estados (nombre borrado, 30 días; motivos): https://www.twilio.com/docs/whatsapp/tutorial/message-template-approvals-statuses
   - Twilio, variables (proporción, espacios, límites): https://www.twilio.com/docs/content/using-variables-with-content-api
-- Sin fuente oficial: el largo máximo del código de un OTP (se cita 15) y la regla de «3 palabras por variable» de algunos
-  proveedores. No se usan como regla.
+- Meta, la guía de categorías completa (la pegó Miguel el 2026-12-01; también en PDF, «Message templates category guidelines
+  explainer»): ejemplos por objetivo de MARKETING (awareness, sales, retargeting, app promotion, relación), de UTILITY (opt-in,
+  pedidos, alertas de cuenta, encuestas atadas a una interacción, continuar una conversación, y los «esenciales»: seguridad,
+  servicio público, fraude, retiros, cumplimiento legal), y el proceso de recategorización y sus sanciones.
+- Sin fuente oficial: la regla de «3 palabras por variable» de algunos proveedores. No se usa como regla.
