@@ -21,7 +21,7 @@ correo: [shopify]
       Probar un reembolso de prueba iniciado desde el admin de Shopify sobre un pedido pagado con Creditop: en modo de
       prueba `payments.refund` lo resuelve solo (`resolveRefundSession`); termina con el reembolso «completado» en el
       pedido y el log `creditop.refund_session.test_resolved { ok: true }`. Lo pidió Danny el 2026-11-23.
-- [ ] **El plan hasta enviar la revisión, en orden** (acordado con Miguel el 2026-11-30: seguimos solos y mandamos UN solo
+- [x] **El plan hasta enviar la revisión, en orden** — cumplido el 2026-12-01 (acordado con Miguel el 2026-11-30: seguimos solos y mandamos UN solo
       correo a Danny al final, con los resultados y la pregunta de datos de clientes):
   1. [x] ~~Que `ecommerce-app.creditop.com` quede «DNS only»~~ — 2026-11-30, medido igual que el viejo (también el 8443).
          Que `ecommerce-app.creditop.com` quede «DNS only» en Cloudflare (hoy con proxy: el 8443 da 520). Termina con el
@@ -41,13 +41,18 @@ correo: [shopify]
          contenido de la publicación en inglés (botón «Completar»).
          En la página de revisión: elegir **inglés** como idioma principal (decisión 2026-11-30) y confirmar que «URLs
          sin Shopify» quedó en verde.
-  6. [ ] Un solo correo a Danny (ticket 72090155): dominio nuevo, versión nueva con el mismo uid, las cuatro pruebas y la
-         pregunta de «datos de clientes protegidos» (la app no lee la API de clientes; recibe en la sesión de pago nombre,
-         correo, teléfono y direcciones y le pasa nombre, correo y teléfono a Creditop sin guardarlos). Depende de: Miguel — enviarlo.
-  7. [ ] Con su respuesta: marcar datos de clientes, «Ejecutar» las comprobaciones automáticas, seleccionar las
-         capacidades, llenar «App testing information» con `artifacts/review-instructions-2026-11-23.md` (pegando a mano la
-         contraseña de la tienda, el token de `e1a675cc3` y el enlace del video, que antes hay que subir a Drive o YouTube
-         oculto) y enviar a revisión. Termina con la app en revisión.
+  6. [x] ~~Completar los pasos previos y enviar a revisión~~ — 2026-12-01: sin datos de clientes, capacidad «Pagos»,
+         comprobación automática superada, token pegado por Miguel y **enviada** («Enviado · Estamos asignando a alguien
+         para revisar tu envío»). Plan Free (Oscar confirmó que no se cobra). Video: `https://youtu.be/fxemwD2ZvIw`.
+  7. [x] ~~Un solo correo a Danny~~ — Miguel lo respondió en el ticket 72090155 el 2026-12-01 10:31, con
+         `artifacts/correo-danny-2026-12-01.md` (enviada, gratis, sin datos de clientes, video).
+- [ ] Recibir los correos de la revisión: Shopify escribe a **soporte@creditop.com** (el correo de envío de la
+      publicación), que Miguel no lee. Santi va a configurar en Gmail que esos correos le lleguen también a Miguel (no se
+      sabe si podrá responder desde su cuenta; con verlos alcanza). Termina con un correo de prueba a soporte@ visto en
+      la bandeja de Miguel, y anotado qué configuró Santi y si se puede responder. Depende de: Santi — el reenvío.
+- [ ] Atender la revisión de Shopify hasta la aprobación: contestar rápido lo que pidan los revisores (por soporte@)
+      y, si piden cambios, hacerlos en la app o la publicación. Termina con la app aprobada (la página de revisión deja
+      de decir «Enviado»). Depende de: Shopify (revisores).
 - [x] ~~Preparar la sucursal de prueba dedicada~~ — `e1a675cc3` (prod, 2623, sin entidades; 2026-11-23).
 - [x] ~~Grabar el screencast~~ — `artifacts/screencast-revision-shopify-2026-11-23.mp4` (54 s, con texto por paso).
 - [x] ~~Pagar el registro de la App Store (19 USD)~~ — Oscar, 2026-11-27; la presentación quedó en Borrador.
