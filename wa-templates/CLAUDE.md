@@ -102,6 +102,8 @@ si es medida, oficial (Meta o Twilio, con enlace) o convención nuestra. Una reg
   (`messaging_service_twilio_whatsapp_configs`). En Twilio esos templates tienen otro `friendly_name`: de los 12 del
   flujo de onvacation, sólo `elite_vacations_otp_complement` y `payment_voucher` coinciden. Sin leer esa tabla (pide
   AWS) no se sabe cuál de los 182 es cuál.
+- **Qué se muestra**: sin los rechazados y, de cada mensaje, sólo la última versión aprobada (y las más nuevas en revisión);
+  el ojo del encabezado muestra todo el historial (decisión de Miguel, 2026-12-01).
 - **Sólo lee.** Twilio por el conector (`connectors/twilio`, `ContentAndApprovals` y los senders). No escribe nada fuera
   de las fotos. Crear, mandar a Meta o borrar un template es `bin/pg twilio create|submit|delete` (con `--apply`; `connectors/twilio/README.md`).
 - Un cambio en `server/` se toma con `bin/cockpit restart wa-templates --wait`.
