@@ -1,0 +1,71 @@
+# Los templates del flujo de crédito, por mensaje
+
+El catálogo de Eco de los mensajes de WhatsApp que recibe un cliente en el flujo de crédito, con un **nombre genérico**
+para cada uno: el template de un comercio es `{grupo}_{mensaje}` (`onvacation_otp`, mañana `otrocomercio_otp`). Sale de
+leer el código de `main` el 2026-12-01 (legacy-backend `276e343ae`, legacy-application `cb3e2f541`, otp-service `9f343a2`,
+messaging-service `4590ac4`) y de la guía de categorías de Meta. Las reglas para escribirlos: [`TEMPLATE_GUIDE.md`](TEMPLATE_GUIDE.md).
+
+## Cómo sale hoy un WhatsApp
+
+```
+legacy-backend ──nombre + país──▶ messaging-service ──▶ Twilio ──▶ WhatsApp
+ "continue_on_mobile_co"           busca la fila (nombre, país) en DynamoDB y manda
+ + variables {1: nombre, 2: url}   con la cuenta, el número y el HX de ESA fila
+```
+
+- El backend **no elige el template ni el número**: pide un nombre (`<base>_<sufijo>`, el sufijo es el país del comercio,
+  `co`) a `MessagingServiceRepository::sendMessage`. El messaging-service resuelve la fila (`send_message.go:245`) y manda con
+  la cuenta de Twilio de esa fila (`twilio_client.go:58-60`). **Por eso cada template puede salir de otra cuenta**: los de
+  un grupo salen por su número si sus filas apuntan a su cuenta.
+- El **OTP** va por el `otp-service`, que arma `whatsapp_auth_otp_<sufijo>` con el sufijo que le manda el backend
+  (`generate_otp.go:107-108`) y lo pasa al messaging-service; siempre sms + whatsapp.
+- **Restos del camino viejo**: algunos de cartera salen con un HX quemado y la cuenta principal (`CreditopXPaymentService.php`,
+  porque sus filas no están en DynamoDB: comentario en `:1498-1505`), y legacy-application tiene más en `TwilioController.php`.
+- **Hacerlos por comercio** pide dos cosas fuera de Twilio: las filas (nombre, país) en la tabla del messaging-service
+  apuntando a la cuenta del grupo, y que el backend pida el nombre del comercio para ese allied (hoy sólo lo hace el
+  complemento del OTP, para el 313). Crear el template en Twilio no lo conecta solo.
+- **Sonría y Pullman** no tienen templates propios del flujo: usan los generales, con el comercio como variable. Lo suyo
+  son **campañas** MARKETING (`pullman_black_days_*`, `pullman_activation_v1`, `sonria_marketing_message`, y
+  `pullman_cupo_preaprobado` en `CampaignV1`).
+
+## El catálogo
+
+Etapa · `mensaje` (el nombre genérico) · cuándo sale · lo que pide hoy el backend · tipo y categoría propuestos · onvacation.
+
+### En la solicitud
+
+| `mensaje` | cuándo sale | hoy pide | tipo · categoría | onvacation |
+|---|---|---|---|---|
+| **`otp`** | el código del registro **y** el de la firma del pagaré (es el mismo envío: `Onboarding/OtpService.php:426`, `Loans/OtpService.php:69-89`) | `whatsapp_auth_otp_<sufijo>` (otp-service); 1 = código | autenticación · AUTHENTICATION (sólo un template de autenticación puede mandar un código) | ✅ `onvacation_otp`, aprobado |
+| **`otp_complement`** | justo después del OTP, sólo al comercio 313 (prod) / 335 | `elite_vacations_otp_complement`, sin variables (`OtpComplementService.php`) | texto · UTILITY | ✅ `onvacation_otp_complement`, aprobado |
+| **`continue_on_mobile`** | el cliente abrió el enlace en un computador; una vez por día (`RedirectIdValidationIfDesktop.php:56-60`) | `continue_on_mobile_<sufijo>`; 1 = nombre, 2 = URL | texto · ⚠ **MARKETING** para Meta («continúa tu solicitud» es *retargeting*) | ❌ rechazado dos veces como UTILITY: decidir |
+| **`terms_copy`** | después del OTP, la copia de los T&C sin firmar | `send_terms_and_conditions_copy_<sufijo>`; 1 = nombre del PDF | media (PDF) · UTILITY (aviso legal de su trámite) | ⏸ **hoy no sale**: la entidad 179 no está en `ENABLED_LENDERS_FOR_LEGAL` (`LegalService.php:40`) y su documento está comentado (`:198`) |
+| **`manual_validation_result`** | un admin resolvió la validación manual (ocasional) | `continue_manual_validation_<sufijo>`; 1 = URL | texto o botón · UTILITY si es un hecho de su trámite, sin invitación | posible |
+
+### Después del desembolso (cartera CreditopX)
+
+| `mensaje` | cuándo sale | hoy pide | tipo · categoría | onvacation |
+|---|---|---|---|---|
+| **`disbursement_voucher`** | al autorizar: comprobante y plan de pagos (`VoucherService.php:107`) | `disbursement_voucher_<sufijo>`; 1 = ruta del PDF | media · UTILITY (*order management*) | sí |
+| **`payment_voucher`** | al registrar el pago de una cuota (`VoucherService.php:201`) | `payment_voucher_<sufijo>`; 1 = nombre, 2 = ruta del PDF | media · UTILITY | sí |
+| **`payment_date_change`** | el cliente o un admin cambió la fecha de pago (`CreditChangeController.php:212`) | `payment_date_confirmation_<sufijo>`; 1 = nombre, 2 = fecha | texto · UTILITY (*account update*) | sí |
+| `fee_number_change` · `retained_payment` · `fee_change` | abono a capital, pago retenido, nueva cuota con plan | **HX quemados de la cuenta principal** (`CreditopXPaymentService.php:388-416,1457-1466`) | texto/botón · UTILITY | sale por la principal hasta que se den de alta sus filas |
+| `payment_reminder` | recordatorio de cobro | `creditop_x_reminder_messages.template_name` | texto · UTILITY si es «tu cuota de {{x}} vence el {{fecha}}», sin promo | **no se agenda solo para onvacation** (los comandos filtran SmartPay o corte 3) |
+
+Fuera del catálogo: «tu pagaré está disponible» sale **sólo por SMS** (`generic_notification_<sufijo>`); la bienvenida de
+CreditopX está comentada en legacy-application; la autogestión de entidades probablemente no aplica a CreditopX.
+
+## Los textos propuestos (cumplen TEMPLATE_GUIDE: texto antes y después de cada variable, sin emojis, hechos del trámite)
+
+- **`terms_copy`** (media, `{{1}}` = nombre del PDF al final de la URL fija): «Hola, te enviamos una copia de los términos y
+  condiciones de tu solicitud de crédito. Consérvala para tus registros.»
+- **`manual_validation_result`** (botón con la URL): «Hola, terminamos la validación de identidad de tu solicitud de crédito.
+  Ya puedes seguir con el proceso desde el botón de abajo.»
+- **`disbursement_voucher`** (media): «Tu crédito fue desembolsado. Te enviamos el comprobante y tu plan de pagos para que los
+  tengas a la mano.»
+- **`payment_voucher`** (media): «Hola {{1}}, recibimos el pago de tu cuota. Te enviamos el comprobante para tus registros.»
+- **`payment_date_change`**: «Hola {{1}}, la fecha de pago de tu crédito quedó para el {{2}}, como lo solicitaste. Gracias por
+  avisarnos.»
+- **`continue_on_mobile`**: como MARKETING, el texto ya probado («Hola {{1}}, para continuar tu solicitud de crédito ingresa
+  desde tu celular a este enlace: {{2}} Por tu seguridad, no compartas este enlace con nadie.»); o, para intentar UTILITY,
+  como seguimiento de la interacción en la tienda y con el enlace en un botón.

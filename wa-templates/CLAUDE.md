@@ -18,6 +18,10 @@ respuesta dentro de las 24 h), cada uno con lo que exige Meta para ese tipo —s
 `connectors/twilio/README.md` §4 y §4b, no de la doc— y su `spec` lista para `bin/pg twilio create` cambiando `{grupo}`.
 No están en Twilio ni se mandan a Meta. Ruta: `#/gallery/<id>`. Un tipo nuevo o una regla nueva medida se agrega ahí.
 
+**Qué mensajes tiene el flujo de crédito y cómo se llama cada uno**: [`FLOW_TEMPLATES.md`](FLOW_TEMPLATES.md) — el catálogo
+`{grupo}_{mensaje}` (otp, otp_complement, continue_on_mobile, terms_copy, …), qué pide hoy el backend, su tipo y categoría,
+y cómo sale un WhatsApp (backend → messaging-service → Twilio). Un comercio nuevo arranca de ahí.
+
 ⚠ **Antes de proponer o crear un template, leé [`TEMPLATE_GUIDE.md`](TEMPLATE_GUIDE.md)**: el nombre, la categoría, las
 variables, los límites de cada parte, la lista de chequeo antes de mandar a Meta y qué hacer si lo rechaza. Cada regla dice
 si es medida, oficial (Meta o Twilio, con enlace) o convención nuestra. Una regla nueva que aparezca en un rechazo se anota ahí.
