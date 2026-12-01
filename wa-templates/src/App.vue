@@ -63,10 +63,10 @@ function toggleGroup(name) {
 // ({grupo}_{área}_{mensaje…}_{país}_v{n}, wa-templates/CLAUDE.md). Como en un explorador de claves de Redis, un
 // prefijo que comparten dos o más templates es una carpeta; uno solo queda como hoja. Hasta MAX_DEPTH niveles.
 const MAX_DEPTH = 3
-// Un nombre con la convención ({grupo}_{mensaje…}_{país}_v{n}) arma SIEMPRE la carpeta de su grupo, aunque sea el único:
-// el grupo interno (onvacation) existe desde su primer template. Los nombres viejos sólo se agrupan si comparten.
-const CONVENTION = /^[a-z0-9]+_[a-z0-9_]+_v\d+$/
-const forced = (t, depth) => depth < 1 && CONVENTION.test(t.name)
+// Un grupo interno declarado en groups.json (onvacation en alianza) arma SIEMPRE su carpeta, aunque tenga un solo
+// template: existe desde el primero. Los demás prefijos sólo se vuelven carpeta si los comparten dos o más.
+let declaredGroups = new Set()
+const forced = (t, depth) => depth === 0 && declaredGroups.has(t.name.split('_')[0])
 // El primer nivel de cada grupo es la CATEGORÍA de Meta (lo único que Twilio da para agrupar, además del nombre): dice
 // para qué es y cuánto cuesta. Un template sin mandar a Meta no tiene; Meta puede cambiarla al aprobar, y entonces el
 // template se muda de carpeta (connectors/twilio/README.md: UTILITY que vuelve MARKETING).
@@ -124,6 +124,7 @@ function treeRows(g) {
       if (n.children && nodeOpen(g.name, n.path)) walk(n.children, depth + 1)
     }
   }
+  declaredGroups = new Set(g.groups || [])
   walk(categoryNodes(g.templates), 0)
   return rows
 }

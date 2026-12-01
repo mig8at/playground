@@ -35,16 +35,21 @@ adjunto arriba y los botones abajo; el OTP con el texto fijo que pone Meta.
   vuelve MARKETING, `connectors/twilio/README.md`): el template se muda de carpeta, y eso avisa que cambió el precio.
   Adentro, como un explorador de claves de Redis: un prefijo que comparten dos o más es carpeta; uno solo queda como hoja;
   hasta 3 niveles.
-- **La convención para los nuevos: `{grupo}_{mensaje…}_{país}_v{n}`** — p. ej. `onvacation_otp_co_v1`. El área (auth,
-  cartera…) no va en el nombre: la da la categoría. Un nombre con la convención arma siempre la carpeta de su grupo
-  aunque sea el único. El país, porque el backend pide por país; la versión, porque un template ya mandado a Meta no se
-  puede volver a mandar. Twilio sólo admite minúsculas, números y `_`, hasta 450. Este nombre es el de Twilio, NO el que
-  pide el backend (ése lo traduce la tabla del messaging-service, abajo).
+- **La convención para los nuevos: `{grupo}_{mensaje…}`**, p. ej. `onvacation_otp` (decisión de Miguel, 2026-11-30). Sin
+  área (la da la categoría), sin país (cada grupo es un número, y el número ya es de un país) y **sin versión la
+  primera vez**: si hay que rehacerlo (Meta lo rechaza o cambia el texto; un template mandado no se puede volver a
+  mandar), el siguiente es `{grupo}_{mensaje}_v2`. Las versiones sí pasan: en la cuenta principal
+  `lenders_message_self_management` va por `_v5` y hay 34 rechazados. Twilio sólo admite minúsculas, números y `_`,
+  hasta 450, y no deja renombrar: cambiar un nombre es borrar y crear. Este nombre es el de Twilio, NO el que pide el
+  backend (ése lo traduce la tabla del messaging-service, abajo).
+- **Los grupos internos de cada cuenta se declaran en `wa-templates/groups.json`** (`"alianza": ["onvacation"]`), y los
+  mantiene Claude: sin una marca en el nombre, es la única forma de saber que `onvacation` es un grupo y no un prefijo
+  suelto. Un grupo declarado tiene su carpeta desde el primer template.
 - **Lo creado** (con la sesión de Miguel en la consola, no con la llave, para no darle escritura a una llave cuyo
-  secret se vio): `onvacation_otp_co_v1` (`HX856a4b8b6cc1bc27ce6c1c4d5db3764f`) en Grupo Alianza, el 2026-11-30, copia del
+  secret se vio): `onvacation_otp` (`HXf81fe7ff1ccc020a1951d5301f76c33e`) en Grupo Alianza, el 2026-11-30, copia del
   OTP de producción `otp_message` (`HXbe5ecfa…`, el que quema `OtpService.php`): Authentication, es_MX, botón «Copiar»,
-  con la recomendación de seguridad y sin vencimiento. Quedó **sin mandar a Meta**. (Antes se creó con el nombre largo
-  `onvacation_auth_otp_co_v1` y se borró: Twilio no deja renombrar.)
+  con la recomendación de seguridad y sin vencimiento. Quedó **sin mandar a Meta**. (Antes se creó como
+  `onvacation_auth_otp_co_v1` y `onvacation_otp_co_v1`, y se borraron al acortar la convención.)
 - ⚠ **El nombre que pide el backend NO es el nombre del template en Twilio.** El backend pide `whatsapp_auth_otp_co`,
   `continue_on_mobile_co`… y el messaging-service lo traduce a un Content SID con su tabla de DynamoDB
   (`messaging_service_twilio_whatsapp_configs`). En Twilio esos templates tienen otro `friendly_name`: de los 12 del

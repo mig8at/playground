@@ -78,6 +78,8 @@ type AccountState struct {
 	Phone     string `json:"phone,omitempty"`
 	Templates int    `json:"templates"`
 	Error     string `json:"error,omitempty"`
+	// Groups son los grupos internos declarados en wa-templates/groups.json (onvacation en alianza).
+	Groups []string `json:"groups,omitempty"`
 	// Snapshot es la fecha de la foto cuando la cuenta se lee de un archivo y no en vivo (ver importSnapshot).
 	Snapshot string `json:"snapshot,omitempty"`
 }
@@ -88,6 +90,8 @@ type templateRead struct {
 }
 
 type server struct {
+	// groupsFile: wa-templates/groups.json, los grupos internos de cada cuenta.
+	groupsFile string
 	// snapshots: las fotos de cuentas sin credencial (`.data/snapshots/<nombre>.json`), ver importSnapshot.
 	snapshots string
 
@@ -106,7 +110,8 @@ func main() {
 	if root == "" {
 		root, _ = os.Getwd()
 	}
-	s := &server{snapshots: filepath.Join(root, "wa-templates", ".data", "snapshots")}
+	s := &server{snapshots: filepath.Join(root, "wa-templates", ".data", "snapshots"),
+		groupsFile: filepath.Join(root, "wa-templates", "groups.json")}
 	if *importFile != "" {
 		n, err := importSnapshot(s.snapshots, *importFile, *account, *label, *phone)
 		if err != nil {
@@ -233,6 +238,10 @@ func (s *server) fetchAll(ctx context.Context) (templateRead, error) {
 		}
 		states = append(states, snap.state)
 		lists = append(lists, snap.templates)
+	}
+	declared := readGroups(s.groupsFile)
+	for i := range states {
+		states[i].Groups = declared[states[i].Name]
 	}
 	var out []Template
 	for _, l := range lists {
@@ -421,4 +430,16 @@ func pickSender(list []twilio.Sender) string {
 		}
 	}
 	return strings.TrimPrefix(best.ID, "whatsapp:")
+}
+
+// readGroups lee los grupos internos declarados por cuenta. Sin archivo, o roto, no hay ninguno: el árbol sigue
+// agrupando por los prefijos que se comparten.
+func readGroups(file string) map[string][]string {
+	var v struct {
+		Accounts map[string][]string `json:"accounts"`
+	}
+	if b, err := os.ReadFile(file); err == nil {
+		_ = json.Unmarshal(b, &v)
+	}
+	return v.Accounts
 }

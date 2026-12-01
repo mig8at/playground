@@ -1,0 +1,6 @@
+{
+  "about": "Los grupos internos de cada cuenta de Twilio: el primer segmento del nombre de sus templates ({grupo}_{mensaje…}). Mensajería arma siempre su carpeta, aunque tenga un solo template. Lo mantiene Claude (wa-templates/CLAUDE.md).",
+  "accounts": {
+    "alianza": ["onvacation"]
+  }
+}
