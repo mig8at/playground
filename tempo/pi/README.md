@@ -107,6 +107,28 @@ home de prueba con su llave, como hace `task conforme`), 19,5 cuadros/s, y la he
 pared-oficina@servicios.playground.creditop.com». El TLS, contra un sitio público. Compila para ARM64 con libcurl, y en la
 Zero (sin las cabeceras todavía) queda sólo con TCP. Falta: contra el playground de verdad, cuando esté publicado.
 
+## Desde la oficina: el 8443 con certificado de cliente (2026-12-01)
+
+La VPN se queda (Dani), y la Raspberry sale por el internet de la oficina, que no es ninguna IP de la VPN. Por eso el
+balanceador de internal-tools abre el **8443** a internet con **mTLS** (`verify`) y una sola regla: `tempo` +
+`/wall/frames` (Creditop-SAS/infrastructure#422 y, en tempo, Creditop-SAS/playground#468). Dos cerraduras: el
+certificado en el balanceador (quien no lo tiene no pasa del saludo TLS) y el token de servicio en tempo.
+
+    make tempo-wall-cert     # tempo/.data/wall-certs: ca.pem (pública, va a infra), ca.key (no sale de la Mac),
+                             # pared.crt y pared.key (los de la Raspberry, 2 años)
+    scp tempo/.data/wall-certs/pared.{crt,key} <usuario>@<la pi>:certs/
+    sudo ./install.sh --from https://tempo.playground.creditop.com:8443/wall/frames --token-file token-servicio --cert-dir certs
+
+- `wall-pi --cert pared.crt --key pared.key` los presenta (libcurl); quedan en `/etc/tempo-wall/` (la llave, sólo root) y
+  el servicio los pasa con `TLS_FLAGS`. `--cacert` sirve para probar contra un servidor propio.
+- Sin certificado, `wall-pi` lo dice («¿falta el certificado de la pared?»); un 403 es que fue por el 443.
+- ⚠ **La llave de la autoridad (`ca.key`) firma certificados que entran a la pared**: guardala en el llavero
+  (`bin/pg vault`). Si se pierde la Raspberry, se arma otra autoridad y se cambia `tempo-wall-ca.pem` en infra.
+- **Probado** con un balanceador de mentira en local (Node, verify con esta autoridad, la regla única y el token):
+  sin certificado, cortado en el saludo; otra autoridad, cortado; sin token, 401; otra ruta, 404; con todo, 99
+  cuadros en 5 s y 0 descartados. Falta: contra el 8443 de verdad, cuando infra lo aplique. No se compiló para ARM
+  con este cambio (son tres opciones de libcurl).
+
 ## El espejo: el PC como panel (2026-11-30)
 
 Miguel: «la Pi conectada al WiFi y al servidor, empieza a transmitir y usa el PC como panel». Con `--mirror 8080`,

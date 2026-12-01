@@ -2,7 +2,8 @@
 # EL KIT DE LA PI: deja `wall-pi` corriendo solo al prender, y reiniciándose si se cae. Se corre EN LA PI, como root,
 # desde esta carpeta:
 #
-#     sudo ./install.sh --from https://tempo.playground.creditop.com/frames --token-file token-servicio   # el playground
+#     sudo ./install.sh --from https://tempo.playground.creditop.com:8443/wall/frames --token-file token-servicio --cert-dir certs   # desde la oficina
+#     sudo ./install.sh --from https://tempo.playground.creditop.com/frames --token-file token-servicio   # el playground, por la VPN
 #     sudo ./install.sh --from 192.168.1.50:5258 --token-file wall-token                                  # una máquina de la red
 #     sudo ./install.sh --from 192.168.1.50:5258 --token-file wall-token --no-panels   # sin paneles: el PC hace de panel
 #
@@ -15,11 +16,12 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-FROM="" TOKEN_FILE="" NO_BUILD=0 NO_PANELS=0
+FROM="" TOKEN_FILE="" CERT_DIR="" NO_BUILD=0 NO_PANELS=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --from) FROM="$2"; shift 2 ;;
     --token-file) TOKEN_FILE="$2"; shift 2 ;;
+    --cert-dir) CERT_DIR="$2"; shift 2 ;; # pared.crt y pared.key: el certificado de cliente del 8443
     --no-build) NO_BUILD=1; shift ;; # ya está compilado (build/wall-pi)
     --no-panels) NO_PANELS=1; shift ;; # sin paneles: sólo el espejo, el PC hace de panel
     -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
@@ -58,6 +60,14 @@ set_conf() { # clave valor: reemplaza la línea de esa clave
 if [ -n "$TOKEN_FILE" ]; then
   set_conf TEMPO_WALL_TOKEN "$(tr -d ' \t\r\n' <"$TOKEN_FILE")"
   echo "la clave quedó en la configuración (no se muestra)"
+fi
+if [ -n "$CERT_DIR" ]; then
+  # el certificado de cliente: sólo root lo lee, como la configuración
+  install -d -m 700 /etc/tempo-wall
+  install -m 644 "$CERT_DIR/pared.crt" /etc/tempo-wall/pared.crt
+  install -m 600 "$CERT_DIR/pared.key" /etc/tempo-wall/pared.key
+  set_conf TLS_FLAGS '--cert /etc/tempo-wall/pared.crt --key /etc/tempo-wall/pared.key'
+  echo "el certificado de la pared quedó en /etc/tempo-wall (la llave, sólo para root)"
 fi
 if [ "$NO_PANELS" -eq 1 ]; then set_conf EXTRA_FLAGS '--out none --mirror 8080'; echo 'sin paneles: sólo el espejo en el puerto 8080'; fi
 

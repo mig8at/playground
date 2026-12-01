@@ -58,6 +58,8 @@ struct Options {
   std::string token;     // la clave de la pared: TEMPO_WALL_TOKEN o --token-file
   int mirror = 0;        // el espejo por HTTP en este puerto (0 = sin espejo)
   std::string url;       // --from https://…/frames: por HTTPS con el token como Bearer (la herramienta del playground)
+  std::string cert, key; // --cert/--key: el certificado de cliente (PEM) que pide el puerto 8443 del balanceador (mTLS)
+  std::string cacert;    // --cacert: en quién confiar del lado del servidor (sólo para probar contra uno propio)
 };
 
 // sin espacios ni saltos al principio y al final (el archivo de la clave suele terminar en \n)
@@ -87,6 +89,8 @@ static void usage() {
           "  wall-pi --from HOST:PUERTO --out raw          los cuadros de 73.728 bytes por la salida estándar\n"
           "  wall-pi --from HOST:PUERTO --out none --seconds 30   sólo las cuentas\n\n"
           "  wall-pi --from https://tempo.playground.creditop.com/frames   por HTTPS, con el token de servicio\n"
+          "  wall-pi --from https://tempo.playground.creditop.com:8443/wall/frames --cert pared.crt --key pared.key\n"
+          "                                               desde fuera de la VPN: además, el certificado de la pared\n"
           "  wall-pi --from HOST:PUERTO --mirror 8080       además, lo que pinta en http://<la pi>:8080 (el PC como panel)\n\n"
           "La clave (TCP) o el token de servicio (HTTPS): la variable TEMPO_WALL_TOKEN o --token-file RUTA.\n"
           "Por defecto: --from 127.0.0.1:5258; en los paneles, 2 cadenas de 6 paneles de 64x32\n"
@@ -190,6 +194,9 @@ int main(int argc, char** argv) {
     else if (a == "--seconds") o.seconds = atof(next().c_str());
     else if (a == "--at") o.at = atof(next().c_str());
     else if (a == "--token-file") o.token = read_file(next());
+    else if (a == "--cert") o.cert = next();
+    else if (a == "--key") o.key = next();
+    else if (a == "--cacert") o.cacert = next();
     else if (a == "--mirror") o.mirror = atoi(next().c_str());
     else if (a == "-h" || a == "--help") { usage(); return 0; }
     else { fprintf(stderr, "wall-pi: no conozco %s\n", a.c_str()); usage(); return 2; }
@@ -332,6 +339,10 @@ int main(int argc, char** argv) {
       if (!o.token.empty()) headers = curl_slist_append(headers, auth.c_str());
       curl_easy_setopt(c, CURLOPT_URL, o.url.c_str());
       curl_easy_setopt(c, CURLOPT_HTTPHEADER, headers);
+      // el certificado de cliente: el 8443 del balanceador corta en el saludo TLS a quien no lo presenta
+      if (!o.cert.empty()) curl_easy_setopt(c, CURLOPT_SSLCERT, o.cert.c_str());
+      if (!o.key.empty()) curl_easy_setopt(c, CURLOPT_SSLKEY, o.key.c_str());
+      if (!o.cacert.empty()) curl_easy_setopt(c, CURLOPT_CAINFO, o.cacert.c_str());
       curl_easy_setopt(c, CURLOPT_USERAGENT, "wall-pi");
       curl_easy_setopt(c, CURLOPT_CONNECTTIMEOUT, 10L);
       curl_easy_setopt(c, CURLOPT_LOW_SPEED_LIMIT, 1L); // sin nada en 5 s (llega un 'K' cada 2), se da por caída
@@ -353,7 +364,8 @@ int main(int argc, char** argv) {
       if (status == 401 || status == 403) {
         if (told_status != status)
           fprintf(stderr, "wall-pi: %ld: %s; reintento cada 5 s\n", status,
-                  o.token.empty() ? "pide el token de servicio (TEMPO_WALL_TOKEN o --token-file)" : "el token no vale o venció (dura 90 días)");
+                  status == 403 ? "el balanceador niega esta ruta en este puerto (la de la Raspberry es :8443/wall/frames)"
+                  : o.token.empty() ? "pide el token de servicio (TEMPO_WALL_TOKEN o --token-file)" : "el token no vale o venció (dura 90 días)");
         told_status = status;
         std::this_thread::sleep_for(std::chrono::seconds(5));
         continue;
@@ -361,8 +373,11 @@ int main(int argc, char** argv) {
       told_status = 0;
       if (got > 0) { fprintf(stderr, "wall-pi: se cortó (%s); la pared se queda con el último cuadro\n", curl_easy_strerror(rc)); told_refused = false; }
       else if (!told_refused) {
-        fprintf(stderr, "wall-pi: no llego a %s (%s%s); reintento cada 2 s\n", o.url.c_str(), curl_easy_strerror(rc),
-                status ? (", HTTP " + std::to_string(status)).c_str() : "");
+        // sin certificado, el 8443 corta en el saludo TLS: se ve como un error de SSL, no como un 401
+        bool tls = rc == CURLE_SSL_CONNECT_ERROR || rc == CURLE_RECV_ERROR || rc == CURLE_SEND_ERROR;
+        fprintf(stderr, "wall-pi: no llego a %s (%s%s)%s; reintento cada 2 s\n", o.url.c_str(), curl_easy_strerror(rc),
+                status ? (", HTTP " + std::to_string(status)).c_str() : "",
+                tls && o.cert.empty() ? " — ¿falta el certificado de la pared (--cert/--key)?" : "");
         told_refused = true;
       }
       std::this_thread::sleep_for(std::chrono::seconds(2));
