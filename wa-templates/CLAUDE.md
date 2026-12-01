@@ -50,6 +50,9 @@ adjunto arriba y los botones abajo; el OTP con el texto fijo que pone Meta.
   `lenders_message_self_management` va por `_v5` y hay 34 rechazados. Twilio sólo admite minúsculas, números y `_`,
   hasta 450, y no deja renombrar: cambiar un nombre es borrar y crear. Este nombre es el de Twilio, NO el que pide el
   backend (ése lo traduce la tabla del messaging-service, abajo).
+- **Un grupo por entidad, y un solo nivel** (decisión de Miguel, 2026-11-30). El grupo es el primer segmento del nombre
+  y todo lo que sigue es el mensaje: en `onvacation_continue_on_mobile`, `continue` NO es un subgrupo. No hay subgrupos en
+  el nombre; el segundo nivel es la categoría de Meta. Qué es grupo no se deduce del nombre: lo dice `groups.json`.
 - **Los grupos internos de cada cuenta se declaran en `wa-templates/groups.json`** (`"alianza": ["onvacation"]`,
   `"otp": ["pullman", "tuboleta", "tedu"]`), y los mantiene Claude. **Un grupo es un COMERCIO**, como onvacation; no
   un producto ni un flujo (decisión de Miguel, 2026-11-30: `weekly`, `revolving`, `marketing`… quedan en «sin grupo»): sin una marca en el nombre, es la única forma de saber que `onvacation` es un grupo y no un prefijo
