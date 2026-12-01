@@ -14,6 +14,7 @@
    de 1 m. Coordenadas del plano: x a la derecha, y hacia abajo, en metros desde la esquina del mapa (el 3D usa z = y).
    Las paredes son líneas (el 3D les da grosor). El motor del juego (reglas y bots) no usa esto todavía. */
 import {marcarMansardas} from './techos.js';
+import {agrandarDepartamentos} from './agrandar.js';
 import {amoblarAzoteas} from './azoteas.js';
 import {duplexDe,abrirDepartamentos} from './duplex.js';
 import {luzJusta} from './luz.js';
@@ -348,7 +349,7 @@ export function generateBlueprint({seed=1,team=3,parks=JUEGO.parques}={}){
 
  // (la vegetación y la playa, y el equipamiento urbano, 2026-10-15: vegetacion.js y equipamiento.js, cada uno con su
  // propio azar, sobre el plano ya armado)
- const bp={seed,team,map,blocks,lots,courts,stats,isla};bp.vegetacion=plantar(bp);bp.equipamiento=equipar(bp);bp.contenedores=contenedoresDe(bp);bp.pintura=pinturaDe(bp);pintar(bp);marcarEntradas(bp);marcarMansardas(bp);abrirDepartamentos(bp);duplexDe(bp);bp.luz=luzJusta(bp);/* (2026-11-24: en cada departamento, el vidrio que pide la norma con margen —engine/luz.js—; el resto, muro para pintar) */refinarMuros(bp);amoblarAzoteas(bp);marcarHojas(bp);numerar(bp);bp.numeros=numerarPuertas(bp);/* (2026-11-24: cada puerta con su número —engine/numeros.js—) */cerrarCortinas(bp);
+ const bp={seed,team,map,blocks,lots,courts,stats,isla};bp.vegetacion=plantar(bp);bp.equipamiento=equipar(bp);bp.contenedores=contenedoresDe(bp);bp.pintura=pinturaDe(bp);pintar(bp);marcarEntradas(bp);marcarMansardas(bp);bp.agrandado=agrandarDepartamentos(bp);/* (2026-12-01: los cuartos comunes, el pasillo que sobra y los fondos de pasillo, a los apartamentos —engine/agrandar.js—; ANTES de abrirlos: abrirDepartamentos deja un vano de lado a lado entre todas las zonas de cada unidad, también las nuevas) */abrirDepartamentos(bp);duplexDe(bp);bp.luz=luzJusta(bp);/* (2026-11-24: en cada departamento, el vidrio que pide la norma con margen —engine/luz.js—; el resto, muro para pintar) */refinarMuros(bp);amoblarAzoteas(bp);marcarHojas(bp);numerar(bp);bp.numeros=numerarPuertas(bp);/* (2026-11-24: cada puerta con su número —engine/numeros.js—) */cerrarCortinas(bp);
  // (2026-11-21: el plano lleva decidido qué va en cada módulo de cada fachada —engine/fachada-piezas.js—; el 3D lo lee)
  for(const L of lots)L.modulos=modulosDeFachada(bp,L);
  // (2026-11-22: el módulo de la esquina donde llega una fachada o medianera de 25 cm se recorta —su vano no queda detrás del muro—)

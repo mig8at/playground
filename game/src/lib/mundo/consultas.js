@@ -197,9 +197,9 @@ export function crearConsultas(X){
   // Adentro, de tu piso sólo las celdas a las que llega la vista por puertas abiertas —todo alrededor: girar no rearma— y de los pisos de
   // al lado sólo lo que se ve por la escalera; desde la calle, además del cuarto de detrás de cada abertura, los que se ven por sus puertas
   // abiertas —antes quedaban como un hueco—. Lo que no cae en ninguna celda —un balcón— se arma siempre)
-  const cuartosP=new Map();if(cam&&X.CUARTOS.on){const yaw=_eY.setFromQuaternion(cam.quaternion,'YXZ').y;for(const id of act){const k=String(id);const r=cuartosDeLote(id,dentroDe.has(k),cf,{x:px,z:pz,yaw,fov:cam.fov,aspect:cam.aspect},cuartosV.get(k));if(r)cuartosP.set(k,r);}}
-  const key=act.join(',')+'|'+cf+'|'+[...cuartosV].map(([l,rs])=>l+':'+rs.map(r=>r.id).join('+')).join(',')+'|'+[...cuartosP].map(([l,r])=>l+':'+r.clave).join(',');if(key===activeKey)return;activeKey=key;
-  const enCuarto=(it,id,x=it.x,z=it.z)=>{const P=cuartosP.get(String(id));if(P)return P.ve(it,x,z);const rs=dentroDe.has(String(id))?null:cuartosV.get(String(id));if(!rs)return near(it);return rs.some(r=>it.f===r.nivel&&x>r.x0-.3&&x<r.x1+.3&&z>r.z0-.3&&z<r.z1+.3);};
+  const cuartosP=new Map();if(cam&&X.CUARTOS.on&&!inspeccion){const yaw=_eY.setFromQuaternion(cam.quaternion,'YXZ').y;for(const id of act){const k=String(id);const r=cuartosDeLote(id,dentroDe.has(k),cf,{x:px,z:pz,yaw,fov:cam.fov,aspect:cam.aspect},cuartosV.get(k));if(r)cuartosP.set(k,r);}}
+  const key=(inspeccion?'ins'+inspeccion.radio+'/'+inspeccion.pisos+'|':'')+act.join(',')+'|'+cf+'|'+[...cuartosV].map(([l,rs])=>l+':'+rs.map(r=>r.id).join('+')).join(',')+'|'+[...cuartosP].map(([l,r])=>l+':'+r.clave).join(',');if(key===activeKey)return;activeKey=key;
+  const enCuarto=(it,id,x=it.x,z=it.z)=>{if(inspeccion)return near(it);/* (inspeccionando se arma el edificio entero: sin el filtro de lo que se ve por las puertas desde donde está la cámara) */const P=cuartosP.get(String(id));if(P)return P.ve(it,x,z);const rs=dentroDe.has(String(id))?null:cuartosV.get(String(id));if(!rs)return near(it);return rs.some(r=>it.f===r.nivel&&x>r.x0-.3&&x<r.x1+.3&&z>r.z0-.3&&z<r.z1+.3);};
   for(const m of [...interior.children]){interior.remove(m);m.dispose?.();}
   // (2026-11-22: lo de adentro de una vivienda cerrada —sin dueño, con sus persianas cerradas— no se arma: cerradoFn(lote, piso,
   // x, z), engine/propiedad.js adentroCerrado. Ni sus aparatos, ni sus camas, ni sus vidrios, ni las hojas de sus puertas)
