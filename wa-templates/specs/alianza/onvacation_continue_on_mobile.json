@@ -7,7 +7,7 @@
   },
   "types": {
     "twilio/text": {
-      "body": "Hola {{1}}, continúa tu solicitud de crédito desde tu celular en este enlace: {{2}}"
+      "body": "Hola {{1}}, para continuar tu solicitud de crédito ingresa desde tu celular a este enlace: {{2}}\nPor tu seguridad, no compartas este enlace con nadie."
     }
   }
 }
