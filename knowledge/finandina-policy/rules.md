@@ -24,13 +24,22 @@ pensionado), cada uno con su etapa base y extendida, ordenados por prioridad. La
 1. **Compuertas de la entidad**, antes de los perfiles: el score de `lender_datacredito_rules` (con `allow_0_score`), las
    `lender_rules` (cédula, por `users.document_type`), el crédito activo y el tope de créditos del cliente en el mes
    (`ClientMonthlyCreditRuleEvaluator`, `client_monthly_credits_exhausted`; ver la sección de los topes).
+   - **El crédito activo no frena a Finandina.** `ActiveCreditRuleEvaluator` busca con
+     `ActiveCreditRepository::findActiveCreditopXForUserAndLender`, que sólo cuenta entidades con `response_type = 2` y
+     filas de `creditop_x_requests_history` en estado 1 o suspendidas (Fallecido, Fraude, Incapacidad). Finandina va por
+     el riel 4 y tiene `externally_serviced = 1`, así que su crédito nace en el estado 8, «gestionado externamente»
+     (`CreditopXUserRequestStatus::EXTERNALLY_MANAGED`, en `CreditopXRequestHistoryService`). Por eso un cliente con un
+     crédito de Finandina ya autorizado vuelve a salir preaprobado.
+   - El tope del mes sí lo frena: cuenta por entidad y por `disbursed_at`, sin mirar el riel.
+   - Sumar el estado 8 a la regla no alcanza: como la cartera la lleva la entidad, el saldo de esa fila no baja con los
+     pagos y el cliente quedaría bloqueado para siempre. Es una decisión de producto, no un ajuste.
 2. **El primer perfil que se cumple.** Con `finandina_v1`, `min_score` se compara contra el **Advance 1.1** del reporte
    (`BureauScore::advance`, modelo `Z0`), no contra `risk_central_user_data.score`, que es el promedio de los modelos del
    reporte. Sin Advance en el reporte, usa el score guardado.
 3. **Lo que exige el perfil:**
    - ingreso y continuidad sólo de las centrales de `income_sources` (`agildata|mareigua`, en ese orden); sin ninguna,
      el perfil no aplica (`verified_income`);
-   - ocupación (campo 29) y edad, como cualquier perfil;
+   - ocupación (campo 29) y edad, como cualquier perfil (de dónde salen, abajo);
    - un reporte de Experian de no más de `FinandinaPolicy::MAX_REPORT_AGE_DAYS` (60) días (`finandina_report_fresh`);
      el motor lee el último Acierta guardado sin mirar su fecha, así que esta guarda es la que lo frena;
    - en la **etapa extendida**, la ciudad de residencia dentro de las zonas de la entidad (ver abajo).
@@ -40,6 +49,20 @@ pensionado), cada uno con su etapa base y extendida, ordenados por prioridad. La
 El SMMLV sale del setting `smmlv_by_year` (`Smmlv::forDate`) y falla cerrado: sin el año en curso, ningún perfil de
 Finandina aplica y el motor lo deja en el log como error. `SmmlvNextYearCheck` avisa desde el 15 de diciembre si falta el
 año siguiente.
+
+**De dónde salen la ocupación y la edad.**
+
+- **Ocupación (campo 29).** Al terminar la cascada de identidad, `OnboardingService` («Flow A») la reescribe desde el
+  resumen de la central en `user_summaries`: el de Ágil Data o, sin él, el de Mareigua. `employed` queda Empleado,
+  `self_employed` Independiente y `retired` Pensionado.
+  - Antes, `AgildataService` y `MareiguaService` guardan «Desempleado» para el pensionado, porque sólo distinguen
+    empleado e independiente. Ese valor dura sólo hasta la reescritura.
+  - Ágil Data marca al pensionado con `codRespuesta = 21`. Mareigua lo marca por aportante, con
+    `tipo_cotizante_persona_natural = 3`.
+- **Edad.** Es `users.age`. Cuando la identidad la resuelve Ágil Data, es la `datosBasicos.edad` que devuelve
+  (`IdentityCentralRebuildService::applyIdentity`). Con Mareigua o TusDatos, se calcula con la fecha de nacimiento.
+  - Si el comercio no pide la fecha de expedición, no hay de dónde sacar la edad y el criterio se salta
+    (`LenderUserCategoryService`, `collectsExpeditionDateForUser`).
 
 ## Experiencia crediticia y zonas
 
@@ -56,6 +79,15 @@ por id de `country_cities` o por código DANE, siempre dentro del departamento r
 Sin respuesta o con una ciudad desconocida, el criterio `residence_city` niega. Sólo se evalúa en la etapa extendida
 (`/available-quota/extended`), que el asistente llama después de identidad para cualquier entidad: el listado muestra a
 Finandina a personas fuera de las zonas.
+
+- **Quién llama a la etapa extendida.** El paso posterior a la validación del titular (`post-validation-step.server.ts`
+  del asistente, en frontend-monorepo). Corre al terminar la validación de identidad, o al enviar el formulario
+  adicional si la identidad ya estaba validada, y según su respuesta lleva a la fecha de la primera cuota, al codeudor
+  o a «solicitud cancelada». Entrar a la fecha de la primera cuota por URL no la corre.
+- **La firma no vuelve a mirar la ciudad.** En el riel 4 la autorización reevalúa el perfil (`getUserCategory`, en
+  `CreditopXRequestHistoryService`) sin las reglas de la etapa extendida. Además, sin categoría vigente no corta:
+  la decisión ya la tomó la preaprobación. Una solicitud que se saltó la etapa extendida llega a la firma sin que
+  nadie haya evaluado la ciudad.
 
 ## Del cupo a la firma: el plazo y la oferta
 

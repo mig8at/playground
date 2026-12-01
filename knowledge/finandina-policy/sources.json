@@ -1,8 +1,8 @@
 {
   "version": 1,
   "title": "Política de Finandina en el motor de CreditopX",
-  "summary": "Perfiles con capacity_method finandina_v1: compuertas de la entidad, letra por Advance 1.1, ingreso sólo de Ágil Data o Mareigua, reporte de 60 días, experiencia, zonas en la etapa extendida, plazos que caben, oferta sostenida hasta firmar, topes del mes atados al tipo 2, y lo que se carga a mano.",
-  "reviewedAt": "2026-12-01T13:48:11+00:00",
+  "summary": "Perfiles con capacity_method finandina_v1: compuertas de la entidad, letra por Advance 1.1, ingreso sólo de Ágil Data o Mareigua, reporte de 60 días, experiencia, zonas en la etapa extendida, plazos que caben, oferta sostenida hasta firmar, topes del mes atados al tipo 2, y lo que se carga a mano; el crédito activo no frena al riel 4, de dónde salen la ocupación y la edad, y la firma no vuelve a mirar la ciudad.",
+  "reviewedAt": "2026-12-01T22:40:00+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -77,7 +77,7 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Services/LenderUserCategoryService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
+      "commit": "79dd0ff5c65b6aa8f10e760810d287c5e707ec8a",
       "blob": "b9c16e84973164e62057e9c997b6c31a7b83a8a1",
       "sections": [
         "que-la-activa-configuracion-del-motor-no-un-codigo-aparte",
@@ -166,10 +166,12 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Services/CreditopXRequestHistoryService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
+      "commit": "79dd0ff5c65b6aa8f10e760810d287c5e707ec8a",
       "blob": "a8c4274eaf9fd0bc3167818d6782c18cb9c308cb",
       "sections": [
-        "los-topes-del-mes-de-la-entidad-y-por-cliente"
+        "los-topes-del-mes-de-la-entidad-y-por-cliente",
+        "el-orden-en-que-decide",
+        "experiencia-crediticia-y-zonas"
       ]
     },
     {
@@ -203,7 +205,7 @@
     {
       "repo": "frontend-monorepo",
       "path": "apps/loan-request-wizard/app/utils/post-validation-step.server.ts",
-      "commit": "b6a9a75f6372a932e21df8a73918314915150e9d",
+      "commit": "e7ab1173b15d7bb395f63eb6328ed5545d426b34",
       "blob": "059bfe0c13b6992d250cfa4d2dd8d659cf6000e5",
       "sections": [
         "experiencia-crediticia-y-zonas"
@@ -271,6 +273,69 @@
       "blob": "d4e4b98735465561091702a87ce9f0ba5266b74f",
       "sections": [
         "la-fianza-el-seguro-y-la-cuota-los-documentos-de-finandina-contra-el-plan"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Loans/App/Repositories/ActiveCreditRepository.php",
+      "commit": "79dd0ff5c65b6aa8f10e760810d287c5e707ec8a",
+      "blob": "ad89fceb1c449ea1c2e063040bd50bc6545927c1",
+      "sections": [
+        "el-orden-en-que-decide"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Loans/App/Services/ActiveCreditRuleEvaluator.php",
+      "commit": "79dd0ff5c65b6aa8f10e760810d287c5e707ec8a",
+      "blob": "cc12b304cab9392c65de47918328831af4639f36",
+      "sections": [
+        "el-orden-en-que-decide"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "app/Models/CreditopXUserRequestStatus.php",
+      "commit": "79dd0ff5c65b6aa8f10e760810d287c5e707ec8a",
+      "blob": "5839002a373ebbc5463597a024946c434670dc21",
+      "sections": [
+        "el-orden-en-que-decide"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Onboarding/App/Services/OnboardingService.php",
+      "commit": "79dd0ff5c65b6aa8f10e760810d287c5e707ec8a",
+      "blob": "9eb30ef824b901dbb2aa4ea5997c4cf222709c35",
+      "sections": [
+        "el-orden-en-que-decide"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Identity/App/Services/AgildataService.php",
+      "commit": "79dd0ff5c65b6aa8f10e760810d287c5e707ec8a",
+      "blob": "42160e7f6daf136c5e15e115a701b6ddc8c75e13",
+      "sections": [
+        "el-orden-en-que-decide"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Identity/App/Services/MareiguaService.php",
+      "commit": "79dd0ff5c65b6aa8f10e760810d287c5e707ec8a",
+      "blob": "b1cf1acb5dc736ca109138f448c85e0d09013af7",
+      "sections": [
+        "el-orden-en-que-decide"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Identity/App/Services/IdentityCentralRebuildService.php",
+      "commit": "79dd0ff5c65b6aa8f10e760810d287c5e707ec8a",
+      "blob": "9effd26a8df0877088ce115d607bc1fec1a49d83",
+      "sections": [
+        "el-orden-en-que-decide"
       ]
     }
   ]
