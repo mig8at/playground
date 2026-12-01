@@ -31,7 +31,8 @@ adjunto arriba y los botones abajo; el OTP con el texto fijo que pone Meta.
 - **Dentro de cada grupo, los templates van en árbol por el prefijo del nombre**, como un explorador de claves de Redis:
   Twilio no tiene carpetas ni etiquetas (un template trae `friendly_name`, `language`, `variables`, `types` y la
   aprobación, nada más), así que el único lugar para ordenar es el nombre. Un prefijo que comparten dos o más es una
-  carpeta; uno solo queda como hoja; hasta 3 niveles. La convención para los nuevos, por posiciones fijas (el `_` ya
+  carpeta; uno solo queda como hoja; hasta 3 niveles. Un nombre que sigue la convención (termina en `_v<n>`) arma siempre
+  sus carpetas de grupo y área aunque sea el único: así el grupo interno existe desde su primer template. La convención para los nuevos, por posiciones fijas (el `_` ya
   aparece dentro de las palabras): `{grupo}_{área}_{mensaje…}_{país}_v{n}` — p. ej. `alianza_auth_otp_co_v1`. La
   versión, porque un template ya mandado a Meta no se puede volver a mandar. Este nombre es el de Twilio, NO el que pide
   el backend (ése lo traduce la tabla del messaging-service, abajo).
@@ -46,6 +47,10 @@ adjunto arriba y los botones abajo; el OTP con el texto fijo que pone Meta.
   El grupo sale con la marca «foto» y su fecha: no se actualiza solo. Si después esa cuenta tiene credencial en
   `connectors/.env` con el mismo nombre, la lectura en vivo gana. La primera foto: la cuenta principal «WhatsApp OTP»,
   182 templates (139 aprobados, 34 rechazados, 9 sin mandar) el 2026-11-30.
+- **Lo creado** (con la sesión de Miguel en la consola, no con la llave, para no darle escritura a una llave cuyo
+  secret se vio): `onvacation_auth_otp_co_v1` (`HX1acf9cf3747f9fb78c1996c18c837856`) en Grupo Alianza, el 2026-11-30, copia
+  del OTP de producción `otp_message` (`HXbe5ecfa…`, el que quema `OtpService.php`): Authentication, es_MX, botón
+  «Copiar», con la recomendación de seguridad y sin vencimiento. Quedó **sin mandar a Meta**.
 - ⚠ **El nombre que pide el backend NO es el nombre del template en Twilio.** El backend pide `whatsapp_auth_otp_co`,
   `continue_on_mobile_co`… y el messaging-service lo traduce a un Content SID con su tabla de DynamoDB
   (`messaging_service_twilio_whatsapp_configs`). En Twilio esos templates tienen otro `friendly_name`: de los 12 del

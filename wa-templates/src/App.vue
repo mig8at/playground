@@ -63,6 +63,10 @@ function toggleGroup(name) {
 // ({grupo}_{área}_{mensaje…}_{país}_v{n}, wa-templates/CLAUDE.md). Como en un explorador de claves de Redis, un
 // prefijo que comparten dos o más templates es una carpeta; uno solo queda como hoja. Hasta MAX_DEPTH niveles.
 const MAX_DEPTH = 3
+// Un nombre con la convención ({grupo}_{área}_{mensaje…}_v{n}) arma SIEMPRE sus carpetas de grupo y de área, aunque sea
+// el único: el grupo interno (onvacation) existe desde su primer template. Los nombres viejos sólo se agrupan si comparten.
+const CONVENTION = /^[a-z0-9]+_[a-z0-9]+_[a-z0-9_]+_v\d+$/
+const forced = (t, depth) => depth < 2 && CONVENTION.test(t.name)
 function buildTree(list, depth = 0, prefix = '') {
   const buckets = new Map()
   for (const t of list) {
@@ -74,7 +78,7 @@ function buildTree(list, depth = 0, prefix = '') {
   }
   const out = []
   for (const { key, items } of buckets.values()) {
-    if (key === null || items.length === 1 || depth >= MAX_DEPTH) {
+    if (key === null || depth >= MAX_DEPTH || (items.length === 1 && !forced(items[0], depth))) {
       for (const t of items) out.push({ leaf: t, label: t.name.split('_').slice(depth).join('_') })
     } else {
       const path = prefix + key + '_'
