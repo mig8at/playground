@@ -41,9 +41,10 @@ adjunto arriba y los botones abajo; el OTP con el texto fijo que pone Meta.
   puede volver a mandar. Twilio sólo admite minúsculas, números y `_`, hasta 450. Este nombre es el de Twilio, NO el que
   pide el backend (ése lo traduce la tabla del messaging-service, abajo).
 - **Lo creado** (con la sesión de Miguel en la consola, no con la llave, para no darle escritura a una llave cuyo
-  secret se vio): `onvacation_auth_otp_co_v1` (`HX1acf9cf3747f9fb78c1996c18c837856`) en Grupo Alianza, el 2026-11-30, copia
-  del OTP de producción `otp_message` (`HXbe5ecfa…`, el que quema `OtpService.php`): Authentication, es_MX, botón
-  «Copiar», con la recomendación de seguridad y sin vencimiento. Quedó **sin mandar a Meta**.
+  secret se vio): `onvacation_otp_co_v1` (`HX856a4b8b6cc1bc27ce6c1c4d5db3764f`) en Grupo Alianza, el 2026-11-30, copia del
+  OTP de producción `otp_message` (`HXbe5ecfa…`, el que quema `OtpService.php`): Authentication, es_MX, botón «Copiar»,
+  con la recomendación de seguridad y sin vencimiento. Quedó **sin mandar a Meta**. (Antes se creó con el nombre largo
+  `onvacation_auth_otp_co_v1` y se borró: Twilio no deja renombrar.)
 - ⚠ **El nombre que pide el backend NO es el nombre del template en Twilio.** El backend pide `whatsapp_auth_otp_co`,
   `continue_on_mobile_co`… y el messaging-service lo traduce a un Content SID con su tabla de DynamoDB
   (`messaging_service_twilio_whatsapp_configs`). En Twilio esos templates tienen otro `friendly_name`: de los 12 del
