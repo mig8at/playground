@@ -66,7 +66,7 @@ const MAX_DEPTH = 3
 // El orden dentro de cada número (decisión de Miguel, 2026-11-30), el MISMO para todos: primero el GRUPO (el primer
 // segmento del nombre: onvacation en alianza, capital o lenders en la cuenta principal), como carpeta padre; adentro, la
 // CATEGORÍA de Meta; adentro, el resto del nombre por prefijo. Un primer segmento es grupo si está declarado en
-// groups.json o si lo comparten dos o más templates; los que quedan solos van al final, por categoría.
+// groups.json o si lo comparten dos o más templates; los que quedan solos van en la carpeta «sin grupo», al final.
 // La categoría es lo único que Twilio da para agrupar, además del nombre: dice para qué es y cuánto cuesta. Un template
 // sin mandar a Meta no tiene; Meta puede cambiarla al aprobar, y entonces el template se muda de carpeta
 // (connectors/twilio/README.md: UTILITY que vuelve MARKETING).
@@ -87,8 +87,8 @@ function categoryNodes(list, scope = '', depth = 0) {
     return { path: 'cat:' + scope + id, label: c.label, count: items.length, children: buildTree(items, depth, scope + id + '/'), category: true }
   }).filter((n) => n.count)
 }
-// Los nodos de un número: sus grupos (declarados primero, después por nombre; abiertos los declarados) y al final los
-// templates sueltos, por categoría.
+// Los nodos de un número: sus grupos (declarados primero, después por nombre; abiertos los declarados) y al final la
+// carpeta «sin grupo» con los sueltos, por categoría.
 function groupNodes(g) {
   const declared = new Set(g.groups || [])
   const buckets = new Map()
@@ -106,7 +106,9 @@ function groupNodes(g) {
     } else loose.push(...items)
   }
   groups.sort((a, b) => (b.internal - a.internal) || a.label.localeCompare(b.label))
-  return [...groups, ...categoryNodes(loose)]
+  // los sueltos también van en una carpeta, al final: así cada número tiene la misma forma (grupos y «sin grupo»)
+  if (loose.length) groups.push({ path: 'pre:\u0000loose', label: 'sin grupo', count: loose.length, children: categoryNodes(loose, 'loose:'), loose: true })
+  return groups
 }
 function buildTree(list, depth = 0, prefix = '') {
   const buckets = new Map()
@@ -221,7 +223,7 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
               <template v-if="g.name">
                 <template v-for="r in treeRows(g)" :key="r.path || r.leaf.sid">
                   <button v-if="r.children" type="button" class="nav-row tree-node" :style="{ '--depth': r.depth }" :aria-expanded="nodeOpen(g.name, r.path)" :title="`${r.path}… · ${r.count} templates`" @click="toggleNode(g.name, r.path)">
-                    <span class="ui-icon chev" :class="{ open: nodeOpen(g.name, r.path) }" data-icon="chevron" aria-hidden="true"></span><span class="nav-name" :class="r.internal ? 'grp mono' : r.path.startsWith('pre:') ? 'head mono' : r.category ? 'cat' : 'mono'">{{ r.label }}</span><span class="count">{{ r.count }}</span>
+                    <span class="ui-icon chev" :class="{ open: nodeOpen(g.name, r.path) }" data-icon="chevron" aria-hidden="true"></span><span class="nav-name" :class="r.internal ? 'grp mono' : r.loose ? 'loose' : r.path.startsWith('pre:') ? 'head mono' : r.category ? 'cat' : 'mono'">{{ r.label }}</span><span class="count">{{ r.count }}</span>
                   </button>
                   <a v-else class="nav-row tree-leaf" :style="{ '--depth': r.depth }" :class="{ on: picked?.kind === 'template' && picked.id === r.leaf.sid }" :href="`#/template/${r.leaf.sid}`" :title="`${r.leaf.name} · ${STATUS[r.leaf.status] || r.leaf.status}`">
                     <span class="dot" :class="statusClass(r.leaf.status)" aria-hidden="true"></span><span class="nav-name mono">{{ r.label }}</span>

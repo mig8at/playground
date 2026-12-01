@@ -50,6 +50,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .tree-node .nav-name { color: var(--foreground) }
 .tree-node .nav-name.grp { font-weight: 600; color: var(--primary-ink) }
 .tree-node .nav-name.head { font-weight: 600 }
+.tree-node .nav-name.loose { font-style: italic; color: var(--fg-2) }
 .tree-node .nav-name.cat { font-weight: 600; font-size: var(--text-sm) }
 .tree-leaf .dot { margin: 0 2px }
 
