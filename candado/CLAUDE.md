@@ -30,7 +30,15 @@ habla al LB One real con tenants de prueba) o con quien maneje la cuenta, nunca 
 
 | perilla | valores | por defecto |
 |---|---|---|
-| `releaseLocked`: liberar un equipo bloqueado | `reject` (DEVICE_NOT_ALLOWED_DEREGISTER) · `release_unlocked` · `release_still_locked` (queda bloqueado y nadie lo desbloquea) | `reject` |
+| `releaseLocked`: liberar un equipo bloqueado | `reject_request` (el pedido entero: HTTP 422, DEVICE_STATE_NOT_PERMIT_ACTION) · `reject` (equipo por equipo: HTTP 200 con `success: false`, DEVICE_NOT_ALLOWED_DEREGISTER) · `release_unlocked` · `release_still_locked` (queda bloqueado y nadie lo desbloquea) | `reject_request` |
+
+**Por qué `reject_request` es el default (2026-12-02):** la colección de Postman del gateway documenta para `release` un 422
+con `DEVICE_STATE_NOT_PERMIT_ACTION` (48), «Estado no permite acción». Es documentación, no una medición: la respuesta
+real se confirma con un equipo de prueba. El gateway tiene dos caminos para un rechazo y la forma cambia: si LB One
+rechaza el pedido entero, contesta 422 con `{error: "Device state does not permit this action"}` y SIN `resultCode`
+(su `errorStatusMap`); si lo rechaza por equipo, 200 con `external_service_error`. Medido con Candado: el ensayo sin
+desbloquear choca con el 422 y deshace; el orden seguro (desbloquear antes) no lo toca, y el backend del cambio de la
+rama CORE-654 cerró `completed` con el equipo bloqueado.
 | `reenroll`: volver a enrolar un IMEI liberado | `allow` · `reject` (DEVICE_UID_EXIST) | `allow` |
 
 Las **fallas inyectadas** hacen fallar las próximas N llamadas a una operación (`upload`, `query`, `lock`, `unlock`,

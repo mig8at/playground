@@ -118,7 +118,8 @@ const KNOBS = {
   releaseLocked: {
     title: 'Liberar un equipo bloqueado',
     options: {
-      reject: 'Lo rechaza (DEVICE_NOT_ALLOWED_DEREGISTER): hay que desbloquear antes',
+      reject_request: 'Rechaza el pedido entero: HTTP 422, DEVICE_STATE_NOT_PERMIT_ACTION (lo que documenta la colección del gateway)',
+      reject: 'Lo rechaza equipo por equipo: HTTP 200 con success false, DEVICE_NOT_ALLOWED_DEREGISTER',
       release_unlocked: 'Lo libera y el equipo queda desbloqueado',
       release_still_locked: 'Lo libera pero queda bloqueado, y ya nadie lo puede desbloquear',
     },

@@ -47,17 +47,19 @@ type Device struct {
 type Knobs struct {
 	// Qué pasa al liberar un equipo BLOQUEADO.
 	//   release_unlocked      lo libera y el equipo queda desbloqueado (sale de la gestión, libre)
-	//   reject                lo rechaza con DEVICE_NOT_ALLOWED_DEREGISTER: hay que desbloquear antes
+	//   reject_request        rechaza el pedido ENTERO con HTTP 422 y DEVICE_STATE_NOT_PERMIT_ACTION (48): lo que
+	//                         documenta la colección de Postman del gateway para `release` (por defecto desde el 2026-12-02)
+	//   reject                lo rechaza equipo por equipo (HTTP 200, `success: false`) con DEVICE_NOT_ALLOWED_DEREGISTER
 	//   release_still_locked  lo libera pero el equipo queda bloqueado y ya nadie lo puede desbloquear
 	ReleaseLocked string `json:"releaseLocked"`
 	// Si un IMEI liberado se puede volver a enrolar: allow · reject (DEVICE_UID_EXIST).
 	Reenroll string `json:"reenroll"`
 }
 
-var defaultKnobs = Knobs{ReleaseLocked: "reject", Reenroll: "allow"}
+var defaultKnobs = Knobs{ReleaseLocked: "reject_request", Reenroll: "allow"}
 
 var knobChoices = map[string][]string{
-	"releaseLocked": {"release_unlocked", "reject", "release_still_locked"},
+	"releaseLocked": {"reject_request", "reject", "release_unlocked", "release_still_locked"},
 	"reenroll":      {"allow", "reject"},
 }
 
@@ -273,18 +275,19 @@ func luhnOK(imei string) bool {
 // LB One
 
 var messages = map[string]string{
-	"REQUEST_SUCCESS":               "Request is successful",
-	"DEVICE_UID_NOT_FOUND":          "Device UID not found",
-	"DEVICE_UID_EXIST":              "Device UID already exists",
-	"DEVICE_UID_OWNED_BY_OTHER":     "Device UID is owned by another tenant",
-	"DEVICE_UID_ARCHIVED":           "Device UID is archived",
-	"DEVICE_IS_IDLE_RELEASE_STATE":  "Device is in idle release state",
-	"DEVICE_IS_ALREADY_UNLOCKED":    "Device is already unlocked",
-	"DEVICE_NOT_ALLOWED_DEREGISTER": "Device is not allowed to deregister",
-	"DEVICE_UID_NOT_VALID_LUHN":     "Device UID is not valid (Luhn)",
-	"BATCH_ACTION_ID_NOT_FOUND":     "Batch action ID not found",
-	"AUTHENTICATION":                "Unauthorized",
-	"INTERNAL_ERROR":                "An unexpected error occurred",
+	"REQUEST_SUCCESS":                "Request is successful",
+	"DEVICE_UID_NOT_FOUND":           "Device UID not found",
+	"DEVICE_UID_EXIST":               "Device UID already exists",
+	"DEVICE_UID_OWNED_BY_OTHER":      "Device UID is owned by another tenant",
+	"DEVICE_UID_ARCHIVED":            "Device UID is archived",
+	"DEVICE_IS_IDLE_RELEASE_STATE":   "Device is in idle release state",
+	"DEVICE_IS_ALREADY_UNLOCKED":     "Device is already unlocked",
+	"DEVICE_NOT_ALLOWED_DEREGISTER":  "Device is not allowed to deregister",
+	"DEVICE_STATE_NOT_PERMIT_ACTION": "Device state does not permit this action",
+	"DEVICE_UID_NOT_VALID_LUHN":      "Device UID is not valid (Luhn)",
+	"BATCH_ACTION_ID_NOT_FOUND":      "Batch action ID not found",
+	"AUTHENTICATION":                 "Unauthorized",
+	"INTERNAL_ERROR":                 "An unexpected error occurred",
 }
 
 func msg(code string) string {
@@ -370,6 +373,20 @@ func (s *Server) lbone(w http.ResponseWriter, r *http.Request) {
 	case "device/unlock":
 		s.perDevice(w, tenant, "unlock", listOf(body, "unLockList"), "unlockResponseList")
 	case "device/release":
+		// La variante del pedido entero: si algún equipo está bloqueado, LB One rechaza todo con 422 y el gateway
+		// contesta 422 «Device state does not permit this action» (su errorStatusMap), no un resultado por equipo.
+		if s.st.Knobs.ReleaseLocked == "reject_request" {
+			uids := listOf(body, "deviceReleaseList")
+			for _, uid := range uids {
+				if d := s.st.Devices[uid]; d != nil && d.Tenant == tenant && d.Enrollment != "released" && d.Locked {
+					s.event(Event{Source: "lbone", Op: "release", IMEI: strings.Join(uids, ","), Tenant: tenant,
+						Code: "DEVICE_STATE_NOT_PERMIT_ACTION", Before: describe(d), After: describe(d),
+						Detail: "hipótesis: rechaza el pedido entero (HTTP 422) porque un equipo está bloqueado"})
+					lboneError(w, 422, "DEVICE_STATE_NOT_PERMIT_ACTION")
+					return
+				}
+			}
+		}
 		s.perDevice(w, tenant, "release", listOf(body, "deviceReleaseList"), "releaseResponseList")
 	case "device/pinunlock", "device/notify":
 		s.event(Event{Source: "lbone", Op: short, Tenant: tenant, Code: "REQUEST_SUCCESS"})

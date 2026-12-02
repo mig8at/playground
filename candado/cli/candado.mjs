@@ -29,7 +29,7 @@ const HELP = `candado — el laboratorio del bloqueo de equipos (candado/CLAUDE.
   bin/candado add <imei> [--locked] [--tenant candado-tenant-b]
                                           un equipo enrolado (sin pasar por el gateway)
   bin/candado rm <imei>                   lo borra de la simulación
-  bin/candado knob release-locked reject|release_unlocked|release_still_locked
+  bin/candado knob release-locked reject_request|reject|release_unlocked|release_still_locked
   bin/candado knob reenroll allow|reject  las hipótesis sobre lo que Trustonic no documenta
   bin/candado fault <upload|query|lock|unlock|release> [--status 500] [--code INTERNAL_ERROR] [--times 1]
   bin/candado fault clear                 las fallas inyectadas en la próxima llamada
