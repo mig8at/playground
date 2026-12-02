@@ -29,11 +29,13 @@ type product struct {
 	Price int64  `json:"price"`
 	Kind  string `json:"kind"`
 	// Lo que trae un producto de una tienda real (marketplace/scrape); los de ejemplo no lo tienen.
-	ListPrice int64  `json:"listPrice,omitempty"`
-	Image     string `json:"image,omitempty"`
-	URL       string `json:"url,omitempty"`
-	Category  string `json:"category,omitempty"`
-	InStock   *bool  `json:"inStock,omitempty"`
+	Description string `json:"description,omitempty"`
+	Variants    int    `json:"variants,omitempty"`
+	ListPrice   int64  `json:"listPrice,omitempty"`
+	Image       string `json:"image,omitempty"`
+	URL         string `json:"url,omitempty"`
+	Category    string `json:"category,omitempty"`
+	InStock     *bool  `json:"inStock,omitempty"`
 }
 
 type merchant struct {

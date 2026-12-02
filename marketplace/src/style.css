@@ -19,7 +19,6 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .client-form .btn { width: 100% }
 
 /* La grilla de productos, en el editor */
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--space-3); padding: var(--space-4) }
 .product { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); text-align: left;
   background: var(--card); color: var(--card-foreground); border: 1px solid var(--border); border-radius: var(--radius-control);
   cursor: pointer; font: inherit }
@@ -39,6 +38,19 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .product-offer.ok { color: var(--status-ok) }
 
 .group-title { padding: var(--space-4) var(--space-4) 0; font-size: var(--text-sm); font-weight: 600; color: var(--fg-2) }
+
+/* Las estanterías del catálogo, como Netflix: una por categoría, con dos filas que se desplazan hacia los lados. */
+.shelves { display: flex; flex-direction: column; gap: var(--space-6); padding: var(--space-4) 0 var(--space-6) }
+.shelf { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0 }
+.shelf-head { display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-4) }
+.shelf-title { margin: 0; font-size: var(--text-body); font-weight: 600 }
+.shelf-nav { display: flex; gap: 2px; margin-left: auto }
+.shelf-nav .next .ui-icon { transform: scaleX(-1) }
+.shelf-row { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, auto); grid-auto-columns: 210px; gap: var(--space-3);
+  overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding: 0 var(--space-4);
+  padding: var(--space-1) var(--space-4) var(--space-3); scrollbar-width: thin }
+.shelf-row.single { grid-template-rows: auto }
+.shelf-row > .product { scroll-snap-align: start }
 
 /* El detalle, en el sidebar secundario */
 .detail { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-3) }
@@ -74,6 +86,39 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .checks li { display: flex; align-items: baseline; gap: var(--space-2) }
 .checks li .dot { transform: translateY(-1px) }
 .checks .check-value { color: var(--fg-3) }
+
+/* El producto abierto en su pestaña: la ficha a la izquierda y el checkout al costado. Bajo 760 de ancho del editor, el
+   checkout baja debajo de la ficha (consulta de contenedor, sin JavaScript). */
+.editor { container-type: inline-size }
+.product-page { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--space-6); padding: var(--space-6); align-items: start }
+@container (max-width: 760px) { .product-page { grid-template-columns: 1fr } }
+.pp-main { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0 }
+.pp-media { display: flex; align-items: center; justify-content: center; aspect-ratio: 4 / 3; max-height: 420px; border-radius: var(--radius-control);
+  background: var(--muted); color: var(--fg-2); overflow: hidden; margin-bottom: var(--space-2) }
+.pp-media:has(img) { background: var(--card) }
+.pp-media:not(:has(img)) { aspect-ratio: auto; height: 180px }
+.pp-media img { width: 100%; height: 100%; object-fit: contain }
+.pp-media .ui-icon { width: 48px; height: 48px }
+.pp-name { margin: 0; font-size: var(--text-title); font-weight: 600; line-height: 1.4 }
+.pp-price { font-size: var(--text-title); font-weight: 600; font-variant-numeric: tabular-nums }
+.pp-desc { margin: var(--space-2) 0 0; font-size: var(--text-body); line-height: 1.6; color: var(--fg-2); max-width: 65ch }
+.pp-store { align-self: flex-start; margin-top: var(--space-2) }
+
+.checkout { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--border);
+  border-radius: var(--radius-control); background: var(--card); color: var(--card-foreground) }
+.checkout-title { margin: 0; font-size: var(--text-body); font-weight: 600 }
+.checkout .btn-lg { width: 100% }
+.pay-choices { display: flex; flex-direction: column; gap: var(--space-2) }
+.pay-choice { display: flex; flex-direction: column; gap: 2px; padding: var(--space-2) var(--space-3); text-align: left; font: inherit;
+  color: inherit; background: none; border: 1px solid var(--border); border-radius: var(--radius-control); cursor: pointer }
+.pay-choice:hover { background: var(--hover) }
+.pay-choice.on { border-color: var(--primary); box-shadow: inset 2px 0 0 var(--primary); background: var(--accent); color: var(--accent-foreground) }
+.pay-choice.on .field-hint { color: var(--accent-foreground) }
+.pay-choice-head { display: flex; justify-content: space-between; gap: var(--space-2) }
+.pay-from { font-size: var(--text-sm); font-variant-numeric: tabular-nums }
+.term-group { flex-wrap: wrap }
+.term-group .toggle { min-width: 40px; font-variant-numeric: tabular-nums }
+.quote { padding: var(--space-2) 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border) }
 
 /* Los pasos del tramo común, en la consola */
 .step-line { display: flex; gap: var(--space-2); align-items: center; padding: 0 var(--gutter); min-height: 24px; font-size: var(--text-sm) }

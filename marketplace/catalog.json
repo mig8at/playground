@@ -515,43 +515,92 @@
           "id": "m1",
           "name": "Moto urbana 110 cc",
           "price": 5490000,
-          "kind": "vehicle"
+          "kind": "vehicle",
+          "description": "Moto económica para moverse por la ciudad: bajo consumo, arranque eléctrico y frenos de tambor. Ideal para el trayecto diario al trabajo."
         },
         {
           "id": "m2",
           "name": "Moto automática 125 cc",
           "price": 7290000,
-          "kind": "vehicle"
+          "kind": "vehicle",
+          "description": "Scooter automática de 125 cc, sin cambios, con baúl bajo el asiento y freno combinado. Cómoda para la ciudad."
         },
         {
           "id": "m3",
           "name": "Moto de trabajo 150 cc",
           "price": 8990000,
-          "kind": "vehicle"
+          "kind": "vehicle",
+          "description": "Moto de trabajo de 150 cc con parrilla reforzada y suspensión para carga. Pensada para domicilios y mensajería."
         },
         {
           "id": "m4",
           "name": "Moto deportiva 200 cc",
           "price": 12490000,
-          "kind": "vehicle"
+          "kind": "vehicle",
+          "description": "Moto deportiva de 200 cc con inyección electrónica, freno ABS delantero y tablero digital."
         },
         {
           "id": "m5",
           "name": "Moto doble propósito 250 cc",
           "price": 16900000,
-          "kind": "vehicle"
+          "kind": "vehicle",
+          "description": "Doble propósito de 250 cc para ciudad y trocha: suspensión de largo recorrido y llantas mixtas."
         },
         {
           "id": "m6",
           "name": "Moto touring 400 cc",
           "price": 26500000,
-          "kind": "vehicle"
+          "kind": "vehicle",
+          "description": "Touring de 400 cc para viajes largos: parabrisas, posición cómoda y ABS en las dos ruedas."
         },
         {
           "id": "m7",
           "name": "Casco certificado y kit de seguridad",
           "price": 690000,
-          "kind": "accessory"
+          "kind": "accessory",
+          "description": "Casco certificado, guantes, chaleco reflectivo e impermeable: lo necesario para salir a rodar."
+        },
+        {
+          "id": "m8",
+          "name": "Moto eléctrica urbana",
+          "price": 6890000,
+          "kind": "vehicle",
+          "description": "Moto eléctrica con autonomía de 80 km y carga en tomacorriente normal; sin gasolina ni cambios de aceite."
+        },
+        {
+          "id": "m9",
+          "name": "Moto 125 cc con frenos CBS",
+          "price": 5990000,
+          "kind": "vehicle",
+          "description": "Moto de 125 cc con frenado combinado y tablero digital, para el día a día."
+        },
+        {
+          "id": "m10",
+          "name": "Scooter 150 cc con ABS",
+          "price": 9490000,
+          "kind": "vehicle",
+          "description": "Scooter de 150 cc con ABS, llave inteligente y baúl amplio."
+        },
+        {
+          "id": "m11",
+          "name": "Moto naked 300 cc",
+          "price": 18900000,
+          "kind": "vehicle",
+          "description": "Naked de 300 cc con ABS de dos canales y suspensión invertida."
+        },
+        {
+          "id": "m12",
+          "name": "Baúl trasero y soporte",
+          "price": 420000,
+          "kind": "accessory",
+          "description": "Baúl de 45 litros con soporte universal y llave."
+        },
+        {
+          "id": "m13",
+          "name": "Mantenimiento por un año",
+          "price": 890000,
+          "kind": "accessory",
+          "description": "Plan de mantenimientos preventivos durante doce meses en taller autorizado."
         }
       ]
     },
@@ -575,43 +624,92 @@
           "id": "h1",
           "name": "Colchón doble con base",
           "price": 1390000,
-          "kind": "bed"
+          "kind": "bed",
+          "description": "Colchón doble de resortes con base cama tapizada. Firmeza media y garantía de fábrica."
         },
         {
           "id": "h2",
           "name": "Sofá cama con brazos",
           "price": 1890000,
-          "kind": "sofa"
+          "kind": "sofa",
+          "description": "Sofá cama de tres puestos con brazos, tapizado en tela antifluidos; se abre en cama doble."
         },
         {
           "id": "h3",
           "name": "Comedor de seis puestos",
           "price": 2190000,
-          "kind": "table"
+          "kind": "table",
+          "description": "Comedor de seis puestos en madera con sillas tapizadas."
         },
         {
           "id": "h4",
           "name": "Sala modular en L",
           "price": 4590000,
-          "kind": "sofa"
+          "kind": "sofa",
+          "description": "Sala modular en L de cinco puestos, con chaise longue reversible."
         },
         {
           "id": "h5",
           "name": "Combo colchón, cama y almohadas",
           "price": 2650000,
-          "kind": "bed"
+          "kind": "bed",
+          "description": "Combo de colchón, cama tapizada y dos almohadas, listo para estrenar."
         },
         {
           "id": "h6",
           "name": "Juego de sábanas y almohadas",
           "price": 290000,
-          "kind": "bedding"
+          "kind": "bedding",
+          "description": "Juego de sábanas en algodón y dos almohadas de fibra."
         },
         {
           "id": "h7",
           "name": "Silla reclinable eléctrica",
           "price": 3290000,
-          "kind": "sofa"
+          "kind": "sofa",
+          "description": "Silla reclinable eléctrica con control lateral y puerto USB."
+        },
+        {
+          "id": "h8",
+          "name": "Colchón semidoble ortopédico",
+          "price": 990000,
+          "kind": "bed",
+          "description": "Colchón semidoble de espuma de alta densidad, firmeza ortopédica."
+        },
+        {
+          "id": "h9",
+          "name": "Base cama con cajones",
+          "price": 1290000,
+          "kind": "bed",
+          "description": "Base cama doble con cuatro cajones para guardar."
+        },
+        {
+          "id": "h10",
+          "name": "Mesa de noche",
+          "price": 419000,
+          "kind": "table",
+          "description": "Mesa de noche con cajón y espacio abierto, en madera."
+        },
+        {
+          "id": "h11",
+          "name": "Poltrona tapizada",
+          "price": 780000,
+          "kind": "sofa",
+          "description": "Poltrona individual tapizada, ideal para leer."
+        },
+        {
+          "id": "h12",
+          "name": "Colchón king de resortes",
+          "price": 3890000,
+          "kind": "bed",
+          "description": "Colchón king de resortes independientes con pillow top."
+        },
+        {
+          "id": "h13",
+          "name": "Protector impermeable de colchón",
+          "price": 149000,
+          "kind": "bedding",
+          "description": "Protector impermeable y transpirable para colchón doble."
         }
       ]
     },
@@ -633,37 +731,85 @@
           "id": "s1",
           "name": "Limpieza y blanqueamiento",
           "price": 450000,
-          "kind": "health"
+          "kind": "health",
+          "description": "Limpieza profesional con detartraje y blanqueamiento en consultorio, en una sola cita."
         },
         {
           "id": "s2",
           "name": "Ortodoncia convencional",
           "price": 3200000,
-          "kind": "health"
+          "kind": "health",
+          "description": "Ortodoncia con brackets metálicos: diagnóstico, instalación y controles mensuales durante el tratamiento."
         },
         {
           "id": "s3",
           "name": "Implante dental",
           "price": 4500000,
-          "kind": "health"
+          "kind": "health",
+          "description": "Implante de titanio con corona en porcelana para reemplazar un diente perdido."
         },
         {
           "id": "s4",
           "name": "Ortodoncia invisible",
           "price": 9800000,
-          "kind": "health"
+          "kind": "health",
+          "description": "Ortodoncia con alineadores transparentes y removibles, con seguimiento digital."
         },
         {
           "id": "s5",
           "name": "Diseño de sonrisa",
           "price": 12000000,
-          "kind": "health"
+          "kind": "health",
+          "description": "Diseño de sonrisa con carillas en resina o porcelana, previa simulación digital."
         },
         {
           "id": "s6",
           "name": "Rehabilitación oral completa",
           "price": 18000000,
-          "kind": "health"
+          "kind": "health",
+          "description": "Rehabilitación oral completa: tratamientos, coronas y prótesis según el diagnóstico."
+        },
+        {
+          "id": "s7",
+          "name": "Blanqueamiento en casa",
+          "price": 320000,
+          "kind": "health",
+          "description": "Kit de blanqueamiento con férulas a la medida y gel para usar en casa."
+        },
+        {
+          "id": "s8",
+          "name": "Endodoncia",
+          "price": 850000,
+          "kind": "health",
+          "description": "Tratamiento de conducto en un diente, con radiografías de control."
+        },
+        {
+          "id": "s9",
+          "name": "Corona en porcelana",
+          "price": 1400000,
+          "kind": "health",
+          "description": "Corona libre de metal para restaurar un diente."
+        },
+        {
+          "id": "s10",
+          "name": "Prótesis removible",
+          "price": 2300000,
+          "kind": "health",
+          "description": "Prótesis parcial removible en acrílico o metal."
+        },
+        {
+          "id": "s11",
+          "name": "Ortodoncia estética con brackets de zafiro",
+          "price": 5600000,
+          "kind": "health",
+          "description": "Brackets transparentes de zafiro con controles mensuales."
+        },
+        {
+          "id": "s12",
+          "name": "Dos implantes con coronas",
+          "price": 8700000,
+          "kind": "health",
+          "description": "Dos implantes de titanio con sus coronas en porcelana."
         }
       ]
     },
@@ -685,37 +831,85 @@
           "id": "c1",
           "name": "Celular reacondicionado gama de entrada",
           "price": 480000,
-          "kind": "phone"
+          "kind": "phone",
+          "description": "Celular reacondicionado de gama de entrada, revisado y con garantía de seis meses."
         },
         {
           "id": "c2",
           "name": "Reloj inteligente",
           "price": 650000,
-          "kind": "watch"
+          "kind": "watch",
+          "description": "Reloj inteligente con medición de pasos, ritmo cardiaco y notificaciones del celular."
         },
         {
           "id": "c3",
           "name": "Celular reacondicionado gama media",
           "price": 1100000,
-          "kind": "phone"
+          "kind": "phone",
+          "description": "Celular reacondicionado de gama media: buena cámara y batería para todo el día. Garantía de seis meses."
         },
         {
           "id": "c4",
           "name": "Tableta 11\"",
           "price": 1300000,
-          "kind": "tablet"
+          "kind": "tablet",
+          "description": "Tableta de 11 pulgadas para estudiar, trabajar y ver series."
         },
         {
           "id": "c5",
           "name": "Celular reacondicionado gama alta",
           "price": 2900000,
-          "kind": "phone"
+          "kind": "phone",
+          "description": "Celular reacondicionado de gama alta, en excelente estado, con garantía de un año."
         },
         {
           "id": "c6",
           "name": "Celular tope de gama 256 GB",
           "price": 5400000,
-          "kind": "phone"
+          "kind": "phone",
+          "description": "Celular tope de gama nuevo, de 256 GB, con la mejor cámara de la línea."
+        },
+        {
+          "id": "c7",
+          "name": "Audífonos inalámbricos",
+          "price": 290000,
+          "kind": "phone",
+          "description": "Audífonos inalámbricos con estuche de carga y cancelación de ruido pasiva."
+        },
+        {
+          "id": "c8",
+          "name": "Celular reacondicionado plegable",
+          "price": 3900000,
+          "kind": "phone",
+          "description": "Celular plegable reacondicionado, revisado y con garantía de seis meses."
+        },
+        {
+          "id": "c9",
+          "name": "Tableta con lápiz",
+          "price": 2200000,
+          "kind": "tablet",
+          "description": "Tableta de 12 pulgadas con lápiz para dibujar y tomar notas."
+        },
+        {
+          "id": "c10",
+          "name": "Celular reacondicionado gama media 256 GB",
+          "price": 1500000,
+          "kind": "phone",
+          "description": "Más espacio para fotos y apps, con garantía de seis meses."
+        },
+        {
+          "id": "c11",
+          "name": "Cargador rápido y forro",
+          "price": 120000,
+          "kind": "accessory",
+          "description": "Cargador de carga rápida y forro antigolpes."
+        },
+        {
+          "id": "c12",
+          "name": "Reloj inteligente con GPS",
+          "price": 1100000,
+          "kind": "watch",
+          "description": "Reloj con GPS, pagos sin contacto y resistencia al agua."
         }
       ]
     }

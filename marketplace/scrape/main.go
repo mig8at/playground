@@ -31,16 +31,17 @@ import (
 const userAgent = "Mozilla/5.0 (compatible; marketplace-prototype/0.1)"
 
 type product struct {
-	ID        string `json:"id"`
-	Name      string `json:"name"`
-	Price     int64  `json:"price"`
-	ListPrice int64  `json:"listPrice,omitempty"`
-	Image     string `json:"image,omitempty"`
-	URL       string `json:"url"`
-	Category  string `json:"category,omitempty"`
-	InStock   bool   `json:"inStock"`
-	Kind      string `json:"kind"`
-	Variants  int    `json:"variants,omitempty"`
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	Description string `json:"description,omitempty"`
+	Price       int64  `json:"price"`
+	ListPrice   int64  `json:"listPrice,omitempty"`
+	Image       string `json:"image,omitempty"`
+	URL         string `json:"url"`
+	Category    string `json:"category,omitempty"`
+	InStock     bool   `json:"inStock"`
+	Kind        string `json:"kind"`
+	Variants    int    `json:"variants,omitempty"`
 }
 
 type output struct {
@@ -199,6 +200,9 @@ func groupProduct(g map[string]any, pageURL string) (product, error) {
 		return product{}, errors.New("grupo sin variantes con precio")
 	}
 	best.Name = html.UnescapeString(fmt.Sprint(g["name"]))
+	if d, ok := g["description"].(string); ok && strings.TrimSpace(d) != "" {
+		best.Description = strings.TrimSpace(html.UnescapeString(d))
+	}
 	if id := fmt.Sprint(g["productGroupID"]); id != "" && id != "<nil>" {
 		best.ID = id
 	}
@@ -252,6 +256,10 @@ func toProduct(p map[string]any, pageURL string) (product, error) {
 		list = 0
 	}
 	name := html.UnescapeString(fmt.Sprint(p["name"]))
+	desc := ""
+	if d, ok := p["description"].(string); ok {
+		desc = strings.TrimSpace(html.UnescapeString(d))
+	}
 	u := first(offers["url"])
 	if u == "" {
 		u = pageURL
@@ -268,7 +276,7 @@ func toProduct(p map[string]any, pageURL string) (product, error) {
 		id = strings.Trim(parsed.Path, "/")
 	}
 	avail, _ := offers["availability"].(string)
-	return product{ID: id, Name: name, Price: price, ListPrice: list, Image: first(p["image"]), URL: u,
+	return product{ID: id, Name: name, Description: desc, Price: price, ListPrice: list, Image: first(p["image"]), URL: u,
 		Category: category, InStock: avail == "" || strings.HasSuffix(avail, "InStock"), Kind: kind(name)}, nil
 }
 

@@ -1,11 +1,12 @@
 {
   "source": "https://www.pullman.com.co",
-  "fetchedAt": "2026-12-01T18:42:06-05:00",
+  "fetchedAt": "2026-12-01T19:26:08-05:00",
   "pages": 327,
   "products": [
     {
       "id": "2124",
       "name": "Funda de Almohada",
+      "description": "Funda de almohada suave y fresca",
       "price": 16900,
       "listPrice": 39800,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2124/full/funda-de-almohada_YGU55.jpg",
@@ -17,6 +18,7 @@
     {
       "id": "1968",
       "name": "Almohada Kardaflex",
+      "description": "Almohada complementaria rellena en fibras siliconadas",
       "price": 29900,
       "listPrice": 69800,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1968/full/almohada-kardaflex_5z8MY.jpg",
@@ -27,6 +29,7 @@
     {
       "id": "2125",
       "name": "Funda de Almohada Fluffy",
+      "description": "Funda de almohada de pelo largo y suave por una cara, con tejido mink al reverso",
       "price": 34900,
       "listPrice": 79800,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2125/full/funda-de-almohada-fluffy_h1cRU.jpg",
@@ -38,6 +41,7 @@
     {
       "id": "2127",
       "name": "Funda de Almohada Ultra Sense",
+      "description": "Funda de almohada de pelo corto denso con efecto acanalado por ambas caras",
       "price": 34900,
       "listPrice": 79800,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2127/full/funda-de-almohada-ultra-sense_LgVvM.jpg",
@@ -49,6 +53,7 @@
     {
       "id": "1973",
       "name": "Almohada Polycotton",
+      "description": "Almohada con abundante relleno en fibras siliconadas enfundadas en textil que combina algodón y poliéster",
       "price": 34900,
       "listPrice": 79800,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1973/full/almohada-polycotton_LNnAp.jpg",
@@ -59,6 +64,7 @@
     {
       "id": "2199",
       "name": "Tapete Mini Fluffy",
+      "description": "Tapete tamaño mini de pelo largo sintético, abundante y excepcionalmente suave al tacto",
       "price": 34900,
       "listPrice": 79800,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2199/full/tapete-mini-fluffy_Kg82L.jpg",
@@ -70,6 +76,7 @@
     {
       "id": "1997",
       "name": "Cojín 30x60",
+      "description": "Cojín decorativo, funda con cremallera. Incluye un cómodo relleno en fibras siliconadas",
       "price": 34900,
       "listPrice": 79800,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1997/full/cojin-30x60_4dI9O.jpg",
@@ -81,6 +88,7 @@
     {
       "id": "1998",
       "name": "Cojín Fluffy 30x60",
+      "description": "Cojín decorativo alargado de pelo largo y suave por una cara, con tejido mink al reverso. Incluye relleno cómodo en fibras siliconadas",
       "price": 34900,
       "listPrice": 79800,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1998/full/cojin-fluffy-30x60_AAoVe.jpg",
@@ -92,6 +100,7 @@
     {
       "id": "1999",
       "name": "Cojín Ultra Sense 30x60",
+      "description": "Cojín decorativo alargado de pelo corto denso con efecto acanalado por ambas caras. Incluye relleno cómodo en fibras siliconadas",
       "price": 34900,
       "listPrice": 79800,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1999/full/cojin-ultra-sense-30x60_guI4y.jpg",
@@ -103,6 +112,7 @@
     {
       "id": "2001",
       "name": "Cojín 45x45",
+      "description": "Cojín decorativo, funda con cremallera. Incluye un cómodo relleno en fibras siliconadas",
       "price": 43900,
       "listPrice": 99800,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2001/full/cojin-45x45_JlRsQ.jpg",
@@ -114,6 +124,7 @@
     {
       "id": "2002",
       "name": "Cojín Fluffy 45x45",
+      "description": "Cojín decorativo de pelo largo y suave por una cara, con tejido mink al reverso. Incluye relleno cómodo en fibras siliconadas",
       "price": 43900,
       "listPrice": 99800,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2002/full/cojin-fluffy-45x45_FNuB7.jpg",
@@ -125,6 +136,7 @@
     {
       "id": "2003",
       "name": "Cojín Ultra Sense 45x45",
+      "description": "Cojín decorativo de pelo corto denso con efecto acanalado por ambas caras. Incluye relleno cómodo en fibras siliconadas",
       "price": 43900,
       "listPrice": 99800,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2003/full/cojin-ultra-sense-45x45_56niI.jpg",
@@ -136,6 +148,7 @@
     {
       "id": "1976",
       "name": "Almohada Polycotton King",
+      "description": "Almohada grande con abundante relleno en fibras siliconadas enfundadas en textil que combina algodón y poliéster",
       "price": 43900,
       "listPrice": 99800,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1976/full/almohada-polycotton-king_A7T5f.jpg",
@@ -146,6 +159,7 @@
     {
       "id": "983",
       "name": "Protector Impermeable de Almohada",
+      "description": "Protege y prolonga la vida útil de su almohada",
       "price": 43900,
       "listPrice": 99800,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/983/full/protector-impermeable-de-almohada_tlWA8.jpg",
@@ -156,6 +170,7 @@
     {
       "id": "2005",
       "name": "Cojín 55x55",
+      "description": "Cojín decorativo, funda con cremallera. Incluye un cómodo relleno en fibras siliconadas",
       "price": 51900,
       "listPrice": 119800,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2005/full/cojin-55x55_z9zOT.jpg",
@@ -167,6 +182,7 @@
     {
       "id": "2006",
       "name": "Cojín Fluffy 55x55",
+      "description": "Cojín decorativo de pelo largo y suave por una cara, con tejido mink al reverso. Incluye relleno cómodo en fibras siliconadas",
       "price": 51900,
       "listPrice": 119800,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2006/full/cojin-fluffy-55x55_H4Ru3.jpg",
@@ -178,6 +194,7 @@
     {
       "id": "2007",
       "name": "Cojín Ultra Sense 55x55",
+      "description": "Cojín decorativo de pelo corto denso con efecto acanalado por ambas caras. Incluye relleno cómodo en fibras siliconadas",
       "price": 51900,
       "listPrice": 119800,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2007/full/cojin-ultra-sense-55x55_kTw5H.jpg",
@@ -189,6 +206,7 @@
     {
       "id": "1966",
       "name": "Almohada Viscoflex",
+      "description": "Almohada que combina fibras siliconadas con espuma de alta elasticidad para ofrecer mayor firmeza",
       "price": 51900,
       "listPrice": 119800,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1966/full/almohada-viscoflex_fWgMc.jpg",
@@ -199,6 +217,7 @@
     {
       "id": "2013",
       "name": "Cojín TV",
+      "description": "Cojín que brinda el soporte ideal para reclinarte en cama. Su forma triangular permite usar dos ángulos de inclinación según lo desees",
       "price": 51900,
       "listPrice": 119800,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2013/full/cojin-tv_UYlKS.jpg",
@@ -210,6 +229,7 @@
     {
       "id": "2200",
       "name": "Tapete Fluffy",
+      "description": "Tapete de pelo largo sintético, abundante y excepcionalmente suave al tacto",
       "price": 60900,
       "listPrice": 139800,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2200/full/tapete-fluffy_MczPc.jpg",
@@ -221,6 +241,7 @@
     {
       "id": "68",
       "name": "Protector Acolchado de Colchón",
+      "description": "Protege su colchón contra agentes externos y prolonga su vida útil",
       "price": 69900,
       "listPrice": 159800,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/68/full/protector-acolchado-de-colchon_PSvpY.jpg",
@@ -231,6 +252,7 @@
     {
       "id": "67",
       "name": "Protector Impermeable de Colchón",
+      "description": "Protege su colchón contra agentes externos y líquidos gracias a su tecnología Waterproof",
       "price": 69900,
       "listPrice": 159800,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/67/full/protector-impermeable-de-colchon_O72iU.jpg",
@@ -241,6 +263,7 @@
     {
       "id": "69",
       "name": "Plumón Pullman",
+      "description": "Plumón delgado que conserva la temperatura del cuerpo para un mejor descanso",
       "price": 78900,
       "listPrice": 179800,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/69/full/plumon-pullman_97c2D.jpg",
@@ -251,6 +274,7 @@
     {
       "id": "1985",
       "name": "Almohada Memory Dream",
+      "description": "Almohada que se adapta a la forma de su cabeza y responde a la temperatura corporal para proporcionarle un confortante descanso",
       "price": 78900,
       "listPrice": 179800,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1985/full/almohada-memory-dream_k3ANZ.jpg",
@@ -261,6 +285,7 @@
     {
       "id": "2159",
       "name": "Combo 2 Almohadas Kardaflex + Fundas",
+      "description": "Pack de 2 almohadas de fibras siliconadas con sus respectivas fundas",
       "price": 82900,
       "listPrice": 189600,
       "url": "https://www.pullman.com.co/combo-2-almohadas-kardaflex-fundas",
@@ -271,6 +296,7 @@
     {
       "id": "1982",
       "name": "Almohada Viscofoam Cervical",
+      "description": "Almohada ergonómica en espuma con memoria que mantiene alineadas las vértebras cervicales",
       "price": 87900,
       "listPrice": 199800,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1982/full/almohada-viscofoam-cervical_TeMJR.jpg",
@@ -281,6 +307,7 @@
     {
       "id": "2167",
       "name": "Juego de Sábanas Design",
+      "description": "Juego de sábana con detalle colorido en diseños atractivos que le dan un toque de estilo a su alcoba. Incluye sábana, sobre sábana y funda",
       "price": 87900,
       "listPrice": 199800,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2167/full/juego-de-sabanas-design_5LO1p.jpg",
@@ -292,6 +319,7 @@
     {
       "id": "1988",
       "name": "Almohada Multifuncional",
+      "description": "Almohada con forma biselada para colocar el brazo con comodidad, cámaras de aire que mantienen su frescura y espuma con memoria",
       "price": 87900,
       "listPrice": 199800,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1988/full/almohada-multifuncional_gj3pT.jpg",
@@ -302,6 +330,7 @@
     {
       "id": "2166",
       "name": "Juego de Sábanas Disperso",
+      "description": "Juego de sábana estampado en diseños atractivos que le dan un toque de estilo a su alcoba. Incluye sábana, sobre sábana y funda",
       "price": 87900,
       "listPrice": 199800,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2166/full/juego-sabanas-disperso_shK4U.jpg",
@@ -313,6 +342,7 @@
     {
       "id": "2165",
       "name": "Juego de Sábanas Hotelero",
+      "description": "Suave y fresco juego compuesto por sábana, sobresábana y funda de almohada elaborada en tela con ligero efecto de líneas satinadas",
       "price": 87900,
       "listPrice": 199800,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2165/full/juego-de-sabanas-hotelero_WGp5b.jpg",
@@ -324,6 +354,7 @@
     {
       "id": "2154",
       "name": "Combo 2 Almohadas Polycotton + Fundas",
+      "description": "Pack de 2 almohadas de fibras siliconadas y tela en poli algodón con sus respectivas fundas",
       "price": 91900,
       "listPrice": 209600,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2154/full/combo-2-almohadas-polycotton-fundas_sCB3c.jpg",
@@ -335,6 +366,7 @@
     {
       "id": "70",
       "name": "Plumón Grand Luxe",
+      "description": "Plumón confortable que ofrece una sensación suave y esponjosa. Ideal para climas templados.",
       "price": 95900,
       "listPrice": 219800,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/70/full/plumon-grand-luxe_HdJDc.jpg",
@@ -345,6 +377,7 @@
     {
       "id": "2169",
       "name": "Juego Sábanas Cationic",
+      "description": "Suave y fresco juego compuesto por sábana, sobresábana y funda de almohada elaborada en tela catiónica con sutil efecto de ruido bicolor",
       "price": 95900,
       "listPrice": 219800,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2169/full/juego-sabanas-cationic_5SQ5L.jpg",
@@ -356,6 +389,7 @@
     {
       "id": "2161",
       "name": "Combo Protector Impermeable de Colchón + 2 Fundas de Almohada",
+      "description": "Combo para complementar tu juego de alcoba con protector impermeable para colchón y 2 fundas para tus almohadas auxiliares",
       "price": 95900,
       "listPrice": 219600,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2161/full/combo-protector-impermeable-de-colchon-2-fundas-de-almohada_TJReu.jpg",
@@ -367,6 +401,7 @@
     {
       "id": "1994",
       "name": "Almohada Memory Aroma",
+      "description": "Almohada en espuma de memoria y tela de lavanda con propiedades calmantes para un mejor descanso",
       "price": 95900,
       "listPrice": 219800,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1994/full/reservado-066_bGTay.jpg",
@@ -377,6 +412,7 @@
     {
       "id": "1991",
       "name": "Almohada Super Memory Dream",
+      "description": "Almohada alta que se adapta a la forma de su cabeza y responde a la temperatura corporal para proporcionarle un cómodo descanso",
       "price": 95900,
       "listPrice": 219800,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1991/full/almohada-super-memory-dream_4GiUN.jpg",
@@ -387,6 +423,7 @@
     {
       "id": "2174",
       "name": "Juego Forro Duvet Sábana Hotelero",
+      "description": "Protege y prolonga la vida útil de su plumón, brindando un aspecto nuevo a su juego de cama. Tela con ligero efecto de líneas satinadas",
       "price": 104900,
       "listPrice": 239800,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2174/full/juego-forro-duvet-sabana-hotelero_wtigc.jpg",
@@ -398,6 +435,7 @@
     {
       "id": "2175",
       "name": "Juego Forro Duvet Sábana Disperso",
+      "description": "Protege y prolonga la vida útil de su plumón, brinda un estilo especial a su juego de cama con estampados coloridos",
       "price": 104900,
       "listPrice": 239800,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2175/full/juego-forro-duvet-sabana-disperso_7EGkW.jpg",
@@ -409,6 +447,7 @@
     {
       "id": "1992",
       "name": "Almohada Cervical Fresh",
+      "description": "Almohada en espuma de memoria con forma ergonómica y tela fría al primer tacto para un descanso reparador y refrescante",
       "price": 104900,
       "listPrice": 239800,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1992/full/almohada-cervical-fresh_dASgE.jpg",
@@ -419,6 +458,7 @@
     {
       "id": "2176",
       "name": "Juego Forro Duvet Sábana Design",
+      "description": "Protege y prolonga la vida útil de su plumón, brinda un estilo especial a su juego de cama con detalles coloridos en diseños atractivos",
       "price": 104900,
       "listPrice": 239800,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2176/full/juego-forro-duvet-sabana-design_IquH5.jpg",
@@ -430,6 +470,7 @@
     {
       "id": "2206",
       "name": "Cobija Ultra Sense",
+      "description": "Cobija de pelo corto denso con efecto acanalado, sensación táctil que despierta tus sentidos al acariciarla. Cálida y liviana.",
       "price": 104900,
       "listPrice": 239800,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2206/full/cobija-ultra-sense_zD3qG.jpg",
@@ -441,6 +482,7 @@
     {
       "id": "1995",
       "name": "Almohada Super Memory Ionix",
+      "description": "Almohada en espuma de memoria y tela antiestática que disipa las cargas eléctricas acumuladas durante el día",
       "price": 113900,
       "listPrice": 259800,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1995/full/reservado-067_dE8ET.jpg",
@@ -451,6 +493,7 @@
     {
       "id": "1058",
       "name": "Combo Protector Impermeable de Colchón y Almohada",
+      "description": "Protege su colchón y almohadas contra agentes externos y líquidos, prolongando su vida útil",
       "price": 113900,
       "listPrice": 259600,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1058/full/combo-protector-impermeable-de-colchon-y-almohada_8D1ns.jpg",
@@ -461,6 +504,7 @@
     {
       "id": "2160",
       "name": "Combo 2 Almohadas Viscoflex + Fundas",
+      "description": "Pack de 2 almohadas que combinan fibras siliconadas con espuma de alta elasticidad y sus respectivas fundas",
       "price": 122900,
       "listPrice": 279600,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2160/full/combo-2-almohadas-viscoflex-fundas_CuFqI.jpg",
@@ -472,6 +516,7 @@
     {
       "id": "2202",
       "name": "Tapete Deco Mediano",
+      "description": "Tapete mediano que combina estilo, suavidad y confort. De pelo corto y suave, con diseños impresos en colores vibrantes",
       "price": 131900,
       "listPrice": 299800,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2202/full/tapete-deco_FIyGq.jpg",
@@ -483,6 +528,7 @@
     {
       "id": "1259",
       "name": "Edredón Disperso",
+      "description": "Cómodo edredón con diseño estampado, incluye funda de almohada",
       "price": 131900,
       "listPrice": 299800,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1259/full/edredon-disperso_ZFgm4.jpg",
@@ -494,6 +540,7 @@
     {
       "id": "2207",
       "name": "Cobija Fluffy",
+      "description": "Cobija de pelo largo y suave por una cara, con tejido mink al reverso. Cálida y de aspecto lujoso.",
       "price": 139900,
       "listPrice": 319800,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2207/full/cobija-fluffy_OLZ5u.jpg",
@@ -505,6 +552,7 @@
     {
       "id": "2208",
       "name": "Cobija Ovejera",
+      "description": "Ovejero suave y cálido por un lado y reverso tipo mink aterciopelado. Brinda una agradable sensación térmica y de confort",
       "price": 139900,
       "listPrice": 319800,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2208/full/cobija-ovejera_aZ88I.jpg",
@@ -516,6 +564,7 @@
     {
       "id": "2168",
       "name": "Juego de Sábanas Polycotton",
+      "description": "Combinación de fibras de algodón y poliéster, a mayor lavadas mejora la sensación en la piel",
       "price": 148900,
       "listPrice": 339800,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2168/full/juego-de-sabanas-polycotton_dxQxt.jpg",
@@ -527,6 +576,7 @@
     {
       "id": "1875",
       "name": "Combo Protector Impermeable + Jgo de Sábanas Hotelero",
+      "description": "Proteja su colchón contra polvo y líquidos, complemente su cama vistiéndola con un juego de sábanas estilo clásico",
       "price": 157900,
       "listPrice": 359600,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1875/full/combo-protector-impermeable-jgo-de-sabanas-hotelero_o9ioP.jpg",
@@ -538,6 +588,7 @@
     {
       "id": "2157",
       "name": "Combo 2 Almohadas Memory Dream + Fundas",
+      "description": "Pack de 2 almohadas en espuma de memoria con sus respectivas fundas",
       "price": 174900,
       "listPrice": 399600,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2157/full/combo-2-almohadas-memory-dream-fundas_2uttT.jpg",
@@ -549,6 +600,7 @@
     {
       "id": "2201",
       "name": "Tapete Sense",
+      "description": "Tapete super suave de pelo corto denso, muy tupido. Confort que se traspasa de lo táctil a lo visual",
       "price": 175900,
       "listPrice": 399800,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2201/full/tapete-sense_nxVRj.jpg",
@@ -560,6 +612,7 @@
     {
       "id": "2156",
       "name": "Combo 2 Almohadas Multifuncional + Fundas",
+      "description": "Pack de 2 almohadas en espuma de memoria con sus respectivas fundas",
       "price": 192900,
       "listPrice": 439600,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2156/full/combo-2-almohadas-multifuncional-fundas_dxaxe.jpg",
@@ -571,6 +624,7 @@
     {
       "id": "1841",
       "name": "Combo Plumón Deluxe + Jgo Forro Duvet Sábana Hotelero",
+      "description": "Combinación perfecta de plumón y juego forro duvet para un cómodo descanso",
       "price": 201900,
       "listPrice": 459600,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1841/full/combo-plumon-deluxe-jgo-forro-duvet-sabana-hotelero_DwLtt.jpg",
@@ -582,6 +636,7 @@
     {
       "id": "2158",
       "name": "Combo 2 Almohadas Super Memory Dream + Fundas",
+      "description": "Pack de 2 almohadas en espuma de memoria con sus respectivas fundas",
       "price": 210900,
       "listPrice": 479600,
       "url": "https://www.pullman.com.co/combo-2-almohadas-super-memory-dream-fundas",
@@ -592,6 +647,7 @@
     {
       "id": "1449",
       "name": "Mesa Coffee Table",
+      "description": "Práctica mesa cafetera de diseño contemporáneo ideal para todo tipo de ambiente. Es liviana y resistente",
       "price": 234000,
       "listPrice": 558000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1449/full/mesa-coffee-table_ZOQ2Y.jpg",
@@ -603,6 +659,7 @@
     {
       "id": "2220",
       "name": "Combo Cobija Fluffy + 2 Cojines Fluffy 55x55 + Cojín Fluffy 30x60",
+      "description": "Combo confortante compuesto por cobija y cojines de pelo largo y suave por una cara, con tejido mink al reverso",
       "price": 271900,
       "listPrice": 619400,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2220/full/combo-cobija-fluffy-2-cojines-fluffy-55x55-cojin-fluffy-30x60_JCAOy.jpg",
@@ -614,6 +671,7 @@
     {
       "id": "2222",
       "name": "Combo Protector Impermeable + Jgo de Sábanas + Almohada Polycotton + Cobija Ovejera",
+      "description": "Combo para un muy cómodo descanso compuesto por un protector impermeable, juego de sábanas, almohada y cobija ovejera muy suave",
       "price": 333900,
       "listPrice": 759200,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2222/full/combo-protector-impermeable-jgo-de-sabanas-almohada-polycotton-cobija-ovejera_J1mtE.jpg",
@@ -625,6 +683,7 @@
     {
       "id": "1455",
       "name": "Mesa de Centro Anidada Luna",
+      "description": "Set de dos mesas redondas anidadas que pueden utilizarse juntas o por separado, con marco metálico y tope en madera TPM con acabado impreso",
       "price": 335000,
       "listPrice": 798000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1455/full/mesa-de-centro-anidada-luna_8JVVi.jpg",
@@ -636,6 +695,7 @@
     {
       "id": "1937",
       "name": "Puff Baúl",
+      "description": "Práctico y cómodo puff de asiento acolchado con baúl de almacenamiento",
       "price": 342000,
       "listPrice": 778000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1937/full/puff-baul_2ZOSt.jpg",
@@ -647,6 +707,7 @@
     {
       "id": "309",
       "name": "Cobija Shimi Outlet",
+      "description": "Cobija pesada rellena de perlas de vidrio que ejerce una ligera presión sobre el cuerpo para estimular un mejor descanso",
       "price": 394900,
       "listPrice": 898000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/309/full/cobija-shimi-outlet_KmYrJ.jpg",
@@ -657,6 +718,7 @@
     {
       "id": "1938",
       "name": "Puff Baúl Doble",
+      "description": "Práctico, cómodo y amplio puff de asiento acolchado con baúl de almacenamiento",
       "price": 395000,
       "listPrice": 898000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1938/full/puff-baul-doble_AlN4U.jpg",
@@ -668,6 +730,7 @@
     {
       "id": "1932",
       "name": "Mesa de Noche Design",
+      "description": "Mesa de noche de tapa con marco, espacio de almacenamiento superior y un cajón en su parte inferior, diseño moderno en líneas rectas",
       "price": 419000,
       "listPrice": 998000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1932/full/nochero-design_gHNkc.jpg",
@@ -679,6 +742,7 @@
     {
       "id": "1931",
       "name": "Mesa de Noche Bottom",
+      "description": "Mesa de noche con espacio de almacenamiento superior y un cajón en su parte inferior, diseño moderno en líneas rectas",
       "price": 419000,
       "listPrice": 998000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1931/full/nochero-bottom_RZ3VG.jpg",
@@ -690,6 +754,7 @@
     {
       "id": "1545",
       "name": "Mesa de Centro Anidada Olimpo",
+      "description": "Set de dos mesas redondas anidadas que pueden utilizarse juntas o por separado, con marco metálico y tope en piedra sinterizada resistente",
       "price": 419000,
       "listPrice": 998000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1545/full/mesa-de-centro-anidada-olimpo_2Xxwu.jpg",
@@ -701,6 +766,7 @@
     {
       "id": "1930",
       "name": "Mesa de Noche Top",
+      "description": "Mesa de noche con cajón en su parte superior y espacio de almacenamiento por debajo, diseño moderno en líneas rectas",
       "price": 419000,
       "listPrice": 998000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1930/full/nochero-top_JkjoB.jpg",
@@ -712,6 +778,7 @@
     {
       "id": "1456",
       "name": "Mesa de Centro Living",
+      "description": "Elegante y amplia mesa de centro con tablero en piedra sinterizada y nivel inferior en vidrio, estructura en metálica resistente",
       "price": 419000,
       "listPrice": 998000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1456/full/mesa-de-centro-living_3UB1E.jpg",
@@ -723,6 +790,7 @@
     {
       "id": "1450",
       "name": "Mesa de Centro Anidada Julie",
+      "description": "Moderno set compuesto por dos mesas de diferentes tamaños que pueden utilizarse en conjunto o por separado",
       "price": 419000,
       "listPrice": 998000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1450/full/mesa-de-centro-julie_AiPDp.jpg",
@@ -734,6 +802,7 @@
     {
       "id": "1452",
       "name": "Mesa de Centro Nicole",
+      "description": "Mesa cuadrada de estilo clásico con dos líneas curvas grabadas en la superficie, combina muy bien con todo tipo de sala",
       "price": 461000,
       "listPrice": 1098000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1452/full/mesa-de-centro-nicole_QX5EW.jpg",
@@ -745,6 +814,7 @@
     {
       "id": "1929",
       "name": "Mesa de Noche Full",
+      "description": "Mesa de noche con dos cajones de herraje tipo riel que facilita su apertura y cierre, diseño moderno en líneas rectas",
       "price": 461000,
       "listPrice": 1098000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1929/full/nochero-full_BnoQW.jpg",
@@ -756,6 +826,7 @@
     {
       "id": "1933",
       "name": "Mesa Multifuncional",
+      "description": "Versátil y moderna mesa que sirve como auxiliar de sala o mesa de noche para tu alcoba",
       "price": 461000,
       "listPrice": 1098000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1933/full/mesa-multifuncional_k0WFL.jpg",
@@ -767,6 +838,7 @@
     {
       "id": "1451",
       "name": "Mesa de Centro Italia",
+      "description": "Mesa de estilo clásico y líneas rectas, combina muy bien con todo tipo de sala",
       "price": 503000,
       "listPrice": 1198000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1451/full/mesa-de-centro-italia_eNxTS.jpg",
@@ -778,6 +850,7 @@
     {
       "id": "2212",
       "name": "Mesa de Comedor Siena",
+      "description": "Moderna mesa de comedor de 4 puestos con tablero en piedra sinterizada, de alta resistencia y larga vida útil",
       "price": 503000,
       "listPrice": 1198000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2212/full/mesa-de-comedor-siena_lS25f.jpg",
@@ -789,6 +862,7 @@
     {
       "id": "1947",
       "name": "Puff Ariel",
+      "description": "Práctico puff de dos puestos con tapizado acolchado, ideal para salas, comedores y como pie de cama",
       "price": 527000,
       "listPrice": 1198000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1947/full/puff-ariel_rutWc.jpg",
@@ -800,6 +874,7 @@
     {
       "id": "1954",
       "name": "Banca 100",
+      "description": "Práctica banca, ideal para comedores, pero también va muy bien como complemento de sala y habitación.",
       "price": 545000,
       "listPrice": 1298000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1954/full/banca-100_WOXSO.jpg",
@@ -811,6 +886,7 @@
     {
       "id": "2025",
       "name": "Puff Joel",
+      "description": "Cómodo y práctico puff, puede ser utilizado como pieza independiente o combinarlo con otros módulos",
       "price": 562000,
       "listPrice": 1278000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2025/full/puff-joel_ESgpF.jpg",
@@ -822,6 +898,7 @@
     {
       "id": "1940",
       "name": "Poltrona Valencia",
+      "description": "Poltrona moderna ideal para cualquier ambiente, con patas de madera y alto grado de confort",
       "price": 571000,
       "listPrice": 1298000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1940/full/poltrona-valencia_NC1EO.jpg",
@@ -833,6 +910,7 @@
     {
       "id": "246",
       "name": "Base Cama Tapizada",
+      "description": "Práctica y moderna base cama armable tapizada en textil resistente",
       "price": 584000,
       "listPrice": 1298000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/246/full/base-cama-tapizada_Rqvrz.jpg",
@@ -844,6 +922,7 @@
     {
       "id": "1457",
       "name": "Mesa de Centro Avalon",
+      "description": "Mesa de centro contemporánea de 2 niveles con tablero en piedra sinterizada y segundo nivel en vidrio negro, estructura metálica",
       "price": 587000,
       "listPrice": 1398000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1457/full/mesa-de-centro-avalon_Wo2vS.jpg",
@@ -855,6 +934,7 @@
     {
       "id": "1955",
       "name": "Banca 120",
+      "description": "Práctica banca, para dos personas ideal para comedores, pero también va muy bien como complemento de sala y habitación.",
       "price": 587000,
       "listPrice": 1398000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1955/full/banca-120_z9JBB.jpg",
@@ -866,6 +946,7 @@
     {
       "id": "1939",
       "name": "Poltrona Serrano",
+      "description": "Moderna y cómoda poltrona, el complemento ideal para todo tipo de sala",
       "price": 659000,
       "listPrice": 1498000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1939/full/poltrona-serrano_EqcG4.jpg",
@@ -877,6 +958,7 @@
     {
       "id": "1960",
       "name": "Mesa de Comedor Cris 4 Puestos",
+      "description": "Mesa de comedor en líneas rectas de 120 CM",
       "price": 671000,
       "listPrice": 1598000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1960/full/mesa-de-comedor-cris-4-puestos_wtiWu.jpg",
@@ -888,6 +970,7 @@
     {
       "id": "2014",
       "name": "Colchón Ecopack",
+      "description": "Colchón resortado encajonado con espuma gruesa de alta densidad en su parte superior (1 cara útil), presentación enrollada",
       "price": 699000,
       "listPrice": 1398000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2014/full/colchon-ecopack_2EztU.jpg",
@@ -899,6 +982,7 @@
     {
       "id": "248",
       "name": "Cama Leo",
+      "description": "Práctica y moderna cama armable tapizada en tela",
       "price": 719000,
       "listPrice": 1598000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/248/full/cama-leo_YBEQb.jpg",
@@ -910,6 +994,7 @@
     {
       "id": "2213",
       "name": "Mesa de Comedor Tivoli",
+      "description": "Elegante y moderna mesa de comedor de 6 puestos con tablero en piedra sinterizada, de alta resistencia y larga vida útil",
       "price": 755000,
       "listPrice": 1798000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2213/full/mesa-de-comedor-tivoli_l3j0G.jpg",
@@ -921,6 +1006,7 @@
     {
       "id": "2214",
       "name": "Pack 2 Sillas Arka",
+      "description": "Pack de 2 sillas con diseño redondeado y tela sheppard. De apariencia moderna y elegante que se adapta a cualquier ambiente de tu hogar",
       "price": 755000,
       "listPrice": 1798000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2214/full/pack-2-sillas-arka_uLvd0.jpg",
@@ -932,6 +1018,7 @@
     {
       "id": "2026",
       "name": "Poltrona Joel",
+      "description": "Cómoda poltrona, puede utilizarla como pieza independiente o combinarla con otros módulos adicionales para crear una sala",
       "price": 755000,
       "listPrice": 1718000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2026/full/poltrona-joel_IRPi1.jpg",
@@ -943,6 +1030,7 @@
     {
       "id": "1728",
       "name": "Colchón Orthopack BTU",
+      "description": "Colchón resortado en presentación enrollada con pillow por una cara (1 cara útil)",
       "price": 755000,
       "listPrice": 1798000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1728/full/colchon-orthopack-btu_rNY0U.jpg",
@@ -954,6 +1042,7 @@
     {
       "id": "1943",
       "name": "Poltrona Niza",
+      "description": "Poltrona de diseño moderno y asiento en resortes tipo pocket, alto grado de confort.",
       "price": 808000,
       "listPrice": 1838000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1943/full/poltrona-niza_NyYRW.jpg",
@@ -965,6 +1054,7 @@
     {
       "id": "1743",
       "name": "Colchón Orthopack Euro U",
+      "description": "Colchón resortado en presentación enrollada con pillow grueso por una cara (1 cara útil)",
       "price": 839000,
       "listPrice": 1998000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1743/full/colchon-orthopack-euro-u_i0EtL.jpg",
@@ -976,6 +1066,7 @@
     {
       "id": "1962",
       "name": "Mesa de Comedor Italia 4 Puestos",
+      "description": "Mesa de comedor en líneas rectas de 120 CM",
       "price": 839000,
       "listPrice": 1998000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1962/full/mesa-de-comedor-italia-4-puestos_TwNGz.jpg",
@@ -987,6 +1078,7 @@
     {
       "id": "1961",
       "name": "Mesa de Comedor Cris 6 Puestos",
+      "description": "Mesa de comedor en líneas rectas de 140 CM",
       "price": 839000,
       "listPrice": 1998000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1961/full/mesa-de-comedor-cris-6-puestos_t4XkR.jpg",
@@ -998,6 +1090,7 @@
     {
       "id": "2216",
       "name": "Pack 2 Sillas Sheppard",
+      "description": "Pack de 2 sillas con diseño contemporáneo de silueta envolvente y tapizado ovejero, con patas metálicas estilizadas",
       "price": 839000,
       "listPrice": 1998000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2216/full/pack-2-sillas-sheppard_wIJmB.jpg",
@@ -1009,6 +1102,7 @@
     {
       "id": "1948",
       "name": "Poltrona Ariel",
+      "description": "Moderna y robusta poltrona de brazos altos, con tapizado acolchado que destaca visualmente e invita a pasar un rato confortante.",
       "price": 879000,
       "listPrice": 1998000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1948/full/poltrona-ariel_BIsPz.jpg",
@@ -1020,6 +1114,7 @@
     {
       "id": "2027",
       "name": "Esquinero Joel",
+      "description": "Cómoda poltrona esquinera, puede utilizarla como pieza independiente o combinarla con otros módulos adicionales para crear una sala",
       "price": 879000,
       "listPrice": 1998000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2027/full/esquinero-joel_RUWVX.jpg",
@@ -1031,6 +1126,7 @@
     {
       "id": "1852",
       "name": "Colchón Foampack",
+      "description": "Colchón con estructura en celdas tipo espuma de diferentes densidades y multizonas de transición. Funda con cremallera,  fácil de lavar",
       "price": 923000,
       "listPrice": 2198000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1852/full/colchon-foampack_UdBfO.jpg",
@@ -1042,6 +1138,7 @@
     {
       "id": "1959",
       "name": "Pack 2 Sillas de Comedor Sary",
+      "description": "Pack por 2 sillas de comedor con espaldar alto en madera, asiento acolchado y tapizado",
       "price": 923000,
       "listPrice": 2198000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1959/full/pack-2-sillas-de-comedor-sary_wircE.jpg",
@@ -1053,6 +1150,7 @@
     {
       "id": "1879",
       "name": "Colchón Electropack",
+      "description": "Colchón para bases eléctricas con estructura en resortes tipo pocket y acolchado por ambas caras (2 caras útiles), presentación enrollada",
       "price": 923000,
       "listPrice": 2198000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1879/full/colchon-electropack_IjCgK.jpg",
@@ -1064,6 +1162,7 @@
     {
       "id": "1942",
       "name": "Poltrona Montecarlo",
+      "description": "Poltrona de diseño clásico que abraza a la persona",
       "price": 923000,
       "listPrice": 2098000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1942/full/poltrona-montecarlo_7d9hN.jpg",
@@ -1075,6 +1174,7 @@
     {
       "id": "1956",
       "name": "Pack 2 Sillas de Comedor Nicky",
+      "description": "Pack por 2 sillas de comedor con espaldar en madera, asiento acolchado y tapizado",
       "price": 923000,
       "listPrice": 2198000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1956/full/pack-2-sillas-de-comedor-nicky_VHbqh.jpg",
@@ -1086,6 +1186,7 @@
     {
       "id": "1958",
       "name": "Pack 2 Sillas de Comedor Sammy",
+      "description": "Pack por 2 sillas de comedor con recueste curvo en madera, asiento acolchado y tapizado",
       "price": 923000,
       "listPrice": 2198000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1958/full/pack-2-sillas-de-comedor-sammy_IjkSK.jpg",
@@ -1097,6 +1198,7 @@
     {
       "id": "1957",
       "name": "Pack 2 Sillas de Comedor Danny",
+      "description": "Pack por 2 sillas de comedor con asiento y espaldar acolchados y tapizados",
       "price": 923000,
       "listPrice": 2198000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1957/full/pack-2-sillas-de-comedor-danny_CqaLc.jpg",
@@ -1108,6 +1210,7 @@
     {
       "id": "1941",
       "name": "Poltrona Mónaco",
+      "description": "Poltrona compacta con diseño futurista y sistema giratorio de 360°",
       "price": 967000,
       "listPrice": 2198000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1941/full/poltrona-monaco_R2aIZ.jpg",
@@ -1119,6 +1222,7 @@
     {
       "id": "252",
       "name": "Cama Firenze",
+      "description": "Práctica y moderna cama armable tapizada en microfibra resistente. Elegante cabecero seccionado en rectángulos acolchados",
       "price": 989000,
       "listPrice": 2198000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/252/full/cama-firenze_gp0ZA.jpg",
@@ -1130,6 +1234,7 @@
     {
       "id": "1963",
       "name": "Mesa de Comedor Italia 6 Puestos",
+      "description": "Mesa de comedor en líneas rectas de 140 CM",
       "price": 1007000,
       "listPrice": 2398000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1963/full/mesa-de-comedor-italia-6-puestos_PbZGZ.jpg",
@@ -1141,6 +1246,7 @@
     {
       "id": "1907",
       "name": "Colchón Casatapack",
+      "description": "Colchón en espuma de casata con tapa acolchada por ambas caras (2 caras útiles)",
       "price": 1007000,
       "listPrice": 2398000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1907/full/colchon-casatapack_o8G9T.jpg",
@@ -1152,6 +1258,7 @@
     {
       "id": "1964",
       "name": "Mesa de Comedor Liat 6 Puestos",
+      "description": "Mesa de diseño moderno con acabado texturizado, franja decorativa negra y estructura armable. Ideal para 4 o 6 puestos",
       "price": 1007000,
       "listPrice": 2398000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1964/full/mesa-de-comedor-liat-6-puestos_F1vMZ.jpg",
@@ -1163,6 +1270,7 @@
     {
       "id": "1753",
       "name": "Colchón Orthopack Euro",
+      "description": "Colchón resortado en presentación enrollada con pillow grueso por ambas caras (2 caras útiles)",
       "price": 1007000,
       "listPrice": 2398000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1753/full/colchon-orthopack-euro_0rGuK.jpg",
@@ -1174,6 +1282,7 @@
     {
       "id": "250",
       "name": "Cama TPM",
+      "description": "Práctica y moderna cama armable elaborada en madera TPM. Diseño en líneas rectas con finos acabados",
       "price": 1007000,
       "listPrice": 2398000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/250/full/cama-tpm_ONSKb.jpg",
@@ -1185,6 +1294,7 @@
     {
       "id": "1763",
       "name": "Colchón Rollpack Euro U",
+      "description": "Colchón de resortes tipo pocket con pillow grueso por una cara",
       "price": 1007000,
       "listPrice": 2398000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1763/full/colchon-rollpack-euro-u_9auOi.jpg",
@@ -1196,6 +1306,7 @@
     {
       "id": "1453",
       "name": "Mesa de Centro Berloni",
+      "description": "Moderna mesa de centro con cuatro cajones y dos puff de asiento tapizado",
       "price": 1091000,
       "listPrice": 2598000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1453/full/mesa-de-centro-berloni_Yhzlt.jpg",
@@ -1207,6 +1318,7 @@
     {
       "id": "1953",
       "name": "Pack 2 Sillas Liat",
+      "description": "Pack de 2 sillas modernas para sala o comedor, de diseño curvo y tapizado en tela ovejera muy en tendencia.",
       "price": 1091000,
       "listPrice": 2598000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1953/full/pack-2-sillas-liat_OyVek.jpg",
@@ -1218,6 +1330,7 @@
     {
       "id": "1127",
       "name": "Sofá Cama Mauro",
+      "description": "Sofá cama de 2 puestos con 3 posiciones en su espaldar ideal para espacios pequeños",
       "price": 1143000,
       "listPrice": 2598000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1127/full/sofa-cama-mauro_xFtdH.jpg",
@@ -1229,6 +1342,7 @@
     {
       "id": "1425",
       "name": "Sofá Vivir",
+      "description": "Sofá de dos puestos con espaldar y brazos acolchados, ideal para espacios reducidos",
       "price": 1143000,
       "listPrice": 2598000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1425/full/sofa-vivir_O9mmp.jpg",
@@ -1240,6 +1354,7 @@
     {
       "id": "1773",
       "name": "Colchón Pullpack Euro U",
+      "description": "Colchón en resortes pocket con pillow grueso por una cara (1 cara útil)",
       "price": 1169000,
       "listPrice": 2998000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1773/full/colchon-pullpack-euro-u_SwJwq.jpg",
@@ -1251,6 +1366,7 @@
     {
       "id": "1124",
       "name": "Sofá Alondra",
+      "description": "Cómodo sofá de dos puestos con diseño contemporáneo que se adapta a todo estilo de ambiente",
       "price": 1187000,
       "listPrice": 2698000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1124/full/sofa-alondra_5Zd2d.jpg",
@@ -1262,6 +1378,7 @@
     {
       "id": "2029",
       "name": "Sofá Joel Lateral Izquierdo",
+      "description": "Cómodo sofá de un brazo, puede utilizarlo como pieza independiente o combinarla con otros módulos adicionales para crear una sala",
       "price": 1231000,
       "listPrice": 2798000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2029/full/sofa-joel-lateral-izquierdo_4tKAQ.jpg",
@@ -1273,6 +1390,7 @@
     {
       "id": "2028",
       "name": "Sofá Joel Lateral Derecho",
+      "description": "Cómodo sofá de un brazo, puede utilizarlo como pieza independiente o combinarla con otros módulos adicionales para crear una sala",
       "price": 1231000,
       "listPrice": 2798000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2028/full/sofa-joel-lateral-derecho_w2mx5.jpg",
@@ -1284,6 +1402,7 @@
     {
       "id": "1918",
       "name": "Colchón Softpack",
+      "description": "Colchón super suave y confortante en resortes tipo pocket con pillow grueso por una cara (1 cara útil)",
       "price": 1259000,
       "listPrice": 2998000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1918/full/colchon-softpack_DQKAG.jpg",
@@ -1295,6 +1414,7 @@
     {
       "id": "1793",
       "name": "Colchón Superpullman Euro U",
+      "description": "Colchón resortado reforzado con tiras de casata y pillow grueso por una cara (1 cara útil)",
       "price": 1259000,
       "listPrice": 2998000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1793/full/colchon-superpullman-euro-u_9lMQJ.jpg",
@@ -1306,6 +1426,7 @@
     {
       "id": "99",
       "name": "Cama Nido Junior",
+      "description": "Práctica base cama con cama auxiliar de sistema de arrastre",
       "price": 1259000,
       "listPrice": 2798000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/99/full/cama-nido-junior_HfbTB.jpg",
@@ -1317,6 +1438,7 @@
     {
       "id": "1729",
       "name": "Colchón Orthopack BTU + Base Cama + Almohada",
+      "description": "Colchón resortado en presentación enrollada con pillow por una cara (1 cara útil), base armable y almohada",
       "price": 1303000,
       "listPrice": 2896000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1729/full/colchon-orthopack-btu-base-cama-almohada_dzUXq.jpg",
@@ -1328,6 +1450,7 @@
     {
       "id": "2193",
       "name": "Silla Reclinable Evolution Relax",
+      "description": "Cómoda silla reclinable, eléctrica con control remoto y cojín complementario",
       "price": 1319000,
       "listPrice": 2998000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2193/full/silla-reclinable-evolution-relax_fES4L.jpg",
@@ -1339,6 +1462,7 @@
     {
       "id": "2184",
       "name": "Silla Cama Monique",
+      "description": "Silla cama con 3 posiciones de descanso. Versátil, ligero, cómodo y fácil de transformar, sin mecanismos complejos.",
       "price": 1319000,
       "listPrice": 2998000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2184/full/silla-cama-monique_cEvZ8.jpg",
@@ -1350,6 +1474,7 @@
     {
       "id": "1849",
       "name": "Silla Reclinable Pocket Swing",
+      "description": "Cómoda silla mecedora reclinable. Asiento en resortes tipo pocket con alto grado de confort y sistema abatible mediante palanca",
       "price": 1319000,
       "listPrice": 2998000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1849/full/silla-reclinable-pocket-swing_lEJ9w.jpg",
@@ -1361,6 +1486,7 @@
     {
       "id": "1134",
       "name": "Silla Cama Angela",
+      "description": "Práctica silla con espaldar reclinable que se convierte en cama individual gracias a su sistema de arrastre",
       "price": 1319000,
       "listPrice": 2998000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1134/full/silla-cama-angela_Us7WN.jpg",
@@ -1372,6 +1498,7 @@
     {
       "id": "1949",
       "name": "Sofá Ariel",
+      "description": "Moderno y robusto sofá de brazos altos, con tapizado acolchado que destaca visualmente e invita a pasar un rato confortante.",
       "price": 1319000,
       "listPrice": 2998000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1949/full/sofa-ariel_Mic42.jpg",
@@ -1383,6 +1510,7 @@
     {
       "id": "2015",
       "name": "Colchón Ecopack + Base Cama + Almohada",
+      "description": "Colchón resortado encajonado con espuma gruesa de alta densidad (1 cara útil), presentación enrollada, base cama armable y almohada",
       "price": 1348000,
       "listPrice": 2696000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2015/full/colchon-ecopack-base-cama-almohada_DK6q9.jpg",
@@ -1394,6 +1522,7 @@
     {
       "id": "1744",
       "name": "Colchón Orthopack Euro U + Base Cama + Almohada",
+      "description": "Colchón resortado en presentación enrollada con pillow grueso por una cara (1 cara útil), base armable y almohada",
       "price": 1393000,
       "listPrice": 3096000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1744/full/colchon-orthopack-euro-u-base-cama-almohada_S9pn4.jpg",
@@ -1405,6 +1534,7 @@
     {
       "id": "1783",
       "name": "Colchón Pullpack Euro",
+      "description": "Colchón en resortes pocket con pillow grueso por ambas caras (2 caras útiles)",
       "price": 1403000,
       "listPrice": 3598000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1783/full/colchon-pullpack-euro_VUDRX.jpg",
@@ -1416,6 +1546,7 @@
     {
       "id": "1426",
       "name": "Sofá Michelle",
+      "description": "Sofá de dos puestos con brazos bajos, ideal para espacios reducidos",
       "price": 1407000,
       "listPrice": 3198000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1426/full/sofa-michelle_2ERPH.jpg",
@@ -1427,6 +1558,7 @@
     {
       "id": "1432",
       "name": "Sofá Chicago",
+      "description": "Sofá curvo, elegante y minimalista. Diseño que se adapta fácilmente a diferentes estilos de decoración. Se entrega comprimido al vacío",
       "price": 1407000,
       "listPrice": 3198000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1432/full/sofa-chicago_y9CY3.jpg",
@@ -1438,6 +1570,7 @@
     {
       "id": "1130",
       "name": "Sofá Cama Comfort",
+      "description": "Sofá cama con colchoneta esponjosa de alto confort y 3 posiciones en su espaldar",
       "price": 1407000,
       "listPrice": 3198000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1130/full/sofa-cama-comfort_l6uxb.jpg",
@@ -1449,6 +1582,7 @@
     {
       "id": "1730",
       "name": "Colchón Orthopack BTU + Cama Leo + Almohada",
+      "description": "Colchón resortado en presentación enrollada con pillow por una cara (1 cara útil), cama armable y almohada",
       "price": 1420000,
       "listPrice": 3156000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1730/full/colchon-orthopack-btu-cama-tapizada-almohada_43Oyr.jpg",
@@ -1460,6 +1594,7 @@
     {
       "id": "1853",
       "name": "Colchón Foampack + Base Cama + Almohada",
+      "description": "Colchón con estructura en celdas tipo espuma de diferentes densidades y multizonas de transición. Base armable y almohada",
       "price": 1483000,
       "listPrice": 3296000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1853/full/colchon-foampack-base-cama-almohada_Ob44n.jpg",
@@ -1471,6 +1606,7 @@
     {
       "id": "98",
       "name": "Cama Nido Angie",
+      "description": "Práctica base cama con cama auxiliar de sistema de arrastre, se puede utilizar en posición baja o alzarla al nivel de la base cama",
       "price": 1484000,
       "listPrice": 3298000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/98/full/cama-nido-angie_ETuZ2.jpg",
@@ -1482,6 +1618,7 @@
     {
       "id": "2016",
       "name": "Colchón Ecopack + Cama Leo + Almohada",
+      "description": "Colchón resortado encajonado con espuma gruesa de alta densidad (1 cara útil), presentación enrollada, cama armable y almohada",
       "price": 1498000,
       "listPrice": 2996000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2016/full/colchon-ecopack-cama-leo-almohada_qbwgE.jpg",
@@ -1493,6 +1630,7 @@
     {
       "id": "1745",
       "name": "Colchón Orthopack Euro U + Cama Leo + Almohada",
+      "description": "Colchón resortado en presentación enrollada con pillow grueso por una cara (1 cara útil), cama armable y almohada",
       "price": 1510000,
       "listPrice": 3356000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1745/full/colchon-orthopack-euro-u-cama-tapizada-almohada_UZOCs.jpg",
@@ -1504,6 +1642,7 @@
     {
       "id": "1803",
       "name": "Colchón Superpullman Euro",
+      "description": "Colchón resortado reforzado con tiras de casata y pillow grueso por ambas caras (2 caras útiles)",
       "price": 1511000,
       "listPrice": 3598000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1803/full/colchon-superpullman-euro_ZUxPi.jpg",
@@ -1515,6 +1654,7 @@
     {
       "id": "1764",
       "name": "Colchón Rollpack Euro U + Base Cama + Almohada",
+      "description": "Colchón en resortes pocket con pillow grueso por una cara (1 cara útil), base armable y almohada",
       "price": 1573000,
       "listPrice": 3496000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1764/full/colchon-rollpack-euro-u-base-cama-almohada_AXLt8.jpg",
@@ -1526,6 +1666,7 @@
     {
       "id": "1754",
       "name": "Colchón Orthopack Euro + Base Cama + Almohada",
+      "description": "Colchón resortado en presentación enrollada con pillow grueso por ambas caras (2 caras útiles),  base armable y almohada",
       "price": 1573000,
       "listPrice": 3496000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1754/full/colchon-orthopack-euro-base-cama-almohada_Dn5jz.jpg",
@@ -1537,6 +1678,7 @@
     {
       "id": "1908",
       "name": "Colchón Casatapack + Base Cama + Almohada",
+      "description": "Colchón en espuma de casata con tapa acolchada por ambas caras (2 caras útiles), base cama armable y almohada",
       "price": 1573000,
       "listPrice": 3496000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1908/full/colchon-casatapack-base-cama-almohada_CLsQE.jpg",
@@ -1548,6 +1690,7 @@
     {
       "id": "2194",
       "name": "Silla Reclinable Evolution Power Axis",
+      "description": "Elegante silla reclinable con base giratoria. Sistema eléctrico para reclinar y puerto USB de carga",
       "price": 1583000,
       "listPrice": 3598000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2194/full/silla-reclinable-evolution-power-axis_aU7Om.jpg",
@@ -1559,6 +1702,7 @@
     {
       "id": "2181",
       "name": "Sofá Cama Manhattan",
+      "description": "Sofá cama plegable con asiento y espaldar acolchado, se entrega comprimido al vacío dentro de una práctica tula",
       "price": 1583000,
       "listPrice": 3598000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2181/full/sofa-cama-manhattan_4q8IY.jpg",
@@ -1570,6 +1714,7 @@
     {
       "id": "1850",
       "name": "Silla Reclinable Pocket Power",
+      "description": "Cómoda silla reclinable. Asiento en resortes tipo pocket con alto grado de confort. Sistema eléctrico para reclinar y puerto USB de carga",
       "price": 1583000,
       "listPrice": 3598000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1850/full/silla-reclinable-pocket-power_FbeIr.jpg",
@@ -1581,6 +1726,7 @@
     {
       "id": "2180",
       "name": "Sofá Texas",
+      "description": "Sofá de diseño moderno, tapizado en suave tela ovejera con acabado acanalado. Estructura en espuma, se entrega comprimido al vacío",
       "price": 1583000,
       "listPrice": 3598000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2180/full/sofa-texas_P6fLd.jpg",
@@ -1592,6 +1738,7 @@
     {
       "id": "1774",
       "name": "Colchón Pullpack Euro U + Base Cama + Almohada",
+      "description": "Colchón de resortes pocket en presentación enrollada con pillow grueso por una cara (1 cara útil), base armable y almohada",
       "price": 1597000,
       "listPrice": 4096000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1774/full/colchon-pullpack-euro-u-base-cama-almohada_THfhb.jpg",
@@ -1603,6 +1750,7 @@
     {
       "id": "1854",
       "name": "Colchón Foampack + Cama Leo + Almohada",
+      "description": "Colchón con estructura en celdas tipo espuma de diferentes densidades y multizonas de transición. Cama armable y almohada",
       "price": 1600000,
       "listPrice": 3556000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1854/full/colchon-foampack-cama-leo-almohada_7OYLK.jpg",
@@ -1614,6 +1762,7 @@
     {
       "id": "2185",
       "name": "Sofá Cama Monique",
+      "description": "Sofá cama con ajuste independiente en cada puesto y 5 posiciones de descanso. versátil, cómodo y fácil de transformar.",
       "price": 1671000,
       "listPrice": 3798000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2185/full/sofa-cama-monique_0f8kQ.jpg",
@@ -1625,6 +1774,7 @@
     {
       "id": "2182",
       "name": "Sofá Cama Miami",
+      "description": "Sofá cama multifuncional con soportes metálicos, se entrega comprimido al vacío dentro de una caja",
       "price": 1671000,
       "listPrice": 3798000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2182/full/sofa-cama-miami_lEnHN.jpg",
@@ -1636,6 +1786,7 @@
     {
       "id": "1125",
       "name": "Sofá en L Alondra",
+      "description": "Práctica sala compuesta por un sofá y una poltrona, puede utilizarlos juntos o por separado. Ideal para espacios pequeños.",
       "price": 1671000,
       "listPrice": 3798000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1125/full/sofa-en-l-alondra_9xsnL.jpg",
@@ -1647,6 +1798,7 @@
     {
       "id": "1755",
       "name": "Colchón Orthopack Euro + Cama Leo + Almohada",
+      "description": "Colchón resortado en presentación enrollada con pillow grueso por ambas caras (2 caras útiles), cama armable y almohada",
       "price": 1690000,
       "listPrice": 3756000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1755/full/colchon-orthopack-euro-cama-tapizada-almohada_nl4Kt.jpg",
@@ -1658,6 +1810,7 @@
     {
       "id": "1909",
       "name": "Colchón Casatapack + Cama Leo + Almohada",
+      "description": "Colchón en espuma de casata con tapa acolchada por ambas caras (2 caras útiles), cama armable y almohada",
       "price": 1690000,
       "listPrice": 3756000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1909/full/colchon-casatapack-cama-leo-almohada_pDNfT.jpg",
@@ -1669,6 +1822,7 @@
     {
       "id": "1765",
       "name": "Colchón Rollpack Euro U + Cama Leo + Almohada",
+      "description": "Colchón de resortes tipo pocket con pillow grueso por una cara, cama armable tapizada y almohada complementaria",
       "price": 1690000,
       "listPrice": 3756000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1765/full/colchon-rollpack-euro-u-cama-leo-almohada_8vzv2.jpg",
@@ -1680,6 +1834,7 @@
     {
       "id": "1775",
       "name": "Colchón Pullpack Euro U + Cama Leo + Almohada",
+      "description": "Colchón de resortes pocket en presentación enrollada con pillow grueso por una cara (1 cara útil), cama armable y almohada",
       "price": 1698000,
       "listPrice": 4356000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1775/full/colchon-pullpack-euro-u-cama-leo-almohada_FxwZ2.jpg",
@@ -1691,6 +1846,7 @@
     {
       "id": "1731",
       "name": "Colchón Orthopack BTU + Cama Firenze + Almohada",
+      "description": "Colchón resortado en presentación enrollada con pillow por una cara (1 cara útil), cama armable y almohada",
       "price": 1700000,
       "listPrice": 3696000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1731/full/colchon-orthopack-btu-cama-firenze-almohada_gptZi.jpg",
@@ -1702,6 +1858,7 @@
     {
       "id": "1732",
       "name": "Colchón Orthopack BTU + Cama TPM + Almohada",
+      "description": "Colchón resortado en presentación enrollada con pillow  por una cara (1 cara útil), cama TPM y almohada",
       "price": 1746000,
       "listPrice": 3796000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1732/full/colchon-orthopack-btu-cama-tpm-almohada_PMbdD.jpg",
@@ -1713,6 +1870,7 @@
     {
       "id": "2195",
       "name": "Silla Reclinable Evolution Lift",
+      "description": "Cómoda silla con sistema eléctrico para reclinar y función de alzado. Incluye cojín complementario.",
       "price": 1759000,
       "listPrice": 3998000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2195/full/silla-reclinable-evolution-lift_Z7s7r.jpg",
@@ -1724,6 +1882,7 @@
     {
       "id": "1132",
       "name": "Sofá Cama Sophie",
+      "description": "Sofá cama con colchoneta en resortes tipo pocket y 3 posiciones en su espaldar",
       "price": 1759000,
       "listPrice": 3998000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1132/full/sofa-cama-sophie_ph5XF.jpg",
@@ -1735,6 +1894,7 @@
     {
       "id": "1851",
       "name": "Silla Reclinable Ergo Pocket",
+      "description": "Cómoda silla reclinable. Asiento en resortes tipo pocket con alto grado de confort. Sistema eléctrico para reclinar y función de alzado",
       "price": 1759000,
       "listPrice": 3998000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1851/full/silla-reclinable-ergo-pocket_MrCi0.jpg",
@@ -1746,6 +1906,7 @@
     {
       "id": "1429",
       "name": "Sofá Cindy",
+      "description": "Sofá de dos puestos con espaldar y asiento super acolchados, diseño moderno y elegante",
       "price": 1759000,
       "listPrice": 3998000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1429/full/sofa-cindy_DYUHs.jpg",
@@ -1757,6 +1918,7 @@
     {
       "id": "1746",
       "name": "Colchón Orthopack Euro U + Cama Firenze + Almohada",
+      "description": "Colchón resortado en presentación enrollada con pillow grueso por una cara (1 cara útil), cama armable y almohada",
       "price": 1792000,
       "listPrice": 3896000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1746/full/colchon-orthopack-euro-u-cama-firenze-almohada_EwbvS.jpg",
@@ -1768,6 +1930,7 @@
     {
       "id": "2017",
       "name": "Colchón Ecopack + Cama Firenze + Almohada",
+      "description": "Colchón resortado encajonado con espuma gruesa de alta densidad (1 cara útil), presentación enrollada, cama armable y almohada",
       "price": 1798000,
       "listPrice": 3596000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2017/full/colchon-ecopack-cama-firenze-almohada_CXfEX.jpg",
@@ -1779,6 +1942,7 @@
     {
       "id": "1919",
       "name": "Colchón Softpack + Base Cama + Almohada",
+      "description": "Colchón super suave y confortante en resortes tipo pocket con pillow grueso por una cara (1 cara útil), base cama armable y almohada",
       "price": 1802000,
       "listPrice": 4096000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1919/full/colchon-softpack-base-cama-almohada_aM2Xl.jpg",
@@ -1790,6 +1954,7 @@
     {
       "id": "1794",
       "name": "Colchón Superpullman Euro U + Base Cama + Almohada",
+      "description": "Colchón de resortes con refuerzo en casata, pillow grueso por una cara (1 cara útil), base armable y almohada.",
       "price": 1802000,
       "listPrice": 4096000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1794/full/colchon-superpullman-euro-u-base-cama-almohada_OJnYF.jpg",
@@ -1801,6 +1966,7 @@
     {
       "id": "1784",
       "name": "Colchón Pullpack Euro + Base Cama + Almohada",
+      "description": "Colchón de resortes pocket con pillow grueso por ambas caras (2 caras útiles), base armable y almohada",
       "price": 1831000,
       "listPrice": 4696000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1784/full/colchon-pullpack-euro-base-cama-almohada_wrhTE.jpg",
@@ -1812,6 +1978,7 @@
     {
       "id": "1747",
       "name": "Colchón Orthopack Euro U + Cama TPM + Almohada",
+      "description": "Colchón resortado en presentación enrollada con pillow grueso por una cara (1 cara útil), cama TPM y almohada",
       "price": 1838000,
       "listPrice": 3996000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1747/full/colchon-orthopack-euro-u-cama-tpm-almohada_b34bw.jpg",
@@ -1823,6 +1990,7 @@
     {
       "id": "1855",
       "name": "Colchón Foampack + Cama Firenze + Almohada",
+      "description": "Colchón con estructura en celdas tipo espuma de diferentes densidades y multizonas de transición. Cama armable y almohada",
       "price": 1884000,
       "listPrice": 4096000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1855/full/colchon-foampack-cama-firenze-almohada_7XfQs.jpg",
@@ -1834,6 +2002,7 @@
     {
       "id": "1136",
       "name": "Sofá Cama Angela Con Brazos",
+      "description": "Sofá cama de 2 puestos con 5 posiciones de descanso y brazos removibles",
       "price": 1891000,
       "listPrice": 4298000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1136/full/sofa-cama-angela-con-brazos_EYuZ0.jpg",
@@ -1845,6 +2014,7 @@
     {
       "id": "2018",
       "name": "Colchón Ecopack + Cama TPM + Almohada",
+      "description": "Colchón resortado encajonado con espuma gruesa de alta densidad (1 cara útil), presentación enrollada, cama TPM y almohada",
       "price": 1898000,
       "listPrice": 3796000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2018/full/colchon-ecopack-cama-tpm-almohada_9Nng2.jpg",
@@ -1856,6 +2026,7 @@
     {
       "id": "1776",
       "name": "Colchón Pullpack Euro U + Cama Firenze + Almohada",
+      "description": "Colchón de resortes pocket en presentación enrollada con pillow grueso por una cara (1 cara útil), cama armable y almohada",
       "price": 1909000,
       "listPrice": 4896000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1776/full/colchon-pullpack-euro-u-cama-firenze-almohada_ztnxz.jpg",
@@ -1867,6 +2038,7 @@
     {
       "id": "1856",
       "name": "Colchón Foampack + Cama TPM + Almohada",
+      "description": "Colchón con estructura en celdas tipo espuma de diferentes densidades y multizonas de transición, cama tpm armable y almohada",
       "price": 1930000,
       "listPrice": 4196000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1856/full/colchon-foampack-cama-tpm-almohada_SpRpy.jpg",
@@ -1878,6 +2050,7 @@
     {
       "id": "1785",
       "name": "Colchón Pullpack Euro + Cama Leo + Almohada",
+      "description": "Colchón de resortes pocket  con pillow grueso por ambas caras (2 caras útiles), cama armable y almohada",
       "price": 1932000,
       "listPrice": 4956000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1785/full/colchon-pullpack-euro-cama-leo-almohada_1gaxG.jpg",
@@ -1889,6 +2062,7 @@
     {
       "id": "1140",
       "name": "Sofá Cama Multifuncional Euro Con Brazos",
+      "description": "Sofá cama con 5 posiciones y colchoneta gruesa adherida en su superficie para extra confort, brazos removibles",
       "price": 1935000,
       "listPrice": 4398000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1140/full/sofa-cama-multifuncional-euro-con-brazos_0iWnz.jpg",
@@ -1900,6 +2074,7 @@
     {
       "id": "1777",
       "name": "Colchón Pullpack Euro U + Cama TPM + Almohada",
+      "description": "Colchón de resortes pocket en presentación enrollada con pillow grueso por una cara (1 cara útil), cama tpm armable y almohada",
       "price": 1948000,
       "listPrice": 4996000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1777/full/colchon-pullpack-euro-u-cama-tpm-almohada_uDcvD.jpg",
@@ -1911,6 +2086,7 @@
     {
       "id": "1920",
       "name": "Colchón Softpack + Cama Leo + Almohada",
+      "description": "Colchón super suave y confortante en resortes tipo pocket con pillow grueso por una cara (1 cara útil), cama armable y almohada",
       "price": 1960000,
       "listPrice": 4356000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1920/full/colchon-softpack-cama-leo-almohada_elvvM.jpg",
@@ -1922,6 +2098,7 @@
     {
       "id": "1795",
       "name": "Colchón Superpullman Euro U + Cama Leo + Almohada",
+      "description": "Colchón de resortes con refuerzo en casata, pillow grueso por una cara (1 cara útil), cama armable y almohada",
       "price": 1960000,
       "listPrice": 4356000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1795/full/colchon-superpullman-euro-u-cama-leo-almohada_TCJuD.jpg",
@@ -1933,6 +2110,7 @@
     {
       "id": "1734",
       "name": "Colchón Orthopack BTU + Cama Nido Junior",
+      "description": "Colchón resortado en presentación enrollada con pillow por una cara (1 cara útil) y cama nido con práctica cama auxiliar",
       "price": 1972000,
       "listPrice": 4196000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1734/full/colchon-orthopack-btu-cama-nido-junior_eWCIj.jpg",
@@ -1944,6 +2122,7 @@
     {
       "id": "1910",
       "name": "Colchón Casatapack + Cama Firenze + Almohada",
+      "description": "Colchón en espuma de casata con tapa acolchada por ambas caras (2 caras útiles), cama armable y almohada",
       "price": 1976000,
       "listPrice": 4296000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1910/full/colchon-casatapack-cama-firenze-almohada_B1QL6.jpg",
@@ -1955,6 +2134,7 @@
     {
       "id": "1766",
       "name": "Colchón Rollpack Euro U + Cama Firenze + Almohada",
+      "description": "Colchón en resortes pocket con pillow grueso por una cara (1 cara útil), cama armable y almohada",
       "price": 1976000,
       "listPrice": 4296000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1766/full/colchon-rollpack-euro-u-cama-firenze-almohada_nNGlY.jpg",
@@ -1966,6 +2146,7 @@
     {
       "id": "1756",
       "name": "Colchón Orthopack Euro + Cama Firenze + Almohada",
+      "description": "Colchón resortado en presentación enrollada con pillow grueso por ambas caras (2 caras útiles), cama armable y almohada",
       "price": 1976000,
       "listPrice": 4296000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1756/full/colchon-orthopack-euro-cama-firenze-almohada_1hdeD.jpg",
@@ -1977,6 +2158,7 @@
     {
       "id": "1767",
       "name": "Colchón Rollpack Euro U + Cama TPM + Almohada",
+      "description": "Colchón en resortes pocket con pillow grueso por una cara (1 cara útil), cama tpm armable y almohada",
       "price": 2022000,
       "listPrice": 4396000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1767/full/colchon-rollpack-euro-u-cama-tpm-almohada_T52qz.jpg",
@@ -1988,6 +2170,7 @@
     {
       "id": "1911",
       "name": "Colchón Casatapack + Cama TPM + Almohada",
+      "description": "Colchón en espuma de casata con tapa acolchada por ambas caras (2 caras útiles), cama TPM y almohada",
       "price": 2022000,
       "listPrice": 4396000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1911/full/colchon-casatapack-cama-tpm-almohada_85he4.jpg",
@@ -1999,6 +2182,7 @@
     {
       "id": "1749",
       "name": "Colchón Orthopack Euro U + Cama Nido Junior",
+      "description": "Colchón resortado con pillow grueso por una cara (1 cara útil) y cama nido con práctica cama auxiliar",
       "price": 2022000,
       "listPrice": 4396000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1749/full/colchon-orthopack-euro-u-cama-nido-junior_pJ5Cj.jpg",
@@ -2010,6 +2194,7 @@
     {
       "id": "1757",
       "name": "Colchón Orthopack Euro + Cama TPM + Almohada",
+      "description": "Colchón resortado en presentación enrollada con pillow grueso por ambas caras (2 caras útiles), cama TPM y almohada",
       "price": 2022000,
       "listPrice": 4396000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1757/full/colchon-orthopack-euro-cama-tpm-almohada_vYDpC.jpg",
@@ -2021,6 +2206,7 @@
     {
       "id": "1804",
       "name": "Colchón Superpullman Euro + Base Cama + Almohada",
+      "description": "Colchón de resortes con refuerzo en casata, pillow grueso por ambas caras (2 caras útiles), base armable y almohada.",
       "price": 2066000,
       "listPrice": 4696000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1804/full/colchon-superpullman-euro-base-cama-almohada_msHjU.jpg",
@@ -2032,6 +2218,7 @@
     {
       "id": "1779",
       "name": "Colchón Pullpack Euro U + Cama Nido Junior",
+      "description": "Colchón de resortes pocket en presentación enrollada con pillow grueso por una cara (1 cara útil) y cama nido con práctica cama auxiliar",
       "price": 2104000,
       "listPrice": 5396000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1779/full/colchon-pullpack-euro-u-cama-nido-junior_LUyoM.jpg",
@@ -2043,6 +2230,7 @@
     {
       "id": "2032",
       "name": "Modular Joel Sofá 3P",
+      "description": "Práctico mueble modular que te permite intercambiar sus piezas de posición para obtener diferentes tipos de salas",
       "price": 2110000,
       "listPrice": 4796000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2032/full/modular-joel-sofa-3p_4Ln15.jpg",
@@ -2054,6 +2242,7 @@
     {
       "id": "1858",
       "name": "Colchón Foampack + Cama Nido Junior",
+      "description": "Colchón con estructura en celdas tipo espuma de diferentes densidades y multizonas de transición y cama nido con práctica cama auxiliar",
       "price": 2114000,
       "listPrice": 4596000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1858/full/colchon-foampack-cama-nido-junior_G1Mz6.jpg",
@@ -2065,6 +2254,7 @@
     {
       "id": "1786",
       "name": "Colchón Pullpack Euro + Cama Firenze + Almohada",
+      "description": "Colchón de resortes pocket  con pillow grueso por ambas caras (2 caras útiles), cama armable y almohada",
       "price": 2143000,
       "listPrice": 5496000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1786/full/colchon-pullpack-euro-cama-firenze-almohada_zHoqH.jpg",
@@ -2076,6 +2266,7 @@
     {
       "id": "1805",
       "name": "Colchón Superpullman Euro + Cama Leo + Almohada",
+      "description": "Colchón de resortes con refuerzo en casata,  pillow grueso por ambas caras (2 caras útiles), cama armable y almohada",
       "price": 2180000,
       "listPrice": 4956000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1805/full/colchon-superpullman-euro-cama-leo-almohada_O4vTs.jpg",
@@ -2087,6 +2278,7 @@
     {
       "id": "1787",
       "name": "Colchón Pullpack Euro + Cama TPM + Almohada",
+      "description": "Colchón de resortes pocket con pillow grueso por ambas caras (2 caras útiles), cama tpm armable y almohada",
       "price": 2182000,
       "listPrice": 5596000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1787/full/colchon-pullpack-euro-cama-tpm-almohada_9Hors.jpg",
@@ -2098,6 +2290,7 @@
     {
       "id": "1796",
       "name": "Colchón Superpullman Euro U + Cama Firenze + Almohada",
+      "description": "Colchón de resortes con refuerzo en casata, pillow grueso por una cara (1 cara útil), cama armable y almohada",
       "price": 2203000,
       "listPrice": 4896000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1796/full/colchon-superpullman-euro-u-cama-firenze-almohada_xlX8u.jpg",
@@ -2109,6 +2302,7 @@
     {
       "id": "1921",
       "name": "Colchón Softpack + Cama Firenze + Almohada",
+      "description": "Colchón super suave y confortante en resortes tipo pocket con pillow grueso por una cara (1 cara útil), cama armable y almohada",
       "price": 2203000,
       "listPrice": 4896000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1921/full/colchon-softpack-cama-firenze-almohada_dUr0l.jpg",
@@ -2120,6 +2314,7 @@
     {
       "id": "1759",
       "name": "Colchón Orthopack Euro + Cama Nido Junior",
+      "description": "Colchón resortado con pillow grueso por ambas caras (2 caras útiles) y cama nido con práctica cama auxiliar",
       "price": 2206000,
       "listPrice": 4796000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1759/full/colchon-orthopack-euro-cama-nido-junior_lJ3ho.jpg",
@@ -2131,6 +2326,7 @@
     {
       "id": "1913",
       "name": "Colchón Casatapack + Cama Nido Junior",
+      "description": "Colchón en espuma de casata con tapa acolchada por ambas caras (2 caras útiles) y cama nido con práctica cama auxiliar",
       "price": 2206000,
       "listPrice": 4796000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1913/full/colchon-casatapack-cama-nido-junior_ImB8v.jpg",
@@ -2142,6 +2338,7 @@
     {
       "id": "1769",
       "name": "Colchón Rollpack Euro U + Cama Nido Junior",
+      "description": "Colchón en resortes pocket con pillow grueso por una cara (1 cara útil) y cama nido con práctica cama auxiliar",
       "price": 2206000,
       "listPrice": 4796000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1769/full/colchon-rollpack-euro-u-cama-nido-junior_Vc0rl.jpg",
@@ -2153,6 +2350,7 @@
     {
       "id": "1735",
       "name": "Colchón Orthopack BTU + Cama Nido Angie",
+      "description": "Colchón resortado con pillow por una cara (1 cara útil) y cama nido con práctica cama auxiliar",
       "price": 2207000,
       "listPrice": 4696000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1735/full/colchon-orthopack-btu-cama-nido-angie_Zke7H.jpg",
@@ -2164,6 +2362,7 @@
     {
       "id": "1141",
       "name": "Sofá Cama Ethel",
+      "description": "Elegante y super confortante, con 3 posiciones en su espaldar y sistema de arrastre para convertir en cama",
       "price": 2243000,
       "listPrice": 5098000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1141/full/sofa-cama-ethel_3K24Q.jpg",
@@ -2175,6 +2374,7 @@
     {
       "id": "1922",
       "name": "Colchón Softpack + Cama TPM + Almohada",
+      "description": "Colchón super suave y confortante en resortes tipo pocket con pillow grueso por una cara (1 cara útil), cama tpm armable y almohada",
       "price": 2248000,
       "listPrice": 4996000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1922/full/colchon-softpack-cama-tpm-almohada_SMACW.jpg",
@@ -2186,6 +2386,7 @@
     {
       "id": "1797",
       "name": "Colchón Superpullman Euro U + Cama TPM + Almohada",
+      "description": "Colchón de resortes con refuerzo en casata, pillow grueso por una cara (1 cara útil), cama tpm armable y almohada",
       "price": 2248000,
       "listPrice": 4996000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1797/full/colchon-superpullman-euro-u-cama-tpm-almohada_yU3eP.jpg",
@@ -2197,6 +2398,7 @@
     {
       "id": "1780",
       "name": "Colchón Pullpack Euro U + Cama Nido Angie",
+      "description": "Colchón de resortes pocket en presentación enrollada con pillow grueso por una cara (1 cara útil) y cama nido con práctica cama auxiliar",
       "price": 2299000,
       "listPrice": 5896000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1780/full/colchon-pullpack-euro-u-cama-nido-angie_lLHxJ.jpg",
@@ -2208,6 +2410,7 @@
     {
       "id": "2235",
       "name": "Juego de Comedor 4P (160) Tivoli Arka 4 Sillas",
+      "description": "Juego compuesto por una mesa de 160 CM en piedra sinterizada con 4 sillas de diseño moderno redondeado y tela tipo sheppard",
       "price": 2301000,
       "listPrice": 4794000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2235/full/juego-de-comedor-4p-160-tivoli-arka-4-sillas_pCqtt.jpg",
@@ -2219,6 +2422,7 @@
     {
       "id": "1750",
       "name": "Colchón Orthopack Euro U + Cama Nido Angie",
+      "description": "Colchón resortado con pillow grueso por una cara (1 cara útil) y cama nido con práctica cama auxiliar",
       "price": 2301000,
       "listPrice": 4896000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1750/full/colchon-orthopack-euro-u-cama-nido-angie_uYxbq.jpg",
@@ -2230,6 +2434,7 @@
     {
       "id": "1789",
       "name": "Colchón Pullpack Euro + Cama Nido Junior",
+      "description": "Colchón de resortes pocket  con pillow grueso por ambas caras (2 caras útiles) y cama nido con práctica cama auxiliar",
       "price": 2338000,
       "listPrice": 5996000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1789/full/colchon-pullpack-euro-cama-nido-junior_Nklxc.jpg",
@@ -2241,6 +2446,7 @@
     {
       "id": "2021",
       "name": "Colchón Ecopack + Cama Nido Angie",
+      "description": "Colchón resortado encajonado con espuma gruesa de alta densidad (1 cara útil), presentación enrollada y cama nido con cama auxiliar",
       "price": 2348000,
       "listPrice": 4696000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2021/full/colchon-ecopack-cama-nido-angie_blp9p.jpg",
@@ -2252,6 +2458,7 @@
     {
       "id": "1859",
       "name": "Colchón Foampack + Cama Nido Angie",
+      "description": "Colchón con estructura en celdas tipo espuma de diferentes densidades y multizonas de transición  y cama nido con práctica cama auxiliar",
       "price": 2395000,
       "listPrice": 5096000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1859/full/colchon-foampack-cama-nido-angie_0R3kH.jpg",
@@ -2263,6 +2470,7 @@
     {
       "id": "1770",
       "name": "Colchón Rollpack Euro U + Cama Nido Angie",
+      "description": "Colchón en resortes pocket con pillow grueso por una cara (1 cara útil) y cama nido con práctica cama auxiliar",
       "price": 2436000,
       "listPrice": 5296000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1770/full/colchon-rollpack-euro-u-cama-nido-angie_wmyUS.jpg",
@@ -2274,6 +2482,7 @@
     {
       "id": "1914",
       "name": "Colchón Casatapack + Cama Nido Angie",
+      "description": "Colchón en espuma de casata con tapa acolchada por ambas caras (2 caras útiles) y cama nido con práctica cama auxiliar",
       "price": 2436000,
       "listPrice": 5296000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1914/full/colchon-casatapack-cama-nido-angie_D7HZE.jpg",
@@ -2285,6 +2494,7 @@
     {
       "id": "1806",
       "name": "Colchón Superpullman Euro + Cama Firenze + Almohada",
+      "description": "Colchón de resortes con refuerzo en casata,  pillow grueso por ambas caras (2 caras útiles), cama armable y almohada",
       "price": 2473000,
       "listPrice": 5496000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1806/full/colchon-superpullman-euro-cama-firenze-almohada_jKQqj.jpg",
@@ -2296,6 +2506,7 @@
     {
       "id": "1799",
       "name": "Colchón Superpullman Euro U + Cama Nido Junior",
+      "description": "Colchón de resortes con refuerzo en casata, pillow grueso por una cara (1 cara útil) y cama nido con práctica cama auxiliar",
       "price": 2482000,
       "listPrice": 5396000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1799/full/colchon-superpullman-euro-u-cama-nido-junior_L2zwd.jpg",
@@ -2307,6 +2518,7 @@
     {
       "id": "1924",
       "name": "Colchón Softpack + Cama Nido Junior",
+      "description": "Colchón super suave y confortante en resortes tipo pocket con pillow grueso por una cara (1 cara útil) y cama nido con cama auxiliar",
       "price": 2482000,
       "listPrice": 5396000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1924/full/colchon-softpack-cama-nido-junior_9mQWA.jpg",
@@ -2318,6 +2530,7 @@
     {
       "id": "2043",
       "name": "Juego de Comedor 4P (120) Cris Danny 4 Sillas",
+      "description": "Juego compuesto por una mesa en líneas rectas de 120 CM, 4 sillas con espaldar y asiento tapizado.",
       "price": 2493000,
       "listPrice": 5194000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2043/full/juego-de-comedor-4p-120-cris-danny-4-sillas_SeH9W.jpg",
@@ -2329,6 +2542,7 @@
     {
       "id": "1807",
       "name": "Colchón Superpullman Euro + Cama TPM + Almohada",
+      "description": "Colchón de resortes con refuerzo en casata, pillow grueso por ambas caras (2 caras útiles), cama tpm armable y almohada",
       "price": 2518000,
       "listPrice": 5596000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1807/full/colchon-superpullman-euro-cama-tpm-almohada_xBDra.jpg",
@@ -2340,6 +2554,7 @@
     {
       "id": "1790",
       "name": "Colchón Pullpack Euro + Cama Nido Angie",
+      "description": "Colchón de resortes pocket  con pillow grueso por ambas caras (2 caras útiles) y cama nido con práctica cama auxiliar",
       "price": 2533000,
       "listPrice": 6496000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1790/full/colchon-pullpack-euro-cama-nido-angie_HawZl.jpg",
@@ -2351,6 +2566,7 @@
     {
       "id": "2084",
       "name": "Juego de Comedor 4P (140) Italia Nicky 2 Sillas 1 Banca",
+      "description": "Juego compuesto por una mesa en líneas rectas de 140 CM, 2 sillas de asiento tapizado y espaldar en madera, y una banca de dos puestos",
       "price": 2541000,
       "listPrice": 5294000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2084/full/juego-de-comedor-4p-140-italia-nicky-2-sillas-1-banca_WlylZ.jpg",
@@ -2362,6 +2578,7 @@
     {
       "id": "2060",
       "name": "Juego de Comedor 4P (140) Italia Danny 2 Sillas 1 Banca",
+      "description": "Juego compuesto por una mesa en líneas rectas de 140 CM, 2 sillas con espaldar y asiento tapizado, y 1 banca de dos puestos",
       "price": 2541000,
       "listPrice": 5294000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2060/full/juego-de-comedor-4p-140-italia-danny-2-sillas-1-banca_IR6gE.jpg",
@@ -2373,6 +2590,7 @@
     {
       "id": "1430",
       "name": "Sofá en L Cindy",
+      "description": "Sala compuesta por un sofá y un chaise longue, con espaldar y asiento super acolchados, amplio espacio",
       "price": 2639000,
       "listPrice": 5998000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1430/full/sofa-en-l-cindy_fDge1.jpg",
@@ -2384,6 +2602,7 @@
     {
       "id": "2056",
       "name": "Juego de Comedor 4P (120) Italia Danny 4 Sillas",
+      "description": "Juego compuesto por una mesa en líneas rectas de 120 CM, 4 sillas con espaldar y asiento tapizado.",
       "price": 2685000,
       "listPrice": 5594000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2056/full/juego-de-comedor-4p-120-italia-danny-4-sillas_5siIW.jpg",
@@ -2395,6 +2614,7 @@
     {
       "id": "1809",
       "name": "Colchón Superpullman Euro + Cama Nido Junior",
+      "description": "Colchón de resortes con refuerzo en casata, pillow grueso por ambas caras (2 caras útiles),  cama nido",
       "price": 2698000,
       "listPrice": 5996000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1809/full/colchon-superpullman-euro-cama-nido-junior_Z0vwE.jpg",
@@ -2406,6 +2626,7 @@
     {
       "id": "1880",
       "name": "Base Eléctrica",
+      "description": "Basé eléctrica armable, permite alzar la espalda y pies a través de un control alámbrico (no incluye colchón)",
       "price": 2699000,
       "listPrice": 5998000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1880/full/base-electrica_q8l3f.jpg",
@@ -2417,6 +2638,7 @@
     {
       "id": "1800",
       "name": "Colchón Superpullman Euro U + Cama Nido Angie",
+      "description": "Colchón de resortes con refuerzo en casata, pillow grueso por una cara (1 cara útil) y cama nido",
       "price": 2712000,
       "listPrice": 5896000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1800/full/colchon-superpullman-euro-u-cama-nido-angie_FmVwO.jpg",
@@ -2428,6 +2650,7 @@
     {
       "id": "1925",
       "name": "Colchón Softpack + Cama Nido Angie",
+      "description": "Colchón super suave y confortante en resortes tipo pocket con pillow grueso por una cara (1 cara útil) y cama nido con cama auxiliar",
       "price": 2712000,
       "listPrice": 5896000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1925/full/colchon-softpack-cama-nido-angie_7DgVX.jpg",
@@ -2439,6 +2662,7 @@
     {
       "id": "2196",
       "name": "Sofá Reclinable 2P",
+      "description": "Cómodo sofá reclinable de dos puestos, con palanca que reclina el respaldo y eleva las piernas. Movimiento independiente a cada lado",
       "price": 2815000,
       "listPrice": 6398000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2196/full/sofa-reclinable-2p_hQ7Uw.jpg",
@@ -2450,6 +2674,7 @@
     {
       "id": "1133",
       "name": "Sofá Cama en L Sophie",
+      "description": "Sofá cama en L con colchoneta en resortes tipo pocket y 3 posiciones en su espaldar",
       "price": 2815000,
       "listPrice": 6398000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1133/full/sofa-cama-en-l-sophie_47btx.jpg",
@@ -2461,6 +2686,7 @@
     {
       "id": "1810",
       "name": "Colchón Superpullman Euro + Cama Nido Angie",
+      "description": "Colchón de resortes con refuerzo en casata, pillow grueso por ambas caras (2 caras útiles) y cama nido con práctica cama auxiliar",
       "price": 2988000,
       "listPrice": 6496000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1810/full/colchon-superpullman-euro-cama-nido-angie_aov83.jpg",
@@ -2472,6 +2698,7 @@
     {
       "id": "140",
       "name": "Sala Cama Sterimberg",
+      "description": "Moderna sala que puede convertir en cama doble o dos camas sencillas con tan solo mover sus módulos.",
       "price": 2991000,
       "listPrice": 6798000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/140/full/sala-cama-sterimberg_TvC6V.jpg",
@@ -2483,6 +2710,7 @@
     {
       "id": "1138",
       "name": "Sofá Cama en L Angela Con Brazos",
+      "description": "Sala compuesta por un sofá cama y un chaise longue con baúl, ambos con varias posiciones de descanso y brazos removibles",
       "price": 2991000,
       "listPrice": 6798000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1138/full/sofa-cama-en-l-angela-con-brazos_CnicI.jpg",
@@ -2494,6 +2722,7 @@
     {
       "id": "2238",
       "name": "Juego de Comedor 6P (160) Tivoli Arka 6 Sillas",
+      "description": "Juego compuesto por una mesa de 160 CM en piedra sinterizada con 6 sillas de diseño moderno redondeado y tela tipo sheppard",
       "price": 3020000,
       "listPrice": 6292000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2238/full/juego-de-comedor-6p-160-tivoli-arka-6-sillas_BXhnl.jpg",
@@ -2505,6 +2734,7 @@
     {
       "id": "1950",
       "name": "Sala Ariel",
+      "description": "Moderna sala compuesta por un sofá y dos poltronas, con tapizado acolchado que destaca visualmente e invita a pasar un rato confortante.",
       "price": 3097000,
       "listPrice": 6994000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1950/full/sala-ariel_t1Ufu.jpg",
@@ -2516,6 +2746,7 @@
     {
       "id": "1881",
       "name": "Colchón Electropack + Base Eléctrica",
+      "description": "Colchón en resortes tipo pocket y base eléctrica con diferentes posiciones de descanso",
       "price": 3107000,
       "listPrice": 7398000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1881/full/colchon-electropack-base-electrica_Nknig.jpg",
@@ -2527,6 +2758,7 @@
     {
       "id": "1889",
       "name": "Colchón Eléctrico Eco",
+      "description": "Colchón en resortes pocket con pillow en espuma de memoria y posiciones ajustables",
       "price": 3191000,
       "listPrice": 7598000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1889/full/colchon-electrico-eco_mFDO4.jpg",
@@ -2538,6 +2770,7 @@
     {
       "id": "2034",
       "name": "Modular Joel Esquinero 5P",
+      "description": "Práctico mueble modular que te permite intercambiar sus piezas de posición para obtener diferentes tipos de salas",
       "price": 3341000,
       "listPrice": 7594000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2034/full/modular-joel-esquinero-5p_dcApL.jpg",
@@ -2549,6 +2782,7 @@
     {
       "id": "2232",
       "name": "Juego de Comedor 4P (150) Liat 4 Sillas",
+      "description": "Juego de comedor moderno con mesa amplia y franja negra decorativa, acompañado de 4 sillas curvas tapizadas en tela ovejera",
       "price": 3397000,
       "listPrice": 6794000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2232/full/juego-de-comedor-4p-150-liat-4-sillas_4cNDM.jpg",
@@ -2560,6 +2794,7 @@
     {
       "id": "2087",
       "name": "Juego de Comedor 6P (140) Italia Nicky 4 Sillas 1 Banca",
+      "description": "Juego compuesto por una mesa en líneas rectas de 140 CM, 4 sillas de asiento tapizado y espaldar en madera, y una banca de dos puestos",
       "price": 3404000,
       "listPrice": 7092000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2087/full/juego-de-comedor-6p-140-italia-nicky-4-sillas-1-banca_R0stQ.jpg",
@@ -2571,6 +2806,7 @@
     {
       "id": "2063",
       "name": "Juego de Comedor 6P (140) Italia Danny 4 Sillas 1 Banca",
+      "description": "Juego compuesto por una mesa en líneas rectas de 140 CM, 4 sillas con espaldar y asiento tapizado, 1 banca de dos puestos",
       "price": 3404000,
       "listPrice": 7092000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2063/full/juego-de-comedor-6p-140-italia-danny-4-sillas-1-banca_1xwse.jpg",
@@ -2582,6 +2818,7 @@
     {
       "id": "1142",
       "name": "Sofá Cama en L Ethel",
+      "description": "Sofá cama modular con 3 posiciones en su espaldar, colchoneta adherida y baúl en el chaise longue",
       "price": 3519000,
       "listPrice": 7998000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1142/full/sofa-cama-en-l-ethel_exKd6.jpg",
@@ -2593,6 +2830,7 @@
     {
       "id": "2051",
       "name": "Juego de Comedor 6P (140) Cris Danny 6 Sillas",
+      "description": "Juego compuesto por una mesa en líneas rectas de 140 CM, 6 sillas con espaldar y asiento tapizado",
       "price": 3548000,
       "listPrice": 7392000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2051/full/juego-de-comedor-6p-140-cris-danny-6-sillas_u9Ab8.jpg",
@@ -2604,6 +2842,7 @@
     {
       "id": "2197",
       "name": "Sofá Reclinable 3P",
+      "description": "Cómodo sofá reclinable de tres puestos, con palanca que reclina el respaldo y eleva las piernas. Movimiento independiente a cada lado",
       "price": 3695000,
       "listPrice": 8398000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2197/full/sofa-reclinable-3p_eKdP8.jpg",
@@ -2615,6 +2854,7 @@
     {
       "id": "2062",
       "name": "Juego de Comedor 6P (140) Italia Danny 6 Sillas",
+      "description": "Juego compuesto por una mesa en líneas rectas de 140 CM, 6 sillas con espaldar y asiento tapizado",
       "price": 3740000,
       "listPrice": 7792000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/2062/full/juego-de-comedor-6p-140-italia-danny-6-sillas_dpgmn.jpg",
@@ -2626,6 +2866,7 @@
     {
       "id": "1898",
       "name": "Colchón Eléctrico Deluxe",
+      "description": "Colchón en resortes pocket con pillow en espuma de memoria, posiciones ajustables, masajes de vibración y luz led",
       "price": 3779000,
       "listPrice": 8998000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1898/full/colchon-electrico-deluxe_EYPhw.jpg",
@@ -2637,6 +2878,7 @@
     {
       "id": "1431",
       "name": "Sala Modular Cindy",
+      "description": "Elegante e imponente sala modular de 5 puestos con espaldar super acolchado",
       "price": 3783000,
       "listPrice": 8598000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1431/full/sala-modular-cindy_ehBOJ.jpg",
@@ -2648,6 +2890,7 @@
     {
       "id": "1892",
       "name": "Colchón Eléctrico Eco + Cama Firenze + Almohada",
+      "description": "Colchón en resortes pocket con pillow en espuma de memoria y posiciones ajustables, incluye elegante cama tapizada",
       "price": 4178000,
       "listPrice": 9496000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1892/full/colchon-electrico-eco-cama-firenze-almohada_GFPQb.jpg",
@@ -2659,6 +2902,7 @@
     {
       "id": "1458",
       "name": "Sala Modular Leroa",
+      "description": "Versátil, elegante y práctica, cuenta con 4 piezas para que arme su sala de acuerdo a su gusto y espacio",
       "price": 4223000,
       "listPrice": 9598000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1458/full/sala-modular-leroa_svURB.jpg",
@@ -2670,6 +2914,7 @@
     {
       "id": "1893",
       "name": "Colchón Eléctrico Eco King + Cama Firenze + Almohada",
+      "description": "Dos colchones sencillos en resortes pocket con pillow en espuma de memoria y posiciones ajustables, incluye elegante cama tapizada",
       "price": 6719000,
       "listPrice": 15998000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1893/full/colchon-electrico-eco-king-cama-firenze-almohada_aslyn.jpg",
@@ -2681,6 +2926,7 @@
     {
       "id": "1902",
       "name": "Colchón Eléctrico Deluxe King + Cama Firenze + Almohada",
+      "description": "Dos colchones sencillos en resortes pocket con masaje vibratorio y posiciones ajustables, incluye elegante cama tapizada",
       "price": 7811000,
       "listPrice": 18598000,
       "image": "https://www.pullman.com.co/uploads/pullman/product_images/1902/full/colchon-electrico-deluxe-king-cama-firenze-almohada_7Y89z.jpg",

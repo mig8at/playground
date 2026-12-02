@@ -41,7 +41,7 @@ su API; acá se simulan igual, para ver la idea completa.
 | Sonría (salud oral) | 26 | Credifamilia, Welli, Meddipay, Addi, Davivienda |
 | Celucambio (celulares) | 196 | Celupresto, Crediteame CC, Su+pay, Sistecrédito, Banco de Bogotá |
 
-Medido el 2026-12-01 con el perfil Medio: 10 de 14 entidades le dan cupo (hasta $10.230.000 con Motai X) y 11 de 26
+Medido el 2026-12-01 con el perfil Medio (con el catálogo de 26 productos de entonces; hoy son 50): 10 de 14 entidades le dan cupo (hasta $10.230.000 con Motai X) y 11 de 26
 productos se pueden pagar; un celular de $480.000 sólo con Su+pay (Celupresto financia desde $550.000).
 
 ## Cómo está armada la pantalla
@@ -52,11 +52,18 @@ Las regiones de `tools/ui`, estilo «Paneles»:
   ejemplo abre precargado y evaluado** con una persona de ejemplo (Miguel Ángel Ochoa Torres, cédula ficticia 1000000006: 10 de 14
   entidades le dan cupo, hasta $15.000.000), para verla en Cockpit sin escribir nada; el ícono de persona la vuelve a
   cargar y la goma borra. En el modo de datos reales arranca vacío: esa cédula se consultaría en prod.
-- **Editor**: los productos que se pueden pagar, del más barato al más caro, cada uno con «N formas de pagar · desde
-  $X/mes» y las entidades. El menú (⋯): ver los que no alcanzan, el perfil de prueba y «Mostrar datos reales».
-- **Sidebar secundario**: sin producto elegido, el **perfil** (lo que dijeron las centrales y el tope de cada entidad,
-  que se abre para ver el perfil que ganó, la capacidad y cada regla evaluada); con un producto, sus **formas de
-  pagar** (cada entidad con su cupo, su tasa y la cuota a varios plazos) y las que no le alcanzan.
+- **Editor, con pestañas**: «Productos» es el catálogo **como Netflix** (pedido de Miguel, 2026-12-01): una estantería por
+  categoría —la del comercio (Motos, Hogar, Salud oral, Celulares) o, en un catálogo traído de la tienda, la sección de
+  su URL—, en el orden de los comercios, con dos filas que se desplazan hacia los lados (las flechas o el trackpad);
+  cada tarjeta dice su comercio, su precio y «N formas de pagar · desde $X/mes» con las entidades. **Un clic en un producto lo abre en su propia pestaña**
+  (`#/product/<id>` en la URL; se cierra con su ✕): a la izquierda la ficha (foto, nombre, comercio, precio, descripción
+  y «Ver en la tienda» si es real) y al costado el **checkout**: elegir la entidad entre las que le alcanzan (cada una
+  con su cupo, su tasa y «desde $X/mes»), el número de cuotas, y ver la cuota, el total y los intereses; «Pagar con …»
+  es simulado (un aviso dice qué seguiría). Debajo, las entidades del comercio que no le alcanzan, con el porqué. Bajo
+  760 px de ancho del editor el checkout baja debajo de la ficha. Las pestañas quedan abiertas al volver a evaluar. El
+  menú (⋯): ver los que no alcanzan, el perfil de prueba y «Mostrar datos reales».
+- **Sidebar secundario**: el **perfil** (lo que dijeron las centrales y el tope de cada entidad, que se abre para ver el
+  perfil que ganó, la capacidad y cada regla evaluada).
 - **Consola**: los pasos de la evaluación, los motores y la actividad del servidor.
 
 **No se guarda nada de la persona**: ni en la URL, ni en el navegador, ni en disco. El log del servidor sólo lleva los
@@ -70,7 +77,7 @@ simulado:
 - **El catálogo de Amoblando Pullman traído de su tienda** (`make marketplace-scrape`): `marketplace/scrape` recorre el
   sitemap de pullman.com.co (la `app_ecommerce_url` del comercio en prod) y lee los datos estructurados que cada página
   publica para los buscadores (JSON-LD de schema.org: `Product`, o `ProductGroup` con variantes, que queda como UN
-  producto con el precio de la más barata). Respeta el robots.txt, pide de a una página con pausa. Deja
+  producto con el precio de la más barata, su descripción y cuántas variantes tiene). Respeta el robots.txt, pide de a una página con pausa. Deja
   `marketplace/data/pullman.json` (246 productos el 2026-12-01). ⚠ Pullman es aliado y esto es interno; para algo real,
   el catálogo se le pide al comercio. No se revisaron los términos de uso del sitio.
 - **El cupo de prod** (`server/connectors.go`, por `connectors/sql`, Redash, sólo lectura): las entidades activas del

@@ -13,7 +13,7 @@
  * preferencias de la interfaz (anchos, el perfil de prueba, si se ven los productos que no alcanzan).
  */
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
-import { vResize, readSize, saveSize, readPref, savePref, fitRegions, cssSize, bindThemeToggle, bindMenu } from './workbench.js'
+import { vResize, readSize, saveSize, readPref, savePref, fitRegions, cssSize, bindThemeToggle, bindMenu, setRoute, toast } from './workbench.js'
 
 const PROFILES = [
   { id: 'auto', label: 'Según la cédula' },
@@ -67,7 +67,7 @@ async function pickMode(id) {
   if (mode.value === id) return
   const again = !!evaluation.value
   mode.value = id; savePref('marketplace.mode', id)
-  evaluation.value = null; selectedId.value = ''; merchantFilter.value = 'all'; fieldErrors.value = {}
+  evaluation.value = null; closeAllTabs(); merchantFilter.value = 'all'; fieldErrors.value = {}
   await loadCatalog()
   if (id === 'demo') { loadDemoClient(); return }
   Object.assign(form, EMPTY_CLIENT) // la persona de ejemplo no se consulta en prod
@@ -114,25 +114,23 @@ async function evaluate() {
     const body = await r.json()
     if (r.status === 422) { fieldErrors.value = body.fields || {}; return }
     if (!r.ok) throw new Error(body.error || r.statusText)
-    evaluation.value = body
-    selectedId.value = ''
+    evaluation.value = body // las pestañas abiertas quedan: muestran las formas de pagar con la evaluación nueva
   } catch (e) { apiError.value = e.message } finally { loading.value = false; loadSide() }
 }
 function reset() {
   Object.assign(form, EMPTY_CLIENT)
-  evaluation.value = null; fieldErrors.value = {}; selectedId.value = ''
+  evaluation.value = null; fieldErrors.value = {}; closeAllTabs()
 }
 /** Carga la persona de ejemplo y la evalúa: es como abre el modo simulado. */
 function loadDemoClient() {
   Object.assign(form, DEMO_CLIENT)
-  fieldErrors.value = {}; selectedId.value = ''
+  fieldErrors.value = {}
   evaluate()
 }
 
 // ── los productos ──
 const merchantFilter = ref('all')
 const showOut = ref(readPref('marketplace.show-out', false))
-const selectedId = ref('')
 
 /** Las formas de pagar un producto: las entidades de SU comercio que le dieron cupo para al menos su precio, de la
  *  cuota más baja (al plazo más largo) a la más alta. Las demás entidades del comercio van aparte, con su porqué. */
@@ -160,15 +158,88 @@ const visible = computed(() => products.value
   .filter((p) => showOut.value || p.fits)
   .sort((a, b) => (b.fits - a.fits) || a.price - b.price))
 const realCount = computed(() => products.value.filter((p) => p.url).length)
-const selected = computed(() => products.value.find((p) => p.id === selectedId.value) || null)
-const merchantOffers = computed(() => (evaluation.value?.offers || []).filter((o) => !selected.value || o.merchantId === selected.value.merchantId))
+/* Las ESTANTERÍAS del catálogo, como Netflix: una por categoría (la del comercio —Motos, Hogar…— o, en un catálogo traído
+ * de la tienda, la sección de su URL), en el orden en que aparecen los comercios. El comercio va en la tarjeta. */
+const humanize = (slug) => slug.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase())
+const shelves = computed(() => {
+  const byName = new Map(catalog.value.merchants.map((m) => [m.category || 'Otros', []]))
+  for (const p of visible.value) {
+    const m = merchantById.value[p.merchantId]
+    const name = p.category ? humanize(p.category) : m?.category || 'Otros'
+    if (!byName.has(name)) byName.set(name, [])
+    byName.get(name).push(p)
+  }
+  return [...byName].filter(([, items]) => items.length).map(([name, items]) => ({ name, items, fits: items.filter((p) => p.fits).length }))
+})
+/** Desplaza una estantería casi una pantalla hacia un lado. */
+function scrollShelf(e, dir) {
+  const row = e.currentTarget.closest('.shelf')?.querySelector('.shelf-row')
+  row?.scrollBy({ left: dir * row.clientWidth * 0.85, behavior: 'smooth' })
+}
+const merchantOffers = computed(() => evaluation.value?.offers || [])
 /** Las entidades evaluadas (una vez cada una), con los comercios donde están. */
 const entities = computed(() => (evaluation.value?.entities || []).map((e) => ({
   ...e, where: e.merchants.map((id) => merchantById.value[id]?.name || id).join(' · '),
 })).sort((a, b) => (b.decision === 'approved') - (a.decision === 'approved') || b.maxAmount - a.maxAmount))
 const bureau = computed(() => evaluation.value?.bureau || null)
 
-function pick(p) { if (!p.fits && !showOut.value) return; selectedId.value = p.id; if (!shown.value.aux) toggle('aux', auxOpen) }
+// ── las pestañas del editor: «Productos» (el catálogo) y una por producto abierto ──
+/* La pestaña abierta va en la URL (#/product/<id>): es lo que se está mirando. Las demás abiertas, no: se pierden al
+ * recargar, como un editor sin sesión guardada. */
+const openTabs = ref([])
+const activeTab = ref('catalog')
+const productById = computed(() => Object.fromEntries(products.value.map((p) => [p.id, p])))
+const activeProduct = computed(() => (activeTab.value === 'catalog' ? null : productById.value[activeTab.value] || null))
+function activate(id, { push = true } = {}) {
+  activeTab.value = id
+  setRoute(id === 'catalog' ? '#/' : `#/product/${encodeURIComponent(id)}`, { push })
+}
+function openProduct(p) {
+  if (!p.fits && !showOut.value) return
+  if (!openTabs.value.includes(p.id)) openTabs.value = [...openTabs.value, p.id]
+  activate(p.id)
+}
+function closeTab(id) {
+  const i = openTabs.value.indexOf(id)
+  openTabs.value = openTabs.value.filter((x) => x !== id)
+  if (activeTab.value === id) activate(openTabs.value[Math.min(i, openTabs.value.length - 1)] || 'catalog', { push: false })
+}
+function closeAllTabs() { openTabs.value = []; if (activeTab.value !== 'catalog') activate('catalog', { push: false }) }
+function onHash() {
+  const m = location.hash.match(/^#\/product\/(.+)$/)
+  const id = m ? decodeURIComponent(m[1]) : 'catalog'
+  if (id !== 'catalog' && !productById.value[id]) { activeTab.value = 'catalog'; return }
+  if (id !== 'catalog' && !openTabs.value.includes(id)) openTabs.value = [...openTabs.value, id]
+  activeTab.value = id
+}
+
+// ── el checkout de un producto: con qué entidad y a cuántas cuotas ──
+const payLender = reactive({})
+const payTerm = reactive({})
+const chosen = computed(() => {
+  const p = activeProduct.value
+  if (!p?.options.length) return null
+  return p.options.find((o) => o.lenderId === payLender[p.id]) || p.options[0]
+})
+const termsOf = (o) => (o.terms.length <= 8 ? o.terms : someTerms(o.terms))
+const chosenTerm = computed(() => {
+  const o = chosen.value
+  if (!o) return 0
+  const t = payTerm[`${activeProduct.value.id}:${o.lenderId}`]
+  return termsOf(o).includes(t) ? t : o.longest
+})
+const quote = computed(() => {
+  const p = activeProduct.value, o = chosen.value, n = chosenTerm.value
+  if (!p || !o || !n) return null
+  const monthly = installment(p.price, o.monthlyRate, n)
+  return { monthly, total: monthly * n, interest: monthly * n - p.price }
+})
+function pay() {
+  const p = activeProduct.value, o = chosen.value, q = quote.value
+  toast(`Simulado: ${p.name} con ${o.lenderName}`, {
+    description: `${chosenTerm.value} cuotas de ${money(q.monthly)}. Acá seguiría la solicitud con esa entidad, sin pedirle el monto: la persona ya está perfilada.`,
+  })
+}
 
 // ── el menú del editor ──
 const editorMenu = ref(null)
@@ -240,10 +311,15 @@ onMounted(() => {
       else if (id.startsWith('target:')) pickTarget(id.slice(7))
     },
   })
-  loadCatalog().then(() => { if (mode.value === 'demo') loadDemoClient() })
+  window.addEventListener('hashchange', onHash)
+  loadCatalog().then(async () => { if (mode.value === 'demo') { loadDemoClient(); await waitFor(() => evaluation.value) } onHash() })
   loadSide()
 })
-onBeforeUnmount(() => { window.removeEventListener('resize', onWindowResize); themeBinding?.destroy?.(); menuBinding?.destroy?.() })
+/** Espera (hasta 5 s) a que algo quede listo: la ruta de un producto se resuelve recién cuando hay evaluación. */
+function waitFor(fn, ms = 5000) {
+  return new Promise((resolve) => { const t0 = Date.now(); const tick = () => (fn() || Date.now() - t0 > ms ? resolve() : setTimeout(tick, 50)); tick() })
+}
+onBeforeUnmount(() => { window.removeEventListener('hashchange', onHash); window.removeEventListener('resize', onWindowResize); themeBinding?.destroy?.(); menuBinding?.destroy?.() })
 </script>
 
 <template>
@@ -301,12 +377,17 @@ onBeforeUnmount(() => { window.removeEventListener('resize', onWindowResize); th
     </aside>
 
     <main class="editor">
-      <div class="region-head">
-        <span>Productos</span>
+      <nav class="tabs" role="tablist" aria-label="Productos abiertos">
+        <button type="button" role="tab" class="tab" :class="{ on: activeTab === 'catalog' }" :aria-selected="activeTab === 'catalog'" @click="activate('catalog')">Productos</button>
+        <div v-for="id in openTabs" :key="id" class="tab" role="tab" :class="{ on: activeTab === id }" :aria-selected="activeTab === id">
+          <button type="button" class="tab-label" :title="productById[id]?.name" @click="activate(id)"><span>{{ productById[id]?.name || id }}</span></button>
+          <button type="button" class="tab-close" :title="`Cerrar ${productById[id]?.name || ''}`" :aria-label="`Cerrar ${productById[id]?.name || ''}`" @click="closeTab(id)"><span class="ui-icon" data-icon="close" aria-hidden="true"></span></button>
+        </div>
         <div class="region-actions">
           <button ref="editorMenu" type="button" class="region-action" title="Opciones de los productos" aria-label="Opciones de los productos"><span class="ui-icon" data-icon="more" aria-hidden="true"></span></button>
         </div>
-      </div>
+      </nav>
+      <template v-if="activeTab === 'catalog' || !activeProduct">
       <div v-if="evaluation" class="subband">
         <span class="grow" v-if="evaluation.approved"><strong>Hasta {{ money(evaluation.topAmount) }}</strong> · {{ evaluation.approved }} de {{ evaluation.entities?.length || evaluation.offers.length }} entidades le dan cupo</span>
         <span class="grow" v-else><strong>Sin cupo</strong> · ninguna entidad aprobó con este perfil</span>
@@ -334,8 +415,18 @@ onBeforeUnmount(() => { window.removeEventListener('resize', onWindowResize); th
             <div class="empty-desc">Ninguna entidad le aprueba el precio de los productos de este comercio: mirá el porqué de cada una en el detalle. «Ver los que no alcanzan», en el menú, los muestra igual.</div>
           </div>
         </div>
-        <div v-else class="grid">
-          <button v-for="p in visible" :key="p.id" type="button" class="product" :class="{ on: selectedId === p.id, out: !p.fits }" :aria-disabled="!p.fits" @click="pick(p)">
+        <div v-else class="shelves">
+          <section v-for="c in shelves" :key="c.name" class="shelf" :aria-label="c.name">
+            <div class="shelf-head">
+              <h2 class="shelf-title">{{ c.name }}</h2>
+              <span class="count">{{ c.fits }} de {{ c.items.length }}</span>
+              <div class="shelf-nav">
+                <button type="button" class="region-action" title="Anteriores" aria-label="Anteriores" @click="scrollShelf($event, -1)"><span class="ui-icon" data-icon="prev" aria-hidden="true"></span></button>
+                <button type="button" class="region-action next" title="Siguientes" aria-label="Siguientes" @click="scrollShelf($event, 1)"><span class="ui-icon" data-icon="prev" aria-hidden="true"></span></button>
+              </div>
+            </div>
+            <div class="shelf-row" :class="{ single: c.items.length <= 4 }">
+          <button v-for="p in c.items" :key="p.id" type="button" class="product" :class="{ on: openTabs.includes(p.id), out: !p.fits }" :aria-disabled="!p.fits && !showOut" @click="openProduct(p)">
             <span class="product-media"><img v-if="p.image" :src="p.image" alt="" loading="lazy" referrerpolicy="no-referrer" /><span v-else class="ui-icon" :data-icon="KIND_ICON[p.kind] || 'box'" aria-hidden="true"></span></span>
             <span class="product-name">{{ p.name }}</span>
             <span class="product-merchant">{{ p.merchantName }}</span>
@@ -346,8 +437,62 @@ onBeforeUnmount(() => { window.removeEventListener('resize', onWindowResize); th
             </template>
             <span v-else class="product-offer">Ninguna entidad de este comercio le alcanza</span>
           </button>
+            </div>
+          </section>
         </div>
       </div>
+      </template>
+      <template v-else>
+        <div class="subband"><span class="grow"><strong>{{ activeProduct.merchantName }}</strong> · {{ activeProduct.url ? 'de la tienda' : 'producto de ejemplo' }}</span>
+          <span class="count">{{ activeProduct.options.length }} {{ activeProduct.options.length === 1 ? 'forma de pagar' : 'formas de pagar' }}</span></div>
+        <div class="region-body">
+          <div class="product-page">
+            <article class="pp-main">
+              <div class="pp-media"><img v-if="activeProduct.image" :src="activeProduct.image" alt="" referrerpolicy="no-referrer" /><span v-else class="ui-icon" :data-icon="KIND_ICON[activeProduct.kind] || 'box'" aria-hidden="true"></span></div>
+              <h1 class="pp-name">{{ activeProduct.name }}</h1>
+              <span class="product-merchant">{{ activeProduct.merchantName }}</span>
+              <span class="pp-price">{{ money(activeProduct.price) }} <s v-if="activeProduct.listPrice" class="list-price">{{ money(activeProduct.listPrice) }}</s></span>
+              <p class="pp-desc">{{ activeProduct.description || 'Producto de ejemplo, sin descripción.' }}</p>
+              <span v-if="activeProduct.variants > 1" class="field-hint">{{ activeProduct.variants }} variantes en la tienda (color o tamaño); el precio es el de la más barata.</span>
+              <a v-if="activeProduct.url" class="btn btn-outline pp-store" :href="activeProduct.url" target="_blank" rel="noopener noreferrer"><span class="ui-icon" data-icon="external" aria-hidden="true"></span>Ver en la tienda</a>
+            </article>
+            <aside class="checkout" aria-label="Pagar">
+              <h2 class="checkout-title">Pagar</h2>
+              <template v-if="chosen">
+                <span class="label">¿Con qué entidad?</span>
+                <div class="pay-choices" role="radiogroup" aria-label="Entidad">
+                  <button v-for="o in activeProduct.options" :key="o.lenderId" type="button" role="radio" class="pay-choice"
+                          :class="{ on: chosen.lenderId === o.lenderId }" :aria-checked="chosen.lenderId === o.lenderId" @click="payLender[activeProduct.id] = o.lenderId">
+                    <span class="pay-choice-head"><strong>{{ o.lenderName }}</strong><span class="pay-from">desde {{ money(o.from) }}/mes</span></span>
+                    <span class="field-hint">{{ RAIL[o.rail] }} · cupo hasta {{ money(o.maxAmount) }} · {{ percent(o.monthlyRate) }} mes</span>
+                  </button>
+                </div>
+                <span class="label">¿A cuántas cuotas?</span>
+                <div class="toggle-group toggle-outline term-group" role="radiogroup" aria-label="Cuotas">
+                  <button v-for="n in termsOf(chosen)" :key="n" type="button" class="toggle" role="radio" :aria-checked="chosenTerm === n" :aria-pressed="chosenTerm === n"
+                          @click="payTerm[`${activeProduct.id}:${chosen.lenderId}`] = n">{{ n }}</button>
+                </div>
+                <dl class="facts quote">
+                  <dt>Cuota</dt><dd><strong>{{ money(quote.monthly) }}</strong> al mes</dd>
+                  <dt>Total</dt><dd>{{ money(quote.total) }}</dd>
+                  <dt>Intereses</dt><dd>{{ money(quote.interest) }}</dd>
+                  <dt>Tasa</dt><dd>{{ percent(chosen.monthlyRate) }} mensual</dd>
+                </dl>
+                <button type="button" class="btn btn-lg" @click="pay">Pagar con {{ chosen.lenderName }}</button>
+                <p class="note">Simulado. La cuota es una estimación con la tasa de la línea, sin seguros, FGA ni cuota inicial.</p>
+              </template>
+              <p v-else class="note">Ninguna entidad de {{ activeProduct.merchantName }} le alcanza para este producto.</p>
+              <template v-if="activeProduct.blocked.length">
+                <span class="label">No disponibles</span>
+                <div v-for="o in activeProduct.blocked" :key="o.lenderId" class="decision-row">
+                  <span class="decision"><span class="dot" :class="o.decision"></span>{{ o.lenderName }}</span>
+                  <span class="field-hint">{{ o.why }}</span>
+                </div>
+              </template>
+            </aside>
+          </div>
+        </div>
+      </template>
     </main>
 
     <section v-if="shown.panel" class="panel" aria-label="Consola del marketplace">
@@ -378,42 +523,13 @@ onBeforeUnmount(() => { window.removeEventListener('resize', onWindowResize); th
       </div>
     </section>
 
-    <aside v-show="shown.aux" class="auxiliarybar" aria-label="El detalle del cupo y del producto">
+    <aside v-show="shown.aux" class="auxiliarybar" aria-label="El perfil de la persona">
       <div class="rsz rsz-edge-left" v-resize="auxResize"></div>
-      <div class="region-head"><span>{{ selected ? 'Formas de pagar' : 'Perfil' }}</span>
-        <div v-if="selected" class="region-actions">
-          <button type="button" class="region-action" title="Volver al perfil" aria-label="Volver al perfil" @click="selectedId = ''"><span class="ui-icon" data-icon="close" aria-hidden="true"></span></button>
-        </div>
-      </div>
+      <div class="region-head"><span>Perfil</span></div>
       <div class="region-body">
         <div v-if="!evaluation" class="detail"><p class="note">El perfil y el tope de cada entidad aparecen después de evaluar al cliente.</p></div>
         <div v-else class="detail">
-          <template v-if="selected">
-            <h2>{{ selected.name }}</h2>
-            <dl class="facts">
-              <dt>Comercio</dt><dd>{{ selected.merchantName }}</dd>
-              <dt>Precio</dt><dd>{{ money(selected.price) }}<template v-if="selected.listPrice"> · antes {{ money(selected.listPrice) }}</template></dd>
-            </dl>
-            <span class="label">{{ selected.options.length ? `Puede pagarlo con ${selected.options.length === 1 ? '1 entidad' : `${selected.options.length} entidades`}` : 'Ninguna entidad le alcanza' }}</span>
-            <div v-for="o in selected.options" :key="o.lenderId" class="pay-option">
-              <div class="pay-head"><strong>{{ o.lenderName }}</strong><span class="field-hint">{{ RAIL[o.rail] }} · cupo {{ money(o.maxAmount) }} · {{ percent(o.monthlyRate) }} mes</span></div>
-              <table class="installments">
-                <tbody>
-                  <tr v-for="n in someTerms(o.terms)" :key="n"><td>{{ n }} {{ n === 1 ? 'cuota' : 'cuotas' }}</td><td>{{ money(installment(selected.price, o.monthlyRate, n)) }}/mes</td></tr>
-                </tbody>
-              </table>
-            </div>
-            <template v-if="selected.blocked.length">
-              <span class="label">No le alcanzan</span>
-              <div v-for="o in selected.blocked" :key="o.lenderId" class="decision-row">
-                <span class="decision"><span class="dot" :class="o.decision"></span>{{ o.lenderName }}</span>
-                <span class="field-hint">{{ o.why }}</span>
-              </div>
-            </template>
-            <p class="note">Cuotas estimadas con la tasa de la línea de cada entidad, sin seguros, FGA ni cuota inicial.</p>
-            <a v-if="selected.url" class="btn btn-outline" :href="selected.url" target="_blank" rel="noopener noreferrer"><span class="ui-icon" data-icon="external" aria-hidden="true"></span>Ver en la tienda</a>
-          </template>
-          <template v-else-if="bureau">
+          <template v-if="bureau">
             <span class="label">Lo que dijeron las centrales (simulado)</span>
             <dl class="facts">
               <dt>Experian</dt><dd>puntaje {{ bureau.experian.score }} · {{ bureau.experian.negatives12m }} negativos · {{ bureau.experian.consulted6m }} consultas · {{ bureau.experian.sectorMonths }} meses en el sector</dd>
