@@ -21,8 +21,8 @@ ramas: legacy-backend:CORE-654
 - [ ] Pedir la plantilla de WhatsApp con el copy de la historia («Continúa con tu solicitud de cambio de
   dispositivo…»); hoy el copy va por SMS y por WhatsApp sale la plantilla de autenticación. Termina con la plantilla
   aprobada y su fila en la tabla del messaging-service.
-- [ ] Tests de feature del servicio con `Http::fake` (el orden y las compensaciones), en `Modules/Backoffice/tests`,
-  sin `RefreshDatabase`; termina con el archivo corriendo solo y con ruta.
+- [x] Tests de feature del servicio con `Http::fake` — `DeviceSwapServiceTest` (13) en `ce4fb349c`; romper el orden o
+  las compensaciones los hace fallar (ver la pila).
 - [ ] Probar en Trustonic real, con un equipo de prueba, liberar un equipo bloqueado y re-enrolar uno liberado.
   Depende de: quien maneje la cuenta de Trustonic — un equipo y una tenant de prueba.
 - [ ] Definir con Joel la pestaña de la ficha del comercio y hacer el front (frontend-monorepo).
