@@ -13,10 +13,14 @@ jira_title: "Cambio de IMEIs"
 - [ ] Confirmar con producto qué es un crédito «elegible»: termina cuando se sepa si basta un producto con IMEI y un
   `device_lock` vivo o enrolado, o si también cuenta el estado del crédito (¿al día, en mora, bloqueado?).
   Depende de: Manuela Romero — regla de elegibilidad.
-- [ ] Averiguar qué hace el gateway con `PUT /device-locking/devices/release` sobre un equipo BLOQUEADO; termina
-  cuando se sepa si hay que desbloquear antes de liberar, y si el release se puede revertir (re-enrolar el viejo).
-- [ ] Definir el orden transaccional (enrolar el nuevo ANTES de liberar el viejo, o liberar y compensar) contra lo
-  que el gateway permite; termina con la decisión escrita en «Cómo se ataca» y un bloque en la pila.
+- [x] Averiguar si el release se puede revertir — no: el contrato del gateway lo declara IRREVERSIBLE (sale de la
+  gestión y para volver hay que re-enrolar); el gateway no valida nada antes de pasarlo a Trustonic. Ver la pila.
+- [x] Definir el orden: enrolar el nuevo → desbloquear el viejo si está bloqueado → liberar el viejo → guardar.
+  Escrito en «Cómo se ataca».
+- [ ] Probar en Trustonic, con un equipo de prueba, (a) qué pasa al liberar un equipo BLOQUEADO (¿queda
+  desbloqueado, queda trabado, lo rechaza con `DEVICE_NOT_ALLOWED_DEREGISTER`?) y (b) si un IMEI liberado se puede
+  volver a enrolar; termina con las dos respuestas medidas. En producción el release nunca corrió, así que no hay
+  evidencia real. Depende de: quien maneje la cuenta de Trustonic — un equipo y una tenant de prueba.
 - [ ] Ubicar cómo mandar un OTP por SMS y WhatsApp desde una ruta del backoffice con el copy de la historia; termina
   cuando se sepa si se reusa el OTP de legacy-backend o el `otp-service` / `messaging-service`, o hay que crearlo.
 - [ ] Diseñar la tabla de historial / auditoría del cambio (los ~15 campos de la historia) en legacy-backend; termina
@@ -87,9 +91,14 @@ Borrador, a confirmar con los pendientes:
    créditos del comercio con IMEI enrolado, y el cambio en dos pasos: `start` (valida el IMEI de 15 dígitos y Luhn,
    que el crédito sea de ESE comercio y tenga IMEI enrolado, genera y manda el OTP, crea la fila del historial en
    `pending_otp`) y `confirm` (valida OTP y ejecuta). La tenant se lee del comercio del crédito, nunca del cuerpo.
-2. Ejecución con compensación: enrolar el nuevo → si falla, cortar sin tocar el viejo; liberar el viejo → si falla,
-   liberar el nuevo y dejar todo como estaba; recién entonces, en transacción, actualizar `user_request_products` y
-   cerrar la fila del historial. (Orden sujeto al pendiente de qué permite el gateway.)
+2. Ejecución, ordenada porque el release es irreversible (lo último que se hace afuera):
+   1. enrolar el nuevo (`enroll` + consulta de estado) → si falla, cortar sin tocar el viejo;
+   2. si el viejo está bloqueado (`device_lock` vivo o estado del gateway), desbloquearlo → si falla, liberar el
+      nuevo y cortar (el viejo queda como estaba);
+   3. liberar el viejo → si falla, liberar el nuevo y, si se desbloqueó en el paso 2, volver a bloquearlo;
+   4. recién entonces, en transacción, actualizar `user_request_products`, cerrar los `device_locks` del viejo y la
+      fila del historial.
+   Si la prueba en Trustonic muestra que un equipo bloqueado se libera sin problema, el paso 2 sobra.
 3. Front (frontend-monorepo, `modules/backoffice/merchants`): pestaña nueva en la ficha del comercio con los
    créditos con equipo, la acción «Cambiar IMEI» (campo de IMEI, paso de OTP, error visible) escondida con `useCan`.
 4. Permiso nuevo en `authz-policies`.
