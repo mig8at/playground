@@ -4,7 +4,7 @@ Tabla: `messaging_service_twilio_whatsapp_configs-prod` (us-east-2). Archivo: `o
 filas que ya están en dev (`…-dev`) desde el 2026-12-02, donde On Vacation llegó a «Autorizada» por la interfaz con sus
 mensajes saliendo por la línea de Grupo Alianza (+57 312 777 2989).
 
-Antes de cargar: reemplazar `<AUTH_TOKEN_GRUPO_ALIANZA>` (aparece 6 veces) por el auth token de la subcuenta de
+Antes de cargar: reemplazar `<AUTH_TOKEN_GRUPO_ALIANZA>` (aparece 7 veces) por el auth token de la subcuenta de
 Twilio de Grupo Alianza (`ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx`). El token no va en el archivo a propósito.
 
 ## Lo que carga
@@ -16,12 +16,15 @@ Twilio de Grupo Alianza (`ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx`). El token no va e
 | `disbursement_voucher_onvacation` | `onvacation_disbursement_voucher` (HX79c750a6…) | UTILITY | nueva |
 | `payment_voucher_onvacation` | `onvacation_payment_voucher` (HXb3faec34…) | UTILITY | nueva |
 | `payment_date_confirmation_onvacation` | `onvacation_payment_date_change` (HX449743fe…) | UTILITY | nueva |
+| `lenders_message_self_management_onvacation` | `onvacation_self_management` (HXbc383ad2…) | UTILITY (pedida; Meta la revisa desde el 2026-12-02) | nueva |
 | `elite_vacations_otp_complement` | `onvacation_otp_complement` (HX82587a61…) | UTILITY | **reemplaza la existente** |
 
 Todas: país `CO`, cuenta de Grupo Alianza, número `whatsapp:+573127772989`, Messaging Service
 `MG5816492f4715e5a673a2da25e6079315` (obligatorio: sin él Twilio rechaza el envío) y `enabled = true`.
 
-- Las cinco nuevas las pide el backend cuando esté desplegado su cambio (PR #2176, que va primero a qa).
+- Las cinco primeras nuevas las pide el backend cuando esté desplegado su cambio (PR #2176, que va primero a qa); el aviso
+  de entidad elegida (`lenders_message_self_management_onvacation`), cuando esté el segundo cambio, que lo pasa por la
+  línea del comercio.
 - El complemento del OTP ya lo pide hoy el backend sólo para On Vacation: desde que se carga, sale por Grupo Alianza.
   Hasta el despliegue, el OTP sigue saliendo por la línea principal, así que en ese intervalo el cliente recibe el
   código de un número y el complemento de otro.
@@ -37,7 +40,7 @@ de la línea principal), así que primero se guarda:
     aws dynamodb batch-write-item --region us-east-2 --request-items file://onvacation-prod.json
 
 Para volver atrás con el complemento: `aws dynamodb put-item --region us-east-2 --table-name messaging_service_twilio_whatsapp_configs-prod --item "$(jq .Item complemento-antes.json)"`.
-Las cinco nuevas se borran con `delete-item` por su nombre y `CO`.
+Las nuevas se borran con `delete-item` por su nombre y `CO`.
 
 ## Comprobar (sin mostrar tokens)
 
@@ -46,5 +49,5 @@ Las cinco nuevas se borran con `delete-item` por su nombre y `CO`.
       --expression-attribute-values '{":p":{"S":"onvacation"},":c":{"S":"elite_vacations_otp_complement"}}' \
       --projection-expression "template_name, country_iso2, template_sid, category, whatsapp_number, messaging_service_sid, enabled"
 
-Validado el 2026-12-02 contra una tabla local con este mismo nombre: el archivo carga sin errores y quedan las seis
-filas como en dev.
+Validado el 2026-12-02 contra una tabla local con este mismo nombre: el archivo carga sin errores y quedaban las seis
+filas como en dev (la séptima se sumó después, igual a la de dev).

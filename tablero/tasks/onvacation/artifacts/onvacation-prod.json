@@ -233,6 +233,45 @@
           }
         }
       }
+    },
+    {
+      "PutRequest": {
+        "Item": {
+          "template_name": {
+            "S": "lenders_message_self_management_onvacation"
+          },
+          "country_iso2": {
+            "S": "CO"
+          },
+          "template_sid": {
+            "S": "HXbc383ad29cf7f2fc0572a0e299df37fc"
+          },
+          "category": {
+            "S": "UTILITY"
+          },
+          "account_sid": {
+            "S": "ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          "auth_token": {
+            "S": "<AUTH_TOKEN_GRUPO_ALIANZA>"
+          },
+          "whatsapp_number": {
+            "S": "whatsapp:+573127772989"
+          },
+          "messaging_service_sid": {
+            "S": "MG5816492f4715e5a673a2da25e6079315"
+          },
+          "enabled": {
+            "BOOL": true
+          },
+          "created_at": {
+            "S": "2026-12-02T00:00:00Z"
+          },
+          "updated_at": {
+            "S": "2026-12-02T00:00:00Z"
+          }
+        }
+      }
     }
   ]
 }

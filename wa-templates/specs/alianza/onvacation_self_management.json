@@ -1,0 +1,22 @@
+{
+  "friendly_name": "onvacation_self_management",
+  "language": "es",
+  "variables": {
+    "1": "$4.000.000",
+    "2": "On Vacation",
+    "3": "On Vacation",
+    "4": "self-service/56fd30ab/505516/confirmation"
+  },
+  "types": {
+    "twilio/call-to-action": {
+      "body": "Gracias por tu interés en la compra por *{{1}}* en *{{2}}* pagando a cuotas con _{{3}}_. Este proceso es personal y debe hacerlo la persona titular de la compra. Toca el botón de abajo para completar tu solicitud.",
+      "actions": [
+        {
+          "type": "URL",
+          "title": "Completar mi solicitud",
+          "url": "https://originaciones.creditop.com/{{4}}"
+        }
+      ]
+    }
+  }
+}
