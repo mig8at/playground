@@ -287,7 +287,12 @@ try {
             // auto si su tienda está en `auto_onboarding_allied_branches`. → {hash: {pais, iso, canales[]}}
             const hashes = a.filter((h) => /^[0-9a-f]{8}$/i.test(h));
             const rows = hashes.length ? await query<{ hash: string; allied_id: number; self_managed: number; pais: string | null; iso: string | null; stores: string | null }>(
-                `SELECT ab.hash, al.id AS allied_id, al.self_managed, c.name AS pais, c.iso_code_2 AS iso,
+                `SELECT ab.hash, al.id AS allied_id,
+                        -- allieds.self_managed se borró el 2026-09-21 (drop_self_managed_from_allieds): la autogestión
+                        -- la decide cada entidad, lenders_by_allieds.user_self_management. Con la columna vieja esta
+                        -- consulta fallaba entera y ningún comercio nuevo del registro recibía su país.
+                        EXISTS (SELECT 1 FROM lenders_by_allieds lba WHERE lba.allied_id = al.id AND lba.user_self_management = 1 AND lba.status = 1) AS self_managed,
+                        c.name AS pais, c.iso_code_2 AS iso,
                         (SELECT GROUP_CONCAT(sb.hash) FROM allied_ecommerce_credentials aec JOIN allied_branches sb ON sb.id = aec.allied_branch_id
                           WHERE sb.allied_id = al.id) AS stores
                    FROM allied_branches ab JOIN allieds al ON al.id = ab.allied_id LEFT JOIN countries c ON c.id = al.country_id
