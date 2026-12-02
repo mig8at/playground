@@ -62,6 +62,11 @@ en `onvacation-prod-pendientes.json` (el mismo formato, con `<AUTH_TOKEN_GRUPO_A
 - `lenders_message_self_management_onvacation` (no está);
 - `elite_vacations_otp_complement` (está, pero sigue en la línea principal: esta la repunta a Grupo Alianza).
 
+⚠ **El complemento va junto con el despliegue del cambio a producción, no antes.** El backend lo pide siempre con ese
+nombre, sin sufijo: si se repunta antes, mientras tanto el OTP sale de la línea principal y su complemento de la de
+Grupo Alianza. Las otras dos se pueden cargar ya (nadie las pide hasta el despliegue). Si se cargan por separado, se
+edita el JSON; si todo va el mismo día del despliegue, de una vez.
+
 Antes, el respaldo del complemento (el `get-item` de «Cargar») y después:
 
     aws dynamodb batch-write-item --region us-east-2 --request-items file://onvacation-prod-pendientes.json
