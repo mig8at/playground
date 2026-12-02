@@ -1393,14 +1393,14 @@ watch(rightOpen, (v) => { if (!v) narrowRight.value = false })
       <div v-else-if="chat.state && !chat.state.installed" class="notice">
         Falta el CLI <code>playground</code>: <code>curl -fsSL https://playground.creditop.com/cli/install | sh</code> y después <code>playground login</code>.
       </div>
-      <!-- Sin sesión (dura 12 horas) no se manda ni se escucha: se entra desde acá, con el navegador de esta máquina. -->
+      <!-- Sin sesión (dura un día desde que se pasó por Google) no se manda ni se escucha: se entra desde acá, con el navegador de esta máquina. -->
       <div v-else-if="chat.state && !chat.state.session" class="notice">
         <template v-if="chat.state.login?.running || chat.loginBusy">
           <span>Elegí tu cuenta de Google de Creditop en el navegador que se abrió.</span>
           <a v-if="chat.state.login?.url" :href="chat.state.login.url" target="_blank" rel="noopener">Si no se abrió, abrilo acá</a>
         </template>
         <template v-else>
-          <span>{{ chat.state.listening ? 'Tu sesión del playground venció.' : 'No entraste al playground, o tu sesión venció (dura 12 horas).' }}</span>
+          <span>{{ chat.state.listening ? 'Tu sesión del playground venció.' : 'No entraste al playground, o tu sesión venció (dura un día desde que entraste con Google).' }}</span>
           <button type="button" class="btn btn-sm" @click="chat.login()">Entrar</button>
         </template>
         <span v-if="chat.loginError" class="bad">{{ chat.loginError }}</span>
