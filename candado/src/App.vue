@@ -9,7 +9,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { readSize, saveSize, fitRegions, cssSize, vResize, bindThemeToggle } from './workbench.js'
 
-const EMPTY = { devices: [], knobs: {}, knobChoices: {}, faults: [], tenants: [], events: [], gatewayUp: false, gateway: '' }
+const EMPTY = { messages: [], messaging: '', devices: [], knobs: {}, knobChoices: {}, faults: [], tenants: [], events: [], gatewayUp: false, gateway: '' }
 const state = ref({ ...EMPTY })
 const apiError = ref('')
 async function api(method, path, body) {
@@ -92,7 +92,7 @@ async function resetAll() { await api('POST', '/reset'); swapResult.value = null
 // ---- las llamadas ----
 const centerTab = ref('swap')
 const events = computed(() => [...state.value.events].reverse())
-const SOURCE = { lbone: 'LB One', swap: 'ensayo', seed: 'a mano' }
+const SOURCE = { lbone: 'LB One', swap: 'ensayo', seed: 'a mano', message: 'buzón' }
 const clock = (t) => new Date(t).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })
 const codeClass = (c) => (!c ? '' : c === 'REQUEST_SUCCESS' ? 'ok' : 'bad')
 
@@ -186,6 +186,7 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
       <div class="tabs" role="tablist">
         <button type="button" class="tab" role="tab" :aria-selected="centerTab === 'swap'" @click="centerTab = 'swap'"><span class="tab-label">Cambio de IMEI</span></button>
         <button type="button" class="tab" role="tab" :aria-selected="centerTab === 'calls'" @click="centerTab = 'calls'"><span class="tab-label">Llamadas</span><span class="count">{{ state.events.length }}</span></button>
+        <button type="button" class="tab" role="tab" :aria-selected="centerTab === 'messages'" @click="centerTab = 'messages'"><span class="tab-label">Mensajes</span><span class="count">{{ state.messages.length }}</span></button>
       </div>
 
       <div v-if="centerTab === 'swap'" class="region-body">
@@ -227,6 +228,18 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
               </li>
             </ol>
           </template>
+        </div>
+      </div>
+
+      <div v-else-if="centerTab === 'messages'" class="region-body">
+        <div class="page">
+          <p class="intro">Lo que legacy-backend local le pidió a la mensajería mientras apunta al buzón de Candado ({{ state.messaging }}, con <span class="mono">bin/candado backend on</span>). Nada de esto salió de la Mac.</p>
+          <div v-for="m in [...state.messages].reverse()" :key="m.seq" class="step ok">
+            <div class="step-head"><span class="step-n">{{ m.seq }}</span><span class="step-name">{{ m.to || 'sin destinatario' }}</span><span v-if="m.kind" class="step-kind">{{ m.kind }}</span><span class="mono small muted">{{ clock(m.at) }} · {{ m.method }} {{ m.path }}</span></div>
+            <div class="step-note">{{ m.text }}</div>
+            <pre class="raw">{{ pretty(m.body) }}</pre>
+          </div>
+          <div v-if="!state.messages.length" class="empty-note">El buzón está vacío.</div>
         </div>
       </div>
 

@@ -14,6 +14,11 @@ const BACKEND_DIR = process.env.CANDADO_BACKEND_DIR || join(homedir(), 'Desktop/
 const BACKEND_CONTAINER = process.env.CANDADO_BACKEND_CONTAINER || 'legacy-backend-laravel.test-1'
 const BACKEND_TARGET = process.env.CANDADO_BACKEND_TARGET || 'http://host.docker.internal:5274/api/v1'
 const SAVED = join(dirname(fileURLToPath(import.meta.url)), '..', '.data', 'backend.json')
+// Las variables del .env que `backend on` cambia y a qué. El valor anterior de cada una queda en .data/backend.json.
+const BACKEND_VARS = {
+  MERCHANT_GATEWAYS_HOST: BACKEND_TARGET,
+  MESSAGING_SERVICE_HOST: process.env.CANDADO_MESSAGING_TARGET || 'http://host.docker.internal:5275',
+}
 const HELP = `candado — el laboratorio del bloqueo de equipos (candado/CLAUDE.md)
 
   bin/candado status                      el gateway, las hipótesis, las fallas y los equipos
@@ -30,8 +35,10 @@ const HELP = `candado — el laboratorio del bloqueo de equipos (candado/CLAUDE.
   bin/candado gateway <GET|POST|PUT> <ruta> [--body '{…}'] [--tenant …]
                                           una llamada suelta al gateway, p. ej. PUT /devices/release --body '{"deviceIds":["…"]}'
   bin/candado reset                       sin equipos, sin llamadas, hipótesis por defecto
-  bin/candado backend status|on|off       legacy-backend LOCAL contra el gateway de Candado: on cambia
-                                          MERCHANT_GATEWAYS_HOST en su .env (guarda el anterior), off lo devuelve
+  bin/candado backend status|on|off       legacy-backend LOCAL contra Candado: on apunta MERCHANT_GATEWAYS_HOST al
+                                          gateway y MESSAGING_SERVICE_HOST al buzón (guarda los anteriores), off los devuelve
+  bin/candado messages [--n 10] [--json]  lo que el backend le pidió mandar a la mensajería (no salió de la Mac)
+  bin/candado messages clear              vacía el buzón
 
 Lo que muestra es el merchant-gateways real frente a una hipótesis, no lo que hace Trustonic.`
 
@@ -136,6 +143,15 @@ switch (cmd) {
     console.log(JSON.stringify(c, null, 2))
     break
   }
+  case 'messages': {
+    if (f._[0] === 'clear') { await api('DELETE', '/messages'); console.log('buzón vacío'); break }
+    const s = await api('GET', '/state')
+    const list = s.messages.slice(-Number(f.n || 10))
+    if (f.json) { console.log(JSON.stringify(list, null, 2)); break }
+    if (!list.length) console.log(`el buzón (${s.messaging}) está vacío`)
+    for (const m of list) console.log(`#${m.seq} ${new Date(m.at).toLocaleTimeString('es-CO', { hour12: false })} ${m.method} ${m.path} → ${m.to || '?'}${m.kind ? ' [' + m.kind + ']' : ''}\n     ${(m.text || JSON.stringify(m.body)).slice(0, 220)}`)
+    break
+  }
   case 'backend':
     backend(f._[0] || 'status')
     break
@@ -148,15 +164,22 @@ switch (cmd) {
     process.exit(2)
 }
 
-// ---- legacy-backend local contra el gateway de Candado ----
-function envValue(text) {
-  const m = text.match(/^MERCHANT_GATEWAYS_HOST=(.*)$/m)
+// ---- legacy-backend local contra el gateway y el buzón de Candado ----
+function envValue(text, name) {
+  const m = text.match(new RegExp(`^${name}=(.*)$`, 'm'))
   return m ? m[1].trim() : null
 }
-function setEnvValue(text, value) {
-  return /^MERCHANT_GATEWAYS_HOST=/m.test(text)
-    ? text.replace(/^MERCHANT_GATEWAYS_HOST=.*$/m, `MERCHANT_GATEWAYS_HOST=${value}`)
-    : `${text.replace(/\n?$/, '\n')}MERCHANT_GATEWAYS_HOST=${value}\n`
+function setEnvValue(text, name, value) {
+  const re = new RegExp(`^${name}=.*$`, 'm')
+  if (value == null) return text.replace(new RegExp(`^${name}=.*\\n?`, 'm'), '')
+  return re.test(text) ? text.replace(re, `${name}=${value}`) : `${text.replace(/\n?$/, '\n')}${name}=${value}\n`
+}
+function loadSaved() {
+  if (!existsSync(SAVED)) return { vars: {} }
+  const raw = JSON.parse(readFileSync(SAVED, 'utf8'))
+  // El formato de antes guardaba sólo el gateway.
+  if (!raw.vars) return { vars: { MERCHANT_GATEWAYS_HOST: raw.previous ?? null }, at: raw.at }
+  return raw
 }
 function reloadBackend() {
   // `artisan serve` se reinicia solo al cambiar el .env; config:clear por si alguien cacheó la config.
@@ -170,30 +193,48 @@ function reloadBackend() {
 function backend(action) {
   const envFile = join(BACKEND_DIR, '.env')
   if (!existsSync(envFile)) { console.error(`candado: no está ${envFile} (CANDADO_BACKEND_DIR)`); process.exit(1) }
-  const text = readFileSync(envFile, 'utf8')
-  const current = envValue(text)
-  const saved = existsSync(SAVED) ? JSON.parse(readFileSync(SAVED, 'utf8')) : null
+  let text = readFileSync(envFile, 'utf8')
+  const saved = loadSaved()
   if (action === 'status') {
-    console.log(`legacy-backend local: MERCHANT_GATEWAYS_HOST=${current ?? '(no está)'}`)
-    console.log(current === BACKEND_TARGET ? '  → apunta al gateway de Candado' : '  → NO apunta a Candado')
-    if (saved) console.log(`  el valor anterior guardado: ${saved.previous ?? '(no estaba)'} (${saved.at})`)
+    for (const [name, target] of Object.entries(BACKEND_VARS)) {
+      const cur = envValue(text, name)
+      console.log(`${name}=${cur ?? '(no está)'}  ${cur === target ? '→ Candado' : '→ NO es Candado'}`)
+      if (name in saved.vars) console.log(`  el anterior guardado: ${saved.vars[name] ?? '(no estaba)'}`)
+    }
     return
   }
   if (action === 'on') {
-    if (current === BACKEND_TARGET) { console.log('legacy-backend local ya apunta al gateway de Candado'); return }
+    let changed = 0
+    for (const [name, target] of Object.entries(BACKEND_VARS)) {
+      const cur = envValue(text, name)
+      if (cur === target) continue
+      saved.vars[name] = cur
+      text = setEnvValue(text, name, target)
+      console.log(`${name}: ${cur ?? '(no estaba)'} → ${target}`)
+      changed++
+    }
+    if (!changed) { console.log('legacy-backend local ya apunta al gateway y al buzón de Candado'); return }
     mkdirSync(dirname(SAVED), { recursive: true })
-    writeFileSync(SAVED, JSON.stringify({ previous: current, at: new Date().toISOString() }, null, 1))
-    writeFileSync(envFile, setEnvValue(text, BACKEND_TARGET))
-    console.log(`legacy-backend local: MERCHANT_GATEWAYS_HOST ${current ?? '(no estaba)'} → ${BACKEND_TARGET}`)
-    console.log(`  el anterior queda en ${SAVED}; \`bin/candado backend off\` lo devuelve`)
+    writeFileSync(SAVED, JSON.stringify({ vars: saved.vars, at: new Date().toISOString() }, null, 1))
+    writeFileSync(envFile, text)
+    console.log(`  los anteriores quedan en ${SAVED}; \`bin/candado backend off\` los devuelve`)
     reloadBackend()
     return
   }
   if (action === 'off') {
-    if (!saved) { console.error('candado: no hay valor anterior guardado; nada que devolver'); process.exit(1) }
-    if (current !== BACKEND_TARGET) { console.error(`candado: el .env ya no apunta a Candado (${current}); no lo toco`); process.exit(1) }
-    writeFileSync(envFile, saved.previous == null ? text.replace(/^MERCHANT_GATEWAYS_HOST=.*\n?/m, '') : setEnvValue(text, saved.previous))
-    console.log(`legacy-backend local: MERCHANT_GATEWAYS_HOST → ${saved.previous ?? '(quitada)'}`)
+    let changed = 0
+    for (const [name, target] of Object.entries(BACKEND_VARS)) {
+      const cur = envValue(text, name)
+      if (!(name in saved.vars)) continue
+      if (cur !== target) { console.log(`${name}: ya no apunta a Candado (${cur}); no lo toco`); continue }
+      text = setEnvValue(text, name, saved.vars[name])
+      console.log(`${name} → ${saved.vars[name] ?? '(quitada)'}`)
+      delete saved.vars[name]
+      changed++
+    }
+    if (!changed) { console.error('candado: nada que devolver'); process.exit(1) }
+    writeFileSync(envFile, text)
+    writeFileSync(SAVED, JSON.stringify({ vars: saved.vars, at: new Date().toISOString() }, null, 1))
     reloadBackend()
     return
   }

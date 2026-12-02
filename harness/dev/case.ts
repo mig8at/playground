@@ -170,6 +170,17 @@ const productKey = (rt: number, id: number, slug: string) =>
  *  el cierre con `CP050` («error durante el cálculo del plan de pagos») — un mensaje que no menciona
  *  las cuotas por ningún lado. Medido en producción: Credifamilia va en 24, 36, 48, 12, 6, 18 y 9 —
  *  **nunca en 4**, que es el default histórico de este runner. Se pasa por caso: `@cuotas=24`. */
+/** El IMEI con su dígito de control de Luhn: 14 dígitos → 15. Es lo que valida el gateway real del bloqueo. */
+function withLuhn(body14: string): string {
+    let sum = 0;
+    for (let i = 0; i < 14; i++) {
+        let d = Number(body14[13 - i]);
+        if (i % 2 === 0) { d *= 2; if (d > 9) d -= 9; }
+        sum += d;
+    }
+    return body14 + String((10 - (sum % 10)) % 10);
+}
+
 async function closeCreditopX(arr: any[], ur: number, tel: string, amount: number,
                                post: any, get: any, order: number | null = null, installments = 4) {
     // Si el caso pidió una entidad concreta (`#hash:173`), se cierra por ÉSA. Sin pedido, el primer
@@ -336,8 +347,10 @@ async function closeCreditopX(arr: any[], ur: number, tel: string, amount: numbe
 
     let aut;
     if (isImei?.p === 'IMEI') {
-        // IMEI derivado del uReq: 15 dígitos, estable por caso y distinto entre casos paralelos.
-        const imei = String(35000000000000 + (ur % 1_000_000_000)).slice(0, 15).padEnd(15, '0');
+        // IMEI derivado del uReq: 14 dígitos estables por caso y distintos entre casos paralelos, más el dígito
+        // de control de Luhn. Sin él, el gateway real lo rechaza (`DEVICE_UID_NOT_VALID_LUHN` → «Invalid IMEI»);
+        // el mock-mdm no lo valida, por eso no se veía. Medido con Candado el 2026-12-02 (candado/CLAUDE.md).
+        const imei = withLuhn(String(35000000000000 + (ur % 1_000_000_000)).slice(0, 14).padEnd(14, '0'));
         const reg = await post('/api/loans/requests/device/register', { user_request_id: ur, imei });
         if (reg.status !== 200) {
             return { cerro: false, motivo: `${ctopx.name}: device/register HTTP ${reg.status}`, estado: null };

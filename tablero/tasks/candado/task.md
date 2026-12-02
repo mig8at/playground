@@ -12,15 +12,17 @@ jira_title: ""
 
 ## Pendientes
 
-- [ ] Correr el cambio de IMEI de punta a punta contra el gateway real en local, con las tres hipótesis del release
-  de un equipo bloqueado; termina con el resultado de cada una como bloque en la pila de #147.
+- [x] Correr el cambio de IMEI contra el gateway real en local con las tres hipótesis del release de un equipo
+  bloqueado — el resultado de cada una está en la pila de #147.
 - [ ] Contrastar las hipótesis con LB One real en qa, sólo con consultas de estado; termina cuando se sepa qué
   devuelve `query/devices` para un equipo bloqueado y uno liberado.
   Depende de: quien maneje los teléfonos de prueba de qa — un equipo para probar el release.
 - [x] Apuntar legacy-backend local a este gateway — `bin/candado backend on|off`; `enroll` de legacy-backend local
   inscribió, consultó y guardó la fila con IMEI por el gateway real (ver la pila).
-- [ ] Recorrer el registro del IMEI por el wizard local (asesor); termina con un registro desde la pantalla. Antes,
-  apagar o simular la mensajería local: la ruta le manda un mensaje al titular.
+- [x] Simular la mensajería local y cerrar un crédito IMEI por las rutas del wizard — buzón en `:5275`; la suite
+  `imei` cerró en 11 con el equipo inscrito por el gateway real y los mensajes en el buzón (ver la pila).
+- [ ] Recorrer las pantallas de IMEI del front local (`/imei` del asesor); termina con un registro hecho desde la
+  pantalla. El motor de navegador del harness no sigue el handoff por QR.
 
 ## Objetivo
 

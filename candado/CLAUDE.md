@@ -76,11 +76,19 @@ Medido el 2026-12-02 con el gateway `d136fff`:
 
 ## legacy-backend local contra Candado
 
-    bin/candado backend status      a qué gateway le habla legacy-backend local
-    bin/candado backend on          MERCHANT_GATEWAYS_HOST=http://host.docker.internal:5274/api/v1 en su .env
-    bin/candado backend off         devuelve el valor anterior (guardado en candado/.data/backend.json)
+    bin/candado backend status      a qué gateway y a qué mensajería le habla legacy-backend local
+    bin/candado backend on          MERCHANT_GATEWAYS_HOST=http://host.docker.internal:5274/api/v1 (el gateway) y
+                                    MESSAGING_SERVICE_HOST=http://host.docker.internal:5275 (el buzón) en su .env
+    bin/candado backend off         devuelve los valores anteriores (guardados en candado/.data/backend.json)
+    bin/candado messages [--n 10]   lo que el backend le pidió mandar a la mensajería · `messages clear` lo vacía
 
-`on` cambia una sola línea del `.env` de `~/Desktop/CREDITOP/github/legacy-backend` (`CANDADO_BACKEND_DIR`), guarda la
+**El buzón** (`:5275`, flag `-messaging` del servidor) imita al messaging-service: cualquier ruta contesta 200 con un id,
+y guarda lo que le pidieron mandar (pestaña «Mensajes» de la interfaz). Con `backend on`, nada de lo que manda el
+backend local sale de la Mac. ⚠ El 2026-12-02 en `:8082` corría el messaging-service REAL (levantado desde su clon):
+sin el buzón, el registro le habría mandado el aviso al titular por ahí. Las otras salidas del backend local no mandan:
+las credenciales de Twilio del `.env` local son de relleno (ceros) y el correo va al log (`MAIL_MAILER=log`).
+
+`on` cambia sólo esas líneas del `.env` de `~/Desktop/CREDITOP/github/legacy-backend` (`CANDADO_BACKEND_DIR`), guarda la
 anterior y corre `config:clear` en el contenedor; `artisan serve` se reinicia solo al cambiar el `.env`. El contenedor
 llega al gateway (que escucha en 127.0.0.1) por `host.docker.internal`. `off` sólo devuelve el valor si el `.env` sigue
 apuntando a Candado: si alguien lo cambió, no lo toca.
@@ -96,9 +104,19 @@ al que le pongas tenant después necesita reiniciar Candado (`bin/cockpit restar
 gateway es el real y una tenant que no está en el secreto da `invalid_tenant`. Con `backend on`, `mock-mdm` queda sin
 usar. El `.env` local apuntaba a `mock-mdm` antes del 2026-12-02.
 
-⚠ **El registro por la ruta del wizard (`POST /api/loans/requests/device/register`) le manda un mensaje al titular**
-por la mensajería local (`MESSAGING_SERVICE_HOST`), que puede salir de verdad. Para probar el gateway sin mandar nada,
-llamar el servicio con una receta del harness (corre PHP adentro de la app local):
+**El cierre IMEI de punta a punta** es la suite del harness, que llama las mismas rutas que la pantalla del asesor
+(`device/register` → `device/{ur}/disburse`):
+
+    make harness-suite SUITE=harness/suites/imei.json TARGET=local CLOSE=1 LAMBDA=1
+
+Medido el 2026-12-02 con `backend on`: CeluRD Test (`#1bfb8cd0`), SmartPay (152), solicitud 468519, 16 s, **estado 11
+con el IMEI inscrito**. Por Candado pasaron token, `upload` y `query`; al buzón llegaron el aviso «tu dispositivo ha
+sido registrado» y el comprobante `disbursement_voucher_do`. ⚠ Antes de ese día el harness armaba un IMEI que casi nunca
+pasaba Luhn (el `mock-mdm` no lo valida; el gateway real sí): `dev/case.ts` le agrega el dígito de control.
+Las pantallas de IMEI del front (`/imei`, `imei/scan`) no las recorre ningún motor del harness todavía: viven después
+del handoff por QR al segundo dispositivo.
+
+Para tocar un solo servicio sin el flujo, una receta del harness (corre PHP adentro de la app local):
 
     make harness-recipe CODE='$s = app(\Modules\Partner\App\Services\AlliedProductService::class); return $s->enroll("352096324231101", <solicitud>);'
 
@@ -109,5 +127,6 @@ la consulta trajo «HOT 50 Pro» y la fila de `user_request_products` quedó con
 
 ## Lo que falta
 
-- Recorrer el registro del IMEI por el wizard local (asesor) con la mensajería apagada o apuntada a un mock.
+- Recorrer las PANTALLAS de IMEI del front local (`/imei` del asesor), no sólo sus rutas: el motor de navegador del
+  harness no sigue el handoff por QR.
 - Contrastar las hipótesis con LB One real en qa (sólo consultas de estado; el release es irreversible).

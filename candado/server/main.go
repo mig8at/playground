@@ -84,12 +84,25 @@ type Event struct {
 	Fault  bool      `json:"fault,omitempty"`
 }
 
+// Message es lo que legacy-backend le pidió a la mensajería y el buzón de Candado se quedó (no sale de la Mac).
+type Message struct {
+	Seq    int       `json:"seq"`
+	At     time.Time `json:"at"`
+	Method string    `json:"method"`
+	Path   string    `json:"path"`
+	To     string    `json:"to,omitempty"`
+	Kind   string    `json:"kind,omitempty"` // sms · whatsapp · email, según lo que traiga el pedido
+	Text   string    `json:"text,omitempty"`
+	Body   any       `json:"body,omitempty"`
+}
+
 type State struct {
-	Devices map[string]*Device `json:"devices"`
-	Knobs   Knobs              `json:"knobs"`
-	Faults  []Fault            `json:"faults"`
-	Events  []Event            `json:"events"`
-	Seq     int                `json:"seq"`
+	Messages []Message          `json:"messages"`
+	Devices  map[string]*Device `json:"devices"`
+	Knobs    Knobs              `json:"knobs"`
+	Faults   []Fault            `json:"faults"`
+	Events   []Event            `json:"events"`
+	Seq      int                `json:"seq"`
 }
 
 // Las tenants. El gateway guarda en Secrets Manager una llave por tenant (candado/gateway.sh): la llave de la tenant
@@ -134,11 +147,12 @@ func (s *Server) isTenant(t string) bool {
 }
 
 type Server struct {
-	mu        sync.Mutex
-	st        State
-	file      string
-	gatewayAt string
-	client    *http.Client
+	mu          sync.Mutex
+	st          State
+	file        string
+	gatewayAt   string
+	client      *http.Client
+	messagingAt string
 	// La falla de negocio de la llamada en curso: se aplica al primer equipo. Sólo con el candado tomado.
 	pendingItemFault *Fault
 }
@@ -504,7 +518,8 @@ func (s *Server) snapshot() map[string]any {
 	// Listas vacías, nunca null: la interfaz las recorre sin preguntar.
 	events := append([]Event{}, s.st.Events...)
 	faults := append([]Fault{}, s.st.Faults...)
-	return map[string]any{"devices": devices, "knobs": s.st.Knobs, "knobChoices": knobChoices, "faults": faults,
+	messages := append([]Message{}, s.st.Messages...)
+	return map[string]any{"messages": messages, "messaging": s.messagingAt, "devices": devices, "knobs": s.st.Knobs, "knobChoices": knobChoices, "faults": faults,
 		"tenants": tl, "events": events, "gateway": s.gatewayAt}
 }
 
@@ -612,6 +627,13 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 	case path == "/faults" && r.Method == "DELETE":
 		s.mu.Lock()
 		s.st.Faults = nil
+		s.save()
+		s.mu.Unlock()
+		writeJSON(w, 200, map[string]bool{"ok": true})
+
+	case path == "/messages" && r.Method == "DELETE":
+		s.mu.Lock()
+		s.st.Messages = nil
 		s.save()
 		s.mu.Unlock()
 		writeJSON(w, 200, map[string]bool{"ok": true})
@@ -926,19 +948,93 @@ func explain(c *Call, okText string) string {
 
 // ---------------------------------------------------------------------------------------------------------------
 
+// ---------------------------------------------------------------------------------------------------------------
+// El buzón: imita al messaging-service (cualquier ruta contesta 200) y guarda lo que le pidieron mandar. Con
+// `bin/candado backend on`, MESSAGING_SERVICE_HOST de legacy-backend local apunta acá: probar el wizard no le manda
+// nada a nadie.
+
+// firstString busca, a cualquier profundidad, el primer valor de texto de alguna de esas claves.
+func firstString(v any, keys ...string) string {
+	switch t := v.(type) {
+	case map[string]any:
+		for _, k := range keys {
+			if x, ok := t[k]; ok {
+				if str, ok := x.(string); ok && str != "" {
+					return str
+				}
+			}
+		}
+		for _, x := range t {
+			if str := firstString(x, keys...); str != "" {
+				return str
+			}
+		}
+	case []any:
+		for _, x := range t {
+			if str := firstString(x, keys...); str != "" {
+				return str
+			}
+		}
+	}
+	return ""
+}
+
+func (s *Server) messaging(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Path == "/health" {
+		writeJSON(w, 200, map[string]string{"status": "ok"})
+		return
+	}
+	if r.Method == http.MethodGet {
+		writeJSON(w, 200, map[string]any{"success": true, "data": []any{}, "messages": []any{}})
+		return
+	}
+	var body any
+	_ = json.NewDecoder(r.Body).Decode(&body)
+	kind := strings.ToLower(firstString(body, "channel", "type", "messageType", "message_type"))
+	if strings.Contains(r.URL.Path, "email") {
+		kind = "email"
+	}
+	s.mu.Lock()
+	s.st.Seq++
+	m := Message{Seq: s.st.Seq, At: time.Now(), Method: r.Method, Path: r.URL.Path, Kind: kind, Body: body,
+		To:   firstString(body, "to", "phone", "phone_number", "phoneNumber", "recipient", "cellphone", "email"),
+		Text: firstString(body, "message", "body", "text", "content", "template", "template_name", "templateName")}
+	s.st.Messages = append(s.st.Messages, m)
+	if len(s.st.Messages) > 200 {
+		s.st.Messages = s.st.Messages[len(s.st.Messages)-200:]
+	}
+	s.event(Event{Source: "message", Op: "message", Detail: fmt.Sprintf("%s %s → %s", r.Method, r.URL.Path, m.To)})
+	s.save()
+	s.mu.Unlock()
+	id := fmt.Sprintf("candado-%d", m.Seq)
+	writeJSON(w, 200, map[string]any{"success": true, "status": "queued", "id": id, "message_id": id, "sid": id,
+		"data": map[string]any{"id": id, "message_id": id, "status": "queued"}})
+}
+
 func main() {
 	serve := flag.String("serve", "127.0.0.1:5273", "dónde escucha")
 	gateway := flag.String("gateway", "http://127.0.0.1:5274", "el merchant-gateways local")
 	data := flag.String("data", "candado/.data/state.json", "dónde se guarda el estado")
+	msgAt := flag.String("messaging", "127.0.0.1:5275", "dónde escucha el buzón que imita al messaging-service (vacío: no)")
 	flag.Parse()
 
-	s := &Server{file: *data, gatewayAt: strings.TrimRight(*gateway, "/"), client: &http.Client{Timeout: 20 * time.Second}}
+	s := &Server{file: *data, gatewayAt: strings.TrimRight(*gateway, "/"), messagingAt: *msgAt, client: &http.Client{Timeout: 20 * time.Second}}
 	s.load()
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("/integration/api/v2/", s.lbone)
 	mux.HandleFunc("/api/", s.api)
 	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, 200, map[string]string{"status": "ok"}) })
+	if *msgAt != "" {
+		go func() {
+			mm := http.NewServeMux()
+			mm.HandleFunc("/", s.messaging)
+			log.Printf("candado: buzón de mensajería en http://%s", *msgAt)
+			if err := http.ListenAndServe(*msgAt, mm); err != nil {
+				log.Printf("candado: el buzón no pudo escuchar en %s: %v", *msgAt, err)
+			}
+		}()
+	}
 	log.Printf("candado: LB One simulado y API en http://%s · gateway en %s", *serve, s.gatewayAt)
 	if err := http.ListenAndServe(*serve, mux); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		log.Fatal(err)
