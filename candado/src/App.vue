@@ -60,7 +60,6 @@ const timeline = computed(() => {
       after: e.after || '', code: e.code, detail: e.detail }))
 })
 const newPhoneImei = ref('')
-const newPhoneLocked = ref(false)
 const phoneBusy = ref(false)
 const phoneError = ref('')
 const newImeiSimple = ref('')
@@ -74,7 +73,7 @@ function randomImei() {
 }
 async function setPhone() {
   phoneError.value = ''
-  try { await api('POST', '/phone', { imei: newPhoneImei.value.trim(), tenant: 'candado-tenant-a', locked: newPhoneLocked.value }); newPhoneImei.value = ''; simpleResult.value = null; await load() } catch (e) { phoneError.value = e.message }
+  try { await api('POST', '/phone', { imei: newPhoneImei.value.trim(), tenant: 'candado-tenant-a', locked: false }); newPhoneImei.value = ''; simpleResult.value = null; await load() } catch (e) { phoneError.value = e.message }
 }
 async function phoneAction(op) {
   if (!phone.value) return
@@ -289,7 +288,7 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
       <div class="region-head">
         <span>Celular</span>
         <div v-if="state.phoneStart" class="region-actions">
-          <button type="button" class="region-action" :disabled="running" :title="`Empezar de cero: el celular ${state.phoneStart.imei} vuelve a como se vendió (${state.phoneStart.locked ? 'bloqueado' : 'desbloqueado'}), sin pasos ni llamadas. Las hipótesis se quedan.`" aria-label="Empezar de cero con el mismo celular" @click="resetPhone"><span class="ui-icon" data-icon="restart" aria-hidden="true"></span></button>
+          <button type="button" class="region-action" :disabled="running" :title="`Empezar de cero: el celular ${state.phoneStart.imei} vuelve enrolado y desbloqueado, como recién vendido, sin pasos ni llamadas. Las hipótesis se quedan.`" aria-label="Empezar de cero con el mismo celular" @click="resetPhone"><span class="ui-icon" data-icon="restart" aria-hidden="true"></span></button>
         </div>
       </div>
       <div class="region-body">
@@ -313,13 +312,13 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
           <div v-if="lineage.length > 1" class="small muted">IMEI anteriores: <span class="mono">{{ lineage.slice(0, -1).join(', ') }}</span></div>
         </div>
         <div v-else class="phone-new">
-          <p class="hint">Poné el celular del crédito: queda enrolado, como uno que ya se vendió.</p>
+          <p class="hint">Poné el celular del crédito: queda enrolado y desbloqueado, como recién vendido. Para probar la mora, después «Bloquear».</p>
           <div class="add-row">
             <input v-model="newPhoneImei" class="input input-sm mono" maxlength="15" placeholder="IMEI de 15 dígitos" />
             <button type="button" class="btn btn-ghost btn-sm" @click="newPhoneImei = randomImei()">Generar</button>
           </div>
           <div class="add-row">
-            <label class="checkbox-row small"><input v-model="newPhoneLocked" type="checkbox" class="checkbox" /> bloqueado (en mora)</label>
+            
             <button type="button" class="btn btn-secondary btn-sm" :disabled="newPhoneImei.length !== 15" @click="setPhone">Poner</button>
           </div>
         </div>

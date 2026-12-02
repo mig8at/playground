@@ -19,10 +19,12 @@ liberar…), con lo que respondió la plataforma o el código con que falló. Ce
 de prueba válido) y los pasos del cambio. Derecha: las hipótesis. Lo demás (créditos, qa, llamadas, mensajes, fallas)
 está en **«Avanzado»**, en la barra de abajo; la elección se recuerda en el navegador.
 
-- **Empezar de cero** (el ícono de reinicio del encabezado «Celular», o `bin/candado phone-reset`): el mismo celular vuelve
-  a como se vendió (IMEI, tenant y si estaba bloqueado, guardados en `phoneStart`), y se borran los demás equipos, las
-  llamadas, los mensajes y las fallas. Las hipótesis se quedan: son la condición de la prueba. `bin/candado phone <imei>
-  [--locked]` pone otro celular.
+- **El estado limpio es el de un celular recién vendido: enrolado y desbloqueado** (decisión de Miguel, 2026-12-02). Es el
+  caso normal del cambio por garantía, sin ningún bloqueo. La mora es un caso aparte que se arma encima con «Bloquear».
+- **Empezar de cero** (el ícono de reinicio del encabezado «Celular», o `bin/candado phone-reset`): el mismo celular
+  (IMEI y tenant, guardados en `phoneStart`) vuelve enrolado y desbloqueado, y se borran los demás equipos, las llamadas,
+  los mensajes y las fallas. Las hipótesis se quedan: son la condición de la prueba. `bin/candado phone <imei>` pone
+  otro celular (`--locked` sólo por consola, para arrancar ya en mora).
 - El celular es el que tiene el crédito: el servidor guarda el IMEI en foco y los que tuvo (`focus`, `lineage`). Cuando
   un cambio sale bien desde el celular, el foco pasa al IMEI nuevo. `POST /api/phone {imei, tenant, locked}` pone uno.
 - El cambio de la vista simple usa el orden seguro con «bloquear el nuevo si el actual estaba bloqueado», **en el mismo

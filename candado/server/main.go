@@ -694,7 +694,8 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 
 	case path == "/phone/reset" && r.Method == "POST":
 		// Empezar de cero con el mismo celular: se borran los equipos, las llamadas, los mensajes y las fallas, y el
-		// celular vuelve a como se vendió. Las hipótesis se quedan: son la condición de la prueba, no su resultado.
+		// celular vuelve al estado limpio de uno recién vendido: ENROLADO Y DESBLOQUEADO (decisión de Miguel,
+		// 2026-12-02; la mora se arma encima con «Bloquear»). Las hipótesis se quedan: son la condición de la prueba.
 		s.mu.Lock()
 		start := s.st.PhoneStart
 		if start == nil {
@@ -703,8 +704,10 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		knobs := s.st.Knobs
+		clean := *start
+		clean.Locked = false
 		s.st = State{Devices: map[string]*Device{}, Knobs: knobs}
-		d := s.putPhone(*start)
+		d := s.putPhone(clean)
 		s.save()
 		s.mu.Unlock()
 		writeJSON(w, 200, d)

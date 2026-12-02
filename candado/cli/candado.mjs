@@ -35,7 +35,7 @@ const HELP = `candado — el laboratorio del bloqueo de equipos (candado/CLAUDE.
                                           cuándo aplica el teléfono un bloqueo o desbloqueo (mientras, se rechaza otra acción)
   bin/candado checkin <imei>              «el teléfono se conectó»: aplica la acción pendiente
   bin/candado phone <imei> [--locked]     el celular de la vista simple (vendido y enrolado)
-  bin/candado phone-reset                 empezar de cero con el mismo celular (las hipótesis se quedan)
+  bin/candado phone-reset                 empezar de cero con el mismo celular, enrolado y desbloqueado (las hipótesis se quedan)
   bin/candado fault <upload|query|lock|unlock|release> [--status 500] [--code INTERNAL_ERROR] [--times 1]
   bin/candado fault clear                 las fallas inyectadas en la próxima llamada
   bin/candado swap --old <imei> --new <imei> [--order safe|release_first] [--no-unlock] [--relock] [--tenant …] [--json]
