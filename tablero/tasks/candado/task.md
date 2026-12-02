@@ -21,8 +21,8 @@ jira_title: ""
   inscribió, consultó y guardó la fila con IMEI por el gateway real (ver la pila).
 - [x] Simular la mensajería local y cerrar un crédito IMEI por las rutas del wizard — buzón en `:5275`; la suite
   `imei` cerró en 11 con el equipo inscrito por el gateway real y los mensajes en el buzón (ver la pila).
-- [ ] Recorrer las pantallas de IMEI del front local (`/imei` del asesor); termina con un registro hecho desde la
-  pantalla. El motor de navegador del harness no sigue el handoff por QR.
+- [x] Recorrer la pantalla de IMEI del asesor en el front local — `harness/dev/imei-screen.ts` registró desde la
+  pantalla y llegó a «¡Listo! IMEI 1 confirmado»; el error de un IMEI ya enrolado también se ve (ver la pila).
 
 ## Objetivo
 

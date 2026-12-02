@@ -113,8 +113,21 @@ Medido el 2026-12-02 con `backend on`: CeluRD Test (`#1bfb8cd0`), SmartPay (152)
 con el IMEI inscrito**. Por Candado pasaron token, `upload` y `query`; al buzón llegaron el aviso «tu dispositivo ha
 sido registrado» y el comprobante `disbursement_voucher_do`. ⚠ Antes de ese día el harness armaba un IMEI que casi nunca
 pasaba Luhn (el `mock-mdm` no lo valida; el gateway real sí): `dev/case.ts` le agrega el dígito de control.
-Las pantallas de IMEI del front (`/imei`, `imei/scan`) no las recorre ningún motor del harness todavía: viven después
-del handoff por QR al segundo dispositivo.
+**La pantalla del asesor, con navegador** (`/merchant/<hash>/<ur>/imei` del wizard local :5174), con
+`harness/dev/imei-screen.ts`. Tres pasos:
+
+    STOP_BEFORE_DEVICE=1 make harness-suite SUITE=harness/suites/imei.json TARGET=local CLOSE=1 LAMBDA=1   # firmada, en 28, sin equipo
+    make harness-login TARGET=local MERCHANT=1bfb8cd0                                                    # la sesión del asesor de prueba (abre una ventana)
+    cd harness && E2E_TARGET=local node dev/imei-screen.ts --hash 1bfb8cd0 --ureq <ur> --imei <15 dígitos> --phone <celular de la cliente>
+
+`imei-screen` usa la sesión más nueva de `connectors/.auth/sessions/`, llena IMEI, confirmación y celular (+1 en RD),
+toca «Confirmar», sigue hasta donde lleve y deja una captura por paso en `harness/.runs/imei-screen-<ur>/`
+(`--inspect` sólo abre y lista los campos). Medido el 2026-12-02: la 468520 llegó a «¡Listo! IMEI 1 confirmado»
+(`imei/scan/success`) en 7,6 s y quedó en 11 con el Galaxy A51; la 468521 con un IMEI ya enrolado se quedó en `/imei`
+con «No pudimos registrar el dispositivo · El dispositivo ya está registrado» (el gateway contestó `DEVICE_UID_EXIST`).
+⚠ El celular que se escribe ahí PISA el de la cliente (el action lo actualiza antes de registrar): usá el suyo.
+⚠ Sin `apps/loan-request-wizard/.env.local` el wizard le pega a dev al reiniciarse (`harness-local`); el 2026-12-02
+faltaba y se restauró de `.env.local.asesor-bak`. Lo que sigue sin recorrerse es el escaneo con la cámara (`imei/scan`).
 
 Para tocar un solo servicio sin el flujo, una receta del harness (corre PHP adentro de la app local):
 
@@ -127,6 +140,5 @@ la consulta trajo «HOT 50 Pro» y la fila de `user_request_products` quedó con
 
 ## Lo que falta
 
-- Recorrer las PANTALLAS de IMEI del front local (`/imei` del asesor), no sólo sus rutas: el motor de navegador del
-  harness no sigue el handoff por QR.
+- El escaneo con cámara (`imei/scan`): `imei-screen` va por el formulario manual.
 - Contrastar las hipótesis con LB One real en qa (sólo consultas de estado; el release es irreversible).

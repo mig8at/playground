@@ -346,6 +346,13 @@ async function closeCreditopX(arr: any[], ur: number, tel: string, amount: numbe
         [Number(ctopx.id)]).catch(() => null);
 
     let aut;
+    if (isImei?.p === 'IMEI' && process.env.STOP_BEFORE_DEVICE === '1') {
+        // Para recorrer a mano la pantalla del asesor (`/merchant/<hash>/<ur>/imei`): la firma ya dejó la solicitud
+        // en «Autorizado pendiente desembolso» y el registro del equipo lo hace la pantalla, no el runner.
+        const e = await one<{ e: number }>('SELECT user_request_status_id e FROM user_requests WHERE id=?', [ur]).catch(() => null);
+        return { cerro: false, estado: e?.e ?? null,
+                 motivo: `${ctopx.name}: detenido antes de registrar el equipo (STOP_BEFORE_DEVICE=1): lista para /imei` };
+    }
     if (isImei?.p === 'IMEI') {
         // IMEI derivado del uReq: 14 dígitos estables por caso y distintos entre casos paralelos, más el dígito
         // de control de Luhn. Sin él, el gateway real lo rechaza (`DEVICE_UID_NOT_VALID_LUHN` → «Invalid IMEI»);
