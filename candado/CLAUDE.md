@@ -74,6 +74,29 @@ Medido el 2026-12-02 con el gateway `d136fff`:
 - Preguntar si el gateway está arriba no ensucia las llamadas: la sonda va sin `X-Lb-Tenant-Id`, y el gateway contesta
   400 desde su middleware sin llegar a LB One.
 
+## Los créditos de la base, y el modo qa
+
+El panel izquierdo tiene dos pestañas: **Créditos** (los vigentes con equipo de la base, los últimos 40 o los que
+coinciden con la búsqueda por solicitud o IMEI) y **Equipos** (los del LB One simulado). Se lee por `bin/pg sql`, sólo
+lectura (`server/credits.go`).
+
+- **«Listo» es lo mismo que pide el backend del cambio** (`DeviceSwapService::context` de CORE-654): crédito vigente,
+  path IMEI, con IMEI, comercio con tenant de Trustonic y sin bloqueo en vuelo (`pending`, `pending_release`); además
+  un IMEI con Luhn y, en local, que esté en Candado. Cada uno que no está listo dice por qué.
+- **«Traer a Candado»** (local) inscribe el IMEI de un crédito en el LB One simulado con el alias de la tenant de su
+  comercio, bloqueado si la base tiene un bloqueo abierto. No aparece para un IMEI sin Luhn: medido el 2026-12-02, 6 de
+  los 9 créditos locales de CeluRD tienen IMEI que armó el harness antes de la corrección y el gateway real rechazaría.
+- Elegir un crédito listo llena el IMEI actual y la tenant del ensayo.
+- **qa, en la barra de abajo («Local · qa»), es SÓLO LECTURA**: allá el gateway le habla a la plataforma real con
+  teléfonos físicos y liberar es irreversible. En qa se apagan el ensayo, las perillas, las fallas, el reinicio y «Traer
+  a Candado»; el servidor rechaza con 403 cualquier escritura con `target: qa`. La barra lleva la marca «qa · sólo
+  lectura» y una línea de advertencia. Sirve para elegir el crédito y el equipo antes de una prueba real y ver después
+  cómo quedó en la base (`device_locks`; `device_swaps` cuando el backend llegue a qa). El estado del equipo en la
+  plataforma real no se ve: la base dice lo que se intentó. La elección se recuerda en el navegador.
+
+    bin/candado credits [--target qa] [--q <solicitud|imei>]
+    bin/candado adopt <solicitud>          # sólo local
+
 ## legacy-backend local contra Candado
 
     bin/candado backend status      a qué gateway y a qué mensajería le habla legacy-backend local

@@ -41,6 +41,55 @@ function deviceState(d) {
 const SAMPLES = ['353327113147235', '350032462856807', '354380116783612', '352096324231101']
 function pickSample() { newImei.value = SAMPLES.find((s) => !state.value.devices.some((d) => d.imei === s)) || '' }
 
+// ---- los créditos de la base (local o qa) ----
+// qa es SÓLO LECTURA: allá el gateway le habla al LB One real con teléfonos físicos y liberar es irreversible, así que en
+// qa se apagan el ensayo, las perillas, las fallas y «Traer a Candado». La elección se recuerda en este navegador.
+function readTarget() { try { return localStorage.getItem('candado.target') === 'qa' ? 'qa' : 'local' } catch { return 'local' } }
+const target = ref(readTarget())
+const isQa = computed(() => target.value === 'qa')
+const sideTab = ref('credits')
+const creditsData = ref(null)
+const creditsError = ref('')
+const creditsLoading = ref(false)
+const creditQuery = ref('')
+const pickedCredit = ref(null)
+const adopting = ref(0)
+async function loadCredits(fresh = false) {
+  creditsLoading.value = true
+  try {
+    const params = new URLSearchParams({ target: target.value })
+    if (creditQuery.value.trim()) params.set('q', creditQuery.value.trim())
+    if (fresh) params.set('fresh', '1')
+    const res = await fetch(`/api/credits?${params}`)
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`)
+    if (data.target === target.value) { creditsData.value = data; creditsError.value = '' }
+  } catch (e) { creditsError.value = `No pude leer la base de ${target.value}: ${e.message}` }
+  creditsLoading.value = false
+}
+function setTarget(t) {
+  if (t === target.value) return
+  target.value = t
+  try { localStorage.setItem('candado.target', t) } catch { /* sin almacenamiento: queda sólo en esta pestaña */ }
+  creditsData.value = null
+  pickedCredit.value = null
+  sideTab.value = 'credits'
+  loadCredits(true)
+}
+function useCredit(c) {
+  pickedCredit.value = c
+  if (!isQa.value && c.ready) { oldImei.value = c.imei; tenant.value = c.tenant; centerTab.value = 'swap' }
+}
+async function adoptCredit(c) {
+  adopting.value = c.userRequestId
+  try {
+    await api('POST', '/credits/adopt', { userRequestId: c.userRequestId, target: 'local' })
+    await Promise.all([load(), loadCredits(true)])
+  } catch (e) { creditsError.value = e.message }
+  adopting.value = 0
+}
+const creditsReady = computed(() => creditsData.value?.ready ?? 0)
+
 // ---- el ensayo ----
 const oldImei = ref('')
 const nextImei = ref('')
@@ -137,6 +186,7 @@ onMounted(() => {
   window.addEventListener('resize', onResize)
   if (themeToggle.value) themeBinding = bindThemeToggle(themeToggle.value)
   load()
+  loadCredits()
   // Lo que cambia desde la consola (`bin/candado`) o desde el gateway aparece solo.
   timer = setInterval(() => { if (!document.hidden && !running.value) load() }, 3000)
 })
@@ -144,13 +194,41 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
 </script>
 
 <template>
-  <div class="workbench" :style="layoutVars">
+  <div class="workbench" :class="{ 'mode-qa': isQa }" :style="layoutVars">
     <aside v-show="shown.sidebar" class="sidebar" aria-label="Equipos">
       <div class="rsz rsz-edge-right" v-resize="sidebarResize"></div>
-      <div class="region-head">
-        <span>Equipos</span>
-        <span class="count">{{ state.devices.length }}</span>
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab" role="tab" :aria-selected="sideTab === 'credits' || isQa" @click="sideTab = 'credits'"><span class="tab-label">Créditos</span><span class="count">{{ creditsReady }}</span></button>
+        <button v-if="!isQa" type="button" class="tab" role="tab" :aria-selected="sideTab === 'devices'" @click="sideTab = 'devices'"><span class="tab-label">Equipos</span><span class="count">{{ state.devices.length }}</span></button>
+        <div class="region-actions">
+          <button type="button" class="region-action" :title="`Volver a leer la base de ${target}`" :aria-label="`Volver a leer la base de ${target}`" @click="loadCredits(true)"><span class="ui-icon" data-icon="refresh" aria-hidden="true"></span></button>
+        </div>
       </div>
+      <template v-if="sideTab === 'credits' || isQa">
+        <div class="side-search">
+          <input v-model="creditQuery" class="input input-sm mono" placeholder="Solicitud o IMEI" @keydown.enter="loadCredits(true)" />
+        </div>
+        <p class="hint side-hint">{{ isQa
+          ? 'Base de qa, sólo lectura: allá la plataforma de bloqueo es la real. Sirve para elegir el crédito y el equipo antes de una prueba.'
+          : 'Créditos vigentes con equipo de la base local. Listo = lo que pide el backend del cambio y que el IMEI esté en Candado.' }}</p>
+        <div class="region-body">
+          <div v-if="creditsLoading && !creditsData" class="empty-note">Leyendo la base de {{ target }}…</div>
+          <div v-if="creditsError" class="field-error side-error">{{ creditsError }}</div>
+          <div v-for="c in creditsData?.credits || []" :key="c.userRequestId" class="device credit" :class="{ on: pickedCredit?.userRequestId === c.userRequestId }" @click="useCredit(c)">
+            <span class="ui-icon dev-icon" :class="c.ready ? 'ok' : 'warn'" :data-icon="c.lockStatus === 'locked' || c.lockStatus === 'unlock_failed' ? 'lock' : 'unlock'" aria-hidden="true"></span>
+            <div class="dev-main">
+              <div class="dev-name">{{ c.userRequestId }} · {{ c.device || 'equipo' }}</div>
+              <div class="mono small muted">{{ c.imei }}</div>
+              <div class="small muted">{{ c.allied }}{{ c.lockStatus ? ` · ${c.lockStatus}` : '' }}{{ c.lastSwap ? ` · último cambio: ${c.lastSwap}` : '' }}</div>
+              <div v-if="!c.ready" class="small reason">{{ c.reason }}</div>
+              <button v-if="!isQa && c.inCandado === 'no está' && c.hasTenant && c.validImei" type="button" class="btn btn-secondary btn-xs adopt" :disabled="adopting === c.userRequestId" @click.stop="adoptCredit(c)">{{ adopting === c.userRequestId ? 'Trayendo…' : 'Traer a Candado' }}</button>
+            </div>
+            <span class="state-chip" :class="c.ready ? 'ok' : 'warn'">{{ c.ready ? 'listo' : 'no listo' }}</span>
+          </div>
+          <div v-if="creditsData && !creditsData.credits.length" class="empty-note">Ningún crédito vigente con equipo{{ creditQuery ? ' coincide' : '' }} en {{ target }}.</div>
+        </div>
+      </template>
+      <template v-else>
       <div class="add-device">
         <div class="add-row">
           <input v-model="newImei" class="input input-sm mono" placeholder="IMEI de 15 dígitos" maxlength="15" @keydown.enter="addDevice" />
@@ -180,9 +258,32 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
         </div>
         <div v-if="!state.devices.length" class="empty-note">Ningún equipo todavía. Agregá uno arriba o enrolá desde el ensayo.</div>
       </div>
+      </template>
     </aside>
 
-    <main class="editor">
+    <main v-if="isQa" class="editor">
+      <div class="region-head"><span class="qa-flag">qa · sólo lectura</span></div>
+      <div class="region-body">
+        <div class="page">
+          <p class="intro">En qa el gateway le habla a la plataforma de bloqueo <strong>real</strong>, con teléfonos físicos de prueba, y liberar un equipo no tiene vuelta atrás. Por eso acá no hay ensayo, perillas ni fallas: Candado sólo muestra lo que dice la base de qa (compartida con dev y staging). El cambio en qa se hace desde el backoffice de qa, con un equipo de prueba acordado.</p>
+          <template v-if="pickedCredit">
+            <dl class="facts">
+              <dt>Solicitud</dt><dd class="mono">{{ pickedCredit.userRequestId }}</dd>
+              <dt>Comercio</dt><dd>{{ pickedCredit.allied }} ({{ pickedCredit.alliedId }})</dd>
+              <dt>Equipo</dt><dd>{{ pickedCredit.device || '—' }}</dd>
+              <dt>IMEI</dt><dd class="mono">{{ pickedCredit.imei }}</dd>
+              <dt>Bloqueo abierto</dt><dd>{{ pickedCredit.lockStatus || 'ninguno' }}</dd>
+              <dt>Último cambio</dt><dd>{{ pickedCredit.lastSwap || 'ninguno (o la base todavía no tiene device_swaps)' }}</dd>
+              <dt>Tenant de Trustonic</dt><dd>{{ pickedCredit.hasTenant ? 'sí' : 'no' }}</dd>
+              <dt>¿Listo?</dt><dd>{{ pickedCredit.ready ? 'sí, según la base' : pickedCredit.reason }}</dd>
+            </dl>
+            <p class="hint">El estado del equipo en la plataforma real (bloqueado, enrolado) no se ve desde acá: la base dice lo que se intentó, no lo que pasó afuera.</p>
+          </template>
+          <div v-else class="empty-note">Elegí un crédito de la izquierda.</div>
+        </div>
+      </div>
+    </main>
+    <main v-else class="editor">
       <div class="tabs" role="tablist">
         <button type="button" class="tab" role="tab" :aria-selected="centerTab === 'swap'" @click="centerTab = 'swap'"><span class="tab-label">Cambio de IMEI</span></button>
         <button type="button" class="tab" role="tab" :aria-selected="centerTab === 'calls'" @click="centerTab = 'calls'"><span class="tab-label">Llamadas</span><span class="count">{{ state.events.length }}</span></button>
@@ -267,11 +368,12 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
       <div class="rsz rsz-edge-left" v-resize="auxResize"></div>
       <div class="region-head">
         <span>Hipótesis</span>
-        <div class="region-actions">
+        <div v-if="!isQa" class="region-actions">
           <button type="button" class="region-action" title="Empezar de cero: sin equipos, sin llamadas, hipótesis por defecto" aria-label="Empezar de cero" @click="resetAll"><span class="ui-icon" data-icon="eraser" aria-hidden="true"></span></button>
         </div>
       </div>
-      <div class="region-body">
+      <div v-if="isQa" class="region-body"><div class="aux-pad"><p class="hint">En qa no hay hipótesis ni fallas: la respuesta la da Trustonic. Volvé a «Local» en la barra de abajo para ensayar.</p></div></div>
+      <div v-else class="region-body">
         <div class="aux-pad">
           <p class="hint">Lo que Trustonic hace y no está documentado. Cambiarlo cambia cómo responde el LB One simulado; el gateway es el real.</p>
           <fieldset v-for="(k, key) in KNOBS" :key="key" class="knob">
@@ -299,10 +401,17 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
 
     <footer class="statusbar">
       <span v-if="apiError" class="bad-text">{{ apiError }}</span>
+      <span v-else-if="isQa">
+        <span class="qa-flag">qa · sólo lectura</span> · base de qa (compartida con dev y staging) · {{ creditsData?.credits.length ?? 0 }} créditos con equipo
+      </span>
       <span v-else>
         <span class="dot" :class="state.gatewayUp ? 'ok' : 'bad'" aria-hidden="true"></span>
         gateway {{ state.gatewayUp ? 'arriba' : 'abajo' }} ({{ state.gateway }}) · LB One simulado en :5273 · {{ state.devices.length }} equipos
       </span>
+      <div class="toggle-group toggle-joined target-switch" role="group" aria-label="Base">
+        <button type="button" class="toggle toggle-xs" :aria-pressed="!isQa" title="Local: el laboratorio, con el LB One simulado" @click="setTarget('local')">Local</button>
+        <button type="button" class="toggle toggle-xs" :aria-pressed="isQa" title="qa: sólo lectura, la plataforma real" @click="setTarget('qa')">qa</button>
+      </div>
       <div class="layout-controls" role="group" aria-label="Tema y regiones visibles">
         <button ref="themeToggle" type="button" class="region-action theme-toggle"><span class="ui-icon" aria-hidden="true"></span></button>
         <button type="button" class="region-action" :aria-pressed="!!shown.sidebar" title="Mostrar u ocultar los equipos" aria-label="Mostrar u ocultar los equipos" @click="toggleSidebar"><span class="ui-icon" data-icon="sidebar" aria-hidden="true"></span></button>

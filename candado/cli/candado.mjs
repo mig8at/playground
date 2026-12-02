@@ -22,6 +22,10 @@ const BACKEND_VARS = {
 const HELP = `candado — el laboratorio del bloqueo de equipos (candado/CLAUDE.md)
 
   bin/candado status                      el gateway, las hipótesis, las fallas y los equipos
+  bin/candado credits [--target qa] [--q <solicitud|imei>]
+                                          los créditos vigentes con equipo de la base, y si están listos para el cambio
+                                          (qa: sólo lectura)
+  bin/candado adopt <solicitud>           trae a Candado el IMEI de un crédito LOCAL, con la tenant de su comercio
   bin/candado add <imei> [--locked] [--tenant candado-tenant-b]
                                           un equipo enrolado (sin pasar por el gateway)
   bin/candado rm <imei>                   lo borra de la simulación
@@ -97,6 +101,24 @@ switch (cmd) {
     console.log(`fallas: ${s.faults.length ? s.faults.map((x) => `${x.op} HTTP ${x.status} ${x.code} ×${x.times}`).join(', ') : 'ninguna'}`)
     console.log(`equipos (${s.devices.length}):`)
     for (const d of s.devices) console.log(`  ${d.imei}  ${d.marketName.padEnd(18)} ${describe(d).padEnd(26)} ${d.tenant}`)
+    break
+  }
+  case 'credits': {
+    const params = new URLSearchParams({ target: f.target === 'qa' ? 'qa' : 'local', fresh: '1' })
+    if (f.q) params.set('q', String(f.q))
+    const d = await api('GET', `/credits?${params}`)
+    if (f.json) { console.log(JSON.stringify(d, null, 2)); break }
+    console.log(`${d.target}${d.readOnly ? ' · sólo lectura' : ''}: ${d.ready} listos de ${d.credits.length}`)
+    for (const c of d.credits) {
+      const extra = [c.lockStatus, c.lastSwap ? `último cambio ${c.lastSwap}` : '', d.target === 'local' ? `Candado: ${c.inCandado}` : ''].filter(Boolean).join(' · ')
+      console.log(`  ${String(c.userRequestId).padEnd(7)} ${c.imei} ${(c.device || '').slice(0, 16).padEnd(16)} ${c.ready ? 'LISTO' : '—    '} ${c.allied}${extra ? ' · ' + extra : ''}${c.ready ? '' : `\n          ${c.reason}`}`)
+    }
+    break
+  }
+  case 'adopt': {
+    if (!f._[0]) { console.error('uso: bin/candado adopt <solicitud>'); process.exit(2) }
+    const d = await api('POST', '/credits/adopt', { userRequestId: Number(f._[0]), target: 'local' })
+    console.log(`${d.imei} ${d.marketName}: ${describe(d)} en ${d.tenant}`)
     break
   }
   case 'add': {

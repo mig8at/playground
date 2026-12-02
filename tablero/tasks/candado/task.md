@@ -24,6 +24,9 @@ jira_title: ""
 - [x] Recorrer la pantalla de IMEI del asesor en el front local — `harness/dev/imei-screen.ts` registró desde la
   pantalla y llegó a «¡Listo! IMEI 1 confirmado»; el error de un IMEI ya enrolado también se ve (ver la pila).
 
+- [x] Créditos listos para el cambio en el panel izquierdo (local y qa) y modo qa de sólo lectura en la barra —
+  `bin/candado credits`, «Traer a Candado» (ver la pila).
+
 ## Objetivo
 
 Entender el ciclo de un equipo en el bloqueo (enrolado, bloqueado, desbloqueado, liberado) antes de tocar código de

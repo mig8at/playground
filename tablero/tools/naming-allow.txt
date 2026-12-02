@@ -215,3 +215,5 @@ unemployed headline trends trend techops linkedin
 json: sentinel/server/techops.go *                                   # sólo lee esos campos del formulario: sus etiquetas llevan espacios y una regla de claves no las nombra
 # Candado (candado/, 2026-12-02): el laboratorio del bloqueo de equipos. Nombre propio.
 candado
+# Luhn: el nombre propio del algoritmo del dígito de control del IMEI (harness/dev/case.ts, candado/, 2026-12-02)
+luhn

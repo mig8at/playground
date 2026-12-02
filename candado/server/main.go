@@ -538,6 +538,9 @@ func (s *Server) gatewayUp() bool {
 
 func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 	path := strings.TrimPrefix(r.URL.Path, "/api")
+	if s.creditsAPI(w, r, path) {
+		return
+	}
 	switch {
 	case path == "/state" && r.Method == "GET":
 		s.mu.Lock()
