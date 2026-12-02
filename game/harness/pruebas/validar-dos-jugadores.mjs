@@ -17,12 +17,14 @@ try{const B=await nav.abrir('http://localhost:5181/ciudad?lugar=bogota&jugadores
   const L=lienzoDe(w),g=vacio(L.cols,L.rows),M=mascaraDe(w);let n=0;for(let f=0;f<L.rows;f++)for(let c=0;c<L.cols;c++)if(pintar(g,c,f,3,M))n++;
   const esperar=async si=>{const t0=performance.now();for(let i=0;i<${VER_MAX*2+8};i++){await new Promise(r=>setTimeout(r,500));if(d.pintadoTiene(w.numero)===si)return (performance.now()-t0)/1000;}return null;};
   const m0=await marca(),m0b=await marca(),g1=await api({cambios:{[w.numero]:{h:huellaDePared(w),cols:L.cols,rows:L.rows,t:aTexto(g)}}}),m1=await marca(),ve=await esperar(true);
-  const g2=await api({cambios:{[w.numero]:null}}),m2=await marca(),deja=await esperar(false);await new Promise(r=>setTimeout(r,${8}*1000));const vuelve=d.pintadoTiene(w.numero),m3=await marca();
-  if(vuelve)await api({cambios:{[w.numero]:null}});
-  return JSON.stringify({numero:w.numero,n,ok1:g1.ok,ok2:g2.ok,quieta:m0===m0b,cambia1:m0!==m1,cambia2:m1!==m2,queda:m2===m3,ve,deja,vuelve,vistas:d.vigia.vistas,cada:d.vigia.cada})})()`,{tiempo:150000}));
+  const g2=await api({cambios:{[w.numero]:null}}),m2=await marca(),deja=await esperar(false);await new Promise(r=>setTimeout(r,${8}*1000));const vuelve=d.pintadoTiene(w.numero),enBase=await fetch('/api/pintura?ciudad='+encodeURIComponent(claveCiudad(1,3))).then(r=>r.json()).then(o=>!!o.paredes?.[w.numero]);
+  if(vuelve||enBase)await api({cambios:{[w.numero]:null}});
+  return JSON.stringify({numero:w.numero,n,ok1:g1.ok,ok2:g2.ok,quieta:m0===m0b,cambia1:m0!==m1,cambia2:m1!==m2,queda:!enBase,ve,deja,vuelve,vistas:d.vigia.vistas,cada:d.vigia.cada})})()`,{tiempo:150000}));
   if(R.sinPared)falla('no hay una pared de afuera sin pintar para probar',{});
   else{if(!R.ok1||!R.ok2)falla('la base no guardó o no borró',R);if(!R.quieta)falla('la marca cambia sola',R);if(!R.cambia1||!R.cambia2)falla('la marca no cambia al pintar o al borrar',R);
    if(R.ve==null||R.ve>VER_MAX)falla('lo que pinta otro no se ve a tiempo',{segundos:R.ve,max:VER_MAX});if(R.deja==null)falla('lo que otro borra se sigue viendo',R);
+   // (2026-12-01: se pregunta a la base por ESA pared, no por la marca de toda la ciudad: con el probador entero, otras pruebas del navegador
+   // —mi edificio, ciudad de entrega, obra— escriben en la misma ciudad a la vez y la marca cambiaba sin que la pared volviera: falla falsa)
    if(R.vuelve||!R.queda)falla('una pared borrada vuelve a subirse desde la copia del navegador',R);}}
  if(B.errores.length)falla('errores de la página',{e:B.errores.slice(0,3)});
 }finally{await nav.cerrar();}
