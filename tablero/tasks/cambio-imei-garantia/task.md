@@ -11,28 +11,25 @@ ramas: legacy-backend:CORE-654
 
 ## Pendientes
 
-- [ ] Confirmar con producto qué es un crédito «elegible»: termina cuando se sepa si basta un producto con IMEI y un
-  `device_lock` vivo o enrolado, o si también cuenta el estado del crédito (¿al día, en mora, bloqueado?).
+- [x] Backend del cambio en `feature/CORE-654-imei-change` (legacy-backend, local, `ae3a6fa76`): rutas, servicio,
+  historial `device_swaps` y los Specs S1–S8 pasando contra Candado (ver la pila).
+- [ ] Confirmar con producto qué es un crédito «elegible»; hoy: vigente, de path IMEI, con equipo y sin bloqueo en
+  vuelo (Cómo se ataca, 2). Termina con la regla confirmada o ajustada.
   Depende de: Manuela Romero — regla de elegibilidad.
-- [x] Averiguar si el release se puede revertir — no: el contrato del gateway lo declara IRREVERSIBLE (sale de la
-  gestión y para volver hay que re-enrolar); el gateway no valida nada antes de pasarlo a Trustonic. Ver la pila.
-- [x] Definir el orden: enrolar el nuevo → desbloquear el viejo si está bloqueado → liberar el viejo → guardar.
-  Escrito en «Cómo se ataca».
-- [ ] Probar en Trustonic, con un equipo de prueba, (a) qué pasa al liberar un equipo BLOQUEADO (¿queda
-  desbloqueado, queda trabado, lo rechaza con `DEVICE_NOT_ALLOWED_DEREGISTER`?) y (b) si un IMEI liberado se puede
-  volver a enrolar; termina con las dos respuestas medidas. En producción el release nunca corrió, así que no hay
-  evidencia real. Depende de: quien maneje la cuenta de Trustonic — un equipo y una tenant de prueba.
-- [ ] Ubicar cómo mandar un OTP por SMS y WhatsApp desde una ruta del backoffice con el copy de la historia; termina
-  cuando se sepa si se reusa el OTP de legacy-backend o el `otp-service` / `messaging-service`, o hay que crearlo.
-- [ ] Diseñar la tabla de historial / auditoría del cambio (los ~15 campos de la historia) en legacy-backend; termina
-  con la migración propuesta. El actor sale de `ResolveBackofficeActor` (`users` de staff).
-- [ ] Definir con Joel cómo se ve en la ficha del comercio: pestaña nueva (`devices`) con los créditos del comercio
-  que tienen IMEI enrolado, o búsqueda por IMEI / documento; termina con la pantalla acordada.
+- [ ] Decidir si el OTP pasa al `otp-service` (como el del pagaré) o se queda propio del cambio; termina con la
+  decisión y, si cambia, el código ajustado. Hoy: propio, con hash, 10 min y 3 intentos.
+- [ ] Pedir la plantilla de WhatsApp con el copy de la historia («Continúa con tu solicitud de cambio de
+  dispositivo…»); hoy el copy va por SMS y por WhatsApp sale la plantilla de autenticación. Termina con la plantilla
+  aprobada y su fila en la tabla del messaging-service.
+- [ ] Tests de feature del servicio con `Http::fake` (el orden y las compensaciones), en `Modules/Backoffice/tests`,
+  sin `RefreshDatabase`; termina con el archivo corriendo solo y con ruta.
+- [ ] Probar en Trustonic real, con un equipo de prueba, liberar un equipo bloqueado y re-enrolar uno liberado.
+  Depende de: quien maneje la cuenta de Trustonic — un equipo y una tenant de prueba.
+- [ ] Definir con Joel la pestaña de la ficha del comercio y hacer el front (frontend-monorepo).
   Depende de: Joel — la forma de la pestaña.
-- [ ] Pedir el permiso nuevo en `authz-policies` (p. ej. `merchant:change_device` en `merchant.yaml`); termina con
-  el permiso en el catálogo y el principal de staff que lo tiene.
-- [ ] Decidir qué hacer con el `device_lock` vivo del IMEI viejo (si el crédito estaba bloqueado: ¿se bloquea el nuevo?).
-- [ ] Escribir los `## Specs` / criterios corribles y pasar el `task.md` por `goldfish` antes de tocar un repo.
+- [ ] Pedir el permiso nuevo en `authz-policies` y las rutas en el API gateway (infrastructure); termina con las
+  cinco rutas detrás de un permiso en dev.
+- [ ] Pasar la rama por Goldfish (`make goldfish-check`) antes de abrir el PR.
 
 ## Objetivo
 
@@ -86,25 +83,57 @@ Cómo está armado el backoffice: [knowledge:backoffice-merchants](knowledge:bac
 
 ## Cómo se ataca
 
-Borrador, a confirmar con los pendientes:
+Rama `feature/CORE-654-imei-change` de legacy-backend, desde `qa` (worktree `legacy-backend-CORE-654-imei`). Decisiones
+tomadas el 2026-12-02 tras la revisión en frío (la pila dice por qué); lo que sigue abierto está en Pendientes.
 
-1. Backend (legacy-backend, `Modules/Backoffice`): rutas bajo `/api/backoffice/merchants/{merchant}/…` — listar los
-   créditos del comercio con IMEI enrolado, y el cambio en dos pasos: `start` (valida el IMEI de 15 dígitos y Luhn,
-   que el crédito sea de ESE comercio y tenga IMEI enrolado, genera y manda el OTP, crea la fila del historial en
-   `pending_otp`) y `confirm` (valida OTP y ejecuta). La tenant se lee del comercio del crédito, nunca del cuerpo.
-2. Ejecución, ordenada porque el release es irreversible (lo último que se hace afuera):
-   1. enrolar el nuevo (`enroll` + consulta de estado) → si falla, cortar sin tocar el viejo;
-   2. si el viejo está bloqueado (`device_lock` vivo o estado del gateway), desbloquearlo → si falla, liberar el
-      nuevo y cortar (el viejo queda como estaba);
-   3. liberar el viejo → si falla, liberar el nuevo y, si se desbloqueó en el paso 2, volver a bloquearlo;
-   4. recién entonces, en transacción, actualizar `user_request_products`, cerrar los `device_locks` del viejo y la
-      fila del historial.
-   Si la prueba en Trustonic muestra que un equipo bloqueado se libera sin problema, el paso 2 sobra.
-3. Front (frontend-monorepo, `modules/backoffice/merchants`): pestaña nueva en la ficha del comercio con los
-   créditos con equipo, la acción «Cambiar IMEI» (campo de IMEI, paso de OTP, error visible) escondida con `useCan`.
-4. Permiso nuevo en `authz-policies`.
+1. **Rutas** (`Modules/Backoffice`, prefijo `merchants`, detrás de `cognito.token:staff` + `ResolveBackofficeActor`):
+   - `GET  merchants/{merchant}/devices?q=` — los créditos vigentes del comercio con IMEI (para la pestaña).
+   - `POST merchants/{merchant}/devices/{userRequest}/swap` `{new_imei}` — valida y manda el OTP; crea la fila del
+     historial en `pending_otp`.
+   - `POST merchants/{merchant}/device-swaps/{swap}/confirm` `{otp}` — valida el OTP y ejecuta.
+   - `GET  merchants/{merchant}/device-swaps?user_request_id=` — el historial.
+2. **Elegible** (hasta que producto diga otra cosa): la solicitud es de ese comercio, su entidad es de path `IMEI`,
+   tiene un producto con `imei`, el crédito CreditopX está vigente (`creditop_x_requests_history.status = 1`), el
+   comercio tiene `trustonic_tenant_key`, y no hay un bloqueo en vuelo (`pending`, `pending_release`) ni otro cambio
+   abierto de esa solicitud.
+3. **IMEI nuevo**: 15 dígitos, Luhn, distinto del actual, sin otro crédito vivo con ese IMEI y **no enrolado en la
+   tenant** (consulta de estado al gateway en `start`).
+4. **Tenant**: la del comercio del crédito (`allieds.trustonic_tenant_key`), nunca del cuerpo. Si el último bloqueo
+   del equipo viejo se mandó con otra (`device_locks.tenant_key_sent`), se corta: la tenant cambió y liberar con la
+   nueva fallaría o tocaría otra cuenta.
+5. **OTP** (propio del cambio, mientras no se decida usar el `otp-service`): 6 dígitos, guardado con hash, vence a
+   los 10 minutos, 3 intentos. Va al `users.cell_phone` del titular con el indicativo y el ISO del país del comercio,
+   por `sendOtp(…, sendSms: true)` (plantilla de autenticación por WhatsApp + SMS), y aparte el copy de la historia por
+   SMS (`sendSms`). Se guarda el texto, los canales y el resultado del envío.
+6. **Ejecución** (en `confirm`, con un candado por solicitud), lo irreversible al final:
+   1. consultar el viejo y el nuevo en el gateway (el viejo enrolado; el nuevo no);
+   2. enrolar el nuevo (`DeviceLockingApiClient::enrollDevice`, nuevo; NO `AlliedProductService::enroll`, que escribe
+      la base) y consultar su nombre o modelo → si falla, corte sin cambios afuera;
+   3. si el viejo estaba bloqueado: bloquear el nuevo (el crédito sigue en mora) y desbloquear el viejo → si falla,
+      liberar el nuevo y, si hacía falta, volver a bloquear el viejo;
+   4. **en transacción**: `user_request_products.imei` al nuevo, el bloqueo vivo del viejo a `unlocked`, el del nuevo
+      como fila `locked` (si se bloqueó), el historial en `releasing` → si falla, compensar como en 3;
+   5. liberar el viejo → si falla, el historial queda en `release_pending` con el error: el crédito ya está bien (el
+      nuevo enrolado y en la base) y el viejo sigue gestionado; se reintenta con `retry-release` (pendiente).
+   Si una compensación falla, el historial queda en `needs_attention` con lo que quedó afuera, para resolver a mano.
+7. **Historial** (`device_swaps`): solicitud, producto, comercio, tenant usada, IMEI y equipo anterior y nuevo, quién
+   pidió y quién confirmó (staff), fechas de pedido, OTP enviado y validado, canales y texto del OTP, resultado del OTP,
+   cada paso con la respuesta del gateway, fecha efectiva y el motivo de una falla.
+8. Front (frontend-monorepo) y permiso (`authz-policies`): después, con su PR cada uno.
 
-Son tres repos: un PR por repo (legacy-backend, frontend-monorepo, authz-policies).
+## Specs
+
+- S1 · `start` con un IMEI que no pasa Luhn, igual al actual, o de otro crédito vivo: 422 y sin fila nueva.
+- S2 · `start` sobre una solicitud de otro comercio: 404.
+- S3 · `start` válido: fila `pending_otp`, y un OTP en el buzón de Candado al celular del titular.
+- S4 · `confirm` con OTP equivocado: 422, sin ninguna llamada a `upload`, `unlock` ni `release` en Candado; al tercero,
+  la fila queda `otp_failed`.
+- S5 · `confirm` correcto con el viejo desbloqueado: el viejo `liberado` y el nuevo `enrolado` en Candado, la solicitud
+  con el IMEI nuevo, la fila `completed`.
+- S6 · igual con el viejo bloqueado: el nuevo `enrolado · bloqueado`, el viejo `liberado · desbloqueado`.
+- S7 · falla al enrolar (`bin/candado fault upload`): nada cambia afuera ni en la base; fila `failed`.
+- S8 · falla al liberar (`bin/candado fault release --times 3`): la solicitud con el IMEI nuevo, el viejo sigue
+  enrolado en Candado, fila `release_pending`.
 
 ## Lo que se evaluó y NO se eligió
 
@@ -121,8 +150,11 @@ Son tres repos: un PR por repo (legacy-backend, frontend-monorepo, authz-policie
 
 ## Cómo se comprueba
 
-En local el gateway (merchant-gateways) no resuelve (`MERCHANT_GATEWAYS_HOST` falso, F-23): hay que mockearlo o
-probar en qa con un comercio con tenant de Trustonic. Pendiente de armar la receta.
+Local, contra Candado (#148): `bin/candado backend on` (legacy-backend local al gateway real y al buzón), y las
+rutas con la sesión de staff del backoffice o una receta del harness que llame al servicio. Las fallas se provocan con
+`bin/candado fault <op>`, y el estado afuera se lee con `bin/candado status` y `bin/candado calls`. Los tests del
+módulo corren SOLOS y con ruta (`artisan test Modules/Backoffice/tests/Feature/DeviceSwap…`), nunca la suite entera.
+En qa NO se libera nada sin un equipo de prueba acordado: liberar es irreversible.
 
 ## Referencias
 
