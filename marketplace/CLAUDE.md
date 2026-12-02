@@ -54,7 +54,7 @@ Las regiones de `tools/ui`, estilo «Paneles»:
   cargar y la goma borra. En el modo de datos reales arranca vacío: esa cédula se consultaría en prod.
 - **Editor, con pestañas**: «Productos» es el catálogo **como Netflix** (pedido de Miguel, 2026-12-01): una estantería por
   categoría —la del comercio (Motos, Hogar, Salud oral, Celulares) o, en un catálogo traído de la tienda, la sección de
-  su URL—, en el orden de los comercios, con dos filas que se desplazan hacia los lados (las flechas o el trackpad);
+  su URL o, si no la tiene (Pullman), el tipo deducido del nombre: colchones y camas, salas, comedores, almohadas, lencería—, en el orden de los comercios, con dos filas que se desplazan hacia los lados (las flechas o el trackpad);
   cada tarjeta dice su comercio, su precio y «N formas de pagar · desde $X/mes» con las entidades. **Un clic en un producto lo abre en su propia pestaña**
   (`#/product/<id>` en la URL; se cierra con su ✕): a la izquierda la ficha (foto, nombre, comercio, precio, descripción
   y «Ver en la tienda» si es real) y al costado el **checkout**: elegir la entidad entre las que le alcanzan (cada una

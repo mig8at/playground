@@ -161,11 +161,14 @@ const realCount = computed(() => products.value.filter((p) => p.url).length)
 /* Las ESTANTERÍAS del catálogo, como Netflix: una por categoría (la del comercio —Motos, Hogar…— o, en un catálogo traído
  * de la tienda, la sección de su URL), en el orden en que aparecen los comercios. El comercio va en la tarjeta. */
 const humanize = (slug) => slug.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase())
+/** Las estanterías de un catálogo traído de la tienda sin secciones en la URL (Pullman): por el tipo que el scraper
+ *  deduce del nombre. */
+const KIND_SHELF = { bed: 'Colchones y camas', sofa: 'Salas', table: 'Comedores y mesas', pillow: 'Almohadas', bedding: 'Lencería', home: 'Más para el hogar' }
 const shelves = computed(() => {
   const byName = new Map(catalog.value.merchants.map((m) => [m.category || 'Otros', []]))
   for (const p of visible.value) {
     const m = merchantById.value[p.merchantId]
-    const name = p.category ? humanize(p.category) : m?.category || 'Otros'
+    const name = p.category ? humanize(p.category) : p.url && KIND_SHELF[p.kind] ? KIND_SHELF[p.kind] : m?.category || 'Otros'
     if (!byName.has(name)) byName.set(name, [])
     byName.get(name).push(p)
   }
