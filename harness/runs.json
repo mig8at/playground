@@ -90,7 +90,8 @@
       "journey": [
         "advisor",
         "riel-2",
-        "credit"
+        "credit",
+        "+advisor-management"
       ],
       "lender": 203,
       "lenderName": "On Vacation",

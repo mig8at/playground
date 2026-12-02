@@ -1219,9 +1219,10 @@ async function runBrowser(c: Case, i: number, browser: any): Promise<Result> {
              * la rechaza («Esta solicitud se gestiona desde el flujo de la entidad, no desde la gestión manual del
              * comercio», 422, medido el 2026-12-02). Al elegirla el backend ya le mandó el enlace al cliente por WhatsApp
              * (`handoff_whatsapp_sent`), y es el CLIENTE quien sigue en su celular: confirmación, plan, firma, 11. El
-             * caminador hace eso, como con «se envió un mensaje». La decisión manual queda para las rt=0. */
+             * caminador hace eso, como con «se envió un mensaje». La decisión manual queda para rt 0 y 1, las únicas que el backend
+             * acepta gestionar a mano (`EXTERNAL_ORIGINATION_RESPONSE_TYPES = [0, 1]`, UserRequestManagementService.php:36). */
             const chosen = r.ur ? await one<{ rt: number }>('SELECT l.response_type rt FROM user_requests ur JOIN lenders l ON l.id = ur.lender_id WHERE ur.id = ?', [r.ur]).catch(() => null) : null;
-            if (chosen && Number(chosen.rt) !== 0 && r.ur) {
+            if (chosen && ![0, 1].includes(Number(chosen.rt)) && r.ur) {
                 log(`${CUSTOMER_SEGMENT} (la entidad es rt=${chosen.rt}: no se gestiona a mano; el asesor queda en gestionar) → ${baseHandoff}/${r.ur}/confirmation`);
                 const customerTab = await openCustomerTab(ctx, config.feBaseUrl);
                 if (customerTab) page = customerTab;

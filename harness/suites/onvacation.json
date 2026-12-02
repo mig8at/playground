@@ -2,7 +2,9 @@
   "nombre": "On Vacation (335 en local y la base compartida, 313 en prod) · su CreditopX «On Vacation» (203, rt=2): listado y cierre en 11",
   "recorrido": [
     "advisor",
-    "riel-2"
+    "riel-2",
+    "credit",
+    "+advisor-management"
   ],
   "ambientes": [
     "qa",

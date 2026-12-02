@@ -441,6 +441,35 @@
           "nota": "CONDICIONAL: solo en el camino IMEI. otp-validation.tsx:171 rutea acá en vez de a Aprobado cuando metadata.lender_path === 'IMEI'. O sea Aprobado tiene DOS predecesores según el producto. Depende de una acción HUMANA fuera del wizard (el asesor escanea el IMEI); el wizard solo polea, y a los 20 intentos (~10 min) queda sin salida de ruta."
         }
       ]
+    },
+    "gestion": {
+      "label": "Gestión del asesor · ADVISOR MANAGEMENT",
+      "cuando": "Canal de ASESOR con una entidad de path 'ADVISOR MANAGEMENT' (paths.id 3; On Vacation, 2026-12-02). Al elegirla, el action del listado evalúa path_id === 3 PRIMERO y redirige a /merchant/{hash}/{ur}/gestionar (available-lenders.tsx:733-737) en vez de al handoff de /continue. Con rt 0 o 1 el asesor marca ahí el desenlace a mano; con rt 2, 3 o 4 el backend rechaza la gestión manual (422) y la solicitud sigue como en el ramal «En casa»: el cliente, en su celular, desde /self-service/{hash}/{ur}/confirmation.",
+      "requiere": {
+        "path": "ADVISOR MANAGEMENT"
+      },
+      "desde": "lenders",
+      "hasta": "confirmation",
+      "pasos": [
+        {
+          "id": "gestionar",
+          "label": "Gestión de solicitud",
+          "detalle": "El tablero del asesor: Aprobada, Negada, Cancelada o No desembolsada, y Guardar",
+          "ruta": "/merchant/{hash}/{ur}/gestionar",
+          "front": [
+            "apps/loan-request-wizard/app/routes/request-management/manage-request.tsx",
+            "apps/loan-request-wizard/app/routes/request-management/components/manage-request-form.tsx",
+            "apps/loan-request-wizard/app/modules/request-management/types/loan-request.ts",
+            "apps/loan-request-wizard/app/modules/request-management/gestion-rules.ts",
+            "apps/loan-request-wizard/app/routes/lenders-marketplace/available-lenders.tsx"
+          ],
+          "back": [
+            "Modules/Partner/App/Services/UserRequestManagementService.php"
+          ],
+          "condicional": true,
+          "nota": "Guardar = PATCH /api/partners/requests/{ur} con user_request_status_id (Aprobada 11, Negada 6, Cancelada 8, No desembolsada 4) y, al aprobar, request_number y final_amount obligatorios (manage-request-form.tsx:311-328). El backend sólo acepta la gestión manual para response_type 0 y 1 (EXTERNAL_ORIGINATION_RESPONSE_TYPES, UserRequestManagementService.php:36); para 2, 3 y 4 contesta 422 «Esta solicitud se gestiona desde el flujo de la entidad, no desde la gestión manual del comercio» (:184-190). Con la CreditopX de On Vacation (203, rt=2) eso es lo que pasa: el asesor queda acá, el backend ya le mandó el enlace al cliente por WhatsApp y el cliente sigue en confirmation → first-payment-date → payment-schedule → sign-documents → otp-validation → loan-approved (medido en qa: 505511 en 11, 12 pantallas). El caminador lo sigue igual (`--gate` sólo para rt 0 y 1)."
+        }
+      ]
     }
   },
   "bypass": [
