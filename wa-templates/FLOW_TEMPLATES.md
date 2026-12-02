@@ -45,6 +45,9 @@ Lo que salió de correrlo:
 
 - **El cliente de Twilio usa `account_sid` + `auth_token`** (`twilio_client.go:33`): la API key de Grupo Alianza no sirve
   tal como está escrito. Conectar OnVacation pide su **auth token** en cada fila.
+- **La fila necesita un Messaging Service (`MG…`)**: el cliente lo manda siempre (`twilio_client.go:60`) y vacío da 400 /
+  21705. Grupo Alianza no tenía ninguno: el 2026-12-02 se creó «OnVacation WhatsApp» (`MG5816492f…`) con el número como
+  remitente, y con él salió el primer mensaje real (llegó y se leyó).
 - **El modo QA no frena WhatsApp**: sólo desvía al aviso de Slack los templates terminados en `_qa`
   (`qa_delivery.go:64`). Con un token real, todo lo demás se entrega y se cobra.
 - **Un token falso con guiones** hace que Twilio conteste 400 / 21224 («Invalid Password») antes de autenticar: para la

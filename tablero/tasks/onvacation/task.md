@@ -20,8 +20,8 @@ pidieron Oscar y Santi, con nombres genéricos (`{grupo}_{mensaje}`) para reusar
 - [x] Crear en Grupo Alianza el OTP y su complemento; termina cuando Meta los apruebe — `onvacation_otp` (AUTHENTICATION) y `onvacation_otp_complement` (UTILITY), aprobados.
 - [x] Crear el «sigue en tu celular» con botón; termina cuando haya una versión aprobada — `onvacation_continue_on_mobile_v3`, aprobado como MARKETING (los dos anteriores, rechazados).
 - [x] Esperar la respuesta de Meta a los tres de cartera; termina cuando Eco los muestre aprobados — `onvacation_disbursement_voucher`, `onvacation_payment_voucher` y `onvacation_payment_date_change`, aprobados como UTILITY el mismo 2026-12-01.
-- [ ] Conectar los mensajes de OnVacation a su número; termina cuando un envío del flujo de OnVacation salga por Grupo Alianza. Pide tres cosas: el **auth token** de Grupo Alianza en las filas (messaging-service no acepta API key), las filas (nombre, país) en la tabla de producción, y que el backend pida el nombre del comercio para su allied (hoy sólo lo hace el complemento del OTP). En local ya se probó que, con la fila, el envío sale por la cuenta de Alianza.
-  Depende de: Oscar y Santi — si se conecta, quién da de alta las filas en producción y el auth token de Grupo Alianza.
+- [ ] Conectar los mensajes de OnVacation a su número; termina cuando un envío del flujo de OnVacation salga por Grupo Alianza. Lo de Twilio ya está: el auth token (en el Llavero, `twilio` → `TWILIO_ALIANZA_AUTH_TOKEN`) y el Messaging Service «OnVacation WhatsApp» (`MG5816492f…`) con el número como remitente; en local ya salió un mensaje real. Falta: las filas (nombre, país) en la tabla de producción, cada una con la cuenta, el token, el número y el MG, y que el backend pida el nombre del comercio para su allied (hoy sólo lo hace el complemento del OTP).
+  Depende de: Oscar y Santi — si se conecta y quién da de alta las filas en producción.
 - [ ] Campañas de OnVacation (MARKETING, como las de Pullman); termina cuando haya imagen y oferta para armarlas.
   Depende de: Elite Vacances — la imagen y la oferta.
 
