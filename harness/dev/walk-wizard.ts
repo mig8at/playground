@@ -1209,6 +1209,62 @@ async function runBrowser(c: Case, i: number, browser: any): Promise<Result> {
                 v?.ok ? `loan-approved con la BD en ${v.st}` : `loan-approved pero la BD dice ${v?.st ?? '—'} (F-50)`);
         }
 
+        /* GESTIÓN DE SOLICITUD: la ruta «ADVISOR MANAGEMENT» de la entidad (On Vacation, 2026-12-02). Después de elegir
+         * la entidad no hay plan de pagos ni firma: el asesor marca a mano cómo terminó —Aprobada, Negada, Cancelada,
+         * No desembolsada— y «Guardar» manda el estado al backend y vuelve a sus solicitudes
+         * (`routes/request-management/manage-request.tsx`). Es una DECISIÓN, como el gate de BCP: sin `--gate` se corta.
+         * Aprobada es el estado 11 y Negada el 6; se comprueba en la BD, no en la pantalla. */
+        if (sheet === 'gestionar') {
+            /* Con una entidad INTEGRADA (rt≠0, como la CreditopX de On Vacation) la gestión manual no es el camino: el backend
+             * la rechaza («Esta solicitud se gestiona desde el flujo de la entidad, no desde la gestión manual del
+             * comercio», 422, medido el 2026-12-02). Al elegirla el backend ya le mandó el enlace al cliente por WhatsApp
+             * (`handoff_whatsapp_sent`), y es el CLIENTE quien sigue en su celular: confirmación, plan, firma, 11. El
+             * caminador hace eso, como con «se envió un mensaje». La decisión manual queda para las rt=0. */
+            const chosen = r.ur ? await one<{ rt: number }>('SELECT l.response_type rt FROM user_requests ur JOIN lenders l ON l.id = ur.lender_id WHERE ur.id = ?', [r.ur]).catch(() => null) : null;
+            if (chosen && Number(chosen.rt) !== 0 && r.ur) {
+                log(`${CUSTOMER_SEGMENT} (la entidad es rt=${chosen.rt}: no se gestiona a mano; el asesor queda en gestionar) → ${baseHandoff}/${r.ur}/confirmation`);
+                const customerTab = await openCustomerTab(ctx, config.feBaseUrl);
+                if (customerTab) page = customerTab;
+                await page.goto(`${baseHandoff}/${r.ur}/confirmation`, { waitUntil: 'domcontentloaded', timeout: 60_000 }).catch(() => {});
+                continue;
+            }
+            if (!GATE) return finish('trabado', 'gestionar: el asesor decide el desenlace (Aprobada, Negada…) · pasá --gate approved|rejected');
+            const [label, expected] = GATE === 'approved' ? ['Aprobada', 11] : ['Negada', 6];
+            const failure = await page.getByText(new RegExp(`^\\s*${label}\\s*$`, 'i')).first().click({ timeout: 15_000 }).then(() => null)
+                .catch((e) => String(e?.message ?? e).replace(/\s+/g, ' ').slice(0, 200));
+            if (failure) return finish('trabado', `gestionar: no pude marcar «${label}»: ${failure}`);
+            // Aprobada pide dos datos que el asesor saca de la entidad: el número de aprobación y el monto desembolsado
+            // (sin ellos el backend contesta 422 «The request number field is required», medido el 2026-12-02). Se
+            // llenan con un número que dice de dónde salió y el monto del caso.
+            if (GATE === 'approved') {
+                await page.waitForTimeout(500);
+                const fields: Array<[string, string]> = [['Número de aprobación', `HARNESS-${r.ur ?? ''}`], ['Monto desembolsado', String(AMOUNT)]];
+                for (const [name, value] of fields) {
+                    // El input está dentro del bloque del campo (`Field` con su `label`); el más chico que lo contiene.
+                    const input = page.locator('label, div').filter({ hasText: name }).filter({ has: page.locator('input') }).last().locator('input').first();
+                    const filled = await input.click({ timeout: 10_000 })
+                        .then(() => input.fill(''))
+                        // El monto es un campo con formato de moneda: se escribe tecla por tecla, como una persona.
+                        .then(() => input.pressSequentially(value, { delay: 30 }))
+                        .then(() => null)
+                        .catch((e) => String(e?.message ?? e).replace(/\s+/g, ' ').slice(0, 160));
+                    if (filled) return finish('trabado', `gestionar: no pude llenar «${name}»: ${filled}`);
+                }
+                log(`   ▸ gestionar: número de aprobación HARNESS-${r.ur ?? ''} · monto desembolsado ${AMOUNT}`);
+            }
+            const save = page.getByRole('button', { name: /^\s*Guardar\s*$/i }).first();
+            const saved = await save.click({ timeout: 15_000 }).then(() => null)
+                .catch((e) => String(e?.message ?? e).replace(/\s+/g, ' ').slice(0, 200));
+            if (saved) return finish('trabado', `gestionar: marqué «${label}» pero «Guardar» falló: ${saved}`);
+            log(`   ⚖ gestionar: marqué «${label}» y guardé`);
+            await waitForChange(page, page.url(), 30_000);
+            const sn = r.ur ? await one<{ st: number }>('SELECT user_request_status_id st FROM user_requests WHERE id=?', [r.ur]).catch(() => null) : null;
+            r.estado = sn?.st ?? null;
+            return sn?.st === expected
+                ? finish(expected === 11 ? 'cerro' : 'malo', `gestionar: «${label}» guardada con la BD en ${sn.st}`)
+                : finish('malo', `gestionar: guardé «${label}» pero la BD dice ${sn?.st ?? '—'} (se esperaba ${expected})`);
+        }
+
         // El formulario: se siembra ANTES de enviarlo, igual que en el otro motor.
         if ((sheet === 'personal-info' || sheet === 'employment-info') && r.ur && !seeded) {
             await seed(r.ur, doc, log); seeded = true;
@@ -1298,6 +1354,13 @@ async function runBrowser(c: Case, i: number, browser: any): Promise<Result> {
             if (!flag('close') && !entityName) return finish('listo', 'llegó al listado');
             if (!entityName) return finish('trabado', 'con --engine navegador hay que pedir la entidad (`#hash:ID`)');
             const el = await chooseEntity(page, entityName, { lookOnly: !flag('close') });
+            // Con la ruta ADVISOR MANAGEMENT, elegir la entidad lleva al asesor a `…/gestionar` y no a la pantalla que
+            // `chooseEntity` espera: la elección se hizo (la BD queda en 3), aunque ella diga «su botón no responde».
+            if (!el.ok && el.found && flag('close') && /\/gestionar$/.test(new URL(page.url()).pathname)) {
+                log(`elegí «${entityName}» en el listado · la entidad la gestiona el asesor (gestionar)`);
+                r.enListado = true; lenderChosen = true;
+                continue;
+            }
             r.enListado = el.ok;
             if (!el.ok) return finish('trabado', el.found ? `«${entityName}» ${el.motivo}` : `«${entityName}» no está en el listado · visibles: ${el.visibles.slice(0, 8).join(' · ')}`);
             if (!flag('close')) return finish('listo', `llegó al listado, con «${entityName}»`);

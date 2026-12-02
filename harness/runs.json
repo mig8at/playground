@@ -81,6 +81,34 @@
         "Lo demás, como Finandina por autogestión: política en el motor de Creditop, mínimo $3.000.000, sin formalización"
       ],
       "measured": "2026-11-20: qa 505183 (caminador por HTTP) y 505186 (desde el catálogo, con navegador) en 11, 12 pantallas"
+    },
+    "onvacation": {
+      "name": "On Vacation",
+      "description": "On Vacation (Elite Vacances) por el canal del asesor hasta «Autorizada», en su CreditopX «On Vacation» (203)",
+      "merchant": "on-vacation",
+      "channel": "asesor",
+      "journey": [
+        "advisor",
+        "riel-2",
+        "credit"
+      ],
+      "lender": 203,
+      "lenderName": "On Vacation",
+      "case": {
+        "amount": 3000000,
+        "income": 2500000,
+        "score": 760
+      },
+      "targets": [
+        "qa"
+      ],
+      "close": true,
+      "notes": [
+        "Por asesor, como todas sus solicitudes en producción: el asesor de prueba c56fd30ab-fake@creditop.com en su sucursal b56fd30ab-fake (#56fd30ab)",
+        "Riel 2 (CreditopX), con la ruta «ADVISOR MANAGEMENT»: al elegir la entidad el asesor queda en «Gestión de solicitud», pero la solicitud no se gestiona a mano (el backend lo rechaza): el cliente sigue en su celular por el enlace de WhatsApp, plan y firma hasta 11",
+        "Sus WhatsApp salen por la línea propia de Grupo Alianza cuando el backend tiene el cambio de <base>_onvacation; el teléfono de bypass no los recibe"
+      ],
+      "measured": "2026-12-02: qa 505511 en 11 con navegador, 12 pantallas (solicitar, otp, personal-info, lenders, gestionar → handoff, confirmation, first-payment-date, payment-schedule, sign-documents, otp-validation, loan-approved)"
     }
   }
 }
