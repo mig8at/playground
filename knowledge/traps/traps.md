@@ -237,6 +237,7 @@ orden de archivo — el ancla `### F-xx` es la única dirección.)
 | **«en el admin sale desembolsado un monto y el voucher dice otro»** | **F-248** |
 | **«una migración dejó colgadas las consultas al historial de CreditopX»** · el ALTER espera y todo se encola detrás | **F-249** |
 | **«faltan las credenciales» de una entidad que antes funcionaba sin integración** (Brilla en Sonría) · `credentials service returned non-200 status` | **F-250** |
+| **«`disbursed_lender` vacío en las desembolsadas»** · el backoffice no la da por congelada · «no aparece en la auditoría» un cambio de entidad o comercio | **F-251** |
 | **«el backend se cayó bajo carga»** / muchos 504 a los 60 s exactos que igual terminaron escribiendo | **F-180** |
 | **«el código serializa»** / medir concurrencia en local y ver las peticiones de a una | **F-181** |
 | **«genera el documento en prod y en local tira 500»** / `Undefined variable` en una plantilla de Rent to Own | **F-182** · F-150 |
@@ -258,6 +259,7 @@ distinto según con qué pregunta llegues.
 | F-245 | Lo dictado a la lambda de centrales de qa vive en UN contenedor: la confirmación sale verde y la consulta del pipeline cae en otro y contesta la persona por defecto | TRAMPA |
 | F-249 | Un `Schema::table` sobre `creditop_x_requests_history` espera el bloqueo detrás de una consulta larga y encola todas las consultas al historial: va con `ALGORITHM=INSTANT` y `lock_wait_timeout` corto | regla de migraciones |
 | F-250 | Una entidad que pasa a consultarse por pre-approvals empieza a exigir credencial: el comercio que la usaba sin integración ve «faltan las credenciales» | ABIERTO · por comercio |
+| F-251 | Un trigger de la base que falta no da error: la regla deja de pasar. En prod, desde el 2026-11-24, sin `user_requests_congela_desembolsada` (`disbursed_lender` en NULL en todas las desembolsadas), sin `allied_branches_congela_hash` y sin la auditoría de `allieds`, `allied_flags`, `lenders`, `lenders_by_allieds` y `credit_line_by_lenders` | ABIERTO · prod |
 | F-247 | Nequi no avisa cuando el cliente aprueba y sólo la pantalla abierta le pregunta: si se cerró, el cobro aprobado no llega y la solicitud queda en «Seleccionó entidad» | ABIERTO · barrido sin agendar |
 | F-248 | El voucher no cuadra con el monto del admin porque el monto se cambió a mano después de desembolsar: lo que se hace es anular y originar de nuevo | regla de operación |
 | F-246 | En `local` y `development`, `validatePreApproveLender` se reemplaza por un booleano al azar al guardar los datos laborales: en un comercio que no dispara Experian, la consulta de viabilidad al buró corre o no según una moneda | TRAMPA |
@@ -6528,3 +6530,25 @@ dos. **No se sabe cuántos diagnósticos viejos eran esto.**
   entidad que no existen, hash de otro comercio, comercio sin sucursales); una credencial apagada (`status = 0`) cuenta
   como que no existe.
 - **Estado:** abierto, por comercio: cada comercio que ofrece la entidad necesita su credencial.
+
+### F-251 · Un trigger de la base desaparece y nada falla: prod perdió la entidad que desembolsó el 2026-11-24
+
+- **Síntoma:** desde el 2026-11-24 **todas** las solicitudes desembolsadas de prod tienen `user_requests.disbursed_lender`
+  en NULL (1.837 sin las de prueba hasta el 2026-12-02; la última con valor, el 2026-11-23 20:23, hora de la base). El
+  backoffice nuevo no las da por congeladas (`disbursementFrozen` pide `disbursed_at` y `disbursed_lender`). Y los
+  cambios a `allieds`, `allied_flags`, `lenders`, `lenders_by_allieds` y `credit_line_by_lenders` ya no llegan a
+  `comercios_audit` ni a `entidades_audit`: sus últimas filas son del 19 al 24/11.
+- **Causa raíz (verificada en la base, 2026-12-02):** en `information_schema.TRIGGERS` de prod faltan
+  `user_requests_congela_desembolsada`, `allied_branches_congela_hash` y los diez triggers de auditoría de esas cinco
+  tablas. Los triggers viven en `creditop-db-toolkit`, no en las migraciones: una migración los puede borrar y nadie los
+  repone si no se corre el toolkit (el mecanismo: [database-triggers](../database-triggers/rules.md#por-que-viven-fuera-de-las-migraciones)).
+  Los de `lenders_by_allieds` los explica la migración `2026_11_16_120000_the_guarantee_insurance_per_million_nobody_charges_is_dropped`
+  (borra los que nombran la columna). **Quién quitó los demás, sin confirmar:** el workflow DB Toolkit no tuvo ninguna
+  corrida que escriba en prod (sólo `ping` el 25/11). En dev también faltan los dos triggers que congelan.
+- **Qué queda roto mientras falte:** un cambio posterior de `lender_id` reescribe qué entidad desembolsó; el `hash` de
+  una sucursal se puede cambiar aunque esté impreso en un QR; y esas cinco tablas cambian sin dejar rastro.
+- **Para diagnosticar otro:** comparar `information_schema.TRIGGERS` de cada ambiente contra `reglas.json` y
+  `modulos.json` del toolkit (`21_verificar_reglas.py` y `14_verificar_modulo.py` lo hacen), y mirar `CREATED` de los
+  que quedan. Medir la columna que el trigger llena, por día, ubica el corte.
+- **Estado:** abierto en prod. Reponerlos es el paso `reglas` / `instalar` del toolkit con aprobación; las
+  `disbursed_lender` vacías desde el 24/11 necesitan un relleno aparte (la migración del 2026-09-28 tiene el criterio).

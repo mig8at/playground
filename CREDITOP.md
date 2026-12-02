@@ -237,6 +237,10 @@ Montos en pesos colombianos. Cada línea es el comportamiento; el detalle y las 
   - [user-roles](knowledge/user-roles/rules.md): los perfiles y qué puede cada uno.
   - [advisor-accounts](knowledge/advisor-accounts/rules.md): el asesor, su alta, su baja y el token de su celular.
   - [admin-panel](knowledge/admin-panel/rules.md): el admin de legacy-application.
+- **Lo que la base hace sola y quién cambió qué:** [database-triggers](knowledge/database-triggers/rules.md): los triggers que no están en las migraciones (viven en `creditop-db-toolkit`).
+  - `#quien-hizo-el-cambio`: leer `comercios_audit`, `entidades_audit`, `solicitudes_audit` y `users_audit`, y por qué `DB` no prueba un acceso a mano.
+  - `#los-triggers-de-negocio`: `disbursed_at`, la entidad que desembolsó, el hash de la sucursal, `is_test`.
+  - `#que-esta-vivo-en-un-ambiente`: dev y prod no tienen los mismos (F-251).
 - **Infraestructura:** [infrastructure-changes](knowledge/infrastructure-changes/rules.md): cómo se propone y aplica un cambio, rutas del API Gateway.
 
 ## Fuera de los temas
