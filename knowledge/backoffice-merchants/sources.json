@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Comercios en el backoffice nuevo",
   "summary": "Qué hace el backoffice nuevo (apps/backoffice) con un comercio en main: el BFF y sus dos proxies, las rutas de legacy-backend con el token de staff, las ubicaciones en merchant-api y el gateway con su authorizer. El alta y la edición completa de CORE-562 todavía no están en main.",
-  "reviewedAt": "2026-12-01T14:52:42+00:00",
+  "reviewedAt": "2026-12-02T15:04:36+00:00",
   "sources": [
     {
       "repo": "frontend-monorepo",
@@ -101,8 +101,8 @@
     {
       "repo": "infrastructure",
       "path": "environments/prod/ecs-application/terragrunt.hcl",
-      "commit": "187c623b7d61d4cfb070d02af9966bab019cb21c",
-      "blob": "14c6055086a62845a42a10bef062ff9225ae70c6",
+      "commit": "e7e7df8e8d6af10a03cee73a748c118a84a9db99",
+      "blob": "6e3094116b52f40ee9b63b905eb337eef561ba71",
       "sections": [
         "el-gateway-del-backoffice"
       ]
