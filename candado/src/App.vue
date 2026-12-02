@@ -9,7 +9,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { readSize, saveSize, fitRegions, cssSize, vResize, bindThemeToggle } from './workbench.js'
 
-const EMPTY = { focus: '', lineage: [], messages: [], messaging: '', devices: [], knobs: {}, knobChoices: {}, faults: [], tenants: [], events: [], gatewayUp: false, gateway: '' }
+const EMPTY = { phoneStart: null, focus: '', lineage: [], messages: [], messaging: '', devices: [], knobs: {}, knobChoices: {}, faults: [], tenants: [], events: [], gatewayUp: false, gateway: '' }
 const state = ref({ ...EMPTY })
 const apiError = ref('')
 async function api(method, path, body) {
@@ -95,6 +95,17 @@ const pendingImeis = computed(() => state.value.devices.filter((d) => d.transiti
 async function checkinImei(imei) {
   phoneError.value = ''
   try { await api('POST', '/checkin', { imei }) } catch (e) { phoneError.value = e.message }
+  await load()
+}
+// Empezar de cero con el mismo celular, para una prueba limpia. Las hipótesis no se tocan.
+async function resetPhone() {
+  phoneError.value = ''
+  try {
+    await api('POST', '/phone/reset')
+    simpleResult.value = null
+    newImeiSimple.value = ''
+    openStep.value = null
+  } catch (e) { phoneError.value = e.message }
   await load()
 }
 async function runSimpleSwap() {
@@ -275,7 +286,12 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
     <template v-if="simple">
     <aside v-show="shown.sidebar" class="sidebar" aria-label="El celular">
       <div class="rsz rsz-edge-right" v-resize="sidebarResize"></div>
-      <div class="region-head"><span>Celular</span></div>
+      <div class="region-head">
+        <span>Celular</span>
+        <div v-if="state.phoneStart" class="region-actions">
+          <button type="button" class="region-action" :disabled="running" :title="`Empezar de cero: el celular ${state.phoneStart.imei} vuelve a como se vendió (${state.phoneStart.locked ? 'bloqueado' : 'desbloqueado'}), sin pasos ni llamadas. Las hipótesis se quedan.`" aria-label="Empezar de cero con el mismo celular" @click="resetPhone"><span class="ui-icon" data-icon="restart" aria-hidden="true"></span></button>
+        </div>
+      </div>
       <div class="region-body">
         <div v-if="phone" class="phone-card">
           <div class="phone-top">

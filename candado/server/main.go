@@ -124,6 +124,14 @@ type State struct {
 	// Cuando un cambio sale bien desde el IMEI en foco, el foco pasa al nuevo.
 	Focus   string   `json:"focus"`
 	Lineage []string `json:"lineage"`
+	// Cómo se vendió el celular (IMEI, tenant y si estaba bloqueado): «empezar de cero» lo vuelve a dejar así.
+	PhoneStart *PhoneStart `json:"phoneStart,omitempty"`
+}
+
+type PhoneStart struct {
+	IMEI   string `json:"imei"`
+	Tenant string `json:"tenant"`
+	Locked bool   `json:"locked"`
 }
 
 // Las tenants. El gateway guarda en Secrets Manager una llave por tenant (candado/gateway.sh): la llave de la tenant
@@ -616,7 +624,7 @@ func (s *Server) snapshot() map[string]any {
 	messages := append([]Message{}, s.st.Messages...)
 	return map[string]any{"messages": messages, "messaging": s.messagingAt, "devices": devices, "knobs": s.st.Knobs, "knobChoices": knobChoices, "faults": faults,
 		"tenants": tl, "events": events, "gateway": s.gatewayAt,
-		"focus": s.st.Focus, "lineage": append([]string{}, s.st.Lineage...)}
+		"focus": s.st.Focus, "lineage": append([]string{}, s.st.Lineage...), "phoneStart": s.st.PhoneStart}
 }
 
 func (s *Server) gatewayUp() bool {
@@ -679,13 +687,24 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 			in.Tenant = "candado-tenant-a"
 		}
 		s.mu.Lock()
-		before := describe(s.st.Devices[in.IMEI])
-		m := modelOf(in.IMEI)
-		now := time.Now()
-		d := &Device{IMEI: in.IMEI, Tenant: in.Tenant, Enrollment: "enrolled", Locked: in.Locked, Manufacturer: m[0], Model: m[1], MarketName: m[2], CreatedAt: now, ChangedAt: now}
-		s.st.Devices[in.IMEI] = d
-		s.st.Focus, s.st.Lineage = in.IMEI, []string{in.IMEI}
-		s.event(Event{Source: "seed", Op: "phone", IMEI: in.IMEI, Tenant: in.Tenant, Before: before, After: describe(d), Detail: "el celular del crédito, vendido y enrolado"})
+		d := s.putPhone(PhoneStart{IMEI: in.IMEI, Tenant: in.Tenant, Locked: in.Locked})
+		s.save()
+		s.mu.Unlock()
+		writeJSON(w, 200, d)
+
+	case path == "/phone/reset" && r.Method == "POST":
+		// Empezar de cero con el mismo celular: se borran los equipos, las llamadas, los mensajes y las fallas, y el
+		// celular vuelve a como se vendió. Las hipótesis se quedan: son la condición de la prueba, no su resultado.
+		s.mu.Lock()
+		start := s.st.PhoneStart
+		if start == nil {
+			s.mu.Unlock()
+			writeJSON(w, 409, map[string]string{"error": "no hay celular para volver a empezar: poné uno primero"})
+			return
+		}
+		knobs := s.st.Knobs
+		s.st = State{Devices: map[string]*Device{}, Knobs: knobs}
+		d := s.putPhone(*start)
 		s.save()
 		s.mu.Unlock()
 		writeJSON(w, 200, d)
@@ -818,6 +837,21 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 	default:
 		writeJSON(w, 404, map[string]string{"error": "no existe " + r.Method + " " + r.URL.Path})
 	}
+}
+
+// putPhone inscribe el celular de la vista simple, como un equipo ya vendido a crédito, y lo pone en foco. Con el
+// candado tomado.
+func (s *Server) putPhone(p PhoneStart) *Device {
+	before := describe(s.st.Devices[p.IMEI])
+	m := modelOf(p.IMEI)
+	now := time.Now()
+	d := &Device{IMEI: p.IMEI, Tenant: p.Tenant, Enrollment: "enrolled", Locked: p.Locked, Manufacturer: m[0], Model: m[1], MarketName: m[2], CreatedAt: now, ChangedAt: now}
+	s.st.Devices[p.IMEI] = d
+	s.st.Focus, s.st.Lineage = p.IMEI, []string{p.IMEI}
+	start := p
+	s.st.PhoneStart = &start
+	s.event(Event{Source: "seed", Op: "phone", IMEI: p.IMEI, Tenant: p.Tenant, Before: before, After: describe(d), Detail: "el celular del crédito, vendido y enrolado"})
+	return d
 }
 
 // ---------------------------------------------------------------------------------------------------------------

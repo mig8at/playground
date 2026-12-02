@@ -34,6 +34,8 @@ const HELP = `candado — el laboratorio del bloqueo de equipos (candado/CLAUDE.
   bin/candado knob transitions instant|delay|checkin
                                           cuándo aplica el teléfono un bloqueo o desbloqueo (mientras, se rechaza otra acción)
   bin/candado checkin <imei>              «el teléfono se conectó»: aplica la acción pendiente
+  bin/candado phone <imei> [--locked]     el celular de la vista simple (vendido y enrolado)
+  bin/candado phone-reset                 empezar de cero con el mismo celular (las hipótesis se quedan)
   bin/candado fault <upload|query|lock|unlock|release> [--status 500] [--code INTERNAL_ERROR] [--times 1]
   bin/candado fault clear                 las fallas inyectadas en la próxima llamada
   bin/candado swap --old <imei> --new <imei> [--order safe|release_first] [--no-unlock] [--relock] [--tenant …] [--json]
@@ -181,6 +183,17 @@ switch (cmd) {
   case 'backend':
     backend(f._[0] || 'status')
     break
+  case 'phone': {
+    if (!f._[0]) { console.error('uso: bin/candado phone <imei> [--locked]'); process.exit(2) }
+    const d = await api('POST', '/phone', { imei: f._[0], tenant: f.tenant || 'candado-tenant-a', locked: !!f.locked })
+    console.log(`el celular: ${d.imei} ${d.marketName}, ${describe(d)}`)
+    break
+  }
+  case 'phone-reset': {
+    const d = await api('POST', '/phone/reset')
+    console.log(`de cero: ${d.imei} ${d.marketName}, ${describe(d)}`)
+    break
+  }
   case 'checkin': {
     if (!f._[0]) { console.error('uso: bin/candado checkin <imei>'); process.exit(2) }
     const d = await api('POST', '/checkin', { imei: f._[0] })
