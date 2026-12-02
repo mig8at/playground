@@ -3,7 +3,7 @@ id: 147
 title: "Cambio de IMEIs"
 stage: evaluation
 created: "2026-12-02T14:34:24-05:00"
-knowledge: [device-locking, device-imei-validation]
+knowledge: [device-locking, device-imei-validation, backoffice-merchants]
 jira: []
 jira_title: "Cambio de IMEIs"
 ---
@@ -17,17 +17,23 @@ jira_title: "Cambio de IMEIs"
   cuando se sepa si hay que desbloquear antes de liberar, y si el release se puede revertir (re-enrolar el viejo).
 - [ ] Definir el orden transaccional (enrolar el nuevo ANTES de liberar el viejo, o liberar y compensar) contra lo
   que el gateway permite; termina con la decisión escrita en «Cómo se ataca» y un bloque en la pila.
-- [ ] Ubicar cómo mandar un OTP por SMS y WhatsApp desde el admin con el copy de la historia; termina cuando se sepa
-  si se reusa un servicio de OTP existente (¿cuál, en qué monolito?) o hay que crearlo.
-- [ ] Diseñar la tabla de historial / auditoría del cambio (los ~15 campos de la historia); termina con la migración
-  propuesta y dónde vive (`legacy-backend` o `legacy-application`).
+- [ ] Ubicar cómo mandar un OTP por SMS y WhatsApp desde una ruta del backoffice con el copy de la historia; termina
+  cuando se sepa si se reusa el OTP de legacy-backend o el `otp-service` / `messaging-service`, o hay que crearlo.
+- [ ] Diseñar la tabla de historial / auditoría del cambio (los ~15 campos de la historia) en legacy-backend; termina
+  con la migración propuesta. El actor sale de `ResolveBackofficeActor` (`users` de staff).
+- [ ] Definir con Joel cómo se ve en la ficha del comercio: pestaña nueva (`devices`) con los créditos del comercio
+  que tienen IMEI enrolado, o búsqueda por IMEI / documento; termina con la pantalla acordada.
+  Depende de: Joel — la forma de la pestaña.
+- [ ] Pedir el permiso nuevo en `authz-policies` (p. ej. `merchant:change_device` en `merchant.yaml`); termina con
+  el permiso en el catálogo y el principal de staff que lo tiene.
 - [ ] Decidir qué hacer con el `device_lock` vivo del IMEI viejo (si el crédito estaba bloqueado: ¿se bloquea el nuevo?).
 - [ ] Escribir los `## Specs` / criterios corribles y pasar el `task.md` por `goldfish` antes de tocar un repo.
 
 ## Objetivo
 
-Desde el admin, en el detalle de un crédito CreditopX con IMEI enrolado en Trustonic, permitir cambiar el
-dispositivo por garantía: el asesor/admin escribe el IMEI nuevo, el cliente confirma con un OTP (SMS + WhatsApp),
+Desde el **backoffice nuevo, en la sección Comercios** (decisión de Joel, 2026-12-02; no el admin de
+legacy-application que nombra la historia), sobre un crédito CreditopX del comercio con IMEI enrolado en Trustonic,
+permitir cambiar el dispositivo por garantía: el usuario de staff escribe el IMEI nuevo, el cliente confirma con un OTP (SMS + WhatsApp),
 y el backend libera el IMEI viejo en Trustonic, enrola el nuevo con la **misma tenant del crédito original**,
 asocia el nuevo al crédito y conserva el viejo en un histórico auditable. Nunca debe quedar el viejo liberado sin
 el nuevo enrolado.
@@ -36,11 +42,25 @@ el nuevo enrolado.
 
 Contexto leído en [knowledge:device-locking](knowledge:device-locking) y
 [knowledge:device-imei-validation](knowledge:device-imei-validation); lo siguiente se miró en `origin/main` el
-2026-12-02 (legacy-backend `79dd0ff5c`, legacy-application `cb3e2f541`).
+2026-12-02 (legacy-backend `79dd0ff5c`, legacy-application `cb3e2f541`, frontend-monorepo `e7ab1173b`).
+Cómo está armado el backoffice: [knowledge:backoffice-merchants](knowledge:backoffice-merchants).
 
-- **Admin, pestaña «Gestionar»** del crédito CreditopX:
-  [RequestDetail.vue](repo:legacy-application/resources/js/pages/admin/requestsCreditopX/request-detail/RequestDetail.vue#L794).
-  Sólo aparece con el registro vigente (comentario en L2210); ahí va la acción «Cambiar IMEI».
+- **La ficha del comercio en el backoffice** (`apps/backoffice`, ruta `merchants/:merchantId`, sólo staff, pool de
+  staff): la vista es `MerchantDetailView` del paquete `@creditop/backoffice-merchants`
+  (`modules/backoffice/merchants`), y sus pestañas están en
+  [MERCHANT_TABS](repo:frontend-monorepo/modules/backoffice/merchants/src/lib/navigation/merchant-tab.ts#L7)
+  (`health`, `details`, … `ranking`): ahí entra una pestaña nueva. La ruta exige `merchant:view`.
+- **El backend del backoffice**: `Modules/Backoffice/routes/backoffice.php` de legacy-backend, bajo `/api/backoffice`
+  (el BFF la publica como `api/backoffice/*` con el token de staff). El grupo exige `cognito.token:staff` y
+  `ResolveBackofficeActor`; el permiso de cada ruta lo evalúa el authorizer del gateway con `authz-policies` y la
+  pantalla esconde la acción con `useCan`: el controlador no chequea nada propio
+  ([backoffice.php](repo:legacy-backend/Modules/Backoffice/routes/backoffice.php#L346)). Las rutas nuevas van en
+  `Route::prefix('merchants')`, p. ej. `/merchants/{merchant}/devices…`, y el permiso en
+  `authz-policies/policies/resource_policies/merchant.yaml`.
+- **Admin de legacy-application (descartado como lugar, sirve de referencia)**: la pestaña «Gestionar» del crédito
+  CreditopX en
+  [RequestDetail.vue](repo:legacy-application/resources/js/pages/admin/requestsCreditopX/request-detail/RequestDetail.vue#L794),
+  que es lo que nombra la historia.
 - **Lo que el admin ya hace con equipos**: `deviceManagement` y `devicePinUnlock` en
   [CreditopXRequestHistoryController](repo:legacy-application/app/Http/Controllers/Admin/CreditopXRequestHistoryController.php#L920)
   (rutas `device-management*` en `routes/admin.php`), que reenvían `imei` y `trustonic_tenant_key` del request a
@@ -63,17 +83,26 @@ Contexto leído en [knowledge:device-locking](knowledge:device-locking) y
 
 Borrador, a confirmar con los pendientes:
 
-1. Backend (legacy-backend): un endpoint autenticado de cambio en dos pasos — `start` (valida el IMEI de 15 dígitos
-   y Luhn, que el crédito tenga IMEI enrolado, consulta el nuevo en el gateway, genera y manda el OTP, crea la fila
-   del historial en `pending_otp`) y `confirm` (valida OTP y ejecuta). La tenant se lee del comercio del crédito.
+1. Backend (legacy-backend, `Modules/Backoffice`): rutas bajo `/api/backoffice/merchants/{merchant}/…` — listar los
+   créditos del comercio con IMEI enrolado, y el cambio en dos pasos: `start` (valida el IMEI de 15 dígitos y Luhn,
+   que el crédito sea de ESE comercio y tenga IMEI enrolado, genera y manda el OTP, crea la fila del historial en
+   `pending_otp`) y `confirm` (valida OTP y ejecuta). La tenant se lee del comercio del crédito, nunca del cuerpo.
 2. Ejecución con compensación: enrolar el nuevo → si falla, cortar sin tocar el viejo; liberar el viejo → si falla,
    liberar el nuevo y dejar todo como estaba; recién entonces, en transacción, actualizar `user_request_products` y
    cerrar la fila del historial. (Orden sujeto al pendiente de qué permite el gateway.)
-3. Admin (legacy-application): acción «Cambiar IMEI» en Gestionar, con campo de IMEI, paso de OTP y error visible.
+3. Front (frontend-monorepo, `modules/backoffice/merchants`): pestaña nueva en la ficha del comercio con los
+   créditos con equipo, la acción «Cambiar IMEI» (campo de IMEI, paso de OTP, error visible) escondida con `useCan`.
+4. Permiso nuevo en `authz-policies`.
+
+Son tres repos: un PR por repo (legacy-backend, frontend-monorepo, authz-policies).
 
 ## Lo que se evaluó y NO se eligió
 
-- Reusar `/api/partners/*` tal cual desde el admin: no sirve, toma la tenant del cuerpo y no autentica.
+- **El admin de legacy-application** (la pestaña «Gestionar» del crédito, que es lo que dice la historia): Joel pidió
+  el backoffice, que es lo que reemplaza al admin.
+- **Que lo haga el comercio con su propia sesión** (asesor o admin del comercio): se descartó; lo hace staff desde
+  la sección Comercios del backoffice.
+- Reusar `/api/partners/*` tal cual: no sirve, toma la tenant del cuerpo y no autentica.
 
 ## Lo que NO entra
 
@@ -95,7 +124,7 @@ probar en qa con un comercio con tenant de Trustonic. Pendiente de armar la rece
 
 ## En una línea
 
-Permitir desde el admin cambiar por garantía el dispositivo (IMEI) de un crédito CreditopX con Trustonic, con
+Permitir desde el backoffice, en la sección Comercios, cambiar por garantía el dispositivo (IMEI) de un crédito CreditopX con Trustonic, con
 confirmación del cliente por OTP.
 
 ## Por qué
@@ -105,7 +134,7 @@ el bloqueo por mora apuntaría al equipo equivocado.
 
 ## Qué cambia
 
-Nueva acción «Cambiar IMEI» en Gestionar del crédito de consumo: pide el IMEI nuevo, envía un OTP al cliente por SMS y
+En la ficha del comercio del backoffice, una acción «Cambiar IMEI» sobre sus créditos con equipo: pide el IMEI nuevo, envía un OTP al cliente por SMS y
 WhatsApp y, al validarlo, libera el equipo anterior en Trustonic, enrola el nuevo con la misma configuración del
 comercio, lo asocia al crédito y guarda el historial del cambio.
 
@@ -116,5 +145,5 @@ Sólo créditos CreditopX con un IMEI enrolado en Trustonic. No cambia la tenant
 ## Criterios de aceptación
 
 - Sin OTP válido no se libera ni se enrola nada.
-- Si falla Trustonic al enrolar o al liberar, el admin ve el error y el crédito sigue con su IMEI original enrolado.
+- Si falla Trustonic al enrolar o al liberar, el usuario del backoffice ve el error y el crédito sigue con su IMEI original enrolado.
 - El crédito queda con el IMEI nuevo y el anterior queda en el historial con los datos de auditoría de la historia.
