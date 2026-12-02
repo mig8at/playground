@@ -13,6 +13,9 @@ ramas: legacy-backend:CORE-654
 
 - [x] Backend del cambio en `feature/CORE-654-imei-change` (legacy-backend, local, `ae3a6fa76`): rutas, servicio,
   historial `device_swaps` y los Specs S1–S8 pasando contra Candado (ver la pila).
+- [ ] Al deshacer, desbloquear el equipo nuevo antes de liberarlo; termina con el caso «falla desbloquear el viejo con la
+  hipótesis 422» en `failed` con el nuevo liberado, y un test que lo cubra. Hoy queda
+  `needs_attention` con el nuevo enrolado y bloqueado sin crédito (ver la pila).
 - [ ] Confirmar con producto qué es un crédito «elegible»; hoy: vigente, de path IMEI, con equipo y sin bloqueo en
   vuelo (Cómo se ataca, 2). Termina con la regla confirmada o ajustada.
   Depende de: Manuela Romero — regla de elegibilidad.

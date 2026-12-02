@@ -9,7 +9,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { readSize, saveSize, fitRegions, cssSize, vResize, bindThemeToggle } from './workbench.js'
 
-const EMPTY = { messages: [], messaging: '', devices: [], knobs: {}, knobChoices: {}, faults: [], tenants: [], events: [], gatewayUp: false, gateway: '' }
+const EMPTY = { focus: '', lineage: [], messages: [], messaging: '', devices: [], knobs: {}, knobChoices: {}, faults: [], tenants: [], events: [], gatewayUp: false, gateway: '' }
 const state = ref({ ...EMPTY })
 const apiError = ref('')
 async function api(method, path, body) {
@@ -41,12 +41,72 @@ function deviceState(d) {
 const SAMPLES = ['353327113147235', '350032462856807', '354380116783612', '352096324231101']
 function pickSample() { newImei.value = SAMPLES.find((s) => !state.value.devices.some((d) => d.imei === s)) || '' }
 
+// ---- la vista simple: un solo celular, cambiarle el IMEI y ver sus estados paso a paso ----
+// Es la que abre por defecto; lo demás (créditos, qa, llamadas, mensajes, fallas) queda en «Avanzado».
+function readView() { try { return localStorage.getItem('candado.view') === 'advanced' ? 'advanced' : 'simple' } catch { return 'simple' } }
+const view = ref(readView())
+const simple = computed(() => view.value === 'simple')
+function setView(v) { view.value = v; try { localStorage.setItem('candado.view', v) } catch { /* sin almacenamiento */ } }
+const phone = computed(() => state.value.devices.find((d) => d.imei === state.value.focus) || null)
+const lineage = computed(() => state.value.lineage || [])
+const OP_LABEL = { upload: 'Enrolar', lock: 'Bloquear', unlock: 'Desbloquear', release: 'Liberar', phone: 'Vendido a crédito', focus: 'Pasa a ser el celular del crédito' }
+// Cada cambio de estado de los IMEI de este celular, en orden: lo que pidió el gateway y lo que respondió la plataforma.
+const timeline = computed(() => {
+  const imeis = new Set(lineage.value)
+  return state.value.events
+    .filter((e) => imeis.has(e.imei) && ((e.source === 'lbone' && ['upload', 'lock', 'unlock', 'release'].includes(e.op)) || (e.source === 'seed' && ['phone', 'focus'].includes(e.op))))
+    .map((e) => ({ seq: e.seq, at: e.at, imei: e.imei, label: OP_LABEL[e.op] || e.op, ok: e.source === 'seed' || e.code === 'REQUEST_SUCCESS',
+      after: e.after || '', code: e.code, detail: e.detail }))
+})
+const newPhoneImei = ref('')
+const newPhoneLocked = ref(false)
+const phoneBusy = ref(false)
+const phoneError = ref('')
+const newImeiSimple = ref('')
+const simpleResult = ref(null)
+// Un IMEI de prueba válido: TAC de un Galaxy A51, seis dígitos al azar y el dígito de control de Luhn.
+function randomImei() {
+  const body = '35438011' + String(Math.floor(Math.random() * 1e6)).padStart(6, '0')
+  let sum = 0
+  for (let i = 0; i < 14; i++) { let d = Number(body[13 - i]); if (i % 2 === 0) { d *= 2; if (d > 9) d -= 9 } sum += d }
+  return body + String((10 - (sum % 10)) % 10)
+}
+async function setPhone() {
+  phoneError.value = ''
+  try { await api('POST', '/phone', { imei: newPhoneImei.value.trim(), tenant: 'candado-tenant-a', locked: newPhoneLocked.value }); newPhoneImei.value = ''; simpleResult.value = null; await load() } catch (e) { phoneError.value = e.message }
+}
+async function phoneAction(op) {
+  if (!phone.value) return
+  phoneBusy.value = true
+  phoneError.value = ''
+  const body = op === 'lock'
+    ? { devices: [{ deviceId: phone.value.imei, title: 'Pago Vencido', message: 'Por favor complete su pago para desbloquear el dispositivo' }] }
+    : { deviceIds: [phone.value.imei] }
+  try {
+    const call = await api('POST', '/gateway', { method: 'POST', path: `/devices/${op}`, tenant: phone.value.tenant, body })
+    if (!call.ok) phoneError.value = `El gateway respondió HTTP ${call.status}${call.code ? ' · ' + call.code : ''}`
+  } catch (e) { phoneError.value = e.message }
+  phoneBusy.value = false
+  await load()
+}
+async function runSimpleSwap() {
+  if (!phone.value) return
+  running.value = true
+  openStep.value = null
+  try {
+    simpleResult.value = await api('POST', '/swap', { tenant: phone.value.tenant, old: phone.value.imei, new: newImeiSimple.value.trim(), order: 'safe', unlockFirst: true, relockNew: true })
+    if (simpleResult.value.ok) newImeiSimple.value = ''
+  } catch (e) { simpleResult.value = { ok: false, outcome: e.message, steps: [] } }
+  running.value = false
+  await load()
+}
+
 // ---- los créditos de la base (local o qa) ----
 // qa es SÓLO LECTURA: allá el gateway le habla al LB One real con teléfonos físicos y liberar es irreversible, así que en
 // qa se apagan el ensayo, las perillas, las fallas y «Traer a Candado». La elección se recuerda en este navegador.
 function readTarget() { try { return localStorage.getItem('candado.target') === 'qa' ? 'qa' : 'local' } catch { return 'local' } }
 const target = ref(readTarget())
-const isQa = computed(() => target.value === 'qa')
+const isQa = computed(() => !simple.value && target.value === 'qa')
 const sideTab = ref('credits')
 const creditsData = ref(null)
 const creditsError = ref('')
@@ -196,6 +256,112 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
 
 <template>
   <div class="workbench" :class="{ 'mode-qa': isQa }" :style="layoutVars">
+    <template v-if="simple">
+    <aside v-show="shown.sidebar" class="sidebar" aria-label="El celular">
+      <div class="rsz rsz-edge-right" v-resize="sidebarResize"></div>
+      <div class="region-head"><span>Celular</span></div>
+      <div class="region-body">
+        <div v-if="phone" class="phone-card">
+          <div class="phone-top">
+            <span class="ui-icon dev-icon phone-icon" :class="deviceState(phone).cls" :data-icon="phone.locked ? 'lock' : 'unlock'" aria-hidden="true"></span>
+            <div class="dev-main">
+              <div class="dev-name">{{ phone.marketName }}</div>
+              <div class="mono small muted">{{ phone.imei }}</div>
+            </div>
+          </div>
+          <div class="phone-state" :class="deviceState(phone).cls">{{ deviceState(phone).label }}</div>
+          <div class="phone-actions">
+            <button type="button" class="btn btn-secondary btn-xs" :disabled="phoneBusy || phone.locked || phone.enrollment === 'released'" @click="phoneAction('lock')">Bloquear</button>
+            <button type="button" class="btn btn-secondary btn-xs" :disabled="phoneBusy || !phone.locked || phone.enrollment === 'released'" @click="phoneAction('unlock')">Desbloquear</button>
+          </div>
+          <div v-if="lineage.length > 1" class="small muted">IMEI anteriores: <span class="mono">{{ lineage.slice(0, -1).join(', ') }}</span></div>
+        </div>
+        <div v-else class="phone-new">
+          <p class="hint">Poné el celular del crédito: queda enrolado, como uno que ya se vendió.</p>
+          <div class="add-row">
+            <input v-model="newPhoneImei" class="input input-sm mono" maxlength="15" placeholder="IMEI de 15 dígitos" />
+            <button type="button" class="btn btn-ghost btn-sm" @click="newPhoneImei = randomImei()">Generar</button>
+          </div>
+          <div class="add-row">
+            <label class="checkbox-row small"><input v-model="newPhoneLocked" type="checkbox" class="checkbox" /> bloqueado (en mora)</label>
+            <button type="button" class="btn btn-secondary btn-sm" :disabled="newPhoneImei.length !== 15" @click="setPhone">Poner</button>
+          </div>
+        </div>
+        <div v-if="phoneError" class="field-error side-error">{{ phoneError }}</div>
+        <div class="steps-title">Paso a paso</div>
+        <ol class="timeline">
+          <li v-for="t in timeline" :key="t.seq" :class="t.ok ? 'ok' : 'bad'">
+            <span class="tl-dot" aria-hidden="true"></span>
+            <div class="tl-body">
+              <div class="tl-head"><strong>{{ t.label }}</strong><span class="mono small muted">…{{ t.imei.slice(-4) }}</span></div>
+              <div class="small">{{ t.ok ? t.after : `falló: ${t.code}` }}</div>
+              <div v-if="t.detail && t.detail.startsWith('hipótesis')" class="small muted">{{ t.detail }}</div>
+              <div class="small muted">{{ clock(t.at) }}</div>
+            </div>
+          </li>
+        </ol>
+        <div v-if="!timeline.length" class="empty-note">Todavía no pasó nada con este celular.</div>
+      </div>
+    </aside>
+
+    <main class="editor">
+      <div class="region-head"><span>Cambiar el IMEI</span></div>
+      <div class="region-body">
+        <div class="page">
+          <p class="intro">El cambio por garantía, en el orden seguro: enrolar el nuevo, desbloquear el actual si está bloqueado (y bloquear el nuevo), y liberar el actual al final. Lo hace el <strong>merchant-gateways real</strong> contra la plataforma simulada; el resultado depende de las hipótesis de la derecha.</p>
+          <template v-if="phone">
+            <dl class="facts">
+              <dt>IMEI actual</dt><dd class="mono">{{ phone.imei }}</dd>
+              <dt>Estado</dt><dd>{{ deviceState(phone).label }}</dd>
+            </dl>
+            <div class="field">
+              <label>IMEI nuevo</label>
+              <div class="add-row">
+                <input v-model="newImeiSimple" class="input input-sm mono" maxlength="15" placeholder="el equipo de reemplazo" />
+                <button type="button" class="btn btn-ghost btn-sm" @click="newImeiSimple = randomImei()">Generar</button>
+              </div>
+            </div>
+            <div><button type="button" class="btn btn-sm" :disabled="running || !state.gatewayUp || newImeiSimple.length !== 15" @click="runSimpleSwap">{{ running ? 'Cambiando…' : 'Cambiar IMEI' }}</button></div>
+            <div v-if="!state.gatewayUp" class="alert alert-warn"><div class="alert-title">El gateway no contesta en {{ state.gateway }}</div></div>
+            <template v-if="simpleResult">
+              <div class="outcome" :class="simpleResult.ok ? 'ok' : simpleResult.outcome.startsWith('⚠') ? 'bad' : 'warn'">{{ simpleResult.outcome }}</div>
+              <ol class="steps">
+                <li v-for="s in simpleResult.steps" :key="s.n" class="step" :class="[s.kind, s.ok ? 'ok' : 'bad']">
+                  <button type="button" class="step-head" :aria-expanded="openStep === s.n" :disabled="!s.call" @click="openStep = openStep === s.n ? null : s.n">
+                    <span class="step-n">{{ s.n }}</span>
+                    <span class="step-mark" aria-hidden="true">{{ s.ok ? '✓' : '✗' }}</span>
+                    <span class="step-name">{{ s.name }}</span>
+                    <span class="step-kind">{{ KIND[s.kind] }}</span>
+                  </button>
+                  <div class="step-note">{{ s.note }}</div>
+                  <pre v-if="openStep === s.n && s.call" class="raw">{{ pretty(s.call.body) }}</pre>
+                </li>
+              </ol>
+            </template>
+          </template>
+          <div v-else class="empty-note">Poné un celular a la izquierda.</div>
+        </div>
+      </div>
+    </main>
+
+    <aside v-show="shown.aux" class="auxiliarybar" aria-label="Hipótesis">
+      <div class="rsz rsz-edge-left" v-resize="auxResize"></div>
+      <div class="region-head"><span>Hipótesis</span></div>
+      <div class="region-body">
+        <div class="aux-pad">
+          <p class="hint">Lo que Trustonic hace y no está documentado. Cambiarlo cambia cómo responde la plataforma simulada; el gateway es el real.</p>
+          <fieldset v-for="(k, key) in KNOBS" :key="key" class="knob">
+            <legend>{{ k.title }}</legend>
+            <label v-for="(text, value) in k.options" :key="value" class="radio-row">
+              <input type="radio" :name="`simple-${key}`" :value="value" :checked="state.knobs[key] === value" @change="setKnob(key, value)" />
+              <span>{{ text }}</span>
+            </label>
+          </fieldset>
+        </div>
+      </div>
+    </aside>
+    </template>
+    <template v-else>
     <aside v-show="shown.sidebar" class="sidebar" aria-label="Equipos">
       <div class="rsz rsz-edge-right" v-resize="sidebarResize"></div>
       <div class="tabs" role="tablist">
@@ -400,6 +566,8 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
       </div>
     </aside>
 
+    </template>
+
     <footer class="statusbar">
       <span v-if="apiError" class="bad-text">{{ apiError }}</span>
       <span v-else-if="isQa">
@@ -409,7 +577,8 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
         <span class="dot" :class="state.gatewayUp ? 'ok' : 'bad'" aria-hidden="true"></span>
         gateway {{ state.gatewayUp ? 'arriba' : 'abajo' }} ({{ state.gateway }}) · LB One simulado en :5273 · {{ state.devices.length }} equipos
       </span>
-      <div class="toggle-group toggle-joined target-switch" role="group" aria-label="Base">
+      <button type="button" class="btn btn-ghost btn-xs view-switch" :title="simple ? 'Créditos, qa, llamadas, mensajes y fallas' : 'Un solo celular, paso a paso'" @click="setView(simple ? 'advanced' : 'simple')">{{ simple ? 'Avanzado' : 'Simple' }}</button>
+      <div v-if="!simple" class="toggle-group toggle-joined target-switch" role="group" aria-label="Base">
         <button type="button" class="toggle toggle-xs" :aria-pressed="!isQa" title="Local: el laboratorio, con el LB One simulado" @click="setTarget('local')">Local</button>
         <button type="button" class="toggle toggle-xs" :aria-pressed="isQa" title="qa: sólo lectura, la plataforma real" @click="setTarget('qa')">qa</button>
       </div>

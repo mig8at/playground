@@ -105,6 +105,10 @@ type State struct {
 	Faults   []Fault            `json:"faults"`
 	Events   []Event            `json:"events"`
 	Seq      int                `json:"seq"`
+	// El celular de la vista simple: el IMEI que tiene hoy y los que fue teniendo (el primero, el original).
+	// Cuando un cambio sale bien desde el IMEI en foco, el foco pasa al nuevo.
+	Focus   string   `json:"focus"`
+	Lineage []string `json:"lineage"`
 }
 
 // Las tenants. El gateway guarda en Secrets Manager una llave por tenant (candado/gateway.sh): la llave de la tenant
@@ -537,7 +541,8 @@ func (s *Server) snapshot() map[string]any {
 	faults := append([]Fault{}, s.st.Faults...)
 	messages := append([]Message{}, s.st.Messages...)
 	return map[string]any{"messages": messages, "messaging": s.messagingAt, "devices": devices, "knobs": s.st.Knobs, "knobChoices": knobChoices, "faults": faults,
-		"tenants": tl, "events": events, "gateway": s.gatewayAt}
+		"tenants": tl, "events": events, "gateway": s.gatewayAt,
+		"focus": s.st.Focus, "lineage": append([]string{}, s.st.Lineage...)}
 }
 
 func (s *Server) gatewayUp() bool {
@@ -565,6 +570,32 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 		s.mu.Unlock()
 		snap["gatewayUp"] = s.gatewayUp()
 		writeJSON(w, 200, snap)
+
+	case path == "/phone" && r.Method == "POST":
+		// El celular de la vista simple: lo inscribe (como un equipo ya vendido a crédito) y lo pone en foco.
+		var in struct {
+			IMEI   string `json:"imei"`
+			Tenant string `json:"tenant"`
+			Locked bool   `json:"locked"`
+		}
+		if json.NewDecoder(r.Body).Decode(&in) != nil || !luhnOK(in.IMEI) {
+			writeJSON(w, 400, map[string]string{"error": "el IMEI tiene que tener 15 dígitos y pasar Luhn"})
+			return
+		}
+		if !s.isTenant(in.Tenant) {
+			in.Tenant = "candado-tenant-a"
+		}
+		s.mu.Lock()
+		before := describe(s.st.Devices[in.IMEI])
+		m := modelOf(in.IMEI)
+		now := time.Now()
+		d := &Device{IMEI: in.IMEI, Tenant: in.Tenant, Enrollment: "enrolled", Locked: in.Locked, Manufacturer: m[0], Model: m[1], MarketName: m[2], CreatedAt: now, ChangedAt: now}
+		s.st.Devices[in.IMEI] = d
+		s.st.Focus, s.st.Lineage = in.IMEI, []string{in.IMEI}
+		s.event(Event{Source: "seed", Op: "phone", IMEI: in.IMEI, Tenant: in.Tenant, Before: before, After: describe(d), Detail: "el celular del crédito, vendido y enrolado"})
+		s.save()
+		s.mu.Unlock()
+		writeJSON(w, 200, d)
 
 	case path == "/devices" && r.Method == "POST":
 		var in struct {
@@ -826,6 +857,12 @@ func (s *Server) swap(in SwapInput) SwapResult {
 	stop := func(outcome string) SwapResult {
 		res.Outcome = outcome
 		s.mu.Lock()
+		if res.OK && in.Old == s.st.Focus {
+			s.st.Focus = in.New
+			s.st.Lineage = append(s.st.Lineage, in.New)
+			s.event(Event{Source: "seed", Op: "focus", IMEI: in.New, Tenant: in.Tenant, Detail: "el celular ahora es " + in.New})
+			s.save()
+		}
 		if d := s.st.Devices[in.Old]; d != nil {
 			cp := *d
 			res.Old = &cp
@@ -906,12 +943,29 @@ func (s *Server) swap(in SwapInput) SwapResult {
 		add("Liberar el IMEI nuevo", "compensation", c2, c2.OK, explain(c2, "el nuevo vuelve a quedar libre"))
 		return stop("el gateway no devolvió el equipo nuevo: se deshizo el enrolamiento")
 	}
+	// El mismo orden que el backend del cambio (DeviceSwapService, CORE-654): con el viejo bloqueado, primero se
+	// bloquea el nuevo (el crédito sigue en mora) y después se desbloquea el viejo para poder liberarlo.
 	unlocked := false
+	undoNew := func() bool {
+		c2 := release(in.New)
+		return add("Liberar el IMEI nuevo", "compensation", c2, c2.OK, explain(c2, "el nuevo vuelve a quedar libre"))
+	}
+	stuckNew := "⚠ INCONSISTENTE: no se pudo deshacer: el nuevo quedó enrolado en la plataforma sin crédito"
+	if oldLocked && in.RelockNew {
+		c = lock(in.New)
+		if !add("Bloquear el IMEI nuevo", "action", c, c.OK, explain(c, "bloqueado: el crédito sigue en mora")) {
+			if !undoNew() {
+				return stop(stuckNew)
+			}
+			return stop("no se pudo bloquear el nuevo: se deshizo su enrolamiento")
+		}
+	}
 	if oldLocked && unlockFirst {
 		c = unlock(in.Old)
 		if !add("Desbloquear el IMEI actual", "action", c, c.OK, explain(c, "desbloqueado para poder liberarlo")) {
-			c2 := release(in.New)
-			add("Liberar el IMEI nuevo", "compensation", c2, c2.OK, explain(c2, "el nuevo vuelve a quedar libre"))
+			if !undoNew() {
+				return stop(stuckNew + " (y bloqueado: con la hipótesis 422 no se puede liberar un equipo bloqueado)")
+			}
 			return stop("no se pudo desbloquear el actual: se deshizo el enrolamiento del nuevo")
 		}
 		unlocked = true
@@ -940,10 +994,6 @@ func (s *Server) swap(in SwapInput) SwapResult {
 			note = "el gateway ya no devuelve el equipo anterior: no se puede saber si quedó bloqueado"
 		}
 		add("Consultar el IMEI actual después de liberarlo", "check", c, !stuck, note)
-	}
-	if oldLocked && in.RelockNew {
-		c = lock(in.New)
-		add("Bloquear el IMEI nuevo", "action", c, c.OK, explain(c, "bloqueado: el crédito sigue en mora"))
 	}
 	add("Guardar el cambio en la base", "save", nil, true, "user_request_products con el IMEI nuevo, el anterior al historial, device_locks del anterior cerrados")
 	res.OK = !stuck

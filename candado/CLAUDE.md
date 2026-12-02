@@ -10,6 +10,24 @@ cómo responde LB One. No hay documentación pública de Trustonic ni de LB One;
 (`openapi.yaml`, `infra/client/acl/*`) y lo que no se sabe es una perilla. Una hipótesis se confirma en qa (que le
 habla al LB One real con tenants de prueba) o con quien maneje la cuenta, nunca acá.
 
+## La vista simple (la que abre por defecto)
+
+Un solo celular, para ver el cambio paso a paso (decisión de Miguel, 2026-12-02: «lo más simple posible; vamos
+agregando uno a uno»). Izquierda: el celular (modelo, IMEI, estado, «Bloquear» / «Desbloquear» por el gateway, los IMEI
+que tuvo) y **Paso a paso**: cada cambio de estado de sus IMEI en orden (vendido, bloquear, enrolar, desbloquear,
+liberar…), con lo que respondió la plataforma o el código con que falló. Centro: cambiar el IMEI, con «Generar» (un IMEI
+de prueba válido) y los pasos del cambio. Derecha: las hipótesis. Lo demás (créditos, qa, llamadas, mensajes, fallas)
+está en **«Avanzado»**, en la barra de abajo; la elección se recuerda en el navegador.
+
+- El celular es el que tiene el crédito: el servidor guarda el IMEI en foco y los que tuvo (`focus`, `lineage`). Cuando
+  un cambio sale bien desde el celular, el foco pasa al IMEI nuevo. `POST /api/phone {imei, tenant, locked}` pone uno.
+- El cambio de la vista simple usa el orden seguro con «bloquear el nuevo si el actual estaba bloqueado», **en el mismo
+  orden que el backend** (bloquear el nuevo ANTES de desbloquear el viejo, desde el 2026-12-02).
+- ⚠ **Lo que destapó ese orden** (medido el 2026-12-02, con la hipótesis 422 y una falla al desbloquear el viejo): deshacer
+  intenta liberar el nuevo, que ya está BLOQUEADO, y la plataforma lo rechaza: el nuevo queda enrolado y bloqueado sin
+  crédito. Candado lo marca «⚠ INCONSISTENTE»; el backend de la rama CORE-654 lo deja `needs_attention`. Arreglo
+  propuesto: al deshacer, desbloquear el nuevo antes de liberarlo.
+
 ## Las tres piezas
 
 - **El LB One simulado, con estado** (`server/main.go`, `/integration/api/v2/*`): las mismas rutas y cuerpos que usa el
