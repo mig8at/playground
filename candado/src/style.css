@@ -113,3 +113,4 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .tl-head { display: flex; gap: var(--space-2); align-items: baseline }
 .view-switch { margin-left: auto }
 .view-switch + .target-switch { margin-left: var(--space-2) }
+.pending-row { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); padding: var(--space-2); border: 1px dashed var(--status-warn); border-radius: var(--radius-sm) }

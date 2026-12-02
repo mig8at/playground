@@ -31,6 +31,9 @@ const HELP = `candado — el laboratorio del bloqueo de equipos (candado/CLAUDE.
   bin/candado rm <imei>                   lo borra de la simulación
   bin/candado knob release-locked reject_request|reject|release_unlocked|release_still_locked
   bin/candado knob reenroll allow|reject  las hipótesis sobre lo que Trustonic no documenta
+  bin/candado knob transitions instant|delay|checkin
+                                          cuándo aplica el teléfono un bloqueo o desbloqueo (mientras, se rechaza otra acción)
+  bin/candado checkin <imei>              «el teléfono se conectó»: aplica la acción pendiente
   bin/candado fault <upload|query|lock|unlock|release> [--status 500] [--code INTERNAL_ERROR] [--times 1]
   bin/candado fault clear                 las fallas inyectadas en la próxima llamada
   bin/candado swap --old <imei> --new <imei> [--order safe|release_first] [--no-unlock] [--relock] [--tenant …] [--json]
@@ -74,6 +77,7 @@ async function api(method, path, body) {
 }
 
 const describe = (d) => (d.enrollment === 'released' ? 'liberado' : 'enrolado') + (d.locked ? ' · bloqueado' : ' · desbloqueado')
+  + (d.transition === 'lock' ? ' · bloqueo pendiente' : d.transition === 'unlock' ? ' · desbloqueo pendiente' : '')
 
 function printSwap(r) {
   console.log(`→ ${r.outcome}`)
@@ -97,7 +101,7 @@ switch (cmd) {
   case 'status': {
     const s = await api('GET', '/state')
     console.log(`gateway: ${s.gatewayUp ? 'arriba' : 'ABAJO'} (${s.gateway})`)
-    console.log(`hipótesis: liberar un bloqueado = ${s.knobs.releaseLocked} · re-enrolar un liberado = ${s.knobs.reenroll}`)
+    console.log(`hipótesis: liberar un bloqueado = ${s.knobs.releaseLocked} · re-enrolar un liberado = ${s.knobs.reenroll} · transiciones = ${s.knobs.transitions || 'instant'}`)
     console.log(`fallas: ${s.faults.length ? s.faults.map((x) => `${x.op} HTTP ${x.status} ${x.code} ×${x.times}`).join(', ') : 'ninguna'}`)
     console.log(`equipos (${s.devices.length}):`)
     for (const d of s.devices) console.log(`  ${d.imei}  ${d.marketName.padEnd(18)} ${describe(d).padEnd(26)} ${d.tenant}`)
@@ -131,9 +135,9 @@ switch (cmd) {
     console.log(`${f._[0]} borrado de la simulación`)
     break
   case 'knob': {
-    const key = { 'release-locked': 'releaseLocked', 'reenroll': 'reenroll' }[f._[0]] || f._[0]
+    const key = { 'release-locked': 'releaseLocked', 'reenroll': 'reenroll', 'transitions': 'transitions' }[f._[0]] || f._[0]
     const k = await api('POST', '/knobs', { [key]: f._[1] })
-    console.log(`liberar un bloqueado = ${k.releaseLocked} · re-enrolar un liberado = ${k.reenroll}`)
+    console.log(`liberar un bloqueado = ${k.releaseLocked} · re-enrolar un liberado = ${k.reenroll} · transiciones = ${k.transitions}`)
     break
   }
   case 'fault':
@@ -177,6 +181,12 @@ switch (cmd) {
   case 'backend':
     backend(f._[0] || 'status')
     break
+  case 'checkin': {
+    if (!f._[0]) { console.error('uso: bin/candado checkin <imei>'); process.exit(2) }
+    const d = await api('POST', '/checkin', { imei: f._[0] })
+    console.log(`${d.imei}: ${describe(d)}`)
+    break
+  }
   case 'reset':
     await api('POST', '/reset')
     console.log('Candado en cero')

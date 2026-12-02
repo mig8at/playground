@@ -34,8 +34,9 @@ async function addDevice() {
 }
 async function removeDevice(imei) { await api('DELETE', `/devices/${imei}`); await load() }
 function deviceState(d) {
-  if (d.enrollment === 'released') return d.locked ? { label: 'liberado y bloqueado', cls: 'bad' } : { label: 'liberado', cls: 'muted' }
-  return d.locked ? { label: 'bloqueado', cls: 'warn' } : { label: 'enrolado', cls: 'ok' }
+  const pending = d.transition === 'lock' ? ' · bloqueo pendiente' : d.transition === 'unlock' ? ' · desbloqueo pendiente' : ''
+  if (d.enrollment === 'released') return d.locked ? { label: 'liberado y bloqueado' + pending, cls: 'bad' } : { label: 'liberado' + pending, cls: 'muted' }
+  return d.locked ? { label: 'bloqueado' + pending, cls: 'warn' } : { label: 'enrolado' + pending, cls: pending ? 'warn' : 'ok' }
 }
 // Ejemplos con IMEI válidos (pasan Luhn) y TAC del catálogo.
 const SAMPLES = ['353327113147235', '350032462856807', '354380116783612', '352096324231101']
@@ -49,12 +50,12 @@ const simple = computed(() => view.value === 'simple')
 function setView(v) { view.value = v; try { localStorage.setItem('candado.view', v) } catch { /* sin almacenamiento */ } }
 const phone = computed(() => state.value.devices.find((d) => d.imei === state.value.focus) || null)
 const lineage = computed(() => state.value.lineage || [])
-const OP_LABEL = { upload: 'Enrolar', lock: 'Bloquear', unlock: 'Desbloquear', release: 'Liberar', phone: 'Vendido a crédito', focus: 'Pasa a ser el celular del crédito' }
+const OP_LABEL = { upload: 'Enrolar', lock: 'Bloquear', unlock: 'Desbloquear', release: 'Liberar', phone: 'Vendido a crédito', focus: 'Pasa a ser el celular del crédito', checkin: 'El teléfono aplicó la acción' }
 // Cada cambio de estado de los IMEI de este celular, en orden: lo que pidió el gateway y lo que respondió la plataforma.
 const timeline = computed(() => {
   const imeis = new Set(lineage.value)
   return state.value.events
-    .filter((e) => imeis.has(e.imei) && ((e.source === 'lbone' && ['upload', 'lock', 'unlock', 'release'].includes(e.op)) || (e.source === 'seed' && ['phone', 'focus'].includes(e.op))))
+    .filter((e) => imeis.has(e.imei) && ((e.source === 'lbone' && ['upload', 'lock', 'unlock', 'release'].includes(e.op)) || (e.source === 'seed' && ['phone', 'focus'].includes(e.op)) || (e.source === 'phone' && e.op === 'checkin')))
     .map((e) => ({ seq: e.seq, at: e.at, imei: e.imei, label: OP_LABEL[e.op] || e.op, ok: e.source === 'seed' || e.code === 'REQUEST_SUCCESS',
       after: e.after || '', code: e.code, detail: e.detail }))
 })
@@ -87,6 +88,13 @@ async function phoneAction(op) {
     if (!call.ok) phoneError.value = `El gateway respondió HTTP ${call.status}${call.code ? ' · ' + call.code : ''}`
   } catch (e) { phoneError.value = e.message }
   phoneBusy.value = false
+  await load()
+}
+// Las transiciones pendientes de los IMEI de este celular (el viejo puede quedar con una después del cambio).
+const pendingImeis = computed(() => state.value.devices.filter((d) => d.transition && lineage.value.includes(d.imei)))
+async function checkinImei(imei) {
+  phoneError.value = ''
+  try { await api('POST', '/checkin', { imei }) } catch (e) { phoneError.value = e.message }
   await load()
 }
 async function runSimpleSwap() {
@@ -184,6 +192,14 @@ const KNOBS = {
       release_still_locked: 'Lo libera pero queda bloqueado, y ya nadie lo puede desbloquear',
     },
   },
+  transitions: {
+    title: 'Cuándo aplica el teléfono un bloqueo o desbloqueo',
+    options: {
+      instant: 'Al instante',
+      delay: 'A los 10 segundos; mientras tanto la plataforma rechaza otra acción (ASSIGNED_ACTION_INVALID)',
+      checkin: 'Cuando el teléfono se conecta (el botón del celular); mientras tanto, igual',
+    },
+  },
   reenroll: {
     title: 'Volver a enrolar un IMEI liberado',
     options: { allow: 'Se puede', reject: 'No se puede (DEVICE_UID_EXIST)' },
@@ -271,8 +287,12 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
           </div>
           <div class="phone-state" :class="deviceState(phone).cls">{{ deviceState(phone).label }}</div>
           <div class="phone-actions">
-            <button type="button" class="btn btn-secondary btn-xs" :disabled="phoneBusy || phone.locked || phone.enrollment === 'released'" @click="phoneAction('lock')">Bloquear</button>
-            <button type="button" class="btn btn-secondary btn-xs" :disabled="phoneBusy || !phone.locked || phone.enrollment === 'released'" @click="phoneAction('unlock')">Desbloquear</button>
+            <button type="button" class="btn btn-secondary btn-xs" :disabled="phoneBusy || phone.locked || !!phone.transition || phone.enrollment === 'released'" @click="phoneAction('lock')">Bloquear</button>
+            <button type="button" class="btn btn-secondary btn-xs" :disabled="phoneBusy || !phone.locked || !!phone.transition || phone.enrollment === 'released'" @click="phoneAction('unlock')">Desbloquear</button>
+          </div>
+          <div v-for="d in pendingImeis" :key="d.imei" class="pending-row">
+            <span class="small">…{{ d.imei.slice(-4) }}: {{ d.transition === 'lock' ? 'bloqueo' : 'desbloqueo' }} aceptado, el teléfono todavía no lo aplicó</span>
+            <button type="button" class="btn btn-ghost btn-xs" @click="checkinImei(d.imei)">El teléfono se conectó</button>
           </div>
           <div v-if="lineage.length > 1" class="small muted">IMEI anteriores: <span class="mono">{{ lineage.slice(0, -1).join(', ') }}</span></div>
         </div>

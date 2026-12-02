@@ -13,8 +13,11 @@ ramas: legacy-backend:CORE-654
 
 - [x] Backend del cambio en `feature/CORE-654-imei-change` (legacy-backend, local, `ae3a6fa76`): rutas, servicio,
   historial `device_swaps` y los Specs S1–S8 pasando contra Candado (ver la pila).
-- [ ] Al deshacer, desbloquear el equipo nuevo antes de liberarlo; termina con el caso «falla desbloquear el viejo con la
-  hipótesis 422» en `failed` con el nuevo liberado, y un test que lo cubra. Hoy queda
+- [ ] Hacer que deshacer pueda quedar pendiente y reintentarse (como la liberación): desbloquear el nuevo y liberarlo
+  seguidos choca con la transición del teléfono (`DEVICE_INVALID_STATE`) y con la hipótesis 422. Termina con el caso
+  «falla desbloquear el viejo» en un estado de deshacer pendiente que se completa al reintentar, y su test.
+- [ ] Reintentar sola la liberación de los cambios en `release_pending` (un comando agendado) y no depender de un clic:
+  el teléfono aplica el desbloqueo cuando se conecta, y no se sabe cuándo. Termina con el comando y su test. Hoy queda
   `needs_attention` con el nuevo enrolado y bloqueado sin crédito (ver la pila).
 - [ ] Confirmar con producto qué es un crédito «elegible»; hoy: vigente, de path IMEI, con equipo y sin bloqueo en
   vuelo (Cómo se ataca, 2). Termina con la regla confirmada o ajustada.

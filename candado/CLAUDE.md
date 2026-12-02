@@ -59,6 +59,24 @@ desbloquear choca con el 422 y deshace; el orden seguro (desbloquear antes) no l
 rama CORE-654 cerró `completed` con el equipo bloqueado.
 | `reenroll`: volver a enrolar un IMEI liberado | `allow` · `reject` (DEVICE_UID_EXIST) | `allow` |
 
+| `transitions`: cuándo aplica el teléfono un bloqueo o desbloqueo | `instant` · `delay` (a los 10 s) · `checkin` (cuando «el teléfono se conecta»: `bin/candado checkin <imei>` o el botón de la vista simple) | `instant` |
+
+**Las transiciones (2026-12-02).** La plataforma acepta un bloqueo o desbloqueo, pero el teléfono lo aplica cuando se
+conecta. Mientras tanto el equipo está «en transición» (`transitionState` / `transitionQueue` en la consulta; un bloqueo
+pendiente sale `lockStatus` 2, que el gateway traduce `lock_pending`) y cualquier otra acción se rechaza con
+`ASSIGNED_ACTION_INVALID`, que el gateway devuelve por equipo como `DEVICE_INVALID_STATE` — el resultado más común de
+`device_locks` en producción (17.763 bloqueos fallidos, medido el 2026-12-02). La documentación del gateway no dice
+cuánto tarda una transición: eso se mide con un equipo de prueba. Medido con Candado (`checkin`, viejo bloqueado):
+
+- El ensayo y el backend de la rama CORE-654: liberar el viejo justo después de desbloquearlo choca
+  (`DEVICE_INVALID_STATE`), el cambio queda `release_pending` con el crédito ya en el nuevo, y cuando el teléfono viejo se
+  conecta el reintento (`retry-release`) lo completa.
+- Deshacer, en cambio, hace todo seguido: liberar el nuevo recién bloqueado choca con su propia transición (y desbloquearlo
+  antes, también). Deshacer tiene que poder quedar pendiente y reintentarse, como la liberación.
+
+El ensayo sigue el mismo orden que el backend: la base pasa al nuevo antes de liberar el viejo, y si liberar falla el
+ensayo dice «cambiado, falta liberar el anterior» en vez de deshacer.
+
 Las **fallas inyectadas** hacen fallar las próximas N llamadas a una operación (`upload`, `query`, `lock`, `unlock`,
 `release`): con HTTP 200, como rechazo del equipo; con otro código, en toda la respuesta.
 

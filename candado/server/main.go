@@ -41,6 +41,10 @@ type Device struct {
 	Manufacturer string    `json:"manufacturer"`
 	CreatedAt    time.Time `json:"createdAt"`
 	ChangedAt    time.Time `json:"changedAt"`
+	// Una acción aceptada por la plataforma que el teléfono todavía no aplicó (lock · unlock): hasta que se aplica,
+	// el equipo está «en transición» y la plataforma rechaza otra acción sobre él.
+	Transition      string    `json:"transition,omitempty"`
+	TransitionUntil time.Time `json:"transitionUntil,omitempty"`
 }
 
 // Knobs son las hipótesis: lo que Trustonic hace y no está documentado en ningún lado.
@@ -54,13 +58,24 @@ type Knobs struct {
 	ReleaseLocked string `json:"releaseLocked"`
 	// Si un IMEI liberado se puede volver a enrolar: allow · reject (DEVICE_UID_EXIST).
 	Reenroll string `json:"reenroll"`
+	// Cuándo aplica el teléfono un bloqueo o un desbloqueo:
+	//   instant  al instante (como hasta el 2026-12-02)
+	//   delay    a los transitionDelay segundos: mientras tanto, otra acción sobre el equipo se rechaza
+	//   checkin  recién cuando el teléfono «se conecta» (POST /api/checkin o el botón de la vista simple)
+	// En la plataforma real la consulta trae `transitionState` y `transitionQueue`, y en producción el resultado más
+	// común de `device_locks` es DEVICE_INVALID_STATE, que es como el gateway traduce ASSIGNED_ACTION_INVALID.
+	Transitions string `json:"transitions"`
 }
 
-var defaultKnobs = Knobs{ReleaseLocked: "reject_request", Reenroll: "allow"}
+var defaultKnobs = Knobs{ReleaseLocked: "reject_request", Reenroll: "allow", Transitions: "instant"}
+
+// Cuánto tarda el teléfono en aplicar una acción con la hipótesis `delay`.
+const transitionDelay = 10 * time.Second
 
 var knobChoices = map[string][]string{
 	"releaseLocked": {"reject_request", "reject", "release_unlocked", "release_still_locked"},
 	"reenroll":      {"allow", "reject"},
+	"transitions":   {"instant", "delay", "checkin"},
 }
 
 // Fault es una falla inyectada: las próximas `Times` llamadas a `Op` responden con `Code`.
@@ -212,10 +227,43 @@ func describe(d *Device) string {
 	if d.Locked {
 		lock = "bloqueado"
 	}
-	if d.Enrollment == "released" {
-		return "liberado · " + lock
+	pending := ""
+	switch d.Transition {
+	case "lock":
+		pending = " · bloqueo pendiente"
+	case "unlock":
+		pending = " · desbloqueo pendiente"
 	}
-	return "enrolado · " + lock
+	if d.Enrollment == "released" {
+		return "liberado · " + lock + pending
+	}
+	return "enrolado · " + lock + pending
+}
+
+// applyTransition hace que el teléfono aplique la acción pendiente. Con el candado tomado.
+func (s *Server) applyTransition(d *Device, why string) {
+	if d == nil || d.Transition == "" {
+		return
+	}
+	before := describe(d)
+	op := d.Transition
+	d.Locked = op == "lock"
+	d.Transition, d.TransitionUntil, d.ChangedAt = "", time.Time{}, time.Now()
+	s.event(Event{Source: "phone", Op: "checkin", IMEI: d.IMEI, Tenant: d.Tenant, Code: "REQUEST_SUCCESS",
+		Before: before, After: describe(d), Detail: why})
+}
+
+// settle aplica las transiciones vencidas (hipótesis `delay`). Con el candado tomado.
+func (s *Server) settle() {
+	if s.st.Knobs.Transitions != "delay" {
+		return
+	}
+	now := time.Now()
+	for _, d := range s.st.Devices {
+		if d.Transition != "" && !d.TransitionUntil.IsZero() && !now.Before(d.TransitionUntil) {
+			s.applyTransition(d, "el teléfono aplicó la acción (pasaron los segundos de la hipótesis)")
+		}
+	}
 }
 
 // takeFault devuelve la falla pendiente de esa operación, si hay, y la gasta. Con el candado tomado.
@@ -288,6 +336,7 @@ var messages = map[string]string{
 	"DEVICE_IS_ALREADY_UNLOCKED":     "Device is already unlocked",
 	"DEVICE_NOT_ALLOWED_DEREGISTER":  "Device is not allowed to deregister",
 	"DEVICE_STATE_NOT_PERMIT_ACTION": "Device state does not permit this action",
+	"ASSIGNED_ACTION_INVALID":        "Assigned action is invalid: the device is in a state transition",
 	"DEVICE_UID_NOT_VALID_LUHN":      "Device UID is not valid (Luhn)",
 	"BATCH_ACTION_ID_NOT_FOUND":      "Batch action ID not found",
 	"AUTHENTICATION":                 "Unauthorized",
@@ -349,6 +398,7 @@ func (s *Server) lbone(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	s.settle()
 	tenant := s.tenantOf(r)
 	if tenant == "" {
 		lboneError(w, 401, "AUTHENTICATION")
@@ -382,7 +432,7 @@ func (s *Server) lbone(w http.ResponseWriter, r *http.Request) {
 		if s.st.Knobs.ReleaseLocked == "reject_request" {
 			uids := listOf(body, "deviceReleaseList")
 			for _, uid := range uids {
-				if d := s.st.Devices[uid]; d != nil && d.Tenant == tenant && d.Enrollment != "released" && d.Locked {
+				if d := s.st.Devices[uid]; d != nil && d.Tenant == tenant && d.Enrollment != "released" && d.Locked && d.Transition == "" {
 					s.event(Event{Source: "lbone", Op: "release", IMEI: strings.Join(uids, ","), Tenant: tenant,
 						Code: "DEVICE_STATE_NOT_PERMIT_ACTION", Before: describe(d), After: describe(d),
 						Detail: "hipótesis: rechaza el pedido entero (HTTP 422) porque un equipo está bloqueado"})
@@ -468,13 +518,25 @@ func (s *Server) query(w http.ResponseWriter, tenant string, body map[string]any
 		if d.Locked {
 			lockStatus, stateInfo = 1, "LOCKED"
 		}
+		transition := ""
+		switch d.Transition {
+		case "lock":
+			lockStatus, transition = 2, "LOCK_PENDING" // el gateway lo traduce `lock_pending`
+		case "unlock":
+			transition = "UNLOCK_PENDING"
+		}
+		var queue []string
+		if transition != "" {
+			queue = []string{transition}
+		}
 		if d.Enrollment == "released" {
 			enrollment, stateInfo = 3, "RELEASED"
 		}
 		out = append(out, item{"deviceUid": d.IMEI, "imei": d.IMEI, "stateInfo": stateInfo, "enrollmentStatus": enrollment,
 			"lockStatus": lockStatus, "deviceModel": d.Model, "deviceManufacturer": d.Manufacturer, "deviceMarketName": d.MarketName,
 			"tenantName": d.Tenant, "tac": d.IMEI[:8], "lastCheckIn": d.ChangedAt.UTC().Format(time.RFC3339),
-			"lastChanged": d.ChangedAt.UTC().Format(time.RFC3339), "createdTimeStamp": d.CreatedAt.UTC().Format(time.RFC3339)})
+			"lastChanged": d.ChangedAt.UTC().Format(time.RFC3339), "createdTimeStamp": d.CreatedAt.UTC().Format(time.RFC3339),
+			"transitionState": transition, "transitionQueue": queue})
 	}
 	s.event(Event{Source: "lbone", Op: "query", IMEI: strings.Join(list, ","), Tenant: tenant, Code: "REQUEST_SUCCESS",
 		Detail: fmt.Sprintf("%d de %d encontrados", len(out), len(list))})
@@ -495,6 +557,8 @@ func (s *Server) perDevice(w http.ResponseWriter, tenant, op string, uids []stri
 			code = "DEVICE_UID_NOT_FOUND"
 		case d.Enrollment == "released":
 			code = "DEVICE_UID_ARCHIVED"
+		case d.Transition != "":
+			code, note = "ASSIGNED_ACTION_INVALID", "hipótesis: el equipo está en transición ("+d.Transition+" pendiente) y la plataforma rechaza otra acción"
 		case op == "lock" && d.Locked:
 			code = "DEVICE_IS_IDLE_RELEASE_STATE"
 		case op == "unlock" && !d.Locked:
@@ -505,10 +569,19 @@ func (s *Server) perDevice(w http.ResponseWriter, tenant, op string, uids []stri
 		if code == "REQUEST_SUCCESS" {
 			d.ChangedAt = time.Now()
 			switch op {
-			case "lock":
-				d.Locked = true
-			case "unlock":
-				d.Locked = false
+			case "lock", "unlock":
+				if s.st.Knobs.Transitions == "instant" || s.st.Knobs.Transitions == "" {
+					d.Locked = op == "lock"
+				} else {
+					// La plataforma acepta, pero el teléfono lo aplica después.
+					d.Transition = op
+					if s.st.Knobs.Transitions == "delay" {
+						d.TransitionUntil = time.Now().Add(transitionDelay)
+						note = fmt.Sprintf("hipótesis: el teléfono lo aplica en %d s", int(transitionDelay.Seconds()))
+					} else {
+						note = "hipótesis: el teléfono lo aplica cuando se conecte"
+					}
+				}
 			case "release":
 				d.Enrollment = "released"
 				if d.Locked && s.st.Knobs.ReleaseLocked == "release_unlocked" {
@@ -529,6 +602,7 @@ func (s *Server) perDevice(w http.ResponseWriter, tenant, op string, uids []stri
 // La herramienta
 
 func (s *Server) snapshot() map[string]any {
+	s.settle()
 	devices := make([]*Device, 0, len(s.st.Devices))
 	for _, d := range s.st.Devices {
 		cp := *d
@@ -570,6 +644,25 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 		s.mu.Unlock()
 		snap["gatewayUp"] = s.gatewayUp()
 		writeJSON(w, 200, snap)
+
+	case path == "/checkin" && r.Method == "POST":
+		// «El teléfono se conectó»: aplica la acción pendiente (hipótesis `checkin`, o adelanta la de `delay`).
+		var in struct {
+			IMEI string `json:"imei"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&in)
+		s.mu.Lock()
+		d := s.st.Devices[in.IMEI]
+		if d == nil || d.Transition == "" {
+			s.mu.Unlock()
+			writeJSON(w, 409, map[string]string{"error": "ese equipo no tiene ninguna acción pendiente"})
+			return
+		}
+		s.applyTransition(d, "el teléfono se conectó y aplicó la acción")
+		s.save()
+		cp := *d
+		s.mu.Unlock()
+		writeJSON(w, 200, cp)
 
 	case path == "/phone" && r.Method == "POST":
 		// El celular de la vista simple: lo inscribe (como un equipo ya vendido a crédito) y lo pone en foco.
@@ -644,10 +737,19 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 				writeJSON(w, 400, map[string]any{"error": fmt.Sprintf("%s no acepta %q", k, v), "choices": knobChoices})
 				return
 			}
-			if k == "releaseLocked" {
+			switch k {
+			case "releaseLocked":
 				s.st.Knobs.ReleaseLocked = v
-			} else {
+			case "reenroll":
 				s.st.Knobs.Reenroll = v
+			case "transitions":
+				s.st.Knobs.Transitions = v
+				if v == "instant" {
+					// Lo que estaba en transición se aplica: con la hipótesis instantánea no hay cola.
+					for _, d := range s.st.Devices {
+						s.applyTransition(d, "las transiciones pasaron a instantáneas")
+					}
+				}
 			}
 			s.event(Event{Source: "seed", Op: "knob", Detail: k + " = " + v})
 		}
@@ -970,15 +1072,13 @@ func (s *Server) swap(in SwapInput) SwapResult {
 		}
 		unlocked = true
 	}
+	// Como el backend: la base pasa al nuevo ANTES de liberar el viejo, y liberar va último. Si liberar falla, el crédito
+	// ya está bien y el viejo sigue gestionado: el backend lo deja en `release_pending` y lo reintenta.
+	add("Guardar el cambio en la base", "save", nil, true, "user_request_products con el IMEI nuevo, el anterior al historial, device_locks del anterior cerrados")
 	c = release(in.Old)
 	if !add("Liberar el IMEI actual", "action", c, c.OK, explain(c, "liberado: ya no se puede gestionar")) {
-		c2 := release(in.New)
-		add("Liberar el IMEI nuevo", "compensation", c2, c2.OK, explain(c2, "el nuevo vuelve a quedar libre"))
-		if unlocked {
-			c3 := lock(in.Old)
-			add("Volver a bloquear el IMEI actual", "compensation", c3, c3.OK, explain(c3, "bloqueado como estaba"))
-		}
-		return stop("no se pudo liberar el actual: se deshizo todo y el actual sigue como estaba")
+		res.OK = true
+		return stop("⚠ cambiado, pero el anterior sigue enrolado: falta liberarlo (el backend lo deja release_pending y lo reintenta)")
 	}
 	// Lo que quedó del equipo anterior: liberado, sí, pero ¿desbloqueado? Si no, el cliente se queda con un teléfono
 	// que nadie puede desbloquear.
@@ -995,7 +1095,6 @@ func (s *Server) swap(in SwapInput) SwapResult {
 		}
 		add("Consultar el IMEI actual después de liberarlo", "check", c, !stuck, note)
 	}
-	add("Guardar el cambio en la base", "save", nil, true, "user_request_products con el IMEI nuevo, el anterior al historial, device_locks del anterior cerrados")
 	res.OK = !stuck
 	if stuck {
 		return stop("⚠ cambiado, pero el equipo anterior quedó bloqueado para siempre: había que desbloquearlo antes de liberarlo")
