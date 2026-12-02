@@ -4,6 +4,7 @@ title: "OnVacation"
 stage: work
 created: "2026-12-01T15:30:00-05:00"
 knowledge: []
+ramas: [legacy-backend:onvacation-whatsapp-line]
 jira: []
 jira_title: ""
 ---
@@ -20,7 +21,7 @@ pidieron Oscar y Santi, con nombres genéricos (`{grupo}_{mensaje}`) para reusar
 - [x] Crear en Grupo Alianza el OTP y su complemento; termina cuando Meta los apruebe — `onvacation_otp` (AUTHENTICATION) y `onvacation_otp_complement` (UTILITY), aprobados.
 - [x] Crear el «sigue en tu celular» con botón; termina cuando haya una versión aprobada — `onvacation_continue_on_mobile_v3`, aprobado como MARKETING (los dos anteriores, rechazados).
 - [x] Esperar la respuesta de Meta a los tres de cartera; termina cuando Eco los muestre aprobados — `onvacation_disbursement_voucher`, `onvacation_payment_voucher` y `onvacation_payment_date_change`, aprobados como UTILITY el mismo 2026-12-01.
-- [ ] Conectar los mensajes de OnVacation a su número; termina cuando un envío del flujo de OnVacation salga por Grupo Alianza. Lo de Twilio ya está: el auth token (en el Llavero, `twilio` → `TWILIO_ALIANZA_AUTH_TOKEN`) y el Messaging Service «OnVacation WhatsApp» (`MG5816492f…`) con el número como remitente; en local ya salió un mensaje real. Las filas ya están en la tabla de dev (`messaging_service_twilio_whatsapp_configs-dev`, 2026-12-02). Falta: las filas en la tabla de producción (Miguel sólo tiene `ReadOnlyAccess` en la cuenta de producción; las carga Oscar con `artifacts/load-onvacation-whatsapp-rows.sh`, que pide el token al correr), cada una con la cuenta, el token, el número y el MG, y que el backend pida el nombre del comercio para su allied (hoy sólo lo hace el complemento del OTP).
+- [ ] Conectar los mensajes de OnVacation a su número; termina cuando un envío del flujo de OnVacation salga por Grupo Alianza en qa y en producción. Ya está: lo de Twilio (token en el Llavero, Messaging Service `MG5816492f…`) y el cambio de código en legacy-backend, en la rama local `feature/onvacation-whatsapp-line` (sin push), que pide `<base>_onvacation`; en local ya salió un cambio de fecha real por la línea. Falta: decidir el PR con Oscar y Santi, cargar las filas `<base>_onvacation` en dev y en producción (para producción, `artifacts/load-onvacation-whatsapp-rows.sh`, que corre Oscar porque Miguel sólo tiene `ReadOnlyAccess`) y pasar `elite_vacations_otp_complement` a Grupo Alianza el día que se active.
   Depende de: Oscar y Santi — si se conecta y quién da de alta las filas en producción.
 - [ ] Campañas de OnVacation (MARKETING, como las de Pullman); termina cuando haya imagen y oferta para armarlas.
   Depende de: Elite Vacances — la imagen y la oferta.

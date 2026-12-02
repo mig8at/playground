@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Carga en DynamoDB las 6 filas de WhatsApp de OnVacation (línea de Grupo Alianza) para messaging-service.
+# Carga en DynamoDB las 5 filas de WhatsApp de OnVacation (línea de Grupo Alianza) para messaging-service.
 #
-# Qué hace: agrega 6 filas NUEVAS a la tabla de configuración de WhatsApp. Son nombres que hoy no pide nadie
-# (`onvacation_*`), así que no cambian ningún envío actual. No pisa nada: si una fila ya existe, la salta.
-# Las mismas 6 filas están cargadas en dev (messaging_service_twilio_whatsapp_configs-dev) desde el 2026-12-02,
-# y desde dev ya se mandó un mensaje real por esta línea (entregado).
+# Qué hace: agrega 5 filas NUEVAS a la tabla de configuración de WhatsApp. Son nombres que hoy no pide nadie
+# (`<base>_onvacation`; los pide legacy-backend con el cambio «línea propia»), así que no cambian ningún envío actual. No pisa nada: si una fila ya existe, la salta.
+# En local, con esas filas y el cambio de legacy-backend, un cambio de fecha de pago de OnVacation salió por esta línea
+# y se entregó (2026-12-02).
 #
 # Uso:
 #   AWS_PROFILE=<perfil con escritura en prod> ./load-onvacation-whatsapp-rows.sh            # vista previa, no escribe
@@ -13,7 +13,7 @@
 # El auth token de Grupo Alianza NO va en este archivo: lo pide al correr (no se ve al escribirlo) o se toma de
 # la variable TWILIO_AUTH_TOKEN. Antes de escribir, comprueba contra Twilio que el token es de esta cuenta.
 #
-# Para deshacerlo, al final imprime los 6 `delete-item` de estas filas.
+# Para deshacerlo, al final imprime los 5 `delete-item` de estas filas.
 
 set -euo pipefail
 
@@ -26,15 +26,18 @@ ACCOUNT_SID="ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
 WHATSAPP_NUMBER="whatsapp:+573127772989"
 MESSAGING_SERVICE_SID="MG5816492f4715e5a673a2da25e6079315"
 
-# nombre (lo que pedirá el backend) | Content SID en Twilio (aprobado por Meta) | categoría
+# nombre (lo que pide el backend con el cambio «línea propia»: <base>_onvacation) | Content SID en Twilio (aprobado
+# por Meta) | categoría
 ROWS=(
-  "onvacation_otp|HXf81fe7ff1ccc020a1951d5301f76c33e|AUTHENTICATION"
-  "onvacation_otp_complement|HX82587a61df4a16a27ef6046da687be63|UTILITY"
-  "onvacation_continue_on_mobile_v3|HXd72267a5d672d5da97415749088df622|MARKETING"
-  "onvacation_disbursement_voucher|HX79c750a666da627c0fb8125ee049bab8|UTILITY"
-  "onvacation_payment_voucher|HXb3faec3462eacbfe6f2f2cc21d073879|UTILITY"
-  "onvacation_payment_date_change|HX449743fefb7914a10756b4cd8dc8e31c|UTILITY"
+  "whatsapp_auth_otp_onvacation|HXf81fe7ff1ccc020a1951d5301f76c33e|AUTHENTICATION"
+  "continue_on_mobile_onvacation|HXd72267a5d672d5da97415749088df622|MARKETING"
+  "disbursement_voucher_onvacation|HX79c750a666da627c0fb8125ee049bab8|UTILITY"
+  "payment_voucher_onvacation|HXb3faec3462eacbfe6f2f2cc21d073879|UTILITY"
+  "payment_date_confirmation_onvacation|HX449743fefb7914a10756b4cd8dc8e31c|UTILITY"
 )
+# El complemento del OTP (`elite_vacations_otp_complement`) ya existe y hoy sale por la línea principal: este script NO
+# lo toca. Pasarlo a Grupo Alianza (template HX82587a61df4a16a27ef6046da687be63) es un cambio aparte, el día que se
+# active la línea, para que el OTP y su complemento salgan por el mismo número.
 
 APPLY=0
 [[ "${1:-}" == "--apply" ]] && APPLY=1
@@ -119,8 +122,8 @@ echo "Cargadas: $loaded · ya estaban: $skipped"
 echo
 echo "Cómo quedaron (sin el token):"
 aws dynamodb scan --region "$REGION" --table-name "$TABLE" \
-  --filter-expression "begins_with(template_name, :p)" \
-  --expression-attribute-values '{":p":{"S":"onvacation_"}}' \
+  --filter-expression "contains(template_name, :p)" \
+  --expression-attribute-values '{":p":{"S":"onvacation"}}' \
   --projection-expression "template_name, country_iso2, template_sid, category, whatsapp_number, messaging_service_sid, enabled" \
   --output table
 
