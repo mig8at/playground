@@ -686,6 +686,33 @@
           "allied_id": 548
         }
       }
+    },
+    "on-vacation": {
+      "name": "On Vacation",
+      "panel": true,
+      "note": "Elite Vacances: WhatsApp por su línea propia (Grupo Alianza, +57 312 777 2989); OTP y complemento",
+      "allied_name": "On Vacation",
+      "bases": {
+        "local": {
+          "branch": "56fd30ab",
+          "branch_id": 2193,
+          "allied_id": 335,
+          "allied_slug": "on-vacation-ovclone"
+        },
+        "shared": {
+          "branch": "56fd30ab",
+          "branch_id": 2193,
+          "allied_id": 335,
+          "allied_slug": "on-vacation-ovclone",
+          "advisor": "c56fd30ab-fake@creditop.com"
+        },
+        "prod": {
+          "branch": "1f7cb335",
+          "branch_id": 2286,
+          "allied_id": 313,
+          "allied_slug": "on-vacation"
+        }
+      }
     }
   }
 }
