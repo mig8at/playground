@@ -114,3 +114,11 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .view-switch { margin-left: auto }
 .view-switch + .target-switch { margin-left: var(--space-2) }
 .pending-row { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); padding: var(--space-2); border: 1px dashed var(--status-warn); border-radius: var(--radius-sm) }
+
+/* el cambio en vivo */
+@keyframes appear { from { opacity: 0; transform: translateY(-4px) } to { opacity: 1; transform: none } }
+.appear, .timeline li { animation: appear .35s ease-out }
+.step.live { border-style: dashed; border-left-color: var(--border); color: var(--fg-3) }
+.replacement { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-2); border: 1px dashed var(--border); border-radius: var(--radius-sm) }
+.phone-state, .dev-icon { transition: color .3s, border-color .3s }
+@media (prefers-reduced-motion: reduce) { .appear, .timeline li { animation: none } }

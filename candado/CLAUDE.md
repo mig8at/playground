@@ -25,6 +25,11 @@ está en **«Avanzado»**, en la barra de abajo; la elección se recuerda en el 
   (IMEI y tenant, guardados en `phoneStart`) vuelve enrolado y desbloqueado, y se borran los demás equipos, las llamadas,
   los mensajes y las fallas. Las hipótesis se quedan: son la condición de la prueba. `bin/candado phone <imei>` pone
   otro celular (`--locked` sólo por consola, para arrancar ya en mora).
+- **«Con pausas, como en la realidad»** (casilla al lado de «Cambiar IMEI», encendida por defecto): el servidor espera
+  1,5 s entre paso y paso del cambio (`stepDelayMs` del ensayo, máximo 5 s) y la interfaz lee el estado cada medio segundo
+  mientras corre. Así los pasos aparecen de a uno con «Siguiente paso…», el panel del celular muestra el **equipo de
+  reemplazo** a medida que se enrola y se bloquea, y el paso a paso suma cada cambio de estado con una animación (que se
+  apaga si el sistema pide reducir el movimiento). Cada paso del ensayo queda en las llamadas con `ok` y `kind`.
 - El celular es el que tiene el crédito: el servidor guarda el IMEI en foco y los que tuvo (`focus`, `lineage`). Cuando
   un cambio sale bien desde el celular, el foco pasa al IMEI nuevo. `POST /api/phone {imei, tenant, locked}` pone uno.
 - El cambio de la vista simple usa el orden seguro con «bloquear el nuevo si el actual estaba bloqueado», **en el mismo

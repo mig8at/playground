@@ -53,7 +53,8 @@ const lineage = computed(() => state.value.lineage || [])
 const OP_LABEL = { upload: 'Enrolar', lock: 'Bloquear', unlock: 'Desbloquear', release: 'Liberar', phone: 'Vendido a crédito', focus: 'Pasa a ser el celular del crédito', checkin: 'El teléfono aplicó la acción' }
 // Cada cambio de estado de los IMEI de este celular, en orden: lo que pidió el gateway y lo que respondió la plataforma.
 const timeline = computed(() => {
-  const imeis = new Set(lineage.value)
+  // Mientras corre un cambio, también el equipo de reemplazo: así se lo ve enrolarse (y bloquearse) en vivo.
+  const imeis = new Set([...lineage.value, ...(running.value && liveNew.value ? [liveNew.value] : [])])
   return state.value.events
     .filter((e) => imeis.has(e.imei) && ((e.source === 'lbone' && ['upload', 'lock', 'unlock', 'release'].includes(e.op)) || (e.source === 'seed' && ['phone', 'focus'].includes(e.op)) || (e.source === 'phone' && e.op === 'checkin')))
     .map((e) => ({ seq: e.seq, at: e.at, imei: e.imei, label: OP_LABEL[e.op] || e.op, ok: e.source === 'seed' || e.code === 'REQUEST_SUCCESS',
@@ -107,15 +108,35 @@ async function resetPhone() {
   } catch (e) { phoneError.value = e.message }
   await load()
 }
+// «Como en la realidad»: el servidor hace una pausa entre pasos y la interfaz lee el estado mientras tanto, así los
+// pasos, el celular y el equipo de reemplazo cambian a la vista. Sin pausas, el cambio sale de una.
+function readPace() { try { return localStorage.getItem('candado.pace') !== 'fast' } catch { return true } }
+const realPace = ref(readPace())
+function setPace(v) { realPace.value = v; try { localStorage.setItem('candado.pace', v ? 'real' : 'fast') } catch { /* sin almacenamiento */ } }
+const STEP_DELAY_MS = 1500
+const liveFrom = ref(0)
+const liveNew = ref('')
+// Los pasos del cambio en curso, leídos de las llamadas a medida que pasan.
+const liveSteps = computed(() => state.value.events
+  .filter((e) => e.source === 'swap' && e.seq > liveFrom.value)
+  .map((e, i) => ({ n: i + 1, name: e.op, ok: e.ok !== false, kind: e.kind, note: e.detail })))
+const replacement = computed(() => (liveNew.value && state.value.devices.find((d) => d.imei === liveNew.value)) || null)
 async function runSimpleSwap() {
   if (!phone.value) return
   running.value = true
   openStep.value = null
+  simpleResult.value = null
+  liveFrom.value = state.value.events.reduce((m, e) => Math.max(m, e.seq), 0)
+  liveNew.value = newImeiSimple.value.trim()
+  const poll = setInterval(load, 500)
   try {
-    simpleResult.value = await api('POST', '/swap', { tenant: phone.value.tenant, old: phone.value.imei, new: newImeiSimple.value.trim(), order: 'safe', unlockFirst: true, relockNew: true })
+    simpleResult.value = await api('POST', '/swap', { tenant: phone.value.tenant, old: phone.value.imei, new: liveNew.value, order: 'safe',
+      unlockFirst: true, relockNew: true, stepDelayMs: realPace.value ? STEP_DELAY_MS : 0 })
     if (simpleResult.value.ok) newImeiSimple.value = ''
   } catch (e) { simpleResult.value = { ok: false, outcome: e.message, steps: [] } }
+  clearInterval(poll)
   running.value = false
+  liveNew.value = ''
   await load()
 }
 
@@ -305,6 +326,13 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
             <button type="button" class="btn btn-secondary btn-xs" :disabled="phoneBusy || phone.locked || !!phone.transition || phone.enrollment === 'released'" @click="phoneAction('lock')">Bloquear</button>
             <button type="button" class="btn btn-secondary btn-xs" :disabled="phoneBusy || !phone.locked || !!phone.transition || phone.enrollment === 'released'" @click="phoneAction('unlock')">Desbloquear</button>
           </div>
+          <div v-if="running && replacement" class="replacement">
+            <span class="small muted">Equipo de reemplazo</span>
+            <div class="phone-top">
+              <span class="ui-icon dev-icon" :class="deviceState(replacement).cls" :data-icon="replacement.locked ? 'lock' : 'unlock'" aria-hidden="true"></span>
+              <div class="dev-main"><div class="mono small">{{ replacement.imei }}</div><div class="small">{{ deviceState(replacement).label }}</div></div>
+            </div>
+          </div>
           <div v-for="d in pendingImeis" :key="d.imei" class="pending-row">
             <span class="small">…{{ d.imei.slice(-4) }}: {{ d.transition === 'lock' ? 'bloqueo' : 'desbloqueo' }} aceptado, el teléfono todavía no lo aplicó</span>
             <button type="button" class="btn btn-ghost btn-xs" @click="checkinImei(d.imei)">El teléfono se conectó</button>
@@ -356,7 +384,17 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
                 <button type="button" class="btn btn-ghost btn-sm" @click="newImeiSimple = randomImei()">Generar</button>
               </div>
             </div>
-            <div><button type="button" class="btn btn-sm" :disabled="running || !state.gatewayUp || newImeiSimple.length !== 15" @click="runSimpleSwap">{{ running ? 'Cambiando…' : 'Cambiar IMEI' }}</button></div>
+            <div class="swap-opts">
+              <button type="button" class="btn btn-sm" :disabled="running || !state.gatewayUp || newImeiSimple.length !== 15" @click="runSimpleSwap">{{ running ? 'Cambiando…' : 'Cambiar IMEI' }}</button>
+              <label class="checkbox-row small"><input :checked="realPace" type="checkbox" class="checkbox" :disabled="running" @change="setPace($event.target.checked)" /> Con pausas, como en la realidad ({{ STEP_DELAY_MS / 1000 }} s por paso)</label>
+            </div>
+            <ol v-if="running" class="steps">
+              <li v-for="s in liveSteps" :key="s.n" class="step appear" :class="[s.kind, s.ok ? 'ok' : 'bad']">
+                <div class="step-head"><span class="step-n">{{ s.n }}</span><span class="step-mark" aria-hidden="true">{{ s.ok ? '✓' : '✗' }}</span><span class="step-name">{{ s.name }}</span><span class="step-kind">{{ KIND[s.kind] }}</span></div>
+                <div class="step-note">{{ s.note }}</div>
+              </li>
+              <li class="step live appear"><div class="step-head"><span class="spinner" aria-hidden="true"></span><span class="step-name">Siguiente paso…</span></div></li>
+            </ol>
             <div v-if="!state.gatewayUp" class="alert alert-warn"><div class="alert-title">El gateway no contesta en {{ state.gateway }}</div></div>
             <template v-if="simpleResult">
               <div class="outcome" :class="simpleResult.ok ? 'ok' : simpleResult.outcome.startsWith('⚠') ? 'bad' : 'warn'">{{ simpleResult.outcome }}</div>

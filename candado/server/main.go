@@ -99,6 +99,9 @@ type Event struct {
 	Before string    `json:"before,omitempty"`
 	After  string    `json:"after,omitempty"`
 	Fault  bool      `json:"fault,omitempty"`
+	// Sólo en los pasos del ensayo (source swap): si el paso salió bien y de qué tipo es (check, action, …).
+	OK   *bool  `json:"ok,omitempty"`
+	Kind string `json:"kind,omitempty"`
 }
 
 // Message es lo que legacy-backend le pidió a la mensajería y el buzón de Candado se quedó (no sale de la Mac).
@@ -871,6 +874,8 @@ type SwapInput struct {
 	UnlockFirst *bool `json:"unlockFirst"`
 	// Bloquear el nuevo si el viejo estaba bloqueado (el crédito sigue en mora).
 	RelockNew bool `json:"relockNew"`
+	// Pausa entre pasos, para verlo como en la realidad (la interfaz lee los pasos mientras corren). Máximo 5 s.
+	StepDelayMs int `json:"stepDelayMs"`
 }
 
 type Call struct {
@@ -987,10 +992,15 @@ func (s *Server) swap(in SwapInput) SwapResult {
 		if call != nil {
 			code = call.Code
 		}
-		s.event(Event{Source: "swap", Op: name, IMEI: in.Old + " → " + in.New, Tenant: in.Tenant, Code: code, Detail: note})
+		okCopy := ok
+		s.event(Event{Source: "swap", Op: name, IMEI: in.Old + " → " + in.New, Tenant: in.Tenant, Code: code, Detail: note, OK: &okCopy, Kind: kind})
 		s.save()
 		s.mu.Unlock()
 		*steps = append(*steps, st)
+		// La pausa va sin el candado: mientras tanto la interfaz lee el estado y ve el paso recién hecho.
+		if d := in.StepDelayMs; d > 0 {
+			time.Sleep(time.Duration(min(d, 5000)) * time.Millisecond)
+		}
 		return ok
 	}
 	stop := func(outcome string) SwapResult {
