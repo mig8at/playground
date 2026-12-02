@@ -36,6 +36,8 @@ messaging-service corre en local con su DynamoDB, sin mandar nada si la fila lle
 cd ~/Desktop/CREDITOP/github/messaging-service
 cp config/config.example.yaml config/config.yaml   # access keys "local", ses.enabled false
 docker compose up -d && task dynamodb:create-table # DynamoDB en :8000, su visor en :8010
+# ⚠ el :8000 es también el del admin local (legacy-application, admin.localhost:8000): si lo vas a usar,
+#   corré DynamoDB en otro puerto (en esta Mac, :8011) y apuntá ahí messaging-service y otp-service
 go run ./cmd/http-server                           # :8082
 ```
 
