@@ -1,0 +1,82 @@
+/* EL VOCABULARIO VISUAL DE CANDADO.
+ *
+ * Las mismas capas que las demás herramientas: Tailwind (utilidades, sin preflight), el tema compartido y la base
+ * (`workbench.css`). Abajo, lo propio: la lista de equipos, los pasos del ensayo y las hipótesis.
+ */
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "./theme.css";
+@import "./workbench.css";
+
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--background); color: var(--foreground);
+  font-family: var(--font-sans); font-size: var(--text-base) }
+#app { height: 100% }
+.mono { font-family: var(--font-mono); font-size: var(--text-sm) }
+.muted { color: var(--fg-3) }
+.small { font-size: var(--text-sm) }
+.bad-text { color: var(--status-bad) }
+.hint { margin: 0; font-size: var(--text-sm); color: var(--fg-3); line-height: 1.4 }
+.empty-note { padding: var(--space-4) var(--space-3); font-size: var(--text-sm); color: var(--fg-3) }
+
+/* el estado de un equipo: un color por estado, siempre con su palabra al lado */
+.ok { --tone: var(--status-ok) }
+.warn { --tone: var(--status-warn) }
+.bad { --tone: var(--status-bad) }
+.dot { display: inline-block; width: 8px; height: 8px; margin-right: var(--space-1); border-radius: 50%; background: var(--tone, var(--fg-3)) }
+
+/* la izquierda: los equipos */
+.add-device { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border) }
+.add-row { display: flex; align-items: center; gap: var(--space-2) }
+.add-row .input:first-child { flex: 1; min-width: 0 }
+.add-row .checkbox-row { flex: 1 }
+.device { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border) }
+.device:hover { background: var(--hover) }
+.dev-icon { flex: none; color: var(--tone, var(--fg-3)) }
+.dev-main { flex: 1; min-width: 0; line-height: 1.35 }
+.dev-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.dev-actions { display: flex; flex: none }
+.state-chip { flex: none; padding: 1px 6px; border: 1px solid var(--tone, var(--border)); border-radius: var(--radius-sm);
+  font-size: var(--text-xs); color: var(--foreground); white-space: nowrap }
+
+/* el centro: el ensayo */
+.page { max-width: 880px; padding: var(--space-4) var(--space-6); display: flex; flex-direction: column; gap: var(--space-4) }
+.intro { margin: 0; color: var(--fg-2); line-height: 1.5 }
+.swap-form { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3) }
+.swap-opts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-4) }
+.swap-opts .btn { margin-left: auto }
+.outcome { padding: var(--space-2) var(--space-3); border-left: 3px solid var(--tone); border-radius: var(--radius-sm); background: var(--card); font-weight: 600 }
+.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2) }
+.step { border: 1px solid var(--border); border-left: 3px solid var(--tone); border-radius: var(--radius-sm); background: var(--card); padding: var(--space-2) var(--space-3) }
+.step.compensation { border-style: dashed; border-left-style: solid }
+.step-head { display: flex; align-items: center; gap: var(--space-2); width: 100%; padding: 0; border: 0; background: none; color: var(--foreground); font: inherit; text-align: left; cursor: pointer }
+.step-head:disabled { cursor: default }
+.step-n { min-width: 18px; color: var(--fg-3); font-size: var(--text-sm) }
+.step-mark { color: var(--tone); font-weight: 700 }
+.step-name { font-weight: 600 }
+.step-kind { padding: 0 6px; border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: var(--text-xs); color: var(--fg-2) }
+.step-head .mono { margin-left: auto }
+.step-note { margin: var(--space-1) 0 0 26px; color: var(--fg-2) }
+.step-states { display: flex; gap: var(--space-4); margin: var(--space-1) 0 0 26px; color: var(--fg-3) }
+.step-states strong { color: var(--fg-2); font-weight: 500 }
+.raw { margin: var(--space-2) 0 0 26px; padding: var(--space-2); border-radius: var(--radius-sm); background: var(--muted); color: var(--foreground);
+  font-family: var(--font-mono); font-size: var(--text-xs); white-space: pre-wrap; overflow-x: auto }
+
+/* las llamadas */
+.calls { width: 100%; font-size: var(--text-sm) }
+.calls td { vertical-align: top }
+.calls td.mono, .calls td.num { white-space: nowrap }
+.calls td.ok { color: var(--foreground) }
+.calls td.bad { color: var(--status-bad) }
+.calls tr.fault td:first-child { box-shadow: inset 3px 0 0 var(--status-warn) }
+
+/* la derecha: hipótesis y fallas */
+.aux-pad { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3) }
+.knob { margin: 0; padding: var(--space-2) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-sm) }
+.knob legend { padding: 0 var(--space-1); font-weight: 600; font-size: var(--text-sm) }
+.radio-row { display: flex; align-items: flex-start; gap: var(--space-2); padding: 3px 0; font-size: var(--text-sm); line-height: 1.4; cursor: pointer }
+.radio-row input { margin-top: 3px }
+.aux-title { font-weight: 600; font-size: var(--text-sm) }
+.fault-form { display: grid; grid-template-columns: 64px 1fr 48px; gap: var(--space-2) }
+.fault-form .select { grid-column: 1 / -1 }
+.fault-form .btn { grid-column: 1 / -1 }
+.fault { display: flex; gap: var(--space-2); align-items: center }

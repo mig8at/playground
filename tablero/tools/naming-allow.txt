@@ -213,3 +213,5 @@ probeta
 unemployed headline trends trend techops linkedin
 # sentinel: los campos del formulario de casos del canal #tech-ops de Slack (el dato de otro sistema)
 json: sentinel/server/techops.go *                                   # sólo lee esos campos del formulario: sus etiquetas llevan espacios y una regla de claves no las nombra
+# Candado (candado/, 2026-12-02): el laboratorio del bloqueo de equipos. Nombre propio.
+candado

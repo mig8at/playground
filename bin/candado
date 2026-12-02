@@ -1,0 +1,5 @@
+#!/bin/sh
+# candado — manejar Candado por consola (candado/cli/candado.mjs): equipos, hipótesis, fallas y el ensayo del cambio
+# de IMEI contra el merchant-gateways real. `bin/candado` sin argumentos dice cómo; no arranca nada.
+root=$(cd "$(dirname "$0")/.." && pwd -P) || exit 1
+exec node "$root/candado/cli/candado.mjs" "$@"

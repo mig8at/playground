@@ -213,6 +213,15 @@ const APPS: &[AppDef] = &[
         ready: &["localhost:5268", "127.0.0.1:5269"],
         start: Start::Make("marketplace"),
     },
+    AppDef {
+        // Candado (candado/): el laboratorio del bloqueo de equipos. LB One simulado con estado, el merchant-gateways real
+        // en local contra él, y el ensayo del cambio de IMEI. El gateway (:5274) tarda en compilar: no se espera.
+        id: "candado",
+        name: "Candado",
+        url: "http://localhost:5272/",
+        ready: &["localhost:5272", "127.0.0.1:5273"],
+        start: Start::Make("candado"),
+    },
 ];
 
 fn answers(hostport: &str) -> bool {

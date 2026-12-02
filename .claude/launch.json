@@ -465,6 +465,17 @@
       "cwd": "marketplace",
       "port": 5268,
       "autoPort": false
+    },
+    {
+      "name": "candado-web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "candado",
+        "run",
+        "dev:web"
+      ],
+      "port": 5272
     }
   ]
 }

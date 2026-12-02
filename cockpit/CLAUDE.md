@@ -32,6 +32,7 @@ La lista vive en UN lugar: `APPS`, en `src-tauri/src/main.rs`. `bin/cockpit stat
 | `pdf-studio` | PDF Mapper Studio: armar la plantilla PDF y el mapper de un documento de firma desde la referencia de la entidad; Claude lo maneja con `bin/studio` | `pdf-studio/` | :5260 · :5261 | `make pdf-studio` |
 | `wa-templates` | Eco: los templates de WhatsApp de Twilio por grupo (cada cuenta con su número), en árbol por prefijo y como los ve el cliente. Prototipo | `wa-templates/` | :5264 · :5265 | `make wa-templates` |
 | `marketplace` | Vitrina: la originación al revés, simulada; la persona escribe sus datos, se la perfila, cada entidad le pone un tope y cada producto muestra con qué entidades de su comercio se puede pagar. Prototipo | `marketplace/` | :5268 · :5269 | `make marketplace` |
+| `candado` | Candado: el laboratorio del bloqueo de equipos; LB One simulado con estado, el merchant-gateways real en local contra él y el ensayo del cambio de IMEI (CORE-654) | `candado/` | :5272 · :5273 (y el gateway :5274) | `make candado` (necesita ministack en :4566) |
 
 En la barra el visor se llama **Designer**; por dentro la carpeta y sus `make` siguen siendo `visor`.
 

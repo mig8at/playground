@@ -1,0 +1,919 @@
+// Candado: el laboratorio del bloqueo de equipos (candado/CLAUDE.md).
+//
+// Un solo proceso con dos caras:
+//
+//   - /integration/api/v2/* imita a LB One, la API que está delante de Trustonic, CON ESTADO: cada IMEI tiene su
+//     ciclo (enrolado, bloqueado, liberado) y lo que no sabemos de Trustonic es una perilla (`knobs`).
+//     merchant-gateways (el real, corriendo en local con candado/gateway.sh) le habla a esto como si fuera LB One.
+//   - /api/* es la herramienta: el estado, las perillas, las fallas inyectadas y el ensayo del cambio de IMEI, que
+//     le habla al GATEWAY (no al mock) como lo haría legacy-backend, para ver la traducción real de cada respuesta.
+//
+// Todo vive en memoria y se guarda en candado/.data/state.json para sobrevivir a un reinicio. Nada sale de la Mac.
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"log"
+	"net/http"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+	"sync"
+	"time"
+)
+
+// ---------------------------------------------------------------------------------------------------------------
+// El estado
+
+type Device struct {
+	IMEI         string    `json:"imei"`
+	Tenant       string    `json:"tenant"`
+	Enrollment   string    `json:"enrollment"` // enrolled · released
+	Locked       bool      `json:"locked"`
+	MarketName   string    `json:"marketName"`
+	Model        string    `json:"model"`
+	Manufacturer string    `json:"manufacturer"`
+	CreatedAt    time.Time `json:"createdAt"`
+	ChangedAt    time.Time `json:"changedAt"`
+}
+
+// Knobs son las hipótesis: lo que Trustonic hace y no está documentado en ningún lado.
+type Knobs struct {
+	// Qué pasa al liberar un equipo BLOQUEADO.
+	//   release_unlocked      lo libera y el equipo queda desbloqueado (sale de la gestión, libre)
+	//   reject                lo rechaza con DEVICE_NOT_ALLOWED_DEREGISTER: hay que desbloquear antes
+	//   release_still_locked  lo libera pero el equipo queda bloqueado y ya nadie lo puede desbloquear
+	ReleaseLocked string `json:"releaseLocked"`
+	// Si un IMEI liberado se puede volver a enrolar: allow · reject (DEVICE_UID_EXIST).
+	Reenroll string `json:"reenroll"`
+}
+
+var defaultKnobs = Knobs{ReleaseLocked: "reject", Reenroll: "allow"}
+
+var knobChoices = map[string][]string{
+	"releaseLocked": {"release_unlocked", "reject", "release_still_locked"},
+	"reenroll":      {"allow", "reject"},
+}
+
+// Fault es una falla inyectada: las próximas `Times` llamadas a `Op` responden con `Code`.
+// Status 200 la pone en el resultado del equipo (como un rechazo de negocio); otro status, en toda la respuesta.
+type Fault struct {
+	Op     string `json:"op"` // upload · query · lock · unlock · release
+	Status int    `json:"status"`
+	Code   string `json:"code"`
+	Times  int    `json:"times"`
+}
+
+type Event struct {
+	Seq    int       `json:"seq"`
+	At     time.Time `json:"at"`
+	Source string    `json:"source"` // lbone (lo que recibió el mock) · swap (el ensayo) · seed (a mano)
+	Op     string    `json:"op"`
+	IMEI   string    `json:"imei,omitempty"`
+	Tenant string    `json:"tenant,omitempty"`
+	Code   string    `json:"code,omitempty"`
+	Detail string    `json:"detail,omitempty"`
+	Before string    `json:"before,omitempty"`
+	After  string    `json:"after,omitempty"`
+	Fault  bool      `json:"fault,omitempty"`
+}
+
+type State struct {
+	Devices map[string]*Device `json:"devices"`
+	Knobs   Knobs              `json:"knobs"`
+	Faults  []Fault            `json:"faults"`
+	Events  []Event            `json:"events"`
+	Seq     int                `json:"seq"`
+}
+
+// Las tenants de prueba: cada una con su llave de API (lo que el gateway guarda en Secrets Manager).
+var tenants = map[string]string{
+	"candado-tenant-a": "candado-key-a",
+	"candado-tenant-b": "candado-key-b",
+}
+
+type Server struct {
+	mu        sync.Mutex
+	st        State
+	file      string
+	gatewayAt string
+	client    *http.Client
+	// La falla de negocio de la llamada en curso: se aplica al primer equipo. Sólo con el candado tomado.
+	pendingItemFault *Fault
+}
+
+func (s *Server) save() {
+	if s.file == "" {
+		return
+	}
+	b, err := json.MarshalIndent(s.st, "", " ")
+	if err != nil {
+		return
+	}
+	_ = os.MkdirAll(filepath.Dir(s.file), 0o755)
+	_ = os.WriteFile(s.file, b, 0o644)
+}
+
+func (s *Server) load() {
+	s.st = State{Devices: map[string]*Device{}, Knobs: defaultKnobs}
+	b, err := os.ReadFile(s.file)
+	if err != nil {
+		return
+	}
+	var st State
+	if json.Unmarshal(b, &st) == nil {
+		if st.Devices == nil {
+			st.Devices = map[string]*Device{}
+		}
+		if st.Knobs.ReleaseLocked == "" {
+			st.Knobs = defaultKnobs
+		}
+		s.st = st
+	}
+}
+
+// event deja una línea en la historia. Se llama con el candado tomado.
+func (s *Server) event(e Event) {
+	s.st.Seq++
+	e.Seq = s.st.Seq
+	e.At = time.Now()
+	s.st.Events = append(s.st.Events, e)
+	if len(s.st.Events) > 500 {
+		s.st.Events = s.st.Events[len(s.st.Events)-500:]
+	}
+}
+
+func describe(d *Device) string {
+	if d == nil {
+		return "no existe"
+	}
+	lock := "desbloqueado"
+	if d.Locked {
+		lock = "bloqueado"
+	}
+	if d.Enrollment == "released" {
+		return "liberado · " + lock
+	}
+	return "enrolado · " + lock
+}
+
+// takeFault devuelve la falla pendiente de esa operación, si hay, y la gasta. Con el candado tomado.
+func (s *Server) takeFault(op string) *Fault {
+	for i := range s.st.Faults {
+		f := &s.st.Faults[i]
+		if f.Op == op && f.Times > 0 {
+			f.Times--
+			out := *f
+			if f.Times == 0 {
+				s.st.Faults = append(s.st.Faults[:i], s.st.Faults[i+1:]...)
+			}
+			return &out
+		}
+	}
+	return nil
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Los equipos que conoce el mock: el nombre sale del TAC (los 8 primeros dígitos), como en la plataforma.
+
+var catalog = map[string][3]string{
+	"35332711": {"Samsung", "SM-A515F", "Galaxy A51"},
+	"35438011": {"Samsung", "SM-A515F", "Galaxy A51"},
+	"35003246": {"Samsung", "SM-S936B", "Galaxy S26 Plus"},
+	"35663009": {"Samsung", "SM-N960F", "Galaxy Note 9"},
+	"35209632": {"Infinix", "X6880", "HOT 50 Pro"},
+	"86657207": {"Samsung", "SM-G9006V", "Galaxy S5"},
+}
+
+func modelOf(imei string) [3]string {
+	if m, ok := catalog[imei[:8]]; ok {
+		return m
+	}
+	return [3]string{"Genérico", "TEST-" + imei[11:], "Equipo de prueba " + imei[11:]}
+}
+
+func luhnOK(imei string) bool {
+	if len(imei) != 15 {
+		return false
+	}
+	sum := 0
+	for i := 0; i < 15; i++ {
+		c := imei[14-i]
+		if c < '0' || c > '9' {
+			return false
+		}
+		d := int(c - '0')
+		if i%2 == 1 {
+			d *= 2
+			if d > 9 {
+				d -= 9
+			}
+		}
+		sum += d
+	}
+	return sum%10 == 0
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// LB One
+
+var messages = map[string]string{
+	"REQUEST_SUCCESS":               "Request is successful",
+	"DEVICE_UID_NOT_FOUND":          "Device UID not found",
+	"DEVICE_UID_EXIST":              "Device UID already exists",
+	"DEVICE_UID_OWNED_BY_OTHER":     "Device UID is owned by another tenant",
+	"DEVICE_UID_ARCHIVED":           "Device UID is archived",
+	"DEVICE_IS_IDLE_RELEASE_STATE":  "Device is in idle release state",
+	"DEVICE_IS_ALREADY_UNLOCKED":    "Device is already unlocked",
+	"DEVICE_NOT_ALLOWED_DEREGISTER": "Device is not allowed to deregister",
+	"DEVICE_UID_NOT_VALID_LUHN":     "Device UID is not valid (Luhn)",
+	"BATCH_ACTION_ID_NOT_FOUND":     "Batch action ID not found",
+	"AUTHENTICATION":                "Unauthorized",
+	"INTERNAL_ERROR":                "An unexpected error occurred",
+}
+
+func msg(code string) string {
+	if m, ok := messages[code]; ok {
+		return m
+	}
+	return code
+}
+
+func writeJSON(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(v)
+}
+
+func lboneError(w http.ResponseWriter, status int, code string) {
+	writeJSON(w, status, map[string]string{"resultCode": code, "resultMessage": msg(code)})
+}
+
+// tenantOf lee la tenant del token. El token lo da /authorization/token a cambio de la llave de la tenant.
+func tenantOf(r *http.Request) string {
+	t := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
+	if strings.HasPrefix(t, "candado-token:") {
+		if _, ok := tenants[strings.TrimPrefix(t, "candado-token:")]; ok {
+			return strings.TrimPrefix(t, "candado-token:")
+		}
+	}
+	return ""
+}
+
+type item = map[string]any
+
+func result(uid, code string) item {
+	return item{"deviceUid": uid, "resultCode": code, "resultMessage": msg(code)}
+}
+
+func (s *Server) lbone(w http.ResponseWriter, r *http.Request) {
+	op := strings.TrimPrefix(r.URL.Path, "/integration/api/v2/")
+	var body map[string]any
+	if r.Body != nil {
+		_ = json.NewDecoder(r.Body).Decode(&body)
+	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	defer s.save()
+
+	if op == "authorization/token" {
+		key, _ := body["apiKey"].(string)
+		for t, k := range tenants {
+			if k == key {
+				s.event(Event{Source: "lbone", Op: "token", Tenant: t, Code: "REQUEST_SUCCESS"})
+				writeJSON(w, 200, map[string]string{"token": "candado-token:" + t, "expireTime": time.Now().Add(time.Hour).UTC().Format(time.RFC3339)})
+				return
+			}
+		}
+		s.event(Event{Source: "lbone", Op: "token", Code: "AUTHENTICATION", Detail: "llave desconocida"})
+		lboneError(w, 401, "AUTHENTICATION")
+		return
+	}
+
+	tenant := tenantOf(r)
+	if tenant == "" {
+		lboneError(w, 401, "AUTHENTICATION")
+		return
+	}
+
+	short := map[string]string{"device/upload": "upload", "query/devices": "query", "device/lock": "lock",
+		"device/unlock": "unlock", "device/release": "release", "device/pinunlock": "pinunlock", "device/notify": "notify"}[op]
+	if f := s.takeFault(short); f != nil && f.Status != 200 {
+		s.event(Event{Source: "lbone", Op: short, Tenant: tenant, Code: f.Code, Detail: fmt.Sprintf("falla inyectada: HTTP %d", f.Status), Fault: true})
+		lboneError(w, f.Status, f.Code)
+		return
+	} else if f != nil {
+		// La falla de negocio se aplica abajo, al primer equipo.
+		s.pendingItemFault = f
+	}
+	defer func() { s.pendingItemFault = nil }()
+
+	switch op {
+	case "device/upload":
+		s.upload(w, tenant, body)
+	case "query/devices":
+		s.query(w, tenant, body)
+	case "device/lock":
+		s.perDevice(w, tenant, "lock", listOf(body, "lockList"), "lockResponseList")
+	case "device/unlock":
+		s.perDevice(w, tenant, "unlock", listOf(body, "unLockList"), "unlockResponseList")
+	case "device/release":
+		s.perDevice(w, tenant, "release", listOf(body, "deviceReleaseList"), "releaseResponseList")
+	case "device/pinunlock", "device/notify":
+		s.event(Event{Source: "lbone", Op: short, Tenant: tenant, Code: "REQUEST_SUCCESS"})
+		writeJSON(w, 200, map[string]any{"resultCode": "REQUEST_SUCCESS", "resultMessage": msg("REQUEST_SUCCESS")})
+	case "query/batchAction":
+		lboneError(w, 404, "BATCH_ACTION_ID_NOT_FOUND")
+	default:
+		http.NotFound(w, r)
+	}
+}
+
+func listOf(body map[string]any, key string) []string {
+	var out []string
+	if arr, ok := body[key].([]any); ok {
+		for _, x := range arr {
+			if m, ok := x.(map[string]any); ok {
+				if uid, ok := m["deviceUid"].(string); ok {
+					out = append(out, uid)
+				}
+			}
+		}
+	}
+	return out
+}
+
+func (s *Server) upload(w http.ResponseWriter, tenant string, body map[string]any) {
+	imei, _ := body["imei"].(string)
+	before := describe(s.st.Devices[imei])
+	fail := func(code string) {
+		s.event(Event{Source: "lbone", Op: "upload", IMEI: imei, Tenant: tenant, Code: code, Before: before, After: before, Fault: s.pendingItemFault != nil})
+		lboneError(w, 400, code)
+	}
+	if f := s.pendingItemFault; f != nil {
+		fail(f.Code)
+		return
+	}
+	if !luhnOK(imei) {
+		fail("DEVICE_UID_NOT_VALID_LUHN")
+		return
+	}
+	d := s.st.Devices[imei]
+	switch {
+	case d != nil && d.Enrollment == "enrolled" && d.Tenant != tenant:
+		fail("DEVICE_UID_OWNED_BY_OTHER")
+		return
+	case d != nil && d.Enrollment == "enrolled":
+		fail("DEVICE_UID_EXIST")
+		return
+	case d != nil && d.Enrollment == "released" && s.st.Knobs.Reenroll == "reject":
+		fail("DEVICE_UID_EXIST")
+		return
+	}
+	now := time.Now()
+	m := modelOf(imei)
+	if d == nil {
+		d = &Device{IMEI: imei, CreatedAt: now, Manufacturer: m[0], Model: m[1], MarketName: m[2]}
+		s.st.Devices[imei] = d
+	}
+	d.Tenant, d.Enrollment, d.ChangedAt = tenant, "enrolled", now
+	// Un equipo liberado que seguía bloqueado (release_still_locked) vuelve a la gestión bloqueado.
+	s.event(Event{Source: "lbone", Op: "upload", IMEI: imei, Tenant: tenant, Code: "REQUEST_SUCCESS", Before: before, After: describe(d)})
+	writeJSON(w, 200, map[string]any{"resultCode": "REQUEST_SUCCESS", "resultMessage": msg("REQUEST_SUCCESS"),
+		"uploadId": s.st.Seq, "uploadStatus": "COMPLETED", "deviceUid": imei, "serviceName": "LockService", "serviceStatus": "ACTIVE"})
+}
+
+func (s *Server) query(w http.ResponseWriter, tenant string, body map[string]any) {
+	list := listOf(body, "deviceList")
+	out := []item{}
+	for _, uid := range list {
+		d := s.st.Devices[uid]
+		if d == nil || d.Tenant != tenant {
+			continue
+		}
+		enrollment, lockStatus, stateInfo := 0, 0, "UNLOCKED"
+		if d.Locked {
+			lockStatus, stateInfo = 1, "LOCKED"
+		}
+		if d.Enrollment == "released" {
+			enrollment, stateInfo = 3, "RELEASED"
+		}
+		out = append(out, item{"deviceUid": d.IMEI, "imei": d.IMEI, "stateInfo": stateInfo, "enrollmentStatus": enrollment,
+			"lockStatus": lockStatus, "deviceModel": d.Model, "deviceManufacturer": d.Manufacturer, "deviceMarketName": d.MarketName,
+			"tenantName": d.Tenant, "tac": d.IMEI[:8], "lastCheckIn": d.ChangedAt.UTC().Format(time.RFC3339),
+			"lastChanged": d.ChangedAt.UTC().Format(time.RFC3339), "createdTimeStamp": d.CreatedAt.UTC().Format(time.RFC3339)})
+	}
+	s.event(Event{Source: "lbone", Op: "query", IMEI: strings.Join(list, ","), Tenant: tenant, Code: "REQUEST_SUCCESS",
+		Detail: fmt.Sprintf("%d de %d encontrados", len(out), len(list))})
+	writeJSON(w, 200, map[string]any{"resultCode": "REQUEST_SUCCESS", "resultMessage": msg("REQUEST_SUCCESS"), "deviceResponseList": out})
+}
+
+// perDevice resuelve lock, unlock y release, equipo por equipo, como responde la plataforma.
+func (s *Server) perDevice(w http.ResponseWriter, tenant, op string, uids []string, listKey string) {
+	results := []item{}
+	for i, uid := range uids {
+		d := s.st.Devices[uid]
+		before := describe(d)
+		code, note := "REQUEST_SUCCESS", ""
+		switch {
+		case i == 0 && s.pendingItemFault != nil:
+			code, note = s.pendingItemFault.Code, "falla inyectada"
+		case d == nil || d.Tenant != tenant:
+			code = "DEVICE_UID_NOT_FOUND"
+		case d.Enrollment == "released":
+			code = "DEVICE_UID_ARCHIVED"
+		case op == "lock" && d.Locked:
+			code = "DEVICE_IS_IDLE_RELEASE_STATE"
+		case op == "unlock" && !d.Locked:
+			code = "DEVICE_IS_ALREADY_UNLOCKED"
+		case op == "release" && d.Locked && s.st.Knobs.ReleaseLocked == "reject":
+			code, note = "DEVICE_NOT_ALLOWED_DEREGISTER", "hipótesis: no se libera un equipo bloqueado"
+		}
+		if code == "REQUEST_SUCCESS" {
+			d.ChangedAt = time.Now()
+			switch op {
+			case "lock":
+				d.Locked = true
+			case "unlock":
+				d.Locked = false
+			case "release":
+				d.Enrollment = "released"
+				if d.Locked && s.st.Knobs.ReleaseLocked == "release_unlocked" {
+					d.Locked, note = false, "hipótesis: liberar lo desbloquea"
+				} else if d.Locked {
+					note = "hipótesis: queda bloqueado y fuera de la gestión"
+				}
+			}
+		}
+		s.event(Event{Source: "lbone", Op: op, IMEI: uid, Tenant: tenant, Code: code, Detail: note, Before: before,
+			After: describe(s.st.Devices[uid]), Fault: note == "falla inyectada"})
+		results = append(results, result(uid, code))
+	}
+	writeJSON(w, 200, map[string]any{"resultCode": "REQUEST_SUCCESS", "resultMessage": msg("REQUEST_SUCCESS"), listKey: results})
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// La herramienta
+
+func (s *Server) snapshot() map[string]any {
+	devices := make([]*Device, 0, len(s.st.Devices))
+	for _, d := range s.st.Devices {
+		cp := *d
+		devices = append(devices, &cp)
+	}
+	sort.Slice(devices, func(i, j int) bool { return devices[i].CreatedAt.Before(devices[j].CreatedAt) })
+	tl := make([]string, 0, len(tenants))
+	for t := range tenants {
+		tl = append(tl, t)
+	}
+	sort.Strings(tl)
+	// Listas vacías, nunca null: la interfaz las recorre sin preguntar.
+	events := append([]Event{}, s.st.Events...)
+	faults := append([]Fault{}, s.st.Faults...)
+	return map[string]any{"devices": devices, "knobs": s.st.Knobs, "knobChoices": knobChoices, "faults": faults,
+		"tenants": tl, "events": events, "gateway": s.gatewayAt}
+}
+
+func (s *Server) gatewayUp() bool {
+	// Sin la cabecera de tenant: el gateway contesta 400 desde su middleware, sin llegar a LB One, así que
+	// preguntar si está arriba no ensucia la lista de llamadas.
+	req, _ := http.NewRequest("GET", s.gatewayAt+"/api/v1/device-locking/devices/status", nil)
+	c := &http.Client{Timeout: 3 * time.Second}
+	resp, err := c.Do(req)
+	if err != nil {
+		return false
+	}
+	resp.Body.Close()
+	return true
+}
+
+func (s *Server) api(w http.ResponseWriter, r *http.Request) {
+	path := strings.TrimPrefix(r.URL.Path, "/api")
+	switch {
+	case path == "/state" && r.Method == "GET":
+		s.mu.Lock()
+		snap := s.snapshot()
+		s.mu.Unlock()
+		snap["gatewayUp"] = s.gatewayUp()
+		writeJSON(w, 200, snap)
+
+	case path == "/devices" && r.Method == "POST":
+		var in struct {
+			IMEI   string `json:"imei"`
+			Tenant string `json:"tenant"`
+			Locked bool   `json:"locked"`
+		}
+		if json.NewDecoder(r.Body).Decode(&in) != nil || !luhnOK(in.IMEI) {
+			writeJSON(w, 400, map[string]string{"error": "el IMEI tiene que tener 15 dígitos y pasar Luhn"})
+			return
+		}
+		if _, ok := tenants[in.Tenant]; !ok {
+			in.Tenant = "candado-tenant-a"
+		}
+		s.mu.Lock()
+		before := describe(s.st.Devices[in.IMEI])
+		m := modelOf(in.IMEI)
+		now := time.Now()
+		d := &Device{IMEI: in.IMEI, Tenant: in.Tenant, Enrollment: "enrolled", Locked: in.Locked, Manufacturer: m[0], Model: m[1], MarketName: m[2], CreatedAt: now, ChangedAt: now}
+		s.st.Devices[in.IMEI] = d
+		s.event(Event{Source: "seed", Op: "seed", IMEI: in.IMEI, Tenant: in.Tenant, Before: before, After: describe(d), Detail: "puesto a mano, sin pasar por el gateway"})
+		s.save()
+		s.mu.Unlock()
+		writeJSON(w, 200, d)
+
+	case strings.HasPrefix(path, "/devices/") && r.Method == "DELETE":
+		imei := strings.TrimPrefix(path, "/devices/")
+		s.mu.Lock()
+		delete(s.st.Devices, imei)
+		s.event(Event{Source: "seed", Op: "delete", IMEI: imei, Detail: "borrado de la simulación"})
+		s.save()
+		s.mu.Unlock()
+		writeJSON(w, 200, map[string]bool{"ok": true})
+
+	case path == "/knobs" && r.Method == "POST":
+		var in map[string]string
+		_ = json.NewDecoder(r.Body).Decode(&in)
+		s.mu.Lock()
+		for k, v := range in {
+			ok := false
+			for _, c := range knobChoices[k] {
+				ok = ok || c == v
+			}
+			if !ok {
+				s.mu.Unlock()
+				writeJSON(w, 400, map[string]any{"error": fmt.Sprintf("%s no acepta %q", k, v), "choices": knobChoices})
+				return
+			}
+			if k == "releaseLocked" {
+				s.st.Knobs.ReleaseLocked = v
+			} else {
+				s.st.Knobs.Reenroll = v
+			}
+			s.event(Event{Source: "seed", Op: "knob", Detail: k + " = " + v})
+		}
+		s.save()
+		k := s.st.Knobs
+		s.mu.Unlock()
+		writeJSON(w, 200, k)
+
+	case path == "/faults" && r.Method == "POST":
+		var f Fault
+		_ = json.NewDecoder(r.Body).Decode(&f)
+		if f.Times <= 0 {
+			f.Times = 1
+		}
+		if f.Status == 0 {
+			f.Status = 500
+		}
+		if f.Code == "" {
+			f.Code = "INTERNAL_ERROR"
+		}
+		s.mu.Lock()
+		s.st.Faults = append(s.st.Faults, f)
+		s.event(Event{Source: "seed", Op: "fault", Detail: fmt.Sprintf("%s: %d vez(es) %s (HTTP %d)", f.Op, f.Times, f.Code, f.Status)})
+		s.save()
+		s.mu.Unlock()
+		writeJSON(w, 200, f)
+
+	case path == "/faults" && r.Method == "DELETE":
+		s.mu.Lock()
+		s.st.Faults = nil
+		s.save()
+		s.mu.Unlock()
+		writeJSON(w, 200, map[string]bool{"ok": true})
+
+	case path == "/reset" && r.Method == "POST":
+		s.mu.Lock()
+		s.st = State{Devices: map[string]*Device{}, Knobs: defaultKnobs}
+		s.save()
+		s.mu.Unlock()
+		writeJSON(w, 200, map[string]bool{"ok": true})
+
+	case path == "/swap" && r.Method == "POST":
+		var in SwapInput
+		_ = json.NewDecoder(r.Body).Decode(&in)
+		writeJSON(w, 200, s.swap(in))
+
+	case path == "/gateway" && r.Method == "POST":
+		// Una llamada suelta al gateway, como la haría legacy-backend: {method, path, tenant, body}.
+		var in struct {
+			Method string `json:"method"`
+			Path   string `json:"path"`
+			Tenant string `json:"tenant"`
+			Body   any    `json:"body"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&in)
+		call := s.callGateway(in.Method, in.Path, in.Tenant, in.Body)
+		writeJSON(w, 200, call)
+
+	default:
+		writeJSON(w, 404, map[string]string{"error": "no existe " + r.Method + " " + r.URL.Path})
+	}
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// El ensayo del cambio de IMEI, contra el gateway
+
+type SwapInput struct {
+	Tenant string `json:"tenant"`
+	Old    string `json:"old"`
+	New    string `json:"new"`
+	// safe: enrolar el nuevo, desbloquear el viejo si hace falta, liberar el viejo (lo irreversible al final).
+	// release_first: liberar el viejo primero (el orden ingenuo, para ver qué se rompe).
+	Order string `json:"order"`
+	// Desbloquear el viejo antes de liberarlo si está bloqueado (en el orden safe).
+	UnlockFirst *bool `json:"unlockFirst"`
+	// Bloquear el nuevo si el viejo estaba bloqueado (el crédito sigue en mora).
+	RelockNew bool `json:"relockNew"`
+}
+
+type Call struct {
+	Method string `json:"method"`
+	Path   string `json:"path"`
+	Status int    `json:"status"`
+	Body   any    `json:"body"`
+	Error  string `json:"error,omitempty"`
+	OK     bool   `json:"ok"`
+	Code   string `json:"code,omitempty"`
+}
+
+type Step struct {
+	N        int    `json:"n"`
+	Name     string `json:"name"`
+	Kind     string `json:"kind"` // check · action · compensation · save · stop
+	Call     *Call  `json:"call,omitempty"`
+	OK       bool   `json:"ok"`
+	Note     string `json:"note"`
+	OldAfter string `json:"oldAfter"`
+	NewAfter string `json:"newAfter"`
+}
+
+type SwapResult struct {
+	Input   SwapInput `json:"input"`
+	OK      bool      `json:"ok"`
+	Outcome string    `json:"outcome"`
+	Steps   []Step    `json:"steps"`
+	Old     *Device   `json:"old"`
+	New     *Device   `json:"new"`
+}
+
+func (s *Server) callGateway(method, path, tenant string, body any) *Call {
+	c := &Call{Method: method, Path: path}
+	var rd io.Reader
+	if body != nil {
+		b, _ := json.Marshal(body)
+		rd = bytes.NewReader(b)
+	}
+	req, err := http.NewRequest(method, s.gatewayAt+"/api/v1/device-locking"+path, rd)
+	if err != nil {
+		c.Error = err.Error()
+		return c
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Accept", "application/json")
+	req.Header.Set("X-Lb-Tenant-Id", tenant)
+	resp, err := s.client.Do(req)
+	if err != nil {
+		c.Error = "el gateway no contesta: " + err.Error()
+		return c
+	}
+	defer resp.Body.Close()
+	c.Status = resp.StatusCode
+	raw, _ := io.ReadAll(resp.Body)
+	var parsed any
+	if json.Unmarshal(raw, &parsed) != nil {
+		parsed = string(raw)
+	}
+	c.Body = parsed
+	c.OK = resp.StatusCode < 400
+	if m, ok := parsed.(map[string]any); ok {
+		if e, ok := m["error"].(string); ok && !c.OK {
+			c.Code = e
+		}
+		if rs, ok := m["results"].([]any); ok && len(rs) > 0 {
+			if r0, ok := rs[0].(map[string]any); ok {
+				if succ, ok := r0["success"].(bool); ok && !succ {
+					c.OK = false
+				}
+				if code, ok := r0["resultCode"].(string); ok {
+					c.Code = code
+				}
+			}
+		}
+	}
+	return c
+}
+
+// statusOf lee del gateway si el equipo está enrolado y bloqueado.
+func statusOf(c *Call) (found, enrolled, locked bool, name string) {
+	m, _ := c.Body.(map[string]any)
+	devs, _ := m["devices"].([]any)
+	if len(devs) == 0 {
+		return
+	}
+	d, _ := devs[0].(map[string]any)
+	found = true
+	enrolled = fmt.Sprint(d["enrollmentStatus"]) == "COMPLETED"
+	locked = fmt.Sprint(d["lockStatus"]) == "locked"
+	if n, ok := d["marketName"].(string); ok && n != "" {
+		name = n
+	} else if n, ok := d["model"].(string); ok {
+		name = n
+	}
+	return
+}
+
+func (s *Server) swap(in SwapInput) SwapResult {
+	if in.Tenant == "" {
+		in.Tenant = "candado-tenant-a"
+	}
+	if in.Order == "" {
+		in.Order = "safe"
+	}
+	unlockFirst := in.UnlockFirst == nil || *in.UnlockFirst
+	res := SwapResult{Input: in}
+	steps := &res.Steps
+	add := func(name, kind string, call *Call, ok bool, note string) bool {
+		s.mu.Lock()
+		st := Step{N: len(*steps) + 1, Name: name, Kind: kind, Call: call, OK: ok, Note: note,
+			OldAfter: describe(s.st.Devices[in.Old]), NewAfter: describe(s.st.Devices[in.New])}
+		code := ""
+		if call != nil {
+			code = call.Code
+		}
+		s.event(Event{Source: "swap", Op: name, IMEI: in.Old + " → " + in.New, Tenant: in.Tenant, Code: code, Detail: note})
+		s.save()
+		s.mu.Unlock()
+		*steps = append(*steps, st)
+		return ok
+	}
+	stop := func(outcome string) SwapResult {
+		res.Outcome = outcome
+		s.mu.Lock()
+		if d := s.st.Devices[in.Old]; d != nil {
+			cp := *d
+			res.Old = &cp
+		}
+		if d := s.st.Devices[in.New]; d != nil {
+			cp := *d
+			res.New = &cp
+		}
+		s.mu.Unlock()
+		return res
+	}
+	enroll := func() *Call {
+		return s.callGateway("POST", "/devices/enroll", in.Tenant, map[string]string{"imei": in.New})
+	}
+	release := func(imei string) *Call {
+		return s.callGateway("PUT", "/devices/release", in.Tenant, map[string][]string{"deviceIds": {imei}})
+	}
+	unlock := func(imei string) *Call {
+		return s.callGateway("POST", "/devices/unlock", in.Tenant, map[string][]string{"deviceIds": {imei}})
+	}
+	lock := func(imei string) *Call {
+		return s.callGateway("POST", "/devices/lock", in.Tenant, map[string]any{"devices": []map[string]string{{"deviceId": imei, "title": "Pago Vencido"}}})
+	}
+	status := func(imei string) *Call {
+		return s.callGateway("GET", "/devices/status?deviceIds="+imei, in.Tenant, nil)
+	}
+
+	if in.Old == in.New || !luhnOK(in.Old) || !luhnOK(in.New) {
+		add("Validar los IMEI", "stop", nil, false, "los dos IMEI tienen que ser distintos, de 15 dígitos y pasar Luhn")
+		return stop("no empezó")
+	}
+
+	// 1. El IMEI actual tiene que estar enrolado en esta tenant.
+	c := status(in.Old)
+	if c.Error != "" {
+		add("Consultar el IMEI actual", "stop", c, false, c.Error)
+		return stop("el gateway no contesta")
+	}
+	found, enrolled, oldLocked, oldName := statusOf(c)
+	if !found || !enrolled {
+		add("Consultar el IMEI actual", "stop", c, false, "el IMEI actual no está enrolado en esta tenant: no se puede cambiar")
+		return stop("no empezó: el IMEI actual no está enrolado")
+	}
+	lk := "desbloqueado"
+	if oldLocked {
+		lk = "bloqueado"
+	}
+	add("Consultar el IMEI actual", "check", c, true, fmt.Sprintf("%s, enrolado y %s", oldName, lk))
+
+	if in.Order == "release_first" {
+		c = release(in.Old)
+		if !add("Liberar el IMEI actual", "action", c, c.OK, explain(c, "liberado: ya no se puede gestionar")) {
+			return stop("falló al liberar: nada cambió afuera")
+		}
+		c = enroll()
+		if !add("Enrolar el IMEI nuevo", "action", c, c.OK, explain(c, "enrolado")) {
+			c2 := s.callGateway("POST", "/devices/enroll", in.Tenant, map[string]string{"imei": in.Old})
+			add("Volver a enrolar el IMEI actual", "compensation", c2, c2.OK, explain(c2, "re-enrolado"))
+			if c2.OK {
+				return stop("falló el enrolamiento del nuevo; el actual se re-enroló (depende de la hipótesis de re-enrolar)")
+			}
+			return stop("⚠ INCONSISTENTE: el IMEI actual quedó liberado y el nuevo no se enroló: el crédito no tiene equipo gestionado")
+		}
+		add("Guardar el cambio en la base", "save", nil, true, "user_request_products con el IMEI nuevo, el anterior al historial")
+		res.OK = true
+		return stop("cambiado (en este orden, una falla al enrolar habría dejado el crédito sin equipo)")
+	}
+
+	// Orden seguro: lo irreversible (liberar el viejo) va último.
+	c = enroll()
+	if !add("Enrolar el IMEI nuevo", "action", c, c.OK, explain(c, "enrolado")) {
+		return stop("falló el enrolamiento del nuevo: nada cambió afuera, el actual sigue como estaba")
+	}
+	c = status(in.New)
+	f2, _, _, newName := statusOf(c)
+	if !add("Consultar el IMEI nuevo", "check", c, f2 && newName != "", fmt.Sprintf("el gateway lo reporta como %q", newName)) {
+		c2 := release(in.New)
+		add("Liberar el IMEI nuevo", "compensation", c2, c2.OK, explain(c2, "el nuevo vuelve a quedar libre"))
+		return stop("el gateway no devolvió el equipo nuevo: se deshizo el enrolamiento")
+	}
+	unlocked := false
+	if oldLocked && unlockFirst {
+		c = unlock(in.Old)
+		if !add("Desbloquear el IMEI actual", "action", c, c.OK, explain(c, "desbloqueado para poder liberarlo")) {
+			c2 := release(in.New)
+			add("Liberar el IMEI nuevo", "compensation", c2, c2.OK, explain(c2, "el nuevo vuelve a quedar libre"))
+			return stop("no se pudo desbloquear el actual: se deshizo el enrolamiento del nuevo")
+		}
+		unlocked = true
+	}
+	c = release(in.Old)
+	if !add("Liberar el IMEI actual", "action", c, c.OK, explain(c, "liberado: ya no se puede gestionar")) {
+		c2 := release(in.New)
+		add("Liberar el IMEI nuevo", "compensation", c2, c2.OK, explain(c2, "el nuevo vuelve a quedar libre"))
+		if unlocked {
+			c3 := lock(in.Old)
+			add("Volver a bloquear el IMEI actual", "compensation", c3, c3.OK, explain(c3, "bloqueado como estaba"))
+		}
+		return stop("no se pudo liberar el actual: se deshizo todo y el actual sigue como estaba")
+	}
+	// Lo que quedó del equipo anterior: liberado, sí, pero ¿desbloqueado? Si no, el cliente se queda con un teléfono
+	// que nadie puede desbloquear.
+	stuck := false
+	if oldLocked && !unlocked {
+		c = status(in.Old)
+		f3, _, stillLocked, _ := statusOf(c)
+		stuck = f3 && stillLocked
+		note := "el equipo anterior quedó liberado y desbloqueado"
+		if stuck {
+			note = "⚠ el equipo anterior quedó liberado pero BLOQUEADO: ya no se puede desbloquear desde la gestión"
+		} else if !f3 {
+			note = "el gateway ya no devuelve el equipo anterior: no se puede saber si quedó bloqueado"
+		}
+		add("Consultar el IMEI actual después de liberarlo", "check", c, !stuck, note)
+	}
+	if oldLocked && in.RelockNew {
+		c = lock(in.New)
+		add("Bloquear el IMEI nuevo", "action", c, c.OK, explain(c, "bloqueado: el crédito sigue en mora"))
+	}
+	add("Guardar el cambio en la base", "save", nil, true, "user_request_products con el IMEI nuevo, el anterior al historial, device_locks del anterior cerrados")
+	res.OK = !stuck
+	if stuck {
+		return stop("⚠ cambiado, pero el equipo anterior quedó bloqueado para siempre: había que desbloquearlo antes de liberarlo")
+	}
+	return stop("cambiado")
+}
+
+func explain(c *Call, okText string) string {
+	if c.Error != "" {
+		return c.Error
+	}
+	if c.OK {
+		return okText
+	}
+	if c.Code != "" {
+		return fmt.Sprintf("el gateway respondió HTTP %d · %s", c.Status, c.Code)
+	}
+	return fmt.Sprintf("el gateway respondió HTTP %d", c.Status)
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+
+func main() {
+	serve := flag.String("serve", "127.0.0.1:5273", "dónde escucha")
+	gateway := flag.String("gateway", "http://127.0.0.1:5274", "el merchant-gateways local")
+	data := flag.String("data", "candado/.data/state.json", "dónde se guarda el estado")
+	flag.Parse()
+
+	s := &Server{file: *data, gatewayAt: strings.TrimRight(*gateway, "/"), client: &http.Client{Timeout: 20 * time.Second}}
+	s.load()
+
+	mux := http.NewServeMux()
+	mux.HandleFunc("/integration/api/v2/", s.lbone)
+	mux.HandleFunc("/api/", s.api)
+	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, 200, map[string]string{"status": "ok"}) })
+	log.Printf("candado: LB One simulado y API en http://%s · gateway en %s", *serve, s.gatewayAt)
+	if err := http.ListenAndServe(*serve, mux); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		log.Fatal(err)
+	}
+}
