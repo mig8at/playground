@@ -28,6 +28,30 @@ legacy-backend ──nombre + país──▶ messaging-service ──▶ Twilio 
   son **campañas** MARKETING (`pullman_black_days_*`, `pullman_activation_v1`, `sonria_marketing_message`, y
   `pullman_cupo_preaprobado` en `CampaignV1`).
 
+## Probarlo en local (medido el 2026-12-02)
+
+messaging-service corre en local con su DynamoDB, sin mandar nada si la fila lleva un token falso:
+
+```sh
+cd ~/Desktop/CREDITOP/github/messaging-service
+cp config/config.example.yaml config/config.yaml   # access keys "local", ses.enabled false
+docker compose up -d && task dynamodb:create-table # DynamoDB en :8000, su visor en :8010
+go run ./cmd/http-server                           # :8082
+```
+
+Con las filas de OnVacation sembradas (cuenta, número y HX de Grupo Alianza, token de 32 ceros), un envío de
+`onvacation_payment_voucher` llega a Twilio **como Grupo Alianza** y vuelve 401 / 20003: el ruteo anda, falta el token.
+Lo que salió de correrlo:
+
+- **El cliente de Twilio usa `account_sid` + `auth_token`** (`twilio_client.go:33`): la API key de Grupo Alianza no sirve
+  tal como está escrito. Conectar OnVacation pide su **auth token** en cada fila.
+- **El modo QA no frena WhatsApp**: sólo desvía al aviso de Slack los templates terminados en `_qa`
+  (`qa_delivery.go:64`). Con un token real, todo lo demás se entrega y se cobra.
+- **Un token falso con guiones** hace que Twilio conteste 400 / 21224 («Invalid Password») antes de autenticar: para la
+  prueba, 32 caracteres hexadecimales.
+- **legacy-backend local no lo alcanza**: no define `MESSAGING_SERVICE_HOST` y usa `http://localhost:8082`, que dentro de
+  su contenedor no es la Mac (haría falta `http://host.docker.internal:8082`).
+
 ## Lo que dice la tabla real (prod, leída el 2026-12-01)
 
 La tabla `messaging_service_twilio_whatsapp_configs-prod` (64 filas; sin tokens en `wa-templates/.data/backend-map.json`; Eco

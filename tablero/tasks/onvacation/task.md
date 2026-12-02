@@ -20,8 +20,8 @@ pidieron Oscar y Santi, con nombres genéricos (`{grupo}_{mensaje}`) para reusar
 - [x] Crear en Grupo Alianza el OTP y su complemento; termina cuando Meta los apruebe — `onvacation_otp` (AUTHENTICATION) y `onvacation_otp_complement` (UTILITY), aprobados.
 - [x] Crear el «sigue en tu celular» con botón; termina cuando haya una versión aprobada — `onvacation_continue_on_mobile_v3`, aprobado como MARKETING (los dos anteriores, rechazados).
 - [x] Esperar la respuesta de Meta a los tres de cartera; termina cuando Eco los muestre aprobados — `onvacation_disbursement_voucher`, `onvacation_payment_voucher` y `onvacation_payment_date_change`, aprobados como UTILITY el mismo 2026-12-01.
-- [ ] Decidir si los mensajes del flujo de OnVacation salen por su número; termina cuando haya filas (nombre, país) en la tabla del messaging-service apuntando a Grupo Alianza y el backend pida el nombre del comercio para su allied.
-  Depende de: Oscar y Santi — si se conecta y quién da de alta las filas (prod a mano).
+- [ ] Conectar los mensajes de OnVacation a su número; termina cuando un envío del flujo de OnVacation salga por Grupo Alianza. Pide tres cosas: el **auth token** de Grupo Alianza en las filas (messaging-service no acepta API key), las filas (nombre, país) en la tabla de producción, y que el backend pida el nombre del comercio para su allied (hoy sólo lo hace el complemento del OTP). En local ya se probó que, con la fila, el envío sale por la cuenta de Alianza.
+  Depende de: Oscar y Santi — si se conecta, quién da de alta las filas en producción y el auth token de Grupo Alianza.
 - [ ] Campañas de OnVacation (MARKETING, como las de Pullman); termina cuando haya imagen y oferta para armarlas.
   Depende de: Elite Vacances — la imagen y la oferta.
 
@@ -66,6 +66,8 @@ se vea claro qué falta para que el backend los mande por ahí.
 - Estado de cada template: Eco (`make wa-templates`), grupo Grupo Alianza → onvacation; o `bin/pg twilio templates --account alianza`.
 - Crear y mandar: `bin/pg twilio create --account alianza --file wa-templates/specs/alianza/<nombre>.json --apply`, y
   `bin/pg twilio submit --account alianza --sid HX… --category UTILITY --apply`. Sin `--apply` sólo muestra.
+
+- messaging-service en local, con las filas de OnVacation: la receta en `wa-templates/FLOW_TEMPLATES.md` §«Probarlo en local».
 
 ## Referencias
 
