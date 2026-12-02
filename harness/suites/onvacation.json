@@ -13,7 +13,8 @@
     "amount": 3000000,
     "income": 2500000,
     "ocupacion": "Empleado",
-    "score": 760
+    "score": 760,
+    "cuotas": 12
   },
   "casos": [
     {
@@ -23,7 +24,7 @@
       }
     },
     {
-      "nombre": "cierra en 11 en su CreditopX",
+      "nombre": "cierra en 11 en su CreditopX a 12 cuotas (simula 3, 6, 8 y 12)",
       "espera": {
         "cierra": true,
         "estado": 11
