@@ -45,11 +45,11 @@ function someTerms(terms = []) {
 }
 
 // ── el cliente ──
-/* La persona de EJEMPLO con que abre el modo simulado (ficticia; elegida porque su cédula da un resultado variado: 10
+/* La persona de EJEMPLO con que abre el modo simulado (con el nombre de Miguel y una cédula ficticia, elegida porque su cédula da un resultado variado: 10
  * de 14 entidades le dan cupo y otras la rechazan). En el modo de datos reales el formulario arranca vacío: esa cédula
  * se consultaría en prod. */
-const DEMO_CLIENT = { firstName: 'Laura', lastName: 'Gómez Restrepo', document: '1000000006', issueDate: '2012-03-15',
-  email: 'laura.gomez@example.com', phone: '3001234567', authorized: true }
+const DEMO_CLIENT = { firstName: 'Miguel Ángel', lastName: 'Ochoa Torres', document: '1000000006', issueDate: '2012-03-15',
+  email: 'miguel.ochoa@example.com', phone: '3001234567', authorized: true }
 const EMPTY_CLIENT = { firstName: '', lastName: '', document: '', issueDate: '', email: '', phone: '', authorized: false }
 const form = reactive({ ...EMPTY_CLIENT })
 const fieldErrors = ref({})
