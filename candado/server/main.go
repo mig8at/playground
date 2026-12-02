@@ -92,10 +92,45 @@ type State struct {
 	Seq     int                `json:"seq"`
 }
 
-// Las tenants de prueba: cada una con su llave de API (lo que el gateway guarda en Secrets Manager).
-var tenants = map[string]string{
-	"candado-tenant-a": "candado-key-a",
-	"candado-tenant-b": "candado-key-b",
+// Las tenants. El gateway guarda en Secrets Manager una llave por tenant (candado/gateway.sh): la llave de la tenant
+// X es «candado-key:X», y el token que da LB One es «candado-token:X». Siempre están las dos de prueba; además, las
+// que gateway.sh declara en candado/.data/tenants.json (los alias de los comercios de la base local, p. ej.
+// local-270: la tenant real del comercio queda en el secreto y nunca llega acá).
+var baseTenants = []string{"candado-tenant-a", "candado-tenant-b"}
+
+const keyPrefix, tokenPrefix = "candado-key:", "candado-token:"
+
+// knownTenants: las de prueba más las declaradas. Se lee en cada llamada: gateway.sh puede escribirlo después.
+func (s *Server) knownTenants() []string {
+	set := map[string]bool{}
+	for _, t := range baseTenants {
+		set[t] = true
+	}
+	if b, err := os.ReadFile(filepath.Join(filepath.Dir(s.file), "tenants.json")); err == nil {
+		var extra []string
+		if json.Unmarshal(b, &extra) == nil {
+			for _, t := range extra {
+				if t != "" {
+					set[t] = true
+				}
+			}
+		}
+	}
+	out := make([]string, 0, len(set))
+	for t := range set {
+		out = append(out, t)
+	}
+	sort.Strings(out)
+	return out
+}
+
+func (s *Server) isTenant(t string) bool {
+	for _, k := range s.knownTenants() {
+		if k == t {
+			return true
+		}
+	}
+	return false
 }
 
 type Server struct {
@@ -256,12 +291,10 @@ func lboneError(w http.ResponseWriter, status int, code string) {
 }
 
 // tenantOf lee la tenant del token. El token lo da /authorization/token a cambio de la llave de la tenant.
-func tenantOf(r *http.Request) string {
+func (s *Server) tenantOf(r *http.Request) string {
 	t := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
-	if strings.HasPrefix(t, "candado-token:") {
-		if _, ok := tenants[strings.TrimPrefix(t, "candado-token:")]; ok {
-			return strings.TrimPrefix(t, "candado-token:")
-		}
+	if strings.HasPrefix(t, tokenPrefix) && s.isTenant(strings.TrimPrefix(t, tokenPrefix)) {
+		return strings.TrimPrefix(t, tokenPrefix)
 	}
 	return ""
 }
@@ -285,19 +318,17 @@ func (s *Server) lbone(w http.ResponseWriter, r *http.Request) {
 
 	if op == "authorization/token" {
 		key, _ := body["apiKey"].(string)
-		for t, k := range tenants {
-			if k == key {
-				s.event(Event{Source: "lbone", Op: "token", Tenant: t, Code: "REQUEST_SUCCESS"})
-				writeJSON(w, 200, map[string]string{"token": "candado-token:" + t, "expireTime": time.Now().Add(time.Hour).UTC().Format(time.RFC3339)})
-				return
-			}
+		if t := strings.TrimPrefix(key, keyPrefix); strings.HasPrefix(key, keyPrefix) && s.isTenant(t) {
+			s.event(Event{Source: "lbone", Op: "token", Tenant: t, Code: "REQUEST_SUCCESS"})
+			writeJSON(w, 200, map[string]string{"token": tokenPrefix + t, "expireTime": time.Now().Add(time.Hour).UTC().Format(time.RFC3339)})
+			return
 		}
 		s.event(Event{Source: "lbone", Op: "token", Code: "AUTHENTICATION", Detail: "llave desconocida"})
 		lboneError(w, 401, "AUTHENTICATION")
 		return
 	}
 
-	tenant := tenantOf(r)
+	tenant := s.tenantOf(r)
 	if tenant == "" {
 		lboneError(w, 401, "AUTHENTICATION")
 		return
@@ -469,11 +500,7 @@ func (s *Server) snapshot() map[string]any {
 		devices = append(devices, &cp)
 	}
 	sort.Slice(devices, func(i, j int) bool { return devices[i].CreatedAt.Before(devices[j].CreatedAt) })
-	tl := make([]string, 0, len(tenants))
-	for t := range tenants {
-		tl = append(tl, t)
-	}
-	sort.Strings(tl)
+	tl := s.knownTenants()
 	// Listas vacías, nunca null: la interfaz las recorre sin preguntar.
 	events := append([]Event{}, s.st.Events...)
 	faults := append([]Fault{}, s.st.Faults...)
@@ -514,7 +541,7 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, 400, map[string]string{"error": "el IMEI tiene que tener 15 dígitos y pasar Luhn"})
 			return
 		}
-		if _, ok := tenants[in.Tenant]; !ok {
+		if !s.isTenant(in.Tenant) {
 			in.Tenant = "candado-tenant-a"
 		}
 		s.mu.Lock()

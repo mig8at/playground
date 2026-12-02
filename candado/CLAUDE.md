@@ -74,8 +74,40 @@ Medido el 2026-12-02 con el gateway `d136fff`:
 - Preguntar si el gateway está arriba no ensucia las llamadas: la sonda va sin `X-Lb-Tenant-Id`, y el gateway contesta
   400 desde su middleware sin llegar a LB One.
 
+## legacy-backend local contra Candado
+
+    bin/candado backend status      a qué gateway le habla legacy-backend local
+    bin/candado backend on          MERCHANT_GATEWAYS_HOST=http://host.docker.internal:5274/api/v1 en su .env
+    bin/candado backend off         devuelve el valor anterior (guardado en candado/.data/backend.json)
+
+`on` cambia una sola línea del `.env` de `~/Desktop/CREDITOP/github/legacy-backend` (`CANDADO_BACKEND_DIR`), guarda la
+anterior y corre `config:clear` en el contenedor; `artisan serve` se reinicia solo al cambiar el `.env`. El contenedor
+llega al gateway (que escucha en 127.0.0.1) por `host.docker.internal`. `off` sólo devuelve el valor si el `.env` sigue
+apuntando a Candado: si alguien lo cambió, no lo toca.
+
+**Las tenants de la base local.** El gateway real exige `X-Lb-Tenant-Id`, y legacy-backend manda
+`allieds.trustonic_tenant_key`. `candado/tenants.py` (lo corre `gateway.sh` al arrancar) lee de la base local los
+comercios con tenant y los mete en el secreto del gateway con un alias, `local-<id>`: la tenant real va sólo al secreto,
+el LB One simulado ve el alias y la interfaz también (medido el 2026-12-02: uno, CeluRD Test, `local-270`). Desde la
+interfaz o `bin/candado swap --tenant local-270` se trabaja sobre los mismos equipos que enroló el backend. Un comercio
+al que le pongas tenant después necesita reiniciar Candado (`bin/cockpit restart candado --wait`).
+
+⚠ **Diferencia con `mock-mdm` del harness (:8098):** aquél imita al GATEWAY, no exige tenant y responde éxito; acá el
+gateway es el real y una tenant que no está en el secreto da `invalid_tenant`. Con `backend on`, `mock-mdm` queda sin
+usar. El `.env` local apuntaba a `mock-mdm` antes del 2026-12-02.
+
+⚠ **El registro por la ruta del wizard (`POST /api/loans/requests/device/register`) le manda un mensaje al titular**
+por la mensajería local (`MESSAGING_SERVICE_HOST`), que puede salir de verdad. Para probar el gateway sin mandar nada,
+llamar el servicio con una receta del harness (corre PHP adentro de la app local):
+
+    make harness-recipe CODE='$s = app(\Modules\Partner\App\Services\AlliedProductService::class); return $s->enroll("352096324231101", <solicitud>);'
+
+Medido el 2026-12-02 sobre la solicitud local 468091 de CeluRD Test: `enroll` inscribió el equipo por el gateway real,
+la consulta trajo «HOT 50 Pro» y la fila de `user_request_products` quedó con el IMEI. Con la hipótesis `reject`,
+`lockDevice` lo bloqueó y `DeviceLockingApiClient::releaseDevices` recibió HTTP 200 con `success:false`,
+`external_service_error` y «Device is not allowed to deregister».
+
 ## Lo que falta
 
-- Apuntar legacy-backend local a este gateway (`MERCHANT_GATEWAYS_HOST=http://127.0.0.1:5274/api/v1`) para recorrer el
-  registro del IMEI del wizard sin el host falso de F-23.
+- Recorrer el registro del IMEI por el wizard local (asesor) con la mensajería apagada o apuntada a un mock.
 - Contrastar las hipótesis con LB One real en qa (sólo consultas de estado; el release es irreversible).

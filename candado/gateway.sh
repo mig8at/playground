@@ -14,7 +14,6 @@ repo=${CANDADO_GATEWAY_REPO:-$HOME/Desktop/CREDITOP/github/merchant-gateways}
 port=${CANDADO_GATEWAY_PORT:-5274}
 lbone=${CANDADO_LBONE_URL:-http://127.0.0.1:5273}
 secret=local/candado/lbonetest
-tenants='{"candado-tenant-a":"candado-key-a","candado-tenant-b":"candado-key-b"}'
 
 if [ ! -d "$repo" ]; then
   echo "candado: no está el clon del gateway en $repo" >&2
@@ -31,12 +30,15 @@ if ! curl -s -o /dev/null --max-time 3 http://localhost:4566/; then
   echo "candado: ministack no contesta en :4566 (lo levanta el docker de legacy-backend)" >&2
   exit 1
 fi
+# Las tenants: las de prueba y las de los comercios de la base local, con alias (candado/tenants.py). El valor no se
+# imprime: va directo al secreto.
+tenants=$(python3 -I "$(dirname "$0")/tenants.py")
 if aws --endpoint-url http://localhost:4566 secretsmanager describe-secret --secret-id "$secret" >/dev/null 2>&1; then
   aws --endpoint-url http://localhost:4566 secretsmanager put-secret-value --secret-id "$secret" --secret-string "$tenants" >/dev/null
 else
   aws --endpoint-url http://localhost:4566 secretsmanager create-secret --name "$secret" --secret-string "$tenants" >/dev/null
 fi
-echo "candado: secreto $secret en ministack (2 tenants de prueba)"
+echo "candado: secreto $secret en ministack"
 
 # La config del gateway, por variables (viper con AutomaticEnv: lbonetest.api.base_url → LBONETEST_API_BASE_URL).
 export APP_ENV=local APP_NAME=merchant-gateways APP_DESCRIPTION="merchant-gateways contra Candado" APP_VERSION=local APP_DEBUG=true \

@@ -36,6 +36,10 @@ La historia —cómo se midió cada cosa, qué se probó y se descartó— y el 
 | `mock-deceval` :8106 | `mock-netco` :8107 | `mock-credifamilia` :8108 | `mock-forms-g2` :8109 |
 | `mock-payment-link` :8113 (la API de CORE-746 + los plugins de VTEX y Shopify + tienda demo) | | | |
 
+⚠ **`mock-mdm` y Candado se excluyen**: el backend local le habla a UNO, el de `MERCHANT_GATEWAYS_HOST` en su `.env`. Con
+`bin/candado backend on` es el merchant-gateways real de Candado (`:5274`, con tenant obligatoria) y `mock-mdm` queda sin
+usar aunque esté arriba; `bin/candado backend off` devuelve el valor anterior ([`candado/CLAUDE.md`](../candado/CLAUDE.md)).
+
 ⚠ **`mock-forms` (:8101) y `mock-forms-g2` (:8109) son de DOS servicios distintos**, y el parecido de
 los nombres ya costó una vuelta. El primero imita `onboarding-forms-service` —el flujo dinámico de los
 comercios de RD, cuelga de `VITE_ONBOARDING_FORM_SERVICE`—; el segundo imita `form-service` —el

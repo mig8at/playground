@@ -17,8 +17,10 @@ jira_title: ""
 - [ ] Contrastar las hipótesis con LB One real en qa, sólo con consultas de estado; termina cuando se sepa qué
   devuelve `query/devices` para un equipo bloqueado y uno liberado.
   Depende de: quien maneje los teléfonos de prueba de qa — un equipo para probar el release.
-- [ ] Apuntar legacy-backend local a este gateway (`MERCHANT_GATEWAYS_HOST`) para recorrer el registro del IMEI del
-  wizard sin el host falso de F-23; termina con un registro de equipo que guarda la fila con IMEI.
+- [x] Apuntar legacy-backend local a este gateway — `bin/candado backend on|off`; `enroll` de legacy-backend local
+  inscribió, consultó y guardó la fila con IMEI por el gateway real (ver la pila).
+- [ ] Recorrer el registro del IMEI por el wizard local (asesor); termina con un registro desde la pantalla. Antes,
+  apagar o simular la mensajería local: la ruta le manda un mensaje al titular.
 
 ## Objetivo
 

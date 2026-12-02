@@ -2,7 +2,18 @@
 // bin/candado — Candado por consola: le habla a su servidor (:5273). Sin argumentos dice cómo; no arranca nada.
 // Levantarlo es `make candado` (o la app Candado de Cockpit).
 
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { homedir } from 'node:os'
+
 const BASE = process.env.CANDADO_URL || 'http://127.0.0.1:5273'
+// legacy-backend local: su .env y su contenedor (sail). El gateway de Candado, visto desde el contenedor.
+const BACKEND_DIR = process.env.CANDADO_BACKEND_DIR || join(homedir(), 'Desktop/CREDITOP/github/legacy-backend')
+const BACKEND_CONTAINER = process.env.CANDADO_BACKEND_CONTAINER || 'legacy-backend-laravel.test-1'
+const BACKEND_TARGET = process.env.CANDADO_BACKEND_TARGET || 'http://host.docker.internal:5274/api/v1'
+const SAVED = join(dirname(fileURLToPath(import.meta.url)), '..', '.data', 'backend.json')
 const HELP = `candado — el laboratorio del bloqueo de equipos (candado/CLAUDE.md)
 
   bin/candado status                      el gateway, las hipótesis, las fallas y los equipos
@@ -19,6 +30,8 @@ const HELP = `candado — el laboratorio del bloqueo de equipos (candado/CLAUDE.
   bin/candado gateway <GET|POST|PUT> <ruta> [--body '{…}'] [--tenant …]
                                           una llamada suelta al gateway, p. ej. PUT /devices/release --body '{"deviceIds":["…"]}'
   bin/candado reset                       sin equipos, sin llamadas, hipótesis por defecto
+  bin/candado backend status|on|off       legacy-backend LOCAL contra el gateway de Candado: on cambia
+                                          MERCHANT_GATEWAYS_HOST en su .env (guarda el anterior), off lo devuelve
 
 Lo que muestra es el merchant-gateways real frente a una hipótesis, no lo que hace Trustonic.`
 
@@ -123,6 +136,9 @@ switch (cmd) {
     console.log(JSON.stringify(c, null, 2))
     break
   }
+  case 'backend':
+    backend(f._[0] || 'status')
+    break
   case 'reset':
     await api('POST', '/reset')
     console.log('Candado en cero')
@@ -130,4 +146,57 @@ switch (cmd) {
   default:
     console.error(`candado: no conozco «${cmd}». \`bin/candado\` dice los comandos.`)
     process.exit(2)
+}
+
+// ---- legacy-backend local contra el gateway de Candado ----
+function envValue(text) {
+  const m = text.match(/^MERCHANT_GATEWAYS_HOST=(.*)$/m)
+  return m ? m[1].trim() : null
+}
+function setEnvValue(text, value) {
+  return /^MERCHANT_GATEWAYS_HOST=/m.test(text)
+    ? text.replace(/^MERCHANT_GATEWAYS_HOST=.*$/m, `MERCHANT_GATEWAYS_HOST=${value}`)
+    : `${text.replace(/\n?$/, '\n')}MERCHANT_GATEWAYS_HOST=${value}\n`
+}
+function reloadBackend() {
+  // `artisan serve` se reinicia solo al cambiar el .env; config:clear por si alguien cacheó la config.
+  try {
+    execFileSync('docker', ['exec', BACKEND_CONTAINER, 'php', 'artisan', 'config:clear'], { stdio: 'pipe' })
+    console.log(`  config:clear en ${BACKEND_CONTAINER}`)
+  } catch {
+    console.log(`  ⚠ no pude correr config:clear en ${BACKEND_CONTAINER} (¿está arriba el docker de legacy-backend?)`)
+  }
+}
+function backend(action) {
+  const envFile = join(BACKEND_DIR, '.env')
+  if (!existsSync(envFile)) { console.error(`candado: no está ${envFile} (CANDADO_BACKEND_DIR)`); process.exit(1) }
+  const text = readFileSync(envFile, 'utf8')
+  const current = envValue(text)
+  const saved = existsSync(SAVED) ? JSON.parse(readFileSync(SAVED, 'utf8')) : null
+  if (action === 'status') {
+    console.log(`legacy-backend local: MERCHANT_GATEWAYS_HOST=${current ?? '(no está)'}`)
+    console.log(current === BACKEND_TARGET ? '  → apunta al gateway de Candado' : '  → NO apunta a Candado')
+    if (saved) console.log(`  el valor anterior guardado: ${saved.previous ?? '(no estaba)'} (${saved.at})`)
+    return
+  }
+  if (action === 'on') {
+    if (current === BACKEND_TARGET) { console.log('legacy-backend local ya apunta al gateway de Candado'); return }
+    mkdirSync(dirname(SAVED), { recursive: true })
+    writeFileSync(SAVED, JSON.stringify({ previous: current, at: new Date().toISOString() }, null, 1))
+    writeFileSync(envFile, setEnvValue(text, BACKEND_TARGET))
+    console.log(`legacy-backend local: MERCHANT_GATEWAYS_HOST ${current ?? '(no estaba)'} → ${BACKEND_TARGET}`)
+    console.log(`  el anterior queda en ${SAVED}; \`bin/candado backend off\` lo devuelve`)
+    reloadBackend()
+    return
+  }
+  if (action === 'off') {
+    if (!saved) { console.error('candado: no hay valor anterior guardado; nada que devolver'); process.exit(1) }
+    if (current !== BACKEND_TARGET) { console.error(`candado: el .env ya no apunta a Candado (${current}); no lo toco`); process.exit(1) }
+    writeFileSync(envFile, saved.previous == null ? text.replace(/^MERCHANT_GATEWAYS_HOST=.*\n?/m, '') : setEnvValue(text, saved.previous))
+    console.log(`legacy-backend local: MERCHANT_GATEWAYS_HOST → ${saved.previous ?? '(quitada)'}`)
+    reloadBackend()
+    return
+  }
+  console.error('uso: bin/candado backend status|on|off')
+  process.exit(2)
 }
