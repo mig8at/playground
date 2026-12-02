@@ -1,47 +1,43 @@
 # On Vacation · filas de WhatsApp para DynamoDB de producción
 
-Tabla: `messaging_service_twilio_whatsapp_configs-prod` (us-east-2). Son las mismas filas que ya están en dev
-(`…-dev`) desde el 2026-12-02, donde On Vacation llegó a «Autorizada» por la interfaz con estos mensajes saliendo por
-la línea de Grupo Alianza (+57 312 777 2989).
+Tabla: `messaging_service_twilio_whatsapp_configs-prod` (us-east-2). Archivo: `onvacation-prod.json`. Son las mismas
+filas que ya están en dev (`…-dev`) desde el 2026-12-02, donde On Vacation llegó a «Autorizada» por la interfaz con sus
+mensajes saliendo por la línea de Grupo Alianza (+57 312 777 2989).
 
-Antes de cargar: en los dos archivos, reemplazar `<AUTH_TOKEN_GRUPO_ALIANZA>` por el auth token de la subcuenta de
-Twilio de Grupo Alianza (`ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx`). El token no va en los archivos a propósito.
+Antes de cargar: reemplazar `<AUTH_TOKEN_GRUPO_ALIANZA>` (aparece 6 veces) por el auth token de la subcuenta de
+Twilio de Grupo Alianza (`ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx`). El token no va en el archivo a propósito.
 
-## 1 · `onvacation-prod-rows.json` — se puede cargar ya
+## Lo que carga
 
-Cinco filas NUEVAS. Nadie las pide hasta que esté desplegado el cambio del backend (PR #2176, que va primero a qa),
-así que cargarlas antes no cambia ningún envío.
-
-| fila (lo que pide el backend) | template en Twilio | categoría |
-|---|---|---|
-| `whatsapp_auth_otp_onvacation` | `onvacation_otp` (HXf81fe7ff…) | AUTHENTICATION |
-| `continue_on_mobile_onvacation` | `onvacation_continue_on_mobile_v3` (HXd72267a5…) | MARKETING |
-| `disbursement_voucher_onvacation` | `onvacation_disbursement_voucher` (HX79c750a6…) | UTILITY |
-| `payment_voucher_onvacation` | `onvacation_payment_voucher` (HXb3faec34…) | UTILITY |
-| `payment_date_confirmation_onvacation` | `onvacation_payment_date_change` (HX449743fe…) | UTILITY |
+| fila (lo que pide el backend) | template en Twilio | categoría | |
+|---|---|---|---|
+| `whatsapp_auth_otp_onvacation` | `onvacation_otp` (HXf81fe7ff…) | AUTHENTICATION | nueva |
+| `continue_on_mobile_onvacation` | `onvacation_continue_on_mobile_v3` (HXd72267a5…) | MARKETING | nueva |
+| `disbursement_voucher_onvacation` | `onvacation_disbursement_voucher` (HX79c750a6…) | UTILITY | nueva |
+| `payment_voucher_onvacation` | `onvacation_payment_voucher` (HXb3faec34…) | UTILITY | nueva |
+| `payment_date_confirmation_onvacation` | `onvacation_payment_date_change` (HX449743fe…) | UTILITY | nueva |
+| `elite_vacations_otp_complement` | `onvacation_otp_complement` (HX82587a61…) | UTILITY | **reemplaza la existente** |
 
 Todas: país `CO`, cuenta de Grupo Alianza, número `whatsapp:+573127772989`, Messaging Service
 `MG5816492f4715e5a673a2da25e6079315` (obligatorio: sin él Twilio rechaza el envío) y `enabled = true`.
 
-    aws dynamodb batch-write-item --region us-east-2 --request-items file://onvacation-prod-rows.json
+- Las cinco nuevas las pide el backend cuando esté desplegado su cambio (PR #2176, que va primero a qa).
+- El complemento del OTP ya lo pide hoy el backend sólo para On Vacation: desde que se carga, sale por Grupo Alianza.
+  Hasta el despliegue, el OTP sigue saliendo por la línea principal, así que en ese intervalo el cliente recibe el
+  código de un número y el complemento de otro.
 
-⚠ `batch-write-item` reemplaza una fila si ya existe con la misma llave. Hoy ninguna de estas cinco existe en prod.
+## Cargar
 
-## 2 · `onvacation-prod-otp-complement.json` — el día que se despliegue el cambio del backend
-
-Cambia una fila que YA EXISTE y que prod ya usa: `elite_vacations_otp_complement` (el complemento del OTP, que el
-backend pide sólo para On Vacation). Pasa de la línea principal a la de Grupo Alianza, para que el OTP y su
-complemento lleguen del mismo número. Si se carga antes del despliegue, el OTP sale por la línea principal y el
-complemento por Grupo Alianza.
-
-Como reemplaza la fila entera (incluido el token de la línea principal), guardar la actual antes:
+`batch-write-item` reemplaza una fila entera si ya existe con la misma llave: la del complemento existe (con el token
+de la línea principal), así que primero se guarda:
 
     aws dynamodb get-item --region us-east-2 --table-name messaging_service_twilio_whatsapp_configs-prod \
       --key '{"template_name":{"S":"elite_vacations_otp_complement"},"country_iso2":{"S":"CO"}}' > complemento-antes.json
 
-    aws dynamodb batch-write-item --region us-east-2 --request-items file://onvacation-prod-otp-complement.json
+    aws dynamodb batch-write-item --region us-east-2 --request-items file://onvacation-prod.json
 
-Para volver atrás: `aws dynamodb put-item --region us-east-2 --table-name messaging_service_twilio_whatsapp_configs-prod --item "$(jq .Item complemento-antes.json)"`.
+Para volver atrás con el complemento: `aws dynamodb put-item --region us-east-2 --table-name messaging_service_twilio_whatsapp_configs-prod --item "$(jq .Item complemento-antes.json)"`.
+Las cinco nuevas se borran con `delete-item` por su nombre y `CO`.
 
 ## Comprobar (sin mostrar tokens)
 
@@ -50,5 +46,5 @@ Para volver atrás: `aws dynamodb put-item --region us-east-2 --table-name messa
       --expression-attribute-values '{":p":{"S":"onvacation"},":c":{"S":"elite_vacations_otp_complement"}}' \
       --projection-expression "template_name, country_iso2, template_sid, category, whatsapp_number, messaging_service_sid, enabled"
 
-Validado el 2026-12-02 contra una tabla local con este mismo nombre: los dos archivos cargan sin errores y quedan las
-seis filas como en dev.
+Validado el 2026-12-02 contra una tabla local con este mismo nombre: el archivo carga sin errores y quedan las seis
+filas como en dev.
