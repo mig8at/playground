@@ -20,6 +20,11 @@
 //     ecf9342be), y un token Sanctum de payment-link: en la base queda su hash, y el texto en harness/.env.<target>.
 //   · Revisa las claves foráneas declaradas en el target: una fila que apunta a algo que el target no tiene se
 //     informa antes de escribir.
+//   · --from qa: lee de otra base que no sea producción (por defecto, producción). --into-branch N: el comercio y esa
+//     sucursal YA están en el target (de una copia anterior): trae sólo la entidad y su configuración, asignada a esa
+//     sucursal, sin crear comercio, sucursal nueva ni credencial de ecommerce. Así se trajo a local la CreditopX de On
+//     Vacation (203) desde qa (2026-12-02):
+//       E2E_TARGET=local node dev/copy-creditopx.ts --from qa --allied 335 --lender 203 --into-branch 2193 [--apply]
 // Deshacer: el script imprime y guarda (en .runs/copy-creditopx/) los DELETE de exactamente lo que creó.
 import { execFileSync } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
@@ -34,23 +39,29 @@ const APPLY = argv.includes('--apply');
 const COMPLETE = argv.includes('--complete');
 const ALLIED = Number(flag('allied'));
 const LENDER = Number(flag('lender'));
-const RULES_BRANCH = Number(flag('rules-branch'));
+const RULES_BRANCH = Number(flag('rules-branch')) || Number(flag('into-branch'));
 const BASE_BRANCH = Number(flag('base-branch'));
 const NAME = flag('name');
 const BRANCH_NAME = flag('branch-name', 'Tienda VTEX');
 const ECOMMERCE_LIKE = flag('ecommerce-like', 'ecf9342be');
+const FROM = flag('from', 'prod');
+const INTO_BRANCH = Number(flag('into-branch'));
+// La sucursal a la que se asigna la entidad: la nueva (una referencia que se resuelve al insertar) o la que ya existe.
+const BRANCH: any = INTO_BRANCH || { ref: 'branch' };
 
-if (COMPLETE ? !LENDER : (!ALLIED || !LENDER || !RULES_BRANCH || !BASE_BRANCH || !NAME)) {
+if (COMPLETE ? !LENDER : (!ALLIED || !LENDER || !RULES_BRANCH || (!INTO_BRANCH && (!BASE_BRANCH || !NAME)))) {
     console.error('uso: E2E_TARGET=qa node dev/copy-creditopx.ts --allied N --lender N --rules-branch N --base-branch N --name \'PRUEBA AUTO · …\' [--branch-name …] [--apply]');
     console.error('     E2E_TARGET=qa node dev/copy-creditopx.ts --complete --lender N [--apply]   agrega lo que le falte a una copia anterior');
+    console.error('     E2E_TARGET=local node dev/copy-creditopx.ts --from qa --allied N --lender N --into-branch N [--apply]   sólo la entidad, a un comercio y una sucursal que ya están');
     process.exit(2);
 }
 if (!process.env.E2E_TARGET || TARGET === 'prod') { console.error('✗ E2E_TARGET explícito y distinto de prod: este comando escribe'); process.exit(2); }
+if (!['prod', 'qa', 'dev', 'staging'].includes(FROM) || FROM === TARGET) { console.error(`✗ --from ${FROM}: tiene que ser prod, qa, dev o staging, y distinto del target`); process.exit(2); }
 
 const PG = join(import.meta.dirname, '..', '..', 'bin', 'pg');
 type Row = Record<string, any>;
 function prod(sql: string): Row[] {
-    const out = execFileSync(PG, ['sql', '--target', 'prod', '--json', '--query', sql], { encoding: 'utf8', maxBuffer: 64 << 20 });
+    const out = execFileSync(PG, ['sql', '--target', FROM, '--json', '--query', sql], { encoding: 'utf8', maxBuffer: 64 << 20 });
     return JSON.parse(out).rows ?? [];
 }
 
@@ -95,15 +106,25 @@ async function shape(table: string, src: Row, overrides: Record<string, any> = {
 
 async function build() {
     // Precondiciones en el target
-    if (await one('SELECT id FROM allieds WHERE id = ?', [ALLIED])) throw new Error(`el comercio ${ALLIED} ya existe en ${TARGET}`);
+    if (INTO_BRANCH) {
+        if (!(await one('SELECT id FROM allieds WHERE id = ?', [ALLIED]))) throw new Error(`--into-branch: el comercio ${ALLIED} no está en ${TARGET}`);
+        if (!(await one('SELECT id FROM allied_branches WHERE id = ? AND allied_id = ?', [INTO_BRANCH, ALLIED]))) throw new Error(`--into-branch: la sucursal ${INTO_BRANCH} no es del comercio ${ALLIED} en ${TARGET}`);
+    } else if (await one('SELECT id FROM allieds WHERE id = ?', [ALLIED])) throw new Error(`el comercio ${ALLIED} ya existe en ${TARGET}`);
     if (await one('SELECT id FROM lenders WHERE id = ?', [LENDER])) throw new Error(`la entidad ${LENDER} ya existe en ${TARGET}`);
 
     const allied = prod(`SELECT * FROM allieds WHERE id = ${ALLIED}`)[0];
     const lender = prod(`SELECT * FROM lenders WHERE id = ${LENDER}`)[0];
-    if (!allied || !lender) throw new Error('el comercio o la entidad no existen en producción');
-    plan.push({ table: 'allieds', row: await shape('allieds', allied, { name: NAME }, true), note: `«${allied.name}» → «${NAME}»` });
+    if (!allied || !lender) throw new Error(`el comercio o la entidad no existen en ${FROM}`);
+    if (!INTO_BRANCH) plan.push({ table: 'allieds', row: await shape('allieds', allied, { name: NAME }, true), note: `«${allied.name}» → «${NAME}»` });
     plan.push({ table: 'lenders', row: await shape('lenders', lender, {}, true), note: `«${lender.name}», response_type ${lender.response_type}` });
 
+    // Las marcas del comercio (collect_employment_info, new_screens, initial_fee…) viven en `allied_flags` desde que se
+    // borraron sus columnas de `allieds` (2026-09-24). Sin ellas el backend cae a valores que no son los del comercio:
+    // con On Vacation en local, «no pide información laboral» dejó al cliente sin ocupación ni ingresos y las reglas de
+    // la entidad lo rechazaron (2026-12-02). Con --into-branch el comercio ya está: no se tocan.
+    if (!INTO_BRANCH) {
+        for (const r of prod(`SELECT * FROM allied_flags WHERE allied_id = ${ALLIED} ORDER BY id`)) plan.push({ table: 'allied_flags', row: await shape('allied_flags', r, { updated_by: null }), note: `${r.flag_key} = ${r.value}` });
+    }
     for (const t of ['lenders_by_allieds']) {
         for (const r of prod(`SELECT * FROM ${t} WHERE allied_id = ${ALLIED} AND lender_id = ${LENDER}`)) plan.push({ table: t, row: await shape(t, r, { confirmation_emails: '[]' }), note: 'sin los correos de confirmación de prod' });
     }
@@ -112,20 +133,25 @@ async function build() {
         for (const r of prod(`SELECT * FROM ${t} WHERE lender_id = ${LENDER}`)) plan.push({ table: t, row: await shape(t, r) });
     }
     await planRevolvingScoring(new Map());
+    await planProfiles(false);
     for (const r of prod(`SELECT * FROM datacredito_frequencies WHERE allied_id = ${ALLIED}`)) plan.push({ table: 'datacredito_frequencies', row: await shape('datacredito_frequencies', r) });
     // El contador de consultas a Experian del comercio es uso de producción, no configuración: arranca en 0.
     for (const r of prod(`SELECT * FROM datacredito_query_by_allieds WHERE allied_id = ${ALLIED}`)) plan.push({ table: 'datacredito_query_by_allieds', row: await shape('datacredito_query_by_allieds', r, { count: 0 }), note: `en prod ${r.count}` });
 
     // La sucursal nueva, a partir de --base-branch
+    let hash = '';
+    if (INTO_BRANCH) {
+        hash = String((await one<Row>('SELECT hash FROM allied_branches WHERE id = ?', [INTO_BRANCH]))?.hash ?? '');
+    } else {
     const base = prod(`SELECT * FROM allied_branches WHERE id = ${BASE_BRANCH} AND allied_id = ${ALLIED}`)[0];
     if (!base) throw new Error(`la sucursal ${BASE_BRANCH} no es del comercio ${ALLIED}`);
-    let hash = '';
     do { hash = randomBytes(4).toString('hex').slice(0, 8); } while (await one('SELECT id FROM allied_branches WHERE hash = ?', [hash]));
     plan.push({ table: 'allied_branches', key: 'branch', row: await shape('allied_branches', base, { name: BRANCH_NAME, hash, qr_image: null, address: `${BRANCH_NAME} (prueba), Bogotá D.C.` }), note: `desde «${base.name}» (${BASE_BRANCH}) · hash ${hash}` });
+    }
 
     // Asignación de la entidad a la sucursal: la de la sucursal de reglas
     for (const r of prod(`SELECT * FROM lenders_by_allied_branches WHERE lender_id = ${LENDER} AND allied_branch_id = ${RULES_BRANCH}`)) {
-        plan.push({ table: 'lenders_by_allied_branches', row: await shape('lenders_by_allied_branches', r, { allied_branch_id: { ref: 'branch' } as Ref }) });
+        plan.push({ table: 'lenders_by_allied_branches', row: await shape('lenders_by_allied_branches', r, { allied_branch_id: BRANCH }) });
     }
 
     // Reglas: la plantilla y el grupo de la sucursal de reglas
@@ -135,16 +161,17 @@ async function build() {
     const groups = prod(`SELECT DISTINCT gr.* FROM group_rules gr JOIN lender_rules lr ON lr.group_rule_id = gr.id WHERE lr.lender_id = ${LENDER} AND gr.allied_branch_id = ${RULES_BRANCH}`);
     for (const [i, g] of groups.entries()) {
         const key = `group${i}`;
-        plan.push({ table: 'group_rules', key, row: await shape('group_rules', g, { allied_branch_id: { ref: 'branch' } as Ref }), note: `copia del grupo ${g.id} de la sucursal ${RULES_BRANCH}` });
+        plan.push({ table: 'group_rules', key, row: await shape('group_rules', g, { allied_branch_id: BRANCH }), note: `copia del grupo ${g.id} de la sucursal ${RULES_BRANCH}` });
         for (const r of prod(`SELECT * FROM lender_rules WHERE group_rule_id = ${g.id} ORDER BY id`)) {
             plan.push({ table: 'lender_rules', row: await shape('lender_rules', r, { group_rule_id: { ref: key } as Ref }), note: `del grupo ${g.id}` });
         }
     }
     for (const r of prod(`SELECT * FROM lender_datacredito_rules WHERE lender_id = ${LENDER} AND (allied_branch_id IS NULL OR allied_branch_id = ${RULES_BRANCH}) ORDER BY allied_branch_id IS NULL DESC`)) {
-        const over = r.allied_branch_id === null ? {} : { allied_branch_id: { ref: 'branch' } as Ref };
+        const over = r.allied_branch_id === null ? {} : { allied_branch_id: BRANCH };
         plan.push({ table: 'lender_datacredito_rules', row: await shape('lender_datacredito_rules', r, over), note: r.allied_branch_id === null ? 'plantilla' : `de la sucursal ${RULES_BRANCH}` });
     }
 
+    if (INTO_BRANCH) return { hash, credential: '', plainToken: '' };
     // Credencial de ecommerce y token, como los de la sucursal de prueba VTEX del target
     // customer_key/customer_secret/headers son la llave de la TIENDA VTEX (cifradas con la APP_KEY del target): con ellas
     // el backend le avisa a VTEX el desenlace (VtexNotifier). Sin ellas el aviso falla con «The payload is invalid» y el
@@ -158,6 +185,22 @@ async function build() {
     plan.push({ table: 'allied_ecommerce_credentials', key: 'credential', row: { allied_id: ALLIED, allied_branch_id: { ref: 'branch' }, credential, ecommerce_type_id: like.ecommerce_type_id, customer_key: like.customer_key, customer_secret: like.customer_secret, headers: like.headers, created_at: NOW, updated_at: NOW }, note: `tipo ${like.ecommerce_type_id} y las llaves de la tienda (cifradas) de ${ECOMMERCE_LIKE}; la credencial es nueva (no se muestra)` });
     plan.push({ table: 'personal_access_tokens', key: 'token', row: { tokenable_type: tok.tokenable_type, tokenable_id: { ref: 'branch' }, name: 'ecommerce-payment-link', token: createHash('sha256').update(plainToken).digest('hex'), abilities: '["ecommerce"]', created_at: NOW, updated_at: NOW }, note: 'el texto queda en harness/.env.' + TARGET });
     return { hash, credential, plainToken };
+}
+
+// ── los perfiles de la CreditopX ──
+// `lender_users_categories` son los perfiles (Premium, Medio, B…) y `lender_users_category_rules` la regla de cada uno,
+// colgada del perfil por `lender_users_category_id`. Sin perfiles la entidad no tiene cupo y no sale en el listado del
+// flujo real (pasó con On Vacation en local, 2026-12-02: `lender-quota` daba `profiles: []`). Con `onlyIfMissing`
+// (el --complete) no se tocan los perfiles de una entidad que ya tiene alguno.
+async function planProfiles(onlyIfMissing: boolean) {
+    if (onlyIfMissing && await one('SELECT id FROM lender_users_categories WHERE lender_id = ? LIMIT 1', [LENDER])) return;
+    for (const c of prod(`SELECT * FROM lender_users_categories WHERE lender_id = ${LENDER} ORDER BY id`)) {
+        const key = `category:${c.id}`;
+        plan.push({ table: 'lender_users_categories', key, row: await shape('lender_users_categories', c), note: `perfil «${c.name}»` });
+        for (const r of prod(`SELECT * FROM lender_users_category_rules WHERE lender_users_category_id = ${c.id} ORDER BY id`)) {
+            plan.push({ table: 'lender_users_category_rules', row: await shape('lender_users_category_rules', r, { lender_users_category_id: { ref: key } as Ref }), note: `regla del perfil «${c.name}»` });
+        }
+    }
 }
 
 // ── el puntaje del rotativo ──
@@ -195,6 +238,7 @@ async function buildComplete() {
         `SELECT v.id, v.name, (SELECT COUNT(*) FROM creditop_x_revolving_multiplier_ranges r WHERE r.multiplier_variable_id = v.id) ranges
          FROM creditop_x_revolving_multiplier_variables v WHERE v.lender_id = ?`, [LENDER]);
     await planRevolvingScoring(new Map(rows.map((r) => [r.name, { id: r.id, ranges: Number(r.ranges) }])));
+    await planProfiles(true);
     return null;
 }
 
@@ -221,7 +265,7 @@ const show = (v: any) => (v && typeof v === 'object' && 'ref' in v ? `<${v.ref} 
 try {
     const made = COMPLETE ? await buildComplete() : await build();
     const problems = await foreignKeyProblems();
-    console.log(made ? `\n  copia mínima prod → ${TARGET}: comercio ${ALLIED} + entidad ${LENDER} · sucursal nueva «${BRANCH_NAME}» (${made.hash}) · reglas de la sucursal ${RULES_BRANCH}\n` : `\n  completar la entidad ${LENDER} en ${TARGET} con lo que le falte de prod\n`);
+    console.log(made ? (INTO_BRANCH ? `\n  copia mínima ${FROM} → ${TARGET}: entidad ${LENDER} al comercio ${ALLIED} y su sucursal ${INTO_BRANCH} (${made.hash}), que ya están · reglas de la sucursal ${RULES_BRANCH}\n` : `\n  copia mínima ${FROM} → ${TARGET}: comercio ${ALLIED} + entidad ${LENDER} · sucursal nueva «${BRANCH_NAME}» (${made.hash}) · reglas de la sucursal ${RULES_BRANCH}\n`) : `\n  completar la entidad ${LENDER} en ${TARGET} con lo que le falte de prod\n`);
     if (!plan.length) console.log('  nada que agregar: ya tiene todo');
     const byTable = new Map<string, Planned[]>();
     for (const p of plan) byTable.set(p.table, [...(byTable.get(p.table) ?? []), p]);
@@ -267,9 +311,9 @@ try {
         });
         const dir = join(import.meta.dirname, '..', '.runs', 'copy-creditopx');
         mkdirSync(dir, { recursive: true });
-        const undoFile = join(dir, `${TARGET}-${COMPLETE ? `lender${LENDER}-completar` : ALLIED}-${new Date().toISOString().replace(/[:.]/g, '-')}-deshacer.sql`);
+        const undoFile = join(dir, `${TARGET}-${COMPLETE ? `lender${LENDER}-completar` : INTO_BRANCH ? `lender${LENDER}-en-${INTO_BRANCH}` : ALLIED}-${new Date().toISOString().replace(/[:.]/g, '-')}-deshacer.sql`);
         writeFileSync(undoFile, undo.join('\n') + '\n');
-        if (made) {
+        if (made && !INTO_BRANCH) {
         const tokenLine = `${ids.get('token')}|${made.plainToken}`;
         appendFileSync(join(import.meta.dirname, '..', `.env.${TARGET}`), `\n# copy-creditopx ${NOW}: sucursal ${made.hash} del comercio ${ALLIED}\nCOPY_${ALLIED}_BRANCH_HASH=${made.hash}\nCOPY_${ALLIED}_PAYMENT_LINK_TOKEN=${tokenLine}\n`);
         console.log(`\n  ✓ escrito en una transacción: ${plan.length} filas · sucursal ${ids.get('branch')} (${made.hash})`);

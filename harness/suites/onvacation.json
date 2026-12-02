@@ -1,8 +1,14 @@
 {
-  "nombre": "On Vacation (335 en la base compartida, 313 en prod) · su CreditopX «On Vacation» (203, rt=2): listado y cierre en 11",
-  "recorrido": ["advisor", "riel-2"],
-  "ambientes": ["qa"],
-  "nota": "Para qa (la base compartida): en local On Vacation existe (copiado de qa, comercio 335, sucursal 56fd30ab) pero NO su entidad 203, así que el listado local no la trae. Corre en la sucursal del asesor de prueba (#56fd30ab, c56fd30ab-fake@). Sus otras entidades en qa son Addi (6), Efectivo (173) y Tarjeta (174), todas rt=0. Desde 2026-12-02 sus mensajes de WhatsApp salen por la línea propia de Grupo Alianza (+57 312 777 2989) cuando el backend tiene el cambio de `<base>_onvacation` (PR #2176): el teléfono de bypass del harness no recibe el OTP real, así que esta suite prueba el flujo, no los mensajes. Corré en serie (F-166).",
+  "nombre": "On Vacation (335 en local y la base compartida, 313 en prod) · su CreditopX «On Vacation» (203, rt=2): listado y cierre en 11",
+  "recorrido": [
+    "advisor",
+    "riel-2"
+  ],
+  "ambientes": [
+    "qa",
+    "local"
+  ],
+  "nota": "En qa corre en la base compartida; en local, sobre la copia de qa: el comercio 335 y la sucursal 56fd30ab, sus marcas (allied_flags) y su CreditopX 203 con perfiles, traídos el 2026-12-02 con `E2E_TARGET=local node dev/copy-creditopx.ts --from qa --allied 335 --lender 203 --into-branch 2193 [--apply]` (más `--complete` para los perfiles y la fila 3 de `paths`, «ADVISOR MANAGEMENT»). Corre en la sucursal del asesor de prueba (#56fd30ab, c56fd30ab-fake@): en producción las 36 solicitudes de On Vacation entraron con asesor. Sus otras entidades en qa son Addi (6), Efectivo (173) y Tarjeta (174), todas rt=0. Desde 2026-12-02 sus mensajes de WhatsApp salen por la línea propia de Grupo Alianza (+57 312 777 2989) cuando el backend tiene el cambio de `<base>_onvacation` (PR #2176): el teléfono de bypass del harness no recibe el OTP real, así que esta suite prueba el flujo, no los mensajes. Corré en serie (F-166).",
   "requiere": [
     "close",
     "lambda"
