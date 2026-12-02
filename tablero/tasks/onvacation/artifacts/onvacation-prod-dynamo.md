@@ -51,3 +51,19 @@ Las nuevas se borran con `delete-item` por su nombre y `CO`.
 
 Validado el 2026-12-02 contra una tabla local con este mismo nombre: el archivo carga sin errores y quedaban las seis
 filas como en dev (la séptima se sumó después, igual a la de dev).
+
+## Lo que falta en producción (medido el 2026-12-02)
+
+Ya están cargadas, con la cuenta, el número y el token de Grupo Alianza: `whatsapp_auth_otp_onvacation`,
+`continue_on_mobile_onvacation`, `disbursement_voucher_onvacation` y `payment_date_confirmation_onvacation`. Faltan tres,
+en `onvacation-prod-pendientes.json` (el mismo formato, con `<AUTH_TOKEN_GRUPO_ALIANZA>` en las tres):
+
+- `payment_voucher_onvacation` (no está);
+- `lenders_message_self_management_onvacation` (no está);
+- `elite_vacations_otp_complement` (está, pero sigue en la línea principal: esta la repunta a Grupo Alianza).
+
+Antes, el respaldo del complemento (el `get-item` de «Cargar») y después:
+
+    aws dynamodb batch-write-item --region us-east-2 --request-items file://onvacation-prod-pendientes.json
+
+Y se comprueba con el `scan` de «Comprobar»: tienen que salir siete filas con `whatsapp:+573127772989`.
