@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Transacciones de caja del comercio",
   "summary": "API servidor a servidor de la caja del comercio (MerchantTransactionsV1): token del aliado, códigos de caja del servicio de códigos, consulta y confirmación, cancelaciones, entidad sin llamar y simulación con su perilla.",
-  "reviewedAt": "2026-12-01T13:48:11+00:00",
+  "reviewedAt": "2026-12-03T13:00:41+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -107,8 +107,8 @@
     {
       "repo": "legacy-backend",
       "path": "config/services.php",
-      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
-      "blob": "394beb23bf8cc0a0dce8a2b79e4641d29a09d47e",
+      "commit": "35304e2e2a74d936b49e8b7c839926f4cc2570e0",
+      "blob": "70ec050bda9fab5bb801a457bc00ac841ea29c69",
       "sections": [
         "los-codigos-de-caja-los-emite-el-servicio-de-codigos"
       ]
@@ -198,8 +198,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Services/VoucherService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "65dcd6d98bc98a3be5b324b6ec8bf7da1c1f8294",
+      "commit": "35304e2e2a74d936b49e8b7c839926f4cc2570e0",
+      "blob": "90b586189f5ada63ac2df28276d07aa28679cf50",
       "sections": [
         "que-escribe-confirmar-en-cada-resultado"
       ]

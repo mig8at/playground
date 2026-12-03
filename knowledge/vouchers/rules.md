@@ -44,9 +44,11 @@ existe en S3 sin fila (lo generó legacy-application, que no escribe esa tabla),
 
 ## Cómo le llega al cliente
 
-- **WhatsApp**, por el servicio de mensajería, con la plantilla `disbursement_voucher_{sufijo}` y la ruta del PDF; el
-  país sale del comercio (`countries.iso_code_1`), y para República Dominicana va también por SMS
-  (`LoanMessagingServiceRepository::getRoutingData`).
+- **WhatsApp**, por el servicio de mensajería, con la plantilla `disbursement_voucher_{sufijo}` y la ruta del PDF;
+  `sendVoucherNotification` fija `channels: ['whatsapp']` (no envía SMS, tampoco para República Dominicana). El país
+  sale del comercio (`countries.iso_code_1`, o del teléfono si falta) y `{sufijo}` lo resuelve
+  `LoanMessagingServiceRepository::getRoutingData` con `AlliedTemplateSuffix::apply` (sufijo del país, o del
+  comercio si tiene línea propia, salvo ruta de QA).
 - **Correo**, con el PDF adjunto; si la entidad es del canal SmartPay sale con su remitente y su marca.
 - **Marca blanca:** si la entidad tiene `lenders.voucher_image_url`, el voucher lleva su logo (embebido); si no, el de
   Creditop. El monto se formatea con la moneda del país del comercio (`App\Support\Money`).

@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Negocio: cómo funciona Creditop",
   "summary": "El mapa del negocio: quién es quién (cliente, comercio y sucursal, asesor, entidad, solicitud), los rieles por response_type, los cuatro canales de entrada, las etapas de una originación hasta Autorizada, qué pasa después según la entidad, qué sistema hace qué, y qué tema de esta biblioteca contesta cada pregunta.",
-  "reviewedAt": "2026-12-01T18:40:00+00:00",
+  "reviewedAt": "2026-12-03T13:00:41+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -284,8 +284,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Services/VoucherService.php",
-      "commit": "da7f59d01def3ce08fae1cf79fa9c7d4c3c50550",
-      "blob": "65dcd6d98bc98a3be5b324b6ec8bf7da1c1f8294",
+      "commit": "35304e2e2a74d936b49e8b7c839926f4cc2570e0",
+      "blob": "90b586189f5ada63ac2df28276d07aa28679cf50",
       "sections": [
         "los-dos-vouchers"
       ]

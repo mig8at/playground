@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Asesor: alta, baja y celular con token",
   "summary": "El usuario del asesor: a qué comercios y sucursales lo ata el alta, qué le cambia la baja (sufijo -t<n> en el documento, contacto y cognito_id en NULL) y por qué después no aparece al buscarlo, y el token -comadv- de su celular: dónde se pega, dónde se quita y por qué el bypass usa el número marcable.",
-  "reviewedAt": "2026-12-01T13:48:11+00:00",
+  "reviewedAt": "2026-12-03T13:00:41+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -148,8 +148,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Services/TwilioMessagingService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "83f5365ceb417df78d76963f7e2a41011851e3e5",
+      "commit": "35304e2e2a74d936b49e8b7c839926f4cc2570e0",
+      "blob": "e8012ae88bd93e20c134b3b43e9e987927b38867",
       "sections": [
         "el-token-se-quita-en-lo-que-sale-y-se-conserva-en-lo-guardado"
       ]
@@ -157,8 +157,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Services/NotificationService.php",
-      "commit": "bf0ddcc79bbbc430005e07e7e64956575f6de939",
-      "blob": "e3f82d72ef76ede57966427052bd1197531bd77f",
+      "commit": "35304e2e2a74d936b49e8b7c839926f4cc2570e0",
+      "blob": "dbc7f17473a8d44b82912afe3d07868ad1185d83",
       "sections": [
         "el-token-se-quita-en-lo-que-sale-y-se-conserva-en-lo-guardado"
       ]
@@ -166,8 +166,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Services/OtpService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "b6160741053aaa97e19272f6e19f657930de9dba",
+      "commit": "35304e2e2a74d936b49e8b7c839926f4cc2570e0",
+      "blob": "f310d904b79bebcd72f70545ce64fbe5bf7745a7",
       "sections": [
         "el-token-se-quita-en-lo-que-sale-y-se-conserva-en-lo-guardado"
       ]
@@ -175,8 +175,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/OtpService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "c9c009320f3aae1bbf5d99f8abf65539c00af271",
+      "commit": "35304e2e2a74d936b49e8b7c839926f4cc2570e0",
+      "blob": "28034a04d9b809709146b651f7a201a00db159a8",
       "sections": [
         "el-token-se-quita-en-lo-que-sale-y-se-conserva-en-lo-guardado"
       ]
@@ -184,8 +184,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Repositories/LoanMessagingServiceRepository.php",
-      "commit": "bf0ddcc79bbbc430005e07e7e64956575f6de939",
-      "blob": "250fc9081d558c07e814f1000e7bd358b93a3c66",
+      "commit": "35304e2e2a74d936b49e8b7c839926f4cc2570e0",
+      "blob": "8d76415c11f77b4607843790f2bc9bba9c67aaa8",
       "sections": [
         "el-token-se-quita-en-lo-que-sale-y-se-conserva-en-lo-guardado"
       ]

@@ -32,9 +32,12 @@ si dice «Mobile», y `onboarding_web` en cualquier otro caso, también un error
 
 `Loans\OtpService::sendOtpPromissoryNote` usa un largo fijo de 6 (`PROMISSORY_OTP_LENGTH`):
 
-1. Resuelve país, identificador y plantilla con `PhoneRoutingService::resolveForUser`: el país sale
-   del comercio de la última solicitud del usuario y le gana al deducido del teléfono. Si el
-   teléfono no sirve para ese país, falla antes de generar.
+1. Resuelve país, identificador y plantilla base con `PhoneRoutingService::resolveForUser`: el país
+   sale del comercio de la última solicitud del usuario y le gana al deducido del teléfono. Si el
+   teléfono no sirve para ese país, falla antes de generar. Luego pasa la plantilla por
+   `AlliedTemplateSuffix::apply` con el `allieds.hash` de esa misma última solicitud
+   (`alliedHashOfUser`; si no tiene solicitudes o falla la consulta, devuelve `null` y sale por la
+   línea del país).
 2. Pide el código a `otp-service` (`generateOtp`), que devuelve un `created_at`; con él y el
    identificador lo revela (`decryptOtp`). Sin `created_at` o sin código revelado, el envío falla.
 3. Recién entonces persiste la fila cifrada en `otps`, con `identifier`, `otp_service_created_at`,

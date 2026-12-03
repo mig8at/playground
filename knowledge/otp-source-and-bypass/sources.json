@@ -2,7 +2,7 @@
   "version": 1,
   "title": "OTP: origen, OTP del pagaré y bypass de QA",
   "summary": "Cómo legacy-backend clasifica cada OTP por origen en otps.source, genera y valida el OTP de 6 dígitos del pagaré por el servicio de OTP, deriva el resultado en el backoffice y cuándo el bypass de QA salta el envío.",
-  "reviewedAt": "2026-12-01T13:48:11+00:00",
+  "reviewedAt": "2026-12-03T13:00:41+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -25,8 +25,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/OtpService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "c9c009320f3aae1bbf5d99f8abf65539c00af271",
+      "commit": "35304e2e2a74d936b49e8b7c839926f4cc2570e0",
+      "blob": "28034a04d9b809709146b651f7a201a00db159a8",
       "sections": [
         "el-origen-queda-en-la-fila-del-otp",
         "el-otp-de-onboarding",
@@ -63,8 +63,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Services/OtpService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "b6160741053aaa97e19272f6e19f657930de9dba",
+      "commit": "35304e2e2a74d936b49e8b7c839926f4cc2570e0",
+      "blob": "f310d904b79bebcd72f70545ce64fbe5bf7745a7",
       "sections": [
         "el-origen-queda-en-la-fila-del-otp",
         "el-otp-del-pagare-se-genera-en-el-servicio-de-otp",
