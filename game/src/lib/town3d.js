@@ -233,6 +233,9 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
    if(o.tipo==='aire')items.push({piece:'Prop_ACUnit',x:o.x,y:L.h+.25,z:o.z,ry});
    else roofProps.push({modelo:o.tipo==='tanque'?'tanque_agua':o.tipo==='matera'?'matera_azotea':o.tipo,x:o.x,y:L.h+R,z:o.z,ry,o:{w,paleta:Math.floor(hash(id,Math.round(o.x*7),seed+311)*8)}});}
   // ---------- Fachadas: cada lado de casilla que da afuera, en tres módulos de 2 m ----------
+  // (LA IMPOSTA EN TODOS —2026-12-03, mejoras-3d/edificios.md §5—: la banda entre la planta baja y el cuerpo salía sólo en tres estilos; ahora
+  // en todo edificio de dos pisos o más, con la de su estilo o la de ladrillo —lib/fachada3d.js la hace biselada y debajo de la losa—)
+  const banda=fs.band||(L.floors>=2?'Brick_Ornament_Horizontal':null);
   // (LA CARA DE ADENTRO DE LA MEDIANERA —2026-12-03, Miguel: «paredes que no se ven»—: junto a un vecino, cada uno ponía sólo su pared de
   // choque, y el muro que se ve, por encima del vecino; por debajo no lo dibujaba ninguno de los dos y desde adentro de un apartamento se
   // veía la calle de más allá. Ahora cada piso que tapa el vecino lleva el muro liso de su fachada —la pieza trae su cara de adentro—)
@@ -328,7 +331,7 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
      if(fs.awnings&&vidriera&&other<0)awnings.push({x:mx+dx*.02,y:2.97,z:mz+dy*.02,ry,color:C2?.puerta||fs.awningColor});// (2026-11-22: del color de la carpintería del esquema del edificio —color.js—, no de una paleta aparte)// arriba de la vidriera (el vidrio llega a 2,94 m)
      // Las columnas de la vidriera (planta baja) y la banda sobre la planta baja.
      if(vidriera&&fs.shopColumns)items.push({piece:'Trim_FirstFloor_Window_Columns',x:mx,y:0,z:mz,ry,tint});
-     if(f===1&&fs.band)items.push({piece:fs.band,x:mx,y:FLOOR,z:mz,ry,tint});}finally{if(Rc)recortarModulo3d(items,leaves,i0,l0,{Rc,mx,mz,tx,tz,ry,yb:f*FLOOR,band:fs.band,muro:f===0&&fs.wall||fs.plain,tint});}}
+     if(f===1&&banda)items.push({piece:banda,x:mx,y:FLOOR,z:mz,ry,tint});}finally{if(Rc)recortarModulo3d(items,leaves,i0,l0,{Rc,mx,mz,tx,tz,ry,yb:f*FLOOR,band:banda,muro:f===0&&fs.wall||fs.plain,tint});}}
     // muro entero en los módulos sin puerta (todos los pisos)
     // (con vanos: los costados enteros y, en el medio, pared salvo en los vanos)
     if(!f0){if(!gaps.length)wseg(m0,m1);else{wseg(m0,c-hg);wseg(c+hg,m1);gaps.sort((p,q)=>p[0]-q[0]);let y0=-1e3;

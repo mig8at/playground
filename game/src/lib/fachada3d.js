@@ -64,6 +64,9 @@ export function piezaLowPoly(nombre,M){return sinTitilar(piezaBase(nombre,M));}
 // cada lado de su módulo de 2 m, sobre los vecinos. Un marco de puerta va en UN módulo: su huella se recorta a ±1 m)
 function piezaBase(nombre,M){const out=[],X0=M.__x||[-1,1],X=/DoorFrame/.test(nombre)?[Math.max(-1,X0[0]),Math.min(1,X0[1])]:X0,Y=M.__y||[0,3],pared0=paredDe(M),pared=/FirstFloor_Window|DoorFrame/.test(nombre)&&pared0==='MI_Trim_MetalConcrete'?MURO:pared0,A=ACABADO,mol='MI_Trim',g0=M.MI_Glass,gx=g0?vidrioEnX(nombre,g0.min[0],g0.max[0]):null,g=g0&&!/^Door_\d$/.test(nombre)?{min:[gx[0],g0.min[1],g0.min[2]],max:[gx[1],Math.min(g0.max[1],VIDRIO_TOPE),g0.max[2]]}:g0;/* (el vidrio, hasta VIDRIO_TOPE —engine/fachada.js—: arriba, muro) */
  const x0=X[0],x1=X[1],y0=Y[0],y1=Y[1];
+ // (EL ZÓCALO CON BOTAGUAS —2026-12-03, mejoras-3d/edificios.md §5—: los últimos 8 cm se biselan hacia el muro en vez del escalón
+ // cuadrado; sigue debajo de lo pintable)
+ const zocalo=(ax,bx,ya,yb)=>{if(yb-ya<.12){out.push(caja(ax,bx,ya,yb,-.2,A.saliente,ZOCALO));return;}out.push(caja(ax,bx,ya,yb-.08,-.2,A.saliente,ZOCALO),{...caja(ax,bx,yb-.08,yb,-.2,A.saliente,ZOCALO),arriba:{z1:.004}});};
  // (la caja de toda la pieza original, en z también)
  const Zs=Object.entries(M).filter(([k])=>!k.startsWith('__')).map(([,v])=>v),z0=Math.min(...Zs.map(v=>v.min[2])),z1=Math.max(...Zs.map(v=>v.max[2]));
  // (LA HOJA MINIMALISTA —2026-11-22, Miguel: «las puertas más minimalistas, planas y quizás con unas líneas»—: en la caja de
@@ -91,7 +94,10 @@ function piezaBase(nombre,M){const out=[],X0=M.__x||[-1,1],X=/DoorFrame/.test(no
   if(!metal)for(const cx of [-.66,0,.66])out.push({...caja(cx-.06,cx+.06,y0+.08,yf,0,vuelo-.1,mol),abajo:{z1:.04}});
   return out;}
  // la banda: un listón horizontal
- if(/Ornament/.test(nombre)){out.push(caja(x0,x1,y0,y1,z0,z1+.03,mol));return out;}
+ // (LA IMPOSTA —2026-12-03, mejoras-3d/edificios.md §5—: la banda entre la planta baja y el cuerpo, de 14 cm, que vuela 22 cm arriba y se
+ // bisela a 4 abajo; entera DEBAJO de la losa —de y = −0,14 a 0, sobre FLOOR—: la planta baja deja de ser pintable a los 2,6 m y el muro
+ // del piso 1 empieza limpio en 3 m —la receta de Neon subía 6 cm y tapaba la primera fila de píxeles—)
+ if(/Ornament/.test(nombre)){out.push({...caja(x0,x1,-.14,0,z0,.22,mol),abajo:{z1:.04}});return out;}
  if(/DoorFrame/.test(nombre)){// el marco de la puerta, HERMÉTICO (2026-11-23, Miguel: «no dejar pasar ni un haz de luz», para el occlusion
   // culling): el hueco es exactamente la hoja —M.__hueco, la mitad de su ancho; la sencilla, la luz libre de PUERTA.calle—
   // por PUERTA.alto; a los lados las jambas, arriba el dintel y el muro. Antes el hueco salía de la pieza del paquete
@@ -112,14 +118,14 @@ function piezaBase(nombre,M){const out=[],X0=M.__x||[-1,1],X=/DoorFrame/.test(no
   out.push(caja(vano[0],vano[0]+F,vano[2],vano[3],-.2,A.saliente,MARCO),caja(vano[1]-F,vano[1],vano[2],vano[3],-.2,A.saliente,MARCO),caja(vano[0],vano[1],vano[3]-F,vano[3],-.2,A.saliente,MARCO),caja(vano[0],vano[1],vano[2],vano[2]+F,-.2,A.saliente,MARCO));
   if(gx1-gx0>=.9)out.push(caja((gx0+gx1)/2-.025,(gx0+gx1)/2+.025,gy0,gy1,-.12,-.06,MARCO));
   if(vidriera){// el zócalo bajo la vidriera
-   if(vano[2]>y0+.05)out.push(caja(vano[0],vano[1],y0,Math.min(vano[2],A.zocalo),-.2,A.saliente,ZOCALO));}/* (2026-11-28: sólo bajo la vidriera; a sus lados, pared lisa hasta el piso, que se pinta) */
+   if(vano[2]>y0+.05)zocalo(vano[0],vano[1],y0,Math.min(vano[2],A.zocalo));}/* (2026-11-28: sólo bajo la vidriera; a sus lados, pared lisa hasta el piso, que se pinta) */
   else{const S=A.alfeizar,D=A.dintel,cx=v=>Math.max(x0,Math.min(x1,v));// el alféizar y el dintel, un poco más anchos que el vano (dentro de la pieza)
    if(vano[2]-S.alto>=y0-1e-6)out.push(caja(cx(vano[0]-S.sobra),cx(vano[1]+S.sobra),vano[2]-S.alto,vano[2],-.2,S.sale,mol));
    if(vano[3]+D.alto<=y1+1e-6)out.push(caja(cx(vano[0]-D.sobra),cx(vano[1]+D.sobra),vano[3],vano[3]+D.alto,-.2,D.sale,mol));}
   out.push(caja(gx0,gx1,gy0,gy1,-.1,-.09,'MI_Glass'));return out;}
  // sin vidrio: el muro liso (con su zócalo en la planta baja, o el remate de arriba)
  muro(out,x0,x1,y0,y1,pared,null);
- if(/BottomTrim|FirstFloor_Wall/.test(nombre))out.push(caja(x0,x1,y0,A.zocalo,-.2,A.saliente,ZOCALO));
+ if(/BottomTrim|FirstFloor_Wall/.test(nombre))zocalo(x0,x1,y0,A.zocalo);
  if(/TopTrim/.test(nombre))out.push(caja(x0,x1,y1-.25,y1,-.2,A.saliente,mol));
  return out;}
 
