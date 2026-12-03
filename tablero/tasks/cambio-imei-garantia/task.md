@@ -31,6 +31,11 @@ ramas: legacy-backend:CORE-654
   las compensaciones los hace fallar (ver la pila).
 - [ ] Probar en Trustonic real, con un equipo de prueba, liberar un equipo bloqueado y re-enrolar uno liberado.
   Depende de: quien maneje la cuenta de Trustonic — un equipo y una tenant de prueba.
+- [ ] Mandarle a Trustonic las preguntas que la documentación pública no contesta: si rechaza otra acción mientras hay
+  una transición pendiente, cuánto tarda en aplicarse, si acepta liberar un equipo con un desbloqueo pendiente y si
+  tiene su propio intercambio de IMEI. Hasta entonces mandan las premisas P1–P3 de `candado/CLAUDE.md` (2026-12-03).
+  Termina con las respuestas y las perillas de Candado ajustadas a ellas.
+  Depende de: quien maneje la cuenta de Trustonic — el canal con ellos.
 - [ ] Definir con Joel la pestaña de la ficha del comercio y hacer el front (frontend-monorepo).
   Depende de: Joel — la forma de la pestaña.
 - [ ] Pedir el permiso nuevo en `authz-policies` y las rutas en el API gateway (infrastructure); termina con las

@@ -174,9 +174,9 @@ const KNOBS = {
   transitions: {
     title: 'Cuándo aplica el teléfono un bloqueo o desbloqueo',
     options: {
-      instant: 'Al instante',
+      instant: 'Al instante (no es como funciona: sólo para ver el flujo sin esperas)',
       delay: 'A los 10 segundos; mientras tanto la plataforma rechaza otra acción (ASSIGNED_ACTION_INVALID)',
-      checkin: 'Cuando el teléfono se conecta (el botón del celular); mientras tanto, igual',
+      checkin: 'Cuando el teléfono se conecta (el botón del celular); mientras tanto, igual. La premisa, por defecto',
     },
   },
   reenroll: {

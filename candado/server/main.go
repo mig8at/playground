@@ -59,15 +59,16 @@ type Knobs struct {
 	// Si un IMEI liberado se puede volver a enrolar: allow · reject (DEVICE_UID_EXIST).
 	Reenroll string `json:"reenroll"`
 	// Cuándo aplica el teléfono un bloqueo o un desbloqueo:
-	//   instant  al instante (como hasta el 2026-12-02)
+	//   instant  al instante (el valor por defecto hasta el 2026-12-03)
 	//   delay    a los transitionDelay segundos: mientras tanto, otra acción sobre el equipo se rechaza
-	//   checkin  recién cuando el teléfono «se conecta» (POST /api/checkin o el botón de la vista simple)
+	//   checkin  recién cuando el teléfono «se conecta» (POST /api/checkin o el botón del celular). Por defecto desde
+	//            el 2026-12-03: es la premisa P1 de la documentación pública de Knox Guard (ver candado/CLAUDE.md)
 	// En la plataforma real la consulta trae `transitionState` y `transitionQueue`, y en producción el resultado más
 	// común de `device_locks` es DEVICE_INVALID_STATE, que es como el gateway traduce ASSIGNED_ACTION_INVALID.
 	Transitions string `json:"transitions"`
 }
 
-var defaultKnobs = Knobs{ReleaseLocked: "reject_request", Reenroll: "allow", Transitions: "instant"}
+var defaultKnobs = Knobs{ReleaseLocked: "reject_request", Reenroll: "allow", Transitions: "checkin"}
 
 // Cuánto tarda el teléfono en aplicar una acción con la hipótesis `delay`.
 const transitionDelay = 10 * time.Second

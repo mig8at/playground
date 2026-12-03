@@ -87,7 +87,27 @@ desbloquear choca con el 422 y deshace; el orden seguro (desbloquear antes) no l
 rama CORE-654 cerró `completed` con el equipo bloqueado.
 | `reenroll`: volver a enrolar un IMEI liberado | `allow` · `reject` (DEVICE_UID_EXIST) | `allow` |
 
-| `transitions`: cuándo aplica el teléfono un bloqueo o desbloqueo | `instant` · `delay` (a los 10 s) · `checkin` (cuando «el teléfono se conecta»: `bin/candado checkin <imei>` o el botón de la vista simple) | `instant` |
+| `transitions`: cuándo aplica el teléfono un bloqueo o desbloqueo | `instant` · `delay` (a los 10 s) · `checkin` (cuando «el teléfono se conecta»: `bin/candado checkin <imei>` o el botón del celular) | `checkin` (desde el 2026-12-03, por la premisa P1) |
+
+**Las premisas (2026-12-03).** Trustonic no publica cómo se comporta su plataforma; Samsung sí publica la de Knox Guard,
+que hace lo mismo (Trustonic es socio de Samsung y en los demás Android usa el Device Lock Controller de Google). Se
+toman como ciertas hasta que Trustonic diga otra cosa:
+
+- **P1 · La orden va al servidor, no al teléfono.** Bloquear o desbloquear se acepta en la plataforma y el teléfono lo
+  aplica cuando se conecta; mientras tanto el equipo está en un estado de paso (Knox: *Locking*, *Unlocking*) y el
+  servidor recuerda el último estado pedido. Un teléfono apagado o sin datos NO hace fallar la llamada: la deja
+  pendiente. Lo que falla en el cambio es la plataforma (un 500, un rechazo por estado), nunca «el celular».
+- **P2 · Liberar es irreversible.** Knox lo llama *Complete*: se puede cancelar dos días y después el servicio se
+  desactiva en el equipo. Volver a subir el equipo se puede, con condiciones.
+- **P3 · Un equipo bloqueado no admite operaciones de gestión.** Knox no permite el intercambio de IMEI (*Exchanging*,
+  con soporte de Samsung) sobre un equipo bloqueado, y la colección del gateway documenta el 422 al liberar uno. Por
+  eso el cambio desbloquea el viejo antes de liberarlo.
+
+Lo que NO dice ninguna fuente y queda para preguntarle a Trustonic: si otra acción se rechaza mientras hay una
+transición pendiente (hoy es hipótesis, apoyada en los 17.763 `DEVICE_INVALID_STATE` de producción), cuánto tarda en
+aplicarse, si liberar un equipo con un desbloqueo pendiente se acepta, y si Trustonic tiene su propio intercambio de IMEI.
+Fuentes: docs.samsungknox.com/admin/knox-guard (get-started/knox-guard-status-flow, how-to-guides/manage-devices/
+complete-device-management, kbas/kba-1733).
 
 **Las transiciones (2026-12-02).** La plataforma acepta un bloqueo o desbloqueo, pero el teléfono lo aplica cuando se
 conecta. Mientras tanto el equipo está «en transición» (`transitionState` / `transitionQueue` en la consulta; un bloqueo

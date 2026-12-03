@@ -103,7 +103,7 @@ switch (cmd) {
   case 'status': {
     const s = await api('GET', '/state')
     console.log(`gateway: ${s.gatewayUp ? 'arriba' : 'ABAJO'} (${s.gateway})`)
-    console.log(`hipótesis: liberar un bloqueado = ${s.knobs.releaseLocked} · re-enrolar un liberado = ${s.knobs.reenroll} · transiciones = ${s.knobs.transitions || 'instant'}`)
+    console.log(`hipótesis: liberar un bloqueado = ${s.knobs.releaseLocked} · re-enrolar un liberado = ${s.knobs.reenroll} · transiciones = ${s.knobs.transitions || 'checkin'}`)
     console.log(`fallas: ${s.faults.length ? s.faults.map((x) => `${x.op} HTTP ${x.status} ${x.code} ×${x.times}`).join(', ') : 'ninguna'}`)
     console.log(`equipos (${s.devices.length}):`)
     for (const d of s.devices) console.log(`  ${d.imei}  ${d.marketName.padEnd(18)} ${describe(d).padEnd(26)} ${d.tenant}`)
