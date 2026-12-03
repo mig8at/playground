@@ -236,6 +236,10 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
   // (LA IMPOSTA EN TODOS —2026-12-03, mejoras-3d/edificios.md §5—: la banda entre la planta baja y el cuerpo salía sólo en tres estilos; ahora
   // en todo edificio de dos pisos o más, con la de su estilo o la de ladrillo —lib/fachada3d.js la hace biselada y debajo de la losa—)
   const banda=fs.band||(L.floors>=2?'Brick_Ornament_Horizontal':null);
+  // (el frontón: la mitad de los de cornisa de piedra, fijo por lote; va en la casilla del medio de cada lado a la calle)
+  const fronton=fs.cornice==='Cornice_Trim_Center'&&hash(id*29,7,seed+401)<.5,porLado=new Map();
+  for(const [x,y] of cells)for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){if(sameLot(x+dx,y+dy,id)||lotAtCell(x+dx,y+dy)>=0)continue;const kl=dx+','+dy+','+(dx?x:y);(porLado.get(kl)||porLado.set(kl,[]).get(kl)).push(dx?y:x);}
+  const medioDe=(x,y,dx,dy)=>{const l=porLado.get(dx+','+dy+','+(dx?x:y));if(!l)return false;const o=[...l].sort((a,b)=>a-b);return o[(o.length-1)>>1]===(dx?y:x);};
   // (LA CARA DE ADENTRO DE LA MEDIANERA —2026-12-03, Miguel: «paredes que no se ven»—: junto a un vecino, cada uno ponía sólo su pared de
   // choque, y el muro que se ve, por encima del vecino; por debajo no lo dibujaba ninguno de los dos y desde adentro de un apartamento se
   // veía la calle de más allá. Ahora cada piso que tapa el vecino lleva el muro liso de su fachada —la pieza trae su cara de adentro—)
@@ -336,7 +340,9 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
     // (con vanos: los costados enteros y, en el medio, pared salvo en los vanos)
     if(!f0){if(!gaps.length)wseg(m0,m1);else{wseg(m0,c-hg);wseg(c+hg,m1);gaps.sort((p,q)=>p[0]-q[0]);let y0=-1e3;
      for(const [g0,g1] of gaps){if(g0>y0)wseg(c-hg,c+hg,y0,g0);y0=Math.max(y0,g1);}wseg(c-hg,c+hg,y0);}}
-    if(!fs.mansard)items.push({piece:fs.cornice,x:mx,y:L.h,z:mz,ry,tint});
+    // (el remate de la azotea —mejoras-3d/edificios.md §4—: sobre un vecino más bajo, la tapa lisa de la culata; los modernos, el antepecho con baranda; la mitad de los de cornisa de piedra,
+    // el frontón en el módulo del medio de la casilla del medio de cada fachada a la calle; los demás, su cornisa)
+    if(!fs.mansard){const remate=other>=0?'Remate_Culata':fs.cornice==='Cornice_Metal_Center'?'Remate_Baranda':fronton&&other<0&&k===1&&medioDe(x,y,dx,dy)?'Remate_Fronton':fs.cornice;items.push({piece:remate,x:mx,y:L.h,z:mz,ry,tint});}
     // (la caseta del ascensor —techos.js: sin pendiente en ese tramo—: muro derecho hasta la cubierta, y choca hasta ahí)
     else if(B.mansarda&&!pendienteEn(B.mansarda,mx,mz)){items.push({piece:fs.plain,x:mx,y:L.h,z:mz,ry,tint});wseg(m0,m1,L.h-.1,L.h+MANSARDA.alto);}
     else{const endS=k===0?-1:k===2?1:0,outer=endS&&lotAtCell(x+tx*endS,y+tz*endS)<0;// en la punta de una esquina, la pieza de esquina
