@@ -1,0 +1,237 @@
+{
+  "version": 1,
+  "title": "Plataforma de bloqueo de equipos: de legacy-backend a Trustonic",
+  "summary": "La cadena legacy-backend → merchant-gateways → LB One/Trustonic: la tenant por comercio en X-Lb-Tenant-Id y su llave en Secrets Manager, las ocho operaciones del gateway, los estados de registro y bloqueo, las órdenes en transición, cómo se traducen los errores, qué no tiene vuelta atrás (liberar) y el gateway único de la cuenta de desarrollo.",
+  "reviewedAt": "2026-12-03T17:56:43+00:00",
+  "sources": [
+    {
+      "repo": "legacy-backend",
+      "path": "config/services.php",
+      "commit": "f93eda30c1be6424fb813eed85f89b54ea7b11eb",
+      "blob": "70ec050bda9fab5bb801a457bc00ac841ea29c69",
+      "sections": [
+        "la-cadena-y-quien-llama"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "app/Services/DeviceLockingApiClient.php",
+      "commit": "f93eda30c1be6424fb813eed85f89b54ea7b11eb",
+      "blob": "6ca0bb39045fed2bc57127ef688146c90a776bfc",
+      "sections": [
+        "la-cadena-y-quien-llama",
+        "la-tenant-de-cada-comercio"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/DeviceLockingV1/App/Http/Clients/DeviceLockingClient.php",
+      "commit": "f93eda30c1be6424fb813eed85f89b54ea7b11eb",
+      "blob": "1f0ffd76f562487a0a83df3c481d84af9dbd0ec7",
+      "sections": [
+        "la-cadena-y-quien-llama",
+        "la-tenant-de-cada-comercio"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Partner/App/Services/AlliedProductService.php",
+      "commit": "f93eda30c1be6424fb813eed85f89b54ea7b11eb",
+      "blob": "d50c97bdfda295419183610c6c2339667b14d2a1",
+      "sections": [
+        "la-cadena-y-quien-llama"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Backoffice/App/Http/Controllers/MerchantsController.php",
+      "commit": "f93eda30c1be6424fb813eed85f89b54ea7b11eb",
+      "blob": "b6ce50bef70c805352a51c95eb9f8ccc998434a3",
+      "sections": [
+        "la-tenant-de-cada-comercio"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Backoffice/App/Services/MerchantSectionsService.php",
+      "commit": "f93eda30c1be6424fb813eed85f89b54ea7b11eb",
+      "blob": "e18ce55f61fb01c40cbccaf29d282a757eb0407d",
+      "sections": [
+        "la-tenant-de-cada-comercio"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/DeviceLockingV1/App/Constants/GatewayResultCode.php",
+      "commit": "f93eda30c1be6424fb813eed85f89b54ea7b11eb",
+      "blob": "63aae659b6180bf57f903c5c33ba24951571bbe2",
+      "sections": [
+        "ordenes-en-curso-y-reintentos",
+        "como-llegan-los-errores"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "tests/mock-server/merchant-gateway.php",
+      "commit": "f93eda30c1be6424fb813eed85f89b54ea7b11eb",
+      "blob": "a9f02dd300fe2ab1a34ec132c27d6df9f637bea2",
+      "sections": [
+        "como-llegan-los-errores"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "app/Console/Commands/UnrollDevicesPaidCommand.php",
+      "commit": "f93eda30c1be6424fb813eed85f89b54ea7b11eb",
+      "blob": "fb83038390e2ed47a97f1849e97884b135462234",
+      "sections": [
+        "lo-que-no-tiene-vuelta-atras"
+      ]
+    },
+    {
+      "repo": "merchant-gateways",
+      "path": "internal/modules/lbonetest/module.go",
+      "commit": "d136fff5164ac06425a5983f40a224899d8cbf8a",
+      "blob": "899b2b5d608aaef690927cf8aa82791ec557294d",
+      "sections": [
+        "la-cadena-y-quien-llama",
+        "las-operaciones-del-gateway"
+      ]
+    },
+    {
+      "repo": "merchant-gateways",
+      "path": "internal/modules/lbonetest/infra/middleware/tenant_middleware.go",
+      "commit": "d136fff5164ac06425a5983f40a224899d8cbf8a",
+      "blob": "f5939827fb73e40ddae5d4c94292cd52f639d29b",
+      "sections": [
+        "la-cadena-y-quien-llama",
+        "la-tenant-de-cada-comercio"
+      ]
+    },
+    {
+      "repo": "merchant-gateways",
+      "path": "internal/modules/lbonetest/infra/secrets/aws_secrets_provider.go",
+      "commit": "d136fff5164ac06425a5983f40a224899d8cbf8a",
+      "blob": "b5815ffd758cca3dd773dbce00fe40406b6bc59d",
+      "sections": [
+        "la-tenant-de-cada-comercio"
+      ]
+    },
+    {
+      "repo": "merchant-gateways",
+      "path": "internal/modules/lbonetest/infra/client/token_manager.go",
+      "commit": "d136fff5164ac06425a5983f40a224899d8cbf8a",
+      "blob": "a5568c30232312e03dd4ccb66068f9702a5575ad",
+      "sections": [
+        "la-tenant-de-cada-comercio"
+      ]
+    },
+    {
+      "repo": "merchant-gateways",
+      "path": "internal/modules/lbonetest/infra/client/lbonetest_client.go",
+      "commit": "d136fff5164ac06425a5983f40a224899d8cbf8a",
+      "blob": "6d9c3acf81743e32295bdefae946b6f66ad32050",
+      "sections": [
+        "la-tenant-de-cada-comercio",
+        "las-operaciones-del-gateway"
+      ]
+    },
+    {
+      "repo": "merchant-gateways",
+      "path": "config/config.example.yaml",
+      "commit": "d136fff5164ac06425a5983f40a224899d8cbf8a",
+      "blob": "b96752a70a466f2b6c968e9c6943724ff7f20866",
+      "sections": [
+        "las-operaciones-del-gateway",
+        "la-tenant-de-cada-comercio"
+      ]
+    },
+    {
+      "repo": "merchant-gateways",
+      "path": "internal/modules/lbonetest/core/domain/device.go",
+      "commit": "d136fff5164ac06425a5983f40a224899d8cbf8a",
+      "blob": "8c34c576ec5fb76afc11c64be406aed34e4be033",
+      "sections": [
+        "los-estados-de-un-equipo"
+      ]
+    },
+    {
+      "repo": "merchant-gateways",
+      "path": "internal/modules/lbonetest/core/domain/value_objects.go",
+      "commit": "d136fff5164ac06425a5983f40a224899d8cbf8a",
+      "blob": "89dbeea8cd25357d420b4aa9e5947dbc2229e5a7",
+      "sections": [
+        "los-estados-de-un-equipo"
+      ]
+    },
+    {
+      "repo": "merchant-gateways",
+      "path": "internal/modules/lbonetest/core/usecases/release_device.go",
+      "commit": "d136fff5164ac06425a5983f40a224899d8cbf8a",
+      "blob": "53ac39910779421f5f7b8816ce707f944be027d7",
+      "sections": [
+        "los-estados-de-un-equipo",
+        "lo-que-no-tiene-vuelta-atras"
+      ]
+    },
+    {
+      "repo": "merchant-gateways",
+      "path": "internal/modules/lbonetest/infra/client/acl/response_mapper.go",
+      "commit": "d136fff5164ac06425a5983f40a224899d8cbf8a",
+      "blob": "1bfb7fd41a1973e7e38210f072671e1736cf2357",
+      "sections": [
+        "los-estados-de-un-equipo",
+        "ordenes-en-curso-y-reintentos"
+      ]
+    },
+    {
+      "repo": "merchant-gateways",
+      "path": "internal/modules/lbonetest/infra/client/acl/error_mapper.go",
+      "commit": "d136fff5164ac06425a5983f40a224899d8cbf8a",
+      "blob": "9b1c9192664fc1606914ed3a9a1fb624b481d659",
+      "sections": [
+        "ordenes-en-curso-y-reintentos",
+        "como-llegan-los-errores",
+        "lo-que-no-tiene-vuelta-atras"
+      ]
+    },
+    {
+      "repo": "merchant-gateways",
+      "path": "internal/modules/lbonetest/infra/client/dto/result_codes.go",
+      "commit": "d136fff5164ac06425a5983f40a224899d8cbf8a",
+      "blob": "5544496968d25d21ff04ae6725dca5121e382d5b",
+      "sections": [
+        "como-llegan-los-errores"
+      ]
+    },
+    {
+      "repo": "merchant-gateways",
+      "path": "internal/modules/lbonetest/infra/handlers/http_handler.go",
+      "commit": "d136fff5164ac06425a5983f40a224899d8cbf8a",
+      "blob": "c4a3abeb7e58df3f1732bc389fa799af7da39e66",
+      "sections": [
+        "ordenes-en-curso-y-reintentos",
+        "como-llegan-los-errores",
+        "lo-que-no-tiene-vuelta-atras"
+      ]
+    },
+    {
+      "repo": "infrastructure",
+      "path": "environments/development/ecs-application/terragrunt.hcl",
+      "commit": "2902b85a9914a60e6242281f0484ed4f8cfdceaa",
+      "blob": "721923a15758bff57fcc48c61a77584dbecaacc0",
+      "sections": [
+        "un-servicio-por-cuenta-de-aws"
+      ]
+    },
+    {
+      "repo": "infrastructure",
+      "path": "environments/prod/ecs-application/terragrunt.hcl",
+      "commit": "2902b85a9914a60e6242281f0484ed4f8cfdceaa",
+      "blob": "99930a18be4cc83302c34a4a89f69ec94174656d",
+      "sections": [
+        "un-servicio-por-cuenta-de-aws"
+      ]
+    }
+  ]
+}

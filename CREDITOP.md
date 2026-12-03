@@ -213,6 +213,9 @@ Montos en pesos colombianos. Cada línea es el comportamiento; el detalle y las 
   - [creditopx-credit-states](knowledge/creditopx-credit-states/rules.md): **los estados del crédito** (al día, mora, Insolvencia, Fallecido, Fraude, Incapacidad y sus recuperaciones, cancelado): quién los cambia y qué cambian en pagos, cobranza, cupo y pantallas.
 - **Cobranza y avisos:** [weekly-collection-reminders](knowledge/weekly-collection-reminders/rules.md) y [whatsapp-campaigns](knowledge/whatsapp-campaigns/rules.md).
 - **Equipos IMEI en mora:** [device-locking](knowledge/device-locking/rules.md).
+- **La plataforma de bloqueo debajo de todo lo anterior** (legacy → merchant-gateways → Trustonic): [device-lock-platform](knowledge/device-lock-platform/rules.md): la tenant por comercio, las operaciones, los estados, los errores.
+  - ⚠ `#lo-que-no-tiene-vuelta-atras`: liberar saca al equipo de la tenant.
+  - ⚠ `#un-servicio-por-cuenta-de-aws`: dev, qa y lab comparten un solo gateway.
 
 ## Por entidad
 
@@ -220,7 +223,7 @@ Montos en pesos colombianos. Cada línea es el comportamiento; el detalle y las 
 |---|---|
 | Credifamilia (riel 4) | [credifamilia-origination](knowledge/credifamilia-origination/rules.md) (preaprobación, identidad, radicación SOAP) · [credifamilia-financing](knowledge/credifamilia-financing/rules.md) (fianza y plan) · [origination-paths#el-riel-4-paso-a-paso-que-es-del-riel-y-que-es-de-credifamilia](knowledge/origination-paths/rules.md) |
 | Finandina | [finandina-policy](knowledge/finandina-policy/rules.md) (la política en el motor) · [finandina-policy#el-orden-en-que-decide](knowledge/finandina-policy/rules.md) (el crédito activo no la frena; de dónde salen la ocupación y la edad) · [finandina-policy#experiencia-crediticia-y-zonas](knowledge/finandina-policy/rules.md) (la ciudad sólo en la etapa extendida; la firma no la vuelve a mirar) · [finandina-policy#la-fianza-el-seguro-y-la-cuota-los-documentos-de-finandina-contra-el-plan](knowledge/finandina-policy/rules.md) (aval, seguro y días de más: sus T&C contra el plan) · [lender-profile-rules#de-la-capacidad-mensual-al-cupo](knowledge/lender-profile-rules/rules.md) (capacidad) |
-| SmartPay (República Dominicana, IMEI) | [smartpay](knowledge/smartpay/rules.md) · [device-imei-validation](knowledge/device-imei-validation/rules.md) · [device-locking](knowledge/device-locking/rules.md) |
+| SmartPay (República Dominicana, IMEI) | [smartpay](knowledge/smartpay/rules.md) · [device-imei-validation](knowledge/device-imei-validation/rules.md) · [device-locking](knowledge/device-locking/rules.md) · [device-lock-platform](knowledge/device-lock-platform/rules.md) |
 | Motai (renting y RTO) | [motai-renting](knowledge/motai-renting/rules.md) · [renting-plans](knowledge/renting-plans/rules.md) |
 | Pullman | [kyc-path-and-experian-trigger#pullman-y-dfs-un-override-en-el-servicio](knowledge/kyc-path-and-experian-trigger/rules.md) · [creditopx-payment-application#pago-en-caja-de-pullman](knowledge/creditopx-payment-application/rules.md) |
 | Welli, Prami, Meddipay, Sistecrédito, Bancolombia BNPL, Crédito 365, UMA | [lender-integrations](knowledge/lender-integrations/rules.md) |

@@ -6,7 +6,7 @@ contra el doble bloqueo, los caminos de desbloqueo y liberación, y los endpoint
 de `legacy-application`, su desbloqueo por pago con su interruptor y los botones del admin que llaman a esos
 endpoints. Describe código de `main`; qué motor y qué interruptores están encendidos en un ambiente
 es configuración de ese ambiente, y una respuesta de la plataforma no está acreditada por este tema.
-El registro del IMEI en la originación está en `device-imei-validation`.
+El registro del IMEI en la originación está en `device-imei-validation`; la plataforma que está debajo (la tenant, las operaciones del gateway, sus estados y errores), en `device-lock-platform`.
 
 ## Dos motores, uno a la vez
 

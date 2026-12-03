@@ -3,7 +3,7 @@ id: 147
 title: "Cambio de IMEIs"
 stage: evaluation
 created: "2026-12-02T14:34:24-05:00"
-knowledge: [device-locking, device-imei-validation, backoffice-merchants]
+knowledge: [device-lock-platform, device-locking, device-imei-validation, backoffice-merchants]
 jira: [CORE-654]
 jira_title: "Cambio de IMEIs"
 ramas: legacy-backend:CORE-654, frontend-monorepo:CORE-654
