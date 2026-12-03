@@ -476,6 +476,16 @@
         "dev:web"
       ],
       "port": 5272
+    },
+    {
+      "name": "backoffice-core654",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--dir",
+        "/Users/miguelochoa/Desktop/CREDITOP/github/frontend-monorepo-CORE-654-imei/apps/backoffice",
+        "dev"
+      ],
+      "port": 5175
     }
   ]
 }

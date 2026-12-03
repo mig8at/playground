@@ -130,6 +130,59 @@ type State struct {
 	Lineage []string `json:"lineage"`
 	// Cómo se vendió el celular (IMEI, tenant y si estaba bloqueado): «empezar de cero» lo vuelve a dejar así.
 	PhoneStart *PhoneStart `json:"phoneStart,omitempty"`
+	// Los pasos marcados para fallar (los puntos del flujo). Valen también para un cambio que viene de afuera (el
+	// backoffice por el gateway real): mientras un paso está marcado, toda llamada que le corresponde falla con un 500.
+	FailAt []string `json:"failAt"`
+	// La pausa antes de contestar cada llamada a la plataforma, para ver un cambio de afuera avanzar paso a paso.
+	PaceMs int `json:"paceMs"`
+}
+
+// followReplacement: cuando se libera el celular en foco y en la misma tenant hay un equipo más nuevo enrolado (el
+// que lo reemplazó, como en un cambio desde el backoffice), el celular pasa a ser ese. Con el candado tomado.
+func (s *Server) followReplacement(old, tenant string) {
+	var next *Device
+	for _, d := range s.st.Devices {
+		if d.IMEI == old || d.Tenant != tenant || d.Enrollment == "released" {
+			continue
+		}
+		if next == nil || d.CreatedAt.After(next.CreatedAt) {
+			next = d
+		}
+	}
+	if next == nil {
+		return
+	}
+	s.st.Focus = next.IMEI
+	s.st.Lineage = append(s.st.Lineage, next.IMEI)
+	s.event(Event{Source: "seed", Op: "focus", IMEI: next.IMEI, Tenant: tenant, Detail: "el celular ahora es " + next.IMEI})
+}
+
+// markedStep dice a qué paso del cambio corresponde una llamada, si ese paso está marcado para fallar. Se reconoce
+// por la operación y por el equipo: el celular en foco es el actual, cualquier otro es el nuevo. Las compensaciones
+// (liberar el nuevo, volver a bloquear el actual) no tienen punto: no se marcan. Con el candado tomado.
+func (s *Server) markedStep(op, imei string) string {
+	isOld := imei != "" && imei == s.st.Focus
+	step := ""
+	switch {
+	case op == "upload":
+		step = "enroll_new"
+	case op == "query" && isOld:
+		step = "status_old"
+	case op == "query":
+		step = "status_new"
+	case op == "lock" && !isOld:
+		step = "lock_new"
+	case op == "unlock" && isOld:
+		step = "unlock_old"
+	case op == "release" && isOld:
+		step = "release_old"
+	}
+	for _, f := range s.st.FailAt {
+		if f == step {
+			return step
+		}
+	}
+	return ""
 }
 
 type PhoneStart struct {
@@ -394,6 +447,14 @@ func (s *Server) lbone(w http.ResponseWriter, r *http.Request) {
 		_ = json.NewDecoder(r.Body).Decode(&body)
 	}
 
+	// «Con pausas»: cada llamada tarda, como para ver avanzar un cambio que viene del backoffice.
+	s.mu.Lock()
+	pace := s.st.PaceMs
+	s.mu.Unlock()
+	if pace > 0 && op != "authorization/token" {
+		time.Sleep(time.Duration(pace) * time.Millisecond)
+	}
+
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	defer s.save()
@@ -419,14 +480,25 @@ func (s *Server) lbone(w http.ResponseWriter, r *http.Request) {
 
 	short := map[string]string{"device/upload": "upload", "query/devices": "query", "device/lock": "lock",
 		"device/unlock": "unlock", "device/release": "release", "device/pinunlock": "pinunlock", "device/notify": "notify"}[op]
-	if f := s.takeFault(short); f != nil && f.Status != 200 {
-		// El IMEI al que iba la llamada, para que la caída aparezca en el paso a paso de ese equipo.
-		imei, _ := body["imei"].(string)
-		for _, key := range []string{"lockList", "unLockList", "deviceReleaseList", "deviceList"} {
-			if l := listOf(body, key); imei == "" && len(l) > 0 {
-				imei = l[0]
-			}
+	// El IMEI al que iba la llamada, para que la caída aparezca en el paso a paso de ese equipo.
+	callIMEI, _ := body["imei"].(string)
+	for _, key := range []string{"lockList", "unLockList", "deviceReleaseList", "deviceList"} {
+		if l := listOf(body, key); callIMEI == "" && len(l) > 0 {
+			callIMEI = l[0]
 		}
+	}
+	if callIMEI == "" {
+		callIMEI = r.URL.Query().Get("deviceUid")
+	}
+	if step := s.markedStep(short, callIMEI); step != "" {
+		d := s.st.Devices[callIMEI]
+		s.event(Event{Source: "lbone", Op: short, IMEI: callIMEI, Tenant: tenant, Code: "INTERNAL_ERROR",
+			Detail: "falla marcada en el paso «" + step + "»", Before: describe(d), After: describe(d), Fault: true})
+		lboneError(w, 500, "INTERNAL_ERROR")
+		return
+	}
+	if f := s.takeFault(short); f != nil && f.Status != 200 {
+		imei := callIMEI
 		d := s.st.Devices[imei]
 		s.event(Event{Source: "lbone", Op: short, IMEI: imei, Tenant: tenant, Code: f.Code, Detail: "falla inyectada",
 			Before: describe(d), After: describe(d), Fault: true})
@@ -610,6 +682,9 @@ func (s *Server) perDevice(w http.ResponseWriter, tenant, op string, uids []stri
 				} else if d.Locked {
 					note = "hipótesis: queda bloqueado y fuera de la gestión"
 				}
+				if uid == s.st.Focus {
+					s.followReplacement(uid, tenant)
+				}
 			}
 		}
 		s.event(Event{Source: "lbone", Op: op, IMEI: uid, Tenant: tenant, Code: code, Detail: note, Before: before,
@@ -637,7 +712,8 @@ func (s *Server) snapshot() map[string]any {
 	messages := append([]Message{}, s.st.Messages...)
 	return map[string]any{"messages": messages, "messaging": s.messagingAt, "devices": devices, "knobs": s.st.Knobs, "knobChoices": knobChoices, "faults": faults,
 		"tenants": tl, "events": events, "gateway": s.gatewayAt,
-		"focus": s.st.Focus, "lineage": append([]string{}, s.st.Lineage...), "phoneStart": s.st.PhoneStart}
+		"focus": s.st.Focus, "lineage": append([]string{}, s.st.Lineage...), "phoneStart": s.st.PhoneStart,
+		"failAt": append([]string{}, s.st.FailAt...), "paceMs": s.st.PaceMs}
 }
 
 func (s *Server) gatewayUp() bool {
@@ -665,6 +741,35 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 		s.mu.Unlock()
 		snap["gatewayUp"] = s.gatewayUp()
 		writeJSON(w, 200, snap)
+
+	case path == "/fail-at" && r.Method == "POST":
+		// Los puntos del flujo marcados para fallar: reemplaza la lista entera.
+		var in struct {
+			Steps []string `json:"steps"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
+			writeJSON(w, 400, map[string]string{"error": "esperaba {steps: [...]}"})
+			return
+		}
+		s.mu.Lock()
+		s.st.FailAt = append([]string{}, in.Steps...)
+		s.save()
+		s.mu.Unlock()
+		writeJSON(w, 200, map[string]any{"failAt": in.Steps})
+
+	case path == "/pace" && r.Method == "POST":
+		var in struct {
+			Ms int `json:"ms"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&in); err != nil || in.Ms < 0 || in.Ms > 5000 {
+			writeJSON(w, 400, map[string]string{"error": "esperaba {ms: 0..5000}"})
+			return
+		}
+		s.mu.Lock()
+		s.st.PaceMs = in.Ms
+		s.save()
+		s.mu.Unlock()
+		writeJSON(w, 200, map[string]int{"paceMs": in.Ms})
 
 	case path == "/checkin" && r.Method == "POST":
 		// «El teléfono se conectó»: aplica la acción pendiente (hipótesis `checkin`, o adelanta la de `delay`).

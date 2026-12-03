@@ -32,6 +32,8 @@ const HELP = `candado — el laboratorio del bloqueo de equipos (candado/CLAUDE.
   bin/candado knob release-locked reject_request|reject|release_unlocked|release_still_locked
   bin/candado knob reenroll allow|reject  las hipótesis sobre lo que Trustonic no documenta
   bin/candado knob transitions instant|delay|checkin
+  bin/candado fail-at <paso…>|clear      dónde se cae un cambio, también desde el backoffice: status_old enroll_new status_new lock_new unlock_old release_old
+  bin/candado pace <ms>                   pausa por llamada a la plataforma (0 = sin pausas)
                                           cuándo aplica el teléfono un bloqueo o desbloqueo (mientras, se rechaza otra acción)
   bin/candado checkin <imei>              «el teléfono se conectó»: aplica la acción pendiente
   bin/candado phone <imei> [--locked]     el celular de la vista simple (vendido y enrolado)
@@ -149,6 +151,18 @@ switch (cmd) {
       console.log(`las próximas ${x.times} llamada(s) a ${x.op} responden HTTP ${x.status} ${x.code}`)
     }
     break
+  case 'fail-at': {
+    // los puntos del flujo que fallan (también para un cambio desde el backoffice): fail-at enroll_new release_old · fail-at clear
+    const steps = f._[0] === 'clear' ? [] : f._.map(String)
+    const x = await api('POST', '/fail-at', { steps })
+    console.log(x.failAt.length ? 'fallan: ' + x.failAt.join(' · ') : 'ningún paso marcado')
+    break
+  }
+  case 'pace': {
+    const x = await api('POST', '/pace', { ms: Number(f._[0] || 0) })
+    console.log(x.paceMs ? 'cada llamada a la plataforma tarda ' + x.paceMs + ' ms' : 'sin pausas')
+    break
+  }
   case 'swap': {
     if (!f.old || !f.new) { console.error('uso: bin/candado swap --old <imei> --new <imei> [--order safe|release_first] [--no-unlock] [--relock]'); process.exit(2) }
     const r = await api('POST', '/swap', { old: String(f.old), new: String(f.new), tenant: f.tenant, order: f.order, unlockFirst: !f['no-unlock'], relockNew: !!f.relock })

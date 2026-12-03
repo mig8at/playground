@@ -247,6 +247,38 @@ la consulta trajo «HOT 50 Pro» y la fila de `user_request_products` quedó con
 `lockDevice` lo bloqueó y `DeviceLockingApiClient::releaseDevices` recibió HTTP 200 con `success:false`,
 `external_service_error` y «Device is not allowed to deregister».
 
+## El backoffice local contra Candado (el cambio de IMEI, CORE-654)
+
+La pestaña «Cambio de equipo» de la ficha del comercio (rama `feature/CORE-654-imei-change` de frontend-monorepo y de
+legacy-backend) se prueba en local contra el gateway real y Candado. Las piezas y por qué:
+
+- **El backend de la rama, en `:8020`**: `tablero/tasks/cambio-imei-garantia/artifacts/lb-serve.sh` corre el worktree
+  `legacy-backend-CORE-654-imei` con el vendor y el `.env` del checkout principal (con `backend on`) y `php -S` (no
+  `artisan serve`: no le pasa a los workers las variables propias). `:8010` está tomado por el admin de DynamoDB.
+- **El staff local**: el login local del backoffice (`BACKOFFICE_LOCAL_LOGIN=1`, ADR-0009) manda el token
+  `local-staff`, que el legacy rechaza a propósito, y en local no hay gateway que ponga `x-principal-id`. El parche
+  `artifacts/legacy-local-staff.patch` lo acepta sólo con `APP_ENV=local` y `BACKOFFICE_ACCEPT_LOCAL_STAFF=1`, y usa
+  `BACKOFFICE_LOCAL_PRINCIPAL_ID` (el users.id 2) como actor. **No se commitea**: vive sin commitear en el worktree.
+- **El backoffice**: `apps/backoffice/.env` del worktree con `APP_ENV=local`, `VITE_API_URL=http://localhost:8020` y
+  `BACKOFFICE_LOCAL_LOGIN=1`; se levanta con el preview `backoffice-core654` (:5175). Entra cualquier correo.
+- **El crédito**: `bin/candado adopt <solicitud>` lo trae con la tenant del comercio (`local-270`) y
+  `bin/candado phone <imei> --tenant local-270 [--locked]` lo deja como el celular de la izquierda.
+
+**Las marcas de falla y las pausas valen para el backoffice** (desde el 2026-12-03). Los puntos del flujo viven en el
+servidor (`bin/candado fail-at <paso…>|clear`) y, mientras un paso está marcado, toda llamada que le corresponde falla
+con un 500: el gateway lo devuelve como 502 «External service error». La llamada se reconoce por la operación y el
+equipo (el celular en foco es el actual): `query` del actual → `status_old`, `upload` → `enroll_new`, `query` de otro →
+`status_new`, `lock` de otro → `lock_new`, `unlock` del actual → `unlock_old`, `release` del actual → `release_old`.
+«Guardar en la base» sólo existe en el ensayo. `bin/candado pace 1500` (o «Con pausas») hace esperar cada llamada,
+para ver el flujo del backoffice avanzar. Cuando se libera el celular en foco y hay uno más nuevo enrolado en la misma
+tenant, el celular pasa a ser ese.
+
+Medido el 2026-12-03 en el backoffice local, solicitud 468520 de CeluRD Test (celular 8091440900): sin fallas, los
+siete pasos y «Equipo cambiado»; con `enroll_new` marcado, «Se rompió en Registrar el equipo nuevo» (HTTP 502) y nada
+que deshacer; con el actual bloqueado y `release_old` marcado, el crédito quedó en el nuevo y «falta liberar el
+anterior»; el reintento chocó con `DEVICE_INVALID_STATE` (el desbloqueo del viejo seguía pendiente) y, después de
+`bin/candado checkin <viejo>`, terminó «Equipo cambiado».
+
 ## Lo que falta
 
 - El escaneo con cámara (`imei/scan`): `imei-screen` va por el formulario manual.

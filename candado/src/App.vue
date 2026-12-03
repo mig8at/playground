@@ -12,7 +12,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { readSize, saveSize, fitRegions, cssSize, vResize, bindThemeToggle } from './workbench.js'
 
-const EMPTY = { phoneStart: null, focus: '', lineage: [], devices: [], knobs: {}, events: [], gatewayUp: false, gateway: '' }
+const EMPTY = { phoneStart: null, focus: '', lineage: [], devices: [], knobs: {}, events: [], gatewayUp: false, gateway: '', failAt: [], paceMs: 0 }
 const state = ref({ ...EMPTY })
 const apiError = ref('')
 async function api(method, path, body) {
@@ -107,15 +107,16 @@ const FLOW = [
   { id: 'save', label: 'Guardar en la base', name: 'Guardar el cambio en la base' },
   { id: 'release_old', label: 'Liberar el actual', name: 'Liberar el IMEI actual' },
 ]
-const failAt = ref(new Set(String(readPref('candado.failAt', '')).split(',').filter(Boolean)))
+// Las marcas viven en el servidor: valen también para un cambio que llega de afuera (el backoffice por el gateway).
+const failAt = computed(() => new Set(state.value.failAt || []))
+async function setFails(next) { await api('POST', '/fail-at', { steps: [...next] }); await load() }
 function toggleFail(id) {
   const next = new Set(failAt.value)
   if (next.has(id)) next.delete(id)
   else next.add(id)
-  failAt.value = next
-  savePref('candado.failAt', [...next].join(','))
+  return setFails(next)
 }
-function clearFails() { failAt.value = new Set(); savePref('candado.failAt', '') }
+function clearFails() { return setFails(new Set()) }
 const isMora = computed(() => !!phone.value?.locked)
 // Cómo le fue a cada paso en el cambio en curso o en el último: ok · bad · skip (no llegó). Null si no hubo cambio.
 const steps = computed(() => (running.value ? liveSteps.value : result.value?.steps) || null)
@@ -131,8 +132,9 @@ const undoSteps = computed(() => (steps.value || []).filter((s) => s.kind === 'c
 const newImei = ref('')
 const result = ref(null)
 const openStep = ref(null)
-const realPace = ref(readPref('candado.pace', 'real') !== 'fast')
-function setPace(v) { realPace.value = v; savePref('candado.pace', v ? 'real' : 'fast') }
+// La pausa también vive en el servidor: frena cada llamada a la plataforma, venga de donde venga.
+const realPace = computed(() => (state.value.paceMs || 0) > 0)
+async function setPace(v) { await api('POST', '/pace', { ms: v ? STEP_DELAY_MS : 0 }); await load() }
 const STEP_DELAY_MS = 1500
 const KIND = { check: 'consulta', action: 'acción', compensation: 'deshacer', save: 'base', stop: 'corte' }
 const liveFrom = ref(0)
@@ -151,7 +153,7 @@ async function runSwap() {
   const poll = setInterval(load, 500)
   try {
     result.value = await api('POST', '/swap', { tenant: phone.value.tenant, old: phone.value.imei, new: liveNew.value, order: 'safe',
-      unlockFirst: true, relockNew: true, stepDelayMs: realPace.value ? STEP_DELAY_MS : 0, failAt: [...failAt.value] })
+      unlockFirst: true, relockNew: true, stepDelayMs: 0, failAt: failAt.value.has('save') ? ['save'] : [] })
     if (result.value.ok) newImei.value = ''
   } catch (e) { result.value = { ok: false, outcome: e.message, steps: [] } }
   clearInterval(poll)
@@ -324,7 +326,7 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
             </div>
             <div class="swap-opts">
               <button type="button" class="btn btn-sm" :disabled="running || !state.gatewayUp || newImei.length !== 15" @click="runSwap">{{ running ? 'Cambiando…' : 'Cambiar IMEI' }}</button>
-              <label class="checkbox-row small"><input :checked="realPace" type="checkbox" class="checkbox" :disabled="running" @change="setPace($event.target.checked)" /> Con pausas, como en la realidad ({{ STEP_DELAY_MS / 1000 }} s por paso)</label>
+              <label class="checkbox-row small"><input :checked="realPace" type="checkbox" class="checkbox" :disabled="running" @change="setPace($event.target.checked)" /> Con pausas, como en la realidad ({{ STEP_DELAY_MS / 1000 }} s por llamada a la plataforma, también desde el backoffice)</label>
             </div>
             <div v-if="!state.gatewayUp" class="alert alert-warn"><div class="alert-title">El gateway no contesta en {{ state.gateway }}</div></div>
             <ol v-if="running" class="steps">
@@ -366,7 +368,7 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
       </div>
       <div class="region-body">
         <div class="aux-pad">
-          <p class="hint">Tocá un punto para que la plataforma (o la red) se caiga en ese paso. Los rechazos por reglas salen de las hipótesis, abajo.</p>
+          <p class="hint">Tocá un punto para que la plataforma (o la red) se caiga en ese paso. La marca queda hasta que la quites y vale también para un cambio desde el backoffice local (salvo «Guardar en la base», que sólo existe en el ensayo). Los rechazos por reglas salen de las hipótesis, abajo.</p>
           <ol class="flow">
             <li v-for="n in FLOW" :key="n.id" class="flow-node" :class="[flowStatus(n), { fail: failAt.has(n.id), off: n.mora && !isMora }]">
               <button type="button" class="flow-dot" :disabled="running || (n.mora && !isMora)" :aria-pressed="failAt.has(n.id)"

@@ -6,7 +6,7 @@ created: "2026-12-02T14:34:24-05:00"
 knowledge: [device-locking, device-imei-validation, backoffice-merchants]
 jira: [CORE-654]
 jira_title: "Cambio de IMEIs"
-ramas: legacy-backend:CORE-654
+ramas: legacy-backend:CORE-654, frontend-monorepo:CORE-654
 ---
 
 ## Pendientes
@@ -36,8 +36,11 @@ ramas: legacy-backend:CORE-654
   tiene su propio intercambio de IMEI. Hasta entonces mandan las premisas P1–P3 de `candado/CLAUDE.md` (2026-12-03).
   Termina con las respuestas y las perillas de Candado ajustadas a ellas.
   Depende de: quien maneje la cuenta de Trustonic — el canal con ellos.
-- [ ] Definir con Joel la pestaña de la ficha del comercio y hacer el front (frontend-monorepo).
-  Depende de: Joel — la forma de la pestaña.
+- [x] La pestaña «Cambio de equipo» en la ficha del comercio (frontend-monorepo `feature/CORE-654-imei-change`,
+  `62f282c24`): buscar por celular, estado del equipo en la plataforma, IMEI actual e IMEI nuevo, el código del cliente y
+  el flujo de pasos en vivo con el paso donde se rompió. Probada en local contra Candado (ver la pila).
+- [ ] Mostrarle la pestaña a Joel y ajustar la forma si la quiere distinta.
+  Depende de: Joel — su visto bueno.
 - [ ] Pedir el permiso nuevo en `authz-policies` y las rutas en el API gateway (infrastructure); termina con las
   cinco rutas detrás de un permiso en dev.
 - [ ] Pasar la rama por Goldfish (`make goldfish-check`) antes de abrir el PR.
@@ -160,6 +163,11 @@ tomadas el 2026-12-02 tras la revisión en frío (la pila dice por qué); lo que
 - Créditos sin IMEI enrolado.
 
 ## Cómo se comprueba
+
+**La pantalla, de punta a punta en local**: el backoffice de la rama contra el backend de la rama (`:8020`) y Candado;
+cómo se arma, en `candado/CLAUDE.md` §«El backoffice local contra Candado». Prueba: la solicitud 468520 de CeluRD
+Test, buscada por el celular 8091440900; las fallas se marcan con `bin/candado fail-at <paso>` y las pausas con
+`bin/candado pace 1500`.
 
 Local, contra Candado (#148): `bin/candado backend on` (legacy-backend local al gateway real y al buzón), y las
 rutas con la sesión de staff del backoffice o una receta del harness que llame al servicio. Las fallas se provocan con
