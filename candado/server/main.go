@@ -419,7 +419,16 @@ func (s *Server) lbone(w http.ResponseWriter, r *http.Request) {
 	short := map[string]string{"device/upload": "upload", "query/devices": "query", "device/lock": "lock",
 		"device/unlock": "unlock", "device/release": "release", "device/pinunlock": "pinunlock", "device/notify": "notify"}[op]
 	if f := s.takeFault(short); f != nil && f.Status != 200 {
-		s.event(Event{Source: "lbone", Op: short, Tenant: tenant, Code: f.Code, Detail: fmt.Sprintf("falla inyectada: HTTP %d", f.Status), Fault: true})
+		// El IMEI al que iba la llamada, para que la caída aparezca en el paso a paso de ese equipo.
+		imei, _ := body["imei"].(string)
+		for _, key := range []string{"lockList", "unLockList", "deviceReleaseList", "deviceList"} {
+			if l := listOf(body, key); imei == "" && len(l) > 0 {
+				imei = l[0]
+			}
+		}
+		d := s.st.Devices[imei]
+		s.event(Event{Source: "lbone", Op: short, IMEI: imei, Tenant: tenant, Code: f.Code, Detail: "falla inyectada",
+			Before: describe(d), After: describe(d), Fault: true})
 		lboneError(w, f.Status, f.Code)
 		return
 	} else if f != nil {
@@ -876,6 +885,9 @@ type SwapInput struct {
 	RelockNew bool `json:"relockNew"`
 	// Pausa entre pasos, para verlo como en la realidad (la interfaz lee los pasos mientras corren). Máximo 5 s.
 	StepDelayMs int `json:"stepDelayMs"`
+	// Los pasos donde la plataforma (o la red) se cae una vez: status_old · enroll_new · status_new · lock_new ·
+	// unlock_old · save · release_old. Son caídas; los rechazos por reglas salen de las hipótesis.
+	FailAt []string `json:"failAt"`
 }
 
 type Call struct {
@@ -1044,8 +1056,28 @@ func (s *Server) swap(in SwapInput) SwapResult {
 		return stop("no empezó")
 	}
 
+	// failHere: si el paso está marcado, la próxima llamada de esa operación a la plataforma falla con un 500.
+	failSet := map[string]bool{}
+	for _, f := range in.FailAt {
+		failSet[f] = true
+	}
+	failHere := func(step, op string) {
+		if !failSet[step] {
+			return
+		}
+		s.mu.Lock()
+		s.st.Faults = append([]Fault{{Op: op, Status: 500, Code: "INTERNAL_ERROR", Times: 1}}, s.st.Faults...)
+		s.event(Event{Source: "seed", Op: "fault", Detail: "falla marcada en el paso «" + step + "»"})
+		s.mu.Unlock()
+	}
+
 	// 1. El IMEI actual tiene que estar enrolado en esta tenant.
+	failHere("status_old", "query")
 	c := status(in.Old)
+	if c.Error == "" && !c.OK {
+		add("Consultar el IMEI actual", "stop", c, false, explain(c, ""))
+		return stop("no empezó: no se pudo consultar el IMEI actual, nada cambió")
+	}
 	if c.Error != "" {
 		add("Consultar el IMEI actual", "stop", c, false, c.Error)
 		return stop("el gateway no contesta")
@@ -1081,10 +1113,12 @@ func (s *Server) swap(in SwapInput) SwapResult {
 	}
 
 	// Orden seguro: lo irreversible (liberar el viejo) va último.
+	failHere("enroll_new", "upload")
 	c = enroll()
 	if !add("Enrolar el IMEI nuevo", "action", c, c.OK, explain(c, "enrolado")) {
 		return stop("falló el enrolamiento del nuevo: nada cambió afuera, el actual sigue como estaba")
 	}
+	failHere("status_new", "query")
 	c = status(in.New)
 	f2, _, _, newName := statusOf(c)
 	if !add("Consultar el IMEI nuevo", "check", c, f2 && newName != "", fmt.Sprintf("el gateway lo reporta como %q", newName)) {
@@ -1101,6 +1135,7 @@ func (s *Server) swap(in SwapInput) SwapResult {
 	}
 	stuckNew := "⚠ INCONSISTENTE: no se pudo deshacer: el nuevo quedó enrolado en la plataforma sin crédito"
 	if oldLocked && in.RelockNew {
+		failHere("lock_new", "lock")
 		c = lock(in.New)
 		if !add("Bloquear el IMEI nuevo", "action", c, c.OK, explain(c, "bloqueado: el crédito sigue en mora")) {
 			if !undoNew() {
@@ -1110,6 +1145,7 @@ func (s *Server) swap(in SwapInput) SwapResult {
 		}
 	}
 	if oldLocked && unlockFirst {
+		failHere("unlock_old", "unlock")
 		c = unlock(in.Old)
 		if !add("Desbloquear el IMEI actual", "action", c, c.OK, explain(c, "desbloqueado para poder liberarlo")) {
 			if !undoNew() {
@@ -1121,7 +1157,22 @@ func (s *Server) swap(in SwapInput) SwapResult {
 	}
 	// Como el backend: la base pasa al nuevo ANTES de liberar el viejo, y liberar va último. Si liberar falla, el crédito
 	// ya está bien y el viejo sigue gestionado: el backend lo deja en `release_pending` y lo reintenta.
+	if failSet["save"] {
+		// La base es simulada en Candado; el backend, si la transacción falla, deshace lo hecho en la plataforma.
+		add("Guardar el cambio en la base", "save", nil, false, "falla marcada: la base no guardó (en el backend, la transacción se revierte)")
+		okNew := undoNew()
+		okOld := true
+		if unlocked {
+			c3 := lock(in.Old)
+			okOld = add("Volver a bloquear el IMEI actual", "compensation", c3, c3.OK, explain(c3, "bloqueado como estaba"))
+		}
+		if !okNew || !okOld {
+			return stop(stuckNew)
+		}
+		return stop("no se pudo guardar en la base: se deshizo lo hecho en la plataforma, el actual sigue como estaba")
+	}
 	add("Guardar el cambio en la base", "save", nil, true, "user_request_products con el IMEI nuevo, el anterior al historial, device_locks del anterior cerrados")
+	failHere("release_old", "release")
 	c = release(in.Old)
 	if !add("Liberar el IMEI actual", "action", c, c.OK, explain(c, "liberado: ya no se puede gestionar")) {
 		res.OK = true

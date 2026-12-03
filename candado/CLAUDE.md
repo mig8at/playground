@@ -10,14 +10,31 @@ cómo responde LB One. No hay documentación pública de Trustonic ni de LB One;
 (`openapi.yaml`, `infra/client/acl/*`) y lo que no se sabe es una perilla. Una hipótesis se confirma en qa (que le
 habla al LB One real con tenants de prueba) o con quien maneje la cuenta, nunca acá.
 
-## La vista simple (la que abre por defecto)
+## La pantalla (una sola vista, desde el 2026-12-03)
 
-Un solo celular, para ver el cambio paso a paso (decisión de Miguel, 2026-12-02: «lo más simple posible; vamos
-agregando uno a uno»). Izquierda: el celular (modelo, IMEI, estado, «Bloquear» / «Desbloquear» por el gateway, los IMEI
-que tuvo) y **Paso a paso**: cada cambio de estado de sus IMEI en orden (vendido, bloquear, enrolar, desbloquear,
-liberar…), con lo que respondió la plataforma o el código con que falló. Centro: cambiar el IMEI, con «Generar» (un IMEI
-de prueba válido) y los pasos del cambio. Derecha: las hipótesis. Lo demás (créditos, qa, llamadas, mensajes, fallas)
-está en **«Avanzado»**, en la barra de abajo; la elección se recuerda en el navegador.
+Una sola vista, sin «Avanzado» (decisión de Miguel, 2026-12-03: la vista simple ya muestra las reglas del flujo, cómo
+falla y qué error da). Lo que tenía la vista avanzada sigue **por consola**: créditos reales de la base local y qa
+(`bin/candado credits`, `adopt`), el buzón de mensajes (`messages`), las llamadas crudas (`calls`), las fallas por
+operación (`fault`) y el ensayo con otro orden o tenant (`swap`). El servidor no cambió: sus rutas siguen.
+
+- **Izquierda, el celular:** modelo, IMEI, estado, «Bloquear» / «Desbloquear» por el gateway, los IMEI que tuvo, y
+  **Paso a paso**: cada cambio de estado de sus IMEI en orden, con lo que respondió la plataforma o el código con que
+  falló (una caída dice «(caída)»). Debajo del celular, **Equipos sueltos en la plataforma**: los enrolados que no son el
+  celular de ningún crédito, que es lo que deja un cambio que no se pudo deshacer.
+- **Centro, cambiar el IMEI:** el IMEI nuevo («Generar» da uno válido), «Cambiar IMEI», las fallas marcadas y los pasos
+  del cambio con su HTTP y su código.
+- **Derecha, el flujo:** un punto por paso del orden seguro (consultar el actual, enrolar el nuevo, consultar el nuevo,
+  bloquear el nuevo y desbloquear el actual —éstos dos sólo con mora—, guardar en la base, liberar el actual). **Tocar un
+  punto lo marca «falla acá»**: la plataforma (o la red) se cae una vez en ese paso (`failAt` del ensayo; HTTP 500
+  `INTERNAL_ERROR`). Se pueden marcar varios. Después de cada cambio, cada punto dice ✓, ✗, «no llegó» (o «pendiente»
+  mientras corre), y debajo aparece **Lo que se deshizo**. Las caídas son de los puntos; los rechazos por reglas salen de
+  las **Hipótesis**, plegables debajo. Las marcas y la preferencia de pausas se recuerdan en el navegador.
+- «Guardar en la base» es simulado en Candado (el ensayo no tiene base): su falla deshace como el backend (libera el
+  nuevo y, si se desbloqueó, vuelve a bloquear el actual).
+
+Medido el 2026-12-03 en el navegador: sin mora y con «Liberar el actual» marcado, «⚠ cambiado, pero el anterior sigue
+enrolado: falta liberarlo», con ✓ en los demás puntos; con mora, la hipótesis 422 y «Desbloquear el actual» marcado,
+«⚠ INCONSISTENTE», «Lo que se deshizo: ✗ Liberar el IMEI nuevo» y el nuevo como equipo suelto, bloqueado.
 
 - **El estado limpio es el de un celular recién vendido: enrolado y desbloqueado** (decisión de Miguel, 2026-12-02). Es el
   caso normal del cambio por garantía, sin ningún bloqueo. La mora es un caso aparte que se arma encima con «Bloquear».
@@ -129,28 +146,22 @@ Medido el 2026-12-02 con el gateway `d136fff`:
 - Preguntar si el gateway está arriba no ensucia las llamadas: la sonda va sin `X-Lb-Tenant-Id`, y el gateway contesta
   400 desde su middleware sin llegar a LB One.
 
-## Los créditos de la base, y el modo qa
+## Los créditos de la base (por consola)
 
-El panel izquierdo tiene dos pestañas: **Créditos** (los vigentes con equipo de la base, los últimos 40 o los que
-coinciden con la búsqueda por solicitud o IMEI) y **Equipos** (los del LB One simulado). Se lee por `bin/pg sql`, sólo
-lectura (`server/credits.go`).
+Hasta el 2026-12-03 tenían su pestaña y un modo qa en la pantalla; hoy son sólo de la consola. Se leen por `bin/pg sql`,
+sólo lectura (`server/credits.go`).
+
+    bin/candado credits [--target qa] [--q <solicitud|imei>]   # los créditos vigentes con equipo, y si están listos
+    bin/candado adopt <solicitud>                              # sólo local: trae su IMEI a Candado
 
 - **«Listo» es lo mismo que pide el backend del cambio** (`DeviceSwapService::context` de CORE-654): crédito vigente,
   path IMEI, con IMEI, comercio con tenant de Trustonic y sin bloqueo en vuelo (`pending`, `pending_release`); además
   un IMEI con Luhn y, en local, que esté en Candado. Cada uno que no está listo dice por qué.
-- **«Traer a Candado»** (local) inscribe el IMEI de un crédito en el LB One simulado con el alias de la tenant de su
-  comercio, bloqueado si la base tiene un bloqueo abierto. No aparece para un IMEI sin Luhn: medido el 2026-12-02, 6 de
-  los 9 créditos locales de CeluRD tienen IMEI que armó el harness antes de la corrección y el gateway real rechazaría.
-- Elegir un crédito listo llena el IMEI actual y la tenant del ensayo.
-- **qa, en la barra de abajo («Local · qa»), es SÓLO LECTURA**: allá el gateway le habla a la plataforma real con
-  teléfonos físicos y liberar es irreversible. En qa se apagan el ensayo, las perillas, las fallas, el reinicio y «Traer
-  a Candado»; el servidor rechaza con 403 cualquier escritura con `target: qa`. La barra lleva la marca «qa · sólo
-  lectura» y una línea de advertencia. Sirve para elegir el crédito y el equipo antes de una prueba real y ver después
-  cómo quedó en la base (`device_locks`; `device_swaps` cuando el backend llegue a qa). El estado del equipo en la
-  plataforma real no se ve: la base dice lo que se intentó. La elección se recuerda en el navegador.
-
-    bin/candado credits [--target qa] [--q <solicitud|imei>]
-    bin/candado adopt <solicitud>          # sólo local
+- **`adopt`** inscribe el IMEI de un crédito local en el LB One simulado con el alias de la tenant de su comercio,
+  bloqueado si la base tiene un bloqueo abierto. Medido el 2026-12-02: 6 de los 9 créditos locales de CeluRD tienen IMEI
+  que armó el harness antes de la corrección de Luhn, y el gateway real los rechazaría.
+- **qa es SÓLO LECTURA**: allá el gateway le habla a la plataforma real con teléfonos físicos y liberar es irreversible.
+  El servidor rechaza con 403 cualquier escritura con `target: qa`.
 
 ## legacy-backend local contra Candado
 
