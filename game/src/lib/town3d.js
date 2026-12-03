@@ -233,13 +233,16 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
    if(o.tipo==='aire')items.push({piece:'Prop_ACUnit',x:o.x,y:L.h+.25,z:o.z,ry});
    else roofProps.push({modelo:o.tipo==='tanque'?'tanque_agua':o.tipo==='matera'?'matera_azotea':o.tipo,x:o.x,y:L.h+R,z:o.z,ry,o:{w,paleta:Math.floor(hash(id,Math.round(o.x*7),seed+311)*8)}});}
   // ---------- Fachadas: cada lado de casilla que da afuera, en tres módulos de 2 m ----------
+  // (LA CARA DE ADENTRO DE LA MEDIANERA —2026-12-03, Miguel: «paredes que no se ven»—: junto a un vecino, cada uno ponía sólo su pared de
+  // choque, y el muro que se ve, por encima del vecino; por debajo no lo dibujaba ninguno de los dos y desde adentro de un apartamento se
+  // veía la calle de más allá. Ahora cada piso que tapa el vecino lleva el muro liso de su fachada —la pieza trae su cara de adentro—)
   for(const [x,y] of cells)for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;if(sameLot(nx,ny,id))continue;
    const ex=(x+.5+dx*.5)*S,ez=(y+.5+dy*.5)*S,tx=dy,tz=-dx,ry=Math.atan2(dx,dy),h=dy!==0,lineKey=h?'h:'+ez.toFixed(2):'v:'+ex.toFixed(2);
    const other=lotAtCell(nx,ny);
    // Medianera: la pared de choque la pone cada uno de su lado; por encima del vecino más bajo, el muro que asoma es
    // fachada (con las ventanas que el plano le pone en esos pisos).
    // (con mansarda: frente a un vecino igual de alto o más, el muro llega a su cubierta; si no, ahí hay pendiente y es pretil)
-   let f0=0;if(other>=0){const O=lots[other];wallAny(ex-tx*S/2,ez-tz*S/2,ex+tx*S/2-dx*THIN,ez+tz*S/2-dy*THIN,-1e3,L.h+(fs.mansard&&O.floors>=L.floors?MANSARDA.alto:AZOTEA.pretil));
+   let f0=0;if(other>=0){const O=lots[other];for(let f=0;f<Math.min(O.floors,L.floors);f++)for(let k=0;k<3;k++){const c=-S/2+1+2*k;items.push({piece:fs.plain,x:ex+tx*c,y:f*FLOOR,z:ez+tz*c,ry,tint:tintCul});}wallAny(ex-tx*S/2,ez-tz*S/2,ex+tx*S/2-dx*THIN,ez+tz*S/2-dy*THIN,-1e3,L.h+(fs.mansard&&O.floors>=L.floors?MANSARDA.alto:AZOTEA.pretil));
     {const top=O.h+(O.raise||0),from=Math.min(O.floors,L.floors)*FLOOR+R;// entre el techo del vecino y donde empieza lo nuestro
      if(from-top>.02&&O.floors<=L.floors)for(let k=0;k<3;k++){const c=-S/2+1+2*k;fixed.push({piece:fs.plain,x:ex+tx*c,y:top,z:ez+tz*c,ry,sy:(from-top)/3,tint:tintCul});}}
     if(O.floors>=L.floors){// con mansarda, por encima del vecino asoma el muro de la mansarda (3 m)
