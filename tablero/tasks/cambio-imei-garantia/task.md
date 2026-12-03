@@ -26,8 +26,18 @@ ramas: legacy-backend:CORE-654, frontend-monorepo:CORE-654
   aprobada y su fila en la tabla del messaging-service.
 - [x] Tests de feature del servicio con `Http::fake` — `DeviceSwapServiceTest` (13) en `ce4fb349c`; romper el orden o
   las compensaciones los hace fallar (ver la pila).
-- [ ] Probar en Trustonic real, con un equipo de prueba, liberar un equipo bloqueado y re-enrolar uno liberado.
-  Depende de: quien maneje la cuenta de Trustonic — un equipo y una tenant de prueba.
+- [ ] Probar el cambio en Trustonic real (siguiente paso, 2026-12-04). Ya hay: bloquear y desbloquear medidos en el
+  teléfono de Duncan desde el modo QA de Candado (`make candado-qa`), y el segundo teléfono de Q confirmado fuera de la
+  plataforma (ver la pila). Viejo = `866572078715985` (Duncan), nuevo = `866572078698421` (Q, IMEI 1). Falta, en orden:
+  1. preguntarle a Duncan si un IMEI liberado se puede volver a enrolar (sin esto no se libera el suyo);
+  2. armar el cambio en la pestaña «Cambiar el IMEI» de Candado en qa: los dos IMEI en `CANDADO_QA_IMEIS`, enrolar y
+     liberar sólo dentro del cambio y con confirmación;
+  3. correrlo con los dos teléfonos prendidos y con datos, y Duncan y Q contando qué ven: enrolar el nuevo → consultarlo
+     (tiene que traer modelo) → liberar el de Duncan.
+  Termina con el cambio medido en la pila. ⚠ Para un IMEI desconocido el gateway dice `COMPLETED`: se mira el modelo.
+  Depende de: Duncan — si el IMEI liberado se re-enrola.
+- [ ] Que revisen y mergeen el arreglo de `stateInfo` (el estado se lee de ahí, no de `lockStatus`):
+  [#2210](pr:legacy-backend#2210) a qa y [#2211](pr:legacy-backend#2211) a lab. Termina mergeados.
 - [ ] Mandarle a Trustonic las preguntas que la documentación pública no contesta: si rechaza otra acción mientras hay
   una transición pendiente, cuánto tarda en aplicarse, si acepta liberar un equipo con un desbloqueo pendiente y si
   tiene su propio intercambio de IMEI. Hasta entonces mandan las premisas P1–P3 de `candado/CLAUDE.md` (2026-12-03).
