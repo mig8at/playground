@@ -130,19 +130,21 @@ function build(type,r,models=null){
 // color, que se pone rojiza al frenar; los semáforos, con la luz de su eje. Cada vehículo lleva un `group` liviano ({visible, position})
 // para lo de siempre de DemoView: ocultar los que no se ven (ocultarMoviles), y el minimapa.
 export const TRAFICO={cantidad:null,porCasillas:10};// (10: unos 60 en la ciudad 1 —con 100 la red se congestiona y bajan a menos de 5 km/h; con 60, ~9—, validar-flota 2026-11-26)// (cuántos: TRAFICO.cantidad, o uno cada porCasillas casillas de calle)
-export function createTraffic(world,{seed=1,density=1,models=null,plan=null,cantidad=null}={}){
+// (vacia —2026-12-03, Miguel: «esos carros… en la primera versión van a estar en el concesionario»—: la calle sin vehículos —ni carros, ni
+// buses de línea, ni los vecinos del monte—; lo que el juego le pregunta al tráfico —choques, el dron— sigue contestando, con nada)
+export function createTraffic(world,{seed=1,density=1,models=null,plan=null,cantidad=null,vacia=false}={}){
  const S=CELL,group=new THREE.Group();group.name='trafico';
  const rr=rng(seed*53+11),colorDe=tipo=>tipo==='taxi'?'#f6c90e':tipo==='cop'?'#2a57d6':tipo==='bus'?BUS_COLORS[Math.floor(rr()*BUS_COLORS.length)]:CAR_COLORS[Math.floor(rr()*CAR_COLORS.length)];
  const calles=(()=>{let n=0;const {W,H,road}=world.roads;for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(road(x,y))n++;return n;})();
  // (el monte —engine/monte.js, 2026-11-26—: las salidas del mundo con los paseos de la ciudad, y los circuitos de los vecinos que viven allá)
- const RM=plan?redMonte(plan):null;
+ const RM=plan&&!vacia?redMonte(plan):null;
  // (LOS AUTOS DE LA MESA —lib/autos3d.js, 2026-11-26, Miguel: «llévalos a la ciudad»—: cada vehículo del tráfico es uno de sus diseños, con
  // las medidas de ese diseño —el tráfico mueve la caja que va a dibujar—: el carro, uno de los cinco del concesionario; el taxi, la patrulla y
  // el bus, los suyos)
  const CARROS_TRAFICO=[['sedan',.3],['compacto',.25],['camioneta',.2],['pickup',.15],['deportivo',.1]];
  const hacer=(tipo,r)=>{let id=tipo==='taxi'?'taxi':tipo==='cop'?'patrulla':tipo==='bus'?'bus':null;if(!id){let p=r();id=CARROS_TRAFICO.find(([,w])=>(p-=w)<=0)?.[0]||'sedan';}
   const d=disenoDe(id),c=CAJAS[tipo]||CAJAS.car;return {len:d.len,wid:d.wid,alto:d.alto,vmax:c.vmax[0]+r()*(c.vmax[1]-c.vmax[0]),diseno:id};};
- const T=crearTrafico({...world.roads,exits:RM?RM.salidas:world.roads.exits,circuitos:RM?.circuitos||[],largoMonte:RM?.largo||0},{hacer,seed,density,plan,S,cantidad:cantidad??TRAFICO.cantidad??Math.max(8,Math.round(calles/TRAFICO.porCasillas*density))});
+ const T=crearTrafico({...world.roads,exits:vacia?[]:RM?RM.salidas:world.roads.exits,circuitos:RM?.circuitos||[],largoMonte:RM?.largo||0},{hacer,seed,density,plan,S,conLineas:!vacia,cantidad:vacia?0:cantidad??TRAFICO.cantidad??Math.max(8,Math.round(calles/TRAFICO.porCasillas*density))});
  // Las luces de los semáforos del equipamiento: tres por semáforo (rojo, ámbar, verde), en una malla instanciada por eje y
  // color (seis llamadas en total); cada cuadro se prende la de su eje. Un brazo N o S regula a los que vienen por el eje
  // norte–sur ('v'); E u O, el este–oeste ('h'). Mira a su brazo (contrato3d BRAZO): el frente (+z) girado por ry.

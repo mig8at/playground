@@ -21,14 +21,11 @@ import {facadeStyle,LEGACY,WINDOWS,VIDRIO_PIEZA,VIDRIO_VENTANAL,ACABADO,VIDRIERA
 
 export const DOBLE={hueco:.9};// (m: el muro que puede quedar entre las dos ventanas del plano que se juntan en una doble)
 export const GRILLA_FACHADA={casilla:CELL,modulo:2,modulos:3,piso:ALTURA.piso};
-export const PUBLICOS=new Set(['hospital','bomberos','colegio','mercado','biblioteca','cine','comisaria']);
-// El estilo de fachada con el que se arma un edificio: el suyo o, en los públicos y los objetivos, el de siempre.
-// LO QUE SE LEVANTA LA PLANTA BAJA (la escalinata, RAISE): la del estilo con que de verdad se arma el edificio —world3d pone raise:
-// fs?.raise, y a los públicos y los objetivos no les pone estilo—. (2026-11-24, Miguel, con una captura de la cuadrícula corrida 60 cm
-// hacia arriba de las ventanas en Calle 13 # 28-15, un hospital: su plano trae una fachada «hotel» con escalinata que el 3D no usa; las
-// paredes, los portales y la elevación del plano la sumaban igual)
-export const subidaDe=B=>B?.fachada&&!PUBLICOS.has(B.type)&&B.type!=='objetivo'?facadeStyle(B.fachada).raise||0:0;
-export const estiloDeLote=B=>B.fachada&&!PUBLICOS.has(B.type)&&B.type!=='objetivo'?facadeStyle(B.fachada):facadeStyle({estilo:LEGACY.ladrillo||'casona'});
+// El estilo de fachada con el que se arma un edificio: el suyo o, sin fachada, el de siempre. LO QUE SE LEVANTA LA PLANTA BAJA (la
+// escalinata, RAISE): la del estilo con que de verdad se arma (world3d pone raise: fs?.raise). (2026-12-03: sin los edificios públicos ni
+// el objetivo, que no llevaban estilo)
+export const subidaDe=B=>B?.fachada?facadeStyle(B.fachada).raise||0:0;
+export const estiloDeLote=B=>B.fachada?facadeStyle(B.fachada):facadeStyle({estilo:LEGACY.ladrillo||'casona'});
 export const VENTANAL='ventanal';// (la pieza propia del ventanal de vivienda: el 3D le pone su nombre según el material)
 
 const celdas=new WeakMap();
@@ -59,7 +56,10 @@ export function modulosDeFachada(bp,B){const S=CELL,de=loteEn(bp),id=B.id,fs=est
   // abajo»—: en el piso de abajo de un dúplex, la casilla de fachada entera —sus tres módulos con ventana y la planta abierta
   // detrás— es una terraza de TERRAZA.fondo con baranda de vidrio; los costados, paños de vidrio, y el del medio, el paso)
   const detrasK=(k,f)=>{const c=coordDe(k),px=h?c:ex-dx*.3,pz=h?ez-dy*.3:c;return B.levels[f]?.rooms.find(q=>px>q.x&&px<q.x+q.w&&pz>q.y&&pz<q.y+q.h);};
-  const terrazaAt=f=>!!B.duplex&&f===floors-1&&f>=1&&other<0&&[0,1,2].every(k=>winMod(k,f)&&detrasK(k,f)?.abierto);
+  // (2026-12-03: y con ventanas del plano de TERRAZA.ventanaMin o más: el vidrio de la terraza va de lado a lado del módulo y, detrás de una zona
+  // de 2 m —ventanas de 0,8 m—, pasaba por donde el plano dice muro: lib/fugas-luz.js lo midió en un dúplex de la ciudad 1)
+  const anchaK=(k,f)=>{const a=hit(lines[f].w.get(lineKey),coordDe(k));if(!a)return false;const [a0,a1]=aLoLargo(a,h);return a1-a0>=TERRAZA.ventanaMin-1e-6;};
+  const terrazaAt=f=>!!B.duplex&&f===floors-1&&f>=1&&other<0&&[0,1,2].every(k=>winMod(k,f)&&detrasK(k,f)?.abierto&&anchaK(k,f));
   // (2026-12-01: y sólo si las dos ventanas del plano quedan juntas —a lo sumo DOBLE.hueco de muro entre ellas—: la doble es un solo vidrio
   // centrado en la junta, y con dos ventanas separadas su vidrio pasaba por donde el plano dice muro —lib/fugas-luz.js lo medía como fuga—)
   const juntas=(f,k)=>{const a=hit(lines[f].w.get(lineKey),coordDe(k)),b=hit(lines[f].w.get(lineKey),coordDe(k+1));if(!a||!b)return false;if(a===b)return true;const [a0,a1]=aLoLargo(a,h),[b0,b1]=aLoLargo(b,h);return Math.max(a0,b0)-Math.min(a1,b1)<=DOBLE.hueco+1e-6;};
@@ -98,7 +98,7 @@ export const PUERTA_DOBLE_ALTO=PUERTA.alto+PUERTA.dintel;// (el marco hermético
 // (rejas: la baranda de la terraza —2026-11-24, Miguel: «los balcones… los dejas como si fueran vidrios, de pronto por el estilo
 // moderno; déjalos mejor como barandas»—: la de barrotes de lib/downtown3d.js BARANDA, también en el frente del balcón común, y
 // no un paño de vidrio bajo ni el antepecho macizo Trim_Wall_Guard)
-export const TERRAZA={fondo:1.4,paso:'DoorFrame_Metal_Single',vidrio:'Metal_FullWindow',baranda:1.05,rejas:'Baranda_Barrotes'};
+export const TERRAZA={fondo:1.4,ventanaMin:1.2,paso:'DoorFrame_Metal_Single',vidrio:'Metal_FullWindow',baranda:1.05,rejas:'Baranda_Barrotes'};
 export const BALCON_MARCO='DoorFrame_Trim',BALCON_DELANTE=new Set(['dormitorio','sala','sala_cocina','estudio','habitacion','habitacion_h','oficina','abierta','reuniones','comedor']);
 // (el módulo RECORTADO por un muro de 25 cm que llega en la esquina —engine/grafo-muros.js recortarModulos—: su vano y su pieza
 // van en los 2 − r m que sobran, del lado contrario al muro: x' = d + x·e, con e = (2 − r)/2 y d = −lado·r/2)

@@ -23,7 +23,7 @@ export function crearNombres(X){
   X.instanced(X.group,X.geo(X.base(new THREE.CylinderGeometry(.05,.06,3.3,8))),X.mat({color:'#3a3f43',metalness:.5,roughness:.5}),poles);
   X.capa('edificios:letreros');// Placas: sobre una puerta que dé a la calle (o, si no tiene, en la fachada que da a la calle), con el nombre.
   X.map.blocks.forEach((b,bi)=>{
-   const name=names.blocks[bi],binf=X.blocks[bi];if(X.downtown||!name||binf.site||binf.station||/^(Parque|Plaza)/.test(name))return;
+   const name=names.blocks[bi],binf=X.blocks[bi];if(X.downtown||!name||/^(Parque|Plaza)/.test(name))return;
    let spot=null;
    for(let y=b.y0;y<=b.y1&&!spot;y++)for(let x=b.x0;x<=b.x1&&!spot;x++)if(X.kind[y*X.W+x]===X.K.door){const d=X.DIRS.find(([dx,dy])=>X.OPEN.has(X.at(x+dx,y+dy)));if(d)spot={x,y,d,h:X.CEIL+.42};}
    if(!spot){const f=X.streetFaces.find(f=>f.x>=b.x0&&f.x<=b.x1&&f.y>=b.y0&&f.y<=b.y1);if(f)spot={x:f.x,y:f.y,d:[f.dx,f.dy],h:X.FLOOR+.45};}

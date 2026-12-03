@@ -28,7 +28,8 @@ import {createColorPlano} from '../../lib/colorPlano3d.js';
 import {aparecerEn,sitiosDe} from '../../engine/aparecer.js';
 import {createMapaPintable} from '../../lib/grafitis3d.js';
 import {drawWorldStage} from '../../lib/drawPlan.js';
-import {makeCharacter,moveCharacter} from '../../lib/characters3d.js';
+import {makeCubo,moverCubo} from '../../lib/cubo3d.js';
+import {usuarioActual} from '../../lib/pinturaGuardada.js';
 import {ALCANCE} from '../../engine/medidas.js';
 
 export function crearCarga(X){
@@ -54,7 +55,7 @@ if(X.world){X.scene.remove(X.world.group);X.world.dispose();X.barrios?.dispose()
  ISLA3D.faroles=!X.plan.equipamiento;
  // La gente de la calle: la misma cantidad que en el prototipo (crowd por jugador, los dos equipos).
  X.crowd=createCitizens(X.world,{count:Math.max(0,Math.min(2000,+X.route.query.gente||0)),/* (?gente=N —2026-11-29, la medida de cuántos personajes aguanta la ciudad—: N caminantes de más; sin eso, 0) *//* (la gente de la calle es la de la sociedad: sociedad3d.js) */seed:X.seed.value,templates:X.characters,seats:X.world.benchSeats});X.world.group.add(X.crowd.group);lap('gente calle');
- X.traffic=createTraffic(X.world,{seed:X.seed.value,models:X.carModels,plan:X.plan});X.world.group.add(X.traffic.group);lap('tráfico');
+ X.traffic=createTraffic(X.world,{seed:X.seed.value,models:X.carModels,plan:X.plan,vacia:!X.route.query.trafico});/* (2026-12-03: los carros, sólo en el concesionario —?trafico=1 trae la calle con tráfico, para las pruebas del bus—) */X.world.group.add(X.traffic.group);lap('tráfico');
  // La isla alrededor: playa, montañas y mar; los pueblos, casas, senderos, globo y parapente salen del plano (etapa 9).
  X.island=buildIsland(X.city,{plan:X.plan,buildings:X.buildings,plants:X.plants,nature:X.nature,furniture:X.furniture||X.office?{...(X.furniture||{}),...(X.office||{})}:null});X.world.group.add(X.island.group);lap('isla');
  // Los barrios residenciales de las manzanas de la montaña: edificios como los de la ciudad, con su parque alrededor.
@@ -167,23 +168,12 @@ function trancar(R,conPlano){X.cerraduras=R;
 function ponerDuenos(duenos,yo){const R=X.cerraduras;if(!R)return 0;const mias=Object.keys(duenos||{}).filter(k=>duenos[k]===yo).map(viviendaDePropiedad).filter(Boolean),antes=[...R.abiertas].sort().join();
  R.abiertas=new Set(mias);if([...R.abiertas].sort().join()!==antes){X.cerradoAlPasear=adentroCerrado(X.plan,R);X.world.setCerrados?.(X.cerradoAlPasear);}return mias.length;}
 const trancadoEn=(x,z,r,F)=>!!X.cerraduras&&trancada(X.cerraduras,x,z,r,F);
-// (tFijo: con esa plantilla —al cambiarse de ropa, la misma persona con otra ropa—; si no, una al azar)
-function makeAvatar(tFijo=null){
- if(X.avatar){X.scene.remove(X.avatar.holder);X.avatar.mixer.stopAllAction();X.avatar=null;}
- const lista=X.characters;if(!lista.length&&!tFijo)return;const t=tFijo||lista[Math.floor(Math.random()*lista.length)];X.avatar=makeCharacter(t,Math.random);X.avatar.lods=[];X.avatar.look=t.look;X.avatar.tpl=t;
- X.avatar.holder.visible=(X.third.value||fps.on)&&!X.drone.value;etiquetar(X.avatar.holder,'jugador');X.scene.add(X.avatar.holder);
- // La silueta: el mismo muñeco otra vez, de un color plano, dibujado sólo donde algo lo tapa (prueba de profundidad al
- // revés) y después de todo lo opaco. Así nunca se pierde detrás de una pared.
- // Pero la prueba al revés también da «tapado» contra el propio muñeco (la piel bajo la ropa, el casco bajo el pelo, las
- // caras de atrás) y la silueta salía a manchas encima de él. Por eso el muñeco se dibuja después de lo opaco y marca
- // en el stencil (1) los píxeles donde se ve; la silueta no se pinta ahí. Sus materiales son copias: los de la
- // plantilla los comparte la gente de la calle.
- X.avatar.holder.traverse(o=>{if(!o.isMesh||o.userData.silueta)return;o.renderOrder=998;X.avatar.fadeMats||(X.avatar.fadeMats=[]);
-  o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone();
-  for(const m of [o.material].flat()){Object.assign(m,{stencilWrite:true,stencilRef:1,stencilFunc:THREE.AlwaysStencilFunc,stencilZPass:THREE.ReplaceStencilOp});X.avatar.fadeMats.push(m);}});
- X.avatar.holder.traverse(o=>{if(!o.isSkinnedMesh||o.userData.silueta)return;const m=new THREE.MeshBasicMaterial({color:'#f2c14e',transparent:true,opacity:.55,depthFunc:THREE.GreaterDepth,depthWrite:false,fog:false,stencilWrite:true,stencilRef:1,stencilFunc:THREE.NotEqualStencilFunc,stencilZPass:THREE.KeepStencilOp});
-  (X.avatar.silMats||(X.avatar.silMats=[])).push(m);const sil=new THREE.SkinnedMesh(o.geometry,m);sil.bind(o.skeleton,o.bindMatrix);sil.userData.silueta=true;sil.renderOrder=999;sil.frustumCulled=false;sil.castShadow=false;sil.position.copy(o.position);sil.quaternion.copy(o.quaternion);sil.scale.copy(o.scale);o.parent.add(sil);
-  sil.onBeforeRender=()=>{if(sil.geometry!==o.geometry)sil.geometry=o.geometry;};});
+// EL JUGADOR ES UN CUBO (2026-12-03, Miguel: «un usuario sea un cuadrado con un color… que puedan pintarle la cara y los brazos»;
+// lib/cubo3d.js): del color de su nombre, el mismo que ven los demás (views/demo/presencia.js). En primera persona no se dibuja —la cámara
+// va adentro—; se ve desde el dron y lo ven los otros.
+function makeAvatar(){
+ if(X.avatar){X.scene.remove(X.avatar.holder);X.avatar.dispose();X.avatar=null;}
+ X.avatar=makeCubo(usuarioActual());X.avatar.cubo=true;X.avatar.holder.visible=!!X.drone.value;etiquetar(X.avatar.holder,'jugador');X.scene.add(X.avatar.holder);
  if(X.view.value==='primera'){fps.on=true;fps.enter();}}
 function otherCity(){X.seed.value=X.pickCity(X.team.value);load();}
 function setTeam(t){X.team.value=t;X.seed.value=X.pickCity(t);load();}
@@ -198,10 +188,9 @@ const groundHere=(x,z,feet=0)=>{const sz=X.world.size;if(x>=0&&z>=0&&x<=sz.w&&z<
 // («full body awareness»): el muñeco va debajo de la cámara mirando hacia donde se mira, sin la cabeza (el hueso Head a
 // escala 0 se lleva pelo y sombrero), así al mirar abajo se ven el pecho, las piernas y los pies caminando.
 const FPS_FOV=75,FPS_RUN_FOV=83,FPS_NEAR=.05;
-const fps={on:false,fov:FPS_FOV,roll:0,dip:0,dipV:0,amp:0,head:null,arms:[],sil:[],
- enter(){if(!X.avatar)return;X.avatar.holder.visible=true;this.head=null;this.sil=[];this.arms=[];X.avatar.holder.traverse(o=>{if(o.isBone&&/^Head$/.test(o.name))this.head=o;if(o.userData.silueta){o.visible=false;this.sil.push(o);}});X.camera.near=FPS_NEAR;X.camera.updateProjectionMatrix();
- },
- leave(){if(this.head)this.head.scale.setScalar(1);for(const b of this.arms)b.scale.setScalar(1);this.arms=[];for(const o of this.sil)o.visible=true;this.sil=[];X.camera.near=.15;X.camera.fov=72;this.fov=FPS_FOV;X.camera.rotation.z=0;X.camera.updateProjectionMatrix();},
+const fps={on:false,fov:FPS_FOV,roll:0,dip:0,dipV:0,amp:0,
+ enter(){X.camera.near=FPS_NEAR;X.camera.updateProjectionMatrix();},
+ leave(){X.camera.near=.15;X.camera.fov=72;this.fov=FPS_FOV;X.camera.rotation.z=0;X.camera.updateProjectionMatrix();},
  step(dt,moving,landed){
   const run=moving&&X.player.run,e=new THREE.Euler().setFromQuaternion(X.camera.quaternion,'YXZ');
   // (la amplitud del balanceo entra y sale con el movimiento, para que no salte al arrancar o frenar)
@@ -216,11 +205,8 @@ const fps={on:false,fov:FPS_FOV,roll:0,dip:0,dipV:0,amp:0,head:null,arms:[],sil:
   const fx=-Math.sin(e.y),fz=-Math.cos(e.y),rx=Math.cos(e.y),rz=-Math.sin(e.y);
   X.camera.position.set(X.player.x+rx*bx,X.player.feet+EYE-by+this.dip,X.player.z+rz*bx);
   X.camera.rotation.set(e.x,e.y,this.roll,'YXZ');
-  // El cuerpo: debajo de la cámara, un poco atrás (la cámara queda a la altura de los ojos, delante del cuello) y mirando
-  // hacia donde se mira.
-  // (al mirar abajo el cuerpo se corre más atrás: si no, se ve el cuello desde arriba en vez del pecho y los pies)
-  if(X.avatar){const h=X.avatar.holder,back=.14+.3*Math.max(0,-e.x-.3);h.visible=true;h.position.set(X.player.x-fx*back,X.player.feet,X.player.z-fz*back);h.rotation.y=e.y+Math.PI;
-   moveCharacter(X.avatar,moving?(run?'run':'walk'):'idle',moving?(run?X.RUN:X.WALK)/3.5:0,dt);if(this.head)this.head.scale.setScalar(1e-4);for(const b of this.arms)b.scale.setScalar(1e-4);}
+  // El cubo: donde está el jugador, mirando hacia donde se mira; en primera persona no se dibuja (la cámara va adentro)
+  if(X.avatar){const h=X.avatar.holder;h.visible=false;h.position.set(X.player.x,X.player.feet,X.player.z);h.rotation.y=e.y+Math.PI;moverCubo(X.avatar,moving,dt);}
  },
  };
 // Un paso del jugador (mx, mz: lo que avanza en este cuadro), con los choques. (ayudaEsquinas: en false, como antes —para

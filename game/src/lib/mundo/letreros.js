@@ -6,7 +6,7 @@ export function crearLetreros(X){
  // ---------- Letreros de los locales (sin toldo): nombres de barrio, de un solo color, encendidos de noche ----------
  const shops=[];
  for(const f of X.streetFaces){
-  if(f.inf.site||f.inf.station||f.inf.civic||f.nk===X.K.plaza||X.hash(f.x,f.y,f.dx*5+f.dy+31)<=.24||X.hash(f.x,f.y,91)>.42)continue;
+  if(f.nk===X.K.plaza||X.hash(f.x,f.y,f.dx*5+f.dy+31)<=.24||X.hash(f.x,f.y,91)>.42)continue;
   const [ax,az,bx,bz]=f.e;shops.push({x:(ax+bx)/2+f.dx*.05,y:2.58+(f.inf.raise||0),z:(az+bz)/2+f.dy*.05,ry:Math.atan2(f.dx,f.dy),k:Math.floor(X.hash(f.y,f.x,92)*X.SHOPS.length)});
  }
  const shopMats=X.shopMaterials();

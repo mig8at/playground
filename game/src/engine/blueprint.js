@@ -56,7 +56,7 @@ export const STAGES=[
  {id:1,name:'Terreno',rule:'El tamaño de la ciudad sale de la cantidad de jugadores (~200 casillas de 6 m por jugador). Alrededor, la isla (isla.js): pradera, playa, agua baja y dos o tres macizos de montaña, más claros cuanto más altos.'},
  {id:2,name:'Calles y manzanas',rule:'Las calles salen de cortar el mapa en dos una y otra vez; los cortes largos son avenidas. Cada manzana recibe un uso: edificios, parque, plaza, patio o la comisaría. Afuera, las calles siguen por las salidas del muro como carreteras de montaña, en grilla, y entre ellas quedan las manzanas del monte, aplanadas en terrazas.'},
  {id:3,name:'Lotes',rule:'Cada manzana se parte en lotes que dan a la calle: las angostas en una o dos filas, las anchas en un anillo con un patio adentro. Los callejones quedan libres. Cada lote recibe un tipo y un nombre. En el monte, cada manzana se parte en dos mitades con casas armadas que dan a la carretera.'},
- {id:4,name:'Pisos',rule:'Los pisos dependen del tipo (vivienda 3–7, oficinas 4–9, comercio 2–4…) y suben 2 si el edificio da a una avenida. Un lote de una casilla de frente es casa o local de un piso; uno de dos, como mucho 3 pisos. La planta baja es distinta: locales, recepción o garaje.'},
+ {id:4,name:'Pisos',rule:'Los pisos dependen del tipo (vivienda 3–7, comercio 2–4…) y suben 2 si el edificio da a una avenida. Un lote de una casilla de frente es casa o local de un piso; uno de dos, como mucho 3 pisos. La planta baja es distinta: locales, recepción o garaje.'},
  {id:5,name:'Núcleo',rule:'Escalera (y ascensor desde 4 pisos) en el fondo, nunca en la fachada, donde deja más franja para departamentos (casi siempre en una punta); de ahí sale un pasillo de 1,5 m paralelo al frente que deja una crujía de cuartos adelante (6 m) y otra franja atrás.'},
  {id:6,name:'Cuartos',rule:'Cada franja se parte en cuartos de medidas reales según el programa del tipo. En las viviendas, en departamentos: se entra por la sala y los demás cuartos se abren a ella; el baño queda adentro, del lado del pasillo. Los pisos de arriba repiten el plano; la planta baja tiene el suyo.'},
  {id:7,name:'Puertas y ventanas',rule:'Cada cuarto tiene una puerta al pasillo (o al vecino si no hay pasillo); en un departamento, sólo la sala da al pasillo; la planta baja, la puerta de calle y las vitrinas. Ventanas donde el cuarto toca la calle o el patio, nunca en una medianera.'},
@@ -68,26 +68,16 @@ export const STAGES=[
 function classify(map){
  const {W,kind}=map,parks=new Set((map.parks||[]).map(p=>p.x0+','+p.y0));
  return map.blocks.map((b,i)=>{let plaza=0,court=0;for(let y=b.y0;y<=b.y1;y++)for(let x=b.x0;x<=b.x1;x++){const k=kind[y*W+x];if(k===K.plaza||k===K.kiosk)plaza++;if(k===K.courtyard)court++;}
-  const use=map.station?.block===b?'comisaria':parks.has(b.x0+','+b.y0)?'parque':plaza?'plaza':court?'patio':'edificios';
-  return {id:i,x0:b.x0,y0:b.y0,x1:b.x1,y1:b.y1,w:b.w,h:b.h,use,site:map.sites.find(s=>s.block===b)?.name||null};});
+  const use=parks.has(b.x0+','+b.y0)?'parque':plaza?'plaza':court?'patio':'edificios';
+  return {id:i,x0:b.x0,y0:b.y0,x1:b.x1,y1:b.y1,w:b.w,h:b.h,use};});
 }
 export const TYPES={
  vivienda:{label:'Vivienda',floors:[3,7],ground:'locales',color:'#e7d7b8'},
  residencial:{label:'Residencial',floors:[3,5],ground:'recepcion',color:'#eadfc6'},// los edificios de las manzanas de la montaña
- oficinas:{label:'Oficinas',floors:[4,9],ground:'recepcion',color:'#c9d8e4'},
  comercio:{label:'Comercio',floors:[2,4],ground:'locales',color:'#efc9b4'},
  // (2026-10-15, decisión de Miguel: los lotes de una casilla de frente —6 m: no les cabe un departamento con alcoba al
  // lado de la escalera— son casas o locales de un piso, sin núcleo)
  casa:{label:'Casa',floors:[1,1],ground:'casa',color:'#dfe6c8'},
- local:{label:'Local',floors:[1,1],ground:'locales',color:'#f0d9b5'},
- hotel:{label:'Hotel',floors:[5,8],ground:'recepcion',color:'#e4cfe0'},
- hospital:{label:'Hospital',floors:[4,5],ground:'urgencias',color:'#f3dede'},
- colegio:{label:'Colegio',floors:[2,3],ground:'aulas',color:'#e9e2b8'},
- biblioteca:{label:'Biblioteca',floors:[2,2],ground:'lectura',color:'#d9cdb8'},
- bomberos:{label:'Bomberos',floors:[2,2],ground:'garaje',color:'#f0b9aa'},
- comisaria:{label:'Comisaría',floors:[3,3],ground:'recepcion',color:'#b9cfe6'},
- puesto:{label:'Puesto de policía',floors:[2,2],ground:'recepcion',color:'#9fbcdc'},
- objetivo:{label:'Objetivo',floors:[2,3],ground:'recepcion',color:'#f2e2a8'},
 };
 // El frente de un lote, en casillas: el largo de su lado que da a la calle (L.front).
 export const frenteDe=L=>L.front==='N'||L.front==='S'?L.w:L.h;
@@ -102,12 +92,6 @@ export const maxPisos=(L,map)=>Math.max(1,Math.floor(anchoCalle(L)*(enCentro(L,m
 // La ciudad en una grilla de zonas de ~14 casillas; cada zona es un barrio con una familia de estilos (fachada.js:
 // BARRIOS), y dos zonas vecinas en línea recta nunca tienen la misma. Cada lote: un estilo de su familia con una de sus
 // pinturas (el del lote anterior de la misma manzana no se repite igual).
-// La entrada principal del hospital (la de urgencias) y del hotel (2026-10-18, FACHADAS.md B5: no se reconocían desde la
-// calle): la puerta de calle que no es del patio ni un portón y da a urgencias o, si no hay, la primera. El 3D le pone su
-// marquesina (town3d, fachada3d MARQUESINA): sin letreros con texto, como se decidió con el low poly.
-function marcarEntradas(bp){for(const L of bp.lots){if(L.type!=='hospital'&&L.type!=='hotel')continue;const lv=L.levels?.[0];if(!lv)continue;
- const ds=lv.doors.filter(d=>d.street&&!d.patio&&!d.bay),urg=ds.find(d=>lv.rooms.find(q=>q.id===d.a)?.type==='urgencias'),d=urg||ds[0];if(d)d.entrada=L.type==='hospital'?'urgencias':'hotel';}}
-
 // ---------- Marco local de un lote ----------
 // u corre a lo largo del frente, v desde la fachada hacia adentro. Lu × Lv son las medidas en ese marco.
 // L es un ala (un rectángulo de casillas con su frente y sus lados); status(x,y) dice qué hay en la casilla de un punto.
@@ -164,27 +148,6 @@ export function unitLengths(D,inner,gmax=2){const k=D+'|'+inner+'|'+gmax;if(UNIT
  else if(D>=4)out=[10];
  UNIT_LEN.set(k,out);return out;}
 
-// Habitaciones en suite (los pisos de hotel y de hospital): una franja [a,b] × [v0,v1] con el pasillo del lado «corr»
-// se parte en habitaciones de 4 m de frente; cada una con su entrada desde el pasillo (2 × 2 m, del lado del pasillo),
-// el baño al lado de la entrada (sin ventana, como en un hotel de verdad) y la habitación del lado de la fachada.
-// Con menos de 5 m de fondo, otra forma (ver abajo).
-// El baño de una suite de hotel u hospital: lo que pide la tabla de mínimos (el baño con ducha, con el cuerpo de la
-// prueba), en la grilla de 0,5 m (2026-10-15: antes 2 m fijos, y con el paso de 800 el lavamanos y la ducha no se usaban).
-// (2026-11-21: sigue en la grilla de 0,5 m aunque los departamentos pasaron a 1 m —PASO_CUARTO—: con 3 m el baño de una
-// suite quedaba de 3 × 4 = 12 m² y la entrada, de 1 m)
-// LA SUITE, A MEDIDA DE LA GRILLA (2026-11-21, Miguel: «pruébalo y ve ajustando, guiándote por que encajen los muebles
-// permitiendo entrar y moverse, como se hace en la construcción y diseño de interiores»). Todo en módulos de 2 m o en
-// metros enteros, como una habitación de hotel de verdad: baño al lado de un pasillo de entrada.
-//   · 6 m de frente (tres módulos); del lado del pasillo, 2 m de fondo: el baño de 3 × 2 m (ducha, inodoro y lavamanos
-//     entran y se usan) y una entrada de 3 × 2 m con su armario; la habitación, de 6 m de ancho hasta la fachada;
-//   · fondo corto (menos de 5 m): el baño a un costado, de 2 m de ancho por todo el fondo, con la ducha de 80 cm; y un
-//     resto de 10 m o más son dos suites, no una habitación de 8 × 4.
-// Medido en tres ciudades: los tabiques que llegan a la fachada en metro entero pasan de 94 a 97 % (91 % en línea de
-// módulo), la auditoría sigue en 4 casos y ningún baño de habitación queda sin ducha. Quedan 261 habitaciones de 333.
-// LO QUE NO ENTRÓ: 4 m de frente con baño de 3 × 2 y un pasillo de entrada de 1 m conservaba las 333, pero el pasillo deja
-// 0,88 m libres (el mínimo de un cuarto es 1,2) y por su puerta de 0,72 m no pasa el personaje; con el baño de 2,5 × 2 m
-// (4 m partidos 2,5 + 1,5) la ducha no entraba en 26 casos; con 5 m de frente salen las mismas 261 y más depósitos.
-export const SUITE={frente:6,bano:3,banoCostado:2};
 
 // El ancho de la escalera del núcleo en un ala de Lu × Lv m (ver layoutFloor).
 export const STAIR_W=ESCALERA.ancho;
@@ -309,7 +272,7 @@ export function buildLot(L,seed,stat){
 }
 function rematar(map){
  const {W,H,kind,names}=map,KC=City.K;if(!names?.hLine)return;const {hLine,vLine}=names,tramo=Math.round(CALLE.tramoMax/CELL);
- const libre=new Set([...(map.hideouts||[]),...(map.thiefSpawns||[]),...(map.copSpawns||[]),...(map.sites||[]).flatMap(s=>s.doors||[]),...(map.station?map.station.doors||[]:[])].map(p=>Math.floor(p.y)*W+Math.floor(p.x)));
+ const libre=new Set([...(map.contenedores||[]),...(map.llegadas||[])].map(p=>Math.floor(p.y)*W+Math.floor(p.x)));
  // (ni en la circunvalación: sus cruces son donde las calles de la ciudad salen al monte —las salidas del muro—, y un
  // remate ahí cerraba la salida; 2026-10-15)
  const C0=City.CIUDAD?.calle??2,anillo=i=>{const x=i%W,y=Math.floor(i/W);return x<=C0||y<=C0||x>=W-1-C0||y>=H-1-C0;};
@@ -324,12 +287,12 @@ function rematar(map){
    if(run>tramo&&glorieta.has(i)){const k=hLine[i]+'|'+vLine[i];if(usado.has(k)||libre.has(i))continue;
     usado.add(k);kind[i]=KC.kiosk;if(map.grid?.[Math.floor(i/W)])map.grid[Math.floor(i/W)][i%W]=1;remates.push({x:i%W,y:Math.floor(i/W)});run=0;}}}}
  map.remates=remates;}
-export function generateBlueprint({seed=1,team=3,parks=JUEGO.parques,soloVivienda=JUEGO.soloVivienda}={}){
+export function generateBlueprint({seed=1,team=3,parks=JUEGO.parques}={}){
  // (la caché de distribuciones de muebles es por ciudad: compartida entre ciudades, una semilla daba ciudades distintas
  // según qué se había generado antes —y en el multijugador cada uno vería otra—; 2026-10-15)
  CATALOG.clear();
  const map=City.generate({seed,team,buildings:'rooms',parks}),r=rng(mix(seed,team,31));
- const blocks=classify(map),{lots,courts,statusAt,ownerAt}=makeLots(map,blocks,r);typeLots(lots,map,r,seed,{soloVivienda});facadeLots(lots,map,seed);
+ const blocks=classify(map),{lots,courts,statusAt,ownerAt}=makeLots(map,blocks,r);typeLots(lots,map,r,seed);facadeLots(lots,map,seed);
  // (el interior de cada manzana es un patio entero, 2026-10-15: algunos guardaban restos del generador viejo de
  // edificios —cuartos, paredes, bóvedas— que el motor veía como paredes sueltas)
  {const KC=City.K;for(const ct of courts)for(let y=ct.y0;y<=ct.y1;y++)for(let x=ct.x0;x<=ct.x1;x++){map.kind[y*map.W+x]=KC.courtyard;if(map.grid?.[y])map.grid[y][x]=0;}}
@@ -349,7 +312,7 @@ export function generateBlueprint({seed=1,team=3,parks=JUEGO.parques,soloViviend
 
  // (la vegetación y la playa, y el equipamiento urbano, 2026-10-15: vegetacion.js y equipamiento.js, cada uno con su
  // propio azar, sobre el plano ya armado)
- const bp={seed,team,map,blocks,lots,courts,stats,isla};bp.vegetacion=plantar(bp);bp.equipamiento=equipar(bp);bp.contenedores=contenedoresDe(bp);bp.pintura=pinturaDe(bp);pintar(bp);marcarEntradas(bp);marcarMansardas(bp);bp.agrandado=agrandarDepartamentos(bp);/* (2026-12-01: los cuartos comunes, el pasillo que sobra y los fondos de pasillo, a los apartamentos —engine/agrandar.js—; ANTES de abrirlos: abrirDepartamentos deja un vano de lado a lado entre todas las zonas de cada unidad, también las nuevas) */abrirDepartamentos(bp);duplexDe(bp);bp.libre=plantaLibre(bp);bp.colorUnico=unificarColores(bp);/* (2026-12-01: un apartamento, un color —engine/color.js—) *//* (2026-12-01: lo que no es apartamento, también sin divisiones —engine/duplex.js plantaLibre—) */bp.luz=luzJusta(bp);/* (2026-11-24: en cada departamento, el vidrio que pide la norma con margen —engine/luz.js—; el resto, muro para pintar) */refinarMuros(bp);amoblarAzoteas(bp);marcarHojas(bp);numerar(bp);bp.numeros=numerarPuertas(bp);/* (2026-11-24: cada puerta con su número —engine/numeros.js—) */cerrarCortinas(bp);
+ const bp={seed,team,map,blocks,lots,courts,stats,isla};bp.vegetacion=plantar(bp);bp.equipamiento=equipar(bp);bp.contenedores=contenedoresDe(bp);bp.pintura=pinturaDe(bp);pintar(bp);marcarMansardas(bp);bp.agrandado=agrandarDepartamentos(bp);/* (2026-12-01: los cuartos comunes, el pasillo que sobra y los fondos de pasillo, a los apartamentos —engine/agrandar.js—; ANTES de abrirlos: abrirDepartamentos deja un vano de lado a lado entre todas las zonas de cada unidad, también las nuevas) */abrirDepartamentos(bp);duplexDe(bp);bp.libre=plantaLibre(bp);bp.colorUnico=unificarColores(bp);/* (2026-12-01: un apartamento, un color —engine/color.js—) *//* (2026-12-01: lo que no es apartamento, también sin divisiones —engine/duplex.js plantaLibre—) */bp.luz=luzJusta(bp);/* (2026-11-24: en cada departamento, el vidrio que pide la norma con margen —engine/luz.js—; el resto, muro para pintar) */refinarMuros(bp);amoblarAzoteas(bp);marcarHojas(bp);numerar(bp);bp.numeros=numerarPuertas(bp);/* (2026-11-24: cada puerta con su número —engine/numeros.js—) */cerrarCortinas(bp);
  // (2026-11-21: el plano lleva decidido qué va en cada módulo de cada fachada —engine/fachada-piezas.js—; el 3D lo lee)
  for(const L of lots)L.modulos=modulosDeFachada(bp,L);
  // (2026-11-22: el módulo de la esquina donde llega una fachada o medianera de 25 cm se recorta —su vano no queda detrás del muro—)

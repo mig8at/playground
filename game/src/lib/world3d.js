@@ -10,7 +10,6 @@ import {alturaMansarda} from '../engine/techos.js';
 import {adMaterials,setAdsNight} from './ads3d.js';
 import {STYLES,buildDowntown,LOWPOLY} from './downtown3d.js';
 import {facadeStyle} from '../engine/fachada.js';
-import {CIVIC,CIVIC_ORDER,buildCivic} from './civic3d.js';
 import {liftFor} from './sitting3d.js';
 import {plantInstances} from './nature3d.js';
 import {buildTown,buildCabins} from './town3d.js';
@@ -52,7 +51,6 @@ const DIRS=[[1,0],[-1,0],[0,1],[0,-1]];
 // molduras blancas en relieve (remate de azotea, franja entre pisos, alféizar y dintel, esquinas) y dos ventanas
 // angostas por vano. Todo sale de la grilla y la semilla de la ciudad.
 const TINTS=['#8fc4b3','#6aa39a','#9a94cc','#6c86b3','#b9603f','#cf8457','#e6d9bb','#4a4f57','#ecebe6','#c99398','#3f4f78','#d8b45a'];
-const SITE_TINT='#e9d9a8',STATION_TINT='#7f9cc0';
 // Tonos de revoque para el estilo «piedra» de los edificios armados con piezas (multiplican su textura clara).
 // Nombres de edificios (se combinan con Edificio, Torre, Residencias o Casa).
 const BUILDING_NAMES=['Las Palmas','El Prado','San Andrés','Bolívar','Santander','La Esperanza','Los Andes','El Dorado','Miramar','La Colina',
@@ -174,7 +172,7 @@ function sharedMaterials(){
   facade:new Map(),store:new Map(),
  };
  // Una fachada y una planta baja por color: el color va pintado en la textura, así los vidrios no se tiñen.
- [...TINTS,SITE_TINT,STATION_TINT].forEach((t,i)=>{
+ [...TINTS].forEach((t,i)=>{
   const f=facadePair(t,11+i),s=storefrontPair(t,51+i);
   shared.facade.set(t,std({map:f.day,emissiveMap:f.night,emissive:0x000000}));
   shared.store.set(t,std({map:s.day,emissiveMap:s.night,emissive:0x000000}));
@@ -280,72 +278,43 @@ export function buildWorld(map,{downtown=null,nature=null,furniture=null,vehicle
  const at=(x,y)=>x<0||y<0||x>=W||y>=H?K.border:kind[y*W+x];
  const same=(a,b)=>a.x0===b.x0&&a.y0===b.y0&&a.x1===b.x1&&a.y1===b.y1;
 
- // Qué es cada manzana: un objetivo, la comisaría, una casa con cuartos o un edificio. De eso salen su alto y su color.
+ // Qué es cada manzana: una casa con cuartos o un edificio. De eso salen su alto y su color.
  const owner=new Int16Array(W*H).fill(-1);
  const blocks=map.blocks.map((b,i)=>{
   for(let y=b.y0;y<=b.y1;y++)for(let x=b.x0;x<=b.x1;x++)owner[y*W+x]=i;
-  const site=map.sites.find(s=>same(s.block,b)),station=map.station&&same(map.station.block,b)?map.station:null,house=map.houses.find(h=>same(h,b));
+  const house=map.houses.find(h=>same(h,b));
   const r=hash(b.x0,b.y0,map.seed);
-  const floors=site?2:station?3:house?{chico:2,mediano:3,alargado:3,grande:4}[house.type]+Math.floor(r*3):3+Math.floor(r*6);
-  return {site,station,house,h:floors*FLOOR+.4,tint:site?SITE_TINT:station?STATION_TINT:TINTS[Math.floor(hash(b.x1,b.y1,map.seed)*TINTS.length)],uo:Math.floor(r*4)/4,vo:Math.floor(hash(b.y0,b.x1,7)*4)/4};
+  const floors=house?{chico:2,mediano:3,alargado:3,grande:4}[house.type]+Math.floor(r*3):3+Math.floor(r*6);
+  return {house,h:floors*FLOOR+.4,tint:TINTS[Math.floor(hash(b.x1,b.y1,map.seed)*TINTS.length)],uo:Math.floor(r*4)/4,vo:Math.floor(hash(b.y0,b.x1,7)*4)/4};
  });
  const borderInfo=(x,y)=>{const a=Math.floor(x/3),b=Math.floor(y/3),r=hash(a,b,map.seed+5),tint=TINTS[Math.floor(hash(b,a,3)*TINTS.length)];return {h:(3+Math.floor(r*5))*FLOOR+.4,tint,trim:lighten(tint),uo:Math.floor(r*4)/4,vo:0};};
  for(const b of blocks)b.trim=lighten(b.tint);
  const DEFAULT_INFO={h:FLOOR+.4,tint:TINTS[0],trim:lighten(TINTS[0]),uo:0,vo:0};
  // Lotes: cada manzana se ve como varios edificios, como en el pack de referencia. El borde de la manzana se corta en
  // tramos de 1 a 3 casillas de frente (cada uno con su color, su altura y sus molduras) y el interior se reparte entre
- // los lotes vecinos. Es sólo de fachada y techo: los cuartos y las puertas del juego no cambian. Los objetivos y la
- // comisaría siguen siendo un solo edificio. Todo sale de la semilla.
+ // los lotes vecinos. Es sólo de fachada y techo. Todo sale de la semilla.
  const lotOf=new Int32Array(W*H).fill(-1),lots=[];
  // Con el plano: un lote por edificio del plano, con su estilo de fachada, su color, sus pisos y su nombre.
- if(plan)plan.lots.forEach((B,i)=>{const NAMES_=['ladrillo','claro','piedra','metal'],civ=CIVIC[B.type];
+ if(plan)plan.lots.forEach((B,i)=>{
   // La fachada (engine/fachada.js): la que trae el plano (B.fachada: variedad por barrio, 2026-10-12; antes era ladrillo
-  // en todos, 2026-10-10). Sin ella, ladrillo con una pintura sin repetir la del vecino. Los públicos, la suya.
-  const fs=B.fachada&&!civ&&B.type!=='comisaria'&&B.type!=='objetivo'?facadeStyle(B.fachada):null;
+  // en todos, 2026-10-10). Sin ella, ladrillo con una pintura sin repetir la del vecino.
+  const fs=B.fachada?facadeStyle(B.fachada):null;
   const style='ladrillo',pal=[null,null,null,...PAINTS.ladrillo.filter(Boolean)];
   let pi=Math.floor(hash(i,5,map.seed+61)*pal.length);if(pal[pi]&&lots[i-1]?.paint===pal[pi])pi=(pi+1)%pal.length;
   const tint=TINTS[Math.floor(hash(i,3,map.seed)*TINTS.length)];
-  lots.push({type:B.type,floors:B.floors,h:B.floors*FLOOR,style,fs,raise:fs?.raise||0,paint:B.type==='comisaria'?'#3d6fb8':civ?(civ.tint||null):B.type==='objetivo'?'#f4e9d4':fs?fs.paint:pal[pi],upper:0,bname:B.name,
-   tint,trim:lighten(tint),uo:0,vo:0,site:B.type==='objetivo'?{name:B.name}:null,station:B.type==='comisaria'?{}:null,civic:civ&&B.type!=='comisaria'?B.type:null});
+  lots.push({type:B.type,floors:B.floors,h:B.floors*FLOOR,style,fs,raise:fs?.raise||0,paint:fs?fs.paint:pal[pi],upper:0,bname:B.name,
+   tint,trim:lighten(tint),uo:0,vo:0});
   for(const p of B.parts)for(let y=p.y/S;y<(p.y+p.h)/S;y++)for(let x=p.x/S;x<(p.x+p.w)/S;x++)lotOf[y*W+x]=i;});
- else map.blocks.forEach((b,i)=>{
-  const B=blocks[i],cells=[];for(let y=b.y0;y<=b.y1;y++)for(let x=b.x0;x<=b.x1;x++)cells.push([x,y]);
-  if(B.site||B.station){const id=lots.push(B)-1;for(const [x,y] of cells)lotOf[y*W+x]=id;return;}
-  const ring=[];for(let x=b.x0;x<=b.x1;x++)ring.push([x,b.y0]);for(let y=b.y0+1;y<=b.y1;y++)ring.push([b.x1,y]);
-  if(b.y1>b.y0)for(let x=b.x1-1;x>=b.x0;x--)ring.push([x,b.y1]);if(b.x1>b.x0)for(let y=b.y1-1;y>b.y0;y--)ring.push([b.x0,y]);
-  const n=ring.length,start=Math.floor(hash(b.x0,b.y1,map.seed+3)*n);let k=0,prevTint=null;
-  while(k<n){
-   const [cx,cy]=ring[(start+k)%n],r=hash(cx,cy,map.seed+17),len=1+Math.floor(hash(cy,cx,map.seed+19)*3);
-   const base=B.house?{chico:2,mediano:3,alargado:3,grande:4}[B.house.type]-1:2,floors=Math.max(2,base+Math.floor(B.house?r*3:Math.pow(r,1.3)*7));
-   let t=Math.floor(hash(cx,cy,map.seed+23)*TINTS.length);if(TINTS[t]===prevTint)t=(t+1)%TINTS.length;prevTint=TINTS[t];
-   const id=lots.push({...B,h:floors*FLOOR+.4,tint:TINTS[t],trim:lighten(TINTS[t]),uo:Math.floor(hash(cx,cy,29)*4)/4,vo:Math.floor(hash(cy,cx,31)*4)/4})-1;
-   for(let j=0;j<len&&k<n;j++,k++){const [x,y]=ring[(start+k)%n];lotOf[y*W+x]=id;}
-  }
-  // El interior, al lote del borde más cercano.
-  const q=ring.map(([x,y])=>y*W+x);
-  for(let h=0;h<q.length;h++){const c=q[h],x=c%W,y=(c-x)/W;for(const [dx,dy] of DIRS){const nx=x+dx,ny=y+dy;if(nx<b.x0||nx>b.x1||ny<b.y0||ny>b.y1||lotOf[ny*W+nx]>=0)continue;lotOf[ny*W+nx]=lotOf[c];q.push(ny*W+nx);}}
- });
  // Con las piezas del MegaKit: cada lote recibe un estilo de fachada y una altura en pisos enteros, y sus casillas
- // (menos las abiertas, como patios) son el interior hueco del edificio. Los objetivos van en piedra blanca y la
- // comisaría en metal, para que se distingan.
+ // (menos las abiertas, como patios) son el interior hueco del edificio.
  const hollow=new Uint8Array(W*H);
  if(downtown&&plan){for(let i=0;i<W*H;i++)if(lotOf[i]>=0)hollow[i]=1;}
- else if(downtown){const NAMES_=['ladrillo','claro','piedra','metal'];
-  // Todos los lotes de una manzana (casas, objetivos, comisaría y los edificios que el mapa no lista como casa).
-  lots.forEach((L,i)=>{
-   L.style=L.site?'piedra':L.station?'claro':NAMES_[Math.floor(hash(i,7,map.seed+57)*4)];
-   L.floors=Math.max(2,Math.round((L.h-.4)/FLOOR));L.h=L.floors*FLOOR;L.upper=Math.floor(hash(i,3,map.seed+59)*STYLES[L.style].upper.length);
-   // Un color por edificio (null = el natural del material). Al vecino de al lado (el lote anterior) no le toca el mismo.
-   const pal=PAINTS[L.style];let pi=Math.floor(hash(i,5,map.seed+61)*pal.length);if(pal[pi]&&lots[i-1]?.paint===pal[pi])pi=(pi+1)%pal.length;
-   // La comisaría, azul (ladrillo pintado, molduras blancas).
-   L.paint=L.site?null:L.station?'#3d6fb8':pal[pi];});
-  for(let i=0;i<W*H;i++)if(lotOf[i]>=0&&lots[lotOf[i]].style&&!OPEN.has(kind[i])&&kind[i]!==K.border)hollow[i]=1;}
  const info=(x,y)=>{const o=x<0||y<0||x>=W||y>=H?-1:lotOf[y*W+x];return o>=0?lots[o]:at(x,y)===K.border?borderInfo(x,y):DEFAULT_INFO;};
 
  const Q={};const q=key=>Q[key]||(Q[key]=new Quads());
  // Relieve de las fachadas (cajas con instancias): molduras claras y zócalo oscuro.
  const trims=[],plinths=[],TRIM='#f1eee6',TRIM_ON_LIGHT='#d6d0c2';
- const trimOf=inf=>['#e6d9bb','#ecebe6',SITE_TINT].includes(inf.tint)?TRIM_ON_LIGHT:TRIM;
+ const trimOf=inf=>['#e6d9bb','#ecebe6'].includes(inf.tint)?TRIM_ON_LIGHT:TRIM;
  const darker=hex=>'#'+new THREE.Color(hex).multiplyScalar(.62).getHexString();
  const piece=(list,x0,z0,x1,z1,nx,nz,f,y,w,h,d,p,color)=>list.push({x:x0+(x1-x0)*f+nx*p,y,z:z0+(z1-z0)*f+nz*p,ry:Math.atan2(nx,nz),sx:w,sy:h,sz:d,color});
  const facade=(inf,x0,z0,x1,z1,y0,y1,nx,nz,store)=>{
@@ -366,7 +335,6 @@ export function buildWorld(map,{downtown=null,nature=null,furniture=null,vehicle
  };
  // Borde de una casilla hacia la dirección (dx,dy).
  const edge=(x,y,dx,dy)=>{const cx=(x+.5+dx*.5)*S,cz=(y+.5+dy*.5)*S,tx=dy,tz=-dx;return [cx-tx*S/2,cz-tz*S/2,cx+tx*S/2,cz+tz*S/2];};
- const jail=new Set((map.station?.jail||[]).map(p=>Math.floor(p.y)*W+Math.floor(p.x)));
  const streetFaces=[],seawall=[]; // seawall: el anillo del borde, que en la isla es el paseo que da a la playa
  const streetFaces_=null; // fachadas de muro que dan a una calle, avenida o plaza: ahí van toldos y vallas
 
@@ -394,19 +362,19 @@ export function buildWorld(map,{downtown=null,nature=null,furniture=null,vehicle
    const o2=lotOf[ay2*W+ax2];if(o2<0||o2===lotOf[y*W+x]||!isSolid(at(ax2,ay2))||!OPEN.has(at(ax2+dx,ay2+dy)))continue;
    trims.push({x:(x+.5+dx*.5+dy*.5)*S+dx*.07,y:Math.max(h,lots[o2].h)/2,z:(y+.5+dy*.5-dx*.5)*S+dy*.07,sx:.3,sy:Math.max(h,lots[o2].h),sz:.3,color:trimOf(inf)});}
   if(ROOF.has(k)){
-   const fk=k===K.vault?'vault':k===K.floor||k===K.door&&(inf.site||inf.station)?'tile':'wood';
-   q(fk).flat(x0,z0,x1,z1,0,true,{us:1/S,col:jail.has(y*W+x)?[.75,.85,.95]:[1,1,1]});
+   const fk=k===K.floor?'tile':'wood';
+   q(fk).flat(x0,z0,x1,z1,0,true,{us:1/S});
    q('ceiling').flat(x0,z0,x1,z1,CEIL,false,{us:1/S});
   }
   for(const [dx,dy] of DIRS){
    const nk=at(x+dx,y+dy),[ax,az,bx,bz]=edge(x,y,dx,dy);
    if(OPEN.has(nk)){
     // Hacia la calle: fachada entera desde un muro; desde un interior (una puerta), sólo el dintel sobre el vano.
-    if(isSolid(k))facade(inf,ax,az,bx,bz,0,h,dx,dy,!inf.site&&!inf.station&&nk!==K.courtyard);
+    if(isSolid(k))facade(inf,ax,az,bx,bz,0,h,dx,dy,nk!==K.courtyard);
     if(isSolid(k)&&(nk===K.street||nk===K.avenue||nk===K.plaza))streetFaces.push({x,y,dx,dy,inf,nk,o:lotOf[y*W+x],e:[ax,az,bx,bz]});
     else facade(inf,ax,az,bx,bz,CEIL,h,dx,dy,false);
    }else if(ROOF.has(nk)&&isSolid(k)){
-    q('plaster').wall(ax,az,bx,bz,0,CEIL,dx,dy,{us:1/S,vs:1/CEIL,col:jail.has((y+dy)*W+x+dx)?[.82,.88,.95]:[1,1,1]});
+    q('plaster').wall(ax,az,bx,bz,0,CEIL,dx,dy,{us:1/S,vs:1/CEIL});
    }
    // Donde un edificio es más alto que el vecino, la fachada sigue por encima.
    if(!OPEN.has(nk)&&x+dx>=0&&y+dy>=0&&x+dx<W&&y+dy<H){const hn=info(x+dx,y+dy).h;if(hn<h)facade(inf,ax,az,bx,bz,Math.max(hn,ROOF.has(k)?CEIL:0),h,dx,dy,false);}
@@ -446,7 +414,7 @@ export function buildWorld(map,{downtown=null,nature=null,furniture=null,vehicle
  const {updateInteriors,cuartosDeLote,pisoJuego,armarInterior,floorAt,elevatorAt,updateElevators,updateLeaves,spawn,collide,groundAt,where,setNight,dispose,fronts}=CONSULTAS_;
  // (EL CATÁLOGO —lib/piezas3d.js, 2026-11-28—: las piezas del mundo como una tabla que se consulta; por ahora, las de los edificios)
  const catalogo=crearCatalogo();if(EDIFICIOS_.town?.piezas)catalogo.agregar(EDIFICIOS_.town.piezas,EDIFICIOS_.town.refrescarPiezas);
- return {group,piezas:catalogo,doorFronts,station:EDIFICIOS_.stationInfo,updateAds,updateInteriors,lots:lotFurniture,duplexes:EDIFICIOS_.duplexByLot,get mansardaArmada(){return EDIFICIOS_.mansardaArmada_;},get cascarones(){return EDIFICIOS_.cascarones_;},fachadaArmada:EDIFICIOS_.fachadaArmada_,
+ return {group,piezas:catalogo,doorFronts,updateAds,updateInteriors,lots:lotFurniture,duplexes:EDIFICIOS_.duplexByLot,get mansardaArmada(){return EDIFICIOS_.mansardaArmada_;},get cascarones(){return EDIFICIOS_.cascarones_;},fachadaArmada:EDIFICIOS_.fachadaArmada_,
   // Las bancas de parques y plazas: dos puestos por banca, para la gente de la calle (se sientan mirando hacia ry).
   setInspeccion:v=>CONSULTAS_.setInspeccion(v),cuartosDeLote,pisoJuego,armarInterior,setOcultos:fn=>{CONSULTAS_.ocultoFn=fn;CONSULTAS_.activeKey=null;CONSULTAS_.clock=0;},setCerrados:fn=>{CONSULTAS_.cerradoFn=fn;CONSULTAS_.activeKey=null;CONSULTAS_.clock=0;},setTrancadas:fn=>{CONSULTAS_.trancadaFn=fn;},refrescarInteriores:()=>{CONSULTAS_.activeKey=null;CONSULTAS_.clock=0;},get lotFurniture(){return lotFurniture;},
   benchSeats:benches.flatMap(b=>[-.42,.42].map(o=>({x:b.x+Math.cos(b.ry||0)*o,y:0,z:b.z-Math.sin(b.ry||0)*o,yaw:b.ry||0,lift:.24,ap:.45,by:null}))),roofBoards,clearance,floorAt,curbAt:(x,z)=>curbAt(Math.floor(x/SW),Math.floor(z/SW)),kindAt:(x,z)=>at(Math.floor(x/S),Math.floor(z/S)),elevatorAt,updateElevators,buildings:EDIFICIOS_.town,// las puertas cerca de (x, z) a la altura y —las de los cuartos y las de calle—: para abrirlas y cerrarlas con E y para

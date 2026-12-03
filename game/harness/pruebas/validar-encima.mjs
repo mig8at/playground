@@ -9,7 +9,7 @@
 import {abrirNavegador} from './navegador.mjs';
 export const ENCIMA={corre:.5};
 const fallas=[],nav=await abrirNavegador({ancho:1280,alto:720});let r={};
-try{const p=await nav.abrir('http://localhost:5181/ciudad?lugar=bogota&jugadores=3&ciudad=1');
+try{const p=await nav.abrir('http://localhost:5181/ciudad?lugar=bogota&jugadores=3&ciudad=1&trafico=1');
  await p.evaluar(`(async()=>{for(let i=0;i<120&&!(window.__demo&&window.__demo.recuadro);i++)await new Promise(r=>setTimeout(r,1000));await new Promise(r=>setTimeout(r,2500));return 1})()`,{tiempo:150000});
  r=JSON.parse(await p.evaluar(`(async()=>{const d=window.__demo,T=d.traffic.motor,C=d.camera,out={};
   const paso=n=>{for(let i=0;i<n;i++){d.step(1/30);d.traffic.update(1/30,{player:d.encima?null:d.player,people:[]});}};

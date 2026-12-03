@@ -65,14 +65,11 @@ export function crearConsultas(X){
    for(let f=0;f<e.open.length;f++){const t=near&&f===pf?1:0,a=e.open[f];if(a!==t){e.open[f]=t>a?Math.min(1,a+dt*2.2):Math.max(0,a-dt*1.6);moved=true;}}}if(moved)X.EDIFICIOS_.setElevatorDoors();}
  const NAMES={[X.K.street]:'Calle',[X.K.avenue]:'Avenida',[X.K.alley]:'Callejón',[X.K.plaza]:'Plaza',[X.K.courtyard]:'Patio',[X.K.kiosk]:'Avenida'};
  function where(px,pz){
-  const cx=Math.floor(px/X.S),cy=Math.floor(pz/X.S),k=X.at(cx,cy),inf=X.owner[cy*X.W+cx]>=0?X.blocks[X.owner[cy*X.W+cx]]:null;
+  const cx=Math.floor(px/X.S),cy=Math.floor(pz/X.S),k=X.at(cx,cy);
   const lo=cx>=0&&cy>=0&&cx<X.W&&cy<X.H&&X.hollow[cy*X.W+cx]?X.lots[X.lotOf[cy*X.W+cx]]:null;if(lo?.bname||lo?.civicName)return lo.bname||lo.civicName;
-  const hide=X.map.hideouts.find(h=>Math.hypot(h.x-px/X.S,h.y-pz/X.S)<1.6);if(hide)return hide.name;
   // Con nombres: la esquina, la calle, o la manzana (parque, plaza, edificio).
   const named=X.map.names?City.placeName(X.map,px/X.S,pz/X.S):'';
   if(X.OPEN.has(k))return named||NAMES[k]||'Calle';
-  if(inf?.site)return k===X.K.vault?`Bóveda · ${inf.site.name}`:inf.site.name;
-  if(inf?.station)return X.jail.has(cy*X.W+cx)?'Celdas · Comisaría':'Comisaría';
   return named||'Casa';
  }
  function setNight(on){
@@ -80,20 +77,20 @@ export function crearConsultas(X){
   for(const m of X.M.store.values()){m.emissive.set(on?0xffffff:0x000000);m.emissiveIntensity=on?.42:0;}
   for(const m of X.signs){m.emissive.set(on?0xffffff:0x000000);m.emissiveIntensity=on?.6:0;}
   X.headMat.emissiveIntensity=on?3:.15;if(X.poolMesh)X.poolMesh.visible=on;
-  setAdsNight(on);X.EDIFICIOS_.town?.setNight(on);X.EDIFICIOS_.civ?.setNight(on);
+  setAdsNight(on);X.EDIFICIOS_.town?.setNight(on);
   for(const m of X.shopMaterials()){m.emissive.set(on?0xffffff:0x000000);m.emissiveIntensity=on?.55:0;}
   // De noche el asfalto brilla un poco bajo las luces, como recién lavado.
   X.M.asphalt.roughness=on?.55:.92;X.M.sidewalk.roughness=on?.75:.92;
  }
 
- // Arranca en la salida del primer ladrón, mirando hacia donde la calle sigue más lejos.
- const sp=X.map.thiefSpawns[0]||{x:1.5,y:1.5},sx=Math.floor(sp.x),sy=Math.floor(sp.y);
+ // Arranca en la primera llegada (engine/ciudad.js), mirando hacia donde la calle sigue más lejos.
+ const sp=X.map.llegadas?.[0]||{x:1.5,y:1.5},sx=Math.floor(sp.x),sy=Math.floor(sp.y);
  let best=-1,yaw=0;for(const [dx,dy] of X.DIRS){let n=0;while(!solidCell(sx+dx*(n+1),sy+dy*(n+1))&&n<60)n++;if(n>best){best=n;yaw=Math.atan2(-dx,-dy);}}
  const spawn={x:sp.x*X.S,z:sp.y*X.S,yaw};
 
- function dispose(){X.group.traverse(o=>{if(o.geometry)o.geometry.dispose();});for(const o of X.own)o.dispose?.();X.EDIFICIOS_.town?.dispose();X.EDIFICIOS_.civ?.dispose();}
- // Frentes que la gente visita, como en el motor: puertas de objetivos y de la comisaría, y escondites.
- const fronts=(X.plan?X.map.hideouts:[...X.map.sites.flatMap(s=>s.doors),...(X.map.station?.doors||[]),...X.map.hideouts]).map(p=>({x:p.x*X.S,z:p.y*X.S})).concat(X.EDIFICIOS_.civicFronts);
+ function dispose(){X.group.traverse(o=>{if(o.geometry)o.geometry.dispose();});for(const o of X.own)o.dispose?.();X.EDIFICIOS_.town?.dispose();}
+ // Frentes que la gente visita: los contenedores.
+ const fronts=(X.map.contenedores||[]).map(p=>({x:p.x*X.S,z:p.y*X.S}));
  // Muebles sólo cerca de la cámara: cada ~0,4 s se miran los edificios a menos de 45 m y, si cambió el grupo, se
  // rearman las instancias (una malla por modelo y pieza, más las cajas de las camas).
  const interior=new THREE.Group();interior.name='interiores';etiquetar(interior,'edificios:interiores');X.group.add(interior);let activeKey='',clock=0;const bedMat=new THREE.MeshStandardMaterial({roughness:.85});X.own.push(bedMat);

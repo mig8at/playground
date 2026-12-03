@@ -15,7 +15,7 @@
 // Uso: node harness/pruebas/validar-taller.mjs
 import {abrirNavegador} from './navegador.mjs';
 const fallas=[],nav=await abrirNavegador({ancho:1280,alto:720});let r={};
-try{const p=await nav.abrir('http://localhost:5181/ciudad?lugar=bogota&jugadores=3&ciudad=1&usuario=prueba-taller');/* (otro usuario: los borradores de la prueba no le toman paredes a nadie, y se sueltan) */
+try{const p=await nav.abrir('http://localhost:5181/ciudad?lugar=bogota&jugadores=3&ciudad=1&usuario=prueba-taller&trafico=1');/* (otro usuario: los borradores de la prueba no le toman paredes a nadie, y se sueltan) */
  await p.evaluar(`(async()=>{try{localStorage.removeItem('mycity:vehiculos:pintura');}catch{}for(let i=0;i<120&&!(window.__demo&&window.__demo.recuadro);i++)await new Promise(r=>setTimeout(r,1000));await new Promise(r=>setTimeout(r,2500));return 1})()`,{tiempo:150000});
  r=JSON.parse(await p.evaluar(`(async()=>{const d=window.__demo,THREE=d.THREE,out={},cv=d.renderer.domElement,cuadro=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
   const v=d.traffic.vehicles.find(q=>q.type==='bus');if(!v)return JSON.stringify({sinBus:true});const i=d.traffic.vehicles.indexOf(v);

@@ -9,7 +9,7 @@ import {CELL} from './veredas.js';
 import {ATERRIZAJE} from './medidas.js';
 
 export function zonaDeAterrizaje(bp){const g=grillaPeatonal(bp),m=bp.map;
- const desde=[...(m.thiefSpawns||[]),...(m.copSpawns||[])].map(p=>[(p.x+.5)*CELL,(p.y+.5)*CELL]);
+ const desde=(m.llegadas||[]).map(p=>[(p.x+.5)*CELL,(p.y+.5)*CELL]);
  const dist=caminarDesde(g,desde),N=g.nx*g.nz,lejos=new Uint8Array(N).fill(1);
  // (a ATERRIZAJE.fachada de los edificios, como mínimo: lo que sale de la fachada —el balcón— no está en la grilla)
  const F=ATERRIZAJE.fachada,c=g.celda;

@@ -46,8 +46,8 @@ export function islaStage(map,lots,seed){const I=islaDe(map),{W,H}=map,r=rng(mix
  const runs=(n,f,lado)=>{let a=-1;for(let i=1;i<=n;i++){const on=i>C0&&i<n-1-C0&&f(i);if(on&&a<0)a=i;if(!on&&a>=0){calleGate(lado,a,i-a);a=-1;}}};
  runs(H,y=>via(C0+1,y),'W');runs(H,y=>via(W-2-C0,y),'E');runs(W,x=>via(x,C0+1),'N');runs(W,x=>via(x,H-2-C0),'S');
  // Los pueblos: uno o dos en la costa y uno o dos en la montaña, cada uno con una plaza (3×3 casillas) y casas de dos
- // pisos (hasta 10, de dos casillas) alrededor, separadas por una casilla, mirando a la plaza. El de montaña tiene un puesto de policía (dos
- // casillas) y el de la costa una o dos tiendas. Después, casas sueltas: de playa, fincas y cabañas.
+ // pisos (hasta 10, de dos casillas) alrededor, separadas por una casilla, mirando a la plaza. El de la costa tiene una o dos
+ // tiendas. Después, casas sueltas: de playa, fincas y cabañas.
  const scale=Math.max(1,I.reach/260),taken=[],far=(x,y,m)=>taken.every(t=>Math.max(Math.abs(t.x-x)-(t.w||1)+1,Math.abs(t.y-y)-(t.h||1)+1,0)>=m||Math.max(Math.abs(t.x-x),Math.abs(t.y-y))>=m+Math.max(t.w||1,t.h||1)-1);
  const pool=[...ISLA_NAMES];for(let i=pool.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}let nk=0;const nombre=()=>pool[nk++%pool.length];
  const isl=[],plazas=new Set(),pueblos=[];
@@ -67,7 +67,7 @@ export function islaStage(map,lots,seed){const I=islaDe(map),{W,H}=map,r=rng(mix
  const flatAround=(c,R,ok)=>{let n=0;for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){const q=at(c.x+dx,c.y+dy);if(q&&ok(q))n++;}return n;};
  const PUEBLOS=[
   {kind:'costa',n:scale>1.25?2:1,ok:q=>(q.zona==='playa'||q.zona==='pradera')&&q.u<1.6&&q.edge>10&&q.out>8,casas:10,nombre:'Puerto',extra:'tienda'},
-  {kind:'montaña',n:scale>1.25?2:1,ok:q=>(q.zona==='montaña'&&q.h<45||q.zona==='pradera'&&q.h>2)&&q.u<3.4&&q.edge>12,casas:10,nombre:'Alto',extra:'puesto',n0:true}];
+  {kind:'montaña',n:scale>1.25?2:1,ok:q=>(q.zona==='montaña'&&q.h<45||q.zona==='pradera'&&q.h>2)&&q.u<3.4&&q.edge>12,casas:10,nombre:'Alto',n0:true}];
  // 1) Los lugares: la plaza de cada pueblo (en el lugar más parejo) y el del refugio (lo más alto donde se puede).
  // Por ahora sin casas en la montaña (ni pueblos de montaña, ni refugio, ni cabañas): primero, que se pueda manejar.
  const SIN_MONTAÑA=true;
@@ -86,9 +86,6 @@ export function islaStage(map,lots,seed){const I=islaDe(map),{W,H}=map,r=rng(mix
  for(const pb of pueblos){const P=pb.P,c0=at(pb.x,pb.y),nm=pb.name,okP=libreDeCalle(P.ok);
   const ring=[];for(let dy=-6;dy<=6;dy++)for(let dx=-6;dx<=6;dx++){const q=at(c0.x+dx,c0.y+dy);if(q&&okP(q)&&!plazas.has(key(q.x,q.y)))ring.push(q);}
   ring.sort((a,b)=>Math.hypot(a.x-c0.x,a.y-c0.y)-Math.hypot(b.x-c0.x,b.y-c0.y));const toward=cen(c0.x,c0.y);
-  // Primero lo especial (el puesto ocupa dos casillas), al lado de la plaza.
-  if(P.extra==='puesto')for(const q of ring){const q2=at(q.x+1,q.y);if(!q2||!okP(q2)||plazas.has(key(q2.x,q2.y))||!far(q.x,q.y,2)||!far(q2.x,q2.y,2))continue;
-   pb.lots.push(lotOf(q,{kind:'puesto',type:'puesto',pueblo:pb.id,floors:()=>2,fullName:`Puesto de policía ${nm}`,mira:'pueblo'},2,1,toward).id);break;}
   for(let t=0;t<(P.extra==='tienda'?(scale>1.25?2:1):0);t++)for(const q of ring){if(!far(q.x,q.y,2)||q.corredor)continue;pb.lots.push(lotOf(q,{kind:'tienda',type:'comercio',pueblo:pb.id,floors:()=>1,name:'Tienda',mira:'pueblo'},1,1,toward).id);break;}
   let nC=0;for(const q of ring){if(nC>=P.casas)break;const L=casa2(q,{kind:P.kind==='costa'?'playa':'cabana',pueblo:pb.id,floors:()=>2,name:'Casa',mira:'pueblo'},okP,2,toward);if(L){pb.lots.push(L.id);nC++;}}}
  // 4) El refugio, junto al final de su carretera, mirándola.

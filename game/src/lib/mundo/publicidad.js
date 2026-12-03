@@ -40,7 +40,7 @@ export function crearPublicidad(X){
  // Una valla de azotea por manzana: la publicidad de toda la cuadra. Va de frente a una avenida o plaza si la manzana
  // da a una, sobre el techo más bajo de ese frente (se ve mejor) y nunca sobre un edificio público.
  const byBlock=new Map();
- for(const f of X.streetFaces){if(f.inf.site||f.inf.station||f.inf.civic||f.o<0)continue;const b=X.owner[f.y*X.W+f.x];if(b<0)continue;(byBlock.get(b)||byBlock.set(b,[]).get(b)).push(f);}
+ for(const f of X.streetFaces){if(f.o<0)continue;const b=X.owner[f.y*X.W+f.x];if(b<0)continue;(byBlock.get(b)||byBlock.set(b,[]).get(b)).push(f);}
  const wide=f=>f.nk===X.K.avenue||f.nk===X.K.plaza?1:0;
  // (con LOWPOLY, ninguna: la publicidad era del estilo de antes)
  for(const list of LOWPOLY.on?[]:byBlock.values()){list.sort((a,c)=>(wide(c)-wide(a))||(a.inf.h-c.inf.h)||(X.hash(a.x,a.y,57)-X.hash(c.x,c.y,57)));

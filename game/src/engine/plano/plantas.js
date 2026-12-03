@@ -1,7 +1,7 @@
 // LAS PLANTAS DEL PLANO: la distribución de cada piso y sus vanos — movido de blueprint.js con harness/mover-declaraciones.mjs (2026-11-28).
 import {PUERTA,MURO,JUEGO,HABITABLE,RESIDENCIAL,VENTANAS_VIVIENDA,VENTANAS_FAMILIA,VIDRIO,MINIMO,esVidriera,FRANJA,ESCALERA,PANO,luzPedida} from '../medidas.js';
 import {MINIMOS} from '../cuartos-minimos.js';
-import {CELL,TYPES,stairWidth,ASCENSOR,corridorAt,pasilloDe,unitLengths,SUITE,unitPlan,PASO_CUARTO} from '../blueprint.js';
+import {CELL,TYPES,stairWidth,ASCENSOR,corridorAt,pasilloDe,unitLengths,unitPlan,PASO_CUARTO} from '../blueprint.js';
 
 
 // ---------- Etapas 5 y 6: núcleo, pasillo y cuartos (en el marco local) ----------
@@ -10,22 +10,11 @@ import {CELL,TYPES,stairWidth,ASCENSOR,corridorAt,pasilloDe,unitLengths,SUITE,un
 const PROGRAM={
  vivienda:{front:[['sala',4,5],['dormitorio',3,4],['dormitorio',3,4]],back:[['cocina',3,3],['bano',2,2],['dormitorio',3,4]]},
  casa:{front:[['sala',4,5],['dormitorio',3,4]],back:[['cocina',3,3],['bano',2,2]]},
- oficinas:{front:[['oficina',3,4],['abierta',6,9],['oficina',3,4]],back:[['reuniones',4,5],['bano',2,2],['cocineta',2,3]]},
  comercio:{front:[['sala',4,5],['dormitorio',3,4]],back:[['cocina',3,3],['bano',2,2]]},
- hotel:{front:[['habitacion',4,4]],back:[['bano',2,2],['habitacion',4,4],['deposito',2,3]]},
- hospital:{front:[['habitacion_h',4,5]],back:[['enfermeria',4,5],['bano',2,2],['habitacion_h',4,5]]},
- colegio:{front:[['aula',7,8]],back:[['sanitario',3,3],['sala_prof',4,5],['aula',6,8]]},
- biblioteca:{front:[['lectura',8,12]],back:[['bano',2,2],['estanteria',4,6],['archivo',4,6],['estanteria',4,6]]},
- bomberos:{front:[['dormitorio_b',4,5],['sala',4,5]],back:[['cocina',3,4],['vestuario',3,4],['bano',2,2]]},
- comisaria:{front:[['oficina',3,4],['abierta',6,8]],back:[['celda',3,3],['celda',3,3],['interrogatorio',3,4],['bano',2,2],['evidencia',3,4]]},
- puesto:{front:[['oficina',3,4],['abierta',4,6]],back:[['celda',3,3],['bano',2,2],['dormitorio_b',3,4]]},
- objetivo:{front:[['oficina',3,4]],back:[['boveda',4,5],['bano',2,2]]},
 };
 // La planta baja: qué va en la franja de adelante (el vestíbulo siempre va frente al núcleo).
-const GROUND={locales:[['local',5,8]],recepcion:[['recepcion',6,9],['oficina',3,4]],casa:[['sala',4,5],['cocina',3,3]],urgencias:[['urgencias',6,8],['consultorio',3,4]],
- aulas:[['secretaria',4,5],['aula',7,8]],lectura:[['prestamo',4,6],['lectura',8,12]],garaje:[['garaje',8,12]]};
-const GROUND_BACK={locales:[['deposito',3,4],['bano',2,2]],recepcion:[['bano',2,2],['deposito',3,4]],casa:[['bano',2,2]],urgencias:[['bano',2,2],['consultorio',3,4]],
- aulas:[['comedor',6,8],['sanitario',3,3],['enfermeria',3,4]],lectura:[['bano',2,2],['estanteria',4,6],['infantil',4,6]],garaje:[['vestuario',3,4],['bano',2,2],['deposito',3,4]]};
+const GROUND={locales:[['local',5,8]],recepcion:[['recepcion',6,9]],casa:[['sala',4,5],['cocina',3,3]]};
+const GROUND_BACK={locales:[['deposito',3,4],['bano',2,2]],recepcion:[['bano',2,2],['deposito',3,4]],casa:[['bano',2,2]]};
 
 // Parte [a,b] en cuartos según el programa (cíclico). Ningún cuarto queda de menos de 2 m: el sobrante va al último.
 // Anchos pares: los tabiques caen en las juntas de los módulos de fachada de 2 m, así cada módulo es entero de un cuarto
@@ -115,23 +104,6 @@ function apartments(a,b,v0,v1,corr,r,band,units,gmax=2){
    room('dormitorio',u1-sw,u1,facade[0],facade[1],{doorTo:sala});room('bano',u1-sw,u1,hallSide[0],hallSide[1],{doorTo:sala});}
   else{const est=room('estudio',u0,u1-2,v0,v1,{entry:true});banoEstudio(est);}}
  return out;}
-const SUITE_BANO=()=>Math.ceil(Math.max(...(MINIMOS.bano?.hondo||[2,2]))*2-1e-6)/2;
-function suites(a,b,v0,v1,corr,r,band,type){const SB=SUITE_BANO(),out=[],D=v1-v0,hall=corr==='v1'?[v1-SB,v1]:[v0,v0+SB],face=corr==='v1'?[v0,v1-SB]:[v0+SB,v1];
- // Fondo corto (menos de 5 m): suites de 6 m de frente, la habitación de 4 m entra directo del pasillo y el baño ocupa
- // todo el fondo a un costado (2 m de ancho); la cama cabe a lo largo.
- if(D<5){let u=a;while(b-u>0){let W=6;if(b-u-W<5)W=b-u;if(W>=10)W=Math.ceil(W/2);const u0=u,u1=u+W;u=u1;
-   if(W<5||D<3.5){out.push({type:'deposito',u0,u1,v0,v1,band});continue;}// donde no cabe una suite: el cuarto de servicio
-   const SF=SUITE.banoCostado,mir=r()<.5,bx=mir?[u1-SF,u1]:[u0,u0+SF],rx=mir?[u0,u1-SF]:[u0+SF,u1],room={type,u0:rx[0],u1:rx[1],v0,v1,band};
-   out.push(room,{type:'bano',u0:bx[0],u1:bx[1],v0,v1,band,doorTo:room});}
-  return out;}
- // (la franja del lado del pasillo mide un módulo —FRANJA.interior— y la habitación llega a la fachada en línea de módulo: SUITE)
- const FI=FRANJA.interior,WS=SUITE.frente,BW=SUITE.bano,hall2=corr==='v1'?[v1-FI,v1]:[v0,v0+FI],face2=corr==='v1'?[v0,v1-FI]:[v0+FI,v1];
- let u=a;while(b-u>0){let W=WS;if(b-u-W<2)W=b-u;const u0=u,u1=u+W;u=u1;
-  if(W<WS){out.push({type:'deposito',u0,u1,v0,v1,band});continue;}
-  const mir=r()<.5,bx=mir?[u1-BW,u1]:[u0,u0+BW],ex=mir?[u0,u1-BW]:[u0+BW,u1];
-  const ent={type:'entrada',u0:ex[0],u1:ex[1],v0:hall2[0],v1:hall2[1],band};
-  out.push({type,u0,u1,v0:face2[0],v1:face2[1],band,doorTo:ent},ent,{type:'bano',u0:bx[0],u1:bx[1],v0:hall2[0],v1:hall2[1],band,doorTo:ent});}
- return out;}
 const ALARGA_MAX=2;
 const ENSANCHE_MAX=4,TRASTEROS=[['ropas',2,2],['deposito',2,2],['deposito',2,2],['deposito',2,2]];
 export function layoutFloor(L,F,level,r,opt={}){
@@ -141,7 +113,6 @@ export function layoutFloor(L,F,level,r,opt={}){
  const {Lu,Lv}=F,T=TYPES[L.type],sw=stairWidth(Lu,Lv),lift=ASCENSOR.on&&L.floors>=ASCENSOR.desde&&!(Lv<=8&&Lu-sw-2<4),cw=sw+(lift?2:0);
  const rooms=[],corr=[],units=[];let core;
  const homes=level>0&&(L.type==='vivienda'||L.type==='comercio'||L.type==='residencial');// pisos de departamentos
- const suite=level>0&&(L.type==='hotel'||L.type==='hospital')?(L.type==='hotel'?'habitacion':'habitacion_h'):null;// pisos de habitaciones en suite
  const ground=level===0;let prog=ground?{front:GROUND[T.ground]||GROUND.recepcion,back:GROUND_BACK[T.ground]||GROUND_BACK.recepcion}:PROGRAM[L.type==='comercio'&&level>0?'vivienda':L.type]||PROGRAM.vivienda;
  // Los locales también al patio (2026-10-17, Miguel: «entrar a los edificios desde el parque interior, como si fueran
  // tiendas también por ahí»): si la mayor parte de atrás da al patio de la manzana, la franja de atrás de la planta baja
@@ -182,12 +153,6 @@ export function layoutFloor(L,F,level,r,opt={}){
    else{const est={type:'estudio',u0:2,u1:cu,v0:0,v1:Lv,band:'front',unit:1};
     if(Lv>=5)rooms.push({type:'ropas',u0:0,u1:2,v0:0,v1:Lv-3,band:'front',unit:1,doorTo:est},{type:'bano',u0:0,u1:2,v0:Lv-3,v1:Lv,band:'front',unit:1,doorTo:est},est);
     else rooms.push({type:'bano',u0:0,u1:2,v0:0,v1:Lv,band:'front',unit:1,doorTo:est},est);}}
-  // Hotel u hospital: un pasillo de 2 m a lo largo del frente (sigue en el descanso del núcleo) y detrás, una tras otra,
-  // la habitación de 4 m con su baño de 2 m al costado, cada una con su puerta al pasillo (2026-10-12: antes iban en
-  // fila sin pasillo, habitación | baño | habitación…, y el baño de en medio dejaba las habitaciones sin salida).
-  else if(suite){corr.push({u0:0,v0:0,u1:cu,v1:2,hall:true});let u=0;while(cu-u>0){let W=6;if(cu-u-W<5)W=cu-u;if(W>=10)W=Math.ceil(W/2);const u0=u,u1=u+W;u=u1;
-    if(W<5){rooms.push({type:'deposito',u0,u1,v0:2,v1:Lv,band:'back',hall:true});continue;}
-    const SB=SUITE.banoCostado,room={type:suite,u0,u1:u1-SB,v0:2,v1:Lv,band:'back',hall:true};rooms.push(room,{type:'bano',u0:u1-SB,u1,v0:2,v1:Lv,band:'back',doorTo:room});}}
   // (la casa de una fila: lo mismo —el baño de 3 m al fondo y la zona de ropas al frente, los dos abiertos al monoambiente—)
   else if(casa1&&Lv>=5){let est=null;for(const q of fill(0,cu,prog.front,r,0,Lv)){if(q.type==='bano'&&est&&q.u1-q.u0<=2.5)rooms.push({...q,type:'ropas',v0:0,v1:Lv-3,band:'front',doorTo:est},{...q,v0:Lv-3,v1:Lv,band:'front',doorTo:est});
     else{const o={...q,v0:0,v1:Lv,band:'front',chain:est?1:0};if(!est&&q.type==='estudio')est=o;rooms.push(o);}}}
@@ -200,17 +165,15 @@ export function layoutFloor(L,F,level,r,opt={}){
   if(core&&Lv-core.v0>ESCALERA.fondoNucleo+.5){const v=Lv-ESCALERA.fondoNucleo;corr.push({u0:core.u0,v0:core.v0,u1:core.u1,v1:v});core.v0=v;}
   const pass=res?{u0:res.u0,v0:c0+P,u1:res.u1,v1:Lv}:null;if(pass)corr.push(pass);
   // Adelante: en planta baja, el vestíbulo frente al núcleo y la puerta de calle; arriba, cuartos de lado a lado.
-  if(ground&&!core)fill(0,Lu,prog.front,r,0,c0).forEach(q=>rooms.push({...q,v0:0,v1:c0,band:'front',street:['local','garaje','recepcion','urgencias'].includes(q.type)||casa1&&q.type==='sala_cocina'}));
+  if(ground&&!core)fill(0,Lu,prog.front,r,0,c0).forEach(q=>rooms.push({...q,v0:0,v1:c0,band:'front',street:['local','recepcion'].includes(q.type)||casa1&&q.type==='sala_cocina'}));
   else if(ground){rooms.push({type:'vestibulo',u0:coreU,u1:coreU+cw,v0:0,v1:c0,band:'front',street:true});
    const hall=rooms[0];// un sobrante de 1 m a un lado del vestíbulo se lo queda el vestíbulo
-   for(const [a,b] of [[0,coreU],[coreU+cw,Lu]])if(b-a>=2)fill(a,b,prog.front,r,0,c0).forEach(q=>rooms.push({...q,v0:0,v1:c0,band:'front',street:['local','garaje','recepcion','urgencias'].includes(q.type)}));
+   for(const [a,b] of [[0,coreU],[coreU+cw,Lu]])if(b-a>=2)fill(a,b,prog.front,r,0,c0).forEach(q=>rooms.push({...q,v0:0,v1:c0,band:'front',street:['local','recepcion'].includes(q.type)}));
     else if(b>a){if(a===0)hall.u0=0;else hall.u1=Lu;}}
   else if(homes)rooms.push(...apartments(0,Lu,0,c0,'v1',r,'front',units,gmax));
-  else if(suite)rooms.push(...suites(0,Lu,0,c0,'v1',r,'front',suite));
   else fill(0,Lu,prog.front,r,0,c0).forEach(q=>rooms.push({...q,v0:0,v1:c0,band:'front'}));
   // Atrás: lo que dejan el núcleo y el paso. Un sobrante de 1 m se lo queda el vecino (el núcleo o el paso).
   const solid=[core,pass].filter(Boolean).sort((a,b)=>a.u0-b.u0),gaps=[];let u=0;for(const o of solid){if(o.u0>u)gaps.push([u,o.u0]);u=Math.max(u,o.u1);}if(u<Lu)gaps.push([u,Lu]);
-  // (en el hospital, la primera franja de atrás empieza con la enfermería del piso)
   // (2026-10-15, decisión de Miguel) Un tramo de la franja de atrás que no tiene ningún módulo con luz —da a una
   // medianera: el lote de atrás— no lleva cuartos habitables (ni departamentos): sus servicios (lo no habitable del
   // programa del tipo) o depósitos y baños.
@@ -237,11 +200,10 @@ export function layoutFloor(L,F,level,r,opt={}){
   // —medido en la ciudad 1: nueve edificios de 12 × 12 y 18 × 12 m—. Ahí va lo que un edificio de verdad pone en un fondo
   // sin luz: la zona de ropas del piso y un trastero por módulo, cada uno con su puerta al pasillo. No son habitables: no
   // piden ventana. El tramo corto sigue siendo ensanche.
-  let i=0,nurse=suite==='habitacion_h';for(const [a,b] of gaps)if(b-a>ENSANCHE_MAX&&dark.has(a+'|'+b)&&homes)fill(a,b,TRASTEROS,r,0,Lv-c0-P).forEach(q=>rooms.push({...q,v0:c0+P,v1:Lv,band:'back',trastero:q.type==='deposito'}));
+  let i=0;for(const [a,b] of gaps)if(b-a>ENSANCHE_MAX&&dark.has(a+'|'+b)&&homes)fill(a,b,TRASTEROS,r,0,Lv-c0-P).forEach(q=>rooms.push({...q,v0:c0+P,v1:Lv,band:'back',trastero:q.type==='deposito'}));
   else if(b-a>=2&&dark.has(a+'|'+b)&&homes)corr.push({u0:a,v0:c0+P,u1:b,v1:Lv,ensanche:true});
   else if(b-a>=2&&dark.has(a+'|'+b))fill(a,b,SERV,r,i++,Lv-c0-P).forEach(q=>rooms.push({...q,v0:c0+P,v1:Lv,band:'back'}));
-  else if(b-a>=2){if(homes)rooms.push(...apartments(a,b,c0+P,Lv,'v0',r,'back',units,gmax));
-   else if(suite){let a2=a;if(nurse&&b-a>=6){rooms.push({type:'enfermeria',u0:a,u1:a+4,v0:c0+P,v1:Lv,band:'back'});a2=a+4;nurse=false;}if(b-a2>=2)rooms.push(...suites(a2,b,c0+P,Lv,'v0',r,'back',suite));}else fill(a,b,prog.back,r,i++,Lv-c0-P).forEach(q=>rooms.push({...q,v0:c0+P,v1:Lv,band:'back'}));}
+  else if(b-a>=2){if(homes)rooms.push(...apartments(a,b,c0+P,Lv,'v0',r,'back',units,gmax));else fill(a,b,prog.back,r,i++,Lv-c0-P).forEach(q=>rooms.push({...q,v0:c0+P,v1:Lv,band:'back'}));}
    else{const right=solid.find(o=>o.u0===b),left=solid.find(o=>o.u1===a),to=[right,left].find(o=>o&&o===pass)||right||left;if(to===right)right.u0=a;else if(to)left.u1=b;}// (el resto, al paso si lo hay: el núcleo queda de la medida de la escalera)
  }
  for(const q of rooms){q.Lu=Lu;q.Lv=Lv;if(L.type==='casa'&&q.type==='bano')q.propio=true;}// (para descontar el grosor de la fachada al amueblar; propio: el baño de una casa da al pasillo pero es el de la familia: lleva ducha)
@@ -275,8 +237,6 @@ export function openings(L,F,plan,level,r){// (PC: el ancho de la puerta de call
    const v=q.band==='front'?q.v1:q.v0,a=Math.max(q.u0,c.u0),b=Math.min(q.u1,c.u1);
    if(q.type==='vestibulo'){doors.push({axis:'u',at:v,from:q.u0+.5,len:q.u1-q.u0-1,a:i,b:'pasillo',wide:true});}
    else if(b-a>=1.4)doors.push({axis:'u',at:v,from:near(a,b,1,'u'),len:1,a:i,b:'pasillo'});}
-  else if(q.hall){// detrás del pasillo del frente (las suites de un lote de 6 m): la puerta, a ese pasillo
-   doors.push({axis:'u',at:q.v0,from:near(q.u0,q.u1,1,'u'),len:1,a:i,b:'pasillo'});}
   else{// sin pasillo: al cuarto siguiente (el último, al descanso del núcleo)
    // El último da al descanso, que ocupa los primeros Lv−4 m junto al núcleo (no a la escalera).
    const next=rooms.slice(i+1).find(o=>!o.doorTo);if(!next&&!core)return;// (sin núcleo no hay descanso: el último no abre a nada)
@@ -304,22 +264,6 @@ export function openings(L,F,plan,level,r){// (PC: el ancho de la puerta de call
    const suya=doors.find(d=>d.street&&d.axis==='u'&&Math.abs(d.at)<1e-6&&d.from>=q.u0-1e-6&&d.from+d.len<=q.u1+1e-6),dm=suya?Math.floor(suya.from/2)*2:ms[0];
    if(!suya)doors.push({axis:'u',at:0,from:dm+(2-pcDe(q))/2,len:pcDe(q),a:q.id??rooms.indexOf(q),b:'calle',street:true});
    for(const k of ms)if(k!==dm&&conVidriera(k,[dm]))windows.push({axis:'u',at:0,from:k+.3,len:1.4,a:q.id??rooms.indexOf(q),shop:true});}}}
- // Un edificio que se roba tiene al menos JUEGO.puertasRobable puertas de calle (2026-10-15): las que faltan, primero en
- // un costado que da a otra calle (lote de esquina: dos calles distintas, mejores escapes) y si no en otro módulo del
- // frente; en un cuarto de planta baja, en un módulo entero sin otra puerta.
- if(level===0&&JUEGO.robables.includes(L.type)){const calle=(s,t)=>['calle','avenida'].includes(F.at(s,t,0));
-  const libre=(axis,at,m)=>!doors.some(d=>d.axis===axis&&Math.abs(d.at-at)<1e-6&&d.from<m+2&&d.from+d.len>m);
-  const cands=[];for(const q of rooms){if(q.type==='bano'||q.type==='boveda')continue;
-   if(q.u0<=1e-6)for(const m of modulesIn(q.v0,q.v1))if(calle('left',m+1))cands.push({k:0,d:{axis:'v',at:0,from:m+(2-pcDe(q))/2,len:pcDe(q),a:q.id,b:'calle',street:true}});
-   if(q.u1>=Lu-1e-6)for(const m of modulesIn(q.v0,q.v1))if(calle('right',m+1))cands.push({k:0,d:{axis:'v',at:Lu,from:m+(2-pcDe(q))/2,len:pcDe(q),a:q.id,b:'calle',street:true}});
-   if(q.v0<=1e-6)for(const m of modulesIn(q.u0,q.u1))if(calle('front',m+1))cands.push({k:1,d:{axis:'u',at:0,from:m+(2-pcDe(q))/2,len:pcDe(q),a:q.id,b:'calle',street:true}});}
-  // (también el pasillo o el descanso del núcleo, si da a la calle: una entrada al hall de la escalera)
-  for(const c of corr)if(c.v0<=1e-6)for(const m of modulesIn(c.u0,c.u1))if(calle('front',m+1))cands.push({k:1,d:{axis:'u',at:0,from:m+(2-pcDe(null))/2,len:pcDe(null),a:'pasillo',b:'calle',street:true}});
-  // (primero en cuartos que no necesitan la luz de esa vidriera —locales, depósitos—; y cada puerta en otra casilla de 6 m
-  // o en otro lado: para el motor, dos puertas en la misma casilla son una sola salida)
-  const hab=c=>typeof c.d.a==='number'&&HABITABLE.has(rooms[c.d.a]?.type)?1:0,celda=d=>d.axis+'|'+d.at+'|'+Math.floor((d.from+d.len/2)/CELL);
-  cands.sort((x,y)=>hab(x)-hab(y)||x.k-y.k);const usadas=new Set(doors.filter(d=>d.street).map(celda));
-  for(const c of cands){if(usadas.size>=JUEGO.puertasRobable)break;const m=c.d.from-.45;if(libre(c.d.axis,c.d.at,m)&&!usadas.has(celda(c.d))){doors.push(c.d);usadas.add(celda(c.d));}}}
  // Al patio de la manzana (2026-10-17): en la planta baja, el local de atrás abre al patio —puerta en el módulo del medio
  // y vidriera en los otros, como el de la calle—; y todo edificio que da al patio tiene al menos una puerta ahí, desde el
  // pasillo si llega atrás o, si no, desde un cuarto de atrás que no sea baño, bóveda ni celda. Son
@@ -415,8 +359,6 @@ export function openings(L,F,plan,level,r){// (PC: el ancho de la puerta de call
  // que se ve subir la escalera, como en una torre de escalera: el descanso y los tramos se ven detrás del vidrio en vez
  // de cortar una ventana chica. Es otro elemento: no entra en la pieza pareja del piso (w.escalera).
  if(core&&core.v1===Lv){const st0=plan.lift?core.u0+2:core.u0;for(const m of modulesIn(st0,core.u1))if(F.at('back',m+.2,level)==='patio'&&F.at('back',m+1.8,level)==='patio')windows.push({axis:'u',at:Lv,from:m+.1,len:1.8,a:'nucleo',pieza:'ventanal',escalera:true});}/* (2026-11-24, Miguel: «las ventanas a lo alto no son muy realistas: normalmente el piso hace que las ventanas estén más alejadas del piso»: el ventanal, con antepecho de 0,9 m —antes Metal_FullWindow, de 6 cm a 2,7 m: apiladas, una sola franja de vidrio—) */
- // El pasillo del frente de las suites angostas: una ventana por módulo, como los cuartos.
- for(const h of corr.filter(h=>h.hall))for(const m of modulesIn(h.u0,h.u1))if(glazed('front',m+.2)&&glazed('front',m+1.8))windows.push({axis:'u',at:0,from:m+.4,len:1.2,a:'pasillo'});
  // El pasillo, con una ventana en cada punta que da afuera.
  // (centrada en el pasillo y del largo que le entra: con 2 m era de 1,2 a 0,4 del borde; con el de 1,5 se pasaba al cuarto de atrás)
  if(Lv>8&&c.v0%2===0){const P=c.v1-c.v0,wl=Math.min(1.2,P-.3);for(const [s,u] of [['left',0],['right',Lu]])if(glazed(s,c.v0+P/2))windows.push({axis:'v',at:u,from:c.v0+(P-wl)/2,len:wl,a:'pasillo'});}

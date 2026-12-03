@@ -12,7 +12,7 @@ export function crearMobiliario(X){
  const natTrees=[],natBushes=[],natGrass=[],natRocks=[],CROWNS=['#5f8a4b','#4f7a45','#6f9655','#587f4e','#7a9a4a'];
  const tree=(x,z,sc,ry)=>{if(!X.arboles)return;if(X.nature){natTrees.push({x,z,sc,ry});return;}trunks.push({x,z,sy:sc});crowns.push({x,y:2.1*sc,z,sx:sc,sy:sc,sz:sc,ry,color:CROWNS[Math.floor(X.hash(x*7,z*7,3)*5)]});};
  const bush=(x,z,ry)=>{if(!X.arboles)return;if(X.nature){natBushes.push({x,z,ry});return;}crowns.push({x,y:.38,z,sx:.6,sy:.45,sz:.6,ry,color:'#4f7a3f'});};
- const fountain=[],parkPoles=[],globes=[],mupis=[],lamps=[],arms=[],heads=[],pools=[],cans=[],lids=[],hydrants=[],trunks=[],crowns=[],benches=[],kioskBody=[],kioskRoof=[],dumpsters=[],bags=[],panels=[];
+ const fountain=[],parkPoles=[],globes=[],mupis=[],lamps=[],arms=[],heads=[],pools=[],cans=[],lids=[],hydrants=[],trunks=[],crowns=[],benches=[],kioskBody=[],kioskRoof=[],dumpsters=[];
  // Nada de mobiliario frente a una puerta: en una franja de 2 m de ancho (el portón entero) y 2,4 m hacia afuera.
  const inDoor=(px,pz,r=.3)=>X.doorFronts.some(d=>{const ax=px-d.x,az=pz-d.z,out=ax*d.nx+az*d.nz,lat=Math.abs(ax*d.nz-az*d.nx);return out>-.3&&out<2.4+r&&lat<d.half+r;});
  // Nada de mobiliario frente a una puerta: estorbaría la entrada.
@@ -70,19 +70,8 @@ export function crearMobiliario(X){
   }
   else if(k===X.K.kiosk){const c=['#c2412d','#3d6f8f','#d9b43a','#4f7d5a'][Math.floor(X.hash(x,y,4)*4)];kioskBody.push({x:x0+X.S/2,z:z0+X.S/2,color:'#e9e2d3'});kioskRoof.push({x:x0+X.S/2,y:2.35,z:z0+X.S/2,color:c});addCollider(x0+X.S/2,z0+X.S/2,1.05);}
  }
- // Los escondites (contenedores) los pone el motor; si en el 3D uno cae frente a una puerta, se corre a lo largo de la
- // fachada hasta un lugar libre (en el 2D sigue donde estaba).
- // (2026-11-21: si el plano ya dice dónde va cada uno —engine/contenedores.js: sobre el andén, contra la fachada y
- // paralelo a ella—, va ahí tal cual; lo de abajo queda para un mapa sin plano)
- if(X.plan?.contenedores?.length){for(const c of X.plan.contenedores){dumpsters.push({x:c.x,z:c.z,ry:c.ang});addCollider(c.x,c.z,.9);}}
- else for(const h of X.map.hideouts){let x=h.x*X.S,z=h.y*X.S;
-  if(inDoor(x,z,.9)){const d=X.doorFronts.find(d=>{const ax=x-d.x,az=z-d.z;return Math.abs(ax*d.nz-az*d.nx)<d.half+1.2&&ax*d.nx+az*d.nz<3.6;});
-   if(d)for(const off of [2.6,-2.6,3.4,-3.4,4.2,-4.2]){const nx=x+d.nz*off,nz=z-d.nx*off;const cx2=Math.floor(nx/X.S),cy2=Math.floor(nz/X.S),k2=X.at(cx2,cy2),wallNear=(X.walls.get(cy2*X.W+cx2)||[]).some(([a0,b0,a1,b1])=>nx>a0-.9&&nx<a1+.9&&nz>b0-.9&&nz<b1+.9);
-    if(!inDoor(nx,nz,.9)&&X.OPEN.has(k2)&&!wallNear){x=nx;z=nz;break;}}}
-  dumpsters.push({x,z,ry:X.hash(h.x*X.S,h.y*X.S,1)*Math.PI});addCollider(x,z,.9);}
- if(!X.plan)for(const s of X.map.sites)for(const l of s.loot||[])bags.push({x:l.x*X.S,z:l.y*X.S,ry:X.hash(l.x*9,l.y*9,2)*3});
- // Los paneles de rescate de la comisaría (los pone el motor, a veces en plena calle): no frenan, para no tapar puertas.
- if(!X.plan)for(const p of X.map.station?.rescuePanels||[])panels.push({x:p.x*X.S,z:p.y*X.S});
+ // Los contenedores: donde el plano dice —engine/contenedores.js: sobre el andén, contra la fachada y paralelo a ella—.
+ for(const c of X.plan?.contenedores||[]){dumpsters.push({x:c.x,z:c.z,ry:c.ang});addCollider(c.x,c.z,.9);}
 
  const mat=(o)=>{const m=new THREE.MeshStandardMaterial({roughness:.7,...o});X.own.push(m);return m;},geo=g=>{X.own.push(g);return g;};
  const metal=mat({color:'#3a3f43',metalness:.5,roughness:.5}),headMat=mat({color:'#fdf6e3',emissive:'#ffd9a0',emissiveIntensity:.15});
@@ -112,18 +101,7 @@ export function crearMobiliario(X){
   const lights=[];for(const [i,l] of lamps.entries()){const a=arms[i].ry;lights.push(...placeParts(OBJETOS.farol.piezas(),{x:l.x,z:l.z,ry:Math.atan2(-Math.cos(a),Math.sin(a))}));}
   for(const q of parkPoles)lights.push(...placeParts(OBJETOS.farol_parque.piezas(),{x:q.x,z:q.z}));
   if(lights.length){const g=partsMesh(lights,{light:headMat});X.group.add(g);g.traverse(o=>{if(o.isInstancedMesh){X.own.push(o);if(o.material===headMat)o.castShadow=false;}});}}
- X.capa('calle:mobiliario');X.instanced(X.group,geo(X.base(new THREE.DodecahedronGeometry(.28,0))),mat({color:'#d7b23f',roughness:.4,metalness:.3}),bags);
- X.instanced(X.group,geo(X.base(new THREE.BoxGeometry(.4,1.3,.4))),mat({color:'#4f7fa8',emissive:'#2a5d8a',emissiveIntensity:.2}),panels);
 
- X.capa('edificios:letreros');// Letreros sobre la puerta de cada objetivo y de la comisaría.
- const signs=[];
- const sign=(door,text,bg,fg)=>{
-  const cx=Math.floor(door.x),cy=Math.floor(door.y),d=X.DIRS.find(([dx,dy])=>X.OPEN.has(X.at(cx+dx,cy+dy)));if(!d)return;
-  const tex=X.signTexture(text,bg,fg),m=new THREE.MeshStandardMaterial({map:tex,emissiveMap:tex,emissive:0x000000,roughness:.5});X.own.push(tex,m);
-  const p=new THREE.Mesh(geo(new THREE.PlaneGeometry(2.6,.65)),m);p.position.set((cx+.5+d[0]*.5)*X.S+d[0]*.04,X.CEIL+.5,(cy+.5+d[1]*.5)*X.S+d[1]*.04);p.rotation.y=Math.atan2(d[0],d[1]);X.group.add(p);signs.push(m);
- };
- if(!X.plan){for(const s of X.map.sites)for(const d of s.doors)sign(d,s.name,'#2f3437','#f1d27a');
- for(const d of X.map.station?.doors||[])sign(d,'Policía','#2c5f8a','#ffffff');}
-
+ const signs=[];// (2026-12-03: sin los letreros de los objetivos y de la comisaría; setNight los recorre)
   X.WORLD_TIMES.lap('carteles');
  return {signs,geo,inDoor,addCollider,mat,mupis,metal,colliders,headMat,poolMesh,benches,heads,globes};}

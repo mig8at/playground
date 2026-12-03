@@ -9,6 +9,9 @@ import {cuartoDeVentana} from '../engine/cortinas.js';
 import {CHOQUE_MUEBLE} from '../engine/medidas.js';
 import {makeSitter,liftFor,FWD,ease} from './sitting3d.js';
 import {moveCharacter} from './characters3d.js';
+import {moverCubo} from './cubo3d.js';
+// (el jugador es un cubo —lib/cubo3d.js—: sin esqueleto, se mece; un personaje con esqueleto, su animación)
+const mover=(av,anda,dt)=>av.cubo?moverCubo(av,anda,dt):moveCharacter(av,anda?'walk':'idle',anda?.6:0,dt);
 // (2026-11-22, Miguel: «quita lo de asomarse y deja sólo abrir ventana: que se pueda abrir y cerrar una ventana y se guarde el
 // estado, al igual que una puerta»): la ventana se abre y se cierra con E —world.cortina(clave)— y avisa alVentana(clave,
 // abierta), que el 3D guarda —engine/estadoMundo.js—. Cerrada, su paño lechoso tapa el vidrio; abierta, se ve adentro.
@@ -53,7 +56,7 @@ export function createAcciones({plan,world,player,avatar,viviendas=()=>null,alVe
   return mejor&&{...mejor,texto:texto(mejor.u)};}
  function empezar(c){const av=avatar();if(!c||!av)return false;const {u,de,piso}=c;
   if(u.accion==='cortina'){const k=u.objeto.key;if(esCasa(k)){const V=viviendas(),ab=V?.setVentana?.(k,!V.ventanaAbierta(k));alVentana(k,!!ab);return false;}const cerrada=world.cortina?.(k);alVentana(k,!cerrada);return false;}
-  if(ocupado(u,piso))return false;sitter=sitter||makeSitter(av,av.tpl);
+  if(ocupado(u,piso))return false;sitter=sitter||(av.cubo?null:makeSitter(av,av.tpl));
   const lugar=lugarDe(u,piso);if(lugar)lugar.by='jugador';
   cur={u,de:{x:de.x,z:de.z},piso,fase:'ir',t:0,yaw0:av.holder.rotation.y,lugar};return true;}
  const soltar=()=>{if(cur?.lugar?.by==='jugador')cur.lugar.by=null;};
@@ -65,7 +68,7 @@ export function createAcciones({plan,world,player,avatar,viviendas=()=>null,alVe
   if(cur.fase==='ir'){// (camina derecho hasta el punto para hacerlo)
    const dx=cur.de.x-player.x,dz=cur.de.z-player.z,d=Math.hypot(dx,dz);
    if(d<.06){cur.fase='bajar';cur.t=0;cur.yawIni=h.rotation.y;if(u.accion==='sentarse'&&sitter?.ok)sitter.begin('down');}
-   else{const st=Math.min(d,ACCION.camina*dt);player.x+=dx/d*st;player.z+=dz/d*st;h.position.set(player.x,player.feet,player.z);let dy=Math.atan2(dx,dz)-h.rotation.y;dy=Math.atan2(Math.sin(dy),Math.cos(dy));h.rotation.y+=dy*Math.min(1,dt*8);moveCharacter(av,'walk',.6,dt);}
+   else{const st=Math.min(d,ACCION.camina*dt);player.x+=dx/d*st;player.z+=dz/d*st;h.position.set(player.x,player.feet,player.z);let dy=Math.atan2(dx,dz)-h.rotation.y;dy=Math.atan2(Math.sin(dy),Math.cos(dy));h.rotation.y+=dy*Math.min(1,dt*8);mover(av,true,dt);}
    if(quiere&&d>.3){soltar();cur=null;return false;}return true;}
   if(u.accion==='sentarse'){const S=sentado(u);let k=0;
    if(cur.fase==='bajar'){k=sitter?.ok?sitter.step(dt):Math.min(1,(cur.t+=dt)/.8);if(k>=1)cur.fase='quieto';}
@@ -80,5 +83,5 @@ export function createAcciones({plan,world,player,avatar,viviendas=()=>null,alVe
   else if(cur.fase==='quieto'){if(quiere)terminar();}
   else if(cur.fase==='subir'){cur.t-=dt/ACCION.acostarse;if(cur.t<=0){h.rotation.set(0,cur.yawIni,0);player.x=cur.de.x;player.z=cur.de.z;h.position.set(player.x,player.feet,player.z);soltar();cur=null;return false;}}
   const e=ease(Math.max(0,Math.min(1,cur.t)));h.rotation.order='YXZ';let dy=yaw-cur.yawIni;dy=Math.atan2(Math.sin(dy),Math.cos(dy));
-  h.rotation.set(-Math.PI/2*e,cur.yawIni+dy*e,0);h.position.set(cur.de.x+(c.x-cur.de.x)*e,y0+(top+.02-y0)*Math.min(1,e*1.6),cur.de.z+(c.z-cur.de.z)*e);moveCharacter(av,'idle',0,dt);return true;}
+  h.rotation.set(-Math.PI/2*e,cur.yawIni+dy*e,0);h.position.set(cur.de.x+(c.x-cur.de.x)*e,y0+(top+.02-y0)*Math.min(1,e*1.6),cur.de.z+(c.z-cur.de.z)*e);mover(av,false,dt);return true;}
  return {cerca,empezar,terminar,update,get activa(){return !!cur;},get fase(){return cur?.fase;},get accion(){return cur?.u.accion;},usosDe,usosDeCasa};}

@@ -168,9 +168,6 @@ for(let seed=S0;seed<S0+N;seed++){const bp=generateBlueprint({seed,team:3});bpMa
   // centro—; quedarse corto es aviso: una casa de un piso en una calle de 12 m)
   if(L.floors&&bpMap){const alto=L.floors*ALTURA.piso,ancho=anchoCalle(L);if(L.floors>maxPisos(L,bpMap))falla('edificio más alto que lo que permite su calle',{ciudad:seed,lote:L.id,tipo:L.type,pisos:L.floors,calle:ancho});
    else if(alto/ancho<ENCIERRO.min-1e-9)avisos['encierro bajo (alto < ancho/3)']=(avisos['encierro bajo (alto < ancho/3)']||0)+1;}
-  // (el juego: un robable con al menos JUEGO.puertasRobable puertas de calle)
-  if(JUEGO.robables.includes(L.type)){const n=new Set(L.levels[0].doors.filter(d=>d.street).map(d=>{const h=Math.abs(d.y0-d.y1)<1e-6,m=h?(d.x0+d.x1)/2:(d.y0+d.y1)/2;return (h?'h':'v')+(h?d.y0:d.x0)+'|'+Math.floor(m/6);})).size;// (salidas distintas: casillas de 6 m)
-if(n<JUEGO.puertasRobable)falla('robable con pocas puertas de calle',{ciudad:seed,lote:L.id,tipo:L.type,puertas:n});}
  }}
 console.log(`${N} ciudades (semillas ${S0}–${S0+N-1}) · ${edificios} edificios · ${pisos} pisos · ${puertas} vanos · ${paredes} paredes`);
 console.log(`edificios con alguna falla: ${lotesMalos.size} de ${edificios}`);

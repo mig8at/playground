@@ -15,7 +15,6 @@ import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {OutlinePass} from 'three/addons/postprocessing/OutlinePass.js';
-import {COLORS} from '../engine/vestuario.js';
 import {EdgePass} from '../lib/edges3d.js';
 import {materialAristas} from '../lib/aristas3d.js';
 import {City} from '../engine/index.js';
@@ -110,7 +109,7 @@ const pickCity=t=>{if(!parks)return ciudadAlAzar(t);for(let i=0;i<200;i++){const
 let colorPlano=null;
 const PRUEBA=route.query.prueba==='edificio',PRUEBA_LOTES=PRUEBA?String(route.query.lotes||'32,34').split(',').map(Number):null;
 const seed=ref(+route.query.ciudad||(PRUEBA?2:LUGAR?.semilla||pickCity(team.value)));
-// characters: los personajes animados (se cargan una vez al entrar): el muñeco del jugador.
+// characters: los personajes animados (2026-12-03: ya no se cargan —el jugador es un cubo, lib/cubo3d.js—; queda vacío).
 let characters=[],carModels=null,buildings=null,downtown=null,plants=null,nature=null,nature2=null,casa2=null,tienda=null,furniture=null,indoor=null,office=null;
 // (las cerraduras de las viviendas: cerradas hasta que se compren —engine/propiedad.js—)
 let cerraduras=null;
@@ -374,7 +373,7 @@ onMounted(async()=>{
   let enteros=null;try{if(!/^prueba/.test(yo))await accionMural(seed.value,team.value,yo,{accion:'tomar',propiedad:'entrada'});const m=await leerMurales(seed.value,team.value,yo);
    enteros=new Set(Object.keys(m.duenos||{}).filter(k=>m.duenos[k]===yo).map(k=>/^L(\d+)-/.exec(k)).filter(Boolean).map(x=>+x[1]));}catch{}
   return planoCascaron(pl,{enteros});}));
-[characters,carModels,buildings,downtown,plants,nature,furniture,office,nature2,casa2,tienda,animalKit]=await Promise.all([T('gente',loadCharacters().catch(()=>[])),T('autos',Promise.resolve(null)/* (2026-11-26, Miguel: «por ahora sólo cajas, saca los que tienen hartos polígonos»: los modelos de carro ya no se cargan; el tráfico va en cajas —traffic3d— y las patrullas estacionadas, con el carro de cajas de buildVehicle. Vuelven con loadCars()) */),T('edificios',loadIslandBuildings().catch(()=>null)),T('centro',loadDowntown().catch(()=>null)),T('plantas',loadPlants().catch(()=>null)),T('naturaleza',loadNature().catch(()=>null)),T('muebles',loadHouseKit().catch(()=>null)),T('oficina',loadOffice().catch(()=>null)),T('naturaleza2',loadNature2().catch(()=>null)),T('casa2',loadCasa2().catch(()=>null)),T('tienda',loadTienda().catch(()=>null)),T('animales',loadAnimals().catch(()=>null))]);if(casa2)office={...(office||{}),...casa2};if(tienda)office={...(office||{}),...tienda};/* (y la comida de Tienda, F_*; los muebles de Casa2 van con los de oficina, C2_*) */
+[characters,carModels,buildings,downtown,plants,nature,furniture,office,nature2,casa2,tienda,animalKit]=await Promise.all([T('gente',Promise.resolve([])/* (2026-12-03, Miguel: «un usuario sea un cuadrado»: el jugador es un cubo —lib/cubo3d.js— y la ropa queda aislada; los personajes animados ya no se cargan. Se vuelven a cargar con loadCharacters()) */),T('autos',Promise.resolve(null)/* (2026-11-26, Miguel: «por ahora sólo cajas, saca los que tienen hartos polígonos»: los modelos de carro ya no se cargan; el tráfico va en cajas —traffic3d— y las patrullas estacionadas, con el carro de cajas de buildVehicle. Vuelven con loadCars()) */),T('edificios',loadIslandBuildings().catch(()=>null)),T('centro',loadDowntown().catch(()=>null)),T('plantas',loadPlants().catch(()=>null)),T('naturaleza',loadNature().catch(()=>null)),T('muebles',loadHouseKit().catch(()=>null)),T('oficina',loadOffice().catch(()=>null)),T('naturaleza2',loadNature2().catch(()=>null)),T('casa2',loadCasa2().catch(()=>null)),T('tienda',loadTienda().catch(()=>null)),T('animales',loadAnimals().catch(()=>null))]);if(casa2)office={...(office||{}),...casa2};if(tienda)office={...(office||{}),...tienda};/* (y la comida de Tienda, F_*; los muebles de Casa2 van con los de oficina, C2_*) */
  carga.value.etapa='Trazando las calles…';
  {const ready=await planReady;carga.value={parte:.82,etapa:'Levantando los edificios…',lista:false};await cuadro();// (armar el mundo ocupa el hilo unos segundos: el texto se pinta antes)
   const a=performance.now();load(ready);tiempos.armarMundo=Math.round(performance.now()-a);}tiempos.total=Math.round(performance.now()-t0);applyLight(true);

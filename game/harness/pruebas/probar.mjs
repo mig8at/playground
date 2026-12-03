@@ -99,7 +99,7 @@ const NIVELES=[
   {n:'adentro',f:'validar-adentro.mjs',a:[1,S0,RAP?8:16,RAP?1:2,RAP?4:8],fallas:F,res:/^adentro/},// (2026-11-24: lo que se ve desde adentro, por las ventanas abiertas, contra la verdad)
   {n:'cuartos',f:'validar-cuartos.mjs',a:[1,S0,RAP?6:12,RAP?2:3,RAP?6:8],fallas:F,res:/^cuartos/},// (2026-11-24: los cuartos que se ven por portales —puertas, ventanas abiertas—, desde adentro y desde afuera, contra la verdad)
   {n:'cubo',f:'validar-cubo.mjs',a:[1,S0,RAP?24:12,RAP?8:12],fallas:F,res:/^cubo/}]},// (2026-11-24: el cubo de cámaras —puntos de calle × rumbos × alturas del ojo— contra la verdad por líneas; el entero: validar-cubo.mjs 1 1 6 24 informe.html)
- {n:9,t:'Ciudad',d:'los personajes, las viviendas, la sociedad (familias, trabajos y horarios), la gente caminando y la rutina (agenda y necesidades)',p:[
+ {n:9,t:'Ciudad',d:'los personajes, el estado guardado, los autos, las piezas, los portales y las viviendas',p:[
   {n:'personajes',f:'validar-personajes.mjs',a:[],fallas:F,res:/^personajes/},
   {n:'estado',f:'validar-estado.mjs',a:[],fallas:F,res:/^estado/},
   {n:'cabina',f:'validar-cabina.mjs',a:[],fallas:F,res:/^cabina/},
@@ -107,11 +107,7 @@ const NIVELES=[
   {n:'pintura de autos',f:'validar-pintura-autos.mjs',a:[],fallas:F,res:/^pintura de autos ·/},// (2026-11-26: los lienzos de pixel art de cada auto —lib/autos3d.js lienzosAuto—: cada píxel sobre la carrocería, ninguno sobre un vidrio, una rueda o una luz)
   {n:'piezas',f:'validar-piezas.mjs',a:[],fallas:F,res:/^piezas ·/},// (2026-11-28: el catálogo de piezas —consultas—, el plano cascarón, la ciudad sin losas entre pisos y la casa hueca)
   {n:'portales',f:'validar-portales.mjs',a:[Math.min(N,2),S0],fallas:F,res:/^portales/},// (2026-11-22: lo que se ve por las aberturas, en el motor)// (2026-11-22: puertas y ventanas abiertas, como datos)
-  {n:'viviendas',f:'validar-viviendas.mjs',a:[N,S0],fallas:F,res:/^viviendas/},
-  {n:'sociedad',f:'validar-sociedad.mjs',a:[N,S0,14],fallas:F,res:/^sociedad/},
-  {n:'caminar',f:'validar-caminar.mjs',a:[S0],fallas:F,res:/^caminar a las 15/},
-  {n:'descanso',f:'validar-descanso.mjs',a:[Math.min(N,2),S0],fallas:F,res:/^descanso · ciudad/},
-  {n:'rutina',f:'validar-rutina.mjs',a:[N,S0],fallas:F,res:/^rutina/}]},
+  {n:'viviendas',f:'validar-viviendas.mjs',a:[N,S0],fallas:F,res:/^viviendas/}]},
  {n:10,t:'Pantalla',d:'el 3D de verdad en un navegador sin ventana: costo de cada cuadro, capturas, errores, el tránsito y la entrada',p:[
   {n:'3d',f:'validar-3d.mjs',a:[S0],fallas:F,res:/^3d/,lento:true},
   {n:'tránsito 3d',f:'validar-transito3d.mjs',a:[S0],fallas:F,res:/^tránsito 3d/,lento:true},

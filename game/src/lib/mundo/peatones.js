@@ -19,7 +19,7 @@ export function crearPeatones(X){
  // Los edificios de vivienda también se caminan (puerta, cuartos y pasillos): la gente entra y sale. Los objetivos y la
  // comisaría no.
  for(let y=0;y<X.H;y++)for(let x=0;x<X.W;x++){const k=X.kind[y*X.W+x];if(k!==X.K.door&&k!==X.K.room&&k!==X.K.hall)continue;
-  const b=X.owner[y*X.W+x]>=0?X.blocks[X.owner[y*X.W+x]]:null;if(!b||b.site||b.station)continue;for(let j=0;j<X.SUB;j++)for(let ii=0;ii<X.SUB;ii++)pedSet(x*X.SUB+ii,y*X.SUB+j);}
+  const b=X.owner[y*X.W+x]>=0?X.blocks[X.owner[y*X.W+x]]:null;if(!b)continue;for(let j=0;j<X.SUB;j++)for(let ii=0;ii<X.SUB;ii++)pedSet(x*X.SUB+ii,y*X.SUB+j);}
 
  // Las escalinatas (planta baja levantada) ocupan la vereda entera: sus casillas se sacan y la gente las rodea por la
  // franja de calle pegada al cordón (un metro más afuera, un metro más a cada lado).

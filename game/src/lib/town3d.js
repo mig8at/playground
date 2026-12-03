@@ -17,7 +17,7 @@ import {texturaDeMuro} from '../engine/fachada-medida.js';
 import {modulosDeFachada,VENTANAL as VENTANAL_PLANO,TERRAZA} from '../engine/fachada-piezas.js';
 import {PUERTA_DOBLE,MARQUESINA,VENTANAL,PARED,MURO} from './fachada3d.js';
 import {pendienteEn} from '../engine/techos.js';
-import {ALTURA,COLUMNA,CHOQUE_MUEBLE,CORTINA,AZOTEA,MANSARDA,ESCALERA,esVidriera,PUERTA} from '../engine/medidas.js';
+import {ALTURA,COLUMNA,CHOQUE_MUEBLE,CORTINA,AZOTEA,MANSARDA,ESCALERA,esVidriera,PUERTA,PARED_ADENTRO} from '../engine/medidas.js';
 const HOJA_CALLE=PUERTA.calle-2*PUERTA.marco;// (la hoja de la puerta de calle sencilla: la luz libre de su vano, lo que mide el hueco de su marco)
 import {cuartoDeVentana,peliculaCerrada,PELICULA} from '../engine/cortinas.js';
 // (el muro de la puerta doble y del ventanal —piezas propias, una por material de PARED—: el primero de la familia que tiene pieza.
@@ -71,27 +71,11 @@ const SHOP={
 // pesaban demasiado para ir de a decenas)
 const FRUIT=['F_Orange','F_Banana','F_Tomato','F_Avocado','F_Eggplant','F_Broccoli','F_Coconut'];
 const TIENDA_STEP={F_Apple:.09,F_Orange:.09,F_Banana:.15,F_Tomato:.08,F_Avocado:.1,F_Apple_Green:.09,F_Pepper_Red:.1,F_Pepper_Green:.1,F_Carrot:.12,F_Eggplant:.14,F_Broccoli:.15,F_Coconut:.15,F_Turnip:.11,F_Lettuce_Whole:.17};
-const WALL_COLOR='#ece5d8',FRAME_COLOR='#8a6a4a',WALL_T=.2,THIN=.12;
+const WALL_COLOR=PARED_ADENTRO.gris||'#ece5d8',FRAME_COLOR='#8a6a4a',WALL_T=.2,THIN=.12;
 
-/* Las paredes de adentro (2026-10-12): no todas blancas. Cada cuarto toma un color de los que se usan de verdad para su
-   uso: baños de baldosa blanca o celeste, cocinas cálidas, dormitorios en pastel, oficinas en blanco hueso y gris
-   claro, aulas en verde menta y amarillo pálido, el hospital en verde agua, la comisaría en gris azulado. El pasillo y
-   la cara de adentro de la fachada, el color del edificio (HALL). */
-const P_=(...c)=>c,ROOM_PAL={
- bano:P_('#f4f6f6','#dcebef','#e2efe6','#efe9df'),sanitario:P_('#eef3f3','#dcebef'),vestuario:P_('#e3ebef','#e9ece4'),
- cocina:P_('#f3e3b5','#f1dcc0','#e7ecce','#f6efe0'),cocineta:P_('#f3e3b5','#eef0e2'),sala_cocina:P_('#f1e2c6','#e8e6cf','#f0dccb'),comedor:P_('#f2e2c4','#e5ecd7'),
- sala:P_('#efe4d0','#e4dccc','#dfe3d4','#ecd8c4','#d8dfe6'),estudio:P_('#efe4d0','#dfe3d4','#e6dccd'),entrada:P_('#ece5d8'),hall:P_('#ece5d8','#e8e2d6'),ropas:P_('#eef3f3','#e4ecee'),
- dormitorio:P_('#dbe6f0','#eedfe5','#e1ead6','#f0e5cf','#e4def0'),dormitorio_b:P_('#dde3e0','#e3e0d4'),infantil:P_('#f6e2a4','#cbe6d8','#f2cfc2','#cadcf0'),
- habitacion:P_('#e9e0d1','#dcd4c5','#e5dccd','#d7dccd'),
- oficina:P_('#eceeef','#e4e6e6','#e9e6df','#dde3e7'),abierta:P_('#eceeef','#e9e6df'),reuniones:P_('#dfe4e8','#e6e1d6','#d6dfd9'),recepcion:P_('#ece7dd','#e3e6e8'),secretaria:P_('#e9e6df','#e2e9e1'),
- aula:P_('#e3eed3','#f3e9c9','#d6e9e2','#e3edf4'),sala_prof:P_('#ece6d4','#dce6e0'),
- habitacion_h:P_('#dcebe1','#ddeaf0','#eef1ee'),enfermeria:P_('#dcebe1','#e6efef'),urgencias:P_('#e2eff0','#dcebe1'),consultorio:P_('#e2eff0','#eef1ee'),
- celda:P_('#cfd4d4','#c8cfd3'),interrogatorio:P_('#c9d0d4','#d4d2c9'),evidencia:P_('#d6d8d3'),
- lectura:P_('#efe6d2','#e3dbc9','#e0e5da'),prestamo:P_('#ece3cf','#e2e6dc'),estanteria:P_('#e8dfcc','#e0dccf'),archivo:P_('#e2ded3'),
- local:P_('#ece7dd','#e2dfd8'),deposito:P_('#dedbd3','#d6d3cb'),garaje:P_('#d8d6d0'),boveda:P_('#c9ccc9'),vestibulo:P_('#ece5d8','#e4dccb')};
-const HALL={vivienda:P_('#ece5d8','#e6ddcb','#e2e4dc'),casa:P_('#ece5d8'),comercio:P_('#ece5d8','#e6ddcb'),hotel:P_('#e3d7c3','#dcd2c2','#e6dccb'),
- oficinas:P_('#e7e8e6','#e2e4e6'),hospital:P_('#e0ede5','#e3eef0'),colegio:P_('#e8eed8','#f1ead0'),biblioteca:P_('#ece2cc','#e5dfcf'),
- comisaria:P_('#d0d9e1','#d6dcdf'),puesto:P_('#d0d9e1'),bomberos:P_('#eadfd0','#e6e2d8'),objetivo:P_('#d9dcdc')};
+/* Las paredes de adentro: los colores del 2D (engine/color.js: L.colores; desde el 2026-12-03, todas grises —medidas.js PARED_ADENTRO—). Sin
+   ellos —un mapa sin plano—, WALL_COLOR. (Se fueron las paletas por tipo de cuarto y de edificio del 2026-10-12: el hospital, la comisaría,
+   las aulas…) */
 const pickOf=(list,r)=>list[Math.min(list.length-1,Math.floor(r*list.length))];
 
 /* La escalera según el edificio (2026-10-12): de madera (huella de madera, contrahuella pintada, pasamanos de madera)
@@ -119,7 +103,6 @@ function recortarModulo3d(items,leaves,i0,l0,{Rc,mx,mz,tx,tz,ry,yb,band,muro,tin
 // piezas, 20 triángulos por piso—. losas:false vuelve al cascarón sin pisos del 2026-11-28.
 export const CASCARON={losas:true};
 export function stairKind(type,fs){const e=fs?.spec?.estilo,fam=fs?.spec?.familia;
- if(['hospital','colegio','biblioteca','comisaria','puesto','bomberos','objetivo'].includes(type))return 'granito';
  if(e==='industrial')return 'acero';
  if(type==='oficinas'||fam==='metal'||e==='vidrio')return 'concreto';
  if(type==='hotel'||fam==='piedra')return 'marmol';
@@ -162,11 +145,11 @@ export function stairOf(sd,floors,FLOOR){
 // (la ciudad entregada vacía —bp.entrega—: sin el cuadro del descanso de la escalera; lo lee stairBoxes)
 let SIN_DECO=false;
 export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
- const {S,FLOOR,CEIL,W,H,lots,lotOf,hash,seed,blank,addWall,furniture,clearance,CIVIC,group,own,instanced,base}=ctx;
+ const {S,FLOOR,CEIL,W,H,lots,lotOf,hash,seed,blank,addWall,furniture,clearance,group,own,instanced,base}=ctx;
  // (armada: lo que de verdad se puso en cada módulo de fachada —lote, casilla, lado, módulo, piso, tipo y pieza—, para
  // comparar con lo que dice el plano: engine/fachada-piezas.js, validar-fachada-piezas)
  const armada=[],mansardaArmada=[];
- const cascarones=[],escalerasAire=[],roofProps=[],items=[],leaves=[],doorFronts=[],plaques=[],lotFurniture=new Map(),civics=[],civicFronts=[],awnings=[],stoops=[],balconies=[],cortinas=[],superficies=[],panios=[];let stationInfo=null;
+ const cascarones=[],escalerasAire=[],roofProps=[],items=[],leaves=[],doorFronts=[],plaques=[],lotFurniture=new Map(),awnings=[],stoops=[],balconies=[],cortinas=[],superficies=[],panios=[];let stationInfo=null;
  const columns=new Set(),stairs=new Map(),duplexes=new Map();
  // Un rectángulo menos otro (los dos alineados a los ejes): hasta cuatro pedazos.
  const minus=(R,Hh)=>{const x0=Math.max(R.x,Hh.x),z0=Math.max(R.z,Hh.z),x1=Math.min(R.x+R.w,Hh.x+Hh.w),z1=Math.min(R.z+R.h,Hh.z+Hh.h);if(x1<=x0+1e-6||z1<=z0+1e-6)return [R];
@@ -193,7 +176,7 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
   const C2=B.colores;
   const tint0b=C2?{zones:[[C2.fachada,(tint0?.zones?.[0]?.[1])||fs.paintOn||[]],[C2.moldura,(tint0?.zones?.[1]?.[1])||[]],tint0?.zones?.[2]||[null,[]]]}:tint0;
   // La cara de adentro de la fachada (MI_InteriorWall), del color del pasillo de este edificio.
-  const hallC=C2?.pasillo?.[0]||pickOf(HALL[B.type]||[WALL_COLOR],hash(id*11,3,seed+131)),Z0=[null,[]],tz=tint0b?.zones||[];
+  const hallC=C2?.pasillo?.[0]||WALL_COLOR,Z0=[null,[]],tz=tint0b?.zones||[];
   // (el esquema del 2D —color.js esquemaDe—: el acento en la carpintería —puertas, barandas—, y los marcos y el zócalo
   // en sus materiales propios —fachada3d MARCO y ZOCALO—; sin él, los marcos de la moldura)
   const tzC=C2?.acento?[C2.acento,(tz[2]?.[1]?.length?tz[2][1]:['MI_Trim_MetalConcrete','MI_Trim_Green','MI_Trim_Dark'])]:tz[2];
@@ -385,7 +368,7 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
   const trim=(p,q,h,at)=>{if(h?facadeAt(p-.05,at):facadeAt(at,p-.05))p+=FACE;if(h?facadeAt(q+.05,at):facadeAt(at,q+.05))q-=FACE;return [p,q];};
   // staff: dónde trabaja la gente de los locales con giro (el cocinero frente al horno o la plancha, el cajero junto al
   // mostrador): {x, z, yaw, f}.
-  let escI0=-1;const pcs=[],staff=[],boxes=[],models=[],seats=[],sleeps=[],innerLeaves=[],cortinasLote=[],who=B.type==='comisaria'?'police':B.type==='hospital'?'doctor':'civil';
+  let escI0=-1;const pcs=[],staff=[],boxes=[],models=[],seats=[],sleeps=[],innerLeaves=[],cortinasLote=[],who='civil';
   const box=(x,y,z,sx,sy,sz,color,f,ry=0)=>boxes.push({x,y,z,sx,sy,sz,color,f,ry});
   // Una pieza de Tienda (F_*) apoyada en (x, y, z): centrada por su caja, con la base en y.
   const food=(name,x,y,z,ry,f)=>{const m=furniture?.[name];if(!m)return;const sc=m.scale||1,b=m.box,ox=(b.max.x+b.min.x)/2*sc,oz=(b.max.z+b.min.z)/2*sc,c2=Math.cos(ry),s2=Math.sin(ry);
@@ -445,7 +428,7 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
    // El color de la pared que mira a un punto: el del cuarto que lo contiene (uno de su paleta, fijo por cuarto) o, en el
    // pasillo y el núcleo, el del edificio.
    const roomC=new Map(),wallAt=(px,pz)=>{const i=lv.rooms.findIndex(q=>px>q.x&&px<q.x+q.w&&pz>q.y&&pz<q.y+q.h);if(i<0)return hallC;
-    if(!roomC.has(i))roomC.set(i,C2?.cuartos?.[lv.level+':'+lv.rooms[i].id]||pickOf(ROOM_PAL[lv.rooms[i].type]||[WALL_COLOR],hash(id*13+i,f*7+3,seed+137)));return roomC.get(i);};
+    if(!roomC.has(i))roomC.set(i,C2?.cuartos?.[lv.level+':'+lv.rooms[i].id]||WALL_COLOR);return roomC.get(i);};
    // Una cara de pared [p,q] sobre la línea «at» (h: corre en x) del lado «side» (±1), de grosor th y centrada en c;
    // partida donde cambia el cuarto de ese lado. Un tabique macizo son dos caras, cada una del color de su cuarto.
    const edges=h=>[...lv.rooms,...lv.corridor,lv.core].filter(Boolean).flatMap(r=>h?[r.x,r.x+r.w]:[r.y,r.y+r.h]);
@@ -706,23 +689,6 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
     for(const c of B.mansarda.cubierta)cajas.push({x:(c.x0+c.x1)/2,z:(c.z0+c.z1)/2,w:c.x1-c.x0,d:c.z1-c.z0,y:L.h+R,h:MANSARDA.alto});}
    cascarones.push({lote:id,cajas});}
   lotFurniture.set(id,{id,raise:R,leaves:innerLeaves,cortinas:cortinasLote,glass,who,floors:L.floors,cells:cells.map(([x,y])=>[x*S,y*S,(x+1)*S,(y+1)*S]),items:models,beds:boxes,seats,sleeps,staff,x:cx,z:cz,r:Math.sqrt(cells.length)*S,noWalk:ST?[ST.rect(-.2,-.2,ST.W+.2,ST.sd.d+.2)]:[]});
-  // ---------- Edificios públicos: letrero, portones, cruz, bandera ----------
-  const civicType={hospital:'hospital',colegio:'colegio',biblioteca:'biblioteca',bomberos:'bomberos',comisaria:'comisaria'}[B.type];
-  const out=streetDoors.filter(d=>!d.bay).map(d=>({x:d.x+d.nx*1.5,z:d.z+d.nz*1.5}));
-  if(B.type==='comisaria')stationInfo={floors:L.floors,cells:cells.map(([x,y])=>[x*S,y*S,(x+1)*S,(y+1)*S]),doors:out};
-  if(civicType&&CIVIC[civicType]){const g=B.wings[0],front={N:[0,-1],S:[0,1],W:[-1,0],E:[1,0]}[g.front],ry=Math.atan2(front[0],front[1]);
-   const fx=front[0],fz=front[1],len=(fx?g.h:g.w)*S,mx=(fx?(fx>0?(g.x1+1)*S:g.x0*S):(g.x0*S+g.x1*S+S)/2),mz=(fz?(fz>0?(g.y1+1)*S:g.y0*S):(g.y0*S+g.y1*S+S)/2);
-   const c={id,type:civicType,name:L.bname,bay:[]};const w=Math.min(len-.8,9);
-   c.sign={x:mx-fx*.8,z:mz-fz*.8,ry,w:Math.min(w*1.15,11),roof:L.h};c.sign.y0=Math.max(L.h+1.35,clearance(c.sign.x,c.sign.z,fz,-fx,c.sign.w/2,fx,fz)+.6);
-   // (2026-11-22: ni el letrero ni la cruz del hospital sobre la salida de la escalera a la azotea —con 60 cm de aire—: el
-   // letrero se corre a lo largo de la fachada hasta que quede libre; la cruz va al centro de la casilla más lejos de la escalera)
-   const salida=ST?.azotea?ST.rect(-.6,-.6,ST.W+.6,ST.sd.d+.6):null,pisa=(x0,z0,x1,z1)=>salida&&Math.min(x1,salida.x+salida.w)>Math.max(x0,salida.x)&&Math.min(z1,salida.z+salida.h)>Math.max(z0,salida.z);
-   if(salida){const tx=fz,tz=-fx,hw=c.sign.w/2,caja=(x,z)=>pisa(Math.min(x-tx*hw,x+tx*hw)-.5,Math.min(z-tz*hw,z+tz*hw)-.5,Math.max(x-tx*hw,x+tx*hw)+.5,Math.max(z-tz*hw,z+tz*hw)+.5);
-    if(caja(c.sign.x,c.sign.z)){const x0=c.sign.x,z0=c.sign.z,lim=Math.max(0,len/2-hw-.4);for(const d of [2,-2,4,-4,6,-6,8,-8].filter(d=>Math.abs(d)<=lim))if(!caja(x0+tx*d,z0+tz*d)){c.sign.x=x0+tx*d;c.sign.z=z0+tz*d;break;}}}
-   if(civicType==='hospital'){let best=[cx,cz];if(salida){const cs=cells.map(([x,y])=>[(x+.5)*S,(y+.5)*S]).filter(([x,z])=>!pisa(x-1.5,z-1.5,x+1.5,z+1.5));if(cs.length)best=cs.reduce((m,p)=>Math.hypot(p[0]-cx,p[1]-cz)<Math.hypot(m[0]-cx,m[1]-cz)?p:m);}c.roof={x:best[0],y:L.h,z:best[1]};}
-   if(CIVIC[civicType].flag&&streetDoors.length){const d=streetDoors[0];c.flag={x:d.x+d.nx*1.2+d.nz*1.8,z:d.z+d.nz*1.2-d.nx*1.8};}
-   for(const d of streetDoors.filter(d=>d.bay))c.bay.push({kind:CIVIC[civicType].bay||'camion',x:d.x,z:d.z,ry:Math.atan2(d.nx,d.nz),len:CIVIC[civicType].bay==='patrulla'?4.5:6.4});
-   civics.push(c);civicFronts.push(...out);}
  }
  // Los toldos: la lona inclinada (2 × 1,15 m, cae hacia afuera desde la pared) y su faldón, a rayas (el color de cada
  // edificio por instancia, sobre rayas blancas y grises).
@@ -732,7 +698,7 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
   const val=new THREE.BoxGeometry(2,.24,.03);val.translate(0,fy-.1,fz);const geo=mergeGeometries([top,val]);top.dispose();val.dispose();
   // (LOWPOLY: la lona lisa, del color de su edificio —sin las rayas pintadas—)
   const mat=new THREE.MeshStandardMaterial(LOWPOLY.on?{roughness:.9,flatShading:true}:{map:tex,roughness:.9});own.push(geo,mat,tex);ctx.instanced(group,geo,mat,awnings);}
- return {cascarones,fachadaArmada:armada,mansardaArmada,duplexes,escalerasAire,roofProps,items,leaves,doorFronts,plaques,lotFurniture,civics,civicFronts,stationInfo,stairs,stoops,balconies,cortinas,superficies,panios};
+ return {cascarones,fachadaArmada:armada,mansardaArmada,duplexes,escalerasAire,roofProps,items,leaves,doorFronts,plaques,lotFurniture,stairs,stoops,balconies,cortinas,superficies,panios};
 }
 
 // Las cabinas de los ascensores: paredes de metal, techo con luz y botonera, puertas corredizas (se abren cuando el

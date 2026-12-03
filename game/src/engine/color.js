@@ -5,7 +5,7 @@
 // semilla. Deja en cada lote L.colores {fachada, moldura, techo, pasillo: {nivel: color}, cuartos: {'nivel:id': color}} y
 // en cada casa h.colores {fachada, moldura, techo, puerta, cuartos: {'nivel:id': color}} —en el lote o la casa, no en el
 // plano: los planos de las casas se comparten (planHogar los guarda)—. colorCuarto(dueño, nivel, cuarto) lo lee.
-import {PALETA,FAMILIA_CUARTO} from './medidas.js';
+import {PALETA,FAMILIA_CUARTO,PARED_ADENTRO} from './medidas.js';
 import {nivelMansarda} from './duplex.js';
 
 const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
@@ -64,6 +64,8 @@ export function pintar(bp){const r=rng((bp.seed*7919+(bp.team||0)*104729)>>>0),R
   h.colores={...E,moldura:E.marco,cuartos:{}};
   for(const lv of h.spec.hogar?.levels||[]){const cs=lv.rooms.map(q=>({id:q.id,tipo:q.type,rect:{x0:q.u0,x1:q.u1,z0:q.v0,z1:q.v1}}));
    for(const [id,c] of Object.entries(pintarPiso(cs,[],r)))h.colores.cuartos[lv.level+':'+id]=c;}});
+ // (adentro, todo gris —medidas.js PARED_ADENTRO—: se sortea igual —el azar de lo demás no cambia— y después se pisa)
+ if(PARED_ADENTRO.gris)for(const o of [...lotes,...casas]){const C=o.colores;for(const k of Object.keys(C.cuartos))C.cuartos[k]=PARED_ADENTRO.gris;for(const k of Object.keys(C.pasillo||{}))C.pasillo[k]=PARED_ADENTRO.gris;}
  return {lotes:lotes.length,casas:casas.length};}
 
 // UN APARTAMENTO, UN COLOR (2026-12-01, Miguel: «primero hay que eliminar las subdivisiones de los apartamentos, parece que aún está esa
@@ -73,6 +75,8 @@ export function pintar(bp){const r=rng((bp.seed*7919+(bp.team||0)*104729)>>>0),R
 // los apartamentos que toca), en todas sus zonas —las nuevas también— y en el altillo de su dúplex; la planta libre, el color de su
 // pasillo (están abiertos el uno al otro). Los locales conservan el suyo.
 export function unificarColores(bp){const R=PALETA.reglas;let unidades=0,zonas=0;
+ // (adentro todo gris —medidas.js PARED_ADENTRO—: las zonas nuevas de cada apartamento, del mismo gris)
+ if(PARED_ADENTRO.gris){for(const L of bp.lots){if(!L.colores||!L.levels)continue;for(const lv of L.levels)for(const q of lv.rooms){L.colores.cuartos[lv.level+':'+q.id]=PARED_ADENTRO.gris;zonas++;}const m=nivelMansarda(L);if(m)for(const q of m.rooms){L.colores.cuartos[m.level+':'+q.id]=PARED_ADENTRO.gris;zonas++;}}return {unidades,zonas};}
  for(const L of bp.lots){if(!L.colores||!L.levels)continue;const r=rng((bp.seed*6151+(bp.team||0)*331+L.id*97)>>>0),C=L.colores.cuartos,deUnidad=new Map();
   for(const lv of L.levels){const k=q=>lv.level+':'+q.id,grupos=new Map();
    for(const q of lv.rooms){if(q.unit!=null)(grupos.get(q.unit)||grupos.set(q.unit,[]).get(q.unit)).push(q);else if(q.libre){C[k(q)]=L.colores.pasillo[lv.level]||C[k(q)];zonas++;}}

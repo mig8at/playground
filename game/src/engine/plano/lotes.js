@@ -65,9 +65,6 @@ export function makeLots(map,blocks,r){
     courts.push({x0:x0+d,y0:y0+d,x1:x1-d,y1:y1-d,block:bl.id});
    }}
  }
- // La comisaría y los objetivos del juego: el lote más grande de su manzana (los que dan a una avenida primero); el
- // resto de la manzana son edificios comunes. Una manzana entera como un solo edificio deja cuartos de 30 m de fondo.
- const special=[];for(const bl of blocks)if(bl.use==='comisaria'||bl.site)special.push(bl);
  const courtAt=new Set();for(const c of courts)for(let y=c.y0;y<=c.y1;y++)for(let x=c.x0;x<=c.x1;x++)courtAt.add(y*W+x);
  // Qué hay en una casilla vista desde el lote id: calle, avenida, patio, medianera (otro lote), interior (el mismo lote,
  // la otra ala de una L) o nada. Las ventanas se deciden con esto, casilla por casilla.
@@ -86,8 +83,6 @@ export function makeLots(map,blocks,r){
   const rank=s=>(L.sides[s]==='avenida'?2:L.sides[s]==='calle'?1:L.sides[s]==='patio'?.3:0)*10+(s==='N'||s==='S'?L.w:L.h);
   L.front=[...SIDES].sort((a,b)=>rank(b)-rank(a))[0];L.wings[0].front=L.front;L.wings[0].sides=L.sides;
  }
- for(const bl of special){const best=lots.filter(L=>L.block===bl.id).sort((a,b)=>((frenteDe(b)>=2)-(frenteDe(a)>=2))*100+b.area+(Object.values(b.sides).includes('avenida')?.5:0)-a.area-(Object.values(a.sides).includes('avenida')?.5:0)||a.id-b.id)[0];
-  if(best){best.forced=bl.use==='comisaria'?'comisaria':'objetivo';best.siteName=bl.site;}}
  return {lots,courts,statusAt,ownerAt:(x,y)=>x<0||y<0||x>=W||y>=H?-1:owner[y*W+x]};
 }
 
@@ -97,27 +92,20 @@ const NAMES=['Las Palmas','El Prado','San Andrés','Bolívar','Santander','La Es
  'Castilla','La Floresta','Porvenir','El Sol','Altamira','Buenavista','Los Pinos','Primavera','La Ceiba','El Bosque','Guadalupe','Victoria','Atlántico',
  'Cristal','Esmeralda','Las Acacias','El Lago','Los Cerezos','Montecarlo','La Estrella','Cordillera','San José','Colonial','Del Mar','La Fuente','Los Robles',
  'Paraíso','Real','La Palma','Oriente','Occidente','Central','Panorama','Las Gaviotas','Los Naranjos','El Refugio','Santa Clara','La Pradera','Las Margaritas'];
-export function typeLots(lots,map,r,seed,{soloVivienda=false}={}){
- const area=L=>L.area,center=L=>[(L.x0+L.x1)/2,(L.y0+L.y1)/2];
- // Los públicos van en los lotes más grandes, separados entre sí.
- const civic=['hospital','colegio','biblioteca','bomberos'].slice(0,map.team>=5?4:3),taken=[];
- for(const t of civic){const pool=lots.filter(L=>!L.forced&&!L.type&&area(L)>=4&&frenteDe(L)>=2&&fondoDe(L)>=2).map(L=>[L,area(L)+r()*3]).sort((a,b)=>b[1]-a[1]||a[0].id-b[0].id).map(x=>x[0]);
-  const pick=pool.find(L=>taken.every(o=>{const [ax,ay]=center(L),[bx,by]=center(o);return Math.hypot(ax-bx,ay-by)>8;}))||pool[0];if(pick){pick.type=t;taken.push(pick);}}
- for(const L of lots){if(L.forced){L.type=L.forced;continue;}if(L.type)continue;
-  const x=r();
-  // Un lote de una casilla de frente es una casa o un local, de un piso y sin núcleo (ver TYPES.casa).
-  // (un hotel pide 2 casillas de fondo: en una sola, sus habitaciones quedan detrás del pasillo, contra la medianera)
-  L.type=frenteDe(L)===1?(x<.6?'casa':'local'):x<.5?'vivienda':x<.72?'oficinas':x<.92||fondoDe(L)<2?'comercio':'hotel';}
- // (la ciudad sólo de vivienda —medidas.js JUEGO.soloVivienda—: lo que no es vivienda pasa a serlo; el comercio ya lo es —apartamentos sobre
- // sus locales—)
- if(soloVivienda)for(const L of lots){if(L.type==='local')L.type='casa';else if(!['vivienda','comercio','casa'].includes(L.type))L.type='vivienda';L.forced=null;}
+export function typeLots(lots,map,r,seed){
+ const center=L=>[(L.x0+L.x1)/2,(L.y0+L.y1)/2];
+ // (2026-12-03, Miguel: «elimina todo lo que se haya hecho en base a lo de policías y ladrones, para centrarnos en la ciudad pintada»):
+ // sólo vivienda. Un lote de una casilla de frente es una casa de un piso, sin núcleo (ver TYPES.casa); el resto, edificios de
+ // apartamentos —con locales en la planta baja en los de comercio—. Se acabaron el hospital, el colegio, la biblioteca, los bomberos, la
+ // comisaría, el objetivo, las oficinas y el hotel.
+ for(const L of lots){const x=r();L.type=frenteDe(L)===1?'casa':x<.72||(x>=.92&&fondoDe(L)>=2)?'vivienda':'comercio';}
  // Pisos (etapa 4): rango del tipo, +2 si da a una avenida; nombres sin repetir.
  const nr=rng(mix(seed,77)),pool=[...NAMES];for(let i=pool.length-1;i>0;i--){const j=Math.floor(nr()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}let k=0;
  // (alturas, 2026-10-15: el rango del tipo daba casi todo 3–4 pisos. Ahora cada manzana tiene un PERFIL por semilla
  // —baja, media o alta: la fracción del tope del encierro que usa—, más alto cuanto más cerca del centro; las esquinas
  // suben un piso (marcan el cruce); nadie baja del encierro mínimo de su calle (ENCIERRO.min) y dos vecinos no se
- // separan más de ENCIERRO.salto pisos. Los públicos y las casas siguen con su rango fijo.)
- const hr=rng(mix(seed,91)),perfil=new Map(),FIJO=['casa','local','colegio','biblioteca','bomberos','comisaria','puesto','objetivo','hospital'];
+ // separan más de ENCIERRO.salto pisos. Las casas siguen con su rango fijo.)
+ const hr=rng(mix(seed,91)),perfil=new Map(),FIJO=['casa'];
  const perfilDe=L=>{if(!perfil.has(L.block)){const [cx,cy]=center(L),d=Math.min(1,Math.hypot(cx-map.W/2,cy-map.H/2)/(Math.max(map.W,map.H)/2)),x=hr()*(1-.3*d)+.3*(1-d);
   perfil.set(L.block,x<.33?ENCIERRO.perfiles[0]:x<.66?ENCIERRO.perfiles[1]:ENCIERRO.perfiles[2]);}return perfil.get(L.block);};
  const esquina=L=>Object.values(L.sides).filter(v=>v==='calle'||v==='avenida').length>=2;
@@ -130,15 +118,14 @@ export function typeLots(lots,map,r,seed,{soloVivienda=false}={}){
   // (el encierro de la calle, 2026-10-15: el alto no pasa el ancho de la calle a la que da el frente —ENCIERRO.max, y
   // ENCIERRO.centro en el centro de la ciudad—: con calles de 12 m, 4 pisos (6 en el centro); con avenidas de 18, 6 (9))
   L.floors=Math.min(L.floors,tope(L));}
- // el salto entre vecinos (lotes que se tocan, sin contar casas ni públicos: una casa al pie de una torre es ciudad):
+ // el salto entre vecinos (lotes que se tocan, sin contar casas: una casa al pie de una torre es ciudad):
  // se baja el más alto, sin pasar su mínimo
  {const own=new Map();for(const L of lots)for(let y=L.y0;y<=L.y1;y++)for(let x=L.x0;x<=L.x1;x++)own.set(y*map.W+x,L);
   const vec=new Map(lots.map(L=>[L,new Set()]));for(const [i,L] of own){for(const j of [i+1,i+map.W]){const M=own.get(j);if(M&&M!==L&&(j!==i+1||(i+1)%map.W)){vec.get(L).add(M);vec.get(M).add(L);}}}
   for(let it=0;it<6;it++){let n=0;for(const L of lots){if(FIJO.includes(L.type))continue;for(const M of vec.get(L))if(!FIJO.includes(M.type)&&L.floors-M.floors>ENCIERRO.salto){const f=Math.max(piso(L),M.floors+ENCIERRO.salto);if(f<L.floors){L.floors=f;n++;}}}if(!n)break;}}
  for(const L of lots){
   const nm=pool[k++%pool.length];
-  L.name=L.type==='comisaria'?'Comisaría Central':L.type==='objetivo'?L.siteName:L.type==='hospital'?'Hospital '+nm:L.type==='colegio'?'Colegio '+nm:L.type==='biblioteca'?'Biblioteca '+nm:
-   L.type==='bomberos'?'Estación de Bomberos':L.type==='hotel'?'Hotel '+nm:L.type==='casa'?'Casa '+nm:L.type==='local'?'Local '+nm:L.type==='oficinas'?(L.floors>=7?'Torre ':'Centro ')+nm:(L.floors>=6?'Torre ':r()<.5?'Edificio ':'Residencias ')+nm;}
+  L.name=L.type==='casa'?'Casa '+nm:(L.floors>=6?'Torre ':r()<.5?'Edificio ':'Residencias ')+nm;}
 }
 
 // ---------- Una cuadra suelta (para el editor de edificios, /edificios) ----------
@@ -154,7 +141,7 @@ export function buildingRow(list,seed=1){const pad=2,Wc=list.reduce((a,b)=>a+b.w
   L.front='S';L.wings[0].front='S';L.wings[0].sides=L.sides;buildLot(L,seed,stat);}
  const kind=new Uint8Array(Wc*Hc).fill(K.plaza);for(const L of lots)for(let y=L.y0;y<=L.y1;y++)for(let xx=L.x0;xx<=L.x1;xx++)kind[y*Wc+xx]=K.building;
  for(let xx=0;xx<Wc;xx++)kind[(Hc-1)*Wc+xx]=K.street;
- const map={W:Wc,H:Hc,seed,team:1,kind,blocks:[],sites:[],houses:[],hideouts:[],thiefSpawns:[],station:null,parks:[],names:null};
+ const map={W:Wc,H:Hc,seed,team:1,kind,blocks:[],houses:[],contenedores:[],llegadas:[],parks:[],names:null};
  return {map,plan:{lots,courts:[],isla:null,map}};}
 export function facadeLots(lots,map,seed){const r=rng(mix(seed,555)),Z=Math.max(2,Math.round(Math.max(map.W,map.H)/14)),zw=map.W/Z,zh=map.H/Z,fams=Object.keys(BARRIOS),off=Math.floor(r()*fams.length);
  for(const L of lots){const zx=Math.floor((L.x0+L.x1+1)/2/zw),zy=Math.floor((L.y0+L.y1+1)/2/zh);L.barrio=fams[(zx+2*zy+off)%fams.length];L.zonaF=[zx,zy];
