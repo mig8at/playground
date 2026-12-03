@@ -239,6 +239,7 @@ type Server struct {
 	gatewayAt   string
 	client      *http.Client
 	messagingAt string
+	qaGatewayAt string // el gateway del modo QA, contra la plataforma REAL (qa.go, gateway-qa.sh)
 	// La falla de negocio de la llamada en curso: se aplica al primer equipo. Sólo con el candado tomado.
 	pendingItemFault *Fault
 }
@@ -731,6 +732,9 @@ func (s *Server) gatewayUp() bool {
 
 func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 	path := strings.TrimPrefix(r.URL.Path, "/api")
+	if s.qaAPI(w, r, path) {
+		return
+	}
 	if s.creditsAPI(w, r, path) {
 		return
 	}
@@ -1027,13 +1031,18 @@ type SwapResult struct {
 }
 
 func (s *Server) callGateway(method, path, tenant string, body any) *Call {
+	return s.callGatewayAt(s.gatewayAt, method, path, tenant, body)
+}
+
+// callGatewayAt le habla a un gateway dado: el de la simulación (gatewayAt) o el del modo QA (qaGatewayAt, qa.go).
+func (s *Server) callGatewayAt(base, method, path, tenant string, body any) *Call {
 	c := &Call{Method: method, Path: path}
 	var rd io.Reader
 	if body != nil {
 		b, _ := json.Marshal(body)
 		rd = bytes.NewReader(b)
 	}
-	req, err := http.NewRequest(method, s.gatewayAt+"/api/v1/device-locking"+path, rd)
+	req, err := http.NewRequest(method, base+"/api/v1/device-locking"+path, rd)
 	if err != nil {
 		c.Error = err.Error()
 		return c
@@ -1389,9 +1398,11 @@ func main() {
 	gateway := flag.String("gateway", "http://127.0.0.1:5274", "el merchant-gateways local")
 	data := flag.String("data", "candado/.data/state.json", "dónde se guarda el estado")
 	msgAt := flag.String("messaging", "127.0.0.1:5275", "dónde escucha el buzón que imita al messaging-service (vacío: no)")
+	qaGateway := flag.String("qa-gateway", "http://127.0.0.1:5276", "el merchant-gateways del modo QA, contra la plataforma real (gateway-qa.sh)")
 	flag.Parse()
 
-	s := &Server{file: *data, gatewayAt: strings.TrimRight(*gateway, "/"), messagingAt: *msgAt, client: &http.Client{Timeout: 20 * time.Second}}
+	s := &Server{file: *data, gatewayAt: strings.TrimRight(*gateway, "/"), qaGatewayAt: strings.TrimRight(*qaGateway, "/"),
+		messagingAt: *msgAt, client: &http.Client{Timeout: 20 * time.Second}}
 	s.load()
 
 	mux := http.NewServeMux()

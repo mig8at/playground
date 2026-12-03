@@ -356,7 +356,7 @@ style-theme: ## @dia cambia el tema de LAS CUATRO UIs de un saque: pegás un exp
 # `pulso` y no `tablero-pulso` por dos razones: es un nombre propio más (como `panel`, que tampoco es
 # una carpeta), y los nombres de 23 caracteres desalinean la ayuda de `make`.
 .PHONY: sentinel-install sentinel-status sentinel-uninstall chat-install chat-status chat-uninstall
-.PHONY: models point news marketplace marketplace-scrape candado vault sabueso wally correo correo-install correo-status correo-uninstall tempo tempo-install tempo-test tempo-status tempo-uninstall knowledge-flow knowledge-flow-install knowledge-flow-status knowledge-flow-uninstall wally-install wally-status wally-uninstall jarvis-install jarvis-status jarvis-uninstall
+.PHONY: models point news marketplace marketplace-scrape candado candado-qa vault sabueso wally correo correo-install correo-status correo-uninstall tempo tempo-install tempo-test tempo-status tempo-uninstall knowledge-flow knowledge-flow-install knowledge-flow-status knowledge-flow-uninstall wally-install wally-status wally-uninstall jarvis-install jarvis-status jarvis-uninstall
 .PHONY: pulse pulse-install pulse-status pulse-uninstall
 pulse: ## @dia mi jornada REAL: cuándo toqué los repos de la compañía, en tramos de 5'. DAYS=7
 	@cd tablero/server && go run ./cmd/pulse report -days $(or $(DAYS),7)
@@ -459,6 +459,9 @@ marketplace-scrape: ## @dia trae el catálogo de Amoblando Pullman de su tienda 
 
 candado: ## @dia abre Candado (:5272 · API y LB One simulado :5273 · gateway :5274): el laboratorio del bloqueo de equipos. Simula LB One (la API delante de Trustonic) con estado, corre el merchant-gateways REAL en local contra esa simulación y ensaya el cambio de IMEI paso a paso, con hipótesis sobre lo que Trustonic no documenta y fallas inyectadas. Necesita ministack (:4566) y el clon del gateway. Por consola: bin/candado
 	@cd candado && npm run dev
+
+candado-qa: ## @dia el modo QA de Candado: un segundo merchant-gateways (:5276) contra la plataforma de bloqueo REAL, con la llave de la tenant de pruebas del Llavero (anillo trustonic-qa). Candado sólo le pasa consultar, bloquear y desbloquear del teléfono de pruebas: bin/candado qa
+	@bin/pg vault run --ring trustonic-qa -- ./candado/gateway-qa.sh
 
 vault: ## @dia abre el Llavero (:5236 · API :5237): tus llaves en llaveros, cifradas con tu llave personal, con tarjetas, ver, copiar, exportar e importar. Por consola, sin servidor: bin/pg vault
 	@cd vault && npm run dev

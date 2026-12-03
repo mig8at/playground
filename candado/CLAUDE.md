@@ -180,8 +180,9 @@ sólo lectura (`server/credits.go`).
 - **`adopt`** inscribe el IMEI de un crédito local en el LB One simulado con el alias de la tenant de su comercio,
   bloqueado si la base tiene un bloqueo abierto. Medido el 2026-12-02: 6 de los 9 créditos locales de CeluRD tienen IMEI
   que armó el harness antes de la corrección de Luhn, y el gateway real los rechazaría.
-- **qa es SÓLO LECTURA**: allá el gateway le habla a la plataforma real con teléfonos físicos y liberar es irreversible.
-  El servidor rechaza con 403 cualquier escritura con `target: qa`.
+- **Los créditos de qa son SÓLO LECTURA**: allá el gateway le habla a la plataforma real con teléfonos físicos y liberar
+  es irreversible. El servidor rechaza con 403 cualquier escritura con `target: qa`. Bloquear y desbloquear un teléfono de
+  pruebas de verdad es otra cosa, aparte: el modo QA (abajo).
 
 ## legacy-backend local contra Candado
 
@@ -279,7 +280,49 @@ que deshacer; con el actual bloqueado y `release_old` marcado, el crédito qued�
 anterior»; el reintento chocó con `DEVICE_INVALID_STATE` (el desbloqueo del viejo seguía pendiente) y, después de
 `bin/candado checkin <viejo>`, terminó «Equipo cambiado».
 
+## El modo QA: la plataforma REAL (desde el 2026-12-03)
+
+Para bloquear y desbloquear de verdad el teléfono de pruebas de Trustonic de qa, sin pasar por el backoffice ni por un
+crédito. A Trustonic sólo le importan el IMEI y la tenant; si el crédito está vigente es una regla del producto, no de
+la plataforma. Sirve para medir lo que el simulador supone: cuánto tarda el teléfono en aplicar una orden y qué contesta
+la plataforma mientras tanto (las premisas P1 y la de las transiciones).
+
+- **Un segundo gateway** (`gateway-qa.sh`, :5276): el mismo `merchant-gateways` del clon, con el URL de la plataforma
+  real (`LBONE_QA_BASE_URL`, por defecto el del ejemplo de config) y, en su secreto de ministack
+  (`local/candado/lbonetest-qa`), la llave de API de la tenant de pruebas con el alias `qa`. La plataforma reconoce la
+  tenant por la llave (el gateway la cambia por un token), así que la tenant real no pasa por Candado.
+- **La llave viene del Llavero**, anillo `trustonic-qa`, clave `LBONE_QA_API_KEY`; `make candado-qa` arranca el gateway
+  con `bin/pg vault run`. El script la escribe al secreto por un archivo temporal privado y no la imprime. Sale del
+  secreto `dev/lbonetest/secrets` de la cuenta de desarrollo (el mismo que usa el gateway de dev, qa y lab): la entrada
+  de la tenant del comercio de pruebas.
+- **Los candados** (`server/qa.go`), que no se aflojan desde la interfaz:
+  - sólo los IMEI de `CANDADO_QA_IMEIS` (por defecto `866572078715985`, el IMEI 1 del teléfono de pruebas que tiene
+    Duncan; el IMEI 2 no es el principal y la plataforma lo rechaza);
+  - sólo consultar, bloquear y desbloquear: cualquier otra ruta de `/api/qa/` da 403 (registrar y liberar no existen
+    acá);
+  - bloquear y desbloquear exigen `confirm` igual al IMEI, y la CLI exige `--yes`;
+  - cada llamada queda en `candado/.data/qa-calls.jsonl`, con la hora y lo que contestó la plataforma.
+
+    make candado-qa                            # el gateway QA (deja la terminal ocupada)
+    bin/candado qa                             # si está arriba y qué IMEI acepta
+    bin/candado qa status                      # el estado del teléfono (sólo lectura)
+    bin/candado qa watch --every 15 --for 900  # avisa cada cambio, con los segundos desde que arrancó
+    bin/candado qa lock --yes                  # BLOQUEA el teléfono: avisale antes a quien lo tiene
+    bin/candado qa unlock --yes
+    bin/candado qa calls
+
+La prueba, en orden: `status` (que el teléfono esté en la tenant y desbloqueado), `watch` en otra terminal, `lock`,
+esperar a que el teléfono lo aplique, un `unlock` mientras el bloqueo está pendiente (¿lo rechaza la plataforma?),
+`unlock` cuando ya está bloqueado, y que vuelva a `unlocked`.
+
+Ensayado el 2026-12-03 con el mismo gateway QA apuntado al LB One simulado (`LBONE_QA_BASE_URL=http://127.0.0.1:5273`,
+la llave `candado-key:candado-tenant-a`): consultar, bloquear, el desbloqueo rechazado con `DEVICE_INVALID_STATE`
+mientras el bloqueo estaba pendiente, `watch` viendo `lock_pending` → `locked` → `unlocked`, y las guardas (IMEI fuera
+de la lista 403, liberar 403, `confirm` equivocado 400, sin gateway 503). Ese registro quedó aparte, en
+`.data/qa-calls-ensayo-simulador.jsonl`. **Contra la plataforma real todavía no se corrió**: falta la llave.
+
 ## Lo que falta
 
 - El escaneo con cámara (`imei/scan`): `imei-screen` va por el formulario manual.
-- Contrastar las hipótesis con LB One real en qa (sólo consultas de estado; el release es irreversible).
+- Contrastar las hipótesis con LB One real: el modo QA ya consulta, bloquea y desbloquea el teléfono de pruebas; falta la
+  llave de la tenant en el Llavero. Liberar sigue fuera: es irreversible.

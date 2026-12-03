@@ -51,6 +51,16 @@ const HELP = `candado — el laboratorio del bloqueo de equipos (candado/CLAUDE.
   bin/candado messages [--n 10] [--json]  lo que el backend le pidió mandar a la mensajería (no salió de la Mac)
   bin/candado messages clear              vacía el buzón
 
+El modo QA, contra la plataforma REAL (un teléfono físico; levantar antes \`make candado-qa\`):
+  bin/candado qa                          el gateway QA, los IMEI permitidos y dónde queda el registro
+  bin/candado qa status [imei]            el estado del teléfono en la plataforma (sólo lectura)
+  bin/candado qa lock [imei] --yes        lo BLOQUEA de verdad (avisale antes a quien lo tiene)
+  bin/candado qa unlock [imei] --yes      lo desbloquea
+  bin/candado qa watch [imei] [--every 15] [--for 900]
+                                          lee el estado cada N s y avisa cada cambio: cuánto tarda en aplicarse
+  bin/candado qa calls [--n 20]           lo que se le pidió a la plataforma, con la hora
+  Registrar y liberar no existen en el modo QA: liberar no tiene vuelta atrás.
+
 Lo que muestra es el merchant-gateways real frente a una hipótesis, no lo que hace Trustonic.`
 
 function flags(args) {
@@ -92,6 +102,73 @@ function printSwap(r) {
   }
 }
 
+// El modo QA (server/qa.go): la plataforma REAL, sólo consultar, bloquear y desbloquear el teléfono de pruebas.
+function qaDevice(body) {
+  const list = Array.isArray(body?.devices) ? body.devices : Array.isArray(body) ? body : null
+  return list && list.length ? list[0] : null
+}
+
+function qaLine(e) {
+  const d = qaDevice(e.body)
+  const pick = (k) => (d && d[k] !== undefined && d[k] !== null && d[k] !== '' ? d[k] : undefined)
+  const parts = d
+    ? [pick('marketName') || pick('model'), pick('enrollmentStatus') && `registro ${pick('enrollmentStatus')}`,
+        pick('lockStatus') && `bloqueo ${pick('lockStatus')}`, pick('transitionState') && `transición ${pick('transitionState')}`,
+        Array.isArray(d.transitionQueue) && d.transitionQueue.length ? `cola ${d.transitionQueue.join(',')}` : '',
+        pick('lastCheckIn') && `último contacto ${pick('lastCheckIn')}`].filter(Boolean)
+    : []
+  const head = `${e.at} ${e.op.padEnd(6)} HTTP ${e.status || '—'} ${e.ok ? 'ok' : 'FALLÓ'}${e.code ? ' ' + e.code : ''}${e.error ? ' ' + e.error : ''} (${e.ms} ms)`
+  return parts.length ? `${head}\n    ${parts.join(' · ')}` : `${head}${d || !e.body ? '' : '\n    ' + JSON.stringify(e.body)}`
+}
+
+async function qa(sub, f) {
+  const info = await api('GET', '/qa')
+  const imei = String(f._[0] || info.imeis[0])
+  switch (sub) {
+    case undefined:
+      console.log(`modo QA · gateway ${info.up ? 'arriba' : 'ABAJO (make candado-qa)'} en ${info.gateway} → la plataforma REAL`)
+      console.log(`IMEI permitidos: ${info.imeis.join(', ')} · sólo ${info.ops.join(', ')} · registro: ${info.log}`)
+      return
+    case 'status':
+      console.log(qaLine(await api('GET', `/qa/status?imei=${encodeURIComponent(imei)}`)))
+      return
+    case 'lock':
+    case 'unlock':
+      if (!f.yes) {
+        console.error(`candado qa: esto ${sub === 'lock' ? 'BLOQUEA' : 'desbloquea'} el teléfono ${imei} de verdad. Avisale a quien lo tiene y repetí con --yes.`)
+        process.exit(2)
+      }
+      console.log(qaLine(await api('POST', `/qa/${sub}`, { imei, confirm: imei, title: f.title, message: f.message })))
+      return
+    case 'watch': {
+      // Lee el estado cada --every segundos durante --for segundos y avisa cada cambio: cuánto tarda el teléfono en aplicar.
+      const every = Math.max(5, Number(f.every) || 15) * 1000
+      const until = Date.now() + Math.max(30, Number(f.for) || 900) * 1000
+      let last = ''
+      const start = Date.now()
+      while (Date.now() < until) {
+        const e = await api('GET', `/qa/status?imei=${encodeURIComponent(imei)}`)
+        const d = qaDevice(e.body) || {}
+        const key = JSON.stringify([e.status, e.code, d.lockStatus, d.enrollmentStatus, d.transitionState, d.transitionQueue, d.lastCheckIn])
+        if (key !== last) {
+          console.log(`+${Math.round((Date.now() - start) / 1000)} s  ${qaLine(e)}`)
+          last = key
+        }
+        await new Promise((r) => setTimeout(r, every))
+      }
+      return
+    }
+    case 'calls': {
+      const n = Number(f.n) || 20
+      for (const e of await api('GET', `/qa/calls?n=${n}`)) console.log(qaLine(e))
+      return
+    }
+    default:
+      console.error('uso: bin/candado qa [status|lock|unlock|watch|calls] [imei] [--yes] [--every 15 --for 900] [--n 20]')
+      process.exit(2)
+  }
+}
+
 const [cmd, ...rest] = process.argv.slice(2)
 const f = flags(rest)
 
@@ -101,6 +178,9 @@ switch (cmd) {
   case '-h':
   case '--help':
     console.log(HELP)
+    break
+  case 'qa':
+    await qa(f._.shift(), f)
     break
   case 'status': {
     const s = await api('GET', '/state')
