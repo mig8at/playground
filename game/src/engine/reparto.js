@@ -17,7 +17,7 @@
 import {PUERTA} from './medidas.js';
 import {LUGAR_FIJO} from './entrega.js';
 
-export const REPARTO={on:true,areas:[160,300,420],minimo:60,luz:1,iter:50,arranques:20,
+export const REPARTO={on:true,areas:[160,300,420],minimo:60,luz:1,iter:50,arranques:5,cortes:4,
  peso:{n:80,esquina:14,balance:8,pasillo:.35,alargado:10,contacto:2}};
 const G=.5;// (m: la celda de la grilla con que se miden las formas; el plano cae en medios metros)
 
@@ -35,7 +35,7 @@ function rellanoDe(lv){const dn=(lv.doors||[]).filter(d=>typeof d.a==='string'&&
 export function repartirPisos(bp){const R={pisos:0,aptos:0,porN:{}};if(!REPARTO.on)return R;const cache=new Map();
  for(const L of bp.lots){if(!L.levels)continue;
   for(const lv of L.levels){if(!lv.level||lv.level>=L.floors||!lv.units?.length||!lv.core)continue;
-   const hecho=repartirPiso(L,lv,cache);if(hecho){R.pisos++;R.aptos+=hecho;R.porN[hecho]=(R.porN[hecho]||0)+1;}}}
+   const hecho=repartirPiso(L,lv,cache);if(hecho){R.pisos++;R.aptos+=hecho;R.porN[hecho]=(R.porN[hecho]||0)+1;}else (R.sin||(R.sin=[])).push(`L${L.id}-${lv.level}`);}}/* (sin: los pisos que quedaron como los dejó engine/agrandar.js —ningún reparto cumplía—) */
  return R;}
 
 function repartirPiso(L,lv,cache){const rel0=rellanoDe(lv);if(!rel0)return 0;
@@ -85,17 +85,17 @@ function repartirPiso(L,lv,cache){const rel0=rellanoDe(lv);if(!rel0)return 0;
   let pen=0,areas=[];let claveC='';for(let i=0;i<P;i++)if(lab[i]===-1)claveC+=i+',';
   for(let g=0;g<n;g++){const ps=[];for(let i=0;i<P;i++)if(lab[i]===g)ps.push(i);if(!ps.length)return Infinity;
    // (lo de cada grupo depende de sus piezas y de la circulación: se recuerda —en la búsqueda los mismos grupos vuelven mil veces—)
-   const clave=ps.join(',')+'|'+claveC;let e=memo.get(clave);
-   if(!e){e=evaluarGrupo(ps,lab,g);memo.set(clave,e);}
+   const clave=n+'|'+ps.join(',')+'|'+claveC;let e=memo.get(clave);
+   if(!e){e=evaluarGrupo(ps,lab,g,n);memo.set(clave,e);}
    if(e.pen===Infinity)return Infinity;pen+=e.pen;areas.push(e.A);}
   const m=areas.reduce((a,b)=>a+b,0)/n;pen+=W.balance*(Math.max(...areas)-Math.min(...areas))/m;
   let pas=0;for(let i=0;i<P;i++)if(lab[i]===-1)pas+=piezas[i].area;pen+=W.pasillo*pas;
   pen+=W.n*Math.abs(n-Nobj);return pen;}
  const memo=new Map();
- function evaluarGrupo(ps,lab,g){let pen=0;
+ function evaluarGrupo(ps,lab,g,n){let pen=0;
    {const en=new Set(ps),vis=new Set([ps[0]]),cola=[ps[0]];while(cola.length){const i=cola.pop();for(const j of vec[i].keys())if(en.has(j)&&!vis.has(j)){vis.add(j);cola.push(j);}}if(vis.size!==ps.length)return {pen:Infinity};}
    let A=0,lz=0;for(const i of ps){A+=piezas[i].area;lz+=luz[i];}if(lz<REPARTO.luz)return {pen:Infinity};
-   if(A<REPARTO.minimo-1e-6)return {pen:Infinity};/* (con varios en el piso, ninguno chico —el mismo mínimo de engine/agrandar.js, que mide validar-unidades—) */
+   if(n>1&&A<REPARTO.minimo-1e-6)return {pen:Infinity};/* (con varios en el piso, ninguno chico —el mismo mínimo de engine/agrandar.js, que mide validar-unidades—) */
    const run=contactoRecto(ps,lab);if(run<PUERTA.cuarto+.6)return {pen:Infinity};pen+=W.contacto*Math.max(0,2-run);
    const {esquinas,ax,ay}=forma(ps,0);pen+=W.esquina*Math.max(0,esquinas-4)/2;const lar=Math.max(ax,ay)/Math.max(1e-6,Math.min(ax,ay));if(lar>2.6)pen+=W.alargado*(lar-2.6);
    return {pen,A};}
@@ -113,21 +113,37 @@ function repartirPiso(L,lv,cache){const rel0=rellanoDe(lv);if(!rel0)return 0;
  let mejor=cache.get(sig);
  if(!mejor){const r=rng(L.id*7919+lv.level*104729+17);mejor={pen:Infinity,lab:null,n:0};
   const cent=piezas.map(p=>{let sx=0,sy=0;for(const k of p.cs){sx+=k%NX;sy+=Math.floor(k/NX);}return [sx/p.cs.length,sy/p.cs.length];});
+  // mejora local: cada pieza prueba los grupos de sus vecinas (y los tramos, la circulación); se queda con lo que no empeora
+  const mejorar=(lab,n,pen)=>{for(let it=0;it<REPARTO.iter*P;it++){const i=Math.floor(r()*P),cand=new Set();for(const j of vec[i].keys())cand.add(lab[j]);if(piezas[i].pas)cand.add(-1);else cand.delete(-1);cand.delete(lab[i]);if(!cand.size)continue;
+    const c=[...cand][Math.floor(r()*cand.size)],v=lab[i];lab[i]=c;const p2=puntuar(lab,n);if(p2<=pen)pen=p2;else lab[i]=v;}return pen;};
+  const probar=(lab,n)=>{const pen=mejorar(lab,n,puntuar(lab,n));if(pen<mejor.pen)mejor={pen,lab:Int8Array.from(lab),n};};
+  // LOS CORTES RECTOS (2026-12-03, afinar: la búsqueda al azar no siempre encontraba el rectángulo —el mismo edificio salía en Z en una
+  // ciudad y bien en otra—): las zonas en orden a lo ancho o a lo largo del piso, partidas en n tramos (para tres, también un corte y
+  // después otro en uno de los lados, en el otro sentido); de los cortes válidos, los mejores arrancan la mejora local
+  const zonas=piezas.filter(p=>!p.pas).map(p=>p.id),todas=piezas.map(p=>p.id);/* (dos variantes: los tramos de pasillo como circulación, o repartidos por el mismo corte —si no, el pasillo del medio partía en dos al de un lado—) */
+  for(let n=Math.min(Nobj+1,4);n>=2;n--){const cands=[];
+   for(const base of [zonas,todas]){const por=ax=>[...base].sort((a,b)=>cent[a][ax]-cent[b][ax]||cent[a][1-ax]-cent[b][1-ax]);
+   const armar=grupos=>{const lab=new Int8Array(P).fill(-1);grupos.forEach((g,k)=>{for(const i of g)lab[i]=k;});const pen=puntuar(lab,n);if(isFinite(pen))cands.push({pen,lab});};
+   for(const ax of [0,1]){const o=por(ax);
+    if(n===2)for(let k=1;k<o.length;k++)armar([o.slice(0,k),o.slice(k)]);
+    // (la esquina: uno ocupa un cuadrante —de un corte a lo ancho y otro a lo largo— y el otro, el resto en L)
+    if(n===2&&ax===0){const cx=[...new Set(base.map(i=>cent[i][0]))].sort((a,b)=>a-b),cy=[...new Set(base.map(i=>cent[i][1]))].sort((a,b)=>a-b);
+     for(let a1=1;a1<cx.length;a1++)for(let b1=1;b1<cy.length;b1++){const X=(cx[a1-1]+cx[a1])/2,Y=(cy[b1-1]+cy[b1])/2;
+      for(const [sx,sy] of [[1,1],[1,-1],[-1,1],[-1,-1]]){const A=base.filter(i=>(cent[i][0]-X)*sx>0&&(cent[i][1]-Y)*sy>0);if(A.length&&A.length<base.length)armar([A,base.filter(i=>!A.includes(i))]);}}}
+    if(n===3){for(let k=1;k<o.length;k++)for(let m=k+1;m<o.length;m++)armar([o.slice(0,k),o.slice(k,m),o.slice(m)]);
+     for(let k=1;k<o.length;k++)for(const [lado,resto] of [[o.slice(0,k),o.slice(k)],[o.slice(k),o.slice(0,k)]]){const o2=[...lado].sort((a,b)=>cent[a][1-ax]-cent[b][1-ax]);for(let m=1;m<o2.length;m++)armar([o2.slice(0,m),o2.slice(m),resto]);}}}}
+   cands.sort((a,b)=>a.pen-b.pen);for(const c of cands.slice(0,REPARTO.cortes))probar(c.lab,n);}
   for(let n=Math.min(Nobj+1,4);n>=1;n--)for(let a=0;a<REPARTO.arranques;a++){
-   // arranque: n semillas con luz, lejos entre sí; crece el más chico por sus vecinos; los tramos de pasillo, a la circulación
+   // arranque al azar: n semillas con luz, lejos entre sí; crece el más chico por sus vecinos; los tramos de pasillo, a la circulación
    const lab=new Int8Array(P).fill(-2);for(let i=0;i<P;i++)if(piezas[i].pas)lab[i]=-1;
    const conLuz=piezas.filter(p=>!p.pas&&luz[p.id]>0).map(p=>p.id);if(conLuz.length<n)break;
    const sem=[conLuz[Math.floor(r()*conLuz.length)]];while(sem.length<n){let b=-1,bd=-1;for(const i of conLuz){if(sem.includes(i))continue;const d=Math.min(...sem.map(s=>Math.hypot(cent[i][0]-cent[s][0],cent[i][1]-cent[s][1])))*(.8+.4*r());if(d>bd){bd=d;b=i;}}sem.push(b);}
    const area=new Float64Array(n);sem.forEach((s,g)=>{lab[s]=g;area[g]=piezas[s].area;});
    for(let it=0;it<P*3;it++){let gmin=-1;for(let g=0;g<n;g++){const front=[];for(let i=0;i<P;i++)if(lab[i]===g)for(const j of vec[i].keys())if(lab[j]===-2)front.push(j);if(front.length&&(gmin<0||area[g]<area[gmin]))gmin=g;}
     if(gmin<0)break;const f=[];for(let i=0;i<P;i++)if(lab[i]===gmin)for(const j of vec[i].keys())if(lab[j]===-2)f.push(j);const j=f[Math.floor(r()*f.length)];lab[j]=gmin;area[gmin]+=piezas[j].area;}
-   // (las zonas sin tocar a nadie —encerradas por pasillo—: al grupo de un tramo vecino, si no, al 0)
+   // (las zonas sin tocar a nadie —encerradas por pasillo—: al grupo 0)
    for(let i=0;i<P;i++)if(lab[i]===-2)lab[i]=0;
-   let pen=puntuar(lab,n);
-   // mejora local: cada pieza prueba los grupos de sus vecinas (y los tramos, la circulación); se repite mientras mejore
-   for(let it=0;it<REPARTO.iter*P;it++){const i=Math.floor(r()*P),cand=new Set();for(const j of vec[i].keys())cand.add(lab[j]);if(piezas[i].pas)cand.add(-1);else cand.delete(-1);cand.delete(lab[i]);if(!cand.size)continue;
-    const c=[...cand][Math.floor(r()*cand.size)],v=lab[i];lab[i]=c;const p2=puntuar(lab,n);if(p2<=pen)pen=p2;else lab[i]=v;}
-   if(pen<mejor.pen)mejor={pen,lab:Int8Array.from(lab),n};}
+   probar(lab,n);}
   cache.set(sig,mejor);}
  if(!isFinite(mejor.pen))return 0;
  aplicar(L,lv,piezas,mejor,{X0,Y0,NX,NY,due,rel:rel0.r});
