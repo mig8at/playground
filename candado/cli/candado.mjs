@@ -113,7 +113,8 @@ function qaLine(e) {
   const pick = (k) => (d && d[k] !== undefined && d[k] !== null && d[k] !== '' ? d[k] : undefined)
   const parts = d
     ? [pick('marketName') || pick('model'), pick('enrollmentStatus') && `registro ${pick('enrollmentStatus')}`,
-        pick('lockStatus') && `bloqueo ${pick('lockStatus')}`, pick('transitionState') && `transición ${pick('transitionState')}`,
+        // el estado es stateInfo (Active · Locked); el lockStatus del gateway dice `unlocked` también bloqueado
+        pick('stateInfo') && `estado ${pick('stateInfo')}`, pick('transitionState') && `transición ${pick('transitionState')}`,
         Array.isArray(d.transitionQueue) && d.transitionQueue.length ? `cola ${d.transitionQueue.join(',')}` : '',
         pick('lastCheckIn') && `último contacto ${pick('lastCheckIn')}`].filter(Boolean)
     : []
@@ -149,7 +150,7 @@ async function qa(sub, f) {
       while (Date.now() < until) {
         const e = await api('GET', `/qa/status?imei=${encodeURIComponent(imei)}`)
         const d = qaDevice(e.body) || {}
-        const key = JSON.stringify([e.status, e.code, d.lockStatus, d.enrollmentStatus, d.transitionState, d.transitionQueue, d.lastCheckIn])
+        const key = JSON.stringify([e.status, e.code, d.stateInfo, d.enrollmentStatus, d.transitionState, d.transitionQueue, d.lastCheckIn])
         if (key !== last) {
           console.log(`+${Math.round((Date.now() - start) / 1000)} s  ${qaLine(e)}`)
           last = key

@@ -608,23 +608,26 @@ func (s *Server) query(w http.ResponseWriter, tenant string, body map[string]any
 		if d == nil || d.Tenant != tenant {
 			continue
 		}
-		enrollment, lockStatus, stateInfo := 0, 0, "UNLOCKED"
+		// Como contesta la plataforma real (medido el 2026-12-03 con el teléfono de pruebas de qa, modo QA): el estado
+		// va en stateInfo (Active o Locked) y lo que el teléfono no aplicó, en transitionState y transitionQueue con los
+		// mismos valores. lockStatus llega 0 siempre: el gateway lo traduce `unlocked` también con el equipo bloqueado.
+		enrollment, lockStatus, stateInfo := 0, 0, "Active"
 		if d.Locked {
-			lockStatus, stateInfo = 1, "LOCKED"
+			stateInfo = "Locked"
 		}
 		transition := ""
 		switch d.Transition {
 		case "lock":
-			lockStatus, transition = 2, "LOCK_PENDING" // el gateway lo traduce `lock_pending`
+			transition = "Locked"
 		case "unlock":
-			transition = "UNLOCK_PENDING"
+			transition = "Active"
 		}
 		var queue []string
 		if transition != "" {
 			queue = []string{transition}
 		}
 		if d.Enrollment == "released" {
-			enrollment, stateInfo = 3, "RELEASED"
+			enrollment = 3 // stateInfo de un liberado: sin medir (liberar no se prueba con el teléfono real)
 		}
 		out = append(out, item{"deviceUid": d.IMEI, "imei": d.IMEI, "stateInfo": stateInfo, "enrollmentStatus": enrollment,
 			"lockStatus": lockStatus, "deviceModel": d.Model, "deviceManufacturer": d.Manufacturer, "deviceMarketName": d.MarketName,
@@ -1082,7 +1085,7 @@ func (s *Server) callGatewayAt(base, method, path, tenant string, body any) *Cal
 	return c
 }
 
-// statusOf lee del gateway si el equipo está enrolado y bloqueado.
+// statusOf lee del gateway si el equipo está enrolado y bloqueado (bloqueado: stateInfo, como DeviceProviderState).
 func statusOf(c *Call) (found, enrolled, locked bool, name string) {
 	m, _ := c.Body.(map[string]any)
 	devs, _ := m["devices"].([]any)
@@ -1092,7 +1095,8 @@ func statusOf(c *Call) (found, enrolled, locked bool, name string) {
 	d, _ := devs[0].(map[string]any)
 	found = true
 	enrolled = fmt.Sprint(d["enrollmentStatus"]) == "COMPLETED"
-	locked = fmt.Sprint(d["lockStatus"]) == "locked"
+	// el estado real es stateInfo: el lockStatus del gateway dice `unlocked` también con el equipo bloqueado
+	locked = fmt.Sprint(d["stateInfo"]) == "Locked"
 	if n, ok := d["marketName"].(string); ok && n != "" {
 		name = n
 	} else if n, ok := d["model"].(string); ok {

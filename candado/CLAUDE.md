@@ -110,8 +110,8 @@ Fuentes: docs.samsungknox.com/admin/knox-guard (get-started/knox-guard-status-fl
 complete-device-management, kbas/kba-1733).
 
 **Las transiciones (2026-12-02).** La plataforma acepta un bloqueo o desbloqueo, pero el teléfono lo aplica cuando se
-conecta. Mientras tanto el equipo está «en transición» (`transitionState` / `transitionQueue` en la consulta; un bloqueo
-pendiente sale `lockStatus` 2, que el gateway traduce `lock_pending`) y cualquier otra acción se rechaza con
+conecta. Mientras tanto el equipo está «en transición» (`transitionState` / `transitionQueue` en la consulta, con
+`Locked` o `Active`) y cualquier otra acción se rechaza con
 `ASSIGNED_ACTION_INVALID`, que el gateway devuelve por equipo como `DEVICE_INVALID_STATE` — el resultado más común de
 `device_locks` en producción (17.763 bloqueos fallidos, medido el 2026-12-02). La documentación del gateway no dice
 cuánto tarda una transición: eso se mide con un equipo de prueba. Medido con Candado (`checkin`, viejo bloqueado):
@@ -124,6 +124,12 @@ cuánto tarda una transición: eso se mide con un equipo de prueba. Medido con C
 
 El ensayo sigue el mismo orden que el backend: la base pasa al nuevo antes de liberar el viejo, y si liberar falla el
 ensayo dice «cambiado, falta liberar el anterior» en vez de deshacer.
+
+**La consulta, como la real (desde el 2026-12-03, medido con el modo QA).** El estado va en `stateInfo` (`Active` o
+`Locked`) y lo pendiente en `transitionState` / `transitionQueue` con los mismos valores. `lockStatus` llega 0 siempre, así
+que el gateway dice `unlocked` también con el equipo bloqueado: hasta ese día el simulador mandaba `lockStatus` 1 o 2 y
+`stateInfo` `LOCKED`/`UNLOCKED`, y por eso el cambio de IMEI de CORE-654 decidía con `lockStatus` sin que nada fallara.
+El ensayo (`statusOf`) y el backend lo leen de `stateInfo`. El `stateInfo` de un equipo liberado no está medido.
 
 Las **fallas inyectadas** hacen fallar las próximas N llamadas a una operación (`upload`, `query`, `lock`, `unlock`,
 `release`): con HTTP 200, como rechazo del equipo; con otro código, en toda la respuesta.
@@ -317,12 +323,20 @@ esperar a que el teléfono lo aplique, un `unlock` mientras el bloqueo está pen
 
 Ensayado el 2026-12-03 con el mismo gateway QA apuntado al LB One simulado (`LBONE_QA_BASE_URL=http://127.0.0.1:5273`,
 la llave `candado-key:candado-tenant-a`): consultar, bloquear, el desbloqueo rechazado con `DEVICE_INVALID_STATE`
-mientras el bloqueo estaba pendiente, `watch` viendo `lock_pending` → `locked` → `unlocked`, y las guardas (IMEI fuera
+mientras el bloqueo estaba pendiente, `watch` viendo el bloqueo pendiente, aplicado y desbloqueado, y las guardas (IMEI fuera
 de la lista 403, liberar 403, `confirm` equivocado 400, sin gateway 503). Ese registro quedó aparte, en
-`.data/qa-calls-ensayo-simulador.jsonl`. **Contra la plataforma real todavía no se corrió**: falta la llave.
+`.data/qa-calls-ensayo-simulador.jsonl`.
+
+**Contra la plataforma real, el 2026-12-03** (la llave sale de AWS con `candado/qa-key-from-aws.sh`, que la guarda en el
+Llavero sin mostrarla): la tenant se llama `lbl-creditop-lab` y el teléfono es un Redmi 14C. Dos bloqueos y dos
+desbloqueos: la plataforma acepta la orden (200, `success: true`), la deja en `transitionQueue` y el teléfono, prendido y
+con datos, la aplica en 3 a 6 s (le llega al instante: llevaba 5 h sin conectarse y se conectó 5 s después). Un
+desbloqueo 1 s después de aplicado el bloqueo se aceptó. `lockStatus` dijo `unlocked` en las 25 consultas, también
+bloqueado. Queda sin medir si se rechaza una orden con otra todavía en cola: habría que repetirlo con el teléfono sin
+datos. `watch` mira `stateInfo` desde ese día (antes miraba `lockStatus` y no veía el bloqueo).
 
 ## Lo que falta
 
 - El escaneo con cámara (`imei/scan`): `imei-screen` va por el formulario manual.
-- Contrastar las hipótesis con LB One real: el modo QA ya consulta, bloquea y desbloquea el teléfono de pruebas; falta la
-  llave de la tenant en el Llavero. Liberar sigue fuera: es irreversible.
+- Contrastar con LB One real lo que falta: una orden con otra en cola (con el teléfono sin datos) y liberar, que sigue
+  fuera del modo QA porque es irreversible.
