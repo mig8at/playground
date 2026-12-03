@@ -17,12 +17,17 @@ Este cambio hace que el autorizador resuelva las rutas comodín:
   `merchants/{merchant}`). El id del recurso sale del patrón que encajó.
 - Lo que no encaja en ningún patrón se niega como hoy (`unknown_route`), sin llamar a Cerbos: una ruta de legacy que
   no tiene permiso en la tabla sigue sin ser alcanzable.
-- Un path con `.`, `..`, un segmento vacío (`//`) o un `/` o `\` codificado se niega (`unsafe_path`): el backend
-  podría normalizarlo a otro endpoint que el autorizado.
+- Un path con `.`, `..`, un segmento vacío (`//` o la barra final), una `\` o un `.`, `/` o `\` codificados
+  (`%2e`, `%2f`, `%5c`) se niega (`unsafe_path`): el backend podría normalizarlo a otro endpoint que el autorizado.
+  El path no se decodifica: el id llega a Cerbos igual que por una ruta explícita, y la guarda vale tanto si el
+  gateway entrega `pathParameters.proxy` codificado como decodificado.
 - Las rutas publicadas una por una deciden igual que antes. El registro de la decisión suma `matched_route`.
 
-Con el comodín, la caché del autorizador en el gateway tiene que ir por token, método y path, no por routeKey: eso va
-en el PR de infrastructure, que necesita este desplegado antes.
+**Condición para publicar el comodín:** la caché del autorizador en el gateway tiene que ir por token, método y path,
+no por routeKey, en el MISMO cambio que publica la ruta `{proxy+}`. Con la caché por routeKey, un Allow de cualquier
+endpoint (el `/me` abierto, por ejemplo) se reutilizaría 60 s para cualquier otro del prefijo, incluidos PUT y DELETE;
+el autorizador no lo puede impedir porque la caché es del gateway. El PR de infrastructure hace las dos cosas juntas y
+va desplegado después de éste.
 
 ## Archivos
 
@@ -35,7 +40,7 @@ en el PR de infrastructure, que necesita este desplegado antes.
 
 ## Cómo se comprobó
 
-- `npm test`: 80 tests OK (70 de antes + 10 nuevos): permiso e id por el comodín, el método cuenta (un `DELETE` que no
+- `npm test`: 82 tests OK (70 de antes + 12 nuevos): permiso e id por el comodín, el método cuenta (un `DELETE` que no
   está en la tabla se niega), la prioridad del literal, endpoints que no están en la tabla, otro prefijo, paths
   inseguros, el `/me` abierto y una ruta explícita sin cambios.
 - Cada una de las rutas de legacy de la tabla empaquetada, pedida por el comodín, resuelve a sí misma (test). Con las
@@ -43,3 +48,8 @@ en el PR de infrastructure, que necesita este desplegado antes.
   mismas.
 - Tres roturas a propósito, revertidas: invertir la prioridad (2 tests fallan), quitar la guarda de paths (1) e
   ignorar el método (3).
+- La prioridad no depende del orden de la tabla (test con la tabla rotada): el orden compara sólo patrones del
+  mismo largo, así que es transitivo.
+- **No hubo una corrida de punta a punta por el comodín**, ni en local (el gateway local no lo simula) ni en dev:
+  queda para cuando se despliegue en dev, mirando un evento real (`pathParameters.proxy` y `matched_route` en el
+  registro de la decisión).

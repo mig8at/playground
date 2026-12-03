@@ -1,8 +1,8 @@
 From 3be9eea88e43e13dd7e6b10b71623bf527fd3a89 Mon Sep 17 00:00:00 2001
 From: Miguel Ochoa <miguel.ochoa@creditop.com>
 Date: Thu, 3 Dec 2026 16:56:35 -0500
-Subject: [PATCH] feat(authz): resolve wildcard gateway routes by method and
- path
+Subject: [PATCH 1/2] feat(authz): resolve wildcard gateway routes by method
+ and path
 
 A gateway route ending in {proxy+} (ANY /legacy-api/backoffice/{proxy+}) carries the same
 routeKey for every endpoint under its prefix. The authorizer now resolves it with the request
@@ -410,6 +410,137 @@ index 0000000..55dcd0f
 +        assert.equal(resolved?.routeKey, key, `${key} → ${resolved?.routeKey}`);
 +    }
 +});
+-- 
+2.50.1 (Apple Git-155)
+
+
+From c86d810bf607824cba685ab076ac67fb66e73ebc Mon Sep 17 00:00:00 2001
+From: Miguel Ochoa <miguel.ochoa@creditop.com>
+Date: Thu, 3 Dec 2026 17:02:14 -0500
+Subject: [PATCH 2/2] fix(authz): wildcard priority sorted by length first;
+ path segments not decoded
+
+Only patterns of the same length compete, so sorting by length first keeps the comparator
+transitive. The proxy path is no longer decoded: the resource id reaches Cerbos as it does through
+an explicit route, and encoded ., / and \ are rejected as such.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ README.md                | 10 ++++++++--
+ src/authz/proxyRoute.js  | 29 ++++++++++++++---------------
+ test/proxy-route.test.js | 20 +++++++++++++++++++-
+ 3 files changed, 41 insertions(+), 18 deletions(-)
+
+diff --git a/README.md b/README.md
+index 8d0e4b0..da59d00 100644
+--- a/README.md
++++ b/README.md
+@@ -107,8 +107,14 @@ en modo HTTP API v2 decide además de validar el token:
+    (`requestContext.http.method`) y el path (`pathParameters.proxy`) contra los patrones de la
+    tabla, con la prioridad de API Gateway (segmento por segmento, el literal le gana al parámetro),
+    y el id del recurso sale del patrón que encajó. Lo que no encaja → Deny (`unknown_route`); un
+-   path con `.`, `..`, un segmento vacío o un `/` o `\` codificado → Deny (`unsafe_path`), porque
+-   el backend podría normalizarlo a otro endpoint. El registro de la decisión suma `matched_route`.
++   path con `.`, `..`, un segmento vacío (también la barra final), una `\` o un `.`, `/` o `\`
++   codificados → Deny (`unsafe_path`), porque el backend podría normalizarlo a otro endpoint. El
++   path no se decodifica: el id llega a Cerbos como por una ruta explícita. El registro de la
++   decisión suma `matched_route`.
++
++   ⚠ La ruta comodín NO se publica sin que la caché del gateway vaya por método y path (ver abajo):
++   con la caché por routeKey, un Allow de cualquier endpoint (el `/me` abierto) serviría 60 s para
++   cualquier otro del prefijo, incluidos PUT y DELETE.
+ 3. **Veredicto**: `POST {CERBOS_URL}/api/check/resources` con el principal, el recurso
+    (`kind` + id del path o `*`) y la acción.
+ 
+diff --git a/src/authz/proxyRoute.js b/src/authz/proxyRoute.js
+index f0eab6b..fb9c9d2 100644
+--- a/src/authz/proxyRoute.js
++++ b/src/authz/proxyRoute.js
+@@ -19,22 +19,19 @@ function parseProxyRouteKey(routeKey) {
+ }
+ 
+ /**
+- * Los segmentos del path pedido, decodificados. null si el path no es seguro de autorizar:
+- * un segmento vacío (`//`), `.` o `..`, o uno que decodificado trae `/` o `\`. El backend puede
+- * normalizar esos paths a otra ruta que la autorizada acá; se niegan en vez de adivinar.
++ * Los segmentos del path pedido, tal como los entrega el gateway (sin decodificar acá: el id llega a
++ * Cerbos igual que por una ruta publicada una por una, que usa `pathParameters` sin tocarlos).
++ * null si el path no es seguro de autorizar: un segmento vacío (`//` o la barra final), `.` o `..`,
++ * una `\`, o un `.`, `/` o `\` codificados (`%2e`, `%2f`, `%5c`). El backend puede normalizar esos
++ * paths a otra ruta que la autorizada acá; se niegan en vez de adivinar. Vale igual si el gateway
++ * ya los decodificó: un `/` decodificado parte el segmento y un `..` queda a la vista.
+  */
+ function safeSegments(proxy) {
+     if (typeof proxy !== 'string' || proxy === '') return null;
+-    const segments = [];
+-    for (const raw of proxy.split('/')) {
+-        let segment;
+-        try {
+-            segment = decodeURIComponent(raw);
+-        } catch {
+-            return null;
+-        }
+-        if (segment === '' || segment === '.' || segment === '..' || /[/\\]/.test(segment)) return null;
+-        segments.push(segment);
++    const segments = proxy.split('/');
++    for (const segment of segments) {
++        if (segment === '' || segment === '.' || segment === '..') return null;
++        if (segment.includes('\\') || /%(2e|2f|5c)/i.test(segment)) return null;
+     }
+     return segments;
+ }
+@@ -55,9 +52,11 @@ function compile(table) {
+         byMethod.get(method).push({ key, segments });
+     }
+     for (const list of byMethod.values()) {
++        // Sólo compiten patrones del mismo largo; ordenar primero por largo mantiene la comparación
++        // transitiva (si no, Array.sort no garantiza el orden).
+         list.sort((a, b) => {
+-            const n = Math.min(a.segments.length, b.segments.length);
+-            for (let i = 0; i < n; i++) {
++            if (a.segments.length !== b.segments.length) return a.segments.length - b.segments.length;
++            for (let i = 0; i < a.segments.length; i++) {
+                 const la = 'literal' in a.segments[i];
+                 const lb = 'literal' in b.segments[i];
+                 if (la !== lb) return la ? -1 : 1;
+diff --git a/test/proxy-route.test.js b/test/proxy-route.test.js
+index 55dcd0f..aaf9eb4 100644
+--- a/test/proxy-route.test.js
++++ b/test/proxy-route.test.js
+@@ -102,7 +102,7 @@ test('comodín: no alcanza rutas de otro prefijo', async () => {
+ });
+ 
+ test('comodín: paths que el backend podría normalizar a otra ruta se niegan', async () => {
+-    for (const proxy of ['merchants/../lenders/1/rules', 'merchants/./42', 'merchants//42', 'merchants/%2e%2e/x', 'merchants/a%2Fb', 'merchants/a%5Cb', 'merchants/%E0%A4%A', '']) {
++    for (const proxy of ['merchants/../lenders/1/rules', 'merchants/./42', 'merchants//42', 'merchants/%2e%2e/x', 'merchants/a%2Fb', 'merchants/a%5Cb', 'merchants/a\\b', 'merchants/42/', '']) {
+         const { res, d } = await viaProxy('GET', proxy);
+         assert.equal(res.allowed, false, proxy);
+         assert.equal(res.reason, 'unsafe_path', proxy);
+@@ -110,6 +110,24 @@ test('comodín: paths que el backend podría normalizar a otra ruta se niegan',
+     }
+ });
+ 
++test('comodín: el id llega a Cerbos tal como lo manda el gateway, como por una ruta explícita', async () => {
++    const { res, d } = await viaProxy('GET', 'merchants/4%2532');
++    assert.equal(res.allowed, true);
++    assert.equal(d.cerbosCalls[0].resource.id, '4%2532');
++});
++
++test('comodín: la prioridad no depende del orden de la tabla', () => {
++    const proxyRoute = parseProxyRouteKey(PROXY);
++    const keys = Object.keys(TABLE);
++    for (let shift = 0; shift < keys.length; shift++) {
++        const rotated = Object.fromEntries([...keys.slice(shift), ...keys.slice(0, shift)].reverse().map((k) => [k, TABLE[k]]));
++        const r1 = resolveProxyRoute({ proxyRoute, method: 'GET', proxy: 'merchants/filter-options', table: rotated });
++        const r2 = resolveProxyRoute({ proxyRoute, method: 'GET', proxy: 'lenders/catalog/rules', table: rotated });
++        assert.equal(r1.routeKey, 'GET /legacy-api/backoffice/merchants/filter-options');
++        assert.equal(r2.routeKey, 'GET /legacy-api/backoffice/lenders/catalog/{lender}');
++    }
++});
++
+ test('comodín: el /me abierto sigue abierto', async () => {
+     const { res, d } = await viaProxy('GET', 'me');
+     assert.equal(res.allowed, true);
 -- 
 2.50.1 (Apple Git-155)
 
