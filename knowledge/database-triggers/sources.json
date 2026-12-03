@@ -2,7 +2,7 @@
   "version": 1,
   "title": "La base por dentro: triggers de auditoría y de negocio",
   "summary": "Los triggers de MySQL de la base creditop que no están en las migraciones sino en creditop-db-toolkit: por qué (error 1419, las migraciones los borran y el toolkit los repone), la auditoría por módulos (users, comercios, entidades, solicitudes: sólo UPDATE y DELETE, diferencial, alcance con comodín 0 y vacío = apagado), quién hizo el cambio (las variables @app_* que fijan SetAuditDbContext y SetBackofficeAuditActor en los dos monolitos, y por qué DB no prueba un acceso a mano), los triggers de negocio (disbursed_at, la entidad que desembolsó congelada, el hash de la sucursal, is_test, el outbox de CreditopX) y cómo medir qué está vivo en cada ambiente.",
-  "reviewedAt": "2026-12-02T17:30:00-05:00",
+  "reviewedAt": "2026-12-03T14:13:41+00:00",
   "sources": [
     {
       "repo": "creditop-db-toolkit",
@@ -84,8 +84,8 @@
     {
       "repo": "legacy-backend",
       "path": "app/Http/Middleware/SetAuditDbContext.php",
-      "commit": "ec9eb69d6c4dd623e813cfa3714c6e35bc30d83a",
-      "blob": "3d3452d19a1949c0524e3e5f9b24344bb02e7712",
+      "commit": "f93eda30c1be6424fb813eed85f89b54ea7b11eb",
+      "blob": "2b3a1a2eee350f73c872825ad21f4b4fda69b7c0",
       "sections": [
         "quien-hizo-el-cambio"
       ]
