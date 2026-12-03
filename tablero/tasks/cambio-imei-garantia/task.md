@@ -40,7 +40,8 @@ ramas: legacy-backend:CORE-654, frontend-monorepo:CORE-654
   Depende de: Joel — su visto bueno.
 - [ ] Pedir el permiso nuevo en `authz-policies` y las rutas en el API gateway (infrastructure); termina con las
   ocho rutas (devices, devices/{ur}, swap, device-swaps, device-swaps/{id}, confirm, retry-release, retry-undo) detrás
-  de un permiso en dev.
+  de un permiso en dev. El borrador para cada repo: `artifacts/permisos-y-rutas.md`.
+  Depende de: Joel — qué roles ven la pestaña y cuáles pueden cambiar un equipo.
 - [ ] Pasar la rama por Goldfish (`make goldfish-check`) antes de abrir el PR.
 
 ## Objetivo
