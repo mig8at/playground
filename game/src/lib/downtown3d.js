@@ -128,7 +128,19 @@ const SIMPLE=g=>g.index&&!Object.keys(g.morphAttributes).length&&Object.keys(g.a
 // los que comparten un lado entero en el mismo plano: primero a lo largo, después hacia arriba, hasta que no se junte nada más.
 // Lo que no es un rectángulo así (triángulos sueltos, caras inclinadas) queda como estaba; dos rectángulos que se pisan, también.
 // El color y la textura no cambian: el material es el mismo y las coordenadas de textura van por metros del mundo (uvDelMundo).
-export const FUSIONAR={on:true,ms:0};/* (on: false para comparar; ms: lo que tardó en total —medido en la ciudad 1, ~200 ms de ~3,3 s del mundo—) */
+export const FUSIONAR={on:true,ms:0};
+// LA SOMBRA FALSA POR VÉRTICE (2026-12-03, mejoras-3d/edificios.md §1, de Gemini 4 Neon: «hace que lo demás se lea»): cada vértice de la
+// fachada ya juntada lleva un color gris que multiplica el del material —cero triángulos, cero llamadas de dibujo—: las caras que miran
+// abajo (el sofito de una cornisa, de un balcón, de una marquesina) más oscuras, las que miran arriba apenas más claras, y todo el
+// edificio con un degradado suave de la calle (más asentado) hacia arriba. Se calcula DESPUÉS de juntar los tramos —sólo de la normal y
+// la altura—, así fusionarCoplanares sigue juntando igual. on: false para comparar.
+export const SOMBRA_VERTICE={on:true,abajo:.76,inclinada:.86,arriba:1.04,calle:.93,cielo:1.03,alto:18};
+function sombrear(geo){const S=SOMBRA_VERTICE,P=geo.attributes.position.array,N=geo.attributes.normal.array,n=P.length/3,c=new Float32Array(n*3);
+ for(let i=0;i<n;i++){const ny=N[i*3+1],y=P[i*3+1],k=(ny<-.5?S.abajo:ny<-.15?S.inclinada:ny>.5?S.arriba:1)*(S.calle+(S.cielo-S.calle)*Math.max(0,Math.min(1,y/S.alto)));
+  c[i*3]=c[i*3+1]=c[i*3+2]=Math.min(1,k);}
+ geo.setAttribute('color',new THREE.BufferAttribute(c,3));return geo;}
+// (las piezas que usan los mismos materiales sin pasar por aquí —las puertas, instanciadas—: blancas, o el material las pintaría negras)
+const blanco=geo=>{if(!geo.attributes.color)geo.setAttribute('color',new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count*3).fill(1),3));return geo;};/* (on: false para comparar; ms: lo que tardó en total —medido en la ciudad 1, ~200 ms de ~3,3 s del mundo—) */
 const FUS=1e-4;
 export function fusionarCoplanares(geo){if(!geo.index||Object.keys(geo.attributes).some(k=>!['position','normal','uv'].includes(k)))return geo;/* (con otros atributos, como estaba: las de una malla por lotes tienen que llevar los mismos) */const P=geo.attributes.position.array,U=geo.attributes.uv?.array,I=geo.index.array,nt=I.length/3;
  const resto=[],mitades=new Map(),pares=[],Q=v=>Math.round(v*1e4);let pend=null;
@@ -247,12 +259,12 @@ export function buildDowntown(kit,items,leaves=[],{cascarones=[],capas=false}={}
   const key=name+'|'+(tint||'')+'|'+(name==='MI_Glass'?lit>=0:'')+(tx?'|T:'+tx:'');if(mats.has(key))return key;
   let m;
   if(name==='MI_Glass'){m=new THREE.MeshStandardMaterial({color:'#9fb4c2',transparent:true,opacity:.22,roughness:.05,metalness:.1,depthWrite:false,emissive:new THREE.Color(0)});if(lit>=0)litMats.push(m);}
-  else if(LOWPOLY.on){const o=(MATS[name]||[])[1]||{};m=new THREE.MeshStandardMaterial({color:tint||LOWPOLY.BASE[name]||'#c9c4bb',roughness:o.roughness??.9,metalness:o.metalness??0,flatShading:true,side:THREE.DoubleSide});
+  else if(LOWPOLY.on){const o=(MATS[name]||[])[1]||{};m=new THREE.MeshStandardMaterial({color:tint||LOWPOLY.BASE[name]||'#c9c4bb',roughness:o.roughness??.9,metalness:o.metalness??0,flatShading:true,side:THREE.DoubleSide,vertexColors:SOMBRA_VERTICE.on});
    if(tx){const t=texturaPared(tx);m.map=t;m.bumpMap=t;m.bumpScale=1.2;m.userData.uvMundo=true;}
    // (adentro, sin lámparas: un rebote parejo del mismo tono, en vez del de la textura)
    if(/^MI_Interior/.test(name)){m.emissive=new THREE.Color(o.plain?BOUNCE_PLAIN:BOUNCE_DAY);m.userData.day=o.plain?BOUNCE_PLAIN:BOUNCE_DAY;bounce.push(m);}}
   else{const [base,o={}]=MATS[name]||['T_Concrete'];m=new THREE.MeshStandardMaterial({map:o.plain?null:tint&&(base==='T_RedBrick'||base==='T_MetalConcrete'||base==='T_Trim')?tex.gray(base+'_BaseColor'):tex(base+'_BaseColor'),normalMap:tex((o.normal||base)+'_Normal',false),color:color.clone(),
-   roughness:o.roughness??.88,metalness:o.metalness??0,side:THREE.DoubleSide});
+   roughness:o.roughness??.88,metalness:o.metalness??0,side:THREE.DoubleSide,vertexColors:SOMBRA_VERTICE.on});
    // El cielo raso, sin luces adentro, quedaba casi negro: se aclara y brilla apenas, como si la luz entrara por las vidrieras.
    if(o.color)m.color.set(o.color);
    // Adentro no hay lámparas y el sol entra sólo por las ventanas: sin más, los pisos quedaban en penumbra. Paredes,
@@ -303,7 +315,7 @@ export function buildDowntown(kit,items,leaves=[],{cascarones=[],capas=false}={}
  const placeCanto=(j,d)=>{mtx.compose(p.set(d.x,d.y,d.z),q.setFromAxisAngle(Y,d.ry-(d.dir||1)*d.a*Math.PI*.47),_sc.set(1,1,1));_mc.compose(_pc.set(CANTO.libre*(d.sx||1)-Math.sign(CANTO.libre)*CANTO.ancho/2,CANTO.alto/2,CANTO.z),new THREE.Quaternion(),_sc.set(CANTO.ancho,CANTO.alto,CANTO.fondo));cantoIM.setMatrixAt(j,mtx.multiply(_mc));};
  const refresh=()=>{for(const {im,idx} of inst){idx.forEach((i,j)=>place(im,j,doors[i]));im.instanceMatrix.needsUpdate=true;}if(cantoIM){cantos.forEach((i,j)=>placeCanto(j,doors[i]));cantoIM.instanceMatrix.needsUpdate=true;}};
  for(const [key,idx] of byPiece){const name=key.split('|')[0],piece=kit.pieces[name];if(!piece)continue;const lt=doors[idx[0]].tint;
-  for(const part of piece.parts){const m=part.mat==='MI_Glass'?vidrioPuerta():mats.get(material(part.mat,part.color,tintOf(lt,part.mat),-1)),im=new THREE.InstancedMesh(part.geo,m,idx.length);
+  for(const part of piece.parts){const m=part.mat==='MI_Glass'?vidrioPuerta():mats.get(material(part.mat,part.color,tintOf(lt,part.mat),-1)),im=new THREE.InstancedMesh(m.vertexColors?blanco(part.geo):part.geo,m,idx.length);
    im.castShadow=!m.transparent;im.receiveShadow=true;im.frustumCulled=false;if(m.transparent)im.renderOrder=1;group.add(im);inst.push({im,idx});}}
  refresh();
  // Por material, una BatchedMesh con una pieza por lote (2026-10-16, «sólo dibujar lo que se ve»): una sola llamada de
@@ -312,7 +324,7 @@ export function buildDowntown(kit,items,leaves=[],{cascarones=[],capas=false}={}
  // adentro (engine/visibles.js).
  // (el lote va después de §: la clave del material lleva colores con #)
  let triangles=0;const porMat=new Map(),piezas=[];
- for(const [key,list] of buckets){const geo0=bake(list);if(!geo0)continue;const t0f=performance.now(),geo=FUSIONAR.on?fusionarCoplanares(geo0):geo0;FUSIONAR.ms=(FUSIONAR.ms||0)+performance.now()-t0f;if(mats.get(matDe(key))?.userData.uvMundo)uvDelMundo(geo);triangles+=geo.index.count/3;const pre=key.split('§')[0],lote=+key.split('§')[1],cp=/~([a-z]+)\^(-?\d+)/.exec(pre),parte=cp[1],piso=+cp[2],base=pre.replace(cp[0],''),mk=capas?base+'~'+CAPA_DE[parte]:base;/* (la malla, por material —y por capa en el estudio—; la parte y el piso, columnas de la pieza) */(porMat.get(mk)||porMat.set(mk,[]).get(mk)).push({geo,lote,parte,piso});}// (la geometría se copia a la BatchedMesh: no se guarda)
+ for(const [key,list] of buckets){const geo0=bake(list);if(!geo0)continue;const t0f=performance.now(),geo=FUSIONAR.on?fusionarCoplanares(geo0):geo0;FUSIONAR.ms=(FUSIONAR.ms||0)+performance.now()-t0f;if(mats.get(matDe(key))?.userData.uvMundo)uvDelMundo(geo);if(mats.get(matDe(key))?.vertexColors)sombrear(geo);triangles+=geo.index.count/3;const pre=key.split('§')[0],lote=+key.split('§')[1],cp=/~([a-z]+)\^(-?\d+)/.exec(pre),parte=cp[1],piso=+cp[2],base=pre.replace(cp[0],''),mk=capas?base+'~'+CAPA_DE[parte]:base;/* (la malla, por material —y por capa en el estudio—; la parte y el piso, columnas de la pieza) */(porMat.get(mk)||porMat.set(mk,[]).get(mk)).push({geo,lote,parte,piso});}// (la geometría se copia a la BatchedMesh: no se guarda)
  for(const [key,list] of porMat){const m=mats.get(matDe(key)),nv=list.reduce((a,g)=>a+g.geo.attributes.position.count,0),ni=list.reduce((a,g)=>a+g.geo.index.count,0);
   const bm=new THREE.BatchedMesh(list.length,nv,ni,m);bm.sortObjects=!!m.transparent;
   for(const {geo,lote,parte,piso} of list){const gid=bm.addGeometry(geo),iid=bm.addInstance(gid);piezas.push({bm,iid,lote,tipo:'edificio',id:lote,parte,piso,material:matDe(key).split('|')[0],tri:geo.index.count/3,quitada:false});}
