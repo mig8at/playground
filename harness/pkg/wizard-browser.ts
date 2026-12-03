@@ -21,12 +21,15 @@ import { blockDevOverlays } from './dev-overlays.ts';
 import { chromium, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { autofill, clickAdvance, validationErrors, readToEnd, HANDS, waitForPerson, type Field } from './autofill-qr.ts';
 import { installWompiWidget } from './wompi-widget.ts';
+import { OTP_ASK, askOtp, forgetOtp } from './otp-ask.ts';
 
 export type WizardData = {
     tel: string; doc: string; amount: number; income: number;
     nombre?: string; apellido?: string; email?: string; direccion?: string;
     /** La cuota inicial que pide el caso (`--cuota-inicial`). Sin ella se cae al 20 % — ver el campo. */
     cuotaInicial?: number;
+    /** El OTP real que tecleó la persona (`E2E_OTP_ASK=1`): pisa el del bypass en la pantalla de OTP. */
+    otpCode?: string;
 };
 
 /** El mapa de campos del wizard. Lo específico del canal; el motor de llenado es compartido.
@@ -39,7 +42,7 @@ export const WIZARD_FIELDS = (d: WizardData, sheet = ''): Field[] => [
     // los ÚLTIMOS 4 del teléfono; el de la FIRMA del pagaré son los últimos 6 (`case.ts` usa el mismo
     // criterio en su cierre). Con 4 dígitos en la pantalla de firma el campo se llena, no da error, y el
     // botón simplemente nunca se habilita: se lee como «pantalla trabada» (2026-09-03).
-    { testId: 'otp-input', name: 'otp', valor: sheet === 'otp-validation' ? d.tel.slice(-6) : d.tel.slice(-4) },
+    { testId: 'otp-input', name: 'otp', valor: d.otpCode ?? (sheet === 'otp-validation' ? d.tel.slice(-6) : d.tel.slice(-4)) },
     /* ⚠ El documento NO se llama igual en todos lados: Colombia dice «Número de documento» y el funnel
      * dinámico de RD dice «Número de identidad». Con el patrón atado a «documento», el recorrido de
      * CeluRD moría en `request-personal-info` repitiendo «Ingresa tu número de identidad para
@@ -493,6 +496,12 @@ export async function advance(page: Page, d: WizardData, sheet = ''): Promise<{ 
     /* ⚠ LA CASILLA-SONDA SE ESPERA 1,5 s Y NO 10: medido el 2026-09-25, en una corrida de 276 s se iban
      * 100 s en diez pantallas SIN casilla esperándola hasta el tope. Acá alcanza con poco porque el bucle
      * ya esperó a que la red se calmara antes de llegar: si la pantalla tiene casilla, ya está. */
+    // `E2E_OTP_ASK=1`: en las pantallas de OTP el código lo da la persona que lo recibió (`pkg/otp-ask.ts`).
+    if (OTP_ASK && (sheet === 'otp' || sheet === 'otp-validation') && !d.otpCode) {
+        // Si la pantalla ya dice que el código no sirvió, se pide otro (no se reusa el que se rechazó).
+        if (await page.getByText(/no es correcto|expir|vencid/i).first().isVisible().catch(() => false)) forgetOtp(page.url());
+        d = { ...d, otpCode: await askOtp(d.tel, sheet === 'otp-validation' ? 'firma' : 'ingreso', page.url()) };
+    }
     const facts = await autofill(page, WIZARD_FIELDS(d, sheet), { preferirRadio: /^no$/i, sondaAparece: 1_500 }).catch(() => [] as string[]);
     let av = await clickAdvance(page);
     if (!av.ok) {

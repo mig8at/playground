@@ -424,6 +424,10 @@ export async function clickAdvance(page: Page, pattern = ADVANCE): Promise<{ ok:
         if (!(await c.isVisible().catch(() => false))) continue;
         if (!(await c.isEnabled().catch(() => false))) continue;
         const name = ((await c.textContent().catch(() => '')) ?? '').trim();
+        // «Reenviar» matchea `enviar` y NO avanza: pide otro código y deja inválido el que ya llegó. Con el bypass
+        // pasaba inadvertido (se confirmaba antes de que terminara la cuenta regresiva); con el OTP real, esperando a
+        // la persona, el botón se habilita y el caminador lo tocaba (2026-12-03, On Vacation en qa).
+        if (/reenviar/i.test(name)) continue;
         if (HANDS) {
             if (await waitForPerson(page, c)) return { ok: true, nombre: `${name} (lo tocó la persona)` };
             return { ok: false, candidatos: [name], motivo: `nadie tocó «${name}» en 15 min` };

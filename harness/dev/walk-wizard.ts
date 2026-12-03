@@ -269,14 +269,16 @@ const findBranch = (ref: string) => findBranchIn(ref, FLOW === 'ecommerce' ? 'co
 /** La siembra que los dos motores necesitan al llegar al formulario: el buró (el proveedor no contesta
  *  en local/dev), las dos fotos de la cédula (sin ellas la formalización muere al final) y, con
  *  `--manual`, la validación de identidad. Vive acá y no en cada motor para no tener dos siembras. */
-async function seed(ur: number, doc: string, log: (s: string) => void, lender?: number): Promise<void> {
+async function seed(ur: number, doc: string, log: (s: string) => void, lender?: number, force = false): Promise<void> {
     // ⚠ Con `lender`, `synthFill` deriva el perfil que CUMPLE las reglas de esa entidad
     // (`deriveSynthReq`); sin él usa uno genérico. Y entonces NO se le pasan `income`/`score`: pisarían
     // justo lo que la derivación acaba de calcular.
     // `--centrales`: NO se siembra el buró, para que el backend consulte de verdad las centrales (el lambda dictado) y la
     // corrida mida lo que contestan. Con la siembra, Experian sale de caché (`performRequest early-return (cache hit)`) y
     // el lambda nunca se consulta: así una ruta del lambda que devolvía 404 pasó inadvertida (503353 a 503356).
-    const injected = REAL_BUREAUS ? { datacredito_forged: 'sin sembrar: consulta las centrales' }
+    // `force`: el cliente que vuelve (`--doc`/`--phone` de una corrida anterior) salta personal-info, así que nadie
+    // consulta las centrales para esta solicitud: se siembra aunque la corrida pida centrales reales.
+    const injected = REAL_BUREAUS && !force ? { datacredito_forged: 'sin sembrar: consulta las centrales' }
         : lender
         ? await synthFill(ur, { lender, occupation: arg('occupation', 'Empleado'), skipIdentity: true } as any)
         : await synthFill(ur, { income: INCOME, score: SCORE, occupation: arg('occupation', 'Empleado'), skipIdentity: true } as any);
@@ -1362,6 +1364,17 @@ async function runBrowser(c: Case, i: number, browser: any): Promise<Result> {
                 r.enListado = true; lenderChosen = true;
                 continue;
             }
+            // EL CLIENTE QUE VUELVE: con `--doc`/`--phone` de una corrida anterior el wizard salta personal-info, así que
+            // la solicitud nueva no tiene ocupación ni ingreso y las reglas duras sacan a la entidad (2026-12-03, On Vacation
+            // en qa: `employment_situation` vacío). Se siembra el perfil que cumple sus reglas y se vuelve a pedir el
+            // listado, una sola vez, como hace el motor HTTP.
+            if (!el.ok && !el.found && r.ur && !seeded && c.lender != null) {
+                seeded = true;
+                log(`«${entityName}» no salió y la solicitud no pasó por personal-info: sembrando el perfil para la entidad ${c.lender} y pidiendo el listado de nuevo`);
+                await seed(r.ur, doc, log, Number(c.lender), true);
+                await page.reload({ waitUntil: 'networkidle' }).catch(() => {});
+                continue;
+            }
             r.enListado = el.ok;
             if (!el.ok) return finish('trabado', el.found ? `«${entityName}» ${el.motivo}` : `«${entityName}» no está en el listado · visibles: ${el.visibles.slice(0, 8).join(' · ')}`);
             if (!flag('close')) return finish('listo', `llegó al listado, con «${entityName}»`);
@@ -1519,7 +1532,9 @@ let bypassSet: { agregados: string[]; comodin: boolean } | null = null;
 // buscar donde no era.
 //
 // `local` sigue afuera a propósito: ahí el driver de OTP es falso y no mira el teléfono.
-if (TARGET !== 'local') {
+if (TARGET !== 'local' && process.env.E2E_OTP_ASK !== '1') {
+    // `E2E_OTP_ASK=1` (`OTP_ASK=1`): el OTP es el REAL que recibe la persona, así que el teléfono NO va al bypass
+    // —con bypass el backend no manda nada—. Lo pide `pkg/otp-ask.ts` en cada pantalla de OTP.
     // Los teléfonos se derivan del PAÍS de cada comercio, así que hay que resolver las sucursales
     // ANTES de poder registrarlos en el bypass. Un comercio que no resuelva cae a la forma colombiana:
     // ese caso va a fallar solo, con su propio mensaje, y no por culpa del bypass.
