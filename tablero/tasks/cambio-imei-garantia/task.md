@@ -44,8 +44,13 @@ ramas: legacy-backend:CORE-654, frontend-monorepo:CORE-654
   Depende de: Joel — qué roles ven la pestaña y cuáles pueden cambiar un equipo.
 - [x] Pasar las ramas por Goldfish y abrir los PRs contra qa: [#2204](pr:legacy-backend#2204) y
   [#1647](pr:frontend-monorepo#1647) (ver la pila).
-- [ ] Que revisen y mergeen los dos PRs; termina con los dos en qa y la migración aplicada en qa (sólo la de la tarea).
-  Depende de: Joel — la revisión.
+- [x] Los dos PRs mergeados en qa y la migración `device_swaps` corrida en la base compartida (sólo la de la tarea).
+- [ ] Llevar los dos PRs a `lab`, que es de donde sale el backoffice desplegado en desarrollo (front y legacy); termina
+  con la pestaña visible en el backoffice de desarrollo.
+- [ ] Publicar las ocho rutas en el gateway del backoffice de desarrollo (apuntan a `leg-lab`) y el permiso en
+  `authz-policies`; termina con el autorizador dejándolas pasar.
+  Depende de: quien maneje infrastructure y authz-policies — publicar el borrador de `artifacts/permisos-y-rutas.md`.
+- [ ] Producción: la migración la corren Laura u Oscar a mano.
 
 ## Objetivo
 
