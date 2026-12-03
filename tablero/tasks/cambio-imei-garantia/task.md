@@ -42,7 +42,10 @@ ramas: legacy-backend:CORE-654, frontend-monorepo:CORE-654
   ocho rutas (devices, devices/{ur}, swap, device-swaps, device-swaps/{id}, confirm, retry-release, retry-undo) detrás
   de un permiso en dev. El borrador para cada repo: `artifacts/permisos-y-rutas.md`.
   Depende de: Joel — qué roles ven la pestaña y cuáles pueden cambiar un equipo.
-- [ ] Pasar la rama por Goldfish (`make goldfish-check`) antes de abrir el PR.
+- [x] Pasar las ramas por Goldfish y abrir los PRs contra qa: [#2204](pr:legacy-backend#2204) y
+  [#1647](pr:frontend-monorepo#1647) (ver la pila).
+- [ ] Que revisen y mergeen los dos PRs; termina con los dos en qa y la migración aplicada en qa (sólo la de la tarea).
+  Depende de: Joel — la revisión.
 
 ## Objetivo
 
