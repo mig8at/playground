@@ -39,7 +39,7 @@ define listar
 endef
 
 # ── DÍA A DÍA ────────────────────────────────────────────────────────────────────────────────────
-.PHONY: keyring keyring-ui ui-shot sentinel ecommerce chat cockpit status tablero tasks task-guard cuadrilla-publish sprint worklog task-block task-context-add task-context tablero-db panel
+.PHONY: flow keyring keyring-ui ui-shot sentinel ecommerce chat cockpit status tablero tasks task-guard cuadrilla-publish sprint worklog task-block task-context-add task-context tablero-db panel
 status: ## @dia ¿está el contexto al día? (resumen, no escribe nada)
 	@$(MAKE) --no-print-directory traps
 	@echo ""
@@ -146,6 +146,10 @@ captura: ## @dia captura de pantalla (Captura.app nativa, captura/main.swift): o
 .PHONY: minutes
 minutes: ## @dia abre Minutes (:5248 · API :5249): grabar una reunión sin tomar notas. La pantalla (las capturas que cambian), el micrófono y el audio del sistema sin quitarle el micrófono a la reunión, la transcripción en vivo con Whisper y un recordatorio que cruza lo dicho con lo visto (Qwen3-VL), todo en esta Mac; queda en minutes/recordings/. Por consola (bin/minutes): CMD=start|stop|status|live|list|open|summarize [TITLE='…'] [DIRECT=1 con los permisos de la terminal] [LOCAL=1 el resumen con el modelo local, sin sacar el texto de la Mac; por defecto lo escribe Claude Haiku 5.5 por claude -p, con el asiento del plan]
 	@$(if $(CMD),bin/minutes $(CMD) $(if $(filter start,$(CMD)),$(if $(TITLE),--title '$(TITLE)') $(if $(DIRECT),--direct)) $(if $(filter summarize,$(CMD)),$(if $(LOCAL),--local)),cd minutes && npm run dev)
+
+.PHONY: pdf-studio
+pdf-studio: ## @dia abre PDF Mapper Studio (:5260 · servidor :5261): armar la plantilla PDF y el mapper de un documento de firma desde la referencia de la entidad (PDF o Word), revisarlo página por página y guardarlo en el pdf-mapper-service del ambiente. Por consola, Claude lo maneja a la vista con bin/studio
+	@cd pdf-studio && npm run dev
 
 .PHONY: captura-panel
 captura-panel: ## @dia deja Captura como un PANEL flotante y movible (siempre encima, recuerda dónde lo dejaste): 📷 abre el selector de `make captura` y al terminar el panel vuelve · Abc la ORTOGRAFÍA de `make captura SPELL=1` (seleccionás un texto y «Corregir») · 📁 abre captura/shots/ · ✕ lo cierra. Se queda corriendo aunque cierres la terminal; un `make captura` suelto no lo cierra. [OUT=<carpeta>] [NO_CLIP=1] [NO_SOUND=1] [DEBUG=1 tres fotos de la pantalla con el panel]
@@ -348,7 +352,7 @@ style-theme: ## @dia cambia el tema de LAS CUATRO UIs de un saque: pegás un exp
 # `pulso` y no `tablero-pulso` por dos razones: es un nombre propio más (como `panel`, que tampoco es
 # una carpeta), y los nombres de 23 caracteres desalinean la ayuda de `make`.
 .PHONY: sentinel-install sentinel-status sentinel-uninstall chat-install chat-status chat-uninstall
-.PHONY: models point news vault sabueso wally correo correo-install correo-status correo-uninstall knowledge-flow knowledge-flow-install knowledge-flow-status knowledge-flow-uninstall wally-install wally-status wally-uninstall jarvis-install jarvis-status jarvis-uninstall
+.PHONY: models point news vault sabueso wally correo correo-install correo-status correo-uninstall tempo tempo-install tempo-test tempo-status tempo-uninstall knowledge-flow knowledge-flow-install knowledge-flow-status knowledge-flow-uninstall wally-install wally-status wally-uninstall jarvis-install jarvis-status jarvis-uninstall
 .PHONY: pulse pulse-install pulse-status pulse-uninstall
 pulse: ## @dia mi jornada REAL: cuándo toqué los repos de la compañía, en tramos de 5'. DAYS=7
 	@cd tablero/server && go run ./cmd/pulse report -days $(or $(DAYS),7)
@@ -446,6 +450,9 @@ news: ## @dia abre News (:5240 · API :5241): lo que pasó en Hugging Face cada 
 vault: ## @dia abre el Llavero (:5236 · API :5237): tus llaves en llaveros, cifradas con tu llave personal, con tarjetas, ver, copiar, exportar e importar. Por consola, sin servidor: bin/pg vault
 	@cd vault && npm run dev
 
+flow: ## @dia abre Flow (:5252): el simulador de cómo camina una solicitud —comercio, burós, reglas, perfilamiento, listado y lo que pasa después de elegir—, con el riel 4 (originación delegada) aparte. Para entender, no para medir
+	@cd flow && npm run dev
+
 sabueso: ## @dia abre Sabueso (:5244 · API :5245): encontrar comercios (y entidades) que no trabajan con CreditOp en el registro mercantil abierto, su encaje medido en prod, y llevar la relación con cada uno (etapa, próximo paso, bitácora, a quién se le pasa). Sólo de Miguel
 	@cd sabueso && npm run dev
 
@@ -475,6 +482,30 @@ correo-status: ## @dia ¿Correo corre de fondo?
 
 correo-uninstall: ## @dia saca Correo de fondo (lo guardado se queda)
 	@go run ./correo/server -uninstall
+
+tempo: ## @dia abre Tempo (:5256 · API :5257): el motor de tiempo de la pantalla de notificaciones (tarea #142). Trae de producción por Redash, SÓLO LECTURA, las solicitudes y ventas cada minuto (y lo del mes cada 10), las guarda EN MEMORIA y avisa por Cockpit cuando se cumple una regla («la primera venta de Finandina»). ONCE=1 hace una pasada por consola y sale. La consola: bin/tempo
+	@$(if $(ONCE),go run ./tempo/server -once,cd tempo && npm run dev)
+
+tempo-install: ## @dia deja Tempo DE FONDO (LaunchAgent: lee y avisa aunque Cockpit esté cerrado). Volvé a correrlo después de cambiar su servidor
+	@mkdir -p tempo/bin && go build -o tempo/bin/tempo ./tempo/server && bin/sign tempo/bin/tempo com.creditop.my-tools.tempo && tempo/bin/tempo -install
+
+tempo-test: ## @dia las pruebas de Tempo: el servidor (go test) y la TV sin navegador (turnos, propagandas por suceso y por reloj, última hora)
+	@go test ./tempo/server && node --test tempo/src/led/tv.test.mjs
+
+tempo-wall: ## @dia la pared LED de Tempo SIN navegador, en la terminal (el mismo dibujo que irá a la Raspberry Pi). CHANNEL=<programa> (por defecto la TV); más opciones: node tempo/wall/render.mjs --help
+	@node tempo/wall/render.mjs --channel $(or $(CHANNEL),tv)
+
+tempo-wall-serve: ## @dia dibuja la pared y SIRVE los cuadros por la red, comprimidos (sólo lo que cambió, ~70 kbps), para la Pi. HOST=0.0.0.0 la abre a la red de la oficina; PORT (5258), CHANNEL
+	@node tempo/wall/render.mjs --out serve --channel $(or $(CHANNEL),tv) --host $(or $(HOST),127.0.0.1) --port $(or $(PORT),5258)
+
+tempo-wall-receive: ## @dia recibe la pared servida y la muestra en la terminal (lo mismo que corre la Pi). FROM=host:puerto (127.0.0.1:5258)
+	@node tempo/wall/receive.mjs --from $(or $(FROM),127.0.0.1:5258)
+
+tempo-status: ## @dia ¿Tempo corre de fondo?
+	@go run ./tempo/server -status
+
+tempo-uninstall: ## @dia saca Tempo de fondo (las reglas se quedan)
+	@go run ./tempo/server -uninstall
 
 ui-shot: ## @dia ¿cómo se VE esta interfaz? una captura de una app de my-tools en un Chromium sin ventana, más los errores de consola y los pedidos fallidos (lo que el navegador de la sesión no muestra con el pane oculto). APP=<tablero|harness|chat|jarvis|designer|ecommerce> [ROUTE='#/…' o '/…'] [CLICK='selector;;otro'] [WAIT_FOR=selector] [SELECTOR=sólo ese elemento] [WIDTH=1440] [HEIGHT=900] [THEME=dark|light] [PALETTE=nord|catppuccin|vintage|monokaipro|ristretto] [FULL=1] [OUT=archivo.png] · URL=http://… otra página · COCKPIT=1 la ventana de Cockpit tal como la ve Miguel. No levanta servidores
 	@node tools/ui-shot/main.mjs

@@ -2,13 +2,13 @@
   "version": 1,
   "title": "Cartera CreditopX: noche, cobranza, colilla y beneficios",
   "summary": "Qué le pasa a un crédito CreditopX sin que el cliente pague: la cadena nocturna que corre loan-servicing sobre los comandos de legacy-application, el gasto de cobranza por tramo de mora y qué caminos lo incluyen en el saldo total (y por qué la vista previa de la refinanciación lo cuenta dos veces), la colilla que se condona en el corte, cuándo se puede cambiar la fecha de pago, recuperación, condonación libre, refinanciación y paz y salvo desde el admin, y el subsidio de intereses Creditop.",
-  "reviewedAt": "2026-11-23T14:35:07+00:00",
+  "reviewedAt": "2026-11-26T20:30:00+00:00",
   "sources": [
     {
       "repo": "legacy-application",
       "path": "app/Console/Kernel.php",
-      "commit": "1755ab4fa3a50cac5669cdff4826131979a15def",
-      "blob": "a1df17f166609b5a6b6f0ba935b8160eb2bfced5",
+      "commit": "cb3e2f5418bfca5bdd40bbb221a02df098f2ba1a",
+      "blob": "a64e8a5b0d159132ee604e1492e480f1d6842cd1",
       "sections": [
         "la-noche-de-cartera-la-corre-loan-servicing"
       ]
@@ -70,8 +70,8 @@
     {
       "repo": "infrastructure",
       "path": "environments/prod/ecs-application/terragrunt.hcl",
-      "commit": "a1ece0730e0916f8198f57ce27bcfb2c87cb8be3",
-      "blob": "60c7e9fd7f6efbff36e315c5feb56096c9cce547",
+      "commit": "56e08e45a08e9f32754e85b81a9fbdede89190d3",
+      "blob": "48de55aab25b320a3296a9c18a21377b8c2253e0",
       "sections": [
         "la-noche-de-cartera-la-corre-loan-servicing"
       ]
@@ -116,8 +116,8 @@
     {
       "repo": "legacy-application",
       "path": "app/Console/Commands/UpdateCreditopXRequestsCommand.php",
-      "commit": "8290874c1677774e10b15b956339870d5122c0a4",
-      "blob": "0551de7cb168f8a5231cc7357c688d163ab34fc6",
+      "commit": "cb3e2f5418bfca5bdd40bbb221a02df098f2ba1a",
+      "blob": "f1cd517702b20adef772ead526454892a04916b2",
       "sections": [
         "gasto-de-cobranza-por-dias-de-mora",
         "saldo-total-y-gasto-de-cobranza",
@@ -128,8 +128,8 @@
     {
       "repo": "legacy-application",
       "path": "app/Http/Controllers/Admin/CreditopXPaymentController.php",
-      "commit": "9ec33cd7e73de6be6b6cd92a8344cdda49ac5216",
-      "blob": "0c17f254fb8ea9b7e8e0bd22327bddf6539baef3",
+      "commit": "cb3e2f5418bfca5bdd40bbb221a02df098f2ba1a",
+      "blob": "a97b15050b85c026c3a2d5da2545aa0be1624139",
       "sections": [
         "gasto-de-cobranza-por-dias-de-mora",
         "saldo-total-y-gasto-de-cobranza"
@@ -138,8 +138,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Services/CreditopXPaymentService.php",
-      "commit": "117399f0c44ecbcfbe0a230a4546fa1744c273b4",
-      "blob": "60ad88c13a37edbe9a1bd454697bac7aa78bdb4d",
+      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
+      "blob": "bd2f27b8f92fb5928bffd35805e4d49154010b6b",
       "sections": [
         "saldo-total-y-gasto-de-cobranza"
       ]
@@ -166,8 +166,8 @@
     {
       "repo": "legacy-application",
       "path": "app/Console/Commands/UpdateCreditopXRemoveOutstandingBalances.php",
-      "commit": "8290874c1677774e10b15b956339870d5122c0a4",
-      "blob": "47965d59ef11771ac47b13e120c08826ee693caa",
+      "commit": "cb3e2f5418bfca5bdd40bbb221a02df098f2ba1a",
+      "blob": "d9ff18d54201089e7be8933b012c02d3b58cfc2c",
       "sections": [
         "colilla-el-residuo-se-condona-en-el-corte",
         "saldo-total-y-gasto-de-cobranza"
@@ -176,8 +176,8 @@
     {
       "repo": "legacy-application",
       "path": "app/Models/Lender.php",
-      "commit": "7aaadd1bd56afffb54179c798d3886974f8e2672",
-      "blob": "eb2352b9117b24f88f8d5931a4c130168042127d",
+      "commit": "cb3e2f5418bfca5bdd40bbb221a02df098f2ba1a",
+      "blob": "3ec71102726843b45e19b65f572cc8e5090b934a",
       "sections": [
         "colilla-el-residuo-se-condona-en-el-corte"
       ]
@@ -185,8 +185,8 @@
     {
       "repo": "legacy-application",
       "path": "app/Http/Controllers/Admin/CreditopXRequestHistoryController.php",
-      "commit": "39def3d0c487ee459997b8fa502dc3554b953092",
-      "blob": "e4756df9b113cfd1cda1c6a1c051a42e4aa50ac3",
+      "commit": "cb3e2f5418bfca5bdd40bbb221a02df098f2ba1a",
+      "blob": "641f83cae3763eea5ac80dfa2ec9145b18873166",
       "sections": [
         "cambio-de-fecha-de-pago",
         "acciones-del-admin-sobre-la-cartera",
@@ -216,8 +216,8 @@
     {
       "repo": "legacy-application",
       "path": "app/Actions/CreditopX/CondoneCreditToSettled.php",
-      "commit": "1755ab4fa3a50cac5669cdff4826131979a15def",
-      "blob": "51138fc108cc6c526cd35541da9b6b73769c797a",
+      "commit": "cb3e2f5418bfca5bdd40bbb221a02df098f2ba1a",
+      "blob": "8f06c9daa5679857e35f2a1ed389a1e8a4ec010d",
       "sections": [
         "acciones-del-admin-sobre-la-cartera"
       ]
@@ -285,6 +285,60 @@
       "blob": "bba2be2c3f8e94408d48e597b9f2c35b9b1a3297",
       "sections": [
         "la-causacion-por-dentro-corte-interes-del-dia-y-mora"
+      ]
+    },
+    {
+      "repo": "legacy-application",
+      "path": "app/Http/Controllers/Admin/CreditopXRiskController.php",
+      "commit": "cb3e2f5418bfca5bdd40bbb221a02df098f2ba1a",
+      "blob": "8f369ea97f580f2eb8225ac48867366994ac6822",
+      "sections": [
+        "cartera-por-riesgo-el-reporte-del-admin"
+      ]
+    },
+    {
+      "repo": "legacy-application",
+      "path": "routes/admin.php",
+      "commit": "cb3e2f5418bfca5bdd40bbb221a02df098f2ba1a",
+      "blob": "a1ad36026b0fe68b8e1e0d2c1bcda49784e276e1",
+      "sections": [
+        "cartera-por-riesgo-el-reporte-del-admin"
+      ]
+    },
+    {
+      "repo": "legacy-application",
+      "path": "app/Models/CreditopXUserRequestStatus.php",
+      "commit": "cb3e2f5418bfca5bdd40bbb221a02df098f2ba1a",
+      "blob": "568344b674bced9f3b650a85cf4e7212f9ed8283",
+      "sections": [
+        "cartera-por-riesgo-el-reporte-del-admin"
+      ]
+    },
+    {
+      "repo": "legacy-application",
+      "path": "database/migrations/2025_08_04_180510_add_fg_fixed_value_to_creditop_x_requests_history.php",
+      "commit": "cb3e2f5418bfca5bdd40bbb221a02df098f2ba1a",
+      "blob": "393fa9b359bfe11be8a283b60e2996dafa51a864",
+      "sections": [
+        "las-columnas-de-la-fianza-y-el-desborde-que-cortaba-la-noche"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "database/migrations/2026_10_30_120000_widen_guarantee_columns_to_double_15_4.php",
+      "commit": "da7f59d01def3ce08fae1cf79fa9c7d4c3c50550",
+      "blob": "8ef7bb84e499b3e51e1764fc7740ffa2cad139a4",
+      "sections": [
+        "las-columnas-de-la-fianza-y-el-desborde-que-cortaba-la-noche"
+      ]
+    },
+    {
+      "repo": "legacy-application",
+      "path": "app/Console/Commands/UpdateCreditopXRequestsCommand.php",
+      "commit": "cb3e2f5418bfca5bdd40bbb221a02df098f2ba1a",
+      "blob": "f1cd517702b20adef772ead526454892a04916b2",
+      "sections": [
+        "las-columnas-de-la-fianza-y-el-desborde-que-cortaba-la-noche"
       ]
     }
   ]

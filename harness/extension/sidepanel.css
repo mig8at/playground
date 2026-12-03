@@ -98,3 +98,101 @@ h2.split span { color: var(--fg2); font-weight: 400; overflow: hidden; text-over
 h2 .lock { color: var(--accent); font-weight: 400 }
 .log:empty, .state[hidden] { display: none }
 .tune summary { cursor: pointer; color: var(--fg3); font-size: 11.5px; margin: 2px 0 8px }
+/* La solicitud, abajo: tres pestañas (Recorrido, Base, Documentos). */
+.ptabs { display: flex; gap: 0; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--line); margin-bottom: 10px }
+.ptabs button { all: unset; cursor: pointer; padding: 6px 8px; white-space: nowrap; font-size: 12px; color: var(--fg2); border-bottom: 2px solid transparent; margin-bottom: -1px }
+.ptabs button:hover { color: var(--fg) }
+.ptabs button.on { color: var(--fg); border-bottom-color: var(--accent); font-weight: 600 }
+.ptabs .n { color: var(--fg3); font-weight: 400; margin-left: 2px }
+.pane > .empty, .docs .dochead span, .voucher .dochead span { color: var(--fg3); font-size: 11.5px; margin: 4px 0 }
+/* Los documentos: una miniatura de la primera página por documento; al tocarla se abre en otra pestaña. */
+.docs .dochead, .voucher .dochead { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 18px; margin-bottom: 6px }
+.docs .dochead span.warn { color: var(--warn) }
+.docgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 12px }
+.doc { margin: 0; display: flex; flex-direction: column; gap: 6px; min-width: 0 }
+.doc .thumb { all: unset; cursor: pointer; display: flex; align-items: center; justify-content: center; aspect-ratio: 1 / 1.294; overflow: hidden;
+  background: #fff; border: 1px solid var(--line); border-radius: 6px; color: #888780; font-size: 12px; transition: border-color .15s, box-shadow .15s }
+.doc .thumb:hover, .doc .thumb:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent) }
+.doc .thumb:disabled { cursor: default }
+.doc .thumb img { width: 100%; height: 100%; object-fit: cover; object-position: top }
+.doc figcaption { display: flex; flex-direction: column; gap: 1px; min-width: 0 }
+.doc figcaption b { font-size: 12px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.doc figcaption small { color: var(--fg3); font-size: 11px }
+.doc figcaption .link { color: var(--accent); font-size: 11px; text-decoration: none; align-self: flex-start }
+.doc figcaption .link:hover { text-decoration: underline }
+h2 button.link, .dochead button.link { all: unset; cursor: pointer; color: var(--accent); font-size: 11px; font-weight: 400 }
+.dochead button.link[hidden] { display: none }
+.voucher .dochead span.warn { color: var(--warn) }
+.voucher .dochead .acts { color: var(--fg3); font-size: 11px; white-space: nowrap }
+.voucher .dochead .acts[hidden] { display: none }
+.voucher .dochead a.link { color: var(--accent); text-decoration: none }
+.vthumb { all: unset; cursor: pointer; display: block; width: min(100%, 220px); margin: 4px auto 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #fff }
+.vthumb[hidden] { display: none }
+.vthumb:hover, .vthumb:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent) }
+.vthumb img { display: block; width: 100% }
+
+/* Los esqueletos: el hueco de lo que está por llegar, del mismo tamaño, para que al volver a una pestaña nada salte. */
+@keyframes bone-pulse { 0%, 100% { opacity: .55 } 50% { opacity: 1 } }
+.bone { display: block; border-radius: 4px; background: color-mix(in srgb, var(--fg3) 22%, transparent); animation: bone-pulse 1.4s ease-in-out infinite }
+.console .bone { background: #33332f }
+.console .tabs .tabbone { display: inline-block; height: 12px; margin: 7px 4px 6px 2px; flex: none }
+/* Las filas guardan su alto con y sin datos: una tabla de una fila no encoge el panel al llegar. */
+.console .rows { min-height: 128px }
+.console .skel { padding: 10px; display: flex; flex-direction: column; gap: 10px }
+.console .headbone { height: 12px; width: 100%; margin-bottom: 4px }
+.console .rowbone { height: 11px }
+.console .footbone { height: 10px; width: 120px }
+.doc.skel .thumbbone { aspect-ratio: 1 / 1.294; border-radius: 6px }
+.doc.skel .capbone { height: 10px; width: 80% } .doc.skel .capbone.short { width: 50%; margin-top: 4px } .doc.skel .capbone.link { width: 36%; margin-top: 4px }
+.vthumb { aspect-ratio: 360 / 757 }
+.vthumb.skel { cursor: default; border-color: transparent; background: color-mix(in srgb, var(--fg3) 22%, transparent); animation: bone-pulse 1.4s ease-in-out infinite }
+
+/* Categorías: por entidad, cada categoría en orden con lo que pide y lo que tiene el cliente. */
+.catnote { font-size: 11.5px; color: var(--fg2); margin: 0 0 8px }
+.catnote.warn { color: var(--warn) }
+.cats .lender { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin: 0 0 8px }
+.cats .lhead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px }
+.cats .lhead .rt { font-size: 11px; color: var(--fg3); text-align: right }
+.cats .verdict { font-size: 12px; margin: 4px 0 6px }
+.cats .ok { color: var(--ok) }
+.cats .bad { color: var(--bad) }
+.cats .warn { color: var(--warn) }
+.cats .dim { color: var(--fg3) }
+.cats details.cat { border-top: 1px solid var(--line) }
+.cats details.cat summary { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 6px; align-items: baseline; padding: 4px 0; cursor: pointer; list-style: none; font-size: 12px }
+.cats details.cat summary::-webkit-details-marker { display: none }
+.cats .mark { text-align: center }
+.cats .cat.won .mark, .cats .cat.won .cname { color: var(--ok); font-weight: 600 }
+.cats .cat.ok .mark { color: var(--ok) }
+.cats .cat.no .mark { color: var(--bad) }
+.cats .cat.no .cname { color: var(--fg2) }
+.cats .why { font-size: 11px; color: var(--fg3); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 150px }
+.cats ul.reqs { list-style: none; margin: 0 0 6px 20px; padding: 0; font-size: 11.5px }
+.cats ul.reqs li { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 6px; padding: 1px 0 }
+.cats ul.reqs li .rl { color: inherit }
+.cats ul.reqs li .rv { color: var(--fg2) }
+.cats ul.reqs li .rw { grid-column: 2; color: var(--warn) }
+
+/* Cascada: las centrales como el Recorrido; la bolita de Ágil Data y Mareigua se toca para cambiar lo que contesta. */
+.cascade .dot.plan { border: 2px solid var(--accent); background: var(--bg) }
+.cascade .dot.empty { border: 2px dashed var(--warn); background: var(--bg) }
+.cascade .dot.warn { background: var(--warn); color: var(--bg); font-weight: 700 }
+.cascade button.dot { all: unset; box-sizing: border-box; width: 16px; height: 16px; border-radius: 50%; flex: none; cursor: pointer }
+.cascade button.dot.plan { border: 2px solid var(--accent); background: var(--accent) }
+.cascade button.dot.empty { border: 2px dashed var(--warn) }
+.cascade button.dot:hover { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent) }
+.cascade button.dot:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+.cascade .lbl { flex-direction: column; justify-content: flex-start; gap: 1px; padding-bottom: 10px }
+.cascade .chead { display: flex; align-items: baseline; gap: 6px }
+.cascade .mode { font-size: 11px; padding: 0 6px; border-radius: 6px; border: 1px solid currentColor }
+.cascade .mode.ok { color: var(--accent) }
+.cascade .mode.empty { color: var(--warn) }
+.cascade .mode.fail { color: var(--bad) }
+.cascade .mode.real { color: var(--ok) }
+.cascade .dot.fail, .cascade button.dot.fail { border: 2px solid var(--bad); background: var(--bg) }
+.cascade .dot.real, .cascade button.dot.real { border: 2px solid var(--ok); background: var(--ok) }
+.cascade .dot.bad { background: var(--bad); color: var(--bg); font-weight: 700 }
+.cascade .csub { font-size: 12px; color: var(--fg2) }
+.cascade .cdet { font-size: 11px; color: var(--fg3) }
+.cascade .lbl.pend .csub { color: var(--fg3) }
+.cascade .lbl.warn b { color: var(--warn) }

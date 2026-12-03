@@ -64,7 +64,7 @@ const filtered = (list) => (query.value.trim() ? (list || []).filter((s) => fold
 // Sin movimiento: lo normal a esta hora es 0 y hoy tampoco entró nada. Van plegados al final de su grupo: son la
 // mayoría de las entidades a cualquier hora y tapaban las que sí se mueven.
 const idle = (s) => s.median === 0 && s.now.total === 0
-const everything = computed(() => [...(data.value?.services || []), ...(data.value?.liveness || []), ...(data.value?.lenderErrors || []), ...(data.value?.providers || []), ...(data.value?.rejections || []), ...(data.value?.funnel || []), ...(data.value?.steps || []), ...(data.value?.lenders || []), ...(data.value?.merchants || [])])
+const everything = computed(() => [...(data.value?.services || []), ...(data.value?.liveness || []), ...(data.value?.lenderErrors || []), ...(data.value?.stages || []), ...(data.value?.providers || []), ...(data.value?.rejections || []), ...(data.value?.funnel || []), ...(data.value?.steps || []), ...(data.value?.lenders || []), ...(data.value?.merchants || [])])
 const bySignal = computed(() => new Map(everything.value.map((s) => [s.signal, s])))
 const followed = computed(() => following.value.map((sig) => bySignal.value.get(sig) || { signal: sig, name: sig, kind: sig.split(':')[0], id: Number(sig.split(':')[1]), state: 'quiet', now: { total: 0 }, median: 0, why: 'Sin datos todavía: no aparece en lo guardado.' }))
 // Lo que se sigue, en dos secciones: entidades primero (son menos y cada una cruza varios comercios), después comercios.
@@ -98,7 +98,7 @@ function spark(s) {
 }
 
 // ── la tabla de la consola: todas las señales ──
-const KIND_TABS = [{ id: 'all', label: 'Todas' }, { id: 'errors', label: 'Errores' }, { id: 'logs', label: 'Vida' }, { id: 'step', label: 'Pantallas' }, { id: 'out', label: 'Proveedores' }, { id: 'reject', label: 'Rechazo' }, { id: 'funnel', label: 'Embudo' }, { id: 'lender', label: 'Entidades' }, { id: 'merchant', label: 'Comercios' }]
+const KIND_TABS = [{ id: 'all', label: 'Todas' }, { id: 'errors', label: 'Errores' }, { id: 'stage', label: 'Etapas' }, { id: 'logs', label: 'Vida' }, { id: 'step', label: 'Pantallas' }, { id: 'out', label: 'Proveedores' }, { id: 'reject', label: 'Rechazo' }, { id: 'funnel', label: 'Embudo' }, { id: 'lender', label: 'Entidades' }, { id: 'merchant', label: 'Comercios' }]
 const tableKind = ref('all')
 const tableQuery = ref('')
 const showIdle = ref(false)
@@ -136,6 +136,7 @@ const selected = computed(() => {
   if (route.value.kind === 'out') return d.providers?.find((s) => s.signal === `out:${route.value.name}`) || d.all
   if (route.value.kind === 'reject') return d.rejections?.find((s) => s.signal === `reject:${route.value.name}`) || d.all
   if (route.value.kind === 'funnel') return d.funnel?.find((s) => s.signal === `funnel:${route.value.name}`) || d.all
+  if (route.value.kind === 'stage') return d.stages?.find((s) => s.signal === `stage:${route.value.name}`) || stagePlaceholder(route.value.name) || d.all
   if (route.value.kind === 'lender') return d.lenders?.find((s) => s.id === route.value.id) || d.all
   if (route.value.kind === 'merchant') return d.merchants?.find((s) => s.id === route.value.id) || d.all
   return d.all
@@ -145,7 +146,7 @@ const selected = computed(() => {
 // este panel y la tabla mostraba alertas que acá no aparecían).
 const stepFollowed = (x) => !x.signal.includes('@') || following.value.includes(`merchant:${x.signal.split('@')[1]}`)
 const outOfNormal = (s) => s.state === 'alert' || s.state === 'warn'
-const noticing = computed(() => [...(data.value?.services || []), ...(data.value?.liveness || []), ...(data.value?.lenderErrors || []), ...(data.value?.providers || []), ...(data.value?.rejections || []), ...(data.value?.funnel || []), ...(data.value?.newMessages || []), ...(data.value?.steps || []).filter(stepFollowed), ...(data.value?.lenders || []), ...(data.value?.merchants || [])]
+const noticing = computed(() => [...(data.value?.services || []), ...(data.value?.liveness || []), ...(data.value?.lenderErrors || []), ...(data.value?.stages || []), ...(data.value?.providers || []), ...(data.value?.rejections || []), ...(data.value?.funnel || []), ...(data.value?.newMessages || []), ...(data.value?.steps || []).filter(stepFollowed), ...(data.value?.lenders || []), ...(data.value?.merchants || [])]
   .filter(outOfNormal)
   // Lo peor primero y, a igual estado, lo que más plata mueve (stake: su parte de lo desembolsado en 28 días).
   .sort((a, b) => (SEVERITY[a.state] ?? 9) - (SEVERITY[b.state] ?? 9) || (b.stake?.share || 0) - (a.stake?.share || 0)))
@@ -166,7 +167,8 @@ async function setAck(s, on) {
 function readRoute() {
   const { parts } = readHashRoute()
   if (parts[0] === 'queue') route.value = { kind: 'queue', id: 0 }
-  else if ((parts[0] === 'service' || parts[0] === 'logs' || parts[0] === 'step' || parts[0] === 'jserr' || parts[0] === 'out' || parts[0] === 'reject' || parts[0] === 'funnel') && parts[1]) route.value = { kind: parts[0], id: 0, name: decodeURIComponent(parts[1]) }
+  else if (parts[0] === 'report') route.value = { kind: 'report', id: 0 }
+  else if ((parts[0] === 'service' || parts[0] === 'logs' || parts[0] === 'step' || parts[0] === 'jserr' || parts[0] === 'out' || parts[0] === 'reject' || parts[0] === 'funnel' || parts[0] === 'stage') && parts[1]) route.value = { kind: parts[0], id: 0, name: decodeURIComponent(parts[1]) }
   else route.value = (parts[0] === 'lender' || parts[0] === 'merchant' || parts[0] === 'lerr') && parts[1] ? { kind: parts[0], id: Number(parts[1]) } : { kind: 'all', id: 0 }
 }
 // Ir a una señal: `setRoute` recibe una URL, no las partes; con la lista escribía `/merchant,94` en la ruta y el
@@ -182,11 +184,12 @@ function pick(s) {
   else if (s.kind === 'out') go(['out', s.signal.slice(4)])
   else if (s.kind === 'reject') go(['reject', s.signal.slice(7)])
   else if (s.kind === 'funnel') go(['funnel', s.signal.slice(7)])
+  else if (s.kind === 'stage') go(['stage', s.signal.slice(6)])
   else if (s.kind === 'newmsg') go(['service', s.message.service]) // el error nuevo se mira en su servicio
   else go([s.kind, String(s.id)])
   readRoute()
 }
-const isOn = (s) => route.value.kind === s.kind && (s.kind === 'queue' || (s.kind === 'service' ? route.value.name === s.name : s.kind === 'logs' || s.kind === 'step' || s.kind === 'jserr' || s.kind === 'out' || s.kind === 'reject' || s.kind === 'funnel' ? `${s.kind}:${route.value.name}` === s.signal : route.value.id === s.id))
+const isOn = (s) => route.value.kind === s.kind && (s.kind === 'queue' || (s.kind === 'service' ? route.value.name === s.name : s.kind === 'logs' || s.kind === 'step' || s.kind === 'jserr' || s.kind === 'out' || s.kind === 'reject' || s.kind === 'funnel' || s.kind === 'stage' ? `${s.kind}:${route.value.name}` === s.signal : route.value.id === s.id))
 
 // El último despliegue a producción de un servicio: los servicios de Loki se llaman como sus repos.
 const lastDeployOf = (name) => (data.value?.deploys || []).find((d) => d.repo === name)
@@ -216,8 +219,8 @@ const ago = (iso) => {
 // ── textos ──
 const STATE_LABEL = { alert: 'alerta', warn: 'para mirar', ok: 'normal', quiet: 'poco volumen' }
 // En la tabla, corto: es una columna.
-const TABLE_KIND = { reject: 'Rechazo', out: 'Proveedor', newmsg: 'Error nuevo', jserr: 'Errores', step: 'Pantalla', lerr: 'Errores', lender: 'Entidad', merchant: 'Comercio', service: 'Errores', queue: 'Cola', all: 'Producción', logs: 'Vida' }
-const KIND_LABEL = { funnel: 'Embudo del backend', reject: 'Rechazo de CreditopX', out: 'Proveedor externo', newmsg: 'Error que no estaba', jserr: 'Errores del front', step: 'Pantalla del wizard', lerr: 'Errores de una entidad', lender: 'Entidad', merchant: 'Comercio', all: 'Producción', service: 'Errores en los logs', queue: 'La cola', logs: 'Líneas en los logs' }
+const TABLE_KIND = { stage: 'Etapa', reject: 'Rechazo', out: 'Proveedor', newmsg: 'Error nuevo', jserr: 'Errores', step: 'Pantalla', lerr: 'Errores', lender: 'Entidad', merchant: 'Comercio', service: 'Errores', queue: 'Cola', all: 'Producción', logs: 'Vida' }
+const KIND_LABEL = { stage: 'Etapa del recorrido', funnel: 'Embudo del backend', reject: 'Rechazo de CreditopX', out: 'Proveedor externo', newmsg: 'Error que no estaba', jserr: 'Errores del front', step: 'Pantalla del wizard', lerr: 'Errores de una entidad', lender: 'Entidad', merchant: 'Comercio', all: 'Producción', service: 'Errores en los logs', queue: 'La cola', logs: 'Líneas en los logs' }
 const NOTICE_LABEL = { alert: 'Alerta', warn: 'Para mirar', recovered: 'Volvió a lo normal', stale: 'Sin leer producción', late: 'Atrasados', gap: 'No estuvo mirando', verdict: 'Dictamen', why: 'Por qué' }
 const NOTICE_DOT = { alert: 'alert', warn: 'warn', recovered: 'ok', stale: 'warn', late: 'warn', gap: 'warn', verdict: 'ok', why: 'warn' }
 // EL DICTAMEN DE LA MAÑANA (verdict.go): lo escribe el modelo de segundo plano de lunes a viernes desde las 7:30. Su
@@ -225,6 +228,33 @@ const NOTICE_DOT = { alert: 'alert', warn: 'warn', recovered: 'ok', stale: 'warn
 const VERDICT_DOT = { green: 'ok', yellow: 'warn', red: 'alert' }
 const verdictOpen = ref(false)
 const plainMd = (t) => t.replace(/\*\*/g, '').replace(/`/g, '').replace(/^#+\s*/, '')
+// ── EL INFORME DE LA SEMANA (GET /api/report, server/digest.go y view.go) ──
+// Gemini decide qué mostrar (titular, hallazgos, tendencias, acciones) y nombra las señales; los NÚMEROS salen de lo
+// guardado, no del modelo: cada señal citada se dibuja con su estado y sus números de ahora.
+const report = ref(null)
+const reportError = ref('')
+async function loadReport() {
+  try {
+    const res = await fetch('/api/report')
+    const body = await res.json()
+    if (body.error) { reportError.value = body.error; report.value = null } else { report.value = body; reportError.value = '' }
+  } catch (err) { reportError.value = String(err) }
+}
+const reportOpen = ref(false)
+const REPORT_LEVEL = { green: 'ok', yellow: 'warn', red: 'alert' }
+const FINDING_STATUS = { open: 'abierto', resolved: 'resuelto', recurring: 'se repite' }
+const signalRef = (sig) => bySignal.value.get(sig) || (sig === 'all:production' ? data.value?.all : null) || (sig?.startsWith('stage:') ? stagePlaceholder(sig.slice(6)) : null)
+const monthOf = (sig) => [...(monthData.value?.lenders || []), ...(monthData.value?.merchants || [])].find((x) => x.signal === sig) || null
+const reportLines = computed(() => (report.value?.markdown || '').replace(/^<!--.*?-->\s*/s, '').split('\n').map((l) => l.trimEnd()).filter((l) => l.trim())
+  .map((l) => {
+    const t = l.trim()
+    if (/^#{1,4} /.test(t)) return { kind: 'h', text: plainMd(t.replace(/^#+ /, '')) }
+    if (/^\s{2,}[-*] /.test(l)) return { kind: 'sub', text: plainMd(t.slice(2)) }
+    if (/^[-*] /.test(t) || /^\d+\. /.test(t)) return { kind: 'li', text: plainMd(t.replace(/^([-*]|\d+\.) /, '')) }
+    return { kind: 'p', text: plainMd(t) }
+  }))
+watch(() => route.value.kind, (k) => { if (k === 'report') loadReport() })
+
 const verdictLines = computed(() => (data.value?.verdict?.text || '').split('\n').map((l) => l.trimEnd()).filter((l) => l.trim())
   .map((l) => {
     const indent = /^\s{2,}-/.test(l)
@@ -270,19 +300,63 @@ function windowRange(s) {
 // «normal» con 29 errores contra 0 de mediana se leía como contradicción: está por debajo del techo (el percentil 99 de
 // cualquier hora de los días comparables), y por eso no avisa. La marca lo dice.
 const overButUnderCeiling = (s) => s.state === 'ok' && isErrors(s) && s.now.total >= 10 && s.now.total >= 1.5 * Math.max(s.median, 1)
-const isErrors = (s) => s?.kind === 'service' || s?.kind === 'queue' || s?.kind === 'lerr' || s?.kind === 'jserr'
+const isErrors = (s) => s?.kind === 'service' || s?.kind === 'queue' || s?.kind === 'lerr' || s?.kind === 'jserr' || s?.kind === 'stage'
 const shortDate = (d) => new Date(`${d}T12:00:00`).toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric' })
 // El cambio de nivel: no es alerta, es que lo normal se movió y se quedó (la última semana contra las anteriores).
 const shiftText = (s) => s?.shift && `Cambio de nivel: ×${fmt(s.shift.ratio)} por día (de ${fmt(s.shift.before)} a ${fmt(s.shift.after)}), la última semana contra las anteriores. Ya cuenta como lo normal; si nadie lo explicó, vale la pena mirarlo.`
 const dayBarMax = computed(() => Math.max(1, selected.value?.now?.total || 0, ...(selected.value?.samples || []).map((x) => x.n)))
 const clock = (iso) => (iso ? new Date(iso).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit', hour12: false }) : '')
 const dayClock = (iso) => (iso ? new Date(iso).toLocaleString('es-CO', { weekday: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }) : '')
+// El porqué del servidor junta varias cosas con « · »: la medida primero y después el contexto (el despliegue que lo
+// volvió más sensible, la plata en juego). En una sola línea la medida se perdía: va arriba y el contexto debajo, chico.
+const whyParts = (why) => { const [head, ...rest] = String(why || '').split(' · '); return { head, rest } }
 const pct = (x) => `${Math.round((x || 0) * 100)} %`
 // Pesos en corto: «$1.234 millones», «$85,3 millones», «$950 mil».
 const money = (x) => (x >= 1e9 ? `$${Math.round(x / 1e6).toLocaleString('es-CO')} millones` : x >= 1e6 ? `$${(x / 1e6).toLocaleString('es-CO', { maximumFractionDigits: 1 })} millones` : `$${Math.round(x / 1e3).toLocaleString('es-CO')} mil`)
 const sharePct = (x) => (x < 0.01 ? 'menos del 1 %' : pct(x))
 const fmt = (x) => (Number.isInteger(x) ? String(x) : (x || 0).toFixed(1))
 const repoShort = (r) => r.replace('legacy-', '')
+
+// ── LOS ERRORES POR ETAPA DEL RECORRIDO (`stage:<etapa>`, server/stages.go) ──
+// Cada error de producción ubicado en una etapa: OTP, datos personales, centrales, entidad, identidad, pagaré… En toda la
+// originación, una tira con las etapas en el orden del recorrido; al elegir una, qué mensajes la llenan, cuántas
+// solicitudes toca y en qué estado quedaron (GET /api/stage, que lee Loki y producción en el momento).
+const stageInfo = (key) => (data.value?.stageList || []).find((s) => s.key === key) || null
+const stageOf = (key) => (data.value?.stages || []).find((s) => s.signal === `stage:${key}`) || null
+// Una etapa sin errores en las cuatro semanas no tiene señal: se muestra igual, en cero, para que el camino se lea entero.
+const stagePlaceholder = (key) => {
+  const info = stageInfo(key)
+  return info ? { signal: `stage:${key}`, kind: 'stage', name: `Etapa · ${info.label}`, state: 'quiet', now: { total: 0 }, median: 0, low: 0, high: 0, why: 'Sin errores en lo guardado.' } : null
+}
+const stageStrip = computed(() => {
+  const list = data.value?.stageList || []
+  const row = (s) => ({ ...s, subj: stageOf(s.key) || stagePlaceholder(s.key) })
+  return { journey: list.filter((s) => s.journey).map(row), cross: list.filter((s) => !s.journey).map(row) }
+})
+const selectedStageKey = computed(() => (route.value.kind === 'stage' ? route.value.name : null))
+const stageHours = ref(6)
+const stageDetail = ref(null)
+const stageBusy = ref(false)
+const stageError = ref('')
+async function loadStage() {
+  const key = selectedStageKey.value
+  if (!key) return
+  stageBusy.value = true
+  stageError.value = ''
+  try {
+    const res = await fetch(`/api/stage?key=${encodeURIComponent(key)}&hours=${stageHours.value}`)
+    const body = await res.json()
+    if (body.error) stageError.value = body.error
+    else if (selectedStageKey.value === key) stageDetail.value = body
+  } catch (err) { stageError.value = String(err) } finally { stageBusy.value = false }
+}
+watch([selectedStageKey, stageHours], () => { stageDetail.value = null; loadStage() })
+// Los proveedores externos de la etapa (`out:`), con su tasa de falla: la otra mitad de «está fallando X».
+const stageProviders = computed(() => {
+  const info = stageInfo(selectedStageKey.value)
+  if (!info) return []
+  return (info.providers || []).map((p) => (data.value?.providers || []).find((x) => x.signal === `out:${p}`)).filter(Boolean)
+})
 
 // ── la curva: hoy contra lo normal (mediana y rango de los 7 días anteriores), por hora ──
 const W = 720
@@ -297,6 +371,48 @@ async function loadDay() {
   } catch { /* sin la línea del día; lo demás sigue */ }
 }
 let dayTimer = null
+// EL MES A LA FECHA (GET /api/month, lo de `bin/sentinel month`): este mes contra el mismo tramo del anterior, por
+// entidad y por comercio. Es una vista, no una regla: ve la tendencia lenta que la curva de la hora no ve. Lee producción
+// (~5 s, con 30 minutos de caché en el servidor): se pide al abrir y cada 30 minutos.
+const monthData = ref(null)
+async function loadMonth() {
+  try {
+    const res = await fetch('/api/month')
+    if (res.ok) monthData.value = await res.json()
+  } catch { /* sin el mes; lo demás sigue */ }
+}
+let monthTimer = null
+// «+24 %», «−33 %», «×25», «—» si el mes anterior no tuvo: lo mismo que `paceText` del servidor.
+const paceText = (p) => {
+  if (p == null || p < 0) return '—'
+  if (p >= 3) return `×${Math.round(p)}`
+  const d = Math.round((p - 1) * 100)
+  return d > 0 ? `+${d} %` : d < 0 ? `−${-d} %` : 'igual'
+}
+// Bajar 15 % o más en el ritmo se marca; es una vista, así que sólo el color del número.
+const paceClass = (p) => (p != null && p >= 0 && p <= 0.85 ? 'pace-down' : '')
+const monthRows = computed(() => {
+  const m = monthData.value
+  if (!m) return null
+  return {
+    total: m.total,
+    lenders: (m.lenders || []).filter((x) => x.followed),
+    merchants: (m.merchants || []).filter((x) => x.followed),
+    span: `del ${dayMonth(m.from)} al ${dayMonth(m.now)}, contra el ${dayMonth(m.prevFrom)} al ${dayMonth(m.prevTo)}`,
+  }
+})
+const dayMonth = (iso) => { const d = new Date(iso); return `${d.getDate()}/${d.getMonth() + 1}` }
+// El mes de lo elegido (una entidad o un comercio), para el renglón de su detalle.
+const selectedMonth = computed(() => {
+  const m = monthData.value
+  const r = route.value
+  if (!m || (r.kind !== 'lender' && r.kind !== 'merchant')) return null
+  return (r.kind === 'lender' ? m.lenders : m.merchants)?.find((x) => x.signal === `${r.kind}:${r.id}`) || null
+})
+function pickMonth(x) {
+  const [kind, id] = x.signal.split(':')
+  location.hash = `#/${kind}/${id}`
+}
 const DAY_ROW = 26 // la etiqueta arriba de su barra, sin pisar la de la fila anterior
 const timeline = computed(() => {
   const d = day.value
@@ -333,10 +449,20 @@ function chartFor(s) {
   const ticks = [0, Math.round(top / 2), Math.round(top)].map((v) => ({ v, y: y(v) }))
   // Los despliegues de HOY, en su hora. Los de ayer se listan a la derecha.
   const todayStr = new Date().toDateString()
+  // Las etiquetas se escalonan: varios despliegues en la misma media hora (el monolito y el front juntos) se escribían
+  // uno encima del otro. Cada una va al primer renglón donde no pisa a la anterior; desde el cuarto, sólo la línea.
+  const rowEnds = []
   const marks = (data.value?.deploys || []).filter((d) => new Date(d.at).toDateString() === todayStr).map((d) => {
     const t = new Date(d.at)
-    return { ...d, x: x(t.getHours() + t.getMinutes() / 60) }
+    return { ...d, x: x(t.getHours() + t.getMinutes() / 60), label: `${repoShort(d.repo)} ${d.version}` }
+  }).sort((a, b) => a.x - b.x).map((m) => {
+    const width = m.label.length * 5.6 + 10
+    let row = rowEnds.findIndex((end) => end < m.x)
+    if (row < 0) row = rowEnds.length
+    if (row < 3) rowEnds[row] = m.x + width
+    return { ...m, row, labelY: PAD.t + 10 + row * 12 }
   })
+  const markRows = Math.min(3, rowEnds.length)
   // Los cambios de política de HOY de la entidad elegida (o de todas, en el rechazo de CreditopX): como los despliegues.
   const lenderId = s.kind === 'lender' ? s.id : s.kind === 'reject' ? s.signal.slice(7) : null
   const policyMarks = lenderId == null ? [] : (data.value?.policies || [])
@@ -351,7 +477,7 @@ function chartFor(s) {
   const gaps = (data.value?.gaps || []).filter((g) => new Date(g.to) > dayStart).map((g) => ({
     key: g.from, x1: x(hourOf(g.from)), x2: x(hourOf(g.to)), title: `Sentinel no miró de ${dayClock(g.from)} a ${dayClock(g.to)}`,
   })).filter((g) => g.x2 - g.x1 > 1)
-  return { band, median, today, ticks, marks, policyMarks, gaps, lastX: last >= 0 ? x(last) : 0, lastY: last >= 0 ? y(s.today[last]) : 0, hours: [0, 6, 12, 18, 23].map((h) => ({ h, x: x(h) })) }
+  return { band, median, today, ticks, marks, markRows, policyMarks, gaps, lastX: last >= 0 ? x(last) : 0, lastY: last >= 0 ? y(s.today[last]) : 0, hours: [0, 6, 12, 18, 23].map((h) => ({ h, x: x(h) })) }
 }
 // Los errores en los logs que nombran a la entidad elegida (preapprovals-service y legacy-backend).
 const lenderErrors = computed(() => (selected.value?.kind === 'lender' ? (data.value?.lenderErrors || []).find((x) => x.id === selected.value.id) : null))
@@ -475,9 +601,12 @@ onMounted(() => {
   load().then(schedule)
   loadDay()
   dayTimer = setInterval(loadDay, 600_000)
+  loadMonth()
+  monthTimer = setInterval(loadMonth, 1_800_000)
 })
 onBeforeUnmount(() => {
   clearInterval(dayTimer)
+  clearInterval(monthTimer)
   window.removeEventListener('resize', onWindowResize)
   window.removeEventListener('hashchange', readRoute)
   window.removeEventListener('popstate', readRoute)
@@ -506,7 +635,7 @@ onBeforeUnmount(() => {
           <div v-for="s in suggestions" :key="`q-${s.signal}`" class="row subject suggestion">
             <button type="button" class="subject-open" :title="s.why" @click="pick(s)">
               <i class="dot" :class="`is-${s.state}`" aria-hidden="true"></i>
-              <span class="subject-name">{{ s.name }}</span>
+              <span class="subject-name" :title="s.name">{{ s.name }}</span>
               <small class="subject-kind">{{ KIND_LABEL[s.kind].toLowerCase() }}</small>
             </button>
             <button type="button" class="region-action" :title="`Seguir ${s.name}`" :aria-label="`Seguir ${s.name}`" @click="setFollow(s, true)">
@@ -526,7 +655,7 @@ onBeforeUnmount(() => {
           <div v-for="s in group.list" :key="`f-${s.signal}`" class="row subject followed" :class="{ on: isOn(s), 'is-quiet': s.state === 'quiet' }">
             <button type="button" class="subject-open" :title="s.why" @click="pick(s)">
               <i class="dot" :class="`is-${s.state}`" aria-hidden="true"></i>
-              <span class="subject-name">{{ s.name }}</span>
+              <span class="subject-name" :title="s.name">{{ s.name }}</span>
               <svg v-if="spark(s)" class="spark" viewBox="0 0 72 22" aria-hidden="true"><polyline class="spark-normal" :points="spark(s).normal" /><polyline class="spark-today" :points="spark(s).today" /></svg>
               <small class="subject-nums" :title="`${spanLabel(s).toLowerCase()} · lo normal en esa ventana`">{{ s.now.total }} · {{ fmt(s.median) }}</small>
               <small v-if="lenderErrorsOf(s)?.now.total" class="err-badge" :class="`is-${lenderErrorsOf(s).state}`" :title="`errores en los logs: ${lenderErrorsOf(s).why}`">{{ lenderErrorsOf(s).now.total }} err</small>
@@ -543,27 +672,124 @@ onBeforeUnmount(() => {
 
     <main class="editor">
       <div class="region-head">
-        <span>{{ selected ? selected.name : 'Sentinel' }}</span>
+        <span>{{ route.kind === 'report' ? 'Informe del día' : selected ? selected.name : 'Sentinel' }}</span>
         <span v-if="selected" class="count">{{ KIND_LABEL[selected.kind] }} · {{ spanLabel(selected).toLowerCase() }} {{ windowRange(selected) }}</span>
       </div>
       <div class="region-body">
-        <div v-if="selected" class="view">
-          <p class="verdict" :class="`is-${selected.state}`">
-            <i class="dot" :class="`is-${selected.state}`" aria-hidden="true"></i>
-            <b>{{ STATE_LABEL[selected.state] }}</b> · {{ selected.why }}
-          </p>
+        <div v-if="route.kind === 'report'" class="view report-view">
+          <p v-if="reportError" class="none">{{ reportError }}</p>
+          <template v-else-if="report">
+            <div v-if="report.view" class="verdict" :class="`is-${REPORT_LEVEL[report.view.level]}`">
+              <p class="verdict-main"><i class="dot" :class="`is-${REPORT_LEVEL[report.view.level]}`" aria-hidden="true"></i><b>{{ report.view.headline }}</b></p>
+              <p class="verdict-ctx">Informe del {{ report.date }}. Lo arma Gemini con la memoria de Sentinel; los números de cada señal son los de ahora, de lo guardado.</p>
+            </div>
+            <p v-else class="note">{{ report.note }}</p>
+
+            <section v-if="report.view?.findings?.length" class="report-findings" aria-label="Hallazgos">
+              <article v-for="(f, i) in report.view.findings" :key="i" class="finding" :class="`is-${f.severity}`">
+                <header class="finding-head">
+                  <i class="dot" :class="`is-${f.severity === 'info' ? 'ok' : f.severity}`" aria-hidden="true"></i>
+                  <h3>{{ f.title }}</h3>
+                  <span class="finding-status" :class="`st-${f.status}`">{{ FINDING_STATUS[f.status] }}</span>
+                  <small v-if="f.since" class="muted">desde {{ f.since }}</small>
+                </header>
+                <p class="finding-summary">{{ f.summary }}</p>
+                <div v-if="f.signals?.length" class="finding-signals">
+                  <template v-for="sg in f.signals" :key="sg">
+                    <button v-if="signalRef(sg)" type="button" class="stage-chip" :class="`is-${signalRef(sg).state}`" :title="signalRef(sg).why" @click="pick(signalRef(sg))">
+                      <i class="dot" :class="`is-${signalRef(sg).state}`" aria-hidden="true"></i>{{ signalRef(sg).name }}
+                      <b>{{ compact(signalRef(sg).now.total) }}</b><small class="muted">· {{ compact(signalRef(sg).median) }}</small>
+                    </button>
+                  </template>
+                </div>
+                <p v-if="f.deploy" class="finding-meta">Despliegue: <b>{{ f.deploy.repo }} {{ f.deploy.version }}</b></p>
+                <ul v-if="f.files?.length" class="finding-files">
+                  <li v-for="p in f.files" :key="p" :title="report.view.files?.[p] ? 'existe en main' : 'no existe en main'">
+                    <span :class="report.view.files?.[p] ? 'file-ok' : 'file-bad'">{{ report.view.files?.[p] ? '✓' : '✗' }}</span> <code>{{ p }}</code>
+                  </li>
+                </ul>
+                <ul v-if="f.evidence?.length" class="finding-evidence">
+                  <li v-for="(e, j) in f.evidence" :key="j">{{ e }}</li>
+                </ul>
+              </article>
+            </section>
+
+            <section v-if="report.view?.trends?.length" class="steps-box" aria-label="Tendencias">
+              <h3>Tendencias del mes</h3>
+              <table class="table steps">
+                <thead><tr><th>Señal</th><th>Qué viene pasando</th><th class="num">Desembolsos en el mes</th><th class="num">Ritmo</th></tr></thead>
+                <tbody>
+                  <tr v-for="t in report.view.trends" :key="t.signal" @click="signalRef(t.signal) && pick(signalRef(t.signal))">
+                    <td><i class="dot" :class="`is-${signalRef(t.signal)?.state || 'quiet'}`" aria-hidden="true"></i>{{ signalRef(t.signal)?.name || t.signal }}</td>
+                    <td class="msg-cell">{{ t.note }}</td>
+                    <td class="num">{{ monthOf(t.signal) ? `${monthOf(t.signal).disb} · ${monthOf(t.signal).disbPrev}` : '—' }}</td>
+                    <td class="num" :class="paceClass(monthOf(t.signal)?.disbPace)"><b>{{ monthOf(t.signal) ? paceText(monthOf(t.signal).disbPace) : '—' }}</b></td>
+                  </tr>
+                </tbody>
+              </table>
+            </section>
+
+            <section v-if="report.view?.actions?.length" class="steps-box" aria-label="Qué mirar primero">
+              <h3>Qué mirar primero</h3>
+              <ol class="report-actions">
+                <li v-for="(a, i) in report.view.actions" :key="i">{{ a.text }}
+                  <button v-if="a.signal && signalRef(a.signal)" type="button" class="btn btn-link btn-xs" @click="pick(signalRef(a.signal))">abrir</button>
+                </li>
+              </ol>
+            </section>
+
+            <p v-if="report.view?.checks?.length" class="source-note" role="status">⚠ Sentinel descartó o no pudo verificar: {{ report.view.checks.join(' · ') }}</p>
+
+            <section class="steps-box">
+              <button type="button" class="region-head group toggle" :aria-expanded="reportOpen" @click="reportOpen = !reportOpen">
+                <span>{{ reportOpen ? '▾' : '▸' }} El informe entero</span>
+              </button>
+              <div v-show="reportOpen" class="verdict-rest report-text">
+                <template v-for="(l, i) in reportLines" :key="i">
+                  <p v-if="l.kind === 'h'" class="verdict-h">{{ l.text }}</p>
+                  <p v-else-if="l.kind === 'li' || l.kind === 'sub'" class="verdict-li" :class="{ sub: l.kind === 'sub' }">{{ l.text }}</p>
+                  <p v-else class="verdict-p">{{ l.text }}</p>
+                </template>
+              </div>
+            </section>
+          </template>
+          <p v-else class="none">Leyendo el informe…</p>
+        </div>
+        <div v-else-if="selected" class="view">
+          <div class="verdict" :class="`is-${selected.state}`">
+            <p class="verdict-main"><i class="dot" :class="`is-${selected.state}`" aria-hidden="true"></i><b>{{ STATE_LABEL[selected.state] }}</b> {{ whyParts(selected.why).head }}</p>
+            <p v-if="whyParts(selected.why).rest.length" class="verdict-ctx">{{ whyParts(selected.why).rest.join(' · ') }}</p>
+          </div>
           <p v-if="sourceNoteOf(selected)" class="source-note" role="status">⚠ {{ sourceNoteOf(selected) }}. Lo que se ve acá es lo de la última lectura que sí llegó.</p>
           <p v-if="selected.raw !== selected.state && (selected.raw === 'alert' || selected.raw === 'warn')" class="note">
             Ahora mismo daría «{{ STATE_LABEL[selected.raw] }}», pero todavía no se sostuvo: se avisa cuando dura {{ data.rules.sustain }} lecturas seguidas ({{ data.rules.sustain * data.rules.stepMinutes }} min).</p>
           <p v-if="hours(selected) > 1" class="note">Mira las últimas {{ hours(selected) }} horas y no una: {{ selected.kind === 'reject' || selected.kind === 'out' || selected.kind === 'funnel' ? 'en una hora hay muy pocas para hablar de una tasa' : 'es de lo que seguís, y en una hora entra tan poco que no hay con qué comparar' }}.</p>
           <p v-if="selected.silence" class="note">Callado desde el {{ dayClock(selected.silence.since) }}: {{ silentFor(selected.silence.minutes) }} sin escribir una línea, más que el silencio más largo de las semanas anteriores ({{ silentFor(selected.silence.longest) }}). Se marca hasta que vuelva a escribir, aunque la estadística de la hora ya lo tome por normal.</p>
           <p v-if="selected.shift" class="note">{{ shiftText(selected) }}</p>
-          <p v-if="selected.explain" class="note why-note"><b>Por qué (hipótesis del modelo, al pasar a alerta):</b> {{ selected.explain }}</p>
-          <p v-if="selected.stake && selected.stake.share < 1" class="note">Mueve {{ sharePct(selected.stake.share) }} de lo desembolsado en los últimos 28 días (~{{ money(selected.stake.perDay) }} por día, {{ selected.stake.count }} créditos): es lo que se deja de colocar si esto se cae.</p>
+          <details v-if="selected.explain" class="why-note">
+            <summary>Por qué, según el modelo <small>(hipótesis, al pasar a alerta)</small></summary>
+            <p>{{ selected.explain }}</p>
+          </details>
+          <dl v-if="(selected.stake && selected.stake.share < 1) || selectedMonth" class="facts">
+            <div v-if="selected.stake && selected.stake.share < 1" class="fact" title="Lo desembolsado de los últimos 28 días: es lo que se deja de colocar si esto se cae">
+              <dt>Peso en lo desembolsado</dt>
+              <dd><b>{{ sharePct(selected.stake.share) }}</b> <small>~{{ money(selected.stake.perDay) }} por día · {{ selected.stake.count }} créditos en 28 días</small></dd>
+            </div>
+            <template v-if="selectedMonth">
+              <div class="fact" :title="`En el mes, ${monthRows?.span}. El porcentaje es el ritmo: cuenta los días hábiles y de descanso de cada mes`">
+                <dt>Solicitudes en el mes</dt>
+                <dd><b>{{ selectedMonth.req.toLocaleString('es-CO') }}</b> <small>contra {{ selectedMonth.reqPrev.toLocaleString('es-CO') }}</small> <span class="pace" :class="paceClass(selectedMonth.reqPace)">{{ paceText(selectedMonth.reqPace) }}</span></dd>
+              </div>
+              <div class="fact" :title="`En el mes, ${monthRows?.span}. El porcentaje es el ritmo: cuenta los días hábiles y de descanso de cada mes`">
+                <dt>Desembolsos en el mes</dt>
+                <dd><b>{{ selectedMonth.disb.toLocaleString('es-CO') }}</b> <small>contra {{ selectedMonth.disbPrev.toLocaleString('es-CO') }} · {{ money(selectedMonth.amount) }}</small> <span class="pace" :class="paceClass(selectedMonth.disbPace)">{{ paceText(selectedMonth.disbPace) }}</span></dd>
+              </div>
+            </template>
+          </dl>
 
           <div class="cards">
             <div class="card-num"><span class="card-label">{{ spanLabel(selected) }}</span><span class="card-value">{{ selected.now.total }}</span>
-              <span class="card-what">{{ selected.kind === 'jserr' ? 'errores de JavaScript en el front (PostHog)' : selected.kind === 'step' ? 'enviaron esta pantalla (la curva: por hora)' : selected.kind === 'lerr' ? 'errores en los logs que nombran a la entidad' : selected.kind === 'service' ? 'errores en los logs de producción' : selected.kind === 'queue' ? 'trabajos fallidos en la cola' : selected.kind === 'logs' ? 'líneas que escribió en los logs (si deja de escribir, probablemente se cayó)' : selected.kind === 'reject' ? 'ofertas: perfilamientos en que el cliente vio la entidad' : selected.kind === 'funnel' ? `${selected.funnel?.toText || 'llegaron'} (la curva: por hora)` : 'solicitudes que entraron' }}</span></div>
+              <span class="card-what">{{ selected.kind === 'jserr' ? 'errores de JavaScript en el front (PostHog)' : selected.kind === 'step' ? 'enviaron esta pantalla (la curva: por hora)' : selected.kind === 'lerr' ? 'errores en los logs que nombran a la entidad' : selected.kind === 'stage' ? 'errores de producción ubicados en esta etapa' : selected.kind === 'service' ? 'errores en los logs de producción' : selected.kind === 'queue' ? 'trabajos fallidos en la cola' : selected.kind === 'logs' ? 'líneas que escribió en los logs (si deja de escribir, probablemente se cayó)' : selected.kind === 'reject' ? 'ofertas: perfilamientos en que el cliente vio la entidad' : selected.kind === 'funnel' ? `${selected.funnel?.toText || 'llegaron'} (la curva: por hora)` : 'solicitudes que entraron' }}</span></div>
             <div class="card-num"><span class="card-label">Lo normal</span><span class="card-value">{{ fmt(selected.median) }}</span>
               <span class="card-what">casi siempre entre {{ selected.low }} y {{ selected.high }} {{ hours(selected) === 1 ? 'a esta hora' : `en estas ${hours(selected)} horas` }}, en {{ selected.samples?.length || 0 }} días comparables</span></div>
             <div v-if="isService(selected)" class="card-num"><span class="card-label">Desplegado en producción</span>
@@ -585,6 +811,56 @@ onBeforeUnmount(() => {
               <span class="card-what">negadas {{ pct(selected.deniedRate) }} de las que terminaron; lo de hoy todavía avanza</span></div>
           </div>
 
+          <section v-if="selected.kind === 'stage'" class="chart-box stage-detail" aria-label="Qué llena esta etapa">
+            <div class="chart-head">
+              <h3>Qué está fallando</h3>
+              <span class="stage-hours" role="group" aria-label="Ventana">
+                <button v-for="h in [1, 6, 24]" :key="h" type="button" class="btn btn-ghost btn-xs" :aria-pressed="stageHours === h" @click="stageHours = h">{{ h }} h</button>
+              </span>
+            </div>
+            <p class="chart-note">{{ stageInfo(selectedStageKey)?.what }}.</p>
+            <p v-if="stageError" class="source-note" role="status">⚠ {{ stageError }}</p>
+            <p v-else-if="stageBusy && !stageDetail" class="chart-note">Leyendo los logs y la base…</p>
+            <template v-if="stageDetail">
+              <dl class="facts">
+                <div class="fact"><dt>Errores en {{ stageHours }} h</dt><dd><b>{{ stageDetail.lines.toLocaleString('es-CO') }}</b><small v-if="stageDetail.capped"> (las más recientes)</small></dd></div>
+                <div class="fact"><dt>Solicitudes tocadas</dt><dd><b>{{ stageDetail.requests.toLocaleString('es-CO') }}</b> <small>{{ stageDetail.named }} líneas la nombran</small></dd></div>
+                <div v-for="x in stageDetail.statuses.slice(0, 4)" :key="x.id" class="fact"><dt>Hoy en «{{ x.name }}»</dt><dd><b>{{ x.count }}</b></dd></div>
+              </dl>
+              <table v-if="stageDetail.messages.length" class="table steps stage-msgs">
+                <thead><tr><th class="num">Veces</th><th>Servicio</th><th>Mensaje</th></tr></thead>
+                <tbody>
+                  <tr v-for="m in stageDetail.messages" :key="m.service + m.text" :title="m.sample">
+                    <td class="num">{{ m.count.toLocaleString('es-CO') }}</td>
+                    <td class="muted">{{ m.service }}<small v-if="m.code"> · {{ m.code }}</small></td>
+                    <td class="msg-cell">{{ m.text }}</td>
+                  </tr>
+                </tbody>
+              </table>
+              <p v-else class="chart-note">Sin errores en esta ventana.</p>
+              <p v-if="stageDetail.examples.length" class="stage-examples">
+                <span class="muted">Solicitudes de ejemplo:</span>
+                <a v-for="u in stageDetail.examples" :key="u" :href="stageDetail.tracerURL + u" target="_blank" rel="noopener">#{{ u }}</a>
+              </p>
+              <p v-if="stageDetail.note" class="chart-note">⚠ {{ stageDetail.note }}</p>
+            </template>
+            <template v-if="stageProviders.length">
+              <h3 class="stage-sub">Sus proveedores</h3>
+              <table class="table steps">
+                <thead><tr><th>Proveedor</th><th class="num">Llamadas</th><th class="num">Fallaron</th><th class="num">Lo normal</th></tr></thead>
+                <tbody>
+                  <tr v-for="p in stageProviders" :key="p.signal" :title="p.why" @click="pick(p)">
+                    <td><i class="dot" :class="`is-${p.state}`" aria-hidden="true"></i>{{ p.name.replace(' · llamadas', '') }}</td>
+                    <td class="num">{{ p.out?.calls ?? p.now.total }}</td>
+                    <td class="num"><b>{{ p.out ? pct(p.out.failRate) : '—' }}</b></td>
+                    <td class="num muted">{{ p.out ? pct(p.out.baseFail) : '—' }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </template>
+            <p class="chart-note">De Loki (los errores de la etapa) y de producción (el estado de HOY de las solicitudes que nombran). No todas las líneas nombran una solicitud: las de centrales traen el usuario. Por consola, <code>bin/sentinel stages {{ selectedStageKey }} --hours {{ stageHours }}</code>.</p>
+          </section>
+
           <section class="chart-box">
             <div class="chart-head">
               <h3>Hoy, hora por hora</h3>
@@ -601,12 +877,13 @@ onBeforeUnmount(() => {
               <polygon class="band" :points="chart.band" />
               <polyline class="median" :points="chart.median" />
               <g v-for="m in chart.marks" :key="m.url" class="deploy-mark">
+                <title>{{ m.label }} · {{ dayClock(m.at) }}</title>
                 <line :x1="m.x" :x2="m.x" :y1="PAD.t" :y2="H - PAD.b" />
-                <text :x="m.x + 4" :y="PAD.t + 10">{{ repoShort(m.repo) }} {{ m.version }}</text>
+                <text v-if="m.row < 3" :x="m.x + 4" :y="m.labelY">{{ m.label }}</text>
               </g>
               <g v-for="p in chart.policyMarks" :key="`pol-${p.lenderId}-${p.version}`" class="policy-mark">
                 <line :x1="p.x" :x2="p.x" :y1="PAD.t" :y2="H - PAD.b" />
-                <text :x="p.x + 4" :y="PAD.t + 22">política v{{ p.version }}</text>
+                <text :x="p.x + 4" :y="PAD.t + 10 + chart.markRows * 12">política v{{ p.version }}</text>
                 <title>Cambio de política de {{ p.lender }} (versión {{ p.version }}) · {{ dayClock(p.at) }}</title>
               </g>
               <polyline class="today" :points="chart.today" />
@@ -689,6 +966,47 @@ onBeforeUnmount(() => {
               </tbody>
             </table>
             <p class="chart-note">De la base: de las que entraron, cuántas se perfilaron, y de esas, cuántas eligieron entidad (la primera vez de cada solicitud), contra lo normal de esta hora. Que entren igual y se queden en una etapa es lo que el volumen no ve.</p>
+          </section>
+
+          <section v-if="selected.kind === 'all' && stageStrip.journey.length" class="steps-box stage-box" aria-label="Errores por etapa">
+            <h3>Errores por etapa del recorrido</h3>
+            <ol class="stage-strip">
+              <li v-for="(st, i) in stageStrip.journey" :key="st.key">
+                <button type="button" class="stage-step" :class="`is-${st.subj.state}`" :title="`${st.what}. ${st.subj.why}`" @click="pick(st.subj)">
+                  <span class="stage-n">{{ i + 1 }}</span>
+                  <span class="stage-label"><i class="dot" :class="`is-${st.subj.state}`" aria-hidden="true"></i>{{ st.label }}</span>
+                  <span class="stage-nums"><b>{{ compact(st.subj.now.total) }}</b> · {{ compact(st.subj.median) }}</span>
+                </button>
+              </li>
+            </ol>
+            <div class="stage-cross">
+              <span class="muted">Transversales:</span>
+              <button v-for="st in stageStrip.cross" :key="st.key" type="button" class="stage-chip" :class="`is-${st.subj.state}`" :title="`${st.what}. ${st.subj.why}`" @click="pick(st.subj)">
+                <i class="dot" :class="`is-${st.subj.state}`" aria-hidden="true"></i>{{ st.label }} <b>{{ compact(st.subj.now.total) }}</b>
+              </button>
+            </div>
+            <p class="chart-note">Errores de la última hora · lo normal a esta hora. Cada error de producción, ubicado en la etapa donde pasó por su código, su servicio o su mensaje; «Sin etapa» es lo que falta mapear. Por consola, <code>bin/sentinel stages</code>.</p>
+          </section>
+
+          <section v-if="selected.kind === 'all' && monthRows" class="steps-box month-box" aria-label="El mes a la fecha">
+            <h3>El mes a la fecha</h3>
+            <div class="month-scroll"><table class="table steps">
+              <thead><tr><th>Lo que seguís</th><th class="num">Solicitudes <small class="muted">este · anterior</small></th><th class="num">Ritmo</th>
+                <th class="num">Desembolsos <small class="muted">este · anterior</small></th><th class="num">Ritmo</th></tr></thead>
+              <tbody>
+                <template v-for="g in [{ title: '', rows: [monthRows.total] }, { title: 'Entidades', rows: monthRows.lenders }, { title: 'Comercios', rows: monthRows.merchants }]" :key="g.title">
+                  <tr v-if="g.title && g.rows.length" class="month-group"><th colspan="5" scope="colgroup">{{ g.title }}</th></tr>
+                  <tr v-for="x in g.rows" :key="x.signal" @click="x.signal.includes(':production') ? pick(null) : pickMonth(x)">
+                    <td>{{ x.name }}</td>
+                    <td class="num">{{ x.req.toLocaleString('es-CO') }} <span class="muted">· {{ x.reqPrev.toLocaleString('es-CO') }}</span></td>
+                    <td class="num" :class="paceClass(x.reqPace)">{{ paceText(x.reqPace) }}</td>
+                    <td class="num">{{ x.disb.toLocaleString('es-CO') }} <span class="muted">· {{ x.disbPrev.toLocaleString('es-CO') }}</span></td>
+                    <td class="num" :class="paceClass(x.disbPace)"><b>{{ paceText(x.disbPace) }}</b></td>
+                  </tr>
+                </template>
+              </tbody>
+            </table></div>
+            <p class="chart-note">{{ monthRows.span[0].toUpperCase() + monthRows.span.slice(1) }}, a la misma hora. El ritmo cuenta los días hábiles y de descanso de cada tramo. No avisa: muestra la tendencia lenta que la curva de la hora no ve. Todo, con <code>bin/sentinel month</code>.<template v-if="monthData?.note"> ⚠ {{ monthData.note }}</template></p>
           </section>
 
           <section v-if="lenderReject" class="chart-box lender-reject">
@@ -858,15 +1176,23 @@ onBeforeUnmount(() => {
             <small class="row-desc">Lo escribió el modelo de segundo plano ({{ data.verdict.model }}) con lo guardado de ayer y de hoy. Lo que dice como causa es hipótesis. Por consola: <code>bin/sentinel verdict</code>.</small>
           </div>
         </section>
+        <button type="button" class="row report-link" :class="{ on: route.kind === 'report' }" @click="go(['report']); readRoute()">
+          <span class="ui-icon" data-icon="paper" aria-hidden="true"></span><span>Informe del día</span>
+        </button>
         <p v-if="data && !attention.length" class="none">Nada fuera de lo normal en la última hora{{ known.length ? ' que no conozcas' : '' }}.</p>
-        <div v-for="s in attention" :key="`a-${s.signal}`" class="attention-item">
-          <button type="button" class="row stacked attention-row" :class="`is-${s.state}`" @click="pick(s)">
-            <span class="attention-name"><i class="dot" :class="`is-${s.state}`" aria-hidden="true"></i>{{ s.name }}</span>
-            <small class="muted attention-kind">{{ KIND_LABEL[s.kind] }}</small>
-            <small class="row-desc">{{ s.why }}</small>
-            <small v-if="s.explain" class="row-desc why-text">Por qué: {{ s.explain }}</small>
+        <div v-for="s in attention" :key="`a-${s.signal}`" class="attention-item" :class="[`is-${s.state}`, { on: isOn(s) }]">
+          <button type="button" class="attention-open" @click="pick(s)">
+            <span class="attention-name"><i class="dot" :class="`is-${s.state}`" aria-hidden="true"></i>{{ s.name }}<small class="attention-kind">{{ KIND_LABEL[s.kind] }}</small></span>
+            <span class="attention-why">{{ whyParts(s.why).head }}</span>
+            <span v-for="(r, i) in whyParts(s.why).rest" :key="i" class="attention-ctx">{{ r }}</span>
           </button>
-          <button type="button" class="btn btn-ghost ack" title="Ya lo sé: pasa a «Conocidos» hasta que se cierre o empeore" @click="setAck(s, true)">Reconocer</button>
+          <button type="button" class="region-action ack" title="Reconocer: ya lo sé, pasa a «Conocidos» hasta que se cierre o empeore" :aria-label="`Reconocer ${s.name}`" @click="setAck(s, true)">
+            <span class="ui-icon" data-icon="check" aria-hidden="true"></span>
+          </button>
+          <details v-if="s.explain" class="attention-explain">
+            <summary>Por qué, según el modelo</summary>
+            <p>{{ s.explain }}</p>
+          </details>
         </div>
 
         <template v-if="known.length">
@@ -875,7 +1201,9 @@ onBeforeUnmount(() => {
             <button type="button" class="row attention-row known" :title="s.why" @click="pick(s)">
               <span class="attention-name"><i class="dot" :class="`is-${s.state}`" aria-hidden="true"></i>{{ s.name }}</span>
             </button>
-            <button type="button" class="btn btn-ghost ack" title="Vuelve a «Para mirar»" @click="setAck(s, false)">Devolver</button>
+            <button type="button" class="region-action ack" title="Devolver a «Para mirar»" :aria-label="`Devolver ${s.name} a Para mirar`" @click="setAck(s, false)">
+              <span class="ui-icon" data-icon="restore" aria-hidden="true"></span>
+            </button>
           </div>
         </template>
 
@@ -1008,7 +1336,7 @@ onBeforeUnmount(() => {
 .subject-open { display: flex; flex: 1; min-width: 0; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer }
 .followed .unfollow { visibility: hidden }
 .followed:hover .unfollow, .followed:focus-within .unfollow { visibility: visible }
-.spark { flex: none; width: 72px; height: 22px }
+.spark { flex: none; width: 56px; height: 22px }
 .err-badge { flex: none; padding: 0 5px; border-radius: 999px; font-size: var(--text-xs); color: var(--fg-2);
   background: color-mix(in oklab, var(--status-bad) 14%, transparent) }
 .err-badge.is-warn, .err-badge.is-alert { color: var(--foreground); background: color-mix(in oklab, var(--status-bad) 35%, transparent) }
@@ -1032,8 +1360,19 @@ th[aria-sort="descending"] .th-sort::after { content: ' ↓' }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0) }
 
 .view { display: flex; flex-direction: column; gap: var(--space-6); padding: var(--space-6); max-width: 980px }
-.verdict { margin: 0; display: flex; align-items: center; gap: 4px; font-size: var(--text-body); color: var(--fg-2) }
+.verdict { display: grid; gap: 2px }
+.verdict-main { margin: 0; font-size: var(--text-body); line-height: 1.4; color: var(--foreground); text-wrap: pretty }
+.verdict-main .dot { margin-right: 6px; vertical-align: 1px }
+.verdict-main b { margin-right: 4px }
+.verdict-ctx { margin: 0; padding-left: 14px; font-size: var(--text-sm); color: var(--fg-2); text-wrap: pretty }
 .verdict b { color: var(--foreground) }
+.facts { margin: 0; display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6) }
+.fact { display: grid; gap: 2px; min-width: 0 }
+.fact dt { font-size: var(--text-xs); color: var(--fg-3) }
+.fact dd { margin: 0; font-size: var(--text-sm); color: var(--fg-2); font-variant-numeric: tabular-nums }
+.fact dd b { color: var(--foreground); font-size: var(--text-body) }
+.fact .pace { margin-left: 4px; font-weight: 600; color: var(--foreground) }
+.fact .pace.pace-down { color: var(--status-bad) }
 .verdict.is-alert b { color: var(--status-bad) }
 .verdict.is-warn b { color: var(--status-warn) }
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-3) }
@@ -1065,6 +1404,56 @@ h3 { margin: 0; font-size: var(--text-xs); font-weight: 600; color: var(--fg-3);
 .steps tbody tr { cursor: pointer }
 .steps tbody tr:hover td { background: var(--hover) }
 .steps td, .steps th { white-space: nowrap }
+/* Errores por etapa: el recorrido como una fila de pasos numerados (se parte en renglones si no entra) y las
+   transversales como fichas debajo. */
+.stage-strip { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--space-2) }
+.stage-step { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: var(--space-2); row-gap: 2px; width: 100%;
+  padding: var(--space-2); border: 1px solid var(--border); border-radius: 6px; background: var(--card); color: var(--foreground); font: inherit; text-align: left; cursor: pointer }
+.stage-step:hover { background: var(--hover) }
+.stage-step.is-alert { border-color: var(--status-bad) }
+.stage-step.is-warn { border-color: var(--status-warn) }
+.stage-n { grid-row: span 2; align-self: center; font-size: var(--text-xs); color: var(--fg-3); font-variant-numeric: tabular-nums }
+.stage-label { font-size: var(--text-sm); font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.stage-nums { font-size: var(--text-xs); color: var(--fg-2); font-variant-numeric: tabular-nums }
+.stage-nums b { color: var(--foreground); font-size: var(--text-sm) }
+.stage-cross { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); font-size: var(--text-sm) }
+.stage-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px var(--space-2); border: 1px solid var(--border); border-radius: 999px;
+  background: none; color: var(--foreground); font: inherit; font-size: var(--text-sm); cursor: pointer }
+.stage-chip:hover { background: var(--hover) }
+.stage-chip.is-alert { border-color: var(--status-bad) }
+.stage-chip.is-warn { border-color: var(--status-warn) }
+.stage-chip .dot { margin-right: 0 }
+.stage-detail { display: flex; flex-direction: column; gap: var(--space-2) }
+.stage-hours { display: inline-flex; gap: 2px }
+.stage-hours [aria-pressed="true"] { background: var(--accent); color: var(--accent-foreground) }
+.stage-msgs .msg-cell { white-space: normal; overflow-wrap: anywhere }
+.stage-examples { margin: 0; display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-2); font-size: var(--text-sm) }
+.stage-sub { margin-top: var(--space-2) }
+.report-view { gap: var(--space-4) }
+.report-findings { display: grid; gap: var(--space-3) }
+.finding { display: grid; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--border); border-left-width: 3px; border-radius: 6px; background: var(--card) }
+.finding.is-alert { border-left-color: var(--status-bad) }
+.finding.is-warn { border-left-color: var(--status-warn) }
+.finding-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2) }
+.finding-head h3 { margin: 0; font-size: var(--text-body); text-transform: none; letter-spacing: 0; color: var(--foreground) }
+.finding-head .dot { align-self: center }
+.finding-status { font-size: var(--text-xs); padding: 1px 6px; border-radius: 999px; border: 1px solid var(--border); color: var(--fg-2) }
+.finding-status.st-open { border-color: var(--status-bad) }
+.finding-status.st-recurring { border-color: var(--status-warn) }
+.finding-summary { margin: 0; font-size: var(--text-sm); line-height: 1.45; color: var(--foreground); text-wrap: pretty }
+.finding-signals { display: flex; flex-wrap: wrap; gap: var(--space-1) }
+.finding-meta { margin: 0; font-size: var(--text-sm); color: var(--fg-2) }
+.finding-files, .finding-evidence { margin: 0; padding-left: var(--space-4); font-size: var(--text-xs); color: var(--fg-2) }
+.finding-files { list-style: none; padding-left: 0 }
+.file-ok { color: var(--status-ok) }
+.file-bad { color: var(--status-bad) }
+.report-actions { margin: 0; padding-left: var(--space-4); display: grid; gap: var(--space-1); font-size: var(--text-sm) }
+.report-text { max-width: 90ch }
+.report-link { display: flex; align-items: center; gap: var(--space-2); margin: 0 var(--space-2) var(--space-2); width: calc(100% - var(--space-2) * 2) }
+.month-scroll { overflow-x: auto }
+.month-box .table { font-variant-numeric: tabular-nums }
+.month-group th { text-align: left; color: var(--fg-2); font-weight: 600; padding-top: var(--space-2) }
+.pace-down { color: var(--status-bad) }
 .chart .deploy-mark line { stroke: var(--status-warn); stroke-width: 1.5; stroke-dasharray: 2 3 }
 .chart .deploy-mark text { fill: var(--status-warn); font-size: 10px }
 .examples { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px }
@@ -1086,8 +1475,10 @@ h3 { margin: 0; font-size: var(--text-xs); font-weight: 600; color: var(--fg-3);
 .verdict-li::before { content: '–'; position: absolute; left: 0; color: var(--muted-foreground) }
 .verdict-li.sub { padding-left: 24px }
 .verdict-li.sub::before { left: 12px }
-.why-text { font-style: italic }
-.why-note { border-left: 2px solid var(--muted-foreground); padding-left: 8px }
+.why-note { margin: calc(var(--space-3) * -1) 0 0; border-left: 2px solid var(--muted-foreground); padding-left: 8px; font-size: var(--text-sm); color: var(--fg-2) }
+.why-note summary { cursor: pointer; width: fit-content; color: var(--foreground) }
+.why-note summary small { color: var(--fg-3) }
+.why-note p { margin: 4px 0 0; line-height: 1.45; max-width: 80ch; text-wrap: pretty }
 .chart .policy-mark line { stroke: var(--primary); stroke-width: 1.5; stroke-dasharray: 1 3 }
 .chart .policy-mark text { fill: var(--primary); font-size: 10px }
 .chart-note { margin: 0; font-size: var(--text-xs); color: var(--fg-3) }
@@ -1098,12 +1489,24 @@ h3 { margin: 0; font-size: var(--text-xs); font-weight: 600; color: var(--fg-3);
 .day-bar.today small { color: var(--foreground); font-weight: 600 }
 
 .attention-row .row-desc { white-space: normal }
-.attention-item { display: flex; align-items: flex-start; gap: var(--space-1) }
-.attention-item .attention-row { flex: 1; min-width: 0 }
-.attention-name { white-space: normal; overflow-wrap: anywhere }
-.attention-kind { display: block; padding-left: calc(var(--space-2) + 8px) }
-.attention-item .ack { flex: none; margin: var(--space-1) var(--space-2) 0 0; font-size: var(--text-sm) }
+/* Cada cosa que pide atención: el nombre y su clase arriba, la medida, y el contexto debajo, chico. «Reconocer» es un
+   ícono en la esquina (como botón de texto se comía una columna y dejaba el porqué en una franja angosta). */
+.attention-item { position: relative; margin: 0 var(--space-2) var(--space-1); border-radius: 6px }
+.attention-item:hover, .attention-item.on { background: var(--hover) }
+.attention-open { display: grid; gap: 3px; width: 100%; padding: var(--space-2) 32px var(--space-2) var(--space-2); border: 0;
+  background: none; color: var(--foreground); font: inherit; text-align: left; cursor: pointer; border-radius: 6px }
+.attention-name { display: block; font-weight: 600; overflow-wrap: anywhere }
+.attention-kind { margin-left: 6px; font-weight: 400; font-size: var(--text-xs); color: var(--fg-3) }
+.attention-why { font-size: var(--text-sm); line-height: 1.4; color: var(--foreground); text-wrap: pretty }
+.attention-ctx { font-size: var(--text-xs); line-height: 1.35; color: var(--fg-2); text-wrap: pretty }
+.attention-item .ack { position: absolute; top: 6px; right: 4px }
 .attention-item:not(:hover, :focus-within) .ack { color: var(--fg-3) }   /* en reposo, apagado por la tinta (con opacity no pasaba AA) */
+.attention-explain { margin: 0 var(--space-2) var(--space-2) calc(var(--space-2) + 14px); font-size: var(--text-xs); color: var(--fg-2) }
+.attention-explain summary { cursor: pointer; color: var(--fg-2); width: fit-content }
+.attention-explain summary:hover { color: var(--foreground) }
+.attention-explain p { margin: 4px 0 0; line-height: 1.45; text-wrap: pretty }
+.attention-item:has(.known) .ack, .attention-item .attention-row.known + .ack { position: static }
+.attention-item:has(.attention-row.known) { display: flex; align-items: center; margin: 0 }
 .attention-row.known { opacity: 0.75 }
 .region-head.toggle { width: 100%; border: 0; background: none; cursor: pointer; font: inherit; color: inherit; text-align: left }
 .chart .gap { fill: var(--fg-2); opacity: 0.12 }

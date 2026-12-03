@@ -60,7 +60,7 @@ test.describe('la forma del móvil sale del país', () => {
       });
 
       test('el largo del país pisa al de la tabla', () => {
-            // `countries.cell_phone_lenght` es un DATO del ambiente: si dice otra cosa, manda ese.
+            // `countries.cell_phone_length` es un DATO del ambiente: si dice otra cosa, manda ese.
             expect(syntheticPhone('COL', 3, BASE, 8)).toHaveLength(8);
             expect(syntheticPhone('COL', 3, BASE, 8).slice(-2)).toBe('03');
       });

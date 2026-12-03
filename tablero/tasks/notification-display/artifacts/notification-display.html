@@ -1,0 +1,1704 @@
+<meta charset="utf-8">
+<title>Pantalla de notificaciones</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: una columna de lectura; arriba, el tablero simulado a lo ancho como «muestra física»;
+   abajo, hardware, arquitectura y contenido en bloques de dos columnas que se apilan en el teléfono. */
+:root {
+  --bg: #f4f6f9;
+  --surface: #ffffff;
+  --fg: #1a1f29;
+  --muted: #5b6473;
+  --line: #dde2ea;
+  --accent: #b86200;      /* ámbar de LED, oscurecido para fondo claro */
+  --accent-soft: #fff1de;
+  --ok: #1f8a5b;
+  --crit: #c4302b;
+  --wall: #d9dde4;        /* la pared alrededor del tablero */
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12151b; --surface: #1a1e26; --fg: #e5e8ee; --muted: #9aa3b2; --line: #2b313c;
+    --accent: #ffb03b; --accent-soft: #33260f; --ok: #4cc38a; --crit: #ff6b63; --wall: #232832;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12151b; --surface: #1a1e26; --fg: #e5e8ee; --muted: #9aa3b2; --line: #2b313c;
+  --accent: #ffb03b; --accent-soft: #33260f; --ok: #4cc38a; --crit: #ff6b63; --wall: #232832;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg);
+  font-family: var(--font-body); font-size: 15px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 32px 64px;
+}
+.wrap { max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 48px; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; line-height: 1.15; }
+h1 { font-size: clamp(1.9rem, 4vw, 2.7rem); font-weight: 700; letter-spacing: -0.01em; }
+h2 { font-size: 1.45rem; font-weight: 700; }
+h3 { font-size: 1.05rem; font-weight: 500; }
+p { margin: 0; max-width: 68ch; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.head { display: flex; flex-direction: column; gap: 12px; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px 20px; font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); }
+.meta b { color: var(--fg); font-weight: 600; }
+section { display: flex; flex-direction: column; gap: 18px; }
+.lead { color: var(--muted); }
+
+/* --- el tablero --- */
+.stage { background: var(--wall); border-radius: 6px; padding: 28px 20px 20px; display: flex; flex-direction: column; gap: 28px; }
+.option { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.option-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+.option-head h3 { font-size: 1rem; }
+[hidden] { display: none !important; }
+#simTabs { margin-bottom: 12px; }
+.scene-desc { margin: 0; min-height: 2.8em; max-width: 72ch; font-size: 0.95rem; line-height: 1.45; color: var(--fg); }
+.scene-desc b { font-weight: 600; }
+.tag { font-family: var(--font-mono); font-size: 0.72rem; padding: 2px 8px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); }
+.dims { font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.bezel { background: #050506; padding: 6px; border-radius: 3px; box-shadow: 0 10px 24px rgba(0,0,0,.28); max-width: 100%; }
+.bezel canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.controls button {
+  font: 500 0.85rem var(--font-body); color: var(--fg); background: var(--surface);
+  border: 1px solid var(--line); border-radius: 6px; padding: 7px 12px; cursor: pointer;
+}
+.controls button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.controls button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.controls { flex-direction: column; align-items: stretch; gap: 14px; }
+.scene-groups { display: flex; flex-direction: column; gap: 10px; }
+.scene-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.scene-group .eyebrow { width: 118px; flex: none; }
+.toggles { display: flex; flex-wrap: wrap; gap: 8px; }
+.note { font-size: 0.82rem; color: var(--muted); }
+
+/* --- bloques --- */
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 20px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.card.pick { border-color: var(--accent); }
+ul.clean { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+ul.clean li { padding-left: 16px; position: relative; }
+ul.clean li::before { content: ""; position: absolute; left: 0; top: 0.62em; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.kv { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; font-size: 0.9rem; }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; font-variant-numeric: tabular-nums; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 0.9rem; min-width: 520px; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+td.num { font-variant-numeric: tabular-nums; font-family: var(--font-mono); font-size: 0.85rem; }
+pre { margin: 0; font: 0.8rem/1.6 var(--font-mono); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 14px; overflow-x: auto; }
+.arch svg { width: 100%; min-width: 640px; height: auto; display: block; }
+.arch .box { fill: var(--surface); stroke: var(--line); }
+.arch .box.hot { stroke: var(--accent); }
+.arch text { fill: var(--fg); font-family: var(--font-body); font-size: 13px; }
+.arch text.sub { fill: var(--muted); font-size: 11px; font-family: var(--font-mono); }
+.arch .wire { stroke: var(--muted); stroke-width: 1.5; fill: none; }
+.arch .wire.wifi { stroke: var(--accent); stroke-dasharray: 5 4; }
+.arch .arrow { fill: var(--muted); }
+.arch .arrow.wifi { fill: var(--accent); }
+.cat h3 { display: flex; align-items: center; gap: 10px; }
+.dot { width: 10px; height: 10px; border-radius: 2px; flex: none; }
+.legal { border-left: 3px solid var(--crit); background: var(--surface); padding: 14px 18px; border-radius: 0 6px 6px 0; }
+.legal b { color: var(--crit); }
+.room { display: flex; flex-direction: column; gap: 14px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--line); }
+.tabs button { font: 500 0.9rem var(--font-body); color: var(--muted); background: none; border: none; border-bottom: 2px solid transparent; margin-bottom: -1px; padding: 9px 14px; cursor: pointer; }
+.tabs button[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--accent); }
+.tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.room-body { display: grid; grid-template-columns: auto 1fr; gap: 10px; }
+/* la pared es blanca de verdad: no cambia con el tema */
+.wall-box { position: relative; aspect-ratio: 8 / 5; max-width: 100%; background: #ffffff; border: 1px solid #d4d8de; box-shadow: inset 0 -18px 40px rgba(0,0,0,.04); }
+/* el marco: un filo de 2 px por fuera (no cambia la escala) y sombras que lo separan de la pared */
+.wall-led { position: absolute; left: 37.2%; width: 25.6%; top: 12%; background: #050506; border-radius: 0;
+  box-shadow: 0 0 0 1px #2a2b30, 0 2px 3px 2px rgba(0,0,0,.28), 0 10px 18px rgba(0,0,0,.22), 0 18px 34px -8px rgba(0,0,0,.18); }
+.wall-led::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: 0;
+  background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,0) 35%, rgba(0,0,0,.18));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.12), inset 0 -1px 0 rgba(0,0,0,.5); }
+.wall-led canvas { display: block; width: 100%; height: auto; }
+.room-bar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 16px; border-bottom: 1px solid var(--line); }
+.room-bar .tabs { border-bottom: none; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; margin-bottom: 6px; }
+.seg button { font: 500 0.85rem var(--font-body); color: var(--muted); background: var(--surface); border: none; padding: 6px 14px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { color: var(--fg); background: var(--accent-soft); }
+.seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+/* la vista 3D: el cuarto es de verdad, así que no cambia con el tema */
+.room3d { position: relative; aspect-ratio: 16 / 9; max-width: 100%; background: #e9ebef; border: 1px solid #d4d8de; border-radius: 4px; overflow: hidden;
+  touch-action: pan-y; cursor: grab; user-select: none; }
+.room3d:active { cursor: grabbing; }
+.room3d canvas { display: block; width: 100%; height: 100%; }
+.room3d .ctl { position: absolute; right: 10px; bottom: 10px; display: flex; gap: 6px; }
+.room3d .ctl button { font: 600 0.85rem var(--font-body); min-width: 34px; height: 34px; padding: 0 10px; color: #1b1f27; background: rgba(255,255,255,.92);
+  border: 1px solid #c9ced6; border-radius: 6px; cursor: pointer; }
+.room3d .ctl button:focus-visible { outline: 2px solid #b86200; outline-offset: 1px; }
+.room3d .hint { position: absolute; left: 10px; bottom: 12px; font: 0.78rem var(--font-body); color: #3c4350; background: rgba(255,255,255,.85); padding: 4px 8px; border-radius: 4px; }
+.room3d .msg { position: absolute; inset: 0; display: grid; place-items: center; font: 0.9rem var(--font-body); color: #3c4350; }
+@media (max-width: 520px) { .room3d { aspect-ratio: 4 / 3; } .room3d .hint { display: none; } }
+.h-dim { display: flex; align-items: center; border-right: 1.5px solid var(--accent); padding-right: 8px; }
+.w-dim { border-top: 1.5px solid var(--accent); text-align: center; padding-top: 4px; }
+.h-dim span, .w-dim span { font: 0.78rem var(--font-mono); color: var(--fg); }
+.warnbox { border-left: 3px solid var(--accent); background: var(--accent-soft); padding: 12px 16px; border-radius: 0 6px 6px 0; font-size: 0.9rem; }
+.total td { font-weight: 600; border-bottom: none; }
+.src { font-size: 0.82rem; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
+.src a, .card a, td a { color: var(--accent); text-underline-offset: 2px; }
+.swatches { display: flex; flex-wrap: wrap; gap: 10px; }
+.sw { display: flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: 0.78rem; }
+.sw i { width: 18px; height: 18px; border-radius: 50%; display: inline-block; box-shadow: 0 0 0 3px #0b0b0d; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+
+<div class="wrap">
+
+  <header class="head">
+    <span class="eyebrow">Tarea #141 · prototipo · evaluación</span>
+    <h1>Pantalla de notificaciones</h1>
+    <p class="lead">Un tablero LED horizontal en la parte alta de la pared de la oficina de desarrollo (unos 4 m de ancho por 2,5 m de alto), sobre los puestos de los 4 desarrolladores. Muestra texto, cifras con meta e imágenes que le manda una API propia, hace un «pip» ante eventos y dice en voz los importantes.</p>
+    <div class="meta">
+      <span>Fecha: <b>26 de noviembre de 2026</b></span>
+      <span>Paneles: <b>HUB75 P4 · 64×32 px</b></span>
+      <span>Borde inferior: <b>≈ 1,95 m del piso</b></span>    </div>
+  </header>
+
+  <section aria-labelledby="sim">
+    <h2 id="sim">Las tres opciones, a escala</h2>
+    <p class="lead">Simulación píxel por píxel. Las líneas finas marcan dónde termina cada panel de 64×32. Varias cifras son reales, de producción; la nota de abajo dice cuáles.</p>
+    <div class="tabs" role="tablist" aria-label="Opción en la simulación" id="simTabs">
+      <button type="button" role="tab" id="sim-tab-1" aria-selected="false" aria-controls="sim-panel-1" tabindex="-1">Opción 1 · 4 paneles</button>
+      <button type="button" role="tab" id="sim-tab-2" aria-selected="false" aria-controls="sim-panel-2" tabindex="-1">Opción 2 · 8 paneles</button>
+      <button type="button" role="tab" id="sim-tab-3" aria-selected="true" aria-controls="sim-panel-3">Opción 3 · 12 paneles</button>
+    </div>
+    <div class="stage">
+      <div class="option" role="tabpanel" id="sim-panel-1" aria-labelledby="sim-tab-1" hidden>
+        <div class="option-head">
+          <h3>Opción 1 · una fila de 4 paneles</h3>
+          <span class="dims">256 × 32 px · 1,02 m × 13 cm · fuente 5 V 20 A</span>
+        </div>
+        <div class="bezel"><canvas id="led32" width="1024" height="128" aria-label="Simulación del tablero de 256 por 32 píxeles"></canvas></div>
+      </div>
+      <div class="option" role="tabpanel" id="sim-panel-2" aria-labelledby="sim-tab-2" hidden>
+        <div class="option-head">
+          <h3>Opción 2 · dos filas de 4 paneles</h3>
+          <span class="tag">recomendada si caben imágenes</span>
+          <span class="dims">256 × 64 px · 1,02 m × 26 cm · fuente 5 V 40 A</span>
+        </div>
+        <div class="bezel"><canvas id="led64" width="1024" height="256" aria-label="Simulación del tablero de 256 por 64 píxeles"></canvas></div>
+      </div>
+      <div class="option" role="tabpanel" id="sim-panel-3" aria-labelledby="sim-tab-3">
+        <div class="option-head">
+          <h3>Opción 3 · dos filas de 6 paneles</h3>
+          <span class="tag">más ancho, a la misma altura</span>
+          <span class="dims">384 × 64 px · 1,54 m × 26 cm · dos fuentes 5 V 40 A</span>
+        </div>
+        <div class="bezel"><canvas id="led96" width="1536" height="256" aria-label="Simulación del tablero de 384 por 64 píxeles"></canvas></div>
+      </div>
+      <p class="scene-desc" id="sceneDesc" aria-live="polite"></p>
+    </div>
+    <div class="controls">
+      <div class="scene-groups" id="sceneBtns" role="group" aria-label="Mensaje en pantalla"></div>
+      <div class="toggles">
+        <button type="button" id="auto" aria-pressed="true">Rotación automática</button>
+        <button type="button" id="sound" aria-pressed="false">Sonido</button>
+      </div>
+    </div>
+    <p class="note">34 mensajes de ejemplo; los de «Marca CreditOp» usan, con moderación, los colores del sistema de diseño de la compañía. La rotación pasa al siguiente cada 7 s y salta la alerta crítica: una alerta real entra sola, corta la rotación y se queda hasta resolverse. Con «Sonido» prendido se oye el pip de cada mensaje, el récord y el cumpleaños tienen su melodía, y trece mensajes además lo dicen en voz (la del navegador, de ejemplo).</p>
+    <p class="note"><b>Cifras reales, de producción:</b> «Ventas de hoy» (un día real contra el anterior a la misma hora), los dos tops y la «Carrera del año» (ventas de 2026), «Suben y bajan» (desembolsos del trimestre), «Mes récord» (octubre), «Un comercio o entidad en el tiempo» (las ventas de Sonría, Amoblando Pullman y Addi mes a mes, desde su primer mes), los cinco de «Atención» (últimos 30 días o la última semana) y «Crecimiento por mes», que muestra la forma real sin cifras absolutas: su porcentaje de 2025 compara el año completo con 2024, y el de 2026, enero a octubre con el mismo tramo de 2025. <b>De ejemplo:</b> el resumen del día, los desembolsos contra la meta, la proyección, los ingresos, la app, los proyectos, el uptime, la alerta y los nombres de Cultura.</p>
+  </section>
+
+  <section aria-labelledby="size">
+    <h2 id="size">Medidas reales</h2>
+    <p class="lead">Un panel P4 de 64×32 mide <b>256 × 128 mm</b>: 64 LED × 4 mm de ancho y 32 × 4 mm de alto. Sin marco, los paneles se juntan borde con borde, así que el tablero mide exactamente la suma.</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th></th><th>Opción 1</th><th>Opción 2</th><th>Opción 3</th></tr></thead>
+        <tbody>
+          <tr><td>Paneles</td><td class="num">4 × 1</td><td class="num">4 × 2</td><td class="num">6 × 2</td></tr>
+          <tr><td>Píxeles</td><td class="num">256 × 32</td><td class="num">256 × 64</td><td class="num">384 × 64</td></tr>
+          <tr><td>Medida de la cara</td><td class="num">1.024 × 128 mm</td><td class="num">1.024 × 256 mm</td><td class="num">1.536 × 256 mm</td></tr>
+          <tr><td>Letra chica (7 px)</td><td class="num">28 mm de alto</td><td class="num">28 mm de alto</td><td class="num">28 mm de alto</td></tr>
+          <tr><td>Letra grande (14 px)</td><td class="num">sólo una línea, 56 mm</td><td class="num">56 mm de alto</td><td class="num">56 mm de alto</td></tr>
+          <tr><td>Consumo máximo (todo blanco)</td><td class="num">≤ 80 W</td><td class="num">≤ 160 W</td><td class="num">≤ 240 W</td></tr>
+          <tr><td>Fuente de 5 V</td><td class="num">20 A</td><td class="num">40 A</td><td class="num">2 × 40 A</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="room">
+      <div class="room-bar">
+      <div class="tabs" role="tablist" aria-label="Opción en la pared" id="wallTabs">
+        <button type="button" role="tab" id="wall-tab-1" aria-selected="false" aria-controls="wall-panel" data-opt="0" tabindex="-1">Opción 1 · 4 paneles</button>
+        <button type="button" role="tab" id="wall-tab-2" aria-selected="false" aria-controls="wall-panel" data-opt="1" tabindex="-1">Opción 2 · 8 paneles</button>
+        <button type="button" role="tab" id="wall-tab-3" aria-selected="true" aria-controls="wall-panel" data-opt="2">Opción 3 · 12 paneles</button>
+      </div>
+      <div class="seg" role="group" aria-label="Vista de la pared">
+        <button type="button" id="view-flat" aria-pressed="true">Plano</button>
+        <button type="button" id="view-3d" aria-pressed="false">3D</button>
+      </div>
+      </div>
+      <div class="room-body" id="wall-panel" role="tabpanel" aria-labelledby="wall-tab-1">
+        <div class="h-dim"><span>2,50 m</span></div>
+        <div class="wall-box">
+          <div class="wall-led"><canvas id="wallCanvas" width="1024" height="128" aria-label="El tablero en la pared, a escala"></canvas></div>
+        </div>
+        <div></div>
+        <div class="w-dim"><span>4,00 m</span></div>
+      </div>
+      <div class="room3d" id="room3d" hidden aria-label="El tablero en la pared, en 3D: se gira arrastrando hacia los lados y se acerca con los botones">
+        <div class="msg" id="room3dMsg">Cargando la vista 3D…</div>
+        <span class="hint">Arrastra para girar · Ctrl + rueda para acercar</span>
+        <div class="ctl">
+          <button type="button" id="r3-out" aria-label="Alejar">−</button>
+          <button type="button" id="r3-in" aria-label="Acercar">+</button>
+          <button type="button" id="r3-reset">De frente</button>
+        </div>
+      </div>
+      <p class="note">A escala: una pared de 4 m de ancho y unos 2,5 m de alto (un techo normal; falta medirla) y el tablero centrado, con el borde de abajo a unos 1,95 m del piso. El tablero muestra lo mismo que la simulación de arriba. En «3D», a la izquierda va la esquina; a la derecha, una puerta de vidrio de piso a techo y la pared de ventanales. Sus medidas y su lugar exacto son de referencia: falta medirlos.</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="hw">
+    <h2 id="hw">Dónde comprarlo y cuánto cuesta</h2>
+    <p class="lead">Precios de lista en dólares, vistos el 25 de noviembre de 2026, sin envío ni impuestos de importación. Ninguna tienda colombiana publica hoy el panel P4 de 64×32 con precio; lo más cercano en Bogotá es Fervicom, a quien hay que preguntarle la resolución.</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Pieza</th><th>Dónde</th><th>Precio unidad</th><th>Opción 1</th><th>Opción 2</th><th>Opción 3</th></tr></thead>
+        <tbody>
+          <tr><td>Panel RGB P4 64×32, HUB75, 256×128 mm (trae cable HUB75 de 30 cm y el adaptador de poder)</td><td><a href="https://www.waveshare.com/rgb-matrix-p4-64x32.htm" target="_blank" rel="noopener">Waveshare</a></td><td class="num">US$17,99</td><td class="num">4 · US$71,96</td><td class="num">8 · US$143,92</td><td class="num">12 · US$215,88</td></tr>
+          <tr><td>Controlador ESP32-S3 con conector HUB75 que se enchufa directo al panel, sin soldar</td><td><a href="https://www.adafruit.com/product/5778" target="_blank" rel="noopener">Adafruit Matrix Portal S3</a></td><td class="num">US$19,95</td><td class="num">1 · US$19,95</td><td class="num">1 · US$19,95</td><td class="num">—</td></tr>
+          <tr><td>Para la opción 3: Raspberry Pi 4 (2 GB) con la placa que la une a los paneles HUB75</td><td><a href="https://www.adafruit.com/product/3211" target="_blank" rel="noopener">Adafruit RGB Matrix Bonnet</a> + Raspberry Pi</td><td class="num">US$14,95 + ≈ US$45</td><td class="num">—</td><td class="num">—</td><td class="num">≈ US$60</td></tr>
+          <tr><td>Fuente 5 V 40 A, 200 W (para la opción 1 basta una de 20 A; la opción 3 lleva dos, de 6 paneles cada una)</td><td><a href="https://www.digikey.com/en/products/result?keywords=LRS-200-5" target="_blank" rel="noopener">Mean Well LRS-200-5</a></td><td class="num">US$29,30</td><td class="num">≈ US$20</td><td class="num">1 · US$29,30</td><td class="num">2 · US$58,60</td></tr>
+          <tr><td>Amplificador I2S de 3 W para voz y sonidos (entrada digital, 5 V)</td><td><a href="https://www.adafruit.com/product/3006" target="_blank" rel="noopener">Adafruit MAX98357A</a></td><td class="num">US$5,95</td><td class="num">1 · US$5,95</td><td class="num">1 · US$5,95</td><td class="num">1 · US$5,95</td></tr>
+          <tr><td>Parlante de 3 W y 4 Ω, con caja</td><td><a href="https://www.adafruit.com/product/3351" target="_blank" rel="noopener">Adafruit 3351</a></td><td class="num">US$3,95</td><td class="num">1 · US$3,95</td><td class="num">1 · US$3,95</td><td class="num">1 · US$3,95</td></tr>
+          <tr><td>Cable de poder 18 AWG, terminales, regleta</td><td>tienda local</td><td class="num">≈ US$10</td><td class="num">US$10</td><td class="num">US$15</td><td class="num">US$20</td></tr>
+          <tr><td>Soportes: perfil de aluminio o lámina de MDF negra</td><td>ferretería</td><td class="num">≈ US$20</td><td class="num">US$20</td><td class="num">US$30</td><td class="num">US$40</td></tr>
+          <tr class="total"><td>Total estimado</td><td></td><td></td><td class="num">≈ US$155</td><td class="num">≈ US$250</td><td class="num">≈ US$405</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">En pesos, a una tasa supuesta de 4.000 COP por dólar: unos <b>620.000</b> para la opción 1, <b>1.000.000</b> para la opción 2 y <b>1.620.000</b> para la opción 3, antes de envío e importación. Las filas con «≈» son estimaciones, no cotizaciones.</p>
+    <div class="grid2">
+      <div class="card">
+        <h3>Otros lugares donde buscar</h3>
+        <ul class="clean">
+          <li><a href="https://www.fervicom.com/categoria/inicio/pantallas-led/" target="_blank" rel="noopener">Fervicom</a> (Bogotá): módulos P4 RGB de interior desde $92.000 con IVA; los que aparecen son de 80×40 o sin resolución publicada.</li>
+          <li><a href="https://pmdway.com/products/p4-indoor-64-x-32-rgb-led-matrix-panel" target="_blank" rel="noopener">PMD Way</a>: el mismo panel P4 64×32, US$36,95.</li>
+          <li>AliExpress y eBay: paneles P4 64×32 genéricos desde unos US$10–22, con calidad variable.</li>
+          <li>Mercado Libre Colombia: buscar «P4 64x32 HUB75» y «fuente 5V 40A»; no salió un anuncio con ese panel exacto.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Antes de comprar</h3>
+        <ul class="clean">
+          <li>Que el panel diga <b>interior</b>, <b>1/16 scan</b> y <b>HUB75</b>. Uno de exterior (1/8 scan) usa otra configuración.</li>
+          <li>Comprar todos los paneles del mismo lote: entre lotes cambia el tono del blanco.</li>
+          <li>Comprar un panel de más como repuesto.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="wire">
+    <h2 id="wire">Cómo se conecta</h2>
+    <p class="lead">Los datos van en cadena, de panel en panel, por el cable HUB75: cada panel tiene una entrada y una salida. La corriente no va en cadena: cada panel recibe su propio cable desde la fuente.</p>
+    <div class="scroll arch">
+      <svg viewBox="0 0 900 270" role="img" aria-label="Cadena de datos en zigzag por los ocho paneles y alimentación de cada panel desde la fuente">
+        <rect class="box hot" x="10" y="40" width="130" height="56" rx="6"/><text x="24" y="64">Matrix Portal S3</text><text class="sub" x="24" y="82">ESP32-S3 · WiFi</text>
+        <rect class="box" x="10" y="170" width="130" height="56" rx="6"/><text x="24" y="194">Fuente 5 V 40 A</text><text class="sub" x="24" y="212">LRS-200-5</text>
+        <g>
+          <rect x="200" y="30" width="160" height="70" fill="#0b0b0d"/><rect x="370" y="30" width="160" height="70" fill="#0b0b0d"/><rect x="540" y="30" width="160" height="70" fill="#0b0b0d"/><rect x="710" y="30" width="160" height="70" fill="#0b0b0d"/>
+          <rect x="200" y="110" width="160" height="70" fill="#0b0b0d"/><rect x="370" y="110" width="160" height="70" fill="#0b0b0d"/><rect x="540" y="110" width="160" height="70" fill="#0b0b0d"/><rect x="710" y="110" width="160" height="70" fill="#0b0b0d"/>
+          <text x="272" y="70" fill="#e5e8ee">1</text><text x="442" y="70" fill="#e5e8ee">2</text><text x="612" y="70" fill="#e5e8ee">3</text><text x="782" y="70" fill="#e5e8ee">4</text>
+          <text x="782" y="150" fill="#e5e8ee">5</text><text x="612" y="150" fill="#e5e8ee">6</text><text x="442" y="150" fill="#e5e8ee">7</text><text x="272" y="150" fill="#e5e8ee">8</text>
+        </g>
+        <path class="wire wifi" d="M140,60 L200,60" marker-end="url(#arw)"/>
+        <path class="wire wifi" d="M330,50 L390,50 M500,50 L560,50 M670,50 L730,50 M850,60 C885,60 885,130 850,130 M730,140 L670,140 M560,140 L500,140 M390,140 L330,140"/>
+        <path class="wire" d="M140,198 L190,198 L190,240 L860,240"/>
+        <path class="wire" d="M280,240 L280,180 M450,240 L450,180 M620,240 L620,180 M790,240 L790,180"/>
+        <text class="sub" x="150" y="52">HUB75</text>
+        <text class="sub" x="200" y="262">bus de 5 V y tierra: un cable a cada par de paneles (arriba y abajo comparten la bajada)</text>
+      </svg>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <h3>Los pasos</h3>
+        <ul class="clean">
+          <li>Enchufar el Matrix Portal S3 en la entrada HUB75 del panel 1 (en la opción 3, la Raspberry Pi con su placa).</li>
+          <li>Cable HUB75 de la salida de cada panel a la entrada del siguiente, en zigzag: 1→4 arriba, bajar, 5→8 abajo (en la opción 1, una sola fila 1→4; en la 3, 1→6 y 7→12).</li>
+          <li>Cada panel, a la fuente con su adaptador de poder de 4 pines (5 V y tierra), con cable de 18 AWG.</li>
+          <li>La tierra del controlador, unida a la de la fuente.</li>
+          <li>En el código, declarar las columnas y filas de 64×32 (4 × 1, 4 × 2 o 6 × 2) y la cadena en zigzag con <code>VirtualMatrixPanel</code>.</li>
+          <li>El amplificador: BCLK, LRC y DIN a tres de los pines libres del controlador (su tira de 6 GPIO admite I2S); VIN a 5 V y GND a tierra, de la misma fuente. El parlante, a los bornes del amplificador.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Las guías</h3>
+        <ul class="clean">
+          <li><a href="https://www.waveshare.com/wiki/RGB-Matrix-P4-64x32" target="_blank" rel="noopener">Wiki del panel en Waveshare</a>: pines, alimentación y ejemplos para ESP32 y Raspberry Pi.</li>
+          <li><a href="https://github.com/mrcodetastic/ESP32-HUB75-MatrixPanel-DMA" target="_blank" rel="noopener">ESP32-HUB75-MatrixPanel-DMA</a>: la librería, con el ejemplo <i>ChainedPanels</i> para encadenar paneles en filas.</li>
+          <li><a href="https://learn.adafruit.com/adafruit-matrixportal-s3" target="_blank" rel="noopener">Guía del Matrix Portal S3</a>: conexión al panel y primer programa.</li>
+          <li><a href="https://esphome.io/components/display/hub75/" target="_blank" rel="noopener">ESPHome · HUB75</a>: la alternativa sin escribir firmware a mano.</li>
+          <li><a href="https://github.com/hzeller/rpi-rgb-led-matrix" target="_blank" rel="noopener">rpi-rgb-led-matrix</a>: si se usa una Raspberry Pi.</li>
+          <li><a href="https://learn.adafruit.com/adafruit-max98357-i2s-class-d-mono-amp" target="_blank" rel="noopener">Guía del MAX98357A</a>: cableado del amplificador y del parlante.</li>
+          <li><a href="https://github.com/schreibfaul1/ESP32-audioI2S" target="_blank" rel="noopener">ESP32-audioI2S</a>: reproduce un MP3 bajado por WiFi; pensada para el ESP32-S3.</li>
+        </ul>
+      </div>
+    </div>
+    <p class="warnbox">Ocho paneles desde un solo ESP32-S3 es posible (hay un montaje documentado con 12 paneles en un Matrix Portal S3), pero la memoria limita la profundidad de color y el refresco. Se comprueba en el banco de prueba con los 8 paneles antes de montar. Si parpadea, la salida es una Raspberry Pi con <code>rpi-rgb-led-matrix</code>. Para los 12 paneles de la opción 3 se va directo a la Raspberry Pi: tiene memoria de sobra para el color completo. El audio en la Pi está sin comprobar: la librería de los paneles pide apagar el sonido propio de la placa, así que el amplificador I2S se prueba en el banco y, si choca, va en una placa aparte.</p>
+  </section>
+
+  <section aria-labelledby="voice">
+    <h2 id="voice">La voz</h2>
+    <p class="lead">Para los eventos importantes el tablero también habla. El texto a voz pasa en el servidor: escribe la frase con las cifras agregadas, la convierte en MP3 y se la manda al tablero, que sólo la reproduce.</p>
+    <div class="grid2">
+      <div class="card">
+        <h3>Cómo llega la voz</h3>
+        <ul class="clean">
+          <li>El servidor detecta el evento: un récord, una alerta, un cumpleaños.</li>
+          <li>Arma la frase con una plantilla y las cifras del día.</li>
+          <li>La convierte en MP3 ahí mismo, en el servidor, con texto a voz (ElevenLabs u otro).</li>
+          <li>Le manda el MP3 al tablero por WiFi, con el mensaje que va en pantalla.</li>
+          <li>El controlador lo reproduce por el amplificador y el parlante. No sabe de texto a voz: sólo recibe un MP3.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Qué diría</h3>
+        <ul class="clean">
+          <li>«¡Octubre fue el mes con más solicitudes de la historia: 35.140!»</li>
+          <li>«¡Primera venta de Finandina! ¡Vámola!»</li>
+          <li>«Atención: la API está caída.»</li>
+          <li>«¡Feliz cumpleaños, Pepito!»</li>
+          <li>«Bienvenida al equipo, Sofía.»</li>
+        </ul>
+        <p class="note">En la simulación de arriba, con «Sonido» prendido, estos mensajes se dicen con la voz del navegador. La del tablero es el MP3 que genera el servidor y suena más natural.</p>
+      </div>
+      <div class="card">
+        <h3>Reglas</h3>
+        <ul class="clean">
+          <li>La voz sigue la misma regla que la pantalla: sólo cifras agregadas, nunca nombres ni datos de clientes.</li>
+          <li>Habla sólo en eventos, no en cada vuelta de la rotación: una oficina con voz cada 7 s no se aguanta.</li>
+          <li>Frases de menos de 6 segundos, con volumen fijo y horario de oficina.</li>
+          <li>Las frases fijas (alerta, bienvenida) se generan una vez y se guardan; sólo las que llevan cifras se generan cada vez.</li>
+        </ul>
+      </div>
+    </div>
+    <p class="warnbox">Que el mismo ESP32-S3 maneje los paneles y el audio a la vez no está comprobado: los paneles usan su salida de pantalla (LCD) y el audio usa I2S, que en el S3 son periféricos distintos, pero nadie lo documenta con 8 paneles. Se prueba en el banco. Si no da, el audio va en una segunda placa ESP32-S3 al lado del parlante (unos US$10–15 más), que recibe el MP3 del mismo servidor.</p>
+  </section>
+
+  <section aria-labelledby="color">
+    <h2 id="color">Los colores, contra el panel real</h2>
+    <p class="lead">Los paneles son RGB a todo color: cada LED mezcla rojo, verde y azul. La librería saca hasta 24 bits de color (8 por canal), así que los colores de la simulación se pueden mostrar tal cual.</p>
+    <div class="swatches">
+      <span class="sw"><i style="background: rgb(236,234,226)"></i>blanco cálido · cifras y texto</span>
+      <span class="sw"><i style="background: #05d587"></i>verde CreditOp #05D587 · lo que importa</span>
+      <span class="sw"><i style="background: rgb(128,126,156)"></i>lavanda grisáceo · etiquetas</span>
+      <span class="sw"><i style="background: rgb(255,84,72)"></i>rojo · alertas y bajadas</span>
+      <span class="sw"><i style="background: rgb(255,206,84)"></i>amarillo · avisos y récords</span>
+      <span class="sw"><i style="background: rgb(40,200,175)"></i>turquesa · mascota</span>
+      <span class="sw"><i style="background: #877aff"></i>morado CreditOp · detalle</span>
+    </div>
+    <ul class="clean">
+      <li><b>Lo que es igual:</b> los colores planos y saturados, que es todo lo que usa el diseño. En el panel se ven más vivos que en una pantalla.</li>
+      <li><b>Lo que cambia:</b> con 8 paneles en el ESP32-S3 la librería puede bajar la profundidad de color para no parpadear; los degradados se verían en escalones. El diseño no usa degradados, y con la Raspberry Pi de la opción 3 no pasa.</li>
+      <li><b>El gris:</b> es un LED blanco a poca potencia, y a brillo medio se ve como un blanco tenue, un poco azulado. Por eso sólo se usa para etiquetas.</li>
+      <li><b>El negro:</b> un LED apagado es negro de verdad y la cara del panel es negra; no hay «fondo» que se vea gris como en la simulación.</li>
+      <li><b>Los de marca:</b> fondo negro, blanco para lo que se lee, el verde CreditOp (#05D587) sólo para el dato que importa, el morado (#4C39FF, en su tono claro para que se lea en LED) sólo como detalle chico, y las etiquetas en el lavanda #9B99B1 de la marca. Sin degradados ni fondos de color: en LED un fondo «oscuro» se ve como un resplandor y ensucia.</li>
+      <li><b>El ángulo:</b> ≥ 140–160° según la hoja de Waveshare; desde los 4 puestos, de frente y hacia arriba, se ve sin cambio de color.</li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="arch">
+    <h2 id="arch">Arquitectura</h2>
+    <p class="lead">Un servidor propio junta los datos, decide qué se muestra y le manda al controlador por WiFi el JSON de cada mensaje y, cuando hay voz, el MP3 ya hecho. El controlador sólo dibuja y reproduce: no consulta nada por su cuenta.</p>
+    <div class="scroll arch">
+      <svg viewBox="0 0 900 250" role="img" aria-label="Fuentes de datos hacia el servidor; el servidor convierte el texto a voz y le manda JSON y MP3 al controlador por WiFi; el controlador maneja los paneles por el adaptador HUB75 y el parlante por el amplificador">
+        <defs>
+          <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="arrow" d="M0,0 L10,5 L0,10 z"/></marker>
+          <marker id="arw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="arrow wifi" d="M0,0 L10,5 L0,10 z"/></marker>
+        </defs>
+        <rect class="box" x="10" y="14" width="200" height="46" rx="6"/><text x="24" y="35">Base de producción</text><text class="sub" x="24" y="51">sólo lectura, agregados</text>
+        <rect class="box" x="10" y="72" width="200" height="46" rx="6"/><text x="24" y="93">Proyectos</text><text class="sub" x="24" y="109">avance que carga el equipo</text>
+        <rect class="box" x="10" y="130" width="200" height="46" rx="6"/><text x="24" y="151">Monitoreo de la API</text><text class="sub" x="24" y="167">caídas, errores, uptime</text>
+        <rect class="box" x="10" y="188" width="200" height="46" rx="6"/><text x="24" y="209">Calendario del equipo</text><text class="sub" x="24" y="225">cumpleaños, ingresos</text>
+
+        <path class="wire" d="M210,37 C250,37 250,124 300,124" marker-end="url(#ar)"/>
+        <path class="wire" d="M210,95 C250,95 250,124 300,124" marker-end="url(#ar)"/>
+        <path class="wire" d="M210,153 C250,153 250,124 300,124" marker-end="url(#ar)"/>
+        <path class="wire" d="M210,211 C250,211 250,124 300,124" marker-end="url(#ar)"/>
+
+        <rect class="box hot" x="302" y="70" width="220" height="125" rx="6"/>
+        <text x="318" y="94" font-weight="600">Servidor propio</text>
+        <text class="sub" x="318" y="115">cola con prioridad</text>
+        <text class="sub" x="318" y="132">rotación en ciclo</text>
+        <text class="sub" x="318" y="149">ajusta imágenes al tablero</text>
+        <text class="sub" x="318" y="166">valida los 5 tipos</text>
+        <text class="sub" x="318" y="183">texto a voz → MP3</text>
+
+        <path class="wire wifi" d="M522,124 L596,124" marker-end="url(#arw)"/>
+        <text class="sub" x="528" y="114">JSON + MP3</text>
+        <text class="sub" x="528" y="142">por WiFi</text>
+
+        <rect class="box" x="598" y="94" width="130" height="60" rx="6"/><text x="612" y="119">Controlador</text><text class="sub" x="612" y="137">ESP32-S3 o Pi</text>
+
+        <path class="wire" d="M728,110 C750,110 750,53 768,53" marker-end="url(#ar)"/>
+        <path class="wire" d="M728,138 C750,138 750,143 768,143" marker-end="url(#ar)"/>
+        <rect class="box" x="770" y="30" width="120" height="46" rx="6"/><text x="784" y="51">Paneles</text><text class="sub" x="784" y="67">adaptador HUB75</text>
+        <rect class="box" x="770" y="120" width="120" height="46" rx="6"/><text x="784" y="141">Amplificador</text><text class="sub" x="784" y="157">I2S · MAX98357A</text>
+        <path class="wire" d="M830,166 L830,192" marker-end="url(#ar)"/>
+        <rect class="box" x="770" y="194" width="120" height="46" rx="6"/><text x="784" y="215">Parlante</text><text class="sub" x="784" y="231">3 W, chiquito</text>
+      </svg>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <h3>El contrato: cinco tipos y nada más</h3>
+        <dl class="kv">
+          <dt><code>text</code></dt><dd>una o dos líneas, fija o desplazándose</dd>
+          <dt><code>counter</code></dt><dd>etiqueta, valor y, si hay, meta con barra</dd>
+          <dt><code>image</code></dt><dd>mapa de bits ya ajustado al panel</dd>
+          <dt><code>sound</code></dt><dd>uno de los sonidos cortos guardados</dd>
+          <dt><code>voice</code></dt><dd>un MP3 ya generado por el servidor; el tablero sólo lo reproduce</dd>
+        </dl>
+        <p class="note">Cualquier otro tipo se rechaza. Un mensaje mal formado no puede colgar el tablero.</p>
+      </div>
+      <div class="card">
+        <h3>Un mensaje de ejemplo</h3>
+<pre>{
+  "type": "counter",
+  "priority": "normal",
+  "duration_s": 6,
+  "label": "DESEMBOLSOS NOV",
+  "value": 1284,
+  "goal": 1650,
+  "sound": null
+}
+
+{
+  "type": "voice",
+  "priority": "event",
+  "mp3": "http://servidor.local/voz/record-1125.mp3",
+  "duration_s": 4
+}</pre>
+        <p class="note"><code>priority: "critical"</code> interrumpe la rotación hasta que se resuelve.</p>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="content">
+    <h2 id="content">Qué muestra</h2>
+    <div class="grid2">
+      <div class="card cat">
+        <h3><span class="dot" style="background: var(--accent)"></span>Negocio</h3>
+        <ul class="clean">
+          <li>Descargas de la app</li>
+          <li>Solicitudes del día</li>
+          <li>Ventas de hoy contra ayer a la misma hora</li>
+          <li>Créditos aprobados y desembolsados</li>
+          <li>Monto del mes con barra hacia la meta</li>
+          <li>Qué comercios suben y cuáles bajan en el trimestre, en un tablero de aeropuerto; y a cuánto cerraría el mes a este ritmo</li>
+          <li>Las solicitudes en vivo: cada una avanza por entran, perfil, entidad y venta, y se ve dónde se queda</li>
+          <li>La carrera del año: las ventas acumuladas semana a semana, con los rebases entre comercios</li>
+          <li>Top de comercios y de entidades del año, y el crecimiento por mes desde el primer desembolso</li>
+          <li>Un comercio o una entidad en el tiempo: sus ventas mes a mes desde que empezó, cuánto cambió cada año, su mejor mes y, si bajó, cuánto</li>
+          <li>Récords, con un sonido especial</li>
+          <li>Atención: los comercios sin solicitudes en 30 días y los que dejaron de usar CreditOp, los que vienen frenando, las entidades asignadas que nadie usa, las que reciben solicitudes pero casi no venden y los créditos aprobados que no se desembolsaron</li>
+          <li>Canales: la primera venta por e-commerce, las descargas de la app y la primera compra desde la app</li>
+          <li>Los primeros: un comercio que sale a producción y la primera venta de un comercio o de una entidad</li>
+        </ul>
+      </div>
+      <div class="card cat">
+        <h3><span class="dot" style="background: var(--crit)"></span>Desarrollo</h3>
+        <ul class="clean">
+          <li>Caídas o errores de la API (alerta crítica)</li>
+          <li>El avance de los proyectos: integraciones y canales, en porcentaje</li>
+          <li>Uptime</li>
+        </ul>
+      </div>
+      <div class="card cat">
+        <h3><span class="dot" style="background: var(--ok)"></span>Cultura</h3>
+        <ul class="clean">
+          <li>Cumpleaños y aniversarios</li>
+          <li>Bienvenidas a quien entra</li>
+          <li>La mascota en pixel art</li>
+          <li>Hora y clima cuando no hay nada más</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Prioridad</h3>
+        <dl class="kv">
+          <dt>Crítica</dt><dd>interrumpe, suena dos veces, lo dice en voz y se queda hasta resolverse</dd>
+          <dt>Evento</dt><dd>entra en el próximo turno con un pip</dd>
+          <dt>Normal</dt><dd>rota en ciclo, 7 s por mensaje</dd>
+          <dt>Relleno</dt><dd>hora y clima</dd>
+        </dl>
+      </div>
+    </div>
+    <p class="legal"><b>Sólo cifras agregadas.</b> Nunca nombres, cédulas ni montos individuales de clientes (Ley 1581 de 2012). Lo que muestra el tablero sale de conteos y sumas; el servidor no guarda nada de un cliente.</p>
+  </section>
+
+  <section aria-labelledby="src">
+    <h2 id="src">Fuentes</h2>
+    <div class="src">
+      <a href="https://www.waveshare.com/wiki/Template:RGB-Matrix-P4-64x32_Spec" target="_blank" rel="noopener">Waveshare · especificación del RGB-Matrix-P4-64x32 (256×128 mm, 5 V 4 A, ≤ 20 W, 1/16 scan)</a>
+      <a href="https://www.waveshare.com/rgb-matrix-p4-64x32.htm" target="_blank" rel="noopener">Waveshare · tienda y contenido de la caja</a>
+      <a href="https://github.com/mrcodetastic/ESP32-HUB75-MatrixPanel-DMA" target="_blank" rel="noopener">ESP32-HUB75-MatrixPanel-DMA · color hasta 24 bits, paneles encadenados</a>
+      <a href="https://www.adafruit.com/product/5778" target="_blank" rel="noopener">Adafruit · Matrix Portal S3</a>
+      <a href="https://www.adafruit.com/product/3006" target="_blank" rel="noopener">Adafruit · amplificador I2S MAX98357A (3,2 W en 4 Ω, 2,7–5,5 V)</a>
+      <a href="https://www.adafruit.com/product/3351" target="_blank" rel="noopener">Adafruit · parlante 3 W 4 Ω</a>
+      <a href="https://github.com/schreibfaul1/ESP32-audioI2S" target="_blank" rel="noopener">ESP32-audioI2S · MP3 por WiFi en ESP32-S3</a>
+      <a href="https://www.hackster.io/news/this-large-format-led-matrix-display-chains-12-panels-to-a-single-adafruit-matrix-portal-s3-d28617468d8a" target="_blank" rel="noopener">Hackster · 12 paneles en un Matrix Portal S3</a>
+      <a href="https://octopart.com/es/part/mean-well/LRS-200-5" target="_blank" rel="noopener">Octopart · Mean Well LRS-200-5</a>
+      <a href="https://www.fervicom.com/categoria/inicio/pantallas-led/" target="_blank" rel="noopener">Fervicom · pantallas LED en Bogotá</a>
+    </div>
+  </section>
+
+</div>
+
+<script>
+(() => {
+  // --- fuente de 5×7: cada carácter, 7 filas de 5 bits (el bit 4 es la columna izquierda) ---
+  const F = {
+    A:[14,17,17,31,17,17,17],B:[30,17,17,30,17,17,30],C:[14,17,16,16,16,17,14],D:[30,17,17,17,17,17,30],
+    E:[31,16,16,30,16,16,31],F:[31,16,16,30,16,16,16],G:[14,17,16,23,17,17,15],H:[17,17,17,31,17,17,17],
+    I:[14,4,4,4,4,4,14],J:[7,2,2,2,2,18,12],K:[17,18,20,24,20,18,17],L:[16,16,16,16,16,16,31],
+    M:[17,27,21,21,17,17,17],N:[17,17,25,21,19,17,17],O:[14,17,17,17,17,17,14],P:[30,17,17,30,16,16,16],
+    Q:[14,17,17,17,21,18,13],R:[30,17,17,30,20,18,17],S:[15,16,16,14,1,1,30],T:[31,4,4,4,4,4,4],
+    U:[17,17,17,17,17,17,14],V:[17,17,17,17,17,10,4],W:[17,17,17,21,21,21,10],X:[17,17,10,4,10,17,17],
+    Y:[17,17,10,4,4,4,4],Z:[31,1,2,4,8,16,31],
+    0:[14,17,19,21,25,17,14],1:[4,12,4,4,4,4,14],2:[14,17,1,2,4,8,31],3:[31,2,4,2,1,17,14],
+    4:[2,6,10,18,31,2,2],5:[31,16,30,1,1,17,14],6:[6,8,16,30,17,17,14],7:[31,1,2,4,8,8,8],
+    8:[14,17,17,14,17,17,14],9:[14,17,17,15,1,2,12],
+    " ":[0,0,0,0,0,0,0],".":[0,0,0,0,0,12,12],",":[0,0,0,0,12,4,8],":":[0,12,12,0,12,12,0],
+    "!":[4,4,4,4,4,0,4],"-":[0,0,0,31,0,0,0],"/":[1,1,2,4,8,16,16],"%":[24,25,2,4,8,19,3],
+    "+":[0,4,4,31,4,4,0],"°":[12,18,18,12,0,0,0],"·":[0,0,0,12,12,0,0],"$":[4,15,20,14,5,30,4]
+  };
+  F["\u0001"] = [13,22,17,25,21,19,17];
+  F["▲"] = [0,4,14,31,0,0,0];               // flecha de subida
+  F["▼"] = [0,31,14,4,0,0,0];               // flecha de bajada
+  F["→"] = [0,4,2,31,2,4,0];
+  F["="] = [0,0,31,0,31,0,0];   // Ñ: la tilde arriba y la N en 5 filas
+  const norm = s => s.toUpperCase().replace(/Ñ/g, "\u0001").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const tw = (s, k) => norm(s).length * 6 * k - k;
+
+  function makeBuf(w, h) { return { w, h, d: new Uint8ClampedArray(w * h * 3) }; }
+  function px(b, x, y, c) {
+    x |= 0; y |= 0; if (x < 0 || y < 0 || x >= b.w || y >= b.h) return;
+    const i = (y * b.w + x) * 3; b.d[i] = c[0]; b.d[i + 1] = c[1]; b.d[i + 2] = c[2];
+  }
+  function rect(b, x, y, w, h, c) { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) px(b, x + i, y + j, c); }
+  function text(b, s, x, y, k, c) {
+    for (const ch of norm(s)) {
+      const g = F[ch] || F[" "];
+      for (let r = 0; r < 7; r++) for (let col = 0; col < 5; col++)
+        if (g[r] & (16 >> col)) rect(b, x + col * k, y + r * k, k, k, c);
+      x += 6 * k;
+    }
+  }
+
+  // Una paleta para todo el tablero: cifras en blanco cálido; el verde CreditOp como único acento (lo bueno, lo
+  // importante); un lavanda grisáceo para todas las etiquetas; rojo y amarillo suaves sólo para bajadas, alertas y
+  // récords. «amber» quedó como nombre histórico: hoy es el verde del acento.
+  const C = { amber:[5,213,135], white:[236,234,226], gray:[128,126,156], green:[5,213,135],
+              red:[255,84,72], dred:[80,12,10], yellow:[255,206,84], teal:[40,200,175], dim:[34,34,46],
+              pink:[255,110,170], blue:[90,150,255], amberDim:[22,105,74],
+              hNeg:[128,126,156], hDev:[128,126,156], hCul:[128,126,156],
+              // marca CreditOp, del sistema de diseño del front: morado #4C39FF, verde #05D587, violeta #252256, verde claro #AFF248
+              bP:[76,57,255], bP3:[135,122,255], bG:[5,213,135], bLG:[175,242,72], bV:[37,34,86], bVd:[16,14,40],
+              bLav:[155,153,177], bTrack:[30,30,42] };   // lavanda = violet-200 #9B99B1, para etiquetas
+
+  // --- utilidades de dibujo y animación ---
+  const clamp = v => Math.max(0, Math.min(1, v));
+  const ease = v => 1 - Math.pow(1 - clamp(v), 3);
+  const mul = (c, a) => c.map(v => v * a | 0);
+  const mix = (a, c, f) => a.map((v, i) => v + (c[i] - v) * clamp(f) | 0);
+  const hash = i => { const s = Math.sin(i * 12.9898) * 43758.5453; return s - Math.floor(s); };
+  const hsv = h => { const f = n => { const k = (n + h * 6) % 6; return 255 * (1 - Math.max(0, Math.min(k, 4 - k, 1))) | 0; }; return [f(5), f(3), f(1)]; };
+  const fmt = n => Math.round(n).toLocaleString("es-CO");
+  const cx = (b, s, k) => Math.floor((b.w - tw(s, k)) / 2);
+  const rx = (b, s, k, m = 2) => b.w - m - tw(s, k);
+  // la letra que se escribe sola, con el cursor mientras escribe
+  function typed(b, s, x, y, k, c, t, t0 = 0, cps = 24) {
+    const n = Math.max(0, Math.min(s.length, Math.floor((t - t0) * cps)));
+    text(b, s.slice(0, n), x, y, k, c);
+    if (n < s.length && t >= t0) rect(b, x + n * 6 * k, y, k, 7 * k, c);
+  }
+  // letras que ondulan; color fijo o una función por letra
+  function wave(b, s, x, y, k, c, t, amp = 1) {
+    [...norm(s)].forEach((ch, i) => {
+      const dy = Math.round(Math.sin(t * 6 - i * 0.6) * amp);
+      text(b, ch, x + i * 6 * k, y + dy, k, typeof c === "function" ? c(i) : c);
+    });
+  }
+  // la cabecera de cada mensaje: categoría a la izquierda, dato a la derecha
+  function head(b, label, color, right, rc = C.gray, t = 9) {
+    const y = b.h >= 64 ? 3 : 1;
+    typed(b, label, 2, y, 1, color, t, 0, 40);
+    if (right) text(b, right, rx(b, right, 1), y, 1, mul(rc, ease(t / 0.6)));
+  }
+  function art(b, rows, x, y, k, map) {
+    rows.forEach((row, r) => [...row].forEach((ch, c) => { const col = map[ch]; if (col) rect(b, x + c * k, y + r * k, k, k, col); }));
+  }
+  function confetti(b, t, n, pal = [C.pink, C.yellow, C.teal, C.blue, C.green, C.amber]) {
+    for (let i = 0; i < n; i++) {
+      const sp = 8 + hash(i + 7) * 16, y = (hash(i + 3) * (b.h + 6) + t * sp) % (b.h + 6) - 3;
+      const x = hash(i) * b.w + Math.sin(t * 2 + i) * 2;
+      px(b, x, y, pal[i % pal.length]); if (b.h >= 64) px(b, x + 1, y, pal[i % pal.length]);
+    }
+  }
+  function sparkles(b, t, n, c) {
+    for (let i = 0; i < n; i++) {
+      const x = hash(i + 11) * b.w | 0, y = hash(i + 29) * b.h | 0, s = Math.sin(t * 4 + hash(i + 5) * 6.28);
+      if (s > 0.75) { px(b, x, y, c); px(b, x - 1, y, mul(c, .5)); px(b, x + 1, y, mul(c, .5)); px(b, x, y - 1, mul(c, .5)); px(b, x, y + 1, mul(c, .5)); }
+      else if (s > 0.3) px(b, x, y, mul(c, .45));
+    }
+  }
+  function bar(b, x, y, w, h, frac, c, t) {
+    rect(b, x, y, w, h, C.dim);
+    const f = Math.round(w * clamp(frac));
+    rect(b, x, y, f, h, c);
+    const sx = (t * 140) % (f + 60) - 30;          // brillo que recorre la barra
+    for (let i = 0; i < 8; i++) if (sx + i >= 0 && sx + i < f) rect(b, x + sx + i, y, 1, h, mix(c, [200,255,225], 0.25 + 0.05 * i));   // un brillo del mismo color, más claro
+  }
+
+  // íconos de 12×12 al estilo emoji, para los avisos de «primero»
+  const ICONS = {
+    rocket: [".....ww.....", "....wwww....", "....wggw....", "....wggw....", "....wwww....", "...wwwwww...",
+             "..wwwwwwww..", "..ww.ww.ww..", "....aaaa....", ".....aa.....", "....a..a....", "............"],
+    medal:  ["..pp....pp..", "...pp..pp...", "....pppp....", ".....pp.....", "....yyyy....", "...yyyyyy...",
+             "..yyyywyyy..", "..yyywwyyy..", "..yyyywyyy..", "..yyyywyyy..", "...yyyyyy...", "....yyyy...."],
+    cart:   ["............", "ww..........", ".w..........", ".wgggggggg..", ".wg......g..", ".wg......g..",
+             ".wgggggggg..", "..w.........", "..wwwwwwww..", "............", "...ww...ww..", "...ww...ww.."],
+    phone:  ["...wwwwww...", "...w....w...", "...wggggw...", "...wggggw...", "...wggggw...", "...wggggw...",
+             "...wggggw...", "...wggggw...", "...w....w...", "...w.ww.w...", "...w....w...", "...wwwwww..."],
+    siren:  ["y....rr....y", ".y..rrrr..y.", "...rrrrrr...", "..rrwrrrrr..", "y.rrwrrrrr.y", "..rrrrrrrr..",
+             "..rrrrrrrr..", "..rrrrrrrr..", ".kkkkkkkkkk.", ".kkkkkkkkkk.", "............", "............"],
+    balloon:["..bbb..", ".bbbbb.", ".bwbbb.", ".bbbbb.", ".bbbbb.", "..bbb..", "...b...", "...w...", "....w..",
+             "...w...", "....w..", "...w..."],
+    weather:["r...r.......", "..yyy..r....", ".yyyyy......", "ryyyyy.ww...", ".yyyywwwwww.", "..yywwwwwwww",
+             "...wwwwwwwww", "..wwwwwwwwww", "..wwwwwwwwww", "...wwwwwwww.", "............", "............"],
+    trophy: [".yyyyyyyyyy.", "yyywyyyyyyyy", "y.ywyyyyyy.y", "y.ywyyyyyy.y", ".yyyyyyyyyy.", "..yyyyyyyy..",
+             "...yyyyyy...", ".....yy.....", ".....yy.....", "....aaaa....", "...aaaaaa...", "...kkkkkk..."],
+    popper: ["..........p.", ".....g..p...", "..b.....y..p", "......y.....", "...ooo..g...", "..ooooo.....",
+             ".ooooo..b...", ".oooo.......", "ooo.........", "oo..........", "o...........", "............"],
+    hand:   ["....s.s.....", "...s.s.s....", "...s.s.s.s..", "...s.s.s.s..", "..ssssssss..", ".s.sssssss..",
+             ".ssssssss...", "..sssssss...", "...ssssss...", "....ssss....", "............", "............"],
+    fire:   [".....r......", "....rr......", "....rrr..r..", "...rrrr.rr..", "..rrrorrrr..", "..rroorrrr..",
+             ".rrooooorrr.", ".rrooyyoorr.", ".rroyyyyorr.", "..rooyyoor..", "...rooooor..", "....rrrrr..."],
+    check:  [".gggggggggg.", "gggggggggggg", "gggggggggwgg", "ggggggggwwgg", "gggggggwwggg", "ggwgggwwgggg",
+             "ggwwgwwggggg", "gggwwwgggggg", "ggggwggggggg", "gggggggggggg", "gggggggggggg", ".gggggggggg."],
+    heart:  [".ggg...ggg..", "ggggg.ggggg.", "gwggggggggg.", "ggggggggggg.", "ggggggggggg.", ".ggggggggg..",
+             "..ggggggg...", "...ggggg....", "....ggg.....", ".....g......", "............", "............"],
+    gear:   ["....kkkk....", ".kk.kkkk.kk.", ".kkkkkkkkkk.", "..kkk..kkk..", "kkkk....kkkk", "kkk......kkk",
+             "kkk......kkk", "kkkk....kkkk", "..kkk..kkk..", ".kkkkkkkkkk.", ".kk.kkkk.kk.", "....kkkk...."],
+    target: ["...gggggg...", "..g......g..", ".g..gggg..g.", "g..g....g..g", "g.g..ww..g.g", "g.g.wwww.g.g",
+             "g.g.wwww.g.g", "g.g..ww..g.g", "g..g....g..g", ".g..gggg..g.", "..g......g..", "...gggggg..."],
+    bag:    ["....kk.kk...", ".....kkk....", "....yyyy....", "...yyyyyy...", "..yyywwyyy..", ".yyywyyyyyy.",
+             ".yyyywwyyyy.", ".yyyyyywyyy.", ".yyywwwyyyy.", ".yyyyyyyyyy.", "..yyyyyyyy..", "...yyyyyy..."],
+    bill:   ["............", "............", "gggggggggggg", "gwggggggggwg", "ggggwwwwgggg", "gggwggggwggg",
+             "gggwggggwggg", "ggggwwwwgggg", "gwggggggggwg", "gggggggggggg", "............", "............"],
+    unplug: ["..w.w..", "..w.w..", ".wwwww.", ".wwwww.", "..www..", "...w...", "...w..."],
+    chartDown: ["wr.....", "w.r....", "w..r.r.", "w...r.r", "w.....r", "w......", "wwwwwww"],
+    hourglass: ["wwwwwww", ".w...w.", "..wyw..", "...w...", "..w.w..", ".wyyyw.", "wwwwwww"],
+    arrowDown: ["...r...", "...r...", "...r...", "r..r..r", ".r.r.r.", "..rrr..", "...r..."],
+    shop:   ["....wwww....", "...w....w...", "...w....w...", ".gggggggggg.", ".gggggggggg.", ".gggwggwggg.",
+             ".gggggggggg.", ".gggggggggg.", ".gggggggggg.", ".gggggggggg.", ".gggggggggg.", "............"],
+    paper:  ["wwwwwww.....", "w.....ww....", "w.....w.w...", "w.....wwww..", "w.gg.....w..", "w........w..",
+             "w.ggggg..w..", "w........w..", "w.gggg...w..", "w........w..", "wwwwwwwwww..", "............"]
+  };
+  const BAG = { y: [215,150,55], w: [255,240,210], k: [140,90,45] }, BILL = { g: [40,170,90], w: [200,250,215] };
+  const ICON_COLORS = { w: [235,235,230], g: [5,213,135], a: [255,176,59], y: [255,205,60], p: [135,122,255] };
+
+  function attnHead(b, icon, label, right, t) {
+    const big = b.h >= 64, k = big ? 2 : 1, y = big ? 3 : 1, iy = big ? 0 : 1;
+    art(b, ICONS[icon], 2, iy, k, { w: [190,190,205], r: C.red, y: C.yellow });
+    if (icon === "unplug") for (let j = 0; j < 7; j++) rect(b, 2 + j * k, iy + (6 - j) * k, k, k, C.red);   // la raya de «sin uso»
+    text(b, label, 2 + 7 * k + 4, y, 1, C.gray);
+    if (right) text(b, right, rx(b, right, 1), y, 1, mul(C.gray, ease((t - 0.4) / 0.5)));
+  }
+  // Avisos de «primero»: cortos y para el equipo, sin explicar lo obvio. Tres piezas centradas:
+  //   qué pasó (verde, parpadea dos veces) · el nombre (grande, blanco) · el cierre (VAMOLA!!!)
+  function firstOf(b, t, o) {
+    const big = b.h >= 64, blink = t < 0.9 && (t * 6 | 0) % 2 === 1;
+    sparkles(b, t, big ? 12 : 6, mul(C.bG, 0.5));
+    const foot = !big ? "" : o.foot === undefined ? "VAMOLA!!!" : o.foot;   // en 256×32 no cabe con aire: va sin cierre
+    const k = big ? 3 : 2, ik = big ? 2 : 1, iw = 12 * ik, gap = big ? 8 : 5;
+    const nw = tw(o.name, k), x = (b.w - (iw + gap + nw)) >> 1;       // ícono + nombre, centrados juntos
+    const y0 = big ? (b.h - (7 + 6 + 7 * k + (foot ? 6 + 7 : 0))) >> 1 : (foot ? 1 : 4);
+    const ny = big ? y0 + 13 : (foot ? 10 : 14);
+    if (!blink) text(b, o.what, cx(b, o.what, 1), y0, 1, C.bG);
+    if (t > 0.25) {                                                     // el ícono aparece y rebota suave
+      const bob = Math.round(Math.abs(Math.sin(t * 3)) * (big ? 2 : 1));
+      art(b, ICONS[o.icon], x, ny + ((7 * k - iw) >> 1) - bob, ik, ICON_COLORS);
+    }
+    typed(b, o.name, x + iw + gap, ny, k, C.white, t, 0.4, 14);
+    if (foot) text(b, foot, cx(b, foot, 1), big ? ny + 7 * k + 6 : 25, 1, mul(C.bLav, ease((t - (big ? 1.6 : 1.4)) / 0.5)));
+  }
+
+  const MEDAL = [[255,205,60], [200,205,215], [205,127,50]];   // oro, plata, bronce para los puestos 1, 2 y 3
+
+  const OWL = [
+    "..o..........o..", "..oo........oo..", "..oooooooooooo..", ".oooooooooooooo.",
+    ".owwwwoooowwwwo.", ".owkkwoooowkkwo.", ".owkkwoooowkkwo.", ".owwwwoyyowwwwo.",
+    ".ooooooyyoooooo.", ".oooooooooooooo.", "..oooyyyyyyooo..", "..oooyyyyyyooo..",
+    "...oooooooooo...", "....yy....yy....", "................", "................"
+  ];
+  const CAKE = [
+    ".......f........", "......fyf.......", ".......c........", ".......c........",
+    "..pppppppppppp..", ".pppwppppwpppwp.", ".pbbpbbbpbbbbpb.", ".bbbbbbbbbbbbbb.",
+    ".wwwwwwwwwwwwww.", ".bbbbbbbbbbbbbb.", ".bbppbbbbbbppbb.", ".bbbbbbbbbbbbbb.",
+    "gggggggggggggggg", "................", "................", "................"
+  ];
+  const ARROW = ["...x...", "..xxx..", ".xxxxx.", "xxxxxxx", "..xxx..", "..xxx..", "..xxx.."];
+  const owl = (b, x, y, k, blink) => art(b, OWL, x, y, k, { o: C.teal, w: C.white, k: blink ? C.white : [10,10,12], y: C.amber });
+
+  // --- los mensajes: cada uno dibuja en un búfer de 256×32 o 256×64 en el instante t (s) ---
+  // Rejilla común: margen de 2 px a los lados; cabecera en y=1 (32) o y=3 (64); todo en múltiplos del alto de letra.
+  let funnelT = -1;                     // el embudo suena sólo con lo que pasó desde el cuadro anterior
+  const SCENES = [
+    { id: "today", desc: "Lo del día: descargas de la app, solicitudes y créditos aprobados, contra ayer a la misma hora.", group: "Negocio", label: "Resumen del día", draw(b, t) {
+      const big = b.h >= 64;
+      const cols = [["DESCARGAS", 1820, "+12% VS AYER", C.white], ["SOLICITUDES", 640, "+8% VS AYER", C.white], ["APROBADAS", 212, "+5% VS AYER", C.green]];
+      const MINI = [[".www.", "w...w", "wgggw", "wgggw", "wgggw", "w.w.w", ".www."],     // 📱
+                    ["wwww.", "w..ww", "wgg.w", "w...w", "wggww", "w...w", "wwwww"],     // 📄
+                    [".....", "....g", "...gg", "g.gg.", "ggg..", ".g...", "....."]];    // ✔
+      for (let s = 1; s < 3; s++) rect(b, Math.round(b.w * s / 3), big ? 8 : 3, 1, big ? 48 : 26, C.dim);
+      cols.forEach(([lab, v, d, c], i) => {
+        const mid = Math.round(b.w * (2 * i + 1) / 6), t0 = i * 0.25, n = fmt(v * ease((t - t0) / 1.4));
+        const ly = big ? 10 : 3, ny = big ? 24 : 14;
+        const gx = mid - ((5 + 4 + tw(lab, 1)) >> 1), a0 = ease((t - t0) / 0.4);
+        art(b, MINI[i], gx, ly, 1, { w: mul([170,170,190], a0), g: mul(C.green, a0) });
+        text(b, lab, gx + 9, ly, 1, mul(C.gray, a0));
+        text(b, n, mid - (tw(n, 2) >> 1), ny, 2, c);
+        if (big) text(b, d, mid - (tw(d, 1) >> 1), 46, 1, mul(C.green, ease((t - t0 - 1.2) / 0.5)));
+      });
+    } },
+    { id: "today-sales", desc: "Las ventas (créditos desembolsados) de hoy y su monto, contra las que llevábamos ayer a esta misma hora.", group: "Negocio", label: "Ventas de hoy", draw(b, t) {
+      // ventas (desembolsos) de hoy contra ayer a la misma hora. Medido en producción: el 25-nov-2026 hasta las 17:15
+      // iban 194 ventas por $692 M; el 24-nov a esa hora iban 131 (+48 %). En vivo lo calcula el servidor a cada minuto.
+      const big = b.h >= 64, v = 194, prev = 131, cur = v * ease(t / 1.6), num = fmt(cur);
+      const d = "+" + Math.round(100 * (v - prev) / prev) + "%", da = ease((t - 1.4) / 0.5);
+      head(b, "VENTAS DE HOY", C.hNeg, big ? "VS AYER" : d + " VS AYER", big ? C.gray : C.green, t);
+      const flap = (t * 3 | 0) % 2;
+      if (big) {
+        art(b, ICONS.bill, 2, 12 + flap, 2, BILL);
+        text(b, num, 32, 14, 3, C.white);
+        const lx = 32 + tw("194", 3) + 8;
+        text(b, "$692 M", lx, 21, 1, C.gray);
+        text(b, d, rx(b, d, 3), 14, 3, mul(C.green, da));
+        const bx = 32, bw = b.w - 2 - 24 - bx;                       // hoy y ayer, en la misma escala
+        text(b, "HOY", 2, 42, 1, C.gray);  bar(b, bx, 42, bw, 5, cur / v, C.green, t);
+        text(b, fmt(cur), rx(b, fmt(cur), 1), 41, 1, C.white);
+        const pa = ease((t - 0.4) / 1.4);
+        text(b, "AYER", 2, 53, 1, C.gray); rect(b, bx, 53, bw, 5, C.dim); rect(b, bx, 53, Math.round(bw * prev / v * pa), 5, C.bLav);
+        text(b, String(prev), rx(b, String(prev), 1), 52, 1, C.gray);
+      } else {
+        art(b, ICONS.bill, 2, 11 + flap, 1, BILL);
+        text(b, num, 18, 11, 2, C.white);
+        text(b, "$692 M", 18 + tw("194", 2) + 6, 18, 1, C.gray);
+      }
+    } },
+    { id: "disbursed", desc: "Los créditos desembolsados en el mes, contra la meta del mes.", group: "Negocio", label: "Desembolsos y meta", draw(b, t) {
+      const big = b.h >= 64, goal = 1650, v = 1284 * ease(t / 1.8), num = fmt(v), pct = Math.round(100 * v / goal) + "%";
+      head(b, "DESEMBOLSOS · NOV", C.hNeg, "META " + fmt(goal), C.gray, t);
+      const flap = (t * 3 | 0) % 2;                                       // el billete aletea
+      if (big) {
+        art(b, ICONS.bill, 2, 12 + flap, 2, BILL);
+        text(b, num, 32, 14, 3, C.amber);
+        text(b, pct, rx(b, pct, 3), 14, 3, C.white);
+        bar(b, 2, 46, b.w - 4, 8, v / goal, C.amber, t);
+      } else {
+        art(b, ICONS.bill, 2, 11 + flap, 1, BILL);
+        text(b, num, 18, 10, 2, C.amber);
+        text(b, pct, rx(b, pct, 2), 10, 2, C.white);
+        bar(b, 2, 26, b.w - 4, 5, v / goal, C.amber, t);
+      }
+    } },
+    { id: "goal-light", desc: "Los comercios que más suben y más bajan en desembolsos este trimestre, contra el mismo tramo del anterior.", group: "Negocio", label: "Suben y bajan (Q)", draw(b, t) {
+      // Un tablero de aeropuerto: las letras giran hasta quedarse quietas. Alterna los comercios que más SUBEN y más BAJAN en
+      // el trimestre: desembolsos del Q4 (1-oct al 25-nov-2026) contra el mismo tramo del Q3 (1-jul al 25-ago), medidos en
+      // producción, sin puntos de prueba y sólo con volumen.
+      const big = b.h >= 64, PAGES = [
+        { head: "SUBEN EN EL Q4", up: true, rows: [["FREE SPIRIT", "+693%"], ["REFURBI", "+200%"], ["MOTAI", "+99%"]] },
+        { head: "BAJAN EN EL Q4", up: false, rows: [["SMART ACADEMIA", "-79%"], ["ALKOSTO", "-50%"], ["EMO MATERIALES", "-36%"]] }];
+      const cw = big ? 7 : 6, ch = big ? 11 : 9, cols = Math.floor((b.w - 4) / cw), nrows = big ? 4 : 3, gap = 2;
+      const y0 = (b.h - (nrows * ch + (nrows - 1) * gap)) >> 1, x0 = (b.w - cols * cw) >> 1;
+      const per = 3.6, pi = Math.floor(t / per) % 2, since = t - Math.floor(t / per) * per, page = PAGES[pi], prevP = PAGES[1 - pi];
+      // cada fila como texto de ancho fijo: la flecha, el nombre y el porcentaje a la derecha
+      const line = (p, r) => {
+        if (r === 0) { return (" " + p.head).padEnd(cols); }
+        const row = p.rows[r - 1]; if (!row) return "".padEnd(cols);
+        return ((p.up ? "▲ " : "▼ ") + row[0]).padEnd(cols - row[1].length - 1) + row[1] + " ";
+      };
+      const ABC = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789%+-";
+      for (let r = 0; r < nrows; r++) {
+        const want = [...line(page, r)], had = t < per ? [..."".padEnd(cols)] : [...line(prevP, r)], y = y0 + r * (ch + gap);   // al entrar, gira desde vacío
+        for (let c = 0; c < cols; c++) {
+          const x = x0 + c * cw;
+          rect(b, x, y, cw - 1, ch, [26,26,32]);                          // la paleta
+          rect(b, x, y + (ch >> 1), cw - 1, 1, [8,8,12]);                  // la ranura del medio
+          const done = 0.25 + c * 0.02 + r * 0.06 + hash(r * 50 + c) * 0.3, flipping = since < done && (want[c] !== " " || had[c] !== " ");
+          let chr = want[c], col = [255,205,90];
+          if (flipping) { chr = ABC[(hash(c * 13 + r * 7 + Math.floor(t / 0.06)) * ABC.length) | 0]; col = [170,135,60]; }
+          else if (r > 0 && (chr === "▲" || chr === "▼" || c >= cols - 6)) col = page.up ? C.bG : C.red;
+          else if (r === 0) col = C.white;
+          if (chr !== " ") text(b, chr, x + ((cw - 1 - 5) >> 1), y + ((ch - 7) >> 1), 1, col);
+          if (r === 0 && c === 0 && !flipping)                                     // ✈ en la primera paleta
+            art(b, ["..w..", "..ww.", "wwwww", "..ww.", "..w.."], x + ((cw - 1 - 5) >> 1), y + ((ch - 5) >> 1), 1, { w: page.up ? C.green : C.red });
+        }
+      }
+    } },
+    { id: "projection", desc: "Cuánto llevamos de la meta de monto del mes y en qué porcentaje cerraríamos a este ritmo. La raya blanca marca dónde deberíamos ir hoy.", group: "Negocio", label: "Proyección del cierre", draw(b, t) {
+      // a este ritmo, ¿cómo cerramos el mes? Meta de MONTO. Ejemplo: van $3.700 M de $5.000 M al día 25 de 30
+      // (hoy deberíamos ir en 83 %); al mismo ritmo se cierra en $4.440 M = 89 %, en riesgo (≥ 75 %, < 95 %).
+      const big = b.h >= 64, meta = 5000, van = 3700 * ease(t / 1.6), hoy = 25 / 30, proy = 3700 / 25 * 30 / meta;
+      const pr = Math.round(100 * proy * ease((t - 1.6) / 0.8)) + "%", col = proy >= 0.95 ? C.bG : proy >= 0.75 ? C.yellow : C.red;
+      const s = "$" + fmt(van) + " M";
+      if (big) {
+        text(b, "META · NOV", 2, 3, 1, C.bLav);
+        text(b, s, 2, 14, 3, C.white);
+        text(b, "DE $5.000 M", 2, 37, 1, C.bLav);
+        if (t > 1.6) { text(b, "CERRAMOS AL", rx(b, "CERRAMOS AL", 1), 14, 1, C.bLav); text(b, pr, rx(b, pr, 3), 22, 3, col); }
+      } else {
+        text(b, "META · NOV", 2, 1, 1, C.bLav);
+        if (t > 1.6) { const c2 = "CERRAMOS AL " + pr; text(b, c2, rx(b, c2, 1), 1, 1, col); }
+        text(b, s, 2, 10, 2, C.white);
+        text(b, "DE $5.000 M", 2 + tw("$3.700 M", 2) + 6, 17, 1, C.bLav);
+      }
+      // la barra: lo que va, la proyección (tenue) y la raya de dónde deberíamos ir hoy
+      const bx = 2, bw = b.w - 4, by = big ? 50 : 26, bh = big ? 6 : 4;
+      rect(b, bx, by, bw, bh, C.bTrack);
+      if (t > 1.6) rect(b, bx, by, Math.round(bw * Math.min(1, proy) * ease((t - 1.6) / 0.8)), bh, mul(col, 0.3));
+      rect(b, bx, by, Math.round(bw * van / meta), bh, C.amber);
+      const hx = bx + Math.round(bw * hoy), on = (t * 2 | 0) % 2;
+      rect(b, hx, by - 2, 1, bh + 4, on ? C.white : C.gray);
+    } },
+    { id: "revenue", desc: "Los ingresos del mes contra el mes pasado; las barras son los meses anteriores.", group: "Negocio", label: "Ingresos del mes", draw(b, t) {
+      const big = b.h >= 64, v = 1240 * ease(t / 1.6), s = "$" + fmt(v) + " M";
+      head(b, "INGRESOS · NOV", C.hNeg, "+18% VS OCT", C.green, t);
+      const data = [52, 61, 58, 70, 66, 74, 69, 81, 77, 88, 84, 100];
+      const n = data.length, bw = big ? (b.w > 256 ? 8 : 4) : 7 /* en 384 las barras crecen con el ancho */, gap = big ? 2 : 3, x0 = b.w - 2 - (n * (bw + gap) - gap);
+      const top = big ? 14 : 10, bottom = big ? 59 : 30, hmax = bottom - top;
+      data.forEach((d, i) => {
+        const h = Math.max(1, Math.round(hmax * d / 100 * ease((t - 0.3 - i * 0.07) / 0.5)));
+        rect(b, x0 + i * (bw + gap), bottom - h, bw, h, i === n - 1 ? C.amber : C.amberDim);
+      });
+      const hop = Math.round(Math.abs(Math.sin(t * 3)));
+      if (big) {
+        art(b, ICONS.bag, 2, 12 - hop, 2, BAG);
+        text(b, s, 32, 14, 3, C.amber);
+      } else {
+        art(b, ICONS.bag, 2, 11 - hop, 1, BAG);
+        text(b, s, 18, 10, 2, C.amber);
+      }
+    } },
+    { id: "ranking", desc: "Las entidades con más ventas en lo que va del año.", group: "Negocio", label: "Top de entidades", draw(b, t) {
+      // las entidades que más venden en el año: ventas (desembolsos) de 2026 al 25-nov, medidas en producción
+      const big = b.h >= 64, rows = [["ADDI", 13939], ["WELLI", 8567], ["MEDDIPAY", 6773]];
+      head(b, "TOP ENTIDADES · 2026", C.hNeg, null, C.gray, t);
+      const ys = big ? [17, 33, 49] : [12, 23]   /* en 256×32, dos filas con aire */, bx = 120, vw = tw("13.939", 1), bmax = b.w - 2 - vw - 6 - bx;
+      rows.forEach(([name, v], i) => {
+        const t0 = 0.2 + i * 0.2, off = Math.round((1 - ease((t - t0) / 0.45)) * b.w), y = ys[i];
+        if (off >= b.w || y === undefined) return;
+        for (let dy = 0; dy < 5; dy++) for (let dx = 0; dx < 5; dx++) if ((dx - 2) ** 2 + (dy - 2) ** 2 <= 5) px(b, 2 + off + dx, y + 1 + dy, MEDAL[i]);   // 🥇🥈🥉 como en la carrera
+        text(b, name, 12 + off, y, 1, i === 0 ? C.amber : C.white);
+        const g = ease((t - t0 - 0.3) / 0.9);
+        rect(b, bx + off, y + 1, Math.max(1, Math.round(bmax * v / rows[0][1] * g)), 5, i === 0 ? C.amber : C.amberDim);
+        const s = fmt(v * g);
+        text(b, s, rx(b, s, 1) + off, y, 1, i === 0 ? C.amber : C.white);
+      });
+    } },
+    { id: "top-merchants", desc: "Los comercios con más ventas en lo que va del año.", group: "Negocio", label: "Top de comercios", draw(b, t) {
+      // los que más venden en el año: ventas (desembolsos) de 2026 al 25-nov, medidas en producción
+      const big = b.h >= 64, rows = [["SONRIA", 20594], ["AMOBLANDO PULLMAN", 9162], ["CREDIMOVIL", 3147]];
+      head(b, "TOP COMERCIOS · 2026", C.hNeg, null, C.gray, t);
+      const ys = big ? [17, 33, 49] : [12, 23]   /* en 256×32, dos filas con aire */, bx = 120, vw = tw("20.594", 1), bmax = b.w - 2 - vw - 6 - bx;
+      rows.forEach(([name, v], i) => {
+        const t0 = 0.2 + i * 0.2, off = Math.round((1 - ease((t - t0) / 0.45)) * b.w), y = ys[i];
+        if (off >= b.w || y === undefined) return;
+        for (let dy = 0; dy < 5; dy++) for (let dx = 0; dx < 5; dx++) if ((dx - 2) ** 2 + (dy - 2) ** 2 <= 5) px(b, 2 + off + dx, y + 1 + dy, MEDAL[i]);   // 🥇🥈🥉 como en la carrera
+        text(b, name, 12 + off, y, 1, i === 0 ? C.amber : C.white);
+        const g = ease((t - t0 - 0.3) / 0.9);
+        rect(b, bx + off, y + 1, Math.max(1, Math.round(bmax * v / rows[0][1] * g)), 5, i === 0 ? C.amber : C.amberDim);
+        const s = fmt(v * g);
+        text(b, s, rx(b, s, 1) + off, y, 1, i === 0 ? C.amber : C.white);
+      });
+    } },
+    { id: "funnel", desc: "Cada sapito es una solicitud que entra en vivo y salta de hoja en hoja: perfil, entidad y venta. Donde se cae, ahí se quedó.", group: "Negocio", label: "Solicitudes en vivo", draw(b, t) {
+      // Un estanque con cuatro hojas. Cada solicitud es un sapito: llega hasta ENTRAN y salta de hoja en hoja
+      // con cada evento del backend; donde se queda, se cae y se estampa. Dónde se queda sigue la
+      // conversión real de los últimos 30 días (1.214 → 516 → 390 → 174 al día). Acelerado: una bolita cada 0,4 s.
+      const big = b.h >= 64, BASE = [1214, 516, 390, 174], L = ["ENTRAN", "PERFIL", "ENTIDAD", "VENTA"];
+      const S = [0.125, 0.375, 0.625, 0.875].map(f => Math.round(b.w * f)), ty = big ? 34 : 16, r = big ? 5 : 3, floor = big ? 61 : 31, hop = big ? 7 : 4;
+      const keep = [BASE[1] / BASE[0], BASE[2] / BASE[1], BASE[3] / BASE[2]], every = 0.4, G = big ? 300 : 200;
+      const fate = i => { for (let k = 0; k < 3; k++) if (hash(i * 3 + k + 50) > keep[k]) return k; return 3; };
+      // dónde está la bolita i a los tau segundos de entrar; passed = estaciones que ya alcanzó
+      const ball = (i, tau) => {
+        const stop = fate(i), roll = (S[0] - 4) / 90;
+        if (tau < roll) return { x: 4 + tau * 90, y: ty, state: "run", passed: 0 };
+        let clock = roll;
+        for (let k = 0; k <= 3; k++) {
+          const wait = 0.25 + hash(i * 5 + k) * 0.45;
+          if (tau < clock + wait) return { x: S[k], y: ty, state: "wait", at: k, since: tau - clock, passed: k + 1 };
+          clock += wait;
+          if (k === 3) { const f = tau - clock; return f < 0.5 ? { x: S[3], y: ty, state: "sale", f, passed: 4 } : null; }
+          const jump = 0.45;
+          if (k === stop) {                                            // salta, pero se cae de la línea: gravedad, piso y ¡pum!
+            const f = tau - clock, x = S[k] + f * 50, y = ty - hop * 1.8 * f / jump + 0.5 * G * f * f;
+            if (y < floor) return { x, y, state: "fall", passed: k + 1 };
+            const fy = 0.5 * G, by = -hop * 1.8 / jump, hit = (-by + Math.sqrt(by * by + 4 * fy * (floor - ty))) / (2 * fy), p = f - hit;
+            return p < 0.45 ? { x: S[k] + hit * 50, y: floor, state: "pum", p, passed: k + 1 } : null;
+          }
+          if (tau < clock + jump) {                                    // el salto en arco hasta la siguiente estación
+            const f = (tau - clock) / jump;
+            return { x: S[k] + (S[k + 1] - S[k]) * f, y: ty - hop * 4 * f * (1 - f), state: "jump", passed: k + 1 };
+          }
+          clock += jump;
+        }
+      };
+      const counts = [0, 0, 0, 0], glow = [0, 0, 0, 0], last = Math.floor(t / every);
+      const prev = funnelT > t ? -1 : funnelT, dt = t - prev, balls = [];
+      for (let i = 0; i <= last; i++) {
+        const tau = t - (i * every + hash(i + 3) * 0.25); if (tau < 0) continue;
+        const st = tau < 14 ? ball(i, tau) : null, reached = st ? st.passed : fate(i) + 1;
+        for (let k = 0; k < reached && k < 4; k++) counts[k]++;
+        if (!st) continue;
+        if (st.state === "wait" && st.since < 0.18) glow[st.at] = 1;   // la estación se ilumina cuando llega una bolita
+        if (st.state === "sale") glow[3] = 1;
+        if (big && st.state === "pum" && st.p < dt) pip(150, 70);
+        if (big && st.state === "sale" && st.f < dt) pip(1568, 50);
+        balls.push(st);
+      }
+      if (big) funnelT = t;
+      // el agua, que se mueve, y las hojas de nenúfar (la de VENTA, con flor)
+      const rx = big ? 10 : 6, ry = big ? 3 : 1, wy = ty + ry + 1;
+      for (let x = 2; x < b.w - 2; x++) px(b, x, wy + Math.round(Math.sin(x / 6 + t * 3) * 0.6), [30,70,130]);
+      S.forEach((x, k) => {
+        const lit = glow[k], fill = lit ? [35,120,60] : [20,85,45], rim = lit ? [90,200,110] : [40,130,70];
+        for (let dx = -rx; dx <= rx; dx++) {
+          const h = Math.max(0, Math.round(ry * Math.sqrt(1 - (dx / rx) ** 2)));
+          for (let yy = ty - h; yy <= ty + h; yy++) {
+            const slit = dx > 1 && yy < ty && yy === ty - Math.round(dx * ry / rx);   // la ranura del nenúfar, del centro al borde
+            if (!slit) px(b, x + dx, yy, yy === ty - h ? rim : fill);
+          }
+        }
+        if (k === 3) { const fx = x - rx + 2, fy = ty - 1; px(b, fx, fy - 1, C.pink); px(b, fx - 1, fy, C.pink); px(b, fx + 1, fy, C.pink); px(b, fx, fy, C.yellow); }   // la flor, en el lado opuesto a la ranura
+      });
+      // el sapito: sentado o con las patas estiradas al saltar; boca arriba cuando se cae
+      const FROG = big ? { sit: [".w...w.", "ggggggg", "gglllgg", ".ggggg.", "gg...gg"], hop: [".w...w.", "ggggggg", "gglllgg", ".ggggg.", "g.....g"] }
+                       : { sit: ["w.w", "ggg", "g.g"], hop: ["w.w", "ggg", "g.g"] };
+      const FC = { g: [160,235,70], w: C.white, l: [235,250,180] };   // verde limón: se distingue de la hoja
+      const sapito = (x, feet, pose, flip) => {
+        const rows = flip ? [...FROG[pose]].reverse() : FROG[pose], w = rows[0].length;
+        art(b, rows, Math.round(x) - (w >> 1), Math.round(feet) - rows.length + 1, 1, FC);
+      };
+      balls.forEach(st => {
+        if (st.state === "pum") {                                       // ¡splat!
+          const a = 1 - st.p / 0.45;
+          for (let j = 0; j < 7; j++) px(b, st.x + (j - 3) * 2 * st.p * 6, st.y - Math.abs(Math.sin(j * 1.7)) * (big ? 7 : 1.5) * st.p * (1 - st.p * 1.5), mul(j % 2 ? [255,90,60] : [160,235,70], a));
+          if (st.p < 0.2) rect(b, Math.round(st.x) - 3, Math.min(b.h - 1, Math.round(st.y)), 7, 1, [160,235,70]);   // queda aplastado un instante
+        } else if (st.state === "fall") sapito(st.x, st.y, "hop", true);
+        else if (st.state === "sale") { const a = 1 - st.f / 0.5, R = rx + 1 + st.f * 8;
+          for (let q = 0; q < 6.283; q += 0.2) px(b, S[3] + Math.cos(q) * R, ty - 2 + Math.sin(q) * R * 0.6, mul(C.bG, a)); }
+        else sapito(st.x, (st.state === "wait" ? ty - ry - 1 : st.y - ry - 1), st.state === "jump" ? "hop" : "sit", false);
+      });
+      // las cifras arriba y el nombre de la etapa abajo de cada estación
+      S.forEach((x, k) => {
+        const n = fmt(BASE[k] + counts[k]), c = k === 3 ? C.bG : C.white;
+        if (big) { text(b, n, x - (tw(n, 2) >> 1), 3, 2, c); text(b, L[k], x - (tw(L[k], 1) >> 1), 45, 1, C.bLav); }
+        else { text(b, n, x - (tw(n, 1) >> 1), 1, 1, c); text(b, L[k], x - (tw(L[k], 1) >> 1), 23, 1, C.bLav); }
+      });
+    } },
+    { id: "race", desc: "Las ventas acumuladas del año, semana a semana: se ve quién rebasa a quién.", group: "Negocio", label: "Carrera del año", dur: 14, draw(b, t) {
+      // Una carrera de barras del año: ventas acumuladas semana a semana de 2026 (al 25-nov, 47 semanas), medidas en
+      // producción. Sonría y Pullman, primero y segundo todo el año; Credimovil arranca en cero hacia mayo y a principios
+      // de noviembre rebasa a Dentix por el 3.er puesto; Crédito Directo y Tripleten se pelean el 5.º.
+      const RACE = [
+        ["SONRIA",     [309,738,1199,1689,2147,2612,3065,3561,4104,4580,5076,5468,6009,6333,6807,7289,7823,8264,8774,9175,9694,10218,10570,10920,11374,11772,12154,12547,12908,13325,13693,13990,14276,14673,15053,15418,15919,16422,16976,17398,17855,18381,18853,19283,19718,20096,20594]],
+        ["PULLMAN",    [299,668,970,1158,1356,1580,1743,1972,2135,2290,2468,2725,2899,3068,3222,3400,3533,3690,3955,4088,4239,4476,4752,4912,5085,5227,5452,5651,5847,6102,6277,6468,6641,6822,6979,7155,7346,7563,7678,7869,8054,8210,8374,8516,8739,8949,9162]],
+        ["CREDIMOVIL", [0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,3,4,12,14,20,52,102,170,234,340,456,576,691,818,943,1068,1213,1373,1518,1685,1826,1965,2110,2247,2398,2547,2706,2865,3010,3147]],
+        ["DENTIX",     [41,106,159,210,270,527,633,741,813,902,1046,1086,1208,1317,1420,1496,1592,1668,1757,1860,1939,1999,2034,2087,2137,2158,2183,2228,2265,2299,2334,2338,2365,2411,2466,2505,2548,2615,2652,2674,2719,2761,2794,2819,2847,2862,2888]],
+        ["TRIPLETEN",  [11,35,53,77,106,133,150,171,200,229,257,273,293,309,329,351,390,425,452,492,539,600,651,695,744,795,851,907,958,1018,1060,1106,1148,1199,1246,1285,1333,1381,1427,1478,1517,1559,1622,1667,1726,1781,1829]],
+        ["C. DIRECTO", [0,0,0,0,0,0,0,0,0,0,0,0,0,3,10,28,75,114,202,351,419,535,608,681,752,849,923,995,1037,1088,1136,1181,1200,1230,1248,1280,1335,1401,1440,1524,1568,1610,1638,1664,1707,1749,1789]],
+        ["EMO MAT.",   [0,0,0,3,20,35,53,78,115,136,166,183,210,224,258,297,318,337,372,399,425,446,510,521,549,582,619,665,697,725,753,775,814,844,860,905,930,949,967,1001,1020,1044,1057,1078,1093,1122,1139]]];
+      const MES = ["ENE","FEB","MAR","ABR","MAY","JUN","JUL","AGO","SEP","OCT","NOV","DIC"];
+      const big = b.h >= 64, per = 0.26, days = 47;                        // 47 semanas en ~12 s
+      // el valor de cada comercio en cualquier instante, con una curva suave entre semanas (Catmull-Rom, sin pasarse)
+      const valAt = (v, tt) => {
+        const f = Math.max(0, (tt - 0.4) / per), i = Math.min(days - 1, Math.floor(f)), u = i >= days - 1 ? 0 : f - i;
+        const g = k => v[Math.max(0, Math.min(days - 1, k))], p0 = g(i - 1), p1 = g(i), p2 = g(i + 1), p3 = g(i + 2);
+        const c = 0.5 * (2 * p1 + (-p0 + p2) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (-p0 + 3 * p1 - 3 * p2 + p3) * u * u * u);
+        return Math.min(Math.max(c, Math.min(p1, p2)), Math.max(p1, p2)) * ease(tt / 0.8);   // y al empezar, las barras crecen desde cero
+      };
+      const rankAt = tt => { const vs = RACE.map(([, v]) => valAt(v, tt)); return vs.map((x, i) => vs.filter((y, j) => y > x || (y === x && j < i)).length); };
+      // el puesto se mueve como un promedio de los últimos 0,5 s: los cambios se deslizan, no saltan
+      const N = 12, hist = Array.from({ length: N }, (_, k) => rankAt(t - k * 0.04));
+      const wsum = N * (N + 1) / 2, pos = RACE.map((_, i) => hist.reduce((a, r, k) => a + r[i] * (N - k), 0) / wsum);
+      const rNow = hist[0], rAgo = rankAt(t - 0.8), now = RACE.map(([, v]) => valAt(v, t));
+      const passing = RACE.map((_, i) => rNow[i] < rAgo[i] && t > 1);
+      const show = big ? 5 : 4, rowH = big ? 10 : 8, y0 = big ? 11 : 1, mx = 2, nx = 10, bx = 74, bmax = big ? b.w - 120 : 112;
+      const f = Math.max(0, (t - 0.4) / per), week = Math.min(days, Math.floor(f) + 1);
+      const mes = MES[Math.min(10, Math.floor(((week - 1) * 7) / 30.5))], anyPass = passing.some((p, i) => p && rNow[i] < show);
+      if (big) {
+        art(b, ["wkwkwk", "kwkwkw", "wkwkwk", "kwkwkw", "w.....", "w....."], 2, 1, 1, { w: C.white, k: [60,60,70] });   // 🏁
+        text(b, "CARRERA 2026", 11, 1, 1, C.gray);
+        const hd = mes + (anyPass ? " · REBASO!" : ""); text(b, hd, rx(b, hd, 1), 1, 1, anyPass ? C.yellow : C.white);
+      } else text(b, mes, rx(b, mes, 1), 1, 1, anyPass ? C.yellow : C.gray);
+      const top = Math.max(300, ...now);
+      RACE.forEach(([name], i) => {
+        if (pos[i] > show - 0.5) return;                                 // sólo los primeros puestos
+        const y = Math.round(y0 + pos[i] * rowH); if (y + 7 > b.h) return;
+        const lead = rNow[i] === 0, pass = passing[i];
+        if (rNow[i] < 3) for (let dy = 0; dy < 5; dy++) for (let dx = 0; dx < 5; dx++)   // 🥇🥈🥉
+          if ((dx - 2) ** 2 + (dy - 2) ** 2 <= 5) px(b, mx + dx, y + 1 + dy, MEDAL[rNow[i]]);
+        const w = Math.max(1, Math.round(bmax * now[i] / top)), barC = pass ? C.yellow : lead ? C.green : C.amberDim;
+        text(b, name, nx, y, 1, pass ? C.yellow : lead ? C.green : C.white);
+        rect(b, bx, y + 1, w, 5, barC);
+        text(b, fmt(now[i]), bx + w + 4, y, 1, pass ? C.yellow : C.white);
+      });
+    } },
+    { id: "growth", desc: "Las ventas de toda la compañía mes a mes desde el primer desembolso, y cuánto creció cada año.", group: "Negocio", label: "Crecimiento por mes", voice: "Así hemos crecido: 165 por ciento en 2025, y 15 por ciento en lo que va de 2026.", draw(b, t) {
+      // la FORMA real: desembolsos por mes (disbursed_at) de ago-2023 a nov-2026, medidos en producción el 2026-11-25,
+      // guardados como % del mejor mes (nov-2025) para no publicar cifras; nov-2026 va hasta el día 25
+      const D = [0,0,0,0,0,2,12,12,13,12,14,19,15,17,21,25,23,26,23,25,27,28,28,34,35,44,77,100,47,38,38,35,34,39,37,41,40,48,48,39];
+      const big = b.h >= 64, n = D.length, step = Math.floor((b.w - 8) / n), bw = step - 1, x0 = (b.w - (n * step - 1)) >> 1, rec = D.indexOf(100);   // la gráfica usa todo el ancho
+      const top = big ? 2 : 10, bottom = big ? 53 : 30, hmax = bottom - top + 1;   // sin título: en 64 la gráfica usa todo el alto
+      // crecimiento por año: 2025 completo contra 2024 (56.014 vs 21.112) y 2026 de ene a oct contra el mismo tramo
+      // de 2025 (45.169 vs 39.344); 2024 va sin % porque 2023 sólo tuvo 5 meses
+      const YEARS = [[5, "2024", null], [17, "2025", "165%"], [29, "2026", "15%"]];
+      if (!big) {                                            // en 256×32 no hay fila de ejes: el dato va en la cabecera
+        let xx = b.w - 2 - tw("2025 ▲165% · 2026 ▲15%", 1);
+        YEARS.slice(1).forEach(([i, y, p], k) => {
+          const f = ease((t - 0.6 - i * 0.05) / 0.4);
+          if (k) { text(b, " · ", xx, 1, 1, mul(C.bLav, f)); xx += tw(" · ", 1) + 1; }
+          text(b, y + " ", xx, 1, 1, mul(C.bLav, f)); xx += tw(y + " ", 1) + 1;
+          text(b, "▲" + p, xx, 1, 1, mul(C.bG, f)); xx += tw("▲" + p, 1) + 1;
+        });
+      }
+      D.forEach((d, i) => {
+        const g = ease((t - 0.3 - i * 0.05) / 0.25); if (g <= 0) return;
+        const h = Math.max(1, Math.round(hmax * d / 100 * g));
+        const col = i === n - 1 ? C.white : (i === rec && t > 2.7 ? C.bG : mul(C.bLav, 0.8));
+        rect(b, x0 + i * step, bottom - h + 1, bw, h, col);
+      });
+      YEARS.forEach(([i, y, p]) => {                          // el año desde su enero y, al lado, cuánto subió
+        const xm = x0 + i * step, f = ease((t - 0.6 - i * 0.05) / 0.4);
+        if (big) {
+          rect(b, xm, 55, 1, 2, mul(C.bLav, 0.6));
+          text(b, y, xm, 57, 1, mul(C.bLav, f));
+          if (p) text(b, "▲" + p, xm + tw(y, 1) + 4, 57, 1, mul(C.bG, f));
+        } else rect(b, xm, 31, 1, 1, mul(C.bLav, 0.6));
+      });
+      if (t > 2.7) {
+        // el mes récord: Black Friday (28-nov-2025), el fin de semana de más desembolsos; el detalle, en la pila de la tarea
+        const lab = "NOV 2025 · BLACK FRIDAY", xr = x0 + rec * step - tw(lab, 1) - 9;
+        text(b, lab, xr, big ? 2 : 10, 1, mul(C.bG, ease((t - 2.7) / 0.4)));
+      }
+    } },
+    { id: "merchant-growth", desc: "Las ventas de un comercio o una entidad mes a mes desde que empezó: si crece, si bajó y su mes más alto.", group: "Negocio", label: "Un comercio o entidad en el tiempo", dur: 21, draw(b, t) {
+      // la vida de un comercio, mes a mes: ventas (disbursed_at) desde su primer mes con ventas, medidas en producción el
+      // 2026-11-26; el último mes (nov-2026) va hasta el día 25 y sale en blanco. Alterna uno que crece y uno que bajó.
+      // Sonría: 2025 contra 2024 de ene a oct, 18.151 vs 12.525 (+45 %); 2026 contra 2025 de ene a oct, 19.119 vs 18.151 (+5 %);
+      // su mejor mes, oct-2026 con 2.143. Amoblando Pullman: pico en nov-2025 (1.493, Black Friday); 2026 de ene a oct contra
+      // el mismo tramo de 2025, 8.424 vs 10.895 (-23 %); oct-2026 con 746, la mitad del pico. 2024 va sin %: Pullman arrancó en junio.
+      // Addi (entidad): desde ene-2024; pico en nov-2025 (5.213) tras oct-2025 (3.930), la temporada de Black Friday; 2025 contra
+      // 2024 de ene a oct, 16.650 vs 10.653 (+56 %); 2026 contra 2025, 12.830 vs 16.650 (-23 %), porque 2026 no repitió ese octubre.
+      const PAGES = [
+        { name: "SONRIA", kind: "COMERCIO", D: [136,1118,1092,1333,1296,1354,1587,1499,1565,1545,1426,1283, 1750,1553,1649,1828,1839,1711,2083,1814,2012,1912,1650,1619,
+                              1962,1898,2082,1972,2079,1704,1754,1511,2014,2143,1491],
+          years: [[0, "2024", null], [12, "2025", "▲45%"], [24, "2026", "▲5%"]], hi: 33, hiC: C.bG,
+          notes: [[33, "OCT 2026 · 2.143", C.bG, 0]] },
+        { name: "AMOBLANDO PULLMAN", kind: "COMERCIO", D: [2,1,0,111,641,1116,943, 942,841,1019,1000,1097,1046,1303,1230,1118,1299,1493,1114,
+                                         1246,787,840,680,791,859,930,799,746,746,749],
+          years: [[0, "2024", null], [7, "2025", null], [19, "2026", "▼23%"]], hi: 17, hiC: C.yellow, lo: 28,
+          notes: [[17, "NOV 2025 · 1.493", C.yellow, 0], [28, "OCT 2026 · 746", C.red, 1]] },
+        { name: "ADDI", kind: "ENTIDAD", D: [168,955,986,1103,1033,1113,1311,1180,1281,1523,1711,1478, 1532,1209,1437,1490,1329,1305,1469,1235,1714,3930,5213,1804,
+                                             1242,1195,1221,1218,1474,1266,1340,1058,1360,1456,1124],
+          years: [[0, "2024", null], [12, "2025", "▲56%"], [24, "2026", "▼23%"]], hi: 22, hiC: C.yellow,
+          notes: [[22, "BLACK FRIDAY · 5.213", C.yellow, 0]] }];
+      const per = 7, tt = Math.max(0, t), pi = Math.floor(tt / per) % PAGES.length, tp = tt - Math.floor(tt / per) * per, P = PAGES[pi];   /* el primer cuadro puede llegar con t un pelo negativo */
+      const big = b.h >= 64, n = P.D.length, max = Math.max(...P.D), step = Math.floor((b.w - 8) / n), bw = step - 1;
+      const x0 = (b.w - (n * step - 1)) >> 1, top = big ? 23 : 10, bottom = big ? 52 : 30, hmax = bottom - top + 1;   /* en 64, el renglón 13 es de las notas */
+      const hy = big ? 3 : 1;
+      typed(b, P.name, 2, hy, 1, C.white, tp, 0, 30);
+      // a la derecha, cuánto cambió cada año contra el anterior (en 32 no hay fila de ejes: va sólo aquí)
+      const yr = P.years.filter(y => y[2]).map(([, y, p]) => [y + " ", p]);
+      let xx = b.w - 2 - yr.reduce((w, [a, c], k) => w + tw(a, 1) + tw(c, 1) + 2 + (k ? tw(" · ", 1) + 1 : 0), 0);
+      yr.forEach(([a, c], k) => {
+        const f = ease((tp - 1.2) / 0.4);
+        if (k) { text(b, " · ", xx, hy, 1, mul(C.bLav, f)); xx += tw(" · ", 1) + 1; }
+        text(b, a, xx, hy, 1, mul(C.bLav, f)); xx += tw(a, 1) + 1;
+        text(b, c, xx, hy, 1, mul(c[0] === "▲" ? C.bG : C.red, f)); xx += tw(c, 1) + 1;
+      });
+      P.D.forEach((d, i) => {
+        const g = ease((tp - 0.3 - i * 0.04) / 0.25); if (g <= 0) return;
+        const h = Math.max(1, Math.round(hmax * d / max * g)), lit = tp > 2.2;
+        const col = i === n - 1 ? C.white : lit && i === P.hi ? P.hiC : lit && i === P.lo ? C.red : mul(C.bLav, 0.8);
+        rect(b, x0 + i * step, bottom - h + 1, bw, h, col);
+      });
+      P.years.forEach(([i, y, p]) => {                       // el año desde su primer mes y, al lado, cuánto cambió
+        const xm = x0 + i * step, f = ease((tp - 0.6 - i * 0.04) / 0.4);
+        if (!big) { rect(b, xm, 31, 1, 1, mul(C.bLav, 0.6)); return; }
+        rect(b, xm, 54, 1, 2, mul(C.bLav, 0.6));
+        text(b, y, xm, 57, 1, mul(C.bLav, f));
+        if (p) text(b, p, xm + tw(y, 1) + 4, 57, 1, mul(p[0] === "▲" ? C.bG : C.red, f));
+      });
+      if (big) P.notes.forEach(([i, lab, c, row]) => {         // en su renglón: la primera a la izquierda de su barra, la segunda al margen derecho
+        const f = ease((tp - 2.4 - row * 0.4) / 0.4); if (f <= 0) return;
+        const xb = x0 + i * step, y = 13, x = row ? rx(b, lab, 1) : Math.max(2, xb - tw(lab, 1) - 4);
+        text(b, lab, x, y, 1, mul(c, f));
+      });
+    } },
+    // Los «primeros»: Cencosud y Finandina son ejemplos de lo que viene (Finandina no tiene solicitudes en prod, 2026-11-25)
+    { id: "go-live", desc: "Un comercio que acaba de salir a producción.", group: "Negocio", label: "En vivo", voice: "¡Cencosud ya está en vivo! ¡Vámola!", sound: () => { pip(784, 100); pip(988, 100, .12); pip(1175, 100, .24); pip(1568, 300, .36); }, draw(b, t) {
+      firstOf(b, t, { icon: "rocket", what: "YA EN VIVO", name: "CENCOSUD" });
+    } },
+    { id: "first-disb-merchant", desc: "La primera venta de un comercio nuevo.", group: "Negocio", label: "Primera venta (comercio)", voice: "¡Primera venta de Cencosud! ¡Vámola!", sound: () => { pip(784, 100); pip(988, 100, .12); pip(1175, 100, .24); pip(1568, 300, .36); }, draw(b, t) {
+      firstOf(b, t, { icon: "medal", what: "PRIMERA VENTA", name: "CENCOSUD" });
+    } },
+    { id: "first-disb-lender", desc: "La primera venta de una entidad nueva.", group: "Negocio", label: "Primera venta (entidad)", voice: "¡Primera venta de Finandina! ¡Vámola!", sound: () => { pip(784, 100); pip(988, 100, .12); pip(1175, 100, .24); pip(1568, 300, .36); }, draw(b, t) {
+      firstOf(b, t, { icon: "medal", what: "PRIMERA VENTA", name: "FINANDINA" });
+    } },
+    { id: "record", desc: "Se rompió el récord: el mes con más solicitudes de la historia.", voice: "¡Octubre fue el mes con más solicitudes de la historia: 35.140!", group: "Negocio", label: "Récord", sound: () => { pip(1047, 90); pip(1319, 90, .1); pip(1568, 220, .2); }, draw(b, t) {
+      // Un récord se celebra sobre un período CERRADO (ayer, la semana o el mes pasado): así vale todo el día y nadie se lo
+      // pierde. Un récord del día se completaría de noche. Medido en producción al 25-nov-2026: octubre de 2026, 35.140
+      // solicitudes, el mes con más de la historia (antes, abril de 2026 con 32.405: +8 %).
+      const big = b.h >= 64, gold = i => mix(C.yellow, [255,236,170], (Math.sin(t * 5 - i * 0.5) + 1) / 2);
+      sparkles(b, t, big ? 24 : 12, mul(C.yellow, 0.8));
+      const n = fmt(35140 * ease((t - 0.4) / 1.4)), fl = (t * 8 | 0) % 2, title = "MES RECORD!";
+      const fire = { r: [255,80,30], o: fl ? [255,150,40] : [255,200,60], y: fl ? C.yellow : [255,150,40] };
+      if (big) {
+        const tx = cx(b, title, 3);
+        if (t > 0.3) { art(b, ICONS.fire, tx - 28, 4, 2, fire); art(b, ICONS.fire, tx + tw(title, 3) + 4, 4, 2, fire); }
+        wave(b, title, tx, 6, 3, gold, t, 2);
+        const s = n + " SOLICITUDES"; text(b, s, cx(b, "35.140 SOLICITUDES", 2), 34, 2, C.white);
+        const f = "EN OCTUBRE"; text(b, f, cx(b, f, 1), 55, 1, mul(C.gray, ease((t - 1.6) / 0.5)));
+      } else {
+        const tx = cx(b, title, 2);
+        if (t > 0.3) { art(b, ICONS.fire, tx - 16, 3, 1, fire); art(b, ICONS.fire, tx + tw(title, 2) + 4, 3, 1, fire); }
+        wave(b, title, tx, 3, 2, gold, t, 1);
+        const s = "OCTUBRE: " + n + " SOLICITUDES"; text(b, s, cx(b, "OCTUBRE: 35.140 SOLICITUDES", 1), 23, 1, C.white);
+      }
+    } },
+    // Atención: lo que no va bien, para verlo igual que lo bueno. Amarillo para avisar, rojo para lo que se perdió.
+    { id: "idle-merchants", desc: "Comercios activos sin solicitudes en 30 días, y cuántos de ellos sí usaban CreditOp el mes anterior.", group: "Atención", label: "Comercios sin uso", draw(b, t) {
+      // comercios activos que ya habían usado CreditOp y no tienen solicitudes en los últimos 30 días (ventana móvil: un
+      // mes calendario engaña al principio del mes); y los que sí tenían en los 30 anteriores. Medido en producción al
+      // 25-nov-2026, sin comercios de prueba: 73 de 164 sin solicitudes, 16 de ellos usaban el mes anterior.
+      const big = b.h >= 64, n = String(Math.round(73 * ease((t - 0.3) / 1.2))), k = big ? 3 : 2;
+      text(b, big ? "COMERCIOS SIN USO · 30 DIAS" : "SIN USO · 30 DIAS", 2, big ? 3 : 1, 1, C.gray);
+      const y = big ? 20 : 10, zx = 4, nx = 4 + (big ? 22 : 14);
+      for (let j = 0; j < 3; j++) {                                   // 💤 las zetas suben y se apagan
+        const f = ((t * 0.6 + j / 3) % 1), zy = y + 7 * k - 7 - Math.round(f * (big ? 14 : 8)), zxj = zx + Math.round(f * (big ? 10 : 6));
+        text(b, "Z", zxj, zy, 1, mul(C.yellow, Math.sin(f * Math.PI)));
+      }
+      text(b, n, nx, y, k, C.yellow);
+      text(b, "DE 164", nx + tw("73", k) + 8, y + 7 * k - 7, 1, C.gray);
+      const lost = "▼ 16 DEJARON DE USAR";
+      text(b, lost, 2, big ? 54 : 25, 1, mul(C.red, ease((t - 1.6) / 0.5)));
+    } },
+    { id: "idle-lenders", desc: "Entidades asignadas a comercios que casi nadie usa: a cuántos comercios están asignadas y cuántas solicitudes tuvieron.", group: "Atención", label: "Entidades sin uso", draw(b, t) {
+      // entidades activas y asignadas a comercios, con casi nada de uso en 30 días. Medido en producción al 25-nov-2026:
+      // 82 de 148 sin solicitudes. Banco de Bogotá: asignado a 62 comercios, 1 solicitud; Servicrédito 7 y 0; Sufi 5 y 0.
+      const big = b.h >= 64, rows = [["BANCO DE BOGOTA", 62, 1], ["SERVICREDITO", 7, 0], ["SUFI", 5, 0]];
+      attnHead(b, "unplug", "ENTIDADES SIN USO · 30 DIAS", null, t);
+      const tot = "82 DE 148"; text(b, tot, rx(b, tot, 1), big ? 3 : 1, 1, mul(C.yellow, ease((t - 0.4) / 0.5)));
+      const ys = big ? [17, 33, 49] : [12, 23]   /* en 256×32, dos filas con aire */;
+      rows.forEach(([name, com, sol], i) => {
+        const t0 = 0.3 + i * 0.25, off = Math.round((1 - ease((t - t0) / 0.45)) * b.w), y = ys[i];
+        if (off >= b.w || y === undefined) return;
+        text(b, name, 2 + off, y, 1, C.white);
+        const r = com + " COMERCIOS · " + sol + " SOL.";
+        const x = rx(b, r, 1) + off, cut = tw(com + " COMERCIOS · ", 1) + 1;
+        text(b, com + " COMERCIOS · ", x, y, 1, C.gray);
+        text(b, sol + " SOL.", x + cut, y, 1, sol === 0 ? C.red : C.yellow);
+      });
+    } },
+    { id: "low-conversion", desc: "Entidades con muchas solicitudes y muy pocas ventas, y cuántas vendieron el mes anterior.", group: "Atención", label: "Solicitudes sin venta", draw(b, t) {
+      // de tantas solicitudes, sólo tantas ventas, y cuántas vendió el mes anterior (= sigue igual, ▼ bajó). Medido en
+      // producción al 25-nov-2026, 30 días contra los 30 anteriores: Bancolombia consumo 1.896 → 10 (antes 1.756 → 10),
+      // Nequi 259 → 7 (antes 341 → 9), Mayi 135 → 3 (antes 148 → 3). Promedio de las que eligen entidad: 35 %.
+      const big = b.h >= 64, rows = [["BANCOLOMBIA CONSUMO", 1896, 10, 10], ["NEQUI", 259, 7, 9], ["MAYI", 135, 3, 3]];
+      attnHead(b, "chartDown", "SOLICITUDES → VENTAS", "MES ANT.", t);
+      const ys = big ? [17, 33, 49] : [12, 23]   /* en 256×32, dos filas con aire */;
+      rows.forEach(([name, sol, v, before], i) => {
+        const t0 = 0.3 + i * 0.25, off = Math.round((1 - ease((t - t0) / 0.45)) * b.w), y = ys[i];
+        if (off >= b.w || y === undefined) return;
+        text(b, name, 2 + off, y, 1, C.white);
+        const tr = (v < before ? "▼ " : "= ") + before, trx = rx(b, tr, 1) + off;
+        text(b, tr, trx, y, 1, v < before ? C.red : C.yellow);
+        const vs = String(Math.round(v * ease((t - t0 - 0.3) / 0.6))), right = trx - 12;
+        text(b, vs, right - tw(vs, 1), y, 1, C.red);
+        const ss = fmt(sol) + " → "; text(b, ss, right - tw(vs, 1) - tw(ss, 1) - 1, y, 1, C.gray);
+      });
+    } },
+    { id: "approved-idle", desc: "Plata que quedó sobre la mesa: créditos que la entidad aprobó y nunca se desembolsaron.", group: "Atención", label: "Aprobadas sin desembolsar", draw(b, t) {
+      // créditos que la entidad aprobó y no se desembolsaron (estado «Aprobada no desembolsada»): plata que quedó sobre la
+      // mesa. Medido en producción, solicitudes creadas del 27-oct al 25-nov-2026: 66 por $218 M (monto pedido). Addi 38,
+      // Welli 13 (más 3 de Welli Risk), Meddipay 10.
+      const big = b.h >= 64, rows = [["ADDI", 38], ["WELLI", 13], ["MEDDIPAY", 10]];
+      attnHead(b, "hourglass", "APROBADAS SIN DESEMBOLSAR", "30 DIAS", t);
+      const m = "$" + Math.round(218 * ease((t - 0.3) / 1.4)) + " M", k = big ? 3 : 2, y = big ? 17 : 12;
+      text(b, m, 2, y, k, C.yellow);
+      const sub = "66 CREDITOS";
+      if (big) text(b, sub, 2, 46, 1, mul(C.gray, ease((t - 1.2) / 0.5)));
+      else text(b, sub, 2 + tw("$218 M", 2) + 8, 19, 1, mul(C.gray, ease((t - 1.2) / 0.5)));
+      if (!big) return;
+      const cx0 = Math.max(2 + tw("$218 M", 3) + 24, b.w - 120);   // la columna por entidad, a la derecha
+      rows.forEach(([name, n], i) => {
+        const t0 = 0.6 + i * 0.25, off = Math.round((1 - ease((t - t0) / 0.45)) * b.w), y = 17 + i * 14;
+        if (off >= b.w) return;
+        text(b, name, cx0 + off, y, 1, C.white);
+        text(b, String(n), rx(b, String(n), 1) + off, y, 1, C.yellow);
+      });
+    } },
+    { id: "slowing-merchants", desc: "Comercios que esta semana venden menos que su ritmo de las 4 anteriores: avisan antes de que dejen de usar.", group: "Atención", label: "Comercios que frenan", draw(b, t) {
+      // comercios que venden menos que su propio ritmo: ventas de la última semana contra el promedio semanal de las 4
+      // anteriores, sólo comercios con 8 o más por semana. Medido en producción al 25-nov-2026: My Tech 4 contra 13,5
+      // (-70 %), Refurbi 19 contra 28 (-32 %), Credimovil 138 contra 154 (-10 %). Avisa antes de que lleguen a «sin uso».
+      const big = b.h >= 64, rows = [["MY TECH", 4, 13.5], ["REFURBI", 19, 28], ["CREDIMOVIL", 138, 153.8]];
+      attnHead(b, "arrowDown", "VIENEN FRENANDO", "VS SU RITMO", t);
+      const ys = big ? [17, 33, 49] : [12, 23]   /* en 256×32, dos filas con aire */;
+      rows.forEach(([name, now, avg], i) => {
+        const t0 = 0.3 + i * 0.25, off = Math.round((1 - ease((t - t0) / 0.45)) * b.w), y = ys[i];
+        if (off >= b.w || y === undefined) return;
+        text(b, name, 2 + off, y, 1, C.white);
+        const pc = "▼ " + Math.round(100 * (avg - now) / avg) + "%", px0 = rx(b, "▼ 70%", 1) + off;
+        text(b, pc, px0, y, 1, C.red);
+      });
+    } },
+    { id: "uptime", desc: "Qué tanto estuvo arriba la plataforma en 30 días; el día en amarillo tuvo una caída.", group: "Desarrollo", label: "Uptime", draw(b, t) {
+      const big = b.h >= 64, u = (90 + 9.98 * ease(t / 1.2)).toFixed(2).replace(".", ",") + "%";
+      head(b, "UPTIME · 30 DIAS", C.hDev, null, C.white, t);
+      // 30 barras que llenan exacto de x0 al margen derecho (algunas miden 1 px más)
+      const beat = (t % 1) < 0.15 || ((t % 1) > 0.25 && (t % 1) < 0.4);     // late dos veces por segundo
+      const heart = { g: beat ? [120,240,170] : C.green, w: C.white };
+      const x0 = big ? 2 : 96, y = big ? 42 : 11, h = big ? 10 : 11, n = 30, W = b.w - 2 - x0 + 1;
+      for (let i = 0; i < n; i++) {
+        const xa = x0 + Math.round(i * W / n), xb = x0 + Math.round((i + 1) * W / n) - 1;
+        if (t > 0.3 + i * 0.03) rect(b, xa, y, xb - xa, h, i === 17 ? C.yellow : C.green);
+        if (i === 17 && t > 1.2 && Math.sin(t * 5) > -0.3) {           // ⚠ una flechita sobre el día de la caída
+          const mx = (xa + xb - 1) >> 1; rect(b, mx - 1, y - 4, 3, 1, C.yellow); px(b, mx, y - 3, C.yellow);
+        }
+      }
+      if (big) {
+        art(b, ICONS.heart, 2, 13, 2, heart);
+        text(b, u, 32, 14, 3, C.green);
+        text(b, "1 CAIDA · 4 MIN", 2, 56, 1, C.gray);
+      } else {
+        art(b, ICONS.heart, 2, 11, 1, heart);
+        text(b, u, 18, 10, 2, C.green);
+        text(b, "1 CAIDA · 4 MIN", x0, 25, 1, C.gray);
+      }
+    } },
+    { id: "projects", desc: "El avance de las integraciones en curso.", group: "Desarrollo", label: "Proyectos", draw(b, t) {
+      // avance de los proyectos en curso (ejemplo): el % lo carga el equipo, no se calcula
+      const big = b.h >= 64, rows = [["SHOPIFY", 90, "cart"], ["FINANDINA", 80, "bank"], ["VTEX", 50, "cart"]];   // de más a menos avance; el tipo de integración
+      head(b, "PROYECTOS", C.hDev, null, C.gray, t);
+      const ys = big ? [17, 33, 49] : [12, 23]   /* en 256×32, dos filas con aire */, nx = big ? 32 : 18, bx = nx + 74, pw = tw("100%", 1), bmax = b.w - 2 - pw - 6 - bx;
+      const gearC = { k: (t * 2 | 0) % 2 ? [190,195,205] : [140,146,158] };     // el engranaje «trabaja»: parpadea suave
+      art(b, ICONS.gear, 2, big ? 26 : 13, big ? 2 : 1, gearC);
+      const KIND = { bank: [".www.", "wwwww", "w.w.w", "w.w.w", "wwwww"],          // 🏦 entidad
+                     cart: ["ww...", ".wwww", ".www.", ".w.w.", "....."] };       // 🛒 e-commerce
+      rows.forEach(([name, p, kind], i) => {
+        if (ys[i] === undefined) return;
+        const y = ys[i], g = ease((t - 0.3 - i * 0.25) / 0.9), v = Math.round(p * g), s = v + "%";
+        art(b, KIND[kind], nx, y + 1, 1, { w: [170,170,190] });
+        text(b, name, nx + 8, y, 1, C.white);
+        rect(b, bx, y + 1, bmax, 5, C.bTrack);
+        rect(b, bx, y + 1, Math.round(bmax * v / 100), 5, p >= 90 ? C.bG : mul(C.bG, 0.65));
+        text(b, s, rx(b, s, 1), y, 1, p >= 90 ? C.bG : C.white);
+      });
+    } },
+    { id: "alert", desc: "La API está fallando: el aviso entra solo, corta la rotación y se queda hasta que se resuelve.", voice: "Atención: la API está caída. Errores del 12 por ciento.", group: "Desarrollo", label: "Alerta crítica", critical: true, sound: () => { pip(880, 160); pip(880, 160, .25); }, draw(b, t) {
+      const big = b.h >= 64, on = (t % 1) < 0.5;
+      if (on) rect(b, 0, 0, b.w, b.h, C.dred);
+      const fr = on ? C.red : [140,20,16];
+      rect(b, 0, 0, b.w, 1, fr); rect(b, 0, b.h - 1, b.w, 1, fr); rect(b, 0, 0, 1, b.h, fr); rect(b, b.w - 1, 0, 1, b.h, fr);
+      const siren = { r: on ? [255,60,50] : [150,20,15], w: [255,235,230], k: [120,124,134], y: on ? C.yellow : null };
+      if (big) {
+        art(b, ICONS.siren, 8, 20, 2, siren);
+        text(b, "API CAIDA", 40, 8, 3, on ? C.white : C.red);
+        text(b, "ERRORES 5XX 12% · HACE 4 MIN", 40, 42, 1, C.yellow);
+      } else {
+        art(b, ICONS.siren, 4, 10, 1, siren);
+        text(b, "API CAIDA", 22, 4, 2, on ? C.white : C.red);
+        text(b, "ERRORES 5XX 12% · HACE 4 MIN", 22, 22, 1, C.yellow);
+      }
+    } },
+    { id: "first-ecommerce", desc: "La primera venta por un canal de e-commerce.", group: "Canales", label: "Primera venta e-commerce", voice: "¡Primera venta por e-commerce! ¡Vámola!", sound: () => { pip(784, 100); pip(988, 100, .12); pip(1175, 100, .24); pip(1568, 300, .36); }, draw(b, t) {
+      firstOf(b, t, { icon: "cart", what: "PRIMERA VENTA ECOMMERCE", name: "SHOPIFY" });
+    } },
+    { id: "app-downloads", desc: "Las descargas de la app de CreditOp y las de este mes.", group: "Canales", label: "Descargas de la app", draw(b, t) {
+      const big = b.h >= 64, n = fmt(12480 * ease(t / 1.6)), k = big ? 3 : 2, ik = big ? 2 : 1;
+      head(b, "APP CREDITOP", C.bLav, "+340 HOY", C.bG, t);
+      const y = big ? 20 : 11, x = 2;
+      const iy = y + ((7 * k - 12 * ik) >> 1), off = (t * 5 | 0) % 3;
+      art(b, ICONS.phone, x, iy, ik, ICON_COLORS);
+      rect(b, x + 5 * ik, iy + (2 + off) * ik, 2 * ik, 2 * ik, C.white);        // ⬇ la flecha baja por la pantalla
+      rect(b, x + 4 * ik, iy + (4 + off) * ik, 4 * ik, ik, C.white);
+      rect(b, x + 5 * ik, iy + (5 + off) * ik, 2 * ik, ik, C.white);
+      text(b, n, x + 12 * ik + 8, y, k, C.white);
+      text(b, "DESCARGAS", x + 12 * ik + 8 + tw("12.480", k) + 8, y + 7 * k - 7, 1, C.bLav);
+      if (big) text(b, "+2.100 ESTE MES", 2, 54, 1, mul(C.bLav, ease((t - 1.6) / 0.5)));
+    } },
+    { id: "first-app", desc: "La primera compra hecha desde la app.", group: "Canales", label: "Primera compra en la app", voice: "¡Primera compra desde la app! ¡Vámola!", sound: () => { pip(784, 100); pip(988, 100, .12); pip(1175, 100, .24); pip(1568, 300, .36); }, draw(b, t) {
+      firstOf(b, t, { icon: "shop", what: "PRIMERA COMPRA", name: "DESDE LA APP" });
+    } },
+    { id: "welcome", desc: "Alguien nuevo arranca hoy en el equipo.", voice: "Bienvenida al equipo, Sofía.", group: "Cultura", label: "Bienvenida", draw(b, t) {
+      const big = b.h >= 64, blink = (t % 3) > 2.8, bob = Math.round(Math.sin(t * 3));
+      if (big) {
+        owl(b, 6, 16 + bob, 2, blink);
+        typed(b, "BIENVENIDA,", 48, 13, 2, C.green, t, 0.2, 16);
+        typed(b, "SOFIA!", 48, 31, 3, C.white, t, 0.9, 10);
+        if (t > 1.5) art(b, ICONS.hand, 162 + ((t * 4 | 0) % 2), 29, 2, { s: [255,200,120] });   // saluda
+      } else {
+        owl(b, 4, 8 + bob, 1, blink);
+        typed(b, "BIENVENIDA, SOFIA!", 28, 9, 2, C.green, t, 0.2, 14);
+      }
+    } },
+    { id: "birthday", desc: "El cumpleaños de alguien del equipo.", voice: "¡Feliz cumpleaños, Pepito!", group: "Cultura", label: "Cumpleaños", sound: () => { pip(784, 120); pip(784, 120, .15); pip(880, 200, .3); pip(784, 200, .55); pip(1047, 260, .8); }, draw(b, t) {
+      const big = b.h >= 64, fl = Math.sin(t * 14) > 0;
+      confetti(b, t, big ? 24 : 12, [C.pink, C.yellow, C.green, C.white]);
+      const map = { f: fl ? C.yellow : C.amber, y: C.white, c: C.white, p: C.pink, w: C.white, b: [200,120,60], g: C.gray };
+      const fl1 = Math.round(Math.sin(t * 2) * 2), fl2 = Math.round(Math.sin(t * 2 + 1.5) * 2);
+      if (big) {
+        art(b, ICONS.balloon, b.w - 44, 18 + fl1, 2, { b: C.pink, w: C.white });
+        art(b, ICONS.balloon, b.w - 24, 14 + fl2, 2, { b: [5,213,135], w: C.white });
+        art(b, CAKE, 6, 17, 2, map);
+        wave(b, "FELIZ CUMPLE", 48, 10, 2, C.pink, t, 1);
+        wave(b, "PEPITO!", 48, 30, 3, C.white, t, 2);
+      } else {
+        art(b, ICONS.balloon, b.w - 26, 8 + (fl1 >> 1), 1, { b: C.pink, w: C.white });
+        art(b, ICONS.balloon, b.w - 14, 6 + (fl2 >> 1), 1, { b: [5,213,135], w: C.white });
+        art(b, CAKE, 4, 9, 1, map);
+        wave(b, "FELIZ CUMPLE", 26, 3, 2, C.pink, t, 1);
+        typed(b, "PEPITO! QUE LA PASES BIEN", 26, 22, 1, C.white, t, 0.6, 22);
+      }
+    } },
+    { id: "anniversary", desc: "El aniversario de alguien en CreditOp.", voice: "Feliz aniversario, Andrés: tres años en CreditOp.", group: "Cultura", label: "Aniversario", draw(b, t) {
+      const big = b.h >= 64;
+      sparkles(b, t, big ? 12 : 6, mul(C.yellow, 0.6));
+      const map = { y: C.yellow, a: C.amber, w: C.white, k: [150,100,60] };
+      const pop = { o: C.amber, p: C.pink, g: [5,213,135], b: C.blue, y: C.yellow }, hop = Math.round(Math.abs(Math.sin(t * 3)) * 2);
+      if (big) {
+        art(b, ICONS.trophy, 6, 20, 2, map);
+        if (t > 0.8) art(b, ICONS.popper, b.w - 28, 32 - hop, 2, pop);
+        typed(b, "FELIZ ANIVERSARIO", 36, 10, 2, C.yellow, t, 0.2, 18);
+        text(b, "ANDRES · 3 AÑOS", 36, 30, 2, mul(C.white, ease((t - 1.1) / 0.5)));
+      } else {
+        art(b, ICONS.trophy, 4, 10, 1, map);
+        if (t > 0.8) art(b, ICONS.popper, b.w - 16, 19 - (hop >> 1), 1, pop);
+        typed(b, "FELIZ ANIVERSARIO", 20, 3, 2, C.yellow, t, 0.2, 18);
+        text(b, "ANDRES · 3 AÑOS", 20, 22, 1, mul(C.white, ease((t - 1.2) / 0.5)));
+      }
+    } },
+    // Marca CreditOp, sobria: fondo negro; blanco para lo que se lee; verde CreditOp sólo para el dato que importa;
+    // morado sólo como detalle chico (una línea, la X); lavanda apagado para etiquetas. Sin degradados ni mezclas.
+    { id: "brand", desc: "El eslogan de la marca, entre un mensaje y otro.", group: "Marca CreditOp", label: "Marca", draw(b, t) {
+      const big = b.h >= 64, k = big ? 4 : 3, w = "CREDITOP", x = cx(b, w, k), y = big ? 9 : 1, ww = tw(w, k);
+      const shown = Math.round(ease(t / 1.1) * (ww + 2));                   // aparece de izquierda a derecha
+      text(b, w, x, y, k, C.bG);
+      if (shown < ww) rect(b, x + shown, y, b.w - x - shown, 7 * k, [0,0,0]);
+      if (big) {
+        const uw = Math.round(ww * ease((t - 1.1) / 0.6));
+        if (uw > 0) rect(b, x + ((ww - uw) >> 1), y + 7 * k + 4, uw, 1, C.bP);
+        typed(b, "VAMOLA!!!", cx(b, "VAMOLA!!!", 2), 46, 2, C.white, t, 1.4, 12);
+      } else typed(b, "VAMOLA!!!", cx(b, "VAMOLA!!!", 1), 25, 1, C.white, t, 1.2, 20);
+    } },
+    { id: "goal", desc: "Se cumplió la meta de desembolsos del mes.", group: "Marca CreditOp", label: "Meta cumplida", voice: "¡Meta del mes cumplida: 1650 desembolsos!", sound: () => { pip(784, 100); pip(988, 100, .12); pip(1175, 100, .24); pip(1568, 300, .36); }, draw(b, t) {
+      const big = b.h >= 64;
+      sparkles(b, t, big ? 18 : 10, mul(C.bG, 0.7));                       // pocos destellos, del mismo verde
+      if (t > 0.2) art(b, ICONS.check, big ? 6 : 4, big ? 20 : 12, big ? 2 : 1, { g: [20,160,100], w: C.white });
+      if (big) {
+        typed(b, "META CUMPLIDA!", 36, 10, 2, C.white, t, 0.3, 20);
+        text(b, fmt(1650 * ease((t - 0.6) / 1.2)) + " / 1.650", 36, 30, 2, C.bG);
+        text(b, "VAMOLA!!!", 36, 52, 1, mul(C.bLav, ease((t - 1.6) / 0.5)));
+      } else {
+        typed(b, "META CUMPLIDA!", 24, 3, 2, C.white, t, 0.3, 20);
+        text(b, "1.650 DESEMBOLSOS", 24, 22, 1, mul(C.bG, ease((t - 1) / 0.5)));
+      }
+    } },
+    { id: "team", desc: "Un hito del equipo: las solicitudes del mes pasaron una cifra redonda.", group: "Marca CreditOp", label: "Buen trabajo", voice: "¡Buen trabajo, equipo! 30.000 solicitudes en noviembre. ¡Vámola!", sound: () => { pip(784, 100); pip(988, 100, .12); pip(1175, 100, .24); pip(1568, 300, .36); }, draw(b, t) {
+      // un hito del mes (ejemplo: noviembre de 2026 iba en 30.573 solicitudes al día 25)
+      const big = b.h >= 64, n = fmt(30000 * ease((t - 0.8) / 1.4)), k = big ? 3 : 2, ik = big ? 2 : 1, gap = big ? 8 : 5;
+      const unit = "SOLICITUDES", nw = tw("30.000", k);
+      const gw = 12 * ik + gap + nw + 6 + tw(unit, 1), x = (b.w - gw) >> 1, y = big ? 24 : 14;
+      if (big) typed(b, "BUEN TRABAJO, EQUIPO!", cx(b, "BUEN TRABAJO, EQUIPO!", 2), 4, 2, C.white, t, 0.1, 20);
+      else typed(b, "BUEN TRABAJO, EQUIPO!", cx(b, "BUEN TRABAJO, EQUIPO!", 1), 3, 1, C.white, t, 0.1, 24);
+      if (t > 0.7) art(b, ICONS.target, x, y + ((7 * k - 12 * ik) >> 1), ik, { g: C.bG, w: C.white });
+      text(b, n, x + 12 * ik + gap, y, k, C.bG);
+      text(b, unit, x + 12 * ik + gap + nw + 6, y + 7 * k - 7, 1, mul(C.bLav, ease((t - 1.2) / 0.5)));
+      if (big) text(b, "VAMOLA!!!", cx(b, "VAMOLA!!!", 1), 54, 1, mul(C.bLav, ease((t - 2) / 0.5)));
+    } },
+    { id: "idle", desc: "Cuando no hay nada más que mostrar: la hora y el clima.", group: "Reposo", label: "Hora y clima", draw(b, t) {
+      const big = b.h >= 64, now = new Date();
+      const hm = String(now.getHours()).padStart(2, "0") + (now.getSeconds() % 2 ? ":" : " ") + String(now.getMinutes()).padStart(2, "0");
+      const k = big ? 4 : 3, gw = tw(hm, k) + 12 + 24 + 8 + tw("18° NUBLADO", 1), x = Math.floor((b.w - gw) / 2);
+      const cy = big ? 18 : 6;
+      text(b, hm, x, cy, k, C.white);
+      const wx = x + tw(hm, k) + 12, iy = cy + ((7 * k - 24) >> 1), sy = cy + ((7 * k - 17) >> 1);
+      const rays = Math.sin(t * 3) > 0 ? C.yellow : null;            // los rayos del sol titilan
+      art(b, ICONS.weather, wx, iy, 2, { y: [255,186,70], r: rays, w: C.white });
+      text(b, "18° NUBLADO", wx + 32, sy + 5, 1, C.white);
+    } }
+  ];
+
+  // --- dibujo de los LEDs ---
+  const panels = [
+    { cv: document.getElementById("led32"), buf: makeBuf(256, 32), seams: 64 },
+    { cv: document.getElementById("led64"), buf: makeBuf(256, 64), seams: 64 },
+    { cv: document.getElementById("led96"), buf: makeBuf(384, 64), seams: 64 }
+  ];
+  // un LED SMD2121 mide ~2,1 mm en un paso de 4 mm: el punto ocupa ~53 % del paso
+  function paint(p) {
+    const { cv, buf } = p, g = cv.getContext("2d");
+    const pitch = cv.width / buf.w, s = pitch * 0.53;
+    g.fillStyle = "#050506"; g.fillRect(0, 0, cv.width, cv.height);
+    for (let y = 0; y < buf.h; y++) for (let x = 0; x < buf.w; x++) {
+      const i = (y * buf.w + x) * 3, R = buf.d[i], G = buf.d[i + 1], B = buf.d[i + 2];
+      const lit = R | G | B;
+      if (lit) {
+        g.fillStyle = `rgba(${R},${G},${B},.22)`;
+        g.fillRect(x * pitch, y * pitch, pitch, pitch);           // halo del LED encendido
+      }
+      g.fillStyle = lit ? `rgb(${R},${G},${B})` : "#141418";
+      g.beginPath(); g.arc(x * pitch + pitch / 2, y * pitch + pitch / 2, s / 2, 0, 6.2832); g.fill();
+    }
+    if (p.seams) {
+      g.fillStyle = "rgba(120,128,140,.35)";
+      for (let x = p.seams; x < buf.w; x += p.seams) g.fillRect(x * pitch - 0.5, 0, 1, cv.height);
+      for (let y = 32; y < buf.h; y += 32) g.fillRect(0, y * pitch - 0.5, cv.width, 1);
+    }
+  }
+
+  // --- sonido ---
+  let ac = null, soundOn = false;
+  function pip(freq = 1760, ms = 90, when = 0) {
+    if (!soundOn) return;
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      const o = ac.createOscillator(), v = ac.createGain(), t0 = ac.currentTime + when;
+      o.type = "square"; o.frequency.value = freq;
+      v.gain.setValueAtTime(0.05, t0); v.gain.exponentialRampToValueAtTime(0.0001, t0 + ms / 1000);
+      o.connect(v).connect(ac.destination); o.start(t0); o.stop(t0 + ms / 1000 + 0.02);
+    } catch (e) {}
+  }
+
+  // --- estado y rotación ---
+  let scene = 0, start = performance.now(), auto = true;
+  const groupsEl = document.getElementById("sceneBtns");
+  const groups = [...new Set(SCENES.map(s => s.group))];
+  groups.forEach(g => {
+    const wrap = document.createElement("div"); wrap.className = "scene-group";
+    const lab = document.createElement("span"); lab.className = "eyebrow"; lab.textContent = g; wrap.appendChild(lab);
+    SCENES.forEach((s, i) => {
+      if (s.group !== g) return;
+      const bt = document.createElement("button"); bt.type = "button"; bt.id = "sc-" + s.id; bt.dataset.scene = i; bt.textContent = s.label;
+      wrap.appendChild(bt);
+    });
+    groupsEl.appendChild(wrap);
+  });
+  const btns = [...document.querySelectorAll("[data-scene]")];
+  const autoBtn = document.getElementById("auto"), soundBtn = document.getElementById("sound");
+  const descEl = document.getElementById("sceneDesc");
+  function showDesc(i) { descEl.innerHTML = "<b>" + SCENES[i].label + ".</b> " + (SCENES[i].desc || ""); }
+  function setScene(i) {
+    scene = i; start = performance.now(); showDesc(i);
+    btns.forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.scene === i)));
+    (SCENES[i].sound || (() => pip()))();
+    say(SCENES[i].voice, SCENES[i].sound ? 1100 : 300);
+  }
+  // la voz del navegador hace de ejemplo de la voz del tablero
+  let sayTimer = 0;
+  function say(phrase, delay) {
+    try {
+      clearTimeout(sayTimer); window.speechSynthesis && speechSynthesis.cancel();
+      if (!soundOn || !phrase || !window.speechSynthesis) return;
+      sayTimer = setTimeout(() => {
+        const u = new SpeechSynthesisUtterance(phrase), vs = speechSynthesis.getVoices();
+        u.lang = "es-CO"; u.voice = vs.find(v => v.lang === "es-CO") || vs.find(v => v.lang.startsWith("es")) || null;
+        u.rate = 1.02; speechSynthesis.speak(u);
+      }, delay);
+    } catch (e) {}
+  }
+  btns.forEach(b => b.addEventListener("click", () => setScene(+b.dataset.scene)));
+  autoBtn.addEventListener("click", () => { auto = !auto; autoBtn.setAttribute("aria-pressed", String(auto)); start = performance.now(); });
+  soundBtn.addEventListener("click", () => { soundOn = !soundOn; soundBtn.setAttribute("aria-pressed", String(soundOn)); if (soundOn) { pip(); say(SCENES[scene].voice, 300); } else say(null); });
+  // la rotación salta la alerta: una alerta real entra sola y se queda hasta resolverse
+  function nextScene(i) { do { i = (i + 1) % SCENES.length; } while (SCENES[i].critical); return i; }
+
+  // la pared: la opción elegida, copiada en vivo desde su simulación
+  const wallCv = document.getElementById("wallCanvas");
+  const tabs = [...document.querySelectorAll('#wallTabs [role="tab"]')], simTabs = [...document.querySelectorAll('#simTabs [role="tab"]')];
+  let wallOpt = 2;
+  // una sola opción elegida: la simulación y la pared muestran la misma
+  function setWall(i) {
+    wallOpt = i;
+    for (const set of [tabs, simTabs]) set.forEach((t, k) => { t.setAttribute("aria-selected", String(k === i)); t.tabIndex = k === i ? 0 : -1; });
+    simTabs.forEach((t, k) => { document.getElementById("sim-panel-" + (k + 1)).hidden = k !== i; });
+    document.getElementById("wall-panel").setAttribute("aria-labelledby", tabs[i].id);
+    wallCv.width = i === 2 ? 1536 : 1024; wallCv.height = i ? 256 : 128;
+    const led = document.querySelector(".wall-led"), w = i === 2 ? 38.4 : 25.6;   // 1,54 m o 1,02 m de 4 m
+    led.style.width = w + "%"; led.style.left = (100 - w) / 2 + "%";
+  }
+  for (const set of [tabs, simTabs]) set.forEach((t, k) => {
+    t.addEventListener("click", () => setWall(k));
+    t.addEventListener("keydown", e => {
+      if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+      const n = (k + (e.key === "ArrowRight" ? 1 : set.length - 1)) % set.length; setWall(n); set[n].focus();
+    });
+  });
+  setWall(2);
+
+  // --- la pared en 3D: se carga sólo cuando alguien la abre ---
+  // Medidas en metros: x a lo largo de la pared (0 en la esquina izquierda), y hacia arriba, z hacia el cuarto.
+  // El tablero va centrado en los 4 m de pared; la puerta, a la derecha de esos 4 m.
+  const room3d = document.getElementById("room3d"), flatEl = document.getElementById("wall-panel");
+  const viewFlat = document.getElementById("view-flat"), view3d = document.getElementById("view-3d");
+  let r3 = null, r3loading = false;
+  const BOARD = [[1.024, 0.128], [1.024, 0.256], [1.536, 0.256]];
+  const D0 = 5.2, cam = { az: 0, d: D0 }, AZ = 0.44, DMIN = 1.2, DMAX = 6.5, TARGET = [2, 1.45, 0], EYE = 1.6;
+  function setView(three) {
+    viewFlat.setAttribute("aria-pressed", String(!three)); view3d.setAttribute("aria-pressed", String(three));
+    flatEl.hidden = three; room3d.hidden = !three;
+    if (three) load3d();
+  }
+  viewFlat.addEventListener("click", () => setView(false));
+  view3d.addEventListener("click", () => setView(true));
+  function load3d() {
+    if (r3 || r3loading) return;
+    r3loading = true;
+    const sc = document.createElement("script");
+    sc.src = "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";
+    sc.onload = () => { try { build3d(); } catch (e) { document.getElementById("room3dMsg").textContent = "No se pudo armar la vista 3D."; } };
+    sc.onerror = () => { document.getElementById("room3dMsg").textContent = "No se pudo cargar la vista 3D (sin conexión a la librería)."; };
+    document.head.appendChild(sc);
+  }
+  function build3d() {
+    const T = window.THREE;
+    const renderer = new T.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
+    renderer.outputEncoding = T.sRGBEncoding;
+    room3d.insertBefore(renderer.domElement, room3d.firstChild);
+    document.getElementById("room3dMsg").remove();
+    const scene = new T.Scene(); scene.background = new T.Color(0xe9ebef);
+    const camera = new T.PerspectiveCamera(50, 16 / 9, 0.05, 50);
+    scene.add(new T.HemisphereLight(0xffffff, 0xb9b2a6, 0.72), new T.AmbientLight(0xffffff, 0.1));
+    const W3 = 5.4;
+    const sun = new T.DirectionalLight(0xffffff, 0.55); sun.position.set(W3 + 3, 3.6, 3.2); sun.target.position.set(2, 1.2, 0.5);   /* la luz entra por los ventanales */
+    sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.radius = 4;
+    Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 0.5, far: 15 });
+    scene.add(sun, sun.target);
+    const mat = c => new T.MeshLambertMaterial({ color: c });
+    const box = (w, h, d, c, x, y, z, recv = true) => {
+      const m = new T.Mesh(new T.BoxGeometry(w, h, d), mat(c)); m.position.set(x, y, z); m.receiveShadow = recv; scene.add(m); return m;
+    };
+    const H = 2.5, DOOR = [4.15, 5.05], W = 5.4, DEPTH = 6;
+    const glass = new T.MeshBasicMaterial({ color: 0xcfe2ea, transparent: true, opacity: 0.32, depthWrite: false, side: T.DoubleSide });
+    const alu = 0x6b7078;
+    const pane = (w, h, x, y, z, ry = 0) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), glass); m.position.set(x, y, z); m.rotation.y = ry; scene.add(m); };
+    const flat = (w, h, c, x, y, z, ry = 0) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: c })); m.position.set(x, y, z); m.rotation.y = ry; scene.add(m); };
+    // el piso, la pared del tablero (con el hueco de la puerta, de piso a techo) y la pared de la esquina
+    const floor = new T.Mesh(new T.PlaneGeometry(W, DEPTH), mat(0xcfc6b8)); floor.rotation.x = -Math.PI / 2; floor.position.set(W / 2, 0, DEPTH / 2); floor.receiveShadow = true; scene.add(floor);
+    box(DOOR[0], H, 0.12, 0xffffff, DOOR[0] / 2, H / 2, -0.06);
+    box(W - DOOR[1], H, 0.12, 0xffffff, (DOOR[1] + W) / 2, H / 2, -0.06);
+    box(0.12, H, DEPTH, 0xc9c6c0, -0.06, H / 2, DEPTH / 2);
+    const ceil = new T.Mesh(new T.PlaneGeometry(W, DEPTH), new T.MeshBasicMaterial({ color: 0xd9d9d5 }));   /* sin luz propia: si no, sale oscuro */ ceil.rotation.x = Math.PI / 2; ceil.position.set(W / 2, H, DEPTH / 2); scene.add(ceil);
+    // el guardaescobas, que marca dónde se encuentran las paredes con el piso
+    box(DOOR[0], 0.08, 0.015, 0xbfc3ca, DOOR[0] / 2, 0.04, 0.0075);
+    box(W - DOOR[1], 0.08, 0.015, 0xbfc3ca, (DOOR[1] + W) / 2, 0.04, 0.0075);
+    box(0.015, 0.08, DEPTH, 0xbfc3ca, 0.0075, 0.04, DEPTH / 2);
+    // la puerta de vidrio, de piso a techo: marco de aluminio, el vidrio y una manija de barra; detrás, el pasillo
+    const dw = DOOR[1] - DOOR[0], dx = (DOOR[0] + DOOR[1]) / 2;
+    flat(dw + 0.4, H, 0xdfe2e6, dx, H / 2, -1.4);
+    const hall = new T.Mesh(new T.PlaneGeometry(dw, 1.4), mat(0xc4bcae)); hall.rotation.x = -Math.PI / 2; hall.position.set(dx, 0.001, -0.7); scene.add(hall);
+    box(0.045, H, 0.08, alu, DOOR[0] + 0.0225, H / 2, -0.04);
+    box(0.045, H, 0.08, alu, DOOR[1] - 0.0225, H / 2, -0.04);
+    box(dw, 0.045, 0.08, alu, dx, H - 0.0225, -0.04);
+    box(dw, 0.06, 0.08, alu, dx, 0.03, -0.04);
+    pane(dw - 0.09, H - 0.1, dx, H / 2, -0.04);
+    box(0.025, 0.7, 0.025, 0x9aa0a8, DOOR[0] + 0.14, 1.05, 0.02);
+    // la pared derecha: ventanales casi de punta a punta, con parales de aluminio; afuera, el cielo y la ciudad lejos
+    const SILL = 0.3, TOP = H - 0.08, Z0 = 0.2, Z1 = DEPTH - 0.2, NW = 5;
+    box(0.12, SILL, DEPTH, 0xf3f3f1, W + 0.06, SILL / 2, DEPTH / 2);
+    box(0.12, H - TOP, DEPTH, 0xf3f3f1, W + 0.06, (H + TOP) / 2, DEPTH / 2);
+    box(0.12, TOP - SILL, Z0, 0xf3f3f1, W + 0.06, (TOP + SILL) / 2, Z0 / 2);
+    box(0.12, TOP - SILL, DEPTH - Z1, 0xf3f3f1, W + 0.06, (TOP + SILL) / 2, (DEPTH + Z1) / 2);
+    box(0.015, 0.08, DEPTH, 0xbfc3ca, W - 0.0075, 0.04, DEPTH / 2);
+    box(0.06, 0.04, Z1 - Z0, alu, W, SILL + 0.02, (Z0 + Z1) / 2);
+    box(0.06, 0.04, Z1 - Z0, alu, W, TOP - 0.02, (Z0 + Z1) / 2);
+    for (let i = 0; i <= NW; i++) box(0.06, TOP - SILL, 0.045, alu, W, (TOP + SILL) / 2, Z0 + (Z1 - Z0) * i / NW);
+    pane(Z1 - Z0, TOP - SILL, W, (TOP + SILL) / 2, (Z0 + Z1) / 2, -Math.PI / 2);
+    flat(30, 12, 0xd6e6f2, W + 6, 4, DEPTH / 2, -Math.PI / 2);
+    for (let i = 0; i < 9; i++) flat(1.6 + hash(i) * 1.4, 0.8 + hash(i + 3) * 2.6, 0xbfc5cd, W + 5.9, 0, -2 + i * 1.5, -Math.PI / 2);   // edificios lejos
+    // el tablero: una caja negra con la simulación en vivo como cara de adelante
+    const tex = new T.CanvasTexture(panels[wallOpt].cv); tex.encoding = T.sRGBEncoding; tex.anisotropy = 4;
+    const black = mat(0x0b0b0d), face = new T.MeshBasicMaterial({ map: tex });
+    const board = new T.Mesh(new T.BoxGeometry(1, 1, 0.035), [black, black, black, black, face, black]);
+    board.castShadow = true; scene.add(board);
+    let shownOpt = -1;
+    function fitBoard() {
+      const [bw, bh] = BOARD[wallOpt];
+      board.scale.set(bw, bh, 1); board.position.set(2, 1.95 + bh / 2, 0.0175);
+      tex.image = panels[wallOpt].cv; tex.needsUpdate = true; shownOpt = wallOpt;
+    }
+    function place() {
+      cam.az = Math.max(-AZ, Math.min(AZ, cam.az)); cam.d = Math.max(DMIN, Math.min(DMAX, cam.d));
+      let x = TARGET[0] + cam.d * Math.sin(cam.az), z = cam.d * Math.cos(cam.az);
+      x = Math.max(0.25, Math.min(W - 0.25, x)); z = Math.min(DEPTH - 0.2, z);   // la cámara no sale del cuarto
+      camera.position.set(x, EYE, z); camera.lookAt(TARGET[0], TARGET[1], TARGET[2]);
+    }
+    function resize() {
+      const w = room3d.clientWidth, h = room3d.clientHeight; if (!w || !h) return;
+      renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+    }
+    new ResizeObserver(resize).observe(room3d); resize();
+    // girar arrastrando hacia los lados; acercar con Ctrl + rueda (o el gesto de pellizco) o con los botones
+    let drag = null;
+    room3d.addEventListener("pointerdown", e => { if (e.target.closest(".ctl")) return; drag = { x: e.clientX, az: cam.az }; room3d.setPointerCapture(e.pointerId); });
+    room3d.addEventListener("pointermove", e => { if (!drag) return; cam.az = drag.az - (e.clientX - drag.x) * 0.004; });
+    const end = () => { drag = null; };
+    room3d.addEventListener("pointerup", end); room3d.addEventListener("pointercancel", end);
+    room3d.addEventListener("wheel", e => { if (!e.ctrlKey) return; e.preventDefault(); cam.d *= Math.exp(e.deltaY * 0.004); }, { passive: false });
+    document.getElementById("r3-in").addEventListener("click", () => { cam.d /= 1.35; });
+    document.getElementById("r3-out").addEventListener("click", () => { cam.d *= 1.35; });
+    document.getElementById("r3-reset").addEventListener("click", () => { cam.az = 0; cam.d = D0; });
+    room3d.tabIndex = 0;
+    room3d.addEventListener("keydown", e => {
+      const k = { ArrowLeft: () => cam.az += 0.08, ArrowRight: () => cam.az -= 0.08, "+": () => cam.d /= 1.2, "=": () => cam.d /= 1.2, "-": () => cam.d *= 1.2 }[e.key];
+      if (k) { k(); e.preventDefault(); }
+    });
+    r3 = { render() {
+      if (room3d.hidden) return;
+      if (shownOpt !== wallOpt) fitBoard();
+      tex.needsUpdate = true; place(); renderer.render(scene, camera);
+    } };
+  }
+
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function frame(now) {
+    const t = Math.max(0, (now - start) / 1000);   // al elegir un mensaje, el primer cuadro puede traer un «now» anterior al arranque
+    // la alerta crítica no rota: se queda hasta que alguien elige otro mensaje
+    if (auto && !SCENES[scene].critical && t > (SCENES[scene].dur || 7)) setScene(nextScene(scene));   // la carrera dura más
+    const tt = reduce ? 9 : t, fade = reduce ? 1 : ease(t / 0.25);   // cada mensaje entra con un fundido corto
+    for (const p of [panels[wallOpt]]) {                 // sólo la opción a la vista
+      p.buf.d.fill(0);
+      SCENES[scene].draw(p.buf, tt);
+      if (fade < 1) for (let i = 0; i < p.buf.d.length; i++) p.buf.d[i] *= fade;
+      paint(p);
+    }
+    wallCv.getContext("2d").drawImage(panels[wallOpt].cv, 0, 0, wallCv.width, wallCv.height);
+    if (r3) r3.render();
+    requestAnimationFrame(frame);
+  }
+  btns[0].setAttribute("aria-pressed", "true"); showDesc(0);
+  requestAnimationFrame(frame);
+})();
+</script>

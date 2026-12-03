@@ -287,6 +287,10 @@ func cockpitTarget(tool string, in map[string]any, root string) (app, route stri
 			return "vault", ""
 		case regexp.MustCompile(`\bbin/minutes\b|\bmake minutes\b`).MatchString(cmd):
 			return "minutes", ""
+		case regexp.MustCompile(`\bbin/tempo\b|\bmake tempo\b`).MatchString(cmd):
+			return "tempo", ""
+		case regexp.MustCompile(`\bbin/studio\b|\bmake pdf-studio\b`).MatchString(cmd):
+			return "pdf-studio", ""
 		}
 	case "Edit", "Write":
 		// El documento o la pila de una tarea: es escribir EN el tablero.

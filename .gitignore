@@ -69,6 +69,9 @@ jarvis/.data/
 # correo: lo que se vio y avisó de Gmail (correo/.data) y su binario de fondo — nunca commitear
 /correo/.data/
 /correo/bin/
+# tempo: sus reglas y lo que ya avisó (tempo/.data) y su binario de fondo — nunca commitear
+/tempo/.data/
+/tempo/bin/
 /wally/bin/
 /jarvis/bin/
 # wally: las conversaciones (wally/.data) — nunca commitear
@@ -95,3 +98,4 @@ tablero/tasks/*/artifacts/centrales-reales-*/
 # binarios que deja `go build` en jarvis
 /jarvis/cli/cli
 /jarvis/server/server
+harness/.mock-modes.json

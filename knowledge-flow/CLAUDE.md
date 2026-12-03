@@ -54,12 +54,28 @@ o en cola. La ruta es `#/run/<n>`.
 
 ## Los diez pasos (los de `tools/knowledge-drift`)
 
+⚠ **Local primero** (Miguel, 2026-11-24): main se trae UNA vez y lo demás sale del git local; a la red sólo va lo que
+git no tiene, en lote y con caché. Una mirada no puede tardar 10 minutos consultando cosa por cosa. La regla, con lo que
+tardaba cada paso antes y después: [`tools/knowledge-drift/CLAUDE.md`](../tools/knowledge-drift/CLAUDE.md) §«Local
+primero».
+
+**El modelo: SIEMPRE Gemini `gemini-4-hydrogen` por la web de AI Studio** en el Chrome de Miguel con Jarvis
+(`knowledgeModel` en `server/model.go`), elija lo que elija Cockpit para lo demás (Miguel, 2026-11-24): sin costo, ~1,5
+min por pregunta, de a una. **Lo que queda sin decidir lo decide Claude en una sesión** (`bin/knowledge decide`). Si AI
+Studio está en pausa (cupo diario, corte de Google) o el modelo no contesta, la corrida queda «esperando al modelo» y el
+vigía la retoma sola desde el paso donde cayó apenas vuelve, aunque haya cambiado el conjunto de fuentes viejas. Los paquetes se arman según su tamaño y el modelo: con Claude, el
+triaje hasta 80 mil caracteres y 60 ítems y el código hasta 15 mil de prosa y 360 mil expandido; **con AI Studio van
+grandes** para aprovechar su ventana de ~1 millón de tokens (el triaje de 53 temas en 3 preguntas de ~190 mil tokens,
+el código hasta 60 mil de prosa y 1,6 millones expandido): menos preguntas son también menos cortes de Google, que
+limita por cantidad. Knowledge le pasa `--big` a `drift.py`; cada pregunta reintenta hasta 5 veces una falla pasajera, y tras un corte de
+Google espera su pausa. Cada veredicto de la verificación queda guardado: retomar no repite lo verificado.
+
 | # | paso | quién | qué |
 |---|---|---|---|
 | 1 | Traer main | comando | `cmd/knowledge fetch` (lo hace la mirada que dispara la corrida) |
-| 2 | Detectar | comando | `knowledge check`: qué fuentes cambiaron o se perdieron |
-| 3 | Armar paquetes | comando | `drift.py paquete`: diffs, PRs (con `gh`) y secciones; los paquetes del triaje |
-| 4 | Triaje | modelo | `prompts/triage.md`, sin código: `no_toca` · `contradice` · `no_se_sabe` |
+| 2 | Detectar | comando | `knowledge check`: qué fuentes cambiaron o se perdieron (2 s: un `ls-tree` por repo y commit) |
+| 3 | Armar paquetes | comando | `drift.py paquete --no-fetch`: el diff neto de cada archivo (del commit revisado a main), la línea de tiempo de los PRs que entraron (de git, con su descripción en caché) y las secciones. ~16 s |
+| 4 | Triaje | modelo | `prompts/triage.md`, la prosa contra el diff neto (los PRs, como contexto): `no_toca` · `contradice` · `no_se_sabe` |
 | 5 | Leer código | modelo | `drift.py codigo` arma los paquetes; `prompts/code.md` decide `sigue` · `cambia` (con el texto nuevo) |
 | 6 | Segunda mirada | modelo | `prompts/second-look.md` sobre lo que el triaje descartó, a ciegas |
 | 7 | Juntar | comando | `drift.py final` (con `overrides.json`). **Frena** si queda algo `sin_decidir` o un `cambia` sin texto |

@@ -66,15 +66,43 @@ function send(msg) {
   if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(msg))
 }
 
-function connect() {
+// Con el servidor apagado, un `new WebSocket` fallido lo anota Chrome como error de la extensión
+// (chrome://extensions → Errores: «ERR_CONNECTION_REFUSED», uno cada 3 s de reintento) y no hay catch que lo calle.
+// Un fetch fallido no se anota: por eso primero se pregunta por HTTP si el servidor está, y sólo entonces se abre el
+// socket. `probing` evita que el reintento, la alarma y el panel abran dos sondeos a la vez.
+const PROBE = 'http://127.0.0.1:5203/api/chrome'
+let probing = false
+let retry = null
+
+function scheduleRetry() {
+  clearTimeout(retry)
+  retry = setTimeout(connect, 3000)
+}
+
+async function connect() {
+  if (probing) return
   if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) return
+  clearTimeout(retry)
   status = 'conectando'
   broadcastStatus()
+  probing = true
+  try {
+    await fetch(PROBE, { cache: 'no-store', signal: AbortSignal.timeout(2000) })
+  } catch {
+    status = 'desconectado'
+    broadcastStatus()
+    scheduleRetry()
+    return
+  } finally {
+    probing = false
+  }
+  if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) return
   try {
     ws = new WebSocket(SERVER)
   } catch {
     status = 'desconectado'
     broadcastStatus()
+    scheduleRetry()
     return
   }
   ws.onopen = async () => {
@@ -100,7 +128,7 @@ function connect() {
     clearInterval(heartbeat)
     ws = null
     broadcastStatus()
-    setTimeout(connect, 3000)
+    scheduleRetry()
   }
   ws.onerror = () => { /* onclose reintenta */ }
   ws.onmessage = async (ev) => {

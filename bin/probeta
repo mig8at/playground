@@ -1,0 +1,6 @@
+#!/bin/sh
+# probeta — configurar Probeta (la extensión de pruebas a mano del wizard) desde la consola, sin abrirla: escenario de la
+# Cascada, perfil de «Centrales», valores y «Nueva solicitud»; y leer cómo está. Habla con el panel del harness (:5195).
+# `bin/probeta` solo dice cómo se usa.
+root=$(cd "$(dirname "$0")/.." && pwd -P) || exit 1
+exec node "$root/harness/bin/probeta-cli.ts" "$@"

@@ -1,0 +1,26 @@
+#!/bin/sh
+# tempo — la consola de Tempo (tempo/server/cli.go): el motor de tiempo de la pantalla de notificaciones. Lee de
+# la API lo que trae de producción a memoria (sólo lectura) y maneja sus reglas de aviso. Lo compila la primera
+# vez y cada vez que cambia su código, a ~/.cache/my-tools/tempo (como bin/pg).
+#
+#   bin/tempo status                     bin/tempo metrics
+#   bin/tempo events [--type sale]       bin/tempo rule add --when first-sale --lender Finandina
+#   … --json para un agente · bin/tempo help
+root=$(cd "$(dirname "$0")/.." && pwd -P) || exit 1
+bin="${XDG_CACHE_HOME:-$HOME/.cache}/my-tools/tempo"
+# El binario no es sólo tempo/server: importa el conector sql y lib/launchagent y lib/notice. Un cambio ahí
+# también lo deja viejo, así que se miran las carpetas enteras, como hace bin/pg con connectors/.
+stale=$(find "$root/tempo/server" "$root/connectors" "$root/lib" -name '*.go' -newer "$bin" 2>/dev/null | head -n 1)
+if [ ! -x "$bin" ] || [ -n "$stale" ] || [ "$root/go.mod" -nt "$bin" ]; then
+  mkdir -p "$(dirname "$bin")" || exit 1
+  tmp="$bin.$$"
+  if ! (cd "$root" && go build -o "$tmp" ./tempo/server) >&2; then
+    rm -f "$tmp"
+    echo "tempo: no compila tempo/server" >&2
+    exit 1
+  fi
+  mv -f "$tmp" "$bin"
+fi
+# Sin argumentos, la ayuda: el binario pelado es el servidor (así lo corre el LaunchAgent), y acá se viene a consultar.
+[ $# -eq 0 ] && set -- help
+cd "$root" && MY_TOOLS_ROOT="$root" exec "$bin" "$@"

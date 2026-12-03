@@ -243,7 +243,7 @@ const merchantDocument = (hash: string, i: number) => branchDocument(hash, i, BA
  *
  * Las dos lecciones ya estaban aprendidas en `case.ts` y la capacidad ya existía en
  * `pkg/merchants.ts` — lo que faltaba era usarla acá. El largo NO es una regla del código: sale de
- * `countries.cell_phone_lenght`; el tipo de documento lo publica el backend en el payload del
+ * `countries.cell_phone_length`; el tipo de documento lo publica el backend en el payload del
  * comercio, ya recortado por el catálogo del país.
  */
 const merchantPhone = (hash: string, i: number) => branchPhone(hash, Number(`3${String(BASE_DOC).slice(-6)}${String(i % 100).padStart(2, '0')}`));

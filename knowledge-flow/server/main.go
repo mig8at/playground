@@ -102,10 +102,10 @@ func main() {
 		return
 	}
 	f := &flow{root: root, runs: &runStore{dir: filepath.Join(root, "knowledge-flow", ".data", "runs")}, wake: make(chan struct{}, 1), resumeReq: make(chan int, 1)}
-	f.recover()
 	f.loadLook()
 	f.once = *once
 	if *once {
+		f.recover()
 		f.cycle()
 		f.mu.Lock()
 		fmt.Printf("%d fuentes viejas · %s\n", len(f.look.Changes), f.look.Waiting)
@@ -196,13 +196,17 @@ func main() {
 			continue
 		}
 		log.Printf("knowledge-flow: escuchando en %s", *serve)
+		/* Recién acá, con el puerto tomado: una segunda instancia que espera el puerto (la de Cockpit mientras corre la
+		 * de fondo) marcaba como cortada la corrida que la otra seguía haciendo (la #28, 2026-11-25). */
+		f.recover()
 		go f.loop()
 		log.Fatal(http.Serve(ln, mux))
 	}
 }
 
-// recover: una corrida que quedó «corriendo» de un proceso cortado no se retoma a mitad (el modelo y aplicar no son
-// idempotentes): se marca fallada, y la próxima mirada arranca otra limpia.
+// recover: una corrida que quedó «corriendo» de un proceso cortado se marca fallada y se RETOMA desde el paso donde iba
+// (ModelDown: la retoma la próxima mirada, como cuando el modelo no contesta). Rehacerla entera gastaba el cupo de AI
+// Studio; hoy cada paso con modelo guarda lo contestado (resultado-N.json, verificacion/), y aplicar se deshace acá.
 func (f *flow) recover() {
 	for _, id := range f.runs.ids() {
 		r, err := f.runs.load(id)
@@ -214,7 +218,8 @@ func (f *flow) recover() {
 				r.Steps[i].State, r.Steps[i].FinishedAt = stFailed, now()
 			}
 		}
-		r.State, r.Result, r.FinishedAt = stFailed, "se cortó: Knowledge se reinició a mitad de la corrida", now()
+		r.State, r.Result, r.FinishedAt = stFailed, "se cortó: Knowledge se reinició a mitad de la corrida; se retoma desde ese paso", now()
+		r.ModelDown = true
 		f.undoApply(r)
 		f.runs.save(r)
 	}
@@ -330,7 +335,9 @@ func (f *flow) cycle() {
 		// el paso donde cayó (los anteriores ya están hechos): no nace otra que repita los pasos 1 a 3 y deje la vieja
 		// como ruido en la lista.
 		var r *Run
-		if last := f.lastRun(); last != nil && last.Fingerprint == fp && last.State == stFailed && last.ModelDown {
+		// Aunque haya cambiado el conjunto de fuentes viejas: lo nuevo lo toma la corrida siguiente, y rehacer desde cero
+		// gastaría otra vez el cupo de AI Studio (la #28, 2026-11-24, llegó a la verificación y se cortó por el cupo).
+		if last := f.lastRun(); last != nil && last.State == stFailed && last.ModelDown {
 			r = f.resume(last)
 		} else {
 			r = f.newRun(changes, fp, start, fetchSec, checkSec)
@@ -415,7 +422,7 @@ func (f *flow) retryable(last *Run, fp string) bool {
 func (f *flow) modelReady() (bool, string) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	st := background.Info(ctx, f.root)
+	st := background.InfoFor(ctx, f.root, knowledgeModel)
 	f.mu.Lock()
 	was := f.modelDown
 	f.modelDown = !st.Ready

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Probeta · CreditOp",
-  "version": "0.1.0",
+  "version": "0.4.2",
   "description": "Probeta: el laboratorio de pruebas a mano del wizard. Arranca cada prueba con una persona nueva, le dicta las centrales, rellena, aprueba la identidad, muestra el OTP, el recorrido y la base de la solicitud. Habla con el panel del harness (localhost:5195).",
   "permissions": [
     "sidePanel",

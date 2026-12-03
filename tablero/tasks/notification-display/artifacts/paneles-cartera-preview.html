@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Paneles de cartera</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root { --bg:#f4f6f9; --surface:#fff; --fg:#1a1f29; --muted:#5b6473; --line:#dde2ea; --accent:#b86200; --accent-soft:#fff1de; --crit:#c4302b; --wall:#d9dde4;
+  --font-display:"Space Grotesk",system-ui,sans-serif; --font-body:"Inter",system-ui,sans-serif; --font-mono:"JetBrains Mono",ui-monospace,monospace; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#12151b; --surface:#1a1e26; --fg:#e5e8ee; --muted:#9aa3b2; --line:#2b313c; --accent:#ffb03b; --accent-soft:#33260f; --crit:#ff6b63; --wall:#232832; color-scheme:dark; } }
+:root[data-theme="dark"] { --bg:#12151b; --surface:#1a1e26; --fg:#e5e8ee; --muted:#9aa3b2; --line:#2b313c; --accent:#ffb03b; --accent-soft:#33260f; --crit:#ff6b63; --wall:#232832; color-scheme:dark; }
+* { box-sizing: border-box }
+body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.55 var(--font-body); padding:32px max(16px, env(safe-area-inset-left)) 64px; }
+.wrap { max-width:1080px; margin:0 auto; display:flex; flex-direction:column; gap:28px }
+h1,h2,h3 { font-family:var(--font-display); margin:0; line-height:1.15 }
+h1 { font-size:clamp(1.8rem,4vw,2.5rem) } h3 { font-size:1.1rem; font-weight:700 }
+p { margin:0; max-width:72ch } .lead { color:var(--muted) }
+.eyebrow { font:0.75rem var(--font-mono); letter-spacing:.08em; text-transform:uppercase; color:var(--muted) }
+.legend { display:flex; flex-wrap:wrap; gap:8px 18px; font:0.8rem var(--font-mono); color:var(--muted) }
+.card { background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:18px; display:grid; grid-template-columns:56px 1fr; gap:6px 16px }
+.rank { grid-row:span 3; font:700 2rem var(--font-display); color:var(--accent); line-height:1 }
+.title { display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 12px }
+.tag { font:0.72rem var(--font-mono); padding:2px 8px; border-radius:99px; background:var(--accent-soft); color:var(--accent) }
+.tag.cad { background:transparent; border:1px solid var(--line); color:var(--muted) }
+.tag.crit { background:color-mix(in oklab, var(--crit) 14%, transparent); color:var(--crit) }
+.stage { grid-column:1 / -1; background:var(--wall); border-radius:6px; padding:14px }
+.bezel { background:#050506; padding:6px; border-radius:3px; box-shadow:0 10px 24px rgba(0,0,0,.28) }
+.bezel canvas { display:block; width:100%; height:auto }
+.why { color:var(--fg) } .src { font:0.8rem var(--font-mono); color:var(--muted) }
+.top3 .rank { color:var(--accent) } .card:not(.top3) .rank { color:var(--muted) }
+.divider { font:600 0.8rem var(--font-mono); color:var(--muted); letter-spacing:.06em; text-transform:uppercase; border-top:1px solid var(--line); padding-top:14px }
+@media (max-width:560px) { .card { grid-template-columns:1fr } .rank { grid-row:auto; font-size:1.4rem } }
+@media (prefers-reduced-motion: reduce) { * { animation:none !important } }
+</style></head><body>
+<div class="wrap">
+  <header style="display:flex;flex-direction:column;gap:12px">
+    <span class="eyebrow">Tarea #141 · Pantalla de notificaciones · propuesta</span>
+    <h1>Paneles de cartera, del mejor al último</h1>
+    <p class="lead">Los 12 mensajes nuevos que salen de lo que aprendimos sobre la cartera CreditopX, los vouchers y el revenue, dibujados en la opción 3 (12 paneles, 384 × 64 px) con el mismo motor del tablero. Todavía no están en el tablero.</p>
+    <p class="lead">Van con la cadencia con que el negocio mira la cartera en la Weekly CT: <b>al corte</b> la mora, <b>por mes</b> el recaudo y lo recuperado, y <b>por trimestre</b> las metas. Lo diario queda sólo para las alertas técnicas: con cortes fijos, la mora sube sola días después de cada corte, y comparar «hoy contra ayer» mostraría ese vaivén y no si la cartera mejora.</p>
+    <p class="legend"><span><b>Todas las cifras son de ejemplo</b>: ninguna está medida en producción.</span><span>Sólo cifras agregadas, sin nombres de clientes.</span><span>Cada uno se repite cada 8 s.</span></p>
+  </header>
+  <div id="list" style="display:flex;flex-direction:column;gap:18px"></div>
+</div>
+<script>
+(() => {
+  // --- fuente de 5×7: cada carácter, 7 filas de 5 bits (el bit 4 es la columna izquierda) ---
+  const F = {
+    A:[14,17,17,31,17,17,17],B:[30,17,17,30,17,17,30],C:[14,17,16,16,16,17,14],D:[30,17,17,17,17,17,30],
+    E:[31,16,16,30,16,16,31],F:[31,16,16,30,16,16,16],G:[14,17,16,23,17,17,15],H:[17,17,17,31,17,17,17],
+    I:[14,4,4,4,4,4,14],J:[7,2,2,2,2,18,12],K:[17,18,20,24,20,18,17],L:[16,16,16,16,16,16,31],
+    M:[17,27,21,21,17,17,17],N:[17,17,25,21,19,17,17],O:[14,17,17,17,17,17,14],P:[30,17,17,30,16,16,16],
+    Q:[14,17,17,17,21,18,13],R:[30,17,17,30,20,18,17],S:[15,16,16,14,1,1,30],T:[31,4,4,4,4,4,4],
+    U:[17,17,17,17,17,17,14],V:[17,17,17,17,17,10,4],W:[17,17,17,21,21,21,10],X:[17,17,10,4,10,17,17],
+    Y:[17,17,10,4,4,4,4],Z:[31,1,2,4,8,16,31],
+    0:[14,17,19,21,25,17,14],1:[4,12,4,4,4,4,14],2:[14,17,1,2,4,8,31],3:[31,2,4,2,1,17,14],
+    4:[2,6,10,18,31,2,2],5:[31,16,30,1,1,17,14],6:[6,8,16,30,17,17,14],7:[31,1,2,4,8,8,8],
+    8:[14,17,17,14,17,17,14],9:[14,17,17,15,1,2,12],
+    " ":[0,0,0,0,0,0,0],".":[0,0,0,0,0,12,12],",":[0,0,0,0,12,4,8],":":[0,12,12,0,12,12,0],
+    "!":[4,4,4,4,4,0,4],"-":[0,0,0,31,0,0,0],"/":[1,1,2,4,8,16,16],"%":[24,25,2,4,8,19,3],
+    "+":[0,4,4,31,4,4,0],"°":[12,18,18,12,0,0,0],"·":[0,0,0,12,12,0,0],"$":[4,15,20,14,5,30,4]
+  };
+  F["\u0001"] = [13,22,17,25,21,19,17];
+  F["▲"] = [0,4,14,31,0,0,0];               // flecha de subida
+  F["▼"] = [0,31,14,4,0,0,0];               // flecha de bajada
+  F["→"] = [0,4,2,31,2,4,0];
+  F["="] = [0,0,31,0,31,0,0];   // Ñ: la tilde arriba y la N en 5 filas
+  const norm = s => s.toUpperCase().replace(/Ñ/g, "\u0001").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const tw = (s, k) => norm(s).length * 6 * k - k;
+
+  function makeBuf(w, h) { return { w, h, d: new Uint8ClampedArray(w * h * 3) }; }
+  function px(b, x, y, c) {
+    x |= 0; y |= 0; if (x < 0 || y < 0 || x >= b.w || y >= b.h) return;
+    const i = (y * b.w + x) * 3; b.d[i] = c[0]; b.d[i + 1] = c[1]; b.d[i + 2] = c[2];
+  }
+  function rect(b, x, y, w, h, c) { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) px(b, x + i, y + j, c); }
+  function text(b, s, x, y, k, c) {
+    for (const ch of norm(s)) {
+      const g = F[ch] || F[" "];
+      for (let r = 0; r < 7; r++) for (let col = 0; col < 5; col++)
+        if (g[r] & (16 >> col)) rect(b, x + col * k, y + r * k, k, k, c);
+      x += 6 * k;
+    }
+  }
+
+  // Una paleta para todo el tablero: cifras en blanco cálido; el verde CreditOp como único acento (lo bueno, lo
+  // importante); un lavanda grisáceo para todas las etiquetas; rojo y amarillo suaves sólo para bajadas, alertas y
+  // récords. «amber» quedó como nombre histórico: hoy es el verde del acento.
+  const C = { amber:[5,213,135], white:[236,234,226], gray:[128,126,156], green:[5,213,135],
+              red:[255,84,72], dred:[80,12,10], yellow:[255,206,84], teal:[40,200,175], dim:[34,34,46],
+              pink:[255,110,170], blue:[90,150,255], amberDim:[22,105,74],
+              hNeg:[128,126,156], hDev:[128,126,156], hCul:[128,126,156],
+              // marca CreditOp, del sistema de diseño del front: morado #4C39FF, verde #05D587, violeta #252256, verde claro #AFF248
+              bP:[76,57,255], bP3:[135,122,255], bG:[5,213,135], bLG:[175,242,72], bV:[37,34,86], bVd:[16,14,40],
+              bLav:[155,153,177], bTrack:[30,30,42] };   // lavanda = violet-200 #9B99B1, para etiquetas
+
+  // --- utilidades de dibujo y animación ---
+  const clamp = v => Math.max(0, Math.min(1, v));
+  const ease = v => 1 - Math.pow(1 - clamp(v), 3);
+  const mul = (c, a) => c.map(v => v * a | 0);
+  const mix = (a, c, f) => a.map((v, i) => v + (c[i] - v) * clamp(f) | 0);
+  const hash = i => { const s = Math.sin(i * 12.9898) * 43758.5453; return s - Math.floor(s); };
+  const hsv = h => { const f = n => { const k = (n + h * 6) % 6; return 255 * (1 - Math.max(0, Math.min(k, 4 - k, 1))) | 0; }; return [f(5), f(3), f(1)]; };
+  const fmt = n => Math.round(n).toLocaleString("es-CO");
+  const cx = (b, s, k) => Math.floor((b.w - tw(s, k)) / 2);
+  const rx = (b, s, k, m = 2) => b.w - m - tw(s, k);
+  // la letra que se escribe sola, con el cursor mientras escribe
+  function typed(b, s, x, y, k, c, t, t0 = 0, cps = 24) {
+    const n = Math.max(0, Math.min(s.length, Math.floor((t - t0) * cps)));
+    text(b, s.slice(0, n), x, y, k, c);
+    if (n < s.length && t >= t0) rect(b, x + n * 6 * k, y, k, 7 * k, c);
+  }
+  // letras que ondulan; color fijo o una función por letra
+  function wave(b, s, x, y, k, c, t, amp = 1) {
+    [...norm(s)].forEach((ch, i) => {
+      const dy = Math.round(Math.sin(t * 6 - i * 0.6) * amp);
+      text(b, ch, x + i * 6 * k, y + dy, k, typeof c === "function" ? c(i) : c);
+    });
+  }
+  // la cabecera de cada mensaje: categoría a la izquierda, dato a la derecha
+  function head(b, label, color, right, rc = C.gray, t = 9) {
+    const y = b.h >= 64 ? 3 : 1;
+    typed(b, label, 2, y, 1, color, t, 0, 40);
+    if (right) text(b, right, rx(b, right, 1), y, 1, mul(rc, ease(t / 0.6)));
+  }
+  function art(b, rows, x, y, k, map) {
+    rows.forEach((row, r) => [...row].forEach((ch, c) => { const col = map[ch]; if (col) rect(b, x + c * k, y + r * k, k, k, col); }));
+  }
+  function confetti(b, t, n, pal = [C.pink, C.yellow, C.teal, C.blue, C.green, C.amber]) {
+    for (let i = 0; i < n; i++) {
+      const sp = 8 + hash(i + 7) * 16, y = (hash(i + 3) * (b.h + 6) + t * sp) % (b.h + 6) - 3;
+      const x = hash(i) * b.w + Math.sin(t * 2 + i) * 2;
+      px(b, x, y, pal[i % pal.length]); if (b.h >= 64) px(b, x + 1, y, pal[i % pal.length]);
+    }
+  }
+  function sparkles(b, t, n, c) {
+    for (let i = 0; i < n; i++) {
+      const x = hash(i + 11) * b.w | 0, y = hash(i + 29) * b.h | 0, s = Math.sin(t * 4 + hash(i + 5) * 6.28);
+      if (s > 0.75) { px(b, x, y, c); px(b, x - 1, y, mul(c, .5)); px(b, x + 1, y, mul(c, .5)); px(b, x, y - 1, mul(c, .5)); px(b, x, y + 1, mul(c, .5)); }
+      else if (s > 0.3) px(b, x, y, mul(c, .45));
+    }
+  }
+  function bar(b, x, y, w, h, frac, c, t) {
+    rect(b, x, y, w, h, C.dim);
+    const f = Math.round(w * clamp(frac));
+    rect(b, x, y, f, h, c);
+    const sx = (t * 140) % (f + 60) - 30;          // brillo que recorre la barra
+    for (let i = 0; i < 8; i++) if (sx + i >= 0 && sx + i < f) rect(b, x + sx + i, y, 1, h, mix(c, [200,255,225], 0.25 + 0.05 * i));   // un brillo del mismo color, más claro
+  }
+
+  // íconos de 12×12 al estilo emoji, para los avisos de «primero»
+  const ICONS = {
+    rocket: [".....ww.....", "....wwww....", "....wggw....", "....wggw....", "....wwww....", "...wwwwww...",
+             "..wwwwwwww..", "..ww.ww.ww..", "....aaaa....", ".....aa.....", "....a..a....", "............"],
+    medal:  ["..pp....pp..", "...pp..pp...", "....pppp....", ".....pp.....", "....yyyy....", "...yyyyyy...",
+             "..yyyywyyy..", "..yyywwyyy..", "..yyyywyyy..", "..yyyywyyy..", "...yyyyyy...", "....yyyy...."],
+    cart:   ["............", "ww..........", ".w..........", ".wgggggggg..", ".wg......g..", ".wg......g..",
+             ".wgggggggg..", "..w.........", "..wwwwwwww..", "............", "...ww...ww..", "...ww...ww.."],
+    phone:  ["...wwwwww...", "...w....w...", "...wggggw...", "...wggggw...", "...wggggw...", "...wggggw...",
+             "...wggggw...", "...wggggw...", "...w....w...", "...w.ww.w...", "...w....w...", "...wwwwww..."],
+    siren:  ["y....rr....y", ".y..rrrr..y.", "...rrrrrr...", "..rrwrrrrr..", "y.rrwrrrrr.y", "..rrrrrrrr..",
+             "..rrrrrrrr..", "..rrrrrrrr..", ".kkkkkkkkkk.", ".kkkkkkkkkk.", "............", "............"],
+    balloon:["..bbb..", ".bbbbb.", ".bwbbb.", ".bbbbb.", ".bbbbb.", "..bbb..", "...b...", "...w...", "....w..",
+             "...w...", "....w..", "...w..."],
+    weather:["r...r.......", "..yyy..r....", ".yyyyy......", "ryyyyy.ww...", ".yyyywwwwww.", "..yywwwwwwww",
+             "...wwwwwwwww", "..wwwwwwwwww", "..wwwwwwwwww", "...wwwwwwww.", "............", "............"],
+    trophy: [".yyyyyyyyyy.", "yyywyyyyyyyy", "y.ywyyyyyy.y", "y.ywyyyyyy.y", ".yyyyyyyyyy.", "..yyyyyyyy..",
+             "...yyyyyy...", ".....yy.....", ".....yy.....", "....aaaa....", "...aaaaaa...", "...kkkkkk..."],
+    popper: ["..........p.", ".....g..p...", "..b.....y..p", "......y.....", "...ooo..g...", "..ooooo.....",
+             ".ooooo..b...", ".oooo.......", "ooo.........", "oo..........", "o...........", "............"],
+    hand:   ["....s.s.....", "...s.s.s....", "...s.s.s.s..", "...s.s.s.s..", "..ssssssss..", ".s.sssssss..",
+             ".ssssssss...", "..sssssss...", "...ssssss...", "....ssss....", "............", "............"],
+    fire:   [".....r......", "....rr......", "....rrr..r..", "...rrrr.rr..", "..rrrorrrr..", "..rroorrrr..",
+             ".rrooooorrr.", ".rrooyyoorr.", ".rroyyyyorr.", "..rooyyoor..", "...rooooor..", "....rrrrr..."],
+    check:  [".gggggggggg.", "gggggggggggg", "gggggggggwgg", "ggggggggwwgg", "gggggggwwggg", "ggwgggwwgggg",
+             "ggwwgwwggggg", "gggwwwgggggg", "ggggwggggggg", "gggggggggggg", "gggggggggggg", ".gggggggggg."],
+    heart:  [".ggg...ggg..", "ggggg.ggggg.", "gwggggggggg.", "ggggggggggg.", "ggggggggggg.", ".ggggggggg..",
+             "..ggggggg...", "...ggggg....", "....ggg.....", ".....g......", "............", "............"],
+    gear:   ["....kkkk....", ".kk.kkkk.kk.", ".kkkkkkkkkk.", "..kkk..kkk..", "kkkk....kkkk", "kkk......kkk",
+             "kkk......kkk", "kkkk....kkkk", "..kkk..kkk..", ".kkkkkkkkkk.", ".kk.kkkk.kk.", "....kkkk...."],
+    target: ["...gggggg...", "..g......g..", ".g..gggg..g.", "g..g....g..g", "g.g..ww..g.g", "g.g.wwww.g.g",
+             "g.g.wwww.g.g", "g.g..ww..g.g", "g..g....g..g", ".g..gggg..g.", "..g......g..", "...gggggg..."],
+    bag:    ["....kk.kk...", ".....kkk....", "....yyyy....", "...yyyyyy...", "..yyywwyyy..", ".yyywyyyyyy.",
+             ".yyyywwyyyy.", ".yyyyyywyyy.", ".yyywwwyyyy.", ".yyyyyyyyyy.", "..yyyyyyyy..", "...yyyyyy..."],
+    bill:   ["............", "............", "gggggggggggg", "gwggggggggwg", "ggggwwwwgggg", "gggwggggwggg",
+             "gggwggggwggg", "ggggwwwwgggg", "gwggggggggwg", "gggggggggggg", "............", "............"],
+    unplug: ["..w.w..", "..w.w..", ".wwwww.", ".wwwww.", "..www..", "...w...", "...w..."],
+    chartDown: ["wr.....", "w.r....", "w..r.r.", "w...r.r", "w.....r", "w......", "wwwwwww"],
+    hourglass: ["wwwwwww", ".w...w.", "..wyw..", "...w...", "..w.w..", ".wyyyw.", "wwwwwww"],
+    arrowDown: ["...r...", "...r...", "...r...", "r..r..r", ".r.r.r.", "..rrr..", "...r..."],
+    shop:   ["....wwww....", "...w....w...", "...w....w...", ".gggggggggg.", ".gggggggggg.", ".gggwggwggg.",
+             ".gggggggggg.", ".gggggggggg.", ".gggggggggg.", ".gggggggggg.", ".gggggggggg.", "............"],
+    paper:  ["wwwwwww.....", "w.....ww....", "w.....w.w...", "w.....wwww..", "w.gg.....w..", "w........w..",
+             "w.ggggg..w..", "w........w..", "w.gggg...w..", "w........w..", "wwwwwwwwww..", "............"]
+  };
+  const BAG = { y: [215,150,55], w: [255,240,210], k: [140,90,45] }, BILL = { g: [40,170,90], w: [200,250,215] };
+  const ICON_COLORS = { w: [235,235,230], g: [5,213,135], a: [255,176,59], y: [255,205,60], p: [135,122,255] };
+
+  function attnHead(b, icon, label, right, t) {
+    const big = b.h >= 64, k = big ? 2 : 1, y = big ? 3 : 1, iy = big ? 0 : 1;
+    art(b, ICONS[icon], 2, iy, k, { w: [190,190,205], r: C.red, y: C.yellow });
+    if (icon === "unplug") for (let j = 0; j < 7; j++) rect(b, 2 + j * k, iy + (6 - j) * k, k, k, C.red);   // la raya de «sin uso»
+    text(b, label, 2 + 7 * k + 4, y, 1, C.gray);
+    if (right) text(b, right, rx(b, right, 1), y, 1, mul(C.gray, ease((t - 0.4) / 0.5)));
+  }
+  // Avisos de «primero»: cortos y para el equipo, sin explicar lo obvio. Tres piezas centradas:
+  //   qué pasó (verde, parpadea dos veces) · el nombre (grande, blanco) · el cierre (VAMOLA!!!)
+  function firstOf(b, t, o) {
+    const big = b.h >= 64, blink = t < 0.9 && (t * 6 | 0) % 2 === 1;
+    sparkles(b, t, big ? 12 : 6, mul(C.bG, 0.5));
+    const foot = !big ? "" : o.foot === undefined ? "VAMOLA!!!" : o.foot;   // en 256×32 no cabe con aire: va sin cierre
+    const k = big ? 3 : 2, ik = big ? 2 : 1, iw = 12 * ik, gap = big ? 8 : 5;
+    const nw = tw(o.name, k), x = (b.w - (iw + gap + nw)) >> 1;       // ícono + nombre, centrados juntos
+    const y0 = big ? (b.h - (7 + 6 + 7 * k + (foot ? 6 + 7 : 0))) >> 1 : (foot ? 1 : 4);
+    const ny = big ? y0 + 13 : (foot ? 10 : 14);
+    if (!blink) text(b, o.what, cx(b, o.what, 1), y0, 1, C.bG);
+    if (t > 0.25) {                                                     // el ícono aparece y rebota suave
+      const bob = Math.round(Math.abs(Math.sin(t * 3)) * (big ? 2 : 1));
+      art(b, ICONS[o.icon], x, ny + ((7 * k - iw) >> 1) - bob, ik, ICON_COLORS);
+    }
+    typed(b, o.name, x + iw + gap, ny, k, C.white, t, 0.4, 14);
+    if (foot) text(b, foot, cx(b, foot, 1), big ? ny + 7 * k + 6 : 25, 1, mul(C.bLav, ease((t - (big ? 1.6 : 1.4)) / 0.5)));
+  }
+
+  const MEDAL = [[255,205,60], [200,205,215], [205,127,50]];   // oro, plata, bronce para los puestos 1, 2 y 3
+
+  const OWL = [
+    "..o..........o..", "..oo........oo..", "..oooooooooooo..", ".oooooooooooooo.",
+    ".owwwwoooowwwwo.", ".owkkwoooowkkwo.", ".owkkwoooowkkwo.", ".owwwwoyyowwwwo.",
+    ".ooooooyyoooooo.", ".oooooooooooooo.", "..oooyyyyyyooo..", "..oooyyyyyyooo..",
+    "...oooooooooo...", "....yy....yy....", "................", "................"
+  ];
+  const CAKE = [
+    ".......f........", "......fyf.......", ".......c........", ".......c........",
+    "..pppppppppppp..", ".pppwppppwpppwp.", ".pbbpbbbpbbbbpb.", ".bbbbbbbbbbbbbb.",
+    ".wwwwwwwwwwwwww.", ".bbbbbbbbbbbbbb.", ".bbppbbbbbbppbb.", ".bbbbbbbbbbbbbb.",
+    "gggggggggggggggg", "................", "................", "................"
+  ];
+  const ARROW = ["...x...", "..xxx..", ".xxxxx.", "xxxxxxx", "..xxx..", "..xxx..", "..xxx.."];
+  const owl = (b, x, y, k, blink) => art(b, OWL, x, y, k, { o: C.teal, w: C.white, k: blink ? C.white : [10,10,12], y: C.amber });
+
+  // ── LOS PANELES NUEVOS: cartera, cobranza, vouchers y revenue. Sólo 384×64 (opción 3). Cifras de ejemplo. ──
+  // La cartera se mira como la mira el negocio (Weekly CT): al CORTE, el recaudo por MES y el indicador de mora contra su
+  // meta del TRIMESTRE. Las cifras del día quedan sólo para las alertas técnicas.
+  ICONS.receipt = ["wwwwwww", "w.....w", "w.www.w", "w.....w", "w.ww..w", "w.....w", "w.w.w.w"];   // tirilla de 7×7
+  const spark = (b, x, y, w, h, vals, c, t, lo, hi) => {        // una línea de tendencia con sus puntos
+    const n = vals.length, dx = w / (n - 1);
+    vals.forEach((v, i) => {
+      if (t < 0.3 + i * 0.15) return;
+      const px0 = Math.round(x + i * dx), py = Math.round(y + h - (v - lo) / (hi - lo) * h);
+      rect(b, px0 - 1, py - 1, 3, 3, i === n - 1 ? c : mul(c, 0.55));
+      if (i > 0) {
+        const qx = Math.round(x + (i - 1) * dx), qy = Math.round(y + h - (vals[i - 1] - lo) / (hi - lo) * h);
+        for (let s = 0; s <= 1; s += 1 / dx) px(b, qx + (px0 - qx) * s, qy + (py - qy) * s, mul(c, 0.55));
+      }
+    });
+  };
+  const NEW = [
+    { rank: 1, id: "revenue-parts", group: "Negocio", label: "Revenue por componente", cadence: "mes y trimestre",
+      why: "Reemplaza «Ingresos del mes», que hoy es de ejemplo, por el cálculo real de forecast: SaaS, comisión del agregador y comisión CTX, nunca intereses. Lleva el avance del trimestre, que es como se fija la meta de ingreso.",
+      src: "forecast (repo compartido): revenue.js, con la base propia y Redash",
+      draw(b, t) {
+        head(b, "REVENUE · NOV", C.hNeg, "Q4 · META $4.200 M", C.gray, t);
+        text(b, "$" + fmt(1240 * ease(t / 1.4)) + " M", 2, 14, 3, C.green);
+        text(b, "MES", 2, 42, 1, C.gray); bar(b, 26, 42, 130, 5, 0.86 * ease(t / 1.4), C.green, t);
+        text(b, Math.round(86 * ease(t / 1.4)) + "%", 162, 42, 1, C.green);
+        text(b, "Q4", 2, 53, 1, C.gray); bar(b, 26, 53, 130, 5, 0.71 * ease((t - 0.3) / 1.4), C.yellow, t);
+        text(b, Math.round(71 * ease((t - 0.3) / 1.4)) + "%", 162, 53, 1, C.yellow);
+        const parts = [["SAAS", 420, C.bLav], ["AGREGADOR", 310, C.blue], ["CTX", 510, C.green]];
+        const x0 = 200, w = b.w - 2 - x0; let x = x0;
+        parts.forEach(([n, v, c], i) => {
+          rect(b, x, 14, Math.round(w * v / 1240 * ease((t - 0.4 - i * 0.2) / 0.6)), 8, c); x += Math.round(w * v / 1240);
+          const y = 28 + i * 11; rect(b, x0, y + 1, 5, 5, c);
+          text(b, n, x0 + 9, y, 1, mul(C.white, ease((t - 0.6 - i * 0.2) / 0.4)));
+          const s = "$" + v + " M"; text(b, s, rx(b, s, 1), y, 1, mul(c, ease((t - 0.6 - i * 0.2) / 0.4)));
+        });
+      } },
+    { rank: 2, id: "arrears-bands", group: "Atención", label: "Mora por días, al corte", cadence: "al corte",
+      why: "La salud de la cartera como la reporta el negocio: al último corte, con el indicador de cartera mayor a 30 días contra su meta y las franjas que pidieron en un reporte por rangos. «+180» es la «castigada» del reporte del admin: un rótulo, no un estado.",
+      src: "VW_CtopX_Credits_Summary al corte, agrupada como CreditopXRiskController; falta la definición exacta del indicador y su meta",
+      draw(b, t) {
+        attnHead(b, "chartDown", "MORA POR DIAS · CORTE 16 NOV", null, t);
+        const k = "+30 DIAS 6,1%", m = "META 5%";
+        text(b, m, rx(b, m, 1), 3, 1, mul(C.gray, ease((t - 0.4) / 0.5)));
+        text(b, k, rx(b, m, 1) - 10 - tw(k, 1), 3, 1, mul(C.red, ease((t - 0.4) / 0.5)));
+        const bands = [["1-30", 212], ["31-60", 74], ["61-90", 38], ["91-180", 51], ["+180", 96]];
+        bands.forEach(([l, n], i) => {
+          const x = 8 + i * 72, a = ease((t - 0.3 - i * 0.12) / 0.6), h = Math.round(20 * n / 212 * a), c = mix(C.yellow, C.red, i / 4);
+          rect(b, x, 44 - h, 44, h, c);
+          const s = String(Math.round(n * a)); text(b, s, x + ((44 - tw(s, 1)) >> 1), 44 - h - 9, 1, C.white);
+          text(b, l, x + ((44 - tw(l, 1)) >> 1), 50, 1, i === 4 ? C.red : C.gray);
+        });
+      } },
+    { rank: 3, id: "collections-month", group: "Negocio", label: "Recaudo del mes", cadence: "mes",
+      why: "La plata que entró en cuotas CreditopX en el mes, contra el mes anterior, y aparte lo recuperado de mora, que es la cifra que se cuenta en la Weekly («150 millones recuperados en el mes»).",
+      src: "creditop_x_payment_register: pagos recibidos del mes, separados por si el crédito estaba en mora",
+      draw(b, t) {
+        head(b, "RECAUDO · NOV", C.hNeg, "+8% VS OCT", C.green, t);
+        const hop = Math.round(Math.abs(Math.sin(t * 3)));
+        art(b, ICONS.bill, 2, 16 - hop, 2, BILL);
+        text(b, "$" + fmt(1920 * ease(t / 1.4)) + " M", 32, 16, 3, C.green);
+        const rows = [["CUOTAS AL DIA", "$1.770 M", C.white], ["RECUPERADO DE MORA", "$150 M", C.yellow]];
+        rows.forEach(([a, m, c], i) => {
+          const y = 18 + i * 14, off = Math.round((1 - ease((t - 0.5 - i * 0.25) / 0.45)) * 200);
+          text(b, a, 220 + off, y, 1, C.gray); text(b, m, rx(b, m, 1) + off, y, 1, c);
+        });
+        text(b, "OCT $1.780 M · 3.920 VOUCHERS DE PAGO", 2, 52, 1, mul(C.bLav, ease((t - 1.5) / 0.5)));
+      } },
+    { rank: 4, id: "servicing-night", group: "Desarrollo", label: "La noche de cartera", cadence: "cada noche", critical: true,
+      why: "Si la causación de las 00:30 falla, los pasos que dependen de ella no corren y la cartera amanece sin intereses ni mora del día. Es técnica y se mira cada día: es la alerta que más plata protege.",
+      src: "la corrida nocturna de loan-servicing (Temporal) y creditop_x_log; falta confirmar de dónde se lee el resultado",
+      draw(b, t) {
+        if ((t * 2 | 0) % 2 === 0) { rect(b, 0, 0, b.w, 1, C.red); rect(b, 0, b.h - 1, b.w, 1, C.red); rect(b, 0, 0, 1, b.h, C.red); rect(b, b.w - 1, 0, 1, b.h, C.red); }
+        art(b, ICONS.siren, 6, 6, 2, { y: C.yellow, r: C.red, w: C.white, k: [60,60,70] });
+        text(b, "LA NOCHE DE CARTERA FALLO", 40, 8, 2, C.red);
+        const steps = [["COLILLAS", C.green, "OK"], ["CAUSACION", C.red, "ERROR"], ["RETENIDOS", C.gray, "NO CORRIO"], ["BENEFICIOS", C.gray, "NO CORRIO"]];
+        steps.forEach(([n, c, s], i) => {
+          const x = 40 + i * 86, a = ease((t - 0.4 - i * 0.2) / 0.4);
+          text(b, n, x, 34, 1, mul(C.white, a)); text(b, s, x, 46, 1, mul(c, a));
+          if (i < 3) text(b, "→", x + 72, 34, 1, mul(C.gray, a));
+        });
+      } },
+    { rank: 5, id: "portfolio-close", group: "Negocio", label: "Cartera CreditopX al cierre", cadence: "cierre de mes",
+      why: "Cuánta plata está prestada en la calle con CreditopX al cierre del mes y cómo viene su mora mes a mes. La tendencia dice más que la foto de un día.",
+      src: "VW_CtopX_Credits_Summary al cierre de cada mes",
+      draw(b, t) {
+        head(b, "CARTERA CREDITOPX · CIERRE OCT", C.hNeg, "4.812 CREDITOS", C.gray, t);
+        text(b, "$" + fmt(9640 * ease(t / 1.4)) + " M", 2, 14, 3, C.white);
+        text(b, "EN LA CALLE", 2, 42, 1, mul(C.gray, ease((t - 1) / 0.5)));
+        text(b, "15% EN MORA", 2, 53, 1, mul(C.red, ease((t - 1.2) / 0.5)));
+        const lbl = "MORA · ULTIMOS 6 MESES"; text(b, lbl, rx(b, lbl, 1), 18, 1, C.gray);
+        spark(b, 220, 30, 158, 20, [18.2, 17.1, 16.8, 15.9, 15.4, 15.0], C.green, t, 14, 19);
+        text(b, "MAY", 216, 54, 1, C.gray); text(b, "OCT", rx(b, "OCT", 1), 54, 1, C.gray);
+      } },
+    { rank: 6, id: "arrears-by-cut", group: "Atención", label: "Clientes en mora, corte contra corte", cadence: "al corte",
+      why: "Cuántos clientes estaban en mora en el corte anterior y cuántos en este: la cifra que se dijo en la Weekly («de 370 a 222 al corte del día 16»). Compara corte con corte para no leer el vaivén normal de los días de vencimiento.",
+      src: "creditop_x_requests_history: créditos en estado 2 en cada fecha de corte",
+      draw(b, t) {
+        head(b, "CLIENTES EN MORA · CORTE A CORTE", C.hNeg, null, C.gray, t);
+        text(b, "1 NOV", 2, 16, 1, C.gray);
+        text(b, String(Math.round(370 * ease((t - 0.2) / 0.8))), 2, 28, 3, C.red);
+        text(b, "→", 96, 34, 2, mul(C.gray, ease((t - 0.8) / 0.4)));
+        text(b, "16 NOV", 130, 16, 1, C.gray);
+        text(b, String(Math.round(222 * ease((t - 0.9) / 0.8))), 130, 28, 3, C.green);
+        const p = "▼ 40%", pa = ease((t - 1.6) / 0.5);
+        text(b, p, rx(b, p, 3), 26, 3, mul(C.green, pa));
+        text(b, "MENOS CLIENTES EN MORA", rx(b, "MENOS CLIENTES EN MORA", 1), 52, 1, mul(C.gray, pa));
+      } },
+    { rank: 7, id: "paid-off", group: "Negocio", label: "Crédito pagado", cadence: "evento", event: true,
+      why: "Evento con sonido cuando un crédito llega a paz y salvo. Celebra el final feliz de la cartera, no sólo la venta.",
+      src: "paso de un crédito al estado 3 «Paz y salvo»",
+      draw(b, t) { firstOf(b, t, { what: "UN CREDITO MAS EN PAZ Y SALVO", icon: "check", name: "PAGADO", foot: "143 EN NOVIEMBRE" }); } },
+    { rank: 8, id: "vouchers-missing", group: "Desarrollo", label: "Vouchers que no llegaron", cadence: "7 días",
+      why: "Un voucher que no llega no se ve en ningún lado: la autorización y el pago siguen bien. Desde octubre hay tablas que lo dicen.",
+      src: "request_vouchers.notified_at (compra) y payment_vouchers (pago), desde oct-2026",
+      draw(b, t) {
+        attnHead(b, "receipt", "VOUCHERS SIN LLEGAR · 7 DIAS", null, t);
+        [["DE COMPRA", 4, 1902], ["DE PAGO", 11, 3420]].forEach(([n, m, of], i) => {
+          const y = 20 + i * 20, off = Math.round((1 - ease((t - 0.3 - i * 0.25) / 0.45)) * b.w);
+          text(b, n, 2 + off, y, 2, C.white);
+          const s = "DE " + fmt(of); text(b, s, rx(b, s, 1) + off, y + 7, 1, C.gray);
+          const ms = String(m); text(b, ms, rx(b, s, 1) - 10 - tw(ms, 2) + off, y, 2, C.yellow);
+        });
+      } },
+    { rank: 9, id: "unapplied-payments", group: "Desarrollo", label: "Pagos sin aplicar", cadence: "cada día",
+      why: "Plata que Wompi ya cobró y no se imputó a ningún crédito: el cliente pagó y su crédito no lo sabe. Pocos, pero cada uno es un reclamo.",
+      src: "el primer paso de la noche (00:02) y los avisos de creditop_x_log",
+      draw(b, t) {
+        attnHead(b, "hourglass", "PAGOS SIN APLICAR", "HOY", t);
+        text(b, String(Math.round(3 * ease((t - 0.3) / 0.8))), 2, 17, 3, C.yellow);
+        text(b, "$1,2 M COBRADOS", 30, 17, 1, C.white);
+        text(b, "SIN IMPUTAR A UN CREDITO", 30, 29, 1, C.gray);
+        text(b, "SE REINTENTAN A LAS 00:02", 2, 52, 1, mul(C.bLav, ease((t - 1.2) / 0.5)));
+      } },
+    { rank: 10, id: "due-today", group: "Atención", label: "Vencen hoy", cadence: "cada día",
+      why: "Bajó: sirve a quien cobra, no al equipo de la oficina. Cuántas cuotas vencen hoy y mañana, y qué parte se pagó a tiempo ayer.",
+      src: "next_payment_date de las filas vigentes de creditop_x_requests_history",
+      draw(b, t) {
+        attnHead(b, "hourglass", "VENCEN HOY", "MAÑANA 64", t);
+        text(b, String(Math.round(132 * ease((t - 0.3) / 1.2))), 2, 17, 3, C.yellow);
+        text(b, "CUOTAS", 2 + tw("132", 3) + 8, 17, 1, C.gray);
+        text(b, "$41 M", 2 + tw("132", 3) + 8, 31, 1, mul(C.yellow, ease((t - 1) / 0.5)));
+        text(b, "RECORDATORIOS: 10:15", 2, 52, 1, mul(C.bLav, ease((t - 1.4) / 0.5)));
+        const r1 = "AYER PAGARON A TIEMPO", r2 = Math.round(91 * ease((t - 0.8) / 1)) + "%";
+        text(b, r1, rx(b, r1, 1), 20, 1, C.gray); text(b, r2, rx(b, r2, 3), 31, 3, C.green);
+      } },
+    { rank: 11, id: "no-rate", group: "Atención", label: "Comisión por revisar", cadence: "mes",
+      why: "Lo desembolsado en parejas comercio–entidad que no dejan comisión: sin tasa cargada o con tasa 0. No está claro si una tasa 0 es un acuerdo o una tasa que no se subió, así que el panel no lo afirma: lo marca para revisar.",
+      src: "forecast: los montos «sin tasa» y las parejas con tasa 0 (lender_rates y revenue_lenders)",
+      draw(b, t) {
+        attnHead(b, "chartDown", "COMISION POR REVISAR · NOV", null, t);
+        text(b, "$" + Math.round(186 * ease((t - 0.3) / 1.2)) + " M", 2, 17, 3, C.yellow);
+        const r = [["SIN TASA CARGADA", "9 PAREJAS"], ["CON TASA 0", "38 PAREJAS"]];
+        r.forEach(([a1, a2], i) => { const y = 17 + i * 12, al = ease((t - 0.6 - i * 0.2) / 0.5); text(b, a1, 200, y, 1, mul(C.white, al)); text(b, a2, rx(b, a2, 1), y, 1, mul(C.yellow, al)); });
+        text(b, "ACUERDO, O FALTA CARGARLA", 2, 52, 1, mul(C.bLav, ease((t - 1.3) / 0.5)));
+      } },
+    { rank: 12, id: "interest-subsidy", group: "Negocio", label: "Subsidio de intereses", cadence: "mes",
+      why: "Lo que CreditOp le pagó a las entidades por el interés de las primeras cuotas. Es un costo, no un ingreso: hay que decidir si va en la pared.",
+      src: "movimientos «PAGO INTERESES CREDITOP» (InterestSubsidyStrategy)",
+      draw(b, t) {
+        head(b, "SUBSIDIO DE INTERESES · NOV", C.hNeg, "COSTO", C.yellow, t);
+        text(b, "$" + Math.round(12 * ease(t / 1.2)) + " M", 2, 16, 3, C.white);
+        text(b, "LO PONE CREDITOP:", 2, 44, 1, C.gray);
+        text(b, "0% DE INTERES EN LAS 3 PRIMERAS CUOTAS", 2, 54, 1, mul(C.bLav, ease((t - 1) / 0.5)));
+      } },
+  ];
+  const list = document.getElementById("list");
+  const DIV = { 1: "Primera prioridad", 6: "Segunda prioridad", 11: "Para pensarlas" };
+  const cards = NEW.map((s) => {
+    if (DIV[s.rank]) { const d = document.createElement("div"); d.className = "divider"; d.textContent = DIV[s.rank]; list.append(d); }
+    const el = document.createElement("article");
+    el.className = "card" + (s.rank <= 3 ? " top3" : "");
+    el.innerHTML = `<div class="rank">${s.rank}</div>
+      <div class="title"><h3>${s.label}</h3><span class="tag">${s.group}</span><span class="tag cad">${s.cadence}</span>${s.critical ? '<span class="tag crit">alerta crítica</span>' : ''}${s.event ? '<span class="tag">evento con sonido</span>' : ''}</div>
+      <p class="why">${s.why}</p><p class="src">Fuente: ${s.src}</p>
+      <div class="stage"><div class="bezel"><canvas width="1536" height="256" aria-label="${s.label}, en el tablero de 384 por 64"></canvas></div></div>`;
+    list.append(el);
+    return { s, cv: el.querySelector("canvas"), buf: makeBuf(384, 64), seen: false };
+  });
+  function paint(cv, buf) {
+    const g = cv.getContext("2d"), pitch = cv.width / buf.w, r = pitch * 0.53 / 2;
+    g.fillStyle = "#050506"; g.fillRect(0, 0, cv.width, cv.height);
+    for (let y = 0; y < buf.h; y++) for (let x = 0; x < buf.w; x++) {
+      const i = (y * buf.w + x) * 3, R = buf.d[i], G = buf.d[i + 1], B = buf.d[i + 2], lit = R | G | B;
+      if (lit) { g.fillStyle = `rgba(${R},${G},${B},.22)`; g.fillRect(x * pitch, y * pitch, pitch, pitch); }
+      g.fillStyle = lit ? `rgb(${R},${G},${B})` : "#141418";
+      g.beginPath(); g.arc(x * pitch + pitch / 2, y * pitch + pitch / 2, r, 0, 6.2832); g.fill();
+    }
+    g.fillStyle = "rgba(120,128,140,.35)";
+    for (let x = 64; x < buf.w; x += 64) g.fillRect(x * pitch - 0.5, 0, 1, cv.height);
+    g.fillRect(0, 32 * pitch - 0.5, cv.width, 1);
+  }
+  const io = new IntersectionObserver((es) => es.forEach((e) => { const c = cards.find((k) => k.cv === e.target); if (c) c.seen = e.isIntersecting; }), { rootMargin: "100px" });
+  cards.forEach((c) => io.observe(c.cv));
+  const frozen = parseFloat(new URLSearchParams(location.search).get("t"));   // ?t=3: congela el instante (para revisar)
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const t0 = performance.now(); let last = 0;
+  function frame(now) {
+    if (now - last > 70) {
+      last = now;
+      const t = !isNaN(frozen) ? frozen : reduce ? 6 : ((now - t0) / 1000) % 8;
+      for (const c of cards) if (c.seen || !c.drawn) { c.buf.d.fill(0); try { c.s.draw(c.buf, t + (c.drawn ? 0 : 6)); } catch (e) { console.error(c.s.id, e); } paint(c.cv, c.buf); c.drawn = true; }
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body></html>

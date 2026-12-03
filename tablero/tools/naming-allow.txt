@@ -55,7 +55,9 @@ dirtied doubtful journey prose rarity remeasure renumber stranded uncomfortable 
 milestone propose cite uncovered offenders tenant ingestion
 backtest sustain sustained episode episodes
 launchagent
-followable spark refetch backoffice monorepo
+followable spark refetch backoffice monorepo chevron
+# el salario mínimo colombiano, como lo nombra el código de legacy-backend (`Smmlv`, `smmlv_by_year`)
+smmlv
 # los agentes del chat del equipo se llaman así (Luigi y Wario son de Miguel, Rambo de Duncan): sus personajes de la
 # videollamada son archivos con su nombre (chat/src/characters/<agente>.json)
 luigi wario rambo leo
@@ -189,3 +191,17 @@ json: sabueso/server/sources.go nit_propietario razon_social estado_matricula ca
 json: sabueso/server/people.go representante_legal estado_matricula fecha_actualizacion
 # las palabras que se le quitan a una razón social para compararla (formas jurídicas y artículos): datos, no nombres
 json: sabueso/server/model.go sas s a ltda sa y cia de la el los las bic zomac sigla
+# `blacklist` es inglés (la lista negra de documentos del perfilamiento: `isBlacklisted` en flow/src/store.js, 2026-11-26)
+blacklist
+
+# palabras de cartera en inglés que no salen en las bibliotecas estándar (flow/src/portfolio.js, 2026-11-26)
+arrears fund owed
+
+# ── tempo (2026-11-28): el motor de la pantalla de notificaciones. Inglés que la stdlib no usa: ventas, clima, la
+# cartera, la bolsa (intraday, ytd) y el dibujo del papel y del estanque (las formas del paisaje, los sapitos)
+sales sale sold weather watermark intraday ytd vouchers unapplied subsidy alliance alliances ingest gauge
+pine pines cypress vein snowcap pebble pebbles bush bushes valley notch wavy sparkles scallop pose pond petals owl lobes
+lap hill hills glow ghost dusk crater craters votes veil tuck texture sunny slit rainbow osd mill lerp lean fireworks
+erode cutout crescent lineup bulletin bulletins market rim genre genres
+ladder
+preapproved bought concentration mosaic merch tus ncount nden ppl

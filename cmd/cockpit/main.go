@@ -319,6 +319,7 @@ var background = map[string]backgroundApp{
 	"sentinel":  {"com.creditop.sentinel", "sentinel-install", "127.0.0.1:5211"},
 	"correo":    {"com.creditop.correo", "correo-install", "127.0.0.1:5225"},
 	"knowledge": {"com.creditop.my-tools.knowledge", "knowledge-flow-install", "127.0.0.1:5233"},
+	"tempo":     {"com.creditop.tempo", "tempo-install", "127.0.0.1:5257"},
 }
 
 func (b backgroundApp) installed() bool {

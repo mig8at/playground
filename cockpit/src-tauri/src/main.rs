@@ -118,6 +118,16 @@ const APPS: &[AppDef] = &[
         start: Start::Make("correo"),
     },
     AppDef {
+        // Tempo (tempo/): el motor de tiempo de la pantalla de notificaciones. Trae de producción (Redash, sólo lectura)
+        // lo que pasa cada minuto, lo guarda en memoria y avisa cuando se cumple una regla. Su API también corre de
+        // fondo (`make tempo-install`): si ya contesta, Cockpit usa ésa.
+        id: "tempo",
+        name: "Tempo",
+        url: "http://localhost:5256/",
+        ready: &["localhost:5256", "127.0.0.1:5257"],
+        start: Start::Make("tempo"),
+    },
+    AppDef {
         // Wally (wally/): un chat con Gemini por la web de AI Studio (bin/aistudio), eligiendo el modelo.
         id: "wally",
         name: "Wally",
@@ -152,6 +162,14 @@ const APPS: &[AppDef] = &[
         start: Start::Make("news"),
     },
     AppDef {
+        // Flow (flow/): el simulador de cómo camina una solicitud, para entender los rieles. Sin backend.
+        id: "flow",
+        name: "Flow",
+        url: "http://localhost:5252/",
+        ready: &["localhost:5252"],
+        start: Start::Make("flow"),
+    },
+    AppDef {
         // Sabueso (sabueso/): encontrar comercios y entidades que no trabajan con CreditOp y llevar la relación.
         id: "sabueso",
         name: "Sabueso",
@@ -167,6 +185,15 @@ const APPS: &[AppDef] = &[
         url: "http://localhost:5248/",
         ready: &["localhost:5248", "127.0.0.1:5249"],
         start: Start::Make("minutes"),
+    },
+    AppDef {
+        // PDF Mapper Studio (pdf-studio/): armar la plantilla y el mapper de un documento de firma desde la referencia de
+        // la entidad. Su servidor (Rust, :5261) convierte el Word con LibreOffice y es el puente de `bin/studio`.
+        id: "pdf-studio",
+        name: "PDF Studio",
+        url: "http://localhost:5260/",
+        ready: &["localhost:5260", "127.0.0.1:5261"],
+        start: Start::Make("pdf-studio"),
     },
 ];
 

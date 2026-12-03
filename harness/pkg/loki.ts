@@ -747,11 +747,12 @@ export async function bureauSources(fromMs: number, toMs: number, c: LokiConfig 
     const why = whyNot(c);
     if (why) throw new Error(`no se puede comprobar de dónde salió el buró: ${why}`);
     const lines = await query(c, '{service_name=~".+"} |~ "risk_central.source|Resolved response source|falling back to the local fixture"', fromMs, toMs);
-    return lines.map((l) => ({
-        ts: l.ts, central: centralOf(l.msg), msg: l.msg,
-        source: FALLBACK_MSG.test(l.msg) ? 'fixture_fallback'
-            : String((l.ctx as Record<string, unknown>)['risk_central.source'] ?? (l.ctx as Record<string, unknown>).source ?? '?'),
-    }));
+    return lines.map((l) => ({ ts: l.ts, msg: l.msg, ...bureauSourceOf(l.msg, l.ctx as Record<string, unknown>) }));
+}
+
+/** De qué central es una línea de log y quién contestó (lambda, real, fixture o fixture_fallback). */
+export function bureauSourceOf(msg: string, ctx: Record<string, unknown> = {}): { central: BureauCentral | '?'; source: string } {
+    return { central: centralOf(msg), source: FALLBACK_MSG.test(msg) ? 'fixture_fallback' : String(ctx['risk_central.source'] ?? ctx.source ?? '?') };
 }
 
 /** `null` si cada central de `expected` contestó desde el lambda en la ventana; si no, el motivo. Falla también

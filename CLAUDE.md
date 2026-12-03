@@ -41,14 +41,17 @@ concreto vive al lado de ese algo, y se lee ahí:
 | Jarvis (configurar paneles admin con guía o con confirmación, en tu Chrome con su extensión; recetas por API y por pantalla; `bin/jarvis`) | [`jarvis/CLAUDE.md`](jarvis/CLAUDE.md) |
 | Cockpit (la app de escritorio donde Miguel ve las herramientas: `bin/cockpit`, quién levanta cada servidor, agregar una app, reinstalar) | [`cockpit/CLAUDE.md`](cockpit/CLAUDE.md) |
 | Correo (los correos de los remitentes que se siguen en Gmail, con aviso: `make correo`, `bin/correo`, `bin/pg gmail`; el `correo:` de una tarea) | [`correo/CLAUDE.md`](correo/CLAUDE.md) |
+| Tempo (el motor de tiempo de la pantalla de notificaciones: trae de producción lo que pasa cada minuto a memoria, calcula y avisa por reglas; `make tempo`, `bin/tempo`) | [`tempo/CLAUDE.md`](tempo/CLAUDE.md) |
 | conocimiento local: leerlo, verificarlo, editarlo | [`knowledge/CLAUDE.md`](knowledge/CLAUDE.md) |
 | Knowledge (el vigía de knowledge/: mira main y la pone al día sola, paso a paso; `make knowledge-flow`; por consola `bin/knowledge status\|run\|decide\|resume`) | [`knowledge-flow/CLAUDE.md`](knowledge-flow/CLAUDE.md) |
 | el Llavero (tus llaves en llaveros, cifradas; `bin/pg vault`, `make vault`, exportar e importar) | [`vault/CLAUDE.md`](vault/CLAUDE.md) |
 | Sabueso (encontrar comercios y entidades que no trabajan con CreditOp y llevar la relación: `make sabueso`) | [`sabueso/CLAUDE.md`](sabueso/CLAUDE.md) |
 | News (lo nuevo de Hugging Face cada semana: lo más innovador, los modelos documentados, los papers; `make news`) | [`news/CLAUDE.md`](news/CLAUDE.md) |
 | Minutes (grabar una reunión sin tomar notas: pantalla, micrófono y sistema, transcripción en vivo y un resumen que cruza lo dicho con lo visto; `make minutes CMD=start\|stop`, `bin/minutes`) | [`minutes/CLAUDE.md`](minutes/CLAUDE.md) |
+| PDF Mapper Studio (la plantilla PDF y el mapper de un documento de firma desde la referencia de la entidad; `make pdf-studio`; lo maneja Claude con `bin/studio`) | [`pdf-studio/CLAUDE.md`](pdf-studio/CLAUDE.md) |
 | point (dónde tocar en una captura: `bin/point captura.png '¿dónde le doy para continuar?'`, con un modelo de visión en la Mac) | [`point/CLAUDE.md`](point/CLAUDE.md) |
 | los modelos de IA de la Mac: qué herramienta usa cuál, borrar lo que nadie usa, reemplazar uno por otro mejor (`bin/models`) | [`models/CLAUDE.md`](models/CLAUDE.md) |
+| Flow (el simulador de cómo camina una solicitud, con el riel 4 aparte, y la pista «Cartera»: la vida de un crédito CreditopX después del 11; `make flow`; lo carga y lo cambia Claude con `bin/flow`, desde qa por `bin/pg`) | [`flow/CLAUDE.md`](flow/CLAUDE.md) |
 | Goldfish (validar un PR con Elephant-Goldfish: `make goldfish`, `make goldfish-run PR=<url>`) | [`goldfish/CLAUDE.md`](goldfish/CLAUDE.md) |
 | Office (la llamada en papel cortado, el editor de personajes y su CLI: `make office`, `make office-character`) | [`office/CLAUDE.md`](office/CLAUDE.md) |
 | la tienda VTEX de pruebas (tema, checkout, auto-onboarding con CreditOp) | [`tienda-simple/VTEX.md`](tienda-simple/VTEX.md) |
@@ -73,7 +76,7 @@ tener la herramienta: es suponer que no está y contestar de memoria.
 ### Cockpit: donde Miguel ve las herramientas, y lo que hacés
 
 Las interfaces de my-tools —chat, tablero, el panel del harness, Jarvis, Designer (el visor),
-ecommerce, Sentinel, Correo, Minutes y Wally (un chat con Gemini por la web de AI Studio: [`wally/CLAUDE.md`](wally/CLAUDE.md))— viven juntas en **Cockpit**, la app de escritorio de Miguel (`make cockpit` la instala). Cambia tres cosas
+ecommerce, Sentinel, Correo, Minutes, PDF Mapper Studio, Flow (el simulador de los rieles, para entender: [`flow/CLAUDE.md`](flow/CLAUDE.md)) y Wally (un chat con Gemini por la web de AI Studio: [`wally/CLAUDE.md`](wally/CLAUDE.md))— viven juntas en **Cockpit**, la app de escritorio de Miguel (`make cockpit` la instala). Cambia tres cosas
 en cualquier tarea:
 
 - **Lo que hacés se ve solo.** Cada herramienta que usás llega al panel «Claude» de Cockpit, y USAR una (correr el
@@ -131,12 +134,13 @@ Quién levanta qué, las rutas de cada app, cómo verificar una interfaz y cuán
 | **¿qué comercios podrían vender a crédito con CreditOp, y por dónde les llega una propuesta?** | `bin/sabueso hunt --sector <sector>` (el registro mercantil + Claude por internet: ~1,5 min por empresa, gasta el asiento del plan) · `bin/sabueso contact <nombre>` · `bin/sabueso list`. [`sabueso/CLAUDE.md`](sabueso/CLAUDE.md) |
 | **avisarle algo a Miguel** · ¿qué avisó cada herramienta? · callar una | `bin/cockpit notify --title '…' [--important]` · `bin/cockpit notices` (la campana de Cockpit) · `bin/cockpit mute <app>` / `pause 1h`. Toda herramienta avisa por `lib/notice`: [`cockpit/CLAUDE.md`](cockpit/CLAUDE.md) §«Los avisos» |
 | **que Miguel vea lo que hacés** · llevar Cockpit a una herramienta | `bin/cockpit say "…"` (la intención o una conclusión) · `bin/cockpit open <app> [ruta]` · `bin/cockpit status`. Cada herramienta que usás ya llega sola al panel «Claude». Rutas de cada app: [`cockpit/CLAUDE.md`](cockpit/CLAUDE.md) |
+| **¿qué está pasando en producción AHORA?** (ventas y solicitudes del día, primeras ventas) · **avisame cuando…** (la primera venta de una entidad, un umbral) | `bin/tempo metrics` · `events [--type first_sale]` · `rule add --when first-sale --lender <nombre>` (la memoria se llena sola cada minuto, por Redash y sólo lectura): [`tempo/CLAUDE.md`](tempo/CLAUDE.md) |
 | **¿contestó VTEX / Shopify?** · los correos que se siguen | `bin/correo latest vtex` (el último de ellos y quién escribió último en el hilo) · `bin/correo digest <id>` (el hilo resumido en español) · `bin/correo list` · `bin/correo search --q '…'` (sólo lectura; [`correo/CLAUDE.md`](correo/CLAUDE.md)) |
 | **preguntarle a un modelo por su web** (un texto enorme a Gemini, texto a voz, transcribir, DeepSeek, ChatGPT, Groq) | `bin/aistudio` · `bin/deepseek` · `bin/chatgpt` · `bin/groq`, en tu Chrome con Jarvis, de a una. ⚠ Nada interno ni de clientes a DeepSeek, ni audios con datos de clientes a `transcribe`. Opciones y límites: [`wally/CLAUDE.md`](wally/CLAUDE.md) §«Los modelos por su web» |
 | **crear un agente de Wally** · conversaciones de Wally | `bin/wally agent create --name … --intent '…'` · `agents` · `ask [--agent n] [--auto] '…'` · `skills`. Lo hace Claude cuando Miguel lo pide. Contesta Claude (el Bedrock de CreditOp) por defecto. [`wally/CLAUDE.md`](wally/CLAUDE.md) |
 | **¿se habló de X en una reunión?** · ¿qué se dijo o decidió en la de hoy? | `bin/minutes search --q '…' --json` (todas las grabaciones) · `bin/minutes context <id>` (una entera, para un modelo) · `show --json` · `wait`. Las reuniones que grabó Miguel con Minutes: [`minutes/CLAUDE.md`](minutes/CLAUDE.md) §«Para un agente» |
 | **¿qué digo en la daily?** | el home del tablero, «Para la daily» (se arma sola de lunes a viernes a las 7:30), o `make daily [DAY=…]`: tu bitácora del último día, sin lo de my-tools, en pocas líneas |
-| **un proceso agendado o en segundo plano necesita un modelo** | `bin/pg model ask --prompt '…'` (o `--file`): el modelo de segundo plano elegido en Cockpit (engranaje → Modelo), Claude Sonnet 5.5 en el Bedrock de CreditOp por defecto; `bin/pg model info` dice si contesta. Pide la sesión de `playground login` ([`connectors/CLAUDE.md`](connectors/CLAUDE.md)) |
+| **un proceso agendado o en segundo plano necesita un modelo** | `bin/pg model ask --prompt '…'` (o `--file`): el modelo de segundo plano elegido en Cockpit (engranaje → Modelo): **Gemini por la web de AI Studio** en tu Chrome con Jarvis, por defecto desde el 2026-11-24 (sin costo, con cupo diario); Claude por el puente de Bedrock queda a mano (`bin/pg model set claude`). `bin/pg model info` dice si contesta o está en pausa hasta qué hora ([`connectors/CLAUDE.md`](connectors/CLAUDE.md)) |
 | **una llave mía** (las que no se comparten: guardarla, usarla) | `bin/pg vault list` · `bin/pg vault run --ring R -- <comando>` (las pasa como variables de entorno, sin mostrarlas). El valor no se pide: el hook `vault-guard` lo niega. La app Llavero de Cockpit: [`vault/CLAUDE.md`](vault/CLAUDE.md) |
 | **Jira o Slack** | `bin/pg jira …` · `bin/pg slack …`. Leer es libre; lo que escribe **sin `--apply` sólo muestra** |
 

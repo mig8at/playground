@@ -73,41 +73,93 @@ Finandina a personas fuera de las zonas.
 `LenderMonthlyLimits` lee dos columnas de `lender_requirements` (`NULL` = sin tope), con el mes calendario en hora de
 Bogotá y contando al autorizar, no al desembolsar:
 
-- **`monthly_disbursement_limit`**, el de la entidad: el tope menos la suma de `already_used_loan` de sus perfiles. Entra
-  como uno de los topes del monto y, agotado, rechaza con `lender_quota_exhausted`; no frena la autorización. El bloqueo
-  es por fila de perfil, así que dos autorizaciones en perfiles distintos pueden pasarse por un crédito.
+- **`monthly_disbursement_limit`**, el de la entidad: el tope menos la suma de `already_used_loan` de sus perfiles.
+  Entra como uno de los topes del monto y, agotado, rechaza con `lender_quota_exhausted`; no frena la autorización. El
+  bloqueo es por fila de perfil, así que dos autorizaciones en perfiles distintos pueden pasarse por un crédito.
 - **`max_credits_per_client_month`**, por cliente: cuenta las solicitudes con `disbursed_at` en el mes, sin los estados
   6, 8 y 12. Frena en el motor antes de los perfiles, en la cuota inicial y la firma (`OfferStillStandsGuard`) y en el
   listado.
 
-Las dos se escribieron para el tipo 2:
-- El filtro del listado (`LenderValidationService`) sólo saca al cliente cuando la entidad es `response_type === 2`; con
-  el riel 4 la tarjeta sale y la rechaza la preaprobación.
-- `CreditopXRequestHistoryService::createFirstRegister` sólo carga el cupo del perfil con `response_type == 2`. Con el
-  riel 4, `already_used_loan` no sube y el tope de la entidad no se consume.
+El filtro del listado sigue atado al tipo 2, mientras que la reserva del cupo mensual ya cubre al riel 4:
+- El filtro del listado (`LenderValidationService::validateRulesByLender`, con `ClientMonthlyCreditRuleEvaluator`)
+  sólo saca al cliente cuando la entidad es `response_type === 2`; con el riel 4 la tarjeta sale y la rechaza la
+  preaprobación. No pasa por `dropsWhenRulesFail`, que sólo decide la salida por reglas duras (tipo 2, o 3 sin cupo
+  rotativo aprobado).
+- `CreditopXRequestHistoryService::createFirstRegister` reserva el cupo del perfil tanto en `response_type == 2` como en
+  el riel 4 (`DelegatedOriginationLenders::RESPONSE_TYPE`) cuando la entidad tiene categorías configuradas
+  (`hasCategories`). Así, en Finandina `already_used_loan` sí sube y el tope de la entidad se consume (a diferencia del
+  tipo 2, si falta categoría vigente en riel 4 no lanza 422 y sólo registra un warning).
 
 ## Qué queda guardado
 
-`users_category_log` guarda, para una evaluación con `finandina_v1`, el reporte usado y su fecha, el SMMLV, la versión
-de las reglas del editor, el tope que ató y la capacidad con sus componentes (`finandina_*` en `category_rules_acceptance`).
-La tarjeta y el plan leen de ahí los datos del plazo (`FinandinaEvaluationLog`).
+`users_category_log` guarda, para una evaluación con `finandina_v1` que registre log (`logResult: true`, como
+`CreditopXQuotaController::resolveQuota`), el reporte usado y su fecha, el SMMLV, la versión de las reglas del editor,
+el tope que ató y la capacidad con sus componentes (`finandina_*` en `category_rules_acceptance`).
+
+`LenderRetrievalService::resolveCategory` llama al motor con `logResult: false`, por lo que los listados v1 y v2 no
+escriben en `users_category_log`; la tarjeta de `LenderRetrievalService` lee los datos del plazo desde
+`$user_category?->finandina_evaluation` vía `FinandinaEvaluationLog::fromEvaluation`, mientras que el plan de pagos
+consulta la última evaluación en `users_category_log` (`FinandinaEvaluationLog`).
 
 ## Lo que se carga a mano
 
-Según el runbook del ADR:
+Según el runbook y las decisiones de configuración del ADR (`docs/finandina-policy-adr.md:66`):
 - **Cada año:** el SMMLV en `settings.smmlv_by_year`.
 - **Cada mes:** `rate` y `capacity_rate` de la línea, y el texto de la tasa de la tarjeta.
-- **Por comercio:** el seguro de vida en `lenders_by_allieds` (`life_insurance_percentage`, que es el que entra en la
-  cuota, e `insurance_percentage_per_million`, que sólo se muestra en documentos).
-- **Una vez por ambiente:** el tipo de validación de identidad, la ubicación del formulario de residencia y los textos
-  de la tarjeta, por SQL; las zonas con `finandina:sync-zones`.
+- **Por comercio:** el seguro de vida en `lenders_by_allieds`. En el plan del riel 4 manda
+  `insurance_percentage_per_million` si está cargado, y si no `life_insurance_percentage` (ver la sección de la fianza y
+  el seguro).
+- **Una vez por ambiente:** por SQL, el alta en el riel (`response_type = 4`, `validation_type = 2`, la fila de
+  `delegated_origination_profiles` con `inputs_source = creditop_x_pre_approval`, sin formalización, `forced_bond_type =
+  Anticipada`, sin 4x1000 y días de pago `[5, 10, 15, 20]`, manteniendo `promissory_type_id = 1` hasta cargar la
+  credencial de Deceval), el tipo de validación de identidad, la ubicación del formulario de residencia y los textos de
+  la tarjeta; las zonas con `finandina:sync-zones`.
 - **Una letra nueva o una tabla de riesgo nueva:** `min_score` y las bandas desde el editor de reglas.
+
+## La fianza, el seguro y la cuota: los documentos de Finandina contra el plan
+
+**Lo que dicen los documentos.** Son documentos de negocio de la carpeta «Finandina» del Drive (revisados el
+2026-11-25), sin comprobación en código:
+
+- **T&C del crédito de libre inversión.** Numeral 5: todas las cuotas valen lo mismo, y la última recoge el saldo por
+  «días reales cobrados». Numeral 6: la comisión de aval, «IVA incluido, calculado sobre el valor aprobado», se
+  incorpora al monto a financiar y se paga con las cuotas, cuando la política de riesgo exige el aval. Numeral 8: no
+  se devuelve en prepago ni en retracto. Numeral 12: los cobros (estudio, ACH, GMF y el aval) se cargan al capital.
+  Numeral 14: se paga el 5, 10, 15 o 20.
+- **«Politicas Creditop.pdf», página 2.** FGA del 5 % con Advance 1.1 de 856 o más, y del 9 % para los demás perfiles
+  elegibles; seguro de vida de $1.660 por millón desembolsado.
+- **«Simulacion Aval Libre Inversion FGA».** Aval = valor solicitado más cobros administrativos × el % del perfil; IVA
+  del 19 % aparte; 4x1000 sobre aval más IVA; todo se financia, y al cliente le llega el valor solicitado. Con 5.000.000
+  al 5 %: 5.298.690 financiados.
+
+**Lo que hace el plan del riel 4 en main.**
+
+- **La fianza cuadra con el simulador.** El % es el FGA de la categoría ganadora (`CreditopXPreApprovalInputs`), con
+  tipo anticipada. `BondBreakdown` calcula base × %, le suma el IVA del 19 % (`PaymentPlanPayloadBuilder::DEFAULT_IVA_RATE`)
+  y el 4x1000 sobre base más IVA si el perfil lo aplica, y la anticipada se suma a lo que se financia.
+- **El seguro va sobre todo lo financiado.** `CreditopXPreApprovalInputs` pasa el valor por millón del convenio a
+  porcentaje, y el motor lo multiplica por el total financiado, aval incluido (`CalculationContext`). La política dice
+  «por millón desembolsado». Si eso significa lo que recibe el cliente, la base sería otra; está sin confirmar con
+  Finandina.
+- **Los días de más van a la primera cuota.** El motor cobra el interés de los días que pasan de 30 hasta la primera
+  fecha en la cuota 1 (`ScheduleGenerator`), que es la regla de Credifamilia. Los T&C de Finandina los ponen en la
+  última.
+- **Queda abierto «IVA incluido».** El numeral 6 dice que el IVA va dentro, pero el simulador y el plan lo suman aparte.
+- **La primera cuota, a 30 días o más: también para Finandina.** `DateCalculator::firstPaymentDate` pone la primera
+  cuota el día de pago del mes siguiente al desembolso y, si quedan menos de 30 días calendario, la corre un mes más.
+  Es la celda «Fecha primer cuota» de la calculadora de Credifamilia, y está fija para todo el riel 4: no es un campo del
+  perfil. Los documentos de Finandina no la mencionan: los T&C sólo dicen que la primera cuota cae en la fecha que elija
+  el cliente (5, 10, 15 o 20). Finandina confirmó de palabra que también le aplica (conversación con el equipo,
+  2026-11-27; sin documento).
 
 ## Lo que el ADR deja fuera o da por supuesto
 
-- El ADR se escribió con Finandina en el tipo 2. En el riel 4 la decisión llega por la preaprobación: el adaptador
-  `creditop_x` de pre-approvals-service llama al mismo motor por `/available-quota`. Algunas piezas siguen atadas al
-  tipo 2 (ver la sección de los topes).
+- El ADR pone a Finandina en el riel de originación delegada (`response_type = 4`, con `externally_serviced = 1`): en el
+  riel 4 la decisión llega por la preaprobación, y el adaptador `creditop_x` de pre-approvals-service llama al mismo
+  motor por `/available-quota` (en un rechazo de negocio guarda `RejectionReason` desde `data.reason` o, si no, desde
+  el `reason` del sobre). Algunas piezas siguen atadas al tipo 2 (ver la sección de los topes).
+- Fuera del alcance del ADR quedan la formalización: el pagaré Deceval (pendiente de la credencial de Finandina), la
+  entrega del crédito a Finandina, los documentos y la fianza FGA.
 - No hay reglas negativas (compra de cartera, retanqueo, mora, castigos): no están configuradas.
 - El riesgo del empleador que trae Mareigua no lo lee ningún criterio.
 - Los dos plazos de 60 días (reporte y cuotas recientes) están marcados en el código como «por confirmar» con Finandina.

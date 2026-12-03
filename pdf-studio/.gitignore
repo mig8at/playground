@@ -1,0 +1,38 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+.claude/
+.vite/
+
+# El destino del editor en tu máquina (VITE_PDF_MAPPER_TARGET=local)
+.env.local
+
+# El puente para Claude (remote.json) y el build del servidor
+.run/
+server/target/
+# Los genera vue-tsc -b
+vite.config.js
+vite.config.d.ts
+*.tsbuildinfo

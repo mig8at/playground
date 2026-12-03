@@ -12,12 +12,14 @@ package main
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
+	"time"
 
 	"creditop/my-tools/lib/background"
 )
@@ -25,6 +27,11 @@ import (
 const (
 	diffCap = 40000 // por archivo: más que eso, se corta y se dice
 	fileCap = 30000
+	// expandBudget: lo más que suman los diffs y archivos de un paquete (~100 mil tokens), con lugar para la respuesta
+	expandBudget = 360000
+	// expandBudgetBig: con Gemini por AI Studio (~1 millón de tokens), unos 400 mil tokens de código por paquete
+	expandBudgetBig = 1600000
+	bigFileCap      = 250000 // por archivo con AI Studio: en la práctica, el archivo entero
 )
 
 // noTools: lo que cambia de los prompts de drift para quien no puede correr comandos.
@@ -48,11 +55,19 @@ func (f *flow) prompt(name string) (string, error) {
 	return text + noTools, nil
 }
 
-// expand: un paquete con cada `git -C … diff …` reemplazado por el diff y el archivo en main.
+// expand: un paquete con cada `git -C … diff …` reemplazado por el diff y el archivo en main. Un archivo que se cita
+// varias veces se expande la primera, y todo el paquete cabe en expandBudget: la corrida #22 (2026-11-24) citó 20
+// archivos en un paquete, que con los topes por archivo pasaban el millón de caracteres, y Bedrock cortó la invocación.
 func (f *flow) expand(ctx context.Context, pkg string) string {
-	return reGitDiff.ReplaceAllStringFunc(pkg, func(m string) string {
-		p := reGitDiff.FindStringSubmatch(m)
+	type part struct{ diff, file string }
+	parts := map[string]*part{}
+	order := []string{}
+	for _, p := range reGitDiff.FindAllStringSubmatch(pkg, -1) {
 		dir, base, ref, path := p[1], p[2], p[3], strings.TrimSpace(p[4])
+		key := dir + ":" + path
+		if parts[key] != nil {
+			continue
+		}
 		diff, err := f.sh(ctx, "git", "-C", dir, "diff", "-M", base, ref, "--", path)
 		if err != nil {
 			diff = "(no se pudo sacar el diff: " + err.Error() + ")"
@@ -61,8 +76,36 @@ func (f *flow) expand(ctx context.Context, pkg string) string {
 		if err != nil {
 			file = "(no está en main)"
 		}
-		return fmt.Sprintf("%s\n\nDIFF desde %s hasta %s:\n```diff\n%s\n```\nEL ARCHIVO EN %s:\n```\n%s\n```\n", m, short(base), ref,
-			clip(diff, diffCap), ref, clip(file, fileCap))
+		parts[key] = &part{diff, file}
+		order = append(order, key)
+	}
+	dCap, fCap, budget := diffCap, fileCap, expandBudget
+	if knowledgeModel == "aistudio" {
+		// ventana de ~1 millón de tokens: cada archivo entero. Con los topes por archivo de Claude, la corrida #28 dejó
+		// 52 secciones sin decidir porque routes/admin.php, UserController.php o backoffice.php llegaban recortados.
+		dCap, fCap, budget = bigFileCap, bigFileCap, expandBudgetBig
+	}
+	/* El presupuesto se reparte por tamaño real: lo chico va entero y sólo se recorta lo enorme, si no entra todo. */
+	total := 0
+	for _, k := range order {
+		total += min(len(parts[k].diff), dCap) + min(len(parts[k].file), fCap)
+	}
+	if total > budget {
+		scale := float64(budget) / float64(total)
+		dCap = max(4000, int(float64(dCap)*scale))
+		fCap = max(4000, int(float64(fCap)*scale))
+	}
+	seen := map[string]bool{}
+	return reGitDiff.ReplaceAllStringFunc(pkg, func(m string) string {
+		p := reGitDiff.FindStringSubmatch(m)
+		key := p[1] + ":" + strings.TrimSpace(p[4])
+		if seen[key] {
+			return m + " (el diff y el archivo van más arriba, en su primera mención)"
+		}
+		seen[key] = true
+		x := parts[key]
+		return fmt.Sprintf("%s\n\nDIFF desde %s hasta %s:\n```diff\n%s\n```\nEL ARCHIVO EN %s:\n```\n%s\n```\n", m, short(p[2]), p[3],
+			clip(x.diff, dCap), p[3], clip(x.file, fCap))
 	})
 }
 
@@ -126,24 +169,141 @@ func clip(s string, n int) string {
 	return s[:n] + fmt.Sprintf("\n… (recortado: %d caracteres más)", len(s)-n)
 }
 
-// askList: una pregunta al modelo y su lista JSON.
-func (f *flow) askList(ctx context.Context, r *Run, system, prompt string) ([]map[string]any, error) {
-	ans, err := background.Ask(ctx, f.root, background.Request{Prompt: prompt, System: system})
-	if err != nil {
-		return nil, err
+// knowledgeModel: Knowledge pregunta SIEMPRE por la web de AI Studio, elija lo que elija Cockpit para lo demás (Miguel,
+// 2026-11-24): sin costo, con ventana de ~1 millón de tokens y paquetes grandes. Si está en pausa (cupo diario o corte),
+// el vigía espera a que vuelva en vez de pasarse a otro modelo. Lo que queda sin decidir lo decide Claude en una sesión.
+const knowledgeModel = "aistudio"
+
+// askRetry: una pregunta al modelo con reintentos ante una falla pasajera. Un 502 o un corte de Bedrock suele pasar
+// (la corrida #23, 2026-11-24, cayó en un grupo que la #22 había pasado; el puente se cortaba y volvía en minutos):
+// hasta 5 intentos más, con espera creciente, antes de tirar la corrida. Tras un corte de Google por AI Studio, la
+// espera es la de su pausa.
+func (f *flow) askRetry(ctx context.Context, req background.Request) (background.Answer, error) {
+	for failures := 0; ; {
+		req.Model = knowledgeModel
+		ans, err := background.Ask(ctx, f.root, req)
+		if err == nil {
+			return ans, nil
+		}
+		if failures++; failures > 5 || ctx.Err() != nil || strings.Contains(err.Error(), "cupo DIARIO") || strings.Contains(err.Error(), "daily limit") {
+			return ans, err
+		}
+		wait := time.Duration(failures) * 30 * time.Second
+		if strings.Contains(err.Error(), "Google está cortando") {
+			wait = time.Duration(failures) * 150 * time.Second
+		}
+		select {
+		case <-ctx.Done():
+			return ans, ctx.Err()
+		case <-time.After(wait):
+		}
 	}
-	r.Model = ans.Model
-	text := strings.TrimSpace(ans.Text)
-	i, j := strings.Index(text, "["), strings.LastIndex(text, "]")
-	if i < 0 || j < i {
-		return nil, fmt.Errorf("el modelo no devolvió una lista JSON: %.200s", text)
-	}
-	var out []map[string]any
-	if err := json.Unmarshal([]byte(text[i:j+1]), &out); err != nil {
-		return nil, fmt.Errorf("la lista del modelo no parsea: %v", err)
-	}
-	return out, nil
 }
+
+// askList: una pregunta al modelo y su lista JSON. Si la respuesta no trae una lista que parsee, pregunta otra vez
+// (una sola) y, si tampoco, deja la respuesta cruda en rawPath para ver qué escribió.
+func (f *flow) askList(ctx context.Context, r *Run, system, prompt, rawPath string) ([]map[string]any, error) {
+	var last error
+	for try := 0; try < 2; try++ {
+		ans, err := f.askRetry(ctx, background.Request{Prompt: prompt, System: system})
+		if err != nil {
+			return nil, err
+		}
+		r.Model = ans.Model
+		out, err := parseList(ans.Text)
+		if err == nil {
+			return out, nil
+		}
+		last = fmt.Errorf("%v (terminó por %q)", err, ans.StopReason)
+		if rawPath != "" {
+			_ = os.WriteFile(rawPath, []byte(ans.Text), 0o644)
+		}
+	}
+	return nil, last
+}
+
+// parseList: la lista JSON de objetos con «id» que trae el texto. Si la respuesta se cortó por largo (la corrida #28,
+// 2026-11-24: ~50 mil caracteres de secciones reescritas), se rescatan los objetos completos; los que faltan los pide
+// answerPackages. Sólo cuentan objetos con «id»: un «[]» suelto dentro del texto (una evidencia vacía) se había tomado
+// como la respuesta entera, y un paquete de 35 ítems quedó en cero.
+func parseList(text string) ([]map[string]any, error) {
+	text = strings.TrimSpace(text)
+	if text == "[]" {
+		return []map[string]any{}, nil
+	}
+	var best []map[string]any
+	var first error
+	for i := 0; i < len(text); i++ {
+		if text[i] != '[' {
+			continue
+		}
+		dec := json.NewDecoder(strings.NewReader(text[i:]))
+		if tok, err := dec.Token(); err != nil || tok != json.Delim('[') {
+			continue
+		}
+		var out []map[string]any
+		for dec.More() {
+			var m map[string]any
+			if err := dec.Decode(&m); err != nil {
+				if first == nil {
+					first = err
+				}
+				break
+			}
+			if _, ok := m["id"]; !ok {
+				out = nil
+				break
+			}
+			out = append(out, m)
+		}
+		if len(out) > len(best) {
+			best = out
+		}
+	}
+	if len(best) > 0 {
+		return best, nil
+	}
+	if first == nil {
+		return nil, fmt.Errorf("el modelo no devolvió una lista JSON de ítems: %.200s", text)
+	}
+	return nil, fmt.Errorf("la lista del modelo no parsea: %v", first)
+}
+
+// onlyItems: el paquete con sólo los ítems pedidos (lo de antes del primer ítem y lo de después del último, como el
+// apéndice de archivos del triaje, se conserva).
+func onlyItems(pkg string, ids []string) string {
+	want := map[string]bool{}
+	for _, id := range ids {
+		want[id] = true
+	}
+	locs := reItem.FindAllStringSubmatchIndex(pkg, -1)
+	if len(locs) == 0 {
+		return pkg
+	}
+	var b strings.Builder
+	b.WriteString(pkg[:locs[0][0]])
+	tail := ""
+	for i, l := range locs {
+		end := len(pkg)
+		if i+1 < len(locs) {
+			end = locs[i+1][0]
+		}
+		block := pkg[l[0]:end]
+		if i+1 == len(locs) {
+			if j := strings.Index(block, "\n# "); j >= 0 { // el apéndice («# ARCHIVOS…») va siempre
+				block, tail = block[:j], block[j:]
+			}
+		}
+		if want[pkg[l[2]:l[3]]] {
+			b.WriteString(block)
+		}
+	}
+	b.WriteString(tail)
+	return b.String()
+}
+
+// reItem: los ítems de un paquete («## ÍTEM <id>»): lo que tiene que volver con veredicto.
+var reItem = regexp.MustCompile(`(?m)^## ÍTEM (\S+)`)
 
 // answerPackages: cada paquete de dir que empieza con prefix → su resultado-N.json al lado, con el prompt dado.
 func (f *flow) answerPackages(ctx context.Context, r *Run, st *Step, dir, prefix, promptName string, expand bool) (int, error) {
@@ -151,26 +311,90 @@ func (f *flow) answerPackages(ctx context.Context, r *Run, st *Step, dir, prefix
 	if err != nil {
 		return 0, err
 	}
+	// lo que queda sin veredicto tras los reintentos: el triaje lo manda a leer código; los otros pasos lo dejan
+	// «sin decidir», que FRENA la corrida (se decide a mano y se retoma) en vez de fallarla.
+	undecided := "sin_decidir"
+	if promptName == "triage.md" {
+		undecided = "no_se_sabe"
+	}
 	pkgs := filesIn(dir, prefix)
 	total := 0
 	for i, p := range pkgs {
 		st.Now = fmt.Sprintf("%d de %d · %s", i+1, len(pkgs), filepath.Base(p))
 		f.runs.save(r)
+		n := strings.TrimSuffix(strings.TrimPrefix(filepath.Base(p), prefix), ".md")
+		result := filepath.Join(dir, "resultado-"+n+".json")
 		raw, err := os.ReadFile(p)
 		if err != nil {
 			return total, err
 		}
-		body := string(raw)
-		if expand {
-			body = f.expand(ctx, body)
+		want := []string{}
+		for _, m := range reItem.FindAllStringSubmatch(string(raw), -1) {
+			want = append(want, m[1])
 		}
-		list, err := f.askList(ctx, r, system, body)
-		if err != nil {
-			return total, fmt.Errorf("%s: %w", filepath.Base(p), err)
+		/* Al retomar, lo ya contestado no se vuelve a preguntar (cada paquete es minutos de modelo): sólo lo que falte. */
+		got := map[string]map[string]any{}
+		if done, err := os.ReadFile(result); err == nil {
+			var list []map[string]any
+			if json.Unmarshal(done, &list) == nil {
+				for _, x := range list {
+					if id, _ := x["id"].(string); id != "" {
+						got[id] = x
+					}
+				}
+			}
 		}
-		n := strings.TrimSuffix(strings.TrimPrefix(filepath.Base(p), prefix), ".md")
+		missing := func() []string {
+			out := []string{}
+			for _, id := range want {
+				if _, ok := got[id]; !ok {
+					out = append(out, id)
+				}
+			}
+			return out
+		}
+		body := ""
+		for try := 0; try < 3 && len(missing()) > 0; try++ {
+			if body == "" && len(got) == 0 {
+				body = string(raw)
+				if expand {
+					body = f.expand(ctx, body)
+				}
+			}
+			ask := body
+			if len(got) > 0 {
+				/* Sólo los ítems que faltan, con sus archivos: no el paquete entero otra vez. */
+				ask = onlyItems(string(raw), missing())
+				if expand {
+					ask = f.expand(ctx, ask)
+				}
+				ask += "\n\n# FALTAN\n\nYa se contestaron los demás. Devolvé la lista JSON SÓLO con estos ítems, completos y en el mismo formato:\n- " +
+					strings.Join(missing(), "\n- ")
+			}
+			st.Now = fmt.Sprintf("%d de %d · %s · faltan %d", i+1, len(pkgs), filepath.Base(p), len(missing()))
+			f.runs.save(r)
+			list, err := f.askList(ctx, r, system, ask, filepath.Join(dir, "respuesta-"+n+".txt"))
+			if err != nil {
+				if len(got) == 0 && try == 2 {
+					return total, fmt.Errorf("%s: %w", filepath.Base(p), err)
+				}
+				continue
+			}
+			for _, x := range list {
+				if id, _ := x["id"].(string); id != "" {
+					got[id] = x
+				}
+			}
+		}
+		for _, id := range missing() {
+			got[id] = map[string]any{"id": id, "veredicto": undecided, "por_que": "el modelo no lo devolvió en tres intentos"}
+		}
+		list := make([]map[string]any, 0, len(want))
+		for _, id := range want {
+			list = append(list, got[id])
+		}
 		out, _ := json.MarshalIndent(list, "", " ")
-		if err := os.WriteFile(filepath.Join(dir, "resultado-"+n+".json"), out, 0o644); err != nil {
+		if err := os.WriteFile(result, out, 0o644); err != nil {
 			return total, err
 		}
 		total += len(list)
@@ -254,6 +478,19 @@ Matices de redacción no cuentan; sí cuenta una afirmación falsa o un detalle 
 Contestá SÓLO con un objeto JSON, sin texto antes ni después y sin bloque de código:
 {"ok": true|false, "problemas": ["<qué está mal, con repo:ruta:línea si aplica>"]}`
 
+// verifyBatchNote: lo que cambia del verificador cuando le llegan varias secciones juntas (con AI Studio).
+const verifyBatchNote = `
+
+TE LLEGAN VARIAS SECCIONES, cada una con su «# SECCIÓN <id>». Juzgá cada una por separado, con sus propios archivos.
+Contestá SÓLO con una lista JSON, un objeto por sección y sin omitir ninguna:
+[{"id": "<id tal cual>", "ok": true|false, "problemas": ["…"]}]`
+
+// verifyBatchChars / verifyBatchItems: cuánto entra en una pregunta de verificación con AI Studio.
+const (
+	verifyBatchChars = 900000
+	verifyBatchItems = 25
+)
+
 func (f *flow) stepVerify(ctx context.Context, r *Run, st *Step) error {
 	fin, err := r.finals()
 	if err != nil {
@@ -288,9 +525,24 @@ func (f *flow) stepVerify(ctx context.Context, r *Run, st *Step) error {
 	if raw, err := os.ReadFile(filepath.Join(r.driftDir(), "files.json")); err == nil {
 		_ = json.Unmarshal(raw, &filesList)
 	}
-	var problems []string
+	type result struct {
+		OK       bool     `json:"ok"`
+		Problems []string `json:"problemas"`
+	}
+	cacheOf := func(id string) string {
+		return filepath.Join(r.driftDir(), "verificacion", strings.NewReplacer("#", "__", "/", "_").Replace(id)+".json")
+	}
+	save := func(id, sum string, res result) {
+		resRaw, _ := json.Marshal(res)
+		out, _ := json.Marshal(map[string]any{"sum": sum, "res": json.RawMessage(resRaw)})
+		_ = os.MkdirAll(filepath.Dir(cacheOf(id)), 0o755)
+		_ = os.WriteFile(cacheOf(id), out, 0o644)
+	}
+	results := map[string]result{}
+	blocks, sums := map[string]string{}, map[string]string{}
+	var pending []string
 	for i, id := range ids {
-		st.Now = fmt.Sprintf("%d de %d · %s", i+1, len(ids), id)
+		st.Now = fmt.Sprintf("armando %d de %d · %s", i+1, len(ids), id)
 		f.runs.save(r)
 		it, v := items[id], fin[id]
 		var b strings.Builder
@@ -318,20 +570,86 @@ func (f *flow) stepVerify(ctx context.Context, r *Run, st *Step) error {
 		if extra := f.citedFiles(ctx, r, it.Files, v.Evidence, filesList, shown); extra != "" {
 			b.WriteString("\n## ARCHIVOS EN MAIN QUE CITA LA DECISIÓN (los que reemplazaron a los borrados y la evidencia)\n" + extra)
 		}
-		ans, err := background.Ask(ctx, f.root, background.Request{Prompt: b.String(), System: verifyPrompt})
+		blocks[id] = b.String()
+		sums[id] = fmt.Sprintf("%x", sha256.Sum256([]byte(blocks[id])))
+		/* Cada veredicto queda guardado con la huella del texto verificado: al retomar no se vuelve a preguntar. */
+		var saved struct {
+			Sum string          `json:"sum"`
+			Res json.RawMessage `json:"res"`
+		}
+		var res result
+		if raw, err := os.ReadFile(cacheOf(id)); err == nil && json.Unmarshal(raw, &saved) == nil && saved.Sum == sums[id] && json.Unmarshal(saved.Res, &res) == nil {
+			results[id] = res
+			continue
+		}
+		pending = append(pending, id)
+	}
+	/* Con AI Studio se verifican varias secciones por pregunta (la ventana de ~1 millón de tokens): una por pregunta eran
+	 * ~90 preguntas de 1–2 minutos, y Google limita por cantidad. Cada sección sigue siendo un veredicto aparte. */
+	batchCap := 0
+	if knowledgeModel == "aistudio" {
+		batchCap = verifyBatchChars
+	}
+	for len(pending) > 0 {
+		var batch []string
+		size := 0
+		for _, id := range pending {
+			if len(batch) > 0 && (batchCap == 0 || size+len(blocks[id]) > batchCap || len(batch) >= verifyBatchItems) {
+				break
+			}
+			batch, size = append(batch, id), size+len(blocks[id])
+		}
+		pending = pending[len(batch):]
+		st.Now = fmt.Sprintf("%d de %d verificadas · ahora %d", len(results), len(ids), len(batch))
+		f.runs.save(r)
+		if len(batch) == 1 {
+			id := batch[0]
+			ans, err := f.askRetry(ctx, background.Request{Prompt: blocks[id], System: verifyPrompt})
+			if err != nil {
+				return err
+			}
+			var res result
+			text := strings.TrimSpace(ans.Text)
+			a, z := strings.Index(text, "{"), strings.LastIndex(text, "}")
+			if a < 0 || z < a || json.Unmarshal([]byte(text[a:z+1]), &res) != nil {
+				return fmt.Errorf("%s: el verificador no devolvió el JSON pedido: %.200s", id, text)
+			}
+			results[id] = res
+			save(id, sums[id], res)
+			continue
+		}
+		var prompt strings.Builder
+		for _, id := range batch {
+			prompt.WriteString(blocks[id] + "\n\n")
+		}
+		list, err := f.askList(ctx, r, verifyPrompt+verifyBatchNote, prompt.String(), filepath.Join(r.driftDir(), "verificacion", "respuesta-lote.txt"))
 		if err != nil {
 			return err
 		}
-		text := strings.TrimSpace(ans.Text)
-		a, z := strings.Index(text, "{"), strings.LastIndex(text, "}")
-		var res struct {
-			OK       bool     `json:"ok"`
-			Problems []string `json:"problemas"`
+		got := map[string]bool{}
+		for _, x := range list {
+			id, _ := x["id"].(string)
+			if blocks[id] == "" {
+				continue
+			}
+			raw, _ := json.Marshal(x)
+			var res result
+			if json.Unmarshal(raw, &res) == nil {
+				results[id], got[id] = res, true
+				save(id, sums[id], res)
+			}
 		}
-		if a < 0 || z < a || json.Unmarshal([]byte(text[a:z+1]), &res) != nil {
-			return fmt.Errorf("%s: el verificador no devolvió el JSON pedido: %.200s", id, text)
+		/* Lo que no volvió se pregunta de a una: un veredicto no se inventa. */
+		for _, id := range batch {
+			if !got[id] {
+				pending = append(pending, id)
+				batchCap = 0
+			}
 		}
-		if !res.OK {
+	}
+	var problems []string
+	for _, id := range ids {
+		if res := results[id]; !res.OK {
 			for _, p := range res.Problems {
 				problems = append(problems, id+": "+p)
 			}

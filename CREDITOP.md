@@ -12,6 +12,8 @@ en el código de `main` (los dos monolitos) y se suma a knowledge.
 
 - **Quién es quién** (cliente, comercio y sucursal, asesor, entidad, solicitud) y qué sistema hace qué:
   [business-overview](knowledge/business-overview/rules.md).
+- **Cómo gana plata CreditOp** (SaaS, comisión del agregador y comisión CreditopX; nunca intereses) y quién pone el
+  capital de CreditopX (el comercio): [business-overview#como-gana-plata-creditop](knowledge/business-overview/rules.md).
 - **Los rieles** (`lenders.response_type`): de quién es la política y por dónde se origina.
   [lender-response-types#la-politica-es-lo-que-separa-a-los-rieles](knowledge/lender-response-types/rules.md)
 
@@ -25,6 +27,53 @@ en el código de `main` (los dos monolitos) y se suma a knowledge.
 
 - **El vocabulario de un recorrido** (canal, tramo común, riel, producto, variaciones, desenlace):
   [origination-paths](knowledge/origination-paths/rules.md).
+
+- **Quién decide en una solicitud**, en cuatro pasos: [origination-paths#quien-decide-en-el-tramo-comun-datos-listado-y-preaprobacion](knowledge/origination-paths/rules.md).
+  1. Datos personales: se consultan y guardan las centrales; no se decide nada.
+  2. Listado: las reglas duras sólo sacan a los rieles 2 y 3.
+  3. Preaprobación: la entidad, o el motor de cupo, aprueba o rechaza.
+  4. Plan del riel, al elegir.
+
+### Las palabras que se confunden, en una línea
+
+- **Estado 11 «Autorizada»:** es el éxito de la originación, porque el crédito existe. Los desembolsos se cuentan con `user_requests.disbursed_at`, no con el estado: [user-request-lifecycle#el-catalogo-no-esta-versionado-y-se-lee-por-nombre](knowledge/user-request-lifecycle/rules.md).
+- **Los estados se leen por nombre:** los ids nuevos cambian entre ambientes. La tabla de ids de producción está en la misma sección.
+- **Cupo, valor a financiar y total financiado:**
+  - el cupo (`available`) es cuánto le alcanza al cliente;
+  - el valor a financiar es el monto menos la cuota inicial, más costos;
+  - el total financiado suma además la garantía que se financia (FGA o aval anticipado).
+  - Enlaces: [creditopx-offer-calculation#el-cupo-que-llega-como-available](knowledge/creditopx-offer-calculation/rules.md) y `#valor-a-financiar-fga-y-cuota`.
+- **Preaprobación o categoría:**
+  - la preaprobación es la respuesta de la entidad o del motor, y no se guarda: cada consulta vuelve a evaluar ([pre-approvals-service#cada-consulta-vuelve-a-la-entidad-no-hay-cache-de-preaprobaciones](knowledge/pre-approvals-service/rules.md));
+  - la categoría (o perfil) es la fila de reglas del motor que gana primero ([lender-profile-rules#gana-la-primera-regla-que-se-cumple](knowledge/lender-profile-rules/rules.md)).
+- **Tasa M.V. (o N.M.) y E.A.:** mensual y efectiva anual. El plan del riel 4 pasa de una a otra con `(1+TEA)^(1/12) − 1`: [credifamilia-financing#el-plan-de-pagos-tasas-fechas-y-cuotas](knowledge/credifamilia-financing/rules.md).
+- **FGA, seguro de garantía y fianza o aval:** son tres garantías distintas (ver «La plata», más abajo).
+- **Mock, fixture y real:** fuera de producción contesta un lambda de mocks. Si falla, el backend sigue en silencio con un fixture (otra persona), así que el flujo «termina bien» con datos que nadie pidió: F-139 en [traps](knowledge/traps/traps.md).
+
+### Los estados que más se ven
+
+| id | estado | qué significa |
+|---|---|---|
+| 9 | Formulario de perfil | pasó datos personales; está en el listado |
+| 3 | Seleccionó entidad | eligió una entidad |
+| 10 | Pendiente de autorización | firmó o está por firmar |
+| 11 | Autorizada | crédito creado (éxito) |
+| 28 o 30 | Autorizado pendiente desembolso | intermedio; se busca por nombre, porque el id cambia |
+| 6 · 8 · 12 · 24 | Negada · Cancelado · Autorización negada · Rechazado por identidad | cerradas sin crédito |
+
+Cuáles cierran y cuáles se pueden retomar: [user-request-lifecycle#que-estados-cierran-una-solicitud](knowledge/user-request-lifecycle/rules.md).
+
+### Las centrales de riesgo, en una línea
+
+- **Ágil Data:** empleo e ingreso por aportes. Es la primera de la cascada.
+- **Mareigua:** lo mismo, sólo si Ágil Data no trajo información. El nombre que devuelve puede reemplazar al tipeado: [identity-name-validation#agil-data-y-mareigua-pueden-devolver-una-version-adoptada](knowledge/identity-name-validation/rules.md).
+- **TusDatos:** identidad. Las listas restrictivas (AML) sólo frenan con hallazgos «alto»: [identity-validation#las-listas-restrictivas-tusdatos-aml-solo-frenan-con-hallazgos-alto](knowledge/identity-validation/rules.md).
+- **Experian:**
+  - Acierta trae score y obligaciones; Quanto, el ingreso estimado;
+  - cuándo se compra cada uno: [kyc-path-and-experian-trigger#el-disparador-etapa-por-etapa](knowledge/kyc-path-and-experian-trigger/rules.md);
+  - con qué cuenta: [lender-credential-sources#credencial-de-central-la-entidad-primero-solo-en-legacy-backend](knowledge/lender-credential-sources/rules.md).
+- **ADO:** documento y selfie, después de elegir una entidad que origina en casa: [identity-validation#ado-documento-y-selfie-y-la-re-validacion-solo-con-selfie](knowledge/identity-validation/rules.md).
+- **Deceval:** el pagaré desmaterializado: [deceval-promissory-note](knowledge/deceval-promissory-note/rules.md).
 
 ## El recorrido de una solicitud, paso a paso
 
@@ -56,6 +105,11 @@ en el código de `main` (los dos monolitos) y se suma a knowledge.
 - [identity-name-validation](knowledge/identity-name-validation/rules.md): Ágil Data, Mareigua y TusDatos comparando nombres.
 - [abaco-requirements](knowledge/abaco-requirements/rules.md): ingresos gig (Rappi, Didi) y el salto de buró.
 - [lender-credential-sources](knowledge/lender-credential-sources/rules.md): con qué cuenta se consulta cada central.
+  - `#credencial-de-central-la-entidad-primero-solo-en-legacy-backend`: Experian y Mareigua usan la cuenta de una entidad de la sucursal. Cada producto de Experian es una central con sus credenciales: con cuenta sólo de Acierta, Acierta+Quanto sale con la de Creditop.
+- **De dónde sale el ingreso:**
+  - Ágil Data → Mareigua → Quanto, más Ábaco; si da 0, lo declarado (campo 87): [lender-profile-rules#la-continuidad-laboral-va-por-escalones](knowledge/lender-profile-rules/rules.md).
+  - Quanto se compra (Acierta+Quanto) sólo si Ágil Data y Mareigua no trajeron ingreso vigente: [kyc-pipeline#que-cambia-en-el-wizard-segun-el-camino](knowledge/kyc-pipeline/rules.md).
+  - Una entidad con `income_sources` (Finandina: `agildata|mareigua`) ignora Quanto y lo declarado, y sin esas dos niega la categoría: misma sección de lender-profile-rules.
 
 ### 4. El listado de entidades
 
@@ -67,6 +121,7 @@ en el código de `main` (los dos monolitos) y se suma a knowledge.
 ### 5. La decisión: preaprobación o motor
 
 - **Cualquier riel con tarjeta que espera:** [pre-approvals-service](knowledge/pre-approvals-service/rules.md).
+  - [pre-approvals-service#sin-credencial-la-entidad-falla-antes-de-llamarla](knowledge/pre-approvals-service/rules.md): de dónde salen las credenciales de cada entidad y qué pasa sin una (404 `LCS004`, `missing_credentials`).
   - `#cada-consulta-vuelve-a-la-entidad-no-hay-cache-de-preaprobaciones`.
   - `#lo-que-hace-el-asistente-con-cada-respuesta-el-estado-de-la-tarjeta`: approved, rejected, processing, policy_blocked…
 - **Rieles 2 y 3, el motor de perfiles:**
@@ -75,6 +130,7 @@ en el código de `main` (los dos monolitos) y se suma a knowledge.
   - [field-scoring-policy](knowledge/field-scoring-policy/rules.md): la categoría por puntaje cuando ninguna regla aprueba.
   - [creditopx-setup-diagnosis](knowledge/creditopx-setup-diagnosis/rules.md): **por qué una entidad CreditopX no salió, salió sin cupo o no deja autorizar**.
   - [creditopx-revolving-credit](knowledge/creditopx-revolving-credit/rules.md): el riel 3.
+  - [creditopx-policy-decision](knowledge/creditopx-policy-decision/rules.md): **qué evaluó la política para el cupo**, en cada momento, y la pestaña Perfilamiento que lo muestra.
 - **Riel 1 y entidades integradas:** [lender-integrations](knowledge/lender-integrations/rules.md): Prami, Welli, Meddipay, Sistecrédito, Bancolombia BNPL, Crédito 365, UMA.
 - **Riel 4:** [lender-response-types#tipo-4-politica-de-la-entidad-rieles-de-creditop](knowledge/lender-response-types/rules.md).
 
@@ -84,6 +140,32 @@ en el código de `main` (los dos monolitos) y se suma a knowledge.
   - `#fga-seguro-de-garantia-y-fianza-tres-garantias-que-no-son-lo-mismo`.
 - [lender-response-types#el-plan-del-riel-4-una-ruta-por-pantalla-y-un-solo-calculo](knowledge/lender-response-types/rules.md).
 - [renting-plans](knowledge/renting-plans/rules.md) y [motai-renting](knowledge/motai-renting/rules.md): renting y RTO.
+
+### La plata: cómo calcula Creditop cuotas, garantías y costos
+
+Montos en pesos colombianos. Cada línea es el comportamiento; el detalle y las fuentes, en el enlace.
+
+- **Cuota:** cuota francesa (PMT) sobre lo financiado, más los cargos fijos de cada cuota.
+  - CreditopX: tasa `rate/100` (quincenal, `rate/200`), base = (monto − cuota inicial + costos) + FGA: [creditopx-offer-calculation#valor-a-financiar-fga-y-cuota](knowledge/creditopx-offer-calculation/rules.md).
+  - Riel 4: la M.V. del preaprobado o la TEA llevada a mensual; la última cuota cierra el saldo en cero: [credifamilia-financing#el-plan-de-pagos-tasas-fechas-y-cuotas](knowledge/credifamilia-financing/rules.md).
+- **Tres garantías distintas:** [creditopx-offer-calculation#fga-seguro-de-garantia-y-fianza-tres-garantias-que-no-son-lo-mismo](knowledge/creditopx-offer-calculation/rules.md).
+  - **FGA** (CreditopX): subtotal × FGA% × (1 + IVA), y vive **dentro del capital**.
+  - **Seguro de garantía** (CreditopX): un cargo fijo por mes, con su propio saldo.
+  - **Fianza o aval** (riel 4): monto × %, más IVA del 19 %, más 4x1000 sobre los dos si el perfil lo cobra. Anticipada, se suma a lo financiado; vencida, se reparte en las cuotas: [lender-response-types#el-plan-del-riel-4-una-ruta-por-pantalla-y-un-solo-calculo](knowledge/lender-response-types/rules.md).
+- **Seguro de vida:** fijo en cada cuota. En el riel 4, sobre todo lo financiado (aval incluido). En el plan CreditopX, sobre `original_amount`; en su tarjeta, sobre la base con FGA.
+- **La tarjeta y el plan de CreditopX no dan la misma cuota** si aplica alguno de estos: IVA del FGA fijo en 19 % en el plan, factor de plazo, seguro sobre `original_amount`, tasa semanal o cuotas congeladas: [creditopx-offer-calculation#el-backend-repite-la-regla-con-iva-fijo](knowledge/creditopx-offer-calculation/rules.md).
+- **Primera cuota (riel 4):**
+  - el día de pago del mes siguiente; si quedan menos de 30 días calendario, un mes más;
+  - los días que pasan de 30 se cobran con tasa diaria en la cuota 1 (en `qa` la entidad elige primera o última; Finandina, la última): [credifamilia-financing#el-plan-de-pagos-tasas-fechas-y-cuotas](knowledge/credifamilia-financing/rules.md) y [finandina-policy#la-fianza-el-seguro-y-la-cuota-los-documentos-de-finandina-contra-el-plan](knowledge/finandina-policy/rules.md).
+- **Cuota inicial mínima:** el mayor entre lo que el monto pasa del cupo y el % de política sobre el monto con costos: [creditopx-offer-calculation#la-cuota-inicial-minima-es-el-mayor-de-dos-pisos](knowledge/creditopx-offer-calculation/rules.md).
+- **De la capacidad al cupo:**
+  - la cuota que aguanta el cliente, llevada a monto con la anualidad del plazo máximo, o N veces la capacidad si la categoría tiene multiplicador;
+  - después se topa con el cupo del perfil, la línea y el tope del mes;
+  - Finandina tiene su propia fórmula: [lender-profile-rules#de-la-capacidad-mensual-al-cupo](knowledge/lender-profile-rules/rules.md).
+- **Pago de una cuota (CreditopX):**
+  - en cascada: gasto de cobranza → interés de mora → interés corriente → seguro de vida → seguro de garantía → capital;
+  - el FGA no tiene paso propio: sale en proporción del capital: [creditopx-payment-application#el-pago-minimo-va-en-cascada](knowledge/creditopx-payment-application/rules.md).
+- **Cada noche (CreditopX):** el corte suma la cuota y acumula el mínimo sin pagar; el interés se causa por día: [creditopx-portfolio-servicing#la-causacion-por-dentro-corte-interes-del-dia-y-mora](knowledge/creditopx-portfolio-servicing/rules.md).
 
 ### 7. Formulario dinámico
 
@@ -116,6 +198,7 @@ en el código de `main` (los dos monolitos) y se suma a knowledge.
   - `#al-autorizar-se-cancelan-las-solicitudes-hermanas-creditopx`.
   - `#con-originacion-delegada-11-se-confirma-antes-de-radicar`: el riel 4 entrega después del commit.
 - [creditopx-payment-application#cuota-inicial](knowledge/creditopx-payment-application/rules.md).
+- [vouchers#el-voucher-de-compra-cuando-sale](knowledge/vouchers/rules.md): el comprobante que sale al quedar en 11 y que el comercio mira para entregar.
 
 ### 11. Después del 11
 
@@ -123,7 +206,11 @@ en el código de `main` (los dos monolitos) y se suma a knowledge.
 - **Cartera CreditopX:**
   - [creditopx-portfolio-servicing](knowledge/creditopx-portfolio-servicing/rules.md): la noche, la causación, la mora y la cobranza, las acciones del admin.
   - [creditopx-payment-application](knowledge/creditopx-payment-application/rules.md): la cascada del pago y Wompi.
+  - [vouchers#el-voucher-de-pago-cuando-sale](knowledge/vouchers/rules.md): el comprobante de cada cuota pagada, y las reglas para generarlo a mano.
+  - [creditopx-portfolio-servicing#cartera-por-riesgo-el-reporte-del-admin](knowledge/creditopx-portfolio-servicing/rules.md): las franjas de mora y la «castigada» del reporte.
+  - [creditopx-portfolio-servicing#las-columnas-de-la-fianza-y-el-desborde-que-cortaba-la-noche](knowledge/creditopx-portfolio-servicing/rules.md): el `double(8,2)` de la fianza y la ampliación que le falta a legacy-application.
   - [creditopx-revolving-credit#pagar-y-liberar](knowledge/creditopx-revolving-credit/rules.md).
+  - [creditopx-credit-states](knowledge/creditopx-credit-states/rules.md): **los estados del crédito** (al día, mora, Insolvencia, Fallecido, Fraude, Incapacidad y sus recuperaciones, cancelado): quién los cambia y qué cambian en pagos, cobranza, cupo y pantallas.
 - **Cobranza y avisos:** [weekly-collection-reminders](knowledge/weekly-collection-reminders/rules.md) y [whatsapp-campaigns](knowledge/whatsapp-campaigns/rules.md).
 - **Equipos IMEI en mora:** [device-locking](knowledge/device-locking/rules.md).
 
@@ -132,7 +219,7 @@ en el código de `main` (los dos monolitos) y se suma a knowledge.
 | entidad | dónde |
 |---|---|
 | Credifamilia (riel 4) | [credifamilia-origination](knowledge/credifamilia-origination/rules.md) (preaprobación, identidad, radicación SOAP) · [credifamilia-financing](knowledge/credifamilia-financing/rules.md) (fianza y plan) · [origination-paths#el-riel-4-paso-a-paso-que-es-del-riel-y-que-es-de-credifamilia](knowledge/origination-paths/rules.md) |
-| Finandina | [finandina-policy](knowledge/finandina-policy/rules.md) (la política en el motor) · [lender-profile-rules#de-la-capacidad-mensual-al-cupo](knowledge/lender-profile-rules/rules.md) (capacidad) |
+| Finandina | [finandina-policy](knowledge/finandina-policy/rules.md) (la política en el motor) · [finandina-policy#la-fianza-el-seguro-y-la-cuota-los-documentos-de-finandina-contra-el-plan](knowledge/finandina-policy/rules.md) (aval, seguro y días de más: sus T&C contra el plan) · [lender-profile-rules#de-la-capacidad-mensual-al-cupo](knowledge/lender-profile-rules/rules.md) (capacidad) |
 | SmartPay (República Dominicana, IMEI) | [smartpay](knowledge/smartpay/rules.md) · [device-imei-validation](knowledge/device-imei-validation/rules.md) · [device-locking](knowledge/device-locking/rules.md) |
 | Motai (renting y RTO) | [motai-renting](knowledge/motai-renting/rules.md) · [renting-plans](knowledge/renting-plans/rules.md) |
 | Pullman | [kyc-path-and-experian-trigger#pullman-y-dfs-un-override-en-el-servicio](knowledge/kyc-path-and-experian-trigger/rules.md) · [creditopx-payment-application#pago-en-caja-de-pullman](knowledge/creditopx-payment-application/rules.md) |
@@ -155,6 +242,14 @@ en el código de `main` (los dos monolitos) y se suma a knowledge.
 ## Fuera de los temas
 
 - **¿Ya nos pasó?** [knowledge/traps/traps.md](knowledge/traps/traps.md): las trampas `F-xx`, se entra por el índice de síntomas.
+  - Las que confunden la lectura de un resultado:
+    - **F-162:** una regla de grupo clasifica, no excluye.
+    - **F-139:** el mock cae al fixture sin avisar.
+    - **F-176:** el runner dice «0 cerraron» y la base igual se escribió.
+    - **F-187:** el target por defecto es `dev`, no `local`.
+- **Los ambientes** (local, dev, qa, staging, prod), en el [harness](harness/CLAUDE.md), sección «Qué es real en cada target»:
+  - qué rama sirve cada uno y qué es real y qué es mock;
+  - dev, qa y staging comparten la base, no el backend: una solicitud de qa se ve desde dev, pero la atiende otro código.
 - **El porqué del negocio, según Jira** (intenciones, no código): [knowledge/business-context.md](knowledge/business-context.md).
 - **Qué se quiere y qué se decidió** (cosas dichas, no medidas): [knowledge/meetings/weekly-ct.md](knowledge/meetings/weekly-ct.md).
 

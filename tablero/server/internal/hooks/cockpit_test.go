@@ -69,6 +69,8 @@ func TestCockpitTargetFollowsTheToolInUse(t *testing.T) {
 		{"Bash", bash("bin/chat send miguel@creditop.com hola --as luigi"), "chat", ""},
 		{"Bash", bash("bin/pg vault list"), "vault", ""},
 		{"Bash", bash("bin/minutes start --title 'Weekly'"), "minutes", ""},
+		{"Bash", bash("bin/tempo rule add --when first-sale --lender Finandina"), "tempo", ""},
+		{"Bash", bash("bin/studio open ref.docx --project finandina"), "pdf-studio", ""},
 		{"Bash", bash("git status"), "", ""},
 		{"Edit", map[string]any{"file_path": "/repo/tablero/tasks/canon/task.md"}, "tablero", "#/tareas/canon"},
 		{"Edit", map[string]any{"file_path": "/repo/harness/panel/index.html"}, "", ""},

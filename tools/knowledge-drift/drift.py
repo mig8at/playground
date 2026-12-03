@@ -5,8 +5,8 @@ knowledge/ es la biblioteca LOCAL del día a día. Cada fuente guarda el COMMIT 
 secciones respalda, así que el diff sale exacto, sin buscar el blob en la historia. El modelo lee código sólo
 donde la prosa probablemente quedó mal.
 
-    paquete     make knowledge-check (con las refs que ya resuelve) → fuentes cambiadas o perdidas → diffs, PRs y
-                secciones; y los paquetes del triaje SIN código (prompts/triage.md)
+    paquete     make knowledge-check (con las refs que ya resuelve) → fuentes cambiadas o perdidas → el diff NETO
+                de cada archivo (del commit revisado a main) y secciones; y los paquetes del triaje (prompts/triage.md)
     codigo      con el triaje hecho: paquetes de código (diff bajo demanda) y de segunda mirada a ciegas
     final       junta código, segunda mirada y overrides.json
     aplicar     escribe rules.md y sources.json: el texto nuevo de cada sección, el título si cambió (y su ancla en
@@ -25,7 +25,24 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 MY_TOOLS = os.path.dirname(os.path.dirname(HERE))
 KN = os.path.join(MY_TOOLS, "knowledge")
 WORK = os.path.expanduser(os.environ.get("KNOWLEDGE_DRIFT_DIR", os.path.join(HERE, ".runs")))
-PR_BODY_CAP = 12000  # recortar fijo y corto fabricó dudas: 41 de 60 ítems quedaron «no se sabe» por un PR largo
+# Con Gemini por AI Studio (ventana de ~1 millón de tokens, de a una pregunta y con cupo por CANTIDAD de preguntas) los
+# paquetes van grandes: pocas preguntas de cientos de miles de tokens en vez de decenas de 20 mil (Miguel, 2026-11-24).
+# Los topes de salida siguen mandando: cada ítem vuelve con su veredicto, o con su sección reescrita.
+BIG = dict(triage_size=1_200_000, triage_items=150, code_prose=60_000)
+
+
+def big_model():
+    """Si el modelo de segundo plano elegido en Cockpit es AI Studio: los paquetes van grandes."""
+    try:
+        return json.load(open(os.path.expanduser("~/.config/creditop-cockpit/settings.json"))).get("backgroundModel") == "aistudio"
+    except (OSError, ValueError):
+        return False
+
+
+TRIAGE_SIZE_CAP = 80000  # caracteres por grupo del triaje (prosa + diffs): una pregunta que el modelo no corte
+TRIAGE_DIFF_CAP = 8000  # diff neto de un archivo en el triaje: más que eso es «cambio grande», y lo mira el paso de código
+TRIAGE_ITEMS_CAP = 60  # ítems por grupo del triaje: cada uno vuelve con su veredicto y su porqué
+CODE_PROSE_CAP = 15000  # prosa por paquete de código: lo que vuelve reescrito tiene que caber en la respuesta del modelo
 
 
 def die(msg):
@@ -45,11 +62,6 @@ def bins(groups, n, size):
     for g in sorted(groups, key=size, reverse=True):
         k = load_.index(min(load_)); buckets[k].append(g); load_[k] += size(g)
     return [b for b in buckets if b]
-
-
-def body(prs, p):
-    b = (prs.get(p) or {}).get("body") or "(sin descripción)"
-    return b if len(b) <= PR_BODY_CAP else b[:PR_BODY_CAP] + " …[recortada]"
 
 
 def body_of(t):
@@ -113,21 +125,68 @@ def sections_of(topic):
 # ── paquete ─────────────────────────────────────────────────────────────────────────────────────────
 
 def fetch_all():
-    """Todos los clones de trabajo, no sólo los citados: un agente que mira un repo vecino (messaging-service)
-    con su origin atrasado 18 días afirmó que una ruta no existía. El fetch sólo mueve refs remotas."""
-    def one(item):
-        k, p = item
-        if os.path.isdir(os.path.join(p, ".git")):
-            subprocess.run(["git", "-C", p, "fetch", "-q", "origin"], capture_output=True)
-    gh = os.path.expanduser("~/Desktop/CREDITOP/github")
-    extra = {n: os.path.join(gh, n) for n in os.listdir(gh)}
-    with ThreadPoolExecutor(6) as ex:
-        list(ex.map(one, {**extra, **repo_dirs()}.items()))
+    """Trae main a los clones sólo-main, lo mismo que la mirada de Knowledge (`cmd/knowledge fetch`, que entra por HTTPS
+    con `gh` si SSH no tiene acceso). Antes hacía fetch de los ~38 clones de trabajo, uno por uno: minutos, y con SSH
+    caído fallaba en silencio. Knowledge pasa --no-fetch porque su mirada ya lo hizo."""
+    r = subprocess.run(["go", "run", "./cmd/knowledge", "fetch"], cwd=MY_TOOLS, capture_output=True, text=True)
+    if r.returncode != 0:
+        print(r.stdout + r.stderr)
+        die("no se pudo traer main a los clones: sin eso, lo que se mide es main viejo")
+
+
+RE_MERGE = re.compile(r"^Merge pull request #(\d+) from \S+?/(\S+)$")
+SYNC_BRANCH = re.compile(r"^(qa|develop|staging|main|main-pro|lab)$|^(merge/|chore/sync|chore/merge)")
+PR_BODY_CAP = 2000  # la descripción de un PR es contexto, no evidencia: lo que decide es el diff
+PR_CACHE = os.path.expanduser("~/.cache/my-tools/knowledge-drift-prs.json")
+
+
+def merged_prs(f):
+    """Los PRs que cambiaron este archivo entre el commit revisado y main, sacados del git local: cada merge «Merge pull
+    request #N from org/rama» cuyo resultado cambió el archivo respecto de su primer padre. Sin los de sincronización
+    (qa, develop, lab… → otra rama), que repiten lo que trajeron los de feature. Es contexto para el triaje (qué se quiso
+    hacer y cuándo); lo que decide es el diff neto."""
+    out = []
+    log = sh(["git", "-C", f["dir"], "log", "--full-history", "--merges", "--format=%H %cs %s",
+              f"{f['base']}..{f['ref']}", "--", f["path"]])
+    for line in log.splitlines():
+        sha, date, subject = (line.split(" ", 2) + ["", ""])[:3]
+        m = RE_MERGE.match(subject)
+        if not m or SYNC_BRANCH.search(m.group(2)):
+            continue
+        if subprocess.run(["git", "-C", f["dir"], "diff", "--quiet", f"{sha}^1", sha, "--", f["path"]]).returncode == 0:
+            continue  # ese merge no cambió el archivo
+        out.append(dict(pr=f"{os.path.basename(f['dir'])}#{m.group(1)}", date=date, branch=m.group(2)))
+    return out
+
+
+def pr_bodies(keys):
+    """Título y descripción de cada PR: lo único que no está en git. Un PR mergeado no cambia, así que queda en caché
+    entre corridas y sólo se piden los nuevos, en paralelo."""
+    try:
+        cache = json.load(open(PR_CACHE))
+    except (OSError, ValueError):
+        cache = {}
+
+    def one(k):
+        slug, n = k.split("#")
+        x = json.loads(sh(["gh", "api", f"repos/Creditop-SAS/{slug}/pulls/{n}"]) or "{}")
+        return k, dict(title=x.get("title"), body=(x.get("body") or "").strip())
+
+    missing = [k for k in keys if k not in cache]
+    with ThreadPoolExecutor(8) as ex:
+        for k, v in ex.map(one, missing):
+            if v["title"] is not None:
+                cache[k] = v
+    os.makedirs(os.path.dirname(PR_CACHE), exist_ok=True)
+    json.dump(cache, open(PR_CACHE, "w"))
+    print(f"  PRs: {len(keys)} · {len(keys) - len(missing)} de la caché · {len(missing)} pedidos a GitHub")
+    return {k: cache.get(k, {}) for k in keys}
 
 
 def step_paquete(args):
     d = run_dir(args, create=True)
-    fetch_all()
+    if not args.no_fetch:
+        fetch_all()
     check = json.loads(sh(["go", "run", "./cmd/knowledge", "check", "--json"], cwd=MY_TOOLS) or "[]")
     drift = [c for c in check if c["state"] != "unchanged"]
     dirs = repo_dirs()
@@ -157,30 +216,12 @@ def step_paquete(args):
     with ThreadPoolExecutor(6) as ex:
         files = list(ex.map(build, drift))
 
-    def pulls(rc):
-        f, sha = rc
-        full = sh(["git", "-C", f["dir"], "rev-parse", sha]).strip()
-        slug = os.path.basename(f["dir"])
-        r = subprocess.run(["gh", "api", f"repos/Creditop-SAS/{slug}/commits/{full}/pulls"], capture_output=True, text=True)
-        data = json.loads(r.stdout) if r.returncode == 0 else []
-        return (slug, sha), [p["number"] for p in data if p.get("merged_at")] or [p["number"] for p in data]
-
-    keys = {(os.path.basename(f["dir"]), c["sha"]): f for f in files for c in f["commits"]}
     with ThreadPoolExecutor(8) as ex:
-        c2p = dict(ex.map(pulls, [(f, k[1]) for k, f in keys.items()]))
-
-    def pr(rn):
-        slug, n = rn
-        x = json.loads(sh(["gh", "api", f"repos/Creditop-SAS/{slug}/pulls/{n}"]) or "{}")
-        return f"{slug}#{n}", dict(title=x.get("title"), body=(x.get("body") or "").strip())
-
-    with ThreadPoolExecutor(8) as ex:
-        prs = dict(ex.map(pr, sorted({(s, n) for (s, _), ns in c2p.items() for n in ns})))
-    for f in files:
-        slug = os.path.basename(f["dir"])
-        f["prs"] = sorted({f"{slug}#{n}" for c in f["commits"] for n in c2p.get((slug, c["sha"]), [])})
+        for f, prs_ in zip(files, ex.map(merged_prs, files)):
+            f["prs"] = prs_
+    bodies = pr_bodies(sorted({p["pr"] for f in files for p in f["prs"]}))
     save(d, "files.json", files)
-    save(d, "prs.json", prs)
+    save(d, "prs.json", bodies)
 
     items = {}
     for t in sorted({f["topic"] for f in files}):
@@ -189,34 +230,65 @@ def step_paquete(args):
             for a in f["sections"]:
                 if a not in secs:
                     print(f"  ⚠ {t}: la fuente {f['path']} respalda «{a}», que no existe en rules.md"); continue
-                it = items.setdefault(f"{t}#{a}", dict(topic=t, prose=secs[a], files=[], prs=[]))
+                it = items.setdefault(f"{t}#{a}", dict(topic=t, prose=secs[a], files=[]))
                 key = f"{f['repo']}:{f['path']}"
                 if key not in it["files"]:
                     it["files"].append(key)
-                it["prs"] = sorted(set(it["prs"]) | set(f["prs"]))
     save(d, "secciones.json", items)
-    stat = {f"{f['repo']}:{f['path']}": (f"{f['diff_lines']} líneas de diff" if f["exists"] else
-            f"YA NO ESTÁ EN MAIN → {(f['moved'] or {}).get('to') or 'borrado'}") for f in files}
+    # El triaje compara la prosa con el CAMBIO NETO de cada archivo: del commit con que se escribió la sección a main.
+    # Si varios PRs encadenados tocaron lo mismo, el diff ya trae sólo el resultado; los PRs no se consultan (Miguel,
+    # 2026-11-24: eran lo más pesado del paquete y una forma indirecta de mirar lo que el diff dice directo).
+    def net(f):
+        if not f["exists"]:
+            return f"YA NO ESTÁ EN MAIN → {(f['moved'] or {}).get('to') or 'borrado'} ({(f['moved'] or {}).get('subject', '')})"
+        diff = sh(["git", "-C", f["dir"], "diff", "-M", f["base"], f["ref"], "--", f["path"]])
+        if len(diff) > TRIAGE_DIFF_CAP:
+            return (f"CAMBIO GRANDE: {f['diff_lines']} líneas de diff; van las primeras.\n```diff\n{diff[:TRIAGE_DIFF_CAP]}\n```")
+        return f"```diff\n{diff}\n```"
+    by_key = {f"{f['repo']}:{f['path']}": f for f in files}
+    with ThreadPoolExecutor(8) as ex:
+        diffs = dict(zip(by_key, ex.map(net, by_key.values())))
     by_topic = collections.defaultdict(list)
     for k, v in items.items():
         by_topic[v["topic"]].append(k)
-    size = lambda t: sum(len(items[k]["prose"]) for k in by_topic[t]) + sum(len(body(prs, p)) for k in by_topic[t] for p in items[k]["prs"])
+    # cada archivo una vez por tema: el grupo imprime su diff una sola vez, aunque lo citen varias secciones
+    files_of = lambda t: {f for k in by_topic[t] for f in items[k]["files"]}
+    pr_len = lambda p: min(len((bodies.get(p) or {}).get("body") or ""), PR_BODY_CAP) + 200
+    size = lambda t: (sum(len(items[k]["prose"]) for k in by_topic[t]) + sum(len(diffs[f]) for f in files_of(t))
+                      + sum(pr_len(p) for p in {p["pr"] for f in files_of(t) for p in by_key[f]["prs"]}))
     os.makedirs(os.path.join(d, "triaje"), exist_ok=True)
-    for g, topics in enumerate(bins(list(by_topic), args.groups, size), 1):
-        o, used = [], set()
+    # Con 4 grupos fijos, la corrida #20 de Knowledge (2026-11-24, 53 temas) armó grupos de 235 a 350 mil
+    # caracteres y ~400 ítems, y Bedrock cortó la invocación: se arman los que hagan falta para los dos topes.
+    big = args.big or big_model()
+    size_cap, items_cap = (BIG["triage_size"], BIG["triage_items"]) if big else (TRIAGE_SIZE_CAP, TRIAGE_ITEMS_CAP)
+    groups = max(1 if big else args.groups, -(-sum(size(t) for t in by_topic) // size_cap), -(-len(items) // items_cap))
+    print(f"  triaje: {groups} grupo(s){' grandes (AI Studio)' if big else ''}")
+    for g, topics in enumerate(bins(list(by_topic), groups, size), 1):
+        o, used = [], []
         for t in sorted(topics):
             o.append(f"\n\n# TEMA {t}")
             for k in by_topic[t]:
                 s = items[k]
-                o.append(f"\n## ÍTEM {k}\n{s['prose']}\n\narchivos que cambiaron:")
-                o += [f"- {f} — {stat[f]}" for f in s["files"]]
-                o.append("PRs: " + ", ".join(s["prs"]))
-                used |= set(s["prs"])
-        o.append("\n\n# PRs (título y descripción)")
-        o += [f"\n## {p} — {(prs.get(p) or {}).get('title')}\n{body(prs, p)}" for p in sorted(used)]
+                o.append(f"\n## ÍTEM {k}\n{s['prose']}\n\narchivos que cambiaron (su diff, abajo):")
+                o += [f"- {f}" for f in s["files"]]
+                used += [f for f in s["files"] if f not in used]
+        timeline = {}
+        for f in used:
+            for p in by_key[f]["prs"]:
+                timeline.setdefault(p["pr"], dict(p, files=[]))["files"].append(f)
+        if timeline:
+            o.append("\n\n# CONTEXTO: los PRs que cambiaron estos archivos en este tiempo, por fecha (qué se quiso hacer; lo que decide es el diff)")
+            for p in sorted(timeline.values(), key=lambda x: (x["date"], x["pr"])):
+                b = bodies.get(p["pr"]) or {}
+                body = (b.get("body") or "(sin descripción)")
+                body = body if len(body) <= PR_BODY_CAP else body[:PR_BODY_CAP] + " …[recortada]"
+                quoted = "\n".join("> " + line for line in body.splitlines())  # sus «##» no se confunden con el paquete
+                o.append(f"\n## {p['date']} · {p['pr']} · {p['branch']} — {b.get('title')}\narchivos: {', '.join(p['files'])}\n{quoted}")
+        o.append("\n\n# ARCHIVOS: el cambio neto de cada uno, del commit revisado a main")
+        o += [f"\n## {f}\n{diffs[f]}" for f in used]
         open(os.path.join(d, "triaje", f"grupo-{g}.md"), "w").write("\n".join(o))
         print(f"  triaje/grupo-{g}.md · {sum(len(by_topic[t]) for t in topics)} ítems · ~{len(chr(10).join(o)) // 4:,} tokens")
-    print(f"corrida {d}: {len(files)} fuentes · {len(items)} secciones · {len(prs)} PRs")
+    print(f"corrida {d}: {len(files)} fuentes · {len(items)} secciones")
 
 
 # ── codigo ──────────────────────────────────────────────────────────────────────────────────────────
@@ -238,13 +310,19 @@ def step_codigo(args):
         by_topic[items[i]["topic"]].append(i)
     os.makedirs(os.path.join(d, "codigo"), exist_ok=True)
     order = {"contradice": 0, "no_se_sabe": 1}
-    for g, topics in enumerate(bins(list(by_topic), args.groups, lambda t: sum(len(items[i]["prose"]) for i in by_topic[t])), 1):
+    prose = lambda t: sum(len(items[i]["prose"]) for i in by_topic[t])
+    # Cada sección puede volver reescrita en la respuesta: con 4 paquetes fijos, la corrida #19 de Knowledge
+    # (2026-11-23, 92 secciones, ~36 mil caracteres por paquete) pasó el tope de salida del modelo y su JSON
+    # llegó cortado. Se arman los paquetes que hagan falta para no pasar CODE_PROSE_CAP de prosa por paquete.
+    big = args.big or big_model()
+    groups = max(1 if big else args.groups, -(-sum(prose(t) for t in by_topic) // (BIG["code_prose"] if big else CODE_PROSE_CAP)))
+    print(f"  código: {groups} paquete(s){' grandes (AI Studio)' if big else ''}")
+    for g, topics in enumerate(bins(list(by_topic), groups, prose), 1):
         ids = sorted([i for t in topics for i in by_topic[t]], key=lambda i: (order.get(open_[i]["veredicto"], 2), i))
         o = [f"# Paquete de código {g}: {len(ids)} ítems\n"]
         for i in ids:
             o.append(f"\n## ÍTEM {i} — triaje: {open_[i]['veredicto']}\n{items[i]['prose']}\n\n> triaje: {open_[i].get('por_que', '')}\n> mirar: {open_[i].get('mirar', '')}\narchivos:")
             o += [f"- {f}: {cmd(files[f])}" for f in items[i]["files"]]
-        o.append(f"\nDescripciones de PR: `{os.path.join(d, 'prs.json')}`.")
         open(os.path.join(d, "codigo", f"paquete-{g}.md"), "w").write("\n".join(o))
         print(f"  codigo/paquete-{g}.md · {len(ids)} ítems")
     blind = sorted(x["id"] for x in tri if x["veredicto"] == "no_toca")
@@ -348,6 +426,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("paso", choices=["paquete", "codigo", "final", "aplicar"])
     ap.add_argument("--run")
+    ap.add_argument("--big", action="store_true", help="paquetes grandes para un modelo de ventana enorme (solo, si el elegido es AI Studio)")
+    ap.add_argument("--no-fetch", action="store_true", help="no traer main: ya lo hizo quien llama (la mirada de Knowledge)")
     ap.add_argument("--groups", "--grupos", dest="groups", type=int, default=8)  # --grupos: el nombre de antes
     args = ap.parse_args()
     globals()[f"step_{args.paso}"](args)

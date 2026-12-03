@@ -54,6 +54,7 @@ que escribe cada una, fila por fila: [`HISTORY.md`](HISTORY.md) §«Las herramie
 | ¿el FRONT encadena las pantallas? | `make harness-walk-wizard` (`ENGINE=browser`; skill `harness-caminador`) · `make harness-screens` |
 | probar A MANO en el wizard (qa o local) con un cliente listo: precargarlo, dictarle las centrales, empezar de cero, ver el OTP y el dictamen | la extensión **Probeta** (`make harness-extension` dice cómo cargarla; `harness/extension/README.md`): un panel lateral de Chrome que habla con el panel (`/api/ext/*`). Sólo qa y local dictan (F-149) |
 | «corré Finandina» y quiero el VIDEO para compartir · dejarla ARMADA en el panel para avanzarla yo | `make harness-run RUN=finandina` (`PANEL=1`: no la corre, la deja armada en el panel; también la vista «Corridas» de la barra) (o `RUN=finandina,pullman`, a la vez): corridas con nombre de `runs.json`, sin ventana, en un celular de 420×900 (agente de iPhone), 600 ms por acción, y un `.mp4` por corrida en `.runs/videos/<fecha>/` (`SLOW=`, `HEADED=1`, `VIDEO=0`, `BLOCK=`). Sin `RUN`, la lista. Las que comparten ambiente y perillas van en UN proceso con `--parallel` (dos procesos contra qa se pisarían el bypass de OTP). Graba el Chromium del harness, no el Chrome de Jarvis: Playwright no graba un contexto que no creó. Una corrida entra a `runs.json` cuando ya cerró con esas perillas. Cada video se anota en `.runs/recordings.json` y se ve en el panel, en «Grabaciones» (skill `harness-panel`). Medido el 2026-11-19, las dos a la vez: Finandina en qa (505169, 3 min 46 s de video) y CrediPullman en local (468438, 1 min 9 s), las dos en 11 |
+| configurar Probeta sin abrirla (escenario, perfil, «Nueva solicitud») para que un agente pruebe en el navegador | `bin/probeta set --scenario noAgil --profile approves --new` · `bin/probeta state` · `bin/probeta scenarios`. Probeta tiene que estar abierta en el Chrome de Miguel; el wizard lo recorre Jarvis (`harness/extension/README.md`) |
 | ¿mi cambio rompió OTRO flujo? · ¿la regla de `knowledge/` sigue en pie? | `make harness-regression TARGET=local` · `make harness-suite` · `make harness-knowledge TARGET=local` |
 | ¿local está listo para decir la verdad? | `make harness-doctor TARGET=local` · `make harness-environment TARGET=local LIVE=1` · `make harness-wizard` (:5174) |
 | ¿el ambiente remoto está al día con su rama? | `make harness-env-drift TARGET=qa` |
@@ -165,7 +166,7 @@ Lo profundo vive en skills, y se carga cuando hace falta:
 | `harness-desenlaces` | un caso tenga que cerrar: `LAMBDA=1`, la cuota inicial con Wompi, los webhooks de rt=1 y rt=0, qué mirar antes de concluir |
 | `harness-canal-qr` | trabajes el canal QR / Corbeta / Bancolombia |
 | `harness-canal-ecommerce` | trabajes la entrada por tienda (URL base64) |
-| `harness-panel` | toques el panel: el mapa del recorrido, `CAPS`, el selector de comercio, el switch de front/Cognito |
+| `harness-panel` | toques el panel: los pasos del recorrido (`steps.json`), `CAPS`, el selector de comercio, el switch de front/Cognito |
 
 Propuestas para el panel salidas de las corridas: `panel/IMPROVEMENTS-FROM-THE-RUNS.md`. Respetan la
 regla: el panel corre, no valida.
@@ -294,6 +295,14 @@ caen o si su código cambió. Se manejan en la pestaña **Mocks** (`?consola=moc
 panel sin tocar ninguno. Lo de abajo vale cuando el panel no está corriendo (los runners por consola); qué levanta
 `bin/advisor` por su cuenta y el detalle: `HISTORY.md` §«De Mocks».
 
+- **Mock, auto o real: quién contesta** (2026-11-24). Un mock con un microservicio PROPIO que también corre en la Mac
+  (`real` en `pkg/mock-registry.ts`; hoy el del pdf-mapper, con el pdf-mapper-service del PDF Mapper Studio en :8080)
+  tiene tres modos: `mock` (siempre el demo), `auto` (el real si tiene lo pedido, el demo si no; el de siempre) y
+  `real` (todo al servicio, sin demo: un documento que falta o un error del servicio llegan tal cual a la corrida). Se
+  elige en la columna «Contesta» de la pestaña Mocks o con `bin/mock-pdf-mapper mode mock|auto|real`; queda en
+  `harness/.mock-modes.json` y el mock lo lee en cada pedido, sin reiniciar nada (el backend sigue en el mismo puerto).
+  La cabecera del caminador dice quién contestó. Un proveedor externo (centrales, bancos, Deceval, Wompi) no lleva
+  `real`: desde local consultaría o cobraría de verdad.
 - **Los cuatro de Credifamilia no los levanta nadie.** Si tu flujo toca rt=4, corré vos
   `bin/mock-pdf-mapper start` (:8100, la vinculación **y el merge del paquete**), `bin/mock-deceval start`
   (:8106, el pagaré), `bin/mock-netco start` (:8107, la firma) y `bin/mock-credifamilia start` (:8108, la
@@ -315,6 +324,7 @@ por un mock, dev deja de ser representativo y la prueba no vale.
 | | `local` | `dev` | `staging` | `qa` |
 |---|---|---|---|---|
 | pre-aprobaciones | mock `:8095` | **MS real** `pre-approvals-service…:8082` | MS real | MS real |
+| └ cupo de CreditopX y Finandina en el MS | — | **el backend de qa** (`LENDING_PRODUCTS_CREDITOP_X_API_URL` → `legacy-backend-qa`, desde 2026-11-26; antes `legacy-backend`, de develop). El MS es UNO para los tres ambientes: dev y staging también consultan el motor de qa | el de qa | el de qa |
 | └ Credifamilia en el MS | — | **lambda mock** `credifamilia-mockery-lamba` (desde 2026-10-15; antes el sandbox `pruebas.credifamilia.com.mx`, que rechazaba a todos). Se dicta con `LAMBDA=1 CF_FIANZA=…` | lambda mock | lambda mock |
 | payvalida · mdm · lenders · forms · ábaco | mocks | reales | reales | reales |
 | backend (rama que sirve) | local (sail/Docker) | `legacy-backend` → **develop** | `legacy-backend-stg` → **staging** | `legacy-backend-qa` → **qa** |

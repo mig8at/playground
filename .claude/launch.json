@@ -280,16 +280,6 @@
       }
     },
     {
-      "name": "pdf-mapper-editor",
-      "runtimeExecutable": "sh",
-      "runtimeArgs": [
-        "-c",
-        "cd ../github/pdf-mapper-editor && exec npx vite --port 3000 --strictPort --open false"
-      ],
-      "port": 3000,
-      "autoPort": false
-    },
-    {
       "name": "jarvis",
       "runtimeExecutable": "npm",
       "runtimeArgs": [
@@ -420,6 +410,39 @@
       ],
       "cwd": "minutes",
       "port": 5248,
+      "autoPort": false
+    },
+    {
+      "name": "flow",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
+      "cwd": "flow",
+      "port": 5252,
+      "autoPort": false
+    },
+    {
+      "name": "tempo",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
+      "cwd": "tempo",
+      "port": 5256,
+      "autoPort": false
+    },
+    {
+      "name": "pdf-studio",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
+      "cwd": "pdf-studio",
+      "port": 5260,
       "autoPort": false
     }
   ]

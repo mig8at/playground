@@ -37,8 +37,11 @@ Para ir directo a una pregunta:
   comercio (el hash se resuelve a su comercio y se busca en el setting `kyc_pipeline_allieds`).
 - **Asesor**: el vendedor del comercio que acompaña al cliente en el punto de venta; la solicitud
   queda a su nombre (`user_requests.corporate_user_id`).
-- **Entidad** (`lenders`): quien presta. Puede ser externa (un banco, una fintech) o un producto
-  propio de CreditOp, CreditopX.
+- **Entidad** (`lenders`): quien presta. Puede ser externa (un banco, una fintech) o una entidad
+  **CreditopX** (`response_type` 2 y 3): la política, el flujo y la administración de la cartera son de
+  CreditOp, pero **el capital lo pone el comercio**, que es el dueño del crédito (así lo cuenta el modelo de
+  revenue: ver «Cómo gana plata CreditOp»). Por eso el cobro de una cuota firma con la credencial de Wompi de
+  la sucursal o del comercio (`creditopx-payment-application#wompi-intencion-y-webhook`).
 - **Solicitud** (`user_requests`): un intento de financiar una compra: cliente, comercio, sucursal,
   entidad elegida, monto, plazo, cuota, cuota inicial y tasa.
 
@@ -105,27 +108,56 @@ el pago se reversa vuelve a Cancelado (ver `user-request-lifecycle`).
 - **Entidad externa**: desembolsa y cobra ella. CreditOp conserva la solicitud y su estado.
 - **CreditopX**: CreditOp administra la cartera. Cada noche loan-servicing agenda, por hora y dependencias, comandos
   de `legacy-application`: concilia pagos Wompi no aplicados, condona colillas, causa intereses (y ahí el
-  gasto de cobranza por días de mora; un crédito con cuotas congeladas no causa interés hasta su
-  inicio de amortización), aplica pagos retenidos, actualiza los créditos rotativos,
-  aplica beneficios (subsidio de intereses de las primeras cuotas) y envía recordatorios. Si la
-  causación termina con error, no corren los pasos que dependen de ella. El cliente paga por Wompi
-  (portal de pagos, app), en caja del comercio, o por otros medios configurados por entidad. Los
+  gasto de cobranza por días de mora, que no se carga a un crédito en Insolvencia; un crédito con cuotas congeladas
+  no causa interés hasta su inicio de amortización), aplica pagos retenidos, actualiza los créditos rotativos,
+  aplica beneficios (subsidio de intereses de las primeras cuotas) y envía recordatorios (sólo a créditos al día o
+  en mora). Si la causación termina con error, no corren los pasos que dependen de ella. Un crédito marcado como
+  fallecido, fraude o incapacidad queda suspendido, sin fila vigente: ni la causación ni la cobranza lo toman, y
+  las cajas y el portal del comercio no le reciben pagos mientras se adelanta la reclamación. El cliente paga por
+  Wompi (portal de pagos, app), en caja del comercio, o por otros medios configurados por entidad. Los
   equipos financiados pueden bloquearse por mora (IMEI).
 
 Detalle: `creditopx-payment-application`, `creditopx-portfolio-servicing`, `device-locking`.
 
+## Cómo gana plata CreditOp
+
+CreditOp **no presta ni cobra intereses para sí**. Su ingreso por comercio y mes, como lo calcula `forecast`
+(la herramienta del equipo comercial, en el repo compartido; el detalle y lo que queda sin confirmar, en
+[business-context.md](../business-context.md)):
+
+- **SaaS**: la cuota mensual fija que paga el comercio por usar la plataforma.
+- **Comisión del agregador**: lo que le paga la entidad externa (`response_type` 0, 1 y 4) por lo que desembolsó
+  en ese comercio, `max(0, desembolsado − base mínima) × tasa`, por pareja comercio–entidad. Muchas parejas tienen
+  tasa 0, y no está confirmado si son acuerdos sin comisión o tasas que no se cargaron.
+- **Comisión CreditopX (CTX)**: lo desembolsado con las entidades CreditopX del comercio × su tasa CTX.
+
+Lo que se mide es el **desembolso** (`user_requests.disbursed_at`), no el estado 11. Los intereses, la mora y el
+gasto de cobranza de un crédito CreditopX son de la cartera del comercio; el subsidio de intereses de las primeras
+cuotas es un **costo** de CreditOp, que se los paga a la entidad (`creditopx-portfolio-servicing#subsidio-de-intereses-creditop`).
+
+«Cartera» quiere decir dos cosas según quién hable: en producto y operación, **los créditos CreditopX vivos** que
+CreditOp administra (sus saldos, su mora, el reporte por riesgo: `creditopx-portfolio-servicing`); en el equipo
+comercial, **los comercios que lleva cada KAM** (gerente de cuenta), con metas de monto desembolsado y de revenue.
+
+## Los dos vouchers
+
+El cliente recibe dos comprobantes distintos, con la misma forma de tirilla: el de la **compra**, una vez, cuando
+la solicitud queda Autorizada (es lo que mira el comercio para entregar), y el de **cada pago** de una cuota, que
+sólo existe cuando CreditOp administra la cartera (CreditopX). El detalle: `vouchers`.
+
 ## Qué sistema hace qué
 
-- **legacy-backend** (Laravel modular): el backend del asistente nuevo, de la app móvil y del
+- **legacy-backend** (Laravel modular): el backend del asistente nuevo, de la app móvil y de parte del
   backoffice; KYC, listado, cupo, firma, pagos por la API nueva.
 - **legacy-application** (Laravel + Inertia): el monolito anterior: admin de staff,
   portal de aliados, y los comandos de la cartera CreditopX que corre de noche loan-servicing.
 - **frontend-monorepo**: asistente de solicitud, backoffice, portal de pagos, landing.
-- **Servicios en Go**: pre-approvals-service (preaprobación multi-entidad), merchant-api (comercios
-  y sedes para la app), self-manager-api (códigos QR, de barras y numéricos de autogestión),
-  customer-profiling-service (pipeline de KYC), financial-health-service (salud financiera de la app),
-  loan-servicing (la noche de cartera), identity-service (verificación de identidad con ADO) y
-  entitlement-service (beneficios de la app móvil).
+- **Servicios en Go**: pre-approvals-service (preaprobación multi-entidad y su trazabilidad de corrida),
+  merchant-api (comercios y sedes para la app, además de gestión del backoffice de comercios, sedes,
+  tiendas ecommerce, reglas, activaciones y credenciales), self-manager-api (códigos QR, de barras y
+  numéricos de autogestión), customer-profiling-service (pipeline de KYC), financial-health-service
+  (salud financiera de la app), loan-servicing (la noche de cartera), identity-service (verificación de
+  identidad con ADO) y entitlement-service (beneficios de la app móvil).
 - **creditop_mobile**: la app Flutter del cliente final.
 
 Muchas reglas existen en **los dos monolitos** con diferencias; antes de afirmar una, se revisan

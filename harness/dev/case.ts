@@ -1259,7 +1259,9 @@ async function traverse(c: Case, i: number): Promise<Res> {
         // que es un mensaje que no dice nada y manda a leer logs.
         if (pi.json?.errors?.error_code === 'ONB004') {
             const lab = await post(`/api/onboarding/loan-application/laboral-info/${br.hash}/${ur}`, {
-                income_amount: c.income, employment_situation: 'Empleado',
+                // La situación laboral es la del caso (`ocupacion=`): la regla de ocupación de una entidad se
+                // prueba eligiendo otra en este paso, como lo haría la persona en la pantalla.
+                income_amount: c.income, employment_situation: c.ocupacion ?? 'Empleado',
                 original_amount: c.amount, amount: c.amount });
 
             if (lab.json?.success !== true) {
@@ -1615,7 +1617,7 @@ async function verifyCountries(res: Res[]): Promise<Array<{ res: Res; linea: str
 
         const rowItem = await one<{ uc: number; ac: number; iso3: string; doc: string; tel: string; largo: number; moneda: string; docs: string }>(
             `SELECT u.country_id AS uc, a.country_id AS ac, c.iso_code_2 AS iso3, u.document_type AS doc,
-                    u.cell_phone AS tel, c.cell_phone_lenght AS largo, c.currency AS moneda, c.document_types AS docs
+                    u.cell_phone AS tel, c.cell_phone_length AS largo, c.currency AS moneda, c.document_types AS docs
                FROM user_requests r JOIN users u ON u.id = r.user_id JOIN allieds a ON a.id = r.allied_id
                JOIN countries c ON c.id = a.country_id WHERE r.id = ?`, [r.ur]).catch(() => null);
         if (!rowItem) { out.push({ res: r, linea: `${who}: espera \`pais\` y no pude leer la solicitud ${r.ur} de la base` }); continue; }

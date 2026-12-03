@@ -33,6 +33,9 @@ un agente para que resuma.
 | `bin/sentinel ack <señal> [--undo]` | reconoce un episodio («ya lo sé»): pasa de «Pide atención» a «Conocidos» hasta que se cierra o EMPEORA. Va por la API (`POST/DELETE /api/ack`), porque el avisador vive ahí; en la interfaz, «Reconocer» y «Devolver» |
 | `bin/sentinel cases <señal> [--hours N]` · `bin/sentinel rules <entidad> [--hours N]` | solicitudes de ejemplo de la señal (con su enlace a tracer) · qué regla dura rechaza a la entidad, ahora contra antes (§«De la señal al caso»). Leen producción, no lo guardado |
 | `bin/sentinel verdict [--make]` · `bin/sentinel why <señal>` | el dictamen de la mañana (el último guardado; `--make` arma el de hoy ya, ~30 s) · el porqué de una señal ahora, como hipótesis, sin guardar ni avisar (§«El dictamen y el porqué») |
+| `bin/sentinel stages [etapa] [--hours N]` | **los errores por etapa del recorrido** (OTP, datos personales, centrales, entidad, identidad, pagaré…) contra lo normal; con una etapa, qué mensajes la llenan, cuántas solicitudes toca y en qué estado están hoy, con ejemplos (§«Los errores por etapa»). Sin etapa lee lo guardado; con una, Loki y producción en el momento (~3 s) |
+| `bin/sentinel digest [día\|--all]` · `pack` · `report` | **la memoria para Gemini** (§«La memoria y el informe del día»): el resumen de un día (por defecto ayer; `--all`, los que faltan), el paquete con cuánto pesa, y el informe del día por AI Studio |
+| `bin/sentinel month` | **el mes a la fecha**: este mes contra el mismo tramo del anterior (hasta la misma hora del mismo día), toda la originación, lo que se sigue y las 10 entidades y comercios que más desembolsan: solicitudes, desembolsos, el ritmo de cada uno y lo desembolsado. Una vista, no avisa (§«El mes a la fecha»). Lee producción, ~5 s |
 | `bin/sentinel schema` | **la deriva de esquema**: lo que producción tiene y la base de dev/qa/staging ya NO (columnas renombradas o borradas por una migración que corrió en dev: lo que un servicio desplegado puede estar leyendo, como el `countries.cell_phone_lenght` del 18/11/2026), los cambios de tipo y las migraciones de dev que producción no corrió, con las que por el nombre renombran o borran. Sin respaldos, temporales ni vistas `VW_`. ~5 s, sólo lectura (`server/schema.go`) |
 | `bin/sentinel deploy <repo> [versión] [--hours 2]` | **¿se dañó algo después de un despliegue?** Las horas de después contra las mismas de antes y contra esa franja en los días comparables, en TODAS las señales: errores que subieron, solicitudes que cayeron (con piso de volumen), servicios que se callaron. Sin versión, el último a producción del repo (GitHub). Que algo empeore después no prueba que lo causó: dos repos que se despliegan juntos se ven igual |
 
@@ -64,6 +67,152 @@ Su salida queda en `~/Library/Logs/sentinel.log`.
   o la VPN de producción caída dejan un hueco que la pasada siguiente llena entero.
 - **Al abrir hay datos de entrada.** La última vista se guarda en `sentinel/.data/last.json`; al arrancar la API la
   sirve marcada `stale` («lo guardado de las HH:MM; leyendo lo de ahora…») hasta que termina la primera pasada.
+
+## Los errores por etapa (`server/stages.go`)
+
+Idea de Miguel (2026-11-26): poder decir «está fallando la identidad» o «está fallando el pagaré», no sólo «legacy-backend
+tiene más errores». Cada línea de error de producción se ubica en una **etapa del recorrido** —OTP, datos personales,
+datos laborales, centrales de riesgo, perfilamiento, consulta a la entidad, identidad, firma, pagaré, cobro, desembolso
+y equipo— o en una **transversal** —ecommerce, app de clientes, administración, pedidos HTTP rechazados, plataforma—.
+Lo que ninguna regla ubica queda en **«Sin etapa»**: esa lista dice qué falta mapear.
+
+- **La etapa sale del error, no del estado de la solicitud.** Medido el 26/11/2026: 21.175 de ~38.000 solicitudes del mes
+  estaban en el estado 9 «Formulario de perfil», que no cambia en casi todo el asistente (OTP, datos, centrales,
+  perfilamiento). Agrupar por estado juntaba «falla en datos personales» con «falla en el buró». El estado de HOY de las
+  solicitudes tocadas va aparte, en el detalle.
+- **Una sola fuente, `stageRules`**: la primera regla que cumple decide, por el servicio, el código (`context.error_code`:
+  ONB001 OTP, ONB002 datos personales, ONB004 laborales, ONB040 límite), la etiqueta `lender` que legacy-backend pone en
+  las llamadas a una entidad, o palabras del mensaje, de la clase que falló (`context.controller`) y de la URL
+  (`context.url`). De ahí salen el clasificador en Go y la plantilla de Loki (`label_format stage=…`, ~5,5 KB) con que la
+  pasada cuenta `stage:<etapa>` por bloque de 5 minutos (`logsVersion` 5). `stages_test.go` ejecuta la plantilla con
+  `text/template` y comprueba que clasifique igual que Go.
+- **Cobertura al crearlo**, sobre los ~240 mensajes conocidos de 7 días: el 83 % del volumen con etapa antes de mapear
+  lo HTTP. Lo grande que quedaba eran los `http_exception_rendering` de legacy-application: 404 de escáneres que buscan
+  `.env` o `terraform.tfstate`, 429 de `/welli/webhook` y archivos viejos del panel; tienen su etapa, «Pedidos HTTP
+  rechazados», que va antes que las palabras (la URL de un 403 del panel dice «centrales-de-riesgo»).
+- ⚠ **Muchos «errores» son desvíos del flujo**: ONB002 (usuario temporal, 11.089 en 7 días) y ONB004 (sin datos
+  laborales) sólo mandan al cliente a la pantalla siguiente. Por eso una etapa se compara contra lo normal de ESA etapa,
+  con la misma regla que los errores de un servicio (que SUBAN, con techo).
+- **Avisan** como cualquier señal de errores, salvo «Sin etapa» y «Pedidos HTTP rechazados» (`silentStages`), que se ven
+  pero no avisan. Backtest del 19 al 26/11/2026 (`-backtest 7 -signals 'stage:*'`), contra las demás alertas de la misma
+  hora: de 8 alertas, 3 no las habría dado ninguna otra señal (dos de Plataforma tras un despliegue, que el techo de
+  errores del servicio dejaba pasar: el 23/11, tras legacy-application v1.2.19, 168 contra 0) y 5 coincidían con una que
+  ya existía (ahí lo que suma es nombrar la etapa).
+- **La compuerta de solicitudes** (`stageGate`, `logsVersion` 6): además de las líneas se guardan, por bloque, las que
+  nombran una solicitud (`approved`) y cuántas distintas (`denied`). Si la mayoría de las líneas nombra la solicitud y
+  tocan menos de 3 (`stageMinRequests`), la alerta baja a «para mirar», y el porqué siempre dice cuántas toca. Nació de
+  la alerta del pagaré del 22/11/2026: 20 errores contra 0 que eran 20 reintentos de UNA solicitud (la 637606, un cupo
+  rotativo de Credi Free sin número de contrato, que siguió en 10 «Pendiente de autorización»); un caso trabado, no una
+  caída. Con la compuerta, esa alerta no sale y las otras siguen. Las distintas, sumadas bloque a bloque, cuentan dos
+  veces a quien reintenta en dos bloques: es conservador (baja menos). Las etapas cuyas líneas no nombran la solicitud
+  (las centrales, la plataforma) siguen por líneas.
+- **El detalle** (`GET /api/stage?key=…&hours=1|6|24`, `bin/sentinel stages <etapa>`): lee de Loki las líneas de la etapa
+  (hasta 5.000, las más recientes), las agrupa por mensaje normalizado, cuenta las solicitudes que nombran
+  (`context.user_request_id`) y lee de producción en qué estado están hoy; hasta 8 de ejemplo con su enlace a tracer.
+  ⚠ No todas las líneas nombran la solicitud: las de centrales traen el usuario o el id de la consulta (medido: 0 de 861
+  en 24 h), así que ahí «solicitudes tocadas» da 0 sin que falte nada.
+- **En la interfaz**: en toda la originación, «Errores por etapa del recorrido», el camino numerado con errores de la
+  última hora contra lo normal y las transversales como fichas; la pestaña «Etapas» en la tabla; y al elegir una etapa,
+  «Qué está fallando» arriba de la curva, con sus proveedores externos (`out:`) y su tasa de falla al lado.
+- **El porqué de una alerta las usa** (`explainPrompt`, en verdict.go): de una etapa, el detalle de la ventana (mensajes,
+  solicitudes tocadas y su estado); de un servicio o de toda la originación, la tira de etapas. `bin/sentinel why <señal>
+  --prompt` muestra lo que recibe el modelo sin preguntarle (~28 mil caracteres, unos 8 mil tokens). Medido el 26/11/2026
+  con Gemini por la web: el de Plataforma nombró la columna (`c.min_fee_number`), lo ató al despliegue y dijo que no
+  toca solicitudes; el de la entidad vio que el aumento venía de antes del despliegue de las 12:14 y apuntó a las
+  credenciales de preapprovals-service, con una solicitud para mirar. ~25 s cada uno.
+- **Para mapear algo nuevo**: `bin/sentinel stages other --hours 24` lista lo que cae sin etapa; se agrega la regla en
+  `stageRules`, un caso en `stages_test.go`, y como cambia la plantilla, la historia se puede volver a pedir subiendo
+  `logsVersion`.
+
+## La memoria y el informe del día (`server/digest.go`)
+
+Idea de Miguel (2026-11-26): que Sentinel vaya guardando resúmenes para Gemini, así cada tanda que se le manda tiene el
+contexto completo, y aprovechar su ventana de cientos de miles de tokens con datos preparados, no con logs.
+
+- **El resumen de un día** (`.data/digests/<día>.md`, fuera de git): el día contra lo normal (lo de `bin/sentinel day`),
+  los errores por etapa del día entero (mensajes, solicitudes tocadas y su estado), lo que se desplegó con los títulos de
+  sus commits (`git log` entre el tag desplegado y el anterior, en los clones de main; trae los tags antes, porque los
+  locales se atrasan) y los avisos con su porqué. Sin modelo. Queda para siempre: la memoria no depende de los 28 días.
+  La API arma a lo sumo uno por pasada (~30 s de Loki); un día que falla espera 6 horas.
+- **El paquete** (`.data/reports/packs/<día>.md`): las instrucciones (al principio y al final: en un texto enorme lo del
+  medio se pierde), el contexto fijo (`knowledge/business-context.md`, `CREDITOP.md` y los ÍNDICES de las trampas: las
+  trampas enteras traen casos de prueba con datos), los últimos informes, los resúmenes de 28 días, el mes a la fecha y
+  el CÓDIGO de lo que se desplegó en la última semana (el cambio de cada despliegue, sin locks, json ni imágenes, hasta
+  60 KB por despliegue y 900 KB en total). Lo que justifica la ventana grande es cruzar el código que salió con los
+  errores que aparecieron después.
+- **El informe** (`.data/reports/<día>.md`): el paquete a Gemini por la web de AI Studio (`bin/aistudio --file`), con
+  Chrome y Jarvis. **Todos los días desde las 8:30** lo arma la API: el barrido de ayer y lo que va de hoy (fines de
+  semana incluidos; si falla, reintenta a las 3 horas), o a pedido con `bin/sentinel report`. Diario y a las 8:30 por
+  decisión de Miguel (2026-11-26: a las 6 va en camino, sin red); lo demás sigue igual, cada 5 minutos. El foco es lo que
+  cambió desde el informe anterior, con los 28 días como memoria. El aviso de macOS trae el titular.
+- **Arranca desde donde quedó el anterior** (`reportSince`): cada informe anota en su primera línea qué tramo cubrió
+  («cubre: A → B») y el siguiente cubre desde B hasta ahora, así que si la Mac estuvo apagada o no salió varios días, el
+  próximo recorre todo el tramo (como Knowledge con main). El código del paquete cubre todo el período (al menos 7 días,
+  con el mismo tope de bytes). `bin/sentinel report --since AAAA-MM-DD` elige el inicio a mano.
+- **El informe base del mes** (26/11/2026, `--since 2026-10-29`): ~453 mil tokens (916 KB de código de 20 despliegues,
+  580 KB de resúmenes con los casos de #tech-ops), 4 min. Recorrió el mes semana por semana (encontró, con el archivo,
+  el desbordamiento de `next_payment_guarantee` que el 30/10 dejó 5.714 créditos sin causar) y cruzó #tech-ops con
+  Sentinel: confirmó con un caso la falla de credenciales de Brilla y listó las BRECHAS CIEGAS de Sentinel (15 casos de
+  ADO «persona registrada previamente» con 1–15 errores por día medidos, 12 de enlaces de firma cerrados, 2 de Nequi
+  sin actualizar —la trampa F-247—, 7 de registros con varios nombres). 21 de 21 rutas existen.
+- **Dictamen e informe se leen**: el informe (8:30) recibe el dictamen de esa mañana (7:30); el dictamen recibe el
+  titular, los hallazgos y las acciones del último informe. Así ninguno contradice al otro sin decirlo.
+- **Los repos que no están en `make deploys`** (`tagRepos`: pre-approvals-service y merchant-api) entran por sus tags
+  («prod se despliega al taguear»), con la hora del tag: en el resumen del día con sus commits y en el paquete con su
+  código. Medido: preapprovals-service v0.1.23 se tagueó el 23/11 a las 19:46 y fallaba desde las 20:22.
+- **Los casos de #tech-ops** (`server/techops.go`) van en el resumen de cada día: número, prioridad, tipo, comercio,
+  entidad, canal, la descripción y la última respuesta del hilo, filtradas; NUNCA la cédula ni el celular del formulario
+  (prueba `TestTechopsParse`). ⚠ Necesita que el token de Slack de `connectors/.env` lea el historial del canal
+  (`channels:history`, o `groups:history` si es privado). Los tokens son de la app «miguel» de api.slack.com (A0BGABUV83Y;
+  su bot se llama `demo_app`): el 26/11/2026 se le agregaron los dos permisos al TOKEN DE USUARIO (sólo lectura) y
+  Miguel aceptó la reinstalación; el token no cambió. Si un día falta el permiso, el resumen lo dice y sigue sin los
+  casos. Medido ese día: el 24/11 tuvo 14 casos (Pullman 3, Motai 2), con su última respuesta; los números de clientes
+  e IMEI salen como `<n>`. Cada informe vuelve a entrar en los siguientes: así sabe qué concluyó antes. Al final, Sentinel
+  (no el modelo) verifica contra main cada ruta de código que cita y lista las que no existen.
+- **La vista** (`server/view.go`, `.data/reports/<día>.json`, `#/report`): con el informe, Gemini devuelve un JSON de
+  vocabulario fijo (titular y nivel, hasta 8 hallazgos con sus señales, despliegue y archivos, tendencias, acciones).
+  Decide QUÉ mostrar; los NÚMEROS los pone el tablero desde lo guardado. `validateView` saca las señales que no existen
+  y marca los archivos que no están en main; el paquete lleva la tabla de ids que puede citar.
+- **Medido el 26/11/2026, el primer informe**: paquete de ~335 mil tokens (607 KB de código de 15 despliegues, 491 KB
+  de resúmenes de 28 días), 3 min 13 s. Contra 6 hechos ya conocidos de la semana encontró solo 4 (el pico de Plataforma
+  del 23/11 con sus columnas, el pagaré trabado de una sola solicitud, Credifamilia −38 % en el mes, la caída de toda la
+  originación del 25/11 por la tarde), 1 a medias (Tripleten) y no vio el `starred` de ese mismo día porque el paquete
+  llegaba hasta ayer: desde entonces lleva el resumen PARCIAL de hoy. Además vio lo que nadie había listado:
+  preapprovals-service fallando el 23 y 24/11 (hasta 558 errores por hora), Meddipay inestable toda la semana, el
+  desbloqueo de equipos diario con la trampa F-156, y el alza de rechazo de CreditopX explicada por cambios de política.
+  15 de 15 rutas citadas existen; la vista citó 37 señales y ninguna se descartó.
+- **Límite**: el código de preapprovals-service y merchant-api no entra, porque esos repos no están en la lista de
+  despliegues (`make deploys`); Sentinel sólo conoce su última versión (las tarjetas de servicios). Por eso el informe no
+  pudo explicar con un diff los errores de `failed to save workflow audit leg`. Resuelto el mismo día con `tagRepos`: el
+  segundo informe (~418 mil tokens, 2 min 36 s) usó el código de preapprovals-service v0.1.23 (atribuyó como hipótesis
+  los errores de Brilla al adaptador nuevo), corrigió en una sección «Rectificación» lo que el primero había dicho mal. La
+  verificación marcó 1 de 7 rutas como inexistente, pero era de merchant-api, que la verificación no miraba: desde
+  entonces busca en todos los repos cuyo código entra (`verifyRepos`).
+- ⚠ **AI Studio por la web es una cuenta de consumidor**: lo que se manda puede revisarlo Google. El paquete va
+  agregado y normalizado (`scrub`, con su prueba): sin números de solicitud, cédulas, celulares, correos ni autores de
+  commits. El código sí va, como ya va para poner al día knowledge. `.data/memory.off` apaga lo automático.
+
+## El mes a la fecha (`server/month.go`)
+
+Lo que la curva de la hora no ve: una **tendencia lenta**. Un comercio que coloca un tercio menos en el mes no tiene
+ni una hora fuera de lo normal, porque lo normal son los últimos 14 días y ya incluyen la caída. Idea de Miguel
+(2026-11-26): con poco tráfico, el mes contra el mes anterior se lee mejor. Medido ese día, del 1 al 26 de noviembre
+contra el 1 al 26 de octubre: DENTIX 83 desembolsos contra 123 (−33 %), Crédito Directo 144 contra 194, Credifamilia
+136 contra 220, todos sin una alerta; CrediPullman ×2 y Mario Hernández de 5 a 123.
+
+- **Es una vista, no una regla**: no avisa ni entra a «Pide atención». Avisar con el mes llegaría tarde (una caída de
+  tres horas casi no mueve el acumulado) y lo que se ve en el mes ya pasó a ser lo normal de la hora.
+- **Las dos ventanas terminan en el mismo instante**: del 1 a ahora contra el 1 del mes anterior al mismo día y hora
+  (el 31 de un mes corto cae a su último día). Lee producción en el momento (Redash, ~5 s, 30 minutos de caché): lo
+  guardado son 28 días y no alcanza el mes anterior. Sólo comercios de Colombia, como la plata en juego.
+- **El ritmo cuenta los días**: lo de cada ventana dividido por sus días, donde un hábil pesa 1 y uno de descanso
+  `restDayWeight` (0,55, el festivo del 16/11/2026: 739 solicitudes contra 1.341), y el de hoy sólo lo que lleva. Así
+  un mes con más festivos no se ve como caída. Los conteos van crudos al lado.
+- ⚠ **Diciembre contra noviembre se va a ver mal**: noviembre trae el Black Friday (en 2025 Pullman entró ×2,4 esos
+  cinco días). Ahí sirve más el mismo mes del año anterior, que todavía no está.
+- **Dónde se ve**: en la interfaz, la tabla «El mes a la fecha» debajo del embudo, en la vista de toda la originación
+  (toda la originación y lo que se sigue; tocar una fila lleva a su detalle), y un renglón en el detalle de cada entidad
+  o comercio. Un ritmo que baja 15 % o más va en rojo. `GET /api/month`, `bin/sentinel month [--json]`.
 
 ## Los servicios en producción (`server/services.go`)
 
@@ -399,6 +548,9 @@ modelo supera al otro, se registra y se borra»): `-forecaster chronos` pide vol
 | el embudo del backend (`funnel:`) | `server/funnel.go` |
 | el dictamen de la mañana y el porqué de una alerta | `server/verdict.go` |
 | la plata en juego (lo desembolsado por entidad y comercio) | `server/stake.go` |
+| el mes a la fecha contra el anterior | `server/month.go` |
+| la memoria para Gemini: resúmenes diarios, paquete e informe | `server/digest.go` |
+| los errores por etapa del recorrido | `server/stages.go` |
 | los servicios en producción: versión y tarjetas | `server/services.go` |
 | el LaunchAgent (de fondo) | `server/agent.go` |
 | los despliegues a producción | `go run ./tablero/server/cmd/deploys -json` (lo mismo que `make deploys`) |

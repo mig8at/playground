@@ -15,6 +15,7 @@ import { readFileSync, existsSync, writeFileSync, readdirSync, statSync, mkdirSy
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve, join } from 'node:path';
 import { MockSupervisor, MOCKS as MOCK_REGISTRY } from './mocks.ts';
+import { isMockMode, mockMode, setMockMode } from '../pkg/mock-modes.ts';
 import { linesSince } from './log-lines.ts';
 import { advisorSession } from '../../connectors/advisor/session.ts';
 import { envData, type AutofillData } from '../pkg/autofill.ts';
@@ -111,6 +112,12 @@ const BOOT = {
 };
 for (const f of codeFiles()) BOOT.mtimes.set(f, mtimeOf(f));
 const envDriftCache = new Map<string, { at: number; data: any }>();
+/** Probeta por consola (`/api/ext/probeta/*`, `bin/probeta`): lo pedido, si Probeta ya lo aplicó y lo último que reportó. */
+let probetaConfig: any = null;
+let probetaAck: any = null;
+let probetaState: any = null;
+/** Las miniaturas de los documentos firmados para Probeta (`/api/ext/document?thumb=1`), por la URL del archivo. */
+const extThumbs = new Map<string, Buffer>();
 
 /** Lo que contesta `/api/panel-version`, guardado 30 s. Cada respuesta hace un `stat` de todo `panel/` y `pkg/` y lanza
  *  cuatro procesos (dos `lsof` y dos `git`) para saber qué sirve :5174, y el pie la pide cada minuto por cada pestaña
@@ -588,7 +595,8 @@ async function applyBureauModes(order: any, target: string): Promise<{ ok: boole
         // El nombre, el que teclea el autorrelleno (o el del caso): por el pipeline de KYC la central se CONSULTA y se compara.
         agildata: { mode: modes.agildata, income: num(data.agildata?.income), occupation: data.agildata?.occupation || undefined, months: num(data.agildata?.months),
             name: [order?.firstName, order?.lastName].map((x: unknown) => String(x ?? '').trim()).filter(Boolean).join(' ').toUpperCase() || `${envData().nombre} ${envData().apellido}` },
-        mareigua: { mode: modes.mareigua, income: num(data.mareigua?.income), months: num(data.mareigua?.months) },
+        mareigua: { mode: modes.mareigua, income: num(data.mareigua?.income), months: num(data.mareigua?.months), occupation: data.mareigua?.occupation || undefined,
+            name: [order?.firstName, order?.lastName].map((x: unknown) => String(x ?? '').trim()).filter(Boolean).join(' ').toUpperCase() || `${envData().nombre} ${envData().apellido}` },
         tusdatos: { mode: modes.tusdatos },
         experian: { mode: modes.experian, score: num(exp.score), negatives: num(exp.negatives), consulted: num(exp.consulted), delinquencies: num(exp.delinquencies),
             quantoIncome: num(data.experian?.quantoIncome), creditCards: num(data.experian?.creditCards) },
@@ -599,7 +607,7 @@ async function applyBureauModes(order: any, target: string): Promise<{ ok: boole
  * Fuera de local, el backend le pregunta al lambda de mocks DE LA EMPRESA: se le dicta el caso del panel —el nombre del
  * pedido, el empleo de Ágil Data y el buró de Experian— antes de abrir el checkout, para que la prueba llegue a
  * entidades sin pedir el ingreso. Lo que el panel no dice va con los mismos valores por defecto que la vista.
- * Sólo «responde»: los estados vacío/caído son del mock local.
+ * Ágil Data y Mareigua también «sin información» (`order.bureaus`); la caída sigue siendo sólo del mock local.
  */
 async function dictateCompanyCase(order: any, target: string): Promise<{ ok: boolean; detalle: string; burós?: string[] }> {
     if (target === 'prod') return { ok: false, detalle: 'en prod no se dicta nada' };
@@ -621,6 +629,8 @@ async function dictateCompanyCase(order: any, target: string): Promise<{ ok: boo
         months: Math.min(num(data.agildata?.months, D.months), 24),
         score: num(exp.score, 700), consulted: num(exp.consulted, D.consulted), creditCards: Math.min(num(data.experian?.creditCards, D.creditCards), 10),
         delinquencies: num(exp.delinquencies, D.delinquencies), negatives: num(exp.negatives, D.negatives), maturationSince: D.maturationSince,
+        modes: { agildata: order?.bureaus?.agildata === 'empty' ? 'empty' : 'ok', mareigua: order?.bureaus?.mareigua === 'empty' ? 'empty' : 'ok' },
+        quantoIncome: data.experian?.quantoIncome == null || String(data.experian.quantoIncome).trim() === '' ? undefined : num(data.experian.quantoIncome, 0),
     });
     return { ok: r.ok, detalle: `cédula ${doc} · lambda de ${target}`, burós: r.lines };
 }
@@ -802,6 +812,8 @@ function watchFrontExceptions(id: DeviceId, target: string): void {
  * pantalla de la solicitud que no sea la entrada), se lee lo que el motor registró (`dbops ureq-categories`, sólo
  * lectura) y queda para `/api/status`; cada cambio va también a la consola. Sirve en todos los ambientes.
  */
+/** Las categorías de cada sucursal que pidió Probeta (`/api/ext/categories`), por `ambiente|hash`: cambian poco. */
+const branchPhotos = new Map<string, { at: number; photo: import('../pkg/branch-categories.ts').BranchPhoto }>();
 let deviceCategories: { target: string; ureq: number; lenders: { lenderId: number; lender: string; category: string | null }[]; at: number } | null = null;
 function watchCategories(id: DeviceId, target: string): void {
     const openedAt = deviceOpenedAt(id);
@@ -1884,6 +1896,27 @@ const server = createServer(async (req, res) => {
         if (origin && !origin.startsWith('chrome-extension://')) { res.writeHead(403); return res.end(); }
         if (req.method === 'OPTIONS') { res.writeHead(204, cors); return res.end(); }
         const send = (code: number, body: unknown) => { res.writeHead(code, { 'content-type': 'application/json', 'cache-control': 'no-store', ...cors }); res.end(JSON.stringify(body)); };
+        // PROBETA POR CONSOLA (`bin/probeta`): una configuración pedida (escenario, perfil, valores, «Nueva solicitud») que
+        // Probeta toma en su vuelta de cada 5 s y aplica como si se tocara a mano, y el estado que Probeta reporta en esa
+        // misma vuelta. No dependen del ambiente: van antes de la guarda de `target`. En memoria: un reinicio los borra.
+        if (path === '/api/ext/probeta/config') {
+            if (req.method === 'POST') {
+                const b = await readBody(req);
+                probetaConfig = { ...b, id: `${Date.now()}`, at: new Date().toISOString() };
+                probetaAck = null;
+                return send(200, { ok: true, id: probetaConfig.id });
+            }
+            return send(200, { config: probetaConfig, ack: probetaAck });
+        }
+        if (path === '/api/ext/probeta/ack' && req.method === 'POST') {
+            const b = await readBody(req);
+            if (probetaConfig && b.id === probetaConfig.id) { probetaAck = { ...b, at: new Date().toISOString() }; probetaConfig = { ...probetaConfig, done: true }; }
+            return send(200, { ok: true });
+        }
+        if (path === '/api/ext/probeta/state') {
+            if (req.method === 'POST') { probetaState = { ...(await readBody(req)), at: new Date().toISOString() }; return send(200, { ok: true }); }
+            return send(200, { state: probetaState });
+        }
         const q = url.searchParams;
         const tgt = String(q.get('target') || '').toLowerCase();
         if (!['local', 'dev', 'qa', 'staging'].includes(tgt)) return send(400, { error: `ambiente «${tgt}» no admitido (local, dev, qa, staging; nunca prod)` });
@@ -1931,8 +1964,12 @@ const server = createServer(async (req, res) => {
                 const doc = digits(b.doc);
                 if (doc.length < 6) return send(400, { error: 'falta la cédula' });
                 const order = { doc, firstName: b.firstName, lastName: b.lastName,
-                    bureaus: { agildata: 'ok', mareigua: 'ok', tusdatos: 'ok', experian: b.experian === 'empty' ? 'empty' : 'ok' },
-                    bureauData: { agildata: { income: b.income, occupation: b.occupation, months: b.months }, mareigua: { income: b.income, months: b.months } },
+                    // Ágil Data y Mareigua (la cascada del ingreso): «ok» o «empty», como los deja la pestaña Cascada.
+                    bureaus: { agildata: b.modes?.agildata === 'empty' ? 'empty' : 'ok', mareigua: b.modes?.mareigua === 'empty' ? 'empty' : 'ok',
+                        tusdatos: 'ok', experian: b.experian === 'empty' ? 'empty' : 'ok' },
+                    bureauData: { agildata: { income: b.income, occupation: b.occupation, months: b.months }, mareigua: { income: b.income, months: b.months, occupation: b.occupation },
+                        // Quanto: el ingreso que estima Experian (Acierta+Quanto). Vacío, el del caso; 0, no estima.
+                        experian: { quantoIncome: b.quanto ?? undefined } },
                     experian: { score: b.score, negatives: b.negatives, consulted: b.consulted, delinquencies: b.delinquencies } };
                 const { COMPANY_LAMBDA } = await import('../pkg/risk-lambda.ts');
                 const r = tgt === 'local' ? await applyBureauModes(order, tgt)
@@ -1983,6 +2020,124 @@ const server = createServer(async (req, res) => {
                 }
                 const r = await dbopsJson(['decrypt-central', String(ureq), String(id)], tgt);
                 return send(r?.ok ? 200 : 409, r ? { ok: !!r.ok, central: r.central, plain: r.plain, detail: r.motivo } : { ok: false, detail: 'sin respuesta' });
+            }
+            if (path === '/api/ext/documents' || path === '/api/ext/document' || path === '/api/ext/voucher') {
+                // LOS DOCUMENTOS FIRMADOS de la solicitud (`user_request_signing_documents`) y su VOUCHER: la lista, y cada PDF
+                // servido desde acá para que la extensión lo muestre adentro (el bucket lo entrega como descarga) o lo baje con
+                // un nombre legible. Sólo lectura, y fuera de local sólo de un cliente de PRUEBA, como el descifrado.
+                const ureq = Number(digits(q.get('ureq')));
+                if (!ureq) return send(400, { error: 'falta la solicitud' });
+                const who: any = sqlJson(`SELECT u.email, u.document_number, ur.request_number, ur.user_request_status_id FROM user_requests ur JOIN users u ON u.id = ur.user_id WHERE ur.id = ${ureq}`)[0];
+                if (!who) return send(404, { error: `no pude leer la solicitud ${ureq} en ${tgt} (¿no existe, o la VPN está caída?)` });
+                if (tgt !== 'local' && !TEST_MAIL.test(String(who.email ?? ''))) {
+                    return send(409, { error: `el cliente de ${ureq} no parece de prueba (correo «${who.email || 'vacío'}»): sus documentos no se abren desde acá` });
+                }
+                const docs = sqlJson(`SELECT id, document_type, signer_role, status, signed_at, created_at, url FROM user_request_signing_documents WHERE user_request_id = ${ureq} ORDER BY id`);
+                const fromBucket = (u: URL) => /\.s3[.-][\w.-]*amazonaws\.com$/.test(u.host) || /^(localhost|127\.0\.0\.1):(4566|9000)$/.test(u.host);
+                // Lo sirve: entero (`download=1` como adjunto) o la primera página como PNG de 360 px (`thumb=1`, pdftoppm de
+                // poppler), guardada en memoria por la URL del archivo.
+                const servePdf = async (src: URL, name: string, label: string) => {
+                    if (!fromBucket(src)) return send(409, { error: `${label} apunta a ${src.host}, que no es un bucket de documentos` });
+                    if (q.get('thumb')) {
+                        const hit = extThumbs.get(src.href);
+                        if (hit) { res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'max-age=3600', ...cors }); return res.end(hit); }
+                    }
+                    const r = await fetch(src);
+                    if (!r.ok) return send(r.status === 404 || r.status === 403 ? 404 : 502, { error: `el bucket contestó ${r.status} para ${label}` });
+                    if (q.get('thumb')) {
+                        const { mkdtempSync } = await import('node:fs');
+                        const { tmpdir } = await import('node:os');
+                        const { execFileSync } = await import('node:child_process');
+                        const dir = mkdtempSync(join(tmpdir(), 'probeta-thumb-'));
+                        try {
+                            writeFileSync(join(dir, 'doc.pdf'), Buffer.from(await r.arrayBuffer()));
+                            const bin = ['/opt/homebrew/bin/pdftoppm', '/usr/local/bin/pdftoppm', 'pdftoppm'].find((b) => !b.startsWith('/') || existsSync(b))!;
+                            execFileSync(bin, ['-f', '1', '-l', '1', '-singlefile', '-png', '-scale-to-x', '360', '-scale-to-y', '-1', join(dir, 'doc.pdf'), join(dir, 'p')], { timeout: 20000 });
+                            const png = readFileSync(join(dir, 'p.png'));
+                            if (extThumbs.size > 200) extThumbs.clear();
+                            extThumbs.set(src.href, png);
+                            res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'max-age=3600', ...cors });
+                            return res.end(png);
+                        } catch (e) {
+                            return send(501, { error: `no pude armar la miniatura (¿pdftoppm instalado?): ${(e as Error).message.split('\n')[0]}` });
+                        } finally { rmSync(dir, { recursive: true, force: true }); }
+                    }
+                    res.writeHead(200, { 'content-type': 'application/pdf', 'cache-control': 'no-store', ...cors,
+                        'content-disposition': `${q.get('download') ? 'attachment' : 'inline'}; filename="${name}"` });
+                    return res.end(Buffer.from(await r.arrayBuffer()));
+                };
+                if (path === '/api/ext/voucher') {
+                    // EL VOUCHER (la tirilla «¡Transacción exitosa!» que el backend arma al quedar Autorizada, `VoucherService`):
+                    // no queda en la base, pero su llave es fija —`admin/allieds/vouchers/<cédula>-<request_number>.pdf`, en el
+                    // mismo bucket que los firmados—, así que se arma con la raíz del bucket de un documento firmado (o el
+                    // `AWS_URL` del backend local) y se pregunta si está. `info=1` sólo contesta eso.
+                    let root = '';
+                    const any = docs.find((d: any) => d.url);
+                    if (any) {
+                        const u = new URL(String(any.url));
+                        root = /amazonaws\.com$/.test(u.host) ? u.origin : `${u.origin}/${u.pathname.split('/')[1]}`;
+                    } else if (tgt === 'local') {
+                        try {
+                            const env = readFileSync(join(homedir(), 'Desktop/CREDITOP/github/legacy-backend/.env'), 'utf8');
+                            root = (env.match(/^AWS_URL=["']?([^"'\n]+)/m)?.[1] ?? '').replace(/\/+$/, '');
+                        } catch { /* sin el .env del backend */ }
+                    }
+                    const status = Number(who.user_request_status_id);
+                    if (!root || !who.document_number || !who.request_number) {
+                        return send(200, { ureq, status, exists: false, note: 'no sé en qué bucket buscarlo: la solicitud no tiene documentos firmados todavía' });
+                    }
+                    const src = new URL(`${root}/admin/allieds/vouchers/${who.document_number}-${who.request_number}.pdf`);
+                    if (q.get('info')) {
+                        const h = await fetch(src, { method: 'HEAD' }).catch(() => null);
+                        return send(200, { ureq, status, exists: !!h?.ok, size: Number(h?.headers.get('content-length') || 0) || null, modifiedAt: h?.headers.get('last-modified') || null });
+                    }
+                    return servePdf(src, `${ureq}_voucher.pdf`, 'el voucher');
+                }
+                if (path === '/api/ext/documents') {
+                    return send(200, { ureq, documents: docs.map((d: any) => ({ id: d.id, type: d.document_type, role: d.signer_role, status: d.status, signedAt: d.signed_at, createdAt: d.created_at, hasFile: !!d.url })) });
+                }
+                const id = Number(digits(q.get('id')));
+                const doc: any = docs.find((d: any) => Number(d.id) === id);
+                if (!doc?.url) return send(404, { error: `la solicitud ${ureq} no tiene el documento ${id}` });
+                return servePdf(new URL(String(doc.url)), `${ureq}_${String(doc.document_type).replace(/[^\w-]+/g, '-')}.pdf`, String(doc.document_type));
+            }
+            if (path === '/api/ext/categories') {
+                // Las categorías de cada entidad de la sucursal contra el perfil de Probeta, y lo que registró el motor si hay
+                // solicitud (`pkg/branch-categories.ts`). Sólo lectura. La sucursal (sus categorías) se guarda 60 s.
+                const hash = String(q.get('hash') || '').trim();
+                if (!hash) return send(400, { error: 'falta el hash de la sucursal' });
+                const { branchPhoto, evaluateBranch } = await import('../pkg/branch-categories.ts');
+                const key = `${tgt}|${hash}`;
+                let hit = branchPhotos.get(key);
+                if (!hit || Date.now() - hit.at > 60_000 || q.get('fresh')) { hit = { at: Date.now(), photo: await branchPhoto(tgt, hash) }; branchPhotos.set(key, hit); }
+                const ureq = Number(digits(q.get('ureq')));
+                const reg = ureq ? await dbopsJson(['ureq-categories', String(ureq)], tgt) : null;
+                const profile = { occupation: q.get('occupation') ?? undefined, income: q.get('income') ?? undefined, months: q.get('months') ?? undefined,
+                    score: q.get('score') ?? undefined, negatives: q.get('negatives') ?? undefined, consulted: q.get('consulted') ?? undefined,
+                    delinquencies: q.get('delinquencies') ?? undefined, experian: q.get('experian') === 'empty' ? 'empty' : 'ok' } as any;
+                return send(200, { ...evaluateBranch(hit.photo, profile, Array.isArray(reg?.lenders) ? reg.lenders : null), ureq: ureq || null, photoAt: hit.at });
+            }
+            if (path === '/api/ext/cascade') {
+                // La cascada de las centrales (`pkg/cascade.ts`): con solicitud, lo que contestó cada una y quién; con el hash,
+                // si la sucursal consulta Experian. Sólo lectura.
+                const { requestCascade, branchExperian } = await import('../pkg/cascade.ts');
+                const ureq = Number(digits(q.get('ureq')));
+                const hash = String(q.get('hash') || '').trim();
+                const [cascade, experian] = await Promise.all([ureq ? requestCascade(tgt, ureq) : Promise.resolve(null), hash ? branchExperian(tgt, hash) : Promise.resolve(null)]);
+                return send(200, { ureq: ureq || null, cascade, experian });
+            }
+            if (path === '/api/ext/switch') {
+                // El conmutador de centrales (`pkg/central-switch.ts`): GET dice si se puede usar y qué pidió la cédula;
+                // POST pide `fail` o `real` para una central, o lo quita (`mock`). Sólo local; en otro target dice por qué.
+                const { switchState, setSwitch } = await import('../pkg/central-switch.ts');
+                if (req.method === 'POST') {
+                    const b = await readBody(req);
+                    const mode = ['mock', 'fail', 'real'].includes(b.mode) ? b.mode : null;
+                    if (!mode) return send(400, { error: 'modo desconocido: mock, fail o real' });
+                    const r = await setSwitch(tgt, String(b.doc ?? ''), b.central, mode);
+                    return send(200, { ...r, state: await switchState(tgt, String(b.doc ?? '')) });
+                }
+                return send(200, await switchState(tgt, String(q.get('doc') ?? '')));
             }
             if (path === '/api/ext/verdict') {
                 const ureq = Number(digits(q.get('ureq')));
@@ -2068,6 +2223,20 @@ const server = createServer(async (req, res) => {
 
     /* LOS MOCKS LOCALES: estado, dueño y log de cada uno, y levantar, apagar o reiniciar a pedido. */
     if (path === '/api/mocks' && req.method === 'GET') return json(res, 200, { mocks: await mockSupervisor.list() });
+    // Quién contesta en un mock con servicio de verdad detrás (`pkg/mock-modes.ts`): mock · auto · real. El mock lo lee
+    // en cada pedido, así que no se reinicia nada.
+    {
+        const m = path.match(/^\/api\/mocks\/([a-z0-9-]+)\/mode$/);
+        if (m && req.method === 'POST') {
+            const def = MOCK_REGISTRY.find((x) => x.id === m[1]);
+            if (!def) return json(res, 404, { error: `no conozco el mock «${m[1]}»` });
+            if (!def.real) return json(res, 400, { error: `«${def.label}» no tiene un servicio de verdad detrás: sólo modo mock` });
+            const { mode } = await readBody(req).catch(() => ({}));
+            if (!isMockMode(mode)) return json(res, 400, { error: `modo «${mode}»: va mock, auto o real` });
+            setMockMode(def.id, mode);
+            return json(res, 200, { ok: true, mocks: await mockSupervisor.list() });
+        }
+    }
     {
         const m = path.match(/^\/api\/mocks\/([a-z0-9-]+)\/(start|stop|restart|log)$/);
         if (m) {
@@ -2137,7 +2306,11 @@ const server = createServer(async (req, res) => {
                 const unique = [...new Set(v)];
                 return unique.length === 1
                     ? { modo: unique[0], detalle: unique[0] === 'microservice'
-                        ? 'mock pdf-mapper — rápido, pero NO ejercita las plantillas Blade (F-150)'
+                        ? ({
+                            mock: 'mock pdf-mapper, siempre el demo — rápido, pero NO ejercita las plantillas Blade (F-150)',
+                            auto: 'pdf-mapper: el servicio real lo que tenga, el demo el resto — NO ejercita las plantillas Blade (F-150)',
+                            real: 'pdf-mapper-service REAL, sin demo de respaldo — NO ejercita las plantillas Blade (F-150)',
+                        } as const)[mockMode('pdf-mapper')]
                         : 'plantillas Blade — lento (un caso: 65,7 s vs 9,8 s) y es lo que corre en producción' }
                     : { modo: 'mixto', detalle: `mezclado: ${v.join(' · ')}` };
             } catch { return { modo: '?', detalle: 'no se pudo leer el .env de legacy-backend' }; }

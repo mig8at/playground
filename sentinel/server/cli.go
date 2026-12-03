@@ -28,7 +28,7 @@ import (
 	"time"
 )
 
-var cliCommands = map[string]bool{"now": true, "day": true, "signal": true, "deploy": true, "ack": true, "schema": true, "cases": true, "rules": true, "verdict": true, "why": true}
+var cliCommands = map[string]bool{"now": true, "day": true, "signal": true, "deploy": true, "ack": true, "schema": true, "cases": true, "rules": true, "verdict": true, "why": true, "month": true, "stages": true, "digest": true, "pack": true, "report": true}
 
 // cliHelp es lo que dicen `bin/sentinel`, `help`, `-h` y `--help`. No arranca nada ni lee nada.
 const cliHelp = `sentinel — el vigía de producción, por consola. Sólo lee (ack es lo único que escribe, y va por la API).
@@ -38,10 +38,17 @@ const cliHelp = `sentinel — el vigía de producción, por consola. Sólo lee (
   bin/sentinel signal <señal|nombre>        una señal hora por hora, hoy contra lo normal («credifamilia», «merchant:94»)
   bin/sentinel deploy <repo> [versión] [--hours 2]
                                             ¿se dañó algo después de ese despliegue? Sin versión, el último a producción
-  bin/sentinel why <señal>                  el porqué de una señal ahora, como hipótesis (le pregunta al modelo de fondo)
+  bin/sentinel why <señal> [--prompt]       el porqué de una señal ahora, como hipótesis (le pregunta al modelo de fondo);
+                                            con --prompt, lo que recibiría el modelo, sin preguntarle
   bin/sentinel verdict [--make]             el dictamen de la mañana (el último guardado; --make arma el de hoy, ~30 s)
   bin/sentinel cases <señal> [--hours N]    solicitudes de ejemplo de la señal (lee producción)
   bin/sentinel rules <entidad> [--hours N]  qué regla dura rechaza a la entidad, ahora contra antes (lee producción)
+  bin/sentinel stages [etapa] [--hours N]   los errores por etapa del recorrido contra lo normal; con una etapa, sus mensajes,
+                                            las solicitudes que toca y en qué estado quedaron (lee Loki y producción)
+  bin/sentinel digest [AAAA-MM-DD|--all]    el resumen de un día para la memoria (por defecto ayer; --all, los que faltan)
+  bin/sentinel pack [--since día] [--out f]         arma el paquete para Gemini (la memoria, el contexto y el código desplegado) y dice cuánto pesa
+  bin/sentinel report [--since AAAA-MM-DD]  el informe desde donde quedó el anterior (o desde el día dado): el paquete a Gemini por AI Studio (Chrome con Jarvis); solo, a las 8:30
+  bin/sentinel month                        el mes a la fecha contra el mismo tramo del mes anterior, por entidad y comercio (lee producción)
   bin/sentinel schema                       lo que producción tiene y dev ya no: columnas renombradas o borradas
   bin/sentinel ack <señal> [--undo]         reconocer un episodio («ya lo sé»); pide la API arriba
 
@@ -68,6 +75,10 @@ func runCLI(root string, args []string) int {
 	hours := fs.Float64("hours", 2, "deploy: cuántas horas mirar antes y después")
 	undo := fs.Bool("undo", false, "ack: deshace el reconocimiento (vuelve a «Pide atención»)")
 	makeIt := fs.Bool("make", false, "verdict: armar el de hoy ahora (si no, muestra el último guardado)")
+	onlyPrompt := fs.Bool("prompt", false, "why: mostrar lo que recibiría el modelo, sin preguntarle")
+	allDays := fs.Bool("all", false, "digest: todos los días que no tienen resumen")
+	outPath := fs.String("out", "", "pack: dónde escribir el paquete")
+	sinceDay := fs.String("since", "", "pack, report: desde qué día cubrir (AAAA-MM-DD); por defecto, desde donde quedó el último informe")
 	var positional []string
 	// Los flags pueden ir antes o después de los argumentos.
 	rest := args[1:]
@@ -90,14 +101,83 @@ func runCLI(root string, args []string) int {
 		out, err := casesOrRules(cmd, positional, *hours)
 		return printOut(out, err, *asJSON)
 	}
+	// month lee producción en el momento (month.go); de lo guardado sólo usa lo que se sigue.
+	if cmd == "month" {
+		out, err := month(openFollowing(filepath.Join(root, "sentinel", ".data")).all())
+		return printOut(out, err, *asJSON)
+	}
 	c, err := openCLI(root)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "sentinel:", err)
 		return 1
 	}
+	// stages: sin etapa, las de lo guardado contra lo normal; con una, su detalle leído en el momento (stages.go).
+	if cmd == "stages" {
+		if len(positional) > 0 {
+			h := *hours
+			if h == 2 { // lo de partida de --hours es para deploy; para una etapa, 6 horas
+				h = 6
+			}
+			now := time.Now().In(bogota)
+			d, err := stageDetail(positional[0], now.Add(-time.Duration(h*float64(time.Hour))), now)
+			return printOut(d, err, *asJSON)
+		}
+		o := c.s.overview(c.rules, c.reach.Truncate(time.Minute))
+		return printOut(&StagesReport{At: c.reach.Format(time.RFC3339), Freshness: c.freshness(), List: o.Stages, Stages: stages}, nil, *asJSON)
+	}
+	// La memoria para Gemini (digest.go).
+	switch cmd {
+	case "digest":
+		deps, err := allDeploys(c.s.root, 40)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "sentinel: sin los despliegues:", err)
+		}
+		dates := positional
+		if *allDays {
+			dates = c.s.missingDigests(time.Now())
+		} else if len(dates) == 0 {
+			dates = []string{time.Now().In(bogota).AddDate(0, 0, -1).Format("2006-01-02")}
+		}
+		for _, d := range dates {
+			start := time.Now()
+			if err := c.s.saveDigest(c.rules, d, deps); err != nil {
+				fmt.Fprintf(os.Stderr, "sentinel: %s: %v\n", d, err)
+				continue
+			}
+			st, _ := os.Stat(filepath.Join(c.s.digestDir(), d+".md"))
+			fmt.Printf("%s · %d KB · %.0f s\n", d, st.Size()>>10, time.Since(start).Seconds())
+		}
+		return 0
+	case "pack", "report":
+		since := c.s.reportSince(time.Now())
+		if *sinceDay != "" {
+			d, err := time.ParseInLocation("2006-01-02", *sinceDay, bogota)
+			if err != nil {
+				fmt.Fprintln(os.Stderr, "sentinel: --since va como AAAA-MM-DD")
+				return 2
+			}
+			since = d
+		}
+		if cmd == "report" {
+			out, info, err := c.s.runReport(c.rules, time.Now(), since)
+			if err != nil {
+				fmt.Fprintln(os.Stderr, "sentinel:", err)
+				return 1
+			}
+			fmt.Print(info.Text())
+			fmt.Println("\nInforme:", out)
+			return 0
+		}
+		path := *outPath
+		if path == "" {
+			path = filepath.Join(c.s.reportDir(), "packs", time.Now().In(bogota).Format("2006-01-02")+".md")
+		}
+		info, err := c.s.buildPack(c.rules, path, time.Now(), since)
+		return printOut(info, err, *asJSON)
+	}
 	// verdict y why le preguntan al modelo de segundo plano (verdict.go).
 	if cmd == "verdict" || cmd == "why" {
-		return verdictCLI(c, cmd, positional, *makeIt, *asJSON)
+		return verdictCLI(c, cmd, positional, *makeIt, *asJSON, *onlyPrompt)
 	}
 	var out any
 	switch cmd {
@@ -210,7 +290,7 @@ func (c *cli) now() (*NowReport, error) {
 	r := &NowReport{At: c.reach.Format(time.RFC3339), Freshness: c.freshness(), All: o.All, Apps: o.Apps,
 		Unsent: openNotifier(c.s.store.dir).unsent()}
 	acked := openNotifier(c.s.store.dir).acked()
-	for _, list := range [][]Subject{o.Services, o.Liveness, o.LenderErrors, o.Providers, o.Rejections, o.Funnel, o.NewMessages, o.Lenders, o.Merchants} {
+	for _, list := range [][]Subject{o.Services, o.Liveness, o.LenderErrors, o.Stages, o.Providers, o.Rejections, o.Funnel, o.NewMessages, o.Lenders, o.Merchants} {
 		for _, x := range list {
 			if x.State == "alert" || x.State == "warn" {
 				if acked[x.Signal] {
@@ -802,6 +882,8 @@ func (s *sentinel) subjectName(sig Signal) string {
 		return nameOr(s.lenderNames, id)
 	case "lerr":
 		return nameOr(s.lenderNames, id) + " · errores"
+	case "stage":
+		return "Etapa · " + stageName(key)
 	case "merchant":
 		return nameOr(s.merchantNames, id)
 	case "queue":

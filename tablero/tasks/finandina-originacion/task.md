@@ -6,7 +6,7 @@ created: "2026-10-28T10:38:26-05:00"
 knowledge: [lender-response-types, lender-credential-sources, lender-listing, field-scoring-policy, creditopx-quota, kyc-pipeline, identity-name-validation, credifamilia-origination, client-profiling, deceval-promissory-note, finandina-policy, signing-document-generation]
 jira: [CORE-845, CRED-519]
 jira_title: "Finandina: originación completa en Creditop"
-ramas: legacy-backend:finandina-originacion, legacy-backend:mareigua-cuenta-por-entidad, CORE-845
+ramas: legacy-backend:finandina-originacion, legacy-backend:mareigua-cuenta-por-entidad, CORE-845, frontend-monorepo:finandina-formulario-figma, frontend-monorepo:no-fga-on-card
 ---
 
 ## Pendientes
@@ -17,7 +17,101 @@ desde el 2026-11-12, pensada para el tipo 2). Desde el 2026-11-17 Miguel sigue C
 decidió que Finandina va por el riel 4 y dejó a Miguel cómo se hace. Las fases 1 y 2 se pueden hacer sin esperar
 a producto; de la 3 en adelante dependen de las respuestas de la fase 0.
 
+### Lo que falta (al 2026-11-28)
+
+En qa Finandina funciona de punta a punta, con los ajustes de la reunión del 2026-11-27 adentro: la corrida
+`finandina` en qa (solicitud 505355) llegó a «Autorizada», con el monto sin FGA de más. Los documentos firmados dicen
+el total financiado, y la confirmación sale sin detalle. `main` no se audita: Laura u Oscar cargan qa → main.
+Lo único abierto:
+
+- [x] Experian: Finandina entregó las credenciales REST (OAuth) y están vinculadas en qa (credencial 15, «Experian - Acierta»: client id y secret, usuario, clave y shortcode). La corrida del 2026-11-28 consultó con ella; en local el UAT de Experian contestó con esa cuenta (score 776, 2026-11-27).
+- [ ] Mareigua: falta la URL del servicio de Finandina; la cuenta (credencial 14) ya está cargada. Probado en local el 2026-11-28 (468475): la consulta sale con la cuenta de Finandina (credencial 8), el proveedor la rechaza en la URL que tenemos y la cascada sigue por TusDatos. En qa, la misma prueba necesita el host aparte del conmutador (#2144). Depende de: Finandina — la URL.
+- [ ] Preguntar a Finandina si su cuenta REST de Experian puede comprar **Acierta+Quanto**, no sólo Acierta. Para el backend son dos centrales con credenciales separadas, y la 149 sólo tiene «Experian - Acierta» (la 15). Cuando Ágil Data y Mareigua no traen ingreso, el paso laboral compra Acierta+Quanto. Sin credencial de la entidad para esa central, sale con la de Creditop (`Experian::getCredentials` cae a config: «credential.source: config» en local, 468471). Quanto es la estimación de ingreso de Experian, la tercera fuente del ingreso general (Ágil Data → Mareigua → Quanto → campo 87, `MonthlyIncomeResolver`). **Corrección (2026-11-28):** para Finandina Quanto **no cuenta**. Sus categorías declaran `income_sources = agildata|mareigua` (`FinandinaPolicy::INCOME_SOURCES` sólo admite esas dos), y sin ingreso de alguna de ellas el criterio `verified_income` niega la categoría (`LenderUserCategoryService::evaluateEligibility`). Lo mismo para la capacidad (`DebtCapacityReviewService`) y el ingreso de los documentos. La pregunta a Finandina es entonces de negocio: si aceptan Quanto como fuente de ingreso. Si dicen que sí, hay que cambiar el código (sumar `quanto` a las fuentes) y que su cuenta de Experian lo traiga. Mientras tanto, sin Ágil Data ni Mareigua (hoy Mareigua no responde por la URL) el cliente no recibe oferta de Finandina. Depende de: Finandina.
+  **Medido el 2026-11-28 en el UAT con la cuenta REST de Finandina, las 50 cédulas de `BASE_DEMO_CASUISTICAS_CC_50.xlsx`:**
+  - 0 de 50 traen Quanto (`productValueList` vacío, ningún `productCode 62`);
+  - las 50 traen un solo modelo de score, `DF`, aunque el Excel les da Advance Score y Advance Score 1.1;
+  - el resto del reporte llega completo.
+
+  El pedido es el mismo que hace el backend para Acierta y para Acierta+Quanto (`ProductId 64`, `codigos TOM-001`): lo que trae lo decide la cuenta. Todo indica que la cuenta de Finandina está configurada sólo con Acierta. No se pudo comparar con una cuenta de Creditop en el UAT, así que la pregunta a Finandina queda así: si su producto incluye Quanto (y Advance 1.1, que su política pide para el corte 646).
+- [ ] Alta en producción: migraciones, la 149 en riel 4 con su perfil (`shows_confirmation_detail = 0`, días de más en la última cuota), categorías, plantillas del pdf-mapper, catálogo de firma, el formulario adicional con la PEP A sin campos y los convenios. Depende de: Oscar o Laura.
+
+Lo que sigue abajo es el plan por fases de antes de la reunión; lo que quede abierto ahí y no esté en esta lista no
+bloquea el cierre en qa.
+
+### Lo que cierra la tarea en qa (lo nuestro, para el 2026-11-26)
+
+**Decisión.** Miguel, 2026-11-25: la tarea se da por terminada cuando lo nuestro quede listo en qa. El pagaré en
+Deceval (Hans, CRED-463) y el paso a producción van al final y no son parte de este cierre.
+
+**Decisión.** Santi, 2026-11-26: por ahora Finandina firma con el OTP de CreditOp (pagaré tradicional,
+`promissory_type_id` 1, como ya está en qa y prod) para mostrar el flujo de punta a punta. Deceval se conecta si
+llega la integración. El pagaré genérico, con CREDITOP COLOMBIA S.A.S como acreedor, se queda así: no es la versión
+final y no se hace plantilla propia de la 149.
+
+- [ ] Ajustes de la reunión con Finandina del 2026-11-27, validados en local; termina con los PR a `qa` abiertos y probados allá:
+  - [x] El valor del crédito de los T&C y la vinculación es el total financiado (rama `fix/CORE-845-finandina-reunion-ajustes` de legacy-backend, `FinandinaPayloadBuilder`).
+  - [x] La confirmación muestra sólo la tarjeta: `delegated_origination_profiles.shows_confirmation_detail` (migración; Finandina en 0) en la misma rama.
+  - [x] El formulario PEP no duplica ni deja campos fantasma: claves de React por id y no por nombre (rama `fix/CORE-845-finandina-pep-form` de frontend-monorepo).
+  - [x] Campos de entidad y fechas sólo en la pregunta B en dev/qa: `forms` 469-471 (campos 346-348 de la pregunta 322, formulario 25) en `status = 0` y el esquema regenerado con `PUT /v1/dynamic-form/25/schema` (2026-11-27). Para deshacer: `status = 1` en esas tres filas y el mismo PUT.
+  - [ ] Lo mismo en producción, donde los ids de `forms` y `fields` son otros: buscar los hijos de «¿Tú, tu cónyuge o familiar…» en el formulario `finandina-creditop-x-additional-info`, apagarlos y regenerar el esquema. Depende de: Oscar o Laura — escritura en producción.
+  - [x] Pasar las dos ramas por Goldfish y abrir los PR a `qa`: [legacy-backend#2149](https://github.com/Creditop-SAS/legacy-backend/pull/2149) y [frontend-monorepo#1590](https://github.com/Creditop-SAS/frontend-monorepo/pull/1590) (2026-11-27; lo que encontró Goldfish, corregido).
+  - [x] Después del merge: migrada en qa con `--path` (Finandina en 0) y probado en qa (2026-11-27): la confirmación de 505320 y 505321 llega sin detalle, y los documentos de 505321 dicen el total financiado (6.036.029).
+  - [ ] Producción: correr la migración (Oscar o Laura) y crear el perfil del riel 4 de Finandina con `shows_confirmation_detail = 0` antes de pasarla a ese riel.
+- [ ] Correr las 10 revisiones del backoffice de la guía: el simulador tiene que dar el mismo perfil y monto que
+  `/available-quota` (en qa: 505331 rechazada; 505332 y 505346 en Riesgo Y por 7,5 MM). Bloqueado: con la 149 en tipo
+  4, el editor de reglas oculta Perfiles y Simulador (`soloPolitica={!esCreditopX(…)}` en
+  `apps/backoffice/app/routes/creditop-x.rules.tsx`), así que la política de Finandina no se ve ni se edita desde el
+  backoffice. Termina con el editor mostrando los perfiles y el simulador de una entidad tipo 4 que decide con el
+  motor de cupo, y la comparación hecha; o con la decisión de compararlo en local. Depende de: Miguel — cuál de las dos.
+- [ ] Ubicar la suite `tests/test_finandina.py` (sin commitear en ningún repo), subirla y dejar los resultados por
+  caso en CRED-519. Depende de: quien corrió el QA.
+- [ ] Que la vinculación firmada no diga `[aquí]` literal («Términos y Condiciones [aquí]»): el mapa del 10-11 lo
+  deja pendiente. Termina con el enlace a los T&C o con un texto acordado. Depende de: Finandina — qué va ahí.
+- [ ] Decidir si pre-approvals-service se queda consultando el motor de cupo de qa (desde el 2026-11-26 también para
+  dev y staging) o vuelve a develop cuando CRED-519 llegue ahí. Termina con la decisión y, si vuelve, el secreto
+  `dev/pre-approvals-service` en develop y el servicio redesplegado. Depende de: Miguel.
+
 ### Hecho
+
+- [x] ~~Que un rechazo del motor cancele la solicitud~~ — no era un bug (2026-11-27): con `next_step = rejected` el
+  wizard lleva a `request-canceled`, cuyo loader cancela (`DELETE /api/identity/request/{id}` → `safeCancel`, sin
+  distinción de riel; deja 8). La 505289 quedó en 3 porque el caminador HTTP se detiene antes de esa pantalla a
+  propósito: su loader escribe. En qa la 149 tiene cancelaciones por esa ruta (504837 y otras 5, código 5001).
+
+- [x] ~~Que el backend revise la preaprobación en el riel 4 y no autorice por encima del cupo~~ — ya lo hace el
+  [#2115](pr:legacy-backend#2115) en qa: `OfferStillStandsGuard` compara `amount` con lo que aprueba hoy el motor al
+  simular y confirmar el plan, en los documentos, en el OTP y al autorizar (`LoanAuthorizationService`, sin condición).
+  2026-11-27: la 505346 (12 MM, cupo 7,5 MM) queda en 3 y la simulación del plan responde 409 `OFFER_CHANGED`. La
+  505288 del 24-11 era de antes del PR.
+
+- [x] ~~Llevar a qa el formulario 25 y los documentos de Finandina~~ — 2026-11-24/25, [#2053](pr:legacy-backend#2053)
+  y [#1537](pr:frontend-monorepo#1537) en qa: migración con `--path` (13 campos, «Pensionado», datos PEP bajo cada
+  pregunta), esquema del 25 reconstruido en form-service, plantillas `vinculacion` y `terminos-y-condiciones` en el
+  pdf-mapper de develop (con los 11 ids nuevos en su catálogo), y la 149 con slug y sus tres filas de firma. La 505284 y
+  la 505325 cierran en 11 con la vinculación y los T&C llenos (montos en letras, valor a girar, PEP «SÍ» con entidad
+  y fechas).
+
+- [x] ~~Encontrar por qué el listado ofrece 15 MM (casos 9 y 10)~~ — 2026-11-26: pre-approvals-service (uno solo, en
+  `inertia-develop`, para dev, qa y staging) le pedía el cupo al backend de develop, sin CRED-519. Con permiso de Miguel
+  se apuntó `LENDING_PRODUCTS_CREDITOP_X_API_URL` (secreto `dev/pre-approvals-service`) a `legacy-backend-qa`: el caso 9
+  (505331) queda rechazado («Sin cupo disponible») y el caso 10 (505332) aprobado por 7,5 MM, decididos por el motor de qa.
+
+- [x] ~~Que el recuadro de la huella de los T&C diga «Huella» entero~~ — descartado por Miguel (2026-11-26): con la firma
+  electrónica la huella no hace falta, y el recuadro puede quedar como está. El Word corregido queda en
+  `artifacts/tyc-finandina-preparado-huella-2026-11-26.docx` por si se retoma.
+
+- [x] ~~Que el riel 4 responda 409 `OFFER_CHANGED` cuando la oferta cambia~~ — 2026-11-26, [#2115](https://github.com/Creditop-SAS/legacy-backend/pull/2115)
+  en qa: con la bolsa del perfil agotada, el plan de la 505330 respondió 409 y el wizard la devolvió al listado; con la
+  bolsa devuelta, 200.
+
+- [x] ~~Ver en qa la ciudad y la dirección en una firma nueva~~ — 2026-11-26, 505328 desde la sucursal de autogestión
+  `a1110f50` (ciudad genérica): los T&C dicen «en la ciudad de BOGOTÁ» (#2102) y el pagaré trae la dirección del
+  deudor (#2101). No se probó el pagaré de una entidad sin catálogo.
+
+- [x] ~~Revisar con la 149 los huecos de CORE-918 fuera del plan~~ — 2026-11-26, descartados para qa: los documentos de
+  Credifamilia sólo los arma `CredifamiliaLenders::supports` (24 y Materiales), y la 149 va por su catálogo; no tiene
+  `netco_lender_settings` y firma con OTP; el 500 sin perfil no aplica en qa (tiene perfil). En prod la 149 es tipo 1 y
+  sin perfil: cargar el perfil va con el paso a producción.
 
 - [x] ~~Ligar la tarea a un issue de Jira~~ — CORE-845 (CORE Sprint 21).
 - [x] ~~Generalizar el riel 4~~ — CORE-918 (#109), en qa desde el 2026-11-03.
@@ -39,16 +133,17 @@ a producto; de la 3 en adelante dependen de las respuestas de la fase 0.
 ### Lo nuestro: del monto al listado (Loan Origination)
 
 Lo que pasa antes del listado y queda por hacer es esto, más las casillas de credenciales de la fase 5
-(Experian HC2, consentimiento, cuándo se consulta y limpieza de qa). Del listado en adelante, la política ya
+(consentimiento, cuándo se consulta y limpieza de qa; Experian ya no: Finandina entregó el REST, ver abajo). Del listado en adelante, la política ya
 existe (CRED-519); lo que falta ahí son las fases 1 y 2:
 
-- [ ] ⏸ En espera por decisión de Oscar (2026-11-17: probar de punta a punta con el Experian de Creditop).
+- [x] ~~⏸ En espera por decisión de Oscar (2026-11-17: probar de punta a punta con el Experian de Creditop).
   Experian del onboarding con la cuenta de la sucursal, igual que Mareigua: en el flujo viejo (el único que
   usa prod: `kyc_pipeline_allieds` vacío) la consulta pasa por `Experian.php:73` con `findForUserRequest` sin
   entidad, así que nunca ve la cuenta de una entidad de la sucursal. Como las llaves de Finandina son del HC2, si
   la sucursal tiene una entidad con cuenta HC2 la consulta va por ese cliente. Termina con la misma prueba de
   Mareigua (local y qa). Depende de: el cliente HC2 (fase 5) y que Oscar confirme para Experian las mismas reglas
-  que para Mareigua (cuenta de la sucursal; reutilizar la guardada; pasado el plazo, la cuenta vigente).
+  que para Mareigua (cuenta de la sucursal; reutilizar la guardada; pasado el plazo, la cuenta vigente).~~
+  — **Resuelto (comprobado el 2026-11-28).** `Experian::getCredentials` busca la cuenta de una entidad de la sucursal (`forBranchLenders`, «Experian: using the account of a lender of the branch»), y Finandina ya no es HC2: entregó el REST con OAuth (qa: credencial 15, «Experian - Acierta»; local: 11). La corrida de qa 505355 consultó Acierta con la 15. En local (468476), Experian «real» salió con `credential.source: db` y client id, y el UAT contestó 200. Queda abierto sólo Acierta+Quanto (arriba).
 - [x] ~~Decidir si en las sucursales de Finandina se consulta Mareigua siempre~~ — no: sigue la cascada Ágil Data →
   Mareigua → TusDatos, y la cuenta de Finandina sólo se usa si la cascada llega a Mareigua (Miguel, 2026-11-17). El
   riesgo del empleador de Mareigua quedó fuera del alcance por decisión de Abel (ADR §6, 2026-10-29).
@@ -57,11 +152,11 @@ existe (CRED-519); lo que falta ahí son las fases 1 y 2:
   prod no tiene comercios en el pipeline y qa tiene 91, 196 y 237. Termina con la decisión de si hace falta.
   Depende de: en qué flujo arrancan los comercios de Finandina.
 - [x] ~~Comprobar en qa que la 149 rechaza la cédula de extranjería por el riel 4~~ — `lender_rule_failed` (505119).
-- [ ] Conseguir de Finandina una cuenta de API de Mareigua que funcione. Las credenciales de prueba de los documentos
-  del Drive (Mareigua «Validador I/E» y Experian HC2) se intentaron usar el 2026-11-18: Mareigua real responde «Login o
-  contraseña incorrecta». Decisión de Miguel: no se insiste con las del Drive. Las credenciales 14 (qa) y 8 (local)
-  quedaron con esos valores. Termina con un `POST /token` que devuelve token, y la 14 y la 8 actualizadas. Depende de:
-  Finandina — la cuenta de API.
+- [ ] Conseguir de Finandina **la URL** del servicio de Mareigua. Las credenciales de prueba del Drive (Mareigua
+  «Validador I/E») se intentaron usar el 2026-11-18 y el proveedor respondió «Login o contraseña incorrecta».
+  **Corrección (Miguel, 2026-11-28):** lo que falta es la URL, no la cuenta. Ese 400 salió contra una URL que no es
+  la de Finandina. Las credenciales 14 (qa) y 8 (local) quedan con esos valores. Termina con un `POST /token` que
+  devuelve token en la URL buena. Depende de: Finandina — la URL.
 - [ ] Cargar en prod la cuenta real de Mareigua de Finandina y comprobar que el proveedor real la acepta (qa
   contesta con el mock). Termina con una consulta real con la cuenta de Finandina y su `credential_id`
   guardado. Depende de: Finandina — la cuenta de producción; y quien cargue en el admin de prod.
@@ -102,10 +197,6 @@ existe (CRED-519); lo que falta ahí son las fases 1 y 2:
   está en la pila.
 - [x] ~~Casos 11 y 13 de la guía~~ — 2026-11-17: el tope de la entidad rechaza (`lender_quota_exhausted`); la oferta que
   cambia frena el plan del riel 4 (505130), pero con 500.
-- [ ] Que el riel 4 responda 409 `OFFER_CHANGED` cuando la oferta cambia antes de firmar, como el tipo 2 (D15 del ADR),
-  y no 500 «error durante el cálculo del plan de pagos»: si la preaprobación `creditop_x` ya no está aprobada, el plan,
-  los documentos y la autorización del riel tienen que devolver el error que el wizard sabe mostrar. Termina con el
-  caso 11 de la guía en qa mostrando el aviso de volver al listado.
 - [ ] Cerrar los casos de la guía que el arnés no deja correr:
   - el 8, sin experiencia: hace falta dictarle al lambda un buró sin obligaciones de 3 MM;
   - el 12, tercer crédito: hace falta un cliente que vuelve con el mismo celular;
@@ -119,57 +210,24 @@ existe (CRED-519); lo que falta ahí son las fases 1 y 2:
   su pendiente de código. Depende de: producto / Finandina — si el promedio es aceptable o se lee el Advance 1.1.
 - [x] ~~Llevar a qa las cuatro fechas de pago de Finandina y el ADR al riel 4~~ —
   [#1944](https://github.com/Creditop-SAS/legacy-backend/pull/1944); en qa la 505114 ofrece 20-dic, 5, 10 y 15 de enero (2026-11-17).
-- [ ] Revisar con la 149 los huecos de CORE-918 fuera del plan: pagaré y documentos de Credifamilia por
-  `CredifamiliaLenders::engineLenderIdFor`, 500 sin perfil, y firma Netco sin SigningV1. Termina con cada uno
-  corregido o descartado.
-
-- [ ] Que la tarjeta del listado no muestre el FGA (reunión del 2026-11-23). Hoy el «valor a financiar» del riel 4
-  lo incluye: 5.000.000 pedidos salen como 5.450.000, con el FGA al 9 % sin IVA, porque `lenders_by_allieds.iva` de
-  la 149 está en 0 en qa. Termina con la tarjeta mostrando el monto pedido. Arreglo en
-  [#1515](https://github.com/Creditop-SAS/frontend-monorepo/pull/1515) (abierto contra `main`, pasado por Goldfish):
-  el riel 4 no suma FGA en el card (`CalculateLoanFinancialsUc::cardGuaranteeRate`), así que muestra y persiste el
-  monto pedido. Falta: la revisión, el merge y verlo en qa con una solicitud nueva.
-- [ ] Que la fianza se cobre una sola vez y como la calcula Finandina. El plan del riel 4 la vuelve a calcular sobre
-  `user_requests.amount`, que ya trae el FGA de la tarjeta: con 5.000.000 cobró 583.695 (9 % + IVA sobre 5.450.000)
-  y financió 6.033.695. Según el simulador de Finandina («Simulacion Aval Libre Inversion FGA», Drive, 2026-11-23):
-  - la base es el valor solicitado más los cobros administrativos (5.000.000);
-  - el aval es el % del perfil más IVA del 19 %;
-  - se cobra 4x1000 sobre el aval, y la 149 tiene `applies_four_per_thousand = 0`;
-  - con 9 %: aval 450.000 + IVA 85.500 + 4x1000 2.142 = 5.537.642 financiados, y 5.000.000 netos al cliente.
-
-  El simulador deja abierto si el % va sobre el valor desembolsado o el aprobado. Termina con el plan de qa dando lo
-  mismo que el simulador.
-
-  El backend no cambia: el plan del riel 4 ya calcula la fianza sobre `user_requests.amount` con IVA del 19 % fijo
-  (`PaymentPlanPayloadBuilder::DEFAULT_IVA_RATE`) y el 4x1000 según el perfil. Con el card arreglado, la base pasa a
-  ser el monto pedido. El 4x1000 ya está prendido en el perfil de la 149 en qa (2026-11-23,
-  `artifacts/qa-149-4x1000.ts`); falta en producción, donde la 149 todavía no tiene perfil. Las solicitudes ya
-  creadas conservan el `amount` con FGA. Con 5.000.000 y el 9 %, lo esperado en qa es fianza 535.500 + 4x1000
-  2.142 = 5.537.642 financiados.
-- [ ] Revisar el cálculo de la primera cuota (reunión del 2026-11-23). En el resumen de qa la primera cuota fue
-  370.343 y las demás 322.914: la primera suma el interés diario de los días que pasan de 30 hasta la primera fecha
-  (unos 13 días). Es la calculadora del riel 4, que es la de Credifamilia: el motor está en código
-  (`AmortizationEngine`, `formula_version` `CREDIFAMILIA_V3_FRENCH_PREAPPROVAL_MV_CALENDAR` en `origin/qa`), no en
-  `lenders.calculator` (la 149 la tiene en `NULL`), y el primer período usa la regla de los 30 días en días
-  calendario que confirmó Credifamilia (`CalendarDaysCalculator`). Finandina recibe sus insumos (tasa de la línea,
-  fianza, seguro, 4x1000, días de pago) pero no su forma de liquidar. Confirmar con Finandina cómo liquida el primer
-  período, comparándolo con su simulador, y volver a medirla con la fianza corregida. Depende de: Finandina — cómo
-  liquida el primer período.
+- [x] ~~Ver en qa que la tarjeta del listado ya no suma el FGA~~ — 2026-11-25: con el
+  [#1562](https://github.com/Creditop-SAS/frontend-monorepo/pull/1562) desplegado, la 505322 (Banco Finandina) quedó
+  con `amount` 5.000.000 sobre 5.000.000 pedidos.
+- [x] ~~Que la fianza se cobre una sola vez y como la calcula Finandina~~ — 2026-11-25: en la confirmación de la 505322
+  la fianza es 537.642 (9 % + IVA + 4x1000 sobre 5.000.000) y el monto total 5.537.642, igual que el simulador de
+  Finandina al 9 %.
+- [x] ~~Que la primera cuota de Finandina valga lo mismo que las demás~~ — 2026-11-25: con el
+  [#2100](https://github.com/Creditop-SAS/legacy-backend/pull/2100) desplegado y su migración en qa (la 149 en
+  `last_installment`), la 505322 da primera cuota 220.563 igual a la mensual; el detalle con intereses es el
+  [#1563](https://github.com/Creditop-SAS/frontend-monorepo/pull/1563).
+- [ ] Cargar el perfil del riel 4 de la 149 en producción con `extra_days_interest = last_installment` (y el 4x1000).
+  Hoy no tiene perfil y la migración no toca nada ahí; sin ese valor calcularía con la regla de Credifamilia. Depende de:
+  Oscar o Laura — la migración y el perfil en producción, a mano.
 
 ### Fase 2 · Cerrar el QA de CRED-519 (corrida del 9-nov: 6 pasan, 4 fallan, 5 abiertos)
 
 - [x] ~~Reproducir el «Oops!» de Mediarte X (caso 15)~~ — no se reproduce: cierra en 11 (505128, 2026-11-17).
 - [x] ~~Repetir la firma (caso 1)~~ — en qa cierra en 11 con firma y OTP (uReq 505097, 2026-11-17).
-- [ ] Encontrar por qué el listado ofrece 15 MM (casos 9 y 10). El motor de qa decide bien: por el backend
-  directo, 1,5 MM queda sin perfil y con 0, con los criterios `finandina_*` en `users_category_log`. Lo que
-  falla es otro camino del front; en la corrida, el listado recibió 400 y 401 de `POST /v1/preapprovals/check`.
-  Hipótesis de Abel, sin verificar: pre-approvals-service o el API Gateway llaman al backend de develop, que no
-  tiene CRED-519. Termina con la llamada ubicada y apuntada a qa (o qa llevado a develop), y el listado
-  mostrando el monto de la fórmula (decisión de Abel).
-- [ ] Correr las 10 revisiones del backoffice de la guía: el simulador tiene que dar el mismo perfil y monto que
-  `/available-quota`.
-- [ ] Ubicar la suite `tests/test_finandina.py` (sin commitear en ningún repo), subirla y dejar los resultados por
-  caso en CRED-519. Depende de: quien corrió el QA.
 - [ ] Decidir si se dejan apagadas las reglas de centrales, ingresos ≥ 0 y género de la 149 (49788–49790,
   49795–49797, 49802–49804). Depende de: Abel.
 - [ ] Revisar las diferencias con la política que quedan por confirmar: Abel cuenta 98 zonas en dev y la
@@ -179,26 +237,25 @@ existe (CRED-519); lo que falta ahí son las fases 1 y 2:
 
 ### Fase 3 · Documentos, firma y pagaré
 
-- [ ] Validar qué datos pide el formulario dinámico de la 149 contra el diseño y el mapa del 10-11 (reunión del
-  2026-11-23). El formulario 25 de qa ya pide departamento, ciudad y dirección de residencia, actividad económica,
-  empresa empleadora (opcional), PEP A y PEP B. Le falta:
-  - la entidad, la fecha de vinculación y la de retiro (opcional) cuando responde «Sí» a una PEP: el diseño las pide;
-  - las ramas por ocupación: el diseño separa «Empleado» (información laboral) de los otros tipos, y el formulario 25
-    ofrece una sola actividad económica, «Empleado», aunque la política tiene perfiles de pensionado;
-  - la actividad económica con los códigos de Finandina (el mapa lo pide);
-  - el orden: el diseño pide la residencia antes de ADO y la información laboral después de elegir las cuotas; el 25
-    va todo junto después de elegir la entidad.
-
-  Termina con la lista de campos por ocupación acordada y el formulario (o los formularios) configurado así en qa. Por
-  verificar: si form-service puede mostrar un campo según otra respuesta; el único vínculo entre campos documentado
-  es departamento → ciudad.
-- [ ] Plantillas del formulario de vinculación (24 marcadores) y de los T&C (15), con los montos en letras y las
-  observaciones del mapa resueltas (PEP con marcadores propios, monto del aval en el formulario, segundo nombre,
-  fecha y ciudad de firma). Termina con los tres documentos generados para una solicitud local con todos los
-  datos llenos. Depende de: fase 0 (Protección Financiera, libranza, desembolso, versión final de los T&C).
-  El motor es Blade por el catálogo, como Alta Fleet, salvo que Finandina exija su PDF tal cual (pdf-mapper). Las
-  filas del catálogo de la 149 van juntas: formulario, T&C y `promissory_note` sin plantilla; si entran sólo las
-  dos nuevas, Finandina firma sin pagaré. Depende de: Oscar / Finandina — si aceptan los documentos rehechos.
+- [ ] Poner la actividad económica con los códigos de Finandina: hoy la vinculación dice «EMPLEADO» o «PENSIONADO», y
+  el mapa de campos del 10-11 (raíz del Drive) pide «Obtener de códigos Finandina». Termina con la opción del
+  formulario 25 (campo 320) y la vinculación con el código. Depende de: Finandina — la lista de códigos.
+- [ ] Que la entidad PEP no se monte sobre el rótulo «Fecha Vinculación» en la vinculación: la celda mide 65 pt en el
+  PDF de Finandina. Termina con un valor largo que entra en su celda (letra más chica o recorte acordado).
+- [ ] Partir el formulario como el diseño: la residencia antes de ADO, y lo laboral y las declaraciones después de
+  confirmar el plazo. Termina con dos formularios, cada uno en su lugar del flujo, o con la decisión de dejarlo junto.
+- [ ] Mejorar el formulario dinámico para que un campo pueda depender de más de una respuesta. Hoy cada campo tiene
+  un solo padre (`fields.parent_id`), y el wizard compara contra él (`field-visibility.ts`). Para Finandina se
+  resolvió repitiendo los datos de la vinculación debajo de cada pregunta PEP: si responde «Sí» a las dos, ve los dos
+  bloques. Termina con la dependencia de varios padres en form-service y en el wizard, y los datos de la vinculación de
+  Finandina en un solo bloque.
+- [ ] Confirmar con Finandina lo que quedó resuelto provisionalmente. Depende de: Finandina —
+  - si el valor a girar es el monto aprobado (como hoy) o el monto menos el aval y otros cobros;
+  - si quieren el monto del aval en la vinculación (su observación 4);
+  - si los T&C con los 21 cambios aceptados son la versión final;
+  - la Protección Financiera (hoy «N/A») y su prima, que no sale de ningún lado;
+  - el subcomercio (hoy el nombre del comercio);
+  - el segundo nombre, que su plantilla no tiene (observación 3).
 - [ ] Pagaré en Deceval con la credencial real de Finandina y la certificación. Depende de: Hans — CRED-463.
 
 ### Fase 4 · Entrega a Finandina y después del 11
@@ -243,9 +300,11 @@ existe (CRED-519); lo que falta ahí son las fases 1 y 2:
   alta por el admin de dev da 500 desde CORE-562. Depende de: Joel — el alta de comercios en el admin de dev.
 - [ ] Preguntar a Finandina si su código de producto de Experian cubre Quanto: la compra es Acierta+Quanto cuando
   Ágil Data y Mareigua no traen ingreso, y sin cuenta para ese producto sale con la de Creditop. Depende de: Finandina.
+  (Precisada arriba, en «Lo que falta»: es si la cuenta REST puede comprar Acierta+Quanto.)
 - [ ] Cargar las llaves desde el admin en la base compartida: las de prueba (Experian HC2 y Mareigua «Validador
   I/E») están en `connectors/.env.finandina`, sin versionar, y se siguen usando las que entregó Finandina; las
-  de Deceval todavía no llegaron. Depende de: producto — las de Deceval.
+  de Deceval todavía no llegaron. **Actualización (2026-11-28):** Experian ya está cargada como REST (credencial 15 en
+  qa) y Mareigua como credencial 14; falta sólo Deceval. Depende de: producto — las de Deceval.
 - [ ] Avisar a infra de `POST /api/onboarding/credentials/get-by-lender`: devuelve credenciales descifradas sin
   autenticación. Existe porque pre-approvals-service (Go, aparte) no tiene la `APP_KEY` para descifrar
   `encrypted:collection`. El riesgo es que sea alcanzable desde afuera. Termina con la exposición confirmada o
@@ -403,9 +462,9 @@ Detalle de tablas y orden de búsqueda en `knowledge/lender-credential-sources`.
 
 | central | ¿acepta una cuenta por entidad? | dónde |
 |---|---|---|
-| Experian, consulta vieja | sí: busca primero la fila de la entidad en `risk_central_credentials` y cae a comercio, sucursal y config | `app/Actions/RiskCentrals/Experian.php:73`; sólo una ruta la llama con entidad (`DatacreditoQueryByAlliedController.php:472`) |
+| Experian, consulta vieja | sí: busca primero la fila de la entidad en `risk_central_credentials`, después la de una entidad de la sucursal (`forBranchLenders`) y cae a config. Acierta y Acierta+Quanto son centrales distintas, con credenciales separadas | `app/Actions/RiskCentrals/Experian.php:73`; sólo una ruta la llama con entidad (`DatacreditoQueryByAlliedController.php:472`) |
 | Experian, pipeline nuevo (Acierta) | no: lee sólo config | `Modules/RiskV2/App/Http/Clients/ExperianAciertaClient.php:136`, deuda `RKV2TD024` |
-| Mareigua | no: una sola cuenta, global, en los dos clientes | `config/services.php:289`, `app/Actions/RiskCentrals/Mareigua.php:192`, `Modules/RiskV2/App/Http/Clients/MareiguaClient.php:206` |
+| Mareigua | ~~no: una sola cuenta, global, en los dos clientes~~ → **sí en el onboarding** desde #1922 (2026-11-12): la cuenta de una entidad de la sucursal; el cliente de RiskV2 sigue sólo con config | `app/Actions/RiskCentrals/Mareigua.php` (`forBranchLenders`), `Modules/RiskV2/App/Http/Clients/MareiguaClient.php:206` |
 | Deceval | sí, sólo en legacy-backend; si falta, cae a comercio o sucursal | `RiskCentralCredential.php:82`, `Modules/Loans/App/Actions/DecevalSoap.php:55` |
 | ADO | sólo en la ruta IMEI: fuera de ella el enroll usa la cuenta de config aunque la entidad tenga la suya (`AdoController::resolveEnrollCredential`); `Ado::getCredentials` busca la entidad primero si se la pasan | `Modules/Identity/App/Http/Controllers/Customer/AdoController.php`, `app/Actions/RiskCentrals/Ado.php:47` |
 | la propia entidad (API) | sí, por sucursal o comercio, en `lender_allied_credentials` | `LenderAlliedCredential::findOrFailByLenderAndAlly` |
@@ -490,7 +549,17 @@ dejar `document_types` como la entidad y el seguro del convenio en 0,166. El est
 
     make harness-walk-wizard TARGET=local LAMBDA=1 CLOSE=1 MANUAL=1 AMOUNT=5000000 CASES='#03751a1d:149'
 
-Tiene que dar estado 11, pasando por `dynamic-form/25`. En qa el mismo comando con `#5da24bb1:149` (Mediarte ·
+Tiene que dar estado 11, pasando por `dynamic-form/25`. Para ver además los documentos llenos (2026-11-24):
+
+    docker exec -i legacy-backend-mysql-1 sh -c 'mysql --default-character-set=utf8mb4 -uroot -p"$MYSQL_ROOT_PASSWORD" creditop' < tablero/tasks/finandina-originacion/artifacts/finandina-local-formulario-25-completo.sql
+    docker exec -i legacy-backend-mysql-1 sh -c 'mysql --default-character-set=utf8mb4 -uroot -p"$MYSQL_ROOT_PASSWORD" creditop' < tablero/tasks/finandina-originacion/artifacts/finandina-local-documentos.sql
+    AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test aws --endpoint-url http://localhost:4566 s3 mb s3://local-mock   # si se perdió
+    bin/mock-pdf-mapper stop && bin/mock-pdf-mapper start   # reenvía al pdf-mapper-service real (:8080)
+    E2E_ANSWER_YES=1 make harness-walk-wizard TARGET=local LAMBDA=1 CLOSE=1 MANUAL=1 AMOUNT=5000000 CASES='#03751a1d:149'
+
+Con legacy-backend en `feat/finandina-originacion-documentos` y el pdf-mapper-service corriendo con las plantillas
+`finandina/vinculacion` y `finandina/terminos-y-condiciones`. Los documentos firmados quedan en
+`user_request_signing_documents` de la solicitud, con su URL y la misma llave de firma. En qa el mismo comando con `#5da24bb1:149` (Mediarte ·
 Principal) también cierra en 11.
 
 **El riel 4 en local (verificado el 2026-11-03).** Se arma con:

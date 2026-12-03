@@ -1,0 +1,404 @@
+#!/usr/bin/env python3
+"""studio · Claude en PDF Mapper Studio, desde la terminal, a la vista.
+
+Habla con el estudio de Cockpit (pdf-studio/) por el puente de su servidor (pdf-studio/server/src/main.rs): cada
+comando se hace en la ventana del estudio, y Miguel lo ve pasar —la hoja cambia, el campo titila, el panel de Claude lo
+cuenta—. Si el estudio no está abierto, lo abre en Cockpit (`bin/cockpit open pdf-studio`).
+
+Las posiciones van en pt de la hoja, con el origen ARRIBA a la izquierda; la y de un texto es su LÍNEA BASE (como la
+devuelve `lines`). Un campo se nombra por su ref (`p2#5`, lo da `fields`) o por su id si aparece una sola vez.
+
+  estado
+    studio status                       ¿está abierto? dónde escucha, en qué ruta está
+    studio state                        dónde está el estudio (ruta, ambiente, paso del asistente, página, campo elegido)
+    studio watch                        la actividad en vivo (lo que hace Claude y lo que toca Miguel); Ctrl-C para salir
+    studio projects                     los proyectos del ambiente elegido en el estudio
+
+  crear un documento
+    studio open <archivo> --project P   carga la referencia (PDF o Word), la prepara y espera la revisión
+    studio next                         de la revisión a guardar (rearma plantilla y mapper con los cambios)
+    studio save [--name N]              guarda en el ambiente del estudio (fuera de local, Miguel confirma en la ventana)
+
+  pasar de un ambiente a otro (el ambiente es el de la barra de abajo del estudio)
+    studio export --project P [--doc D] [--out F.zip]   el proyecto (o un documento) como .zip: <proyecto>/<doc>.pdf,
+                                                        <proyecto>/<doc>.json y fields.json (sus ids del catálogo)
+    studio import F.zip [--project P]   sube lo que trae el .zip; reemplazar o guardar fuera de local lo confirma
+                                        Miguel en la ventana (espera hasta 5 min)
+
+  compartir con el equipo
+    studio examples --project P [--doc D …] [--out F.zip]   los documentos del proyecto (o sólo esos) llenos con
+                                                datos demo (los genera el servicio, como los vería un cliente)
+
+  el catálogo del ambiente
+    studio catalog export [--out F.json]   el catálogo como .json
+    studio catalog import F.json|F.zip     agrega los ids que falten (de un catálogo, o del fields.json de un .zip de
+                                           documentos); los que ya existen no se cambian. Miguel confirma en la ventana
+
+  mirar
+    studio fields [--page N]            los campos con su ref, id, posición y si están en el catálogo
+    studio lines --page N               el texto de la página en renglones, con x, línea base, ancho y tamaño
+    studio shot [--page N] [--out F]    la hoja como PNG con cuadrícula en pt y los campos encima (para leerla)
+    studio page N · view demo|markers|template · select <ref>
+    studio screen                       el texto que se ve en la ventana: un diálogo esperando a Miguel, el panel de Claude
+
+  cambiar (sólo en la revisión del asistente; un documento guardado se rehace con `open`). Un ancho nunca pasa del
+  máximo del campo (`fields` lo dice): ahí empieza otra letra o una raya.
+    studio set-id <ref> <id>
+    studio move <ref> [--x X] [--baseline Y] [--w W] [--size S] [--dx D] [--dy D]
+    studio add-text <id> --page N --x X --baseline Y --w W [--size S]
+    studio remove <ref>
+    studio fit [<ref>]                  estira los datos (o uno) hasta su máximo: hasta la próxima letra o raya del PDF
+
+  contar
+    studio say "<texto>"                lo que vas a hacer o lo que concluiste, en el panel de Claude
+
+  studio raw <cmd> ['{"json": 1}']      cualquier comando del puente · `--json` en cualquiera: la respuesta cruda
+"""
+import argparse
+import base64
+import json
+import os
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+
+ROOT = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+INFO = os.path.join(ROOT, 'pdf-studio', '.run', 'remote.json')
+
+
+def die(msg, code=1):
+    print(f'studio: {msg}', file=sys.stderr)
+    sys.exit(code)
+
+
+def read_info():
+    try:
+        with open(INFO) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
+def request(info, method, path, body=None, timeout=35):
+    data = json.dumps(body).encode() if body is not None else None
+    req = urllib.request.Request(info['url'] + path, data=data, method=method,
+                                 headers={'x-studio-token': info['token'], 'content-type': 'application/json'})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return json.load(r)
+    except urllib.error.HTTPError as e:
+        try:
+            return json.load(e)
+        except ValueError:
+            die(f'{e.code} {e.reason}')
+
+
+def window(info):
+    """Si el servidor contesta y tiene una ventana del estudio conectada (None si el servidor no contesta)."""
+    if not info:
+        return None
+    try:
+        return bool(request(info, 'GET', '/state', timeout=2).get('window'))
+    except (urllib.error.URLError, OSError):
+        return None
+
+
+def alive(info):
+    return window(info) is not None
+
+
+def connect(launch=True):
+    info = read_info()
+    if window(info):
+        return info
+    if not launch:
+        return info if alive(info) else None
+    # El estudio no está abierto: Cockpit lo levanta (`make pdf-studio`) y lo trae al frente; se espera su ventana.
+    cockpit = os.path.join(ROOT, 'bin', 'cockpit')
+    if subprocess.run([cockpit, 'open', 'pdf-studio'], capture_output=True).returncode != 0:
+        die('no se pudo abrir el estudio en Cockpit: ¿está abierto Cockpit? (o `make pdf-studio` y abrí http://localhost:5260)')
+    for _ in range(240):
+        time.sleep(0.5)
+        info = read_info()
+        if window(info):
+            time.sleep(1.5)  # que la interfaz termine de montar sus comandos
+            return info
+    die('el estudio no conectó su ventana en 2 minutos (bin/cockpit logs pdf-studio)')
+
+
+def command(info, cmd, args=None, timeout=30):
+    reply = request(info, 'POST', '/command', {'cmd': cmd, 'args': args or {}, 'timeout': timeout}, timeout=timeout + 5)
+    return reply
+
+
+def out(reply, as_json, fmt=None):
+    if as_json:
+        print(json.dumps(reply, ensure_ascii=False, indent=2))
+        sys.exit(0 if reply.get('ok') else 2)
+    if not reply.get('ok'):
+        die(reply.get('error') or 'falló', 2)
+    result = reply.get('result')
+    if fmt:
+        fmt(result)
+    elif isinstance(result, dict) and set(result) - {'note'} == set() and 'note' in result:
+        print(result['note'])
+    elif isinstance(result, dict) and 'note' in result:
+        print(result['note'])
+    elif result is not None:
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+
+
+def fmt_fields(r):
+    for p in r['pages']:
+        print(f"página {p['page']}: {p['w']:.0f} × {p['h']:.0f} pt")
+    print(f"{'ref':7} {'tipo':9} {'id':34} {'x':>6} {'base':>6} {'ancho':>6} {'máx':>6} {'demo':>6} {'tam':>4}  catálogo")
+    for f in r['fields']:
+        cat = '' if f.get('inCatalog') is None else ('sí' if f['inCatalog'] else 'NUEVO')
+        if f['kind'] == 'checkbox':
+            opts = ', '.join(f"{o['value']}@({o['cx']},{o['cy']})" for o in f['options'])
+            print(f"{f['ref']:7} {'casillas':9} {f['id']:34} {opts}  {cat}")
+        elif f['kind'] == 'table':
+            cols = ', '.join(f"col{c['col']}@x{c['x']}" for c in f['columns'])
+            print(f"{f['ref']:7} {'tabla':9} {f['id']:34} {f['rows']} filas cada {f['rowPitch']} pt: {cols}  {cat}")
+        else:
+            kind = {'text': 'texto', 'signature': 'firma', 'note': 'nota'}[f['kind']]
+            mx = f.get('max', '') if f.get('max') is not None else ''
+            demo = f.get('demo', '')
+            warn = '  NO CABE' if f.get('fits') is False else ''
+            print(f"{f['ref']:7} {kind:9} {f['id']:34} {f['x']:>6} {f['baseline']:>6} {f['w']:>6} {mx:>6} {demo:>6} {f['size']:>4}  {cat}{' raya' if f.get('rule') else ''}{warn}")
+    if r.get('newIds'):
+        print(f"ids nuevos: {', '.join(r['newIds'])}")
+    if not r.get('editable'):
+        print('(documento guardado: sólo lectura)')
+
+
+def fmt_lines(r):
+    print(f"página {r['page']}: {r['width']} × {r['height']} pt · {r['coords']}")
+    for l in r['lines']:
+        print(f"{l['x']:>6} {l['baseline']:>6} {l['w']:>6} {l['size']:>5}  {l['text']}")
+
+
+def watch(info):
+    req = urllib.request.Request(info['url'] + '/events', headers={'x-studio-token': info['token']})
+    print(f'siguiendo {info["url"]} (Ctrl-C para salir)', file=sys.stderr)
+    try:
+        with urllib.request.urlopen(req) as r:
+            for raw in r:
+                line = raw.decode().strip()
+                if not line.startswith('data:'):
+                    continue
+                e = json.loads(line[5:])
+                t = time.strftime('%H:%M:%S', time.localtime(e['at'] / 1000))
+                if e['type'] == 'command':
+                    args = {k: v for k, v in (e.get('args') or {}).items()}
+                    print(f"{t} → {e['cmd']} {json.dumps(args, ensure_ascii=False) if args else ''}")
+                elif e['type'] == 'result':
+                    rep = e.get('reply') or {}
+                    note = (rep.get('result') or {}).get('note') if isinstance(rep.get('result'), dict) else None
+                    print(f"{t}   {'✓' if rep.get('ok') else '✗ ' + str(rep.get('error'))}{' ' + note if note else ''}")
+                elif e['type'] == 'user':
+                    print(f"{t} Miguel {e['text']}")
+                elif e['type'] == 'state':
+                    s = e['state']
+                    a, rv = s.get('assistant') or {}, s.get('review') or {}
+                    bits = [s.get('route', '')]
+                    if a:
+                        bits.append(f"asistente: {a.get('step')}")
+                    if rv:
+                        bits.append(f"página {rv.get('page')}/{rv.get('pages')} · {rv.get('view')}" + (f" · elegido {rv['selected']}" if rv.get('selected') else ''))
+                    print(f"{t} estado: {' · '.join(b for b in bits if b)}")
+                sys.stdout.flush()
+    except KeyboardInterrupt:
+        pass
+
+
+def wait_prepared(info, as_json):
+    shown = {}
+    for _ in range(400):
+        time.sleep(0.5)
+        s = request(info, 'GET', '/state')
+        a = s.get('assistant') or {}
+        for w in a.get('workflow', []):
+            key = (w['step'], w['state'])
+            if w['state'] in ('done', 'failed', 'skipped') and key not in shown:
+                shown[key] = True
+                if not as_json:
+                    mark = {'done': '✓', 'failed': '✗', 'skipped': '–'}[w['state']]
+                    print(f"  {mark} {w['title']}{': ' + w['detail'] if w.get('detail') else ''}")
+        if a.get('failed'):
+            die('la preparación falló (arriba el paso)', 2)
+        if (s.get('review') and a.get('step') == 'review') or a.get('prepared') and a.get('step') == 'review':
+            if as_json:
+                print(json.dumps(s, ensure_ascii=False, indent=2))
+            else:
+                rv = s.get('review') or {}
+                print(f"en revisión: {rv.get('pages')} páginas · {rv.get('fields')} campos" + (f" · nuevos: {', '.join(rv['newIds'])}" if rv.get('newIds') else ''))
+            return
+    die('la preparación no terminó en 200 s', 2)
+
+
+def main():
+    ap = argparse.ArgumentParser(prog='studio', description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('--json', action='store_true', help='la respuesta cruda')
+    sub = ap.add_subparsers(dest='cmd', required=True)
+    sub.add_parser('status'); sub.add_parser('state'); sub.add_parser('watch'); sub.add_parser('projects')
+    sub.add_parser('next'); sub.add_parser('help'); sub.add_parser('restart'); sub.add_parser('screen')
+    p = sub.add_parser('open'); p.add_argument('file'); p.add_argument('--project', required=True); p.add_argument('--no-wait', action='store_true')
+    p = sub.add_parser('save'); p.add_argument('--name')
+    p = sub.add_parser('fields'); p.add_argument('--page', type=int)
+    p = sub.add_parser('lines'); p.add_argument('--page', type=int, default=1)
+    p = sub.add_parser('shot'); p.add_argument('--page', type=int); p.add_argument('--out'); p.add_argument('--no-grid', action='store_true')
+    p = sub.add_parser('page'); p.add_argument('page', type=int)
+    p = sub.add_parser('view'); p.add_argument('view', choices=['demo', 'markers', 'template'])
+    p = sub.add_parser('select'); p.add_argument('ref')
+    p = sub.add_parser('set-id'); p.add_argument('ref'); p.add_argument('id')
+    p = sub.add_parser('move'); p.add_argument('ref')
+    for k in ('x', 'baseline', 'w', 'size', 'dx', 'dy'):
+        p.add_argument(f'--{k}', type=float)
+    p = sub.add_parser('add-text'); p.add_argument('id'); p.add_argument('--page', type=int, required=True)
+    for k in ('x', 'baseline', 'w'):
+        p.add_argument(f'--{k}', type=float, required=True)
+    p.add_argument('--size', type=float)
+    p = sub.add_parser('remove'); p.add_argument('ref')
+    p = sub.add_parser('fit'); p.add_argument('ref', nargs='?')
+    p = sub.add_parser('say'); p.add_argument('text')
+    p = sub.add_parser('go'); p.add_argument('path')
+    p = sub.add_parser('export'); p.add_argument('--project', required=True); p.add_argument('--doc'); p.add_argument('--out')
+    p = sub.add_parser('import'); p.add_argument('file'); p.add_argument('--project')
+    p = sub.add_parser('documents'); p.add_argument('project')
+    p = sub.add_parser('examples'); p.add_argument('--project', required=True); p.add_argument('--doc', action='append', default=[]); p.add_argument('--out')
+    p = sub.add_parser('catalog'); p.add_argument('action', choices=['export', 'import']); p.add_argument('file', nargs='?'); p.add_argument('--out')
+    p = sub.add_parser('raw'); p.add_argument('name'); p.add_argument('args', nargs='?', default='{}')
+    a = ap.parse_args()
+
+    if a.cmd == 'status':
+        info = connect(launch=False)
+        if not info:
+            print('apagado · `studio state` (o cualquier comando) lo abre en Cockpit')
+            sys.exit(1)
+        s = request(info, 'GET', '/state')
+        if not s.get('window'):
+            print(f"servidor arriba en {info['url']}, sin ventana · `studio state` lo abre en Cockpit")
+            sys.exit(1)
+        print(f"abierto · puente en {info['url']} · pid {info['pid']} · {s.get('route', '?')} · ambiente {s.get('env', '?')}")
+        return
+    info = connect()
+    if a.cmd == 'state':
+        print(json.dumps(request(info, 'GET', '/state'), ensure_ascii=False, indent=2))
+    elif a.cmd == 'watch':
+        watch(info)
+    elif a.cmd == 'open':
+        path = os.path.abspath(a.file)
+        if not os.path.isfile(path):
+            die(f'no existe {path}')
+        reply = command(info, 'open', {'path': path, 'project': a.project})
+        if not reply.get('ok') or a.no_wait:
+            out(reply, a.json)
+            return
+        if not a.json:
+            print(reply['result']['note'])
+        wait_prepared(info, a.json)
+    elif a.cmd == 'save':
+        out(command(info, 'save', {'name': a.name} if a.name else {}, timeout=300), a.json)
+    elif a.cmd == 'fields':
+        out(command(info, 'fields', {'page': a.page} if a.page else {}), a.json, fmt_fields)
+    elif a.cmd == 'lines':
+        out(command(info, 'lines', {'page': a.page}), a.json, fmt_lines)
+    elif a.cmd == 'shot':
+        args = {'grid': not a.no_grid}
+        if a.page:
+            args['page'] = a.page
+        reply = command(info, 'shot', args)
+        if not reply.get('ok'):
+            out(reply, a.json)
+        r = reply['result']
+        dest = a.out or os.path.join(os.environ.get('TMPDIR', '/tmp'), f"studio-p{r['page']}.png")
+        with open(dest, 'wb') as f:
+            f.write(base64.b64decode(r['png']))
+        print(f"{dest}  (página {r['page']}, {r['width']} × {r['height']} pt; cuadrícula cada 50 pt)")
+    elif a.cmd == 'say':
+        out(command(info, 'say', {'text': a.text}), a.json, lambda r: None)
+    elif a.cmd in ('page', 'view', 'select', 'remove', 'go'):
+        key = {'page': 'page', 'view': 'view', 'select': 'ref', 'remove': 'ref', 'say': 'text', 'go': 'path'}[a.cmd]
+        out(command(info, a.cmd, {key: getattr(a, key)}), a.json)
+    elif a.cmd == 'set-id':
+        out(command(info, 'set-id', {'ref': a.ref, 'id': a.id}), a.json)
+    elif a.cmd == 'move':
+        args = {k: getattr(a, k) for k in ('x', 'baseline', 'w', 'size', 'dx', 'dy') if getattr(a, k) is not None}
+        out(command(info, 'move', {'ref': a.ref, **args}), a.json)
+    elif a.cmd == 'add-text':
+        args = {'id': a.id, 'page': a.page, 'x': a.x, 'baseline': a.baseline, 'w': a.w}
+        if a.size:
+            args['size'] = a.size
+        out(command(info, 'add-text', args), a.json)
+    elif a.cmd == 'fit':
+        def show(r):
+            print(r['note'])
+            for c in r.get('changed', []):
+                print('  ' + c)
+            for t in r.get('tight', []):
+                print('  no cabe: ' + t)
+        out(command(info, 'fit', {'ref': a.ref} if a.ref else {}), a.json, show)
+    elif a.cmd == 'export':
+        args = {'project': a.project}
+        if a.doc:
+            args['doc'] = a.doc
+        reply = command(info, 'export', args, timeout=120)
+        if not reply.get('ok') or a.json:
+            out(reply, a.json)
+        r = reply['result']
+        dest = a.out or os.path.abspath(f"{a.project}{'-' + a.doc if a.doc else ''}-{r['env']}.zip")
+        with open(dest, 'wb') as f:
+            f.write(base64.b64decode(r['zip']))
+        print(f"{dest}\n  {r['note']}: {', '.join(r['docs'])}\n  ids del catálogo: {len(r['fields'])}")
+    elif a.cmd == 'import':
+        path = os.path.abspath(a.file)
+        if not os.path.isfile(path):
+            die(f'no existe {path}')
+        args = {'path': path}
+        if a.project:
+            args['project'] = a.project
+        out(command(info, 'import', args, timeout=300), a.json)
+    elif a.cmd == 'examples':
+        reply = command(info, 'examples', {'project': a.project, **({'docs': a.doc} if a.doc else {})}, timeout=180)
+        if not reply.get('ok') or a.json:
+            out(reply, a.json)
+        r = reply['result']
+        dest = a.out or os.path.abspath(f"{a.project}-ejemplos.zip")
+        with open(dest, 'wb') as f:
+            f.write(base64.b64decode(r['zip']))
+        print(f"{dest}\n  {r['note']}: {', '.join(r['docs'])}")
+    elif a.cmd == 'catalog' and a.action == 'export':
+        reply = command(info, 'catalog-export', {}, timeout=60)
+        if not reply.get('ok') or a.json:
+            out(reply, a.json)
+        r = reply['result']
+        dest = a.out or os.path.abspath(f"catalogo-{r['env']}.json")
+        with open(dest, 'w') as f:
+            json.dump(r['catalog'], f, ensure_ascii=False, indent=2)
+        print(f"{dest}\n  {r['note']}")
+    elif a.cmd == 'catalog':
+        if not a.file:
+            die('catalog import pide el archivo (.json o .zip)')
+        path = os.path.abspath(a.file)
+        if not os.path.isfile(path):
+            die(f'no existe {path}')
+        def show(r):
+            print(r['note'])
+            if r.get('added'):
+                print('  agregados: ' + ', '.join(r['added']))
+            if r.get('differ'):
+                print('  ya existen con otros datos (no se cambian): ' + ', '.join(r['differ']))
+        out(command(info, 'catalog-import', {'path': path}, timeout=300), a.json, show)
+    elif a.cmd == 'documents':
+        out(command(info, 'documents', {'project': a.project}), a.json, lambda r: print('\n'.join(r) or '(sin documentos)'))
+    elif a.cmd == 'raw':
+        out(command(info, a.name, json.loads(a.args)), True)
+    else:
+        out(command(info, a.cmd), a.json)
+
+
+if __name__ == '__main__':
+    main()
