@@ -16,6 +16,7 @@
 // Mide y muestra: personas por papel, los oficios, la parte de viviendas con gente y de gente en la calle por hora (de
 // lunes a viernes y el fin de semana).
 // Uso: node scripts/validar-sociedad.mjs [ciudades=2] [semilla0=1] [días=14]
+// (2026-12-01: sobre la ciudad de antes —generateBlueprint({soloVivienda:false})—: la que se juega es sólo de vivienda —medidas.js JUEGO.soloVivienda— y esta prueba mide la gente con sus trabajos, colegios y hospitales, que quedan archivados detrás del interruptor)
 import {generateBlueprint} from '../../src/engine/blueprint.js';
 import {SOCIEDAD,RELOJ,MODO_BOTIN} from '../../src/engine/medidas.js';
 import {mapaDeJuego} from '../../src/engine/juego/mapa.js';
@@ -25,11 +26,11 @@ import {sociedadDe,dondeEsta,abierto,enCasaHogar,horarioDia,ocupacionSociedad,in
 const A=process.argv.slice(2).filter(a=>!a.startsWith('--')),N=+(A[0]||2),S0=+(A[1]||1),DIASN=+(A[2]||14),PASO=10*60,H=3600;
 const fallas=new Map();const falla=(k,ej)=>{const f=fallas.get(k)||fallas.set(k,{n:0,ej:[]}).get(k);f.n++;if(f.ej.length<3)f.ej.push(ej);};
 const med={personas:0,hogares:0,roles:{},oficios:{},vacantes:0,puestos:0,casa:{lv:Array(24).fill(0),fds:Array(24).fill(0)},calle:{lv:Array(24).fill(0),fds:Array(24).fill(0)},n:{lv:Array(24).fill(0),fds:Array(24).fill(0)},cubierto:0,abiertoN:0,ms:0};
-for(let s=S0;s<S0+N;s++){const bp=generateBlueprint({seed:s,team:3});const t0=performance.now();const S=sociedadDe(bp);med.ms+=performance.now()-t0;
+for(let s=S0;s<S0+N;s++){const bp=generateBlueprint({seed:s,team:3,soloVivienda:false});const t0=performance.now();const S=sociedadDe(bp);med.ms+=performance.now()-t0;
  const P=S.personas,pid=S.porId,ej={semilla:s};med.personas+=P.length;med.hogares+=S.hogares.size;med.vacantes+=S.vacantes.length;med.puestos+=S.puestos;
  for(const p of P){med.roles[p.rol]=(med.roles[p.rol]||0)+1;const o=p.oficio.replace(/ \(en casa\)/,' (en casa)');med.oficios[o]=(med.oficios[o]||0)+1;}
  // la misma ciudad, la misma sociedad
- {const bp2=generateBlueprint({seed:s,team:3}),S2=sociedadDe(bp2),f=X=>JSON.stringify(X.personas.map(p=>[p.nombre,p.edad,p.oficio,p.semana]));if(f(S)!==f(S2))falla('la misma ciudad da otra sociedad',ej);}
+ {const bp2=generateBlueprint({seed:s,team:3,soloVivienda:false}),S2=sociedadDe(bp2),f=X=>JSON.stringify(X.personas.map(p=>[p.nombre,p.edad,p.oficio,p.semana]));if(f(S)!==f(S2))falla('la misma ciudad da otra sociedad',ej);}
  for(const hog of S.hogares.values()){const M=hog.miembros.map(id=>pid.get(id));if(!M.some(p=>p.edad>=18))falla('hogar sin adultos',{...ej,hogar:hog.id});}
  // el día de cada uno
  for(const p of P)for(let d=0;d<7;d++){let t=0;for(const x of p.semana[d]){if(x.d<t-1e-9||x.h<x.d||x.h>24+1e-9||x.d<0)falla('día desordenado o encimado',{...ej,persona:p.id,dia:d,rato:x});t=x.h;
@@ -57,7 +58,7 @@ for(let s=S0;s<S0+N;s++){const bp=generateBlueprint({seed:s,team:3});const t0=pe
   for(const [id,tr] of O){let t=0;for(const [a,b] of tr){if(Math.abs(a-t)>1e-9)falla('la ocupación de la ronda tiene huecos',{...ej,vivienda:id});t=b;}if(Math.abs(t-MODO_BOTIN.duracion)>1e-9)falla('la ocupación no cubre la ronda',{...ej,vivienda:id,hasta:t});
    for(const s2 of [0,77,150,299]){const g=enCasaHogar(S,id,tDeRonda(ini,s2))>0,tt=tr.find(([a,b])=>s2>=a&&s2<b);if(!tt||tt[2]!==g)falla('la ocupación de la ronda no coincide con quién está en casa',{...ej,vivienda:id,s:s2});}}}}
 // la gente en la calle (la primera ciudad): los caminos por las veredas
-{const CALZADA_MAX=.05,bp=generateBlueprint({seed:S0,team:3}),S=sociedadDe(bp),mapa=mapaDeJuego(bp),T=crearTranseuntes(S,mapa),cv=mapa.veredas();let tot=0,cal=0,n=0,afuera=0,vistos=0;
+{const CALZADA_MAX=.05,bp=generateBlueprint({seed:S0,team:3,soloVivienda:false}),S=sociedadDe(bp),mapa=mapaDeJuego(bp),T=crearTranseuntes(S,mapa),cv=mapa.veredas();let tot=0,cal=0,n=0,afuera=0,vistos=0;
  for(const R of T.ratos.filter((_,i)=>i%60===0)){const r=T.ruta(R.de,R.a);if(!r.pl.length){falla('rato en la calle sin camino',{de:R.de,a:R.a});continue;}n++;
   for(let i=1;i<r.pl.length;i++){const a=r.pl[i-1],b=r.pl[i],L=Math.hypot(b[0]-a[0],b[1]-a[1]),k=mapa.idx((a[0]+b[0])/2,(a[1]+b[1])/2);tot+=L;if(k>=0&&cv[k]>1)cal+=L;}}
  const col=[...S.lugares.values()].find(l=>l.tipo==='colegio');for(const h of [7,11,15,18]){const ini=(24+h)*H;for(const o of T.cerca(ini,0,col.x,col.z,200,400)){vistos++;const k=mapa.cerca(o.x,o.z);if(k<0||Math.hypot(mapa.centro(k).x-o.x,mapa.centro(k).z-o.z)>2.5)afuera++;}}

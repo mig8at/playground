@@ -179,13 +179,15 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
  const wallAny=(ax,az,bx,bz,y0=-1e3,y1=1e3)=>{const x0=Math.min(ax,bx),x1=Math.max(ax,bx),z0=Math.min(az,bz),z1=Math.max(az,bz);if(y0>-999)y0+=wallLift;if(y1<999)y1+=wallLift;
   for(let cy=Math.floor(z0/S);cy<=Math.floor((z1-1e-6)/S);cy++)for(let cx=Math.floor(x0/S);cx<=Math.floor((x1-1e-6)/S);cx++)if(cx>=0&&cy>=0&&cx<W&&cy<H)addWall(cx,cy,x0,z0,x1,z1,y0,y1);};
  // Los segmentos (puertas y ventanas) de un piso, por la línea en que están: «h:z» o «v:x».
- const VANO_ABIERTO=1.25,RESTO_PUERTA=.09;// (m: más ancho, el vano va sin dintel ni marco)
+ const VANO_ABIERTO=1.25,RESTO_PUERTA=.09,RESTO_ABIERTO=.3;// (m: más ancho, el vano va sin dintel ni marco)
  const byLine=list=>{const m=new Map();for(const s of list){const k=Math.abs(s.y0-s.y1)<1e-6?'h:'+s.y0.toFixed(2):'v:'+s.x0.toFixed(2);(m.get(k)||m.set(k,[]).get(k)).push(s);}return m;};
  const along=(s,h)=>h?[Math.min(s.x0,s.x1),Math.max(s.x0,s.x1)]:[Math.min(s.y0,s.y1),Math.max(s.y0,s.y1)];
 
  for(const B of P){if(ctx.solo&&!ctx.solo.has(B.id))continue;/* (el estudio: sólo ese edificio —world3d buildWorld solo—) */const L=lots[B.id],id=B.id,y0f=f=>f*FLOOR;
   // La fachada (engine/fachada.js): la del lote o, en los que traen un estilo viejo (los públicos), su equivalente.
-  const fs=L.fs||facadeStyle({estilo:LEGACY[L.style]||'casona'}),tint0=L.fs?fs.tint:L.paint?{zones:[[L.paint,fs.paintOn]]}:null;
+  // (B.sinTecho —lib/capas3d.js planoSoloPiso, «ver por dentro» un piso—: sin mansarda; su muro de 3 m con ventanas y su cubierta quedaban
+  // encima del corte, como un piso de más suelto en el aire —Miguel, 2026-12-01: «paredes voladizas, como del tercer piso, con ventanas»—)
+  const fs0=L.fs||facadeStyle({estilo:LEGACY[L.style]||'casona'}),fs=B.sinTecho&&fs0.mansard?{...fs0,mansard:false}:fs0,tint0=L.fs?fs.tint:L.paint?{zones:[[L.paint,fs.paintOn]]}:null;
   // (los colores del 2D —color.js, B.colores—: la pared de la fachada y la moldura de este lote; el pasillo y cada cuarto,
   // abajo. Sin ellos —un mapa sin plan—, los de antes)
   const C2=B.colores;
@@ -490,7 +492,7 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
      pieces=pieces.flatMap(([p,q])=>{const cs=[p,...ends.filter(e=>e>p+.05&&e<q-.05).sort((u,v)=>u-v),q];return cs.slice(1).map((e,i)=>[cs[i],e]);});
      for(let [p,q] of pieces){const m=(p+q)/2,[px,pz]=h?[m,at]:[at,m],side=h?[outside(px,pz-.1),outside(px,pz+.1)]:[outside(px-.1,pz),outside(px+.1,pz)];if(side[0]||side[1])continue;// borde de afuera
       // La punta que llega a una fachada se corta donde empieza su pared (si no, asoma por el ladrillo como una raya).
-      const pegado=cuts.some(C=>C.abierto&&(Math.abs(C[0]-q)<.01||Math.abs(C[1]-p)<.01));[p,q]=trim(p,q,h,at);const len=q-p,m2=(p+q)/2;if(pegado&&len<=RESTO_PUERTA)continue;// (y lo que queda contra la fachada, recortado, junto a un vano abierto: otro palito)
+      const pegado=cuts.some(C=>C.abierto&&(Math.abs(C[0]-q)<.01||Math.abs(C[1]-p)<.01));[p,q]=trim(p,q,h,at);const len=q-p,m2=(p+q)/2;if(pegado&&len<=RESTO_ABIERTO)continue;// (y lo que queda contra la fachada o la medianera, recortado, junto a un vano abierto: otro palito —el motor deja el vano a 25 cm del borde, el grueso de la fachada; la medianera se dibuja más delgada y asomaban 13 cm—)
       if(rank===2)solid(h,at,p,q,yb,CEIL-.02);
       else if(rank===1.5){// rejas: riel abajo y arriba, y un barrote cada 15 cm
        const strip=(y,hh)=>{if(h)box(m2,y,at,len,hh,.08,MULL,f);else box(at,y,m2,.08,hh,len,MULL,f);};strip(yb,.08);strip(yb+CEIL-.12,.1);strip(yb+1.1,.05);

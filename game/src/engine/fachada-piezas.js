@@ -19,6 +19,7 @@ import {CELL} from './veredas.js';
 import {ALTURA,esVidriera,PUERTA} from './medidas.js';
 import {facadeStyle,LEGACY,WINDOWS,VIDRIO_PIEZA,VIDRIO_VENTANAL,ACABADO,VIDRIERA} from './fachada.js';
 
+export const DOBLE={hueco:.9};// (m: el muro que puede quedar entre las dos ventanas del plano que se juntan en una doble)
 export const GRILLA_FACHADA={casilla:CELL,modulo:2,modulos:3,piso:ALTURA.piso};
 export const PUBLICOS=new Set(['hospital','bomberos','colegio','mercado','biblioteca','cine','comisaria']);
 // El estilo de fachada con el que se arma un edificio: el suyo o, en los públicos y los objetivos, el de siempre.
@@ -59,7 +60,10 @@ export function modulosDeFachada(bp,B){const S=CELL,de=loteEn(bp),id=B.id,fs=est
   // detrás— es una terraza de TERRAZA.fondo con baranda de vidrio; los costados, paños de vidrio, y el del medio, el paso)
   const detrasK=(k,f)=>{const c=coordDe(k),px=h?c:ex-dx*.3,pz=h?ez-dy*.3:c;return B.levels[f]?.rooms.find(q=>px>q.x&&px<q.x+q.w&&pz>q.y&&pz<q.y+q.h);};
   const terrazaAt=f=>!!B.duplex&&f===floors-1&&f>=1&&other<0&&[0,1,2].every(k=>winMod(k,f)&&detrasK(k,f)?.abierto);
-  const pairOf=[];for(let f=0;f<floors;f++)pairOf[f]=fs.double&&f>=Math.max(1,f0)&&!balconyAt(f)&&!terrazaAt(f)?(winMod(0,f)&&winMod(1,f)&&freeEdge(f,0)?0:winMod(1,f)&&winMod(2,f)&&freeEdge(f,1)?1:-1):-1;
+  // (2026-12-01: y sólo si las dos ventanas del plano quedan juntas —a lo sumo DOBLE.hueco de muro entre ellas—: la doble es un solo vidrio
+  // centrado en la junta, y con dos ventanas separadas su vidrio pasaba por donde el plano dice muro —lib/fugas-luz.js lo medía como fuga—)
+  const juntas=(f,k)=>{const a=hit(lines[f].w.get(lineKey),coordDe(k)),b=hit(lines[f].w.get(lineKey),coordDe(k+1));if(!a||!b)return false;if(a===b)return true;const [a0,a1]=aLoLargo(a,h),[b0,b1]=aLoLargo(b,h);return Math.max(a0,b0)-Math.min(a1,b1)<=DOBLE.hueco+1e-6;};
+  const pairOf=[];for(let f=0;f<floors;f++)pairOf[f]=fs.double&&f>=Math.max(1,f0)&&!balconyAt(f)&&!terrazaAt(f)?(winMod(0,f)&&winMod(1,f)&&freeEdge(f,0)&&juntas(f,0)?0:winMod(1,f)&&winMod(2,f)&&freeEdge(f,1)&&juntas(f,1)?1:-1):-1;
   for(let k=0;k<3;k++){const coord=coordDe(k);
    for(let f=f0;f<floors;f++){const win=hit(lines[f].w.get(lineKey),coord),door=f===0?hit(lines[f].d.get(lineKey),coord):null,pon=(tipo,pieza=null)=>out.push({lote:id,x,y,dx,dy,k,f,tipo,pieza});
     if(door&&door.bay){pon('porton');continue;}
@@ -129,3 +133,4 @@ function vanoSinRecorte(m){const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
  return null;}
 export function vidrioDeModulo(m){const g=vidrioCrudo(m),R=RECORTE(m);return g&&R?[R.d+g[0]*R.e,R.d+g[1]*R.e,g[2],g[3]]:g;}
 function vidrioCrudo(m){if(m.tipo==='terraza'&&m.pieza!==TERRAZA.paso)return VIDRIO_PIEZA[m.pieza]||null;if(m.tipo==='ventana')return m.pieza===VENTANAL?VIDRIO_VENTANAL:VIDRIO_PIEZA[m.pieza]||null;if(m.tipo==='doble'){const g=VIDRIO_PIEZA[m.pieza];return g?[g[0]+1,g[1]+1,g[2],g[3]]:null;}return null;}
+

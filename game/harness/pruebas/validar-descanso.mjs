@@ -10,6 +10,7 @@
 //  · lo que se ve (transeuntes, 30 s junto al colegio a las 16): los sentados, en el asiento de su banca y nunca dos en el
 //    mismo punto.
 // Uso: node scripts/validar-descanso.mjs [ciudades=2] [semilla0=1]
+// (2026-12-01: sobre la ciudad de antes —generateBlueprint({soloVivienda:false})—: la que se juega es sólo de vivienda —medidas.js JUEGO.soloVivienda— y esta prueba mide la gente con sus trabajos, colegios y hospitales, que quedan archivados detrás del interruptor)
 import {generateBlueprint} from '../../src/engine/blueprint.js';
 import {sociedadDe} from '../../src/engine/sociedad.js';
 import {curvas} from '../../src/engine/medirRutina.js';
@@ -18,7 +19,7 @@ import {crearTranseuntes} from '../../src/engine/juego/transeuntes.js';
 import {RUTINA} from '../../src/engine/medidas.js';
 const A=process.argv.slice(2).filter(a=>!a.startsWith('--')),N=+(A[0]||2),S0=+(A[1]||1),CANSANCIO_MAX=2,QUIETOS=[.15,.3],H=3600;
 const fallas=new Map();const falla=(k,ej)=>{const f=fallas.get(k)||fallas.set(k,{n:0,ej:[]}).get(k);f.n++;if(f.ej.length<3)f.ej.push(ej);};
-for(let s=S0;s<S0+N;s++){const bp=generateBlueprint({seed:s,team:3}),S=sociedadDe(bp),ej={semilla:s};let usos=0,maxC=0;const cmax=[];
+for(let s=S0;s<S0+N;s++){const bp=generateBlueprint({seed:s,team:3,soloVivienda:false}),S=sociedadDe(bp),ej={semilla:s};let usos=0,maxC=0;const cmax=[];
  // los asientos
  const por=new Map();for(const p of S.personas)for(let d=0;d<7;d++)for(const r of p.semana[d]||[]){const l=S.lugares.get(r.donde);if(!l||r.acompana||(l.tipo!=='banca'&&!(l.tipo==='esquina'&&/^se queda parado/.test(r.que))))continue;usos++;
   const k=l.id+'|'+d;(por.get(k)||por.set(k,[]).get(k)).push({p:p.id,a:r.d,b:r.h,asiento:r.asiento,cupo:RUTINA.lugares[l.tipo].asientos});}

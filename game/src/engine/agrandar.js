@@ -12,7 +12,7 @@
 // (minimo: el apartamento que mide menos que eso se une al vecino con el que más pared comparte —y deja de tener puerta propia: una puerta
 // menos en el pasillo es más pasillo que sobra—; se repite hasta que ninguno quede por debajo, o no tenga con quién)
 import {llegadaArriba} from './duplex.js';
-import {PUERTA} from './medidas.js';
+import {PUERTA,MINIMO} from './medidas.js';
 export const AGRANDAR={on:true,modulo:2,holgura:1,paredMin:1,minimo:60,fondo:8};
 const toca=(a,b)=>{const ox=Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x),oy=Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y);return ox>=-.01&&oy>=-.01?Math.max(ox,oy):-1;};
 // (cuánta pared comparten dos rectángulos que se tocan de canto; 0 si sólo se tocan en una esquina o se pisan)
@@ -98,7 +98,7 @@ export function agrandarDepartamentos(bp){const R={unidos:0,fondos:0,enteros:0,c
   {const us=[...new Set(lv.rooms.filter(q=>q.unit!=null).map(q=>q.unit))],alPasillo=(lv.doors||[]).filter(d=>d.a==='pasillo'||d.b==='pasillo'),deNucleo=alPasillo.filter(d=>typeof d.a==='string'&&typeof d.b==='string'),deCuarto=alPasillo.filter(d=>typeof d.a==='number'||typeof d.b==='number');
     if(us.length===1&&lv.corridor.length&&deNucleo.length===1&&lv.core&&deCuarto.every(d=>lv.rooms.find(q=>q.id===(typeof d.a==='number'?d.a:d.b))?.unit===us[0])){const u=us[0],dn=deNucleo[0],core=lv.core,h=Math.abs(dn.y0-dn.y1)<1e-6,at=h?dn.y0:dn.x0,mx=(dn.x0+dn.x1)/2,my=(dn.y0+dn.y1)/2;
      const c0=lv.corridor.find(c=>mx>=c.x-.05&&mx<=c.x+c.w+.05&&my>=c.y-.05&&my<=c.y+c.h+.05);
-     if(c0){const dir=(h?core.y+core.h/2:core.x+core.w/2)<at?1:-1,fondo=h?(dir>0?c0.y+c0.h-at:at-c0.y):(dir>0?c0.x+c0.w-at:at-c0.x),D=Math.min(2,fondo),lo=Math.max(h?core.x:core.y,h?c0.x:c0.y),hi=Math.min(h?core.x+core.w:core.y+core.h,h?c0.x+c0.w:c0.y+c0.h);
+     if(c0){const dir=(h?core.y+core.h/2:core.x+core.w/2)<at?1:-1,fondo=h?(dir>0?c0.y+c0.h-at:at-c0.y):(dir>0?c0.x+c0.w-at:at-c0.x),D0=Math.min(2,fondo),D=fondo-D0<MINIMO.cuarto?fondo:D0,a0=h?c0.x:c0.y,a1=h?c0.x+c0.w:c0.y+c0.h,lo0=Math.max(h?core.x:core.y,a0),hi0=Math.min(h?core.x+core.w:core.y+core.h,a1),lo=lo0-a0<MINIMO.cuarto?a0:lo0,hi=a1-hi0<MINIMO.cuarto?a1:hi0;/* (lo que sobraría del pasillo más angosto que un cuarto —MINIMO.cuarto—, también del rellano: si no, una franja suelta de 1 m) */
       if(D>=1.2&&hi-lo>=2){const rel=h?{x:lo,y:dir>0?at:at-D,w:hi-lo,h:D}:{x:dir>0?at:at-D,y:lo,w:D,h:hi-lo};
        // (lo demás del pasillo, al apartamento)
        const menos=(a,b)=>{const out=[],x0=Math.max(a.x,b.x),x1=Math.min(a.x+a.w,b.x+b.w),y0=Math.max(a.y,b.y),y1=Math.min(a.y+a.h,b.y+b.h);if(x1-x0<=1e-6||y1-y0<=1e-6)return [a];

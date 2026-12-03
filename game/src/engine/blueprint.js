@@ -324,12 +324,12 @@ function rematar(map){
    if(run>tramo&&glorieta.has(i)){const k=hLine[i]+'|'+vLine[i];if(usado.has(k)||libre.has(i))continue;
     usado.add(k);kind[i]=KC.kiosk;if(map.grid?.[Math.floor(i/W)])map.grid[Math.floor(i/W)][i%W]=1;remates.push({x:i%W,y:Math.floor(i/W)});run=0;}}}}
  map.remates=remates;}
-export function generateBlueprint({seed=1,team=3,parks=JUEGO.parques}={}){
+export function generateBlueprint({seed=1,team=3,parks=JUEGO.parques,soloVivienda=JUEGO.soloVivienda}={}){
  // (la caché de distribuciones de muebles es por ciudad: compartida entre ciudades, una semilla daba ciudades distintas
  // según qué se había generado antes —y en el multijugador cada uno vería otra—; 2026-10-15)
  CATALOG.clear();
  const map=City.generate({seed,team,buildings:'rooms',parks}),r=rng(mix(seed,team,31));
- const blocks=classify(map),{lots,courts,statusAt,ownerAt}=makeLots(map,blocks,r);typeLots(lots,map,r,seed);facadeLots(lots,map,seed);
+ const blocks=classify(map),{lots,courts,statusAt,ownerAt}=makeLots(map,blocks,r);typeLots(lots,map,r,seed,{soloVivienda});facadeLots(lots,map,seed);
  // (el interior de cada manzana es un patio entero, 2026-10-15: algunos guardaban restos del generador viejo de
  // edificios —cuartos, paredes, bóvedas— que el motor veía como paredes sueltas)
  {const KC=City.K;for(const ct of courts)for(let y=ct.y0;y<=ct.y1;y++)for(let x=ct.x0;x<=ct.x1;x++){map.kind[y*map.W+x]=KC.courtyard;if(map.grid?.[y])map.grid[y][x]=0;}}

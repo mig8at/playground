@@ -97,7 +97,7 @@ const NAMES=['Las Palmas','El Prado','San Andrés','Bolívar','Santander','La Es
  'Castilla','La Floresta','Porvenir','El Sol','Altamira','Buenavista','Los Pinos','Primavera','La Ceiba','El Bosque','Guadalupe','Victoria','Atlántico',
  'Cristal','Esmeralda','Las Acacias','El Lago','Los Cerezos','Montecarlo','La Estrella','Cordillera','San José','Colonial','Del Mar','La Fuente','Los Robles',
  'Paraíso','Real','La Palma','Oriente','Occidente','Central','Panorama','Las Gaviotas','Los Naranjos','El Refugio','Santa Clara','La Pradera','Las Margaritas'];
-export function typeLots(lots,map,r,seed){
+export function typeLots(lots,map,r,seed,{soloVivienda=false}={}){
  const area=L=>L.area,center=L=>[(L.x0+L.x1)/2,(L.y0+L.y1)/2];
  // Los públicos van en los lotes más grandes, separados entre sí.
  const civic=['hospital','colegio','biblioteca','bomberos'].slice(0,map.team>=5?4:3),taken=[];
@@ -108,6 +108,9 @@ export function typeLots(lots,map,r,seed){
   // Un lote de una casilla de frente es una casa o un local, de un piso y sin núcleo (ver TYPES.casa).
   // (un hotel pide 2 casillas de fondo: en una sola, sus habitaciones quedan detrás del pasillo, contra la medianera)
   L.type=frenteDe(L)===1?(x<.6?'casa':'local'):x<.5?'vivienda':x<.72?'oficinas':x<.92||fondoDe(L)<2?'comercio':'hotel';}
+ // (la ciudad sólo de vivienda —medidas.js JUEGO.soloVivienda—: lo que no es vivienda pasa a serlo; el comercio ya lo es —apartamentos sobre
+ // sus locales—)
+ if(soloVivienda)for(const L of lots){if(L.type==='local')L.type='casa';else if(!['vivienda','comercio','casa'].includes(L.type))L.type='vivienda';L.forced=null;}
  // Pisos (etapa 4): rango del tipo, +2 si da a una avenida; nombres sin repetir.
  const nr=rng(mix(seed,77)),pool=[...NAMES];for(let i=pool.length-1;i>0;i--){const j=Math.floor(nr()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}let k=0;
  // (alturas, 2026-10-15: el rango del tipo daba casi todo 3–4 pisos. Ahora cada manzana tiene un PERFIL por semilla

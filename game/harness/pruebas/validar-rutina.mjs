@@ -14,6 +14,7 @@
 //       mercado tienen ciclos de varios días: la diferencia tarda un ciclo en irse).
 //  · La misma ciudad con los mismos eventos da la misma semana.
 // Uso: node scripts/validar-rutina.mjs [ciudades=2] [semilla0=1]
+// (2026-12-01: sobre la ciudad de antes —generateBlueprint({soloVivienda:false})—: la que se juega es sólo de vivienda —medidas.js JUEGO.soloVivienda— y esta prueba mide la gente con sus trabajos, colegios y hospitales, que quedan archivados detrás del interruptor)
 import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {generateBlueprint} from '../../src/engine/blueprint.js';
@@ -26,7 +27,7 @@ const O=JSON.parse(readFileSync(fileURLToPath(new URL('./datos/objetivos-rutina.
 const fallas=new Map();const falla=(k,ej)=>{const f=fallas.get(k)||fallas.set(k,{n:0,ej:[]}).get(k);f.n++;if(f.ej.length<3)f.ej.push(ej);};
 const huella=segs=>segs.map(s=>`${s.donde}|${s.que}|${s.d.toFixed(2)}`).join(';');
 const H=3600,t0=performance.now();
-for(let s=S0;s<S0+N;s++){const bp=generateBlueprint({seed:s,team:3}),ej={semilla:s};
+for(let s=S0;s<S0+N;s++){const bp=generateBlueprint({seed:s,team:3,soloVivienda:false}),ej={semilla:s};
  // ---- la semana normal ----
  const B=sociedadDe(bp,{eventos:[]}),med={curvas:curvas(B),indicadores:indicadores(B)},L=perdida(med,O);
  console.log(`ciudad ${s} · semana normal: ${L.detalle.filter(d=>d.ok).length} de ${L.detalle.length} metas (pérdida ${L.perdida}) · ${JSON.stringify(med.indicadores)}`);

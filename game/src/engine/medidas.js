@@ -210,7 +210,10 @@ FRANJA.maxLuz=Math.floor(Math.min(...Object.values(VENTANAS_FAMILIA).map(f=>Math
 // parques (2026-10-17): la ciudad que se juega lleva manzanas de parque repartidas (DemoView ?parques=0 las saca). Antes
 // el 3D las ponía y el generador, por defecto, no: el probador medía otra ciudad que la que se camina (lo encontró
 // validar-salto: los pisos de los lotes no coincidían con la misma semilla). Ahora es el defecto de generateBlueprint.
-export const JUEGO={parques:true,robables:['objetivo','oficinas','comercio'],puertasRobable:2,
+// soloVivienda (2026-12-01, Miguel: «elimina el concepto de hospital, de policía… deja sólo apartamentos»): de fábrica la ciudad es sólo de
+// vivienda —engine/plano/lotes.js typeLots: hospital, colegio, biblioteca, bomberos, comisaría, oficinas, hotel y el objetivo pasan a edificios de
+// apartamentos; el local de un piso, a casa—. Su código queda archivado: generateBlueprint({soloVivienda:false}) arma la ciudad de antes.
+export const JUEGO={parques:true,soloVivienda:true,robables:['objetivo','oficinas','comercio'],puertasRobable:2,
  // (2026-10-16) La escala del motor en metros: su velocidad de ladrón (game.js DEFAULTS.thiefSpeed) es la de caminar del
  // 3D (DemoView WALK, 5,2 m/s); las demás velocidades del motor se escalan igual. El equilibrio (harness/pruebas/medir-equilibrio.mjs)
  // compara la ventana de fuga del ladrón con la respuesta de la policía, a pie y en patrulla por la red de carriles.
