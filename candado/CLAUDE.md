@@ -312,8 +312,13 @@ la plataforma mientras tanto (las premisas P1 y la de las transiciones).
 **En la interfaz** (desde el 2026-12-03): el selector **local · qa** de la barra de abajo (se recuerda en el navegador).
 En qa, la izquierda es el teléfono de pruebas real (estado de `stateInfo`, lo pendiente de `transitionQueue`, último
 contacto y tenant) con «Bloquear» y «Desbloquear»: el primer toque pide confirmar («Sí, bloquearlo») y el segundo lo
-manda. El paso a paso sale de `qa-calls.jsonl` (cada orden y cada cambio de estado). El centro muestra la consulta
-entera; el flujo y las hipótesis son sólo de local. Se consulta cada 15 s, y cada 3 s el minuto y medio después de una
+manda. El paso a paso sale de `qa-calls.jsonl` (cada orden y cada cambio de estado). El centro tiene dos pestañas:
+- **Bloquear y desbloquear:** la última orden como flujo de tres pasos —pedirla al gateway (HTTP y ms), que la plataforma
+  la deje en cola (`transitionQueue`) y que el teléfono la aplique (los segundos hasta `lastChanged`)—, más la consulta
+  entera. No hay más llamadas que una por orden: el resto pasa en el tiempo.
+- **Cambiar el IMEI:** el formulario de local, apagado, con por qué todavía no corre en qa (liberar no tiene vuelta
+  atrás: hace falta un segundo teléfono de pruebas). A la derecha, los pasos que correría con el estado de hoy.
+Las fallas marcadas y las hipótesis son sólo de local. Se consulta cada 15 s, y cada 3 s el minuto y medio después de una
 orden; una consulta que no cambió nada no se anota en el registro.
 
     make candado-qa                            # el gateway QA (deja la terminal ocupada)

@@ -166,6 +166,36 @@ const qaTimeline = computed(() => {
   return out.slice(-40)
 })
 
+// La última orden como un flujo: no hay más llamadas que una (el gateway pide el token y le pasa la orden a la
+// plataforma); lo que pasa después es en el tiempo: la plataforma la deja en cola y el teléfono la aplica al conectarse.
+const qaTab = ref(readPref('candado.qa-tab', 'lock') === 'swap' ? 'swap' : 'lock')
+function setQaTab(v) { qaTab.value = v; savePref('candado.qa-tab', v) }
+const qaOrder = computed(() => {
+  const calls = qa.value.calls.filter((c) => c.imei === qaImei.value)
+  let i = calls.length - 1
+  while (i >= 0 && calls[i].op !== 'lock' && calls[i].op !== 'unlock') i--
+  if (i < 0) return null
+  const o = calls[i]
+  const want = o.op === 'lock' ? 'Locked' : 'Active'
+  const verb = o.op === 'lock' ? 'bloqueo' : 'desbloqueo'
+  const t0 = Date.parse(o.at)
+  const secs = (t) => Math.max(0, Math.round((Date.parse(t) - t0) / 1000))
+  const later = calls.slice(i + 1).filter((c) => c.op === 'status' && c.ok).map((c) => qaDev(c.body)).filter(Boolean)
+  const queued = later.find((d) => (d.transitionQueue || []).includes(want))
+  const applied = later.find((d) => d.stateInfo === want && !(d.transitionQueue || []).length)
+  const steps = [{ n: 1, name: `Pedir el ${verb} al gateway`, state: o.ok ? 'ok' : 'bad', http: o.status, code: o.code,
+    note: o.ok ? `la plataforma lo aceptó (${o.ms} ms)` : `falló: ${o.code || o.error || 'HTTP ' + o.status}` }]
+  if (o.ok) {
+    steps.push({ n: 2, name: 'La plataforma lo deja en cola', state: queued ? 'ok' : applied ? 'skip' : 'wait',
+      note: queued ? `en transitionQueue (${want})` : applied ? 'no se vio en cola: el teléfono lo aplicó antes de la siguiente consulta' : 'consultando…' })
+    steps.push({ n: 3, name: 'El teléfono lo aplica', state: applied ? 'ok' : 'wait',
+      note: applied ? `stateInfo ${want} a los ${secs(applied.lastChanged)} s de pedirlo, cuando el teléfono se conectó` : 'esperando que el teléfono se conecte: apagado o sin datos, queda en cola' })
+  }
+  return { op: o.op, at: o.at, steps, done: !o.ok || !!applied }
+})
+// El cambio de IMEI en qa, como va a correr: el mismo orden seguro de local, con los pasos de la mora si está bloqueado.
+const qaNewImei = ref('')
+
 // ---- el flujo y dónde falla ----
 // Los pasos del orden seguro, con el nombre con que los cuenta el servidor. Los de la mora sólo existen si el celular
 // está bloqueado. Marcar uno = la plataforma (o la red) se cae una vez en ese paso.
@@ -421,10 +451,52 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
     </aside>
 
     <main class="editor">
-      <div class="region-head"><span>{{ env === 'qa' ? 'La plataforma real' : 'Cambiar el IMEI' }}</span></div>
-      <div v-if="env === 'qa'" class="region-body">
+      <div v-if="env === 'qa'" class="tabs" role="tablist" aria-label="Qué hacer con el teléfono de pruebas">
+        <button type="button" class="tab" role="tab" :aria-selected="qaTab === 'lock'" @click="setQaTab('lock')"><span class="tab-label">Bloquear y desbloquear</span></button>
+        <button type="button" class="tab" role="tab" :aria-selected="qaTab === 'swap'" @click="setQaTab('swap')"><span class="tab-label">Cambiar el IMEI</span></button>
+      </div>
+      <div v-else class="region-head"><span>Cambiar el IMEI</span></div>
+      <div v-if="env === 'qa' && qaTab === 'swap'" class="region-body">
         <div class="page">
-          <p class="intro">El teléfono de pruebas de la tenant de qa y lab, frente a la <strong>plataforma real</strong>: Candado le habla directo al merchant-gateways del modo QA, sin legacy-backend ni backoffice. Sólo se consulta, se bloquea y se desbloquea; el cambio de IMEI no corre acá porque liberar no tiene vuelta atrás.</p>
+          <p class="intro">El cambio por garantía contra la <strong>plataforma real</strong>, en el mismo orden seguro de local. A la derecha, los pasos que va a correr con el estado de hoy del teléfono.</p>
+          <dl class="facts">
+            <dt>IMEI actual</dt><dd class="mono">{{ qaImei || '—' }}</dd>
+            <dt>Estado</dt><dd>{{ qaNow.label }}</dd>
+          </dl>
+          <div class="field">
+            <label>IMEI nuevo</label>
+            <div class="add-row">
+              <input v-model="qaNewImei" class="input input-sm mono" maxlength="15" placeholder="el equipo de reemplazo" disabled />
+              <button type="button" class="btn btn-ghost btn-sm" disabled>Generar</button>
+            </div>
+          </div>
+          <div class="swap-opts"><button type="button" class="btn btn-sm" disabled>Cambiar IMEI</button></div>
+          <div class="alert alert-warn" role="note">
+            <span class="alert-icon ui-icon" data-icon="alert" aria-hidden="true"></span>
+            <div class="alert-title">Todavía no corre en qa</div>
+            <div class="alert-desc"><p>Liberar el IMEI actual lo saca de la plataforma y no tiene vuelta atrás: hace falta un segundo teléfono de pruebas para el equipo nuevo, y el permiso para liberar el de hoy. Mientras tanto, el cambio se prueba en local.</p></div>
+          </div>
+        </div>
+      </div>
+      <div v-else-if="env === 'qa'" class="region-body">
+        <div class="page">
+          <p class="intro">El teléfono de pruebas de la tenant de qa y lab, frente a la <strong>plataforma real</strong>: Candado le habla directo al merchant-gateways del modo QA, sin legacy-backend ni backoffice.</p>
+          <template v-if="qaOrder">
+            <div class="section-title flush">El último {{ qaOrder.op === 'lock' ? 'bloqueo' : 'desbloqueo' }} · {{ clock(qaOrder.at) }}</div>
+            <ol class="steps">
+              <li v-for="st in qaOrder.steps" :key="st.n" class="step" :class="st.state === 'ok' ? 'ok' : st.state === 'bad' ? 'bad' : st.state === 'wait' ? 'live' : 'skip'">
+                <div class="step-head">
+                  <span class="step-n">{{ st.n }}</span>
+                  <span v-if="st.state === 'wait'" class="spinner" aria-hidden="true"></span>
+                  <span v-else class="step-mark" aria-hidden="true">{{ st.state === 'ok' ? '✓' : st.state === 'bad' ? '✗' : '–' }}</span>
+                  <span class="step-name">{{ st.name }}</span>
+                  <span v-if="st.http" class="mono small muted">HTTP {{ st.http }}{{ st.code ? ` · ${st.code}` : '' }}</span>
+                </div>
+                <div class="step-note">{{ st.note }}</div>
+              </li>
+            </ol>
+          </template>
+          <div v-else class="empty-note">Todavía no se mandó ninguna orden a este teléfono.</div>
           <dl class="facts">
             <dt>Gateway</dt><dd class="mono">{{ qa.gateway || '—' }} {{ qa.up ? '(arriba)' : '(abajo)' }}</dd>
             <dt>Tenant</dt><dd class="mono">{{ qa.device?.tenantName || '—' }}</dd>
@@ -501,7 +573,19 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
         </div>
       </div>
       <div v-if="env === 'qa'" class="region-body">
-        <div class="aux-pad"><p class="hint">El flujo del cambio y las hipótesis son del simulador: volvé a «local» en la barra de abajo.</p></div>
+        <div class="aux-pad">
+          <p class="hint">{{ qaTab === 'swap' ? 'Los pasos que va a correr el cambio en qa, con el estado de hoy del teléfono. Las fallas marcadas y las hipótesis son del simulador: están en «local».' : 'Bloquear y desbloquear son una llamada cada una: lo que sigue (la cola, que el teléfono lo aplique) está a la izquierda, en el paso a paso. Las hipótesis son del simulador.' }}</p>
+          <ol v-if="qaTab === 'swap'" class="flow">
+            <li v-for="n in FLOW" :key="n.id" class="flow-node" :class="{ off: n.mora && !qaNow.locked }">
+              <span class="flow-dot" aria-hidden="true"><span class="flow-mark"></span></span>
+              <div class="flow-text">
+                <span class="flow-label">{{ n.label }}</span>
+                <span v-if="n.mora && !qaNow.locked" class="small muted">sólo con mora</span>
+                <span v-else-if="n.id === 'release_old'" class="small muted">no tiene vuelta atrás</span>
+              </div>
+            </li>
+          </ol>
+        </div>
       </div>
       <div v-else class="region-body">
         <div class="aux-pad">

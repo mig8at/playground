@@ -104,3 +104,6 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .appear, .timeline li { animation: appear .35s ease-out }
 .phone-state, .dev-icon, .flow-dot { transition: color .3s, border-color .3s }
 @media (prefers-reduced-motion: reduce) { .appear, .timeline li { animation: none } }
+/* El flujo de una orden en qa: un paso que no hizo falta ver, y una cabecera que no se despliega. */
+.step.skip { --tone: var(--border); color: var(--fg-3) }
+div.step-head { cursor: default }
