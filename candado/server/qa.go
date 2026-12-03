@@ -153,7 +153,7 @@ func (s *Server) qaAPI(w http.ResponseWriter, r *http.Request, path string) bool
 	switch {
 	case path == "/qa" && r.Method == http.MethodGet:
 		writeJSON(w, 200, map[string]any{"gateway": s.qaGatewayAt, "up": s.qaUp(), "imeis": qaAllowed(),
-			"ops": []string{"status", "lock", "unlock"}, "log": s.qaLogFile()})
+			"ops": []string{"status", "lock", "unlock", "reset"}, "log": s.qaLogFile()})
 	case path == "/qa/status" && r.Method == http.MethodGet:
 		imei := r.URL.Query().Get("imei")
 		if !s.qaGuard(w, imei) {
@@ -191,6 +191,38 @@ func (s *Server) qaAPI(w http.ResponseWriter, r *http.Request, path string) bool
 		} else {
 			writeJSON(w, 200, s.qaCall("unlock", in.IMEI, "POST", "/devices/unlock", map[string]any{"deviceIds": []string{in.IMEI}}))
 		}
+	case path == "/qa/reset" && r.Method == http.MethodPost:
+		// Empezar de cero en qa: la plataforma es la real y no se recrea. Se deja el teléfono desbloqueado (si está
+		// bloqueado o tiene un bloqueo en cola, con la misma confirmación que desbloquear) y se anota una marca: la
+		// interfaz arranca el paso a paso desde ahí. Lo de antes queda en el registro.
+		var in struct {
+			IMEI    string `json:"imei"`
+			Confirm string `json:"confirm"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
+			writeJSON(w, 400, map[string]string{"error": "cuerpo inválido"})
+			return true
+		}
+		if !s.qaGuard(w, in.IMEI) {
+			return true
+		}
+		st := s.qaCall("status", in.IMEI, "GET", "/devices/status?deviceIds="+url.QueryEscape(in.IMEI), nil)
+		if !st.OK {
+			writeJSON(w, 502, map[string]any{"error": "no se pudo consultar el teléfono", "status": st})
+			return true
+		}
+		needsUnlock := qaNeedsUnlock(st.Body)
+		out := map[string]any{"unlocked": false}
+		if needsUnlock {
+			if in.Confirm != in.IMEI {
+				writeJSON(w, 409, map[string]any{"error": "el teléfono está bloqueado o tiene un bloqueo en cola: confirmá con el IMEI para desbloquearlo", "needsUnlock": true})
+				return true
+			}
+			out["unlock"] = s.qaCall("unlock", in.IMEI, "POST", "/devices/unlock", map[string]any{"deviceIds": []string{in.IMEI}})
+			out["unlocked"] = true
+		}
+		s.qaMark("reset", in.IMEI)
+		writeJSON(w, 200, out)
 	case path == "/qa/calls" && r.Method == http.MethodGet:
 		n, _ := strconv.Atoi(r.URL.Query().Get("n"))
 		if n <= 0 {
@@ -201,6 +233,37 @@ func (s *Server) qaAPI(w http.ResponseWriter, r *http.Request, path string) bool
 		writeJSON(w, 403, map[string]string{"error": "en modo QA sólo se consulta, se bloquea y se desbloquea: registrar y liberar tocan la plataforma real y liberar no tiene vuelta atrás"})
 	}
 	return true
+}
+
+// qaNeedsUnlock: bloqueado (stateInfo Locked) o con un bloqueo como última orden en cola.
+func qaNeedsUnlock(body any) bool {
+	m, _ := body.(map[string]any)
+	list, _ := m["devices"].([]any)
+	if len(list) == 0 {
+		return false
+	}
+	d, _ := list[0].(map[string]any)
+	queue, _ := d["transitionQueue"].([]any)
+	if len(queue) > 0 {
+		return queue[len(queue)-1] == "Locked"
+	}
+	return d["stateInfo"] == "Locked"
+}
+
+// qaMark anota una marca en el registro (sin llamar a la plataforma) y olvida la última consulta del IMEI, para que la
+// siguiente quede anotada después de la marca.
+func (s *Server) qaMark(op, imei string) {
+	e := qaEntry{At: time.Now().Format(time.RFC3339), Op: op, IMEI: imei, OK: true}
+	if b, err := json.Marshal(e); err == nil {
+		_ = os.MkdirAll(filepath.Dir(s.qaLogFile()), 0o755)
+		if f, err := os.OpenFile(s.qaLogFile(), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644); err == nil {
+			_, _ = f.Write(append(b, '\n'))
+			f.Close()
+		}
+	}
+	qaLastStatus.Lock()
+	delete(qaLastStatus.key, imei)
+	qaLastStatus.Unlock()
 }
 
 func (s *Server) qaGuard(w http.ResponseWriter, imei string) bool {

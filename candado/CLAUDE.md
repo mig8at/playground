@@ -318,7 +318,13 @@ manda. El paso a paso sale de `qa-calls.jsonl` (cada orden y cada cambio de esta
   entera. No hay más llamadas que una por orden: el resto pasa en el tiempo.
 - **Cambiar el IMEI:** el formulario de local, apagado, con por qué todavía no corre en qa (liberar no tiene vuelta
   atrás: hace falta un segundo teléfono de pruebas). A la derecha, los pasos que correría con el estado de hoy.
-Las fallas marcadas y las hipótesis son sólo de local. Se consulta cada 15 s, y cada 3 s el minuto y medio después de una
+Las fallas marcadas y las hipótesis son sólo de local.
+
+**Empezar de cero en qa** (el ícono de reinicio del encabezado del teléfono, `POST /api/qa/reset`): la plataforma es la
+real y no se recrea. Si el teléfono está bloqueado o su última orden en cola es un bloqueo, lo desbloquea, con la misma
+confirmación de dos toques (el servidor contesta 409 sin `confirm`). Después anota una marca `reset` en
+`qa-calls.jsonl`: el paso a paso y la última orden arrancan desde ahí, y lo de antes queda en el registro. Liberar no
+está, así que siempre vuelve a enrolado y desbloqueado (`Active`). Se consulta cada 15 s, y cada 3 s el minuto y medio después de una
 orden; una consulta que no cambió nada no se anota en el registro.
 
     make candado-qa                            # el gateway QA (deja la terminal ocupada)

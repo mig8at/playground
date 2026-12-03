@@ -144,13 +144,35 @@ async function qaAction(op) {
   qaFastUntil = Date.now() + 90000
   await loadQa()
 }
+// Las llamadas de este teléfono desde el último «empezar de cero» (la marca `reset` del registro).
+const qaSince = computed(() => {
+  const calls = qa.value.calls.filter((c) => c.imei === qaImei.value)
+  let i = calls.length - 1
+  while (i >= 0 && calls[i].op !== 'reset') i--
+  return calls.slice(i + 1)
+})
+// Empezar de cero en qa: la plataforma es la real y no se recrea. Deja el teléfono desbloqueado (si hace falta, con
+// confirmación, como «Desbloquear») y el paso a paso arranca de nuevo; lo de antes queda en el registro.
+const qaNeedsUnlock = computed(() => qaNow.value.pending ? qaNow.value.pending === 'Locked' : qaNow.value.locked)
+async function qaReset() {
+  if (qaNeedsUnlock.value && qaConfirm.value !== 'reset') { qaConfirm.value = 'reset'; return }
+  qaConfirm.value = ''
+  qaBusy.value = true
+  qa.value.error = ''
+  try {
+    const out = await api('POST', '/qa/reset', { imei: qaImei.value, confirm: qaNeedsUnlock.value ? qaImei.value : '' })
+    if (out.unlock && !out.unlock.ok) qa.value.error = `El desbloqueo falló: HTTP ${out.unlock.status || '—'}${out.unlock.code ? ' · ' + out.unlock.code : ''}`
+    if (out.unlocked) qaFastUntil = Date.now() + 90000
+  } catch (err) { qa.value.error = err.message }
+  qaBusy.value = false
+  await loadQa()
+}
 // El paso a paso del teléfono real: cada orden y cada cambio de estado que vio una consulta, en orden.
 const qaTimeline = computed(() => {
   const out = []
   let prev = ''
   let prevContact = ''
-  qa.value.calls.forEach((c, i) => {
-    if (c.imei !== qaImei.value) return
+  qaSince.value.forEach((c, i) => {
     if (c.op === 'lock' || c.op === 'unlock') {
       out.push({ key: i, at: c.at, label: c.op === 'lock' ? 'Bloquear' : 'Desbloquear', ok: c.ok, after: 'la plataforma la aceptó', code: c.code || c.error || `HTTP ${c.status}` })
       return
@@ -171,7 +193,7 @@ const qaTimeline = computed(() => {
 const qaTab = ref(readPref('candado.qa-tab', 'lock') === 'swap' ? 'swap' : 'lock')
 function setQaTab(v) { qaTab.value = v; savePref('candado.qa-tab', v) }
 const qaOrder = computed(() => {
-  const calls = qa.value.calls.filter((c) => c.imei === qaImei.value)
+  const calls = qaSince.value
   let i = calls.length - 1
   while (i >= 0 && calls[i].op !== 'lock' && calls[i].op !== 'unlock') i--
   if (i < 0) return null
@@ -352,6 +374,9 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
       <div class="rsz rsz-edge-right" v-resize="sidebarResize"></div>
       <div class="region-head">
         <span>{{ env === 'qa' ? 'Teléfono de pruebas · qa' : 'Celular' }}</span>
+        <div v-if="env === 'qa' && qa.up" class="region-actions">
+          <button type="button" class="region-action" :disabled="qaBusy || !qa.device" title="Empezar de cero: deja el teléfono desbloqueado (si está bloqueado, pide confirmar) y el paso a paso arranca de nuevo. La plataforma es la real: no se recrea, y lo de antes queda en el registro." aria-label="Empezar de cero con el teléfono de pruebas" @click="qaReset"><span class="ui-icon" data-icon="restart" aria-hidden="true"></span></button>
+        </div>
         <div v-if="env === 'local' && state.phoneStart" class="region-actions">
           <button type="button" class="region-action" :disabled="running" :title="`Empezar de cero: el celular ${state.phoneStart.imei} vuelve enrolado y desbloqueado, como recién vendido, sin pasos. Las hipótesis y las fallas marcadas se quedan.`" aria-label="Empezar de cero con el mismo celular" @click="resetPhone"><span class="ui-icon" data-icon="restart" aria-hidden="true"></span></button>
         </div>
@@ -372,7 +397,11 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
           <div class="phone-actions">
             <button type="button" class="btn btn-xs" :class="qaConfirm === 'lock' ? 'btn-destructive' : 'btn-secondary'" :disabled="qaBusy || !qa.device || qaNow.locked || !!qaNow.pending" @click="qaAction('lock')">{{ qaConfirm === 'lock' ? 'Sí, bloquearlo' : 'Bloquear' }}</button>
             <button type="button" class="btn btn-xs" :class="qaConfirm === 'unlock' ? 'btn-destructive' : 'btn-secondary'" :disabled="qaBusy || !qa.device || !(qaNow.locked || qaNow.pending === 'Locked')" @click="qaAction('unlock')">{{ qaConfirm === 'unlock' ? 'Sí, desbloquearlo' : 'Desbloquear' }}</button>
-            <button v-if="qaConfirm" type="button" class="btn btn-ghost btn-xs" @click="qaConfirm = ''">Cancelar</button>
+            <button v-if="qaConfirm && qaConfirm !== 'reset'" type="button" class="btn btn-ghost btn-xs" @click="qaConfirm = ''">Cancelar</button>
+          </div>
+          <div v-if="qaConfirm === 'reset'" class="phone-actions">
+            <button type="button" class="btn btn-destructive btn-xs" :disabled="qaBusy" @click="qaReset">Sí, desbloquearlo y empezar de cero</button>
+            <button type="button" class="btn btn-ghost btn-xs" @click="qaConfirm = ''">Cancelar</button>
           </div>
           <div v-if="qaConfirm" class="small">Le llega al teléfono de verdad: avisale antes a quien lo tiene.</div>
           <div v-if="qa.device" class="small muted">último contacto {{ clock(qa.device.lastCheckIn) }} · {{ qa.device.tenantName }}</div>
