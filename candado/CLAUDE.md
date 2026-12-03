@@ -309,6 +309,13 @@ la plataforma mientras tanto (las premisas P1 y la de las transiciones).
   - bloquear y desbloquear exigen `confirm` igual al IMEI, y la CLI exige `--yes`;
   - cada llamada queda en `candado/.data/qa-calls.jsonl`, con la hora y lo que contestó la plataforma.
 
+**En la interfaz** (desde el 2026-12-03): el selector **local · qa** de la barra de abajo (se recuerda en el navegador).
+En qa, la izquierda es el teléfono de pruebas real (estado de `stateInfo`, lo pendiente de `transitionQueue`, último
+contacto y tenant) con «Bloquear» y «Desbloquear»: el primer toque pide confirmar («Sí, bloquearlo») y el segundo lo
+manda. El paso a paso sale de `qa-calls.jsonl` (cada orden y cada cambio de estado). El centro muestra la consulta
+entera; el flujo y las hipótesis son sólo de local. Se consulta cada 15 s, y cada 3 s el minuto y medio después de una
+orden; una consulta que no cambió nada no se anota en el registro.
+
     make candado-qa                            # el gateway QA (deja la terminal ocupada)
     bin/candado qa                             # si está arriba y qué IMEI acepta
     bin/candado qa status                      # el estado del teléfono (sólo lectura)

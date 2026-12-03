@@ -6,7 +6,9 @@
  * Derecha: el flujo del cambio con un punto por paso: tocar un punto marca «falla acá» (una caída de la plataforma o
  * la red en ese paso); después de cada cambio, cada punto dice cómo le fue y debajo aparece lo que se deshizo. Abajo,
  * las hipótesis sobre lo que Trustonic no documenta (los rechazos por reglas).
- * Lo de antes (créditos reales, qa, llamadas, mensajes, fallas por operación) sigue por consola: `bin/candado`.
+ * Abajo, en la barra, «local · qa»: en qa el celular es el teléfono de pruebas REAL de la tenant de qa/lab, que se consulta,
+ * bloquea y desbloquea por el merchant-gateways del modo QA (server/qa.go, `make candado-qa`), sin backend ni backoffice.
+ * Lo de antes (créditos reales, llamadas, mensajes, fallas por operación) sigue por consola: `bin/candado`.
  * Todo lo que cambia lo cambia el servidor (`candado/server`); acá sólo se muestra y se pide.
  */
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
@@ -94,6 +96,75 @@ async function resetPhone() {
   try { await api('POST', '/phone/reset'); result.value = null; newImei.value = ''; openStep.value = null } catch (e) { phoneError.value = e.message }
   await load()
 }
+
+// ---- el ambiente: local (el simulador) o qa (la plataforma real, el teléfono de pruebas) ----
+const env = ref(readPref('candado.env', 'local') === 'qa' ? 'qa' : 'local')
+function setEnv(v) { env.value = v; savePref('candado.env', v); qaConfirm.value = ''; if (v === 'qa') loadQa() }
+const qa = ref({ up: false, gateway: '', imeis: [], device: null, calls: [], error: '' })
+const qaBusy = ref(false)
+const qaConfirm = ref('') // 'lock' o 'unlock' mientras espera la confirmación
+const qaImei = computed(() => qa.value.imeis[0] || '')
+let qaFastUntil = 0 // después de una orden se consulta seguido, para ver cuándo la aplica el teléfono
+function qaDev(body) { const l = body?.devices; return Array.isArray(l) && l.length ? l[0] : null }
+// El estado real es stateInfo (Active · Locked) y lo pendiente, la última entrada de transitionQueue: el lockStatus del
+// gateway dice `unlocked` también con el teléfono bloqueado (medido el 2026-12-03).
+function qaState(d) {
+  if (!d) return { label: 'no está en la plataforma', cls: 'muted', locked: false, pending: null }
+  const locked = d.stateInfo === 'Locked'
+  const queue = Array.isArray(d.transitionQueue) ? d.transitionQueue : []
+  const pending = queue.length ? queue[queue.length - 1] : null
+  const p = pending === 'Locked' ? ' · bloqueo pendiente' : pending === 'Active' ? ' · desbloqueo pendiente' : ''
+  if (d.enrollmentStatus && d.enrollmentStatus !== 'COMPLETED') return { label: `registro ${d.enrollmentStatus}`, cls: 'muted', locked, pending }
+  return { label: (locked ? 'bloqueado' : 'desbloqueado') + p, cls: locked || p ? 'warn' : 'ok', locked, pending }
+}
+const qaNow = computed(() => qaState(qa.value.device))
+async function loadQa() {
+  try {
+    const info = await api('GET', '/qa')
+    Object.assign(qa.value, { up: info.up, gateway: info.gateway, imeis: info.imeis || [] })
+    if (info.up && info.imeis?.[0]) {
+      const e = await api('GET', `/qa/status?imei=${encodeURIComponent(info.imeis[0])}`)
+      qa.value.device = e.ok ? qaDev(e.body) : null
+      qa.value.error = e.ok ? '' : `La plataforma respondió HTTP ${e.status || '—'}${e.error ? ' · ' + e.error : ''}`
+    }
+    qa.value.calls = await api('GET', '/qa/calls?n=300')
+  } catch (err) { qa.value.error = err.message }
+}
+// Bloquear o desbloquear el teléfono de verdad: el primer toque pide confirmar, el segundo lo manda.
+async function qaAction(op) {
+  if (qaConfirm.value !== op) { qaConfirm.value = op; return }
+  qaConfirm.value = ''
+  qaBusy.value = true
+  qa.value.error = ''
+  try {
+    const e = await api('POST', `/qa/${op}`, { imei: qaImei.value, confirm: qaImei.value })
+    if (!e.ok) qa.value.error = `La plataforma respondió HTTP ${e.status || '—'}${e.code ? ' · ' + e.code : ''}${e.error ? ' · ' + e.error : ''}`
+  } catch (err) { qa.value.error = err.message }
+  qaBusy.value = false
+  qaFastUntil = Date.now() + 90000
+  await loadQa()
+}
+// El paso a paso del teléfono real: cada orden y cada cambio de estado que vio una consulta, en orden.
+const qaTimeline = computed(() => {
+  const out = []
+  let prev = ''
+  let prevContact = ''
+  qa.value.calls.forEach((c, i) => {
+    if (c.imei !== qaImei.value) return
+    if (c.op === 'lock' || c.op === 'unlock') {
+      out.push({ key: i, at: c.at, label: c.op === 'lock' ? 'Bloquear' : 'Desbloquear', ok: c.ok, after: 'la plataforma la aceptó', code: c.code || c.error || `HTTP ${c.status}` })
+      return
+    }
+    if (!c.ok) { out.push({ key: i, at: c.at, label: 'Consultar', ok: false, after: '', code: c.error || `HTTP ${c.status}` }); prev = ''; return }
+    const d = qaDev(c.body)
+    const st = qaState(d).label
+    const contact = d?.lastCheckIn || ''
+    if (st !== prev) out.push({ key: i, at: c.at, label: prev && contact !== prevContact ? 'El teléfono se conectó' : 'Estado', ok: true, after: st })
+    prev = st
+    prevContact = contact
+  })
+  return out.slice(-40)
+})
 
 // ---- el flujo y dónde falla ----
 // Los pasos del orden seguro, con el nombre con que los cuenta el servidor. Los de la mora sólo existen si el celular
@@ -231,8 +302,16 @@ onMounted(() => {
   window.addEventListener('resize', onResize)
   if (themeToggle.value) themeBinding = bindThemeToggle(themeToggle.value)
   load()
-  // Lo que cambia desde la consola (`bin/candado`) o desde el gateway aparece solo.
-  timer = setInterval(() => { if (!document.hidden && !running.value) load() }, 3000)
+  if (env.value === 'qa') loadQa()
+  // Lo que cambia desde la consola (`bin/candado`) o desde el gateway aparece solo. En qa, el teléfono real se consulta
+  // cada 15 s, y cada 3 s durante el minuto y medio después de una orden.
+  let tick = 0
+  timer = setInterval(() => {
+    if (document.hidden || running.value) return
+    tick++
+    load()
+    if (env.value === 'qa' && !qaBusy.value && (Date.now() < qaFastUntil || tick % 5 === 0)) loadQa()
+  }, 3000)
 })
 onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize', onResize); themeBinding?.destroy?.() })
 </script>
@@ -242,12 +321,47 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
     <aside v-show="shown.sidebar" class="sidebar" aria-label="El celular">
       <div class="rsz rsz-edge-right" v-resize="sidebarResize"></div>
       <div class="region-head">
-        <span>Celular</span>
-        <div v-if="state.phoneStart" class="region-actions">
+        <span>{{ env === 'qa' ? 'Teléfono de pruebas · qa' : 'Celular' }}</span>
+        <div v-if="env === 'local' && state.phoneStart" class="region-actions">
           <button type="button" class="region-action" :disabled="running" :title="`Empezar de cero: el celular ${state.phoneStart.imei} vuelve enrolado y desbloqueado, como recién vendido, sin pasos. Las hipótesis y las fallas marcadas se quedan.`" aria-label="Empezar de cero con el mismo celular" @click="resetPhone"><span class="ui-icon" data-icon="restart" aria-hidden="true"></span></button>
         </div>
       </div>
-      <div class="region-body">
+      <div v-if="env === 'qa'" class="region-body">
+        <div v-if="!qa.up" class="phone-new">
+          <p class="hint">El gateway QA no contesta en <span class="mono">{{ qa.gateway || ':5276' }}</span>. Levantalo con <span class="mono">make candado-qa</span>: necesita la llave de la tenant en el Llavero (<span class="mono">candado/qa-key-from-aws.sh</span>).</p>
+        </div>
+        <div v-else class="phone-card">
+          <div class="phone-top">
+            <span class="ui-icon dev-icon phone-icon" :class="qaNow.cls" :data-icon="qaNow.locked ? 'lock' : 'unlock'" aria-hidden="true"></span>
+            <div class="dev-main">
+              <div class="dev-name">{{ qa.device?.marketName || qa.device?.model || 'Teléfono de pruebas' }}</div>
+              <div class="mono small muted">{{ qaImei }}</div>
+            </div>
+          </div>
+          <div class="phone-state" :class="qaNow.cls">{{ qaNow.label }}</div>
+          <div class="phone-actions">
+            <button type="button" class="btn btn-xs" :class="qaConfirm === 'lock' ? 'btn-destructive' : 'btn-secondary'" :disabled="qaBusy || !qa.device || qaNow.locked || !!qaNow.pending" @click="qaAction('lock')">{{ qaConfirm === 'lock' ? 'Sí, bloquearlo' : 'Bloquear' }}</button>
+            <button type="button" class="btn btn-xs" :class="qaConfirm === 'unlock' ? 'btn-destructive' : 'btn-secondary'" :disabled="qaBusy || !qa.device || !(qaNow.locked || qaNow.pending === 'Locked')" @click="qaAction('unlock')">{{ qaConfirm === 'unlock' ? 'Sí, desbloquearlo' : 'Desbloquear' }}</button>
+            <button v-if="qaConfirm" type="button" class="btn btn-ghost btn-xs" @click="qaConfirm = ''">Cancelar</button>
+          </div>
+          <div v-if="qaConfirm" class="small">Le llega al teléfono de verdad: avisale antes a quien lo tiene.</div>
+          <div v-if="qa.device" class="small muted">último contacto {{ clock(qa.device.lastCheckIn) }} · {{ qa.device.tenantName }}</div>
+        </div>
+        <div v-if="qa.error" class="field-error side-error">{{ qa.error }}</div>
+        <div class="section-title">Paso a paso</div>
+        <ol class="timeline">
+          <li v-for="t in qaTimeline" :key="t.key" :class="t.ok ? 'ok' : 'bad'">
+            <span class="tl-dot" aria-hidden="true"></span>
+            <div class="tl-body">
+              <div class="tl-head"><strong>{{ t.label }}</strong></div>
+              <div class="small">{{ t.ok ? t.after : `falló: ${t.code}` }}</div>
+              <div class="small muted">{{ clock(t.at) }}</div>
+            </div>
+          </li>
+        </ol>
+        <div v-if="!qaTimeline.length" class="empty-note">Todavía no pasó nada con este teléfono.</div>
+      </div>
+      <div v-else class="region-body">
         <div v-if="phone" class="phone-card">
           <div class="phone-top">
             <span class="ui-icon dev-icon phone-icon" :class="deviceState(phone).cls" :data-icon="phone.locked ? 'lock' : 'unlock'" aria-hidden="true"></span>
@@ -307,8 +421,28 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
     </aside>
 
     <main class="editor">
-      <div class="region-head"><span>Cambiar el IMEI</span></div>
-      <div class="region-body">
+      <div class="region-head"><span>{{ env === 'qa' ? 'La plataforma real' : 'Cambiar el IMEI' }}</span></div>
+      <div v-if="env === 'qa'" class="region-body">
+        <div class="page">
+          <p class="intro">El teléfono de pruebas de la tenant de qa y lab, frente a la <strong>plataforma real</strong>: Candado le habla directo al merchant-gateways del modo QA, sin legacy-backend ni backoffice. Sólo se consulta, se bloquea y se desbloquea; el cambio de IMEI no corre acá porque liberar no tiene vuelta atrás.</p>
+          <dl class="facts">
+            <dt>Gateway</dt><dd class="mono">{{ qa.gateway || '—' }} {{ qa.up ? '(arriba)' : '(abajo)' }}</dd>
+            <dt>Tenant</dt><dd class="mono">{{ qa.device?.tenantName || '—' }}</dd>
+            <dt>IMEI</dt><dd class="mono">{{ qaImei || '—' }}</dd>
+            <dt>Equipo</dt><dd>{{ qa.device ? `${qa.device.manufacturer || ''} ${qa.device.marketName || ''} (${qa.device.model || '—'})` : '—' }}</dd>
+            <dt>Estado</dt><dd>{{ qaNow.label }} <span class="mono small muted">stateInfo {{ qa.device?.stateInfo || '—' }}</span></dd>
+            <dt>En cola</dt><dd class="mono">{{ qa.device?.transitionQueue?.length ? qa.device.transitionQueue.join(', ') : 'nada' }}</dd>
+            <dt>Último contacto</dt><dd>{{ qa.device?.lastCheckIn ? clock(qa.device.lastCheckIn) : '—' }}</dd>
+            <dt>Último cambio</dt><dd>{{ qa.device?.lastChanged ? clock(qa.device.lastChanged) : '—' }}</dd>
+          </dl>
+          <p class="hint">El estado sale de <span class="mono">stateInfo</span>: el <span class="mono">lockStatus</span> del gateway dice «unlocked» también con el teléfono bloqueado. Cada orden y cada cambio quedan en <span class="mono">candado/.data/qa-calls.jsonl</span>.</p>
+          <details v-if="qa.device" class="raw-details">
+            <summary class="small muted">La última consulta, cruda</summary>
+            <pre class="raw">{{ pretty(qa.device) }}</pre>
+          </details>
+        </div>
+      </div>
+      <div v-else class="region-body">
         <div class="page">
           <p class="intro">El cambio por garantía, en el orden seguro: enrolar el nuevo, (con mora: bloquear el nuevo y desbloquear el actual), guardar en la base y liberar el actual al final. Lo hace el <strong>merchant-gateways real</strong> contra la plataforma simulada. A la derecha, dónde falla y las hipótesis.</p>
           <template v-if="phone">
@@ -366,7 +500,10 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
           <button type="button" class="btn btn-link btn-xs" :disabled="running" @click="clearFails">Quitar las fallas</button>
         </div>
       </div>
-      <div class="region-body">
+      <div v-if="env === 'qa'" class="region-body">
+        <div class="aux-pad"><p class="hint">El flujo del cambio y las hipótesis son del simulador: volvé a «local» en la barra de abajo.</p></div>
+      </div>
+      <div v-else class="region-body">
         <div class="aux-pad">
           <p class="hint">Tocá un punto para que la plataforma (o la red) se caiga en ese paso. La marca queda hasta que la quites y vale también para un cambio desde el backoffice local (salvo «Guardar en la base», que sólo existe en el ensayo). Los rechazos por reglas salen de las hipótesis, abajo.</p>
           <ol class="flow">
@@ -409,7 +546,15 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
     </aside>
 
     <footer class="statusbar">
+      <div class="toggle-group toggle-joined toggle-outline toggle-xs" role="group" aria-label="Ambiente">
+        <button type="button" class="toggle" :aria-pressed="env === 'local'" title="El simulador: la plataforma de mentira y el cambio de IMEI" @click="setEnv('local')">local</button>
+        <button type="button" class="toggle" :aria-pressed="env === 'qa'" title="La plataforma real: el teléfono de pruebas de qa" @click="setEnv('qa')">qa</button>
+      </div>
       <span v-if="apiError" class="bad-text">{{ apiError }}</span>
+      <span v-else-if="env === 'qa'">
+        <span class="dot" :class="qa.up ? 'ok' : 'bad'" aria-hidden="true"></span>
+        gateway QA {{ qa.up ? 'arriba' : 'abajo' }} ({{ qa.gateway }}) · plataforma REAL
+      </span>
       <span v-else>
         <span class="dot" :class="state.gatewayUp ? 'ok' : 'bad'" aria-hidden="true"></span>
         gateway {{ state.gatewayUp ? 'arriba' : 'abajo' }} ({{ state.gateway }}) · plataforma simulada en :5273

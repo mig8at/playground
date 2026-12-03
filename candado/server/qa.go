@@ -22,6 +22,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -89,6 +90,10 @@ func (s *Server) qaCall(op, imei, method, path string, body any) qaEntry {
 	c := s.callGatewayAt(s.qaGatewayAt, method, path, qaTenant, body)
 	e := qaEntry{At: start.Format(time.RFC3339), Op: op, IMEI: imei, Status: c.Status, OK: c.OK && c.Error == "",
 		Code: c.Code, Error: c.Error, Ms: time.Since(start).Milliseconds(), Body: c.Body}
+	// Una consulta que no cambió nada no se anota: la interfaz consulta seguido y el registro es para ver los cambios.
+	if op == "status" && !qaStatusChanged(imei, e) {
+		return e
+	}
 	if b, err := json.Marshal(e); err == nil {
 		_ = os.MkdirAll(filepath.Dir(s.qaLogFile()), 0o755)
 		if f, err := os.OpenFile(s.qaLogFile(), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644); err == nil {
@@ -97,6 +102,30 @@ func (s *Server) qaCall(op, imei, method, path string, body any) qaEntry {
 		}
 	}
 	return e
+}
+
+var qaLastStatus = struct {
+	sync.Mutex
+	key map[string]string
+}{key: map[string]string{}}
+
+// qaStatusChanged dice si esta consulta trae algo distinto de la última anotada para el IMEI: el resultado, el estado
+// (stateInfo, la cola) o el último contacto del teléfono.
+func qaStatusChanged(imei string, e qaEntry) bool {
+	var d map[string]any
+	if m, ok := e.Body.(map[string]any); ok {
+		if list, ok := m["devices"].([]any); ok && len(list) > 0 {
+			d, _ = list[0].(map[string]any)
+		}
+	}
+	k, _ := json.Marshal([]any{e.Status, e.Code, e.Error, d["stateInfo"], d["enrollmentStatus"], d["transitionState"], d["transitionQueue"], d["lastCheckIn"]})
+	qaLastStatus.Lock()
+	defer qaLastStatus.Unlock()
+	if qaLastStatus.key[imei] == string(k) {
+		return false
+	}
+	qaLastStatus.key[imei] = string(k)
+	return true
 }
 
 func (s *Server) qaCalls(n int) []json.RawMessage {
