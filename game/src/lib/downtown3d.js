@@ -92,8 +92,13 @@ function prisma(g,c){const P=g.attributes.position,ym=(c.y0+c.y1)/2,xm=(c.x0+c.x
  for(let i=0;i<P.count;i++){const t=P.getY(i)>ym?c.arriba:c.abajo;if(!t)continue;
   if(t.x0!=null&&P.getX(i)<xm)P.setX(i,t.x0);if(t.x1!=null&&P.getX(i)>xm)P.setX(i,t.x1);if(t.z0!=null&&P.getZ(i)<zm)P.setZ(i,t.z0);if(t.z1!=null&&P.getZ(i)>zm)P.setZ(i,t.z1);}
  g.computeVertexNormals();return g;}
+// (EL OCTÓGONO —2026-12-03, mejoras-3d/edificios.md §3—: la columna de esquina deja de ser un cuadrado: un octógono regular INSCRITO en la
+// misma caja —sus caras rectas caen en los lados de la caja; las esquinas, achaflanadas 12 cm en una de 42—, así no crece ni se acerca a
+// las ventanas. c.abierto: sin tapas —el fuste de los pisos de en medio—)
+function octogono(c){const a=Math.min(c.x1-c.x0,c.z1-c.z0)/2,g=new THREE.CylinderGeometry(a/Math.cos(Math.PI/8),a/Math.cos(Math.PI/8),c.y1-c.y0,8,1,!!c.abierto);
+ g.rotateY(Math.PI/8);g.translate((c.x0+c.x1)/2,(c.y0+c.y1)/2,(c.z0+c.z1)/2);g.clearGroups();return g;}
 function deCajas(cajas,nombre=''){const porMat=new Map(),columna=/Column/.test(nombre);
- for(const c of cajas){const g00=new THREE.BoxGeometry(c.x1-c.x0,c.y1-c.y0,c.z1-c.z0).translate((c.x0+c.x1)/2,(c.y0+c.y1)/2,(c.z0+c.z1)/2),g0=c.arriba||c.abajo?prisma(g00,c):g00,g=c.caras?soloCaras(g0,c.caras):g0,k=c.mat+(esPared(c,columna)?'§pared':'');(porMat.get(k)||porMat.set(k,[]).get(k)).push(g);}
+ for(const c of cajas){const g00=c.octo?octogono(c):new THREE.BoxGeometry(c.x1-c.x0,c.y1-c.y0,c.z1-c.z0).translate((c.x0+c.x1)/2,(c.y0+c.y1)/2,(c.z0+c.z1)/2),g0=c.arriba||c.abajo?prisma(g00,c):g00,g=c.caras&&!c.octo?soloCaras(g0,c.caras):g0,k=c.mat+(esPared(c,columna)?'§pared':'');(porMat.get(k)||porMat.set(k,[]).get(k)).push(g);}
  return {parts:[...porMat].map(([k,gs])=>{const geo=mergeGeometries(gs,false);for(const g of gs)g.dispose();const [mat,pared]=k.split('§');return {geo,mat,pared:!!pared,color:new THREE.Color('#ffffff')};}),lowpoly:true,cajas};}
 
 function textures(){

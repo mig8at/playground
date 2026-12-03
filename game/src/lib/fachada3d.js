@@ -80,7 +80,7 @@ function piezaBase(nombre,M){const out=[],X0=M.__x||[-1,1],X=/DoorFrame/.test(no
  // con base y capitel, del color del material más grande del original (la de ladrillo era una L de 1 m por lado que
  // tapaba media ventana)
  if(/Column_(Bottom|Center|Top)|CornerColumn/.test(nombre)){const m=Object.keys(M).filter(k=>!k.startsWith('__')).sort((a,b)=>{const A_=M[a],B_=M[b];return (B_.max[1]-B_.min[1])*(B_.max[0]-B_.min[0])-(A_.max[1]-A_.min[1])*(A_.max[0]-A_.min[0]);})[0]||mol,h=COLUMNA.lado/2,e=.03;
-  out.push(caja(-h+e,h-e,y0,y1,-h+e,h-e,m),caja(-h,h,y0,y0+.2,-h,h,m),caja(-h,h,y1-.15,y1,-h,h,m));return out;}
+  out.push({...caja(-h+e,h-e,y0,y1,-h+e,h-e,m),octo:true,abierto:true},{...caja(-h,h,y0,y0+.2,-h,h,m),octo:true},{...caja(-h,h,y1-.15,y1,-h,h,m),octo:true});return out;}/* (octogonal: lib/downtown3d.js octogono —mejoras-3d/edificios.md §3—) */
  // la columna: un pilar liso con base y capitel, en la caja del original y del color de su material más grande
  if(/Column/.test(nombre)){const m=Object.keys(M).filter(k=>!k.startsWith('__')).sort((a,b)=>{const A_=M[a],B_=M[b];return (B_.max[1]-B_.min[1])*(B_.max[0]-B_.min[0])-(A_.max[1]-A_.min[1])*(A_.max[0]-A_.min[0]);})[0]||mol,e=.04;
   out.push(caja(x0+e,x1-e,y0,y1,z0+e,z1-e,m),caja(x0,x1,y0,y0+Math.min(.2,(y1-y0)/4),z0,z1,m),caja(x0,x1,y1-Math.min(.15,(y1-y0)/4),y1,z0,z1,m));return out;}
