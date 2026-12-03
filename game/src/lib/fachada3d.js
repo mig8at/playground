@@ -83,7 +83,13 @@ function piezaBase(nombre,M){const out=[],X0=M.__x||[-1,1],X=/DoorFrame/.test(no
   out.push(caja(x0+e,x1-e,y0,y1,z0+e,z1-e,m),caja(x0,x1,y0,y0+Math.min(.2,(y1-y0)/4),z0,z1,m),caja(x0,x1,y1-Math.min(.15,(y1-y0)/4),y1,z0,z1,m));return out;}
  // la cornisa: el friso, la saliente y la tapa, a la altura del original
  if(/Cornice_/.test(nombre)){const h=y1-y0,zi=Math.max(z0,-.2);
-  out.push(caja(x0,x1,y0,y0+.55*h,zi,0,pared),caja(x0,x1,y0+.55*h,y0+.78*h,zi,Math.min(.22,z1+.22),mol),caja(x0,x1,y0+.78*h,y0+.9*h,zi,Math.min(.12,z1+.12),mol));return out;}
+  // (LA CORNISA CON VUELO —2026-12-03, mejoras-3d/edificios.md §2, de Gemini 4 Neon—: el friso del color de la pared, una transición a 45°
+  // que vuela de 4 a 38 cm y la tapa de 42 —tres valores de luz: tapa clara, frente, chaflán oscuro—; en ladrillo y molduras, tres
+  // ménsulas en cuña debajo. Las alturas, en la proporción de la pieza original; el metal vuela menos)
+  const metal=/Metal/.test(nombre),vuelo=metal?.32:.42,yf=y0+.45*h,yc=y0+.72*h,yt=y0+.95*h;
+  out.push(caja(x0,x1,y0,yf,zi,0,pared),{...caja(x0,x1,yf,yc,zi,vuelo-.04,mol),abajo:{z1:.04}},caja(x0,x1,yc,yt,zi,vuelo,mol));
+  if(!metal)for(const cx of [-.66,0,.66])out.push({...caja(cx-.06,cx+.06,y0+.08,yf,0,vuelo-.1,mol),abajo:{z1:.04}});
+  return out;}
  // la banda: un listón horizontal
  if(/Ornament/.test(nombre)){out.push(caja(x0,x1,y0,y1,z0,z1+.03,mol));return out;}
  if(/DoorFrame/.test(nombre)){// el marco de la puerta, HERMÉTICO (2026-11-23, Miguel: «no dejar pasar ni un haz de luz», para el occlusion

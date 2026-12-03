@@ -23,10 +23,11 @@ const deVentana=Object.fromEntries(Object.entries(WINDOWS).map(([k,w])=>[w.p,k])
 const todas=[...new Set(FACADE_PIECES)].filter(ES_DE_FACHADA);let n=0,vidrios=0,cajas=0;
 for(const nombre of todas){const M=medidas(nombre);if(!M){falla('pieza sin su .gltf',{nombre});continue;}n++;
  const C=piezaLowPoly(nombre,M);cajas+=C.length;if(!C.length){falla('pieza sin versión propia',{nombre});continue;}
- // (hacia afuera y hacia adentro, como mucho lo del original más 0,25 —el alféizar, el dintel, la cornisa—)
+ // (hacia afuera y hacia adentro, como mucho lo del original más 0,25 —el alféizar, el dintel—; la cornisa, 0,45: vuela 42 cm desde
+ // el 2026-12-03, mejoras-3d/edificios.md §2)
  const X=M.__x,Y=M.__y,Zs=Object.entries(M).filter(([k])=>!k.startsWith('__')).map(([,v])=>v),Z=[Math.min(...Zs.map(v=>v.min[2])),Math.max(...Zs.map(v=>v.max[2]))];
  // (las columnas de esquina no: son el pilar de COLUMNA, que town3d corre hacia afuera de la esquina)
- if(!/Column_(Bottom|Center|Top)|CornerColumn/.test(nombre))for(const c of C){if(c.x0<X[0]-.01||c.x1>X[1]+.01||c.y0<Y[0]-.02||c.y1>Y[1]+.02||c.z1>Z[1]+.25||c.z0<Z[0]-.05){falla('pieza que se sale de su huella',{nombre,mat:c.mat,caja:[c.x0,c.x1,c.y0,c.y1,c.z0,c.z1].map(v=>+v.toFixed(2))});break;}}
+ if(!/Column_(Bottom|Center|Top)|CornerColumn/.test(nombre))for(const c of C){if(c.x0<X[0]-.01||c.x1>X[1]+.01||c.y0<Y[0]-.02||c.y1>Y[1]+.02||c.z1>Z[1]+(/Cornice_/.test(nombre)?.45:.25)||c.z0<Z[0]-.05){falla('pieza que se sale de su huella',{nombre,mat:c.mat,caja:[c.x0,c.x1,c.y0,c.y1,c.z0,c.z1].map(v=>+v.toFixed(2))});break;}}
  const g=M.MI_Glass;if(!g)continue;vidrios++;
  // (un marco de puerta no lleva vidrio: el hermético —2026-11-23— no tiene banderola; lo revisa «la puerta hermética», abajo)
  if(/DoorFrame/.test(nombre))continue;const v=C.filter(c=>c.mat==='MI_Glass');

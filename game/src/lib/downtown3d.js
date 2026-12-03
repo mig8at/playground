@@ -85,8 +85,15 @@ const esPared=(c,columna)=>PARED.includes(c.mat)&&(columna||Math.abs(c.z1)<.02&&
 const CARAS=['px','nx','py','ny','pz','nz'];
 function soloCaras(g,caras){const keep=CARAS.map(c=>caras.includes(c)),idx=g.index.array,out=[];for(const gr of g.groups)if(keep[gr.materialIndex])for(let i=gr.start;i<gr.start+gr.count;i++)out.push(idx[i]);
  g.setIndex(out);g.clearGroups();return g;}
+// (EL PRISMA —2026-12-03, mejoras-3d/edificios.md §1—: una caja puede correr su cara de arriba o la de abajo —c.arriba / c.abajo, con
+// x0, x1, z0 o z1 nuevos—: así salen el chaflán de una cornisa, una ménsula o un botaguas, con los mismos 12 triángulos. Las caras de una
+// BoxGeometry no comparten vértices: cada una queda plana, con su normal)
+function prisma(g,c){const P=g.attributes.position,ym=(c.y0+c.y1)/2,xm=(c.x0+c.x1)/2,zm=(c.z0+c.z1)/2;
+ for(let i=0;i<P.count;i++){const t=P.getY(i)>ym?c.arriba:c.abajo;if(!t)continue;
+  if(t.x0!=null&&P.getX(i)<xm)P.setX(i,t.x0);if(t.x1!=null&&P.getX(i)>xm)P.setX(i,t.x1);if(t.z0!=null&&P.getZ(i)<zm)P.setZ(i,t.z0);if(t.z1!=null&&P.getZ(i)>zm)P.setZ(i,t.z1);}
+ g.computeVertexNormals();return g;}
 function deCajas(cajas,nombre=''){const porMat=new Map(),columna=/Column/.test(nombre);
- for(const c of cajas){const g0=new THREE.BoxGeometry(c.x1-c.x0,c.y1-c.y0,c.z1-c.z0).translate((c.x0+c.x1)/2,(c.y0+c.y1)/2,(c.z0+c.z1)/2),g=c.caras?soloCaras(g0,c.caras):g0,k=c.mat+(esPared(c,columna)?'§pared':'');(porMat.get(k)||porMat.set(k,[]).get(k)).push(g);}
+ for(const c of cajas){const g00=new THREE.BoxGeometry(c.x1-c.x0,c.y1-c.y0,c.z1-c.z0).translate((c.x0+c.x1)/2,(c.y0+c.y1)/2,(c.z0+c.z1)/2),g0=c.arriba||c.abajo?prisma(g00,c):g00,g=c.caras?soloCaras(g0,c.caras):g0,k=c.mat+(esPared(c,columna)?'§pared':'');(porMat.get(k)||porMat.set(k,[]).get(k)).push(g);}
  return {parts:[...porMat].map(([k,gs])=>{const geo=mergeGeometries(gs,false);for(const g of gs)g.dispose();const [mat,pared]=k.split('§');return {geo,mat,pared:!!pared,color:new THREE.Color('#ffffff')};}),lowpoly:true,cajas};}
 
 function textures(){
