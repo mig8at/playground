@@ -86,8 +86,18 @@ La consulta devuelve dos estados numéricos, que `response_mapper.go` traduce:
   cuenta como `FAILED`.
 - **Bloqueo** (`mapLockStatus`): 0 `unlocked`, 1 `locked`, 2 `lock_pending`. Cualquier otro valor es `unknown`.
 
-Junto a eso trae `TransitionState`, `TransitionQueue` (las órdenes en curso), `LastCheckIn` y `LastChanged`. En el
-dominio (`device.go`):
+Junto a eso trae `StateInfo`, `TransitionState`, `TransitionQueue` (las órdenes en curso), `LastCheckIn` y
+`LastChanged`, que el gateway pasa sin traducir.
+
+⚠ **El estado del bloqueo se lee de `stateInfo`, no de `lockStatus`.** `mapLockStatus` traduce un entero que, si no
+llega, cuenta como 0 (`helpers.Deref`), o sea `unlocked`. `legacy-backend` no usa `lockStatus` para decidir:
+`DeviceProviderState` (`DeviceLockingV1`) toma `stateInfo` como el estado actual (`Locked` o `Active`), la última
+entrada de `transitionQueue` como lo que el teléfono todavía no aplicó, y `transitionState` como lo que se pidió, que
+no decide nada. Con la tenant de pruebas de lab, el 2026-12-03, la plataforma real devolvió `lockStatus` `unlocked` con
+el teléfono bloqueado (`stateInfo` `Locked`): leer `lockStatus` da un equipo en mora como desbloqueado (medición de la
+tarea `cambio-imei-garantia`, no una regla de la plataforma).
+
+En el dominio del gateway (`device.go`):
 - un equipo se puede bloquear si está `COMPLETED` y `unlocked` o `unknown`;
 - se puede desbloquear si está `COMPLETED` y `locked`;
 - se puede liberar con sólo estar `COMPLETED`.
@@ -98,7 +108,8 @@ El caso de uso de liberación no vuelve a comprobar eso: pasa el pedido a la pla
 
 Bloquear y desbloquear no siempre quedan aplicados en la respuesta. La plataforma puede dejar la orden en la cola de
 transición del equipo:
-- el estado `lock_pending` (2) y la `TransitionQueue` muestran que hay una orden en curso;
+- la `TransitionQueue` (con `Locked` o `Active`) muestra que hay una orden en curso; el `lock_pending` (2) de
+  `mapLockStatus` depende de un `lockStatus` que la plataforma puede no mandar;
 - un bloqueo puede volver como lote, que `legacy-backend` consulta después.
 
 Mientras hay una orden en curso, la plataforma rechaza otra sobre el mismo equipo con `ASSIGNED_ACTION_INVALID`. El

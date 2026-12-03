@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Plataforma de bloqueo de equipos: de legacy-backend a Trustonic",
   "summary": "La cadena legacy-backend → merchant-gateways → LB One/Trustonic: la tenant por comercio en X-Lb-Tenant-Id y su llave en Secrets Manager, las ocho operaciones del gateway, los estados de registro y bloqueo, las órdenes en transición, cómo se traducen los errores, qué no tiene vuelta atrás (liberar) y el gateway único de la cuenta de desarrollo.",
-  "reviewedAt": "2026-12-03T17:56:43+00:00",
+  "reviewedAt": "2026-12-03T20:00:48+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -231,6 +231,16 @@
       "blob": "99930a18be4cc83302c34a4a89f69ec94174656d",
       "sections": [
         "un-servicio-por-cuenta-de-aws"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/DeviceLockingV1/App/Domain/DeviceProviderState.php",
+      "commit": "f93eda30c1be6424fb813eed85f89b54ea7b11eb",
+      "blob": "6b9acc195e852098d8d99455265a2b7534267256",
+      "sections": [
+        "los-estados-de-un-equipo",
+        "ordenes-en-curso-y-reintentos"
       ]
     }
   ]
