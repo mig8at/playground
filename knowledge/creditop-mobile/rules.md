@@ -233,14 +233,18 @@ sólo la destraba una aprobación de soporte.
 
 El tag «3 meses / 0% intereses» y el banner «¡Estrena en 3 cuotas sin intereses!» los decide un solo
 feature flag de la app, `ff_zero_interest_campaign` (Firebase Remote Config): encendido por defecto,
-los muestra en todos los comercios sin mirar comercio, entidad ni cupo. Es un flag **de sesión**: un
-cambio en la consola rige desde la próxima vez que se abre la app. No es una lectura del backend de
-crédito: lo que sostiene la promesa del lado del crédito es el subsidio de intereses Creditop para
-créditos de la app (ver `creditopx-portfolio-servicing`).
+los muestra en todos los comercios sin mirar comercio, entidad ni cupo. Es un flag **de sesión**: con
+caché previa en el dispositivo, un cambio en la consola rige desde la próxima vez que se abre la app.
+No es una lectura del backend de crédito: lo que sostiene la promesa del lado del crédito es el
+subsidio de intereses Creditop para créditos de la app (ver `creditopx-portfolio-servicing`).
 
 Los flags se leen de Remote Config del proyecto de cada flavor (dev y producción; el flavor mock usa
 sus valores por defecto) y fallan abierto: sin red o con un valor inválido rige el valor por defecto.
-Además de la campaña hay dos de versión:
+En `FirebaseFeatureFlagsClient`, si el arranque encuentra al menos un valor remoto en caché fija la
+foto de sesión de todos los flags no `realtime`; sin caché previa (instalación nueva o reinstalación),
+cada flag de sesión se fija en su primera lectura (`evaluate`), de modo que los aún no leídos antes
+del primer `refresh` toman en esa misma sesión el valor descargado. Además de la campaña hay dos de
+versión:
 
 - `ff_min_app_version` (en vivo, un valor por plataforma): con la versión instalada por debajo, toda
   ruta, deep links incluidos, va a la pantalla de actualización obligatoria;
@@ -255,7 +259,7 @@ no existe en el User Pool la app lo crea en Cognito con `signUp` y usa las APIs 
 legacy (ver la entrada por OTP). Lo resuelve un solo provider (`authCognitoSignupEnabled`). El flavor
 mock no lo lee: siempre corre el flujo nuevo.
 
-Hay tres más:
+Hay cuatro más:
 
 - `ff_ad_consent_prompt` (en vivo, **encendido** por defecto): el interruptor de la pantalla de
   consentimiento de medición publicitaria (Meta y Google), que sale en el registro y una vez a quien
@@ -266,7 +270,10 @@ Hay tres más:
 - `ff_posthog_enabled` (de sesión, **apagado** por defecto): kill switch de PostHog en producción
   (mismos eventos, pantallas e identidad que GA4 al proyecto Mobile App). Apagado (también sin red ni
   caché) no inicializa el SDK ni envía eventos; en dev envía siempre y en mock nunca. Lo resuelve
-  `posthogEnabledProvider` una vez por arranque.
+  `posthogEnabledProvider` una vez por arranque;
+- `ff_subscription_promo_code` (de sesión, JSON `{}` por defecto): código de descuento de la
+  suscripción para el paywall de Salud financiera. Vacío no aplica código; la tienda decide quién
+  tiene derecho y `ends_at` corta el código en la app.
 
 La app también trae el mecanismo para apagar un flujo entero (`ff_flow_<flujo>`, que manda sus rutas a
 «no disponible»), pero en `main-pro` no hay ningún flujo declarado (`appFlowKillSwitches` vacío).

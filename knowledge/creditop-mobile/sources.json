@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Creditop Mobile: la app del cliente final",
   "summary": "Qué hace la app Flutter del consumidor (rama main-pro) y qué valida el backend de cada paso: OTP por Cognito o legacy y el registro MOBA, comercios y preaprobación por lotes, canales de compra por sedes y el código de self-manager (que ignora el canal y vence en UTC), Mis créditos y el cupo rotativo, Salud Financiera gratuita o premium por el beneficio de entitlement, identidad ADO sólo para premium; el regalo de premium por reglas versionadas, la identidad que identity-service no aprueba al volver, el registro de push sin backend, y la campaña de cero interés y la versión mínima por flags de Remote Config.",
-  "reviewedAt": "2026-12-01T17:02:16+00:00",
+  "reviewedAt": "2026-12-03T17:04:57+00:00",
   "sources": [
     {
       "repo": "creditop-mobile",
@@ -16,8 +16,8 @@
     {
       "repo": "creditop-mobile",
       "path": "app/lib/config/router/app_routes.dart",
-      "commit": "fad16096636b6af6a5123a92acadf5f1bcb48be1",
-      "blob": "8f3a6948bfa6608aa5d872c1dcba134e5248cbde",
+      "commit": "93aa3e8394c3a4bafcd9308cf52bd1b5f26b2b0c",
+      "blob": "1d5b289d8a05c52c9a2c4102780cfe29b03ad20e",
       "sections": [
         "con-que-servicios-habla",
         "campana-de-cero-interes-y-flags-remotos"
@@ -35,8 +35,8 @@
     {
       "repo": "creditop-mobile",
       "path": "app/lib/infrastructure/auth/datasources/backend_lo_datasource.dart",
-      "commit": "8e709f929b9f93258c58cd2e532aea9ea4a739f6",
-      "blob": "42f79ca7095eb1d4148dd4a5b42b226a5da413ef",
+      "commit": "93aa3e8394c3a4bafcd9308cf52bd1b5f26b2b0c",
+      "blob": "382ed7fa651a378994fa21c3d3c45f7ab8a910bf",
       "sections": [
         "entrada-otp-por-celular-y-registro-legacy-o-mobileonboardingv1"
       ]
@@ -179,8 +179,8 @@
     {
       "repo": "creditop-mobile",
       "path": "app/lib/infrastructure/subscriptions/gateways/revenue_cat_subscription_gateway.dart",
-      "commit": "8e709f929b9f93258c58cd2e532aea9ea4a739f6",
-      "blob": "e7d1fde118cca32d6e5baafa34356395fdb07db0",
+      "commit": "93aa3e8394c3a4bafcd9308cf52bd1b5f26b2b0c",
+      "blob": "bd7c8c81828d2f8f3d93500eef45a0de8c6153f3",
       "sections": [
         "salud-financiera-gratuita-y-premium"
       ]
@@ -413,8 +413,8 @@
     {
       "repo": "creditop-mobile",
       "path": "app/lib/config/feature_flags/feature_flags.gen.dart",
-      "commit": "352b4d573152ca3ee0aa42191c6ccdec06687989",
-      "blob": "fe469cdffaf35af63d08b9406a7c0fed1bf9e8b7",
+      "commit": "93aa3e8394c3a4bafcd9308cf52bd1b5f26b2b0c",
+      "blob": "e1da2fa83176a81608d1dd04a32858eccd8b325e",
       "sections": [
         "campana-de-cero-interes-y-flags-remotos"
       ]
@@ -422,8 +422,8 @@
     {
       "repo": "creditop-mobile",
       "path": "app/lib/config/dependency_injection.dart",
-      "commit": "352b4d573152ca3ee0aa42191c6ccdec06687989",
-      "blob": "2314c75430cabefa69720841bc081684784e580b",
+      "commit": "93aa3e8394c3a4bafcd9308cf52bd1b5f26b2b0c",
+      "blob": "dcfceaf77b0ca68d28f2f0891ab1166024871db2",
       "sections": [
         "campana-de-cero-interes-y-flags-remotos"
       ]
@@ -431,8 +431,8 @@
     {
       "repo": "creditop-mobile",
       "path": "app/lib/infrastructure/feature_flags/firebase_feature_flags_client.dart",
-      "commit": "8e709f929b9f93258c58cd2e532aea9ea4a739f6",
-      "blob": "3118a5da7e60c00d4667c89705763f92f45e7b41",
+      "commit": "93aa3e8394c3a4bafcd9308cf52bd1b5f26b2b0c",
+      "blob": "9cd1bc395f2533ad1666b842af794a8f533ab47d",
       "sections": [
         "campana-de-cero-interes-y-flags-remotos"
       ]
