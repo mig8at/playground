@@ -13,12 +13,9 @@ ramas: legacy-backend:CORE-654, frontend-monorepo:CORE-654
 
 - [x] Backend del cambio en `feature/CORE-654-imei-change` (legacy-backend, local, `ae3a6fa76`): rutas, servicio,
   historial `device_swaps` y los Specs S1–S8 pasando contra Candado (ver la pila).
-- [ ] Hacer que deshacer pueda quedar pendiente y reintentarse (como la liberación): desbloquear el nuevo y liberarlo
-  seguidos choca con la transición del teléfono (`DEVICE_INVALID_STATE`) y con la hipótesis 422. Termina con el caso
-  «falla desbloquear el viejo» en un estado de deshacer pendiente que se completa al reintentar, y su test.
-- [ ] Reintentar sola la liberación de los cambios en `release_pending` (un comando agendado) y no depender de un clic:
-  el teléfono aplica el desbloqueo cuando se conecta, y no se sabe cuándo. Termina con el comando y su test. Hoy queda
-  `needs_attention` con el nuevo enrolado y bloqueado sin crédito (ver la pila).
+- [x] Deshacer que puede quedar pendiente (`undo_pending`, con `pending_actions`) y el reintento solo de lo pendiente
+  (`device-swaps:retry` cada 10 min, tope `max_retries` = 144 → `needs_attention`): legacy-backend `72473ca2c`, front
+  `927c25a8e`. 30 tests; probado en el backoffice local contra Candado con transiciones (ver la pila).
 - [ ] Confirmar con producto qué es un crédito «elegible»; hoy: vigente, de path IMEI, con equipo y sin bloqueo en
   vuelo (Cómo se ataca, 2). Termina con la regla confirmada o ajustada.
   Depende de: Manuela Romero — regla de elegibilidad.
@@ -42,7 +39,8 @@ ramas: legacy-backend:CORE-654, frontend-monorepo:CORE-654
 - [ ] Mostrarle la pestaña a Joel y ajustar la forma si la quiere distinta.
   Depende de: Joel — su visto bueno.
 - [ ] Pedir el permiso nuevo en `authz-policies` y las rutas en el API gateway (infrastructure); termina con las
-  cinco rutas detrás de un permiso en dev.
+  ocho rutas (devices, devices/{ur}, swap, device-swaps, device-swaps/{id}, confirm, retry-release, retry-undo) detrás
+  de un permiso en dev.
 - [ ] Pasar la rama por Goldfish (`make goldfish-check`) antes de abrir el PR.
 
 ## Objetivo
@@ -128,8 +126,11 @@ tomadas el 2026-12-02 tras la revisión en frío (la pila dice por qué); lo que
    4. **en transacción**: `user_request_products.imei` al nuevo, el bloqueo vivo del viejo a `unlocked`, el del nuevo
       como fila `locked` (si se bloqueó), el historial en `releasing` → si falla, compensar como en 3;
    5. liberar el viejo → si falla, el historial queda en `release_pending` con el error: el crédito ya está bien (el
-      nuevo enrolado y en la base) y el viejo sigue gestionado; se reintenta con `retry-release` (pendiente).
-   Si una compensación falla, el historial queda en `needs_attention` con lo que quedó afuera, para resolver a mano.
+      nuevo enrolado y en la base) y el viejo sigue gestionado; se reintenta solo (`device-swaps:retry`, cada 10 minutos) o con `retry-release`.
+   Deshacer va en orden: volver a bloquear el viejo, desbloquear el nuevo y liberarlo (esto último espera al
+   desbloqueo). Lo que la plataforma rechaza porque el teléfono no aplicó todavía una orden queda en `pending_actions`,
+   el historial en `undo_pending`, y se reintenta igual. Después de `backoffice.device_swaps.max_retries` intentos
+   (144, un día) pasa a `needs_attention`, para resolver a mano.
 7. **Historial** (`device_swaps`): solicitud, producto, comercio, tenant usada, IMEI y equipo anterior y nuevo, quién
    pidió y quién confirmó (staff), fechas de pedido, OTP enviado y validado, canales y texto del OTP, resultado del OTP,
    cada paso con la respuesta del gateway, fecha efectiva y el motivo de una falla.
