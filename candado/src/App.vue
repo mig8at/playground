@@ -399,7 +399,7 @@ const kindOfStatus = (c) => {
 }
 async function qaWatch(imei) {
   const name = shortName(imei)
-  qaWatching.value = { ...qaWatching.value, [imei]: Date.now() }
+  qaWatching.value = { ...qaWatching.value, [imei]: qaWatching.value[imei] || Date.now() }
   qaTick.value = Date.now()
   qaTickRun()
   let last = ''
@@ -500,8 +500,15 @@ async function enrollAll() {
   if (!free.length && !stuck.length) return
   bulkRunning.value = 'enroll'
   qaLog('Lanzar todos', '', `${free.length} libres a enrolar y ${stuck.length} en cola a esperar otros 4 minutos`)
+  // Todos arrancan el cronómetro y el reload ya; se enrolan de a 4 a la vez.
+  const now = Date.now()
+  qaWatching.value = { ...qaWatching.value, ...Object.fromEntries(free.map((x) => [x.imei, now])) }
+  qaTick.value = now
+  qaTickRun()
   for (const x of stuck) qaWatch(x.imei)
-  for (const x of free) await enrollOne(x, { quiet: true })
+  const queue = [...free]
+  await Promise.all(Array.from({ length: 4 }, async () => { while (queue.length) await enrollOne(queue.shift(), { quiet: true }) }))
+  freeEnrolling.value = ''
   bulkRunning.value = ''
 }
 async function retireAll() {
@@ -522,7 +529,7 @@ async function retireAll() {
   await loadInventory(true)
 }
 async function enrollOne(x, { quiet = false } = {}) {
-  freeEnrolling.value = x.imei
+  if (!quiet) freeEnrolling.value = x.imei
   qa.value.error = ''
   let ok = false
   try {
@@ -531,9 +538,12 @@ async function enrollOne(x, { quiet = false } = {}) {
     qaLog('Enrolar', x.imei, ok ? `${shortName(x.imei)}: la plataforma lo aceptó (HTTP ${e.status})` : `la plataforma respondió HTTP ${e.status || '—'}${e.code ? ' · ' + e.code : ''}`, ok ? 'ok' : 'bad')
   } catch (err) { qaLog('Enrolar', x.imei, err.message, 'bad') }
   if (qaNewImei.value === x.imei) qaNewImei.value = ''
-  freeEnrolling.value = ''
-  if (ok) { qaPatchItem(x.imei, 'transition'); qaWatch(x.imei) }
-  else if (!quiet) await loadInventory(true)
+  if (!quiet) freeEnrolling.value = ''
+  if (ok) qaPatchItem(x.imei, 'transition')
+  // Se espera aunque haya fallado: la consulta dice lo que es de verdad (p. ej. ya lo enroló otra ventana) y, si sigue
+  // libre, la espera termina en la primera consulta.
+  if (ok || quiet) qaWatch(x.imei)
+  else await loadInventory(true)
 }
 async function qaEnroll() {
   qaBusy.value = true
