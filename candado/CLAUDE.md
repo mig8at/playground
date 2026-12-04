@@ -25,8 +25,7 @@ operación (`fault`) y el ensayo con otro orden o tenant (`swap`). El servidor n
   fallas marcadas y los pasos del cambio con su HTTP y su código.
 - **El IMEI nuevo se revisa solo** (desde el 2026-12-04, `server/otp.go`), al pegarlo o al teclear el dígito 15: primero
   sin preguntar (15 dígitos, Luhn, distinto del actual) y, si pasa, una consulta a la plataforma por el gateway
-  (`POST /api/imei-check`), que tarda al menos 700 ms (la mediana de la consulta real en el modo QA, de 0,5 a 4,7 s)
-  aunque las pausas estén apagadas. Mientras consulta, el botón dice «Consultando…» y está apagado; «Pedir el cambio» se
+  (`POST /api/imei-check`), que tarda lo que la consulta real (la demora de la plataforma simulada, abajo). Mientras consulta, el botón dice «Consultando…» y está apagado; «Pedir el cambio» se
   habilita sólo con ✓. ⚠ La consulta sólo dice si el IMEI **ya está
   enrolado**: si se PUEDE enrolar no lo sabe nadie hasta enrolarlo (en la plataforma real un IMEI inventado contesta igual
   que uno libre, medido con los teléfonos de prueba de qa). El backend hace la misma revisión, pero al pedir el cambio.
@@ -40,7 +39,13 @@ operación (`fault`) y el ensayo con otro orden o tenant (`swap`). El servidor n
   el ícono de la barra de abajo): cada pedido que el gateway le hizo a la plataforma, el último arriba, con el servicio de
   LB One (`/device/upload`, `/query/devices`, `/device/lock|unlock|release`, `/authorization/token`…), el pedido al
   gateway que lo disparó (`POST /devices/enroll`, `GET /devices/status`…, las rutas de `merchant-gateways`), la tenant, el
-  IMEI, la respuesta (HTTP y `resultCode`) y los ms. En local la plataforma es la simulada, pero las rutas y los cuerpos
+  IMEI, la respuesta (HTTP y `resultCode`) y los ms. La primera columna es un círculo: **naranja** (late) mientras la
+  plataforma no contesta, **verde** si contestó bien, **rojo** con un error (HTTP ≥ 400 o un `resultCode` que no es
+  `REQUEST_SUCCESS`). Con una llamada en curso, la consola se refresca cada medio segundo.
+- **Cada servicio de la plataforma simulada tarda como el real** (desde el 2026-12-04, `latency` en `server/wire.go`, con
+  ±20 % al azar), aunque «Con pausas» esté apagado; las pausas le suman 1,5 s. Medido en el modo QA el 2026-12-03 (la
+  mediana del gateway): consultar 710 ms (47), bloquear 1.536 ms (4), desbloquear 1.409 ms (4). **Supuestos**, sin medir:
+  enrolar y liberar 1,5 s, el token 0,4 s. Un cambio sin mora tarda así unos 4 s. En local la plataforma es la simulada, pero las rutas y los cuerpos
   son los del cliente del gateway (`lbonetest_client.go`): dice a qué servicios de Trustonic le pegaría el gateway de
   verdad. Vale para todo lo que pase por el gateway local (la revisión del IMEI, el ensayo, el backoffice local). En qa no
   se ve: la plataforma es la real y sus llamadas salen en el paso a paso. «Empezar de cero» la vacía.

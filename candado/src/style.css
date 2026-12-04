@@ -124,3 +124,10 @@ div.step-head { cursor: default }
 .wire .num { text-align: right }
 .wire td.wire-svc { white-space: normal; line-height: 1.4 }
 .wire tr.bad td { color: var(--status-bad) }
+
+.wire .dot-col { width: 1.5rem; padding-right: 0 }
+.wire .dot { margin: 0; width: 10px; height: 10px }
+.dot.pulse { animation: dot-pulse 1s ease-in-out infinite }
+@keyframes dot-pulse { 50% { opacity: 0.35 } }
+@media (prefers-reduced-motion: reduce) { .dot.pulse { animation: none } }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap }

@@ -8,6 +8,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"math/rand"
 	"net/http"
 	"time"
 )
@@ -21,7 +22,7 @@ type WireCall struct {
 	Op     string    `json:"op"`   // token · upload · query · lock · unlock · release · …
 	Tenant string    `json:"tenant,omitempty"`
 	IMEIs  []string  `json:"imeis,omitempty"`
-	Status int       `json:"status"`
+	Status int       `json:"status"`         // 0 mientras la plataforma no contesta
 	Code   string    `json:"code,omitempty"` // el resultCode de la respuesta (o del primer equipo)
 	Ms     int64     `json:"ms"`             // con la pausa incluida
 }
@@ -87,15 +88,33 @@ func codeOf(raw []byte) string {
 	return ""
 }
 
-// recordWire anota la llamada. Sin el candado tomado.
-func (s *Server) recordWire(w *recorder, r *http.Request, op string, body map[string]any, started time.Time) {
-	status := w.status
-	if status == 0 {
-		status = 200
+// latency es cuánto tarda la plataforma simulada en contestar cada servicio, para que local se vea como la real. Lo
+// medido viene del modo QA contra la plataforma real (candado/.data/qa-calls.jsonl, 2026-12-03, la mediana de lo que
+// tardó el gateway): consultar 710 ms (47 consultas, de 0,5 a 4,7 s), bloquear 1.536 ms (4), desbloquear 1.409 ms (4).
+// Enrolar, liberar y el token no se midieron (el modo QA no los hace): son SUPUESTOS, parecidos a bloquear.
+var latency = map[string]time.Duration{
+	"authorization/token": 400 * time.Millisecond, // supuesto
+	"query/devices":       710 * time.Millisecond,
+	"device/lock":         1536 * time.Millisecond,
+	"device/unlock":       1409 * time.Millisecond,
+	"device/upload":       1500 * time.Millisecond, // supuesto
+	"device/release":      1500 * time.Millisecond, // supuesto
+}
+
+// latencyOf da la demora de un servicio con ±20 % al azar, para que no salgan todas iguales.
+func latencyOf(op string) time.Duration {
+	d, ok := latency[op]
+	if !ok {
+		d = 500 * time.Millisecond
 	}
-	c := WireCall{At: started, Method: r.Method, Path: r.URL.RequestURI(), Op: op, IMEIs: imeisOf(body, r),
-		Status: status, Code: codeOf(w.buf.Bytes()), Ms: time.Since(started).Milliseconds()}
+	return d * time.Duration(80+rand.Intn(41)) / 100
+}
+
+// startWire anota la llamada en curso (sin respuesta todavía) y devuelve su número. Sin el candado tomado.
+func (s *Server) startWire(r *http.Request, op string, body map[string]any, started time.Time) int {
+	c := WireCall{At: started, Method: r.Method, Path: r.URL.RequestURI(), Op: op, IMEIs: imeisOf(body, r)}
 	s.mu.Lock()
+	defer s.mu.Unlock()
 	c.Tenant = s.tenantOf(r)
 	s.st.Seq++
 	c.Seq = s.st.Seq
@@ -103,6 +122,22 @@ func (s *Server) recordWire(w *recorder, r *http.Request, op string, body map[st
 	if len(s.st.Wire) > 300 {
 		s.st.Wire = s.st.Wire[len(s.st.Wire)-300:]
 	}
+	return c.Seq
+}
+
+// finishWire le pone a la llamada lo que contestó y cuánto tardó. Sin el candado tomado.
+func (s *Server) finishWire(seq int, w *recorder, started time.Time) {
+	status := w.status
+	if status == 0 {
+		status = 200
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for i := len(s.st.Wire) - 1; i >= 0; i-- {
+		if s.st.Wire[i].Seq == seq {
+			s.st.Wire[i].Status, s.st.Wire[i].Code, s.st.Wire[i].Ms = status, codeOf(w.buf.Bytes()), time.Since(started).Milliseconds()
+			break
+		}
+	}
 	s.save()
-	s.mu.Unlock()
 }

@@ -20,11 +20,6 @@ import (
 	"time"
 )
 
-// checkMin es lo menos que tarda la revisión del IMEI: la mediana de la consulta a la plataforma real (710 ms en 48
-// consultas del modo QA, 2026-12-03; de 0,5 a 4,7 s). Así la interfaz se ve como con la real aunque las pausas estén
-// apagadas; con pausas, la plataforma simulada ya espera lo suyo.
-const checkMin = 700 * time.Millisecond
-
 const (
 	otpTTL         = 10 * time.Minute
 	otpMaxAttempts = 3
@@ -70,11 +65,8 @@ func (s *Server) checkNewIMEI(tenant, old, imei string) imeiCheck {
 	if imei == old {
 		return imeiCheck{Reason: "es el mismo IMEI que tiene hoy el crédito"}
 	}
-	started := time.Now()
+	// Tarda lo que tarda la consulta real: la demora la pone la plataforma simulada (wire.go).
 	c := s.callGateway("GET", "/devices/status?deviceIds="+url.QueryEscape(imei), tenant, nil)
-	if d := checkMin - time.Since(started); d > 0 {
-		time.Sleep(d)
-	}
 	if c.Error != "" {
 		return imeiCheck{Reason: "la plataforma de bloqueo no contesta", Call: c}
 	}

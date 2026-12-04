@@ -11,7 +11,7 @@
  * Lo de antes (créditos reales, llamadas, mensajes, fallas por operación) sigue por consola: `bin/candado`.
  * Todo lo que cambia lo cambia el servidor (`candado/server`); acá sólo se muestra y se pide.
  */
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { readSize, saveSize, fitRegions, cssSize, vResize, bindThemeToggle } from './workbench.js'
 
 const EMPTY = { phoneStart: null, focus: '', lineage: [], devices: [], knobs: {}, events: [], gatewayUp: false, gateway: '', failAt: [], paceMs: 0, messages: [], otp: null, wire: [] }
@@ -285,6 +285,7 @@ async function onNewImei(v) {
   if (!luhnOK(imei)) { imeiCheck.value = { state: 'bad', text: 'el último dígito no cuadra (Luhn): revisá que esté bien copiado' }; return }
   if (phone.value && imei === phone.value.imei) { imeiCheck.value = { state: 'bad', text: 'es el mismo IMEI que tiene hoy el crédito' }; return }
   imeiCheck.value = { state: 'checking', text: 'consultando la plataforma…' }
+  setTimeout(load, 150) // para que la consola alcance a mostrar la consulta en curso
   try {
     const r = await api('POST', '/imei-check', { tenant: phone.value?.tenant, old: phone.value?.imei, imei })
     if (seq !== checkSeq) return
@@ -444,8 +445,18 @@ const WIRE_OP = {
 const wireRows = computed(() => (state.value.wire || []).slice().reverse().map((c) => {
   const short = { 'device/upload': 'upload', 'query/devices': 'query', 'device/lock': 'lock', 'device/unlock': 'unlock', 'device/release': 'release', 'device/pinunlock': 'pinunlock', 'device/notify': 'notify', 'authorization/token': 'token' }[c.op] || c.op
   const info = WIRE_OP[short] || { label: c.op, from: '' }
-  return { ...c, label: info.label, from: info.from, ok: c.status < 400 && (!c.code || c.code === 'REQUEST_SUCCESS') }
+  const tone = !c.status ? 'warn' : c.status < 400 && (!c.code || c.code === 'REQUEST_SUCCESS') ? 'ok' : 'bad'
+  return { ...c, label: info.label, from: info.from, tone, ok: tone !== 'bad',
+    toneLabel: tone === 'warn' ? 'esperando la respuesta' : tone === 'ok' ? 'respondió bien' : 'respondió con error' }
 }))
+// Mientras una llamada espera respuesta, la consola se refresca cada medio segundo para verla cambiar de color.
+const wirePending = computed(() => (state.value.wire || []).some((c) => !c.status))
+let fastTimer = null
+watch(wirePending, (v) => {
+  clearInterval(fastTimer)
+  fastTimer = v ? setInterval(() => { if (!running.value) load() }, 500) : null
+})
+onBeforeUnmount(() => clearInterval(fastTimer))
 const toggleSidebar = () => { sidebarOpen.value = !shown.value.sidebar; saveSize('candado.sidebar-open', sidebarOpen.value ? 1 : 0) }
 const toggleAux = () => { auxOpen.value = !shown.value.aux; saveSize('candado.aux-open', auxOpen.value ? 1 : 0) }
 const onResize = () => { viewportW.value = window.innerWidth }
@@ -720,9 +731,10 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
       </div>
       <div class="region-body wire-body">
         <table v-if="env === 'local' && wireRows.length" class="wire">
-          <thead><tr><th>hora</th><th>servicio de LB One</th><th>IMEI</th><th>respuesta</th><th class="num">ms</th></tr></thead>
+          <thead><tr><th class="dot-col"><span class="sr-only">estado</span></th><th>hora</th><th>servicio de LB One</th><th>IMEI</th><th>respuesta</th><th class="num">ms</th></tr></thead>
           <tbody>
-            <tr v-for="c in wireRows" :key="c.seq" :class="c.ok ? '' : 'bad'">
+            <tr v-for="c in wireRows" :key="c.seq" :class="c.tone === 'bad' ? 'bad' : ''">
+              <td class="dot-col"><span class="dot" :class="[c.tone, { pulse: c.tone === 'warn' }]" :title="c.toneLabel" :aria-label="c.toneLabel"></span></td>
               <td class="mono">{{ clock(c.at) }}</td>
               <td class="wire-svc">
                 <strong>{{ c.label }}</strong>
@@ -730,8 +742,8 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
                 <div class="muted">pedido al gateway: {{ c.from }}{{ c.tenant ? ` · tenant ${c.tenant}` : '' }}</div>
               </td>
               <td class="mono">{{ (c.imeis || []).join(', ') || '—' }}</td>
-              <td class="mono">{{ c.status }}{{ c.code && c.code !== 'REQUEST_SUCCESS' ? ' · ' + c.code : '' }}</td>
-              <td class="mono num">{{ c.ms }}</td>
+              <td class="mono">{{ c.status ? c.status : 'esperando…' }}{{ c.code && c.code !== 'REQUEST_SUCCESS' ? ' · ' + c.code : '' }}</td>
+              <td class="mono num">{{ c.status ? c.ms : '' }}</td>
             </tr>
           </tbody>
         </table>

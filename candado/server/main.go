@@ -451,11 +451,16 @@ func (s *Server) lbone(rw http.ResponseWriter, r *http.Request) {
 	if r.Body != nil {
 		_ = json.NewDecoder(r.Body).Decode(&body)
 	}
-	// La consola: se anota al final, con lo que se contestó (corre después de soltar el candado).
+	// La consola: la llamada aparece en curso al llegar y se completa con lo que se contestó (después de soltar el
+	// candado: los defer corren al revés).
+	started := time.Now()
 	w := &recorder{ResponseWriter: rw}
-	defer s.recordWire(w, r, op, body, time.Now())
+	seq := s.startWire(r, op, body, started)
+	defer s.finishWire(seq, w, started)
 
-	// «Con pausas»: cada llamada tarda, como para ver avanzar un cambio que viene del backoffice.
+	// Cada servicio tarda lo que tarda la plataforma real (wire.go), y «Con pausas» le suma lo suyo, como para ver
+	// avanzar un cambio que viene del backoffice.
+	time.Sleep(latencyOf(op))
 	s.mu.Lock()
 	pace := s.st.PaceMs
 	s.mu.Unlock()
