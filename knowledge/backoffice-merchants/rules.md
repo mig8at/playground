@@ -82,15 +82,19 @@ zonas, costos por entidad, imágenes, activaciones, entidades del comercio, `rul
 ## El gateway del backoffice
 
 En `infrastructure`, `environments/development/api-gateway-backoffice/terragrunt.hcl` publica
-`backoffice-api.dev.creditop.com` (stage `dev`). Las rutas pasan por el authorizer `backoffice-authorizer`, la lambda
-`backoffice-cognito-authorizer-development`, que cachea por token y por ruta porque decide ruta por ruta. El gateway
-reescribe el host hacia el servicio interno y agrega cuatro cabeceras que salen de lo que devuelve el authorizer:
-`x-cognito-identity-id`, `x-cognito-username`, `x-user-profile-id` y `x-principal-id`.
+`backoffice-api.dev.creditop.com` (stage `dev`). Las rutas protegidas pasan por el authorizer `backoffice-authorizer`,
+la lambda `backoffice-cognito-authorizer-development`, que decide endpoint por endpoint y en `development` cachea por
+token, método HTTP y path (`$request.header.Authorization`, `$context.httpMethod`, `$context.path`), ya que detrás de las
+rutas `{proxy+}` el `routeKey` es el mismo para todos. El gateway reescribe el host hacia el servicio interno y agrega
+cinco cabeceras que salen de lo que devuelve el authorizer: `x-cognito-identity-id`, `x-cognito-username`,
+`x-user-profile-id`, `x-principal-id` y `x-user-id` (estas dos últimas con `$context.authorizer.principal_id`).
 
-En `development`, esas cuatro cabeceras se declaran una sola vez en el mapa `authorizer_request_parameters` de
+En `development`, esas cinco cabeceras se declaran una sola vez en el mapa `authorizer_request_parameters` de
 `backoffice-authorizer`, y el módulo `api-gateway` las aplica a todas las rutas que usan ese authorizer; cada ruta lleva
-solo `overwrite:header.host` y `overwrite:path` (salvo los `POST` de creación e inicio de campañas de WhatsApp, que añaden
-`overwrite:header.x-user-id` con `$context.authorizer.principal_id`). En `prod` (`environments/prod/api-gateway-backoffice/terragrunt.hcl`,
+solo `overwrite:header.host` y `overwrite:path`. En `routes_backoffice_legacy`, todo el backoffice legacy va detrás de
+cinco rutas comodín por método (`GET`, `POST`, `PUT`, `PATCH` y `DELETE /legacy-api/backoffice/{proxy+}`, sin `ANY` ni
+`OPTIONS` para no devolver 401 al preflight CORS): el authorizer resuelve el endpoint por método y path contra
+`authz-policies` y niega lo que no esté en ella. En `prod` (`environments/prod/api-gateway-backoffice/terragrunt.hcl`,
 `backoffice-api.creditop.com`, stage `prod`, authorizer `backoffice-cognito-authorizer-production`), no existe
 `authorizer_request_parameters` y cada ruta protegida repite las cabeceras de identidad en `request_parameters`:
 `x-cognito-identity-id` y `x-principal-id` siempre, y `x-user-profile-id` en todas salvo las de `access-service` y las
