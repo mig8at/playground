@@ -208,7 +208,7 @@ function vacioYBarandas(lv,qs,U,esc,arriba){const V=DUPLEX.vacio,W=Math.round(U.
 
 // ¿El módulo de fachada con centro (x, z) en el borde de L es la punta de una esquina? La misma cuenta que town3d: el módulo
 // k (0, 1, 2) de su casilla de CELL m a lo largo de la fachada; en una punta (k 0 o 2), si la casilla siguiente a lo largo
-// no es de ningún lote, ahí va la pieza de esquina de la mansarda (Roof_SlateCornice_Corner), sin ventana.
+// no es de ningún lote o es de uno más bajo, ahí va la pieza de esquina de la mansarda (Roof_SlateCornice_Corner), sin ventana.
 // EL BORDE de una unión de rectángulos que se tocan sin pisarse (las partes de un edificio en L, los cuartos de arriba de un
 // dúplex): los tramos de sus lados que no comparte con otro, {h, fija, a0, a1, sg —hacia adentro—}
 export function bordesDe(rs){const out=[];
@@ -225,7 +225,8 @@ function contornoDe(L){const ps=L.parts||[],adentro=(x,z)=>ps.some(p=>x>=p.x&&x<
 const medioDeCasilla=c=>Math.round((c-(Math.floor(c/CELL)+.5)*CELL)/2)===0;
 function esquinaDe(bp,L){const de=loteEn(bp),r=L.rect,W=bp.map.W,H=bp.map.H,lote=(x,y)=>x>=0&&y>=0&&x<W&&y<H?de(x,y):-1;
  return (x,z)=>{const n=Math.abs(z-r.y)<.05?[0,-1]:Math.abs(z-r.y-r.h)<.05?[0,1]:Math.abs(x-r.x)<.05?[-1,0]:[1,0],cx=Math.floor((x-n[0]*.1)/CELL),cy=Math.floor((z-n[1]*.1)/CELL),t=[n[1],-n[0]];
-  const o=(x-(cx+.5)*CELL)*t[0]+(z-(cy+.5)*CELL)*t[1],k=Math.round(o/2)+1,endS=k===0?-1:k===2?1:0;return !!endS&&lote(cx+t[0]*endS,cy+t[1]*endS)<0;};}
+  const o=(x-(cx+.5)*CELL)*t[0]+(z-(cy+.5)*CELL)*t[1],k=Math.round(o/2)+1,endS=k===0?-1:k===2?1:0;const o2=endS?lote(cx+t[0]*endS,cy+t[1]*endS):-1;return !!endS&&(o2<0||(bp.lots.find(l=>l.id===o2)?.floors||0)<L.floors);};}
+// (2026-12-03: también donde el de al lado es más bajo —ahí la mansarda tiene pendiente y dobla—, como town3d)
 
 // EL PENTHOUSE (2026-11-22, Miguel: «apóyate de internet, ve apartamentos dúplex y si es el caso redimensiónalos, que sean
 // más grandes: serían más costosos, o todo el piso»). Un dúplex de menos de ~100 m² casi no gana nada frente a un piso de una

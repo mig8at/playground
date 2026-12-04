@@ -243,11 +243,14 @@ export const BARANDA='Baranda_Barrotes',BARANDA_MEDIDA={alto:1.05,paso:.11,barro
 // piezas propias, hechas de cajas y prismas (deCajas). Remate_Baranda: el antepecho bajo de 46 cm con su baranda metálica arriba —llega a
 // los 0,80 m del pretil: el salto entre azoteas no cambia—; Remate_Fronton: un frontón escalonado de tres tramos con las tapas biseladas,
 // hasta 1,34 m —va sólo sobre la calle, donde no hay a qué azotea saltar: town3d lo decide—)
-export function rematesLowPoly(kit){if(kit.pieces.Remate_Baranda)return;const B=(x0,x1,y0,y1,z0,z1,mat,extra={})=>({x0,x1,y0,y1,z0,z1,mat,...extra});
+export function rematesLowPoly(kit){if(kit.pieces.Remate_Baranda&&kit.pieces.Medianera_Adentro)return;const B=(x0,x1,y0,y1,z0,z1,mat,extra={})=>({x0,x1,y0,y1,z0,z1,mat,...extra});
  kit.pieces.Remate_Fronton=deCajas([B(-1,1,0,.72,-.2,.04,'MI_Trim'),B(-.72,.72,.72,1.06,-.2,.08,'MI_Trim',{arriba:{x0:-.62,x1:.62}}),B(-.36,.36,1.06,1.34,-.2,.12,'MI_Trim',{arriba:{x0:-.24,x1:.24}})],'Remate_Fronton');
  // (Remate_Culata: sobre el muro que asoma encima de un vecino más bajo, una tapa lisa de 12 cm de vuelo —la cornisa de 42 cm volaba sobre la
  // azotea del vecino y tapaba la salida de su escalera: validar-escalera-azotea, ciudad 1, L11—)
  kit.pieces.Remate_Culata=deCajas([B(-1,1,0,.72,-.2,0,'MI_Trim'),B(-1,1,.72,.84,-.2,.12,'MI_Trim')],'Remate_Culata');
+ // (Medianera_Adentro —2026-12-03—: sólo la cara de adentro del muro liso, para los pisos que tapa el vecino: la de afuera no se ve nunca y,
+ // en el mismo plano que el borde de la losa del vecino más bajo, titilaba —validar-triangulos—)
+ kit.pieces.Medianera_Adentro=deCajas([B(-1,1,0,3,-.2,-.19,'MI_InteriorWall',{muro:true,caras:'nz'})],'Medianera_Adentro');
  kit.pieces.Remate_Baranda=deCajas([B(-1,1,0,.46,-.2,.06,'MI_Trim'),B(-1,1,.76,.8,-.04,.02,'MI_Trim_MetalConcrete'),B(-.98,-.92,.46,.76,-.04,.02,'MI_Trim_MetalConcrete'),B(.92,.98,.46,.76,-.04,.02,'MI_Trim_MetalConcrete'),B(-.03,.03,.46,.76,-.04,.02,'MI_Trim_MetalConcrete')],'Remate_Baranda');}
 function barandaBarrotes(kit){if(kit.pieces[BARANDA])return;const B=BARANDA_MEDIDA,g=[];
  const caja=(x0,x1,y0,y1,z0,z1)=>{const b=new THREE.BoxGeometry(x1-x0,y1-y0,z1-z0);b.translate((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);g.push(b);};/* (indexadas, con su uv: las junta bake con las demás piezas del mismo material) */

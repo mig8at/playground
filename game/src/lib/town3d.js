@@ -118,7 +118,7 @@ export function stairKind(type,fs){const e=fs?.spec?.estilo,fam=fs?.spec?.famili
 export const STAIR_SOFF=.18,STAIR_TH=.045;
 // El canto de la losa en el hueco: de Y−0,13 a Y+0,03 (tapa el cielo raso en Y−0,1 y el muro de abajo, que llega a
 // Y−0,12) y 4 cm de espesor detrás de la cara de cada pared. El cuadro del rincón: su borde de abajo a 1,2 m.
-export const STAIR_CANTO={y0:-.13,y1:.03,e:.04},STAIR_CUADRO=1.2;
+export const STAIR_CANTO={y0:-.13,y1:.03,techo:.21,e:.04},STAIR_CUADRO=1.2;// (techo: hasta dónde sube en la azotea, cuya losa —Roof_4x4— está a +0,20)
 export function stairOf(sd,floors,FLOOR){
  const FR=sd.fr,BK=sd.bk,run=sd.d-FR-BK,W=sd.w||2,HW=W/2,P=(a,b)=>[sd.x+sd.ux*a+sd.vx*b,sd.z+sd.uz*a+sd.vz*b],local=(x,z)=>{const dx=x-sd.x,dz=z-sd.z;return [dx*sd.ux+dz*sd.uz,dx*sd.vx+dz*sd.vz];};
  const rect=(a0,b0,a1,b1)=>{const [x0,z0]=P(a0,b0),[x1,z1]=P(a1,b1);return {x:Math.min(x0,x1),z:Math.min(z0,z1),w:Math.abs(x1-x0),h:Math.abs(z1-z0)};};
@@ -242,18 +242,21 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
   const medioDe=(x,y,dx,dy)=>{const l=porLado.get(dx+','+dy+','+(dx?x:y));if(!l)return false;const o=[...l].sort((a,b)=>a-b);return o[(o.length-1)>>1]===(dx?y:x);};
   // (LA CARA DE ADENTRO DE LA MEDIANERA —2026-12-03, Miguel: «paredes que no se ven»—: junto a un vecino, cada uno ponía sólo su pared de
   // choque, y el muro que se ve, por encima del vecino; por debajo no lo dibujaba ninguno de los dos y desde adentro de un apartamento se
-  // veía la calle de más allá. Ahora cada piso que tapa el vecino lleva el muro liso de su fachada —la pieza trae su cara de adentro—)
+  // veía la calle de más allá. Ahora cada piso que tapa el vecino lleva la cara de adentro del muro liso —Medianera_Adentro, downtown3d—)
   for(const [x,y] of cells)for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;if(sameLot(nx,ny,id))continue;
    const ex=(x+.5+dx*.5)*S,ez=(y+.5+dy*.5)*S,tx=dy,tz=-dx,ry=Math.atan2(dx,dy),h=dy!==0,lineKey=h?'h:'+ez.toFixed(2):'v:'+ex.toFixed(2);
    const other=lotAtCell(nx,ny);
    // Medianera: la pared de choque la pone cada uno de su lado; por encima del vecino más bajo, el muro que asoma es
    // fachada (con las ventanas que el plano le pone en esos pisos).
    // (con mansarda: frente a un vecino igual de alto o más, el muro llega a su cubierta; si no, ahí hay pendiente y es pretil)
-   let f0=0;if(other>=0){const O=lots[other];for(let f=0;f<Math.min(O.floors,L.floors);f++)for(let k=0;k<3;k++){const c=-S/2+1+2*k;items.push({piece:fs.plain,x:ex+tx*c,y:f*FLOOR,z:ez+tz*c,ry,tint:tintCul});}wallAny(ex-tx*S/2,ez-tz*S/2,ex+tx*S/2-dx*THIN,ez+tz*S/2-dy*THIN,-1e3,L.h+(fs.mansard&&O.floors>=L.floors?MANSARDA.alto:AZOTEA.pretil));
+   let f0=0;if(other>=0){const O=lots[other];for(let f=0;f<Math.min(O.floors,L.floors);f++)for(let k=0;k<3;k++){const c=-S/2+1+2*k;items.push({piece:'Medianera_Adentro',x:ex+tx*c,y:f*FLOOR,z:ez+tz*c,ry});}wallAny(ex-tx*S/2,ez-tz*S/2,ex+tx*S/2-dx*THIN,ez+tz*S/2-dy*THIN,-1e3,L.h+(fs.mansard&&O.floors>=L.floors?MANSARDA.alto:AZOTEA.pretil));
     {const top=O.h+(O.raise||0),from=Math.min(O.floors,L.floors)*FLOOR+R;// entre el techo del vecino y donde empieza lo nuestro
      if(from-top>.02&&O.floors<=L.floors)for(let k=0;k<3;k++){const c=-S/2+1+2*k;fixed.push({piece:fs.plain,x:ex+tx*c,y:top,z:ez+tz*c,ry,sy:(from-top)/3,tint:tintCul});}}
     if(O.floors>=L.floors){// con mansarda, por encima del vecino asoma el muro de la mansarda (3 m)
-     if(fs.mansard&&O.floors===L.floors&&!(O.fs?.mansard))for(let k=0;k<3;k++){const c=-S/2+1+2*k;items.push({piece:fs.plain,x:ex+tx*c,y:L.h,z:ez+tz*c,ry,tint});}
+     // (y si el vecino también tiene mansarda, o es más alto, va igual su cara de adentro —de afuera la tapa el vecino—: ahí no hay pendiente
+     // —techos.js— y ninguno de los dos lo ponía; el altillo de un dúplex seguía de largo en el del vecino. Neon, 2026-12-03:
+     // ciudad 1, L53 y L55)
+     if(fs.mansard){const afuera=O.floors===L.floors&&!(O.fs?.mansard);for(let k=0;k<3;k++){const c=-S/2+1+2*k;items.push(afuera?{piece:fs.plain,x:ex+tx*c,y:L.h,z:ez+tz*c,ry,tint}:{piece:'Medianera_Adentro',x:ex+tx*c,y:L.h,z:ez+tz*c,ry});}}
      continue;}f0=O.floors;}
    // (2026-11-21: qué va en cada módulo —muro, ventana y cuál, vidriera, balcón, ventana doble— ya no se decide acá: lo
    // trae el plano, B.modulos —engine/fachada-piezas.js—, con las mismas reglas con las que se decidía; validar-fachada-piezas
@@ -345,7 +348,9 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
     if(!fs.mansard){const remate=other>=0?'Remate_Culata':fs.cornice==='Cornice_Metal_Center'?'Remate_Baranda':fronton&&other<0&&k===1&&medioDe(x,y,dx,dy)?'Remate_Fronton':fs.cornice;items.push({piece:remate,x:mx,y:L.h,z:mz,ry,tint});}
     // (la caseta del ascensor —techos.js: sin pendiente en ese tramo—: muro derecho hasta la cubierta, y choca hasta ahí)
     else if(B.mansarda&&!pendienteEn(B.mansarda,mx,mz)){items.push({piece:fs.plain,x:mx,y:L.h,z:mz,ry,tint});wseg(m0,m1,L.h-.1,L.h+MANSARDA.alto);}
-    else{const endS=k===0?-1:k===2?1:0,outer=endS&&lotAtCell(x+tx*endS,y+tz*endS)<0;// en la punta de una esquina, la pieza de esquina
+    else{const endS=k===0?-1:k===2?1:0,alLado=endS?lotAtCell(x+tx*endS,y+tz*endS):-1,outer=endS&&(alLado<0||lots[alLado].floors<L.floors);// en la punta de una esquina, la pieza de esquina
+     // (la mansarda dobla también donde el de al lado es más bajo —techos.js le pone pendiente a ese lado—: antes sólo en la
+     // calle, y junto a un vecino bajo se encimaban la pieza del medio y la de la esquina. Neon, 2026-12-03: ciudad 1, L4 junto a L5)
      // (en un dúplex —engine/duplex.js— la buhardilla va donde el plano pone una —la ventana de un cuarto de arriba—, y nunca
      // sobre el vacío de la sala a doble altura: desde abajo se veía por dentro, con su fondo flotando. Miguel: «elimina los
      // polígonos que no aportan». Fuera de los dúplex, la de antes: el módulo del medio, a veces)
@@ -382,6 +387,11 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
   // mostrador): {x, z, yaw, f}.
   let escI0=-1;const pcs=[],staff=[],boxes=[],models=[],seats=[],sleeps=[],innerLeaves=[],cortinasLote=[],who='civil';
   const box=(x,y,z,sx,sy,sz,color,f,ry=0)=>boxes.push({x,y,z,sx,sy,sz,color,f,ry});
+  // (EL RINCÓN DE ADENTRO DE UNA L —2026-12-03, Neon—: donde la fachada hace esquina hacia adentro del lote, las caras de adentro
+  // de los dos muros —a WALL_T de la fachada— no se tocan: quedaba un hueco de 20 × 20 cm de alto entero por el que se veía el
+  // color de afuera (ciudad 1, L15, en (30, 102)). Una columna de la pared de adentro, por piso, lo tapa)
+  for(const [x,y] of cells)for(const [sx,sz] of [[1,1],[1,-1],[-1,1],[-1,-1]]){if(!sameLot(x+sx,y,id)||!sameLot(x,y+sz,id)||sameLot(x+sx,y+sz,id))continue;
+   const vx=(x+.5+sx*.5)*S,vz=(y+.5+sz*.5)*S,a=WALL_T+.01;for(let f=0;f<L.floors;f++)box(vx-sx*a/2,f*FLOOR,vz-sz*a/2,a,FLOOR,a,WALL_COLOR,f);}
   // Una pieza de Tienda (F_*) apoyada en (x, y, z): centrada por su caja, con la base en y.
   const food=(name,x,y,z,ry,f)=>{const m=furniture?.[name];if(!m)return;const sc=m.scale||1,b=m.box,ox=(b.max.x+b.min.x)/2*sc,oz=(b.max.z+b.min.z)/2*sc,c2=Math.cos(ry),s2=Math.sin(ry);
    models.push({name,x:x-(ox*c2+oz*s2),y:y-b.min.y*sc,z:z-(-ox*s2+oz*c2),ry,s:sc,f});};
@@ -749,7 +759,8 @@ export function stairBoxes(ST,M,{floors,FLOOR,hallC,A0=ESCALERA.borde,A1,BD,box,
    // que en el hueco, de canto, se veía entre los dos planos hasta el cuarto de al lado. Una franja de STAIR_CANTO, del
    // color de la escalera (hallC), a ras de las caras de las paredes (A0, A1, BD) y del borde del vano (FR), la cierra.
    const CA=STAIR_CANTO;
-   for(let f=1;f<floors;f++){const y=f*FLOOR+CA.y0,hh=CA.y1-CA.y0,mb=(FR+BD)/2,lb=BD-FR,ma=(A0+A1)/2,la=A1-A0+2*CA.e;
+   // (en la azotea, hasta la losa del techo: quedaban 17 cm abiertos entre el cielo raso y el techo alrededor de todo el hueco —Neon, 2026-12-03—)
+   for(let f=1;f<floors;f++){const y=f*FLOOR+CA.y0,hh=(ST.azotea&&f===floors-1?CA.techo:CA.y1)-CA.y0,mb=(FR+BD)/2,lb=BD-FR,ma=(A0+A1)/2,la=A1-A0+2*CA.e;
     sbox(A0-CA.e/2,mb,y,CA.e,lb,hh,hallC,f-1);sbox(A1+CA.e/2,mb,y,CA.e,lb,hh,hallC,f-1);
     sbox(ma,BD+CA.e/2,y,la,CA.e,hh,hallC,f-1);sbox(ma,FR-CA.e/2,y,la,CA.e,hh,hallC,f-1);}
    // El rincón bajo el carril B de planta baja (ST.nook): la cara de lo macizo que lo cierra, un cuadro colgado en ella y

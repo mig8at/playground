@@ -64,9 +64,16 @@ export function duplexDeLote(B,L,{box,wallAny,color='#ece6da',FLOOR=3}){
    // (la baranda, del catálogo —objetos3d baranda_entrepiso—, a lo largo de su tramo)
    for(const [a0,a1] of tramos){const m=(a0+a1)/2,len=a1-a0;
    cs.push(...placeParts(OBJETOS.baranda_entrepiso.piezas({w:len}),{x:h?m:f,y:y0,z:h?f:m,ry:h?0:Math.PI/2},{f:L.floors,baranda:true}));
-   if(h)wallAny(a0,f-.04,a1,f+.04,y0-.05,y0+BR.alto);else wallAny(f-.04,a0,f+.04,a1,y0-.05,y0+BR.alto);
-   // (el canto del entrepiso, que se ve desde abajo: una viga de DUPLEX3D.canto bajo la baranda)
-   cs.push(h?{x:m,y:y0-DUPLEX3D.canto,z:f,sx:len,sy:DUPLEX3D.canto,sz:.12,color:'#e2d6bf',f:L.floors-1}:{x:f,y:y0-DUPLEX3D.canto,z:m,sx:.12,sy:DUPLEX3D.canto,sz:len,color:'#e2d6bf',f:L.floors-1});}}
+   if(h)wallAny(a0,f-.04,a1,f+.04,y0-.05,y0+BR.alto);else wallAny(f-.04,a0,f+.04,a1,y0-.05,y0+BR.alto);}}
+  // EL CANTO DEL ENTREPISO, que se ve desde abajo: una viga de DUPLEX3D.canto en todo el borde del hueco —la unión de la
+  // escalera y el vacío— que tiene losa del otro lado. (2026-12-03, Neon: antes iba sólo bajo la baranda, y en la llegada de
+  // la escalera y en los 60 cm junto a la pendiente, donde la baranda no entra, se veía la losa de canto, abierta entre el
+  // piso y el cielo raso: 296 puntos de borde en la ciudad 1)
+  {const rs=[E,...(u.vacios||[])],enHueco=(x,z)=>rs.some(r=>x>r.x+.01&&x<r.x+r.w-.01&&z>r.y+.01&&z<r.y+r.h-.01),enLote=(x,z)=>(B.parts||[]).some(p=>x>p.x&&x<p.x+p.w&&z>p.y&&z<p.y+p.h);
+   for(const r of rs)for(const [h,f,a0,a1,sg] of [[true,r.y,r.x,r.x+r.w,-1],[true,r.y+r.h,r.x,r.x+r.w,1],[false,r.x,r.y,r.y+r.h,-1],[false,r.x+r.w,r.y,r.y+r.h,1]]){
+    const losa=a=>{const x=h?a:f+sg*.05,z=h?f+sg*.05:a;return !enHueco(x,z)&&enLote(h?a:f+sg*.3,h?f+sg*.3:a);};
+    let t0=null;for(let a=a0;a<a1-1e-6;a+=.05){const b=Math.min(a+.05,a1),ok=losa((a+b)/2);if(ok&&t0==null)t0=a;if(t0!=null&&(!ok||b>=a1-1e-6)){const t1=ok?b:a,m=(t0+t1)/2,len=t1-t0;t0=null;if(len<.04)continue;
+     cs.push(h?{x:m,y:y0-DUPLEX3D.canto,z:f,sx:len,sy:DUPLEX3D.canto,sz:.12,color:'#e2d6bf',f:L.floors-1}:{x:f,y:y0-DUPLEX3D.canto,z:m,sx:.12,sy:DUPLEX3D.canto,sz:len,color:'#e2d6bf',f:L.floors-1});}}}}
   for(const c of cs){box(c.x,c.y,c.z,c.sx,c.sy,c.sz,c.color,c.f,c.ry||0);if(c.baranda)cajasBaranda.push(c);}}
  const enRect=(r,x,z)=>x>r.x&&x<r.x+r.w&&z>r.y&&z<r.y+r.h;
  return {nivel:y0,cajasBaranda,// (las cajas de la baranda, a nivel —sin la planta baja levantada—: para medir que no asomen por el tejado)
