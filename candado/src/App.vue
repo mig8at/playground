@@ -651,8 +651,8 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
             </div>
             <div v-if="otpError" class="field-error">{{ otpError }}</div>
             <div class="swap-opts">
-              <button v-if="!otpWaiting" type="button" class="btn btn-sm" :disabled="running || otpBusy || !state.gatewayUp || imeiCheck?.state !== 'ok'" @click="requestSwap">{{ running ? 'Cambiando…' : 'Pedir el cambio' }}</button>
-              <label class="checkbox-row small"><input :checked="realPace" type="checkbox" class="checkbox" :disabled="running" @change="setPace($event.target.checked)" /> Con pausas, como en la realidad ({{ STEP_DELAY_MS / 1000 }} s por llamada a la plataforma, también desde el backoffice)</label>
+              <button v-if="!otpWaiting" type="button" class="btn btn-sm" :disabled="running || otpBusy || !state.gatewayUp || imeiCheck?.state !== 'ok'" @click="requestSwap">{{ running ? 'Cambiando…' : imeiCheck?.state === 'checking' ? 'Consultando…' : 'Pedir el cambio' }}</button>
+              <label class="checkbox-row small"><input :checked="realPace" type="checkbox" class="checkbox" :disabled="running" @change="setPace($event.target.checked)" /> Con pausas</label>
             </div>
             <div v-if="!state.gatewayUp" class="alert alert-warn"><div class="alert-title">El gateway no contesta en {{ state.gateway }}</div></div>
             <ol v-if="running" class="steps">

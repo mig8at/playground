@@ -25,7 +25,9 @@ operación (`fault`) y el ensayo con otro orden o tenant (`swap`). El servidor n
   fallas marcadas y los pasos del cambio con su HTTP y su código.
 - **El IMEI nuevo se revisa solo** (desde el 2026-12-04, `server/otp.go`), al pegarlo o al teclear el dígito 15: primero
   sin preguntar (15 dígitos, Luhn, distinto del actual) y, si pasa, una consulta a la plataforma por el gateway
-  (`POST /api/imei-check`). «Pedir el cambio» se habilita sólo con ✓. ⚠ La consulta sólo dice si el IMEI **ya está
+  (`POST /api/imei-check`), que tarda al menos 700 ms (la mediana de la consulta real en el modo QA, de 0,5 a 4,7 s)
+  aunque las pausas estén apagadas. Mientras consulta, el botón dice «Consultando…» y está apagado; «Pedir el cambio» se
+  habilita sólo con ✓. ⚠ La consulta sólo dice si el IMEI **ya está
   enrolado**: si se PUEDE enrolar no lo sabe nadie hasta enrolarlo (en la plataforma real un IMEI inventado contesta igual
   que uno libre, medido con los teléfonos de prueba de qa). El backend hace la misma revisión, pero al pedir el cambio.
 - **El código del cliente, simulado** (`POST /api/otp`, `/api/otp/confirm`, `DELETE /api/otp`): como
@@ -53,7 +55,7 @@ enrolado: falta liberarlo», con ✓ en los demás puntos; con mora, la hipótes
   (IMEI y tenant, guardados en `phoneStart`) vuelve enrolado y desbloqueado, y se borran los demás equipos, las llamadas,
   los mensajes y las fallas. Las hipótesis se quedan: son la condición de la prueba. `bin/candado phone <imei>` pone
   otro celular (`--locked` sólo por consola, para arrancar ya en mora).
-- **«Con pausas, como en la realidad»** (casilla al lado de «Cambiar IMEI», encendida por defecto): el servidor espera
+- **«Con pausas»** (casilla al lado de «Pedir el cambio»; hasta el 2026-12-04 se llamaba «Con pausas, como en la realidad»): el servidor espera
   1,5 s entre paso y paso del cambio (`stepDelayMs` del ensayo, máximo 5 s) y la interfaz lee el estado cada medio segundo
   mientras corre. Así los pasos aparecen de a uno con «Siguiente paso…», el panel del celular muestra el **equipo de
   reemplazo** a medida que se enrola y se bloquea, y el paso a paso suma cada cambio de estado con una animación (que se
