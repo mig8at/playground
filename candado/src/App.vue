@@ -14,7 +14,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { readSize, saveSize, fitRegions, cssSize, vResize, bindThemeToggle } from './workbench.js'
 
-const EMPTY = { phoneStart: null, focus: '', lineage: [], devices: [], knobs: {}, events: [], gatewayUp: false, gateway: '', failAt: [], paceMs: 0, messages: [], otp: null, wire: [] }
+const EMPTY = { phoneStart: null, focus: '', lineage: [], devices: [], knobs: {}, events: [], gatewayUp: false, gateway: '', failAt: [], paceMs: 0, messages: [], otp: null, wire: [], swaps: [] }
 const state = ref({ ...EMPTY })
 const apiError = ref('')
 async function api(method, path, body) {
@@ -222,6 +222,7 @@ const qaNewImei = ref('')
 // Los pasos del orden seguro, con el nombre con que los cuenta el servidor. Los de la mora sólo existen si el celular
 // está bloqueado. Marcar uno = la plataforma (o la red) se cae una vez en ese paso.
 const FLOW = [
+  { id: 'revalidate', label: 'Revalidar crédito y tenant', name: 'Revalidar el crédito y el tenant' },
   { id: 'status_old', label: 'Consultar el actual', name: 'Consultar el IMEI actual' },
   { id: 'enroll_new', label: 'Enrolar el nuevo', name: 'Enrolar el IMEI nuevo' },
   { id: 'status_new', label: 'Consultar el nuevo', name: 'Consultar el IMEI nuevo' },
@@ -350,7 +351,7 @@ async function runSwap() {
   const poll = setInterval(load, 500)
   try {
     result.value = await api('POST', '/swap', { tenant: phone.value.tenant, old: phone.value.imei, new: liveNew.value, order: 'safe',
-      unlockFirst: true, relockNew: true, stepDelayMs: 0, failAt: failAt.value.has('save') ? ['save'] : [] })
+      unlockFirst: true, relockNew: true, stepDelayMs: 0, fromOtp: true, failAt: ['save', 'revalidate'].filter((x) => failAt.value.has(x)) })
     if (result.value.ok) { newImei.value = ''; imeiCheck.value = null }
   } catch (e) { result.value = { ok: false, outcome: e.message, steps: [] } }
   clearInterval(poll)
@@ -358,6 +359,31 @@ async function runSwap() {
   liveNew.value = ''
   await load()
 }
+
+// ---- el registro del cambio, para auditoría (lo que pide CORE-654) ----
+const SWAP_STATUS = { completed: 'completado', release_pending: 'falta liberar el anterior', failed: 'no se hizo', inconsistent: 'inconsistente' }
+const fullTime = (t) => (t ? new Date(t).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'medium', hour12: false }) : '—')
+function auditFields(r) {
+  return [
+    ['Crédito', r.credit],
+    ['IMEI anterior', r.oldImei],
+    ['IMEI nuevo', r.newImei],
+    ['Producto anterior', r.oldProduct],
+    ['Producto nuevo', r.newProduct],
+    ['Tenant', r.tenant],
+    ['Pedido', fullTime(r.requestedAt)],
+    ['Código validado', fullTime(r.otpValidatedAt)],
+    ['Canales del código', (r.otpChannels || []).map((c) => (c === 'whatsapp' ? 'WhatsApp' : 'SMS')).join(' y ')],
+    ['Mensaje enviado', r.otpMessage],
+    ['Resultado del código', r.otpResult],
+    ['Quién lo pidió y confirmó', r.actor],
+    ['Liberar el anterior', r.releaseResult],
+    ['Enrolar el nuevo', r.enrollResult],
+    ['Cambio efectivo', r.effectiveAt ? fullTime(r.effectiveAt) : 'no se hizo'],
+    ['Estado', SWAP_STATUS[r.status] || r.status],
+  ]
+}
+const swapHistory = computed(() => (state.value.swaps || []).slice().reverse())
 
 // ---- las hipótesis ----
 const KNOBS = {
@@ -562,6 +588,15 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
             <span class="small">…{{ d.imei.slice(-4) }}: {{ d.transition === 'lock' ? 'bloqueo' : 'desbloqueo' }} aceptado, el teléfono todavía no lo aplicó</span>
             <button type="button" class="btn btn-ghost btn-xs" @click="checkinImei(d.imei)">El teléfono se conectó</button>
           </div>
+          <div v-if="swapHistory.length" class="swap-history">
+            <span class="small"><strong>Cambios de equipo</strong></span>
+            <details v-for="r in swapHistory" :key="r.seq" class="swap-rec">
+              <summary class="small"><span class="dot" :class="r.status === 'completed' ? 'ok' : r.status === 'failed' ? 'bad' : 'warn'" aria-hidden="true"></span>{{ clock(r.requestedAt) }} · …{{ r.oldImei.slice(-4) }} → …{{ r.newImei.slice(-4) }} · {{ SWAP_STATUS[r.status] || r.status }}</summary>
+              <dl class="facts small">
+                <template v-for="[k, v] in auditFields(r)" :key="k"><dt>{{ k }}</dt><dd :class="{ mono: /IMEI|Tenant/.test(k) }">{{ v }}</dd></template>
+              </dl>
+            </details>
+          </div>
           <div v-if="lineage.length > 1" class="small muted">IMEI anteriores: <span class="mono">{{ lineage.slice(0, -1).join(', ') }}</span></div>
           <div v-if="orphans.length" class="orphans">
             <span class="small"><strong>Equipos sueltos en la plataforma</strong>: enrolados sin ser el celular de ningún crédito</span>
@@ -717,6 +752,12 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
                   <pre v-if="openStep === s.n && s.call" class="raw">{{ pretty(s.call.body) }}</pre>
                 </li>
               </ol>
+              <div v-if="result.record" class="record">
+                <div class="section-title flush">Registro del cambio</div>
+                <dl class="facts small">
+                  <template v-for="[k, v] in auditFields(result.record)" :key="k"><dt>{{ k }}</dt><dd :class="{ mono: /IMEI|Tenant/.test(k) }">{{ v }}</dd></template>
+                </dl>
+              </div>
             </template>
           </template>
           <div v-else class="empty-note">Poné un celular a la izquierda.</div>
@@ -776,7 +817,7 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
       </div>
       <div v-else class="region-body">
         <div class="aux-pad">
-          <p class="hint">Tocá un punto para que la plataforma (o la red) se caiga en ese paso. La marca queda hasta que la quites y vale también para un cambio desde el backoffice local (salvo «Guardar en la base», que sólo existe en el ensayo). Los rechazos por reglas salen de las hipótesis, abajo.</p>
+          <p class="hint">Tocá un punto para que la plataforma (o la red) se caiga en ese paso. La marca queda hasta que la quites y vale también para un cambio desde el backoffice local (salvo «Revalidar crédito y tenant» y «Guardar en la base», que sólo existen acá). Los rechazos por reglas salen de las hipótesis, abajo.</p>
           <ol class="flow">
             <li v-for="n in FLOW" :key="n.id" class="flow-node" :class="[flowStatus(n), { fail: failAt.has(n.id), off: n.mora && !isMora }]">
               <button type="button" class="flow-dot" :disabled="running || (n.mora && !isMora)" :aria-pressed="failAt.has(n.id)"

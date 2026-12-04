@@ -35,6 +35,22 @@ operación (`fault`) y el ensayo con otro orden o tenant (`swap`). El servidor n
   bien, la interfaz corre el ensayo del cambio; mal, no se llama a la plataforma. Sólo en local; «Empezar de cero» lo
   borra. Medido el 2026-12-04 en el navegador: incompleto («faltan 5 dígitos»), Luhn mal, uno ya enrolado («ya está
   enrolado … (Galaxy S26 Plus)», botón apagado), código equivocado («quedan 2 intentos») y con el bueno, «cambiado».
+- **La ejecución, como la pide CORE-654** (desde el 2026-12-04, `server/record.go`), sólo para el cambio pedido con el
+  código (`fromOtp` del ensayo):
+  - **Primer paso, «Revalidar el crédito y el tenant»** (punto nuevo arriba del flujo, `revalidate`): el código
+    validado es el de este cambio, el crédito sigue con el IMEI actual y ese IMEI sigue en la tenant. No llama a la
+    plataforma. Marcado, corta con «no empezó… no se tocó la plataforma» (como `DeviceSwapService::execute`, que corta
+    si el crédito cambió de equipo o de tenant).
+  - **«Registro del cambio»**: al terminar, una tarjeta con los campos de «Trazabilidad y auditoría» de la historia
+    (crédito, los dos IMEI y productos, tenant, pedido, código validado, canales, mensaje sin el código, resultado del
+    código, quién, resultado de liberar y de enrolar, hora efectiva y estado: completado · falta liberar · no se hizo ·
+    inconsistente). En el backend es la fila de `device_swaps`. Queda en **«Cambios de equipo»**, debajo del celular,
+    con el registro entero al abrir cada uno. El código se consume: otro cambio pide otro. «Empezar de cero» lo borra.
+  - El orden es el seguro (enrolar, guardar, liberar al final), no el de la historia, que lista liberar antes de
+    enrolar: la misma historia pide que el anterior nunca quede liberado sin el nuevo enrolado.
+  Medido el 2026-12-04 en el navegador: el cambio completo con un código equivocado antes («válido, después de 1
+  intento(s) equivocado(s)», HTTP 201 al enrolar y 200 al liberar, «completado»); con `revalidate` marcado, sólo ese
+  paso, «no se hizo», y ninguna llamada a la plataforma después del código.
 - **Abajo, la consola «Llamadas a Trustonic (LB One)»** (desde el 2026-12-04, `server/wire.go`; se muestra y se oculta con
   el ícono de la barra de abajo): cada pedido que el gateway le hizo a la plataforma, el último arriba, con el servicio de
   LB One (`/device/upload`, `/query/devices`, `/device/lock|unlock|release`, `/authorization/token`…), el pedido al

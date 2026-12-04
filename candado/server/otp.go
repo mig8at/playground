@@ -17,6 +17,7 @@ import (
 	"math/big"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
 )
 
@@ -33,7 +34,10 @@ type OTPChallenge struct {
 	Code      string    `json:"code"` // en claro: es un laboratorio y el código igual se ve en el celular
 	SentAt    time.Time `json:"sentAt"`
 	ExpiresAt time.Time `json:"expiresAt"`
-	Attempts  int       `json:"attempts"`
+	Attempts  int       `json:"attempts"` // los equivocados
+	// Cuándo lo validó el cliente y el texto que se le mandó, sin el código (para el registro del cambio).
+	ConfirmedAt *time.Time `json:"confirmedAt,omitempty"`
+	Message     string     `json:"message"`
 	// pending · confirmed · failed (se acabaron los intentos) · expired
 	Status string `json:"status"`
 }
@@ -126,6 +130,7 @@ func (s *Server) otpAPI(w http.ResponseWriter, r *http.Request, path string) boo
 		// El mismo texto que arma el backend.
 		text := fmt.Sprintf("Continúa con tu solicitud de cambio de dispositivo. Ingresa el código %s para avanzar con el proceso de cambio de tu dispositivo %s al IMEI terminado en %s.",
 			code, oldName, in.New[len(in.New)-4:])
+		s.st.OTP.Message = strings.Replace(text, code, "******", 1)
 		s.deliver("whatsapp", text)
 		s.deliver("sms", text)
 		s.save()
@@ -164,6 +169,8 @@ func (s *Server) otpAPI(w http.ResponseWriter, r *http.Request, path string) boo
 			return true
 		}
 		o.Status = "confirmed"
+		now := time.Now()
+		o.ConfirmedAt = &now
 		s.event(Event{Source: "message", Op: "otp", Detail: "el cliente confirmó el cambio con su código"})
 		s.save()
 		writeJSON(w, 200, o.public())

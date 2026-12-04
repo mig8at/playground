@@ -137,6 +137,8 @@ type State struct {
 	PaceMs int `json:"paceMs"`
 	// Cada pedido que llegó a la plataforma simulada (wire.go), para la consola de abajo. «Empezar de cero» la borra.
 	Wire []WireCall `json:"wire"`
+	// Los cambios de equipo pedidos con el código del cliente, para auditoría (record.go). «Empezar de cero» los borra.
+	Swaps []SwapRecord `json:"swaps"`
 	// El pedido de cambio esperando el código del cliente (otp.go). «Empezar de cero» lo borra.
 	OTP *OTPChallenge `json:"otp,omitempty"`
 }
@@ -729,7 +731,7 @@ func (s *Server) snapshot() map[string]any {
 	return map[string]any{"messages": messages, "messaging": s.messagingAt, "devices": devices, "knobs": s.st.Knobs, "knobChoices": knobChoices, "faults": faults,
 		"tenants": tl, "events": events, "gateway": s.gatewayAt,
 		"focus": s.st.Focus, "lineage": append([]string{}, s.st.Lineage...), "phoneStart": s.st.PhoneStart,
-		"failAt": append([]string{}, s.st.FailAt...), "paceMs": s.st.PaceMs, "otp": s.st.OTP.public(), "wire": append([]WireCall{}, s.st.Wire...)}
+		"failAt": append([]string{}, s.st.FailAt...), "paceMs": s.st.PaceMs, "otp": s.st.OTP.public(), "wire": append([]WireCall{}, s.st.Wire...), "swaps": append([]SwapRecord{}, s.st.Swaps...)}
 }
 
 func (s *Server) gatewayUp() bool {
@@ -1016,6 +1018,9 @@ type SwapInput struct {
 	// Los pasos donde la plataforma (o la red) se cae una vez: status_old · enroll_new · status_new · lock_new ·
 	// unlock_old · save · release_old. Son caídas; los rechazos por reglas salen de las hipótesis.
 	FailAt []string `json:"failAt"`
+	// Pedido con el código del cliente (otp.go): primero se revalida el crédito y al final queda el registro del
+	// cambio. Con `revalidate` en FailAt, la revalidación encuentra el crédito cambiado.
+	FromOTP bool `json:"fromOtp"`
 }
 
 type Call struct {
@@ -1046,6 +1051,8 @@ type SwapResult struct {
 	Steps   []Step    `json:"steps"`
 	Old     *Device   `json:"old"`
 	New     *Device   `json:"new"`
+	// El registro para auditoría, si el cambio se pidió con el código del cliente (record.go).
+	Record *SwapRecord `json:"record,omitempty"`
 }
 
 func (s *Server) callGateway(method, path, tenant string, body any) *Call {
@@ -1166,6 +1173,10 @@ func (s *Server) swap(in SwapInput) SwapResult {
 			cp := *d
 			res.New = &cp
 		}
+		if in.FromOTP {
+			s.record(in, &res)
+			s.save()
+		}
 		s.mu.Unlock()
 		return res
 	}
@@ -1203,6 +1214,22 @@ func (s *Server) swap(in SwapInput) SwapResult {
 		s.st.Faults = append([]Fault{{Op: op, Status: 500, Code: "INTERNAL_ERROR", Times: 1}}, s.st.Faults...)
 		s.event(Event{Source: "seed", Op: "fault", Detail: "falla marcada en el paso «" + step + "»"})
 		s.mu.Unlock()
+	}
+
+	// 0. Con el código del cliente: el crédito sigue como cuando se pidió el cambio (CORE-654: «validar nuevamente que
+	// el crédito y el IMEI actual se encuentren asociados al tenant»). No llama a la plataforma.
+	if in.FromOTP {
+		s.mu.Lock()
+		why := s.revalidate(in)
+		s.mu.Unlock()
+		if why == "" && failSet["revalidate"] {
+			why = "falla marcada: el crédito cambió de equipo o de tenant mientras se esperaba el código"
+		}
+		if why != "" {
+			add("Revalidar el crédito y el tenant", "stop", nil, false, why)
+			return stop("no empezó: " + why + "; no se tocó la plataforma")
+		}
+		add("Revalidar el crédito y el tenant", "check", nil, true, "el crédito sigue con el IMEI "+in.Old+" en la tenant "+in.Tenant)
 	}
 
 	// 1. El IMEI actual tiene que estar enrolado en esta tenant.
