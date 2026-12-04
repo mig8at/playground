@@ -53,12 +53,11 @@ ramas: legacy-backend:CORE-654, frontend-monorepo:CORE-654
   [#2226](pr:legacy-backend#2226) y [#1674](pr:frontend-monorepo#1674) (ver la pila).
 - [x] Llevar los dos a `lab` desde `feature/CORE-654-imei-live-check-lab`: [#2227](pr:legacy-backend#2227) y
   [#1675](pr:frontend-monorepo#1675), con el mismo código y los tests corridos sobre lab (ver la pila).
-- [ ] Que revisen y mergeen [#2226](pr:legacy-backend#2226) y [#1674](pr:frontend-monorepo#1674) en qa, y
-  [#2227](pr:legacy-backend#2227) y [#1675](pr:frontend-monorepo#1675) en lab (el backend primero o juntos: sin
-  `imei-check` el front no habilita «Cambiar equipo»). Termina mergeados.
-- [ ] La fila de `imei-check` en `authz-policies` (`merchant:view_devices`): `routes:build` la toma cuando la ruta está
-  en qa o lab. En el gateway de desarrollo no hace falta ruta nueva: entra por el comodín por método. Termina con la
-  revisión en vivo andando en el backoffice de desarrollo.
+- [x] Los cuatro mergeados el 2026-12-04: [#2226](pr:legacy-backend#2226) y [#1674](pr:frontend-monorepo#1674) en qa,
+  [#2227](pr:legacy-backend#2227) y [#1675](pr:frontend-monorepo#1675) en lab.
+- [ ] Que revisen y mergeen [authz-policies#78](https://github.com/Creditop-SAS/authz-policies/pull/78) (la fila de `imei-check` con `merchant:view_devices`, a
+  `develop`) y que llegue al autorizador de desarrollo. En el gateway no hace falta ruta nueva: entra por el comodín por
+  método. Termina con la revisión en vivo andando en el backoffice de desarrollo.
 - [ ] Mostrarle la pestaña a Joel y ajustar la forma si la quiere distinta.
   Depende de: Joel — su visto bueno.
 - [ ] Pedir el permiso nuevo en `authz-policies` y las rutas en el API gateway (infrastructure); termina con las
