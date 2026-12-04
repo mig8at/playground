@@ -182,3 +182,10 @@ div.step-head { cursor: default }
 .new-list { max-height: none }
 .new-list .inv-row { padding-left: var(--space-3) }
 .new-icon { width: 13px; height: 13px; margin-right: var(--space-2); vertical-align: -2px; color: var(--fg-3) }
+/* La barra izquierda de qa como el Explorer de VS Code: arriba los equipos, que scrollean, y abajo la vista de los
+   nuevos con un alto fijo y su propio scroll; cerrada, queda sólo su encabezado. */
+.qa-split { display: flex; flex-direction: column; overflow: hidden }
+.qa-devices { flex: 1 1 auto; min-height: 0; overflow: auto }
+.qa-new { border-top: 1px solid var(--border); border-bottom: 0 }
+.qa-new.open { flex: 0 0 min(320px, 45%) }
+.qa-new > .region-body { flex: 1; min-height: 0; overflow: auto }

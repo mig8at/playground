@@ -320,6 +320,8 @@ const qaCards = computed(() => {
   return [real, qaTestVirtual.value].filter(Boolean)
 })
 // El libre de la barra: el elegido como IMEI nuevo si es libre; si no, el primero libre de la lista.
+const qaNewOpen = ref(readPref('candado.qa-new-open', '1') !== '0')
+function toggleQaNew() { qaNewOpen.value = !qaNewOpen.value; savePref('candado.qa-new-open', qaNewOpen.value ? '1' : '0') }
 const qaFreeList = computed(() => inv.value.items.filter((x) => x.virtual && x.kind === 'free'))
 const qaTestFree = computed(() => {
   const free = inv.value.items.filter((x) => x.virtual && x.kind === 'free')
@@ -761,7 +763,8 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
           <button type="button" class="region-action" :disabled="running" :title="`Empezar de cero: el celular ${state.phoneStart.imei} vuelve enrolado y desbloqueado, como recién vendido, sin pasos. Las hipótesis y las fallas marcadas se quedan.`" aria-label="Empezar de cero con el mismo celular" @click="resetPhone"><span class="ui-icon" data-icon="restart" aria-hidden="true"></span></button>
         </div>
       </div>
-      <div v-if="env === 'qa'" class="region-body">
+      <div v-if="env === 'qa'" class="region-body qa-split">
+        <div class="qa-devices">
         <div v-if="!qa.up" class="phone-new">
           <p class="hint">El gateway QA no contesta en <span class="mono">{{ qa.gateway || ':5276' }}</span>. Levantalo con <span class="mono">make candado-qa</span>: necesita la llave de la tenant en el Llavero (<span class="mono">candado/qa-key-from-aws.sh</span>).</p>
         </div>
@@ -801,21 +804,27 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
             </template>
           </div>
           <div v-if="qa.error" class="field-error side-error">{{ qa.error }}</div>
-          <div v-if="qaFreeList.length" class="section-title inv-head">
-            <span>Nuevos para el cambio</span>
-            <span class="small muted" title="Libres: la plataforma no los tiene. El cambio enrola el que elijas; enrolado, ya no sirve como nuevo.">{{ qaFreeList.length }} libres</span>
-          </div>
-          <ul v-if="qaFreeList.length" class="inv-list new-list" aria-label="Teléfonos nuevos para el cambio">
-            <li v-for="x in qaFreeList" :key="x.imei">
-              <button type="button" class="inv-row" :aria-current="x.imei === qaNewImei" :disabled="qaSwapRunning"
-                :title="`${x.name} · libre: la plataforma no lo tiene.\n${x.imei === qaNewImei ? 'Es el IMEI nuevo del cambio.' : 'Tocalo para usarlo como IMEI nuevo (el cambio lo enrola).'}`" @click="invPickNew(x)">
-                <span class="inv-name"><span class="ui-icon new-icon" data-icon="phone" aria-hidden="true"></span>{{ invShortFull(x).replace(/^Samsung (Galaxy )?/, '') }}</span>
-                <span class="inv-kind">{{ x.imei === qaNewImei ? 'nuevo' : '' }}</span>
-                <span class="inv-imei mono">{{ x.imei }}</span>
-              </button>
-            </li>
-          </ul>
         </template>
+        </div>
+        <section v-if="qa.up" class="view qa-new" :class="{ open: qaNewOpen }">
+          <div class="region-head">
+            <button type="button" class="view-tog" :aria-expanded="qaNewOpen" @click="toggleQaNew"><span class="chev" aria-hidden="true">{{ qaNewOpen ? '▾' : '▸' }}</span><span>Nuevos para el cambio</span></button>
+            <span class="small muted" title="Libres: la plataforma no los tiene. El cambio enrola el que elijas; enrolado, ya no sirve como nuevo.">{{ qaFreeList.length }}</span>
+          </div>
+          <div v-show="qaNewOpen" class="region-body">
+            <p v-if="!qaFreeList.length" class="hint inv-pad">{{ inv.loading ? 'Consultando…' : 'No quedan libres en la lista.' }}</p>
+            <ul class="inv-list new-list" aria-label="Teléfonos nuevos para el cambio">
+              <li v-for="x in qaFreeList" :key="x.imei">
+                <button type="button" class="inv-row" :aria-current="x.imei === qaNewImei" :disabled="qaSwapRunning"
+                  :title="`${x.name} · libre: la plataforma no lo tiene.\n${x.imei === qaNewImei ? 'Es el IMEI nuevo del cambio.' : 'Tocalo para usarlo como IMEI nuevo (el cambio lo enrola).'}`" @click="invPickNew(x)">
+                  <span class="inv-name"><span class="ui-icon new-icon" data-icon="phone" aria-hidden="true"></span>{{ invShortFull(x).replace(/^Samsung (Galaxy )?/, '') }}</span>
+                  <span class="inv-kind">{{ x.imei === qaNewImei ? 'nuevo' : '' }}</span>
+                  <span class="inv-imei mono">{{ x.imei }}</span>
+                </button>
+              </li>
+            </ul>
+          </div>
+        </section>
       </div>
       <div v-else class="region-body">
         <div v-if="phone" class="phone-card">
