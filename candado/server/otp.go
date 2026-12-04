@@ -89,9 +89,9 @@ func (s *Server) checkNewIMEI(tenant, old, imei string) imeiCheck {
 	}
 	found, enrolled, _, name := statusOf(c)
 	if found && enrolled {
-		return imeiCheck{Reason: "ya está enrolado en la plataforma de bloqueo", Name: name, Call: c}
+		return imeiCheck{Reason: "ya está enrolado en la tenant del crédito", Name: name, Call: c}
 	}
-	return imeiCheck{OK: true, Reason: "la plataforma no lo tiene enrolado: se puede pedir el cambio", Call: c}
+	return imeiCheck{OK: true, Reason: "no está enrolado en la tenant del crédito (" + tenant + "): se puede pedir el cambio", Call: c}
 }
 
 func randomCode() string {

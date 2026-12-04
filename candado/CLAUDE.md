@@ -53,13 +53,16 @@ operación (`fault`) y el ensayo con otro orden o tenant (`swap`). El servidor n
   paso, «no se hizo», y ninguna llamada a la plataforma después del código.
 - **La regla de tenant y el IMEI ocupado** (desde el 2026-12-04, `server/rules.go`; CORE-654, «Regla de tenant» y
   «Consideraciones de control»). El centro muestra la **tenant del crédito** («todo el cambio va con ésta») y el registro
-  dice con qué tenants se llamó a la plataforma («✓ sólo local-270, en las 4 llamadas»; sale de la consola). Debajo del
-  IMEI nuevo, **«Probar con uno»** arma dos casos (`POST /api/case {kind}`):
+  dice con qué tenants se llamó a la plataforma («✓ sólo local-270, en las 4 llamadas»; sale de la consola). En el celular,
+  **«Probar con un IMEI nuevo»** (desde el 2026-12-04 a la izquierda; antes debajo del IMEI nuevo) arma dos casos y los
+  pone en el campo del centro (`POST /api/case {kind}`):
   - **de otro crédito**: el equipo de otro crédito vigente (una lista simulada, `otherCredits`). La revisión lo corta
     con «ya está asociado a otro crédito vigente», sin llamar a la plataforma, como el backend (`assertNewImei`,
     `imei_in_use`, que lo busca en la base).
   - **de otra tenant**: un IMEI enrolado en otra tenant del simulador. La consulta va con la tenant del crédito y no lo
-    ve, así que la revisión pasa; lo frena la plataforma al enrolar. ⚠ Que LB One conteste `DEVICE_UID_OWNED_BY_OTHER`
+    ve, así que la revisión pasa; lo frena la plataforma al enrolar. Por eso el ✓ dice «no está enrolado en la tenant del
+    crédito (local-270)» y debajo que otra tenant no se ve: si es de otra, la plataforma lo rechaza al enrolar y no se
+    cambia nada. Un crédito de Creditop en otra tenant sí lo frena la revisión, por la base (el caso de arriba). ⚠ Que LB One conteste `DEVICE_UID_OWNED_BY_OTHER`
     es una HIPÓTESIS (con la plataforma real no se probó); el gateway real lo traduce a **HTTP 403 «Device belongs to
     another customer»**, y el cambio queda «no se hizo» sin tocar nada.
   Un equipo de otra tenant no sale en «Equipos sueltos»: es de otro cliente de la plataforma, no lo dejó un cambio.

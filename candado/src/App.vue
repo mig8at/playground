@@ -627,6 +627,17 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
           </div>
         </div>
         <div v-if="phoneError" class="field-error side-error">{{ phoneError }}</div>
+        <template v-if="phone">
+          <div class="section-title">Probar con un IMEI nuevo</div>
+          <div class="case-box">
+            <p class="hint">Arma el IMEI y lo pone en «IMEI nuevo», en el centro.</p>
+            <div class="case-row">
+              <button type="button" class="btn btn-secondary btn-xs" :disabled="running || otpWaiting" title="El equipo de otro crédito vigente: el backend lo corta antes del código, sin llamar a la plataforma" @click="makeCase('other_credit')">De otro crédito</button>
+              <button type="button" class="btn btn-secondary btn-xs" :disabled="running || otpWaiting" title="Enrolado en otra tenant: la consulta con la tenant del crédito no lo ve; lo frena la plataforma al enrolar (hipótesis del simulador)" @click="makeCase('other_tenant')">De otra tenant</button>
+            </div>
+            <div v-if="caseNote" class="small muted">{{ caseNote }}</div>
+          </div>
+        </template>
         <div class="section-title">Paso a paso</div>
         <ol class="timeline">
           <li v-for="t in timeline" :key="t.seq" :class="t.ok ? 'ok' : 'bad'">
@@ -723,17 +734,12 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
                 <input :value="newImei" class="input input-sm mono" inputmode="numeric" maxlength="15" placeholder="el equipo de reemplazo" :disabled="running || otpWaiting" @input="caseNote = ''; onNewImei($event.target.value)" />
                 <button type="button" class="btn btn-ghost btn-sm" :disabled="running || otpWaiting" @click="generateNew">Generar</button>
               </div>
-              <div class="case-row small">
-                <span class="muted">Probar con uno</span>
-                <button type="button" class="btn btn-link btn-xs" :disabled="running || otpWaiting" title="El equipo de otro crédito vigente: el backend lo corta antes del código, sin llamar a la plataforma" @click="makeCase('other_credit')">de otro crédito</button>
-                <button type="button" class="btn btn-link btn-xs" :disabled="running || otpWaiting" title="Enrolado en otra tenant: la consulta con la tenant del crédito no lo ve; lo frena la plataforma al enrolar (hipótesis del simulador)" @click="makeCase('other_tenant')">de otra tenant</button>
-                <span v-if="caseNote" class="muted">· {{ caseNote }}</span>
-              </div>
               <div v-if="imeiCheck" class="imei-check small" :class="imeiCheck.state">
                 <span v-if="imeiCheck.state === 'checking'" class="spinner" aria-hidden="true"></span>
                 <span v-else-if="imeiCheck.state !== 'idle'" aria-hidden="true">{{ imeiCheck.state === 'ok' ? '✓' : '✗' }}</span>
                 {{ imeiCheck.text }}
               </div>
+              <div v-if="imeiCheck?.state === 'ok'" class="small muted">Sólo se ve la tenant del crédito: si el IMEI está enrolado en otra, la plataforma lo rechaza al enrolar y no se cambia nada.</div>
             </div>
             <div v-if="otpWaiting" class="otp-box">
               <div class="small">Le mandamos un código al titular por <strong>WhatsApp y SMS</strong> (simulado: le llegó al celular de la izquierda). Vence en <span class="mono">{{ otpLeft }}</span> · quedan {{ otp.attemptsLeft }} intentos.</div>
