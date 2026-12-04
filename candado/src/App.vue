@@ -375,6 +375,23 @@ async function cardStatus(x) {
   loadInventory(true)
 }
 
+// Enrolar un libre desde la lista de nuevos, para conseguir otro equipo listo: dos toques (el primero arma la
+// confirmación). Enrolado, el IMEI ya no sirve como nuevo.
+const freeEnrollConfirm = ref('')
+const freeEnrolling = ref('')
+async function freeEnroll(x) {
+  if (freeEnrollConfirm.value !== x.imei) { freeEnrollConfirm.value = x.imei; return }
+  freeEnrollConfirm.value = ''
+  freeEnrolling.value = x.imei
+  qa.value.error = ''
+  try {
+    const e = await api('POST', '/qa/enroll', { imei: x.imei, confirm: x.imei })
+    if (!e.ok) qa.value.error = `Enrolar ${x.imei}: la plataforma respondió HTTP ${e.status || '—'}${e.code ? ' · ' + e.code : ''}`
+  } catch (err) { qa.value.error = err.message }
+  if (qaNewImei.value === x.imei) qaNewImei.value = ''
+  freeEnrolling.value = ''
+  await loadInventory(true)
+}
 async function qaEnroll() {
   qaBusy.value = true
   qa.value.error = ''
@@ -821,16 +838,28 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
           </div>
           <div v-show="qaNewOpen" class="region-body">
             <p v-if="!qaFreeList.length" class="hint inv-pad">{{ inv.loading ? 'Consultando…' : 'No quedan libres en la lista.' }}</p>
-            <ul class="inv-list new-list" aria-label="Teléfonos nuevos para el cambio">
-              <li v-for="x in qaFreeList" :key="x.imei">
-                <button type="button" class="inv-row" :aria-current="x.imei === qaNewImei" :disabled="qaSwapRunning"
-                  :title="`${x.name} · libre: la plataforma no lo tiene.\n${x.imei === qaNewImei ? 'Es el IMEI nuevo del cambio.' : 'Tocalo para usarlo como IMEI nuevo (el cambio lo enrola).'}`" @click="invPickNew(x)">
-                  <span class="inv-name"><span class="ui-icon new-icon" data-icon="phone" aria-hidden="true"></span>{{ invShortFull(x).replace(/^Samsung (Galaxy )?/, '') }}</span>
-                  <span class="inv-kind">{{ x.imei === qaNewImei ? 'nuevo' : '' }}</span>
-                  <span class="inv-imei mono">{{ x.imei }}</span>
-                </button>
-              </li>
-            </ul>
+            <div v-for="x in qaFreeList" :key="x.imei" class="phone-card dev-card new-card" role="button" tabindex="0"
+              :title="`${x.name} · libre: la plataforma no lo tiene.\n${x.imei === qaNewImei ? 'Es el IMEI nuevo del cambio.' : 'Tocalo para usarlo como IMEI nuevo (el cambio lo enrola).'}`"
+              @click="!qaSwapRunning && invPickNew(x)" @keydown.enter.self="!qaSwapRunning && invPickNew(x)">
+              <div class="phone-top">
+                <span class="ui-icon dev-icon phone-icon" data-icon="phone" aria-hidden="true"></span>
+                <div class="dev-main">
+                  <div class="dev-name">{{ invShortFull(x).replace(/^Samsung (Galaxy )?/, '') }}</div>
+                  <div class="mono small muted">{{ x.imei }}</div>
+                </div>
+                <div class="dev-actions" @click.stop>
+                  <button type="button" class="region-action" :class="{ 'is-confirm': freeEnrollConfirm === x.imei }" :disabled="qaBusy || qaSwapRunning"
+                    :title="freeEnrollConfirm === x.imei ? 'Tocá otra vez para enrolarlo en la plataforma real' : 'Enrolar: lo registra en la plataforma real para que quede listo y sirva como equipo actual. Enrolado, ya no sirve como nuevo (pide confirmar)'"
+                    aria-label="Enrolar" @click="freeEnroll(x)"><span class="ui-icon" :class="{ spin: freeEnrolling === x.imei }" :data-icon="freeEnrolling === x.imei ? 'refresh' : 'shield'" aria-hidden="true"></span></button>
+                </div>
+              </div>
+              <div class="dev-chips">
+                <span class="dev-tag">virtual</span>
+                <span class="inv-kind">libre</span>
+                <span v-if="x.imei === qaNewImei" class="dev-tag">· nuevo</span>
+                <span v-if="freeEnrollConfirm === x.imei" class="small warn-text">· tocá el escudo otra vez para enrolarlo</span>
+              </div>
+            </div>
           </div>
         </section>
       </div>

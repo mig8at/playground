@@ -189,3 +189,6 @@ div.step-head { cursor: default }
 .qa-new { border-top: 1px solid var(--border); border-bottom: 0 }
 .qa-new.open { flex: 0 0 min(320px, 45%) }
 .qa-new > .region-body { flex: 1; min-height: 0; overflow: auto }
+.new-card { padding-block: var(--space-2) }
+.region-action.is-confirm { background: color-mix(in oklab, var(--status-warn) 22%, transparent); color: var(--status-warn) }
+.warn-text { color: var(--status-warn) }
