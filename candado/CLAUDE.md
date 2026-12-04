@@ -36,6 +36,14 @@ operación (`fault`) y el ensayo con otro orden o tenant (`swap`). El servidor n
   bien, la interfaz corre el ensayo del cambio; mal, no se llama a la plataforma. Sólo en local; «Empezar de cero» lo
   borra. Medido el 2026-12-04 en el navegador: incompleto («faltan 5 dígitos»), Luhn mal, uno ya enrolado («ya está
   enrolado … (Galaxy S26 Plus)», botón apagado), código equivocado («quedan 2 intentos») y con el bueno, «cambiado».
+- **Abajo, la consola «Llamadas a Trustonic (LB One)»** (desde el 2026-12-04, `server/wire.go`; se muestra y se oculta con
+  el ícono de la barra de abajo): cada pedido que el gateway le hizo a la plataforma, el último arriba, con el servicio de
+  LB One (`/device/upload`, `/query/devices`, `/device/lock|unlock|release`, `/authorization/token`…), el pedido al
+  gateway que lo disparó (`POST /devices/enroll`, `GET /devices/status`…, las rutas de `merchant-gateways`), la tenant, el
+  IMEI, la respuesta (HTTP y `resultCode`) y los ms. En local la plataforma es la simulada, pero las rutas y los cuerpos
+  son los del cliente del gateway (`lbonetest_client.go`): dice a qué servicios de Trustonic le pegaría el gateway de
+  verdad. Vale para todo lo que pase por el gateway local (la revisión del IMEI, el ensayo, el backoffice local). En qa no
+  se ve: la plataforma es la real y sus llamadas salen en el paso a paso. «Empezar de cero» la vacía.
 - **Derecha, el flujo:** un punto por paso del orden seguro (consultar el actual, enrolar el nuevo, consultar el nuevo,
   bloquear el nuevo y desbloquear el actual —éstos dos sólo con mora—, guardar en la base, liberar el actual). **Tocar un
   punto lo marca «falla acá»**: la plataforma (o la red) se cae una vez en ese paso (`failAt` del ensayo; HTTP 500

@@ -14,7 +14,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { readSize, saveSize, fitRegions, cssSize, vResize, bindThemeToggle } from './workbench.js'
 
-const EMPTY = { phoneStart: null, focus: '', lineage: [], devices: [], knobs: {}, events: [], gatewayUp: false, gateway: '', failAt: [], paceMs: 0, messages: [], otp: null }
+const EMPTY = { phoneStart: null, focus: '', lineage: [], devices: [], knobs: {}, events: [], gatewayUp: false, gateway: '', failAt: [], paceMs: 0, messages: [], otp: null, wire: [] }
 const state = ref({ ...EMPTY })
 const apiError = ref('')
 async function api(method, path, body) {
@@ -400,7 +400,7 @@ const shown = computed(() => {
   ])
   return { sidebar, aux }
 })
-const layoutVars = computed(() => ({ '--sidebar-w': `${shown.value.sidebar}px`, '--auxiliarybar-w': `${shown.value.aux}px` }))
+const layoutVars = computed(() => ({ '--sidebar-w': `${shown.value.sidebar}px`, '--auxiliarybar-w': `${shown.value.aux}px`, '--panel-h': `${panelOpen.value ? panelH.value : 0}px` }))
 const auxResize = {
   label: 'Ancho del flujo', sign: -1, defaultValue: 340,
   min: () => cssSize('--sidebar-min', 220), max: () => viewportW.value - shown.value.sidebar - cssSize('--editor-min', 420),
@@ -417,6 +417,35 @@ const sidebarResize = {
   reopen: () => sidebarW.value,
   commit: (v) => { saveSize('candado.sidebar-open', v ? 1 : 0); if (v) saveSize('candado.sidebar-w', sidebarW.value) },
 }
+// La consola de abajo: las llamadas a la plataforma (LB One, la API de Trustonic).
+const panelOpen = ref(readSize('candado.panel-open', 1) !== 0)
+const panelH = ref(readSize('candado.panel-h', 220))
+const panelResize = {
+  label: 'Alto de la consola', axis: 'y', sign: -1, defaultValue: 220,
+  min: () => cssSize('--panel-min', 124), max: () => window.innerHeight - 260,
+  get: () => (panelOpen.value ? panelH.value : 0),
+  set: (v) => { if (!v) panelOpen.value = false; else { panelOpen.value = true; panelH.value = v } },
+  reopen: () => panelH.value,
+  commit: (v) => { saveSize('candado.panel-open', v ? 1 : 0); if (v) saveSize('candado.panel-h', panelH.value) },
+}
+const togglePanel = () => { panelOpen.value = !panelOpen.value; saveSize('candado.panel-open', panelOpen.value ? 1 : 0) }
+// Qué es cada servicio de LB One y qué pedido del gateway lo dispara (merchant-gateways, lbonetest_client.go).
+const WIRE_OP = {
+  token: { label: 'Pedir el token', from: 'ninguno: el gateway lo pide solo, con la llave de la tenant' },
+  upload: { label: 'Enrolar el equipo', from: 'POST /devices/enroll' },
+  query: { label: 'Consultar el equipo', from: 'GET /devices/status' },
+  lock: { label: 'Bloquear', from: 'POST /devices/lock' },
+  unlock: { label: 'Desbloquear', from: 'POST /devices/unlock' },
+  release: { label: 'Liberar', from: 'PUT /devices/release' },
+  pinunlock: { label: 'Desbloquear con PIN', from: 'POST /devices/pin-unlock' },
+  notify: { label: 'Mandar un aviso al equipo', from: 'POST /devices/notify' },
+  'query/batchAction': { label: 'Ver un lote de bloqueos', from: 'GET /batch/{id}' },
+}
+const wireRows = computed(() => (state.value.wire || []).slice().reverse().map((c) => {
+  const short = { 'device/upload': 'upload', 'query/devices': 'query', 'device/lock': 'lock', 'device/unlock': 'unlock', 'device/release': 'release', 'device/pinunlock': 'pinunlock', 'device/notify': 'notify', 'authorization/token': 'token' }[c.op] || c.op
+  const info = WIRE_OP[short] || { label: c.op, from: '' }
+  return { ...c, label: info.label, from: info.from, ok: c.status < 400 && (!c.code || c.code === 'REQUEST_SUCCESS') }
+}))
 const toggleSidebar = () => { sidebarOpen.value = !shown.value.sidebar; saveSize('candado.sidebar-open', sidebarOpen.value ? 1 : 0) }
 const toggleAux = () => { auxOpen.value = !shown.value.aux; saveSize('candado.aux-open', auxOpen.value ? 1 : 0) }
 const onResize = () => { viewportW.value = window.innerWidth }
@@ -684,6 +713,32 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
       </div>
     </main>
 
+    <section v-show="panelOpen" class="panel" aria-label="Las llamadas a la plataforma">
+      <div class="rsz rsz-edge-top" v-resize="panelResize"></div>
+      <div class="region-head">
+        <span :title="env === 'qa' ? 'En qa la plataforma es la real: sus llamadas salen en el paso a paso.' : 'LB One, la API de Trustonic. En local es la simulada de :5273, con las mismas rutas y cuerpos que usa el gateway.'">Llamadas a Trustonic (LB One){{ env === 'local' ? ' · simulada' : '' }}</span>
+      </div>
+      <div class="region-body wire-body">
+        <table v-if="env === 'local' && wireRows.length" class="wire">
+          <thead><tr><th>hora</th><th>servicio de LB One</th><th>IMEI</th><th>respuesta</th><th class="num">ms</th></tr></thead>
+          <tbody>
+            <tr v-for="c in wireRows" :key="c.seq" :class="c.ok ? '' : 'bad'">
+              <td class="mono">{{ clock(c.at) }}</td>
+              <td class="wire-svc">
+                <strong>{{ c.label }}</strong>
+                <div class="mono">{{ c.method }} {{ c.path.replace('/integration/api/v2', '') }}</div>
+                <div class="muted">pedido al gateway: {{ c.from }}{{ c.tenant ? ` · tenant ${c.tenant}` : '' }}</div>
+              </td>
+              <td class="mono">{{ (c.imeis || []).join(', ') || '—' }}</td>
+              <td class="mono">{{ c.status }}{{ c.code && c.code !== 'REQUEST_SUCCESS' ? ' · ' + c.code : '' }}</td>
+              <td class="mono num">{{ c.ms }}</td>
+            </tr>
+          </tbody>
+        </table>
+        <div v-else-if="env === 'local'" class="empty-note">Todavía nadie le pidió nada a la plataforma. Cada consulta, enrolamiento, bloqueo o liberación aparece acá.</div>
+      </div>
+    </section>
+
     <aside v-show="shown.aux" class="auxiliarybar" aria-label="El flujo y las hipótesis">
       <div class="rsz rsz-edge-left" v-resize="auxResize"></div>
       <div class="region-head">
@@ -766,6 +821,7 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
       <div class="layout-controls" role="group" aria-label="Tema y regiones visibles">
         <button ref="themeToggle" type="button" class="region-action theme-toggle"><span class="ui-icon" aria-hidden="true"></span></button>
         <button type="button" class="region-action" :aria-pressed="!!shown.sidebar" title="Mostrar u ocultar el celular" aria-label="Mostrar u ocultar el celular" @click="toggleSidebar"><span class="ui-icon" data-icon="sidebar" aria-hidden="true"></span></button>
+        <button type="button" class="region-action" :aria-pressed="panelOpen" title="Mostrar u ocultar las llamadas a la plataforma" aria-label="Mostrar u ocultar las llamadas a la plataforma" @click="togglePanel"><span class="ui-icon" data-icon="console" aria-hidden="true"></span></button>
         <button type="button" class="region-action" :aria-pressed="!!shown.aux" title="Mostrar u ocultar el flujo" aria-label="Mostrar u ocultar el flujo" @click="toggleAux"><span class="ui-icon" data-icon="detail" aria-hidden="true"></span></button>
       </div>
     </footer>

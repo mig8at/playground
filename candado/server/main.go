@@ -135,6 +135,8 @@ type State struct {
 	FailAt []string `json:"failAt"`
 	// La pausa antes de contestar cada llamada a la plataforma, para ver un cambio de afuera avanzar paso a paso.
 	PaceMs int `json:"paceMs"`
+	// Cada pedido que llegó a la plataforma simulada (wire.go), para la consola de abajo. «Empezar de cero» la borra.
+	Wire []WireCall `json:"wire"`
 	// El pedido de cambio esperando el código del cliente (otp.go). «Empezar de cero» lo borra.
 	OTP *OTPChallenge `json:"otp,omitempty"`
 }
@@ -443,12 +445,15 @@ func result(uid, code string) item {
 	return item{"deviceUid": uid, "resultCode": code, "resultMessage": msg(code)}
 }
 
-func (s *Server) lbone(w http.ResponseWriter, r *http.Request) {
+func (s *Server) lbone(rw http.ResponseWriter, r *http.Request) {
 	op := strings.TrimPrefix(r.URL.Path, "/integration/api/v2/")
 	var body map[string]any
 	if r.Body != nil {
 		_ = json.NewDecoder(r.Body).Decode(&body)
 	}
+	// La consola: se anota al final, con lo que se contestó (corre después de soltar el candado).
+	w := &recorder{ResponseWriter: rw}
+	defer s.recordWire(w, r, op, body, time.Now())
 
 	// «Con pausas»: cada llamada tarda, como para ver avanzar un cambio que viene del backoffice.
 	s.mu.Lock()
@@ -719,7 +724,7 @@ func (s *Server) snapshot() map[string]any {
 	return map[string]any{"messages": messages, "messaging": s.messagingAt, "devices": devices, "knobs": s.st.Knobs, "knobChoices": knobChoices, "faults": faults,
 		"tenants": tl, "events": events, "gateway": s.gatewayAt,
 		"focus": s.st.Focus, "lineage": append([]string{}, s.st.Lineage...), "phoneStart": s.st.PhoneStart,
-		"failAt": append([]string{}, s.st.FailAt...), "paceMs": s.st.PaceMs, "otp": s.st.OTP.public()}
+		"failAt": append([]string{}, s.st.FailAt...), "paceMs": s.st.PaceMs, "otp": s.st.OTP.public(), "wire": append([]WireCall{}, s.st.Wire...)}
 }
 
 func (s *Server) gatewayUp() bool {
