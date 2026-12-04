@@ -321,6 +321,11 @@ function cardLock(x) {
 }
 const cardEnroll = (x) => (x.kind === 'free' ? 'no enrolado' : x.kind === 'released' ? 'liberado' : x.kind === 'unknown' ? 'sin consultar'
   : x.kind === 'transition' ? 'enrolado · en cola' : x.kind === 'ready' ? 'enrolado · listo para cambiar' : 'enrolado')
+// El candado de la tarjeta: cerrado si está bloqueado (o va a quedar bloqueado), abierto si no. Un virtual, uno sin
+// enrolar o uno con una orden en cola no se puede tocar.
+const cardLocked = (x) => (x.imei === qaImei.value && qaNow.value.pending ? qaNow.value.pending === 'Locked' : cardLock(x).locked)
+const cardCanToggle = (x) => !x.virtual && !qaBusy.value && !qaSwapRunning.value && ['active', 'locked', 'ready'].includes(x.kind)
+  && !(x.imei === qaImei.value && qaNow.value.pending)
 async function cardAct(x, op) {
   if (x.imei !== qaImei.value) await qaSetFocus(x.imei)
   qaAction(op)
@@ -741,10 +746,9 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
                 <div class="mono small muted">{{ x.imei }}</div>
               </div>
               <div class="dev-actions">
-                <button type="button" class="region-action" :disabled="x.virtual || qaBusy || qaSwapRunning || cardLock(x).locked || !!(x.imei === qaImei && qaNow.pending)"
-                  :title="x.virtual ? 'Un virtual no tiene teléfono: nunca se bloquea' : 'Bloquear: le llega al teléfono de verdad (pide confirmar)'" aria-label="Bloquear" @click="cardAct(x, 'lock')"><span class="ui-icon" data-icon="lock" aria-hidden="true"></span></button>
-                <button type="button" class="region-action" :disabled="x.virtual || qaBusy || qaSwapRunning || !(cardLock(x).locked || (x.imei === qaImei && qaNow.pending === 'Locked'))"
-                  :title="x.virtual ? 'Un virtual no tiene teléfono: nunca se bloquea' : 'Desbloquear (pide confirmar)'" aria-label="Desbloquear" @click="cardAct(x, 'unlock')"><span class="ui-icon" data-icon="unlock" aria-hidden="true"></span></button>
+                <button type="button" class="region-action" :disabled="!cardCanToggle(x)" :aria-pressed="cardLocked(x)"
+                  :title="x.virtual ? 'Un virtual no tiene teléfono: no se bloquea ni se desbloquea' : !cardCanToggle(x) ? 'Ahora no se puede: tiene una orden en cola o el equipo está ocupado' : cardLocked(x) ? 'Está bloqueado: tocá para desbloquearlo (pide confirmar)' : 'Está desbloqueado: tocá para bloquearlo (pide confirmar; le llega al teléfono de verdad)'"
+                  :aria-label="cardLocked(x) ? 'Desbloquear' : 'Bloquear'" @click="cardAct(x, cardLocked(x) ? 'unlock' : 'lock')"><span class="ui-icon" :data-icon="cardLocked(x) ? 'lock' : 'unlock'" aria-hidden="true"></span></button>
                 <button type="button" class="region-action" :disabled="qaBusy || inv.loading" title="Consultar el estado en la plataforma real: si está enrolado, bloqueado o con algo en cola" aria-label="Consultar el estado" @click="cardStatus(x)"><span class="ui-icon" data-icon="eye" aria-hidden="true"></span></button>
               </div>
             </div>
