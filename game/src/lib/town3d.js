@@ -376,7 +376,7 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
   const outside=(px,pz)=>!B.parts.some(p=>px>p.x&&px<p.x+p.w&&pz>p.y&&pz<p.y+p.h);
   // Una pared interior [p,q] sobre la línea «at»: cada punta que da a una fachada (más allá no hay ningún edificio) se
   // recorta lo que ocupa la pared de afuera.
-  const facadeAt=(x,z)=>lotAtCell(Math.floor(x/S),Math.floor(z/S))<0,FACE=WALL_T+.05;
+  const facadeAt=(x,z)=>lotAtCell(Math.floor(x/S),Math.floor(z/S))<0,FACE=WALL_T-.01;/* (2026-12-03: con WALL_T+.05 cada tabique terminaba 5 cm antes de la cara de adentro de la fachada —MI_InteriorWall, a 0,20— y quedaba una rendija de alto completo entre dos apartamentos: un rayo pegado a la fachada de L7, ciudad 1, pasaba de uno al otro. Lo encontró Gemini 4 Neon. Ahora entra 1 cm en el muro: tapa la rendija sin que su punta quede en el mismo plano y titile) */
   const trim=(p,q,h,at)=>{if(h?facadeAt(p-.05,at):facadeAt(at,p-.05))p+=FACE;if(h?facadeAt(q+.05,at):facadeAt(at,q+.05))q-=FACE;return [p,q];};
   // staff: dónde trabaja la gente de los locales con giro (el cocinero frente al horno o la plancha, el cajero junto al
   // mostrador): {x, z, yaw, f}.
