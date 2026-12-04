@@ -254,10 +254,34 @@ const INV_KIND = {
   free: { label: 'libre', cls: 'muted', title: 'La plataforma no lo tiene: sirve como equipo nuevo' },
   unknown: { label: 'sin respuesta', cls: 'bad', title: 'La consulta falló' },
 }
-const invEnrolled = computed(() => inv.value.items.filter((x) => ['ready', 'active', 'locked', 'transition'].includes(x.kind))
-  .sort((a, b) => ['ready', 'active', 'locked', 'transition'].indexOf(a.kind) - ['ready', 'active', 'locked', 'transition'].indexOf(b.kind)))
-const invFree = computed(() => inv.value.items.filter((x) => x.kind === 'free'))
-const invOther = computed(() => inv.value.items.filter((x) => x.kind === 'released' || x.kind === 'unknown'))
+// Las secciones de la barra derecha: el teléfono real aparte y los virtuales por modelo. Un nombre «Samsung Galaxy S26 · 3»
+// va a «Samsung Galaxy S26»; los «Virtual N» de la lista vieja son todos del mismo TAC, que la plataforma reporta como
+// Samsung Q8 (SM-F976B).
+const invModel = (x) => (/^Virtual \d+$/.test(x.name || '') ? 'Samsung Q8 · Virtual' : (x.name || '').split(' · ')[0] || 'Sin nombre')
+const invShort = (x) => (/^Virtual \d+$/.test(x.name || '') ? x.name : (x.name || '').split(' · ')[1] || x.name || x.imei)
+const INV_ORDER = ['ready', 'active', 'locked', 'transition', 'free', 'released', 'unknown']
+const invGroups = computed(() => {
+  const groups = []
+  const real = inv.value.items.filter((x) => !x.virtual)
+  if (real.length) groups.push({ key: 'real', title: real.length === 1 ? `Real · ${real[0].name || real[0].model || 'teléfono'}` : 'Reales', note: 'Teléfono de verdad: se bloquea en la mano.', items: real })
+  for (const x of inv.value.items.filter((y) => y.virtual)) {
+    const m = invModel(x)
+    let g = groups.find((y) => y.key === m)
+    if (!g) groups.push(g = { key: m, title: `Virtual · ${m.replace(/ · Virtual$/, ' (1–10)')}`, items: [] })
+    g.items.push(x)
+  }
+  for (const g of groups) {
+    const n = {}
+    for (const x of g.items) n[x.kind] = (n[x.kind] || 0) + 1
+    g.counts = INV_ORDER.filter((k) => n[k]).map((k) => `${n[k]} ${INV_KIND[k].label}${n[k] > 1 && k === 'free' ? 's' : ''}`).join(' · ')
+    g.hasCurrent = g.items.some((x) => x.imei === qaImei.value || x.imei === qaNewImei.value)
+  }
+  return groups
+})
+const invRole = (x) => (['ready', 'active', 'locked', 'transition'].includes(x.kind) ? 'old' : x.kind === 'free' ? 'new' : '')
+function invPick(x) { if (invRole(x) === 'old') invPickOld(x); else if (invRole(x) === 'new') invPickNew(x) }
+const invPicked = (imei) => inv.value.items.find((x) => x.imei === imei)
+const invShortFull = (x) => (x.virtual ? `${invModel(x).replace(/ · Virtual$/, '')} · ${invShort(x)}` : x.name || x.imei)
 // «qa: el equipo del crédito 501917 …» → 501917 (sólo si HOY es su equipo, no «fue el equipo»)
 const invCredit = (x) => (/^qa: el equipo del crédito (\d+)/.exec(x.credit || '') || [])[1] || ''
 const invAgo = computed(() => {
@@ -688,18 +712,6 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
           <div v-if="qa.device" class="small muted">último contacto {{ clock(qa.device.lastCheckIn) }} · {{ qa.device.tenantName }}</div>
         </div>
         <div v-if="qa.error" class="field-error side-error">{{ qa.error }}</div>
-        <div class="section-title">Paso a paso</div>
-        <ol class="timeline">
-          <li v-for="t in qaTimeline" :key="t.key" :class="t.ok ? 'ok' : 'bad'">
-            <span class="tl-dot" aria-hidden="true"></span>
-            <div class="tl-body">
-              <div class="tl-head"><strong>{{ t.label }}</strong></div>
-              <div class="small">{{ t.ok ? t.after : `falló: ${t.code}` }}</div>
-              <div class="small muted">{{ clock(t.at) }}</div>
-            </div>
-          </li>
-        </ol>
-        <div v-if="!qaTimeline.length" class="empty-note">Todavía no pasó nada con este teléfono.</div>
       </div>
       <div v-else class="region-body">
         <div v-if="phone" class="phone-card">
@@ -990,7 +1002,7 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
     <aside v-show="shown.aux" class="auxiliarybar" aria-label="El flujo y las hipótesis">
       <div class="rsz rsz-edge-left" v-resize="auxResize"></div>
       <div v-if="env === 'qa'" class="region-head">
-        <span>Equipos</span>
+        <span>Paso a paso y equipos</span>
         <div class="region-actions">
           <span v-if="invAgo" class="small muted" :title="`Consultado ${invAgo}; se guarda un minuto`">{{ inv.loading ? 'consultando…' : invAgo }}</span>
           <button type="button" class="region-action" :disabled="inv.loading || !qa.up" title="Volver a consultar la plataforma real" aria-label="Volver a consultar los equipos" @click="loadInventory(true)"><span class="ui-icon" data-icon="refresh" aria-hidden="true"></span></button>
@@ -1002,55 +1014,66 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
           <button type="button" class="btn btn-link btn-xs" :disabled="running" @click="clearFails">Quitar las fallas</button>
         </div>
       </div>
-      <div v-if="env === 'qa'" class="region-body">
-        <p v-if="inv.error" class="hint bad-text inv-pad">{{ inv.error }}</p>
-        <p v-else-if="!inv.items.length" class="hint inv-pad">{{ inv.loading ? 'Consultando la plataforma real…' : qa.up ? 'Sin teléfonos en la lista.' : 'El gateway QA no contesta.' }}</p>
-        <template v-else>
-          <div class="region-head group"><span>Enrolados · equipo actual</span><span class="small muted">{{ invEnrolled.length }}</span></div>
-          <ul class="inv-list" aria-label="Enrolados: elegí el equipo actual">
-            <li v-for="x in invEnrolled" :key="x.imei">
-              <button type="button" class="inv-row" :aria-current="x.imei === qaImei" :disabled="qaBusy || qaSwapRunning" :title="`${INV_KIND[x.kind].title}. Tocalo para que sea el equipo actual.`" @click="invPickOld(x)">
-                <span class="inv-name">{{ x.name || x.model || x.imei }}<span v-if="invCredit(x)" class="inv-credit">crédito {{ invCredit(x) }}</span></span>
-                <span class="inv-kind" :class="INV_KIND[x.kind].cls">{{ INV_KIND[x.kind].label }}</span>
-                <span class="inv-imei mono">{{ x.imei }}</span>
-              </button>
-            </li>
-          </ul>
-          <div class="region-head group"><span>Libres · equipo nuevo</span><span class="small muted">{{ invFree.length }}</span></div>
-          <p class="hint inv-pad">No los enroles para probar: enrolado, un IMEI ya no sirve como nuevo.</p>
-          <ul class="inv-list" aria-label="Libres: elegí el equipo nuevo">
-            <li v-for="x in invFree" :key="x.imei">
-              <button type="button" class="inv-row" :aria-current="x.imei === qaNewImei" :disabled="qaSwapRunning" :title="`${INV_KIND.free.title}. Tocalo para usarlo como IMEI nuevo.`" @click="invPickNew(x)">
-                <span class="inv-name">{{ x.name || x.imei }}</span>
-                <span class="inv-imei mono">{{ x.imei }}</span>
-              </button>
-            </li>
-          </ul>
-          <details v-if="invOther.length" class="inv-other">
-            <summary class="region-head group">Liberados <span class="small muted">{{ invOther.length }}</span></summary>
+      <div v-if="env === 'qa'" class="region-body inv-body">
+        <details class="accordion-item" open>
+          <summary class="accordion-trigger"><span>Paso a paso</span><span class="accordion-chev" aria-hidden="true">⌄</span></summary>
+          <div class="accordion-content">
+            <ol class="inv-howto">
+              <li>Tocá un equipo <strong>listo</strong> para que sea el <strong>actual</strong> (el que se va a cambiar).</li>
+              <li>Tocá uno <strong>libre</strong> para que sea el <strong>nuevo</strong>. No lo enroles antes: enrolado ya no sirve como nuevo.</li>
+              <li>Dale «Cambiar IMEI» en «Cambiar el IMEI», al centro.</li>
+            </ol>
+            <dl class="facts inv-picked">
+              <dt>Actual</dt><dd>{{ invPicked(qaImei) ? invShortFull(invPicked(qaImei)) : qaImei || '—' }}<span v-if="invPicked(qaImei)" class="inv-kind" :class="INV_KIND[invPicked(qaImei).kind].cls"> · {{ INV_KIND[invPicked(qaImei).kind].label }}</span></dd>
+              <dt>Nuevo</dt><dd>{{ qaNewImei ? (invPicked(qaNewImei) ? invShortFull(invPicked(qaNewImei)) : qaNewImei) : 'sin elegir' }}</dd>
+            </dl>
+            <div class="section-title">{{ qaTab === 'swap' ? 'Los pasos del cambio' : 'Los pasos de un cambio' }}</div>
+            <ol class="flow">
+              <li v-for="n in FLOW.filter((x) => x.id !== 'revalidate')" :key="n.id" class="flow-node" :class="[qaFlowStatus(n), { off: n.mora && !qaNow.locked }]">
+                <span class="flow-dot" aria-hidden="true"><span class="flow-mark">{{ qaFlowStatus(n) === 'ok' ? '✓' : qaFlowStatus(n) === 'bad' ? '✗' : '' }}</span></span>
+                <div class="flow-text">
+                  <span class="flow-label">{{ n.label }}</span>
+                  <span v-if="n.mora && !qaNow.locked" class="small muted">sólo con mora</span>
+                  <span v-else-if="n.id === 'release_old'" class="small muted">no tiene vuelta atrás</span>
+                </div>
+              </li>
+            </ol>
+              <div class="section-title">Lo que pasó con el teléfono actual</div>
+              <ol class="timeline">
+                <li v-for="t in qaTimeline" :key="t.key" :class="t.ok ? 'ok' : 'bad'">
+                  <span class="tl-dot" aria-hidden="true"></span>
+                  <div class="tl-body">
+                    <div class="tl-head"><strong>{{ t.label }}</strong></div>
+                    <div class="small">{{ t.ok ? t.after : `falló: ${t.code}` }}</div>
+                    <div class="small muted">{{ clock(t.at) }}</div>
+                  </div>
+                </li>
+              </ol>
+              <div v-if="!qaTimeline.length" class="empty-note">Todavía no pasó nada con este teléfono.</div>
+          </div>
+        </details>
+        <p v-if="inv.error" class="hint bad-text">{{ inv.error }}</p>
+        <p v-else-if="!inv.items.length" class="hint">{{ inv.loading ? 'Consultando la plataforma real…' : qa.up ? 'Sin teléfonos en la lista.' : 'El gateway QA no contesta.' }}</p>
+        <details v-for="g in invGroups" :key="g.key" class="accordion-item" :open="g.hasCurrent || g.key === 'real'">
+          <summary class="accordion-trigger">
+            <span class="inv-group-title"><span>{{ g.title }}</span><span class="small muted">{{ g.counts }}</span></span>
+            <span class="accordion-chev" aria-hidden="true">⌄</span>
+          </summary>
+          <div class="accordion-content">
+            <p v-if="g.note" class="hint">{{ g.note }}</p>
             <ul class="inv-list">
-              <li v-for="x in invOther" :key="x.imei" class="inv-row inv-row-static" :title="INV_KIND[x.kind].title">
-                <span class="inv-name">{{ x.name || x.imei }}</span>
-                <span class="inv-kind" :class="INV_KIND[x.kind].cls">{{ INV_KIND[x.kind].label }}</span>
-                <span class="inv-imei mono">{{ x.imei }}</span>
+              <li v-for="x in g.items" :key="x.imei">
+                <button type="button" class="inv-row" :aria-current="x.imei === qaImei || x.imei === qaNewImei"
+                  :disabled="!invRole(x) || qaSwapRunning || (invRole(x) === 'old' && qaBusy)"
+                  :title="`${INV_KIND[x.kind].title}.${invRole(x) === 'old' ? ' Tocalo para que sea el equipo actual.' : invRole(x) === 'new' ? ' Tocalo para usarlo como IMEI nuevo.' : ''}`" @click="invPick(x)">
+                  <span class="inv-name">{{ invShort(x) }}<span v-if="invCredit(x)" class="inv-credit">crédito {{ invCredit(x) }}</span></span>
+                  <span class="inv-kind" :class="INV_KIND[x.kind].cls">{{ x.imei === qaImei ? 'actual · ' : x.imei === qaNewImei ? 'nuevo · ' : '' }}{{ INV_KIND[x.kind].label }}</span>
+                  <span class="inv-imei mono">{{ x.imei }}</span>
+                </button>
               </li>
             </ul>
-          </details>
-        </template>
-        <div class="region-head group"><span>El flujo</span></div>
-        <div class="aux-pad">
-          <p class="hint">{{ qaTab === 'swap' ? 'Los pasos del cambio en qa, con el estado de hoy del teléfono; después de un cambio, cómo le fue a cada uno. Las fallas marcadas y las hipótesis son del simulador: están en «local».' : 'Bloquear y desbloquear son una llamada cada una: lo que sigue (la cola, que el teléfono lo aplique) está a la izquierda, en el paso a paso. Las hipótesis son del simulador.' }}</p>
-          <ol v-if="qaTab === 'swap'" class="flow">
-            <li v-for="n in FLOW.filter((x) => x.id !== 'revalidate')" :key="n.id" class="flow-node" :class="[qaFlowStatus(n), { off: n.mora && !qaNow.locked }]">
-              <span class="flow-dot" aria-hidden="true"><span class="flow-mark">{{ qaFlowStatus(n) === 'ok' ? '✓' : qaFlowStatus(n) === 'bad' ? '✗' : '' }}</span></span>
-              <div class="flow-text">
-                <span class="flow-label">{{ n.label }}</span>
-                <span v-if="n.mora && !qaNow.locked" class="small muted">sólo con mora</span>
-                <span v-else-if="n.id === 'release_old'" class="small muted">no tiene vuelta atrás</span>
-              </div>
-            </li>
-          </ol>
-        </div>
+          </div>
+        </details>
       </div>
       <div v-else class="region-body">
         <div class="aux-pad">
