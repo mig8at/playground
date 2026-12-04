@@ -61,7 +61,7 @@ operación (`fault`) y el ensayo con otro orden o tenant (`swap`). El servidor n
     con «ya está asociado a otro crédito vigente», sin llamar a la plataforma, como el backend (`assertNewImei`,
     `imei_in_use`, que lo busca en la base).
   - **de otra tenant**: un IMEI enrolado en otra tenant del simulador. La consulta va con la tenant del crédito y no lo
-    ve, así que la revisión pasa; lo frena la plataforma al enrolar. El ✓ dice «no está enrolado en la tenant del crédito
+    ve, así que la revisión pasa; lo frena la plataforma al enrolar. El ✓ (en naranja: no garantiza que se pueda enrolar) dice «no está enrolado en la tenant del crédito
     (local-270)» también en este caso: **Candado no avisa lo que el backend no puede saber** (decisión de Miguel,
     2026-12-04). El cambio se rompe donde se rompería en el backoffice, al enrolar, y lo dice en palabras
     (`enrollProblem`): con el 403 «Device belongs to another customer», «ese IMEI ya está registrado con otro cliente
