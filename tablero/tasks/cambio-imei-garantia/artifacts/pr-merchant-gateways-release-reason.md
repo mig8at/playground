@@ -1,5 +1,3 @@
-feat(lbonetest): motivo opcional al liberar, reenviado a cada equipo (CORE-654)
-
 ## Qué cambia y por qué
 
 Liberar un equipo en `READY_FOR_USE` (enrolado pero nunca activado) de una tenant POSTPAID falla si la plataforma no recibe `reason=SOLD_FOR_CASH`: el release contesta 200 con `success: false`, `external_service_error` y el mensaje «Releasing a device in READY_FOR_USE state under POSTPAID requires reason='SOLD_FOR_CASH'…». El DTO hacia la plataforma (`ReleaseItem.Reason`) ya tenía el campo, pero nadie lo llenaba y la API no lo recibía.
@@ -19,5 +17,9 @@ Ahora `PUT /api/v1/device-locking/devices/release` acepta un `reason` opcional (
 - `go build ./...`, `go test ./internal/...` y `golangci-lint` del módulo: todo verde, 0 problemas.
 - Contra la plataforma real, con la tenant de laboratorio y un IMEI de prueba en `READY_FOR_USE`, desde esta rama: sin `reason` → `success: false` con el mensaje de arriba; con `"reason":"SOLD_FOR_CASH"` → `success: true`, y a los ~20 s el equipo queda en `stateInfo: Released`.
 - Lo que se vio de paso (no cambia con este PR): un equipo liberado sigue saliendo con `enrollmentStatus: COMPLETED` en la consulta de estado, y volver a enrolarlo enseguida da `409 Device UID already exists`. Un equipo en transición (`Idle` con `Ready For Use` en cola) no se puede liberar con ni sin motivo (`DEVICE_INVALID_STATE`).
+
+## Aparte: las dos vulnerabilidades que frenaban el gate
+
+El escaneo de vulnerabilidades falla en cualquier PR contra `develop` por dos CRITICAL con arreglo que ya estaban: CVE-2025-68121 (librería estándar de Go, arreglada en 1.24.13) y CVE-2026-33186 (`google.golang.org/grpc`, arreglada en 1.79.3). Va en un commit aparte: la imagen de build pasa a `golang:1.24.13-alpine`, `go.mod` a `go 1.24.13` y grpc (indirecta) a v1.79.3. `go build` y los tests siguen verdes.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
