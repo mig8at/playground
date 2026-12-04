@@ -128,6 +128,11 @@ type State struct {
 	// Cuando un cambio sale bien desde el IMEI en foco, el foco pasa al nuevo.
 	Focus   string   `json:"focus"`
 	Lineage []string `json:"lineage"`
+	// El teléfono de pruebas que es hoy «el celular» del modo QA (qa.go): cambia cuando un cambio en qa sale bien.
+	QAFocus string `json:"qaFocus,omitempty"`
+	// El IMEI que dejó sin liberar el último cambio en qa (falló liberar después de guardar): sólo ése se puede
+	// reintentar liberar (/api/qa/retry-release), como el retry-release del backoffice.
+	QAReleasePending string `json:"qaReleasePending,omitempty"`
 	// Cómo se vendió el celular (IMEI, tenant y si estaba bloqueado): «empezar de cero» lo vuelve a dejar así.
 	PhoneStart *PhoneStart `json:"phoneStart,omitempty"`
 	// Los pasos marcados para fallar (los puntos del flujo). Valen también para un cambio que viene de afuera (el
@@ -1026,6 +1031,10 @@ type SwapInput struct {
 	// Pedido con el código del cliente (otp.go): primero se revalida el crédito y al final queda el registro del
 	// cambio. Con `revalidate` en FailAt, la revalidación encuentra el crédito cambiado.
 	FromOTP bool `json:"fromOtp"`
+	// En el modo QA (qa.go): contra la plataforma REAL por el gateway QA, con la tenant `qa`. Sin fallas marcadas, sin
+	// código del cliente y sólo en el orden seguro; cada llamada queda en qa-calls.jsonl. Lo pone /api/qa/swap, nunca
+	// /api/swap.
+	QA bool `json:"qa"`
 }
 
 type Call struct {
@@ -1144,8 +1153,10 @@ func (s *Server) swap(in SwapInput) SwapResult {
 	steps := &res.Steps
 	add := func(name, kind string, call *Call, ok bool, note string) bool {
 		s.mu.Lock()
-		st := Step{N: len(*steps) + 1, Name: name, Kind: kind, Call: call, OK: ok, Note: note,
-			OldAfter: describe(s.st.Devices[in.Old]), NewAfter: describe(s.st.Devices[in.New])}
+		st := Step{N: len(*steps) + 1, Name: name, Kind: kind, Call: call, OK: ok, Note: note}
+		if !in.QA { // en qa no hay equipos simulados: lo que quedó lo dice la plataforma, en el paso a paso
+			st.OldAfter, st.NewAfter = describe(s.st.Devices[in.Old]), describe(s.st.Devices[in.New])
+		}
 		code := ""
 		if call != nil {
 			code = call.Code
@@ -1164,6 +1175,19 @@ func (s *Server) swap(in SwapInput) SwapResult {
 	stop := func(outcome string) SwapResult {
 		res.Outcome = outcome
 		s.mu.Lock()
+		if in.QA {
+			// Se marca acá y se borra sólo al liberarlo (retry-release): un cambio que no llegó a liberar no la toca.
+			if res.OK && strings.Contains(res.Outcome, "falta liberarlo") {
+				s.st.QAReleasePending = in.Old
+			}
+			if res.OK {
+				s.st.QAFocus = in.New
+				s.event(Event{Source: "qa", Op: "focus", IMEI: in.New, Tenant: in.Tenant, Detail: "el teléfono de pruebas ahora es " + in.New})
+				s.save()
+			}
+			s.mu.Unlock()
+			return res
+		}
 		if res.OK && in.Old == s.st.Focus {
 			s.st.Focus = in.New
 			s.st.Lineage = append(s.st.Lineage, in.New)
@@ -1185,20 +1209,27 @@ func (s *Server) swap(in SwapInput) SwapResult {
 		s.mu.Unlock()
 		return res
 	}
+	// gw: el gateway de la simulación o, en el modo QA, el de la plataforma real (y la llamada queda en su registro).
+	gw := func(op, imei, method, path string, body any) *Call {
+		if in.QA {
+			return s.qaSwapCall(op, imei, method, path, body)
+		}
+		return s.callGateway(method, path, in.Tenant, body)
+	}
 	enroll := func() *Call {
-		return s.callGateway("POST", "/devices/enroll", in.Tenant, map[string]string{"imei": in.New})
+		return gw("enroll", in.New, "POST", "/devices/enroll", map[string]string{"imei": in.New})
 	}
 	release := func(imei string) *Call {
-		return s.callGateway("PUT", "/devices/release", in.Tenant, map[string][]string{"deviceIds": {imei}})
+		return gw("release", imei, "PUT", "/devices/release", map[string][]string{"deviceIds": {imei}})
 	}
 	unlock := func(imei string) *Call {
-		return s.callGateway("POST", "/devices/unlock", in.Tenant, map[string][]string{"deviceIds": {imei}})
+		return gw("unlock", imei, "POST", "/devices/unlock", map[string][]string{"deviceIds": {imei}})
 	}
 	lock := func(imei string) *Call {
-		return s.callGateway("POST", "/devices/lock", in.Tenant, map[string]any{"devices": []map[string]string{{"deviceId": imei, "title": "Pago Vencido"}}})
+		return gw("lock", imei, "POST", "/devices/lock", map[string]any{"devices": []map[string]string{{"deviceId": imei, "title": "Pago Vencido"}}})
 	}
 	status := func(imei string) *Call {
-		return s.callGateway("GET", "/devices/status?deviceIds="+imei, in.Tenant, nil)
+		return gw("status", imei, "GET", "/devices/status?deviceIds="+imei, nil)
 	}
 
 	if in.Old == in.New || !luhnOK(in.Old) || !luhnOK(in.New) {
@@ -1266,7 +1297,7 @@ func (s *Server) swap(in SwapInput) SwapResult {
 		}
 		c = enroll()
 		if !add("Enrolar el IMEI nuevo", "action", c, c.OK, explain(c, "enrolado")) {
-			c2 := s.callGateway("POST", "/devices/enroll", in.Tenant, map[string]string{"imei": in.Old})
+			c2 := gw("enroll", in.Old, "POST", "/devices/enroll", map[string]string{"imei": in.Old})
 			add("Volver a enrolar el IMEI actual", "compensation", c2, c2.OK, explain(c2, "re-enrolado"))
 			if c2.OK {
 				return stop("falló el enrolamiento del nuevo; el actual se re-enroló (depende de la hipótesis de re-enrolar)")
@@ -1337,7 +1368,11 @@ func (s *Server) swap(in SwapInput) SwapResult {
 		}
 		return stop("no se pudo guardar en la base: se deshizo lo hecho en la plataforma, el actual sigue como estaba")
 	}
-	add("Guardar el cambio en la base", "save", nil, true, "user_request_products con el IMEI nuevo, el anterior al historial, device_locks del anterior cerrados")
+	saveNote := "user_request_products con el IMEI nuevo, el anterior al historial, device_locks del anterior cerrados"
+	if in.QA {
+		saveNote = "en qa no hay crédito: no se guarda nada (en el backoffice, acá la base pasa al IMEI nuevo)"
+	}
+	add("Guardar el cambio en la base", "save", nil, true, saveNote)
 	failHere("release_old", "release")
 	c = release(in.Old)
 	if !add("Liberar el IMEI actual", "action", c, c.OK, explain(c, "liberado: ya no se puede gestionar")) {
@@ -1474,6 +1509,9 @@ func main() {
 	msgAt := flag.String("messaging", "127.0.0.1:5275", "dónde escucha el buzón que imita al messaging-service (vacío: no)")
 	qaGateway := flag.String("qa-gateway", "http://127.0.0.1:5276", "el merchant-gateways del modo QA, contra la plataforma real (gateway-qa.sh)")
 	flag.Parse()
+	if v := os.Getenv("CANDADO_QA_PHONES"); v != "" {
+		qaPhonesFile = v
+	}
 
 	s := &Server{file: *data, gatewayAt: strings.TrimRight(*gateway, "/"), qaGatewayAt: strings.TrimRight(*qaGateway, "/"),
 		messagingAt: *msgAt, client: &http.Client{Timeout: 20 * time.Second}}

@@ -101,10 +101,10 @@ async function resetPhone() {
 // ---- el ambiente: local (el simulador) o qa (la plataforma real, el teléfono de pruebas) ----
 const env = ref(readPref('candado.env', 'local') === 'qa' ? 'qa' : 'local')
 function setEnv(v) { env.value = v; savePref('candado.env', v); qaConfirm.value = ''; if (v === 'qa') loadQa() }
-const qa = ref({ up: false, gateway: '', imeis: [], device: null, calls: [], error: '' })
+const qa = ref({ up: false, gateway: '', imeis: [], phones: [], focus: '', release: false, releaseWhy: '', releasePending: '', config: '', device: null, calls: [], error: '' })
 const qaBusy = ref(false)
 const qaConfirm = ref('') // 'lock' o 'unlock' mientras espera la confirmación
-const qaImei = computed(() => qa.value.imeis[0] || '')
+const qaImei = computed(() => qa.value.focus || qa.value.imeis[0] || '')
 let qaFastUntil = 0 // después de una orden se consulta seguido, para ver cuándo la aplica el teléfono
 function qaDev(body) { const l = body?.devices; return Array.isArray(l) && l.length ? l[0] : null }
 // El estado real es stateInfo (Active · Locked) y lo pendiente, la última entrada de transitionQueue: el lockStatus del
@@ -122,9 +122,10 @@ const qaNow = computed(() => qaState(qa.value.device))
 async function loadQa() {
   try {
     const info = await api('GET', '/qa')
-    Object.assign(qa.value, { up: info.up, gateway: info.gateway, imeis: info.imeis || [] })
+    Object.assign(qa.value, { up: info.up, gateway: info.gateway, imeis: info.imeis || [], phones: info.phones || [], focus: info.focus || '',
+      release: !!info.release, releaseWhy: info.releaseWhy || '', releasePending: info.releasePending || '', config: info.config || '' })
     if (info.up && info.imeis?.[0]) {
-      const e = await api('GET', `/qa/status?imei=${encodeURIComponent(info.imeis[0])}`)
+      const e = await api('GET', `/qa/status?imei=${encodeURIComponent(info.focus || info.imeis[0])}`)
       qa.value.device = e.ok ? qaDev(e.body) : null
       qa.value.error = e.ok ? '' : `La plataforma respondió HTTP ${e.status || '—'}${e.error ? ' · ' + e.error : ''}`
     }
@@ -216,8 +217,61 @@ const qaOrder = computed(() => {
   }
   return { op: o.op, at: o.at, steps, done: !o.ok || !!applied }
 })
-// El cambio de IMEI en qa, como va a correr: el mismo orden seguro de local, con los pasos de la mora si está bloqueado.
+// El cambio de IMEI en qa: el mismo orden seguro de local contra la plataforma real, del teléfono en foco a otro de la
+// lista (candado/qa-phones.json). Liberar el actual no tiene vuelta atrás: el servidor no empieza sin `release` en ese
+// archivo, y acá se confirma con dos toques.
 const qaNewImei = ref('')
+const qaOthers = computed(() => (qa.value.phones.length ? qa.value.phones : qa.value.imeis.map((imei) => ({ imei })))
+  .filter((p) => p.imei && p.imei !== qaImei.value))
+const qaPhoneName = (imei) => qa.value.phones.find((p) => p.imei === imei)?.name || ''
+const qaSwapConfirm = ref(false)
+const qaSwapRunning = ref(false)
+const qaSwapResult = ref(null)
+const qaSwapBlocked = computed(() => !qa.value.up ? 'el gateway QA no contesta'
+  : qa.value.releasePending ? `el último cambio dejó sin liberar ${qa.value.releasePending}: liberalo primero`
+  : !qaOthers.value.length ? `hace falta un segundo teléfono de pruebas en ${qa.value.config || 'qa-phones.json'}`
+    : !qa.value.release ? `liberar está apagado en ${qa.value.config || 'qa-phones.json'}${qa.value.releaseWhy ? ': ' + qa.value.releaseWhy : ''}`
+      : '')
+async function qaSwap() {
+  if (!qaSwapConfirm.value) { qaSwapConfirm.value = true; return }
+  qaSwapConfirm.value = false
+  qaSwapRunning.value = true
+  qaSwapResult.value = null
+  liveFrom.value = state.value.events.reduce((m, e) => Math.max(m, e.seq), 0)
+  const poll = setInterval(load, 500)
+  try {
+    const out = await api('POST', '/qa/swap', { old: qaImei.value, new: qaNewImei.value, confirm: qaImei.value, relockNew: true })
+    // un rechazo del servidor (sin lista, sin permiso de liberar, sin confirmar) llega como {error}
+    qaSwapResult.value = Array.isArray(out?.steps) ? out : { ok: false, outcome: out?.error || 'no empezó', steps: [] }
+    if (qaSwapResult.value.ok) qaNewImei.value = ''
+  } catch (e) { qaSwapResult.value = { ok: false, outcome: e.message, steps: [] } }
+  clearInterval(poll)
+  qaSwapRunning.value = false
+  qaFastUntil = Date.now() + 90000
+  await load()
+  await loadQa()
+}
+// Liberar el IMEI que dejó pendiente el último cambio (y sólo ése), con dos toques: como el retry-release del backoffice.
+const qaRetryConfirm = ref(false)
+const qaRetryError = ref('')
+async function qaRetryRelease() {
+  if (!qaRetryConfirm.value) { qaRetryConfirm.value = true; return }
+  qaRetryConfirm.value = false
+  qaRetryError.value = ''
+  qaBusy.value = true
+  try {
+    const out = await api('POST', '/qa/retry-release', { confirm: qa.value.releasePending })
+    if (!out.ok) qaRetryError.value = `La plataforma no lo liberó: HTTP ${out.call?.status || '—'}${out.call?.code ? ' · ' + out.call.code : ''}`
+  } catch (e) { qaRetryError.value = e.message }
+  qaBusy.value = false
+  await loadQa()
+}
+function qaFlowStatus(node) {
+  const st = qaSwapRunning.value ? liveSteps.value : qaSwapResult.value?.steps
+  if (!st) return null
+  const x = st.find((y) => y.name === node.name && y.kind !== 'compensation')
+  return x ? (x.ok ? 'ok' : 'bad') : 'skip'
+}
 
 // ---- el flujo y dónde falla ----
 // Los pasos del orden seguro, con el nombre con que los cuenta el servidor. Los de la mora sólo existen si el celular
@@ -674,24 +728,63 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
       <div v-else class="region-head"><span>Cambiar el IMEI</span></div>
       <div v-if="env === 'qa' && qaTab === 'swap'" class="region-body">
         <div class="page">
-          <p class="intro">El cambio por garantía contra la <strong>plataforma real</strong>, en el mismo orden seguro de local. A la derecha, los pasos que va a correr con el estado de hoy del teléfono.</p>
+          <p class="intro">El cambio por garantía contra la <strong>plataforma real</strong>, en el mismo orden seguro de local: enrola el teléfono nuevo, lo bloquea si el actual está en mora, desbloquea el actual y lo <strong>libera</strong>. Sin crédito ni código del cliente: es la plataforma sola.</p>
           <dl class="facts">
-            <dt>IMEI actual</dt><dd class="mono">{{ qaImei || '—' }}</dd>
+            <dt>IMEI actual</dt><dd class="mono">{{ qaImei || '—' }}<span v-if="qaPhoneName(qaImei)" class="muted"> · {{ qaPhoneName(qaImei) }}</span></dd>
             <dt>Estado</dt><dd>{{ qaNow.label }}</dd>
           </dl>
           <div class="field">
             <label>IMEI nuevo</label>
-            <div class="add-row">
-              <input v-model="qaNewImei" class="input input-sm mono" maxlength="15" placeholder="el equipo de reemplazo" disabled />
-              <button type="button" class="btn btn-ghost btn-sm" disabled>Generar</button>
+            <select v-model="qaNewImei" class="input input-sm mono" :disabled="qaSwapRunning || !qaOthers.length">
+              <option value="">{{ qaOthers.length ? 'el teléfono de reemplazo' : 'no hay otro teléfono en la lista' }}</option>
+              <option v-for="p in qaOthers" :key="p.imei" :value="p.imei">{{ p.imei }}{{ p.name ? ` · ${p.name}` : '' }}{{ p.holder ? ` (lo tiene ${p.holder})` : '' }}</option>
+            </select>
+          </div>
+          <div class="swap-opts">
+            <button type="button" class="btn btn-sm" :class="qaSwapConfirm ? 'btn-destructive' : ''" :disabled="qaSwapRunning || qaBusy || !!qaSwapBlocked || !qaNewImei" @click="qaSwap">{{ qaSwapRunning ? 'Cambiando…' : qaSwapConfirm ? `Sí, cambiar y liberar ${qaImei}` : 'Cambiar IMEI' }}</button>
+            <button v-if="qaSwapConfirm" type="button" class="btn btn-ghost btn-sm" @click="qaSwapConfirm = false">Cancelar</button>
+          </div>
+          <div v-if="qaSwapConfirm" class="small">Saca el {{ qaImei }} de la plataforma real y no tiene vuelta atrás. Avisale antes a quien tiene los dos teléfonos.</div>
+          <div v-if="qa.releasePending" class="alert alert-warn" role="note">
+            <span class="alert-icon ui-icon" data-icon="alert" aria-hidden="true"></span>
+            <div class="alert-title">Falta liberar {{ qa.releasePending }}</div>
+            <div class="alert-desc">
+              <p>El cambio pasó al teléfono nuevo, pero la plataforma no liberó el anterior (en el backoffice queda «falta liberar» y se reintenta solo). Si todavía tiene una orden en cola, esperá a que el teléfono la aplique.</p>
+              <div class="swap-opts">
+                <button type="button" class="btn btn-xs" :class="qaRetryConfirm ? 'btn-destructive' : 'btn-secondary'" :disabled="qaBusy" @click="qaRetryRelease">{{ qaRetryConfirm ? `Sí, liberar ${qa.releasePending}` : 'Reintentar liberar' }}</button>
+                <button v-if="qaRetryConfirm" type="button" class="btn btn-ghost btn-xs" @click="qaRetryConfirm = false">Cancelar</button>
+              </div>
+              <p v-if="qaRetryError" class="field-error">{{ qaRetryError }}</p>
             </div>
           </div>
-          <div class="swap-opts"><button type="button" class="btn btn-sm" disabled>Cambiar IMEI</button></div>
-          <div class="alert alert-warn" role="note">
+          <div v-else-if="qaSwapBlocked" class="alert alert-warn" role="note">
             <span class="alert-icon ui-icon" data-icon="alert" aria-hidden="true"></span>
-            <div class="alert-title">Todavía no corre en qa</div>
-            <div class="alert-desc"><p>Liberar el IMEI actual lo saca de la plataforma y no tiene vuelta atrás: hace falta un segundo teléfono de pruebas para el equipo nuevo, y el permiso para liberar el de hoy. Mientras tanto, el cambio se prueba en local.</p></div>
+            <div class="alert-title">Todavía no corre</div>
+            <div class="alert-desc"><p>{{ qaSwapBlocked }}.</p></div>
           </div>
+          <ol v-if="qaSwapRunning" class="steps">
+            <li v-for="st in liveSteps" :key="st.n" class="step appear" :class="[st.kind, st.ok ? 'ok' : 'bad']">
+              <div class="step-head"><span class="step-n">{{ st.n }}</span><span class="step-mark" aria-hidden="true">{{ st.ok ? '✓' : '✗' }}</span><span class="step-name">{{ st.name }}</span><span class="step-kind">{{ KIND[st.kind] }}</span></div>
+              <div class="step-note">{{ st.note }}</div>
+            </li>
+            <li class="step live appear"><div class="step-head"><span class="spinner" aria-hidden="true"></span><span class="step-name">Siguiente paso…</span></div></li>
+          </ol>
+          <template v-else-if="qaSwapResult">
+            <div class="outcome" :class="qaSwapResult.ok ? (qaSwapResult.outcome.startsWith('⚠') ? 'warn' : 'ok') : qaSwapResult.outcome.startsWith('⚠') ? 'bad' : 'warn'">{{ qaSwapResult.outcome }}</div>
+            <ol class="steps">
+              <li v-for="st in qaSwapResult.steps || []" :key="st.n" class="step" :class="[st.kind, st.ok ? 'ok' : 'bad']">
+                <button type="button" class="step-head" :aria-expanded="openStep === st.n" :disabled="!st.call" @click="openStep = openStep === st.n ? null : st.n">
+                  <span class="step-n">{{ st.n }}</span>
+                  <span class="step-mark" aria-hidden="true">{{ st.ok ? '✓' : '✗' }}</span>
+                  <span class="step-name">{{ st.name }}</span>
+                  <span class="step-kind">{{ KIND[st.kind] }}</span>
+                  <span v-if="st.call" class="mono small muted">HTTP {{ st.call.status || '—' }}{{ st.call.code ? ` · ${st.call.code}` : '' }}</span>
+                </button>
+                <div class="step-note">{{ st.note }}</div>
+                <pre v-if="openStep === st.n && st.call" class="raw">{{ pretty(st.call.body) }}</pre>
+              </li>
+            </ol>
+          </template>
         </div>
       </div>
       <div v-else-if="env === 'qa'" class="region-body">
@@ -839,10 +932,10 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
       </div>
       <div v-if="env === 'qa'" class="region-body">
         <div class="aux-pad">
-          <p class="hint">{{ qaTab === 'swap' ? 'Los pasos que va a correr el cambio en qa, con el estado de hoy del teléfono. Las fallas marcadas y las hipótesis son del simulador: están en «local».' : 'Bloquear y desbloquear son una llamada cada una: lo que sigue (la cola, que el teléfono lo aplique) está a la izquierda, en el paso a paso. Las hipótesis son del simulador.' }}</p>
+          <p class="hint">{{ qaTab === 'swap' ? 'Los pasos del cambio en qa, con el estado de hoy del teléfono; después de un cambio, cómo le fue a cada uno. Las fallas marcadas y las hipótesis son del simulador: están en «local».' : 'Bloquear y desbloquear son una llamada cada una: lo que sigue (la cola, que el teléfono lo aplique) está a la izquierda, en el paso a paso. Las hipótesis son del simulador.' }}</p>
           <ol v-if="qaTab === 'swap'" class="flow">
-            <li v-for="n in FLOW" :key="n.id" class="flow-node" :class="{ off: n.mora && !qaNow.locked }">
-              <span class="flow-dot" aria-hidden="true"><span class="flow-mark"></span></span>
+            <li v-for="n in FLOW.filter((x) => x.id !== 'revalidate')" :key="n.id" class="flow-node" :class="[qaFlowStatus(n), { off: n.mora && !qaNow.locked }]">
+              <span class="flow-dot" aria-hidden="true"><span class="flow-mark">{{ qaFlowStatus(n) === 'ok' ? '✓' : qaFlowStatus(n) === 'bad' ? '✗' : '' }}</span></span>
               <div class="flow-text">
                 <span class="flow-label">{{ n.label }}</span>
                 <span v-if="n.mora && !qaNow.locked" class="small muted">sólo con mora</span>

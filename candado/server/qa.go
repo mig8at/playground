@@ -8,9 +8,11 @@ package main
 // X-Lb-Tenant-Id que viaja acá es un alias, `qa`, y la tenant real no pasa por Candado.
 //
 // Lo que toca un teléfono físico va con candados, y ninguno se afloja desde la interfaz:
-//   - sólo los IMEI de la lista (CANDADO_QA_IMEIS, separados por coma; por defecto el teléfono de pruebas de qa);
-//   - sólo consultar, bloquear y desbloquear: registrar, liberar, PIN y notificar dan 403;
-//   - bloquear y desbloquear exigen `confirm` igual al IMEI;
+//   - sólo los IMEI de la lista: candado/qa-phones.json (CANDADO_QA_IMEIS, separados por coma, la pisa);
+//   - consultar, bloquear y desbloquear sueltos; registrar y liberar, sólo dentro del cambio de IMEI (/qa/swap), entre
+//     dos teléfonos de la lista y con `release: true` en qa-phones.json (liberar no tiene vuelta atrás); PIN y
+//     notificar dan 403;
+//   - bloquear y desbloquear exigen `confirm` igual al IMEI; el cambio, `confirm` igual al IMEI que se libera;
 //   - cada llamada queda en candado/.data/qa-calls.jsonl, con la hora, para medir cuánto tarda el teléfono en aplicarla.
 
 import (
@@ -36,6 +38,31 @@ var qaDefaultIMEIs = []string{"866572078715985"}
 const qaLockTitle = "Prueba Creditop"
 const qaLockMessage = "Bloqueo de prueba de QA. Se desbloquea en unos minutos."
 
+// qaPhones es candado/qa-phones.json: los teléfonos de pruebas y si se puede liberar. Se lee en cada pedido, así que
+// editarlo no pide reiniciar; desde la interfaz no se escribe.
+type qaPhone struct {
+	IMEI   string `json:"imei"`
+	Name   string `json:"name"`
+	Holder string `json:"holder"`
+	Note   string `json:"note"`
+}
+type qaPhones struct {
+	Phones     []qaPhone `json:"phones"`
+	Release    bool      `json:"release"`
+	ReleaseWhy string    `json:"releaseWhy"`
+}
+
+// La ruta sale de CANDADO_QA_PHONES para un ensayo contra el simulador (main la lee al arrancar).
+var qaPhonesFile = "candado/qa-phones.json"
+
+func readQAPhones() qaPhones {
+	var p qaPhones
+	if b, err := os.ReadFile(qaPhonesFile); err == nil {
+		_ = json.Unmarshal(b, &p)
+	}
+	return p
+}
+
 func qaAllowed() []string {
 	if v := strings.TrimSpace(os.Getenv("CANDADO_QA_IMEIS")); v != "" {
 		var out []string
@@ -46,7 +73,51 @@ func qaAllowed() []string {
 		}
 		return out
 	}
-	return qaDefaultIMEIs
+	var out []string
+	for _, p := range readQAPhones().Phones {
+		if p.IMEI != "" {
+			out = append(out, p.IMEI)
+		}
+	}
+	if len(out) == 0 {
+		return qaDefaultIMEIs
+	}
+	return out
+}
+
+// qaFocus es el teléfono que hoy es «el celular» en qa: el último al que pasó un cambio, si sigue en la lista; si no,
+// el primero de la lista.
+func (s *Server) qaFocus() string {
+	s.mu.Lock()
+	f := s.st.QAFocus
+	s.mu.Unlock()
+	if f != "" && qaIsAllowed(f) {
+		return f
+	}
+	if l := qaAllowed(); len(l) > 0 {
+		return l[0]
+	}
+	return ""
+}
+
+// qaSwapCall es una llamada del cambio de IMEI en qa: por el gateway QA y anotada en el registro, como las sueltas.
+func (s *Server) qaSwapCall(op, imei, method, path string, body any) *Call {
+	start := time.Now()
+	c := s.callGatewayAt(s.qaGatewayAt, method, path, qaTenant, body)
+	e := qaEntry{At: start.Format(time.RFC3339), Op: "swap:" + op, IMEI: imei, Status: c.Status, OK: c.OK && c.Error == "",
+		Code: c.Code, Error: c.Error, Ms: time.Since(start).Milliseconds(), Body: c.Body}
+	s.qaAppend(e)
+	return c
+}
+
+func (s *Server) qaAppend(e qaEntry) {
+	if b, err := json.Marshal(e); err == nil {
+		_ = os.MkdirAll(filepath.Dir(s.qaLogFile()), 0o755)
+		if f, err := os.OpenFile(s.qaLogFile(), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644); err == nil {
+			_, _ = f.Write(append(b, '\n'))
+			f.Close()
+		}
+	}
 }
 
 func qaIsAllowed(imei string) bool {
@@ -94,13 +165,7 @@ func (s *Server) qaCall(op, imei, method, path string, body any) qaEntry {
 	if op == "status" && !qaStatusChanged(imei, e) {
 		return e
 	}
-	if b, err := json.Marshal(e); err == nil {
-		_ = os.MkdirAll(filepath.Dir(s.qaLogFile()), 0o755)
-		if f, err := os.OpenFile(s.qaLogFile(), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644); err == nil {
-			_, _ = f.Write(append(b, '\n'))
-			f.Close()
-		}
-	}
+	s.qaAppend(e)
 	return e
 }
 
@@ -152,8 +217,56 @@ func (s *Server) qaAPI(w http.ResponseWriter, r *http.Request, path string) bool
 	}
 	switch {
 	case path == "/qa" && r.Method == http.MethodGet:
-		writeJSON(w, 200, map[string]any{"gateway": s.qaGatewayAt, "up": s.qaUp(), "imeis": qaAllowed(),
-			"ops": []string{"status", "lock", "unlock", "reset"}, "log": s.qaLogFile()})
+		p := readQAPhones()
+		writeJSON(w, 200, map[string]any{"gateway": s.qaGatewayAt, "up": s.qaUp(), "imeis": qaAllowed(), "phones": p.Phones,
+			"focus": s.qaFocus(), "release": p.Release, "releaseWhy": p.ReleaseWhy, "releasePending": s.qaReleasePending(),
+			"ops": []string{"status", "lock", "unlock", "reset", "swap", "retry-release"}, "log": s.qaLogFile(), "config": qaPhonesFile})
+	case path == "/qa/swap" && r.Method == http.MethodPost:
+		// El cambio de IMEI contra la plataforma real: el mismo orden seguro de local (swap en main.go), del teléfono
+		// en foco a otro de la lista. Enrola el nuevo y LIBERA el actual: sin `release` en qa-phones.json no empieza.
+		var in struct {
+			Old         string `json:"old"`
+			New         string `json:"new"`
+			Confirm     string `json:"confirm"`
+			RelockNew   *bool  `json:"relockNew"`
+			StepDelayMs int    `json:"stepDelayMs"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
+			writeJSON(w, 400, map[string]string{"error": "cuerpo inválido"})
+			return true
+		}
+		if in.Old == "" {
+			in.Old = s.qaFocus()
+		}
+		if pend := s.qaReleasePending(); pend != "" {
+			// Como el backoffice: con un cambio a medio terminar no se pide otro.
+			writeJSON(w, 409, map[string]string{"error": "el último cambio dejó sin liberar " + pend + ": liberalo primero (retry-release)"})
+			return true
+		}
+		if in.Old == in.New {
+			writeJSON(w, 400, map[string]string{"error": "el IMEI nuevo tiene que ser otro teléfono de la lista"})
+			return true
+		}
+		if !s.qaGuard(w, in.Old) || !s.qaGuard(w, in.New) {
+			return true
+		}
+		if p := readQAPhones(); !p.Release {
+			why := p.ReleaseWhy
+			if why == "" {
+				why = "liberar no tiene vuelta atrás"
+			}
+			writeJSON(w, 403, map[string]string{"error": "liberar está apagado en " + qaPhonesFile + " (`release`): " + why})
+			return true
+		}
+		if in.Confirm != in.Old {
+			writeJSON(w, 400, map[string]string{"error": "falta confirmar: `confirm` tiene que ser el IMEI que se libera (" + in.Old + "). Sale de la plataforma real y no tiene vuelta atrás."})
+			return true
+		}
+		relock := in.RelockNew == nil || *in.RelockNew
+		s.qaMark("swap", in.Old)
+		res := s.swap(SwapInput{Tenant: qaTenant, Old: in.Old, New: in.New, Order: "safe", RelockNew: relock,
+			StepDelayMs: in.StepDelayMs, QA: true})
+		writeJSON(w, 200, res)
 	case path == "/qa/status" && r.Method == http.MethodGet:
 		imei := r.URL.Query().Get("imei")
 		if !s.qaGuard(w, imei) {
@@ -223,6 +336,49 @@ func (s *Server) qaAPI(w http.ResponseWriter, r *http.Request, path string) bool
 		}
 		s.qaMark("reset", in.IMEI)
 		writeJSON(w, 200, out)
+	case path == "/qa/retry-release" && r.Method == http.MethodPost:
+		// Reintentar liberar el IMEI que dejó pendiente el último cambio en qa (y sólo ése): como el retry-release del
+		// backoffice. Antes consulta: si sigue en transición, no lo pide.
+		var in struct {
+			Confirm string `json:"confirm"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&in)
+		s.mu.Lock()
+		imei := s.st.QAReleasePending
+		s.mu.Unlock()
+		if imei == "" {
+			writeJSON(w, 409, map[string]string{"error": "no hay un IMEI pendiente de liberar de un cambio en qa"})
+			return true
+		}
+		if !s.qaGuard(w, imei) {
+			return true
+		}
+		if p := readQAPhones(); !p.Release {
+			writeJSON(w, 403, map[string]string{"error": "liberar está apagado en " + qaPhonesFile + " (`release`)"})
+			return true
+		}
+		if in.Confirm != imei {
+			writeJSON(w, 400, map[string]string{"error": "falta confirmar: `confirm` tiene que ser " + imei + ". Liberar no tiene vuelta atrás."})
+			return true
+		}
+		st := s.qaSwapCall("status", imei, "GET", "/devices/status?deviceIds="+url.QueryEscape(imei), nil)
+		if m, ok := st.Body.(map[string]any); ok {
+			if list, _ := m["devices"].([]any); len(list) > 0 {
+				d, _ := list[0].(map[string]any)
+				if q, _ := d["transitionQueue"].([]any); len(q) > 0 {
+					writeJSON(w, 409, map[string]any{"error": "el teléfono todavía tiene una orden en cola: esperá a que la aplique", "status": st})
+					return true
+				}
+			}
+		}
+		c := s.qaSwapCall("release", imei, "PUT", "/devices/release", map[string][]string{"deviceIds": {imei}})
+		if c.OK {
+			s.mu.Lock()
+			s.st.QAReleasePending = ""
+			s.save()
+			s.mu.Unlock()
+		}
+		writeJSON(w, 200, map[string]any{"imei": imei, "ok": c.OK, "call": c})
 	case path == "/qa/calls" && r.Method == http.MethodGet:
 		n, _ := strconv.Atoi(r.URL.Query().Get("n"))
 		if n <= 0 {
@@ -230,7 +386,7 @@ func (s *Server) qaAPI(w http.ResponseWriter, r *http.Request, path string) bool
 		}
 		writeJSON(w, 200, s.qaCalls(n))
 	default:
-		writeJSON(w, 403, map[string]string{"error": "en modo QA sólo se consulta, se bloquea y se desbloquea: registrar y liberar tocan la plataforma real y liberar no tiene vuelta atrás"})
+		writeJSON(w, 403, map[string]string{"error": "en modo QA sólo se consulta, se bloquea, se desbloquea y se cambia el IMEI entre teléfonos de la lista (/qa/swap): registrar y liberar sueltos no existen, porque liberar no tiene vuelta atrás"})
 	}
 	return true
 }
@@ -253,14 +409,7 @@ func qaNeedsUnlock(body any) bool {
 // qaMark anota una marca en el registro (sin llamar a la plataforma) y olvida la última consulta del IMEI, para que la
 // siguiente quede anotada después de la marca.
 func (s *Server) qaMark(op, imei string) {
-	e := qaEntry{At: time.Now().Format(time.RFC3339), Op: op, IMEI: imei, OK: true}
-	if b, err := json.Marshal(e); err == nil {
-		_ = os.MkdirAll(filepath.Dir(s.qaLogFile()), 0o755)
-		if f, err := os.OpenFile(s.qaLogFile(), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644); err == nil {
-			_, _ = f.Write(append(b, '\n'))
-			f.Close()
-		}
-	}
+	s.qaAppend(qaEntry{At: time.Now().Format(time.RFC3339), Op: op, IMEI: imei, OK: true})
 	qaLastStatus.Lock()
 	delete(qaLastStatus.key, imei)
 	qaLastStatus.Unlock()
@@ -272,7 +421,7 @@ func (s *Server) qaGuard(w http.ResponseWriter, imei string) bool {
 		return false
 	}
 	if !qaIsAllowed(imei) {
-		writeJSON(w, 403, map[string]any{"error": "ese IMEI no está en la lista del modo QA (CANDADO_QA_IMEIS)", "allowed": qaAllowed()})
+		writeJSON(w, 403, map[string]any{"error": "ese IMEI no está en la lista del modo QA (" + qaPhonesFile + ")", "allowed": qaAllowed()})
 		return false
 	}
 	if !s.qaUp() {
@@ -280,4 +429,10 @@ func (s *Server) qaGuard(w http.ResponseWriter, imei string) bool {
 		return false
 	}
 	return true
+}
+
+func (s *Server) qaReleasePending() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.st.QAReleasePending
 }

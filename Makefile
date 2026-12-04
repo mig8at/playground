@@ -460,7 +460,7 @@ marketplace-scrape: ## @dia trae el catálogo de Amoblando Pullman de su tienda 
 candado: ## @dia abre Candado (:5272 · API y LB One simulado :5273 · gateway :5274): el laboratorio del bloqueo de equipos. Simula LB One (la API delante de Trustonic) con estado, corre el merchant-gateways REAL en local contra esa simulación y ensaya el cambio de IMEI paso a paso, con hipótesis sobre lo que Trustonic no documenta y fallas inyectadas. Necesita ministack (:4566) y el clon del gateway. Por consola: bin/candado
 	@cd candado && npm run dev
 
-candado-qa: ## @dia el modo QA de Candado: un segundo merchant-gateways (:5276) contra la plataforma de bloqueo REAL, con la llave de la tenant de pruebas del Llavero (anillo trustonic-qa). Candado sólo le pasa consultar, bloquear y desbloquear del teléfono de pruebas: bin/candado qa
+candado-qa: ## @dia el modo QA de Candado: un segundo merchant-gateways (:5276) contra la plataforma de bloqueo REAL, con la llave de la tenant de pruebas del Llavero (anillo trustonic-qa). Candado le pasa consultar, bloquear y desbloquear los teléfonos de pruebas de candado/qa-phones.json, y el cambio de IMEI entre ellos sólo con release en ese archivo: bin/candado qa
 	@bin/pg vault run --ring trustonic-qa -- ./candado/gateway-qa.sh
 
 vault: ## @dia abre el Llavero (:5236 · API :5237): tus llaves en llaveros, cifradas con tu llave personal, con tarjetas, ver, copiar, exportar e importar. Por consola, sin servidor: bin/pg vault

@@ -59,6 +59,9 @@ El modo QA, contra la plataforma REAL (un teléfono físico; levantar antes \`ma
   bin/candado qa watch [imei] [--every 15] [--for 900]
                                           lee el estado cada N s y avisa cada cambio: cuánto tarda en aplicarse
   bin/candado qa calls [--n 20]           lo que se le pidió a la plataforma, con la hora
+  bin/candado qa swap <imei nuevo> --yes  cambia el IMEI: enrola el nuevo y LIBERA el actual (sin vuelta atrás);
+                                          los dos en candado/qa-phones.json, con \`release: true\` ahí
+  bin/candado qa retry-release --yes      libera el IMEI que dejó pendiente el último cambio (sólo ése)
   Registrar y liberar no existen en el modo QA: liberar no tiene vuelta atrás.
 
 Lo que muestra es el merchant-gateways real frente a una hipótesis, no lo que hace Trustonic.`
@@ -124,12 +127,28 @@ function qaLine(e) {
 
 async function qa(sub, f) {
   const info = await api('GET', '/qa')
-  const imei = String(f._[0] || info.imeis[0])
+  const imei = String(f._[0] || info.focus || info.imeis[0])
   switch (sub) {
     case undefined:
       console.log(`modo QA · gateway ${info.up ? 'arriba' : 'ABAJO (make candado-qa)'} en ${info.gateway} → la plataforma REAL`)
-      console.log(`IMEI permitidos: ${info.imeis.join(', ')} · sólo ${info.ops.join(', ')} · registro: ${info.log}`)
+      console.log(`IMEI permitidos: ${info.imeis.join(', ')} · el celular hoy: ${info.focus} · sólo ${info.ops.join(', ')} · registro: ${info.log}`)
+      console.log(`liberar (el cambio de IMEI): ${info.release ? 'PRENDIDO' : 'apagado'} en ${info.config}${!info.release && info.releaseWhy ? ' · ' + info.releaseWhy : ''}`)
+      if (info.releasePending) console.log(`⚠ el último cambio dejó sin liberar ${info.releasePending}: bin/candado qa retry-release --yes`)
       return
+    case 'swap': {
+      // El cambio de IMEI contra la plataforma real: del teléfono en foco al que se pase (tiene que estar en la lista).
+      const to = String(f._[0] || '')
+      const from = String(f.from || info.focus)
+      if (!to) { console.error('uso: bin/candado qa swap <imei nuevo> [--from <imei actual>] --yes'); process.exit(2) }
+      if (!f.yes) {
+        console.error(`candado qa: esto enrola ${to} y LIBERA ${from} en la plataforma real; liberar no tiene vuelta atrás. Avisale a quien tiene los teléfonos y repetí con --yes.`)
+        process.exit(2)
+      }
+      const r = await api('POST', '/qa/swap', { old: from, new: to, confirm: from })
+      for (const st of r.steps || []) console.log(`${st.ok ? '✓' : '✗'} ${st.n}. ${st.name}${st.call ? ` · HTTP ${st.call.status || '—'}${st.call.code ? ' ' + st.call.code : ''}` : ''} · ${st.note}`)
+      console.log(r.outcome)
+      process.exit(r.ok ? 0 : 1)
+    }
     case 'status':
       console.log(qaLine(await api('GET', `/qa/status?imei=${encodeURIComponent(imei)}`)))
       return
@@ -164,8 +183,15 @@ async function qa(sub, f) {
       for (const e of await api('GET', `/qa/calls?n=${n}`)) console.log(qaLine(e))
       return
     }
+    case 'retry-release': {
+      if (!info.releasePending) { console.log('no hay un IMEI pendiente de liberar de un cambio en qa'); return }
+      if (!f.yes) { console.error(`candado qa: esto LIBERA ${info.releasePending} en la plataforma real, sin vuelta atrás. Repetí con --yes.`); process.exit(2) }
+      const r = await api('POST', '/qa/retry-release', { confirm: info.releasePending })
+      console.log(`${r.ok ? '✓ liberado' : '✗ no se liberó'} ${r.imei} · HTTP ${r.call?.status || '—'}${r.call?.code ? ' ' + r.call.code : ''}`)
+      process.exit(r.ok ? 0 : 1)
+    }
     default:
-      console.error('uso: bin/candado qa [status|lock|unlock|watch|calls] [imei] [--yes] [--every 15 --for 900] [--n 20]')
+      console.error('uso: bin/candado qa [status|lock|unlock|watch|calls|swap|retry-release] [imei] [--yes] [--every 15 --for 900] [--n 20]')
       process.exit(2)
   }
 }

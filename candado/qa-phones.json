@@ -1,0 +1,13 @@
+{
+  "_doc": "Los teléfonos de pruebas del modo QA de Candado (server/qa.go) y si se puede LIBERAR. Lo lee el servidor en cada pedido: se edita a mano, nunca desde la interfaz. Liberar saca el IMEI de la plataforma real y no tiene vuelta atrás.",
+  "phones": [
+    {
+      "imei": "866572078715985",
+      "name": "Redmi 14C",
+      "holder": "Duncan",
+      "note": "IMEI 1; el IMEI 2 no es el principal y la plataforma lo rechaza. Tenant lbl-creditop-lab."
+    }
+  ],
+  "release": false,
+  "releaseWhy": "Falta: un segundo teléfono de pruebas en esta lista y que Duncan confirme si un IMEI liberado se puede volver a enrolar."
+}

@@ -1,8 +1,9 @@
 #!/bin/sh
 # candado/gateway-qa.sh — el merchant-gateways REAL en local, contra la plataforma de bloqueo REAL (el modo QA).
 #
-# ⚠ Lo que pase por este gateway le llega a un teléfono físico. Candado sólo le pasa consultar, bloquear y desbloquear
-# de los IMEI de su lista (candado/server/qa.go); este script no lo restringe: no lo uses por fuera de Candado.
+# ⚠ Lo que pase por este gateway le llega a un teléfono físico. Candado le pasa consultar, bloquear, desbloquear y el
+# cambio de IMEI (enrolar y liberar) sólo entre los teléfonos de candado/qa-phones.json y con su permiso
+# (candado/server/qa.go); este script no lo restringe: no lo uses por fuera de Candado.
 #
 # La llave de API de la tenant de pruebas viene del Llavero, nunca de un archivo del repo:
 #
@@ -12,6 +13,8 @@
 #   LBONE_QA_BASE_URL     la plataforma (default: la del ejemplo de config del gateway)
 #   CANDADO_GATEWAY_REPO  el clon del gateway (default ~/Desktop/CREDITOP/github/merchant-gateways)
 #   CANDADO_QA_PORT       dónde escucha (default 5276)
+#   CANDADO_QA_SECRET     el secreto de ministack (default local/candado/lbonetest-qa; otro para un ensayo, así no pisa
+#                         la llave del gateway QA que esté corriendo)
 #
 # Como el de la simulación (gateway.sh), lee la llave de Secrets Manager en ministack (:4566), con credenciales AWS
 # falsas para que un perfil real de la shell no llegue al gateway. La llave va al secreto con el alias `qa`: la
@@ -21,7 +24,7 @@ set -eu
 repo=${CANDADO_GATEWAY_REPO:-$HOME/Desktop/CREDITOP/github/merchant-gateways}
 port=${CANDADO_QA_PORT:-5276}
 base=${LBONE_QA_BASE_URL:-https://api.lockingmanagmentplatform.com}
-secret=local/candado/lbonetest-qa
+secret=${CANDADO_QA_SECRET:-local/candado/lbonetest-qa}
 
 if [ -z "${LBONE_QA_API_KEY:-}" ]; then
   echo "candado-qa: falta LBONE_QA_API_KEY. Guardala en el Llavero y arrancá por él:" >&2

@@ -369,11 +369,14 @@ la plataforma mientras tanto (las premisas P1 y la de las transiciones).
   secreto `dev/lbonetest/secrets` de la cuenta de desarrollo (el mismo que usa el gateway de dev, qa y lab): la entrada
   de la tenant del comercio de pruebas.
 - **Los candados** (`server/qa.go`), que no se aflojan desde la interfaz:
-  - sólo los IMEI de `CANDADO_QA_IMEIS` (por defecto `866572078715985`, el IMEI 1 del teléfono de pruebas que tiene
-    Duncan; el IMEI 2 no es el principal y la plataforma lo rechaza);
-  - sólo consultar, bloquear y desbloquear: cualquier otra ruta de `/api/qa/` da 403 (registrar y liberar no existen
-    acá);
-  - bloquear y desbloquear exigen `confirm` igual al IMEI, y la CLI exige `--yes`;
+  - sólo los teléfonos de **`candado/qa-phones.json`** (versionado; `CANDADO_QA_IMEIS` lo pisa): hoy el Redmi 14C,
+    `866572078715985`, el IMEI 1 del teléfono de pruebas que tiene Duncan (el IMEI 2 no es el principal y la plataforma
+    lo rechaza). Se lee en cada pedido: editarlo no pide reiniciar;
+  - consultar, bloquear y desbloquear sueltos; **registrar y liberar sólo dentro del cambio de IMEI** (`/qa/swap`) entre
+    dos teléfonos de la lista, y sólo con `"release": true` en ese archivo (hoy `false`, con el motivo en `releaseWhy`):
+    sin eso el cambio no empieza, en vez de enrolar y quedarse sin poder liberar. Liberar suelto no existe;
+  - bloquear y desbloquear exigen `confirm` igual al IMEI; el cambio, `confirm` igual al IMEI que se libera; la CLI
+    exige `--yes` y la interfaz, dos toques;
   - cada llamada queda en `candado/.data/qa-calls.jsonl`, con la hora y lo que contestó la plataforma.
 
 **En la interfaz** (desde el 2026-12-03): el selector **local · qa** de la barra de abajo (se recuerda en el navegador).
@@ -383,8 +386,14 @@ manda. El paso a paso sale de `qa-calls.jsonl` (cada orden y cada cambio de esta
 - **Bloquear y desbloquear:** la última orden como flujo de tres pasos —pedirla al gateway (HTTP y ms), que la plataforma
   la deje en cola (`transitionQueue`) y que el teléfono la aplique (los segundos hasta `lastChanged`)—, más la consulta
   entera. No hay más llamadas que una por orden: el resto pasa en el tiempo.
-- **Cambiar el IMEI:** el formulario de local, apagado, con por qué todavía no corre en qa (liberar no tiene vuelta
-  atrás: hace falta un segundo teléfono de pruebas). A la derecha, los pasos que correría con el estado de hoy.
+- **Cambiar el IMEI** (desde el 2026-12-04): el cambio de local contra la plataforma real, del teléfono en foco a otro
+  de la lista, con el mismo `swap` de `server/main.go` (`QA: true`: el gateway QA, la tenant `qa`, cada llamada en
+  `qa-calls.jsonl` como `swap:<op>`). Sin crédito ni código del cliente: no revalida y «Guardar en la base» no guarda
+  nada. Si sale bien, el teléfono nuevo pasa a ser el celular de la izquierda (`qaFocus` en el estado). Si liberar falla
+  después de guardar (lo que el backoffice deja en «falta liberar» y reintenta solo), queda marcado
+  (`qaReleasePending`): no se pide otro cambio hasta liberarlo con **«Reintentar liberar»** (`/qa/retry-release`, sólo
+  ese IMEI, y no lo pide si el teléfono tiene una orden en cola). Mientras falte el segundo teléfono o el permiso, el
+  formulario dice qué falta. A la derecha, los pasos, y después de un cambio, cómo le fue a cada uno.
 Las fallas marcadas y las hipótesis son sólo de local.
 
 **Empezar de cero en qa** (el ícono de reinicio del encabezado del teléfono, `POST /api/qa/reset`): la plataforma es la
@@ -401,6 +410,8 @@ orden; una consulta que no cambió nada no se anota en el registro.
     bin/candado qa lock --yes                  # BLOQUEA el teléfono: avisale antes a quien lo tiene
     bin/candado qa unlock --yes
     bin/candado qa calls
+    bin/candado qa swap <imei nuevo> --yes     enrola el nuevo y LIBERA el actual (los dos en qa-phones.json, release)
+    bin/candado qa retry-release --yes         libera el que dejó pendiente el último cambio
 
 La prueba, en orden: `status` (que el teléfono esté en la tenant y desbloqueado), `watch` en otra terminal, `lock`,
 esperar a que el teléfono lo aplique, un `unlock` mientras el bloqueo está pendiente (¿lo rechaza la plataforma?),
@@ -420,8 +431,23 @@ desbloqueo 1 s después de aplicado el bloqueo se aceptó. `lockStatus` dijo `un
 bloqueado. Queda sin medir si se rechaza una orden con otra todavía en cola: habría que repetirlo con el teléfono sin
 datos. `watch` mira `stateInfo` desde ese día (antes miraba `lockStatus` y no veía el bloqueo).
 
+**El cambio en qa, ensayado contra el simulador el 2026-12-04** (un Candado aparte en :5283 con
+`CANDADO_QA_PHONES` apuntando a una lista de ensayo y un gateway QA en :5277 con `CANDADO_QA_SECRET` propio, para no
+pisar la llave del que corre contra la plataforma real; la llave `candado-key:candado-tenant-a`): los candados (sin
+confirmar 400, IMEI fuera de la lista 403, el mismo IMEI 400, `release: false` 403, liberar suelto 403, sin `--yes`
+sale 2); el cambio con el Redmi en mora hasta enrolar, bloquear el nuevo y desbloquear el actual, y liberar rechazado
+con `DEVICE_INVALID_STATE` porque el desbloqueo seguía en cola; el pedido de otro cambio frenado con 409; «Reintentar
+liberar» frenado mientras había cola y bien después de que el teléfono se conectó; y la vuelta al Redmi liberado. Que
+un IMEI liberado se re-enrole y que liberar falle con un desbloqueo en cola son HIPÓTESIS del simulador: la plataforma
+real todavía no lo dijo.
+
+**Para correrlo en la plataforma real** (decisión de Miguel, 2026-12-04: el cambio completo en qa): un segundo
+teléfono de pruebas en `qa-phones.json`, que Duncan confirme si un IMEI liberado se puede volver a enrolar (si no, el
+Redmi sale para siempre de la tenant), y `"release": true` a mano en ese archivo. Avisarle antes a quien tenga los dos
+teléfonos.
+
 ## Lo que falta
 
 - El escaneo con cámara (`imei/scan`): `imei-screen` va por el formulario manual.
-- Contrastar con LB One real lo que falta: una orden con otra en cola (con el teléfono sin datos) y liberar, que sigue
-  fuera del modo QA porque es irreversible.
+- Contrastar con LB One real lo que falta: una orden con otra en cola (con el teléfono sin datos) y liberar, que en qa
+  sólo corre dentro del cambio y espera el segundo teléfono y el permiso (arriba).
