@@ -765,7 +765,7 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
         </div>
         <template v-else>
           <p v-if="!qaCards.length" class="hint inv-pad">{{ inv.loading ? 'Consultando la plataforma real…' : 'Sin teléfonos en la lista.' }}</p>
-          <div v-for="x in qaCards" :key="x.imei" class="phone-card dev-card" :aria-current="!!cardRole(x)" role="button" tabindex="0"
+          <div v-for="x in qaCards" :key="x.imei" class="phone-card dev-card" :aria-current="x.imei === qaImei" role="button" tabindex="0"
             :title="cardTip(x)" @click="cardPick(x)" @keydown.enter.self="cardPick(x)">
             <div class="phone-top">
               <span class="ui-icon dev-icon phone-icon" :class="x.virtual ? (INV_KIND[x.kind]?.cls || 'muted') : cardLock(x).cls" :data-icon="x.virtual ? 'phone' : cardLocked(x) ? 'lock' : 'unlock'" aria-hidden="true"></span>
