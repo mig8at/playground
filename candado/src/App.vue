@@ -317,9 +317,10 @@ const qaTestVirtual = computed(() => {
 const qaCards = computed(() => {
   const real = inv.value.items.find((x) => !x.virtual)
     || (qa.value.phones.find((p) => !p.virtual) && { ...qa.value.phones.find((p) => !p.virtual), kind: 'unknown' })
-  return [real, qaTestVirtual.value, qaTestFree.value].filter(Boolean)
+  return [real, qaTestVirtual.value].filter(Boolean)
 })
 // El libre de la barra: el elegido como IMEI nuevo si es libre; si no, el primero libre de la lista.
+const qaFreeList = computed(() => inv.value.items.filter((x) => x.virtual && x.kind === 'free'))
 const qaTestFree = computed(() => {
   const free = inv.value.items.filter((x) => x.virtual && x.kind === 'free')
   return free.find((x) => x.imei === qaNewImei.value) || free[0] || null
@@ -800,6 +801,20 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
             </template>
           </div>
           <div v-if="qa.error" class="field-error side-error">{{ qa.error }}</div>
+          <div v-if="qaFreeList.length" class="section-title inv-head">
+            <span>Nuevos para el cambio</span>
+            <span class="small muted" title="Libres: la plataforma no los tiene. El cambio enrola el que elijas; enrolado, ya no sirve como nuevo.">{{ qaFreeList.length }} libres</span>
+          </div>
+          <ul v-if="qaFreeList.length" class="inv-list new-list" aria-label="Teléfonos nuevos para el cambio">
+            <li v-for="x in qaFreeList" :key="x.imei">
+              <button type="button" class="inv-row" :aria-current="x.imei === qaNewImei" :disabled="qaSwapRunning"
+                :title="`${x.name} · libre: la plataforma no lo tiene.\n${x.imei === qaNewImei ? 'Es el IMEI nuevo del cambio.' : 'Tocalo para usarlo como IMEI nuevo (el cambio lo enrola).'}`" @click="invPickNew(x)">
+                <span class="inv-name"><span class="ui-icon new-icon" data-icon="phone" aria-hidden="true"></span>{{ invShortFull(x).replace(/^Samsung (Galaxy )?/, '') }}</span>
+                <span class="inv-kind">{{ x.imei === qaNewImei ? 'nuevo' : '' }}</span>
+                <span class="inv-imei mono">{{ x.imei }}</span>
+              </button>
+            </li>
+          </ul>
         </template>
       </div>
       <div v-else class="region-body">
@@ -1105,7 +1120,7 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
           <div class="inv-steps">
             <ol class="inv-howto">
               <li>A la izquierda, tocá el <strong>virtual</strong> (listo) para que sea el <strong>actual</strong>.</li>
-              <li>Tocá el <strong>libre</strong>, a la izquierda, para que sea el <strong>nuevo</strong> (o elegí otro en «IMEI nuevo», al centro). No lo enroles antes: el cambio lo enrola.</li>
+              <li>Abajo a la izquierda, en <strong>Nuevos para el cambio</strong>, tocá uno para que sea el <strong>nuevo</strong>. No lo enroles antes: el cambio lo enrola.</li>
               <li>Dale «Cambiar IMEI» en «Cambiar el IMEI», al centro.</li>
             </ol>
             <dl class="facts inv-picked">

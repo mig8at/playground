@@ -179,3 +179,6 @@ div.step-head { cursor: default }
 .dev-chips .inv-kind { font-size: var(--text-xs) }
 .ui-icon.spin { animation: dev-spin 1s linear infinite }
 @keyframes dev-spin { to { transform: rotate(360deg) } }
+.new-list { max-height: none }
+.new-list .inv-row { padding-left: var(--space-3) }
+.new-icon { width: 13px; height: 13px; margin-right: var(--space-2); vertical-align: -2px; color: var(--fg-3) }
