@@ -317,7 +317,15 @@ const qaTestVirtual = computed(() => {
 const qaCards = computed(() => {
   const real = inv.value.items.find((x) => !x.virtual)
     || (qa.value.phones.find((p) => !p.virtual) && { ...qa.value.phones.find((p) => !p.virtual), kind: 'unknown' })
-  return [real, qaTestVirtual.value].filter(Boolean)
+  // Todos los virtuales enrolados: primero los que se pueden cambiar, después los que quedaron en cola, los más recientes
+  // arriba (por la última vez que Candado los enroló), para ver si alguno pasó de estado.
+  const enrolledAt = {}
+  for (const c of qa.value.calls) if (c.op === 'swap:enroll' || c.op === 'enroll') enrolledAt[c.imei] = c.at
+  const rank = { ready: 0, active: 1, locked: 1, transition: 2 }
+  const virtuals = inv.value.items.filter((x) => x.virtual && x.kind in rank)
+    .sort((a, b) => (rank[a.kind] - rank[b.kind]) || String(enrolledAt[b.imei] || '').localeCompare(String(enrolledAt[a.imei] || '')))
+  if (!virtuals.length && qaTestVirtual.value) virtuals.push(qaTestVirtual.value)
+  return [real, ...virtuals].filter(Boolean)
 })
 // El libre de la barra: el elegido como IMEI nuevo si es libre; si no, el primero libre de la lista.
 const qaNewOpen = ref(readPref('candado.qa-new-open', '1') !== '0')
