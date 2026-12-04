@@ -1,14 +1,15 @@
 # CORE-654 · Lo que se pide a `authz-policies` y a `infrastructure`
 
 Borrador del 2026-12-03, armado leyendo `origin/main` de cada repo (`authz-policies` `482fb9c`, `infrastructure`
-`dce9b29`). Las ocho rutas son las de `legacy-backend` `feature/CORE-654-imei-change` (sin mergear).
+`dce9b29`). Las nueve rutas son las de `legacy-backend` `feature/CORE-654-imei-change` (sin mergear).
 
-## Las ocho rutas
+## Las nueve rutas
 
 | método | ruta en legacy (`/api/backoffice/…`) | qué hace | permiso propuesto |
 |---|---|---|---|
 | GET | `merchants/{merchant}/devices` | créditos con equipo del comercio; busca por celular, IMEI o solicitud | `merchant:view_devices` |
 | GET | `merchants/{merchant}/devices/{userRequest}` | un crédito con lo que ve la plataforma de bloqueo | `merchant:view_devices` |
+| GET | `merchants/{merchant}/devices/{userRequest}/imei-check` | revisa el IMEI nuevo mientras se escribe (`stage=credits` la base, `stage=platform` la plataforma); no crea nada (sumada el 2026-12-04) | `merchant:view_devices` |
 | GET | `merchants/{merchant}/device-swaps` | historial de cambios | `merchant:view_devices` |
 | GET | `merchants/{merchant}/device-swaps/{swap}` | un cambio con sus pasos (la pantalla lo lee mientras corre) | `merchant:view_devices` |
 | POST | `merchants/{merchant}/devices/{userRequest}/swap` | pide el cambio y le manda el OTP al cliente | `merchant:swap_device` |
@@ -47,6 +48,7 @@ Los roles los decide Joel (ver «Lo que hay que decidir»). Como punto de partid
 
 ```python
 for p in ["/api/backoffice/merchants/{}/devices", "/api/backoffice/merchants/{}/devices/{}",
+          "/api/backoffice/merchants/{}/devices/{}/imei-check",
           "/api/backoffice/merchants/{}/device-swaps", "/api/backoffice/merchants/{}/device-swaps/{}"]:
     map_("GET", p, "merchant", "view_devices", "device swap (CORE-654): customer name and masked phone")
 for p in ["/api/backoffice/merchants/{}/devices/{}/swap", "/api/backoffice/merchants/{}/device-swaps/{}/confirm",
@@ -80,11 +82,12 @@ En `environments/development/api-gateway-backoffice/terragrunt.hcl` y en
     },
 ```
 
-Las ocho, en `route_key` → `overwrite:path`:
+Las nueve, en `route_key` → `overwrite:path`:
 
 ```
 GET  /legacy-api/backoffice/merchants/{merchant}/devices                          → /api/backoffice/merchants/$$${request.path.merchant}/devices
 GET  /legacy-api/backoffice/merchants/{merchant}/devices/{userRequest}            → /api/backoffice/merchants/$$${request.path.merchant}/devices/$$${request.path.userRequest}
+GET  /legacy-api/backoffice/merchants/{merchant}/devices/{userRequest}/imei-check → …/devices/$$${request.path.userRequest}/imei-check
 POST /legacy-api/backoffice/merchants/{merchant}/devices/{userRequest}/swap       → /api/backoffice/merchants/$$${request.path.merchant}/devices/$$${request.path.userRequest}/swap
 GET  /legacy-api/backoffice/merchants/{merchant}/device-swaps                     → /api/backoffice/merchants/$$${request.path.merchant}/device-swaps
 GET  /legacy-api/backoffice/merchants/{merchant}/device-swaps/{swap}              → /api/backoffice/merchants/$$${request.path.merchant}/device-swaps/$$${request.path.swap}

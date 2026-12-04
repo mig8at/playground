@@ -46,10 +46,16 @@ ramas: legacy-backend:CORE-654, frontend-monorepo:CORE-654
 - [x] La pestaña «Cambio de equipo» en la ficha del comercio (frontend-monorepo `feature/CORE-654-imei-change`,
   `62f282c24`): buscar por celular, estado del equipo en la plataforma, IMEI actual e IMEI nuevo, el código del cliente y
   el flujo de pasos en vivo con el paso donde se rompió. Probada en local contra Candado (ver la pila).
+- [x] Revisión en vivo del IMEI nuevo, «Revalidar el crédito» como primer paso y el registro con el historial del
+  crédito, primero en Candado y después en el backoffice (legacy-backend `606774c62`, frontend-monorepo `b4375b8ca`,
+  locales sobre `feature/CORE-654-imei-change`, sin PR). Probado en el backoffice local contra Candado (ver la pila).
+- [ ] Llevar esos dos commits a un PR contra qa (pasan por Goldfish antes); la ruta `imei-check` necesita su fila en
+  `authz-policies` (`artifacts/permisos-y-rutas.md`).
 - [ ] Mostrarle la pestaña a Joel y ajustar la forma si la quiere distinta.
   Depende de: Joel — su visto bueno.
 - [ ] Pedir el permiso nuevo en `authz-policies` y las rutas en el API gateway (infrastructure); termina con las
-  ocho rutas (devices, devices/{ur}, swap, device-swaps, device-swaps/{id}, confirm, retry-release, retry-undo) detrás
+  nueve rutas (devices, devices/{ur}, devices/{ur}/imei-check, swap, device-swaps, device-swaps/{id}, confirm,
+  retry-release, retry-undo) detrás
   de un permiso en dev. El borrador para cada repo: `artifacts/permisos-y-rutas.md`.
   Depende de: Joel — qué roles ven la pestaña y cuáles pueden cambiar un equipo.
 - [x] Pasar las ramas por Goldfish y abrir los PRs contra qa: [#2204](pr:legacy-backend#2204) y
@@ -57,7 +63,7 @@ ramas: legacy-backend:CORE-654, frontend-monorepo:CORE-654
 - [x] Los dos PRs mergeados en qa y la migración `device_swaps` corrida en la base compartida (sólo la de la tarea).
 - [ ] Llevar los dos PRs a `lab`, que es de donde sale el backoffice desplegado en desarrollo (front y legacy); termina
   con la pestaña visible en el backoffice de desarrollo.
-- [ ] Publicar las ocho rutas en el gateway del backoffice de desarrollo (apuntan a `leg-lab`) y el permiso en
+- [ ] Publicar las nueve rutas en el gateway del backoffice de desarrollo (apuntan a `leg-lab`) y el permiso en
   `authz-policies`; termina con el autorizador dejándolas pasar.
   Depende de: quien maneje infrastructure y authz-policies — publicar el borrador de `artifacts/permisos-y-rutas.md`.
 - [ ] Producción: la migración la corren Laura u Oscar a mano.
