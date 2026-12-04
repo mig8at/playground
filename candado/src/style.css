@@ -177,3 +177,5 @@ div.step-head { cursor: default }
 .dev-card[aria-current="true"] { cursor: default; background: var(--hover) }
 .dev-tag { font-size: var(--text-xs); color: var(--fg-3) }
 .dev-chips .inv-kind { font-size: var(--text-xs) }
+.ui-icon.spin { animation: dev-spin 1s linear infinite }
+@keyframes dev-spin { to { transform: rotate(360deg) } }

@@ -304,9 +304,14 @@ function invPickOld(x) { setQaTab('swap'); if (x.imei !== qaImei.value) qaSetFoc
 function invPickNew(x) { setQaTab('swap'); qaNewImei.value = x.imei }
 // La barra izquierda en qa: el teléfono real y UN virtual para pruebas. El virtual es el que está listo y tiene crédito
 // en qa; si no hay, cualquiera listo; si tampoco, el actual si es virtual.
+// Si no hay uno listo, se queda el último virtual que fue el actual (aunque esté en cola), para ver si cambia de estado.
+const qaLastVirtual = ref(readPref('candado.qa-virtual', ''))
+watch(qaImei, (v) => { if (v && qaIsVirtual(v)) { qaLastVirtual.value = v; savePref('candado.qa-virtual', v) } }, { immediate: true })
 const qaTestVirtual = computed(() => {
-  const v = inv.value.items.filter((x) => x.virtual)
-  return v.find((x) => x.kind === 'ready' && invCredit(x)) || v.find((x) => x.kind === 'ready') || v.find((x) => x.imei === qaImei.value) || null
+  const v = inv.value.items.filter((x) => x.virtual && x.kind !== 'free')
+  return v.find((x) => x.imei === qaImei.value) || v.find((x) => x.kind === 'ready' && invCredit(x)) || v.find((x) => x.kind === 'ready')
+    || v.find((x) => x.imei === qaLastVirtual.value)
+    || v.find((x) => x.imei === [...qa.value.calls].reverse().find((c) => c.op === 'swap:enroll' || c.op === 'enroll')?.imei) || null
 })
 const qaCards = computed(() => {
   const real = inv.value.items.find((x) => !x.virtual)
@@ -763,7 +768,7 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
           <div v-for="x in qaCards" :key="x.imei" class="phone-card dev-card" :aria-current="!!cardRole(x)" role="button" tabindex="0"
             :title="cardTip(x)" @click="cardPick(x)" @keydown.enter.self="cardPick(x)">
             <div class="phone-top">
-              <span class="ui-icon dev-icon phone-icon" :class="cardLock(x).cls" :data-icon="x.virtual ? 'phone' : cardLocked(x) ? 'lock' : 'unlock'" aria-hidden="true"></span>
+              <span class="ui-icon dev-icon phone-icon" :class="x.virtual ? (INV_KIND[x.kind]?.cls || 'muted') : cardLock(x).cls" :data-icon="x.virtual ? 'phone' : cardLocked(x) ? 'lock' : 'unlock'" aria-hidden="true"></span>
               <div class="dev-main">
                 <div class="dev-name">{{ x.virtual ? invShortFull(x).replace(/^Samsung (Galaxy )?/, '') : x.name || 'Teléfono real' }}</div>
                 <div class="mono small muted">{{ x.imei }}</div>
@@ -772,7 +777,7 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
                 <button type="button" class="region-action" :disabled="!cardCanToggle(x)" :aria-pressed="cardLocked(x)"
                   :title="x.virtual ? 'Un virtual no tiene teléfono: no se bloquea ni se desbloquea' : !cardCanToggle(x) ? 'Ahora no se puede: tiene una orden en cola o el equipo está ocupado' : cardLocked(x) ? 'Está bloqueado: tocá para desbloquearlo (pide confirmar)' : 'Está desbloqueado: tocá para bloquearlo (pide confirmar; le llega al teléfono de verdad)'"
                   :aria-label="cardLocked(x) ? 'Desbloquear' : 'Bloquear'" @click="cardAct(x, cardLocked(x) ? 'unlock' : 'lock')"><span class="ui-icon" :data-icon="cardLocked(x) ? 'lock' : 'unlock'" aria-hidden="true"></span></button>
-                <button type="button" class="region-action" :disabled="qaBusy || inv.loading" title="Consultar el estado en la plataforma real: si está enrolado, bloqueado o con algo en cola" aria-label="Consultar el estado" @click="cardStatus(x)"><span class="ui-icon" data-icon="eye" aria-hidden="true"></span></button>
+                <button type="button" class="region-action" :disabled="qaBusy || inv.loading" title="Volver a consultar la plataforma real: si pasó de estado (enrolado, en cola, bloqueado o liberado)" aria-label="Volver a consultar el estado" @click="cardStatus(x)"><span class="ui-icon" :class="{ spin: inv.loading }" data-icon="refresh" aria-hidden="true"></span></button>
               </div>
             </div>
             <div class="dev-chips">
