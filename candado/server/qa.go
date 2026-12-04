@@ -485,6 +485,10 @@ func (s *Server) qaAPI(w http.ResponseWriter, r *http.Request, path string) bool
 		s.save()
 		s.mu.Unlock()
 		writeJSON(w, 200, map[string]string{"imei": imei})
+	case path == "/qa/generate" && r.Method == http.MethodPost:
+		s.qaGenerateAPI(w, r)
+	case path == "/qa/retire" && r.Method == http.MethodPost:
+		s.qaRetireAPI(w, r)
 	case path == "/qa/calls" && r.Method == http.MethodGet:
 		n, _ := strconv.Atoi(r.URL.Query().Get("n"))
 		if n <= 0 {

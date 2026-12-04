@@ -192,3 +192,5 @@ div.step-head { cursor: default }
 .new-card { padding-block: var(--space-2) }
 .region-action.is-confirm { background: color-mix(in oklab, var(--status-warn) 22%, transparent); color: var(--status-warn) }
 .warn-text { color: var(--status-warn) }
+.new-card.stuck { cursor: default }
+.new-card.stuck:hover { background: none }

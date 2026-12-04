@@ -331,6 +331,72 @@ const qaCards = computed(() => {
 const qaNewOpen = ref(readPref('candado.qa-new-open', '1') !== '0')
 function toggleQaNew() { qaNewOpen.value = !qaNewOpen.value; savePref('candado.qa-new-open', qaNewOpen.value ? '1' : '0') }
 const qaFreeList = computed(() => inv.value.items.filter((x) => x.virtual && x.kind === 'free'))
+// En la vista de nuevos también quedan los que se enrolaron y quedaron en cola (menos el actual), para quitarlos.
+const qaNewList = computed(() => [...inv.value.items.filter((x) => x.virtual && x.kind === 'transition' && x.imei !== qaImei.value),
+  ...qaFreeList.value])
+
+// La consola de qa (el panel de abajo): lo que pasó al generar, enrolar, esperar y quitar, lo último arriba.
+const qaConsole = ref([])
+function qaLog(what, imei, result, tone = 'ok') {
+  qaConsole.value.unshift({ seq: Date.now() + Math.random(), at: new Date().toISOString(), what, imei, result, tone })
+  if (qaConsole.value.length > 200) qaConsole.value.length = 200
+  panelOpen.value = true
+}
+const shortName = (imei) => { const x = inv.value.items.find((y) => y.imei === imei); return x ? invShortFull(x).replace(/^Samsung (Galaxy )?/, '') : imei }
+
+const qaGenerating = ref(false)
+async function qaGenerate() {
+  qaGenerating.value = true
+  try {
+    const out = await api('POST', '/qa/generate', { count: 3 })
+    for (const g of out.generated || []) qaLog('Generar', g.imei, `${g.name.replace(/^Generado /, 'Gen. ')} · TAC ${g.tac}: libre en la lista, sin enrolar`)
+    await loadQa()
+  } catch (e) { qaLog('Generar', '', e.message, 'bad') }
+  qaGenerating.value = false
+  await loadInventory(true)
+}
+
+// Después de enrolar, se consulta cada 20 s durante 3 minutos (algunos llegan a «Ready For Use» pasado el minuto).
+const qaWatching = ref({})
+const kindOfStatus = (c) => {
+  const d = c?.body?.devices?.[0]
+  if (!c?.ok || !d) return { kind: 'unknown', label: c?.error || `HTTP ${c?.status || '—'}` }
+  const q = d.transitionQueue || []
+  if (d.stateInfo === 'Released') return { kind: 'released', label: 'liberado' }
+  if (q.length) return { kind: 'transition', label: `${d.stateInfo || '—'}, con «${q.join(', ')}» en cola` }
+  if (d.stateInfo === 'Ready For Use') return { kind: 'ready', label: 'Ready For Use: listo para cambiar' }
+  return { kind: d.stateInfo ? 'active' : 'free', label: d.stateInfo || 'la plataforma no lo tiene' }
+}
+async function qaWatch(imei) {
+  const name = shortName(imei)
+  qaWatching.value = { ...qaWatching.value, [imei]: Date.now() }
+  let last = ''
+  for (let i = 0; i < 10; i++) {
+    if (i) await new Promise((r) => setTimeout(r, 20000))
+    let k
+    try { k = kindOfStatus(await api('GET', `/qa/status?imei=${imei}`)) } catch (e) { k = { kind: 'unknown', label: e.message } }
+    const secs = Math.round((Date.now() - qaWatching.value[imei]) / 1000)
+    if (k.label !== last) qaLog('Esperar', imei, `${name} a los ${secs} s: ${k.label}`, k.kind === 'ready' ? 'ok' : k.kind === 'transition' ? 'warn' : k.kind === 'unknown' ? 'bad' : 'ok')
+    last = k.label
+    if (k.kind !== 'transition') break
+    if (i === 9) qaLog('Esperar', imei, `${name} quedó en cola a los 3 minutos: no se puede liberar. Lo podés quitar de la lista con el tacho.`, 'warn')
+  }
+  const { [imei]: _, ...rest } = qaWatching.value
+  qaWatching.value = rest
+  await loadInventory(true)
+}
+
+const retireConfirm = ref('')
+async function qaRetire(x) {
+  if (retireConfirm.value !== x.imei) { retireConfirm.value = x.imei; return }
+  retireConfirm.value = ''
+  try {
+    await api('POST', '/qa/retire', { imei: x.imei, confirm: x.imei })
+    qaLog('Quitar', x.imei, `${shortName(x.imei)} salió de la lista (queda en «retired» de qa-phones.json); en la plataforma sigue enrolado`)
+    await loadQa()
+  } catch (e) { qaLog('Quitar', x.imei, e.message, 'bad') }
+  await loadInventory(true)
+}
 const qaTestFree = computed(() => {
   const free = inv.value.items.filter((x) => x.virtual && x.kind === 'free')
   return free.find((x) => x.imei === qaNewImei.value) || free[0] || null
@@ -384,13 +450,16 @@ async function freeEnroll(x) {
   freeEnrollConfirm.value = ''
   freeEnrolling.value = x.imei
   qa.value.error = ''
+  let ok = false
   try {
     const e = await api('POST', '/qa/enroll', { imei: x.imei, confirm: x.imei })
-    if (!e.ok) qa.value.error = `Enrolar ${x.imei}: la plataforma respondió HTTP ${e.status || '—'}${e.code ? ' · ' + e.code : ''}`
-  } catch (err) { qa.value.error = err.message }
+    ok = !!e.ok
+    qaLog('Enrolar', x.imei, ok ? `${shortName(x.imei)}: la plataforma lo aceptó (HTTP ${e.status})` : `la plataforma respondió HTTP ${e.status || '—'}${e.code ? ' · ' + e.code : ''}`, ok ? 'ok' : 'bad')
+  } catch (err) { qaLog('Enrolar', x.imei, err.message, 'bad') }
   if (qaNewImei.value === x.imei) qaNewImei.value = ''
   freeEnrolling.value = ''
-  await loadInventory(true)
+  if (ok) qaWatch(x.imei)
+  else await loadInventory(true)
 }
 async function qaEnroll() {
   qaBusy.value = true
@@ -834,30 +903,38 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
         <section v-if="qa.up" class="view qa-new" :class="{ open: qaNewOpen }">
           <div class="region-head">
             <button type="button" class="view-tog" :aria-expanded="qaNewOpen" @click="toggleQaNew"><span class="chev" aria-hidden="true">{{ qaNewOpen ? '▾' : '▸' }}</span><span>Nuevos para el cambio</span></button>
-            <span class="small muted" title="Libres: la plataforma no los tiene. El cambio enrola el que elijas; enrolado, ya no sirve como nuevo.">{{ qaFreeList.length }}</span>
+            <div class="region-actions">
+              <span class="small muted" title="Libres: la plataforma no los tiene. El cambio enrola el que elijas; enrolado, ya no sirve como nuevo.">{{ qaFreeList.length }}</span>
+              <button type="button" class="region-action" :disabled="qaGenerating || qaSwapRunning" title="Generar 3 IMEI virtuales nuevos (TAC de un modelo Samsung, serie al azar y dígito de Luhn). Quedan libres en la lista; para que sirvan como actual, se enrolan con el escudo" aria-label="Generar 3 IMEI virtuales" @click="qaGenerate"><span class="ui-icon" :class="{ spin: qaGenerating }" :data-icon="qaGenerating ? 'refresh' : 'plus'" aria-hidden="true"></span></button>
+            </div>
           </div>
           <div v-show="qaNewOpen" class="region-body">
-            <p v-if="!qaFreeList.length" class="hint inv-pad">{{ inv.loading ? 'Consultando…' : 'No quedan libres en la lista.' }}</p>
-            <div v-for="x in qaFreeList" :key="x.imei" class="phone-card dev-card new-card" role="button" tabindex="0"
-              :title="`${x.name} · libre: la plataforma no lo tiene.\n${x.imei === qaNewImei ? 'Es el IMEI nuevo del cambio.' : 'Tocalo para usarlo como IMEI nuevo (el cambio lo enrola).'}`"
-              @click="!qaSwapRunning && invPickNew(x)" @keydown.enter.self="!qaSwapRunning && invPickNew(x)">
+            <p v-if="!qaNewList.length" class="hint inv-pad">{{ inv.loading ? 'Consultando…' : 'No quedan libres: generá más con el +.' }}</p>
+            <div v-for="x in qaNewList" :key="x.imei" class="phone-card dev-card new-card" :class="{ stuck: x.kind === 'transition' }" :role="x.kind === 'free' ? 'button' : null" :tabindex="x.kind === 'free' ? 0 : null"
+              :title="x.kind === 'free' ? `${x.name} · libre: la plataforma no lo tiene.\n${x.imei === qaNewImei ? 'Es el IMEI nuevo del cambio.' : 'Tocalo para usarlo como IMEI nuevo (el cambio lo enrola).'}` : `${x.name} · enrolado, pero con «${(x.queue || []).join(', ')}» en cola: no se puede liberar ni usar como nuevo.`"
+              @click="x.kind === 'free' && !qaSwapRunning && invPickNew(x)" @keydown.enter.self="x.kind === 'free' && !qaSwapRunning && invPickNew(x)">
               <div class="phone-top">
-                <span class="ui-icon dev-icon phone-icon" data-icon="phone" aria-hidden="true"></span>
+                <span class="ui-icon dev-icon phone-icon" :class="x.kind === 'transition' ? 'warn' : ''" data-icon="phone" aria-hidden="true"></span>
                 <div class="dev-main">
-                  <div class="dev-name">{{ invShortFull(x).replace(/^Samsung (Galaxy )?/, '') }}</div>
+                  <div class="dev-name">{{ invShortFull(x).replace(/^Samsung (Galaxy )?/, '').replace(/^Generado (Samsung )?(Galaxy )?/, 'Gen. ') }}</div>
                   <div class="mono small muted">{{ x.imei }}</div>
                 </div>
                 <div class="dev-actions" @click.stop>
-                  <button type="button" class="region-action" :class="{ 'is-confirm': freeEnrollConfirm === x.imei }" :disabled="qaBusy || qaSwapRunning"
+                  <button v-if="x.kind === 'free'" type="button" class="region-action" :class="{ 'is-confirm': freeEnrollConfirm === x.imei }" :disabled="qaBusy || qaSwapRunning || !!freeEnrolling"
                     :title="freeEnrollConfirm === x.imei ? 'Tocá otra vez para enrolarlo en la plataforma real' : 'Enrolar: lo registra en la plataforma real para que quede listo y sirva como equipo actual. Enrolado, ya no sirve como nuevo (pide confirmar)'"
                     aria-label="Enrolar" @click="freeEnroll(x)"><span class="ui-icon" :class="{ spin: freeEnrolling === x.imei }" :data-icon="freeEnrolling === x.imei ? 'refresh' : 'shield'" aria-hidden="true"></span></button>
+                  <span v-else-if="qaWatching[x.imei]" class="region-action" title="Esperando a que llegue a «Ready For Use» (hasta 3 minutos): lo que pasa sale en la consola"><span class="ui-icon spin" data-icon="refresh" aria-hidden="true"></span></span>
+                  <button v-else type="button" class="region-action" :class="{ 'is-confirm': retireConfirm === x.imei }"
+                    :title="retireConfirm === x.imei ? 'Tocá otra vez para quitarlo de la lista' : 'Quitar de la lista: quedó en cola y no sirve para las pruebas (en la plataforma sigue enrolado; pide confirmar)'"
+                    aria-label="Quitar de la lista" @click="qaRetire(x)"><span class="ui-icon" data-icon="trash" aria-hidden="true"></span></button>
                 </div>
               </div>
               <div class="dev-chips">
                 <span class="dev-tag">virtual</span>
-                <span class="inv-kind">libre</span>
+                <span class="inv-kind" :class="x.kind === 'transition' ? 'warn' : ''">{{ x.kind === 'transition' ? (qaWatching[x.imei] ? 'esperando…' : 'en cola') : 'libre' }}</span>
                 <span v-if="x.imei === qaNewImei" class="dev-tag">· nuevo</span>
                 <span v-if="freeEnrollConfirm === x.imei" class="small warn-text">· tocá el escudo otra vez para enrolarlo</span>
+                <span v-if="retireConfirm === x.imei" class="small warn-text">· tocá el tacho otra vez para quitarlo</span>
               </div>
             </div>
           </div>
@@ -1127,7 +1204,7 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
     <section v-show="panelOpen" class="panel" aria-label="Las llamadas a la plataforma">
       <div class="rsz rsz-edge-top" v-resize="panelResize"></div>
       <div class="region-head">
-        <span :title="env === 'qa' ? 'En qa la plataforma es la real: sus llamadas salen en el paso a paso.' : 'LB One, la API de Trustonic. En local es la simulada de :5273, con las mismas rutas y cuerpos que usa el gateway.'">Llamadas a Trustonic (LB One){{ env === 'local' ? ' · simulada' : '' }}</span>
+        <span :title="env === 'qa' ? 'En qa la plataforma es la real: lo que hacen generar, enrolar y quitar, y lo que contesta.' : 'LB One, la API de Trustonic. En local es la simulada de :5273, con las mismas rutas y cuerpos que usa el gateway.'">{{ env === 'qa' ? 'Consola · equipos de prueba' : 'Llamadas a Trustonic (LB One) · simulada' }}</span>
       </div>
       <div class="region-body wire-body">
         <table v-if="env === 'local' && wireRows.length" class="wire">
@@ -1148,6 +1225,19 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
           </tbody>
         </table>
         <div v-else-if="env === 'local'" class="empty-note">Todavía nadie le pidió nada a la plataforma. Cada consulta, enrolamiento, bloqueo o liberación aparece acá.</div>
+        <table v-if="env === 'qa' && qaConsole.length" class="wire">
+          <thead><tr><th class="dot-col"><span class="sr-only">estado</span></th><th>hora</th><th>qué</th><th>IMEI</th><th>resultado</th></tr></thead>
+          <tbody>
+            <tr v-for="c in qaConsole" :key="c.seq" :class="c.tone === 'bad' ? 'bad' : ''">
+              <td class="dot-col"><span class="dot" :class="c.tone"></span></td>
+              <td class="mono">{{ clock(c.at) }}</td>
+              <td><strong>{{ c.what }}</strong></td>
+              <td class="mono">{{ c.imei || '—' }}</td>
+              <td>{{ c.result }}</td>
+            </tr>
+          </tbody>
+        </table>
+        <div v-else-if="env === 'qa'" class="empty-note">Acá sale lo que pasa al generar IMEI con el +, enrolarlos con el escudo, esperar a que queden listos y quitar los que quedaron en cola.</div>
       </div>
     </section>
 

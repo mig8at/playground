@@ -15,6 +15,9 @@ export default defineConfig({
   server: {
     port: 5272,
     strictPort: true,
+    // La API escribe la lista de teléfonos de qa (al generar o quitar IMEI) y su estado: que eso no recargue la página,
+    // o se pierde la consola del modo QA.
+    watch: { ignored: ['**/qa-phones.json', '**/qa-phones.json.tmp', '**/.data/**', '**/server/**'] },
     proxy: { '/api': { target: 'http://127.0.0.1:5273', changeOrigin: false } },
   },
 })
