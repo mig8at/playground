@@ -326,6 +326,16 @@ const cardEnroll = (x) => (x.kind === 'free' ? 'no enrolado' : x.kind === 'relea
 const cardLocked = (x) => (x.imei === qaImei.value && qaNow.value.pending ? qaNow.value.pending === 'Locked' : cardLock(x).locked)
 const cardCanToggle = (x) => !x.virtual && !qaBusy.value && !qaSwapRunning.value && ['active', 'locked', 'ready'].includes(x.kind)
   && !(x.imei === qaImei.value && qaNow.value.pending)
+// Todo lo que no entra en la tarjeta va en el tooltip.
+function cardTip(x) {
+  const t = [`${x.name || x.imei} · ${x.virtual ? 'IMEI virtual: sin teléfono físico, se enrola y se libera, nunca se bloquea' : 'teléfono real'}`,
+    `${cardLock(x).label} · ${cardEnroll(x)}`]
+  if (invCredit(x)) t.push(`equipo del crédito ${invCredit(x)} en qa`)
+  if (x.holder) t.push(`lo tiene ${x.holder}: no se libera`)
+  if (x.imei === qaImei.value && qa.value.device) t.push(qa.value.device.lastCheckIn ? `último contacto ${clock(qa.value.device.lastCheckIn)}` : 'nunca se conectó')
+  t.push(x.imei === qaImei.value ? 'es el equipo actual del cambio' : 'tocalo para que sea el equipo actual del cambio')
+  return t.join('\n')
+}
 async function cardAct(x, op) {
   if (x.imei !== qaImei.value) await qaSetFocus(x.imei)
   qaAction(op)
@@ -738,14 +748,15 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
         </div>
         <template v-else>
           <p v-if="!qaCards.length" class="hint inv-pad">{{ inv.loading ? 'Consultando la plataforma real…' : 'Sin teléfonos en la lista.' }}</p>
-          <div v-for="x in qaCards" :key="x.imei" class="phone-card dev-card" :aria-current="x.imei === qaImei">
+          <div v-for="x in qaCards" :key="x.imei" class="phone-card dev-card" :aria-current="x.imei === qaImei" role="button" tabindex="0"
+            :title="cardTip(x)" @click="x.imei !== qaImei && invPickOld(x)" @keydown.enter.self="x.imei !== qaImei && invPickOld(x)">
             <div class="phone-top">
-              <span class="ui-icon dev-icon phone-icon" :class="cardLock(x).cls" :data-icon="cardLock(x).locked ? 'lock' : 'unlock'" aria-hidden="true"></span>
+              <span class="ui-icon dev-icon phone-icon" :class="cardLock(x).cls" :data-icon="x.virtual ? 'phone' : cardLocked(x) ? 'lock' : 'unlock'" aria-hidden="true"></span>
               <div class="dev-main">
-                <div class="dev-name">{{ x.virtual ? invShortFull(x).replace(/^Samsung /, '') : x.name || 'Teléfono real' }}<span class="muted small"> · {{ x.virtual ? 'virtual' : 'real' }}</span></div>
+                <div class="dev-name">{{ x.virtual ? invShortFull(x).replace(/^Samsung (Galaxy )?/, '') : x.name || 'Teléfono real' }}</div>
                 <div class="mono small muted">{{ x.imei }}</div>
               </div>
-              <div class="dev-actions">
+              <div class="dev-actions" @click.stop>
                 <button type="button" class="region-action" :disabled="!cardCanToggle(x)" :aria-pressed="cardLocked(x)"
                   :title="x.virtual ? 'Un virtual no tiene teléfono: no se bloquea ni se desbloquea' : !cardCanToggle(x) ? 'Ahora no se puede: tiene una orden en cola o el equipo está ocupado' : cardLocked(x) ? 'Está bloqueado: tocá para desbloquearlo (pide confirmar)' : 'Está desbloqueado: tocá para bloquearlo (pide confirmar; le llega al teléfono de verdad)'"
                   :aria-label="cardLocked(x) ? 'Desbloquear' : 'Bloquear'" @click="cardAct(x, cardLocked(x) ? 'unlock' : 'lock')"><span class="ui-icon" :data-icon="cardLocked(x) ? 'lock' : 'unlock'" aria-hidden="true"></span></button>
@@ -753,16 +764,9 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
               </div>
             </div>
             <div class="dev-chips">
-              <span class="phone-state" :class="cardLock(x).cls">{{ cardLock(x).label }}</span>
-              <span class="inv-kind" :class="INV_KIND[x.kind]?.cls">{{ cardEnroll(x) }}</span>
-            </div>
-            <div v-if="invCredit(x)" class="small">equipo del crédito {{ invCredit(x) }} en qa</div>
-            <div v-if="x.virtual" class="small muted">IMEI virtual, sin teléfono físico: se enrola y se libera, nunca se bloquea.</div>
-            <div v-else-if="x.holder" class="small muted">lo tiene {{ x.holder }}: no se libera</div>
-            <div v-if="x.imei === qaImei && qa.device" class="small muted">{{ qa.device.lastCheckIn ? `último contacto ${clock(qa.device.lastCheckIn)}` : 'nunca se conectó' }} · {{ qa.device.tenantName }}</div>
-            <div v-if="x.imei === qaImei" class="small dev-current">es el equipo actual de un cambio</div>
-            <div v-else class="phone-actions">
-              <button type="button" class="btn btn-secondary btn-xs" :disabled="qaBusy || qaSwapRunning" @click="invPickOld(x)">Usar como actual</button>
+              <span class="dev-tag">{{ x.virtual ? 'virtual' : 'real' }}</span>
+              <span class="inv-kind" :class="INV_KIND[x.kind]?.cls">{{ { ready: 'listo', active: 'enrolado', locked: 'bloqueado', transition: 'en cola', free: 'sin enrolar', released: 'liberado' }[x.kind] || 'sin consultar' }}</span>
+              <span v-if="invCredit(x)" class="small muted">· crédito {{ invCredit(x) }}</span>
             </div>
             <template v-if="x.imei === qaImei && qaConfirm">
               <div v-if="qaConfirm === 'reset'" class="phone-actions">
@@ -777,7 +781,6 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
             </template>
           </div>
           <div v-if="qa.error" class="field-error side-error">{{ qa.error }}</div>
-          <p class="hint inv-pad">Los demás IMEI de la lista se eligen como «IMEI nuevo» en «Cambiar el IMEI». <span v-if="invAgo" class="muted">Estado consultado {{ invAgo }}.</span></p>
         </template>
       </div>
       <div v-else class="region-body">
@@ -1082,7 +1085,7 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
       <div v-if="env === 'qa'" class="region-body inv-body">
           <div class="inv-steps">
             <ol class="inv-howto">
-              <li>A la izquierda, el <strong>virtual para pruebas</strong> (listo para cambiar) es el <strong>actual</strong>: «Usar como actual» si no lo es.</li>
+              <li>A la izquierda, tocá el <strong>virtual</strong> (listo) para que sea el <strong>actual</strong>.</li>
               <li>En «IMEI nuevo», al centro, elegí uno de la lista: sólo salen los libres. No lo enroles antes: enrolado ya no sirve como nuevo.</li>
               <li>Dale «Cambiar IMEI» en «Cambiar el IMEI», al centro.</li>
             </ol>
