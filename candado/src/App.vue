@@ -311,8 +311,18 @@ const qaTestVirtual = computed(() => {
 const qaCards = computed(() => {
   const real = inv.value.items.find((x) => !x.virtual)
     || (qa.value.phones.find((p) => !p.virtual) && { ...qa.value.phones.find((p) => !p.virtual), kind: 'unknown' })
-  return [real, qaTestVirtual.value].filter(Boolean)
+  return [real, qaTestVirtual.value, qaTestFree.value].filter(Boolean)
 })
+// El libre de la barra: el elegido como IMEI nuevo si es libre; si no, el primero libre de la lista.
+const qaTestFree = computed(() => {
+  const free = inv.value.items.filter((x) => x.virtual && x.kind === 'free')
+  return free.find((x) => x.imei === qaNewImei.value) || free[0] || null
+})
+function cardPick(x) {
+  if (x.kind === 'free') { invPickNew(x); return }
+  if (x.imei !== qaImei.value) invPickOld(x)
+}
+const cardRole = (x) => (x.imei === qaImei.value ? 'actual' : x.imei === qaNewImei.value ? 'nuevo' : '')
 // El estado de bloqueo de una tarjeta: el del actual sale de su consulta (con la cola); el otro, del inventario.
 function cardLock(x) {
   if (x.imei === qaImei.value && qa.value.device) return qaNow.value
@@ -333,7 +343,8 @@ function cardTip(x) {
   if (invCredit(x)) t.push(`equipo del crédito ${invCredit(x)} en qa`)
   if (x.holder) t.push(`lo tiene ${x.holder}: no se libera`)
   if (x.imei === qaImei.value && qa.value.device) t.push(qa.value.device.lastCheckIn ? `último contacto ${clock(qa.value.device.lastCheckIn)}` : 'nunca se conectó')
-  t.push(x.imei === qaImei.value ? 'es el equipo actual del cambio' : 'tocalo para que sea el equipo actual del cambio')
+  if (x.kind === 'free') t.push(x.imei === qaNewImei.value ? 'es el IMEI nuevo del cambio' : 'libre: tocalo para usarlo como IMEI nuevo del cambio (el cambio lo enrola)')
+  else t.push(x.imei === qaImei.value ? 'es el equipo actual del cambio' : 'tocalo para que sea el equipo actual del cambio')
   return t.join('\n')
 }
 async function cardAct(x, op) {
@@ -341,6 +352,7 @@ async function cardAct(x, op) {
   qaAction(op)
 }
 async function cardStatus(x) {
+  if (x.kind === 'free') { loadInventory(true); return }
   if (x.imei !== qaImei.value) await qaSetFocus(x.imei)
   else await loadQa()
   loadInventory(true)
@@ -748,8 +760,8 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
         </div>
         <template v-else>
           <p v-if="!qaCards.length" class="hint inv-pad">{{ inv.loading ? 'Consultando la plataforma real…' : 'Sin teléfonos en la lista.' }}</p>
-          <div v-for="x in qaCards" :key="x.imei" class="phone-card dev-card" :aria-current="x.imei === qaImei" role="button" tabindex="0"
-            :title="cardTip(x)" @click="x.imei !== qaImei && invPickOld(x)" @keydown.enter.self="x.imei !== qaImei && invPickOld(x)">
+          <div v-for="x in qaCards" :key="x.imei" class="phone-card dev-card" :aria-current="!!cardRole(x)" role="button" tabindex="0"
+            :title="cardTip(x)" @click="cardPick(x)" @keydown.enter.self="cardPick(x)">
             <div class="phone-top">
               <span class="ui-icon dev-icon phone-icon" :class="cardLock(x).cls" :data-icon="x.virtual ? 'phone' : cardLocked(x) ? 'lock' : 'unlock'" aria-hidden="true"></span>
               <div class="dev-main">
@@ -765,7 +777,8 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
             </div>
             <div class="dev-chips">
               <span class="dev-tag">{{ x.virtual ? 'virtual' : 'real' }}</span>
-              <span class="inv-kind" :class="INV_KIND[x.kind]?.cls">{{ { ready: 'listo', active: 'enrolado', locked: 'bloqueado', transition: 'en cola', free: 'sin enrolar', released: 'liberado' }[x.kind] || 'sin consultar' }}</span>
+              <span class="inv-kind" :class="INV_KIND[x.kind]?.cls">{{ { ready: 'listo', active: 'enrolado', locked: 'bloqueado', transition: 'en cola', free: 'libre', released: 'liberado' }[x.kind] || 'sin consultar' }}</span>
+              <span v-if="cardRole(x)" class="dev-tag">· {{ cardRole(x) }}</span>
               <span v-if="invCredit(x)" class="small muted">· crédito {{ invCredit(x) }}</span>
             </div>
             <template v-if="x.imei === qaImei && qaConfirm">
@@ -1086,7 +1099,7 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
           <div class="inv-steps">
             <ol class="inv-howto">
               <li>A la izquierda, tocá el <strong>virtual</strong> (listo) para que sea el <strong>actual</strong>.</li>
-              <li>En «IMEI nuevo», al centro, elegí uno de la lista: sólo salen los libres. No lo enroles antes: enrolado ya no sirve como nuevo.</li>
+              <li>Tocá el <strong>libre</strong>, a la izquierda, para que sea el <strong>nuevo</strong> (o elegí otro en «IMEI nuevo», al centro). No lo enroles antes: el cambio lo enrola.</li>
               <li>Dale «Cambiar IMEI» en «Cambiar el IMEI», al centro.</li>
             </ol>
             <dl class="facts inv-picked">
