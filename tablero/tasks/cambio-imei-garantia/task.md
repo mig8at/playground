@@ -36,7 +36,7 @@ ramas: legacy-backend:CORE-654, frontend-monorepo:CORE-654
      (tiene que traer modelo) → liberar el de Duncan.
   Termina con el cambio medido en la pila. ⚠ Para un IMEI desconocido el gateway dice `COMPLETED`: se mira el modelo.
   Depende de: Duncan — si el IMEI liberado se re-enrola.
-- [ ] Que revisen y mergeen el arreglo de `stateInfo` (el estado se lee de ahí, no de `lockStatus`):
+- [x] Que revisen y mergeen el arreglo de `stateInfo` (el estado se lee de ahí, no de `lockStatus`):
   [#2210](pr:legacy-backend#2210) a qa y [#2211](pr:legacy-backend#2211) a lab. Termina mergeados.
 - [ ] Mandarle a Trustonic las preguntas que la documentación pública no contesta: si rechaza otra acción mientras hay
   una transición pendiente, cuánto tarda en aplicarse, si acepta liberar un equipo con un desbloqueo pendiente y si
@@ -49,8 +49,13 @@ ramas: legacy-backend:CORE-654, frontend-monorepo:CORE-654
 - [x] Revisión en vivo del IMEI nuevo, «Revalidar el crédito» como primer paso y el registro con el historial del
   crédito, primero en Candado y después en el backoffice (legacy-backend `606774c62`, frontend-monorepo `b4375b8ca`,
   locales sobre `feature/CORE-654-imei-change`, sin PR). Probado en el backoffice local contra Candado (ver la pila).
-- [ ] Llevar esos dos commits a un PR contra qa (pasan por Goldfish antes); la ruta `imei-check` necesita su fila en
-  `authz-policies` (`artifacts/permisos-y-rutas.md`).
+- [x] Pasar esos commits por Goldfish y abrir los PRs contra qa desde `feature/CORE-654-imei-live-check`:
+  [#2226](pr:legacy-backend#2226) y [#1674](pr:frontend-monorepo#1674) (ver la pila).
+- [ ] Que revisen y mergeen [#2226](pr:legacy-backend#2226) y [#1674](pr:frontend-monorepo#1674) (el backend primero
+  o juntos: sin `imei-check` el front no habilita «Cambiar equipo»). Termina mergeados.
+- [ ] La fila de `imei-check` en `authz-policies` (`merchant:view_devices`): `routes:build` la toma cuando la ruta está
+  en qa o lab. En el gateway de desarrollo no hace falta ruta nueva: entra por el comodín por método. Después, llevar
+  los dos a `lab`. Termina con la revisión en vivo andando en el backoffice de desarrollo.
 - [ ] Mostrarle la pestaña a Joel y ajustar la forma si la quiere distinta.
   Depende de: Joel — su visto bueno.
 - [ ] Pedir el permiso nuevo en `authz-policies` y las rutas en el API gateway (infrastructure); termina con las
