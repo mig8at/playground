@@ -24,13 +24,6 @@
       "credit": "qa: fue el equipo del crédito 501917 hasta que se liberó; desde el 2026-12-04 16:10 el crédito tiene Z Flip 8 · 1"
     },
     {
-      "imei": "350030451012184",
-      "name": "Samsung Galaxy S26 · 10",
-      "virtual": true,
-      "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
-      "platform": "libre: sirve como equipo NUEVO de un cambio. No enrolarlo para probar: se gasta"
-    },
-    {
       "imei": "359257860031619",
       "name": "Samsung Galaxy Z Flip 8 · 1",
       "virtual": true,
@@ -46,22 +39,8 @@
       "platform": "enrolado el 2026-12-04 a las 16:40 y en Ready For Use a los ~20 s: sirve como equipo VIEJO de un cambio (se libera con SOLD_FOR_CASH); ya no sirve como nuevo"
     },
     {
-      "imei": "359257863851252",
-      "name": "Samsung Galaxy Z Flip 8 · 6",
-      "virtual": true,
-      "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
-      "platform": "libre: sirve como equipo NUEVO de un cambio. No enrolarlo para probar: se gasta"
-    },
-    {
       "imei": "359257860873374",
       "name": "Samsung Galaxy Z Flip 8 · 7",
-      "virtual": true,
-      "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
-      "platform": "libre: sirve como equipo NUEVO de un cambio. No enrolarlo para probar: se gasta"
-    },
-    {
-      "imei": "359257866765210",
-      "name": "Samsung Galaxy Z Flip 8 · 8",
       "virtual": true,
       "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
       "platform": "libre: sirve como equipo NUEVO de un cambio. No enrolarlo para probar: se gasta"
@@ -74,36 +53,8 @@
       "platform": "libre: sirve como equipo NUEVO de un cambio. No enrolarlo para probar: se gasta"
     },
     {
-      "imei": "359257864046035",
-      "name": "Samsung Galaxy Z Flip 8 · 10",
-      "virtual": true,
-      "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
-      "platform": "libre: sirve como equipo NUEVO de un cambio. No enrolarlo para probar: se gasta"
-    },
-    {
-      "imei": "352007326986030",
-      "name": "Samsung Galaxy S25 Edge · 3",
-      "virtual": true,
-      "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
-      "platform": "libre: sirve como equipo NUEVO de un cambio. No enrolarlo para probar: se gasta"
-    },
-    {
-      "imei": "352007321299983",
-      "name": "Samsung Galaxy S25 Edge · 5",
-      "virtual": true,
-      "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
-      "platform": "libre: sirve como equipo NUEVO de un cambio. No enrolarlo para probar: se gasta"
-    },
-    {
       "imei": "352007320792103",
       "name": "Samsung Galaxy S25 Edge · 6",
-      "virtual": true,
-      "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
-      "platform": "libre: sirve como equipo NUEVO de un cambio. No enrolarlo para probar: se gasta"
-    },
-    {
-      "imei": "352007329930456",
-      "name": "Samsung Galaxy S25 Edge · 7",
       "virtual": true,
       "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
       "platform": "libre: sirve como equipo NUEVO de un cambio. No enrolarlo para probar: se gasta"
@@ -114,200 +65,6 @@
       "virtual": true,
       "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
       "platform": "libre: sirve como equipo NUEVO de un cambio. No enrolarlo para probar: se gasta"
-    },
-    {
-      "imei": "352007326588018",
-      "name": "Samsung Galaxy S25 Edge · 9",
-      "virtual": true,
-      "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
-      "platform": "libre: sirve como equipo NUEVO de un cambio. No enrolarlo para probar: se gasta"
-    },
-    {
-      "imei": "352007328012272",
-      "name": "Samsung Galaxy S25 Edge · 10",
-      "virtual": true,
-      "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
-      "platform": "libre: sirve como equipo NUEVO de un cambio. No enrolarlo para probar: se gasta"
-    },
-    {
-      "imei": "350032464276699",
-      "name": "Samsung Galaxy S26+ · 1",
-      "virtual": true,
-      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio"
-    },
-    {
-      "imei": "350032460979304",
-      "name": "Samsung Galaxy S26+ · 2",
-      "virtual": true,
-      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio"
-    },
-    {
-      "imei": "350032461088063",
-      "name": "Samsung Galaxy S26+ · 3",
-      "virtual": true,
-      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio"
-    },
-    {
-      "imei": "350032466209888",
-      "name": "Samsung Galaxy S26+ · 4",
-      "virtual": true,
-      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio"
-    },
-    {
-      "imei": "350032466456380",
-      "name": "Samsung Galaxy S26+ · 5",
-      "virtual": true,
-      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio"
-    },
-    {
-      "imei": "350032467546973",
-      "name": "Samsung Galaxy S26+ · 6",
-      "virtual": true,
-      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio"
-    },
-    {
-      "imei": "350032465182367",
-      "name": "Samsung Galaxy S26+ · 7",
-      "virtual": true,
-      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio"
-    },
-    {
-      "imei": "350032466343968",
-      "name": "Samsung Galaxy S26+ · 8",
-      "virtual": true,
-      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio"
-    },
-    {
-      "imei": "350032465385473",
-      "name": "Samsung Galaxy S26+ · 9",
-      "virtual": true,
-      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio"
-    },
-    {
-      "imei": "350032467679543",
-      "name": "Samsung Galaxy S26+ · 10",
-      "virtual": true,
-      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio"
-    },
-    {
-      "imei": "350030459333137",
-      "name": "Samsung Galaxy S26 · 11",
-      "virtual": true,
-      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio"
-    },
-    {
-      "imei": "350030452203386",
-      "name": "Samsung Galaxy S26 · 12",
-      "virtual": true,
-      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio"
-    },
-    {
-      "imei": "350030455981673",
-      "name": "Samsung Galaxy S26 · 13",
-      "virtual": true,
-      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio"
-    },
-    {
-      "imei": "350030457086836",
-      "name": "Samsung Galaxy S26 · 14",
-      "virtual": true,
-      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio"
-    },
-    {
-      "imei": "350030455618135",
-      "name": "Samsung Galaxy S26 · 15",
-      "virtual": true,
-      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio"
-    },
-    {
-      "imei": "350030452230496",
-      "name": "Samsung Galaxy S26 · 16",
-      "virtual": true,
-      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio"
-    },
-    {
-      "imei": "350030458414656",
-      "name": "Samsung Galaxy S26 · 17",
-      "virtual": true,
-      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio"
-    },
-    {
-      "imei": "350030458976746",
-      "name": "Samsung Galaxy S26 · 18",
-      "virtual": true,
-      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio"
-    },
-    {
-      "imei": "350030452702940",
-      "name": "Samsung Galaxy S26 · 19",
-      "virtual": true,
-      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio"
-    },
-    {
-      "imei": "350030458284398",
-      "name": "Samsung Galaxy S26 · 20",
-      "virtual": true,
-      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio"
-    },
-    {
-      "imei": "350009778047750",
-      "name": "Samsung Galaxy S26 Ultra · 1",
-      "virtual": true,
-      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio"
-    },
-    {
-      "imei": "350009773493231",
-      "name": "Samsung Galaxy S26 Ultra · 2",
-      "virtual": true,
-      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio"
-    },
-    {
-      "imei": "350009770294665",
-      "name": "Samsung Galaxy S26 Ultra · 3",
-      "virtual": true,
-      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio"
-    },
-    {
-      "imei": "350009772520349",
-      "name": "Samsung Galaxy S26 Ultra · 4",
-      "virtual": true,
-      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio"
-    },
-    {
-      "imei": "350009771202824",
-      "name": "Samsung Galaxy S26 Ultra · 5",
-      "virtual": true,
-      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio"
-    },
-    {
-      "imei": "350009777255313",
-      "name": "Samsung Galaxy S26 Ultra · 6",
-      "virtual": true,
-      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio"
-    },
-    {
-      "imei": "350009779934105",
-      "name": "Samsung Galaxy S26 Ultra · 7",
-      "virtual": true,
-      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio"
-    },
-    {
-      "imei": "350009771220875",
-      "name": "Samsung Galaxy S26 Ultra · 8",
-      "virtual": true,
-      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio"
-    },
-    {
-      "imei": "350009774470139",
-      "name": "Samsung Galaxy S26 Ultra · 9",
-      "virtual": true,
-      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio"
-    },
-    {
-      "imei": "350009776537786",
-      "name": "Samsung Galaxy S26 Ultra · 10",
-      "virtual": true,
-      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio"
     },
     {
       "imei": "359257861049990",
@@ -322,78 +79,6 @@
       "virtual": true,
       "note": "generado por Claude el 2026-12-04 con el TAC 35000977 (serie al azar y dígito de Luhn) para probar si el modelo decide que llegue a Ready For Use",
       "platform": "enrolado el 2026-12-04 a las 17:07 y en Ready For Use: sirve como equipo VIEJO de un cambio (se libera con SOLD_FOR_CASH); ya no sirve como nuevo"
-    },
-    {
-      "imei": "350032464141034",
-      "name": "Generado S26+ · 1",
-      "note": "generado desde Candado el 2026-12-04 17:17 con el TAC 35003246 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
-      "imei": "350009772753486",
-      "name": "Generado S26 Ultra · 5",
-      "note": "generado desde Candado el 2026-12-04 17:17 con el TAC 35000977 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
-      "imei": "359257862305276",
-      "name": "Generado Z Flip 8 · 5",
-      "note": "generado desde Candado el 2026-12-04 17:17 con el TAC 35925786 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
-      "imei": "359257867729967",
-      "name": "Generado Z Flip 8 · 6",
-      "note": "generado desde Candado el 2026-12-04 17:19 con el TAC 35925786 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
-      "imei": "352007328370126",
-      "name": "Generado S25 Edge · 1",
-      "note": "generado desde Candado el 2026-12-04 17:19 con el TAC 35200732 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
-      "imei": "350030454852586",
-      "name": "Generado S26 · 1",
-      "note": "generado desde Candado el 2026-12-04 17:19 con el TAC 35003045 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
-      "imei": "359257863502145",
-      "name": "Generado Z Flip 8 · 7",
-      "note": "generado desde Candado el 2026-12-04 17:19 con el TAC 35925786 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
-      "imei": "352007327634092",
-      "name": "Generado S25 Edge · 2",
-      "note": "generado desde Candado el 2026-12-04 17:19 con el TAC 35200732 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
-      "imei": "350030451968658",
-      "name": "Generado S26 · 2",
-      "note": "generado desde Candado el 2026-12-04 17:19 con el TAC 35003045 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
-      "imei": "359257861665084",
-      "name": "Generado Z Flip 8 · 8",
-      "note": "generado desde Candado el 2026-12-04 17:19 con el TAC 35925786 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
-      "imei": "352007327685557",
-      "name": "Generado S25 Edge · 3",
-      "note": "generado desde Candado el 2026-12-04 17:19 con el TAC 35200732 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
-      "imei": "350030450433704",
-      "name": "Generado S26 · 3",
-      "note": "generado desde Candado el 2026-12-04 17:19 con el TAC 35003045 (serie al azar y dígito de Luhn)",
-      "virtual": true
     }
   ],
   "release": false,
@@ -625,6 +310,414 @@
       "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
       "platform": "libre: sirve como equipo NUEVO de un cambio. No enrolarlo para probar: se gasta",
       "retired": "2026-12-04 17:17: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030451012184",
+      "name": "Samsung Galaxy S26 · 10",
+      "virtual": true,
+      "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
+      "platform": "libre: sirve como equipo NUEVO de un cambio. No enrolarlo para probar: se gasta",
+      "retired": "2026-12-04 17:39: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257863851252",
+      "name": "Samsung Galaxy Z Flip 8 · 6",
+      "virtual": true,
+      "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
+      "platform": "libre: sirve como equipo NUEVO de un cambio. No enrolarlo para probar: se gasta",
+      "retired": "2026-12-04 17:39: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257866765210",
+      "name": "Samsung Galaxy Z Flip 8 · 8",
+      "virtual": true,
+      "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
+      "platform": "libre: sirve como equipo NUEVO de un cambio. No enrolarlo para probar: se gasta",
+      "retired": "2026-12-04 17:39: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257864046035",
+      "name": "Samsung Galaxy Z Flip 8 · 10",
+      "virtual": true,
+      "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
+      "platform": "libre: sirve como equipo NUEVO de un cambio. No enrolarlo para probar: se gasta",
+      "retired": "2026-12-04 17:39: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007326986030",
+      "name": "Samsung Galaxy S25 Edge · 3",
+      "virtual": true,
+      "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
+      "platform": "libre: sirve como equipo NUEVO de un cambio. No enrolarlo para probar: se gasta",
+      "retired": "2026-12-04 17:39: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007321299983",
+      "name": "Samsung Galaxy S25 Edge · 5",
+      "virtual": true,
+      "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
+      "platform": "libre: sirve como equipo NUEVO de un cambio. No enrolarlo para probar: se gasta",
+      "retired": "2026-12-04 17:39: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007329930456",
+      "name": "Samsung Galaxy S25 Edge · 7",
+      "virtual": true,
+      "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
+      "platform": "libre: sirve como equipo NUEVO de un cambio. No enrolarlo para probar: se gasta",
+      "retired": "2026-12-04 17:39: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007326588018",
+      "name": "Samsung Galaxy S25 Edge · 9",
+      "virtual": true,
+      "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
+      "platform": "libre: sirve como equipo NUEVO de un cambio. No enrolarlo para probar: se gasta",
+      "retired": "2026-12-04 17:39: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007328012272",
+      "name": "Samsung Galaxy S25 Edge · 10",
+      "virtual": true,
+      "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
+      "platform": "libre: sirve como equipo NUEVO de un cambio. No enrolarlo para probar: se gasta",
+      "retired": "2026-12-04 17:39: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032464276699",
+      "name": "Samsung Galaxy S26+ · 1",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio",
+      "retired": "2026-12-04 17:39: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032460979304",
+      "name": "Samsung Galaxy S26+ · 2",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio",
+      "retired": "2026-12-04 17:39: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032461088063",
+      "name": "Samsung Galaxy S26+ · 3",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio",
+      "retired": "2026-12-04 17:39: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032466209888",
+      "name": "Samsung Galaxy S26+ · 4",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio",
+      "retired": "2026-12-04 17:39: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032466456380",
+      "name": "Samsung Galaxy S26+ · 5",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio",
+      "retired": "2026-12-04 17:39: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032467546973",
+      "name": "Samsung Galaxy S26+ · 6",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio",
+      "retired": "2026-12-04 17:39: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032465182367",
+      "name": "Samsung Galaxy S26+ · 7",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio",
+      "retired": "2026-12-04 17:39: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032466343968",
+      "name": "Samsung Galaxy S26+ · 8",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio",
+      "retired": "2026-12-04 17:39: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032465385473",
+      "name": "Samsung Galaxy S26+ · 9",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio",
+      "retired": "2026-12-04 17:39: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032467679543",
+      "name": "Samsung Galaxy S26+ · 10",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio",
+      "retired": "2026-12-04 17:39: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030459333137",
+      "name": "Samsung Galaxy S26 · 11",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio",
+      "retired": "2026-12-04 17:39: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030452203386",
+      "name": "Samsung Galaxy S26 · 12",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio",
+      "retired": "2026-12-04 17:39: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030455981673",
+      "name": "Samsung Galaxy S26 · 13",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio",
+      "retired": "2026-12-04 17:39: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030457086836",
+      "name": "Samsung Galaxy S26 · 14",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio",
+      "retired": "2026-12-04 17:39: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030455618135",
+      "name": "Samsung Galaxy S26 · 15",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio",
+      "retired": "2026-12-04 17:39: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030452230496",
+      "name": "Samsung Galaxy S26 · 16",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio",
+      "retired": "2026-12-04 17:39: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030458414656",
+      "name": "Samsung Galaxy S26 · 17",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio",
+      "retired": "2026-12-04 17:39: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030458976746",
+      "name": "Samsung Galaxy S26 · 18",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio",
+      "retired": "2026-12-04 17:39: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030452702940",
+      "name": "Samsung Galaxy S26 · 19",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio",
+      "retired": "2026-12-04 17:39: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030458284398",
+      "name": "Samsung Galaxy S26 · 20",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio",
+      "retired": "2026-12-04 17:39: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009778047750",
+      "name": "Samsung Galaxy S26 Ultra · 1",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio",
+      "retired": "2026-12-04 17:39: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009773493231",
+      "name": "Samsung Galaxy S26 Ultra · 2",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio",
+      "retired": "2026-12-04 17:39: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009770294665",
+      "name": "Samsung Galaxy S26 Ultra · 3",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio",
+      "retired": "2026-12-04 17:39: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009772520349",
+      "name": "Samsung Galaxy S26 Ultra · 4",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio",
+      "retired": "2026-12-04 17:39: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009771202824",
+      "name": "Samsung Galaxy S26 Ultra · 5",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio",
+      "retired": "2026-12-04 17:39: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009777255313",
+      "name": "Samsung Galaxy S26 Ultra · 6",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio",
+      "retired": "2026-12-04 17:39: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009779934105",
+      "name": "Samsung Galaxy S26 Ultra · 7",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio",
+      "retired": "2026-12-04 17:39: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009771220875",
+      "name": "Samsung Galaxy S26 Ultra · 8",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio",
+      "retired": "2026-12-04 17:40: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009774470139",
+      "name": "Samsung Galaxy S26 Ultra · 9",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio",
+      "retired": "2026-12-04 17:40: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009776537786",
+      "name": "Samsung Galaxy S26 Ultra · 10",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio",
+      "retired": "2026-12-04 17:40: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032464141034",
+      "name": "Generado S26+ · 1",
+      "note": "generado desde Candado el 2026-12-04 17:17 con el TAC 35003246 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-04 17:40: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009772753486",
+      "name": "Generado S26 Ultra · 5",
+      "note": "generado desde Candado el 2026-12-04 17:17 con el TAC 35000977 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-04 17:40: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257862305276",
+      "name": "Generado Z Flip 8 · 5",
+      "note": "generado desde Candado el 2026-12-04 17:17 con el TAC 35925786 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-04 17:40: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257867729967",
+      "name": "Generado Z Flip 8 · 6",
+      "note": "generado desde Candado el 2026-12-04 17:19 con el TAC 35925786 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-04 17:40: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007328370126",
+      "name": "Generado S25 Edge · 1",
+      "note": "generado desde Candado el 2026-12-04 17:19 con el TAC 35200732 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-04 17:40: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030454852586",
+      "name": "Generado S26 · 1",
+      "note": "generado desde Candado el 2026-12-04 17:19 con el TAC 35003045 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-04 17:40: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257863502145",
+      "name": "Generado Z Flip 8 · 7",
+      "note": "generado desde Candado el 2026-12-04 17:19 con el TAC 35925786 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-04 17:40: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007327634092",
+      "name": "Generado S25 Edge · 2",
+      "note": "generado desde Candado el 2026-12-04 17:19 con el TAC 35200732 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-04 17:40: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030451968658",
+      "name": "Generado S26 · 2",
+      "note": "generado desde Candado el 2026-12-04 17:19 con el TAC 35003045 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-04 17:40: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257861665084",
+      "name": "Generado Z Flip 8 · 8",
+      "note": "generado desde Candado el 2026-12-04 17:19 con el TAC 35925786 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-04 17:40: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007327685557",
+      "name": "Generado S25 Edge · 3",
+      "note": "generado desde Candado el 2026-12-04 17:19 con el TAC 35200732 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-04 17:40: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030450433704",
+      "name": "Generado S26 · 3",
+      "note": "generado desde Candado el 2026-12-04 17:19 con el TAC 35003045 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-04 17:40: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009779195020",
+      "name": "Generado S26 Ultra · 6",
+      "note": "generado desde Candado el 2026-12-04 17:22 con el TAC 35000977 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-04 17:40: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257868863484",
+      "name": "Generado Z Flip 8 · 9",
+      "note": "generado desde Candado el 2026-12-04 17:22 con el TAC 35925786 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-04 17:40: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007328676878",
+      "name": "Generado S25 Edge · 4",
+      "note": "generado desde Candado el 2026-12-04 17:22 con el TAC 35200732 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-04 17:40: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032463098961",
+      "name": "Generado S26+ · 2",
+      "note": "generado desde Candado el 2026-12-04 17:38 con el TAC 35003246 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-04 17:40: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009779056552",
+      "name": "Generado S26 Ultra · 7",
+      "note": "generado desde Candado el 2026-12-04 17:38 con el TAC 35000977 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-04 17:40: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257863469824",
+      "name": "Generado Z Flip 8 · 10",
+      "note": "generado desde Candado el 2026-12-04 17:38 con el TAC 35925786 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-04 17:40: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
     }
   ]
 }

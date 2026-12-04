@@ -397,6 +397,10 @@ const kindOfStatus = (c) => {
   if (d.stateInfo === 'Ready For Use') return { kind: 'ready', label: 'Ready For Use: listo para cambiar' }
   return { kind: d.stateInfo ? 'active' : 'free', label: d.stateInfo || 'la plataforma no lo tiene' }
 }
+function qaStopWatch(imei) {
+  const { [imei]: _, ...rest } = qaWatching.value
+  qaWatching.value = rest
+}
 async function qaWatch(imei) {
   const name = shortName(imei)
   qaWatching.value = { ...qaWatching.value, [imei]: qaWatching.value[imei] || Date.now() }
@@ -405,6 +409,7 @@ async function qaWatch(imei) {
   let last = ''
   for (let i = 0; i < QA_WATCH_POLLS; i++) {
     if (i) await new Promise((r) => setTimeout(r, 20000))
+    if (!qaWatching.value[imei]) return
     let k
     try { k = kindOfStatus(await api('GET', `/qa/status?imei=${imei}`)) } catch (e) { k = { kind: 'unknown', label: e.message } }
     const secs = Math.round((Date.now() - qaWatching.value[imei]) / 1000)
@@ -485,10 +490,11 @@ async function freeEnroll(x) {
   await enrollOne(x)
 }
 // Los de la cabecera de «Nuevos para el cambio»: enrolar todos los libres (de a uno; cada uno entra a la espera) y
-// quitar todos los que quedaron en cola y ya no se están esperando. Los dos piden dos toques.
+// quitar todos los que quedaron en cola (también los que se esperan). Quitar pide dos toques; lanzar, uno.
 const bulkConfirm = ref('')
 const bulkRunning = ref('')
-const qaStuckList = computed(() => qaNewList.value.filter((x) => x.kind === 'transition' && !qaWatching.value[x.imei]))
+// Los que el tacho de la cabecera quita: todos los enrolados en cola, también los que se están esperando (se corta la espera).
+const qaStuckList = computed(() => qaNewList.value.filter((x) => x.kind === 'transition'))
 function armBulk(kind) {
   if (bulkConfirm.value === kind) { bulkConfirm.value = ''; return true }
   bulkConfirm.value = kind
@@ -517,6 +523,7 @@ async function retireAll() {
   bulkRunning.value = 'retire'
   let n = 0
   for (const x of list) {
+    qaStopWatch(x.imei)
     try {
       await api('POST', '/qa/retire', { imei: x.imei, confirm: x.imei })
       n++
@@ -995,7 +1002,7 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
                 :title="`Lanzar todos: enrola los ${qaFreeList.length} libres y vuelve a esperar a los ${qaStuckList.length} en cola; cada uno se consulta 4 minutos con cronómetro y el que llegue a listo sube a «Teléfonos de prueba». Enrolados, ya no sirven como nuevos`"
                 aria-label="Lanzar todos" @click="enrollAll"><span class="ui-icon" :class="{ spin: bulkRunning === 'enroll' }" :data-icon="bulkRunning === 'enroll' ? 'refresh' : 'play'" aria-hidden="true"></span></button>
               <button type="button" class="region-action" :class="{ 'is-confirm': bulkConfirm === 'retire' }" :disabled="!qaStuckList.length || !!bulkRunning"
-                :title="bulkConfirm === 'retire' ? `Tocá otra vez para quitar los ${qaStuckList.length} en cola` : `Quitar todos los que quedaron en cola (${qaStuckList.length}): salen de la lista y en la plataforma siguen enrolados. Los libres y los que se están esperando no se tocan (pide confirmar)`"
+                :title="bulkConfirm === 'retire' ? `Tocá otra vez para quitar los ${qaStuckList.length} en cola` : `Quitar todos los que quedaron en cola (${qaStuckList.length}): salen de la lista y en la plataforma siguen enrolados. También los que se están esperando (se corta la espera); los libres no se tocan (pide confirmar)`"
                 aria-label="Quitar todos los que quedaron en cola" @click="retireAll"><span class="ui-icon" :class="{ spin: bulkRunning === 'retire' }" :data-icon="bulkRunning === 'retire' ? 'refresh' : 'trash'" aria-hidden="true"></span></button>
             </div>
           </div>
