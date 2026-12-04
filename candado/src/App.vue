@@ -222,8 +222,14 @@ const qaOrder = computed(() => {
 // lista (candado/qa-phones.json). Liberar el actual no tiene vuelta atrás: el servidor no empieza sin `release` en ese
 // archivo, y acá se confirma con dos toques.
 const qaNewImei = ref('')
-const qaOthers = computed(() => (qa.value.phones.length ? qa.value.phones : qa.value.imeis.map((imei) => ({ imei })))
-  .filter((p) => p.imei && p.imei !== qaImei.value))
+// Los que sirven como IMEI nuevo: los libres según el inventario (enrolado, un IMEI ya no sirve como nuevo). Sin
+// inventario todavía, todos menos el actual.
+const qaOthers = computed(() => {
+  const all = (qa.value.phones.length ? qa.value.phones : qa.value.imeis.map((imei) => ({ imei }))).filter((p) => p.imei && p.imei !== qaImei.value)
+  if (!inv.value.items.length) return all
+  const free = new Set(inv.value.items.filter((x) => x.kind === 'free').map((x) => x.imei))
+  return all.filter((p) => free.has(p.imei))
+})
 const qaPhoneName = (imei) => qa.value.phones.find((p) => p.imei === imei)?.name || ''
 // Un IMEI virtual (sin teléfono físico) se enrola y se libera, pero nunca se bloquea; liberarlo no pide `release`.
 const qaIsVirtual = (imei) => !!qa.value.phones.find((p) => p.imei === imei)?.virtual
@@ -296,6 +302,34 @@ const invAgo = computed(() => {
 })
 function invPickOld(x) { setQaTab('swap'); if (x.imei !== qaImei.value) qaSetFocus(x.imei) }
 function invPickNew(x) { setQaTab('swap'); qaNewImei.value = x.imei }
+// La barra izquierda en qa: el teléfono real y UN virtual para pruebas. El virtual es el que está listo y tiene crédito
+// en qa; si no hay, cualquiera listo; si tampoco, el actual si es virtual.
+const qaTestVirtual = computed(() => {
+  const v = inv.value.items.filter((x) => x.virtual)
+  return v.find((x) => x.kind === 'ready' && invCredit(x)) || v.find((x) => x.kind === 'ready') || v.find((x) => x.imei === qaImei.value) || null
+})
+const qaCards = computed(() => {
+  const real = inv.value.items.find((x) => !x.virtual)
+    || (qa.value.phones.find((p) => !p.virtual) && { ...qa.value.phones.find((p) => !p.virtual), kind: 'unknown' })
+  return [real, qaTestVirtual.value].filter(Boolean)
+})
+// El estado de bloqueo de una tarjeta: el del actual sale de su consulta (con la cola); el otro, del inventario.
+function cardLock(x) {
+  if (x.imei === qaImei.value && qa.value.device) return qaNow.value
+  if (x.kind === 'locked') return { label: 'bloqueado', cls: 'bad', locked: true }
+  return { label: x.kind === 'free' ? 'sin enrolar' : 'desbloqueado', cls: x.kind === 'free' ? 'muted' : 'ok', locked: false }
+}
+const cardEnroll = (x) => (x.kind === 'free' ? 'no enrolado' : x.kind === 'released' ? 'liberado' : x.kind === 'unknown' ? 'sin consultar'
+  : x.kind === 'transition' ? 'enrolado · en cola' : x.kind === 'ready' ? 'enrolado · listo para cambiar' : 'enrolado')
+async function cardAct(x, op) {
+  if (x.imei !== qaImei.value) await qaSetFocus(x.imei)
+  qaAction(op)
+}
+async function cardStatus(x) {
+  if (x.imei !== qaImei.value) await qaSetFocus(x.imei)
+  else await loadQa()
+  loadInventory(true)
+}
 
 async function qaEnroll() {
   qaBusy.value = true
@@ -697,63 +731,50 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
         <div v-if="!qa.up" class="phone-new">
           <p class="hint">El gateway QA no contesta en <span class="mono">{{ qa.gateway || ':5276' }}</span>. Levantalo con <span class="mono">make candado-qa</span>: necesita la llave de la tenant en el Llavero (<span class="mono">candado/qa-key-from-aws.sh</span>).</p>
         </div>
-        <div v-else class="phone-card">
-          <div class="phone-top">
-            <span class="ui-icon dev-icon phone-icon" :class="qaNow.cls" :data-icon="qaNow.locked ? 'lock' : 'unlock'" aria-hidden="true"></span>
-            <div class="dev-main">
-              <div class="dev-name">{{ qa.device?.marketName || qa.device?.model || qaPhoneName(qaImei) || 'Teléfono de pruebas' }}<span v-if="qaFocusVirtual" class="muted small"> · virtual</span></div>
-              <div class="mono small muted">{{ qaImei }}</div>
+        <template v-else>
+          <p v-if="!qaCards.length" class="hint inv-pad">{{ inv.loading ? 'Consultando la plataforma real…' : 'Sin teléfonos en la lista.' }}</p>
+          <div v-for="x in qaCards" :key="x.imei" class="phone-card dev-card" :aria-current="x.imei === qaImei">
+            <div class="phone-top">
+              <span class="ui-icon dev-icon phone-icon" :class="cardLock(x).cls" :data-icon="cardLock(x).locked ? 'lock' : 'unlock'" aria-hidden="true"></span>
+              <div class="dev-main">
+                <div class="dev-name">{{ x.virtual ? invShortFull(x).replace(/^Samsung /, '') : x.name || 'Teléfono real' }}<span class="muted small"> · {{ x.virtual ? 'virtual' : 'real' }}</span></div>
+                <div class="mono small muted">{{ x.imei }}</div>
+              </div>
+              <div class="dev-actions">
+                <button type="button" class="region-action" :disabled="x.virtual || qaBusy || qaSwapRunning || cardLock(x).locked || !!(x.imei === qaImei && qaNow.pending)"
+                  :title="x.virtual ? 'Un virtual no tiene teléfono: nunca se bloquea' : 'Bloquear: le llega al teléfono de verdad (pide confirmar)'" aria-label="Bloquear" @click="cardAct(x, 'lock')"><span class="ui-icon" data-icon="lock" aria-hidden="true"></span></button>
+                <button type="button" class="region-action" :disabled="x.virtual || qaBusy || qaSwapRunning || !(cardLock(x).locked || (x.imei === qaImei && qaNow.pending === 'Locked'))"
+                  :title="x.virtual ? 'Un virtual no tiene teléfono: nunca se bloquea' : 'Desbloquear (pide confirmar)'" aria-label="Desbloquear" @click="cardAct(x, 'unlock')"><span class="ui-icon" data-icon="unlock" aria-hidden="true"></span></button>
+                <button type="button" class="region-action" :disabled="qaBusy || inv.loading" title="Consultar el estado en la plataforma real: si está enrolado, bloqueado o con algo en cola" aria-label="Consultar el estado" @click="cardStatus(x)"><span class="ui-icon" data-icon="eye" aria-hidden="true"></span></button>
+              </div>
             </div>
+            <div class="dev-chips">
+              <span class="phone-state" :class="cardLock(x).cls">{{ cardLock(x).label }}</span>
+              <span class="inv-kind" :class="INV_KIND[x.kind]?.cls">{{ cardEnroll(x) }}</span>
+            </div>
+            <div v-if="invCredit(x)" class="small">equipo del crédito {{ invCredit(x) }} en qa</div>
+            <div v-if="x.virtual" class="small muted">IMEI virtual, sin teléfono físico: se enrola y se libera, nunca se bloquea.</div>
+            <div v-else-if="x.holder" class="small muted">lo tiene {{ x.holder }}: no se libera</div>
+            <div v-if="x.imei === qaImei && qa.device" class="small muted">{{ qa.device.lastCheckIn ? `último contacto ${clock(qa.device.lastCheckIn)}` : 'nunca se conectó' }} · {{ qa.device.tenantName }}</div>
+            <div v-if="x.imei === qaImei" class="small dev-current">es el equipo actual de un cambio</div>
+            <div v-else class="phone-actions">
+              <button type="button" class="btn btn-secondary btn-xs" :disabled="qaBusy || qaSwapRunning" @click="invPickOld(x)">Usar como actual</button>
+            </div>
+            <template v-if="x.imei === qaImei && qaConfirm">
+              <div v-if="qaConfirm === 'reset'" class="phone-actions">
+                <button type="button" class="btn btn-destructive btn-xs" :disabled="qaBusy" @click="qaReset">Sí, desbloquearlo y empezar de cero</button>
+                <button type="button" class="btn btn-ghost btn-xs" @click="qaConfirm = ''">Cancelar</button>
+              </div>
+              <div v-else class="phone-actions">
+                <button type="button" class="btn btn-destructive btn-xs" :disabled="qaBusy" @click="qaAction(qaConfirm)">{{ qaConfirm === 'lock' ? 'Sí, bloquearlo' : 'Sí, desbloquearlo' }}</button>
+                <button type="button" class="btn btn-ghost btn-xs" @click="qaConfirm = ''">Cancelar</button>
+              </div>
+              <div class="small">Le llega al teléfono de verdad: avisale antes a quien lo tiene.</div>
+            </template>
           </div>
-          <div class="phone-state" :class="qaNow.cls">{{ qa.device ? qaNow.label : 'no está en la plataforma' }}</div>
-          <div v-if="qaFocusVirtual" class="small muted">IMEI virtual, sin teléfono físico: se enrola y se libera, nunca se bloquea.</div>
-          <div v-if="qaFocusVirtual && !qa.device" class="phone-actions">
-            <button type="button" class="btn btn-secondary btn-xs" :disabled="qaBusy" @click="qaEnroll">Enrolarlo</button>
-          </div>
-          <div v-if="!qaFocusVirtual" class="phone-actions">
-            <button type="button" class="btn btn-xs" :class="qaConfirm === 'lock' ? 'btn-destructive' : 'btn-secondary'" :disabled="qaBusy || !qa.device || qaNow.locked || !!qaNow.pending" @click="qaAction('lock')">{{ qaConfirm === 'lock' ? 'Sí, bloquearlo' : 'Bloquear' }}</button>
-            <button type="button" class="btn btn-xs" :class="qaConfirm === 'unlock' ? 'btn-destructive' : 'btn-secondary'" :disabled="qaBusy || !qa.device || !(qaNow.locked || qaNow.pending === 'Locked')" @click="qaAction('unlock')">{{ qaConfirm === 'unlock' ? 'Sí, desbloquearlo' : 'Desbloquear' }}</button>
-            <button v-if="qaConfirm && qaConfirm !== 'reset'" type="button" class="btn btn-ghost btn-xs" @click="qaConfirm = ''">Cancelar</button>
-          </div>
-          <div v-if="qaConfirm === 'reset'" class="phone-actions">
-            <button type="button" class="btn btn-destructive btn-xs" :disabled="qaBusy" @click="qaReset">Sí, desbloquearlo y empezar de cero</button>
-            <button type="button" class="btn btn-ghost btn-xs" @click="qaConfirm = ''">Cancelar</button>
-          </div>
-          <div v-if="qaConfirm" class="small">Le llega al teléfono de verdad: avisale antes a quien lo tiene.</div>
-          <div v-if="qa.device" class="small muted">{{ qa.device.lastCheckIn ? `último contacto ${clock(qa.device.lastCheckIn)}` : 'nunca se conectó' }} · {{ qa.device.tenantName }}</div>
-        </div>
-        <div v-if="qa.error" class="field-error side-error">{{ qa.error }}</div>
-        <div class="section-title inv-head">
-          <span>Dispositivos</span>
-          <span class="inv-head-actions">
-            <span v-if="invAgo" class="small muted" :title="`Consultado ${invAgo}; se guarda un minuto`">{{ inv.loading ? 'consultando…' : invAgo }}</span>
-            <button type="button" class="region-action" :disabled="inv.loading || !qa.up" title="Volver a consultar la plataforma real" aria-label="Volver a consultar los dispositivos" @click="loadInventory(true)"><span class="ui-icon" data-icon="refresh" aria-hidden="true"></span></button>
-          </span>
-        </div>
-        <div class="inv-body">
-        <p v-if="inv.error" class="hint bad-text">{{ inv.error }}</p>
-        <p v-else-if="!inv.items.length" class="hint">{{ inv.loading ? 'Consultando la plataforma real…' : qa.up ? 'Sin teléfonos en la lista.' : 'El gateway QA no contesta.' }}</p>
-        <details v-for="g in invGroups" :key="g.key" class="accordion-item" :open="g.open || g.hasCurrent">
-          <summary class="accordion-trigger">
-            <span class="inv-group-title"><span>{{ g.title }}</span><span class="small muted">{{ g.counts }}</span></span>
-            <span class="accordion-chev" aria-hidden="true">⌄</span>
-          </summary>
-          <div class="accordion-content">
-            <p v-if="g.note" class="hint">{{ g.note }}</p>
-            <ul class="inv-list">
-              <li v-for="x in g.items" :key="x.imei">
-                <button type="button" class="inv-row" :aria-current="x.imei === qaImei || x.imei === qaNewImei"
-                  :disabled="!invRole(x) || qaSwapRunning || (invRole(x) === 'old' && qaBusy)"
-                  :title="`${INV_KIND[x.kind].title}.${invRole(x) === 'old' ? ' Tocalo para que sea el equipo actual.' : invRole(x) === 'new' ? ' Tocalo para usarlo como IMEI nuevo.' : ''}`" @click="invPick(x)">
-                  <span class="inv-name">{{ g.full ? invShortFull(x).replace(/^Samsung (Galaxy )?/, '') : invShort(x) }}<span v-if="invCredit(x)" class="inv-credit">crédito {{ invCredit(x) }}</span></span>
-                  <span class="inv-kind" :class="INV_KIND[x.kind].cls">{{ x.imei === qaImei ? 'actual · ' : x.imei === qaNewImei ? 'nuevo · ' : '' }}{{ INV_KIND[x.kind].label }}</span>
-                  <span class="inv-imei mono">{{ x.imei }}</span>
-                </button>
-              </li>
-            </ul>
-          </div>
-        </details>
-        </div>
+          <div v-if="qa.error" class="field-error side-error">{{ qa.error }}</div>
+          <p class="hint inv-pad">Los demás IMEI de la lista se eligen como «IMEI nuevo» en «Cambiar el IMEI». <span v-if="invAgo" class="muted">Estado consultado {{ invAgo }}.</span></p>
+        </template>
       </div>
       <div v-else class="region-body">
         <div v-if="phone" class="phone-card">
@@ -1057,8 +1078,8 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
       <div v-if="env === 'qa'" class="region-body inv-body">
           <div class="inv-steps">
             <ol class="inv-howto">
-              <li>En los dispositivos, a la izquierda, tocá uno <strong>listo</strong> para que sea el <strong>actual</strong> (el que se va a cambiar).</li>
-              <li>Tocá uno <strong>libre</strong> para que sea el <strong>nuevo</strong>. No lo enroles antes: enrolado ya no sirve como nuevo.</li>
+              <li>A la izquierda, el <strong>virtual para pruebas</strong> (listo para cambiar) es el <strong>actual</strong>: «Usar como actual» si no lo es.</li>
+              <li>En «IMEI nuevo», al centro, elegí uno de la lista: sólo salen los libres. No lo enroles antes: enrolado ya no sirve como nuevo.</li>
               <li>Dale «Cambiar IMEI» en «Cambiar el IMEI», al centro.</li>
             </ol>
             <dl class="facts inv-picked">
