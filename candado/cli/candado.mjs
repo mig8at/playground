@@ -62,6 +62,8 @@ El modo QA, contra la plataforma REAL (un teléfono físico; levantar antes \`ma
   bin/candado qa swap <imei nuevo> --yes  cambia el IMEI: enrola el nuevo y LIBERA el actual (sin vuelta atrás);
                                           los dos en candado/qa-phones.json, con \`release: true\` ahí
   bin/candado qa retry-release --yes      libera el IMEI que dejó pendiente el último cambio (sólo ése)
+  bin/candado qa enroll <imei> --yes      enrola un IMEI VIRTUAL de qa-phones.json (sin teléfono físico)
+  bin/candado qa focus <imei>             elige qué teléfono de la lista es hoy el celular (el actual de un cambio)
   Registrar y liberar no existen en el modo QA: liberar no tiene vuelta atrás.
 
 Lo que muestra es el merchant-gateways real frente a una hipótesis, no lo que hace Trustonic.`
@@ -183,6 +185,16 @@ async function qa(sub, f) {
       for (const e of await api('GET', `/qa/calls?n=${n}`)) console.log(qaLine(e))
       return
     }
+    case 'enroll': {
+      // Sólo un IMEI virtual de qa-phones.json: el «equipo actual» de un cambio de prueba.
+      if (!f.yes) { console.error(`candado qa: esto enrola ${imei} en la plataforma real (sólo IMEI virtuales). Repetí con --yes.`); process.exit(2) }
+      const c = await api('POST', '/qa/enroll', { imei, confirm: imei })
+      console.log(`${c.ok ? '✓ enrolado' : '✗ no se enroló'} ${imei} · HTTP ${c.status || '—'}${c.code ? ' ' + c.code : ''}${c.error ? ' · ' + c.error : ''}`)
+      return
+    }
+    case 'focus':
+      console.log(`el celular en qa: ${(await api('POST', '/qa/focus', { imei })).focus}`)
+      return
     case 'retry-release': {
       if (!info.releasePending) { console.log('no hay un IMEI pendiente de liberar de un cambio en qa'); return }
       if (!f.yes) { console.error(`candado qa: esto LIBERA ${info.releasePending} en la plataforma real, sin vuelta atrás. Repetí con --yes.`); process.exit(2) }
@@ -191,7 +203,7 @@ async function qa(sub, f) {
       process.exit(r.ok ? 0 : 1)
     }
     default:
-      console.error('uso: bin/candado qa [status|lock|unlock|watch|calls|swap|retry-release] [imei] [--yes] [--every 15 --for 900] [--n 20]')
+      console.error('uso: bin/candado qa [status|lock|unlock|watch|calls|swap|retry-release|enroll|focus] [imei] [--yes] [--every 15 --for 900] [--n 20]')
       process.exit(2)
   }
 }

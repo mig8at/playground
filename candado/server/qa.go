@@ -45,6 +45,10 @@ type qaPhone struct {
 	Name   string `json:"name"`
 	Holder string `json:"holder"`
 	Note   string `json:"note"`
+	// Virtual: un IMEI válido sin teléfono físico (de un generador): se enrola y se libera para ver qué contesta la
+	// plataforma, pero nunca se bloquea ni se desbloquea (si coincidiera con el teléfono de alguien, no le llega nada).
+	// Liberarlo no pide `release`: no hay teléfono que perder.
+	Virtual bool `json:"virtual"`
 }
 type qaPhones struct {
 	Phones     []qaPhone `json:"phones"`
@@ -83,6 +87,31 @@ func qaAllowed() []string {
 		return qaDefaultIMEIs
 	}
 	return out
+}
+
+func qaIsVirtual(imei string) bool {
+	for _, p := range readQAPhones().Phones {
+		if p.IMEI == imei {
+			return p.Virtual
+		}
+	}
+	return false
+}
+
+// qaCanRelease: liberar un teléfono físico pide `release` en qa-phones.json; uno virtual, no.
+func qaCanRelease(imei string) (bool, string) {
+	if qaIsVirtual(imei) {
+		return true, ""
+	}
+	p := readQAPhones()
+	if p.Release {
+		return true, ""
+	}
+	why := p.ReleaseWhy
+	if why == "" {
+		why = "liberar no tiene vuelta atrás"
+	}
+	return false, "liberar " + imei + " está apagado en " + qaPhonesFile + " (`release`): " + why
 }
 
 // qaFocus es el teléfono que hoy es «el celular» en qa: el último al que pasó un cambio, si sigue en la lista; si no,
@@ -220,7 +249,7 @@ func (s *Server) qaAPI(w http.ResponseWriter, r *http.Request, path string) bool
 		p := readQAPhones()
 		writeJSON(w, 200, map[string]any{"gateway": s.qaGatewayAt, "up": s.qaUp(), "imeis": qaAllowed(), "phones": p.Phones,
 			"focus": s.qaFocus(), "release": p.Release, "releaseWhy": p.ReleaseWhy, "releasePending": s.qaReleasePending(),
-			"ops": []string{"status", "lock", "unlock", "reset", "swap", "retry-release"}, "log": s.qaLogFile(), "config": qaPhonesFile})
+			"ops": []string{"status", "lock", "unlock", "reset", "swap", "retry-release", "enroll (virtual)", "focus"}, "log": s.qaLogFile(), "config": qaPhonesFile})
 	case path == "/qa/swap" && r.Method == http.MethodPost:
 		// El cambio de IMEI contra la plataforma real: el mismo orden seguro de local (swap en main.go), del teléfono
 		// en foco a otro de la lista. Enrola el nuevo y LIBERA el actual: sin `release` en qa-phones.json no empieza.
@@ -250,19 +279,16 @@ func (s *Server) qaAPI(w http.ResponseWriter, r *http.Request, path string) bool
 		if !s.qaGuard(w, in.Old) || !s.qaGuard(w, in.New) {
 			return true
 		}
-		if p := readQAPhones(); !p.Release {
-			why := p.ReleaseWhy
-			if why == "" {
-				why = "liberar no tiene vuelta atrás"
-			}
-			writeJSON(w, 403, map[string]string{"error": "liberar está apagado en " + qaPhonesFile + " (`release`): " + why})
+		if ok, why := qaCanRelease(in.Old); !ok {
+			writeJSON(w, 403, map[string]string{"error": why})
 			return true
 		}
 		if in.Confirm != in.Old {
 			writeJSON(w, 400, map[string]string{"error": "falta confirmar: `confirm` tiene que ser el IMEI que se libera (" + in.Old + "). Sale de la plataforma real y no tiene vuelta atrás."})
 			return true
 		}
-		relock := in.RelockNew == nil || *in.RelockNew
+		// A un IMEI virtual no se le manda un bloqueo: si el actual está en mora, el nuevo virtual queda sin bloquear.
+		relock := (in.RelockNew == nil || *in.RelockNew) && !qaIsVirtual(in.New)
 		s.qaMark("swap", in.Old)
 		res := s.swap(SwapInput{Tenant: qaTenant, Old: in.Old, New: in.New, Order: "safe", RelockNew: relock,
 			StepDelayMs: in.StepDelayMs, QA: true})
@@ -285,6 +311,10 @@ func (s *Server) qaAPI(w http.ResponseWriter, r *http.Request, path string) bool
 			return true
 		}
 		if !s.qaGuard(w, in.IMEI) {
+			return true
+		}
+		if qaIsVirtual(in.IMEI) {
+			writeJSON(w, 403, map[string]string{"error": "un IMEI virtual no se bloquea ni se desbloquea: si coincidiera con el teléfono de alguien, le llegaría la orden"})
 			return true
 		}
 		if in.Confirm != in.IMEI {
@@ -336,6 +366,40 @@ func (s *Server) qaAPI(w http.ResponseWriter, r *http.Request, path string) bool
 		}
 		s.qaMark("reset", in.IMEI)
 		writeJSON(w, 200, out)
+	case path == "/qa/enroll" && r.Method == http.MethodPost:
+		// Enrolar suelto, sólo un IMEI virtual: para tener un «equipo actual» que cambiar sin tocar el teléfono de pruebas.
+		var in struct {
+			IMEI    string `json:"imei"`
+			Confirm string `json:"confirm"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&in)
+		if !s.qaGuard(w, in.IMEI) {
+			return true
+		}
+		if !qaIsVirtual(in.IMEI) {
+			writeJSON(w, 403, map[string]string{"error": "enrolar suelto es sólo para un IMEI virtual de " + qaPhonesFile})
+			return true
+		}
+		if in.Confirm != in.IMEI {
+			writeJSON(w, 400, map[string]string{"error": "falta confirmar: `confirm` tiene que ser el IMEI"})
+			return true
+		}
+		writeJSON(w, 200, s.qaSwapCall("enroll", in.IMEI, "POST", "/devices/enroll", map[string]string{"imei": in.IMEI}))
+	case path == "/qa/focus" && r.Method == http.MethodPost:
+		// Elegir qué teléfono de la lista es hoy «el celular» (el actual de un cambio). No llama a la plataforma.
+		var in struct {
+			IMEI string `json:"imei"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&in)
+		if !qaIsAllowed(in.IMEI) {
+			writeJSON(w, 403, map[string]any{"error": "ese IMEI no está en " + qaPhonesFile, "allowed": qaAllowed()})
+			return true
+		}
+		s.mu.Lock()
+		s.st.QAFocus = in.IMEI
+		s.save()
+		s.mu.Unlock()
+		writeJSON(w, 200, map[string]string{"focus": in.IMEI})
 	case path == "/qa/retry-release" && r.Method == http.MethodPost:
 		// Reintentar liberar el IMEI que dejó pendiente el último cambio en qa (y sólo ése): como el retry-release del
 		// backoffice. Antes consulta: si sigue en transición, no lo pide.
@@ -353,8 +417,8 @@ func (s *Server) qaAPI(w http.ResponseWriter, r *http.Request, path string) bool
 		if !s.qaGuard(w, imei) {
 			return true
 		}
-		if p := readQAPhones(); !p.Release {
-			writeJSON(w, 403, map[string]string{"error": "liberar está apagado en " + qaPhonesFile + " (`release`)"})
+		if ok, why := qaCanRelease(imei); !ok {
+			writeJSON(w, 403, map[string]string{"error": why})
 			return true
 		}
 		if in.Confirm != imei {

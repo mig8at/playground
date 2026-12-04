@@ -441,7 +441,37 @@ liberar» frenado mientras había cola y bien después de que el teléfono se co
 un IMEI liberado se re-enrole y que liberar falle con un desbloqueo en cola son HIPÓTESIS del simulador: la plataforma
 real todavía no lo dijo.
 
-**Para correrlo en la plataforma real** (decisión de Miguel, 2026-12-04: el cambio completo en qa): un segundo
+**Los IMEI virtuales** (`"virtual": true` en `qa-phones.json`): diez IMEI válidos de un generador (imei.info) que pasó
+Oscar el 2026-12-04, sin teléfono físico. Se enrolan sueltos (`bin/candado qa enroll <imei> --yes`, «Enrolarlo» en la
+interfaz), entran a un cambio y se liberan sin `release` (no hay teléfono que perder), pero **nunca se bloquean ni se
+desbloquean** (si coincidiera con el teléfono de alguien, le llegaría la orden; a un virtual nuevo tampoco se le manda el
+bloqueo de la mora). `bin/candado qa focus <imei>` (o el selector de la izquierda) elige cuál es el celular.
+
+**Lo que contestó la plataforma REAL con ellos, el 2026-12-04** (`qa-calls.jsonl`):
+- **Un IMEI que no tiene vuelve igual, como enrolado.** La consulta de los diez dio HTTP 200 con
+  `{"id", "enrollmentStatus": "COMPLETED", "lockStatus": "unlocked", "tenantName"}` y nada más: la plataforma devuelve un
+  ítem sin estado y el gateway lee el `enrollmentStatus` vacío como 0, que traduce `COMPLETED`
+  (`merchant-gateways` `response_mapper.go`, `mapEnrollmentStatus`). «No está» se distingue porque no trae `createdAt`,
+  `stateInfo` ni modelo. ⚠ **El backend toma `COMPLETED` como enrolado** (`DeviceSwapService::deviceStatus`, ya en qa y
+  lab): con la plataforma real, la revisión en vivo del backoffice diría «ya está enrolado» para cualquier IMEI libre.
+  Candado (`statusOf`) ya lo distingue.
+- **Enrolar uno sin teléfono:** HTTP 201, `enrollmentStatus` COMPLETED, `serviceStatus` INPROGRESS, en 1,7–2,3 s. Después
+  la consulta trae `createdAt`, el modelo que la plataforma deduce del TAC (35031479: Samsung SM-F976B), `stateInfo`
+  **Idle**, «Ready For Use» en `transitionState` y `transitionQueue`, y `serviceDetails` INVENTORY.
+- **Liberar un equipo así no se puede por el gateway:** HTTP 200 con `success: false`, `external_service_error` y «Releasing
+  a device in READY_FOR_USE state under POSTPAID requires reason='SOLD_FOR_CASH' to confirm the device was sold for
+  cash». El pedido del gateway tiene `reason` (`dto/release.go`) pero su API no lo expone y nunca lo manda
+  (`ToReleaseRequest`). En un cambio de verdad el equipo viejo está activo (`Active`), no `READY_FOR_USE`: liberar uno
+  activo sigue sin medir.
+- Quedaron enrolados en la tenant de pruebas los virtuales 1 (`350314793142820`, sin poder liberarse por lo de arriba:
+  queda como «falta liberar» en Candado, que no deja otro cambio en qa mientras tanto) y 2 (`350314792195282`, hoy el
+  celular). Los otros ocho sólo se consultaron.
+
+El simulador quedó igual a eso: un IMEI desconocido vuelve como un ítem sin estado, un equipo enrolado por la API queda
+`Idle` con «Ready For Use» hasta que el teléfono se conecta («El teléfono se conectó», que ahora también lo configura) y
+liberarlo antes da el mismo rechazo. Ensayado así con un Candado y un gateway QA aparte.
+
+**Para correrlo en la plataforma real con el Redmi** (decisión de Miguel, 2026-12-04: el cambio completo en qa): un segundo
 teléfono de pruebas en `qa-phones.json`, que Duncan confirme si un IMEI liberado se puede volver a enrolar (si no, el
 Redmi sale para siempre de la tenant), y `"release": true` a mano en ese archivo. Avisarle antes a quien tenga los dos
 teléfonos.

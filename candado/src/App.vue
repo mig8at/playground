@@ -36,13 +36,14 @@ function savePref(key, value) { try { localStorage.setItem(key, value) } catch {
 function deviceState(d) {
   const pending = d.transition === 'lock' ? ' · bloqueo pendiente' : d.transition === 'unlock' ? ' · desbloqueo pendiente' : ''
   if (d.enrollment === 'released') return d.locked ? { label: 'liberado y bloqueado' + pending, cls: 'bad' } : { label: 'liberado' + pending, cls: 'muted' }
+  if (d.ready && !d.locked) return { label: 'enrolado, sin configurar' + pending, cls: 'warn' }
   return d.locked ? { label: 'bloqueado' + pending, cls: 'warn' } : { label: 'enrolado' + pending, cls: pending ? 'warn' : 'ok' }
 }
 const phone = computed(() => state.value.devices.find((d) => d.imei === state.value.focus) || null)
 const lineage = computed(() => state.value.lineage || [])
 const running = ref(false)
 const liveNew = ref('')
-const OP_LABEL = { upload: 'Enrolar', lock: 'Bloquear', unlock: 'Desbloquear', release: 'Liberar', phone: 'Vendido a crédito', focus: 'Pasa a ser el celular del crédito', checkin: 'El teléfono aplicó la acción' }
+const OP_LABEL = { upload: 'Enrolar', lock: 'Bloquear', unlock: 'Desbloquear', release: 'Liberar', phone: 'Vendido a crédito', focus: 'Pasa a ser el celular del crédito', checkin: 'El teléfono se conectó' }
 // Cada cambio de estado de los IMEI de este celular, en orden: lo que pidió el gateway y lo que respondió la plataforma.
 const timeline = computed(() => {
   // Mientras corre un cambio, también el equipo de reemplazo: así se lo ve enrolarse (y bloquearse) en vivo.
@@ -85,7 +86,7 @@ async function phoneAction(op) {
 // Sólo los de la tenant del celular: uno enrolado en otra tenant es de otro cliente de la plataforma, no algo que dejó un cambio.
 const orphans = computed(() => state.value.devices.filter((d) => d.enrollment === 'enrolled' && d.tenant === phone.value?.tenant && !lineage.value.includes(d.imei) && !(running.value && d.imei === liveNew.value)))
 // Las transiciones pendientes de los IMEI de este celular (el viejo puede quedar con una después del cambio).
-const pendingImeis = computed(() => state.value.devices.filter((d) => d.transition && lineage.value.includes(d.imei)))
+const pendingImeis = computed(() => state.value.devices.filter((d) => (d.transition || (d.ready && d.enrollment !== 'released')) && lineage.value.includes(d.imei)))
 async function checkinImei(imei) {
   phoneError.value = ''
   try { await api('POST', '/checkin', { imei }) } catch (e) { phoneError.value = e.message }
@@ -224,13 +225,32 @@ const qaNewImei = ref('')
 const qaOthers = computed(() => (qa.value.phones.length ? qa.value.phones : qa.value.imeis.map((imei) => ({ imei })))
   .filter((p) => p.imei && p.imei !== qaImei.value))
 const qaPhoneName = (imei) => qa.value.phones.find((p) => p.imei === imei)?.name || ''
+// Un IMEI virtual (sin teléfono físico) se enrola y se libera, pero nunca se bloquea; liberarlo no pide `release`.
+const qaIsVirtual = (imei) => !!qa.value.phones.find((p) => p.imei === imei)?.virtual
+const qaFocusVirtual = computed(() => qaIsVirtual(qaImei.value))
+async function qaSetFocus(imei) {
+  qa.value.error = ''
+  try { await api('POST', '/qa/focus', { imei }) } catch (e) { qa.value.error = e.message }
+  qaSwapResult.value = null
+  await loadQa()
+}
+async function qaEnroll() {
+  qaBusy.value = true
+  qa.value.error = ''
+  try {
+    const e = await api('POST', '/qa/enroll', { imei: qaImei.value, confirm: qaImei.value })
+    if (!e.ok) qa.value.error = `La plataforma respondió HTTP ${e.status || '—'}${e.code ? ' · ' + e.code : ''}`
+  } catch (err) { qa.value.error = err.message }
+  qaBusy.value = false
+  await loadQa()
+}
 const qaSwapConfirm = ref(false)
 const qaSwapRunning = ref(false)
 const qaSwapResult = ref(null)
 const qaSwapBlocked = computed(() => !qa.value.up ? 'el gateway QA no contesta'
   : qa.value.releasePending ? `el último cambio dejó sin liberar ${qa.value.releasePending}: liberalo primero`
   : !qaOthers.value.length ? `hace falta un segundo teléfono de pruebas en ${qa.value.config || 'qa-phones.json'}`
-    : !qa.value.release ? `liberar está apagado en ${qa.value.config || 'qa-phones.json'}${qa.value.releaseWhy ? ': ' + qa.value.releaseWhy : ''}`
+    : !qa.value.release && !qaFocusVirtual.value ? `liberar está apagado en ${qa.value.config || 'qa-phones.json'}${qa.value.releaseWhy ? ': ' + qa.value.releaseWhy : ''}`
       : '')
 async function qaSwap() {
   if (!qaSwapConfirm.value) { qaSwapConfirm.value = true; return }
@@ -606,12 +626,19 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
           <div class="phone-top">
             <span class="ui-icon dev-icon phone-icon" :class="qaNow.cls" :data-icon="qaNow.locked ? 'lock' : 'unlock'" aria-hidden="true"></span>
             <div class="dev-main">
-              <div class="dev-name">{{ qa.device?.marketName || qa.device?.model || 'Teléfono de pruebas' }}</div>
+              <div class="dev-name">{{ qa.device?.marketName || qa.device?.model || qaPhoneName(qaImei) || 'Teléfono de pruebas' }}<span v-if="qaFocusVirtual" class="muted small"> · virtual</span></div>
               <div class="mono small muted">{{ qaImei }}</div>
             </div>
           </div>
-          <div class="phone-state" :class="qaNow.cls">{{ qaNow.label }}</div>
-          <div class="phone-actions">
+          <select v-if="qa.phones.length > 1" class="input input-sm mono" :value="qaImei" :disabled="qaBusy || qaSwapRunning" aria-label="Qué teléfono es hoy el celular" @change="qaSetFocus($event.target.value)">
+            <option v-for="p in qa.phones" :key="p.imei" :value="p.imei">{{ p.imei }}{{ p.name ? ` · ${p.name}` : '' }}</option>
+          </select>
+          <div class="phone-state" :class="qaNow.cls">{{ qa.device ? qaNow.label : 'no está en la plataforma' }}</div>
+          <div v-if="qaFocusVirtual" class="small muted">IMEI virtual, sin teléfono físico: se enrola y se libera, nunca se bloquea.</div>
+          <div v-if="qaFocusVirtual && !qa.device" class="phone-actions">
+            <button type="button" class="btn btn-secondary btn-xs" :disabled="qaBusy" @click="qaEnroll">Enrolarlo</button>
+          </div>
+          <div v-if="!qaFocusVirtual" class="phone-actions">
             <button type="button" class="btn btn-xs" :class="qaConfirm === 'lock' ? 'btn-destructive' : 'btn-secondary'" :disabled="qaBusy || !qa.device || qaNow.locked || !!qaNow.pending" @click="qaAction('lock')">{{ qaConfirm === 'lock' ? 'Sí, bloquearlo' : 'Bloquear' }}</button>
             <button type="button" class="btn btn-xs" :class="qaConfirm === 'unlock' ? 'btn-destructive' : 'btn-secondary'" :disabled="qaBusy || !qa.device || !(qaNow.locked || qaNow.pending === 'Locked')" @click="qaAction('unlock')">{{ qaConfirm === 'unlock' ? 'Sí, desbloquearlo' : 'Desbloquear' }}</button>
             <button v-if="qaConfirm && qaConfirm !== 'reset'" type="button" class="btn btn-ghost btn-xs" @click="qaConfirm = ''">Cancelar</button>
@@ -663,7 +690,8 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
             </div>
           </div>
           <div v-for="d in pendingImeis" :key="d.imei" class="pending-row">
-            <span class="small">…{{ d.imei.slice(-4) }}: {{ d.transition === 'lock' ? 'bloqueo' : 'desbloqueo' }} aceptado, el teléfono todavía no lo aplicó</span>
+            <span v-if="d.transition" class="small">…{{ d.imei.slice(-4) }}: {{ d.transition === 'lock' ? 'bloqueo' : 'desbloqueo' }} aceptado, el teléfono todavía no lo aplicó</span>
+            <span v-else class="small">…{{ d.imei.slice(-4) }}: enrolado, el teléfono todavía no se configuró (la plataforma no deja liberarlo así)</span>
             <button type="button" class="btn btn-ghost btn-xs" @click="checkinImei(d.imei)">El teléfono se conectó</button>
           </div>
           <div v-if="swapHistory.length" class="swap-history">

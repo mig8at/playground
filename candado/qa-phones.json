@@ -1,11 +1,71 @@
 {
-  "_doc": "Los teléfonos de pruebas del modo QA de Candado (server/qa.go) y si se puede LIBERAR. Lo lee el servidor en cada pedido: se edita a mano, nunca desde la interfaz. Liberar saca el IMEI de la plataforma real y no tiene vuelta atrás.",
+  "_doc": "Los teléfonos de pruebas del modo QA de Candado (server/qa.go) y si se puede LIBERAR uno físico. Lo lee el servidor en cada pedido: se edita a mano, nunca desde la interfaz. Liberar saca el IMEI de la plataforma real y no tiene vuelta atrás. `virtual`: un IMEI válido sin teléfono físico; se enrola y se libera sin `release`, y nunca se bloquea.",
   "phones": [
     {
       "imei": "866572078715985",
       "name": "Redmi 14C",
       "holder": "Duncan",
       "note": "IMEI 1; el IMEI 2 no es el principal y la plataforma lo rechaza. Tenant lbl-creditop-lab."
+    },
+    {
+      "imei": "350314793142820",
+      "name": "Virtual 1",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Oscar (2026-12-04) para probar el enrolamiento y el cambio"
+    },
+    {
+      "imei": "350314792195282",
+      "name": "Virtual 2",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Oscar (2026-12-04) para probar el enrolamiento y el cambio"
+    },
+    {
+      "imei": "350314798321809",
+      "name": "Virtual 3",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Oscar (2026-12-04) para probar el enrolamiento y el cambio"
+    },
+    {
+      "imei": "350314794630971",
+      "name": "Virtual 4",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Oscar (2026-12-04) para probar el enrolamiento y el cambio"
+    },
+    {
+      "imei": "350314794413741",
+      "name": "Virtual 5",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Oscar (2026-12-04) para probar el enrolamiento y el cambio"
+    },
+    {
+      "imei": "350314797435907",
+      "name": "Virtual 6",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Oscar (2026-12-04) para probar el enrolamiento y el cambio"
+    },
+    {
+      "imei": "350314793995193",
+      "name": "Virtual 7",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Oscar (2026-12-04) para probar el enrolamiento y el cambio"
+    },
+    {
+      "imei": "350314790043120",
+      "name": "Virtual 8",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Oscar (2026-12-04) para probar el enrolamiento y el cambio"
+    },
+    {
+      "imei": "350314797130573",
+      "name": "Virtual 9",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Oscar (2026-12-04) para probar el enrolamiento y el cambio"
+    },
+    {
+      "imei": "350314794323148",
+      "name": "Virtual 10",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Oscar (2026-12-04) para probar el enrolamiento y el cambio"
     }
   ],
   "release": false,

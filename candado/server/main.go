@@ -45,6 +45,10 @@ type Device struct {
 	// el equipo está «en transición» y la plataforma rechaza otra acción sobre él.
 	Transition      string    `json:"transition,omitempty"`
 	TransitionUntil time.Time `json:"transitionUntil,omitempty"`
+	// Ready: enrolado por la API y el teléfono todavía no se configuró (READY_FOR_USE). Medido el 2026-12-04 en el modo
+	// QA con un IMEI sin teléfono: stateInfo Idle, «Ready For Use» en la cola, serviceDetails INVENTORY, y liberarlo pide
+	// un motivo que el gateway no manda. Se le pasa cuando el teléfono se conecta (checkin).
+	Ready bool `json:"ready,omitempty"`
 }
 
 // Knobs son las hipótesis: lo que Trustonic hace y no está documentado en ningún lado.
@@ -406,11 +410,14 @@ func luhnOK(imei string) bool {
 // LB One
 
 var messages = map[string]string{
-	"REQUEST_SUCCESS":                "Request is successful",
-	"DEVICE_UID_NOT_FOUND":           "Device UID not found",
-	"DEVICE_UID_EXIST":               "Device UID already exists",
-	"DEVICE_UID_OWNED_BY_OTHER":      "Device UID is owned by another tenant",
-	"DEVICE_UID_ARCHIVED":            "Device UID is archived",
+	"REQUEST_SUCCESS":           "Request is successful",
+	"DEVICE_UID_NOT_FOUND":      "Device UID not found",
+	"DEVICE_UID_EXIST":          "Device UID already exists",
+	"DEVICE_UID_OWNED_BY_OTHER": "Device UID is owned by another tenant",
+	"DEVICE_UID_ARCHIVED":       "Device UID is archived",
+	// El mensaje es el real (modo QA, 2026-12-04); el código crudo no se vio: el gateway lo devolvió como
+	// external_service_error.
+	"RELEASE_REASON_REQUIRED":        "Releasing a device in READY_FOR_USE state under POSTPAID requires reason='SOLD_FOR_CASH' to confirm the device was sold for cash.",
 	"DEVICE_IS_IDLE_RELEASE_STATE":   "Device is in idle release state",
 	"DEVICE_IS_ALREADY_UNLOCKED":     "Device is already unlocked",
 	"DEVICE_NOT_ALLOWED_DEREGISTER":  "Device is not allowed to deregister",
@@ -615,6 +622,7 @@ func (s *Server) upload(w http.ResponseWriter, tenant string, body map[string]an
 		s.st.Devices[imei] = d
 	}
 	d.Tenant, d.Enrollment, d.ChangedAt = tenant, "enrolled", now
+	d.Ready = true // hasta que el teléfono se configure (se conecte)
 	// Un equipo liberado que seguía bloqueado (release_still_locked) vuelve a la gestión bloqueado.
 	s.event(Event{Source: "lbone", Op: "upload", IMEI: imei, Tenant: tenant, Code: "REQUEST_SUCCESS", Before: before, After: describe(d)})
 	writeJSON(w, 200, map[string]any{"resultCode": "REQUEST_SUCCESS", "resultMessage": msg("REQUEST_SUCCESS"),
@@ -627,6 +635,10 @@ func (s *Server) query(w http.ResponseWriter, tenant string, body map[string]any
 	for _, uid := range list {
 		d := s.st.Devices[uid]
 		if d == nil || d.Tenant != tenant {
+			// Como la plataforma real con un IMEI que no tiene (modo QA, 2026-12-04): un ítem con el IMEI y la tenant, sin
+			// estado. El gateway lee el enrollmentStatus vacío como 0 y lo traduce COMPLETED: «no está» se distingue
+			// porque no trae createdAt ni stateInfo.
+			out = append(out, item{"deviceUid": uid, "tenantName": tenant})
 			continue
 		}
 		// Como contesta la plataforma real (medido el 2026-12-03 con el teléfono de pruebas de qa, modo QA): el estado
@@ -650,7 +662,11 @@ func (s *Server) query(w http.ResponseWriter, tenant string, body map[string]any
 		if d.Enrollment == "released" {
 			enrollment = 3 // stateInfo de un liberado: sin medir (liberar no se prueba con el teléfono real)
 		}
-		out = append(out, item{"deviceUid": d.IMEI, "imei": d.IMEI, "stateInfo": stateInfo, "enrollmentStatus": enrollment,
+		service := "POSTPAID"
+		if d.Ready && d.Enrollment != "released" {
+			stateInfo, transition, queue, service = "Idle", "Ready For Use", []string{"Ready For Use"}, "INVENTORY"
+		}
+		out = append(out, item{"deviceUid": d.IMEI, "imei": d.IMEI, "stateInfo": stateInfo, "enrollmentStatus": enrollment, "serviceDetails": service,
 			"lockStatus": lockStatus, "deviceModel": d.Model, "deviceManufacturer": d.Manufacturer, "deviceMarketName": d.MarketName,
 			"tenantName": d.Tenant, "tac": d.IMEI[:8], "lastCheckIn": d.ChangedAt.UTC().Format(time.RFC3339),
 			"lastChanged": d.ChangedAt.UTC().Format(time.RFC3339), "createdTimeStamp": d.CreatedAt.UTC().Format(time.RFC3339),
@@ -681,6 +697,8 @@ func (s *Server) perDevice(w http.ResponseWriter, tenant, op string, uids []stri
 			code = "DEVICE_IS_IDLE_RELEASE_STATE"
 		case op == "unlock" && !d.Locked:
 			code = "DEVICE_IS_ALREADY_UNLOCKED"
+		case op == "release" && d.Ready:
+			code, note = "RELEASE_REASON_REQUIRED", "medido: un equipo que no se configuró (READY_FOR_USE) pide reason SOLD_FOR_CASH, y el gateway no lo manda"
 		case op == "release" && d.Locked && s.st.Knobs.ReleaseLocked == "reject":
 			code, note = "DEVICE_NOT_ALLOWED_DEREGISTER", "hipótesis: no se libera un equipo bloqueado"
 		}
@@ -813,12 +831,20 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 		_ = json.NewDecoder(r.Body).Decode(&in)
 		s.mu.Lock()
 		d := s.st.Devices[in.IMEI]
-		if d == nil || d.Transition == "" {
+		if d == nil || (d.Transition == "" && !d.Ready) {
 			s.mu.Unlock()
 			writeJSON(w, 409, map[string]string{"error": "ese equipo no tiene ninguna acción pendiente"})
 			return
 		}
-		s.applyTransition(d, "el teléfono se conectó y aplicó la acción")
+		if d.Ready {
+			// El teléfono se configuró: deja READY_FOR_USE y queda activo.
+			d.Ready = false
+			d.ChangedAt = time.Now()
+			s.event(Event{Source: "phone", Op: "checkin", IMEI: d.IMEI, Tenant: d.Tenant, Detail: "el teléfono se configuró: deja de estar listo para usar y queda activo"})
+		}
+		if d.Transition != "" {
+			s.applyTransition(d, "el teléfono se conectó y aplicó la acción")
+		}
 		s.save()
 		cp := *d
 		s.mu.Unlock()
@@ -1129,6 +1155,11 @@ func statusOf(c *Call) (found, enrolled, locked bool, name string) {
 		return
 	}
 	d, _ := devs[0].(map[string]any)
+	// Un IMEI que la plataforma no tiene vuelve igual, con enrollmentStatus COMPLETED (el gateway traduce el vacío):
+	// sin createdAt ni stateInfo no existe (medido en el modo QA el 2026-12-04).
+	if d["createdAt"] == nil && d["stateInfo"] == nil {
+		return
+	}
 	found = true
 	enrolled = fmt.Sprint(d["enrollmentStatus"]) == "COMPLETED"
 	// el estado real es stateInfo: el lockStatus del gateway dice `unlocked` también con el equipo bloqueado
