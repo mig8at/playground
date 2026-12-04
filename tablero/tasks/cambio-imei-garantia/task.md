@@ -63,10 +63,10 @@ ramas: legacy-backend:CORE-654, frontend-monorepo:CORE-654, merchant-gateways:CO
   (a qa) y [#2233](https://github.com/Creditop-SAS/legacy-backend/pull/2233) (a lab). «Existe» pide `createdAt` o
   `stateInfo`; ya probado contra la plataforma real (ver la pila). Termina con los dos mergeados y la revisión en vivo
   dando verde a un IMEI libre en el backoffice de qa.
-- [ ] Publicar el `reason` opcional del release de merchant-gateways (rama local `feature/CORE-654-release-reason`, a
-  `develop`; medido contra la plataforma real, ver la pila) y que el backend lo mande cuando el viejo esté en
-  `READY_FOR_USE`. Termina con el PR mergeado y un cambio en qa que libera el viejo sin quedar pendiente.
-  Depende de: Miguel — el OK para abrir el PR; Yamid Viloria (merchant-gateways) — la revisión.
+- [ ] Que revisen y mergeen [merchant-gateways#7](https://github.com/Creditop-SAS/merchant-gateways/pull/7) (el `reason`
+  opcional del release, a `develop`; medido contra la plataforma real, ver la pila) y que el backend lo mande cuando el
+  viejo esté en `READY_FOR_USE`. Termina con el PR mergeado y un cambio en qa que libera el viejo sin quedar pendiente.
+  Depende de: Yamid Viloria (merchant-gateways) — la revisión.
 - [ ] Que el backend no tome como enrolado un equipo liberado: la consulta trae `createdAt`, `stateInfo: Released` y
   `COMPLETED`. Termina con la decisión de qué hacer con un `Released` (viejo o nuevo) y su test.
 - [ ] Mostrarle la pestaña a Joel y ajustar la forma si la quiere distinta.
