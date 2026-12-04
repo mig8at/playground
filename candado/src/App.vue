@@ -294,10 +294,15 @@ async function onNewImei(v) {
     imeiCheck.value = { state: r.ok ? 'ok' : 'bad', text: r.name ? `${r.reason} (${r.name})` : r.reason }
   } catch (e) { if (seq === checkSeq) imeiCheck.value = { state: 'bad', text: e.message } }
 }
-function generateNew() { caseNote.value = ''; onNewImei(randomImei()) }
+function generateNew() { caseNote.value = ''; activeCase.value = ''; onNewImei(randomImei()) }
 // Los casos de la regla de tenant y del IMEI ocupado: el servidor arma el IMEI y la interfaz lo revisa como uno pegado.
 const caseNote = ref('')
+// El caso que está puesto en el campo: su botón queda prendido hasta que el IMEI cambie. Tocarlo de nuevo lo apaga.
+const activeCase = ref('')
+watch(newImei, (v) => { if (!v) { activeCase.value = ''; caseNote.value = '' } })
 async function makeCase(kind) {
+  if (activeCase.value === kind) { activeCase.value = ''; caseNote.value = ''; onNewImei(''); return }
+  activeCase.value = kind
   try {
     const r = await api('POST', '/case', { kind, tenant: phone.value?.tenant })
     caseNote.value = r.note
@@ -632,8 +637,8 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
           <div class="case-box">
             <p class="hint">Arma el IMEI y lo pone en «IMEI nuevo», en el centro.</p>
             <div class="case-row">
-              <button type="button" class="btn btn-secondary btn-xs" :disabled="running || otpWaiting" title="El equipo de otro crédito vigente: el backend lo corta antes del código, sin llamar a la plataforma" @click="makeCase('other_credit')">De otro crédito</button>
-              <button type="button" class="btn btn-secondary btn-xs" :disabled="running || otpWaiting" title="Enrolado en otra tenant: la consulta con la tenant del crédito no lo ve; lo frena la plataforma al enrolar (hipótesis del simulador)" @click="makeCase('other_tenant')">De otra tenant</button>
+              <button type="button" class="btn btn-xs" :class="activeCase === 'other_credit' ? '' : 'btn-outline'" :aria-pressed="activeCase === 'other_credit'" :disabled="running || otpWaiting" title="El equipo de otro crédito vigente: el backend lo corta antes del código, sin llamar a la plataforma" @click="makeCase('other_credit')">De otro crédito</button>
+              <button type="button" class="btn btn-xs" :class="activeCase === 'other_tenant' ? '' : 'btn-outline'" :aria-pressed="activeCase === 'other_tenant'" :disabled="running || otpWaiting" title="Enrolado en otra tenant: la consulta con la tenant del crédito no lo ve; lo frena la plataforma al enrolar (hipótesis del simulador)" @click="makeCase('other_tenant')">De otra tenant</button>
             </div>
             <div v-if="caseNote" class="small muted">{{ caseNote }}</div>
           </div>
@@ -731,7 +736,7 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
             <div class="field">
               <label>IMEI nuevo</label>
               <div class="add-row">
-                <input :value="newImei" class="input input-sm mono" inputmode="numeric" maxlength="15" placeholder="el equipo de reemplazo" :disabled="running || otpWaiting" @input="caseNote = ''; onNewImei($event.target.value)" />
+                <input :value="newImei" class="input input-sm mono" inputmode="numeric" maxlength="15" placeholder="el equipo de reemplazo" :disabled="running || otpWaiting" @input="caseNote = ''; activeCase = ''; onNewImei($event.target.value)" />
                 <button type="button" class="btn btn-ghost btn-sm" :disabled="running || otpWaiting" @click="generateNew">Generar</button>
               </div>
               <div v-if="imeiCheck" class="imei-check small" :class="imeiCheck.state">

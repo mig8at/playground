@@ -55,7 +55,8 @@ operación (`fault`) y el ensayo con otro orden o tenant (`swap`). El servidor n
   «Consideraciones de control»). El centro muestra la **tenant del crédito** («todo el cambio va con ésta») y el registro
   dice con qué tenants se llamó a la plataforma («✓ sólo local-270, en las 4 llamadas»; sale de la consola). En el celular,
   **«Probar con un IMEI nuevo»** (desde el 2026-12-04 a la izquierda; antes debajo del IMEI nuevo) arma dos casos y los
-  pone en el campo del centro (`POST /api/case {kind}`):
+  pone en el campo del centro (`POST /api/case {kind}`). Los botones están apagados (con borde) y el del caso puesto se
+  colorea; se apaga al escribir otro IMEI, al generar uno, al terminar el cambio o al tocarlo de nuevo (vacía el campo):
   - **de otro crédito**: el equipo de otro crédito vigente (una lista simulada, `otherCredits`). La revisión lo corta
     con «ya está asociado a otro crédito vigente», sin llamar a la plataforma, como el backend (`assertNewImei`,
     `imei_in_use`, que lo busca en la base).
