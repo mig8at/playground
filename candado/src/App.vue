@@ -309,8 +309,9 @@ const qaLastVirtual = ref(readPref('candado.qa-virtual', ''))
 watch(qaImei, (v) => { if (v && qaIsVirtual(v)) { qaLastVirtual.value = v; savePref('candado.qa-virtual', v) } }, { immediate: true })
 const qaTestVirtual = computed(() => {
   const v = inv.value.items.filter((x) => x.virtual && x.kind !== 'free')
-  return v.find((x) => x.imei === qaImei.value) || v.find((x) => x.kind === 'ready' && invCredit(x)) || v.find((x) => x.kind === 'ready')
-    || v.find((x) => x.imei === qaLastVirtual.value)
+  const ready = v.filter((x) => x.kind === 'ready')
+  return ready.find((x) => x.imei === qaImei.value) || ready.find((x) => invCredit(x)) || ready[0]
+    || v.find((x) => x.imei === qaImei.value) || v.find((x) => x.imei === qaLastVirtual.value)
     || v.find((x) => x.imei === [...qa.value.calls].reverse().find((c) => c.op === 'swap:enroll' || c.op === 'enroll')?.imei) || null
 })
 const qaCards = computed(() => {

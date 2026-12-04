@@ -113,14 +113,14 @@
       "name": "Samsung Galaxy S26 · 5",
       "virtual": true,
       "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
-      "platform": "libre: sirve como equipo NUEVO de un cambio. No enrolarlo para probar: se gasta"
+      "platform": "enrolado el 2026-12-04 a las 16:40 y trabado en Idle con Ready For Use en cola: en transición no se libera; ya no sirve como nuevo"
     },
     {
       "imei": "350030456696825",
       "name": "Samsung Galaxy S26 · 6",
       "virtual": true,
       "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
-      "platform": "libre: sirve como equipo NUEVO de un cambio. No enrolarlo para probar: se gasta"
+      "platform": "enrolado el 2026-12-04 a las 16:40 y trabado en Idle con Ready For Use en cola: en transición no se libera; ya no sirve como nuevo"
     },
     {
       "imei": "350030450569945",
@@ -170,14 +170,14 @@
       "name": "Samsung Galaxy Z Flip 8 · 3",
       "virtual": true,
       "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
-      "platform": "libre: sirve como equipo NUEVO de un cambio. No enrolarlo para probar: se gasta"
+      "platform": "enrolado el 2026-12-04 a las 16:40 y trabado en Idle con Ready For Use en cola: en transición no se libera; ya no sirve como nuevo"
     },
     {
       "imei": "359257860428534",
       "name": "Samsung Galaxy Z Flip 8 · 4",
       "virtual": true,
       "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
-      "platform": "libre: sirve como equipo NUEVO de un cambio. No enrolarlo para probar: se gasta"
+      "platform": "enrolado el 2026-12-04 a las 16:40 y en Ready For Use a los ~20 s: sirve como equipo VIEJO de un cambio (se libera con SOLD_FOR_CASH); ya no sirve como nuevo"
     },
     {
       "imei": "359257869283369",
