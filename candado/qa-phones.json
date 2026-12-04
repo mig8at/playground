@@ -56,8 +56,8 @@
       "name": "Virtual 7",
       "virtual": true,
       "note": "de un generador de imei.info; los pasó Oscar (2026-12-04) para probar el enrolamiento y el cambio",
-      "platform": "enrolado el 2026-12-04 y en Ready For Use: sirve como equipo VIEJO de un cambio (se libera con SOLD_FOR_CASH); ya no sirve como nuevo",
-      "credit": "qa: el equipo del crédito 501917 de CeluRD Test (270) desde el 2026-12-04 (respaldo del IMEI original en candado/.data/qa-inject-backup-20261204.json)"
+      "platform": "LIBERADO el 2026-12-04 a las 16:08 por un cambio completo a S26 · 3 desde Candado (release 200 con SOLD_FOR_CASH; quedó Ready For Use con Released en cola): no sirve más",
+      "credit": "qa: sigue siendo el equipo del crédito 501917 en la base de qa, pero ya está liberado: para probar desde el backoffice hay que apuntar el crédito a otro listo"
     },
     {
       "imei": "350314790043120",
@@ -99,7 +99,7 @@
       "name": "Samsung Galaxy S26 · 3",
       "virtual": true,
       "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
-      "platform": "libre: sirve como equipo NUEVO de un cambio. No enrolarlo para probar: se gasta"
+      "platform": "enrolado el 2026-12-04 a las 16:08 como el NUEVO del cambio desde Virtual 7, y en Idle con Ready For Use en cola; ya no sirve como nuevo"
     },
     {
       "imei": "350030455195076",
