@@ -67,8 +67,8 @@ ramas: legacy-backend:CORE-654, frontend-monorepo:CORE-654
 Desde el **backoffice nuevo, en la sección Comercios** (decisión de Joel, 2026-12-02; no el admin de
 legacy-application que nombra la historia), sobre un crédito CreditopX del comercio con IMEI enrolado en Trustonic,
 permitir cambiar el dispositivo por garantía: el usuario de staff escribe el IMEI nuevo, el cliente confirma con un OTP (SMS + WhatsApp),
-y el backend libera el IMEI viejo en Trustonic, enrola el nuevo con la **misma tenant del crédito original**,
-asocia el nuevo al crédito y conserva el viejo en un histórico auditable. Nunca debe quedar el viejo liberado sin
+y el backend enrola el nuevo en Trustonic con la **misma tenant del crédito original**, comprueba que quedó
+enrolado, asocia el nuevo al crédito, libera el IMEI viejo y conserva el viejo en un histórico auditable. Nunca debe quedar el viejo liberado sin
 el nuevo enrolado.
 
 ## Dónde se toca
@@ -216,8 +216,9 @@ el bloqueo por mora apuntaría al equipo equivocado.
 ## Qué cambia
 
 En la ficha del comercio del backoffice, una acción «Cambiar IMEI» sobre sus créditos con equipo: pide el IMEI nuevo, envía un OTP al cliente por SMS y
-WhatsApp y, al validarlo, libera el equipo anterior en Trustonic, enrola el nuevo con la misma configuración del
-comercio, lo asocia al crédito y guarda el historial del cambio.
+WhatsApp y, al validarlo, enrola el nuevo en Trustonic con la misma configuración del comercio y comprueba que
+quedó enrolado, lo asocia al crédito, libera el equipo anterior y guarda el historial del cambio. Si el crédito
+estaba en mora con el equipo bloqueado, el bloqueo pasa al nuevo.
 
 ## Alcance
 
@@ -226,5 +227,7 @@ Sólo créditos CreditopX con un IMEI enrolado en Trustonic. No cambia la tenant
 ## Criterios de aceptación
 
 - Sin OTP válido no se libera ni se enrola nada.
-- Si falla Trustonic al enrolar o al liberar, el usuario del backoffice ve el error y el crédito sigue con su IMEI original enrolado.
+- Si falla Trustonic al enrolar el equipo nuevo, el usuario del backoffice ve el error y el crédito sigue con su IMEI original enrolado.
+- Si falla al liberar el equipo anterior, el crédito ya queda con el IMEI nuevo enrolado y el anterior sigue enrolado
+  en Trustonic; el usuario del backoffice ve que falta liberarlo y se reintenta solo hasta lograrlo.
 - El crédito queda con el IMEI nuevo y el anterior queda en el historial con los datos de auditoría de la historia.
