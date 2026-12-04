@@ -57,7 +57,7 @@
       "virtual": true,
       "note": "de un generador de imei.info; los pasó Oscar (2026-12-04) para probar el enrolamiento y el cambio",
       "platform": "LIBERADO el 2026-12-04 a las 16:08 por un cambio completo a S26 · 3 desde Candado (release 200 con SOLD_FOR_CASH; quedó Ready For Use con Released en cola): no sirve más",
-      "credit": "qa: sigue siendo el equipo del crédito 501917 en la base de qa, pero ya está liberado: para probar desde el backoffice hay que apuntar el crédito a otro listo"
+      "credit": "qa: fue el equipo del crédito 501917 hasta que se liberó; desde el 2026-12-04 16:10 el crédito tiene Z Flip 8 · 1"
     },
     {
       "imei": "350314790043120",
@@ -155,7 +155,8 @@
       "name": "Samsung Galaxy Z Flip 8 · 1",
       "virtual": true,
       "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
-      "platform": "enrolado el 2026-12-04 a las 15:53 y en Ready For Use: sirve como equipo VIEJO de un cambio (se libera con SOLD_FOR_CASH); ya no sirve como nuevo"
+      "platform": "enrolado el 2026-12-04 a las 15:53 y en Ready For Use: sirve como equipo VIEJO de un cambio (se libera con SOLD_FOR_CASH); ya no sirve como nuevo",
+      "credit": "qa: el equipo del crédito 501917 de CeluRD Test (270) desde el 2026-12-04 16:10 (antes Virtual 7, ya liberado; respaldo en candado/.data/qa-inject-backup-20261204-zflip.json)"
     },
     {
       "imei": "359257867462593",
