@@ -82,7 +82,8 @@ async function phoneAction(op) {
 }
 // Equipos que quedaron en la plataforma sin ser el celular del crédito: un cambio que no se pudo deshacer deja el
 // nuevo enrolado (y quizás bloqueado) sin crédito. Mientras corre un cambio, el de reemplazo no cuenta.
-const orphans = computed(() => state.value.devices.filter((d) => d.enrollment === 'enrolled' && !lineage.value.includes(d.imei) && !(running.value && d.imei === liveNew.value)))
+// Sólo los de la tenant del celular: uno enrolado en otra tenant es de otro cliente de la plataforma, no algo que dejó un cambio.
+const orphans = computed(() => state.value.devices.filter((d) => d.enrollment === 'enrolled' && d.tenant === phone.value?.tenant && !lineage.value.includes(d.imei) && !(running.value && d.imei === liveNew.value)))
 // Las transiciones pendientes de los IMEI de este celular (el viejo puede quedar con una después del cambio).
 const pendingImeis = computed(() => state.value.devices.filter((d) => d.transition && lineage.value.includes(d.imei)))
 async function checkinImei(imei) {
@@ -293,7 +294,17 @@ async function onNewImei(v) {
     imeiCheck.value = { state: r.ok ? 'ok' : 'bad', text: r.name ? `${r.reason} (${r.name})` : r.reason }
   } catch (e) { if (seq === checkSeq) imeiCheck.value = { state: 'bad', text: e.message } }
 }
-function generateNew() { onNewImei(randomImei()) }
+function generateNew() { caseNote.value = ''; onNewImei(randomImei()) }
+// Los casos de la regla de tenant y del IMEI ocupado: el servidor arma el IMEI y la interfaz lo revisa como uno pegado.
+const caseNote = ref('')
+async function makeCase(kind) {
+  try {
+    const r = await api('POST', '/case', { kind, tenant: phone.value?.tenant })
+    caseNote.value = r.note
+    await load()
+    onNewImei(r.imei)
+  } catch (e) { caseNote.value = e.message }
+}
 
 // ---- el código del cliente (simulado: le llega al celular de la izquierda) ----
 const otpCode = ref('')
@@ -371,6 +382,7 @@ function auditFields(r) {
     ['Producto anterior', r.oldProduct],
     ['Producto nuevo', r.newProduct],
     ['Tenant', r.tenant],
+    ['Tenant en las llamadas', !r.tenantCalls ? 'ninguna llamada a la plataforma' : (r.tenantsUsed || []).length === 1 && r.tenantsUsed[0] === r.tenant ? `✓ sólo ${r.tenant}, en las ${r.tenantCalls} llamadas` : `⚠ ${(r.tenantsUsed || []).join(', ')} (${r.tenantCalls} llamadas)`],
     ['Pedido', fullTime(r.requestedAt)],
     ['Código validado', fullTime(r.otpValidatedAt)],
     ['Canales del código', (r.otpChannels || []).map((c) => (c === 'whatsapp' ? 'WhatsApp' : 'SMS')).join(' y ')],
@@ -701,14 +713,21 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
           <template v-if="phone">
             <dl class="facts">
               <dt>IMEI actual</dt><dd class="mono">{{ phone.imei }}</dd>
+              <dt>Tenant del crédito</dt><dd><span class="mono">{{ phone.tenant }}</span> <span class="muted small">· todo el cambio va con ésta</span></dd>
               <dt>Estado</dt><dd>{{ deviceState(phone).label }}</dd>
               <dt>Fallas marcadas</dt><dd>{{ failAt.size ? FLOW.filter((n) => failAt.has(n.id)).map((n) => n.label).join(' · ') : 'ninguna: el cambio no se cae' }}</dd>
             </dl>
             <div class="field">
               <label>IMEI nuevo</label>
               <div class="add-row">
-                <input :value="newImei" class="input input-sm mono" inputmode="numeric" maxlength="15" placeholder="el equipo de reemplazo" :disabled="running || otpWaiting" @input="onNewImei($event.target.value)" />
+                <input :value="newImei" class="input input-sm mono" inputmode="numeric" maxlength="15" placeholder="el equipo de reemplazo" :disabled="running || otpWaiting" @input="caseNote = ''; onNewImei($event.target.value)" />
                 <button type="button" class="btn btn-ghost btn-sm" :disabled="running || otpWaiting" @click="generateNew">Generar</button>
+              </div>
+              <div class="case-row small">
+                <span class="muted">Probar con uno</span>
+                <button type="button" class="btn btn-link btn-xs" :disabled="running || otpWaiting" title="El equipo de otro crédito vigente: el backend lo corta antes del código, sin llamar a la plataforma" @click="makeCase('other_credit')">de otro crédito</button>
+                <button type="button" class="btn btn-link btn-xs" :disabled="running || otpWaiting" title="Enrolado en otra tenant: la consulta con la tenant del crédito no lo ve; lo frena la plataforma al enrolar (hipótesis del simulador)" @click="makeCase('other_tenant')">de otra tenant</button>
+                <span v-if="caseNote" class="muted">· {{ caseNote }}</span>
               </div>
               <div v-if="imeiCheck" class="imei-check small" :class="imeiCheck.state">
                 <span v-if="imeiCheck.state === 'checking'" class="spinner" aria-hidden="true"></span>

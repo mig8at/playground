@@ -137,6 +137,8 @@ type State struct {
 	PaceMs int `json:"paceMs"`
 	// Cada pedido que llegó a la plataforma simulada (wire.go), para la consola de abajo. «Empezar de cero» la borra.
 	Wire []WireCall `json:"wire"`
+	// Los IMEI que son el equipo de otro crédito vigente (simulado, rules.go). «Empezar de cero» los borra.
+	OtherCredits []string `json:"otherCredits"`
 	// Los cambios de equipo pedidos con el código del cliente, para auditoría (record.go). «Empezar de cero» los borra.
 	Swaps []SwapRecord `json:"swaps"`
 	// El pedido de cambio esperando el código del cliente (otp.go). «Empezar de cero» lo borra.
@@ -756,6 +758,9 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if s.otpAPI(w, r, path) {
+		return
+	}
+	if s.rulesAPI(w, r, path) {
 		return
 	}
 	switch {

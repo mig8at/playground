@@ -51,6 +51,20 @@ operación (`fault`) y el ensayo con otro orden o tenant (`swap`). El servidor n
   Medido el 2026-12-04 en el navegador: el cambio completo con un código equivocado antes («válido, después de 1
   intento(s) equivocado(s)», HTTP 201 al enrolar y 200 al liberar, «completado»); con `revalidate` marcado, sólo ese
   paso, «no se hizo», y ninguna llamada a la plataforma después del código.
+- **La regla de tenant y el IMEI ocupado** (desde el 2026-12-04, `server/rules.go`; CORE-654, «Regla de tenant» y
+  «Consideraciones de control»). El centro muestra la **tenant del crédito** («todo el cambio va con ésta») y el registro
+  dice con qué tenants se llamó a la plataforma («✓ sólo local-270, en las 4 llamadas»; sale de la consola). Debajo del
+  IMEI nuevo, **«Probar con uno»** arma dos casos (`POST /api/case {kind}`):
+  - **de otro crédito**: el equipo de otro crédito vigente (una lista simulada, `otherCredits`). La revisión lo corta
+    con «ya está asociado a otro crédito vigente», sin llamar a la plataforma, como el backend (`assertNewImei`,
+    `imei_in_use`, que lo busca en la base).
+  - **de otra tenant**: un IMEI enrolado en otra tenant del simulador. La consulta va con la tenant del crédito y no lo
+    ve, así que la revisión pasa; lo frena la plataforma al enrolar. ⚠ Que LB One conteste `DEVICE_UID_OWNED_BY_OTHER`
+    es una HIPÓTESIS (con la plataforma real no se probó); el gateway real lo traduce a **HTTP 403 «Device belongs to
+    another customer»**, y el cambio queda «no se hizo» sin tocar nada.
+  Un equipo de otra tenant no sale en «Equipos sueltos»: es de otro cliente de la plataforma, no lo dejó un cambio.
+  Medido el 2026-12-04 en el navegador: los dos casos y un cambio normal («completado», «✓ sólo local-270, en las 4
+  llamadas»).
 - **Abajo, la consola «Llamadas a Trustonic (LB One)»** (desde el 2026-12-04, `server/wire.go`; se muestra y se oculta con
   el ícono de la barra de abajo): cada pedido que el gateway le hizo a la plataforma, el último arriba, con el servicio de
   LB One (`/device/upload`, `/query/devices`, `/device/lock|unlock|release`, `/authorization/token`…), el pedido al

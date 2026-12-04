@@ -69,6 +69,16 @@ func (s *Server) checkNewIMEI(tenant, old, imei string) imeiCheck {
 	if imei == old {
 		return imeiCheck{Reason: "es el mismo IMEI que tiene hoy el crédito"}
 	}
+	// Como el backend (imei_in_use): se mira en la base antes de preguntarle a la plataforma.
+	s.mu.Lock()
+	taken := false
+	for _, x := range s.st.OtherCredits {
+		taken = taken || x == imei
+	}
+	s.mu.Unlock()
+	if taken {
+		return imeiCheck{Reason: "ya está asociado a otro crédito vigente"}
+	}
 	// Tarda lo que tarda la consulta real: la demora la pone la plataforma simulada (wire.go).
 	c := s.callGateway("GET", "/devices/status?deviceIds="+url.QueryEscape(imei), tenant, nil)
 	if c.Error != "" {

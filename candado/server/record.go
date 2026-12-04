@@ -27,8 +27,11 @@ type SwapRecord struct {
 	EnrollResult   string     `json:"enrollResult"`
 	EffectiveAt    *time.Time `json:"effectiveAt,omitempty"`
 	// completed · release_pending · failed (no se hizo nada o se deshizo) · inconsistent
-	Status  string `json:"status"`
-	Outcome string `json:"outcome"`
+	Status string `json:"status"`
+	// La regla de tenant: con qué tenants se llamó a la plataforma durante el cambio.
+	TenantsUsed []string `json:"tenantsUsed"`
+	TenantCalls int      `json:"tenantCalls"`
+	Outcome     string   `json:"outcome"`
 }
 
 // revalidate es el primer paso después del código: el crédito sigue con el IMEI y la tenant con los que se pidió el
@@ -92,6 +95,7 @@ func (s *Server) record(in SwapInput, res *SwapResult) {
 		EnrollResult:  stepResult(res.Steps, "Enrolar el IMEI nuevo"),
 		ReleaseResult: stepResult(res.Steps, "Liberar el IMEI actual"),
 		Outcome:       res.Outcome}
+	r.TenantsUsed, r.TenantCalls = s.tenantsUsed(o.SentAt)
 	r.OTPResult = "válido"
 	if o.Attempts > 0 {
 		r.OTPResult = fmt.Sprintf("válido, después de %d intento(s) equivocado(s)", o.Attempts)
