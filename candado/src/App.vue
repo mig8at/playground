@@ -807,7 +807,7 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
                 <button type="button" class="region-action" :disabled="!cardCanToggle(x)" :aria-pressed="cardLocked(x)"
                   :title="x.virtual ? 'Un virtual no tiene teléfono: no se bloquea ni se desbloquea' : !cardCanToggle(x) ? 'Ahora no se puede: tiene una orden en cola o el equipo está ocupado' : cardLocked(x) ? 'Está bloqueado: tocá para desbloquearlo (pide confirmar)' : 'Está desbloqueado: tocá para bloquearlo (pide confirmar; le llega al teléfono de verdad)'"
                   :aria-label="cardLocked(x) ? 'Desbloquear' : 'Bloquear'" @click="cardAct(x, cardLocked(x) ? 'unlock' : 'lock')"><span class="ui-icon" :data-icon="cardLocked(x) ? 'lock' : 'unlock'" aria-hidden="true"></span></button>
-                <button type="button" class="region-action" :disabled="qaBusy || inv.loading" title="Volver a consultar la plataforma real: si pasó de estado (enrolado, en cola, bloqueado o liberado)" aria-label="Volver a consultar el estado" @click="cardStatus(x)"><span class="ui-icon" :class="{ spin: inv.loading }" data-icon="refresh" aria-hidden="true"></span></button>
+                <button v-if="!x.virtual || x.kind !== 'ready'" type="button" class="region-action" :disabled="qaBusy || inv.loading" title="Volver a consultar la plataforma real: si pasó de estado (enrolado, en cola, bloqueado o liberado)" aria-label="Volver a consultar el estado" @click="cardStatus(x)"><span class="ui-icon" :class="{ spin: inv.loading }" data-icon="refresh" aria-hidden="true"></span></button>
               </div>
             </div>
             <div class="dev-chips">
