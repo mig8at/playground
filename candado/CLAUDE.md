@@ -21,8 +21,19 @@ operación (`fault`) y el ensayo con otro orden o tenant (`swap`). El servidor n
   **Paso a paso**: cada cambio de estado de sus IMEI en orden, con lo que respondió la plataforma o el código con que
   falló (una caída dice «(caída)»). Debajo del celular, **Equipos sueltos en la plataforma**: los enrolados que no son el
   celular de ningún crédito, que es lo que deja un cambio que no se pudo deshacer.
-- **Centro, cambiar el IMEI:** el IMEI nuevo («Generar» da uno válido), «Cambiar IMEI», las fallas marcadas y los pasos
-  del cambio con su HTTP y su código.
+- **Centro, cambiar el IMEI:** el IMEI nuevo («Generar» da uno válido), «Pedir el cambio», el código del cliente, las
+  fallas marcadas y los pasos del cambio con su HTTP y su código.
+- **El IMEI nuevo se revisa solo** (desde el 2026-12-04, `server/otp.go`), al pegarlo o al teclear el dígito 15: primero
+  sin preguntar (15 dígitos, Luhn, distinto del actual) y, si pasa, una consulta a la plataforma por el gateway
+  (`POST /api/imei-check`). «Pedir el cambio» se habilita sólo con ✓. ⚠ La consulta sólo dice si el IMEI **ya está
+  enrolado**: si se PUEDE enrolar no lo sabe nadie hasta enrolarlo (en la plataforma real un IMEI inventado contesta igual
+  que uno libre, medido con los teléfonos de prueba de qa). El backend hace la misma revisión, pero al pedir el cambio.
+- **El código del cliente, simulado** (`POST /api/otp`, `/api/otp/confirm`, `DELETE /api/otp`): como
+  `DeviceSwapService::start`/`confirm` de CORE-654 —6 dígitos, vence a los 10 min, 3 intentos, por WhatsApp y SMS con
+  el mismo texto del backend—. No sale de la Mac: llega al buzón y se ve en el celular de la izquierda. Con el código
+  bien, la interfaz corre el ensayo del cambio; mal, no se llama a la plataforma. Sólo en local; «Empezar de cero» lo
+  borra. Medido el 2026-12-04 en el navegador: incompleto («faltan 5 dígitos»), Luhn mal, uno ya enrolado («ya está
+  enrolado … (Galaxy S26 Plus)», botón apagado), código equivocado («quedan 2 intentos») y con el bueno, «cambiado».
 - **Derecha, el flujo:** un punto por paso del orden seguro (consultar el actual, enrolar el nuevo, consultar el nuevo,
   bloquear el nuevo y desbloquear el actual —éstos dos sólo con mora—, guardar en la base, liberar el actual). **Tocar un
   punto lo marca «falla acá»**: la plataforma (o la red) se cae una vez en ese paso (`failAt` del ensayo; HTTP 500

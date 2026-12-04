@@ -14,7 +14,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { readSize, saveSize, fitRegions, cssSize, vResize, bindThemeToggle } from './workbench.js'
 
-const EMPTY = { phoneStart: null, focus: '', lineage: [], devices: [], knobs: {}, events: [], gatewayUp: false, gateway: '', failAt: [], paceMs: 0 }
+const EMPTY = { phoneStart: null, focus: '', lineage: [], devices: [], knobs: {}, events: [], gatewayUp: false, gateway: '', failAt: [], paceMs: 0, messages: [], otp: null }
 const state = ref({ ...EMPTY })
 const apiError = ref('')
 async function api(method, path, body) {
@@ -93,7 +93,7 @@ async function checkinImei(imei) {
 // Empezar de cero con el mismo celular, para una prueba limpia. Las hipótesis y las fallas marcadas no se tocan.
 async function resetPhone() {
   phoneError.value = ''
-  try { await api('POST', '/phone/reset'); result.value = null; newImei.value = ''; openStep.value = null } catch (e) { phoneError.value = e.message }
+  try { await api('POST', '/phone/reset'); result.value = null; newImei.value = ''; imeiCheck.value = null; otpError.value = ''; openStep.value = null } catch (e) { phoneError.value = e.message }
   await load()
 }
 
@@ -266,6 +266,79 @@ const liveSteps = computed(() => state.value.events
   .filter((e) => e.source === 'swap' && e.seq > liveFrom.value)
   .map((e, i) => ({ n: i + 1, name: e.op, ok: e.ok !== false, kind: e.kind, note: e.detail })))
 const replacement = computed(() => (liveNew.value && state.value.devices.find((d) => d.imei === liveNew.value)) || null)
+// ---- el IMEI nuevo: se revisa solo, al pegarlo o al teclear el último dígito ----
+// Primero lo que se sabe sin preguntar (15 dígitos, Luhn); si pasa, se consulta la plataforma, que sólo puede decir si
+// YA está enrolado. Si se PUEDE enrolar no lo dice nadie hasta enrolarlo, después del código.
+const imeiCheck = ref(null) // {state: 'checking'|'ok'|'bad', text}
+let checkSeq = 0
+function luhnOK(v) {
+  if (!/^\d{15}$/.test(v)) return false
+  let sum = 0
+  for (let i = 0; i < 15; i++) { let d = Number(v[14 - i]); if (i % 2 === 1) { d *= 2; if (d > 9) d -= 9 } sum += d }
+  return sum % 10 === 0
+}
+async function onNewImei(v) {
+  const imei = String(v ?? '').replace(/\D/g, '').slice(0, 15)
+  newImei.value = imei
+  const seq = ++checkSeq
+  if (imei.length < 15) { imeiCheck.value = imei ? { state: 'idle', text: `faltan ${15 - imei.length} dígitos` } : null; return }
+  if (!luhnOK(imei)) { imeiCheck.value = { state: 'bad', text: 'el último dígito no cuadra (Luhn): revisá que esté bien copiado' }; return }
+  if (phone.value && imei === phone.value.imei) { imeiCheck.value = { state: 'bad', text: 'es el mismo IMEI que tiene hoy el crédito' }; return }
+  imeiCheck.value = { state: 'checking', text: 'consultando la plataforma…' }
+  try {
+    const r = await api('POST', '/imei-check', { tenant: phone.value?.tenant, old: phone.value?.imei, imei })
+    if (seq !== checkSeq) return
+    imeiCheck.value = { state: r.ok ? 'ok' : 'bad', text: r.name ? `${r.reason} (${r.name})` : r.reason }
+  } catch (e) { if (seq === checkSeq) imeiCheck.value = { state: 'bad', text: e.message } }
+}
+function generateNew() { onNewImei(randomImei()) }
+
+// ---- el código del cliente (simulado: le llega al celular de la izquierda) ----
+const otpCode = ref('')
+const otpError = ref('')
+const otpBusy = ref(false)
+const otp = computed(() => state.value.otp)
+const otpWaiting = computed(() => otp.value?.status === 'pending')
+// Los mensajes del código que le llegaron al titular, el último pedido primero.
+const otpMessages = computed(() => (state.value.messages || []).filter((m) => m.path === '/candado/otp').slice(-2).reverse())
+const now = ref(Date.now())
+const tick = setInterval(() => { now.value = Date.now() }, 1000)
+onBeforeUnmount(() => clearInterval(tick))
+const otpLeft = computed(() => {
+  if (!otp.value) return ''
+  const ms = new Date(otp.value.expiresAt).getTime() - now.value
+  if (ms <= 0) return 'vencido'
+  const m = Math.floor(ms / 60000); const sec = Math.floor((ms % 60000) / 1000)
+  return `${m}:${String(sec).padStart(2, '0')}`
+})
+async function requestSwap() {
+  if (!phone.value || imeiCheck.value?.state !== 'ok') return
+  otpBusy.value = true
+  otpError.value = ''
+  otpCode.value = ''
+  result.value = null
+  try { await api('POST', '/otp', { tenant: phone.value.tenant, old: phone.value.imei, new: newImei.value }) } catch (e) { otpError.value = e.message }
+  otpBusy.value = false
+  await load()
+}
+async function confirmOtp() {
+  otpBusy.value = true
+  otpError.value = ''
+  try {
+    await api('POST', '/otp/confirm', { code: otpCode.value.trim() })
+    otpBusy.value = false
+    otpCode.value = ''
+    await load()
+    await runSwap()
+  } catch (e) { otpError.value = e.message; otpBusy.value = false; await load() }
+}
+async function cancelOtp() {
+  otpError.value = ''
+  otpCode.value = ''
+  await api('DELETE', '/otp')
+  await load()
+}
+
 async function runSwap() {
   if (!phone.value) return
   running.value = true
@@ -277,7 +350,7 @@ async function runSwap() {
   try {
     result.value = await api('POST', '/swap', { tenant: phone.value.tenant, old: phone.value.imei, new: liveNew.value, order: 'safe',
       unlockFirst: true, relockNew: true, stepDelayMs: 0, failAt: failAt.value.has('save') ? ['save'] : [] })
-    if (result.value.ok) newImei.value = ''
+    if (result.value.ok) { newImei.value = ''; imeiCheck.value = null }
   } catch (e) { result.value = { ok: false, outcome: e.message, steps: [] } }
   clearInterval(poll)
   running.value = false
@@ -434,6 +507,10 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
             <button type="button" class="btn btn-secondary btn-xs" :disabled="running || phoneBusy || phone.locked || !!phone.transition || phone.enrollment === 'released'" @click="phoneAction('lock')">Bloquear</button>
             <button type="button" class="btn btn-secondary btn-xs" :disabled="running || phoneBusy || !phone.locked || !!phone.transition || phone.enrollment === 'released'" @click="phoneAction('unlock')">Desbloquear</button>
           </div>
+          <div v-for="m in otpMessages" :key="m.seq" class="sms">
+            <span class="small muted">{{ m.kind === 'whatsapp' ? 'WhatsApp' : 'SMS' }} · {{ clock(m.at) }}</span>
+            <div class="small">{{ m.text }}</div>
+          </div>
           <div v-if="running && replacement" class="replacement">
             <span class="small muted">Equipo de reemplazo</span>
             <div class="phone-top">
@@ -545,7 +622,7 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
       </div>
       <div v-else class="region-body">
         <div class="page">
-          <p class="intro">El cambio por garantía, en el orden seguro: enrolar el nuevo, (con mora: bloquear el nuevo y desbloquear el actual), guardar en la base y liberar el actual al final. Lo hace el <strong>merchant-gateways real</strong> contra la plataforma simulada. A la derecha, dónde falla y las hipótesis.</p>
+          <p class="intro">El IMEI nuevo se revisa solo al pegarlo o al teclear el último dígito; «Pedir el cambio» le manda un código al cliente y, con el código bien, corre el cambio por garantía, en el orden seguro: enrolar el nuevo, (con mora: bloquear el nuevo y desbloquear el actual), guardar en la base y liberar el actual al final. Lo hace el <strong>merchant-gateways real</strong> contra la plataforma simulada. A la derecha, dónde falla y las hipótesis.</p>
           <template v-if="phone">
             <dl class="facts">
               <dt>IMEI actual</dt><dd class="mono">{{ phone.imei }}</dd>
@@ -555,12 +632,26 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
             <div class="field">
               <label>IMEI nuevo</label>
               <div class="add-row">
-                <input v-model="newImei" class="input input-sm mono" maxlength="15" placeholder="el equipo de reemplazo" />
-                <button type="button" class="btn btn-ghost btn-sm" @click="newImei = randomImei()">Generar</button>
+                <input :value="newImei" class="input input-sm mono" inputmode="numeric" maxlength="15" placeholder="el equipo de reemplazo" :disabled="running || otpWaiting" @input="onNewImei($event.target.value)" />
+                <button type="button" class="btn btn-ghost btn-sm" :disabled="running || otpWaiting" @click="generateNew">Generar</button>
+              </div>
+              <div v-if="imeiCheck" class="imei-check small" :class="imeiCheck.state">
+                <span v-if="imeiCheck.state === 'checking'" class="spinner" aria-hidden="true"></span>
+                <span v-else-if="imeiCheck.state !== 'idle'" aria-hidden="true">{{ imeiCheck.state === 'ok' ? '✓' : '✗' }}</span>
+                {{ imeiCheck.text }}
               </div>
             </div>
+            <div v-if="otpWaiting" class="otp-box">
+              <div class="small">Le mandamos un código al titular por <strong>WhatsApp y SMS</strong> (simulado: le llegó al celular de la izquierda). Vence en <span class="mono">{{ otpLeft }}</span> · quedan {{ otp.attemptsLeft }} intentos.</div>
+              <input v-model="otpCode" class="input input-sm mono otp-input" inputmode="numeric" maxlength="6" placeholder="código de 6 dígitos" @keyup.enter="otpCode.length === 6 && confirmOtp()" />
+              <div class="swap-opts">
+                <button type="button" class="btn btn-sm" :disabled="otpBusy || otpCode.length !== 6" @click="confirmOtp">Confirmar y cambiar</button>
+                <button type="button" class="btn btn-ghost btn-sm" :disabled="otpBusy" @click="cancelOtp">Cancelar</button>
+              </div>
+            </div>
+            <div v-if="otpError" class="field-error">{{ otpError }}</div>
             <div class="swap-opts">
-              <button type="button" class="btn btn-sm" :disabled="running || !state.gatewayUp || newImei.length !== 15" @click="runSwap">{{ running ? 'Cambiando…' : 'Cambiar IMEI' }}</button>
+              <button v-if="!otpWaiting" type="button" class="btn btn-sm" :disabled="running || otpBusy || !state.gatewayUp || imeiCheck?.state !== 'ok'" @click="requestSwap">{{ running ? 'Cambiando…' : 'Pedir el cambio' }}</button>
               <label class="checkbox-row small"><input :checked="realPace" type="checkbox" class="checkbox" :disabled="running" @change="setPace($event.target.checked)" /> Con pausas, como en la realidad ({{ STEP_DELAY_MS / 1000 }} s por llamada a la plataforma, también desde el backoffice)</label>
             </div>
             <div v-if="!state.gatewayUp" class="alert alert-warn"><div class="alert-title">El gateway no contesta en {{ state.gateway }}</div></div>

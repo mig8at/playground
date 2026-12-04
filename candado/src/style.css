@@ -107,3 +107,11 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 /* El flujo de una orden en qa: un paso que no hizo falta ver, y una cabecera que no se despliega. */
 .step.skip { --tone: var(--border); color: var(--fg-3) }
 div.step-head { cursor: default }
+
+/* El IMEI nuevo revisado en vivo y el código del cliente */
+.imei-check { display: flex; align-items: center; gap: var(--space-1); margin-top: var(--space-1); color: var(--fg-3) }
+.imei-check.ok { color: var(--status-ok) }
+.imei-check.bad { color: var(--status-bad) }
+.otp-box { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-2) var(--space-3); border: 1px solid var(--border); border-left: 3px solid var(--status-warn); border-radius: var(--radius-sm); background: var(--card) }
+.sms { display: flex; flex-direction: column; gap: 2px; padding: var(--space-2); border-radius: var(--radius-sm); background: var(--muted); line-height: 1.4 }
+.otp-input { max-width: 14rem; letter-spacing: 0.2em }

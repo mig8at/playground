@@ -135,6 +135,8 @@ type State struct {
 	FailAt []string `json:"failAt"`
 	// La pausa antes de contestar cada llamada a la plataforma, para ver un cambio de afuera avanzar paso a paso.
 	PaceMs int `json:"paceMs"`
+	// El pedido de cambio esperando el código del cliente (otp.go). «Empezar de cero» lo borra.
+	OTP *OTPChallenge `json:"otp,omitempty"`
 }
 
 // followReplacement: cuando se libera el celular en foco y en la misma tenant hay un equipo más nuevo enrolado (el
@@ -717,7 +719,7 @@ func (s *Server) snapshot() map[string]any {
 	return map[string]any{"messages": messages, "messaging": s.messagingAt, "devices": devices, "knobs": s.st.Knobs, "knobChoices": knobChoices, "faults": faults,
 		"tenants": tl, "events": events, "gateway": s.gatewayAt,
 		"focus": s.st.Focus, "lineage": append([]string{}, s.st.Lineage...), "phoneStart": s.st.PhoneStart,
-		"failAt": append([]string{}, s.st.FailAt...), "paceMs": s.st.PaceMs}
+		"failAt": append([]string{}, s.st.FailAt...), "paceMs": s.st.PaceMs, "otp": s.st.OTP.public()}
 }
 
 func (s *Server) gatewayUp() bool {
@@ -739,6 +741,9 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if s.creditsAPI(w, r, path) {
+		return
+	}
+	if s.otpAPI(w, r, path) {
 		return
 	}
 	switch {
