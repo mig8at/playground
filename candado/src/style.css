@@ -141,3 +141,23 @@ div.step-head { cursor: default }
 .swap-rec .facts { margin-top: var(--space-2); grid-template-columns: max-content 1fr }
 .case-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); margin-top: var(--space-1) }
 .case-box { display: flex; flex-direction: column; gap: var(--space-2); padding: 0 var(--space-3) var(--space-2) }
+
+/* la derecha en qa: los equipos, para elegir el actual (enrolado) y el nuevo (libre) */
+.inv-pad { padding: 0 var(--space-3) var(--space-2) }
+.inv-list { list-style: none; margin: 0 0 var(--space-2); padding: 0 }
+.inv-row { display: grid; grid-template-columns: 1fr auto; gap: 0 var(--space-2); align-items: baseline; width: 100%;
+  padding: var(--space-1) var(--space-3); border: 0; background: none; color: var(--foreground); font: inherit; text-align: left; cursor: pointer }
+.inv-row:hover:not(:disabled) { background: var(--hover) }
+.inv-row:disabled { cursor: default; opacity: .6 }
+.inv-row:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--ring) }
+.inv-row[aria-current="true"] { background: var(--hover); box-shadow: inset 2px 0 0 var(--primary) }
+.inv-row-static { cursor: default }
+.inv-name { font-size: var(--text-sm); font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.inv-credit { margin-left: var(--space-2); font-weight: 400; font-size: var(--text-xs); color: var(--fg-2) }
+.inv-kind { font-size: var(--text-xs); color: var(--fg-3) }
+.inv-kind.ok { color: var(--status-ok) }
+.inv-kind.warn { color: var(--status-warn) }
+.inv-kind.bad { color: var(--status-bad) }
+.inv-imei { grid-column: 1 / -1; font-size: var(--text-xs); color: var(--fg-3) }
+.inv-other > summary { cursor: pointer; list-style: none }
+.inv-other > summary::-webkit-details-marker { display: none }

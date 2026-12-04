@@ -20,6 +20,7 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"sort"
@@ -545,9 +546,9 @@ func (s *Server) lbone(rw http.ResponseWriter, r *http.Request) {
 	case "query/devices":
 		s.query(w, tenant, body)
 	case "device/lock":
-		s.perDevice(w, tenant, "lock", listOf(body, "lockList"), "lockResponseList")
+		s.perDevice(w, tenant, "lock", listOf(body, "lockList"), "lockResponseList", nil)
 	case "device/unlock":
-		s.perDevice(w, tenant, "unlock", listOf(body, "unLockList"), "unlockResponseList")
+		s.perDevice(w, tenant, "unlock", listOf(body, "unLockList"), "unlockResponseList", nil)
 	case "device/release":
 		// La variante del pedido entero: si algún equipo está bloqueado, LB One rechaza todo con 422 y el gateway
 		// contesta 422 «Device state does not permit this action» (su errorStatusMap), no un resultado por equipo.
@@ -563,7 +564,7 @@ func (s *Server) lbone(rw http.ResponseWriter, r *http.Request) {
 				}
 			}
 		}
-		s.perDevice(w, tenant, "release", listOf(body, "deviceReleaseList"), "releaseResponseList")
+		s.perDevice(w, tenant, "release", listOf(body, "deviceReleaseList"), "releaseResponseList", releaseReasons(body))
 	case "device/pinunlock", "device/notify":
 		s.event(Event{Source: "lbone", Op: short, Tenant: tenant, Code: "REQUEST_SUCCESS"})
 		writeJSON(w, 200, map[string]any{"resultCode": "REQUEST_SUCCESS", "resultMessage": msg("REQUEST_SUCCESS")})
@@ -678,7 +679,22 @@ func (s *Server) query(w http.ResponseWriter, tenant string, body map[string]any
 }
 
 // perDevice resuelve lock, unlock y release, equipo por equipo, como responde la plataforma.
-func (s *Server) perDevice(w http.ResponseWriter, tenant, op string, uids []string, listKey string) {
+// releaseReasons: el motivo de cada equipo de un pedido de liberación (`deviceReleaseList[].reason`).
+func releaseReasons(body map[string]any) map[string]string {
+	out := map[string]string{}
+	l, _ := body["deviceReleaseList"].([]any)
+	for _, x := range l {
+		if m, ok := x.(map[string]any); ok {
+			uid, _ := m["deviceUid"].(string)
+			reason, _ := m["reason"].(string)
+			out[uid] = reason
+		}
+	}
+	return out
+}
+
+// perDevice resuelve lock, unlock y release; `reasons` es el motivo de cada equipo al liberar (nil en lo demás).
+func (s *Server) perDevice(w http.ResponseWriter, tenant, op string, uids []string, listKey string, reasons map[string]string) {
 	results := []item{}
 	for i, uid := range uids {
 		d := s.st.Devices[uid]
@@ -697,8 +713,8 @@ func (s *Server) perDevice(w http.ResponseWriter, tenant, op string, uids []stri
 			code = "DEVICE_IS_IDLE_RELEASE_STATE"
 		case op == "unlock" && !d.Locked:
 			code = "DEVICE_IS_ALREADY_UNLOCKED"
-		case op == "release" && d.Ready:
-			code, note = "RELEASE_REASON_REQUIRED", "medido: un equipo que no se configuró (READY_FOR_USE) pide reason SOLD_FOR_CASH, y el gateway no lo manda"
+		case op == "release" && d.Ready && reasons[uid] != "SOLD_FOR_CASH":
+			code, note = "RELEASE_REASON_REQUIRED", "medido: un equipo que no se configuró (READY_FOR_USE) sólo se libera con reason SOLD_FOR_CASH"
 		case op == "release" && d.Locked && s.st.Knobs.ReleaseLocked == "reject":
 			code, note = "DEVICE_NOT_ALLOWED_DEREGISTER", "hipótesis: no se libera un equipo bloqueado"
 		}
@@ -1161,7 +1177,8 @@ func statusOf(c *Call) (found, enrolled, locked bool, name string) {
 		return
 	}
 	found = true
-	enrolled = fmt.Sprint(d["enrollmentStatus"]) == "COMPLETED"
+	// liberado sigue con COMPLETED pero stateInfo Released, y no se puede volver a enrolar (medido el 2026-12-04)
+	enrolled = fmt.Sprint(d["enrollmentStatus"]) == "COMPLETED" && fmt.Sprint(d["stateInfo"]) != "Released"
 	// el estado real es stateInfo: el lockStatus del gateway dice `unlocked` también con el equipo bloqueado
 	locked = fmt.Sprint(d["stateInfo"]) == "Locked"
 	if n, ok := d["marketName"].(string); ok && n != "" {
@@ -1170,6 +1187,25 @@ func statusOf(c *Call) (found, enrolled, locked bool, name string) {
 		name = n
 	}
 	return
+}
+
+// readyForUse: la consulta de estado dice Ready For Use (enrolado y nunca activado).
+func readyForUse(c *Call) bool {
+	m, _ := c.Body.(map[string]any)
+	devs, _ := m["devices"].([]any)
+	if len(devs) == 0 {
+		return false
+	}
+	d, _ := devs[0].(map[string]any)
+	return fmt.Sprint(d["stateInfo"]) == "Ready For Use"
+}
+
+// gwBase: el gateway de la simulación o el del modo QA.
+func gwBase(s *Server, qa bool) string {
+	if qa {
+		return s.qaGatewayAt
+	}
+	return s.gatewayAt
 }
 
 func (s *Server) swap(in SwapInput) SwapResult {
@@ -1250,8 +1286,14 @@ func (s *Server) swap(in SwapInput) SwapResult {
 	enroll := func() *Call {
 		return gw("enroll", in.New, "POST", "/devices/enroll", map[string]string{"imei": in.New})
 	}
+	// Como el backend: antes de liberar mira el estado y, sólo en Ready For Use, manda el motivo SOLD_FOR_CASH (el
+	// gateway lo reenvía desde merchant-gateways#7; uno anterior lo ignora y la plataforma lo rechaza igual que antes).
 	release := func(imei string) *Call {
-		return gw("release", imei, "PUT", "/devices/release", map[string][]string{"deviceIds": {imei}})
+		body := map[string]any{"deviceIds": []string{imei}}
+		if readyForUse(s.callGatewayAt(gwBase(s, in.QA), "GET", "/devices/status?deviceIds="+url.QueryEscape(imei), in.Tenant, nil)) {
+			body["reason"] = "SOLD_FOR_CASH"
+		}
+		return gw("release", imei, "PUT", "/devices/release", body)
 	}
 	unlock := func(imei string) *Call {
 		return gw("unlock", imei, "POST", "/devices/unlock", map[string][]string{"deviceIds": {imei}})

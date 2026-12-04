@@ -101,7 +101,7 @@ async function resetPhone() {
 
 // ---- el ambiente: local (el simulador) o qa (la plataforma real, el teléfono de pruebas) ----
 const env = ref(readPref('candado.env', 'local') === 'qa' ? 'qa' : 'local')
-function setEnv(v) { env.value = v; savePref('candado.env', v); qaConfirm.value = ''; if (v === 'qa') loadQa() }
+function setEnv(v) { env.value = v; savePref('candado.env', v); qaConfirm.value = ''; if (v === 'qa') { loadQa(); loadInventory() } }
 const qa = ref({ up: false, gateway: '', imeis: [], phones: [], focus: '', release: false, releaseWhy: '', releasePending: '', config: '', device: null, calls: [], error: '' })
 const qaBusy = ref(false)
 const qaConfirm = ref('') // 'lock' o 'unlock' mientras espera la confirmación
@@ -234,6 +234,40 @@ async function qaSetFocus(imei) {
   qaSwapResult.value = null
   await loadQa()
 }
+// El inventario (la barra derecha en qa): el estado en la plataforma REAL de cada teléfono de la lista, para elegir el
+// equipo actual (uno enrolado) y el nuevo (uno libre). Lo consulta el servidor de a ocho y lo guarda un minuto.
+const inv = ref({ at: '', items: [], loading: false, error: '' })
+async function loadInventory(fresh = false) {
+  inv.value.loading = true
+  try {
+    const out = await api('GET', `/qa/inventory${fresh ? '?fresh=1' : ''}`)
+    Object.assign(inv.value, { at: out.at, items: out.items || [], error: '' })
+  } catch (e) { inv.value.error = e.message }
+  inv.value.loading = false
+}
+const INV_KIND = {
+  ready: { label: 'listo', cls: 'ok', title: 'Enrolado y en Ready For Use: un cambio llega hasta liberarlo (con SOLD_FOR_CASH)' },
+  active: { label: 'activo', cls: 'ok', title: 'Enrolado y activo' },
+  locked: { label: 'bloqueado', cls: 'bad', title: 'Enrolado y bloqueado' },
+  transition: { label: 'en transición', cls: 'warn', title: 'Enrolado, con una transición en cola: mientras tanto la plataforma no deja liberarlo' },
+  released: { label: 'liberado', cls: 'muted', title: 'Liberado: no sirve ni como actual ni como nuevo (volver a enrolarlo da 409)' },
+  free: { label: 'libre', cls: 'muted', title: 'La plataforma no lo tiene: sirve como equipo nuevo' },
+  unknown: { label: 'sin respuesta', cls: 'bad', title: 'La consulta falló' },
+}
+const invEnrolled = computed(() => inv.value.items.filter((x) => ['ready', 'active', 'locked', 'transition'].includes(x.kind))
+  .sort((a, b) => ['ready', 'active', 'locked', 'transition'].indexOf(a.kind) - ['ready', 'active', 'locked', 'transition'].indexOf(b.kind)))
+const invFree = computed(() => inv.value.items.filter((x) => x.kind === 'free'))
+const invOther = computed(() => inv.value.items.filter((x) => x.kind === 'released' || x.kind === 'unknown'))
+// «qa: el equipo del crédito 501917 …» → 501917 (sólo si HOY es su equipo, no «fue el equipo»)
+const invCredit = (x) => (/^qa: el equipo del crédito (\d+)/.exec(x.credit || '') || [])[1] || ''
+const invAgo = computed(() => {
+  if (!inv.value.at) return ''
+  const s = Math.max(0, Math.round((Date.now() - new Date(inv.value.at).getTime()) / 1000))
+  return s < 60 ? `hace ${s} s` : `hace ${Math.round(s / 60)} min`
+})
+function invPickOld(x) { setQaTab('swap'); if (x.imei !== qaImei.value) qaSetFocus(x.imei) }
+function invPickNew(x) { setQaTab('swap'); qaNewImei.value = x.imei }
+
 async function qaEnroll() {
   qaBusy.value = true
   qa.value.error = ''
@@ -243,6 +277,7 @@ async function qaEnroll() {
   } catch (err) { qa.value.error = err.message }
   qaBusy.value = false
   await loadQa()
+  loadInventory(true)
 }
 const qaSwapConfirm = ref(false)
 const qaSwapRunning = ref(false)
@@ -270,6 +305,7 @@ async function qaSwap() {
   qaFastUntil = Date.now() + 90000
   await load()
   await loadQa()
+  loadInventory(true)
 }
 // Liberar el IMEI que dejó pendiente el último cambio (y sólo ése), con dos toques: como el retry-release del backoffice.
 const qaRetryConfirm = ref(false)
@@ -285,6 +321,7 @@ async function qaRetryRelease() {
   } catch (e) { qaRetryError.value = e.message }
   qaBusy.value = false
   await loadQa()
+  loadInventory(true)
 }
 function qaFlowStatus(node) {
   const st = qaSwapRunning.value ? liveSteps.value : qaSwapResult.value?.steps
@@ -591,7 +628,7 @@ onMounted(() => {
   window.addEventListener('resize', onResize)
   if (themeToggle.value) themeBinding = bindThemeToggle(themeToggle.value)
   load()
-  if (env.value === 'qa') loadQa()
+  if (env.value === 'qa') { loadQa(); loadInventory() }
   // Lo que cambia desde la consola (`bin/candado`) o desde el gateway aparece solo. En qa, el teléfono real se consulta
   // cada 15 s, y cada 3 s durante el minuto y medio después de una orden.
   let tick = 0
@@ -952,13 +989,55 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
 
     <aside v-show="shown.aux" class="auxiliarybar" aria-label="El flujo y las hipótesis">
       <div class="rsz rsz-edge-left" v-resize="auxResize"></div>
-      <div class="region-head">
+      <div v-if="env === 'qa'" class="region-head">
+        <span>Equipos</span>
+        <div class="region-actions">
+          <span v-if="invAgo" class="small muted" :title="`Consultado ${invAgo}; se guarda un minuto`">{{ inv.loading ? 'consultando…' : invAgo }}</span>
+          <button type="button" class="region-action" :disabled="inv.loading || !qa.up" title="Volver a consultar la plataforma real" aria-label="Volver a consultar los equipos" @click="loadInventory(true)"><span class="ui-icon" data-icon="refresh" aria-hidden="true"></span></button>
+        </div>
+      </div>
+      <div v-else class="region-head">
         <span>El flujo</span>
         <div v-if="failAt.size" class="region-actions">
           <button type="button" class="btn btn-link btn-xs" :disabled="running" @click="clearFails">Quitar las fallas</button>
         </div>
       </div>
       <div v-if="env === 'qa'" class="region-body">
+        <p v-if="inv.error" class="hint bad-text inv-pad">{{ inv.error }}</p>
+        <p v-else-if="!inv.items.length" class="hint inv-pad">{{ inv.loading ? 'Consultando la plataforma real…' : qa.up ? 'Sin teléfonos en la lista.' : 'El gateway QA no contesta.' }}</p>
+        <template v-else>
+          <div class="region-head group"><span>Enrolados · equipo actual</span><span class="small muted">{{ invEnrolled.length }}</span></div>
+          <ul class="inv-list" aria-label="Enrolados: elegí el equipo actual">
+            <li v-for="x in invEnrolled" :key="x.imei">
+              <button type="button" class="inv-row" :aria-current="x.imei === qaImei" :disabled="qaBusy || qaSwapRunning" :title="`${INV_KIND[x.kind].title}. Tocalo para que sea el equipo actual.`" @click="invPickOld(x)">
+                <span class="inv-name">{{ x.name || x.model || x.imei }}<span v-if="invCredit(x)" class="inv-credit">crédito {{ invCredit(x) }}</span></span>
+                <span class="inv-kind" :class="INV_KIND[x.kind].cls">{{ INV_KIND[x.kind].label }}</span>
+                <span class="inv-imei mono">{{ x.imei }}</span>
+              </button>
+            </li>
+          </ul>
+          <div class="region-head group"><span>Libres · equipo nuevo</span><span class="small muted">{{ invFree.length }}</span></div>
+          <p class="hint inv-pad">No los enroles para probar: enrolado, un IMEI ya no sirve como nuevo.</p>
+          <ul class="inv-list" aria-label="Libres: elegí el equipo nuevo">
+            <li v-for="x in invFree" :key="x.imei">
+              <button type="button" class="inv-row" :aria-current="x.imei === qaNewImei" :disabled="qaSwapRunning" :title="`${INV_KIND.free.title}. Tocalo para usarlo como IMEI nuevo.`" @click="invPickNew(x)">
+                <span class="inv-name">{{ x.name || x.imei }}</span>
+                <span class="inv-imei mono">{{ x.imei }}</span>
+              </button>
+            </li>
+          </ul>
+          <details v-if="invOther.length" class="inv-other">
+            <summary class="region-head group">Liberados <span class="small muted">{{ invOther.length }}</span></summary>
+            <ul class="inv-list">
+              <li v-for="x in invOther" :key="x.imei" class="inv-row inv-row-static" :title="INV_KIND[x.kind].title">
+                <span class="inv-name">{{ x.name || x.imei }}</span>
+                <span class="inv-kind" :class="INV_KIND[x.kind].cls">{{ INV_KIND[x.kind].label }}</span>
+                <span class="inv-imei mono">{{ x.imei }}</span>
+              </li>
+            </ul>
+          </details>
+        </template>
+        <div class="region-head group"><span>El flujo</span></div>
         <div class="aux-pad">
           <p class="hint">{{ qaTab === 'swap' ? 'Los pasos del cambio en qa, con el estado de hoy del teléfono; después de un cambio, cómo le fue a cada uno. Las fallas marcadas y las hipótesis son del simulador: están en «local».' : 'Bloquear y desbloquear son una llamada cada una: lo que sigue (la cola, que el teléfono lo aplique) está a la izquierda, en el paso a paso. Las hipótesis son del simulador.' }}</p>
           <ol v-if="qaTab === 'swap'" class="flow">

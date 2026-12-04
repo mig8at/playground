@@ -49,6 +49,8 @@ type qaPhone struct {
 	// plataforma, pero nunca se bloquea ni se desbloquea (si coincidiera con el teléfono de alguien, no le llega nada).
 	// Liberarlo no pide `release`: no hay teléfono que perder.
 	Virtual bool `json:"virtual"`
+	// Credit: si es el equipo de un crédito de qa (inyectado para probar desde el backoffice), dónde y desde cuándo.
+	Credit string `json:"credit,omitempty"`
 }
 type qaPhones struct {
 	Phones     []qaPhone `json:"phones"`
@@ -244,7 +246,14 @@ func (s *Server) qaAPI(w http.ResponseWriter, r *http.Request, path string) bool
 	if path != "/qa" && !strings.HasPrefix(path, "/qa/") {
 		return false
 	}
+	// Lo que escribe en la plataforma deja viejo el inventario.
+	if r.Method == http.MethodPost {
+		defer qaInventoryForget()
+	}
 	switch {
+	case path == "/qa/inventory" && r.Method == http.MethodGet:
+		s.qaInventoryAPI(w, r)
+
 	case path == "/qa" && r.Method == http.MethodGet:
 		p := readQAPhones()
 		writeJSON(w, 200, map[string]any{"gateway": s.qaGatewayAt, "up": s.qaUp(), "imeis": qaAllowed(), "phones": p.Phones,
@@ -435,7 +444,11 @@ func (s *Server) qaAPI(w http.ResponseWriter, r *http.Request, path string) bool
 				}
 			}
 		}
-		c := s.qaSwapCall("release", imei, "PUT", "/devices/release", map[string][]string{"deviceIds": {imei}})
+		body := map[string]any{"deviceIds": []string{imei}}
+		if readyForUse(s.callGatewayAt(s.qaGatewayAt, "GET", "/devices/status?deviceIds="+url.QueryEscape(imei), qaTenant, nil)) {
+			body["reason"] = "SOLD_FOR_CASH"
+		}
+		c := s.qaSwapCall("release", imei, "PUT", "/devices/release", body)
 		if c.OK {
 			s.mu.Lock()
 			s.st.QAReleasePending = ""
