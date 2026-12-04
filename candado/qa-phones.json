@@ -11,8 +11,8 @@
       "imei": "350314793142820",
       "name": "Virtual 1",
       "virtual": true,
-      "note": "de un generador de imei.info; los pasó Oscar (2026-12-04) para probar el enrolamiento y el cambio",
-      "credit": "qa: el equipo del crédito 501917 de CeluRD Test (270) desde el 2026-12-04, inyectado para probar el cambio en el backoffice de qa (respaldo del IMEI original en candado/.data/qa-inject-backup-20261204.json)"
+      "note": "LIBERADO en la plataforma real el 2026-12-04 con reason SOLD_FOR_CASH (desde la rama del gateway que lo expone); volver a enrolarlo dio 409 Device UID already exists: no sirve más",
+      "credit": "qa: era el equipo del crédito 501917 de CeluRD Test (270); desde que se liberó, ese crédito no tiene equipo enrolado (respaldo del IMEI original en candado/.data/qa-inject-backup-20261204.json)"
     },
     {
       "imei": "350314792195282",
@@ -25,7 +25,7 @@
       "imei": "350314798321809",
       "name": "Virtual 3",
       "virtual": true,
-      "note": "de un generador de imei.info; los pasó Oscar (2026-12-04) para probar el enrolamiento y el cambio"
+      "note": "de un generador de imei.info; los pasó Oscar (2026-12-04) para probar el enrolamiento y el cambio; enrolado el 2026-12-04 a las 14:58, quedó en Idle con Ready For Use en cola (en transición no se puede liberar)"
     },
     {
       "imei": "350314794630971",

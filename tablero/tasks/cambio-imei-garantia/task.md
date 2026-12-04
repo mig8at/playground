@@ -29,7 +29,8 @@ ramas: legacy-backend:CORE-654, frontend-monorepo:CORE-654
 - [ ] Probar el cambio en Trustonic real (siguiente paso, 2026-12-04). Ya hay: bloquear y desbloquear medidos en el
   teléfono de Duncan desde el modo QA de Candado (`make candado-qa`), y el segundo teléfono de Q confirmado fuera de la
   plataforma (ver la pila). Viejo = `866572078715985` (Duncan), nuevo = `866572078698421` (Q, IMEI 1). Falta, en orden:
-  1. preguntarle a Duncan si un IMEI liberado se puede volver a enrolar (sin esto no se libera el suyo);
+  1. ~~preguntarle a Duncan si un IMEI liberado se puede volver a enrolar~~: medido, NO (409 al re-enrolar un
+     virtual recién liberado, ver la pila): el teléfono de Duncan no se libera;
   2. armar el cambio en la pestaña «Cambiar el IMEI» de Candado en qa: los dos IMEI en `CANDADO_QA_IMEIS`, enrolar y
      liberar sólo dentro del cambio y con confirmación;
   3. correrlo con los dos teléfonos prendidos y con datos, y Duncan y Q contando qué ven: enrolar el nuevo → consultarlo
@@ -62,9 +63,12 @@ ramas: legacy-backend:CORE-654, frontend-monorepo:CORE-654
   (a qa) y [#2233](https://github.com/Creditop-SAS/legacy-backend/pull/2233) (a lab). «Existe» pide `createdAt` o
   `stateInfo`; ya probado contra la plataforma real (ver la pila). Termina con los dos mergeados y la revisión en vivo
   dando verde a un IMEI libre en el backoffice de qa.
-- [ ] Contarle al equipo del gateway que liberar un equipo `READY_FOR_USE` pide `reason: SOLD_FOR_CASH` y su API no lo
-  manda. Termina con la respuesta de si lo exponen o si no hace falta (en un cambio el viejo está activo).
-  Depende de: el equipo de merchant-gateways.
+- [ ] Publicar el `reason` opcional del release de merchant-gateways (rama local `feature/CORE-654-release-reason`, a
+  `develop`; medido contra la plataforma real, ver la pila) y que el backend lo mande cuando el viejo esté en
+  `READY_FOR_USE`. Termina con el PR mergeado y un cambio en qa que libera el viejo sin quedar pendiente.
+  Depende de: Miguel — el OK para abrir el PR; Yamid Viloria (merchant-gateways) — la revisión.
+- [ ] Que el backend no tome como enrolado un equipo liberado: la consulta trae `createdAt`, `stateInfo: Released` y
+  `COMPLETED`. Termina con la decisión de qué hacer con un `Released` (viejo o nuevo) y su test.
 - [ ] Mostrarle la pestaña a Joel y ajustar la forma si la quiere distinta.
   Depende de: Joel — su visto bueno.
 - [ ] Pedir el permiso nuevo en `authz-policies` y las rutas en el API gateway (infrastructure); termina con las
