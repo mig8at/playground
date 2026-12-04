@@ -58,10 +58,10 @@ ramas: legacy-backend:CORE-654, frontend-monorepo:CORE-654
 - [ ] Que revisen y mergeen [authz-policies#78](https://github.com/Creditop-SAS/authz-policies/pull/78) (la fila de `imei-check` con `merchant:view_devices`, a
   `develop`) y que llegue al autorizador de desarrollo. En el gateway no hace falta ruta nueva: entra por el comodín por
   método. Termina con la revisión en vivo andando en el backoffice de desarrollo.
-- [ ] Que la revisión del IMEI y el cambio no tomen como enrolado un IMEI que la plataforma real no tiene: hoy vuelve
-  `enrollmentStatus: COMPLETED` sin `createdAt` ni `stateInfo`, y `DeviceSwapService::deviceStatus` lo lee como enrolado
-  (ver la pila). Termina con un PR a legacy-backend (qa y lab) donde «existe» pide `createdAt` o `stateInfo`, probado
-  con un IMEI libre en el modo QA de Candado.
+- [ ] Que revisen y mergeen el arreglo del IMEI desconocido: [#2232](https://github.com/Creditop-SAS/legacy-backend/pull/2232)
+  (a qa) y [#2233](https://github.com/Creditop-SAS/legacy-backend/pull/2233) (a lab). «Existe» pide `createdAt` o
+  `stateInfo`; ya probado contra la plataforma real (ver la pila). Termina con los dos mergeados y la revisión en vivo
+  dando verde a un IMEI libre en el backoffice de qa.
 - [ ] Contarle al equipo del gateway que liberar un equipo `READY_FOR_USE` pide `reason: SOLD_FOR_CASH` y su API no lo
   manda. Termina con la respuesta de si lo exponen o si no hace falta (en un cambio el viejo está activo).
   Depende de: el equipo de merchant-gateways.
