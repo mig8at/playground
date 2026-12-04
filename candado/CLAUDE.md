@@ -471,6 +471,28 @@ El simulador quedó igual a eso: un IMEI desconocido vuelve como un ítem sin es
 `Idle` con «Ready For Use» hasta que el teléfono se conecta («El teléfono se conectó», que ahora también lo configura) y
 liberarlo antes da el mismo rechazo. Ensayado así con un Candado y un gateway QA aparte.
 
+**La barra izquierda en qa y los virtuales listos (desde el 2026-12-04, `server/qa_inventory.go`, `server/qa_generate.go`).**
+Arriba, «Teléfono de pruebas»: el Redmi y los virtuales **listos** (Ready For Use), que son los únicos que sirven como
+equipo actual de un cambio; tocar una tarjeta la pone de actual. Un candado (apagado en un virtual) y un ícono de estado.
+Abajo, la vista **«Nuevos para el cambio»** (alto fijo, plegable), con tres íconos en la cabecera:
+- **+** agrega 3 IMEI virtuales a `qa-phones.json` (`POST /api/qa/generate`): el TAC de un modelo Samsung ya probado
+  (S26 35003045, S26+ 35003246, S26 Ultra 35000977, Z Flip 8 35925786, S25 Edge 35200732), 6 de serie al azar y el
+  dígito de Luhn, nombrados «Generado <modelo> · N». Quedan **libres**; uno libre se toca para usarlo como IMEI nuevo.
+- **▶** (un toque) enrola todos los libres, de a 4, y vuelve a esperar a los que están en cola: cada tarjeta arranca un
+  cronómetro y se consulta cada 20 s durante 4 minutos; la que llega a listo sube sola arriba. Uno que da 409 (ya
+  enrolado, p. ej. por otra ventana) igual se consulta. El escudo de cada tarjeta enrola uno solo.
+- **El tacho** (dos toques) saca de la lista todos los que quedaron en cola (`POST /api/qa/retire`, uno por uno): el
+  servidor revisa en vivo que estén en cola y que no sean el actual, y los deja en `retired` de `qa-phones.json` con el
+  motivo. En la plataforma siguen enrolados: no se pueden liberar ni volver a usar como nuevos.
+Lo que pasa va a la **«Consola · equipos de prueba»** de abajo (generar, enrolar, cada cambio de estado, quitar).
+`vite.config.js` ignora `qa-phones.json`, para que escribirlo no recargue la página.
+
+⚠ **Llegar a listo es azar.** Enrolar siempre da 201 y deja el equipo Idle con «Ready For Use» en cola; esa transición
+se completa en algunos y en otros nunca. Medido el 2026-12-04: ~1 de cada 5 en tandas chicas, 3 de 56 en una grande;
+los generados igual que los de imei.info, y ningún modelo se destaca. Algunos llegan pasado el minuto. Cada cambio de
+IMEI gasta un listo (se libera, con `reason=SOLD_FOR_CASH`, que en Ready For Use es obligatorio) y un libre (queda
+enrolado). Candado no deja pedir un cambio si el actual tiene algo en cola (liberar falla con `DEVICE_INVALID_STATE`).
+
 **Para correrlo en la plataforma real con el Redmi** (decisión de Miguel, 2026-12-04: el cambio completo en qa): un segundo
 teléfono de pruebas en `qa-phones.json`, que Duncan confirme si un IMEI liberado se puede volver a enrolar (si no, el
 Redmi sale para siempre de la tenant), y `"release": true` a mano en ese archivo. Avisarle antes a quien tenga los dos

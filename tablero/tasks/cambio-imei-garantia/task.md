@@ -56,22 +56,31 @@ ramas: legacy-backend:CORE-654, frontend-monorepo:CORE-654, merchant-gateways:CO
   [#1675](pr:frontend-monorepo#1675), con el mismo código y los tests corridos sobre lab (ver la pila).
 - [x] Los cuatro mergeados el 2026-12-04: [#2226](pr:legacy-backend#2226) y [#1674](pr:frontend-monorepo#1674) en qa,
   [#2227](pr:legacy-backend#2227) y [#1675](pr:frontend-monorepo#1675) en lab.
-- [ ] Que revisen y mergeen [authz-policies#78](https://github.com/Creditop-SAS/authz-policies/pull/78) (la fila de `imei-check` con `merchant:view_devices`, a
-  `develop`) y que llegue al autorizador de desarrollo. En el gateway no hace falta ruta nueva: entra por el comodín por
+- [ ] [authz-policies#78](https://github.com/Creditop-SAS/authz-policies/pull/78) (la fila de `imei-check` con `merchant:view_devices`, a
+  `develop`) **mergeado el 2026-12-04**; falta que llegue al autorizador de desarrollo. En el gateway no hace falta ruta nueva: entra por el comodín por
   método. Termina con la revisión en vivo andando en el backoffice de desarrollo.
-- [ ] Que revisen y mergeen el arreglo del IMEI desconocido: [#2232](https://github.com/Creditop-SAS/legacy-backend/pull/2232)
+- [x] Mergeado el 2026-12-04 el arreglo del IMEI desconocido: [#2232](https://github.com/Creditop-SAS/legacy-backend/pull/2232)
   (a qa) y [#2233](https://github.com/Creditop-SAS/legacy-backend/pull/2233) (a lab). «Existe» pide `createdAt` o
   `stateInfo`; ya probado contra la plataforma real (ver la pila). Termina con los dos mergeados y la revisión en vivo
   dando verde a un IMEI libre en el backoffice de qa.
-- [ ] Que revisen y mergeen [merchant-gateways#7](https://github.com/Creditop-SAS/merchant-gateways/pull/7) (el `reason`
-  opcional del release, a `develop`; medido contra la plataforma real, ver la pila) y que el backend lo mande cuando el
-  viejo esté en `READY_FOR_USE`. Termina con el PR mergeado y un cambio en qa que libera el viejo sin quedar pendiente.
-  Depende de: Yamid Viloria (merchant-gateways) — la revisión.
-- [ ] Que revisen y mergeen el motivo al liberar y el «liberado no es enrolado» en el backend:
+- [x] [merchant-gateways#7](https://github.com/Creditop-SAS/merchant-gateways/pull/7) (el `reason` opcional del
+  release) mergeado a `develop` el 2026-12-04 y desplegado por «Deploy … to Development Environment» (el gateway sólo
+  tiene ese despliegue y el de producción: qa y lab usan el de desarrollo).
+- [x] Mergeados el 2026-12-04 el motivo al liberar y el «liberado no es enrolado» en el backend:
   [#2239](https://github.com/Creditop-SAS/legacy-backend/pull/2239) (a qa) y
   [#2240](https://github.com/Creditop-SAS/legacy-backend/pull/2240) (a lab). Se puede desplegar antes que el gateway
-  (ignora el campo). Termina con los dos mergeados y un cambio en qa sobre el crédito 501917 (Virtual 7) que libera el
-  viejo sin quedar pendiente, con merchant-gateways#7 ya desplegado.
+  (ignora el campo). Desplegados en qa y lab (Actions ✓, 20:38 y 20:53). La prueba en qa es el pendiente de abajo.
+- [ ] **Siguiente paso: el cambio de punta a punta en el backoffice de qa con virtuales** (todo lo de arriba ya está
+  desplegado). En orden:
+  1. repuntar el crédito 501917 de qa (hoy en Z Flip 8 · 1, liberado) a un virtual **listo** de la barra de Candado en
+     qa (hay 7), con copia en `candado/.data/` y `I_KNOW_THIS_TOUCHES_SHARED_DEV=1`. Escribe en la base compartida:
+     pide el sí de Miguel;
+  2. generar con el + de «Nuevos para el cambio» un IMEI libre y NO enrolarlo (el cambio lo enrola);
+  3. la revisión en vivo da verde al IMEI libre (#2232) y el cambio corre: enrolar el nuevo → liberar el viejo con
+     `SOLD_FOR_CASH` sin quedar pendiente (#2239 + merchant-gateways#7) → el crédito en el nuevo.
+  Termina con el cambio en la pila: HTTP de cada paso, el estado final de los dos IMEI en la plataforma y la fila de
+  `device_swaps`. ⚠ Un virtual listo está en Ready For Use; un equipo real del cambio estaría `Active`: liberar uno
+  activo sigue sin medirse (pide un teléfono físico).
 - [ ] Mostrarle la pestaña a Joel y ajustar la forma si la quiere distinta.
   Depende de: Joel — su visto bueno.
 - [ ] Pedir el permiso nuevo en `authz-policies` y las rutas en el API gateway (infrastructure); termina con las
