@@ -1281,8 +1281,8 @@ func (s *Server) swap(in SwapInput) SwapResult {
 	// Orden seguro: lo irreversible (liberar el viejo) va último.
 	failHere("enroll_new", "upload")
 	c = enroll()
-	if !add("Enrolar el IMEI nuevo", "action", c, c.OK, explain(c, "enrolado")) {
-		return stop("falló el enrolamiento del nuevo: nada cambió afuera, el actual sigue como estaba")
+	if !add("Enrolar el IMEI nuevo", "action", c, c.OK, enrollNote(c)) {
+		return stop("no se pudo enrolar el IMEI nuevo: " + enrollProblem(c) + ". No se cambió nada: el actual sigue como estaba")
 	}
 	failHere("status_new", "query")
 	c = status(in.New)
@@ -1364,6 +1364,29 @@ func (s *Server) swap(in SwapInput) SwapResult {
 		return stop("⚠ cambiado, pero el equipo anterior quedó bloqueado para siempre: había que desbloquearlo antes de liberarlo")
 	}
 	return stop("cambiado")
+}
+
+// enrollProblem dice en palabras por qué la plataforma no enroló el IMEI nuevo. Si dice que es de otro cliente
+// (DEVICE_UID_OWNED_BY_OTHER, que el gateway traduce a HTTP 403 «Device belongs to another customer»), se dice eso; si
+// no, un motivo genérico que explica lo probable.
+func enrollProblem(c *Call) string {
+	switch {
+	case c.Error != "" || c.Status >= 500:
+		return "la plataforma de bloqueo no contestó bien; intentalo en unos minutos"
+	case c.Status == 403 || strings.Contains(strings.ToLower(c.Code), "another customer"):
+		return "ese IMEI ya está registrado con otro cliente de la plataforma de bloqueo y no se puede usar"
+	case strings.Contains(c.Code, "DEVICE_UID_EXIST") || strings.Contains(strings.ToLower(c.Code), "already"):
+		return "ese IMEI ya está registrado en la plataforma de bloqueo"
+	default:
+		return "la plataforma de bloqueo no aceptó ese IMEI: puede estar en uso por otro equipo o no ser válido"
+	}
+}
+
+func enrollNote(c *Call) string {
+	if c.OK {
+		return "enrolado"
+	}
+	return enrollProblem(c) + " (" + explain(c, "") + ")"
 }
 
 func explain(c *Call, okText string) string {

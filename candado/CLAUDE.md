@@ -61,11 +61,14 @@ operación (`fault`) y el ensayo con otro orden o tenant (`swap`). El servidor n
     con «ya está asociado a otro crédito vigente», sin llamar a la plataforma, como el backend (`assertNewImei`,
     `imei_in_use`, que lo busca en la base).
   - **de otra tenant**: un IMEI enrolado en otra tenant del simulador. La consulta va con la tenant del crédito y no lo
-    ve, así que la revisión pasa; lo frena la plataforma al enrolar. El ✓ normal dice «no está enrolado en la tenant del
-    crédito (local-270)» y debajo que otra tenant no se ve. Cuando el simulador SABE que el IMEI está en otra tenant, la
-    revisión sale en **naranja** (⚠ «no aparece en la tenant del crédito, pero está en otra») con un aviso de que ni la
-    consulta ni el backend lo ven; «Pedir el cambio» sigue habilitado para ver dónde lo frena la plataforma. Ese aviso es
-    sólo de Candado: el backend real no tiene cómo saberlo. Un crédito de Creditop en otra tenant sí lo frena la revisión, por la base (el caso de arriba). ⚠ Que LB One conteste `DEVICE_UID_OWNED_BY_OTHER`
+    ve, así que la revisión pasa; lo frena la plataforma al enrolar. El ✓ dice «no está enrolado en la tenant del crédito
+    (local-270)» también en este caso: **Candado no avisa lo que el backend no puede saber** (decisión de Miguel,
+    2026-12-04). El cambio se rompe donde se rompería en el backoffice, al enrolar, y lo dice en palabras
+    (`enrollProblem`): con el 403 «Device belongs to another customer», «ese IMEI ya está registrado con otro cliente
+    de la plataforma de bloqueo y no se puede usar»; con una caída, «no contestó bien»; con cualquier otro rechazo, «no
+    aceptó ese IMEI: puede estar en uso por otro equipo o no ser válido». Siempre con «No se cambió nada». Si el código
+    de otro cliente existe en la plataforma real no se sabe: está en la tabla de códigos del gateway (`result_codes.go`)
+    y no se vio en una respuesta real. Un crédito de Creditop en otra tenant sí lo frena la revisión, por la base (el caso de arriba). ⚠ Que LB One conteste `DEVICE_UID_OWNED_BY_OTHER`
     es una HIPÓTESIS (con la plataforma real no se probó); el gateway real lo traduce a **HTTP 403 «Device belongs to
     another customer»**, y el cambio queda «no se hizo» sin tocar nada.
   Un equipo de otra tenant no sale en «Equipos sueltos»: es de otro cliente de la plataforma, no lo dejó un cambio.
