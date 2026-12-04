@@ -313,6 +313,7 @@ const qaSwapRunning = ref(false)
 const qaSwapResult = ref(null)
 const qaSwapBlocked = computed(() => !qa.value.up ? 'el gateway QA no contesta'
   : qa.value.releasePending ? `el último cambio dejó sin liberar ${qa.value.releasePending}: liberalo primero`
+  : qa.value.device?.transitionQueue?.length ? `el actual tiene «${qa.value.device.transitionQueue.join(', ')}» en cola y la plataforma no lo deja liberar mientras tanto: elegí uno «listo» en Enrolados`
   : !qaOthers.value.length ? `hace falta un segundo teléfono de pruebas en ${qa.value.config || 'qa-phones.json'}`
     : !qa.value.release && !qaFocusVirtual.value ? `liberar está apagado en ${qa.value.config || 'qa-phones.json'}${qa.value.releaseWhy ? ': ' + qa.value.releaseWhy : ''}`
       : '')
@@ -339,6 +340,14 @@ async function qaSwap() {
 // Liberar el IMEI que dejó pendiente el último cambio (y sólo ése), con dos toques: como el retry-release del backoffice.
 const qaRetryConfirm = ref(false)
 const qaRetryError = ref('')
+const qaForgetConfirm = ref(false)
+async function qaForgetRelease() {
+  if (!qaForgetConfirm.value) { qaForgetConfirm.value = true; return }
+  qaForgetConfirm.value = false
+  qaRetryError.value = ''
+  try { await api('POST', '/qa/forget-release', { confirm: qa.value.releasePending }) } catch (e) { qaRetryError.value = e.message }
+  await loadQa()
+}
 async function qaRetryRelease() {
   if (!qaRetryConfirm.value) { qaRetryConfirm.value = true; return }
   qaRetryConfirm.value = false
@@ -711,7 +720,7 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
             <button type="button" class="btn btn-ghost btn-xs" @click="qaConfirm = ''">Cancelar</button>
           </div>
           <div v-if="qaConfirm" class="small">Le llega al teléfono de verdad: avisale antes a quien lo tiene.</div>
-          <div v-if="qa.device" class="small muted">último contacto {{ clock(qa.device.lastCheckIn) }} · {{ qa.device.tenantName }}</div>
+          <div v-if="qa.device" class="small muted">{{ qa.device.lastCheckIn ? `último contacto ${clock(qa.device.lastCheckIn)}` : 'nunca se conectó' }} · {{ qa.device.tenantName }}</div>
         </div>
         <div v-if="qa.error" class="field-error side-error">{{ qa.error }}</div>
         <div class="section-title inv-head">
@@ -863,6 +872,8 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
               <div class="swap-opts">
                 <button type="button" class="btn btn-xs" :class="qaRetryConfirm ? 'btn-destructive' : 'btn-secondary'" :disabled="qaBusy" @click="qaRetryRelease">{{ qaRetryConfirm ? `Sí, liberar ${qa.releasePending}` : 'Reintentar liberar' }}</button>
                 <button v-if="qaRetryConfirm" type="button" class="btn btn-ghost btn-xs" @click="qaRetryConfirm = false">Cancelar</button>
+                <button v-if="qaIsVirtual(qa.releasePending)" type="button" class="btn btn-xs" :class="qaForgetConfirm ? 'btn-destructive' : 'btn-ghost'" :disabled="qaBusy" :title="'Es virtual: si quedó trabado en cola puede no destrabarse nunca. Deja de frenar los cambios; en la plataforma sigue enrolado.'" @click="qaForgetRelease">{{ qaForgetConfirm ? 'Sí, dejar de esperarlo' : 'Dejar de esperarlo' }}</button>
+                <button v-if="qaForgetConfirm" type="button" class="btn btn-ghost btn-xs" @click="qaForgetConfirm = false">Cancelar</button>
               </div>
               <p v-if="qaRetryError" class="field-error">{{ qaRetryError }}</p>
             </div>

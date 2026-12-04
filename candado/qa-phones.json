@@ -28,7 +28,7 @@
       "name": "Virtual 3",
       "virtual": true,
       "note": "de un generador de imei.info; los pasó Oscar (2026-12-04) para probar el enrolamiento y el cambio; enrolado el 2026-12-04 a las 14:58, quedó en Idle con Ready For Use en cola (en transición no se puede liberar)",
-      "platform": "enrolado el 2026-12-04 y trabado en Idle con Ready For Use en cola: sirve como equipo viejo hasta liberar (en transición no se libera); ya no sirve como nuevo"
+      "platform": "enrolado el 2026-12-04 y trabado en Idle con Ready For Use en cola; a las 16:03 fue el actual de un cambio a Virtual 10 y liberarlo dio DEVICE_INVALID_STATE: sigue enrolado"
     },
     {
       "imei": "350314794630971",
@@ -78,7 +78,7 @@
       "name": "Virtual 10",
       "virtual": true,
       "note": "de un generador de imei.info; los pasó Oscar (2026-12-04) para probar el enrolamiento y el cambio",
-      "platform": "libre: sirve como equipo NUEVO de un cambio. No enrolarlo para probar: se gasta"
+      "platform": "enrolado el 2026-12-04 a las 16:03 como el NUEVO de un cambio desde Virtual 3, y trabado en Idle con Ready For Use en cola; ya no sirve como nuevo"
     },
     {
       "imei": "350030457641341",

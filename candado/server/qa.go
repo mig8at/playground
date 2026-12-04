@@ -456,6 +456,35 @@ func (s *Server) qaAPI(w http.ResponseWriter, r *http.Request, path string) bool
 			s.mu.Unlock()
 		}
 		writeJSON(w, 200, map[string]any{"imei": imei, "ok": c.OK, "call": c})
+	case path == "/qa/forget-release" && r.Method == http.MethodPost:
+		// Dejar de esperar la liberación del IMEI pendiente, sólo si es virtual: uno trabado en «Ready For Use» en cola
+		// puede no destrabarse nunca (no hay teléfono que se conecte) y la marca frena todos los cambios siguientes. No
+		// llama a la plataforma: el IMEI queda enrolado allá.
+		var in struct {
+			Confirm string `json:"confirm"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&in)
+		s.mu.Lock()
+		imei := s.st.QAReleasePending
+		switch {
+		case imei == "":
+			s.mu.Unlock()
+			writeJSON(w, 409, map[string]string{"error": "no hay un IMEI pendiente de liberar"})
+			return true
+		case !qaIsVirtual(imei):
+			s.mu.Unlock()
+			writeJSON(w, 403, map[string]string{"error": "sólo se deja de esperar un IMEI virtual: uno físico se libera de verdad"})
+			return true
+		case in.Confirm != imei:
+			s.mu.Unlock()
+			writeJSON(w, 400, map[string]string{"error": "falta confirmar: `confirm` tiene que ser el IMEI"})
+			return true
+		}
+		s.st.QAReleasePending = ""
+		s.event(Event{Source: "qa", Op: "release", Detail: imei + ": se dejó de esperar su liberación (virtual trabado); sigue enrolado en la plataforma"})
+		s.save()
+		s.mu.Unlock()
+		writeJSON(w, 200, map[string]string{"imei": imei})
 	case path == "/qa/calls" && r.Method == http.MethodGet:
 		n, _ := strconv.Atoi(r.URL.Query().Get("n"))
 		if n <= 0 {
