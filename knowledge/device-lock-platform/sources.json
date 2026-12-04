@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Plataforma de bloqueo de equipos: de legacy-backend a Trustonic",
   "summary": "La cadena legacy-backend → merchant-gateways → LB One/Trustonic: la tenant por comercio en X-Lb-Tenant-Id y su llave en Secrets Manager, las ocho operaciones del gateway, los estados de registro y bloqueo, las órdenes en transición, cómo se traducen los errores, qué no tiene vuelta atrás (liberar) y el gateway único de la cuenta de desarrollo.",
-  "reviewedAt": "2026-12-04T19:20:17+00:00",
+  "reviewedAt": "2026-12-04T19:53:25+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -227,8 +227,8 @@
     {
       "repo": "infrastructure",
       "path": "environments/prod/ecs-application/terragrunt.hcl",
-      "commit": "2902b85a9914a60e6242281f0484ed4f8cfdceaa",
-      "blob": "99930a18be4cc83302c34a4a89f69ec94174656d",
+      "commit": "6401b29de015c80a93cb9fbc52aebd492f8fd810",
+      "blob": "5a5ecfaeb7d5e01c2c2259d448c5448c1bc34e0f",
       "sections": [
         "un-servicio-por-cuenta-de-aws"
       ]
