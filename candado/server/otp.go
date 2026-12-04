@@ -55,8 +55,10 @@ func (o *OTPChallenge) public() map[string]any {
 type imeiCheck struct {
 	OK     bool   `json:"ok"`
 	Reason string `json:"reason"`
-	Name   string `json:"name,omitempty"`
-	Call   *Call  `json:"call,omitempty"`
+	// Lo que sabe el simulador y la consulta no puede ver: el IMEI está enrolado en otra tenant. Sólo en Candado.
+	Warn string `json:"warn,omitempty"`
+	Name string `json:"name,omitempty"`
+	Call *Call  `json:"call,omitempty"`
 }
 
 func (s *Server) checkNewIMEI(tenant, old, imei string) imeiCheck {
@@ -91,7 +93,16 @@ func (s *Server) checkNewIMEI(tenant, old, imei string) imeiCheck {
 	if found && enrolled {
 		return imeiCheck{Reason: "ya está enrolado en la tenant del crédito", Name: name, Call: c}
 	}
-	return imeiCheck{OK: true, Reason: "no está enrolado en la tenant del crédito (" + tenant + "): se puede pedir el cambio", Call: c}
+	out := imeiCheck{OK: true, Reason: "no está enrolado en la tenant del crédito (" + tenant + "): se puede pedir el cambio", Call: c}
+	// La consulta real no ve otras tenants; el simulador sí sabe. Se avisa, pero se deja pedir el cambio para ver dónde
+	// lo frena la plataforma.
+	s.mu.Lock()
+	if d := s.st.Devices[imei]; d != nil && d.Enrollment == "enrolled" && d.Tenant != tenant {
+		out.Reason = "no aparece en la tenant del crédito (" + tenant + "), pero está en otra"
+		out.Warn = "está enrolado en otra tenant (" + d.Tenant + "): la consulta con la tenant del crédito no lo ve, y el backend tampoco. Si pedís el cambio, lo frena la plataforma al enrolar y no se cambia nada."
+	}
+	s.mu.Unlock()
+	return out
 }
 
 func randomCode() string {

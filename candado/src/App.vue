@@ -291,7 +291,9 @@ async function onNewImei(v) {
   try {
     const r = await api('POST', '/imei-check', { tenant: phone.value?.tenant, old: phone.value?.imei, imei })
     if (seq !== checkSeq) return
-    imeiCheck.value = { state: r.ok ? 'ok' : 'bad', text: r.name ? `${r.reason} (${r.name})` : r.reason }
+    imeiCheck.value = r.ok && r.warn
+      ? { state: 'warn', text: r.reason, warn: r.warn }
+      : { state: r.ok ? 'ok' : 'bad', text: r.name ? `${r.reason} (${r.name})` : r.reason }
   } catch (e) { if (seq === checkSeq) imeiCheck.value = { state: 'bad', text: e.message } }
 }
 function generateNew() { caseNote.value = ''; activeCase.value = ''; onNewImei(randomImei()) }
@@ -330,7 +332,7 @@ const otpLeft = computed(() => {
   return `${m}:${String(sec).padStart(2, '0')}`
 })
 async function requestSwap() {
-  if (!phone.value || imeiCheck.value?.state !== 'ok') return
+  if (!phone.value || !['ok', 'warn'].includes(imeiCheck.value?.state)) return
   otpBusy.value = true
   otpError.value = ''
   otpCode.value = ''
@@ -741,10 +743,11 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
               </div>
               <div v-if="imeiCheck" class="imei-check small" :class="imeiCheck.state">
                 <span v-if="imeiCheck.state === 'checking'" class="spinner" aria-hidden="true"></span>
-                <span v-else-if="imeiCheck.state !== 'idle'" aria-hidden="true">{{ imeiCheck.state === 'ok' ? '✓' : '✗' }}</span>
+                <span v-else-if="imeiCheck.state !== 'idle'" aria-hidden="true">{{ imeiCheck.state === 'ok' ? '✓' : imeiCheck.state === 'warn' ? '⚠' : '✗' }}</span>
                 {{ imeiCheck.text }}
               </div>
-              <div v-if="imeiCheck?.state === 'ok'" class="small muted">Sólo se ve la tenant del crédito: si el IMEI está enrolado en otra, la plataforma lo rechaza al enrolar y no se cambia nada.</div>
+              <div v-if="imeiCheck?.state === 'warn'" class="imei-warn small"><strong>Candado sabe que {{ imeiCheck.warn }}</strong></div>
+              <div v-else-if="imeiCheck?.state === 'ok'" class="small muted">Sólo se ve la tenant del crédito: si el IMEI está enrolado en otra, la plataforma lo rechaza al enrolar y no se cambia nada.</div>
             </div>
             <div v-if="otpWaiting" class="otp-box">
               <div class="small">Le mandamos un código al titular por <strong>WhatsApp y SMS</strong> (simulado: le llegó al celular de la izquierda). Vence en <span class="mono">{{ otpLeft }}</span> · quedan {{ otp.attemptsLeft }} intentos.</div>
@@ -756,7 +759,7 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
             </div>
             <div v-if="otpError" class="field-error">{{ otpError }}</div>
             <div class="swap-opts">
-              <button v-if="!otpWaiting" type="button" class="btn btn-sm" :disabled="running || otpBusy || !state.gatewayUp || imeiCheck?.state !== 'ok'" @click="requestSwap">{{ running ? 'Cambiando…' : imeiCheck?.state === 'checking' ? 'Consultando…' : 'Pedir el cambio' }}</button>
+              <button v-if="!otpWaiting" type="button" class="btn btn-sm" :disabled="running || otpBusy || !state.gatewayUp || !['ok', 'warn'].includes(imeiCheck?.state)" @click="requestSwap">{{ running ? 'Cambiando…' : imeiCheck?.state === 'checking' ? 'Consultando…' : 'Pedir el cambio' }}</button>
               <label class="checkbox-row small"><input :checked="realPace" type="checkbox" class="checkbox" :disabled="running" @change="setPace($event.target.checked)" /> Con pausas</label>
             </div>
             <div v-if="!state.gatewayUp" class="alert alert-warn"><div class="alert-title">El gateway no contesta en {{ state.gateway }}</div></div>

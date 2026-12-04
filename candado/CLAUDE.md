@@ -61,9 +61,11 @@ operación (`fault`) y el ensayo con otro orden o tenant (`swap`). El servidor n
     con «ya está asociado a otro crédito vigente», sin llamar a la plataforma, como el backend (`assertNewImei`,
     `imei_in_use`, que lo busca en la base).
   - **de otra tenant**: un IMEI enrolado en otra tenant del simulador. La consulta va con la tenant del crédito y no lo
-    ve, así que la revisión pasa; lo frena la plataforma al enrolar. Por eso el ✓ dice «no está enrolado en la tenant del
-    crédito (local-270)» y debajo que otra tenant no se ve: si es de otra, la plataforma lo rechaza al enrolar y no se
-    cambia nada. Un crédito de Creditop en otra tenant sí lo frena la revisión, por la base (el caso de arriba). ⚠ Que LB One conteste `DEVICE_UID_OWNED_BY_OTHER`
+    ve, así que la revisión pasa; lo frena la plataforma al enrolar. El ✓ normal dice «no está enrolado en la tenant del
+    crédito (local-270)» y debajo que otra tenant no se ve. Cuando el simulador SABE que el IMEI está en otra tenant, la
+    revisión sale en **naranja** (⚠ «no aparece en la tenant del crédito, pero está en otra») con un aviso de que ni la
+    consulta ni el backend lo ven; «Pedir el cambio» sigue habilitado para ver dónde lo frena la plataforma. Ese aviso es
+    sólo de Candado: el backend real no tiene cómo saberlo. Un crédito de Creditop en otra tenant sí lo frena la revisión, por la base (el caso de arriba). ⚠ Que LB One conteste `DEVICE_UID_OWNED_BY_OTHER`
     es una HIPÓTESIS (con la plataforma real no se probó); el gateway real lo traduce a **HTTP 403 «Device belongs to
     another customer»**, y el cambio queda «no se hizo» sin tocar nada.
   Un equipo de otra tenant no sale en «Equipos sueltos»: es de otro cliente de la plataforma, no lo dejó un cambio.
