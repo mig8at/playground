@@ -249,7 +249,7 @@ const INV_KIND = {
   ready: { label: 'listo', cls: 'ok', title: 'Enrolado y en Ready For Use: un cambio llega hasta liberarlo (con SOLD_FOR_CASH)' },
   active: { label: 'activo', cls: 'ok', title: 'Enrolado y activo' },
   locked: { label: 'bloqueado', cls: 'bad', title: 'Enrolado y bloqueado' },
-  transition: { label: 'en transición', cls: 'warn', title: 'Enrolado, con una transición en cola: mientras tanto la plataforma no deja liberarlo' },
+  transition: { label: 'enrolado · en cola', cls: 'warn', title: 'Enrolado, con una transición en cola: mientras tanto la plataforma no deja liberarlo' },
   released: { label: 'liberado', cls: 'muted', title: 'Liberado: no sirve ni como actual ni como nuevo (volver a enrolarlo da 409)' },
   free: { label: 'libre', cls: 'muted', title: 'La plataforma no lo tiene: sirve como equipo nuevo' },
   unknown: { label: 'sin respuesta', cls: 'bad', title: 'La consulta falló' },
@@ -262,6 +262,11 @@ const invShort = (x) => (/^Virtual \d+$/.test(x.name || '') ? x.name : (x.name |
 const INV_ORDER = ['ready', 'active', 'locked', 'transition', 'free', 'released', 'unknown']
 const invGroups = computed(() => {
   const groups = []
+  // Primero los enrolados de cualquier origen: son los que pueden ser el equipo actual de un cambio.
+  const enrolled = inv.value.items.filter((x) => ['ready', 'active', 'locked', 'transition'].includes(x.kind))
+    .sort((a, b) => INV_ORDER.indexOf(a.kind) - INV_ORDER.indexOf(b.kind))
+  if (enrolled.length) groups.push({ key: 'enrolled', title: 'Enrolados', open: true, full: true,
+    note: 'Están en la plataforma. Sólo los «listo» se pueden cambiar: los «en cola» esperan una transición y mientras tanto no se liberan.', items: enrolled })
   const real = inv.value.items.filter((x) => !x.virtual)
   if (real.length) groups.push({ key: 'real', title: real.length === 1 ? `Real · ${real[0].name || real[0].model || 'teléfono'}` : 'Reales', note: 'Teléfono de verdad: se bloquea en la mano.', items: real })
   for (const x of inv.value.items.filter((y) => y.virtual)) {
@@ -273,7 +278,7 @@ const invGroups = computed(() => {
   for (const g of groups) {
     const n = {}
     for (const x of g.items) n[x.kind] = (n[x.kind] || 0) + 1
-    g.counts = INV_ORDER.filter((k) => n[k]).map((k) => `${n[k]} ${INV_KIND[k].label}${n[k] > 1 && k === 'free' ? 's' : ''}`).join(' · ')
+    g.counts = INV_ORDER.filter((k) => n[k]).map((k) => `${n[k]} ${k === 'transition' ? 'en cola' : INV_KIND[k].label}${n[k] > 1 && (k === 'free' || k === 'released') ? 's' : ''}`).join(' · ')
     g.hasCurrent = g.items.some((x) => x.imei === qaImei.value || x.imei === qaNewImei.value)
   }
   return groups
@@ -719,7 +724,7 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
         <div class="inv-body">
         <p v-if="inv.error" class="hint bad-text">{{ inv.error }}</p>
         <p v-else-if="!inv.items.length" class="hint">{{ inv.loading ? 'Consultando la plataforma real…' : qa.up ? 'Sin teléfonos en la lista.' : 'El gateway QA no contesta.' }}</p>
-        <details v-for="g in invGroups" :key="g.key" class="accordion-item" :open="g.hasCurrent || g.key === 'real'">
+        <details v-for="g in invGroups" :key="g.key" class="accordion-item" :open="g.open || g.hasCurrent">
           <summary class="accordion-trigger">
             <span class="inv-group-title"><span>{{ g.title }}</span><span class="small muted">{{ g.counts }}</span></span>
             <span class="accordion-chev" aria-hidden="true">⌄</span>
@@ -731,7 +736,7 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
                 <button type="button" class="inv-row" :aria-current="x.imei === qaImei || x.imei === qaNewImei"
                   :disabled="!invRole(x) || qaSwapRunning || (invRole(x) === 'old' && qaBusy)"
                   :title="`${INV_KIND[x.kind].title}.${invRole(x) === 'old' ? ' Tocalo para que sea el equipo actual.' : invRole(x) === 'new' ? ' Tocalo para usarlo como IMEI nuevo.' : ''}`" @click="invPick(x)">
-                  <span class="inv-name">{{ invShort(x) }}<span v-if="invCredit(x)" class="inv-credit">crédito {{ invCredit(x) }}</span></span>
+                  <span class="inv-name">{{ g.full ? invShortFull(x).replace(/^Samsung (Galaxy )?/, '') : invShort(x) }}<span v-if="invCredit(x)" class="inv-credit">crédito {{ invCredit(x) }}</span></span>
                   <span class="inv-kind" :class="INV_KIND[x.kind].cls">{{ x.imei === qaImei ? 'actual · ' : x.imei === qaNewImei ? 'nuevo · ' : '' }}{{ INV_KIND[x.kind].label }}</span>
                   <span class="inv-imei mono">{{ x.imei }}</span>
                 </button>
