@@ -67,8 +67,11 @@ ramas: legacy-backend:CORE-654, frontend-monorepo:CORE-654, merchant-gateways:CO
   opcional del release, a `develop`; medido contra la plataforma real, ver la pila) y que el backend lo mande cuando el
   viejo esté en `READY_FOR_USE`. Termina con el PR mergeado y un cambio en qa que libera el viejo sin quedar pendiente.
   Depende de: Yamid Viloria (merchant-gateways) — la revisión.
-- [ ] Que el backend no tome como enrolado un equipo liberado: la consulta trae `createdAt`, `stateInfo: Released` y
-  `COMPLETED`. Termina con la decisión de qué hacer con un `Released` (viejo o nuevo) y su test.
+- [ ] Que revisen y mergeen el motivo al liberar y el «liberado no es enrolado» en el backend:
+  [#2239](https://github.com/Creditop-SAS/legacy-backend/pull/2239) (a qa) y
+  [#2240](https://github.com/Creditop-SAS/legacy-backend/pull/2240) (a lab). Se puede desplegar antes que el gateway
+  (ignora el campo). Termina con los dos mergeados y un cambio en qa sobre el crédito 501917 (Virtual 7) que libera el
+  viejo sin quedar pendiente, con merchant-gateways#7 ya desplegado.
 - [ ] Mostrarle la pestaña a Joel y ajustar la forma si la quiere distinta.
   Depende de: Joel — su visto bueno.
 - [ ] Pedir el permiso nuevo en `authz-policies` y las rutas en el API gateway (infrastructure); termina con las
