@@ -194,3 +194,7 @@ div.step-head { cursor: default }
 .warn-text { color: var(--status-warn) }
 .new-card.stuck { cursor: default }
 .new-card.stuck:hover { background: none }
+
+/* La tarjeta que se espera después de enrolar: borde marcado y el cronómetro con números de ancho fijo. */
+.new-card.waiting { border-color: var(--ring); }
+.new-timer { color: var(--foreground); font-variant-numeric: tabular-nums; }
