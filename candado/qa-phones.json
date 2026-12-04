@@ -16,42 +16,6 @@
       "platform": "liberado: no sirve ni como viejo ni como nuevo (re-enrolar da 409)"
     },
     {
-      "imei": "350314792195282",
-      "name": "Virtual 2",
-      "virtual": true,
-      "note": "de un generador de imei.info; los pasó Oscar (2026-12-04) para probar el enrolamiento y el cambio",
-      "credit": "qa: el equipo del crédito 501916 de CeluRD Test (270) desde el 2026-12-04, inyectado para probar el cambio en el backoffice de qa (respaldo del IMEI original en candado/.data/qa-inject-backup-20261204.json)",
-      "platform": "enrolado el 2026-12-04 y trabado en Idle con Ready For Use en cola: sirve como equipo viejo hasta liberar (en transición no se libera); ya no sirve como nuevo"
-    },
-    {
-      "imei": "350314798321809",
-      "name": "Virtual 3",
-      "virtual": true,
-      "note": "de un generador de imei.info; los pasó Oscar (2026-12-04) para probar el enrolamiento y el cambio; enrolado el 2026-12-04 a las 14:58, quedó en Idle con Ready For Use en cola (en transición no se puede liberar)",
-      "platform": "enrolado el 2026-12-04 y trabado en Idle con Ready For Use en cola; a las 16:03 fue el actual de un cambio a Virtual 10 y liberarlo dio DEVICE_INVALID_STATE: sigue enrolado"
-    },
-    {
-      "imei": "350314794630971",
-      "name": "Virtual 4",
-      "virtual": true,
-      "note": "de un generador de imei.info; los pasó Oscar (2026-12-04) para probar el enrolamiento y el cambio",
-      "platform": "enrolado el 2026-12-04 y trabado en Idle con Ready For Use en cola: sirve como equipo viejo hasta liberar (en transición no se libera); ya no sirve como nuevo"
-    },
-    {
-      "imei": "350314794413741",
-      "name": "Virtual 5",
-      "virtual": true,
-      "note": "de un generador de imei.info; los pasó Oscar (2026-12-04) para probar el enrolamiento y el cambio",
-      "platform": "enrolado el 2026-12-04 y trabado en Idle con Ready For Use en cola: sirve como equipo viejo hasta liberar (en transición no se libera); ya no sirve como nuevo"
-    },
-    {
-      "imei": "350314797435907",
-      "name": "Virtual 6",
-      "virtual": true,
-      "note": "de un generador de imei.info; los pasó Oscar (2026-12-04) para probar el enrolamiento y el cambio",
-      "platform": "enrolado el 2026-12-04 y trabado en Idle con Ready For Use en cola: sirve como equipo viejo hasta liberar (en transición no se libera); ya no sirve como nuevo"
-    },
-    {
       "imei": "350314793995193",
       "name": "Virtual 7",
       "virtual": true,
@@ -60,78 +24,8 @@
       "credit": "qa: fue el equipo del crédito 501917 hasta que se liberó; desde el 2026-12-04 16:10 el crédito tiene Z Flip 8 · 1"
     },
     {
-      "imei": "350314790043120",
-      "name": "Virtual 8",
-      "virtual": true,
-      "note": "de un generador de imei.info; los pasó Oscar (2026-12-04) para probar el enrolamiento y el cambio",
-      "platform": "enrolado el 2026-12-04 y trabado en Idle con Ready For Use en cola: sirve como equipo viejo hasta liberar (en transición no se libera); ya no sirve como nuevo"
-    },
-    {
-      "imei": "350314797130573",
-      "name": "Virtual 9",
-      "virtual": true,
-      "note": "de un generador de imei.info; los pasó Oscar (2026-12-04) para probar el enrolamiento y el cambio",
-      "platform": "enrolado el 2026-12-04 a las 16:23 como el NUEVO del cambio desde Z Flip 8 · 1, y en Idle con Ready For Use en cola; ya no sirve como nuevo"
-    },
-    {
-      "imei": "350314794323148",
-      "name": "Virtual 10",
-      "virtual": true,
-      "note": "de un generador de imei.info; los pasó Oscar (2026-12-04) para probar el enrolamiento y el cambio",
-      "platform": "enrolado el 2026-12-04 a las 16:03 como el NUEVO de un cambio desde Virtual 3, y trabado en Idle con Ready For Use en cola; ya no sirve como nuevo"
-    },
-    {
-      "imei": "350030457641341",
-      "name": "Samsung Galaxy S26 · 1",
-      "virtual": true,
-      "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
-      "platform": "enrolado el 2026-12-04 a las 15:53 y trabado en Idle con Ready For Use en cola (seguía así a los 5 min): en transición no se libera; ya no sirve como nuevo"
-    },
-    {
-      "imei": "350030455073679",
-      "name": "Samsung Galaxy S26 · 2",
-      "virtual": true,
-      "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
-      "platform": "enrolado el 2026-12-04 a las 15:53 y trabado en Idle con Ready For Use en cola (seguía así a los 5 min): en transición no se libera; ya no sirve como nuevo"
-    },
-    {
-      "imei": "350030459675487",
-      "name": "Samsung Galaxy S26 · 3",
-      "virtual": true,
-      "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
-      "platform": "enrolado el 2026-12-04 a las 16:08 como el NUEVO del cambio desde Virtual 7, y en Idle con Ready For Use en cola; ya no sirve como nuevo"
-    },
-    {
       "imei": "350030455195076",
       "name": "Samsung Galaxy S26 · 4",
-      "virtual": true,
-      "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
-      "platform": "libre: sirve como equipo NUEVO de un cambio. No enrolarlo para probar: se gasta"
-    },
-    {
-      "imei": "350030451435625",
-      "name": "Samsung Galaxy S26 · 5",
-      "virtual": true,
-      "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
-      "platform": "enrolado el 2026-12-04 a las 16:40 y trabado en Idle con Ready For Use en cola: en transición no se libera; ya no sirve como nuevo"
-    },
-    {
-      "imei": "350030456696825",
-      "name": "Samsung Galaxy S26 · 6",
-      "virtual": true,
-      "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
-      "platform": "enrolado el 2026-12-04 a las 16:40 y trabado en Idle con Ready For Use en cola: en transición no se libera; ya no sirve como nuevo"
-    },
-    {
-      "imei": "350030450569945",
-      "name": "Samsung Galaxy S26 · 7",
-      "virtual": true,
-      "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
-      "platform": "libre: sirve como equipo NUEVO de un cambio. No enrolarlo para probar: se gasta"
-    },
-    {
-      "imei": "350030451810843",
-      "name": "Samsung Galaxy S26 · 8",
       "virtual": true,
       "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
       "platform": "libre: sirve como equipo NUEVO de un cambio. No enrolarlo para probar: se gasta"
@@ -159,32 +53,11 @@
       "credit": "qa: sigue siendo el equipo del crédito 501917 en la base de qa, pero ya está liberado (respaldo del anterior en candado/.data/qa-inject-backup-20261204-zflip.json)"
     },
     {
-      "imei": "359257867462593",
-      "name": "Samsung Galaxy Z Flip 8 · 2",
-      "virtual": true,
-      "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
-      "platform": "enrolado el 2026-12-04 a las 15:53 y trabado en Idle con Ready For Use en cola (seguía así a los 5 min): en transición no se libera; ya no sirve como nuevo"
-    },
-    {
-      "imei": "359257866162897",
-      "name": "Samsung Galaxy Z Flip 8 · 3",
-      "virtual": true,
-      "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
-      "platform": "enrolado el 2026-12-04 a las 16:40 y trabado en Idle con Ready For Use en cola: en transición no se libera; ya no sirve como nuevo"
-    },
-    {
       "imei": "359257860428534",
       "name": "Samsung Galaxy Z Flip 8 · 4",
       "virtual": true,
       "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
       "platform": "enrolado el 2026-12-04 a las 16:40 y en Ready For Use a los ~20 s: sirve como equipo VIEJO de un cambio (se libera con SOLD_FOR_CASH); ya no sirve como nuevo"
-    },
-    {
-      "imei": "359257869283369",
-      "name": "Samsung Galaxy Z Flip 8 · 5",
-      "virtual": true,
-      "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
-      "platform": "libre: sirve como equipo NUEVO de un cambio. No enrolarlo para probar: se gasta"
     },
     {
       "imei": "359257863851252",
@@ -222,29 +95,8 @@
       "platform": "libre: sirve como equipo NUEVO de un cambio. No enrolarlo para probar: se gasta"
     },
     {
-      "imei": "352007324855310",
-      "name": "Samsung Galaxy S25 Edge · 1",
-      "virtual": true,
-      "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
-      "platform": "enrolado el 2026-12-04 a las 15:53 y trabado en Idle con Ready For Use en cola (seguía así a los 5 min): en transición no se libera; ya no sirve como nuevo"
-    },
-    {
-      "imei": "352007322639385",
-      "name": "Samsung Galaxy S25 Edge · 2",
-      "virtual": true,
-      "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
-      "platform": "enrolado el 2026-12-04 a las 15:53 y trabado en Idle con Ready For Use en cola (seguía así a los 5 min): en transición no se libera; ya no sirve como nuevo"
-    },
-    {
       "imei": "352007326986030",
       "name": "Samsung Galaxy S25 Edge · 3",
-      "virtual": true,
-      "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
-      "platform": "libre: sirve como equipo NUEVO de un cambio. No enrolarlo para probar: se gasta"
-    },
-    {
-      "imei": "352007325321304",
-      "name": "Samsung Galaxy S25 Edge · 4",
       "virtual": true,
       "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
       "platform": "libre: sirve como equipo NUEVO de un cambio. No enrolarlo para probar: se gasta"
@@ -290,8 +142,359 @@
       "virtual": true,
       "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
       "platform": "libre: sirve como equipo NUEVO de un cambio. No enrolarlo para probar: se gasta"
+    },
+    {
+      "imei": "350032464276699",
+      "name": "Samsung Galaxy S26+ · 1",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio"
+    },
+    {
+      "imei": "350032460979304",
+      "name": "Samsung Galaxy S26+ · 2",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio"
+    },
+    {
+      "imei": "350032461088063",
+      "name": "Samsung Galaxy S26+ · 3",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio"
+    },
+    {
+      "imei": "350032466209888",
+      "name": "Samsung Galaxy S26+ · 4",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio"
+    },
+    {
+      "imei": "350032466456380",
+      "name": "Samsung Galaxy S26+ · 5",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio"
+    },
+    {
+      "imei": "350032467546973",
+      "name": "Samsung Galaxy S26+ · 6",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio"
+    },
+    {
+      "imei": "350032465182367",
+      "name": "Samsung Galaxy S26+ · 7",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio"
+    },
+    {
+      "imei": "350032466343968",
+      "name": "Samsung Galaxy S26+ · 8",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio"
+    },
+    {
+      "imei": "350032465385473",
+      "name": "Samsung Galaxy S26+ · 9",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio"
+    },
+    {
+      "imei": "350032467679543",
+      "name": "Samsung Galaxy S26+ · 10",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio"
+    },
+    {
+      "imei": "350030459333137",
+      "name": "Samsung Galaxy S26 · 11",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio"
+    },
+    {
+      "imei": "350030452203386",
+      "name": "Samsung Galaxy S26 · 12",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio"
+    },
+    {
+      "imei": "350030455981673",
+      "name": "Samsung Galaxy S26 · 13",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio"
+    },
+    {
+      "imei": "350030457086836",
+      "name": "Samsung Galaxy S26 · 14",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio"
+    },
+    {
+      "imei": "350030455618135",
+      "name": "Samsung Galaxy S26 · 15",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio"
+    },
+    {
+      "imei": "350030452230496",
+      "name": "Samsung Galaxy S26 · 16",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio"
+    },
+    {
+      "imei": "350030458414656",
+      "name": "Samsung Galaxy S26 · 17",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio"
+    },
+    {
+      "imei": "350030458976746",
+      "name": "Samsung Galaxy S26 · 18",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio"
+    },
+    {
+      "imei": "350030452702940",
+      "name": "Samsung Galaxy S26 · 19",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio"
+    },
+    {
+      "imei": "350030458284398",
+      "name": "Samsung Galaxy S26 · 20",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio"
+    },
+    {
+      "imei": "350009778047750",
+      "name": "Samsung Galaxy S26 Ultra · 1",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio"
+    },
+    {
+      "imei": "350009773493231",
+      "name": "Samsung Galaxy S26 Ultra · 2",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio"
+    },
+    {
+      "imei": "350009770294665",
+      "name": "Samsung Galaxy S26 Ultra · 3",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio"
+    },
+    {
+      "imei": "350009772520349",
+      "name": "Samsung Galaxy S26 Ultra · 4",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio"
+    },
+    {
+      "imei": "350009771202824",
+      "name": "Samsung Galaxy S26 Ultra · 5",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio"
+    },
+    {
+      "imei": "350009777255313",
+      "name": "Samsung Galaxy S26 Ultra · 6",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio"
+    },
+    {
+      "imei": "350009779934105",
+      "name": "Samsung Galaxy S26 Ultra · 7",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio"
+    },
+    {
+      "imei": "350009771220875",
+      "name": "Samsung Galaxy S26 Ultra · 8",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio"
+    },
+    {
+      "imei": "350009774470139",
+      "name": "Samsung Galaxy S26 Ultra · 9",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio"
+    },
+    {
+      "imei": "350009776537786",
+      "name": "Samsung Galaxy S26 Ultra · 10",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio"
     }
   ],
   "release": false,
-  "releaseWhy": "Falta: un segundo teléfono de pruebas en esta lista y que Duncan confirme si un IMEI liberado se puede volver a enrolar."
+  "releaseWhy": "Falta: un segundo teléfono de pruebas en esta lista y que Duncan confirme si un IMEI liberado se puede volver a enrolar.",
+  "retired": [
+    {
+      "imei": "350314792195282",
+      "name": "Virtual 2",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Oscar (2026-12-04) para probar el enrolamiento y el cambio",
+      "credit": "qa: el equipo del crédito 501916 de CeluRD Test (270) desde el 2026-12-04, inyectado para probar el cambio en el backoffice de qa (respaldo del IMEI original en candado/.data/qa-inject-backup-20261204.json)",
+      "platform": "enrolado el 2026-12-04 y trabado en Idle con Ready For Use en cola: sirve como equipo viejo hasta liberar (en transición no se libera); ya no sirve como nuevo",
+      "retired": "2026-12-04: sacado de la lista; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350314798321809",
+      "name": "Virtual 3",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Oscar (2026-12-04) para probar el enrolamiento y el cambio; enrolado el 2026-12-04 a las 14:58, quedó en Idle con Ready For Use en cola (en transición no se puede liberar)",
+      "platform": "enrolado el 2026-12-04 y trabado en Idle con Ready For Use en cola; a las 16:03 fue el actual de un cambio a Virtual 10 y liberarlo dio DEVICE_INVALID_STATE: sigue enrolado",
+      "retired": "2026-12-04: sacado de la lista; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350314794630971",
+      "name": "Virtual 4",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Oscar (2026-12-04) para probar el enrolamiento y el cambio",
+      "platform": "enrolado el 2026-12-04 y trabado en Idle con Ready For Use en cola: sirve como equipo viejo hasta liberar (en transición no se libera); ya no sirve como nuevo",
+      "retired": "2026-12-04: sacado de la lista; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350314794413741",
+      "name": "Virtual 5",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Oscar (2026-12-04) para probar el enrolamiento y el cambio",
+      "platform": "enrolado el 2026-12-04 y trabado en Idle con Ready For Use en cola: sirve como equipo viejo hasta liberar (en transición no se libera); ya no sirve como nuevo",
+      "retired": "2026-12-04: sacado de la lista; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350314797435907",
+      "name": "Virtual 6",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Oscar (2026-12-04) para probar el enrolamiento y el cambio",
+      "platform": "enrolado el 2026-12-04 y trabado en Idle con Ready For Use en cola: sirve como equipo viejo hasta liberar (en transición no se libera); ya no sirve como nuevo",
+      "retired": "2026-12-04: sacado de la lista; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350314790043120",
+      "name": "Virtual 8",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Oscar (2026-12-04) para probar el enrolamiento y el cambio",
+      "platform": "enrolado el 2026-12-04 y trabado en Idle con Ready For Use en cola: sirve como equipo viejo hasta liberar (en transición no se libera); ya no sirve como nuevo",
+      "retired": "2026-12-04: sacado de la lista; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350314797130573",
+      "name": "Virtual 9",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Oscar (2026-12-04) para probar el enrolamiento y el cambio",
+      "platform": "enrolado el 2026-12-04 a las 16:23 como el NUEVO del cambio desde Z Flip 8 · 1, y en Idle con Ready For Use en cola; ya no sirve como nuevo",
+      "retired": "2026-12-04: sacado de la lista; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350314794323148",
+      "name": "Virtual 10",
+      "virtual": true,
+      "note": "de un generador de imei.info; los pasó Oscar (2026-12-04) para probar el enrolamiento y el cambio",
+      "platform": "enrolado el 2026-12-04 a las 16:03 como el NUEVO de un cambio desde Virtual 3, y trabado en Idle con Ready For Use en cola; ya no sirve como nuevo",
+      "retired": "2026-12-04: sacado de la lista; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030457641341",
+      "name": "Samsung Galaxy S26 · 1",
+      "virtual": true,
+      "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
+      "platform": "enrolado el 2026-12-04 a las 15:53 y trabado en Idle con Ready For Use en cola (seguía así a los 5 min): en transición no se libera; ya no sirve como nuevo",
+      "retired": "2026-12-04: sacado de la lista; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030455073679",
+      "name": "Samsung Galaxy S26 · 2",
+      "virtual": true,
+      "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
+      "platform": "enrolado el 2026-12-04 a las 15:53 y trabado en Idle con Ready For Use en cola (seguía así a los 5 min): en transición no se libera; ya no sirve como nuevo",
+      "retired": "2026-12-04: sacado de la lista; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030459675487",
+      "name": "Samsung Galaxy S26 · 3",
+      "virtual": true,
+      "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
+      "platform": "enrolado el 2026-12-04 a las 16:08 como el NUEVO del cambio desde Virtual 7, y en Idle con Ready For Use en cola; ya no sirve como nuevo",
+      "retired": "2026-12-04: sacado de la lista; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030451435625",
+      "name": "Samsung Galaxy S26 · 5",
+      "virtual": true,
+      "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
+      "platform": "enrolado el 2026-12-04 a las 16:40 y trabado en Idle con Ready For Use en cola: en transición no se libera; ya no sirve como nuevo",
+      "retired": "2026-12-04: sacado de la lista; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030456696825",
+      "name": "Samsung Galaxy S26 · 6",
+      "virtual": true,
+      "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
+      "platform": "enrolado el 2026-12-04 a las 16:40 y trabado en Idle con Ready For Use en cola: en transición no se libera; ya no sirve como nuevo",
+      "retired": "2026-12-04: sacado de la lista; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030450569945",
+      "name": "Samsung Galaxy S26 · 7",
+      "virtual": true,
+      "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
+      "platform": "libre: sirve como equipo NUEVO de un cambio. No enrolarlo para probar: se gasta",
+      "retired": "2026-12-04: sacado de la lista; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030451810843",
+      "name": "Samsung Galaxy S26 · 8",
+      "virtual": true,
+      "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
+      "platform": "libre: sirve como equipo NUEVO de un cambio. No enrolarlo para probar: se gasta",
+      "retired": "2026-12-04: sacado de la lista; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257867462593",
+      "name": "Samsung Galaxy Z Flip 8 · 2",
+      "virtual": true,
+      "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
+      "platform": "enrolado el 2026-12-04 a las 15:53 y trabado en Idle con Ready For Use en cola (seguía así a los 5 min): en transición no se libera; ya no sirve como nuevo",
+      "retired": "2026-12-04: sacado de la lista; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257866162897",
+      "name": "Samsung Galaxy Z Flip 8 · 3",
+      "virtual": true,
+      "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
+      "platform": "enrolado el 2026-12-04 a las 16:40 y trabado en Idle con Ready For Use en cola: en transición no se libera; ya no sirve como nuevo",
+      "retired": "2026-12-04: sacado de la lista; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257869283369",
+      "name": "Samsung Galaxy Z Flip 8 · 5",
+      "virtual": true,
+      "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
+      "platform": "libre: sirve como equipo NUEVO de un cambio. No enrolarlo para probar: se gasta",
+      "retired": "2026-12-04: sacado de la lista; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007324855310",
+      "name": "Samsung Galaxy S25 Edge · 1",
+      "virtual": true,
+      "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
+      "platform": "enrolado el 2026-12-04 a las 15:53 y trabado en Idle con Ready For Use en cola (seguía así a los 5 min): en transición no se libera; ya no sirve como nuevo",
+      "retired": "2026-12-04: sacado de la lista; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007322639385",
+      "name": "Samsung Galaxy S25 Edge · 2",
+      "virtual": true,
+      "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
+      "platform": "enrolado el 2026-12-04 a las 15:53 y trabado en Idle con Ready For Use en cola (seguía así a los 5 min): en transición no se libera; ya no sirve como nuevo",
+      "retired": "2026-12-04: sacado de la lista; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007325321304",
+      "name": "Samsung Galaxy S25 Edge · 4",
+      "virtual": true,
+      "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
+      "platform": "libre: sirve como equipo NUEVO de un cambio. No enrolarlo para probar: se gasta",
+      "retired": "2026-12-04: sacado de la lista; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    }
+  ]
 }
