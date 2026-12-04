@@ -691,9 +691,6 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
               <div class="mono small muted">{{ qaImei }}</div>
             </div>
           </div>
-          <select v-if="qa.phones.length > 1" class="input input-sm mono" :value="qaImei" :disabled="qaBusy || qaSwapRunning" aria-label="Qué teléfono es hoy el celular" @change="qaSetFocus($event.target.value)">
-            <option v-for="p in qa.phones" :key="p.imei" :value="p.imei">{{ p.imei }}{{ p.name ? ` · ${p.name}` : '' }}</option>
-          </select>
           <div class="phone-state" :class="qaNow.cls">{{ qa.device ? qaNow.label : 'no está en la plataforma' }}</div>
           <div v-if="qaFocusVirtual" class="small muted">IMEI virtual, sin teléfono físico: se enrola y se libera, nunca se bloquea.</div>
           <div v-if="qaFocusVirtual && !qa.device" class="phone-actions">
@@ -712,6 +709,37 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
           <div v-if="qa.device" class="small muted">último contacto {{ clock(qa.device.lastCheckIn) }} · {{ qa.device.tenantName }}</div>
         </div>
         <div v-if="qa.error" class="field-error side-error">{{ qa.error }}</div>
+        <div class="section-title inv-head">
+          <span>Dispositivos</span>
+          <span class="inv-head-actions">
+            <span v-if="invAgo" class="small muted" :title="`Consultado ${invAgo}; se guarda un minuto`">{{ inv.loading ? 'consultando…' : invAgo }}</span>
+            <button type="button" class="region-action" :disabled="inv.loading || !qa.up" title="Volver a consultar la plataforma real" aria-label="Volver a consultar los dispositivos" @click="loadInventory(true)"><span class="ui-icon" data-icon="refresh" aria-hidden="true"></span></button>
+          </span>
+        </div>
+        <div class="inv-body">
+        <p v-if="inv.error" class="hint bad-text">{{ inv.error }}</p>
+        <p v-else-if="!inv.items.length" class="hint">{{ inv.loading ? 'Consultando la plataforma real…' : qa.up ? 'Sin teléfonos en la lista.' : 'El gateway QA no contesta.' }}</p>
+        <details v-for="g in invGroups" :key="g.key" class="accordion-item" :open="g.hasCurrent || g.key === 'real'">
+          <summary class="accordion-trigger">
+            <span class="inv-group-title"><span>{{ g.title }}</span><span class="small muted">{{ g.counts }}</span></span>
+            <span class="accordion-chev" aria-hidden="true">⌄</span>
+          </summary>
+          <div class="accordion-content">
+            <p v-if="g.note" class="hint">{{ g.note }}</p>
+            <ul class="inv-list">
+              <li v-for="x in g.items" :key="x.imei">
+                <button type="button" class="inv-row" :aria-current="x.imei === qaImei || x.imei === qaNewImei"
+                  :disabled="!invRole(x) || qaSwapRunning || (invRole(x) === 'old' && qaBusy)"
+                  :title="`${INV_KIND[x.kind].title}.${invRole(x) === 'old' ? ' Tocalo para que sea el equipo actual.' : invRole(x) === 'new' ? ' Tocalo para usarlo como IMEI nuevo.' : ''}`" @click="invPick(x)">
+                  <span class="inv-name">{{ invShort(x) }}<span v-if="invCredit(x)" class="inv-credit">crédito {{ invCredit(x) }}</span></span>
+                  <span class="inv-kind" :class="INV_KIND[x.kind].cls">{{ x.imei === qaImei ? 'actual · ' : x.imei === qaNewImei ? 'nuevo · ' : '' }}{{ INV_KIND[x.kind].label }}</span>
+                  <span class="inv-imei mono">{{ x.imei }}</span>
+                </button>
+              </li>
+            </ul>
+          </div>
+        </details>
+        </div>
       </div>
       <div v-else class="region-body">
         <div v-if="phone" class="phone-card">
@@ -1002,11 +1030,7 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
     <aside v-show="shown.aux" class="auxiliarybar" aria-label="El flujo y las hipótesis">
       <div class="rsz rsz-edge-left" v-resize="auxResize"></div>
       <div v-if="env === 'qa'" class="region-head">
-        <span>Paso a paso y equipos</span>
-        <div class="region-actions">
-          <span v-if="invAgo" class="small muted" :title="`Consultado ${invAgo}; se guarda un minuto`">{{ inv.loading ? 'consultando…' : invAgo }}</span>
-          <button type="button" class="region-action" :disabled="inv.loading || !qa.up" title="Volver a consultar la plataforma real" aria-label="Volver a consultar los equipos" @click="loadInventory(true)"><span class="ui-icon" data-icon="refresh" aria-hidden="true"></span></button>
-        </div>
+        <span>Paso a paso</span>
       </div>
       <div v-else class="region-head">
         <span>El flujo</span>
@@ -1015,11 +1039,9 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
         </div>
       </div>
       <div v-if="env === 'qa'" class="region-body inv-body">
-        <details class="accordion-item" open>
-          <summary class="accordion-trigger"><span>Paso a paso</span><span class="accordion-chev" aria-hidden="true">⌄</span></summary>
-          <div class="accordion-content">
+          <div class="inv-steps">
             <ol class="inv-howto">
-              <li>Tocá un equipo <strong>listo</strong> para que sea el <strong>actual</strong> (el que se va a cambiar).</li>
+              <li>En los dispositivos, a la izquierda, tocá uno <strong>listo</strong> para que sea el <strong>actual</strong> (el que se va a cambiar).</li>
               <li>Tocá uno <strong>libre</strong> para que sea el <strong>nuevo</strong>. No lo enroles antes: enrolado ya no sirve como nuevo.</li>
               <li>Dale «Cambiar IMEI» en «Cambiar el IMEI», al centro.</li>
             </ol>
@@ -1051,29 +1073,6 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
               </ol>
               <div v-if="!qaTimeline.length" class="empty-note">Todavía no pasó nada con este teléfono.</div>
           </div>
-        </details>
-        <p v-if="inv.error" class="hint bad-text">{{ inv.error }}</p>
-        <p v-else-if="!inv.items.length" class="hint">{{ inv.loading ? 'Consultando la plataforma real…' : qa.up ? 'Sin teléfonos en la lista.' : 'El gateway QA no contesta.' }}</p>
-        <details v-for="g in invGroups" :key="g.key" class="accordion-item" :open="g.hasCurrent || g.key === 'real'">
-          <summary class="accordion-trigger">
-            <span class="inv-group-title"><span>{{ g.title }}</span><span class="small muted">{{ g.counts }}</span></span>
-            <span class="accordion-chev" aria-hidden="true">⌄</span>
-          </summary>
-          <div class="accordion-content">
-            <p v-if="g.note" class="hint">{{ g.note }}</p>
-            <ul class="inv-list">
-              <li v-for="x in g.items" :key="x.imei">
-                <button type="button" class="inv-row" :aria-current="x.imei === qaImei || x.imei === qaNewImei"
-                  :disabled="!invRole(x) || qaSwapRunning || (invRole(x) === 'old' && qaBusy)"
-                  :title="`${INV_KIND[x.kind].title}.${invRole(x) === 'old' ? ' Tocalo para que sea el equipo actual.' : invRole(x) === 'new' ? ' Tocalo para usarlo como IMEI nuevo.' : ''}`" @click="invPick(x)">
-                  <span class="inv-name">{{ invShort(x) }}<span v-if="invCredit(x)" class="inv-credit">crédito {{ invCredit(x) }}</span></span>
-                  <span class="inv-kind" :class="INV_KIND[x.kind].cls">{{ x.imei === qaImei ? 'actual · ' : x.imei === qaNewImei ? 'nuevo · ' : '' }}{{ INV_KIND[x.kind].label }}</span>
-                  <span class="inv-imei mono">{{ x.imei }}</span>
-                </button>
-              </li>
-            </ul>
-          </div>
-        </details>
       </div>
       <div v-else class="region-body">
         <div class="aux-pad">
