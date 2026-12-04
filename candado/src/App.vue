@@ -362,7 +362,7 @@ const qaSwapRunning = ref(false)
 const qaSwapResult = ref(null)
 const qaSwapBlocked = computed(() => !qa.value.up ? 'el gateway QA no contesta'
   : qa.value.releasePending ? `el último cambio dejó sin liberar ${qa.value.releasePending}: liberalo primero`
-  : qa.value.device?.transitionQueue?.length ? `el actual tiene «${qa.value.device.transitionQueue.join(', ')}» en cola y la plataforma no lo deja liberar mientras tanto: elegí uno «listo» en Enrolados`
+  : qa.value.device?.transitionQueue?.length ? `el actual tiene «${qa.value.device.transitionQueue.join(', ')}» en cola y la plataforma no lo deja liberar mientras tanto: hace falta un virtual enrolado que no esté en cola`
   : !qaOthers.value.length ? `hace falta un segundo teléfono de pruebas en ${qa.value.config || 'qa-phones.json'}`
     : !qa.value.release && !qaFocusVirtual.value ? `liberar está apagado en ${qa.value.config || 'qa-phones.json'}${qa.value.releaseWhy ? ': ' + qa.value.releaseWhy : ''}`
       : '')
