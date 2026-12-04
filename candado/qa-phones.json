@@ -11,13 +11,15 @@
       "imei": "350314793142820",
       "name": "Virtual 1",
       "virtual": true,
-      "note": "de un generador de imei.info; los pasó Oscar (2026-12-04) para probar el enrolamiento y el cambio"
+      "note": "de un generador de imei.info; los pasó Oscar (2026-12-04) para probar el enrolamiento y el cambio",
+      "credit": "qa: el equipo del crédito 501917 de CeluRD Test (270) desde el 2026-12-04, inyectado para probar el cambio en el backoffice de qa (respaldo del IMEI original en candado/.data/qa-inject-backup-20261204.json)"
     },
     {
       "imei": "350314792195282",
       "name": "Virtual 2",
       "virtual": true,
-      "note": "de un generador de imei.info; los pasó Oscar (2026-12-04) para probar el enrolamiento y el cambio"
+      "note": "de un generador de imei.info; los pasó Oscar (2026-12-04) para probar el enrolamiento y el cambio",
+      "credit": "qa: el equipo del crédito 501916 de CeluRD Test (270) desde el 2026-12-04, inyectado para probar el cambio en el backoffice de qa (respaldo del IMEI original en candado/.data/qa-inject-backup-20261204.json)"
     },
     {
       "imei": "350314798321809",
