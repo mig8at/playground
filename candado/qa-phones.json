@@ -24,13 +24,6 @@
       "credit": "qa: fue el equipo del crédito 501917 hasta que se liberó; desde el 2026-12-04 16:10 el crédito tiene Z Flip 8 · 1"
     },
     {
-      "imei": "350030455195076",
-      "name": "Samsung Galaxy S26 · 4",
-      "virtual": true,
-      "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
-      "platform": "libre: sirve como equipo NUEVO de un cambio. No enrolarlo para probar: se gasta"
-    },
-    {
       "imei": "350030450101905",
       "name": "Samsung Galaxy S26 · 9",
       "virtual": true,
@@ -322,6 +315,20 @@
       "name": "Samsung Galaxy S26 Ultra · 10",
       "virtual": true,
       "note": "de un generador de imei.info; los pasó Miguel el 2026-12-04 (tercera tanda) para dejar algunos listos para el cambio"
+    },
+    {
+      "imei": "359257861049990",
+      "name": "Generado Z Flip 8 · 4",
+      "virtual": true,
+      "note": "generado por Claude el 2026-12-04 con el TAC 35925786 (serie al azar y dígito de Luhn) para probar si el modelo decide que llegue a Ready For Use",
+      "platform": "enrolado el 2026-12-04 a las 17:07 y en Ready For Use: sirve como equipo VIEJO de un cambio (se libera con SOLD_FOR_CASH); ya no sirve como nuevo"
+    },
+    {
+      "imei": "350009771738405",
+      "name": "Generado S26 Ultra · 2",
+      "virtual": true,
+      "note": "generado por Claude el 2026-12-04 con el TAC 35000977 (serie al azar y dígito de Luhn) para probar si el modelo decide que llegue a Ready For Use",
+      "platform": "enrolado el 2026-12-04 a las 17:07 y en Ready For Use: sirve como equipo VIEJO de un cambio (se libera con SOLD_FOR_CASH); ya no sirve como nuevo"
     }
   ],
   "release": false,
@@ -494,6 +501,56 @@
       "virtual": true,
       "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
       "platform": "libre: sirve como equipo NUEVO de un cambio. No enrolarlo para probar: se gasta",
+      "retired": "2026-12-04: sacado de la lista; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030455195076",
+      "name": "Samsung Galaxy S26 · 4",
+      "virtual": true,
+      "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
+      "platform": "libre: sirve como equipo NUEVO de un cambio. No enrolarlo para probar: se gasta",
+      "retired": "2026-12-04: sacado de la lista; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257869700206",
+      "name": "Generado Z Flip 8 · 1",
+      "virtual": true,
+      "note": "generado por Claude el 2026-12-04 con el TAC 35925786 (serie al azar y dígito de Luhn) para probar si el modelo decide que llegue a Ready For Use",
+      "retired": "2026-12-04: sacado de la lista; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257869781727",
+      "name": "Generado Z Flip 8 · 2",
+      "virtual": true,
+      "note": "generado por Claude el 2026-12-04 con el TAC 35925786 (serie al azar y dígito de Luhn) para probar si el modelo decide que llegue a Ready For Use",
+      "retired": "2026-12-04: sacado de la lista; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257863682954",
+      "name": "Generado Z Flip 8 · 3",
+      "virtual": true,
+      "note": "generado por Claude el 2026-12-04 con el TAC 35925786 (serie al azar y dígito de Luhn) para probar si el modelo decide que llegue a Ready For Use",
+      "retired": "2026-12-04: sacado de la lista; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009771100762",
+      "name": "Generado S26 Ultra · 1",
+      "virtual": true,
+      "note": "generado por Claude el 2026-12-04 con el TAC 35000977 (serie al azar y dígito de Luhn) para probar si el modelo decide que llegue a Ready For Use",
+      "retired": "2026-12-04: sacado de la lista; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009776265412",
+      "name": "Generado S26 Ultra · 3",
+      "virtual": true,
+      "note": "generado por Claude el 2026-12-04 con el TAC 35000977 (serie al azar y dígito de Luhn) para probar si el modelo decide que llegue a Ready For Use",
+      "retired": "2026-12-04: sacado de la lista; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009772993967",
+      "name": "Generado S26 Ultra · 4",
+      "virtual": true,
+      "note": "generado por Claude el 2026-12-04 con el TAC 35000977 (serie al azar y dígito de Luhn) para probar si el modelo decide que llegue a Ready For Use",
       "retired": "2026-12-04: sacado de la lista; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
     }
   ]
