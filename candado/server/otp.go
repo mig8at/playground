@@ -15,6 +15,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math/big"
+	mrand "math/rand"
 	"net/http"
 	"net/url"
 	"strings"
@@ -117,6 +118,20 @@ func (s *Server) deliver(kind, text string) {
 
 func (s *Server) otpAPI(w http.ResponseWriter, r *http.Request, path string) bool {
 	switch {
+	case path == "/imei-credits" && r.Method == "POST":
+		// El primer paso de la revisión: buscar el IMEI en los créditos de Creditop, en la base, como el backend
+		// (imei_in_use). Tarda lo de un pedido al backend: 300 ms ±20 %, SUPUESTO (no se midió).
+		var in struct{ IMEI string }
+		_ = json.NewDecoder(r.Body).Decode(&in)
+		time.Sleep(time.Duration(240+mrand.Intn(121)) * time.Millisecond)
+		s.mu.Lock()
+		taken := false
+		for _, x := range s.st.OtherCredits {
+			taken = taken || x == in.IMEI
+		}
+		s.mu.Unlock()
+		writeJSON(w, 200, map[string]bool{"taken": taken})
+
 	case path == "/imei-check" && r.Method == "POST":
 		var in struct{ Tenant, Old, IMEI string }
 		_ = json.NewDecoder(r.Body).Decode(&in)

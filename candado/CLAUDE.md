@@ -24,8 +24,10 @@ operación (`fault`) y el ensayo con otro orden o tenant (`swap`). El servidor n
 - **Centro, cambiar el IMEI:** el IMEI nuevo («Generar» da uno válido), «Pedir el cambio», el código del cliente, las
   fallas marcadas y los pasos del cambio con su HTTP y su código.
 - **El IMEI nuevo se revisa solo** (desde el 2026-12-04, `server/otp.go`), al pegarlo o al teclear el dígito 15: primero
-  sin preguntar (15 dígitos, Luhn, distinto del actual) y, si pasa, una consulta a la plataforma por el gateway
-  (`POST /api/imei-check`), que tarda lo que la consulta real (la demora de la plataforma simulada, abajo). Mientras consulta, el botón dice «Consultando…» y está apagado; «Pedir el cambio» se
+  sin preguntar (15 dígitos, Luhn, distinto del actual); si pasa, en dos pasos como el backend: la búsqueda en los
+  créditos de Creditop (`POST /api/imei-credits`, «buscando el IMEI en los créditos de Creditop…», 300 ms ±20 %,
+  SUPUESTO: no se midió) y, si no es de otro crédito, una consulta a la plataforma por el gateway
+  (`POST /api/imei-check`, «consultando la plataforma…»), que tarda lo que la consulta real (la demora de la plataforma simulada, abajo). Mientras consulta, el botón dice «Consultando…» y está apagado; «Pedir el cambio» se
   habilita sólo con ✓. ⚠ La consulta sólo dice si el IMEI **ya está
   enrolado**: si se PUEDE enrolar no lo sabe nadie hasta enrolarlo (en la plataforma real un IMEI inventado contesta igual
   que uno libre, medido con los teléfonos de prueba de qa). El backend hace la misma revisión, pero al pedir el cambio.

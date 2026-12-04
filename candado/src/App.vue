@@ -286,6 +286,13 @@ async function onNewImei(v) {
   if (imei.length < 15) { imeiCheck.value = imei ? { state: 'idle', text: `faltan ${15 - imei.length} dígitos` } : null; return }
   if (!luhnOK(imei)) { imeiCheck.value = { state: 'bad', text: 'el último dígito no cuadra (Luhn): revisá que esté bien copiado' }; return }
   if (phone.value && imei === phone.value.imei) { imeiCheck.value = { state: 'bad', text: 'es el mismo IMEI que tiene hoy el crédito' }; return }
+  // Dos pasos, como el backend: primero la base (¿es el equipo de otro crédito?) y, si no, la plataforma.
+  imeiCheck.value = { state: 'checking', text: 'buscando el IMEI en los créditos de Creditop…' }
+  try {
+    const c = await api('POST', '/imei-credits', { imei })
+    if (seq !== checkSeq) return
+    if (c.taken) { imeiCheck.value = { state: 'bad', text: 'ya está asociado a otro crédito vigente' }; return }
+  } catch (e) { if (seq === checkSeq) imeiCheck.value = { state: 'bad', text: e.message }; return }
   imeiCheck.value = { state: 'checking', text: 'consultando la plataforma…' }
   setTimeout(load, 150) // para que la consola alcance a mostrar la consulta en curso
   try {
