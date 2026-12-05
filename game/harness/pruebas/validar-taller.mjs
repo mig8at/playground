@@ -1,11 +1,11 @@
-// EL TALLER: PINTAR UN VEHÍCULO EN LA CIUDAD (2026-11-27, Miguel: «al hacer clic pasa a primer plano y te deja seleccionar las áreas a pintar y
+// EL TALLER: PINTAR TU CARRO EN LA CIUDAD (2026-11-27, Miguel: «al hacer clic pasa a primer plano y te deja seleccionar las áreas a pintar y
 // se habilita el botón pintar»): la ciudad en el navegador sin ventana (con el servidor en 5181), con los ganchos de desarrollo:
-//  · «Sí, pintar» sobre un bus abre el taller: el bus solo en el estudio (el mundo fuera de la escena), el paso de las partes con un botón por
-//    lienzo de la carrocería, y la vista corrida a la izquierda del panel;
+//  · tu carro (el que la prueba compra en el salón del concesionario) abre el taller: solo en el estudio (el mundo fuera de la escena), con
+//    un botón por lienzo de la carrocería, y la vista corrida a la izquierda del panel;
 //  · abre derecho a pintar TODA la carrocería —la piel, lib/piel3d.js—, sin paso de elegir partes (2026-11-28);
-//  · con el ratón de verdad —eventos del puntero sobre el lienzo, un trazo de punta a punta del costado— se pinta, sólo en las partes elegidas;
-//  · Esc vuelve a las partes y otro Esc sale: el mundo vuelve, la vista deja de correrse, lo pintado queda guardado en este navegador por
-//    vehículo y en la calle va encima del bus —con su textura— y lo sigue cuando anda (en los cuadros en que se ve: oculto, no se mueve).
+//  · con el ratón de verdad —eventos del puntero sobre el lienzo, un trazo de punta a punta del costado— se pinta, en una sola cara;
+//  · Esc sale: el mundo vuelve, la vista deja de correrse, lo pintado queda guardado en este navegador por la placa del carro y va encima de
+//    él en el salón, con su textura. (Hasta el 2026-12-05 se probaba con un bus de la calle; el tráfico se borró.)
 //  · los interiores: adentro de un apartamento, de un local (un cuarto sin departamento) y de una casa del monte, Mayús marca ese lugar —el
 //    velo y el borde sobre sus paredes de adentro—, sale
 //    la pregunta —su vista, sola sobre un plano: una escena propia sin la ciudad, que se suelta al aceptar— y «Sí, pintar» entra a su casa de
@@ -15,29 +15,9 @@
 // Uso: node harness/pruebas/validar-taller.mjs
 import {abrirNavegador} from './navegador.mjs';
 const fallas=[],nav=await abrirNavegador({ancho:1280,alto:720});let r={};
-try{const p=await nav.abrir('http://localhost:5181/ciudad?lugar=bogota&jugadores=3&ciudad=1&usuario=prueba-taller&trafico=1');/* (otro usuario: los borradores de la prueba no le toman paredes a nadie, y se sueltan) */
+try{const p=await nav.abrir('http://localhost:5181/ciudad?lugar=bogota&jugadores=3&ciudad=1&usuario=prueba-taller');/* (otro usuario: los borradores de la prueba no le toman paredes a nadie, y se sueltan) */
  await p.evaluar(`(async()=>{try{localStorage.removeItem('mycity:vehiculos:pintura');}catch{}for(let i=0;i<120&&!(window.__demo&&window.__demo.recuadro);i++)await new Promise(r=>setTimeout(r,1000));await new Promise(r=>setTimeout(r,2500));return 1})()`,{tiempo:150000});
  r=JSON.parse(await p.evaluar(`(async()=>{const d=window.__demo,THREE=d.THREE,out={},cv=d.renderer.domElement,cuadro=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
-  const v=d.traffic?.vehicles.find(q=>q.type==='bus');if(!v)out.sinBus=true;else{const i=d.traffic.vehicles.indexOf(v);/* (sin tráfico desde el 2026-12-05 —el bus quedó en game/archivo/—: lo del bus corre sólo con un bus en la calle) */
-  d.entrarTaller({tipo:'vehiculo',v,puede:true,nombre:'el bus de prueba'});await cuadro();
-  out.abre={taller:!!d.taller,fase:d.taller?.fase,partes:d.taller?.partes.length,lienzos:d.enTaller?.C.lienzos.length,mundoFuera:!d.scene.children.includes(d.mundo.group),corrida:!!d.camera.view?.enabled&&d.camera.view.offsetX>0};
-  out.todo={fase:d.taller.fase,elegidas:d.taller.elegidas.length,partes:d.taller.partes.length};
-  // (de costado al lado del conductor —el +x del bus—, y un trazo con el puntero de punta a punta, bajo las ventanas)
-  d.orbita.yaw=v.yaw+Math.PI/2;d.orbita.pitch=.15;d.grosorTaller.value=4;d.pincelTaller.value=5;d.step(1/30);await cuadro();
-  const C=d.enTaller.C,lz=C.lienzos[0];C.group.updateMatrixWorld(true);const R=cv.getBoundingClientRect();
-  const aPantalla=fz=>{const q=new THREE.Vector3(v.wid/2,.85,(fz-.5)*v.len*.9).applyMatrix4(C.group.matrixWorld).project(d.camera);return {x:R.left+(q.x+1)/2*R.width,y:R.top+(1-q.y)/2*R.height};};
-  const ev=(t,pt,el)=>el.dispatchEvent(new PointerEvent(t,{clientX:pt.x,clientY:pt.y,button:0,buttons:t==='pointerup'?0:1,bubbles:true,pointerId:1,pointerType:'mouse'}));
-  const a=aPantalla(0),b=aPantalla(1);ev('pointerdown',a,cv);for(let k=1;k<=6;k++)ev('pointermove',{x:a.x+(b.x-a.x)*k/6,y:a.y+(b.y-a.y)*k/6},window);ev('pointerup',b,window);
-  const caras=new Set();lz.g.d.forEach((x,i)=>{if(x)caras.add(lz.carta[i]);});out.pinta={total:d.taller.n,caras:caras.size,largo:Math.round(v.len/lz.L.px),piel:lz.L.cols+'×'+lz.L.rows,pintables:C.piel.pintables};
-  // (Esc sale: ya no hay paso de partes)
-  const tecla=c=>window.dispatchEvent(new KeyboardEvent('keydown',{code:c,bubbles:true}));tecla('Escape');await cuadro();await new Promise(r=>setTimeout(r,600));
-  out.sale={taller:!!d.taller,mundo:d.scene.children.includes(d.mundo.group),corrida:!!d.camera.view?.enabled};
-  let guardado={};try{guardado=JSON.parse(localStorage.getItem('mycity:vehiculos:pintura')||'{}');}catch{}const clave=Object.keys(guardado).find(k=>k.endsWith(':bus:'+i));out.guarda={clave:clave||null,lienzos:clave?Object.keys(guardado[clave]):[]};
-  // (en la calle: la calcomanía del bus, con textura, en su lugar mientras anda)
-  const e=[...d.calcasCiudad.entries()].find(([k])=>k===clave)?.[1];let lejos=0,vistos=0;const x0=v.x,z0=v.z,mide=()=>{if(!e||!e.c.group.visible)return;vistos++;lejos=Math.max(lejos,Math.hypot(e.c.group.position.x-v.x,e.c.group.position.z-v.z));};
-  /* (el jugador, junto al bus: lejos, el bus se oculta y su calcomanía no se mueve —no se dibuja—; sólo cuentan los cuadros en que se ve) */
-  for(let k=0;k<30*20;k++){d.traffic.update(1/30,{player:null,people:[]});if(k%15===0){d.player.x=v.x+Math.cos(v.yaw)*6;d.player.z=v.z-Math.sin(v.yaw)*6;await new Promise(r=>requestAnimationFrame(r));mide();}}
-  out.calle={hay:!!e,textura:!!e?.c.lienzos[0]?.malla.material.map,anduvo:+Math.hypot(v.x-x0,v.z-z0).toFixed(1),separado:+lejos.toFixed(3),vistos,enLaEscena:!!e?.c.group.parent?.parent};}
   // (LOS INTERIORES: adentro de un apartamento, Mayús lo marca —su contorno, un cuadro por cuarto—; la pregunta lo nombra y su vista va con el
   // corte de la casa de muñecas; «Sí, pintar» entra al apartamento cortado)
   // (tres casos: un apartamento, un cuarto sin departamento —un local— y una casa del monte; en cada uno, el jugador adentro)
@@ -53,16 +33,31 @@ try{const p=await nav.abrir('http://localhost:5181/ciudad?lugar=bogota&jugadores
    for(const a of [0,1.57,3.14,4.71,.78,2.35,3.92,5.5]){const px=x.x+Math.sin(a)*3.2,pz=x.z+Math.cos(a)*3.2;d.player.x=px;d.player.z=pz;d.player.feet=y0;d.player.vy=0;for(let k=0;k<3;k++)await cuadro();d.euler.set(-.3,Math.atan2(-(x.x-px),-(x.z-pz)),0,'YXZ');d.camera.quaternion.setFromEuler(d.euler);d.teclas.add('ShiftLeft');for(let k=0;k<3;k++)await cuadro();m=d.mirado;d.teclas.delete('ShiftLeft');if(m?.mio)break;}
    let vista=false,titulo=null,silueta=false;if(m?.mio){d.teclas.add('ShiftLeft');await cuadro();{const P=d.composer.passes.find(q=>q.selectedObjects);silueta=!!P?.enabled&&P.selectedObjects.length===1;}d.abrirPregunta();d.teclas.delete('ShiftLeft');await cuadro();const V=d.vista3d;vista=!!V&&!V.S.children.includes(d.mundo.group);titulo=d.pregunta?.titulo||null;d.cerrarPregunta();}
    out.carro={mio:!!m?.mio,titulo,vista,silueta,suelta:!d.vista3d,sinSilueta:!d.composer.passes.find(q=>q.selectedObjects)?.enabled};}}
+  // (EL TALLER CON TU CARRO —el que se acaba de comprar en el salón; desde el 2026-12-05 no hay buses en la calle—: abre derecho a pintar, un
+  // trazo de punta a punta del costado, Esc sale; lo pintado queda guardado por su placa y va encima del carro en el salón)
+  {const x=d.exhibidos[0];if(!x)out.abre={sinCarro:true};else{d.entrarTaller({tipo:'vehiculo',mio:x,puede:true,nombre:'tu carro'});await cuadro();
+  out.abre={taller:!!d.taller,fase:d.taller?.fase,partes:d.taller?.partes.length,lienzos:d.enTaller?.C.lienzos.length,mundoFuera:!d.scene.children.includes(d.mundo.group),corrida:!!d.camera.view?.enabled&&d.camera.view.offsetX>0};
+  out.todo={fase:d.taller?.fase,elegidas:d.taller?.elegidas.length,partes:d.taller?.partes.length};
+  if(d.taller){d.orbita.yaw=(x.ry||0)+Math.PI/2;d.orbita.pitch=.15;d.grosorTaller.value=4;d.pincelTaller.value=5;d.step(1/30);await cuadro();
+  const C=d.enTaller.C,lz=C.lienzos[0],g=C.piel.geo;g.computeBoundingBox();const B=g.boundingBox,largo=B.max.z-B.min.z;C.group.updateMatrixWorld(true);const R=cv.getBoundingClientRect();
+  const aPantalla=fz=>{const q=new THREE.Vector3(B.max.x,B.min.y+(B.max.y-B.min.y)*.35,B.min.z+largo*(.05+.9*fz)).applyMatrix4(C.group.matrixWorld).project(d.camera);return {x:R.left+(q.x+1)/2*R.width,y:R.top+(1-q.y)/2*R.height};};
+  const ev=(t,pt,el)=>el.dispatchEvent(new PointerEvent(t,{clientX:pt.x,clientY:pt.y,button:0,buttons:t==='pointerup'?0:1,bubbles:true,pointerId:1,pointerType:'mouse'}));
+  const a=aPantalla(0),b=aPantalla(1);ev('pointerdown',a,cv);for(let k=1;k<=6;k++)ev('pointermove',{x:a.x+(b.x-a.x)*k/6,y:a.y+(b.y-a.y)*k/6},window);ev('pointerup',b,window);
+  const caras=new Set();lz.g.d.forEach((v,i)=>{if(v)caras.add(lz.carta[i]);});out.pinta={total:d.taller.n,caras:caras.size,largo:Math.round(largo/lz.L.px),piel:lz.L.cols+'×'+lz.L.rows,pintables:C.piel.pintables};
+  const tecla=c=>window.dispatchEvent(new KeyboardEvent('keydown',{code:c,bubbles:true}));tecla('Escape');await cuadro();await new Promise(r=>setTimeout(r,600));
+  out.sale={taller:!!d.taller,mundo:d.scene.children.includes(d.mundo.group),corrida:!!d.camera.view?.enabled};
+  let guardado={};try{guardado=JSON.parse(localStorage.getItem('mycity:vehiculos:pintura')||'{}');}catch{}const clave='carro:'+x.id;out.guarda={clave:guardado[clave]?clave:null,lienzos:guardado[clave]?Object.keys(guardado[clave]):[]};
+  const e=d.calcasCiudad.get(clave);out.calle={hay:!!e,textura:!!e?.c.lienzos[0]?.malla.material.map,enLaEscena:!!e?.c.group.parent?.parent,separado:e?+Math.hypot(e.c.group.position.x-x.x,e.c.group.position.z-x.z).toFixed(3):null};}}}
   try{localStorage.removeItem('mycity:vehiculos:pintura');}catch{}return JSON.stringify(out);})()`,{tiempo:120000}));
 }finally{await nav.cerrar();}
-if(!r.sinBus){
+if(r.abre?.sinCarro)fallas.push('no hay un carro tuyo para probar el taller');else{
  const A=r.abre;if(!A.taller)fallas.push('el taller no abre');if(!A.partes||A.partes!==A.lienzos)fallas.push(`las partes del panel (${A.partes}) no son los lienzos (${A.lienzos})`);
  if(!A.mundoFuera)fallas.push('en el taller la ciudad sigue en la escena');if(!A.corrida)fallas.push('la vista no se corre a la izquierda del panel');
  const T=r.todo;if(T.fase!=='pintar'||T.elegidas!==T.partes)fallas.push('el taller no abre derecho a pintar todo, sin elegir partes');
  const P=r.pinta;if(P.total<P.largo*.6*2)fallas.push(`el trazo de punta a punta pintó ${P.total} píxeles (largo ${P.largo}, pincel de 4): el puntero no pinta o deja huecos`);if(P.caras!==1)fallas.push(`el trazo pintó en ${P.caras} caras de la piel: el pincel salta de una cara a otra`);
  const S=r.sale;if(S.taller)fallas.push('Esc no sale del taller');if(!S.mundo)fallas.push('al salir la ciudad no vuelve a la escena');if(S.corrida)fallas.push('al salir la vista sigue corrida');
- if(!r.guarda.clave||!r.guarda.lienzos.includes('carroceria'))fallas.push('lo pintado no queda guardado por vehículo');
- const K=r.calle;if(!K.hay)fallas.push('en la calle el bus no lleva lo pintado');else{if(!K.textura)fallas.push('la calcomanía de la calle perdió su textura');if(!K.enLaEscena)fallas.push('la calcomanía no está en la escena');if(!K.vistos)fallas.push('el bus pintado no se vio en ningún cuadro');if(K.separado>.01)fallas.push(`la calcomanía se separa del bus (${K.separado} m)`);}}
+ if(!r.guarda.clave||!r.guarda.lienzos.includes('carroceria'))fallas.push('lo pintado no queda guardado por la placa de tu carro');
+ const K=r.calle;if(!K?.hay)fallas.push('en el salón tu carro no lleva lo pintado');else{if(!K.textura)fallas.push('la calcomanía perdió su textura');if(!K.enLaEscena)fallas.push('la calcomanía no está en la escena');if(K.separado>.01)fallas.push(`la calcomanía no está sobre tu carro (${K.separado} m)`);}}
 {const A=r.adentro||{};for(const [k,o] of Object.entries({apto:'apartamento',local:'local',casa:'casa'})){const C=A[k];if(!C||C.sinLugar){fallas.push(`no hay un ${o} para probar los interiores`);continue;}
   const e=C.espera,bien=C.tipo==='depto'&&C.D&&(e.unidad!=null?C.D.unidad===e.unidad:e.casa!=null?C.D.casa===e.casa:C.D.cuarto===e.cuarto&&C.D.lote===e.lote);if(!bien)fallas.push(`adentro del ${o}, Mayús marca otra cosa (${C.tipo} ${JSON.stringify(C.D)})`);
   if(!/^¿Quieres pintar/.test(C.titulo||''))fallas.push(`la pregunta adentro del ${o} no sale`);if(!C.entra||!C.paredes)fallas.push(`«Sí, pintar» no abre el editor con las paredes del ${o}${C.razon?' — '+C.razon:''}`);if(C.entra&&!C.sinModo)fallas.push(`«Sí, pintar» en el ${o} no va derecho a la obra en 3D (pasa por elegir, o abre el plano)`);if(!C.sale)fallas.push(`al salir del editor del ${o} queda algo a la vista`);if(!C.camina)fallas.push(`al salir del ${o} sigue el modo pintar: se vuelve a caminar (el estándar)`);if(!C.silueta)fallas.push(`adentro del ${o}, Mayús no le pone el velo y el borde a sus paredes`);if(!C.vista)fallas.push(`la vista del ${o} no va sola sobre su plano (escena propia, sin la ciudad)`);if(!C.suelta)fallas.push(`al aceptar, la vista del ${o} no se suelta`);}}

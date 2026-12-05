@@ -1,11 +1,10 @@
 // LOS AUTOS, CON SUS NIVELES DE DETALLE (2026-11-26, Miguel: «una mesa para los autos… varias versiones de diseños de carros… con un slider de
 // cómo pierde triángulos cuando está lejos… así ya quedan optimizados para meterlos al mapa: lejos, pocos triángulos; cerca, muchos más»).
 // Cada diseño se arma por cálculo, de su perfil de costado —la carrocería de abajo y la cabina de vidrio, extruidas a lo ancho—, en las
-// medidas del catálogo (engine/concesionario.js CARROS) o las del taxi, la patrulla y el bus (CAJAS, aquí), y en NIVELES:
+// medidas del catálogo (engine/concesionario.js CARROS), y en NIVELES (el taxi, la patrulla y el bus se fueron el 2026-12-05):
 //  · 0, entero (2026-11-26, «más detalle y más bonitos, pero cuadraditos»): la carrocería cuadrada con chaflanes, la cabina hueca con sus
 //    parantes y vidrios que de cerca se ven transparentes, el interior (tablero, timón, asientos), las juntas de las puertas con sus manijas, el
-//    estribo, los guardabarros, ruedas de 12 lados con su tapa, faros, stops, parachoques, parrilla, espejos y placas; el bus, la cabina hueca
-//    de engine/cabina.js con sus 30 asientos —la misma en la que se sienta el jugador—;
+//    estribo, los guardabarros, ruedas de 12 lados con su tapa, faros, stops, parachoques, parrilla, espejos y placas;
 //  · 1: la misma carrocería con menos cortes, la cabina cerrada con vidrios oscuros, ruedas de 8 lados, faros y stops;
 //  · 2: el perfil sin pasos de rueda, ventanas lisas, ruedas de 6 lados;
 //  · 3: dos cajas —la de abajo y la cabina—, 24 triángulos.
@@ -14,13 +13,10 @@
 // Cada nivel son tres geometrías, para instanciar: `pintura` —lo que va del color del auto: la carrocería, la cabina, los espejos; en blanco,
 // así el color de cada instancia es el suyo—, `fijo` —ruedas, faros, interior…, con su color en los vértices, sin teñir— y `vidrio` —los
 // vidrios del nivel 0, con materialVidrio—.
-// Marco: +z hacia adelante, +y arriba, x a lo ancho; el centro de la caja a ras del suelo (como engine/cabina.js y el tráfico).
+// Marco: +z hacia adelante, +y arriba, x a lo ancho; el centro de la caja a ras del suelo (como los salones del concesionario).
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {CARROS} from '../engine/concesionario.js';
-// (las medidas del taxi, la patrulla y el bus —eran las cajas del tráfico, engine/trafico.js, que quedó en game/before/ el 2026-12-05—)
-const CAJAS={taxi:{len:4.2,wid:1.76,alto:1.5},cop:{len:4.4,wid:1.8,alto:1.5},bus:{len:8.5,wid:2.45,alto:3}};
-import {cabinaDe,ojo as ojoAsiento} from '../engine/cabina.js';
 
 export const NIVELES=4;
 export const AUTOS_DETALLE={px:[60,25,10],vuelve:1.15};
@@ -37,10 +33,7 @@ export const DISENOS=[
  {id:'sedan',nombre:'Sedán',...med(C('sedan')),forma:{ws:.66,rf:.54,rb:.3,rw:.2,cintura:.56,capo:.12,cola:.05,puertas:4},rueda:.31},
  {id:'deportivo',nombre:'Deportivo',...med(C('deportivo')),forma:{ws:.6,rf:.44,rb:.24,rw:.07,cintura:.55,capo:.1,cola:.06,puertas:2},rueda:.29},
  {id:'camioneta',nombre:'Camioneta',...med(C('camioneta')),forma:{ws:.72,rf:.63,rb:.07,rw:.03,cintura:.6,capo:.1,cola:.06,puertas:4},rueda:.37},
- {id:'pickup',nombre:'Pickup',...med(C('pickup')),forma:{ws:.74,rf:.65,rb:.43,rw:.41,cintura:.58,capo:.1,cola:.02,platon:.38,puertas:2},rueda:.38},
- {id:'taxi',nombre:'Taxi',len:CAJAS.taxi.len,wid:CAJAS.taxi.wid,alto:CAJAS.taxi.alto,color:'#f6c90e',forma:{ws:.66,rf:.54,rb:.3,rw:.2,cintura:.56,capo:.12,cola:.05,puertas:4},rueda:.31,extra:'taxi'},
- {id:'patrulla',nombre:'Patrulla',len:CAJAS.cop.len,wid:CAJAS.cop.wid,alto:CAJAS.cop.alto,color:'#2a57d6',forma:{ws:.66,rf:.54,rb:.3,rw:.2,cintura:.56,capo:.12,cola:.05,puertas:4},rueda:.32,extra:'patrulla'},
- {id:'bus',nombre:'Bus',len:CAJAS.bus.len,wid:CAJAS.bus.wid,alto:CAJAS.bus.alto,color:'#e4572e',bus:true,rueda:.5}];
+ {id:'pickup',nombre:'Pickup',...med(C('pickup')),forma:{ws:.74,rf:.65,rb:.43,rw:.41,cintura:.58,capo:.1,cola:.02,platon:.38,puertas:2},rueda:.38}];
 function med(c){return {len:c.largo,wid:c.ancho,alto:c.alto,color:c.color};}
 export const disenoDe=id=>DISENOS.find(d=>d.id===id)||DISENOS[1];
 
@@ -76,7 +69,7 @@ function perfilCabina(d){const {len:L,alto}=d,F=d.forma,cint=alto*F.cintura,z=f=
 
 // UN AUTO EN UN NIVEL: {pintura, fijo, tris}
 const memo=new Map();
-export function geometriaAuto(id,nivel){const k=id+':'+nivel;if(memo.has(k))return memo.get(k);const d=disenoDe(id),r=d.bus?bus(d,nivel):nivel<=1?autoCerca(d,nivel):auto(d,nivel);
+export function geometriaAuto(id,nivel){const k=id+':'+nivel;if(memo.has(k))return memo.get(k);const d=disenoDe(id),r=nivel<=1?autoCerca(d,nivel):auto(d,nivel);
  const unir=gs=>gs?.length?mergeGeometries(gs):limpiar(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute([],3)));
  const g={pintura:unir(r.pintura),fijo:unir(r.fijo),vidrio:unir(r.vidrio),ojos:r.ojos||[]};g.tris=(g.pintura.attributes.position.count+g.fijo.attributes.position.count+g.vidrio.attributes.position.count)/3;
  const bb=new THREE.Box3();for(const x of [g.pintura,g.fijo,g.vidrio]){x.computeBoundingBox();if(x.attributes.position.count)bb.union(x.boundingBox);}g.caja=bb;memo.set(k,g);return g;}
@@ -105,8 +98,6 @@ function auto(d,n){const {len:L,wid:W,alto}=d,F=d.forma,cint=alto*F.cintura,gw=W
   const yf=cint-F.capo-.14,yb=cint-F.cola-.08;for(const sx of [-1,1]){fijo.push(caja(.36,.12,.04,sx*(W/2-.26),yf,L/2+.005,COL.faro),caja(.34,.12,.04,sx*(W/2-.25),yb,-L/2-.005,COL.stop));}
   if(n===0){fijo.push(caja(W-.1,.16,.08,0,.3,L/2-.02,COL.parachoques),caja(W-.1,.16,.08,0,.32,-L/2+.02,COL.parachoques),caja(W*.42,.12,.03,0,yf,L/2+.01,COL.negro),caja(.42,.11,.02,0,.48,-L/2-.01,COL.placa),caja(.42,.11,.02,0,.42,L/2+.03,COL.placa));
    for(const sx of [-1,1])pintura.push(caja(.12,.08,.16,sx*(W/2+.04),cint+.06,frente(cint)-.12));}}
- if(d.extra==='taxi'&&n<=2)fijo.push(caja(.5,.14,.22,0,alto+.07,z((F.rf+F.rb)/2),COL.amarillo));
- if(d.extra==='patrulla'&&n<=2){const zc=z((F.rf+F.rb)/2);if(n===2)fijo.push(caja(1,.1,.24,0,alto+.05,zc,COL.blanco));else fijo.push(caja(.44,.1,.24,-.26,alto+.05,zc,COL.azul),caja(.44,.1,.24,.26,alto+.05,zc,COL.rojo),caja(.1,.1,.24,0,alto+.05,zc,COL.negro));}
  return {pintura,fijo};}
 
 // ======== DE CERCA: LA CARROCERÍA REDONDEADA, LAS PUERTAS, EL INTERIOR Y LOS VIDRIOS (2026-11-26, Miguel: «haz los carros más redondeados y
@@ -209,11 +200,7 @@ function autoCerca(d,n){const f=formaDe(d),F=d.forma,{L,W,alto,cl,cint,r,zr,ra}=
    for(const zj of juntas)fijo.push(quad([x(zj),yS,zj-.008],[x(zj),yS,zj+.008],[x(zj),yA,zj+.008],[x(zj),yA,zj-.008],[sx,0,0],COLI.junta));
    fijo.push(quad([x(zd2),cl+.005,zd2],[x(zd0),cl+.005,zd0],[x(zd0),yS,zd0],[x(zd2),yS,zd2],[sx,0,0],COLI.junta));
    for(const zm of zb!=null?[zb-.16,zd2+.16]:[zd2+.18])fijo.push(caja(.03,.035,.14,sx*(f.ancho(zm)+.012),cint-.2,zm,COLI.cromo));
-   if(d.extra==='patrulla')fijo.push(quad([sx*(f.ancho(0)+.002),yS+.01,zd2+.02],[sx*(f.ancho(0)+.002),yS+.01,zd0-.02],[sx*(f.ancho(0)+.002),yA-.06,zd0-.02],[sx*(f.ancho(0)+.002),yA-.06,zd2+.02],[sx,0,0],COL.blanco));
-   if(d.extra==='taxi')fijo.push(quad([sx*(f.ancho(0)+.0025),cint-.3,zd2],[sx*(f.ancho(0)+.0025),cint-.3,zd0],[sx*(f.ancho(0)+.0025),cint-.25,zd0],[sx*(f.ancho(0)+.0025),cint-.25,zd2],[sx,0,0],COL.negro));
    pintura.push(caja(.13,.08,.17,sx*(hwB+.13),cint+.08,zws-.14));}}
- if(d.extra==='taxi')fijo.push(caja(.52,.15,.24,0,alto+.075,z((F.rf+F.rb)/2),COL.amarillo));
- if(d.extra==='patrulla'){const zc=z((F.rf+F.rb)/2);fijo.push(caja(.44,.1,.24,-.26,alto+.05,zc,COL.azul),caja(.44,.1,.24,.26,alto+.05,zc,COL.rojo),caja(.1,.1,.24,0,alto+.05,zc,COL.negro));}
  return {pintura,fijo,vidrio,ojos};}
 
 // LOS VIDRIOS DE CERCA: transparentes a menos de VIDRIO.cerca m de la cámara, y de ahí a VIDRIO.lejos se van empañando hasta quedar opacos,
@@ -226,36 +213,6 @@ export function materialVidrio(){const u={uCerca:{value:VIDRIO.cerca},uLejos:{va
  m.customProgramCacheKey=()=>'vidrio-auto';m.userData.u=u;
  // (modo: 'cerca' —por la distancia—, 'claros' —siempre transparentes— u 'opacos')
  m.userData.modo=modo=>{const C=modo==='claros'?[1e5,1e5+1]:modo==='opacos'?[-2,-1]:[VIDRIO.cerca,VIDRIO.lejos];u.uCerca.value=C[0];u.uLejos.value=C[1];};return m;}
-
-// EL BUS DE CERCA (2026-11-26, Miguel: «en los carros y buses uno va a poder entrar… ver eso»): la cabina hueca de engine/cabina.js —la misma
-// en la que se sienta el jugador: piso, paredes hasta el antepecho, la franja de ventanas con sus parantes, techo y 30 asientos— con sus
-// vidrios transparentes de cerca, y por fuera la puerta, el letrero de la ruta, faros, stops, parachoques y ruedas de verdad.
-const TONO_BUS={piso:[.3,.3,.32],asiento:[.34,.36,.44]};
-function busCerca(d){const C=cabinaDe('bus'),{len:L,wid:W,alto}=C,pintura=[],fijo=[],vidrio=[],r=d.rueda;
- for(const c of C.cajas){if(c.parte==='rueda')continue;const g=caja(c.w,c.h,c.d,c.x,c.y,c.z,c.parte==='carroceria'||c.parte==='vidrio'?null:TONO_BUS[c.parte]||COL.negro);(c.parte==='carroceria'?pintura:c.parte==='vidrio'?vidrio:fijo).push(g);}
- const xs=W/2+.004,puerta=[L/2-1.55,L/2-.45];fijo.push(costado([[puerta[0],C.piso],[puerta[1],C.piso],[puerta[1],C.dintel+.1],[puerta[0],C.dintel+.1]],-xs,COLI.junta));
- fijo.push(caja(W*.6,.24,.04,0,alto-.28,L/2+.01,COL.negro),caja(W*.5,.12,.02,0,alto-.28,L/2+.035,COL.naranja));
- for(const sx of [-1,1])fijo.push(caja(.3,.16,.04,sx*(W/2-.3),.62,L/2+.01,COL.faro),caja(.24,.2,.04,sx*(W/2-.25),.75,-L/2-.01,COL.stop));
- fijo.push(caja(W,.22,.1,0,.42,L/2-.04,COL.parachoques),caja(W,.22,.1,0,.42,-L/2+.04,COL.parachoques));
- const zr=L/2-1.7,rw=.3;for(const sx of [-1,1])for(const sz of [-1,1])fijo.push(...rueda(r,rw,12,sx*(W/2-rw/2+.01),r,sz*zr,true));
- return {pintura,fijo,vidrio,ojos:C.asientos.filter(a=>!a.conductor).map(ojoAsiento)};}
-
-// EL BUS: una caja de esquinas romas, la franja de ventanas —en el nivel 0, una por fila de asientos, con su parante—, el parabrisas grande,
-// la puerta adelante a la derecha (−x), el letrero de la ruta y las ruedas.
-function bus(d,n){if(n===0)return busCerca(d);const {len:L,wid:W,alto}=d,pintura=[],fijo=[],r=d.rueda,cl=.3,y0=1.25,y1=2.25,zr=L/2-1.7;
- if(n>=3){pintura.push(caja(W,alto-.15,L,0,(alto+.15)/2,0));for(const sx of [-1,1])fijo.push(costado([[-L/2+.4,y0],[L/2-.4,y0],[L/2-.4,y1],[-L/2+.4,y1]],sx*(W/2+.005),COL.vidrio));return {pintura,fijo};}
- const rr=n===0?.18:.1;pintura.push(extruir([[-L/2+rr,cl],[L/2-rr,cl],[L/2,cl+rr],[L/2,alto-rr],[L/2-rr,alto],[-L/2+rr,alto],[-L/2,alto-rr],[-L/2,cl+rr]],-W/2,W/2));
- const xs=W/2+.005,zA=-L/2+.35,zB=L/2-.35,puerta=[L/2-1.55,L/2-.45];
- for(const sx of [-1,1]){if(n===0){const N=Math.max(3,Math.round((zB-zA)/1.25)),paso=(zB-zA)/N;for(let i=0;i<N;i++){const a=zA+i*paso+.05,b=zA+(i+1)*paso-.05;if(sx<0&&b>puerta[0]-.05)continue;fijo.push(costado([[a,y0],[b,y0],[b,y1],[a,y1]],sx*xs,COL.vidrio));}}
-  else fijo.push(costado([[zA,y0],[sx<0?puerta[0]-.1:zB,y0],[sx<0?puerta[0]-.1:zB,y1],[zA,y1]],sx*xs,COL.vidrio));}
- if(n<=1)fijo.push(costado([[puerta[0],cl+.12],[puerta[1],cl+.12],[puerta[1],y1+.15],[puerta[0],y1+.15]],-xs,COL.vidrio));
- fijo.push(quad([-W/2+.12,.95,L/2+.005],[W/2-.12,.95,L/2+.005],[W/2-.12,y1+.2,L/2+.005],[-W/2+.12,y1+.2,L/2+.005],[0,0,1],COL.vidrio));
- if(n<=1){fijo.push(quad([-W/2+.2,y0+.1,-L/2-.005],[W/2-.2,y0+.1,-L/2-.005],[W/2-.2,y1,-L/2-.005],[-W/2+.2,y1,-L/2-.005],[0,0,-1],COL.vidrio));
-  fijo.push(caja(W*.6,.24,.04,0,alto-.28,L/2+.01,COL.negro));if(n===0)fijo.push(caja(W*.5,.12,.02,0,alto-.28,L/2+.035,COL.naranja));
-  for(const sx of [-1,1])fijo.push(caja(.3,.16,.04,sx*(W/2-.3),.62,L/2+.01,COL.faro),caja(.24,.2,.04,sx*(W/2-.25),.75,-L/2-.01,COL.stop));
-  if(n===0)fijo.push(caja(W,.22,.1,0,.42,L/2-.04,COL.parachoques),caja(W,.22,.1,0,.42,-L/2+.04,COL.parachoques));}
- const lados=n===0?16:n===1?10:6,rw=.3;for(const sx of [-1,1])for(const sz of [-1,1])fijo.push(...rueda(r,rw,lados,sx*(W/2-rw/2+.01),r,sz*zr,n===0));
- return {pintura,fijo};}
 
 // (LOS LIENZOS —rectángulos pintables pegados a la carrocería, 2026-11-26— se fueron el 2026-11-28: ahora se pinta sobre la PIEL, la carrocería
 // misma, cara por cara —lib/piel3d.js—: todo lo que no es vidrio, rueda ni luz)

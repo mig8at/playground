@@ -10,9 +10,8 @@
    items: [{spec | plan, x, y, z, ry}]: la casa (opciones o plano ya hecho), dónde va su centro, a qué altura y su giro
    (el frente de la casa mira a +z antes de girar). */
 import * as THREE from 'three';
-import {planHouse,houseColor,FLOOR0} from '../engine/vivienda.js';
+import {planHouse,houseColor} from '../engine/vivienda.js';
 import {plantInstances} from './nature3d.js';
-import {gridPath,approachOf} from './sitting3d.js';
 import {kitModel} from './objetos3d.js';
 import {LOWPOLY,VIDRIO} from './downtown3d.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -224,56 +223,9 @@ export function createHouses(items,{kit=null,shadows=true}={}){
  // El portón del garaje cerrado estorba (abierto, no).
  const collideAll=(x,z,r=.3,hard=true,feet=0)=>collide(x,z,r,hard,feet)||garages.some(g=>{if(g.a>.6)return false;const dx=x-g.cx,dz=z-g.cz;return dx*dx+dz*dz<(g.o.w/2+r)**2&&(()=>{const [lx,lz]=local(g.h,x,z),[gx,gz]=local(g.h,g.cx,g.cz);return Math.abs(lz-gz)<.25+r&&Math.abs(lx-gx)<g.o.w/2;})();});
  const world=(h,p)=>({x:h.x+p.x*h.c+p.z*h.s,y:h.y+p.y,z:h.z-p.x*h.s+p.z*h.c,porch:!!p.porch});
- // Para las visitas (2026-10-12): la puerta de entrada (afuera, el vano y adentro), los asientos del sofá, las camas y
- // por dónde se camina en cada planta. Un asiento es el de sitting3d.js: mira hacia donde mira el sofá (el frente de los
- // modelos es +z local, girado rot) y se llega por delante (ap), entre el sofá y la mesa de centro. Una cama, la de
- // lieStep: el centro del colchón, su alto (top), hacia dónde quedan los pies (yaw) y un punto a cada costado.
- const BED={C2_Bed:[1.31,.55],Bed_King:[1.59,.5],Bed_Single:[1.03,.5]};
- for(const h of houses){const P=h.plan,dr=P.openings.find(o=>o.kind==='door'&&!o.inner&&o.axis==='x'&&o.out>0);h.seats=[];h.beds=[];if(!dr)continue;
-  for(const f of P.furniture){const B=BED[f.m];if(!B)continue;const q=world(h,{x:f.x,y:f.y,z:f.z}),ux=Math.cos(f.rot),uz=-Math.sin(f.rot),hw=B[0]/2+.5;
-   h.beds.push({x:q.x,z:q.z,top:q.y+B[1],yaw:h.ry+f.rot,by:null,house:h,up:f.y>1,sides:[world(h,{x:f.x+ux*hw,y:0,z:f.z+uz*hw}),world(h,{x:f.x-ux*hw,y:0,z:f.z-uz*hw})]});}
-  h.entry={outside:world(h,{x:dr.c,y:FLOOR0,z:dr.at+.95}),door:world(h,{x:dr.c,y:FLOOR0,z:dr.at}),inside:world(h,{x:dr.c,y:FLOOR0,z:dr.at-.85})};
-  // (las camas y los sofás hechos en cajas: los trae el plano)
-  // (el costado, a 35 cm del borde: lo que asegura la prueba de movimiento de los cuartos)
-  for(const b of P.bedSpots||[]){const q=world(h,{x:b.x,y:b.y,z:b.z}),ux=Math.cos(b.rot),uz=-Math.sin(b.rot),hw=b.w/2+.35;
-   h.beds.push({x:q.x,z:q.z,top:q.y+b.top,yaw:h.ry+b.rot,by:null,house:h,up:b.y>1,sides:b.sides?b.sides.map(p=>world(h,p)):[world(h,{x:b.x+ux*hw,y:0,z:b.z+uz*hw}),world(h,{x:b.x-ux*hw,y:0,z:b.z-uz*hw})]});}
-  for(const f of P.seatSpots||[]){const ux=Math.cos(f.rot),uz=-Math.sin(f.rot),step=f.n>1?((f.w||1)-.32)/f.n:0;
-   // (por dónde se llega: 72 cm al frente o, si ahí está la mesa de centro, más allá)
-   for(let i=0;i<f.n;i++){const o=(i-(f.n-1)/2)*step,q=world(h,{x:f.x+ux*o,y:f.y,z:f.z+uz*o}),yaw=h.ry+f.rot;
-    // (si no hay lugar libre al frente —la mesa del comedor justo delante—, ese asiento no se ofrece)
-    const ap=[.72,.9,1.1,1.3,1.5].find(a=>!collide(q.x+Math.sin(yaw)*a,q.z+Math.cos(yaw)*a,.16,true,q.y));if(ap==null)continue;
-    h.seats.push({x:q.x,y:q.y,z:q.z,yaw,lift:.17,ap,by:null,house:h});}}
-  for(const f of P.furniture){if(!/Sofa|Couch/.test(f.m))continue;const two=/Double|Medium/.test(f.m),ux=Math.cos(f.rot),uz=-Math.sin(f.rot);
-   for(const o of two?[-.42,.42]:[0]){const q=world(h,{x:f.x+ux*o,y:f.y,z:f.z+uz*o});h.seats.push({x:q.x,y:q.y,z:q.z,yaw:h.ry+f.rot,lift:.17,ap:.72,by:null,house:h});}}}
- // ¿Se puede estar parado en (x, z) en la planta de alto y (de la casa) de h? (piso a esa altura y nada que estorbe, con
- // un cuerpo flaco)
- const walkIn=(h,y=FLOOR0)=>(x,z)=>{const g=floorAt(x,z,h.y+y);return g!=null&&Math.abs(g-h.y-y)<.12&&!collide(x,z,.16,true,h.y+y);};
- const any=()=>true;
- // Para entrar y salir (de afuera de la puerta hasta adentro): además, el suelo de afuera, donde no hay piso de la casa.
- const entraIn=h=>{const w=walkIn(h);return (x,z)=>floorAt(x,z,h.y+FLOOR0)==null?!collideAll(x,z,.16,true,h.y):w(x,z);};
- // El camino desde adentro de la puerta hasta `to` (un punto de la planta baja o, con up, de la de arriba: sube por la
- // escalera, con puntos a lo largo de la rampa). Cada punto lleva con qué se camina hasta él (casa). null si no se llega.
- function pathIn(h,to,up){const w0=walkIn(h),e=h.entry.inside;
-  // (pad 10: la grilla cubre la casa entera —el camino puede dar la vuelta por el pasillo—; con 3 m no se llegaba a los
-  // cuartos de la casa grande)
-  if(!up){const g=gridPath(w0,e,to,10,h.plan.spec.hogar?.15:.25);return g&&g.map(q=>({...q,casa:w0}));}
-  const r=h.plan.ramps[0];if(!r)return null;const xm=(r.x0+r.x1)/2,w1=walkIn(h,r.yHigh),foot=world(h,{x:xm,y:0,z:r.zLow+.4}),top=world(h,{x:xm,y:0,z:r.zHigh-.45});
-  const a=gridPath(w0,e,foot,10,h.plan.spec.hogar?.15:.25),b=gridPath(w1,top,to,10,h.plan.spec.hogar?.15:.25);if(!a||!b)return null;
-  const ramp=[.25,.5,.75,1].map(t=>({...world(h,{x:xm,y:0,z:r.zLow+(r.zHigh-r.zLow)*t}),casa:any}));
-  return [...a.map(q=>({...q,casa:w0})),...ramp,{...top,casa:any},...b.map(q=>({...q,casa:w1}))];}
  const lights=houses.flatMap(h=>h.plan.lights.map(p=>world(h,p)));
  // Los muebles de las zonas a menos de `near` m de la cámara (la distancia al borde de la zona).
  function update(cx,cz,near=40){if(porVista)return;const sel=new Map();for(const h of houses)if(Math.hypot(h.x-cx,h.z-cz)<near+Math.hypot(h.plan.w,h.plan.d)/2)sel.set(h.i,null);setInteriores(sel);}
- // Una visita: una casa a menos de `lejos` m de p con un sofá o una cama libre (cama: con chance `cama`). Trae la entrada
- // y plan(p): ya adentro, el camino hasta el lugar y qué hacer ahí ({pts, act, take}), o null si está ocupado o no se llega.
- function visita(r,p,lejos=120,cama=.4){const bed=r()<cama;
-  const ok=houses.filter(h=>h.entry&&(bed?h.beds:h.seats).some(s=>!s.by)&&Math.hypot(h.x-p.x,h.z-p.z)<lejos);if(!ok.length)return null;
-  const h=ok[Math.floor(r()*ok.length)],walk=walkIn(h);
-  return {house:h,...h.entry,walk,entra:entraIn(h),kind:bed?'cama':'sofa',plan(){
-   if(!bed){const free=h.seats.filter(s=>!s.by);for(const seat of free.sort(()=>r()-.5)){const pts=pathIn(h,approachOf(seat),false);if(pts)return {pts,act:{seat},take:q=>{seat.by=q;}};}return null;}
-   for(const b of h.beds.filter(b=>!b.by))for(const side of b.sides){const pts=pathIn(h,side,b.up);if(pts)return {pts,act:{bed:b,side},take:q=>{b.by=q;}};}
-   return null;}};}
- const sofa=(r,p,lejos)=>visita(r,p,lejos,0);
  // las puertas cerca de (x, z, y) —las de la casa y el portón del garaje—, como world3d.puertasCerca (el portón ya choca
  // en collideAll: choque false)
  const ejeDe=(h,o)=>o.axis==='x'?[h.c,-h.s]:[h.s,h.c];
@@ -301,7 +253,7 @@ export function createHouses(items,{kit=null,shadows=true}={}){
    aplicarVidrios();
    if(selUltima.size)setInteriores(selUltima);}
   return n;};
- return {group,houses,count:houses.length,piezas:filas,refrescarPiezas,setVisiblesFuera,tris:Math.round(tris),lights,floorAt,collide:collideAll,dentro,houseAt,updateDoors,puertasCerca,setTrancadas:fn=>{trancadaFn=fn;},update,sofa,visita,setInteriores:sel=>{porVista=true;return setInteriores(sel);},get piezasInterior(){return piezasInterior;},get baldosasApagadas(){return new Set(baldosasApagadas);},vidriosVisibles:()=>vidriosBM?[...Array(vidriosBM.instanceCount).keys()].filter(i=>vidriosBM.getVisibleAt(i)).length:0,
+ return {group,houses,count:houses.length,piezas:filas,refrescarPiezas,setVisiblesFuera,tris:Math.round(tris),lights,floorAt,collide:collideAll,dentro,houseAt,updateDoors,puertasCerca,setTrancadas:fn=>{trancadaFn=fn;},update,setInteriores:sel=>{porVista=true;return setInteriores(sel);},get piezasInterior(){return piezasInterior;},get baldosasApagadas(){return new Set(baldosasApagadas);},vidriosVisibles:()=>vidriosBM?[...Array(vidriosBM.instanceCount).keys()].filter(i=>vidriosBM.getVisibleAt(i)).length:0,
   vidrios:()=>vidrios,ventanaAbierta:k=>abiertas.has(k),setVentana(k,abierta){if(!vidrios.has(k))return false;abierta?abiertas.add(k):abiertas.delete(k);pintar(k);return abierta;},
   setMarcas(m){const antes=[...marcas.keys()];marcas.clear();for(const [k,c] of m)marcas.set(k,c);for(const k of new Set([...antes,...marcas.keys()]))pintar(k);},
   setNight(on){glass.emissiveIntensity=on?.9:0;glass.opacity=on?.55:.22;for(const m of mats.vidrio||[]){m.emissiveIntensity=on?.9:0;m.opacity=on?.55:.22;}for(const m of mats.farol||[])m.emissiveIntensity=on?2.2:0;},

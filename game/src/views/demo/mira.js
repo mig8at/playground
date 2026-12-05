@@ -20,16 +20,11 @@ export function crearMira(X){
 // siempre de ese edificio —ver sólo ese y elegir sus partes— (entrarEdificio, entrarCasa).
 const MIRA={lejos:45,paso:.5,verde:'#2ee88a',gris:'#9aa3a8'};
 let mirado=null,contornoMira=null,camVista=null,vistaAng=0,contornoPass=null,siluetaMira=null;const pregunta=ref(null),cajaVista=ref(null),miraTexto=ref('');
-// (el rayo del centro de la vista contra los vehículos —su caja girada—, los edificios y las casas: lo más cerca)
+// (el rayo del centro de la vista contra tu carro —su caja girada—, los edificios y las casas: lo más cerca)
 function objetivoMirado(){const o=X.camera.position,d=new THREE.Vector3();X.camera.getWorldDirection(d);let mejor=null;
  // (LOS INTERIORES —2026-11-27, Miguel: «lo mismo para interiores»—: adentro de un apartamento, lo que se pinta es ese apartamento —sus paredes de
  // adentro, en la casa de muñecas—, mire hacia donde mire)
  const D=X.deptoDelJugador(),adentro=D&&X.paredes.some(deDepto(D))?{t:0,tipo:'depto',D,puede:true,nombre:nombreDepto(D),donde:X.edificioNombre(D.lote)}:null;/* (sin paredes de adentro que se pinten, no; un vehículo al que se apunte gana —tu carro en el salón del concesionario—) */
- for(const v of X.traffic?.vehicles||[]){if(v.group?.visible===false)continue;const dx=v.x-o.x,dz=v.z-o.z;if(dx*dx+dz*dz>MIRA.lejos*MIRA.lejos)continue;const s=Math.sin(v.yaw),c=Math.cos(v.yaw),y0=v.y||0;
-  // (el rayo en el marco del vehículo: el método de las losas)
-  const L=(px,py,pz)=>[(px)*c-(pz)*s,py,(px)*s+(pz)*c],P=L(o.x-v.x,o.y-y0,o.z-v.z),D=L(d.x,d.y,d.z),mn=[-v.wid/2,0,-v.len/2],mx=[v.wid/2,v.alto,v.len/2];let t0=0,t1=MIRA.lejos,ok=true;
-  for(let k=0;k<3&&ok;k++){if(Math.abs(D[k])<1e-9){if(P[k]<mn[k]||P[k]>mx[k])ok=false;continue;}let a=(mn[k]-P[k])/D[k],b=(mx[k]-P[k])/D[k];if(a>b)[a,b]=[b,a];t0=Math.max(t0,a);t1=Math.min(t1,b);if(t0>t1)ok=false;}
-  if(ok&&(!mejor||t0<mejor.t)){const bus=v.type==='bus';mejor={t:t0,tipo:'vehiculo',v,puede:bus,nombre:bus?`el bus${v.linea&&X.traffic.lineas?.[v.linea.k]?' de la línea '+X.traffic.lineas[v.linea.k].nombre:''}`:'este carro',por:bus?null:'Este carro no es tuyo: los carros son de su dueño, los buses de todos.'};}}
  for(const x of X.exhibidos||[]){if(!esMio(X.estado,x.id))continue;const M=carroDe(x.modelo),v={x:x.x,z:x.z,yaw:x.ry||0,y:(X.world.lots.get(x.lote)?.raise||0),len:M.largo,wid:M.ancho,alto:M.alto};const s=Math.sin(v.yaw),c=Math.cos(v.yaw),L=(px,py,pz)=>[px*c-pz*s,py,px*s+pz*c],P=L(o.x-v.x,o.y-v.y,o.z-v.z),D=L(d.x,d.y,d.z),mn=[-v.wid/2,0,-v.len/2],mx=[v.wid/2,v.alto,v.len/2];let t0=0,t1=MIRA.lejos,ok=true;
   for(let k=0;k<3&&ok;k++){if(Math.abs(D[k])<1e-9){if(P[k]<mn[k]||P[k]>mx[k])ok=false;continue;}let a=(mn[k]-P[k])/D[k],b=(mx[k]-P[k])/D[k];if(a>b)[a,b]=[b,a];t0=Math.max(t0,a);t1=Math.min(t1,b);if(t0>t1)ok=false;}
   if(ok&&(!mejor||t0<mejor.t))mejor={t:t0,tipo:'vehiculo',v,puede:true,nombre:`tu ${M.nombre}`,mio:x};}

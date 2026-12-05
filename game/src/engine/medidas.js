@@ -578,12 +578,9 @@ export const FAMILIA_CUARTO={dormitorio:'dormitorio',habitacion:'dormitorio',hab
 // cerca: hasta dónde se busca la vía más cercana cuando no se está sobre ninguna (adentro de una manzana, en el monte).
 export const UBICACION={banda:1,cerca:60};
 // ======== Bajar del dron (2026-10-16, Miguel: «que caiga de la altura donde esté») ========
-// Al soltar el dron el jugador cae desde la altura del dron sobre la columna donde está, si ahí se camina y desde ahí
-// se llega a pie a la calle; si no (un techo, el agua honda, el vacío), sobre el punto así más cercano (busca: hasta
-// dónde se busca alrededor). fachada: a cuánto de la fachada de un edificio como mínimo (lo que sale un balcón, 1 m, y
-// algo: si no, el que cae junto a la pared se queda en el balcón de un piso alto). caida: la velocidad tope al caer
-// (m/s), para que la caída se vea.
-export const ATERRIZAJE={busca:40,fachada:1.2,caida:32};
+// caida: la velocidad tope al caer (m/s), para que la caída se vea. (La regla de dónde caer —engine/aterrizaje.js— se borró el
+// 2026-12-05: el 3D no la usaba.)
+export const ATERRIZAJE={caida:32};
 // ======== La pintura de la calle (2026-10-16, Miguel: «las cebras repetidas y las rayas de la calle despegadas,
 // flotando») ========
 // Una sola fuente: el plano (pintura.js) dice cada franja —las de las cebras del equipamiento y las líneas de las calles

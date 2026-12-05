@@ -34,7 +34,7 @@ function droneStep(dt){
 // la cámara vuelve al jugador, que sigue donde estaba. Ya no se baja donde está el dron: moverse con el dron no es una
 // dinámica del juego. Desde el 2026-10-18 no es del juego: sólo el laboratorio (?lab=1, la tecla V y su botón) y las
 // pruebas que miden la ciudad desde arriba (validar-3d). Tampoco entra a los edificios ni a
-// las casas (dronAdentro). La regla del aterrizaje (aterrizaje.js) queda en el motor, sin uso en el 3D.
+// las casas (dronAdentro).
 let zonaAterrizaje=null,despegue=null;
 const CASA_ALTO=7;// m: las casas armadas como modelo (casas3d) no dicen su alto; el dron pasa por encima de eso
 // (adentro de algo: un edificio, un barrio, una casa, o contra un muro —lo usa el dron para no meterse—)

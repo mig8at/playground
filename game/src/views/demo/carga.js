@@ -85,16 +85,11 @@ if(X.world){X.scene.remove(X.world.group);X.world.dispose();X.barrios?.dispose()
    const arriba=(x,z)=>{const g=groundHere(x,z,0);ray.set(new THREE.Vector3(x,g+1.5,z),down);const h=ray.intersectObjects(meshes,false)[0];return h?h.point.y:null;};
    const ejes=(X.plan.isla?.carreteras||[]).filter(c=>c.tipo==='grilla'&&c.puntos).flatMap(c=>c.puntos.slice(1).map((b,i)=>({a:c.puntos[i],b})));
    return revisarAndenes({esperado:pv.esperado,plan:X.plan,ejes,arriba,enCiudad:(x,z)=>x>=0&&z>=0&&x<=W.w&&z<=W.h,pisoCiudad:(x,z)=>X.world.floorAt(x,z,0)});}};}
- X.island.portal=X.casas.portal;// por la puerta de la cerca de los lotes
- X.island.jardin=X.casas.jardin;// los vecinos también visitan los jardines
- X.island.visita=X.viviendas.visita;// …y entran a las casas armadas a sentarse en el sofá o a acostarse en una cama
- X.island.sueloCasa=(x,z,feet)=>X.viviendas.floorAt(x,z,feet??X.island.ground(x,z)+.4);// el piso de adentro (feet: la planta en que está)
+ // Nadie aparece adentro de una casa o un edificio (los animales piden su lugar con island.spot).
  X.island.bloqueo=(x,z)=>{const g=X.island.ground(x,z);return X.casas.collide(x,z,.3)||X.viviendas.dentro(x,z,g+1)||X.viviendas.collide(x,z,.3,true,g)||X.barrios.dentro(x,z,g+1)||X.barrios.collide(x,z,.3,true,g);};
- // Y nadie aparece ni va a un lugar adentro de uno.
  {const spot0=X.island.spot;X.island.spot=(...a)=>{for(let i=0;i<20;i++){const q=spot0(...a);if(!q||!X.island.bloqueo(q.x,q.z))return q;}return null;};}
- // (los animales: del monte, de granja, perros con la gente y los de mar; animals3d.js)
- X.crowd=X.traffic=X.folk=X.indoor=null;// (la gente, el tráfico y la gente de adentro quedaron en game/before/ —2026-12-05, Miguel: «mete todo lo que no vamos a usar en una carpeta»—; lo que todavía los mira se va en el paso siguiente)
- X.animals=createAnimals(X.world,X.island,X.crowd,X.animalKit,{seed:X.seed.value});X.world.group.add(X.animals.group);lap('animales');
+ // (los animales: del monte, de granja y los de mar; animals3d.js)
+ X.animals=createAnimals(X.world,X.island,X.animalKit,{seed:X.seed.value});X.world.group.add(X.animals.group);lap('animales');
  // (LAS CAPAS —capas3d.js, 2026-11-26, Miguel: «poder desarmar la ciudad de forma fácil»—: cada sistema con la suya; lo de adentro de
  // cada uno ya trae la propia)
  etiquetar(X.island.group,'isla');etiquetar(X.barrios.group,'barrios');

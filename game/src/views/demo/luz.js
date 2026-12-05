@@ -25,7 +25,7 @@ function pintarLuz(){
  // El brillo (bloom) entra de a poco con la noche: de día no se ve y cuesta.
  X.bloom.enabled=n>.02&&X.CALIDADES[X.grafico.calidad].brillo;X.bloom.strength=.55*n;
  // Lo que es de un estado o del otro (ventanas encendidas, faros, postes) cambia a mitad de camino.
- const noche=n>.5;if(noche!==luz.aplicada){luz.aplicada=noche;X.world?.setNight(noche);X.traffic?.setNight(noche);X.island?.setNight(noche);X.barrios?.setNight(noche);X.viviendas?.setNight(noche);for(const l of X.streetLights)l.visible=noche;}
+ const noche=n>.5;if(noche!==luz.aplicada){luz.aplicada=noche;X.world?.setNight(noche);X.island?.setNight(noche);X.barrios?.setNight(noche);X.viviendas?.setNight(noche);for(const l of X.streetLights)l.visible=noche;}
 }
 // ya=true: sin transición (la primera vez, las pruebas de pantalla y quien pide menos movimiento).
 function applyLight(ya=false){

@@ -6,13 +6,12 @@ import {cuartosVisibles,pasosALaCalle} from '../../engine/cuartos-visibles.js';
 import {ref} from 'vue';
 
 export function crearOculto(V_){
-// LO QUE ANDA (2026-11-24, Miguel: «que el juego oculte todo lo que debería ocultarse» —con la mesa: carros, gente—): los carros y la gente se
+// LO QUE ANDA (2026-11-24, Miguel: «que el juego oculte todo lo que debería ocultarse» —con la mesa: carros, gente—): los otros jugadores se
 // esconden si caen en una casilla donde el cálculo no ve a la altura de una persona (V.celdasGente, con una casilla de margen); afuera de la
 // grilla, con la función de lo de afuera. Se aplica en cada cuadro, después de moverlos; sin cálculo —la escalera, el estudio—, todos.
 let veMovil=null;
 const movilDe=V=>{const W=V.W,H=V.H,cg=V.celdasGente,f=V.fuera;return (x,z,y=0)=>{const cx=Math.floor(x/CELL),cz=Math.floor(z/CELL);return cx>=0&&cz>=0&&cx<W&&cz<H?(!cg||cg.has(cz*W+cx)):(!f||f(x,z,y+2.2));};};/* (afuera de la grilla, con el suelo del vehículo: 2026-11-26, un carro en la ladera a 15 m se miraba como si estuviera a nivel de la calle y un edificio lo tapaba —lo mismo que los árboles del monte—) */
-function ocultarMoviles(){const ve=veMovil;for(const v of V_.traffic?.vehicles||[]){const g=v.group;if(g)g.visible=!ve||ve(g.position.x,g.position.z,g.position.y||0);}
- for(const P of [V_.crowd?.people,V_.folk?.people,V_.vecinos?.people/* (los otros jugadores: views/demo/presencia.js) */])for(const p of P||[])if(p.body)verPersona(p,!ve||ve(p.x,p.z));}
+function ocultarMoviles(){const ve=veMovil;for(const p of V_.vecinos?.people||[]/* (los otros jugadores: views/demo/presencia.js) */)if(p.body)verPersona(p,!ve||ve(p.x,p.z));}
 // (2026-11-29, la medida con 800 personas: esconder a alguien con `visible` no alcanza —three igual recorre sus huesos en cada cuadro para
 // ponerles su matriz: 549 escondidos costaban 3,3 ms de los 19,4 del dibujo—. Al que no se ve se lo SACA de la escena —su cuerpo guarda a su
 // padre y vuelve a él cuando se ve— y no se anima —characters3d: c.oculto—; su punto sigue caminando: sólo se dibuja cuando aparece)
@@ -101,7 +100,7 @@ function actualizarVisibles(){const B=V_.world?.buildings;if(!B?.setVisibles)ret
  // tráfico, ni la gente, ni el monte—: pasoHermetico los apaga mientras la cámara también esté adentro de ese edificio)
  const cerrado=r=>r.lotes.size===1&&!r.libres.some(Number.isFinite);hermLote=cerrado(uno)&&(!dos||cerrado(dos))?lote:null;}
 let hermLote=null,hermetico=false;
-const grupoAfuera=()=>[V_.island?.group,V_.traffic?.group,V_.casas?.group,V_.viviendas?.group,V_.barrios?.group,V_.crowd?.group,V_.folk?.group,V_.animals?.group,V_.planoVista?.group].filter(Boolean);
+const grupoAfuera=()=>[V_.island?.group,V_.casas?.group,V_.viviendas?.group,V_.barrios?.group,V_.animals?.group,V_.planoVista?.group].filter(Boolean);
 function pasoHermetico(){const c=V_.camera.position,v=hermLote!=null&&!V_.edificio.value&&V_.visKey!=='calle'&&V_.visKey!=='afuera'&&V_.world.lotAt(c.x,c.z)===hermLote&&!!V_.world.dentro?.(c.x,c.z,c.y);if(v===hermetico)return;hermetico=v;for(const g of grupoAfuera())g.visible=!v;}
 const camDbg={};
 let fadeTo=1;

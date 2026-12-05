@@ -3,8 +3,7 @@
    - public/models/AnimalesGranja: cerdo, oveja, llama, pug… (OBJ sin huesos: el paso se hace con un rebote).
    - public/models/AnimalesMar: peces, delfín, ballena, tiburón, manta (OBJ: nadan en círculos y ondulan).
    Dónde va cada uno: los del monte (venados, ciervos, lobos, zorros) en las faldas de los cerros; los de granja
-   (vacas, toros, caballos, burros, alpacas, cerdos, ovejas, llamas) en los prados; los perros siguen a gente de la
-   ciudad; los de mar, en el agua alrededor de la isla (los peces en cardumen cerca de la orilla, lo grande más afuera).
+   (vacas, toros, caballos, burros, alpacas, cerdos, ovejas, llamas) en los prados; los de mar, en el agua alrededor de la isla (los peces en cardumen cerca de la orilla, lo grande más afuera).
    Lejos de la cámara no se animan (y más lejos ni se dibujan). */
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -59,9 +58,9 @@ function animado(t,face=0){const root=cloneSkinned(t.scene);root.traverse(o=>{if
 // Uno sin huesos (granja o mar): la malla escalada y apoyada; el movimiento lo pone update.
 function estatico(t,face=0){const m=new THREE.Mesh(t.geo,MAT);m.castShadow=true;m.scale.setScalar(t.k);m.position.y=t.lift;const inner=new THREE.Group();inner.rotation.y=face;inner.add(m);const holder=new THREE.Group();holder.add(inner);return {holder,inner,mesh:m};}
 
-/* world/island: los de la demo; crowd: la gente de la calle (los perros siguen a alguien). Devuelve group, update y
+/* world/island: los de la demo. Devuelve group, update y
    count. FACE: cuánto girar cada modelo para que mire hacia +z (medido en la demo). */
-export function createAnimals(world,island,crowd,A,{seed=1,monte=6,prado=5,perros=6,mar=9}={}){
+export function createAnimals(world,island,A,{seed=1,monte=6,prado=5,mar=9}={}){
  const group=new THREE.Group(),r=rng(seed*4441+3),list=[];if(!A||!island?.spot)return {group,update(){},count:0};
  const pick=a=>a[Math.floor(r()*a.length)],ok=n=>A.animados[n];
  const ground=(x,z)=>{const h=island.height(x,z);return isFinite(h)?h:0;};
@@ -72,11 +71,6 @@ export function createAnimals(world,island,crowd,A,{seed=1,monte=6,prado=5,perro
    group.add(a.holder);list.push(a);}}
  for(let i=0;i<monte;i++){const p=island.spot('monte',r);if(!p)break;const k=r();manada(k<.45?['Deer','Deer','Stag']:k<.75?['Wolf']:['Fox'],k<.45?3+Math.floor(r()*3):k<.75?2:1,p,18);}
  for(let i=0;i<prado;i++){const p=island.spot('prado',r);if(!p)break;const k=r();manada(k<.3?['Cow','Cow','Bull']:k<.5?['Horse','Horse_White','Donkey']:k<.65?['Alpaca','Llama']:k<.85?['Sheep','Sheep','Sheep']:['Pig','Pig'],3+Math.floor(r()*3),p,14);}
- // Perros que siguen a gente de la calle (a un paso detrás).
- const gente=crowd?.people||[],dogs=['Husky','ShibaInu','Pug'];
- for(let i=0;i<Math.min(perros,gente.length);i++){const kind=pick(dogs),owner=gente[Math.floor(r()*gente.length)];if(owner.dog)continue;let a;
-  if(ok(kind))a={...animado(A.animados[kind]),kind,anim:true};else if(A.granja[kind])a={...estatico(A.granja[kind],A.granja[kind].long==='x'?Math.PI/2:0),kind,anim:false};else continue;
-  a.owner=owner;owner.dog=a;a.x=owner.x;a.z=owner.z;a.yaw=0;a.side=r()<.5?-1:1;group.add(a.holder);list.push(a);}
  // El mar: cardúmenes cerca de la orilla, delfines en pareja, y una ballena, un tiburón y una manta más afuera.
  const W=island.water??-.1;
  // (siempre una ballena, un tiburón y una manta; el resto, cardúmenes y delfines al azar)
@@ -102,13 +96,6 @@ export function createAnimals(world,island,crowd,A,{seed=1,monte=6,prado=5,perro
     a.x=x;a.z=z;a.holder.position.set(x,y,z);a.holder.rotation.y=Math.atan2(-Math.sin(a.ph)*Math.sign(a.w),Math.cos(a.ph)*Math.sign(a.w));
     // (con esqueleto, la ondulación es la de su animación Swim; sin él, un vaivén)
     if(a.rig){if(near||a.kind==='Whale')a.mixer.update(dt);}else a.inner.rotation.z=Math.sin(clock*(a.kind.startsWith('Fish')?9:3)+a.ph)*(a.kind==='Manta'?.15:.06);continue;}
-   if(a.owner){// el perro: sigue el rastro de su dueño, ~1,1 m atrás (pisa por donde él pasó: no se mete en paredes)
-    const o=a.owner,tr=a.trail||(a.trail=[{x:o.x,z:o.z}]),lt=tr[tr.length-1];if(Math.hypot(o.x-lt.x,o.z-lt.z)>.12){tr.push({x:o.x,z:o.z});if(tr.length>40)tr.shift();}
-    let acc=0,tg=tr[0];for(let i=tr.length-1;i>0;i--){acc+=Math.hypot(tr[i].x-tr[i-1].x,tr[i].z-tr[i-1].z);if(acc>=1.1){tg=tr[i-1];break;}}
-    const ddx=tg.x-a.x,ddz=tg.z-a.z,d=Math.hypot(ddx,ddz);if(d>8){a.x=tg.x;a.z=tg.z;}const sp=d>1.2?3.2:d>.12?Math.max(1,(o.speed||1.3)):0;
-    if(sp&&d>.001){const st=Math.min(d,sp*dt);a.x+=ddx/d*st;a.z+=ddz/d*st;let dy=Math.atan2(ddx,ddz)-a.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));a.yaw+=dy*Math.min(1,dt*8);}
-    a.holder.position.set(a.x,o.body?.position.y??ground(a.x,a.z),a.z);a.holder.rotation.y=a.yaw;a.holder.visible=a.holder.visible&&(o.body?.visible!==false);
-    if(a.anim){a.play(sp>2?'Gallop':sp?'Walk':'Idle');if(near)a.mixer.update(dt);}else a.inner.position.y=sp?Math.abs(Math.sin(clock*12))*.05:0;continue;}
    // manadas: pastar, mirar, caminar a otro punto cerca de casa
    if((a.timer-=dt)<=0){const k=r();if(k<.45){a.mode='walk';const ang=r()*Math.PI*2,rad=r()*a.radius;a.tx=a.home.x+Math.cos(ang)*rad;a.tz=a.home.z+Math.sin(ang)*rad;a.timer=12;}
     else{a.mode=k<.8?'eat':'idle';a.timer=3+r()*7;}}

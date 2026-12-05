@@ -2,7 +2,7 @@
    patios y los edificios del motor (sus cuartos los rehace el plano: engine/blueprint.js). El tamaño sale de SIZES por «team».
    (2026-12-03, Miguel: «elimina todo lo que se haya hecho en base a lo de policías y ladrones»): sin comisaría, objetivos de robo,
    escondites ni salidas de cada equipo. De lo que eran los escondites quedan las casillas de los contenedores de basura
-   (engine/contenedores.js) y de las salidas, las llegadas (engine/aterrizaje.js). */
+   (engine/contenedores.js). */
 const City=(function(){
 'use strict';
 // Los tamaños (team: el número que elige cada ciudad —engine/lugares.js—; contenedores: cuántos de basura se reparten).
