@@ -85,6 +85,11 @@ function repartirPiso(L,lv,cache){const rel0=rellanoDe(lv);if(!rel0)return 0;
  const Afree=piezas.reduce((s,p)=>s+p.area,0),Nobj=Math.max(1,Math.min(cuantosPara(Afree),piezas.filter(p=>luz[p.id]>0).length));
  // ---- la puntuación de un reparto: lab[pieza] = grupo (0..n-1) o -1 (circulación: sólo tramos de pasillo) ----
  const W=REPARTO.peso;
+ // (de qué pieza de circulación es cada celda: el rellano va al plano en rectángulos —aplicar()— y cada tramo es uno; la puerta de entrada
+ // cae entera frente a UNO —2026-12-05: centrada en la junta del rellano con un tramo, el plano decía que no daba a ningún pasillo y el
+ // apartamento quedaba sin llegada: validar-ciudad, 5 edificios en la ciudad 1—)
+ const relRect=new Int16Array(NX*NY).fill(-1);rectangulos([...due.keys()].filter(k=>due[k]===-2),NX).forEach(([x,y,w,h],i)=>{for(let j=0;j<h;j++)for(let a=0;a<w;a++)relRect[(y+j)*NX+x+a]=i;});
+ const circDe=k=>due[k]===-2?'r'+relRect[k]:'t'+due[k];
  const marca=new Int16Array(NX*NY);
  function puntuar(lab,n){
   // la circulación: los tramos marcados, unidos al rellano
@@ -103,7 +108,7 @@ function repartirPiso(L,lv,cache){const rel0=rellanoDe(lv);if(!rel0)return 0;
  const memo=new Map();
  function evaluarGrupo(ps,lab,g,n){let pen=0;
    {const en=new Set(ps),vis=new Set([ps[0]]),cola=[ps[0]];while(cola.length){const i=cola.pop();for(const j of vec[i].keys())if(en.has(j)&&!vis.has(j)){vis.add(j);cola.push(j);}}if(vis.size!==ps.length)return {pen:Infinity};}
-   let A=0,lz=0,vz=0;for(const i of ps){A+=piezas[i].area;lz+=luz[i];vz+=vid[i];}if(lz<REPARTO.luz)return {pen:Infinity};pen+=W.luz*Math.max(0,A*MINIMO.luz-vz);
+   let A=0,Az=0,lz=0,vz=0;for(const i of ps){A+=piezas[i].area;if(!piezas[i].pas)Az+=piezas[i].area;lz+=luz[i];vz+=vid[i];}if(lz<REPARTO.luz)return {pen:Infinity};pen+=W.luz*Math.max(0,Az*MINIMO.luz-vz);/* (Az: sin los tramos de pasillo que absorbe —no piden ventana—; contándolos, absorber un pasillo costaba luz y quedaban tramos sueltos sin salida: medido en validar-ciudad, 5 edificios con cuartos sin llegada en vez de 1) */
    if(n>1&&A<REPARTO.minimo-1e-6)return {pen:Infinity};/* (con varios en el piso, ninguno chico —el mismo mínimo de engine/agrandar.js, que mide validar-unidades—) */
    const run=contactoRecto(ps,lab);if(run<PUERTA.cuarto+.6)return {pen:Infinity};pen+=W.contacto*Math.max(0,2-run);
    const {esquinas,ax,ay}=forma(ps,0);pen+=W.esquina*Math.max(0,esquinas-4)/2;const lar=Math.max(ax,ay)/Math.max(1e-6,Math.min(ax,ay));if(lar>2.6)pen+=W.alargado*(lar-2.6);
@@ -115,7 +120,7 @@ function repartirPiso(L,lv,cache){const rel0=rellanoDe(lv);if(!rel0)return 0;
  function contactoRecto(ps,lab){const en=new Set(ps),esCirc=k=>k>=0&&k<NX*NY&&(due[k]===-2||due[k]>=0&&lab[due[k]]===-1);const segs=new Map();
   for(const i of ps)for(const k of piezas[i].cs){const x=k%NX,y=(k-x)/NX;
    for(const [dx,dy,o] of [[1,0,'v'],[-1,0,'v'],[0,1,'h'],[0,-1,'h']]){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=NX||ny>=NY)continue;if(!esCirc(ny*NX+nx))continue;
-    const linea=o==='v'?(dx>0?x+1:x):(dy>0?y+1:y),pos=o==='v'?y:x,key=o+linea+(o==='v'?dx:dy)+'p'+i;(segs.get(key)||segs.set(key,[]).get(key)).push(pos);}}/* (por pieza: la puerta no cruza la junta entre dos zonas —quedaba una astilla de tabique—) */
+    const linea=o==='v'?(dx>0?x+1:x):(dy>0?y+1:y),pos=o==='v'?y:x,key=o+linea+(o==='v'?dx:dy)+'p'+i+circDe(ny*NX+nx);(segs.get(key)||segs.set(key,[]).get(key)).push(pos);}}/* (por pieza: la puerta no cruza la junta entre dos zonas —quedaba una astilla de tabique—) */
   let mejor=0;for(const v of segs.values()){v.sort((a,b)=>a-b);let r=1;for(let j=1;j<=v.length;j++){if(j<v.length&&v[j]===v[j-1]+1)r++;else{mejor=Math.max(mejor,r);r=1;}}}return mejor*G;}
  // ---- la búsqueda ----
  const sig=JSON.stringify([NX,NY,piezas.map(p=>p.cs[0]+':'+p.cs.length+(p.pas?'p':'')),[...luz].map(v=>v.toFixed(1)),[...vid].map(v=>v.toFixed(2)),[...conRel]]);
@@ -155,11 +160,11 @@ function repartirPiso(L,lv,cache){const rel0=rellanoDe(lv);if(!rel0)return 0;
    probar(lab,n);}
   cache.set(sig,mejor);}
  if(!isFinite(mejor.pen))return 0;
- aplicar(L,lv,piezas,mejor,{X0,Y0,NX,NY,due,rel:rel0.r});
+ aplicar(L,lv,piezas,mejor,{X0,Y0,NX,NY,due,rel:rel0.r,circDe});
  return mejor.n;}
 
 // ---- aplicar el reparto al plano ----
-function aplicar(L,lv,piezas,{lab,n},{X0,Y0,NX,NY,due,rel}){
+function aplicar(L,lv,piezas,{lab,n},{X0,Y0,NX,NY,due,rel,circDe}){
  let idNuevo=Math.max(0,...lv.rooms.map(q=>q.id))+1;const ids=new Set(lv.rooms.map(q=>q.id));
  // (los grupos, en orden: por su centro, de adelante hacia atrás y de izquierda a derecha)
  const cen=g=>{let sx=0,sy=0,c=0;for(const p of piezas)if(lab[p.id]===g)for(const k of p.cs){sx+=k%NX;sy+=Math.floor(k/NX);c++;}return [sx/c,sy/c];};
@@ -186,7 +191,7 @@ function aplicar(L,lv,piezas,{lab,n},{X0,Y0,NX,NY,due,rel}){
  for(let g=0;g<n;g++){const segs=new Map();
   for(const p of piezas){if(lab[p.id]!==g)continue;for(const k of p.cs){const x=k%NX,y=(k-x)/NX;
    for(const [dx,dy,o] of [[1,0,'v'],[-1,0,'v'],[0,1,'h'],[0,-1,'h']]){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=NX||ny>=NY||!esCirc(ny*NX+nx))continue;
-    const linea=o==='v'?(dx>0?x+1:x):(dy>0?y+1:y),pos=o==='v'?y:x,key=o+':'+linea+':'+(o==='v'?dx:dy)+':'+p.id;(segs.get(key)||segs.set(key,[]).get(key)).push({pos,p});}}}
+    const linea=o==='v'?(dx>0?x+1:x):(dy>0?y+1:y),pos=o==='v'?y:x,key=o+':'+linea+':'+(o==='v'?dx:dy)+':'+p.id+':'+circDe(ny*NX+nx);(segs.get(key)||segs.set(key,[]).get(key)).push({pos,p});}}}
   let best=null;for(const [key,v] of segs){v.sort((a,b)=>a.pos-b.pos);let i0=0;for(let j=1;j<=v.length;j++){if(j<v.length&&v[j].pos===v[j-1].pos+1)continue;const run=v.slice(i0,j);if(!best||run.length>best.run.length)best={key,run};i0=j;}}
   if(!best)continue;const [o,lineaS,sgS]=best.key.split(':'),linea=+lineaS,sg=+sgS,an=PUERTA.cuarto,a0=best.run[0].pos*G,a1=(best.run.at(-1).pos+1)*G;
   const f=o==='v'?X0+linea*G:Y0+linea*G,base=o==='v'?Y0:X0,mid=base+(a0+a1)/2;
