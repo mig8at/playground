@@ -21,7 +21,7 @@
 // ⚠ Un uso intenso y automatizado de la web puede verse como abuso: es para preguntas tuyas, no para tandas.
 import '../args.ts';
 import fs from 'node:fs';
-import { flag, has, JSON_OUT, say, resolvePath, readInput, openChrome, askOn, noteFailure, DEFAULT_MODEL } from './page.ts';
+import { flag, has, JSON_OUT, say, resolvePath, readInput, openChrome, askOn, noteFailure, DEFAULT_MODEL, openWorkPage, windowMode } from './page.ts';
 
 const KEEP = has('keep');
 const text = readInput('prompt');
@@ -33,7 +33,16 @@ if (flag('thinking')) process.env.AISTUDIO_THINKING = flag('thinking');
 const model = flag('model') || DEFAULT_MODEL;
 const timeoutMs = Number(flag('timeout') || 600) * 1000;
 
-const { page, close } = await openChrome(model);
+const opened = await openChrome(model);
+// (2026-12-05: `AISTUDIO_WINDOW` no llegaba a `ask`, que abría siempre una pestaña detrás en la ventana de la persona; en
+// Linux el clic en Run ahí no termina —«waiting for element to be visible, enabled and stable»— y se anotaba como corte de
+// Google. Con la variable puesta, la pregunta va a la ventana aparte de Jarvis, como `pool.ts`; sin ella, como siempre)
+let page = opened.page;
+if (process.env.AISTUDIO_WINDOW && windowMode() !== 'tab') {
+    page = await openWorkPage(opened.browser);
+    await opened.page.close().catch(() => {});
+}
+const close = async () => { await page.close().catch(() => {}); await opened.close(); };
 let ok = false;
 try {
     const { answer, format, modelId, ms } = await askOn(page, model, text, timeoutMs, say);
