@@ -7,12 +7,12 @@
 // malla (views/demo/presencia.js). Antes: cubo y dos brazos, 36 triángulos, y 9 llamadas de dibujo por jugador (un material por cara).
 // Sin esqueleto ni animaciones: al caminar se mece.
 import * as THREE from 'three';
+import {DISENO,CARAS,aRGBA,deTextoDiseno} from '../engine/cubo-diseno.js';
 
 // lado: el cubo (m); piso: cuánto flota sobre el piso; pixeles: lo que mide cada cara en el lienzo; ancho × alto: el lienzo entero
-export const CUBO={lado:.9,piso:.25,pixeles:16,ancho:48,alto:32,mece:{alto:.06,paso:9}};
-// En qué casilla del lienzo va cada cara (el orden de las caras de BoxGeometry: +x, −x, +y, −y, +z, −z). +z es el frente —hacia donde
-// camina, rotation.y como los personajes—: la cara; −z la espalda (lo que más se ve en una multitud mirando una obra); +y la tapa.
-export const CARAS=[{n:'derecha',c:0,f:0},{n:'izquierda',c:1,f:0},{n:'tapa',c:2,f:0},{n:'base',c:0,f:1},{n:'frente',c:1,f:1},{n:'espalda',c:2,f:1}];
+export const CUBO={lado:.9,piso:.25,pixeles:DISENO.cara,ancho:DISENO.ancho,alto:DISENO.alto,mece:{alto:.06,paso:9}};
+// (en qué casilla del lienzo va cada cara: engine/cubo-diseno.js CARAS —el frente +z, la espalda −z, la tapa +y—)
+export {CARAS};
 
 // (el color, del nombre: un tono por jugador, con la saturación y la luz de un color vivo pero no chillón)
 const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619)>>>0;return h;};
@@ -39,6 +39,9 @@ export function pixelesDeFabrica(nombre){const col=colorDe(nombre),P=pixelesCubo
  for(const [x0,y0,w,h] of [[4,5,2,3],[10,5,2,3],[5,11,6,1]])for(let y=y0;y<y0+h;y++)for(let x=x0;x<x0+w;x++)P.pinta(4,x,y,osc);
  return P.d;}
 
+// Los píxeles de un diseño guardado (engine/cubo-diseno.js: texto «base~RLE» o el diseño ya leído), con el color del nombre como base; sin
+// diseño, o si no se entiende, el de fábrica.
+export function pixelesDeDiseno(diseno,nombre){const D=typeof diseno==='string'?deTextoDiseno(diseno):diseno;return D?aRGBA(D,'#'+colorDe(nombre).getHexString()):pixelesDeFabrica(nombre);}
 // Una textura de un cubo solo (el avatar propio, el estudio): los píxeles en una DataTexture sin suavizado.
 export function texturaCubo(d){const t=new THREE.DataTexture(d,CUBO.ancho,CUBO.alto,THREE.RGBAFormat);t.colorSpace=THREE.SRGBColorSpace;t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;t.needsUpdate=true;return t;}
 
@@ -47,6 +50,8 @@ export function makeCubo(nombre){const color=colorDe(nombre),holder=new THREE.Gr
  const cuerpo=new THREE.Mesh(geoCubo6(),mat);cuerpo.position.y=CUBO.piso+CUBO.lado/2;cuerpo.castShadow=true;holder.add(cuerpo);holder.userData.cubo=true;
  return {holder,cuerpo,color,tex,fase:0,dispose(){tex.dispose();mat.dispose();}};}
 
+// cambiarle el diseño a un cubo suelto (el propio, al guardarlo en el editor o al leerlo del servidor)
+export function ponerDiseno(c,diseno,nombre){c.tex.image.data.set(pixelesDeDiseno(diseno,nombre));c.tex.needsUpdate=true;}
 // el mecerse al caminar: cuánto sube el cubo en la fase f (a: cuánto pesa, 0 quieto … 1 andando)
 export const meceDe=(f,a=1)=>Math.abs(Math.sin(f))*CUBO.mece.alto*a;
 // la fase avanza al caminar; quieto vuelve a su lugar

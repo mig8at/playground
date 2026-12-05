@@ -1,0 +1,111 @@
+<script setup>
+// EL EDITOR DE TU CUBO (2026-12-05, Miguel: «sí, el editor» —personalizar el cubo sin sumar polígonos; plan revisado con Neon,
+// mejoras-3d/cubo.md—). Las seis caras desplegadas en cruz —la tapa arriba del frente, la base abajo, los costados y la espalda en fila—,
+// píxel a píxel con la paleta de los grafitis; al lado, el cubo girando, como lo van a ver los demás. Herramientas: pincel y balde, espejo
+// (lo que se pinta de un lado de la cara sale también del otro), el color del cubo (el del nombre u otro), patrones para empezar, estampas
+// (caras, gafas, gorra, número en la espalda…), copiar una cara a otra y deshacer. No sabe del juego: recibe el diseño guardado y avisa
+// `guardar` con el texto (engine/cubo-diseno.js) o `cerrar`.
+import {ref,computed,onMounted,onBeforeUnmount} from 'vue';
+import * as THREE from 'three';
+import {GRAFITI} from '../engine/grafiti.js';
+import {DISENO,CARA,PATRONES,ESTAMPAS,disenoDeFabrica,deTextoDiseno,aTextoDiseno,copiaDe,pinta,colorDe as colorDePixel,patron,estampar,copiarCara,aRGBA,pintados} from '../engine/cubo-diseno.js';
+import {geoCubo6,texturaCubo,colorDe} from '../lib/cubo3d.js';
+const props=defineProps({nombre:{type:String,required:true},inicial:{type:String,default:null},guardando:{type:Boolean,default:false},error:{type:String,default:''}});
+const emit=defineEmits(['guardar','cerrar']);
+
+// el diseño que se edita (fuera de lo reactivo: 1.536 índices) y un contador para redibujar
+let D=(props.inicial&&deTextoDiseno(props.inicial))||disenoDeFabrica();const cambio=ref(0),historial=[];
+const pincel=ref(1),herramienta=ref('pincel'),espejo=ref(false),numero=ref(10),hechos=computed(()=>(cambio.value,pintados(D)));
+const colorNombre='#'+colorDe(props.nombre).getHexString();
+const colorBase=()=>D.base?GRAFITI.paleta[D.base]:colorNombre;
+const colorDeIndice=i=>i?GRAFITI.paleta[i]:colorBase();
+const baseActual=computed(()=>(cambio.value,D.base)),colorBaseActual=computed(()=>(cambio.value,colorBase()));
+const NOMBRES={liso:'Liso',mitad:'Mitad y mitad',rayas:'Rayas',franjas:'Franjas',franja:'Una franja',damero:'Damero'};
+
+// LA CRUZ: dónde va cada cara (en caras de 16 px) y el tamaño de cada píxel en el lienzo
+const S=7,F=DISENO.cara*S,EN={[CARA.tapa]:[1,0],[CARA.izquierda]:[0,1],[CARA.frente]:[1,1],[CARA.derecha]:[2,1],[CARA.espalda]:[3,1],[CARA.base]:[1,2]};
+const ROTULO={[CARA.tapa]:'tapa',[CARA.izquierda]:'izquierda',[CARA.frente]:'frente',[CARA.derecha]:'derecha',[CARA.espalda]:'espalda',[CARA.base]:'base'};
+const lienzo=ref(null),vista=ref(null);
+function dibujar(){const cv=lienzo.value;if(!cv)return;const g=cv.getContext('2d');g.clearRect(0,0,cv.width,cv.height);
+ for(const [c,[cx,cy]] of Object.entries(EN)){const x0=cx*F,y0=cy*F;
+  for(let y=0;y<DISENO.cara;y++)for(let x=0;x<DISENO.cara;x++){g.fillStyle=colorDeIndice(colorDePixel(D,+c,x,y));g.fillRect(x0+x*S,y0+y*S,S,S);}
+  g.strokeStyle='rgba(0,0,0,.12)';g.lineWidth=1;g.beginPath();for(let k=1;k<DISENO.cara;k++){g.moveTo(x0+k*S+.5,y0);g.lineTo(x0+k*S+.5,y0+F);g.moveTo(x0,y0+k*S+.5);g.lineTo(x0+F,y0+k*S+.5);}g.stroke();
+  g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=2;g.strokeRect(x0+1,y0+1,F-2,F-2);
+  if(espejo.value){g.strokeStyle='rgba(46,232,138,.7)';g.setLineDash([4,4]);g.beginPath();g.moveTo(x0+F/2,y0);g.lineTo(x0+F/2,y0+F);g.stroke();g.setLineDash([]);}
+  g.font='600 11px system-ui';g.fillStyle='rgba(255,255,255,.9)';g.strokeStyle='rgba(0,0,0,.6)';g.lineWidth=3;g.strokeText(ROTULO[c],x0+5,y0+F-6);g.fillText(ROTULO[c],x0+5,y0+F-6);}
+ actualizarVista();}
+// (del puntero a la cara y el píxel)
+function bajo(e){const cv=lienzo.value,r=cv.getBoundingClientRect(),px=(e.clientX-r.left)*cv.width/r.width,py=(e.clientY-r.top)*cv.height/r.height;
+ for(const [c,[cx,cy]] of Object.entries(EN)){const x=Math.floor((px-cx*F)/S),y=Math.floor((py-cy*F)/S);if(x>=0&&y>=0&&x<DISENO.cara&&y<DISENO.cara)return {c:+c,x,y};}return null;}
+const recordar=()=>{historial.push(copiaDe(D));if(historial.length>40)historial.shift();};
+function balde(c,x,y,col){const de=colorDePixel(D,c,x,y);if(de===col)return;const pila=[[x,y]],N=DISENO.cara;while(pila.length){const [a,b]=pila.pop();if(a<0||b<0||a>=N||b>=N||colorDePixel(D,c,a,b)!==de)continue;pinta(D,c,a,b,col,espejo.value);pila.push([a+1,b],[a-1,b],[a,b+1],[a,b-1]);}}
+let apretado=false;
+function abajo(e){const b=bajo(e);if(!b)return;e.target.setPointerCapture?.(e.pointerId);recordar();apretado=herramienta.value==='pincel';
+ if(herramienta.value==='balde')balde(b.c,b.x,b.y,pincel.value);else pinta(D,b.c,b.x,b.y,pincel.value,espejo.value);cambio.value++;dibujar();}
+function mueve(e){if(!apretado)return;const b=bajo(e);if(!b)return;if(pinta(D,b.c,b.x,b.y,pincel.value,espejo.value)){cambio.value++;dibujar();}}
+function suelta(){apretado=false;}
+// (las acciones de los botones: cada una se puede deshacer)
+const hacer=f=>{recordar();f();cambio.value++;dibujar();};
+const acento=()=>pincel.value||1;
+const usarPatron=t=>hacer(()=>patron(D,t,acento()));
+const usarEstampa=t=>hacer(()=>estampar(D,t,acento(),numero.value));
+const copiar=(de,a)=>hacer(()=>copiarCara(D,de,a));
+const baseDe=i=>hacer(()=>{D.base=i;});
+const deshacer=()=>{const d=historial.pop();if(!d)return;D=d;cambio.value++;dibujar();};
+const deFabrica=()=>hacer(()=>{D=disenoDeFabrica();});
+const guardar=()=>emit('guardar',aTextoDiseno(D));
+
+// LA VISTA: el cubo girando, con su textura al día (un renderer chico, sólo mientras el editor está abierto)
+let R=null,escena,cam,malla,tex,reloj=0,cuadro=0;
+function actualizarVista(){if(!tex)return;tex.image.data.set(aRGBA(D,colorNombre));tex.needsUpdate=true;}
+onMounted(()=>{dibujar();try{R=new THREE.WebGLRenderer({canvas:vista.value,antialias:true,alpha:true});}catch{R=null;}if(!R)return;R.setPixelRatio(Math.min(2,devicePixelRatio||1));R.setSize(200,200,false);R.outputColorSpace=THREE.SRGBColorSpace;
+ escena=new THREE.Scene();cam=new THREE.PerspectiveCamera(32,1,.1,20);cam.position.set(0,1.1,3.2);cam.lookAt(0,0,0);
+ escena.add(new THREE.HemisphereLight('#ffffff','#8a8f99',1.6));const sol=new THREE.DirectionalLight('#ffffff',1.6);sol.position.set(2,3,2.5);escena.add(sol);
+ tex=texturaCubo(aRGBA(D,colorNombre));malla=new THREE.Mesh(geoCubo6(),new THREE.MeshLambertMaterial({map:tex}));escena.add(malla);
+ const anda=t=>{cuadro=requestAnimationFrame(anda);const dt=reloj?(t-reloj)/1000:0;reloj=t;malla.rotation.y+=dt*.8;malla.rotation.x=.12*Math.sin(t/1600);R.render(escena,cam);};cuadro=requestAnimationFrame(anda);});
+onBeforeUnmount(()=>{cancelAnimationFrame(cuadro);malla?.material.dispose();tex?.dispose();R?.dispose();R?.forceContextLoss?.();});
+</script>
+
+<template>
+ <div class="fondo-cubo" @keydown.esc="emit('cerrar')">
+  <section class="cubo-editor" role="dialog" aria-label="Tu cubo">
+   <header><div><b>Tu cubo</b><p>Pinta sus seis caras. Así te ven los demás jugadores: lo que más se ve en una multitud es la espalda.</p></div>
+    <button class="x" @click="emit('cerrar')" aria-label="Cerrar">×</button></header>
+   <div class="cuerpo">
+    <div class="cruz"><canvas ref="lienzo" :width="4*F" :height="3*F" @pointerdown="abajo" @pointermove="mueve" @pointerup="suelta" @pointerleave="suelta" aria-label="Las seis caras del cubo, desplegadas"></canvas>
+     <div class="pie-cruz"><small>{{ hechos }} de {{ DISENO.ancho*DISENO.alto }} píxeles pintados</small><div class="fila"><button @click="deshacer">Deshacer</button><button @click="deFabrica">De fábrica</button></div></div></div>
+    <div class="lado">
+     <canvas ref="vista" class="vista" width="200" height="200" aria-label="Tu cubo girando"></canvas>
+     <div class="fila"><button :class="{on:herramienta==='pincel'}" @click="herramienta='pincel'">Pincel</button><button :class="{on:herramienta==='balde'}" @click="herramienta='balde'">Balde</button><button :class="{on:espejo}" @click="espejo=!espejo;dibujar()" title="Lo que pintas de un lado de la cara sale también del otro">Espejo</button></div>
+     <div class="paleta" aria-label="Color del pincel"><button :class="{on:pincel===0}" :style="{background:colorBaseActual}" title="El color del cubo" @click="pincel=0">◦</button>
+      <button v-for="i in GRAFITI.paleta.length-1" :key="i" :class="{on:pincel===i}" :style="{background:GRAFITI.paleta[i]}" :title="GRAFITI.paleta[i]" @click="pincel=i"></button></div>
+     <details><summary>Color del cubo</summary><div class="paleta chica"><button :class="{on:!baseActual}" :style="{background:colorNombre}" title="El de tu nombre" @click="baseDe(0)">◦</button>
+      <button v-for="i in GRAFITI.paleta.length-1" :key="i" :class="{on:baseActual===i}" :style="{background:GRAFITI.paleta[i]}" @click="baseDe(i)"></button></div></details>
+     <details open><summary>Patrones <small>(con el color del pincel)</small></summary><div class="fila envuelve"><button v-for="t in PATRONES" :key="t" @click="usarPatron(t)">{{ NOMBRES[t] }}</button></div></details>
+     <details open><summary>Estampas</summary><div class="fila envuelve"><button v-for="(E,t) in ESTAMPAS" :key="t" @click="usarEstampa(t)">{{ E.nombre }}</button>
+      <label class="num">n.º <input type="number" min="0" max="99" v-model.number="numero"></label></div></details>
+     <details><summary>Copiar</summary><div class="fila envuelve"><button @click="copiar(CARA.frente,CARA.espalda)">Frente → espalda</button><button @click="copiar(CARA.izquierda,CARA.derecha)">Izquierda → derecha</button><button @click="copiar(CARA.derecha,CARA.izquierda)">Derecha → izquierda</button></div></details>
+    </div>
+   </div>
+   <footer><span class="error" v-if="error">{{ error }}</span><button @click="emit('cerrar')">Cancelar</button><button class="si" :disabled="guardando" @click="guardar">{{ guardando?'Guardando…':'Guardar' }}</button></footer>
+  </section>
+ </div>
+</template>
+
+<style scoped>
+/* (el editor del cubo: un panel al centro, como un taller, con la ciudad atenuada detrás) */
+.fondo-cubo{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:16px;background:rgba(8,10,12,.45)}
+.cubo-editor{width:min(820px,100%);max-height:calc(100vh - 32px);overflow:auto;display:grid;gap:12px;padding:16px;background:var(--panel,#1b2026);border:1px solid var(--borde,#2c333b);border-radius:14px;backdrop-filter:blur(14px);color:var(--tx2,#d9dde2)}
+header{display:flex;justify-content:space-between;gap:12px}header b{font:700 18px system-ui;color:var(--tx1,#fff)}header p{margin:4px 0 0;font-size:13px;color:var(--tx3,#a9b0b8)}
+.x{border:0;background:transparent;color:var(--tx2,#ddd);font:400 26px system-ui;cursor:pointer;line-height:1}
+.cuerpo{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:14px;align-items:start}
+.cruz{display:grid;gap:6px}.cruz canvas{width:100%;height:auto;image-rendering:pixelated;cursor:crosshair;touch-action:none;border-radius:8px;background:rgba(255,255,255,.04)}.cruz small{font-size:12px;color:var(--tx3,#a9b0b8)}.pie-cruz{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.lado{display:grid;gap:10px}.vista{width:200px;height:200px;justify-self:center;border-radius:10px;background:radial-gradient(circle at 50% 40%,rgba(255,255,255,.14),rgba(255,255,255,.02))}
+.fila{display:flex;gap:6px}.fila.envuelve{flex-wrap:wrap}
+button{border:1px solid var(--borde,#2c333b);background:rgba(255,255,255,.08);color:var(--tx1,#fff);border-radius:8px;padding:6px 9px;font:600 12px system-ui;cursor:pointer}button.on{background:rgba(46,232,138,.22);border-color:#2ee88a}
+.paleta{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}.paleta button{height:22px;padding:0;border-radius:5px;border:1px solid rgba(255,255,255,.25);color:#fff;font:700 13px system-ui}.paleta button.on{outline:2px solid #2ee88a;outline-offset:1px}.paleta.chica button{height:18px}
+details summary{cursor:pointer;font:600 13px system-ui;color:var(--tx1,#fff);margin-bottom:6px}details summary small{font-weight:400;color:var(--tx3,#a9b0b8)}
+.num{display:flex;align-items:center;gap:4px;font-size:12px}.num input{width:48px;padding:4px;border-radius:6px;border:1px solid var(--borde,#2c333b);background:rgba(255,255,255,.08);color:var(--tx1,#fff)}
+footer{display:flex;justify-content:flex-end;align-items:center;gap:8px;position:sticky;bottom:-16px;margin:0 -16px -16px;padding:12px 16px;background:#1c2127;border-top:1px solid var(--borde,#2c333b);border-radius:0 0 14px 14px}/* (Guardar siempre a la vista, aunque el panel tenga que bajar) */footer button{padding:8px 16px;font-size:14px}footer .si{background:#2ee88a;color:#0f2a1d;border-color:#2ee88a}footer .error{margin-right:auto;color:#ff8a7a;font-size:13px}
+@media (max-width:640px){.cuerpo{grid-template-columns:1fr}.vista{width:160px;height:160px}}
+</style>

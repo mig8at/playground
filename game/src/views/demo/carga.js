@@ -25,8 +25,8 @@ import {createColorPlano} from '../../lib/colorPlano3d.js';
 import {aparecerEn,sitiosDe} from '../../engine/aparecer.js';
 import {createMapaPintable} from '../../lib/grafitis3d.js';
 import {drawWorldStage} from '../../lib/drawPlan.js';
-import {makeCubo,moverCubo} from '../../lib/cubo3d.js';
-import {usuarioActual} from '../../lib/pinturaGuardada.js';
+import {makeCubo,moverCubo,ponerDiseno} from '../../lib/cubo3d.js';
+import {usuarioActual,accionMural} from '../../lib/pinturaGuardada.js';
 import {ALCANCE} from '../../engine/medidas.js';
 
 export function crearCarga(X){
@@ -160,6 +160,7 @@ const trancadoEn=(x,z,r,F)=>!!X.cerraduras&&trancada(X.cerraduras,x,z,r,F);
 function makeAvatar(){
  if(X.avatar){X.scene.remove(X.avatar.holder);X.avatar.dispose();X.avatar=null;}
  X.avatar=makeCubo(usuarioActual());X.avatar.cubo=true;X.avatar.holder.visible=!!X.drone.value;etiquetar(X.avatar.holder,'jugador');X.scene.add(X.avatar.holder);
+ /* (su diseño —el editor del cubo, 2026-12-05—: si lo guardó, del servidor; si no, el de fábrica) */{const yo=usuarioActual(),av=X.avatar;accionMural(X.seed.value,X.team.value,yo,{accion:'cubos',usuarios:[yo]}).then(r=>{const c=r?.cubos?.[yo];if(c&&X.avatar===av){av.diseno=c.d;ponerDiseno(av,c.d,yo);}});}
  if(X.view.value==='primera'){fps.on=true;fps.enter();}}
 function otherCity(){X.seed.value=X.pickCity(X.team.value);load();}
 function setTeam(t){X.team.value=t;X.seed.value=X.pickCity(t);load();}
