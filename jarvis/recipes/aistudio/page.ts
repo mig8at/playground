@@ -267,6 +267,9 @@ export async function waitStableAnswer(page: any, timeoutMs: number): Promise<st
         const running: boolean = await page.evaluate(generating);
         if (now !== seen || running) { seen = now; stableSince = Date.now(); }
         else if (now && Date.now() - stableSince >= 1500) break;
+        // (2026-12-05: Neon terminó un turno con sólo el bloque «Thought» y ningún texto —«Response ready.»— y esto esperaba
+        // hasta el --timeout entero, 30 min. Sin «Stop» y sin texto durante 60 s, el turno terminó vacío: `askOn` lo dice)
+        else if (!now && Date.now() - stableSince >= 60_000) break;
         await page.waitForTimeout(300);
     }
     return seen;
@@ -362,8 +365,10 @@ export async function askOn(page: any, model: string, text: string, timeoutMs: n
     // caracteres anduvo). Viaja en pedazos a una variable de la página y al final se pone en el campo, con el evento
     // `input` que escucha Angular.
     const level = await ensureThinking(page, thinking, log);
+    // (2026-12-05: hasta 200 mil iba con `fill`, y con 189 mil pasó su tope de 30 s —«locator.fill: Timeout»—, mientras
+    // 270 mil por pedazos entraron sin problema. `fill` queda sólo para lo chico)
     const CHUNK = 200_000;
-    if (text.length <= CHUNK) await box.fill(text);
+    if (text.length <= 20_000) await box.fill(text);
     else {
         await page.evaluate(() => { (window as any).__jarvisText = ''; });
         for (let i = 0; i < text.length; i += CHUNK) {
