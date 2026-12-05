@@ -14,19 +14,28 @@
 // Lo aplica sobre el plano: cada pieza a su apartamento (zona abierta: engine/grafo-muros.js no pone muro adentro), el pasillo que sobra
 // adentro de los apartamentos, una puerta de entrada por apartamento en el medio de su tramo recto con la circulación, y lv.units nuevas
 // (n = piso·100 + orden). La planta baja, la mansarda y los pisos sin escalera no se tocan. Devuelve cuántos pisos repartió.
-import {PUERTA} from './medidas.js';
+import {PUERTA,MINIMO,VIDRIO} from './medidas.js';
+import {vidrioDe} from './luz.js';
 import {LUGAR_FIJO} from './entrega.js';
 
 export const REPARTO={on:true,areas:[160,300,420],minimo:60,luz:1,iter:50,arranques:5,cortes:4,
- peso:{n:80,esquina:14,balance:8,pasillo:.35,alargado:10,contacto:2}};
+ peso:{n:80,esquina:14,balance:8,pasillo:.35,alargado:10,contacto:2,luz:20}};
+// (luz: por cada m² de vidrio que le falta a un apartamento para la norma —MINIMO.luz de su piso—, con lo más que pueden dar sus
+// ventanas —engine/luz.js luzJusta las sube a ventanal o a piedra clave—. 2026-12-05, revisión de Neon, medido en las ciudades 1 a 3: el
+// reparto aceptaba cualquier apartamento con 1 m de ventana y 69, 75 y 70 quedaban bajo la norma —el peor, 84 m² con una ventana: 2,25 m²
+// de vidrio contra 10,5—; sin el reparto eran 33, 47 y 37. No es un tope: un piso que no llega de ninguna forma igual se reparte)
 const G=.5;// (m: la celda de la grilla con que se miden las formas; el plano cae en medios metros)
 
 const rng=s=>{let n=s>>>0;return ()=>{n+=0x6D2B79F5;let t=n;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};};
 const cuantosPara=A=>1+REPARTO.areas.filter(a=>A>=a).length;
 
 // el rellano: frente a la puerta de la escalera, del ancho del núcleo y hasta 2 m de fondo (como engine/agrandar.js con un solo apartamento)
-function rellanoDe(lv){const dn=(lv.doors||[]).filter(d=>typeof d.a==='string'&&typeof d.b==='string'&&(d.a==='pasillo'||d.b==='pasillo'));if(dn.length!==1||!lv.core)return null;
- const d=dn[0],core=lv.core,h=Math.abs(d.y0-d.y1)<1e-6,at=h?d.y0:d.x0,mx=(d.x0+d.x1)/2,my=(d.y0+d.y1)/2;
+function rellanoDe(lv){const dn=(lv.doors||[]).filter(d=>typeof d.a==='string'&&typeof d.b==='string'&&(d.a==='pasillo'||d.b==='pasillo'));
+ // (con ascensor —ASCENSOR.on, 6 pisos o más— el núcleo tiene dos puertas al pasillo, la del ascensor y la de la escalera, en la misma cara: el
+ // rellano sale de la de la escalera y, del ancho del núcleo, recibe también al ascensor. 2026-12-05, revisión de Neon: con ascensores
+ // prendidos, los 5 pisos altos del único edificio de 6 de la ciudad 1 quedaban sin reparto)
+ const d=dn.length===1?dn[0]:dn.find(d=>d.a==='escalera'||d.b==='escalera');if(!d||!lv.core)return null;
+ const core=lv.core,h=Math.abs(d.y0-d.y1)<1e-6,at=h?d.y0:d.x0,mx=(d.x0+d.x1)/2,my=(d.y0+d.y1)/2;
  const dir=(h?core.y+core.h/2:core.x+core.w/2)<at?1:-1;
  // (de fondo, hasta 2 m o lo que haya de pasillo, rellano o pieza, hacia afuera del núcleo)
  const lo=h?core.x:core.y,hi=h?core.x+core.w:core.y+core.h,D=2;
@@ -70,9 +79,9 @@ function repartirPiso(L,lv,cache){const rel0=rellanoDe(lv);if(!rel0)return 0;
    if(a>=0&&b>=0){vec[a].set(b,(vec[a].get(b)||0)+G);vec[b].set(a,(vec[b].get(a)||0)+G);}
    else if(a>=0&&b===-2)conRel[a]+=G;else if(a===-2&&b>=0)conRel[b]+=G;}}
  // la luz de cada pieza: las ventanas del plano (no las de la escalera) cuyo lado de adentro es de ella
- const luz=new Float64Array(P);
+ const luz=new Float64Array(P),vid=new Float64Array(P);
  for(const w of lv.windows||[]){if(w.escalera||w.shop)continue;const h=Math.abs(w.y0-w.y1)<1e-6,len=Math.hypot(w.x1-w.x0,w.y1-w.y0),mx=(w.x0+w.x1)/2,my=(w.y0+w.y1)/2;
-  for(const s of [-1,1]){const px=h?mx:mx+s*G/2,py=h?my+s*G/2:my,cx=Math.floor((px-X0)/G),cy=Math.floor((py-Y0)/G);if(cx<0||cy<0||cx>=NX||cy>=NY)continue;const a=due[cy*NX+cx];if(a>=0){luz[a]+=len;break;}}}
+  for(const s of [-1,1]){const px=h?mx:mx+s*G/2,py=h?my+s*G/2:my,cx=Math.floor((px-X0)/G),cy=Math.floor((py-Y0)/G);if(cx<0||cy<0||cx>=NX||cy>=NY)continue;const a=due[cy*NX+cx];if(a>=0){luz[a]+=len;vid[a]+=Math.max(vidrioDe(L,lv,w),VIDRIO.ventana.clave);break;}}}/* (vid: lo más que da esa ventana —la de piedra clave o lo que ya tiene—) */
  const Afree=piezas.reduce((s,p)=>s+p.area,0),Nobj=Math.max(1,Math.min(cuantosPara(Afree),piezas.filter(p=>luz[p.id]>0).length));
  // ---- la puntuación de un reparto: lab[pieza] = grupo (0..n-1) o -1 (circulación: sólo tramos de pasillo) ----
  const W=REPARTO.peso;
@@ -94,7 +103,7 @@ function repartirPiso(L,lv,cache){const rel0=rellanoDe(lv);if(!rel0)return 0;
  const memo=new Map();
  function evaluarGrupo(ps,lab,g,n){let pen=0;
    {const en=new Set(ps),vis=new Set([ps[0]]),cola=[ps[0]];while(cola.length){const i=cola.pop();for(const j of vec[i].keys())if(en.has(j)&&!vis.has(j)){vis.add(j);cola.push(j);}}if(vis.size!==ps.length)return {pen:Infinity};}
-   let A=0,lz=0;for(const i of ps){A+=piezas[i].area;lz+=luz[i];}if(lz<REPARTO.luz)return {pen:Infinity};
+   let A=0,lz=0,vz=0;for(const i of ps){A+=piezas[i].area;lz+=luz[i];vz+=vid[i];}if(lz<REPARTO.luz)return {pen:Infinity};pen+=W.luz*Math.max(0,A*MINIMO.luz-vz);
    if(n>1&&A<REPARTO.minimo-1e-6)return {pen:Infinity};/* (con varios en el piso, ninguno chico —el mismo mínimo de engine/agrandar.js, que mide validar-unidades—) */
    const run=contactoRecto(ps,lab);if(run<PUERTA.cuarto+.6)return {pen:Infinity};pen+=W.contacto*Math.max(0,2-run);
    const {esquinas,ax,ay}=forma(ps,0);pen+=W.esquina*Math.max(0,esquinas-4)/2;const lar=Math.max(ax,ay)/Math.max(1e-6,Math.min(ax,ay));if(lar>2.6)pen+=W.alargado*(lar-2.6);
@@ -109,7 +118,7 @@ function repartirPiso(L,lv,cache){const rel0=rellanoDe(lv);if(!rel0)return 0;
     const linea=o==='v'?(dx>0?x+1:x):(dy>0?y+1:y),pos=o==='v'?y:x,key=o+linea+(o==='v'?dx:dy)+'p'+i;(segs.get(key)||segs.set(key,[]).get(key)).push(pos);}}/* (por pieza: la puerta no cruza la junta entre dos zonas —quedaba una astilla de tabique—) */
   let mejor=0;for(const v of segs.values()){v.sort((a,b)=>a-b);let r=1;for(let j=1;j<=v.length;j++){if(j<v.length&&v[j]===v[j-1]+1)r++;else{mejor=Math.max(mejor,r);r=1;}}}return mejor*G;}
  // ---- la búsqueda ----
- const sig=JSON.stringify([NX,NY,piezas.map(p=>p.cs[0]+':'+p.cs.length+(p.pas?'p':'')),[...luz].map(v=>v.toFixed(1)),[...conRel]]);
+ const sig=JSON.stringify([NX,NY,piezas.map(p=>p.cs[0]+':'+p.cs.length+(p.pas?'p':'')),[...luz].map(v=>v.toFixed(1)),[...vid].map(v=>v.toFixed(2)),[...conRel]]);
  let mejor=cache.get(sig);
  if(!mejor){const r=rng(L.id*7919+lv.level*104729+17);mejor={pen:Infinity,lab:null,n:0};
   const cent=piezas.map(p=>{let sx=0,sy=0;for(const k of p.cs){sx+=k%NX;sy+=Math.floor(k/NX);}return [sx/p.cs.length,sy/p.cs.length];});

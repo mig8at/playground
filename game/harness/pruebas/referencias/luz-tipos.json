@@ -515,6 +515,16 @@
   "porPuerta": 0,
   "fugas": []
  },
+ "T-00eu2dg0ahpug6": {
+  "cumple": true,
+  "ejemplo": "3:L66-103",
+  "area": 180,
+  "duplex": false,
+  "puntos": 14,
+  "porVentana": 9997,
+  "porPuerta": 0,
+  "fugas": []
+ },
  "T-00gf22w1toggc6": {
   "cumple": true,
   "ejemplo": "1:L61-101",
@@ -555,6 +565,26 @@
   "porPuerta": 0,
   "fugas": []
  },
+ "T-00ti9u90oi18eh": {
+  "cumple": true,
+  "ejemplo": "2:L9-102",
+  "area": 78,
+  "duplex": false,
+  "puntos": 4,
+  "porVentana": 5322,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-00xr03i1ax08r4": {
+  "cumple": true,
+  "ejemplo": "2:L32-102",
+  "area": 80,
+  "duplex": false,
+  "puntos": 7,
+  "porVentana": 3578,
+  "porPuerta": 0,
+  "fugas": []
+ },
  "T-00y7q8e1mxu6tm": {
   "cumple": true,
   "ejemplo": "1:L30-101",
@@ -565,6 +595,26 @@
   "porPuerta": 0,
   "fugas": []
  },
+ "T-0124xnc0p6c9r2": {
+  "cumple": true,
+  "ejemplo": "2:L63-102",
+  "area": 80,
+  "duplex": false,
+  "puntos": 7,
+  "porVentana": 8228,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-017d55g0u8s2ve": {
+  "cumple": true,
+  "ejemplo": "2:L74-101",
+  "area": 180,
+  "duplex": false,
+  "puntos": 13,
+  "porVentana": 15966,
+  "porPuerta": 0,
+  "fugas": []
+ },
  "T-01iiclh0hyy0qh": {
   "cumple": true,
   "ejemplo": "1:L57-101",
@@ -572,6 +622,16 @@
   "duplex": false,
   "puntos": 6,
   "porVentana": 7245,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-01ytxwy0drbz8c": {
+  "cumple": true,
+  "ejemplo": "2:L5-103",
+  "area": 168,
+  "duplex": false,
+  "puntos": 13,
+  "porVentana": 19812,
   "porPuerta": 0,
   "fugas": []
  },
@@ -592,6 +652,26 @@
   "duplex": false,
   "puntos": 9,
   "porVentana": 11309,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-024fay20np0pym": {
+  "cumple": true,
+  "ejemplo": "3:L65-201",
+  "area": 144,
+  "duplex": false,
+  "puntos": 9,
+  "porVentana": 12060,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-028b27q01mccd6": {
+  "cumple": true,
+  "ejemplo": "3:L8-101",
+  "area": 84,
+  "duplex": false,
+  "puntos": 5,
+  "porVentana": 8411,
   "porPuerta": 0,
   "fugas": []
  },
@@ -632,6 +712,16 @@
   "area": 200,
   "puntos": 12,
   "porVentana": 23953,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-02s7uso045q4n4": {
+  "cumple": true,
+  "ejemplo": "1:L30-102",
+  "area": 112,
+  "duplex": false,
+  "puntos": 9,
+  "porVentana": 9420,
   "porPuerta": 0,
   "fugas": []
  },
@@ -715,6 +805,36 @@
   "porPuerta": 0,
   "fugas": []
  },
+ "T-04vol7s1v0xzrk": {
+  "cumple": true,
+  "ejemplo": "2:L81-103",
+  "area": 180,
+  "duplex": false,
+  "puntos": 17,
+  "porVentana": 20652,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-052f7p31a9rlob": {
+  "cumple": true,
+  "ejemplo": "3:L12-201",
+  "area": 148,
+  "duplex": false,
+  "puntos": 9,
+  "porVentana": 6324,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-05jfd931jx9dwl": {
+  "cumple": true,
+  "ejemplo": "3:L66-101",
+  "area": 72,
+  "duplex": false,
+  "puntos": 6,
+  "porVentana": 7746,
+  "porPuerta": 0,
+  "fugas": []
+ },
  "T-05om0ig1ha4qzc": {
   "cumple": true,
   "ejemplo": "1:L22-101",
@@ -742,6 +862,16 @@
   "duplex": false,
   "puntos": 11,
   "porVentana": 13458,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-067vvbt1vjpl07": {
+  "cumple": true,
+  "ejemplo": "2:L41-101",
+  "area": 180,
+  "duplex": false,
+  "puntos": 13,
+  "porVentana": 15493,
   "porPuerta": 0,
   "fugas": []
  },
@@ -792,6 +922,16 @@
   "duplex": false,
   "puntos": 5,
   "porVentana": 4239,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-071g4fj1kycar3": {
+  "cumple": true,
+  "ejemplo": "2:L31-101",
+  "area": 120,
+  "duplex": false,
+  "puntos": 8,
+  "porVentana": 7396,
   "porPuerta": 0,
   "fugas": []
  },
@@ -916,6 +1056,26 @@
   "porPuerta": 0,
   "fugas": []
  },
+ "T-07t54j80fxemru": {
+  "cumple": true,
+  "ejemplo": "3:L5-103",
+  "area": 180,
+  "duplex": false,
+  "puntos": 13,
+  "porVentana": 15521,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-07u8dj41ifv9s0": {
+  "cumple": true,
+  "ejemplo": "1:L56-102",
+  "area": 80,
+  "duplex": false,
+  "puntos": 5,
+  "porVentana": 6269,
+  "porPuerta": 0,
+  "fugas": []
+ },
  "T-07x4a9l1w7xwvp": {
   "cumple": true,
   "ejemplo": "1:L17-103",
@@ -973,6 +1133,16 @@
   "duplex": false,
   "puntos": 12,
   "porVentana": 10006,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-08q22uw09x9eou": {
+  "cumple": true,
+  "ejemplo": "2:L3-101",
+  "area": 120,
+  "duplex": false,
+  "puntos": 8,
+  "porVentana": 17523,
   "porPuerta": 0,
   "fugas": []
  },
@@ -1046,6 +1216,16 @@
   "porPuerta": 0,
   "fugas": []
  },
+ "T-0a0rnst1vlecnr": {
+  "cumple": true,
+  "ejemplo": "2:L11-201",
+  "area": 48,
+  "duplex": false,
+  "puntos": 3,
+  "porVentana": 3554,
+  "porPuerta": 0,
+  "fugas": []
+ },
  "T-0a5cswf0b6kog5": {
   "cumple": true,
   "duplex": true,
@@ -1066,6 +1246,16 @@
   "porPuerta": 0,
   "fugas": []
  },
+ "T-0aa5ayu0piczw6": {
+  "cumple": true,
+  "ejemplo": "1:L51-103",
+  "area": 168,
+  "duplex": false,
+  "puntos": 11,
+  "porVentana": 5311,
+  "porPuerta": 0,
+  "fugas": []
+ },
  "T-0ailr320luimfg": {
   "cumple": true,
   "ejemplo": "1:L22-103",
@@ -1076,6 +1266,47 @@
   "porPuerta": 0,
   "fugas": []
  },
+ "T-0amiyni1pm1dx6": {
+  "cumple": false,
+  "duplex": true,
+  "ejemplo": "3:L48-401",
+  "area": 272,
+  "puntos": 24,
+  "porVentana": 38154,
+  "porPuerta": 0,
+  "fugas": [
+   {
+    "por": "muro",
+    "en": [
+     144,
+     17,
+     114
+    ],
+    "pixeles": 12,
+    "zona": "entrepiso"
+   },
+   {
+    "por": "muro",
+    "en": [
+     144,
+     17.5,
+     114
+    ],
+    "pixeles": 12,
+    "zona": "entrepiso"
+   },
+   {
+    "por": "muro",
+    "en": [
+     144,
+     18,
+     114
+    ],
+    "pixeles": 12,
+    "zona": "entrepiso"
+   }
+  ]
+ },
  "T-0anoupt1ey9cgr": {
   "cumple": true,
   "ejemplo": "1:L54-104",
@@ -1083,6 +1314,16 @@
   "duplex": false,
   "puntos": 3,
   "porVentana": 4340,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-0aopqab1vr99gl": {
+  "cumple": true,
+  "ejemplo": "2:L59-101",
+  "area": 82,
+  "duplex": false,
+  "puntos": 4,
+  "porVentana": 2857,
   "porPuerta": 0,
   "fugas": []
  },
@@ -1153,6 +1394,16 @@
   "duplex": false,
   "puntos": 2,
   "porVentana": 1979,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-0c4o1iv0du76nf": {
+  "cumple": true,
+  "ejemplo": "2:L70-101",
+  "area": 88,
+  "duplex": false,
+  "puntos": 4,
+  "porVentana": 11535,
   "porPuerta": 0,
   "fugas": []
  },
@@ -1266,6 +1517,16 @@
   "porPuerta": 0,
   "fugas": []
  },
+ "T-0dkkf1o0uabv56": {
+  "cumple": true,
+  "duplex": true,
+  "ejemplo": "2:L22-201",
+  "area": 92,
+  "puntos": 5,
+  "porVentana": 15612,
+  "porPuerta": 0,
+  "fugas": []
+ },
  "T-0dmh4b009e6aoi": {
   "cumple": false,
   "ejemplo": "1:L26-102",
@@ -1337,6 +1598,16 @@
   "porPuerta": 0,
   "fugas": []
  },
+ "T-0e0tl3a0d8wdto": {
+  "cumple": true,
+  "ejemplo": "3:L86-101",
+  "area": 120,
+  "duplex": false,
+  "puntos": 8,
+  "porVentana": 9302,
+  "porPuerta": 0,
+  "fugas": []
+ },
  "T-0e660ks0s5huim": {
   "cumple": true,
   "ejemplo": "1:L61-101",
@@ -1354,6 +1625,16 @@
   "area": 200,
   "puntos": 11,
   "porVentana": 14510,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-0eexn3m0hcknfa": {
+  "cumple": true,
+  "ejemplo": "2:L36-101",
+  "area": 108,
+  "duplex": false,
+  "puntos": 9,
+  "porVentana": 2736,
   "porPuerta": 0,
   "fugas": []
  },
@@ -1384,6 +1665,16 @@
   "duplex": false,
   "puntos": 8,
   "porVentana": 10474,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-0eykt3l0ohrish": {
+  "cumple": true,
+  "ejemplo": "3:L1-103",
+  "area": 96,
+  "duplex": false,
+  "puntos": 5,
+  "porVentana": 7322,
   "porPuerta": 0,
   "fugas": []
  },
@@ -1457,6 +1748,16 @@
   "porPuerta": 0,
   "fugas": []
  },
+ "T-0fzc3bd1eweje7": {
+  "cumple": true,
+  "ejemplo": "2:L61-101",
+  "area": 114,
+  "duplex": false,
+  "puntos": 16,
+  "porVentana": 1662,
+  "porPuerta": 0,
+  "fugas": []
+ },
  "T-0g3bslc0cez20e": {
   "cumple": true,
   "ejemplo": "1:L34-101",
@@ -1474,6 +1775,16 @@
   "duplex": false,
   "puntos": 9,
   "porVentana": 15460,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-0ge5k4t0nfqodt": {
+  "cumple": true,
+  "duplex": true,
+  "ejemplo": "2:L61-301",
+  "area": 200,
+  "puntos": 22,
+  "porVentana": 22138,
   "porPuerta": 0,
   "fugas": []
  },
@@ -1517,6 +1828,16 @@
   "porPuerta": 0,
   "fugas": []
  },
+ "T-0gn8mmi0sfazw2": {
+  "cumple": true,
+  "ejemplo": "2:L4-101",
+  "area": 120,
+  "duplex": false,
+  "puntos": 12,
+  "porVentana": 9946,
+  "porPuerta": 0,
+  "fugas": []
+ },
  "T-0go5ryw0atauc4": {
   "cumple": true,
   "ejemplo": "1:L35-102",
@@ -1524,6 +1845,16 @@
   "duplex": false,
   "puntos": 12,
   "porVentana": 14380,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-0h0alyw0hk5jow": {
+  "cumple": true,
+  "ejemplo": "3:L65-102",
+  "area": 120,
+  "duplex": false,
+  "puntos": 12,
+  "porVentana": 16085,
   "porPuerta": 0,
   "fugas": []
  },
@@ -1557,6 +1888,16 @@
   "porPuerta": 0,
   "fugas": []
  },
+ "T-0hf1tlt1z0bd8p": {
+  "cumple": true,
+  "ejemplo": "3:L46-101",
+  "area": 108,
+  "duplex": false,
+  "puntos": 6,
+  "porVentana": 6945,
+  "porPuerta": 0,
+  "fugas": []
+ },
  "T-0hiip1u022ii5o": {
   "cumple": true,
   "ejemplo": "1:L17-101",
@@ -1577,6 +1918,36 @@
   "porPuerta": 0,
   "fugas": []
  },
+ "T-0hv7frx0znc78j": {
+  "cumple": true,
+  "ejemplo": "3:L8-102",
+  "area": 108,
+  "duplex": false,
+  "puntos": 6,
+  "porVentana": 6788,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-0i0lcsu131m00c": {
+  "cumple": true,
+  "ejemplo": "1:L38-102",
+  "area": 180,
+  "duplex": false,
+  "puntos": 13,
+  "porVentana": 17101,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-0ij1rb610oxmy4": {
+  "cumple": true,
+  "ejemplo": "1:L51-101",
+  "area": 72,
+  "duplex": false,
+  "puntos": 5,
+  "porVentana": 2321,
+  "porPuerta": 0,
+  "fugas": []
+ },
  "T-0ijyeuq163smg6": {
   "cumple": true,
   "ejemplo": "1:L80-101",
@@ -1584,6 +1955,16 @@
   "duplex": false,
   "puntos": 3,
   "porVentana": 5025,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-0im655907wdhc1": {
+  "cumple": true,
+  "duplex": true,
+  "ejemplo": "2:L36-201",
+  "area": 128,
+  "puntos": 14,
+  "porVentana": 15648,
   "porPuerta": 0,
   "fugas": []
  },
@@ -1604,6 +1985,16 @@
   "duplex": false,
   "puntos": 8,
   "porVentana": 17673,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-0iwq3ab084q99l": {
+  "cumple": true,
+  "ejemplo": "3:L37-102",
+  "area": 108,
+  "duplex": false,
+  "puntos": 6,
+  "porVentana": 12816,
   "porPuerta": 0,
   "fugas": []
  },
@@ -1698,6 +2089,16 @@
   "porPuerta": 0,
   "fugas": []
  },
+ "T-0jq11mg14f8u0a": {
+  "cumple": true,
+  "ejemplo": "1:L56-101",
+  "area": 168,
+  "duplex": false,
+  "puntos": 11,
+  "porVentana": 14320,
+  "porPuerta": 0,
+  "fugas": []
+ },
  "T-0k7dg3h0pj78tf": {
   "cumple": true,
   "ejemplo": "1:L40-101",
@@ -1768,6 +2169,16 @@
   "porPuerta": 0,
   "fugas": []
  },
+ "T-0kr45zi1l49rwg": {
+  "cumple": true,
+  "duplex": true,
+  "ejemplo": "3:L0-301",
+  "area": 344,
+  "puntos": 27,
+  "porVentana": 46143,
+  "porPuerta": 0,
+  "fugas": []
+ },
  "T-0kryudr1sd02c3": {
   "cumple": true,
   "ejemplo": "1:L54-102",
@@ -1818,6 +2229,16 @@
   "porPuerta": 0,
   "fugas": []
  },
+ "T-0ls82bm0uifc60": {
+  "cumple": true,
+  "ejemplo": "2:L41-102",
+  "area": 80,
+  "duplex": false,
+  "puntos": 7,
+  "porVentana": 8209,
+  "porPuerta": 0,
+  "fugas": []
+ },
  "T-0ls94p711xrp7r": {
   "cumple": true,
   "ejemplo": "1:L0-103",
@@ -1858,6 +2279,16 @@
   "porPuerta": 0,
   "fugas": []
  },
+ "T-0mcez8v110zt8p": {
+  "cumple": true,
+  "ejemplo": "3:L7-101",
+  "area": 100,
+  "duplex": false,
+  "puntos": 5,
+  "porVentana": 3606,
+  "porPuerta": 0,
+  "fugas": []
+ },
  "T-0me86y40stt722": {
   "cumple": true,
   "ejemplo": "1:L26-101",
@@ -1875,6 +2306,26 @@
   "area": 128,
   "puntos": 10,
   "porVentana": 12918,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-0mia6pl1mbile5": {
+  "cumple": true,
+  "duplex": true,
+  "ejemplo": "2:L59-301",
+  "area": 200,
+  "puntos": 22,
+  "porVentana": 28312,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-0mkrc911bfzl8l": {
+  "cumple": true,
+  "ejemplo": "2:L27-103",
+  "area": 80,
+  "duplex": false,
+  "puntos": 5,
+  "porVentana": 5006,
   "porPuerta": 0,
   "fugas": []
  },
@@ -1965,6 +2416,36 @@
   "duplex": false,
   "puntos": 12,
   "porVentana": 17156,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-0nw1iqe0vzzoqm": {
+  "cumple": true,
+  "ejemplo": "2:L52-101",
+  "area": 120,
+  "duplex": false,
+  "puntos": 12,
+  "porVentana": 14181,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-0nz5qhp171e7tf": {
+  "cumple": true,
+  "ejemplo": "2:L65-102",
+  "area": 144,
+  "duplex": false,
+  "puntos": 11,
+  "porVentana": 14305,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-0o2hk060v8plz2": {
+  "cumple": true,
+  "ejemplo": "2:L62-101",
+  "area": 120,
+  "duplex": false,
+  "puntos": 12,
+  "porVentana": 9747,
   "porPuerta": 0,
   "fugas": []
  },
@@ -2148,6 +2629,16 @@
   "porPuerta": 0,
   "fugas": []
  },
+ "T-0qqhcna1ru015w": {
+  "cumple": true,
+  "ejemplo": "3:L17-103",
+  "area": 180,
+  "duplex": false,
+  "puntos": 16,
+  "porVentana": 16907,
+  "porPuerta": 0,
+  "fugas": []
+ },
  "T-0qw8apy1guarck": {
   "cumple": true,
   "ejemplo": "1:L3-102",
@@ -2178,6 +2669,26 @@
   "porPuerta": 0,
   "fugas": []
  },
+ "T-0qz00nn0ig1xs1": {
+  "cumple": true,
+  "ejemplo": "1:L67-102",
+  "area": 132,
+  "duplex": false,
+  "puntos": 7,
+  "porVentana": 9310,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-0r2oi2j0vcazlv": {
+  "cumple": true,
+  "ejemplo": "2:L1-101",
+  "area": 120,
+  "duplex": false,
+  "puntos": 13,
+  "porVentana": 21396,
+  "porPuerta": 0,
+  "fugas": []
+ },
  "T-0r8ysrc1v8inci": {
   "cumple": true,
   "duplex": true,
@@ -2198,6 +2709,16 @@
   "porPuerta": 0,
   "fugas": []
  },
+ "T-0rl5wzv186vpkb": {
+  "cumple": true,
+  "ejemplo": "3:L32-101",
+  "area": 120,
+  "duplex": false,
+  "puntos": 12,
+  "porVentana": 13497,
+  "porPuerta": 0,
+  "fugas": []
+ },
  "T-0ru3vbk0psi7va": {
   "cumple": true,
   "ejemplo": "1:L9-101",
@@ -2206,6 +2727,16 @@
   "puntos": 11,
   "porVentana": 15560,
   "porPuerta": 0,
+  "fugas": []
+ },
+ "T-0ruw9p403rdft2": {
+  "cumple": true,
+  "ejemplo": "3:L17-101",
+  "area": 84,
+  "duplex": false,
+  "puntos": 5,
+  "porVentana": 5535,
+  "porPuerta": 518,
   "fugas": []
  },
  "T-0s0h8yx1p66nq3": {
@@ -2288,6 +2819,26 @@
   "porPuerta": 0,
   "fugas": []
  },
+ "T-0sx6nm30lsxp17": {
+  "cumple": true,
+  "ejemplo": "2:L33-102",
+  "area": 72,
+  "duplex": false,
+  "puntos": 5,
+  "porVentana": 10513,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-0t4e51j1k6czvr": {
+  "cumple": true,
+  "ejemplo": "2:L40-103",
+  "area": 96,
+  "duplex": false,
+  "puntos": 6,
+  "porVentana": 5711,
+  "porPuerta": 0,
+  "fugas": []
+ },
  "T-0t524q10zu5gnr": {
   "cumple": true,
   "ejemplo": "1:L78-101",
@@ -2318,6 +2869,16 @@
   "porPuerta": 0,
   "fugas": []
  },
+ "T-0t9c2sb1x3z5hf": {
+  "cumple": true,
+  "ejemplo": "1:L51-102",
+  "area": 80,
+  "duplex": false,
+  "puntos": 5,
+  "porVentana": 2315,
+  "porPuerta": 0,
+  "fugas": []
+ },
  "T-0tkmr7i1j2lnls": {
   "cumple": true,
   "ejemplo": "1:L22-103",
@@ -2335,6 +2896,16 @@
   "area": 128,
   "puntos": 10,
   "porVentana": 14344,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-0trmy0w1bk7l92": {
+  "cumple": true,
+  "ejemplo": "2:L45-101",
+  "area": 120,
+  "duplex": false,
+  "puntos": 8,
+  "porVentana": 9142,
   "porPuerta": 0,
   "fugas": []
  },
@@ -2368,6 +2939,16 @@
   "porPuerta": 0,
   "fugas": []
  },
+ "T-0v57q5l0ggqf13": {
+  "cumple": true,
+  "ejemplo": "2:L6-102",
+  "area": 180,
+  "duplex": false,
+  "puntos": 13,
+  "porVentana": 16346,
+  "porPuerta": 0,
+  "fugas": []
+ },
  "T-0v9njgz0l7x8gx": {
   "cumple": true,
   "ejemplo": "1:L36-103",
@@ -2375,6 +2956,26 @@
   "duplex": false,
   "puntos": 6,
   "porVentana": 11977,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-0vg2fze0kaw2i0": {
+  "cumple": true,
+  "ejemplo": "2:L83-103",
+  "area": 144,
+  "duplex": false,
+  "puntos": 9,
+  "porVentana": 10723,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-0vg2vkh0uhgyv5": {
+  "cumple": true,
+  "ejemplo": "3:L48-102",
+  "area": 156,
+  "duplex": false,
+  "puntos": 15,
+  "porVentana": 15796,
   "porPuerta": 0,
   "fugas": []
  },
@@ -2418,6 +3019,16 @@
   "porPuerta": 0,
   "fugas": []
  },
+ "T-0vt9gmt1tya5b9": {
+  "cumple": true,
+  "duplex": true,
+  "ejemplo": "3:L23-201",
+  "area": 200,
+  "puntos": 15,
+  "porVentana": 13236,
+  "porPuerta": 0,
+  "fugas": []
+ },
  "T-0w3zdwx0j6e4ff": {
   "cumple": true,
   "ejemplo": "1:L9-103",
@@ -2428,6 +3039,16 @@
   "porPuerta": 0,
   "fugas": []
  },
+ "T-0w6rfod10cabed": {
+  "cumple": true,
+  "duplex": true,
+  "ejemplo": "3:L3-301",
+  "area": 200,
+  "puntos": 14,
+  "porVentana": 28828,
+  "porPuerta": 0,
+  "fugas": []
+ },
  "T-0wfjc7o16n3lqq": {
   "cumple": true,
   "ejemplo": "1:L26-104",
@@ -2435,6 +3056,16 @@
   "duplex": false,
   "puntos": 9,
   "porVentana": 8516,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-0wka9k208456dy": {
+  "cumple": true,
+  "ejemplo": "3:L71-101",
+  "area": 108,
+  "duplex": false,
+  "puntos": 9,
+  "porVentana": 6268,
   "porPuerta": 0,
   "fugas": []
  },
@@ -2518,6 +3149,16 @@
   "porPuerta": 0,
   "fugas": []
  },
+ "T-0y896ec1n7wgju": {
+  "cumple": true,
+  "ejemplo": "1:L17-102",
+  "area": 108,
+  "duplex": false,
+  "puntos": 8,
+  "porVentana": 8461,
+  "porPuerta": 1235,
+  "fugas": []
+ },
  "T-0y8aqgc17oisiy": {
   "cumple": true,
   "ejemplo": "1:L15-101",
@@ -2569,6 +3210,36 @@
    }
   ]
  },
+ "T-0yeczuz0mo6cb3": {
+  "cumple": true,
+  "ejemplo": "3:L49-101",
+  "area": 180,
+  "duplex": false,
+  "puntos": 13,
+  "porVentana": 16595,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-0yhfqcx0ivj38j": {
+  "cumple": true,
+  "ejemplo": "3:L31-102",
+  "area": 108,
+  "duplex": false,
+  "puntos": 6,
+  "porVentana": 11746,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-0yikfad0c8ejpl": {
+  "cumple": true,
+  "ejemplo": "3:L20-102",
+  "area": 132,
+  "duplex": false,
+  "puntos": 10,
+  "porVentana": 12893,
+  "porPuerta": 0,
+  "fugas": []
+ },
  "T-0yj0iwu0exjr9a": {
   "cumple": true,
   "ejemplo": "1:L8-101",
@@ -2586,6 +3257,26 @@
   "duplex": false,
   "puntos": 12,
   "porVentana": 8329,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-0ypzg201yhxua4": {
+  "cumple": true,
+  "ejemplo": "3:L22-101",
+  "area": 84,
+  "duplex": false,
+  "puntos": 7,
+  "porVentana": 7991,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-0yrukmm11pssd4": {
+  "cumple": true,
+  "ejemplo": "3:L80-102",
+  "area": 84,
+  "duplex": false,
+  "puntos": 5,
+  "porVentana": 9245,
   "porPuerta": 0,
   "fugas": []
  },
@@ -2626,6 +3317,16 @@
   "area": 200,
   "puntos": 11,
   "porVentana": 19951,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-0z4v1620ksay6q": {
+  "cumple": true,
+  "ejemplo": "3:L11-101",
+  "area": 108,
+  "duplex": false,
+  "puntos": 9,
+  "porVentana": 6345,
   "porPuerta": 0,
   "fugas": []
  },
@@ -2716,6 +3417,16 @@
   "duplex": false,
   "puntos": 8,
   "porVentana": 8752,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-108lf6r1o4wuc1": {
+  "cumple": true,
+  "ejemplo": "2:L68-101",
+  "area": 180,
+  "duplex": false,
+  "puntos": 13,
+  "porVentana": 16263,
   "porPuerta": 0,
   "fugas": []
  },
@@ -2880,6 +3591,16 @@
   "porPuerta": 0,
   "fugas": []
  },
+ "T-12tu85y0cyo3zk": {
+  "cumple": true,
+  "ejemplo": "2:L73-201",
+  "area": 120,
+  "duplex": false,
+  "puntos": 12,
+  "porVentana": 8692,
+  "porPuerta": 0,
+  "fugas": []
+ },
  "T-137s8t20iozbw8": {
   "cumple": true,
   "ejemplo": "1:L26-201",
@@ -2900,6 +3621,16 @@
   "porPuerta": 0,
   "fugas": []
  },
+ "T-13n71mt0eshq7d": {
+  "cumple": true,
+  "ejemplo": "3:L43-101",
+  "area": 88,
+  "duplex": false,
+  "puntos": 4,
+  "porVentana": 10026,
+  "porPuerta": 0,
+  "fugas": []
+ },
  "T-13nxk9915n0r39": {
   "cumple": true,
   "ejemplo": "1:L37-103",
@@ -2917,6 +3648,16 @@
   "duplex": false,
   "puntos": 7,
   "porVentana": 7813,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-13x5o1b1mefte5": {
+  "cumple": true,
+  "ejemplo": "2:L8-102",
+  "area": 114,
+  "duplex": false,
+  "puntos": 16,
+  "porVentana": 13013,
   "porPuerta": 0,
   "fugas": []
  },
@@ -2950,6 +3691,16 @@
   "porPuerta": 0,
   "fugas": []
  },
+ "T-14sg6870swj187": {
+  "cumple": true,
+  "duplex": true,
+  "ejemplo": "2:L58-301",
+  "area": 200,
+  "puntos": 22,
+  "porVentana": 22969,
+  "porPuerta": 0,
+  "fugas": []
+ },
  "T-153942h0wjg86r": {
   "cumple": true,
   "ejemplo": "1:L19-101",
@@ -2960,6 +3711,16 @@
   "porPuerta": 0,
   "fugas": []
  },
+ "T-15idarj0yqoamf": {
+  "cumple": true,
+  "ejemplo": "3:L35-101",
+  "area": 156,
+  "duplex": false,
+  "puntos": 15,
+  "porVentana": 16193,
+  "porPuerta": 0,
+  "fugas": []
+ },
  "T-15uvu3d0hcs493": {
   "cumple": true,
   "ejemplo": "1:L51-101",
@@ -2967,6 +3728,16 @@
   "duplex": false,
   "puntos": 4,
   "porVentana": 1829,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-16dg10n1csm2ld": {
+  "cumple": true,
+  "duplex": true,
+  "ejemplo": "3:L53-201",
+  "area": 128,
+  "puntos": 10,
+  "porVentana": 16717,
   "porPuerta": 0,
   "fugas": []
  },
@@ -3020,6 +3791,16 @@
   "porPuerta": 0,
   "fugas": []
  },
+ "T-16u88lw1vfe9vo": {
+  "cumple": true,
+  "duplex": true,
+  "ejemplo": "3:L21-201",
+  "area": 200,
+  "puntos": 11,
+  "porVentana": 18497,
+  "porPuerta": 0,
+  "fugas": []
+ },
  "T-16upibb0wgdpqt": {
   "cumple": true,
   "ejemplo": "1:L29-101",
@@ -3070,6 +3851,26 @@
   "porPuerta": 0,
   "fugas": []
  },
+ "T-176zcew00auopw": {
+  "cumple": true,
+  "ejemplo": "1:L9-101",
+  "area": 84,
+  "duplex": false,
+  "puntos": 5,
+  "porVentana": 6194,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-179l99w0pc4hmk": {
+  "cumple": true,
+  "ejemplo": "3:L34-103",
+  "area": 168,
+  "duplex": false,
+  "puntos": 13,
+  "porVentana": 20758,
+  "porPuerta": 0,
+  "fugas": []
+ },
  "T-17bb06f10vrwfz": {
   "cumple": true,
   "ejemplo": "1:L35-102",
@@ -3077,6 +3878,16 @@
   "duplex": false,
   "puntos": 4,
   "porVentana": 6319,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-17c08fk08dajwo": {
+  "cumple": true,
+  "ejemplo": "2:L1-102",
+  "area": 72,
+  "duplex": false,
+  "puntos": 6,
+  "porVentana": 7116,
   "porPuerta": 0,
   "fugas": []
  },
@@ -3090,6 +3901,46 @@
   "porPuerta": 0,
   "fugas": []
  },
+ "T-17m2tpq1g6brx6": {
+  "cumple": true,
+  "ejemplo": "3:L6-102",
+  "area": 84,
+  "duplex": false,
+  "puntos": 5,
+  "porVentana": 9914,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-17nqrmb1qp5ep5": {
+  "cumple": true,
+  "ejemplo": "2:L38-201",
+  "area": 120,
+  "duplex": false,
+  "puntos": 9,
+  "porVentana": 9556,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-17rzxfy1if2czc": {
+  "cumple": true,
+  "ejemplo": "3:L74-101",
+  "area": 108,
+  "duplex": false,
+  "puntos": 9,
+  "porVentana": 6268,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-17uk4cg1kcuy9w": {
+  "cumple": true,
+  "ejemplo": "2:L20-101",
+  "area": 84,
+  "duplex": false,
+  "puntos": 3,
+  "porVentana": 8967,
+  "porPuerta": 0,
+  "fugas": []
+ },
  "T-1830twx1saa9k1": {
   "cumple": true,
   "ejemplo": "1:L8-101",
@@ -3097,6 +3948,16 @@
   "duplex": false,
   "puntos": 5,
   "porVentana": 7322,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-18d637b1qvoktj": {
+  "cumple": true,
+  "ejemplo": "3:L3-102",
+  "area": 84,
+  "duplex": false,
+  "puntos": 6,
+  "porVentana": 6959,
   "porPuerta": 0,
   "fugas": []
  },
@@ -3109,6 +3970,37 @@
   "porVentana": 12805,
   "porPuerta": 0,
   "fugas": []
+ },
+ "T-18ma0ef1oh6bbl": {
+  "cumple": false,
+  "duplex": true,
+  "ejemplo": "2:L9-301",
+  "area": 200,
+  "puntos": 22,
+  "porVentana": 34449,
+  "porPuerta": 0,
+  "fugas": [
+   {
+    "por": "muro",
+    "en": [
+     31,
+     16,
+     72
+    ],
+    "pixeles": 15,
+    "zona": "entrepiso"
+   },
+   {
+    "por": "muro",
+    "en": [
+     30.5,
+     15.5,
+     72
+    ],
+    "pixeles": 8,
+    "zona": "entrepiso"
+   }
+  ]
  },
  "T-18xxbq81yaeaiu": {
   "cumple": true,
@@ -3210,6 +4102,16 @@
   "porPuerta": 0,
   "fugas": []
  },
+ "T-1aelkzf1s83odn": {
+  "cumple": true,
+  "ejemplo": "2:L69-102",
+  "area": 120,
+  "duplex": false,
+  "puntos": 8,
+  "porVentana": 9690,
+  "porPuerta": 0,
+  "fugas": []
+ },
  "T-1akc66k0zmskxw": {
   "cumple": true,
   "ejemplo": "1:L32-101",
@@ -3247,6 +4149,26 @@
   "area": 344,
   "puntos": 25,
   "porVentana": 47743,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-1b29oiz1k5ka7z": {
+  "cumple": true,
+  "ejemplo": "3:L20-103",
+  "area": 84,
+  "duplex": false,
+  "puntos": 5,
+  "porVentana": 5664,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-1b7i01h0uttcuz": {
+  "cumple": true,
+  "ejemplo": "3:L12-101",
+  "area": 148,
+  "duplex": false,
+  "puntos": 9,
+  "porVentana": 6324,
   "porPuerta": 0,
   "fugas": []
  },
@@ -3300,6 +4222,16 @@
   "porPuerta": 0,
   "fugas": []
  },
+ "T-1c8mjms0e5h54c": {
+  "cumple": true,
+  "ejemplo": "3:L65-101",
+  "area": 144,
+  "duplex": false,
+  "puntos": 9,
+  "porVentana": 12060,
+  "porPuerta": 0,
+  "fugas": []
+ },
  "T-1cidvzb1hrhu0h": {
   "cumple": true,
   "ejemplo": "1:L8-102",
@@ -3317,6 +4249,16 @@
   "duplex": false,
   "puntos": 11,
   "porVentana": 12277,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-1clr9cu0z5dpaa": {
+  "cumple": true,
+  "ejemplo": "3:L18-102",
+  "area": 84,
+  "duplex": false,
+  "puntos": 7,
+  "porVentana": 7054,
   "porPuerta": 0,
   "fugas": []
  },
@@ -3360,6 +4302,16 @@
   "porPuerta": 0,
   "fugas": []
  },
+ "T-1dovx381771d56": {
+  "cumple": true,
+  "ejemplo": "2:L5-102",
+  "area": 72,
+  "duplex": false,
+  "puntos": 6,
+  "porVentana": 6827,
+  "porPuerta": 0,
+  "fugas": []
+ },
  "T-1dtujnq1dcl9zg": {
   "cumple": true,
   "duplex": true,
@@ -3387,6 +4339,16 @@
   "duplex": false,
   "puntos": 5,
   "porVentana": 8139,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-1e5pgpv1u189pt": {
+  "cumple": true,
+  "ejemplo": "3:L0-102",
+  "area": 144,
+  "duplex": false,
+  "puntos": 12,
+  "porVentana": 10127,
   "porPuerta": 0,
   "fugas": []
  },
@@ -3460,6 +4422,16 @@
   "porPuerta": 0,
   "fugas": []
  },
+ "T-1eq3mr60sovqvi": {
+  "cumple": true,
+  "ejemplo": "1:L23-103",
+  "area": 136,
+  "duplex": false,
+  "puntos": 9,
+  "porVentana": 9949,
+  "porPuerta": 0,
+  "fugas": []
+ },
  "T-1erdavq1qvg50u": {
   "cumple": true,
   "ejemplo": "1:L16-102",
@@ -3480,6 +4452,16 @@
   "porPuerta": 0,
   "fugas": []
  },
+ "T-1exl5730bfsd6v": {
+  "cumple": true,
+  "ejemplo": "3:L0-101",
+  "area": 108,
+  "duplex": false,
+  "puntos": 6,
+  "porVentana": 3368,
+  "porPuerta": 0,
+  "fugas": []
+ },
  "T-1ey702h0tsl5q1": {
   "cumple": true,
   "duplex": true,
@@ -3487,6 +4469,16 @@
   "area": 344,
   "puntos": 27,
   "porVentana": 46691,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-1eys3w512pnvtv": {
+  "cumple": true,
+  "ejemplo": "2:L81-101",
+  "area": 84,
+  "duplex": false,
+  "puntos": 5,
+  "porVentana": 6034,
   "porPuerta": 0,
   "fugas": []
  },
@@ -3592,6 +4584,57 @@
    }
   ]
  },
+ "T-1fexfr60h59pyu": {
+  "cumple": false,
+  "duplex": true,
+  "ejemplo": "2:L41-301",
+  "area": 272,
+  "puntos": 24,
+  "porVentana": 44131,
+  "porPuerta": 0,
+  "fugas": [
+   {
+    "por": "muro",
+    "en": [
+     120,
+     13.5,
+     150
+    ],
+    "pixeles": 73,
+    "zona": "hall"
+   },
+   {
+    "por": "muro",
+    "en": [
+     120,
+     13,
+     150
+    ],
+    "pixeles": 49,
+    "zona": "hall"
+   },
+   {
+    "por": "muro",
+    "en": [
+     120,
+     14,
+     150
+    ],
+    "pixeles": 42,
+    "zona": "hall"
+   }
+  ]
+ },
+ "T-1fh54071nu5g71": {
+  "cumple": true,
+  "ejemplo": "1:L9-103",
+  "area": 180,
+  "duplex": false,
+  "puntos": 16,
+  "porVentana": 17091,
+  "porPuerta": 0,
+  "fugas": []
+ },
  "T-1fjwuo00qf5774": {
   "cumple": true,
   "ejemplo": "1:L64-101",
@@ -3612,6 +4655,16 @@
   "porPuerta": 0,
   "fugas": []
  },
+ "T-1fnrwav0rswxy1": {
+  "cumple": true,
+  "ejemplo": "3:L69-201",
+  "area": 84,
+  "duplex": false,
+  "puntos": 5,
+  "porVentana": 6694,
+  "porPuerta": 0,
+  "fugas": []
+ },
  "T-1fp34fx1fdvc6d": {
   "cumple": true,
   "ejemplo": "1:L2-104",
@@ -3622,6 +4675,16 @@
   "porPuerta": 0,
   "fugas": []
  },
+ "T-1fs8f4h0bwsrdn": {
+  "cumple": true,
+  "ejemplo": "1:L29-102",
+  "area": 60,
+  "duplex": false,
+  "puntos": 5,
+  "porVentana": 9228,
+  "porPuerta": 0,
+  "fugas": []
+ },
  "T-1fupbze1es7l8u": {
   "cumple": true,
   "ejemplo": "1:L44-102",
@@ -3629,6 +4692,16 @@
   "duplex": false,
   "puntos": 7,
   "porVentana": 8074,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-1fwh9lu0934ba2": {
+  "cumple": true,
+  "ejemplo": "1:L64-102",
+  "area": 180,
+  "duplex": false,
+  "puntos": 13,
+  "porVentana": 16246,
   "porPuerta": 0,
   "fugas": []
  },
@@ -3652,6 +4725,16 @@
   "porPuerta": 0,
   "fugas": []
  },
+ "T-1g4fraa1e3skko": {
+  "cumple": true,
+  "ejemplo": "2:L75-103",
+  "area": 180,
+  "duplex": false,
+  "puntos": 12,
+  "porVentana": 16416,
+  "porPuerta": 0,
+  "fugas": []
+ },
  "T-1gfn62506aptdv": {
   "cumple": true,
   "ejemplo": "1:L32-101",
@@ -3669,6 +4752,26 @@
   "area": 200,
   "puntos": 15,
   "porVentana": 25935,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-1gygs940u6362y": {
+  "cumple": true,
+  "ejemplo": "2:L64-101",
+  "area": 180,
+  "duplex": false,
+  "puntos": 13,
+  "porVentana": 15328,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-1gyoc7010wsxnm": {
+  "cumple": true,
+  "ejemplo": "1:L63-103",
+  "area": 180,
+  "duplex": false,
+  "puntos": 16,
+  "porVentana": 29746,
   "porPuerta": 0,
   "fugas": []
  },
@@ -3722,6 +4825,16 @@
   "porPuerta": 0,
   "fugas": []
  },
+ "T-1higiob04h9pgb": {
+  "cumple": true,
+  "ejemplo": "1:L23-102",
+  "area": 112,
+  "duplex": false,
+  "puntos": 7,
+  "porVentana": 8620,
+  "porPuerta": 0,
+  "fugas": []
+ },
  "T-1hp14be1xcr9u2": {
   "cumple": true,
   "ejemplo": "1:L48-101",
@@ -3729,6 +4842,16 @@
   "duplex": false,
   "puntos": 11,
   "porVentana": 25104,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-1hqbmjb07cu75h": {
+  "cumple": true,
+  "ejemplo": "2:L49-103",
+  "area": 168,
+  "duplex": false,
+  "puntos": 15,
+  "porVentana": 24209,
   "porPuerta": 0,
   "fugas": []
  },
@@ -3759,6 +4882,26 @@
   "duplex": false,
   "puntos": 9,
   "porVentana": 7493,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-1i892ic18uqp36": {
+  "cumple": true,
+  "duplex": true,
+  "ejemplo": "3:L39-201",
+  "area": 128,
+  "puntos": 14,
+  "porVentana": 18560,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-1id92cf0dpwx2l": {
+  "cumple": true,
+  "ejemplo": "3:L72-101",
+  "area": 168,
+  "duplex": false,
+  "puntos": 14,
+  "porVentana": 10910,
   "porPuerta": 0,
   "fugas": []
  },
@@ -3913,6 +5056,16 @@
   "porPuerta": 0,
   "fugas": []
  },
+ "T-1klk94q1ltgy06": {
+  "cumple": true,
+  "ejemplo": "2:L21-101",
+  "area": 84,
+  "duplex": false,
+  "puntos": 3,
+  "porVentana": 8262,
+  "porPuerta": 0,
+  "fugas": []
+ },
  "T-1kmoxei1yx688o": {
   "cumple": true,
   "ejemplo": "1:L61-101",
@@ -3920,6 +5073,57 @@
   "duplex": false,
   "puntos": 11,
   "porVentana": 17859,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-1kpzfre0gq9cmi": {
+  "cumple": true,
+  "ejemplo": "2:L27-102",
+  "area": 144,
+  "duplex": false,
+  "puntos": 11,
+  "porVentana": 13253,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-1ktak4y12im2wk": {
+  "cumple": true,
+  "ejemplo": "2:L8-101",
+  "area": 78,
+  "duplex": false,
+  "puntos": 4,
+  "porVentana": 6128,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-1kwbo6i0wy20uu": {
+  "cumple": false,
+  "duplex": true,
+  "ejemplo": "3:L44-501",
+  "area": 200,
+  "puntos": 22,
+  "porVentana": 36097,
+  "porPuerta": 0,
+  "fugas": [
+   {
+    "por": "muro",
+    "en": [
+     107.5,
+     22,
+     114
+    ],
+    "pixeles": 10,
+    "zona": "hall"
+   }
+  ]
+ },
+ "T-1la3q4i1h9m7g4": {
+  "cumple": true,
+  "ejemplo": "2:L82-101",
+  "area": 156,
+  "duplex": false,
+  "puntos": 15,
+  "porVentana": 27861,
   "porPuerta": 0,
   "fugas": []
  },
@@ -3953,6 +5157,16 @@
   "porPuerta": 0,
   "fugas": []
  },
+ "T-1m7cmo40ccpvvm": {
+  "cumple": true,
+  "ejemplo": "2:L33-101",
+  "area": 144,
+  "duplex": false,
+  "puntos": 9,
+  "porVentana": 14260,
+  "porPuerta": 0,
+  "fugas": []
+ },
  "T-1me5qr10s8x9gx": {
   "cumple": true,
   "ejemplo": "1:L29-102",
@@ -3960,6 +5174,16 @@
   "duplex": false,
   "puntos": 8,
   "porVentana": 12059,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-1mgign705qk2dt": {
+  "cumple": true,
+  "ejemplo": "2:L50-102",
+  "area": 180,
+  "duplex": false,
+  "puntos": 13,
+  "porVentana": 15892,
   "porPuerta": 0,
   "fugas": []
  },
@@ -4023,6 +5247,47 @@
   "porPuerta": 0,
   "fugas": []
  },
+ "T-1nz4gnu1h8u9bg": {
+  "cumple": false,
+  "duplex": true,
+  "ejemplo": "2:L32-301",
+  "area": 272,
+  "puntos": 24,
+  "porVentana": 38837,
+  "porPuerta": 0,
+  "fugas": [
+   {
+    "por": "muro",
+    "en": [
+     90,
+     14,
+     108
+    ],
+    "pixeles": 12,
+    "zona": "entrepiso"
+   },
+   {
+    "por": "muro",
+    "en": [
+     90,
+     14.5,
+     108
+    ],
+    "pixeles": 12,
+    "zona": "entrepiso"
+   },
+   {
+    "por": "muro",
+    "en": [
+     90,
+     15,
+     108
+    ],
+    "pixeles": 12,
+    "zona": "entrepiso"
+   }
+  ]
+ },
  "T-1o2zhw912otyoz": {
   "cumple": true,
   "ejemplo": "1:L48-103",
@@ -4053,6 +5318,16 @@
   "porPuerta": 0,
   "fugas": []
  },
+ "T-1ocxqif18n7vjn": {
+  "cumple": true,
+  "ejemplo": "3:L18-101",
+  "area": 108,
+  "duplex": false,
+  "puntos": 15,
+  "porVentana": 12726,
+  "porPuerta": 0,
+  "fugas": []
+ },
  "T-1odqzbe1fjoqc4": {
   "cumple": true,
   "ejemplo": "1:L22-101",
@@ -4060,6 +5335,16 @@
   "duplex": false,
   "puntos": 7,
   "porVentana": 11140,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-1odsn3t1v5qjfb": {
+  "cumple": true,
+  "ejemplo": "2:L27-101",
+  "area": 108,
+  "duplex": false,
+  "puntos": 6,
+  "porVentana": 7115,
   "porPuerta": 0,
   "fugas": []
  },
@@ -4093,6 +5378,16 @@
   "porPuerta": 0,
   "fugas": []
  },
+ "T-1ovbuou00yhvsi": {
+  "cumple": true,
+  "ejemplo": "3:L1-101",
+  "area": 240,
+  "duplex": false,
+  "puntos": 16,
+  "porVentana": 19072,
+  "porPuerta": 0,
+  "fugas": []
+ },
  "T-1ovtqb603uqcu6": {
   "cumple": true,
   "ejemplo": "1:L11-101",
@@ -4123,6 +5418,16 @@
   "porPuerta": 0,
   "fugas": []
  },
+ "T-1p6pxto1r620p2": {
+  "cumple": true,
+  "ejemplo": "2:L59-102",
+  "area": 86,
+  "duplex": false,
+  "puntos": 10,
+  "porVentana": 6851,
+  "porPuerta": 0,
+  "fugas": []
+ },
  "T-1pcybeu16o9sci": {
   "cumple": true,
   "duplex": true,
@@ -4140,6 +5445,16 @@
   "duplex": false,
   "puntos": 12,
   "porVentana": 9642,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-1pljrly0anpjw2": {
+  "cumple": true,
+  "ejemplo": "2:L73-101",
+  "area": 120,
+  "duplex": false,
+  "puntos": 12,
+  "porVentana": 9159,
   "porPuerta": 0,
   "fugas": []
  },
@@ -4183,6 +5498,16 @@
   "porPuerta": 0,
   "fugas": []
  },
+ "T-1pyyjyy1mju81y": {
+  "cumple": true,
+  "ejemplo": "2:L66-102",
+  "area": 100,
+  "duplex": false,
+  "puntos": 9,
+  "porVentana": 6640,
+  "porPuerta": 0,
+  "fugas": []
+ },
  "T-1pzblmp15rue3d": {
   "cumple": true,
   "ejemplo": "1:L50-103",
@@ -4223,6 +5548,16 @@
   "porPuerta": 0,
   "fugas": []
  },
+ "T-1qpaq1g0lptwkk": {
+  "cumple": true,
+  "ejemplo": "1:L63-101",
+  "area": 84,
+  "duplex": false,
+  "puntos": 5,
+  "porVentana": 11189,
+  "porPuerta": 0,
+  "fugas": []
+ },
  "T-1qtbzip1tstcpj": {
   "cumple": true,
   "ejemplo": "1:L48-101",
@@ -4243,6 +5578,16 @@
   "porPuerta": 0,
   "fugas": []
  },
+ "T-1r0lfvx0s8up71": {
+  "cumple": true,
+  "ejemplo": "1:L29-103",
+  "area": 160,
+  "duplex": false,
+  "puntos": 12,
+  "porVentana": 15111,
+  "porPuerta": 0,
+  "fugas": []
+ },
  "T-1r3g2fa0m4c75c": {
   "cumple": true,
   "ejemplo": "1:L38-101",
@@ -4260,6 +5605,16 @@
   "duplex": false,
   "puntos": 4,
   "porVentana": 3579,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-1rho51k0mnt494": {
+  "cumple": true,
+  "ejemplo": "2:L1-103",
+  "area": 144,
+  "duplex": false,
+  "puntos": 9,
+  "porVentana": 10791,
   "porPuerta": 0,
   "fugas": []
  },
@@ -4413,6 +5768,16 @@
   "porPuerta": 0,
   "fugas": []
  },
+ "T-1tdjye603u5bum": {
+  "cumple": true,
+  "ejemplo": "3:L43-102",
+  "area": 84,
+  "duplex": false,
+  "puntos": 4,
+  "porVentana": 4033,
+  "porPuerta": 0,
+  "fugas": []
+ },
  "T-1tf136y0y9vc5g": {
   "cumple": true,
   "ejemplo": "1:L16-101",
@@ -4473,6 +5838,26 @@
   "porPuerta": 0,
   "fugas": []
  },
+ "T-1tzvsex0ahbryr": {
+  "cumple": true,
+  "ejemplo": "3:L84-101",
+  "area": 192,
+  "duplex": false,
+  "puntos": 14,
+  "porVentana": 32663,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-1u3dwqx1i3mjup": {
+  "cumple": true,
+  "ejemplo": "2:L40-101",
+  "area": 108,
+  "duplex": false,
+  "puntos": 6,
+  "porVentana": 6788,
+  "porPuerta": 0,
+  "fugas": []
+ },
  "T-1u6re240x0wekq": {
   "cumple": true,
   "ejemplo": "1:L65-102",
@@ -4493,6 +5878,26 @@
   "porPuerta": 0,
   "fugas": []
  },
+ "T-1uktxyb0xzhjcp": {
+  "cumple": true,
+  "ejemplo": "2:L40-102",
+  "area": 108,
+  "duplex": false,
+  "puntos": 9,
+  "porVentana": 8596,
+  "porPuerta": 1235,
+  "fugas": []
+ },
+ "T-1uortkz0xxk759": {
+  "cumple": true,
+  "ejemplo": "2:L28-101",
+  "area": 132,
+  "duplex": false,
+  "puntos": 10,
+  "porVentana": 10402,
+  "porPuerta": 0,
+  "fugas": []
+ },
  "T-1uorxvy0gvsfmk": {
   "cumple": true,
   "duplex": true,
@@ -4500,6 +5905,16 @@
   "area": 200,
   "puntos": 15,
   "porVentana": 17462,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-1urde0k0z6vb6e": {
+  "cumple": true,
+  "ejemplo": "2:L6-101",
+  "area": 80,
+  "duplex": false,
+  "puntos": 7,
+  "porVentana": 8209,
   "porPuerta": 0,
   "fugas": []
  },
@@ -4513,6 +5928,26 @@
   "porPuerta": 0,
   "fugas": []
  },
+ "T-1v2embx1u6lbez": {
+  "cumple": true,
+  "ejemplo": "3:L78-102",
+  "area": 132,
+  "duplex": false,
+  "puntos": 9,
+  "porVentana": 12129,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-1vaqaqc11kqqcw": {
+  "cumple": true,
+  "ejemplo": "2:L0-102",
+  "area": 132,
+  "duplex": false,
+  "puntos": 9,
+  "porVentana": 12116,
+  "porPuerta": 0,
+  "fugas": []
+ },
  "T-1vjg7g702beomn": {
   "cumple": true,
   "ejemplo": "1:L49-101",
@@ -4520,6 +5955,16 @@
   "duplex": false,
   "puntos": 8,
   "porVentana": 10107,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-1vmx8v90vfg3gl": {
+  "cumple": true,
+  "ejemplo": "3:L20-101",
+  "area": 120,
+  "duplex": false,
+  "puntos": 13,
+  "porVentana": 18641,
   "porPuerta": 0,
   "fugas": []
  },
@@ -4553,6 +5998,36 @@
   "porPuerta": 0,
   "fugas": []
  },
+ "T-1vskeaq0w0humo": {
+  "cumple": true,
+  "ejemplo": "2:L72-101",
+  "area": 120,
+  "duplex": false,
+  "puntos": 8,
+  "porVentana": 9031,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-1vt85cm1hvkfjc": {
+  "cumple": true,
+  "ejemplo": "2:L44-101",
+  "area": 88,
+  "duplex": false,
+  "puntos": 10,
+  "porVentana": 9781,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-1vzz1rl19oxktf": {
+  "cumple": true,
+  "ejemplo": "2:L0-101",
+  "area": 72,
+  "duplex": false,
+  "puntos": 6,
+  "porVentana": 7778,
+  "porPuerta": 0,
+  "fugas": []
+ },
  "T-1w6fwvu17z6sus": {
   "cumple": true,
   "ejemplo": "1:L8-103",
@@ -4570,6 +6045,16 @@
   "duplex": false,
   "puntos": 5,
   "porVentana": 6501,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-1wgwzef07dzf33": {
+  "cumple": true,
+  "duplex": true,
+  "ejemplo": "2:L57-201",
+  "area": 56,
+  "puntos": 5,
+  "porVentana": 8136,
   "porPuerta": 0,
   "fugas": []
  },
@@ -4643,6 +6128,16 @@
   "porPuerta": 0,
   "fugas": []
  },
+ "T-1xzehtq0pgb0ug": {
+  "cumple": true,
+  "ejemplo": "3:L78-103",
+  "area": 120,
+  "duplex": false,
+  "puntos": 9,
+  "porVentana": 9163,
+  "porPuerta": 0,
+  "fugas": []
+ },
  "T-1y61ajk0dlxhgc": {
   "cumple": true,
   "ejemplo": "1:L23-103",
@@ -4660,6 +6155,16 @@
   "duplex": false,
   "puntos": 6,
   "porVentana": 7238,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-1ypp8nq0rwtgmi": {
+  "cumple": true,
+  "ejemplo": "1:L67-101",
+  "area": 60,
+  "duplex": false,
+  "puntos": 7,
+  "porVentana": 3022,
   "porPuerta": 0,
   "fugas": []
  },
@@ -4703,6 +6208,16 @@
     "zona": "hall"
    }
   ]
+ },
+ "T-1yvq0k905ygjgr": {
+  "cumple": true,
+  "ejemplo": "2:L30-101",
+  "area": 120,
+  "duplex": false,
+  "puntos": 12,
+  "porVentana": 9946,
+  "porPuerta": 0,
+  "fugas": []
  },
  "T-1ywjw7z1bszpdf": {
   "cumple": true,
