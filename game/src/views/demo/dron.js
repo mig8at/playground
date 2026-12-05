@@ -26,8 +26,6 @@ function droneStep(dt){
  // Cuanto más alto, más lejos se ve: la niebla se corre con la altura.
  {const n=X.night.value,sz=X.world.size,away=Math.hypot(X.dronePos.x-sz.w/2,X.dronePos.z-sz.h/2,X.dronePos.y);X.scene.fog.near=(n?120:220)+away*.5;X.scene.fog.far=(n?700:1000)+away*.6;plantasConNiebla(X.scene.fog.near,X.scene.fog.far);/* (los pasos de detalle siguen a la niebla del dron: niebla-detalle.js) */}X.dronePos.y=Math.max(X.DRONE_MIN,Math.min(X.DRONE_MAX,X.dronePos.y));
  X.camera.position.set(X.dronePos.x,X.dronePos.y,X.dronePos.z);
- // El jugador sigue en la calle: si un vehículo lo alcanza, igual lo corre.
- const out=X.traffic.pushOut(X.player.x,X.player.z,X.RADIUS);if((out.x!==X.player.x||out.z!==X.player.z)&&!X.enPared(out.x,out.z)){X.player.x=out.x;X.player.z=out.z;}
  // El marcador sobre el jugador crece con la altura, para que se vea desde lejos.
  const k=Math.max(1,(X.dronePos.y-X.player.feet)/22);X.marker.visible=true;X.marker.scale.setScalar(k);X.marker.position.set(X.player.x,X.player.feet+2.6*k+Math.sin(performance.now()/300)*.25*k,X.player.z);
  X.followCamera();
@@ -43,7 +41,7 @@ const CASA_ALTO=7;// m: las casas armadas como modelo (casas3d) no dicen su alto
 const insideAny=(x,z,y)=>!!(X.world.dentro?.(x,z,y)||X.barrios.dentro(x,z,y)||X.viviendas.dentro(x,z,y)||X.world.collide(x,z,.05,false,y-1.2));
 const dronAdentro=(x,z,y)=>insideAny(x,z,y)||X.world.collide(x,z,.4,false,y-1.2)||(X.casas.collide(x,z,.4)&&y<X.island.ground(x,z)+CASA_ALTO);
 function toggleDrone(){
- if(X.acciones?.activa||X.BUS_.aBordo)return;// (sentado o acostado —o en un bus— no se despega: primero hay que levantarse)
+ if(X.acciones?.activa)return;// (sentado o acostado —o en un bus— no se despega: primero hay que levantarse)
  X.drone.value=!X.drone.value;
  // (en el dron, el detalle de las plantas por su tamaño en la pantalla —niebla-detalle.js PANTALLA—; a pie, por la niebla)
  detallePorPantalla(X.drone.value?{alto:X.renderer?.domElement?.clientHeight||720,fov:X.camera.fov}:null);X.lejosPlantas=0;
@@ -62,9 +60,6 @@ function drawMini(){
  const B=X.plan.isla.bounds,Wp=(B.x1-B.x0)*X.MAP_CELL,Hp=(B.y1-B.y0)*X.MAP_CELL;
  if(c.width!==X.baseMap.width){c.width=X.baseMap.width;c.height=X.baseMap.height;c.style.width=`${Wp}px`;c.style.height=`${Hp}px`;}
  const g=c.getContext('2d'),dpr=X.baseMap.width/Wp;g.setTransform(1,0,0,1,0,0);g.drawImage(X.baseMap,0,0);g.setTransform(dpr,0,0,dpr,-X.mapOff.x*X.MAP_CELL*dpr,-X.mapOff.y*X.MAP_CELL*dpr);
- for(const v of X.traffic.positions()){g.save();g.translate(v.x/CELL*X.MAP_CELL,v.z/CELL*X.MAP_CELL);g.rotate(-v.yaw);g.fillStyle=v.type==='taxi'?'#f6c90e':v.type==='bus'?'#3d6f8f':v.type==='cop'?'#e8eef5':'#343c42';g.fillRect(-v.wid/CELL*X.MAP_CELL/2-.4,-v.len/CELL*X.MAP_CELL/2,v.wid/CELL*X.MAP_CELL+.8,v.len/CELL*X.MAP_CELL);g.restore();}
- g.fillStyle='#d9c7a0';g.strokeStyle='rgba(52,60,66,.8)';g.lineWidth=.8;
- for(const c of X.crowd.positions()){g.beginPath();g.arc(c.x/CELL*X.MAP_CELL,c.z/CELL*X.MAP_CELL,1.8,0,7);g.fill();g.stroke();}
  if(X.drone.value){g.fillStyle='#e3907c';g.strokeStyle='#343c42';g.lineWidth=1.2;g.beginPath();g.arc(X.player.x/CELL*X.MAP_CELL,X.player.z/CELL*X.MAP_CELL,3,0,7);g.fill();g.stroke();}
  const px=X.camera.position.x/CELL*X.MAP_CELL,py=X.camera.position.z/CELL*X.MAP_CELL;X.euler.setFromQuaternion(X.camera.quaternion,'YXZ');const a=X.euler.y;
  const fx=-Math.sin(a),fy=-Math.cos(a);

@@ -28,14 +28,7 @@ const NIVELES=[
  {n:2,t:'Vías y manzanas',d:'calles, pendientes, terrazas, cruces, carriles, direcciones',p:[
   {n:'circulación',f:'validar-circulacion.mjs',a:[N,S0],fallas:F,res:/^vehículos/,node:grande},
   {n:'terrazas',f:'validar-terrazas.mjs',a:[N,S0],fallas:F,res:/^terrazas/},
-  {n:'tráfico',f:'validar-trafico.mjs',a:[N,S0],fallas:F,res:/^tráfico/},
-  {n:'tránsito',f:'validar-transito.mjs',a:[N,S0],fallas:F,res:/^tránsito ·/},
   {n:'concesionarios',f:'validar-concesionarios.mjs',a:[RAP?3:8,S0],fallas:F,res:/^concesionarios ·/},// (2026-11-26: los concesionarios y la compra de un carro —engine/concesionario.js—)
-  {n:'peatones',f:'validar-peatones.mjs',a:[N,S0,60,150,RAP?120:300],fallas:F,res:/^peatones ·/},// (2026-11-26: los peatones con el tráfico —engine/peatones.js—: atropellos, cruces en verde de los carros, fuera de la cebra, choques)
-  {n:'doblar',f:'validar-doblar.mjs',a:[N,S0,60,RAP?120:240],fallas:F,res:/^doblar ·/},// (2026-11-26: cómo doblan los vehículos —de golpe, de costado, sobre su eje—, en la ciudad y en el monte)
-  {n:'lineas',f:'validar-lineas.mjs',a:[N,S0,60,RAP?600:900],fallas:F,res:/^líneas ·/},// (2026-11-26: las líneas de bus y sus paraderos —engine/lineas.js—: por toda la ciudad, cada bus con la suya, paran en orden)
-  {n:'monte',f:'validar-monte.mjs',a:[N,S0,60,RAP?240:600],fallas:F,res:/^monte ·/},// (2026-11-26: los paseos por el monte —engine/monte.js—: salen y vuelven, sobre el camino, suben, sin choques)
-  {n:'flota',f:'validar-flota.mjs',a:[N,S0,100,RAP?120:300],fallas:F,res:/^flota ·/},// (2026-11-26: el tráfico del motor —engine/trafico.js— con 100 vehículos: choques, rojos, contravía, fuera de la calle)
   {n:'direcciones',f:'validar-direcciones.mjs',a:[N,S0],fallas:F,res:/^direcciones/},
   {n:'ubicación',f:'validar-ubicacion.mjs',a:[N,S0],fallas:F,res:/^ubicación/}]},
  {n:3,t:'Lotes y edificios',d:'plantas, pisos, escaleras, fachadas y el acceso a los patios',p:[
@@ -100,9 +93,7 @@ const NIVELES=[
   {n:'cuartos',f:'validar-cuartos.mjs',a:[1,S0,RAP?6:12,RAP?2:3,RAP?6:8],fallas:F,res:/^cuartos/},// (2026-11-24: los cuartos que se ven por portales —puertas, ventanas abiertas—, desde adentro y desde afuera, contra la verdad)
   {n:'cubo',f:'validar-cubo.mjs',a:[1,S0,RAP?24:12,RAP?8:12],fallas:F,res:/^cubo/}]},// (2026-11-24: el cubo de cámaras —puntos de calle × rumbos × alturas del ojo— contra la verdad por líneas; el entero: validar-cubo.mjs 1 1 6 24 informe.html)
  {n:9,t:'Ciudad',d:'los personajes, el estado guardado, los autos, las piezas, los portales y las viviendas',p:[
-  {n:'personajes',f:'validar-personajes.mjs',a:[],fallas:F,res:/^personajes/},
   {n:'estado',f:'validar-estado.mjs',a:[],fallas:F,res:/^estado/},
-  {n:'cabina',f:'validar-cabina.mjs',a:[],fallas:F,res:/^cabina/},
   {n:'autos',f:'validar-autos.mjs',a:[],fallas:F,res:/^autos ·/},// (2026-11-26: los diseños de autos y sus niveles de detalle —lib/autos3d.js—: menos triángulos por nivel, sin saltar de tamaño, entero de cerca)// (2026-11-26: la cabina de cada vehículo —engine/cabina.js—: tamaño real, asientos adentro, los ojos a la altura de la ventana)
   {n:'pintura de autos',f:'validar-pintura-autos.mjs',a:[],fallas:F,res:/^pintura de autos ·/},// (2026-11-26: los lienzos de pixel art de cada auto —lib/autos3d.js lienzosAuto—: cada píxel sobre la carrocería, ninguno sobre un vidrio, una rueda o una luz)
   {n:'piezas',f:'validar-piezas.mjs',a:[],fallas:F,res:/^piezas ·/},// (2026-11-28: el catálogo de piezas —consultas—, el plano cascarón, la ciudad sin losas entre pisos y la casa hueca)
@@ -110,17 +101,13 @@ const NIVELES=[
   {n:'viviendas',f:'validar-viviendas.mjs',a:[N,S0],fallas:F,res:/^viviendas/}]},
  {n:10,t:'Pantalla',d:'el 3D de verdad en un navegador sin ventana: costo de cada cuadro, capturas, errores, el tránsito y la entrada',p:[
   {n:'3d',f:'validar-3d.mjs',a:[S0],fallas:F,res:/^3d/,lento:true},
-  {n:'tránsito 3d',f:'validar-transito3d.mjs',a:[S0],fallas:F,res:/^tránsito 3d/,lento:true},
   {n:'entrada',f:'validar-entrada.mjs',a:[],fallas:F,res:/^entrada/},
-  {n:'abordo',f:'validar-abordo.mjs',a:[],fallas:F,res:/^abordo/},// (2026-11-26: subirse a un bus, viajar sentado, cambiar de asiento y bajar)
-  {n:'encima',f:'validar-encima.mjs',a:[],fallas:F,res:/^encima ·/},// (2026-11-27: subirse al techo de un bus, que lo lleve, bajarse; no atravesar los vehículos)
   {n:'taller',f:'validar-taller.mjs',a:[],fallas:F,res:/^taller ·/},// (2026-11-27: pintar un bus en la ciudad: partes, trazo con el puntero, guardado por vehículo y encima del bus en la calle)
   {n:'teclas',f:'validar-teclas.mjs',a:[],fallas:F,res:/^teclas ·/},// (2026-11-28: lo que se maneja con el teclado —dron, noche, linterna, capas, gráficos, pintar, comprar— sin un solo error de la página)
   {n:'obra',f:'validar-obra.mjs',a:[],fallas:F,res:/^obra ·/},
   {n:'dos jugadores',f:'validar-dos-jugadores.mjs',a:[],fallas:F,res:/^dos jugadores ·/},
   {n:'cuentas',f:'validar-cuentas.mjs',a:[],fallas:F,res:/^cuentas ·/},// (2026-11-29: un nombre con clave sólo actúa con su sesión)
   {n:'presencia',f:'validar-presencia.mjs',a:[],fallas:F,res:/^presencia ·/},// (2026-11-29: del otro jugador viaja su punto; su personaje, de acá, se muestra cuando se ve)
-  {n:'gente oculta',f:'validar-gente-oculta.mjs',a:[],fallas:F,res:/^gente oculta ·/},// (2026-11-29: el que la oclusión tapa sale de la escena y no se anima; su punto sigue)
   {n:'mi edificio',f:'validar-mi-edificio.mjs',a:[],fallas:F,res:/^mi edificio ·/},// (2026-11-29: al jugador nuevo se le entrega un departamento; su edificio, armado con una losa por piso; pinta adentro)// (2026-11-29: lo que guarda otro jugador se ve sin recargar, y lo que borra deja de verse)
   {n:'luz por tipo',f:'validar-luz-tipos.mjs',a:[],fallas:F,res:/^luz por tipo ·/},// (2026-11-29: por dónde se ve hacia afuera desde cada tipo de apartamento, en lo dibujado: sólo por sus puertas y ventanas)
   {n:'ciudad de entrega',f:'validar-mi-edificio.mjs',a:['entrega'],fallas:F,res:/^mi edificio \(ciudad de entrega\) ·/},// (2026-11-29: la ciudad que se abre de fábrica: el plano de entrega del motor, sin lámparas ni muebles)

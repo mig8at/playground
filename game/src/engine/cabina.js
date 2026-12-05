@@ -9,7 +9,8 @@
 //      asientos: [{id, x, z, y (el alto del cojín), conductor, ventana, fila}] —`ojo(asiento)` da el punto de vista sentado—;
 //      cajas: [{parte: 'carroceria' | 'piso' | 'asiento' | 'rueda' | 'vidrio', x, y, z, w, h, d}] (centro y medidas), lo que se dibuja.
 //  · enMundo(v, p): un punto de la cabina en el mundo, con el vehículo en (v.x, v.y, v.z) y su rumbo.
-import {CAJAS} from './trafico.js';
+// (las cajas de cada tipo —eran las del tráfico, engine/trafico.js, que quedó en game/archivo/ el 2026-12-05—)
+const CAJAS={car:{len:4.2,wid:1.76,alto:1.5},taxi:{len:4.2,wid:1.76,alto:1.5},cop:{len:4.4,wid:1.8,alto:1.5},moto:{len:2,wid:.8,alto:1.6},bus:{len:8.5,wid:2.45,alto:3}};
 export const CABINA={pared:.06,techo:.08,poste:.1,despeje:.22,
  asiento:{ancho:.44,fondo:.44,cojin:.1,respaldo:.5,grosor:.08},ojo:.72,// (ojo: del cojín a los ojos, sentado)
  // (por clase de vehículo: el piso, el alto del cojín sobre el piso, y dónde empieza y termina la ventana)

@@ -1,7 +1,7 @@
 // LOS AUTOS, CON SUS NIVELES DE DETALLE (2026-11-26, Miguel: «una mesa para los autos… varias versiones de diseños de carros… con un slider de
 // cómo pierde triángulos cuando está lejos… así ya quedan optimizados para meterlos al mapa: lejos, pocos triángulos; cerca, muchos más»).
 // Cada diseño se arma por cálculo, de su perfil de costado —la carrocería de abajo y la cabina de vidrio, extruidas a lo ancho—, en las
-// medidas del catálogo (engine/concesionario.js CARROS) o del tráfico (engine/trafico.js CAJAS: taxi, patrulla, bus), y en NIVELES:
+// medidas del catálogo (engine/concesionario.js CARROS) o las del taxi, la patrulla y el bus (CAJAS, aquí), y en NIVELES:
 //  · 0, entero (2026-11-26, «más detalle y más bonitos, pero cuadraditos»): la carrocería cuadrada con chaflanes, la cabina hueca con sus
 //    parantes y vidrios que de cerca se ven transparentes, el interior (tablero, timón, asientos), las juntas de las puertas con sus manijas, el
 //    estribo, los guardabarros, ruedas de 12 lados con su tapa, faros, stops, parachoques, parrilla, espejos y placas; el bus, la cabina hueca
@@ -18,7 +18,8 @@
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {CARROS} from '../engine/concesionario.js';
-import {CAJAS} from '../engine/trafico.js';
+// (las medidas del taxi, la patrulla y el bus —eran las cajas del tráfico, engine/trafico.js, que quedó en game/before/ el 2026-12-05—)
+const CAJAS={taxi:{len:4.2,wid:1.76,alto:1.5},cop:{len:4.4,wid:1.8,alto:1.5},bus:{len:8.5,wid:2.45,alto:3}};
 import {cabinaDe,ojo as ojoAsiento} from '../engine/cabina.js';
 
 export const NIVELES=4;

@@ -1,6 +1,5 @@
 // EL PASO DE CADA CUADRO: CAMINAR, ACCIONES Y AVISOS, fuera de la vista (cortado de DemoView.vue con harness/cortar-bloque.mjs, 2026-11-28).
 // crearPaso(X): X es lo que la vista le presta —cada X.nombre se lee (y, si lleva set, se cambia) al usarlo—; devuelve lo que la vista usa de acá.
-import {libres} from '../../engine/cabina.js';
 import {esMio} from '../../engine/concesionario.js';
 import * as THREE from 'three';
 import {ATERRIZAJE} from '../../engine/medidas.js';
@@ -9,17 +8,13 @@ export function crearPaso(X){
 function step(dt){
  if(X.edificio.value||X.taller.value)return X.pasoEdificio(dt);
  if(X.drone.value)return X.droneStep(dt);
- X.llevarEncima();
  // Las acciones (acciones3d.js): mientras dura una, el jugador no camina —caminar o E la terminan—; si no, cada 0,15 s,
  // el uso más cercano y su tecla.
  const quiere=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].some(k=>X.keys.has(k));
- if(X.BUS_.aBordo){X.accionTexto.value=(X.BUS_.aBordo.v.speed>X.BUS.lento?'Bajarse (cuando el bus frene)':'Bajarse del bus')+X.proximoParadero(X.BUS_.aBordo.v);X.accionAlterna.value=libres(X.BUS_.aBordo.v.type,X.BUS_.aBordo.v.pasajeros).length?'Cambiar de asiento':'';X.fps.step(dt,false,0);X.seguirBus();return;}
  if(X.acciones?.activa){X.acciones.update(dt,quiere);X.accionAlterna.value='';X.accionTexto.value=X.acciones.fase==='quieto'?'Levantarse':'';
   X.fps.step(dt,false,0);return;}
  if(X.acciones&&(X.accionReloj-=dt)<=0){X.accionReloj=.15;X.accionCerca=X.acciones.cerca();{const pu=X.puertaParaE();if(pu&&(!X.accionCerca||pu.d<.9))X.accionCerca={puerta:pu.p,texto:pu.p.abierta?(pu.p.garaje?'Cerrar el garaje':'Cerrar la puerta'):(pu.p.garaje?'Abrir el garaje':'Abrir la puerta')};}
   {const cc=X.carroCerca();if(cc&&(!X.accionCerca||cc.d<1.6))X.accionCerca={carro:cc.x,texto:esMio(X.estado,cc.x.id)?`Tu ${cc.x.nombre}`:`Ver el ${cc.x.nombre} · ${X.plata(cc.x.precio)}`};}
-  {const tr=X.player.ground&&X.traffic?.alLado?.(X.player.x,X.player.z,X.RADIUS,X.player.feet);/* (subirse al techo del vehículo pegado) */if(tr){const t={trepa:tr,texto:'Subirse al techo'};if(!X.accionCerca)X.accionCerca=t;else if(!X.accionCerca.alterna&&!X.accionCerca.cortina)X.accionCerca={...X.accionCerca,alterna:t};}}
-  {const bc=X.busCerca();if(bc&&(!X.accionCerca||bc.d<.5)){const n=libres(bc.v.type,bc.v.pasajeros).length;X.accionCerca={bus:bc.v,texto:`Subir al bus${X.lineaDe(bc.v)} · ${n} asiento${n===1?'':'s'} libre${n===1?'':'s'}`};}}
   X.accionTexto.value=X.accionCerca?.texto||'';X.accionAlterna.value=(X.accionCerca?.cortina||X.accionCerca?.alterna)?.texto||'';}
  X.miraTexto.value=X.MIRA_.mirado?(X.MIRA_.mirado.puede?`Clic · pintar ${X.MIRA_.mirado.nombre}`:X.MIRA_.mirado.nombre[0].toUpperCase()+X.MIRA_.mirado.nombre.slice(1)+' · no es tuyo'):'';
  const f=new THREE.Vector3();X.camera.getWorldDirection(f);f.y=0;f.normalize();const r=new THREE.Vector3(-f.z,0,f.x);
@@ -45,9 +40,7 @@ function step(dt){
   {const hecho=Math.hypot(X.player.x-x0,X.player.z-z0)/(rapidez*dt||1);if(hecho<.5){X.player.vx*=hecho+.5;X.player.vz*=hecho+.5;}}
   if(X.player.ground)X.player.bob+=dt*(X.player.run?11:8)*Math.min(1,rapidez/(X.player.run?X.RUN:X.WALK));
  }
- // Un vehículo que lo alcanza lo empuja hacia afuera (sin meterlo en una pared: las de la ciudad, las casas y los barrios).
- const out=X.traffic.pushOut(X.player.x,X.player.z,X.RADIUS,X.player.feet);/* (por debajo de su techo: parado encima, no) */if((out.x!==X.player.x||out.z!==X.player.z)&&!X.enPared(out.x,out.z)){X.player.x=out.x;X.player.z=out.z;}
- const g0=X.groundHere(X.player.x,X.player.z,X.player.feet),techoV=X.traffic?.sobre?.(X.player.x,X.player.z,X.player.feet),g=techoV&&techoV.y>g0?techoV.y:g0;/* (el techo de un vehículo, si está encima de él) */
+ const g=X.groundHere(X.player.x,X.player.z,X.player.feet);
  // (en el aire: al saltar o al salir de un borde —antes seguía «en el suelo» mientras caía—)
  if(X.player.ground&&X.player.feet>g+.12)X.player.ground=false;
  if(X.keys.has('Space')&&X.player.ground){X.player.vy=X.JUMP;X.player.ground=false;}
@@ -55,7 +48,6 @@ function step(dt){
  let landed=0;if(X.player.feet<=g&&!X.player.ground){landed=Math.min(1,-X.player.vy/9);
   }
  if(X.player.feet<=g){X.player.feet=X.player.ground&&g>X.player.feet?X.player.feet+(g-X.player.feet)*Math.min(1,dt*18):g;X.player.feet=Math.max(X.player.feet,g-.0001);X.player.vy=0;X.player.ground=true;}
- X.guardarEncima(techoV&&techoV.y>g0?techoV:null);
  X.OCULTO_.fadeTo=1;X.fadeAvatar(1);X.fps.step(dt,moving,landed);
  X.actualizarVisibles();
  X.followCamera();

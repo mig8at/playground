@@ -8,10 +8,9 @@ import {usosDePiso} from '../engine/usos.js';
 import {cuartoDeVentana} from '../engine/cortinas.js';
 import {CHOQUE_MUEBLE} from '../engine/medidas.js';
 import {makeSitter,liftFor,FWD,ease} from './sitting3d.js';
-import {moveCharacter} from './characters3d.js';
 import {moverCubo} from './cubo3d.js';
 // (el jugador es un cubo —lib/cubo3d.js—: sin esqueleto, se mece; un personaje con esqueleto, su animación)
-const mover=(av,anda,dt)=>av.cubo?moverCubo(av,anda,dt):moveCharacter(av,anda?'walk':'idle',anda?.6:0,dt);
+const mover=(av,anda,dt)=>{if(av.cubo)moverCubo(av,anda,dt);};/* (el jugador es el cubo —lib/cubo3d.js—; los personajes, con su moveCharacter, quedaron en game/archivo/ el 2026-12-05) */
 // (2026-11-22, Miguel: «quita lo de asomarse y deja sólo abrir ventana: que se pueda abrir y cerrar una ventana y se guarde el
 // estado, al igual que una puerta»): la ventana se abre y se cierra con E —world.cortina(clave)— y avisa alVentana(clave,
 // abierta), que el 3D guarda —engine/estadoMundo.js—. Cerrada, su paño lechoso tapa el vidrio; abierta, se ve adentro.

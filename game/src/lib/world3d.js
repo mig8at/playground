@@ -24,7 +24,6 @@ import {crearToldos} from './mundo/toldos.js';
 import {crearMobiliario} from './mundo/mobiliario.js';
 import {crearPublicidad} from './mundo/publicidad.js';
 import {crearEdificios} from './mundo/edificios.js';
-import {crearPeatones} from './mundo/peatones.js';
 import {crearLetreros} from './mundo/letreros.js';
 import {crearNombres} from './mundo/nombres.js';
 import {crearTechos} from './mundo/techos.js';
@@ -391,9 +390,6 @@ export function buildWorld(map,{downtown=null,nature=null,furniture=null,vehicle
  // LA PINTURA DE LA CALLE (mundo/pintura.js): el armado le presta lo suyo y recibe lo que usa.
  const PINTURA_=crearPintura({get capa(){return capa;},get q(){return q;},get puntas(){return puntas;},get RP(){return RP;},get S(){return S;},get CURB(){return CURB;},get at(){return at;},get K(){return K;},get W(){return W;},get H(){return H;},get kind(){return kind;},get built(){return built;},get SW(){return SW;},get mobiliario(){return mobiliario;},get WORLD_TIMES(){return WORLD_TIMES;}});
  const {road,junction,hRun,vRun}=PINTURA_;
- // POR DÓNDE CAMINA UN PEATÓN (mundo/peatones.js): el armado le presta lo suyo y recibe lo que usa.
- const PEATONES_=crearPeatones({get H(){return H;},get SUB(){return SUB;},get SWW(){return SWW;},get W(){return W;},get kind(){return kind;},get K(){return K;},get road(){return road;},get curbAt(){return curbAt;},get junction(){return junction;},get hRun(){return hRun;},get vRun(){return vRun;},get owner(){return owner;},get blocks(){return blocks;},get stoopsByCell(){return stoopsByCell;},get SW(){return SW;},get WORLD_TIMES(){return WORLD_TIMES;}});
- const {SH,ped}=PEATONES_;
  // LOS TOLDOS (mundo/toldos.js): el armado le presta lo suyo y recibe lo que usa.
  const TOLDOS_=crearToldos({get plan(){return plan;},get streetFaces(){return streetFaces;},get K(){return K;},get at(){return at;},get hash(){return hash;},get q(){return q;},get WORLD_TIMES(){return WORLD_TIMES;}});
  // LOS LETREROS DE LOS LOCALES (mundo/letreros.js): el armado le presta lo suyo y recibe lo que usa.
@@ -423,7 +419,7 @@ export function buildWorld(map,{downtown=null,nature=null,furniture=null,vehicle
     for(const lf of L.leaves||[]){if(lf.fija||Math.abs(lf.cy-y)>1.6||Math.hypot(lf.cx-x,lf.cz-z)>r)continue;
      out.push({cx:lf.cx,cz:lf.cz,cy:lf.cy,seg:[lf.x,lf.z,2*lf.cx-lf.x,2*lf.cz-lf.z],get a(){return lf.a;},get abierta(){return !!lf.mano;},alternar(){lf.mano=!lf.mano;},trancada:()=>!!CONSULTAS_.trancadaFn?.(lf.cx,lf.cz,lf.cy)});}}
    return [...out,...(EDIFICIOS_.town?.puertasCerca?.(x,z,y,r,CONSULTAS_.trancadaFn)||[])];},
-  updateDoors:(dt,people)=>{EDIFICIOS_.town?.updateDoors(dt,people,CONSULTAS_.trancadaFn);updateLeaves(dt,people);},spawn,collide,groundAt,where,setNight,dispose,size:{w:W*S,h:H*S},ped:{W:SWW,H:SH,size:SW,cells:ped},fronts,
+  updateDoors:(dt,people)=>{EDIFICIOS_.town?.updateDoors(dt,people,CONSULTAS_.trancadaFn);updateLeaves(dt,people);},spawn,collide,groundAt,where,setNight,dispose,size:{w:W*S,h:H*S},fronts,
   lights:[...heads.map(h=>({x:h.x,y:h.y-.15,z:h.z})),...globes.map(g=>({x:g.x,y:g.y-.3,z:g.z}))],roads:{W,H,at,road,junction,hRun,vRun,K,exits},
   // Si un punto está adentro de un edificio (en una casilla de lote hueco y por debajo de su techo): el demo prende ahí los
   // contornos de las paredes interiores, que desde afuera no se ven.

@@ -18,7 +18,7 @@ export function crearTaller(X){
 const TALLER={llave:'mycity:vehiculos:pintura',dist:1.15,minDist:6};
 const taller=ref(null),pinturasVeh=almacen(TALLER.llave);let enTaller=null,pincelTaller=ref(3),grosorTaller=ref(4),pintandoTaller=false;
 const calcasCiudad=new Map();let grupoCalcas=null;// clave → {c (calcas), v (vehículo del tráfico) o x (exhibido)}; en su grupo, colgado de la escena —en el del mundo, lo que arma la ciudad después le cambia los materiales y pierden la textura—
-const claveVeh=m=>m.mio?`carro:${m.mio.id}`:`${X.seed.value}:${X.team.value}:${m.v.type}:${X.traffic.vehicles.indexOf(m.v)}`;
+const claveVeh=m=>m.mio?`carro:${m.mio.id}`:`${X.seed.value}:${X.team.value}:${m.v.type}:${X.traffic?.vehicles?.indexOf(m.v)}`;
 // (un vehículo solo, entero —nivel 0, con lo pintado encima—, donde está: para el taller y para la vista de la pregunta)
 function autoAislado(q,{grilla=true}={}){const mio=q.mio,v=q.v,id=mio?mio.modelo:v.diseno,y0=mio?(X.world.lots.get(mio.lote)?.raise||0)+.02:(v.y||0),yaw=mio?mio.ry||0:v.yaw,cx=mio?mio.x:v.x,cz=mio?mio.z:v.z;
  const G=geometriaAuto(id,0),col=new THREE.Color(mio?carroDe(mio.modelo).color:v.color),grupo=new THREE.Group(),carro=new THREE.Group();carro.position.set(cx,y0,cz);carro.rotation.y=yaw;grupo.add(carro);
@@ -52,10 +52,10 @@ function pintarTaller(e){const b=bajoTaller(e);if(!b){trazoTaller=null;return;}c
  const n=Math.max(Math.abs(b.c-a.c),Math.abs(b.f-a.f));const g=grosorTaller.value,g0=-Math.floor((g-1)/2);for(let i=0;i<=n;i++){const t=n?i/n:0,c=Math.round(a.c+(b.c-a.c)*t),f=Math.round(a.f+(b.f-a.f)*t);for(let dy=0;dy<g;dy++)for(let dx=0;dx<g;dx++)if(C.pintarEn(b.lz,c+g0+dx,f+g0+dy,k,b.carta))hubo=true;}/* (el pincel: un cuadrado de grosorTaller píxeles) */
  trazoTaller=b;if(hubo){taller.value.n=C.cuantos();pinturasVeh.poner(enTaller.clave,C.texto);}}
 // (lo pintado, en la calle: las calcomanías de cada vehículo con algo guardado, que lo siguen —sin grilla—)
-function armarCalcasCiudad(){for(const {c} of calcasCiudad.values()){c.group.parent?.remove(c.group);c.dispose();}calcasCiudad.clear();if(!X.world||!X.traffic)return;
+function armarCalcasCiudad(){for(const {c} of calcasCiudad.values()){c.group.parent?.remove(c.group);c.dispose();}calcasCiudad.clear();if(!X.world)return;
  const pre=`${X.seed.value}:${X.team.value}:`;for(const [clave,txt] of Object.entries(pinturasVeh.todas())){let v=null,x=null,id;
   if(clave.startsWith('carro:')){x=(X.exhibidos||[]).find(e=>'carro:'+e.id===clave&&esMio(X.estado,e.id));if(!x)continue;id=x.modelo;}
-  else if(clave.startsWith(pre)){const i=+clave.split(':').pop();v=X.traffic.vehicles[i];if(!v||clave!==pre+v.type+':'+i)continue;id=v.diseno;}else continue;
+  else if(clave.startsWith(pre)){const i=+clave.split(':').pop();v=X.traffic?.vehicles?.[i];if(!v||clave!==pre+v.type+':'+i)continue;id=v.diseno;}else continue;
   const c=calcasAuto(id,{...txt},{grilla:false});if(x){c.group.position.set(x.x,(X.world.lots.get(x.lote)?.raise||0)+.02,x.z);c.group.rotation.y=x.ry||0;}if(!grupoCalcas){grupoCalcas=new THREE.Group();grupoCalcas.name='calcas-vehiculos';X.scene.add(grupoCalcas);}grupoCalcas.add(c.group);calcasCiudad.set(clave,{c,v,x});}}
 function moverCalcasCiudad(){if(grupoCalcas)grupoCalcas.visible=!X.estudio;for(const {c,v} of calcasCiudad.values()){if(!v)continue;const ve=v.group?.visible!==false&&v.nivel<=1;c.group.visible=ve;if(!ve)continue;c.group.position.set(v.x,v.y||0,v.z);c.group.rotation.set(v.pitch||0,v.yaw,0,'YXZ');}}
  // (EL PUNTERO Y LAS TECLAS, para la vista: cada uno dice si el taller se hizo cargo)

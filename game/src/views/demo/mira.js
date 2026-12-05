@@ -84,7 +84,7 @@ function ponerContorno(m){if(contornoMira){X.scene.remove(contornoMira);contorno
   const l=new THREE.LineSegments(new THREE.EdgesGeometry(box),new THREE.LineBasicMaterial({color:col,depthTest:false,transparent:true,opacity:.95}));const f=new THREE.Mesh(box,new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.06,depthWrite:false}));
   for(const o of [l,f]){o.position.set(b.x,b.y,b.z);o.rotation.y=b.ry;o.renderOrder=20;g.add(o);}}g.userData.m=m;X.scene.add(g);contornoMira=g;}
 // (cada cuadro: con Mayús quieto, busca lo mirado; el contorno de un vehículo lo sigue)
-function pasoMira(pide){const quiere=(X.keys.has('ShiftLeft')||X.keys.has('ShiftRight'))&&!pide&&!X.drone.value&&!X.edificio.value&&!X.pintando.value&&!X.BUS_.aBordo&&!pregunta.value&&!X.editor.value&&!X.taller.value;
+function pasoMira(pide){const quiere=(X.keys.has('ShiftLeft')||X.keys.has('ShiftRight'))&&!pide&&!X.drone.value&&!X.edificio.value&&!X.pintando.value&&!pregunta.value&&!X.editor.value&&!X.taller.value;
  if(!quiere){if(mirado){mirado=null;ponerContorno(null);}return;}const m=objetivoMirado();
  const igual=mismaMira(m,mirado);if(!igual){mirado=m;ponerContorno(m);}
  else if(m?.tipo==='vehiculo'&&contornoMira){const b=cajasDe(m)[0];for(const o of contornoMira.children){o.position.set(b.x,b.y,b.z);o.rotation.y=b.ry;}}}

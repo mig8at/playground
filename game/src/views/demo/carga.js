@@ -3,9 +3,7 @@
 import {generateBlueprint} from '../../engine/blueprint.js';
 import {entregaDe} from '../../engine/entrega.js';
 import {CELL,buildWorld,EYE} from '../../lib/world3d.js';
-import {buildVehicle,createTraffic} from '../../lib/traffic3d.js';
 import {ISLA3D,buildIsland} from '../../lib/island3d.js';
-import {createCitizens,createIslandFolk} from '../../lib/citizens3d.js';
 import {createBarrios} from '../../lib/barrios3d.js';
 import {paredesDeLaCiudad} from '../../engine/muros.js';
 import {paredesDeCasas} from '../../engine/casas-muros.js';
@@ -16,7 +14,6 @@ import {crearNiebla} from '../../lib/niebla3d.js';
 import {dibujarPlano,revisarContrato,revisarSuelo,revisarAndenes} from '../../lib/plano3d.js';
 import * as THREE from 'three';
 import {createAnimals} from '../../lib/animals3d.js';
-import {createIndoor} from '../../lib/indoor3d.js';
 import {etiquetar,filasDeCapas} from '../../lib/capas3d.js';
 import {createAcciones} from '../../lib/acciones3d.js';
 import {cargarEstado} from '../../lib/estadoGuardado.js';
@@ -35,7 +32,7 @@ import {ALCANCE} from '../../engine/medidas.js';
 export function crearCarga(X){
 function load(ready=null){
  const L0=performance.now();let Lp=L0;const lap=n=>{const t=performance.now();(X.tiempos.mundo||(X.tiempos.mundo={}))[n]=Math.round(t-Lp);Lp=t;};
-if(X.world){X.scene.remove(X.world.group);X.world.dispose();X.barrios?.dispose();X.casas?.dispose();X.viviendas?.dispose();X.crowd.dispose();X.traffic.dispose();X.island.dispose();X.folk.dispose();X.planoVista?.dispose();X.indoor?.dispose();X.animals?.dispose();}
+if(X.world){X.scene.remove(X.world.group);X.world.dispose();X.barrios?.dispose();X.casas?.dispose();X.viviendas?.dispose();X.island.dispose();X.planoVista?.dispose();X.animals?.dispose();}
  X.cerraduras=null;
  // La ciudad del plano por etapas (/generador): el 3D dibuja sus edificios tal cual.
  const want={seed:X.seed.value,team:X.team.value,parks:X.parks};X.plan=ready&&ready.seed===want.seed&&ready.team===want.team?ready:generateBlueprint(want);
@@ -50,12 +47,9 @@ if(X.world){X.scene.remove(X.world.group);X.world.dispose();X.barrios?.dispose()
  if(X.PRUEBA){X.plan={...X.plan,lots:X.PRUEBA_LOTES.map(id=>X.plan.lots.find(L=>L.id===id)).filter(Boolean).map((L,i)=>({...L,id:i}))};const ps=X.plan.lots.flatMap(L=>L.parts),M=2*CELL;
   const x0=Math.min(...ps.map(p=>p.x))-M,z0=Math.min(...ps.map(p=>p.y))-M,x1=Math.max(...ps.map(p=>p.x+p.w))+M,z1=Math.max(...ps.map(p=>p.y+p.h))+M;
   vacio=new Uint8Array(X.city.W*X.city.H);for(let y=0;y<X.city.H;y++)for(let x=0;x<X.city.W;x++){const cx=(x+.5)*CELL,cz=(y+.5)*CELL;if(cx<x0||cx>x1||cz<z0||cz>z1)vacio[y*X.city.W+x]=1;}}
- X.world=buildWorld(X.city,{plan:X.plan,vacio,downtown:X.downtown,nature:X.nature,vehicle:type=>buildVehicle(type,vr,X.carModels),furniture:X.furniture||X.office?{...(X.furniture||{}),...(X.office||{})}:null,arboles:!X.CIUDAD_LIMPIA,mobiliario:!X.plan.equipamiento});lap('ciudad');
+ X.world=buildWorld(X.city,{plan:X.plan,vacio,downtown:X.downtown,nature:X.nature,furniture:X.furniture||X.office?{...(X.furniture||{}),...(X.office||{})}:null,arboles:!X.CIUDAD_LIMPIA,mobiliario:!X.plan.equipamiento});lap('ciudad');
  // (con el plano, faroles, bancas, cebras, árboles… los pone su contrato —plano3d.js—: ni la ciudad, ni la isla ni los barrios los ponen por su cuenta)
  ISLA3D.faroles=!X.plan.equipamiento;
- // La gente de la calle: la misma cantidad que en el prototipo (crowd por jugador, los dos equipos).
- X.crowd=createCitizens(X.world,{count:Math.max(0,Math.min(2000,+X.route.query.gente||0)),/* (?gente=N —2026-11-29, la medida de cuántos personajes aguanta la ciudad—: N caminantes de más; sin eso, 0) *//* (la gente de la calle es la de la sociedad: sociedad3d.js) */seed:X.seed.value,templates:X.characters,seats:X.world.benchSeats});X.world.group.add(X.crowd.group);lap('gente calle');
- X.traffic=createTraffic(X.world,{seed:X.seed.value,models:X.carModels,plan:X.plan,vacia:!X.route.query.trafico});/* (2026-12-03: los carros, sólo en el concesionario —?trafico=1 trae la calle con tráfico, para las pruebas del bus—) */X.world.group.add(X.traffic.group);lap('tráfico');
  // La isla alrededor: playa, montañas y mar; los pueblos, casas, senderos, globo y parapente salen del plano (etapa 9).
  X.island=buildIsland(X.city,{plan:X.plan,buildings:X.buildings,plants:X.plants,nature:X.nature,furniture:X.furniture||X.office?{...(X.furniture||{}),...(X.office||{})}:null});X.world.group.add(X.island.group);lap('isla');
  // Los barrios residenciales de las manzanas de la montaña: edificios como los de la ciudad, con su parque alrededor.
@@ -98,18 +92,15 @@ if(X.world){X.scene.remove(X.world.group);X.world.dispose();X.barrios?.dispose()
  X.island.bloqueo=(x,z)=>{const g=X.island.ground(x,z);return X.casas.collide(x,z,.3)||X.viviendas.dentro(x,z,g+1)||X.viviendas.collide(x,z,.3,true,g)||X.barrios.dentro(x,z,g+1)||X.barrios.collide(x,z,.3,true,g);};
  // Y nadie aparece ni va a un lugar adentro de uno.
  {const spot0=X.island.spot;X.island.spot=(...a)=>{for(let i=0;i<20;i++){const q=spot0(...a);if(!q||!X.island.bloqueo(q.x,q.z))return q;}return null;};}
- // Gente en la isla (playa, montaña, casas): para que afuera de la ciudad tampoco se delate nadie por estar solo.
- X.folk=createIslandFolk(X.world,X.island,{count:X.CIUDAD_LIMPIA?0:Math.min(40,8+4*X.team.value),seed:X.seed.value,templates:X.characters});X.world.group.add(X.folk.group);lap('gente isla');
  // (los animales: del monte, de granja, perros con la gente y los de mar; animals3d.js)
+ X.crowd=X.traffic=X.folk=X.indoor=null;// (la gente, el tráfico y la gente de adentro quedaron en game/before/ —2026-12-05, Miguel: «mete todo lo que no vamos a usar en una carpeta»—; lo que todavía los mira se va en el paso siguiente)
  X.animals=createAnimals(X.world,X.island,X.crowd,X.animalKit,{seed:X.seed.value});X.world.group.add(X.animals.group);lap('animales');
- // (la gente de adentro de los edificios: todavía nadie, la ciudad va sola —CIUDAD_LIMPIA—)
- X.indoor=createIndoor(X.world,{civil:X.CIUDAD_LIMPIA?[]:X.characters,police:[],seed:X.seed.value});X.world.group.add(X.indoor.group);lap('adentro');
  // (LAS CAPAS —capas3d.js, 2026-11-26, Miguel: «poder desarmar la ciudad de forma fácil»—: cada sistema con la suya; lo de adentro de
  // cada uno ya trae la propia)
- etiquetar(X.crowd.group,'gente');etiquetar(X.folk.group,'gente');etiquetar(X.traffic.group,'trafico');etiquetar(X.island.group,'isla');etiquetar(X.barrios.group,'barrios');
+ etiquetar(X.island.group,'isla');etiquetar(X.barrios.group,'barrios');
  // (la calle, los árboles, la isla y los barrios, al catálogo —capas3d filasDeCapas—: una fila por farol, banca, árbol… con su lugar)
  for(const raiz of [X.world.group,X.island?.group,X.barrios?.group].filter(g=>g&&(g===X.world.group||g.parent!==X.world.group))){const F=filasDeCapas(raiz);X.world.piezas?.agregar(F.filas,F.refrescar);}
- etiquetar(X.recuadro.group,'pintura');etiquetar(X.casas.group,'casas:jardines');etiquetar(X.viviendas.group,'casas');etiquetar(X.animals.group,'animales');etiquetar(X.indoor.group,'gente');
+ etiquetar(X.recuadro.group,'pintura');etiquetar(X.casas.group,'casas:jardines');etiquetar(X.viviendas.group,'casas');etiquetar(X.animals.group,'animales');
  X.scene.add(X.world.group);X.sinDeLaDireccion();
 makeAvatar();lap('muñeco');
  // (las casas del 3D: sólo las que tienen plano de casa)
@@ -153,7 +144,7 @@ makeAvatar();lap('muñeco');
    ox=h?0:s,oz=h?s:0;X.world.spawn={x:mx+ox*2.5,z:mz+oz*2.5,yaw:Math.atan2(ox,oz)};Object.assign(X.player,{x:X.world.spawn.x,z:X.world.spawn.z,feet:X.world.groundAt(X.world.spawn.x,X.world.spawn.z)});}}
  X.euler.set(-.05,X.world.spawn.yaw,0);X.camera.quaternion.setFromEuler(X.euler);
  if(X.drone.value){Object.assign(X.dronePos,{x:X.world.spawn.x,y:30,z:X.world.spawn.z});X.euler.x=-.6;X.camera.quaternion.setFromEuler(X.euler);}
- X.world.setNight(X.night.value);X.traffic.setNight(X.night.value);X.island.setNight(X.night.value);X.barrios.setNight(X.night.value);X.viviendas.setNight(X.night.value);X.lightClock=0;
+ X.world.setNight(X.night.value);X.island.setNight(X.night.value);X.barrios.setNight(X.night.value);X.viviendas.setNight(X.night.value);X.lightClock=0;
  // El minimapa: el mundo entero del plano (la isla, el monte con sus carreteras y casas, y la ciudad), el mismo de
  // /generador en la etapa de lotes. mapOff es la esquina de la isla, en casillas (queda negativa: la ciudad no es el origen).
  X.baseMap=document.createElement('canvas');const o=drawWorldStage(X.baseMap,X.plan,{cell:X.MAP_CELL,stage:3,fronts:false});X.mapOff={x:o.x0,y:o.y0};
@@ -233,7 +224,7 @@ function caminar(mx,mz){
  const alto=(x,z)=>groundHere(x,z,F)>F+ALCANCE;
  // (una puerta cerrada —menos de 60 % abierta— frena como una pared: su hoja, de la bisagra a la otra punta)
  const cerradas=puertasCerca(X.player.x,X.player.z,F,2.5).filter(p=>p.choque!==false&&p.a<.6),puertaEn=(x,z)=>cerradas.some(p=>distSeg(x,z,p.seg)<X.RADIUS);
- const blocked=(x,z)=>alto(x,z)||puertaEn(x,z)||X.divisionEn(x,z,X.RADIUS,F)||trancadoEn(x,z,X.RADIUS,F)||!X.island.walkable(x,z,F)||X.world.collide(x,z,X.RADIUS,true,F)||!!X.planoVista?.collide(x,z,X.RADIUS,F)||X.barrios.collide(x,z,X.RADIUS,true,F)||X.viviendas.collide(x,z,X.RADIUS,true,F)||X.casas.collide(x,z,X.RADIUS)||X.indoor.blocks(x,z,X.RADIUS,F)||!up&&(X.crowd.blocks(x,z,X.RADIUS)||X.folk.blocks(x,z,X.RADIUS)||X.traffic.blocks(x,z,X.RADIUS,F));
+ const blocked=(x,z)=>alto(x,z)||puertaEn(x,z)||X.divisionEn(x,z,X.RADIUS,F)||trancadoEn(x,z,X.RADIUS,F)||!X.island.walkable(x,z,F)||X.world.collide(x,z,X.RADIUS,true,F)||!!X.planoVista?.collide(x,z,X.RADIUS,F)||X.barrios.collide(x,z,X.RADIUS,true,F)||X.viviendas.collide(x,z,X.RADIUS,true,F)||X.casas.collide(x,z,X.RADIUS);
  const hit=blocked(X.player.x,X.player.z)?(x,z)=>alto(x,z)||trancadoEn(x,z,X.RADIUS,F)||!X.island.walkable(x,z,F)||X.world.collide(x,z,X.RADIUS,false,F)||X.barrios.collide(x,z,X.RADIUS,false,F)||X.viviendas.collide(x,z,X.RADIUS,false,F)||X.casas.collide(x,z,X.RADIUS):blocked;
  // De a un eje por vez: así se resbala por las paredes en vez de quedar pegado. (2026-10-18, Miguel: «por los pasillos
  // angostos es difícil entrar y salir de una casa»): si así casi no avanza —trabado contra el canto de un marco o una

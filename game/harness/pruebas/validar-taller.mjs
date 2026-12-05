@@ -18,7 +18,7 @@ const fallas=[],nav=await abrirNavegador({ancho:1280,alto:720});let r={};
 try{const p=await nav.abrir('http://localhost:5181/ciudad?lugar=bogota&jugadores=3&ciudad=1&usuario=prueba-taller&trafico=1');/* (otro usuario: los borradores de la prueba no le toman paredes a nadie, y se sueltan) */
  await p.evaluar(`(async()=>{try{localStorage.removeItem('mycity:vehiculos:pintura');}catch{}for(let i=0;i<120&&!(window.__demo&&window.__demo.recuadro);i++)await new Promise(r=>setTimeout(r,1000));await new Promise(r=>setTimeout(r,2500));return 1})()`,{tiempo:150000});
  r=JSON.parse(await p.evaluar(`(async()=>{const d=window.__demo,THREE=d.THREE,out={},cv=d.renderer.domElement,cuadro=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
-  const v=d.traffic.vehicles.find(q=>q.type==='bus');if(!v)return JSON.stringify({sinBus:true});const i=d.traffic.vehicles.indexOf(v);
+  const v=d.traffic?.vehicles.find(q=>q.type==='bus');if(!v)out.sinBus=true;else{const i=d.traffic.vehicles.indexOf(v);/* (sin tráfico desde el 2026-12-05 —el bus quedó en game/archivo/—: lo del bus corre sólo con un bus en la calle) */
   d.entrarTaller({tipo:'vehiculo',v,puede:true,nombre:'el bus de prueba'});await cuadro();
   out.abre={taller:!!d.taller,fase:d.taller?.fase,partes:d.taller?.partes.length,lienzos:d.enTaller?.C.lienzos.length,mundoFuera:!d.scene.children.includes(d.mundo.group),corrida:!!d.camera.view?.enabled&&d.camera.view.offsetX>0};
   out.todo={fase:d.taller.fase,elegidas:d.taller.elegidas.length,partes:d.taller.partes.length};
@@ -37,7 +37,7 @@ try{const p=await nav.abrir('http://localhost:5181/ciudad?lugar=bogota&jugadores
   const e=[...d.calcasCiudad.entries()].find(([k])=>k===clave)?.[1];let lejos=0,vistos=0;const x0=v.x,z0=v.z,mide=()=>{if(!e||!e.c.group.visible)return;vistos++;lejos=Math.max(lejos,Math.hypot(e.c.group.position.x-v.x,e.c.group.position.z-v.z));};
   /* (el jugador, junto al bus: lejos, el bus se oculta y su calcomanía no se mueve —no se dibuja—; sólo cuentan los cuadros en que se ve) */
   for(let k=0;k<30*20;k++){d.traffic.update(1/30,{player:null,people:[]});if(k%15===0){d.player.x=v.x+Math.cos(v.yaw)*6;d.player.z=v.z-Math.sin(v.yaw)*6;await new Promise(r=>requestAnimationFrame(r));mide();}}
-  out.calle={hay:!!e,textura:!!e?.c.lienzos[0]?.malla.material.map,anduvo:+Math.hypot(v.x-x0,v.z-z0).toFixed(1),separado:+lejos.toFixed(3),vistos,enLaEscena:!!e?.c.group.parent?.parent};
+  out.calle={hay:!!e,textura:!!e?.c.lienzos[0]?.malla.material.map,anduvo:+Math.hypot(v.x-x0,v.z-z0).toFixed(1),separado:+lejos.toFixed(3),vistos,enLaEscena:!!e?.c.group.parent?.parent};}
   // (LOS INTERIORES: adentro de un apartamento, Mayús lo marca —su contorno, un cuadro por cuarto—; la pregunta lo nombra y su vista va con el
   // corte de la casa de muñecas; «Sí, pintar» entra al apartamento cortado)
   // (tres casos: un apartamento, un cuarto sin departamento —un local— y una casa del monte; en cada uno, el jugador adentro)
@@ -55,7 +55,7 @@ try{const p=await nav.abrir('http://localhost:5181/ciudad?lugar=bogota&jugadores
    out.carro={mio:!!m?.mio,titulo,vista,silueta,suelta:!d.vista3d,sinSilueta:!d.composer.passes.find(q=>q.selectedObjects)?.enabled};}}
   try{localStorage.removeItem('mycity:vehiculos:pintura');}catch{}return JSON.stringify(out);})()`,{tiempo:120000}));
 }finally{await nav.cerrar();}
-if(r.sinBus)fallas.push('no hay un bus en la ciudad');else{
+if(!r.sinBus){
  const A=r.abre;if(!A.taller)fallas.push('el taller no abre');if(!A.partes||A.partes!==A.lienzos)fallas.push(`las partes del panel (${A.partes}) no son los lienzos (${A.lienzos})`);
  if(!A.mundoFuera)fallas.push('en el taller la ciudad sigue en la escena');if(!A.corrida)fallas.push('la vista no se corre a la izquierda del panel');
  const T=r.todo;if(T.fase!=='pintar'||T.elegidas!==T.partes)fallas.push('el taller no abre derecho a pintar todo, sin elegir partes');
