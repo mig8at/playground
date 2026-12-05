@@ -9,7 +9,8 @@
 // Pasos: un chat nuevo con el modelo en la URL (AI Studio lo abre como «Temporary chat»: no queda en tu History; el
 // modelo queda elegido también para la próxima vez que lo abras a mano) → el texto en el campo → Run → espera a
 // que «Stop» vuelva a ser «Run» → «Copy as markdown» del último turno, interceptado en la página: tu portapapeles no se
-// toca. La pestaña se cierra al terminar salvo con --keep (para seguir la conversación a mano).
+// toca. La pestaña se cierra al terminar salvo con --keep (para seguir la conversación a mano, o para que una respuesta
+// que pasa del --timeout termine y quede en el History: con --keep queda abierta también si falla).
 //
 // Parámetros: --prompt "texto" · --file <archivo> (el texto va primero y el --prompt después, como pregunta) · o el
 // texto por stdin · --model <id> (gemini-4-hydrogen por defecto desde el 2026-11-17, como Wally; gemini-3.8-flash
@@ -47,7 +48,12 @@ try {
     console.error(`  ✗ ${noteFailure(String(e.message || e), model)}`);
     process.exitCode = 1;
 } finally {
-    if (KEEP && ok) say('la pestaña queda abierta en tu Chrome para seguir la conversación');
-    else await close();
-    if (KEEP && ok) process.exit(0);
+    // (2026-12-05: con --keep la pestaña queda abierta TAMBIÉN si falla: una respuesta que tarda más que --timeout sigue
+    // llegando, y AI Studio guarda el chat en el History sólo cuando el turno termina —cerrar la pestaña lo perdía—)
+    if (KEEP) {
+        say(ok ? 'la pestaña queda abierta en tu Chrome para seguir la conversación'
+            : 'la pestaña queda abierta: si la respuesta termina después, el chat queda en tu History de AI Studio');
+        process.exit(process.exitCode || 0);
+    }
+    await close();
 }
