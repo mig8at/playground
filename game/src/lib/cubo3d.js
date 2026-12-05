@@ -7,7 +7,7 @@
 // malla (views/demo/presencia.js). Antes: cubo y dos brazos, 36 triángulos, y 9 llamadas de dibujo por jugador (un material por cara).
 // Sin esqueleto ni animaciones: al caminar se mece.
 import * as THREE from 'three';
-import {DISENO,CARAS,aRGBA,deTextoDiseno} from '../engine/cubo-diseno.js';
+import {DISENO,CARAS,aRGBA,deTextoDiseno,colorBaseDe} from '../engine/cubo-diseno.js';
 
 // lado: el cubo (m); piso: cuánto flota sobre el piso; pixeles: lo que mide cada cara en el lienzo; ancho × alto: el lienzo entero
 export const CUBO={lado:.9,piso:.25,pixeles:DISENO.cara,ancho:DISENO.ancho,alto:DISENO.alto,mece:{alto:.06,paso:9}};
@@ -34,14 +34,18 @@ export function pixelesCubo(){const C=CUBO,d=new Uint8Array(C.ancho*C.alto*4);
  return {d,pinta,llena};}
 const rgb=c=>[Math.round(c.r*255),Math.round(c.g*255),Math.round(c.b*255),255];
 // El cubo de fábrica: todo del color del nombre; en el frente dos ojos y una boca en el mismo color más oscuro.
+const OJO=['.###.','#.###','#####','#####','#####','.###.'];
+const BOCA=['##########','.########.'];
 export function pixelesDeFabrica(nombre){const col=colorDe(nombre),P=pixelesCubo(),base=rgb(col),osc=rgb(col.clone().multiplyScalar(.35));
  for(let c=0;c<6;c++)P.llena(c,base);
- for(const [x0,y0,w,h] of [[4,5,2,3],[10,5,2,3],[5,11,6,1]])for(let y=y0;y<y0+h;y++)for(let x=x0;x<x0+w;x++)P.pinta(4,x,y,osc);
+ const dib=(filas,x0,y0)=>filas.forEach((f,y)=>[...f].forEach((b,x)=>{if(b==='#')P.pinta(4,x0+x,y0+y,osc);}));
+ dib(OJO,7,9);dib(OJO,20,9);dib(BOCA,11,21);
  return P.d;}
 
 // Los píxeles de un diseño guardado (engine/cubo-diseno.js: texto «base~RLE» o el diseño ya leído), con el color del nombre como base; sin
 // diseño, o si no se entiende, el de fábrica.
 export function pixelesDeDiseno(diseno,nombre){const D=typeof diseno==='string'?deTextoDiseno(diseno):diseno;return D?aRGBA(D,'#'+colorDe(nombre).getHexString()):pixelesDeFabrica(nombre);}
+export function colorBaseCubo(diseno,nombre){const D=typeof diseno==='string'?deTextoDiseno(diseno):diseno;return D?.base?new THREE.Color(colorBaseDe(D,'#ffffff')):colorDe(nombre);}
 // Una textura de un cubo solo (el avatar propio, el estudio): los píxeles en una DataTexture sin suavizado.
 export function texturaCubo(d){const t=new THREE.DataTexture(d,CUBO.ancho,CUBO.alto,THREE.RGBAFormat);t.colorSpace=THREE.SRGBColorSpace;t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;t.needsUpdate=true;return t;}
 

@@ -101,7 +101,7 @@ const ES_USUARIO=/^[\p{L}\p{N}_.-]{1,40}$/u;
 // mismo pedido HTTP: alcanza para probar en local; con muchos jugadores esto pasa a una conexión permanente.)
 export const PRESENCIA={cada:.25,vence:6,tope:2000};
 // (los cubos que se piden de una vez)
-export const CUBOS={lote:50};
+export const CUBOS={lote:20};// (2026-12-05, con 32 px por cara un diseño llega a 20 KB: de a 20, a lo sumo ~400 KB por respuesta)
 // LAS CUENTAS (2026-11-29, Miguel: «sigue como consideres mejor» → que nadie se haga pasar por otro): un nombre se PROTEGE con una clave.
 //  · registrar {usuario, clave}: si el nombre no tiene cuenta, la crea (la clave no se guarda: su huella scrypt con sal) y abre una sesión;
 //  · entrar {usuario, clave}: abre una sesión —un token al azar que el juego guarda y manda con cada pedido—;

@@ -1,6 +1,7 @@
 // EL EDITOR DE TU CUBO, MEDIDO (2026-12-05, Miguel: «sí, el editor»). En node:
 //  · el diseño (engine/cubo-diseno.js) va y vuelve por su texto igual; un patrón, las estampas y copiar una cara hacen lo que dicen; un texto
-//    roto, con un color fuera de la paleta o demasiado largo no se acepta;
+//    roto, con un color fuera de la paleta o demasiado largo no se acepta; el trazo grueso no deja huecos ni pasa de su cara; un diseño de
+//    16 px por cara —guardado antes del 2026-12-05— se lee al doble;
 //  · el servidor (servidor/pintura.mjs, base en memoria) guarda el cubo de un jugador y sube su versión; la presencia manda esa versión; `cubos`
 //    devuelve los diseños pedidos; un nombre con cuenta no guarda su cubo sin su sesión.
 // En el navegador (con el servidor del juego en :5181):
@@ -20,11 +21,14 @@ const R={};
 // EL MOTOR
 {const D=M.disenoDeFabrica();M.patron(D,'rayas',6);M.estampar(D,'gafas',1);M.estampar(D,'numero',2,7);M.copiarCara(D,M.CARA.frente,M.CARA.izquierda);const t=M.aTextoDiseno(D),D2=M.deTextoDiseno(t);
  if(!D2||D2.g.d.some((v,i)=>v!==D.g.d[i])||D2.base!==D.base)falla('el diseño no vuelve igual de su texto',{t:t.slice(0,60)});
- if(M.colorDe(D,M.CARA.derecha,2,8)!==6||M.colorDe(D,M.CARA.derecha,0,8)!==0)falla('las rayas no quedan donde dicen',{});
- if(M.colorDe(D,M.CARA.frente,2,5)!==1)falla('las gafas no quedan en el frente',{});
+ if(M.colorDe(D,M.CARA.derecha,5,8)!==6||M.colorDe(D,M.CARA.derecha,1,8)!==0)falla('las rayas no quedan donde dicen',{});
+ {let n=0;for(let y=7;y<17;y++)for(let x=0;x<M.DISENO.cara;x++)if(M.colorDe(D,M.CARA.frente,x,y)===1)n++;if(n<60)falla('las gafas no quedan en el frente',{n});}
  if(!D.g.d.some((v,i)=>v===2))falla('el número no quedó en la espalda',{});
- for(let y=0;y<16;y++)for(let x=0;x<16;x++)if(M.colorDe(D,M.CARA.izquierda,x,y)!==M.colorDe(D,M.CARA.frente,x,y)){falla('copiar el frente a la izquierda no la dejó igual',{x,y});y=99;break;}
- {const E=M.nuevoDiseno();M.pinta(E,M.CARA.frente,3,4,5,true);if(M.colorDe(E,M.CARA.frente,12,4)!==5)falla('el espejo no pinta el píxel de enfrente',{});}
+ for(let y=0;y<M.DISENO.cara;y++)for(let x=0;x<M.DISENO.cara;x++)if(M.colorDe(D,M.CARA.izquierda,x,y)!==M.colorDe(D,M.CARA.frente,x,y)){falla('copiar el frente a la izquierda no la dejó igual',{x,y});y=99;break;}
+ {const E=M.nuevoDiseno();M.pinta(E,M.CARA.frente,3,4,5,true);if(M.colorDe(E,M.CARA.frente,M.DISENO.cara-4,4)!==5)falla('el espejo no pinta el píxel de enfrente',{});}
+ {const E=M.nuevoDiseno();M.trazo(E,M.CARA.frente,0,10,31,10,5,2);let n=0;for(let x=0;x<M.DISENO.cara;x++)if(M.colorDe(E,M.CARA.frente,x,10)===5&&M.colorDe(E,M.CARA.frente,x,11)===5)n++;if(n!==M.DISENO.cara)falla('el trazo de grosor 2 deja huecos o no es de 2 px',{n});
+  M.trazo(E,M.CARA.tapa,30,3,40,3,6,4);if(M.colorDe(E,M.CARA.tapa,31,3)!==6||E.g.d.filter(v=>v===6).length>4*4)falla('el pincel grueso se pasa de la cara',{});}
+ {const viejo='0~'+'1'+(48*32).toString(36),D=M.deTextoDiseno(viejo);if(!D||D.g.d.length!==M.DISENO.ancho*M.DISENO.alto||D.g.d.some(v=>v!==1))falla('un diseño de 16 px guardado antes no se lee al doble',{});}
  if(M.validarDiseno('0~zz').ok||M.validarDiseno('0~'+(GRAFITI.paleta.length).toString(32)+'1536').ok||M.validarDiseno('x'.repeat(M.DISENO.maxTexto+1)).ok)falla('se aceptó un diseño roto, con un color de más o demasiado largo',{});
  R.bytes=t.length;}
 // EL SERVIDOR
@@ -56,7 +60,7 @@ try{const p=await nav.abrir(`${URL}/ciudad?lugar=bogota&jugadores=3&ciudad=1&cas
  const dir={x:-Math.sin(A0.yaw),z:-Math.cos(A0.yaw)},P1={x:+(A0.x+dir.x*6).toFixed(2),z:+(A0.z+dir.z*6).toFixed(2)};
  for(let fin=Date.now()+4000;Date.now()<fin;){await post({accion:'presencia',usuario:OTRO,y:0,yaw:0,anda:0,...P1});await new Promise(r=>setTimeout(r,200));}
  R.otro=JSON.parse(await p.evaluar(`(()=>{const d=window.__demo,V=d.vecinos,q=V.people.find(q=>q.u===${JSON.stringify(OTRO)});if(!q)return JSON.stringify({esta:false});
-  const A=V.ATLAS,lugar={x:(q.lugar%A.columnas)*48,y:Math.floor(q.lugar/A.columnas)*32},px=lugar.x+2*16+8,py=lugar.y+(31-(16+8)),i=(py*A.lado+px)*4,dt=V.atlas.image.data;
+  const A=V.ATLAS,C=V.CUBO,cara=C.pixeles,lugar={x:(q.lugar%A.columnas)*C.ancho,y:Math.floor(q.lugar/A.columnas)*C.alto},px=lugar.x+2*cara+cara/2,py=lugar.y+(C.alto-1-(cara+cara/2)),i=(py*A.lado+px)*4,dt=V.atlas.image.data;
   return JSON.stringify({esta:true,v:q.v,pedidos:V.pedidosCubos,espalda:[dt[i],dt[i+1],dt[i+2]]});})()`));
  if(!R.otro.esta)falla('el otro jugador no apareció',R.otro);else{if(R.otro.v!==R.otroGuardado)falla('al otro jugador no le llegó la versión de su cubo',{...R.otro,guardado:R.otroGuardado});
   const rojo=[0xe2,0x43,0x3b];if(R.otro.espalda.some((c,k)=>Math.abs(c-rojo[k])>2))falla('el atlas no tiene el diseño del otro jugador (su espalda no es roja)',R.otro);if(!(R.otro.pedidos>=1))falla('el juego no pidió el diseño del otro jugador',R.otro);}
