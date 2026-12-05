@@ -1,7 +1,7 @@
 // Lo que hay en las azoteas (2026-10-18, engine/azoteas.js; medidas.js AZOTEA.objetos), en el 2D, en 4 ciudades:
 //  · cada objeto, dentro de su techo; los que no son materas, a ≥ AZOTEA.objetos.borde del borde (la pista para tomar
 //    carrera y saltar queda libre) y separados entre sí al menos AZOTEA.objetos.paso;
-//  · la salida del ascensor, libre;
+//  · la salida de la escalera (el núcleo, en techo plano de dos pisos o más), libre;
 //  · lo que ocupan, a lo sumo AZOTEA.objetos.ocupa del techo;
 //  · se camina: en una grilla de 0,5 m, el piso libre del techo (lejos de cada objeto más que el radio del cuerpo) es una
 //    sola pieza, y desde ahí se llega a ≥ 95 % de la franja del borde (de donde se salta).
@@ -17,11 +17,11 @@ for(let s=S0;s<S0+N;s++){const bp=generateBlueprint({seed:s,team:3});
   const en=(x,z)=>L.parts.some(p=>x>p.x-E&&x<p.x+p.w+E&&z>p.y-E&&z<p.y+p.h+E);
   const cajaDentro=(c,m)=>{for(let t=0;t<=8;t++){const u=t/8;for(const [x,z] of [[c.x0-m+u*(c.x1-c.x0+2*m),c.z0-m],[c.x0-m+u*(c.x1-c.x0+2*m),c.z1+m],[c.x0-m,c.z0-m+u*(c.z1-c.z0+2*m)],[c.x1+m,c.z0-m+u*(c.z1-c.z0+2*m)]])if(!en(x,z))return false;}return true;};
   const area=L.parts.reduce((a,p)=>a+p.w*p.h,0);let ocupa=0;
-  const core=L.levels?.find(l=>l.core?.lift)?.core;
+  const core=L.floors>=2&&!L.mansarda?L.levels?.find(l=>l.core)?.core:null;
   os.forEach((o,i)=>{med.objetos[o.tipo]=(med.objetos[o.tipo]||0)+1;const c=cajaDe(o);ocupa+=o.w*o.d;
    if(!cajaDentro(c,0))falla('objeto fuera de su techo',{...ej,o:o.tipo});
    else if(o.tipo!=='matera'&&!cajaDentro(c,O.borde-.01))falla('objeto en la pista del borde',{...ej,o:o.tipo});
-   if(core&&c.x0<core.x+core.w+O.salida-E&&c.x1>core.x-O.salida+E&&c.z0<core.y+core.h+O.salida-E&&c.z1>core.y-O.salida+E)falla('objeto en la salida del ascensor',{...ej,o:o.tipo});
+   if(core&&c.x0<core.x+core.w+O.salida-E&&c.x1>core.x-O.salida+E&&c.z0<core.y+core.h+O.salida-E&&c.z1>core.y-O.salida+E)falla('objeto en la salida de la escalera',{...ej,o:o.tipo});
    for(let j=0;j<i;j++){const q=cajaDe(os[j]),gx=Math.max(q.x0-c.x1,c.x0-q.x1),gz=Math.max(q.z0-c.z1,c.z0-q.z1),gap=Math.max(gx,gz);if(gap<O.paso-.01&&!(o.tipo==='matera'&&os[j].tipo==='matera'))falla('objetos sin paso entre ellos',{...ej,a:o.tipo,b:os[j].tipo,gap:+gap.toFixed(2)});}});
   med.ocupaMax=Math.max(med.ocupaMax,ocupa/area);if(ocupa>area*O.ocupa+E)falla('los objetos ocupan demasiado del techo',{...ej,parte:+(ocupa/area).toFixed(3)});
   // se camina: la grilla del piso libre

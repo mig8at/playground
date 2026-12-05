@@ -1,7 +1,7 @@
 // LAS PLANTAS DEL PLANO: la distribución de cada piso y sus vanos — movido de blueprint.js con harness/mover-declaraciones.mjs (2026-11-28).
 import {PUERTA,MURO,JUEGO,HABITABLE,RESIDENCIAL,VENTANAS_VIVIENDA,VENTANAS_FAMILIA,VIDRIO,MINIMO,esVidriera,FRANJA,ESCALERA,PANO,luzPedida} from '../medidas.js';
 import {MINIMOS} from '../cuartos-minimos.js';
-import {CELL,TYPES,stairWidth,ASCENSOR,corridorAt,pasilloDe,unitLengths,unitPlan,PASO_CUARTO} from '../blueprint.js';
+import {CELL,TYPES,stairWidth,corridorAt,pasilloDe,unitLengths,unitPlan,PASO_CUARTO} from '../blueprint.js';
 
 
 // ---------- Etapas 5 y 6: núcleo, pasillo y cuartos (en el marco local) ----------
@@ -108,9 +108,9 @@ const ALARGA_MAX=2;
 const ENSANCHE_MAX=4,TRASTEROS=[['ropas',2,2],['deposito',2,2],['deposito',2,2],['deposito',2,2]];
 export function layoutFloor(L,F,level,r,opt={}){
  // Núcleo: la escalera (STAIR_W m: dos tramos de ~1,9 m, medidas reales y cómoda para jugar, 2026-10-15; antes 2 m,
- // tramos de 0,88 m) y, desde ASCENSOR.desde pisos, el ascensor de 2 m al lado. Donde no cabe —un lote de 6 m de frente y una sola
- // fila de cuartos— la escalera se angosta a ESCALERA.anchoAngosta (2,5 m: tramos de 1,13 m) y sin ascensor, para que el piso tenga cuartos.
- const {Lu,Lv}=F,T=TYPES[L.type],sw=stairWidth(Lu,Lv),lift=ASCENSOR.on&&L.floors>=ASCENSOR.desde&&!(Lv<=8&&Lu-sw-2<4),cw=sw+(lift?2:0);
+ // tramos de 0,88 m); sin ascensor (se borró el 2026-12-05: estaba apagado desde el 2026-11-29). Donde no cabe —un lote de 6 m de frente y una sola
+ // fila de cuartos— la escalera se angosta a ESCALERA.anchoAngosta (2,5 m: tramos de 1,13 m), para que el piso tenga cuartos.
+ const {Lu,Lv}=F,T=TYPES[L.type],sw=stairWidth(Lu,Lv),cw=sw;
  const rooms=[],corr=[],units=[];let core;
  const homes=level>0&&(L.type==='vivienda'||L.type==='comercio'||L.type==='residencial');// pisos de departamentos
  const ground=level===0;let prog=ground?{front:GROUND[T.ground]||GROUND.recepcion,back:GROUND_BACK[T.ground]||GROUND_BACK.recepcion}:PROGRAM[L.type==='comercio'&&level>0?'vivienda':L.type]||PROGRAM.vivienda;
@@ -207,7 +207,7 @@ export function layoutFloor(L,F,level,r,opt={}){
    else{const right=solid.find(o=>o.u0===b),left=solid.find(o=>o.u1===a),to=[right,left].find(o=>o&&o===pass)||right||left;if(to===right)right.u0=a;else if(to)left.u1=b;}// (el resto, al paso si lo hay: el núcleo queda de la medida de la escalera)
  }
  for(const q of rooms){q.Lu=Lu;q.Lv=Lv;if(L.type==='casa'&&q.type==='bano')q.propio=true;}// (para descontar el grosor de la fachada al amueblar; propio: el baño de una casa da al pasillo pero es el de la familia: lleva ducha)
- return {rooms,corr,core,lift,units,sw};}
+ return {rooms,corr,core,units,sw};}
 
 // ---------- Etapa 7: puertas y ventanas (en el marco local) ----------
 // Los módulos de fachada (de 2 m, desde la esquina del lote) que caen enteros dentro de [a,b].
@@ -281,12 +281,9 @@ export function openings(L,F,plan,level,r){// (PC: el ancho de la puerta de call
     for(const q of rooms)if(toca(q)&&!['bano','boveda','celda','sanitario'].includes(q.type))for(const m of modulesIn(...tramo(q)))if(da(side,m+.2)&&da(side,m+1.8)&&suelta(ax,at,m))cands.push({k:1+(HABITABLE.has(q.type)?1:0),m,ax,at,a:q.id,q});}
    cands.sort((x,y)=>x.k-y.k||(x.ax==='u'?0:1)-(y.ax==='u'?0:1));const c=cands[0];
    if(c)doors.push({axis:c.ax,at:c.at,from:c.m+(2-pcDe(c.q))/2,len:pcDe(c.q),a:c.a,b:'patio',street:true,patio:true});}}
- // Ascensor y escalera dan al pasillo (o al descanso).
- // El núcleo: el ascensor ocupa sus primeros 2 m (si hay) y la escalera los 2 m siguientes; cada uno con su puerta al
- // pasillo (la de la escalera, un vano de 1,8 m frente a sus dos carriles).
- if(core){const sx0=plan.lift?core.u0+2:core.u0;
+ // La escalera da al pasillo (o al descanso): su puerta es un vano de 1,8 m frente a sus dos carriles.
+ if(core){const sx0=core.u0;
   // (contra el borde del lote, la fachada: FM, como en near)
-  if(plan.lift)doors.push({axis:'u',at:core.v0,from:core.u0+(edge('u',core.u0)?FM:.3),len:1.4,a:'nucleo',b:'pasillo',core:true});
   const s0=sx0+(edge('u',sx0)?FM:.1),s1=sx0+plan.sw-(edge('u',sx0+plan.sw)?FM:.1);
   doors.push({axis:'u',at:core.v0,from:s0,len:s1-s0,a:'escalera',b:'pasillo',core:true,stair:true});}
  // Ventanas: en cada borde de cuarto que da a la calle o al patio (nunca a una medianera ni a la nada).
@@ -346,7 +343,7 @@ export function openings(L,F,plan,level,r){// (PC: el ancho de la puerta de call
   // ventanales y ventanas comunes mezclados—)
   {const ws=windows.filter(w=>!w.shop&&!w.escalera&&!(level===0&&esVidriera(L.type,w))),base=(level<=1?fa.ventana1:fa.ventana)||'cuadrada';
    const mayor=ws.reduce((m,w)=>{const k=w.pieza||base;return g(k)>g(m)?k:m;},base);for(const w of ws)w.pieza=mayor;piezaDelPiso=mayor;}}
- // La escalera también tiene ventanas donde el núcleo da a la fachada (el pozo del ascensor no).
+ // La escalera también tiene ventanas donde el núcleo da a la fachada.
  // LA ESCALERA, SIN VENTANAS (2026-11-22, Miguel: «las ventanas en el giro de la escalera quedan mal: ¿lo podemos cuadrar en el
  // motor?»). La escalera en U sube por los costados desde la puerta y descansa al fondo a media altura del piso (1,5 m):
  // cualquier ventana del núcleo, a la altura de las de su piso, queda cruzada por un tramo o por la losa del descanso. Para
@@ -358,7 +355,7 @@ export function openings(L,F,plan,level,r){// (PC: el ancho de la puerta de call
  // (Metal_FullWindow: 1,80 × 2,64 m dentro del módulo de 2 × 3). Uno encima del otro forman una franja de vidrio por la
  // que se ve subir la escalera, como en una torre de escalera: el descanso y los tramos se ven detrás del vidrio en vez
  // de cortar una ventana chica. Es otro elemento: no entra en la pieza pareja del piso (w.escalera).
- if(core&&core.v1===Lv){const st0=plan.lift?core.u0+2:core.u0;for(const m of modulesIn(st0,core.u1))if(F.at('back',m+.2,level)==='patio'&&F.at('back',m+1.8,level)==='patio')windows.push({axis:'u',at:Lv,from:m+.1,len:1.8,a:'nucleo',pieza:'ventanal',escalera:true});}/* (2026-11-24, Miguel: «las ventanas a lo alto no son muy realistas: normalmente el piso hace que las ventanas estén más alejadas del piso»: el ventanal, con antepecho de 0,9 m —antes Metal_FullWindow, de 6 cm a 2,7 m: apiladas, una sola franja de vidrio—) */
+ if(core&&core.v1===Lv){const st0=core.u0;for(const m of modulesIn(st0,core.u1))if(F.at('back',m+.2,level)==='patio'&&F.at('back',m+1.8,level)==='patio')windows.push({axis:'u',at:Lv,from:m+.1,len:1.8,a:'nucleo',pieza:'ventanal',escalera:true});}/* (2026-11-24, Miguel: «las ventanas a lo alto no son muy realistas: normalmente el piso hace que las ventanas estén más alejadas del piso»: el ventanal, con antepecho de 0,9 m —antes Metal_FullWindow, de 6 cm a 2,7 m: apiladas, una sola franja de vidrio—) */
  // El pasillo, con una ventana en cada punta que da afuera.
  // (centrada en el pasillo y del largo que le entra: con 2 m era de 1,2 a 0,4 del borde; con el de 1,5 se pasaba al cuarto de atrás)
  if(Lv>8&&c.v0%2===0){const P=c.v1-c.v0,wl=Math.min(1.2,P-.3);for(const [s,u] of [['left',0],['right',Lu]])if(glazed(s,c.v0+P/2))windows.push({axis:'v',at:u,from:c.v0+(P-wl)/2,len:wl,a:'pasillo'});}

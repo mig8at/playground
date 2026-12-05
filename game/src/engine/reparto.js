@@ -31,9 +31,7 @@ const cuantosPara=A=>1+REPARTO.areas.filter(a=>A>=a).length;
 
 // el rellano: frente a la puerta de la escalera, del ancho del núcleo y hasta 2 m de fondo (como engine/agrandar.js con un solo apartamento)
 function rellanoDe(lv){const dn=(lv.doors||[]).filter(d=>typeof d.a==='string'&&typeof d.b==='string'&&(d.a==='pasillo'||d.b==='pasillo'));
- // (con ascensor —ASCENSOR.on, 6 pisos o más— el núcleo tiene dos puertas al pasillo, la del ascensor y la de la escalera, en la misma cara: el
- // rellano sale de la de la escalera y, del ancho del núcleo, recibe también al ascensor. 2026-12-05, revisión de Neon: con ascensores
- // prendidos, los 5 pisos altos del único edificio de 6 de la ciudad 1 quedaban sin reparto)
+ // (si el núcleo tuviera más de una puerta al pasillo —lo tuvo con el ascensor, borrado el 2026-12-05—, el rellano sale de la de la escalera)
  const d=dn.length===1?dn[0]:dn.find(d=>d.a==='escalera'||d.b==='escalera');if(!d||!lv.core)return null;
  const core=lv.core,h=Math.abs(d.y0-d.y1)<1e-6,at=h?d.y0:d.x0,mx=(d.x0+d.x1)/2,my=(d.y0+d.y1)/2;
  const dir=(h?core.y+core.h/2:core.x+core.w/2)<at?1:-1;

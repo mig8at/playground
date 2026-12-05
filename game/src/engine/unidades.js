@@ -83,7 +83,7 @@ export function unidadesDe(bp){const out=[],S=UNIDAD.paso;
     const muebles=(lv.furniture||[]).filter(f=>en(qs,f.x+(f.w||0)/2,f.y+(f.h||0)/2)),ajenos=muebles.filter(f=>!DE_OBRA.has(f.kind));
     if(bp.entrega&&ajenos.length)falla('en el plano de entrega tiene muebles',{n:ajenos.length,cuales:[...new Set(ajenos.map(f=>f.kind))].slice(0,5)});
     out.push({id:`L${L.id}-${n}`,tipo:'T-'+huella(firmaDeUnidad(L,lv,piso,n)),lote:L.id,edificio:L.name||null,n,nivel:piso,pisos:L.floors,zonas:qs.length,area,caja:{x:x0,y:y0,w:r2(x1-x0),h:r2(y1-y0)},forma:Math.abs(area-(x1-x0)*(y1-y0))<.05?'rectángulo':'en L',borde:Object.fromEntries(Object.entries(borde).map(([k,v])=>[k,r2(v)])),
-     entradas:entradas.length,ventanas:ventanas.length,balcon:ventanas.some(w=>/balcon/i.test(w.pieza||''))||puertas.some(d=>d.balcon||d.afuera),duplex:!!dx,techo,ascensor:!!lv.core?.lift,muebles:muebles.length,deObra:muebles.length-ajenos.length,fallas});}});}
+     entradas:entradas.length,ventanas:ventanas.length,balcon:ventanas.some(w=>/balcon/i.test(w.pieza||''))||puertas.some(d=>d.balcon||d.afuera),duplex:!!dx,techo,muebles:muebles.length,deObra:muebles.length-ajenos.length,fallas});}});}
  return out;}
 // LAS CASAS, UNA POR UNA (2026-12-01, Miguel: «sí, pasa a las casas»): lo mismo que los apartamentos, sobre el plano de cada casa del monte
 // (engine/hogar.js: spec.hogar, en u a lo ancho y v desde el frente), ya en su forma de ENTREGA (engine/entrega.js entregaCasa). De cada una:
@@ -113,4 +113,4 @@ export function casasDe(bp,{entrega=s=>s}={}){const out=[],S=CASA.paso;
 
 // El resumen: cuántos hay, cuántos cumplen y de qué falla el resto.
 export function resumenUnidades(us){const porRegla={};let bien=0;for(const u of us){if(!u.fallas.length)bien++;for(const f of new Set(u.fallas.map(f=>f.regla)))porRegla[f]=(porRegla[f]||0)+1;}
- return {total:us.length,bien,mal:us.length-bien,porRegla,duplex:us.filter(u=>u.duplex).length,conAscensor:us.filter(u=>u.ascensor).length,area:{min:Math.min(...us.map(u=>u.area)),max:Math.max(...us.map(u=>u.area))},formas:us.reduce((a,u)=>(a[u.forma]=(a[u.forma]||0)+1,a),{})};}
+ return {total:us.length,bien,mal:us.length-bien,porRegla,duplex:us.filter(u=>u.duplex).length,area:{min:Math.min(...us.map(u=>u.area)),max:Math.max(...us.map(u=>u.area))},formas:us.reduce((a,u)=>(a[u.forma]=(a[u.forma]||0)+1,a),{})};}

@@ -53,7 +53,6 @@ radar/.cache/
 /game/assets-fuente/
 # (el modelo del prototipo de personajes —15 MB, Universal Animation Library—: local hasta decidir si se adopta, 2026-11-22)
 /game/public/models/prototipo/
-/game/before/
 /game/capturas/
 tablero/tasks/*/artifacts/*.log.json
 

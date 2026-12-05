@@ -18,10 +18,9 @@ for(let s=S0;s<S0+N;s++){const bp=generateBlueprint({seed:s,team:3}),vs=vivienda
  const llega=(p,x,z)=>{const k=p.g.idx(x,z);if(k<0)return false;for(let dj=-2;dj<=2;dj++)for(let di=-2;di<=2;di++){const kk=k+dj*p.g.nx+di;if(kk>=0&&kk<p.dist.length&&p.dist[kk]>=0)return true;}return false;};
  const afuera=(x,z)=>{const k=g.idx(x,z);if(k<0)return false;for(let dj=-3;dj<=3;dj++)for(let di=-3;di<=3;di++){const kk=k+dj*g.nx+di;if(kk>=0&&kk<dCalle.length&&isFinite(dCalle[kk]))return true;}return false;};
  for(const v of vs){const ej={semilla:s,vivienda:v.id};
-  // (la puerta del ascensor de un penthouse no cuenta: se llega en ascensor, no caminando)
-  if(v.tipo==='apto'){med.aptos++;if(v.puertas.filter(d=>!d.ascensor).length!==1)falla('apartamento sin una sola puerta de entrada',{...ej,puertas:v.puertas.length});
+  if(v.tipo==='apto'){med.aptos++;if(v.puertas.length!==1)falla('apartamento sin una sola puerta de entrada',{...ej,puertas:v.puertas.length});
    const lv=bp.lots[v.lote].levels.find(l=>l.level===v.nivel),cs=lv.rooms.filter(r=>r.unit===v.apto),en=(x,z)=>cs.some(r=>x>r.x&&x<r.x+r.w&&z>r.y&&z<r.y+r.h),p=navL(v.lote).find(p=>p.nivel===v.nivel);
-   for(const d of v.puertas){med.puertas++;if(en(d.x,d.z))falla('el punto de afuera queda adentro del apartamento',ej);if(!d.ascensor&&(!p||!llega(p,d.x,d.z)))falla('a la puerta del apartamento no se llega caminando',ej);}}
+   for(const d of v.puertas){med.puertas++;if(en(d.x,d.z))falla('el punto de afuera queda adentro del apartamento',ej);if(!p||!llega(p,d.x,d.z))falla('a la puerta del apartamento no se llega caminando',ej);}}
   else if(v.tipo==='casaLote'){med.casas++;med.casasCiudad=(med.casasCiudad||0)+1;const cs=bp.lots[v.lote].levels.find(l=>l.level===0).rooms,en=(x,z)=>cs.some(r=>x>r.x&&x<r.x+r.w&&z>r.y&&z<r.y+r.h);
    if(!v.puertas.length)falla('casa de la ciudad sin puerta a la calle',ej);
    for(const d of v.puertas){med.puertas++;if(en(d.x,d.z))falla('el punto de afuera queda adentro de la casa de la ciudad',ej);if(!afuera(d.x,d.z))falla('a la puerta de la casa de la ciudad no se llega caminando',{...ej,x:d.x,z:d.z});}}

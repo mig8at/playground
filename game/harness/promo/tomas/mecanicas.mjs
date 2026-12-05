@@ -17,12 +17,6 @@ try{await listo(J);
  await toma('puerta',80,`const S=window.__SP,fx=-Math.sin(S.yaw),fz=-Math.cos(S.yaw);
   if(i===-8){d.keys.clear();Object.assign(d.player,{x:S.x+fx*.9,z:S.z+fz*.9,vy:0,ground:true});d.player.feet=d.world.groundAt(d.player.x,d.player.z);}
   mira(S.yaw,-.9);if(i===0)K('KeyW',true);if(i===12)K('KeyW',false);if(i===18)E();if(i===30)K('KeyW',true);if(i===79)K('KeyW',false);`,8);
- // 2) el ascensor (su puerta, del plano): a 1,6 m en el pasillo del primer piso, entra y sube con E
- await toma('ascensor',100,`const R=window.__R;
-  if(i===-10){const lv=d.plan.lots[0].levels[1],cd=lv.doors.find(q=>q.core&&!q.stair),C=lv.core,mx=(cd.x0+cd.x1)/2,mz=(cd.y0+cd.y1)/2,h=Math.abs(cd.y0-cd.y1)<1e-6;
-   let nx=0,nz=0;if(h)nz=mz<C.y+C.h/2?-1:1;else nx=mx<C.x+C.w/2?-1:1;window.__AS={x:mx+nx*1.6,z:mz+nz*1.6,yaw:Math.atan2(nx,nz)};
-   d.keys.clear();Object.assign(d.player,{x:window.__AS.x,z:window.__AS.z,feet:R+3.02,vy:0,ground:true});}
-  mira(window.__AS.yaw+.25,-.85);if(i===8)K('KeyW',true);if(i===42)K('KeyW',false);if(i===54)E();`,10);
  // 3) la azotea: corre entre los tanques, con la ciudad atrás
  await toma('azotea',80,`const R=window.__R;
   if(i===-10){d.keys.clear();Object.assign(d.player,{x:84,z:171,feet:d.world.floorAt(84,171,R+13),vy:0,ground:true});}

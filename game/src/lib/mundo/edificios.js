@@ -1,7 +1,7 @@
 // LOS EDIFICIOS ARMADOS CON PIEZAS, fuera de la vista (cortado de world3d.js con harness/cortar-bloque.mjs, 2026-11-28).
 // crearEdificios(X): X es lo que la vista le presta —cada X.nombre se lee (y, si lleva set, se cambia) al usarlo—; devuelve lo que la vista usa de acá.
 import {LOWPOLY,buildDowntown,STYLES} from '../downtown3d.js';
-import {buildTown,buildCabins} from '../town3d.js';
+import {buildTown} from '../town3d.js';
 import * as THREE from 'three';
 import {placeParts,OBJETOS,partsMesh} from '../objetos3d.js';
 import {liftFor} from '../sitting3d.js';
@@ -34,13 +34,12 @@ export function crearEdificios(X){
  const blankOut=(faces,y0,y1)=>{for(const f of faces)for(let fl=Math.max(1,Math.floor(y0/X.FLOOR));fl<=Math.floor((y1-.01)/X.FLOOR);fl++)blank.add(`${f.x},${f.y},${f.dx},${f.dy},${fl}`);};
  // El frente de cada puerta (y de cada portón): ahí no se pone nada que estorbe el paso (ver inDoor).
  const doorFronts=[],doorFrames=[];
- const stoopsByCell=new Map(),balconiesByCell=new Map(),lotFurniture=new Map(),surfByCell=new Map(),panios=new Map();const vidrioDe=new Map(),marcaVidrio=new Map();let lotPlaques=[],town=null,elevators=[],setElevatorDoors=()=>{};const walls=new Map(),WALL_T=.3;let stairsByLot=new Map(),duplexByLot=new Map(),mansardaArmada_=[],cascarones_=[];
+ const stoopsByCell=new Map(),balconiesByCell=new Map(),lotFurniture=new Map(),surfByCell=new Map(),panios=new Map();const vidrioDe=new Map(),marcaVidrio=new Map();let lotPlaques=[],town=null;const walls=new Map(),WALL_T=.3;let stairsByLot=new Map(),duplexByLot=new Map(),mansardaArmada_=[],cascarones_=[];
  if(X.downtown&&X.plan){
-  // Los edificios del plano (town3d.js): fachadas, pisos, tabiques, ascensores, muebles y choques.
+  // Los edificios del plano (town3d.js): fachadas, pisos, tabiques, muebles y choques.
   adPlan=X.barrio||LOWPOLY.on?[]:planFacadeAds();// (van en la azotea: la fachada conserva sus ventanas; con LOWPOLY, sin publicidad)
   const addWall=(cx,cy,ax,az,bx,bz,y0=-1e3,y1=1e3)=>{const key=cy*X.W+cx;(walls.get(key)||walls.set(key,[]).get(key)).push([Math.min(ax,bx),Math.min(az,bz),Math.max(ax,bx),Math.max(az,bz),y0,y1]);};
-  elevators=[];
-  const T=buildTown(X.plan,{S:X.S,FLOOR:X.FLOOR,CEIL:X.CEIL,W:X.W,H:X.H,lots:X.lots,lotOf:X.lotOf,hash:X.hash,seed:X.map.seed,blank,addWall,furniture:X.furniture,clearance,group:X.group,own:X.own,instanced:X.instanced,base:X.base,PAINT_ON:X.PAINT_ON,elevators,solo:X.solo});
+  const T=buildTown(X.plan,{S:X.S,FLOOR:X.FLOOR,CEIL:X.CEIL,W:X.W,H:X.H,lots:X.lots,lotOf:X.lotOf,hash:X.hash,seed:X.map.seed,blank,addWall,furniture:X.furniture,clearance,group:X.group,own:X.own,instanced:X.instanced,base:X.base,PAINT_ON:X.PAINT_ON,solo:X.solo});
   // (las superficies de los muebles pisables, por casilla: para pararse encima —floorAt—)
   for(const p of T.superficies)for(let cy=Math.floor(p.z0/X.S);cy<=Math.floor((p.z1-1e-6)/X.S);cy++)for(let cx=Math.floor(p.x0/X.S);cx<=Math.floor((p.x1-1e-6)/X.S);cx++){const k=cy*X.W+cx;(surfByCell.get(k)||surfByCell.set(k,[]).get(k)).push(p);}
   // (lo de las azoteas —town3d roofProps, engine/azoteas.js—: del catálogo, en una malla por color, siempre a la vista)
@@ -68,7 +67,6 @@ export function crearEdificios(X){
     ps.push(...placeParts(OBJETOS.mesa_noche.piezas({}),{x:mx,y,z:mz,ry}),...placeParts(OBJETOS.florero.piezas({variante:['rojas','amarillas','lilas'][Math.floor(hs(3)*3)],paleta:Math.floor(hs(4)*3)}),{x:mx,y:y+OBJETOS.mesa_noche.alto({}),z:mz,ry}));}}});
    if(ps.length){const g=partsMesh(ps);g.name='pasillo:adornos';X.group.add(g);g.traverse(o=>{if(o.isInstancedMesh)X.own.push(o);});}}
   fachadaArmada_=T.fachadaArmada;doorFronts.push(...T.doorFronts);stairsByLot=T.stairs;duplexByLot=T.duplexes||new Map();mansardaArmada_=T.mansardaArmada||[];for(const [k,v] of T.lotFurniture)lotFurniture.set(k,v);
-  setElevatorDoors=buildCabins(elevators,{FLOOR:X.FLOOR,group:X.group,own:X.own,instanced:X.instanced,base:X.base,addWall,S:X.S,W:X.W,H:X.H});
   // Las ventanas (town3d T.panios): cada una, con su clave lote:piso:ventana, sus vidrios —claves de downtown3d vidrios: el
   // vidrio mismo se pone opaco o transparente, sin paño aparte (2026-11-22, Miguel)— y su vano (caja, con la base abajo).
   for(const p of T.panios){const c=p.caja;p.centro=new THREE.Vector3(c.x,c.y+c.sy/2,c.z);p.eje=c.sx>=c.sz?'x':'z';p.k=p.cerrada?1:0;panios.set(p.key,p);for(const g of p.vidrios)(vidrioDe.get(g)||vidrioDe.set(g,[]).get(g)).push(p);}
@@ -86,10 +84,10 @@ export function crearEdificios(X){
   town.group.traverse(o=>{if(o.isMesh)o.castShadow=false;});
   {const cajas=[];X.plan.lots.forEach(B=>{if(X.solo&&!X.solo.has(B.id))return;const h=B.floors*X.FLOOR;for(const p of B.parts)cajas.push({x:p.x+p.w/2,y:h/2,z:p.y+p.h/2,sx:p.w,sy:h,sz:p.h});});
    if(cajas.length){const g=new THREE.BoxGeometry(1,1,1),m=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false}),im=new THREE.InstancedMesh(g,m,cajas.length),o=new THREE.Object3D();
-    cajas.forEach((c,i)=>{o.position.set(c.x,c.y,c.z);o.scale.set(c.sx,c.sy,c.sz);o.updateMatrix();im.setMatrixAt(i,o.matrix);});im.castShadow=true;im.receiveShadow=false;im.renderOrder=-1;X.group.add(im);X.own.push(g,m);}}town.debug={lotOf:X.lotOf,lots:X.lots,adPlan,elevators,walls,lotFurniture,items:T.items};
+    cajas.forEach((c,i)=>{o.position.set(c.x,c.y,c.z);o.scale.set(c.sx,c.sy,c.sz);o.updateMatrix();im.setMatrixAt(i,o.matrix);});im.castShadow=true;im.receiveShadow=false;im.renderOrder=-1;X.group.add(im);X.own.push(g,m);}}town.debug={lotOf:X.lotOf,lots:X.lots,adPlan,walls,lotFurniture,items:T.items};
  }
 
   X.WORLD_TIMES.lap('veredas');
  // (el color de cada vidrio según sus paños —abierto, cerrado, con su marca—: de los edificios; lo usa también lo que la vista consulta)
  function pintarVidrios(gids){if(!town?.setVidrio)return;for(const g of gids){const ab=(vidrioDe.get(g)||[]).some(p=>!p.cerrada);town.setVidrio(g,ab?marcaVidrio.get(g)||'abierta':'cerrada');}}
- return {pintarVidrios,stoopsByCell,doorFronts,walls,planFacadeAds,clearance,vidrioDe,marcaVidrio,surfByCell,balconiesByCell,panios,lotFurniture,get lotPlaques(){return lotPlaques;},get stairsByLot(){return stairsByLot;},get adPlan(){return adPlan;},get town(){return town;},get duplexByLot(){return duplexByLot;},get elevators(){return elevators;},get setElevatorDoors(){return setElevatorDoors;},get mansardaArmada_(){return mansardaArmada_;},get cascarones_(){return cascarones_;},get fachadaArmada_(){return fachadaArmada_;}};}
+ return {pintarVidrios,stoopsByCell,doorFronts,walls,planFacadeAds,clearance,vidrioDe,marcaVidrio,surfByCell,balconiesByCell,panios,lotFurniture,get lotPlaques(){return lotPlaques;},get stairsByLot(){return stairsByLot;},get adPlan(){return adPlan;},get town(){return town;},get duplexByLot(){return duplexByLot;},get mansardaArmada_(){return mansardaArmada_;},get cascarones_(){return cascarones_;},get fachadaArmada_(){return fachadaArmada_;}};}

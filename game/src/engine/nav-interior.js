@@ -1,7 +1,7 @@
 /* La navegación dentro de los edificios y las casas (FUGA, 2026-10-15): por cada piso, una grilla fina donde se puede
    parar el personaje (medidas.js CIRCULACION.peaton.radio): los muros son los bordes entre espacios distintos (cuartos,
    pasillos, núcleo) y con la fachada, con su espesor más el radio; las puertas abren ese borde (el paso libre de una
-   puerta queda en su ancho menos dos radios); los muebles y el ascensor estorban, también inflados por el radio. Se entra
+   puerta queda en su ancho menos dos radios); los muebles estorban, también inflados por el radio. Se entra
    por las puertas de calle y se sube por la escalera (el núcleo en los edificios; el cuarto «escalera» en las casas).
    Devuelve, por piso, qué parte de cada cuarto se alcanza caminando desde la calle. */
 import {CIRCULACION as C,MURO} from './medidas.js';
@@ -50,13 +50,13 @@ function resumen(g,dist,espacios){const tot=new Int32Array(espacios.length),alc=
 // (lo que estorba al caminar: lo que choca según CHOQUE_MUEBLE —medidas.js—; lo pisable también: se rodea)
 import {CHOQUE_MUEBLE} from './medidas.js';
 const estorba=f=>(CHOQUE_MUEBLE[f.kind]?.choque??'solido')!=='ninguno';
-// ---- Un edificio del plano (blueprint: L.levels con rooms, corridor, core, liftRect, doors, furniture) ----
+// ---- Un edificio del plano (blueprint: L.levels con rooms, corridor, core, doors, furniture) ----
 export function navEdificio(L){const p0=L.parts,bx={x0:Math.min(...p0.map(p=>p.x))-.5,z0:Math.min(...p0.map(p=>p.y))-.5,x1:Math.max(...p0.map(p=>p.x+p.w))+.5,z1:Math.max(...p0.map(p=>p.y+p.h))+.5};
  const pisos=[];let semNucleo=null;
  for(const lv of [...L.levels].sort((a,b)=>a.level-b.level)){
   const espacios=[...lv.rooms.map(q=>({id:'r'+q.id,tipo:q.type,abre:ABIERTOS.has(q.type),x0:q.x,x1:q.x+q.w,z0:q.y,z1:q.y+q.h})),...(lv.corridor||[]).map((c,i)=>({id:'c'+i,tipo:'pasillo',grupo:'pasillo',x0:c.x,x1:c.x+c.w,z0:c.y,z1:c.y+c.h})),...(lv.core?[{id:'nucleo',tipo:'nucleo',x0:lv.core.x,x1:lv.core.x+lv.core.w,z0:lv.core.y,z1:lv.core.y+lv.core.h}]:[])];
   const puertas=(lv.doors||[]).map(d=>({x0:d.x0,z0:d.y0,x1:d.x1,z1:d.y1,calle:!!d.street}));
-  const estorbos=[...(lv.furniture||[]).filter(estorba).map(f=>({x0:f.x,x1:f.x+f.w,z0:f.y,z1:f.y+f.h})),...(lv.liftRect?[{x0:lv.liftRect.x,x1:lv.liftRect.x+lv.liftRect.w,z0:lv.liftRect.y,z1:lv.liftRect.y+lv.liftRect.h}]:[])];
+  const estorbos=[...(lv.furniture||[]).filter(estorba).map(f=>({x0:f.x,x1:f.x+f.w,z0:f.y,z1:f.y+f.h}))];
   const g=grillaPiso(bx,espacios,puertas,estorbos);
   // semillas: las puertas de calle (del lado de adentro) en planta baja; arriba, el núcleo alcanzado en el piso de abajo
   const sem=[];if(lv.level===0)for(const d of puertas.filter(d=>d.calle)){const mx=(d.x0+d.x1)/2,mz=(d.z0+d.z1)/2,h=Math.abs(d.z1-d.z0)<1e-6;for(const s of [-1,1]){const k=g.idx(h?mx:mx+s*.5,h?mz+s*.5:mz);if(k>=0&&g.dueno[k]>=0)sem.push(k);}}

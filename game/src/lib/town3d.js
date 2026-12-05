@@ -2,7 +2,7 @@
    datos y acá sólo se dibuja. Por fuera, piezas del Downtown MegaKit en módulos de 2 m (el plano reparte la fachada en
    esos módulos): ventana donde el plano tiene ventana, puerta o portón donde tiene puerta de calle, vitrina en los
    locales, muro en el resto, la cornisa arriba y una columna en cada esquina. Por dentro, los tabiques del plano con sus
-   vanos y marcos, el ascensor en el núcleo y los muebles del plano (modelos de los paquetes, o cajas de color para lo
+   vanos y marcos, la escalera en el núcleo y los muebles del plano (modelos de los paquetes, o cajas de color para lo
    que no tiene modelo). Los tabiques y los muebles se dibujan sólo cerca de la cámara (world3d.updateInteriors); los
    choques están siempre. */
 import * as THREE from 'three';
@@ -346,7 +346,7 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
     // (el remate de la azotea —mejoras-3d/edificios.md §4—: sobre un vecino más bajo, la tapa lisa de la culata; los modernos, el antepecho con baranda; la mitad de los de cornisa de piedra,
     // el frontón en el módulo del medio de la casilla del medio de cada fachada a la calle; los demás, su cornisa)
     if(!fs.mansard){const remate=other>=0?'Remate_Culata':fs.cornice==='Cornice_Metal_Center'?'Remate_Baranda':fronton&&other<0&&k===1&&medioDe(x,y,dx,dy)?'Remate_Fronton':fs.cornice;items.push({piece:remate,x:mx,y:L.h,z:mz,ry,tint});}
-    // (la caseta del ascensor —techos.js: sin pendiente en ese tramo—: muro derecho hasta la cubierta, y choca hasta ahí)
+    // (un tramo de la mansarda sin pendiente —techos.js—: muro derecho hasta la cubierta, y choca hasta ahí)
     else if(B.mansarda&&!pendienteEn(B.mansarda,mx,mz)){items.push({piece:fs.plain,x:mx,y:L.h,z:mz,ry,tint});wseg(m0,m1,L.h-.1,L.h+MANSARDA.alto);}
     else{const endS=k===0?-1:k===2?1:0,alLado=endS?lotAtCell(x+tx*endS,y+tz*endS):-1,outer=endS&&(alLado<0||lots[alLado].floors<L.floors);// en la punta de una esquina, la pieza de esquina
      // (la mansarda dobla también donde el de al lado es más bajo —techos.js le pone pendiente a ese lado—: antes sólo en la
@@ -377,7 +377,7 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
   // El letrero del local con giro (encima del toldo), sobre la vidriera más cerca de la puerta de calle.
   if(signAt.length){const d=streetDoors.find(q=>!q.bay)||streetDoors[0],G=SIGN[B.giro],s0=d?signAt.sort((a,b)=>Math.hypot(a.x-d.x,a.z-d.z)-Math.hypot(b.x-d.x,b.z-d.z))[0]:signAt[0];
    plaques.push({...s0,name:B.shopName,bg:G[0],fg:G[1],w:2.6,h:.5,dy:.26});}
-  // ---------- Adentro: tabiques, marcos, ascensor y muebles (por piso) ----------
+  // ---------- Adentro: tabiques, marcos y muebles (por piso) ----------
   const outside=(px,pz)=>!B.parts.some(p=>px>p.x&&px<p.x+p.w&&pz>p.y&&pz<p.y+p.h);
   // Una pared interior [p,q] sobre la línea «at»: cada punta que da a una fachada (más allá no hay ningún edificio) se
   // recorta lo que ocupa la pared de afuera.
@@ -434,7 +434,6 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
       if((i+j)%3===0&&i>0&&j>0&&i<nu-1&&j<nv-1)food(fr,x+sz*.3,y+sz*.55,z+sz*.2,i+j,f);}}}};
   // Los paños de vidrio de los tabiques (aparte: se dibujan con un material transparente).
   const glass=[],glassBox=(x,y,z,sx,sy,sz,f)=>glass.push({x,y,z,sx,sy,sz,f});
-  let cab=null;
   B.levels.forEach((lv,f)=>{const yb=f*FLOOR+.02;
    // El choque de los muebles (2026-10-16, CHOQUE_MUEBLE de medidas.js): los que chocan, una pared hasta su alto —el
    // personaje la pasa si sus pies quedan a menos de un escalón de arriba: así se sube saltando—; los pisables, además,
@@ -467,16 +466,8 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
    {const G=grafoDePiso(B,f),reg=new Map(regionesDe(lv).map(r=>[r.id,r])),rangoDe=(id,otro)=>id==='nucleo'?2:cierreDeTabique(reg.get(id),otro);/* (lo decide el motor —engine/unidades.js cierreDeTabique—: un cuarto de vivienda, macizo hacia lo que no es suyo) */
     for(const t of G.tramos){if(t.clase!=='tabique'&&t.clase!=='nucleo')continue;const k=(t.h?'h:':'v:')+t.f.toFixed(2);
      for(const l of t.lados){const [A,B2]=l.lados,r=Math.max(rangoDe(A,B2),rangoDe(B2,A));if(r>=0)add(k,l.a0,l.a1,r);}}}
-   // El núcleo es un módulo cerrado (2026-10-12): su contorno y, si hay ascensor, la caja del ascensor entera —el tabique
-   // entre el hueco del ascensor y la escalera iba sin hacer: se veían uno al otro y el pasamanos del carril de ese lado
-   // quedaba frente a la nada—. La escalera queda entre ese tabique, el contorno y su pared del medio (stairBoxes).
-   const rectWalls=q=>{add('h:'+q.y.toFixed(2),q.x,q.x+q.w,2);add('h:'+(q.y+q.h).toFixed(2),q.x,q.x+q.w,2);add('v:'+q.x.toFixed(2),q.y,q.y+q.h,2);add('v:'+(q.x+q.w).toFixed(2),q.y,q.y+q.h,2);};
-   // (el contorno del núcleo ya viene del grafo; acá queda la caja del ascensor, adentro del núcleo)
-   if(lv.core&&lv.liftRect){const C=lv.core,Q=lv.liftRect;// (el hueco: los 2 m del ascensor por todo el fondo del núcleo)
-    // (a lo ancho, según hacia dónde corren los carriles de la escalera: comparar anchos fallaba en un núcleo cuadrado
-    // de 4 × 4 con los carriles a lo largo de z, y el tabique cruzaba la escalera a media subida)
-    const ux=lv.stair?Math.abs(lv.stair.ux)>.5:Math.abs(Q.w-C.w)>.01;
-    rectWalls(ux?{x:Q.x,y:C.y,w:Q.w,h:C.h}:{x:C.x,y:Q.y,w:C.w,h:Q.h});}
+   // El núcleo es un módulo cerrado (2026-10-12): su contorno viene del grafo. La escalera queda entre el contorno y su pared
+   // del medio (stairBoxes). (Hasta el 2026-12-05, además, la caja del ascensor adentro del núcleo.)
    const doorsBy=byLine(lv.doors.filter(d=>!d.street));
    const GLASS_C='#bcd6e2',MULL='#3a3e43';
    for(const [k,list] of segs){const h=k[0]==='h',at=+k.slice(2);
@@ -507,7 +498,7 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
        if(h)glassBox(m2,yb+.1,at,len,CEIL-.22,.04,f);else glassBox(at,yb+.1,m2,.04,CEIL-.22,len,f);
        const n=Math.max(1,Math.round(len/1.2));for(let i=0;i<=n;i++){const t=p+len*i/n;if(h)box(t,yb,at,.05,CEIL-.02,THIN,MULL,f);else box(at,yb,t,THIN,CEIL-.02,.05,MULL,f);}}
       if(h)wallAny(p,at-THIN/2,q,at+THIN/2,f*FLOOR-.05,f*FLOOR+FLOOR-.05);else wallAny(at-THIN/2,p,at+THIN/2,q,f*FLOOR-.05,f*FLOOR+FLOOR-.05);}
-     // Sobre cada vano, el dintel; alrededor, un marco de madera (no en el ascensor: lo pone la cabina). En el vidrio, el
+     // Sobre cada vano, el dintel; alrededor, un marco de madera. En el vidrio, el
      // dintel es vidrio y el marco oscuro.
      // (2026-10-18, Miguel, con una captura del vano ancho del vestíbulo: «elimina este estilo de puerta y deja mejor sin
      // pared en esas situaciones»): un vano de más de 1,25 m —los que no llevan hoja— va abierto hasta el techo, sin dintel
@@ -543,13 +534,6 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
     // «las puertas que siempre están abiertas, quítalas; deja el marco»)
     if(d.abierta)continue;
     innerLeaves.push({style,f,x:d.x0,y:yb,z:d.y0,th0,sgn,w:len,h:2.06,cx,cz,cy:yb,a:0});}
-   // El ascensor: junto a la puerta del núcleo, mirando al pasillo.
-   const cd=lv.liftRect?lv.doors.find(d=>d.core&&!d.stair):null;if(cd&&lv.core&&!cab){const mx=(cd.x0+cd.x1)/2,mz=(cd.y0+cd.y1)/2,C=lv.core,h=Math.abs(cd.y0-cd.y1)<1e-6;
-    let nx=0,nz=0;if(h)nz=mz<C.y+C.h/2?1:-1;else nx=mx<C.x+C.w/2?1:-1;
-    // (el fondo: todo lo que da el núcleo detrás de la puerta, menos el tabique; antes 1,7 m y detrás quedaba un bloque
-    // muerto del hueco —2026-10-18—)
-    const hondo=h?(nz>0?C.y+C.h-mz:mz-C.y):(nx>0?C.x+C.w-mx:mx-C.x),prof=Math.max(1.7,Math.min(3.6,hondo-.25));
-    cab={cx:mx+nx*(.1+prof/2),cz:mz+nz*(.1+prof/2),fx:-nx,fz:-nz,prof};}
    // Una lámpara de techo por cuarto.
    const lamp=['Light_Ceiling1','Light_Ceiling3'].filter(n=>furniture?.[n]);
    // (no en el último piso de un dúplex bajo su vacío a doble altura —engine/duplex.js—: ahí no hay techo de donde colgarla)
@@ -683,9 +667,6 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
   // ---------- Sin caras que titilen (2026-10-16): las cajas del lote —muebles, marcos, escalera, decoración— con una
   // cara en el mismo plano que otra de otro color se alternan al mover la cámara; la más chica se retira 3 mm ----------
   {const ok=piezasSinTitilar(boxes,{suelos:Array.from({length:L.floors+1},(_,f)=>[f*FLOOR,f*FLOOR+.02]).flat()});for(let i=0;i<ok.length;i++)boxes[i]=ok[i];}
-  // ---------- La cabina del ascensor, una por piso ----------
-  // (roof: la parada de la azotea, sobre el techo plano o sobre la mansarda; la cabina asoma como una caseta)
-  if(cab&&L.floors>=2)ctx.elevators.push({lot:id,...cab,raise:R,floors:L.floors,roof:L.h+(fs.mansard?MANSARDA.alto:0),open:new Float32Array(L.floors+1)});
   // ---------- Para los vecinos y la vista ----------
   const cx=B.parts.reduce((a,p)=>a+(p.x+p.w/2)*p.w*p.h,0)/B.parts.reduce((a,p)=>a+p.w*p.h,0),cz=B.parts.reduce((a,p)=>a+(p.y+p.h/2)*p.w*p.h,0)/B.parts.reduce((a,p)=>a+p.w*p.h,0);
   // noWalk: la escalera entera (la gente de adentro no la usa: vive en su piso).
@@ -722,9 +703,6 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
   const mat=new THREE.MeshStandardMaterial(LOWPOLY.on?{roughness:.9,flatShading:true}:{map:tex,roughness:.9});own.push(geo,mat,tex);ctx.instanced(group,geo,mat,awnings);}
  return {cascarones,fachadaArmada:armada,mansardaArmada,duplexes,escalerasAire,roofProps,items,leaves,doorFronts,plaques,lotFurniture,stairs,stoops,balconies,cortinas,superficies,panios};
 }
-
-// Las cabinas de los ascensores: paredes de metal, techo con luz y botonera, puertas corredizas (se abren cuando el
-// jugador está cerca, en ese piso). Mira hacia (fx,fz); para los choques, sus paredes con el hueco de la puerta.
 
 /* La escalera en U armada en cajas (2026-10-12, sacada de buildTown para que la use también el taller /objetos): ST
    (stairOf), M (un material de STAIRS), floors pisos de FLOOR m, hallC (el color del muro del medio), A0/A1 (las caras
@@ -783,25 +761,4 @@ export function stairBoxes(ST,M,{floors,FLOOR,hallC,A0=ESCALERA.borde,A1,BD,box,
    if(!ST.azotea){if(!frenteCerrado)balus(A0,FR,M0,FR);balus(HW,FR,HW,FR+run);
     swall(0,FR,HW,FR,top*FLOOR-.05,top*FLOOR+FLOOR-.05);swall(HW,FR,HW,sd.d,top*FLOOR-.05,top*FLOOR+FLOOR-.05);}}
 
-export function buildCabins(elevators,{FLOOR,group,own,instanced,base,addWall,S,W,H}){
- const cab=[],light=[],E=.85,T=.07,DOOR=.5;
- const wallAny=(ax,az,bx,bz)=>{const x0=Math.min(ax,bx),x1=Math.max(ax,bx),z0=Math.min(az,bz),z1=Math.max(az,bz);
-  for(let cy=Math.floor(z0/S);cy<=Math.floor(z1/S);cy++)for(let cx=Math.floor(x0/S);cx<=Math.floor(x1/S);cx++)if(cx>=0&&cy>=0&&cx<W&&cy<H)addWall(cx,cy,x0,z0,x1,z1);};
- // Un punto del marco de la cabina: n a lo largo del frente, t a lo ancho.
- const P=(e,n,t)=>[e.cx+e.fx*n-e.fz*t,e.cz+e.fz*n+e.fx*t];
- const B=(e,n,t,y,sn,sy,st,color,list=cab)=>{const [x,z]=P(e,n,t),ax=Math.abs(e.fx)>.5;list.push({x,y,z,sx:ax?sn:st,sy,sz:ax?st:sn,color});};
- for(const e of elevators){
-  for(let f=0;f<=e.floors;f++){const y0=(f<e.floors?f*FLOOR:e.roof)+.02+(e.raise||0);
-   // (la cabina del catálogo de objetos: su frente, +z, es la puerta; lo que brilla va con la luz)
-   for(const q of placeParts(OBJETOS.ascensor.piezas({prof:e.prof}),{x:e.cx,y:y0,z:e.cz,ry:Math.atan2(e.fx,e.fz)}))(q.luz?light:cab).push(q);}
-  const seg=(n0,t0,n1,t1)=>{const [ax,az]=P(e,n0,t0),[bx,bz]=P(e,n1,t1);wallAny(ax,az,bx,bz);};
-  // (n: a lo hondo —Z, la mitad del fondo—; t: a lo ancho —E—)
-  const Z=(e.prof||2*E)/2;seg(-Z-.05,-E,-Z+.05,E);seg(-Z,-E-.05,Z,-E+.05);seg(-Z,E-.05,Z,E+.05);seg(Z-.05,-E,Z+.05,-DOOR);seg(Z-.05,DOOR,Z+.05,E);}
- if(cab.length){const sm=new THREE.MeshStandardMaterial({roughness:.45,metalness:.12});own.push(sm);instanced(group,base(new THREE.BoxGeometry(1,1,1)),sm,cab);
-  const lm=new THREE.MeshStandardMaterial({color:'#fff8e8',emissive:'#fff1d6',emissiveIntensity:1.1});own.push(lm);instanced(group,base(new THREE.BoxGeometry(1,1,1)),lm,light,{cast:false});}
- const list=[];for(const e of elevators)for(let f=0;f<=e.floors;f++)for(const s of [-1,1])list.push({e,f,s});
- let mesh=null;if(list.length){const dm=new THREE.MeshStandardMaterial({color:'#c3c9cd',roughness:.3,metalness:.2});own.push(dm);mesh=new THREE.InstancedMesh(base(new THREE.BoxGeometry(1,1,1)),dm,list.length);mesh.frustumCulled=false;mesh.castShadow=true;group.add(mesh);}
- const o3=new THREE.Object3D();
- const setDoors=()=>{if(!mesh)return;list.forEach((d,i)=>{const a=d.e.open[d.f],[x,z]=P(d.e,(d.e.prof||2*E)/2+.02,d.s*(DOOR/2+a*DOOR*.9)),ax=Math.abs(d.e.fx)>.5;o3.position.set(x,(d.f<d.e.floors?d.f*FLOOR:d.e.roof)+.02+(d.e.raise||0),z);o3.scale.set(ax?.04:DOOR,2.2,ax?DOOR:.04);o3.updateMatrix();mesh.setMatrixAt(i,o3.matrix);});mesh.instanceMatrix.needsUpdate=true;};
- setDoors();return setDoors;
-}
+

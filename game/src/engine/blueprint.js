@@ -5,7 +5,7 @@
      2. Manzanas    calles, avenidas y callejones por subdivisión (ciudad.js); cada manzana con su uso.
      3. Edificios   cada manzana se parte en lotes con frente a la calle; cada lote con tipo y nombre.
      4. Pisos       cuántos según el tipo, el tamaño y si da a una avenida.
-     5. Núcleo      escalera (y ascensor desde 4 pisos) y el pasillo que sale de ahí.
+     5. Núcleo      escalera y el pasillo que sale de ahí.
      6. Cuartos     las franjas a los lados del pasillo se parten según el programa del tipo de edificio.
      7. Aberturas   una puerta por cuarto (al pasillo o al vecino), la puerta de calle y las ventanas en la fachada.
      8. Muebles     según el cuarto, contra las paredes y sin tapar puertas; siempre hay un rincón con computador.
@@ -58,7 +58,7 @@ export const STAGES=[
  {id:2,name:'Calles y manzanas',rule:'Las calles salen de cortar el mapa en dos una y otra vez; los cortes largos son avenidas. Cada manzana recibe un uso: edificios, parque, plaza, patio o la comisaría. Afuera, las calles siguen por las salidas del muro como carreteras de montaña, en grilla, y entre ellas quedan las manzanas del monte, aplanadas en terrazas.'},
  {id:3,name:'Lotes',rule:'Cada manzana se parte en lotes que dan a la calle: las angostas en una o dos filas, las anchas en un anillo con un patio adentro. Los callejones quedan libres. Cada lote recibe un tipo y un nombre. En el monte, cada manzana se parte en dos mitades con casas armadas que dan a la carretera.'},
  {id:4,name:'Pisos',rule:'Los pisos dependen del tipo (vivienda 3–7, comercio 2–4…) y suben 2 si el edificio da a una avenida. Un lote de una casilla de frente es casa o local de un piso; uno de dos, como mucho 3 pisos. La planta baja es distinta: locales, recepción o garaje.'},
- {id:5,name:'Núcleo',rule:'Escalera (y ascensor desde 4 pisos) en el fondo, nunca en la fachada, donde deja más franja para departamentos (casi siempre en una punta); de ahí sale un pasillo de 1,5 m paralelo al frente que deja una crujía de cuartos adelante (6 m) y otra franja atrás.'},
+ {id:5,name:'Núcleo',rule:'Escalera en el fondo, nunca en la fachada, donde deja más franja para departamentos (casi siempre en una punta); de ahí sale un pasillo de 1,5 m paralelo al frente que deja una crujía de cuartos adelante (6 m) y otra franja atrás.'},
  {id:6,name:'Cuartos',rule:'Cada franja se parte en cuartos de medidas reales según el programa del tipo. En las viviendas, en departamentos: se entra por la sala y los demás cuartos se abren a ella; el baño queda adentro, del lado del pasillo. Los pisos de arriba repiten el plano; la planta baja tiene el suyo.'},
  {id:7,name:'Puertas y ventanas',rule:'Cada cuarto tiene una puerta al pasillo (o al vecino si no hay pasillo); en un departamento, sólo la sala da al pasillo; la planta baja, la puerta de calle y las vitrinas. Ventanas donde el cuarto toca la calle o el patio, nunca en una medianera.'},
  {id:8,name:'Muebles',rule:'Según el cuarto, contra las paredes: nada delante de una ventana ni de una puerta. Cada mueble se prueba antes de dejarlo: las puertas tienen que seguir conectadas y cada mueble tiene que poder usarse (el costado de la cama, el frente del armario, del inodoro, de la estufa); si un cuarto queda mal, se amuebla de nuevo (hasta 12 veces) y queda el mejor. Lo esencial (cama, inodoro, lavamanos, estufa) va aunque no haya otro lugar. Todo edificio tiene al menos un escritorio con computador; hay cajas para esconder el botín. Las casas del monte, con sus muebles (vivienda.js).'},
@@ -167,14 +167,6 @@ export const corridorAt=Lv=>Lv<=14?Lv-(FRANJA.fachada+FRANJA.interior):Math.min(
 // 2026-11-22, a metro entero, 7 + 4 + 7).
 export const pasilloDe=Lv=>Lv<=14?PASILLO.ancho:Math.max(PASILLO.ancho,Lv-2*corridorAt(Lv));
 // (m de tramo ciego —un módulo; con 4, 13 de 346 edificios con un cuarto sin ventana— que un departamento se alarga para no dejar cuartos sueltos al pasillo: layoutFloor)
-// EL ASCENSOR, DESDE 6 PISOS (2026-11-22, decisión de Miguel: «¿vale la pena eliminar el ascensor y dejar sólo las
-// escaleras?» → «sí, desde 6 pisos»). Antes iba desde 4: un edificio de 4 o 5 pisos muchas veces no tiene ascensor, y sus
-// 2 m de núcleo vuelven a los departamentos. Desde 6 se queda: en primera persona subir 6 pisos o más por la escalera es
-// largo, y un edificio así lo tiene.
-// (on —2026-11-29, Miguel: «si consideras que para el juego vale la pena eliminar los ascensores, que sea sólo escaleras»—: APAGADO. Con
-// ascensor, el penthouse de un edificio alto quedaba abierto al núcleo —el ascensor llegaba directo a la casa, sin puerta que trancar: lo
-// encontró engine/unidades.js—; sin él, a cada apartamento se entra por la escalera y por SU puerta. true los devuelve desde `desde` pisos)
-export const ASCENSOR={desde:6,on:false};
 // (los de los locales con giro: el horno de leña de la pizzería y la plancha de la hamburguesería)
 
 // Los nombres de los letreros (inventados).
@@ -238,15 +230,15 @@ export function buildLot(L,seed,stat){
    lv.parts.forEach((pt,k)=>{const F=Fs[k],R=q=>F.rect(q.u0,q.v0,q.u1,q.v1),id=x=>typeof x==='number'?x+off:x,
      seg=s=>{const [ax,ay]=s.axis==='u'?F.pt(s.from,s.at):F.pt(s.at,s.from),[bx,by]=s.axis==='u'?F.pt(s.from+s.len,s.at):F.pt(s.at,s.from+s.len);return {x0:ax,y0:ay,x1:bx,y1:by};};
     for(const q of pt.plan.rooms)lv.rooms.push({id:q.id+off,type:q.type,...(q.mov?{mov:q.mov}:{}),...(q.giro?{giro:q.giro}:{}),...(q.prog?{prog:q.prog}:{}),...R(q),...(q.unit?{unit:lv.level*100+q.unit+uoff}:{})});
-    lv.corridor.push(...pt.plan.corr.map(q=>q.ensanche?{...R(q),ensanche:true}:R(q)));if(pt.plan.core)lv.core={...R(pt.plan.core),lift:pt.plan.lift};
+    lv.corridor.push(...pt.plan.corr.map(q=>q.ensanche?{...R(q),ensanche:true}:R(q)));if(pt.plan.core)lv.core=R(pt.plan.core);
     lv.units.push(...(pt.plan.units||[]).map(u=>({n:lv.level*100+u.n+uoff,...R(u)})));
     lv.doors.push(...pt.open.doors.map(d=>({...seg(d),a:id(d.a),b:id(d.b),street:!!d.street,core:!!d.core,wide:!!d.wide,bay:!!d.bay,stair:!!d.stair,...(d.patio?{patio:true}:{})})));
     // fr: el umbral de adelante; bk: el descanso del fondo (lo que dejan los tramos); steps: peldaños por tramo.
     // La escalera (en U): su esquina de adelante a la izquierda (p), hacia dónde van sus carriles (u, de w/2 m cada uno) y
-    // hacia el fondo (v); w m de ancho (STAIR_W) y hasta 5 m de fondo. El ascensor, en los primeros 2 m del núcleo.
-    if(pt.plan.core){const C=pt.plan.core,sx0=pt.plan.lift?C.u0+2:C.u0,[px,pz]=F.pt(sx0,C.v0),[ax,az]=F.pt(sx0+1,C.v0),[bx,bz]=F.pt(sx0,C.v0+1);
+    // hacia el fondo (v); w m de ancho (STAIR_W) y hasta 5 m de fondo.
+    if(pt.plan.core){const C=pt.plan.core,sx0=C.u0,[px,pz]=F.pt(sx0,C.v0),[ax,az]=F.pt(sx0+1,C.v0),[bx,bz]=F.pt(sx0,C.v0+1);
      const sw=pt.plan.sw||2,d=Math.min(C.v1-C.v0,5),run=STAIR_STEPS*STAIR_TREAD;
-     lv.stair={x:px,z:pz,ux:ax-px,uz:az-pz,vx:bx-px,vz:bz-pz,w:sw,d,fr:STAIR_FR,bk:+(d-STAIR_FR-run).toFixed(3),steps:STAIR_STEPS};if(pt.plan.lift)lv.liftRect=R({u0:C.u0,u1:C.u0+2,v0:C.v0,v1:C.v0+2});}
+     lv.stair={x:px,z:pz,ux:ax-px,uz:az-pz,vx:bx-px,vz:bz-pz,w:sw,d,fr:STAIR_FR,bk:+(d-STAIR_FR-run).toFixed(3),steps:STAIR_STEPS};}
     lv.windows.push(...pt.open.windows.map(w=>({...seg(w),shop:!!w.shop,...(w.pieza?{pieza:w.pieza}:{}),...(w.escalera?{escalera:true}:{})})));
     // ry: el giro del modelo (su frente, +z, hacia donde mira el mueble).
     const ryOf=it=>{const cu=(it.u0+it.u1)/2,cv=(it.v0+it.v1)/2,d=it.dir||[0,1],[ax,ay]=F.pt(cu,cv),[bx,by]=F.pt(cu+d[0],cv+d[1]);return Math.atan2(bx-ax,by-ay);};
@@ -307,7 +299,7 @@ export function generateBlueprint({seed=1,team=3,parks=JUEGO.parques}={}){
   buildLot(L,seed,stat);}
  const count=(fn)=>lots.reduce((a,L)=>a+L.levels.reduce((b,lv)=>b+fn(lv),0),0);
  const stats={blocks:blocks.length,byUse:blocks.reduce((a,b)=>(a[b.use]=(a[b.use]||0)+1,a),{}),lots:lots.length,byType:lots.reduce((a,L)=>(a[L.type]=(a[L.type]||0)+1,a),{}),
-  floors:lots.reduce((a,L)=>a+L.floors,0),lifts:ASCENSOR.on?lots.filter(L=>L.floors>=ASCENSOR.desde).length:0,corners:lots.filter(L=>L.shape==='L').length,units:count(lv=>(lv.units||[]).length),rooms:count(lv=>lv.rooms.length),doors:count(lv=>lv.doors.length),windows:count(lv=>lv.windows.length),
+  floors:lots.reduce((a,L)=>a+L.floors,0),corners:lots.filter(L=>L.shape==='L').length,units:count(lv=>(lv.units||[]).length),rooms:count(lv=>lv.rooms.length),doors:count(lv=>lv.doors.length),windows:count(lv=>lv.windows.length),
   items:count(lv=>lv.furniture.length),pcs:count(lv=>lv.furniture.filter(f=>f.pc).length),boxes:count(lv=>lv.furniture.filter(f=>f.kind==='caja').length),withPc:lots.filter(L=>L.pcs>0).length};
  const isla=islaStage(map,lots,seed);
 

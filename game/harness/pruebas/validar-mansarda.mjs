@@ -6,14 +6,13 @@
 //    de pendiente;
 //  · sin huecos: cada punto del techo (cada 0,5 m) está en la pendiente o en la franja de pizarra (a menos de
 //    MANSARDA.cubierta de un borde) o bajo la cubierta; si no, desde arriba se vería adentro del edificio;
-//  · la parada del ascensor en el techo (el núcleo con ascensor) cae en lo plano: ahí se sale a MANSARDA.alto.
 // Uso: node scripts/validar-mansarda.mjs [ciudades=4] [semilla0=1]
 import {generateBlueprint} from '../../src/engine/blueprint.js';
 import {alturaMansarda} from '../../src/engine/techos.js';
 import {MANSARDA as M} from '../../src/engine/medidas.js';
 const A=process.argv.slice(2).filter(a=>!a.startsWith('--')),N=+(A[0]||4),S0=+(A[1]||1),E=1e-6;
 const fallas=new Map();const falla=(k,ej)=>{const f=fallas.get(k)||fallas.set(k,{n:0,ej:[]}).get(k);f.n++;if(f.ej.length<3)f.ej.push(ej);};
-const med={lotes:0,bordes:0,puntos:0,pendiente:0,franja:0,cubierta:0,ascensores:0};
+const med={lotes:0,bordes:0,puntos:0,pendiente:0,franja:0,cubierta:0};
 for(let s=S0;s<S0+N;s++){const bp=generateBlueprint({seed:s,team:3});
  for(const [li,L] of bp.lots.entries()){if(L.fachada?.techo!=='mansarda')continue;const T=L.mansarda,ej={semilla:s,lote:li,tipo:L.type};if(!T){falla('mansarda sin su techo del 2D',ej);continue;}med.lotes++;
   const dentro=(x,z)=>L.parts.some(p=>x>p.x-E&&x<p.x+p.w+E&&z>p.y-E&&z<p.y+p.h+E);
@@ -29,9 +28,7 @@ for(let s=S0;s<S0+N;s++){const bp=generateBlueprint({seed:s,team:3});
   for(const p of L.parts)for(let x=p.x+.25;x<p.x+p.w;x+=.5)for(let z=p.y+.25;z<p.y+p.h;z+=.5){med.puntos++;const d=dist(x,z);
    if(d<M.retiro)med.pendiente++;else if(d<M.cubierta)med.franja++;else if(T.cubierta.some(c=>x>c.x0-E&&x<c.x1+E&&z>c.z0-E&&z<c.z1+E))med.cubierta++;
    else falla('techo sin dibujar (se ve adentro desde arriba)',{...ej,x:+x.toFixed(2),z:+z.toFixed(2),d:+d.toFixed(2)});}
-  // la parada del ascensor
-  const lv=L.levels?.find(l=>l.core?.lift);if(lv){med.ascensores++;const c=lv.core,ok=[[c.x+.5,c.y+.5],[c.x+c.w-.5,c.y+.5],[c.x+.5,c.y+c.h-.5],[c.x+c.w-.5,c.y+c.h-.5]].every(([x,z])=>Math.abs(alturaMansarda(T,x,z)-M.alto)<.01);
-   if(!ok)falla('el ascensor sale a la pendiente de la mansarda',{...ej,core:c});}}}
-console.log(`mansarda · ${N} ciudades · ${med.lotes} lotes con mansarda · ${med.bordes} bordes de pendiente · ${med.puntos} puntos del techo: pendiente ${med.pendiente}, franja de pizarra ${med.franja}, bajo la cubierta ${med.cubierta} · ascensores ${med.ascensores}`);
+}}
+console.log(`mansarda · ${N} ciudades · ${med.lotes} lotes con mansarda · ${med.bordes} bordes de pendiente · ${med.puntos} puntos del techo: pendiente ${med.pendiente}, franja de pizarra ${med.franja}, bajo la cubierta ${med.cubierta}`);
 let tot=0;for(const [k,f] of fallas){tot+=f.n;console.log(`  ${f.n}\t${k}`);for(const e of f.ej)console.log('     '+JSON.stringify(e));}
 console.log(`fallas: ${tot}`);

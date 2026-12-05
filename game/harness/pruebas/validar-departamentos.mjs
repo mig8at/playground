@@ -1,13 +1,13 @@
 // Los departamentos abiertos (2026-11-22, Miguel: «lo mejor es dejar sólo el espacio del baño: que las habitaciones no existan,
 // eso será decisión del usuario… sólo deja los apartamentos abiertos, sólo el baño con paredes y el mesón… y en los apartamentos
-// grandes sólo debe haber una entrada y un solo ascensor»; engine/duplex.js abrirDepartamentos). En cada departamento de la
+// grandes sólo debe haber una entrada y un solo ascensor» —el ascensor se borró el 2026-12-05—; engine/duplex.js abrirDepartamentos). En cada departamento de la
 // ciudad, en el plano:
 //  · un solo cuarto cerrado, y es el baño (los demás, zonas de la planta abierta: q.abierto);
 //  · a lo sumo una cocina con mesón;
 //  · adentro, una sola puerta con hoja: la del baño; lo demás, vanos abiertos;
 //  · (2026-11-24, Miguel: «quitemos baños y cocinas por ahora, dejemos sólo los espacios de vivienda» —duplex.js VIVIENDA—): sin
 //    baño, ningún cuarto cerrado ni puerta con hoja adentro; sin cocina, ningún mesón ni aparato del baño o de la cocina;
-//  · una sola entrada a pie (viviendas.js; la del ascensor de un penthouse va aparte) y a lo sumo un ascensor.
+//  · una sola entrada (viviendas.js).
 // Uso: node harness/pruebas/validar-departamentos.mjs [ciudades=2] [semilla0=1]
 import {generateBlueprint} from '../../src/engine/blueprint.js';
 import {viviendasDe} from '../../src/engine/viviendas.js';
@@ -25,8 +25,8 @@ for(let s=S0;s<S0+N;s++){const bp=generateBlueprint({seed:s,team:3});
   const ids=new Set(qs.map(q=>q.id)),adentro=lv.doors.filter(d=>ids.has(d.a)&&ids.has(d.b));vanos+=adentro.filter(d=>d.wide).length;
   const conHoja=adentro.filter(d=>!d.wide);if(conHoja.length>(VIVIENDA.bano?1:0))falla('adentro, más de una puerta con hoja',{...ej,puertas:conHoja.length});
   for(const d of conHoja){const t=[d.a,d.b].map(id=>qs.find(q=>q.id===id)?.type);if(!t.includes('bano'))falla('una puerta con hoja que no es la del baño',{...ej,entre:t.join('/')});}}
- for(const v of viviendasDe(bp)){if(v.tipo!=='apto')continue;const aPie=v.puertas.filter(d=>!d.ascensor).length,asc=v.puertas.filter(d=>d.ascensor).length;
-  if(aPie!==1)falla('un departamento sin una sola entrada a pie',{ciudad:s,id:v.id,aPie});if(asc>1)falla('un departamento con más de un ascensor',{ciudad:s,id:v.id,asc});}}
+ for(const v of viviendasDe(bp)){if(v.tipo!=='apto')continue;const aPie=v.puertas.length;
+  if(aPie!==1)falla('un departamento sin una sola entrada a pie',{ciudad:s,id:v.id,aPie});}}
 console.log(`departamentos · ${N} ciudades · ${deptos} departamentos abiertos: ${VIVIENDA.bano?'un baño cerrado cada uno':'sin baño ni cuartos cerrados'}${VIVIENDA.cocina?'':', sin cocina'}, ${zonas} zonas sin paredes, ${vanos} vanos abiertos · ${Math.round((Date.now()-t0)/1000)} s`);
 for(const [k,f] of fallas)console.log(`  ${f.n}\t${k}\n        ${f.ej.map(e=>JSON.stringify(e)).join('\n        ')}`);
 console.log(`fallas: ${[...fallas.values()].reduce((a,f)=>a+f.n,0)}`);process.exit(fallas.size?1:0);

@@ -30,12 +30,12 @@ export function crearConsultas(X){
  // su marca de lo que se ve, si hay)
  const groundAt=(px,pz)=>{const sx=Math.floor(px/X.SW),sy=Math.floor(pz/X.SW);if(sx>=0&&sy>=0&&sx<X.SWW&&sy<X.H*X.SUB&&X.curb[sy*X.SWW+sx]===2)return X.enPunta(px,pz)?X.CURB:0;return X.curbAt(sx,sy)?X.CURB:0;};
  // El piso bajo los pies: dentro de un edificio, el más alto de sus pisos que quede a menos de 45 cm por encima de los
- // pies (así no se «sube» un piso caminando: se llega con el ascensor); afuera, la calle o la vereda.
+ // pies (así no se «sube» un piso caminando: se llega por la escalera); afuera, la calle o la vereda.
  function floorAt(px,pz,feet){const cx=Math.floor(px/X.S),cy=Math.floor(pz/X.S);if(cx<0||cy<0||cx>=X.W||cy>=X.H||!X.hollow[cy*X.W+cx]){const bl=balconyAt(px,pz,feet);if(bl!=null)return bl;const sp=stoopAt(px,pz);return sp!=null?Math.max(sp,groundAt(px,pz)):groundAt(px,pz);}
   // Con escalera (town3d.js): sobre el hueco de una losa no hay piso, y en los tramos el piso sube con los peldaños.
   // Con la planta baja levantada (escalinata), todo el edificio está R m más arriba.
   const id=X.lotOf[cy*X.W+cx],L=X.lots[id],st=X.EDIFICIOS_.stairsByLot.get(id),R=L.raise||0,fe=feet-R;let g=0;
-  // La azotea (se llega en ascensor): el techo plano, o el de arriba de la mansarda.
+  // La azotea (se llega por la escalera): el techo plano, o el de arriba de la mansarda.
   // (la mansarda: su pendiente desde cada fachada y la cubierta arriba —techos.js, la misma altura que mide el 2D—)
   // (sobre el hueco de la escalera que sube a la azotea no hay techo: se sigue por los peldaños)
   const roof=L.h+(L.mansarda?alturaMansarda(L.mansarda,px,pz):0);if(fe>=roof-.45&&!(st?.azotea&&st.inHole(px,pz,L.floors)))return roof+R;
@@ -55,14 +55,6 @@ export function crearConsultas(X){
  // La escalinata bajo un punto de la vereda: sube de 0 (su borde de afuera, a 1 m) hasta la planta baja (en la fachada).
  function stoopAt(px,pz){for(const st of X.stoopsByCell.get(Math.floor(pz/X.S)*X.W+Math.floor(px/X.S))||[]){const dx=px-st.x,dz=pz-st.z,s2=dx*st.nx+dz*st.nz,t=Math.abs(-dx*st.nz+dz*st.nx);
    if(s2>=-.05&&s2<=st.d&&t<=st.w/2)return st.h*(1-Math.max(0,s2)/st.d);}return null;}
- // Ascensores: si el punto está dentro de una cabina, cuál es y en qué piso (para la vista: E sube, Q baja).
- // Las paradas: los pisos y la azotea (la última). y(n): la altura de la parada n.
- const stopOf=(e,feet)=>{const f=feet-(e.raise||0);return e.roof!=null&&f>=e.roof-.5?e.floors:Math.min(e.floors-1,Math.round(f/X.FLOOR));};
- function elevatorAt(px,pz,feet){for(const e of X.EDIFICIOS_.elevators)if(e.prof?Math.abs((px-e.cx)*e.fx+(pz-e.cz)*e.fz)<e.prof/2-.05&&Math.abs((px-e.cx)*e.fz-(pz-e.cz)*e.fx)<.8:Math.abs(px-e.cx)<.8&&Math.abs(pz-e.cz)<.8){const n=stopOf(e,feet),stops=e.roof!=null?e.floors+1:e.floors;
-   return {e,floor:n,floors:stops,raise:e.raise||0,roof:e.roof!=null&&n===e.floors,y:k=>(k<e.floors?k*X.FLOOR:e.roof)+(e.raise||0)};}return null;}
- // Abre las puertas de la cabina del piso en que está el jugador cuando se acerca (o está adentro).
- function updateElevators(dt,player){let moved=false;for(const e of X.EDIFICIOS_.elevators){const Z=(e.prof||1.7)/2,near=(player.x-e.cx-e.fx*Z)**2+(player.z-e.cz-e.fz*Z)**2<(e.prof?2.25:4.4),pf=stopOf(e,player.feet);// (cerca de la puerta —con la cabina honda, el centro queda lejos—)
-   for(let f=0;f<e.open.length;f++){const t=near&&f===pf?1:0,a=e.open[f];if(a!==t){e.open[f]=t>a?Math.min(1,a+dt*2.2):Math.max(0,a-dt*1.6);moved=true;}}}if(moved)X.EDIFICIOS_.setElevatorDoors();}
  const NAMES={[X.K.street]:'Calle',[X.K.avenue]:'Avenida',[X.K.alley]:'Callejón',[X.K.plaza]:'Plaza',[X.K.courtyard]:'Patio',[X.K.kiosk]:'Avenida'};
  function where(px,pz){
   const cx=Math.floor(px/X.S),cy=Math.floor(pz/X.S),k=X.at(cx,cy);
@@ -234,4 +226,4 @@ export function crearConsultas(X){
  const glassMat=new THREE.MeshStandardMaterial({color:'#bcd6e2',transparent:true,opacity:.28,roughness:.05,metalness:.1,depthWrite:false});X.own.push(glassMat);
  const bedBox=X.base(new THREE.BoxGeometry(1,1,1));X.own.push(bedBox);
  X.WORLD_TIMES.lap("fin");
- return {setInspeccion,updateInteriors,cuartosDeLote,pisoJuego,armarInterior,floorAt,elevatorAt,updateElevators,updateLeaves,spawn,collide,groundAt,where,setNight,dispose,fronts,get ocultoFn(){return ocultoFn;},set ocultoFn(v){ocultoFn=v;},get activeKey(){return activeKey;},set activeKey(v){activeKey=v;},get clock(){return clock;},set clock(v){clock=v;},get cerradoFn(){return cerradoFn;},set cerradoFn(v){cerradoFn=v;},get trancadaFn(){return trancadaFn;},set trancadaFn(v){trancadaFn=v;},get vistaFn(){return vistaFn;},set vistaFn(v){vistaFn=v;},get verPortales(){return verPortales;},set verPortales(v){verPortales=v;},get portalesMesh(){return portalesMesh;}};}
+ return {setInspeccion,updateInteriors,cuartosDeLote,pisoJuego,armarInterior,floorAt,updateLeaves,spawn,collide,groundAt,where,setNight,dispose,fronts,get ocultoFn(){return ocultoFn;},set ocultoFn(v){ocultoFn=v;},get activeKey(){return activeKey;},set activeKey(v){activeKey=v;},get clock(){return clock;},set clock(v){clock=v;},get cerradoFn(){return cerradoFn;},set cerradoFn(v){cerradoFn=v;},get trancadaFn(){return trancadaFn;},set trancadaFn(v){trancadaFn=v;},get vistaFn(){return vistaFn;},set vistaFn(v){vistaFn=v;},get verPortales(){return verPortales;},set verPortales(v){verPortales=v;},get portalesMesh(){return portalesMesh;}};}

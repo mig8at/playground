@@ -94,7 +94,7 @@ const pickCity=t=>{if(!parks)return ciudadAlAzar(t);for(let i=0;i<200;i++){const
 // pisos y la casa de al lado—), sin gente y sin las casas del monte; se aparece frente a la puerta del primero.
 // LA CIUDAD SOLA (2026-11-22, Miguel: «quitemos todo lo de policías y ladrones para trabajar solamente en mycity»): se
 // camina, V despega y vuelve a tierra, N cambia el día, y arriba a la derecha va el rendimiento. El juego de policías y
-// ladrones (la ronda, la persecución, las patrullas, las armas, el menú, la vida) quedó en game/before/fuga/.
+// ladrones (la ronda, la persecución, las patrullas, las armas, el menú, la vida) vivió en game/before/ hasta el 2026-12-05, cuando se borró (queda en la historia de git).
 // EL COLOR PLANO (2026-11-22, Miguel: «aplicar color a todo coherentemente desde el motor 2D hasta el 3D; por ahora no apliquemos
 // texturas a nada, sólo color armónico»): todo de un color, sin texturas —lib/colorPlano3d.js, con los colores del motor:
 // engine/colores.js y color.js—. Reemplaza al boceto blanco del mismo día.
@@ -121,10 +121,6 @@ const dronePos={x:0,y:0,z:0};let marker,cerradoAlPasear=null,lejosPlantas=0;// (
 const view=ref('primera'),third={value:false};
 let acciones=null,accionCerca=null,accionReloj=0;
 let avatar=null,avatarYaw=0;
-// Ascensor: el aviso mientras se está en una cabina, y el fundido a negro al cambiar de piso.
-const lift=ref(null),fading=ref(false);let lifting=false;
-function ride(d){const at=world.elevatorAt(player.x,player.z,player.feet);if(!at||lifting)return;const to=at.floor+d;if(to<0||to>=at.floors)return;
- lifting=true;fading.value=true;setTimeout(()=>{player.feet=at.y?at.y(to):to*3+(at.raise||0);player.vy=0;fading.value=false;setTimeout(()=>{lifting=false;},250);},300);}
 
 // La ciudad limpia (2026-10-15, decisión de Miguel): sin gente ni árboles mientras la ciudad se define con cálculos; el
 // muñeco del jugador sí.
@@ -226,8 +222,7 @@ function loop(t){
  // Los contornos sólo delinean paredes interiores: afuera no se ven y el paso costaba más de la mitad del cuadro.
  // (en cada cuadro, antes de dibujar: lo que se arma al acercarse —un interior— nunca llega a verse con su color. Medido:
  // 0,12 ms recorrer las 3.831 piezas de la ciudad chica)
- if(edgePass)edgePass.enabled=CALIDADES[grafico.calidad].contornos&&(adentro||!!world.dentro?.(camera.position.x,camera.position.z,camera.position.y)||barrios.dentro(camera.position.x,camera.position.z,camera.position.y)||viviendas.dentro(camera.position.x,camera.position.z,camera.position.y));ocultarMoviles();world.updateDoors(dt,[player]);island.updateDoors(dt,[player]);viviendas.updateDoors(dt,[player]);viviendas.update(eye.x,eye.z);casas.update(eye.x,eye.z,scene.fog.far);world.updateAds(t/1000);(lejosPlantas-=dt)<=0&&(lejosPlantas=.3,planoVista?.setLejos?.(eye.x,eye.z,eye.y));world.updateInteriors(eye.x,eye.z,dt,eye.y,camera);barrios.updateInteriors(eye.x,eye.z,dt,eye.y,camera);barrios.updateDoors(dt,[player]);world.updateElevators(dt,player);
- {const at=drone.value?null:world.elevatorAt(player.x,player.z,player.feet);lift.value=at?{floor:at.floor,floors:at.floors,roof:at.roof}:null;}
+ if(edgePass)edgePass.enabled=CALIDADES[grafico.calidad].contornos&&(adentro||!!world.dentro?.(camera.position.x,camera.position.z,camera.position.y)||barrios.dentro(camera.position.x,camera.position.z,camera.position.y)||viviendas.dentro(camera.position.x,camera.position.z,camera.position.y));ocultarMoviles();world.updateDoors(dt,[player]);island.updateDoors(dt,[player]);viviendas.updateDoors(dt,[player]);viviendas.update(eye.x,eye.z);casas.update(eye.x,eye.z,scene.fog.far);world.updateAds(t/1000);(lejosPlantas-=dt)<=0&&(lejosPlantas=.3,planoVista?.setLejos?.(eye.x,eye.z,eye.y));world.updateInteriors(eye.x,eye.z,dt,eye.y,camera);barrios.updateInteriors(eye.x,eye.z,dt,eye.y,camera);barrios.updateDoors(dt,[player]);
  // Las luces reales van a los postes más cercanos; se reparten de nuevo cada tanto, no en cada cuadro.
  if(luz.n>.5&&(lightClock-=dt)<=0){lightClock=.35;const cp=camera.position,near=[...world.lights,...(island?.lights||[]),...(barrios?.lights||[]),...(viviendas?.lights||[]),...(planoVista?.lights||[])].map(l=>({l,d:(l.x-cp.x)**2+(l.z-cp.z)**2})).sort((a,b)=>a.d-b.d);streetLights.forEach((s,i)=>{const n=near[i];if(n)s.position.set(n.l.x,n.l.y,n.l.z);s.intensity=n?6:0;});}
  // (justo antes de dibujar: lo que se armó en este cuadro —un interior al acercarse— tampoco llega a verse con color)
@@ -298,7 +293,7 @@ function onKey(e){
   if(e.code==='KeyK'){verCapas.value=!verCapas.value;if(verCapas.value)refrescarCapas();}// (K: el panel de las capas de la ciudad —desarmarla—)
   if(e.code==='KeyG'&&e.type==='keydown'){grafico.abierto=!grafico.abierto;if(grafico.abierto)controls?.unlock();}// (G: el menú de gráficos)
   if(e.code==='KeyV')toggleDrone();// (volar: la cámara libre, para mirar la ciudad desde arriba)
-  if(e.code==='KeyE'||e.code==='KeyQ'){const d=e.code==='KeyE'?1:-1;if(e.code==='KeyE'&&accionCerca?.carro&&!drone.value){abrirCarro(accionCerca.carro);accionCerca=null;accionReloj=0;}else if(e.code==='KeyE'&&accionCerca?.puerta&&!drone.value){alternarPuerta(accionCerca.puerta);accionCerca=null;accionReloj=0;}else if(world.elevatorAt(player.x,player.z,player.feet))ride(d);
+  if(e.code==='KeyE'){if(e.code==='KeyE'&&accionCerca?.carro&&!drone.value){abrirCarro(accionCerca.carro);accionCerca=null;accionReloj=0;}else if(e.code==='KeyE'&&accionCerca?.puerta&&!drone.value){alternarPuerta(accionCerca.puerta);accionCerca=null;accionReloj=0;}
    else if(e.code==='KeyE'&&acciones?.activa)acciones.terminar();else if(e.code==='KeyE'&&!drone.value&&(accionCerca=acciones?.cerca())?.u){acciones.empezar(accionCerca);accionReloj=0;}}
   if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
   keys.add(e.code);
@@ -392,8 +387,6 @@ onBeforeUnmount(()=>{
   <div ref="host" class="view"></div>
   <div class="vineta" aria-hidden="true"></div>
   <div class="cross" v-if="locked&&view==='primera'" aria-hidden="true"></div>
-  <div class="lift" v-if="lift">Ascensor · {{ lift.roof?'azotea':lift.floor===0?'planta baja':'piso '+lift.floor }}<span><kbd>E</kbd> subir · <kbd>Q</kbd> bajar</span></div>
-  <div class="fade" :class="{on:fading}" aria-hidden="true"></div>
 
   <header class="hud">
    <RouterLink to="/" class="back" title="Volver a elegir la ciudad">mycity</RouterLink>
@@ -468,7 +461,7 @@ onBeforeUnmount(()=>{
     <p class="paseo-nota">La ciudad, por ahora sola. <kbd>V</kbd> despega y aterriza; en el aire se avanza hacia donde se mira con WASD, Espacio sube, C baja y Shift acelera.</p>
     <dl>
      <dt>WASD</dt><dd>moverse</dd><dt>Ratón</dt><dd>mirar</dd><dt>Shift</dt><dd>correr</dd><dt>Espacio</dt><dd>saltar</dd>
-     <dt>N</dt><dd>día / noche</dd><dt>M</dt><dd>plano</dd><dt>L</dt><dd>linterna: lo que se dibuja desde la cámara, en 2D</dd><dt>E · Q</dt><dd>en un ascensor: subir · bajar</dd><dt>E · R</dt><dd>usar lo de cerca (abrir y cerrar puertas, sentarse, asomarse…) · aclarar u opacar el vidrio de la ventana</dd><dt>Shift quieto</dt><dd>marca en verde lo que se puede pintar (edificio, casa, apartamento, bus o tu carro); clic: ¿pintarlo?</dd><dt>P</dt><dd>pintar: la pared bajo el ratón se marca en verde; clic elige, Mayús+clic suma, Enter abre el editor</dd><dt>F</dt><dd>pintando: ver sólo ese edificio y girar a su alrededor</dd><dt>Esc</dt><dd>soltar el ratón</dd>
+     <dt>N</dt><dd>día / noche</dd><dt>M</dt><dd>plano</dd><dt>L</dt><dd>linterna: lo que se dibuja desde la cámara, en 2D</dd><dt>E · R</dt><dd>usar lo de cerca (abrir y cerrar puertas, sentarse, asomarse…) · aclarar u opacar el vidrio de la ventana</dd><dt>Shift quieto</dt><dd>marca en verde lo que se puede pintar (edificio, casa, apartamento, bus o tu carro); clic: ¿pintarlo?</dd><dt>P</dt><dd>pintar: la pared bajo el ratón se marca en verde; clic elige, Mayús+clic suma, Enter abre el editor</dd><dt>F</dt><dd>pintando: ver sólo ese edificio y girar a su alrededor</dd><dt>Esc</dt><dd>soltar el ratón</dd>
     </dl>
    </div>
   </div>
@@ -483,9 +476,6 @@ onBeforeUnmount(()=>{
 .hud{position:absolute;left:16px;right:16px;top:14px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;pointer-events:none}
 .hud>*{pointer-events:auto}
 .back{width:42px;height:42px;border-radius:12px;background:#edb4a5;color:#343c42;display:grid;place-items:center;font-weight:900;font-size:11px;letter-spacing:.5px;text-decoration:none;transform:rotate(-4deg)}
-.lift{position:absolute;left:50%;bottom:90px;transform:translateX(-50%);background:rgba(20,24,28,.72);color:#fff;padding:8px 14px;border-radius:10px;font-size:14px;display:flex;gap:12px;align-items:center;pointer-events:none;z-index:5}
-.lift span{opacity:.8;font-size:12px}.lift kbd{background:rgba(255,255,255,.15);border-radius:4px;padding:1px 6px;font:11px ui-monospace,monospace}
-.fade{position:absolute;inset:0;background:#000;opacity:0;transition:opacity .28s;pointer-events:none;z-index:6}.fade.on{opacity:1}
 /* (la tecla de la acción cercana: abajo al centro, sin tapar la mira) */
 .where kbd.tabk{background:rgba(255,255,255,.18);border-radius:4px;padding:0 5px;font:inherit}
 .ver-piso{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:7;display:flex;align-items:center;gap:5px;padding:6px 10px;border-radius:12px;background:rgba(20,24,28,.82);color:#cfd6d2;font:600 12px system-ui;backdrop-filter:blur(8px)}.ver-piso span{margin-right:4px}.ver-piso small{margin-left:6px;font-weight:500;color:#c9ffe3}.ver-piso button{border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;border-radius:7px;padding:3px 9px;font:600 12px system-ui;cursor:pointer}.ver-piso button.on{border-color:#2ee88a;background:rgba(46,232,138,.2);color:#c9ffe3}
@@ -553,12 +543,12 @@ onBeforeUnmount(()=>{
 .vineta{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 46%,transparent 58%,rgba(6,9,16,.34) 100%)}
 .back{font:400 12px var(--t);letter-spacing:.5px;background:linear-gradient(135deg,var(--ladron),var(--ladron2));color:#2a1705;box-shadow:0 6px 18px rgba(255,122,61,.35),inset 0 1px 0 rgba(255,255,255,.35);transition:transform .18s}
 .back:hover{transform:rotate(-4deg) scale(1.06)}
-.where,.accion,.lift,.card{background:var(--panel);border:1px solid var(--borde);backdrop-filter:blur(12px) saturate(1.2);box-shadow:0 10px 30px rgba(0,0,0,.28)}
+.where,.accion,.card{background:var(--panel);border:1px solid var(--borde);backdrop-filter:blur(12px) saturate(1.2);box-shadow:0 10px 30px rgba(0,0,0,.28)}
 .where{border-radius:12px;padding:7px 14px}
 .where b{font:400 14px var(--t);letter-spacing:.4px}
 .where small{font:11px var(--c);color:var(--tx3);opacity:1}
-.accion,.lift{border-radius:12px}
-.accion kbd,.lift kbd,.where kbd.tabk{background:#f5f2ea;color:#1b2130;border-radius:6px;box-shadow:0 2px 0 rgba(0,0,0,.35);font:600 12px/1.5 var(--c);padding:0 7px}
+.accion{border-radius:12px}
+.accion kbd,.where kbd.tabk{background:#f5f2ea;color:#1b2130;border-radius:6px;box-shadow:0 2px 0 rgba(0,0,0,.35);font:600 12px/1.5 var(--c);padding:0 7px}
 .where kbd.tabk{font-size:10px;padding:0 5px;margin-right:2px}
 .mini{border-radius:14px;border:1px solid var(--borde);box-shadow:0 10px 30px rgba(0,0,0,.4);opacity:.95}
 .start{background:rgba(6,9,16,.3)}

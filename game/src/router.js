@@ -6,7 +6,7 @@ import {createRouter,createWebHistory} from 'vue-router';
 //  · / : la entrada: el país y la ciudad (engine/lugares.js);
 //  · /ciudad : la ciudad para caminar (?lugar=bogota; ?ciudad= y ?jugadores= cambian la semilla y el tamaño). /juego y
 //    /demo, las rutas de antes, llevan a /ciudad con lo que traigan.
-// (2026-12-05: /trafico y los /prototipo-* de personajes y ropa quedaron en game/before/ con lo suyo: un enlace viejo lleva a /)
+// (2026-12-05: /trafico y los /prototipo-* de personajes y ropa se borraron con lo suyo: un enlace viejo lleva a /)
 const router=createRouter({
  history:createWebHistory(),
  routes:[

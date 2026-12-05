@@ -17,9 +17,9 @@ const avisos={};
 const BANO=/bano|aseo/,SIN_MINIMO=/deposito|closet|bodega|despensa|lavanderia|escalera|vestier|cuarto_util|archivo/;
 
 // ---- El recorrido del edificio entero (2026-10-15) ----
-// Un grafo: la calle, cada cuarto, cada tramo de pasillo, la escalera y el ascensor, piso por piso. Las puertas unen lo
+// Un grafo: la calle, cada cuarto, cada tramo de pasillo y la escalera, piso por piso. Las puertas unen lo
 // que tienen a cada lado (a 30 cm); los cuartos sin tabique hacia el pasillo se abren a él; los pasillos que se tocan se
-// unen; la escalera une cada piso con el siguiente y el ascensor todos. Desde la calle se tiene que llegar a todo, y el
+// unen; la escalera une cada piso con el siguiente. Desde la calle se tiene que llegar a todo, y el
 // punto más lejano de cada cuarto no puede quedar a más de MINIMO.evacuacion de la escalera (en planta baja, de la calle)
 // caminando de puerta en puerta.
 const ABIERTOS=new Set(['abierta','recepcion','lectura','prestamo','comedor']);
@@ -27,7 +27,7 @@ function recorrido(L,seed){const tag0={ciudad:seed,lote:L.id,tipo:L.type};const 
  const link=(a,b,w=0,pa=null,pb=null)=>{if(a===b)return;for(const [x,y] of [[a,b],[b,a]])(adj.get(x)||adj.set(x,[]).get(x)).push([y,w]);};
  const doorPts=[];// [nivel, x, y, espacioA, espacioB, esEscalera, esCalle]
  for(const lv of L.levels){const f=lv.level,inR2=(r,x,y)=>x>r.x+1e-6&&x<r.x+r.w-1e-6&&y>r.y+1e-6&&y<r.y+r.h-1e-6;
-  const sp=(x,y)=>{const q=lv.rooms.find(q=>inR2(q,x,y));if(q)return 'r'+q.id;if(lv.core&&inR2(lv.core,x,y))return lv.liftRect&&inR2(lv.liftRect,x,y)?'nucleo':'escalera';const c=lv.corridor.findIndex(c=>inR2(c,x,y));if(c>=0)return 'c'+c;return L.parts.some(p=>inR2(p,x,y))?null:'calle';};
+  const sp=(x,y)=>{const q=lv.rooms.find(q=>inR2(q,x,y));if(q)return 'r'+q.id;if(lv.core&&inR2(lv.core,x,y))return 'escalera';const c=lv.corridor.findIndex(c=>inR2(c,x,y));if(c>=0)return 'c'+c;return L.parts.some(p=>inR2(p,x,y))?null:'calle';};
   for(const d of lv.doors){const {h,at,a,b}=spanOf(d),m=(a+b)/2,[x1,y1]=h?[m,at-.3]:[at-.3,m],[x2,y2]=h?[m,at+.3]:[at+.3,m],s1=sp(x1,y1),s2=sp(x2,y2);if(!s1||!s2)continue;
    const k1=s1==='calle'?'calle':key(f,s1),k2=s2==='calle'?'calle':key(f,s2);link(k1,k2);const [mx,my]=h?[m,at]:[at,m];doorPts.push([f,mx,my,k1,k2,!!(d.stair||d.a==='escalera'||d.b==='escalera'),!!d.street]);}// (la puerta de entrada de un penthouse —engine/duplex.js— da al descanso de la escalera: también es salida)
   // cuartos abiertos al pasillo y pasillos que se tocan: se miran sus bordes desde afuera, cada 50 cm
@@ -37,8 +37,7 @@ function recorrido(L,seed){const tag0={ciudad:seed,lote:L.id,tipo:L.type};const 
   for(const q of lv.rooms)if(ABIERTOS.has(q.type))edgeProbe(q,(x,y)=>{const s=sp(x,y);if(s&&s[0]==='c')open2(key(f,'r'+q.id),key(f,s),x,y);});
   lv.corridor.forEach((c,i)=>edgeProbe(c,(x,y)=>{const s=sp(x,y);if(s&&s[0]==='c'&&s!=='c'+i)open2(key(f,'c'+i),key(f,s),x,y);}));
   for(const q of lv.rooms)node.set(key(f,'r'+q.id),{f,q});
-  if(f>0&&lv.stair&&L.levels[f-1].stair)link(key(f,'escalera'),key(f-1,'escalera'));
-  if(f>0&&lv.liftRect&&L.levels[f-1].liftRect)link(key(f,'nucleo'),key(f-1,'nucleo'));}
+  if(f>0&&lv.stair&&L.levels[f-1].stair)link(key(f,'escalera'),key(f-1,'escalera'));}
  // ¿se llega a todo desde la calle?
  const seen=new Set(['calle']),st=['calle'];while(st.length){const c=st.pop();for(const [n] of adj.get(c)||[])if(!seen.has(n)){seen.add(n);st.push(n);}}
  for(const [k,{f,q}] of node)if(!seen.has(k)&&!['deposito'].includes(q.type)||!seen.has(k)&&q.type==='deposito')falla('cuarto al que no se llega desde la calle',{...tag0,piso:f,cuarto:q.type});
@@ -60,7 +59,7 @@ for(let seed=S0;seed<S0+N;seed++){const bp=generateBlueprint({seed,team:3});bpMa
   for(const {level:f,walls,lv} of volumesOf(L)){pisos++;paredes+=walls.length;const tag={ciudad:seed,lote:L.id,tipo:L.type,piso:f};
    const spaces=[...lv.rooms.map(q=>({r:q,id:q.id,t:q.type})),...lv.corridor.map(c=>({r:c,id:'pasillo',t:'pasillo'})),...(lv.core?[{r:lv.core,id:'nucleo',t:'nucleo'}]:[])];
    const spaceAt=(x,y)=>{const s=spaces.filter(s=>inRect(s.r,x,y));if(!s.length)return L.parts.some(p=>inRect(p,x,y))?null:'calle';
-    const room=s.find(s=>typeof s.id==='number');if(room)return room.id;if(s.some(s=>s.id==='nucleo')){const Q=lv.liftRect;return Q&&inRect(Q,x,y)?'nucleo':'escalera';}return 'pasillo';};
+    const room=s.find(s=>typeof s.id==='number');if(room)return room.id;if(s.some(s=>s.id==='nucleo'))return 'escalera';return 'pasillo';};
    // ---- Puertas ----
    const doors=lv.doors.map(d=>({d,...spanOf(d)}));
    for(const o of doors){puertas++;const {d,h,at,a,b}=o,len=b-a,luz=len-PUERTA.marco;

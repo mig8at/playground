@@ -4,10 +4,10 @@
 //    puertas a lo ajeno, con ventanas que dan a la fachada, sin que la escalera del edificio le corte el piso, con entrada por la escalera
 //    desde los pisos altos, sin tabiques con hoja ni muebles;
 //  · el listado es el de las propiedades: los mismos identificadores (engine/propiedades.js), ni uno más ni uno menos;
-//  · no hay ascensores (ASCENSOR.on apagado): a cada uno se entra por la escalera y por su puerta;
+//  · a cada uno se entra por la escalera y por su puerta (sin ascensores: se borraron el 2026-12-05);
 //  · cada dúplex tiene su segundo nivel por techo, su escalera de adentro y su puerta a la escalera del edificio.
 // Con --lista imprime el listado entero (uno por renglón); con --tipos, un renglón por TIPO de apartamento (los que se repiten, juntos). Uso: node harness/pruebas/validar-unidades.mjs [ciudades=3] [semilla0=1] [--lista]
-import {generateBlueprint,ASCENSOR} from '../../src/engine/blueprint.js';
+import {generateBlueprint} from '../../src/engine/blueprint.js';
 import {entregaDe,entregaCasa} from '../../src/engine/entrega.js';
 import {unidadesDe,resumenUnidades,tiposDe,casasDe} from '../../src/engine/unidades.js';
 import {propiedadesDe} from '../../src/engine/propiedades.js';
@@ -15,10 +15,9 @@ import {AGRANDAR} from '../../src/engine/agrandar.js';
 const A=process.argv.slice(2).filter(a=>!a.startsWith('--')),N=+(A[0]||3),S0=+(A[1]||1),LISTA=process.argv.includes('--lista');
 const fallas=new Map();const falla=(k,ej)=>{const f=fallas.get(k)||fallas.set(k,{n:0,ej:[]}).get(k);f.n++;if(f.ej.length<3)f.ej.push(ej);};
 const todas=[];let total=0,bien=0,duplex=0,amin=1e9,amax=0,vent=0,formas={};const t0=Date.now();
-if(ASCENSOR.on)falla('los ascensores están prendidos',{});
 for(let s=S0;s<S0+N;s++){const bp=entregaDe(generateBlueprint({seed:s,team:3})),U=unidadesDe(bp),R=resumenUnidades(U);total+=R.total;bien+=R.bien;duplex+=R.duplex;amin=Math.min(amin,R.area.min);amax=Math.max(amax,R.area.max);for(const [k,v] of Object.entries(R.formas))formas[k]=(formas[k]||0)+v;
  todas.push(...U.map(u=>({...u,ciudad:s})));
- for(const u of U){vent+=u.ventanas;for(const f of u.fallas)falla(f.regla,{ciudad:s,id:u.id,nivel:u.nivel,...f.detalle});if(u.ascensor)falla('un apartamento con ascensor',{ciudad:s,id:u.id});
+ for(const u of U){vent+=u.ventanas;for(const f of u.fallas)falla(f.regla,{ciudad:s,id:u.id,nivel:u.nivel,...f.detalle});
   if(u.duplex&&u.techo!=='su segundo nivel (dúplex)')falla('un dúplex sin su segundo nivel por techo',{ciudad:s,id:u.id});
   if(LISTA)console.log(`${s}\t${u.id}\t${u.edificio||''}\tnivel ${u.nivel+1} de ${u.pisos}\t${u.area} m²\t${u.forma}\t${u.zonas} zonas\t${u.ventanas} ventanas\t${u.entradas} entrada(s)\t${u.duplex?'dúplex':''}\t${u.fallas.length?'NO CUMPLE: '+[...new Set(u.fallas.map(f=>f.regla))].join('; '):'cumple'}`);}
  const P=new Set(propiedadesDe(bp).filter(p=>p.clase==='departamento').map(p=>p.id)),I=new Set(U.map(u=>u.id));for(const id of P)if(!I.has(id))falla('una propiedad del listado no está entre los apartamentos revisados',{ciudad:s,id});for(const id of I)if(!P.has(id))falla('un apartamento revisado no está en el listado de propiedades',{ciudad:s,id});
@@ -44,6 +43,6 @@ const reparto={};for(let s=S0;s<S0+N;s++){const bp=generateBlueprint({seed:s,tea
  if(n>1)for(const a of as)if(a<AGRANDAR.minimo-1e-6)falla('un apartamento chico en un piso con varios',{ciudad:s,lote:L.id,piso:i+1,apartamentos:as.map(Math.round)});});}
 console.log('  reparto por piso: '+Object.entries(reparto).sort().map(([k,P])=>`${k} por piso, ${P.pisos} pisos (el menor ${Math.round(P.min)} m², promedio ${Math.round(P.suma/P.cuantos)})`).join(' · '));
 console.log(`  por tipo: ${vs.length} tipos distintos para ${total} apartamentos (el más repetido, ${vs[0]?.veces} veces; ${vs.filter(T=>T.veces===1).length} de un solo uso) · ${vs.filter(T=>T.cumple).length} tipos cumplen`);
-console.log(`unidades · ${N} ciudades · ${total} apartamentos revisados uno por uno: ${bien} cumplen · ${duplex} dúplex · de ${amin} a ${amax} m² · ${JSON.stringify(formas).replace(/[{}"]/g,'')} · ${vent} ventanas, todas a la fachada · sin ascensores: se entra por la escalera · ${((Date.now()-t0)/1000).toFixed(0)} s`);
+console.log(`unidades · ${N} ciudades · ${total} apartamentos revisados uno por uno: ${bien} cumplen · ${duplex} dúplex · de ${amin} a ${amax} m² · ${JSON.stringify(formas).replace(/[{}"]/g,'')} · ${vent} ventanas, todas a la fachada · se entra por la escalera · ${((Date.now()-t0)/1000).toFixed(0)} s`);
 console.log(`fallas: ${[...fallas.values()].reduce((a,f)=>a+f.n,0)}`);for(const [k,f] of fallas)console.log(`  ${f.n}\t${k}\n${f.ej.map(e=>'        '+JSON.stringify(e).slice(0,300)).join('\n')}`);
 process.exit(fallas.size?1:0);

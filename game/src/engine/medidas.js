@@ -68,7 +68,7 @@ export const ALTURA={piso:3,cieloRaso:2.9,losa:.12,vano:mm(ERGO.alturaLibre),lib
 export const MURO={fachada:.25,tabique:.12,medianera:.12};
 
 // Vanos de puerta (largo en la pared; la luz libre es el largo menos los marcos).
-export const PUERTA={cuarto:1,calle:1.1,ascensor:1.4,marco:.08,
+export const PUERTA={cuarto:1,calle:1.1,marco:.08,
  // (2026-11-23, Miguel: «las puertas parecen que tienen una entrada de aire arriba; debería ser hermético todo, no dejar
  // pasar ni un haz de luz: eso se hace para calibrar el occlusion culling»): el alto de la hoja de la puerta de calle, y el
  // vano del marco llega justo ahí —arriba, el dintel y el muro—. El hueco del marco y la hoja miden lo mismo: la luz libre
@@ -144,7 +144,7 @@ export const HABITABLE=new Set(['dormitorio','dormitorio_b','sala','sala_cocina'
 //    (K.3.8.3.3)—; lo menos que deja MINIMO.tramo libre entre el muro (borde) y la pared del medio (medio), en la grilla de
 //    0,5 m, es 2,5. (En 20 ciudades ningún núcleo salió angosto: es la regla para cuando toque.)
 //  · borde: lo que ocupa el muro a cada lado de los tramos; medio: la pared entre los dos tramos (town3d stairBoxes).
-export const ESCALERA={ancho:4,anchoAngosta:2.5,peldanos:9,huella:.29,umbral:.1,ascensor:2,fondoNucleo:4,borde:.07,medio:.1};
+export const ESCALERA={ancho:4,anchoAngosta:2.5,peldanos:9,huella:.29,umbral:.1,fondoNucleo:4,borde:.07,medio:.1};
 // Lo más lejos que puede quedar la escalera de una punta del pasillo (elegido: con 16 m, el recorrido más largo dentro de
 // un departamento entra en los 45 de MINIMO.evacuacion; lo comprueba validar-ciudad).
 ESCALERA.pasilloMax=16;
@@ -396,7 +396,7 @@ export const TRANSITO={semaforo:{verde:15,amarillo:3,todoRojo:1.5},frena:{comoda
 // alto: la superficie (pisable) o hasta dónde estorba (sólido); nunca más que lo que mide su modelo (MUEBLES_MEDIDOS).
 // Lo comprueba validar-muebles.
 // PINTAR UNA PARED DE AFUERA (2026-11-22, Miguel: «valida que las paredes sean accesibles para pintar: las del exterior,
-// por la escalera o el ascensor a la terraza»; y «para pintar pisos arriba el jugador puede usar una escalera»). Como lo
+// por la escalera o el ascensor a la terraza» —el ascensor se borró el 2026-12-05—; y «para pintar pisos arriba el jugador puede usar una escalera»). Como lo
 // hace un pintor de verdad: con una escalera de mano desde donde se pueda parar delante del muro —la vereda, el patio o el
 // techo del vecino más bajo— se llega hasta `escaleraDeMano` metros (una de 6 m y el brazo); más arriba, colgado desde la
 // azotea del propio edificio, si se sube a ella por la escalera del núcleo.
@@ -422,7 +422,7 @@ export const CHOQUE_MUEBLE={
 // desde «pretil» − 0,3), se pasa por encima.
 export const AZOTEA={pretil:.8,
  // lo que hay en las azoteas (engine/azoteas.js, 2026-10-18; FACHADAS.md mejora 3): borde, la pista libre junto al pretil
- // para tomar carrera y saltar; salida, la holgura alrededor del núcleo con ascensor; paso, el pasillo mínimo entre dos
+ // para tomar carrera y saltar; salida, la holgura alrededor del núcleo (la salida de la escalera); paso, el pasillo mínimo entre dos
  // objetos (más que el cuerpo: 2 × CIRCULACION.peaton.radio); ocupa, la parte del techo que pueden ocupar a lo sumo.
  // tipos: medidas en planta (w ancho, d fondo) y alto, en m —el tanque de 1.000 l, la antena, el tendedero de dos
  // postes, el equipo de aire, la matera (baja: se pasa por encima con un salto)—.

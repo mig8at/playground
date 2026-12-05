@@ -254,8 +254,6 @@ function penthouse(L,top){const P=DUPLEX.penthouse,r=L.rect;
  for(const d of top.doors){const ap=d.a==='pasillo'||d.b==='pasillo';if(!ap){doors.push(d);continue;}
   // (la puerta de un cuarto cerrado —un depósito, el de ropas, un baño— al pasillo queda: ahora da al vestíbulo)
   const otro=d.a==='pasillo'?d.b:d.a;if(cerrado(otro)){const h=Math.abs(d.y0-d.y1)<1e-6,mx=(d.x0+d.x1)/2,mz=(d.y0+d.y1)/2,H=halls.find(q=>[[0,.2],[0,-.2],[.2,0],[-.2,0]].some(([a,b])=>mx+a>q.x&&mx+a<q.x+q.w&&mz+b>q.y&&mz+b<q.y+q.h));if(H){doors.push(d.a==='pasillo'?{...d,a:H.id}:{...d,b:H.id});continue;}}
-  // (el ascensor —desde 6 pisos— llega directo al vestíbulo del penthouse: su vano queda como estaba, y también se tranca)
-  if(d.a==='nucleo'||d.b==='nucleo'){const h=Math.abs(d.y0-d.y1)<1e-6,m=h?(d.x0+d.x1)/2:(d.y0+d.y1)/2,H=hallEn(h?m:d.x0,h?d.y0:m);if(!H)return deshacer(),null;doors.push(d.a==='pasillo'?{...d,a:H.id}:{...d,b:H.id});continue;}
   // (2026-11-22, Miguel: «la puerta de algunos dúplex, cuando suben la escalera, queda mal»: iba al medio del vano, justo entre
   // los dos tramos, y media puerta abría sobre el hueco del tramo que baja, detrás de su baranda. Va centrada en el tramo B,
   // el que llega a este piso —llegadaArriba—)

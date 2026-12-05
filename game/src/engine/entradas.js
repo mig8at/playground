@@ -1,5 +1,5 @@
 /* Las entradas de los lugares de la ciudad (2026-11-22: salieron de botin.js y guaridas.js —el juego de policías y
-   ladrones, ahora en before/— porque las usan las viviendas —viviendas.js—).
+   ladrones, borrado el 2026-12-05— porque las usan las viviendas —viviendas.js—).
    · casaAMundo(h): el plano de una casa (hogar.js: u a lo ancho del frente, v desde el frente) llevado al mundo. */
 
 export function casaAMundo(h){const P0=h.spec?.hogar,Wc=P0?.W??h.w,Dc=P0?.D??h.d,f=h.frente,dF=Dc-h.d/2;

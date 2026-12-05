@@ -1,7 +1,7 @@
-// Valida el núcleo (escalera + ascensor) en el PLANO, antes de cualquier 3D (2026-10-15).
+// Valida el núcleo (la escalera) en el PLANO, antes de cualquier 3D (2026-10-15).
 // Uso: node scripts/validar-nucleos.mjs [ciudades=40] [semilla0=1]
 // Por edificio de 2+ pisos, en cada piso: el núcleo y la escalera son los mismos que en planta baja (el 3D arma la
-// escalera y el hueco de la losa con los de planta baja); ningún cuarto, pasillo ni el ascensor pisa la huella de la
+// escalera y el hueco de la losa con los de planta baja); ningún cuarto ni pasillo pisa la huella de la
 // escalera; la escalera cabe en su núcleo; y su vano de entrada da a un pasillo o descanso (no a un cuarto).
 // Y el volumen de la escalera armada (stairBoxes, las mismas cajas que dibuja el 3D, más la franja de losa sobre el vano):
 // por el camino de subida, en cada punto, el cuerpo (radio 20 cm, de las rodillas a la coronilla: 0,4–1,85 m sobre la
@@ -32,9 +32,8 @@ for(let seed=S0;seed<S0+N;seed++){const bp=generateBlueprint({seed,team:3});
    if(!inside(sr,lv.core))falla('escalera fuera de su núcleo',{...tag(f),escalera:sr,nucleo:lv.core});
    for(const q of lv.rooms)if(overlap(q,sr))falla('cuarto sobre la escalera',{...tag(f),cuarto:q.type,q,escalera:sr});
    for(const q of lv.corridor)if(overlap(q,sr))falla('pasillo sobre la escalera',{...tag(f),q,escalera:sr});
-   if(lv.liftRect&&overlap(lv.liftRect,sr))falla('ascensor sobre la escalera',{...tag(f),ascensor:lv.liftRect,escalera:sr});
-   // (lo que sobra del núcleo además de la escalera y el ascensor: un hueco sin uso, encerrado)
-   const area=lv.core.w*lv.core.h,shaft=lv.liftRect?(Math.abs(s.ux)>.5?lv.liftRect.w*lv.core.h:lv.core.w*lv.liftRect.h):0,used=sr.w*sr.h+shaft;if(area-used>.5)falla('núcleo con sobrante sin uso',{...tag(f),nucleo:lv.core,escalera:sr,ascensor:lv.liftRect});
+   // (lo que sobra del núcleo además de la escalera: un hueco sin uso, encerrado)
+   const area=lv.core.w*lv.core.h,used=sr.w*sr.h;if(area-used>.5)falla('núcleo con sobrante sin uso',{...tag(f),nucleo:lv.core,escalera:sr});
    // (el vano de la escalera: su centro, medio metro hacia afuera del núcleo, tiene que caer en pasillo o descanso)
    // (en un penthouse —engine/duplex.js— el vano de la escalera es la puerta de entrada de la casa: da a 'escalera', con hoja)
    const d=lv.doors.find(d=>d.stair)||lv.doors.find(d=>d.entrada&&(d.a==='escalera'||d.b==='escalera'));if(!d){falla('escalera sin vano',tag(f));continue;}

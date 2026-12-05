@@ -1,8 +1,7 @@
 // Los números de las puertas (2026-11-24, Miguel: «enumeremos todas las puertas de una forma lógica»; engine/numeros.js),
 // en N ciudades:
 //  · toda puerta con hoja tiene número y etiqueta (los vanos sin hoja, no);
-//  · dentro de un edificio, ningún número se repite entre puertas de grupos distintos (una unidad con dos entradas —la del
-//    ascensor de un penthouse— repite el suyo, a propósito);
+//  · dentro de un edificio, ningún número se repite entre puertas de grupos distintos (una unidad con dos entradas repite el suyo, a propósito);
 //  · la de una unidad lleva su número (u.n) y «Apto»; la de calle, su dirección;
 //  · los locales de un edificio van 1, 2, 3… sin saltos; las demás de un piso empiezan con el piso (en la planta baja, 0);
 //  · las casas del monte: sus puertas de adentro, 1, 2, 3… sin saltos.

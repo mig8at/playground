@@ -1,7 +1,7 @@
 /* Los barrios residenciales de la montaña (FUGA, 2026-10-11): los edificios de las manzanas de la grilla, con varios
    pisos como en la ciudad pero residenciales, y un parque chico alrededor (pasto, senderos, árboles, bancas, faroles).
    Se arman con el mismo código de la ciudad (buildWorld de world3d.js: fachadas del paquete downtown, pisos, cuartos,
-   muebles, escaleras y ascensores). Ese código trabaja en una grilla desde (0, 0) con el piso en y = 0, así que cada
+   muebles y escaleras). Ese código trabaja en una grilla desde (0, 0) con el piso en y = 0, así que cada
    barrio (los edificios de un mismo nivel, plan.isla.barrios) se arma en su marco local y su grupo se corre a su lugar:
    (ox·6, nivel, oy·6). Lo demás del marco (calles, otros escalones) va como `vacio`: no se dibuja nada ahí.
    Las consultas (piso, choques, adentro) pasan del mundo al marco local del barrio que toque. */
