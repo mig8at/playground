@@ -52,6 +52,7 @@ const NIVELES=[
   {n:'números',f:'validar-numeros.mjs',a:[N,S0],fallas:F,res:/^números/},// (2026-11-24: cada puerta con su número —engine/numeros.js—)// (2026-11-22: los departamentos abiertos —engine/duplex.js abrirDepartamentos—)
   {n:'dúplex',f:'validar-duplex.mjs',a:[N,S0],fallas:F,res:/^dúplex/},// (2026-11-22: los dúplex bajo la mansarda —engine/duplex.js—)// (2026-11-21: la huella de cada pared, la conciliación y la base SQLite de lo pintado)// (2026-11-21: la grilla de pixel art de cada paño —engine/grafiti.js—)// (2026-11-21: vanos, paños y textura de cada fachada —engine/fachada-medida.js—)
   {n:'fachada 3D',f:'validar-fachada3d.mjs',a:[],fallas:F,res:/^fachada low poly/},
+  {n:'balcones',f:'validar-balcones.mjs',a:[],fallas:F,res:/^balcones ·/},// (2026-12-05: el balcón, la terraza, el toldo y la marquesina del portal —mejoras-3d §7 y §9, de Neon—)
   {n:'patios',f:'validar-patios.mjs',a:[N,S0],fallas:F,res:/^patios/}]},
  {n:4,t:'Interiores',d:'pasillos, muebles, usos y cortinas',p:[
   {n:'pasillos',f:'validar-pasillos.mjs',a:[N,S0],fallas:F,res:/^pasillos libres/},

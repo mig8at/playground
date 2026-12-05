@@ -67,7 +67,7 @@ export function loadDowntown(){
   .then(()=>{if(LOWPOLY.on){for(const n of Object.keys(pieces))if(ES_DE_FACHADA(n))pieces[n]=lowPolyDe(n,pieces[n]);
    // (la puerta doble, una por material de muro: town3d.js la pide con el de su fachada)
    for(const m of PARED)pieces[PUERTA_DOBLE(m)]=deCajas(puertaDobleLowPoly(m,PUERTA.doble.ancho));
-   for(const t of ['urgencias','hotel'])pieces[MARQUESINA(t)]=deCajas(marquesinaLowPoly(t));
+   for(const t of ['urgencias','hotel','portal'])pieces[MARQUESINA(t)]=deCajas(marquesinaLowPoly(t));
    for(const m of PARED)pieces[VENTANAL(m)]=deCajas(ventanalLowPoly(m,VIDRIO_VENTANAL));}return Object.keys(pieces).length>=PIECES.length*.8?{pieces}:null;});
  return cache;
 }
@@ -237,8 +237,13 @@ function buhardillaModerna(kit){if(kit.pieces[BUHARDILLA_MODERNA]||!kit.pieces['
 // LA BARANDA DE BARROTES (2026-11-24, Miguel: «los balcones… los dejas como si fueran vidrios, de pronto por el estilo moderno;
 // déjalos mejor como barandas»): el paquete no trae una baranda para el frente de un balcón —Trim_Wall_Guard es un antepecho
 // macizo de 64 cm; las de barrotes son las de escalera, de a pares—. Ésta es propia: 2 m de ancho (x de −1 a 1, como un módulo),
-// 1,05 m de alto, de metal: el pasamanos, un travesaño abajo y barrotes de 2 cm cada BARANDA.paso. Pocas caras: cajas sin tapas.
-export const BARANDA='Baranda_Barrotes',BARANDA_MEDIDA={alto:1.05,paso:.11,barrote:.02,pasamanos:.05,abajo:.08};
+// 1,05 m de alto, de metal: el pasamanos, un travesaño abajo y barrotes. (2026-12-05, mejoras-3d/edificios.md §7, de Neon: barrotes y
+// travesaño de 4 cm cada 25 cm —antes 2 cm cada 11: por debajo del mínimo de 4 cm, 252 triángulos—, postes de las puntas apoyados en
+// y = 0 —la baranda flotaba 8 cm sobre la losa— y los costados con piezas propias del mismo armado —antes la baranda de una escalera
+// del paquete en el balcón y ésta escalada a la mitad en la terraza, con los barrotes de 1 cm—)
+export const BARANDA='Baranda_Barrotes',BARANDA_COSTADO='Baranda_Barrotes_Costado',BARANDA_TERRAZA='Baranda_Barrotes_Terraza';
+export const BARANDA_MEDIDA={alto:1.05,paso:.25,barrote:.04,pasamanos:.05,abajo:.08,travesano:.04};
+export const LOSA_BALCON='Losa_Balcon_LP',LOSA_TERRAZA='Losa_Terraza_LP';
 // LOS REMATES DE AZOTEA (2026-12-03, mejoras-3d/edificios.md §4, de Gemini 4 Neon: «el perfil del cielo deja de ser una línea plana»): dos
 // piezas propias, hechas de cajas y prismas (deCajas). Remate_Baranda: el antepecho bajo de 46 cm con su baranda metálica arriba —llega a
 // los 0,80 m del pretil: el salto entre azoteas no cambia—; Remate_Fronton: un frontón escalonado de tres tramos con las tapas biseladas,
@@ -252,12 +257,30 @@ export function rematesLowPoly(kit){if(kit.pieces.Remate_Baranda&&kit.pieces.Med
  // en el mismo plano que el borde de la losa del vecino más bajo, titilaba —validar-triangulos—)
  kit.pieces.Medianera_Adentro=deCajas([B(-1,1,0,3,-.2,-.19,'MI_InteriorWall',{muro:true,caras:'nz'})],'Medianera_Adentro');
  kit.pieces.Remate_Baranda=deCajas([B(-1,1,0,.46,-.2,.06,'MI_Trim'),B(-1,1,.76,.8,-.04,.02,'MI_Trim_MetalConcrete'),B(-.98,-.92,.46,.76,-.04,.02,'MI_Trim_MetalConcrete'),B(.92,.98,.46,.76,-.04,.02,'MI_Trim_MetalConcrete'),B(-.03,.03,.46,.76,-.04,.02,'MI_Trim_MetalConcrete')],'Remate_Baranda');}
-function barandaBarrotes(kit){if(kit.pieces[BARANDA])return;const B=BARANDA_MEDIDA,g=[];
- const caja=(x0,x1,y0,y1,z0,z1)=>{const b=new THREE.BoxGeometry(x1-x0,y1-y0,z1-z0);b.translate((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);g.push(b);};/* (indexadas, con su uv: las junta bake con las demás piezas del mismo material) */
- caja(-1,1,B.alto-B.pasamanos,B.alto,0,.05);caja(-1,1,B.abajo,B.abajo+.03,.01,.04);
- const n=Math.round(2/B.paso);for(let i=0;i<=n;i++){const x=-1+i*2/n;caja(Math.max(-1,x-B.barrote/2),Math.min(1,x+B.barrote/2),B.abajo,B.alto-B.pasamanos,.015,.035);}
- const geo=mergeGeometries(g,false);for(const b of g)b.dispose();
- kit.pieces[BARANDA]={parts:[{mat:'MI_Trim_MetalConcrete',geo,color:new THREE.Color('#3a3d40')}]};}
+function armarBaranda(ancho){const B=BARANDA_MEDIDA,h=ancho/2,b=B.barrote,mat='MI_Trim_MetalConcrete',cs=[];
+ cs.push({x0:-h,x1:h,y0:B.alto-B.pasamanos,y1:B.alto,z0:0,z1:.05,mat});
+ cs.push({x0:-h+b,x1:h-b,y0:B.abajo,y1:B.abajo+B.travesano,z0:.005,z1:.045,mat,caras:['py','ny','pz','nz']});
+ const n=Math.max(2,Math.round(ancho/B.paso));
+ for(let i=0;i<=n;i++){const x0=i===0?-h:i===n?h-b:Math.max(-h+b,Math.min(h-2*b,-h+i*ancho/n-b/2));
+  const y0=i===0||i===n?0:B.abajo+B.travesano;
+  cs.push({x0,x1:x0+b,y0,y1:B.alto-B.pasamanos,z0:.005,z1:.045,mat,caras:['px','nx','pz','nz']});}
+ return deCajas(cs);}
+export function barandaBarrotes(kit){
+ if(!kit.pieces[BARANDA])kit.pieces[BARANDA]=armarBaranda(2);
+ if(!kit.pieces[BARANDA_COSTADO])kit.pieces[BARANDA_COSTADO]=armarBaranda(.934);
+ if(!kit.pieces[BARANDA_TERRAZA])kit.pieces[BARANDA_TERRAZA]=armarBaranda(1.334);}
+// LAS LOSAS DE BALCÓN Y TERRAZA (2026-12-05, mejoras-3d/edificios.md §7): balcón con losa de 10 cm biselada y 2 ménsulas en cuña
+// hasta y = −0,24 (despeja el cerco de la ventana del piso de abajo, que llega a 2,76); terraza continua de 14 cm biselada sólo al frente,
+// sin ménsulas. Reemplazan a Entrance_Concrete_2x1 del paquete, que iba sin el color del edificio.
+export function balconLowPoly(kit){if(kit.pieces[LOSA_BALCON]&&kit.pieces[LOSA_TERRAZA])return;
+ const C=(x0,x1,y0,y1,z0,z1,extra={})=>({x0,x1,y0,y1,z0,z1,mat:'MI_Trim',...extra});
+ kit.pieces[LOSA_BALCON]=deCajas([
+  C(-1,1,-.10,0,.003,1,{abajo:{x0:-.92,x1:.92,z1:.88},caras:['px','nx','py','ny','pz']}),
+  ...[-.72,.72].map(cx=>C(cx-.07,cx+.07,-.24,-.10,.003,.56,{abajo:{z1:.063},caras:['px','nx','ny','pz']}))
+ ],LOSA_BALCON);
+ kit.pieces[LOSA_TERRAZA]=deCajas([
+  C(-1,1,-.14,0,.003,1,{abajo:{z1:.90},caras:['px','nx','py','ny','pz']})
+ ],LOSA_TERRAZA);}
 
 // capas (el estudio —DemoView—: 2026-11-24, Miguel: «que pueda quitar todos los pisos y escaleras y mirar sólo el cascarón»): cada pieza
 // va además por su capa —fachada, losas (pisos y techo) o escaleras— en mallas aparte, con el nombre `capa:<capa>`, para prenderlas y
@@ -277,7 +300,9 @@ export function buildDowntown(kit,items,leaves=[],{cascarones=[],capas=false}={}
  for(const [n,pc] of Object.entries(kit.pieces||{}))if(/^Roof_SlateCornice_Window/.test(n))recortarBuhardilla(pc);
  if(kit.pieces)buhardillaModerna(kit);
  if(kit.pieces)barandaBarrotes(kit);
+ if(kit.pieces)balconLowPoly(kit);
  if(kit.pieces)rematesLowPoly(kit);
+ if(kit.pieces&&!kit.pieces[MARQUESINA('portal')])kit.pieces[MARQUESINA('portal')]=deCajas(marquesinaLowPoly('portal'));
  const tex=textures(),mats=new Map(),buckets=new Map(),group=new THREE.Group(),own=[],litMats=[],bounce=[];
  const material=(name,color,tint,lit,pared=false,textura=null)=>{
   // (pared: la capa de afuera de un muro; con TEXTURAS3D lleva la textura que le toca a su material y su color)

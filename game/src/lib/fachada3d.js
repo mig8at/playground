@@ -145,7 +145,13 @@ export function puertaDobleLowPoly(pared,ancho){const a=ancho/2;
 // 2,7 m, con su frente; la del hospital, blanca con la cruz roja en el frente (urgencias), la del hotel, del acento
 // (MI_Trim_Dark: la carpintería, que el esquema pinta del acento). Sin texto: el low poly no lleva letreros.
 export const MARQUESINA=tipo=>'LP_Marquesina_'+tipo;
-export function marquesinaLowPoly(tipo){const m=tipo==='urgencias'?'MI_Blanco':'MI_Trim_Dark',a=1.7,z1=1.5,out=[
+export function marquesinaLowPoly(tipo){
+ if(tipo==='portal'){const a=.98,z0=SIN_TITILAR,z1=1.04,m='MI_Trim_MetalConcrete';
+  return [
+   {...caja(-a,a,2.64,2.76,z0,z1,m),abajo:{z1:.92},caras:['px','nx','py','ny','pz']},
+   ...[-.84,.84].map(cx=>({...caja(cx-.03,cx+.03,2.36,2.64,z0,.78,m),abajo:{z1:z0+.06},caras:['px','nx','ny','pz']}))
+  ];}
+ const m=tipo==='urgencias'?'MI_Blanco':'MI_Trim_Dark',a=1.7,z1=1.5,out=[
  caja(-a,a,2.72,2.84,0,z1,m),caja(-a,a,2.5,3.05,z1-.1,z1,m),caja(-a,-a+.06,2.5,2.84,0,z1,m),caja(a-.06,a,2.5,2.84,0,z1,m)];
  if(tipo==='urgencias')out.push(caja(-.32,.32,2.71,2.84,z1,z1+.02,'MI_Cruz'),caja(-.1,.1,2.55,3.0,z1,z1+.02,'MI_Cruz'));
  return out;}
