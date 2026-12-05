@@ -15,7 +15,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {LOWPOLY,BUHARDILLA_MODERNA,LOSA_BALCON,LOSA_TERRAZA,BARANDA_COSTADO,BARANDA_TERRAZA} from './downtown3d.js';
 import {texturaDeMuro} from '../engine/fachada-medida.js';
 import {modulosDeFachada,VENTANAL as VENTANAL_PLANO,TERRAZA} from '../engine/fachada-piezas.js';
-import {PUERTA_DOBLE,MARQUESINA,VENTANAL,PARED,MURO} from './fachada3d.js';
+import {PUERTA_DOBLE,MARQUESINA,VENTANAL,PARED,MURO,PIEZA_ARQUETIPO} from './fachada3d.js';
 import {pendienteEn} from '../engine/techos.js';
 import {ALTURA,COLUMNA,CHOQUE_MUEBLE,CORTINA,AZOTEA,MANSARDA,ESCALERA,esVidriera,PUERTA,PARED_ADENTRO} from '../engine/medidas.js';
 const HOJA_CALLE=PUERTA.calle-2*PUERTA.marco;// (la hoja de la puerta de calle sencilla: la luz libre de su vano, lo que mide el hueco de su marco)
@@ -343,8 +343,8 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
       gaps.push([yb-.3,yb+2.5]);balconies.push({x:mx,z:mz,nx:dx,nz:dy,w:2,d:1,y:yb+R});
       const bw=(a0,b0,a1,b1)=>wallAny(Math.min(a0,a1),Math.min(b0,b1),Math.max(a0,a1),Math.max(b0,b1),yb,yb+1.1);
       bw(mx-tx*1+dx*.9,mz-tz*1+dy*.9,mx+tx*1+dx*1,mz+tz*1+dy*1);bw(mx-tx*1,mz-tz*1,mx-tx*.9+dx*1,mz-tz*.9+dy*1);bw(mx+tx*.9,mz+tz*.9,mx+tx*1+dx*1,mz+tz*1+dy*1);}
-     else if(D.tipo==='doble'){anota('doble',fs.double);items.push({piece:fs.double,x:mx+tx,y:yb,z:mz+tz,ry,tint,lit:lit(f)});vidrio(fs.double,mx+tx,mz+tz,f);}// la doble, entre este módulo y el siguiente
-     else if(D.tipo!=='doble2'){anota(vidriera?'vidriera':win&&!bl&&(f>0||!vidriera)&&piece!==fs.plain&&piece!==fs.wall?'ventana':'muro',piece);items.push({piece,x:mx,y:yb,z:mz,ry,tint:other>=0&&!win&&f>0?tintCul:tint,lit:win?lit(f):-1});if((win||vidriera)&&!bl)vidrio(piece,mx,mz,f);}/* (2026-11-22: también la vidriera de la planta baja: toda ventana se abre y se cierra) */
+     else if(D.tipo==='doble'){const fam=fs.spec?.familia,pz=LOWPOLY.on&&fam?PIEZA_ARQUETIPO(fs.double,fam):fs.double;anota('doble',fs.double);items.push({piece:pz,x:mx+tx,y:yb,z:mz+tz,ry,tint,lit:lit(f)});vidrio(fs.double,mx+tx,mz+tz,f);}// la doble, entre este módulo y el siguiente
+     else if(D.tipo!=='doble2'){const fam=fs.spec?.familia,pz=LOWPOLY.on&&D.tipo==='ventana'&&!/^LP_/.test(piece)&&fam?PIEZA_ARQUETIPO(piece,fam):piece;anota(vidriera?'vidriera':win&&!bl&&(f>0||!vidriera)&&piece!==fs.plain&&piece!==fs.wall?'ventana':'muro',piece);items.push({piece:pz,x:mx,y:yb,z:mz,ry,tint:other>=0&&!win&&f>0?tintCul:tint,lit:win?lit(f):-1});if((win||vidriera)&&!bl)vidrio(piece,mx,mz,f);}/* (2026-11-22: también la vidriera de la planta baja: toda ventana se abre y se cierra) */
      else anota('doble2');
      // Toldo (fs.awnings) sobre la vidriera de la planta baja.
      if(fs.awnings&&vidriera&&other<0)awnings.push({x:mx+dx*.02,y:2.84,z:mz+dy*.02,ry,color:C2?.puerta||fs.awningColor});// (2026-11-22: del color de la carpintería del esquema del edificio —color.js—, no de una paleta aparte)// (2026-12-05: a 2,84, 2 cm debajo de la imposta —2,86..3,00, desde el §5—; a 2,97 se metía en ella. El vidrio de la vidriera llega a 2,50)
@@ -702,7 +702,7 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
   {const cajas=B.parts.map(p=>({x:p.x+p.w/2,z:p.y+p.h/2,w:p.w,d:p.h,y:0,h:L.h+R}));
    if(fs.mansard&&B.mansarda){for(const p of B.parts)cajas.push({x:p.x+p.w/2,z:p.y+p.h/2,w:p.w-MANSARDA.retiro,d:p.h-MANSARDA.retiro,y:L.h+R,h:MANSARDA.alto/2});
     for(const c of B.mansarda.cubierta)cajas.push({x:(c.x0+c.x1)/2,z:(c.z0+c.z1)/2,w:c.x1-c.x0,d:c.z1-c.z0,y:L.h+R,h:MANSARDA.alto});}
-   cascarones.push({lote:id,cajas});}
+   cascarones.push({lote:id,color:tzP?.[0]||LOWPOLY.BASE[paredDe(fs)]||'#e9e6df',cajas});}
   lotFurniture.set(id,{id,raise:R,leaves:innerLeaves,cortinas:cortinasLote,glass,who,floors:L.floors,cells:cells.map(([x,y])=>[x*S,y*S,(x+1)*S,(y+1)*S]),items:models,beds:boxes,seats,sleeps,staff,x:cx,z:cz,r:Math.sqrt(cells.length)*S,noWalk:ST?[ST.rect(-.2,-.2,ST.W+.2,ST.sd.d+.2)]:[]});
  }
  // Los toldos: la lona inclinada (2 × 1,15 m, cae hacia afuera desde la pared) y su faldón, a rayas (el color de cada

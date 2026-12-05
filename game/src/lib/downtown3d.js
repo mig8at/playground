@@ -14,11 +14,11 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {FACADE_PIECES} from '../engine/fachada.js';
 import {TEXTURAS3D,TEXTURA_FIJA,texturaPared,texturaDe,uvDelMundo} from './texturas3d.js';
-import {ACABADO,ES_DE_FACHADA,piezaLowPoly,medidasDePartes,PARED,PUERTA_DOBLE,puertaDobleLowPoly,MARQUESINA,marquesinaLowPoly,VENTANAL,ventanalLowPoly} from './fachada3d.js';
+import {ACABADO,ES_DE_FACHADA,piezaLowPoly,medidasDePartes,PARED,PUERTA_DOBLE,puertaDobleLowPoly,MARQUESINA,marquesinaLowPoly,VENTANAL,ventanalLowPoly,ARQUETIPOS,PIEZA_ARQUETIPO} from './fachada3d.js';
 import {VIDRIO_VENTANAL} from '../engine/fachada.js';
 import {PUERTA} from '../engine/medidas.js';
 import {PELICULA} from '../engine/cortinas.js';
-import {COLOR} from '../engine/colores.js';
+import {COLOR,armonizar} from '../engine/colores.js';
 import {NIEBLA_DETALLE,umbralDetalle} from './niebla-detalle.js';
 
 const BASE='/models/downtown/Exports/'+encodeURIComponent('glTF (Godot)')+'/',WEB='/models/downtown/web/';
@@ -64,7 +64,7 @@ export function loadDowntown(){
    if(!geo.index)geo.setIndex([...Array(geo.attributes.position.count).keys()]);
    parts.push({geo,mat:o.material.name,color:o.material.color.clone()});});
   pieces[n]={parts};}).catch(()=>{})))
-  .then(()=>{if(LOWPOLY.on){for(const n of Object.keys(pieces))if(ES_DE_FACHADA(n))pieces[n]=lowPolyDe(n,pieces[n]);
+  .then(()=>{if(LOWPOLY.on){for(const n of Object.keys(pieces))if(ES_DE_FACHADA(n)){const orig=pieces[n];pieces[n]=lowPolyDe(n,orig);if(!/FirstFloor|Door/.test(n)&&orig.parts.some(p=>p.mat==='MI_Glass'))for(const a of ARQUETIPOS)pieces[PIEZA_ARQUETIPO(n,a)]=lowPolyDe(n,orig,a);}
    // (la puerta doble, una por material de muro: town3d.js la pide con el de su fachada)
    for(const m of PARED)pieces[PUERTA_DOBLE(m)]=deCajas(puertaDobleLowPoly(m,PUERTA.doble.ancho));
    for(const t of ['urgencias','hotel','portal'])pieces[MARQUESINA(t)]=deCajas(marquesinaLowPoly(t));
@@ -73,9 +73,9 @@ export function loadDowntown(){
 }
 
 // La pieza low poly propia (fachada3d.js) en el formato del paquete: una geometría por material, con la misma huella.
-function lowPolyDe(nombre,piece){
+function lowPolyDe(nombre,piece,arquetipo=null){
  const parts=piece.parts.filter(p=>!p.mat.startsWith('MI_FakeInterior')).map(p=>{p.geo.computeBoundingBox();const b=p.geo.boundingBox;return {mat:p.mat,box:{min:b.min.toArray(),max:b.max.toArray()}};});
- return deCajas(piezaLowPoly(nombre,medidasDePartes(parts)),nombre);}
+ return deCajas(piezaLowPoly(nombre,medidasDePartes(parts),arquetipo),nombre);}
 // (2026-11-21: las cajas de PARED —la capa de afuera del muro, de ACABADO.capa de espesor, o una columna entera— van
 // aparte de las demás del mismo material, marcadas `pared`: son las que llevan textura —texturas3d.js—; un marco o una
 // puerta del mismo material sigue liso)
@@ -328,7 +328,7 @@ export function buildDowntown(kit,items,leaves=[],{cascarones=[],capas=false}={}
  const vidrioList=[],sueltos={};let fijos=0;
  const mtx=new THREE.Matrix4(),q=new THREE.Quaternion(),Y=new THREE.Vector3(0,1,0),one=new THREE.Vector3(1,1,1),sc=new THREE.Vector3(),p=new THREE.Vector3();
  const faltan={};// (las piezas pedidas que el paquete no tiene: un módulo sin muro —2026-11-24—; las cuenta piezasQueFaltan)
- for(const it of items){const piece=kit.pieces[it.piece];if(!piece){faltan[it.piece]=(faltan[it.piece]||0)+1;continue;}
+ for(const it of items){const piece=kit.pieces[it.piece]||(it.piece?.includes('@')?kit.pieces[it.piece.split('@')[0]]:null);/* (la variante de una ventana por familia —pieza@familia, mejoras-3d §8—; si no está, la de siempre) */if(!piece){faltan[it.piece]=(faltan[it.piece]||0)+1;continue;}
   mtx.compose(p.set(it.x,it.y,it.z),q.setFromAxisAngle(Y,it.ry||0),sc.set(it.sx||1,it.sy||1,it.sz||1));const M=mtx.clone();
   for(const part of piece.parts){if(part.mat.startsWith('MI_FakeInterior'))continue;
    if(part.mat==='MI_Glass'&&it.vidrio&&SIMPLE(part.geo)){vidrioList.push({geo:part.geo,M,gid:it.vidrio,lote:it.lote??-1});continue;}// (el vidrio de una ventana, aparte: VIDRIO)
@@ -401,10 +401,11 @@ export function buildDowntown(kit,items,leaves=[],{cascarones=[],capas=false}={}
  // no parpadee en el borde). La distancia, al rectángulo del lote. setVisibles —lo que se ve desde adentro— manda sobre las dos.
  const cajaGeo=(cs)=>mergeGeometries(cs.map(c=>{const g=new THREE.BoxGeometry(c.w,c.h,c.d);g.translate(c.x,c.y+c.h/2,c.z);return g;}),false);
  const cajas=new Map();let cajasBM=null;
- if(cascarones.length){const geos=cascarones.map(c=>({lote:c.lote,geo:cajaGeo(c.cajas),rect:c.cajas.reduce((r,b)=>({x0:Math.min(r.x0,b.x-b.w/2),x1:Math.max(r.x1,b.x+b.w/2),z0:Math.min(r.z0,b.z-b.d/2),z1:Math.max(r.z1,b.z+b.d/2)}),{x0:1e9,x1:-1e9,z0:1e9,z1:-1e9})}));
+ if(cascarones.length){const geos=cascarones.map(c=>({lote:c.lote,color:c.color||'#e9e6df',geo:cajaGeo(c.cajas),rect:c.cajas.reduce((r,b)=>({x0:Math.min(r.x0,b.x-b.w/2),x1:Math.max(r.x1,b.x+b.w/2),z0:Math.min(r.z0,b.z-b.d/2),z1:Math.max(r.z1,b.z+b.d/2)}),{x0:1e9,x1:-1e9,z0:1e9,z1:-1e9})}));
   const nv=geos.reduce((t,g)=>t+g.geo.attributes.position.count,0),ni=geos.reduce((t,g)=>t+g.geo.index.count,0);
-  cajasBM=new THREE.BatchedMesh(geos.length,nv,ni,new THREE.MeshStandardMaterial({color:'#e9e6df',roughness:.9,flatShading:true}));cajasBM.castShadow=true;cajasBM.receiveShadow=true;cajasBM.name='cajas de lejos';
-  for(const g of geos){const iid=cajasBM.addInstance(cajasBM.addGeometry(g.geo));cajasBM.setVisibleAt(iid,false);cajas.set(g.lote,{iid,rect:g.rect});g.geo.dispose();}
+  const cMat=new THREE.MeshStandardMaterial({color:'#ffffff',roughness:.92,metalness:0,flatShading:true});cMat.userData.plano=true;own.push(cMat);
+  cajasBM=new THREE.BatchedMesh(geos.length,nv,ni,cMat);cajasBM.castShadow=true;cajasBM.receiveShadow=true;cajasBM.name='cajas de lejos';
+  for(const g of geos){const iid=cajasBM.addInstance(cajasBM.addGeometry(g.geo));cajasBM.setColorAt(iid,_c.set(armonizar(g.color)));cajasBM.setVisibleAt(iid,false);cajas.set(g.lote,{iid,rect:g.rect});g.geo.dispose();}
   group.add(cajasBM);own.push(cajasBM);}
  let visibles=null;const lejos=new Set();
  const aplicar=()=>{for(const p of piezas)p.bm.setVisibleAt(p.iid,!p.quitada&&(!visibles||visibles.has(p.lote))&&!lejos.has(p.lote));/* (quitada: lo que apagó una consulta del catálogo —lib/piezas3d.js—; manda sobre la oclusión y la distancia) */

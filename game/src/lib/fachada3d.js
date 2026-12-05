@@ -59,10 +59,13 @@ function sinTitilar(C){const ejes=[['x','y','z'],['y','x','z'],['z','x','y']];
     if(ou>.002&&ov>.002&&a[k+'1']-a[k+'0']>3*SIN_TITILAR){a[k+l]+=sg*SIN_TITILAR;cambios++;}}}
   if(!cambios)break;}
  for(const c of C)delete c.muro;return C;}
-export function piezaLowPoly(nombre,M){return sinTitilar(piezaBase(nombre,M));}
+export const ARQUETIPOS=['ladrillo','piedra','metal'];
+export const PIEZA_ARQUETIPO=(nombre,arq)=>nombre+'@'+arq;
+export const arquetipoDe=(nombre,pared,familia=null)=>/Metal/.test(nombre)||pared==='MI_Trim_MetalConcrete'?'metal':ARQUETIPOS.includes(familia)?familia:/^Trim_Window/.test(nombre)||pared==='MI_Trim'?'piedra':'ladrillo';
+export function piezaLowPoly(nombre,M,arquetipo=null){return sinTitilar(piezaBase(nombre,M,arquetipo));}
 // (2026-11-21, lo encontró validar-fachada-piezas: el marco de madera del paquete mide 2,30 m y la pieza salía 15 cm de
 // cada lado de su módulo de 2 m, sobre los vecinos. Un marco de puerta va en UN módulo: su huella se recorta a ±1 m)
-function piezaBase(nombre,M){const out=[],X0=M.__x||[-1,1],X=/DoorFrame/.test(nombre)?[Math.max(-1,X0[0]),Math.min(1,X0[1])]:X0,Y=M.__y||[0,3],pared0=paredDe(M),pared=/FirstFloor_Window|DoorFrame/.test(nombre)&&pared0==='MI_Trim_MetalConcrete'?MURO:pared0,A=ACABADO,mol='MI_Trim',g0=M.MI_Glass,gx=g0?vidrioEnX(nombre,g0.min[0],g0.max[0]):null,g=g0&&!/^Door_\d$/.test(nombre)?{min:[gx[0],g0.min[1],g0.min[2]],max:[gx[1],Math.min(g0.max[1],VIDRIO_TOPE),g0.max[2]]}:g0;/* (el vidrio, hasta VIDRIO_TOPE —engine/fachada.js—: arriba, muro) */
+function piezaBase(nombre,M,arquetipo=null){const out=[],X0=M.__x||[-1,1],X=/DoorFrame/.test(nombre)?[Math.max(-1,X0[0]),Math.min(1,X0[1])]:X0,Y=M.__y||[0,3],pared0=paredDe(M),pared=/FirstFloor_Window|DoorFrame/.test(nombre)&&pared0==='MI_Trim_MetalConcrete'?MURO:pared0,A=ACABADO,mol='MI_Trim',g0=M.MI_Glass,gx=g0?vidrioEnX(nombre,g0.min[0],g0.max[0]):null,g=g0&&!/^Door_\d$/.test(nombre)?{min:[gx[0],g0.min[1],g0.min[2]],max:[gx[1],Math.min(g0.max[1],VIDRIO_TOPE),g0.max[2]]}:g0;/* (el vidrio, hasta VIDRIO_TOPE —engine/fachada.js—: arriba, muro) */
  const x0=X[0],x1=X[1],y0=Y[0],y1=Y[1];
  // (EL ZÓCALO CON BOTAGUAS —2026-12-03, mejoras-3d/edificios.md §5—: los últimos 8 cm se biselan hacia el muro en vez del escalón
  // cuadrado; sigue debajo de lo pintable)
@@ -119,9 +122,27 @@ function piezaBase(nombre,M){const out=[],X0=M.__x||[-1,1],X=/DoorFrame/.test(no
   if(gx1-gx0>=.9)out.push(caja((gx0+gx1)/2-.025,(gx0+gx1)/2+.025,gy0,gy1,-.12,-.06,MARCO));
   if(vidriera){// el zócalo bajo la vidriera
    if(vano[2]>y0+.05)zocalo(vano[0],vano[1],y0,Math.min(vano[2],A.zocalo));}/* (2026-11-28: sólo bajo la vidriera; a sus lados, pared lisa hasta el piso, que se pinta) */
-  else{const S=A.alfeizar,D=A.dintel,cx=v=>Math.max(x0,Math.min(x1,v));// el alféizar y el dintel, un poco más anchos que el vano (dentro de la pieza)
-   if(vano[2]-S.alto>=y0-1e-6)out.push(caja(cx(vano[0]-S.sobra),cx(vano[1]+S.sobra),vano[2]-S.alto,vano[2],-.2,S.sale,mol));
-   if(vano[3]+D.alto<=y1+1e-6)out.push(caja(cx(vano[0]-D.sobra),cx(vano[1]+D.sobra),vano[3],vano[3]+D.alto,-.2,D.sale,mol));}
+  else{const S=A.alfeizar,D=A.dintel,cx=v=>Math.max(x0,Math.min(x1,v)),arq=arquetipoDe(nombre,pared,arquetipo);// (2026-12-05, mejoras-3d/edificios.md §8, de Neon: tres arquetipos por familia, dentro de huecosDeModulo y ≥ 4 cm; `extra` marca lo que
+   // agregan —visera, aleta, tableta, ménsulas, baranda francesa—, que validar-ventanas-lejos revisa contra el paño pintable)
+   if(arq==='metal'){
+    // visera parasol (brise-soleil) + aleta lateral de sombra sobre la jamba izquierda (todo en MARCO: 0 BatchedMesh extra)
+    if(vano[3]+.08<=y1+1e-6)out.push({...caja(cx(vano[0]-D.sobra+.01),cx(vano[1]+D.sobra-.01),vano[3],vano[3]+.08,-.02,.24,MARCO),extra:1,/* (1 cm adentro de la banda del dintel: en las dobles el vano del 3D y el del plano difieren unos mm) */abajo:{z1:.2},caras:['px','nx','py','ny','pz']});
+    const ay0=vano[2]<.3?1.15:vano[2];// (en piso entero —como terraza de dúplex—, despeja la baranda de 1,05 m)
+    if(vano[3]-ay0>=.2)out.push({...caja(vano[0],vano[0]+.05,ay0,Math.min(y1,vano[3]+.01),.05,.2,MARCO),extra:1,abajo:{z1:.12},caras:['px','nx','ny','pz']});
+    if(vano[2]-S.alto>=y0-1e-6)out.push({...caja(cx(vano[0]-S.sobra),cx(vano[1]+S.sobra),vano[2]-S.alto,vano[2],-.02,.1,MARCO),arriba:{z1:.06},caras:['px','nx','py','ny','pz']});
+   }else{
+    if(vano[2]-S.alto>=y0-1e-6){
+     if(arq==='ladrillo'){// alféizar con tableta biselada apoyada en dos ménsulas dentro de la franja del alféizar
+      out.push({...caja(cx(vano[0]-S.sobra),cx(vano[1]+S.sobra),vano[2]-S.alto,vano[2],-.02,.06,mol),caras:['px','nx','py','ny','pz']},
+       {...caja(vano[0]+.005,vano[1]-.005,vano[2]-.004,vano[2]+.04,.05,.15,mol),extra:1,arriba:{z1:.11}/* (5 mm adentro del vano: el borde de la tableta caía 3 mm sobre el paño pintable de las dobles) */,caras:['px','nx','py','ny','pz']});
+      for(const mx of [vano[0]+.08,vano[1]-.08])out.push({...caja(mx-.04,mx+.04,vano[2]-S.alto,vano[2],.05,.14,mol),extra:1,abajo:{z1:.09},caras:['px','nx','ny','pz']});
+     }else out.push({...caja(cx(vano[0]-S.sobra),cx(vano[1]+S.sobra),vano[2]-S.alto,vano[2],-.02,.12,mol),arriba:{z1:.08},caras:['px','nx','py','ny','pz']});}
+    if(vano[3]+D.alto<=y1+1e-6)out.push({...caja(cx(vano[0]-D.sobra),cx(vano[1]+D.sobra),vano[3],vano[3]+D.alto,-.02,arq==='ladrillo'?.12:.1,mol),arriba:{z1:.06},caras:['px','nx','py','ny','pz']});
+    if(arq==='piedra'&&gy1-gy0>=.9){// baranda francesa en el tercio inferior del vidrio (en MARCO, todo ≥ 4 cm)
+     const alto=Math.min(.56,Math.max(.36,+((gy1-gy0)*.36).toFixed(2))),by0=gy0+.04,by1=by0+alto,rx0=Math.max(vano[0],gx0-.04),rx1=Math.min(vano[1],gx1+.04),nb=Math.max(2,Math.min(5,Math.round((gx1-gx0)/.28)));
+     out.push({...caja(rx0,rx1,by1-.04,by1,.05,.1,MARCO),extra:1},{...caja(rx0,rx1,by0,by0+.04,.05,.1,MARCO),extra:1});
+     for(let i=1;i<=nb;i++){const bx=gx0+(gx1-gx0)*i/(nb+1);out.push({...caja(bx-.02,bx+.02,by0+.04,by1-.04,.055,.095,MARCO),extra:1,caras:['px','nx','pz','nz']});}}
+   }}
   out.push(caja(gx0,gx1,gy0,gy1,-.1,-.09,'MI_Glass'));return out;}
  // sin vidrio: el muro liso (con su zócalo en la planta baja, o el remate de arriba)
  muro(out,x0,x1,y0,y1,pared,null);
