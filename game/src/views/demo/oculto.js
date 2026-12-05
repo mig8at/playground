@@ -11,11 +11,9 @@ export function crearOculto(V_){
 // grilla, con la función de lo de afuera. Se aplica en cada cuadro, después de moverlos; sin cálculo —la escalera, el estudio—, todos.
 let veMovil=null;
 const movilDe=V=>{const W=V.W,H=V.H,cg=V.celdasGente,f=V.fuera;return (x,z,y=0)=>{const cx=Math.floor(x/CELL),cz=Math.floor(z/CELL);return cx>=0&&cz>=0&&cx<W&&cz<H?(!cg||cg.has(cz*W+cx)):(!f||f(x,z,y+2.2));};};/* (afuera de la grilla, con el suelo del vehículo: 2026-11-26, un carro en la ladera a 15 m se miraba como si estuviera a nivel de la calle y un edificio lo tapaba —lo mismo que los árboles del monte—) */
-function ocultarMoviles(){const ve=veMovil;for(const p of V_.vecinos?.people||[]/* (los otros jugadores: views/demo/presencia.js) */)if(p.body)verPersona(p,!ve||ve(p.x,p.z));}
-// (2026-11-29, la medida con 800 personas: esconder a alguien con `visible` no alcanza —three igual recorre sus huesos en cada cuadro para
-// ponerles su matriz: 549 escondidos costaban 3,3 ms de los 19,4 del dibujo—. Al que no se ve se lo SACA de la escena —su cuerpo guarda a su
-// padre y vuelve a él cuando se ve— y no se anima —characters3d: c.oculto—; su punto sigue caminando: sólo se dibuja cuando aparece)
-function verPersona(p,ve){const b=p.body;b.visible=ve;if(p.char)p.char.oculto=!ve;if(!ve){if(b.parent){b.userData.padre=b.parent;b.parent.remove(b);}}else if(!b.parent&&b.userData.padre)b.userData.padre.add(b);}
+// (los otros jugadores —views/demo/presencia.js—: desde el 2026-12-05 van todos en una sola malla; acá sólo se marca quién no se ve, y la
+// presencia pone al principio a los que se ven y dibuja sólo ésos)
+function ocultarMoviles(){const ve=veMovil;for(const p of V_.vecinos?.people||[])p.oculto=!(!ve||ve(p.x,p.z));}
 function calleVisible(B){V_._eC.setFromQuaternion(V_.camera.quaternion,'YXZ');const p=V_.camera.position,O=V_.oclusion,dg=Math.abs(Math.atan2(Math.sin(V_._eC.y-O.yaw),Math.cos(V_._eC.y-O.yaw)))*180/Math.PI,dp=Math.abs(V_._eC.x-(O.pitch??0))*180/Math.PI;
  if(V_.visKey==='calle'&&Math.hypot(p.x-O.x,p.z-O.z,p.y-O.y)<Math.max(1,p.y/20)&&dg<8&&dp<8)return;
  const t0=performance.now(),cam={x:p.x,y:p.y,z:p.z,yaw:V_._eC.y,fov:V_.camera.fov,aspect:V_.camera.aspect},alc=V_.scene.fog?.far||240/* (hasta donde la niebla tapa todo —2026-11-24: antes +30 m, y entre 240 y 270 todo estaba cubierto—) */,V=visiblesCalle(V_.plan,cam,margenCamara(V_._eC.x,V_.camera.fov,V_.camera.aspect),alc,{traza:linterna.value});O.pitch=V_._eC.x;

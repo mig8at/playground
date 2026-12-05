@@ -5,11 +5,16 @@
 //  · B delante de A, a la vista: A le arma un personaje, en la escena, con su nombre, cerca de su punto;
 //  · B camina: el personaje de A lo sigue (queda a menos de CERCA m del punto nuevo);
 //  · B detrás de la cámara de A: su personaje sale de la escena y no se anima —la oclusión—, pero sigue en la lista con su punto;
-//  · B vuelve adelante: aparece otra vez; B deja de mandar: A lo quita en PRESENCIA.vence segundos; sin errores de la página.
+//  · B vuelve adelante: aparece otra vez; B deja de mandar: A lo quita en PRESENCIA.vence segundos; sin errores de la página;
+//  · la multitud (2026-12-05): todos los jugadores van en una sola malla —views/demo/presencia.js—; 200 y 500 delante de la cámara suman a lo
+//    sumo MULTITUD.llamadas llamadas de dibujo, ninguna textura y 12 triángulos por jugador (más su sombra); detrás, ninguno.
 // Uso: node harness/pruebas/validar-presencia.mjs   (con el servidor del juego en :5181)
 import {abrir,PRESENCIA} from '../../servidor/pintura.mjs';
 import {abrirNavegador} from './navegador.mjs';
 export const CERCA=1.5;
+// (la multitud: lo más que pueden sumar 200 o 500 jugadores —la malla y su sombra—, y los triángulos por jugador visible: 12 del cubo y 12 de su
+// sombra)
+export const MULTITUD={llamadas:2,triangulos:24};
 const fallas=new Map();const falla=(k,ej)=>{const f=fallas.get(k)||fallas.set(k,{n:0,ej:[]}).get(k);f.n++;if(f.ej.length<3)f.ej.push(ej);};
 {const B=abrir(':memory:'),C='1|3',a=B.presencia({ciudad:C,usuario:'ana',x:1,y:0,z:2,yaw:.5,anda:1},1000),b=B.presencia({ciudad:C,usuario:'beto',x:5,y:0,z:6,yaw:0},1100);
  if(!a.ok||a.otros.length||b.otros.length!==1||b.otros[0].u!=='ana'||b.otros[0].x!==1||b.hay!==2)falla('el punto de uno no le llega bien al otro',{a,b});
@@ -21,7 +26,7 @@ const manda=(q)=>fetch('http://localhost:5181/api/pintura',{method:'POST',header
 const durante=async(seg,q)=>{const fin=Date.now()+seg*1000;while(Date.now()<fin){await manda(typeof q==='function'?q((fin-Date.now())/1000):q);await new Promise(r=>setTimeout(r,200));}};
 try{const p=await nav.abrir('http://localhost:5181/ciudad?lugar=bogota&jugadores=3&ciudad=1&cascaron=1&usuario=prueba-presencia');
  await p.evaluar(`(async()=>{for(let i=0;i<240&&!(window.__demo&&window.__demo.world&&window.__demo.recuadro&&window.__demo.vecinos);i++)await new Promise(r=>setTimeout(r,1000));document.querySelector('.start')?.style.setProperty('display','none');const d=window.__demo;d.player.x=${A0.x};d.player.z=${A0.z};d.player.feet=0;d.euler.set(0,${A0.yaw},0,'YXZ');d.camera.quaternion.setFromEuler(d.euler);await new Promise(r=>setTimeout(r,3000));return 1})()`,{tiempo:300000});
- const ver=()=>p.evaluar(`(()=>{const d=window.__demo,q=d.vecinos.people.find(q=>q.u===${JSON.stringify(U)});if(!q)return JSON.stringify({esta:false,n:d.vecinos.people.length,enviados:d.vecinos.enviados});let r=q.body;while(r.parent)r=r.parent;return JSON.stringify({esta:true,enEscena:r===d.scene,oculto:!!q.char?.oculto,x:+q.x.toFixed(2),z:+q.z.toFixed(2),cartel:q.body.children.some(o=>o.userData?.cartel),enviados:d.vecinos.enviados})})()`).then(JSON.parse);
+ const ver=()=>p.evaluar(`(()=>{const d=window.__demo,q=d.vecinos.people.find(q=>q.u===${JSON.stringify(U)});if(!q)return JSON.stringify({esta:false,n:d.vecinos.people.length,enviados:d.vecinos.enviados});const M=d.vecinos.mesh;let r=M;while(r.parent)r=r.parent;return JSON.stringify({esta:true,enEscena:r===d.scene&&!q.oculto&&q.indice!=null&&q.indice<M.count,oculto:!!q.oculto,x:+q.x.toFixed(2),z:+q.z.toFixed(2),cartel:!!q.cartel?.visible,cubos:M.count,enviados:d.vecinos.enviados})})()`).then(JSON.parse);
  const dir={x:-Math.sin(A0.yaw),z:-Math.cos(A0.yaw)},pt=m=>({x:+(A0.x+dir.x*m).toFixed(2),z:+(A0.z+dir.z*m).toFixed(2)});
  const P1=pt(6);await durante(2.5,P1);R.delante=await ver();
  if(!R.delante.esta)falla('el otro jugador no apareció',R.delante);else{if(!R.delante.enEscena||R.delante.oculto)falla('a la vista, su personaje no está en la escena',R.delante);if(!R.delante.cartel)falla('su personaje no lleva su nombre',R.delante);if(Math.hypot(R.delante.x-P1.x,R.delante.z-P1.z)>CERCA)falla('su personaje no está en su punto',{...R.delante,P1});}
@@ -29,8 +34,20 @@ try{const p=await nav.abrir('http://localhost:5181/ciudad?lugar=bogota&jugadores
  const P3=pt(-30);await durante(3,P3);R.detras=await ver();if(!R.detras.esta)falla('detrás de la cámara, el jugador se perdió de la lista',R.detras);else if(R.detras.enEscena||!R.detras.oculto)falla('detrás de la cámara, su personaje sigue en la escena o animándose',R.detras);
  await durante(3,P1);R.vuelve=await ver();if(!R.vuelve.esta||!R.vuelve.enEscena)falla('al volver a la vista no reapareció',R.vuelve);
  await new Promise(r=>setTimeout(r,(PRESENCIA.vence+2.5)*1000));R.sale=await ver();if(R.sale.esta)falla('el que dejó de mandar su punto sigue dibujado',R.sale);if(!(R.sale.enviados>10))falla('el juego no manda su propio punto',R.sale);
+ // LA MULTITUD (2026-12-05, el plan de Neon —mejoras-3d/cubo.md—): con la red frenada se inyectan 200 y 500 jugadores delante de la cámara,
+ // de 25 a 60 m, y se mide en renderer.info lo que suman contra el cuadro sin nadie: llamadas de dibujo (la malla y su sombra: ≤ MULTITUD.llamadas),
+ // triángulos (12 por jugador visible, más su sombra) y texturas (sólo las de los carteles de nombre que se ven: a lo sumo PRESENCIA.carteles). Atrás de la cámara, la malla no dibuja a nadie.
+ R.multitud=JSON.parse(await p.evaluar(`(async()=>{const d=window.__demo,V=d.vecinos,I=d.renderer.info,cuadros=n=>new Promise(r=>{let k=0;const f=()=>++k>=n?r():requestAnimationFrame(f);requestAnimationFrame(f);});
+  V.pausa=true;V.recibir([]);await cuadros(20);/* (el juego suma info a mano y la reinicia al final de cada cuadro —views/demo/graficos.js medir—: se toma lo que tenía justo antes, el promedio de 10 cuadros) */const mide=async()=>{const orig=I.reset.bind(I),vals=[];I.reset=()=>{vals.push([I.render.calls,I.render.triangles]);orig();};await cuadros(11);I.reset=orig;const v=vals.slice(-10),pr=k=>Math.round(v.reduce((a,x)=>a+x[k],0)/Math.max(1,v.length));return {llamadas:pr(0),tri:pr(1),tex:I.memory.textures,carteles:V.people.filter(q=>q.cartel?.visible).length};};const base0=await mide();await cuadros(30);const base=await mide(),yaw=${A0.yaw},fx=-Math.sin(yaw),fz=-Math.cos(yaw),out={base,deriva:{llamadas:base.llamadas-base0.llamadas,tex:base.tex-base0.tex}};
+  for(const N of [200,500]){const g=[];for(let i=0;i<N;i++){const dist=8+52*((i*0.618)%1),lat=((i*0.383)%1-.5)*5;g.push({u:'multitud-'+i,x:${A0.x}+fx*dist-fz*lat,y:0,z:${A0.z}+fz*dist+fx*lat,yaw:i,anda:i%3?1:0});}
+   V.recibir(g);await cuadros(30);const m=await mide(),vis=V.mesh.count;out[N]={...m,visibles:vis,dLlamadas:m.llamadas-base.llamadas,dTri:m.tri-base.tri,dTex:m.tex-base.tex,porJugador:+((m.tri-base.tri)/Math.max(1,vis)).toFixed(1)};}
+  {const g=V.people.map(q=>({u:q.u,x:${A0.x}-fx*40,y:0,z:${A0.z}-fz*40,yaw:0}));V.recibir(g);for(const q of V.people){q.x=q.tx;q.z=q.tz;}await cuadros(30);out.detras={cubos:V.mesh.count};}
+  V.recibir([]);V.pausa=false;return JSON.stringify(out);})()`,{tiempo:120000}));
+ {const M=R.multitud;for(const N of [200,500]){const m=M[N];if(!m)continue;if(m.dLlamadas>MULTITUD.llamadas+m.carteles)falla(`${N} jugadores suman ${m.dLlamadas} llamadas de dibujo (${m.carteles} de carteles)`,m);if(m.dTex>m.carteles)falla(`${N} jugadores suman ${m.dTex} texturas (${m.carteles} carteles)`,m);if(m.visibles&&m.porJugador>MULTITUD.triangulos)falla(`${N} jugadores: ${m.porJugador} triángulos por jugador visible`,m);if(m.visibles<N*.3)falla(`de ${N} jugadores delante, en la calle, sólo se dibujan ${m.visibles}`,m);}
+  if(M.detras?.cubos)falla('con la multitud detrás de la cámara la malla sigue dibujando cubos',M.detras);}
  if(p.errores.length)falla('errores de la página',{e:p.errores.slice(0,3)});
 }finally{await nav.cerrar();}
+console.log(`multitud · ${[200,500].map(N=>{const m=R.multitud?.[N];return m?`${N} jugadores: ${m.visibles} a la vista, +${m.dLlamadas} llamadas de dibujo, +${m.dTri} triángulos (${m.porJugador} por jugador), +${m.dTex} texturas, ${m.carteles} carteles`:N+': —';}).join(' · ')} · detrás de la cámara ${R.multitud?.detras?.cubos??'—'} cubos`);
 console.log(`presencia · el punto de otro jugador: a la vista, su personaje en la escena con su nombre (a ${R.delante?.esta?Math.hypot(R.delante.x-(A0.x-Math.sin(A0.yaw)*6),R.delante.z-(A0.z-Math.cos(A0.yaw)*6)).toFixed(2):'—'} m de su punto) · camina y lo sigue · detrás de la cámara: fuera de la escena y sin animar · vuelve y reaparece · deja de mandar y se va en ${PRESENCIA.vence} s · el juego mandó su punto ${R.sale?.enviados??'—'} veces`);
 console.log(`fallas: ${[...fallas.values()].reduce((a,f)=>a+f.n,0)}`);for(const [k,f] of fallas)console.log(`  ${f.n}\t${k}\n${f.ej.map(e=>'        '+JSON.stringify(e).slice(0,400)).join('\n')}`);
 process.exit(fallas.size?1:0);
