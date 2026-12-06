@@ -112,6 +112,7 @@ const NIVELES=[
   {n:'presencia',f:'validar-presencia.mjs',a:[],fallas:F,res:/^presencia ·/},// (2026-11-29: del otro jugador viaja su punto; su personaje, de acá, se muestra cuando se ve)
   {n:'tu cubo',f:'validar-cubo-editor.mjs',a:[],fallas:F,res:/^cubo editor ·/},// (2026-12-05: el editor del cubo —sus seis caras—, guardarlo en el servidor y que los demás lo vean)
   {n:'cara premium',f:'validar-cara-premium.mjs',a:[],fallas:F,res:/^cara premium ·/},// (2026-12-05: la paleta propia del cubo y de imagen a cara en estilo E, con la revisión de las fallas del modelo)
+  {n:'personajes',f:'validar-personajes.mjs',a:[],fallas:F,res:/^personajes ·/},// (2026-12-05: los personajes dibujados a mano para el bloque alto: se guardan, cambian de colores y empalman en las aristas)
   {n:'mi edificio',f:'validar-mi-edificio.mjs',a:[],fallas:F,res:/^mi edificio ·/},// (2026-11-29: al jugador nuevo se le entrega un departamento; su edificio, armado con una losa por piso; pinta adentro)// (2026-11-29: lo que guarda otro jugador se ve sin recargar, y lo que borra deja de verse)
   {n:'luz por tipo',f:'validar-luz-tipos.mjs',a:[],fallas:F,res:/^luz por tipo ·/},// (2026-11-29: por dónde se ve hacia afuera desde cada tipo de apartamento, en lo dibujado: sólo por sus puertas y ventanas)
   {n:'ciudad de entrega',f:'validar-mi-edificio.mjs',a:['entrega'],fallas:F,res:/^mi edificio \(ciudad de entrega\) ·/},// (2026-11-29: la ciudad que se abre de fábrica: el plano de entrega del motor, sin lámparas ni muebles)
