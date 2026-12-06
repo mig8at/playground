@@ -35,6 +35,10 @@ export const nuevoDiseno=()=>({base:0,g:vacio(DISENO.ancho,DISENO.alto)});
 export const copiaDe=D=>({base:D.base,g:{cols:D.g.cols,rows:D.g.rows,d:D.g.d.slice()},...(D.pal?{pal:D.pal.slice()}:{})});
 // la paleta de un diseño: la suya, si trae, o la de los grafitis
 export const paletaDe=D=>D?.pal||GRAFITI.paleta;
+// (para pintar encima de un diseño con paleta propia —un personaje armado—: se le suman los colores de los grafitis que no tiene, hasta
+// llenar los 31; los índices que ya tenía no cambian. Sin paleta propia ya tiene los de los grafitis)
+export function ampliarPaleta(D){if(!D.pal)return D;const ya=new Set(D.pal.slice(1).map(h=>h.toLowerCase()));
+ for(const h of GRAFITI.paleta.slice(1)){if(D.pal.length>=GRAFITI.paleta.length)break;if(!ya.has(h)){D.pal.push(h);ya.add(h);}}return D;}
 const colorValido=(D,color)=>Number.isInteger(color)&&color>=0&&color<paletaDe(D).length;
 // (el índice de la grilla del píxel (x, y) de la cara c: x de izquierda a derecha y y de arriba abajo, mirándola de afuera)
 export const indiceDe=(c,x,y)=>{const K=CARAS[c];return (K.y+y)*DISENO.ancho+K.x+x;};

@@ -1,22 +1,26 @@
 <script setup>
 // LA ENTRADA DE MYCITY (2026-11-22, Miguel: «al entrar seleccionamos un país, que por ahora será Colombia, y luego una
-// ciudad, que por ahora será Bogotá, y ahí muestra el mapa para caminar»). Tres pasos:
+// ciudad, que por ahora será Bogotá, y ahí muestra el mapa para caminar»). Los pasos:
 //  1. el título: mycity y «Entrar»;
-//  2. el país (engine/lugares.js PAISES): por ahora, Colombia;
-//  3. la ciudad del país, con su plano chico: por ahora, Bogotá. Elegirla lleva a /ciudad?lugar=bogota, la ciudad para
+//  2. el personaje (2026-12-06, components/ElegirPersonaje.vue): el nombre y el bloque —el tuyo, el limpio o uno armado, pintado encima—.
+//     Aceptar lo guarda en el servidor (uno por jugador, sirve en todas las ciudades) y sigue;
+//  3. el país (engine/lugares.js PAISES): por ahora, Colombia;
+//  4. la ciudad del país, con su plano chico: por ahora, Bogotá. Elegirla lleva a /ciudad?lugar=bogota, la ciudad para
 //     caminar. Mientras se elige, su plano se arma y se guarda (lib/mapasGuardados.js): la ciudad abre más rápido.
 // Abajo, chico, las herramientas: el plano 2D y el catálogo. La entrada vieja —salas, bandos, perfil de policía o ladrón—
-// quedó en before/src/views/InicioView.vue. ?paso=titulo|pais|ciudad vuelve directo a una pantalla mientras se itera.
+// quedó en before/src/views/InicioView.vue. ?paso=titulo|personaje|pais|ciudad vuelve directo a una pantalla mientras se itera.
 import {ref,computed,watch,onMounted} from 'vue';
 import {useRoute,useRouter} from 'vue-router';
 import '@fontsource/bungee/400.css';
 import '@fontsource-variable/rubik';
 import MiniMapa from '../components/MiniMapa.vue';
+import ElegirPersonaje from '../components/ElegirPersonaje.vue';
+import {usuarioActual,sesionGuardada,accionMural} from '../lib/pinturaGuardada.js';
 import {PAISES} from '../engine/lugares.js';
 import {precargar} from '../lib/mapasGuardados.js';
 
 const route=useRoute(),router=useRouter();
-const PASOS=['titulo','pais','ciudad'];
+const PASOS=['titulo','personaje','pais','ciudad'];
 const paso=ref(PASOS.includes(route.query.paso)?route.query.paso:'titulo');
 const paisId=ref(PAISES.some(p=>p.id===route.query.pais)?route.query.pais:PAISES[0].id);
 const pais=computed(()=>PAISES.find(p=>p.id===paisId.value));
@@ -26,8 +30,17 @@ const planos=ref({});
 const prepararPlanos=()=>precargar(pais.value.ciudades.map(c=>({seed:c.semilla,team:c.tamano,parks:true})),(a,e)=>{planos.value={...planos.value,[a.seed]:e};});
 function elegirPais(p){paisId.value=p.id;paso.value='ciudad';}
 function elegirCiudad(c){router.push({path:'/ciudad',query:{lugar:c.id}});}
-watch(paso,p=>{if(p==='ciudad')prepararPlanos();});
-onMounted(()=>{if(paso.value==='ciudad')prepararPlanos();if(import.meta.env.DEV)window.__inicio={paso,paisId,elegirPais,elegirCiudad,planos};});
+watch(paso,p=>{if(p==='ciudad')prepararPlanos();if(p==='personaje')leerMio();});
+// EL PERSONAJE: el bloque que ya guardé (si hay) y guardarlo al aceptar. El cubo es uno por jugador; el pedido sólo necesita una ciudad
+// válida, la primera de la lista.
+const PRIMERA=PAISES[0].ciudades[0];
+const personaje=ref({nombre:usuarioActual(),sesion:sesionGuardada()?.usuario===usuarioActual(),mio:null,leido:false,guardando:false,error:''});
+async function leerMio(){const P=personaje.value,yo=P.nombre;const r=await accionMural(PRIMERA.semilla,PRIMERA.tamano,yo,{accion:'cubos',usuarios:[yo]});P.mio=r?.cubos?.[yo]?.d||null;P.leido=true;}
+async function aceptarPersonaje({nombre,diseno}){const P=personaje.value;P.guardando=true;P.error='';
+ const r=await accionMural(PRIMERA.semilla,PRIMERA.tamano,nombre,{accion:'cubo',diseno});P.guardando=false;
+ if(!r?.ok){P.error=r?.razon||'No se pudo guardar: sin conexión con el servidor.';return;}
+ if(!P.sesion)try{localStorage.setItem('fuga.usuario',nombre);}catch{}P.nombre=nombre;P.mio=diseno;paso.value='pais';}
+onMounted(()=>{if(paso.value==='ciudad')prepararPlanos();if(paso.value==='personaje')leerMio();if(import.meta.env.DEV)window.__inicio={paso,paisId,elegirPais,elegirCiudad,planos};});
 </script>
 
 <template>
@@ -39,14 +52,18 @@ onMounted(()=>{if(paso.value==='ciudad')prepararPlanos();if(import.meta.env.DEV)
   <!-- 1. el título -->
   <section v-if="paso==='titulo'" class="titulo">
    <div class="marca"><h1 aria-label="mycity"><span>m</span><span>y</span><span>c</span><span>i</span><span>t</span><span>y</span></h1><p>Una ciudad para vivirla: comprá tu lugar, amueblalo y salí a la calle.</p></div>
-   <button class="cta grande" @click="paso='pais'">Entrar</button>
+   <button class="cta grande" @click="paso='personaje'">Entrar</button>
    <nav class="herramientas" aria-label="Herramientas"><RouterLink to="/plano">El plano 2D</RouterLink><span aria-hidden="true">·</span><RouterLink to="/catalogo">Catálogo</RouterLink></nav>
    <small class="ver">prototipo · {{ new Date().getFullYear() }}</small>
   </section>
 
-  <!-- 2. el país -->
+  <!-- 2. el personaje (espera a saber si ya tengo uno guardado, para ponerlo primero) -->
+  <ElegirPersonaje v-else-if="paso==='personaje'&&personaje.leido" :nombre="personaje.nombre" :mio="personaje.mio" :sesion="personaje.sesion" :guardando="personaje.guardando" :error="personaje.error" @aceptar="aceptarPersonaje" @volver="paso='titulo'"/>
+  <section v-else-if="paso==='personaje'" class="eleccion"><p class="esperando">Buscando tu personaje…</p></section>
+
+  <!-- 3. el país -->
   <section v-else-if="paso==='pais'" class="eleccion">
-   <header><button class="volver" @click="paso='titulo'" aria-label="Volver al título">‹</button><h2>¿En qué país?</h2></header>
+   <header><button class="volver" @click="paso='personaje'" aria-label="Volver al personaje">‹</button><h2>¿En qué país?</h2></header>
    <div class="tarjetas">
     <button v-for="p in PAISES" :key="p.id" class="tarjeta" @click="elegirPais(p)">
      <span class="bandera" :class="p.id" aria-hidden="true"><i></i><i></i><i></i></span>
@@ -55,7 +72,7 @@ onMounted(()=>{if(paso.value==='ciudad')prepararPlanos();if(import.meta.env.DEV)
    </div>
   </section>
 
-  <!-- 3. la ciudad -->
+  <!-- 4. la ciudad -->
   <section v-else class="eleccion">
    <header><button class="volver" @click="paso='pais'" aria-label="Volver a los países">‹</button><h2>{{ pais.nombre }} · ¿qué ciudad?</h2></header>
    <div class="tarjetas">
@@ -111,6 +128,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .bandera i{display:block}.bandera.colombia i:nth-child(1){flex:2;background:#fcd116}.bandera.colombia i:nth-child(2){flex:1;background:#003893}.bandera.colombia i:nth-child(3){flex:1;background:#ce1126}
 .ciudad .plano{width:100%;aspect-ratio:3/2;border-radius:12px;overflow:hidden;margin-bottom:10px;background:#24485c}
 .ciudad .plano :deep(canvas){width:100%;height:100%;display:block;object-fit:cover}
+.esperando{text-align:center;color:var(--tx2)}
 .ir{margin-top:8px;color:var(--ambar);font-weight:600;font-size:14px}
 @media (prefers-reduced-motion:reduce){.fondo.noche{animation:none}.tarjeta,.cta{transition:none}}
 </style>

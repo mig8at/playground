@@ -6,7 +6,7 @@
 // piel, la cara y un peinado), una PRENDA y ACCESORIOS, cada uno dibujado aparte y con sus colores por nombre; cualquier prenda o accesorio
 // le sirve a cualquier cuerpo. Se dibujan en este orden: el cuerpo, la prenda, los brazos (la piel y la mano, pintadas en los costados),
 // las mangas de la prenda, el pelo que cae sobre la ropa (el largo, la coleta) y los accesorios.
-import {DISENO,CARA,nuevoDiseno,indiceDe,CARAS} from './cubo-diseno.js';
+import {DISENO,CARA,nuevoDiseno,indiceDe,CARAS,paletaDe} from './cubo-diseno.js';
 
 // EL PINCEL: unidades de 2 × 2 px. En los lados, x de 0 a 31 y y de 0 a 63 (0 a 31 la cabeza, 32 a 63 el torso); en la tapa y la base, 0 a 31.
 // En los costados, mirados desde afuera, el frente del personaje queda a la izquierda en el +x (CARA.derecha) y a la derecha en el −x
@@ -152,6 +152,18 @@ export const PERSONAJES={
  rizada:{nombre:'Chica de audífonos',arma:{cuerpo:'rizado',prenda:'camiseta',accesorios:['audífonos'],piel:'oscura',pelo:'negro',colores:{ropa:'#2f9e6b',ropaS:'#217650',ropaL:'#52c08c'}}},
  larga:{nombre:'Chica de gorro',arma:{cuerpo:'largo',prenda:'chaqueta',accesorios:['gorro'],pelo:'pelirrojo'}},
  senor:{nombre:'Señor de barba',arma:{cuerpo:'corto',prenda:'camisa',accesorios:['barba','gafas'],piel:'morena',pelo:'negro'}},
- abuela:{nombre:'Abuela',arma:{cuerpo:'coleta',prenda:'chaqueta',accesorios:['gafas'],pelo:'canoso',colores:{ropa:'#3f8a5a',ropaS:'#2c6541',ropaL:'#62ad7c',ropa2:'#f3ead8'}}}};
+ abuela:{nombre:'Abuela',arma:{cuerpo:'coleta',prenda:'chaqueta',accesorios:['gafas'],pelo:'canoso',colores:{ropa:'#3f8a5a',ropaS:'#2c6541',ropaL:'#62ad7c',ropa2:'#f3ead8'}}},
+ // (2026-12-06, para la pantalla de elegir personaje: más pieles, peinados y prendas)
+ deportista:{nombre:'Deportista',arma:{cuerpo:'corto',prenda:'camiseta',accesorios:['audífonos'],piel:'trigueña',pelo:'negro',colores:{ropa:'#2f6fbf',ropaS:'#21528f',ropaL:'#5590d8',ropa2:'#f2c230'}}},
+ rubia:{nombre:'Chica de gafas',arma:{cuerpo:'largo',prenda:'buzo',accesorios:['gafas'],pelo:'rubio',colores:{ropa:'#c2408a',ropaS:'#952c68',ropaL:'#dc6aa8',ropa2:'#ffffff'}}},
+ rulos:{nombre:'Chico de rulos',arma:{cuerpo:'rizado',prenda:'chaqueta',accesorios:['gorra'],piel:'morena',pelo:'negro',colores:{gorra:'#2f9e6b',gorraS:'#217650',gorraL:'#52c08c'}}},
+ nina:{nombre:'Niña de vestido',arma:{cuerpo:'largo',prenda:'vestido',accesorios:['moño'],piel:'oscura',pelo:'negro',colores:{ropa:'#3fb6c4',ropaS:'#2b8995',ropaL:'#8ad8e0'}}}};
 // El diseño de un personaje armado (con los cambios de color que se pidan).
 export function disenoDePersonaje(id,colores={}){const Pj=PERSONAJES[id];return Pj?armarPersonaje({...Pj.arma,colores:{...(Pj.arma.colores||{}),...colores}}):null;}
+
+// EL LIMPIO (2026-12-06, Miguel: «que exista uno muy simple, completamente gris, sólo con ojos y sin boca ni nariz, que dé la idea de que está
+// limpio para pintar»). Sin paleta propia —la de los grafitis entera queda para pintar—: el bloque gris de la paleta y los dos ojos del frente.
+export const LIMPIO={nombre:'Limpio',gris:'#9aa3a8'};
+export function personajeLimpio(){const P=paletaDe(null),i=h=>P.indexOf(h),D=nuevoDiseno();D.base=i(LIMPIO.gris);
+ const A=pincel(D,{blanco:i('#ffffff'),ojo:i('#16181b')}),ojo=['.nnnn.','bnnwwn','bnnwwn','bnnnnn','bnnnnn','.nnnn.'],M={b:'blanco',n:'ojo',w:'blanco'};
+ A.dib(F,6,17,ojo,M);A.dib(F,20,17,espejar(ojo),M);return D;}
