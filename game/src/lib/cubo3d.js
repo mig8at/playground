@@ -6,11 +6,14 @@
 // CUBO.ancho × CUBO.alto px —3 × 2 caras de CUBO.pixeles—: así todos los jugadores caben en un atlas compartido y se dibujan en una sola
 // malla (views/demo/presencia.js). Antes: cubo y dos brazos, 36 triángulos, y 9 llamadas de dibujo por jugador (un material por cara).
 // Sin esqueleto ni animaciones: al caminar se mece.
+// EL BLOQUE ALTO (2026-12-05, Miguel: «bloque alto» —casi sólo cabeza y ropa, sin brazos ni piernas—): base cuadrada de CUBO.lado y
+// CUBO.alto de alto, el doble; sigue siendo una caja de 12 triángulos. La mitad de arriba es la cabeza; la de abajo, la ropa.
 import * as THREE from 'three';
-import {DISENO,CARAS,aRGBA,deTextoDiseno,colorBaseDe} from '../engine/cubo-diseno.js';
+import {DISENO,CARAS,LADOS,CUELLO,aRGBA,deTextoDiseno,colorBaseDe} from '../engine/cubo-diseno.js';
 
-// lado: el cubo (m); piso: cuánto flota sobre el piso; pixeles: lo que mide cada cara en el lienzo; ancho × alto: el lienzo entero
-export const CUBO={lado:.9,piso:.25,pixeles:DISENO.cara,ancho:DISENO.ancho,alto:DISENO.alto,mece:{alto:.06,paso:9}};
+// lado: el ancho del bloque (m); altura: su alto (m); piso: cuánto flota sobre el piso; pixeles: el ancho de cada cara en el lienzo; ancho × alto:
+// el lienzo entero
+export const CUBO={lado:.75,altura:1.5,piso:.15,pixeles:DISENO.cara,ancho:DISENO.ancho,alto:DISENO.alto,mece:{alto:.05,paso:9}};
 // (en qué casilla del lienzo va cada cara: engine/cubo-diseno.js CARAS —el frente +z, la espalda −z, la tapa +y—)
 export {CARAS};
 
@@ -21,23 +24,24 @@ export const colorDe=nombre=>new THREE.Color().setHSL((hash(nombre||'')%360)/360
 // La geometría: un BoxGeometry de un solo grupo (una llamada de dibujo) con el uv de cada cara llevado a su casilla del lienzo. Medio
 // píxel adentro de cada casilla: con NearestFilter, el borde de una cara no toma el color de la vecina.
 let geo6=null;
-export function geoCubo6(){if(geo6)return geo6;const C=CUBO,g=new THREE.BoxGeometry(C.lado,C.lado,C.lado),uv=g.attributes.uv,m=.5/C.pixeles;
- for(let i=0;i<6;i++){const K=CARAS[i];for(let v=i*4;v<i*4+4;v++){const u0=uv.getX(v),v0=uv.getY(v);
-  uv.setXY(v,(K.c+m+u0*(1-2*m))/3,((1-K.f)+m+v0*(1-2*m))/2);}}
+export function geoCubo6(){if(geo6)return geo6;const C=CUBO,g=new THREE.BoxGeometry(C.lado,C.altura,C.lado),uv=g.attributes.uv;
+ for(let i=0;i<6;i++){const K=CARAS[i],mu=.5/K.w,mv=.5/K.h;for(let v=i*4;v<i*4+4;v++){const u0=mu+uv.getX(v)*(1-2*mu),v0=mv+uv.getY(v)*(1-2*mv);
+  uv.setXY(v,(K.x+u0*K.w)/C.ancho,1-(K.y+(1-v0)*K.h)/C.alto);}}
  g.clearGroups();g.addGroup(0,g.index.count,0);uv.needsUpdate=true;geo6=g;return g;}
 
 // Los píxeles de un cubo (RGBA, CUBO.ancho × CUBO.alto, la fila 0 abajo como una DataTexture): pinta(c, x, y, color) pinta el píxel (x, y) de
 // la cara c —x de izquierda a derecha, y de arriba abajo, mirándola de frente—.
 export function pixelesCubo(){const C=CUBO,d=new Uint8Array(C.ancho*C.alto*4);
- const pinta=(c,x,y,col)=>{const K=CARAS[c],px=K.c*C.pixeles+x,py=(1-K.f)*C.pixeles+(C.pixeles-1-y),i=(py*C.ancho+px)*4;d[i]=col[0];d[i+1]=col[1];d[i+2]=col[2];d[i+3]=col[3]??255;};
- const llena=(c,col)=>{for(let y=0;y<C.pixeles;y++)for(let x=0;x<C.pixeles;x++)pinta(c,x,y,col);};
+ const pinta=(c,x,y,col)=>{const K=CARAS[c],px=K.x+x,py=C.alto-1-(K.y+y),i=(py*C.ancho+px)*4;d[i]=col[0];d[i+1]=col[1];d[i+2]=col[2];d[i+3]=col[3]??255;};
+ const llena=(c,col,y0=0)=>{const K=CARAS[c];for(let y=y0;y<K.h;y++)for(let x=0;x<K.w;x++)pinta(c,x,y,col);};
  return {d,pinta,llena};}
 const rgb=c=>[Math.round(c.r*255),Math.round(c.g*255),Math.round(c.b*255),255];
-// El cubo de fábrica: todo del color del nombre; en el frente dos ojos y una boca en el mismo color más oscuro.
+// El bloque de fábrica: la cabeza del color del nombre, con dos ojos y una boca en el mismo color más oscuro; la ropa, del mismo color un poco
+// más oscuro (que se lea como una camiseta).
 const OJO=['.###.','#.###','#####','#####','#####','.###.'];
 const BOCA=['##########','.########.'];
 export function pixelesDeFabrica(nombre){const col=colorDe(nombre),P=pixelesCubo(),base=rgb(col),osc=rgb(col.clone().multiplyScalar(.35)),U=CUBO.pixeles/32;
- for(let c=0;c<6;c++)P.llena(c,base);
+ const ropa=rgb(col.clone().multiplyScalar(.72));for(let c=0;c<6;c++)P.llena(c,base);for(const c of LADOS)P.llena(c,ropa,CUELLO);P.llena(3,ropa);
  // (dibujados en 32 unidades por cara: cada «#» es U × U píxeles)
  const dib=(filas,x0,y0)=>filas.forEach((f,y)=>[...f].forEach((b,x)=>{if(b==='#')for(let j=0;j<U;j++)for(let i=0;i<U;i++)P.pinta(4,(x0+x)*U+i,(y0+y)*U+j,osc);}));
  dib(OJO,7,9);dib(OJO,20,9);dib(BOCA,11,21);
@@ -52,7 +56,7 @@ export function texturaCubo(d){const t=new THREE.DataTexture(d,CUBO.ancho,CUBO.a
 
 // El cubo suelto (el avatar del jugador, en carga.js; acciones3d lo sienta y lo acuesta): una malla, un material, una textura.
 export function makeCubo(nombre){const color=colorDe(nombre),holder=new THREE.Group(),tex=texturaCubo(pixelesDeFabrica(nombre)),mat=new THREE.MeshLambertMaterial({map:tex});
- const cuerpo=new THREE.Mesh(geoCubo6(),mat);cuerpo.position.y=CUBO.piso+CUBO.lado/2;cuerpo.castShadow=true;holder.add(cuerpo);holder.userData.cubo=true;
+ const cuerpo=new THREE.Mesh(geoCubo6(),mat);cuerpo.position.y=CUBO.piso+CUBO.altura/2;cuerpo.castShadow=true;holder.add(cuerpo);holder.userData.cubo=true;
  return {holder,cuerpo,color,tex,fase:0,dispose(){tex.dispose();mat.dispose();}};}
 
 // cambiarle el diseño a un cubo suelto (el propio, al guardarlo en el editor o al leerlo del servidor)
@@ -62,4 +66,4 @@ export const meceDe=(f,a=1)=>Math.abs(Math.sin(f))*CUBO.mece.alto*a;
 // la fase avanza al caminar; quieto vuelve a su lugar
 export function faseCubo(c,anda,dt){if(anda)c.fase+=dt*CUBO.mece.paso;else c.fase*=Math.max(0,1-dt*8);return anda?1:Math.min(1,Math.abs(Math.sin(c.fase)));}
 // El cubo suelto se mece; el que no se ve no se mueve (2026-12-05, Neon: se animaba igual estando oculto)
-export function moverCubo(c,anda,dt){if(c.oculto)return;const a=faseCubo(c,anda,dt);c.cuerpo.position.y=CUBO.piso+CUBO.lado/2+meceDe(c.fase,a);}
+export function moverCubo(c,anda,dt){if(c.oculto)return;const a=faseCubo(c,anda,dt);c.cuerpo.position.y=CUBO.piso+CUBO.altura/2+meceDe(c.fase,a);}

@@ -13,7 +13,7 @@
 import * as THREE from 'three';
 import {CUBO,geoCubo6,pixelesDeFabrica,pixelesDeDiseno,colorDe,colorBaseCubo,faseCubo,meceDe} from '../../lib/cubo3d.js';
 import {accionMural} from '../../lib/pinturaGuardada.js';
-export const PRESENCIA={cubosCada:1,cada:.25,suave:8,salto:12,nombreAlto:1.55,cartelCerca:18,carteles:24,capacidad:512,lejos:[14,26],lote:10,lugaresCada:.5,lugaresPorVez:8};
+export const PRESENCIA={cubosCada:1,cada:.25,suave:8,salto:12,nombreAlto:1.95,cartelCerca:18,carteles:24,capacidad:512,lejos:[14,26],lote:10,lugaresCada:.5,lugaresPorVez:8};
 // LUGARES POR CERCANÍA (2026-12-05, caras de 64 px: en el atlas de 2048 caben 160 cubos, no 672): el lugar del atlas es de los ATLAS.lugares
 // jugadores más cerca de la cámara —se reparte cada `lugaresCada` s, a lo sumo `lugaresPorVez` escrituras por vez—; el que no tiene lugar se
 // dibuja entero de su color base, como ya se ve de lejos (lejos: a 14 m empieza a fundirse, a 26 m es sólo su color).
@@ -70,7 +70,7 @@ export function crearPresencia(X){
   if((relojLugares-=dt)<=0){relojLugares=PRESENCIA.lugaresCada;repartirLugares(cam);}
   for(const p of people){const dx=p.tx-p.x,dz=p.tz-p.z,d=Math.hypot(dx,dz);p.x+=dx*k;p.z+=dz*k;p.y+=(p.ty-p.y)*k;let dy=p.tyaw-p.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));p.yaw+=dy*k;
    if(p.oculto||n>=N){p.cartel.visible=false;continue;}
-   const a=faseCubo(p,p.anda||d>.25,dt),yc=p.y+CUBO.piso+CUBO.lado/2+meceDe(p.fase,a);
+   const a=faseCubo(p,p.anda||d>.25,dt),yc=p.y+CUBO.piso+CUBO.altura/2+meceDe(p.fase,a);
    _p.set(p.x,yc,p.z);_q.setFromAxisAngle(_y,p.yaw);_m.compose(_p,_q,_s);mesh.setMatrixAt(n,_m);
    if(p.lugar<0)aSlot.setXY(n,-1,-1);else{const l=lugarDe(p.lugar);aSlot.setXY(n,l.x/ATLAS.lado,l.y/ATLAS.lado);}aBase.setXYZ(n,p.base.r,p.base.g,p.base.b);p.indice=n;n++;
    const dc=cam?Math.hypot(cam.x-p.x,cam.z-p.z):0;if(dc<=PRESENCIA.cartelCerca)cerca.push([dc,p]);else p.cartel.visible=false;}

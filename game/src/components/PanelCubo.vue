@@ -7,7 +7,7 @@
 // `guardar` con el texto (engine/cubo-diseno.js) o `cerrar`.
 import {ref,computed,onMounted,onBeforeUnmount} from 'vue';
 import * as THREE from 'three';
-import {DISENO,CARA,GROSORES,PATRONES,ESTAMPAS,disenoDeFabrica,deTextoDiseno,aTextoDiseno,copiaDe,pinta,pintaBrocha,trazo,colorDe as colorDePixel,patron,estampar,copiarCara,aRGBA,pintados,paletaDe} from '../engine/cubo-diseno.js';
+import {DISENO,CARA,GROSORES,PATRONES,ESTAMPAS,disenoDeFabrica,deTextoDiseno,aTextoDiseno,copiaDe,pinta,pintaBrocha,trazo,colorDe as colorDePixel,patron,estampar,copiarCara,aRGBA,pintados,paletaDe,CARAS,LADOS,CUELLO} from '../engine/cubo-diseno.js';
 import {geoCubo6,texturaCubo,colorDe} from '../lib/cubo3d.js';
 const props=defineProps({nombre:{type:String,required:true},inicial:{type:String,default:null},guardando:{type:Boolean,default:false},error:{type:String,default:''}});
 const emit=defineEmits(['guardar','cerrar']);
@@ -22,47 +22,51 @@ const paleta=computed(()=>(cambio.value,paletaDe(D)));
 const baseActual=computed(()=>(cambio.value,D.base)),colorBaseActual=computed(()=>(cambio.value,colorBase()));
 const NOMBRES={liso:'Liso',mitad:'Mitad y mitad',rayas:'Rayas',franjas:'Franjas',franja:'Una franja',damero:'Damero'};
 
-// LA CRUZ: dónde va cada cara (en caras de 64 px) y el tamaño de cada píxel en el lienzo (512 × 384 px)
-const C=DISENO.cara,S=2,F=C*S,EN={[CARA.tapa]:[1,0],[CARA.izquierda]:[0,1],[CARA.frente]:[1,1],[CARA.derecha]:[2,1],[CARA.espalda]:[3,1],[CARA.base]:[1,2]};
+// LA CRUZ DEL BLOQUE ALTO (2026-12-05): los cuatro lados en fila —izquierda, frente, derecha, espalda—, la tapa encima del frente y la base
+// debajo. EN: dónde va cada cara, en píxeles del diseño; S: cuánto mide cada píxel en el lienzo (512 × 512 px). La línea punteada de los
+// lados es el cuello: arriba la cabeza, abajo la ropa.
+const C=DISENO.cara,S=2,AN=4*C,AL=2*C+DISENO.lado,EN={[CARA.tapa]:[C,0],[CARA.izquierda]:[0,C],[CARA.frente]:[C,C],[CARA.derecha]:[2*C,C],[CARA.espalda]:[3*C,C],[CARA.base]:[C,C+DISENO.lado]};
+const TAM=c=>CARAS[c];
 const ROTULO={[CARA.tapa]:'tapa',[CARA.izquierda]:'izquierda',[CARA.frente]:'frente',[CARA.derecha]:'derecha',[CARA.espalda]:'espalda',[CARA.base]:'base'};
 const lienzo=ref(null),vista=ref(null);
 const hexRgb=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
 let off=null,og=null,img=null,sucio=true,cursor=null;
-function volcarPixeles(){if(!off){off=document.createElement('canvas');off.width=4*C;off.height=3*C;og=off.getContext('2d');img=og.createImageData(4*C,3*C);}
+function volcarPixeles(){if(!off){off=document.createElement('canvas');off.width=AN;off.height=AL;og=off.getContext('2d');img=og.createImageData(AN,AL);}
  const d=img.data,pal=paletaDe(D).map(h=>hexRgb(h||colorBase()));d.fill(0);
- for(const [c,[cx,cy]] of Object.entries(EN))for(let y=0;y<C;y++)for(let x=0;x<C;x++){
-  const col=pal[colorDePixel(D,+c,x,y)],i=((cy*C+y)*4*C+cx*C+x)*4;d[i]=col[0];d[i+1]=col[1];d[i+2]=col[2];d[i+3]=255;}
+ for(const [c,[cx,cy]] of Object.entries(EN)){const K=TAM(+c);for(let y=0;y<K.h;y++)for(let x=0;x<K.w;x++){
+  const col=pal[colorDePixel(D,+c,x,y)],i=((cy+y)*AN+cx+x)*4;d[i]=col[0];d[i+1]=col[1];d[i+2]=col[2];d[i+3]=255;}}
  og.putImageData(img,0,0);sucio=false;}
 function dibujar(actualiza3d=true){const cv=lienzo.value;if(!cv)return;if(sucio)volcarPixeles();
  const g=cv.getContext('2d');g.clearRect(0,0,cv.width,cv.height);g.imageSmoothingEnabled=false;g.drawImage(off,0,0,cv.width,cv.height);
- for(const [c,[cx,cy]] of Object.entries(EN)){const x0=cx*F,y0=cy*F;
-  g.strokeStyle='rgba(0,0,0,.08)';g.lineWidth=1;g.beginPath();for(let k=8;k<C;k+=8){g.moveTo(x0+k*S+.5,y0);g.lineTo(x0+k*S+.5,y0+F);g.moveTo(x0,y0+k*S+.5);g.lineTo(x0+F,y0+k*S+.5);}g.stroke();
-  g.strokeStyle='rgba(0,0,0,.18)';g.beginPath();for(let k=16;k<C;k+=16){g.moveTo(x0+k*S+.5,y0);g.lineTo(x0+k*S+.5,y0+F);g.moveTo(x0,y0+k*S+.5);g.lineTo(x0+F,y0+k*S+.5);}g.stroke();
-  g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=2;g.strokeRect(x0+1,y0+1,F-2,F-2);
-  if(espejo.value){g.strokeStyle='rgba(46,232,138,.7)';g.setLineDash([4,4]);g.beginPath();g.moveTo(x0+F/2,y0);g.lineTo(x0+F/2,y0+F);g.stroke();g.setLineDash([]);}
-  g.font='600 11px system-ui';g.fillStyle='rgba(255,255,255,.9)';g.strokeStyle='rgba(0,0,0,.6)';g.lineWidth=3;g.strokeText(ROTULO[c],x0+5,y0+F-6);g.fillText(ROTULO[c],x0+5,y0+F-6);}
- if(cursor){const [cx,cy]=EN[cursor.c],x0=cx*F,y0=cy*F,s=herramienta.value==='pincel'?grosor.value:1,o=(s-1)>>1;
-  const caja=(px,py)=>{const a=Math.max(0,px),b=Math.max(0,py),a1=Math.min(C,px+s),b1=Math.min(C,py+s);if(a1<=a||b1<=b)return;
+ for(const [c,[cx,cy]] of Object.entries(EN)){const K=TAM(+c),x0=cx*S,y0=cy*S,FW=K.w*S,FH=K.h*S;
+  const lineas=(paso,alfa)=>{g.strokeStyle=`rgba(0,0,0,${alfa})`;g.lineWidth=1;g.beginPath();for(let k=paso;k<K.w;k+=paso){g.moveTo(x0+k*S+.5,y0);g.lineTo(x0+k*S+.5,y0+FH);}for(let k=paso;k<K.h;k+=paso){g.moveTo(x0,y0+k*S+.5);g.lineTo(x0+FW,y0+k*S+.5);}g.stroke();};
+  lineas(8,.08);lineas(16,.18);
+  g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=2;g.strokeRect(x0+1,y0+1,FW-2,FH-2);
+  if(LADOS.includes(+c)){g.strokeStyle='rgba(255,255,255,.7)';g.setLineDash([6,4]);g.beginPath();g.moveTo(x0,y0+CUELLO*S+.5);g.lineTo(x0+FW,y0+CUELLO*S+.5);g.stroke();g.setLineDash([]);}
+  if(espejo.value){g.strokeStyle='rgba(46,232,138,.7)';g.setLineDash([4,4]);g.beginPath();g.moveTo(x0+FW/2,y0);g.lineTo(x0+FW/2,y0+FH);g.stroke();g.setLineDash([]);}
+  g.font='600 11px system-ui';g.fillStyle='rgba(255,255,255,.9)';g.strokeStyle='rgba(0,0,0,.6)';g.lineWidth=3;g.strokeText(ROTULO[c],x0+5,y0+FH-6);g.fillText(ROTULO[c],x0+5,y0+FH-6);}
+ if(cursor){const [cx,cy]=EN[cursor.c],K=TAM(cursor.c),x0=cx*S,y0=cy*S,s=herramienta.value==='pincel'?grosor.value:1,o=(s-1)>>1;
+  const caja=(px,py)=>{const a=Math.max(0,px),b=Math.max(0,py),a1=Math.min(K.w,px+s),b1=Math.min(K.h,py+s);if(a1<=a||b1<=b)return;
    g.fillStyle=colorDeIndice(pincel.value);g.globalAlpha=.45;g.fillRect(x0+a*S,y0+b*S,(a1-a)*S,(b1-b)*S);g.globalAlpha=1;
    g.strokeStyle='rgba(0,0,0,.85)';g.lineWidth=2;g.strokeRect(x0+a*S+.5,y0+b*S+.5,(a1-a)*S-1,(b1-b)*S-1);
    g.strokeStyle='#fff';g.lineWidth=1;g.strokeRect(x0+a*S+.5,y0+b*S+.5,(a1-a)*S-1,(b1-b)*S-1);};
-  const px=cursor.x-o,py=cursor.y-o;caja(px,py);if(espejo.value)caja(C-px-s,py);}
+  const px=cursor.x-o,py=cursor.y-o;caja(px,py);if(espejo.value)caja(K.w-px-s,py);}
  if(actualiza3d)actualizarVista();}
 // (del puntero a la cara y el píxel)
 function posCanvas(e){const cv=lienzo.value,r=cv.getBoundingClientRect();return {px:(e.clientX-r.left)*cv.width/r.width,py:(e.clientY-r.top)*cv.height/r.height};}
-function enCara(e,c){const {px,py}=posCanvas(e),[cx,cy]=EN[c];return {c,x:Math.floor((px-cx*F)/S),y:Math.floor((py-cy*F)/S)};}
+function enCara(e,c){const {px,py}=posCanvas(e),[cx,cy]=EN[c];return {c,x:Math.floor(px/S-cx),y:Math.floor(py/S-cy)};}
 function bajo(e){const {px,py}=posCanvas(e);
- for(const [c,[cx,cy]] of Object.entries(EN)){const x=Math.floor((px-cx*F)/S),y=Math.floor((py-cy*F)/S);if(x>=0&&y>=0&&x<C&&y<C)return {c:+c,x,y};}return null;}
+ for(const [c,[cx,cy]] of Object.entries(EN)){const K=TAM(+c),x=Math.floor(px/S-cx),y=Math.floor(py/S-cy);if(x>=0&&y>=0&&x<K.w&&y<K.h)return {c:+c,x,y};}return null;}
 const recordar=()=>{historial.push(copiaDe(D));if(historial.length>40)historial.shift();};
-function balde(c,x,y,col){const de=colorDePixel(D,c,x,y);if(de===col)return;const pila=[[x,y]];while(pila.length){const [a,b]=pila.pop();if(a<0||b<0||a>=C||b>=C||colorDePixel(D,c,a,b)!==de)continue;pinta(D,c,a,b,col,espejo.value);pila.push([a+1,b],[a-1,b],[a,b+1],[a,b-1]);}}
+function balde(c,x,y,col){const de=colorDePixel(D,c,x,y);if(de===col)return;const pila=[[x,y]];while(pila.length){const [a,b]=pila.pop();if(a<0||b<0||a>=TAM(c).w||b>=TAM(c).h||colorDePixel(D,c,a,b)!==de)continue;pinta(D,c,a,b,col,espejo.value);pila.push([a+1,b],[a-1,b],[a,b+1],[a,b-1]);}}
 let apretado=false,caraActiva=null,ultimo=null;
-const acota=v=>Math.max(-C,Math.min(2*C,v));
+const acota=v=>Math.max(-C,Math.min(3*C,v));
 function abajo(e){const b=bajo(e);if(!b)return;e.target.setPointerCapture?.(e.pointerId);recordar();cursor=b;
  if(herramienta.value==='balde'){balde(b.c,b.x,b.y,pincel.value);apretado=false;caraActiva=null;ultimo=null;}
  else{apretado=true;caraActiva=b.c;ultimo={x:b.x,y:b.y};pintaBrocha(D,b.c,b.x,b.y,pincel.value,grosor.value,espejo.value);}
  sucio=true;cambio.value++;dibujar(true);}
 function mueve(e){if(apretado&&caraActiva!=null){const p=enCara(e,caraActiva),x=acota(p.x),y=acota(p.y);
-  cursor=p.x>=0&&p.y>=0&&p.x<C&&p.y<C?p:null;
+  cursor=p.x>=0&&p.y>=0&&p.x<TAM(caraActiva).w&&p.y<TAM(caraActiva).h?p:null;
   const ok=trazo(D,caraActiva,ultimo.x,ultimo.y,x,y,pincel.value,grosor.value,espejo.value);
   ultimo={x,y};if(ok){sucio=true;cambio.value++;dibujar(true);}else dibujar(false);return;}
  const b=bajo(e);if(b?.c!==cursor?.c||b?.x!==cursor?.x||b?.y!==cursor?.y){cursor=b;dibujar(false);}}
@@ -83,7 +87,7 @@ const guardar=()=>emit('guardar',aTextoDiseno(D));
 let R=null,escena,cam,malla,tex,reloj=0,cuadro=0;
 function actualizarVista(){if(!tex)return;tex.image.data.set(aRGBA(D,colorNombre));tex.needsUpdate=true;}
 onMounted(()=>{dibujar();try{R=new THREE.WebGLRenderer({canvas:vista.value,antialias:true,alpha:true});}catch{R=null;}if(!R)return;R.setPixelRatio(Math.min(2,devicePixelRatio||1));R.setSize(200,200,false);R.outputColorSpace=THREE.SRGBColorSpace;
- escena=new THREE.Scene();cam=new THREE.PerspectiveCamera(32,1,.1,20);cam.position.set(0,1.1,3.2);cam.lookAt(0,0,0);
+ escena=new THREE.Scene();cam=new THREE.PerspectiveCamera(32,1,.1,20);cam.position.set(0,1.1,4);cam.lookAt(0,0,0);
  escena.add(new THREE.HemisphereLight('#ffffff','#8a8f99',1.6));const sol=new THREE.DirectionalLight('#ffffff',1.6);sol.position.set(2,3,2.5);escena.add(sol);
  tex=texturaCubo(aRGBA(D,colorNombre));malla=new THREE.Mesh(geoCubo6(),new THREE.MeshLambertMaterial({map:tex}));escena.add(malla);
  const anda=t=>{cuadro=requestAnimationFrame(anda);const dt=reloj?(t-reloj)/1000:0;reloj=t;malla.rotation.y+=dt*.8;malla.rotation.x=.12*Math.sin(t/1600);R.render(escena,cam);};cuadro=requestAnimationFrame(anda);});
@@ -93,10 +97,10 @@ onBeforeUnmount(()=>{cancelAnimationFrame(cuadro);malla?.material.dispose();tex?
 <template>
  <div class="fondo-cubo" @keydown.esc="emit('cerrar')">
   <section class="cubo-editor" role="dialog" aria-label="Tu cubo">
-   <header><div><b>Tu cubo</b><p>Pinta sus seis caras. Así te ven los demás jugadores: lo que más se ve en una multitud es la espalda.</p></div>
+   <header><div><b>Tu cubo</b><p>Pinta sus seis caras: arriba de la línea punteada va la cabeza y abajo la ropa. Así te ven los demás jugadores; en una multitud, lo que más se ve es la espalda.</p></div>
     <button class="x" @click="emit('cerrar')" aria-label="Cerrar">×</button></header>
    <div class="cuerpo">
-    <div class="cruz"><canvas ref="lienzo" :width="4*F" :height="3*F" @pointerdown="abajo" @pointermove="mueve" @pointerup="suelta" @pointercancel="suelta" @pointerleave="sale" aria-label="Las seis caras del cubo, desplegadas"></canvas>
+    <div class="cruz"><canvas ref="lienzo" :width="AN*S" :height="AL*S" @pointerdown="abajo" @pointermove="mueve" @pointerup="suelta" @pointercancel="suelta" @pointerleave="sale" aria-label="Las seis caras del cubo, desplegadas"></canvas>
      <div class="pie-cruz"><small>{{ hechos }} de {{ DISENO.ancho*DISENO.alto }} píxeles pintados</small><div class="fila"><button @click="deshacer">Deshacer</button><button @click="deFabrica">De fábrica</button></div></div></div>
     <div class="lado">
      <canvas ref="vista" class="vista" width="200" height="200" aria-label="Tu cubo girando"></canvas>
