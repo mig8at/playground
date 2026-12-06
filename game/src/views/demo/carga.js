@@ -20,7 +20,7 @@ import {cargarEstado} from '../../lib/estadoGuardado.js';
 import {aberturasDeCasas,vistaDesde} from '../../engine/portales.js';
 import {abiertas,puertaClave} from '../../engine/estadoMundo.js';
 import {cerradurasDe,adentroCerrado,puertaTrancadaEn,trancada} from '../../engine/propiedad.js';
-import {viviendaDePropiedad} from '../../engine/duenos.js';
+import {viviendaDePropiedad,propiedadDeVivienda} from '../../engine/duenos.js';
 import {createColorPlano} from '../../lib/colorPlano3d.js';
 import {aparecerEn,sitiosDe} from '../../engine/aparecer.js';
 import {createMapaPintable} from '../../lib/grafitis3d.js';
@@ -203,6 +203,11 @@ let ayudaEsquinas=true;
 // la isla, cerca de (x, z) a la altura de los pies (cada una: {cx, cz, cy, seg, a, abierta, alternar, trancada}).
 function puertasCerca(x,z,F,r=1.5){return [...(X.world?.puertasCerca?.(x,z,F,r)||[]),...(X.barrios?.puertasCerca?.(x,z,F,r)||[]),...(X.viviendas?.puertasCerca?.(x,z,F,r)||[]),...(X.island?.puertasCerca?.(x,z,F,r)||[])];}
 // la más cercana que se puede abrir o cerrar (no las trancadas: esas se fuerzan)
+// LA PUERTA DE UNA VIVIENDA QUE NO ES MÍA (2026-12-06, Miguel: «que la persona se acerque a la puerta del apartamento y salga la opción de
+// comprar»): la trancada más cerca, a la altura del jugador (las mías no están trancadas: se abren con E). {p, d, propiedad} o null.
+function casaParaE(){const R=X.cerraduras;if(!R||X.drone.value)return null;let best=null,bd=1.3;
+ for(const p of R.puertas){if(p.y==null||R.abiertas.has(p.vivienda)||Math.abs(X.player.feet-p.y)>1.2)continue;const d=distSeg(X.player.x,X.player.z,[p.x0,p.z0,p.x1,p.z1]);if(d<bd){bd=d;best=p;}}
+ const k=best&&propiedadDeVivienda(best.vivienda);return k?{p:best,d:bd,propiedad:k}:null;}
 function puertaParaE(){let best=null,bd=1.3;for(const p of puertasCerca(X.player.x,X.player.z,X.player.feet,1.6)){if(p.trancada())continue;const d=distSeg(X.player.x,X.player.z,p.seg);if(d<bd){bd=d;best=p;}}return best?{p:best,d:bd}:null;}
 // (todas las hojas de esa puerta —la doble de calle tiene dos—: abiertas o cerradas juntas)
 // (y se anota en el estado del mundo: queda así al volver —anotar=false al reponer lo guardado—)
@@ -229,4 +234,4 @@ function caminar(mx,mz){
  const x=X.player.x,z=X.player.z;if(!hit(x+mx,z))X.player.x+=mx;if(!hit(X.player.x,z+mz))X.player.z+=mz;
  if(!ayudaEsquinas||(X.player.x-x)**2+(X.player.z-z)**2>.09*(mx*mx+mz*mz))return;
  for(const a of [.26,.52,.79,1.05,1.31])for(const sg of [1,-1]){const c=Math.cos(a),sn=Math.sin(a)*sg,k=Math.max(.5,c),rx=(mx*c-mz*sn)*k,rz=(mx*sn+mz*c)*k;if(!hit(x+rx,z+rz)){X.player.x=x+rx;X.player.z=z+rz;return;}}}
- return {ponerDuenos,fps,puertaParaE,caminar,enPared,groundHere,alternarPuerta,load,puertasCerca,otherCity,setTeam,get ayudaEsquinas(){return ayudaEsquinas;},set ayudaEsquinas(v){ayudaEsquinas=v;}};}
+ return {ponerDuenos,fps,puertaParaE,casaParaE,caminar,enPared,groundHere,alternarPuerta,load,puertasCerca,otherCity,setTeam,get ayudaEsquinas(){return ayudaEsquinas;},set ayudaEsquinas(v){ayudaEsquinas=v;}};}

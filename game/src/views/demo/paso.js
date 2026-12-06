@@ -14,6 +14,7 @@ function step(dt){
  if(X.acciones?.activa){X.acciones.update(dt,quiere);X.accionAlterna.value='';X.accionTexto.value=X.acciones.fase==='quieto'?'Levantarse':'';
   X.fps.step(dt,false,0);return;}
  if(X.acciones&&(X.accionReloj-=dt)<=0){X.accionReloj=.15;X.accionCerca=X.acciones.cerca();{const pu=X.puertaParaE();if(pu&&(!X.accionCerca||pu.d<.9))X.accionCerca={puerta:pu.p,texto:pu.p.abierta?(pu.p.garaje?'Cerrar el garaje':'Cerrar la puerta'):(pu.p.garaje?'Abrir el garaje':'Abrir la puerta')};}
+  {const ca=X.casaParaE?.();if(ca&&(!X.accionCerca||ca.d<.9))X.accionCerca={casa:ca,texto:X.textoCasa(ca.propiedad)};}/* (2026-12-06: comprar en la puerta) */
   {const cc=X.carroCerca();if(cc&&(!X.accionCerca||cc.d<1.6))X.accionCerca={carro:cc.x,texto:esMio(X.estado,cc.x.id)?`Tu ${cc.x.nombre}`:`Ver el ${cc.x.nombre} · ${X.plata(cc.x.precio)}`};}
   X.accionTexto.value=X.accionCerca?.texto||'';X.accionAlterna.value=(X.accionCerca?.cortina||X.accionCerca?.alterna)?.texto||'';}
  X.miraTexto.value=X.MIRA_.mirado?(X.MIRA_.mirado.puede?`Clic · pintar ${X.MIRA_.mirado.nombre}`:X.MIRA_.mirado.nombre[0].toUpperCase()+X.MIRA_.mirado.nombre.slice(1)+' · no es tuyo'):'';

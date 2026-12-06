@@ -5,39 +5,34 @@
 //  2. el personaje (2026-12-06, components/ElegirPersonaje.vue): el nombre y el bloque —el tuyo, el limpio o uno armado, pintado encima—.
 //     Aceptar lo guarda en el servidor (uno por jugador, sirve en todas las ciudades) y sigue;
 //  3. el país (engine/lugares.js PAISES): por ahora, Colombia;
-//  4. la ciudad del país, con su plano chico: por ahora, Bogotá. Mientras se elige, su plano se arma y se guarda
-//     (lib/mapasGuardados.js): la ciudad abre más rápido;
-//  5. comprar (2026-12-06, components/PasoCompras.vue): tu apartamento gratis y, si alcanza, uno más grande o un carro; se puede saltar.
-//     «Entrar a la ciudad» lleva a /ciudad?lugar=bogota, la ciudad para caminar.
+//  4. la ciudad del país, con su plano chico: por ahora, Bogotá. Elegirla lleva a /ciudad?lugar=bogota, la ciudad para
+//     caminar. Mientras se elige, su plano se arma y se guarda (lib/mapasGuardados.js): la ciudad abre más rápido.
+// (2026-12-06: hubo un paso de comprar —el apartamento, uno más grande o un carro— antes de entrar; Miguel: «que sólo dentro del juego se
+// compre carro y casa, porque no tiene sentido comprar antes». Se compra en la ciudad: la casa en su puerta, el carro en el concesionario)
 // Abajo, chico, las herramientas: el plano 2D y el catálogo. La entrada vieja —salas, bandos, perfil de policía o ladrón—
-// quedó en before/src/views/InicioView.vue. ?paso=titulo|personaje|pais|ciudad|compras vuelve directo a una pantalla mientras se itera.
+// quedó en before/src/views/InicioView.vue. ?paso=titulo|personaje|pais|ciudad vuelve directo a una pantalla mientras se itera.
 import {ref,computed,watch,onMounted,onBeforeUnmount} from 'vue';
 import {useRoute,useRouter} from 'vue-router';
 import '@fontsource/bungee/400.css';
 import '@fontsource-variable/rubik';
 import MiniMapa from '../components/MiniMapa.vue';
 import ElegirPersonaje from '../components/ElegirPersonaje.vue';
-import PasoCompras from '../components/PasoCompras.vue';
 import {usuarioActual,sesionGuardada,accionMural,leerGente} from '../lib/pinturaGuardada.js';
 import {claveCiudad} from '../engine/grafiti.js';
-import {PAISES,ciudadDe} from '../engine/lugares.js';
+import {PAISES} from '../engine/lugares.js';
 import {precargar} from '../lib/mapasGuardados.js';
 
 const route=useRoute(),router=useRouter();
-const PASOS=['titulo','personaje','pais','ciudad','compras'];
+const PASOS=['titulo','personaje','pais','ciudad'];
 const paso=ref(PASOS.includes(route.query.paso)?route.query.paso:'titulo');
 const paisId=ref(PAISES.some(p=>p.id===route.query.pais)?route.query.pais:PAISES[0].id);
 const pais=computed(()=>PAISES.find(p=>p.id===paisId.value));
-// (la ciudad elegida, para el paso de comprar: ?lugar=)
-const lugarId=ref(ciudadDe(route.query.lugar)?route.query.lugar:null);const lugar=computed(()=>lugarId.value?ciudadDe(lugarId.value):null);
-if(paso.value==='compras'&&!lugar.value)paso.value='ciudad';
-watch([paso,paisId,lugarId],([p,q,l])=>router.replace({query:{paso:p,...(p==='ciudad'?{pais:q}:{}),...(p==='compras'?{lugar:l}:{})}}));
+watch([paso,paisId],([p,q])=>router.replace({query:{paso:p,...(p==='ciudad'?{pais:q}:{})}}));
 // (los planos de las ciudades del país, armados y guardados mientras se elige: estado por semilla)
 const planos=ref({});
 const prepararPlanos=()=>precargar(pais.value.ciudades.map(c=>({seed:c.semilla,team:c.tamano,parks:true})),(a,e)=>{planos.value={...planos.value,[a.seed]:e};});
 function elegirPais(p){paisId.value=p.id;paso.value='ciudad';}
-function elegirCiudad(c){lugarId.value=c.id;paso.value='compras';}
-function entrarCiudad(){router.push({path:'/ciudad',query:{lugar:lugarId.value}});}
+function elegirCiudad(c){router.push({path:'/ciudad',query:{lugar:c.id}});}
 watch(paso,p=>{if(p==='ciudad')prepararPlanos();if(p==='personaje')leerMio();contarGente();});
 // LA GENTE CONECTADA (2026-12-06, Miguel: «que salga cuántas personas están en el país, luego en la ciudad»): la de cada ciudad, contada en el
 // servidor (los que caminan ahí ahora); la del país, la suma de sus ciudades. Se pregunta al llegar al país o a la ciudad y cada GENTE.cada s.
@@ -58,7 +53,7 @@ async function aceptarPersonaje({nombre,diseno}){const P=personaje.value;P.guard
  const r=await accionMural(PRIMERA.semilla,PRIMERA.tamano,nombre,{accion:'cubo',diseno});P.guardando=false;
  if(!r?.ok){P.error=r?.razon||'No se pudo guardar: sin conexión con el servidor.';return;}
  if(!P.sesion)try{localStorage.setItem('fuga.usuario',nombre);}catch{}P.nombre=nombre;P.mio=diseno;paso.value='pais';}
-onMounted(()=>{if(paso.value==='ciudad')prepararPlanos();if(paso.value==='personaje')leerMio();contarGente();if(import.meta.env.DEV)window.__inicio={paso,paisId,elegirPais,elegirCiudad,entrarCiudad,planos};});
+onMounted(()=>{if(paso.value==='ciudad')prepararPlanos();if(paso.value==='personaje')leerMio();contarGente();if(import.meta.env.DEV)window.__inicio={paso,paisId,elegirPais,elegirCiudad,planos};});
 </script>
 
 <template>
@@ -91,9 +86,6 @@ onMounted(()=>{if(paso.value==='ciudad')prepararPlanos();if(paso.value==='person
    </div>
   </section>
 
-  <!-- 5. comprar -->
-  <PasoCompras v-else-if="paso==='compras'" :ciudad="lugar" :yo="personaje.nombre" @entrar="entrarCiudad" @volver="paso='ciudad'"/>
-
   <!-- 4. la ciudad -->
   <section v-else class="eleccion">
    <header><button class="volver" @click="paso='pais'" aria-label="Volver a los países">‹</button><h2>{{ pais.nombre }} · ¿qué ciudad?</h2></header>
@@ -101,7 +93,7 @@ onMounted(()=>{if(paso.value==='ciudad')prepararPlanos();if(paso.value==='person
     <button v-for="c in pais.ciudades" :key="c.id" class="tarjeta ciudad" @click="elegirCiudad(c)">
      <div class="plano"><MiniMapa :ciudad="c.semilla" :equipo="c.tamano" :real="planos[c.semilla]==='listo'" /></div>
      <b>{{ c.nombre }}</b><small>{{ c.lema }}</small>
-     <span v-if="enCiudad(c)!=null" class="gente" :class="{hay:enCiudad(c)>0}"><i aria-hidden="true"></i>{{ conectados(enCiudad(c)) }}</span><span class="ir">Elegir ›</span>
+     <span v-if="enCiudad(c)!=null" class="gente" :class="{hay:enCiudad(c)>0}"><i aria-hidden="true"></i>{{ conectados(enCiudad(c)) }}</span><span class="ir">Caminar la ciudad ›</span>
     </button>
    </div>
   </section>

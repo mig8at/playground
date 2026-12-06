@@ -16,6 +16,8 @@ export function puedePintar(w,usuario,duenos){const k=propiedadDePared(w);if(!k)
 export function razonParaNoTomar(clave,dueno,usuario,mias){const c=claseDePropiedad(clave);if(!c)return 'Esa propiedad no existe.';if(dueno&&dueno!==usuario)return 'Esa propiedad ya tiene dueño.';if(dueno===usuario)return null;
  if(mias>=DUENOS.gratis)return 'Ya tienes tu propiedad gratis: las demás se comprarán con la moneda del juego.';if(c!==DUENOS.claseGratis)return 'La propiedad gratis es un departamento.';return null;}
 // La vivienda de una propiedad (engine/viviendas.js: «L<lote>:<apto>», «C<casa>»): para abrirle la puerta a su dueño (engine/propiedad.js).
-export const viviendaDePropiedad=clave=>{let m=/^L(\d+)-(\d+)$/.exec(clave);if(m)return `L${m[1]}:${m[2]}`;m=/^M(\d+)$/.exec(clave);return m?'C'+m[1]:null;};
+export const viviendaDePropiedad=clave=>{let m=/^L(\d+)-(\d+)$/.exec(clave);if(m)return `L${m[1]}:${m[2]}`;m=/^L(\d+)-CASA$/.exec(clave);if(m)return `L${m[1]}:casa`;/* (la casa de un lote: hasta 2026-12-06 no tenía vivienda y su puerta no se abría a su dueño) */m=/^M(\d+)$/.exec(clave);return m?'C'+m[1]:null;};
+// (al revés: la vivienda de una puerta —viviendas.js— a su propiedad —propiedades.js—; 2026-12-06, comprar en la puerta)
+export const propiedadDeVivienda=v=>{let m=/^L(\d+):(\d+)$/.exec(v);if(m)return `L${m[1]}-${m[2]}`;m=/^L(\d+):casa$/.exec(v);if(m)return `L${m[1]}-CASA`;m=/^C(\d+)$/.exec(v);return m?'M'+m[1]:null;};
 // LA QUE SE ENTREGA AL ENTRAR (2026-11-29: «una gratis al entrar»): el departamento libre más chico. props: propiedadesDe(bp); duenos: {clave: usuario}
 export function propiedadDeEntrada(props,duenos){let mejor=null;for(const p of props){if(p.clase!==DUENOS.claseGratis||p.duplex||duenos[p.id])continue;if(!mejor||p.area<mejor.area||(p.area===mejor.area&&p.id<mejor.id))mejor=p;}return mejor;}

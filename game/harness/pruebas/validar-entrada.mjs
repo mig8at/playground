@@ -4,8 +4,7 @@
 //  · «Entrar» lleva al personaje (2026-12-06): el limpio está en la lista, pintar sobre el 3D lo marca como pintado y «Aceptar» guarda el
 //    bloque en el servidor y lleva a los países;
 //  · el país y la ciudad dicen cuánta gente hay conectada (2026-12-06);
-//  · la ciudad lleva a comprar (2026-12-06): el apartamento de entrada es suyo y gratis, hay sugerencias con precio y los carros de los
-//    concesionarios; comprar el más barato lo cobra de la billetera, y «Entrar a la ciudad» lleva a /ciudad?lugar=<ciudad>;
+//  · la ciudad lleva a /ciudad?lugar=<ciudad> (carro y casa se compran adentro: en la puerta y en el concesionario);
 //  · la ciudad arma su mundo con la semilla de ese lugar (engine/lugares.js) y dice dónde se está («Bogotá, Colombia»).
 // Uso: node harness/pruebas/validar-entrada.mjs
 import {abrirNavegador} from './navegador.mjs';
@@ -45,15 +44,6 @@ try{
  const gente=await P.evaluar(`(async()=>{for(let i=0;i<40;i++){const g=[...document.querySelectorAll('.tarjeta.ciudad .gente')].map(e=>e.textContent.trim());if(g.length&&!/^Nadie/.test(g[0]))return g[0];await new Promise(r=>setTimeout(r,500));}return document.querySelector('.tarjeta.ciudad .gente')?.textContent||null;})()`,{tiempo:30000});
  clearInterval(vivo);med.push(`gente en ${ciudad.nombre}: «${gente}»`);if(!gente||!/\d+ persona/.test(gente))fallas.push('la ciudad no dice la gente conectada: '+gente);
  if(!await clic('.tarjeta.ciudad'))fallas.push('no hay ciudad para elegir');
- // (comprar: el apartamento de entrada, las sugerencias, los carros; se compra el más barato y se entra)
- const co=await P.evaluar(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));for(let i=0;i<240&&!(window.__compras&&window.__compras.listo.value);i++)await W(500);const C=window.__compras;if(!C?.listo.value)return null;
-  const antes=C.billetera.value,x=[...C.carros.value].sort((a,b)=>a.precio-b.precio).find(c=>!c.mio);if(x)C.comprarCarro(x);await W(200);
-  const r={url:location.search,mia:C.mia.value&&{id:C.mia.value.id,nombre:C.mia.value.nombre},sugeridas:C.sugeridas.value.map(p=>p.clase+' '+p.precio),carros:C.carros.value.length,antes,despues:C.billetera.value,precio:x?.precio||0,mio:x?C.carros.value.find(c=>c.id===x.id)?.mio:null};
-  document.querySelector('.pie .cta').click();return r;})()`,{tiempo:180000});
- if(!co)fallas.push('el paso de comprar no abrió');else{med.push(`comprar: tu apartamento ${co.mia?.nombre||'—'} · sugeridas ${co.sugeridas.join(', ')} · ${co.carros} carros · billetera ${co.antes} → ${co.despues}`);
-  if(!co.url.includes('paso=compras'))fallas.push('la ciudad no llevó a comprar: '+co.url);if(!co.mia)fallas.push('no se entregó el apartamento de entrada');if(!co.sugeridas.length)fallas.push('no hay sugerencias para mudarse');
-  if(co.carros&&(co.despues!==co.antes-co.precio||!co.mio))fallas.push('comprar el carro no lo cobró o no quedó suyo');
-  if(co.mia)await fetch(`${base}/api/pintura`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({accion:'dejar',ciudad:claveCiudad(ciudad.semilla,ciudad.tamano),usuario:U,propiedad:co.mia.id})}).catch(()=>null);/* (se devuelve: no gasta departamentos) */}
  let d=null;for(let k=0;k<60&&!d;k++){await espera(2000);try{d=await P.evaluar(`(()=>{const d=window.__demo;return d?.world&&d.tiempos?.total?{url:location.pathname+location.search,semilla:d.plan?.seed,total:d.tiempos.total,donde:document.querySelector('.where small')?.textContent||''}:null;})()`);}catch{}}
  if(!d)fallas.push('la ciudad no arrancó');else{med.push(`ciudad: ${d.url} · semilla ${d.semilla} · lista en ${(d.total/1000).toFixed(1)} s · «${d.donde.split('·')[0].trim()}»`);
   if(!d.url.startsWith(`/ciudad?lugar=${ciudad.id}`))fallas.push('la ciudad no abre su lugar: '+d.url);
@@ -61,4 +51,4 @@ try{
   if(!d.donde.includes(`${ciudad.nombre}, ${pais.nombre}`))fallas.push('la ciudad no dice dónde se está: '+d.donde);}
  for(const x of errores(P).slice(0,3))fallas.push('error en la página: '+String(x).slice(0,160));}
 catch(err){fallas.push('el validador se cortó: '+String(err?.message||err).slice(0,200));}
-finally{console.log(`entrada · el título, el personaje, el país y la ciudad con su gente, comprar y entrar a caminarla`);for(const m of med)console.log('  '+m);console.log(`fallas: ${fallas.length}`);for(const f of fallas)console.log('  '+f);await N.cerrar();process.exit(0);}
+finally{console.log(`entrada · el título, el personaje, el país y la ciudad con su gente, y entrar a caminarla`);for(const m of med)console.log('  '+m);console.log(`fallas: ${fallas.length}`);for(const f of fallas)console.log('  '+f);await N.cerrar();process.exit(0);}
