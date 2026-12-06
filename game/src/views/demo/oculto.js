@@ -77,7 +77,7 @@ function actualizarVisibles(){const B=V_.world?.buildings;if(!B?.setVisibles)ret
  // (en la azotea se está afuera: el último piso es floors−1; 2026-10-16, Miguel: «subí a la terraza y desaparecieron los
  // edificios» —los pies quedan 0,1 mm bajo el techo y dentro() decía que sí: se calculaba lo visible desde un piso que no
  // existe y se apagaba todo lo demás—)
- if(lot>=0&&!V_.drone.value&&V_.world.dentro?.(V_.player.x,V_.player.z,V_.player.feet+1)){const Lw=V_.world.lots.get(lot),R=Lw?.raise||0,f=Math.max(0,(V_.player.feet-R)/3),n0=Math.floor(f+.05);if(n0<(Lw?.floors??99))key=lot+':'+n0+(f-n0>.15&&n0+1<(Lw?.floors??99)?'+':'')+'|'+abiertasDe(lot,n0)+'|'+abiertasDe(lot,n0+1);}
+ if(lot>=0&&!V_.drone.value&&!V_.volando&&V_.world.dentro?.(V_.player.x,V_.player.z,V_.player.feet+1)){const Lw=V_.world.lots.get(lot),R=Lw?.raise||0,f=Math.max(0,(V_.player.feet-R)/3),n0=Math.floor(f+.05);if(n0<(Lw?.floors??99))key=lot+':'+n0+(f-n0>.15&&n0+1<(Lw?.floors??99)?'+':'')+'|'+abiertasDe(lot,n0)+'|'+abiertasDe(lot,n0+1);}
  // DESDE LA CALLE (2026-11-23, Miguel: «el occlusion culling… que calcule sólo lo que tiene a la vista, más un desfase a los
  // costados para aprovechar el movimiento de la cámara»): con puertas y ventanas herméticas, lo que está detrás de la primera
  // fila de fachadas no se dibuja. visiblesCalle tira rayos desde la cámara sobre el plano en su ángulo de visión más

@@ -70,7 +70,7 @@ function mundoDeLote(lote){const L=X.plan.lots[lote],vacio=new Uint8Array(X.city
    if(o.isBatchedMesh)return;bb.setFromObject(o);if(!bb.isEmpty()&&!bb.intersectsBox(caja))fuera.push(o);});
   for(const o of fuera)o.visible=false;}
  return {group:w.group,world:w,dispose:()=>w.dispose()};}
-function entrarEdificio(lote){if(esCasa(lote))return entrarCasa(+lote.slice(1));const L=X.plan.lots[lote];if(!L?.parts?.length||X.edificio.value)return;X.seleccion=[];X.seleccionN.value=0;X.adentroSel.value=false;X.zonaSel=null;X.avisoSel='';X.recuadro?.ocultar();
+function entrarEdificio(lote,{pintar=true}={}){if(esCasa(lote))return entrarCasa(+lote.slice(1),{pintar});/* (pintar:false —la inmobiliaria, 2026-12-06—: aislado para mirar, sin el modo pintar) */const L=X.plan.lots[lote];if(!L?.parts?.length||X.edificio.value)return;X.seleccion=[];X.seleccionN.value=0;X.adentroSel.value=false;X.zonaSel=null;X.avisoSel='';X.recuadro?.ocultar();
  const xs=L.parts.flatMap(p=>[p.x,p.x+p.w]),zs=L.parts.flatMap(p=>[p.y,p.y+p.h]),cx=(Math.min(...xs)+Math.max(...xs))/2,cz=(Math.min(...zs)+Math.max(...zs))/2,alto=L.floors*3+(X.world.lots.get(lote)?.raise||0);
  const r=Math.max(Math.max(...xs)-Math.min(...xs),Math.max(...zs)-Math.min(...zs),alto);
  // (desde donde está la cámara, para no perder la orientación)
@@ -81,7 +81,7 @@ function entrarEdificio(lote){if(esCasa(lote))return entrarCasa(+lote.slice(1));
  const aisla=abrirEstudio(mundoDeLote(lote),{cx,cz,base:0,R:Math.max(40,r*3),lote});
  aisla.add(tapadasGrupo(L));
  orbita.aisla=aisla;X.visKey='edificio';
- X.edificio.value={lote,nombre:L.bname||L.name||'Edificio'};if(!X.pintando.value)setPintando(true);X.controls?.unlock();X.recuadro?.vestir(X.scene);}
+ X.edificio.value={lote,nombre:L.bname||L.name||'Edificio'};if(pintar&&!X.pintando.value)setPintando(true);X.controls?.unlock();X.recuadro?.vestir(X.scene);}
 // (lo que tapa un vecino: el cartel rojo «AQUÍ NO SE PUEDE PINTAR» —violeta, el penthouse— y detrás el muro; para el estudio y la vista de la pregunta)
 function tapadasGrupo(L0){const L=PM().lots[L0.id]||L0,aisla=new THREE.Group();aisla.name='tapadas';
  for(const T of [...tapadasDe(L),...tapadasDe(L,paredesPenthouse(L).filter(w=>!paredesTapadas(PM(),L).some(t=>t.id===w.id))).map(T=>({...T,ph:true}))/* (lo tapado gana: ya no se ve) */]){const m=new THREE.Mesh(new THREE.PlaneGeometry(T.ancho,T.alto),new THREE.MeshBasicMaterial({map:texturaTapada(T.ancho,T.alto,T.ph),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3}));
@@ -103,12 +103,12 @@ function texturaTapada(an,al,ph=false){/* (ph: la del penthouse, violeta —su f
 // (UNA CASA DEL MONTE, AISLADA —2026-11-24, Miguel: «que también hagas lo mismo con las casas: que quede la casa en un plano»—: las casas
 // van fundidas por zona —vivienda3d, baldosas— y no se puede esconder una sola; se arma esa casa sola —createHouses con ella— y se
 // esconde todo lo demás del mundo: la ciudad, las demás casas, el suelo)
-function entrarCasa(i){const c=X.plan.isla?.casas?.[i];if(!c?.spec||X.edificio.value)return;X.seleccion=[];X.seleccionN.value=0;X.adentroSel.value=false;X.zonaSel=null;X.avisoSel='';X.recuadro?.ocultar();
+function entrarCasa(i,{pintar=true}={}){const c=X.plan.isla?.casas?.[i];if(!c?.spec||X.edificio.value)return;X.seleccion=[];X.seleccionN.value=0;X.adentroSel.value=false;X.zonaSel=null;X.avisoSel='';X.recuadro?.ocultar();
  const ws=X.paredes.filter(w=>w.casa===i);if(!ws.length)return;const pts=ws.flatMap(w=>{const ry=Math.atan2(w.n[0],w.n[1]),t=[Math.cos(ry),-Math.sin(ry)];return [[w.c.x-t[0]*w.ancho/2,w.c.z-t[1]*w.ancho/2],[w.c.x+t[0]*w.ancho/2,w.c.z+t[1]*w.ancho/2]];});
  const xs=pts.map(p=>p[0]),zs=pts.map(p=>p[1]),cx=(Math.min(...xs)+Math.max(...xs))/2,cz=(Math.min(...zs)+Math.max(...zs))/2,base=c.nivel||0,alto=Math.max(...ws.map(w=>w.plano?w.y0:w.y0+w.alto))-base+1.5,r=Math.max(Math.max(...xs)-Math.min(...xs),Math.max(...zs)-Math.min(...zs),alto);
  orbita={cx,cy:base+alto/2,cz,yaw:Math.atan2(X.camera.position.x-cx,X.camera.position.z-cz),pitch:.32,dist:Math.min(ORBITA.max,Math.max(ORBITA.min+4,r*1.9)),antes:{pos:X.camera.position.clone(),quat:X.camera.quaternion.clone()}};
  orbita.aisla=abrirEstudio(createHouses([itemDeCasa(c)],{kit:kitCasas()}),{cx,cz,base,R:Math.max(30,r*3),lote:'c'+i});X.visKey='edificio';
- X.edificio.value={lote:'c'+i,nombre:X.edificioNombre('c'+i)};if(!X.pintando.value)setPintando(true);X.controls?.unlock();X.recuadro?.vestir(X.scene);}
+ X.edificio.value={lote:'c'+i,nombre:X.edificioNombre('c'+i)};if(pintar&&!X.pintando.value)setPintando(true);X.controls?.unlock();X.recuadro?.vestir(X.scene);}
 // (dónde está parado el jugador: el lote, el piso y el departamento del cuarto donde está, o null)
 function deptoDelJugador(){const l=X.world.lotAt(X.player.x,X.player.z);
  // (adentro de una casa del monte —2026-11-27—: el piso de la casa donde está, con sus paredes de adentro —engine/casas-muros.js, cuarto 'casa'—)

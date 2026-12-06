@@ -102,7 +102,7 @@ makeAvatar();lap('muñeco');
  const conPlano=(X.plan.isla?.casas||[]).map((c,i)=>c.spec?i:-1).filter(i=>i>=0);
  X.acciones=createAcciones({plan:X.plan,world:X.world,player:X.player,avatar:()=>X.avatar,viviendas:()=>X.viviendas,alVentana:(k,abierta)=>X.anotar('ventanas',k,abierta)});X.accionTexto.value='';
  // (lo que quedó abierto la última vez en esta ciudad: las ventanas, por su clave; las puertas, por su lugar)
- X.estado=cargarEstado(X.seed.value,X.team.value);X.armarSalones();X.armarCalcasCiudad();
+ X.estado=cargarEstado(X.seed.value,X.team.value);X.armarSalones();X.INMO_?.armar();X.armarCalcasCiudad();
  // (lo que se ve por las aberturas lo decide el motor —engine/portales.js—: la cámara y lo abierto, del estado del mundo)
  // (2026-11-22, Miguel: «sí, las casas»: con las aberturas de las casas del monte —engine/portales.js aberturasDeCasas—; lo que
  // da para ellas lo aplica vistaCasas: sus vidrios marcados y, de cada casa, sólo los cuartos que se ven —la casa donde está la

@@ -111,6 +111,7 @@ const NIVELES=[
   {n:'cuentas',f:'validar-cuentas.mjs',a:[],fallas:F,res:/^cuentas ·/},// (2026-11-29: un nombre con clave sólo actúa con su sesión)
   {n:'presencia',f:'validar-presencia.mjs',a:[],fallas:F,res:/^presencia ·/},// (2026-11-29: del otro jugador viaja su punto; su personaje, de acá, se muestra cuando se ve)
   {n:'tu cubo',f:'validar-cubo-editor.mjs',a:[],fallas:F,res:/^cubo editor ·/},// (2026-12-05: el editor del cubo —sus seis caras—, guardarlo en el servidor y que los demás lo vean)
+  {n:'inmobiliaria',f:'validar-inmobiliaria.mjs',a:[],fallas:F,res:/^inmobiliaria ·/},// (2026-12-06: una por ciudad; el asesor, la ciudad desde el aire, el piso, el apartamento en 3D y comprarlo)
   {n:'comprar en la puerta',f:'validar-comprar-puerta.mjs',a:[],fallas:F,res:/^comprar en la puerta ·/},// (2026-12-06: junto a la puerta de una vivienda ajena, su precio; la primera, gratis; comprada, la puerta se abre)
   {n:'cara premium',f:'validar-cara-premium.mjs',a:[],fallas:F,res:/^cara premium ·/},// (2026-12-05: la paleta propia del cubo y de imagen a cara en estilo E, con la revisión de las fallas del modelo)
   {n:'personajes',f:'validar-personajes.mjs',a:[],fallas:F,res:/^personajes ·/},// (2026-12-05: los personajes dibujados a mano para el bloque alto: se guardan, cambian de colores y empalman en las aristas)

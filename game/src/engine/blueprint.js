@@ -280,6 +280,15 @@ function rematar(map){
    if(run>tramo&&glorieta.has(i)){const k=hLine[i]+'|'+vLine[i];if(usado.has(k)||libre.has(i))continue;
     usado.add(k);kind[i]=KC.kiosk;if(map.grid?.[Math.floor(i/W)])map.grid[Math.floor(i/W)][i%W]=1;remates.push({x:i%W,y:Math.floor(i/W)});run=0;}}}}
  map.remates=remates;}
+// LA INMOBILIARIA (2026-12-06, Miguel: «en cada ciudad abra un solo concesionario y una inmobiliaria… al entrar, un asesor de venta»): UNA
+// por ciudad, en el local sin giro más cerca del centro (con su letrero; adentro la atiende un asesor —views/demo/inmobiliaria.js—). Después de
+// armar todos los lotes: no cambia nada de lo demás (ni los muebles: el local ya estaba amoblado como tienda sin giro).
+export const INMOBILIARIA={nombres:['Inmobiliaria Horizonte','Finca Raíz Central','Inmobiliaria La Llave','Hogar Seguro','Inmobiliaria Altos']};
+function ponerInmobiliaria(lots,map,seed){const cx=map.W*CELL/2,cz=map.H*CELL/2;let mejor=null,dm=Infinity;
+ for(const L of lots){if(L.giro)continue;const qs=L.levels?.[0]?.rooms.filter(q=>q.type==='local')||[];if(!qs.length)continue;
+  const d=Math.min(...qs.map(q=>Math.hypot(q.x+q.w/2-cx,q.y+q.h/2-cz)));if(d<dm){dm=d;mejor=L;}}
+ if(!mejor)return null;mejor.giro='inmobiliaria';for(const q of mejor.levels[0].rooms)if(q.type==='local')q.giro='inmobiliaria';
+ const N=INMOBILIARIA.nombres;mejor.shopName=N[Math.floor(rng(mix(seed,mejor.id,78))()*N.length)];return mejor;}
 export function generateBlueprint({seed=1,team=3,parks=JUEGO.parques}={}){
  // (la caché de distribuciones de muebles es por ciudad: compartida entre ciudades, una semilla daba ciudades distintas
  // según qué se había generado antes —y en el multijugador cada uno vería otra—; 2026-10-15)
@@ -297,6 +306,7 @@ export function generateBlueprint({seed=1,team=3,parks=JUEGO.parques}={}){
  for(const L of lots){
   const stat=(x,y,level)=>{const st=statusAt(x,y,L.id);if(st==='medianera'&&level!=null&&lots[ownerAt(x,y)].floors<=level)return 'alto';return st;};
   buildLot(L,seed,stat);}
+ ponerInmobiliaria(lots,map,seed);
  const count=(fn)=>lots.reduce((a,L)=>a+L.levels.reduce((b,lv)=>b+fn(lv),0),0);
  const stats={blocks:blocks.length,byUse:blocks.reduce((a,b)=>(a[b.use]=(a[b.use]||0)+1,a),{}),lots:lots.length,byType:lots.reduce((a,L)=>(a[L.type]=(a[L.type]||0)+1,a),{}),
   floors:lots.reduce((a,L)=>a+L.floors,0),corners:lots.filter(L=>L.shape==='L').length,units:count(lv=>(lv.units||[]).length),rooms:count(lv=>lv.rooms.length),doors:count(lv=>lv.doors.length),windows:count(lv=>lv.windows.length),

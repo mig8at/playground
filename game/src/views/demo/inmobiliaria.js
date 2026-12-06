@@ -1,0 +1,134 @@
+// LA INMOBILIARIA, fuera de la vista (2026-12-06, Miguel: «en cada ciudad abra un solo concesionario y una inmobiliaria; empecemos por la
+// inmobiliaria: al entrar, un asesor de venta, y al hablar con él nos deja sobrevolar la ciudad y seleccionar un edificio o una casa de las
+// afueras; al seleccionar el edificio sale qué piso desea, con los pisos que tienen apartamentos disponibles, y al seleccionar el apartamento
+// lo puedo ver en 3D y sale la opción de comprar»).
+// crearInmobiliaria(X): X es lo que la vista le presta —cada X.nombre se lee al usarlo—; devuelve lo que la vista usa de acá.
+//  · EL ASESOR: un personaje dibujado a mano (engine/personajes.js) parado en el local de la inmobiliaria (engine/blueprint.js
+//    ponerInmobiliaria: una por ciudad); mira al jugador cuando se acerca y, a INMO.cerca m, E es «Hablar con el asesor».
+//  · LAS FASES (inmo.value.fase):
+//    'hola'  — el saludo del asesor;
+//    'volar' — la ciudad desde el aire: arrastrar gira, la rueda acerca, WASD corre el centro. Lo que hay bajo el ratón queda con el velo
+//              verde (views/demo/mira.js ponerContorno, el estándar del juego; gris si ahí no se venden viviendas); el clic lo elige;
+//    'pisos' — el edificio aislado (views/demo/estudio.js) y sus pisos, con los apartamentos disponibles de cada uno; elegir un piso lo
+//              corta ahí y muestra sus apartamentos;
+//    'depto' — el apartamento solo, en 3D (la casa de muñecas de estudio.js), con su ficha y «Comprar»;
+//    'casa'  — una casa (de manzana o del monte) aislada, con su ficha.
+//    Esc o «Volver» retrocede un paso; desde el aire, «Salir» vuelve a la inmobiliaria con la cámara donde estaba.
+//  · COMPRAR: la toma de siempre del servidor (servidor/pintura.mjs tomar): la primera vivienda —un departamento— es gratis; las demás se
+//    pagan con las monedas. estadoDe(k) dice de quién es, si es gratis, el precio y cuánto falta (lo usa también la ficha de la puerta).
+import {ref} from 'vue';
+import * as THREE from 'three';
+import {makeCubo,ponerDiseno,moverCubo} from '../../lib/cubo3d.js';
+import {disenoDePersonaje} from '../../engine/personajes.js';
+import {propiedadesDe,CLASE} from '../../engine/propiedades.js';
+import {razonParaNoTomar} from '../../engine/duenos.js';
+import {accionMural} from '../../lib/pinturaGuardada.js';
+
+export const INMO={cerca:2.2,mira:8,gira:6,piso:{pitch:1.05,acerca:.75,min:18},
+ vuelo:{dist:170,min:40,max:380,pitch:.95,pitchMin:.3,pitchMax:1.45,gira:.005,inclina:.004,corre:70,niebla:[400,1600],señalaCada:80},
+ asesor:{personaje:'senor',nombre:'asesor'}};
+
+export function crearInmobiliaria(X){
+const inmo=ref(null),bajo=ref(null);let asesor=null,vuelo=null,props=null,propsPlan=null,cajas=null,arrastre=null,ultimaSeña=0;
+const PM=()=>X.plan?.entero||X.plan;
+const ndc=new THREE.Vector2(),ray=new THREE.Raycaster(),punto=new THREE.Vector3();
+
+// LAS PROPIEDADES Y DE QUIÉN SON
+function propiedades(){const P=PM();if(!P)return [];if(propsPlan!==P){propsPlan=P;props=propiedadesDe(P);}return props;}
+const propiedad=k=>propiedades().find(p=>p.id===k)||null;
+const duenos=()=>X.murales?.duenos||{};
+function estadoDe(k){const D=duenos(),dueno=D[k]||null,mias=Object.values(D).filter(u=>u===X.yo).length,no=razonParaNoTomar(k,dueno,X.yo,mias),P=propiedad(k),saldo=X.murales?.saldo||0;
+ const precio=!dueno&&no?(P?.precio||0):0;return {k,P,dueno,mia:dueno===X.yo,gratis:!dueno&&!no,precio,saldo,falta:Math.max(0,precio-saldo)};}
+const nombreDe=P=>P?(P.clase==='casa_monte'?CLASE.casa_monte:P.nombre):'Esta vivienda';
+const detalleDe=P=>P?[P.direccion,P.area+' m²',P.dormitorios?P.dormitorios+(P.dormitorios===1?' dormitorio':' dormitorios'):'',P.clase==='departamento'?'piso '+P.piso:''/* (el piso como lo dice el número del apartamento: los 301 en el piso 3) */,P.clase==='casa_monte'?'para '+P.nombre.toLowerCase():''].filter(Boolean).join(' · '):'';
+
+// EL ASESOR
+function armar(){quitar();const L=X.plan?.lots?.find(l=>l.giro==='inmobiliaria');if(!L)return null;
+ const qs=L.levels?.[0]?.rooms.filter(q=>q.type==='local')||[];if(!qs.length)return null;const q=qs.reduce((a,b)=>a.w*a.h>=b.w*b.h?a:b);
+ const c=makeCubo(INMO.asesor.nombre);ponerDiseno(c,disenoDePersonaje(INMO.asesor.personaje),INMO.asesor.nombre);
+ const y=X.world.lots.get(L.id)?.raise||0,x=q.x+q.w/2,z=q.y+q.h/2;c.holder.position.set(x,y,z);c.holder.name='inmobiliaria:asesor';X.scene.add(c.holder);moverCubo(c,false,0);
+ asesor={c,x,y,z,lote:L.id,nombre:L.shopName||'la inmobiliaria'};return asesor;}
+function quitar(){if(!asesor)return;X.scene.remove(asesor.c.holder);asesor.c.dispose?.();asesor=null;}
+// (cada cuadro: mira al jugador si está cerca; no se ve en el estudio —el edificio aislado—)
+function cada(dt){if(!asesor)return;const h=asesor.c.holder;h.visible=!X.edificio.value;if(!h.visible)return;
+ const dx=X.player.x-asesor.x,dz=X.player.z-asesor.z;if(Math.hypot(dx,dz)<INMO.mira){const quiere=Math.atan2(dx,dz);let d=quiere-h.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));h.rotation.y+=d*Math.min(1,dt*INMO.gira);}
+ moverCubo(asesor.c,false,dt);}
+// (¿el jugador está junto al asesor? a INMO.cerca m y en su piso)
+function cerca(){if(!asesor||inmo.value||X.drone.value)return null;const d=Math.hypot(X.player.x-asesor.x,X.player.z-asesor.z);
+ return d<INMO.cerca&&Math.abs((X.player.feet??0)-asesor.y)<1.5?{d,nombre:asesor.nombre}:null;}
+function hablar(){if(!asesor)return;X.controls?.unlock?.();X.keys.clear();inmo.value={fase:'hola',nombre:asesor.nombre};}
+
+// DESDE EL AIRE: una órbita sobre la ciudad (su centro empieza en la inmobiliaria)
+function volar(){if(!vuelo){const e=new THREE.Euler().setFromQuaternion(X.camera.quaternion,'YXZ'),V=INMO.vuelo;
+  vuelo={cx:asesor?.x??X.player.x,cz:asesor?.z??X.player.z,cy:0,yaw:e.y,pitch:V.pitch,dist:V.dist,antes:{pos:X.camera.position.clone(),quat:X.camera.quaternion.clone()},niebla:[X.scene.fog.near,X.scene.fog.far]};}
+ armarCajas();inmo.value={...inmo.value,fase:'volar'};bajo.value=null;}
+function paso(dt){const v=vuelo;if(!v||inmo.value?.fase!=='volar')return;const V=INMO.vuelo,K=X.keys;
+ const fw=(K.has('KeyW')||K.has('ArrowUp')?1:0)-(K.has('KeyS')||K.has('ArrowDown')?1:0),st=(K.has('KeyD')||K.has('ArrowRight')?1:0)-(K.has('KeyA')||K.has('ArrowLeft')?1:0);
+ if(fw||st){const s=V.corre*dt*(v.dist/V.dist),sy=Math.sin(v.yaw),cy=Math.cos(v.yaw);v.cx+=(-sy*fw+cy*st)*s;v.cz+=(-cy*fw-sy*st)*s;
+  const sz=X.world.size;v.cx=Math.max(-60,Math.min(sz.w+60,v.cx));v.cz=Math.max(-60,Math.min(sz.h+60,v.cz));}
+ const cp=Math.cos(v.pitch);X.camera.position.set(v.cx+Math.sin(v.yaw)*cp*v.dist,v.cy+Math.sin(v.pitch)*v.dist,v.cz+Math.cos(v.yaw)*cp*v.dist);X.camera.lookAt(v.cx,v.cy,v.cz);
+ X.scene.fog.near=V.niebla[0];X.scene.fog.far=V.niebla[1];}
+// (las cajas que se pueden señalar: todos los edificios —los que no venden viviendas, en gris, tapan a los de atrás— y las casas del monte)
+function armarCajas(){const ps=propiedades(),vende=new Map();for(const p of ps){if(p.clase!=='departamento'&&p.clase!=='casa')continue;const n=vende.get(p.lote)||{total:0};n.total++;vende.set(p.lote,n);}
+ cajas=[];for(const L of X.plan.lots){if(!L.parts?.length)continue;const m={tipo:'edificio',lote:L.id,puede:vende.has(L.id)};for(const b of X.MIRA_.cajasDe(m))cajas.push({m,box:caja(b)});}
+ (X.plan.isla?.casas||[]).forEach((c,i)=>{if(!c?.spec||!X.viviendas?.houses?.[i])return;const m={tipo:'casa',casa:i,puede:!!propiedad('M'+i)};try{for(const b of X.MIRA_.cajasDe(m))cajas.push({m,box:caja(b)});}catch{}});}
+const caja=b=>new THREE.Box3(new THREE.Vector3(b.x-b.w/2,b.y-b.h/2,b.z-b.d/2),new THREE.Vector3(b.x+b.w/2,b.y+b.h/2,b.z+b.d/2));
+function bajoRaton(e){if(!cajas)return null;const r=X.renderer.domElement.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(ndc,X.camera);
+ let mejor=null,dm=Infinity;for(const c of cajas){if(ray.ray.intersectBox(c.box,punto)){const d=punto.distanceTo(ray.ray.origin);if(d<dm){dm=d;mejor=c.m;}}}return mejor;}
+const mismo=(a,b)=>a===b||(!!a&&!!b&&a.tipo===b.tipo&&a.lote===b.lote&&a.casa===b.casa);
+function señalar(m){if(mismo(m,bajo.value))return;bajo.value=m?{...m,info:infoDe(m)}:null;X.MIRA_.ponerContorno(m);}
+// (lo que se dice del edificio o la casa señalada: su nombre y cuántos apartamentos hay disponibles, desde qué precio)
+function infoDe(m){if(m.tipo==='casa'){const s=estadoDe('M'+m.casa);return {nombre:CLASE.casa_monte,texto:s.dueno?(s.mia?'Es tuya':'Es de '+s.dueno):s.gratis?'Disponible':'Disponible · '+dinero(s.precio)};}
+ const L=X.plan.lots[m.lote],nombre=X.edificioNombre?.(m.lote)||L?.name||'Edificio';if(!m.puede)return {nombre,texto:'Aquí no se venden viviendas'};
+ const ps=propiedades().filter(p=>p.lote===m.lote&&(p.clase==='departamento'||p.clase==='casa')),D=duenos(),libres=ps.filter(p=>!D[p.id]);
+ if(ps[0]?.clase==='casa')return {nombre,texto:libres.length?'Casa disponible · '+dinero(ps[0].precio):'Casa vendida'};
+ return {nombre,texto:libres.length?`${libres.length} de ${ps.length} apartamentos disponibles · desde ${dinero(Math.min(...libres.map(p=>p.precio)))}`:'Todo vendido'};}
+const dinero=n=>X.dinero(n);
+
+// ELEGIR: el edificio (sus pisos) o la casa (su ficha)
+function elegir(m){if(!m?.puede)return;señalar(null);
+ if(m.tipo==='casa'){X.entrarCasa(m.casa,{pintar:false});inmo.value={...inmo.value,fase:'casa',ficha:estadoDe('M'+m.casa)};return;}
+ const ps=propiedades().filter(p=>p.lote===m.lote&&(p.clase==='departamento'||p.clase==='casa'));if(!ps.length)return;
+ X.entrarEdificio(m.lote,{pintar:false});sinCarteles();
+ if(ps[0].clase==='casa'){inmo.value={...inmo.value,fase:'casa',lote:m.lote,ficha:estadoDe(ps[0].id)};return;}
+ inmo.value={...inmo.value,fase:'pisos',lote:m.lote,edificio:X.edificioNombre?.(m.lote)||'Edificio',piso:null,pisos:pisosDe(m.lote),deptos:[]};}
+// (los pisos del edificio con apartamentos: de arriba abajo, cuántos hay disponibles y desde qué precio)
+function pisosDe(lote){const D=duenos(),por=new Map();for(const p of propiedades()){if(p.lote!==lote||p.clase!=='departamento')continue;const g=por.get(p.piso)||por.set(p.piso,[]).get(p.piso);g.push(p);}
+ return [...por.entries()].sort((a,b)=>b[0]-a[0]).map(([piso,ps])=>{const libres=ps.filter(p=>!D[p.id]);return {piso,total:ps.length,libres:libres.length,desde:libres.length?Math.min(...libres.map(p=>p.precio)):0};});}
+function deptosDe(lote,piso){const D=duenos();return propiedades().filter(p=>p.lote===lote&&p.clase==='departamento'&&p.piso===piso).sort((a,b)=>a.unidad-b.unidad).map(p=>({...p,dueno:D[p.id]||null}));}
+// (la vista del piso: cortado ahí, con su interior, mirado desde arriba)
+function verPiso(piso){const I=inmo.value;if(!I||I.lote==null)return;X.cortarEn(piso);if(!X.capas.interior)X.capa('interior');const o=X.orbita;if(o){o.pitch=INMO.piso.pitch;o.dist=Math.max(INMO.piso.min,o.dist*INMO.piso.acerca);}sinCarteles();inmo.value={...I,fase:'pisos',piso,deptos:deptosDe(I.lote,piso)};}
+function verDepto(p){const I=inmo.value;if(!I)return;resaltar(null);X.entrarDepartamento({lote:p.lote,nivel:p.piso,unidad:p.unidad});inmo.value={...I,fase:'depto',ficha:estadoDe(p.id)};}
+async function comprar(){const I=inmo.value,s=I?.ficha;if(!s||s.comprando||s.mia||s.dueno)return;inmo.value={...I,ficha:{...s,comprando:true,error:''}};
+ const r=await accionMural(X.seed.value,X.team.value,X.yo,{accion:'tomar',propiedad:s.k});if(!inmo.value)return r;
+ if(!r?.ok){inmo.value={...inmo.value,ficha:{...s,comprando:false,error:r?.razon||'No se pudo: sin conexión con el servidor.'}};return r;}
+ await X.cargarPintura();if(inmo.value)inmo.value={...inmo.value,ficha:{...estadoDe(s.k),mia:true,recien:true}};return r;}
+
+// (en el edificio aislado, los carteles de «aquí no se puede pintar» son del modo pintar: fuera)
+function sinCarteles(){X.scene.traverse(o=>{if(o.name==='tapadas')o.visible=false;});}
+// (el apartamento de la lista bajo el ratón, con el velo verde —views/demo/mira.js—; gris si ya tiene dueño)
+function resaltar(p){X.MIRA_.ponerContorno(p?{tipo:'depto',D:{lote:p.lote,nivel:p.piso,unidad:p.unidad},puede:!p.dueno}:null);}
+// VOLVER Y SALIR
+function volver(){const I=inmo.value;if(!I)return;
+ if(I.fase==='depto'){const piso=I.piso,lote=I.lote;X.salirEdificio();X.entrarEdificio(lote,{pintar:false});sinCarteles();inmo.value={...I,fase:'pisos',ficha:null,pisos:pisosDe(lote)};verPiso(piso);return;}
+ if(I.fase==='pisos'&&I.piso!=null){resaltar(null);X.cortarEn(null);if(X.capas.interior)X.capa('interior');inmo.value={...I,piso:null,deptos:[],pisos:pisosDe(I.lote)};return;}
+ if(I.fase==='pisos'||I.fase==='casa'){X.salirEdificio();inmo.value={fase:'volar',nombre:I.nombre};armarCajas();return;}
+ cerrar();}
+function cerrar(){if(X.edificio.value)X.salirEdificio();señalar(null);
+ if(vuelo){X.camera.position.copy(vuelo.antes.pos);X.camera.quaternion.copy(vuelo.antes.quat);X.euler.setFromQuaternion(X.camera.quaternion,'YXZ');[X.scene.fog.near,X.scene.fog.far]=vuelo.niebla;vuelo=null;}
+ cajas=null;arrastre=null;inmo.value=null;}
+
+// EL RATÓN Y LAS TECLAS (la vista los pasa primero por acá; true: era de la inmobiliaria)
+function alBajar(e){const f=inmo.value?.fase;if(!f)return false;if(f==='volar'){arrastre={x:e.clientX,y:e.clientY,moved:false};return true;}return f==='hola';}
+function alMover(e){if(inmo.value?.fase!=='volar')return false;const V=INMO.vuelo;
+ if(arrastre){const dx=e.clientX-arrastre.x,dy=e.clientY-arrastre.y;if(Math.abs(dx)+Math.abs(dy)>3)arrastre.moved=true;arrastre.x=e.clientX;arrastre.y=e.clientY;
+  if(arrastre.moved){vuelo.yaw-=dx*V.gira;vuelo.pitch=Math.max(V.pitchMin,Math.min(V.pitchMax,vuelo.pitch+dy*V.inclina));}return true;}
+ if(e.target!==X.renderer?.domElement)return true;const t=performance.now();if(t-ultimaSeña>V.señalaCada){ultimaSeña=t;señalar(bajoRaton(e));}return true;}
+function alSoltar(e){const f=inmo.value?.fase;if(!f)return false;if(f==='volar'){const a=arrastre;arrastre=null;if(a&&!a.moved&&e.target===X.renderer?.domElement){const m=bajoRaton(e);if(m?.puede)elegir(m);else señalar(m);}}return true;}
+function rueda(e){if(inmo.value?.fase!=='volar')return false;e.preventDefault();const V=INMO.vuelo;vuelo.dist=Math.max(V.min,Math.min(V.max,vuelo.dist*(e.deltaY>0?1.12:1/1.12)));return true;}
+// (Esc retrocede; las demás teclas no hacen lo de siempre —pintar, el dron, el cubo—, salvo moverse: en el aire corren el centro)
+const MUEVE=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight']);
+function alTecla(e){if(!inmo.value)return false;if(e.code==='Escape'){if(e.type==='keydown')volver();return true;}return !MUEVE.has(e.code);}
+
+return {inmo,bajo,resaltar,armar,quitar,cada,cerca,hablar,volar,paso,elegir,verPiso,verDepto,comprar,volver,cerrar,estadoDe,nombreDe,detalleDe,propiedad,alBajar,alMover,alSoltar,rueda,alTecla,
+ get activa(){return !!inmo.value;},get volando(){return inmo.value?.fase==='volar';},get asesor(){return asesor;},get vuelo(){return vuelo;},bajoRaton,señalar};}
