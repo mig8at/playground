@@ -7,11 +7,12 @@ import {ref,computed,watch,onMounted,onBeforeUnmount} from 'vue';
 import * as THREE from 'three';
 import {CATALOGO,COLORES,modeloDe,colorDe,nombreModelo,carroDe} from '../engine/concesionario.js';
 import {geometriaAuto,materialVidrio} from '../lib/autos3d.js';
-const props=defineProps({inicial:{type:Object,required:true},saldo:{type:Number,default:0},concesionario:{type:String,default:''},comprado:{type:Object,default:null},error:{type:String,default:''},limite:{type:String,default:''}});
+const props=defineProps({inicial:{type:Object,required:true},saldo:{type:Number,default:0},concesionario:{type:String,default:''},comprado:{type:Object,default:null},error:{type:String,default:''},limite:{type:String,default:''},placas:{type:Object,default:null},comprando:{type:Boolean,default:false}});
 const emit=defineEmits(['comprar','cerrar']);
 const i=ref(Math.max(0,CATALOGO.findIndex(m=>m.id===props.inicial.ref))),color=ref(colorDe(props.inicial.color)?props.inicial.color:COLORES[0].id);
 const M=computed(()=>CATALOGO[i.value]),C=computed(()=>colorDe(color.value));
 const falta=computed(()=>Math.max(0,M.value.precio-props.saldo));
+const sinPlacas=computed(()=>!!props.placas&&props.placas.quedan<=0);
 const plata=n=>'$'+Math.round(n).toLocaleString('es-CO');
 const mover=d=>{const n=CATALOGO.length;i.value=((i.value+d)%n+n)%n;};
 function tecla(e){if(e.code==='ArrowLeft'){mover(-1);e.preventDefault();}else if(e.code==='ArrowRight'){mover(1);e.preventDefault();}else if(e.code==='Escape'){emit('cerrar');e.preventDefault();}}
@@ -47,10 +48,11 @@ onBeforeUnmount(()=>{removeEventListener('keydown',tecla);cancelAnimationFrame(c
    <small class="color-nombre">{{ C.nombre }}</small>
    <div class="precio">{{ plata(M.precio) }}</div>
    <div class="saldo">Tu plata: <b>{{ plata(saldo) }}</b><template v-if="falta"> · te faltan {{ plata(falta) }}</template></div>
+   <div v-if="placas" class="placas" :class="{sin:sinPlacas}">{{ sinPlacas?`No quedan placas en esta ciudad (${placas.total} en total): no se venden más carros por ahora.`:`Placas en esta ciudad: quedan ${placas.quedan} de ${placas.total}` }}</div>
    <p v-if="limite&&!comprado" class="error">{{ limite }}</p>
-   <p v-if="comprado" class="mio">¡Es tuyo! Tu {{ comprado.nombre }} te espera parqueado afuera de {{ concesionario }}, con su placa verde.</p>
+   <p v-if="comprado" class="mio">¡Es tuyo! Tu {{ comprado.nombre }}, placa {{ comprado.placa }}, te espera parqueado afuera de {{ concesionario }}.</p>
    <p v-else-if="error" class="error">{{ error }}</p>
-   <div class="botones"><button class="comprar" :disabled="!!falta||!!limite" @click="emit('comprar',{ref:M.id,color})">Comprar</button><button @click="emit('cerrar')">Cerrar</button></div>
+   <div class="botones"><button class="comprar" :disabled="!!falta||!!limite||sinPlacas||comprando" @click="emit('comprar',{ref:M.id,color})">{{ comprando?'Un momento…':'Comprar' }}</button><button @click="emit('cerrar')">Cerrar</button></div>
    <small class="ayuda"><kbd>←</kbd> <kbd>→</kbd> otras marcas y estilos · <kbd>Esc</kbd> cerrar</small>
   </section>
  </div>
@@ -66,6 +68,7 @@ header{display:flex;justify-content:space-between;align-items:center}header smal
 .nombre{display:flex;flex-direction:column}.nombre b{font-size:20px}.nombre span{color:#a9a294;font-size:13px}
 .colores{display:flex;gap:7px;flex-wrap:wrap}.colores button{width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.35);cursor:pointer;padding:0}.colores button.on{outline:2px solid #2ee88a;outline-offset:2px}
 .color-nombre{color:#a9a294;font-size:12px;margin-top:-4px}
+.placas{font-size:12.5px;color:#cfc8b8;background:rgba(255,210,122,.1);border:1px solid rgba(255,210,122,.35);border-radius:8px;padding:5px 9px}.placas.sin{color:#ffb4a6;border-color:rgba(255,120,100,.45);background:rgba(255,120,100,.1)}
 .precio{font:700 24px system-ui;color:#ffd27a}.saldo{color:#cfc8b8}.mio{color:#5dff94;margin:2px 0}.error{color:#ff7a6b;margin:2px 0}
 .botones{display:flex;gap:8px;margin-top:4px}.botones button{border:1px solid #3a4048;background:rgba(255,255,255,.08);color:#fff;border-radius:9px;padding:8px 16px;font:600 14px system-ui;cursor:pointer}
 .botones .comprar{background:#2ee88a;color:#0f2a1d;border-color:#2ee88a}.botones .comprar:disabled{opacity:.5;cursor:default}

@@ -4,7 +4,7 @@
 //  · el «me gusta» de un jugador CON cuenta le paga MONEDA.porLike al autor, y quitarlo se lo descuenta; el de uno sin cuenta no paga;
 //  · comprar: sin saldo se niega y dice cuánto falta; con saldo se descuenta el precio del listado, la propiedad queda de quien paga y otro
 //    ya no la puede comprar; una casa del monte también se compra;
-//  · el saldo que llega con los murales es la suma de los movimientos, y nunca queda negativo por comprar;
+//  · el saldo que llega con los murales es el de inicio (MONEDA.inicial, 2026-12-06) más la suma de los movimientos, y nunca queda negativo por comprar;
 //  · el límite por ciudad (2026-12-06): con LIMITES.viviendas no se toma ni se compra otra; se mira antes que el saldo.
 // Uso: node harness/pruebas/validar-moneda.mjs [semilla=1]
 import {generateBlueprint} from '../../src/engine/blueprint.js';
@@ -24,7 +24,7 @@ const saldo=u=>B.murales(C,u).saldo;
 const publica=(u,w,h=0)=>{const c=B.crear({ciudad:C,usuario:u,titulo:'x',paredes:[w.numero]},t(h));if(!c.ok)return c;const g=B.borrador({ciudad:C,usuario:u,diseno:c.diseno,cambios:{[w.numero]:pintada(w)}},t(h));if(!g.ok)return g;return {...B.publicar({ciudad:C,usuario:u,diseno:c.diseno},t(h)),id:c.diseno};};
 // (una fachada por edificio: cada una es un diseño aparte)
 const fachadas=[];{const visto=new Set();for(const w of P)if(w.clase==='exterior'&&w.casa==null&&!w.plano&&!propiedadDePared(w)&&!visto.has(w.lote)&&w.ancho>3){visto.add(w.lote);fachadas.push(w);}}
-const p1=publica('ana',fachadas[0]);if(!p1.ok||p1.ganado!==MONEDA.porPared||saldo('ana')!==MONEDA.porPared)falla('publicar una pared pública no pagó lo que dice la tabla',{p1,saldo:saldo('ana')});
+const p1=publica('ana',fachadas[0]);if(!p1.ok||p1.ganado!==MONEDA.porPared||saldo('ana')!==MONEDA.inicial+MONEDA.porPared)/* (con el saldo de inicio —2026-12-06—) */falla('publicar una pared pública no pagó lo que dice la tabla',{p1,saldo:saldo('ana')});
 // (la misma pared, otra vez: suya, así que puede repintarla; no paga hasta pasadas las horas)
 const p2=publica('ana',fachadas[0],1);if(!p2.ok||p2.ganado!==0)falla('repintar la misma pared volvió a pagar antes de tiempo',{p2});
 const p3=publica('ana',fachadas[0],MONEDA.cadaHoras+2);if(!p3.ok||p3.ganado!==MONEDA.porPared)falla('pasadas las horas, la pared no volvió a pagar',{p3});
@@ -38,14 +38,14 @@ const p3=publica('ana',fachadas[0],MONEDA.cadaHoras+2);if(!p3.ok||p3.ganado!==MO
 // (comprar)
 const conParedes=new Set(P.map(propiedadDePared).filter(Boolean)),deptos=props.filter(p=>p.clase==='departamento'&&!p.duplex&&conParedes.has(p.id)).sort((a,b)=>a.precio-b.precio),casa=props.filter(p=>p.clase==='casa_monte'&&conParedes.has(p.id)).sort((a,b)=>a.precio-b.precio)[0];
 const e=B.tomar({ciudad:C,usuario:'ana',propiedad:'entrada'},t());if(!e.ok||e.pagado)falla('la propiedad de entrada no fue gratis',{e});
-const barato=deptos.find(p=>p.id!==e.propiedad);{const r=B.tomar({ciudad:C,usuario:'ana',propiedad:barato.id},t());if(r.ok||!/Te faltan/.test(r.razon||''))falla('se compró sin saldo, o no dijo cuánto falta',{r,saldo:saldo('ana'),precio:barato.precio});}
+const barato=deptos.find(p=>p.id!==e.propiedad),caro=deptos.find(p=>p.id!==e.propiedad&&p.precio>saldo('ana'));{const r=B.tomar({ciudad:C,usuario:'ana',propiedad:caro.id},t());if(r.ok||!/Te faltan/.test(r.razon||''))falla('se compró sin saldo, o no dijo cuánto falta',{r,saldo:saldo('ana'),precio:caro.precio});}
 // (se gana lo que falta publicando en otros edificios)
 let k=1;while(saldo('ana')<barato.precio&&k<fachadas.length){const r=publica('ana',fachadas[k++],MONEDA.cadaHoras+4);if(!r.ok){falla('no se pudo publicar para juntar saldo',{r});break;}}
 const antes=saldo('ana'),c1=B.tomar({ciudad:C,usuario:'ana',propiedad:barato.id},t());
 if(!c1.ok||c1.pagado!==barato.precio||saldo('ana')!==antes-barato.precio||B.murales(C).duenos[barato.id]!=='ana')falla('la compra no descontó el precio o no dejó la propiedad a quien pagó',{c1,antes,precio:barato.precio,saldo:saldo('ana')});
 if(saldo('ana')<0)falla('el saldo quedó negativo',{saldo:saldo('ana')});if(B.tomar({ciudad:C,usuario:'beto',propiedad:barato.id},t()).ok)falla('otro compró una propiedad con dueño',{});
 {const r=B.tomar({ciudad:C,usuario:'ana',propiedad:casa.id},t());if(r.ok!==(antes-barato.precio>=casa.precio))falla('la casa del monte no siguió la regla del saldo',{r,precio:casa.precio});}
-{const m=B.murales(C,'ana'),suma=m.movimientos.reduce((a,x)=>a+x.cantidad,0);if(m.movimientos.length<20&&suma!==m.saldo)falla('el saldo no es la suma de los movimientos',{suma,saldo:m.saldo});}
+{const m=B.murales(C,'ana'),suma=m.movimientos.reduce((a,x)=>a+x.cantidad,0);if(m.movimientos.length<20&&MONEDA.inicial+suma!==m.saldo)falla('el saldo no es la suma de los movimientos',{suma,saldo:m.saldo});}
 // (EL LÍMITE POR CIUDAD —2026-12-06, engine/duenos.js LIMITES—: con LIMITES.viviendas viviendas en la ciudad no se toma ni se compra otra,
 // aunque alcance el saldo; el servidor lo dice)
 const R={};{const D=()=>B.murales(C).duenos,mias=()=>Object.values(D()).filter(u=>u==='ana').length,junta=precio=>{while(saldo('ana')<precio&&k<fachadas.length){const r=publica('ana',fachadas[k++],MONEDA.cadaHoras+5);if(!r.ok)break;}};

@@ -30,7 +30,7 @@ try{const p=await nav.abrir('http://localhost:5181/ciudad?lugar=bogota&jugadores
   out.adentro={apto:await probar(apto,apto&&{unidad:apto.q.unit}),local:await probar(local,local&&{cuarto:local.q.id,lote:local.L.id}),casa:await probar(casa,casa&&{casa:casa.i})};
   // (TU CARRO —2026-12-06: comprado en el configurador del concesionario, con su modelo y su color, y entregado parqueado en la calle de enfrente—:
   // apuntarle con Mayús lo marca, y su vista va sola sobre el plano)
-  {const s0=d.exhibidos[0];if(s0){d.abrirCarro(s0);await cuadro();d.comprarCarro({ref:s0.ref,color:'rojo'});await cuadro();document.querySelector('.config .botones button:last-child')?.click();await cuadro();}
+  {const s0=d.exhibidos[0];if(s0){d.abrirCarro(s0);await cuadro();await d.comprarCarro({ref:'aurora-via',color:'rojo'});await cuadro();/* (2026-12-06: la compra va al servidor —con placa— y vuelve con lo de la ciudad; un sedán, como el del salón de antes: el trazo de la prueba está medido sobre él) */document.querySelector('.config .botones button:last-child')?.click();await cuadro();}
    const x=d.misCarros?.[0];if(!x)out.carro={sinSalon:true};else{const y0=x.y??0;let m=null;
    for(const a of [0,1.57,3.14,4.71,.78,2.35,3.92,5.5]){const px=x.x+Math.sin(a)*3.2,pz=x.z+Math.cos(a)*3.2;d.player.x=px;d.player.z=pz;d.player.feet=y0;d.player.vy=0;for(let k=0;k<3;k++)await cuadro();d.euler.set(-.3,Math.atan2(-(x.x-px),-(x.z-pz)),0,'YXZ');d.camera.quaternion.setFromEuler(d.euler);d.teclas.add('ShiftLeft');for(let k=0;k<3;k++)await cuadro();m=d.mirado;d.teclas.delete('ShiftLeft');if(m?.mio)break;}
    let vista=false,titulo=null,silueta=false;if(m?.mio){d.teclas.add('ShiftLeft');await cuadro();{const P=d.composer.passes.find(q=>q.selectedObjects);silueta=!!P?.enabled&&P.selectedObjects.length===1;}d.abrirPregunta();d.teclas.delete('ShiftLeft');await cuadro();const V=d.vista3d;vista=!!V&&!V.S.children.includes(d.mundo.group);titulo=d.pregunta?.titulo||null;d.cerrarPregunta();}
@@ -50,7 +50,7 @@ try{const p=await nav.abrir('http://localhost:5181/ciudad?lugar=bogota&jugadores
   out.sale={taller:!!d.taller,mundo:d.scene.children.includes(d.mundo.group),corrida:!!d.camera.view?.enabled};
   let guardado={};try{guardado=JSON.parse(localStorage.getItem('mycity:vehiculos:pintura')||'{}');}catch{}const clave='carro:'+x.id;out.guarda={clave:guardado[clave]?clave:null,lienzos:guardado[clave]?Object.keys(guardado[clave]):[]};
   const e=d.calcasCiudad.get(clave);out.calle={hay:!!e,textura:!!e?.c.lienzos[0]?.malla.material.map,enLaEscena:!!e?.c.group.parent?.parent,separado:e?+Math.hypot(e.c.group.position.x-x.x,e.c.group.position.z-x.z).toFixed(3):null};}}}
-  try{localStorage.removeItem('mycity:vehiculos:pintura');}catch{}return JSON.stringify(out);})()`,{tiempo:120000}));
+  try{localStorage.removeItem('mycity:vehiculos:pintura');}catch{}/* (los carros comprados se devuelven: no gastan placas de la ciudad) */for(const c of d.misCarros||[])await fetch('/api/pintura',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({accion:'soltarCarro',ciudad:'1|3',usuario:'prueba-taller',placa:c.placa})});return JSON.stringify(out);})()`,{tiempo:120000}));
 }finally{await nav.cerrar();}
 if(r.abre?.sinCarro)fallas.push('no hay un carro tuyo para probar el taller');else{
  const A=r.abre;if(!A.taller)fallas.push('el taller no abre');if(!A.partes||A.partes!==A.lienzos)fallas.push(`las partes del panel (${A.partes}) no son los lienzos (${A.lienzos})`);

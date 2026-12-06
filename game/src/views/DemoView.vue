@@ -25,7 +25,7 @@ import {loadAnimals,createAnimals} from '../lib/animals3d.js';
 import {loadDowntown} from '../lib/downtown3d.js';
 import {detallePorPantalla,NIEBLA_DETALLE} from '../lib/niebla-detalle.js';
 import {etiquetar,inventario,mostrarCapa,CAPAS,planoHastaPiso,planoCascaron,filasDeCapas,planoSoloPiso,pisosMaxDe} from '../lib/capas3d.js';
-import {saldoDe,comprarDelCatalogo,modeloDe,nombreModelo,razonLimiteCarros} from '../engine/concesionario.js';
+import {modeloDe,nombreModelo,LIMITE_CARROS} from '../engine/concesionario.js';
 import {geometriaAuto,materialVidrio as materialVidrioAuto,AUTOS_DETALLE} from '../lib/autos3d.js';
 import {loadPlants,loadNature,loadNature2,loadHouseKit,loadOffice,loadCasa2,loadTienda,plantasConNiebla,hacerImpostores,brilloDeLuz} from '../lib/nature3d.js';
 import {createHouses} from '../lib/vivienda3d.js';
@@ -199,7 +199,7 @@ const {CALIDADES,ESCALAS,grafico,aplicarGraficos,medir}=crearGraficos({get rende
 const CAPAS_=crearCapas({get scene(){return scene;}});
 const {sinDeLaDireccion,capasQuitadas,recalcularQuitadas,verCapas,refrescarCapas,capasCiudad,filasCapas,pisosCiudad,alternarCapa,irAPisos}=CAPAS_;
 // LOS CONCESIONARIOS: LOS SALONES DE CARROS (views/demo/salones.js): la vista le presta lo suyo y recibe lo que usa.
-const SALONES_=crearSalones({get world(){return world;},get plan(){return plan;},get estado(){return estado;},suelo:(x,z)=>groundHere(x,z,0)});
+const SALONES_=crearSalones({get scene(){return scene;},get world(){return world;},get plan(){return plan;},get estado(){return estado;},get murales(){return murales;},suelo:(x,z)=>groundHere(x,z,0)});
 const {armarSalones,plata,carroSel,saldo}=SALONES_;
 function carroCerca(){if(!SALONES_.exhibidos.length||drone.value)return null;let mejor=null,dm=3.2;for(const x of SALONES_.exhibidos){const y=world.lots.get(x.lote)?.raise||0;if(Math.abs(player.feet-y)>1.4)continue;const d=Math.hypot(player.x-x.x,player.z-x.z);if(d<dm){dm=d;mejor=x;}}return mejor?{x:mejor,d:dm}:null;}
 // LA CASA EN SU PUERTA (2026-12-06, Miguel: «que la persona se acerque a la puerta del apartamento y salga la opción de comprar»; «que sólo
@@ -215,9 +215,14 @@ async function comprarCasa(){const s=casaSel.value;if(!s||s.comprando)return;cas
  await PINTAR_.cargarPintura();casaSel.value={...estadoCasa(s.k),mia:true,recien:true};}
 // (el configurador —components/PanelCarro.vue, 2026-12-06—: abre con el carro elegido del salón; comprar es del catálogo —el modelo y el color que
 // se eligieron—, y el carro se entrega parqueado afuera: engine/concesionario.js misCarros)
-function abrirCarro(x){carroSel.value={inicial:{ref:x.ref,color:x.colorId},concesionario:x.concesionario,comprado:null,error:'',limite:razonLimiteCarros(estado)||''};saldo.value=saldoDe(estado);controls?.unlock?.();keys.clear();}
-function comprarCarro({ref,color}={}){const S=carroSel.value;if(!S)return;const r=comprarDelCatalogo(estado,ref,color);if(!r.ok){carroSel.value={...S,comprado:null,error:r.limite?'':'No se pudo: '+r.motivo+'.',limite:r.limite?r.motivo:S.limite};return r;}
- guardarEstado(seed.value,team.value,estado);saldo.value=saldoDe(estado);carroSel.value={...S,comprado:{id:r.id,nombre:nombreModelo(modeloDe(ref))},error:'',limite:razonLimiteCarros(estado)||''};armarSalones();armarCalcasCiudad();return r;}
+const limiteCarros=()=>(murales?.carros?.length||0)>=LIMITE_CARROS?`Ya tienes ${LIMITE_CARROS} carros en esta ciudad: es el límite.`:'';
+function abrirCarro(x){carroSel.value={inicial:{ref:x.ref,color:x.colorId},concesionario:x.concesionario,comprado:null,error:'',limite:limiteCarros(),placas:SALONES_.placas(),comprando:false};saldo.value=murales?.saldo||0;controls?.unlock?.();keys.clear();}
+// (comprar va al servidor —servidor/pintura.mjs carro, 2026-12-06—: le toca una placa; después se lee de nuevo lo de la ciudad y el carro aparece afuera)
+async function comprarCarro({ref,color}={}){const S=carroSel.value;if(!S||S.comprando)return;carroSel.value={...S,comprando:true,error:''};
+ const r=await accionMural(seed.value,team.value,yo,{accion:'carro',ref,color});if(!carroSel.value)return r;
+ if(!r?.ok){carroSel.value={...S,comprando:false,error:r?.razon||'No se pudo: sin conexión con el servidor.',placas:r?.placas?{...r.placas,quedan:Math.max(0,r.placas.total-r.placas.usadas)}:S.placas};return r;}
+ await cargarPintura();saldo.value=murales?.saldo??r.saldo;armarSalones();armarCalcasCiudad();
+ if(carroSel.value)carroSel.value={...S,comprando:false,comprado:{placa:r.placa,nombre:nombreModelo(modeloDe(ref))},error:'',limite:limiteCarros(),placas:SALONES_.placas()};return r;}
 function renderFrame(){
  // (lo quitado se queda quitado; cada segundo se vuelve a buscar, por lo que se arma después —los grafitis, lo de cerca—)
  for(const o of CAPAS_.nodosQuitados)o.visible=false;if(capasQuitadas.size&&(CAPAS_.relojCapas+=1/60)>1){CAPAS_.relojCapas=0;recalcularQuitadas();}
@@ -460,7 +465,7 @@ onBeforeUnmount(()=>{
     <template v-else><p class="nota-casa">Esta vivienda no se vende.</p></template>
     <p v-if="casaSel.error" class="error">{{ casaSel.error }}</p>
     <div class="botones"><button v-if="!casaSel.mia&&!casaSel.dueno&&(casaSel.gratis||casaSel.precio)" class="comprar" :disabled="!!casaSel.falta||casaSel.comprando" @click="comprarCasa()">{{ casaSel.comprando?'Un momento…':casaSel.gratis?'Tomarlo gratis':'Comprar' }}</button><button @click="casaSel=null">Cerrar</button></div></div>
-   <PanelCarro v-if="carroSel" :inicial="carroSel.inicial" :saldo="saldo" :concesionario="carroSel.concesionario" :comprado="carroSel.comprado" :error="carroSel.error" :limite="carroSel.limite" @comprar="comprarCarro" @cerrar="carroSel=null"/>
+   <PanelCarro v-if="carroSel" :inicial="carroSel.inicial" :saldo="saldo" :concesionario="carroSel.concesionario" :comprado="carroSel.comprado" :error="carroSel.error" :limite="carroSel.limite" :placas="carroSel.placas" :comprando="carroSel.comprando" @comprar="comprarCarro" @cerrar="carroSel=null"/>
    <Transition name="sube"><div v-if="miraTexto&&!pregunta" class="accion mira"><kbd>Clic</kbd> {{ miraTexto.replace(/^Clic · /,'') }}</div></Transition>
    <Transition name="sube"><div v-if="avisoVehiculo" class="accion">{{ avisoVehiculo }}</div></Transition>
    <Transition name="lado"><aside v-if="inmo" class="inmo" role="dialog" aria-label="La inmobiliaria"><!-- (la inmobiliaria: views/demo/inmobiliaria.js) -->
