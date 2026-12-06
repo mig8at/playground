@@ -17,7 +17,7 @@ function step(dt){
  if(X.acciones&&(X.accionReloj-=dt)<=0){X.accionReloj=.15;X.accionCerca=X.acciones.cerca();{const pu=X.puertaParaE();if(pu&&(!X.accionCerca||pu.d<.9))X.accionCerca={puerta:pu.p,texto:pu.p.abierta?(pu.p.garaje?'Cerrar el garaje':'Cerrar la puerta'):(pu.p.garaje?'Abrir el garaje':'Abrir la puerta')};}
   {const as=X.INMO_?.cerca();if(as&&(!X.accionCerca||as.d<1.8))X.accionCerca={asesor:true,texto:`Hablar con el asesor de ${as.nombre}`};}/* (2026-12-06: la inmobiliaria) */
   {const ca=X.casaParaE?.();if(ca&&(!X.accionCerca||ca.d<.9))X.accionCerca={casa:ca,texto:X.textoCasa(ca.propiedad)};}/* (2026-12-06: comprar en la puerta) */
-  {const cc=X.carroCerca();if(cc&&(!X.accionCerca||cc.d<1.6))X.accionCerca={carro:cc.x,texto:esMio(X.estado,cc.x.id)?`Tu ${cc.x.nombre}`:`Ver el ${cc.x.nombre} · ${X.plata(cc.x.precio)}`};}
+  {const cc=X.carroCerca();if(cc&&(!X.accionCerca||cc.d<1.6||X.accionCerca.u?.accion==='cortina'))/* (2026-12-06: en el salón, el carro le gana a la ventana —antes, junto a la vidriera, salía «Abrir la ventana» y no el carro—) */X.accionCerca={carro:cc.x,texto:esMio(X.estado,cc.x.id)?`Tu ${cc.x.nombre}`:`Ver el ${cc.x.nombre} · ${X.plata(cc.x.precio)}`};}
   X.accionTexto.value=X.accionCerca?.texto||'';X.accionAlterna.value=(X.accionCerca?.cortina||X.accionCerca?.alterna)?.texto||'';}
  X.miraTexto.value=X.MIRA_.mirado?(X.MIRA_.mirado.puede?`Clic · pintar ${X.MIRA_.mirado.nombre}`:X.MIRA_.mirado.nombre[0].toUpperCase()+X.MIRA_.mirado.nombre.slice(1)+' · no es tuyo'):'';
  const f=new THREE.Vector3();X.camera.getWorldDirection(f);f.y=0;f.normalize();const r=new THREE.Vector3(-f.z,0,f.x);
