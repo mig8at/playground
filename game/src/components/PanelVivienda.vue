@@ -1,5 +1,5 @@
 <script setup>
-// EL APARTAMENTO EN 3D, AISLADO (2026-12-06, Miguel: «que se vea en 3D aislado el apartamento como el carro»). Como el configurador del
+// EL APARTAMENTO EN 3D, AISLADO (2026-12-06, Miguel: «que se vea en 3D aislado el apartamento como el carro»; y la casa: `casa`, sin flechas). Como el configurador del
 // concesionario (PanelCarro): arriba el apartamento solo, girando —sus paredes de adentro con sus puertas y ventanas, y el piso; sin techo,
 // visto desde arriba—; debajo su nombre, el detalle, el precio (o gratis, o de quién es, o el límite) y Comprar; los triángulos (o ← →) pasan
 // por los otros apartamentos del piso. No sabe del juego: recibe `armar` (→ {group, radio, alto, dispose}: views/demo/inmobiliaria.js
@@ -7,14 +7,14 @@
 import {ref,watch,onMounted,onBeforeUnmount} from 'vue';
 import * as THREE from 'three';
 const props=defineProps({edificio:{type:String,default:''},titulo:{type:String,default:''},detalle:{type:String,default:''},ficha:{type:Object,default:null},armar:{type:Function,required:true},
- clave:{type:String,default:''},indice:{type:Number,default:0},total:{type:Number,default:1},dinero:{type:Function,required:true}});
+ clave:{type:String,default:''},casa:{type:Boolean,default:false},indice:{type:Number,default:0},total:{type:Number,default:1},dinero:{type:Function,required:true}});
 const emit=defineEmits(['comprar','mover','cerrar']);
 function tecla(e){if(e.code==='ArrowLeft'){emit('mover',-1);e.preventDefault();}else if(e.code==='ArrowRight'){emit('mover',1);e.preventDefault();}}
 
 // LA VISTA: un renderer chico; el modelo se arma de nuevo al cambiar de apartamento
 const vista=ref(null);let R=null,escena,cam,modelo=null,base=null,cuadro=0,reloj=0;
 function ponerModelo(){if(!escena)return;if(modelo){base.remove(modelo.group);modelo.dispose?.();modelo=null;}modelo=props.armar();if(!modelo)return;base.add(modelo.group);
- const r=Math.max(3,modelo.radio),d=r*2.9;cam.position.set(0,d*.9,d*.7);cam.lookAt(0,modelo.alto*.2,0);/* (a distancia del radio: girando, la punta no se sale del cuadro) */}
+ const r=Math.max(3,modelo.radio,modelo.alto*.8),d=r*(props.casa?3.4:2.9);cam.position.set(0,modelo.alto*.5+d*.75,d*.8);cam.lookAt(0,modelo.alto*.5,0);/* (a distancia del radio: girando, la punta no se sale del cuadro) */}
 watch(()=>props.clave,ponerModelo);
 onMounted(()=>{addEventListener('keydown',tecla);try{R=new THREE.WebGLRenderer({canvas:vista.value,antialias:true,alpha:true});}catch{R=null;}if(!R)return;
  R.setPixelRatio(Math.min(2,devicePixelRatio||1));R.setSize(360,230,false);R.outputColorSpace=THREE.SRGBColorSpace;R.shadowMap.enabled=true;
@@ -29,9 +29,9 @@ onBeforeUnmount(()=>{removeEventListener('keydown',tecla);cancelAnimationFrame(c
   <section class="vivienda" role="dialog" aria-label="El apartamento en 3D">
    <header><small class="edif">{{ edificio }}</small><button class="x" @click="emit('cerrar')" aria-label="Volver al piso">×</button></header>
    <div class="vista-fila">
-    <button class="flecha" :disabled="total<2" @click="emit('mover',-1)" aria-label="El anterior (←)"><svg viewBox="0 0 20 24" aria-hidden="true"><path d="M16 3 4 12l12 9z"/></svg></button>
+    <button v-if="!casa" class="flecha" :disabled="total<2" @click="emit('mover',-1)" aria-label="El anterior (←)"><svg viewBox="0 0 20 24" aria-hidden="true"><path d="M16 3 4 12l12 9z"/></svg></button>
     <canvas ref="vista" class="vista" width="360" height="230" aria-label="El apartamento girando"></canvas>
-    <button class="flecha" :disabled="total<2" @click="emit('mover',1)" aria-label="El siguiente (→)"><svg viewBox="0 0 20 24" aria-hidden="true"><path d="M4 3l12 9-12 9z"/></svg></button>
+    <button v-if="!casa" class="flecha" :disabled="total<2" @click="emit('mover',1)" aria-label="El siguiente (→)"><svg viewBox="0 0 20 24" aria-hidden="true"><path d="M4 3l12 9-12 9z"/></svg></button>
    </div>
    <div class="nombre"><b>{{ titulo }}</b><span>{{ detalle }}</span><small v-if="total>1">{{ indice+1 }} de {{ total }} en este piso</small></div>
    <template v-if="ficha">
@@ -43,8 +43,8 @@ onBeforeUnmount(()=>{removeEventListener('keydown',tecla);cancelAnimationFrame(c
     <p v-else class="nota">Esta vivienda no se vende.</p>
     <p v-if="ficha.error" class="error">{{ ficha.error }}</p>
    </template>
-   <div class="botones"><button v-if="ficha&&!ficha.mia&&!ficha.dueno&&!ficha.limite&&(ficha.gratis||ficha.precio)" class="comprar" :disabled="!!ficha.falta||ficha.comprando" @click="emit('comprar')">{{ ficha.comprando?'Un momento…':ficha.gratis?'Tomarlo gratis':'Comprar' }}</button><button @click="emit('cerrar')">Volver al piso</button></div>
-   <small class="ayuda"><kbd>←</kbd> <kbd>→</kbd> otros apartamentos del piso · <kbd>Esc</kbd> volver</small>
+   <div class="botones"><button v-if="ficha&&!ficha.mia&&!ficha.dueno&&!ficha.limite&&(ficha.gratis||ficha.precio)" class="comprar" :disabled="!!ficha.falta||ficha.comprando" @click="emit('comprar')">{{ ficha.comprando?'Un momento…':ficha.gratis?'Tomarlo gratis':'Comprar' }}</button><button @click="emit('cerrar')">{{ casa?'Volver':'Volver al piso' }}</button></div>
+   <small class="ayuda"><template v-if="total>1"><kbd>←</kbd> <kbd>→</kbd> otros apartamentos del piso · </template><kbd>Esc</kbd> volver</small>
   </section>
  </div>
 </template>

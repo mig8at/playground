@@ -289,7 +289,7 @@ const {itemDeCasa,kitCasas,deptoDelJugador,CORTE,mundoDeLote,setPintando,entrarD
 // apartamento, lo elegido queda solo y se pinta encima; el plano 2D, a un botón.
 // LA INMOBILIARIA (views/demo/inmobiliaria.js, 2026-12-06): el asesor, la ciudad desde el aire, los pisos del edificio y el apartamento en 3D para comprarlo.
 const INMO_=crearInmobiliaria({get plan(){return plan;},get world(){return world;},get scene(){return scene;},get player(){return player;},get drone(){return drone;},get edificio(){return edificio;},get keys(){return keys;},get controls(){return controls;},get camera(){return camera;},get euler(){return euler;},get renderer(){return renderer;},
- get murales(){return murales;},get yo(){return yo;},get seed(){return seed;},get team(){return team;},get MIRA_(){return MIRA_;},get viviendas(){return viviendas;},get capas(){return capas;},get orbita(){return ESTUDIO_.orbita;},get paredes(){return paredes;},
+ get murales(){return murales;},get yo(){return yo;},get seed(){return seed;},get team(){return team;},get MIRA_(){return MIRA_;},get viviendas(){return viviendas;},get capas(){return capas;},get orbita(){return ESTUDIO_.orbita;},get paredes(){return paredes;},itemDeCasa:c=>itemDeCasa(c),kitCasas:()=>kitCasas(),mundoDeLote:l=>mundoDeLote(l),
  entrarEdificio:(...a)=>entrarEdificio(...a),entrarCasa:(...a)=>entrarCasa(...a),entrarDepartamento:(...a)=>entrarDepartamento(...a),salirEdificio:()=>salirEdificio(),cortarEn:n=>cortarEn(n),capa:k=>capa(k),cargarPintura:()=>cargarPintura(),edificioNombre:l=>edificioNombre(l),dinero:n=>dinero(n)});
 const {inmo,bajo:inmoBajo}=INMO_;
 const OBRA_=crearObra({dibujar:()=>composer.render(),get editor(){return editor;},get correrVista(){return TALLER_.correrVista;},get estudio(){return ESTUDIO_.estudio;},get orbita(){return ESTUDIO_.orbita;},get ORBITA(){return ORBITA;},get recuadro(){return recuadro;},get pared(){return pared;},get edificio(){return edificio;},get renderer(){return renderer;},get camera(){return camera;},
@@ -471,7 +471,9 @@ onBeforeUnmount(()=>{
    <Transition name="sube"><div v-if="avisoVehiculo" class="accion">{{ avisoVehiculo }}</div></Transition>
    <PanelVivienda v-if="inmo?.fase==='depto'&&inmo.depto&&inmo.ficha" :edificio="inmo.edificio" :titulo="INMO_.nombreDe(inmo.ficha.P)" :detalle="INMO_.detalleDe(inmo.ficha.P)" :ficha="inmo.ficha" :armar="()=>INMO_.modeloDepto(inmo.depto)" :clave="inmo.depto.id"
     :indice="Math.max(0,inmo.deptos.findIndex(x=>x.id===inmo.depto.id))" :total="inmo.deptos.length" :dinero="dinero" @comprar="INMO_.comprar()" @mover="INMO_.moverDepto" @cerrar="INMO_.volver()"/>
-   <Transition name="lado"><aside v-if="inmo&&inmo.fase!=='depto'" class="inmo" role="dialog" aria-label="La inmobiliaria"><!-- (la inmobiliaria: views/demo/inmobiliaria.js) -->
+   <PanelVivienda v-if="inmo?.fase==='casa'&&inmo.casa&&inmo.ficha" casa :edificio="inmo.edificio" :titulo="INMO_.nombreDe(inmo.ficha.P)" :detalle="INMO_.detalleDe(inmo.ficha.P)" :ficha="inmo.ficha" :armar="()=>INMO_.modeloCasa(inmo.casa)" :clave="inmo.ficha.k"
+    :dinero="dinero" @comprar="INMO_.comprar()" @cerrar="INMO_.volver()"/>
+   <Transition name="lado"><aside v-if="inmo&&inmo.fase!=='depto'&&inmo.fase!=='casa'" class="inmo" role="dialog" aria-label="La inmobiliaria"><!-- (la inmobiliaria: views/demo/inmobiliaria.js) -->
     <div class="cab"><small>{{ inmo.nombre }}</small>
      <template v-if="inmo.fase==='hola'"><b>¡Hola! Soy tu asesor.</b><p>¿Buscas dónde vivir? Te muestro la ciudad desde el aire: elige un edificio o una casa de las afueras y te digo qué hay disponible.</p></template>
      <template v-else-if="inmo.fase==='volar'"><b>Elige un edificio o una casa</b><p>Arrastra para girar, la rueda acerca y WASD te mueve. Donde se venden viviendas se marca en verde.</p></template>

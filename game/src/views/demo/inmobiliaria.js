@@ -23,6 +23,7 @@ import {disenoDePersonaje} from '../../engine/personajes.js';
 import {propiedadesDe,CLASE} from '../../engine/propiedades.js';
 import {razonParaNoTomar,razonDeLimite,LIMITES} from '../../engine/duenos.js';
 import {accionMural} from '../../lib/pinturaGuardada.js';
+import {createHouses} from '../../lib/vivienda3d.js';
 
 export const INMO={cerca:2.2,mira:8,gira:6,piso:{pitch:1.05,acerca:.75,min:18},
  vuelo:{dist:170,min:40,max:380,pitch:.95,pitchMin:.3,pitchMax:1.45,gira:.005,inclina:.004,corre:70,niebla:[400,1600],señalaCada:80},
@@ -86,11 +87,13 @@ function infoDe(m){if(m.tipo==='casa'){const s=estadoDe('M'+m.casa);return {nomb
 const dinero=n=>X.dinero(n);
 
 // ELEGIR: el edificio (sus pisos) o la casa (su ficha)
+// (una casa —de manzana o del monte—, como el apartamento: sola y girando en su panel —2026-12-06, Miguel: «sí» a hacer lo mismo con las
+// casas—, sin salir del aire; un edificio, aislado con sus pisos)
 function elegir(m){if(!m?.puede)return;señalar(null);
- if(m.tipo==='casa'){X.entrarCasa(m.casa,{pintar:false});inmo.value={...inmo.value,fase:'casa',ficha:estadoDe('M'+m.casa)};return;}
+ if(m.tipo==='casa'){inmo.value={...inmo.value,fase:'casa',casa:m,edificio:CLASE.casa_monte,ficha:estadoDe('M'+m.casa)};return;}
  const ps=propiedades().filter(p=>p.lote===m.lote&&(p.clase==='departamento'||p.clase==='casa'));if(!ps.length)return;
+ if(ps[0].clase==='casa'){inmo.value={...inmo.value,fase:'casa',casa:m,edificio:X.edificioNombre?.(m.lote)||'Casa',ficha:estadoDe(ps[0].id)};return;}
  X.entrarEdificio(m.lote,{pintar:false});sinCarteles();
- if(ps[0].clase==='casa'){inmo.value={...inmo.value,fase:'casa',lote:m.lote,ficha:estadoDe(ps[0].id)};return;}
  inmo.value={...inmo.value,fase:'pisos',lote:m.lote,edificio:X.edificioNombre?.(m.lote)||'Edificio',piso:null,pisos:pisosDe(m.lote),deptos:[]};}
 // (los pisos del edificio con apartamentos: de arriba abajo, cuántos hay disponibles y desde qué precio)
 function pisosDe(lote){const D=duenos(),por=new Map();for(const p of propiedades()){if(p.lote!==lote||p.clase!=='departamento')continue;const g=por.get(p.piso)||por.set(p.piso,[]).get(p.piso);g.push(p);}
@@ -102,6 +105,14 @@ function verPiso(piso){const I=inmo.value;if(!I||I.lote==null)return;X.cortarEn(
 // carro»—: components/PanelVivienda.vue con modeloDepto; las flechas pasan por los apartamentos de ese piso)
 function verDepto(p){const I=inmo.value;if(!I)return;resaltar(null);inmo.value={...I,fase:'depto',depto:p,ficha:estadoDe(p.id)};}
 function moverDepto(d){const I=inmo.value;if(I?.fase!=='depto'||!I.deptos?.length)return;const n=I.deptos.length,k=I.deptos.findIndex(x=>x.id===I.depto?.id),p=I.deptos[((k+d)%n+n)%n];inmo.value={...I,depto:p,ficha:estadoDe(p.id)};}
+// LA CASA SOLA, EN 3D: la del monte, armada sola como la arma la ciudad (lib/vivienda3d.js createHouses, con su kit); la de manzana, su lote solo
+// (views/demo/estudio.js mundoDeLote). Su caja —la de la mira— la centra con el piso en y=0. → {group, radio, alto, dispose} o null
+function modeloCasa(m){let cont=null;try{cont=m.tipo==='casa'?createHouses([X.itemDeCasa(X.plan.isla.casas[m.casa])],{kit:X.kitCasas()}):X.mundoDeLote(m.lote);}catch(e){console.warn('la casa sola',e);}if(!cont)return null;
+ // (la del monte trae más que sus paredes —el terreno de su casilla, el techo, el jardín—: su caja es la de todo lo que se arma; la de manzana
+ // trae escondido lo del mundo que no es suyo: su caja es la de la mira)
+ let x0,x1,y0,y1,z0,z1;if(m.tipo==='casa'){cont.group.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(cont.group);({x:x0,y:y0,z:z0}=b.min);({x:x1,y:y1,z:z1}=b.max);}
+ else{const B=X.MIRA_.cajasDe(m);x0=Math.min(...B.map(b=>b.x-b.w/2));x1=Math.max(...B.map(b=>b.x+b.w/2));z0=Math.min(...B.map(b=>b.z-b.d/2));z1=Math.max(...B.map(b=>b.z+b.d/2));y0=Math.min(...B.map(b=>b.y-b.h/2));y1=Math.max(...B.map(b=>b.y+b.h/2));}
+ const g=new THREE.Group();cont.group.position.set(-(x0+x1)/2,-y0,-(z0+z1)/2);g.add(cont.group);return {group:g,radio:Math.hypot(x1-x0,z1-z0)/2,alto:y1-y0,dispose(){cont.dispose?.();}};}
 // EL APARTAMENTO SOLO, EN 3D: sus paredes de adentro (las del plano de la pintura —X.paredes—, con sus huecos de puertas y ventanas) y el piso de
 // sus cuartos, centrado en el origen con el piso en y=0. → {group, radio, alto, dispose} o null
 function modeloDepto(p){const D={lote:p.lote,nivel:p.piso,unidad:p.unidad},ws=(X.paredes||[]).filter(X.MIRA_.deDepto(D)),qs=X.MIRA_.cuartosDe(D);if(!ws.length&&!qs.length)return null;
@@ -126,7 +137,7 @@ function resaltar(p){X.MIRA_.ponerContorno(p?{tipo:'depto',D:{lote:p.lote,nivel:
 function volver(){const I=inmo.value;if(!I)return;
  if(I.fase==='depto'){inmo.value={...I,fase:'pisos',ficha:null,depto:null,pisos:pisosDe(I.lote),deptos:deptosDe(I.lote,I.piso)};return;}/* (el panel del apartamento se cierra; el piso sigue cortado detrás) */
  if(I.fase==='pisos'&&I.piso!=null){resaltar(null);X.cortarEn(null);if(X.capas.interior)X.capa('interior');inmo.value={...I,piso:null,deptos:[],pisos:pisosDe(I.lote)};return;}
- if(I.fase==='pisos'||I.fase==='casa'){X.salirEdificio();inmo.value={fase:'volar',nombre:I.nombre};armarCajas();return;}
+ if(I.fase==='pisos'||I.fase==='casa'){if(X.edificio.value)X.salirEdificio();inmo.value={fase:'volar',nombre:I.nombre};armarCajas();return;}
  cerrar();}
 function cerrar(){if(X.edificio.value)X.salirEdificio();señalar(null);
  if(vuelo){X.camera.position.copy(vuelo.antes.pos);X.camera.quaternion.copy(vuelo.antes.quat);X.euler.setFromQuaternion(X.camera.quaternion,'YXZ');[X.scene.fog.near,X.scene.fog.far]=vuelo.niebla;vuelo=null;}
@@ -144,5 +155,5 @@ function rueda(e){if(inmo.value?.fase!=='volar')return false;e.preventDefault();
 const MUEVE=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight']);
 function alTecla(e){if(!inmo.value)return false;if(e.code==='Escape'){if(e.type==='keydown')volver();return true;}return !MUEVE.has(e.code);}
 
-return {inmo,bajo,resaltar,moverDepto,modeloDepto,armar,quitar,cada,cerca,hablar,volar,paso,elegir,verPiso,verDepto,comprar,volver,cerrar,estadoDe,nombreDe,detalleDe,propiedad,alBajar,alMover,alSoltar,rueda,alTecla,
+return {inmo,bajo,resaltar,moverDepto,modeloDepto,modeloCasa,armar,quitar,cada,cerca,hablar,volar,paso,elegir,verPiso,verDepto,comprar,volver,cerrar,estadoDe,nombreDe,detalleDe,propiedad,alBajar,alMover,alSoltar,rueda,alTecla,
  get activa(){return !!inmo.value;},get volando(){return inmo.value?.fase==='volar';},get asesor(){return asesor;},get vuelo(){return vuelo;},bajoRaton,señalar};}
