@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import {carroDe} from '../../engine/concesionario.js';
 import {createHouses} from '../../lib/vivienda3d.js';
 import {paredesTapadas} from '../../engine/muros.js';
-import {propiedadDePared,claseDePropiedad,razonParaNoTomar} from '../../engine/duenos.js';
+import {propiedadDePared,claseDePropiedad,razonParaNoTomar,razonDeLimite} from '../../engine/duenos.js';
 import {accionMural} from '../../lib/pinturaGuardada.js';
 import {propiedadesDe} from '../../engine/propiedades.js';
 import {dinero,razonParaNoComprar} from '../../engine/moneda.js';
@@ -93,9 +93,9 @@ let preciosDe=null,preciosPlan=null;const precioDe=k=>{const PM=X.plan.entero||X
 function marcarDueno(){const q=pregunta.value;if(!q||q.tipo==='vehiculo'||q.tipo==='edificio')return;let k=null;try{k=propiedadDePared(paredesDe(q)[0]);}catch{}if(!k)return;
  const D=X.murales?.duenos||{},dueno=D[k]||null,mias=Object.values(D).filter(u=>u===X.yo).length,mia=dueno===X.yo,ajena=!!dueno&&!mia,no=razonParaNoTomar(k,dueno,X.yo,mias);
  // (sin dueño: gratis si es mi primera —un departamento—; si no, se compra con la moneda —engine/moneda.js— al precio del listado)
- const gratis=!dueno&&!no,precio=!dueno&&no?precioDe(k):0,caro=precio?razonParaNoComprar(precio,X.murales?.saldo||0):null,compra=!!precio&&!caro;
+ const tope=!dueno?razonDeLimite(mias):null,gratis=!dueno&&!no&&!tope,precio=!dueno&&no&&!tope?precioDe(k):0,/* (tope: el límite de viviendas por ciudad —2026-12-06—) */caro=precio?razonParaNoComprar(precio,X.murales?.saldo||0):null,compra=!!precio&&!caro;
  pregunta.value={...q,propiedad:k,dueno,mia,ajena,tomable:gratis||compra,precio:gratis?0:precio,tomarTexto:gratis?'Tomarlo gratis':compra?`Comprar por ${dinero(precio)}`:'',puede:q.puede&&!ajena,...(ajena?{titulo:q.nombre[0].toUpperCase()+q.nombre.slice(1),texto:`Es de ${dueno}: sólo su dueño lo pinta.`}:{}),
-  nota:mia?'Es tuyo: sólo tú lo pintas.':ajena?'':gratis?'No tiene dueño. Puedes tomarlo gratis: es tu primera propiedad, y sólo tú podrás pintarlo.':compra?`No tiene dueño. Cuesta ${dinero(precio)} y tienes ${dinero(X.murales?.saldo||0)}: si lo compras, sólo tú podrás pintarlo.`:precio?`No tiene dueño: por ahora lo pinta cualquiera. ${caro} Se gana pintando la calle y con los me gusta.`:'No tiene dueño: por ahora lo pinta cualquiera.'};
+  nota:mia?'Es tuyo: sólo tú lo pintas.':ajena?'':tope?tope:gratis?'No tiene dueño. Puedes tomarlo gratis: es tu primera propiedad, y sólo tú podrás pintarlo.':compra?`No tiene dueño. Cuesta ${dinero(precio)} y tienes ${dinero(X.murales?.saldo||0)}: si lo compras, sólo tú podrás pintarlo.`:precio?`No tiene dueño: por ahora lo pinta cualquiera. ${caro} Se gana pintando la calle y con los me gusta.`:'No tiene dueño: por ahora lo pinta cualquiera.'};
  if(ajena&&siluetaMira){contornoPass?.visibleEdgeColor.set(MIRA.gris);matSilueta.color.set(MIRA.gris);}}
 async function tomarPropiedad(){const q=pregunta.value;if(!q?.tomable)return {ok:false};const r=await accionMural(X.seed.value,X.team.value,X.yo,{accion:'tomar',propiedad:q.propiedad});
  if(!r?.ok){if(pregunta.value)pregunta.value={...pregunta.value,nota:r?.razon||'No se pudo tomar.'};return r;}await X.cargarPintura();if(pregunta.value?.propiedad===q.propiedad)marcarDueno();return r;}

@@ -9,7 +9,7 @@
 // Uso: node harness/pruebas/validar-concesionarios.mjs [ciudades=8] [semilla0=1]
 import {generateBlueprint} from '../../src/engine/blueprint.js';
 import {entregaDe} from '../../src/engine/entrega.js';
-import {exhibidosDe,carroDe,comprar,saldoDe,esMio,SALDO_INICIAL,CARROS,CATALOGO,COLORES,ROTACION,comprarDelCatalogo,misCarros,entregaCarros,carrosDe} from '../../src/engine/concesionario.js';
+import {exhibidosDe,carroDe,comprar,saldoDe,esMio,SALDO_INICIAL,CARROS,CATALOGO,COLORES,ROTACION,comprarDelCatalogo,misCarros,entregaCarros,carrosDe,LIMITE_CARROS} from '../../src/engine/concesionario.js';
 import {DISENOS} from '../../src/lib/autos3d.js';
 import {crearEstado,leerEstado} from '../../src/engine/estadoMundo.js';
 
@@ -38,6 +38,7 @@ for(let s=S0;s<S0+N;s++){for(const parks of [false,true]){const bp0=generateBlue
   if(turnos.every(T=>T.map(x=>x.ref+x.colorId).join()===turnos[0].map(x=>x.ref+x.colorId).join()))falla('el salón no rota',{semilla:s});med.rotan=(med.rotan||0)+1;
   const E3=crearEstado(),a=comprarDelCatalogo(E3,'brio-rayo','rojo'),b=comprarDelCatalogo(E3,'tamba-uno','azul'),c=comprarDelCatalogo(E3,'condor-s','verde');
   if(!a.ok||!b.ok||saldoDe(E3)!==SALDO_INICIAL-52000-15500)falla('la compra del catálogo no cobra bien',{semilla:s,a,b,saldo:saldoDe(E3)});if(c.ok)falla('deja comprar del catálogo sin plata',{semilla:s,saldo:saldoDe(E3)});
+  {const d=comprarDelCatalogo(E3,'tamba-uno','rojo');if(LIMITE_CARROS<=2&&(d.ok||!d.limite))falla('se pasó del límite de carros por ciudad',{semilla:s,d,carros:carrosDe(E3).length,saldo:saldoDe(E3)});}/* (2026-12-06: con LIMITE_CARROS no se compra otro aunque alcance) */
   if(comprarDelCatalogo(E3,'no-existe','rojo').ok||comprarDelCatalogo(E3,'brio-rayo','fucsia').ok)falla('deja comprar un modelo o un color que no existe',{semilla:s});
   const E4=leerEstado(JSON.parse(JSON.stringify(E3)));if(JSON.stringify(carrosDe(E4))!==JSON.stringify(carrosDe(E3)))falla('los carros comprados no vuelven igual de lo guardado',{semilla:s});
   const D=entregaCarros(bp),L=bp.lots[D?.lote],P=L?.parts||[],dentro=(x,z)=>P.some(p=>x>p.x&&x<p.x+p.w&&z>p.y&&z<p.y+p.h),ms=misCarros(E3,bp);

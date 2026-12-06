@@ -7,7 +7,7 @@ import {ref,computed,watch,onMounted,onBeforeUnmount} from 'vue';
 import * as THREE from 'three';
 import {CATALOGO,COLORES,modeloDe,colorDe,nombreModelo,carroDe} from '../engine/concesionario.js';
 import {geometriaAuto,materialVidrio} from '../lib/autos3d.js';
-const props=defineProps({inicial:{type:Object,required:true},saldo:{type:Number,default:0},concesionario:{type:String,default:''},comprado:{type:Object,default:null},error:{type:String,default:''}});
+const props=defineProps({inicial:{type:Object,required:true},saldo:{type:Number,default:0},concesionario:{type:String,default:''},comprado:{type:Object,default:null},error:{type:String,default:''},limite:{type:String,default:''}});
 const emit=defineEmits(['comprar','cerrar']);
 const i=ref(Math.max(0,CATALOGO.findIndex(m=>m.id===props.inicial.ref))),color=ref(colorDe(props.inicial.color)?props.inicial.color:COLORES[0].id);
 const M=computed(()=>CATALOGO[i.value]),C=computed(()=>colorDe(color.value));
@@ -47,9 +47,10 @@ onBeforeUnmount(()=>{removeEventListener('keydown',tecla);cancelAnimationFrame(c
    <small class="color-nombre">{{ C.nombre }}</small>
    <div class="precio">{{ plata(M.precio) }}</div>
    <div class="saldo">Tu plata: <b>{{ plata(saldo) }}</b><template v-if="falta"> · te faltan {{ plata(falta) }}</template></div>
+   <p v-if="limite&&!comprado" class="error">{{ limite }}</p>
    <p v-if="comprado" class="mio">¡Es tuyo! Tu {{ comprado.nombre }} te espera parqueado afuera de {{ concesionario }}, con su placa verde.</p>
    <p v-else-if="error" class="error">{{ error }}</p>
-   <div class="botones"><button class="comprar" :disabled="!!falta" @click="emit('comprar',{ref:M.id,color})">Comprar</button><button @click="emit('cerrar')">Cerrar</button></div>
+   <div class="botones"><button class="comprar" :disabled="!!falta||!!limite" @click="emit('comprar',{ref:M.id,color})">Comprar</button><button @click="emit('cerrar')">Cerrar</button></div>
    <small class="ayuda"><kbd>←</kbd> <kbd>→</kbd> otras marcas y estilos · <kbd>Esc</kbd> cerrar</small>
   </section>
  </div>

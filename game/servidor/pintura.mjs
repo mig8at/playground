@@ -20,7 +20,7 @@ import path from 'node:path';
 import {scryptSync,randomBytes,timingSafeEqual,createPublicKey,createVerify,generateKeyPairSync,createSign,createHash} from 'node:crypto';
 import {deTexto,GRAFITI} from '../src/engine/grafiti.js';
 import {validarDiseno,protegido,protegidoHasta,RESERVA,DISENO} from '../src/engine/murales.js';
-import {propiedadDePared,puedePintar,razonParaNoTomar,propiedadDeEntrada} from '../src/engine/duenos.js';
+import {propiedadDePared,puedePintar,razonParaNoTomar,razonDeLimite,propiedadDeEntrada} from '../src/engine/duenos.js';
 import {propiedadesDe} from '../src/engine/propiedades.js';
 import {MONEDA,razonParaNoComprar} from '../src/engine/moneda.js';
 import {plantaDe,validarDivisiones,paredesDeDivisiones} from '../src/engine/divisiones.js';
@@ -268,7 +268,8 @@ function murales(db,q,plano,pixeles,google=null){
    const ws=[...P.paredes.values()].filter(w=>propiedadDePared(w)===clave);if(!ws.length)return {ok:false,razon:'Esa propiedad no existe.'};
    const dueno=QD.uno.get(o.ciudad,clave)?.usuario||null;if(dueno===o.usuario)return {ok:true,propiedad:clave,ya:true};
    // (si no le toca gratis —ya tiene la suya, o es una casa—, se COMPRA con la moneda: el precio base del listado, engine/propiedades.js)
-   const no=razonParaNoTomar(clave,dueno,o.usuario,QD.mias.get(o.ciudad,o.usuario).n);let precio=0;
+   const mias=QD.mias.get(o.ciudad,o.usuario).n,tope=razonDeLimite(mias);if(tope)return {ok:false,razon:tope,limite:true};/* (el límite de viviendas por ciudad —engine/duenos.js LIMITES, 2026-12-06—) */
+   const no=razonParaNoTomar(clave,dueno,o.usuario,mias);let precio=0;
    if(no){if(dueno||!P.bp)return {ok:false,razon:no};if(!P.props)P.props=propiedadesDe(P.bp);precio=P.props.find(p=>p.id===clave)?.precio||0;const caro=razonParaNoComprar(precio,saldoDe(o.ciudad,o.usuario));if(caro)return {ok:false,razon:caro,precio};}
    return tx(()=>{if(precio)mover(o.ciudad,o.usuario,-precio,'compra',clave,ahora);QD.pone.run(o.ciudad,clave,o.usuario,ahora);let borradas=0;for(const w of ws)borradas+=Number(q.quita.run(o.ciudad,w.numero).changes);return {ok:true,propiedad:clave,paredes:ws.length,borradas,pagado:precio,saldo:saldoDe(o.ciudad,o.usuario)};});},
   // Dejarla: {ciudad, usuario, propiedad}

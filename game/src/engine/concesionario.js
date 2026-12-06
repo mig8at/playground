@@ -53,9 +53,13 @@ export function exhibidosDe(plan,t=Date.now()){const out=[],turno=turnoDe(t),N=C
 // LOS CARROS DEL JUGADOR (2026-12-06): lo comprado ya no es el carro del salón —rota— sino uno propio, con su modelo y su color, en el estado
 // del mundo (E.carros: id → {ref, color}). Se entrega parqueado en la calle frente al concesionario: junto a la puerta de calle del salón, a
 // ENTREGA.calle m de la fachada y en fila a lo largo de la calle (ENTREGA.fila m entre uno y otro).
-export const ENTREGA={calle:4.3,fila:5.6};// (calle: del andén al carril, sin montarse en el andén —medido en la ciudad 1—)
+export const ENTREGA={calle:4.3,fila:5.6};
+// EL LÍMITE POR CIUDAD (2026-12-06, Miguel: «hay que dejar un límite de compras por ciudad»): cuántos carros puede tener un jugador en una ciudad
+// (el estado del mundo es por ciudad: lib/estadoGuardado.js).
+export const LIMITE_CARROS=2;
+export const razonLimiteCarros=E=>carrosDe(E).length>=LIMITE_CARROS?`Ya tienes ${LIMITE_CARROS} carros en esta ciudad: es el límite.`:null;// (calle: del andén al carril, sin montarse en el andén —medido en la ciudad 1—)
 export const carrosDe=E=>Object.entries(E?.carros||{}).map(([id,c])=>({id,...c}));
-export function comprarDelCatalogo(E,ref,color){const M=modeloDe(ref),C=colorDe(color);if(!M)return {ok:false,motivo:'ese modelo no existe'};if(!C)return {ok:false,motivo:'ese color no existe'};
+export function comprarDelCatalogo(E,ref,color){const M=modeloDe(ref),C=colorDe(color),tope=razonLimiteCarros(E);if(tope)return {ok:false,motivo:tope,limite:true};if(!M)return {ok:false,motivo:'ese modelo no existe'};if(!C)return {ok:false,motivo:'ese color no existe'};
  const s=saldoDe(E);if(s<M.precio)return {ok:false,motivo:`no alcanza: te faltan ${M.precio-s}`};
  const n=Object.keys(E.carros||{}).length+1;let id='C'+n;while(E.carros?.[id])id='C'+(+id.slice(1)+1);E.saldo=s-M.precio;(E.carros||(E.carros={}))[id]={ref:M.id,color:C.id};
  return {ok:true,id,cambios:[{tipo:'saldo',valor:E.saldo,t:Date.now()},{tipo:'carros',clave:id,valor:{ref:M.id,color:C.id},t:Date.now()}]};}

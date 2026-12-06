@@ -7,8 +7,12 @@
 // LA PRIMERA ES GRATIS (DUENOS.gratis): quien no tiene ninguna puede tomar un departamento; las demás se comprarán con la moneda del juego
 // (todavía no existe: el servidor las niega). Puro: lo usan el servidor (servidor/pintura.mjs) y el juego.
 export const DUENOS={gratis:1,claseGratis:'departamento'};
+// EL LÍMITE POR CIUDAD (2026-12-06, Miguel: «hay que dejar un límite de compras por ciudad»): cuántas viviendas puede tener un jugador en una
+// ciudad, contando la gratis. Lo hace cumplir el servidor (servidor/pintura.mjs tomar); el juego lo dice antes de ofrecer comprar.
+export const LIMITES={viviendas:3};
+export const razonDeLimite=mias=>mias>=LIMITES.viviendas?`Ya tienes ${LIMITES.viviendas} viviendas en esta ciudad: es el límite.`:null;
 export const propiedadDePared=w=>!w?null:w.casa!=null?'M'+w.casa:w.clase==='interior'&&w.unidad!=null&&w.lote!=null?`L${w.lote}-${w.unidad}`:null;
-export const claseDePropiedad=clave=>/^M\d+$/.test(clave)?'casa_monte':/^L\d+-\d+$/.test(clave)?'departamento':null;
+export const claseDePropiedad=clave=>/^M\d+$/.test(clave)?'casa_monte':/^L\d+-\d+$/.test(clave)?'departamento':/^L\d+-CASA$/.test(clave)?'casa':null;/* (la casa de un lote, 2026-12-06) */
 // ¿puede `usuario` pintar la pared w? duenos: {clave: usuario} (o un Map). → {ok} o {ok:false, razon:'ajena', dueno, propiedad}
 export function puedePintar(w,usuario,duenos){const k=propiedadDePared(w);if(!k)return {ok:true,propiedad:null};const d=duenos instanceof Map?duenos.get(k):duenos?.[k];
  return !d||d===usuario?{ok:true,propiedad:k}:{ok:false,razon:'ajena',dueno:d,propiedad:k};}

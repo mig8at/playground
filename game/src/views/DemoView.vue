@@ -25,7 +25,7 @@ import {loadAnimals,createAnimals} from '../lib/animals3d.js';
 import {loadDowntown} from '../lib/downtown3d.js';
 import {detallePorPantalla,NIEBLA_DETALLE} from '../lib/niebla-detalle.js';
 import {etiquetar,inventario,mostrarCapa,CAPAS,planoHastaPiso,planoCascaron,filasDeCapas,planoSoloPiso,pisosMaxDe} from '../lib/capas3d.js';
-import {saldoDe,comprarDelCatalogo,modeloDe,nombreModelo} from '../engine/concesionario.js';
+import {saldoDe,comprarDelCatalogo,modeloDe,nombreModelo,razonLimiteCarros} from '../engine/concesionario.js';
 import {geometriaAuto,materialVidrio as materialVidrioAuto,AUTOS_DETALLE} from '../lib/autos3d.js';
 import {loadPlants,loadNature,loadNature2,loadHouseKit,loadOffice,loadCasa2,loadTienda,plantasConNiebla,hacerImpostores,brilloDeLuz} from '../lib/nature3d.js';
 import {createHouses} from '../lib/vivienda3d.js';
@@ -208,16 +208,16 @@ function carroCerca(){if(!SALONES_.exhibidos.length||drone.value)return null;let
 // comprarla se vuelve a leer lo de la ciudad: la puerta queda abierta para su dueño.
 const casaSel=ref(null);
 const estadoCasa=k=>INMO_.estadoDe(k),nombreCasa=P=>INMO_.nombreDe(P);/* (de quién es y cuánto cuesta: views/demo/inmobiliaria.js) */
-function textoCasa(k){const s=estadoCasa(k),n=nombreCasa(s.P);return s.mia?`${n} · tuyo`:s.dueno?`${n} · es de ${s.dueno}`:s.gratis?`${n} · tomarlo gratis`:s.precio?`${n} · ${dinero(s.precio)}`:n;}
+function textoCasa(k){const s=estadoCasa(k),n=nombreCasa(s.P);return s.mia?`${n} · tuyo`:s.dueno?`${n} · es de ${s.dueno}`:s.limite?`${n} · ya tienes ${s.tope} viviendas aquí`:s.gratis?`${n} · tomarlo gratis`:s.precio?`${n} · ${dinero(s.precio)}`:n;}
 function abrirCasa(k){controls?.unlock?.();keys.clear();casaSel.value=estadoCasa(k);}
 async function comprarCasa(){const s=casaSel.value;if(!s||s.comprando)return;casaSel.value={...s,comprando:true,error:''};const r=await accionMural(seed.value,team.value,yo,{accion:'tomar',propiedad:s.k});
  if(!casaSel.value)return;if(!r?.ok){casaSel.value={...s,comprando:false,error:r?.razon||'No se pudo: sin conexión con el servidor.'};return;}
  await PINTAR_.cargarPintura();casaSel.value={...estadoCasa(s.k),mia:true,recien:true};}
 // (el configurador —components/PanelCarro.vue, 2026-12-06—: abre con el carro elegido del salón; comprar es del catálogo —el modelo y el color que
 // se eligieron—, y el carro se entrega parqueado afuera: engine/concesionario.js misCarros)
-function abrirCarro(x){carroSel.value={inicial:{ref:x.ref,color:x.colorId},concesionario:x.concesionario,comprado:null,error:''};saldo.value=saldoDe(estado);controls?.unlock?.();keys.clear();}
-function comprarCarro({ref,color}={}){const S=carroSel.value;if(!S)return;const r=comprarDelCatalogo(estado,ref,color);if(!r.ok){carroSel.value={...S,comprado:null,error:'No se pudo: '+r.motivo+'.'};return r;}
- guardarEstado(seed.value,team.value,estado);saldo.value=saldoDe(estado);carroSel.value={...S,comprado:{id:r.id,nombre:nombreModelo(modeloDe(ref))},error:''};armarSalones();armarCalcasCiudad();return r;}
+function abrirCarro(x){carroSel.value={inicial:{ref:x.ref,color:x.colorId},concesionario:x.concesionario,comprado:null,error:'',limite:razonLimiteCarros(estado)||''};saldo.value=saldoDe(estado);controls?.unlock?.();keys.clear();}
+function comprarCarro({ref,color}={}){const S=carroSel.value;if(!S)return;const r=comprarDelCatalogo(estado,ref,color);if(!r.ok){carroSel.value={...S,comprado:null,error:r.limite?'':'No se pudo: '+r.motivo+'.',limite:r.limite?r.motivo:S.limite};return r;}
+ guardarEstado(seed.value,team.value,estado);saldo.value=saldoDe(estado);carroSel.value={...S,comprado:{id:r.id,nombre:nombreModelo(modeloDe(ref))},error:'',limite:razonLimiteCarros(estado)||''};armarSalones();armarCalcasCiudad();return r;}
 function renderFrame(){
  // (lo quitado se queda quitado; cada segundo se vuelve a buscar, por lo que se arma después —los grafitis, lo de cerca—)
  for(const o of CAPAS_.nodosQuitados)o.visible=false;if(capasQuitadas.size&&(CAPAS_.relojCapas+=1/60)>1){CAPAS_.relojCapas=0;recalcularQuitadas();}
@@ -453,13 +453,14 @@ onBeforeUnmount(()=>{
     <span class="detalle" v-if="casaSel.P">{{ [casaSel.P.direccion,casaSel.P.area+' m²',casaSel.P.clase==='departamento'?'piso '+casaSel.P.piso:'',casaSel.P.clase==='casa_monte'?'para '+casaSel.P.nombre.toLowerCase():''].filter(Boolean).join(' · ') }}</span>
     <template v-if="casaSel.mia"><p class="mio">{{ casaSel.recien?'¡Es tuyo! Ya puedes abrir la puerta.':'Es tuyo.' }}</p></template>
     <template v-else-if="casaSel.dueno"><p class="error">Es de {{ casaSel.dueno }}: sólo su dueño entra.</p></template>
+    <template v-else-if="casaSel.limite"><p class="nota-casa">{{ casaSel.limite }}</p></template>
     <template v-else-if="casaSel.gratis"><div class="precio">Gratis</div><p class="nota-casa">Es tu primera vivienda: te la damos.</p></template>
     <template v-else-if="casaSel.precio"><div class="precio">{{ dinero(casaSel.precio) }}</div><div class="saldo">Tus monedas: <b>{{ dinero(casaSel.saldo) }}</b></div>
      <p v-if="casaSel.falta" class="nota-casa">Te faltan {{ dinero(casaSel.falta) }}. Se ganan pintando las paredes de la calle.</p></template>
     <template v-else><p class="nota-casa">Esta vivienda no se vende.</p></template>
     <p v-if="casaSel.error" class="error">{{ casaSel.error }}</p>
     <div class="botones"><button v-if="!casaSel.mia&&!casaSel.dueno&&(casaSel.gratis||casaSel.precio)" class="comprar" :disabled="!!casaSel.falta||casaSel.comprando" @click="comprarCasa()">{{ casaSel.comprando?'Un momento…':casaSel.gratis?'Tomarlo gratis':'Comprar' }}</button><button @click="casaSel=null">Cerrar</button></div></div>
-   <PanelCarro v-if="carroSel" :inicial="carroSel.inicial" :saldo="saldo" :concesionario="carroSel.concesionario" :comprado="carroSel.comprado" :error="carroSel.error" @comprar="comprarCarro" @cerrar="carroSel=null"/>
+   <PanelCarro v-if="carroSel" :inicial="carroSel.inicial" :saldo="saldo" :concesionario="carroSel.concesionario" :comprado="carroSel.comprado" :error="carroSel.error" :limite="carroSel.limite" @comprar="comprarCarro" @cerrar="carroSel=null"/>
    <Transition name="sube"><div v-if="miraTexto&&!pregunta" class="accion mira"><kbd>Clic</kbd> {{ miraTexto.replace(/^Clic · /,'') }}</div></Transition>
    <Transition name="sube"><div v-if="avisoVehiculo" class="accion">{{ avisoVehiculo }}</div></Transition>
    <Transition name="lado"><aside v-if="inmo" class="inmo" role="dialog" aria-label="La inmobiliaria"><!-- (la inmobiliaria: views/demo/inmobiliaria.js) -->
@@ -474,6 +475,7 @@ onBeforeUnmount(()=>{
     <div v-if="inmo.ficha&&(inmo.fase==='depto'||inmo.fase==='casa')" class="ficha">
      <p v-if="inmo.ficha.mia" class="mio">{{ inmo.ficha.recien?'¡Es tuyo! Ya puedes entrar por su puerta.':'Es tuyo.' }}</p>
      <p v-else-if="inmo.ficha.dueno" class="error">Es de {{ inmo.ficha.dueno }}.</p>
+     <p v-else-if="inmo.ficha.limite">{{ inmo.ficha.limite }}</p>
      <template v-else-if="inmo.ficha.gratis"><div class="precio">Gratis</div><p>Es tu primera vivienda: te la damos.</p></template>
      <template v-else-if="inmo.ficha.precio"><div class="precio">{{ dinero(inmo.ficha.precio) }}</div><p>Tus monedas: <b>{{ dinero(inmo.ficha.saldo) }}</b><template v-if="inmo.ficha.falta"> · te faltan {{ dinero(inmo.ficha.falta) }}. Se ganan pintando las paredes de la calle.</template></p></template>
      <p v-else>Esta vivienda no se vende.</p>

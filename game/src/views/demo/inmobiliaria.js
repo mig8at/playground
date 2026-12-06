@@ -21,7 +21,7 @@ import * as THREE from 'three';
 import {makeCubo,ponerDiseno,moverCubo} from '../../lib/cubo3d.js';
 import {disenoDePersonaje} from '../../engine/personajes.js';
 import {propiedadesDe,CLASE} from '../../engine/propiedades.js';
-import {razonParaNoTomar} from '../../engine/duenos.js';
+import {razonParaNoTomar,razonDeLimite,LIMITES} from '../../engine/duenos.js';
 import {accionMural} from '../../lib/pinturaGuardada.js';
 
 export const INMO={cerca:2.2,mira:8,gira:6,piso:{pitch:1.05,acerca:.75,min:18},
@@ -38,7 +38,7 @@ function propiedades(){const P=PM();if(!P)return [];if(propsPlan!==P){propsPlan=
 const propiedad=k=>propiedades().find(p=>p.id===k)||null;
 const duenos=()=>X.murales?.duenos||{};
 function estadoDe(k){const D=duenos(),dueno=D[k]||null,mias=Object.values(D).filter(u=>u===X.yo).length,no=razonParaNoTomar(k,dueno,X.yo,mias),P=propiedad(k),saldo=X.murales?.saldo||0;
- const precio=!dueno&&no?(P?.precio||0):0;return {k,P,dueno,mia:dueno===X.yo,gratis:!dueno&&!no,precio,saldo,falta:Math.max(0,precio-saldo)};}
+ const limite=!dueno?razonDeLimite(mias):null,precio=!dueno&&no&&!limite?(P?.precio||0):0;return {k,P,dueno,mia:dueno===X.yo,gratis:!dueno&&!no&&!limite,precio,saldo,falta:Math.max(0,precio-saldo),limite,mias,tope:LIMITES.viviendas};}/* (limite: ya tiene las que se pueden en esta ciudad —engine/duenos.js LIMITES—) */
 const nombreDe=P=>P?(P.clase==='casa_monte'?CLASE.casa_monte:P.nombre):'Esta vivienda';
 const detalleDe=P=>P?[P.direccion,P.area+' m²',P.dormitorios?P.dormitorios+(P.dormitorios===1?' dormitorio':' dormitorios'):'',P.clase==='departamento'?'piso '+P.piso:''/* (el piso como lo dice el número del apartamento: los 301 en el piso 3) */,P.clase==='casa_monte'?'para '+P.nombre.toLowerCase():''].filter(Boolean).join(' · '):'';
 
