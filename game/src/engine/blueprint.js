@@ -289,6 +289,15 @@ function ponerInmobiliaria(lots,map,seed){const cx=map.W*CELL/2,cz=map.H*CELL/2;
   const d=Math.min(...qs.map(q=>Math.hypot(q.x+q.w/2-cx,q.y+q.h/2-cz)));if(d<dm){dm=d;mejor=L;}}
  if(!mejor)return null;mejor.giro='inmobiliaria';for(const q of mejor.levels[0].rooms)if(q.type==='local')q.giro='inmobiliaria';
  const N=INMOBILIARIA.nombres;mejor.shopName=N[Math.floor(rng(mix(seed,mejor.id,78))()*N.length)];return mejor;}
+// UN SOLO CONCESIONARIO (2026-12-06, Miguel: «en cada ciudad abra un solo concesionario y una inmobiliaria»): de los que salieron, queda el de
+// más carros exhibidos (y, si empatan, el más cerca del centro); los demás vuelven a ser tiendas sin giro: sin letrero, sin sus carros y con
+// sus otros muebles como los de cualquier tienda. Después de la inmobiliaria: no le cambia el lugar.
+function dejarUnConcesionario(lots,map){const cx=map.W*CELL/2,cz=map.H*CELL/2,cs=lots.filter(L=>L.giro==='concesionario');if(cs.length<2)return cs[0]||null;
+ const carros=L=>L.levels[0].furniture.filter(f=>f.kind==='vehiculo'&&f.giro==='concesionario').length,lejos=L=>Math.min(...L.levels[0].rooms.filter(q=>q.type==='local').map(q=>Math.hypot(q.x+q.w/2-cx,q.y+q.h/2-cz)));
+ const queda=cs.reduce((a,b)=>carros(b)>carros(a)||(carros(b)===carros(a)&&lejos(b)<lejos(a))?b:a);
+ for(const L of cs){if(L===queda)continue;L.giro=null;delete L.shopName;for(const lv of L.levels){for(const q of lv.rooms)if(q.giro==='concesionario')delete q.giro;
+   lv.furniture=lv.furniture.filter(f=>!(f.kind==='vehiculo'&&f.giro==='concesionario'));for(const f of lv.furniture)if(f.giro==='concesionario')delete f.giro;}}
+ return queda;}
 export function generateBlueprint({seed=1,team=3,parks=JUEGO.parques}={}){
  // (la caché de distribuciones de muebles es por ciudad: compartida entre ciudades, una semilla daba ciudades distintas
  // según qué se había generado antes —y en el multijugador cada uno vería otra—; 2026-10-15)
@@ -306,7 +315,7 @@ export function generateBlueprint({seed=1,team=3,parks=JUEGO.parques}={}){
  for(const L of lots){
   const stat=(x,y,level)=>{const st=statusAt(x,y,L.id);if(st==='medianera'&&level!=null&&lots[ownerAt(x,y)].floors<=level)return 'alto';return st;};
   buildLot(L,seed,stat);}
- ponerInmobiliaria(lots,map,seed);
+ ponerInmobiliaria(lots,map,seed);dejarUnConcesionario(lots,map);
  const count=(fn)=>lots.reduce((a,L)=>a+L.levels.reduce((b,lv)=>b+fn(lv),0),0);
  const stats={blocks:blocks.length,byUse:blocks.reduce((a,b)=>(a[b.use]=(a[b.use]||0)+1,a),{}),lots:lots.length,byType:lots.reduce((a,L)=>(a[L.type]=(a[L.type]||0)+1,a),{}),
   floors:lots.reduce((a,L)=>a+L.floors,0),corners:lots.filter(L=>L.shape==='L').length,units:count(lv=>(lv.units||[]).length),rooms:count(lv=>lv.rooms.length),doors:count(lv=>lv.doors.length),windows:count(lv=>lv.windows.length),

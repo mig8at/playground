@@ -1,6 +1,6 @@
 // LOS CONCESIONARIOS Y LA COMPRA, MEDIDOS (2026-11-26, Miguel: «concesionarios… que alguien pueda comprar un carro»): sobre el plano
 // entregado (engine/entrega.js, como lo usa el juego) y con engine/concesionario.js:
-//  · cada concesionario tiene al menos un carro exhibido; cada carro cabe en su lugar (su modelo, en el 2,2 × 5 m del mueble) y su lugar
+//  · cada ciudad tiene UN concesionario (2026-12-06) y ninguna otra tienda guarda sus muebles; tiene al menos un carro exhibido; cada carro cabe en su lugar (su modelo, en el 2,2 × 5 m del mueble) y su lugar
 //    queda adentro de un cuarto del salón, sin pisar otro mueble; la entrega no los saca;
 //  · la compra: cobra el precio, no deja comprar dos veces ni sin plata, el saldo nunca queda negativo y lo guardado (leerEstado) vuelve
 //    igual; lo que no tiene la forma —un saldo negativo, un texto— no entra.
@@ -17,6 +17,8 @@ const pisa=(a,b)=>a.x<b.x+b.w-.02&&b.x<a.x+a.w-.02&&a.y<b.y+b.h-.02&&b.y<a.y+a.h
 for(let s=S0;s<S0+N;s++){for(const parks of [false,true]){const bp0=generateBlueprint({seed:s,team:3,parks}),bp=entregaDe(bp0);med.ciudades++;
  const X=exhibidosDe(bp),X0=exhibidosDe(bp0);if(X.length!==X0.length)falla('la entrega saca carros del concesionario',{semilla:s,parks,antes:X0.length,despues:X.length});
  const conc=bp.lots.filter(L=>L.giro==='concesionario');med.concesionarios+=conc.length;med.carros+=X.length;
+ if(conc.length!==1)falla('la ciudad no tiene exactamente un concesionario',{semilla:s,parks,n:conc.length});/* (2026-12-06, Miguel: «un solo concesionario por ciudad») */
+ if(bp0.lots.some(L=>L.giro!=='concesionario'&&L.levels?.some(lv=>lv.furniture.some(f=>f.giro==='concesionario'))))falla('quedaron muebles de concesionario en una tienda que ya no lo es',{semilla:s,parks});
  for(const L of conc){const lv=L.levels[0],mios=lv.furniture.filter(f=>f.kind==='vehiculo');if(!mios.length)falla('un concesionario sin carros',{semilla:s,parks,lote:L.id});
   for(const f of mios){const M=carroDe(X.find(x=>x.lote===L.id&&Math.abs(x.x-(f.x+f.w/2))<1e-6&&Math.abs(x.z-(f.y+f.h/2))<1e-6)?.modelo);med.porModelo[M?.id]=(med.porModelo[M?.id]||0)+1;
    const largo=Math.max(f.w,f.h),ancho=Math.min(f.w,f.h);if(!M||M.largo>largo+.05||M.ancho>ancho+.05)falla('un carro no cabe en su lugar',{semilla:s,lote:L.id,lugar:[+f.w.toFixed(2),+f.h.toFixed(2)],modelo:M?.id});
