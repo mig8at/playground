@@ -1,7 +1,7 @@
 // EL EDITOR DE TU CUBO, MEDIDO (2026-12-05, Miguel: «sí, el editor»). En node:
-//  · el diseño (engine/cubo-diseno.js) va y vuelve por su texto igual; un patrón, las estampas y copiar una cara hacen lo que dicen; un texto
+//  · el diseño (engine/cubo-diseno.js, 64 px por cara) va y vuelve por su texto igual; un patrón, las estampas y copiar una cara hacen lo que dicen; un texto
 //    roto, con un color fuera de la paleta o demasiado largo no se acepta; el trazo grueso no deja huecos ni pasa de su cara; un diseño de
-//    16 px por cara —guardado antes del 2026-12-05— se lee al doble;
+//    16 o 32 px por cara —guardado antes— se lee agrandado;
 //  · el servidor (servidor/pintura.mjs, base en memoria) guarda el cubo de un jugador y sube su versión; la presencia manda esa versión; `cubos`
 //    devuelve los diseños pedidos; un nombre con cuenta no guarda su cubo sin su sesión.
 // En el navegador (con el servidor del juego en :5181):
@@ -19,16 +19,17 @@ const CAPTURA=process.argv[2]||null;
 const fallas=new Map();const falla=(k,ej)=>{const f=fallas.get(k)||fallas.set(k,{n:0,ej:[]}).get(k);f.n++;if(f.ej.length<3)f.ej.push(ej);};
 const R={};
 // EL MOTOR
-{const D=M.disenoDeFabrica();M.patron(D,'rayas',6);M.estampar(D,'gafas',1);M.estampar(D,'numero',2,7);M.copiarCara(D,M.CARA.frente,M.CARA.izquierda);const t=M.aTextoDiseno(D),D2=M.deTextoDiseno(t);
+{const D=M.disenoDeFabrica();M.patron(D,'rayas',6);M.estampar(D,'gafas',1);M.estampar(D,'numero',2,7);M.copiarCara(D,M.CARA.frente,M.CARA.izquierda);const t=M.aTextoDiseno(D),D2=M.deTextoDiseno(t),U=M.DISENO.cara/32,C=M.DISENO.cara;// (U: píxeles por unidad de dibujo —las estampas y patrones están en 32 unidades—)
  if(!D2||D2.g.d.some((v,i)=>v!==D.g.d[i])||D2.base!==D.base)falla('el diseño no vuelve igual de su texto',{t:t.slice(0,60)});
- if(M.colorDe(D,M.CARA.derecha,5,8)!==6||M.colorDe(D,M.CARA.derecha,1,8)!==0)falla('las rayas no quedan donde dicen',{});
- {let n=0;for(let y=7;y<17;y++)for(let x=0;x<M.DISENO.cara;x++)if(M.colorDe(D,M.CARA.frente,x,y)===1)n++;if(n<60)falla('las gafas no quedan en el frente',{n});}
+ if(M.colorDe(D,M.CARA.derecha,5*U,8*U)!==6||M.colorDe(D,M.CARA.derecha,1*U,8*U)!==0)falla('las rayas no quedan donde dicen',{});
+ {let n=0;for(let y=7*U;y<17*U;y++)for(let x=0;x<M.DISENO.cara;x++)if(M.colorDe(D,M.CARA.frente,x,y)===1)n++;if(n<60*U*U)falla('las gafas no quedan en el frente',{n});}
  if(!D.g.d.some((v,i)=>v===2))falla('el número no quedó en la espalda',{});
  for(let y=0;y<M.DISENO.cara;y++)for(let x=0;x<M.DISENO.cara;x++)if(M.colorDe(D,M.CARA.izquierda,x,y)!==M.colorDe(D,M.CARA.frente,x,y)){falla('copiar el frente a la izquierda no la dejó igual',{x,y});y=99;break;}
  {const E=M.nuevoDiseno();M.pinta(E,M.CARA.frente,3,4,5,true);if(M.colorDe(E,M.CARA.frente,M.DISENO.cara-4,4)!==5)falla('el espejo no pinta el píxel de enfrente',{});}
- {const E=M.nuevoDiseno();M.trazo(E,M.CARA.frente,0,10,31,10,5,2);let n=0;for(let x=0;x<M.DISENO.cara;x++)if(M.colorDe(E,M.CARA.frente,x,10)===5&&M.colorDe(E,M.CARA.frente,x,11)===5)n++;if(n!==M.DISENO.cara)falla('el trazo de grosor 2 deja huecos o no es de 2 px',{n});
-  M.trazo(E,M.CARA.tapa,30,3,40,3,6,4);if(M.colorDe(E,M.CARA.tapa,31,3)!==6||E.g.d.filter(v=>v===6).length>4*4)falla('el pincel grueso se pasa de la cara',{});}
- {const viejo='0~'+'1'+(48*32).toString(36),D=M.deTextoDiseno(viejo);if(!D||D.g.d.length!==M.DISENO.ancho*M.DISENO.alto||D.g.d.some(v=>v!==1))falla('un diseño de 16 px guardado antes no se lee al doble',{});}
+ {const E=M.nuevoDiseno();M.trazo(E,M.CARA.frente,0,10,C-1,10,5,2);let n=0;for(let x=0;x<M.DISENO.cara;x++)if(M.colorDe(E,M.CARA.frente,x,10)===5&&M.colorDe(E,M.CARA.frente,x,11)===5)n++;if(n!==M.DISENO.cara)falla('el trazo de grosor 2 deja huecos o no es de 2 px',{n});
+  M.trazo(E,M.CARA.tapa,C-2,3,C+8,3,6,4);if(M.colorDe(E,M.CARA.tapa,C-1,3)!==6||E.g.d.filter(v=>v===6).length>4*4)falla('el pincel grueso se pasa de la cara',{});}
+ {const viejo='0~'+'1'+(48*32).toString(36),D=M.deTextoDiseno(viejo);if(!D||D.g.d.length!==M.DISENO.ancho*M.DISENO.alto||D.g.d.some(v=>v!==1))falla('un diseño de 16 px guardado antes no se lee agrandado',{});}
+ {const de32='0~32~'+'0'+(96*31).toString(36)+'.3'+(96).toString(36)+'.0'+(96*32).toString(36),D=M.deTextoDiseno(de32);if(!D||D.g.d.length!==M.DISENO.ancho*M.DISENO.alto||D.g.d.filter(v=>v===3).length!==96*4||M.colorDe(D,M.CARA.derecha,0,62)!==3)falla('un diseño de 32 px guardado antes no se lee al doble',{});}
  if(M.validarDiseno('0~zz').ok||M.validarDiseno('0~'+(GRAFITI.paleta.length).toString(32)+'1536').ok||M.validarDiseno('x'.repeat(M.DISENO.maxTexto+1)).ok)falla('se aceptó un diseño roto, con un color de más o demasiado largo',{});
  R.bytes=t.length;}
 // EL SERVIDOR

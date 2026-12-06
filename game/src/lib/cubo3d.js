@@ -36,13 +36,14 @@ const rgb=c=>[Math.round(c.r*255),Math.round(c.g*255),Math.round(c.b*255),255];
 // El cubo de fábrica: todo del color del nombre; en el frente dos ojos y una boca en el mismo color más oscuro.
 const OJO=['.###.','#.###','#####','#####','#####','.###.'];
 const BOCA=['##########','.########.'];
-export function pixelesDeFabrica(nombre){const col=colorDe(nombre),P=pixelesCubo(),base=rgb(col),osc=rgb(col.clone().multiplyScalar(.35));
+export function pixelesDeFabrica(nombre){const col=colorDe(nombre),P=pixelesCubo(),base=rgb(col),osc=rgb(col.clone().multiplyScalar(.35)),U=CUBO.pixeles/32;
  for(let c=0;c<6;c++)P.llena(c,base);
- const dib=(filas,x0,y0)=>filas.forEach((f,y)=>[...f].forEach((b,x)=>{if(b==='#')P.pinta(4,x0+x,y0+y,osc);}));
+ // (dibujados en 32 unidades por cara: cada «#» es U × U píxeles)
+ const dib=(filas,x0,y0)=>filas.forEach((f,y)=>[...f].forEach((b,x)=>{if(b==='#')for(let j=0;j<U;j++)for(let i=0;i<U;i++)P.pinta(4,(x0+x)*U+i,(y0+y)*U+j,osc);}));
  dib(OJO,7,9);dib(OJO,20,9);dib(BOCA,11,21);
  return P.d;}
 
-// Los píxeles de un diseño guardado (engine/cubo-diseno.js: texto «base~RLE» o el diseño ya leído), con el color del nombre como base; sin
+// Los píxeles de un diseño guardado (engine/cubo-diseno.js: su texto o el diseño ya leído), con el color del nombre como base; sin
 // diseño, o si no se entiende, el de fábrica.
 export function pixelesDeDiseno(diseno,nombre){const D=typeof diseno==='string'?deTextoDiseno(diseno):diseno;return D?aRGBA(D,'#'+colorDe(nombre).getHexString()):pixelesDeFabrica(nombre);}
 export function colorBaseCubo(diseno,nombre){const D=typeof diseno==='string'?deTextoDiseno(diseno):diseno;return D?.base?new THREE.Color(colorBaseDe(D,'#ffffff')):colorDe(nombre);}

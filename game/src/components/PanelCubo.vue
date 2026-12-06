@@ -1,14 +1,13 @@
 <script setup>
 // EL EDITOR DE TU CUBO (2026-12-05, Miguel: «sí, el editor» —personalizar el cubo sin sumar polígonos; plan revisado con Neon,
 // mejoras-3d/cubo.md—). Las seis caras desplegadas en cruz —la tapa arriba del frente, la base abajo, los costados y la espalda en fila—,
-// píxel a píxel con la paleta de los grafitis; al lado, el cubo girando, como lo van a ver los demás. Herramientas: pincel y balde, espejo
+// píxel a píxel con la paleta de los grafitis (o la propia del diseño, si trae: las caras premium); al lado, el cubo girando, como lo van a ver los demás. Herramientas: pincel y balde, espejo
 // (lo que se pinta de un lado de la cara sale también del otro), el color del cubo (el del nombre u otro), patrones para empezar, estampas
 // (caras, gafas, gorra, número en la espalda…), copiar una cara a otra y deshacer. No sabe del juego: recibe el diseño guardado y avisa
 // `guardar` con el texto (engine/cubo-diseno.js) o `cerrar`.
 import {ref,computed,onMounted,onBeforeUnmount} from 'vue';
 import * as THREE from 'three';
-import {GRAFITI} from '../engine/grafiti.js';
-import {DISENO,CARA,GROSORES,PATRONES,ESTAMPAS,disenoDeFabrica,deTextoDiseno,aTextoDiseno,copiaDe,pinta,pintaBrocha,trazo,colorDe as colorDePixel,patron,estampar,copiarCara,aRGBA,pintados} from '../engine/cubo-diseno.js';
+import {DISENO,CARA,GROSORES,PATRONES,ESTAMPAS,disenoDeFabrica,deTextoDiseno,aTextoDiseno,copiaDe,pinta,pintaBrocha,trazo,colorDe as colorDePixel,patron,estampar,copiarCara,aRGBA,pintados,paletaDe} from '../engine/cubo-diseno.js';
 import {geoCubo6,texturaCubo,colorDe} from '../lib/cubo3d.js';
 const props=defineProps({nombre:{type:String,required:true},inicial:{type:String,default:null},guardando:{type:Boolean,default:false},error:{type:String,default:''}});
 const emit=defineEmits(['guardar','cerrar']);
@@ -17,27 +16,28 @@ const emit=defineEmits(['guardar','cerrar']);
 let D=(props.inicial&&deTextoDiseno(props.inicial))||disenoDeFabrica();const cambio=ref(0),historial=[];
 const pincel=ref(1),grosor=ref(1),herramienta=ref('pincel'),espejo=ref(false),numero=ref(10),hechos=computed(()=>(cambio.value,pintados(D)));
 const colorNombre='#'+colorDe(props.nombre).getHexString();
-const colorBase=()=>D.base?GRAFITI.paleta[D.base]:colorNombre;
-const colorDeIndice=i=>i?GRAFITI.paleta[i]:colorBase();
+const colorBase=()=>D.base?paletaDe(D)[D.base]:colorNombre;
+const colorDeIndice=i=>i?paletaDe(D)[i]:colorBase();
+const paleta=computed(()=>(cambio.value,paletaDe(D)));
 const baseActual=computed(()=>(cambio.value,D.base)),colorBaseActual=computed(()=>(cambio.value,colorBase()));
 const NOMBRES={liso:'Liso',mitad:'Mitad y mitad',rayas:'Rayas',franjas:'Franjas',franja:'Una franja',damero:'Damero'};
 
-// LA CRUZ: dónde va cada cara (en caras de 32 px) y el tamaño de cada píxel en el lienzo (512 × 384 px)
-const C=DISENO.cara,S=4,F=C*S,EN={[CARA.tapa]:[1,0],[CARA.izquierda]:[0,1],[CARA.frente]:[1,1],[CARA.derecha]:[2,1],[CARA.espalda]:[3,1],[CARA.base]:[1,2]};
+// LA CRUZ: dónde va cada cara (en caras de 64 px) y el tamaño de cada píxel en el lienzo (512 × 384 px)
+const C=DISENO.cara,S=2,F=C*S,EN={[CARA.tapa]:[1,0],[CARA.izquierda]:[0,1],[CARA.frente]:[1,1],[CARA.derecha]:[2,1],[CARA.espalda]:[3,1],[CARA.base]:[1,2]};
 const ROTULO={[CARA.tapa]:'tapa',[CARA.izquierda]:'izquierda',[CARA.frente]:'frente',[CARA.derecha]:'derecha',[CARA.espalda]:'espalda',[CARA.base]:'base'};
 const lienzo=ref(null),vista=ref(null);
 const hexRgb=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
 let off=null,og=null,img=null,sucio=true,cursor=null;
 function volcarPixeles(){if(!off){off=document.createElement('canvas');off.width=4*C;off.height=3*C;og=off.getContext('2d');img=og.createImageData(4*C,3*C);}
- const d=img.data,pal=GRAFITI.paleta.map(h=>hexRgb(h||colorBase()));d.fill(0);
+ const d=img.data,pal=paletaDe(D).map(h=>hexRgb(h||colorBase()));d.fill(0);
  for(const [c,[cx,cy]] of Object.entries(EN))for(let y=0;y<C;y++)for(let x=0;x<C;x++){
   const col=pal[colorDePixel(D,+c,x,y)],i=((cy*C+y)*4*C+cx*C+x)*4;d[i]=col[0];d[i+1]=col[1];d[i+2]=col[2];d[i+3]=255;}
  og.putImageData(img,0,0);sucio=false;}
 function dibujar(actualiza3d=true){const cv=lienzo.value;if(!cv)return;if(sucio)volcarPixeles();
  const g=cv.getContext('2d');g.clearRect(0,0,cv.width,cv.height);g.imageSmoothingEnabled=false;g.drawImage(off,0,0,cv.width,cv.height);
  for(const [c,[cx,cy]] of Object.entries(EN)){const x0=cx*F,y0=cy*F;
-  g.strokeStyle='rgba(0,0,0,.08)';g.lineWidth=1;g.beginPath();for(let k=1;k<C;k++){g.moveTo(x0+k*S+.5,y0);g.lineTo(x0+k*S+.5,y0+F);g.moveTo(x0,y0+k*S+.5);g.lineTo(x0+F,y0+k*S+.5);}g.stroke();
-  g.strokeStyle='rgba(0,0,0,.18)';g.beginPath();for(let k=8;k<C;k+=8){g.moveTo(x0+k*S+.5,y0);g.lineTo(x0+k*S+.5,y0+F);g.moveTo(x0,y0+k*S+.5);g.lineTo(x0+F,y0+k*S+.5);}g.stroke();
+  g.strokeStyle='rgba(0,0,0,.08)';g.lineWidth=1;g.beginPath();for(let k=8;k<C;k+=8){g.moveTo(x0+k*S+.5,y0);g.lineTo(x0+k*S+.5,y0+F);g.moveTo(x0,y0+k*S+.5);g.lineTo(x0+F,y0+k*S+.5);}g.stroke();
+  g.strokeStyle='rgba(0,0,0,.18)';g.beginPath();for(let k=16;k<C;k+=16){g.moveTo(x0+k*S+.5,y0);g.lineTo(x0+k*S+.5,y0+F);g.moveTo(x0,y0+k*S+.5);g.lineTo(x0+F,y0+k*S+.5);}g.stroke();
   g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=2;g.strokeRect(x0+1,y0+1,F-2,F-2);
   if(espejo.value){g.strokeStyle='rgba(46,232,138,.7)';g.setLineDash([4,4]);g.beginPath();g.moveTo(x0+F/2,y0);g.lineTo(x0+F/2,y0+F);g.stroke();g.setLineDash([]);}
   g.font='600 11px system-ui';g.fillStyle='rgba(255,255,255,.9)';g.strokeStyle='rgba(0,0,0,.6)';g.lineWidth=3;g.strokeText(ROTULO[c],x0+5,y0+F-6);g.fillText(ROTULO[c],x0+5,y0+F-6);}
@@ -103,9 +103,9 @@ onBeforeUnmount(()=>{cancelAnimationFrame(cuadro);malla?.material.dispose();tex?
      <div class="fila"><button :class="{on:herramienta==='pincel'}" @click="herramienta='pincel';dibujar(false)">Pincel</button><button :class="{on:herramienta==='balde'}" @click="herramienta='balde';dibujar(false)">Balde</button><button :class="{on:espejo}" @click="espejo=!espejo;dibujar(false)" title="Lo que pintas de un lado de la cara sale también del otro">Espejo</button></div>
      <div class="fila" v-if="herramienta==='pincel'" aria-label="Grosor del pincel"><small class="etiq">Grosor</small><button v-for="g in GROSORES" :key="g" :class="{on:grosor===g}" @click="grosor=g;dibujar(false)">{{ g }} px</button></div>
      <div class="paleta" aria-label="Color del pincel"><button :class="{on:pincel===0}" :style="{background:colorBaseActual}" title="El color del cubo" @click="pincel=0">◦</button>
-      <button v-for="i in GRAFITI.paleta.length-1" :key="i" :class="{on:pincel===i}" :style="{background:GRAFITI.paleta[i]}" :title="GRAFITI.paleta[i]" @click="pincel=i"></button></div>
+      <button v-for="i in paleta.length-1" :key="i" :class="{on:pincel===i}" :style="{background:paleta[i]}" :title="paleta[i]" @click="pincel=i"></button></div>
      <details><summary>Color del cubo</summary><div class="paleta chica"><button :class="{on:!baseActual}" :style="{background:colorNombre}" title="El de tu nombre" @click="baseDe(0)">◦</button>
-      <button v-for="i in GRAFITI.paleta.length-1" :key="i" :class="{on:baseActual===i}" :style="{background:GRAFITI.paleta[i]}" @click="baseDe(i)"></button></div></details>
+      <button v-for="i in paleta.length-1" :key="i" :class="{on:baseActual===i}" :style="{background:paleta[i]}" @click="baseDe(i)"></button></div></details>
      <details open><summary>Patrones <small>(con el color del pincel)</small></summary><div class="fila envuelve"><button v-for="t in PATRONES" :key="t" @click="usarPatron(t)">{{ NOMBRES[t] }}</button></div></details>
      <details open><summary>Estampas</summary><div class="fila envuelve"><button v-for="(E,t) in ESTAMPAS" :key="t" @click="usarEstampa(t)">{{ E.nombre }}</button>
       <label class="num">n.º <input type="number" min="0" max="99" v-model.number="numero"></label></div></details>
