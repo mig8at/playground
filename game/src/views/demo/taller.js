@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import {ref} from 'vue';
 import {geometriaAuto,materialVidrio as materialVidrioAuto} from '../../lib/autos3d.js';
 import {calcasAuto,almacen} from '../../lib/calcas3d.js';
-import {carroDe,esMio} from '../../engine/concesionario.js';
+import {carroDe} from '../../engine/concesionario.js';
 
 export function crearTaller(X){
 // EL TALLER: PINTAR TU CARRO EN LA CIUDAD (2026-11-27, Miguel: «al hacer clic pasa a primer plano y te deja seleccionar las áreas a pintar y se
@@ -20,8 +20,8 @@ const taller=ref(null),pinturasVeh=almacen(TALLER.llave);let enTaller=null,pince
 const calcasCiudad=new Map();let grupoCalcas=null;// clave → {c (calcas), x (tu carro exhibido)}; en su grupo, colgado de la escena —en el del mundo, lo que arma la ciudad después le cambia los materiales y pierden la textura—
 const claveVeh=m=>`carro:${m.mio.id}`;
 // (un vehículo solo, entero —nivel 0, con lo pintado encima—, donde está: para el taller y para la vista de la pregunta)
-function autoAislado(q,{grilla=true}={}){const mio=q.mio,M=carroDe(mio.modelo),id=mio.modelo,y0=(X.world.lots.get(mio.lote)?.raise||0)+.02,yaw=mio.ry||0,cx=mio.x,cz=mio.z;
- const G=geometriaAuto(id,0),col=new THREE.Color(M.color),grupo=new THREE.Group(),carro=new THREE.Group();carro.position.set(cx,y0,cz);carro.rotation.y=yaw;grupo.add(carro);
+function autoAislado(q,{grilla=true}={}){const mio=q.mio,M=carroDe(mio.modelo),id=mio.modelo,y0=(mio.y??(X.world.lots.get(mio.lote)?.raise||0))+.02,yaw=mio.ry||0,cx=mio.x,cz=mio.z;
+ const G=geometriaAuto(id,0),col=new THREE.Color(mio.color||M.color),/* (el color que eligió al comprarlo —2026-12-06—) */grupo=new THREE.Group(),carro=new THREE.Group();carro.position.set(cx,y0,cz);carro.rotation.y=yaw;grupo.add(carro);
  const mats=[new THREE.MeshStandardMaterial({color:col,vertexColors:true,roughness:.42,metalness:.25}),new THREE.MeshStandardMaterial({color:'#fff',vertexColors:true,roughness:.35,metalness:.1}),materialVidrioAuto()];
  [G.pintura,G.fijo,G.vidrio].forEach((g,i)=>{const m=new THREE.Mesh(g,mats[i]);m.castShadow=i<2;m.receiveShadow=true;if(i===2)m.renderOrder=2;carro.add(m);});
  const clave=claveVeh(q),P={...(pinturasVeh.de(clave)||{})},C=calcasAuto(id,P,{grilla});carro.add(C.group);
@@ -55,9 +55,9 @@ function pintarTaller(e){const b=bajoTaller(e);if(!b){trazoTaller=null;return;}c
 // (lo pintado, en la calle: las calcomanías de cada vehículo con algo guardado, que lo siguen —sin grilla—)
 function armarCalcasCiudad(){for(const {c} of calcasCiudad.values()){c.group.parent?.remove(c.group);c.dispose();}calcasCiudad.clear();if(!X.world)return;
  for(const [clave,txt] of Object.entries(pinturasVeh.todas())){let x=null,id;
-  if(clave.startsWith('carro:')){x=(X.exhibidos||[]).find(e=>'carro:'+e.id===clave&&esMio(X.estado,e.id));if(!x)continue;id=x.modelo;}
+  if(clave.startsWith('carro:')){x=(X.misCarros||[]).find(e=>'carro:'+e.id===clave);if(!x)continue;id=x.modelo;/* (tus carros comprados —2026-12-06—) */}
   else continue;
-  const c=calcasAuto(id,{...txt},{grilla:false});if(x){c.group.position.set(x.x,(X.world.lots.get(x.lote)?.raise||0)+.02,x.z);c.group.rotation.y=x.ry||0;}if(!grupoCalcas){grupoCalcas=new THREE.Group();grupoCalcas.name='calcas-vehiculos';X.scene.add(grupoCalcas);}grupoCalcas.add(c.group);calcasCiudad.set(clave,{c,x});}}
+  const c=calcasAuto(id,{...txt},{grilla:false});if(x){c.group.position.set(x.x,(x.y??(X.world.lots.get(x.lote)?.raise||0))+.02,x.z);c.group.rotation.y=x.ry||0;}if(!grupoCalcas){grupoCalcas=new THREE.Group();grupoCalcas.name='calcas-vehiculos';X.scene.add(grupoCalcas);}grupoCalcas.add(c.group);calcasCiudad.set(clave,{c,x});}}
 function moverCalcasCiudad(){if(grupoCalcas)grupoCalcas.visible=!X.estudio;}
  // (EL PUNTERO Y LAS TECLAS, para la vista: cada uno dice si el taller se hizo cargo)
  // alBajar: sobre una parte, elegirla o empezar a pintar (true); fuera, nada (la vista gira arrastrando)

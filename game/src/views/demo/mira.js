@@ -2,7 +2,7 @@
 // crearMira(X): X es lo que la vista le presta —cada X.nombre se lee (y, si lleva set, se cambia) al usarlo—; devuelve lo que la vista usa de acá.
 import {ref} from 'vue';
 import * as THREE from 'three';
-import {esMio,carroDe} from '../../engine/concesionario.js';
+import {carroDe} from '../../engine/concesionario.js';
 import {createHouses} from '../../lib/vivienda3d.js';
 import {paredesTapadas} from '../../engine/muros.js';
 import {propiedadDePared,claseDePropiedad,razonParaNoTomar} from '../../engine/duenos.js';
@@ -25,9 +25,9 @@ function objetivoMirado(){const o=X.camera.position,d=new THREE.Vector3();X.came
  // (LOS INTERIORES —2026-11-27, Miguel: «lo mismo para interiores»—: adentro de un apartamento, lo que se pinta es ese apartamento —sus paredes de
  // adentro, en la casa de muñecas—, mire hacia donde mire)
  const D=X.deptoDelJugador(),adentro=D&&X.paredes.some(deDepto(D))?{t:0,tipo:'depto',D,puede:true,nombre:nombreDepto(D),donde:X.edificioNombre(D.lote)}:null;/* (sin paredes de adentro que se pinten, no; un vehículo al que se apunte gana —tu carro en el salón del concesionario—) */
- for(const x of X.exhibidos||[]){if(!esMio(X.estado,x.id))continue;const M=carroDe(x.modelo),v={x:x.x,z:x.z,yaw:x.ry||0,y:(X.world.lots.get(x.lote)?.raise||0),len:M.largo,wid:M.ancho,alto:M.alto};const s=Math.sin(v.yaw),c=Math.cos(v.yaw),L=(px,py,pz)=>[px*c-pz*s,py,px*s+pz*c],P=L(o.x-v.x,o.y-v.y,o.z-v.z),D=L(d.x,d.y,d.z),mn=[-v.wid/2,0,-v.len/2],mx=[v.wid/2,v.alto,v.len/2];let t0=0,t1=MIRA.lejos,ok=true;
+ for(const x of X.misCarros||[]){/* (tus carros —2026-12-06: los comprados del catálogo, parqueados frente al concesionario—) */const M=carroDe(x.modelo),v={x:x.x,z:x.z,yaw:x.ry||0,y:x.y??(X.world.lots.get(x.lote)?.raise||0),len:M.largo,wid:M.ancho,alto:M.alto};const s=Math.sin(v.yaw),c=Math.cos(v.yaw),L=(px,py,pz)=>[px*c-pz*s,py,px*s+pz*c],P=L(o.x-v.x,o.y-v.y,o.z-v.z),D=L(d.x,d.y,d.z),mn=[-v.wid/2,0,-v.len/2],mx=[v.wid/2,v.alto,v.len/2];let t0=0,t1=MIRA.lejos,ok=true;
   for(let k=0;k<3&&ok;k++){if(Math.abs(D[k])<1e-9){if(P[k]<mn[k]||P[k]>mx[k])ok=false;continue;}let a=(mn[k]-P[k])/D[k],b=(mx[k]-P[k])/D[k];if(a>b)[a,b]=[b,a];t0=Math.max(t0,a);t1=Math.min(t1,b);if(t0>t1)ok=false;}
-  if(ok&&(!mejor||t0<mejor.t))mejor={t:t0,tipo:'vehiculo',v,puede:true,nombre:`tu ${M.nombre}`,mio:x};}
+  if(ok&&(!mejor||t0<mejor.t))mejor={t:t0,tipo:'vehiculo',v,puede:true,nombre:`tu ${x.nombre||M.nombre}`,mio:x};}
  if(D){const v=mejor?.v,enCuarto=v&&cuartosDe(D).some(r=>v.x>r.x-.5&&v.x<r.x+r.w+.5&&v.z>r.y-.5&&v.z<r.y+r.h+.5);return enCuarto?mejor:adentro;}/* (adentro, el vehículo mirado si está en ese cuarto —tu carro en el salón; uno de afuera, a través de la pared, no— o el cuarto; no los edificios de afuera) */
  // (los edificios y las casas: se avanza por el rayo hasta dar con uno, por debajo de su techo)
  for(let t=1;t<Math.min(MIRA.lejos,mejor?mejor.t:Infinity);t+=MIRA.paso){const x=o.x+d.x*t,y=o.y+d.y*t,z=o.z+d.z*t;if(y<-1)break;
