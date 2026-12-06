@@ -98,11 +98,25 @@ function pisosDe(lote){const D=duenos(),por=new Map();for(const p of propiedades
 function deptosDe(lote,piso){const D=duenos();return propiedades().filter(p=>p.lote===lote&&p.clase==='departamento'&&p.piso===piso).sort((a,b)=>a.unidad-b.unidad).map(p=>({...p,dueno:D[p.id]||null}));}
 // (la vista del piso: cortado ahí, con su interior, mirado desde arriba)
 function verPiso(piso){const I=inmo.value;if(!I||I.lote==null)return;X.cortarEn(piso);if(!X.capas.interior)X.capa('interior');const o=X.orbita;if(o){o.pitch=INMO.piso.pitch;o.dist=Math.max(INMO.piso.min,o.dist*INMO.piso.acerca);}sinCarteles();inmo.value={...I,fase:'pisos',piso,deptos:deptosDe(I.lote,piso)};}
-function verDepto(p){const I=inmo.value;if(!I)return;resaltar(null);X.entrarDepartamento({lote:p.lote,nivel:p.piso,unidad:p.unidad});inmo.value={...I,fase:'depto',ficha:estadoDe(p.id)};}
+// (el apartamento elegido, aislado y girando como el carro del concesionario —2026-12-06, Miguel: «que se vea en 3D aislado el apartamento como el
+// carro»—: components/PanelVivienda.vue con modeloDepto; las flechas pasan por los apartamentos de ese piso)
+function verDepto(p){const I=inmo.value;if(!I)return;resaltar(null);inmo.value={...I,fase:'depto',depto:p,ficha:estadoDe(p.id)};}
+function moverDepto(d){const I=inmo.value;if(I?.fase!=='depto'||!I.deptos?.length)return;const n=I.deptos.length,k=I.deptos.findIndex(x=>x.id===I.depto?.id),p=I.deptos[((k+d)%n+n)%n];inmo.value={...I,depto:p,ficha:estadoDe(p.id)};}
+// EL APARTAMENTO SOLO, EN 3D: sus paredes de adentro (las del plano de la pintura —X.paredes—, con sus huecos de puertas y ventanas) y el piso de
+// sus cuartos, centrado en el origen con el piso en y=0. → {group, radio, alto, dispose} o null
+function modeloDepto(p){const D={lote:p.lote,nivel:p.piso,unidad:p.unidad},ws=(X.paredes||[]).filter(X.MIRA_.deDepto(D)),qs=X.MIRA_.cuartosDe(D);if(!ws.length&&!qs.length)return null;
+ const g=new THREE.Group(),up=new THREE.Vector3(0,1,0),mp=new THREE.MeshStandardMaterial({color:'#ece7dd',roughness:.9,side:THREE.DoubleSide}),mf=new THREE.MeshStandardMaterial({color:'#c9a77c',roughness:.85});
+ for(const w of ws){const ry=Math.atan2(w.n[0],w.n[1]),t=new THREE.Vector3(Math.cos(ry),0,-Math.sin(ry)),n=new THREE.Vector3(w.n[0],0,w.n[1]),A=w.ancho/2,sh=new THREE.Shape();
+  sh.moveTo(-A,0);sh.lineTo(A,0);sh.lineTo(A,w.alto);sh.lineTo(-A,w.alto);sh.closePath();
+  for(const h of w.huecos||[]){const q=new THREE.Path();q.moveTo(h.u0-A,h.y0);q.lineTo(h.u0-A,h.y1);q.lineTo(h.u1-A,h.y1);q.lineTo(h.u1-A,h.y0);q.closePath();sh.holes.push(q);}
+  const m=new THREE.Mesh(new THREE.ShapeGeometry(sh),mp);m.matrixAutoUpdate=false;m.matrix.makeBasis(t,up,n).setPosition(w.c.x+n.x*(w.sale||0),w.y0,w.c.z+n.z*(w.sale||0));m.castShadow=m.receiveShadow=true;g.add(m);}
+ const y0=ws.length?Math.min(...ws.map(w=>w.y0)):0;for(const q of qs){const b=new THREE.Mesh(new THREE.BoxGeometry(q.w,.1,q.h),mf);b.position.set(q.x+q.w/2,y0-.05,q.y+q.h/2);b.receiveShadow=true;g.add(b);}
+ g.updateMatrixWorld(true);const box=new THREE.Box3().setFromObject(g),c=box.getCenter(new THREE.Vector3()),z=box.getSize(new THREE.Vector3());g.position.set(-c.x,-box.min.y,-c.z);
+ return {group:g,radio:Math.hypot(z.x,z.z)/2,alto:z.y,dispose(){g.traverse(o=>o.geometry?.dispose());mp.dispose();mf.dispose();}};}
 async function comprar(){const I=inmo.value,s=I?.ficha;if(!s||s.comprando||s.mia||s.dueno)return;inmo.value={...I,ficha:{...s,comprando:true,error:''}};
  const r=await accionMural(X.seed.value,X.team.value,X.yo,{accion:'tomar',propiedad:s.k});if(!inmo.value)return r;
  if(!r?.ok){inmo.value={...inmo.value,ficha:{...s,comprando:false,error:r?.razon||'No se pudo: sin conexión con el servidor.'}};return r;}
- await X.cargarPintura();if(inmo.value)inmo.value={...inmo.value,ficha:{...estadoDe(s.k),mia:true,recien:true}};return r;}
+ await X.cargarPintura();if(inmo.value)inmo.value={...inmo.value,ficha:{...estadoDe(s.k),mia:true,recien:true},...(inmo.value.lote!=null&&inmo.value.piso!=null?{deptos:deptosDe(inmo.value.lote,inmo.value.piso)}:{})};return r;}
 
 // (en el edificio aislado, los carteles de «aquí no se puede pintar» son del modo pintar: fuera)
 function sinCarteles(){X.scene.traverse(o=>{if(o.name==='tapadas')o.visible=false;});}
@@ -110,7 +124,7 @@ function sinCarteles(){X.scene.traverse(o=>{if(o.name==='tapadas')o.visible=fals
 function resaltar(p){X.MIRA_.ponerContorno(p?{tipo:'depto',D:{lote:p.lote,nivel:p.piso,unidad:p.unidad},puede:!p.dueno}:null);}
 // VOLVER Y SALIR
 function volver(){const I=inmo.value;if(!I)return;
- if(I.fase==='depto'){const piso=I.piso,lote=I.lote;X.salirEdificio();X.entrarEdificio(lote,{pintar:false});sinCarteles();inmo.value={...I,fase:'pisos',ficha:null,pisos:pisosDe(lote)};verPiso(piso);return;}
+ if(I.fase==='depto'){inmo.value={...I,fase:'pisos',ficha:null,depto:null,pisos:pisosDe(I.lote),deptos:deptosDe(I.lote,I.piso)};return;}/* (el panel del apartamento se cierra; el piso sigue cortado detrás) */
  if(I.fase==='pisos'&&I.piso!=null){resaltar(null);X.cortarEn(null);if(X.capas.interior)X.capa('interior');inmo.value={...I,piso:null,deptos:[],pisos:pisosDe(I.lote)};return;}
  if(I.fase==='pisos'||I.fase==='casa'){X.salirEdificio();inmo.value={fase:'volar',nombre:I.nombre};armarCajas();return;}
  cerrar();}
@@ -130,5 +144,5 @@ function rueda(e){if(inmo.value?.fase!=='volar')return false;e.preventDefault();
 const MUEVE=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight']);
 function alTecla(e){if(!inmo.value)return false;if(e.code==='Escape'){if(e.type==='keydown')volver();return true;}return !MUEVE.has(e.code);}
 
-return {inmo,bajo,resaltar,armar,quitar,cada,cerca,hablar,volar,paso,elegir,verPiso,verDepto,comprar,volver,cerrar,estadoDe,nombreDe,detalleDe,propiedad,alBajar,alMover,alSoltar,rueda,alTecla,
+return {inmo,bajo,resaltar,moverDepto,modeloDepto,armar,quitar,cada,cerca,hablar,volar,paso,elegir,verPiso,verDepto,comprar,volver,cerrar,estadoDe,nombreDe,detalleDe,propiedad,alBajar,alMover,alSoltar,rueda,alTecla,
  get activa(){return !!inmo.value;},get volando(){return inmo.value?.fase==='volar';},get asesor(){return asesor;},get vuelo(){return vuelo;},bajoRaton,señalar};}

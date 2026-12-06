@@ -4,7 +4,8 @@
 //  · En node (engine/blueprint.js ponerInmobiliaria): en cada ciudad de prueba hay UNA inmobiliaria, en un local de planta baja, con su nombre.
 //  · En el navegador (con el servidor en :5181), un jugador de prueba sin vivienda: el asesor está en la inmobiliaria y E lo ofrece de cerca;
 //    hablar → «Ver la ciudad desde el aire» → un edificio con apartamentos, señalado con el ratón, dice cuántos hay disponibles → elegirlo
-//    lo aísla con sus pisos → un piso lista sus apartamentos → uno se ve solo en 3D con su ficha → «Tomarlo gratis» lo hace suyo; Esc vuelve
+//    lo aísla con sus pisos → un piso lista sus apartamentos → uno se ve solo en 3D, girando en su panel como el carro del concesionario, con su
+//    ficha, y las flechas pasan por los otros del piso → «Tomarlo gratis» lo hace suyo; Esc vuelve
 //    paso a paso hasta el aire y «Salir» devuelve la cámara al jugador. Al final se devuelve el apartamento.
 // Uso: node harness/pruebas/validar-inmobiliaria.mjs [ciudades=3]
 import {generateBlueprint} from '../../src/engine/blueprint.js';
@@ -28,11 +29,11 @@ try{
   I.vuelo.cx=c.x;I.vuelo.cz=c.z;await W(500);const v=new T.Vector3(c.x,c.y+c.h/2-1,c.z).project(d.camera),x=r.left+(v.x+1)/2*r.width,y=r.top+(1-v.y)/2*r.height;
   const m=I.bajoRaton({clientX:x,clientY:y});I.señalar(m);await W(800);const bajo=I.bajo.value;I.elegir(bajo);await W(1800);const I1=I.inmo.value;
   const piso=I1.pisos?.find(p=>p.libres);if(piso)I.verPiso(piso.piso);await W(1200);const I2=I.inmo.value,x0=I2.deptos?.find(x=>!x.dueno);if(x0)I.verDepto(x0);await W(1500);const I3=I.inmo.value;
-  return JSON.stringify({lote:L.id,bajo:bajo&&{lote:bajo.lote,puede:bajo.puede,texto:bajo.info?.texto},fase1:I1.fase,pisos:I1.pisos?.length,piso:piso?.piso,deptos:I2.deptos?.length,fase3:I3.fase,ficha:I3.ficha&&{k:I3.ficha.k,gratis:I3.ficha.gratis},depto3d:!!d.edificioActual?.depto,
-   panel:document.querySelector('.inmo .botones .si')?.textContent});})()`,{tiempo:60000}));
+  return JSON.stringify({lote:L.id,bajo:bajo&&{lote:bajo.lote,puede:bajo.puede,texto:bajo.info?.texto},fase1:I1.fase,pisos:I1.pisos?.length,piso:piso?.piso,deptos:I2.deptos?.length,fase3:I3.fase,ficha:I3.ficha&&{k:I3.ficha.k,gratis:I3.ficha.gratis},depto3d:!!document.querySelector('.vivienda canvas'),piezas:(()=>{const m=x0&&I.modeloDepto(x0);const n=m?m.group.children.length:0;m?.dispose();return n;})(),
+   panel:document.querySelector('.vivienda .comprar')?.textContent,flechas:(()=>{const a=I.inmo.value.depto?.id;I.moverDepto(1);const b=I.inmo.value.depto?.id;I.moverDepto(-1);return {a,b,vuelve:I.inmo.value.depto?.id===a};})()});})()`,{tiempo:60000}));
  R.recorrido=b;if(b.bajo?.lote!==b.lote||!b.bajo?.puede||!/disponibles/.test(b.bajo?.texto||''))falla('el edificio señalado desde el aire no dice sus apartamentos disponibles',b);
  if(b.fase1!=='pisos'||!b.pisos)falla('elegir el edificio no muestra sus pisos',b);if(!b.deptos)falla('el piso no lista sus apartamentos',b);
- if(b.fase3!=='depto'||!b.depto3d||!b.ficha)falla('el apartamento no se ve solo en 3D con su ficha',b);if(!b.ficha?.gratis||!/gratis/i.test(b.panel||''))falla('sin vivienda, el apartamento no es gratis',b);
+ if(b.fase3!=='depto'||!b.depto3d||!b.ficha||!(b.piezas>2))falla('el apartamento no se ve solo en 3D —su panel, como el del carro— con su ficha',b);if(b.deptos>1&&(b.flechas.a===b.flechas.b||!b.flechas.vuelve))falla('las flechas no pasan por los apartamentos del piso',b.flechas);if(!b.ficha?.gratis||!/gratis/i.test(b.panel||''))falla('sin vivienda, el apartamento no es gratis',b);
  const c=JSON.parse(await p.evaluar(`(async()=>{${W}const d=window.__demo,I=d.INMO_;const r=await I.comprar();await W(400);const mia=I.inmo.value?.ficha?.mia,duenos=d.duenos[I.inmo.value?.ficha?.k];
   const esc=()=>window.dispatchEvent(new KeyboardEvent('keydown',{code:'Escape',bubbles:true}));esc();await W(1500);const f1=I.inmo.value?.fase,p1=I.inmo.value?.piso;esc();await W(300);const p2=I.inmo.value?.piso;esc();await W(800);const f3=I.inmo.value?.fase;
   I.cerrar();await W(300);return JSON.stringify({ok:r?.ok,propiedad:r?.propiedad,mia,duenos,f1,p1,p2,f3,cerrado:!I.inmo.value,edificio:!!d.edificioActual,cam:d.camera.position.toArray(),jugador:[d.player.x,d.player.z]})})()`,{tiempo:60000}));
