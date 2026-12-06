@@ -99,7 +99,7 @@ const ES_USUARIO=/^[\p{L}\p{N}_.-]{1,40}$/u;
 // aparece»): cada jugador manda su punto —dónde está, hacia dónde mira y si camina— unas veces por segundo y recibe los de los demás de esa
 // ciudad. Vive en la memoria del servidor, no en la base: un punto que no se renueva en PRESENCIA.vence segundos, se va. (Por ahora sobre el
 // mismo pedido HTTP: alcanza para probar en local; con muchos jugadores esto pasa a una conexión permanente.)
-export const PRESENCIA={cada:.25,vence:6,tope:2000};
+export const PRESENCIA={cada:.25,vence:6,tope:2000,ciudades:50};// (ciudades: cuántas se cuentan de una vez en `gente`)
 // (los cubos que se piden de una vez)
 export const CUBOS={lote:10};// (2026-12-05, el bloque alto: un diseño llega a 128 KB —uno de una imagen o dibujado a mano, de 6 a 26 KB—: de a 10, lo común son ~200 KB por respuesta)
 // LAS CUENTAS (2026-11-29, Miguel: «sigue como consideres mejor» → que nadie se haga pasar por otro): un nombre se PROTEGE con una clave.
@@ -227,6 +227,10 @@ function murales(db,q,plano,pixeles,google=null){
    QK.pone.run(o.usuario,o.diseno,ahora);const v=QK.uno.get(o.usuario).version;versiones.set(o.usuario,v);return {ok:true,v};},
   cubos(o){const mal=base(o);if(mal)return {ok:false,razon:mal};const us=(Array.isArray(o.usuarios)?o.usuarios:[]).map(String).filter(u=>ES_USUARIO.test(u)).slice(0,CUBOS.lote),out={};
    for(const u of us){const r=QK.uno.get(u);if(r)out[u]={v:r.version,d:r.datos};}return {ok:true,cubos:out};},
+  // LA GENTE CONECTADA (2026-12-06, Miguel: en la entrada, «que salga cuántas personas están en el país, luego en la ciudad»): {ciudades: [clave…]}
+  // → {ok, gente: {clave: cuántos}}. Cuenta los puntos de la presencia que no vencieron; no pide quién pregunta ni cambia nada.
+  gente(o,ahora=Date.now()){const cs=(Array.isArray(o?.ciudades)?o.ciudades:[]).map(String).filter(c=>ES.ciudad.test(c)).slice(0,PRESENCIA.ciudades),gente={};
+   for(const c of cs){const C=puntos.get(c);let n=0;if(C)for(const [u,p] of C){if(ahora-p.t>PRESENCIA.vence*1000)C.delete(u);else n++;}gente[c]=n;}return {ok:true,gente};},
   presencia(o,ahora=Date.now()){const mal=base(o);if(mal)return {ok:false,razon:mal};const n=v=>Number.isFinite(+v)?Math.round(+v*100)/100:0;let C=puntos.get(o.ciudad);if(!C)puntos.set(o.ciudad,C=new Map());
    if(!C.has(o.usuario)&&C.size>=PRESENCIA.tope)return {ok:false,razon:'La ciudad está llena.'};C.set(o.usuario,{x:n(o.x),y:n(o.y),z:n(o.z),yaw:n(o.yaw),anda:o.anda?1:0,t:ahora});
    const otros=[];for(const [u,p] of C){if(ahora-p.t>PRESENCIA.vence*1000){C.delete(u);continue;}if(u!==o.usuario)otros.push({u,x:p.x,y:p.y,z:p.z,yaw:p.yaw,anda:p.anda,v:versionDe(u)});}return {ok:true,otros,hay:C.size};},
@@ -293,6 +297,6 @@ export function atender(base,{antes=null}={}){return (req,res,next)=>{const u=ne
  if(req.method==='GET'){const c=u.searchParams.get('ciudad'),r=base.leer(c);if(!r.error&&base.murales)Object.assign(r,{murales:base.murales(c,u.searchParams.get('usuario'),undefined,req.headers['x-sesion']||null)});return di(r.error?400:200,r);}
  if(req.method!=='POST')return di(405,{ok:false,razon:'Sólo GET y POST.'});
  let t='',pasa=false;req.on('data',d=>{t+=d;if(t.length>LIMITE.bytes){pasa=true;req.destroy();}});req.on('end',()=>{if(pasa)return;let o;try{o=JSON.parse(t);}catch{return di(400,{ok:false,razon:'El pedido no es JSON.'});}
-  const A=o?.accion,OP={crear:1,borrador:1,publicar:1,soltar:1,votar:1,divisiones:1,tomar:1,dejar:1,registrar:1,entrar:1,salir:1,cerrarCuenta:1,google:1,googleSimulado:1,presencia:1,cubo:1,cubos:1};if(A&&!OP[A])return di(400,{ok:false,razon:'Esa acción no existe.'});
+  const A=o?.accion,OP={crear:1,borrador:1,publicar:1,soltar:1,votar:1,divisiones:1,tomar:1,dejar:1,registrar:1,entrar:1,salir:1,cerrarCuenta:1,google:1,googleSimulado:1,presencia:1,cubo:1,cubos:1,gente:1};if(A&&!OP[A])return di(400,{ok:false,razon:'Esa acción no existe.'});
   /* (la sesión llega en la cabecera x-sesion —no en la dirección ni mezclada con lo pintado—) */if(o&&typeof o==='object'&&A)o.token=req.headers['x-sesion']||o.token||null;
-  Promise.resolve(A&&antes&&!/^(registrar|entrar|salir|cerrarCuenta|google|googleSimulado|presencia|cubo|cubos)$/.test(A)?antes(o?.ciudad):null).then(()=>A?base[A](o):base.guardar(o?.ciudad,o||{})).then(r=>{di(r.ok?200:r.conflictos?409:r.espera?429:400,r);}).catch(e=>di(500,{ok:false,razon:'No se pudo armar el plano: '+e.message}));});};}
+  Promise.resolve(A&&antes&&!/^(registrar|entrar|salir|cerrarCuenta|google|googleSimulado|presencia|cubo|cubos|gente)$/.test(A)?antes(o?.ciudad):null).then(()=>A?base[A](o):base.guardar(o?.ciudad,o||{})).then(r=>{di(r.ok?200:r.conflictos?409:r.espera?429:400,r);}).catch(e=>di(500,{ok:false,razon:'No se pudo armar el plano: '+e.message}));});};}

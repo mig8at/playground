@@ -9,13 +9,14 @@
 //     caminar. Mientras se elige, su plano se arma y se guarda (lib/mapasGuardados.js): la ciudad abre más rápido.
 // Abajo, chico, las herramientas: el plano 2D y el catálogo. La entrada vieja —salas, bandos, perfil de policía o ladrón—
 // quedó en before/src/views/InicioView.vue. ?paso=titulo|personaje|pais|ciudad vuelve directo a una pantalla mientras se itera.
-import {ref,computed,watch,onMounted} from 'vue';
+import {ref,computed,watch,onMounted,onBeforeUnmount} from 'vue';
 import {useRoute,useRouter} from 'vue-router';
 import '@fontsource/bungee/400.css';
 import '@fontsource-variable/rubik';
 import MiniMapa from '../components/MiniMapa.vue';
 import ElegirPersonaje from '../components/ElegirPersonaje.vue';
-import {usuarioActual,sesionGuardada,accionMural} from '../lib/pinturaGuardada.js';
+import {usuarioActual,sesionGuardada,accionMural,leerGente} from '../lib/pinturaGuardada.js';
+import {claveCiudad} from '../engine/grafiti.js';
 import {PAISES} from '../engine/lugares.js';
 import {precargar} from '../lib/mapasGuardados.js';
 
@@ -30,7 +31,17 @@ const planos=ref({});
 const prepararPlanos=()=>precargar(pais.value.ciudades.map(c=>({seed:c.semilla,team:c.tamano,parks:true})),(a,e)=>{planos.value={...planos.value,[a.seed]:e};});
 function elegirPais(p){paisId.value=p.id;paso.value='ciudad';}
 function elegirCiudad(c){router.push({path:'/ciudad',query:{lugar:c.id}});}
-watch(paso,p=>{if(p==='ciudad')prepararPlanos();if(p==='personaje')leerMio();});
+watch(paso,p=>{if(p==='ciudad')prepararPlanos();if(p==='personaje')leerMio();contarGente();});
+// LA GENTE CONECTADA (2026-12-06, Miguel: «que salga cuántas personas están en el país, luego en la ciudad»): la de cada ciudad, contada en el
+// servidor (los que caminan ahí ahora); la del país, la suma de sus ciudades. Se pregunta al llegar al país o a la ciudad y cada GENTE.cada s.
+const GENTE={cada:5};
+const gente=ref(null);let relojGente=0;
+const enCiudad=c=>gente.value?.[claveCiudad(c.semilla,c.tamano)]??null;
+const enPais=p=>gente.value?p.ciudades.reduce((a,c)=>a+(enCiudad(c)||0),0):null;
+const conectados=n=>n==null?'':n===0?'Nadie conectado ahora':n===1?'1 persona conectada':n.toLocaleString('es-CO')+' personas conectadas';
+async function contarGente(){clearTimeout(relojGente);if(paso.value!=='pais'&&paso.value!=='ciudad')return;
+ const r=await leerGente(PAISES.flatMap(p=>p.ciudades.map(c=>claveCiudad(c.semilla,c.tamano))));if(r)gente.value=r;relojGente=setTimeout(contarGente,GENTE.cada*1000);}
+onBeforeUnmount(()=>clearTimeout(relojGente));
 // EL PERSONAJE: el bloque que ya guardé (si hay) y guardarlo al aceptar. El cubo es uno por jugador; el pedido sólo necesita una ciudad
 // válida, la primera de la lista.
 const PRIMERA=PAISES[0].ciudades[0];
@@ -40,7 +51,7 @@ async function aceptarPersonaje({nombre,diseno}){const P=personaje.value;P.guard
  const r=await accionMural(PRIMERA.semilla,PRIMERA.tamano,nombre,{accion:'cubo',diseno});P.guardando=false;
  if(!r?.ok){P.error=r?.razon||'No se pudo guardar: sin conexión con el servidor.';return;}
  if(!P.sesion)try{localStorage.setItem('fuga.usuario',nombre);}catch{}P.nombre=nombre;P.mio=diseno;paso.value='pais';}
-onMounted(()=>{if(paso.value==='ciudad')prepararPlanos();if(paso.value==='personaje')leerMio();if(import.meta.env.DEV)window.__inicio={paso,paisId,elegirPais,elegirCiudad,planos};});
+onMounted(()=>{if(paso.value==='ciudad')prepararPlanos();if(paso.value==='personaje')leerMio();contarGente();if(import.meta.env.DEV)window.__inicio={paso,paisId,elegirPais,elegirCiudad,planos};});
 </script>
 
 <template>
@@ -68,6 +79,7 @@ onMounted(()=>{if(paso.value==='ciudad')prepararPlanos();if(paso.value==='person
     <button v-for="p in PAISES" :key="p.id" class="tarjeta" @click="elegirPais(p)">
      <span class="bandera" :class="p.id" aria-hidden="true"><i></i><i></i><i></i></span>
      <b>{{ p.nombre }}</b><small>{{ p.ciudades.length===1?'1 ciudad':p.ciudades.length+' ciudades' }}</small>
+     <span v-if="enPais(p)!=null" class="gente" :class="{hay:enPais(p)>0}"><i aria-hidden="true"></i>{{ conectados(enPais(p)) }}</span>
     </button>
    </div>
   </section>
@@ -78,7 +90,8 @@ onMounted(()=>{if(paso.value==='ciudad')prepararPlanos();if(paso.value==='person
    <div class="tarjetas">
     <button v-for="c in pais.ciudades" :key="c.id" class="tarjeta ciudad" @click="elegirCiudad(c)">
      <div class="plano"><MiniMapa :ciudad="c.semilla" :equipo="c.tamano" :real="planos[c.semilla]==='listo'" /></div>
-     <b>{{ c.nombre }}</b><small>{{ c.lema }}</small><span class="ir">Caminar la ciudad ›</span>
+     <b>{{ c.nombre }}</b><small>{{ c.lema }}</small>
+     <span v-if="enCiudad(c)!=null" class="gente" :class="{hay:enCiudad(c)>0}"><i aria-hidden="true"></i>{{ conectados(enCiudad(c)) }}</span><span class="ir">Caminar la ciudad ›</span>
     </button>
    </div>
   </section>
@@ -116,7 +129,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 /* 2 y 3. elegir */
 .eleccion{margin:auto;width:min(920px,100% - 32px);padding:32px 0;display:flex;flex-direction:column;gap:22px}
 .eleccion header{display:flex;align-items:center;gap:12px}
-.eleccion h2{margin:0;font:400 clamp(22px,4vw,32px)/1.15 var(--t);letter-spacing:.5px}
+.eleccion h2{margin:0;font:400 clamp(22px,4vw,32px)/1.15 var(--t);letter-spacing:.5px;color:var(--tx);text-shadow:0 2px 12px rgba(0,0,0,.6)}/* (el color, explícito: el h2 global de styles.css lo apagaba) */
 .volver{width:40px;height:40px;border-radius:12px;border:1px solid var(--borde2);background:rgba(255,255,255,.06);font-size:24px;line-height:1;display:grid;place-items:center;flex:none}.volver:hover{background:rgba(255,255,255,.12)}
 .tarjetas{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
 .tarjeta{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:18px;border-radius:18px;background:var(--panel);border:1px solid var(--borde);backdrop-filter:blur(16px) saturate(1.2);
@@ -129,6 +142,9 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .ciudad .plano{width:100%;aspect-ratio:3/2;border-radius:12px;overflow:hidden;margin-bottom:10px;background:#24485c}
 .ciudad .plano :deep(canvas){width:100%;height:100%;display:block;object-fit:cover}
 .esperando{text-align:center;color:var(--tx2)}
+/* (la gente conectada: un punto verde si hay alguien, gris si no) */
+.gente{display:flex;align-items:center;gap:7px;margin-top:6px;font-size:13.5px;font-weight:600;color:var(--tx3)}.gente i{width:8px;height:8px;border-radius:50%;background:var(--tx3)}
+.gente.hay{color:#7ff0b4}.gente.hay i{background:#2ee88a;box-shadow:0 0 0 3px rgba(46,232,138,.22)}
 .ir{margin-top:8px;color:var(--ambar);font-weight:600;font-size:14px}
 @media (prefers-reduced-motion:reduce){.fondo.noche{animation:none}.tarjeta,.cta{transition:none}}
 </style>

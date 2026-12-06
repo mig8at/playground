@@ -1,7 +1,7 @@
 // LOS OTROS JUGADORES, MEDIDO (2026-11-29, Miguel: «del otro tenemos su punto, y sólo se muestra cuando aparece»). Un jugador (A) con el juego
 // abierto; otro (B) existe sólo como PUNTO: esta prueba manda su punto al servidor, como lo haría su juego (servidor/pintura.mjs presencia).
 // En node, con la base en memoria: el punto de uno le llega al otro y no a sí mismo; el que deja de mandar se va; un nombre con cuenta no manda
-// sin su sesión. En el navegador (con el servidor en :5181):
+// sin su sesión; la gente conectada se cuenta por ciudad. En el navegador (con el servidor en :5181):
 //  · B delante de A, a la vista: A le arma un personaje, en la escena, con su nombre, cerca de su punto;
 //  · B camina: el personaje de A lo sigue (queda a menos de CERCA m del punto nuevo);
 //  · B detrás de la cámara de A: su personaje sale de la escena y no se anima —la oclusión—, pero sigue en la lista con su punto;
@@ -21,7 +21,11 @@ const fallas=new Map();const falla=(k,ej)=>{const f=fallas.get(k)||fallas.set(k,
  if(B.presencia({ciudad:'9|3',usuario:'caro',x:0,y:0,z:0},1200).otros.length)falla('los puntos de una ciudad llegaron a otra',{});
  const c=B.presencia({ciudad:C,usuario:'beto',x:5,y:0,z:6},1100+PRESENCIA.vence*1000+500);if(c.otros.length)falla('el que dejó de mandar su punto sigue ahí',{c});
  const k=B.registrar({usuario:'dani',clave:'clavedani'});if(B.presencia({ciudad:C,usuario:'dani',x:0,y:0,z:0}).ok||!B.presencia({ciudad:C,usuario:'dani',token:k.token,x:0,y:0,z:0}).ok)falla('un nombre con cuenta mandó su punto sin su sesión (o no pudo con ella)',{});B.cerrar();}
-const nav=await abrirNavegador({ancho:1280,alto:800}),U='vecino-punto',A0={x:147.5,z:90,yaw:2.2},R={};
+// (la gente conectada —2026-12-06, la entrada—: cuántos hay en cada ciudad, sin los que vencieron, y una clave mala no se cuenta)
+const R={};{const B=abrir(':memory:'),C='1|3',t=5000;for(const [u,c] of [['ana',C],['beto',C],['caro','9|3']])B.presencia({ciudad:c,usuario:u,x:0,y:0,z:0},t);
+ const g=B.gente({ciudades:[C,'9|3','7|2','mala']},t+100),v=B.gente({ciudades:[C]},t+PRESENCIA.vence*1000+500);R.gente=g.gente;
+ if(!g.ok||g.gente[C]!==2||g.gente['9|3']!==1||g.gente['7|2']!==0||'mala' in g.gente)falla('la gente conectada no se cuenta bien',g);if(v.gente[C]!==0)falla('la gente que se fue sigue contada',v);B.cerrar();}
+const nav=await abrirNavegador({ancho:1280,alto:800}),U='vecino-punto',A0={x:147.5,z:90,yaw:2.2};
 const manda=(q)=>fetch('http://localhost:5181/api/pintura',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({accion:'presencia',ciudad:'1|3',usuario:U,y:0,yaw:0,anda:0,...q})}).then(r=>r.json()).catch(()=>null);
 const durante=async(seg,q)=>{const fin=Date.now()+seg*1000;while(Date.now()<fin){await manda(typeof q==='function'?q((fin-Date.now())/1000):q);await new Promise(r=>setTimeout(r,200));}};
 try{const p=await nav.abrir('http://localhost:5181/ciudad?lugar=bogota&jugadores=3&ciudad=1&cascaron=1&usuario=prueba-presencia');
@@ -48,6 +52,6 @@ try{const p=await nav.abrir('http://localhost:5181/ciudad?lugar=bogota&jugadores
  if(p.errores.length)falla('errores de la página',{e:p.errores.slice(0,3)});
 }finally{await nav.cerrar();}
 console.log(`multitud · ${[200,500].map(N=>{const m=R.multitud?.[N];return m?`${N} jugadores: ${m.visibles} a la vista, +${m.dLlamadas} llamadas de dibujo, +${m.dTri} triángulos (${m.porJugador} por jugador), +${m.dTex} texturas, ${m.carteles} carteles`:N+': —';}).join(' · ')} · detrás de la cámara ${R.multitud?.detras?.cubos??'—'} cubos`);
-console.log(`presencia · el punto de otro jugador: a la vista, su personaje en la escena con su nombre (a ${R.delante?.esta?Math.hypot(R.delante.x-(A0.x-Math.sin(A0.yaw)*6),R.delante.z-(A0.z-Math.cos(A0.yaw)*6)).toFixed(2):'—'} m de su punto) · camina y lo sigue · detrás de la cámara: fuera de la escena y sin animar · vuelve y reaparece · deja de mandar y se va en ${PRESENCIA.vence} s · el juego mandó su punto ${R.sale?.enviados??'—'} veces`);
+console.log(`presencia · la gente conectada por ciudad: ${JSON.stringify(R.gente)} · el punto de otro jugador: a la vista, su personaje en la escena con su nombre (a ${R.delante?.esta?Math.hypot(R.delante.x-(A0.x-Math.sin(A0.yaw)*6),R.delante.z-(A0.z-Math.cos(A0.yaw)*6)).toFixed(2):'—'} m de su punto) · camina y lo sigue · detrás de la cámara: fuera de la escena y sin animar · vuelve y reaparece · deja de mandar y se va en ${PRESENCIA.vence} s · el juego mandó su punto ${R.sale?.enviados??'—'} veces`);
 console.log(`fallas: ${[...fallas.values()].reduce((a,f)=>a+f.n,0)}`);for(const [k,f] of fallas)console.log(`  ${f.n}\t${k}\n${f.ej.map(e=>'        '+JSON.stringify(e).slice(0,400)).join('\n')}`);
 process.exit(fallas.size?1:0);
