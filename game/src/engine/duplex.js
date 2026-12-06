@@ -104,13 +104,13 @@ function escaleraCon(L,lv,qs,E,cuartos){const UU={x:Math.min(...qs.map(q=>q.x)),
 // El vacío de la sala a doble altura y las barandas los pone vacioYBarandas.
 // (en un edificio en L —2026-11-22, Miguel: «haz el penthouse para los edificios en L»— el entrepiso es un cuarto abierto por
 // cada parte del edificio: partes; si no, uno sobre U)
-function arribaDe(L,U,esc,n,esquina=()=>false,partes=[U]){const rooms=partes.map((p,i)=>({id:i,type:'entrepiso',abierto:true,x:p.x,y:p.y,w:p.w,h:p.h,unit:n})),doors=[],windows=[];
+function arribaDe(L,U,esc,n,esquina=()=>false,partes=[U],esFachada=(x,z)=>FACHADA.has(ladoDe(L,x,z))){const rooms=partes.map((p,i)=>({id:i,type:'entrepiso',abierto:true,x:p.x,y:p.y,w:p.w,h:p.h,unit:n})),doors=[],windows=[];
  // las buhardillas: una por casilla de 6 m —en su módulo del medio: con una por módulo de 2 m, la pendiente vista desde
  // adentro era un serrucho; Miguel, «reducimos polígonos»— en cada borde de un cuarto de arriba que da a una fachada,
  // menos en la punta de una esquina, donde el 3D pone la pieza de esquina de la mansarda, que no tiene ventana, y donde no
  // hay pendiente —contra un vecino más alto: muro derecho hasta la cubierta—
  for(const q of rooms){if(q.type==='bano')continue;for(const [h,fija,a0,a1] of [[true,q.y,q.x,q.x+q.w],[true,q.y+q.h,q.x,q.x+q.w],[false,q.x,q.y,q.y+q.h],[false,q.x+q.w,q.y,q.y+q.h]]){
-  for(let m=Math.ceil(a0/2-1e-6)*2;m+2<=a1+1e-6;m+=2){const x=h?m+1:fija,z=h?fija:m+1;if(!FACHADA.has(ladoDe(L,x,z))||!pendienteEn(L.mansarda,x,z)||esquina(x,z)||!medioDeCasilla(h?x:z))continue;windows.push(h?{x0:m+.4,y0:fija,x1:m+1.6,y1:fija,buhardilla:true,a:q.id}:{x0:fija,y0:m+.4,x1:fija,y1:m+1.6,buhardilla:true,a:q.id});}}}
+  for(let m=Math.ceil(a0/2-1e-6)*2;m+2<=a1+1e-6;m+=2){const x=h?m+1:fija,z=h?fija:m+1;if(!esFachada(x,z)||!pendienteEn(L.mansarda,x,z)||esquina(x,z)||!medioDeCasilla(h?x:z))continue;windows.push(h?{x0:m+.4,y0:fija,x1:m+1.6,y1:fija,buhardilla:true,a:q.id}:{x0:fija,y0:m+.4,x1:fija,y1:m+1.6,buhardilla:true,a:q.id});}}}
  return {rooms,doors,windows,area:rooms.reduce((s,q)=>s+q.w*q.h,0)};}
 
 // ABAJO, LA PLANTA ABIERTA (2026-11-22, Miguel, con una captura de la escalera entre tabiques: «elimina paredes y reordena
@@ -189,6 +189,9 @@ function vacioYBarandas(lv,qs,U,esc,arriba){const V=DUPLEX.vacio,W=Math.round(U.
    let ok=true;for(let y=y0;y<y1&&ok;y++)for(let x=x0;x<x1&&ok;x++){const t=cel[k(x,y)],q=abajo(x,y);
     if(t==='hueco'&&conEscalera)continue;if(t!=='piso'||!q||!q.abierto||(x===llegCel[0]&&y===llegCel[1])||(!conEscalera&&pegado(x,y)))ok=false;}if(!ok)continue;
    const area=(x1-x0)*(y1-y0);if(area>V.max*areaA+1e-6||(mejor&&area<mejor.area))continue;
+   // (2026-12-06, lo encontró Neon: sobre el vacío se quitan las buhardillas —duplexDe—; si se las comía todas, el entrepiso quedaba ciego:
+   // un dúplex con su única fachada bajo la doble altura. El vacío deja al menos una)
+   if(arriba.windows.length&&arriba.windows.every(w=>{const wx=(w.x0+w.x1)/2,wz=(w.y0+w.y1)/2;return wx>U.x+x0-.05&&wx<U.x+x1+.05&&wz>U.y+y0-.05&&wz<U.y+y1+.05;}))continue;
    const c=cel.slice();for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)if(c[k(x,y)]==='piso')c[k(x,y)]='vacio';if(!deUnaPieza(c))continue;
    // (de dos iguales, el que más cae sobre la sala —el cuarto abierto más grande de abajo—)
    const sobreSala=sala?Math.max(0,Math.min(x1,X(sala.x+sala.w))-Math.max(x0,X(sala.x)))*Math.max(0,Math.min(y1,Y(sala.y+sala.h))-Math.max(y0,Y(sala.y))):0;
@@ -223,8 +226,16 @@ function contornoDe(L){const ps=L.parts||[],adentro=(x,z)=>ps.some(p=>x>=p.x&&x<
  return (x,z)=>adentro(x,z)&&[[.05,0],[-.05,0],[0,.05],[0,-.05],[.05,.05],[.05,-.05],[-.05,.05],[-.05,-.05]].some(([dx,dz])=>!adentro(x+dx,z+dz));}
 // ¿el módulo de 2 m con centro c (a lo largo de la fachada) es el del medio de su casilla de CELL m?
 const medioDeCasilla=c=>Math.round((c-(Math.floor(c/CELL)+.5)*CELL)/2)===0;
+// (bordeEn: el borde de pendiente de la mansarda que pasa por (x, z) —techos.js; su n mira hacia adentro del techo—)
+const bordeEn=(L,x,z)=>(L.mansarda?.bordes||[]).find(b=>{const a=b.eje==='x'?x:z,p=b.eje==='x'?z:x;return a>b.a0-1e-6&&a<b.a1+1e-6&&Math.abs(p-b.en)<.05;});
+// ¿da a la calle o al patio el punto (x, z) del borde? En los lados del rectángulo, L.sides; en las caras de adentro de un edificio en L
+// —2026-12-06, lo encontró Neon: ahí ladoDe no sabe nada y esas fachadas, con su pendiente, quedaban sin buhardillas—, si del otro lado
+// no hay otro lote
+function fachadaDe(bp,L){const de=loteEn(bp),W=bp.map.W,H=bp.map.H;
+ return (x,z)=>{const l=ladoDe(L,x,z);if(l!=null)return FACHADA.has(l);const b=bordeEn(L,x,z);if(!b)return false;const n=b.eje==='x'?[0,-b.n]:[-b.n,0],cx=Math.floor((x+n[0]*.5)/CELL),cy=Math.floor((z+n[1]*.5)/CELL);
+  return !(cx>=0&&cy>=0&&cx<W&&cy<H&&de(cx,cy)>=0);};}
 function esquinaDe(bp,L){const de=loteEn(bp),r=L.rect,W=bp.map.W,H=bp.map.H,lote=(x,y)=>x>=0&&y>=0&&x<W&&y<H?de(x,y):-1;
- return (x,z)=>{const n=Math.abs(z-r.y)<.05?[0,-1]:Math.abs(z-r.y-r.h)<.05?[0,1]:Math.abs(x-r.x)<.05?[-1,0]:[1,0],cx=Math.floor((x-n[0]*.1)/CELL),cy=Math.floor((z-n[1]*.1)/CELL),t=[n[1],-n[0]];
+ return (x,z)=>{const b=bordeEn(L,x,z),n=b?(b.eje==='x'?[0,-b.n]:[-b.n,0]):Math.abs(z-r.y)<.05?[0,-1]:Math.abs(z-r.y-r.h)<.05?[0,1]:Math.abs(x-r.x)<.05?[-1,0]:[1,0],cx=Math.floor((x-n[0]*.1)/CELL),cy=Math.floor((z-n[1]*.1)/CELL),t=[n[1],-n[0]];
   const o=(x-(cx+.5)*CELL)*t[0]+(z-(cy+.5)*CELL)*t[1],k=Math.round(o/2)+1,endS=k===0?-1:k===2?1:0;const o2=endS?lote(cx+t[0]*endS,cy+t[1]*endS):-1;return !!endS&&(o2<0||(bp.lots.find(l=>l.id===o2)?.floors||0)<L.floors);};}
 // (2026-12-03: también donde el de al lado es más bajo —ahí la mansarda tiene pendiente y dobla—, como town3d)
 
@@ -354,7 +365,7 @@ export function duplexDe(bp){let n=0,no=0,penthouses=0,incompletos=0;
    for(const u of top.units){const qs=top.rooms.filter(q=>q.unit===u.n),U={x:u.x,y:u.y,w:u.w,h:u.h};if(!qs.length)continue;
     const ab=abrirAbajo(top,qs,contornoDe(L),{pasoMin:DUPLEX.pasoLibre}),esc=escaleraDe(L,top,qs);
     if(!esc){ab.deshacer();sin++;continue;}
-    const arriba=arribaDe(L,U,esc,u.n,esquinaDe(bp,L),u.partes||[U]);
+    const arriba=arribaDe(L,U,esc,u.n,esquinaDe(bp,L),u.partes||[U],fachadaDe(bp,L));
     // (la escalera llega a lo abierto: su hueco, adentro de uno de sus cuartos)
     if(!arriba.rooms.some(q=>dentro(esc,q))){ab.deshacer();sin++;continue;}
     const isla=islaDe(top,qs,esc);if(isla)arriba.isla=isla;

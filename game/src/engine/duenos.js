@@ -17,8 +17,10 @@ export const claseDePropiedad=clave=>/^M\d+$/.test(clave)?'casa_monte':/^L\d+-\d
 export function puedePintar(w,usuario,duenos){const k=propiedadDePared(w);if(!k)return {ok:true,propiedad:null};const d=duenos instanceof Map?duenos.get(k):duenos?.[k];
  return !d||d===usuario?{ok:true,propiedad:k}:{ok:false,razon:'ajena',dueno:d,propiedad:k};}
 // ¿puede tomar esta propiedad? mias: cuántas tiene ya; → null si puede, o la razón
-export function razonParaNoTomar(clave,dueno,usuario,mias){const c=claseDePropiedad(clave);if(!c)return 'Esa propiedad no existe.';if(dueno&&dueno!==usuario)return 'Esa propiedad ya tiene dueño.';if(dueno===usuario)return null;
- if(mias>=DUENOS.gratis)return 'Ya tienes tu propiedad gratis: las demás se comprarán con la moneda del juego.';if(c!==DUENOS.claseGratis)return 'La propiedad gratis es un departamento.';return null;}
+// (duplex —2026-12-06, lo encontró Neon—: el dúplex, la vivienda más cara, no entra en la gratis: se compra. La de la entrada ya lo saltaba
+// —propiedadDeEntrada—, pero elegida a mano se tomaba gratis)
+export function razonParaNoTomar(clave,dueno,usuario,mias,duplex=false){const c=claseDePropiedad(clave);if(!c)return 'Esa propiedad no existe.';if(dueno&&dueno!==usuario)return 'Esa propiedad ya tiene dueño.';if(dueno===usuario)return null;
+ if(mias>=DUENOS.gratis)return 'Ya tienes tu propiedad gratis: las demás se comprarán con la moneda del juego.';if(c!==DUENOS.claseGratis)return 'La propiedad gratis es un departamento.';if(duplex)return 'Los dúplex no entran en la vivienda gratis: se compran.';return null;}
 // La vivienda de una propiedad (engine/viviendas.js: «L<lote>:<apto>», «C<casa>»): para abrirle la puerta a su dueño (engine/propiedad.js).
 export const viviendaDePropiedad=clave=>{let m=/^L(\d+)-(\d+)$/.exec(clave);if(m)return `L${m[1]}:${m[2]}`;m=/^L(\d+)-CASA$/.exec(clave);if(m)return `L${m[1]}:casa`;/* (la casa de un lote: hasta 2026-12-06 no tenía vivienda y su puerta no se abría a su dueño) */m=/^M(\d+)$/.exec(clave);return m?'C'+m[1]:null;};
 // (al revés: la vivienda de una puerta —viviendas.js— a su propiedad —propiedades.js—; 2026-12-06, comprar en la puerta)

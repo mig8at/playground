@@ -38,7 +38,7 @@ const ndc=new THREE.Vector2(),ray=new THREE.Raycaster(),punto=new THREE.Vector3(
 function propiedades(){const P=PM();if(!P)return [];if(propsPlan!==P){propsPlan=P;props=propiedadesDe(P);}return props;}
 const propiedad=k=>propiedades().find(p=>p.id===k)||null;
 const duenos=()=>X.murales?.duenos||{};
-function estadoDe(k){const D=duenos(),dueno=D[k]||null,mias=Object.values(D).filter(u=>u===X.yo).length,no=razonParaNoTomar(k,dueno,X.yo,mias),P=propiedad(k),saldo=X.murales?.saldo||0;
+function estadoDe(k){const D=duenos(),dueno=D[k]||null,mias=Object.values(D).filter(u=>u===X.yo).length,P=propiedad(k),no=razonParaNoTomar(k,dueno,X.yo,mias,!!P?.duplex),saldo=X.murales?.saldo||0;
  const limite=!dueno?razonDeLimite(mias):null,precio=!dueno&&no&&!limite?(P?.precio||0):0;return {k,P,dueno,mia:dueno===X.yo,gratis:!dueno&&!no&&!limite,precio,saldo,falta:Math.max(0,precio-saldo),limite,mias,tope:LIMITES.viviendas};}/* (limite: ya tiene las que se pueden en esta ciudad —engine/duenos.js LIMITES—) */
 const nombreDe=P=>P?(P.clase==='casa_monte'?CLASE.casa_monte:P.nombre):'Esta vivienda';
 const detalleDe=P=>P?[P.direccion,P.area+' m²',P.dormitorios?P.dormitorios+(P.dormitorios===1?' dormitorio':' dormitorios'):'',P.clase==='departamento'?'piso '+P.piso:''/* (el piso como lo dice el número del apartamento: los 301 en el piso 3) */,P.clase==='casa_monte'?'para '+P.nombre.toLowerCase():''].filter(Boolean).join(' · '):'';

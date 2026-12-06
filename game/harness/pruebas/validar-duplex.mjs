@@ -13,6 +13,7 @@
 // Uso: node harness/pruebas/validar-duplex.mjs [ciudades=2] [semilla0=1] [equipo=3]
 import {generateBlueprint} from '../../src/engine/blueprint.js';
 import {propiedadesDe} from '../../src/engine/propiedades.js';
+import {razonParaNoTomar} from '../../src/engine/duenos.js';
 import {LUGAR_FIJO as DE_OBRA} from '../../src/engine/entrega.js';// (la obra y el lugar de los aparatos que se compran)
 import {modulosDeFachada} from '../../src/engine/fachada-piezas.js';
 import {CELL} from '../../src/engine/veredas.js';
@@ -102,6 +103,9 @@ for(let s=S0;s<S0+N;s++){const bp=generateBlueprint({seed:s,team:TEAM}),P=propie
   // en el piso de abajo del dúplex)
   {const ts=modulosDeFachada(bp,L).filter(m=>m.tipo==='terraza'),porCasilla=new Map();for(const m of ts){if(m.f!==L.floors-1)falla('una terraza fuera del piso de abajo del dúplex',{ciudad:s,lote:L.id,f:m.f});const k=`${m.x},${m.y},${m.dx},${m.dy}`;porCasilla.set(k,(porCasilla.get(k)||0)+1);}
    for(const [k,n] of porCasilla)if(n!==3)falla('una terraza que no ocupa la casilla entera',{ciudad:s,lote:L.id,casilla:k,modulos:n});med.terrazas+=porCasilla.size;}
+  // (2026-12-06, lo que encontró Neon: el dúplex no se toma gratis, y ningún entrepiso queda ciego —el vacío se comía todas sus buhardillas—)
+  for(const p of P.filter(p=>p.lote===L.id&&p.duplex))if(razonParaNoTomar(p.id,null,'nuevo',0,true)===null)falla('un dúplex que se toma gratis',ej({id:p.id}));
+  for(const u of L.duplex.unidades)if(!u.windows.length)falla('un entrepiso sin ninguna ventana',ej({n:u.n}));
   // (el precio por metro)
   const ps=P.filter(p=>p.lote===L.id&&p.clase==='departamento'),otros=ps.filter(p=>!p.duplex);for(const p of ps.filter(p=>p.duplex))if(otros.some(o=>o.precio/o.area>=p.precio/p.area))falla('un dúplex que vale por metro menos que otro departamento',ej({id:p.id}));}}
 console.log(`dúplex · ${N} ciudades de ${TEAM} por equipo · ${med.mansardas} mansardas, todas con dúplex entero (${med.enL} penthouses en L) · ${med.duplex} dúplex en ${med.edificios} edificios (escaleras rectas: ${med.larga} de 4 m, ${med.corta} de 3 m, ${med.sueltas} sueltas con apoyo central; ${med.dobleAltura} con la sala a doble altura; ${med.islas} con cocina de isla; ${med.escaleraEnVacio} con la escalera dentro de la doble altura; ${med.terrazas} terrazas corridas) · ${med.unidadesArriba} cuartos arriba, ${Math.round(med.areaArriba)} m² de mansarda que se usan`);

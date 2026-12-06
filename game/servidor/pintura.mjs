@@ -288,7 +288,8 @@ function murales(db,q,plano,pixeles,google=null){
    const dueno=QD.uno.get(o.ciudad,clave)?.usuario||null;if(dueno===o.usuario)return {ok:true,propiedad:clave,ya:true};
    // (si no le toca gratis —ya tiene la suya, o es una casa—, se COMPRA con la moneda: el precio base del listado, engine/propiedades.js)
    const mias=QD.mias.get(o.ciudad,o.usuario).n,tope=razonDeLimite(mias);if(tope)return {ok:false,razon:tope,limite:true};/* (el límite de viviendas por ciudad —engine/duenos.js LIMITES, 2026-12-06—) */
-   const no=razonParaNoTomar(clave,dueno,o.usuario,mias);let precio=0;
+   const esDx=!!(P.bp&&(P.props||(P.props=propiedadesDe(P.bp))).find(p=>p.id===clave)?.duplex);/* (el dúplex no entra en la gratis) */
+   const no=razonParaNoTomar(clave,dueno,o.usuario,mias,esDx);let precio=0;
    if(no){if(dueno||!P.bp)return {ok:false,razon:no};if(!P.props)P.props=propiedadesDe(P.bp);precio=P.props.find(p=>p.id===clave)?.precio||0;const caro=razonParaNoComprar(precio,saldoDe(o.ciudad,o.usuario));if(caro)return {ok:false,razon:caro,precio};}
    return tx(()=>{if(precio)mover(o.ciudad,o.usuario,-precio,'compra',clave,ahora);QD.pone.run(o.ciudad,clave,o.usuario,ahora);let borradas=0;for(const w of ws)borradas+=Number(q.quita.run(o.ciudad,w.numero).changes);return {ok:true,propiedad:clave,paredes:ws.length,borradas,pagado:precio,saldo:saldoDe(o.ciudad,o.usuario)};});},
   // Dejarla: {ciudad, usuario, propiedad}
