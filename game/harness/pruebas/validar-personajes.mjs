@@ -1,25 +1,33 @@
-// LOS PERSONAJES DIBUJADOS A MANO, MEDIDOS (2026-12-05, Miguel: «haz mejor tú un personaje sin ayuda de Nano Banana»). En node:
-//  · cada personaje de engine/personajes.js arma un diseño del bloque alto que se puede guardar y vuelve igual de su texto;
-//  · sus colores se cambian sin redibujar: el mismo dibujo, otra paleta;
-//  · la gorra, el pelo y el buzo empalman en las aristas: el borde del frente y el del costado que lo toca son del mismo color en cada fila;
-//  · los dos costados son espejo uno del otro.
+// LOS PERSONAJES DIBUJADOS A MANO, MEDIDOS (2026-12-05, Miguel: «haz mejor tú un personaje sin ayuda de Nano Banana» y «crea los personajes
+// sin ropa para poder compartir la ropa y accesorios»). En node, TODAS las combinaciones de cuerpo × prenda (con todos los accesorios a la vez
+// y sin ninguno):
+//  · arman un diseño del bloque alto que se puede guardar, vuelve igual de su texto y cabe en la paleta (31 colores);
+//  · la prenda tapa el torso del cuerpo y deja la cara igual: el mismo cuerpo con otra prenda tiene la misma cara;
+//  · lo que da la vuelta empalma en las aristas (el borde del frente y el del costado que lo toca, del mismo color en la mitad de las filas
+//    como mínimo) y los dos costados son espejo uno del otro;
+//  · los personajes armados cambian de color sin redibujar.
 // Uso: node harness/pruebas/validar-personajes.mjs
 import * as M from '../../src/engine/cubo-diseno.js';
-import {PERSONAJES,disenoDePersonaje} from '../../src/engine/personajes.js';
+import {CATALOGO,PERSONAJES,armarPersonaje,disenoDePersonaje} from '../../src/engine/personajes.js';
 const fallas=new Map();const falla=(k,ej)=>{const f=fallas.get(k)||fallas.set(k,{n:0,ej:[]}).get(k);f.n++;if(f.ej.length<3)f.ej.push(ej);};
-const R=[];
-for(const id of Object.keys(PERSONAJES)){const D=disenoDePersonaje(id),t=M.aTextoDiseno(D),V=M.validarDiseno(t);
- if(!V.ok)falla('el personaje no se puede guardar',{id,razon:V.razon});else if(V.D.g.d.some((v,i)=>v!==D.g.d[i]))falla('el personaje no vuelve igual de su texto',{id});
- const otro=disenoDePersonaje(id,{[Object.keys(PERSONAJES[id].paleta)[0]]:'#123456'});
- if(otro.g.d.some((v,i)=>v!==D.g.d[i])||otro.pal[1]!=='#123456')falla('cambiar un color redibujó el personaje (o no cambió el color)',{id});
- // (las aristas: el frente toca al −x por su borde izquierdo —visto desde afuera— y al +x por el derecho; el costado +x toca al frente por su
- // borde izquierdo, el −x por el derecho. El empalme se mide en la mitad de las filas como mínimo: el dibujo puede cambiar justo en la arista)
- const W=M.DISENO.cara-1,H=M.DISENO.lado,P=M.paletaDe(D),col=(c,x,y)=>{const v=M.colorDe(D,c,x,y);return v?P[v]:P[D.base];};let igual=0;
- for(let y=0;y<H;y++){if(col(M.CARA.frente,W,y)===col(M.CARA.derecha,0,y))igual++;if(col(M.CARA.frente,0,y)===col(M.CARA.izquierda,W,y))igual++;}
- if(igual<H)falla('el frente no empalma con los costados',{id,filas:igual,de:2*H});
+const W=M.DISENO.cara-1,H=M.DISENO.lado,U=M.DISENO.cara/32;
+const col=(D,c,x,y)=>{const P=M.paletaDe(D),v=M.colorDe(D,c,x,y);return v?P[v]:P[D.base];};
+let combinaciones=0,maxColores=0,minEmpalme=1;const todos=Object.keys(CATALOGO.accesorios);
+for(const cu of Object.keys(CATALOGO.cuerpos))for(const pr of Object.keys(CATALOGO.prendas))for(const ac of [[],todos]){
+ const p={cuerpo:cu,prenda:pr,accesorios:ac},D=armarPersonaje(p),id=`${cu}+${pr}${ac.length?'+todo':''}`;combinaciones++;
+ if(!D){falla('una combinación no se arma',{id});continue;}
+ const t=M.aTextoDiseno(D),V=M.validarDiseno(t);maxColores=Math.max(maxColores,D.pal.length-1);
+ if(!V.ok)falla('una combinación no se puede guardar',{id,razon:V.razon});else if(V.D.g.d.some((v,i)=>v!==D.g.d[i]))falla('una combinación no vuelve igual de su texto',{id});
+ let igual=0;for(let y=0;y<H;y++){if(col(D,M.CARA.frente,W,y)===col(D,M.CARA.derecha,0,y))igual++;if(col(D,M.CARA.frente,0,y)===col(D,M.CARA.izquierda,W,y))igual++;}
+ minEmpalme=Math.min(minEmpalme,igual/(2*H));if(igual<H)falla('el frente no empalma con los costados',{id,filas:igual,de:2*H});
  let espejo=true;for(let y=0;y<H&&espejo;y++)for(let x=0;x<=W;x++)if(M.colorDe(D,M.CARA.derecha,x,y)!==M.colorDe(D,M.CARA.izquierda,W-x,y)){espejo=false;break;}
- if(!espejo)falla('los costados no son espejo uno del otro',{id});
- R.push(`${PERSONAJES[id].nombre}: ${D.pal.length-1} colores, ${t.length} caracteres, ${igual} de ${2*H} filas empalman`);}
-console.log(`personajes · ${R.join(' · ')}`);
+ if(!espejo)falla('los costados no son espejo uno del otro',{id});}
+// (la cara no depende de la prenda: los ojos, la nariz y la boca del frente, iguales con cualquier prenda)
+for(const cu of Object.keys(CATALOGO.cuerpos)){const a=armarPersonaje({cuerpo:cu}),zona=[];for(let y=15*U;y<28*U;y++)for(let x=5*U;x<27*U;x++)zona.push([x,y]);
+ for(const pr of Object.keys(CATALOGO.prendas)){const b=armarPersonaje({cuerpo:cu,prenda:pr});if(zona.some(([x,y])=>col(a,M.CARA.frente,x,y)!==col(b,M.CARA.frente,x,y)))falla('la prenda cambió la cara',{cuerpo:cu,prenda:pr});
+  if(pr!=='ninguna'&&col(b,M.CARA.frente,16*U,52*U)===col(a,M.CARA.frente,16*U,52*U))falla('la prenda no tapa el torso',{cuerpo:cu,prenda:pr});}}
+for(const id of Object.keys(PERSONAJES)){const D=disenoDePersonaje(id),otro=disenoDePersonaje(id,{piel:'#123456'});
+ if(!D)falla('un personaje armado no se arma',{id});else if(otro.g.d.some((v,i)=>v!==D.g.d[i])||!otro.pal.includes('#123456'))falla('cambiar un color redibujó el personaje (o no cambió el color)',{id});}
+console.log(`personajes · ${Object.keys(CATALOGO.cuerpos).length} cuerpos × ${Object.keys(CATALOGO.prendas).length} prendas × ${todos.length} accesorios: ${combinaciones} combinaciones, hasta ${maxColores} colores, empalman al menos ${(minEmpalme*100).toFixed(0)} % de las filas · ${Object.keys(PERSONAJES).length} personajes armados`);
 console.log(`fallas: ${[...fallas.values()].reduce((a,f)=>a+f.n,0)}`);for(const [k,f] of fallas)console.log(`  ${f.n}\t${k}\n${f.ej.map(e=>'        '+JSON.stringify(e).slice(0,400)).join('\n')}`);
 process.exit(fallas.size?1:0);
