@@ -17,17 +17,20 @@
 //  · en las ventanas cerradas, la película y no cortinas (lo mide validar-cortinas).
 // Uso: node harness/pruebas/validar-casas-modernas.mjs [ciudades=2] [semilla0=1]
 import {generateBlueprint} from '../../src/engine/blueprint.js';
-import {planHouse,MODERNA_DINTEL,FLOOR0,FH,TERRAZA_CASA,T as TM,bordesDe} from '../../src/engine/vivienda.js';
+import {planHouse,MODERNA_DINTEL,FLOOR0,FH,TERRAZA_CASA,T as TM,bordesDe,ESTILOS_DUPLEX} from '../../src/engine/vivienda.js';
 import {VOLADIZO,ALTO_SUELTO,AFUERA,GRILLA} from '../../src/engine/hogar.js';
 import {LUGAR_FIJO} from '../../src/engine/entrega.js';
 import {CHOQUE_MUEBLE} from '../../src/engine/medidas.js';
 import {grafoDeCasa,murosConEspesor} from '../../src/engine/grafo-muros.js';
 const N=+(process.argv[2]||2),S0=+(process.argv[3]||1);
 const fallas=new Map();const falla=(k,ej)=>{const f=fallas.get(k)||fallas.set(k,{n:0,ej:[]}).get(k);f.n++;if(f.ej.length<3)f.ej.push(ej);};
-let casas=0,voladizos=0,abiertos=0,ventanas=0,terrazas=0,porches=0;const t0=Date.now();const vistos=new Set();
+let casas=0,voladizos=0,abiertos=0,ventanas=0,terrazas=0,porches=0;const t0=Date.now();const vistos=new Set(),porEstilo=new Map(ESTILOS_DUPLEX.map(k=>[k,0])),ultima=new Map();
 for(let s=S0;s<S0+N;s++){const bp=generateBlueprint({seed:s,team:3});
  for(const c of bp.isla?.casas||[]){if(!c.spec?.hogar)continue;casas++;const sp=c.spec,P=sp.hogar,ej={ciudad:s,casa:P.kind+'#'+P.variant};
-  if(sp.estilo!=='moderna'||sp.techo!=='plano')falla('casa que no es moderna de techo plano',{...ej,estilo:sp.estilo,techo:sp.techo});
+  porEstilo.set(sp.estilo,(porEstilo.get(sp.estilo)||0)+1);
+  // (2026-12-06: cinco estilos dúplex —vivienda.js STYLES—, todos de techo plano; y la casa de al lado, de otro estilo)
+  if(!ESTILOS_DUPLEX.includes(sp.estilo)||sp.techo!=='plano')falla('casa que no es dúplex moderna de techo plano',{...ej,estilo:sp.estilo,techo:sp.techo});
+  {const k=c.manzana+'|'+c.frente,a=ultima.get(k);if(a&&a.estilo===sp.estilo&&Math.hypot(a.x-c.x,a.z-c.z)<(a.w+c.w)/2+3.5)falla('dos casas vecinas del mismo estilo',{...ej,x:c.x,z:c.z});ultima.set(k,{estilo:sp.estilo,x:c.x,z:c.z,w:c.w});}
   if(P.floors!==2)falla('casa que no es de dos pisos',{...ej,pisos:P.floors});
   // (la grilla común: el ancho, el fondo y cada borde de cuarto, en la grilla de GRILLA m —hogar.js—)
   if([P.W,P.D].some(v=>Math.abs(v/GRILLA-Math.round(v/GRILLA))>1e-6))falla('casa fuera de la grilla',{...ej,W:P.W,D:P.D});
@@ -67,8 +70,8 @@ for(let s=S0;s<S0+N;s++){const bp=generateBlueprint({seed:s,team:3});
     if(pegado)falla('mueble de obra o alto contra un borde sin pared',{...ej,nivel:L.level,mueble:f.kind});}
    for(const q of L.rooms)if(q.type==='bano'&&!L.doors.some(d=>!d.entero&&(d.a===q.id||d.b===q.id)))falla('baño sin su puerta',{...ej,nivel:L.level});}
   // (la línea horizontal: la cabeza de cada ventanal, la misma en su piso; una vez por plano de casa)
-  const k=JSON.stringify([P.kind,P.variant,sp.ventana]);if(vistos.has(k))continue;vistos.add(k);
-  const H=planHouse(sp);
+  const k=JSON.stringify([P.kind,P.variant,sp.estilo,sp.ventana]);if(vistos.has(k))continue;vistos.add(k);
+  const H=planHouse(sp);if(!H.planos?.some(p=>p.parte==='techo'))falla('casa sin plano pintable de techo',ej);
   // (2026-11-29, Miguel: «el segundo piso pareciera que no tuviera piso»: en la casa hueca —el cascarón— la franja del voladizo conserva su
   // losa: desde la calle no se ve el segundo piso por debajo)
   if(P.voladizo){const Q=planHouse({...sp,cascaron:true}),x=Q.W/2-Q.ox,z=Q.D-P.voladizo/2-Q.oz;if(!Q.boxes.some(b=>Math.abs(b.y1-Q.H1)<.01&&b.y0<Q.H1-.1&&x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1))falla('la casa hueca, sin losa bajo el voladizo',ej);}
@@ -89,6 +92,8 @@ for(let s=S0;s<S0+N;s++){const bp=generateBlueprint({seed:s,team:3});
     if(!piezas[f]?.some(q=>b.x0>q.x0-1e-3&&b.x1<q.x1+1e-3&&b.z0>q.z0-1e-3&&b.z1<q.z1+1e-3)){falla('muro de la casa fuera del grafo',{...ej,piso:f,x:+b.x0.toFixed(2),z:+b.z0.toFixed(2),cat:b.cat});break;}}}
   for(const o of H.openings){if(o.kind!=='window'||o.room==='bano')continue;ventanas++;const piso=o.y0>=FLOOR0+FH-.01?FLOOR0+FH:FLOOR0,cab=o.y0+o.h-piso;
    if(Math.abs(cab-MODERNA_DINTEL)>.005)falla('ventanal con la cabeza fuera de la línea',{...ej,cabeza:+cab.toFixed(3),cuarto:o.room});}}}
-console.log(`casas modernas · ${N} ciudades · ${casas} casas · ${voladizos} con voladizo sobre la entrada · ${terrazas} terrazas · ${porches} porches · ${abiertos} bordes abiertos · ${ventanas} ventanales medidos · ${Math.round((Date.now()-t0)/1000)} s`);
+// (el reparto: ningún estilo falta ni pasa del doble de otro)
+{const vs=[...porEstilo.values()],mn=Math.min(...vs),mx=Math.max(...vs);if(casas>=ESTILOS_DUPLEX.length*4&&(mn===0||mx>mn*2))falla('reparto desparejo de estilos dúplex',Object.fromEntries(porEstilo));}
+console.log(`casas modernas · ${N} ciudades · ${casas} casas (${[...porEstilo].map(([k,n])=>k+' '+n).join(', ')}) · ${voladizos} con voladizo sobre la entrada · ${terrazas} terrazas · ${porches} porches · ${abiertos} bordes abiertos · ${ventanas} ventanales medidos · ${Math.round((Date.now()-t0)/1000)} s`);
 for(const [k,f] of fallas)console.log(`  ${f.n}\t${k}\n        ${f.ej.map(e=>JSON.stringify(e)).join('\n        ')}`);
 console.log(`fallas: ${[...fallas.values()].reduce((a,f)=>a+f.n,0)}`);process.exit(fallas.size?1:0);

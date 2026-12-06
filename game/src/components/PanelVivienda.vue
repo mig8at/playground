@@ -14,7 +14,7 @@ function tecla(e){if(e.code==='ArrowLeft'){emit('mover',-1);e.preventDefault();}
 // LA VISTA: un renderer chico; el modelo se arma de nuevo al cambiar de apartamento
 const vista=ref(null);let R=null,escena,cam,modelo=null,base=null,cuadro=0,reloj=0;
 function ponerModelo(){if(!escena)return;if(modelo){base.remove(modelo.group);modelo.dispose?.();modelo=null;}modelo=props.armar();if(!modelo)return;base.add(modelo.group);
- const r=Math.max(3,modelo.radio,modelo.alto*.8),d=r*(props.casa?3.4:2.9);cam.position.set(0,modelo.alto*.5+d*.75,d*.8);cam.lookAt(0,modelo.alto*.5,0);/* (a distancia del radio: girando, la punta no se sale del cuadro) */}
+ const r=Math.max(3,modelo.radio,modelo.alto*.8),d=r*(props.casa?3.4:2.9);cam.position.set(0,modelo.alto*.5+d*(props.casa?.42:.75),d*(props.casa?.95:.8));cam.lookAt(0,modelo.alto*.5,0);/* (a distancia del radio: girando, la punta no se sale del cuadro; la casa, más baja —2026-12-06, los estilos dúplex: que se vea la fachada, no sólo el techo—) */}
 watch(()=>props.clave,ponerModelo);
 onMounted(()=>{addEventListener('keydown',tecla);try{R=new THREE.WebGLRenderer({canvas:vista.value,antialias:true,alpha:true});}catch{R=null;}if(!R)return;
  R.setPixelRatio(Math.min(2,devicePixelRatio||1));R.setSize(360,230,false);R.outputColorSpace=THREE.SRGBColorSpace;R.shadowMap.enabled=true;
