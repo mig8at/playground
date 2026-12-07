@@ -134,8 +134,8 @@
     .activity-item { width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-left: 2px solid transparent;
       border-radius: 0; background: none; color: var(--fg-3); cursor: pointer; position: relative }
     .activity-item .ui-icon { width: 20px; height: 20px }
-    .activity-item:hover:not(:disabled) { color: var(--fg) }
-    .activity-item[aria-pressed="true"] { color: var(--fg); border-left-color: var(--fg) }
+    .activity-item:hover:not(:disabled) { color: var(--foreground) }
+    .activity-item[aria-pressed="true"] { color: var(--foreground); border-left-color: var(--foreground) }
     .activity-item:disabled { opacity: .35; cursor: default }
     .activity-item:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px }
     /* Sidebar izquierdo por modo: en Pruebas, los comercios (sin Admin ni Backoffice, que tienen su modo); en los otros dos,
@@ -442,9 +442,9 @@
     .bo-steps { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; font-size: var(--text-sm) }
     .bo-steps li { display: grid; grid-template-columns: 16px 1fr; gap: var(--space-1); color: var(--fg-3) }
     .bo-steps li::before { content: '○' }
-    .bo-steps li[data-state="run"] { color: var(--fg) } .bo-steps li[data-state="run"]::before { content: '▸'; color: var(--warn) }
+    .bo-steps li[data-state="run"] { color: var(--foreground) } .bo-steps li[data-state="run"]::before { content: '▸'; color: var(--warn) }
     .bo-steps li[data-state="ok"] { color: var(--fg-2) } .bo-steps li[data-state="ok"]::before { content: '✓'; color: var(--ok) }
-    .bo-steps li[data-state="fail"] { color: var(--fg) } .bo-steps li[data-state="fail"]::before { content: '✗'; color: var(--danger) }
+    .bo-steps li[data-state="fail"] { color: var(--foreground) } .bo-steps li[data-state="fail"]::before { content: '✗'; color: var(--danger) }
     .bo-steps li[data-state="skip"] { text-decoration: line-through } .bo-steps li[data-state="skip"]::before { content: '–' }
     .bo-steps li[data-state="stop"]::before { content: '■'; color: var(--fg-2) }
     .bo-result { margin: 0; font-size: var(--text-sm) }
