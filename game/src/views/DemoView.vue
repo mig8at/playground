@@ -117,6 +117,7 @@ const carga=ref({parte:0,etapa:'Trayendo la ciudad…',lista:false});
 const rinde=ref(null);
 // (EL EDITOR DE TU CUBO —components/PanelCubo.vue, 2026-12-05—: abierto, {inicial, guardando, error}; U o el botón lo abren)
 const editorCubo=ref(null);
+const baseDelMotor=ref(false);// (2026-12-07: la ciudad publicada, vista con la base del motor de hoy —el interruptor de servidor/ciudad.mjs—)
 const pared=ref(null),trazando=ref(false),pintando=ref(false),editor=ref(null),edificio=ref(null),seleccionN=ref(0),adentroSel=ref(false),accionTexto=ref(''),accionAlterna=ref(''),host=ref(null),mini=ref(null),locked=ref(false),sinCaptura=ref(false),night=ref(false),showMap=ref(true),place=ref(''),drone=ref(false),lugar=ref(null);let niebla=null;
 // Modo dron: la cámara vuela libre (sin choques) y el jugador se queda donde estaba, marcado desde arriba.
 const DRONE_SPEED=22,DRONE_FAST=60,DRONE_MIN=-320,DRONE_MAX=260;
@@ -382,7 +383,7 @@ onMounted(async()=>{
  const cuadro=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
  // El plano, en un worker mientras bajan los modelos (si el worker falla, load() lo arma acá).
  // (el plano: el guardado en IndexedDB —mapasGuardados.js, las salas precargadas— o armado en un worker y guardado)
- const planReady=T('plano',planoDe({seed:seed.value,team:team.value,parks}).then(async r=>{tiempos.planoGuardado=r.guardado;tiempos.planoOrigen=r.origen;tiempos.planoBajadas=r.bajadas;/* (2026-12-07: guardado, servidor o generado, y qué piezas bajó —lib/mapasGuardados.js—) *//* (?pisos=N: la ciudad hasta su piso N —capas3d planoHastaPiso—) */const Q=new URLSearchParams(location.search),np=+(Q.get('pisos')||0),sp=+(Q.get('piso')||0),pl0=np>=1?planoHastaPiso(r.plano,np):r.plano;pisosMax.value=pisosMaxDe(r.plano);/* (?piso=N: sólo el piso N, destapado —capas3d planoSoloPiso—) */const pl=sp>=1?planoSoloPiso(pl0,Math.min(sp,pisosMax.value)):pl0;/* (el cascarón, lo de siempre desde el 2026-11-28 —edificios y casas huecos—; ?completo=1 trae los pisos y los interiores) *//* (2026-11-29, Miguel: «lo primero es la ciudad, y lo que espera el usuario… cada apartamento con su piso y su techo, sin cuartos ni adornos»:
+ const planReady=T('plano',planoDe({seed:seed.value,team:team.value,parks}).then(async r=>{tiempos.planoGuardado=r.guardado;tiempos.planoOrigen=r.origen;tiempos.planoBajadas=r.bajadas;tiempos.planoBase=r.publicada?'publicada':r.dejada?'motor (hay una publicada)':'motor';baseDelMotor.value=!!r.dejada;/* (el interruptor —servidor/ciudad.mjs modo—: con una publicada dejada de lado, se avisa en pantalla) *//* (2026-12-07: guardado, servidor o generado, y qué piezas bajó —lib/mapasGuardados.js—) *//* (?pisos=N: la ciudad hasta su piso N —capas3d planoHastaPiso—) */const Q=new URLSearchParams(location.search),np=+(Q.get('pisos')||0),sp=+(Q.get('piso')||0),pl0=np>=1?planoHastaPiso(r.plano,np):r.plano;pisosMax.value=pisosMaxDe(r.plano);/* (?piso=N: sólo el piso N, destapado —capas3d planoSoloPiso—) */const pl=sp>=1?planoSoloPiso(pl0,Math.min(sp,pisosMax.value)):pl0;/* (el cascarón, lo de siempre desde el 2026-11-28 —edificios y casas huecos—; ?completo=1 trae los pisos y los interiores) *//* (2026-11-29, Miguel: «lo primero es la ciudad, y lo que espera el usuario… cada apartamento con su piso y su techo, sin cuartos ni adornos»:
      LA CIUDAD QUE SE ABRE ES LA DE ENTREGA —el plano entero del motor: cada apartamento cerrado, abierto por dentro y vacío (engine/entrega.js,
      engine/unidades.js)—. Medido: pesa lo mismo que la hueca en la calle (706 contra 696 mil triángulos; 10,7 contra 10,3 ms). La hueca —el
      cascarón del 2026-11-28— queda a pedido: ?cascaron=1, que es como la abren sus pruebas) */if(Q.get('cascaron')!=='1')return pl;
@@ -500,7 +501,7 @@ onBeforeUnmount(()=>{
    <template v-if="taller"><nav class="pasos" aria-label="Pasos para pintar"><span class="hecho">1 · Vehículo</span><i>›</i><span class="on">2 · Pintar</span></nav>
     <PanelTaller :taller="taller" v-model:pincel="pincelTaller" v-model:grosor="grosorTaller" @parte="alternarParte" @fase="faseTaller" @borrar="borrarTaller" @salir="salirTaller"/></template>
    <Transition name="sube"><div v-if="accionTexto&&!edificio&&!taller&&!miraTexto&&!pregunta&&!carroSel&&!casaSel&&!inmo&&(locked||sinCaptura)" class="accion"><kbd>E</kbd> {{ accionTexto }}<template v-if="accionAlterna"> · <kbd>R</kbd> {{ accionAlterna }}</template></div></Transition>
-   <div class="where"><b>{{ lugar?.titulo }}</b><span v-if="lugar?.sub" class="via">{{ lugar.sub }}</span><small><template v-if="LUGAR">{{ LUGAR.nombre }}, {{ LUGAR.pais.nombre }} · </template><kbd class="tabk">V</kbd> {{ drone?'aterrizar':'volar' }} · <kbd class="tabk">N</kbd> día/noche<template v-if="LAB"> · ciudad {{ seed }} · tamaño {{ team }}</template></small></div>
+   <div class="where"><b>{{ lugar?.titulo }}</b><span v-if="lugar?.sub" class="via">{{ lugar.sub }}</span><small><template v-if="LUGAR">{{ LUGAR.nombre }}, {{ LUGAR.pais.nombre }} · </template><kbd class="tabk">V</kbd> {{ drone?'aterrizar':'volar' }} · <kbd class="tabk">N</kbd> día/noche<template v-if="LAB"> · ciudad {{ seed }} · tamaño {{ team }}</template></small><small v-if="baseDelMotor" class="base-motor" title="El servidor está en modo motor (node servidor/ciudad.mjs modo publicada lo vuelve a congelar)">Base del motor de hoy · la publicada no se está usando</small></div>
    <!-- (los botones de prueba —tamaño, otra ciudad, dron, día/noche—: sólo con ?lab=1; quedan en la página,
    ocultos, porque las pruebas de pantalla los usan) -->
    <div class="actions" v-show="LAB">
@@ -580,6 +581,7 @@ onBeforeUnmount(()=>{
 .where{background:rgba(20,24,28,.55);backdrop-filter:blur(8px);padding:6px 12px;border-radius:10px;min-width:150px}
 .where b{display:block;font-size:15px}
 .where .via{display:block;font-size:12px;opacity:.9;margin:1px 0 2px}
+.where .base-motor{display:block;margin-top:3px;font-size:11px;color:#ffd27f}
 .where small{display:block;font:11px ui-monospace,SFMono-Regular,monospace;opacity:.7}
 .actions{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
 .actions button,.sizes button{border:1px solid rgba(255,255,255,.18);background:rgba(20,24,28,.55);backdrop-filter:blur(8px);color:inherit;border-radius:9px;padding:7px 12px;cursor:pointer;font:inherit}

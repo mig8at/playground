@@ -12,6 +12,8 @@
 //    - PUBLICADA, se entrega la guardada aunque el motor dé otra —se simula cambiándola a mano—, y las capas cambian de versión con ella y se
 //      arman sobre ella;
 //    - publicar dos veces no la pisa;
+//    - el interruptor: con el modo «motor» se entrega la base del motor aunque haya una publicada —el índice dice cuál dejó de lado— y
+//      las capas vuelven a la versión de esa base; con «publicada», otra vez la guardada;
 //    - migrar sin --si dice qué se movería —un cuarto más ancho: 1 apartamento y sus paredes; un nombre de la isla— y no escribe; con --si, escribe.
 // Uso: node harness/pruebas/validar-base-y-capas.mjs [ciudades=1] [semilla0=1]
 import {generateBlueprint,generarBase,armarCapa,CAPAS_PLANO} from '../../src/engine/blueprint.js';
@@ -60,6 +62,12 @@ try{const C=crearCiudades({raiz:RAIZ,datos:DATOS,cargar:p=>p==='/src/engine/blue
  for(const c of I1.capas){const c0=I0.capas.find(x=>x.nombre===c.nombre);if(c0.version===c.version)falla('una capa no cambia de versión con la base',{capa:c.nombre});}
  // (y se arman sobre la publicada: la naturaleza de la base cambiada es la que da el motor sobre ella)
  {const capaN=gz2bp((await C.capa('naturaleza',a)).gz),bp=desempacar(empacar(bpPub));if(empacar(capaN)!==empacar(armarCapa('naturaleza',bp)))falla('una capa no se arma sobre la base publicada',{});}
+ // (el interruptor: modo motor → la base del motor, y la publicada sólo anotada como dejada; modo publicada → la guardada de nuevo)
+ C.ponerModo('motor');{const Im=await C.indice(a),bm=await C.base(a);
+  if(Im.base.publicada||Im.base.dejada!=='0123456789ab'||Im.base.modo!=='motor')falla('con el modo motor, el índice no dice que deja de lado la publicada',{base:Im.base});
+  if(empacar(gz2bp(bm.gz))!==empacar(generarBase(a)))falla('con el modo motor, la base no es la del motor',{});
+  for(const c of Im.capas){const c0=I0.capas.find(x=>x.nombre===c.nombre);if(c0.version!==c.version)falla('con el modo motor, una capa no vuelve a la versión de la base del motor',{capa:c.nombre});}}
+ C.ponerModo('publicada');{const Ip=await C.indice(a);if(Ip.base.version!=='0123456789ab'||!Ip.base.publicada)falla('de vuelta en modo publicada, no se entrega la guardada',{base:Ip.base});}
  const M=await C.publicar(a,{migrar:true});medidas=M.cambios||{};
  if(M.escrita)falla('migrar sin --si escribe',{});
  if(!(M.cambios?.['apartamentos (cuartos, puertas, ventanas)']?.cambian===1)||!(M.cambios?.['nombres de la isla']?.cambian===1)||!(M.cambios?.['paredes (lo que se pinta)']?.cambian>=1)||M.cambios?.['lotes (forma, pisos, uso)']?.cambian!==0)

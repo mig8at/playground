@@ -48,7 +48,7 @@ export function planoEnWorker(a){return new Promise(res=>{let w;try{w=new Worker
 
 // EL PLANO: la base y cada capa —de lo guardado si ya está esa versión; si no, del servidor— armadas en uno; sin servidor, la ciudad entera
 // guardada con la firma del motor o armada en un worker. → {plano, guardado (todo de IndexedDB), origen: 'guardado'|'servidor'|'generado',
-// bajadas (las piezas que bajó), version (la de la base), publicada}
+// bajadas (las piezas que bajó), version (la de la base), publicada, dejada (la versión publicada que el servidor no usa: el modo motor)}
 export async function planoDe(a){
  for(let intento=0;intento<2;intento++){const I=await indiceDelServidor(a);if(!I)break;
   try{const bajadas=[];
@@ -57,7 +57,7 @@ export async function planoDe(a){
     if(!x||x.version!==v)throw Error(`la pieza ${pieza} no llegó en la versión del índice`);guardar(pieza,v,a,x.valor);bajadas.push(pieza);return x.valor;};
    const plano=await traer('base','base',I.base.version);
    for(const C of I.capas)Object.assign(plano,await traer('capa:'+C.nombre,'capa',C.version,{nombre:C.nombre}));
-   return {plano,guardado:!bajadas.length,origen:bajadas.length?'servidor':'guardado',bajadas,version:I.base.version,publicada:!!I.base.publicada};}
+   return {plano,guardado:!bajadas.length,origen:bajadas.length?'servidor':'guardado',bajadas,version:I.base.version,publicada:!!I.base.publicada,dejada:I.base.dejada||null};}
   catch(e){console.warn('el plano del servidor:',e.message);}}
  const g=await leerPlano(a);if(g)return {plano:g,guardado:true,origen:'guardado',bajadas:[]};const p=await planoEnWorker(a);if(p)guardarPlano(a,p);return {plano:p,guardado:false,origen:'generado',bajadas:[]};}
 
