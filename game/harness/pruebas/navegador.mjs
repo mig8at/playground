@@ -17,10 +17,21 @@ export function chromeDePrueba(){if(process.env.CHROME)return process.env.CHROME
  for(const d of readdirSync(CACHE).filter(d=>/^chromium_headless_shell-\d+$/.test(d)).sort().reverse()){const p=join(CACHE,d,MAC?'chrome-headless-shell-mac-arm64/chrome-headless-shell':'chrome-headless-shell-linux64/chrome-headless-shell');if(existsSync(p))return p;}
  for(const d of readdirSync(CACHE).filter(d=>/^chromium-\d+$/.test(d)).sort().reverse()){const p=join(CACHE,d,MAC?'chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing':'chrome-linux64/chrome');if(existsSync(p))return p;}return null;}
 
+// LOS NAVEGADORES NO SE QUEDAN VIVOS (2026-12-07): una prueba que moría sin llegar a cerrar() —una excepción sin atrapar, como «la página no
+// contestó en 240 s», o un Ctrl+C— dejaba su Chrome andando, porque en Linux un hijo no muere con el padre. Se juntaron seis, cada uno con
+// la ciudad dibujándose al 90 % de un núcleo, y frenaban las pruebas y las mediciones siguientes. Ahora el proceso anota los que abre y, al
+// salir por lo que sea (el final normal, una excepción, SIGINT, SIGTERM o SIGHUP), los mata y borra su perfil temporal. Lo único que no
+// alcanza es un SIGKILL al proceso; para eso probar.mjs mata el grupo entero, y el navegador va en el grupo de la prueba.
+const vivos=new Map();let vigilando=false;
+const matarVivos=()=>{for(const [ch,datos] of vivos){try{ch.kill('SIGKILL');}catch{}try{rmSync(datos,{recursive:true,force:true});}catch{}}vivos.clear();};
+function vigilar(){if(vigilando)return;vigilando=true;process.on('exit',matarVivos);
+ for(const [sig,n] of [['SIGINT',2],['SIGTERM',15],['SIGHUP',1]])process.on(sig,()=>{matarVivos();process.exit(128+n);});}
+
 export async function abrirNavegador({ancho=1280,alto=800,args=[]}={}){const bin=chromeDePrueba();if(!bin)throw Error('no hay Chrome for Testing en la caché de Playwright (o CHROME=ruta)');
  const datos=mkdtempSync(join(tmpdir(),'fuga-nav-')),puerto=9300+Math.floor(Math.random()*500),idb=join(datos,'Default','IndexedDB');
  if(CON_PLANTILLA&&existsSync(PLANTILLA))try{mkdirSync(join(datos,'Default'),{recursive:true});cpSync(PLANTILLA,idb,{recursive:true});}catch{}
  const ch=spawn(bin,['--headless=new',`--remote-debugging-port=${puerto}`,`--user-data-dir=${datos}`,`--window-size=${ancho},${alto}`,'--no-first-run','--no-default-browser-check','--hide-scrollbars','--mute-audio','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding','--disable-background-timer-throttling',...(process.platform==='darwin'?['--use-angle=metal']:(process.env.GPU??'--use-angle=vulkan --enable-features=Vulkan').split(' ').filter(Boolean)),...args],{stdio:'ignore'});
+ vigilar();vivos.set(ch,datos);ch.once('exit',()=>vivos.delete(ch));
  let ws=null;for(let k=0;k<100&&!ws;k++){await new Promise(r=>setTimeout(r,100));try{const v=await (await fetch(`http://127.0.0.1:${puerto}/json/version`)).json();ws=new WebSocket(v.webSocketDebuggerUrl);}catch{}}
  if(!ws){ch.kill();throw Error('el navegador no abrió su puerto de DevTools');}
  await new Promise((ok,mal)=>{ws.onopen=ok;ws.onerror=mal;});
