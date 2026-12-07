@@ -469,9 +469,9 @@ onBeforeUnmount(()=>{
    <PanelCarro v-if="carroSel" :inicial="carroSel.inicial" :saldo="saldo" :concesionario="carroSel.concesionario" :comprado="carroSel.comprado" :error="carroSel.error" :limite="carroSel.limite" :placas="carroSel.placas" :comprando="carroSel.comprando" @comprar="comprarCarro" @cerrar="carroSel=null"/>
    <Transition name="sube"><div v-if="miraTexto&&!pregunta" class="accion mira"><kbd>Clic</kbd> {{ miraTexto.replace(/^Clic · /,'') }}</div></Transition>
    <Transition name="sube"><div v-if="avisoVehiculo" class="accion">{{ avisoVehiculo }}</div></Transition>
-   <PanelVivienda v-if="inmo?.fase==='depto'&&inmo.depto&&inmo.ficha" :edificio="inmo.edificio" :titulo="INMO_.nombreDe(inmo.ficha.P)" :detalle="INMO_.detalleDe(inmo.ficha.P)" :ficha="inmo.ficha" :armar="()=>INMO_.modeloDepto(inmo.depto)" :clave="inmo.depto.id"
+   <PanelVivienda v-if="inmo?.fase==='depto'&&inmo.depto&&inmo.ficha" :edificio="inmo.edificio" :titulo="INMO_.nombreDe(inmo.ficha.P)" :detalle="INMO_.detalleDe(inmo.ficha.P)" :ficha="inmo.ficha" :armar="n=>INMO_.modeloDepto(inmo.depto,n??0)" :niveles="INMO_.nivelesDe({depto:inmo.depto})" :clave="inmo.depto.id"
     :indice="Math.max(0,inmo.deptos.findIndex(x=>x.id===inmo.depto.id))" :total="inmo.deptos.length" :dinero="dinero" @comprar="INMO_.comprar()" @mover="INMO_.moverDepto" @cerrar="INMO_.volver()"/>
-   <PanelVivienda v-if="inmo?.fase==='casa'&&inmo.casa&&inmo.ficha" casa :edificio="inmo.edificio" :titulo="INMO_.nombreDe(inmo.ficha.P)" :detalle="INMO_.detalleDe(inmo.ficha.P)" :ficha="inmo.ficha" :armar="()=>INMO_.modeloCasa(inmo.casa)" :clave="inmo.ficha.k"
+   <PanelVivienda v-if="inmo?.fase==='casa'&&inmo.casa&&inmo.ficha" casa :edificio="inmo.edificio" :titulo="INMO_.nombreDe(inmo.ficha.P)" :detalle="INMO_.detalleDe(inmo.ficha.P)" :ficha="inmo.ficha" :armar="n=>INMO_.modeloCasa(inmo.casa,n)" :niveles="INMO_.nivelesDe({casa:inmo.casa})" :nivel-inicial="2" :clave="inmo.ficha.k"
     :dinero="dinero" @comprar="INMO_.comprar()" @cerrar="INMO_.volver()"/>
    <Transition name="lado"><aside v-if="inmo&&inmo.fase!=='depto'&&inmo.fase!=='casa'" class="inmo" role="dialog" aria-label="La inmobiliaria"><!-- (la inmobiliaria: views/demo/inmobiliaria.js) -->
     <div class="cab"><small>{{ inmo.nombre }}</small>

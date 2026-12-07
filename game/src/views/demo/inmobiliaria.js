@@ -24,6 +24,9 @@ import {propiedadesDe,CLASE} from '../../engine/propiedades.js';
 import {razonParaNoTomar,razonDeLimite,LIMITES} from '../../engine/duenos.js';
 import {accionMural} from '../../lib/pinturaGuardada.js';
 import {createHouses} from '../../lib/vivienda3d.js';
+import {bordesDe} from '../../engine/duplex.js';
+import {pendienteEn} from '../../engine/techos.js';
+import {MANSARDA} from '../../engine/medidas.js';
 
 export const INMO={cerca:2.2,mira:8,gira:6,piso:{pitch:1.05,acerca:.75,min:18},
  vuelo:{dist:170,min:40,max:380,pitch:.95,pitchMin:.3,pitchMax:1.45,gira:.005,inclina:.004,corre:70,niebla:[400,1600],señalaCada:80},
@@ -107,7 +110,7 @@ function verDepto(p){const I=inmo.value;if(!I)return;resaltar(null);inmo.value={
 function moverDepto(d){const I=inmo.value;if(I?.fase!=='depto'||!I.deptos?.length)return;const n=I.deptos.length,k=I.deptos.findIndex(x=>x.id===I.depto?.id),p=I.deptos[((k+d)%n+n)%n];inmo.value={...I,depto:p,ficha:estadoDe(p.id)};}
 // LA CASA SOLA, EN 3D: la del monte, armada sola como la arma la ciudad (lib/vivienda3d.js createHouses, con su kit); la de manzana, su lote solo
 // (views/demo/estudio.js mundoDeLote). Su caja —la de la mira— la centra con el piso en y=0. → {group, radio, alto, dispose} o null
-function modeloCasa(m){let cont=null;try{cont=m.tipo==='casa'?createHouses([X.itemDeCasa(X.plan.isla.casas[m.casa])],{kit:X.kitCasas()}):X.mundoDeLote(m.lote);}catch(e){console.warn('la casa sola',e);}if(!cont)return null;
+function modeloCasa(m,nivel=null){let cont=null;try{cont=m.tipo==='casa'?createHouses([soloPiso(X.itemDeCasa(X.plan.isla.casas[m.casa]),nivel)],{kit:X.kitCasas()}):X.mundoDeLote(m.lote);}catch(e){console.warn('la casa sola',e);}if(!cont)return null;
  // (la del monte trae más que sus paredes —el terreno de su casilla, el techo, el jardín—: su caja es la de todo lo que se arma; la de manzana
  // trae escondido lo del mundo que no es suyo: su caja es la de la mira)
  let x0,x1,y0,y1,z0,z1;if(m.tipo==='casa'){cont.group.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(cont.group);({x:x0,y:y0,z:z0}=b.min);({x:x1,y:y1,z:z1}=b.max);}
@@ -115,15 +118,54 @@ function modeloCasa(m){let cont=null;try{cont=m.tipo==='casa'?createHouses([X.it
  const g=new THREE.Group();cont.group.position.set(-(x0+x1)/2,-y0,-(z0+z1)/2);g.add(cont.group);return {group:g,radio:Math.hypot(x1-x0,z1-z0)/2,alto:y1-y0,dispose(){cont.dispose?.();}};}
 // EL APARTAMENTO SOLO, EN 3D: sus paredes de adentro (las del plano de la pintura —X.paredes—, con sus huecos de puertas y ventanas) y el piso de
 // sus cuartos, centrado en el origen con el piso en y=0. → {group, radio, alto, dispose} o null
-function modeloDepto(p){const D={lote:p.lote,nivel:p.piso,unidad:p.unidad},ws=(X.paredes||[]).filter(X.MIRA_.deDepto(D)),qs=X.MIRA_.cuartosDe(D);if(!ws.length&&!qs.length)return null;
+function modeloDepto(p,nivel=0){if(nivel===1)return modeloArriba(p);const D={lote:p.lote,nivel:p.piso,unidad:p.unidad},ws=(X.paredes||[]).filter(X.MIRA_.deDepto(D)),qs=X.MIRA_.cuartosDe(D);if(!ws.length&&!qs.length)return null;
  const g=new THREE.Group(),up=new THREE.Vector3(0,1,0),mp=new THREE.MeshStandardMaterial({color:'#ece7dd',roughness:.9,side:THREE.DoubleSide}),mf=new THREE.MeshStandardMaterial({color:'#c9a77c',roughness:.85});
  for(const w of ws){const ry=Math.atan2(w.n[0],w.n[1]),t=new THREE.Vector3(Math.cos(ry),0,-Math.sin(ry)),n=new THREE.Vector3(w.n[0],0,w.n[1]),A=w.ancho/2,sh=new THREE.Shape();
   sh.moveTo(-A,0);sh.lineTo(A,0);sh.lineTo(A,w.alto);sh.lineTo(-A,w.alto);sh.closePath();
   for(const h of w.huecos||[]){const q=new THREE.Path();q.moveTo(h.u0-A,h.y0);q.lineTo(h.u0-A,h.y1);q.lineTo(h.u1-A,h.y1);q.lineTo(h.u1-A,h.y0);q.closePath();sh.holes.push(q);}
   const m=new THREE.Mesh(new THREE.ShapeGeometry(sh),mp);m.matrixAutoUpdate=false;m.matrix.makeBasis(t,up,n).setPosition(w.c.x+n.x*(w.sale||0),w.y0,w.c.z+n.z*(w.sale||0));m.castShadow=m.receiveShadow=true;g.add(m);}
  const y0=ws.length?Math.min(...ws.map(w=>w.y0)):0;for(const q of qs){const b=new THREE.Mesh(new THREE.BoxGeometry(q.w,.1,q.h),mf);b.position.set(q.x+q.w/2,y0-.05,q.y+q.h/2);b.receiveShadow=true;g.add(b);}
+ // (el dúplex: su escalera, que sube al segundo piso —peldaños flotantes, del pie a la llegada—)
+ const DX=duplexDe(p);if(DX){const E=DX.u.escalera,n=E.peldanos||15,ax=E.eje==='x',sg=Math.sign(ax?E.llegada[0]-E.pie[0]:E.llegada[1]-E.pie[1])||1,l=ax?E.w:E.h,t=l/n,o0=ax?(sg>0?E.x:E.x+E.w):(sg>0?E.y:E.y+E.h),sube=NIVEL_DX.alto/n;
+  for(let k=0;k<n;k++){const a=o0+sg*(k+.5)*t,b=new THREE.Mesh(ax?new THREE.BoxGeometry(t*1.05,.07,E.h):new THREE.BoxGeometry(E.w,.07,t*1.05),mf);b.position.set(ax?a:E.x+E.w/2,y0+(k+1)*sube-.035,ax?E.y+E.h/2:a);b.castShadow=true;g.add(b);}}
  g.updateMatrixWorld(true);const box=new THREE.Box3().setFromObject(g),c=box.getCenter(new THREE.Vector3()),z=box.getSize(new THREE.Vector3());g.position.set(-c.x,-box.min.y,-c.z);
  return {group:g,radio:Math.hypot(z.x,z.z)/2,alto:z.y,dispose(){g.traverse(o=>o.geometry?.dispose());mp.dispose();mf.dispose();}};}
+// LOS PISOS EN EL PANEL (2026-12-06, Miguel: «cuando esté uno viendo el apartamento dúplex o la casa de las montañas, unas flechas arriba y
+// abajo para ver el primer y segundo piso»): el dúplex, su planta de abajo (modeloDepto) o la de arriba (modeloArriba); la casa del monte, cada
+// piso destapado —como el piso N del juego: lib/capas3d.js planoSoloPiso— o entera, por fuera. nivelesDe → los nombres, de abajo hacia arriba
+// (el panel arranca en el primero; la casa, por fuera).
+const NIVELES={depto:['Primer piso','Segundo piso'],casa:['Primer piso','Segundo piso','Por fuera']},NIVEL_DX={alto:3};
+function nivelesDe({depto,casa}){if(depto)return duplexDe(depto)?NIVELES.depto:[];if(casa?.tipo!=='casa')return [];const s=X.plan.isla?.casas?.[casa.casa]?.spec;return (s?.hogar?.floors||s?.pisos||1)>1?NIVELES.casa:[];}
+// el dúplex de una propiedad: su lote (del plano entero: el de la ciudad puede venir hueco) y su unidad de arriba
+function duplexDe(p){if(!p?.duplex)return null;const PM=X.plan.entero||X.plan,L=PM.lots.find(l=>l.id===p.lote),u=L?.duplex?.unidades?.find(u=>u.n===p.unidad);return u?{L,u}:null;}
+// la casa hasta el piso nivel+1 y sin techo (nivel null o el último: entera)
+function soloPiso(it,nivel){const s=it.spec,H=s.hogar,p=H?.floors||s.pisos||1;if(nivel==null||nivel>=p)return it;const n=nivel+1;
+ return {...it,spec:{...s,pisos:n,sinTecho:true,...(H?{hogar:{...H,floors:n,levels:H.levels.slice(0,n)}}:{})}};}
+// EL SEGUNDO PISO DEL DÚPLEX, SOLO: el entrepiso (sin el vacío de la doble altura ni el hueco de la escalera), sus barandas, y en cada borde la
+// pendiente de la mansarda —de 0 en el borde a su alto, MANSARDA.retiro adentro: engine/techos.js— con sus buhardillas, o un muro derecho
+// donde no hay pendiente (contra un vecino alto). Sin techo, visto desde arriba, como el de abajo.
+function modeloArriba(p){const D=duplexDe(p);if(!D)return null;const {L,u}=D,H=MANSARDA.alto,R=MANSARDA.retiro,g=new THREE.Group(),mats=[];
+ const mat=(c,o={})=>{const m=new THREE.MeshStandardMaterial({color:c,roughness:.85,side:THREE.DoubleSide,...o});mats.push(m);return m;};
+ const mPiso=mat('#c9a77c'),mPared=mat('#ece7dd'),mTecho=mat('#8c929a'),mBar=mat('#3a4048',{roughness:.5}),mVid=mat('#9fc3d6',{roughness:.2,transparent:true,opacity:.55});
+ const caja=(x0,y0,z0,x1,y1,z1,m)=>{if(x1-x0<1e-3||y1-y0<1e-3||z1-z0<1e-3)return;const b=new THREE.Mesh(new THREE.BoxGeometry(x1-x0,y1-y0,z1-z0),m);b.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);b.castShadow=b.receiveShadow=true;g.add(b);};
+ const cuad=(P,m)=>{const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute([...P[0],...P[1],...P[2],...P[0],...P[2],...P[3]],3));geo.computeVertexNormals();const o=new THREE.Mesh(geo,m);o.castShadow=o.receiveShadow=true;g.add(o);};
+ const en=(r,x,z)=>x>r.x&&x<r.x+r.w&&z>r.y&&z<r.y+r.h,hueco=(x,z)=>[u.escalera,...(u.vacios||[])].some(r=>en(r,x,z));
+ // el piso, por tiras de casillas de 1 m (los cuartos de arriba van en metros enteros)
+ for(const q of u.rooms)for(let z=q.y;z<q.y+q.h-1e-6;z++){let x=q.x;while(x<q.x+q.w-1e-6){if(hueco(x+.5,z+.5)){x++;continue;}let x1=x;while(x1<q.x+q.w-1e-6&&!hueco(x1+.5,z+.5))x1++;caja(x,-.1,z,x1,0,z+1,mPiso);x=x1;}}
+ // los bordes, metro a metro: la pendiente (con su buhardilla donde el plano pone una) o el muro
+ const ventanas=(u.windows||[]).map(w=>{const h=Math.abs(w.y0-w.y1)<1e-3;return {h,f:h?w.y0:w.x0,a0:h?Math.min(w.x0,w.x1):Math.min(w.y0,w.y1),a1:h?Math.max(w.x0,w.x1):Math.max(w.y0,w.y1)};});
+ for(const b of bordesDe(u.rooms))for(let a=b.a0;a<b.a1-1e-6;a++){const a1=Math.min(b.a1,a+1),m=(a+a1)/2,f=b.fija,P=(t,y,d)=>b.h?[t,y,f+b.sg*d]:[f+b.sg*d,y,t];
+  const muro=(t0,t1,y0,y1,mm=mPared)=>b.h?caja(t0,y0,f-.05,t1,y1,f+.05,mm):caja(f-.05,y0,t0,f+.05,y1,t1,mm);
+  const [mx,,mz]=P(m,0,0);if(!(L.mansarda&&pendienteEn(L.mansarda,mx,mz))){muro(a,a1,0,H);continue;}
+  const v=ventanas.find(v=>v.h===b.h&&Math.abs(v.f-f)<.05&&v.a1>a+.01&&v.a0<a1-.01);
+  if(!v){cuad([P(a,0,0),P(a1,0,0),P(a1,H,R),P(a,H,R)],mTecho);continue;}
+  // (la buhardilla: el frente derecho, con su vidrio de 0,9 a 2,1 m)
+  const g0=Math.max(a,v.a0),g1=Math.min(a1,v.a1);muro(a,a1,0,.9);muro(a,a1,2.1,H);muro(a,g0,.9,2.1);muro(g1,a1,.9,2.1);muro(g0,g1,.9,2.1,mVid);}
+ // las barandas: pasamanos y un paño de vidrio
+ for(const r of u.barandas||[]){const h=Math.abs(r.y0-r.y1)<1e-3,t0=h?Math.min(r.x0,r.x1):Math.min(r.y0,r.y1),t1=h?Math.max(r.x0,r.x1):Math.max(r.y0,r.y1),f=h?r.y0:r.x0;
+  if(h){caja(t0,.92,f-.03,t1,.97,f+.03,mBar);caja(t0,.05,f-.01,t1,.92,f+.01,mVid);}else{caja(f-.03,.92,t0,f+.03,.97,t1,mBar);caja(f-.01,.05,t0,f+.01,.92,t1,mVid);}}
+ g.updateMatrixWorld(true);const box=new THREE.Box3().setFromObject(g),c=box.getCenter(new THREE.Vector3()),z=box.getSize(new THREE.Vector3());g.position.set(-c.x,-box.min.y,-c.z);
+ return {group:g,radio:Math.hypot(z.x,z.z)/2,alto:z.y,dispose(){g.traverse(o=>o.geometry?.dispose());mats.forEach(m=>m.dispose());}};}
 async function comprar(){const I=inmo.value,s=I?.ficha;if(!s||s.comprando||s.mia||s.dueno)return;inmo.value={...I,ficha:{...s,comprando:true,error:''}};
  const r=await accionMural(X.seed.value,X.team.value,X.yo,{accion:'tomar',propiedad:s.k});if(!inmo.value)return r;
  if(!r?.ok){inmo.value={...inmo.value,ficha:{...s,comprando:false,error:r?.razon||'No se pudo: sin conexión con el servidor.'}};return r;}
@@ -155,5 +197,5 @@ function rueda(e){if(inmo.value?.fase!=='volar')return false;e.preventDefault();
 const MUEVE=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight']);
 function alTecla(e){if(!inmo.value)return false;if(e.code==='Escape'){if(e.type==='keydown')volver();return true;}return !MUEVE.has(e.code);}
 
-return {inmo,bajo,resaltar,moverDepto,modeloDepto,modeloCasa,armar,quitar,cada,cerca,hablar,volar,paso,elegir,verPiso,verDepto,comprar,volver,cerrar,estadoDe,nombreDe,detalleDe,propiedad,alBajar,alMover,alSoltar,rueda,alTecla,
+return {inmo,bajo,resaltar,moverDepto,modeloDepto,modeloCasa,nivelesDe,armar,quitar,cada,cerca,hablar,volar,paso,elegir,verPiso,verDepto,comprar,volver,cerrar,estadoDe,nombreDe,detalleDe,propiedad,alBajar,alMover,alSoltar,rueda,alTecla,
  get activa(){return !!inmo.value;},get volando(){return inmo.value?.fase==='volar';},get asesor(){return asesor;},get vuelo(){return vuelo;},bajoRaton,señalar};}
