@@ -185,9 +185,12 @@ div.step-head { cursor: default }
 /* La barra izquierda de qa como el Explorer de VS Code: arriba los equipos, que scrollean, y abajo la vista de los
    nuevos con un alto fijo y su propio scroll; cerrada, queda sólo su encabezado. */
 .qa-split { display: flex; flex-direction: column; overflow: hidden }
+.qa-enrolled { border-bottom: 0 }
+.qa-enrolled.open { flex: 1 1 auto }
 .qa-devices { flex: 1 1 auto; min-height: 0; overflow: auto }
 .qa-new { position: relative; border-top: 1px solid var(--border); border-bottom: 0 }
 .qa-new.open { flex: 0 0 320px; max-height: calc(100% - 120px) }
+.qa-new.open.fill { flex: 1 1 auto; max-height: none }
 .qa-new > .region-body { flex: 1; min-height: 0; overflow: auto }
 .new-card { padding-block: var(--space-2) }
 .region-action.is-confirm { background: color-mix(in oklab, var(--status-warn) 22%, transparent); color: var(--status-warn) }

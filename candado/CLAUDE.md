@@ -472,7 +472,7 @@ El simulador quedó igual a eso: un IMEI desconocido vuelve como un ítem sin es
 liberarlo antes da el mismo rechazo. Ensayado así con un Candado y un gateway QA aparte.
 
 **La barra izquierda en qa y los virtuales listos (desde el 2026-12-04, `server/qa_inventory.go`, `server/qa_generate.go`).**
-Arriba, **«Enrolados en Trustonic»** (los que están en la lista de la plataforma): el Redmi y los virtuales **listos** (Ready For Use), que son los únicos que sirven como
+La barra se titula «Teléfonos · qa» y tiene dos vistas plegables, como el Explorer de VS Code. Arriba, **«Enrolados en Trustonic»** (los que están en la lista de la plataforma): el Redmi y los virtuales **listos** (Ready For Use), que son los únicos que sirven como
 equipo actual de un cambio; tocar una tarjeta la pone de actual. Un candado (apagado en un virtual) y un ícono de estado.
 Abajo, la vista **«Por enrolar»** (los que la plataforma no tiene, más los que quedaron en cola; plegable y con el alto arrastrable desde su borde de arriba, como la consola), con tres íconos en la cabecera:
 - **+** agrega 10 IMEI virtuales a `qa-phones.json` (`POST /api/qa/generate`): el TAC de un modelo Samsung ya probado

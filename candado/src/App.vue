@@ -328,6 +328,8 @@ const qaCards = computed(() => {
   return [real, ...virtuals].filter(Boolean)
 })
 // El libre de la barra: el elegido como IMEI nuevo si es libre; si no, el primero libre de la lista.
+const qaTopOpen = ref(readPref('candado.qa-top-open', '1') !== '0')
+function toggleQaTop() { qaTopOpen.value = !qaTopOpen.value; savePref('candado.qa-top-open', qaTopOpen.value ? '1' : '0') }
 const qaNewOpen = ref(readPref('candado.qa-new-open', '1') !== '0')
 function toggleQaNew() { qaNewOpen.value = !qaNewOpen.value; savePref('candado.qa-new-open', qaNewOpen.value ? '1' : '0') }
 const qaWatching = ref({})
@@ -949,7 +951,7 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
     <aside v-show="shown.sidebar" class="sidebar" aria-label="El celular">
       <div class="rsz rsz-edge-right" v-resize="sidebarResize"></div>
       <div class="region-head">
-        <span>{{ env === 'qa' ? 'Enrolados en Trustonic' : 'Celular' }}</span>
+        <span>{{ env === 'qa' ? 'Teléfonos · qa' : 'Celular' }}</span>
         <div v-if="env === 'qa' && qa.up" class="region-actions">
           <button type="button" class="region-action" :disabled="qaBusy || !qa.device" title="Empezar de cero: deja el teléfono desbloqueado (si está bloqueado, pide confirmar) y el paso a paso arranca de nuevo. La plataforma es la real: no se recrea, y lo de antes queda en el registro." aria-label="Empezar de cero con el teléfono de pruebas" @click="qaReset"><span class="ui-icon" data-icon="restart" aria-hidden="true"></span></button>
         </div>
@@ -958,7 +960,14 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
         </div>
       </div>
       <div v-if="env === 'qa'" class="region-body qa-split">
-        <div class="qa-devices">
+        <section class="view qa-enrolled" :class="{ open: qaTopOpen }">
+        <div class="region-head">
+          <button type="button" class="view-tog" :aria-expanded="qaTopOpen" @click="toggleQaTop"><span class="chev" aria-hidden="true">{{ qaTopOpen ? '▾' : '▸' }}</span><span>Enrolados en Trustonic</span></button>
+          <div class="region-actions">
+            <span class="small muted" title="Los que están en la lista de la plataforma y sirven como equipo actual de un cambio: el teléfono real y los virtuales listos">{{ qaCards.length }}</span>
+          </div>
+        </div>
+        <div v-show="qaTopOpen" class="qa-devices">
         <div v-if="!qa.up" class="phone-new">
           <p class="hint">El gateway QA no contesta en <span class="mono">{{ qa.gateway || ':5276' }}</span>. Levantalo con <span class="mono">make candado-qa</span>: necesita la llave de la tenant en el Llavero (<span class="mono">candado/qa-key-from-aws.sh</span>).</p>
         </div>
@@ -1000,8 +1009,9 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
           <div v-if="qa.error" class="field-error side-error">{{ qa.error }}</div>
         </template>
         </div>
-        <section v-if="qa.up" class="view qa-new" :class="{ open: qaNewOpen }" :style="qaNewOpen ? { flexBasis: qaNewH + 'px' } : null">
-          <div v-if="qaNewOpen" class="rsz rsz-edge-top" v-resize="qaNewResize"></div>
+        </section>
+        <section v-if="qa.up" class="view qa-new" :class="{ open: qaNewOpen, fill: !qaTopOpen }" :style="qaNewOpen && qaTopOpen ? { flexBasis: qaNewH + 'px' } : null">
+          <div v-if="qaNewOpen && qaTopOpen" class="rsz rsz-edge-top" v-resize="qaNewResize"></div>
           <div class="region-head">
             <button type="button" class="view-tog" :aria-expanded="qaNewOpen" @click="toggleQaNew"><span class="chev" aria-hidden="true">{{ qaNewOpen ? '▾' : '▸' }}</span><span>Por enrolar</span></button>
             <div class="region-actions">
