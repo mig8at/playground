@@ -18,15 +18,19 @@ function tecla(e){if(e.code==='ArrowLeft'){emit('mover',-1);e.preventDefault();}
  else if(e.code==='ArrowUp'){subir(1);e.preventDefault();}else if(e.code==='ArrowDown'){subir(-1);e.preventDefault();}}
 
 // LA VISTA: un renderer chico; el modelo se arma de nuevo al cambiar de apartamento
-const vista=ref(null);let R=null,escena,cam,modelo=null,base=null,cuadro=0,reloj=0;
-function ponerModelo(){if(!escena)return;if(modelo){base.remove(modelo.group);modelo.dispose?.();modelo=null;}modelo=props.armar(props.niveles.length>1?nivel.value:null);if(!modelo)return;base.add(modelo.group);
+const vista=ref(null);let R=null,escena,cam,sol=null,modelo=null,base=null,cuadro=0,reloj=0;
+// (el recorte —2026-12-06, el apartamento como en la ciudad: inmobiliaria.js modeloDepto—: sus planos vienen en el espacio del modelo; cada
+// cuadro se pasan al mundo con el giro, para que la caja gire con él. Con recorte, sin sombra: lo recortado de arriba la echaría igual)
+const recorte=[];function aplicarRecorte(){if(!R)return;const rs=modelo?.recorte;if(!rs?.length){R.clippingPlanes=[];return;}modelo.group.updateMatrixWorld(true);
+ while(recorte.length<rs.length)recorte.push(new THREE.Plane());rs.forEach((pl,i)=>recorte[i].copy(pl).applyMatrix4(modelo.group.matrixWorld));R.clippingPlanes=recorte.slice(0,rs.length);}
+function ponerModelo(){if(!escena)return;if(modelo){base.remove(modelo.group);modelo.dispose?.();modelo=null;}modelo=props.armar(props.niveles.length>1?nivel.value:null);if(!modelo){aplicarRecorte();return;}base.add(modelo.group);if(sol)sol.castShadow=!modelo.recorte;
  const bajo=props.casa||(props.niveles.length>1&&nivel.value>0),r=Math.max(3,modelo.radio,modelo.alto*.8),d=r*(props.casa?3.4:2.9);cam.position.set(0,modelo.alto*.5+d*(bajo?.42:.75),d*(bajo?.95:.8));cam.lookAt(0,modelo.alto*.5,0);/* (a distancia del radio: girando, la punta no se sale del cuadro; la casa, más baja —2026-12-06, los estilos dúplex: que se vea la fachada, no sólo el techo—; y el dúplex con sus dos pisos, también: que se vea uno sobre el otro) */}
 watch(()=>props.clave,()=>{nivel.value=props.nivelInicial;ponerModelo();});
 onMounted(()=>{addEventListener('keydown',tecla);try{R=new THREE.WebGLRenderer({canvas:vista.value,antialias:true,alpha:true});}catch{R=null;}if(!R)return;
  R.setPixelRatio(Math.min(2,devicePixelRatio||1));R.setSize(360,230,false);R.outputColorSpace=THREE.SRGBColorSpace;R.shadowMap.enabled=true;
- escena=new THREE.Scene();escena.add(new THREE.HemisphereLight('#ffffff','#8a8f99',1.4));const sol=new THREE.DirectionalLight('#ffffff',1.6);sol.position.set(6,12,8);sol.castShadow=true;sol.shadow.bias=-.0005;sol.shadow.normalBias=.04;/* (sin el sesgo, las caras se hacían sombra a sí mismas: rayas como de tela en el techo, las paredes y el piso) */escena.add(sol);
+ escena=new THREE.Scene();escena.add(new THREE.HemisphereLight('#ffffff','#8a8f99',1.4));sol=new THREE.DirectionalLight('#ffffff',1.6);sol.position.set(6,12,8);sol.castShadow=true;sol.shadow.bias=-.0005;sol.shadow.normalBias=.04;/* (sin el sesgo, las caras se hacían sombra a sí mismas: rayas como de tela en el techo, las paredes y el piso) */escena.add(sol);
  cam=new THREE.PerspectiveCamera(32,360/230,.1,200);base=new THREE.Group();escena.add(base);ponerModelo();
- const anda=t=>{cuadro=requestAnimationFrame(anda);const dt=reloj?(t-reloj)/1000:0;reloj=t;base.rotation.y+=dt*.35;R.render(escena,cam);};cuadro=requestAnimationFrame(anda);});
+ const anda=t=>{cuadro=requestAnimationFrame(anda);const dt=reloj?(t-reloj)/1000:0;reloj=t;base.rotation.y+=dt*.35;aplicarRecorte();R.render(escena,cam);};cuadro=requestAnimationFrame(anda);});
 onBeforeUnmount(()=>{removeEventListener('keydown',tecla);cancelAnimationFrame(cuadro);modelo?.dispose?.();R?.dispose();R?.forceContextLoss?.();});
 </script>
 

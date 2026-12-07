@@ -25,7 +25,7 @@ import {CELL} from './veredas.js';
 // su gusto»): un departamento no lleva baño (ni sus paredes ni sus aparatos) ni mesón. En true vuelve lo de antes: un baño —el más
 // grande, cerrado— y una cocina —la más grande con mesón—.
 export const VIVIENDA={bano:false,cocina:false};
-export const DUPLEX={aire:2.1,cabeza:2,escalera:{ancho:1,largo:4,peldanos:15},corta:{ancho:1,largo:3,peldanos:12},cerrados:['bano'],cara:{fachada:.25,tabique:.07},pasoMin:1.3,/* (pasoLibre: en el apartamento entregado y en la planta libre no hay puertas que pasar, sólo muro que sobra: se abre todo lo que comparten dos zonas desde 20 cm —Miguel, 2026-12-01: «no le veo sentido a esas divisiones»—; con pasoMin quedaban retazos de 1 m) */pasoLibre:.2,penthouse:{max:450},isla:{paso:1.1,libre:1,largo:2.4,hondo:.9},ventana:'ventanal',/* (2026-11-24, Miguel: «las ventanas a lo alto no son muy realistas: normalmente el piso hace que las ventanas estén más alejadas del piso» —el vidrio entero iba de 6 cm a 2,7 m y quedaba pegado a la vidriera de abajo—: el ventanal, con antepecho de 0,9 m) */arranque:1,vacio:{lado:3,piso:6,max:.45},otros:['dormitorio','hall'],paso:1,cuartos:['sala_cocina','sala','estudio','comedor']};
+export const DUPLEX={aire:2.1,cabeza:2,escalera:{ancho:1,largo:4,peldanos:15},corta:{ancho:1,largo:3,peldanos:12},cerrados:['bano'],cara:{fachada:.25,tabique:.07},pasoMin:1.3,/* (pasoLibre: en el apartamento entregado y en la planta libre no hay puertas que pasar, sólo muro que sobra: se abre todo lo que comparten dos zonas desde 20 cm —Miguel, 2026-12-01: «no le veo sentido a esas divisiones»—; con pasoMin quedaban retazos de 1 m) */pasoLibre:.2,penthouse:{max:450},isla:{paso:1.1,libre:1,largo:2.4,hondo:.9},ventana:'ventanal',/* (2026-11-24, Miguel: «las ventanas a lo alto no son muy realistas: normalmente el piso hace que las ventanas estén más alejadas del piso» —el vidrio entero iba de 6 cm a 2,7 m y quedaba pegado a la vidriera de abajo—: el ventanal, con antepecho de 0,9 m) */arranque:1,vacio:{lado:3,piso:6,max:.55,min:.3,fachada:.35},otros:['dormitorio','hall'],paso:1,cuartos:['sala_cocina','sala','estudio','comedor']};
 const pisa=(a,b,t=.01)=>Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x)>t&&Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y)>t;
 const dentro=(a,b,t=.01)=>a.x>=b.x-t&&a.y>=b.y-t&&a.x+a.w<=b.x+b.w+t&&a.y+a.h<=b.y+b.h+t;
 
@@ -164,7 +164,7 @@ function abrirAbajo(lv,qs,enContorno=()=>false,{retipar=true,cerrados=DUPLEX.cer
 // sigue caminando a cada puerta y a todo lo abierto, con DUPLEX.vacio.piso m² o más. Todo en una grilla de 1 m (los cuartos
 // están en metros enteros). La baranda va en cada borde entre el piso de arriba y un hueco —el vacío o la escalera—, menos
 // la llegada; contra un muro —el borde del departamento, un cuarto de arriba— no hace falta.
-function vacioYBarandas(lv,qs,U,esc,arriba){const V=DUPLEX.vacio,W=Math.round(U.w),H=Math.round(U.h),k=(x,y)=>y*W+x,cel=new Array(W*H).fill('piso');
+function vacioYBarandas(lv,qs,U,esc,arriba,esFachada=null){const V=DUPLEX.vacio,W=Math.round(U.w),H=Math.round(U.h),k=(x,y)=>y*W+x,cel=new Array(W*H).fill('piso');
  const en=(r,x,y)=>x+.5>r.x&&x+.5<r.x+r.w&&y+.5>r.y&&y+.5<r.y+r.h,X=x=>Math.round(x-U.x),Y=y=>Math.round(y-U.y);
  const As=arriba.rooms.filter(q=>q.abierto),areaA=As.reduce((t,q)=>t+q.w*q.h,0),abajo=(x,y)=>qs.find(q=>en(q,U.x+x,U.y+y));
  // (lo que no es entrepiso —un cuarto cerrado de arriba, o afuera del edificio en L— es 'cuarto': ni piso ni vacío)
@@ -197,7 +197,17 @@ function vacioYBarandas(lv,qs,U,esc,arriba){const V=DUPLEX.vacio,W=Math.round(U.
    const sobreSala=sala?Math.max(0,Math.min(x1,X(sala.x+sala.w))-Math.max(x0,X(sala.x)))*Math.max(0,Math.min(y1,Y(sala.y+sala.h))-Math.max(y0,Y(sala.y))):0;
    if(!mejor||area>mejor.area||sobreSala>mejor.sobreSala)mejor={x0,y0,x1,y1,area,sobreSala,c,conEscalera};}
   return mejor;};
- const mejor=buscar(true)||buscar(false);
+ // (2026-12-06, Miguel: «el dúplex siempre tiene la sala gigante que contempla primero y segundo piso»; Neon: buscar(true) || buscar(false)
+ // se quedaba con el primer vacío que contenía la escalera, aunque fuera chico —en un rincón, porque la escalera va lejos de la fachada—:
+ // 10 % de la planta en algunos penthouses. Ahora se miran los dos y gana el más grande, con premio si da a la fachada —los ventanales de
+ // abajo— (DUPLEX.vacio.fachada por la fracción de su borde que es fachada). Pero la escalera sube por la doble altura —Miguel, 2026-11-22—:
+// el que la contiene gana siempre que llegue a DUPLEX.vacio.min del piso de arriba; si no, el más grande de los dos. (Con la escalera en un
+// hueco aparte junto a la fachada, la mansarda dejaba ver por donde no hay abertura: validar-luz-tipos, 5 tipos)
+ const fachadaDe_=v=>{if(!v||!esFachada)return 0;let n=0,t=0;const lado=(x,z)=>{t++;if(esFachada(x,z))n++;};
+  for(let x=v.x0;x<v.x1;x++){if(v.y0===0)lado(U.x+x+.5,U.y);if(v.y1===H)lado(U.x+x+.5,U.y+H);}for(let y=v.y0;y<v.y1;y++){if(v.x0===0)lado(U.x,U.y+y+.5);if(v.x1===W)lado(U.x+W,U.y+y+.5);}
+  return n/Math.max(1,2*(v.x1-v.x0+v.y1-v.y0));};
+ const nota=v=>v?v.area*(1+V.fachada*fachadaDe_(v)):-1;
+ const conE=buscar(true),sinE=buscar(false),mejor=conE&&conE.area>=V.min*areaA-1e-6?conE:nota(sinE)>nota(conE)?sinE:conE;
  if(mejor)for(let i=0;i<cel.length;i++)cel[i]=mejor.c[i];
  const vacios=mejor?[{x:U.x+mejor.x0,y:U.y+mejor.y0,w:mejor.x1-mejor.x0,h:mejor.y1-mejor.y0,...(mejor.conEscalera?{conEscalera:true}:{})}]:[];
  // las barandas: cada borde de casilla entre el piso y un hueco, menos la llegada; juntas las de una misma línea
@@ -369,7 +379,7 @@ export function duplexDe(bp){let n=0,no=0,penthouses=0,incompletos=0;
     // (la escalera llega a lo abierto: su hueco, adentro de uno de sus cuartos)
     if(!arriba.rooms.some(q=>dentro(esc,q))){ab.deshacer();sin++;continue;}
     const isla=islaDe(top,qs,esc);if(isla)arriba.isla=isla;
-    const vb=vacioYBarandas(top,qs,U,esc,arriba);arriba.area-=vb.vacios.reduce((t,v)=>t+v.w*v.h,0);
+    const vb=vacioYBarandas(top,qs,U,esc,arriba,fachadaDe(bp,L));arriba.area-=vb.vacios.reduce((t,v)=>t+v.w*v.h,0);
     // (sobre el vacío de la doble altura no hay buhardilla: no hay piso desde donde asomarse, y desde abajo se veía por dentro)
     arriba.windows=arriba.windows.filter(w=>!vb.vacios.some(v=>{const x=(w.x0+w.x1)/2,z=(w.y0+w.y1)/2;return x>v.x-.05&&x<v.x+v.w+.05&&z>v.y-.05&&z<v.y+v.h+.05;}));
     (top.escalerasInternas||(top.escalerasInternas=[])).push({...esc,unit:u.n});unidades.push({n:u.n,escalera:esc,...arriba,...vb});}

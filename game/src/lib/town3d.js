@@ -12,7 +12,7 @@ import {facadeStyle,LEGACY,WINDOWS,VIDRIO_PIEZA,VIDRIO_VENTANAL} from '../engine
 import {liftFor} from './sitting3d.js';
 import {OBJETOS,placeParts,RUG_COUNT,kitModel,REEMPLAZOS} from './objetos3d.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {LOWPOLY,BUHARDILLA_MODERNA,LOSA_BALCON,LOSA_TERRAZA,BARANDA_COSTADO,BARANDA_TERRAZA} from './downtown3d.js';
+import {LOWPOLY,BUHARDILLA_MODERNA,MANSARDA_CIERRE,LOSA_BALCON,LOSA_TERRAZA,BARANDA_COSTADO,BARANDA_TERRAZA} from './downtown3d.js';
 import {texturaDeMuro} from '../engine/fachada-medida.js';
 import {modulosDeFachada,VENTANAL as VENTANAL_PLANO,TERRAZA} from '../engine/fachada-piezas.js';
 import {PUERTA_DOBLE,MARQUESINA,VENTANAL,PARED,MURO,PIEZA_ARQUETIPO} from './fachada3d.js';
@@ -386,6 +386,18 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
     for(let f=0;f<L.floors;f++)items.push({piece:f===0?fs.columnBottom:f===L.floors-1?fs.columnTop:fs.column,x:px+(lp?ox*co:0),y:f*FLOOR,z:pz+(lp?oz*co:0),ry:lp?0:fs.cornerColumn?cry:0,tint});
    }
   }
+  // LOS CIERRES DE LA MANSARDA (2026-12-06, downtown3d MANSARDA_CIERRE: «que las uniones estén siempre presentes»): en cada punta de un borde
+  // de pendiente —techos.js L.mansarda.bordes, uno por lado de casilla—, si no sigue otro borde en la misma línea: con un borde que dobla
+  // hacia adentro es la esquina de afuera (la pone el paquete, arriba); con uno que dobla hacia afuera, la esquina de adentro de la L: la hoya,
+  // una vez por rincón; sin ninguno, el faldón termina contra un muro derecho: la mejilla.
+  if(fs.mansard&&B.mansarda&&!B.sinTecho){const bs=B.mansarda.bordes,eq=(a,b)=>Math.abs(a-b)<1e-6,hoyas=new Set();
+   for(const b of bs){const ox=b.eje==='x'?0:-b.n,oz=b.eje==='x'?-b.n:0,ryB=Math.atan2(ox,oz),tAx=b.eje==='x'?oz:-ox;// (afuera, su giro, y el eje local x —(oz, −ox)— medido a lo largo del borde)
+    for(const [e,va] of [[b.a0,1],[b.a1,-1]]){// (va: hacia dónde sigue el borde desde esta punta)
+     if(bs.some(c=>c!==b&&c.eje===b.eje&&eq(c.en,b.en)&&c.n===b.n&&(eq(c.a0,e)||eq(c.a1,e))))continue;
+     const x=b.eje==='x'?e:b.en,z=b.eje==='x'?b.en:e,dobla=bs.find(c=>c.eje!==b.eje&&eq(c.en,e)&&(eq(c.a0,b.en)||eq(c.a1,b.en)));
+     if(dobla){const hacia=eq(dobla.a0,b.en)?1:-1;if(hacia===b.n)continue;// (dobla hacia adentro: la esquina de afuera)
+      const k=x.toFixed(2)+','+z.toFixed(2);if(hoyas.has(k))continue;hoyas.add(k);items.push({piece:MANSARDA_CIERRE.hoya,x,y:L.h,z,ry:ryB,sx:va*tAx>0?1:-1,tint});}
+     else items.push({piece:MANSARDA_CIERRE.mejilla,x,y:L.h,z,ry:ryB,tint});}}}
   // El letrero del local con giro (encima del toldo), sobre la vidriera más cerca de la puerta de calle.
   if(signAt.length){const d=streetDoors.find(q=>!q.bay)||streetDoors[0],G=SIGN[B.giro],s0=d?signAt.sort((a,b)=>Math.hypot(a.x-d.x,a.z-d.z)-Math.hypot(b.x-d.x,b.z-d.z))[0]:signAt[0];
    plaques.push({...s0,name:B.shopName,bg:G[0],fg:G[1],w:2.6,h:.5,dy:.26});}

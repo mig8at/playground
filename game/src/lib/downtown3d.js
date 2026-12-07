@@ -234,6 +234,22 @@ function buhardillaModerna(kit){if(kit.pieces[BUHARDILLA_MODERNA]||!kit.pieces['
  const de=m=>base.parts.find(p=>p.mat===m),slate=de('MI_Roof_Slate'),gl=de('MI_Glass'),mt=de('MI_Trim_MetalConcrete')||de('MI_Trim');
  kit.pieces[BUHARDILLA_MODERNA]={...base,parts:[slate,{...(mt||{}),mat:'MI_Trim_MetalConcrete',geo:cortarPorPendiente(metal),color:mt?.color||new THREE.Color('#3a3d40')},{...(gl||{}),mat:'MI_Glass',geo:vidrio}].filter(p=>p&&p.geo)};}
 
+// LOS CIERRES DE LA MANSARDA (2026-12-06, Miguel: «que las uniones estén siempre presentes: que no se vea como que le hacen falta piezas»):
+// el paquete trae la pizarra del medio y la esquina de afuera; nada cierra (a) la punta de un faldón que termina contra un muro derecho —un
+// lado sin pendiente, frente a un vecino alto—: quedaba un triángulo al cielo; ni (b) la esquina de adentro de un edificio en L: entre los
+// dos faldones se veía el cielo (validar-luz-tipos, con la doble altura grande del dúplex: ciudad 1, L53 y L29). En el marco de las piezas
+// de la mansarda —x a lo largo de la fachada, y arriba desde el alero, z hacia afuera; la pendiente es z = −y/3, de 0 a 3 m en 1 m—:
+//   · MEJILLA: el triángulo vertical en x = 0 entre la fachada (z = 0) y la pendiente: (0,0,0), (0,3,0), (0,3,−1).
+//   · HOYA: la canal de la esquina de adentro, con el vértice en el rincón; cada faldón sigue hasta la diagonal: (0,0,0), (0,3,−1),
+//     (−1,3,−1) y (0,0,0), (−1,3,−1), (−1,3,0). Las dos caras de cada triángulo; la pizarra del paquete (su material y su color).
+export const MANSARDA_CIERRE={mejilla:'Roof_Mansarda_Mejilla',hoya:'Roof_Mansarda_Hoya'};
+function cierresMansarda(kit){const base=kit.pieces['Roof_SlateCornice_Center'];if(!base||kit.pieces[MANSARDA_CIERRE.mejilla])return;const slate=base.parts.find(p=>p.mat==='MI_Roof_Slate');if(!slate)return;
+ const geo=tris=>{const P=[],U=[];for(const t of tris)for(const k of [[0,1,2],[0,2,1]])for(const i of k){P.push(...t[i]);U.push(t[i][0]+t[i][2],t[i][1]);}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.computeVertexNormals();g.setIndex([...Array(P.length/3).keys()]);/* (con índice, como las del paquete: el balde lee geo.index —sin él, se caía la pizarra entera—) */return g;};
+ const pieza=tris=>({...base,parts:[{...slate,geo:geo(tris)}]});
+ kit.pieces[MANSARDA_CIERRE.mejilla]=pieza([[[0,0,0],[0,3,0],[0,3,-1]]]);
+ kit.pieces[MANSARDA_CIERRE.hoya]=pieza([[[0,0,0],[0,3,-1],[-1,3,-1]],[[0,0,0],[-1,3,-1],[-1,3,0]]]);}
+
 // LA BARANDA DE BARROTES (2026-11-24, Miguel: «los balcones… los dejas como si fueran vidrios, de pronto por el estilo moderno;
 // déjalos mejor como barandas»): el paquete no trae una baranda para el frente de un balcón —Trim_Wall_Guard es un antepecho
 // macizo de 64 cm; las de barrotes son las de escalera, de a pares—. Ésta es propia: 2 m de ancho (x de −1 a 1, como un módulo),
@@ -299,6 +315,7 @@ const matDe=k=>k.split('§')[0].split('@')[0].split('~')[0];
 export function buildDowntown(kit,items,leaves=[],{cascarones=[],capas=false}={}){
  for(const [n,pc] of Object.entries(kit.pieces||{}))if(/^Roof_SlateCornice_Window/.test(n))recortarBuhardilla(pc);
  if(kit.pieces)buhardillaModerna(kit);
+ if(kit.pieces)cierresMansarda(kit);
  if(kit.pieces)barandaBarrotes(kit);
  if(kit.pieces)balconLowPoly(kit);
  if(kit.pieces)rematesLowPoly(kit);

@@ -765,6 +765,16 @@
   "porPuerta": 0,
   "fugas": []
  },
+ "T-040a2q70poarph": {
+  "cumple": true,
+  "duplex": true,
+  "ejemplo": "1:L29-501",
+  "area": 344,
+  "puntos": 28,
+  "porVentana": 50564,
+  "porPuerta": 0,
+  "fugas": []
+ },
  "T-0433re30midild": {
   "cumple": true,
   "ejemplo": "1:L36-102",
@@ -1113,6 +1123,16 @@
   "duplex": false,
   "puntos": 12,
   "porVentana": 9661,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-082veck05h78pe": {
+  "cumple": true,
+  "duplex": true,
+  "ejemplo": "1:L12-201",
+  "area": 128,
+  "puntos": 11,
+  "porVentana": 18525,
   "porPuerta": 0,
   "fugas": []
  },
@@ -1527,6 +1547,16 @@
   "porPuerta": 0,
   "fugas": []
  },
+ "T-0cs177k0jh5pbe": {
+  "cumple": true,
+  "duplex": true,
+  "ejemplo": "1:L75-301",
+  "area": 92,
+  "puntos": 5,
+  "porVentana": 14815,
+  "porPuerta": 0,
+  "fugas": []
+ },
  "T-0d453r501id9sl": {
   "cumple": true,
   "ejemplo": "1:L69-101",
@@ -1825,6 +1855,16 @@
   "duplex": false,
   "puntos": 8,
   "porVentana": 5898,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-0fxirll0tzuqkr": {
+  "cumple": true,
+  "duplex": true,
+  "ejemplo": "1:L74-301",
+  "area": 92,
+  "puntos": 5,
+  "porVentana": 12313,
   "porPuerta": 0,
   "fugas": []
  },
@@ -2229,6 +2269,16 @@
   "porPuerta": 0,
   "fugas": []
  },
+ "T-0k7nx1a00lb8wi": {
+  "cumple": true,
+  "duplex": true,
+  "ejemplo": "1:L51-401",
+  "area": 344,
+  "puntos": 27,
+  "porVentana": 48556,
+  "porPuerta": 0,
+  "fugas": []
+ },
  "T-0keazpc1e0uxya": {
   "cumple": true,
   "duplex": true,
@@ -2346,6 +2396,16 @@
   "duplex": false,
   "puntos": 11,
   "porVentana": 14320,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-0liy44018kn664": {
+  "cumple": true,
+  "duplex": true,
+  "ejemplo": "1:L53-201",
+  "area": 200,
+  "puntos": 11,
+  "porVentana": 20170,
   "porPuerta": 0,
   "fugas": []
  },
@@ -5045,6 +5105,16 @@
   "porPuerta": 0,
   "fugas": []
  },
+ "T-1gv0i2512xxg4n": {
+  "cumple": true,
+  "duplex": true,
+  "ejemplo": "1:L4-101",
+  "area": 128,
+  "puntos": 14,
+  "porVentana": 15731,
+  "porPuerta": 0,
+  "fugas": []
+ },
  "T-1gygs940u6362y": {
   "cumple": true,
   "ejemplo": "2:L64-101",
@@ -5905,6 +5975,16 @@
   "duplex": false,
   "puntos": 5,
   "porVentana": 11189,
+  "porPuerta": 0,
+  "fugas": []
+ },
+ "T-1qr2he71jv7pt7": {
+  "cumple": true,
+  "duplex": true,
+  "ejemplo": "1:L80-201",
+  "area": 92,
+  "puntos": 5,
+  "porVentana": 14832,
   "porPuerta": 0,
   "fugas": []
  },

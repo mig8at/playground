@@ -118,7 +118,24 @@ function modeloCasa(m,nivel=null){let cont=null;try{cont=m.tipo==='casa'?createH
  const g=new THREE.Group();cont.group.position.set(-(x0+x1)/2,-y0,-(z0+z1)/2);g.add(cont.group);return {group:g,radio:Math.hypot(x1-x0,z1-z0)/2,alto:y1-y0,dispose(){cont.dispose?.();}};}
 // EL APARTAMENTO SOLO, EN 3D: sus paredes de adentro (las del plano de la pintura —X.paredes—, con sus huecos de puertas y ventanas) y el piso de
 // sus cuartos, centrado en el origen con el piso en y=0. → {group, radio, alto, dispose} o null
-function modeloDepto(p,nivel=0){const D={lote:p.lote,nivel:p.piso,unidad:p.unidad},ws=(X.paredes||[]).filter(X.MIRA_.deDepto(D)),qs=X.MIRA_.cuartosDe(D);if(!ws.length&&!qs.length)return null;
+// EL APARTAMENTO COMO EN LA CIUDAD (2026-12-06, Miguel: «quiero ver en el panel el apartamento como se ve casi en la ciudad»; «que las uniones
+// estén siempre presentes»; con Neon): el edificio aislado —X.mundoDeLote, lo mismo que arma el estudio— con el interior de su piso (y en el
+// segundo piso del dúplex, también la mansarda), y una caja de recorte al departamento: en planta, sus cuartos con RECORTE.margen (sus paredes,
+// sus ventanas, las buhardillas); en alto, de su losa hasta RECORTE.alto sobre el último piso a la vista —como el corte del estudio—. Los
+// planos van en el espacio del modelo (recorte): el panel los hace girar con él. Sin el mundo (falla al armar), la reconstrucción de antes.
+const RECORTE={margen:.35,abajo:.25,alto:2.55,piso:3};
+function modeloDepto(p,nivel=0){let cont=null,dentro=null;const DX=duplexDe(p),arriba=nivel===1&&!!DX;
+ try{cont=X.mundoDeLote(p.lote);}catch(e){console.warn('el edificio solo',e);}if(!cont)return modeloDeptoArmado(p,nivel);
+ const pisos=new Set(arriba?[p.piso,p.piso+1]:[p.piso]);try{dentro=cont.world?.armarInterior?.(p.lote,{pisos})||null;if(dentro)cont.group.add(dentro.group);}catch(e){console.warn('el interior',e);}
+ const qs=[...X.MIRA_.cuartosDe({lote:p.lote,nivel:p.piso,unidad:p.unidad}),...(arriba?DX.u.rooms:[])];if(!qs.length){dentro?.dispose?.();cont.dispose();return modeloDeptoArmado(p,nivel);}
+ const M=RECORTE.margen,x0=Math.min(...qs.map(q=>q.x))-M,x1=Math.max(...qs.map(q=>q.x+q.w))+M,z0=Math.min(...qs.map(q=>q.y))-M,z1=Math.max(...qs.map(q=>q.y+q.h))+M;
+ const raise=cont.world?.lots?.get?.(p.lote)?.raise??X.world.lots.get(p.lote)?.raise??0,yP=raise+p.piso*RECORTE.piso,y0=yP-RECORTE.abajo,y1=raise+(p.piso+(arriba?1:0))*RECORTE.piso+RECORTE.alto;
+ const cx=(x0+x1)/2,cz=(z0+z1)/2,g=new THREE.Group();cont.group.position.set(-cx,-yP,-cz);g.add(cont.group);
+ const P=(nx,ny,nz,c)=>new THREE.Plane(new THREE.Vector3(nx,ny,nz),c),hx=(x1-x0)/2,hz=(z1-z0)/2;
+ const recorte=[P(1,0,0,hx),P(-1,0,0,hx),P(0,0,1,hz),P(0,0,-1,hz),P(0,1,0,yP-y0),P(0,-1,0,y1-yP)];
+ return {group:g,radio:Math.hypot(hx,hz),alto:y1-yP,recorte,dispose(){dentro?.dispose?.();cont.dispose();}};}
+// (la de antes, a mano: las paredes de pintura —X.paredes— y el piso de sus cuartos; queda de respaldo)
+function modeloDeptoArmado(p,nivel=0){const D={lote:p.lote,nivel:p.piso,unidad:p.unidad},ws=(X.paredes||[]).filter(X.MIRA_.deDepto(D)),qs=X.MIRA_.cuartosDe(D);if(!ws.length&&!qs.length)return null;
  const g=new THREE.Group(),up=new THREE.Vector3(0,1,0),mp=new THREE.MeshStandardMaterial({color:'#ece7dd',roughness:.9,side:THREE.DoubleSide}),mf=new THREE.MeshStandardMaterial({color:'#c9a77c',roughness:.85});
  for(const w of ws){const ry=Math.atan2(w.n[0],w.n[1]),t=new THREE.Vector3(Math.cos(ry),0,-Math.sin(ry)),n=new THREE.Vector3(w.n[0],0,w.n[1]),A=w.ancho/2,sh=new THREE.Shape();
   sh.moveTo(-A,0);sh.lineTo(A,0);sh.lineTo(A,w.alto);sh.lineTo(-A,w.alto);sh.closePath();
