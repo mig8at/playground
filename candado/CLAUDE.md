@@ -475,7 +475,7 @@ liberarlo antes da el mismo rechazo. Ensayado así con un Candado y un gateway Q
 Arriba, «Teléfono de pruebas»: el Redmi y los virtuales **listos** (Ready For Use), que son los únicos que sirven como
 equipo actual de un cambio; tocar una tarjeta la pone de actual. Un candado (apagado en un virtual) y un ícono de estado.
 Abajo, la vista **«Nuevos para el cambio»** (alto fijo, plegable), con tres íconos en la cabecera:
-- **+** agrega 3 IMEI virtuales a `qa-phones.json` (`POST /api/qa/generate`): el TAC de un modelo Samsung ya probado
+- **+** agrega 10 IMEI virtuales a `qa-phones.json` (`POST /api/qa/generate`): el TAC de un modelo Samsung ya probado
   (S26 35003045, S26+ 35003246, S26 Ultra 35000977, Z Flip 8 35925786, S25 Edge 35200732), 6 de serie al azar y el
   dígito de Luhn, nombrados «Generado <modelo> · N». Quedan **libres**; uno libre se toca para usarlo como IMEI nuevo.
 - **▶** (un toque) enrola todos los libres, de a 4, y vuelve a esperar a los que están en cola: cada tarjeta arranca un

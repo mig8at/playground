@@ -378,7 +378,7 @@ const qaGenerating = ref(false)
 async function qaGenerate() {
   qaGenerating.value = true
   try {
-    const out = await api('POST', '/qa/generate', { count: 3 })
+    const out = await api('POST', '/qa/generate', { count: 10 })
     for (const g of out.generated || []) qaLog('Generar', g.imei, `${g.name.replace(/^Generado /, 'Gen. ')} · TAC ${g.tac}: libre en la lista, sin enrolar`)
     await loadQa()
   } catch (e) { qaLog('Generar', '', e.message, 'bad') }
@@ -997,7 +997,7 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
             <div class="region-actions">
               <span v-if="Object.keys(qaWatching).length" class="small new-timer" :title="`${Object.keys(qaWatching).length} esperando a ver si llegan a listo`">⏱ {{ Object.keys(qaWatching).length }}</span>
               <span class="small muted" title="Libres: la plataforma no los tiene. El cambio enrola el que elijas; enrolado, ya no sirve como nuevo.">{{ qaFreeList.length }}</span>
-              <button type="button" class="region-action" :disabled="qaGenerating || qaSwapRunning" title="Generar 3 IMEI virtuales nuevos (TAC de un modelo Samsung, serie al azar y dígito de Luhn). Quedan libres en la lista; para que sirvan como actual, se enrolan con el escudo" aria-label="Generar 3 IMEI virtuales" @click="qaGenerate"><span class="ui-icon" :class="{ spin: qaGenerating }" :data-icon="qaGenerating ? 'refresh' : 'plus'" aria-hidden="true"></span></button>
+              <button type="button" class="region-action" :disabled="qaGenerating || qaSwapRunning" title="Generar 10 IMEI virtuales nuevos (TAC de un modelo Samsung, serie al azar y dígito de Luhn). Quedan libres en la lista; para que sirvan como actual, se enrolan con el escudo" aria-label="Generar 10 IMEI virtuales" @click="qaGenerate"><span class="ui-icon" :class="{ spin: qaGenerating }" :data-icon="qaGenerating ? 'refresh' : 'plus'" aria-hidden="true"></span></button>
               <button type="button" class="region-action" :disabled="(!qaFreeList.length && !qaStuckList.length) || !!bulkRunning || !!freeEnrolling || qaBusy || qaSwapRunning"
                 :title="`Lanzar todos: enrola los ${qaFreeList.length} libres y vuelve a esperar a los ${qaStuckList.length} en cola; cada uno se consulta 4 minutos con cronómetro y el que llegue a listo sube a «Teléfonos de prueba». Enrolados, ya no sirven como nuevos`"
                 aria-label="Lanzar todos" @click="enrollAll"><span class="ui-icon" :class="{ spin: bulkRunning === 'enroll' }" :data-icon="bulkRunning === 'enroll' ? 'refresh' : 'play'" aria-hidden="true"></span></button>
