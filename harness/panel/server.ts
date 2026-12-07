@@ -21,7 +21,8 @@ import { advisorSession } from '../../connectors/advisor/session.ts';
 import { envData, type AutofillData } from '../pkg/autofill.ts';
 import { identityWithoutProviderNotice } from '../pkg/config.ts';
 import { adminSession, ensureLocalAdmin, ADMIN_APP } from '../pkg/admin-access.ts';
-import { laneOf, roleOf, inLane, laneIndex, isDeviceId, LANES, type Lane, type Role } from './devices.ts';
+import { loadRecipes, findRecipe, resolveParams, runRecipe, stepLabel, BACKOFFICE_URL, type StepState } from '../pkg/backoffice-recipes.ts';
+import { laneOf, roleOf, inLane, laneIndex, isDeviceId, isDesktop, LANES, type Lane, type Role } from './devices.ts';
 import { devicePage, deviceBlockers, setTerminalHook, deviceFillOtp, deviceChooseEntity, openDevice, openDevices, setDeviceLogger, prewarmDevices, warmDevice, watchNavigation, watchRequests, deviceGoto, deviceReload, deviceText, deviceEval, deviceOpenedAt, deviceState, deviceShot, deviceInput, deviceTap, deviceAdvance, deviceStream, deviceBusyWatch, deviceStorage, closeDevice, closeAllDevices, SELENIUM_BOXES, type DeviceId, type DeviceInput, type DeviceSession } from './devices.ts';
 import { vpnDev, type VpnStatus } from '../pkg/vpn.ts';
 import { readRuns, describeJourney } from '../pkg/runs.ts';
@@ -641,6 +642,10 @@ const deviceOtp = new Map<DeviceId, string>();
 const deviceNotes = new Map<DeviceId, string>();
 /** Los celulares abiertos en PROD, a mano (`/api/prod/phone`): ahí el panel no avanza ni toca nada. */
 const prodPhones = new Set<DeviceId>();
+/** La receta de backoffice que corre (o corrió por última vez) en la PC `backoffice`: la vista la lee de `/api/backoffice`. */
+type BoRun = { recipe: string; name: string; params: Record<string, string>; inspect: boolean; running: boolean; at: number; until?: number; cancel: boolean;
+    steps: { label: string; state: StepState | 'pending' }[]; result?: { ok: boolean; stopped?: boolean; failed?: string; status?: unknown; say?: string; steps?: unknown } };
+let boRun: BoRun | null = null;
 
 /**
  * LA SECUENCIA DE LOS CELULARES EN LA CONSOLA DE LA CORRIDA. Lo que pasa en cada celular —navegaciones, errores
@@ -650,7 +655,7 @@ const prodPhones = new Set<DeviceId>();
  */
 // Los rótulos de los otros carriles son los mismos: su consola es otra, así que no hace falta distinguirlos ahí (y las
 // consolas filtradas por celular del panel siguen leyendo `[asesor ]` y `[cliente]`).
-const ROLE_LABEL: Record<Role, string> = { advisor: 'asesor ', client: 'cliente', admin: 'admin  ' };
+const ROLE_LABEL: Record<Role, string> = { advisor: 'asesor ', client: 'cliente', admin: 'admin  ', backoffice: 'backoff' };
 type Logger = DeviceId | 'panel' | `panel-${string}`;
 /** Lo que el PANEL anota en la consola del carril de ese celular. */
 const panelOf = (id: DeviceId): Logger => (laneOf(id) === 'a' ? 'panel' : `panel-${laneOf(id)}`);
@@ -1629,7 +1634,7 @@ async function launch(slug: string, profile: Profile, target: string, inject: bo
     for (let i = 0; prebooting && i < 600; i++) await new Promise((r) => setTimeout(r, 500));
     // La corrida puede reiniciar el wizard de :5174: un celular abierto quedaría con la página cortada.
     // La PC del admin no muestra el wizard: sigue abierta.
-    for (const id of openDevices()) if (id !== 'admin') await releaseDevice(id);
+    for (const id of openDevices()) if (!isDesktop(id)) await releaseDevice(id);
     const t = TARGETS.has(target) ? target : 'local';
     const step = ['monto', 'phone', 'personal-info', 'lenders'].includes(stepTarget) ? stepTarget : 'monto';
     const amt = amount > 0 ? Math.round(amount) : 2_000_000; // monto solicitado (default 2M)
@@ -1880,7 +1885,7 @@ const server = createServer(async (req, res) => {
         // Cuándo se usó por última vez cada carril (el más reciente de sus celulares, ver `deviceState`): con todos
         // ocupados, la interfaz cierra el que lleva más tiempo sin usarse.
         const lastUsedOf = (l: Lane) => Math.max(0, ...[inLane('client', l), inLane('advisor', l)].map((d) => deviceState(d).lastUsed ?? 0));
-        return json(res, 200, { lanes: LANES, open: perLane((l) => opened.some((d) => d !== 'admin' && laneOf(d) === l)), requests: perLane(requestOf), lastUsed: perLane(lastUsedOf) });
+        return json(res, 200, { lanes: LANES, open: perLane((l) => opened.some((d) => !isDesktop(d) && laneOf(d) === l)), requests: perLane(requestOf), lastUsed: perLane(lastUsedOf) });
     }
     /* ── LA EXTENSIÓN «PROBETA» (`harness/extension`, 2026-11-20) ──────────────────────────────────────────────────────
      * El panel lateral de Chrome que prepara al cliente de una prueba A MANO en el wizard: precarga una persona, le dicta
@@ -2959,15 +2964,74 @@ connect();
 </script></body></html>`);
     }
 
+    /* ── LAS RECETAS DE BACKOFFICE (la vista «Backoffice» del panel, 2026-12-07) ──────────────────────────────────────
+     * Las recetas de `harness/backoffice/*.json` (`pkg/backoffice-recipes.ts`, el mismo motor que `make harness-backoffice`)
+     * corren en la PC `backoffice`: un Chromium de escritorio con el backoffice LOCAL (:5175) que se ve y se toca en el
+     * editor, como la del admin. Una a la vez. Lo que hace cada paso va a la consola del carril A y a `/api/backoffice`.
+     *   GET  /api/backoffice          las recetas (con los rótulos de sus pasos), si el backoffice local contesta y la corrida
+     *   POST /api/backoffice/run      {recipe, params, inspect, confirm}: arranca; una que escribe pide `confirm` = su clave
+     *   POST /api/backoffice/stop     para antes del paso siguiente
+     * ⚠ Sólo local: el backoffice desplegado entra con Cognito y su base es la compartida. */
+    if (path === '/api/backoffice' && req.method === 'GET') {
+        const { recipes, errors } = loadRecipes();
+        let up = false;
+        try { up = (await fetch(BACKOFFICE_URL, { redirect: 'manual', signal: AbortSignal.timeout(2500) })).status < 500; } catch { }
+        return json(res, 200, {
+            url: BACKOFFICE_URL, up, errors,
+            recipes: recipes.map((r) => ({ key: r.key, name: r.name, description: r.description, writes: r.writes, targets: r.targets, params: r.params, steps: r.steps.map((st) => stepLabel(st)) })),
+            run: boRun, open: openDevices().includes('backoffice'),
+        });
+    }
+    if (path === '/api/backoffice/stop' && req.method === 'POST') {
+        if (boRun?.running) boRun.cancel = true;
+        return json(res, 200, { ok: true });
+    }
+    if (path === '/api/backoffice/run' && req.method === 'POST') {
+        const b = await readBody(req);
+        const r = findRecipe(String(b.recipe || ''));
+        if (!r) return json(res, 404, { ok: false, detail: 'no hay esa receta' });
+        if (boRun?.running) return json(res, 409, { ok: false, detail: `ya corre «${boRun.name}»` });
+        if (!r.targets.includes(String(b.target || 'local'))) return json(res, 400, { ok: false, detail: `«${r.name}» corre sólo en ${r.targets.join(', ')}` });
+        const inspect = !!b.inspect;
+        if (r.writes && !inspect && b.confirm !== r.key) return json(res, 400, { ok: false, detail: 'esta receta escribe: falta confirmarla' });
+        const { values, problems } = resolveParams(r, b.params || {});
+        if (problems.length) return json(res, 400, { ok: false, detail: problems.join(' · ') });
+        const run: BoRun = { recipe: r.key, name: r.name, params: values, inspect, running: true, at: Date.now(), steps: r.steps.map((st) => ({ label: stepLabel(st, values), state: 'pending' })), cancel: false };
+        boRun = run;
+        void (async () => {
+            const log = (l: string) => deviceLog('backoffice', l);
+            try {
+                startDeviceLog(`backoffice · ${r.name}${inspect ? ' (inspección)' : ''} · ${Object.entries(values).map(([k, v]) => `${k} ${v}`).join(' · ')}`);
+                if (!openDevices().includes('backoffice')) await openDevice('backoffice', BACKOFFICE_URL + '/');
+                const page = devicePage('backoffice');
+                if (!page) throw new Error('la PC del backoffice no abrió');
+                const res2 = await runRecipe(page, r, values, {
+                    log,
+                    step: (i, state, label) => { run.steps[i] = { label, state }; },
+                    cancelled: () => run.cancel,
+                }, { inspect });
+                run.result = { ok: res2.ok, stopped: res2.stopped, failed: res2.failed, status: res2.status, say: res2.say, steps: res2.steps };
+            } catch (e) {
+                const why = (e as Error).message.split('\n')[0];
+                log('✗ ' + why);
+                run.result = { ok: false, failed: why };
+            } finally {
+                run.running = false;
+                run.until = Date.now();
+            }
+        })();
+        return json(res, 200, { ok: true, run });
+    }
+
     // ── Los celulares como navegadores aislados (`panel/devices.ts`) ────────────────────────────────
     // `POST /api/device/client/open` arma el pedido de la tienda del panel —la misma URL base64 que usa
     // la corrida (`dbops ecommerce-url`)— y abre el checkout en el contexto del cliente. Por ahora sólo
     // navega: el bypass del OTP y la siembra del buró vienen después.
     // El celular: `admin`, o un rol con su carril (`advisor`, `client-c`…). Uno de un carril que este panel no tiene, 404.
-    const deviceRoute = /^\/api\/device\/((?:client|advisor)(?:-[b-h])?|admin)(?:\/(open|state|shot|stream|close|input|reload|tab|tap|advance|advance-all|advance-stop|saved|resume|menu|goto|blockers))?$/.exec(path);
+    const deviceRoute = /^\/api\/device\/((?:client|advisor)(?:-[b-h])?|admin|backoffice)(?:\/(open|state|shot|stream|close|input|reload|tab|tap|advance|advance-all|advance-stop|saved|resume|menu|goto|blockers))?$/.exec(path);
     if (deviceRoute && isDeviceId(deviceRoute[1])) {
         const id = deviceRoute[1] as DeviceId, action = deviceRoute[2] || 'state';
-        if (action === 'open' && req.method === 'POST' && id !== 'admin') {
+        if (action === 'open' && req.method === 'POST' && !isDesktop(id)) {
             devicesOpening++;
             res.once('close', () => { devicesOpening--; });
         }
@@ -3331,6 +3395,19 @@ connect();
                 return json(res, 200, { ok: false, detail: `la PC del admin no pudo abrir ${s.base}: ${(e as Error).message.split('\n')[0]}` });
             }
         }
+        // LA PC DEL BACKOFFICE (la pestaña «Backoffice»): el backoffice LOCAL, sin correr nada. Las recetas la abren solas
+        // (`/api/backoffice/run`); esto es para mirarlo o tocarlo a mano. Entra con el login local cuando lo pida.
+        if (action === 'open' && req.method === 'POST' && id === 'backoffice') {
+            const b = await readBody(req);
+            const route = /^\/[\w\-/?=&.%]*$/.test(String(b.path || '')) ? String(b.path) : '/';
+            if (boRun?.running) return json(res, 409, { ok: false, detail: 'una receta está usando la PC' });
+            try {
+                const r = await openDevice('backoffice', BACKOFFICE_URL + route);
+                return json(res, 200, { ok: true, ...r });
+            } catch (e) {
+                return json(res, 200, { ok: false, detail: `la PC del backoffice no pudo abrir ${BACKOFFICE_URL}: ${(e as Error).message.split('\n')[0]}` });
+            }
+        }
         /* EL MENÚ DEL ADMIN, leído de la página abierta (la barra lo lista para abrir cada sección directo). Es lo que ve ESE
          * usuario en ESE ambiente: cada ítem del menú se muestra según sus permisos (`VerticalNavLink`: `can(item.can)`),
          * así que una lista escrita a mano mentiría en algún lado. Las tres piezas del menú de `legacy-application`
@@ -3417,7 +3494,7 @@ connect();
         if (prebooting) return json(res, 200, { ok: false, detail: 'ya se está precalentando' });
         // Precalentar puede REINICIAR el wizard de :5174, y un celular abierto lo está mostrando: se le
         // cortaría la página en pleno flujo (2026-10-06).
-        if (openDevices().some((id) => id !== 'admin') || devicesOpening) return json(res, 200, { ok: false, detail: 'hay un celular abierto usando el wizard' });
+        if (openDevices().some((id) => !isDesktop(id)) || devicesOpening) return json(res, 200, { ok: false, detail: 'hay un celular abierto usando el wizard' });
         prebooting = true;
         const slug = String(b.slug || 'pullman');
         // El auto-onboarding sirve el wizard desde otra carpeta (CFE_AUTO_FRONT_PATH): precalentar la de
@@ -3448,7 +3525,7 @@ connect();
             running: !!(current && !current.done),
             consoleId: consoleIds[statusLane],   // la consola viva DEL CARRIL: la pestaña que la arrancó la anota (ver `freshConsole`)
             lane: statusLane,
-            devices: openDevices().filter((d) => d === 'admin' || laneOf(d) === statusLane),   // con un celular abierto la consola sigue viva aunque no haya corrida
+            devices: openDevices().filter((d) => isDesktop(d) || laneOf(d) === statusLane),   // con un celular abierto la consola sigue viva aunque no haya corrida
             slug: current?.slug ?? null,
             target: current?.target ?? null,
             canal: current?.canal ?? null,
@@ -3525,7 +3602,7 @@ server.on('error', (err: NodeJS.ErrnoException) => {
  * se saltan cuadros de en medio, nunca el último: se guarda y sale apenas se vacía la cola. */
 const inputQueue = new Map<DeviceId, Promise<unknown>>();
 server.on('upgrade', (req, socket) => {
-    const m = /^\/api\/device\/((?:client|advisor)(?:-[b-h])?|admin)\/live(?:\?|$)/.exec(req.url || '');
+    const m = /^\/api\/device\/((?:client|advisor)(?:-[b-h])?|admin|backoffice)\/live(?:\?|$)/.exec(req.url || '');
     if (!m || !isDeviceId(m[1])) { socket.destroy(); return; }
     const id = m[1] as DeviceId;
     const ws = acceptSocket(req, socket);

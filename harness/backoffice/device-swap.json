@@ -27,5 +27,5 @@
     { "do": "response", "url": "/device-swaps\\/\\d+\\/confirm/", "timeout": 150000, "then": { "do": "click", "role": "button", "name": "Confirmar el cambio" },
       "save": "confirm", "print": { "mensaje": "message" }, "note": "confirmar el cambio (corre los pasos contra la plataforma)", "shot": "resultado" }
   ],
-  "result": { "var": "confirm", "status": "data.swap.status", "steps": "data.swap.steps", "ok": "completed" }
+  "result": { "var": "confirm", "status": "data.swap.status", "steps": "data.swap.steps", "ok": "completed", "say": "message" }
 }

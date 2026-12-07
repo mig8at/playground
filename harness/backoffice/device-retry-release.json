@@ -12,12 +12,12 @@
     { "do": "fill", "placeholder": "/también sirve el IMEI/", "value": "{search}", "note": "buscar «{search}»" },
     { "do": "click", "role": "button", "name": "Buscar", "note": "buscar" },
     { "do": "wait", "anyOf": ["/^Solicitud \\d+ · celular/", "/ · solicitud \\d+$/"], "note": "esperar el crédito o la lista" },
-    { "do": "click", "text": "/ · solicitud {search}$/", "unless": "/^Solicitud \\d+ · celular/", "optional": true, "timeout": 4000 },
-    { "do": "click", "text": "/^{search}$/", "unless": "/^Solicitud \\d+ · celular/", "optional": true, "timeout": 4000 },
+    { "do": "click", "text": "/ · solicitud {search}$/", "unless": "/^Solicitud \\d+ · celular/", "optional": true, "timeout": 4000, "note": "con varios créditos, el de la solicitud {search}" },
+    { "do": "click", "text": "/^{search}$/", "unless": "/^Solicitud \\d+ · celular/", "optional": true, "timeout": 4000, "note": "si no, el del IMEI {search}" },
     { "do": "wait", "text": "Reintentar ahora", "note": "el cambio pendiente de liberar", "shot": "pendiente" },
     { "do": "stop", "when": "inspect" },
     { "do": "response", "url": "retry-release", "timeout": 120000, "then": { "do": "click", "role": "button", "name": "Reintentar ahora" },
       "save": "retry", "print": { "mensaje": "message" }, "note": "reintentar liberar", "shot": "resultado" }
   ],
-  "result": { "var": "retry", "status": "data.swap.status", "steps": "data.swap.steps", "ok": "completed" }
+  "result": { "var": "retry", "status": "data.swap.status", "steps": "data.swap.steps", "ok": "completed", "say": "message" }
 }

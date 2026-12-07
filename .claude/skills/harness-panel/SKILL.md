@@ -1317,3 +1317,22 @@ Finandina, por qué es riel 4 sin API, su mínimo, el tope mensual y la formaliz
 compara; `CHECK=1` mira el `response_type` de la entidad en cada ambiente de `targets`), la vista «Corridas» (el riel en
 la fila y el recorrido en el tooltip) y la **ficha** `#runCard` arriba de la vista Cliente cuando la pestaña es de una
 corrida. Y con un canal que no es Asesor, `applyChannel` limpia el «✗ permiso del asesor» que quedaba del canal anterior.
+
+## La vista BACKOFFICE: las recetas de backoffice, a la vista (2026-12-07)
+
+Una vista fija más en la barra izquierda, debajo de Admin: **Backoffice** lista las recetas de `harness/backoffice/*.json`
+y abrir una es una pestaña `kind: 'backoffice'` (una por ambiente; ruta `/<ambiente>/backoffice/<receta>`). La pestaña
+tiene la tarjeta de la receta (sus parámetros, «Hasta antes de escribir», «Correr», los pasos con su estado) y la PC
+`backoffice` (un dispositivo de escritorio como `admin`: `isDesktop` en `devices.ts`), donde la receta corre en el
+backoffice LOCAL (:5175) y se ve pasar. Los renglones van a la consola de la corrida con el rótulo `[backoff]`.
+
+- **El motor es UNO** (`pkg/backoffice-recipes.ts`): el panel (`/api/backoffice`, `/api/backoffice/run|stop`) y la
+  consola (`dev/backoffice.ts`, `make harness-backoffice`) corren lo mismo. Una receta nueva es un JSON, no código.
+- ⚠ **Una receta que escribe pide confirmación** en la UI, y el servidor la niega sin `confirm: <clave de la receta>`.
+  «Hasta antes de escribir» corre hasta su primer `stop`.
+- ⚠ **Dos carreras que costaron**: (1) abrir el enlace en frío dejaba la vista oculta, porque el `activateTab` de la
+  pestaña anterior volvía de esperar el carril y pisaba la vista (ahora sale si `activeTab` cambió mientras esperaba);
+  (2) la consola dejaba de leer porque la receta abre su PC unos segundos después de arrancar, y el sondeo cortaba
+  al no ver ni corrida ni dispositivos (ahora sigue mientras `boData.run.running`).
+- Medido el 2026-12-07 en el panel alterno (:5196): `device-check` dio ✓ con su motivo; `device-swap` con
+  confirmación cerró `completed` («Equipo cambiado.», cambio 14 en la base local, contra Candado simulado).

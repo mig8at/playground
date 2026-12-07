@@ -13,11 +13,11 @@
     { "do": "fill", "placeholder": "/también sirve el IMEI/", "value": "{search}", "note": "buscar «{search}»" },
     { "do": "click", "role": "button", "name": "Buscar", "note": "buscar" },
     { "do": "wait", "anyOf": ["/^Solicitud \\d+ · celular/", "/ · solicitud \\d+$/"], "note": "esperar el crédito o la lista" },
-    { "do": "click", "text": "/ · solicitud {search}$/", "unless": "/^Solicitud \\d+ · celular/", "optional": true, "timeout": 4000 },
-    { "do": "click", "text": "/^{search}$/", "unless": "/^Solicitud \\d+ · celular/", "optional": true, "timeout": 4000 },
+    { "do": "click", "text": "/ · solicitud {search}$/", "unless": "/^Solicitud \\d+ · celular/", "optional": true, "timeout": 4000, "note": "con varios créditos, el de la solicitud {search}" },
+    { "do": "click", "text": "/^{search}$/", "unless": "/^Solicitud \\d+ · celular/", "optional": true, "timeout": 4000, "note": "si no, el del IMEI {search}" },
     { "do": "wait", "text": "/^Solicitud \\d+ · celular/", "note": "el crédito elegido", "shot": "credito" },
     { "do": "response", "url": "imei-check", "settle": 8000, "then": { "do": "fill", "label": "IMEI del equipo nuevo", "value": "{imei}" }, "save": "check",
       "print": { "¿sirve?": "data.check.ok", "por qué": "data.check.reason" }, "note": "escribir {imei} y leer la revisión", "shot": "revision" }
   ],
-  "result": { "var": "check", "status": "data.check.ok" }
+  "result": { "var": "check", "status": "data.check.ok", "ok": "true", "say": "data.check.reason" }
 }

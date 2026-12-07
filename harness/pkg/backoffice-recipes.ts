@@ -44,7 +44,7 @@ export interface Step {
 }
 export interface Recipe {
     key: string; name: string; description: string; writes: boolean; targets: string[];
-    params: RecipeParam[]; steps: Step[]; result?: { var: string; status: string; steps?: string; ok?: string };
+    params: RecipeParam[]; steps: Step[]; result?: { var: string; status: string; steps?: string; ok?: string; say?: string };
 }
 
 const STEP_KINDS = new Set(['login', 'goto', 'fill', 'click', 'wait', 'response', 'otp', 'stop']);
@@ -114,11 +114,22 @@ function matcher(m: Match, vars: Record<string, unknown>): string | RegExp {
 const byText = (page: Page, m: Match, vars: Record<string, unknown>): Locator => page.getByText(matcher(m, vars) as any).first();
 const pick = (o: any, path: string) => path.split('.').reduce((a, k) => (a == null ? a : a[k]), o);
 
+export type StepState = 'run' | 'ok' | 'fail' | 'skip' | 'stop';
 export interface RunEvents {
     log(line: string): void;
     shot?(name: string): Promise<void>;
+    /** El estado de cada paso, para quien lo dibuja (el panel): `i` es el índice en `steps`. */
+    step?(i: number, state: StepState, label: string): void;
+    /** Si devuelve true, la receta para antes del paso siguiente (el «Detener» del panel). */
+    cancelled?(): boolean;
 }
-export interface RunResult { ok: boolean; stopped?: boolean; failed?: string; vars: Record<string, unknown>; status?: string; steps?: { ok: boolean; step: string; code?: string; detail?: string }[] }
+/** Cómo se lee un paso: su `note` o, sin ella, lo que hace. Sin `vars`, con los `{param}` a la vista. */
+export function stepLabel(s: Step, vars: Record<string, unknown> = {}): string {
+    const what = s.do === 'click' ? `tocar «${s.name ?? s.text}»` : s.do === 'wait' ? `esperar ${(s.anyOf ?? [s.text ?? s.label ?? s.placeholder]).map((m) => `«${m}»`).join(' o ')}`
+        : s.do === 'fill' ? `escribir en «${s.label ?? s.placeholder}»` : s.do === 'stop' ? 'inspección: para antes de escribir' : `${s.do}${s.path ? ' ' + s.path : ''}`;
+    return fillIn(s.note ?? what, vars);
+}
+export interface RunResult { ok: boolean; stopped?: boolean; failed?: string; vars: Record<string, unknown>; status?: string; say?: string; steps?: { ok: boolean; step: string; code?: string; detail?: string }[] }
 
 /** El último mensaje del buzón de Candado: el backend le pide mandar ahí el código del cliente (no sale de la Mac). */
 async function lastCode(): Promise<{ seq: number; code: string | null }> {
@@ -213,24 +224,26 @@ export async function runRecipe(page: Page, r: Recipe, params: Record<string, st
     };
 
     for (const [i, s] of r.steps.entries()) {
-        const what = s.do === 'click' ? `tocar «${s.name ?? s.text}»` : s.do === 'wait' ? `esperar ${(s.anyOf ?? [s.text ?? s.label ?? s.placeholder]).map((m) => `«${m}»`).join(' o ')}`
-            : s.do === 'fill' ? `escribir en «${s.label ?? s.placeholder}»` : `${s.do}${s.path ? ' ' + s.path : ''}`;
-        const label = fillIn(s.note ?? what, vars);
+        const label = stepLabel(s, vars);
+        if (ev.cancelled?.()) { ev.log('■ detenida'); return { ok: false, failed: 'detenida', vars }; }
         if (s.do === 'stop') {
-            if (opts.inspect && (s.when ?? 'inspect') === 'inspect') { ev.log(`■ ${label || 'inspección: para antes de escribir'}`); return { ok: true, stopped: true, vars }; }
+            if (opts.inspect && (s.when ?? 'inspect') === 'inspect') { ev.log(`■ ${label}`); ev.step?.(i, 'stop', label); return { ok: true, stopped: true, vars }; }
+            ev.step?.(i, 'skip', label);
             continue;
         }
-        if (s.if && !await visible(s.if)) continue;
-        if (s.unless && await visible(s.unless)) continue;
+        if ((s.if && !await visible(s.if)) || (s.unless && await visible(s.unless))) { ev.step?.(i, 'skip', label); continue; }
         ev.log(`▸ ${i + 1}. ${label}`);
+        ev.step?.(i, 'run', label);
         try { await exec(s); }
         catch (e) {
             const why = (e as Error).message.split('\n')[0];
-            if (s.optional) { ev.log(`  (se salteó: ${why})`); continue; }
+            if (s.optional) { ev.log(`  (se salteó: ${why})`); ev.step?.(i, 'skip', label); continue; }
             ev.log(`✗ ${why}`);
+            ev.step?.(i, 'fail', label);
             await ev.shot?.('falla');
             return { ok: false, failed: `paso ${i + 1} (${label}): ${why}`, vars };
         }
+        ev.step?.(i, 'ok', label);
         if (s.shot) await ev.shot?.(s.shot);
     }
     const out: RunResult = { ok: true, vars };
@@ -239,7 +252,8 @@ export async function runRecipe(page: Page, r: Recipe, params: Record<string, st
         out.status = pick(body, r.result.status);
         out.steps = r.result.steps ? pick(body, r.result.steps) : undefined;
         if (r.result.ok) out.ok = String(out.status) === r.result.ok;
-        ev.log(`${out.ok ? '✓' : '✗'} resultado: ${out.status ?? '—'}`);
+        if (r.result.say) out.say = pick(body, r.result.say);
+        ev.log(`${out.ok ? '✓' : '✗'} resultado: ${out.status ?? '—'}${out.say ? ` · ${out.say}` : ''}`);
         for (const st of out.steps ?? []) ev.log(`  ${st.ok ? '✓' : '✗'} ${st.step}${st.code ? ` ${st.code}` : ''}${st.detail && st.detail !== 'ok' ? ` · ${st.detail}` : ''}`);
     }
     return out;
