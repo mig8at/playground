@@ -139,7 +139,7 @@
     .shell[data-mode="tests"] :is(#adminSide, #backofficeSide) { display: none }
     .shell[data-mode="backoffice"] #results > :not(#backofficeSide),
     .shell[data-mode="admin"] #results > :not(#adminSide),
-    .shell:not([data-mode="tests"]) :is(.merchant-search, #prodList, #merchantCount, #merchantsMenu) { display: none }
+    .shell:not([data-mode="tests"]) :is(.merchant-search, #prodList, #merchantCount) { display: none }
     .shell[data-mode="backoffice"] #backofficeSide > .region-head, .shell[data-mode="admin"] #adminSide > .region-head { display: none }
     .shell[data-mode="backoffice"] #backofficeBody, .shell[data-mode="admin"] #adminViewBody { display: block }
     /* Sidebar derecho: en Backoffice es la CONFIGURACIÓN de la receta (sus datos y correrla); en Admin no tiene nada propio,
@@ -733,7 +733,6 @@
               <button type="button" class="region-action activity-item" data-mode="backoffice" aria-pressed="false" title="Backoffice: las recetas, en la PC del backoffice local" aria-label="Backoffice"><span class="ui-icon" data-icon="settings" aria-hidden="true"></span></button>
               <button type="button" class="region-action activity-item" data-mode="admin" aria-pressed="false" title="Admin: el admin de legacy-application, ya logueado" aria-label="Admin"><span class="ui-icon" data-icon="server" aria-hidden="true"></span></button>
             </div>
-            <button type="button" class="region-action" id="merchantsMenu" title="Opciones de comercios" aria-label="Opciones de comercios"><span class="ui-icon" data-icon="more" aria-hidden="true"></span></button>
           </div>
         </div>
         <fieldset class="cfg region-body"><legend class="sr-only">Comercio y sucursal</legend>
@@ -7545,18 +7544,8 @@ window.toast = toast; window.confirmDialog = confirmDialog;
     });
     addEventListener('resize', layout);
 
-    bindMenu(document.getElementById('merchantsMenu'), {
-      label: 'Opciones de comercios',
-      getItems: () => [
-        { id: 'buscar', label: 'Filtrar comercios', icon: 'search' },
-        { separator: true },
-        { id: 'ocultar', label: 'Ocultar comercios', icon: 'sidebar' },
-      ],
-      onSelect: (id) => {
-        if (id === 'buscar') document.getElementById('merchantSearch').focus();
-        if (id === 'ocultar') { toggleRegion(0); document.getElementById('toggleSidebar').focus(); }
-      },
-    });
+    // ⛔ Sin el ⋯ de comercios (Miguel, 2026-12-07): «Filtrar» ya es el buscador de abajo (y `/`) y «Ocultar» el botón de la
+    // barra de estado. Su lugar en la cabecera lo ocupan los íconos de los modos.
     bindMenu(document.getElementById('configMenu'), {
       label: 'Opciones de configuración',
       getItems: () => [
