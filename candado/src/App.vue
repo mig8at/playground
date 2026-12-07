@@ -345,7 +345,7 @@ const qaElapsed = (imei) => {
   const s = Math.max(0, Math.round((qaTick.value - (qaWatching.value[imei] || qaTick.value)) / 1000))
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
-// Lo que dijo la consulta se pone en el inventario al momento: el que llega a listo sube a «Teléfonos de prueba» sin
+// Lo que dijo la consulta se pone en el inventario al momento: el que llega a listo sube a «Enrolados en Trustonic» sin
 // esperar la próxima lectura entera, que se hace una sola vez al final aunque terminen muchos juntos.
 function qaPatchItem(imei, kind, extra = {}) {
   inv.value.items = inv.value.items.map((x) => (x.imei === imei ? { ...x, kind, ...extra } : x))
@@ -416,7 +416,7 @@ async function qaWatch(imei) {
     if (k.label !== last) qaLog('Esperar', imei, `${name} a los ${secs} s: ${k.label}`, k.kind === 'ready' ? 'ok' : k.kind === 'transition' ? 'warn' : k.kind === 'unknown' ? 'bad' : 'ok')
     last = k.label
     if (k.kind !== 'unknown') qaPatchItem(imei, k.kind)
-    if (k.kind === 'ready') qaLog('Listo', imei, `${name} llegó a «Ready For Use» en ${qaElapsed(imei)}: subió a «Teléfonos de prueba» y sirve como equipo actual`)
+    if (k.kind === 'ready') qaLog('Listo', imei, `${name} llegó a «Ready For Use» en ${qaElapsed(imei)}: subió a «Enrolados en Trustonic» y sirve como equipo actual`)
     if (k.kind !== 'transition') break
     if (i === QA_WATCH_POLLS - 1) qaLog('Esperar', imei, `${name} quedó en cola a los 4 minutos: no se puede liberar. Lo podés quitar de la lista con el tacho.`, 'warn')
   }
@@ -489,7 +489,7 @@ async function freeEnroll(x) {
   freeEnrollConfirm.value = ''
   await enrollOne(x)
 }
-// Los de la cabecera de «Nuevos para el cambio»: enrolar todos los libres (de a uno; cada uno entra a la espera) y
+// Los de la cabecera de «Por enrolar»: enrolar todos los libres (de a uno; cada uno entra a la espera) y
 // quitar todos los que quedaron en cola (también los que se esperan). Quitar pide dos toques; lanzar, uno.
 const bulkConfirm = ref('')
 const bulkRunning = ref('')
@@ -883,6 +883,15 @@ const panelResize = {
   reopen: () => panelH.value,
   commit: (v) => { saveSize('candado.panel-open', v ? 1 : 0); if (v) saveSize('candado.panel-h', panelH.value) },
 }
+// El alto de «Por enrolar» (abajo del sidebar en qa): se arrastra desde su borde de arriba, como la consola.
+const qaNewH = ref(readSize('candado.qa-new-h', 320))
+const qaNewResize = {
+  label: 'Alto de «Por enrolar»', axis: 'y', sign: -1, defaultValue: 320, collapsible: false,
+  min: () => 120, max: () => window.innerHeight - 220,
+  get: () => qaNewH.value,
+  set: (v) => { qaNewH.value = v },
+  commit: (v) => saveSize('candado.qa-new-h', v),
+}
 const togglePanel = () => { panelOpen.value = !panelOpen.value; saveSize('candado.panel-open', panelOpen.value ? 1 : 0) }
 // Qué es cada servicio de LB One y qué pedido del gateway lo dispara (merchant-gateways, lbonetest_client.go).
 const WIRE_OP = {
@@ -940,7 +949,7 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
     <aside v-show="shown.sidebar" class="sidebar" aria-label="El celular">
       <div class="rsz rsz-edge-right" v-resize="sidebarResize"></div>
       <div class="region-head">
-        <span>{{ env === 'qa' ? 'Teléfono de pruebas · qa' : 'Celular' }}</span>
+        <span>{{ env === 'qa' ? 'Enrolados en Trustonic' : 'Celular' }}</span>
         <div v-if="env === 'qa' && qa.up" class="region-actions">
           <button type="button" class="region-action" :disabled="qaBusy || !qa.device" title="Empezar de cero: deja el teléfono desbloqueado (si está bloqueado, pide confirmar) y el paso a paso arranca de nuevo. La plataforma es la real: no se recrea, y lo de antes queda en el registro." aria-label="Empezar de cero con el teléfono de pruebas" @click="qaReset"><span class="ui-icon" data-icon="restart" aria-hidden="true"></span></button>
         </div>
@@ -991,15 +1000,16 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
           <div v-if="qa.error" class="field-error side-error">{{ qa.error }}</div>
         </template>
         </div>
-        <section v-if="qa.up" class="view qa-new" :class="{ open: qaNewOpen }">
+        <section v-if="qa.up" class="view qa-new" :class="{ open: qaNewOpen }" :style="qaNewOpen ? { flexBasis: qaNewH + 'px' } : null">
+          <div v-if="qaNewOpen" class="rsz rsz-edge-top" v-resize="qaNewResize"></div>
           <div class="region-head">
-            <button type="button" class="view-tog" :aria-expanded="qaNewOpen" @click="toggleQaNew"><span class="chev" aria-hidden="true">{{ qaNewOpen ? '▾' : '▸' }}</span><span>Nuevos para el cambio</span></button>
+            <button type="button" class="view-tog" :aria-expanded="qaNewOpen" @click="toggleQaNew"><span class="chev" aria-hidden="true">{{ qaNewOpen ? '▾' : '▸' }}</span><span>Por enrolar</span></button>
             <div class="region-actions">
               <span v-if="Object.keys(qaWatching).length" class="small new-timer" :title="`${Object.keys(qaWatching).length} esperando a ver si llegan a listo`">⏱ {{ Object.keys(qaWatching).length }}</span>
               <span class="small muted" title="Libres: la plataforma no los tiene. El cambio enrola el que elijas; enrolado, ya no sirve como nuevo.">{{ qaFreeList.length }}</span>
               <button type="button" class="region-action" :disabled="qaGenerating || qaSwapRunning" title="Generar 10 IMEI virtuales nuevos (TAC de un modelo Samsung, serie al azar y dígito de Luhn). Quedan libres en la lista; para que sirvan como actual, se enrolan con el escudo" aria-label="Generar 10 IMEI virtuales" @click="qaGenerate"><span class="ui-icon" :class="{ spin: qaGenerating }" :data-icon="qaGenerating ? 'refresh' : 'plus'" aria-hidden="true"></span></button>
               <button type="button" class="region-action" :disabled="(!qaFreeList.length && !qaStuckList.length) || !!bulkRunning || !!freeEnrolling || qaBusy || qaSwapRunning"
-                :title="`Lanzar todos: enrola los ${qaFreeList.length} libres y vuelve a esperar a los ${qaStuckList.length} en cola; cada uno se consulta 4 minutos con cronómetro y el que llegue a listo sube a «Teléfonos de prueba». Enrolados, ya no sirven como nuevos`"
+                :title="`Lanzar todos: enrola los ${qaFreeList.length} libres y vuelve a esperar a los ${qaStuckList.length} en cola; cada uno se consulta 4 minutos con cronómetro y el que llegue a listo sube a «Enrolados en Trustonic». Enrolados, ya no sirven como nuevos`"
                 aria-label="Lanzar todos" @click="enrollAll"><span class="ui-icon" :class="{ spin: bulkRunning === 'enroll' }" :data-icon="bulkRunning === 'enroll' ? 'refresh' : 'play'" aria-hidden="true"></span></button>
               <button type="button" class="region-action" :class="{ 'is-confirm': bulkConfirm === 'retire' }" :disabled="!qaStuckList.length || !!bulkRunning"
                 :title="bulkConfirm === 'retire' ? `Tocá otra vez para quitar los ${qaStuckList.length} en cola` : `Quitar todos los que quedaron en cola (${qaStuckList.length}): salen de la lista y en la plataforma siguen enrolados. También los que se están esperando (se corta la espera); los libres no se tocan (pide confirmar)`"
@@ -1355,7 +1365,7 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
           <div class="inv-steps">
             <ol class="inv-howto">
               <li>A la izquierda, tocá el <strong>virtual</strong> (listo) para que sea el <strong>actual</strong>.</li>
-              <li>Abajo a la izquierda, en <strong>Nuevos para el cambio</strong>, tocá uno para que sea el <strong>nuevo</strong>. No lo enroles antes: el cambio lo enrola.</li>
+              <li>Abajo a la izquierda, en <strong>Por enrolar</strong>, tocá uno para que sea el <strong>nuevo</strong>. No lo enroles antes: el cambio lo enrola.</li>
               <li>Dale «Cambiar IMEI» en «Cambiar el IMEI», al centro.</li>
             </ol>
             <dl class="facts inv-picked">
