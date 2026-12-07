@@ -1336,3 +1336,23 @@ backoffice LOCAL (:5175) y se ve pasar. Los renglones van a la consola de la cor
   al no ver ni corrida ni dispositivos (ahora sigue mientras `boData.run.running`).
 - Medido el 2026-12-07 en el panel alterno (:5196): `device-check` dio ✓ con su motivo; `device-swap` con
   confirmación cerró `completed` («Equipo cambiado.», cambio 14 en la base local, contra Candado simulado).
+
+## Los MODOS: la columna de la izquierda (`activitybar`), 2026-12-07
+
+Pedido de Miguel: el panel tiene tres modos —**Pruebas** (comercios y celulares), **Backoffice** (recetas) y **Admin**—
+y cada uno cambia los DOS sidebars, no sólo el centro. Se eligen en la columna de íconos del borde izquierdo
+(`#activityBar`, la región `activitybar` del estilo workbench, 48 px). Se justifica la región porque hay tres
+contenedores de vistas (con uno solo, como en el tablero, no cambiaría nada).
+
+- **El modo SIGUE a la pestaña activa** (`syncMode`, llamado al principio de `renderTabs`): `.shell[data-mode]` es
+  `admin` o `backoffice` según el `kind` de la pestaña, y `tests` para todo lo demás. No es un estado aparte, así que no
+  se desincroniza: tocar una pestaña cambia el modo solo, y la URL (`/<ambiente>/backoffice/<receta>`, `/<ambiente>/admin`)
+  lo restaura.
+- **Todo por CSS sobre `.shell[data-mode]`**: en Pruebas se ocultan las secciones Admin y Backoffice de la barra; en los
+  otros dos sólo queda su sección, abierta y sin cabecera plegable, y el título de la región (`#leftTitle`) cambia. En
+  Backoffice el sidebar derecho es `#boSide` (los datos de la receta y correrla); en Admin el sidebar derecho no se
+  dibuja (columna en 0, el ancho guardado no se toca).
+- ⚠ **La pestaña Backoffice lee la consola del carril A** (`setPhoneLane('a')` en `activateTab`): la PC es de escritorio y
+  escribe ahí. Sin eso, con la última pestaña de comercio en el carril B la consola quedaba vacía.
+- ⚠ **Se quitó la restauración de `harness.stageView`** (abría Admin 400 ms después del arranque aunque el enlace pidiera
+  Backoffice): el modo lo dicen la pestaña activa y la URL.

@@ -124,8 +124,35 @@
        ventana el `1fr` baja a 0 y el recorrido desaparece entre los dos sidebars. */
     .shell {
       display: grid; min-height: 0; overflow-x: auto; overflow-y: hidden;
-      grid-template-columns: var(--sidebar-w) var(--rsz) minmax(320px, 1fr) var(--rsz) var(--auxiliarybar-w);
+      grid-template-columns: var(--activitybar-w) var(--sidebar-w) var(--rsz) minmax(320px, 1fr) var(--rsz) var(--auxiliarybar-w);
     }
+    /* ── LOS MODOS (2026-12-07): la columna de la izquierda (`activitybar`) cambia de qué es el panel —Pruebas (comercios y
+       celulares), Backoffice (recetas y la PC del backoffice local) o Admin (la PC del admin)— y con eso los DOS sidebars.
+       El modo SIGUE a la pestaña activa (`syncMode`): no es un estado aparte, así que no se desincroniza con ella. */
+    .activitybar { flex: none; display: flex; flex-direction: column; align-items: center; gap: var(--space-1); padding: var(--space-2) 0;
+      background: var(--sidebar); border-right: 1px solid var(--sidebar-border); overflow: hidden }
+    .activity-item { width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-left: 2px solid transparent;
+      border-radius: 0; background: none; color: var(--fg-3); cursor: pointer; position: relative }
+    .activity-item .ui-icon { width: 20px; height: 20px }
+    .activity-item:hover:not(:disabled) { color: var(--fg) }
+    .activity-item[aria-pressed="true"] { color: var(--fg); border-left-color: var(--fg) }
+    .activity-item:disabled { opacity: .35; cursor: default }
+    .activity-item:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px }
+    /* Sidebar izquierdo por modo: en Pruebas, los comercios (sin Admin ni Backoffice, que tienen su modo); en los otros dos,
+       sólo su sección, abierta y sin su cabecera plegable (el título de la región ya lo dice). */
+    .shell[data-mode="tests"] :is(#adminSide, #backofficeSide) { display: none }
+    .shell[data-mode="backoffice"] #results > :not(#backofficeSide),
+    .shell[data-mode="admin"] #results > :not(#adminSide),
+    .shell:not([data-mode="tests"]) :is(.merchant-search, #prodList, #merchantCount, #merchantsMenu) { display: none }
+    .shell[data-mode="backoffice"] #backofficeSide > .region-head, .shell[data-mode="admin"] #adminSide > .region-head { display: none }
+    .shell[data-mode="backoffice"] #backofficeBody, .shell[data-mode="admin"] #adminViewBody { display: block }
+    /* Sidebar derecho: en Backoffice es la CONFIGURACIÓN de la receta (sus datos y correrla); en Admin no tiene nada propio,
+       así que no se dibuja (una región vacía es peor que no tenerla). El ancho guardado no se toca: vuelve al salir. */
+    .shell[data-mode="backoffice"] #sideRight > :not(#boSide) { display: none }
+    .shell:not([data-mode="backoffice"]) #boSide { display: none }
+    .shell[data-mode="admin"] { grid-template-columns: var(--activitybar-w) var(--sidebar-w) var(--rsz) minmax(320px, 1fr) 0 0 }
+    .shell[data-mode="admin"] :is(#sideRight, #rszR) { visibility: hidden }
+    .bo-side { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); overflow-y: auto; min-height: 0 }
     /* Plegada a 0, una región no puede dejar escapar nada (el `.sr-only` de su fieldset es absoluto). */
     .sidebar, .auxiliarybar { overflow: hidden }
     /* LA GRABACIÓN en el sidebar derecho: el video toma todo el alto que deja su cabecera, sin recortarse. */
@@ -403,7 +430,7 @@
     .devices[hidden], .admin-view[hidden], .prod-view[hidden], .bo-view[hidden] { display: none }
     /* LA PESTAÑA BACKOFFICE: la ficha de la receta a la izquierda (ancho fijo, con su scroll) y la PC con el resto. */
     .bo-view { flex: 1 1 auto; min-height: 0; display: flex; gap: var(--space-3); padding: var(--space-3); overflow: hidden }
-    .bo-card { flex: 0 0 300px; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-2) }
+    .bo-card { flex: 0 0 260px; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-2) }
     .bo-head { display: flex; align-items: center; gap: var(--space-2) }
     .bo-desc { margin: 0; color: var(--fg-2); font-size: var(--text-sm) }
     .bo-note { margin: 0; font-size: var(--text-sm); color: var(--warn) }
@@ -699,10 +726,16 @@
        ⚠ TODO se direcciona por `id`: el script lo hace ~225 veces y por estructura 2, así que reubicar
        marcado no toca la lógica mientras los `id` no cambien. -->
   <div class="workbench">
-    <div class="shell">
+    <div class="shell" data-mode="tests">
+      <!-- LOS MODOS: qué es el panel ahora. Cada uno cambia los dos sidebars y el centro; el modo sigue a la pestaña activa. -->
+      <nav class="activitybar" id="activityBar" aria-label="Modo del panel">
+        <button type="button" class="activity-item" data-mode="tests" aria-pressed="true" title="Pruebas: los comercios y sus celulares" aria-label="Pruebas"><span class="ui-icon" data-icon="phone" aria-hidden="true"></span></button>
+        <button type="button" class="activity-item" data-mode="backoffice" aria-pressed="false" title="Backoffice: las recetas, en la PC del backoffice local" aria-label="Backoffice"><span class="ui-icon" data-icon="settings" aria-hidden="true"></span></button>
+        <button type="button" class="activity-item" data-mode="admin" aria-pressed="false" title="Admin: el admin de legacy-application, ya logueado" aria-label="Admin"><span class="ui-icon" data-icon="server" aria-hidden="true"></span></button>
+      </nav>
       <aside class="sidebar" id="sideLeft">
         <div class="region-head">
-          <span>Comercios <span class="count" id="merchantCount"></span></span>
+          <span><span id="leftTitle">Comercios</span> <span class="count" id="merchantCount"></span></span>
           <div class="region-actions" role="group" aria-label="Acciones de comercios">
             <button type="button" class="region-action" id="merchantsMenu" title="Opciones de comercios" aria-label="Opciones de comercios"><span class="ui-icon" data-icon="more" aria-hidden="true"></span></button>
           </div>
@@ -979,16 +1012,8 @@
                la derecha la PC `backoffice` (`panel/devices.ts`), un Chromium de escritorio con el backoffice local que se ve y
                se toca como la del admin. La receta corre EN esa PC (`/api/backoffice/run`), con el motor de la consola. -->
           <div class="bo-view" id="backofficeView" hidden>
-            <section class="bo-card" id="boCard" aria-label="Receta de backoffice">
-              <header class="bo-head"><strong id="boName">Elegí una receta</strong><span class="device-otp" id="boWrites" hidden></span></header>
-              <p class="bo-desc" id="boDesc"></p>
-              <p class="bo-note warn" id="boNote" hidden></p>
-              <div class="bo-form" id="boForm"></div>
-              <div class="bo-actions">
-                <button type="button" class="btn btn-outline btn-sm" id="boInspect" title="Corre hasta el primer «stop» de la receta: antes de escribir">Hasta antes de escribir</button>
-                <button type="button" class="btn btn-sm" id="boRun">Correr</button>
-                <button type="button" class="btn btn-outline btn-sm" id="boStop" hidden>Detener</button>
-              </div>
+            <section class="bo-card" id="boCard" aria-label="Pasos de la receta">
+              <header class="bo-head"><strong>Pasos</strong></header>
               <ol class="bo-steps" id="boSteps" aria-label="Pasos de la receta"></ol>
               <p class="bo-result" id="boResult" hidden></p>
             </section>
@@ -1095,6 +1120,18 @@
         <!-- DOS VISTAS, y cada una es de un sujeto distinto: «Cliente» es la persona que va a pedir el crédito
              (el caso, su identidad, su buró) y «Comercio» es dónde lo pide (sus entidades y sus flags). Las
              dos se deshabilitan durante la corrida: cada una es su propio `fieldset.cfg`. -->
+        <!-- EN EL MODO BACKOFFICE, EL SIDEBAR DERECHO ES LA RECETA: sus datos y correrla (los pasos y la PC van al centro). -->
+        <div class="region-body bo-side" id="boSide">
+          <header class="bo-head"><strong id="boName">Elegí una receta</strong><span class="device-otp" id="boWrites" hidden></span></header>
+          <p class="bo-desc" id="boDesc"></p>
+          <p class="bo-note warn" id="boNote" hidden></p>
+          <div class="bo-form" id="boForm"></div>
+          <div class="bo-actions">
+            <button type="button" class="btn btn-outline btn-sm" id="boInspect" title="Corre hasta el primer «stop» de la receta: antes de escribir">Hasta antes de escribir</button>
+            <button type="button" class="btn btn-sm" id="boRun">Correr</button>
+            <button type="button" class="btn btn-outline btn-sm" id="boStop" hidden>Detener</button>
+          </div>
+        </div>
         <nav class="tabs" role="tablist" aria-label="Configuración de la próxima corrida">
           <button type="button" class="tab on" id="tabClient" role="tab" aria-selected="true" aria-controls="viewClient" title="El caso y la persona que pide el crédito">Cliente</button>
           <button type="button" class="tab" id="tabMerchant" role="tab" aria-selected="false" aria-controls="viewMerchant" title="Las entidades y la configuración del comercio elegido">Comercio</button>
@@ -2417,7 +2454,7 @@
       const run = boData.run && r && boData.run.recipe === r.key ? boData.run : null;
       const busy = !!boData.run?.running;
       $('boName').textContent = r ? r.name : 'Elegí una receta';
-      $('boDesc').textContent = r ? r.description : 'Las recetas están en la vista «Backoffice» de la barra (harness/backoffice/*.json).';
+      $('boDesc').textContent = r ? r.description : 'Elegí una receta a la izquierda (se escriben en harness/backoffice/*.json).';
       $('boWrites').hidden = !r;
       $('boWrites').textContent = r?.writes ? 'escribe' : 'sólo lee';
       $('boWrites').classList.toggle('warn', !!r?.writes);
@@ -3973,7 +4010,8 @@
     $('viewOrig').onclick = () => showStageView('orig');
     $('viewAdmin').onclick = () => showStageView('admin');
     $('viewProd').onclick = () => showStageView('prod');
-    try { const v = localStorage.getItem('harness.stageView'); if (v === 'admin') setTimeout(() => showStageView(v), 400); } catch { }
+    // ⛔ La vista guardada (`harness.stageView`) ya no se restaura al arrancar: la pestaña activa y la URL dicen el modo
+    // (`tabsBoot`, `applyRoute`). Restaurarla abría Admin 400 ms después aunque el enlace pidiera otra cosa.
 
     // ── La corrida de producción (vista «Prod») ───────────────────────────────────────────────────
     // «Correr en prod» se habilita sólo después de una comprobación que pasó en esta sesión del panel: la vista previa es
@@ -4426,7 +4464,30 @@
       return { name: e ? (e.alias || e.name) : (t.name || t.slug), chan: t.canal ? CHANNEL_LONG[t.canal] || t.canal : 'elegí el canal' };
     }
 
+    /** El modo del panel es el de la pestaña activa: Admin y Backoffice tienen el suyo y todo lo demás es «Pruebas». */
+    function syncMode() {
+      const k = currentTab()?.kind;
+      const mode = k === 'admin' ? 'admin' : k === 'backoffice' ? 'backoffice' : 'tests';
+      const shell = document.querySelector('.shell');
+      if (shell.dataset.mode !== mode) shell.dataset.mode = mode;
+      $('leftTitle').textContent = { tests: prodMode ? 'Comercios de prod' : 'Comercios', backoffice: 'Backoffice', admin: 'Admin' }[mode];
+      for (const b of document.querySelectorAll('#activityBar .activity-item')) {
+        b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
+        // En prod no hay backoffice local ni admin: sólo se mira.
+        b.disabled = b.dataset.mode !== 'tests' && (prodMode || runRunning);
+      }
+    }
+    for (const b of document.querySelectorAll('#activityBar .activity-item')) {
+      b.addEventListener('click', () => {
+        const m = b.dataset.mode;
+        if (m === 'tests') showStageView('orig');
+        else if (m === 'backoffice') openBackofficeTab(runTabs.find((x) => x.kind === 'backoffice')?.recipe || boData.recipes[0]?.key);
+        else if (m === 'admin') openAdminTab();
+        syncMode();
+      });
+    }
     function renderTabs() {
+      try { syncMode(); } catch { /* antes de que exista la cáscara */ }
       const list = $('runTabList');
       list.replaceChildren();
       for (const t of runTabs) {
@@ -4587,7 +4648,8 @@
         return;
       }
       if (t?.kind === 'admin') { if (sel) followKey = sel.slug + '|' + channel; baseShowStageView('admin'); renderTabs(); renderStage(); saveTabs(); return; }
-      if (t?.kind === 'backoffice') { if (sel) followKey = sel.slug + '|' + channel; baseShowStageView('backoffice'); renderTabs(); renderStage(); saveTabs(); return; }
+      // La receta escribe en la consola del carril A (la PC es de escritorio, fuera de los carriles): la pestaña la lee de ahí.
+      if (t?.kind === 'backoffice') { await setPhoneLane('a'); if (activeTab !== id) return; if (sel) followKey = sel.slug + '|' + channel; baseShowStageView('backoffice'); renderTabs(); renderStage(); saveTabs(); return; }
       if (!inOrigination()) baseShowStageView('orig');
       renderTabs(); renderStage(); saveTabs();
       loadStatus();   // la tarjeta «esperando a la entidad» es la de ESTA pestaña (su carril)
