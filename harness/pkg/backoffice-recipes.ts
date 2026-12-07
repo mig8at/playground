@@ -139,6 +139,21 @@ async function lastCode(): Promise<{ seq: number; code: string | null }> {
 }
 
 /** Corre la receta sobre la página. `inspect` corta en el primer `stop` (antes de escribir). No tira: devuelve por qué falló. */
+/** Si la página está en el login del backoffice LOCAL, entra con el atajo de staff (BACKOFFICE_LOCAL_LOGIN=1: cualquier
+ *  correo y contraseña). Devuelve si tuvo que entrar. La usan las recetas y la PC del panel al abrirse, para que la
+ *  sesión ya esté iniciada como en las corridas del wizard. */
+export async function backofficeLogin(page: Page): Promise<boolean> {
+    if (!await page.locator('input[type="password"]').count()) return false;
+    await page.locator('input[type="email"], input[name="email"]').first().fill('staff-local@creditop.com');
+    await page.locator('input[type="password"]').first().fill('local');
+    await page.locator('button[type="submit"]').first().click();
+    // Entrar lleva a otra pantalla: se espera a que el campo de la contraseña se vaya (networkidle llega antes).
+    await page.locator('input[type="password"]').first().waitFor({ state: 'detached', timeout: 15_000 }).catch(() => { });
+    await page.waitForLoadState('networkidle').catch(() => { });
+    if (await page.locator('input[type="password"]').count()) throw new Error('no entró: ¿el backoffice local tiene BACKOFFICE_LOCAL_LOGIN=1?');
+    return true;
+}
+
 export async function runRecipe(page: Page, r: Recipe, params: Record<string, string>, ev: RunEvents, opts: { inspect?: boolean; base?: string } = {}): Promise<RunResult> {
     const base = opts.base || BACKOFFICE_URL;
     const vars: Record<string, unknown> = { ...params };
@@ -151,14 +166,7 @@ export async function runRecipe(page: Page, r: Recipe, params: Record<string, st
         switch (s.do) {
             case 'login': {
                 await page.goto(base + lastPath, { waitUntil: 'networkidle' }).catch(() => { });
-                if (!await page.locator('input[type="password"]').count()) { ev.log('  ya tenía sesión'); return; }
-                await page.locator('input[type="email"], input[name="email"]').first().fill('staff-local@creditop.com');
-                await page.locator('input[type="password"]').first().fill('local');
-                await page.locator('button[type="submit"]').first().click();
-                // Entrar lleva a otra pantalla: se espera a que el campo de la contraseña se vaya (networkidle llega antes).
-                await page.locator('input[type="password"]').first().waitFor({ state: 'detached', timeout: 15_000 }).catch(() => { });
-                await page.waitForLoadState('networkidle').catch(() => { });
-                if (await page.locator('input[type="password"]').count()) throw new Error('no entró: ¿el backoffice local tiene BACKOFFICE_LOCAL_LOGIN=1?');
+                if (!await backofficeLogin(page)) ev.log('  ya tenía sesión');
                 return;
             }
             case 'goto': {

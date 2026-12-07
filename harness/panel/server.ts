@@ -21,7 +21,7 @@ import { advisorSession } from '../../connectors/advisor/session.ts';
 import { envData, type AutofillData } from '../pkg/autofill.ts';
 import { identityWithoutProviderNotice } from '../pkg/config.ts';
 import { adminSession, ensureLocalAdmin, ADMIN_APP } from '../pkg/admin-access.ts';
-import { loadRecipes, findRecipe, resolveParams, runRecipe, stepLabel, BACKOFFICE_URL, type StepState } from '../pkg/backoffice-recipes.ts';
+import { loadRecipes, findRecipe, resolveParams, runRecipe, stepLabel, backofficeLogin, BACKOFFICE_URL, type StepState } from '../pkg/backoffice-recipes.ts';
 import { laneOf, roleOf, inLane, laneIndex, isDeviceId, isDesktop, LANES, type Lane, type Role } from './devices.ts';
 import { devicePage, deviceBlockers, setTerminalHook, deviceFillOtp, deviceChooseEntity, openDevice, openDevices, setDeviceLogger, prewarmDevices, warmDevice, watchNavigation, watchRequests, deviceGoto, deviceReload, deviceText, deviceEval, deviceOpenedAt, deviceState, deviceShot, deviceInput, deviceTap, deviceAdvance, deviceStream, deviceBusyWatch, deviceStorage, closeDevice, closeAllDevices, SELENIUM_BOXES, type DeviceId, type DeviceInput, type DeviceSession } from './devices.ts';
 import { vpnDev, type VpnStatus } from '../pkg/vpn.ts';
@@ -3396,13 +3396,22 @@ connect();
             }
         }
         // LA PC DEL BACKOFFICE (la pestaña «Backoffice»): el backoffice LOCAL, sin correr nada. Las recetas la abren solas
-        // (`/api/backoffice/run`); esto es para mirarlo o tocarlo a mano. Entra con el login local cuando lo pida.
+        // (`/api/backoffice/run`); esto es para mirarlo o tocarlo a mano. Si cae en el login, entra solo con el atajo de staff local.
         if (action === 'open' && req.method === 'POST' && id === 'backoffice') {
             const b = await readBody(req);
             const route = /^\/[\w\-/?=&.%]*$/.test(String(b.path || '')) ? String(b.path) : '/';
             if (boRun?.running) return json(res, 409, { ok: false, detail: 'una receta está usando la PC' });
             try {
                 const r = await openDevice('backoffice', BACKOFFICE_URL + route);
+                // Como las corridas del wizard: la PC ya entra con sesión (el atajo de staff local), sin usuario ni clave.
+                const page = devicePage('backoffice');
+                if (page) {
+                    await page.waitForLoadState('networkidle').catch(() => { });
+                    if (await backofficeLogin(page)) {
+                        await page.goto(BACKOFFICE_URL + route, { waitUntil: 'networkidle' }).catch(() => { });
+                        return json(res, 200, { ok: true, ...r, url: page.url(), title: await page.title().catch(() => ''), loggedIn: true });
+                    }
+                }
                 return json(res, 200, { ok: true, ...r });
             } catch (e) {
                 return json(res, 200, { ok: false, detail: `la PC del backoffice no pudo abrir ${BACKOFFICE_URL}: ${(e as Error).message.split('\n')[0]}` });
