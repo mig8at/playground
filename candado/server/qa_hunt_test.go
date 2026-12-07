@@ -145,3 +145,53 @@ func TestQAHuntCancelStillWatchesTail(t *testing.T) {
 		t.Fatalf("frenada: fase %s, %d listos (se esperaba 1, llegado en la cola)", st.Phase, len(st.Found))
 	}
 }
+
+// Sin tope (`want` 0, el botón desde el 2026-12-07): no para al juntar 3, sigue hasta que la frenen y se queda con todos.
+func TestQAHuntOpenUntilCancelled(t *testing.T) {
+	dir := t.TempDir()
+	list := filepath.Join(dir, "qa-phones.json")
+	_ = os.WriteFile(list, []byte(`{"_doc":"prueba","phones":[{"imei":"866572078715985","name":"Redmi"}],"release":false}`+"\n"), 0o644)
+	oldFile, oldPoll, oldWin, oldTail := qaPhonesFile, qaHuntPoll, qaHuntWindow, qaHuntTail
+	qaPhonesFile, qaHuntPoll, qaHuntWindow, qaHuntTail = list, 20*time.Millisecond, 200*time.Millisecond, 200*time.Millisecond
+	defer func() { qaPhonesFile, qaHuntPoll, qaHuntWindow, qaHuntTail = oldFile, oldPoll, oldWin, oldTail }()
+
+	// Todo lo enrolado queda listo enseguida: con tope 3 pararía en la primera tanda.
+	gw := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasSuffix(r.URL.Path, "/devices/enroll") {
+			w.WriteHeader(201)
+			return
+		}
+		imei := r.URL.Query().Get("deviceIds")
+		b, _ := json.Marshal(map[string]any{"devices": []any{map[string]any{"id": imei, "createdAt": "x", "stateInfo": "Ready For Use"}}})
+		_, _ = w.Write(b)
+	}))
+	defer gw.Close()
+	s := &Server{file: filepath.Join(dir, "state.json"), qaGatewayAt: gw.URL, client: gw.Client()}
+	s.st = State{Devices: map[string]*Device{}}
+
+	if code, _ := s.qaHuntStart(0, 5); code != 202 {
+		t.Fatal("no arrancó")
+	}
+	var st qaHuntState
+	for i := 0; i < 300; i++ {
+		if st = qaHunt.snapshot(0); len(st.Found) > 5 || !st.Running {
+			break
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	if !st.Running || len(st.Found) <= 5 {
+		t.Fatalf("sin tope paró sola: corriendo %v, %d listos, fase %s", st.Running, len(st.Found), st.Phase)
+	}
+	qaHunt.mu.Lock()
+	close(qaHunt.cancel)
+	qaHunt.mu.Unlock()
+	for i := 0; i < 300; i++ {
+		if st = qaHunt.snapshot(0); !st.Running {
+			break
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	if st.Phase != "cancelled" || len(st.Found) <= 5 || st.Sent < len(st.Found) {
+		t.Fatalf("frenada: fase %s, %d listos de %d enrolados", st.Phase, len(st.Found), st.Sent)
+	}
+}

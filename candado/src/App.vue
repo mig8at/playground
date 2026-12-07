@@ -334,7 +334,7 @@ const qaNewOpen = ref(readPref('candado.qa-new-open', '1') !== '0')
 function toggleQaNew() { qaNewOpen.value = !qaNewOpen.value; savePref('candado.qa-new-open', qaNewOpen.value ? '1' : '0') }
 const qaFreeList = computed(() => inv.value.items.filter((x) => x.virtual && x.kind === 'free'))
 // Abajo sólo quedan los libres: son los IMEI nuevos que se gastan en un cambio. Los que quedaron en cola los recoge la
-// búsqueda del «+3» (los espera y, si no llegan, los saca de la lista).
+// búsqueda de listos («+ Buscar») (los espera y, si no llegan, los saca de la lista).
 const qaNewList = qaFreeList
 
 // La consola de qa (el panel de abajo): lo que pasó al generar, enrolar, esperar y quitar, lo último arriba.
@@ -358,11 +358,11 @@ async function qaGenerate() {
   await loadInventory(true)
 }
 
-// La búsqueda del «+3» (arriba, en «Enrolados en Trustonic»): el servidor enrola tandas de 50 virtuales y espera un
-// minuto a que lleguen a listo, hasta juntar 3 (server/qa_hunt.go). Acá sólo se lanza, se frena y se mira.
-const HUNT_WANT = 3
-const hunt = ref({ running: false, phase: 'idle', found: [], want: HUNT_WANT })
-const huntConfirm = ref(false)
+// La búsqueda de listos (el botón de «Enrolados en Trustonic»): el servidor enrola tandas de 50 virtuales y espera un
+// minuto a que lleguen a listo, SIN TOPE: sigue hasta que la frenen (decisión de Miguel, 2026-12-07; server/qa_hunt.go).
+// Mientras busca, el botón dice «listos/lanzados»; un toque la frena y se queda con lo encontrado.
+const hunt = ref({ running: false, phase: 'idle', found: [], want: 0, sent: 0 })
+const huntStopping = ref(false)
 let huntSeq = 0
 let huntTimer = null
 const huntNow = ref(Date.now())
@@ -371,19 +371,22 @@ const huntLeft = computed(() => {
   const s = Math.max(0, Math.round((new Date(hunt.value.deadline) - huntNow.value) / 1000))
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 })
+// Ya frenada (o en la cola del final): no se mandan más, pero lo enrolado se sigue mirando unos minutos.
+const huntClosing = computed(() => hunt.value.running && (huntStopping.value || hunt.value.phase === 'tail'))
 const HUNT_PHASE = { enrolling: 'enrolando', waiting: 'esperando', tail: 'mirando la cola' }
 const huntLabel = computed(() => {
   const h = hunt.value
-  if (!h.running) return `+${HUNT_WANT}`
-  return `${(h.found || []).length}/${h.want}`
+  if (!h.running) return '+ Buscar'
+  return `${(h.found || []).length}/${h.sent || 0}`
 })
 const huntTip = computed(() => {
   const h = hunt.value
   if (!h.running) {
-    return `Conseguir ${HUNT_WANT} listos: enrola 50 IMEI virtuales de una y espera un minuto a que lleguen a «Ready For Use». Si no junta ${HUNT_WANT}, manda otra tanda (hasta 4). Al juntarlos deja de enrolar; lo que ya mandó no se puede deshacer, y los que quedan en cola se miran 4 minutos más (el que llega entra igual) y después salen de la lista.`
+    return 'Buscar listos hasta que la frenes: enrola tandas de 50 IMEI virtuales y espera un minuto a que lleguen a «Ready For Use»; cada uno que llega entra a la lista. Mientras busca, el botón dice listos/lanzados, y un toque la frena. Lo que ya se mandó no se puede deshacer: los que quedan en cola se miran 4 minutos más (el que llega entra igual) y después salen de la lista.'
   }
-  if (huntConfirm.value) return 'Tocá otra vez para frenar: no se mandan más, y los que ya se mandaron se miran igual'
-  return `${(h.found || []).length} de ${h.want} listos · tanda ${h.round || 1} de ${h.maxRounds || 4} · ${HUNT_PHASE[h.phase] || h.phase}${huntLeft.value ? ' ' + huntLeft.value : ''} · ${h.sent || 0} enrolados, ${h.waiting || 0} esperando. Tocá para frenarla.`
+  const n = `${(h.found || []).length} listos de ${h.sent || 0} lanzados · ${h.waiting || 0} esperando`
+  if (huntClosing.value) return `Frenada: ya no se lanzan más. ${n}; la cola se mira ${huntLeft.value || 'unos minutos'} más y el que llegue entra igual.`
+  return `${n} · tanda ${h.round || 1} · ${HUNT_PHASE[h.phase] || h.phase}${huntLeft.value ? ' ' + huntLeft.value : ''}. Tocá para frenarla.`
 })
 async function huntPoll() {
   try {
@@ -393,7 +396,7 @@ async function huntPoll() {
     hunt.value = st
     huntNow.value = Date.now()
     if ((st.found || []).length !== before || !st.running) await loadQa().then(() => loadInventory(true))
-    if (!st.running) { clearInterval(huntTimer); huntTimer = null; huntConfirm.value = false }
+    if (!st.running) { clearInterval(huntTimer); huntTimer = null; huntStopping.value = false }
   } catch (e) { qaLog('Buscar', '', e.message, 'bad') }
 }
 function huntFollow() {
@@ -402,15 +405,16 @@ function huntFollow() {
 }
 async function huntClick() {
   if (hunt.value.running) {
-    if (!huntConfirm.value) { huntConfirm.value = true; setTimeout(() => { huntConfirm.value = false }, 5000); return }
-    huntConfirm.value = false
-    try { await api('POST', '/qa/hunt/cancel') } catch (e) { qaLog('Buscar', '', e.message, 'bad') }
+    if (huntClosing.value) return
+    huntStopping.value = true
+    try { await api('POST', '/qa/hunt/cancel') } catch (e) { huntStopping.value = false; qaLog('Buscar', '', e.message, 'bad') }
+    huntPoll()
     return
   }
   try {
     huntSeq = 0
-    await api('POST', '/qa/hunt', { want: HUNT_WANT, batch: 50 })
-    hunt.value = { ...hunt.value, running: true, phase: 'enrolling', found: [] }
+    await api('POST', '/qa/hunt', { want: 0, batch: 50 })
+    hunt.value = { ...hunt.value, running: true, phase: 'enrolling', found: [], sent: 0 }
     huntFollow()
   } catch (e) { qaLog('Buscar', '', e.message, 'bad') }
 }
@@ -880,11 +884,11 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
           <button type="button" class="view-tog" :aria-expanded="qaTopOpen" @click="toggleQaTop"><span class="chev" aria-hidden="true">{{ qaTopOpen ? '▾' : '▸' }}</span><span>Enrolados en Trustonic</span></button>
           <div class="region-actions">
             <span class="small muted" title="Los que están en la lista de la plataforma y sirven como equipo actual de un cambio: el teléfono real y los virtuales listos">{{ qaCards.length }}</span>
-            <button type="button" class="region-action hunt-btn" :class="{ 'is-confirm': huntConfirm, running: hunt.running }" :disabled="!qa.up || qaSwapRunning"
-              :title="huntTip" :aria-label="hunt.running ? 'Frenar la búsqueda de listos' : `Conseguir ${HUNT_WANT} virtuales listos`" @click="huntClick">
-              <span v-if="hunt.running" class="ui-icon spin" data-icon="refresh" aria-hidden="true"></span>
+            <button type="button" class="region-action hunt-btn" :class="{ running: hunt.running && !huntClosing, closing: huntClosing }" :disabled="!qa.up || qaSwapRunning"
+              :title="huntTip" :aria-label="!hunt.running ? 'Buscar virtuales listos' : huntClosing ? 'Búsqueda frenada: mirando la cola' : `Frenar la búsqueda: ${huntLabel} listos de lanzados`" @click="huntClick">
+              <span v-if="hunt.running" class="ui-icon" :class="{ spin: !huntClosing }" :data-icon="huntClosing ? 'clock' : 'refresh'" aria-hidden="true"></span>
               <span class="hunt-label mono">{{ huntLabel }}</span>
-              <span v-if="hunt.running && huntLeft" class="hunt-left mono">{{ huntLeft }}</span>
+              <span v-if="hunt.running && huntClosing && huntLeft" class="hunt-left mono">{{ huntLeft }}</span>
             </button>
           </div>
         </div>
@@ -1021,7 +1025,7 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
           <button type="button" class="view-tog" :aria-expanded="qaNewOpen" @click="toggleQaNew"><span class="chev" aria-hidden="true">{{ qaNewOpen ? '▾' : '▸' }}</span><span>Por enrolar</span></button>
           <div class="region-actions">
             <span class="small muted" title="Libres: la plataforma no los tiene. El cambio enrola el que elijas; enrolado, ya no sirve como nuevo.">{{ qaFreeList.length }}</span>
-            <button type="button" class="region-action" :disabled="qaGenerating || qaSwapRunning" title="Generar 10 IMEI virtuales nuevos (TAC de un modelo Samsung, serie al azar y dígito de Luhn). Quedan libres en la lista: son los IMEI nuevos que gasta un cambio. Para conseguir equipos actuales (listos), el +3 de arriba" aria-label="Generar 10 IMEI virtuales" @click="qaGenerate"><span class="ui-icon" :class="{ spin: qaGenerating }" :data-icon="qaGenerating ? 'refresh' : 'plus'" aria-hidden="true"></span></button>
+            <button type="button" class="region-action" :disabled="qaGenerating || qaSwapRunning" title="Generar 10 IMEI virtuales nuevos (TAC de un modelo Samsung, serie al azar y dígito de Luhn). Quedan libres en la lista: son los IMEI nuevos que gasta un cambio. Para conseguir equipos actuales (listos), «+ Buscar» de arriba" aria-label="Generar 10 IMEI virtuales" @click="qaGenerate"><span class="ui-icon" :class="{ spin: qaGenerating }" :data-icon="qaGenerating ? 'refresh' : 'plus'" aria-hidden="true"></span></button>
           </div>
         </div>
         <div v-show="qaNewOpen" class="region-body">
@@ -1259,7 +1263,7 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
             </tr>
           </tbody>
         </table>
-        <div v-else-if="env === 'qa'" class="empty-note">Acá sale lo que pasa al generar IMEI libres con el + y al buscar listos con el +3: cada tanda, cada enrolado que llega a listo y los que quedaron en cola.</div>
+        <div v-else-if="env === 'qa'" class="empty-note">Acá sale lo que pasa al generar IMEI libres con el + y al buscar listos con «+ Buscar»: cada tanda, cada enrolado que llega a listo y los que quedaron en cola.</div>
       </div>
     </section>
 

@@ -6,9 +6,10 @@ package main
 //
 //  1. se arman `batch` IMEI virtuales que no están en la lista y se enrolan de a `qaHuntParallel`;
 //  2. se consulta cada `qaHuntPoll` a todos los que esperan; el que llega a listo entra a la lista de teléfonos;
-//  3. al juntar `want`, deja de enrolar: lo que ya se mandó NO se puede cancelar (la plataforma ya lo tiene), lo que no
+//  3. al juntar `want` (si hay tope: `want` 0 busca hasta que la frenen, decisión de Miguel 2026-12-07), deja de enrolar: lo que ya se mandó NO se puede cancelar (la plataforma ya lo tiene), lo que no
 //     se mandó se descarta;
-//  4. si pasa `qaHuntWindow` desde el último enrolado de la tanda sin juntar `want`, va otra tanda, hasta `maxRounds`;
+//  4. si pasa `qaHuntWindow` desde el último enrolado de la tanda sin juntar `want`, va otra tanda, hasta `maxRounds`
+//     (`qaHuntMaxRoundsOpen` sin tope: un techo por si nadie la frena);
 //  5. al terminar, los que quedaron en cola se siguen mirando `qaHuntTail`: el que llega a listo entra igual (son de
 //     regalo), y los demás van a `retired` de qa-phones.json con el motivo: enrolados y en cola, no sirven ni como
 //     actual ni como nuevo.
@@ -30,6 +31,8 @@ const (
 	qaHuntParallel  = 8
 	qaHuntMaxBatch  = 100
 	qaHuntMaxRounds = 4
+	// Sin tope de listos la búsqueda sigue hasta que la frenen; esto es sólo el techo si nadie lo hace (~1.000 IMEI, ~25 min).
+	qaHuntMaxRoundsOpen = 20
 )
 
 // Los tiempos son variables sólo para que la prueba los acorte.
@@ -52,7 +55,7 @@ type qaHuntLine struct {
 type qaHuntState struct {
 	Running   bool         `json:"running"`
 	Phase     string       `json:"phase"` // enrolling · waiting · tail · done · cancelled · failed
-	Want      int          `json:"want"`
+	Want      int          `json:"want"` // 0: sin tope, hasta que la frenen
 	Found     []string     `json:"found"`
 	Round     int          `json:"round"`
 	MaxRounds int          `json:"maxRounds"`
@@ -134,13 +137,17 @@ func (s *Server) qaHuntStart(want, batch int) (int, map[string]any) {
 	}
 	qaHunt.seq = 0
 	qaHunt.cancel = make(chan struct{})
-	qaHunt.st = qaHuntState{Running: true, Phase: "enrolling", Want: want, Found: []string{}, MaxRounds: qaHuntMaxRounds,
+	maxRounds := qaHuntMaxRounds
+	if want == 0 {
+		maxRounds = qaHuntMaxRoundsOpen
+	}
+	qaHunt.st = qaHuntState{Running: true, Phase: "enrolling", Want: want, Found: []string{}, MaxRounds: maxRounds,
 		Batch: batch, Started: time.Now().Format(time.RFC3339), Log: []qaHuntLine{}}
-	go s.qaHuntRun(want, batch)
-	return 202, map[string]any{"want": want, "batch": batch, "maxRounds": qaHuntMaxRounds}
+	go s.qaHuntRun(want, batch, maxRounds)
+	return 202, map[string]any{"want": want, "batch": batch, "maxRounds": maxRounds}
 }
 
-func (s *Server) qaHuntRun(want, batch int) {
+func (s *Server) qaHuntRun(want, batch, maxRounds int) {
 	h := qaHunt
 	waiting := map[string]*qaHuntWait{}
 	var wmu sync.Mutex
@@ -220,7 +227,14 @@ func (s *Server) qaHuntRun(want, batch int) {
 		wmu.Unlock()
 		h.set(func(st *qaHuntState) { st.Waiting = n })
 	}
-	enough := func() bool { wmu.Lock(); defer wmu.Unlock(); return found >= want }
+	enough := func() bool { wmu.Lock(); defer wmu.Unlock(); return want > 0 && found >= want }
+	// «3 de 5» con tope; sin tope, sólo cuántos van.
+	ofWant := func(n int) string {
+		if want == 0 {
+			return fmt.Sprintf("%d", n)
+		}
+		return fmt.Sprintf("%d de %d", n, want)
+	}
 
 	// sleep espera `d` o hasta que cancelen; false si cancelaron.
 	sleep := func(d time.Duration) bool {
@@ -235,14 +249,14 @@ func (s *Server) qaHuntRun(want, batch int) {
 	sentIMEIs := map[string]bool{}
 	cancelled := false
 rounds:
-	for round := 1; round <= qaHuntMaxRounds && !enough(); round++ {
+	for round := 1; round <= maxRounds && !enough(); round++ {
 		h.set(func(st *qaHuntState) { st.Round = round; st.Phase = "enrolling"; st.Deadline = "" })
 		cands, err := qaCandidates(batch, sentIMEIs)
 		if err != nil {
 			finish("failed", "no se pudieron armar los IMEI: "+err.Error())
 			return
 		}
-		h.log("Tanda", "", fmt.Sprintf("tanda %d de %d: %d IMEI virtuales a enrolar, de a %d", round, qaHuntMaxRounds, len(cands), qaHuntParallel), "ok")
+		h.log("Tanda", "", fmt.Sprintf("tanda %d: %d IMEI virtuales a enrolar, de a %d", round, len(cands), qaHuntParallel), "ok")
 		queue := make(chan qaGenerated, len(cands))
 		for _, g := range cands {
 			queue <- g
@@ -342,7 +356,7 @@ rounds:
 			wmu.Lock()
 			f := found
 			wmu.Unlock()
-			h.log("Tanda", "", fmt.Sprintf("tanda %d: %d de %d listos al minuto", round, f, want), "warn")
+			h.log("Tanda", "", fmt.Sprintf("tanda %d: %s listos al minuto", round, ofWant(f)), "warn")
 		}
 	}
 
@@ -401,11 +415,11 @@ rounds:
 	h.mu.Unlock()
 	switch {
 	case cancelled:
-		finish("cancelled", fmt.Sprintf("búsqueda frenada: %d listos de %d, con %d enrolados", f, want, sent))
+		finish("cancelled", fmt.Sprintf("búsqueda frenada: %s listos, con %d enrolados", ofWant(f), sent))
 	case f >= want:
 		finish("done", fmt.Sprintf("búsqueda lista: %d listos (se pedían %d), con %d enrolados", f, want, sent))
 	default:
-		finish("failed", fmt.Sprintf("búsqueda sin completar: %d listos de %d tras %d tandas y %d enrolados", f, want, qaHuntMaxRounds, sent))
+		finish("failed", fmt.Sprintf("búsqueda sin completar: %s listos tras %d tandas y %d enrolados", ofWant(f), maxRounds, sent))
 	}
 }
 
@@ -445,21 +459,22 @@ func (s *Server) qaHuntAPI(w http.ResponseWriter, r *http.Request, path string) 
 		writeJSON(w, 200, map[string]any{"cancelled": true})
 	case r.Method == http.MethodPost:
 		var in struct {
-			Want  int `json:"want"`
-			Batch int `json:"batch"`
+			Want  *int `json:"want"` // sin mandar: 3; 0: sin tope, hasta que la frenen
+			Batch int  `json:"batch"`
 		}
 		_ = json.NewDecoder(r.Body).Decode(&in)
-		if in.Want <= 0 {
-			in.Want = 3
+		want := 3
+		if in.Want != nil && *in.Want >= 0 {
+			want = *in.Want
 		}
 		if in.Batch <= 0 {
 			in.Batch = 50
 		}
-		if in.Want > 10 || in.Batch > qaHuntMaxBatch {
+		if want > 10 || in.Batch > qaHuntMaxBatch {
 			writeJSON(w, 400, map[string]any{"error": fmt.Sprintf("como mucho 10 listos y tandas de %d", qaHuntMaxBatch)})
 			return
 		}
-		code, out := s.qaHuntStart(in.Want, in.Batch)
+		code, out := s.qaHuntStart(want, in.Batch)
 		writeJSON(w, code, out)
 	default:
 		writeJSON(w, 405, map[string]string{"error": "método no soportado"})

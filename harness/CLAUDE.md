@@ -103,7 +103,7 @@ correrla.
     `POST /api/device/backoffice/input`, con coordenadas en FRACCIÓN de la pantalla, no en píxeles).
   - **El equipo actual tiene que estar LISTO** (Ready For Use, sin nada en cola), o liberarlo falla con
     `DEVICE_INVALID_STATE`. Los créditos de lab tenían equipos Idle con «Ready For Use» en cola: se le pone al crédito
-    un virtual listo de Candado (`+3`), con un UPDATE a `user_request_products.imei` que Miguel aprueba.
+    un virtual listo de Candado («+ Buscar»), con un UPDATE a `user_request_products.imei` que Miguel aprueba.
   - Medido el 2026-12-07: crédito 501917 de CeluRD Test (270), del virtual listo `352007320876963` a uno generado por
     la receta. La revisión del IMEI nuevo pasó, y el cambio terminó «Equipo cambiado» (revalidar, consultar 200,
     registrar 201, consultar 200, guardar, liberar 200) y quedó `device_swaps` 3 `completed`. El detalle y la

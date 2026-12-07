@@ -486,27 +486,29 @@ liberarlo antes da el mismo rechazo. Ensayado así con un Candado y un gateway Q
 **La barra izquierda en qa y los virtuales listos (desde el 2026-12-04, `server/qa_inventory.go`, `server/qa_generate.go`).**
 La barra se titula «Teléfonos · qa» y tiene dos vistas plegables, como el Explorer de VS Code. Arriba, **«Enrolados en Trustonic»** (los que están en la lista de la plataforma): el Redmi y los virtuales **listos** (Ready For Use), que son los únicos que sirven como
 equipo actual de un cambio; tocar una tarjeta la pone de actual. Un candado (apagado en un virtual) y un ícono de estado.
-En su cabecera, **«+3»** busca equipos listos (desde el 2026-12-07, decisión de Miguel; `server/qa_hunt.go`,
-`POST /api/qa/hunt`, `bin/candado qa hunt --yes`). Llegar a listo es azar, así que en vez de enrolar de a uno y esperar:
+En su cabecera, **«+ Buscar»** busca equipos listos
+(desde el 2026-12-07, decisión de Miguel; `server/qa_hunt.go`, `POST /api/qa/hunt`, `bin/candado qa hunt --yes`). Llegar a
+listo es azar, así que en vez de enrolar de a uno y esperar:
 - arma **50 IMEI virtuales** que no están en la lista (los mismos TAC del +) y los enrola **de a 8** a la vez, sin
   escribirlos todavía en `qa-phones.json`; un 429 se reintenta a los 5 s;
 - consulta cada 10 s a todos los que esperan; el que llega a listo entra a la lista («Generado <modelo> · N», con la nota
   de cuánto tardó) y sube a «Enrolados en Trustonic»;
-- al juntar **3** deja de enrolar: lo que todavía no se mandó se descarta, pero **lo que ya se mandó no se cancela** (la
-  plataforma ya lo tiene). Si pasa **un minuto** desde el último enrolado de la tanda sin juntar 3, va otra tanda, hasta 4;
+- **no tiene tope** (desde el 2026-12-07, segunda decisión de Miguel; hasta ese momento paraba al juntar 3 y se llamaba
+  «+3»): si pasa **un minuto** desde el último enrolado de la tanda, va otra, y así hasta que la frenen (techo de 20
+  tandas, ~1.000 IMEI, por si nadie lo hace). Por consola `--want N` sigue parando en N; `--want 0` es como el botón;
 - los virtuales de la lista que ya estaban en cola (menos el actual) entran a la espera desde el principio y cuentan;
-- al terminar, los que quedaron en cola se miran **4 minutos** más (el que llega entra igual) y los demás van a
+- al frenarla, los que quedaron en cola se miran **4 minutos** más (el que llega entra igual) y los demás van a
   `retired` con el motivo: enrolados y en cola, no sirven ni como actual ni como nuevo.
-Mientras busca, el botón dice cuántos lleva («1/3») y cuánto le queda a la espera; dos toques la frenan: no se
-mandan más tandas, pero la cola se mira igual sus 4 minutos (hasta el 2026-12-07 frenar también la cortaba). Una recarga
-de la página la retoma. Nunca bloquea ni desbloquea: sólo enrola y consulta.
+Mientras busca, el botón dice **listos/lanzados** («2/150») y **un toque la frena** (no se mandan más tandas): pasa a un
+reloj con lo que le queda a la cola, y ahí ya no hace nada. Una recarga de la página la retoma. Nunca bloquea ni
+desbloquea: sólo enrola y consulta.
 
 Abajo, la vista **«Por enrolar»**: sólo los **libres** (la plataforma no los tiene), que son los IMEI nuevos que gasta un
 cambio; plegable y con el alto arrastrable desde su borde de arriba, como la consola. Uno se toca para usarlo como IMEI
 nuevo. Su único ícono, el **+**, agrega 10 IMEI virtuales a `qa-phones.json` (`POST /api/qa/generate`): el TAC de un
 modelo Samsung ya probado (S26 35003045, S26+ 35003246, S26 Ultra 35000977, Z Flip 8 35925786, S25 Edge 35200732), 6 de
 serie al azar y el dígito de Luhn. Hasta el 2026-12-07 también había un ▶ (enrolar todos los libres y esperarlos 4
-minutos), un escudo por tarjeta y un tacho para los que quedaban en cola: los reemplazó el +3. `POST /api/qa/retire`
+minutos), un escudo por tarjeta y un tacho para los que quedaban en cola: los reemplazó la búsqueda («+ Buscar»). `POST /api/qa/retire`
 sigue en el servidor.
 Lo que pasa va a la **«Consola · equipos de prueba»** de abajo (generar, cada tanda de la búsqueda, cada listo, los que quedaron en cola).
 `vite.config.js` ignora `qa-phones.json`, para que escribirlo no recargue la página.

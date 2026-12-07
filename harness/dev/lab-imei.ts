@@ -2,7 +2,7 @@
  *
  * En lab el cambio de equipo libera el equipo ACTUAL del crédito, y la plataforma real sólo deja liberar uno «listo»
  * (Ready For Use, sin nada en cola). Los equipos de los créditos de lab casi nunca lo están, así que antes de mostrar el
- * cambio se le pone al crédito un virtual listo de Candado (`candado/qa-phones.json`, que junta el «+3»).
+ * cambio se le pone al crédito un virtual listo de Candado (`candado/qa-phones.json`, que junta «+ Buscar»).
  *
  *   ready                         los virtuales listos en la plataforma y si alguno ya es el equipo de un crédito
  *   assign <solicitud> [--imei X] muestra qué cambiaría; con --yes lo escribe (base compartida: pide
@@ -49,7 +49,7 @@ async function main() {
         const free = rows.filter((r) => !r.ureq);
         console.log(`${free.length} listos libres · ${rows.length - free.length} ya son el equipo de un crédito`);
         for (const r of rows) console.log(`  ${r.imei}  ${r.name.padEnd(34)} ${r.ureq ? `equipo de la solicitud ${r.ureq}` : 'libre'}`);
-        if (!free.length) console.log('Sin listos libres: el «+3» de Candado busca más (bin/candado qa hunt --yes).');
+        if (!free.length) console.log('Sin listos libres: «+ Buscar» en Candado (o bin/candado qa hunt --yes) busca más.');
         return;
     }
     if (cmd === 'assign') {

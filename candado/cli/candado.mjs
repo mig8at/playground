@@ -73,7 +73,8 @@ El modo QA, contra la plataforma REAL (un teléfono físico; levantar antes \`ma
   bin/candado qa enroll <imei> --yes      enrola un IMEI VIRTUAL de qa-phones.json (sin teléfono físico)
   bin/candado qa hunt [--want 3] [--batch 50] --yes
                                           consigue N virtuales LISTOS: enrola tandas de 50, espera 1 min por tanda,
-                                          hasta 4 tandas; al juntarlos deja de enrolar. Sale 0 si los juntó, 3 si no
+                                          hasta 4 tandas; al juntarlos deja de enrolar. Sale 0 si los juntó, 3 si no.
+                                          --want 0: sin tope, hasta que la frenen (como el botón; techo 20 tandas)
   bin/candado qa hunt status|cancel       cómo va la búsqueda · frenarla (los ya enrolados se miran igual)
   bin/candado qa ready [--json]           los virtuales LISTOS (se pueden liberar) y si alguno ya es el equipo de un crédito de lab
   bin/candado qa assign <solicitud> [--imei <listo>] [--yes]
@@ -224,13 +225,13 @@ async function qa(sub, f) {
       if (action === 'cancel') { await api('POST', '/qa/hunt/cancel'); console.log('búsqueda frenada: no se mandan más; los ya enrolados se miran igual'); return }
       let st = await api('GET', '/qa/hunt?after=0')
       if (action === 'status') {
-        console.log(`${st.running ? 'andando' : st.phase} · ${st.found.length}/${st.want} listos · tanda ${st.round}/${st.maxRounds} · ${st.sent} enrolados · ${st.waiting} esperando · ${st.retired} a retired${st.message ? ' · ' + st.message : ''}`)
+        console.log(`${st.running ? 'andando' : st.phase} · ${st.found.length}${st.want ? '/' + st.want : ''} listos de ${st.sent} lanzados · tanda ${st.round}/${st.maxRounds} · ${st.sent} enrolados · ${st.waiting} esperando · ${st.retired} a retired${st.message ? ' · ' + st.message : ''}`)
         return
       }
       if (action) { console.error(`candado qa hunt: no conozco «${action}» (status · cancel, o sin nada para lanzar)`); process.exit(2) }
-      const want = Number(f.want) || 3, batch = Number(f.batch) || 50
+      const want = f.want !== undefined ? Number(f.want) : 3, batch = Number(f.batch) || 50
       if (!st.running) {
-        if (!f.yes) { console.error(`candado qa: esto enrola hasta ${batch} IMEI virtuales por tanda (hasta 4 tandas) en la plataforma real, para juntar ${want} listos. Enrolados no se pueden desenrolar. Repetí con --yes.`); process.exit(2) }
+        if (!f.yes) { console.error(`candado qa: esto enrola hasta ${batch} IMEI virtuales por tanda (hasta 4 tandas) en la plataforma real, para juntar ${want || 'los'} listos${want ? '' : ' que lleguen hasta que la frenes (bin/candado qa hunt cancel)'}. Enrolados no se pueden desenrolar. Repetí con --yes.`); process.exit(2) }
         await api('POST', '/qa/hunt', { want, batch })
       }
       // Se sigue hasta que termine; Ctrl-C deja la búsqueda andando en el servidor.
@@ -242,7 +243,7 @@ async function qa(sub, f) {
         await new Promise((r) => setTimeout(r, 3000))
       }
       console.log(`listos: ${st.found.join(', ') || 'ninguno'}`)
-      process.exit(st.phase === 'done' ? 0 : 3)
+      process.exit(st.phase === 'done' || (!st.want && st.phase === 'cancelled') ? 0 : 3)
     }
     case 'focus':
       console.log(`el celular en qa: ${(await api('POST', '/qa/focus', { imei })).focus}`)

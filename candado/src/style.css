@@ -204,7 +204,7 @@ div.step-head { cursor: default }
    lleva y cuánto le queda a la espera de la tanda. */
 .region-action.hunt-btn { width: auto; display: inline-flex; align-items: center; gap: 4px; padding-inline: 6px; font-size: var(--text-sm) }
 .region-action.hunt-btn.running { color: var(--status-ok) }
-.region-action.hunt-btn.is-confirm { color: var(--status-warn) }
+.region-action.hunt-btn.closing { color: var(--status-warn); cursor: default }
 .hunt-left { color: var(--fg-3) }
 
 /* La tarjeta que se espera después de enrolar: borde marcado y el cronómetro con números de ancho fijo. */

@@ -239,7 +239,7 @@ demostración gasta un listo (queda liberado) y deja al crédito con el nuevo, q
 `assign`. Arriba: `make candado` y `make candado-qa` (Cockpit los levanta con Candado).
 
 1. ¿Hay listos? `bin/candado qa ready` lista los virtuales listos y si alguno ya es el equipo de un crédito. Si no queda
-   ninguno libre, `bin/candado qa hunt --yes` busca 3 (el «+3» de Candado; llegar a listo es azar y puede no dar).
+   ninguno libre, «+ Buscar» en Candado busca hasta que la frenes (el botón dice listos/lanzados; `bin/candado qa hunt --yes` para en 3). Llegar a listo es azar y puede no dar.
 2. Ponerle uno a la solicitud: `bin/candado qa assign <solicitud>` muestra qué cambiaría (el IMEI actual, el listo que
    toma y el UPDATE) sin escribir. Con el visto bueno de Miguel, en la shell:
    `I_KNOW_THIS_TOUCHES_SHARED_DEV=1 bin/candado qa assign <solicitud> --yes` (escribe UNA fila de
