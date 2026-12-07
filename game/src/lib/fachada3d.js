@@ -84,6 +84,11 @@ function piezaBase(nombre,M,arquetipo=null){const out=[],X0=M.__x||[-1,1],X=/Doo
  // tapaba media ventana)
  if(/Column_(Bottom|Center|Top)|CornerColumn/.test(nombre)){const m=Object.keys(M).filter(k=>!k.startsWith('__')).sort((a,b)=>{const A_=M[a],B_=M[b];return (B_.max[1]-B_.min[1])*(B_.max[0]-B_.min[0])-(A_.max[1]-A_.min[1])*(A_.max[0]-A_.min[0]);})[0]||mol,h=COLUMNA.lado/2,e=.03;
   out.push({...caja(-h+e,h-e,y0,y1,-h+e,h-e,m),octo:true,abierto:true},{...caja(-h,h,y0,y0+.2,-h,h,m),octo:true},{...caja(-h,h,y1-.15,y1,-h,h,m),octo:true});return out;}/* (octogonal: lib/downtown3d.js octogono —mejoras-3d/edificios.md §3—) */
+ // (LAS COLUMNAS DE LA VIDRIERA —2026-12-07, Miguel: «en los locales pareciera como si tuvieras un pedazo de madera encima»—: la pieza del
+ // paquete enmarca la vidriera con dos columnas; su caja es la de la vidriera entera —2,14 × 2,34 m— y la regla de abajo la volvía un pilar
+ // macizo de ese tamaño, delante del vidrio. Son dos pilares delgados a los costados, y el vidrio con su película queda a la vista)
+ if(/FirstFloor_Window_Columns/.test(nombre)){const m=Object.keys(M).filter(k=>!k.startsWith('__'))[0]||mol,a=.12;
+  out.push(caja(x0,x0+a,y0,y1,z0,z1,m),caja(x1-a,x1,y0,y1,z0,z1,m));return out;}
  // la columna: un pilar liso con base y capitel, en la caja del original y del color de su material más grande
  if(/Column/.test(nombre)){const m=Object.keys(M).filter(k=>!k.startsWith('__')).sort((a,b)=>{const A_=M[a],B_=M[b];return (B_.max[1]-B_.min[1])*(B_.max[0]-B_.min[0])-(A_.max[1]-A_.min[1])*(A_.max[0]-A_.min[0]);})[0]||mol,e=.04;
   out.push(caja(x0+e,x1-e,y0,y1,z0+e,z1-e,m),caja(x0,x1,y0,y0+Math.min(.2,(y1-y0)/4),z0,z1,m),caja(x0,x1,y1-Math.min(.15,(y1-y0)/4),y1,z0,z1,m));return out;}

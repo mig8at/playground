@@ -12,7 +12,6 @@
    es el centro de la huella entera (con garaje y porche) a nivel del suelo. */
 
 import {OBJETOS,partsBoxes,RUG_COUNT} from '../lib/objetos3d.js';
-import {PELICULA} from './cortinas.js';
 import {AFUERA} from './hogar.js';
 import {grafoDeCasa,murosConEspesor,bandaDe,CLASE} from './grafo-muros.js';
 import {sinTitilar} from './titileo.js';
@@ -727,8 +726,9 @@ export function planHouse(input){
  // abiertas»; «también para las casas»): la ventana de un cuarto con la cortina cerrada —s.cortinas2d, engine/cortinas.js—
  // lleva una lámina lechosa pegada al vidrio por dentro, del ancho y el alto del vano; las demás, nada (antes, paños de
  // tela a los costados de cada ventana y el paño corrido en las cerradas) ----
- for(const o of openings){if(o.kind!=='window'||!o.tela)continue;const ax=o.axis==='x',face=o.at-o.out*(T/2+PELICULA.espesor/2+.005),e=PELICULA.espesor/2;
-  if(ax)box('liso',o.c-o.w/2,o.y0,face-e,o.c+o.w/2,o.y0+o.h,face+e,PELICULA.color,false);else box('liso',face-e,o.y0,o.c-o.w/2,face+e,o.y0+o.h,o.c+o.w/2,PELICULA.color,false);}
+ // (2026-12-07, Miguel: «entré a una casa y se veía rara la ventana»: esa lámina, del vano entero y al ras de la cara de adentro, tapaba el
+ // marco —desde adentro la ventana era un paño gris pegado a la pared—. El vidrio de cada ventana ya es la película cuando está cerrada
+ // —lib/vivienda3d.js, como en la ciudad: downtown3d VIDRIO—, así que la lámina sobra: todas las ventanas, igual, con su marco)
 
  // ---- Sin caras que titilen (2026-10-16): dos cajas de distinto color con una cara en el mismo plano se alternan al
  // mover la cámara; la de la más chica se retira 3 mm (engine/titileo.js) ----
