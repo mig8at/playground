@@ -157,13 +157,21 @@ function segundoPiso(p){const D=duplexDe(p);if(!D)return null;const {L,u}=D,H=MA
  for(const q of u.rooms)for(let z=q.y;z<q.y+q.h-1e-6;z++){let x=q.x;while(x<q.x+q.w-1e-6){if(hueco(x+.5,z+.5)){x++;continue;}let x1=x;while(x1<q.x+q.w-1e-6&&!hueco(x1+.5,z+.5))x1++;caja(x,-.1,z,x1,0,z+1,mPiso);x=x1;}}
  // los bordes, metro a metro: la pendiente (con su buhardilla donde el plano pone una) o el muro
  const ventanas=(u.windows||[]).map(w=>{const h=Math.abs(w.y0-w.y1)<1e-3;return {h,f:h?w.y0:w.x0,a0:h?Math.min(w.x0,w.x1):Math.min(w.y0,w.y1),a1:h?Math.max(w.x0,w.x1):Math.max(w.y0,w.y1)};});
- for(const b of bordesDe(u.rooms))for(let a=b.a0;a<b.a1-1e-6;a++){const a1=Math.min(b.a1,a+1),m=(a+a1)/2,f=b.fija,P=(t,y,d)=>b.h?[t,y,f+b.sg*d]:[f+b.sg*d,y,t];
+ // (las juntas —2026-12-06, Miguel: «se salen aristas que no hacen falta en la junta del techo»—: en la punta de un borde, la franja de
+ // pendiente se corta en diagonal contra la del borde que dobla: en una esquina de afuera su lado alto se acorta R —la limatesa—, en una de
+ // adentro (la L) se alarga R —la limahoya—; contra un muro, derecha. Antes cada franja llegaba entera a la punta y se cruzaban)
+ const enCuartos=(x,z)=>u.rooms.some(q=>x>q.x&&x<q.x+q.w&&z>q.y&&z<q.y+q.h),pend=(x,z)=>!!L.mansarda&&pendienteEn(L.mansarda,x,z);
+ const corteEn=(b,a,lado)=>{const Q=(t,d)=>b.h?[t,b.fija+b.sg*d]:[b.fija+b.sg*d,t],afuera=Q(a+lado*.5,.5);// (lado −1: la punta a0; 1: la a1)
+  if(enCuartos(...afuera)){const o=Q(a,-.5);return pend(...o)?-lado*R:0;}// (adentro: el piso sigue más allá de la punta)
+  const o=Q(a,.5);return pend(...o)?lado*R:0;};
+ for(const b of bordesDe(u.rooms)){const c0=corteEn(b,b.a0,-1),c1=corteEn(b,b.a1,1);for(let a=b.a0;a<b.a1-1e-6;a++){const a1=Math.min(b.a1,a+1),m=(a+a1)/2,f=b.fija,P=(t,y,d)=>b.h?[t,y,f+b.sg*d]:[f+b.sg*d,y,t];
   const muro=(t0,t1,y0,y1,mm=mPared)=>b.h?caja(t0,y0,f-.05,t1,y1,f+.05,mm):caja(f-.05,y0,t0,f+.05,y1,t1,mm);
   const [mx,,mz]=P(m,0,0);if(!(L.mansarda&&pendienteEn(L.mansarda,mx,mz))){muro(a,a1,0,H);continue;}
   const v=ventanas.find(v=>v.h===b.h&&Math.abs(v.f-f)<.05&&v.a1>a+.01&&v.a0<a1-.01);
-  if(!v){cuad([P(a,0,0),P(a1,0,0),P(a1,H,R),P(a,H,R)],mTecho);continue;}
+  if(!v){const t0=Math.abs(a-b.a0)<1e-6?a-c0:a,t1=Math.abs(a1-b.a1)<1e-6?a1-c1:a1;// (la punta del borde, cortada o alargada; si no, derecha)
+   if(t1>t0+1e-3)cuad([P(a,0,0),P(a1,0,0),P(t1,H,R),P(t0,H,R)],mTecho);else cuad([P(a,0,0),P(a1,0,0),P((t0+t1)/2,H,R),P((t0+t1)/2,H,R)],mTecho);continue;}
   // (la buhardilla: el frente derecho, con su vidrio de 0,9 a 2,1 m)
-  const g0=Math.max(a,v.a0),g1=Math.min(a1,v.a1);muro(a,a1,0,.9);muro(a,a1,2.1,H);muro(a,g0,.9,2.1);muro(g1,a1,.9,2.1);muro(g0,g1,.9,2.1,mVid);}
+  const g0=Math.max(a,v.a0),g1=Math.min(a1,v.a1);muro(a,a1,0,.9);muro(a,a1,2.1,H);muro(a,g0,.9,2.1);muro(g1,a1,.9,2.1);muro(g0,g1,.9,2.1,mVid);}}
  // las barandas: pasamanos y un paño de vidrio
  for(const r of u.barandas||[]){const h=Math.abs(r.y0-r.y1)<1e-3,t0=h?Math.min(r.x0,r.x1):Math.min(r.y0,r.y1),t1=h?Math.max(r.x0,r.x1):Math.max(r.y0,r.y1),f=h?r.y0:r.x0;
   if(h){caja(t0,.92,f-.03,t1,.97,f+.03,mBar);caja(t0,.05,f-.01,t1,.92,f+.01,mVid);}else{caja(f-.03,.92,t0,f+.03,.97,t1,mBar);caja(f-.01,.05,t0,f+.01,.92,t1,mVid);}}

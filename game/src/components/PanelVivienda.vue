@@ -24,7 +24,7 @@ function ponerModelo(){if(!escena)return;if(modelo){base.remove(modelo.group);mo
 watch(()=>props.clave,()=>{nivel.value=props.nivelInicial;ponerModelo();});
 onMounted(()=>{addEventListener('keydown',tecla);try{R=new THREE.WebGLRenderer({canvas:vista.value,antialias:true,alpha:true});}catch{R=null;}if(!R)return;
  R.setPixelRatio(Math.min(2,devicePixelRatio||1));R.setSize(360,230,false);R.outputColorSpace=THREE.SRGBColorSpace;R.shadowMap.enabled=true;
- escena=new THREE.Scene();escena.add(new THREE.HemisphereLight('#ffffff','#8a8f99',1.4));const sol=new THREE.DirectionalLight('#ffffff',1.6);sol.position.set(6,12,8);sol.castShadow=true;escena.add(sol);
+ escena=new THREE.Scene();escena.add(new THREE.HemisphereLight('#ffffff','#8a8f99',1.4));const sol=new THREE.DirectionalLight('#ffffff',1.6);sol.position.set(6,12,8);sol.castShadow=true;sol.shadow.bias=-.0005;sol.shadow.normalBias=.04;/* (sin el sesgo, las caras se hacían sombra a sí mismas: rayas como de tela en el techo, las paredes y el piso) */escena.add(sol);
  cam=new THREE.PerspectiveCamera(32,360/230,.1,200);base=new THREE.Group();escena.add(base);ponerModelo();
  const anda=t=>{cuadro=requestAnimationFrame(anda);const dt=reloj?(t-reloj)/1000:0;reloj=t;base.rotation.y+=dt*.35;R.render(escena,cam);};cuadro=requestAnimationFrame(anda);});
 onBeforeUnmount(()=>{removeEventListener('keydown',tecla);cancelAnimationFrame(cuadro);modelo?.dispose?.();R?.dispose();R?.forceContextLoss?.();});
