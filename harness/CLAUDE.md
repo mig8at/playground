@@ -74,6 +74,7 @@ que escribe cada una, fila por fila: [`HISTORY.md`](HISTORY.md) §«Las herramie
 | la sesión de asesor o admin · ¿el asesor de prueba ENTRA? | `make harness-session` · `make harness-login TARGET=…` · `make harness-login-check TARGETS=dev,qa,staging ALLIED=<id>` |
 | ¿el asesor de prueba de PROD está bien armado? | `make harness-prod-advisor ALLIED=<id>` (sin entrar, sólo lectura) |
 | ¿a dónde manda el front al elegir entidad, canal asesor? | `dev/advisor-target.spec.ts` |
+| el crédito IMEI y el cambio de equipo (CORE-654), sólo local contra Candado | API: `STOP_BEFORE_DEVICE=1 make harness-suite SUITE=harness/suites/imei.json TARGET=local CLOSE=1 LAMBDA=1` (`IMEI=` fija el equipo) · la pantalla del asesor sin ventana: `node dev/imei-screen.ts --hash … --ureq … --imei … --phone <el del titular>` (registra Y desembolsa) · el cambio en el backoffice sin ventana: `node dev/backoffice-swap.ts --merchant 270 --search <celular\|imei\|solicitud> --imei …` (lee el OTP del buzón de Candado; sale 0 sólo con `completed`). Simulado primero, real una vez: [`candado/CLAUDE.md`](../candado/CLAUDE.md) |
 
 **Las que ESCRIBEN fuera de local, o tocan prod.** La fila entera de cada una está en `HISTORY.md`: leela antes de
 correrla.
