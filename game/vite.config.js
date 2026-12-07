@@ -6,12 +6,14 @@ import vue from '@vitejs/plugin-vue';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
-import {readdirSync,readFileSync,statSync,mkdirSync,writeFileSync,renameSync,existsSync,unlinkSync} from 'node:fs';
-import {gzipSync} from 'node:zlib';
+import {readdirSync,readFileSync,statSync} from 'node:fs';
 import {abrir,atender,googleSimulado} from './servidor/pintura.mjs';
+import {crearCiudades} from './servidor/ciudades.mjs';
 
 const here=path.dirname(fileURLToPath(import.meta.url));
 const PORT=5181;
+// (las ciudades —la base y las capas—, una sola para la entrega del plano y para lo que el servidor de la pintura necesita saber de la ciudad)
+let srvCiudades=null;const ciudades=crearCiudades({raiz:here,cargar:p=>srvCiudades.ssrLoadModule(p)});
 
 
 // La firma del motor (2026-10-18, los mapas guardados en IndexedDB —src/lib/mapasGuardados.js—): un hash de todo
@@ -33,8 +35,9 @@ function firmaMotor(){
 // las arma el motor la primera vez que se pide esa ciudad y las guarda; si el motor cambia, se vuelven a armar)
 function pintura(){let base=null,server=null;const planos=new Map();
  const plano=clave=>planos.get(clave)?.v||null;
- const antes=async clave=>{const m=/^(\d+)\|(\d+)$/.exec(String(clave||''));if(!m)return;const B=await server.ssrLoadModule('/src/engine/blueprint.js'),M=await server.ssrLoadModule('/src/engine/muros.js'),K=await server.ssrLoadModule('/src/engine/casas-muros.js'),f=B.generateBlueprint;
-  const p=planos.get(clave);if(p&&p.f===f)return;const bp=f({seed:+m[1],team:+m[2]}),ps=[...M.paredesDeLaCiudad(bp),...K.paredesDeCasas(bp)];/* (y las de las casas del monte) */planos.set(clave,{f,v:{bp,paredes:new Map(ps.map(w=>[w.numero,w]))}});};
+ const antes=async clave=>{const m=/^(\d+)\|(\d+)$/.exec(String(clave||''));if(!m)return;if(!srvCiudades)srvCiudades=server;const M=await server.ssrLoadModule('/src/engine/muros.js'),K=await server.ssrLoadModule('/src/engine/casas-muros.js');
+  // (2026-12-07: la base que entrega el servidor —la publicada, si la hay—: las paredes y las viviendas son las mismas que ve el navegador)
+  const a={seed:+m[1],team:+m[2]},v=(await ciudades.base(a)).version;const p=planos.get(clave);if(p&&p.f===v)return;const bp=await ciudades.baseObjeto(a),ps=[...M.paredesDeLaCiudad(bp),...K.paredesDeCasas(bp)];/* (y las de las casas del monte) */planos.set(clave,{f:v,v:{bp,paredes:new Map(ps.map(w=>[w.numero,w]))}});};
  // (entrar con Google —servidor/pintura.mjs—: el ID de cliente, de MYCITY_GOOGLE_CLIENT_ID o de datos/config.json {"google":{"clientId":"…"}}; sin él, no hay botón)
  const google=()=>{let id=process.env.MYCITY_GOOGLE_CLIENT_ID||'';if(!id)try{id=JSON.parse(readFileSync(path.join(here,'datos/config.json'),'utf8')).google?.clientId||'';}catch{}/* (sin ID de verdad, el servidor de desarrollo hace de Google —cuentas simuladas, 2026-11-29—; MYCITY_GOOGLE_SIMULADO=0 lo apaga) */return id?{clientId:id}:process.env.MYCITY_GOOGLE_SIMULADO==='0'?null:googleSimulado();};
  const abre=()=>base||(base=abrir(path.join(here,'datos/pintura.sqlite'),{plano,google:google()}));
@@ -42,31 +45,23 @@ function pintura(){let base=null,server=null;const planos=new Map();
  return {name:'fuga-pintura',configureServer(s){server=s;s.middlewares.use(atender(perezosa,{antes}));}};}
 
 // LA CIUDAD LA ENTREGA EL SERVIDOR (2026-12-07, Miguel: «que el backend, cuando alguien se conecta, le envíe la última versión del mapa, que
-// la descargue y se arme en el navegador»): GET /api/plano?seed=&team=&parks=&tengo=. La versión es la firma del motor (calcularFirma, la
-// misma del navegador); si el navegador ya tiene esa versión —tengo—, contesta «igual» y no manda nada; si no, la ciudad empacada
-// (src/lib/empaque.js) y comprimida —~0,6 MB por ciudad; generarla en el navegador eran 7,6 s—. La genera una vez por versión con el mismo
-// motor (ssrLoadModule) y la guarda en memoria y en datos/planos/; si llegan dos pedidos a la vez, la genera una sola. Las de otra versión
-// se borran. Cabeceras: X-Plano-Version y, cuando no hace falta mandarla, X-Plano-Igual.
-// (las capas que no cambian la ciudad —animales, lo de una temporada— irían por su propia ruta y su propia versión, para no hacer bajar
-// la ciudad entera por algo chico: anotado, no hecho)
-function planoServidor(){let server=null;const enMemoria=new Map(),enCurso=new Map(),DIR=path.join(here,'datos/planos');
- // (sin semilla no hay ciudad: +null es 0, y mandaba la ciudad 0)
- const argsDe=q=>{if(!q.get('seed')||!q.get('team'))return null;const seed=+q.get('seed'),team=+q.get('team'),pk=q.get('parks');if(!Number.isInteger(seed)||!Number.isInteger(team))return null;return {seed,team,...(pk==null?{}:{parks:pk==='true'||pk==='1'})};};
- const nombre=(v,a)=>`${v}-${a.seed}-${a.team}-${a.parks==null?'d':a.parks?'p':'n'}.json.gz`;
- const armar=async(v,a)=>{const k=nombre(v,a);if(enMemoria.has(k))return enMemoria.get(k);const f=path.join(DIR,k);
-  if(existsSync(f)){const gz=readFileSync(f);enMemoria.set(k,gz);return gz;}
-  if(enCurso.has(k))return enCurso.get(k);
-  const p=(async()=>{const B=await server.ssrLoadModule('/src/engine/blueprint.js'),E=await server.ssrLoadModule('/src/lib/empaque.js');const gz=gzipSync(E.empacar(B.generateBlueprint(a)));
-   mkdirSync(DIR,{recursive:true});const tmp=f+'.'+process.pid+'.tmp';writeFileSync(tmp,gz);renameSync(tmp,f);
-   for(const n of readdirSync(DIR))if(!n.startsWith(v+'-'))try{unlinkSync(path.join(DIR,n));}catch{}
-   for(const m of [...enMemoria.keys()])if(!m.startsWith(v+'-'))enMemoria.delete(m);
-   enMemoria.set(k,gz);return gz;})().finally(()=>enCurso.delete(k));
-  enCurso.set(k,p);return p;};
- return {name:'fuga-plano-servidor',configureServer(s){server=s;
-  s.middlewares.use('/api/plano',async(req,res)=>{try{const q=new URL(req.url,'http://x').searchParams,a=argsDe(q);if(!a){res.statusCode=400;res.end('seed y team');return;}
-   const v=calcularFirma();res.setHeader('X-Plano-Version',v);res.setHeader('Cache-Control','no-store');
-   if(q.get('tengo')===v){res.setHeader('X-Plano-Igual','1');res.statusCode=204;res.end();return;}
-   const gz=await armar(v,a);res.setHeader('Content-Type','application/json');res.setHeader('Content-Encoding','gzip');res.setHeader('Content-Length',gz.length);res.end(gz);}
+// la descargue y se arme en el navegador»), EN PIEZAS CON SU VERSIÓN (el mismo día: «¿podemos hacer que la semilla sea sólo para las
+// edificaciones, calles…?»): la base —publicada y congelada, o la del motor de ahora— y cada capa encima (servidor/ciudades.mjs). Rutas:
+//  · GET /api/plano/indice?seed=&team=&parks= → {base:{version, publicada}, capas:[{nombre, version, depende, campos}]};
+//  · GET /api/plano/base?… y /api/plano/capa?nombre=…&… → la pieza empacada (src/lib/empaque.js) y comprimida, con X-Plano-Version;
+//    con &tengo=<esa versión>, 204 y X-Plano-Igual.
+// El navegador pide el índice y baja sólo las piezas cuya versión no tiene (src/lib/mapasGuardados.js). Publicar o migrar una ciudad:
+// node servidor/ciudad.mjs.
+function planoServidor(){
+ return {name:'fuga-plano-servidor',configureServer(s){srvCiudades=s;s.watcher.on('change',f=>{if(f.startsWith(path.join(here,'src')))ciudades.invalidar();});
+  s.middlewares.use('/api/plano',async(req,res)=>{try{const u=new URL(req.url,'http://x'),q=u.searchParams;res.setHeader('Cache-Control','no-store');
+   if(!q.get('seed')||!q.get('team')||!Number.isInteger(+q.get('seed'))||!Number.isInteger(+q.get('team'))){res.statusCode=400;res.end('seed y team');return;}/* (sin semilla no hay ciudad: +null es 0, y mandaba la ciudad 0) */
+   const a={seed:+q.get('seed'),team:+q.get('team'),...(q.get('parks')==null?{}:{parks:q.get('parks')==='true'||q.get('parks')==='1'})},ruta=u.pathname.replace(/\/+$/,'');
+   if(ruta==='/indice'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify(await ciudades.indice(a)));return;}
+   const P=ruta==='/base'?await ciudades.base(a):ruta==='/capa'?await ciudades.capa(q.get('nombre'),a):undefined;
+   if(P===undefined){res.statusCode=404;res.end('rutas: /indice, /base, /capa?nombre=');return;}if(!P){res.statusCode=404;res.end('no hay capa '+q.get('nombre'));return;}
+   res.setHeader('X-Plano-Version',P.version);if(q.get('tengo')===P.version){res.setHeader('X-Plano-Igual','1');res.statusCode=204;res.end();return;}
+   res.setHeader('Content-Type','application/json');res.setHeader('Content-Encoding','gzip');res.setHeader('Content-Length',P.gz.length);res.end(P.gz);}
    catch(e){res.statusCode=500;res.end(String(e?.message||e));}});}};}
 
 export default defineConfig({

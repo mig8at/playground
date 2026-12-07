@@ -319,7 +319,24 @@ function ponerConcesionario(lots,map,seed){const K=CONCESIONARIO,cx=map.W*CELL/2
  for(const q of locales)q.giro='concesionario';
  lv.furniture=lv.furniture.filter(f=>!dentro(f));for(const r of lugares)lv.furniture.push({kind:'vehiculo',x:+r.x.toFixed(2),y:+r.y.toFixed(2),w:r.w,h:r.h,pc:false,ry:r.ry,rt:'local',giro:'concesionario'});
  return queda;}
-export function generateBlueprint({seed=1,team=3,parks=JUEGO.parques}={}){
+// LA BASE Y LAS CAPAS (2026-12-07, Miguel: «¿podemos hacer que la semilla sea sólo para las edificaciones, calles, todo lo que realmente debería
+// quedarse estático para siempre?»). La ciudad se arma en dos partes:
+//  · LA BASE (generarBase): calles, manzanas, lotes, edificios, apartamentos, fachadas, la isla con sus casas y carreteras —lo que se compra,
+//    se pinta y se camina—. Una ciudad publicada la guarda el servidor y no la vuelve a generar con un motor nuevo (servidor/ciudades.mjs).
+//  · LAS CAPAS (CAPAS_PLANO, armarCapa): lo que va encima y puede mejorar sin mover nada de la base. Cada una con su azar, sus archivos (su
+//    versión es la firma de ellos, de lo que importan y de la base) y las capas de las que depende. Una capa no escribe en la base: lo mide
+//    harness/pruebas/validar-capas-base.mjs. Una capa nueva —los animales, los peces— es una fila más.
+// (medido antes de partirla: un número más de azar en la vegetación corría el 55 % de las plantas y el 35 % del equipamiento, y nada de la base)
+// generateBlueprint(args) = la base con todas sus capas: lo de siempre, para las pruebas y para armar la ciudad sin servidor.
+export const CAPAS_PLANO=[
+ {nombre:'naturaleza',archivos:['vegetacion.js'],depende:[],campos:['vegetacion'],armar:bp=>({vegetacion:plantar(bp)})},
+ // (el equipamiento esquiva los árboles; los contenedores, los árboles y el equipamiento; la pintura de la calle sale de las cebras)
+ {nombre:'calle',archivos:['equipamiento.js','contenedores.js','pintura.js'],depende:['naturaleza'],campos:['equipamiento','contenedores','pintura'],
+  armar:bp=>{const equipamiento=equipar(bp),con={...bp,equipamiento};return {equipamiento,contenedores:contenedoresDe(con),pintura:pinturaDe(con)};}}];
+// (una capa armada sobre la base y las capas de las que depende —sus campos ya puestos en bp—; devuelve sus campos, sin tocar bp)
+export function armarCapa(nombre,bp){const C=CAPAS_PLANO.find(c=>c.nombre===nombre);if(!C)throw Error('no hay capa '+nombre);return C.armar(bp);}
+export function generateBlueprint(args={}){const bp=generarBase(args);for(const C of CAPAS_PLANO)Object.assign(bp,C.armar(bp));return bp;}
+export function generarBase({seed=1,team=3,parks=JUEGO.parques}={}){
  // (la caché de distribuciones de muebles es por ciudad: compartida entre ciudades, una semilla daba ciudades distintas
  // según qué se había generado antes —y en el multijugador cada uno vería otra—; 2026-10-15)
  CATALOG.clear();
@@ -345,7 +362,7 @@ export function generateBlueprint({seed=1,team=3,parks=JUEGO.parques}={}){
 
  // (la vegetación y la playa, y el equipamiento urbano, 2026-10-15: vegetacion.js y equipamiento.js, cada uno con su
  // propio azar, sobre el plano ya armado)
- const bp={seed,team,map,blocks,lots,courts,stats,isla};bp.vegetacion=plantar(bp);bp.equipamiento=equipar(bp);bp.contenedores=contenedoresDe(bp);bp.pintura=pinturaDe(bp);pintar(bp);marcarMansardas(bp);bp.agrandado=agrandarDepartamentos(bp);bp.reparto=repartirPisos(bp);/* (2026-12-01: los cuartos comunes, el pasillo que sobra y los fondos de pasillo, a los apartamentos —engine/agrandar.js—; ANTES de abrirlos: abrirDepartamentos deja un vano de lado a lado entre todas las zonas de cada unidad, también las nuevas) */abrirDepartamentos(bp);duplexDe(bp);bp.libre=plantaLibre(bp);bp.colorUnico=unificarColores(bp);/* (2026-12-01: un apartamento, un color —engine/color.js—) *//* (2026-12-01: lo que no es apartamento, también sin divisiones —engine/duplex.js plantaLibre—) */bp.luz=luzJusta(bp);/* (2026-11-24: en cada departamento, el vidrio que pide la norma con margen —engine/luz.js—; el resto, muro para pintar) */refinarMuros(bp);amoblarAzoteas(bp);marcarHojas(bp);numerar(bp);bp.numeros=numerarPuertas(bp);/* (2026-11-24: cada puerta con su número —engine/numeros.js—) */cerrarCortinas(bp);
+ const bp={seed,team,map,blocks,lots,courts,stats,isla};/* (la vegetación, el equipamiento, los contenedores y la pintura de la calle —que antes se armaban aquí— son capas: CAPAS_PLANO) */pintar(bp);marcarMansardas(bp);bp.agrandado=agrandarDepartamentos(bp);bp.reparto=repartirPisos(bp);/* (2026-12-01: los cuartos comunes, el pasillo que sobra y los fondos de pasillo, a los apartamentos —engine/agrandar.js—; ANTES de abrirlos: abrirDepartamentos deja un vano de lado a lado entre todas las zonas de cada unidad, también las nuevas) */abrirDepartamentos(bp);duplexDe(bp);bp.libre=plantaLibre(bp);bp.colorUnico=unificarColores(bp);/* (2026-12-01: un apartamento, un color —engine/color.js—) *//* (2026-12-01: lo que no es apartamento, también sin divisiones —engine/duplex.js plantaLibre—) */bp.luz=luzJusta(bp);/* (2026-11-24: en cada departamento, el vidrio que pide la norma con margen —engine/luz.js—; el resto, muro para pintar) */refinarMuros(bp);amoblarAzoteas(bp);marcarHojas(bp);numerar(bp);bp.numeros=numerarPuertas(bp);/* (2026-11-24: cada puerta con su número —engine/numeros.js—) */cerrarCortinas(bp);
  // (2026-11-21: el plano lleva decidido qué va en cada módulo de cada fachada —engine/fachada-piezas.js—; el 3D lo lee)
  for(const L of lots)L.modulos=modulosDeFachada(bp,L);
  // (2026-11-22: el módulo de la esquina donde llega una fachada o medianera de 25 cm se recorta —su vano no queda detrás del muro—)

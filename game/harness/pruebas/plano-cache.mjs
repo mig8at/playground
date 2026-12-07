@@ -28,11 +28,14 @@ let motor=null;const huella=()=>motor||(motor=huellaMotor());
 
 const ordenado=o=>o&&typeof o==='object'&&!Array.isArray(o)?Object.fromEntries(Object.keys(o).sort().map(k=>[k,ordenado(o[k])])):o;
 let limpio=false;
-export function generateBlueprint(args={}){if(!PLANO_CACHE.on)return real.generateBlueprint(args);
- let clave;try{clave=createHash('sha1').update(JSON.stringify(ordenado(args))).digest('hex').slice(0,16);}catch{return real.generateBlueprint(args);}
- const H=huella().huella,f=join(DIR,H+'-'+clave+'.bin');
+// (2026-12-07: también la base sola —generarBase, engine/blueprint.js: la ciudad sin sus capas—, con «base-» en el nombre del archivo)
+export const generateBlueprint=(args={})=>cacheado('',real.generateBlueprint,args);
+export const generarBase=(args={})=>cacheado('base-',real.generarBase,args);
+function cacheado(tipo,generar,args){if(!PLANO_CACHE.on)return generar(args);
+ let clave;try{clave=createHash('sha1').update(JSON.stringify(ordenado(args))).digest('hex').slice(0,16);}catch{return generar(args);}
+ const H=huella().huella,f=join(DIR,H+'-'+tipo+clave+'.bin');
  if(existsSync(f)){try{return deserialize(readFileSync(f));}catch{/* (un archivo a medias o de otra versión de node: se genera de nuevo) */}}
- const bp=real.generateBlueprint(args);
+ const bp=generar(args);
  try{mkdirSync(DIR,{recursive:true});const tmp=f+'.'+process.pid+'.tmp';writeFileSync(tmp,serialize(bp));renameSync(tmp,f);
   // (las de otra huella ya no sirven: se borran, una vez por proceso)
   if(!limpio){limpio=true;for(const n of readdirSync(DIR))if(!n.startsWith(H)&&!n.endsWith('.tmp'))try{unlinkSync(join(DIR,n));}catch{}}}

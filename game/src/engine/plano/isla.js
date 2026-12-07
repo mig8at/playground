@@ -49,7 +49,8 @@ export function islaStage(map,lots,seed){const I=islaDe(map),{W,H}=map,r=rng(mix
  // pisos (hasta 10, de dos casillas) alrededor, separadas por una casilla, mirando a la plaza. El de la costa tiene una o dos
  // tiendas. Después, casas sueltas: de playa, fincas y cabañas.
  const scale=Math.max(1,I.reach/260),taken=[],far=(x,y,m)=>taken.every(t=>Math.max(Math.abs(t.x-x)-(t.w||1)+1,Math.abs(t.y-y)-(t.h||1)+1,0)>=m||Math.max(Math.abs(t.x-x),Math.abs(t.y-y))>=m+Math.max(t.w||1,t.h||1)-1);
- const pool=[...ISLA_NAMES];for(let i=pool.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}let nk=0;const nombre=()=>pool[nk++%pool.length];
+ /* (2026-12-07: los nombres, con su propio azar —medido: un número más en el de la isla renombraba 10 de 11 conjuntos—; r() se sigue sacando igual
+    para que lo de después —dónde van los pueblos y las casas— no se corra) */const pool=[...ISLA_NAMES],rN=rng(mix(seed,map.team||0,909,1));for(let i=pool.length-1;i>0;i--){const j=Math.floor(rN()*(i+1));r();[pool[i],pool[j]]=[pool[j],pool[i]];}let nk=0;const nombre=()=>pool[nk++%pool.length];
  const isl=[],plazas=new Set(),pueblos=[];
  const lotOf=(c,K,w=1,h=1,toward=null)=>{const [mx,my]=cen(c.x,c.y),tx=toward?toward[0]:I.cx,ty=toward?toward[1]:I.cz,dx=tx-mx,dy=ty-my,toC=Math.abs(dx)>Math.abs(dy)?(dx>0?'E':'W'):(dy>0?'S':'N'),opp={N:'S',S:'N',E:'W',W:'E'}[toC];
   const front=K.mira==='afuera'?opp:toC,sides={N:'patio',S:'patio',W:'patio',E:'patio'};sides[front]='calle';
