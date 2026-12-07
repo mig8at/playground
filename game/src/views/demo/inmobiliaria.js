@@ -118,7 +118,7 @@ function modeloCasa(m,nivel=null){let cont=null;try{cont=m.tipo==='casa'?createH
  const g=new THREE.Group();cont.group.position.set(-(x0+x1)/2,-y0,-(z0+z1)/2);g.add(cont.group);return {group:g,radio:Math.hypot(x1-x0,z1-z0)/2,alto:y1-y0,dispose(){cont.dispose?.();}};}
 // EL APARTAMENTO SOLO, EN 3D: sus paredes de adentro (las del plano de la pintura —X.paredes—, con sus huecos de puertas y ventanas) y el piso de
 // sus cuartos, centrado en el origen con el piso en y=0. → {group, radio, alto, dispose} o null
-function modeloDepto(p,nivel=0){if(nivel===1)return modeloArriba(p);const D={lote:p.lote,nivel:p.piso,unidad:p.unidad},ws=(X.paredes||[]).filter(X.MIRA_.deDepto(D)),qs=X.MIRA_.cuartosDe(D);if(!ws.length&&!qs.length)return null;
+function modeloDepto(p,nivel=0){const D={lote:p.lote,nivel:p.piso,unidad:p.unidad},ws=(X.paredes||[]).filter(X.MIRA_.deDepto(D)),qs=X.MIRA_.cuartosDe(D);if(!ws.length&&!qs.length)return null;
  const g=new THREE.Group(),up=new THREE.Vector3(0,1,0),mp=new THREE.MeshStandardMaterial({color:'#ece7dd',roughness:.9,side:THREE.DoubleSide}),mf=new THREE.MeshStandardMaterial({color:'#c9a77c',roughness:.85});
  for(const w of ws){const ry=Math.atan2(w.n[0],w.n[1]),t=new THREE.Vector3(Math.cos(ry),0,-Math.sin(ry)),n=new THREE.Vector3(w.n[0],0,w.n[1]),A=w.ancho/2,sh=new THREE.Shape();
   sh.moveTo(-A,0);sh.lineTo(A,0);sh.lineTo(A,w.alto);sh.lineTo(-A,w.alto);sh.closePath();
@@ -126,12 +126,15 @@ function modeloDepto(p,nivel=0){if(nivel===1)return modeloArriba(p);const D={lot
   const m=new THREE.Mesh(new THREE.ShapeGeometry(sh),mp);m.matrixAutoUpdate=false;m.matrix.makeBasis(t,up,n).setPosition(w.c.x+n.x*(w.sale||0),w.y0,w.c.z+n.z*(w.sale||0));m.castShadow=m.receiveShadow=true;g.add(m);}
  const y0=ws.length?Math.min(...ws.map(w=>w.y0)):0;for(const q of qs){const b=new THREE.Mesh(new THREE.BoxGeometry(q.w,.1,q.h),mf);b.position.set(q.x+q.w/2,y0-.05,q.y+q.h/2);b.receiveShadow=true;g.add(b);}
  // (el dúplex: su escalera, que sube al segundo piso —peldaños flotantes, del pie a la llegada—)
- const DX=duplexDe(p);if(DX){const E=DX.u.escalera,n=E.peldanos||15,ax=E.eje==='x',sg=Math.sign(ax?E.llegada[0]-E.pie[0]:E.llegada[1]-E.pie[1])||1,l=ax?E.w:E.h,t=l/n,o0=ax?(sg>0?E.x:E.x+E.w):(sg>0?E.y:E.y+E.h),sube=NIVEL_DX.alto/n;
+ let arriba=null;const DX=duplexDe(p);if(DX){const E=DX.u.escalera,n=E.peldanos||15,ax=E.eje==='x',sg=Math.sign(ax?E.llegada[0]-E.pie[0]:E.llegada[1]-E.pie[1])||1,l=ax?E.w:E.h,t=l/n,o0=ax?(sg>0?E.x:E.x+E.w):(sg>0?E.y:E.y+E.h),sube=NIVEL_DX.alto/n;
+  // (el segundo piso, encima y pegado —2026-12-06, Miguel: «cuando muestre el segundo, el de abajo quede pegado para que al girar se entienda
+  // que son uno»—: a la altura de un piso sobre el de abajo, donde llega la escalera)
+  if(nivel===1){const A=segundoPiso(p);if(A){A.group.position.y=y0+NIVEL_DX.alto;g.add(A.group);arriba=A;}}
   for(let k=0;k<n;k++){const a=o0+sg*(k+.5)*t,b=new THREE.Mesh(ax?new THREE.BoxGeometry(t*1.05,.07,E.h):new THREE.BoxGeometry(E.w,.07,t*1.05),mf);b.position.set(ax?a:E.x+E.w/2,y0+(k+1)*sube-.035,ax?E.y+E.h/2:a);b.castShadow=true;g.add(b);}}
  g.updateMatrixWorld(true);const box=new THREE.Box3().setFromObject(g),c=box.getCenter(new THREE.Vector3()),z=box.getSize(new THREE.Vector3());g.position.set(-c.x,-box.min.y,-c.z);
- return {group:g,radio:Math.hypot(z.x,z.z)/2,alto:z.y,dispose(){g.traverse(o=>o.geometry?.dispose());mp.dispose();mf.dispose();}};}
+ return {group:g,radio:Math.hypot(z.x,z.z)/2,alto:z.y,dispose(){g.traverse(o=>o.geometry?.dispose());mp.dispose();mf.dispose();arriba?.dispose();}};}
 // LOS PISOS EN EL PANEL (2026-12-06, Miguel: «cuando esté uno viendo el apartamento dúplex o la casa de las montañas, unas flechas arriba y
-// abajo para ver el primer y segundo piso»): el dúplex, su planta de abajo (modeloDepto) o la de arriba (modeloArriba); la casa del monte, cada
+// abajo para ver el primer y segundo piso»): el dúplex, su planta de abajo, o la de arriba encima de ella (modeloDepto con nivel 1, segundoPiso); la casa del monte, cada
 // piso destapado —como el piso N del juego: lib/capas3d.js planoSoloPiso— o entera, por fuera. nivelesDe → los nombres, de abajo hacia arriba
 // (el panel arranca en el primero; la casa, por fuera).
 const NIVELES={depto:['Primer piso','Segundo piso'],casa:['Primer piso','Segundo piso','Por fuera']},NIVEL_DX={alto:3};
@@ -141,10 +144,10 @@ function duplexDe(p){if(!p?.duplex)return null;const PM=X.plan.entero||X.plan,L=
 // la casa hasta el piso nivel+1 y sin techo (nivel null o el último: entera)
 function soloPiso(it,nivel){const s=it.spec,H=s.hogar,p=H?.floors||s.pisos||1;if(nivel==null||nivel>=p)return it;const n=nivel+1;
  return {...it,spec:{...s,pisos:n,sinTecho:true,...(H?{hogar:{...H,floors:n,levels:H.levels.slice(0,n)}}:{})}};}
-// EL SEGUNDO PISO DEL DÚPLEX, SOLO: el entrepiso (sin el vacío de la doble altura ni el hueco de la escalera), sus barandas, y en cada borde la
+// EL SEGUNDO PISO DEL DÚPLEX (va encima del primero: modeloDepto con nivel 1): el entrepiso (sin el vacío de la doble altura ni el hueco de la escalera), sus barandas, y en cada borde la
 // pendiente de la mansarda —de 0 en el borde a su alto, MANSARDA.retiro adentro: engine/techos.js— con sus buhardillas, o un muro derecho
-// donde no hay pendiente (contra un vecino alto). Sin techo, visto desde arriba, como el de abajo.
-function modeloArriba(p){const D=duplexDe(p);if(!D)return null;const {L,u}=D,H=MANSARDA.alto,R=MANSARDA.retiro,g=new THREE.Group(),mats=[];
+// donde no hay pendiente (contra un vecino alto). Sin techo, visto desde arriba, como el de abajo. Con su piso en y=0 (las x, z del plano).
+function segundoPiso(p){const D=duplexDe(p);if(!D)return null;const {L,u}=D,H=MANSARDA.alto,R=MANSARDA.retiro,g=new THREE.Group(),mats=[];
  const mat=(c,o={})=>{const m=new THREE.MeshStandardMaterial({color:c,roughness:.85,side:THREE.DoubleSide,...o});mats.push(m);return m;};
  const mPiso=mat('#c9a77c'),mPared=mat('#ece7dd'),mTecho=mat('#8c929a'),mBar=mat('#3a4048',{roughness:.5}),mVid=mat('#9fc3d6',{roughness:.2,transparent:true,opacity:.55});
  const caja=(x0,y0,z0,x1,y1,z1,m)=>{if(x1-x0<1e-3||y1-y0<1e-3||z1-z0<1e-3)return;const b=new THREE.Mesh(new THREE.BoxGeometry(x1-x0,y1-y0,z1-z0),m);b.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);b.castShadow=b.receiveShadow=true;g.add(b);};
@@ -164,8 +167,7 @@ function modeloArriba(p){const D=duplexDe(p);if(!D)return null;const {L,u}=D,H=M
  // las barandas: pasamanos y un paño de vidrio
  for(const r of u.barandas||[]){const h=Math.abs(r.y0-r.y1)<1e-3,t0=h?Math.min(r.x0,r.x1):Math.min(r.y0,r.y1),t1=h?Math.max(r.x0,r.x1):Math.max(r.y0,r.y1),f=h?r.y0:r.x0;
   if(h){caja(t0,.92,f-.03,t1,.97,f+.03,mBar);caja(t0,.05,f-.01,t1,.92,f+.01,mVid);}else{caja(f-.03,.92,t0,f+.03,.97,t1,mBar);caja(f-.01,.05,t0,f+.01,.92,t1,mVid);}}
- g.updateMatrixWorld(true);const box=new THREE.Box3().setFromObject(g),c=box.getCenter(new THREE.Vector3()),z=box.getSize(new THREE.Vector3());g.position.set(-c.x,-box.min.y,-c.z);
- return {group:g,radio:Math.hypot(z.x,z.z)/2,alto:z.y,dispose(){g.traverse(o=>o.geometry?.dispose());mats.forEach(m=>m.dispose());}};}
+ return {group:g,dispose(){g.traverse(o=>o.geometry?.dispose());mats.forEach(m=>m.dispose());}};}
 async function comprar(){const I=inmo.value,s=I?.ficha;if(!s||s.comprando||s.mia||s.dueno)return;inmo.value={...I,ficha:{...s,comprando:true,error:''}};
  const r=await accionMural(X.seed.value,X.team.value,X.yo,{accion:'tomar',propiedad:s.k});if(!inmo.value)return r;
  if(!r?.ok){inmo.value={...inmo.value,ficha:{...s,comprando:false,error:r?.razon||'No se pudo: sin conexión con el servidor.'}};return r;}
