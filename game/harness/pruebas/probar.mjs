@@ -12,9 +12,15 @@
 // Uso: node scripts/probar.mjs [ciudades=4] [semilla0=1] [--rapido: 1 ciudad y sin las pruebas lentas —para el día a día;
 //      la entera, antes de dar algo por terminado—] [--nivel=3 | --nivel=2-5]
 //      [--solo=nombre,nombre] [--seguir: no cortar en el nivel que falla] [--todo: salida completa de cada prueba] [--tiempo=600: s que puede tardar cada prueba]
-import {spawn} from 'node:child_process';import {cpus,totalmem} from 'node:os';import {existsSync,readFileSync,writeFileSync} from 'node:fs';import {fileURLToPath} from 'node:url';import {dirname,join} from 'node:path';
+//      [--afectadas[=ref]: sólo las pruebas que importan algo de lo que cambió —lo sin commit, o desde ref (p. ej. HEAD~1)—; las del navegador,
+//       sólo con --con3d] [--sin-cache: generar cada ciudad, sin plano-cache.mjs]
+// (2026-12-07, Miguel: «hay cosas que se podrían validar demasiado más rápido»: cada prueba lee sus ciudades de plano-cache.mjs —generar una
+// tarda 6,5 a 8 s y casi todas las generaban de nuevo—; antes de empezar se generan en paralelo, una por proceso, las que se van a usar. Y con
+// --afectadas corre sólo lo que toca lo que cambió)
+import {spawn,execSync} from 'node:child_process';import {cpus,totalmem} from 'node:os';import {existsSync,readFileSync,writeFileSync} from 'node:fs';import {fileURLToPath} from 'node:url';import {dirname,join,resolve} from 'node:path';
 
-const A=process.argv.slice(2),num=A.filter(a=>!a.startsWith('--')),RAP=A.includes('--rapido'),TODO=A.includes('--todo'),SEGUIR=A.includes('--seguir');
+const A=process.argv.slice(2),num=A.filter(a=>!a.startsWith('--')),RAP=A.includes('--rapido'),TODO=A.includes('--todo'),SEGUIR=A.includes('--seguir'),CACHE=!A.includes('--sin-cache'),CON3D=A.includes('--con3d');
+const AFECT=A.find(a=>a==='--afectadas'||a.startsWith('--afectadas='));
 const N=String(RAP?1:+(num[0]||4)),S0=String(+(num[1]||1)),solo=(A.find(a=>a.startsWith('--solo='))||'').slice(7).split(',').filter(Boolean);
 const nv=(A.find(a=>a.startsWith('--nivel='))||'').slice(8),[NV0,NV1]=nv?(nv.includes('-')?nv.split('-').map(Number):[+nv,+nv]):[0,99];
 const aqui=dirname(fileURLToPath(import.meta.url)),grande=['--max-old-space-size=8192'],F=/^fallas: (\d+)/m;
@@ -121,6 +127,21 @@ const NIVELES=[
 // (2026-11-28: pintar una casa y un edificio sobre el 3D, en el cascarón: trazo, balde, deshacer, rueda, el plano 2D y vuelta, guardar)
   {n:'capas',f:'validar-capas.mjs',a:[S0],fallas:F,res:/^capas ·/,lento:true}]}]// (2026-11-26: desarmar la ciudad —lib/capas3d.js—: nada sin capa, quitar y poner, nada flotando sin edificios ni arriba del piso con ?pisos=1)
  .filter(L=>L.n>=NV0&&L.n<=NV1).map(L=>({...L,p:L.p.filter(p=>(!solo.length||solo.some(s=>p.n.startsWith(s)))&&!(RAP&&p.lento&&!solo.length))})).filter(L=>L.p.length);
+// LAS AFECTADAS (2026-12-07): lo que cambió —git: lo sin commit y lo nuevo; con =ref, además lo que cambió desde ref— y, de cada prueba, todo lo
+// que importa (recursivo, sólo rutas relativas). Corre la prueba si su árbol toca algo que cambió. Las del navegador —nivel 10— no importan el
+// juego: miran la página; van sólo con --con3d y si cambió algo de src/.
+if(AFECT){const raiz=join(aqui,'../..'),repo=execSync('git rev-parse --show-toplevel',{cwd:raiz}).toString().trim(),ref=AFECT.includes('=')?AFECT.split('=')[1]:null;
+ const lineas=[...execSync('git status --porcelain --untracked-files=all .',{cwd:raiz}).toString().split('\n').map(l=>l.slice(3).split(' -> ').pop()),...(ref?execSync(`git diff --name-only ${ref} -- .`,{cwd:raiz}).toString().split('\n'):[])].filter(Boolean);
+ const cambiados=new Set(lineas.map(l=>join(repo,l)).filter(f=>/\.(m?js|vue|json)$/.test(f)&&!/referencias\/tiempos\.json$/.test(f)));
+ const arbol=new Map(),deps=f=>{if(arbol.has(f))return arbol.get(f);const vistos=new Set(),cola=[f];
+  while(cola.length){const g=cola.pop();if(vistos.has(g)||!existsSync(g))continue;vistos.add(g);const src=readFileSync(g,'utf8');
+   for(const m of src.matchAll(/(?:import|export)\s[^'"]*?from\s*['"](\.[^'"]+)['"]|import\(\s*['"](\.[^'"]+)['"]\s*\)/g))cola.push(resolve(dirname(g),(m[1]||m[2]).split('?')[0]));}
+  arbol.set(f,vistos);return vistos;};
+ const tocaSrc=[...cambiados].some(f=>f.includes('/game/src/'));
+ for(const L of NIVELES)L.p=L.p.filter(p=>L.n===10?CON3D&&tocaSrc:[...deps(join(aqui,p.f))].some(f=>cambiados.has(f)));
+ const quedan=NIVELES.filter(L=>L.p.length);NIVELES.length=0;NIVELES.push(...quedan);
+ console.error(`afectadas: ${cambiados.size} archivos cambiados${ref?` (sin commit y desde ${ref})`:' (sin commit)'} → ${NIVELES.reduce((a,L)=>a+L.p.length,0)} pruebas${tocaSrc&&!CON3D?' (las del navegador no: --con3d)':''}`);
+ if(!NIVELES.length){console.log('Ninguna prueba toca lo que cambió.');process.exit(0);}}
 // Para el panel del harness (2026-10-30): --lista imprime los niveles y sus pruebas («LISTA {json}») y termina; --eventos,
 // además, una línea «PRUEBA {json}» al terminar cada una. La salida de siempre (la tabla) no cambia.
 const EVENTOS=A.includes('--eventos')||A.includes('--lista');
@@ -134,17 +155,21 @@ const peor=out=>{const L=out.split('\n'),i=L.findIndex(l=>F.test(l));if(i<0)retu
 // como error. Las del 3D —nivel 10, un navegador cada una— van de a TOPE_3D a la vez: con más, la máquina no da y se
 // cortan solas («la página no contestó»); si una se corta así —un error, no una falla—, se reintenta una vez y se avisa)
 const TIEMPO=+(process.argv.find(a=>a.startsWith('--tiempo='))?.slice(9)||600),TOPE_3D=2;
-const correr=(p,vivo=()=>{})=>new Promise(ok=>{const t=Date.now(),ch=spawn(process.execPath,[...(p.node||[]),join(aqui,p.f),...p.a],{cwd:join(aqui,'../..'),detached:true});vivo(ch);let out='',vencio=false;
+const correr=(p,vivo=()=>{})=>new Promise(ok=>{const t=Date.now(),ch=spawn(process.execPath,[...(p.node||[]),...(CACHE?['--import',join(aqui,'registrar-cache.mjs')]:[]),join(aqui,p.f),...p.a],{cwd:join(aqui,'../..'),detached:true});vivo(ch);let out='',vencio=false;
  const reloj=setTimeout(()=>{vencio=true;out+=`\nse pasó de ${TIEMPO} s: se cortó (con su navegador)\n`;try{process.kill(-ch.pid,'SIGKILL');}catch{try{ch.kill('SIGKILL');}catch{}}},TIEMPO*1000);
  ch.stdout.on('data',d=>out+=d);ch.stderr.on('data',d=>out+=d);ch.on('close',code=>{clearTimeout(reloj);const m=vencio?null:out.match(p.fallas),res=vencio?`se pasó de ${TIEMPO} s`:out.split('\n').find(l=>p.res.test(l))||'';
   ok({...p,seg:(Date.now()-t)/1000,fallas:m?+m[1]:null,error:vencio||code!==0||!m,vencio,res:res.trim(),out,peor:peor(out)});});});
 // ---- el planificador ----
 // recursos: núcleos (uno libre para la máquina), memoria (el 70 %, en GB) y navegadores a la vez (TOPE_3D); el costo de una
 // prueba: un núcleo y 1 GB; las de node grande 3 GB, las de 12 GB 6; las del 3D, un navegador, dos núcleos y 2,5 GB
+const TODAS=new Set([...readFileSync(fileURLToPath(import.meta.url),'utf8').matchAll(/\{n:'([^']+)',f:'validar-/g)].map(m=>m[1]));// (todas las pruebas de NIVELES, sin filtrar)
 const CPUS=Math.max(2,cpus().length-1),MEM=Math.floor(totalmem()/2**30*.7),TIEMPOS=join(aqui,'referencias','tiempos.json');
 const costo=(p,L)=>L.n===10?{cpu:2,mem:2.5,nav:1}:{cpu:1,mem:(p.node||[]).some(a=>/12000/.test(a))?6:p.node?3:1,nav:0};
 const previo=existsSync(TIEMPOS)?JSON.parse(readFileSync(TIEMPOS,'utf8')):{};
 const t0=Date.now(),hechos=[];let corte=null;
+// (la caché, caliente: las ciudades que usan casi todas —{seed, team: 3}, de S0 a S0+N−1—, una por proceso, en paralelo; si ya estaban, es leerlas)
+if(CACHE){const n=+N,ta=Date.now();await Promise.all(Array.from({length:n},(_,i)=>new Promise(ok=>{const ch=spawn(process.execPath,['--max-old-space-size=8192','--import',join(aqui,'registrar-cache.mjs'),'-e',`const {generateBlueprint}=await import(${JSON.stringify(join(aqui,'plano-cache.mjs'))});generateBlueprint({seed:${+S0+i},team:3});`],{cwd:join(aqui,'../..'),stdio:'ignore'});ch.on('close',ok);})));
+ console.error(`caché de ciudades: ${n} lista${n>1?'s':''} en ${((Date.now()-ta)/1000).toFixed(1)} s`);}
 // los trabajos: cada prueba, o cada ciudad de una prueba partida
 const grupos=[],trabajos=[];
 for(const [li,L] of NIVELES.entries())for(const p of L.p){const n=p.partir?+p.a[0]:1,partes=n>1?Array.from({length:n},(_,i)=>({...p,a:['1',String(+p.a[1]+i),...p.a.slice(2)],parte:i+1})):[p];
@@ -173,7 +198,7 @@ await new Promise(fin=>{const pendientes=[...trabajos];
  mirar();});
 for(const [li,L] of NIVELES.entries()){if(li>cortado)break;const rs=porNivel[li];if(rs.length<L.p.length)continue;rs.sort((a,b)=>L.p.findIndex(p=>p.n===a.n)-L.p.findIndex(p=>p.n===b.n));hechos.push({L,rs});if(li===cortado)corte=L;}
 // (lo que tardó cada prueba —entera—, para ordenar la próxima vez)
-try{const t={...previo};for(const {rs} of hechos)for(const r of rs)if(!r.error)t[r.n]=Math.round(r.seg*(r.partes||1));writeFileSync(TIEMPOS,JSON.stringify(t,null,1));}catch{}
+try{const t=Object.fromEntries(Object.entries(previo).filter(([k])=>TODAS.has(k)));/* (sólo las que existen: las archivadas —sociedad, caminar, descanso, de 34.000 s— desordenaban el reparto) */for(const {rs} of hechos)for(const r of rs)if(!r.error)t[r.n]=Math.round(r.seg*(r.partes||1));writeFileSync(TIEMPOS,JSON.stringify(t,null,1));}catch{}
 console.log(`\nProbador del 2D · ${N} ciudades desde la semilla ${S0} · ${((Date.now()-t0)/1000).toFixed(0)} s en total (${CPUS} núcleos, ${MEM} GB, ${TOPE_3D} navegadores)\n`);
 for(const {L,rs} of hechos){const mal=rs.filter(r=>r.error||r.fallas);console.log(`${mal.length?'✗':'✓'} nivel ${L.n} · ${L.t} — ${L.d}`);
  for(const r of rs){console.log(`  ${r.error?'ERROR':r.fallas?'FALLA':'  ok '} ${r.n.padEnd(18)} ${String(r.fallas??'—').padStart(4)} fallas ${r.seg.toFixed(0).padStart(4)} s   ${r.reintento?'(al segundo intento) ':''}${r.res.slice(0,140)}`);
