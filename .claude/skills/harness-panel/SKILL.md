@@ -1337,12 +1337,12 @@ backoffice LOCAL (:5175) y se ve pasar. Los renglones van a la consola de la cor
 - Medido el 2026-12-07 en el panel alterno (:5196): `device-check` dio ✓ con su motivo; `device-swap` con
   confirmación cerró `completed` («Equipo cambiado.», cambio 14 en la base local, contra Candado simulado).
 
-## Los MODOS: la columna de la izquierda (`activitybar`), 2026-12-07
+## Los MODOS: tres íconos en la cabecera del sidebar izquierdo, 2026-12-07
 
 Pedido de Miguel: el panel tiene tres modos —**Pruebas** (comercios y celulares), **Backoffice** (recetas) y **Admin**—
-y cada uno cambia los DOS sidebars, no sólo el centro. Se eligen en la columna de íconos del borde izquierdo
-(`#activityBar`, la región `activitybar` del estilo workbench, 48 px). Se justifica la región porque hay tres
-contenedores de vistas (con uno solo, como en el tablero, no cambiaría nada).
+y cada uno cambia los DOS sidebars, no sólo el centro. Se eligen con tres íconos (`#activityBar`, `.mode-switch`) en la
+cabecera del sidebar izquierdo, al lado del ⋯. ⚠ Primero fueron una columna `activitybar` de 48 px al borde izquierdo:
+Miguel pidió pasarlos a la cabecera, que ya tenía lugar, porque la columna gastaba ancho para tres botones.
 
 - **El modo SIGUE a la pestaña activa** (`syncMode`, llamado al principio de `renderTabs`): `.shell[data-mode]` es
   `admin` o `backoffice` según el `kind` de la pestaña, y `tests` para todo lo demás. No es un estado aparte, así que no

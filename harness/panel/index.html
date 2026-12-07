@@ -124,20 +124,16 @@
        ventana el `1fr` baja a 0 y el recorrido desaparece entre los dos sidebars. */
     .shell {
       display: grid; min-height: 0; overflow-x: auto; overflow-y: hidden;
-      grid-template-columns: var(--activitybar-w) var(--sidebar-w) var(--rsz) minmax(320px, 1fr) var(--rsz) var(--auxiliarybar-w);
+      grid-template-columns: var(--sidebar-w) var(--rsz) minmax(320px, 1fr) var(--rsz) var(--auxiliarybar-w);
     }
-    /* ── LOS MODOS (2026-12-07): la columna de la izquierda (`activitybar`) cambia de qué es el panel —Pruebas (comercios y
-       celulares), Backoffice (recetas y la PC del backoffice local) o Admin (la PC del admin)— y con eso los DOS sidebars.
-       El modo SIGUE a la pestaña activa (`syncMode`): no es un estado aparte, así que no se desincroniza con ella. */
-    .activitybar { flex: none; display: flex; flex-direction: column; align-items: center; gap: var(--space-1); padding: var(--space-2) 0;
-      background: var(--sidebar); border-right: 1px solid var(--sidebar-border); overflow: hidden }
-    .activity-item { width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-left: 2px solid transparent;
-      border-radius: 0; background: none; color: var(--fg-3); cursor: pointer; position: relative }
-    .activity-item .ui-icon { width: 20px; height: 20px }
-    .activity-item:hover:not(:disabled) { color: var(--foreground) }
-    .activity-item[aria-pressed="true"] { color: var(--foreground); border-left-color: var(--foreground) }
+    /* ── LOS MODOS (2026-12-07): tres íconos en la cabecera del sidebar izquierdo, al lado de sus acciones, cambian de qué es
+       el panel —Pruebas (comercios y celulares), Backoffice (recetas y la PC del backoffice local) o Admin (la PC del
+       admin)— y con eso los DOS sidebars. Primero fueron una columna (`activitybar`), pero gastaba 48 px de ancho para tres
+       botones (Miguel, 2026-12-07). El modo SIGUE a la pestaña activa (`syncMode`): no es un estado aparte. */
+    .mode-switch { display: flex; align-items: center; gap: 2px }
+    .activity-item { color: var(--fg-3) }
+    .activity-item[aria-pressed="true"] { color: var(--foreground); background: var(--hover) }
     .activity-item:disabled { opacity: .35; cursor: default }
-    .activity-item:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px }
     /* Sidebar izquierdo por modo: en Pruebas, los comercios (sin Admin ni Backoffice, que tienen su modo); en los otros dos,
        sólo su sección, abierta y sin su cabecera plegable (el título de la región ya lo dice). */
     .shell[data-mode="tests"] :is(#adminSide, #backofficeSide) { display: none }
@@ -150,7 +146,7 @@
        así que no se dibuja (una región vacía es peor que no tenerla). El ancho guardado no se toca: vuelve al salir. */
     .shell[data-mode="backoffice"] #sideRight > :not(#boSide) { display: none }
     .shell:not([data-mode="backoffice"]) #boSide { display: none }
-    .shell[data-mode="admin"] { grid-template-columns: var(--activitybar-w) var(--sidebar-w) var(--rsz) minmax(320px, 1fr) 0 0 }
+    .shell[data-mode="admin"] { grid-template-columns: var(--sidebar-w) var(--rsz) minmax(320px, 1fr) 0 0 }
     .shell[data-mode="admin"] :is(#sideRight, #rszR) { visibility: hidden }
     .bo-side { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); overflow-y: auto; min-height: 0 }
     /* Plegada a 0, una región no puede dejar escapar nada (el `.sr-only` de su fieldset es absoluto). */
@@ -727,16 +723,16 @@
        marcado no toca la lógica mientras los `id` no cambien. -->
   <div class="workbench">
     <div class="shell" data-mode="tests">
-      <!-- LOS MODOS: qué es el panel ahora. Cada uno cambia los dos sidebars y el centro; el modo sigue a la pestaña activa. -->
-      <nav class="activitybar" id="activityBar" aria-label="Modo del panel">
-        <button type="button" class="activity-item" data-mode="tests" aria-pressed="true" title="Pruebas: los comercios y sus celulares" aria-label="Pruebas"><span class="ui-icon" data-icon="phone" aria-hidden="true"></span></button>
-        <button type="button" class="activity-item" data-mode="backoffice" aria-pressed="false" title="Backoffice: las recetas, en la PC del backoffice local" aria-label="Backoffice"><span class="ui-icon" data-icon="settings" aria-hidden="true"></span></button>
-        <button type="button" class="activity-item" data-mode="admin" aria-pressed="false" title="Admin: el admin de legacy-application, ya logueado" aria-label="Admin"><span class="ui-icon" data-icon="server" aria-hidden="true"></span></button>
-      </nav>
       <aside class="sidebar" id="sideLeft">
         <div class="region-head">
           <span><span id="leftTitle">Comercios</span> <span class="count" id="merchantCount"></span></span>
           <div class="region-actions" role="group" aria-label="Acciones de comercios">
+            <!-- LOS MODOS: qué es el panel ahora. Cada uno cambia los dos sidebars y el centro; el modo sigue a la pestaña activa. -->
+            <div class="mode-switch" id="activityBar" role="group" aria-label="Modo del panel">
+              <button type="button" class="region-action activity-item" data-mode="tests" aria-pressed="true" title="Pruebas: los comercios y sus celulares" aria-label="Pruebas"><span class="ui-icon" data-icon="phone" aria-hidden="true"></span></button>
+              <button type="button" class="region-action activity-item" data-mode="backoffice" aria-pressed="false" title="Backoffice: las recetas, en la PC del backoffice local" aria-label="Backoffice"><span class="ui-icon" data-icon="settings" aria-hidden="true"></span></button>
+              <button type="button" class="region-action activity-item" data-mode="admin" aria-pressed="false" title="Admin: el admin de legacy-application, ya logueado" aria-label="Admin"><span class="ui-icon" data-icon="server" aria-hidden="true"></span></button>
+            </div>
             <button type="button" class="region-action" id="merchantsMenu" title="Opciones de comercios" aria-label="Opciones de comercios"><span class="ui-icon" data-icon="more" aria-hidden="true"></span></button>
           </div>
         </div>
