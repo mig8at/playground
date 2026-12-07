@@ -6,7 +6,9 @@ import {RECIPE,PROG_BY,catalogFor,PROGRAMS,programExtras,USE_AT,sinInusables,roo
 
 // Barajar con la semilla (nunca r() dentro de un sort: cuántas veces se llama depende del navegador).
 const shuffle=(a,r)=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
-const SUELTO=new Set(['banco','bicicleta','colchoneta','perchero','maniqui']);
+// (2026-12-07: también la caminadora y las mancuernas —en un gimnasio, las caminadoras van en fila en el medio y el estante de mancuernas
+// se para solo—: en un local chico con cuatro puertas, contra la pared no les quedaba lugar y el negocio se quedaba sin ellas —validar-giros—)
+const SUELTO=new Set(['banco','bicicleta','colchoneta','perchero','maniqui','caminadora','mancuernas']);
 const TABLES=[[1.6,.9],[1.2,.8],[.9,.9],[.8,.8]],HOME=new Set(['cocina','sala_cocina','estudio','comedor_casa','sala']);
 // El triángulo de trabajo de una cocina (medidas.js INTERIOR.triangulo): del mesón —el lavaplatos— a la estufa y a la
 // nevera, cada lado ≤ 2,7 m y los tres ≤ 7,9. Devuelve cuánto se pasa, en metros (0: en regla; sin los tres, 0).

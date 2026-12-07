@@ -16,7 +16,7 @@
 // Uso: node harness/pruebas/validar-mapa-servidor.mjs [ciudades=1] [semilla0=1]
 import {generateBlueprint} from '../../src/engine/blueprint.js';
 import {empacar,desempacar} from '../../src/lib/empaque.js';
-import {gunzipSync} from 'node:zlib';import {readdirSync,existsSync} from 'node:fs';import {fileURLToPath} from 'node:url';import {dirname,join} from 'node:path';
+import {gunzipSync} from 'node:zlib';import {readdirSync,existsSync,mkdtempSync,rmSync} from 'node:fs';import {tmpdir} from 'node:os';import {fileURLToPath} from 'node:url';import {dirname,join} from 'node:path';
 const N=+(process.argv[2]||1),S0=+(process.argv[3]||1),RAIZ=join(dirname(fileURLToPath(import.meta.url)),'../..');
 const fallas=new Map();const falla=(k,ej)=>{const f=fallas.get(k)||fallas.set(k,{n:0,ej:[]}).get(k);f.n++;if(f.ej.length<3)f.ej.push(ej);};
 const t0=Date.now();let objetos=0,kb=0;
@@ -50,6 +50,10 @@ for(let s=S0;s<S0+N;s++){const a={seed:s,team:3,parks:true},bp=generateBlueprint
 
 // 3. el servidor de verdad
 let version='',servidor=null;
+// (con una carpeta de datos temporal —MYCITY_DATOS, servidor/ciudades.mjs—: sin ciudades publicadas, la base es la del motor; con la ciudad 1
+// publicada —2026-12-07— el servidor entrega la congelada y un motor nuevo ya no da la misma, que es lo que tiene que pasar. Las piezas se arman
+// de nuevo cada vez: unos 8 s)
+const DATOS=mkdtempSync(join(tmpdir(),'mycity-datos-'));process.env.MYCITY_DATOS=DATOS;
 try{const {createServer}=await import('vite');
  servidor=await createServer({root:RAIZ,configFile:join(RAIZ,'vite.config.js'),logLevel:'silent',server:{port:0,strictPort:false,hmr:false,watch:null}});
  await servidor.listen();const base=`http://127.0.0.1:${servidor.httpServer.address().port}/api/plano`;
@@ -68,9 +72,9 @@ try{const {createServer}=await import('vite');
   if(r3.status!==200||t3!==txt)falla('con otra versión, el servidor no manda la base entera',{ciudad:s,estado:r3.status});
   const r5=await fetch(base+'/capa?nombre=no-existe&'+q);if(r5.status!==404)falla('una capa que no existe no da 404',{estado:r5.status});}
  const r4=await fetch(base+'/indice?team=3');if(r4.status!==400)falla('un pedido sin semilla no da 400',{estado:r4.status});
- const DIR=join(RAIZ,'datos/planos');if(version&&existsSync(DIR)){const fin=`-${S0}-3-p.json.gz`,base_=readdirSync(DIR).filter(n=>n.startsWith('base-')&&n.endsWith(fin));if(base_.length!==1||!base_[0].startsWith('base-'+version))falla('en disco no queda sólo la base de la versión de hoy',{bases:base_.slice(0,3)});}}
+ const DIR=join(DATOS,'planos');if(version&&existsSync(DIR)){const fin=`-${S0}-3-p.json.gz`,base_=readdirSync(DIR).filter(n=>n.startsWith('base-')&&n.endsWith(fin));if(base_.length!==1||!base_[0].startsWith('base-'+version))falla('en disco no queda sólo la base de la versión de hoy',{bases:base_.slice(0,3)});}}
 catch(e){falla('el servidor no arrancó o no contestó',{error:String(e?.message||e).slice(0,200)});}
-finally{await servidor?.close();}
+finally{await servidor?.close();rmSync(DATOS,{recursive:true,force:true});}
 
 console.log(`mapa del servidor · ${N} ciudad(es) · versión ${version||'?'} · ${objetos} objetos comparados uno a uno · ${Math.round(kb/1024*10)/10} MB de texto por el servidor · ${Math.round((Date.now()-t0)/1000)} s`);
 for(const [k,f] of fallas)console.log(`  ${f.n}\t${k}\n        ${f.ej.map(e=>JSON.stringify(e)).join('\n        ')}`);
