@@ -27,6 +27,7 @@ import {createHouses} from '../../lib/vivienda3d.js';
 import {bordesDe} from '../../engine/duplex.js';
 import {pendienteEn} from '../../engine/techos.js';
 import {MANSARDA} from '../../engine/medidas.js';
+import {etiquetar} from '../../lib/capas3d.js';
 
 export const INMO={cerca:2.2,mira:8,gira:6,piso:{pitch:1.05,acerca:.75,min:18},
  vuelo:{dist:170,min:40,max:380,pitch:.95,pitchMin:.3,pitchMax:1.45,gira:.005,inclina:.004,corre:70,niebla:[400,1600],señalaCada:80},
@@ -50,7 +51,8 @@ const detalleDe=P=>P?[P.direccion,P.area+' m²',P.dormitorios?P.dormitorios+(P.d
 function armar(){quitar();const L=X.plan?.lots?.find(l=>l.giro==='inmobiliaria');if(!L)return null;
  const qs=L.levels?.[0]?.rooms.filter(q=>q.type==='local')||[];if(!qs.length)return null;const q=qs.reduce((a,b)=>a.w*a.h>=b.w*b.h?a:b);
  const c=makeCubo(INMO.asesor.nombre);ponerDiseno(c,disenoDePersonaje(INMO.asesor.personaje),INMO.asesor.nombre);
- const y=X.world.lots.get(L.id)?.raise||0,x=q.x+q.w/2,z=q.y+q.h/2;c.holder.position.set(x,y,z);c.holder.name='inmobiliaria:asesor';X.scene.add(c.holder);moverCubo(c,false,0);
+ const y=X.world.lots.get(L.id)?.raise||0,x=q.x+q.w/2,z=q.y+q.h/2;c.holder.position.set(x,y,z);c.holder.name='inmobiliaria:asesor';/* (2026-12-07: el asesor está adentro de la oficina, así que es de ese edificio —capas3d: «los objetos que están dentro de una casa
+   deberían pertenecer a esa casa»—; sin capa, al quitar los edificios quedaba parado en el aire —validar-capas—) */etiquetar(c.holder,'edificios:interiores',{lote:L.id});X.scene.add(c.holder);moverCubo(c,false,0);
  asesor={c,x,y,z,lote:L.id,nombre:L.shopName||'la inmobiliaria'};return asesor;}
 function quitar(){if(!asesor)return;X.scene.remove(asesor.c.holder);asesor.c.dispose?.();asesor=null;}
 // (cada cuadro: mira al jugador si está cerca; no se ve en el estudio —el edificio aislado—)

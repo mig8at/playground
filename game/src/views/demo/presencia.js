@@ -13,6 +13,7 @@
 import * as THREE from 'three';
 import {CUBO,geoCubo6,pixelesDeFabrica,pixelesDeDiseno,colorDe,colorBaseCubo,faseCubo,meceDe} from '../../lib/cubo3d.js';
 import {accionMural} from '../../lib/pinturaGuardada.js';
+import {etiquetar} from '../../lib/capas3d.js';
 export const PRESENCIA={cubosCada:1,cada:.25,suave:8,salto:12,nombreAlto:1.95,cartelCerca:18,carteles:24,capacidad:512,lejos:[14,26],lote:10,lugaresCada:.5,lugaresPorVez:8};
 // LUGARES POR CERCANÍA (2026-12-05, caras de 64 px: en el atlas de 2048 caben 160 cubos, no 672): el lugar del atlas es de los ATLAS.lugares
 // jugadores más cerca de la cámara —se reparte cada `lugaresCada` s, a lo sumo `lugaresPorVez` escrituras por vez—; el que no tiene lugar se
@@ -21,7 +22,7 @@ export const PRESENCIA={cubosCada:1,cada:.25,suave:8,salto:12,nombreAlto:1.95,ca
 export const ATLAS={lado:2048};ATLAS.columnas=Math.floor(ATLAS.lado/CUBO.ancho);ATLAS.filas=Math.floor(ATLAS.lado/CUBO.alto);ATLAS.lugares=ATLAS.columnas*ATLAS.filas;
 
 export function crearPresencia(X){
- const group=new THREE.Group();group.name='jugadores';const people=[],porNombre=new Map();let reloj=0,pidiendo=false,hay=0,enviados=0,pausa=false;
+ const group=new THREE.Group();group.name='jugadores';/* (2026-12-07: los otros jugadores son gente —capas3d—; sin capa, validar-capas los contaba sueltos) */etiquetar(group,'gente');const people=[],porNombre=new Map();let reloj=0,pidiendo=false,hay=0,enviados=0,pausa=false;
  // (EL DISEÑO DE CADA CUBO —2026-12-05, engine/cubo-diseno.js—: la presencia trae la versión de cada uno —v, 0 el de fábrica—; el diseño se pide
  // una sola vez, de a lotes, sólo de los que no lo tenemos o cambió, y se guarda acá: nombre → {v, d})
  const disenos=new Map(),pendientes=new Set();let relojCubos=0,pidiendoCubos=false,pedidosCubos=0;
