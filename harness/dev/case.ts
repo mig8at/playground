@@ -357,7 +357,10 @@ async function closeCreditopX(arr: any[], ur: number, tel: string, amount: numbe
         // IMEI derivado del uReq: 14 dígitos estables por caso y distintos entre casos paralelos, más el dígito
         // de control de Luhn. Sin él, el gateway real lo rechaza (`DEVICE_UID_NOT_VALID_LUHN` → «Invalid IMEI»);
         // el mock-mdm no lo valida, por eso no se veía. Medido con Candado el 2026-12-02 (candado/CLAUDE.md).
-        const imei = withLuhn(String(35000000000000 + (ur % 1_000_000_000)).slice(0, 14).padEnd(14, '0'));
+        // `IMEI=` lo fija: para la corrida contra la plataforma real tiene que ser un virtual libre de
+        // candado/qa-phones.json (la puerta de Candado niega cualquier otro). Contra la simulación, el derivado basta.
+        const imei = process.env.IMEI
+            || withLuhn(String(35000000000000 + (ur % 1_000_000_000)).slice(0, 14).padEnd(14, '0'));
         const reg = await post('/api/loans/requests/device/register', { user_request_id: ur, imei });
         if (reg.status !== 200) {
             return { cerro: false, motivo: `${ctopx.name}: device/register HTTP ${reg.status}`, estado: null };
