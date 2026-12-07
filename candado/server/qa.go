@@ -111,9 +111,9 @@ func qaCanRelease(imei string) (bool, string) {
 	}
 	why := p.ReleaseWhy
 	if why == "" {
-		why = "liberar no tiene vuelta atrás"
+		why = "desenrolar no tiene vuelta atrás"
 	}
-	return false, "liberar " + imei + " está apagado en " + qaPhonesFile + " (`release`): " + why
+	return false, "desenrolar " + imei + " está apagado en " + qaPhonesFile + " (`release`): " + why
 }
 
 // qaFocus es el teléfono que hoy es «el celular» en qa: el último al que pasó un cambio, si sigue en la lista; si no,
@@ -278,7 +278,7 @@ func (s *Server) qaAPI(w http.ResponseWriter, r *http.Request, path string) bool
 		}
 		if pend := s.qaReleasePending(); pend != "" {
 			// Como el backoffice: con un cambio a medio terminar no se pide otro.
-			writeJSON(w, 409, map[string]string{"error": "el último cambio dejó sin liberar " + pend + ": liberalo primero (retry-release)"})
+			writeJSON(w, 409, map[string]string{"error": "el último cambio dejó sin desenrolar " + pend + ": desenrolalo primero (retry-release)"})
 			return true
 		}
 		if in.Old == in.New {
@@ -293,7 +293,7 @@ func (s *Server) qaAPI(w http.ResponseWriter, r *http.Request, path string) bool
 			return true
 		}
 		if in.Confirm != in.Old {
-			writeJSON(w, 400, map[string]string{"error": "falta confirmar: `confirm` tiene que ser el IMEI que se libera (" + in.Old + "). Sale de la plataforma real y no tiene vuelta atrás."})
+			writeJSON(w, 400, map[string]string{"error": "falta confirmar: `confirm` tiene que ser el IMEI que se desenrola (" + in.Old + "). Sale de la plataforma real y no tiene vuelta atrás."})
 			return true
 		}
 		// A un IMEI virtual no se le manda un bloqueo: si el actual está en mora, el nuevo virtual queda sin bloquear.
@@ -420,7 +420,7 @@ func (s *Server) qaAPI(w http.ResponseWriter, r *http.Request, path string) bool
 		imei := s.st.QAReleasePending
 		s.mu.Unlock()
 		if imei == "" {
-			writeJSON(w, 409, map[string]string{"error": "no hay un IMEI pendiente de liberar de un cambio en qa"})
+			writeJSON(w, 409, map[string]string{"error": "no hay un IMEI pendiente de desenrolar de un cambio en qa"})
 			return true
 		}
 		if !s.qaGuard(w, imei) {
@@ -431,7 +431,7 @@ func (s *Server) qaAPI(w http.ResponseWriter, r *http.Request, path string) bool
 			return true
 		}
 		if in.Confirm != imei {
-			writeJSON(w, 400, map[string]string{"error": "falta confirmar: `confirm` tiene que ser " + imei + ". Liberar no tiene vuelta atrás."})
+			writeJSON(w, 400, map[string]string{"error": "falta confirmar: `confirm` tiene que ser " + imei + ". Desenrolar no tiene vuelta atrás."})
 			return true
 		}
 		st := s.qaSwapCall("status", imei, "GET", "/devices/status?deviceIds="+url.QueryEscape(imei), nil)
@@ -469,11 +469,11 @@ func (s *Server) qaAPI(w http.ResponseWriter, r *http.Request, path string) bool
 		switch {
 		case imei == "":
 			s.mu.Unlock()
-			writeJSON(w, 409, map[string]string{"error": "no hay un IMEI pendiente de liberar"})
+			writeJSON(w, 409, map[string]string{"error": "no hay un IMEI pendiente de desenrolar"})
 			return true
 		case !qaIsVirtual(imei):
 			s.mu.Unlock()
-			writeJSON(w, 403, map[string]string{"error": "sólo se deja de esperar un IMEI virtual: uno físico se libera de verdad"})
+			writeJSON(w, 403, map[string]string{"error": "sólo se deja de esperar un IMEI virtual: uno físico se desenrola de verdad"})
 			return true
 		case in.Confirm != imei:
 			s.mu.Unlock()
@@ -481,7 +481,7 @@ func (s *Server) qaAPI(w http.ResponseWriter, r *http.Request, path string) bool
 			return true
 		}
 		s.st.QAReleasePending = ""
-		s.event(Event{Source: "qa", Op: "release", Detail: imei + ": se dejó de esperar su liberación (virtual trabado); sigue enrolado en la plataforma"})
+		s.event(Event{Source: "qa", Op: "release", Detail: imei + ": se dejó de esperar su desenrolamiento (virtual trabado); sigue enrolado en la plataforma"})
 		s.save()
 		s.mu.Unlock()
 		writeJSON(w, 200, map[string]string{"imei": imei})
@@ -496,7 +496,7 @@ func (s *Server) qaAPI(w http.ResponseWriter, r *http.Request, path string) bool
 		}
 		writeJSON(w, 200, s.qaCalls(n))
 	default:
-		writeJSON(w, 403, map[string]string{"error": "en modo QA sólo se consulta, se bloquea, se desbloquea y se cambia el IMEI entre teléfonos de la lista (/qa/swap): registrar y liberar sueltos no existen, porque liberar no tiene vuelta atrás"})
+		writeJSON(w, 403, map[string]string{"error": "en modo QA sólo se consulta, se bloquea, se desbloquea y se cambia el IMEI entre teléfonos de la lista (/qa/swap): registrar y desenrolar sueltos no existen, porque desenrolar no tiene vuelta atrás"})
 	}
 	return true
 }

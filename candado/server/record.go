@@ -93,7 +93,7 @@ func (s *Server) record(in SwapInput, res *SwapResult) {
 		OTPValidatedAt: o.ConfirmedAt, OTPChannels: []string{"whatsapp", "sms"}, OTPMessage: o.Message,
 		Actor:         "operador de Candado (local; en el backoffice, el usuario de staff que lo pidió y confirmó)",
 		EnrollResult:  stepResult(res.Steps, "Enrolar el IMEI nuevo"),
-		ReleaseResult: stepResult(res.Steps, "Liberar el IMEI actual"),
+		ReleaseResult: stepResult(res.Steps, "Desenrolar el IMEI actual"),
 		Outcome:       res.Outcome}
 	r.TenantsUsed, r.TenantCalls = s.tenantsUsed(o.SentAt)
 	r.OTPResult = "válido"
@@ -107,7 +107,7 @@ func (s *Server) record(in SwapInput, res *SwapResult) {
 		}
 	}
 	switch {
-	case saved && res.OK && stepResult(res.Steps, "Liberar el IMEI actual")[:4] == "bien":
+	case saved && res.OK && stepResult(res.Steps, "Desenrolar el IMEI actual")[:4] == "bien":
 		r.Status = "completed"
 	case saved && res.OK:
 		r.Status = "release_pending"

@@ -319,7 +319,7 @@ func describe(d *Device) string {
 		pending = " · desbloqueo pendiente"
 	}
 	if d.Enrollment == "released" {
-		return "liberado · " + lock + pending
+		return "desenrolado · " + lock + pending
 	}
 	return "enrolado · " + lock + pending
 }
@@ -714,9 +714,9 @@ func (s *Server) perDevice(w http.ResponseWriter, tenant, op string, uids []stri
 		case op == "unlock" && !d.Locked:
 			code = "DEVICE_IS_ALREADY_UNLOCKED"
 		case op == "release" && d.Ready && reasons[uid] != "SOLD_FOR_CASH":
-			code, note = "RELEASE_REASON_REQUIRED", "medido: un equipo que no se configuró (READY_FOR_USE) sólo se libera con reason SOLD_FOR_CASH"
+			code, note = "RELEASE_REASON_REQUIRED", "medido: un equipo que no se configuró (READY_FOR_USE) sólo se desenrola con reason SOLD_FOR_CASH"
 		case op == "release" && d.Locked && s.st.Knobs.ReleaseLocked == "reject":
-			code, note = "DEVICE_NOT_ALLOWED_DEREGISTER", "hipótesis: no se libera un equipo bloqueado"
+			code, note = "DEVICE_NOT_ALLOWED_DEREGISTER", "hipótesis: no se desenrola un equipo bloqueado"
 		}
 		if code == "REQUEST_SUCCESS" {
 			d.ChangedAt = time.Now()
@@ -737,7 +737,7 @@ func (s *Server) perDevice(w http.ResponseWriter, tenant, op string, uids []stri
 			case "release":
 				d.Enrollment = "released"
 				if d.Locked && s.st.Knobs.ReleaseLocked == "release_unlocked" {
-					d.Locked, note = false, "hipótesis: liberar lo desbloquea"
+					d.Locked, note = false, "hipótesis: desenrolar lo desbloquea"
 				} else if d.Locked {
 					note = "hipótesis: queda bloqueado y fuera de la gestión"
 				}
@@ -1244,7 +1244,7 @@ func (s *Server) swap(in SwapInput) SwapResult {
 		s.mu.Lock()
 		if in.QA {
 			// Se marca acá y se borra sólo al liberarlo (retry-release): un cambio que no llegó a liberar no la toca.
-			if res.OK && strings.Contains(res.Outcome, "falta liberarlo") {
+			if res.OK && strings.Contains(res.Outcome, "falta desenrolarlo") {
 				s.st.QAReleasePending = in.Old
 			}
 			if res.OK {
@@ -1365,8 +1365,8 @@ func (s *Server) swap(in SwapInput) SwapResult {
 
 	if in.Order == "release_first" {
 		c = release(in.Old)
-		if !add("Liberar el IMEI actual", "action", c, c.OK, explain(c, "liberado: ya no se puede gestionar")) {
-			return stop("falló al liberar: nada cambió afuera")
+		if !add("Desenrolar el IMEI actual", "action", c, c.OK, explain(c, "desenrolado: ya no se puede gestionar")) {
+			return stop("falló al desenrolar: nada cambió afuera")
 		}
 		c = enroll()
 		if !add("Enrolar el IMEI nuevo", "action", c, c.OK, explain(c, "enrolado")) {
@@ -1375,7 +1375,7 @@ func (s *Server) swap(in SwapInput) SwapResult {
 			if c2.OK {
 				return stop("falló el enrolamiento del nuevo; el actual se re-enroló (depende de la hipótesis de re-enrolar)")
 			}
-			return stop("⚠ INCONSISTENTE: el IMEI actual quedó liberado y el nuevo no se enroló: el crédito no tiene equipo gestionado")
+			return stop("⚠ INCONSISTENTE: el IMEI actual quedó desenrolado y el nuevo no se enroló: el crédito no tiene equipo gestionado")
 		}
 		add("Guardar el cambio en la base", "save", nil, true, "user_request_products con el IMEI nuevo, el anterior al historial")
 		res.OK = true
@@ -1393,7 +1393,7 @@ func (s *Server) swap(in SwapInput) SwapResult {
 	f2, _, _, newName := statusOf(c)
 	if !add("Consultar el IMEI nuevo", "check", c, f2 && newName != "", fmt.Sprintf("el gateway lo reporta como %q", newName)) {
 		c2 := release(in.New)
-		add("Liberar el IMEI nuevo", "compensation", c2, c2.OK, explain(c2, "el nuevo vuelve a quedar libre"))
+		add("Desenrolar el IMEI nuevo", "compensation", c2, c2.OK, explain(c2, "el nuevo vuelve a quedar libre"))
 		return stop("el gateway no devolvió el equipo nuevo: se deshizo el enrolamiento")
 	}
 	// El mismo orden que el backend del cambio (DeviceSwapService, CORE-654): con el viejo bloqueado, primero se
@@ -1401,7 +1401,7 @@ func (s *Server) swap(in SwapInput) SwapResult {
 	unlocked := false
 	undoNew := func() bool {
 		c2 := release(in.New)
-		return add("Liberar el IMEI nuevo", "compensation", c2, c2.OK, explain(c2, "el nuevo vuelve a quedar libre"))
+		return add("Desenrolar el IMEI nuevo", "compensation", c2, c2.OK, explain(c2, "el nuevo vuelve a quedar libre"))
 	}
 	stuckNew := "⚠ INCONSISTENTE: no se pudo deshacer: el nuevo quedó enrolado en la plataforma sin crédito"
 	if oldLocked && in.RelockNew {
@@ -1417,9 +1417,9 @@ func (s *Server) swap(in SwapInput) SwapResult {
 	if oldLocked && unlockFirst {
 		failHere("unlock_old", "unlock")
 		c = unlock(in.Old)
-		if !add("Desbloquear el IMEI actual", "action", c, c.OK, explain(c, "desbloqueado para poder liberarlo")) {
+		if !add("Desbloquear el IMEI actual", "action", c, c.OK, explain(c, "desbloqueado para poder desenrolarlo")) {
 			if !undoNew() {
-				return stop(stuckNew + " (y bloqueado: con la hipótesis 422 no se puede liberar un equipo bloqueado)")
+				return stop(stuckNew + " (y bloqueado: con la hipótesis 422 no se puede desenrolar un equipo bloqueado)")
 			}
 			return stop("no se pudo desbloquear el actual: se deshizo el enrolamiento del nuevo")
 		}
@@ -1448,9 +1448,9 @@ func (s *Server) swap(in SwapInput) SwapResult {
 	add("Guardar el cambio en la base", "save", nil, true, saveNote)
 	failHere("release_old", "release")
 	c = release(in.Old)
-	if !add("Liberar el IMEI actual", "action", c, c.OK, explain(c, "liberado: ya no se puede gestionar")) {
+	if !add("Desenrolar el IMEI actual", "action", c, c.OK, explain(c, "desenrolado: ya no se puede gestionar")) {
 		res.OK = true
-		return stop("⚠ cambiado, pero el anterior sigue enrolado: falta liberarlo (el backend lo deja release_pending y lo reintenta)")
+		return stop("⚠ cambiado, pero el anterior sigue enrolado: falta desenrolarlo (el backend lo deja release_pending y lo reintenta)")
 	}
 	// Lo que quedó del equipo anterior: liberado, sí, pero ¿desbloqueado? Si no, el cliente se queda con un teléfono
 	// que nadie puede desbloquear.
@@ -1459,17 +1459,17 @@ func (s *Server) swap(in SwapInput) SwapResult {
 		c = status(in.Old)
 		f3, _, stillLocked, _ := statusOf(c)
 		stuck = f3 && stillLocked
-		note := "el equipo anterior quedó liberado y desbloqueado"
+		note := "el equipo anterior quedó desenrolado y desbloqueado"
 		if stuck {
-			note = "⚠ el equipo anterior quedó liberado pero BLOQUEADO: ya no se puede desbloquear desde la gestión"
+			note = "⚠ el equipo anterior quedó desenrolado pero BLOQUEADO: ya no se puede desbloquear desde la gestión"
 		} else if !f3 {
 			note = "el gateway ya no devuelve el equipo anterior: no se puede saber si quedó bloqueado"
 		}
-		add("Consultar el IMEI actual después de liberarlo", "check", c, !stuck, note)
+		add("Consultar el IMEI actual después de desenrolarlo", "check", c, !stuck, note)
 	}
 	res.OK = !stuck
 	if stuck {
-		return stop("⚠ cambiado, pero el equipo anterior quedó bloqueado para siempre: había que desbloquearlo antes de liberarlo")
+		return stop("⚠ cambiado, pero el equipo anterior quedó bloqueado para siempre: había que desbloquearlo antes de desenrolarlo")
 	}
 	return stop("cambiado")
 }

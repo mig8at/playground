@@ -215,7 +215,7 @@ func (s *Server) qaRetire(imei string) (int, map[string]any) {
 		}
 		var m map[string]any
 		_ = json.Unmarshal(raw, &m)
-		reason := fmt.Sprintf("%s: quitado desde Candado; quedó enrolado en la plataforma con «%s» en cola y no se puede liberar ni volver a usar como nuevo",
+		reason := fmt.Sprintf("%s: quitado desde Candado; quedó enrolado en la plataforma con «%s» en cola y no se puede desenrolar ni volver a usar como nuevo",
 			time.Now().Format("2006-01-02 15:04"), strings.Join(queue, ", "))
 		// El motivo va al final, sin reordenar lo demás: se agrega a mano al objeto crudo.
 		r := strings.TrimSpace(string(raw))

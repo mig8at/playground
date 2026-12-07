@@ -61,10 +61,10 @@ El modo QA, contra la plataforma REAL (un teléfono físico; levantar antes \`ma
   bin/candado qa calls [--n 20]           lo que se le pidió a la plataforma, con la hora
   bin/candado qa swap <imei nuevo> --yes  cambia el IMEI: enrola el nuevo y LIBERA el actual (sin vuelta atrás);
                                           los dos en candado/qa-phones.json, con \`release: true\` ahí
-  bin/candado qa retry-release --yes      libera el IMEI que dejó pendiente el último cambio (sólo ése)
+  bin/candado qa retry-release --yes      desenrola el IMEI que dejó pendiente el último cambio (sólo ése)
   bin/candado qa enroll <imei> --yes      enrola un IMEI VIRTUAL de qa-phones.json (sin teléfono físico)
   bin/candado qa focus <imei>             elige qué teléfono de la lista es hoy el celular (el actual de un cambio)
-  Registrar y liberar no existen en el modo QA: liberar no tiene vuelta atrás.
+  Registrar y desenrolar no existen en el modo QA: desenrolar no tiene vuelta atrás.
 
 Lo que muestra es el merchant-gateways real frente a una hipótesis, no lo que hace Trustonic.`
 
@@ -95,7 +95,7 @@ async function api(method, path, body) {
   return out
 }
 
-const describe = (d) => (d.enrollment === 'released' ? 'liberado' : 'enrolado') + (d.locked ? ' · bloqueado' : ' · desbloqueado')
+const describe = (d) => (d.enrollment === 'released' ? 'desenrolado' : 'enrolado') + (d.locked ? ' · bloqueado' : ' · desbloqueado')
   + (d.transition === 'lock' ? ' · bloqueo pendiente' : d.transition === 'unlock' ? ' · desbloqueo pendiente' : '')
 
 function printSwap(r) {
@@ -134,8 +134,8 @@ async function qa(sub, f) {
     case undefined:
       console.log(`modo QA · gateway ${info.up ? 'arriba' : 'ABAJO (make candado-qa)'} en ${info.gateway} → la plataforma REAL`)
       console.log(`IMEI permitidos: ${info.imeis.join(', ')} · el celular hoy: ${info.focus} · sólo ${info.ops.join(', ')} · registro: ${info.log}`)
-      console.log(`liberar (el cambio de IMEI): ${info.release ? 'PRENDIDO' : 'apagado'} en ${info.config}${!info.release && info.releaseWhy ? ' · ' + info.releaseWhy : ''}`)
-      if (info.releasePending) console.log(`⚠ el último cambio dejó sin liberar ${info.releasePending}: bin/candado qa retry-release --yes`)
+      console.log(`desenrolar (el cambio de IMEI): ${info.release ? 'PRENDIDO' : 'apagado'} en ${info.config}${!info.release && info.releaseWhy ? ' · ' + info.releaseWhy : ''}`)
+      if (info.releasePending) console.log(`⚠ el último cambio dejó sin desenrolar ${info.releasePending}: bin/candado qa retry-release --yes`)
       return
     case 'swap': {
       // El cambio de IMEI contra la plataforma real: del teléfono en foco al que se pase (tiene que estar en la lista).
@@ -143,7 +143,7 @@ async function qa(sub, f) {
       const from = String(f.from || info.focus)
       if (!to) { console.error('uso: bin/candado qa swap <imei nuevo> [--from <imei actual>] --yes'); process.exit(2) }
       if (!f.yes) {
-        console.error(`candado qa: esto enrola ${to} y LIBERA ${from} en la plataforma real; liberar no tiene vuelta atrás. Avisale a quien tiene los teléfonos y repetí con --yes.`)
+        console.error(`candado qa: esto enrola ${to} y LIBERA ${from} en la plataforma real; desenrolar no tiene vuelta atrás. Avisale a quien tiene los teléfonos y repetí con --yes.`)
         process.exit(2)
       }
       const r = await api('POST', '/qa/swap', { old: from, new: to, confirm: from })
@@ -196,10 +196,10 @@ async function qa(sub, f) {
       console.log(`el celular en qa: ${(await api('POST', '/qa/focus', { imei })).focus}`)
       return
     case 'retry-release': {
-      if (!info.releasePending) { console.log('no hay un IMEI pendiente de liberar de un cambio en qa'); return }
+      if (!info.releasePending) { console.log('no hay un IMEI pendiente de desenrolar de un cambio en qa'); return }
       if (!f.yes) { console.error(`candado qa: esto LIBERA ${info.releasePending} en la plataforma real, sin vuelta atrás. Repetí con --yes.`); process.exit(2) }
       const r = await api('POST', '/qa/retry-release', { confirm: info.releasePending })
-      console.log(`${r.ok ? '✓ liberado' : '✗ no se liberó'} ${r.imei} · HTTP ${r.call?.status || '—'}${r.call?.code ? ' ' + r.call.code : ''}`)
+      console.log(`${r.ok ? '✓ desenrolado' : '✗ no se desenroló'} ${r.imei} · HTTP ${r.call?.status || '—'}${r.call?.code ? ' ' + r.call.code : ''}`)
       process.exit(r.ok ? 0 : 1)
     }
     default:
@@ -224,7 +224,7 @@ switch (cmd) {
   case 'status': {
     const s = await api('GET', '/state')
     console.log(`gateway: ${s.gatewayUp ? 'arriba' : 'ABAJO'} (${s.gateway})`)
-    console.log(`hipótesis: liberar un bloqueado = ${s.knobs.releaseLocked} · re-enrolar un liberado = ${s.knobs.reenroll} · transiciones = ${s.knobs.transitions || 'checkin'}`)
+    console.log(`hipótesis: desenrolar un bloqueado = ${s.knobs.releaseLocked} · re-enrolar un desenrolado = ${s.knobs.reenroll} · transiciones = ${s.knobs.transitions || 'checkin'}`)
     console.log(`fallas: ${s.faults.length ? s.faults.map((x) => `${x.op} HTTP ${x.status} ${x.code} ×${x.times}`).join(', ') : 'ninguna'}`)
     console.log(`equipos (${s.devices.length}):`)
     for (const d of s.devices) console.log(`  ${d.imei}  ${d.marketName.padEnd(18)} ${describe(d).padEnd(26)} ${d.tenant}`)
@@ -260,7 +260,7 @@ switch (cmd) {
   case 'knob': {
     const key = { 'release-locked': 'releaseLocked', 'reenroll': 'reenroll', 'transitions': 'transitions' }[f._[0]] || f._[0]
     const k = await api('POST', '/knobs', { [key]: f._[1] })
-    console.log(`liberar un bloqueado = ${k.releaseLocked} · re-enrolar un liberado = ${k.reenroll} · transiciones = ${k.transitions}`)
+    console.log(`desenrolar un bloqueado = ${k.releaseLocked} · re-enrolar un desenrolado = ${k.reenroll} · transiciones = ${k.transitions}`)
     break
   }
   case 'fault':

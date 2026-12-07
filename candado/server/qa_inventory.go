@@ -115,7 +115,7 @@ func (s *Server) qaInventory(fresh bool) *qaInventory {
 	for _, it := range items {
 		if it.Kind == "released" && it.IMEI == s.st.QAReleasePending {
 			s.st.QAReleasePending = ""
-			s.event(Event{Source: "qa", Op: "release", Detail: it.IMEI + " ya figura liberado en la plataforma: deja de estar pendiente"})
+			s.event(Event{Source: "qa", Op: "release", Detail: it.IMEI + " ya figura desenrolado en la plataforma: deja de estar pendiente"})
 			s.save()
 		}
 	}

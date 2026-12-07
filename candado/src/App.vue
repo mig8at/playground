@@ -35,7 +35,7 @@ function savePref(key, value) { try { localStorage.setItem(key, value) } catch {
 // ---- el celular ----
 function deviceState(d) {
   const pending = d.transition === 'lock' ? ' · bloqueo pendiente' : d.transition === 'unlock' ? ' · desbloqueo pendiente' : ''
-  if (d.enrollment === 'released') return d.locked ? { label: 'liberado y bloqueado' + pending, cls: 'bad' } : { label: 'liberado' + pending, cls: 'muted' }
+  if (d.enrollment === 'released') return d.locked ? { label: 'desenrolado y bloqueado' + pending, cls: 'bad' } : { label: 'desenrolado' + pending, cls: 'muted' }
   if (d.ready && !d.locked) return { label: 'enrolado, sin configurar' + pending, cls: 'warn' }
   return d.locked ? { label: 'bloqueado' + pending, cls: 'warn' } : { label: 'enrolado' + pending, cls: pending ? 'warn' : 'ok' }
 }
@@ -43,7 +43,7 @@ const phone = computed(() => state.value.devices.find((d) => d.imei === state.va
 const lineage = computed(() => state.value.lineage || [])
 const running = ref(false)
 const liveNew = ref('')
-const OP_LABEL = { upload: 'Enrolar', lock: 'Bloquear', unlock: 'Desbloquear', release: 'Liberar', phone: 'Vendido a crédito', focus: 'Pasa a ser el celular del crédito', checkin: 'El teléfono se conectó' }
+const OP_LABEL = { upload: 'Enrolar', lock: 'Bloquear', unlock: 'Desbloquear', release: 'Desenrolar', phone: 'Vendido a crédito', focus: 'Pasa a ser el celular del crédito', checkin: 'El teléfono se conectó' }
 // Cada cambio de estado de los IMEI de este celular, en orden: lo que pidió el gateway y lo que respondió la plataforma.
 const timeline = computed(() => {
   // Mientras corre un cambio, también el equipo de reemplazo: así se lo ve enrolarse (y bloquearse) en vivo.
@@ -252,11 +252,11 @@ async function loadInventory(fresh = false) {
   inv.value.loading = false
 }
 const INV_KIND = {
-  ready: { label: 'listo', cls: 'ok', title: 'Enrolado y en Ready For Use: un cambio llega hasta liberarlo (con SOLD_FOR_CASH)' },
+  ready: { label: 'listo', cls: 'ok', title: 'Enrolado y en Ready For Use: un cambio llega hasta desenrolarlo (con SOLD_FOR_CASH)' },
   active: { label: 'activo', cls: 'ok', title: 'Enrolado y activo' },
   locked: { label: 'bloqueado', cls: 'bad', title: 'Enrolado y bloqueado' },
-  transition: { label: 'enrolado · en cola', cls: 'warn', title: 'Enrolado, con una transición en cola: mientras tanto la plataforma no deja liberarlo' },
-  released: { label: 'liberado', cls: 'muted', title: 'Liberado: no sirve ni como actual ni como nuevo (volver a enrolarlo da 409)' },
+  transition: { label: 'enrolado · en cola', cls: 'warn', title: 'Enrolado, con una transición en cola: mientras tanto la plataforma no deja desenrolarlo' },
+  released: { label: 'desenrolado', cls: 'muted', title: 'Desenrolado: no sirve ni como actual ni como nuevo (volver a enrolarlo da 409)' },
   free: { label: 'libre', cls: 'muted', title: 'La plataforma no lo tiene: sirve como equipo nuevo' },
   unknown: { label: 'sin respuesta', cls: 'bad', title: 'La consulta falló' },
 }
@@ -392,7 +392,7 @@ const kindOfStatus = (c) => {
   const d = c?.body?.devices?.[0]
   if (!c?.ok || !d) return { kind: 'unknown', label: c?.error || `HTTP ${c?.status || '—'}` }
   const q = d.transitionQueue || []
-  if (d.stateInfo === 'Released') return { kind: 'released', label: 'liberado' }
+  if (d.stateInfo === 'Released') return { kind: 'released', label: 'desenrolado' }
   if (q.length) return { kind: 'transition', label: `${d.stateInfo || '—'}, con «${q.join(', ')}» en cola` }
   if (d.stateInfo === 'Ready For Use') return { kind: 'ready', label: 'Ready For Use: listo para cambiar' }
   return { kind: d.stateInfo ? 'active' : 'free', label: d.stateInfo || 'la plataforma no lo tiene' }
@@ -418,7 +418,7 @@ async function qaWatch(imei) {
     if (k.kind !== 'unknown') qaPatchItem(imei, k.kind)
     if (k.kind === 'ready') qaLog('Listo', imei, `${name} llegó a «Ready For Use» en ${qaElapsed(imei)}: subió a «Enrolados en Trustonic» y sirve como equipo actual`)
     if (k.kind !== 'transition') break
-    if (i === QA_WATCH_POLLS - 1) qaLog('Esperar', imei, `${name} quedó en cola a los 4 minutos: no se puede liberar. Lo podés quitar de la lista con el tacho.`, 'warn')
+    if (i === QA_WATCH_POLLS - 1) qaLog('Esperar', imei, `${name} quedó en cola a los 4 minutos: no se puede desenrolar. Lo podés quitar de la lista con el tacho.`, 'warn')
   }
   const { [imei]: _, ...rest } = qaWatching.value
   qaWatching.value = rest
@@ -451,7 +451,7 @@ function cardLock(x) {
   if (x.kind === 'locked') return { label: 'bloqueado', cls: 'bad', locked: true }
   return { label: x.kind === 'free' ? 'sin enrolar' : 'desbloqueado', cls: x.kind === 'free' ? 'muted' : 'ok', locked: false }
 }
-const cardEnroll = (x) => (x.kind === 'free' ? 'no enrolado' : x.kind === 'released' ? 'liberado' : x.kind === 'unknown' ? 'sin consultar'
+const cardEnroll = (x) => (x.kind === 'free' ? 'no enrolado' : x.kind === 'released' ? 'desenrolado' : x.kind === 'unknown' ? 'sin consultar'
   : x.kind === 'transition' ? 'enrolado · en cola' : x.kind === 'ready' ? 'enrolado · listo para cambiar' : 'enrolado')
 // El candado de la tarjeta: cerrado si está bloqueado (o va a quedar bloqueado), abierto si no. Un virtual, uno sin
 // enrolar o uno con una orden en cola no se puede tocar.
@@ -460,10 +460,10 @@ const cardCanToggle = (x) => !x.virtual && !qaBusy.value && !qaSwapRunning.value
   && !(x.imei === qaImei.value && qaNow.value.pending)
 // Todo lo que no entra en la tarjeta va en el tooltip.
 function cardTip(x) {
-  const t = [`${x.name || x.imei} · ${x.virtual ? 'IMEI virtual: sin teléfono físico, se enrola y se libera, nunca se bloquea' : 'teléfono real'}`,
+  const t = [`${x.name || x.imei} · ${x.virtual ? 'IMEI virtual: sin teléfono físico, se enrola y se desenrola, nunca se bloquea' : 'teléfono real'}`,
     `${cardLock(x).label} · ${cardEnroll(x)}`]
   if (invCredit(x)) t.push(`equipo del crédito ${invCredit(x)} en qa`)
-  if (x.holder) t.push(`lo tiene ${x.holder}: no se libera`)
+  if (x.holder) t.push(`lo tiene ${x.holder}: no se desenrola`)
   if (x.imei === qaImei.value && qa.value.device) t.push(qa.value.device.lastCheckIn ? `último contacto ${clock(qa.value.device.lastCheckIn)}` : 'nunca se conectó')
   if (x.kind === 'free') t.push(x.imei === qaNewImei.value ? 'es el IMEI nuevo del cambio' : 'libre: tocalo para usarlo como IMEI nuevo del cambio (el cambio lo enrola)')
   else t.push(x.imei === qaImei.value ? 'es el equipo actual del cambio' : 'tocalo para que sea el equipo actual del cambio')
@@ -567,10 +567,10 @@ const qaSwapConfirm = ref(false)
 const qaSwapRunning = ref(false)
 const qaSwapResult = ref(null)
 const qaSwapBlocked = computed(() => !qa.value.up ? 'el gateway QA no contesta'
-  : qa.value.releasePending ? `el último cambio dejó sin liberar ${qa.value.releasePending}: liberalo primero`
-  : qa.value.device?.transitionQueue?.length ? `el actual tiene «${qa.value.device.transitionQueue.join(', ')}» en cola y la plataforma no lo deja liberar mientras tanto: hace falta un virtual enrolado que no esté en cola`
+  : qa.value.releasePending ? `el último cambio dejó sin desenrolar ${qa.value.releasePending}: desenrolalo primero`
+  : qa.value.device?.transitionQueue?.length ? `el actual tiene «${qa.value.device.transitionQueue.join(', ')}» en cola y la plataforma no lo deja desenrolar mientras tanto: hace falta un virtual enrolado que no esté en cola`
   : !qaOthers.value.length ? `hace falta un segundo teléfono de pruebas en ${qa.value.config || 'qa-phones.json'}`
-    : !qa.value.release && !qaFocusVirtual.value ? `liberar está apagado en ${qa.value.config || 'qa-phones.json'}${qa.value.releaseWhy ? ': ' + qa.value.releaseWhy : ''}`
+    : !qa.value.release && !qaFocusVirtual.value ? `desenrolar está apagado en ${qa.value.config || 'qa-phones.json'}${qa.value.releaseWhy ? ': ' + qa.value.releaseWhy : ''}`
       : '')
 async function qaSwap() {
   if (!qaSwapConfirm.value) { qaSwapConfirm.value = true; return }
@@ -610,7 +610,7 @@ async function qaRetryRelease() {
   qaBusy.value = true
   try {
     const out = await api('POST', '/qa/retry-release', { confirm: qa.value.releasePending })
-    if (!out.ok) qaRetryError.value = `La plataforma no lo liberó: HTTP ${out.call?.status || '—'}${out.call?.code ? ' · ' + out.call.code : ''}`
+    if (!out.ok) qaRetryError.value = `La plataforma no lo desenroló: HTTP ${out.call?.status || '—'}${out.call?.code ? ' · ' + out.call.code : ''}`
   } catch (e) { qaRetryError.value = e.message }
   qaBusy.value = false
   await loadQa()
@@ -634,7 +634,7 @@ const FLOW = [
   { id: 'lock_new', label: 'Bloquear el nuevo', name: 'Bloquear el IMEI nuevo', mora: true },
   { id: 'unlock_old', label: 'Desbloquear el actual', name: 'Desbloquear el IMEI actual', mora: true },
   { id: 'save', label: 'Guardar en la base', name: 'Guardar el cambio en la base' },
-  { id: 'release_old', label: 'Liberar el actual', name: 'Liberar el IMEI actual' },
+  { id: 'release_old', label: 'Desenrolar el actual', name: 'Desenrolar el IMEI actual' },
 ]
 // Las marcas viven en el servidor: valen también para un cambio que llega de afuera (el backoffice por el gateway).
 const failAt = computed(() => new Set(state.value.failAt || []))
@@ -788,7 +788,7 @@ async function runSwap() {
 }
 
 // ---- el registro del cambio, para auditoría (lo que pide CORE-654) ----
-const SWAP_STATUS = { completed: 'completado', release_pending: 'falta liberar el anterior', failed: 'no se hizo', inconsistent: 'inconsistente' }
+const SWAP_STATUS = { completed: 'completado', release_pending: 'falta desenrolar el anterior', failed: 'no se hizo', inconsistent: 'inconsistente' }
 const fullTime = (t) => (t ? new Date(t).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'medium', hour12: false }) : '—')
 function auditFields(r) {
   return [
@@ -805,7 +805,7 @@ function auditFields(r) {
     ['Mensaje enviado', r.otpMessage],
     ['Resultado del código', r.otpResult],
     ['Quién lo pidió y confirmó', r.actor],
-    ['Liberar el anterior', r.releaseResult],
+    ['Desenrolar el anterior', r.releaseResult],
     ['Enrolar el nuevo', r.enrollResult],
     ['Cambio efectivo', r.effectiveAt ? fullTime(r.effectiveAt) : 'no se hizo'],
     ['Estado', SWAP_STATUS[r.status] || r.status],
@@ -816,12 +816,12 @@ const swapHistory = computed(() => (state.value.swaps || []).slice().reverse())
 // ---- las hipótesis ----
 const KNOBS = {
   releaseLocked: {
-    title: 'Liberar un equipo bloqueado',
+    title: 'Desenrolar un equipo bloqueado',
     options: {
       reject_request: 'Rechaza el pedido entero: HTTP 422, DEVICE_STATE_NOT_PERMIT_ACTION (lo que documenta la colección del gateway)',
       reject: 'Lo rechaza equipo por equipo: HTTP 200 con success false, DEVICE_NOT_ALLOWED_DEREGISTER',
-      release_unlocked: 'Lo libera y el equipo queda desbloqueado',
-      release_still_locked: 'Lo libera pero queda bloqueado, y ya nadie lo puede desbloquear',
+      release_unlocked: 'Lo desenrola y el equipo queda desbloqueado',
+      release_still_locked: 'Lo desenrola pero queda bloqueado, y ya nadie lo puede desbloquear',
     },
   },
   transitions: {
@@ -833,7 +833,7 @@ const KNOBS = {
     },
   },
   reenroll: {
-    title: 'Volver a enrolar un IMEI liberado',
+    title: 'Volver a enrolar un IMEI desenrolado',
     options: { allow: 'Se puede', reject: 'No se puede (DEVICE_UID_EXIST)' },
   },
 }
@@ -900,7 +900,7 @@ const WIRE_OP = {
   query: { label: 'Consultar el equipo', from: 'GET /devices/status' },
   lock: { label: 'Bloquear', from: 'POST /devices/lock' },
   unlock: { label: 'Desbloquear', from: 'POST /devices/unlock' },
-  release: { label: 'Liberar', from: 'PUT /devices/release' },
+  release: { label: 'Desenrolar (Trustonic: release)', from: 'PUT /devices/release' },
   pinunlock: { label: 'Desbloquear con PIN', from: 'POST /devices/pin-unlock' },
   notify: { label: 'Mandar un aviso al equipo', from: 'POST /devices/notify' },
   'query/batchAction': { label: 'Ver un lote de bloqueos', from: 'GET /batch/{id}' },
@@ -976,12 +976,12 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
                 <button type="button" class="region-action" :disabled="!cardCanToggle(x)" :aria-pressed="cardLocked(x)"
                   :title="x.virtual ? 'Un virtual no tiene teléfono: no se bloquea ni se desbloquea' : !cardCanToggle(x) ? 'Ahora no se puede: tiene una orden en cola o el equipo está ocupado' : cardLocked(x) ? 'Está bloqueado: tocá para desbloquearlo (pide confirmar)' : 'Está desbloqueado: tocá para bloquearlo (pide confirmar; le llega al teléfono de verdad)'"
                   :aria-label="cardLocked(x) ? 'Desbloquear' : 'Bloquear'" @click="cardAct(x, cardLocked(x) ? 'unlock' : 'lock')"><span class="ui-icon" :data-icon="cardLocked(x) ? 'lock' : 'unlock'" aria-hidden="true"></span></button>
-                <button v-if="!x.virtual || x.kind !== 'ready'" type="button" class="region-action" :disabled="qaBusy || inv.loading" title="Volver a consultar la plataforma real: si pasó de estado (enrolado, en cola, bloqueado o liberado)" aria-label="Volver a consultar el estado" @click="cardStatus(x)"><span class="ui-icon" :class="{ spin: inv.loading }" data-icon="refresh" aria-hidden="true"></span></button>
+                <button v-if="!x.virtual || x.kind !== 'ready'" type="button" class="region-action" :disabled="qaBusy || inv.loading" title="Volver a consultar la plataforma real: si pasó de estado (enrolado, en cola, bloqueado o desenrolado)" aria-label="Volver a consultar el estado" @click="cardStatus(x)"><span class="ui-icon" :class="{ spin: inv.loading }" data-icon="refresh" aria-hidden="true"></span></button>
               </div>
             </div>
             <div class="dev-chips">
               <span class="dev-tag">{{ x.virtual ? 'virtual' : 'real' }}</span>
-              <span class="inv-kind" :class="INV_KIND[x.kind]?.cls">{{ { ready: 'listo', active: 'enrolado', locked: 'bloqueado', transition: 'en cola', free: 'libre', released: 'liberado' }[x.kind] || 'sin consultar' }}</span>
+              <span class="inv-kind" :class="INV_KIND[x.kind]?.cls">{{ { ready: 'listo', active: 'enrolado', locked: 'bloqueado', transition: 'en cola', free: 'libre', released: 'desenrolado' }[x.kind] || 'sin consultar' }}</span>
               <span v-if="cardRole(x)" class="dev-tag">· {{ cardRole(x) }}</span>
               <span v-if="invCredit(x)" class="small muted">· crédito {{ invCredit(x) }}</span>
             </div>
@@ -1019,7 +1019,7 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
           <div v-show="qaNewOpen" class="region-body">
             <p v-if="!qaNewList.length" class="hint inv-pad">{{ inv.loading ? 'Consultando…' : 'No quedan libres: generá más con el +.' }}</p>
             <div v-for="x in qaNewList" :key="x.imei" class="phone-card dev-card new-card" :class="{ stuck: x.kind === 'transition' && !qaWatching[x.imei], waiting: !!qaWatching[x.imei] }" :role="x.kind === 'free' ? 'button' : null" :tabindex="x.kind === 'free' ? 0 : null"
-              :title="x.kind === 'free' ? `${x.name} · libre: la plataforma no lo tiene.\n${x.imei === qaNewImei ? 'Es el IMEI nuevo del cambio.' : 'Tocalo para usarlo como IMEI nuevo (el cambio lo enrola).'}` : `${x.name} · enrolado, pero con «${(x.queue || []).join(', ')}» en cola: no se puede liberar ni usar como nuevo.`"
+              :title="x.kind === 'free' ? `${x.name} · libre: la plataforma no lo tiene.\n${x.imei === qaNewImei ? 'Es el IMEI nuevo del cambio.' : 'Tocalo para usarlo como IMEI nuevo (el cambio lo enrola).'}` : `${x.name} · enrolado, pero con «${(x.queue || []).join(', ')}» en cola: no se puede desenrolar ni usar como nuevo.`"
               @click="x.kind === 'free' && !qaWatching[x.imei] && !qaSwapRunning && invPickNew(x)" @keydown.enter.self="x.kind === 'free' && !qaSwapRunning && invPickNew(x)">
               <div class="phone-top">
                 <span class="ui-icon dev-icon phone-icon" :class="x.kind === 'transition' ? 'warn' : ''" data-icon="phone" aria-hidden="true"></span>
@@ -1076,7 +1076,7 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
           </div>
           <div v-for="d in pendingImeis" :key="d.imei" class="pending-row">
             <span v-if="d.transition" class="small">…{{ d.imei.slice(-4) }}: {{ d.transition === 'lock' ? 'bloqueo' : 'desbloqueo' }} aceptado, el teléfono todavía no lo aplicó</span>
-            <span v-else class="small">…{{ d.imei.slice(-4) }}: enrolado, el teléfono todavía no se configuró (la plataforma no deja liberarlo así)</span>
+            <span v-else class="small">…{{ d.imei.slice(-4) }}: enrolado, el teléfono todavía no se configuró (la plataforma no deja desenrolarlo así)</span>
             <button type="button" class="btn btn-ghost btn-xs" @click="checkinImei(d.imei)">El teléfono se conectó</button>
           </div>
           <div v-if="swapHistory.length" class="swap-history">
@@ -1141,7 +1141,7 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
       <div v-else class="region-head"><span>Cambiar el IMEI</span></div>
       <div v-if="env === 'qa' && qaTab === 'swap'" class="region-body">
         <div class="page">
-          <p class="intro">El cambio por garantía contra la <strong>plataforma real</strong>, en el mismo orden seguro de local: enrola el teléfono nuevo, lo bloquea si el actual está en mora, desbloquea el actual y lo <strong>libera</strong>. Sin crédito ni código del cliente: es la plataforma sola.</p>
+          <p class="intro">El cambio por garantía contra la <strong>plataforma real</strong>, en el mismo orden seguro de local: enrola el teléfono nuevo, lo bloquea si el actual está en mora, desbloquea el actual y lo <strong>desenrola</strong>. Sin crédito ni código del cliente: es la plataforma sola.</p>
           <dl class="facts">
             <dt>IMEI actual</dt><dd class="mono">{{ qaImei || '—' }}<span v-if="qaPhoneName(qaImei)" class="muted"> · {{ qaPhoneName(qaImei) }}</span></dd>
             <dt>Estado</dt><dd>{{ qaNow.label }}</dd>
@@ -1154,17 +1154,17 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
             </select>
           </div>
           <div class="swap-opts">
-            <button type="button" class="btn btn-sm" :class="qaSwapConfirm ? 'btn-destructive' : ''" :disabled="qaSwapRunning || qaBusy || !!qaSwapBlocked || !qaNewImei" @click="qaSwap">{{ qaSwapRunning ? 'Cambiando…' : qaSwapConfirm ? `Sí, cambiar y liberar ${qaImei}` : 'Cambiar IMEI' }}</button>
+            <button type="button" class="btn btn-sm" :class="qaSwapConfirm ? 'btn-destructive' : ''" :disabled="qaSwapRunning || qaBusy || !!qaSwapBlocked || !qaNewImei" @click="qaSwap">{{ qaSwapRunning ? 'Cambiando…' : qaSwapConfirm ? `Sí, cambiar y desenrolar ${qaImei}` : 'Cambiar IMEI' }}</button>
             <button v-if="qaSwapConfirm" type="button" class="btn btn-ghost btn-sm" @click="qaSwapConfirm = false">Cancelar</button>
           </div>
           <div v-if="qaSwapConfirm" class="small">Saca el {{ qaImei }} de la plataforma real y no tiene vuelta atrás. Avisale antes a quien tiene los dos teléfonos.</div>
           <div v-if="qa.releasePending" class="alert alert-warn" role="note">
             <span class="alert-icon ui-icon" data-icon="alert" aria-hidden="true"></span>
-            <div class="alert-title">Falta liberar {{ qa.releasePending }}</div>
+            <div class="alert-title">Falta desenrolar {{ qa.releasePending }}</div>
             <div class="alert-desc">
-              <p>El cambio pasó al teléfono nuevo, pero la plataforma no liberó el anterior (en el backoffice queda «falta liberar» y se reintenta solo). Si todavía tiene una orden en cola, esperá a que el teléfono la aplique.</p>
+              <p>El cambio pasó al teléfono nuevo, pero la plataforma no desenroló el anterior (en el backoffice queda «falta desenrolar» y se reintenta solo). Si todavía tiene una orden en cola, esperá a que el teléfono la aplique.</p>
               <div class="swap-opts">
-                <button type="button" class="btn btn-xs" :class="qaRetryConfirm ? 'btn-destructive' : 'btn-secondary'" :disabled="qaBusy" @click="qaRetryRelease">{{ qaRetryConfirm ? `Sí, liberar ${qa.releasePending}` : 'Reintentar liberar' }}</button>
+                <button type="button" class="btn btn-xs" :class="qaRetryConfirm ? 'btn-destructive' : 'btn-secondary'" :disabled="qaBusy" @click="qaRetryRelease">{{ qaRetryConfirm ? `Sí, desenrolar ${qa.releasePending}` : 'Reintentar desenrolar' }}</button>
                 <button v-if="qaRetryConfirm" type="button" class="btn btn-ghost btn-xs" @click="qaRetryConfirm = false">Cancelar</button>
                 <button v-if="qaIsVirtual(qa.releasePending)" type="button" class="btn btn-xs" :class="qaForgetConfirm ? 'btn-destructive' : 'btn-ghost'" :disabled="qaBusy" :title="'Es virtual: si quedó trabado en cola puede no destrabarse nunca. Deja de frenar los cambios; en la plataforma sigue enrolado.'" @click="qaForgetRelease">{{ qaForgetConfirm ? 'Sí, dejar de esperarlo' : 'Dejar de esperarlo' }}</button>
                 <button v-if="qaForgetConfirm" type="button" class="btn btn-ghost btn-xs" @click="qaForgetConfirm = false">Cancelar</button>
@@ -1240,7 +1240,7 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
       </div>
       <div v-else class="region-body">
         <div class="page">
-          <p class="intro">El IMEI nuevo se revisa solo al pegarlo o al teclear el último dígito; «Pedir el cambio» le manda un código al cliente y, con el código bien, corre el cambio por garantía, en el orden seguro: enrolar el nuevo, (con mora: bloquear el nuevo y desbloquear el actual), guardar en la base y liberar el actual al final. Lo hace el <strong>merchant-gateways real</strong> contra la plataforma simulada. A la derecha, dónde falla y las hipótesis.</p>
+          <p class="intro">El IMEI nuevo se revisa solo al pegarlo o al teclear el último dígito; «Pedir el cambio» le manda un código al cliente y, con el código bien, corre el cambio por garantía, en el orden seguro: enrolar el nuevo, (con mora: bloquear el nuevo y desbloquear el actual), guardar en la base y desenrolar el actual al final. Lo hace el <strong>merchant-gateways real</strong> contra la plataforma simulada. A la derecha, dónde falla y las hipótesis.</p>
           <template v-if="phone">
             <dl class="facts">
               <dt>IMEI actual</dt><dd class="mono">{{ phone.imei }}</dd>
@@ -1333,7 +1333,7 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
             </tr>
           </tbody>
         </table>
-        <div v-else-if="env === 'local'" class="empty-note">Todavía nadie le pidió nada a la plataforma. Cada consulta, enrolamiento, bloqueo o liberación aparece acá.</div>
+        <div v-else-if="env === 'local'" class="empty-note">Todavía nadie le pidió nada a la plataforma. Cada consulta, enrolamiento, bloqueo o desenrolamiento aparece acá.</div>
         <table v-if="env === 'qa' && qaConsole.length" class="wire">
           <thead><tr><th class="dot-col"><span class="sr-only">estado</span></th><th>hora</th><th>qué</th><th>IMEI</th><th>resultado</th></tr></thead>
           <tbody>

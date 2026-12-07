@@ -185,7 +185,7 @@ func (s *Server) credits(target, search string, fresh bool) ([]Credit, error) {
 			case d.Enrollment == "released":
 				c.InCandado = describe(d)
 				if c.Reason == "" {
-					c.Reason = "en Candado el equipo está liberado"
+					c.Reason = "en Candado el equipo está desenrolado"
 				}
 			default:
 				c.InCandado = describe(d)
