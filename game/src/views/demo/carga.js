@@ -211,7 +211,7 @@ function casaParaE(){const R=X.cerraduras;if(!R||X.drone.value)return null;let b
 function puertaParaE(){let best=null,bd=1.3;for(const p of puertasCerca(X.player.x,X.player.z,X.player.feet,1.6)){if(p.trancada())continue;const d=distSeg(X.player.x,X.player.z,p.seg);if(d<bd){bd=d;best=p;}}return best?{p:best,d:bd}:null;}
 // (todas las hojas de esa puerta —la doble de calle tiene dos—: abiertas o cerradas juntas)
 // (y se anota en el estado del mundo: queda así al volver —anotar=false al reponer lo guardado—)
-function alternarPuerta(p,anota=true){const on=!p.abierta;for(const q of puertasCerca(p.cx,p.cz,p.cy,.3))if(Math.hypot(q.cx-p.cx,q.cz-p.cz)<.1&&q.abierta!==on)q.alternar();if(anota)X.anotar('puertas',puertaClave(p),on);}
+function alternarPuerta(p,anota=true){const on=!p.abierta;for(const q of puertasCerca(p.cx,p.cz,p.cy,.3))if(Math.hypot(q.cx-p.cx,q.cz-p.cz)<.1&&q.abierta!==on)q.alternar();if(anota)X.anotar('puertas',puertaClave(p),on);X.world?.refrescarInteriores?.();X.barrios?.refrescarInteriores?.();X.OCULTO_?.invalidar?.();}
 const distSeg=(x,z,[ax,az,bx,bz])=>{const dx=bx-ax,dz=bz-az,l=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/l));return Math.hypot(ax+dx*t-x,az+dz*t-z);};
 // (¿hay una pared en (x, z) a la altura del jugador? la ciudad, los barrios, las casas y sus cercas)
 const enPared=(x,z)=>X.world.collide(x,z,X.RADIUS,false,X.player.feet)||X.barrios.collide(x,z,X.RADIUS,false,X.player.feet)||X.viviendas.collide(x,z,X.RADIUS,false,X.player.feet)||X.casas.collide(x,z,X.RADIUS);

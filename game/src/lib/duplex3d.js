@@ -76,7 +76,9 @@ export function duplexDeLote(B,L,{box,wallAny,color='#ece6da',FLOOR=3}){
    for(const r of rs)for(const [h,f,a0,a1,sg] of [[true,r.y,r.x,r.x+r.w,-1],[true,r.y+r.h,r.x,r.x+r.w,1],[false,r.x,r.y,r.y+r.h,-1],[false,r.x+r.w,r.y,r.y+r.h,1]]){
     const losa=a=>{const x=h?a:f+sg*.05,z=h?f+sg*.05:a;return !enHueco(x,z)&&enLote(h?a:f+sg*.3,h?f+sg*.3:a);};
     let t0=null;for(let a=a0;a<a1-1e-6;a+=.05){const b=Math.min(a+.05,a1),ok=losa((a+b)/2);if(ok&&t0==null)t0=a;if(t0!=null&&(!ok||b>=a1-1e-6)){const t1=ok?b:a,m=(t0+t1)/2,len=t1-t0;t0=null;if(len<.04)continue;
-     cs.push(h?{x:m,y:y0-DUPLEX3D.canto,z:f,sx:len,sy:DUPLEX3D.canto,sz:.12,color:'#e2d6bf',f:L.floors-1}:{x:f,y:y0-DUPLEX3D.canto,z:m,sx:.12,sy:DUPLEX3D.canto,sz:len,color:'#e2d6bf',f:L.floors-1});}}}}
+     cs.push(h?{x:m,y:y0-DUPLEX3D.canto,z:f,sx:len,sy:DUPLEX3D.canto,sz:.12,color:'#e2d6bf',f:L.floors-1}:{x:f,y:y0-DUPLEX3D.canto,z:m,sx:.12,sy:DUPLEX3D.canto,sz:len,color:'#e2d6bf',f:L.floors-1});
+     // Listón de sombra grafito bajo el canto del entrepiso (mejoras-3d/casas.md §10)
+     cs.push(h?{x:m,y:y0-DUPLEX3D.canto-.035,z:f,sx:len,sy:.035,sz:.08,color:'#3a3d40',f:L.floors-1}:{x:f,y:y0-DUPLEX3D.canto-.035,z:m,sx:.08,sy:.035,sz:len,color:'#3a3d40',f:L.floors-1});}}}}
   for(const c of cs){box(c.x,c.y,c.z,c.sx,c.sy,c.sz,c.color,c.f,c.ry||0);if(c.baranda)cajasBaranda.push(c);}}
  const enRect=(r,x,z)=>x>r.x&&x<r.x+r.w&&z>r.y&&z<r.y+r.h;
  return {nivel:y0,cajasBaranda,// (las cajas de la baranda, a nivel —sin la planta baja levantada—: para medir que no asomen por el tejado)

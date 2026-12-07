@@ -14,7 +14,9 @@
 //    atraviesan: de más.
 // Las coordenadas son las del plano: x y z del mundo (el `y` del plano es z).
 
-const EPS=1e-6,TOQUE=.02;
+import {cierreDeTabique} from './unidades.js';
+
+const EPS=1e-6,TOQUE=.02,RESTO_VANO=.35;
 
 // Las celdas de un piso: {i, tipo, id, x0, z0, x1, z1}. tipo: 'cuarto' (id: el del cuarto), 'pasillo' (id: el tramo), 'nucleo'.
 export function celdasDePiso(L,nivel){const lv=L?.levels?.[nivel];if(!lv)return [];const out=[];
@@ -28,22 +30,36 @@ export function celdaDe(L,celdas,x,z){let mejor=-2;for(const c of celdas)if(dent
  return mejor>=0?mejor:enLote(L,x,z)?-2:-1;}
 
 // Los huecos de un piso: {x0, z0, x1, z1, a, b, tipo, i}: a y b, las celdas de cada lado (-1, la calle). Sólo los que dejan pasar:
+//  · el borde que comparten dos celdas sin muro opaco: dos tramos de pasillo, el pasillo y el núcleo, o cualquier tabique abierto,
+//    de vidrio o de rejas (cierreDeTabique < 2 —igual que town3d.js—);
 //  · las puertas sin hoja (vanos) o con la hoja abierta —`puertas`: los índices en lv.doors que están abiertas; sin él, las que vienen
 //    abiertas del plano—;
-//  · las ventanas abiertas —`abiertas`: sus índices en lv.windows; sin él, ninguna: cerrada, el paño tapa, como en el juego—;
-//  · el borde que comparten dos celdas sin pared —dos tramos de pasillo, o el pasillo y el núcleo—.
+//  · las ventanas abiertas —`abiertas`: sus índices en lv.windows; sin él, ninguna: cerrada, el paño tapa, como en el juego—.
 export function huecosDePiso(L,nivel,{abiertas=null,puertas=null,celdas=celdasDePiso(L,nivel)}={}){const lv=L?.levels?.[nivel];if(!lv)return [];const out=[];
+ // (bordes compartidos sin tabique opaco: pasillos/núcleo entre sí, o pares donde cierreDeTabique < 2 —abierto 0, vidrio 1, reja 1,5—)
+ const porId=new Map((lv.rooms||[]).map(q=>[q.id,q]));
+ const regDe=c=>{if(c.tipo==='pasillo')return {id:'pasillo',tipo:'pasillo'};if(c.tipo==='nucleo')return {id:'nucleo',tipo:'nucleo'};
+  const q=porId.get(c.id);return q?{id:'r'+q.id,tipo:q.type,unidad:q.unit,abierto:!!q.abierto,libre:!!q.libre}:null;};
+ const rango=(r,otro)=>!r?-1:r.tipo==='nucleo'?2:cierreDeTabique(r,otro);
+ const abiertoPar=new Set(),par=(a,b)=>a<b?a+','+b:b+','+a;
+ for(let u=0;u<celdas.length;u++)for(let v=u+1;v<celdas.length;v++){const A=celdas[u],B=celdas[v];
+  let libre=A.tipo!=='cuarto'&&B.tipo!=='cuarto';
+  if(!libre){const rA=regDe(A),rB=regDe(B);libre=Math.max(rango(rA,rB?.id),rango(rB,rA?.id))<2;}
+  if(!libre)continue;
+  for(const [ax,bx] of [[A.x1,B.x0],[A.x0,B.x1]])if(Math.abs(ax-bx)<EPS){const z0=Math.max(A.z0,B.z0),z1=Math.min(A.z1,B.z1);if(z1-z0>TOQUE){out.push({x0:ax,z0,x1:ax,z1,a:A.i,b:B.i,tipo:'abierto',i:-1});abiertoPar.add(par(A.i,B.i));}}
+  for(const [az,bz] of [[A.z1,B.z0],[A.z0,B.z1]])if(Math.abs(az-bz)<EPS){const x0=Math.max(A.x0,B.x0),x1=Math.min(A.x1,B.x1);if(x1-x0>TOQUE){out.push({x0,z0:az,x1,z1:az,a:A.i,b:B.i,tipo:'abierto',i:-1});abiertoPar.add(par(A.i,B.i));}}}
  // (de qué celdas es un segmento: se mira un poco a cada lado de su punto medio)
  const lados=(x0,z0,x1,z1)=>{const mx=(x0+x1)/2,mz=(z0+z1)/2,h=Math.abs(z0-z1)<EPS;const p=h?[[mx,mz-TOQUE*5],[mx,mz+TOQUE*5]]:[[mx-TOQUE*5,mz],[mx+TOQUE*5,mz]];
   return p.map(([x,z])=>{let k=-1;for(const c of celdas)if(x>c.x0&&x<c.x1&&z>c.z0&&z<c.z1){k=c.i;break;}return k>=0?k:enLote(L,x,z)?-2:-1;});};
- const poner=(s,tipo,i)=>{const [a,b]=lados(s.x0,s.y0,s.x1,s.y1);if(a===-2||b===-2||a===b)return;out.push({x0:s.x0,z0:s.y0,x1:s.x1,z1:s.y1,a,b,tipo,i});};
- (lv.doors||[]).forEach((d,i)=>{const pasa=puertas?puertas.has(i):(!d.hoja||d.abierta);if(pasa)poner(d,'puerta',i);});
+ const poner=(s,tipo,i,estirar=false)=>{let x0=s.x0,z0=s.y0,x1=s.x1,z1=s.y1;const [a,b]=lados(x0,z0,x1,z1);if(a===-2||b===-2||a===b)return;
+  if(a>=0&&b>=0&&abiertoPar.has(par(a,b)))return;
+  // (un vano abierto sin hoja cuyo resto hasta la fachada o el tabique perpendicular no se dibuja en 3D —town3d RESTO_ABIERTO—: se estira al borde común)
+  if(estirar&&a>=0&&b>=0){const A=celdas[a],B=celdas[b],h=Math.abs(z0-z1)<EPS;
+   if(h){const u0=Math.max(A.x0,B.x0),u1=Math.min(A.x1,B.x1),lo=Math.min(x0,x1),hi=Math.max(x0,x1);x0=lo-u0<=RESTO_VANO?u0:lo;x1=u1-hi<=RESTO_VANO?u1:hi;}
+   else{const u0=Math.max(A.z0,B.z0),u1=Math.min(A.z1,B.z1),lo=Math.min(z0,z1),hi=Math.max(z0,z1);z0=lo-u0<=RESTO_VANO?u0:lo;z1=u1-hi<=RESTO_VANO?u1:hi;}}
+  out.push({x0,z0,x1,z1,a,b,tipo,i});};
+ (lv.doors||[]).forEach((d,i)=>{const pasa=puertas?puertas.has(i):(!d.hoja||d.abierta);if(pasa)poner(d,'puerta',i,!!(d.wide&&!d.hoja));});
  (lv.windows||[]).forEach((w,i)=>{if(abiertas?.has(i))poner(w,'ventana',i);});
- // (bordes compartidos entre pasillos y el núcleo: el tramo común de dos lados que se tocan)
- const libres=celdas.filter(c=>c.tipo!=='cuarto');
- for(let u=0;u<libres.length;u++)for(let v=u+1;v<libres.length;v++){const A=libres[u],B=libres[v];
-  for(const [ax,bx] of [[A.x1,B.x0],[A.x0,B.x1]])if(Math.abs(ax-bx)<EPS){const z0=Math.max(A.z0,B.z0),z1=Math.min(A.z1,B.z1);if(z1-z0>TOQUE)out.push({x0:ax,z0,x1:ax,z1,a:A.i,b:B.i,tipo:'abierto',i:-1});}
-  for(const [az,bz] of [[A.z1,B.z0],[A.z0,B.z1]])if(Math.abs(az-bz)<EPS){const x0=Math.max(A.x0,B.x0),x1=Math.min(A.x1,B.x1);if(x1-x0>TOQUE)out.push({x0,z0:az,x1,z1:az,a:A.i,b:B.i,tipo:'abierto',i:-1});}}
  return out;}
 
 // (el ángulo de un punto desde la cámara, relativo a `c`, en (-π, π])
@@ -64,6 +80,8 @@ export function cuartosVisibles(L,nivel,cam,{margen=35,abiertas=null,puertas=nul
  const todo=ancho>=Math.PI-1e-9;
  // (el centro de una celda, para saber de qué lado de un hueco queda)
  const centro=k=>{const q=celdas[k];return [(q.x0+q.x1)/2,(q.z0+q.z1)/2];};
+ // (celdas ya cruzadas estando justo sobre la línea del hueco —evita dar vueltas en una esquina de 4 celdas—)
+ const enPunta=new Set([desde]);
  const ir=(celda,c,lo,hi,vino,prof)=>{if(prof>40)return;
   for(const h of por.get(celda)||[]){if(h===vino)continue;const otra=h.a===celda?h.b:h.a,s=lado(h,cam.x,cam.z);
    // (un hueco se cruza sólo alejándose de la cámara: la cámara del lado de la celda en que se está —desde la calle, del lado contrario a
@@ -71,9 +89,18 @@ export function cuartosVisibles(L,nivel,cam,{margen=35,abiertas=null,puertas=nul
    if(celda>=0&&celda!==desde){const [qx,qz]=centro(celda);if(s!==lado(h,qx,qz))continue;}
    if(celda===-1&&otra>=0){const [qx,qz]=centro(otra);if(s===0||s===lado(h,qx,qz))continue;}
    const a=Math.atan2(h.z0-cam.z,h.x0-cam.x),b=Math.atan2(h.z1-cam.z,h.x1-cam.x),largo=Math.hypot(h.x1-h.x0,h.z1-h.z0)||1;
-   // (la cámara sobre la línea del hueco y dentro de su ancho —parada en el vano—: pasa con el mismo abanico)
+   // (la cámara sobre la línea del hueco y dentro de su ancho —parada en el vano—: pasa con el mismo abanico, también con 360°)
    const cruz=Math.abs((h.x1-h.x0)*(cam.z-h.z0)-(h.z1-h.z0)*(cam.x-h.x0))/largo,t=((cam.x-h.x0)*(h.x1-h.x0)+(cam.z-h.z0)*(h.z1-h.z0))/(largo*largo);
-   if(cruz<1e-6&&t>-1e-6&&t<1+1e-6){if(!isFinite(c))continue;vis.add(otra);pasos.push({hueco:h,c,a0:lo,a1:hi,de:celda,a:otra});ir(otra,c,lo,hi,h,prof+1);continue;}
+   if(cruz<1e-6&&t>-1e-6&&t<1+1e-6){
+    if(otra===-1){
+     if(isFinite(c))pasos.push({hueco:h,c,a0:lo,a1:hi,de:celda,a:otra});
+     else if(celda>=0){const [qx,qz]=centro(celda);let nx=-(h.z1-h.z0),nz=h.x1-h.x0;if(nx*(qx-h.x0)+nz*(qz-h.z0)>0){nx=-nx;nz=-nz;}
+      pasos.push({hueco:h,c:Math.atan2(nz,nx),a0:-Math.PI/2,a1:Math.PI/2,de:celda,a:otra});}
+     continue;}
+    vis.add(otra);if(enPunta.has(otra))continue;enPunta.add(otra);
+    if(isFinite(c)){pasos.push({hueco:h,c,a0:lo,a1:hi,de:celda,a:otra});ir(otra,c,lo,hi,h,prof+1);}
+    else ir(otra,NaN,-Math.PI,Math.PI,h,prof+1);
+    continue;}
    // (el hueco, desde su propio centro: abarca menos de 180°; en el marco de `c`, puede caer en cualquiera de sus copias cada 360°)
    const m=Math.atan2((h.z0+h.z1)/2-cam.z,(h.x0+h.x1)/2-cam.x),da=rel(a,m),db=rel(b,m);
    if(!isFinite(c)){vis.add(otra);pasos.push({hueco:h,c:m,a0:Math.min(da,db),a1:Math.max(da,db),de:celda,a:otra});ir(otra,m,Math.min(da,db),Math.max(da,db),h,prof+1);continue;}

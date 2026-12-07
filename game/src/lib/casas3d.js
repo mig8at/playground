@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import {lodInstances} from './lod3d.js';
 import {umbralDetalle} from './niebla-detalle.js';
 import {planHouse,houseColor} from '../engine/vivienda.js';
+import {PALETA} from '../engine/medidas.js';
 
 const ESCALA=5;// la del paquete en la isla: una casa queda de 6 a 11 m
 // casas: plan.isla.casas. celdas: las casillas de las mitades (para el jardín). rampaEn(cx, cy): casillas con rampa.
@@ -40,8 +41,10 @@ export function createCasas(plan,{nature=null,nature2=null,rampaEn=null}={}){
   const FLOR=[['Flowers',1.3],['Plant_1',.8],['Bush_2',.65],['Flowers',1.1],['Plant_3',.7]];
   casas.forEach((c,i)=>{const P=planes[i];if(!P)return;const cs=Math.cos(c.ry),sn=Math.sin(c.ry),W=(lx,lz)=>({x:c.x+lx*cs+lz*sn,z:c.z-lx*sn+lz*cs}),zb=P.d/2+.45;
    const gar=P.openings.find(o=>o.kind==='garage');
+   const jx0=P.body.x0+.2,jx1=Math.min(P.front.x-1.05,P.body.x1-.2),conJard=jx1-jx0>1.1&&!(gar&&jx1>gar.c-gar.w/2-.3&&jx0<gar.c+gar.w/2+.3);
    for(let lx=P.body.x0+.45;lx<=P.body.x1-.45;lx+=.8){if(Math.abs(lx-P.front.x)<1.1||gar&&Math.abs(lx-gar.c)<gar.w/2+.4)continue;const p=W(lx,zb),[hi,s0]=FLOR[Math.floor(h(i*7+Math.round(lx*3),3,61)*FLOR.length)];
-    lod.push({hi,lo:null,paso:2,x:p.x,y:c.nivel+.05,z:p.z,ry:h(i,Math.round(lx*3),62)*6.28,sHi:s0,tint:'#ffffff'});}
+    const enJard=conJard&&lx>=jx0+.15&&lx<=jx1-.15;
+    lod.push({hi,lo:null,paso:2,x:p.x,y:c.nivel+.05+(enJard?.32:0),z:p.z,ry:h(i,Math.round(lx*3),62)*6.28,sHi:s0,tint:'#ffffff'});}
    for(let k=0,lz=P.d/2+.3;lz<P.d/2+2.6;lz+=.62,k++){const p=W(P.front.x+(h(i,k,63)-.5)*.25,lz);piedras.push({x:p.x,y:c.nivel+.08,z:p.z,ry:c.ry+h(k,i,64)*.6,casa:i});}});
   lodItems=lod.map(it=>nature2?it:{...it,hi:it.lo,sHi:it.sLo,lo:null});lodSet=lodInstances(group,{hi:nature2||{},lo:nature},lodItems,{near:it=>umbralDetalle(it.paso||1),capaDe:n=>/tree|pine|palm|birch|willow|stump/i.test(n)?'naturaleza:arboles':'naturaleza:plantas'});}
   // (2026-11-24, Miguel: «que eso solo pasara después del umbral de donde se empieza a generar la neblina»: el árbol pasa a su versión
@@ -64,16 +67,31 @@ export function createCasas(plan,{nature=null,nature2=null,rampaEn=null}={}){
     const at=(lx,lz)=>({x:c.x+lx*cs+lz*sn,z:c.z-lx*sn+lz*cs});
     // una caja en coordenadas de la casa (centro lx, ly, lz; medidas sx a lo largo de x de la casa, sz a lo largo de z)
     let parteAhora='cerca';const pc=(lx,ly,lz,sx,sy,sz,color)=>{const p=at(lx,lz);piezas.push({x:p.x,y:y0+ly,z:p.z,ry:c.ry,sx,sy,sz,color,casa:i,parte:parteAhora});};/* (cada caja, de su casa y de su parte: cerca, buzón o entrada —el catálogo, lib/piezas3d.js—) */
+    const moderna=['moderna','pabellon','portico','brutalista'].includes(P.spec?.estilo);
     const run=(ax,a0,a1,fix)=>{const len=a1-a0;if(len<.3)return;const n2=Math.max(1,Math.ceil(len/1.6));
      {const p=ax==='x'?at(a0,fix):at(fix,a0),q=ax==='x'?at(a1,fix):at(fix,a1);vallas.push({ax:p.x,az:p.z,bx:q.x,bz:q.z});}
      // (un poste por lugar: donde se juntan dos tramos —el de una casa y el de su vecina— va uno solo; 2026-10-16, medido
      // sin pantalla —validar-triangulos—: 162 postes dobles en la ciudad 1, cajas iguales que titilaban)
-     for(let k=0;k<=n2;k++){const a=a0+len*k/n2,p=ax==='x'?at(a,fix):at(fix,a),kk=p.x.toFixed(2)+','+(y0+.45).toFixed(2)+','+p.z.toFixed(2);if(postes.has(kk))continue;postes.add(kk);ax==='x'?pc(a,.45,fix,.1,.9,.1,wood):pc(fix,.45,a,.1,.9,.1,wood);}
-     for(const yy of [.35,.72])ax==='x'?pc((a0+a1)/2,yy,fix,len,.07,.045,wood):pc(fix,yy,(a0+a1)/2,.045,.07,len,wood);};
-    // el frente, con sus pasos
+     for(let k=0;k<=n2;k++){const a=a0+len*k/n2;
+      if(ax==='x'&&Math.abs(fix-zf)<.05&&(Math.abs(a-(P.front.x-.72))<.16||Math.abs(a-(P.front.x+.72))<.16))continue;
+      const p=ax==='x'?at(a,fix):at(fix,a),kk=p.x.toFixed(2)+','+(y0+.45).toFixed(2)+','+p.z.toFixed(2);if(postes.has(kk))continue;postes.add(kk);
+      const cP=moderna?PALETA.fijo.marco:wood,gp=moderna?.07:.1;
+      ax==='x'?pc(a,.45,fix,gp,.9,gp,cP):pc(fix,.45,a,gp,.9,gp,cP);}
+     if(moderna){// murete bajo de piedra + 2 barras finas grafito (mejoras-3d/casas.md §14)
+      ax==='x'?pc((a0+a1)/2,.18,fix,len,.36,.14,'#b8b2a6'):pc(fix,.18,(a0+a1)/2,.14,.36,len,'#b8b2a6');
+      for(const yy of [.60,.85])ax==='x'?pc((a0+a1)/2,yy,fix,len,.045,.045,PALETA.fijo.marco):pc(fix,yy,(a0+a1)/2,.045,.045,len,PALETA.fijo.marco);
+     }else{for(const yy of [.35,.72])ax==='x'?pc((a0+a1)/2,yy,fix,len,.07,.045,wood):pc(fix,yy,(a0+a1)/2,.045,.07,len,wood);}};
+    // el frente, con sus pasos y dos pilastras arquitectónicas en el acceso peatonal
     const g=P.openings.find(o=>o.kind==='garage'),gaps=[[P.front.x-.7,P.front.x+.7],...(g?[[g.c-g.w/2-.35,g.c+g.w/2+.35]]:[])].sort((p,q)=>p[0]-q[0]);
+    for(const sx of [-.72,.72]){const px=P.front.x+sx;pc(px,.51,zf,.24,1.02,.24,'#c4beb2');pc(px,1.05,zf,.30,.06,.30,PALETA.fijo.marco);}
     let a=-L;for(const [g0,g1] of gaps){run('x',a,Math.max(a,g0),zf);a=Math.max(a,g1);}run('x',a,L,zf);
     run('z',back,zf,-L);if(n===idx.length-1)run('z',back,zf,L);
+    // jardinera de obra integrada al frente (mejoras-3d/casas.md §13, en el mismo InstancedMesh)
+    parteAhora='jardinera';
+    const jz=P.d/2+.42,jx0=P.body.x0+.2,jx1=Math.min(P.front.x-1.05,P.body.x1-.2);
+    if(jx1-jx0>1.1&&!(g&&jx1>g.c-g.w/2-.3&&jx0<g.c+g.w/2+.3)){
+     const jm=(jx0+jx1)/2,jw=jx1-jx0,cJ='#b8b2a6';
+     pc(jm,.19,jz+.22,jw,.38,.09,cJ);pc(jx0+.045,.19,jz,.09,.38,.52,cJ);pc(jx1-.045,.19,jz,.09,.38,.52,cJ);pc(jm,.16,jz,jw-.18,.32,.44,'#5b4a3a');}
     // el lote (para pasar por la puerta de la cerca): adentro, de la espalda de la casa a la cerca del frente
     const pin=at(P.front.x,zf-.9),pout=at(P.front.x,zf+.9);lotes.push({i,x:c.x,z:c.z,cs,sn,L,zf,back,pin,pout,front:P.d/2,door:P.front.x,at,y:c.nivel});
     // el buzón: poste, caja del color de la puerta y su banderita

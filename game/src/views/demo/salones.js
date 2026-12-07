@@ -5,7 +5,7 @@ import {exhibidosDe,carroDe,misCarros as misCarrosDe,turnoDe,totalPlacas} from '
 import {propiedadesDe} from '../../engine/propiedades.js';
 import * as THREE from 'three';
 import {etiquetar} from '../../lib/capas3d.js';
-import {materialVidrio as materialVidrioAuto,geometriaAuto} from '../../lib/autos3d.js';
+import {materialVidrio as materialVidrioAuto,materialPintura as materialPinturaAuto,materialFijo as materialFijoAuto,geometriaAuto} from '../../lib/autos3d.js';
 
 export function crearSalones(X){
 // LOS CONCESIONARIOS (2026-11-26, Miguel: «que alguien pueda comprar un carro»; engine/concesionario.js): los carros de cada salón; con E cerca de
@@ -23,7 +23,7 @@ function armarSalones(){if(placasGrupo){placasGrupo.parent?.remove(placasGrupo);
  mios=misCarrosDe(lista,X.plan).map(c=>({...c,y:X.suelo?.(c.x,c.z)??0}));
  if(!exhibidos.length&&!mios.length)return;
  salones=new THREE.Group();salones.name='concesionarios';etiquetar(salones,'edificios:interiores');const o=new THREE.Object3D(),c=new THREE.Color();
- matSalon=matSalon||{pin:new THREE.MeshStandardMaterial({color:'#fff',vertexColors:true,roughness:.35,metalness:.3}),fij:new THREE.MeshStandardMaterial({color:'#fff',vertexColors:true,roughness:.35,metalness:.1}),vid:materialVidrioAuto(),placa:new THREE.MeshStandardMaterial({color:'#2ecc71',emissive:'#1e8449',emissiveIntensity:.6})};
+ matSalon=matSalon||{pin:materialPinturaAuto(),fij:materialFijoAuto(),vid:materialVidrioAuto(),placa:new THREE.MeshStandardMaterial({color:'#2ecc71',emissive:'#1e8449',emissiveIntensity:.6})};
  const todos=[...exhibidos.map(x=>({...x,y:(X.world.lots.get(x.lote)?.raise||0)})),...mios],porModelo=new Map();for(const x of todos)(porModelo.get(x.modelo)||porModelo.set(x.modelo,[]).get(x.modelo)).push(x);
  for(const [id,L] of porModelo){const g=geometriaAuto(id,0),pin=new THREE.InstancedMesh(g.pintura,matSalon.pin,L.length),fij=new THREE.InstancedMesh(g.fijo,matSalon.fij,L.length),vid=new THREE.InstancedMesh(g.vidrio,matSalon.vid,L.length);vid.renderOrder=2;
   L.forEach((x,i)=>{o.position.set(x.x,x.y+.02,x.z);o.rotation.set(0,x.ry||0,0);o.scale.set(1,1,1);o.updateMatrix();for(const m of [pin,fij,vid])m.setMatrixAt(i,o.matrix);pin.setColorAt(i,c.set(x.color||carroDe(x.modelo).color));});

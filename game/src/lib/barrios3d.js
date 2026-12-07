@@ -38,6 +38,7 @@ export function createBarrios(plan,{downtown=null,nature=null,furniture=null,ocu
   updateDoors(dt,people){for(const B of lista)B.world.updateDoors(dt,people.map(p=>({...p,x:p.x-B.ox,z:p.z-B.oz})));},
   portales(on){let r=false;for(const B of lista)r=B.world.portales?.(on)??r;return r;},
   updateInteriors(x,z,dt,y,cam){for(const B of lista)B.world.updateInteriors(x-B.ox,z-B.oz,dt,y-B.y,cam,{x:B.ox,y:B.y,z:B.oz});},
+  refrescarInteriores(){for(const B of lista)B.world.refrescarInteriores?.();},
   setNight(on){for(const B of lista)B.world.setNight(on);},
   // Las luces de los faroles de los parques, en coordenadas del mundo (para las luces de noche del demo).
   get lights(){return lista.flatMap(B=>(B.world.lights||[]).map(l=>({x:l.x+B.ox,y:l.y+B.y,z:l.z+B.oz})));},

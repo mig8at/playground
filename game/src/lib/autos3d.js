@@ -29,31 +29,95 @@ export function nivelAuto(px,antes=0){const U=AUTOS_DETALLE.px;let k=Math.min(an
 // rb, techo atrás; rw, base de la luneta. cintura: la línea de abajo de las ventanas, sobre el alto; capo: cuánto baja la trompa.
 const C=id=>CARROS.find(c=>c.id===id);
 export const DISENOS=[
- {id:'compacto',nombre:'Compacto',...med(C('compacto')),forma:{ws:.68,rf:.54,rb:.1,rw:.03,cintura:.56,capo:.12,cola:.1,puertas:4},rueda:.3},
- {id:'sedan',nombre:'Sedán',...med(C('sedan')),forma:{ws:.66,rf:.54,rb:.3,rw:.2,cintura:.56,capo:.12,cola:.05,puertas:4},rueda:.31},
- {id:'deportivo',nombre:'Deportivo',...med(C('deportivo')),forma:{ws:.6,rf:.44,rb:.24,rw:.07,cintura:.55,capo:.1,cola:.06,puertas:2},rueda:.29},
- {id:'camioneta',nombre:'Camioneta',...med(C('camioneta')),forma:{ws:.72,rf:.63,rb:.07,rw:.03,cintura:.6,capo:.1,cola:.06,puertas:4},rueda:.37},
- {id:'pickup',nombre:'Pickup',...med(C('pickup')),forma:{ws:.74,rf:.65,rb:.43,rw:.41,cintura:.58,capo:.1,cola:.02,platon:.38,puertas:2},rueda:.38}];
+ {id:'compacto',nombre:'Compacto',frente:'clasico',...med(C('compacto')),forma:{ws:.68,rf:.54,rb:.1,rw:.03,cintura:.56,capo:.12,cola:.1,puertas:4},rueda:.3},
+ {id:'sedan',nombre:'Sedán',frente:'clasico',...med(C('sedan')),forma:{ws:.66,rf:.54,rb:.3,rw:.2,cintura:.56,capo:.12,cola:.05,puertas:4},rueda:.31},
+ {id:'deportivo',nombre:'Deportivo',frente:'deportivo',...med(C('deportivo')),forma:{ws:.6,rf:.44,rb:.24,rw:.07,cintura:.55,capo:.1,cola:.06,puertas:2},rueda:.29},
+ {id:'camioneta',nombre:'Camioneta',frente:'utilitario',...med(C('camioneta')),forma:{ws:.72,rf:.63,rb:.07,rw:.03,cintura:.6,capo:.1,cola:.06,puertas:4},rueda:.37},
+ {id:'pickup',nombre:'Pickup',frente:'utilitario',...med(C('pickup')),forma:{ws:.74,rf:.65,rb:.43,rw:.41,cintura:.58,capo:.1,cola:.02,platon:.38,puertas:2},rueda:.38}];
 function med(c){return {len:c.largo,wid:c.ancho,alto:c.alto,color:c.color};}
 export const disenoDe=id=>DISENOS.find(d=>d.id===id)||DISENOS[1];
 
 // ---- las piezas: todas sin índice, con posición, normal y color ----
-const COL={vidrio:[.11,.16,.21],llanta:[.07,.07,.08],tapa:[.62,.64,.67],faro:[.95,.93,.82],stop:[.7,.1,.09],negro:[.12,.12,.13],parachoques:[.2,.2,.21],placa:[.9,.9,.88],
- amarillo:[.98,.8,.1],azul:[.1,.3,.95],rojo:[.95,.12,.1],naranja:[1,.62,.15],blanco:[1,1,1]};
-function limpiar(g,col){g=g.index?g.toNonIndexed():g;for(const k of Object.keys(g.attributes))if(k!=='position'&&k!=='normal')g.deleteAttribute(k);if(!g.attributes.normal)g.computeVertexNormals();
+// ---- las piezas: todas sin índice, con posición, normal plana y color ----
+const COL={vidrio:[.11,.16,.21],llanta:[.08,.08,.09],tapa:[.66,.68,.71],tapaOsc:[.42,.44,.47],cubo:[.30,.32,.35],faro:[.96,.94,.84],stop:[.78,.14,.12],reversa:[.92,.91,.86],negro:[.11,.11,.12],parachoques:[.19,.20,.21],placa:[.9,.9,.88],
+ amarillo:[.98,.8,.1],azul:[.1,.3,.95],rojo:[.95,.12,.1],naranja:[.98,.64,.16],blanco:[1,1,1]};
+// (2026-12-07, mejoras-3d/vehiculos.md §13: siempre recalcular normales planas tras toNonIndexed para que ruedas, timón y loft compartan facetas low poly)
+function limpiar(g,col){g=g.index?g.toNonIndexed():g;for(const k of Object.keys(g.attributes))if(k!=='position')g.deleteAttribute(k);g.computeVertexNormals();
  const n=g.attributes.position.count,a=new Float32Array(n*3);for(let i=0;i<n;i++)a.set(col||COL.blanco,i*3);g.setAttribute('color',new THREE.BufferAttribute(a,3));return g;}
 // (un perfil de costado —[z, y]— extruido a lo ancho, de x0 a x1)
 function extruir(pts,x0,x1,col){const s=new THREE.Shape(pts.map(([z,y])=>new THREE.Vector2(z,y)));const g=new THREE.ExtrudeGeometry(s,{depth:x1-x0,bevelEnabled:false,curveSegments:1,steps:1});g.rotateY(-Math.PI/2);g.translate(x1,0,0);return limpiar(g,col);}
 const caja=(w,h,d,x,y,z,col)=>{const g=new THREE.BoxGeometry(w,h,d);g.translate(x,y,z);return limpiar(g,col);};
 // (la rueda: el cilindro abierto y sólo la cara de afuera —la de adentro no se ve nunca—, y en el nivel 0 la tapa)
-function rueda(r,w,lados,x,y,z,tapa){/* (con un vértice abajo: con 6 o 10 lados, un lado plano abajo dejaba la rueda en el aire) */const t0=(1.5*Math.PI)%(2*Math.PI/lados);const g=new THREE.CylinderGeometry(r,r,w,lados,1,true,t0);g.rotateZ(Math.PI/2);g.translate(x,y,z);const cara=new THREE.CircleGeometry(r,lados,t0);cara.rotateY(Math.sign(x)*Math.PI/2);cara.translate(x+Math.sign(x)*w/2,y,z);const out=[limpiar(g,COL.llanta),limpiar(cara,COL.llanta)];
- if(tapa){const t=new THREE.CircleGeometry(r*.58,8,(1.5*Math.PI)%(Math.PI/4));t.rotateY(Math.sign(x)*Math.PI/2);t.translate(x+Math.sign(x)*(w/2+.004),y,z);out.push(limpiar(t,COL.tapa));}return out;}
+// (la rueda: en LOD 0, 10 lados con hombro biselado de goma, garganta hundida —dish— y tapacubo hexagonal; en LOD 1/2, cilindro y cara)
+function rueda(r,w,lados,x,y,z,tapa){const sg=Math.sign(x),t0=(1.5*Math.PI)%(2*Math.PI/lados);
+ const cil=(rTop,rBot,h,dx,col)=>{const g=new THREE.CylinderGeometry(rTop,rBot,h,lados,1,true,t0);g.rotateZ(Math.PI/2);g.translate(x+dx,y,z);return limpiar(g,col);};
+ const out=[cil(r,r,tapa?w*.76:w,0,COL.llanta)];
+ if(tapa){
+  const rA=sg>0?r:r*.84,rB=sg>0?r*.84:r;
+  out.push(cil(rA,rB,w*.12,sg*w*.44,COL.llanta));
+  const anillo=new THREE.RingGeometry(r*.62,r*.84,lados,1,t0);anillo.rotateY(sg*Math.PI/2);anillo.translate(x+sg*w*.50,y,z);out.push(limpiar(anillo,COL.llanta));
+  // Garganta hundida (dish) hacia adentro de la llanta, con normales mirando al observador
+  const xOut=x+sg*w*.50,xIn=x+sg*(w*.50-.045),r1=r*.62,r2=r*.54;
+  for(let k=0;k<lados;k++){
+   const a0=t0+2*Math.PI*k/lados,a1=t0+2*Math.PI*(k+1)/lados,am=(a0+a1)/2;
+   const p=(xx,rr,a)=>[xx,y+rr*Math.sin(a),z+rr*Math.cos(a)];
+   out.push(quad(p(xOut,r1,a0),p(xOut,r1,a1),p(xIn,r2,a1),p(xIn,r2,a0),[sg*.4,-Math.sin(am),-Math.cos(am)],COL.tapaOsc));
+  }
+  const fondo=new THREE.CircleGeometry(r2,lados,t0);fondo.rotateY(sg*Math.PI/2);fondo.translate(xIn,y,z);out.push(limpiar(fondo,COL.tapa));
+  const cubo=new THREE.CylinderGeometry(r*.16,r*.16,.032,6,1,false);cubo.rotateZ(Math.PI/2);cubo.translate(x+sg*(w*.50-.028),y,z);out.push(limpiar(cubo,COL.cubo));
+ }else{
+  const cara=new THREE.CircleGeometry(r,lados,t0);cara.rotateY(sg*Math.PI/2);cara.translate(x+sg*w/2,y,z);out.push(limpiar(cara,COL.llanta));
+  if(lados>=8){const t=new THREE.CircleGeometry(r*.56,lados,t0);t.rotateY(sg*Math.PI/2);t.translate(x+sg*(w/2+.004),y,z);out.push(limpiar(t,COL.tapa));}
+ }
+ return out;}
 // (un polígono plano en el costado: [z, y], en x, mirando hacia afuera —el signo de x—)
 function costado(pts,x,col){const s=new THREE.Shape(pts.map(([z,y])=>new THREE.Vector2(x>0?-z:z,y)));const g=new THREE.ShapeGeometry(s);g.rotateY(x>0?Math.PI/2:-Math.PI/2);g.translate(x,0,0);return limpiar(g,col);}
 // (un cuadrilátero en 3D, mirando hacia `n`)
 function quad(a,b,c,d,n,col){const g=new THREE.BufferGeometry(),A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),Cc=new THREE.Vector3(...c),D=new THREE.Vector3(...d);
  const cr=new THREE.Vector3().subVectors(B,A).cross(new THREE.Vector3().subVectors(Cc,A)),P=cr.dot(new THREE.Vector3(...n))>=0?[A,B,Cc,A,Cc,D]:[A,Cc,B,A,D,Cc];
- g.setAttribute('position',new THREE.Float32BufferAttribute(P.flatMap(v=>[v.x,v.y,v.z]),3));g.computeVertexNormals();return limpiar(g,col);}
+ g.setAttribute('position',new THREE.Float32BufferAttribute(P.flatMap(v=>[v.x,v.y,v.z]),3));return limpiar(g,col);}
+// (cabina trapezoidal con tumblehome —inclinación hacia adentro arriba— para LOD 1 y LOD 2: evita que el auto se «infle» al alejarse)
+function prismaCabina(d,hwB,hwT,pintura,fijo){
+ const {len:L,alto}=d,F=d.forma,c=alto*F.cintura,z=f=>-L/2+f*L;
+ const zws=z(F.ws),zrf=z(F.rf),zrb=z(F.rb),zrw=z(F.rw);
+ pintura.push(quad([-hwT,alto,zrb],[hwT,alto,zrb],[hwT,alto,zrf],[-hwT,alto,zrf],[0,1,0]));
+ for(const sx of [-1,1]){
+  const n=[sx*(alto-c),hwB-hwT,0],l=Math.hypot(n[0],n[1]),ox=n[0]/l*.005,oy=n[1]/l*.005;
+  pintura.push(quad([sx*hwB,c,zrw],[sx*hwB,c,zws],[sx*hwT,alto,zrf],[sx*hwT,alto,zrb],n));
+  const t0=.12,t1=.86,x0=sx*(hwB+(hwT-hwB)*t0)+ox,x1=sx*(hwB+(hwT-hwB)*t1)+ox,y0=c+(alto-c)*t0+oy,y1=c+(alto-c)*t1+oy;
+  const fr=t=>zws+(zrf-zws)*t-.08,at=t=>zrw+(zrb-zrw)*t+.08;
+  fijo.push(quad([x0,y0,at(t0)],[x0,y0,fr(t0)],[x1,y1,fr(t1)],[x1,y1,at(t1)],n,COL.vidrio));
+ }
+ const nf=[0,zws-zrf,alto-c],nr=[0,zrb-zrw,-(alto-c)];
+ pintura.push(quad([-hwB,c,zws],[hwB,c,zws],[hwT,alto,zrf],[-hwT,alto,zrf],nf),quad([-hwB,c,zrw],[hwB,c,zrw],[hwT,alto,zrb],[-hwT,alto,zrb],nr));
+ for(const [zb,zt,nn] of [[zws,zrf,nf],[zrw,zrb,nr]]){
+  const l=Math.hypot(nn[1],nn[2]),oy=nn[1]/l*.005,oz=nn[2]/l*.005,xb=hwB-.09,xt=hwT-.09,y0=c+.06,y1=alto-.07;
+  const z0=zb+(zt-zb)*.08+oz,z1=zb+(zt-zb)*.88+oz;
+  fijo.push(quad([-xb,y0+oy,z0],[xb,y0+oy,z0],[xt,y1+oy,z1],[-xt,y1+oy,z1],nn,COL.vidrio));
+ }
+}
+// (ceja de guardabarros sobre un paso de rueda: 5 segmentos, 20 tris por rueda)
+function cejaRueda(cz,r,ra,xBase,sx,col,sal=.028,grueso=.05,seg=5){
+ const out=[],rOut=ra+grueso,a0=-Math.PI*.04,a1=Math.PI*1.04;
+ for(let k=0;k<seg;k++){
+  const t0=a0+(a1-a0)*k/seg,t1=a0+(a1-a0)*(k+1)/seg,tm=(t0+t1)/2;
+  const p=(rr,t,dx)=>[xBase+sx*dx,Math.max(.17,r+rr*Math.sin(t)),cz+rr*Math.cos(t)];
+  out.push(quad(p(ra,t0,sal),p(ra,t1,sal),p(rOut,t1,sal*.45),p(rOut,t0,sal*.45),[sx,0,0],col),
+   quad(p(ra,t0,0),p(ra,t1,0),p(ra,t1,sal),p(ra,t0,sal),[0,-Math.sin(tm),-Math.cos(tm)],COLI.junta));
+ }
+ return out;}
+// (parachoques envolvente con chaflán de esquina: abraza 20 cm el costado y sobresale 3.2 cm sin salirse de holgura)
+function parachoques(hw,zExt,sgZ,y0,h,col){
+ const z0=zExt+sgZ*.032,z1=zExt-sgZ*.04,z2=zExt-sgZ*.20,x0=hw-.13,x1=hw+.018;
+ const pts=[[-x1,z2],[-x1,z1],[-x0,z0],[x0,z0],[x1,z1],[x1,z2]],out=[];
+ for(let i=0;i<pts.length-1;i++){
+  const [ax,az]=pts[i],[bx,bz]=pts[i+1],nx=(bz-az)*sgZ,nz=-(bx-ax)*sgZ;
+  out.push(quad([ax,y0,az],[bx,y0,bz],[bx,y0+h,bz],[ax,y0+h,az],[nx,0,nz],col),
+   quad([ax,y0+h,az],[bx,y0+h,bz],[bx*.94,y0+h,bz-sgZ*.045],[ax*.94,y0+h,az-sgZ*.045],[0,1,0],col));
+ }
+ return out;}
+// (placa de sombra de contacto bajo el chasis: 2 tris en LOD 0..2, ancla el carro al asfalto)
+const sombraContacto=(W,L)=>quad([-(W/2-.08),.018,-(L/2-.10)],[W/2-.08,.018,-(L/2-.10)],[W/2-.08,.018,L/2-.10],[-(W/2-.08),.018,L/2-.10],[0,1,0],[.05,.05,.06]);
 
 // EL PERFIL DE ABAJO: el piso con los pasos de rueda (arcos de `seg` tramos, o ninguno), la trompa con el capó, la cola con el baúl.
 function perfilAbajo(d,seg){const {len:L,alto}=d,F=d.forma,cl=.17,cint=alto*F.cintura,r=d.rueda,zr=ruedasZ(d),ra=r+.06,out=[];
@@ -75,29 +139,27 @@ export function geometriaAuto(id,nivel){const k=id+':'+nivel;if(memo.has(k))retu
  const bb=new THREE.Box3();for(const x of [g.pintura,g.fijo,g.vidrio]){x.computeBoundingBox();if(x.attributes.position.count)bb.union(x.boundingBox);}g.caja=bb;memo.set(k,g);return g;}
 
 function auto(d,n){const {len:L,wid:W,alto}=d,F=d.forma,cint=alto*F.cintura,gw=W-.14,pintura=[],fijo=[],r=d.rueda,zr=ruedasZ(d),z=f=>-L/2+f*L;
- if(n>=3){// dos cajas
-  pintura.push(caja(W,cint-.1,L,0,(cint+.1)/2,0),caja(gw,alto-cint,(F.ws-F.rw)*L*.85,0,(cint+alto)/2,(z(F.ws)+z(F.rw))/2));return {pintura,fijo};}
- const P=perfilAbajo(d,n===0?8:n===1?4:0);
+ if(n>=3){// silueta low poly de 20 triángulos (≤ TOPE.caja = 24): base con capó inclinado + cabina trapezoidal sin tapas ocultas
+  const hw=W/2,hwb=gw/2,hwt=gw/2-.13,y0=.15;
+  pintura.push(
+   quad([-hw,y0,L/2],[hw,y0,L/2],[hw,cint-F.capo,L/2],[-hw,cint-F.capo,L/2],[0,0,1]),
+   quad([hw,y0,-L/2],[-hw,y0,-L/2],[-hw,cint-F.cola,-L/2],[hw,cint-F.cola,-L/2],[0,0,-1]),
+   quad([hw,y0,L/2],[hw,y0,-L/2],[hw,cint-F.cola,-L/2],[hw,cint-F.capo,L/2],[1,0,0]),
+   quad([-hw,y0,-L/2],[-hw,y0,L/2],[-hw,cint-F.capo,L/2],[-hw,cint-F.cola,-L/2],[-1,0,0]),
+   quad([-hw,cint-F.cola,-L/2],[hw,cint-F.cola,-L/2],[hw,cint-F.capo,L/2],[-hw,cint-F.capo,L/2],[0,1,0]),
+   quad([-hwt,alto,z(F.rb)],[hwt,alto,z(F.rb)],[hwt,alto,z(F.rf)],[-hwt,alto,z(F.rf)],[0,1,0]),
+   quad([-hwb,cint,z(F.ws)],[hwb,cint,z(F.ws)],[hwt,alto,z(F.rf)],[-hwt,alto,z(F.rf)],[0,.6,.8]),
+   quad([hwb,cint,z(F.rw)],[-hwb,cint,z(F.rw)],[-hwt,alto,z(F.rb)],[hwt,alto,z(F.rb)],[0,.5,-.8]),
+   quad([hwb,cint,z(F.ws)],[hwb,cint,z(F.rw)],[hwt,alto,z(F.rb)],[hwt,alto,z(F.rf)],[1,.3,0]),
+   quad([-hwb,cint,z(F.rw)],[-hwb,cint,z(F.ws)],[-hwt,alto,z(F.rf)],[-hwt,alto,z(F.rb)],[-1,.3,0])
+  );
+  return {pintura,fijo};}
+ const P=perfilAbajo(d,0);
  pintura.push(extruir(P,-W/2,W/2));
- if(F.platon){// (el platón de la pickup: su piso oscuro, un poco más abajo que el borde)
-  fijo.push(quad([-W/2+.08,cint-.25,-L/2+.15],[W/2-.08,cint-.25,-L/2+.15],[W/2-.08,cint-.25,z(F.rw)-.08],[-W/2+.08,cint-.25,z(F.rw)-.08],[0,1,0],COL.negro));
-  if(n<2){for(const sx of [-1,1])fijo.push(quad([sx*(W/2-.08),cint-.25,-L/2+.15],[sx*(W/2-.08),cint+.005,-L/2+.15],[sx*(W/2-.08),cint+.005,z(F.rw)-.08],[sx*(W/2-.08),cint-.25,z(F.rw)-.08],[-sx,0,0],COL.negro));
-   pintura.push(caja(W,.05,L*F.platon-.1,0,cint+.02,-L/2+(L*F.platon)/2,null));}}
- const G=perfilCabina(d);pintura.push(extruir(G,-gw/2,gw/2));
- // los vidrios
- const p=n===0?.07:.09,m=.05,frente=y=>z(F.ws)+(z(F.rf)-z(F.ws))*(y-cint)/(alto-cint),atras=y=>z(F.rw)+(z(F.rb)-z(F.rw))*(y-cint)/(alto-cint),y0=cint+m,y1=alto-p;
- const ventanas=n===0?(()=>{const zm=(frente(y0)+atras(y0))/2+.1;return [[[atras(y0)+p,y0],[zm-p/2,y0],[zm-p/2,y1],[atras(y1)+p,y1]],[[zm+p/2,y0],[frente(y0)-p,y0],[frente(y1)-p,y1],[zm+p/2,y1]]];})():[[[atras(y0)+p,y0],[frente(y0)-p,y0],[frente(y1)-p,y1],[atras(y1)+p,y1]]];
- for(const sx of [-1,1])for(const v of ventanas)fijo.push(costado(v,sx*(gw/2+.004),COL.vidrio));
- {const nf=[0,z(F.ws)-z(F.rf),alto-cint],l=Math.hypot(nf[1],nf[2]),o=[0,nf[1]/l*.004,nf[2]/l*.004],x=gw/2-p,fz=y=>frente(y)+o[2];
-  fijo.push(quad([-x,y0+o[1],fz(y0)],[x,y0+o[1],fz(y0)],[x,y1+o[1],fz(y1)],[-x,y1+o[1],fz(y1)],[0,nf[1],nf[2]],COL.vidrio));
-  const nb=[0,z(F.rb)-z(F.rw),-(alto-cint)],lb=Math.hypot(nb[1],nb[2]);if(Math.abs(z(F.rb)-z(F.rw))>.05||true){const ob=[0,-Math.abs(nb[1]/lb)*.004,-.004],bz=y=>atras(y)-.004;
-   fijo.push(quad([-x,y0,bz(y0)],[x,y0,bz(y0)],[x,y1,bz(y1)],[-x,y1,bz(y1)],[0,(z(F.rb)-z(F.rw))>0?.5:0,-1],COL.vidrio));}}
- // las ruedas
- const lados=n===0?16:n===1?10:6,rw=.22;for(const sx of [-1,1])for(const sz of [-1,1])fijo.push(...rueda(r,rw,lados,sx*(W/2-rw/2+.01),r,sz*zr,n===0));
- if(n<=1){// faros y stops
-  const yf=cint-F.capo-.14,yb=cint-F.cola-.08;for(const sx of [-1,1]){fijo.push(caja(.36,.12,.04,sx*(W/2-.26),yf,L/2+.005,COL.faro),caja(.34,.12,.04,sx*(W/2-.25),yb,-L/2-.005,COL.stop));}
-  if(n===0){fijo.push(caja(W-.1,.16,.08,0,.3,L/2-.02,COL.parachoques),caja(W-.1,.16,.08,0,.32,-L/2+.02,COL.parachoques),caja(W*.42,.12,.03,0,yf,L/2+.01,COL.negro),caja(.42,.11,.02,0,.48,-L/2-.01,COL.placa),caja(.42,.11,.02,0,.42,L/2+.03,COL.placa));
-   for(const sx of [-1,1])pintura.push(caja(.12,.08,.16,sx*(W/2+.04),cint+.06,frente(cint)-.12));}}
+ if(F.platon)fijo.push(quad([-W/2+.08,cint-.25,-L/2+.15],[W/2-.08,cint-.25,-L/2+.15],[W/2-.08,cint-.25,z(F.rw)-.08],[-W/2+.08,cint-.25,z(F.rw)-.08],[0,1,0],COL.negro));
+ prismaCabina(d,gw/2,gw/2-.13,pintura,fijo);
+ const lados=6,rw=.22;for(const sx of [-1,1])for(const sz of [-1,1])fijo.push(...rueda(r,rw,lados,sx*(W/2-rw/2+.01),r,sz*zr,false));
+ fijo.push(sombraContacto(W,L));
  return {pintura,fijo};}
 
 // ======== DE CERCA: LA CARROCERÍA REDONDEADA, LAS PUERTAS, EL INTERIOR Y LOS VIDRIOS (2026-11-26, Miguel: «haz los carros más redondeados y
@@ -113,25 +175,32 @@ function auto(d,n){const {len:L,wid:W,alto}=d,F=d.forma,cint=alto*F.cintura,gw=W
 // (lo que se ve por encima de la cintura), y la tapa de la carrocería entre los vidrios en el color del interior. Por fuera: las juntas de
 // las puertas, las manijas, el estribo oscuro, el guardabarros oscuro detrás de cada rueda, faros, stops, parrilla, parachoques y placas.
 // `ojos`: el punto de vista sentado en cada asiento (el del conductor primero), para subirse.
+// ======== DE CERCA: LA CARROCERÍA CON CINTURA, TUCK-IN, CABINA HUECA, RUEDAS CON PROFUNDIDAD E IDENTIDAD POR ARQUETIPO ========
 export const HOMBRO={radio:.11};
 const COLI={interior:[.2,.2,.22],silla:[.3,.29,.28],tablero:[.13,.13,.14],cromo:[.78,.79,.8],junta:[.08,.08,.09]};
 const suave=t=>t;// (tramos rectos: low poly)
 function curva(keys){const K=[];for(const k of keys)if(!K.length||k[0]>K.at(-1)[0]+1e-4)K.push(k);
  return t=>{if(t<=K[0][0])return K[0][1];for(let i=1;i<K.length;i++)if(t<=K[i][0]){const [t0,y0]=K[i-1],[t1,y1]=K[i];return y0+(y1-y0)*suave((t-t0)/(t1-t0));}return K.at(-1)[1];};}
 // (la forma de un diseño: funciones de z para el alto de arriba y de abajo de la carrocería, y su medio ancho)
-function formaDe(d){const {len:L,wid:W,alto}=d,F=d.forma,cl=.17,cint=alto*F.cintura,r=d.rueda,zr=ruedasZ(d),ra=r+.06,t=z=>(z+L/2)/L;
+function formaDe(d){const {len:L,wid:W,alto}=d,F=d.forma,cl=d.frente==='utilitario'?.21:.17,cint=alto*F.cintura,r=d.rueda,zr=ruedasZ(d),ra=r+.06,t=z=>(z+L/2)/L;
  const top=curva(F.platon?[[0,cint-.38],[F.platon,cint-.38],[F.platon+.012,cint],[F.ws,cint],[.955,cint-F.capo],[1,cint-F.capo-.11]]:[[0,cint-F.cola-.13],[.045,cint-F.cola],[Math.max(.06,F.rw),cint],[F.ws,cint],[.955,cint-F.capo],[1,cint-F.capo-.11]]);
  const base=curva([[0,cl+.14],[.05,cl],[.95,cl],[1,cl+.16]]),arriba=z=>top(t(z));
  const claves=(F.platon?[0,F.platon,F.platon+.012,F.ws,.955,1]:[0,.045,Math.max(.06,F.rw),F.ws,.955,1]).concat([.05,.95]);
  const abajo=z=>{let y=base(t(z));for(const c of [-zr,zr]){const dz=z-c;if(Math.abs(dz)<ra)y=Math.max(y,r+Math.sqrt(ra*ra-dz*dz));}return Math.min(y,arriba(z)-HOMBRO.radio-.03);};
- const ancho=z=>{const u=Math.abs(2*z/L),u0=.96;return W/2*(1-.07*Math.max(0,(u-u0)/(1-u0)));};// (el chaflán de las esquinas, en planta)
+ // (estrechamiento en planta desde los ejes —u0 = .72—: trompa y cola se afinan; zona de puertas queda paralela y pintable)
+ const ancho=z=>{const u=Math.abs(2*z/L),frente=z>0;
+  const k1=Math.max(0,(u-.72)/.22)*(frente?.055:.035),k2=Math.max(0,(u-.94)/.06)*.055;
+  return W/2*(1-Math.min(.12,k1+k2));};
  return {L,W,alto,cl,cint,r,zr,ra,arriba,abajo,ancho,z:f=>-L/2+f*L,claves};}
 // (una sección: puntos [x, y] y el tipo de cada tramo —del punto i al i+1, cerrando—: lado, hombro, techo, piso)
-function seccion(hw,yb,yt,rs,ns){const P=[[hw,yb],[hw,yt-rs]],T=['lado'];
+// (sección transversal con tuck-in inferior —rocker— en el zócalo: rompe el ladrillo lateral manteniendo el paño de puerta plano)
+function seccion(hw,yb,yt,rs,ns,cl=.17){
+ const yZ=Math.min(Math.max(yb,cl+.14),yt-rs-.02),tuck=yb<cl+.06?.06:0;
+ const P=[[hw-tuck,yb],[hw,yZ],[hw,yt-rs]],T=['zocalo','lado'];
  for(let k=1;k<=ns;k++){const a=Math.PI/2*k/ns;P.push([hw-rs+rs*Math.cos(a),yt-rs+rs*Math.sin(a)]);T.push('hombro');}
  P.push([-(hw-rs),yt]);T.push('techo');
  for(let k=1;k<=ns;k++){const a=Math.PI/2+Math.PI/2*k/ns;P.push([-(hw-rs)+rs*Math.cos(a),yt-rs+rs*Math.sin(a)]);T.push('hombro');}
- P.push([-hw,yb]);T.push('lado');T.push('piso');return {P,T};}
+ P.push([-hw,yZ],[-(hw-tuck),yb]);T.push('lado','zocalo','piso');return {P,T};}
 // (el loft: secciones en las z dadas; `cubo(tipo, z)` dice a qué geometría va cada triángulo; tapas planas en las puntas)
 function loft(zs,sec,cubo,tapas=true){const S=zs.map(z=>sec(z)),n=S[0].P.length,pos=[],idx=[],dest=[];
  S.forEach((s,j)=>{for(const [x,y] of s.P)pos.push(x,y,zs[j]);});
@@ -150,66 +219,128 @@ function loft(zs,sec,cubo,tapas=true){const S=zs.map(z=>sec(z)),n=S[0].P.length,
 // (una barra entre dos puntos: ancho a lo largo del auto, grosor hacia `afuera`)
 function barra(a,b,ancho,grosor,afuera,col){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),Y=B.clone().sub(A),L=Y.length();Y.normalize();const X=new THREE.Vector3(...afuera).normalize(),Z=new THREE.Vector3().crossVectors(X,Y).normalize();X.crossVectors(Y,Z).normalize();
  const g=new THREE.BoxGeometry(grosor,L,ancho);g.applyMatrix4(new THREE.Matrix4().makeBasis(X,Y,Z).setPosition(A.clone().add(B).multiplyScalar(.5)));return limpiar(g,col);}
-const plano=(pts,n,col)=>pts.length===4?quad(...pts,n,col):null;
 // (las z donde se cortan las secciones: parejas a lo largo, y más en los pasos de rueda y en las puntas)
+// (las z donde se cortan las secciones: podando cortes redundantes en los extremos para ahorrar triángulos)
 function cortes(f,n){const L=f.L,zs=new Set();for(const t of f.claves)zs.add(+(-L/2+L*t).toFixed(4));
- const A=n===0?6:4;for(const c of [-f.zr,f.zr]){for(let k=0;k<=A;k++)zs.add(+(c-f.ra+2*f.ra*k/A).toFixed(4));for(const s of [-1,1])zs.add(+(c+s*(f.ra+.008)).toFixed(4));}// (y justo afuera del paso de rueda: su borde baja derecho al piso)
- for(const e of [.02,.98])zs.add(+(-L/2+L*e).toFixed(4));return [...zs].sort((a,b)=>a-b);}
+ const A=n===0?5:3;for(const c of [-f.zr,f.zr]){for(let k=0;k<=A;k++)zs.add(+(c-f.ra+2*f.ra*k/A).toFixed(4));for(const s of [-1,1])zs.add(+(c+s*(f.ra+.008)).toFixed(4));}
+ return [...zs].sort((a,b)=>a-b);}
 
 function autoCerca(d,n){const f=formaDe(d),F=d.forma,{L,W,alto,cl,cint,r,zr,ra}=f,z=f.z,pintura=[],fijo=[],vidrio=[],ojos=[],ns=1,rs=n===0?HOMBRO.radio:.11;
  const zws=z(F.ws),zrf=z(F.rf),zrb=z(F.rb),zrw=z(F.rw),cabina=zz=>zz>zrw-.02&&zz<zws+.02,platon=zz=>!!F.platon&&zz<z(F.platon);
  // la carrocería de abajo
- const C=loft(cortes(f,n),zz=>seccion(f.ancho(zz),f.abajo(zz),f.arriba(zz),rs,ns),(tipo,zz)=>tipo==='techo'&&((n===0&&cabina(zz))||platon(zz))?'interior':'pintura');
- if(C.pintura)pintura.push(limpiar(C.pintura));if(C.tapa)pintura.push(limpiar(C.tapa));if(C.interior)fijo.push(limpiar(C.interior,COLI.interior));
- const hwM=f.ancho(0),hwB=hwM-rs-.012,hwT=hwB-.13,yT=alto-.07;// (la base de la cabina, sobre el techo plano de la carrocería; el techo, 13 cm más adentro)
+ // la carrocería de abajo (zócalo oscuro en fijo para acentuar el tuck-in y mantener el paño de puerta limpio)
+ const C=loft(cortes(f,n),zz=>seccion(f.ancho(zz),f.abajo(zz),f.arriba(zz),rs,ns,cl),(tipo,zz)=>tipo==='zocalo'?'zocalo':tipo==='techo'&&((n===0&&cabina(zz))||platon(zz))?'interior':'pintura');
+ if(C.pintura)pintura.push(limpiar(C.pintura));if(C.tapa)pintura.push(limpiar(C.tapa));if(C.interior)fijo.push(limpiar(C.interior,COLI.interior));if(C.zocalo)fijo.push(limpiar(C.zocalo,COLI.junta));
+ const hwM=f.ancho(0),hwB=hwM-rs-.012,hwT=hwB-.13,yT=alto-.07;
  if(F.platon){const zp=z(F.platon),lp=zp+L/2;for(const sx of [-1,1])pintura.push(caja(.06,.38,lp-.04,sx*(f.ancho(-L/4)-.03),cint-.19,-L/2+lp/2+.02));pintura.push(caja(2*f.ancho(-L/2+.05)-.06,.38,.06,0,cint-.19,-L/2+.06));}
- if(n===1){// la cabina cerrada, con los vidrios oscuros encima
-  const gw=hwB*2;pintura.push(extruir(perfilCabina(d),-gw/2,gw/2));const p=.09,y0=cint+.05,y1=alto-p,fr=y=>zws+(zrf-zws)*(y-cint)/(alto-cint),at=y=>zrw+(zrb-zrw)*(y-cint)/(alto-cint);
-  for(const sx of [-1,1])fijo.push(costado([[at(y0)+p,y0],[fr(y0)-p,y0],[fr(y1)-p,y1],[at(y1)+p,y1]],sx*(gw/2+.004),COL.vidrio));
-  const nf=[0,zws-zrf,alto-cint],x=gw/2-p;fijo.push(quad([-x,y0,fr(y0)+.004],[x,y0,fr(y0)+.004],[x,y1,fr(y1)+.004],[-x,y1,fr(y1)+.004],nf,COL.vidrio),quad([-x,y0,at(y0)-.004],[x,y0,at(y0)-.004],[x,y1,at(y1)-.004],[-x,y1,at(y1)-.004],[0,.3,-1],COL.vidrio));}
- else{// LA CABINA HUECA: el techo (un loft de su sección: arriba redondeado, abajo el cielo raso), los parantes y los vidrios
+ if(n===1){// cabina trapezoidal consistente con LOD 0
+  prismaCabina(d,hwB,hwT,pintura,fijo);
+ }else{// LA CABINA HUECA: techo, parantes (con parante C trapezoidal), largueros superiores y vidrios empotrados 2 cm
   const zb=F.puertas===4?(zrf+zrb)/2+.06:null,rT=.06;
   const T=loft([zrb,zrf].map(v=>+v.toFixed(4)),()=>{const P=[[hwT,yT]],Tt=[];for(let k=0;k<=1;k++){const a=Math.PI/2*k/1;P.push([hwT-rT+rT*Math.cos(a),alto-rT+rT*Math.sin(a)]);Tt.push('hombro');}
    for(let k=0;k<=1;k++){const a=Math.PI/2+Math.PI/2*k/1;P.push([-(hwT-rT)+rT*Math.cos(a),alto-rT+rT*Math.sin(a)]);Tt.push(k===0?'techo':'hombro');}P.push([-hwT,yT]);Tt.push('hombro','piso');P.shift();P.unshift([hwT,yT]);return {P,T:Tt};},(tipo)=>tipo==='piso'?'interior':'pintura');
   if(T.pintura)pintura.push(limpiar(T.pintura));if(T.tapa)pintura.push(limpiar(T.tapa));if(T.interior)fijo.push(limpiar(T.interior,COLI.interior));
   const par=(zBase,zTop,ancho)=>{for(const sx of [-1,1])pintura.push(barra([sx*hwB,cint,zBase],[sx*hwT,yT+.02,zTop],ancho,.05,[sx,0,0]));};
-  par(zws,zrf,.09);par(zrw,zrb,F.rw<.06?.12:.1);if(zb!=null)for(const sx of [-1,1])fijo.push(barra([sx*hwB,cint,zb],[sx*hwT,yT+.02,zb-.04],.08,.05,[sx,0,0],COLI.junta));
   // (la moldura negra al pie de los vidrios, todo alrededor de la cabina)
+  par(zws,zrf,.085);par(zrw,zrb,F.rw<.06?.15:.12);if(zb!=null)for(const sx of [-1,1])fijo.push(barra([sx*hwB,cint,zb],[sx*hwT,yT+.02,zb-.04],.075,.045,[sx,0,0],COLI.junta));
+  // Moldura negra al pie de los vidrios
   for(const sx of [-1,1])fijo.push(caja(.04,.035,zws-zrw,sx*(hwB+.01),cint+.012,(zws+zrw)/2,COLI.junta));
   // los vidrios: parabrisas, luneta y los de los costados (dos por lado con el parante B, o uno)
-  vidrio.push(quad([-hwB,cint,zws],[hwB,cint,zws],[hwT,yT,zrf],[-hwT,yT,zrf],[0,zws-zrf,alto-cint],COL.blanco),quad([-hwB,cint,zrw],[hwB,cint,zrw],[hwT,yT,zrb],[-hwT,yT,zrb],[0,zrb-zrw,-(alto-cint)],COL.blanco));
-  for(const sx of [-1,1]){const xb=sx*hwB,xt=sx*hwT;if(zb!=null){vidrio.push(quad([xb,cint,zb],[xb,cint,zws],[xt,yT,zrf],[xt,yT,zb-.04],[sx,0,0],COL.blanco),quad([xb,cint,zrw],[xb,cint,zb],[xt,yT,zb-.04],[xt,yT,zrb],[sx,0,0],COL.blanco));}
-   else vidrio.push(quad([xb,cint,zrw],[xb,cint,zws],[xt,yT,zrf],[xt,yT,zrb],[sx,0,0],COL.blanco));}
   // el interior: el tablero, el timón y los asientos (lo que asoma sobre la cintura)
+  // Vidrios empotrados 2 cm dentro del marco para rebaje real
+  const ins=.02,hbV=hwB-ins,htV=hwT-ins;
+  vidrio.push(quad([-hbV,cint,zws-ins],[hbV,cint,zws-ins],[htV,yT,zrf-ins],[-htV,yT,zrf-ins],[0,zws-zrf,alto-cint],COL.blanco),
+   quad([-hbV,cint,zrw+ins],[hbV,cint,zrw+ins],[htV,yT,zrb+ins],[-htV,yT,zrb+ins],[0,zrb-zrw,-(alto-cint)],COL.blanco));
+  for(const sx of [-1,1]){const xb=sx*hbV,xt=sx*htV;if(zb!=null){vidrio.push(quad([xb,cint,zb],[xb,cint,zws-ins],[xt,yT,zrf-ins],[xt,yT,zb-.04],[sx,0,0],COL.blanco),quad([xb,cint,zrw+ins],[xb,cint,zb],[xt,yT,zb-.04],[xt,yT,zrb+ins],[sx,0,0],COL.blanco));}
+   else vidrio.push(quad([xb,cint,zrw+ins],[xb,cint,zws-ins],[xt,yT,zrf-ins],[xt,yT,zrb+ins],[sx,0,0],COL.blanco));}
+  // El interior: tablero, timón y asientos
   const dz=zws-.3,xs=hwB-.33;fijo.push(caja(2*hwB-.06,.12,.4,0,cint+.03,dz,COLI.tablero));
   {const t=new THREE.TorusGeometry(.17,.022,3,10);t.rotateX(-.35);t.translate(xs,cint+.2,dz-.28);fijo.push(limpiar(t,COLI.tablero));}
   const espaldar=(x,zz,w)=>{const g=new THREE.BoxGeometry(w,.46,.1);g.translate(0,.23,0);g.rotateX(-.2);g.translate(x,cint-.12,zz);fijo.push(limpiar(g,COLI.silla));const h=new THREE.BoxGeometry(Math.min(.26,w*.5),.16,.09);h.translate(0,.48,-.1);h.rotateX(-.2);h.translate(x,cint-.12,zz);fijo.push(limpiar(h,COLI.silla));};
   const zF=zb!=null?zb-.18:(zrf+zrb)/2-.05;for(const sx of [1,-1]){espaldar(sx*xs,zF,.48);ojos.push({x:sx*xs,y:cint+.4,z:zF+.08});}
   const zR=Math.max(zrw+.3,zF-.95);if(!F.platon&&zR<zF-.5){espaldar(0,zR,2*hwB-.26);ojos.push({x:0,y:cint+.42,z:zR+.2});}}
  // las ruedas y lo de afuera
- const lados=n===0?12:8,rw=.22;for(const sx of [-1,1])for(const sz of [-1,1]){const xw=sx*(f.ancho(sz*zr)-rw/2+.01);fijo.push(...rueda(r,rw,lados,xw,r,sz*zr,n===0));
-  if(n===0){// (el guardabarros: oscuro detrás de la rueda, para no ver de lado a lado por el paso de rueda)
-   const pts=[];for(let k=0;k<=6;k++){const a=Math.PI*k/6;pts.push([sz*zr+f.ra*Math.cos(a),r+f.ra*Math.sin(a)]);}pts.push([sz*zr-f.ra,cl]);fijo.push(costado([[sz*zr+f.ra,cl],...pts.slice(0,-1).map(p=>[p[0],Math.min(p[1],f.abajo(p[0])+.01)])],sx*(f.ancho(sz*zr)-rw-.04),COLI.junta));}}
+ // Ruedas (10 lados con dish en LOD 0, 8 en LOD 1), guardabarros y cejas de paso de rueda
+ const lados=n===0?10:8,rw=.22;for(const sx of [-1,1])for(const sz of [-1,1]){const xw=sx*(f.ancho(sz*zr)-rw/2+.01);fijo.push(...rueda(r,rw,lados,xw,r,sz*zr,n===0));
+  if(n===0){
+   const pts=[];for(let k=0;k<=5;k++){const a=Math.PI*k/5;pts.push([sz*zr+f.ra*Math.cos(a),r+f.ra*Math.sin(a)]);}pts.push([sz*zr-f.ra,cl]);
+   fijo.push(costado([[sz*zr+f.ra,cl],...pts.slice(0,-1).map(p=>[p[0],Math.min(p[1],f.abajo(p[0])+.01)])],sx*(f.ancho(sz*zr)-rw-.04),COLI.junta));
+   // Ceja de guardabarros (más ancha en camioneta/pickup)
+   const esUtil=d.frente==='utilitario';
+   fijo.push(...cejaRueda(sz*zr,r,f.ra,sx*f.ancho(sz*zr),sx,esUtil?COL.negro:COL.parachoques,esUtil?.034:.024,esUtil?.06:.045,5));
+  }}
+ // Frente y cola: diferenciados por arquetipo (clásico, deportivo, utilitario)
  const yF=f.arriba(L/2),yR=f.arriba(-L/2),hwF=f.ancho(L/2),hwR=f.ancho(-L/2),bF=f.abajo(L/2),bR=f.abajo(-L/2);
- for(const sx of [-1,1]){fijo.push(caja(.34,.1,.05,sx*(hwF-.25),yF-.08,L/2-.005,COL.faro),caja(.32,.11,.05,sx*(hwR-.24),yR-.08,-L/2+.005,COL.stop));}
- if(n===0){fijo.push(caja(2*hwF-.62,.11,.04,0,yF-.08,L/2,COL.negro),caja(2*hwF-.02,.15,.12,0,bF+.06,L/2-.035,COL.parachoques),caja(2*hwR-.02,.15,.12,0,bR+.06,-L/2+.035,COL.parachoques),
-   caja(.42,.11,.02,0,bF+.06,L/2+.032,COL.placa),caja(.42,.11,.02,0,yR-.22,-L/2-.002,COL.placa));
   // las puertas: las juntas (verticales, a ras del costado), las manijas y el estribo
-  const zd0=zr-ra-.07,zd2=F.puertas===4?-zr+ra+.07:Math.max(-zr+ra+.07,zd0-1.3),zb=F.puertas===4?(zrf+zrb)/2+.06:null,juntas=[zd0,zd2,...(zb!=null?[zb]:[])],yS=cl+.07,yA=cint-HOMBRO.radio;
+ if(n===1){
+  for(const sx of [-1,1]){fijo.push(caja(.34,.1,.04,sx*(hwF-.25),yF-.08,L/2-.005,COL.faro),caja(.32,.11,.04,sx*(hwR-.24),yR-.08,-L/2+.005,COL.stop));}
+ }else{
+  const zF=L/2+.006,zR=-L/2-.006,esDep=d.frente==='deportivo',esUtil=d.frente==='utilitario';
+  const yf=yF-(esDep?.075:.09),fh=esDep?.045:esUtil?.065:.055,xf=hwF-.08;
+  // Máscara frontal oscura de lado a lado (2 tris) + ópticas biseladas con intermitentes ámbar
+  fijo.push(quad([-xf,yf-fh-.01,zF],[xf,yf-fh-.01,zF],[xf,yf+fh+.01,zF],[-xf,yf+fh+.01,zF],[0,0,1],COL.negro));
+  for(const sx of [-1,1]){
+   const xIn=sx*(hwF-(esDep?.46:.40)),xOut=sx*(hwF-.14),xInt=sx*(hwF-.055);
+   fijo.push(
+    quad([xIn,yf-fh,zF+.005],[xOut,yf-fh,zF+.005],[xOut,yf+fh+(esDep?.015:0),zF+.005],[xIn,yf+fh-(esDep?.015:0),zF+.005],[0,0,1],COL.faro),
+    quad([xOut,yf-fh,zF+.005],[xInt,yf-fh+.01,zF-.012],[xInt,yf+fh,zF-.012],[xOut,yf+fh+(esDep?.015:0),zF+.005],[sx*.4,0,.9],COL.naranja)
+   );
+  }
+  if(esUtil){// 3 barrotes cromados verticales en parrilla utilitaria
+   for(const gx of [-.18,0,.18])fijo.push(quad([gx-.015,yf-fh,zF+.006],[gx+.015,yf-fh,zF+.006],[gx+.015,yf+fh,zF+.006],[gx-.015,yf+fh,zF+.006],[0,0,1],COLI.cromo));
+  }else if(esDep){// toma baja deportiva + doble escape trasero
+   fijo.push(quad([-(hwF-.26),bF+.02,zF+.004],[hwF-.26,bF+.02,zF+.004],[hwF-.22,bF+.10,zF+.004],[-(hwF-.22),bF+.10,zF+.004],[0,0,1],COLI.junta));
+   for(const sx of [-1,1])fijo.push(caja(.08,.05,.04,sx*(hwR*.52),bR+.02,-L/2-.01,COLI.cromo));
+  }else{// barra horizontal cromada en parrilla clásica
+   fijo.push(quad([-(hwF-.44),yf-.01,zF+.006],[hwF-.44,yf-.01,zF+.006],[hwF-.44,yf+.012,zF+.006],[-(hwF-.44),yf+.012,zF+.006],[0,0,1],COLI.cromo));
+  }
+  // Stops bicolor atrás (rojo arriba, reversa/ámbar abajo) + franja trasera oscura en sedán/deportivo
+  const yr=yR-.085,xr=hwR-.08;
+  if(d.id==='sedan'||esDep)fijo.push(quad([xr,yr-.055,zR],[-xr,yr-.055,zR],[-xr,yr+.055,zR],[xr,yr+.055,zR],[0,0,-1],COL.negro));
+  for(const sx of [-1,1]){
+   const xIn=sx*(hwR-.40),xOut=sx*(hwR-.08);
+   fijo.push(
+    quad([xOut,yr-.005,zR-.005],[xIn,yr-.005,zR-.005],[xIn,yr+.055,zR-.005],[xOut,yr+.055,zR-.005],[0,0,-1],COL.stop),
+    quad([xOut,yr-.05,zR-.005],[xIn,yr-.05,zR-.005],[xIn,yr-.005,zR-.005],[xOut,yr-.005,zR-.005],[0,0,-1],COL.reversa)
+   );
+  }
+  // Parachoques envolventes + placas
+  fijo.push(...parachoques(hwF,L/2,1,bF-.01,.14,COL.parachoques),...parachoques(hwR,-L/2,-1,bR-.01,.14,COL.parachoques));
+  fijo.push(caja(.42,.11,.02,0,bF+.06,L/2+.028,COL.placa),caja(.42,.11,.02,0,yR-.22,-L/2-.004,COL.placa));
+  // Remates de silueta por arquetipo (barras de techo SUV, alerón deportivo, barra antivuelco pickup)
+  if(d.id==='camioneta'){for(const sx of [-1,1])fijo.push(caja(.045,.05,(zrf-zrb)*.84,sx*(hwT-.07),alto+.025,(zrf+zrb)/2,COLI.junta));}
+  if(d.id==='deportivo'){const yA=f.arriba(-L/2+.20);fijo.push(caja(hwR*1.76,.032,.15,0,yA+.085,-L/2+.18,COLI.junta));for(const sx of [-1,1])fijo.push(caja(.04,.085,.09,sx*(hwR*.56),yA+.042,-L/2+.18,COLI.junta));}
+  if(d.id==='pickup'){const zBar=zrw-.12,xBar=hwB-.04;fijo.push(barra([xBar,cint,zBar],[xBar,alto-.04,zBar],.055,.055,[1,0,0],COLI.junta),barra([-xBar,cint,zBar],[-xBar,alto-.04,zBar],.055,.055,[-1,0,0],COLI.junta),caja(xBar*2,.055,.055,0,alto-.04,zBar,COLI.junta));}
+  // Puertas: juntas, manijas cromadas y espejos retrovisores con brazo oscuro
+  const zd0=zr-ra-.07,zd2=F.puertas===4?-zr+ra+.07:Math.max(-zr+ra+.07,zd0-1.3),zb=F.puertas===4?(zrf+zrb)/2+.06:null,juntas=[zd0,zd2,...(zb!=null?[zb]:[])],yS=cl+.14,yA=cint-HOMBRO.radio;
   for(const sx of [-1,1]){const x=zz=>sx*(f.ancho(zz)+.003);
    for(const zj of juntas)fijo.push(quad([x(zj),yS,zj-.008],[x(zj),yS,zj+.008],[x(zj),yA,zj+.008],[x(zj),yA,zj-.008],[sx,0,0],COLI.junta));
-   fijo.push(quad([x(zd2),cl+.005,zd2],[x(zd0),cl+.005,zd0],[x(zd0),yS,zd0],[x(zd2),yS,zd2],[sx,0,0],COLI.junta));
    for(const zm of zb!=null?[zb-.16,zd2+.16]:[zd2+.18])fijo.push(caja(.03,.035,.14,sx*(f.ancho(zm)+.012),cint-.2,zm,COLI.cromo));
-   pintura.push(caja(.13,.08,.17,sx*(hwB+.13),cint+.08,zws-.14));}}
+   fijo.push(caja(.06,.028,.04,sx*(hwB+.05),cint+.065,zws-.14,COLI.junta));
+   pintura.push(caja(.11,.075,.12,sx*(hwB+.125),cint+.08,zws-.14));}}
+ fijo.push(sombraContacto(W,L));
  return {pintura,fijo,vidrio,ojos};}
+
+// LOS MATERIALES DE LOS AUTOS (2026-12-07, mejoras-3d/vehiculos.md §4): exentos de colorPlano3d.js, con flatShading real y degradado vertical en la pintura.
+export function materialPintura(opts={}){
+ const m=new THREE.MeshStandardMaterial({color:'#fff',vertexColors:true,roughness:.46,metalness:.20,flatShading:true,...opts});
+ m.onBeforeCompile=sh=>{
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying float vAutoY;').replace('#include <begin_vertex>','#include <begin_vertex>\nvAutoY=position.y;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vAutoY;').replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=mix(.84,1.06,smoothstep(.15,1.35,vAutoY));');
+ };
+ m.customProgramCacheKey=()=>'pintura-auto';return m;}
+export function materialFijo(opts={}){
+ const m=new THREE.MeshStandardMaterial({color:'#fff',vertexColors:true,roughness:.58,metalness:.12,flatShading:true,...opts});
+ m.customProgramCacheKey=()=>'fijo-auto';return m;}
 
 // LOS VIDRIOS DE CERCA: transparentes a menos de VIDRIO.cerca m de la cámara, y de ahí a VIDRIO.lejos se van empañando hasta quedar opacos,
 // oscuros. Un solo material para todos los autos (la distancia la calcula cada píxel).
+// oscuros, con brillo Fresnel suave hacia el cielo. Un solo material para todos los autos.
 export const VIDRIO={cerca:3.5,lejos:11,alfaCerca:.14,alfaLejos:.94};
 export function materialVidrio(){const u={uCerca:{value:VIDRIO.cerca},uLejos:{value:VIDRIO.lejos},uA0:{value:VIDRIO.alfaCerca},uA1:{value:VIDRIO.alfaLejos}};
  const m=new THREE.MeshStandardMaterial({color:'#b9dcea',roughness:.06,metalness:.4,transparent:true,depthWrite:false,side:THREE.DoubleSide});
  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,u);sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying float vDistVidrio;').replace('#include <project_vertex>','#include <project_vertex>\nvDistVidrio=length(mvPosition.xyz);');
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vDistVidrio;uniform float uCerca,uLejos,uA0,uA1;').replace('#include <dithering_fragment>','#include <dithering_fragment>\n{float k=smoothstep(uCerca,uLejos,vDistVidrio);gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.14,.18,.22),k*.8);gl_FragColor.a=mix(uA0,uA1,k);}');};
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vDistVidrio;uniform float uCerca,uLejos,uA0,uA1;').replace('#include <dithering_fragment>','#include <dithering_fragment>\n{float k=smoothstep(uCerca,uLejos,vDistVidrio);float fr=pow(1.0-abs(dot(normalize(vNormal),normalize(vViewPosition))),2.0);gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.14,.18,.22),k*.8)+vec3(.55,.72,.82)*fr*.22;gl_FragColor.a=mix(uA0,uA1,k);}');};
  m.customProgramCacheKey=()=>'vidrio-auto';m.userData.u=u;
  // (modo: 'cerca' —por la distancia—, 'claros' —siempre transparentes— u 'opacos')
  m.userData.modo=modo=>{const C=modo==='claros'?[1e5,1e5+1]:modo==='opacos'?[-2,-1]:[VIDRIO.cerca,VIDRIO.lejos];u.uCerca.value=C[0];u.uLejos.value=C[1];};return m;}

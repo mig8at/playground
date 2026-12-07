@@ -51,7 +51,6 @@ function step(dt){
   }
  if(X.player.feet<=g){X.player.feet=X.player.ground&&g>X.player.feet?X.player.feet+(g-X.player.feet)*Math.min(1,dt*18):g;X.player.feet=Math.max(X.player.feet,g-.0001);X.player.vy=0;X.player.ground=true;}
  X.OCULTO_.fadeTo=1;X.fadeAvatar(1);X.fps.step(dt,moving,landed);
- X.actualizarVisibles();
  X.followCamera();
 }
 // Sólo dibujar lo que se ve (2026-10-16, engine/visibles.js): adentro de un edificio, de las fachadas de la ciudad sólo

@@ -4,7 +4,7 @@
 // órbita, el estudio… como propiedades que se leen (y, las que cambia, se escriben) al usarlas— y le devuelve lo que ella usa.
 import * as THREE from 'three';
 import {ref} from 'vue';
-import {geometriaAuto,materialVidrio as materialVidrioAuto} from '../../lib/autos3d.js';
+import {geometriaAuto,materialVidrio as materialVidrioAuto,materialPintura as materialPinturaAuto,materialFijo as materialFijoAuto} from '../../lib/autos3d.js';
 import {calcasAuto,almacen} from '../../lib/calcas3d.js';
 import {carroDe} from '../../engine/concesionario.js';
 
@@ -22,7 +22,7 @@ const claveVeh=m=>`carro:${m.mio.id}`;
 // (un vehículo solo, entero —nivel 0, con lo pintado encima—, donde está: para el taller y para la vista de la pregunta)
 function autoAislado(q,{grilla=true}={}){const mio=q.mio,M=carroDe(mio.modelo),id=mio.modelo,y0=(mio.y??(X.world.lots.get(mio.lote)?.raise||0))+.02,yaw=mio.ry||0,cx=mio.x,cz=mio.z;
  const G=geometriaAuto(id,0),col=new THREE.Color(mio.color||M.color),/* (el color que eligió al comprarlo —2026-12-06—) */grupo=new THREE.Group(),carro=new THREE.Group();carro.position.set(cx,y0,cz);carro.rotation.y=yaw;grupo.add(carro);
- const mats=[new THREE.MeshStandardMaterial({color:col,vertexColors:true,roughness:.42,metalness:.25}),new THREE.MeshStandardMaterial({color:'#fff',vertexColors:true,roughness:.35,metalness:.1}),materialVidrioAuto()];
+ const mats=[materialPinturaAuto({color:col}),materialFijoAuto(),materialVidrioAuto()];
  [G.pintura,G.fijo,G.vidrio].forEach((g,i)=>{const m=new THREE.Mesh(g,mats[i]);m.castShadow=i<2;m.receiveShadow=true;if(i===2)m.renderOrder=2;carro.add(m);});
  const clave=claveVeh(q),P={...(pinturasVeh.de(clave)||{})},C=calcasAuto(id,P,{grilla});carro.add(C.group);
  return {group:grupo,C,clave,cx,cz,y0,alto:M.alto,largo:M.largo,dispose:()=>{C.dispose();mats.forEach(m=>m.dispose());}};}

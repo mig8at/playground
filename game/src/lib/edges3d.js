@@ -26,7 +26,8 @@ void main(){
  }
  float e=max(smoothstep(.035,.11,dd),smoothstep(.12,.4,nd));
  e*=1.-smoothstep(45.,180.,d0);
- gl_FragColor=vec4(mix(base.rgb,color,e*strength),base.a);
+ vec3 edgeTint=base.rgb*vec3(.68,.71,.76);
+ gl_FragColor=vec4(mix(base.rgb,edgeTint,e*strength),base.a);
 }`;
 
 const WALLS=7;// (capa de las paredes delineadas)

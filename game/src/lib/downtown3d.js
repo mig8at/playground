@@ -14,7 +14,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {FACADE_PIECES} from '../engine/fachada.js';
 import {TEXTURAS3D,TEXTURA_FIJA,texturaPared,texturaDe,uvDelMundo} from './texturas3d.js';
-import {ACABADO,ES_DE_FACHADA,piezaLowPoly,medidasDePartes,PARED,PUERTA_DOBLE,puertaDobleLowPoly,MARQUESINA,marquesinaLowPoly,VENTANAL,ventanalLowPoly,ARQUETIPOS,PIEZA_ARQUETIPO} from './fachada3d.js';
+import {ACABADO,ES_DE_FACHADA,piezaLowPoly,medidasDePartes,PARED,PUERTA_DOBLE,puertaDobleLowPoly,MARQUESINA,marquesinaLowPoly,VENTANAL,ventanalLowPoly,ESCALINATA,escalinataLowPoly,ARQUETIPOS,PIEZA_ARQUETIPO} from './fachada3d.js';
 import {VIDRIO_VENTANAL} from '../engine/fachada.js';
 import {PUERTA} from '../engine/medidas.js';
 import {PELICULA} from '../engine/cortinas.js';
@@ -68,6 +68,7 @@ export function loadDowntown(){
    // (la puerta doble, una por material de muro: town3d.js la pide con el de su fachada)
    for(const m of PARED)pieces[PUERTA_DOBLE(m)]=deCajas(puertaDobleLowPoly(m,PUERTA.doble.ancho));
    for(const t of ['urgencias','hotel','portal'])pieces[MARQUESINA(t)]=deCajas(marquesinaLowPoly(t));
+   pieces[ESCALINATA]=deCajas(escalinataLowPoly(),ESCALINATA);
    for(const m of PARED)pieces[VENTANAL(m)]=deCajas(ventanalLowPoly(m,VIDRIO_VENTANAL));}return Object.keys(pieces).length>=PIECES.length*.8?{pieces}:null;});
  return cache;
 }
@@ -259,12 +260,13 @@ function cierresMansarda(kit){const base=kit.pieces['Roof_SlateCornice_Center'];
 // del paquete en el balcón y ésta escalada a la mitad en la terraza, con los barrotes de 1 cm—)
 export const BARANDA='Baranda_Barrotes',BARANDA_COSTADO='Baranda_Barrotes_Costado',BARANDA_TERRAZA='Baranda_Barrotes_Terraza';
 export const BARANDA_MEDIDA={alto:1.05,paso:.25,barrote:.04,pasamanos:.05,abajo:.08,travesano:.04};
-export const LOSA_BALCON='Losa_Balcon_LP',LOSA_TERRAZA='Losa_Terraza_LP';
+export const LOSA_BALCON='Losa_Balcon_LP',LOSA_TERRAZA='Losa_Terraza_LP',PILASTRA_RITMO='Pilastra_Ritmo';
 // LOS REMATES DE AZOTEA (2026-12-03, mejoras-3d/edificios.md §4, de Gemini 4 Neon: «el perfil del cielo deja de ser una línea plana»): dos
 // piezas propias, hechas de cajas y prismas (deCajas). Remate_Baranda: el antepecho bajo de 46 cm con su baranda metálica arriba —llega a
 // los 0,80 m del pretil: el salto entre azoteas no cambia—; Remate_Fronton: un frontón escalonado de tres tramos con las tapas biseladas,
 // hasta 1,34 m —va sólo sobre la calle, donde no hay a qué azotea saltar: town3d lo decide—)
-export function rematesLowPoly(kit){if(kit.pieces.Remate_Baranda&&kit.pieces.Medianera_Adentro)return;const B=(x0,x1,y0,y1,z0,z1,mat,extra={})=>({x0,x1,y0,y1,z0,z1,mat,...extra});
+export function rematesLowPoly(kit){if(kit.pieces.Remate_Baranda&&kit.pieces.Medianera_Adentro&&kit.pieces[PILASTRA_RITMO])return;const B=(x0,x1,y0,y1,z0,z1,mat,extra={})=>({x0,x1,y0,y1,z0,z1,mat,...extra});
+ kit.pieces[PILASTRA_RITMO]=deCajas([B(-.07,.07,0,3,.003,.08,'MI_Trim',{caras:['px','nx','pz']})],PILASTRA_RITMO);
  kit.pieces.Remate_Fronton=deCajas([B(-1,1,0,.72,-.2,.04,'MI_Trim'),B(-.72,.72,.72,1.06,-.2,.08,'MI_Trim',{arriba:{x0:-.62,x1:.62}}),B(-.36,.36,1.06,1.34,-.2,.12,'MI_Trim',{arriba:{x0:-.24,x1:.24}})],'Remate_Fronton');
  // (Remate_Culata: sobre el muro que asoma encima de un vecino más bajo, una tapa lisa de 12 cm de vuelo —la cornisa de 42 cm volaba sobre la
  // azotea del vecino y tapaba la salida de su escalera: validar-escalera-azotea, ciudad 1, L11—)
@@ -320,6 +322,7 @@ export function buildDowntown(kit,items,leaves=[],{cascarones=[],capas=false}={}
  if(kit.pieces)balconLowPoly(kit);
  if(kit.pieces)rematesLowPoly(kit);
  if(kit.pieces&&!kit.pieces[MARQUESINA('portal')])kit.pieces[MARQUESINA('portal')]=deCajas(marquesinaLowPoly('portal'));
+ if(kit.pieces&&!kit.pieces[ESCALINATA])kit.pieces[ESCALINATA]=deCajas(escalinataLowPoly(),ESCALINATA);
  const tex=textures(),mats=new Map(),buckets=new Map(),group=new THREE.Group(),own=[],litMats=[],bounce=[];
  const material=(name,color,tint,lit,pared=false,textura=null)=>{
   // (pared: la capa de afuera de un muro; con TEXTURAS3D lleva la textura que le toca a su material y su color)

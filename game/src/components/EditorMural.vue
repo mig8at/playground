@@ -19,9 +19,10 @@ const HISTORIA=60,AUTOGUARDA=1500,PALETA=GRAFITI.paleta;
 const Z=props.lienzo,cols=Z.cols,rows=Z.rows;
 const g={cols,rows,d:new Uint8Array(cols*rows)};if(props.inicial?.d?.length===g.d.length)g.d.set(props.inicial.d);
 for(let i=0;i<g.d.length;i++)if(!Z.mascara[i])g.d[i]=0;
-const titulo=ref(props.titulo||''),herramienta=ref('lapiz'),color=ref(1),pincel=ref(1),grilla=ref(true),cambios=ref(0),cursor=ref(null);
+const titulo=ref(props.titulo||''),herramienta=ref('lapiz'),color=ref(1),pincel=ref(1),grilla=ref(true),espejo=ref(false),cambios=ref(0),cursor=ref(null),zoomPct=ref(100);
+const PINCELES=[1,2,3,5];
 const lienzo=ref(null),caja=ref(null);let ctx=null,escala=8,ox=0,oy=0,ancho=0,alto=0,espacio=false;
-const atras=[],adelante=[];let trazo=null,arrastre=null,reloj=null;
+const atras=[],adelante=[];let trazo=null,arrastre=null,forma=null,reloj=null;
 
 // (LO QUE SE VE, en una imagen de un píxel por celda —buffer— que se dibuja escalada y sin suavizar: el edificio desarmado tiene cientos de
 // miles de celdas —engine/murales.js lienzoDesplegado—. Por celda, según el contexto: nada; hueco —ventana, puerta, lo que no se pinta—,
@@ -40,22 +41,39 @@ const sucios=new Set();
 function limpiar(){for(const i of sucios){const c=rgbDe(i),k=i%cols,f=(i/cols)|0;if(!c){bctx.clearRect(k,f,1,1);continue;}bctx.fillStyle=`rgb(${c[0]},${c[1]},${c[2]})`;bctx.fillRect(k,f,1,1);}sucios.clear();}
 // (lo elegido: el rectángulo que cubre sus partes —ahí va la grilla y el encuadre—)
 const EB=Z.partes?.length?{c0:Math.min(...Z.partes.map(p=>p.c0)),c1:Math.max(...Z.partes.map(p=>p.c0+p.cols)),f0:Math.min(...Z.partes.map(p=>p.f0)),f1:Math.max(...Z.partes.map(p=>p.f0+p.rows))}:{c0:0,c1:cols,f0:0,f1:rows};
-function dibujar(){if(!ctx)return;const c=ctx,dpr=window.devicePixelRatio||1;c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle='#1b1e22';c.fillRect(0,0,ancho,alto);limpiar();
- const s=escala;c.imageSmoothingEnabled=false;c.drawImage(buffer,ox,oy,cols*s,rows*s);
+const espejoC=c=>EB.c0+EB.c1-1-c;
+function celdasDeForma(a,b,tipo){const out=[];
+ if(tipo==='recta'){const n=Math.max(Math.abs(b.c-a.c),Math.abs(b.f-a.f),1);for(let k=0;k<=n;k++)out.push({c:Math.round(a.c+(b.c-a.c)*k/n),f:Math.round(a.f+(b.f-a.f)*k/n)});}
+ else if(tipo==='rect'){const c0=Math.min(a.c,b.c),c1=Math.max(a.c,b.c),f0=Math.min(a.f,b.f),f1=Math.max(a.f,b.f);
+  for(let f=f0;f<=f1;f++)for(let c=c0;c<=c1;c++)out.push({c,f});}
+ return out;}
+function dibujar(){if(!ctx)return;const c=ctx,dpr=window.devicePixelRatio||1;c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle='#10151f';c.fillRect(0,0,ancho,alto);limpiar();
+ const s=escala;zoomPct.value=Math.round(s*12.5);c.imageSmoothingEnabled=false;c.drawImage(buffer,ox,oy,cols*s,rows*s);
  // (la grilla, sólo sobre lo elegido y lo que se ve)
  const x0=Math.max(EB.c0,Math.floor(-ox/s)),y0=Math.max(EB.f0,Math.floor(-oy/s)),x1=Math.min(EB.c1,Math.ceil((ancho-ox)/s)),y1=Math.min(EB.f1,Math.ceil((alto-oy)/s));
  if(grilla.value&&s>=6&&x1>x0&&y1>y0){c.beginPath();for(let k=x0;k<=x1;k++){if(k%10===0)continue;c.moveTo(Math.round(ox+k*s)+.5,oy+y0*s);c.lineTo(Math.round(ox+k*s)+.5,oy+y1*s);}
   for(let f=y0;f<=y1;f++){if(f%10===0)continue;c.moveTo(ox+x0*s,Math.round(oy+f*s)+.5);c.lineTo(ox+x1*s,Math.round(oy+f*s)+.5);}c.strokeStyle='rgba(0,0,0,.12)';c.lineWidth=1;c.stroke();}
  if(grilla.value&&s>=2&&x1>x0&&y1>y0){c.beginPath();for(let k=Math.ceil(x0/10)*10;k<=x1;k+=10){c.moveTo(Math.round(ox+k*s)+.5,oy+y0*s);c.lineTo(Math.round(ox+k*s)+.5,oy+y1*s);}
-  for(let f=Math.ceil(y0/10)*10;f<=y1;f+=10){c.moveTo(ox+x0*s,Math.round(oy+f*s)+.5);c.lineTo(ox+x1*s,Math.round(oy+f*s)+.5);}c.strokeStyle='rgba(24,160,106,.55)';c.stroke();}
+  for(let f=Math.ceil(y0/10)*10;f<=y1;f+=10){c.moveTo(ox+x0*s,Math.round(oy+f*s)+.5);c.lineTo(ox+x1*s,Math.round(oy+f*s)+.5);}c.strokeStyle='rgba(46,232,138,.45)';c.stroke();}
+ // (eje de simetría horizontal cuando está activo)
+ if(espejo.value){const xm=ox+(EB.c0+EB.c1)/2*s;c.save();c.strokeStyle='rgba(90,169,255,.85)';c.lineWidth=1.5;c.setLineDash([6,4]);c.beginPath();c.moveTo(xm,oy+EB.f0*s);c.lineTo(xm,oy+EB.f1*s);c.stroke();c.restore();}
+ // (previsualización en vivo de línea o rectángulo mientras se arrastra)
+ if(forma?.fin){const pts=celdasDeForma(forma.ini,forma.fin,forma.tipo),n=forma.tipo==='recta'?pincel.value:1,a=Math.floor((n-1)/2);
+  c.fillStyle=PALETA[color.value]||'#fff';c.globalAlpha=.65;
+  const pintaPrev=p=>{for(let df=0;df<n;df++)for(let dc=0;dc<n;dc++){const cc=p.c-a+dc,ff=p.f-a+df;if(cc>=0&&ff>=0&&cc<cols&&ff<rows&&Z.mascara[ff*cols+cc])c.fillRect(ox+cc*s,oy+ff*s,s,s);}};
+  for(const p of pts){pintaPrev(p);if(espejo.value)pintaPrev({c:espejoC(p.c),f:p.f});}
+  c.globalAlpha=1;}
  // (el nombre de cada fachada, encima; y el borde de lo elegido)
- c.font='600 12px system-ui';c.fillStyle='#9fb1a8';c.textAlign='left';c.textBaseline='alphabetic';for(const F of CARAS)if(F.cols*s>60)c.fillText(F.nombre,ox+F.c0*s,oy+F.f0*s-8);
+ c.font='600 12px Rubik,system-ui';c.fillStyle='#9fb1a8';c.textAlign='left';c.textBaseline='alphabetic';for(const F of CARAS)if(F.cols*s>60)c.fillText(F.nombre,ox+F.c0*s,oy+F.f0*s-8);
  // (el letrero de lo tapado, en el medio de cada tramo rojo, si cabe)
- c.textAlign='center';c.textBaseline='middle';for(const [T,a,b] of [...TAPADAS.map(T=>[T,'AQUÍ NO SE PUEDE PINTAR','La tapa el edificio vecino']),...PENTHOUSE.map(T=>[T,'PENTHOUSE','Su fachada no se pinta'])]){const w=T.cols*s,h=T.rows*s;if(w<70||h<22)continue;const fs=Math.max(9,Math.min(16,w/16,h/3));c.font=`800 ${fs}px system-ui`;c.fillStyle='#fff';
-  c.fillText(a,ox+(T.c0+T.cols/2)*s,oy+(T.f0+T.rows/2)*s-fs*.55,w-8);c.font=`600 ${fs*.75}px system-ui`;c.fillText(b,ox+(T.c0+T.cols/2)*s,oy+(T.f0+T.rows/2)*s+fs*.65,w-8);}
+ c.textAlign='center';c.textBaseline='middle';for(const [T,a,b] of [...TAPADAS.map(T=>[T,'AQUÍ NO SE PUEDE PINTAR','La tapa el edificio vecino']),...PENTHOUSE.map(T=>[T,'PENTHOUSE','Su fachada no se pinta'])]){const w=T.cols*s,h=T.rows*s;if(w<70||h<22)continue;const fs=Math.max(9,Math.min(16,w/16,h/3));c.font=`800 ${fs}px Rubik,system-ui`;c.fillStyle='#fff';
+  c.fillText(a,ox+(T.c0+T.cols/2)*s,oy+(T.f0+T.rows/2)*s-fs*.55,w-8);c.font=`600 ${fs*.75}px Rubik,system-ui`;c.fillText(b,ox+(T.c0+T.cols/2)*s,oy+(T.f0+T.rows/2)*s+fs*.65,w-8);}
  c.textAlign='left';c.textBaseline='alphabetic';
  c.strokeStyle='#2ee88a';c.lineWidth=2;c.strokeRect(ox+EB.c0*s-1,oy+EB.f0*s-1,(EB.c1-EB.c0)*s+2,(EB.f1-EB.f0)*s+2);
- const p=cursor.value;if(p){const n=herramienta.value==='lapiz'||herramienta.value==='borrador'?pincel.value:1,a=Math.floor((n-1)/2);c.strokeStyle='#fff';c.lineWidth=1.5;c.strokeRect(ox+(p.c-a)*s+.5,oy+(p.f-a)*s+.5,n*s-1,n*s-1);}}
+ const p=cursor.value;if(p&&!forma){const usaPincel=herramienta.value==='lapiz'||herramienta.value==='borrador'||herramienta.value==='recta',n=usaPincel?pincel.value:1,a=Math.floor((n-1)/2);
+  const dibCursor=pt=>{if(herramienta.value==='lapiz'||herramienta.value==='recta'||herramienta.value==='rect'){c.fillStyle=PALETA[color.value]||'#fff';c.globalAlpha=.38;c.fillRect(ox+(pt.c-a)*s,oy+(pt.f-a)*s,n*s,n*s);c.globalAlpha=1;}
+   c.strokeStyle='#fff';c.lineWidth=1.5;c.strokeRect(ox+(pt.c-a)*s+.5,oy+(pt.f-a)*s+.5,n*s-1,n*s-1);};
+  dibCursor(p);if(espejo.value&&(usaPincel||herramienta.value==='rect'))dibCursor({c:espejoC(p.c),f:p.f});}}
 function ajustar(){const r=caja.value.getBoundingClientRect(),dpr=window.devicePixelRatio||1;ancho=r.width;alto=r.height;lienzo.value.width=Math.round(ancho*dpr);lienzo.value.height=Math.round(alto*dpr);lienzo.value.style.width=ancho+'px';lienzo.value.style.height=alto+'px';ctx=lienzo.value.getContext('2d');dibujar();}
 // (LAS VISTAS —2026-11-24, Miguel: «que pueda ser varias vistas»—: lo elegido, con un margen; una fachada a la vez —◀ ▶—; o todo el edificio)
 const vista=ref('elegido'),caraI=ref(Math.max(0,CARAS.findIndex(F=>EB.c0>=F.c0&&EB.c0<F.c0+F.cols)));
@@ -65,7 +83,8 @@ function encuadrar(todo=false){if(todo===false)vista.value='elegido';else if(tod
 const redibujar=()=>dibujar();
 
 const celda=e=>{const r=lienzo.value.getBoundingClientRect(),c=Math.floor((e.clientX-r.left-ox)/escala),f=Math.floor((e.clientY-r.top-oy)/escala);return c>=0&&f>=0&&c<cols&&f<rows?{c,f}:null;};
-function poner(p,v){const n=pincel.value,a=Math.floor((n-1)/2);let hubo=false;for(let f=p.f-a;f<p.f-a+n;f++)for(let c=p.c-a;c<p.c-a+n;c++){if(c<0||f<0||c>=cols||f>=rows)continue;const i=f*cols+c;if(!Z.mascara[i]||g.d[i]===v)continue;g.d[i]=v;sucios.add(i);hubo=true;}return hubo;}
+function ponerUno(p,v,n=pincel.value){const a=Math.floor((n-1)/2);let hubo=false;for(let f=p.f-a;f<p.f-a+n;f++)for(let c=p.c-a;c<p.c-a+n;c++){if(c<0||f<0||c>=cols||f>=rows)continue;const i=f*cols+c;if(!Z.mascara[i]||g.d[i]===v)continue;g.d[i]=v;sucios.add(i);hubo=true;}return hubo;}
+function poner(p,v,n=pincel.value){let hubo=ponerUno(p,v,n);if(espejo.value)hubo=ponerUno({c:espejoC(p.c),f:p.f},v,n)||hubo;return hubo;}
 // (el balde: todo lo del mismo color que se toca de lado, dentro de lo pintable)
 function balde(p,v){const i0=p.f*cols+p.c,de=g.d[i0];if(!Z.mascara[i0]||de===v)return false;const pila=[i0];while(pila.length){const i=pila.pop();if(g.d[i]!==de||!Z.mascara[i])continue;g.d[i]=v;sucios.add(i);const c=i%cols,f=(i/cols)|0;if(c>0)pila.push(i-1);if(c<cols-1)pila.push(i+1);if(f>0)pila.push(i-cols);if(f<rows-1)pila.push(i+cols);}return true;}
 // (una línea entre dos puntos del trazo: si el ratón va rápido, no quedan huecos)
@@ -80,71 +99,84 @@ function rehacer(){if(!adelante.length)return;atras.push(g.d.slice());g.d.set(ad
 function abajo(e){e.preventDefault();lienzo.value.setPointerCapture?.(e.pointerId);const mano=herramienta.value==='mano'||espacio||e.button===1;
  if(mano){arrastre={x:e.clientX,y:e.clientY,ox,oy};return;}const p=celda(e);if(!p)return;
  if(e.button===2||herramienta.value==='gotero'){const v=g.d[p.f*cols+p.c]||FONDO?.[p.f*cols+p.c];if(v)color.value=v;/* (también de lo pintado por otros, atenuado alrededor) */if(herramienta.value==='gotero')herramienta.value='lapiz';return;}
- empezarTrazo();if(herramienta.value==='balde'){trazo.hubo=balde(p,color.value);cerrarTrazo();redibujar();return;}
+ if(herramienta.value==='recta'||herramienta.value==='rect'){forma={tipo:herramienta.value,ini:p,fin:p};redibujar();return;}
+ empezarTrazo();if(herramienta.value==='balde'){trazo.hubo=balde(p,color.value);if(espejo.value)trazo.hubo=balde({c:espejoC(p.c),f:p.f},color.value)||trazo.hubo;cerrarTrazo();redibujar();return;}
  trazo.hubo=poner(p,herramienta.value==='borrador'?0:color.value);trazo.ultimo=p;redibujar();}
 function mueve(e){if(arrastre){ox=arrastre.ox+e.clientX-arrastre.x;oy=arrastre.oy+e.clientY-arrastre.y;redibujar();return;}const p=celda(e);cursor.value=p;
+ if(forma&&p){forma.fin=p;redibujar();return;}
  if(trazo&&p){trazo.hubo=linea(trazo.ultimo||p,p,herramienta.value==='borrador'?0:color.value)||trazo.hubo;trazo.ultimo=p;}redibujar();}
-function arriba(){arrastre=null;if(trazo)cerrarTrazo();}
+function arriba(){arrastre=null;
+ if(forma?.fin){empezarTrazo();const pts=celdasDeForma(forma.ini,forma.fin,forma.tipo),n=forma.tipo==='recta'?pincel.value:1;for(const pt of pts)trazo.hubo=poner(pt,color.value,n)||trazo.hubo;forma=null;cerrarTrazo();redibujar();return;}
+ forma=null;if(trazo)cerrarTrazo();}
 function rueda(e){e.preventDefault();const r=lienzo.value.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top,k=e.deltaY<0?1.2:1/1.2,n=Math.max(.2,Math.min(60,escala*k));ox=mx-(mx-ox)*n/escala;oy=my-(my-oy)*n/escala;escala=n;redibujar();}
 function tecla(e){if(e.target.closest?.('input'))return;const k=e.key.toLowerCase();e.stopPropagation();
  if(e.type==='keyup'){if(e.code==='Space')espacio=false;return;}
  if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();e.shiftKey?rehacer():deshacer();return;}if((e.ctrlKey||e.metaKey)&&k==='y'){e.preventDefault();rehacer();return;}
  if(e.code==='Space'){espacio=true;e.preventDefault();return;}
- const H={l:'lapiz',b:'lapiz',e:'borrador',g:'balde',i:'gotero',h:'mano'};if(H[k])herramienta.value=H[k];
- if(k==='[')pincel.value=Math.max(1,pincel.value-1);if(k===']')pincel.value=Math.min(3,pincel.value+1);if(/^[1-8]$/.test(k))color.value=+k;/* (el 9: ver todo) */if(k==='0')encuadrar();if(k==='9')encuadrar(true);
+ const H={l:'lapiz',b:'lapiz',e:'borrador',u:'recta',r:'rect',g:'balde',i:'gotero',h:'mano'};if(H[k])herramienta.value=H[k];
+ if(k==='m')espejo.value=!espejo.value;
+ if(k==='['){const idx=PINCELES.indexOf(pincel.value);pincel.value=PINCELES[Math.max(0,(idx<0?0:idx)-1)];}
+ if(k===']'){const idx=PINCELES.indexOf(pincel.value);pincel.value=PINCELES[Math.min(PINCELES.length-1,(idx<0?0:idx)+1)];}
+ if(/^[1-8]$/.test(k))color.value=+k;/* (el 9: ver todo) */if(k==='0')encuadrar();if(k==='9')encuadrar(true);
  if(e.key==='Escape')salir();redibujar();}
 function salir(){clearTimeout(reloj);emit('salir',copia(),titulo.value);}
 function publicar(){clearTimeout(reloj);emit('publicar',copia(),titulo.value);}
 const pintados=computed(()=>{cambios.value;let n=0;for(let i=0;i<g.d.length;i++)if(g.d[i])n++;return n;});
-watch([herramienta,color,pincel,grilla],redibujar);
+watch([herramienta,color,pincel,grilla,espejo],redibujar);
 let ro=null;
 onMounted(()=>{armarBuffer();ajustar();encuadrar();ro=new ResizeObserver(()=>{ajustar();redibujar();});ro.observe(caja.value);window.addEventListener('keydown',tecla,true);window.addEventListener('keyup',tecla,true);});
 onBeforeUnmount(()=>{ro?.disconnect();window.removeEventListener('keydown',tecla,true);window.removeEventListener('keyup',tecla,true);clearTimeout(reloj);});
-const HERR=[['lapiz','Lápiz','L'],['borrador','Borrador','E'],['balde','Balde','G'],['gotero','Gotero','I'],['mano','Mano','H']];
+const HERR=[['lapiz','Lápiz','L'],['recta','Línea recta','U'],['rect','Rectángulo','R'],['borrador','Borrador','E'],['balde','Balde','G'],['gotero','Gotero','I'],['mano','Mano','H']];
 </script>
 
 <template>
  <div class="editor" @contextmenu.prevent>
   <header>
    <input v-model="titulo" class="titulo" maxlength="60" placeholder="Título del mural" @input="cambiado()">
-   <span class="dato">{{ cols }} × {{ rows }} píxeles · {{ paredes }} {{ paredes===1?'pared':'paredes' }} · {{ pintados.toLocaleString('es-CO') }} pintados</span>
+   <span class="dato">{{ cols }} × {{ rows }} px · {{ paredes }} {{ paredes===1?'pared':'paredes' }} · {{ pintados.toLocaleString('es-CO') }} pintados · {{ zoomPct }} %</span>
    <span class="estado">{{ estado }}</span>
    <button @click="deshacer" title="Deshacer (Ctrl+Z)">↶</button><button @click="rehacer" title="Rehacer (Ctrl+Mayús+Z)">↷</button>
-   <button :class="{on:grilla}" @click="grilla=!grilla" title="Ver la grilla">#</button><span class="vistas"><button :class="{on:vista==='elegido'}" @click="encuadrar()" title="Encuadrar lo elegido (0)">Lo elegido</button><template v-if="CARAS.length"><button @click="verCara(-1)" title="Fachada anterior">◀</button><button :class="{on:vista==='fachada'}" @click="verCara(0)" title="Una fachada a la vez">{{ vista==='fachada'?CARAS[caraI].nombre:'Por fachada' }}</button><button @click="verCara(1)" title="Fachada siguiente">▶</button><button :class="{on:vista==='todo'}" @click="encuadrar(true)" title="Ver todo el edificio (9)">Todo</button></template></span>
+   <button :class="{on:grilla}" @click="grilla=!grilla" title="Ver la grilla">#</button>
+   <button :class="{on:espejo}" @click="espejo=!espejo" title="Simetría horizontal (M)">⇄</button>
+   <span class="vistas"><button :class="{on:vista==='elegido'}" @click="encuadrar()" title="Encuadrar lo elegido (0)">Lo elegido</button><template v-if="CARAS.length"><button @click="verCara(-1)" title="Fachada anterior">◀</button><button :class="{on:vista==='fachada'}" @click="verCara(0)" title="Una fachada a la vez">{{ vista==='fachada'?CARAS[caraI].nombre:'Por fachada' }}</button><button @click="verCara(1)" title="Fachada siguiente">▶</button><button :class="{on:vista==='todo'}" @click="encuadrar(true)" title="Ver todo el edificio (9)">Todo</button></template></span>
    <button class="sale" @click="salir">{{ salida }}</button>
    <button class="publica" :disabled="!publicable||!pintados" @click="publicar">Publicar</button>
   </header>
   <aside class="herramientas">
    <button v-for="[id,t,k] in HERR" :key="id" :class="{on:herramienta===id}" :title="t+' ('+k+')'" @click="herramienta=id">
     <svg v-if="id==='lapiz'" viewBox="0 0 24 24"><path d="M4 20l1-5L16 4l4 4L9 19z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+    <svg v-else-if="id==='recta'" viewBox="0 0 24 24"><path d="M5 19L19 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="5" cy="19" r="2" fill="currentColor"/><circle cx="19" cy="5" r="2" fill="currentColor"/></svg>
+    <svg v-else-if="id==='rect'" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
     <svg v-else-if="id==='borrador'" viewBox="0 0 24 24"><path d="M8 20h12M5 15l8-9 6 6-6 7H9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
     <svg v-else-if="id==='balde'" viewBox="0 0 24 24"><path d="M5 10l6-6 7 7-6 6a2 2 0 0 1-3 0l-4-4a2 2 0 0 1 0-3zM19 15s2 2.4 2 3.5a2 2 0 0 1-4 0c0-1.1 2-3.5 2-3.5z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
     <svg v-else-if="id==='gotero'" viewBox="0 0 24 24"><path d="M14 4l6 6-2 2-6-6zM12 8l-7 7v4h4l7-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
     <svg v-else viewBox="0 0 24 24"><path d="M8 13V6a1.5 1.5 0 0 1 3 0v5V4.5a1.5 1.5 0 0 1 3 0V11V6a1.5 1.5 0 0 1 3 0v8c0 4-2.5 6-5.5 6S7 18.5 5 15l-1-2a1.5 1.5 0 0 1 2.5-1.5L8 13z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
    </button>
-   <div class="pincel" title="Tamaño del pincel ([ y ])"><button v-for="n in 3" :key="n" :class="{on:pincel===n}" @click="pincel=n"><i :style="{width:(n*4+2)+'px',height:(n*4+2)+'px'}"></i></button></div>
+   <div class="pincel" title="Tamaño del pincel ([ y ])"><button v-for="n in PINCELES" :key="n" :class="{on:pincel===n}" :title="n+' px'" @click="pincel=n"><i :style="{width:Math.min(18,n*3+3)+'px',height:Math.min(18,n*3+3)+'px'}"></i></button></div>
   </aside>
   <div ref="caja" class="area"><canvas ref="lienzo" @pointerdown="abajo" @pointermove="mueve" @pointerup="arriba" @pointerleave="cursor=null;redibujar()" @wheel="rueda"></canvas></div>
   <footer>
    <button v-for="(c,i) in PALETA" v-show="i>0" :key="i" class="color" :class="{on:color===i}" :style="{background:c}" :title="'Color '+i+(i<9?' ('+i+')':'')" @click="color=i;if(herramienta==='borrador'||herramienta==='gotero'||herramienta==='mano')herramienta='lapiz'"></button>
-   <span class="ayuda"><template v-if="CARAS.length">Lo claro es lo tuyo; lo atenuado, el resto del edificio; lo rojo lo tapa un vecino<template v-if="PENTHOUSE.length">; lo violeta es del penthouse</template> · </template>Rueda: acercar · espacio o rueda apretada: mover · clic derecho: tomar color · 9: todo · Esc: guardar y salir</span>
+   <span class="ayuda"><template v-if="CARAS.length">Lo claro es lo tuyo; lo atenuado, el resto; rojo lo tapa un vecino<template v-if="PENTHOUSE.length">; violeta es penthouse</template> · </template>Rueda: acercar · espacio: mover · clic derecho: color · M: espejo · Esc: guardar</span>
   </footer>
  </div>
 </template>
 
 <style scoped>
-.editor{position:fixed;inset:0;z-index:50;pointer-events:auto;display:grid;grid-template-columns:56px 1fr;grid-template-rows:auto 1fr auto;background:#15181b;color:#eef0ee;font:14px system-ui,sans-serif}
-header{grid-column:1/3;display:flex;align-items:center;gap:8px;padding:8px 12px;flex-wrap:wrap;border-bottom:1px solid #2a2f35;background:#1d2126}
-.titulo{background:#262b31;border:1px solid #343a41;color:#fff;border-radius:8px;padding:6px 10px;font:600 15px system-ui;min-width:220px}
-.dato{opacity:.7;font-size:12px}.vistas{display:flex;gap:4px}.vistas button{padding:6px 8px}.estado{margin-left:auto;font-size:12px;color:#9ed27a}
-header button,.herramientas button{background:#262b31;border:1px solid #343a41;color:#eef0ee;border-radius:8px;padding:6px 10px;cursor:pointer;font:600 14px system-ui}
-header button.on,.herramientas button.on{background:#2ee88a;border-color:#2ee88a;color:#0f2a1d}
-.sale{background:#2f343b}.publica{background:#2ee88a!important;border-color:#2ee88a!important;color:#0f2a1d!important}.publica:disabled{opacity:.45;cursor:default}
-.herramientas{display:flex;flex-direction:column;gap:6px;padding:10px 7px;border-right:1px solid #2a2f35;background:#1d2126}
-.herramientas button{padding:6px;display:grid;place-items:center}.herramientas svg{width:22px;height:22px}
-.pincel{display:flex;flex-direction:column;gap:4px;margin-top:10px}.pincel button{height:30px}.pincel i{display:block;background:currentColor;border-radius:2px}
+.editor{position:fixed;inset:0;z-index:50;pointer-events:auto;display:grid;grid-template-columns:60px 1fr;grid-template-rows:auto 1fr auto;background:#0f141e;color:#f4f1ea;font:14px 'Rubik Variable','Rubik',system-ui,sans-serif}
+header{grid-column:1/3;display:flex;align-items:center;gap:8px;padding:9px 14px;flex-wrap:wrap;border-bottom:1px solid rgba(255,255,255,.1);background:rgba(16,22,34,.96);backdrop-filter:blur(12px)}
+.titulo{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);color:#fff;border-radius:10px;padding:6px 11px;font:600 14px 'Rubik Variable','Rubik',system-ui;min-width:210px;transition:border-color .15s,background .15s}
+.titulo:focus{outline:none;border-color:#2ee88a;background:rgba(255,255,255,.11)}
+.dato{opacity:.75;font-size:12px;font-variant-numeric:tabular-nums}.vistas{display:flex;gap:4px}.vistas button{padding:6px 9px}.estado{margin-left:auto;font-size:12px;color:#7ff0b4;font-weight:500}
+header button,.herramientas button{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:#eef0ee;border-radius:9px;padding:6px 10px;cursor:pointer;font:600 13px 'Rubik Variable','Rubik',system-ui;transition:background .15s,border-color .15s,transform .12s}
+header button:hover:not(:disabled),.herramientas button:hover:not(:disabled){background:rgba(255,255,255,.13);border-color:rgba(255,255,255,.25)}
+header button.on,.herramientas button.on{background:#2ee88a;border-color:#2ee88a;color:#0f2a1d;box-shadow:0 0 12px rgba(46,232,138,.28)}
+.sale{background:rgba(255,255,255,.1)}.publica{background:#2ee88a!important;border-color:#2ee88a!important;color:#0f2a1d!important;font-weight:700}.publica:disabled{opacity:.4;cursor:default;box-shadow:none}
+.herramientas{display:flex;flex-direction:column;gap:6px;padding:10px 8px;border-right:1px solid rgba(255,255,255,.1);background:rgba(16,22,34,.96)}
+.herramientas button{padding:7px;display:grid;place-items:center}.herramientas svg{width:20px;height:20px}
+.pincel{display:flex;flex-direction:column;gap:5px;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.1)}.pincel button{height:30px}.pincel i{display:block;background:currentColor;border-radius:2px}
 .area{position:relative;overflow:hidden;cursor:crosshair}.area canvas{display:block;touch-action:none}
-footer{grid-column:1/3;display:flex;align-items:center;gap:6px;padding:8px 12px;border-top:1px solid #2a2f35;background:#1d2126;flex-wrap:wrap}
-.color{width:28px;height:28px;border-radius:7px;border:2px solid #343a41;cursor:pointer}.color.on{border-color:#fff;box-shadow:0 0 0 2px #18a06a}
-.ayuda{margin-left:auto;font-size:12px;opacity:.6}
+footer{grid-column:1/3;display:flex;align-items:center;gap:7px;padding:9px 14px;border-top:1px solid rgba(255,255,255,.1);background:rgba(16,22,34,.96);flex-wrap:wrap}
+.color{width:28px;height:28px;border-radius:8px;border:2px solid rgba(255,255,255,.22);cursor:pointer;transition:transform .12s,border-color .12s}.color:hover{transform:scale(1.12);border-color:#fff}.color.on{border-color:#fff;transform:scale(1.1);box-shadow:0 0 0 2px #2ee88a}
+.ayuda{margin-left:auto;font-size:11.5px;opacity:.65}
 </style>

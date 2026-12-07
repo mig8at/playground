@@ -12,10 +12,10 @@ import {facadeStyle,LEGACY,WINDOWS,VIDRIO_PIEZA,VIDRIO_VENTANAL} from '../engine
 import {liftFor} from './sitting3d.js';
 import {OBJETOS,placeParts,RUG_COUNT,kitModel,REEMPLAZOS} from './objetos3d.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {LOWPOLY,BUHARDILLA_MODERNA,MANSARDA_CIERRE,LOSA_BALCON,LOSA_TERRAZA,BARANDA_COSTADO,BARANDA_TERRAZA} from './downtown3d.js';
+import {LOWPOLY,BUHARDILLA_MODERNA,MANSARDA_CIERRE,LOSA_BALCON,LOSA_TERRAZA,BARANDA_COSTADO,BARANDA_TERRAZA,PILASTRA_RITMO} from './downtown3d.js';
 import {texturaDeMuro} from '../engine/fachada-medida.js';
 import {modulosDeFachada,VENTANAL as VENTANAL_PLANO,TERRAZA} from '../engine/fachada-piezas.js';
-import {PUERTA_DOBLE,MARQUESINA,VENTANAL,PARED,MURO,PIEZA_ARQUETIPO} from './fachada3d.js';
+import {PUERTA_DOBLE,MARQUESINA,VENTANAL,ESCALINATA,PARED,MURO,PIEZA_ARQUETIPO} from './fachada3d.js';
 import {pendienteEn} from '../engine/techos.js';
 import {ALTURA,COLUMNA,CHOQUE_MUEBLE,CORTINA,AZOTEA,MANSARDA,ESCALERA,esVidriera,PUERTA,PARED_ADENTRO} from '../engine/medidas.js';
 const HOJA_CALLE=PUERTA.calle-2*PUERTA.marco;// (la hoja de la puerta de calle sencilla: la luz libre de su vano, lo que mide el hueco de su marco)
@@ -279,7 +279,8 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
       items.push({piece:fs.column,x:ex+tx*m0,y:0,z:ez+tz*m0,tint},{piece:fs.column,x:ex+tx*m1,y:0,z:ez+tz*m1,tint});wseg(m0,m1,2.5);
       if(!streetDoors.some(d=>d.bay&&Math.hypot(d.x-((door.x0+door.x1)/2),d.z-((door.y0+door.y1)/2))<.1))streetDoors.push({x:(door.x0+door.x1)/2,z:(door.y0+door.y1)/2,nx:dx,nz:dy,bay:true,len:Math.hypot(door.x1-door.x0,door.y1-door.y0)});
       doorFronts.push({x:mx,z:mz,nx:dx,nz:dy,half:1.2});continue;}
-     if(door&&R){fixed.push({piece:'Stairs_Entrance_Concrete',x:mx,y:0,z:mz,ry,sy:R,sz:.5},{piece:'Stairs_Rails_Metal',x:mx,y:0,z:mz,ry,sy:.8,sz:.5,tint:tint&&{zones:[tint.zones?.[2]||[null,[]]]}});
+     if(door&&R){if(LOWPOLY.on)fixed.push({piece:ESCALINATA,x:mx,y:0,z:mz,ry,sy:R,tint});
+      else fixed.push({piece:'Stairs_Entrance_Concrete',x:mx,y:0,z:mz,ry,sy:R,sz:.5},{piece:'Stairs_Rails_Metal',x:mx,y:0,z:mz,ry,sy:.8,sz:.5,tint:tint&&{zones:[tint.zones?.[2]||[null,[]]]}});
       stoops.push({x:mx,z:mz,nx:dx,nz:dy,w:2,d:1,h:R});}
      // (la puerta doble —el plano la pone de PUERTA.doble.ancho en los comercios, los locales y lo público—: su marco propio
      // y dos hojas de la mitad, espejadas; las de los locales y comercios, de vidrio)
@@ -375,6 +376,15 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
       const cxq=mx-dx,czq=mz-dy,key='m'+cxq.toFixed(2)+','+czq.toFixed(2);
       if(!columns.has(key)){columns.add(key);const r2=endS<0?ry:ry+Math.PI/2,ox=-Math.sin(r2),oz=-Math.cos(r2);// R(r2)·(0,−1)
        items.push({piece:'Roof_SlateCornice_Corner',x:cxq-ox,y:L.h,z:czq-oz,ry:r2,tint});}}}}
+   // Ritmo vertical (2026-12-07, mejoras-3d/edificios.md §12): pilastras finas en juntas cada 6 m sobre pisos altos de fachadas anchas
+   if(LOWPOLY.on&&other<0&&L.floors>=2&&['molduras','parisino','hotel','clasico','oficinas','moderno'].includes(fs.spec?.estilo)){
+    if(sameLot(x-tx,y-tz,id)&&lotAtCell(x-tx+dx,y-tz+dy)<0){
+     const px=ex-tx*S/2,pz=ez-tz*S/2,pk='pr'+px.toFixed(1)+','+pz.toFixed(1)+','+dx+','+dy;
+     if(!columns.has(pk)){columns.add(pk);
+      for(let f=Math.max(1,f0);f<L.floors;f++){
+       const mA=modDe.get(`${x},${y},${dx},${dy},0,${f}`),mB=modDe.get(`${x-tx},${y-tz},${dx},${dy},2,${f}`);
+       if(mA?.tipo==='terraza'||mB?.tipo==='terraza'||mA?.recorte||mB?.recorte)continue;
+       items.push({piece:PILASTRA_RITMO,x:px,y:f*FLOOR,z:pz,ry,tint,parte:'fachada',piso:f});}}}}
    // Esquinas hacia afuera: una columna por piso donde la fachada dobla.
    // (si la casilla vecina a lo largo de la fachada no es de un edificio, la fachada dobla ahí)
    if(!f0)for(const s of [-1,1]){const ax=x+tx*s,ay=y+tz*s;if(lotAtCell(ax,ay)>=0)continue;const px=ex+tx*s*S/2,pz=ez+tz*s*S/2,key=px.toFixed(2)+','+pz.toFixed(2);

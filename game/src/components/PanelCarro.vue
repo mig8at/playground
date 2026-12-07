@@ -6,7 +6,7 @@
 import {ref,computed,watch,onMounted,onBeforeUnmount} from 'vue';
 import * as THREE from 'three';
 import {CATALOGO,COLORES,modeloDe,colorDe,nombreModelo,carroDe} from '../engine/concesionario.js';
-import {geometriaAuto,materialVidrio} from '../lib/autos3d.js';
+import {geometriaAuto,materialVidrio,materialPintura,materialFijo} from '../lib/autos3d.js';
 const props=defineProps({inicial:{type:Object,required:true},saldo:{type:Number,default:0},concesionario:{type:String,default:''},comprado:{type:Object,default:null},error:{type:String,default:''},limite:{type:String,default:''},placas:{type:Object,default:null},comprando:{type:Boolean,default:false}});
 const emit=defineEmits(['comprar','cerrar']);
 const i=ref(Math.max(0,CATALOGO.findIndex(m=>m.id===props.inicial.ref))),color=ref(colorDe(props.inicial.color)?props.inicial.color:COLORES[0].id);
@@ -28,7 +28,7 @@ onMounted(()=>{addEventListener('keydown',tecla);try{R=new THREE.WebGLRenderer({
  R.setPixelRatio(Math.min(2,devicePixelRatio||1));R.setSize(320,190,false);R.outputColorSpace=THREE.SRGBColorSpace;
  escena=new THREE.Scene();escena.add(new THREE.HemisphereLight('#ffffff','#7c818a',1.5));const sol=new THREE.DirectionalLight('#ffffff',1.7);sol.position.set(3,5,4);escena.add(sol);
  cam=new THREE.PerspectiveCamera(30,320/190,.1,60);
- mats=[new THREE.MeshStandardMaterial({color:C.value.hex,vertexColors:true,roughness:.4,metalness:.3}),new THREE.MeshStandardMaterial({color:'#fff',vertexColors:true,roughness:.35,metalness:.1}),materialVidrio()];
+ mats=[materialPintura({color:C.value.hex}),materialFijo(),materialVidrio()];
  armarCarro();const anda=t=>{cuadro=requestAnimationFrame(anda);const dt=reloj?(t-reloj)/1000:0;reloj=t;if(carro)carro.rotation.y+=dt*.6;R.render(escena,cam);};cuadro=requestAnimationFrame(anda);
  if(import.meta.env.DEV)window.__carro={i,color,mover,M};});
 onBeforeUnmount(()=>{removeEventListener('keydown',tecla);cancelAnimationFrame(cuadro);mats?.slice(0,2).forEach(m=>m.dispose());R?.dispose();R?.forceContextLoss?.();});
@@ -60,17 +60,17 @@ onBeforeUnmount(()=>{removeEventListener('keydown',tecla);cancelAnimationFrame(c
 
 <style scoped>
 /* (como la ficha de siempre del carro, más ancha: la vista arriba, los colores en fila; elegido en verde, como en todo el juego) */
-.fondo-carro{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:16px;background:rgba(8,10,12,.35)}
-.config{width:min(440px,100%);display:grid;gap:8px;padding:16px 18px;border-radius:14px;background:rgba(20,24,28,.95);color:#f2efe8;font:14px/1.4 system-ui;box-shadow:0 12px 40px rgba(0,0,0,.5)}
-header{display:flex;justify-content:space-between;align-items:center}header small{color:#a9a294}.x{border:0;background:transparent;color:#ddd;font:400 24px system-ui;cursor:pointer;line-height:1}
-.vista-fila{display:flex;align-items:center;gap:6px}.vista{flex:1;min-width:0;width:100%;height:auto;aspect-ratio:320/190;border-radius:10px;background:radial-gradient(ellipse at 50% 70%,rgba(255,255,255,.14),rgba(255,255,255,.02) 70%)}
-.flecha{flex:none;width:30px;height:46px;display:grid;place-items:center;border:0;border-radius:8px;background:transparent;color:#cfc8b8;cursor:pointer}.flecha svg{width:14px;height:18px;fill:currentColor}.flecha:hover{color:#2ee88a;background:rgba(255,255,255,.06)}
-.nombre{display:flex;flex-direction:column}.nombre b{font-size:20px}.nombre span{color:#a9a294;font-size:13px}
-.colores{display:flex;gap:7px;flex-wrap:wrap}.colores button{width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.35);cursor:pointer;padding:0}.colores button.on{outline:2px solid #2ee88a;outline-offset:2px}
-.color-nombre{color:#a9a294;font-size:12px;margin-top:-4px}
-.placas{font-size:12.5px;color:#cfc8b8;background:rgba(255,210,122,.1);border:1px solid rgba(255,210,122,.35);border-radius:8px;padding:5px 9px}.placas.sin{color:#ffb4a6;border-color:rgba(255,120,100,.45);background:rgba(255,120,100,.1)}
-.precio{font:700 24px system-ui;color:#ffd27a}.saldo{color:#cfc8b8}.mio{color:#5dff94;margin:2px 0}.error{color:#ff7a6b;margin:2px 0}
-.botones{display:flex;gap:8px;margin-top:4px}.botones button{border:1px solid #3a4048;background:rgba(255,255,255,.08);color:#fff;border-radius:9px;padding:8px 16px;font:600 14px system-ui;cursor:pointer}
-.botones .comprar{background:#2ee88a;color:#0f2a1d;border-color:#2ee88a}.botones .comprar:disabled{opacity:.5;cursor:default}
-.ayuda{color:#8d877b;font-size:12px}.ayuda kbd{font:600 11px system-ui;padding:1px 5px;border-radius:4px;border:1px solid #4a4f57}
+.fondo-carro{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:16px;background:rgba(6,10,18,.48);backdrop-filter:blur(4px)}
+.config{width:min(450px,100%);display:grid;gap:9px;padding:18px 20px;border-radius:16px;background:rgba(14,20,33,.94);border:1px solid rgba(255,255,255,.14);color:#f5f2ea;font:14px/1.4 'Rubik Variable','Rubik',system-ui;box-shadow:0 18px 50px rgba(0,0,0,.55);backdrop-filter:blur(16px)}
+header{display:flex;justify-content:space-between;align-items:center}header small{color:#7ff0b4;font-weight:600;text-transform:uppercase;letter-spacing:.6px;font-size:11.5px}.x{border:0;background:transparent;color:#c3cad6;font:400 24px system-ui;cursor:pointer;line-height:1;transition:color .15s}.x:hover{color:#fff}
+.vista-fila{display:flex;align-items:center;gap:6px}.vista{flex:1;min-width:0;width:100%;height:auto;aspect-ratio:320/190;border-radius:12px;border:1px solid rgba(255,255,255,.08);background:radial-gradient(ellipse at 50% 72%,rgba(140,185,220,.18),rgba(255,255,255,.02) 70%)}
+.flecha{flex:none;width:32px;height:48px;display:grid;place-items:center;border:1px solid transparent;border-radius:9px;background:transparent;color:#c3cad6;cursor:pointer;transition:color .15s,background .15s,border-color .15s}.flecha svg{width:14px;height:18px;fill:currentColor}.flecha:hover{color:#2ee88a;background:rgba(46,232,138,.1);border-color:rgba(46,232,138,.3)}
+.nombre{display:flex;flex-direction:column}.nombre b{font:400 20px 'Bungee',Impact,system-ui;letter-spacing:.3px}.nombre span{color:#9aa3b2;font-size:13px}
+.colores{display:flex;gap:8px;flex-wrap:wrap}.colores button{width:27px;height:27px;border-radius:50%;border:2px solid rgba(255,255,255,.35);cursor:pointer;padding:0;transition:transform .12s,border-color .12s}.colores button:hover{transform:scale(1.12);border-color:#fff}.colores button.on{outline:2px solid #2ee88a;outline-offset:2px;transform:scale(1.1)}
+.color-nombre{color:#9aa3b2;font-size:12px;margin-top:-4px}
+.placas{font-size:12.5px;color:#d6dce6;background:rgba(255,210,122,.1);border:1px solid rgba(255,210,122,.35);border-radius:9px;padding:6px 10px}.placas.sin{color:#ffb4a6;border-color:rgba(255,120,100,.45);background:rgba(255,120,100,.1)}
+.precio{font:400 24px 'Bungee',Impact,system-ui;color:#ffd27a;letter-spacing:.4px}.saldo{color:#c3cad6}.mio{color:#5dff94;margin:2px 0}.error{color:#ff7a6b;margin:2px 0}
+.botones{display:flex;gap:8px;margin-top:4px}.botones button{border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);color:#fff;border-radius:10px;padding:9px 16px;font:600 14px 'Rubik Variable','Rubik',system-ui;cursor:pointer;transition:background .15s,border-color .15s}.botones button:hover:not(:disabled){background:rgba(255,255,255,.15)}
+.botones .comprar{flex:1;background:#2ee88a;color:#0f2a1d;border-color:#2ee88a;font-weight:700}.botones .comprar:hover:not(:disabled){background:#44f199}.botones .comprar:disabled{opacity:.45;cursor:default}
+.ayuda{color:#8e97a6;font-size:12px}.ayuda kbd{font:600 11px 'Rubik Variable','Rubik',system-ui;padding:1px 6px;border-radius:5px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#f5f2ea}
 </style>

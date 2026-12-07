@@ -182,3 +182,13 @@ export function marquesinaLowPoly(tipo){
 // material de muro, como la puerta doble (town3d lo pide con el de su fachada).
 export const VENTANAL=pared=>'LP_Ventanal_'+pared;
 export function ventanalLowPoly(pared,g){return piezaLowPoly('Window_Ventanal',{[pared]:{min:[-1,0,-.2],max:[1,3,0]},MI_Glass:{min:[g[0],g[2],-.1],max:[g[1],g[3],-.1]},__x:[-1,1],__y:[0,3]});}
+
+// LA ESCALINATA LOW POLY (2026-12-07, mejoras-3d/edificios.md §14): 3 peldaños limpios + 2 muretes laterales en rampa biselada
+// en altura normalizada 1 m (town3d escala sy = R; huella 2 × 1 m exacta a stoops). Reemplaza Stairs_Entrance_Concrete + Rails del MegaKit.
+export const ESCALINATA='LP_Escalinata';
+export function escalinataLowPoly(){
+ const out=[],n=3,dy=1/n,dz=1/n,z0=SIN_TITILAR;
+ for(let i=0;i<n;i++)out.push({...caja(-.84,.84,0,1-i*dy,z0+i*dz,(i+1)*dz,ZOCALO),caras:['py','pz']});
+ for(const [a,b] of [[-1,-.84],[.84,1]])
+  out.push({...caja(a,b,0,1.35,z0,1,'MI_Trim'),arriba:{z1:.28},caras:['px','nx','py','pz']});
+ return out;}

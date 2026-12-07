@@ -505,13 +505,15 @@ export const OBJETOS={
     p(0,.27,0,.03,.3,.03,'#6b4e36'),// el tallo
     p(0,.48,0,.32,.16,.32,g,{ry:.4}),p(.03,.6,-.02,.26,.14,.26,g2,{ry:1.1}),p(-.02,.71,.02,.18,.1,.18,g,{ry:.2})];}},// el follaje en tres capas giradas
  // ---------- Azoteas (2026-10-18, engine/azoteas.js: lo reparte el 2D) ----------
- // El tanque de agua de 1.000 l de las azoteas colombianas: negro, de polietileno, sobre su base de concreto.
+ // El tanque de agua de 1.000 l de las azoteas colombianas: negro, de polietileno, sobre torre metálica de 4 patas con plataforma.
  tanque_agua:{nombre:'Tanque de agua',grupo:'Azoteas',medida:[1.2,1.2],alto:()=>1.5,
   antes:()=>[],
-  piezas:()=>[p(0,0,0,1.2,.16,1.2,C.piedra),// la base
-   p(0,.16,0,1.08,1.08,1.08,'#2a2c2f',{cyl:true}),p(0,1.24,0,.96,.14,.96,'#323539',{cyl:true}),// el cuerpo y el hombro
-   p(0,1.38,0,.46,.12,.46,'#3b3f44',{cyl:true}),// la tapa
-   p(.42,.5,.42,.06,.92,.06,C.aceroOscuro),p(.56,.5,0,.1,.06,.06,C.aceroOscuro)]},// el tubo que baja y la llave
+  piezas:()=>[...[-.44,.44].flatMap(sx=>[-.44,.44].map(sz=>p(sx,0,sz,.07,.44,.07,C.aceroOscuro))),// 4 patas de acero
+   p(0,.20,.44,.88,.04,.04,C.aceroOscuro),p(0,.20,-.44,.88,.04,.04,C.aceroOscuro),// riostras horizontales
+   p(0,.44,0,1.12,.06,1.12,C.piedra),// plataforma
+   p(0,.50,0,1.02,.76,1.02,'#2a2c2f',{cyl:true}),p(0,1.26,0,.88,.12,.88,'#34383d',{cyl:true}),// el cuerpo y el hombro
+   p(0,1.38,0,.44,.11,.44,'#43474d',{cyl:true}),// la tapa
+   p(.44,.06,.44,.055,.88,.055,C.acero),p(.54,.52,0,.12,.05,.05,'#c8402e')]},// bajante y llave roja
  // La antena: el mástil con sus brazos (la de televisión) y la parabólica chica.
  antena:{nombre:'Antena',grupo:'Azoteas',medida:[.3,.3],alto:()=>2.6,
   antes:()=>[],
