@@ -1,28 +1,28 @@
 {
  "semilla": 1,
- "fijado": "2026-10-17",
+ "fijado": "2026-12-07",
  "salida": {
-  "tri": 3087449,
-  "calls": 489
+  "tri": 817020,
+  "calls": 418
  },
  "dron": {
-  "tri": 4533624,
-  "calls": 1053
+  "tri": 3005466,
+  "calls": 628
  },
  "monte": {
-  "tri": 5455011,
-  "calls": 1100
+  "tri": 2111124,
+  "calls": 647
  },
  "adentro": {
-  "tri": 1917824,
-  "calls": 668
+  "tri": 211840,
+  "calls": 131
  },
  "azotea": {
-  "tri": 1308464,
-  "calls": 433
+  "tri": 1083163,
+  "calls": 387
  },
  "playa": {
-  "tri": 5323031,
-  "calls": 962
+  "tri": 1709202,
+  "calls": 637
  }
 }
