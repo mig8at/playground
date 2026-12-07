@@ -78,6 +78,36 @@ Desde el backoffice, la tenant se edita en la sección «extras» del comercio (
 El URL base de la plataforma sale de `lbonetest.api.base_url`. El ejemplo de configuración pone el dominio real y
 30 s de timeout. El valor desplegado no está en el repo.
 
+## Cuándo se llama cada operación en la vida del crédito
+
+En `main`, `legacy-backend` llama a las operaciones del gateway en tres momentos: la compra, la vida del crédito y el
+admin. El gateway tiene `POST /devices/notify`, pero ningún cliente de `legacy-backend` lo llama.
+
+**En la compra**, al cargar el IMEI después de la autorización:
+- la ruta es `POST api/loans/requests/device/register` (`Modules/Loans/routes/api.php`), y
+  `DeviceController::registerDevice` llama a `AlliedProductService::enroll`;
+- `enroll` **registra** el equipo y enseguida **consulta** su estado para leer `marketName` y `model`;
+- con esos dos datos busca o crea el producto (`Product::firstOrCreate`) y le asigna el IMEI a la solicitud;
+- después `POST …/device/{user_request_id}/disburse` desembolsa: SmartPay con `disburseImeiRequest`, los demás con
+  `authorize`. El desembolso no le habla a la plataforma.
+
+**Durante el crédito**, por el scheduler (`app/Console/Kernel.php`), una vez al día:
+
+| hora | comando | operación |
+|---|---|---|
+| 03:00 | `app:sync-device-locks` | **consultar**, para alinear `device_locks` con la plataforma |
+| 04:00 | `app:lock-devices-past-due`, o el tick del motor V1 (uno solo de los dos, `DeviceLockingEngine::isV1`) | **bloquear** los créditos en mora |
+| 05:00 | `app:unlock-devices-paid` | **desbloquear** los que se pusieron al día |
+| 06:00 | `app:unroll-devices-paid` | **liberar** los créditos pagados por completo |
+
+Bloquear y liberar pueden volver como lote. `PollDeviceLockBatchJob` y `PollDeviceReleaseBatchJob` lo **consultan**
+(`GET /batch/:batchId`) hasta 6 veces, cada 5 minutos. Cuándo entra un crédito en mora y cuándo se libera está en
+`device-locking`.
+
+**Desde el admin**, `Modules/Partner/routes/api.php` expone `/lock-device`, `/unlock-device`, `/unlock-pin-device` y
+`/get-device-status`, que van a las mismas funciones de `AlliedProductService`. Desbloquear con PIN sólo se pide desde
+ahí: es para el cliente cuyo teléfono no tiene datos.
+
 ## Los estados de un equipo
 
 La consulta devuelve dos estados numéricos, que `response_mapper.go` traduce:
@@ -96,6 +126,15 @@ entrada de `transitionQueue` como lo que el teléfono todavía no aplicó, y `tr
 no decide nada. Con la tenant de pruebas de lab, el 2026-12-03, la plataforma real devolvió `lockStatus` `unlocked` con
 el teléfono bloqueado (`stateInfo` `Locked`): leer `lockStatus` da un equipo en mora como desbloqueado (medición de la
 tarea `cambio-imei-garantia`, no una regla de la plataforma).
+
+⚠ **Un IMEI que la plataforma no conoce vuelve como `COMPLETED`.** `mapEnrollmentStatus` recibe
+`helpers.Deref(item.EnrollmentStatus)`, y si el campo no llega vale 0, o sea `COMPLETED`. Con la tenant de pruebas de
+lab la plataforma devolvió 200 para IMEI nunca subidos, sin `createdAt`, `stateInfo` ni modelo: «no está» se nota sólo
+porque falta todo eso (medición de la tarea `cambio-imei-garantia`). Quien lea `enrollmentStatus` solo lo da por
+registrado.
+
+Un equipo recién subido que nunca se conectó queda `Idle`, con «Ready For Use» en la `transitionQueue` y
+`serviceDetails` en `INVENTORY` (misma medición).
 
 En el dominio del gateway (`device.go`):
 - un equipo se puede bloquear si está `COMPLETED` y `unlocked` o `unknown`;
@@ -161,8 +200,18 @@ Si el gateway cambia un mensaje, ese mapa deja de reconocerlo sin avisar. El moc
 plataforma lo reporta archivado (`DEVICE_UID_ARCHIVED`, que llega como «Device not enrolled»). `legacy-backend` lo
 usa al final del crédito: `app:unroll-devices-paid` libera los créditos pagados (ver `device-locking`).
 
-En `main` ningún código vuelve a registrar un equipo liberado. Si la plataforma acepta subir de nuevo el mismo IMEI
-no está comprobado.
+En `main` ningún código vuelve a registrar un equipo liberado. Con la tenant de pruebas de lab, subir de nuevo un IMEI
+liberado dio 409 «Device UID already exists». Cada prueba que libera gasta ese IMEI.
+
+**Liberar tiene estados en que no se puede.** Lo siguiente se midió en lab (tarea `cambio-imei-garantia`); no es un
+contrato publicado de la plataforma:
+- **bloqueado**: 422. Hay que desbloquear antes;
+- **con una orden en curso**: `DEVICE_INVALID_STATE`. Por ejemplo, justo después de un desbloqueo que el teléfono
+  todavía no aplicó, o un equipo subido que nunca se conectó;
+- **«Ready For Use»**: sólo se libera con el motivo `SOLD_FOR_CASH`.
+
+El cliente del gateway tiene ese motivo (`dto.ReleaseItem.Reason`), pero en `main` la API del gateway no lo recibe:
+`ReleaseDevicesRequest` sólo trae `deviceIds`, y `ReleaseDevices` le pasa a la plataforma la lista de IMEI sin motivo.
 
 **Registrar** no se deshace con otra orden de registro. Un equipo ya subido da 409 si se lo vuelve a subir. Por eso
 un reintento del registro en la originación choca con «Device UID already exists».

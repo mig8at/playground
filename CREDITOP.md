@@ -213,7 +213,7 @@ Montos en pesos colombianos. Cada línea es el comportamiento; el detalle y las 
   - [creditopx-credit-states](knowledge/creditopx-credit-states/rules.md): **los estados del crédito** (al día, mora, Insolvencia, Fallecido, Fraude, Incapacidad y sus recuperaciones, cancelado): quién los cambia y qué cambian en pagos, cobranza, cupo y pantallas.
 - **Cobranza y avisos:** [weekly-collection-reminders](knowledge/weekly-collection-reminders/rules.md) y [whatsapp-campaigns](knowledge/whatsapp-campaigns/rules.md).
 - **Equipos IMEI en mora:** [device-locking](knowledge/device-locking/rules.md).
-- **La plataforma de bloqueo debajo de todo lo anterior** (legacy → merchant-gateways → Trustonic): [device-lock-platform](knowledge/device-lock-platform/rules.md): la tenant por comercio, las operaciones, los estados, los errores.
+- **La plataforma de bloqueo debajo de todo lo anterior** (legacy → merchant-gateways → Trustonic): [device-lock-platform](knowledge/device-lock-platform/rules.md): la tenant por comercio, las operaciones, los estados, los errores; [cuándo se llama cada operación](knowledge/device-lock-platform/rules.md#cuando-se-llama-cada-operacion-en-la-vida-del-credito) (compra, scheduler diario, admin) y [en qué estados no se puede liberar](knowledge/device-lock-platform/rules.md#lo-que-no-tiene-vuelta-atras).
   - ⚠ `#lo-que-no-tiene-vuelta-atras`: liberar saca al equipo de la tenant.
   - ⚠ `#un-servicio-por-cuenta-de-aws`: dev, qa y lab comparten un solo gateway.
 

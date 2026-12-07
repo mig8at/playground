@@ -1,8 +1,8 @@
 {
   "version": 1,
   "title": "Plataforma de bloqueo de equipos: de legacy-backend a Trustonic",
-  "summary": "La cadena legacy-backend → merchant-gateways → LB One/Trustonic: la tenant por comercio en X-Lb-Tenant-Id y su llave en Secrets Manager, las ocho operaciones del gateway, los estados de registro y bloqueo, las órdenes en transición, cómo se traducen los errores, qué no tiene vuelta atrás (liberar) y el gateway único de la cuenta de desarrollo.",
-  "reviewedAt": "2026-12-04T19:53:25+00:00",
+  "summary": "La cadena legacy-backend → merchant-gateways → LB One/Trustonic: la tenant por comercio en X-Lb-Tenant-Id y su llave en Secrets Manager, las ocho operaciones del gateway y cuándo llama legacy-backend a cada una (compra, scheduler diario, admin), los estados de registro y bloqueo, las órdenes en transición, cómo se traducen los errores, qué no tiene vuelta atrás (liberar) y en qué estados no se puede liberar y el gateway único de la cuenta de desarrollo.",
+  "reviewedAt": "2026-12-07T17:00:00+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -20,7 +20,8 @@
       "blob": "6ca0bb39045fed2bc57127ef688146c90a776bfc",
       "sections": [
         "la-cadena-y-quien-llama",
-        "la-tenant-de-cada-comercio"
+        "la-tenant-de-cada-comercio",
+        "cuando-se-llama-cada-operacion-en-la-vida-del-credito"
       ]
     },
     {
@@ -30,7 +31,8 @@
       "blob": "1f0ffd76f562487a0a83df3c481d84af9dbd0ec7",
       "sections": [
         "la-cadena-y-quien-llama",
-        "la-tenant-de-cada-comercio"
+        "la-tenant-de-cada-comercio",
+        "cuando-se-llama-cada-operacion-en-la-vida-del-credito"
       ]
     },
     {
@@ -39,7 +41,8 @@
       "commit": "f93eda30c1be6424fb813eed85f89b54ea7b11eb",
       "blob": "d50c97bdfda295419183610c6c2339667b14d2a1",
       "sections": [
-        "la-cadena-y-quien-llama"
+        "la-cadena-y-quien-llama",
+        "cuando-se-llama-cada-operacion-en-la-vida-del-credito"
       ]
     },
     {
@@ -85,7 +88,8 @@
       "commit": "f93eda30c1be6424fb813eed85f89b54ea7b11eb",
       "blob": "fb83038390e2ed47a97f1849e97884b135462234",
       "sections": [
-        "lo-que-no-tiene-vuelta-atras"
+        "lo-que-no-tiene-vuelta-atras",
+        "cuando-se-llama-cada-operacion-en-la-vida-del-credito"
       ]
     },
     {
@@ -95,7 +99,8 @@
       "blob": "899b2b5d608aaef690927cf8aa82791ec557294d",
       "sections": [
         "la-cadena-y-quien-llama",
-        "las-operaciones-del-gateway"
+        "las-operaciones-del-gateway",
+        "cuando-se-llama-cada-operacion-en-la-vida-del-credito"
       ]
     },
     {
@@ -241,6 +246,78 @@
       "sections": [
         "los-estados-de-un-equipo",
         "ordenes-en-curso-y-reintentos"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Loans/routes/api.php",
+      "commit": "1f95896704fe0526200a7f5bba594974aec8920a",
+      "blob": "d9466495d6bc40c89e8b4d28b91c23148bdd8409",
+      "sections": [
+        "cuando-se-llama-cada-operacion-en-la-vida-del-credito"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Loans/App/Http/Controllers/Customer/DeviceController.php",
+      "commit": "1f95896704fe0526200a7f5bba594974aec8920a",
+      "blob": "7b798ba28bbe247c31b2039c69435782edd8eb68",
+      "sections": [
+        "cuando-se-llama-cada-operacion-en-la-vida-del-credito"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "app/Console/Kernel.php",
+      "commit": "1f95896704fe0526200a7f5bba594974aec8920a",
+      "blob": "9ee74124d8db9ff4d1d0f902832eb1159dd863b7",
+      "sections": [
+        "cuando-se-llama-cada-operacion-en-la-vida-del-credito"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "app/Jobs/PollDeviceLockBatchJob.php",
+      "commit": "1f95896704fe0526200a7f5bba594974aec8920a",
+      "blob": "f39a0992084a75faa359c74b7d5504a3603595b9",
+      "sections": [
+        "cuando-se-llama-cada-operacion-en-la-vida-del-credito"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "app/Jobs/PollDeviceReleaseBatchJob.php",
+      "commit": "1f95896704fe0526200a7f5bba594974aec8920a",
+      "blob": "a3e2f9750e2eab46af7710e61230bdffd4f0429a",
+      "sections": [
+        "cuando-se-llama-cada-operacion-en-la-vida-del-credito"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Partner/routes/api.php",
+      "commit": "1f95896704fe0526200a7f5bba594974aec8920a",
+      "blob": "8dcce4d7785ea0e25b2bcd549c831d3e3f74f955",
+      "sections": [
+        "cuando-se-llama-cada-operacion-en-la-vida-del-credito"
+      ]
+    },
+    {
+      "repo": "merchant-gateways",
+      "path": "internal/modules/lbonetest/infra/client/dto/release.go",
+      "commit": "d136fff5164ac06425a5983f40a224899d8cbf8a",
+      "blob": "da52a9b5a6a4004c0937c5be790abbdba1c44464",
+      "sections": [
+        "lo-que-no-tiene-vuelta-atras"
+      ]
+    },
+    {
+      "repo": "merchant-gateways",
+      "path": "internal/openapi/types.gen.go",
+      "commit": "d136fff5164ac06425a5983f40a224899d8cbf8a",
+      "blob": "86c1911216c8e351f3fb4226d7884dd5e617b5f6",
+      "sections": [
+        "lo-que-no-tiene-vuelta-atras"
       ]
     }
   ]
