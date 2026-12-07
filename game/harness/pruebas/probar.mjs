@@ -27,7 +27,8 @@ const aqui=dirname(fileURLToPath(import.meta.url)),grande=['--max-old-space-size
 // Los niveles: qué valida cada uno y sus pruebas (script, argumentos, cómo se leen sus fallas y qué línea resume).
 const NIVELES=[
  {n:0,t:'Medidas',d:'cada número con una sola fuente, y las reglas que salen de otras cuadran',p:[
-  {n:'medidas',f:'validar-medidas.mjs',a:[],fallas:F,res:/^medidas/}]},
+  {n:'medidas',f:'validar-medidas.mjs',a:[],fallas:F,res:/^medidas/},
+  {n:'mapa del servidor',f:'validar-mapa-servidor.mjs',a:['1',S0],fallas:F,res:/^mapa del servidor/,node:grande}]},// (2026-12-07: la ciudad la entrega el servidor, con versión —vite.config.js, empaque.js—)
  {n:1,t:'Mundo',d:'la isla, la montaña, la ciudad y las zonas prohibidas',p:[
   {n:'mundo',f:'validar-mundo.mjs',a:[N,S0],fallas:F,res:/^\d+ mundos/},
   {n:'zonas',f:'validar-zonas.mjs',a:[N,S0],fallas:F,res:/^descartados/}]},
