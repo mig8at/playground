@@ -200,8 +200,12 @@ div.step-head { cursor: default }
 .new-card { padding-block: var(--space-2) }
 .region-action.is-confirm { background: color-mix(in oklab, var(--status-warn) 22%, transparent); color: var(--status-warn) }
 .warn-text { color: var(--status-warn) }
-.new-card.stuck { cursor: default }
-.new-card.stuck:hover { background: none }
+/* El +3 de «Enrolados en Trustonic»: un botón de la cabecera con texto (no un ícono), que mientras busca dice cuántos
+   lleva y cuánto le queda a la espera de la tanda. */
+.region-action.hunt-btn { width: auto; display: inline-flex; align-items: center; gap: 4px; padding-inline: 6px; font-size: var(--text-sm) }
+.region-action.hunt-btn.running { color: var(--status-ok) }
+.region-action.hunt-btn.is-confirm { color: var(--status-warn) }
+.hunt-left { color: var(--fg-3) }
 
 /* La tarjeta que se espera después de enrolar: borde marcado y el cronómetro con números de ancho fijo. */
 .new-card.waiting { border-color: var(--ring); }

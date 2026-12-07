@@ -147,24 +147,19 @@ type qaGenerated struct {
 	TAC   string `json:"tac"`
 }
 
-// qaGenerate agrega `count` IMEI virtuales libres a la lista, repartidos entre los modelos de qaTACs. No los enrola.
-func qaGenerate(count int) ([]qaGenerated, error) {
-	qaPhonesMu.Lock()
-	defer qaPhonesMu.Unlock()
+// qaCandidates arma `count` IMEI virtuales que no están en la lista (ni en `skip`), repartidos entre los modelos de
+// qaTACs. No escribe nada: la búsqueda los usa antes de saber cuáles quedan.
+func qaCandidates(count int, skip map[string]bool) ([]qaGenerated, error) {
 	d, err := readQADoc()
 	if err != nil {
 		return nil, err
 	}
 	have := map[string]bool{}
-	lastN := map[string]int{}
+	for k := range skip {
+		have[k] = true
+	}
 	for _, raw := range append(append([]json.RawMessage{}, d.phones...), d.retired...) {
 		have[phoneField(raw, "imei")] = true
-		name := phoneField(raw, "name")
-		if i := strings.LastIndex(name, " · "); i > 0 && strings.HasPrefix(name, "Generado ") {
-			if n, err := strconv.Atoi(name[i+len(" · "):]); err == nil && n > lastN[name[:i]] {
-				lastN[name[:i]] = n
-			}
-		}
 	}
 	start, _ := rand.Int(rand.Reader, big.NewInt(int64(len(qaTACs))))
 	var out []qaGenerated
@@ -179,15 +174,78 @@ func qaGenerate(count int) ([]qaGenerated, error) {
 			}
 		}
 		have[imei] = true
-		prefix := "Generado " + t.Model
+		out = append(out, qaGenerated{IMEI: imei, Model: t.Model, TAC: t.TAC})
+	}
+	return out, nil
+}
+
+// qaLastN es el número más alto de «Generado <modelo> · N» por modelo, para seguir la numeración.
+func qaLastN(d *qaDoc) map[string]int {
+	lastN := map[string]int{}
+	for _, raw := range append(append([]json.RawMessage{}, d.phones...), d.retired...) {
+		name := phoneField(raw, "name")
+		if i := strings.LastIndex(name, " · "); i > 0 && strings.HasPrefix(name, "Generado ") {
+			if n, err := strconv.Atoi(name[i+len(" · "):]); err == nil && n > lastN[name[:i]] {
+				lastN[name[:i]] = n
+			}
+		}
+	}
+	return lastN
+}
+
+// qaAddGenerated nombra los IMEI («Generado <modelo> · N») y los agrega a la lista con su nota; con `retired` no
+// vacío, van a `retired` con ese motivo.
+func qaAddGenerated(gs []qaGenerated, note, retired string) ([]qaGenerated, error) {
+	qaPhonesMu.Lock()
+	defer qaPhonesMu.Unlock()
+	d, err := readQADoc()
+	if err != nil {
+		return nil, err
+	}
+	lastN := qaLastN(d)
+	out := make([]qaGenerated, 0, len(gs))
+	for _, g := range gs {
+		prefix := "Generado " + g.Model
 		lastN[prefix]++
-		g := qaGenerated{IMEI: imei, Name: fmt.Sprintf("%s · %d", prefix, lastN[prefix]), Model: t.Model, TAC: t.TAC}
-		raw, _ := json.Marshal(map[string]any{"imei": g.IMEI, "name": g.Name, "virtual": true,
-			"note": fmt.Sprintf("generado desde Candado el %s con el TAC %s (serie al azar y dígito de Luhn)", time.Now().Format("2006-01-02 15:04"), t.TAC)})
-		d.phones = append(d.phones, raw)
+		g.Name = fmt.Sprintf("%s · %d", prefix, lastN[prefix])
+		m := map[string]any{"imei": g.IMEI, "name": g.Name, "virtual": true, "note": note + " · TAC " + g.TAC}
+		if retired != "" {
+			m["retired"] = retired
+		}
+		// map → JSON ordena las claves; se arma a mano para dejar imei, name, virtual, note, retired en ese orden.
+		var b strings.Builder
+		b.WriteString("{")
+		for i, k := range []string{"imei", "name", "virtual", "note", "retired"} {
+			v, ok := m[k]
+			if !ok {
+				continue
+			}
+			if i > 0 {
+				b.WriteString(",")
+			}
+			kk, _ := json.Marshal(k)
+			vv, _ := json.Marshal(v)
+			b.WriteString(string(kk) + ":" + string(vv))
+		}
+		b.WriteString("}")
+		if retired != "" {
+			d.retired = append(d.retired, json.RawMessage(b.String()))
+		} else {
+			d.phones = append(d.phones, json.RawMessage(b.String()))
+		}
 		out = append(out, g)
 	}
 	return out, d.write()
+}
+
+// qaGenerate agrega `count` IMEI virtuales libres a la lista, repartidos entre los modelos de qaTACs. No los enrola.
+func qaGenerate(count int) ([]qaGenerated, error) {
+	gs, err := qaCandidates(count, nil)
+	if err != nil {
+		return nil, err
+	}
+	note := fmt.Sprintf("generado desde Candado el %s (TAC del modelo, serie al azar y dígito de Luhn)", time.Now().Format("2006-01-02 15:04"))
+	return qaAddGenerated(gs, note, "")
 }
 
 // qaRetire saca un virtual de la lista y lo deja en `retired` con el motivo. Sólo uno en cola: lo comprueba la consulta.

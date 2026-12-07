@@ -485,6 +485,9 @@ func (s *Server) qaAPI(w http.ResponseWriter, r *http.Request, path string) bool
 		s.save()
 		s.mu.Unlock()
 		writeJSON(w, 200, map[string]string{"imei": imei})
+	case path == "/qa/hunt" || path == "/qa/hunt/cancel":
+		// Conseguir N virtuales listos: enrola en tandas y espera (server/qa_hunt.go).
+		s.qaHuntAPI(w, r, path)
 	case path == "/qa/generate" && r.Method == http.MethodPost:
 		s.qaGenerateAPI(w, r)
 	case path == "/qa/retire" && r.Method == http.MethodPost:

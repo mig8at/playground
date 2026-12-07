@@ -486,17 +486,28 @@ liberarlo antes da el mismo rechazo. Ensayado así con un Candado y un gateway Q
 **La barra izquierda en qa y los virtuales listos (desde el 2026-12-04, `server/qa_inventory.go`, `server/qa_generate.go`).**
 La barra se titula «Teléfonos · qa» y tiene dos vistas plegables, como el Explorer de VS Code. Arriba, **«Enrolados en Trustonic»** (los que están en la lista de la plataforma): el Redmi y los virtuales **listos** (Ready For Use), que son los únicos que sirven como
 equipo actual de un cambio; tocar una tarjeta la pone de actual. Un candado (apagado en un virtual) y un ícono de estado.
-Abajo, la vista **«Por enrolar»** (los que la plataforma no tiene, más los que quedaron en cola; plegable y con el alto arrastrable desde su borde de arriba, como la consola), con tres íconos en la cabecera:
-- **+** agrega 10 IMEI virtuales a `qa-phones.json` (`POST /api/qa/generate`): el TAC de un modelo Samsung ya probado
-  (S26 35003045, S26+ 35003246, S26 Ultra 35000977, Z Flip 8 35925786, S25 Edge 35200732), 6 de serie al azar y el
-  dígito de Luhn, nombrados «Generado <modelo> · N». Quedan **libres**; uno libre se toca para usarlo como IMEI nuevo.
-- **▶** (un toque) enrola todos los libres, de a 4, y vuelve a esperar a los que están en cola: cada tarjeta arranca un
-  cronómetro y se consulta cada 20 s durante 4 minutos; la que llega a listo sube sola arriba. Uno que da 409 (ya
-  enrolado, p. ej. por otra ventana) igual se consulta. El escudo de cada tarjeta enrola uno solo.
-- **El tacho** (dos toques) saca de la lista todos los que quedaron en cola (`POST /api/qa/retire`, uno por uno): el
-  servidor revisa en vivo que estén en cola y que no sean el actual, y los deja en `retired` de `qa-phones.json` con el
-  motivo. En la plataforma siguen enrolados: no se pueden liberar ni volver a usar como nuevos.
-Lo que pasa va a la **«Consola · equipos de prueba»** de abajo (generar, enrolar, cada cambio de estado, quitar).
+En su cabecera, **«+3»** busca equipos listos (desde el 2026-12-07, decisión de Miguel; `server/qa_hunt.go`,
+`POST /api/qa/hunt`, `bin/candado qa hunt --yes`). Llegar a listo es azar, así que en vez de enrolar de a uno y esperar:
+- arma **50 IMEI virtuales** que no están en la lista (los mismos TAC del +) y los enrola **de a 8** a la vez, sin
+  escribirlos todavía en `qa-phones.json`; un 429 se reintenta a los 5 s;
+- consulta cada 10 s a todos los que esperan; el que llega a listo entra a la lista («Generado <modelo> · N», con la nota
+  de cuánto tardó) y sube a «Enrolados en Trustonic»;
+- al juntar **3** deja de enrolar: lo que todavía no se mandó se descarta, pero **lo que ya se mandó no se cancela** (la
+  plataforma ya lo tiene). Si pasa **un minuto** desde el último enrolado de la tanda sin juntar 3, va otra tanda, hasta 4;
+- los virtuales de la lista que ya estaban en cola (menos el actual) entran a la espera desde el principio y cuentan;
+- al terminar, los que quedaron en cola se miran **4 minutos** más (el que llega entra igual) y los demás van a
+  `retired` con el motivo: enrolados y en cola, no sirven ni como actual ni como nuevo.
+Mientras busca, el botón dice cuántos lleva («1/3») y cuánto le queda a la espera; dos toques la frenan. Una recarga
+de la página la retoma. Nunca bloquea ni desbloquea: sólo enrola y consulta.
+
+Abajo, la vista **«Por enrolar»**: sólo los **libres** (la plataforma no los tiene), que son los IMEI nuevos que gasta un
+cambio; plegable y con el alto arrastrable desde su borde de arriba, como la consola. Uno se toca para usarlo como IMEI
+nuevo. Su único ícono, el **+**, agrega 10 IMEI virtuales a `qa-phones.json` (`POST /api/qa/generate`): el TAC de un
+modelo Samsung ya probado (S26 35003045, S26+ 35003246, S26 Ultra 35000977, Z Flip 8 35925786, S25 Edge 35200732), 6 de
+serie al azar y el dígito de Luhn. Hasta el 2026-12-07 también había un ▶ (enrolar todos los libres y esperarlos 4
+minutos), un escudo por tarjeta y un tacho para los que quedaban en cola: los reemplazó el +3. `POST /api/qa/retire`
+sigue en el servidor.
+Lo que pasa va a la **«Consola · equipos de prueba»** de abajo (generar, cada tanda de la búsqueda, cada listo, los que quedaron en cola).
 `vite.config.js` ignora `qa-phones.json`, para que escribirlo no recargue la página.
 
 ⚠ **Llegar a listo es azar.** Enrolar siempre da 201 y deja el equipo Idle con «Ready For Use» en cola; esa transición
