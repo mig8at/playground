@@ -23,5 +23,10 @@ El cómo se usa está en `README.md`; acá van las reglas.
     Agregá `=HEAD~1` para incluir lo del último commit y `--con3d` para las del navegador.
   - Una sola, a mano y con caché: `node --import ./harness/pruebas/registrar-cache.mjs harness/pruebas/validar-x.mjs`.
   - Para comparar sin la caché: `PLANO_CACHE=0`, o `--sin-cache` en el lanzador.
+  - **Navegadores:**
+    - Corren de a 4 (`--navegadores=N`) y se lanzan primero, porque son el camino más largo. Si se ponen detrás, las del plano les quitan
+      los núcleos.
+    - Cada uno arranca con la ciudad ya guardada en IndexedDB (`pruebas/.perfil-navegador`, plantilla). `PERFIL_NAV=0` la apaga.
+    - Dibujan con la tarjeta de video (Vulkan); por software serían menos de 1 cuadro por segundo.
 - **Los ganchos de prueba del juego no se sacan** (`window.__demo`, `?lab=1`, `?prueba=edificio`): los usan el nivel 10
   y las tomas; sólo existen en desarrollo.

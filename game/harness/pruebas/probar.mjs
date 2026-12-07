@@ -154,7 +154,7 @@ const peor=out=>{const L=out.split('\n'),i=L.findIndex(l=>F.test(l));if(i<0)retu
 // frena la corrida: a los TIEMPO s se mata con todo lo que abrió —su grupo de procesos: el navegador también— y cuenta
 // como error. Las del 3D —nivel 10, un navegador cada una— van de a TOPE_3D a la vez: con más, la máquina no da y se
 // cortan solas («la página no contestó»); si una se corta así —un error, no una falla—, se reintenta una vez y se avisa)
-const TIEMPO=+(process.argv.find(a=>a.startsWith('--tiempo='))?.slice(9)||600),TOPE_3D=2;
+const TIEMPO=+(process.argv.find(a=>a.startsWith('--tiempo='))?.slice(9)||600),TOPE_3D=+(process.argv.find(a=>a.startsWith('--navegadores='))?.slice(14)||4);// (--navegadores=N: cuántos a la vez. 2026-12-07: de 2 a 4 —con 20 núcleos y 31 GB, las 14 del nivel 10 bajaron de 339 a 189 s sin cortarse ninguna; cada una tardó lo mismo—)
 const correr=(p,vivo=()=>{})=>new Promise(ok=>{const t=Date.now(),ch=spawn(process.execPath,[...(p.node||[]),...(CACHE?['--import',join(aqui,'registrar-cache.mjs')]:[]),join(aqui,p.f),...p.a],{cwd:join(aqui,'../..'),detached:true});vivo(ch);let out='',vencio=false;
  const reloj=setTimeout(()=>{vencio=true;out+=`\nse pasó de ${TIEMPO} s: se cortó (con su navegador)\n`;try{process.kill(-ch.pid,'SIGKILL');}catch{try{ch.kill('SIGKILL');}catch{}}},TIEMPO*1000);
  ch.stdout.on('data',d=>out+=d);ch.stderr.on('data',d=>out+=d);ch.on('close',code=>{clearTimeout(reloj);const m=vencio?null:out.match(p.fallas),res=vencio?`se pasó de ${TIEMPO} s`:out.split('\n').find(l=>p.res.test(l))||'';
@@ -175,7 +175,10 @@ const grupos=[],trabajos=[];
 for(const [li,L] of NIVELES.entries())for(const p of L.p){const n=p.partir?+p.a[0]:1,partes=n>1?Array.from({length:n},(_,i)=>({...p,a:['1',String(+p.a[1]+i),...p.a.slice(2)],parte:i+1})):[p];
  const g={L,li,p,n:partes.length,rs:[]};grupos.push(g);for(const q of partes)trabajos.push({g,p:q,c:costo(q,L),dura:previo[p.n]?previo[p.n]/partes.length:60});}
 // (las más largas primero, dentro del orden de los niveles: un nivel bajo no espera a que termine uno alto)
-trabajos.sort((a,b)=>b.dura-a.dura);
+trabajos.sort((a,b)=>(b.c.nav-a.c.nav)||(b.dura-a.dura));
+// (2026-12-07: las del navegador, PRIMERO —son el camino más largo: la obra sola, 200 s—. Ordenadas sólo por duración, cada núcleo que se
+// liberaba se lo llevaba una del plano —66, chicas— y las del navegador, que piden dos a la vez, esperaban: la corrida entera, 463 s en vez de
+// lo que tarda la obra. Las del plano rellenan los núcleos que quedan)
 const usado={cpu:0,mem:0,nav:0},vivos=new Map(),porNivel=NIVELES.map(()=>[]);let cortado=Infinity;
 const cabe=c=>!usado.cpu||usado.cpu+c.cpu<=CPUS&&usado.mem+c.mem<=MEM&&usado.nav+c.nav<=TOPE_3D;
 const juntar=g=>{if(g.n===1)return g.rs[0];const rs=g.rs.sort((a,b)=>a.parte-b.parte),err=rs.some(r=>r.error);

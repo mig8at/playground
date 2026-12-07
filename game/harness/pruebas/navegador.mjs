@@ -2,7 +2,13 @@
 // «headless shell»; si no, Chrome for Testing) manejado por el protocolo de DevTools con el WebSocket de node, sin dependencias. abrirNavegador() da
 // {abrir(url) → página, cerrar()}; una página: evaluar(expr) (en la página, con await), captura() (PNG en base64),
 // errores (los de consola y las excepciones que lanzó), cerrar().
-import {spawn} from 'node:child_process';import {mkdtempSync,rmSync,existsSync,readdirSync} from 'node:fs';import {tmpdir,homedir} from 'node:os';import {join} from 'node:path';
+import {spawn} from 'node:child_process';import {mkdtempSync,rmSync,existsSync,readdirSync,cpSync,renameSync,mkdirSync} from 'node:fs';import {tmpdir,homedir} from 'node:os';import {join,dirname} from 'node:path';import {fileURLToPath} from 'node:url';
+// LA CIUDAD YA GUARDADA EN EL NAVEGADOR (2026-12-07): cada navegador de prueba arrancaba con un perfil vacío y el juego generaba la ciudad
+// de nuevo —7,6 s de los 11,3 de la primera carga; con ella en IndexedDB (lib/mapasGuardados.js, con la firma del motor en la clave), 0,25 s—.
+// PLANTILLA: la carpeta IndexedDB de un perfil —sólo la usa mapasGuardados—; cada navegador arranca con una copia y al cerrar deja la suya
+// (copia a un temporal y renombre: dos que cierran a la vez no se pisan a medias). Si el motor cambió, la firma no coincide y el juego la
+// genera y la reemplaza solo. PERFIL_NAV=0 la apaga.
+const PLANTILLA=join(dirname(fileURLToPath(import.meta.url)),'.perfil-navegador','IndexedDB'),CON_PLANTILLA=process.env.PERFIL_NAV!=='0';
 
 // (la caché de Playwright: en Mac y en Linux —2026-10-30: antes sólo la de Mac y en Linux el nivel 10 no corría—)
 const MAC=process.platform==='darwin',CACHE=join(homedir(),MAC?'Library/Caches/ms-playwright':'.cache/ms-playwright');
@@ -12,7 +18,8 @@ export function chromeDePrueba(){if(process.env.CHROME)return process.env.CHROME
  for(const d of readdirSync(CACHE).filter(d=>/^chromium-\d+$/.test(d)).sort().reverse()){const p=join(CACHE,d,MAC?'chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing':'chrome-linux64/chrome');if(existsSync(p))return p;}return null;}
 
 export async function abrirNavegador({ancho=1280,alto=800,args=[]}={}){const bin=chromeDePrueba();if(!bin)throw Error('no hay Chrome for Testing en la caché de Playwright (o CHROME=ruta)');
- const datos=mkdtempSync(join(tmpdir(),'fuga-nav-')),puerto=9300+Math.floor(Math.random()*500);
+ const datos=mkdtempSync(join(tmpdir(),'fuga-nav-')),puerto=9300+Math.floor(Math.random()*500),idb=join(datos,'Default','IndexedDB');
+ if(CON_PLANTILLA&&existsSync(PLANTILLA))try{mkdirSync(join(datos,'Default'),{recursive:true});cpSync(PLANTILLA,idb,{recursive:true});}catch{}
  const ch=spawn(bin,['--headless=new',`--remote-debugging-port=${puerto}`,`--user-data-dir=${datos}`,`--window-size=${ancho},${alto}`,'--no-first-run','--no-default-browser-check','--hide-scrollbars','--mute-audio','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding','--disable-background-timer-throttling',...(process.platform==='darwin'?['--use-angle=metal']:(process.env.GPU??'--use-angle=vulkan --enable-features=Vulkan').split(' ').filter(Boolean)),...args],{stdio:'ignore'});
  let ws=null;for(let k=0;k<100&&!ws;k++){await new Promise(r=>setTimeout(r,100));try{const v=await (await fetch(`http://127.0.0.1:${puerto}/json/version`)).json();ws=new WebSocket(v.webSocketDebuggerUrl);}catch{}}
  if(!ws){ch.kill();throw Error('el navegador no abrió su puerto de DevTools');}
@@ -36,5 +43,8 @@ export async function abrirNavegador({ancho=1280,alto=800,args=[]}={}){const bin
    if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value;};
   const captura=async()=>(await S('Page.captureScreenshot',{format:'png'})).data;
   return {evaluar,captura,errores,cdp:S,cerrar:()=>enviar('Target.closeTarget',{targetId})};};
- const cerrar=async()=>{try{ws.close();}catch{}ch.kill();await new Promise(r=>setTimeout(r,300));try{rmSync(datos,{recursive:true,force:true});}catch{}};
+ const cerrar=async()=>{try{ws.close();}catch{}const salio=new Promise(r=>ch.exitCode!=null?r():ch.once('exit',r));ch.kill();await Promise.race([salio,new Promise(r=>setTimeout(r,3000))]);
+  // (la base del juego, de vuelta a la plantilla —con el navegador ya cerrado: sus archivos quedan enteros—)
+  if(CON_PLANTILLA&&existsSync(idb))try{const tmp=PLANTILLA+'.'+process.pid+'.tmp';mkdirSync(dirname(PLANTILLA),{recursive:true});cpSync(idb,tmp,{recursive:true});rmSync(PLANTILLA,{recursive:true,force:true});renameSync(tmp,PLANTILLA);}catch{}
+  try{rmSync(datos,{recursive:true,force:true});}catch{}};
  return {abrir,cerrar};}
