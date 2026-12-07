@@ -13,6 +13,8 @@ const BASE = process.env.CANDADO_URL || 'http://127.0.0.1:5273'
 const BACKEND_DIR = process.env.CANDADO_BACKEND_DIR || join(homedir(), 'Desktop/CREDITOP/github/legacy-backend')
 const BACKEND_CONTAINER = process.env.CANDADO_BACKEND_CONTAINER || 'legacy-backend-laravel.test-1'
 const BACKEND_TARGET = process.env.CANDADO_BACKEND_TARGET || 'http://host.docker.internal:5274/api/v1'
+// Con --real el backend pasa por la puerta de Candado hacia la plataforma REAL (server/relay.go), no por la simulación.
+const BACKEND_REAL_TARGET = process.env.CANDADO_BACKEND_REAL_TARGET || 'http://host.docker.internal:5273/relay-qa/api/v1'
 const SAVED = join(dirname(fileURLToPath(import.meta.url)), '..', '.data', 'backend.json')
 // Las variables del .env que `backend on` cambia y a qué. El valor anterior de cada una queda en .data/backend.json.
 const BACKEND_VARS = {
@@ -48,6 +50,8 @@ const HELP = `candado — el laboratorio del bloqueo de equipos (candado/CLAUDE.
   bin/candado reset                       sin equipos, sin llamadas, hipótesis por defecto
   bin/candado backend status|on|off       legacy-backend LOCAL contra Candado: on apunta MERCHANT_GATEWAYS_HOST al
                                           gateway y MESSAGING_SERVICE_HOST al buzón (guarda los anteriores), off los devuelve
+  bin/candado backend on --real           igual, pero el gateway es la puerta a la plataforma REAL (tenant de pruebas, con
+                                          el gateway QA arriba): sólo IMEI de qa-phones.json; bloquear no pasa nunca
   bin/candado messages [--n 10] [--json]  lo que el backend le pidió mandar a la mensajería (no salió de la Mac)
   bin/candado messages clear              vacía el buzón
 
@@ -314,7 +318,7 @@ switch (cmd) {
     break
   }
   case 'backend':
-    backend(f._[0] || 'status')
+    backend(f._[0] || 'status', { real: !!f.real })
     break
   case 'phone': {
     if (!f._[0]) { console.error('uso: bin/candado phone <imei> [--locked]'); process.exit(2) }
@@ -368,30 +372,35 @@ function reloadBackend() {
     console.log(`  ⚠ no pude correr config:clear en ${BACKEND_CONTAINER} (¿está arriba el docker de legacy-backend?)`)
   }
 }
-function backend(action) {
+function backend(action, { real = false } = {}) {
+  const vars = { ...BACKEND_VARS, ...(real ? { MERCHANT_GATEWAYS_HOST: BACKEND_REAL_TARGET } : {}) }
+  // Lo que cuenta como «apunta a Candado»: la simulación o la puerta a la plataforma real.
+  const ours = (name, v) => v === BACKEND_VARS[name] || (name === 'MERCHANT_GATEWAYS_HOST' && v === BACKEND_REAL_TARGET)
   const envFile = join(BACKEND_DIR, '.env')
   if (!existsSync(envFile)) { console.error(`candado: no está ${envFile} (CANDADO_BACKEND_DIR)`); process.exit(1) }
   let text = readFileSync(envFile, 'utf8')
   const saved = loadSaved()
   if (action === 'status') {
-    for (const [name, target] of Object.entries(BACKEND_VARS)) {
+    for (const name of Object.keys(BACKEND_VARS)) {
       const cur = envValue(text, name)
-      console.log(`${name}=${cur ?? '(no está)'}  ${cur === target ? '→ Candado' : '→ NO es Candado'}`)
+      const where = cur === BACKEND_REAL_TARGET ? '→ Candado, puerta a la plataforma REAL' : ours(name, cur) ? '→ Candado' : '→ NO es Candado'
+      console.log(`${name}=${cur ?? '(no está)'}  ${where}`)
       if (name in saved.vars) console.log(`  el anterior guardado: ${saved.vars[name] ?? '(no estaba)'}`)
     }
     return
   }
   if (action === 'on') {
     let changed = 0
-    for (const [name, target] of Object.entries(BACKEND_VARS)) {
+    for (const [name, target] of Object.entries(vars)) {
       const cur = envValue(text, name)
       if (cur === target) continue
-      saved.vars[name] = cur
+      // Pasar de la simulación a la real (o al revés) no pisa el valor de antes de Candado.
+      if (!ours(name, cur)) saved.vars[name] = cur
       text = setEnvValue(text, name, target)
       console.log(`${name}: ${cur ?? '(no estaba)'} → ${target}`)
       changed++
     }
-    if (!changed) { console.log('legacy-backend local ya apunta al gateway y al buzón de Candado'); return }
+    if (!changed) { console.log(`legacy-backend local ya apunta a${real ? ' la puerta a la plataforma real' : 'l gateway'} y al buzón de Candado`); return }
     mkdirSync(dirname(SAVED), { recursive: true })
     writeFileSync(SAVED, JSON.stringify({ vars: saved.vars, at: new Date().toISOString() }, null, 1))
     writeFileSync(envFile, text)
@@ -401,10 +410,10 @@ function backend(action) {
   }
   if (action === 'off') {
     let changed = 0
-    for (const [name, target] of Object.entries(BACKEND_VARS)) {
+    for (const name of Object.keys(BACKEND_VARS)) {
       const cur = envValue(text, name)
       if (!(name in saved.vars)) continue
-      if (cur !== target) { console.log(`${name}: ya no apunta a Candado (${cur}); no lo toco`); continue }
+      if (!ours(name, cur)) { console.log(`${name}: ya no apunta a Candado (${cur}); no lo toco`); continue }
       text = setEnvValue(text, name, saved.vars[name])
       console.log(`${name} → ${saved.vars[name] ?? '(quitada)'}`)
       delete saved.vars[name]
@@ -416,6 +425,6 @@ function backend(action) {
     reloadBackend()
     return
   }
-  console.error('uso: bin/candado backend status|on|off')
+  console.error('uso: bin/candado backend status|on [--real]|off')
   process.exit(2)
 }

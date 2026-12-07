@@ -1593,6 +1593,7 @@ func main() {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/integration/api/v2/", s.lbone)
 	mux.HandleFunc("/api/", s.api)
+	mux.HandleFunc("/relay-qa/", s.relayQA)
 	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, 200, map[string]string{"status": "ok"}) })
 	if *msgAt != "" {
 		go func() {

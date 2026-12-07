@@ -81,80 +81,8 @@
       "platform": "enrolado el 2026-12-04 a las 17:07 y en Ready For Use: sirve como equipo VIEJO de un cambio (se libera con SOLD_FOR_CASH); ya no sirve como nuevo"
     },
     {
-      "imei": "359257865931938",
-      "name": "Generado Z Flip 8 · 12",
-      "note": "generado desde Candado el 2026-12-04 17:42 con el TAC 35925786 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
-      "imei": "352007320428468",
-      "name": "Generado S25 Edge · 5",
-      "note": "generado desde Candado el 2026-12-04 17:42 con el TAC 35200732 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
-      "imei": "350030451449964",
-      "name": "Generado S26 · 4",
-      "note": "generado desde Candado el 2026-12-04 17:42 con el TAC 35003045 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
-      "imei": "352007325548773",
-      "name": "Generado S25 Edge · 6",
-      "note": "generado desde Candado el 2026-12-07 08:02 con el TAC 35200732 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
-      "imei": "350030457831652",
-      "name": "Generado S26 · 5",
-      "note": "generado desde Candado el 2026-12-07 08:02 con el TAC 35003045 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
-      "imei": "350032460235327",
-      "name": "Generado S26+ · 4",
-      "note": "generado desde Candado el 2026-12-07 08:02 con el TAC 35003246 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
-      "imei": "359257867816319",
-      "name": "Generado Z Flip 8 · 13",
-      "note": "generado desde Candado el 2026-12-07 08:02 con el TAC 35925786 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
-      "imei": "352007326115721",
-      "name": "Generado S25 Edge · 7",
-      "note": "generado desde Candado el 2026-12-07 08:02 con el TAC 35200732 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
-      "imei": "350030459001767",
-      "name": "Generado S26 · 6",
-      "note": "generado desde Candado el 2026-12-07 08:02 con el TAC 35003045 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
-      "imei": "350009777510964",
-      "name": "Generado S26 Ultra · 9",
-      "note": "generado desde Candado el 2026-12-07 08:02 con el TAC 35000977 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
       "imei": "359257860401622",
       "name": "Generado Z Flip 8 · 14",
-      "note": "generado desde Candado el 2026-12-07 08:02 con el TAC 35925786 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
-      "imei": "352007329304330",
-      "name": "Generado S25 Edge · 8",
-      "note": "generado desde Candado el 2026-12-07 08:02 con el TAC 35200732 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
-      "imei": "359257863494061",
-      "name": "Generado Z Flip 8 · 15",
       "note": "generado desde Candado el 2026-12-07 08:02 con el TAC 35925786 (serie al azar y dígito de Luhn)",
       "virtual": true
     },
@@ -165,177 +93,261 @@
       "virtual": true
     },
     {
-      "imei": "350030450237204",
-      "name": "Generado S26 · 7",
-      "note": "generado desde Candado el 2026-12-07 08:02 con el TAC 35003045 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
-      "imei": "352007327825070",
-      "name": "Generado S25 Edge · 10",
-      "note": "generado desde Candado el 2026-12-07 08:02 con el TAC 35200732 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
-      "imei": "350030459639848",
-      "name": "Generado S26 · 8",
-      "note": "generado desde Candado el 2026-12-07 08:02 con el TAC 35003045 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
-      "imei": "350032460670549",
-      "name": "Generado S26+ · 5",
-      "note": "generado desde Candado el 2026-12-07 08:02 con el TAC 35003246 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
-      "imei": "350030452067138",
-      "name": "Generado S26 · 9",
-      "note": "generado desde Candado el 2026-12-07 08:02 con el TAC 35003045 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
-      "imei": "350032465480233",
-      "name": "Generado S26+ · 6",
-      "note": "generado desde Candado el 2026-12-07 08:02 con el TAC 35003246 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
-      "imei": "350009774150392",
-      "name": "Generado S26 Ultra · 10",
-      "note": "generado desde Candado el 2026-12-07 08:02 con el TAC 35000977 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
-      "imei": "350009772415847",
-      "name": "Generado S26 Ultra · 11",
-      "note": "generado desde Candado el 2026-12-07 08:02 con el TAC 35000977 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
-      "imei": "359257869241201",
-      "name": "Generado Z Flip 8 · 16",
-      "note": "generado desde Candado el 2026-12-07 08:02 con el TAC 35925786 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
-      "imei": "352007323353283",
-      "name": "Generado S25 Edge · 11",
-      "note": "generado desde Candado el 2026-12-07 08:02 con el TAC 35200732 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
       "imei": "350009770247507",
       "name": "Generado S26 Ultra · 12",
       "note": "generado desde Candado el 2026-12-07 08:02 con el TAC 35000977 (serie al azar y dígito de Luhn)",
       "virtual": true
     },
     {
-      "imei": "359257869310956",
-      "name": "Generado Z Flip 8 · 17",
-      "note": "generado desde Candado el 2026-12-07 08:02 con el TAC 35925786 (serie al azar y dígito de Luhn)",
+      "imei": "350009771538896",
+      "name": "Generado S26 Ultra · 18",
+      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35000977 (serie al azar y dígito de Luhn)",
       "virtual": true
     },
     {
-      "imei": "352007323861657",
-      "name": "Generado S25 Edge · 12",
-      "note": "generado desde Candado el 2026-12-07 08:02 con el TAC 35200732 (serie al azar y dígito de Luhn)",
+      "imei": "352007320778805",
+      "name": "Generado S25 Edge · 19",
+      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35200732 (serie al azar y dígito de Luhn)",
       "virtual": true
     },
     {
-      "imei": "350032466445102",
-      "name": "Generado S26+ · 7",
-      "note": "generado desde Candado el 2026-12-07 08:02 con el TAC 35003246 (serie al azar y dígito de Luhn)",
+      "imei": "359257861460999",
+      "name": "Generado Z Flip 8 · 29",
+      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35925786 (serie al azar y dígito de Luhn)",
       "virtual": true
     },
     {
-      "imei": "350009772561673",
-      "name": "Generado S26 Ultra · 13",
-      "note": "generado desde Candado el 2026-12-07 08:02 con el TAC 35000977 (serie al azar y dígito de Luhn)",
+      "imei": "352007327174354",
+      "name": "Generado S25 Edge · 23",
+      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35200732 (serie al azar y dígito de Luhn)",
       "virtual": true
     },
     {
-      "imei": "359257865577608",
-      "name": "Generado Z Flip 8 · 18",
-      "note": "generado desde Candado el 2026-12-07 08:02 con el TAC 35925786 (serie al azar y dígito de Luhn)",
+      "imei": "350030450307338",
+      "name": "Generado S26 · 21",
+      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35003045 (serie al azar y dígito de Luhn)",
       "virtual": true
     },
     {
-      "imei": "350030450436863",
-      "name": "Generado S26 · 10",
-      "note": "generado desde Candado el 2026-12-07 08:03 con el TAC 35003045 (serie al azar y dígito de Luhn)",
+      "imei": "350032462504043",
+      "name": "Generado S26+ · 19",
+      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35003246 (serie al azar y dígito de Luhn)",
       "virtual": true
     },
     {
-      "imei": "350032464839637",
-      "name": "Generado S26+ · 8",
-      "note": "generado desde Candado el 2026-12-07 08:03 con el TAC 35003246 (serie al azar y dígito de Luhn)",
+      "imei": "350009772736754",
+      "name": "Generado S26 Ultra · 25",
+      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35000977 (serie al azar y dígito de Luhn)",
       "virtual": true
     },
     {
-      "imei": "350009772780430",
-      "name": "Generado S26 Ultra · 14",
-      "note": "generado desde Candado el 2026-12-07 08:03 con el TAC 35000977 (serie al azar y dígito de Luhn)",
+      "imei": "359257866038857",
+      "name": "Generado Z Flip 8 · 30",
+      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35925786 (serie al azar y dígito de Luhn)",
       "virtual": true
     },
     {
-      "imei": "350032467061783",
-      "name": "Generado S26+ · 9",
-      "note": "generado desde Candado el 2026-12-07 08:22 con el TAC 35003246 (serie al azar y dígito de Luhn)",
+      "imei": "352007320905309",
+      "name": "Generado S25 Edge · 24",
+      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35200732 (serie al azar y dígito de Luhn)",
       "virtual": true
     },
     {
-      "imei": "350009774136383",
-      "name": "Generado S26 Ultra · 15",
-      "note": "generado desde Candado el 2026-12-07 08:22 con el TAC 35000977 (serie al azar y dígito de Luhn)",
+      "imei": "350030451001369",
+      "name": "Generado S26 · 22",
+      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35003045 (serie al azar y dígito de Luhn)",
       "virtual": true
     },
     {
-      "imei": "359257865002235",
-      "name": "Generado Z Flip 8 · 19",
-      "note": "generado desde Candado el 2026-12-07 08:22 con el TAC 35925786 (serie al azar y dígito de Luhn)",
+      "imei": "350032461810342",
+      "name": "Generado S26+ · 20",
+      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35003246 (serie al azar y dígito de Luhn)",
       "virtual": true
     },
     {
-      "imei": "352007323678085",
-      "name": "Generado S25 Edge · 13",
-      "note": "generado desde Candado el 2026-12-07 08:22 con el TAC 35200732 (serie al azar y dígito de Luhn)",
+      "imei": "350009778559614",
+      "name": "Generado S26 Ultra · 26",
+      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35000977 (serie al azar y dígito de Luhn)",
       "virtual": true
     },
     {
-      "imei": "350030457153099",
-      "name": "Generado S26 · 11",
-      "note": "generado desde Candado el 2026-12-07 08:22 con el TAC 35003045 (serie al azar y dígito de Luhn)",
+      "imei": "350009779858734",
+      "name": "Generado S26 Ultra · 27",
+      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35000977 (serie al azar y dígito de Luhn)",
       "virtual": true
     },
     {
-      "imei": "350032463166438",
-      "name": "Generado S26+ · 10",
-      "note": "generado desde Candado el 2026-12-07 08:22 con el TAC 35003246 (serie al azar y dígito de Luhn)",
+      "imei": "359257862682401",
+      "name": "Generado Z Flip 8 · 31",
+      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35925786 (serie al azar y dígito de Luhn)",
       "virtual": true
     },
     {
-      "imei": "350009770186747",
-      "name": "Generado S26 Ultra · 16",
-      "note": "generado desde Candado el 2026-12-07 08:22 con el TAC 35000977 (serie al azar y dígito de Luhn)",
+      "imei": "352007324418564",
+      "name": "Generado S25 Edge · 25",
+      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35200732 (serie al azar y dígito de Luhn)",
       "virtual": true
     },
     {
-      "imei": "359257863825504",
-      "name": "Generado Z Flip 8 · 20",
-      "note": "generado desde Candado el 2026-12-07 08:22 con el TAC 35925786 (serie al azar y dígito de Luhn)",
+      "imei": "350030457224429",
+      "name": "Generado S26 · 23",
+      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35003045 (serie al azar y dígito de Luhn)",
       "virtual": true
     },
     {
-      "imei": "352007321971805",
-      "name": "Generado S25 Edge · 14",
-      "note": "generado desde Candado el 2026-12-07 08:22 con el TAC 35200732 (serie al azar y dígito de Luhn)",
+      "imei": "350032467506886",
+      "name": "Generado S26+ · 21",
+      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35003246 (serie al azar y dígito de Luhn)",
       "virtual": true
     },
     {
-      "imei": "350030454187983",
-      "name": "Generado S26 · 12",
-      "note": "generado desde Candado el 2026-12-07 08:22 con el TAC 35003045 (serie al azar y dígito de Luhn)",
+      "imei": "350009775994335",
+      "name": "Generado S26 Ultra · 28",
+      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35000977 (serie al azar y dígito de Luhn)",
+      "virtual": true
+    },
+    {
+      "imei": "359257869201262",
+      "name": "Generado Z Flip 8 · 32",
+      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35925786 (serie al azar y dígito de Luhn)",
+      "virtual": true
+    },
+    {
+      "imei": "352007322648824",
+      "name": "Generado S25 Edge · 26",
+      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35200732 (serie al azar y dígito de Luhn)",
+      "virtual": true
+    },
+    {
+      "imei": "350030457642323",
+      "name": "Generado S26 · 24",
+      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35003045 (serie al azar y dígito de Luhn)",
+      "virtual": true
+    },
+    {
+      "imei": "350032467746292",
+      "name": "Generado S26+ · 22",
+      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35003246 (serie al azar y dígito de Luhn)",
+      "virtual": true
+    },
+    {
+      "imei": "350009775643452",
+      "name": "Generado S26 Ultra · 29",
+      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35000977 (serie al azar y dígito de Luhn)",
+      "virtual": true
+    },
+    {
+      "imei": "359257867408174",
+      "name": "Generado Z Flip 8 · 33",
+      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35925786 (serie al azar y dígito de Luhn)",
+      "virtual": true
+    },
+    {
+      "imei": "352007326701173",
+      "name": "Generado S25 Edge · 27",
+      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35200732 (serie al azar y dígito de Luhn)",
+      "virtual": true
+    },
+    {
+      "imei": "350030452507059",
+      "name": "Generado S26 · 25",
+      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35003045 (serie al azar y dígito de Luhn)",
+      "virtual": true
+    },
+    {
+      "imei": "350032464080190",
+      "name": "Generado S26+ · 23",
+      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35003246 (serie al azar y dígito de Luhn)",
+      "virtual": true
+    },
+    {
+      "imei": "350009773162430",
+      "name": "Generado S26 Ultra · 30",
+      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35000977 (serie al azar y dígito de Luhn)",
+      "virtual": true
+    },
+    {
+      "imei": "359257860846008",
+      "name": "Generado Z Flip 8 · 34",
+      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35925786 (serie al azar y dígito de Luhn)",
+      "virtual": true
+    },
+    {
+      "imei": "352007323206887",
+      "name": "Generado S25 Edge · 28",
+      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35200732 (serie al azar y dígito de Luhn)",
+      "virtual": true
+    },
+    {
+      "imei": "350030458127266",
+      "name": "Generado S26 · 26",
+      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35003045 (serie al azar y dígito de Luhn)",
+      "virtual": true
+    },
+    {
+      "imei": "350032468622286",
+      "name": "Generado S26+ · 24",
+      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35003246 (serie al azar y dígito de Luhn)",
+      "virtual": true
+    },
+    {
+      "imei": "359257861108267",
+      "name": "Generado Z Flip 8 · 35",
+      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35925786 (serie al azar y dígito de Luhn)",
+      "virtual": true
+    },
+    {
+      "imei": "352007325955457",
+      "name": "Generado S25 Edge · 29",
+      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35200732 (serie al azar y dígito de Luhn)",
+      "virtual": true
+    },
+    {
+      "imei": "350030458221101",
+      "name": "Generado S26 · 27",
+      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35003045 (serie al azar y dígito de Luhn)",
+      "virtual": true
+    },
+    {
+      "imei": "350032468538094",
+      "name": "Generado S26+ · 25",
+      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35003246 (serie al azar y dígito de Luhn)",
+      "virtual": true
+    },
+    {
+      "imei": "350009772833619",
+      "name": "Generado S26 Ultra · 31",
+      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35000977 (serie al azar y dígito de Luhn)",
+      "virtual": true
+    },
+    {
+      "imei": "359257866913034",
+      "name": "Generado Z Flip 8 · 36",
+      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35925786 (serie al azar y dígito de Luhn)",
+      "virtual": true
+    },
+    {
+      "imei": "352007325955416",
+      "name": "Generado S25 Edge · 30",
+      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35200732 (serie al azar y dígito de Luhn)",
+      "virtual": true
+    },
+    {
+      "imei": "350030452458535",
+      "name": "Generado S26 · 28",
+      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35003045 (serie al azar y dígito de Luhn)",
+      "virtual": true
+    },
+    {
+      "imei": "350032468425623",
+      "name": "Generado S26+ · 26",
+      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35003246 (serie al azar y dígito de Luhn)",
+      "virtual": true
+    },
+    {
+      "imei": "350009770368493",
+      "name": "Generado S26 Ultra · 32",
+      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35000977 (serie al azar y dígito de Luhn)",
       "virtual": true
     }
   ],
@@ -997,6 +1009,552 @@
       "note": "generado desde Candado el 2026-12-04 17:41 con el TAC 35925786 (serie al azar y dígito de Luhn)",
       "virtual": true,
       "retired": "2026-12-04 17:45: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257865931938",
+      "name": "Generado Z Flip 8 · 12",
+      "note": "generado desde Candado el 2026-12-04 17:42 con el TAC 35925786 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 08:23: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007320428468",
+      "name": "Generado S25 Edge · 5",
+      "note": "generado desde Candado el 2026-12-04 17:42 con el TAC 35200732 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 08:23: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030451449964",
+      "name": "Generado S26 · 4",
+      "note": "generado desde Candado el 2026-12-04 17:42 con el TAC 35003045 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 08:23: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007325548773",
+      "name": "Generado S25 Edge · 6",
+      "note": "generado desde Candado el 2026-12-07 08:02 con el TAC 35200732 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 08:23: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030457831652",
+      "name": "Generado S26 · 5",
+      "note": "generado desde Candado el 2026-12-07 08:02 con el TAC 35003045 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 08:23: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032460235327",
+      "name": "Generado S26+ · 4",
+      "note": "generado desde Candado el 2026-12-07 08:02 con el TAC 35003246 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 08:23: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257867816319",
+      "name": "Generado Z Flip 8 · 13",
+      "note": "generado desde Candado el 2026-12-07 08:02 con el TAC 35925786 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 08:23: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007326115721",
+      "name": "Generado S25 Edge · 7",
+      "note": "generado desde Candado el 2026-12-07 08:02 con el TAC 35200732 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 08:23: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030459001767",
+      "name": "Generado S26 · 6",
+      "note": "generado desde Candado el 2026-12-07 08:02 con el TAC 35003045 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 08:23: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009777510964",
+      "name": "Generado S26 Ultra · 9",
+      "note": "generado desde Candado el 2026-12-07 08:02 con el TAC 35000977 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 08:23: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007329304330",
+      "name": "Generado S25 Edge · 8",
+      "note": "generado desde Candado el 2026-12-07 08:02 con el TAC 35200732 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 08:23: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257863494061",
+      "name": "Generado Z Flip 8 · 15",
+      "note": "generado desde Candado el 2026-12-07 08:02 con el TAC 35925786 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 08:23: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030450237204",
+      "name": "Generado S26 · 7",
+      "note": "generado desde Candado el 2026-12-07 08:02 con el TAC 35003045 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 08:23: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007327825070",
+      "name": "Generado S25 Edge · 10",
+      "note": "generado desde Candado el 2026-12-07 08:02 con el TAC 35200732 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 08:23: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030459639848",
+      "name": "Generado S26 · 8",
+      "note": "generado desde Candado el 2026-12-07 08:02 con el TAC 35003045 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 08:23: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032460670549",
+      "name": "Generado S26+ · 5",
+      "note": "generado desde Candado el 2026-12-07 08:02 con el TAC 35003246 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 08:23: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030452067138",
+      "name": "Generado S26 · 9",
+      "note": "generado desde Candado el 2026-12-07 08:02 con el TAC 35003045 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 08:23: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032465480233",
+      "name": "Generado S26+ · 6",
+      "note": "generado desde Candado el 2026-12-07 08:02 con el TAC 35003246 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 08:23: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009774150392",
+      "name": "Generado S26 Ultra · 10",
+      "note": "generado desde Candado el 2026-12-07 08:02 con el TAC 35000977 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 08:23: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009772415847",
+      "name": "Generado S26 Ultra · 11",
+      "note": "generado desde Candado el 2026-12-07 08:02 con el TAC 35000977 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 08:23: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257869241201",
+      "name": "Generado Z Flip 8 · 16",
+      "note": "generado desde Candado el 2026-12-07 08:02 con el TAC 35925786 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 08:23: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007323353283",
+      "name": "Generado S25 Edge · 11",
+      "note": "generado desde Candado el 2026-12-07 08:02 con el TAC 35200732 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 08:23: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257869310956",
+      "name": "Generado Z Flip 8 · 17",
+      "note": "generado desde Candado el 2026-12-07 08:02 con el TAC 35925786 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 08:23: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007323861657",
+      "name": "Generado S25 Edge · 12",
+      "note": "generado desde Candado el 2026-12-07 08:02 con el TAC 35200732 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 08:23: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032466445102",
+      "name": "Generado S26+ · 7",
+      "note": "generado desde Candado el 2026-12-07 08:02 con el TAC 35003246 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 08:23: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009772561673",
+      "name": "Generado S26 Ultra · 13",
+      "note": "generado desde Candado el 2026-12-07 08:02 con el TAC 35000977 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 08:23: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257865577608",
+      "name": "Generado Z Flip 8 · 18",
+      "note": "generado desde Candado el 2026-12-07 08:02 con el TAC 35925786 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 08:23: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030450436863",
+      "name": "Generado S26 · 10",
+      "note": "generado desde Candado el 2026-12-07 08:03 con el TAC 35003045 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 08:23: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032464839637",
+      "name": "Generado S26+ · 8",
+      "note": "generado desde Candado el 2026-12-07 08:03 con el TAC 35003246 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 08:23: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009772780430",
+      "name": "Generado S26 Ultra · 14",
+      "note": "generado desde Candado el 2026-12-07 08:03 con el TAC 35000977 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 08:23: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede liberar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032467061783",
+      "name": "Generado S26+ · 9",
+      "note": "generado desde Candado el 2026-12-07 08:22 con el TAC 35003246 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 09:01: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009774136383",
+      "name": "Generado S26 Ultra · 15",
+      "note": "generado desde Candado el 2026-12-07 08:22 con el TAC 35000977 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 09:01: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257865002235",
+      "name": "Generado Z Flip 8 · 19",
+      "note": "generado desde Candado el 2026-12-07 08:22 con el TAC 35925786 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 09:02: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007323678085",
+      "name": "Generado S25 Edge · 13",
+      "note": "generado desde Candado el 2026-12-07 08:22 con el TAC 35200732 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 09:02: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030457153099",
+      "name": "Generado S26 · 11",
+      "note": "generado desde Candado el 2026-12-07 08:22 con el TAC 35003045 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 09:02: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032463166438",
+      "name": "Generado S26+ · 10",
+      "note": "generado desde Candado el 2026-12-07 08:22 con el TAC 35003246 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 09:02: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009770186747",
+      "name": "Generado S26 Ultra · 16",
+      "note": "generado desde Candado el 2026-12-07 08:22 con el TAC 35000977 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 09:02: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257863825504",
+      "name": "Generado Z Flip 8 · 20",
+      "note": "generado desde Candado el 2026-12-07 08:22 con el TAC 35925786 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 09:02: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007321971805",
+      "name": "Generado S25 Edge · 14",
+      "note": "generado desde Candado el 2026-12-07 08:22 con el TAC 35200732 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 09:02: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030454187983",
+      "name": "Generado S26 · 12",
+      "note": "generado desde Candado el 2026-12-07 08:22 con el TAC 35003045 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 09:02: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032460132383",
+      "name": "Generado S26+ · 11",
+      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35003246 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 09:02: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009772812514",
+      "name": "Generado S26 Ultra · 17",
+      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35000977 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 09:02: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257865380797",
+      "name": "Generado Z Flip 8 · 21",
+      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35925786 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 09:02: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007320335192",
+      "name": "Generado S25 Edge · 15",
+      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35200732 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 09:02: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030458158915",
+      "name": "Generado S26 · 13",
+      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35003045 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 09:02: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032468003974",
+      "name": "Generado S26+ · 12",
+      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35003246 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 09:02: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257868725469",
+      "name": "Generado Z Flip 8 · 22",
+      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35925786 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 09:02: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007321355983",
+      "name": "Generado S25 Edge · 16",
+      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35200732 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 09:02: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030452108130",
+      "name": "Generado S26 · 14",
+      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35003045 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 09:02: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257868920672",
+      "name": "Generado Z Flip 8 · 23",
+      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35925786 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 09:02: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007327224720",
+      "name": "Generado S25 Edge · 17",
+      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35200732 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 09:02: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030454153316",
+      "name": "Generado S26 · 15",
+      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35003045 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 09:02: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032468320949",
+      "name": "Generado S26+ · 13",
+      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35003246 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 09:02: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009772652787",
+      "name": "Generado S26 Ultra · 19",
+      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35000977 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 09:02: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257866011789",
+      "name": "Generado Z Flip 8 · 24",
+      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35925786 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 09:02: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007327169727",
+      "name": "Generado S25 Edge · 18",
+      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35200732 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 09:02: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030458878231",
+      "name": "Generado S26 · 16",
+      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35003045 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 09:02: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032467727094",
+      "name": "Generado S26+ · 14",
+      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35003246 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 09:02: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009776833045",
+      "name": "Generado S26 Ultra · 20",
+      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35000977 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 09:02: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257867995097",
+      "name": "Generado Z Flip 8 · 25",
+      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35925786 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 09:02: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030458653196",
+      "name": "Generado S26 · 17",
+      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35003045 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 09:02: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032469353287",
+      "name": "Generado S26+ · 15",
+      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35003246 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 09:02: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009779424263",
+      "name": "Generado S26 Ultra · 21",
+      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35000977 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 09:02: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257868382592",
+      "name": "Generado Z Flip 8 · 26",
+      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35925786 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 09:02: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007326022331",
+      "name": "Generado S25 Edge · 20",
+      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35200732 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 09:02: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030458052571",
+      "name": "Generado S26 · 18",
+      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35003045 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 09:02: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032469645443",
+      "name": "Generado S26+ · 16",
+      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35003246 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 09:02: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009779475232",
+      "name": "Generado S26 Ultra · 22",
+      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35000977 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 09:02: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007323532498",
+      "name": "Generado S25 Edge · 21",
+      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35200732 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 09:02: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030451081700",
+      "name": "Generado S26 · 19",
+      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35003045 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 09:02: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032467365382",
+      "name": "Generado S26+ · 17",
+      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35003246 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 09:02: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009777788099",
+      "name": "Generado S26 Ultra · 23",
+      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35000977 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 09:02: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257864143600",
+      "name": "Generado Z Flip 8 · 27",
+      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35925786 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 09:02: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007324183382",
+      "name": "Generado S25 Edge · 22",
+      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35200732 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 09:02: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030450468411",
+      "name": "Generado S26 · 20",
+      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35003045 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 09:02: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032463034651",
+      "name": "Generado S26+ · 18",
+      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35003246 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 09:02: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009771074090",
+      "name": "Generado S26 Ultra · 24",
+      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35000977 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 09:02: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257866472247",
+      "name": "Generado Z Flip 8 · 28",
+      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35925786 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 09:02: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
     }
   ]
 }
