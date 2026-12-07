@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Rieles de una entidad: response_type",
   "summary": "Qué separa a los tipos 0 a 4 de una entidad (de quién es la política y por qué riel se origina), qué dispara cada uno en el código y por qué la cobranza externa es otro eje.",
-  "reviewedAt": "2026-12-01T13:48:11+00:00",
+  "reviewedAt": "2026-12-07T15:13:12+00:00",
   "sources": [
     {
       "repo": "frontend-monorepo",
@@ -231,8 +231,8 @@
     {
       "repo": "legacy-backend",
       "path": "app/Services/PaymentPlan/DelegatedOrigination/DelegatedOriginationLenderProfile.php",
-      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
-      "blob": "0a8bc39a0d2ed350fe618e7d8f7385222a7eef66",
+      "commit": "1f95896704fe0526200a7f5bba594974aec8920a",
+      "blob": "0064639d6e8bc8349694a525fb40a07156f9582f",
       "sections": [
         "tipo-4-politica-de-la-entidad-rieles-de-creditop",
         "el-plan-del-riel-4-una-ruta-por-pantalla-y-un-solo-calculo"
@@ -306,8 +306,8 @@
     {
       "repo": "legacy-backend",
       "path": "app/Services/PaymentPlan/DelegatedOrigination/ContinueRequest/PaymentPlanContinueRequestService.php",
-      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
-      "blob": "e00fd59308d45914bf7ec4f1ef518b4bf56c9af2",
+      "commit": "1f95896704fe0526200a7f5bba594974aec8920a",
+      "blob": "4a508fcdac84186894b19e7a609a6f1b10fe88a4",
       "sections": [
         "tipo-4-politica-de-la-entidad-rieles-de-creditop"
       ]

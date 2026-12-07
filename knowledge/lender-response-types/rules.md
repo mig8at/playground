@@ -115,9 +115,11 @@ pago (nunca toma el perfil de otra). Sus columnas son de dos clases:
   trajo la fuente de insumos, o `fng_table`, el % por plazo de `lender_term_fng_percentages`).
 - **Las que se usan tal cual.** `payment_days` (JSON; el primero es el que se usa cuando el cliente todavía no eligió),
   `forced_bond_type` (pisa el tipo de fianza de la preaprobación; null lo deja en el de la preaprobación),
-  `applies_four_per_thousand` y `extra_days_interest` (`first_installment` por defecto si falta o está vacío, o
+  `applies_four_per_thousand`, `extra_days_interest` (`first_installment` por defecto si falta o está vacío, o
   `last_installment` para cobrar en la última cuota el interés de los días que pasan de 30; un valor desconocido tira
-  `InvalidArgumentException`).
+  `InvalidArgumentException`), `shows_bond_detail` (boolean, `false` si falta o es null; indica si mostrar el detalle de
+  la fianza en la confirmación) y `shows_interest_detail` (boolean, `true` si falta o es null; indica si mostrar el
+  detalle de los intereses de la primera cuota).
 
 Así, sumar una entidad que se comporta como otra ya registrada es agregar una fila; una que trae sus números o entrega
 la operación de otra forma pide escribir su clase y sumar su clave al registro.
@@ -163,8 +165,10 @@ fija. Cada servicio acota la solicitud con `DelegatedOriginationLenders::constra
 o a cualquier entidad de tipo 4 cuando lo llama un servicio interno sin entidad. `PaymentPlanContinueRequestService`
 devuelve, además de las cuotas, `advance_bond_total` y `total_amount` (monto más fianza) sólo cuando el tipo de
 fianza es el anticipado y su total es mayor que cero; con fianza vencida, que se cobra repartida en las cuotas, ambos
-van en null. Agrega además `first_installment_interest` y `first_installment_extra_days_interest` (0 si el perfil carga
-los días extra a la última cuota).
+van en null. Agrega además `first_installment_interest`, `first_installment_extra_days_interest` (0 si el perfil carga
+los días extra a la última cuota), `show_bond_detail` y `show_interest_detail` (leídos de `showsBondDetail()` y
+`showsInterestDetail()` del perfil resuelto con `DelegatedOriginationLenders::engineLenderIdFor`; los campos de fianza
+e intereses se envían igual y estos flags sólo indican al front si pintarlos).
 
 Lo que sigue atado a Credifamilia y cómo entra una entidad sin preaprobado propio:
 

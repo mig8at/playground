@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Credifamilia: fianza y monto de radicación",
   "summary": "Origen de la fianza, fórmula compartida y diferencias de entradas, formatos y respaldo entre SOAP, cuotas y comprobante; Salud y Materiales calculan la fianza distinto. También el plan de pagos: tasas, fechas (días 2 y 16), interés diario, seguro y cuota representativa.",
-  "reviewedAt": "2026-12-01T13:48:11+00:00",
+  "reviewedAt": "2026-12-07T15:13:12+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -101,8 +101,8 @@
     {
       "repo": "legacy-backend",
       "path": "app/Services/PaymentPlan/DelegatedOrigination/DelegatedOriginationLenderProfile.php",
-      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
-      "blob": "0a8bc39a0d2ed350fe618e7d8f7385222a7eef66",
+      "commit": "1f95896704fe0526200a7f5bba594974aec8920a",
+      "blob": "0064639d6e8bc8349694a525fb40a07156f9582f",
       "sections": [
         "la-fianza-la-decide-el-perfil-de-la-entidad",
         "una-formula-compartida-con-dos-tratamientos-de-fianza",
