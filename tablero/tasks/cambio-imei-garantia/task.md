@@ -231,6 +231,30 @@ rutas con la sesión de staff del backoffice o una receta del harness que llame 
 módulo corren SOLOS y con ruta (`artisan test Modules/Backoffice/tests/Feature/DeviceSwap…`), nunca la suite entera.
 En qa NO se libera nada sin un equipo de prueba acordado: liberar es irreversible.
 
+**En lab, para mostrarlo (la sustentación).** Es el backoffice desplegado (`backoffice.dev.creditop.com`, cuyo API va a
+legacy-backend de lab) contra la plataforma de bloqueo REAL de pruebas, con la base compartida. La plataforma sólo deja
+liberar un equipo «listo» (Ready For Use, sin nada en cola), y los equipos de los créditos de lab casi nunca lo están:
+por eso antes se le pone al crédito un IMEI virtual listo de Candado. El IMEI nuevo puede ser cualquiera válido. Cada
+demostración gasta un listo (queda liberado) y deja al crédito con el nuevo, que no está listo: para repetir, otro
+`assign`. Arriba: `make candado` y `make candado-qa` (Cockpit los levanta con Candado).
+
+1. ¿Hay listos? `bin/candado qa ready` lista los virtuales listos y si alguno ya es el equipo de un crédito. Si no queda
+   ninguno libre, `bin/candado qa hunt --yes` busca 3 (el «+3» de Candado; llegar a listo es azar y puede no dar).
+2. Ponerle uno a la solicitud: `bin/candado qa assign <solicitud>` muestra qué cambiaría (el IMEI actual, el listo que
+   toma y el UPDATE) sin escribir. Con el visto bueno de Miguel, en la shell:
+   `I_KNOW_THIS_TOUCHES_SHARED_DEV=1 bin/candado qa assign <solicitud> --yes` (escribe UNA fila de
+   `user_request_products` y anota el IMEI en `candado/qa-phones.json`; `--imei <listo>` elige cuál). Frena si la
+   solicitud no tiene un único producto con IMEI, si el comercio no tiene tenant o si tiene un cambio sin cerrar.
+3. El cambio, en el harness: Cockpit → Harness → Backoffice, selector «lab», receta «Cambio de equipo por garantía» con
+   el comercio (270, CeluRD Test) y la solicitud; el IMEI nuevo vacío genera uno válido. La primera vez Miguel entra a
+   mano y el panel guarda la sesión (`harness/.auth/backoffice-lab.json`). El código del cliente sale en Slack
+   **#qa-messages**: se escribe en el campo «Código» de la PC. Termina en «Equipo cambiado».
+4. Comprobarlo: `bin/pg sql --target qa --query "SELECT status, old_imei, new_imei FROM device_swaps WHERE user_request_id=<solicitud> ORDER BY id DESC LIMIT 1"`
+   → `completed` con los dos IMEI.
+
+Hecho así el 2026-12-07 con la solicitud 501917 (el detalle, en la pila). El panel y sus límites:
+`harness/CLAUDE.md` §«Las recetas de backoffice en LAB».
+
 ## Referencias
 
 - Jira: [CORE-654](jira:CORE-654) — reportada por Manuela Romero, Sprint 22.

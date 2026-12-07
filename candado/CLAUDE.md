@@ -519,6 +519,14 @@ seguían Idle con «Ready For Use» en cola un minuto después de frenarla; ese 
 IMEI gasta un listo (se libera, con `reason=SOLD_FOR_CASH`, que en Ready For Use es obligatorio) y un libre (queda
 enrolado). Candado no deja pedir un cambio si el actual tiene algo en cola (liberar falla con `DEVICE_INVALID_STATE`).
 
+**Los listos para mostrar el cambio en LAB** (desde el 2026-12-07; `harness/dev/lab-imei.ts`, por `bin/candado`):
+`bin/candado qa ready` lista los virtuales listos (de `/api/qa/inventory?fresh=1`) y si alguno ya es el equipo de un
+crédito en la base compartida; `bin/candado qa assign <solicitud> [--imei <listo>]` muestra qué cambiaría y, con `--yes`
+e `I_KNOW_THIS_TOUCHES_SHARED_DEV=1` exportado a mano, le pone a esa solicitud un listo como equipo actual (una fila de
+`user_request_products`) y lo anota en `qa-phones.json` (`credit`). Nunca enrola, libera, bloquea ni desbloquea. El
+recorrido de la demostración, en la tarea `cambio-imei-garantia` §«Cómo se comprueba». Medido el 2026-12-07: 16
+listos (varios de los que el +3 dejó en cola pasaron a listo después).
+
 **Para correrlo en la plataforma real con el Redmi** (decisión de Miguel, 2026-12-04: el cambio completo en qa): un segundo
 teléfono de pruebas en `qa-phones.json`, que Duncan confirme si un IMEI liberado se puede volver a enrolar (si no, el
 Redmi sale para siempre de la tenant), y `"release": true` a mano en ese archivo. Avisarle antes a quien tenga los dos

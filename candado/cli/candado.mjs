@@ -75,6 +75,11 @@ El modo QA, contra la plataforma REAL (un teléfono físico; levantar antes \`ma
                                           consigue N virtuales LISTOS: enrola tandas de 50, espera 1 min por tanda,
                                           hasta 4 tandas; al juntarlos deja de enrolar. Sale 0 si los juntó, 3 si no
   bin/candado qa hunt status|cancel       cómo va la búsqueda · frenarla (los ya enrolados se miran igual)
+  bin/candado qa ready [--json]           los virtuales LISTOS (se pueden liberar) y si alguno ya es el equipo de un crédito de lab
+  bin/candado qa assign <solicitud> [--imei <listo>] [--yes]
+                                          le pone a esa solicitud de lab un listo como equipo actual, para mostrar el cambio
+                                          en el backoffice; sin --yes sólo muestra (escribe en la base COMPARTIDA:
+                                          I_KNOW_THIS_TOUCHES_SHARED_DEV=1 exportado a mano)
   bin/candado qa focus <imei>             elige qué teléfono de la lista es hoy el celular (el actual de un cambio)
   Registrar y desenrolar no existen en el modo QA: desenrolar no tiene vuelta atrás.
 
@@ -141,6 +146,14 @@ function qaLine(e) {
 }
 
 async function qa(sub, f) {
+  // Los IMEI listos para mostrar el cambio de equipo en LAB y ponerle uno a una solicitud: los hace el harness, que tiene
+  // la base compartida (harness/dev/lab-imei.ts). Pasan los argumentos tal cual.
+  if (sub === 'ready' || sub === 'assign') {
+    const { spawnSync } = await import('node:child_process')
+    const script = new URL('../../harness/dev/lab-imei.ts', import.meta.url).pathname
+    const r = spawnSync('node', [script, sub, ...process.argv.slice(4)], { stdio: 'inherit', env: { ...process.env, E2E_TARGET: 'qa' } })
+    process.exit(r.status ?? 2)
+  }
   const info = await api('GET', '/qa')
   const imei = String(f._[0] || info.focus || info.imeis[0])
   switch (sub) {
