@@ -154,6 +154,7 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
  // Un rectángulo menos otro (los dos alineados a los ejes): hasta cuatro pedazos.
  const minus=(R,Hh)=>{const x0=Math.max(R.x,Hh.x),z0=Math.max(R.z,Hh.z),x1=Math.min(R.x+R.w,Hh.x+Hh.w),z1=Math.min(R.z+R.h,Hh.z+Hh.h);if(x1<=x0+1e-6||z1<=z0+1e-6)return [R];
   return [{x:R.x,z:R.z,w:R.w,h:z0-R.z},{x:R.x,z:z1,w:R.w,h:R.z+R.h-z1},{x:R.x,z:z0,w:x0-R.x,h:z1-z0},{x:x1,z:z0,w:R.x+R.w-x1,h:z1-z0}].filter(q=>q.w>.01&&q.h>.01);};
+ let puntasMansarda=null;// (las puntas de los bordes de mansarda de toda la ciudad, una vez: LOS CIERRES DE LA MANSARDA, abajo)
  const P=bp.lots;// el plano (mismo índice que lots)
  const sameLot=(x,y,id)=>x>=0&&y>=0&&x<W&&y<H&&lotOf[y*W+x]===id,lotAtCell=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&lotOf[y*W+x]>=0?lotOf[y*W+x]:-1;
  // Paredes de choque que pueden cruzar varias casillas.
@@ -400,10 +401,14 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
   // de pendiente —techos.js L.mansarda.bordes, uno por lado de casilla—, si no sigue otro borde en la misma línea: con un borde que dobla
   // hacia adentro es la esquina de afuera (la pone el paquete, arriba); con uno que dobla hacia afuera, la esquina de adentro de la L: la hoya,
   // una vez por rincón; sin ninguno, el faldón termina contra un muro derecho: la mejilla.
+  // (2026-12-07: con un vecino de mansarda igual de alto, el faldón sigue derecho en el vecino: ahí no hay punta —cada uno ponía su mejilla
+  //  en la medianera, las dos en el mismo lugar y mirando al mismo lado, y titilaban: validar-triangulos, lotes 53 y 55 de la ciudad 1—)
   if(fs.mansard&&B.mansarda&&!B.sinTecho){const bs=B.mansarda.bordes,eq=(a,b)=>Math.abs(a-b)<1e-6,hoyas=new Set();
+   if(!puntasMansarda){puntasMansarda=new Map();for(const O of P)if(O.mansarda&&!O.sinTecho)for(const c of O.mansarda.bordes)for(const e of [c.a0,c.a1]){const k=`${c.eje}|${c.en.toFixed(2)}|${c.n}|${e.toFixed(2)}|${O.floors}`;(puntasMansarda.get(k)||puntasMansarda.set(k,new Set()).get(k)).add(O.id);}}
+   const sigueEnVecino=(b,e)=>[...(puntasMansarda.get(`${b.eje}|${b.en.toFixed(2)}|${b.n}|${e.toFixed(2)}|${B.floors}`)||[])].some(id=>id!==B.id);
    for(const b of bs){const ox=b.eje==='x'?0:-b.n,oz=b.eje==='x'?-b.n:0,ryB=Math.atan2(ox,oz),tAx=b.eje==='x'?oz:-ox;// (afuera, su giro, y el eje local x —(oz, −ox)— medido a lo largo del borde)
     for(const [e,va] of [[b.a0,1],[b.a1,-1]]){// (va: hacia dónde sigue el borde desde esta punta)
-     if(bs.some(c=>c!==b&&c.eje===b.eje&&eq(c.en,b.en)&&c.n===b.n&&(eq(c.a0,e)||eq(c.a1,e))))continue;
+     if(bs.some(c=>c!==b&&c.eje===b.eje&&eq(c.en,b.en)&&c.n===b.n&&(eq(c.a0,e)||eq(c.a1,e)))||sigueEnVecino(b,e))continue;
      const x=b.eje==='x'?e:b.en,z=b.eje==='x'?b.en:e,dobla=bs.find(c=>c.eje!==b.eje&&eq(c.en,e)&&(eq(c.a0,b.en)||eq(c.a1,b.en)));
      if(dobla){const hacia=eq(dobla.a0,b.en)?1:-1;if(hacia===b.n)continue;// (dobla hacia adentro: la esquina de afuera)
       const k=x.toFixed(2)+','+z.toFixed(2);if(hoyas.has(k))continue;hoyas.add(k);items.push({piece:MANSARDA_CIERRE.hoya,x,y:L.h,z,ry:ryB,sx:va*tAx>0?1:-1,tint});}

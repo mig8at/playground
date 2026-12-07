@@ -527,7 +527,10 @@ export const PALETA={
   deposito:['#b9b0a2','#97adbf','#b8ad7f'],
   // (2026-12-01, Miguel: «hay que eliminar las subdivisiones de los apartamentos… por eso los colores»: el apartamento se entrega como UN
   // espacio y de UN color —engine/color.js unificarColores—, claro, para que lo pinte su dueño)
-  vivienda:['#f4ead6','#ede3d1','#e7ece4','#f1e6dc','#e4e9ef','#efe9d8']},
+  // (2026-12-07: los seis claros de antes estaban a ΔE 2,2 entre sí —color.js unificarColores no podía dejar un apartamento distinto del de
+  // al lado, que es lo que se pidió—; ahora seis claros de la misma luz —L 90, croma 17, uno cada 60° de tono— a ΔE ≥ 15. Hoy no se ven:
+  // adentro todo gris, PARED_ADENTRO)
+  vivienda:['#f5dfc3','#d1e9cd','#b9eced','#cae5ff','#f2dbf7','#ffd8d8']},
  // ---- LOS ESQUEMAS DE CADA EDIFICIO (2026-11-22, Miguel: «una mejor paleta de colores por edificio para puertas, ventanas,
  // pared, detalles de columnas y techos; no considero que la paleta sea acertada») ----
  // Antes cada pieza se sorteaba por separado dentro de una «tradición» turística (Cartagena, Burano, La Boca…) y las
