@@ -948,8 +948,9 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
 
 <template>
   <div class="workbench" :style="layoutVars">
-    <aside v-show="shown.sidebar" class="sidebar" aria-label="El celular">
+    <aside v-show="shown.sidebar" class="sidebar" :class="{ 'en-bloques': env === 'qa' }" aria-label="El celular">
       <div class="rsz rsz-edge-right" v-resize="sidebarResize"></div>
+      <div class="side-top" :class="{ 'wb-bloque': env === 'qa' }">
       <div class="region-head">
         <span>{{ env === 'qa' ? 'Teléfonos · qa' : 'Celular' }}</span>
         <div v-if="env === 'qa' && qa.up" class="region-actions">
@@ -1009,54 +1010,6 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
           <div v-if="qa.error" class="field-error side-error">{{ qa.error }}</div>
         </template>
         </div>
-        </section>
-        <section v-if="qa.up" class="view qa-new" :class="{ open: qaNewOpen, fill: !qaTopOpen }" :style="qaNewOpen && qaTopOpen ? { flexBasis: qaNewH + 'px' } : null">
-          <div v-if="qaNewOpen && qaTopOpen" class="rsz rsz-edge-top" v-resize="qaNewResize"></div>
-          <div class="region-head">
-            <button type="button" class="view-tog" :aria-expanded="qaNewOpen" @click="toggleQaNew"><span class="chev" aria-hidden="true">{{ qaNewOpen ? '▾' : '▸' }}</span><span>Por enrolar</span></button>
-            <div class="region-actions">
-              <span v-if="Object.keys(qaWatching).length" class="small new-timer" :title="`${Object.keys(qaWatching).length} esperando a ver si llegan a listo`">⏱ {{ Object.keys(qaWatching).length }}</span>
-              <span class="small muted" title="Libres: la plataforma no los tiene. El cambio enrola el que elijas; enrolado, ya no sirve como nuevo.">{{ qaFreeList.length }}</span>
-              <button type="button" class="region-action" :disabled="qaGenerating || qaSwapRunning" title="Generar 10 IMEI virtuales nuevos (TAC de un modelo Samsung, serie al azar y dígito de Luhn). Quedan libres en la lista; para que sirvan como actual, se enrolan con el escudo" aria-label="Generar 10 IMEI virtuales" @click="qaGenerate"><span class="ui-icon" :class="{ spin: qaGenerating }" :data-icon="qaGenerating ? 'refresh' : 'plus'" aria-hidden="true"></span></button>
-              <button type="button" class="region-action" :disabled="(!qaFreeList.length && !qaStuckList.length) || !!bulkRunning || !!freeEnrolling || qaBusy || qaSwapRunning"
-                :title="`Lanzar todos: enrola los ${qaFreeList.length} libres y vuelve a esperar a los ${qaStuckList.length} en cola; cada uno se consulta 4 minutos con cronómetro y el que llegue a listo sube a «Enrolados en Trustonic». Enrolados, ya no sirven como nuevos`"
-                aria-label="Lanzar todos" @click="enrollAll"><span class="ui-icon" :class="{ spin: bulkRunning === 'enroll' }" :data-icon="bulkRunning === 'enroll' ? 'refresh' : 'play'" aria-hidden="true"></span></button>
-              <button type="button" class="region-action" :class="{ 'is-confirm': bulkConfirm === 'retire' }" :disabled="!qaStuckList.length || !!bulkRunning"
-                :title="bulkConfirm === 'retire' ? `Tocá otra vez para quitar los ${qaStuckList.length} en cola` : `Quitar todos los que quedaron en cola (${qaStuckList.length}): salen de la lista y en la plataforma siguen enrolados. También los que se están esperando (se corta la espera); los libres no se tocan (pide confirmar)`"
-                aria-label="Quitar todos los que quedaron en cola" @click="retireAll"><span class="ui-icon" :class="{ spin: bulkRunning === 'retire' }" :data-icon="bulkRunning === 'retire' ? 'refresh' : 'trash'" aria-hidden="true"></span></button>
-            </div>
-          </div>
-          <div v-show="qaNewOpen" class="region-body">
-            <p v-if="!qaNewList.length" class="hint inv-pad">{{ inv.loading ? 'Consultando…' : 'No quedan libres: generá más con el +.' }}</p>
-            <div v-for="x in qaNewList" :key="x.imei" class="phone-card dev-card new-card" :class="{ stuck: x.kind === 'transition' && !qaWatching[x.imei], waiting: !!qaWatching[x.imei] }" :role="x.kind === 'free' ? 'button' : null" :tabindex="x.kind === 'free' ? 0 : null"
-              :title="x.kind === 'free' ? `${x.name} · libre: la plataforma no lo tiene.\n${x.imei === qaNewImei ? 'Es el IMEI nuevo del cambio.' : 'Tocalo para usarlo como IMEI nuevo (el cambio lo enrola).'}` : `${x.name} · enrolado, pero con «${(x.queue || []).join(', ')}» en cola: no se puede desenrolar ni usar como nuevo.`"
-              @click="x.kind === 'free' && !qaWatching[x.imei] && !qaSwapRunning && invPickNew(x)" @keydown.enter.self="x.kind === 'free' && !qaSwapRunning && invPickNew(x)">
-              <div class="phone-top">
-                <span class="ui-icon dev-icon phone-icon" :class="x.kind === 'transition' ? 'warn' : ''" data-icon="phone" aria-hidden="true"></span>
-                <div class="dev-main">
-                  <div class="dev-name">{{ invShortFull(x).replace(/^Samsung (Galaxy )?/, '').replace(/^Generado (Samsung )?(Galaxy )?/, 'Gen. ') }}</div>
-                  <div class="mono small muted">{{ x.imei }}</div>
-                </div>
-                <div class="dev-actions" @click.stop>
-                  <span v-if="qaWatching[x.imei]" class="region-action" title="Esperando a que llegue a «Ready For Use» (hasta 4 minutos): lo que pasa sale en la consola"><span class="ui-icon spin" data-icon="refresh" aria-hidden="true"></span></span>
-                  <button v-else-if="x.kind === 'free'" type="button" class="region-action" :class="{ 'is-confirm': freeEnrollConfirm === x.imei }" :disabled="qaBusy || qaSwapRunning || !!freeEnrolling"
-                    :title="freeEnrollConfirm === x.imei ? 'Tocá otra vez para enrolarlo en la plataforma real' : 'Enrolar: lo registra en la plataforma real para que quede listo y sirva como equipo actual. Enrolado, ya no sirve como nuevo (pide confirmar)'"
-                    aria-label="Enrolar" @click="freeEnroll(x)"><span class="ui-icon" :class="{ spin: freeEnrolling === x.imei }" :data-icon="freeEnrolling === x.imei ? 'refresh' : 'shield'" aria-hidden="true"></span></button>
-                  <button v-else type="button" class="region-action" :class="{ 'is-confirm': retireConfirm === x.imei }"
-                    :title="retireConfirm === x.imei ? 'Tocá otra vez para quitarlo de la lista' : 'Quitar de la lista: quedó en cola y no sirve para las pruebas (en la plataforma sigue enrolado; pide confirmar)'"
-                    aria-label="Quitar de la lista" @click="qaRetire(x)"><span class="ui-icon" data-icon="trash" aria-hidden="true"></span></button>
-                </div>
-              </div>
-              <div class="dev-chips">
-                <span class="dev-tag">virtual</span>
-                <span class="inv-kind" :class="x.kind === 'transition' && !qaWatching[x.imei] ? 'warn' : ''">{{ qaWatching[x.imei] ? 'esperando' : x.kind === 'transition' ? 'en cola' : 'libre' }}</span>
-                <span v-if="qaWatching[x.imei]" class="mono small new-timer" title="Desde que se enroló; a los 4:00 deja de esperar">⏱ {{ qaElapsed(x.imei) }}</span>
-                <span v-if="x.imei === qaNewImei" class="dev-tag">· nuevo</span>
-                <span v-if="freeEnrollConfirm === x.imei" class="small warn-text">· tocá el escudo otra vez para enrolarlo</span>
-                <span v-if="retireConfirm === x.imei" class="small warn-text">· tocá el tacho otra vez para quitarlo</span>
-              </div>
-            </div>
-          </div>
         </section>
       </div>
       <div v-else class="region-body">
@@ -1141,6 +1094,55 @@ onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('resize
         </ol>
         <div v-if="!timeline.length" class="empty-note">Todavía no pasó nada con este celular.</div>
       </div>
+      </div>
+      <section v-if="env === 'qa' && qa.up" class="view qa-new wb-bloque" :class="{ open: qaNewOpen, fill: !qaTopOpen }" :style="qaNewOpen && qaTopOpen ? { flexBasis: qaNewH + 'px' } : null">
+        <div v-if="qaNewOpen && qaTopOpen" class="rsz rsz-edge-top" v-resize="qaNewResize"></div>
+        <div class="region-head">
+          <button type="button" class="view-tog" :aria-expanded="qaNewOpen" @click="toggleQaNew"><span class="chev" aria-hidden="true">{{ qaNewOpen ? '▾' : '▸' }}</span><span>Por enrolar</span></button>
+          <div class="region-actions">
+            <span v-if="Object.keys(qaWatching).length" class="small new-timer" :title="`${Object.keys(qaWatching).length} esperando a ver si llegan a listo`">⏱ {{ Object.keys(qaWatching).length }}</span>
+            <span class="small muted" title="Libres: la plataforma no los tiene. El cambio enrola el que elijas; enrolado, ya no sirve como nuevo.">{{ qaFreeList.length }}</span>
+            <button type="button" class="region-action" :disabled="qaGenerating || qaSwapRunning" title="Generar 10 IMEI virtuales nuevos (TAC de un modelo Samsung, serie al azar y dígito de Luhn). Quedan libres en la lista; para que sirvan como actual, se enrolan con el escudo" aria-label="Generar 10 IMEI virtuales" @click="qaGenerate"><span class="ui-icon" :class="{ spin: qaGenerating }" :data-icon="qaGenerating ? 'refresh' : 'plus'" aria-hidden="true"></span></button>
+            <button type="button" class="region-action" :disabled="(!qaFreeList.length && !qaStuckList.length) || !!bulkRunning || !!freeEnrolling || qaBusy || qaSwapRunning"
+              :title="`Lanzar todos: enrola los ${qaFreeList.length} libres y vuelve a esperar a los ${qaStuckList.length} en cola; cada uno se consulta 4 minutos con cronómetro y el que llegue a listo sube a «Enrolados en Trustonic». Enrolados, ya no sirven como nuevos`"
+              aria-label="Lanzar todos" @click="enrollAll"><span class="ui-icon" :class="{ spin: bulkRunning === 'enroll' }" :data-icon="bulkRunning === 'enroll' ? 'refresh' : 'play'" aria-hidden="true"></span></button>
+            <button type="button" class="region-action" :class="{ 'is-confirm': bulkConfirm === 'retire' }" :disabled="!qaStuckList.length || !!bulkRunning"
+              :title="bulkConfirm === 'retire' ? `Tocá otra vez para quitar los ${qaStuckList.length} en cola` : `Quitar todos los que quedaron en cola (${qaStuckList.length}): salen de la lista y en la plataforma siguen enrolados. También los que se están esperando (se corta la espera); los libres no se tocan (pide confirmar)`"
+              aria-label="Quitar todos los que quedaron en cola" @click="retireAll"><span class="ui-icon" :class="{ spin: bulkRunning === 'retire' }" :data-icon="bulkRunning === 'retire' ? 'refresh' : 'trash'" aria-hidden="true"></span></button>
+          </div>
+        </div>
+        <div v-show="qaNewOpen" class="region-body">
+          <p v-if="!qaNewList.length" class="hint inv-pad">{{ inv.loading ? 'Consultando…' : 'No quedan libres: generá más con el +.' }}</p>
+          <div v-for="x in qaNewList" :key="x.imei" class="phone-card dev-card new-card" :class="{ stuck: x.kind === 'transition' && !qaWatching[x.imei], waiting: !!qaWatching[x.imei] }" :role="x.kind === 'free' ? 'button' : null" :tabindex="x.kind === 'free' ? 0 : null"
+            :title="x.kind === 'free' ? `${x.name} · libre: la plataforma no lo tiene.\n${x.imei === qaNewImei ? 'Es el IMEI nuevo del cambio.' : 'Tocalo para usarlo como IMEI nuevo (el cambio lo enrola).'}` : `${x.name} · enrolado, pero con «${(x.queue || []).join(', ')}» en cola: no se puede desenrolar ni usar como nuevo.`"
+            @click="x.kind === 'free' && !qaWatching[x.imei] && !qaSwapRunning && invPickNew(x)" @keydown.enter.self="x.kind === 'free' && !qaSwapRunning && invPickNew(x)">
+            <div class="phone-top">
+              <span class="ui-icon dev-icon phone-icon" :class="x.kind === 'transition' ? 'warn' : ''" data-icon="phone" aria-hidden="true"></span>
+              <div class="dev-main">
+                <div class="dev-name">{{ invShortFull(x).replace(/^Samsung (Galaxy )?/, '').replace(/^Generado (Samsung )?(Galaxy )?/, 'Gen. ') }}</div>
+                <div class="mono small muted">{{ x.imei }}</div>
+              </div>
+              <div class="dev-actions" @click.stop>
+                <span v-if="qaWatching[x.imei]" class="region-action" title="Esperando a que llegue a «Ready For Use» (hasta 4 minutos): lo que pasa sale en la consola"><span class="ui-icon spin" data-icon="refresh" aria-hidden="true"></span></span>
+                <button v-else-if="x.kind === 'free'" type="button" class="region-action" :class="{ 'is-confirm': freeEnrollConfirm === x.imei }" :disabled="qaBusy || qaSwapRunning || !!freeEnrolling"
+                  :title="freeEnrollConfirm === x.imei ? 'Tocá otra vez para enrolarlo en la plataforma real' : 'Enrolar: lo registra en la plataforma real para que quede listo y sirva como equipo actual. Enrolado, ya no sirve como nuevo (pide confirmar)'"
+                  aria-label="Enrolar" @click="freeEnroll(x)"><span class="ui-icon" :class="{ spin: freeEnrolling === x.imei }" :data-icon="freeEnrolling === x.imei ? 'refresh' : 'shield'" aria-hidden="true"></span></button>
+                <button v-else type="button" class="region-action" :class="{ 'is-confirm': retireConfirm === x.imei }"
+                  :title="retireConfirm === x.imei ? 'Tocá otra vez para quitarlo de la lista' : 'Quitar de la lista: quedó en cola y no sirve para las pruebas (en la plataforma sigue enrolado; pide confirmar)'"
+                  aria-label="Quitar de la lista" @click="qaRetire(x)"><span class="ui-icon" data-icon="trash" aria-hidden="true"></span></button>
+              </div>
+            </div>
+            <div class="dev-chips">
+              <span class="dev-tag">virtual</span>
+              <span class="inv-kind" :class="x.kind === 'transition' && !qaWatching[x.imei] ? 'warn' : ''">{{ qaWatching[x.imei] ? 'esperando' : x.kind === 'transition' ? 'en cola' : 'libre' }}</span>
+              <span v-if="qaWatching[x.imei]" class="mono small new-timer" title="Desde que se enroló; a los 4:00 deja de esperar">⏱ {{ qaElapsed(x.imei) }}</span>
+              <span v-if="x.imei === qaNewImei" class="dev-tag">· nuevo</span>
+              <span v-if="freeEnrollConfirm === x.imei" class="small warn-text">· tocá el escudo otra vez para enrolarlo</span>
+              <span v-if="retireConfirm === x.imei" class="small warn-text">· tocá el tacho otra vez para quitarlo</span>
+            </div>
+          </div>
+        </div>
+      </section>
     </aside>
 
     <main class="editor">
