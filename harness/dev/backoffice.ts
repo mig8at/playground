@@ -32,6 +32,8 @@ const recipe = recipes.find((r) => r.key === key);
 if (!recipe) { console.error(`no hay una receta «${key}»: ${recipes.map((r) => r.key).join(', ')}`); process.exit(2); }
 const target = process.env.E2E_TARGET || 'local';
 if (!recipe.targets.includes(target)) { console.error(`«${key}» corre en ${recipe.targets.join(', ')}, no en ${target}`); process.exit(2); }
+// Lab entra con la sesión de una persona y el código del cliente lo escribe alguien: se corre desde el panel.
+if (target !== 'local') { console.error(`por consola, sólo local: en ${target} corrélo desde el panel (vista Backoffice, selector «lab»)`); process.exit(2); }
 const inspect = flag('inspect');
 if (recipe.writes && !inspect && !flag('yes')) {
     console.error(`«${recipe.name}» ESCRIBE (en el backoffice local y la plataforma de bloqueo a la que apunte). Con --inspect corre hasta antes de escribir; con --yes, entera.`);

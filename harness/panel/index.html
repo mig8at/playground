@@ -375,6 +375,13 @@
     .device-otp.warn { color: var(--warn) }
     .device-otp[hidden] { display: none }
     span.device-otp { display: inline-flex; align-items: center; cursor: default }
+    /* En qué backoffice está la PC: local (entra solo, Candado) o lab (el desplegado, con la sesión de Miguel). */
+    .bo-target { display: inline-flex; gap: 0 }
+    .bo-target .device-otp { border-radius: 0 }
+    .bo-target .device-otp:first-child { border-radius: var(--radius) 0 0 var(--radius) }
+    .bo-target .device-otp:last-child { border-radius: 0 var(--radius) var(--radius) 0; margin-left: -1px }
+    .bo-target .device-otp.on { color: var(--fg-1); background: var(--bg-3, rgba(127,127,127,.18)) }
+    .bo-target .device-otp:disabled { opacity: .5; cursor: default }
     .device-label .region-action[hidden] { display: none }
     .device-label { height: 20px }
     .device-label .region-action { width: 20px; height: 20px; margin: 0; padding: 0 }
@@ -1010,8 +1017,11 @@
             <div class="bo-pc">
               <figure class="device pc" id="deviceBackoffice">
                 <figcaption class="device-label"><span class="ui-icon" data-icon="settings" aria-hidden="true"></span>Backoffice
-                  <span class="device-otp" id="boTarget">local</span>
-                  <button type="button" class="btn btn-outline btn-sm" id="boOpen" title="Abrir el backoffice local en la PC, sin correr nada">Abrir</button>
+                  <span class="bo-target" id="boTarget" role="group" aria-label="Backoffice">
+                    <button type="button" class="device-otp" data-bo-target="local" title="El backoffice local (:5175): entra solo, el bloqueo va a Candado">local</button>
+                    <button type="button" class="device-otp" data-bo-target="lab" title="El backoffice de lab (backoffice.dev.creditop.com): entrás vos una vez y el panel guarda la sesión; la base es la compartida y la plataforma de bloqueo, la real">lab</button>
+                  </span>
+                  <button type="button" class="btn btn-outline btn-sm" id="boOpen" title="Abrir el backoffice en la PC, sin correr nada">Abrir</button>
                   <button type="button" class="region-action" id="boClose" hidden title="Cerrar la PC del backoffice" aria-label="Cerrar la PC del backoffice"><span class="ui-icon" data-icon="close" aria-hidden="true"></span></button></figcaption>
                 <div class="pc-body">
                   <div class="pc-frame">
@@ -2368,8 +2378,24 @@
      * (el cambio de equipo, revisar un IMEI, reintentar liberar). Elegir una abre la pestaña Backoffice del ambiente (una
      * sola, como Admin) con la ficha de la receta y la PC `backoffice`; «Correr» la corre EN esa PC, a la vista, con el
      * mismo motor que `make harness-backoffice`. Una que escribe pide confirmar. Sólo en local. */
-    let boData = { recipes: [], up: false, run: null, open: false, errors: [] };
+    let boData = { recipes: [], up: false, run: null, open: false, errors: [], targets: {}, target: 'local' };
     let boTimer = null;
+    /* En qué backoffice corre la PC (`local` · `lab`), elegido en su rótulo y recordado en el navegador. */
+    const BO_TARGET_KEY = 'harness.boTarget';
+    let boTarget = (() => { try { return localStorage.getItem(BO_TARGET_KEY) || 'local'; } catch { return 'local'; } })();
+    function renderBoTarget() {
+      for (const b of document.querySelectorAll('#boTarget [data-bo-target]')) {
+        b.classList.toggle('on', b.dataset.boTarget === boTarget);
+        b.setAttribute('aria-pressed', String(b.dataset.boTarget === boTarget));
+        b.disabled = !!boData.run?.running;
+      }
+    }
+    for (const b of document.querySelectorAll('#boTarget [data-bo-target]')) b.onclick = () => {
+      if (boData.run?.running || b.dataset.boTarget === boTarget) return;
+      boTarget = b.dataset.boTarget;
+      try { localStorage.setItem(BO_TARGET_KEY, boTarget); } catch { }
+      renderBackofficeView();
+    };
     function wireBackofficeView() {
       const sec = $('backofficeSide'), tog = $('backofficeViewTog'), body = $('backofficeBody');
       if (!sec || sec.dataset.wired) return;
@@ -2396,7 +2422,7 @@
       }
       const on = boTab()?.recipe;
       for (const r of boData.recipes) {
-        const here = r.targets.includes(target) && !prodMode;
+        const here = r.targets.includes(boTarget) && !prodMode;
         const row = document.createElement('div');
         row.className = 'row named-run' + (here ? '' : ' elsewhere');
         row.setAttribute('role', 'treeitem'); row.tabIndex = 0; row.dataset.recipe = r.key;
@@ -2455,9 +2481,13 @@
       $('boWrites').textContent = r?.writes ? 'escribe' : 'sólo lee';
       $('boWrites').classList.toggle('warn', !!r?.writes);
       // Por qué no se puede correr acá, si no se puede.
-      const local = tabsTarget === 'local';
-      const why = !r ? '' : !local ? `Las recetas corren sólo en local: el backoffice de ${tabsTarget} entra con Cognito y su base es la compartida.`
-        : !boData.up ? `El backoffice local (${boData.url || ':5175'}) no contesta: levantalo antes.` : '';
+      renderBoTarget();
+      const tg = boData.targets?.[boTarget] || { url: boData.url, up: boData.up };
+      const why = !r ? '' : !r.targets.includes(boTarget) ? `«${r.name}» corre sólo en ${r.targets.join(', ')}.`
+        : !tg.up ? `El backoffice de ${boTarget} (${tg.url || ':5175'}) no contesta${boTarget === 'local' ? ': levantalo antes' : ''}.`
+        : boTarget !== 'local' && !tg.session ? `Lab pide entrar: tocá «Abrir», entrá vos una vez en la PC y el panel guarda la sesión.` : '';
+      $('boIdle').textContent = boTarget === 'local' ? 'El backoffice local: elegí una receta y corrémela'
+        : `El backoffice de lab (${tg.url || ''}): base compartida y plataforma de bloqueo real`;
       $('boNote').hidden = !why; $('boNote').textContent = why;
       // El formulario se arma de nuevo sólo si cambió la receta: si no, se pisaría lo que estás escribiendo.
       const form = $('boForm');
@@ -2498,9 +2528,11 @@
       const t = boTab(), r = t && boData.recipes.find((x) => x.key === t.recipe);
       if (!r) return;
       const params = boFormValues();
-      if (r.writes && !inspect && !(await ask({ title: `¿Corro «${r.name}»?`, description: 'Escribe: en la base local y en la plataforma de bloqueo a la que apunte el backend local (`bin/candado backend status`).', confirm: 'Correr', destructive: true }))) return;
+      const where = boTarget === 'local' ? 'Escribe: en la base local y en la plataforma de bloqueo a la que apunte el backend local (`bin/candado backend status`).'
+        : 'Escribe en LAB: la base compartida (dev, qa, staging y lab) y la plataforma de bloqueo REAL de pruebas. El código le llega al titular del crédito y a Slack #qa-messages: escribilo en la PC cuando lo pida.';
+      if (r.writes && !inspect && !(await ask({ title: `¿Corro «${r.name}» en ${boTarget}?`, description: where, confirm: 'Correr', destructive: true }))) return;
       const res = await (await fetch('/api/backoffice/run', { method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ recipe: r.key, params, inspect, target: tabsTarget, ...(r.writes && !inspect ? { confirm: r.key } : {}) }) })).json().catch(() => ({ ok: false, detail: 'el panel no respondió' }));
+        body: JSON.stringify({ recipe: r.key, params, inspect, target: boTarget, ...(r.writes && !inspect ? { confirm: r.key } : {}) }) })).json().catch(() => ({ ok: false, detail: 'el panel no respondió' }));
       if (!res.ok) { $('boResult').hidden = false; $('boResult').textContent = '✗ ' + (res.detail || 'no arrancó'); return; }
       if (!runRunning) startPoll();   // la consola muestra lo que hace la receta
       await loadBackoffice();
@@ -2512,8 +2544,8 @@
     $('boInspect').onclick = () => runBackoffice(true);
     $('boStop').onclick = async () => { try { await fetch('/api/backoffice/stop', { method: 'POST' }); } catch { } loadBackoffice(); };
     $('boOpen').onclick = async () => {
-      const r = await (await fetch('/api/device/backoffice/open', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })).json().catch(() => ({ ok: false }));
-      if (r.ok) { setBoMode('live'); boData.open = true; return; }
+      const r = await (await fetch('/api/device/backoffice/open', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ target: boTarget }) })).json().catch(() => ({ ok: false }));
+      if (r.ok) { setBoMode('live'); boData.open = true; boData.target = boTarget; if (r.needsLogin) { $('boResult').hidden = false; $('boResult').textContent = 'Entrá en la PC con tu usuario: el panel guarda la sesión apenas salgas del login.'; } return; }
       // Si no abre, que lo diga en la pantalla: antes no pasaba nada y no se sabía por qué (p. ej. el backoffice abajo).
       $('boIdle').textContent = `No abrió: ${r.detail || 'el panel no respondió'}`;
     };

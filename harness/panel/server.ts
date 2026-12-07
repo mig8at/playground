@@ -21,7 +21,7 @@ import { advisorSession } from '../../connectors/advisor/session.ts';
 import { envData, type AutofillData } from '../pkg/autofill.ts';
 import { identityWithoutProviderNotice } from '../pkg/config.ts';
 import { adminSession, ensureLocalAdmin, ADMIN_APP } from '../pkg/admin-access.ts';
-import { loadRecipes, findRecipe, resolveParams, runRecipe, stepLabel, backofficeLogin, BACKOFFICE_URL, type StepState } from '../pkg/backoffice-recipes.ts';
+import { loadRecipes, findRecipe, resolveParams, runRecipe, stepLabel, backofficeLogin, onLoginPage, BACKOFFICE_URL, BACKOFFICE_URLS, type StepState } from '../pkg/backoffice-recipes.ts';
 import { laneOf, roleOf, inLane, laneIndex, isDeviceId, isDesktop, LANES, type Lane, type Role } from './devices.ts';
 import { devicePage, deviceBlockers, setTerminalHook, deviceFillOtp, deviceChooseEntity, openDevice, openDevices, setDeviceLogger, prewarmDevices, warmDevice, watchNavigation, watchRequests, deviceGoto, deviceReload, deviceText, deviceEval, deviceOpenedAt, deviceState, deviceShot, deviceInput, deviceTap, deviceAdvance, deviceStream, deviceBusyWatch, deviceStorage, closeDevice, closeAllDevices, SELENIUM_BOXES, type DeviceId, type DeviceInput, type DeviceSession } from './devices.ts';
 import { vpnDev, type VpnStatus } from '../pkg/vpn.ts';
@@ -643,9 +643,56 @@ const deviceNotes = new Map<DeviceId, string>();
 /** Los celulares abiertos en PROD, a mano (`/api/prod/phone`): ahí el panel no avanza ni toca nada. */
 const prodPhones = new Set<DeviceId>();
 /** La receta de backoffice que corre (o corrió por última vez) en la PC `backoffice`: la vista la lee de `/api/backoffice`. */
-type BoRun = { recipe: string; name: string; params: Record<string, string>; inspect: boolean; running: boolean; at: number; until?: number; cancel: boolean;
+type BoRun = { recipe: string; name: string; target: string; params: Record<string, string>; inspect: boolean; running: boolean; at: number; until?: number; cancel: boolean;
     steps: { label: string; state: StepState | 'pending' }[]; result?: { ok: boolean; stopped?: boolean; failed?: string; status?: unknown; say?: string; steps?: unknown } };
 let boRun: BoRun | null = null;
+/* EN QUÉ BACKOFFICE ESTÁ LA PC (`local` o `lab`, desde el 2026-12-07). El de lab entra con Cognito: la primera vez entra
+ * una persona en la PC y el panel guarda la sesión (cookies y localStorage) en `harness/.auth/backoffice-lab.json`,
+ * gitignoreado; las veces siguientes la PC abre ya con ella. Nunca se escribe un usuario ni una clave de lab. */
+let boTarget = 'local';
+const boSessionFile = (t: string) => join(import.meta.dirname, '..', '.auth', `backoffice-${t}.json`);
+function boSession(t: string): DeviceSession | undefined {
+    if (t === 'local') return undefined;
+    try { return JSON.parse(readFileSync(boSessionFile(t), 'utf8')); } catch { return undefined; }
+}
+async function boSaveSession(t: string): Promise<boolean> {
+    if (t === 'local' || boTarget !== t) return false;
+    const page = devicePage('backoffice');
+    if (!page || await onLoginPage(page).catch(() => true)) return false;
+    const st = await deviceStorage('backoffice');
+    if (!st) return false;
+    mkdirSync(dirname(boSessionFile(t)), { recursive: true });
+    writeFileSync(boSessionFile(t), JSON.stringify(st), { mode: 0o600 });
+    return true;
+}
+/** Abre la PC en el backoffice de `t`. En local entra sola; en lab, si cae en el login, espera (hasta 15 min) a que
+ *  la persona entre y guarda la sesión apenas sale del login. */
+async function openBackofficePC(t: string, route = '/'): Promise<{ url: string; title: string; needsLogin?: boolean; loggedIn?: boolean }> {
+    const base = BACKOFFICE_URLS[t];
+    const r = await openDevice('backoffice', base + route, { session: boSession(t) });
+    boTarget = t;
+    const page = devicePage('backoffice');
+    if (!page) return r;
+    await page.waitForLoadState('networkidle').catch(() => { });
+    if (t === 'local') {
+        if (await backofficeLogin(page)) {
+            await page.goto(base + route, { waitUntil: 'networkidle' }).catch(() => { });
+            return { url: page.url(), title: await page.title().catch(() => ''), loggedIn: true };
+        }
+        return r;
+    }
+    if (!await onLoginPage(page)) { void boSaveSession(t); return { url: page.url(), title: await page.title().catch(() => '') }; }
+    deviceLog('backoffice', `el backoffice de ${t} pide entrar: entrá vos en la PC; el panel guarda la sesión para la próxima`);
+    const openedAt = deviceState('backoffice').since;
+    void (async () => {
+        for (let i = 0; i < 300; i++) {
+            await new Promise((ok) => setTimeout(ok, 3000));
+            if (deviceState('backoffice').since !== openedAt || boTarget !== t) return;
+            if (await boSaveSession(t)) { deviceLog('backoffice', `✓ sesión de ${t} guardada: la próxima vez la PC entra sola`); return; }
+        }
+    })();
+    return { url: page.url(), title: await page.title().catch(() => ''), needsLogin: true };
+}
 
 /**
  * LA SECUENCIA DE LOS CELULARES EN LA CONSOLA DE LA CORRIDA. Lo que pasa en cada celular —navegaciones, errores
@@ -2974,10 +3021,14 @@ connect();
      * ⚠ Sólo local: el backoffice desplegado entra con Cognito y su base es la compartida. */
     if (path === '/api/backoffice' && req.method === 'GET') {
         const { recipes, errors } = loadRecipes();
-        let up = false;
-        try { up = (await fetch(BACKOFFICE_URL, { redirect: 'manual', signal: AbortSignal.timeout(2500) })).status < 500; } catch { }
+        const targets: Record<string, { url: string; up: boolean; session?: boolean }> = {};
+        await Promise.all(Object.entries(BACKOFFICE_URLS).map(async ([t, url]) => {
+            let up = false;
+            try { up = (await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(2500) })).status < 500; } catch { }
+            targets[t] = { url, up, ...(t === 'local' ? {} : { session: existsSync(boSessionFile(t)) }) };
+        }));
         return json(res, 200, {
-            url: BACKOFFICE_URL, up, errors,
+            url: BACKOFFICE_URL, up: targets.local.up, targets, target: boTarget, errors,
             recipes: recipes.map((r) => ({ key: r.key, name: r.name, description: r.description, writes: r.writes, targets: r.targets, params: r.params, steps: r.steps.map((st) => stepLabel(st)) })),
             run: boRun, open: openDevices().includes('backoffice'),
         });
@@ -2991,25 +3042,32 @@ connect();
         const r = findRecipe(String(b.recipe || ''));
         if (!r) return json(res, 404, { ok: false, detail: 'no hay esa receta' });
         if (boRun?.running) return json(res, 409, { ok: false, detail: `ya corre «${boRun.name}»` });
-        if (!r.targets.includes(String(b.target || 'local'))) return json(res, 400, { ok: false, detail: `«${r.name}» corre sólo en ${r.targets.join(', ')}` });
+        const target = String(b.target || 'local');
+        if (!BACKOFFICE_URLS[target]) return json(res, 400, { ok: false, detail: `no hay backoffice de ${target}` });
+        if (!r.targets.includes(target)) return json(res, 400, { ok: false, detail: `«${r.name}» corre sólo en ${r.targets.join(', ')}` });
         const inspect = !!b.inspect;
         if (r.writes && !inspect && b.confirm !== r.key) return json(res, 400, { ok: false, detail: 'esta receta escribe: falta confirmarla' });
         const { values, problems } = resolveParams(r, b.params || {});
         if (problems.length) return json(res, 400, { ok: false, detail: problems.join(' · ') });
-        const run: BoRun = { recipe: r.key, name: r.name, params: values, inspect, running: true, at: Date.now(), steps: r.steps.map((st) => ({ label: stepLabel(st, values), state: 'pending' })), cancel: false };
+        const run: BoRun = { recipe: r.key, name: r.name, target, params: values, inspect, running: true, at: Date.now(), steps: r.steps.map((st) => ({ label: stepLabel(st, values), state: 'pending' })), cancel: false };
         boRun = run;
         void (async () => {
             const log = (l: string) => deviceLog('backoffice', l);
             try {
                 startDeviceLog(`backoffice · ${r.name}${inspect ? ' (inspección)' : ''} · ${Object.entries(values).map(([k, v]) => `${k} ${v}`).join(' · ')}`);
-                if (!openDevices().includes('backoffice')) await openDevice('backoffice', BACKOFFICE_URL + '/');
+                if (!openDevices().includes('backoffice') || boTarget !== target) {
+                    const o = await openBackofficePC(target);
+                    if (o.needsLogin) throw new Error(`el backoffice de ${target} pide entrar: entrá vos una vez en la PC y volvé a correrla`);
+                }
                 const page = devicePage('backoffice');
                 if (!page) throw new Error('la PC del backoffice no abrió');
+                log(`  en ${target} (${BACKOFFICE_URLS[target]})`);
                 const res2 = await runRecipe(page, r, values, {
                     log,
                     step: (i, state, label) => { run.steps[i] = { label, state }; },
                     cancelled: () => run.cancel,
-                }, { inspect });
+                }, { inspect, base: BACKOFFICE_URLS[target], otp: target === 'local' ? 'candado' : 'typed', autoLogin: target === 'local' });
+                void boSaveSession(target);
                 run.result = { ok: res2.ok, stopped: res2.stopped, failed: res2.failed, status: res2.status, say: res2.say, steps: res2.steps };
             } catch (e) {
                 const why = (e as Error).message.split('\n')[0];
@@ -3086,7 +3144,10 @@ connect();
             res.writeHead(200, { 'content-type': 'image/jpeg', 'cache-control': 'no-store' });
             return res.end(png);
         }
-        if (action === 'close' && req.method === 'POST') { await releaseDevice(id); return json(res, 200, { ok: true }); }
+        if (action === 'close' && req.method === 'POST') {
+            if (id === 'backoffice') await boSaveSession(boTarget).catch(() => false);   // la sesión de lab, al día (Cognito la renueva)
+            await releaseDevice(id); return json(res, 200, { ok: true });
+        }
         // Lo que quedó guardado de este celular (después de reiniciar el panel), y «Retomar»: abrirlo ahí con su sesión.
         if (action === 'saved') {
             const s = readSaved()[id];
@@ -3401,20 +3462,13 @@ connect();
             const b = await readBody(req);
             const route = /^\/[\w\-/?=&.%]*$/.test(String(b.path || '')) ? String(b.path) : '/';
             if (boRun?.running) return json(res, 409, { ok: false, detail: 'una receta está usando la PC' });
+            const t = String(b.target || 'local');
+            if (!BACKOFFICE_URLS[t]) return json(res, 400, { ok: false, detail: `no hay backoffice de ${t}` });
             try {
-                const r = await openDevice('backoffice', BACKOFFICE_URL + route);
-                // Como las corridas del wizard: la PC ya entra con sesión (el atajo de staff local), sin usuario ni clave.
-                const page = devicePage('backoffice');
-                if (page) {
-                    await page.waitForLoadState('networkidle').catch(() => { });
-                    if (await backofficeLogin(page)) {
-                        await page.goto(BACKOFFICE_URL + route, { waitUntil: 'networkidle' }).catch(() => { });
-                        return json(res, 200, { ok: true, ...r, url: page.url(), title: await page.title().catch(() => ''), loggedIn: true });
-                    }
-                }
-                return json(res, 200, { ok: true, ...r });
+                // Local entra solo (el atajo de staff); lab abre con la sesión guardada o espera a que entres vos una vez.
+                return json(res, 200, { ok: true, target: t, ...await openBackofficePC(t, route) });
             } catch (e) {
-                return json(res, 200, { ok: false, detail: `la PC del backoffice no pudo abrir ${BACKOFFICE_URL}: ${(e as Error).message.split('\n')[0]}` });
+                return json(res, 200, { ok: false, detail: `la PC del backoffice no pudo abrir ${BACKOFFICE_URLS[t]}: ${(e as Error).message.split('\n')[0]}` });
             }
         }
         /* EL MENÚ DEL ADMIN, leído de la página abierta (la barra lo lista para abrir cada sección directo). Es lo que ve ESE

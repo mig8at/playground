@@ -22,8 +22,8 @@
  * Y en cualquiera: `if` / `unless` (un texto que tiene que estar o no a la vista para correr el paso), `optional` (si
  * falla, sigue), `note` (lo que dice la consola), `shot` (la captura con ese nombre).
  *
- * ⚠ Sólo LOCAL: el backoffice desplegado (lab) entra con Cognito y con la sesión de una persona, y su base es la
- * compartida. Una receta que escribe se marca `writes: true`: el panel la confirma y la CLI la deja correr sólo con
+ * Corren en LOCAL y, las que dicen `"targets": [..., "lab"]`, en LAB (desde el 2026-12-07): el backoffice desplegado,
+ * con la sesión de una persona (el panel la guarda la primera vez que entra) y la base compartida. Una receta que escribe se marca `writes: true`: el panel la confirma y la CLI la deja correr sólo con
  * `--yes` o en modo inspección. */
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -31,6 +31,13 @@ import type { Page, Locator, Response } from '@playwright/test';
 
 export const RECIPES_DIR = join(import.meta.dirname, '..', 'backoffice');
 export const BACKOFFICE_URL = process.env.BACKOFFICE_URL || 'http://localhost:5175';
+/** Los backoffice donde corre una receta. `local` entra solo (el atajo de staff); `lab` es el DESPLEGADO
+ *  (backoffice.dev.creditop.com, cuyo API apunta a legacy-backend de lab): entra con Cognito, con la sesión de una
+ *  persona que el panel guarda la primera vez, su base es la compartida y el código del cliente no pasa por Candado. */
+export const BACKOFFICE_URLS: Record<string, string> = {
+    local: BACKOFFICE_URL,
+    lab: process.env.BACKOFFICE_LAB_URL || 'https://backoffice.dev.creditop.com',
+};
 export const CANDADO_URL = process.env.CANDADO_URL || 'http://127.0.0.1:5273';
 
 export interface RecipeParam { key: string; label: string; default?: string; hint?: string; pattern?: string; generate?: 'imei' }
@@ -154,8 +161,17 @@ export async function backofficeLogin(page: Page): Promise<boolean> {
     return true;
 }
 
-export async function runRecipe(page: Page, r: Recipe, params: Record<string, string>, ev: RunEvents, opts: { inspect?: boolean; base?: string } = {}): Promise<RunResult> {
+/** ¿La página está en el login? (el local tiene el campo de contraseña; el de lab, la ruta /login antes de Cognito). */
+export async function onLoginPage(page: Page): Promise<boolean> {
+    const u = new URL(page.url());
+    return u.pathname.startsWith('/login') || /amazoncognito|auth\./.test(u.hostname)
+        || (await page.locator('input[type="password"]').count()) > 0;
+}
+
+export async function runRecipe(page: Page, r: Recipe, params: Record<string, string>, ev: RunEvents,
+    opts: { inspect?: boolean; base?: string; otp?: 'candado' | 'typed'; autoLogin?: boolean } = {}): Promise<RunResult> {
     const base = opts.base || BACKOFFICE_URL;
+    const autoLogin = opts.autoLogin ?? true;
     const vars: Record<string, unknown> = { ...params };
     let otpSeq = (await lastCode().catch(() => ({ seq: 0 }))).seq;
     let lastPath = '/';
@@ -172,7 +188,10 @@ export async function runRecipe(page: Page, r: Recipe, params: Record<string, st
             case 'goto': {
                 lastPath = fillIn(s.path!, vars);
                 await page.goto(base + lastPath, { waitUntil: 'networkidle' });
-                if (await page.locator('input[type="password"]').count()) { await exec({ do: 'login' }); await page.goto(base + lastPath, { waitUntil: 'networkidle' }); }
+                if (await onLoginPage(page)) {
+                    if (!autoLogin) throw new Error('el backoffice pide entrar: abrí la PC y entrá vos una vez (el panel guarda la sesión)');
+                    await exec({ do: 'login' }); await page.goto(base + lastPath, { waitUntil: 'networkidle' });
+                }
                 return;
             }
             case 'fill': {
@@ -220,6 +239,19 @@ export async function runRecipe(page: Page, r: Recipe, params: Record<string, st
                 return;
             }
             case 'otp': {
+                if (opts.otp === 'typed') {
+                    // En lab el código le llega al titular (y a Slack #qa-messages): se espera a que alguien lo escriba.
+                    const f = page.getByPlaceholder(matcher(s.placeholder || 'Código', vars) as any).first();
+                    ev.log('  esperando el código: escribilo en la PC (sale en Slack #qa-messages)');
+                    const deadline = Date.now() + (s.timeout ?? 600_000);
+                    while (Date.now() < deadline) {
+                        if (ev.cancelled?.()) throw new Error('detenida');
+                        const v = (await f.inputValue().catch(() => '')).replace(/\D/g, '');
+                        if (v.length >= 6) { vars[s.save!] = v; ev.log(`  código escrito: ${v}`); return; }
+                        await page.waitForTimeout(500);
+                    }
+                    throw new Error('nadie escribió el código a tiempo');
+                }
                 for (let i = 0; i < 40; i++) {
                     const m = await lastCode();
                     if (m.seq > otpSeq && m.code) { otpSeq = m.seq; vars[s.save!] = m.code; ev.log(`  código del buzón: ${m.code}`); return; }

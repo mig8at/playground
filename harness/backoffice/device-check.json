@@ -2,7 +2,7 @@
   "name": "Revisar un IMEI nuevo (sin escribir)",
   "description": "Busca el crédito en la pestaña «Cambio de equipo» y escribe el IMEI nuevo para ver qué dice la revisión en vivo (otro crédito, ya enrolado, Luhn). No pide el cambio: no escribe nada ni llama a la plataforma más que para consultar.",
   "writes": false,
-  "targets": ["local"],
+  "targets": ["local", "lab"],
   "params": [
     { "key": "merchant", "label": "Comercio (id)", "default": "270", "pattern": "^\\d+$" },
     { "key": "search", "label": "Crédito (celular, IMEI o solicitud)" },

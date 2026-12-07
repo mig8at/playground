@@ -2,7 +2,7 @@
   "name": "Reintentar liberar el equipo anterior",
   "description": "Para un cambio que quedó en «falta liberar el anterior» (el viejo tenía una orden en cola): busca el crédito y toca «Reintentar ahora». Antes, el teléfono viejo tiene que haberse conectado (`bin/candado checkin <imei>` en la simulación).",
   "writes": true,
-  "targets": ["local"],
+  "targets": ["local", "lab"],
   "params": [
     { "key": "merchant", "label": "Comercio (id)", "default": "270", "pattern": "^\\d+$" },
     { "key": "search", "label": "Crédito (celular, IMEI o solicitud)" }
