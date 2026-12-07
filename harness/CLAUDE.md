@@ -74,7 +74,7 @@ que escribe cada una, fila por fila: [`HISTORY.md`](HISTORY.md) §«Las herramie
 | la sesión de asesor o admin · ¿el asesor de prueba ENTRA? | `make harness-session` · `make harness-login TARGET=…` · `make harness-login-check TARGETS=dev,qa,staging ALLIED=<id>` |
 | ¿el asesor de prueba de PROD está bien armado? | `make harness-prod-advisor ALLIED=<id>` (sin entrar, sólo lectura) |
 | ¿a dónde manda el front al elegir entidad, canal asesor? | `dev/advisor-target.spec.ts` |
-| el crédito IMEI y el cambio de equipo (CORE-654), sólo local contra Candado | API: `STOP_BEFORE_DEVICE=1 make harness-suite SUITE=harness/suites/imei.json TARGET=local CLOSE=1 LAMBDA=1` (`IMEI=` fija el equipo) · la pantalla del asesor sin ventana: `node dev/imei-screen.ts --hash … --ureq … --imei … --phone <el del titular>` (registra Y desembolsa) · el backoffice local por RECETAS (`harness/backoffice/*.json`: `device-check` lee, `device-swap` y `device-retry-release` escriben): `make harness-backoffice` las lista, `RECIPE=device-swap P='--search <celular\|imei\|solicitud>' [INSPECT=1] [YES=1]` corre una sin ventana (una que escribe pide `YES=1`; lee el OTP del buzón de Candado), y la vista «Backoffice» del panel corre las mismas a la vista. `node dev/backoffice-swap.ts` quedó como atajo de `device-swap`. Simulado primero, real una vez: [`candado/CLAUDE.md`](../candado/CLAUDE.md) |
+| el crédito IMEI y el cambio de equipo (CORE-654), sólo local contra Candado | API: `STOP_BEFORE_DEVICE=1 make harness-suite SUITE=harness/suites/imei.json TARGET=local CLOSE=1 LAMBDA=1` (`IMEI=` fija el equipo) · la pantalla del asesor sin ventana: `node dev/imei-screen.ts --hash … --ureq … --imei … --phone <el del titular>` (registra Y desembolsa) · el backoffice local por RECETAS (`harness/backoffice/*.json`: `device-check` lee, `device-swap` y `device-retry-release` escriben): `make harness-backoffice` las lista, `RECIPE=device-swap P='--search <celular\|imei\|solicitud>' [INSPECT=1] [YES=1]` corre una sin ventana (una que escribe pide `YES=1`; lee el OTP del buzón de Candado), y la vista «Backoffice» del panel corre las mismas a la vista, también en **lab** (abajo, en las que escriben fuera de local). `node dev/backoffice-swap.ts` quedó como atajo de `device-swap`. Simulado primero, real una vez: [`candado/CLAUDE.md`](../candado/CLAUDE.md) |
 
 **Las que ESCRIBEN fuera de local, o tocan prod.** La fila entera de cada una está en `HISTORY.md`: leela antes de
 correrla.
@@ -90,6 +90,24 @@ correrla.
 - `make harness-setting TARGET=… A=set|add|remove|undo`: en local, cualquier setting; en la base compartida, sólo
   agregar o sacar un comercio «PRUEBA AUTO» de las `TEST_SETTING_KEYS`. Deja su foto en `.runs/settings/` y el
   comando para deshacerlo.
+- **Las recetas de backoffice en LAB** (desde el 2026-12-07; sólo desde el panel, la consola se niega): en la vista
+  «Backoffice», el selector **local · lab** del rótulo de la PC. Lab es `backoffice.dev.creditop.com`, cuyo API apunta a
+  legacy-backend de lab; ESCRIBE en la base compartida y en la plataforma de bloqueo REAL de pruebas
+  (`lbl-creditop-lab`). Lo que cambia contra local:
+  - **Se entra una vez, a mano.** La primera vez la PC cae en el login; entra Miguel y el panel guarda la sesión en
+    `harness/.auth/backoffice-lab.json` (gitignoreado, se renueva al cerrar la PC). Nunca se escribe un usuario ni
+    una clave. Si la sesión vence, la receta lo dice y hay que volver a entrar.
+  - **El código del cliente no pasa por Candado**: lo manda el backend de lab por WhatsApp y SMS al titular, y sale en
+    Slack **#qa-messages** («Tu código de verificación es…» y otro con el modelo y el IMEI nuevo). La receta espera
+    hasta 10 min a que alguien lo escriba en el campo «Código» de la PC (Claude lo lee del canal y lo escribe con
+    `POST /api/device/backoffice/input`, con coordenadas en FRACCIÓN de la pantalla, no en píxeles).
+  - **El equipo actual tiene que estar LISTO** (Ready For Use, sin nada en cola), o liberarlo falla con
+    `DEVICE_INVALID_STATE`. Los créditos de lab tenían equipos Idle con «Ready For Use» en cola: se le pone al crédito
+    un virtual listo de Candado (`+3`), con un UPDATE a `user_request_products.imei` que Miguel aprueba.
+  - Medido el 2026-12-07: crédito 501917 de CeluRD Test (270), del virtual listo `352007320876963` a uno generado por
+    la receta. La revisión del IMEI nuevo pasó, y el cambio terminó «Equipo cambiado» (revalidar, consultar 200,
+    registrar 201, consultar 200, guardar, liberar 200) y quedó `device_swaps` 3 `completed`. El detalle y la
+    escritura en la base: la tarea `cambio-imei-garantia`.
 
 Y la única que crea algo en PROD, con su fila entera; la corre una PERSONA en su terminal, no un agente:
 
