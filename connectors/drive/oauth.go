@@ -182,7 +182,7 @@ func Login(ctx context.Context, oc OAuthClient, open func(authURL string), wait 
 	}
 	s := Session{RefreshToken: g.RefreshToken, Scope: g.Scope, At: time.Now().UTC()}
 	c := New(oc, s)
-	c.access, c.expires = g.AccessToken, time.Now().Add(time.Duration(g.ExpiresIn)*time.Second)
+	c.access, c.expires = g.AccessToken, time.Now().Round(0).Add(time.Duration(g.ExpiresIn)*time.Second)
 	u, err := c.Me(ctx)
 	if err != nil {
 		return Session{}, err

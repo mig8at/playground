@@ -107,7 +107,7 @@ func (c *Client) token(ctx context.Context) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	c.access, c.expires = t.AccessToken, time.Now().Add(time.Duration(t.ExpiresIn)*time.Second)
+	c.access, c.expires = t.AccessToken, time.Now().Round(0).Add(time.Duration(t.ExpiresIn)*time.Second)
 	return c.access, nil
 }
 

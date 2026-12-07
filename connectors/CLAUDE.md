@@ -94,6 +94,10 @@ bin/pg gmail thread <threadId> [--json]                     # los mensajes de un
 
 ⚠ El correo es privado: lo que se lee no se pega en tareas ni PRs sin mirar qué es.
 
+⚠ El vencimiento del token de acceso (Gmail y Drive) se calcula con el reloj de pared (`time.Now().Round(0)`): el reloj
+monotónico de Go no avanza mientras la Mac duerme, y un servidor de fondo (Correo) daba por vigente un token vencido y
+recibía 401 en cada pasada (del 2026-11-14 al 2026-12-07). Además, ante un 401 Gmail descarta el token y reintenta una vez.
+
 ## La base de la app de pagos de Shopify: sólo lectura
 
 `shopifyapp/` lee el Postgres de la app de Shopify desplegada en dev (el RDS `microservices-development`): las tiendas
