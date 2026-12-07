@@ -358,9 +358,11 @@ rounds:
 			wmu.Lock()
 			n := len(waiting)
 			wmu.Unlock()
-			if n == 0 || !sleep(qaHuntPoll*2) {
+			if n == 0 {
 				break
 			}
+			// Sin mirar si la frenaron: frenar corta las tandas, no la espera de lo que ya está enrolado.
+			time.Sleep(qaHuntPoll * 2)
 			poll()
 		}
 		wmu.Lock()

@@ -90,3 +90,58 @@ func TestQAHuntStopsAtWant(t *testing.T) {
 		t.Fatalf("el retirado no trae el motivo: %s", d.retired[0])
 	}
 }
+
+// Frenar corta las tandas, pero lo que ya se enroló se sigue mirando en la cola: el que llega a listo entra igual.
+// (El 2026-12-07 frenar cortaba también la cola y los 160 enrolados fueron a `retired` sin esperarlos.)
+func TestQAHuntCancelStillWatchesTail(t *testing.T) {
+	dir := t.TempDir()
+	list := filepath.Join(dir, "qa-phones.json")
+	_ = os.WriteFile(list, []byte(`{"_doc":"prueba","phones":[{"imei":"866572078715985","name":"Redmi"}],"release":false}`+"\n"), 0o644)
+	oldFile, oldPoll, oldWin, oldTail := qaPhonesFile, qaHuntPoll, qaHuntWindow, qaHuntTail
+	qaPhonesFile, qaHuntPoll, qaHuntWindow, qaHuntTail = list, 30*time.Millisecond, 5*time.Second, 3*time.Second
+	defer func() { qaPhonesFile, qaHuntPoll, qaHuntWindow, qaHuntTail = oldFile, oldPoll, oldWin, oldTail }()
+
+	var mu sync.Mutex
+	start := time.Now()
+	enrolled := map[string]int{}
+	gw := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		if strings.HasSuffix(r.URL.Path, "/devices/enroll") {
+			var in struct{ IMEI string }
+			_ = json.NewDecoder(r.Body).Decode(&in)
+			enrolled[in.IMEI] = len(enrolled)
+			w.WriteHeader(201)
+			return
+		}
+		imei := r.URL.Query().Get("deviceIds")
+		d := map[string]any{"id": imei, "createdAt": "x", "stateInfo": "Idle", "transitionQueue": []string{"Ready For Use"}}
+		// Llega a listo sólo pasado el segundo: después de frenar.
+		if enrolled[imei] == 0 && time.Since(start) > time.Second {
+			d = map[string]any{"id": imei, "createdAt": "x", "stateInfo": "Ready For Use"}
+		}
+		b, _ := json.Marshal(map[string]any{"devices": []any{d}})
+		_, _ = w.Write(b)
+	}))
+	defer gw.Close()
+	s := &Server{file: filepath.Join(dir, "state.json"), qaGatewayAt: gw.URL, client: gw.Client()}
+	s.st = State{Devices: map[string]*Device{}}
+
+	if code, _ := s.qaHuntStart(3, 20); code != 202 {
+		t.Fatal("no arrancó")
+	}
+	time.Sleep(300 * time.Millisecond)
+	qaHunt.mu.Lock()
+	close(qaHunt.cancel)
+	qaHunt.mu.Unlock()
+	var st qaHuntState
+	for i := 0; i < 400; i++ {
+		if st = qaHunt.snapshot(0); !st.Running {
+			break
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	if st.Phase != "cancelled" || len(st.Found) != 1 {
+		t.Fatalf("frenada: fase %s, %d listos (se esperaba 1, llegado en la cola)", st.Phase, len(st.Found))
+	}
+}

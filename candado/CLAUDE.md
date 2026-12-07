@@ -497,7 +497,8 @@ En su cabecera, **«+3»** busca equipos listos (desde el 2026-12-07, decisión 
 - los virtuales de la lista que ya estaban en cola (menos el actual) entran a la espera desde el principio y cuentan;
 - al terminar, los que quedaron en cola se miran **4 minutos** más (el que llega entra igual) y los demás van a
   `retired` con el motivo: enrolados y en cola, no sirven ni como actual ni como nuevo.
-Mientras busca, el botón dice cuántos lleva («1/3») y cuánto le queda a la espera; dos toques la frenan. Una recarga
+Mientras busca, el botón dice cuántos lleva («1/3») y cuánto le queda a la espera; dos toques la frenan: no se
+mandan más tandas, pero la cola se mira igual sus 4 minutos (hasta el 2026-12-07 frenar también la cortaba). Una recarga
 de la página la retoma. Nunca bloquea ni desbloquea: sólo enrola y consulta.
 
 Abajo, la vista **«Por enrolar»**: sólo los **libres** (la plataforma no los tiene), que son los IMEI nuevos que gasta un
@@ -512,7 +513,9 @@ Lo que pasa va a la **«Consola · equipos de prueba»** de abajo (generar, cada
 
 ⚠ **Llegar a listo es azar.** Enrolar siempre da 201 y deja el equipo Idle con «Ready For Use» en cola; esa transición
 se completa en algunos y en otros nunca. Medido el 2026-12-04: ~1 de cada 5 en tandas chicas, 3 de 56 en una grande;
-los generados igual que los de imei.info, y ningún modelo se destaca. Algunos llegan pasado el minuto. Cada cambio de
+los generados igual que los de imei.info, y ningún modelo se destaca. Algunos llegan pasado el minuto. El 2026-12-07,
+con el +3: **0 de 160** (150 nuevos en 3 tandas más los 10 que ya estaban en cola) al minuto de cada tanda, y los 160
+seguían Idle con «Ready For Use» en cola un minuto después de frenarla; ese día la plataforma no pasó ninguno a listo. Cada cambio de
 IMEI gasta un listo (se libera, con `reason=SOLD_FOR_CASH`, que en Ready For Use es obligatorio) y un libre (queda
 enrolado). Candado no deja pedir un cambio si el actual tiene algo en cola (liberar falla con `DEVICE_INVALID_STATE`).
 
