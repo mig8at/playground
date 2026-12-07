@@ -111,6 +111,7 @@ const NIVELES=[
   {n:'viviendas',f:'validar-viviendas.mjs',a:[N,S0],fallas:F,res:/^viviendas/}]},
  {n:10,t:'Pantalla',d:'el 3D de verdad en un navegador sin ventana: costo de cada cuadro, capturas, errores, el tránsito y la entrada',p:[
   {n:'3d',f:'validar-3d.mjs',a:[S0],fallas:F,res:/^3d/,lento:true},
+  {n:'servidor propio',f:'validar-produccion.mjs',a:[],fallas:F,res:/^produccion/,node:grande},// (2026-12-07: el juego compilado desde servidor/produccion.mjs, sin vite)
   {n:'entrada',f:'validar-entrada.mjs',a:[],fallas:F,res:/^entrada/},
   {n:'taller',f:'validar-taller.mjs',a:[],fallas:F,res:/^taller ·/},// (2026-11-27: pintar un bus en la ciudad: partes, trazo con el puntero, guardado por vehículo y encima del bus en la calle)
   {n:'teclas',f:'validar-teclas.mjs',a:[],fallas:F,res:/^teclas ·/},// (2026-11-28: lo que se maneja con el teclado —dron, noche, linterna, capas, gráficos, pintar, comprar— sin un solo error de la página)

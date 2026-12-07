@@ -6,7 +6,8 @@
   "description": "FUGA, policías y ladrones: laboratorio para jugar y simular, generador de ciudades y calibrador con bots.",
   "scripts": {
     "dev": "vite",
-    "build": "vite build"
+    "build": "vite build",
+    "start": "node servidor/produccion.mjs"
   },
   "dependencies": {
     "@fontsource-variable/rubik": "^5.3.0",
