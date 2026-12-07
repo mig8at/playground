@@ -151,6 +151,11 @@ export function visiblesCalleExacta(bp,cam,margen=VISIBLES_CALLE.margen,alcance=
     piezas=P.piezas.map(([r0,r1])=>{let c=(r0+r1)/2-base;c-=Math.round(c/(2*Math.PI))*2*Math.PI;const h=(r1-r0)/2+1e-4;return [Math.max(a0,c-h),Math.min(a1,c+h)];}).filter(([x,y])=>y>x);}
    for(const [p0,p1] of piezas){if(p1<-ancho||p0>ancho)continue;const k0=Math.max(0,Math.floor((p0+ancho)/paso)),k1=Math.min(NB-1,Math.floor((p1+ancho)/paso));for(let b=k0;b<=k1;b++){if(elo<hor[b])hor[b]=elo;if(ehi>tope[b])tope[b]=ehi;}}}
   mascara=Float32Array.from(hor);}
+ // (VOLANDO ADENTRO —2026-12-07, Miguel: «viendo por la ventana de un penthouse en modo volar, al acercarme al balcón aparecía el edificio del
+ // fondo y después desaparecía»—: sin `adentro`, si la cámara queda dentro de un edificio y por debajo de su techo, sus otras casillas —un
+ // edificio ocupa varias— tapaban todo lo de afuera, y al pasar de una a otra se prendía y se apagaba. Ese edificio es el propio: sus casillas
+ // ni tapan ni se miran, como al caminar adentro; él se dibuja entero)
+ else{const ic=Math.floor(cz/CELL)*W+Math.floor(cx/CELL),gxc=Math.floor(cx/CELL),gzc=Math.floor(cz/CELL);if(gxc>=0&&gzc>=0&&gxc<W&&gzc<H&&lote[ic]>=0&&ojo<alto[ic]){propio=lote[ic];lotes.add(propio);}}
  // (los eventos: cada rumbo de cada casilla —para tapar, a la distancia por donde el rumbo SALE de ella; para ver, por donde ENTRA—,
  // en baldes de HORIZONTE.balde m; en un mismo balde va primero lo que se ve: se ve de más, nunca de menos)
  const BK=HORIZONTE.balde,NK=Math.ceil(alcance/BK)+2;let cap=1<<15,n=0,eK=new Int32Array(cap),eB=new Int32Array(cap),eE=new Float32Array(cap),eC=new Int32Array(cap),eD=new Float32Array(cap),eT=new Float32Array(cap);
