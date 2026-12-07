@@ -349,6 +349,42 @@
       "name": "Generado S26 Ultra · 32",
       "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35000977 (serie al azar y dígito de Luhn)",
       "virtual": true
+    },
+    {
+      "imei": "350009771030233",
+      "name": "Generado S26 Ultra · 33",
+      "note": "generado desde Candado el 2026-12-07 10:07 con el TAC 35000977 (serie al azar y dígito de Luhn)",
+      "virtual": true
+    },
+    {
+      "imei": "359257860303133",
+      "name": "Generado Z Flip 8 · 37",
+      "note": "generado desde Candado el 2026-12-07 10:07 con el TAC 35925786 (serie al azar y dígito de Luhn)",
+      "virtual": true
+    },
+    {
+      "imei": "352007329454408",
+      "name": "Generado S25 Edge · 31",
+      "note": "generado desde Candado el 2026-12-07 10:07 con el TAC 35200732 (serie al azar y dígito de Luhn)",
+      "virtual": true
+    },
+    {
+      "imei": "350030452110391",
+      "name": "Generado S26 · 29",
+      "note": "generado desde Candado el 2026-12-07 10:07 con el TAC 35003045 (serie al azar y dígito de Luhn)",
+      "virtual": true
+    },
+    {
+      "imei": "350032466119863",
+      "name": "Generado S26+ · 27",
+      "note": "generado desde Candado el 2026-12-07 10:07 con el TAC 35003246 (serie al azar y dígito de Luhn)",
+      "virtual": true
+    },
+    {
+      "imei": "350009777397859",
+      "name": "Generado S26 Ultra · 34",
+      "note": "generado desde Candado el 2026-12-07 10:07 con el TAC 35000977 (serie al azar y dígito de Luhn)",
+      "virtual": true
     }
   ],
   "release": false,

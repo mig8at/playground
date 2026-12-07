@@ -56,7 +56,21 @@ if (await page.locator('input[type="password"]').count()) await fail('no entró:
 await page.getByPlaceholder(/también sirve el IMEI/).fill(search);
 await page.getByRole('button', { name: 'Buscar' }).click();
 const head = page.getByText(/^Solicitud \d+ · celular/);
-await head.waitFor({ timeout: 30_000 }).catch(() => {});
+// Con más de una coincidencia (un número de solicitud que también es el final de un IMEI, un celular con dos
+// créditos) la pantalla lista los créditos y hay que elegir: va la fila con esa solicitud o ese IMEI exactos.
+const rows = page.getByText(/ · solicitud \d+$/);
+await head.or(rows.first()).waitFor({ timeout: 30_000 }).catch(() => {});
+if (!(await head.count()) && await rows.count()) {
+    const texts = await rows.allInnerTexts();
+    // Primero la solicitud exacta; si no, el IMEI completo (un número corto puede ser el final de otro IMEI). Se hace
+    // clic en el texto de la fila: la fila entera es el botón.
+    const byRequest = page.getByText(new RegExp(` · solicitud ${search}$`)).first();
+    const byImei = page.getByText(new RegExp(`^${search}$`)).first();
+    const row = (await byRequest.count()) ? byRequest : byImei;
+    console.log(`la búsqueda trajo ${texts.length} créditos: elijo el de «${search}»`);
+    if (await row.count()) await row.click(); else await fail(`la búsqueda trajo ${texts.length} créditos y ninguno es exactamente «${search}»`);
+    await head.waitFor({ timeout: 30_000 }).catch(() => {});
+}
 if (!(await head.count())) await fail(`no encontró un crédito con equipo para «${search}»`);
 console.log(`crédito: ${await head.innerText()}`);
 await shot('credito');
