@@ -13,12 +13,14 @@ package main
 
 import (
 	"bytes"
+	crand "crypto/rand"
 	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
 	"io"
 	"log"
+	"math/big"
 	"net/http"
 	"net/url"
 	"os"
@@ -50,6 +52,11 @@ type Device struct {
 	// QA con un IMEI sin teléfono: stateInfo Idle, «Ready For Use» en la cola, serviceDetails INVENTORY, y liberarlo pide
 	// un motivo que el gateway no manda. Se le pasa cuando el teléfono se conecta (checkin).
 	Ready bool `json:"ready,omitempty"`
+	// Queued: enrolado pero con «Ready For Use» todavía EN COLA (Idle). Medido el 2026-12-04 con 81 IMEI virtuales en la
+	// tenant de lab: ~1 de cada 5 llega a listo (stateInfo «Ready For Use», sin cola) y los demás se quedan en cola; uno
+	// en cola no se desenrola (DEVICE_INVALID_STATE), así que no sirve como equipo actual de un cambio. La hipótesis
+	// `shelf` decide qué le toca a cada enrolado, y `bin/candado shelf <imei> ready|queue` lo fija a mano.
+	Queued bool `json:"queued,omitempty"`
 }
 
 // Knobs son las hipótesis: lo que Trustonic hace y no está documentado en ningún lado.
@@ -71,9 +78,14 @@ type Knobs struct {
 	// En la plataforma real la consulta trae `transitionState` y `transitionQueue`, y en producción el resultado más
 	// común de `device_locks` es DEVICE_INVALID_STATE, que es como el gateway traduce ASSIGNED_ACTION_INVALID.
 	Transitions string `json:"transitions"`
+	// Qué le pasa a un equipo recién enrolado (sin teléfono que se conecte):
+	//   ready   llega a listo (stateInfo «Ready For Use»): el camino feliz, por defecto
+	//   queue   se queda con «Ready For Use» en cola, como 4 de cada 5 en la plataforma real
+	//   random  1 de cada 5 llega a listo, como se midió el 2026-12-04
+	Shelf string `json:"shelf"`
 }
 
-var defaultKnobs = Knobs{ReleaseLocked: "reject_request", Reenroll: "allow", Transitions: "checkin"}
+var defaultKnobs = Knobs{ReleaseLocked: "reject_request", Reenroll: "allow", Transitions: "checkin", Shelf: "ready"}
 
 // Cuánto tarda el teléfono en aplicar una acción con la hipótesis `delay`.
 const transitionDelay = 10 * time.Second
@@ -82,6 +94,7 @@ var knobChoices = map[string][]string{
 	"releaseLocked": {"reject_request", "reject", "release_unlocked", "release_still_locked"},
 	"reenroll":      {"allow", "reject"},
 	"transitions":   {"instant", "delay", "checkin"},
+	"shelf":         {"ready", "queue", "random"},
 }
 
 // Fault es una falla inyectada: las próximas `Times` llamadas a `Op` responden con `Code`.
@@ -320,6 +333,12 @@ func describe(d *Device) string {
 	}
 	if d.Enrollment == "released" {
 		return "desenrolado · " + lock + pending
+	}
+	if d.Ready && d.Queued {
+		return "enrolado · en cola"
+	}
+	if d.Ready {
+		return "enrolado · listo"
 	}
 	return "enrolado · " + lock + pending
 }
@@ -624,6 +643,15 @@ func (s *Server) upload(w http.ResponseWriter, tenant string, body map[string]an
 	}
 	d.Tenant, d.Enrollment, d.ChangedAt = tenant, "enrolled", now
 	d.Ready = true // hasta que el teléfono se configure (se conecte)
+	switch s.st.Knobs.Shelf {
+	case "queue":
+		d.Queued = true
+	case "random":
+		n, _ := crand.Int(crand.Reader, big.NewInt(5))
+		d.Queued = n.Int64() != 0
+	default:
+		d.Queued = false
+	}
 	// Un equipo liberado que seguía bloqueado (release_still_locked) vuelve a la gestión bloqueado.
 	s.event(Event{Source: "lbone", Op: "upload", IMEI: imei, Tenant: tenant, Code: "REQUEST_SUCCESS", Before: before, After: describe(d)})
 	writeJSON(w, 200, map[string]any{"resultCode": "REQUEST_SUCCESS", "resultMessage": msg("REQUEST_SUCCESS"),
@@ -665,7 +693,13 @@ func (s *Server) query(w http.ResponseWriter, tenant string, body map[string]any
 		}
 		service := "POSTPAID"
 		if d.Ready && d.Enrollment != "released" {
-			stateInfo, transition, queue, service = "Idle", "Ready For Use", []string{"Ready For Use"}, "INVENTORY"
+			if d.Queued {
+				// En cola (medido): Idle, con «Ready For Use» en transitionState y en la cola, servicio INVENTORY.
+				stateInfo, transition, queue, service = "Idle", "Ready For Use", []string{"Ready For Use"}, "INVENTORY"
+			} else {
+				// Listo (medido): stateInfo «Ready For Use», sin nada en la cola, servicio POSTPAID.
+				stateInfo, transition, queue = "Ready For Use", "", nil
+			}
 		}
 		out = append(out, item{"deviceUid": d.IMEI, "imei": d.IMEI, "stateInfo": stateInfo, "enrollmentStatus": enrollment, "serviceDetails": service,
 			"lockStatus": lockStatus, "deviceModel": d.Model, "deviceManufacturer": d.Manufacturer, "deviceMarketName": d.MarketName,
@@ -713,6 +747,8 @@ func (s *Server) perDevice(w http.ResponseWriter, tenant, op string, uids []stri
 			code = "DEVICE_IS_IDLE_RELEASE_STATE"
 		case op == "unlock" && !d.Locked:
 			code = "DEVICE_IS_ALREADY_UNLOCKED"
+		case op == "release" && d.Ready && d.Queued:
+			code, note = "ASSIGNED_ACTION_INVALID", "medido: un equipo con «Ready For Use» en cola no se desenrola (el gateway lo traduce DEVICE_INVALID_STATE)"
 		case op == "release" && d.Ready && reasons[uid] != "SOLD_FOR_CASH":
 			code, note = "RELEASE_REASON_REQUIRED", "medido: un equipo que no se configuró (READY_FOR_USE) sólo se desenrola con reason SOLD_FOR_CASH"
 		case op == "release" && d.Locked && s.st.Knobs.ReleaseLocked == "reject":
@@ -839,6 +875,29 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 		s.mu.Unlock()
 		writeJSON(w, 200, map[string]int{"paceMs": in.Ms})
 
+	case path == "/shelf" && r.Method == "POST":
+		// Fija si un enrolado está listo o en cola, para que una prueba no dependa del azar.
+		var in struct {
+			IMEI  string `json:"imei"`
+			State string `json:"state"` // ready · queue
+		}
+		_ = json.NewDecoder(r.Body).Decode(&in)
+		s.mu.Lock()
+		d := s.st.Devices[in.IMEI]
+		if d == nil || d.Enrollment != "enrolled" || !d.Ready || (in.State != "ready" && in.State != "queue") {
+			s.mu.Unlock()
+			writeJSON(w, 409, map[string]string{"error": "sólo un enrolado sin teléfono configurado pasa a ready o queue"})
+			return
+		}
+		before := describe(d)
+		d.Queued = in.State == "queue"
+		d.ChangedAt = time.Now()
+		s.event(Event{Source: "seed", Op: "shelf", IMEI: d.IMEI, Tenant: d.Tenant, Before: before, After: describe(d)})
+		s.save()
+		cp := *d
+		s.mu.Unlock()
+		writeJSON(w, 200, cp)
+
 	case path == "/checkin" && r.Method == "POST":
 		// «El teléfono se conectó»: aplica la acción pendiente (hipótesis `checkin`, o adelanta la de `delay`).
 		var in struct {
@@ -854,7 +913,7 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 		}
 		if d.Ready {
 			// El teléfono se configuró: deja READY_FOR_USE y queda activo.
-			d.Ready = false
+			d.Ready, d.Queued = false, false
 			d.ChangedAt = time.Now()
 			s.event(Event{Source: "phone", Op: "checkin", IMEI: d.IMEI, Tenant: d.Tenant, Detail: "el teléfono se configuró: deja de estar listo para usar y queda activo"})
 		}
@@ -958,6 +1017,8 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 				s.st.Knobs.ReleaseLocked = v
 			case "reenroll":
 				s.st.Knobs.Reenroll = v
+			case "shelf":
+				s.st.Knobs.Shelf = v
 			case "transitions":
 				s.st.Knobs.Transitions = v
 				if v == "instant" {

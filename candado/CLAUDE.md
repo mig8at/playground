@@ -155,6 +155,7 @@ rama CORE-654 cerró `completed` con el equipo bloqueado.
 | `reenroll`: volver a enrolar un IMEI liberado | `allow` · `reject` (DEVICE_UID_EXIST) | `allow` |
 
 | `transitions`: cuándo aplica el teléfono un bloqueo o desbloqueo | `instant` · `delay` (a los 10 s) · `checkin` (cuando «el teléfono se conecta»: `bin/candado checkin <imei>` o el botón del celular) | `checkin` (desde el 2026-12-03, por la premisa P1) |
+| `shelf`: qué le pasa a un recién enrolado sin teléfono | `ready` (listo: stateInfo «Ready For Use», sin cola, POSTPAID; se desenrola sólo con `SOLD_FOR_CASH`) · `queue` (en cola: Idle con «Ready For Use» en la cola, INVENTORY; desenrolarlo da `DEVICE_INVALID_STATE`) · `random` (1 de cada 5 listo) | `ready` (desde el 2026-12-07). Las tres formas, medidas en la plataforma real con los virtuales del 2026-12-04. `bin/candado shelf <imei> ready\|queue` fija uno a mano |
 
 **Las premisas (2026-12-03).** Trustonic no publica cómo se comporta su plataforma; Samsung sí publica la de Knox Guard,
 que hace lo mismo (Trustonic es socio de Samsung y en los demás Android usa el Device Lock Controller de Google). Se
@@ -262,8 +263,19 @@ sólo lectura (`server/credits.go`).
     bin/candado backend status      a qué gateway y a qué mensajería le habla legacy-backend local
     bin/candado backend on          MERCHANT_GATEWAYS_HOST=http://host.docker.internal:5274/api/v1 (el gateway) y
                                     MESSAGING_SERVICE_HOST=http://host.docker.internal:5275 (el buzón) en su .env
+    bin/candado backend on --real   igual, pero el gateway es la PUERTA de Candado a la plataforma real
+                                    (…:5273/relay-qa/api/v1 → el gateway QA :5276, `make candado-qa` arriba)
     bin/candado backend off         devuelve los valores anteriores (guardados en candado/.data/backend.json)
     bin/candado messages [--n 10]   lo que el backend le pidió mandar a la mensajería · `messages clear` lo vacía
+
+**Simulado primero, real una vez** (decisión de Miguel, 2026-12-07). Cada prueba contra la plataforma real gasta IMEI:
+uno enrolado no vuelve a ser nuevo, y sólo ~1 de cada 5 llega a listo. Así que el flujo del crédito IMEI y el cambio se
+ensayan en local contra la simulación (`backend on`, con `knob shelf` y las fallas), hasta saber qué esperar; al final
+se corre UNA vez con `--real`. La puerta (`server/relay.go`) pone las guardas que el backend local no tiene: sólo pasan
+IMEI de `qa-phones.json` (sólo virtuales para enrolar o desenrolar; el teléfono real sólo se consulta), bloquear y
+desbloquear no pasan nunca, la tenant se cambia por la de pruebas y cada llamada sale en la consola como `backend:<op>`.
+⚠ El gateway de la simulación corre del clon `github/merchant-gateways`: tiene que estar en `develop` (con
+merchant-gateways#7, que reenvía el motivo). En `main` (2026-06-23) un listo nunca se desenrola.
 
 **El buzón** (`:5275`, flag `-messaging` del servidor) imita al messaging-service: cualquier ruta contesta 200 con un id,
 y guarda lo que le pidieron mandar (pestaña «Mensajes» de la interfaz). Con `backend on`, nada de lo que manda el

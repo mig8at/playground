@@ -34,6 +34,10 @@ const HELP = `candado — el laboratorio del bloqueo de equipos (candado/CLAUDE.
   bin/candado knob release-locked reject_request|reject|release_unlocked|release_still_locked
   bin/candado knob reenroll allow|reject  las hipótesis sobre lo que Trustonic no documenta
   bin/candado knob transitions instant|delay|checkin
+  bin/candado knob shelf ready|queue|random
+                                          qué le pasa a un recién enrolado: listo, en cola (no se desenrola) o 1 de cada 5
+                                          listo, como en la plataforma real
+  bin/candado shelf <imei> ready|queue    fija si un enrolado está listo o en cola (para que la prueba no sea azar)
   bin/candado fail-at <paso…>|clear      dónde se cae un cambio, también desde el backoffice: status_old enroll_new status_new lock_new unlock_old release_old
   bin/candado pace <ms>                   pausa por llamada a la plataforma (0 = sin pausas)
                                           cuándo aplica el teléfono un bloqueo o desbloqueo (mientras, se rechaza otra acción)
@@ -99,7 +103,8 @@ async function api(method, path, body) {
   return out
 }
 
-const describe = (d) => (d.enrollment === 'released' ? 'desenrolado' : 'enrolado') + (d.locked ? ' · bloqueado' : ' · desbloqueado')
+const describe = (d) => (d.enrollment === 'released' ? 'desenrolado' : 'enrolado')
+  + (d.ready && d.enrollment !== 'released' ? (d.queued ? ' · en cola' : ' · listo') : '') + (d.locked ? ' · bloqueado' : ' · desbloqueado')
   + (d.transition === 'lock' ? ' · bloqueo pendiente' : d.transition === 'unlock' ? ' · desbloqueo pendiente' : '')
 
 function printSwap(r) {
@@ -228,7 +233,7 @@ switch (cmd) {
   case 'status': {
     const s = await api('GET', '/state')
     console.log(`gateway: ${s.gatewayUp ? 'arriba' : 'ABAJO'} (${s.gateway})`)
-    console.log(`hipótesis: desenrolar un bloqueado = ${s.knobs.releaseLocked} · re-enrolar un desenrolado = ${s.knobs.reenroll} · transiciones = ${s.knobs.transitions || 'checkin'}`)
+    console.log(`hipótesis: desenrolar un bloqueado = ${s.knobs.releaseLocked} · re-enrolar un desenrolado = ${s.knobs.reenroll} · transiciones = ${s.knobs.transitions || 'checkin'} · al enrolar = ${s.knobs.shelf || 'ready'}`)
     console.log(`fallas: ${s.faults.length ? s.faults.map((x) => `${x.op} HTTP ${x.status} ${x.code} ×${x.times}`).join(', ') : 'ninguna'}`)
     console.log(`equipos (${s.devices.length}):`)
     for (const d of s.devices) console.log(`  ${d.imei}  ${d.marketName.padEnd(18)} ${describe(d).padEnd(26)} ${d.tenant}`)
@@ -262,9 +267,15 @@ switch (cmd) {
     console.log(`${f._[0]} borrado de la simulación`)
     break
   case 'knob': {
-    const key = { 'release-locked': 'releaseLocked', 'reenroll': 'reenroll', 'transitions': 'transitions' }[f._[0]] || f._[0]
+    const key = { 'release-locked': 'releaseLocked', 'reenroll': 'reenroll', 'transitions': 'transitions', 'shelf': 'shelf' }[f._[0]] || f._[0]
     const k = await api('POST', '/knobs', { [key]: f._[1] })
-    console.log(`desenrolar un bloqueado = ${k.releaseLocked} · re-enrolar un desenrolado = ${k.reenroll} · transiciones = ${k.transitions}`)
+    console.log(`desenrolar un bloqueado = ${k.releaseLocked} · re-enrolar un desenrolado = ${k.reenroll} · transiciones = ${k.transitions} · al enrolar = ${k.shelf || 'ready'}`)
+    break
+  }
+  case 'shelf': {
+    if (!f._[0] || !['ready', 'queue'].includes(f._[1])) { console.error('uso: bin/candado shelf <imei> ready|queue'); process.exit(2) }
+    const d = await api('POST', '/shelf', { imei: f._[0], state: f._[1] })
+    console.log(`${d.imei}: ${d.queued ? 'en cola (no se desenrola)' : 'listo (se desenrola con SOLD_FOR_CASH)'}`)
     break
   }
   case 'fault':
