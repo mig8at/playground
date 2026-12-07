@@ -728,6 +728,9 @@ harness-recipe: ## @har RECETAS DE CÓDIGO: corre PHP adentro de la app LOCAL (s
 	@test -z "$(TARGET)" -o "$(TARGET)" = local || { echo "las recetas corren sólo en local (TARGET=local)"; exit 2; }
 	@cd harness && node dev/recipe.ts $(if $(NAME),$(NAME)) $(value ARGS) $(if $(CODE),--code '$(subst ','"'"',$(value CODE))') $(if $(REPO),--repo $(REPO)) $(if $(JSON),--json)
 
+harness-backoffice: ## @har RECETAS DE BACKOFFICE: hace algo en el backoffice LOCAL (:5175) como una persona, desde una receta JSON (harness/backoffice/*.json: device-swap, device-check, device-retry-release), con Chromium sin ventana y una captura por paso. Sin RECIPE, la lista con sus parámetros. RECIPE=<clave> P='--search 468525 --imei <15>' [INSPECT=1 hasta antes de escribir] [YES=1 ⚠ una receta que escribe sólo corre con esto] [JSON=1]. En el panel: la vista «Backoffice» de la barra
+	@cd harness && E2E_TARGET=local node dev/backoffice.ts $(RECIPE) $(value P) $(if $(INSPECT),--inspect) $(if $(YES),--yes) $(if $(JSON),--json)
+
 harness-duplicate-phone: ## @har ¿dos altas del MISMO teléfono (una con indicativo y otra sin) crean dos usuarios? Escribe en LOCAL y limpia
 	@cd harness && node dev/recipe.ts duplicate-phone
 
