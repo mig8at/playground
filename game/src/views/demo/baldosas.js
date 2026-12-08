@@ -12,8 +12,7 @@
 //  · todas van en UNA malla con instancias: un rectángulo por baldosa, pegado a su pared, que lee su lugar del atlas.
 // Sin versiones achicadas del atlas (rehacerlas con cada baldosa cuesta): de lejos, lo hace el detalle ×4 y ×16.
 import * as THREE from 'three';
-import {lienzoDe,marcoDe} from '../../engine/grafiti.js';
-import {muroDe} from '../../engine/muros.js';
+import {marcoDe} from '../../engine/grafiti.js';
 
 export const BALDOSAS_J={atlas:4096,margen:2,cerca:45,medio:150,cada:.25,aLaVez:6,porCuadro:6,capacidad:4000,delante:.014,acostada:.027};
 
@@ -22,7 +21,7 @@ export function crearBaldosas(X){
  const E={activa,paredes:0,lugares:0,pedidas:0,listas:0,bytes:0,errores:0,soltadas:0,dibujadas:0,visibles:0,t0:0,tIndice:null,tPrimera:null,asentado:null,quieren:0,faltan:0};
  let mundo=null,I=null,ws=[],rt=null,malla=null,aSlot=null,reloj=0,lado=128,S=BALDOSAS_J.atlas,porFila=0;
  const lugares=new Map()/* clave → {k: lugar, uso} */,libres=[],pidiendo=new Set(),listasParaSubir=[];let enCurso=0,cola=[];
- const PM=()=>X.plan?.entero||X.plan,_fr=new THREE.Frustum(),_m=new THREE.Matrix4(),_esf=new THREE.Sphere(),_v=new THREE.Vector3();
+ const _fr=new THREE.Frustum(),_m=new THREE.Matrix4(),_esf=new THREE.Sphere(),_v=new THREE.Vector3();
  function limpiar(){malla?.parent?.remove(malla);malla?.geometry.dispose();malla?.material.dispose();rt?.dispose();malla=rt=null;ws=[];I=null;lugares.clear();libres.length=0;pidiendo.clear();listasParaSubir.length=0;cola=[];}
  // (el atlas y la malla)
  function armar(W){const R=X.renderer;lado=I.lado;const L=lado+2*BALDOSAS_J.margen;porFila=Math.floor(S/L);E.lugares=porFila*porFila;for(let k=E.lugares-1;k>=0;k--)libres.push(k);
@@ -32,11 +31,12 @@ export function crearBaldosas(X){
   const mat=new THREE.MeshStandardMaterial({map:rt.texture,transparent:true,alphaTest:.5,roughness:.95});
   mat.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 aSlot;').replace('#include <uv_vertex>','#include <uv_vertex>\nvMapUv=aSlot.xy+vec2(uv.x,1.0-uv.y)*aSlot.zw;');};mat.customProgramCacheKey=()=>'baldosas-atlas';
   malla=new THREE.InstancedMesh(geo,mat,BALDOSAS_J.capacidad);malla.name='grafiti-baldosas';/* (grafiti…: el color plano no le quita la textura) */malla.count=0;malla.frustumCulled=false;malla.receiveShadow=true;malla.instanceMatrix.setUsage(THREE.DynamicDrawUsage);malla.userData.capa='edificios:grafitis';W.group.add(malla);}
- // (cada pared del índice, con lo que hace falta para ubicarla: su marco, su centro, su radio)
- function paredes(){ws=[];for(const [num,e] of Object.entries(I.paredes)){const M=X.paredesCasa?.get?.(num)||muroDe(PM(),num);if(!M)continue;const L=lienzoDe(M);if(L.cols!==e.cols||L.rows!==e.rows)continue;
-   const F=marcoDe(M),off=M.plano==='h'?BALDOSAS_J.acostada:(M.sale||0)+BALDOSAS_J.delante,cu=L.du+L.cols*L.px/2,cv=L.dy+L.rows*L.px/2,b={};
-   for(const f of I.niveles){const vs=String(e.b[f]||'').split(','),rc=Math.ceil(e.cols/f),ni=Math.ceil(rc/lado);b[f]={vs,ni,nj:Math.ceil(Math.ceil(e.rows/f)/lado),rc,rr:Math.ceil(e.rows/f)};}
-   ws.push({num,lote:/^\d+$/.test(e.lote)?+e.lote:null,M,L,F,off,b,c:new THREE.Vector3(F.O[0]+F.T[0]*cu+F.U[0]*cv,F.O[1]+F.T[1]*cu+F.U[1]*cv,F.O[2]+F.T[2]*cu+F.U[2]*cv),N:new THREE.Vector3(...F.N),r:Math.hypot(L.cols,L.rows)*L.px/2});}
+ // (cada pieza del índice —una fachada entera de un edificio, o una pared de una casa: servidor/pieles.mjs escribirBaldosas—, con lo que hace
+ // falta para ubicarla: el marco de su muro —viene en el índice: no se calcula pared por pared—, dónde empieza su lienzo, su centro y su radio)
+ function paredes(){ws=[];const px=I.px;for(const [id,e] of Object.entries(I.piezas||{})){const m=e.muro;if(!m?.c||!m?.n)continue;
+   const M={c:m.c,n:m.n,y0:m.y0||0,ancho:m.ancho,alto:m.alto,plano:m.plano},F=marcoDe(M),off=m.plano==='h'?BALDOSAS_J.acostada:(m.sale||0)+BALDOSAS_J.delante,cu=e.u0+e.cols*px/2,cv=e.vb+e.rows*px/2,b={};
+   for(const f of I.niveles){const vs=String(e.b[f]||'').split(','),rc=Math.ceil(e.cols/f);b[f]={vs,ni:Math.ceil(rc/lado),nj:Math.ceil(Math.ceil(e.rows/f)/lado)};}
+   ws.push({num:id,lote:/^\d+$/.test(e.lote)?+e.lote:null,L:{cols:e.cols,rows:e.rows,px,du:e.u0,dy:e.vb},F,off,b,c:new THREE.Vector3(F.O[0]+F.T[0]*cu+F.U[0]*cv,F.O[1]+F.T[1]*cu+F.U[1]*cv,F.O[2]+F.T[2]*cu+F.U[2]*cv),N:new THREE.Vector3(...F.N),r:Math.hypot(e.cols,e.rows)*px/2});}
   E.paredes=ws.length;}
  const clave=(w,f,i,j)=>`${w.num}-${f}-${i}-${j}.${w.b[f].vs[j*w.b[f].ni+i]}`;
  // (las baldosas de una pared en un detalle: [{i, j, clave}] —sin las vacías—)
@@ -69,8 +69,8 @@ export function crearBaldosas(X){
    malla.setMatrixAt(n,B);const g=lugares.get(t.k);aSlot.setXYZW(n,g.x/S,g.y/S,g.w/S,g.h/S);n++;}
   malla.count=n;malla.instanceMatrix.needsUpdate=true;aSlot.needsUpdate=true;E.dibujadas=n;
   if(!faltan&&!enCurso&&!listasParaSubir.length&&E.asentado==null&&E.listas)E.asentado=performance.now()-E.t0;}
- async function empezar(W){E.t0=performance.now();let r=null;try{const q=await fetch(`/pieles/${X.seed.value}-${X.team.value}/baldosas.json`);if(q.ok)r=await q.json();}catch{}
-  if(X.world!==W||!r)return;I=r;E.tIndice=performance.now()-E.t0;armar(W);paredes();}
+ async function empezar(W){E.t0=performance.now();E.tEmpezar=E.t0;let r=null;try{const q=await fetch(`/pieles/${X.seed.value}-${X.team.value}/baldosas.json`);if(q.ok)r=await q.json();}catch{}
+  if(X.world!==W||!r)return;I=r;E.tIndice=performance.now()-E.t0;armar(W);const tp=performance.now();paredes();E.msPiezas=Math.round(performance.now()-tp);}
  function update(dt){if(!activa)return;const W=X.world;if(W!==mundo){limpiar();mundo=W;Object.assign(E,{paredes:0,pedidas:0,listas:0,bytes:0,errores:0,soltadas:0,dibujadas:0,visibles:0,tIndice:null,tPrimera:null,asentado:null});if(W&&X.player&&X.renderer)empezar(W);return;}
   if(!I||!malla)return;
   // (subir lo que llegó —a lo sumo porCuadro por cuadro— y pedir más)

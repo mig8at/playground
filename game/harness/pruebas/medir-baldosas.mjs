@@ -1,7 +1,10 @@
 // CÓMO ANDAN LAS BALDOSAS (2026-12-08, Miguel: «mide lo de las baldosas a ver cómo anda» —servidor/pieles.mjs escribirBaldosas,
 // views/demo/baldosas.js—). El mismo peor caso que medir-pieles —todas las fachadas de la ciudad pintadas con arte detallado, en alta
 // definición— y el mismo arreglo (un servidor de desarrollo propio con datos temporales), pero con baldosas de 128 px en tres detalles, un
-// atlas de tamaño fijo y sólo lo que se ve. Se mide, con el avance a la vista (avance.mjs):
+// atlas de tamaño fijo y sólo lo que se ve. Desde el 2026-12-08 (Miguel: «que sea un conjunto: el diseño completo del primer piso al último»)
+// por PIEZA —la fachada entera de cada edificio, o una pared de casa— y con el arte de prueba CONTINUO sobre cada fachada (no pared por pared:
+// así parecían parches por piso). Se mide, con el avance a la vista (avance.mjs):
+//  · LA PIEL DE UN EDIFICIO: cuánto pesa entera —todas sus fachadas— en cada detalle (la menor, la del medio, la mayor);
 //  · LLEGAR: desde que abre la ciudad hasta que todo lo que se ve está con su detalle —«asentado»—: tiempo, baldosas, bytes, cuadros/s;
 //  · GIRAR: una vuelta entera en 8 pasos de 45°, 2 s cada uno: lo que se pide en cada uno;
 //  · CAMINAR: 200 m por la calle, 10 m por segundo: lo que se pide por metro y si quedan baldosas por llegar;
@@ -10,7 +13,7 @@
 import {createServer} from 'vite';
 import net from 'node:net';
 import {escribirBaldosas} from '../../servidor/pieles.mjs';
-import {lienzoDe,vacio,mascaraDe} from '../../src/engine/grafiti.js';
+import {vacio} from '../../src/engine/grafiti.js';
 import {abrirNavegador} from './navegador.mjs';
 import {crearAvance} from './avance.mjs';
 import {mkdtempSync,rmSync,writeFileSync} from 'node:fs';import {tmpdir} from 'node:os';import {fileURLToPath} from 'node:url';import {dirname,join} from 'node:path';
@@ -19,7 +22,8 @@ const A=process.argv.slice(2),op=(k,d)=>{const a=A.find(a=>a.startsWith(`--${k}=
 const RED=+op('red',0),CAPTURA=op('captura',null),JSONSAL=A.includes('--json'),RAIZ=join(dirname(fileURLToPath(import.meta.url)),'../..');
 const log=(...a)=>{if(!JSONSAL)console.log(...a);},mb=b=>(b/1048576).toFixed(2)+' MB',espera=ms=>new Promise(r=>setTimeout(r,ms));
 const azar=s=>()=>{s=Math.imul(s^s>>>15,0x2c1b3c6d)+0x6d2b79f5|0;return ((s^s>>>13)>>>0)/4294967296;};
-function arte(w,semilla){const L=lienzoDe(w),g=vacio(L.cols,L.rows),M=mascaraDe(w),r=azar(semilla),fondo=1+Math.floor(r()*15),a=.02+r()*.05,b=.02+r()*.05,ph=r()*6;
+// (el arte de una pieza entera —cols × rows, con su máscara—: un solo diseño de abajo arriba)
+function arte(cols,rows,M,semilla){const L={cols,rows},g=vacio(cols,rows),r=azar(semilla),fondo=1+Math.floor(r()*15),a=.01+r()*.03,b=.01+r()*.03,ph=r()*6;
  for(let f=0;f<L.rows;f++)for(let c=0;c<L.cols;c++){if(!M[f*L.cols+c])continue;const v=(Math.sin(c*a+ph)+Math.sin(f*b)+Math.sin((c+f)*a*.7))/3,t=(v+1)/2*6+((c+f)%2?.25:-.25)+(r()-.5)*.6;g.d[f*L.cols+c]=1+Math.max(0,Math.min(14,Math.floor(t)+fondo%8));}
  return g;}
 const AV=crearAvance('medir-baldosas',{total:900}),DATOS=mkdtempSync(join(tmpdir(),'mycity-datos-'));process.env.MYCITY_DATOS=DATOS;let servidor=null,nav=null;const S={red:RED||null};
@@ -32,12 +36,26 @@ try{
  AV.paso('levantar el servidor de desarrollo',{limite:60});const PUERTO=await libre();servidor=await createServer({root:RAIZ,configFile:join(RAIZ,'vite.config.js'),logLevel:'error',server:{port:PUERTO,strictPort:true,host:'127.0.0.1',hmr:false}});await servidor.listen();
  const URL0=`http://127.0.0.1:${PUERTO}/ciudad?lugar=bogota&jugadores=3&ciudad=1&usuario=medir-baldosas`;
  AV.paso('abrir el navegador',{limite:30});nav=await abrirNavegador({ancho:1280,alto:800,args:['--disable-gpu-vsync','--disable-frame-rate-limit']});
- AV.paso('abrir la ciudad y tomar sus paredes',{limite:240});let p=await nav.abrir(URL0);
+ AV.paso('abrir la ciudad y armar sus piezas',{limite:240});let p=await nav.abrir(URL0);
  await p.evaluar(`(async()=>{for(let i=0;i<240&&!(window.__demo&&window.__demo.world&&window.__demo.player);i++)await new Promise(r=>setTimeout(r,500));return 1;})()`,{tiempo:200000});
- const paredes=JSON.parse(await p.evaluar(`JSON.stringify(window.__demo.paredesTodas().filter(w=>w.clase==='exterior'&&w.lote!=null).map(w=>({numero:w.numero,lote:w.lote,clase:w.clase,plano:w.plano,c:w.c,n:w.n,y0:w.y0,ancho:w.ancho,alto:w.alto,huecos:w.huecos})))`));await p.cerrar();
- AV.paso('hacer las baldosas',{limite:240});const I=escribirBaldosas(DATOS,'1|3',paredes,w=>arte(w,+String(w.numero).slice(-6)||1));
- S.baldosas={paredes:paredes.length,archivos:I.archivos,bytes:I.bytes,porNivel:I.porNivel};
- log(`Baldosas · ciudad 1|3 · ${paredes.length} paredes de afuera, todas pintadas · ${I.archivos} baldosas, ${mb(I.bytes)} en total · ${Object.entries(I.porNivel).map(([f,v])=>`×${f}: ${v.archivos} (${mb(v.bytes)})`).join(' · ')}`);
+ // (las piezas, armadas en la página con lo del juego: cada fachada de edificio con engine/murales.js lienzoDeDiseno —todas sus paredes:
+ // la fachada de piso a techo—; cada pared de casa, sola. La máscara —1 se pinta— viaja por tramos alternados, empezando por los ceros)
+ const piezas=JSON.parse(await p.evaluar(`(async()=>{const d=window.__demo,PM=d.plan.entero||d.plan,{lienzoDeDiseno}=await import('/src/engine/murales.js'),{lienzoDe,mascaraDe}=await import('/src/engine/grafiti.js');
+  const tramos=m=>{const out=[];let v=0,n=0;for(let i=0;i<m.length;i++){const x=m[i]?1:0;if(x===v)n++;else{out.push(n);v=x;n=1;}}out.push(n);return out;};
+  const ws=d.paredesTodas().filter(w=>w.clase==='exterior'&&w.lote!=null),fach=new Map(),sueltas=[];for(const w of ws){if(typeof w.lote!=='number'||w.plano){sueltas.push(w);continue;}const k=w.lote+'-'+w.codigo;(fach.get(k)||fach.set(k,[]).get(k)).push(w);}
+  const out=[];for(const [k,l] of fach){const Z=lienzoDeDiseno(PM,l),F=Z.muro;out.push({id:'F'+k,lote:l[0].lote,paredes:l.length,cols:Z.cols,rows:Z.rows,m:tramos(Z.mascara),muro:{c:F.c,n:F.n,y0:F.y0||0,ancho:F.ancho,alto:F.alto,sale:F.sale},u0:Z.u0,vb:Z.y0});}
+  for(const w of sueltas){const L=lienzoDe(w);out.push({id:w.numero,lote:w.lote,paredes:1,cols:L.cols,rows:L.rows,m:tramos(mascaraDe(w)),muro:{c:w.c,n:w.n,y0:w.y0,ancho:w.ancho,alto:w.alto,sale:w.sale,plano:w.plano},u0:L.du,vb:L.dy});}
+  return JSON.stringify(out);})()`,{tiempo:120000}));await p.cerrar();
+ AV.paso('hacer las baldosas',{limite:240});
+ const deTramos=(t,n)=>{const m=new Uint8Array(n);let i=0,v=0;for(const k of t){if(v)m.fill(1,i,i+k);i+=k;v^=1;}return m;};
+ const I=escribirBaldosas(DATOS,'1|3',piezas.map(P=>{const M=deTramos(P.m,P.cols*P.rows),g=arte(P.cols,P.rows,M,(P.id.length*7919+[...P.id].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7))>>>0);return {id:P.id,lote:P.lote,cols:P.cols,rows:P.rows,d:g.d,muro:P.muro,u0:P.u0,vb:P.vb};}));
+ const fachadas=piezas.filter(P=>P.id[0]==='F'),paredesN=piezas.reduce((a,P)=>a+P.paredes,0);
+ // (la piel de cada edificio: la suma de sus fachadas, por detalle)
+ const porEdificio=new Map();for(const P of fachadas){const e=I.piezas[P.id],q=porEdificio.get(P.lote)||porEdificio.set(P.lote,{fachadas:0,b:{},n:{}}).get(P.lote);q.fachadas++;for(const f of I.niveles){q.b[f]=(q.b[f]||0)+e.bytes[f];q.n[f]=(q.n[f]||0)+String(e.b[f]).split(',').filter(Boolean).length;}}
+ const ed=[...porEdificio.values()],pieles={};for(const f of I.niveles){const o=ed.map(q=>[q.b[f],q.n[f]]).sort((a,b)=>a[0]-b[0]);pieles[f]={menor:o[0],medio:o[o.length>>1],mayor:o.at(-1)};}
+ S.baldosas={piezas:piezas.length,fachadas:fachadas.length,paredes:paredesN,edificios:ed.length,archivos:I.archivos,bytes:I.bytes,porNivel:I.porNivel,pieles};
+ log(`Baldosas por pieza · ciudad 1|3 · ${paredesN} paredes de afuera, todas pintadas, en ${piezas.length} piezas (${fachadas.length} fachadas enteras de ${ed.length} edificios y ${piezas.length-fachadas.length} paredes de casas) · ${I.archivos} baldosas, ${mb(I.bytes)} · ${Object.entries(I.porNivel).map(([f,v])=>`×${f}: ${v.archivos} (${mb(v.bytes)})`).join(' · ')}`);
+ log(`  LA PIEL ENTERA DE UN EDIFICIO (todas sus fachadas): ${I.niveles.map(f=>`×${f}: ${['menor','medio','mayor'].map(k=>`${(pieles[f][k][0]/1024).toFixed(0)} KB en ${pieles[f][k][1]}`).join(' / ')}`).join(' · ')}  (menor / del medio / mayor)`);
  AV.paso('abrir la ciudad con baldosas',{limite:240});p=await nav.abrir(URL0+'&baldosas=1');
  if(RED){await p.cdp('Network.enable');await p.cdp('Network.emulateNetworkConditions',{offline:false,latency:30,downloadThroughput:RED*125000,uploadThroughput:RED*125000/4});}
  await p.evaluar(`(async()=>{for(let i=0;i<480&&!(window.__demo&&window.__demo.world&&window.__demo.player);i++)await new Promise(r=>setTimeout(r,250));return 1;})()`,{tiempo:200000});await p.evaluar(SIN_AYUDA);
@@ -46,7 +64,7 @@ try{
  // LLEGAR
  AV.paso('llegar: hasta que lo que se ve esté completo',{limite:180});const llegar=[];let e=null;
  for(let s=1;s<=120;s++){await espera(1000);e=await est();const c=JSON.parse(await p.evaluar(LEER));llegar.push({s,listas:e.listas,bytes:e.bytes,faltan:e.faltan,dibujadas:e.dibujadas,...c});AV.dato(`${e.listas} baldosas · ${mb(e.bytes)} · faltan ${e.faltan} · ${c.fps} cuadros/s · peor ${c.peor} ms`);if(e.asentado!=null)break;}
- S.llegar={asentado:e.asentado,tIndice:e.tIndice,tPrimera:e.tPrimera,listas:e.listas,bytes:e.bytes,visibles:e.visibles,dibujadas:e.dibujadas,serie:llegar};
+ S.llegar={msPiezas:e.msPiezas,asentado:e.asentado,tIndice:e.tIndice,tPrimera:e.tPrimera,listas:e.listas,bytes:e.bytes,visibles:e.visibles,dibujadas:e.dibujadas,serie:llegar};
  await espera(3000);S.quieto=JSON.parse(await p.evaluar(LEER));
  if(CAPTURA)writeFileSync(CAPTURA,Buffer.from(await p.captura(),'base64'));
  // GIRAR
@@ -61,7 +79,7 @@ try{
  const fin=await est();S.caminar={metros:200,bytes:fin.bytes-b0,serie:caminar};AV.dato(`200 m · ${mb(fin.bytes-b0)} · faltan al final ${fin.faltan}`);
  S.memoria={atlas:'4096×4096',mb:4096*4096*4/1048576,lugares:fin.lugares,usados:fin.listas-fin.soltadas,soltadas:fin.soltadas};S.total={pedidas:fin.pedidas,listas:fin.listas,bytes:fin.bytes,errores:fin.errores};
  S.erroresPagina=[...new Set(p.errores)].slice(0,5);AV.fin();
- log(`  LLEGAR: índice a los ${(S.llegar.tIndice/1000).toFixed(2)} s · la primera baldosa a los ${(S.llegar.tPrimera/1000).toFixed(2)} s · todo lo que se ve completo a los ${S.llegar.asentado!=null?(S.llegar.asentado/1000).toFixed(1)+' s':'— (no se asentó)'} · ${S.llegar.listas} baldosas, ${mb(S.llegar.bytes)} · ${S.llegar.visibles} paredes a la vista, ${S.llegar.dibujadas} rectángulos`);
+ log(`  LLEGAR: índice a los ${(S.llegar.tIndice/1000).toFixed(2)} s · ubicar las piezas ${S.llegar.msPiezas} ms · la primera baldosa a los ${(S.llegar.tPrimera/1000).toFixed(2)} s · todo lo que se ve completo a los ${S.llegar.asentado!=null?(S.llegar.asentado/1000).toFixed(1)+' s':'— (no se asentó)'} · ${S.llegar.listas} baldosas, ${mb(S.llegar.bytes)} · ${S.llegar.visibles} paredes a la vista, ${S.llegar.dibujadas} rectángulos`);
  log(`    segundo  baldosas  MB     faltan  cuadros/s  peor ms  llamadas`);for(const x of llegar)log(`    ${String(x.s).padStart(7)}  ${String(x.listas).padStart(8)}  ${(x.bytes/1048576).toFixed(2).padStart(5)}  ${String(x.faltan).padStart(6)}  ${String(x.fps).padStart(9)}  ${String(x.peor).padStart(7)}  ${String(x.llamadas).padStart(8)}`);
  log(`    quieto, ya completo: ${S.quieto.fps} cuadros/s, peor ${S.quieto.peor} ms, ${S.quieto.llamadas} llamadas`);
  log(`  GIRAR: ${girar.map(g=>`${g.grados}° +${g.nuevas} (${(g.bytes/1024).toFixed(0)} KB, ${g.fps} c/s)`).join(' · ')}`);

@@ -58,21 +58,24 @@ export function crearPieles({datos}){const raiz=path.resolve(datos,PIELES.carpet
   createReadStream(f).pipe(res);};}
 
 // LAS BALDOSAS (2026-12-08, Miguel: «mide lo de las baldosas a ver cómo anda» —en vez de una piel por edificio, el molde de toda la ciudad
-// partido en cuadros, y que cada uno pida sólo los que ve—). Cada pared de afuera, en baldosas de BALDOSAS.lado píxeles, en cada nivel de
-// detalle f de BALDOSAS.niveles —la grilla de la pared f veces más gruesa (engine/grafiti.js reducir), cortada en cuadros del mismo tamaño:
-// una baldosa ×1 son 6,4 m de pared; una ×4, 25,6 m; una ×16, 102 m (casi siempre la pared entera)—. Cada una es un PNG de paleta con su
-// versión en el nombre: <pared>-<f>-<i>-<j>.<versión>.png; las vacías no se escriben. El índice (baldosas.json): por pared, su lote, su
-// grilla y, por nivel, las versiones de sus baldosas por filas ('' la vacía).
+// partido en cuadros, y que cada uno pida sólo los que ve—; y el mismo día, al verlas: «que sea un conjunto: toda la piel, el diseño completo
+// del primer piso al último» —partidas por pared, cada piso y cada tramo se veían como un parche aparte—). Se cortan por PIEZA: una FACHADA
+// entera de un edificio, de piso a techo (el lienzo de engine/murales.js lienzoDeDiseno con todas sus paredes: lo que ve el editor), o una
+// pared de una casa. Cada pieza, en baldosas de BALDOSAS.lado píxeles en cada nivel de detalle f de BALDOSAS.niveles —su grilla f veces más
+// gruesa (engine/grafiti.js reducir), cortada en cuadros del mismo tamaño: una baldosa ×1 son 6,4 m; una ×4, 25,6 m; una ×16, 102 m (casi
+// siempre la fachada entera)—. Cada una es un PNG de paleta con su versión en el nombre: <pieza>-<f>-<i>-<j>.<versión>.png; las vacías no
+// se escriben. El índice (baldosas.json), por pieza: su lote, su grilla, dónde va —el muro sobre el que va (c, n, y0, ancho, alto, sale,
+// plano) y dónde empieza su lienzo en él (u0 desde su borde izquierdo, vb desde su pie, en m)— y, por nivel, las versiones de sus baldosas.
+// piezas: [{id, lote, cols, rows, d: Uint8Array cols×rows (0: nada —sin pintar, ventana, puerta—), muro: {c, n, y0, ancho, alto, sale, plano}, u0, vb}]
 export const BALDOSAS={lado:128,niveles:[1,4,16],carpeta:'b'};
-export function escribirBaldosas(datos,clave,paredes,grillaDe){const dir=path.join(datos,PIELES.carpeta,carpetaCiudad(clave),BALDOSAS.carpeta);mkdirSync(dir,{recursive:true});
+export function escribirBaldosas(datos,clave,piezas){const dir=path.join(datos,PIELES.carpeta,carpetaCiudad(clave),BALDOSAS.carpeta);mkdirSync(dir,{recursive:true});
  const out={},B=BALDOSAS.lado;let archivos=0,bytes=0;const porNivel={};
- for(const w of paredes){if(w.clase!=='exterior'||w.lote==null)continue;const g0=grillaDe(w);if(!g0)continue;const L=lienzoDe(w);if(g0.cols!==L.cols||g0.rows!==L.rows)continue;
-  const M=mascaraDe(w),g={cols:g0.cols,rows:g0.rows,d:Uint8Array.from(g0.d,(v,i)=>M[i]?v:0)},e={lote:String(w.lote),cols:g.cols,rows:g.rows,b:{}};
-  for(const f of BALDOSAS.niveles){const r=reducir(g,f),ni=Math.ceil(r.cols/B),nj=Math.ceil(r.rows/B),vs=[];
+ for(const P of piezas){const g={cols:P.cols,rows:P.rows,d:P.d},e={lote:String(P.lote),cols:P.cols,rows:P.rows,muro:P.muro,u0:P.u0,vb:P.vb,b:{},bytes:{}};
+  for(const f of BALDOSAS.niveles){const r=reducir(g,f),ni=Math.ceil(r.cols/B),nj=Math.ceil(r.rows/B),vs=[];let bn=0;
    for(let j=0;j<nj;j++)for(let i=0;i<ni;i++){const tc=Math.min(B,r.cols-i*B),tr=Math.min(B,r.rows-j*B),img=new Uint8Array(tc*tr);let hay=false;
     for(let y=0;y<tr;y++)for(let x=0;x<tc;x++){const v=r.d[(j*B+y)*r.cols+i*B+x];if(v){img[y*tc+x]=v;hay=true;}}
-    if(!hay){vs.push('');continue;}const png=pngPaleta(tc,tr,img),v=createHash('sha1').update(png).digest('hex').slice(0,8);writeFileSync(path.join(dir,`${w.numero}-${f}-${i}-${j}.${v}.png`),png);vs.push(v);archivos++;bytes+=png.length;
-    const P=porNivel[f]||(porNivel[f]={archivos:0,bytes:0});P.archivos++;P.bytes+=png.length;}
-   e.b[f]=vs.join(',');}
-  out[w.numero]=e;}
- const indice={ciudad:clave,lado:B,niveles:BALDOSAS.niveles,px:GRAFITI.px,paredes:out,archivos,bytes,porNivel};writeFileSync(path.join(dir,'..','baldosas.json'),JSON.stringify(indice));return indice;}
+    if(!hay){vs.push('');continue;}const png=pngPaleta(tc,tr,img),v=createHash('sha1').update(png).digest('hex').slice(0,8);writeFileSync(path.join(dir,`${P.id}-${f}-${i}-${j}.${v}.png`),png);vs.push(v);archivos++;bytes+=png.length;bn+=png.length;
+    const Q=porNivel[f]||(porNivel[f]={archivos:0,bytes:0});Q.archivos++;Q.bytes+=png.length;}
+   e.b[f]=vs.join(',');e.bytes[f]=bn;}
+  out[P.id]=e;}
+ const indice={ciudad:clave,lado:B,niveles:BALDOSAS.niveles,px:GRAFITI.px,piezas:out,archivos,bytes,porNivel};writeFileSync(path.join(dir,'..','baldosas.json'),JSON.stringify(indice));return indice;}
