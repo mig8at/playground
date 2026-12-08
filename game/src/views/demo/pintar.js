@@ -3,12 +3,12 @@ import {ref} from 'vue';
 // crearPintar(X): X es lo que la vista le presta —cada X.nombre se lee (y, si lleva set, se cambia) al usarlo—; devuelve lo que la vista usa de acá.
 import {trazarDivision,plantaDe,cajasDeDivisiones,paredesDeDivisiones} from '../../engine/divisiones.js';
 import * as THREE from 'three';
-import {leerMurales,sincronizar,accionMural,leerMarca,leerParedes} from '../../lib/pinturaGuardada.js';
+import {leerMurales,sincronizarIndice,accionMural,leerMarca,leerParedes,esMarca} from '../../lib/pinturaGuardada.js';
 import {createGrafitis,texturaMural} from '../../lib/grafitis3d.js';
 import {etiquetar} from '../../lib/capas3d.js';
 import {validarDiseno,lienzoDeDiseno,lienzoDesplegado,componerDiseno,partirDiseno,estadoDePared} from '../../engine/murales.js';
 import {conCaras,caraDe} from '../../engine/casas-muros.js';
-import {lienzoDe,huellaDePared} from '../../engine/grafiti.js';
+import {lienzoDe,huellaDePared,DETALLE} from '../../engine/grafiti.js';
 import {textoPared,porRayo} from '../../lib/recuadro3d.js';
 
 export function crearPintar(X){
@@ -46,10 +46,44 @@ function puedeVer(o,d){if(X.edificio.value?.depto){const D=X.edificio.value.dept
 // (ajeno —la llama el vigía—: mis borradores no se tocan —sólo los cambio yo: un pedido que salió antes de mi último guardado traería uno
 // viejo— y, si mientras llegaba la respuesta empecé a pintar, no se aplica: ya se cargará al salir)
 function cargarPintura({ajeno=false}={}){const s0=X.seed.value,t0=X.team.value,W=X.world,ocupado=()=>ajeno&&!!(X.editor.value||X.obra?.value||X.taller?.value||trazo);
- return leerMurales(s0,t0,X.yo).then(m=>{if(X.world!==W||ocupado())return null;if(ajeno&&X.murales?.mios)m.mios=X.murales.mios;X.murales=m;if(m.cuenta)cuentaDe.value=m.cuenta;saldo.value=m.saldo||0;X.ponerDuenos?.(m.duenos||{},X.yo);entregar(m);ponerDivisiones(m.divisiones||[]);return sincronizar(s0,t0,X.paredes);}).then(r=>{if(!r||X.world!==W||X.seed.value!==s0||X.team.value!==t0||ocupado())return;X.pintado=r.vigentes||{};redibujar();return leerMarca(s0,t0).then(m=>{if(X.world===W)marca=m;});});}
+ return leerMurales(s0,t0,X.yo).then(m=>{if(X.world!==W||ocupado())return null;if(ajeno&&X.murales?.mios)m.mios=X.murales.mios;X.murales=m;if(m.cuenta)cuentaDe.value=m.cuenta;saldo.value=m.saldo||0;X.ponerDuenos?.(m.duenos||{},X.yo);entregar(m);ponerDivisiones(m.divisiones||[]);return sincronizarIndice(s0,t0,X.paredes);}).then(r=>{if(!r||X.world!==W||X.seed.value!==s0||X.team.value!==t0||ocupado())return;deIndice(r.vigentes||{});
+  return traerSegun(Object.keys(indice).filter(n=>tieneDe(n)>nivelDe(n))).then(()=>{if(X.world!==W||ocupado())return;redibujar();return leerMarca(s0,t0).then(m=>{if(X.world===W)marca=m;});});});}
 // (rehacer las láminas de lo pintado, desde X.pintado)
 function redibujar(){if(X.grafitis){X.grafitis.group.parent?.remove(X.grafitis.group);X.grafitis.dispose();}
- X.grafitis=createGrafitis(PM(),X.pintado,X.paredesCasa);etiquetar(X.grafitis.group,'grafitis');X.padrePintura().add(X.grafitis.group);X.filtrarEstudio();X.recuadro?.setMurales(X.grafitis.murales);X.muralReloj=0;ponerPropios();}
+ X.grafitis=createGrafitis(PM(),X.pintado,X.paredesCasa,lejos);etiquetar(X.grafitis.group,'grafitis');X.padrePintura().add(X.grafitis.group);X.filtrarEstudio();X.recuadro?.setMurales(X.grafitis.murales);X.muralReloj=0;ponerPropios();}
+// EL DETALLE SEGÚN LA DISTANCIA (2026-12-08, Miguel: «arranca» —como las colisiones, que omiten detalle—): al entrar se trae el ÍNDICE de lo
+// pintado (lib/pinturaGuardada.js sincronizarIndice: sin píxeles) y cada pared con el detalle que le toca: a menos de CERCA.completo m, entera
+// (X.pintado); hasta CERCA.medio, su grilla DETALLE.medio veces más gruesa; más lejos, DETALLE.lejos (lejos: las gruesas —engine/grafiti.js
+// reducir—, que se dibujan estiradas sobre la misma lámina). Cada CERCA.cada s se mejora lo que quedó más cerca; lo ya traído no empeora.
+// Antes de abrir el editor, las paredes de ese edificio —o casa— se traen enteras: el editor compone sobre lo que hay y guardaría encima.
+// indice: {numero: {h, cols, rows, v}} (v: la versión de sus píxeles; null, las que sólo estaban en este navegador).
+const CERCA={completo:60,medio:180,cada:1,lote:200};let indice={},lejos={},relojCerca=0,mapaDe=null,mapaN=0,mapa=new Map();
+const paredDe=n=>{if(mapaDe!==X.paredes||mapaN!==X.paredes.length){mapaDe=X.paredes;mapaN=X.paredes.length;mapa=new Map(X.paredes.map(w=>[w.numero,w]));}return mapa.get(n)||X.paredesCasa?.get?.(n)||null;};
+const nivelDe=n=>{const w=paredDe(n),p=X.player;if(!w?.c||!p)return 1;const d=Math.hypot(p.x-w.c.x,p.z-w.c.z);return d<=CERCA.completo?1:d<=CERCA.medio?DETALLE.medio:DETALLE.lejos;};
+// (con cuánto detalle la tengo: 1 entera, f gruesa, Infinity nada —o una versión vieja—)
+const tieneDe=n=>{const v=indice[n]?.v,c=X.pintado[n],l=lejos[n];if(c&&(c.v==null||c.v===v))return 1;if(l&&l.v===v)return l.f;return Infinity;};
+// (lo conciliado: el índice, y lo ya traído que sigue en su versión)
+function deIndice(vigentes){const viejo=X.pintado||{},viejoL=lejos,pint={},lej={};indice={};
+ for(const [n,s] of Object.entries(vigentes)){if(esMarca(s)){const v=s.t.slice(1);indice[n]={h:s.h,cols:s.cols,rows:s.rows,v};if(viejo[n]?.v===v)pint[n]=viejo[n];else if(viejoL[n]?.v===v)lej[n]=viejoL[n];}
+  else{pint[n]=s;indice[n]={h:s.h,cols:s.cols,rows:s.rows,v:null};}}
+ X.pintado=pint;lejos=lej;}
+// (poner lo que llegó: cada pared, si sigue siendo de esa pared —su huella y su grilla—; null, ya no está pintada) → si cambió algo
+function aplicar(r,f){let cambio=false;
+ for(const [n,v] of Object.entries(r||{})){if(v==null){if(X.pintado[n]||lejos[n])cambio=true;delete X.pintado[n];delete lejos[n];delete indice[n];continue;}
+  const w=paredDe(n);if(!w)continue;const L=lienzoDe(w);if((v.h&&v.h!==huellaDePared(w))||v.cols!==L.cols||v.rows!==L.rows)continue;indice[n]={h:v.h,cols:v.cols,rows:v.rows,v:v.v};
+  if(!(v.f>1)){const o=X.pintado[n];if(o&&o.t===v.t&&o.h===v.h)o.v=v.v;else{X.pintado[n]={h:v.h,cols:v.cols,rows:v.rows,v:v.v,t:v.t};cambio=true;}if(lejos[n]){delete lejos[n];cambio=true;}continue;}
+  if(X.pintado[n]&&X.pintado[n].v!==v.v){delete X.pintado[n];cambio=true;}if(X.pintado[n])continue;
+  const o=lejos[n];if(!(o&&o.t===v.t&&o.f===v.f&&o.v===v.v)){lejos[n]={h:v.h,cols:v.cols,rows:v.rows,v:v.v,f:v.f,fc:v.fc,fr:v.fr,t:v.t};cambio=true;}}
+ return cambio;}
+// (traer unas paredes, cada una con el detalle de nivel(n), de a CERCA.lote) → {cambio, falla}
+async function traerSegun(ns,nivel=nivelDe){const W=X.world,s0=X.seed.value,t0=X.team.value,por=new Map();for(const n of ns){const f=nivel(n);(por.get(f)||por.set(f,[]).get(f)).push(n);}
+ let cambio=false,falla=false;for(const [f,lista] of [...por].sort((a,b)=>a[0]-b[0]))for(let i=0;i<lista.length;i+=CERCA.lote){const r=await leerParedes(s0,t0,lista.slice(i,i+CERCA.lote),f);
+  if(X.world!==W)return {cambio:false,falla:true};if(!r){falla=true;continue;}if(aplicar(r,f))cambio=true;}
+ return {cambio,falla};}
+// (antes de abrir el editor: las paredes de ese edificio o casa, enteras)
+async function enteras(ws){const lotes=new Set(ws.map(w=>w.lote).filter(v=>v!=null)),casas=new Set(ws.map(w=>w.casa).filter(v=>v!=null)),ns=new Set(ws.map(w=>w.numero));
+ const faltan=Object.keys(indice).filter(n=>{if(tieneDe(n)===1)return false;if(ns.has(n))return true;const w=paredDe(n);return !!w&&(lotes.has(w.lote)||(w.casa!=null&&casas.has(w.casa)));});
+ if(!faltan.length)return {ok:true};const r=await traerSegun(faltan,()=>1);if(r.falla)return {ok:false,razon:'No se pudo traer lo pintado de estas paredes: inténtalo de nuevo.'};if(r.cambio)redibujar();return {ok:true};}
 // VER LO QUE PINTAN LOS DEMÁS (2026-11-29, Miguel: «dale» a guardar en el servidor y que otro jugador lo vea): cada VIGIA.cada segundos se
 // pregunta la marca de la ciudad —barata—; si cambió, se vuelve a traer lo pintado (cargarPintura). No mientras se pinta —la obra, el editor,
 // un trazo—: ahí manda lo propio, y al salir se carga igual. vigilar(dt) lo llama el cuadro; `vistas`, cuántas veces trajo algo ajeno.
@@ -66,15 +100,13 @@ function entregar(m,forzar=false){if(nombrar(m))return null;const c=X.seed.value
 const VIGIA={cada:6};let marca=null,relojVigia=VIGIA.cada,vigilando=false,vistas=0,porAviso=0,recargar=false;const pendientes=new Set();
 const otrasDe=m=>String(m??'').split('|').slice(2).join('|');/* (la marca sin las dos primeras —las paredes—: diseños, divisiones, propiedades) */
 function aviso(p){if(!p||!X.world||marca==null)return;if(p.paredes==null||otrasDe(p.marca)!==otrasDe(marca))recargar=true;else for(const n of p.paredes)pendientes.add(String(n));marca=p.marca;}
-const paredDe=n=>X.paredes.find(w=>w.numero===n)||X.paredesCasa?.get?.(n)||null;
-function traerParedes(ns){const s0=X.seed.value,t0=X.team.value,W=X.world;
- return leerParedes(s0,t0,ns).then(r=>{if(X.world!==W)return;if(!r||X.editor.value||X.obra?.value||X.taller?.value||trazo){for(const n of ns)pendientes.add(n);return;}let cambio=false;
-  for(const n of ns){if(!(n in r))continue;const v=r[n];if(v==null){if(X.pintado[n]){delete X.pintado[n];cambio=true;}continue;}const w=paredDe(n);if(!w)continue;
-   const L=lienzoDe(w);if((v.h&&v.h!==huellaDePared(w))||v.cols!==L.cols||v.rows!==L.rows)continue;const o=X.pintado[n];if(o&&o.t===v.t&&o.h===v.h)continue;X.pintado[n]={h:v.h,cols:v.cols,rows:v.rows,t:v.t};cambio=true;}
-  porAviso++;if(cambio)redibujar();});}
+// (lo avisado: cada pared con el detalle que le toca por la distancia; si no se pudo, vuelve a la cola)
+function traerParedes(ns){const W=X.world;return traerSegun(ns).then(r=>{if(X.world!==W)return;if(r.falla)for(const n of ns)pendientes.add(n);porAviso++;if(r.cambio)redibujar();});}
 function vigilar(dt){if(vigilando||!X.world||!X.grafitis)return;const pintando=!!(X.editor.value||X.obra?.value||X.taller?.value||trazo);
  if(!pintando&&recargar){recargar=false;pendientes.clear();vigilando=true;vistas++;cargarPintura({ajeno:true}).catch(()=>{}).finally(()=>{vigilando=false;});return;}
  if(!pintando&&pendientes.size){const ns=[...pendientes];pendientes.clear();vigilando=true;vistas++;traerParedes(ns).catch(()=>{}).finally(()=>{vigilando=false;});return;}
+ if(!pintando&&(relojCerca-=dt)<=0){relojCerca=CERCA.cada;const ns=Object.keys(indice).filter(n=>tieneDe(n)>nivelDe(n)).slice(0,CERCA.lote*2);
+  if(ns.length){vigilando=true;traerSegun(ns).then(r=>{if(r.cambio)redibujar();}).catch(()=>{}).finally(()=>{vigilando=false;});return;}}
  if(X.presenciaViva)return;/* (con la conexión permanente, avisa el servidor: no se pregunta) */
  if((relojVigia-=dt)>0)return;relojVigia=VIGIA.cada;if(pintando)return;
  const s0=X.seed.value,t0=X.team.value,W=X.world;vigilando=true;leerMarca(s0,t0).then(m=>{if(m==null||X.world!==W||m===marca||X.editor.value||X.obra?.value)return null;vistas++;return cargarPintura({ajeno:true});}).catch(()=>{}).finally(()=>{vigilando=false;});}
@@ -111,6 +143,7 @@ let zonaSel=null;const zonaDeSel=()=>{if(zonaSel)return zonaSel;
  return zonaSel=[...por.values()].map(ws=>ws.length<2?X.recuadro.zonaDe(ws[0]):ws[0].casa!=null?caraDe(ws):{...lienzoDeDiseno(PM(),ws),pared:ws[0]});};
 const pixelesSel=()=>{const Z=X.seleccion[0]?.clase==='exterior'?null:zonaDeSel()[0];let n=0;for(const w of X.seleccion){const L=lienzoDe(w);n+=L.cols*L.rows;}return Z?Z.cols*Z.rows:n;};
 async function abrirEditor(){if(!X.seleccion.length||X.editor.value)return;const ws=X.seleccion.slice(),ns=ws.map(w=>w.numero);
+ {const e=await enteras(ws);if(!e.ok){avisoSel=e.razon;actualizarLetrero();return e;}if(X.editor.value)return;}
  // (afuera, el edificio desarmado —engine/murales.js lienzoDesplegado: todas sus fachadas, lo elegido para pintar y lo demás atenuado—; adentro, la pared sola)
  const Z=lienzoDesplegado(PM(),ws,X.pintado,paredesDiv);/* (afuera, el edificio o la casa; adentro, el departamento —2026-11-24—) */
  let d=(X.murales.mios||[]).find(d=>d.paredes.length===ns.length&&ns.every(n=>d.paredes.includes(n)));
@@ -160,4 +193,4 @@ function muralDe(w){const E=estadoDePared(w.numero,X.murales,new Date(),X.yo),d=
 async function votar(valor){const d=X.pared.value?.diseno;if(!d||d.mio)return;const v=d.miVoto===valor?0:valor,r=await accionMural(X.seed.value,X.team.value,X.yo,{accion:'votar',diseno:d.id,valor:v});
  if(!r.ok)return;const D=X.murales.disenos.find(x=>x.id===d.id);if(D){D.likes=r.likes;D.dislikes=r.dislikes;D.miVoto=v;D.protegidoHasta=r.protegidoHasta;}
  const w=X.paredFija||X.paredBajo;if(w)X.pared.value={...X.pared.value,...muralDe(w)};}
- return {saldo,cuentaDe,miPropiedad,entregar:()=>entregar(X.murales,true),vigilar,aviso,VIGIA,get vistas(){return vistas;},get porAviso(){return porAviso;},get marca(){return marca;},pintarTodo,descartarEditor,soltarMios,cargarPintura,divisionEn,edificioNombre,_cpMural,pisoBajo,verTrazo,senalarRaton,cerrarTrazo,elegir,abrirEditor,guardarEditor,salirEditor,publicarEditor,votar,get trazo(){return trazo;},set trazo(v){trazo=v;},get grupoDiv(){return grupoDiv;},get zonaSel(){return zonaSel;},set zonaSel(v){zonaSel=v;},get avisoSel(){return avisoSel;},set avisoSel(v){avisoSel=v;},get previa(){return previa;},get ultimoEvento(){return ultimoEvento;},set ultimoEvento(v){ultimoEvento=v;}};}
+ return {saldo,cuentaDe,miPropiedad,entregar:()=>entregar(X.murales,true),vigilar,aviso,VIGIA,get vistas(){return vistas;},get porAviso(){return porAviso;},lejosDe:n=>lejos[n]?.f||0,get detalle(){const g={};for(const l of Object.values(lejos))g[l.f]=(g[l.f]||0)+1;return {indice:Object.keys(indice).length,enteras:Object.keys(X.pintado||{}).length,gruesas:g,CERCA};},get marca(){return marca;},pintarTodo,descartarEditor,soltarMios,cargarPintura,divisionEn,edificioNombre,_cpMural,pisoBajo,verTrazo,senalarRaton,cerrarTrazo,elegir,abrirEditor,guardarEditor,salirEditor,publicarEditor,votar,get trazo(){return trazo;},set trazo(v){trazo=v;},get grupoDiv(){return grupoDiv;},get zonaSel(){return zonaSel;},set zonaSel(v){zonaSel=v;},get avisoSel(){return avisoSel;},set avisoSel(v){avisoSel=v;},get previa(){return previa;},get ultimoEvento(){return ultimoEvento;},set ultimoEvento(v){ultimoEvento=v;}};}

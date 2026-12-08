@@ -26,6 +26,24 @@ export async function sincronizar(seed,team,paredes){const clave=claveCiudad(see
  todo[clave]=C.vigentes;guardarLocal(todo);
  return {vigentes:C.vigentes,mudadas:C.mudadas,huerfanas:Object.keys(C.huerfanas).length+(hay?S.huerfanas:0),base:hay,version:V.version};}
 
+// LO MISMO CON EL ÍNDICE (2026-12-08, Miguel: «arranca» —bajar sólo lo cercano, con el detalle según la distancia—): para el paseo 3D. La base
+// manda lo pintado SIN píxeles (servidor/pintura.mjs indicePintura) y se concilia igual: lo de la base va marcado con t '@<versión>' —no son
+// píxeles—; los píxeles se piden después, cada pared con el detalle que le toca por la distancia (views/demo/pintar.js). Una mudanza de lo de
+// la base sube con sus píxeles, que se piden a su número viejo; si no se consiguen, no se muda. (El plano 2D sigue con sincronizar: lo dibuja todo)
+const leerIndice=async clave=>{try{const r=await fetch('/api/pintura?indice=1&ciudad='+encodeURIComponent(clave));if(!/json/.test(r.headers.get('content-type')||''))return null;return await r.json();}catch{return null;}};
+export const esMarca=s=>typeof s?.t==='string'&&s.t[0]==='@';
+export async function sincronizarIndice(seed,team,paredes){const clave=claveCiudad(seed,team),todo=leerLocal(),local=todo[clave]||{},V=versionDeParedes(paredes),S=await leerIndice(clave),hay=!!S&&!S.error;
+ const marcadas={};if(hay)for(const [n,b] of Object.entries(S.paredes||{}))marcadas[n]={h:b.h,cols:b.cols,rows:b.rows,t:'@'+b.v};
+ const C=conciliar(paredes,hay?(S.version?marcadas:{...local,...marcadas}):local);
+ if(hay){const cambios={};for(const [n,s] of Object.entries(C.vigentes)){const b=marcadas[n];if(!b||b.h!==s.h||b.t!==s.t)cambios[n]=s;}
+  const sinPixeles=C.mudadas.filter(m=>esMarca(cambios[m.a]));
+  if(sinPixeles.length){const P=await leerParedes(seed,team,sinPixeles.map(m=>m.de));for(const m of sinPixeles){const p=P?.[m.de];if(p?.t){cambios[m.a]={...cambios[m.a],t:p.t};C.vigentes[m.a]={...C.vigentes[m.a],t:p.t};}else delete cambios[m.a];}}
+  for(const n of Object.keys(cambios))if(esMarca(cambios[n]))delete cambios[n];
+  const mudadas=C.mudadas.filter(m=>marcadas[m.de]&&cambios[m.a]),huerfanas=Object.keys(C.huerfanas).filter(n=>marcadas[n]);
+  if(Object.keys(cambios).length||mudadas.length||huerfanas.length||S.version!==V.version)await pedir('POST',{ciudad:clave,version:V.version,total:V.paredes,cambios,mudadas,huerfanas});}
+ if(Object.keys(C.huerfanas).length)try{const H=JSON.parse(localStorage.getItem(LOCAL+'.huerfanas')||'{}');H[clave]={...(H[clave]||{}),...Object.fromEntries(Object.entries(C.huerfanas).filter(([,s])=>!esMarca(s)))};localStorage.setItem(LOCAL+'.huerfanas',JSON.stringify(H));}catch{}
+ /* (la copia del navegador: sólo lo que tiene píxeles) */todo[clave]=Object.fromEntries(Object.entries(C.vigentes).filter(([,s])=>!esMarca(s)));guardarLocal(todo);
+ return {vigentes:C.vigentes,mudadas:C.mudadas,huerfanas:Object.keys(C.huerfanas).length+(hay?S.huerfanas:0),base:hay,version:V.version};}
 // Guarda (o borra, con null) paredes recién pintadas. cambios: {numero: {h, cols, rows, t} | null}.
 export async function guardarPintura(seed,team,cambios){if(!Object.keys(cambios).length)return {ok:true};const r=await pedir('POST',{ciudad:claveCiudad(seed,team),cambios});return r||{ok:false,razon:'La base no contestó: quedó sólo en este navegador.'};}
 
@@ -48,7 +66,7 @@ export async function salirDeCuenta(){const s=sesionGuardada();try{localStorage.
 
 // LA MARCA de lo pintado (2026-11-29, servidor/pintura.mjs marca): cambia cuando cambia lo que se ve de la ciudad. null si la base no contesta.
 // UNAS PAREDES (2026-12-08, servidor/pintura.mjs paredes): {numero: {h, cols, rows, t} | null}, o null si la base no contestó.
-export async function leerParedes(seed,team,numeros){try{const r=await fetch('/api/pintura?ciudad='+encodeURIComponent(claveCiudad(seed,team))+'&paredes='+numeros.map(encodeURIComponent).join(','));if(!/json/.test(r.headers.get('content-type')||''))return null;return (await r.json()).paredes||null;}catch{return null;}}
+export async function leerParedes(seed,team,numeros,f=1){try{const r=await fetch('/api/pintura?ciudad='+encodeURIComponent(claveCiudad(seed,team))+'&paredes='+numeros.map(encodeURIComponent).join(',')+(f>1?'&f='+f:''));if(!/json/.test(r.headers.get('content-type')||''))return null;return (await r.json()).paredes||null;}catch{return null;}}
 export async function leerMarca(seed,team){try{const r=await fetch('/api/pintura?marca=1&ciudad='+encodeURIComponent(claveCiudad(seed,team)));if(!/json/.test(r.headers.get('content-type')||''))return null;return (await r.json()).marca??null;}catch{return null;}}
 
 // ENTRAR CON GOOGLE (2026-11-29, servidor/pintura.mjs): la configuración del servidor ({google: {clientId} | null}) y el canje del comprobante

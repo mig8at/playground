@@ -4,10 +4,12 @@
 //  · al borrarse, deja de verla: su navegador no la vuelve a subir desde su copia vieja (lib/pinturaGuardada.js: manda la base);
 //  · la marca de la base cambia con cada cosa y no cambia sola (servidor/pintura.mjs marca), sin errores de la página;
 //  · POR AVISO (2026-12-08, servidor/presencia-ws.mjs «lo que se pinta»): con la conexión permanente abierta, el que mira no pregunta: el
-//    servidor le avisa qué pared cambió y la pide sola —la ve en menos de AVISO_MAX s, y por aviso, no recargando toda la pintura—.
+//    servidor le avisa qué pared cambió y la pide sola —la ve en menos de AVISO_MAX s, y por aviso, no recargando toda la pintura—;
+//  · EL DETALLE SEGÚN LA DISTANCIA (2026-12-08, views/demo/pintar.js): una pared pintada LEJOS llega gruesa (su grilla ×4 o ×16, no entera);
+//    el que mira se acerca y en menos de CERCA_MAX s la tiene entera; borrada, se va.
 // Deja la base como estaba. Uso: node harness/pruebas/validar-dos-jugadores.mjs   (con el servidor del juego en :5181)
 import {abrirNavegador} from './navegador.mjs';
-export const VER_MAX=12,AVISO_MAX=3;
+export const VER_MAX=12,AVISO_MAX=3,CERCA_MAX=4;
 const fallas=new Map();const falla=(k,ej)=>{const f=fallas.get(k)||fallas.set(k,{n:0,ej:[]}).get(k);f.n++;if(f.ej.length<3)f.ej.push(ej);};
 const nav=await abrirNavegador({ancho:1000,alto:700});let R={};
 try{const B=await nav.abrir('http://localhost:5181/ciudad?lugar=bogota&jugadores=3&ciudad=1&cascaron=1&usuario=prueba-vecino');
@@ -29,8 +31,19 @@ try{const B=await nav.abrir('http://localhost:5181/ciudad?lugar=bogota&jugadores
    // (2026-12-01: se pregunta a la base por ESA pared, no por la marca de toda la ciudad: con el probador entero, otras pruebas del navegador
    // —mi edificio, ciudad de entrega, obra— escriben en la misma ciudad a la vez y la marca cambiaba sin que la pared volviera: falla falsa)
    if(R.vuelve||!R.queda)falla('una pared borrada vuelve a subirse desde la copia del navegador',R);}}
+ // (lejos: una pared a más de CERCA.completo m —la más lejana sin pintar—; llega gruesa, y al acercarse, entera)
+ if(R.viva){R.lejos=JSON.parse(await B.evaluar(`(async()=>{const d=window.__demo,C=d.detallePintura.CERCA;const {lienzoDe,vacio,pintar,mascaraDe,aTexto,huellaDePared,claveCiudad}=await import('/src/engine/grafiti.js');
+  const api=o=>fetch('/api/pintura',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({ciudad:claveCiudad(1,3),...o})}).then(r=>r.json()),W=ms=>new Promise(r=>setTimeout(r,ms)),p=d.player;
+  const dist=w=>Math.hypot(p.x-w.c.x,p.z-w.c.z),w=d.paredesTodas().filter(w=>w.clase==='exterior'&&!w.plano&&!d.pintadoTiene(w.numero)&&w.ancho>3&&dist(w)>C.completo+10).sort((a,b)=>dist(b)-dist(a))[0];
+  if(!w)return JSON.stringify({sinPared:true});const L=lienzoDe(w),g=vacio(L.cols,L.rows),M=mascaraDe(w);for(let f=0;f<L.rows;f++)for(let c=0;c<L.cols;c++)pintar(g,c,f,5,M);
+  const a=await api({cambios:{[w.numero]:{h:huellaDePared(w),cols:L.cols,rows:L.rows,t:aTexto(g)}}}),d0=dist(w);let f=0;for(let i=0;i<${AVISO_MAX*4};i++){await W(250);f=d.lejosDe(w.numero);if(f)break;}
+  /* (acercarse: delante de la pared, a 3 m) */p.x=w.c.x+w.n[0]*3;p.z=w.c.z+w.n[1]*3;const t0=performance.now();let entera=null;for(let i=0;i<${CERCA_MAX*4};i++){await W(250);if(d.pintadoTiene(w.numero)&&!d.lejosDe(w.numero)){entera=(performance.now()-t0)/1000;break;}}
+  const b=await api({cambios:{[w.numero]:null}});let sale=false;for(let i=0;i<${AVISO_MAX*4};i++){await W(250);if(!d.pintadoTiene(w.numero)){sale=true;break;}}
+  return JSON.stringify({numero:w.numero,distancia:Math.round(d0),ok:a.ok&&b.ok,f,entera,sale,detalle:d.detallePintura});})()`,{tiempo:60000}));
+  const Lj=R.lejos;if(Lj.sinPared)falla('no hay una pared lejos para probar el detalle según la distancia',Lj);
+  else{if(!Lj.ok)falla('la base no guardó o no borró la pared lejana',Lj);if(!(Lj.f>1))falla('una pared pintada lejos no llega gruesa',Lj);if(Lj.entera==null)falla('al acercarse, la pared lejana no se vuelve entera a tiempo',{...Lj,max:CERCA_MAX});if(!Lj.sale)falla('la pared lejana borrada se sigue viendo',Lj);}}
  if(B.errores.length)falla('errores de la página',{e:B.errores.slice(0,3)});
 }finally{await nav.cerrar();}
-console.log(`dos jugadores · pared ${R.numero||'—'} (${R.n??'—'} px) guardada por otro: se ve a los ${R.ve?.toFixed?.(1)??'—'} s (${R.viva?`por aviso: ${R.porAviso} veces, máximo ${AVISO_MAX} s`:`máximo ${VER_MAX}; el vigía pregunta cada ${R.cada??'—'} s`}) · borrada: deja de verse a los ${R.deja?.toFixed?.(1)??'—'} s y no vuelve · la marca cambia al pintar y al borrar, y quieta no cambia`);
+console.log(`dos jugadores · pared ${R.numero||'—'} (${R.n??'—'} px) guardada por otro: se ve a los ${R.ve?.toFixed?.(1)??'—'} s (${R.viva?`por aviso: ${R.porAviso} veces, máximo ${AVISO_MAX} s`:`máximo ${VER_MAX}; el vigía pregunta cada ${R.cada??'—'} s`}) · borrada: deja de verse a los ${R.deja?.toFixed?.(1)??'—'} s y no vuelve · la marca cambia al pintar y al borrar, y quieta no cambia · lejos (${R.lejos?.distancia??'—'} m): llega ×${R.lejos?.f??'—'}, entera a los ${R.lejos?.entera?.toFixed?.(1)??'—'} s de acercarse`);
 console.log(`fallas: ${[...fallas.values()].reduce((a,f)=>a+f.n,0)}`);for(const [k,f] of fallas)console.log(`  ${f.n}\t${k}\n${f.ej.map(e=>'        '+JSON.stringify(e)).join('\n')}`);
 process.exit(fallas.size?1:0);

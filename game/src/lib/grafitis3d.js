@@ -7,18 +7,22 @@ import {muroDe,fachadaPintable,ladosDeCalleDe} from '../engine/muros.js';
 import {GRAFITI,lienzoDe,deTexto,mascaraDe,marcoDe} from '../engine/grafiti.js';
 
 const RGB=GRAFITI.paleta.map(c=>c?[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)]:null);
-export function createGrafitis(plan,guardados={},extra=null){/* (extra: Map número → pared, las que muroDe no sabe —las de las casas del monte, engine/casas-muros.js—) */const group=new THREE.Group(),own=[],murales=[];group.name='grafitis';let n=0;/* (murales: cada uno con su pared, su grilla, su textura y su lámina, para proyectarlo de cerca —recuadro3d.js acercar—) */
- for(const [id,s] of Object.entries(guardados||{})){const M=extra?.get(id)||muroDe(plan,id);if(!M||!s?.t)continue;const L=lienzoDe(M),g=s.cols===L.cols&&s.rows===L.rows?deTexto(s.t,L.cols,L.rows):null;if(!g)continue;
-  // (sólo sobre pared: lo que haya quedado guardado encima de una ventana o de una puerta no se dibuja)
-  const mk=mascaraDe(M);for(let i=0;i<g.d.length;i++)if(!mk[i])g.d[i]=0;
-  const c=document.createElement('canvas');c.width=L.cols;c.height=L.rows;const x=c.getContext('2d'),I=x.createImageData(L.cols,L.rows);let hay=false;
+// (lejos —2026-12-08, el detalle según la distancia: views/demo/pintar.js—: {numero: {cols, rows (las de la pared), f, fc, fr, t (la grilla f veces
+// más gruesa, engine/grafiti.js reducir)}}; su lámina es la misma, con la textura estirada; no se proyectan de cerca —no van en murales—)
+export function createGrafitis(plan,guardados={},extra=null,lejos=null){/* (extra: Map número → pared, las que muroDe no sabe —las de las casas del monte, engine/casas-muros.js—) */const group=new THREE.Group(),own=[],murales=[];group.name='grafitis';let n=0;/* (murales: cada uno con su pared, su grilla, su textura y su lámina, para proyectarlo de cerca —recuadro3d.js acercar—) */
+ const todas=[...Object.entries(guardados||{}).map(([id,s])=>[id,s,false]),...Object.entries(lejos||{}).filter(([id])=>!guardados?.[id]).map(([id,s])=>[id,s,true])];
+ for(const [id,s,grueso] of todas){const M=extra?.get(id)||muroDe(plan,id);if(!M||!s?.t||s.t[0]==='@')continue;const L=lienzoDe(M);if(s.cols!==L.cols||s.rows!==L.rows)continue;
+  const g=grueso?deTexto(s.t,s.fc,s.fr):deTexto(s.t,L.cols,L.rows);if(!g)continue;
+  // (sólo sobre pared: lo que haya quedado guardado encima de una ventana o de una puerta no se dibuja —en la gruesa ya lo decidió reducir—)
+  if(!grueso){const mk=mascaraDe(M);for(let i=0;i<g.d.length;i++)if(!mk[i])g.d[i]=0;}
+  const c=document.createElement('canvas');c.width=g.cols;c.height=g.rows;const x=c.getContext('2d'),I=x.createImageData(g.cols,g.rows);let hay=false;
   for(let i=0;i<g.d.length;i++){const k=RGB[g.d[i]];if(!k)continue;I.data[i*4]=k[0];I.data[i*4+1]=k[1];I.data[i*4+2]=k[2];I.data[i*4+3]=255;hay=true;}
   if(!hay)continue;x.putImageData(I,0,0);
   const t=new THREE.CanvasTexture(c);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;
   const geo=new THREE.PlaneGeometry(L.cols*L.px,L.rows*L.px),mat=new THREE.MeshStandardMaterial({map:t,transparent:true,alphaTest:.5,roughness:.95}),m=new THREE.Mesh(geo,mat);
   // (adentro no hay lámparas: lo pintado brilla apenas con su propio color, como las paredes de los cuartos, o sale apagado)
   if(M.clase==='interior'){mat.emissive=new THREE.Color('#ffffff');mat.emissiveMap=t;mat.emissiveIntensity=.45;}
-  m.position.set(M.c.x+M.n[0]*M.sale,M.y0+M.alto/2,M.c.z+M.n[1]*M.sale);m.rotation.y=Math.atan2(M.n[0],M.n[1]);if(M.plano==='h'){/* (acostada —el techo, una terraza—: boca arriba, con el lienzo subiendo hacia n) */m.position.set(M.c.x,M.y0+.02,M.c.z);{const F=marcoDe(M);m.position.set(F.O[0]+F.T[0]*(L.du+L.cols*L.px/2)+F.U[0]*(L.dy+L.rows*L.px/2),M.y0+.02,F.O[2]+F.T[2]*(L.du+L.cols*L.px/2)+F.U[2]*(L.dy+L.rows*L.px/2));}m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(...marcoDe(M).T),new THREE.Vector3(...marcoDe(M).U),new THREE.Vector3(0,1,0)));}m.receiveShadow=true;m.name='grafiti:'+id;/* (su capa —capas3d.js—: la de su dueño, para que salga con él: 2026-11-26, «los objetos deberían pertenecer a esa casa») */m.userData.capa=extra?.get(id)?'casas:grafitis':'edificios:grafitis';group.add(m);own.push(t,geo,mat);murales.push({numero:id,M,L,tex:t,mesh:m});n++;}
+  m.position.set(M.c.x+M.n[0]*M.sale,M.y0+M.alto/2,M.c.z+M.n[1]*M.sale);m.rotation.y=Math.atan2(M.n[0],M.n[1]);if(M.plano==='h'){/* (acostada —el techo, una terraza—: boca arriba, con el lienzo subiendo hacia n) */m.position.set(M.c.x,M.y0+.02,M.c.z);{const F=marcoDe(M);m.position.set(F.O[0]+F.T[0]*(L.du+L.cols*L.px/2)+F.U[0]*(L.dy+L.rows*L.px/2),M.y0+.02,F.O[2]+F.T[2]*(L.du+L.cols*L.px/2)+F.U[2]*(L.dy+L.rows*L.px/2));}m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(...marcoDe(M).T),new THREE.Vector3(...marcoDe(M).U),new THREE.Vector3(0,1,0)));}m.receiveShadow=true;m.name='grafiti:'+id;/* (su capa —capas3d.js—: la de su dueño, para que salga con él: 2026-11-26, «los objetos deberían pertenecer a esa casa») */m.userData.capa=extra?.get(id)?'casas:grafitis':'edificios:grafitis';group.add(m);own.push(t,geo,mat);if(grueso)m.userData.grueso=s.f;else murales.push({numero:id,M,L,tex:t,mesh:m});n++;}
  return {group,n,murales,dispose(){for(const o of own)o.dispose();}};}
 
 // La textura de lo pintado en una pared (un texel por píxel; lo vacío, transparente), para proyectarla sin lámina —recuadro3d.js—:

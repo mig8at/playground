@@ -44,6 +44,15 @@ export function valido(g,m){const L=lienzoDe(m);if(!g||g.cols!==L.cols||g.rows!=
  const M=mascaraDe(m);for(let i=0;i<g.d.length;i++){if(g.d[i]>=GRAFITI.paleta.length)return {ok:false,razon:'Hay un color que no es de la paleta.'};if(g.d[i]&&!M[i])return {ok:false,razon:'Hay algo pintado sobre una ventana o una puerta.'};}return {ok:true};}
 // De un punto del muro (u, y en metros) a su píxel {c, f}; null si cae en el margen.
 export function pixelEn(m,u,y){const L=lienzoDe(m),c=Math.floor((u-L.du)/L.px),f=L.rows-1-Math.floor((y-L.dy)/L.px);return c<0||f<0||c>=L.cols||f>=L.rows?null:{c,f};}
+// EL DETALLE SEGÚN LA DISTANCIA (2026-12-08, Miguel: «arranca» —como las colisiones, que omiten detalle—): un grafiti en una grilla f veces
+// más gruesa —de f × f píxeles, un cuadro—: el cuadro sale pintado si al menos la mitad de sus píxeles lo están, del color que más tiene. De
+// lejos se ve igual y pesa ~f² veces menos (f 4: cuadros de 20 cm; f 16, de 80 cm). Las orillas: el último cuadro puede ser más chico.
+export const DETALLE={medio:4,lejos:16};
+export function reducir(g,f){if(!(f>1))return g;const cols=Math.ceil(g.cols/f),rows=Math.ceil(g.rows/f),out=vacio(cols,rows),cuenta=new Uint16Array(GRAFITI.paleta.length);
+ for(let F=0;F<rows;F++)for(let C=0;C<cols;C++){cuenta.fill(0);let total=0,pint=0;const f0=F*f,c0=C*f,f1=Math.min(g.rows,f0+f),c1=Math.min(g.cols,c0+f);
+  for(let y=f0;y<f1;y++)for(let x=c0;x<c1;x++){const v=g.d[y*g.cols+x];total++;if(v){pint++;cuenta[v]++;}}
+  if(pint*2>=total&&pint){let m=1;for(let k=2;k<cuenta.length;k++)if(cuenta[k]>cuenta[m])m=k;out.d[F*cols+C]=m;}}
+ return out;}
 // La clave de una ciudad en lo guardado.
 export const claveCiudad=(seed,team)=>seed+'|'+team;
 

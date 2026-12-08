@@ -52,6 +52,7 @@ const NIVELES=[
   {n:'fachada piezas',f:'validar-fachada-piezas.mjs',a:[N,S0],fallas:F,res:/^fachada piezas/},// (2026-11-21: el plano y el 3D ponen lo mismo en cada módulo —engine/fachada-piezas.js—)
   {n:'grafiti',f:'validar-grafiti.mjs',a:[N,S0],fallas:F,res:/^grafiti/},
   {n:'guardado',f:'validar-guardado.mjs',a:[N,S0],fallas:F,res:/^guardado/},
+  {n:'pintura detalle',f:'validar-pintura-detalle.mjs',a:[N,S0],fallas:F,res:/^pintura detalle/},// (2026-12-08: el índice sin píxeles, las grillas gruesas y los avisos de lo que cambió)
   {n:'murales',f:'validar-murales.mjs',a:[N,S0],fallas:F,res:/^murales/},// (2026-11-24: diseños de varias paredes, reservas, borradores, protección de 7 días con votos —engine/murales.js, servidor/pintura.mjs—)
   {n:'moneda',f:'validar-moneda.mjs',a:[S0],fallas:F,res:/^moneda ·/},// (2026-11-29: se gana publicando en la calle y por me gusta; con el saldo se compra)
   {n:'dueños',f:'validar-duenos.mjs',a:[S0],fallas:F,res:/^dueños ·/},// (2026-11-29: la calle es de todos y lo propio de su dueño; la primera propiedad, gratis)
