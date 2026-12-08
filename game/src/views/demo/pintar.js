@@ -3,12 +3,12 @@ import {ref} from 'vue';
 // crearPintar(X): X es lo que la vista le presta —cada X.nombre se lee (y, si lleva set, se cambia) al usarlo—; devuelve lo que la vista usa de acá.
 import {trazarDivision,plantaDe,cajasDeDivisiones,paredesDeDivisiones} from '../../engine/divisiones.js';
 import * as THREE from 'three';
-import {leerMurales,sincronizar,accionMural,leerMarca} from '../../lib/pinturaGuardada.js';
+import {leerMurales,sincronizar,accionMural,leerMarca,leerParedes} from '../../lib/pinturaGuardada.js';
 import {createGrafitis,texturaMural} from '../../lib/grafitis3d.js';
 import {etiquetar} from '../../lib/capas3d.js';
 import {validarDiseno,lienzoDeDiseno,lienzoDesplegado,componerDiseno,partirDiseno,estadoDePared} from '../../engine/murales.js';
 import {conCaras,caraDe} from '../../engine/casas-muros.js';
-import {lienzoDe} from '../../engine/grafiti.js';
+import {lienzoDe,huellaDePared} from '../../engine/grafiti.js';
 import {textoPared,porRayo} from '../../lib/recuadro3d.js';
 
 export function crearPintar(X){
@@ -46,8 +46,10 @@ function puedeVer(o,d){if(X.edificio.value?.depto){const D=X.edificio.value.dept
 // (ajeno —la llama el vigía—: mis borradores no se tocan —sólo los cambio yo: un pedido que salió antes de mi último guardado traería uno
 // viejo— y, si mientras llegaba la respuesta empecé a pintar, no se aplica: ya se cargará al salir)
 function cargarPintura({ajeno=false}={}){const s0=X.seed.value,t0=X.team.value,W=X.world,ocupado=()=>ajeno&&!!(X.editor.value||X.obra?.value||X.taller?.value||trazo);
- return leerMurales(s0,t0,X.yo).then(m=>{if(X.world!==W||ocupado())return null;if(ajeno&&X.murales?.mios)m.mios=X.murales.mios;X.murales=m;if(m.cuenta)cuentaDe.value=m.cuenta;saldo.value=m.saldo||0;X.ponerDuenos?.(m.duenos||{},X.yo);entregar(m);ponerDivisiones(m.divisiones||[]);return sincronizar(s0,t0,X.paredes);}).then(r=>{if(!r||X.world!==W||X.seed.value!==s0||X.team.value!==t0||ocupado())return;X.pintado=r.vigentes||{};if(X.grafitis){X.grafitis.group.parent?.remove(X.grafitis.group);X.grafitis.dispose();}
-  X.grafitis=createGrafitis(PM(),X.pintado,X.paredesCasa);etiquetar(X.grafitis.group,'grafitis');X.padrePintura().add(X.grafitis.group);X.filtrarEstudio();X.recuadro?.setMurales(X.grafitis.murales);X.muralReloj=0;ponerPropios();return leerMarca(s0,t0).then(m=>{if(X.world===W)marca=m;});});}
+ return leerMurales(s0,t0,X.yo).then(m=>{if(X.world!==W||ocupado())return null;if(ajeno&&X.murales?.mios)m.mios=X.murales.mios;X.murales=m;if(m.cuenta)cuentaDe.value=m.cuenta;saldo.value=m.saldo||0;X.ponerDuenos?.(m.duenos||{},X.yo);entregar(m);ponerDivisiones(m.divisiones||[]);return sincronizar(s0,t0,X.paredes);}).then(r=>{if(!r||X.world!==W||X.seed.value!==s0||X.team.value!==t0||ocupado())return;X.pintado=r.vigentes||{};redibujar();return leerMarca(s0,t0).then(m=>{if(X.world===W)marca=m;});});}
+// (rehacer las láminas de lo pintado, desde X.pintado)
+function redibujar(){if(X.grafitis){X.grafitis.group.parent?.remove(X.grafitis.group);X.grafitis.dispose();}
+ X.grafitis=createGrafitis(PM(),X.pintado,X.paredesCasa);etiquetar(X.grafitis.group,'grafitis');X.padrePintura().add(X.grafitis.group);X.filtrarEstudio();X.recuadro?.setMurales(X.grafitis.murales);X.muralReloj=0;ponerPropios();}
 // VER LO QUE PINTAN LOS DEMÁS (2026-11-29, Miguel: «dale» a guardar en el servidor y que otro jugador lo vea): cada VIGIA.cada segundos se
 // pregunta la marca de la ciudad —barata—; si cambió, se vuelve a traer lo pintado (cargarPintura). No mientras se pinta —la obra, el editor,
 // un trazo—: ahí manda lo propio, y al salir se carga igual. vigilar(dt) lo llama el cuadro; `vistas`, cuántas veces trajo algo ajeno.
@@ -57,8 +59,24 @@ const miPropiedad=ref(''),cuentaDe=ref({protegido:false,sesion:false}),saldo=ref
 function nombrar(m){const k=Object.keys(m.duenos||{}).find(k=>m.duenos[k]===X.yo);if(!k){miPropiedad.value='';return null;}const a=/^L(\d+)-(\d+)$/.exec(k);miPropiedad.value=a?`Tu apartamento: ${X.edificioNombre?.(+a[1])||'edificio '+a[1]}, apto ${a[2]}`:'Tu casa';return k;}
 function entregar(m,forzar=false){if(nombrar(m))return null;const c=X.seed.value+'|'+X.team.value;if(!forzar&&(pedida===c||/^prueba/.test(X.yo)))return null;pedida=c;
  return accionMural(X.seed.value,X.team.value,X.yo,{accion:'tomar',propiedad:'entrada'}).then(r=>{if(r?.ok){m.duenos={...(m.duenos||{}),[r.propiedad]:X.yo};X.ponerDuenos?.(m.duenos,X.yo);nombrar(m);}return r;});}
-const VIGIA={cada:6};let marca=null,relojVigia=VIGIA.cada,vigilando=false,vistas=0;
-function vigilar(dt){if((relojVigia-=dt)>0||vigilando||!X.world||!X.grafitis)return;relojVigia=VIGIA.cada;if(X.editor.value||X.obra?.value||X.taller?.value||trazo)return;
+// POR AVISO, PARED POR PARED (2026-12-08, Miguel: «arranca» —servidor/presencia-ws.mjs «lo que se pinta»—): con la conexión permanente
+// abierta no se pregunta: el servidor avisa {marca, paredes} y se piden SÓLO esas paredes (leerParedes), que se ponen en X.pintado si siguen
+// siendo de esa pared (su huella y su grilla). Si cambió otra cosa de la marca —un diseño, una división, una compra— o fueron demasiadas
+// (paredes null), se recarga todo como antes. Mientras se pinta, lo que llega espera. `porAviso`: cuántas veces trajo sólo paredes.
+const VIGIA={cada:6};let marca=null,relojVigia=VIGIA.cada,vigilando=false,vistas=0,porAviso=0,recargar=false;const pendientes=new Set();
+const otrasDe=m=>String(m??'').split('|').slice(2).join('|');/* (la marca sin las dos primeras —las paredes—: diseños, divisiones, propiedades) */
+function aviso(p){if(!p||!X.world||marca==null)return;if(p.paredes==null||otrasDe(p.marca)!==otrasDe(marca))recargar=true;else for(const n of p.paredes)pendientes.add(String(n));marca=p.marca;}
+const paredDe=n=>X.paredes.find(w=>w.numero===n)||X.paredesCasa?.get?.(n)||null;
+function traerParedes(ns){const s0=X.seed.value,t0=X.team.value,W=X.world;
+ return leerParedes(s0,t0,ns).then(r=>{if(X.world!==W)return;if(!r||X.editor.value||X.obra?.value||X.taller?.value||trazo){for(const n of ns)pendientes.add(n);return;}let cambio=false;
+  for(const n of ns){if(!(n in r))continue;const v=r[n];if(v==null){if(X.pintado[n]){delete X.pintado[n];cambio=true;}continue;}const w=paredDe(n);if(!w)continue;
+   const L=lienzoDe(w);if((v.h&&v.h!==huellaDePared(w))||v.cols!==L.cols||v.rows!==L.rows)continue;const o=X.pintado[n];if(o&&o.t===v.t&&o.h===v.h)continue;X.pintado[n]={h:v.h,cols:v.cols,rows:v.rows,t:v.t};cambio=true;}
+  porAviso++;if(cambio)redibujar();});}
+function vigilar(dt){if(vigilando||!X.world||!X.grafitis)return;const pintando=!!(X.editor.value||X.obra?.value||X.taller?.value||trazo);
+ if(!pintando&&recargar){recargar=false;pendientes.clear();vigilando=true;vistas++;cargarPintura({ajeno:true}).catch(()=>{}).finally(()=>{vigilando=false;});return;}
+ if(!pintando&&pendientes.size){const ns=[...pendientes];pendientes.clear();vigilando=true;vistas++;traerParedes(ns).catch(()=>{}).finally(()=>{vigilando=false;});return;}
+ if(X.presenciaViva)return;/* (con la conexión permanente, avisa el servidor: no se pregunta) */
+ if((relojVigia-=dt)>0)return;relojVigia=VIGIA.cada;if(pintando)return;
  const s0=X.seed.value,t0=X.team.value,W=X.world;vigilando=true;leerMarca(s0,t0).then(m=>{if(m==null||X.world!==W||m===marca||X.editor.value||X.obra?.value)return null;vistas++;return cargarPintura({ajeno:true});}).catch(()=>{}).finally(()=>{vigilando=false;});}
 
 // LAS DIVISIONES (2026-11-24, Miguel: «haz que las divisiones del apartamento se puedan agregar» —engine/divisiones.js—): cada una, un
@@ -142,4 +160,4 @@ function muralDe(w){const E=estadoDePared(w.numero,X.murales,new Date(),X.yo),d=
 async function votar(valor){const d=X.pared.value?.diseno;if(!d||d.mio)return;const v=d.miVoto===valor?0:valor,r=await accionMural(X.seed.value,X.team.value,X.yo,{accion:'votar',diseno:d.id,valor:v});
  if(!r.ok)return;const D=X.murales.disenos.find(x=>x.id===d.id);if(D){D.likes=r.likes;D.dislikes=r.dislikes;D.miVoto=v;D.protegidoHasta=r.protegidoHasta;}
  const w=X.paredFija||X.paredBajo;if(w)X.pared.value={...X.pared.value,...muralDe(w)};}
- return {saldo,cuentaDe,miPropiedad,entregar:()=>entregar(X.murales,true),vigilar,VIGIA,get vistas(){return vistas;},get marca(){return marca;},pintarTodo,descartarEditor,soltarMios,cargarPintura,divisionEn,edificioNombre,_cpMural,pisoBajo,verTrazo,senalarRaton,cerrarTrazo,elegir,abrirEditor,guardarEditor,salirEditor,publicarEditor,votar,get trazo(){return trazo;},set trazo(v){trazo=v;},get grupoDiv(){return grupoDiv;},get zonaSel(){return zonaSel;},set zonaSel(v){zonaSel=v;},get avisoSel(){return avisoSel;},set avisoSel(v){avisoSel=v;},get previa(){return previa;},get ultimoEvento(){return ultimoEvento;},set ultimoEvento(v){ultimoEvento=v;}};}
+ return {saldo,cuentaDe,miPropiedad,entregar:()=>entregar(X.murales,true),vigilar,aviso,VIGIA,get vistas(){return vistas;},get porAviso(){return porAviso;},get marca(){return marca;},pintarTodo,descartarEditor,soltarMios,cargarPintura,divisionEn,edificioNombre,_cpMural,pisoBajo,verTrazo,senalarRaton,cerrarTrazo,elegir,abrirEditor,guardarEditor,salirEditor,publicarEditor,votar,get trazo(){return trazo;},set trazo(v){trazo=v;},get grupoDiv(){return grupoDiv;},get zonaSel(){return zonaSel;},set zonaSel(v){zonaSel=v;},get avisoSel(){return avisoSel;},set avisoSel(v){avisoSel=v;},get previa(){return previa;},get ultimoEvento(){return ultimoEvento;},set ultimoEvento(v){ultimoEvento=v;}};}

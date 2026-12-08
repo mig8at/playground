@@ -9,13 +9,16 @@
 //    contesta {ok, id, hay} —mi número— y luego llegan marcos binarios, completos cada PRESENCIA.completoCada tics y parciales en los otros;
 //    los nombres de los números se piden con {nombres: [id…]} → {nombres: {id: nombre}};
 //  · al que no manda nada en VIVO.callado ms se le cierra; al cerrarse, su punto sale ya (por HTTP tardaba PRESENCIA.vence s);
+//  · LO QUE SE PINTA (2026-12-08): una vez por segundo (VIVO.pinturaCada tics), por cada ciudad con gente, si cambió su marca o alguna
+//    pared, un texto {pintura: {marca, paredes: [numero…] | null}} a todos los de esa ciudad —null: fueron más de PINTURA.lote, que lo
+//    traigan todo—; el juego pide sólo esas paredes (servidor/pintura.mjs paredes) en vez de toda la pintura de la ciudad;
 //  · un cliente lento no acumula: si tiene más de VIVO.cola bytes sin salir, ese tic no se le escribe.
 // Sin dependencias: el saludo y los marcos del protocolo (RFC 6455) están acá —texto, cierre, ping/pong, mensajes partidos—, sólo lo que manda
 // un navegador; el resto cierra la conexión.
 import {createHash} from 'node:crypto';
-import {PRESENCIA} from './pintura.mjs';
+import {PRESENCIA,PINTURA} from './pintura.mjs';
 
-export const VIVO={ruta:'/api/presencia',mensaje:4096,cola:256*1024,callado:PRESENCIA.vence*1000};
+export const VIVO={pinturaCada:4,ruta:'/api/presencia',mensaje:4096,cola:256*1024,callado:PRESENCIA.vence*1000};
 const GUID='258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 
 // (un marco del servidor: sin máscara, entero)
@@ -26,11 +29,15 @@ export function marco(datos,op=1){const n=datos.length;let h;
 // crearVivo(base) → {atender(req, socket, head) → true si era suyo, cerrar(), cuantas()}. base: una función que da la base de la pintura (se
 // abre con el primer pedido, servidor/rutas.mjs).
 export function crearVivo(base){
- const conexiones=new Set(),marcos=new WeakMap();/* (los bytes de una celda → su marco: uno por celda y por foto) */let reloj=null,tics=0;const ultimo=new Map();/* (ciudad → la hora de la foto de su tic anterior: los parciales traen lo que cambió desde entonces) */
+ const conexiones=new Set(),marcos=new WeakMap();/* (los bytes de una celda → su marco: uno por celda y por foto) */let reloj=null,tics=0;const marcas=new Map();/* (ciudad → su última marca de pintura) */const ultimo=new Map();/* (ciudad → la hora de la foto de su tic anterior: los parciales traen lo que cambió desde entonces) */
  const tic=()=>{const B=base(),ahora=Date.now();
   const completo=tics++%PRESENCIA.completoCada===0,vistas=new Set();
   for(const c of conexiones){if(!c.ciudad)continue;if(ahora-c.visto>VIVO.callado){c.cerrar(1001,'sin noticias');continue;}vistas.add(c.ciudad);
    const b=B.cercanosBin(c.ciudad,c.x,c.z,completo,ultimo.get(c.ciudad)??0,ahora);if(!b||c.s.writableLength>VIVO.cola)continue;let m=marcos.get(b);if(!m)marcos.set(b,m=marco(b,2));c.s.write(m);}
+  if(tics%VIVO.pinturaCada===1&&B.cambiosPintura){const cs=new Map(B.cambiosPintura());
+   for(const k of marcas.keys())if(!vistas.has(k))marcas.delete(k);
+   for(const k of vistas){const m=B.marca(k)?.marca,ps=cs.get(k)||[],antes=marcas.get(k);marcas.set(k,m);if(antes===undefined&&!ps.length)continue;if(antes===m&&!ps.length)continue;
+    const f=marco(Buffer.from(JSON.stringify({pintura:{marca:m,paredes:ps.length>PINTURA.lote?null:ps}})));for(const c of conexiones)if(c.ciudad===k&&!c.s.destroyed)c.s.write(f);}}
   for(const k of ultimo.keys())if(!vistas.has(k))ultimo.delete(k);for(const k of vistas)ultimo.set(k,B.horaFoto(k)??ahora);
   if(!conexiones.size){clearInterval(reloj);reloj=null;}};
  function atender(req,socket,head){let u;try{u=new URL(req.url,'http://x');}catch{return false;}if(u.pathname!==VIVO.ruta)return false;

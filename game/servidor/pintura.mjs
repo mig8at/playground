@@ -68,6 +68,12 @@ export function abrir(ruta,{plano=null,google=null}={}){if(ruta!==':memory:')mkd
   huerfanas:db.prepare('SELECT COUNT(*) n FROM huerfana WHERE ciudad=?'),version:db.prepare('INSERT INTO ciudad(clave,version,paredes,actualizada) VALUES(?,?,?,?) ON CONFLICT(clave) DO UPDATE SET version=excluded.version,paredes=excluded.paredes,actualizada=excluded.actualizada')};
  const qm={pared:db.prepare('SELECT COUNT(*) n,MAX(actualizada) m FROM pared WHERE ciudad=?'),diseno:db.prepare("SELECT COUNT(*) n,MAX(publicado) m FROM diseno WHERE ciudad=? AND estado='publicado'"),division:db.prepare('SELECT COUNT(*) n,MAX(actualizada) m FROM division WHERE ciudad=?'),propiedad:db.prepare('SELECT COUNT(*) n,MAX(desde) m FROM propiedad WHERE ciudad=?')};
  const pixeles=(s)=>{const g=deTexto(s.t,s.cols,s.rows);let n=0;for(let i=0;i<g.d.length;i++)if(g.d[i])n++;return n;};
+ // LAS PAREDES QUE CAMBIARON (2026-12-08, Miguel: «arranca» —que cada trazo de alguien no haga bajar a todos la pintura de la ciudad entera—):
+ // cada escritura de una pared —pintada, borrada, mudada, apartada, publicada— la anota acá; la conexión permanente
+ // (servidor/presencia-ws.mjs) las saca una vez por segundo con cambiosPintura() y avisa a los de esa ciudad, que piden SÓLO esas
+ // (paredes()). Se anota en la sentencia misma: un camino nuevo que escriba paredes no se puede olvidar de avisar.
+ const cambiadas=new Map(),anota=(c,n)=>{c=String(c);(cambiadas.get(c)||cambiadas.set(c,new Set()).get(c)).add(String(n));};
+ const avisa=st=>{const run=st.run.bind(st);st.run=(c,n,...r)=>{const x=run(c,n,...r);anota(c,n);return x;};return st;};avisa(q.pone);avisa(q.quita);
  return {
   // Lo pintado de una ciudad: {version, paredes: {numero: {h, cols, rows, t}}, huerfanas: cuántas hay apartadas}.
   leer(clave){if(!ES.ciudad.test(String(clave)))return {error:'Esa ciudad no es válida.'};const c=q.ciudad.get(clave),paredes={};for(const r of q.paredes.all(clave))paredes[r.numero]={h:r.huella,cols:r.cols,rows:r.rows,t:r.datos};
@@ -91,9 +97,15 @@ export function abrir(ruta,{plano=null,google=null}={}){if(ruta!==':memory:')mkd
   // LA MARCA (2026-11-29, que lo que pinta una persona lo vea otra): un texto corto que cambia cuando cambia lo que se VE de la ciudad —una
   // pared pintada, borrada o mudada, un diseño publicado, una división—. El juego la pregunta cada pocos segundos (barata: tres cuentas) y
   // sólo si cambió vuelve a traer lo pintado. Los votos y las reservas no la mueven: no cambian lo que se ve.
+  // UNAS PAREDES (2026-12-08): {ciudad, paredes: {numero: {h, cols, rows, t} | null (ya no está pintada)}}; a lo sumo PINTURA.lote.
+  paredes(clave,numeros){if(!ES.ciudad.test(String(clave)))return {error:'Esa ciudad no es válida.'};const out={};
+   for(const n of (Array.isArray(numeros)?numeros:[]).map(String).filter(n=>ES.numero.test(n)).slice(0,PINTURA.lote)){const r=q.una.get(clave,n);out[n]=r?{h:r.huella,cols:r.cols,rows:r.rows,t:r.datos}:null;}
+   return {ciudad:clave,paredes:out};},
+  // (las paredes que cambiaron desde la última vez, por ciudad: [[ciudad, [numero…]]]; las saca —la próxima vez, sólo las nuevas—)
+  cambiosPintura(){const out=[...cambiadas].map(([c,ns])=>[c,[...ns]]);cambiadas.clear();return out;},
   marca(clave){if(!ES.ciudad.test(String(clave)))return {error:'Esa ciudad no es válida.'};const p=qm.pared.get(clave),d=qm.diseno.get(clave),v=qm.division.get(clave),o=qm.propiedad.get(clave);
    return {ciudad:clave,marca:[p.n,p.m||'',d.n,d.m||'',v.n,v.m||'',o.n,o.m||''].join('|')};},
-  ...murales(db,q,plano,pixeles,google),
+  ...murales(db,q,plano,pixeles,google,avisa),
   cerrar(){db.close();}};}
 
 // LAS OPERACIONES DE LOS MURALES. Cada una: {ok, …} o {ok:false, razon, conflictos?}. usuario: quién pide (por ahora, el nombre
@@ -118,7 +130,9 @@ const ES_USUARIO=/^[\p{L}\p{N}_.-]{1,40}$/u;
 // se manda—. Por HTTP sigue todo en texto, como antes.
 export const PRESENCIA={cada:.25,vence:6,tope:2000,ciudades:50,foto:100,celda:48,anillos:3,vecinos:150,completoCada:4,anillosCerca:1};// (ciudades: cuántas se cuentan de una vez en `gente`)
 // (los cubos que se piden de una vez)
-export const CUBOS={lote:10};// (2026-12-05, el bloque alto: un diseño llega a 128 KB —uno de una imagen o dibujado a mano, de 6 a 26 KB—: de a 10, lo común son ~200 KB por respuesta)
+export const CUBOS={lote:10};
+// (cuántas paredes se piden de una vez —paredes()—)
+export const PINTURA={lote:200};// (2026-12-05, el bloque alto: un diseño llega a 128 KB —uno de una imagen o dibujado a mano, de 6 a 26 KB—: de a 10, lo común son ~200 KB por respuesta)
 // LAS CUENTAS (2026-11-29, Miguel: «sigue como consideres mejor» → que nadie se haga pasar por otro): un nombre se PROTEGE con una clave.
 //  · registrar {usuario, clave}: si el nombre no tiene cuenta, la crea (la clave no se guarda: su huella scrypt con sal) y abre una sesión;
 //  · entrar {usuario, clave}: abre una sesión —un token al azar que el juego guarda y manda con cada pedido—;
@@ -157,7 +171,7 @@ export function googleSimulado(){const par=generateKeyPairSync('rsa',{modulusLen
    const correo=c.includes('@')?c:c+'@'+SIMULADO.dominio,nombre=correo.split('@')[0],s=Math.floor(ahora/1000),a=u64({alg:'RS256',kid,typ:'JWT'})+'.'+u64({iss:GOOGLE.emisores[1],aud:SIMULADO.clientId,sub:'sim-'+createHash('sha256').update(correo).digest('hex').slice(0,20),given_name:nombre[0].toUpperCase()+nombre.slice(1),iat:s,exp:s+SIMULADO.duraSeg});
    return {ok:true,credential:a+'.'+createSign('RSA-SHA256').update(a).sign(par.privateKey).toString('base64url'),cuenta:correo};}};}
 export const CUENTA={claveMin:6,claveMax:200,intentos:5,esperaMin:5,sesionDias:60};
-function murales(db,q,plano,pixeles,google=null){
+function murales(db,q,plano,pixeles,google=null,avisa=st=>st){
  const Q={diseno:db.prepare('SELECT * FROM diseno WHERE id=?'),nuevo:db.prepare("INSERT INTO diseno(ciudad,autor,titulo,estado,paredes,privado,creado) VALUES(?,?,?,'borrador',?,?,?)"),
   publicados:db.prepare("SELECT * FROM diseno WHERE ciudad=? AND estado='publicado'"),deMio:db.prepare("SELECT * FROM diseno WHERE ciudad=? AND autor=? AND estado='borrador'"),
   reserva:db.prepare('SELECT * FROM reserva WHERE ciudad=? AND numero=?'),reservas:db.prepare('SELECT * FROM reserva WHERE ciudad=? AND vence>?'),
@@ -169,6 +183,7 @@ function murales(db,q,plano,pixeles,google=null){
   estado:db.prepare('UPDATE diseno SET estado=?,publicado=? WHERE id=?'),titulo:db.prepare('UPDATE diseno SET titulo=? WHERE id=?'),paredesDe:db.prepare('UPDATE diseno SET paredes=? WHERE id=?'),
   voto:db.prepare('SELECT valor FROM voto WHERE diseno=? AND usuario=?'),voto_pone:db.prepare('INSERT INTO voto(diseno,usuario,valor) VALUES(?,?,?) ON CONFLICT(diseno,usuario) DO UPDATE SET valor=excluded.valor'),
   voto_quita:db.prepare('DELETE FROM voto WHERE diseno=? AND usuario=?'),divs:db.prepare('SELECT * FROM division WHERE ciudad=?'),div_pone:db.prepare('INSERT INTO division(ciudad,lote,nivel,unidad,usuario,datos,prefijo,y0,actualizada) VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(ciudad,lote,nivel,unidad) DO UPDATE SET usuario=excluded.usuario,datos=excluded.datos,prefijo=excluded.prefijo,y0=excluded.y0,actualizada=excluded.actualizada'),div_quita:db.prepare('DELETE FROM division WHERE ciudad=? AND lote=? AND nivel=? AND unidad=?'),cuenta:db.prepare('SELECT SUM(valor>0) l,SUM(valor<0) d FROM voto WHERE diseno=?'),votos:db.prepare('UPDATE diseno SET likes=?,dislikes=? WHERE id=?')};
+ avisa(Q.publica);/* (publicar escribe paredes: también avisa) */
  const fila=d=>d&&{id:d.id,autor:d.autor,titulo:d.titulo,estado:d.estado,paredes:JSON.parse(d.paredes),privado:!!d.privado,publicado:d.publicado,likes:d.likes,dislikes:d.dislikes,creado:d.creado};
  const vence=ahora=>new Date(Date.parse(ahora)+RESERVA.minutos*60e3).toISOString();
  // (las paredes de las divisiones que puso cada quien —engine/divisiones.js—: también se pintan)
@@ -377,6 +392,7 @@ function murales(db,q,plano,pixeles,google=null){
 export function atender(base,{antes=null}={}){return (req,res,next)=>{const u=new URL(req.url,'http://x');if(u.pathname!=='/api/pintura')return next();
  const di=(c,o)=>{res.statusCode=c;res.setHeader('content-type','application/json');res.setHeader('cache-control','no-store');res.end(o?.crudo!=null?o.crudo:JSON.stringify(o));};/* (crudo: la respuesta ya armada —la presencia, en bytes—) */
  if(req.method==='GET'&&u.searchParams.get('config'))return di(200,base.configuracion());
+ if(req.method==='GET'&&u.searchParams.get('paredes')!=null){const r=base.paredes(u.searchParams.get('ciudad'),String(u.searchParams.get('paredes')).split(',').filter(Boolean));return di(r.error?400:200,r);}
  if(req.method==='GET'&&u.searchParams.get('marca')){const r=base.marca(u.searchParams.get('ciudad'));return di(r.error?400:200,r);}
  if(req.method==='GET'){const c=u.searchParams.get('ciudad'),r=base.leer(c);if(!r.error&&base.murales)Object.assign(r,{murales:base.murales(c,u.searchParams.get('usuario'),undefined,req.headers['x-sesion']||null)});return di(r.error?400:200,r);}
  if(req.method!=='POST')return di(405,{ok:false,razon:'Sólo GET y POST.'});

@@ -47,6 +47,8 @@ export async function cuenta(accion,usuario,clave){try{const r=await fetch('/api
 export async function salirDeCuenta(){const s=sesionGuardada();try{localStorage.removeItem(SESION);}catch{}if(!s)return {ok:true};try{await fetch('/api/pintura',{method:'POST',headers:{'content-type':'application/json','x-sesion':s.token},body:JSON.stringify({accion:'salir'})});}catch{}return {ok:true};}
 
 // LA MARCA de lo pintado (2026-11-29, servidor/pintura.mjs marca): cambia cuando cambia lo que se ve de la ciudad. null si la base no contesta.
+// UNAS PAREDES (2026-12-08, servidor/pintura.mjs paredes): {numero: {h, cols, rows, t} | null}, o null si la base no contestó.
+export async function leerParedes(seed,team,numeros){try{const r=await fetch('/api/pintura?ciudad='+encodeURIComponent(claveCiudad(seed,team))+'&paredes='+numeros.map(encodeURIComponent).join(','));if(!/json/.test(r.headers.get('content-type')||''))return null;return (await r.json()).paredes||null;}catch{return null;}}
 export async function leerMarca(seed,team){try{const r=await fetch('/api/pintura?marca=1&ciudad='+encodeURIComponent(claveCiudad(seed,team)));if(!/json/.test(r.headers.get('content-type')||''))return null;return (await r.json()).marca??null;}catch{return null;}}
 
 // ENTRAR CON GOOGLE (2026-11-29, servidor/pintura.mjs): la configuración del servidor ({google: {clientId} | null}) y el canje del comprobante

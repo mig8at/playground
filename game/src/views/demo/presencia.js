@@ -82,7 +82,8 @@ export function crearPresencia(X){
   s.onopen=()=>{if(ws!==s)return;const [x,y,z,yaw,anda]=miPunto(),ses=sesionGuardada();s.send(JSON.stringify({ciudad:`${X.seed.value}|${X.team.value}`,usuario:X.yo,token:ses?.usuario===X.yo?ses.token:null,x,y,z,yaw,anda}));};
   s.onmessage=e=>{if(ws!==s||X.world!==W||pausa)return;
    if(typeof e.data==='string'){/* (el saludo —mi número—, los nombres, o que no) */let r;try{r=JSON.parse(e.data);}catch{return;}
-    if(r?.nombres){for(const [id,u] of Object.entries(r.nombres))nombres.set(+id,u);return;}if(!r?.ok){recibir([]);return;}miId=r.id;lista=true;hay=r.hay||0;return;}
+    if(r?.nombres){for(const [id,u] of Object.entries(r.nombres))nombres.set(+id,u);return;}
+    if(r?.pintura){X.alPintar?.(r.pintura);return;}/* (lo que se pinta: views/demo/pintar.js aviso) */if(!r?.ok){recibir([]);return;}miId=r.id;lista=true;hay=r.hay||0;return;}
    const m=leerPresencia(e.data);if(!m)return;lista=true;porWs++;enviados++;hay=m.hay;const otros=[];let sinNombre=0;
    for(const f of m.filas){if(f.id===miId)continue;const u=nombres.get(f.id);if(u==null){faltan.add(f.id);sinNombre++;continue;}otros.push({u,x:f.x,y:f.y,z:f.z,yaw:f.yaw,anda:f.anda,v:f.v});}
    /* (un completo con números sin nombre todavía no quita a nadie: el que ya estaba puede ser uno de ellos) */recibir(otros,!m.completo||sinNombre>0);};
