@@ -9,7 +9,10 @@
 //  · GIRAR: una vuelta entera en 8 pasos de 45°, 2 s cada uno: lo que se pide en cada uno;
 //  · CAMINAR: 200 m por la calle, 10 m por segundo: lo que se pide por metro y si quedan baldosas por llegar;
 //  · la memoria: el atlas (fijo) y cuántos lugares se usaron y se soltaron.
-// Uso: node --import ./harness/pruebas/registrar-cache.mjs harness/pruebas/medir-baldosas.mjs [--red=0 | 20] [--captura=<png>] [--json]
+// LA DENSIDAD (2026-12-08, Miguel: «¿qué tal si duplicamos la densidad de píxel para que las obras sean más bonitas?»): --densidad=2 mide
+// píxeles de la mitad (2,5 cm: cada pieza con el doble de columnas y de filas, la máscara agrandada); --arte=detallado (lo peor: degradados
+// y trama a esa densidad) o --arte=grueso (pixel art con la punta de 2 × 2: el arte a 5 cm, agrandado).
+// Uso: node --import ./harness/pruebas/registrar-cache.mjs harness/pruebas/medir-baldosas.mjs [--densidad=1|2] [--arte=detallado|grueso] [--red=0 | 20] [--captura=<png>] [--json]
 import {createServer} from 'vite';
 import net from 'node:net';
 import {escribirBaldosas} from '../../servidor/pieles.mjs';
@@ -19,14 +22,14 @@ import {crearAvance} from './avance.mjs';
 import {mkdtempSync,rmSync,writeFileSync} from 'node:fs';import {tmpdir} from 'node:os';import {fileURLToPath} from 'node:url';import {dirname,join} from 'node:path';
 
 const A=process.argv.slice(2),op=(k,d)=>{const a=A.find(a=>a.startsWith(`--${k}=`));return a?a.slice(k.length+3):d;};
-const RED=+op('red',0),CAPTURA=op('captura',null),JSONSAL=A.includes('--json'),RAIZ=join(dirname(fileURLToPath(import.meta.url)),'../..');
+const DENS=Math.max(1,Math.round(+op('densidad',1))),ARTE=op('arte','detallado'),RED=+op('red',0),CAPTURA=op('captura',null),JSONSAL=A.includes('--json'),RAIZ=join(dirname(fileURLToPath(import.meta.url)),'../..');
 const log=(...a)=>{if(!JSONSAL)console.log(...a);},mb=b=>(b/1048576).toFixed(2)+' MB',espera=ms=>new Promise(r=>setTimeout(r,ms));
 const azar=s=>()=>{s=Math.imul(s^s>>>15,0x2c1b3c6d)+0x6d2b79f5|0;return ((s^s>>>13)>>>0)/4294967296;};
 // (el arte de una pieza entera —cols × rows, con su máscara—: un solo diseño de abajo arriba)
-function arte(cols,rows,M,semilla){const L={cols,rows},g=vacio(cols,rows),r=azar(semilla),fondo=1+Math.floor(r()*15),a=.01+r()*.03,b=.01+r()*.03,ph=r()*6;
+function arte(cols,rows,M,semilla,k=1){const L={cols,rows},g=vacio(cols,rows),r=azar(semilla),fondo=1+Math.floor(r()*15),a=(.01+r()*.03)/k,b=(.01+r()*.03)/k,ph=r()*6;/* (k: la densidad —el mismo dibujo en el mundo, con la trama a la escala del píxel—) */
  for(let f=0;f<L.rows;f++)for(let c=0;c<L.cols;c++){if(!M[f*L.cols+c])continue;const v=(Math.sin(c*a+ph)+Math.sin(f*b)+Math.sin((c+f)*a*.7))/3,t=(v+1)/2*6+((c+f)%2?.25:-.25)+(r()-.5)*.6;g.d[f*L.cols+c]=1+Math.max(0,Math.min(14,Math.floor(t)+fondo%8));}
  return g;}
-const AV=crearAvance('medir-baldosas',{total:900}),DATOS=mkdtempSync(join(tmpdir(),'mycity-datos-'));process.env.MYCITY_DATOS=DATOS;let servidor=null,nav=null;const S={red:RED||null};
+const AV=crearAvance(`medir-baldosas${DENS>1?'-x'+DENS:''}`,{total:900}),DATOS=mkdtempSync(join(tmpdir(),'mycity-datos-'));process.env.MYCITY_DATOS=DATOS;let servidor=null,nav=null;const S={red:RED||null};
 const libre=()=>new Promise(r=>{const s=net.createServer();s.listen(0,'127.0.0.1',()=>{const p=s.address().port;s.close(()=>r(p));});});
 const MEDIDOR=`(()=>{const d=window.__demo,M=window.__mm={dt:[],calls:0,k:0,ult:0};const I=d.renderer.info,o=I.reset.bind(I);I.reset=()=>{M.calls+=I.render.calls;M.k++;o();};const f=t=>{if(M.ult)M.dt.push(t-M.ult);M.ult=t;requestAnimationFrame(f);};requestAnimationFrame(f);return 1;})()`;
 const LEER=`(()=>{const M=window.__mm,s=M.dt.reduce((a,b)=>a+b,0),q=Float64Array.from(M.dt).sort(),r={fps:+(M.dt.length/(s/1000||1)).toFixed(1),peor:q.length?+q.at(-1).toFixed(0):null,llamadas:Math.round(M.calls/Math.max(1,M.k))};M.dt=[];M.calls=0;M.k=0;return JSON.stringify(r);})()`;
@@ -48,13 +51,20 @@ try{
   return JSON.stringify(out);})()`,{tiempo:120000}));await p.cerrar();
  AV.paso('hacer las baldosas',{limite:240});
  const deTramos=(t,n)=>{const m=new Uint8Array(n);let i=0,v=0;for(const k of t){if(v)m.fill(1,i,i+k);i+=k;v^=1;}return m;};
- const I=escribirBaldosas(DATOS,'1|3',piezas.map(P=>{const M=deTramos(P.m,P.cols*P.rows),g=arte(P.cols,P.rows,M,(P.id.length*7919+[...P.id].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7))>>>0);return {id:P.id,lote:P.lote,cols:P.cols,rows:P.rows,d:g.d,muro:P.muro,u0:P.u0,vb:P.vb};}));
+ // (otra densidad: la pieza con DENS veces más columnas y filas —el mismo tamaño en el mundo—, la máscara agrandada; el arte, a esa densidad
+ // —detallado— o a 5 cm y agrandado —grueso: la punta de DENS × DENS—)
+ const agrandar=(d,cols,rows,k)=>{if(k===1)return d;const o=new Uint8Array(cols*k*rows*k);for(let f=0;f<rows*k;f++)for(let c=0;c<cols*k;c++)o[f*cols*k+c]=d[((f/k)|0)*cols+((c/k)|0)];return o;};
+ const semilla=P=>(P.id.length*7919+[...P.id].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7))>>>0;
+ const I=escribirBaldosas(DATOS,'1|3',piezas.map(P=>{const M=deTramos(P.m,P.cols*P.rows),C=P.cols*DENS,Rw=P.rows*DENS;let d;
+  if(ARTE==='grueso'||DENS===1){const g=arte(P.cols,P.rows,M,semilla(P));d=agrandar(g.d,P.cols,P.rows,DENS);}
+  else{const MM=agrandar(M,P.cols,P.rows,DENS),g=arte(C,Rw,MM,semilla(P),DENS);d=g.d;}
+  return {id:P.id,lote:P.lote,cols:C,rows:Rw,d,muro:P.muro,u0:P.u0,vb:P.vb};}),{px:.05/DENS});
  const fachadas=piezas.filter(P=>P.id[0]==='F'),paredesN=piezas.reduce((a,P)=>a+P.paredes,0);
  // (la piel de cada edificio: la suma de sus fachadas, por detalle)
  const porEdificio=new Map();for(const P of fachadas){const e=I.piezas[P.id],q=porEdificio.get(P.lote)||porEdificio.set(P.lote,{fachadas:0,b:{},n:{}}).get(P.lote);q.fachadas++;for(const f of I.niveles){q.b[f]=(q.b[f]||0)+e.bytes[f];q.n[f]=(q.n[f]||0)+String(e.b[f]).split(',').filter(Boolean).length;}}
  const ed=[...porEdificio.values()],pieles={};for(const f of I.niveles){const o=ed.map(q=>[q.b[f],q.n[f]]).sort((a,b)=>a[0]-b[0]);pieles[f]={menor:o[0],medio:o[o.length>>1],mayor:o.at(-1)};}
  S.baldosas={piezas:piezas.length,fachadas:fachadas.length,paredes:paredesN,edificios:ed.length,archivos:I.archivos,bytes:I.bytes,porNivel:I.porNivel,pieles};
- log(`Baldosas por pieza · ciudad 1|3 · ${paredesN} paredes de afuera, todas pintadas, en ${piezas.length} piezas (${fachadas.length} fachadas enteras de ${ed.length} edificios y ${piezas.length-fachadas.length} paredes de casas) · ${I.archivos} baldosas, ${mb(I.bytes)} · ${Object.entries(I.porNivel).map(([f,v])=>`×${f}: ${v.archivos} (${mb(v.bytes)})`).join(' · ')}`);
+ log(`Baldosas por pieza · densidad ${(5/DENS).toFixed(1)} cm por píxel${DENS>1?`, arte ${ARTE}`:''} · ciudad 1|3 · ${paredesN} paredes de afuera, todas pintadas, en ${piezas.length} piezas (${fachadas.length} fachadas enteras de ${ed.length} edificios y ${piezas.length-fachadas.length} paredes de casas) · ${I.archivos} baldosas, ${mb(I.bytes)} · ${Object.entries(I.porNivel).map(([f,v])=>`×${f}: ${v.archivos} (${mb(v.bytes)})`).join(' · ')}`);
  log(`  LA PIEL ENTERA DE UN EDIFICIO (todas sus fachadas): ${I.niveles.map(f=>`×${f}: ${['menor','medio','mayor'].map(k=>`${(pieles[f][k][0]/1024).toFixed(0)} KB en ${pieles[f][k][1]}`).join(' / ')}`).join(' · ')}  (menor / del medio / mayor)`);
  AV.paso('abrir la ciudad con baldosas',{limite:240});p=await nav.abrir(URL0+'&baldosas=1');
  if(RED){await p.cdp('Network.enable');await p.cdp('Network.emulateNetworkConditions',{offline:false,latency:30,downloadThroughput:RED*125000,uploadThroughput:RED*125000/4});}

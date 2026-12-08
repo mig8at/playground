@@ -68,7 +68,7 @@ export function crearPieles({datos}){const raiz=path.resolve(datos,PIELES.carpet
 // plano) y dónde empieza su lienzo en él (u0 desde su borde izquierdo, vb desde su pie, en m)— y, por nivel, las versiones de sus baldosas.
 // piezas: [{id, lote, cols, rows, d: Uint8Array cols×rows (0: nada —sin pintar, ventana, puerta—), muro: {c, n, y0, ancho, alto, sale, plano}, u0, vb}]
 export const BALDOSAS={lado:128,niveles:[1,4,16],carpeta:'b'};
-export function escribirBaldosas(datos,clave,piezas){const dir=path.join(datos,PIELES.carpeta,carpetaCiudad(clave),BALDOSAS.carpeta);mkdirSync(dir,{recursive:true});
+export function escribirBaldosas(datos,clave,piezas,{px=GRAFITI.px}={}){/* (px: el tamaño de un píxel en m —otra densidad, para medirla: harness/pruebas/medir-baldosas.mjs --densidad—) */const dir=path.join(datos,PIELES.carpeta,carpetaCiudad(clave),BALDOSAS.carpeta);mkdirSync(dir,{recursive:true});
  const out={},B=BALDOSAS.lado;let archivos=0,bytes=0;const porNivel={};
  for(const P of piezas){const g={cols:P.cols,rows:P.rows,d:P.d},e={lote:String(P.lote),cols:P.cols,rows:P.rows,muro:P.muro,u0:P.u0,vb:P.vb,b:{},bytes:{}};
   for(const f of BALDOSAS.niveles){const r=reducir(g,f),ni=Math.ceil(r.cols/B),nj=Math.ceil(r.rows/B),vs=[];let bn=0;
@@ -78,4 +78,4 @@ export function escribirBaldosas(datos,clave,piezas){const dir=path.join(datos,P
     const Q=porNivel[f]||(porNivel[f]={archivos:0,bytes:0});Q.archivos++;Q.bytes+=png.length;}
    e.b[f]=vs.join(',');e.bytes[f]=bn;}
   out[P.id]=e;}
- const indice={ciudad:clave,lado:B,niveles:BALDOSAS.niveles,px:GRAFITI.px,piezas:out,archivos,bytes,porNivel};writeFileSync(path.join(dir,'..','baldosas.json'),JSON.stringify(indice));return indice;}
+ const indice={ciudad:clave,lado:B,niveles:BALDOSAS.niveles,px,piezas:out,archivos,bytes,porNivel};writeFileSync(path.join(dir,'..','baldosas.json'),JSON.stringify(indice));return indice;}

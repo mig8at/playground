@@ -56,7 +56,8 @@ export function crearBaldosas(X){
  function elegir(){const cam=X.camera,p=cam.position,lotes=X.oclusion?.lotesVisibles instanceof Set?X.oclusion.lotesVisibles:null,ahora=performance.now();cam.updateMatrixWorld();_fr.setFromProjectionMatrix(_m.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
   const vis=[];for(const w of ws){if(w.lote!=null&&lotes&&!lotes.has(w.lote))continue;_v.subVectors(p,w.c);if(_v.dot(w.N)<=0)continue;_esf.set(w.c,w.r);if(!_fr.intersectsSphere(_esf))continue;vis.push([_v.length(),w]);}
   vis.sort((a,b)=>a[0]-b[0]);E.visibles=vis.length;cola=[];const dibujo=[];usadas=new Set();let quieren=0,faltan=0;
-  for(const [d,w] of vis){const f=d<BALDOSAS_J.cerca?1:d<BALDOSAS_J.medio?4:16,niveles=I.niveles.filter(x=>x>=f);/* (de la que toca a la más gruesa) */
+  const esc=(I.px||.05)/.05;/* (los cortes, según la densidad: con píxeles de la mitad, el detalle completo hasta la mitad de lejos —donde un píxel sigue siendo ~1 de pantalla—) */
+  for(const [d,w] of vis){const f=d<BALDOSAS_J.cerca*esc?1:d<BALDOSAS_J.medio*esc?4:16,niveles=I.niveles.filter(x=>x>=f);/* (de la que toca a la más gruesa) */
    for(const x of [16,f])for(const t of deNivel(w,x))quiere(t.k,(x===16?0:1e5)+d);/* (la gruesa primero, siempre) */
    const quer=deNivel(w,f);quieren+=quer.length;faltan+=quer.filter(t=>!lugares.has(t.k)).length;
    for(const x of niveles){const ts=deNivel(w,x);if(ts.length&&ts.every(t=>lugares.has(t.k))){for(const t of ts){dibujo.push([w,t]);usadas.add(t.k);lugares.get(t.k).uso=ahora;}break;}}}
