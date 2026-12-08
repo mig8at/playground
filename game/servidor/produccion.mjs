@@ -46,4 +46,4 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
  if(!existsSync(path.join(dist,'index.html')))console.warn(`(no hay ${path.relative(RAIZ,dist)||'dist'}/index.html: compilá el juego con npm run build)`);
  const S=crearServidor({dist});
  /* (al pedirle que pare —SIGTERM, SIGINT—: deja de aceptar y sale ordenado; node --cpu-prof escribe su perfil al salir) */for(const sig of ['SIGTERM','SIGINT'])process.on(sig,()=>{S.close();S.closeAllConnections?.();process.exit(0);});
- S.listen(puerto,host,()=>console.log(`mycity · http://${host==='0.0.0.0'?'localhost':host}:${puerto} · el juego de ${path.relative(RAIZ,dist)||'.'}/ · /api/plano y /api/pintura`));}
+ /* (la cola de conexiones nuevas: 4096 —node usa 511—; con miles entrando a la vez y el tic de la presencia ocupado, 511 se llenaba y las conexiones no abrían: harness/pruebas/medir-carga.mjs, 2026-12-08) */S.listen({port:puerto,host,backlog:4096},()=>console.log(`mycity · http://${host==='0.0.0.0'?'localhost':host}:${puerto} · el juego de ${path.relative(RAIZ,dist)||'.'}/ · /api/plano y /api/pintura`));}

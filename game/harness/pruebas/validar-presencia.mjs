@@ -8,12 +8,14 @@
 //  · B vuelve adelante: aparece otra vez; B deja de mandar: A lo quita en PRESENCIA.vence segundos; sin errores de la página;
 //  · la multitud (2026-12-05): todos los jugadores van en una sola malla —views/demo/presencia.js—; 200 y 500 delante de la cámara suman a lo
 //    sumo MULTITUD.llamadas llamadas de dibujo, ninguna textura y 12 triángulos por jugador (más su sombra); detrás, ninguno.
-//  · por WebSocket (2026-12-07, servidor/presencia-ws.mjs): en node, con un servidor http propio, A recibe a B sin preguntar —las mismas
-//    filas que por HTTP—, una ciudad mala o un nombre con cuenta sin sesión se cierran con 1008, y el que cierra sale ya de los de A; en el
+//  · por WebSocket (2026-12-07, servidor/presencia-ws.mjs; en binario desde el 2026-12-08): en node, con un servidor http propio, cada uno
+//    recibe su número; B se mueve y a A le llega en un parcial con su punto nuevo, A quieta no viaja en los parciales, el completo trae a
+//    todos, los nombres de los números vuelven; una ciudad mala o un nombre con cuenta sin sesión se cierran con 1008, y el que cierra sale ya de los de A; en el
 //    navegador, el juego usa la conexión permanente (no pregunta por HTTP).
 // Uso: node harness/pruebas/validar-presencia.mjs   (con el servidor del juego en :5181)
 import {abrir,PRESENCIA} from '../../servidor/pintura.mjs';
 import {crearVivo,VIVO} from '../../servidor/presencia-ws.mjs';
+import {leerPresencia} from '../../src/engine/presencia-bin.js';
 import http from 'node:http';
 import {abrirNavegador} from './navegador.mjs';
 export const CERCA=1.5;
@@ -35,19 +37,29 @@ const R={};
  let J=null;try{J=JSON.parse(b.crudo);}catch{}if(!J?.ok||J.hay!==3||JSON.stringify(J.p.map(f=>f[0]).filter(u=>u!=='beto'))!==JSON.stringify(us))falla('lo que va por HTTP no es JSON con las mismas filas',{crudo:String(b.crudo).slice(0,200)});
  for(let i=0;i<PRESENCIA.vecinos+80;i++)B.presencia({ciudad:C,usuario:'mucho'+i,x:i%10,y:0,z:(i/10|0)%10},t+20);const m=B.presencia({ciudad:C,usuario:'mucho0',x:0,y:0,z:0},t+20+PRESENCIA.foto);R.cerca.tope=m.otros.length;
  if(m.otros.length!==PRESENCIA.vecinos)falla(`en un mismo lugar no llegan PRESENCIA.vecinos (${PRESENCIA.vecinos})`,{llegan:m.otros.length,hay:m.hay});B.cerrar();}
-// (por WebSocket —2026-12-07—: un servidor http con la conexión permanente, y jugadores con el WebSocket de node)
+// (por WebSocket —2026-12-07; en binario desde el 2026-12-08—: un servidor http con la conexión permanente, y jugadores con el WebSocket de node)
 {const B=abrir(':memory:'),V=crearVivo(()=>B),S=http.createServer((q,r)=>{r.statusCode=404;r.end();});S.on('upgrade',(q,so,h)=>{if(!V.atender(q,so,h))so.destroy();});
  await new Promise(r=>S.listen(0,'127.0.0.1',r));const url=`ws://127.0.0.1:${S.address().port}${VIVO.ruta}`,k=B.registrar({usuario:'dani',clave:'clavedani'});
- const conecta=hola=>new Promise(ok=>{const w=new WebSocket(url),j={w,msgs:[],cierre:null};w.onopen=()=>w.send(JSON.stringify(hola));w.onmessage=e=>j.msgs.push(JSON.parse(e.data));w.onclose=e=>{j.cierre=e.code;};w.onerror=()=>{};setTimeout(()=>ok(j),150);});
- const espera=ms=>new Promise(r=>setTimeout(r,ms));
+ const conecta=hola=>new Promise(ok=>{const w=new WebSocket(url),j={w,bin:[],txt:[],cierre:null};w.binaryType='arraybuffer';w.onopen=()=>w.send(JSON.stringify(hola));
+  w.onmessage=e=>{if(typeof e.data==='string')j.txt.push(JSON.parse(e.data));else j.bin.push(leerPresencia(e.data));};w.onclose=e=>{j.cierre=e.code;};w.onerror=()=>{};setTimeout(()=>ok(j),150);});
+ const espera=ms=>new Promise(r=>setTimeout(r,ms)),tic=PRESENCIA.cada*1000;
  try{const a=await conecta({ciudad:'1|3',usuario:'ana',x:0,y:0,z:0,yaw:0,anda:0}),b=await conecta({ciudad:'1|3',usuario:'beto',x:4,y:0,z:4,yaw:1,anda:1});
   const mala=await conecta({ciudad:'mala',usuario:'x'}),sin=await conecta({ciudad:'1|3',usuario:'dani',x:0,y:0,z:0}),con=await conecta({ciudad:'1|3',usuario:'dani',token:k.token,x:0,y:0,z:0});
-  b.w.send('[6,0,6,1,1]');a.msgs.length=0;await espera(PRESENCIA.cada*1000*3);const ult=a.msgs.at(-1),fb=ult?.p?.find(f=>f[0]==='beto');
-  R.ws={recibe:a.msgs.length,beto:fb,hay:ult?.hay,mala:mala.cierre,sin:sin.cierre,con:con.cierre,conectadas:V.cuantas()};
-  if(a.msgs.length<2||!fb||fb[1]!==6||fb[3]!==6||!ult.ok||typeof ult.t!=='number')falla('por WebSocket, A no recibe a B sin preguntar (o no con su punto nuevo)',R.ws);
+  const idA=a.txt.find(t=>t.ok)?.id,idB=b.txt.find(t=>t.ok)?.id;
+  // (beto se mueve: a ana le llega en un parcial, sin preguntar, con su punto nuevo; quieta, ana no viaja en los parciales)
+  a.bin.length=0;b.bin.length=0;b.w.send('[6,0,6.5,1,1]');await espera(tic*1.6);const par=a.bin.filter(m=>!m.completo),fb=par.flatMap(m=>m.filas).find(f=>f.id===idB);
+  await espera(tic*PRESENCIA.completoCada);const deA=b.bin.filter(m=>!m.completo).flatMap(m=>m.filas).filter(f=>f.id===idA).length,comp=a.bin.filter(m=>m.completo);
+  a.w.send(JSON.stringify({nombres:[idB,idA,999]}));await espera(150);const nom=a.txt.find(t=>t.nombres)?.nombres;
+  R.ws={ids:[idA,idB],parciales:par.length,beto:fb,completos:comp.length,hay:comp.at(-1)?.hay,anaEnParciales:deA,nombres:nom,mala:mala.cierre,sin:sin.cierre,con:con.cierre,conectadas:V.cuantas()};
+  if(!idA||!idB||idA===idB)falla('por WebSocket, el saludo no da a cada uno su número',R.ws);
+  if(!fb||fb.x!==6||fb.z!==6.5||!fb.anda)falla('por WebSocket, el que se mueve no llega en un parcial con su punto nuevo',R.ws);
+  if(deA)falla('por WebSocket, la que está quieta viaja en los parciales',R.ws);
+  if(!comp.length||!comp.at(-1).filas.some(f=>f.id===idB)||comp.at(-1).hay!==3)falla('por WebSocket, el completo no trae a todos (o hay no los cuenta)',R.ws);
+  if(nom?.[idB]!=='beto'||nom?.[idA]!=='ana'||'999' in (nom||{}))falla('por WebSocket, los nombres de los números no vuelven bien',R.ws);
   if(mala.cierre!==1008||sin.cierre!==1008||con.cierre!=null)falla('por WebSocket, una ciudad mala o un nombre con cuenta sin sesión no se cierran (o con sesión sí)',R.ws);
-  b.w.close();await espera(PRESENCIA.cada*1000*2.5);a.msgs.length=0;await espera(PRESENCIA.cada*1000*2);R.ws.sale=a.msgs.at(-1)?.p?.map(f=>f[0]);
-  if(!R.ws.sale||R.ws.sale.includes('beto'))falla('por WebSocket, el que cierra no sale de los de A',R.ws);
+  // (beto cierra: sale del completo siguiente)
+  b.w.close();await espera(tic*1.5);a.bin.length=0;await espera(tic*(PRESENCIA.completoCada+1));const ult=a.bin.filter(m=>m.completo).at(-1);R.ws.sale=ult?ult.filas.map(f=>f.id):null;
+  if(!ult||ult.filas.some(f=>f.id===idB))falla('por WebSocket, el que cierra no sale de los de A',R.ws);
   a.w.close();con.w.close();}
  catch(e){falla('por WebSocket, la prueba falló',{e:String(e?.stack||e).slice(0,300)});}
  finally{V.cerrar();await new Promise(r=>S.close(r));B.cerrar();}}
@@ -82,6 +94,6 @@ try{const p=await nav.abrir('http://localhost:5181/ciudad?lugar=bogota&jugadores
  if(p.errores.length)falla('errores de la página',{e:p.errores.slice(0,3)});
 }finally{await nav.cerrar();}
 console.log(`multitud · ${[200,500].map(N=>{const m=R.multitud?.[N];return m?`${N} jugadores: ${m.visibles} a la vista, +${m.dLlamadas} llamadas de dibujo, +${m.dTri} triángulos (${m.porJugador} por jugador), +${m.dTex} texturas, ${m.carteles} carteles`:N+': —';}).join(' · ')} · detrás de la cámara ${R.multitud?.detras?.cubos??'—'} cubos`);
-console.log(`presencia · la gente conectada por ciudad: ${JSON.stringify(R.gente)} · cercanos: llegan ${JSON.stringify(R.cerca?.llegan)} de ${R.cerca?.hay}, en un mismo lugar ${R.cerca?.tope} · el punto de otro jugador: a la vista, su personaje en la escena con su nombre (a ${R.delante?.esta?Math.hypot(R.delante.x-(A0.x-Math.sin(A0.yaw)*6),R.delante.z-(A0.z-Math.cos(A0.yaw)*6)).toFixed(2):'—'} m de su punto) · camina y lo sigue · detrás de la cámara: fuera de la escena y sin animar · vuelve y reaparece · deja de mandar y se va en ${PRESENCIA.vence} s · el juego mandó su punto ${R.sale?.enviados??'—'} veces (${R.sale?.ws?.porWs??'—'} por WebSocket) · por WebSocket en node: A recibió ${R.ws?.recibe??'—'} sin preguntar, la ciudad mala ${R.ws?.mala??'—'}, sin sesión ${R.ws?.sin??'—'}, el que cierra sale: ${R.ws?.sale?(!R.ws.sale.includes('beto')?'sí':'no'):'—'}`);
+console.log(`presencia · la gente conectada por ciudad: ${JSON.stringify(R.gente)} · cercanos: llegan ${JSON.stringify(R.cerca?.llegan)} de ${R.cerca?.hay}, en un mismo lugar ${R.cerca?.tope} · el punto de otro jugador: a la vista, su personaje en la escena con su nombre (a ${R.delante?.esta?Math.hypot(R.delante.x-(A0.x-Math.sin(A0.yaw)*6),R.delante.z-(A0.z-Math.cos(A0.yaw)*6)).toFixed(2):'—'} m de su punto) · camina y lo sigue · detrás de la cámara: fuera de la escena y sin animar · vuelve y reaparece · deja de mandar y se va en ${PRESENCIA.vence} s · el juego mandó su punto ${R.sale?.enviados??'—'} veces (${R.sale?.ws?.porWs??'—'} por WebSocket) · por WebSocket en node: ${R.ws?.parciales??'—'} parciales y ${R.ws?.completos??'—'} completos, la quieta en parciales ${R.ws?.anaEnParciales??'—'} veces, la ciudad mala ${R.ws?.mala??'—'}, sin sesión ${R.ws?.sin??'—'}, el que cierra sale: ${R.ws?.sale?(!R.ws.sale.includes('beto')?'sí':'no'):'—'}`);
 console.log(`fallas: ${[...fallas.values()].reduce((a,f)=>a+f.n,0)}`);for(const [k,f] of fallas)console.log(`  ${f.n}\t${k}\n${f.ej.map(e=>'        '+JSON.stringify(e).slice(0,400)).join('\n')}`);
 process.exit(fallas.size?1:0);

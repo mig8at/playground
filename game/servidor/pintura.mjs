@@ -26,6 +26,7 @@ import {MONEDA,razonParaNoComprar} from '../src/engine/moneda.js';
 import {totalPlacas,placasDe,razonParaNoComprarCarro,modeloDe} from '../src/engine/concesionario.js';
 import {plantaDe,validarDivisiones,paredesDeDivisiones} from '../src/engine/divisiones.js';
 import {validarDiseno as validarCubo} from '../src/engine/cubo-diseno.js';
+import {BIN,filaBin,cabezaBin} from '../src/engine/presencia-bin.js';
 
 // (píxeles por lado de una pared, letras del texto, paredes por pedido y bytes del pedido. Una conciliación va en UN pedido
 // —mudar y apartar son todo o nada— y la ciudad más grande tiene 26.764 paredes pintables: con 2.000 por pedido, la de 720 m
@@ -110,7 +111,12 @@ const ES_USUARIO=/^[\p{L}\p{N}_.-]{1,40}$/u;
 //    PRESENCIA.vecinos puntos (el juego dibuja de cerca 160 caras y 24 nombres; de lejos, un cubo de unos píxeles);
 //  · en filas [u, x, y, z, yaw, anda, v] en vez de objetos con nombres, y la respuesta UNA vez por celda y por foto, ya en bytes: todos los de
 //    una celda reciben lo mismo —con su propia fila adentro, que el juego se salta—. Así cada pedido no arma nada: 500 → 2000 en una ciudad.
-export const PRESENCIA={cada:.25,vence:6,tope:2000,ciudades:50,foto:100,celda:48,anillos:3,vecinos:150};// (ciudades: cuántas se cuentan de una vez en `gente`)
+// EN BINARIO Y SÓLO LO QUE CAMBIÓ (2026-12-08, Miguel: «dale, hazlo y mídelo» —por WebSocket se ganaba poco: lo que pesaba eran los bytes
+// de cada fila—). Por la conexión permanente: cada jugador tiene un número en su ciudad (su nombre se pide una vez), las filas van en binario
+// (engine/presencia-bin.js: 15 bytes, no ~41) y no todas cada vez: cada PRESENCIA.completoCada tics, todos los cercanos —un mensaje
+// COMPLETO—; en los otros, sólo los de los PRESENCIA.anillosCerca primeros anillos que se movieron desde el tic anterior —PARCIAL; vacío, no
+// se manda—. Por HTTP sigue todo en texto, como antes.
+export const PRESENCIA={cada:.25,vence:6,tope:2000,ciudades:50,foto:100,celda:48,anillos:3,vecinos:150,completoCada:4,anillosCerca:1};// (ciudades: cuántas se cuentan de una vez en `gente`)
 // (los cubos que se piden de una vez)
 export const CUBOS={lote:10};// (2026-12-05, el bloque alto: un diseño llega a 128 KB —uno de una imagen o dibujado a mano, de 6 a 26 KB—: de a 10, lo común son ~200 KB por respuesta)
 // LAS CUENTAS (2026-11-29, Miguel: «sigue como consideres mejor» → que nadie se haga pasar por otro): un nombre se PROTEGE con una clave.
@@ -169,20 +175,40 @@ function murales(db,q,plano,pixeles,google=null){
  const deDivisiones=ciudad=>{const m=new Map();for(const r of Q.divs.all(ciudad))for(const w of paredesDeDivisiones({lote:r.lote,nivel:r.nivel,unidad:r.unidad,prefijo:r.prefijo,y0:r.y0},JSON.parse(r.datos)))m.set(w.numero,w);return m;};
  const delPlano=(ciudad,numeros)=>{const P=plano?.(ciudad);if(!P)return {razon:'El servidor no tiene el plano de esa ciudad.'};const D=deDivisiones(ciudad),ws=[];for(const n of numeros){const w=P.paredes.get(String(n))||D.get(String(n));if(!w)return {razon:'La pared '+n+' no es pintable en esta ciudad.'};ws.push(w);}return {ws};};
  const puntos=new Map();/* (la presencia: ciudad → usuario → su punto) */
+ // (el número de cada jugador en su ciudad —para el binario—: no se repite mientras el servidor vive, hasta 2²⁴; se suelta cuando su punto se va)
+ const ids=new Map(),idDe=(ciudad,u)=>{let I=ids.get(ciudad);if(!I)ids.set(ciudad,I={sig:1,de:new Map(),nombre:new Map()});let id=I.de.get(u);
+  if(id==null){id=I.sig;I.sig=I.sig>=0xffffff?1:I.sig+1;I.de.set(u,id);I.nombre.set(id,u);}return id;};
+ const quita=(ciudad,C,u)=>{C.delete(u);const I=ids.get(ciudad),id=I?.de.get(u);if(id!=null){I.de.delete(u);I.nombre.delete(id);}};
  // (la foto de una ciudad: {t, sucia, celdas: Map(clave de celda → {us: [nombres], filas: [texto]})}; se rehace si pasó PRESENCIA.foto o está sucia)
  const fotos=new Map(),celdaDe=(x,z)=>(Math.floor(x/PRESENCIA.celda)+32768)*65536+(Math.floor(z/PRESENCIA.celda)+32768);
- const fotoDe=(clave,C,ahora)=>{let F=fotos.get(clave);if(F&&!F.sucia&&ahora-F.t<PRESENCIA.foto&&ahora>=F.t)return F;F={t:ahora,sucia:false,celdas:new Map(),listos:new Map(),hay:0};fotos.set(clave,F);
-  for(const [u,p] of C){if(ahora-p.t>PRESENCIA.vence*1000){C.delete(u);continue;}const k=celdaDe(p.x,p.z),c=F.celdas.get(k)||F.celdas.set(k,{us:[],filas:[]}).get(k);
-   c.us.push(u);c.filas.push(`[${JSON.stringify(u)},${p.x},${p.y},${p.z},${p.yaw},${p.anda},${versionDe(u)}]`);}F.hay=C.size;return F;};
+ const fotoDe=(clave,C,ahora)=>{let F=fotos.get(clave);if(F&&!F.sucia&&ahora-F.t<PRESENCIA.foto&&ahora>=F.t)return F;F={t:ahora,sucia:false,celdas:new Map(),listos:new Map(),bin:new Map(),hay:0};fotos.set(clave,F);
+  for(const [u,p] of C){if(ahora-p.t>PRESENCIA.vence*1000){quita(clave,C,u);continue;}const k=celdaDe(p.x,p.z),c=F.celdas.get(k)||F.celdas.set(k,{us:[],pts:[],filas:null}).get(k);
+   c.us.push(u);c.pts.push(p);}F.hay=C.size;return F;};
+ // (las filas de una celda: en texto para HTTP, la primera vez que se piden; en binario, una por punto —se guarda en el punto, que es nuevo
+ // cada vez que se mueve, mientras no cambie su cubo—)
+ const filasDe=c=>c.filas||(c.filas=c.us.map((u,i)=>{const p=c.pts[i];return `[${JSON.stringify(u)},${p.x},${p.y},${p.z},${p.yaw},${p.anda},${versionDe(u)}]`;}));
+ const binDe=(u,p)=>{const v=versionDe(u);if(!p.bin||p.binV!==v){p.bin=filaBin({id:p.id,x:p.x,y:p.y,z:p.z,yaw:p.yaw,anda:p.anda,v});p.binV=v;}return p.bin;};
+ // (recorrer las celdas alrededor de (x, z), de adentro hacia afuera, hasta `anillos`, llamando cada(celda, i) hasta que devuelva false)
+ const alrededor=(x,z,anillos,cada)=>{const ix=Math.floor(x/PRESENCIA.celda),iz=Math.floor(z/PRESENCIA.celda);
+  const toma=(i,j)=>{const c=fotoCeldas.get((i+32768)*65536+(j+32768));if(!c)return true;for(let n=0;n<c.us.length;n++)if(cada(c,n)===false)return false;return true;};
+  for(let r=0;r<=anillos;r++){if(!r){if(!toma(ix,iz))return;continue;}for(let d=-r;d<=r;d++){if(!toma(ix+d,iz-r)||!toma(ix+d,iz+r))return;}for(let d=-r+1;d<=r-1;d++){if(!toma(ix-r,iz+d)||!toma(ix+r,iz+d))return;}}};
+ let fotoCeldas=null;
+ // (el mensaje binario de la celda de (x, z): completo —todos, hasta PRESENCIA.vecinos + 1— o parcial —los de cerca que cambiaron desde
+ // `desde`, incluida—; uno por celda, tipo y `desde` en esta foto; null si el parcial no trae a nadie)
+ const binarioDe=(F,x,z,completo,desde)=>{const k=celdaDe(x,z)+(completo?'c':'p'+desde);if(F.bin.has(k))return F.bin.get(k);const out=[],tope=PRESENCIA.vecinos+1;fotoCeldas=F.celdas;
+  alrededor(x,z,completo?PRESENCIA.anillos:PRESENCIA.anillosCerca,(c,n)=>{const p=c.pts[n];if(completo||p.cambio>=desde)out.push(binDe(c.us[n],p));return out.length<tope;});
+  const b=!completo&&!out.length?null:Buffer.concat([cabezaBin(completo?BIN.completo:BIN.parcial,F.hay,F.t),...out]);F.bin.set(k,b);return b;};
  // (la respuesta de la celda de (x, z) en esta foto, en bytes: las filas de las celdas de alrededor, anillo por anillo, hasta PRESENCIA.vecinos + 1
  // —la de quien pide puede estar entre ellas—)
  const respuestaDe=(F,x,z)=>{const k=celdaDe(x,z);let b=F.listos.get(k);if(b)return b;const ix=Math.floor(x/PRESENCIA.celda),iz=Math.floor(z/PRESENCIA.celda),out=[],tope=PRESENCIA.vecinos+1;
-  const toma=(i,j)=>{const c=F.celdas.get((i+32768)*65536+(j+32768));if(!c)return;for(let n=0;n<c.us.length&&out.length<tope;n++)out.push(c.filas[n]);};
+  const toma=(i,j)=>{const c=F.celdas.get((i+32768)*65536+(j+32768));if(!c)return;const fs=filasDe(c);for(let n=0;n<c.us.length&&out.length<tope;n++)out.push(fs[n]);};
   for(let r=0;r<=PRESENCIA.anillos&&out.length<tope;r++){if(!r){toma(ix,iz);continue;}for(let d=-r;d<=r;d++){toma(ix+d,iz-r);toma(ix+d,iz+r);}for(let d=-r+1;d<=r-1;d++){toma(ix-r,iz+d);toma(ix+r,iz+d);}}
   b=Buffer.from(`{"ok":true,"hay":${F.hay},"t":${F.t},"p":[${out.join(',')}]}`);F.listos.set(k,b);return b;};/* (t: cuándo se armó la foto —la conexión permanente mide con eso cuánto tarda en llegar—) */
  // (poner el punto de alguien —sin revisar quién es: eso lo hace quien llama—; null si la ciudad está llena)
  const ponPunto=(ciudad,usuario,q,ahora)=>{const n=v=>Number.isFinite(+v)?Math.round(+v*100)/100:0;let C=puntos.get(ciudad);if(!C)puntos.set(ciudad,C=new Map());
-  const nuevo=!C.has(usuario);if(nuevo&&C.size>=PRESENCIA.tope)return null;const yo={x:n(q.x),y:n(q.y),z:n(q.z),yaw:n(q.yaw),anda:q.anda?1:0,t:ahora};C.set(usuario,yo);
+  const antes=C.get(usuario),nuevo=!antes;if(nuevo&&C.size>=PRESENCIA.tope)return null;const yo={x:n(q.x),y:n(q.y),z:n(q.z),yaw:n(q.yaw),anda:q.anda?1:0,t:ahora};
+  /* (cuándo cambió de verdad —para los parciales— y su número) */yo.cambio=antes&&antes.x===yo.x&&antes.y===yo.y&&antes.z===yo.z&&antes.yaw===yo.yaw&&antes.anda===yo.anda?antes.cambio:ahora;yo.id=antes?.id??idDe(ciudad,usuario);
+  if(antes&&yo.cambio===antes.cambio){yo.bin=antes.bin;yo.binV=antes.binV;}C.set(usuario,yo);
   if(nuevo&&fotos.has(ciudad))fotos.get(ciudad).sucia=true;/* (el que entra aparece ya, no en la foto siguiente) */return {C,yo};};
  const QG={deSub:db.prepare('SELECT usuario FROM google WHERE sub=?'),pone:db.prepare('INSERT INTO google(sub,usuario,desde) VALUES(?,?,?)'),quita:db.prepare('DELETE FROM google WHERE usuario=?')};
  // EL CUBO DE CADA JUGADOR (2026-12-05, engine/cubo-diseno.js): su diseño, uno por usuario —no por ciudad—, con su versión. La presencia manda
@@ -274,7 +300,7 @@ function murales(db,q,plano,pixeles,google=null){
   // LA GENTE CONECTADA (2026-12-06, Miguel: en la entrada, «que salga cuántas personas están en el país, luego en la ciudad»): {ciudades: [clave…]}
   // → {ok, gente: {clave: cuántos}}. Cuenta los puntos de la presencia que no vencieron; no pide quién pregunta ni cambia nada.
   gente(o,ahora=Date.now()){const cs=(Array.isArray(o?.ciudades)?o.ciudades:[]).map(String).filter(c=>ES.ciudad.test(c)).slice(0,PRESENCIA.ciudades),gente={};
-   for(const c of cs){const C=puntos.get(c);let n=0;if(C)for(const [u,p] of C){if(ahora-p.t>PRESENCIA.vence*1000)C.delete(u);else n++;}gente[c]=n;}return {ok:true,gente};},
+   for(const c of cs){const C=puntos.get(c);let n=0;if(C)for(const [u,p] of C){if(ahora-p.t>PRESENCIA.vence*1000)quita(c,C,u);else n++;}gente[c]=n;}return {ok:true,gente};},
   presencia(o,ahora=Date.now()){const mal=base(o);if(mal)return {ok:false,razon:mal};const P=ponPunto(o.ciudad,o.usuario,o,ahora);if(!P)return {ok:false,razon:'La ciudad está llena.'};const {C,yo}=P;
    const F=fotoDe(o.ciudad,C,ahora),b=respuestaDe(F,yo.x,yo.z),r={ok:true,hay:F.hay};
    Object.defineProperty(r,'crudo',{value:b});Object.defineProperty(r,'otros',{get:()=>JSON.parse(b).p.filter(f=>f[0]!==o.usuario).slice(0,PRESENCIA.vecinos).map(([u,x,y,z,yaw,anda,v])=>({u,x,y,z,yaw,anda,v}))});return r;},
@@ -282,7 +308,14 @@ function murales(db,q,plano,pixeles,google=null){
   // los cercanos de una celda —los mismos bytes que van por HTTP— y lo saca al cerrarse. No son acciones de /api/pintura (atender no las deja pasar).
   punto(o,ahora=Date.now()){return ponPunto(o.ciudad,o.usuario,o,ahora)?{ok:true}:{ok:false,razon:'La ciudad está llena.'};},
   cercanos(ciudad,x,z,ahora=Date.now()){const C=puntos.get(ciudad);if(!C)return null;return respuestaDe(fotoDe(ciudad,C,ahora),+x||0,+z||0);},
-  irse(ciudad,usuario){const C=puntos.get(ciudad);if(C?.delete(usuario)&&fotos.has(ciudad))fotos.get(ciudad).sucia=true;},
+  // (en binario: completo, o parcial con los que cambiaron después de `desde`; null si no hay nada que mandar)
+  cercanosBin(ciudad,x,z,completo,desde=0,ahora=Date.now()){const C=puntos.get(ciudad);if(!C)return null;return binarioDe(fotoDe(ciudad,C,ahora),+x||0,+z||0,!!completo,desde);},
+  // (mi número, y los nombres de unos números —los que se fueron, no—)
+  // (la hora de la foto vigente de una ciudad: el próximo parcial trae lo que cambió desde ahí —quien se movió después no está en ella—)
+  horaFoto(ciudad){return fotos.get(ciudad)?.t??null;},
+  idDe(ciudad,usuario){return puntos.get(ciudad)?.get(usuario)?.id??null;},
+  nombres(ciudad,lista){const I=ids.get(ciudad),out={};if(I)for(const id of (Array.isArray(lista)?lista:[]).slice(0,PRESENCIA.vecinos*2)){const u=I.nombre.get(+id);if(u)out[id]=u;}return out;},
+  irse(ciudad,usuario){const C=puntos.get(ciudad);if(C?.has(usuario)){quita(ciudad,C,usuario);fotos.get(ciudad)&&(fotos.get(ciudad).sucia=true);}},
   // LAS CUENTAS: {usuario, clave} → {ok, usuario, token}
   registrar(o,ahora=new Date().toISOString()){const u=String(o?.usuario||'');if(!ES_USUARIO.test(u))return {ok:false,razon:'Ese nombre no es válido.'};const mal=claveMal(o?.clave);if(mal)return {ok:false,razon:mal};
    if(QC.cuenta.get(u))return {ok:false,razon:'Ese nombre ya tiene cuenta: entra con su clave.'};const sal=randomBytes(16).toString('hex');QC.crea.run(u,sal,huellaDe(o.clave,sal),ahora);return {ok:true,usuario:u,token:sesionNueva(u,ahora),nueva:true};},

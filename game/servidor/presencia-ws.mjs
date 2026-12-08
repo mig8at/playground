@@ -4,8 +4,10 @@
 //  · al abrir, el juego manda {ciudad, usuario, token, x, y, z, yaw, anda} y se revisa quién es UNA vez (servidor/pintura.mjs presencia(); un
 //    nombre con cuenta necesita su sesión); contesta los cercanos, o {ok:false, razon} y cierra;
 //  · después el juego manda sólo [x, y, z, yaw, anda] —cuando se mueve, o cada tanto para no vencer— y el servidor, cada PRESENCIA.cada s, le
-//    manda a cada uno los cercanos de su celda: los MISMOS bytes que por HTTP ({ok, hay, t, p}), un marco por celda y por foto, que comparten
-//    todos los de esa celda (escribir a uno no arma nada);
+//    manda a cada uno los cercanos de su celda, un marco por celda y por foto, que comparten todos los de esa celda (escribir a uno no arma
+//    nada). Desde el 2026-12-08, EN BINARIO (engine/presencia-bin.js; servidor/pintura.mjs «en binario y sólo lo que cambió»): el saludo
+//    contesta {ok, id, hay} —mi número— y luego llegan marcos binarios, completos cada PRESENCIA.completoCada tics y parciales en los otros;
+//    los nombres de los números se piden con {nombres: [id…]} → {nombres: {id: nombre}};
 //  · al que no manda nada en VIVO.callado ms se le cierra; al cerrarse, su punto sale ya (por HTTP tardaba PRESENCIA.vence s);
 //  · un cliente lento no acumula: si tiene más de VIVO.cola bytes sin salir, ese tic no se le escribe.
 // Sin dependencias: el saludo y los marcos del protocolo (RFC 6455) están acá —texto, cierre, ping/pong, mensajes partidos—, sólo lo que manda
@@ -24,10 +26,12 @@ export function marco(datos,op=1){const n=datos.length;let h;
 // crearVivo(base) → {atender(req, socket, head) → true si era suyo, cerrar(), cuantas()}. base: una función que da la base de la pintura (se
 // abre con el primer pedido, servidor/rutas.mjs).
 export function crearVivo(base){
- const conexiones=new Set(),marcos=new WeakMap();/* (los bytes de una celda → su marco: uno por celda y por foto) */let reloj=null;
+ const conexiones=new Set(),marcos=new WeakMap();/* (los bytes de una celda → su marco: uno por celda y por foto) */let reloj=null,tics=0;const ultimo=new Map();/* (ciudad → la hora de la foto de su tic anterior: los parciales traen lo que cambió desde entonces) */
  const tic=()=>{const B=base(),ahora=Date.now();
-  for(const c of conexiones){if(!c.ciudad)continue;if(ahora-c.visto>VIVO.callado){c.cerrar(1001,'sin noticias');continue;}
-   const b=B.cercanos(c.ciudad,c.x,c.z,ahora);if(!b||c.s.writableLength>VIVO.cola)continue;let m=marcos.get(b);if(!m)marcos.set(b,m=marco(b));c.s.write(m);}
+  const completo=tics++%PRESENCIA.completoCada===0,vistas=new Set();
+  for(const c of conexiones){if(!c.ciudad)continue;if(ahora-c.visto>VIVO.callado){c.cerrar(1001,'sin noticias');continue;}vistas.add(c.ciudad);
+   const b=B.cercanosBin(c.ciudad,c.x,c.z,completo,ultimo.get(c.ciudad)??0,ahora);if(!b||c.s.writableLength>VIVO.cola)continue;let m=marcos.get(b);if(!m)marcos.set(b,m=marco(b,2));c.s.write(m);}
+  for(const k of ultimo.keys())if(!vistas.has(k))ultimo.delete(k);for(const k of vistas)ultimo.set(k,B.horaFoto(k)??ahora);
   if(!conexiones.size){clearInterval(reloj);reloj=null;}};
  function atender(req,socket,head){let u;try{u=new URL(req.url,'http://x');}catch{return false;}if(u.pathname!==VIVO.ruta)return false;
   const k=req.headers['sec-websocket-key'];
@@ -40,7 +44,9 @@ export function crearVivo(base){
   const manda=o=>{if(!socket.destroyed)socket.write(marco(Buffer.isBuffer(o)?o:Buffer.from(JSON.stringify(o))));};
   const mensaje=t=>{c.visto=Date.now();let o;try{o=JSON.parse(t);}catch{return c.cerrar(1003,'no es JSON');}const B=base();
    if(!c.ciudad){/* (el saludo: quién es, revisado una vez) */const r=B.presencia(o&&typeof o==='object'?o:{},c.visto);if(!r.ok){manda({ok:false,razon:r.razon});return c.cerrar(1008,'no');}
-    c.ciudad=String(o.ciudad);c.usuario=String(o.usuario);c.x=+o.x||0;c.z=+o.z||0;manda(r.crudo);return;}
+    c.ciudad=String(o.ciudad);c.usuario=String(o.usuario);c.x=+o.x||0;c.z=+o.z||0;manda({ok:true,id:B.idDe(c.ciudad,c.usuario),hay:r.hay});
+    /* (y ya, todos los cercanos: no espera al próximo completo) */const b=B.cercanosBin(c.ciudad,c.x,c.z,true,0,c.visto);if(b)socket.write(marco(b,2));return;}
+   if(o&&Array.isArray(o.nombres)){manda({nombres:B.nombres(c.ciudad,o.nombres)});return;}
    if(!Array.isArray(o))return;const [x,y,z,yaw,anda]=o,r=B.punto({ciudad:c.ciudad,usuario:c.usuario,x,y,z,yaw,anda},c.visto);
    if(!r.ok){manda(r);return c.cerrar(1008,'llena');}c.x=+x||0;c.z=+z||0;};
   // (los marcos que llegan: siempre con máscara; los de control, en el medio de uno partido)

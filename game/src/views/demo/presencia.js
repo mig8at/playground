@@ -14,10 +14,14 @@ import * as THREE from 'three';
 import {CUBO,geoCubo6,pixelesDeFabrica,pixelesDeDiseno,colorDe,colorBaseCubo,faseCubo,meceDe} from '../../lib/cubo3d.js';
 import {accionMural,sesionGuardada} from '../../lib/pinturaGuardada.js';
 import {etiquetar} from '../../lib/capas3d.js';
+import {leerPresencia} from '../../engine/presencia-bin.js';
 // LA CONEXIÓN PERMANENTE (2026-12-07, Miguel: «dale, mídelo» —servidor/presencia-ws.mjs—): la presencia va por un WebSocket a /api/presencia.
 // El servidor manda los cercanos cada PRESENCIA.cada s sin que se le pregunte; el juego manda su punto sólo si cambió —o cada PRESENCIA.siga
 // s, para no vencer—. Mientras no abre, o si se cae, pregunta por HTTP como antes y reintenta cada PRESENCIA.reintento s.
-export const PRESENCIA={siga:2,reintento:5,olvido:1.5,cubosCada:1,cada:.25,suave:8,salto:12,nombreAlto:1.95,cartelCerca:18,carteles:24,capacidad:512,lejos:[14,26],lote:10,lugaresCada:.5,lugaresPorVez:8};
+// EN BINARIO (2026-12-08, engine/presencia-bin.js; servidor/pintura.mjs «en binario y sólo lo que cambió»): llegan números, no nombres —el
+// nombre de un número se pide una vez, de a lotes, cada PRESENCIA.nombresCada s—; un mensaje COMPLETO trae a todos los cercanos (el que no
+// vino se va, con la gracia de PRESENCIA.olvido) y uno PARCIAL sólo a los de cerca que se movieron (no quita a nadie).
+export const PRESENCIA={nombresCada:.5,siga:2,reintento:5,olvido:1.5,cubosCada:1,cada:.25,suave:8,salto:12,nombreAlto:1.95,cartelCerca:18,carteles:24,capacidad:512,lejos:[14,26],lote:10,lugaresCada:.5,lugaresPorVez:8};
 // LUGARES POR CERCANÍA (2026-12-05, caras de 64 px: en el atlas de 2048 caben 160 cubos, no 672): el lugar del atlas es de los ATLAS.lugares
 // jugadores más cerca de la cámara —se reparte cada `lugaresCada` s, a lo sumo `lugaresPorVez` escrituras por vez—; el que no tiene lugar se
 // dibuja entero de su color base, como ya se ve de lejos (lejos: a 14 m empieza a fundirse, a 26 m es sólo su color).
@@ -27,7 +31,7 @@ export const ATLAS={lado:2048};ATLAS.columnas=Math.floor(ATLAS.lado/CUBO.ancho);
 export function crearPresencia(X){
  const group=new THREE.Group();group.name='jugadores';/* (2026-12-07: los otros jugadores son gente —capas3d—; sin capa, validar-capas los contaba sueltos) */etiquetar(group,'gente');const people=[],porNombre=new Map();let reloj=0,pidiendo=false,hay=0,enviados=0,pausa=false;
  // (la conexión: ws, abierta y con el saludo contestado —lista—, de qué mundo es, lo último que mandé)
- let ws=null,lista=false,wsMundo=null,esperaWs=0,ultimo='',sigue=0,porWs=0;
+ let ws=null,lista=false,wsMundo=null,esperaWs=0,ultimo='',sigue=0,porWs=0,miId=null,relojNombres=0;const nombres=new Map(),faltan=new Set();/* (número → nombre, de esta conexión; los números sin nombre todavía) */
  // (EL DISEÑO DE CADA CUBO —2026-12-05, engine/cubo-diseno.js—: la presencia trae la versión de cada uno —v, 0 el de fábrica—; el diseño se pide
  // una sola vez, de a lotes, sólo de los que no lo tenemos o cambió, y se guarda acá: nombre → {v, d})
  const disenos=new Map(),pendientes=new Set();let relojCubos=0,pidiendoCubos=false,pedidosCubos=0;
@@ -62,27 +66,33 @@ export function crearPresencia(X){
   const conocido=q.v&&disenos.get(u)?.v===q.v?disenos.get(u):null;const p={u,v:conocido?q.v:0,lugar:-1,base:conocido?colorBaseCubo(conocido.d,u):colorDe(u),cartel:cartel(u),x:q.x,y:q.y,z:q.z,yaw:q.yaw,tx:q.x,ty:q.y,tz:q.z,tyaw:q.yaw,anda:!!q.anda,fase:0,oculto:false};
   people.push(p);porNombre.set(u,p);return p;}
  function quitar(p){const i=people.indexOf(p);if(i>=0)people.splice(i,1);porNombre.delete(p.u);if(p.lugar>=0)libres.push(p.lugar);group.remove(p.cartel);p.cartel.material.map?.dispose();p.cartel.material.dispose();}
- function recibir(otros){const vistos=new Set(),ahora=performance.now();for(const q of otros||[]){vistos.add(q.u);const p=porNombre.get(q.u)||nuevo(q.u,q);if(!p)continue;p.visto=ahora;p.tx=q.x;p.ty=q.y;p.tz=q.z;p.tyaw=q.yaw;p.anda=!!q.anda;
+ function recibir(otros,parcial=false){const vistos=new Set(),ahora=performance.now();for(const q of otros||[]){vistos.add(q.u);const p=porNombre.get(q.u)||nuevo(q.u,q);if(!p)continue;p.visto=ahora;p.tx=q.x;p.ty=q.y;p.tz=q.z;p.tyaw=q.yaw;p.anda=!!q.anda;
    /* (su cubo cambió: el de fábrica, el que ya tenemos, o se pide) */{const v=q.v|0;if(v!==p.v){if(!v||disenos.get(p.u)?.v===v)ponCubo(p,v);else pendientes.add(p.u);}}
    /* (un salto largo —entró a un edificio, apareció en otra parte—: derecho allá, sin deslizarse) */if(Math.hypot(p.tx-p.x,p.tz-p.z)>PRESENCIA.salto||Math.abs(p.ty-p.y)>4){p.x=p.tx;p.y=p.ty;p.z=p.tz;}}
   /* (el que no vino: se quita —se fue de la ciudad, o salió de los cercanos—; si es lo segundo y está en el borde, entra y sale, así que se le da
    PRESENCIA.olvido s antes de quitarlo; una lista vacía a propósito —sin servidor, la base sin contestar— los quita a todos ya) */
-  for(const p of [...people])if(!vistos.has(p.u)&&(!vistos.size||ahora-(p.visto??0)>PRESENCIA.olvido*1000))quitar(p);}
+  if(!parcial)for(const p of [...people])if(!vistos.has(p.u)&&(!vistos.size||ahora-(p.visto??0)>PRESENCIA.olvido*1000))quitar(p);}
  // (las filas del servidor —[u, x, y, z, yaw, anda, v], servidor/pintura.mjs presencia— en puntos, sin la mía: la respuesta es la misma para
  // toda mi celda)
  const dePuntos=r=>r.p?r.p.filter(f=>f[0]!==X.yo).map(([u,x,y,z,yaw,anda,v])=>({u,x,y,z,yaw,anda,v})):r.otros;
  // (abrir la conexión: el saludo lleva quién soy —con mi sesión, si el nombre tiene cuenta— y mi punto)
  const n2=v=>Math.round((+v||0)*100)/100,miPunto=()=>{const pl=X.player;return [n2(pl.x),n2(pl.feet||0),n2(pl.z),n2(X.yawDe()),X.andando()?1:0];};
  function conectar(){if(typeof WebSocket==='undefined'||typeof location==='undefined')return;const W=X.world;let s;
-  try{s=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/api/presencia');}catch{esperaWs=PRESENCIA.reintento;return;}ws=s;wsMundo=W;lista=false;
+  try{s=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/api/presencia');}catch{esperaWs=PRESENCIA.reintento;return;}ws=s;wsMundo=W;lista=false;s.binaryType='arraybuffer';miId=null;nombres.clear();faltan.clear();
   s.onopen=()=>{if(ws!==s)return;const [x,y,z,yaw,anda]=miPunto(),ses=sesionGuardada();s.send(JSON.stringify({ciudad:`${X.seed.value}|${X.team.value}`,usuario:X.yo,token:ses?.usuario===X.yo?ses.token:null,x,y,z,yaw,anda}));};
-  s.onmessage=e=>{if(ws!==s||X.world!==W||pausa)return;let r;try{r=JSON.parse(e.data);}catch{return;}if(!r?.ok){recibir([]);return;}lista=true;porWs++;enviados++;hay=r.hay||0;recibir(dePuntos(r));};
+  s.onmessage=e=>{if(ws!==s||X.world!==W||pausa)return;
+   if(typeof e.data==='string'){/* (el saludo —mi número—, los nombres, o que no) */let r;try{r=JSON.parse(e.data);}catch{return;}
+    if(r?.nombres){for(const [id,u] of Object.entries(r.nombres))nombres.set(+id,u);return;}if(!r?.ok){recibir([]);return;}miId=r.id;lista=true;hay=r.hay||0;return;}
+   const m=leerPresencia(e.data);if(!m)return;lista=true;porWs++;enviados++;hay=m.hay;const otros=[];let sinNombre=0;
+   for(const f of m.filas){if(f.id===miId)continue;const u=nombres.get(f.id);if(u==null){faltan.add(f.id);sinNombre++;continue;}otros.push({u,x:f.x,y:f.y,z:f.z,yaw:f.yaw,anda:f.anda,v:f.v});}
+   /* (un completo con números sin nombre todavía no quita a nadie: el que ya estaba puede ser uno de ellos) */recibir(otros,!m.completo||sinNombre>0);};
   s.onclose=s.onerror=()=>{if(ws!==s)return;ws=null;lista=false;esperaWs=PRESENCIA.reintento;};}
  const soltarWs=()=>{const s=ws;ws=null;lista=false;try{s?.close();}catch{}};
  // (cada cuadro: mandar y pedir a su ritmo, llevar a cada uno hacia su punto y armar la malla con los que se ven)
  const _m=new THREE.Matrix4(),_q=new THREE.Quaternion(),_p=new THREE.Vector3(),_s=new THREE.Vector3(1,1,1),_y=new THREE.Vector3(0,1,0);
  function update(dt){if(ws&&(X.world!==wsMundo||!X.world))soltarWs();/* (otra ciudad: otra conexión) */
   if(!pausa&&X.world&&X.player&&!ws&&(esperaWs-=dt)<=0)conectar();
+  if(!pausa&&lista&&ws?.readyState===1&&faltan.size&&(relojNombres-=dt)<=0){relojNombres=PRESENCIA.nombresCada;ws.send(JSON.stringify({nombres:[...faltan].slice(0,300)}));faltan.clear();}
   if(!pausa&&lista&&ws?.readyState===1){if((reloj-=dt)<=0){reloj=PRESENCIA.cada;const q=miPunto(),k=q.join(',');sigue-=PRESENCIA.cada;if(k!==ultimo||sigue<=0){ws.send(JSON.stringify(q));ultimo=k;sigue=PRESENCIA.siga;}}}
   else if(!pausa&&(reloj-=dt)<=0&&!pidiendo&&X.world&&X.player){reloj=PRESENCIA.cada;pidiendo=true;const pl=X.player,W=X.world;
    accionMural(X.seed.value,X.team.value,X.yo,{accion:'presencia',x:pl.x,y:pl.feet||0,z:pl.z,yaw:X.yawDe(),anda:X.andando()?1:0}).then(r=>{if(X.world!==W||pausa||lista)return;if(r?.ok){enviados++;hay=r.hay||0;recibir(dePuntos(r));}else recibir([]);}).finally(()=>{pidiendo=false;});}
