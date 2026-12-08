@@ -42,4 +42,6 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
  const A=process.argv.slice(2),op=k=>(A.find(a=>a.startsWith(`--${k}=`))||'').split('=')[1];
  const puerto=+(op('puerto')||process.env.PORT||8080),host=op('host')||process.env.HOST||'0.0.0.0',dist=op('dist')?path.resolve(op('dist')):path.join(RAIZ,'dist');
  if(!existsSync(path.join(dist,'index.html')))console.warn(`(no hay ${path.relative(RAIZ,dist)||'dist'}/index.html: compilá el juego con npm run build)`);
- crearServidor({dist}).listen(puerto,host,()=>console.log(`mycity · http://${host==='0.0.0.0'?'localhost':host}:${puerto} · el juego de ${path.relative(RAIZ,dist)||'.'}/ · /api/plano y /api/pintura`));}
+ const S=crearServidor({dist});
+ /* (al pedirle que pare —SIGTERM, SIGINT—: deja de aceptar y sale ordenado; node --cpu-prof escribe su perfil al salir) */for(const sig of ['SIGTERM','SIGINT'])process.on(sig,()=>{S.close();S.closeAllConnections?.();process.exit(0);});
+ S.listen(puerto,host,()=>console.log(`mycity · http://${host==='0.0.0.0'?'localhost':host}:${puerto} · el juego de ${path.relative(RAIZ,dist)||'.'}/ · /api/plano y /api/pintura`));}
