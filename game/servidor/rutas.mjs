@@ -12,6 +12,7 @@
 import {crearCiudades} from './ciudades.mjs';
 import {abrir,atender} from './pintura.mjs';
 import {crearVivo} from './presencia-ws.mjs';
+import {crearPieles} from './pieles.mjs';
 import path from 'node:path';
 
 export function crearRutas({raiz,cargar,google=null,datos=process.env.MYCITY_DATOS||path.join(raiz,'datos')}){
@@ -35,4 +36,6 @@ export function crearRutas({raiz,cargar,google=null,datos=process.env.MYCITY_DAT
  const pintura=atender(new Proxy({},{get:(_,k)=>(...a)=>abre()[k](...a)}),{antes});
  // (la presencia por una conexión permanente —servidor/presencia-ws.mjs—: vivo.atender va en el evento 'upgrade' del servidor http)
  const vivo=crearVivo(abre);
- return {plano,pintura,ciudades,vivo};}
+ // (las pieles de los edificios —servidor/pieles.mjs—: archivos de <datos>/pieles/, como los serviría S3 + una CDN)
+ const pieles=crearPieles({datos});
+ return {plano,pintura,ciudades,vivo,pieles};}

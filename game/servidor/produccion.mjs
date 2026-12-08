@@ -36,7 +36,7 @@ export function crearServidor({dist=path.join(RAIZ,'dist'),rutas=crearRutas({rai
   if(path.extname(ruta)){res.statusCode=404;res.end('no existe');return;}
   if(!existsSync(INDICE)){res.statusCode=503;res.end('falta compilar el juego: npm run build');return;}
   archivo(res,INDICE,'no-cache');};
- const S=http.createServer((req,res)=>{rutas.plano(req,res,()=>rutas.pintura(req,res,()=>estatico(req,res)));});
+ const S=http.createServer((req,res)=>{rutas.plano(req,res,()=>rutas.pintura(req,res,()=>(rutas.pieles||((q,r,n)=>n()))(req,res,()=>estatico(req,res))));});
  // (la presencia por WebSocket —/api/presencia, servidor/presencia-ws.mjs—; otra conexión permanente, no)
  S.on('upgrade',(req,socket,head)=>{if(!rutas.vivo?.atender(req,socket,head))socket.destroy();});S.on('close',()=>rutas.vivo?.cerrar());return S;}
 

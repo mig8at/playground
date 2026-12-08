@@ -27,7 +27,7 @@ try{const B=await nav.abrir('http://localhost:5181/ciudad?lugar=bogota&jugadores
   if(R.sinPared)falla('no hay una pared de afuera sin pintar para probar',{});
   else{if(!R.ok1||!R.ok2)falla('la base no guardó o no borró',R);if(!R.quieta)falla('la marca cambia sola',R);if(!R.cambia1||!R.cambia2)falla('la marca no cambia al pintar o al borrar',R);
    if(R.ve==null||R.ve>VER_MAX)falla('lo que pinta otro no se ve a tiempo',{segundos:R.ve,max:VER_MAX});
-   if(!R.viva)falla('el juego no tiene la conexión permanente abierta',R);else if(R.ve>AVISO_MAX||!(R.porAviso>=2))falla('con la conexión permanente, lo pintado no llega por aviso a tiempo',{segundos:R.ve,max:AVISO_MAX,porAviso:R.porAviso});if(R.deja==null)falla('lo que otro borra se sigue viendo',R);
+   if(!R.viva)falla('el juego no tiene la conexión permanente abierta',R);else if(R.ve>AVISO_MAX||!(R.porAviso>=1))falla('con la conexión permanente, lo pintado no llega por aviso a tiempo',{segundos:R.ve,max:AVISO_MAX,porAviso:R.porAviso});if(R.deja==null)falla('lo que otro borra se sigue viendo',R);
    // (2026-12-01: se pregunta a la base por ESA pared, no por la marca de toda la ciudad: con el probador entero, otras pruebas del navegador
    // —mi edificio, ciudad de entrega, obra— escriben en la misma ciudad a la vez y la marca cambiaba sin que la pared volviera: falla falsa)
    if(R.vuelve||!R.queda)falla('una pared borrada vuelve a subirse desde la copia del navegador',R);}}

@@ -36,7 +36,7 @@ function firmaMotor(){
 // de desarrollo hace de Google —cuentas simuladas, 2026-11-29—; MYCITY_GOOGLE_SIMULADO=0 lo apaga)
 const googleDev=()=>{let id=process.env.MYCITY_GOOGLE_CLIENT_ID||'';if(!id)try{id=JSON.parse(readFileSync(path.join(here,'datos/config.json'),'utf8')).google?.clientId||'';}catch{}return id?{clientId:id}:process.env.MYCITY_GOOGLE_SIMULADO==='0'?null:googleSimulado();};
 let srv=null;const rutas=crearRutas({raiz:here,cargar:p=>srv.ssrLoadModule(p),google:googleDev});
-function servidorJuego(){return {name:'fuga-servidor',configureServer(s){srv=s;s.watcher.on('change',f=>{if(f.startsWith(path.join(here,'src')))rutas.ciudades.invalidar();});s.middlewares.use(rutas.plano);s.middlewares.use(rutas.pintura);/* (la presencia por WebSocket: sólo /api/presencia; lo demás —el de vite— sigue a su manejador) */s.httpServer?.on('upgrade',(req,socket,head)=>{rutas.vivo.atender(req,socket,head);});}};}
+function servidorJuego(){return {name:'fuga-servidor',configureServer(s){srv=s;s.watcher.on('change',f=>{if(f.startsWith(path.join(here,'src')))rutas.ciudades.invalidar();});s.middlewares.use(rutas.plano);s.middlewares.use(rutas.pintura);s.middlewares.use(rutas.pieles);/* (la presencia por WebSocket: sólo /api/presencia; lo demás —el de vite— sigue a su manejador) */s.httpServer?.on('upgrade',(req,socket,head)=>{rutas.vivo.atender(req,socket,head);});}};}
 
 export default defineConfig({
  plugins:[vue(),firmaMotor(),servidorJuego()],
