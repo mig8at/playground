@@ -3,7 +3,7 @@
 //  · el juego compilado (dist/, de `npm run build`): los archivos tal cual —los de assets/, con nombre por contenido, se guardan en caché un
 //    año; index.html, nunca—, y para cualquier otra ruta sin archivo (/ciudad, /taller…) index.html: el juego elige la vista;
 //  · las mismas rutas que el servidor de desarrollo (servidor/rutas.mjs): /api/plano (la ciudad en piezas, con la base publicada si la hay) y
-//    /api/pintura (lo pintado, las compras, las cuentas), con la misma carpeta de datos.
+//    /api/pintura (lo pintado, las compras, las cuentas), con la misma carpeta de datos, y la presencia por WebSocket en /api/presencia.
 // Entrar con Google: el ID de cliente de MYCITY_GOOGLE_CLIENT_ID o de datos/config.json; sin él no hay botón. A diferencia del de desarrollo,
 // NO hace de Google por su cuenta (serían cuentas sin verificar): sólo con MYCITY_GOOGLE_SIMULADO=1, para probar.
 // Uso: npm run build && node servidor/produccion.mjs [--puerto=8080] [--host=0.0.0.0] [--dist=dist]   (o npm start)
@@ -36,7 +36,9 @@ export function crearServidor({dist=path.join(RAIZ,'dist'),rutas=crearRutas({rai
   if(path.extname(ruta)){res.statusCode=404;res.end('no existe');return;}
   if(!existsSync(INDICE)){res.statusCode=503;res.end('falta compilar el juego: npm run build');return;}
   archivo(res,INDICE,'no-cache');};
- return http.createServer((req,res)=>{rutas.plano(req,res,()=>rutas.pintura(req,res,()=>estatico(req,res)));});}
+ const S=http.createServer((req,res)=>{rutas.plano(req,res,()=>rutas.pintura(req,res,()=>estatico(req,res)));});
+ // (la presencia por WebSocket —/api/presencia, servidor/presencia-ws.mjs—; otra conexión permanente, no)
+ S.on('upgrade',(req,socket,head)=>{if(!rutas.vivo?.atender(req,socket,head))socket.destroy();});S.on('close',()=>rutas.vivo?.cerrar());return S;}
 
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const A=process.argv.slice(2),op=k=>(A.find(a=>a.startsWith(`--${k}=`))||'').split('=')[1];

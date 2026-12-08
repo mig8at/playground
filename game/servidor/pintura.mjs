@@ -100,8 +100,8 @@ export function abrir(ruta,{plano=null,google=null}={}){if(ruta!==':memory:')mkd
 const ES_USUARIO=/^[\p{L}\p{N}_.-]{1,40}$/u;
 // LA PRESENCIA (2026-11-29, Miguel: «cada jugador tiene su ciudad y sus personajes en local; del otro sólo viaja su punto, y se muestra cuando
 // aparece»): cada jugador manda su punto —dónde está, hacia dónde mira y si camina— unas veces por segundo y recibe los de los demás de esa
-// ciudad. Vive en la memoria del servidor, no en la base: un punto que no se renueva en PRESENCIA.vence segundos, se va. (Por ahora sobre el
-// mismo pedido HTTP: alcanza para probar en local; con muchos jugadores esto pasa a una conexión permanente.)
+// ciudad. Vive en la memoria del servidor, no en la base: un punto que no se renueva en PRESENCIA.vence segundos, se va. (Va por HTTP o, desde el
+// 2026-12-07, por una conexión permanente: servidor/presencia-ws.mjs.)
 // CERCANOS Y UNA FOTO POR CIUDAD (2026-12-07, Miguel: «sí, ataca el cuello de botella» —harness/pruebas/medir-carga.mjs: con 1000 en una ciudad
 // la CPU llegaba al tope y el 64% se iba en serializar la lista de TODOS para cada uno, 4 veces por segundo; 63 KB por respuesta—). Ahora:
 //  · una FOTO por ciudad, a lo sumo cada PRESENCIA.foto ms (y al entrar alguien o cambiar un cubo): cada punto se escribe UNA vez, ya en texto,
@@ -179,7 +179,11 @@ function murales(db,q,plano,pixeles,google=null){
  const respuestaDe=(F,x,z)=>{const k=celdaDe(x,z);let b=F.listos.get(k);if(b)return b;const ix=Math.floor(x/PRESENCIA.celda),iz=Math.floor(z/PRESENCIA.celda),out=[],tope=PRESENCIA.vecinos+1;
   const toma=(i,j)=>{const c=F.celdas.get((i+32768)*65536+(j+32768));if(!c)return;for(let n=0;n<c.us.length&&out.length<tope;n++)out.push(c.filas[n]);};
   for(let r=0;r<=PRESENCIA.anillos&&out.length<tope;r++){if(!r){toma(ix,iz);continue;}for(let d=-r;d<=r;d++){toma(ix+d,iz-r);toma(ix+d,iz+r);}for(let d=-r+1;d<=r-1;d++){toma(ix-r,iz+d);toma(ix+r,iz+d);}}
-  b=Buffer.from(`{"ok":true,"hay":${F.hay},"p":[${out.join(',')}]}`);F.listos.set(k,b);return b;};
+  b=Buffer.from(`{"ok":true,"hay":${F.hay},"t":${F.t},"p":[${out.join(',')}]}`);F.listos.set(k,b);return b;};/* (t: cuándo se armó la foto —la conexión permanente mide con eso cuánto tarda en llegar—) */
+ // (poner el punto de alguien —sin revisar quién es: eso lo hace quien llama—; null si la ciudad está llena)
+ const ponPunto=(ciudad,usuario,q,ahora)=>{const n=v=>Number.isFinite(+v)?Math.round(+v*100)/100:0;let C=puntos.get(ciudad);if(!C)puntos.set(ciudad,C=new Map());
+  const nuevo=!C.has(usuario);if(nuevo&&C.size>=PRESENCIA.tope)return null;const yo={x:n(q.x),y:n(q.y),z:n(q.z),yaw:n(q.yaw),anda:q.anda?1:0,t:ahora};C.set(usuario,yo);
+  if(nuevo&&fotos.has(ciudad))fotos.get(ciudad).sucia=true;/* (el que entra aparece ya, no en la foto siguiente) */return {C,yo};};
  const QG={deSub:db.prepare('SELECT usuario FROM google WHERE sub=?'),pone:db.prepare('INSERT INTO google(sub,usuario,desde) VALUES(?,?,?)'),quita:db.prepare('DELETE FROM google WHERE usuario=?')};
  // EL CUBO DE CADA JUGADOR (2026-12-05, engine/cubo-diseno.js): su diseño, uno por usuario —no por ciudad—, con su versión. La presencia manda
  // la versión de cada uno (versionDe, en memoria) y el juego pide el diseño sólo cuando no lo tiene o cambió.
@@ -271,11 +275,14 @@ function murales(db,q,plano,pixeles,google=null){
   // → {ok, gente: {clave: cuántos}}. Cuenta los puntos de la presencia que no vencieron; no pide quién pregunta ni cambia nada.
   gente(o,ahora=Date.now()){const cs=(Array.isArray(o?.ciudades)?o.ciudades:[]).map(String).filter(c=>ES.ciudad.test(c)).slice(0,PRESENCIA.ciudades),gente={};
    for(const c of cs){const C=puntos.get(c);let n=0;if(C)for(const [u,p] of C){if(ahora-p.t>PRESENCIA.vence*1000)C.delete(u);else n++;}gente[c]=n;}return {ok:true,gente};},
-  presencia(o,ahora=Date.now()){const mal=base(o);if(mal)return {ok:false,razon:mal};const n=v=>Number.isFinite(+v)?Math.round(+v*100)/100:0;let C=puntos.get(o.ciudad);if(!C)puntos.set(o.ciudad,C=new Map());
-   const nuevo=!C.has(o.usuario);if(nuevo&&C.size>=PRESENCIA.tope)return {ok:false,razon:'La ciudad está llena.'};const yo={x:n(o.x),y:n(o.y),z:n(o.z),yaw:n(o.yaw),anda:o.anda?1:0,t:ahora};C.set(o.usuario,yo);
-   if(nuevo&&fotos.has(o.ciudad))fotos.get(o.ciudad).sucia=true;/* (el que entra aparece ya, no en la foto siguiente) */
+  presencia(o,ahora=Date.now()){const mal=base(o);if(mal)return {ok:false,razon:mal};const P=ponPunto(o.ciudad,o.usuario,o,ahora);if(!P)return {ok:false,razon:'La ciudad está llena.'};const {C,yo}=P;
    const F=fotoDe(o.ciudad,C,ahora),b=respuestaDe(F,yo.x,yo.z),r={ok:true,hay:F.hay};
    Object.defineProperty(r,'crudo',{value:b});Object.defineProperty(r,'otros',{get:()=>JSON.parse(b).p.filter(f=>f[0]!==o.usuario).slice(0,PRESENCIA.vecinos).map(([u,x,y,z,yaw,anda,v])=>({u,x,y,z,yaw,anda,v}))});return r;},
+  // LA CONEXIÓN PERMANENTE (servidor/presencia-ws.mjs): revisa quién es UNA vez, al entrar, con presencia(); después sólo mueve su punto, pide
+  // los cercanos de una celda —los mismos bytes que van por HTTP— y lo saca al cerrarse. No son acciones de /api/pintura (atender no las deja pasar).
+  punto(o,ahora=Date.now()){return ponPunto(o.ciudad,o.usuario,o,ahora)?{ok:true}:{ok:false,razon:'La ciudad está llena.'};},
+  cercanos(ciudad,x,z,ahora=Date.now()){const C=puntos.get(ciudad);if(!C)return null;return respuestaDe(fotoDe(ciudad,C,ahora),+x||0,+z||0);},
+  irse(ciudad,usuario){const C=puntos.get(ciudad);if(C?.delete(usuario)&&fotos.has(ciudad))fotos.get(ciudad).sucia=true;},
   // LAS CUENTAS: {usuario, clave} → {ok, usuario, token}
   registrar(o,ahora=new Date().toISOString()){const u=String(o?.usuario||'');if(!ES_USUARIO.test(u))return {ok:false,razon:'Ese nombre no es válido.'};const mal=claveMal(o?.clave);if(mal)return {ok:false,razon:mal};
    if(QC.cuenta.get(u))return {ok:false,razon:'Ese nombre ya tiene cuenta: entra con su clave.'};const sal=randomBytes(16).toString('hex');QC.crea.run(u,sal,huellaDe(o.clave,sal),ahora);return {ok:true,usuario:u,token:sesionNueva(u,ahora),nueva:true};},

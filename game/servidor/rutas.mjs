@@ -1,7 +1,7 @@
 // LAS RUTAS DEL SERVIDOR (2026-12-07, Miguel: «arranca» —sacar el servidor del de desarrollo de vite, para el multijugador de verdad—): lo que
 // antes vivía en los plugins de vite.config.js, aparte, para que lo usen igual el servidor de desarrollo (vite.config.js, con ssrLoadModule)
 // y el servidor propio (servidor/produccion.mjs, con import()). crearRutas({raiz, cargar, google}) → {plano, pintura, ciudades}: dos
-// manejadores (req, res, next) de node —lo que no es suyo pasa a next— y las ciudades.
+// manejadores (req, res, next) de node —lo que no es suyo pasa a next—, las ciudades y vivo (la presencia por WebSocket, en /api/presencia).
 //  · /api/plano: la ciudad en piezas con su versión —la base, publicada o la del motor, y cada capa— (servidor/ciudades.mjs):
 //      GET /api/plano/indice?seed=&team=&parks= → {base:{version, publicada, dejada?, modo}, capas:[{nombre, version, depende, campos}]};
 //      GET /api/plano/base?… y /api/plano/capa?nombre=…&… → la pieza empacada (src/lib/empaque.js) y comprimida, con X-Plano-Version; con
@@ -11,6 +11,7 @@
 // google: lo de entrar con Google (servidor/pintura.mjs), o una función que lo da —se llama al abrir la base—; null, sin botón. MYCITY_DATOS cambia la carpeta de datos.
 import {crearCiudades} from './ciudades.mjs';
 import {abrir,atender} from './pintura.mjs';
+import {crearVivo} from './presencia-ws.mjs';
 import path from 'node:path';
 
 export function crearRutas({raiz,cargar,google=null,datos=process.env.MYCITY_DATOS||path.join(raiz,'datos')}){
@@ -32,4 +33,6 @@ export function crearRutas({raiz,cargar,google=null,datos=process.env.MYCITY_DAT
   const bp=await ciudades.baseObjeto(a),ps=[...M.paredesDeLaCiudad(bp),...K.paredesDeCasas(bp)];/* (y las de las casas del monte) */planos.set(clave,{f:v,v:{bp,paredes:new Map(ps.map(w=>[w.numero,w]))}});};
  let base=null;const abre=()=>base||(base=abrir(path.join(datos,'pintura.sqlite'),{plano:planoDe,google:typeof google==='function'?google():google}));
  const pintura=atender(new Proxy({},{get:(_,k)=>(...a)=>abre()[k](...a)}),{antes});
- return {plano,pintura,ciudades};}
+ // (la presencia por una conexión permanente —servidor/presencia-ws.mjs—: vivo.atender va en el evento 'upgrade' del servidor http)
+ const vivo=crearVivo(abre);
+ return {plano,pintura,ciudades,vivo};}

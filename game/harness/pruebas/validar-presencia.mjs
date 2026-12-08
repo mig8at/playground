@@ -8,8 +8,13 @@
 //  · B vuelve adelante: aparece otra vez; B deja de mandar: A lo quita en PRESENCIA.vence segundos; sin errores de la página;
 //  · la multitud (2026-12-05): todos los jugadores van en una sola malla —views/demo/presencia.js—; 200 y 500 delante de la cámara suman a lo
 //    sumo MULTITUD.llamadas llamadas de dibujo, ninguna textura y 12 triángulos por jugador (más su sombra); detrás, ninguno.
+//  · por WebSocket (2026-12-07, servidor/presencia-ws.mjs): en node, con un servidor http propio, A recibe a B sin preguntar —las mismas
+//    filas que por HTTP—, una ciudad mala o un nombre con cuenta sin sesión se cierran con 1008, y el que cierra sale ya de los de A; en el
+//    navegador, el juego usa la conexión permanente (no pregunta por HTTP).
 // Uso: node harness/pruebas/validar-presencia.mjs   (con el servidor del juego en :5181)
 import {abrir,PRESENCIA} from '../../servidor/pintura.mjs';
+import {crearVivo,VIVO} from '../../servidor/presencia-ws.mjs';
+import http from 'node:http';
 import {abrirNavegador} from './navegador.mjs';
 export const CERCA=1.5;
 // (la multitud: lo más que pueden sumar 200 o 500 jugadores —la malla y su sombra—, y los triángulos por jugador visible: 12 del cubo y 12 de su
@@ -30,6 +35,22 @@ const R={};
  let J=null;try{J=JSON.parse(b.crudo);}catch{}if(!J?.ok||J.hay!==3||JSON.stringify(J.p.map(f=>f[0]).filter(u=>u!=='beto'))!==JSON.stringify(us))falla('lo que va por HTTP no es JSON con las mismas filas',{crudo:String(b.crudo).slice(0,200)});
  for(let i=0;i<PRESENCIA.vecinos+80;i++)B.presencia({ciudad:C,usuario:'mucho'+i,x:i%10,y:0,z:(i/10|0)%10},t+20);const m=B.presencia({ciudad:C,usuario:'mucho0',x:0,y:0,z:0},t+20+PRESENCIA.foto);R.cerca.tope=m.otros.length;
  if(m.otros.length!==PRESENCIA.vecinos)falla(`en un mismo lugar no llegan PRESENCIA.vecinos (${PRESENCIA.vecinos})`,{llegan:m.otros.length,hay:m.hay});B.cerrar();}
+// (por WebSocket —2026-12-07—: un servidor http con la conexión permanente, y jugadores con el WebSocket de node)
+{const B=abrir(':memory:'),V=crearVivo(()=>B),S=http.createServer((q,r)=>{r.statusCode=404;r.end();});S.on('upgrade',(q,so,h)=>{if(!V.atender(q,so,h))so.destroy();});
+ await new Promise(r=>S.listen(0,'127.0.0.1',r));const url=`ws://127.0.0.1:${S.address().port}${VIVO.ruta}`,k=B.registrar({usuario:'dani',clave:'clavedani'});
+ const conecta=hola=>new Promise(ok=>{const w=new WebSocket(url),j={w,msgs:[],cierre:null};w.onopen=()=>w.send(JSON.stringify(hola));w.onmessage=e=>j.msgs.push(JSON.parse(e.data));w.onclose=e=>{j.cierre=e.code;};w.onerror=()=>{};setTimeout(()=>ok(j),150);});
+ const espera=ms=>new Promise(r=>setTimeout(r,ms));
+ try{const a=await conecta({ciudad:'1|3',usuario:'ana',x:0,y:0,z:0,yaw:0,anda:0}),b=await conecta({ciudad:'1|3',usuario:'beto',x:4,y:0,z:4,yaw:1,anda:1});
+  const mala=await conecta({ciudad:'mala',usuario:'x'}),sin=await conecta({ciudad:'1|3',usuario:'dani',x:0,y:0,z:0}),con=await conecta({ciudad:'1|3',usuario:'dani',token:k.token,x:0,y:0,z:0});
+  b.w.send('[6,0,6,1,1]');a.msgs.length=0;await espera(PRESENCIA.cada*1000*3);const ult=a.msgs.at(-1),fb=ult?.p?.find(f=>f[0]==='beto');
+  R.ws={recibe:a.msgs.length,beto:fb,hay:ult?.hay,mala:mala.cierre,sin:sin.cierre,con:con.cierre,conectadas:V.cuantas()};
+  if(a.msgs.length<2||!fb||fb[1]!==6||fb[3]!==6||!ult.ok||typeof ult.t!=='number')falla('por WebSocket, A no recibe a B sin preguntar (o no con su punto nuevo)',R.ws);
+  if(mala.cierre!==1008||sin.cierre!==1008||con.cierre!=null)falla('por WebSocket, una ciudad mala o un nombre con cuenta sin sesión no se cierran (o con sesión sí)',R.ws);
+  b.w.close();await espera(PRESENCIA.cada*1000*2.5);a.msgs.length=0;await espera(PRESENCIA.cada*1000*2);R.ws.sale=a.msgs.at(-1)?.p?.map(f=>f[0]);
+  if(!R.ws.sale||R.ws.sale.includes('beto'))falla('por WebSocket, el que cierra no sale de los de A',R.ws);
+  a.w.close();con.w.close();}
+ catch(e){falla('por WebSocket, la prueba falló',{e:String(e?.stack||e).slice(0,300)});}
+ finally{V.cerrar();await new Promise(r=>S.close(r));B.cerrar();}}
 // (la gente conectada —2026-12-06, la entrada—: cuántos hay en cada ciudad, sin los que vencieron, y una clave mala no se cuenta)
 {const B=abrir(':memory:'),C='1|3',t=5000;for(const [u,c] of [['ana',C],['beto',C],['caro','9|3']])B.presencia({ciudad:c,usuario:u,x:0,y:0,z:0},t);
  const g=B.gente({ciudades:[C,'9|3','7|2','mala']},t+100),v=B.gente({ciudades:[C]},t+PRESENCIA.vence*1000+500);R.gente=g.gente;
@@ -46,7 +67,7 @@ try{const p=await nav.abrir('http://localhost:5181/ciudad?lugar=bogota&jugadores
  const P2=pt(10);await durante(3,t=>({...pt(10-4*Math.max(0,t-1)/2),anda:1}));R.camina=await ver();if(R.camina.esta&&Math.hypot(R.camina.x-P2.x,R.camina.z-P2.z)>CERCA)falla('su personaje no siguió a su punto',{...R.camina,P2});
  const P3=pt(-30);await durante(3,P3);R.detras=await ver();if(!R.detras.esta)falla('detrás de la cámara, el jugador se perdió de la lista',R.detras);else if(R.detras.enEscena||!R.detras.oculto)falla('detrás de la cámara, su personaje sigue en la escena o animándose',R.detras);
  await durante(3,P1);R.vuelve=await ver();if(!R.vuelve.esta||!R.vuelve.enEscena)falla('al volver a la vista no reapareció',R.vuelve);
- await new Promise(r=>setTimeout(r,(PRESENCIA.vence+2.5)*1000));R.sale=await ver();if(R.sale.esta)falla('el que dejó de mandar su punto sigue dibujado',R.sale);if(!(R.sale.enviados>10))falla('el juego no manda su propio punto',R.sale);
+ await new Promise(r=>setTimeout(r,(PRESENCIA.vence+2.5)*1000));R.sale=await ver();R.sale.ws=JSON.parse(await p.evaluar(`JSON.stringify({conectado:window.__demo.vecinos.conectado,porWs:window.__demo.vecinos.porWs})`));if(R.sale.esta)falla('el que dejó de mandar su punto sigue dibujado',R.sale);if(!R.sale.ws.conectado||!(R.sale.ws.porWs>10))falla('el juego no usa la conexión permanente (pregunta por HTTP)',R.sale.ws);if(!(R.sale.enviados>10))falla('el juego no manda su propio punto',R.sale);
  // LA MULTITUD (2026-12-05, el plan de Neon —mejoras-3d/cubo.md—): con la red frenada se inyectan 200 y 500 jugadores delante de la cámara,
  // de 25 a 60 m, y se mide en renderer.info lo que suman contra el cuadro sin nadie: llamadas de dibujo (la malla y su sombra: ≤ MULTITUD.llamadas),
  // triángulos (12 por jugador visible, más su sombra) y texturas (sólo las de los carteles de nombre que se ven: a lo sumo PRESENCIA.carteles). Atrás de la cámara, la malla no dibuja a nadie.
@@ -61,6 +82,6 @@ try{const p=await nav.abrir('http://localhost:5181/ciudad?lugar=bogota&jugadores
  if(p.errores.length)falla('errores de la página',{e:p.errores.slice(0,3)});
 }finally{await nav.cerrar();}
 console.log(`multitud · ${[200,500].map(N=>{const m=R.multitud?.[N];return m?`${N} jugadores: ${m.visibles} a la vista, +${m.dLlamadas} llamadas de dibujo, +${m.dTri} triángulos (${m.porJugador} por jugador), +${m.dTex} texturas, ${m.carteles} carteles`:N+': —';}).join(' · ')} · detrás de la cámara ${R.multitud?.detras?.cubos??'—'} cubos`);
-console.log(`presencia · la gente conectada por ciudad: ${JSON.stringify(R.gente)} · cercanos: llegan ${JSON.stringify(R.cerca?.llegan)} de ${R.cerca?.hay}, en un mismo lugar ${R.cerca?.tope} · el punto de otro jugador: a la vista, su personaje en la escena con su nombre (a ${R.delante?.esta?Math.hypot(R.delante.x-(A0.x-Math.sin(A0.yaw)*6),R.delante.z-(A0.z-Math.cos(A0.yaw)*6)).toFixed(2):'—'} m de su punto) · camina y lo sigue · detrás de la cámara: fuera de la escena y sin animar · vuelve y reaparece · deja de mandar y se va en ${PRESENCIA.vence} s · el juego mandó su punto ${R.sale?.enviados??'—'} veces`);
+console.log(`presencia · la gente conectada por ciudad: ${JSON.stringify(R.gente)} · cercanos: llegan ${JSON.stringify(R.cerca?.llegan)} de ${R.cerca?.hay}, en un mismo lugar ${R.cerca?.tope} · el punto de otro jugador: a la vista, su personaje en la escena con su nombre (a ${R.delante?.esta?Math.hypot(R.delante.x-(A0.x-Math.sin(A0.yaw)*6),R.delante.z-(A0.z-Math.cos(A0.yaw)*6)).toFixed(2):'—'} m de su punto) · camina y lo sigue · detrás de la cámara: fuera de la escena y sin animar · vuelve y reaparece · deja de mandar y se va en ${PRESENCIA.vence} s · el juego mandó su punto ${R.sale?.enviados??'—'} veces (${R.sale?.ws?.porWs??'—'} por WebSocket) · por WebSocket en node: A recibió ${R.ws?.recibe??'—'} sin preguntar, la ciudad mala ${R.ws?.mala??'—'}, sin sesión ${R.ws?.sin??'—'}, el que cierra sale: ${R.ws?.sale?(!R.ws.sale.includes('beto')?'sí':'no'):'—'}`);
 console.log(`fallas: ${[...fallas.values()].reduce((a,f)=>a+f.n,0)}`);for(const [k,f] of fallas)console.log(`  ${f.n}\t${k}\n${f.ej.map(e=>'        '+JSON.stringify(e).slice(0,400)).join('\n')}`);
 process.exit(fallas.size?1:0);
