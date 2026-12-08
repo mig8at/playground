@@ -21,8 +21,17 @@ const fallas=new Map();const falla=(k,ej)=>{const f=fallas.get(k)||fallas.set(k,
  if(B.presencia({ciudad:'9|3',usuario:'caro',x:0,y:0,z:0},1200).otros.length)falla('los puntos de una ciudad llegaron a otra',{});
  const c=B.presencia({ciudad:C,usuario:'beto',x:5,y:0,z:6},1100+PRESENCIA.vence*1000+500);if(c.otros.length)falla('el que dejó de mandar su punto sigue ahí',{c});
  const k=B.registrar({usuario:'dani',clave:'clavedani'});if(B.presencia({ciudad:C,usuario:'dani',x:0,y:0,z:0}).ok||!B.presencia({ciudad:C,usuario:'dani',token:k.token,x:0,y:0,z:0}).ok)falla('un nombre con cuenta mandó su punto sin su sesión (o no pudo con ella)',{});B.cerrar();}
+const R={};
+// (sólo los cercanos —2026-12-07, el cuello de botella de medir-carga—: el de lejos no llega pero se cuenta en `hay`; con muchos en un mismo
+// lugar llegan a lo sumo PRESENCIA.vecinos; lo que va por HTTP —crudo— es JSON y trae las mismas filas)
+{const B=abrir(':memory:'),C='1|3',t=2000;B.presencia({ciudad:C,usuario:'ana',x:0,y:0,z:0},t);B.presencia({ciudad:C,usuario:'lejos',x:PRESENCIA.celda*(PRESENCIA.anillos+2),y:0,z:0},t);
+ const b=B.presencia({ciudad:C,usuario:'beto',x:5,y:0,z:5},t+10),us=b.otros.map(q=>q.u);R.cerca={llegan:us,hay:b.hay};
+ if(!us.includes('ana')||us.includes('lejos')||b.hay!==3)falla('no llegan sólo los cercanos (o hay no cuenta a todos)',{us,hay:b.hay});
+ let J=null;try{J=JSON.parse(b.crudo);}catch{}if(!J?.ok||J.hay!==3||JSON.stringify(J.p.map(f=>f[0]).filter(u=>u!=='beto'))!==JSON.stringify(us))falla('lo que va por HTTP no es JSON con las mismas filas',{crudo:String(b.crudo).slice(0,200)});
+ for(let i=0;i<PRESENCIA.vecinos+80;i++)B.presencia({ciudad:C,usuario:'mucho'+i,x:i%10,y:0,z:(i/10|0)%10},t+20);const m=B.presencia({ciudad:C,usuario:'mucho0',x:0,y:0,z:0},t+20+PRESENCIA.foto);R.cerca.tope=m.otros.length;
+ if(m.otros.length!==PRESENCIA.vecinos)falla(`en un mismo lugar no llegan PRESENCIA.vecinos (${PRESENCIA.vecinos})`,{llegan:m.otros.length,hay:m.hay});B.cerrar();}
 // (la gente conectada —2026-12-06, la entrada—: cuántos hay en cada ciudad, sin los que vencieron, y una clave mala no se cuenta)
-const R={};{const B=abrir(':memory:'),C='1|3',t=5000;for(const [u,c] of [['ana',C],['beto',C],['caro','9|3']])B.presencia({ciudad:c,usuario:u,x:0,y:0,z:0},t);
+{const B=abrir(':memory:'),C='1|3',t=5000;for(const [u,c] of [['ana',C],['beto',C],['caro','9|3']])B.presencia({ciudad:c,usuario:u,x:0,y:0,z:0},t);
  const g=B.gente({ciudades:[C,'9|3','7|2','mala']},t+100),v=B.gente({ciudades:[C]},t+PRESENCIA.vence*1000+500);R.gente=g.gente;
  if(!g.ok||g.gente[C]!==2||g.gente['9|3']!==1||g.gente['7|2']!==0||'mala' in g.gente)falla('la gente conectada no se cuenta bien',g);if(v.gente[C]!==0)falla('la gente que se fue sigue contada',v);B.cerrar();}
 const nav=await abrirNavegador({ancho:1280,alto:800}),U='vecino-punto',A0={x:147.5,z:90,yaw:2.2};
@@ -52,6 +61,6 @@ try{const p=await nav.abrir('http://localhost:5181/ciudad?lugar=bogota&jugadores
  if(p.errores.length)falla('errores de la página',{e:p.errores.slice(0,3)});
 }finally{await nav.cerrar();}
 console.log(`multitud · ${[200,500].map(N=>{const m=R.multitud?.[N];return m?`${N} jugadores: ${m.visibles} a la vista, +${m.dLlamadas} llamadas de dibujo, +${m.dTri} triángulos (${m.porJugador} por jugador), +${m.dTex} texturas, ${m.carteles} carteles`:N+': —';}).join(' · ')} · detrás de la cámara ${R.multitud?.detras?.cubos??'—'} cubos`);
-console.log(`presencia · la gente conectada por ciudad: ${JSON.stringify(R.gente)} · el punto de otro jugador: a la vista, su personaje en la escena con su nombre (a ${R.delante?.esta?Math.hypot(R.delante.x-(A0.x-Math.sin(A0.yaw)*6),R.delante.z-(A0.z-Math.cos(A0.yaw)*6)).toFixed(2):'—'} m de su punto) · camina y lo sigue · detrás de la cámara: fuera de la escena y sin animar · vuelve y reaparece · deja de mandar y se va en ${PRESENCIA.vence} s · el juego mandó su punto ${R.sale?.enviados??'—'} veces`);
+console.log(`presencia · la gente conectada por ciudad: ${JSON.stringify(R.gente)} · cercanos: llegan ${JSON.stringify(R.cerca?.llegan)} de ${R.cerca?.hay}, en un mismo lugar ${R.cerca?.tope} · el punto de otro jugador: a la vista, su personaje en la escena con su nombre (a ${R.delante?.esta?Math.hypot(R.delante.x-(A0.x-Math.sin(A0.yaw)*6),R.delante.z-(A0.z-Math.cos(A0.yaw)*6)).toFixed(2):'—'} m de su punto) · camina y lo sigue · detrás de la cámara: fuera de la escena y sin animar · vuelve y reaparece · deja de mandar y se va en ${PRESENCIA.vence} s · el juego mandó su punto ${R.sale?.enviados??'—'} veces`);
 console.log(`fallas: ${[...fallas.values()].reduce((a,f)=>a+f.n,0)}`);for(const [k,f] of fallas)console.log(`  ${f.n}\t${k}\n${f.ej.map(e=>'        '+JSON.stringify(e).slice(0,400)).join('\n')}`);
 process.exit(fallas.size?1:0);

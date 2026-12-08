@@ -102,7 +102,15 @@ const ES_USUARIO=/^[\p{L}\p{N}_.-]{1,40}$/u;
 // aparece»): cada jugador manda su punto —dónde está, hacia dónde mira y si camina— unas veces por segundo y recibe los de los demás de esa
 // ciudad. Vive en la memoria del servidor, no en la base: un punto que no se renueva en PRESENCIA.vence segundos, se va. (Por ahora sobre el
 // mismo pedido HTTP: alcanza para probar en local; con muchos jugadores esto pasa a una conexión permanente.)
-export const PRESENCIA={cada:.25,vence:6,tope:2000,ciudades:50};// (ciudades: cuántas se cuentan de una vez en `gente`)
+// CERCANOS Y UNA FOTO POR CIUDAD (2026-12-07, Miguel: «sí, ataca el cuello de botella» —harness/pruebas/medir-carga.mjs: con 1000 en una ciudad
+// la CPU llegaba al tope y el 64% se iba en serializar la lista de TODOS para cada uno, 4 veces por segundo; 63 KB por respuesta—). Ahora:
+//  · una FOTO por ciudad, a lo sumo cada PRESENCIA.foto ms (y al entrar alguien o cambiar un cubo): cada punto se escribe UNA vez, ya en texto,
+//    en su celda de PRESENCIA.celda m;
+//  · a cada uno le llegan sólo los cercanos: las celdas alrededor de la suya, de adentro hacia afuera, hasta PRESENCIA.anillos anillos o
+//    PRESENCIA.vecinos puntos (el juego dibuja de cerca 160 caras y 24 nombres; de lejos, un cubo de unos píxeles);
+//  · en filas [u, x, y, z, yaw, anda, v] en vez de objetos con nombres, y la respuesta UNA vez por celda y por foto, ya en bytes: todos los de
+//    una celda reciben lo mismo —con su propia fila adentro, que el juego se salta—. Así cada pedido no arma nada: 500 → 2000 en una ciudad.
+export const PRESENCIA={cada:.25,vence:6,tope:2000,ciudades:50,foto:100,celda:48,anillos:3,vecinos:150};// (ciudades: cuántas se cuentan de una vez en `gente`)
 // (los cubos que se piden de una vez)
 export const CUBOS={lote:10};// (2026-12-05, el bloque alto: un diseño llega a 128 KB —uno de una imagen o dibujado a mano, de 6 a 26 KB—: de a 10, lo común son ~200 KB por respuesta)
 // LAS CUENTAS (2026-11-29, Miguel: «sigue como consideres mejor» → que nadie se haga pasar por otro): un nombre se PROTEGE con una clave.
@@ -161,6 +169,17 @@ function murales(db,q,plano,pixeles,google=null){
  const deDivisiones=ciudad=>{const m=new Map();for(const r of Q.divs.all(ciudad))for(const w of paredesDeDivisiones({lote:r.lote,nivel:r.nivel,unidad:r.unidad,prefijo:r.prefijo,y0:r.y0},JSON.parse(r.datos)))m.set(w.numero,w);return m;};
  const delPlano=(ciudad,numeros)=>{const P=plano?.(ciudad);if(!P)return {razon:'El servidor no tiene el plano de esa ciudad.'};const D=deDivisiones(ciudad),ws=[];for(const n of numeros){const w=P.paredes.get(String(n))||D.get(String(n));if(!w)return {razon:'La pared '+n+' no es pintable en esta ciudad.'};ws.push(w);}return {ws};};
  const puntos=new Map();/* (la presencia: ciudad → usuario → su punto) */
+ // (la foto de una ciudad: {t, sucia, celdas: Map(clave de celda → {us: [nombres], filas: [texto]})}; se rehace si pasó PRESENCIA.foto o está sucia)
+ const fotos=new Map(),celdaDe=(x,z)=>(Math.floor(x/PRESENCIA.celda)+32768)*65536+(Math.floor(z/PRESENCIA.celda)+32768);
+ const fotoDe=(clave,C,ahora)=>{let F=fotos.get(clave);if(F&&!F.sucia&&ahora-F.t<PRESENCIA.foto&&ahora>=F.t)return F;F={t:ahora,sucia:false,celdas:new Map(),listos:new Map(),hay:0};fotos.set(clave,F);
+  for(const [u,p] of C){if(ahora-p.t>PRESENCIA.vence*1000){C.delete(u);continue;}const k=celdaDe(p.x,p.z),c=F.celdas.get(k)||F.celdas.set(k,{us:[],filas:[]}).get(k);
+   c.us.push(u);c.filas.push(`[${JSON.stringify(u)},${p.x},${p.y},${p.z},${p.yaw},${p.anda},${versionDe(u)}]`);}F.hay=C.size;return F;};
+ // (la respuesta de la celda de (x, z) en esta foto, en bytes: las filas de las celdas de alrededor, anillo por anillo, hasta PRESENCIA.vecinos + 1
+ // —la de quien pide puede estar entre ellas—)
+ const respuestaDe=(F,x,z)=>{const k=celdaDe(x,z);let b=F.listos.get(k);if(b)return b;const ix=Math.floor(x/PRESENCIA.celda),iz=Math.floor(z/PRESENCIA.celda),out=[],tope=PRESENCIA.vecinos+1;
+  const toma=(i,j)=>{const c=F.celdas.get((i+32768)*65536+(j+32768));if(!c)return;for(let n=0;n<c.us.length&&out.length<tope;n++)out.push(c.filas[n]);};
+  for(let r=0;r<=PRESENCIA.anillos&&out.length<tope;r++){if(!r){toma(ix,iz);continue;}for(let d=-r;d<=r;d++){toma(ix+d,iz-r);toma(ix+d,iz+r);}for(let d=-r+1;d<=r-1;d++){toma(ix-r,iz+d);toma(ix+r,iz+d);}}
+  b=Buffer.from(`{"ok":true,"hay":${F.hay},"p":[${out.join(',')}]}`);F.listos.set(k,b);return b;};
  const QG={deSub:db.prepare('SELECT usuario FROM google WHERE sub=?'),pone:db.prepare('INSERT INTO google(sub,usuario,desde) VALUES(?,?,?)'),quita:db.prepare('DELETE FROM google WHERE usuario=?')};
  // EL CUBO DE CADA JUGADOR (2026-12-05, engine/cubo-diseno.js): su diseño, uno por usuario —no por ciudad—, con su versión. La presencia manda
  // la versión de cada uno (versionDe, en memoria) y el juego pide el diseño sólo cuando no lo tiene o cambió.
@@ -240,10 +259,12 @@ function murales(db,q,plano,pixeles,google=null){
   // más adelante): {ciudad, usuario, placa} → {ok, devueltos}; se le devuelve lo que pagó, para que la prueba siguiente tenga la misma plata.
   soltarCarro(o,ahora=new Date().toISOString()){const mal=base(o);if(mal)return {ok:false,razon:mal};if(!/^prueba/.test(o.usuario))return {ok:false,razon:'Por ahora los carros no se devuelven.'};
    return tx(()=>{const placa=String(o.placa||''),c=QV.uno.get(o.ciudad,placa,o.usuario);if(!c)return {ok:true,devueltos:0};QV.suelta.run(o.ciudad,placa,o.usuario);mover(o.ciudad,o.usuario,modeloDe(c.ref)?.precio||0,'devuelto',placa,ahora);return {ok:true,devueltos:1};});},
-  // Mi punto, y los de los demás: {ciudad, usuario, x, y, z, yaw, anda} → {ok, otros: [{u, x, y, z, yaw, anda, v}], hay} —v: la versión de su cubo, 0 el de fábrica—
+  // Mi punto, y los de CERCA: {ciudad, usuario, x, y, z, yaw, anda} → {ok, hay, p: [[u, x, y, z, yaw, anda, v]]} —v: la versión de su cubo, 0 el
+  //   de fábrica; hay: todos los de la ciudad; p puede traer mi propia fila—. Por HTTP va `crudo` (los bytes de su celda); `otros`, los demás en
+  //   objetos, para las pruebas.
   // EL CUBO: guardar el mío {ciudad, usuario, diseno: «base~RLE»} → {ok, v}; leer los de varios {ciudad, usuario, usuarios: […]} → {ok, cubos: {nombre: {v, d}}}
   cubo(o,ahora=new Date().toISOString()){const mal=base(o);if(mal)return {ok:false,razon:mal};const V=validarCubo(o.diseno);if(!V.ok)return {ok:false,razon:V.razon};
-   QK.pone.run(o.usuario,o.diseno,ahora);const v=QK.uno.get(o.usuario).version;versiones.set(o.usuario,v);return {ok:true,v};},
+   QK.pone.run(o.usuario,o.diseno,ahora);const v=QK.uno.get(o.usuario).version;versiones.set(o.usuario,v);for(const F of fotos.values())F.sucia=true;/* (la versión viaja en la foto) */return {ok:true,v};},
   cubos(o){const mal=base(o);if(mal)return {ok:false,razon:mal};const us=(Array.isArray(o.usuarios)?o.usuarios:[]).map(String).filter(u=>ES_USUARIO.test(u)).slice(0,CUBOS.lote),out={};
    for(const u of us){const r=QK.uno.get(u);if(r)out[u]={v:r.version,d:r.datos};}return {ok:true,cubos:out};},
   // LA GENTE CONECTADA (2026-12-06, Miguel: en la entrada, «que salga cuántas personas están en el país, luego en la ciudad»): {ciudades: [clave…]}
@@ -251,8 +272,10 @@ function murales(db,q,plano,pixeles,google=null){
   gente(o,ahora=Date.now()){const cs=(Array.isArray(o?.ciudades)?o.ciudades:[]).map(String).filter(c=>ES.ciudad.test(c)).slice(0,PRESENCIA.ciudades),gente={};
    for(const c of cs){const C=puntos.get(c);let n=0;if(C)for(const [u,p] of C){if(ahora-p.t>PRESENCIA.vence*1000)C.delete(u);else n++;}gente[c]=n;}return {ok:true,gente};},
   presencia(o,ahora=Date.now()){const mal=base(o);if(mal)return {ok:false,razon:mal};const n=v=>Number.isFinite(+v)?Math.round(+v*100)/100:0;let C=puntos.get(o.ciudad);if(!C)puntos.set(o.ciudad,C=new Map());
-   if(!C.has(o.usuario)&&C.size>=PRESENCIA.tope)return {ok:false,razon:'La ciudad está llena.'};C.set(o.usuario,{x:n(o.x),y:n(o.y),z:n(o.z),yaw:n(o.yaw),anda:o.anda?1:0,t:ahora});
-   const otros=[];for(const [u,p] of C){if(ahora-p.t>PRESENCIA.vence*1000){C.delete(u);continue;}if(u!==o.usuario)otros.push({u,x:p.x,y:p.y,z:p.z,yaw:p.yaw,anda:p.anda,v:versionDe(u)});}return {ok:true,otros,hay:C.size};},
+   const nuevo=!C.has(o.usuario);if(nuevo&&C.size>=PRESENCIA.tope)return {ok:false,razon:'La ciudad está llena.'};const yo={x:n(o.x),y:n(o.y),z:n(o.z),yaw:n(o.yaw),anda:o.anda?1:0,t:ahora};C.set(o.usuario,yo);
+   if(nuevo&&fotos.has(o.ciudad))fotos.get(o.ciudad).sucia=true;/* (el que entra aparece ya, no en la foto siguiente) */
+   const F=fotoDe(o.ciudad,C,ahora),b=respuestaDe(F,yo.x,yo.z),r={ok:true,hay:F.hay};
+   Object.defineProperty(r,'crudo',{value:b});Object.defineProperty(r,'otros',{get:()=>JSON.parse(b).p.filter(f=>f[0]!==o.usuario).slice(0,PRESENCIA.vecinos).map(([u,x,y,z,yaw,anda,v])=>({u,x,y,z,yaw,anda,v}))});return r;},
   // LAS CUENTAS: {usuario, clave} → {ok, usuario, token}
   registrar(o,ahora=new Date().toISOString()){const u=String(o?.usuario||'');if(!ES_USUARIO.test(u))return {ok:false,razon:'Ese nombre no es válido.'};const mal=claveMal(o?.clave);if(mal)return {ok:false,razon:mal};
    if(QC.cuenta.get(u))return {ok:false,razon:'Ese nombre ya tiene cuenta: entra con su clave.'};const sal=randomBytes(16).toString('hex');QC.crea.run(u,sal,huellaDe(o.clave,sal),ahora);return {ok:true,usuario:u,token:sesionNueva(u,ahora),nueva:true};},
@@ -312,7 +335,7 @@ function murales(db,q,plano,pixeles,google=null){
 // El pedido HTTP (lo usa el servidor de desarrollo, vite.config.js): GET /api/pintura?ciudad=1|3 · POST /api/pintura {ciudad, …}
 // (antes(ciudad): una promesa que deja listo el plano de esa ciudad —vite.config.js—, antes de una acción de los murales)
 export function atender(base,{antes=null}={}){return (req,res,next)=>{const u=new URL(req.url,'http://x');if(u.pathname!=='/api/pintura')return next();
- const di=(c,o)=>{res.statusCode=c;res.setHeader('content-type','application/json');res.setHeader('cache-control','no-store');res.end(JSON.stringify(o));};
+ const di=(c,o)=>{res.statusCode=c;res.setHeader('content-type','application/json');res.setHeader('cache-control','no-store');res.end(o?.crudo!=null?o.crudo:JSON.stringify(o));};/* (crudo: la respuesta ya armada —la presencia, en bytes—) */
  if(req.method==='GET'&&u.searchParams.get('config'))return di(200,base.configuracion());
  if(req.method==='GET'&&u.searchParams.get('marca')){const r=base.marca(u.searchParams.get('ciudad'));return di(r.error?400:200,r);}
  if(req.method==='GET'){const c=u.searchParams.get('ciudad'),r=base.leer(c);if(!r.error&&base.murales)Object.assign(r,{murales:base.murales(c,u.searchParams.get('usuario'),undefined,req.headers['x-sesion']||null)});return di(r.error?400:200,r);}

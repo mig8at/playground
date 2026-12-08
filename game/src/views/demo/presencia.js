@@ -14,7 +14,7 @@ import * as THREE from 'three';
 import {CUBO,geoCubo6,pixelesDeFabrica,pixelesDeDiseno,colorDe,colorBaseCubo,faseCubo,meceDe} from '../../lib/cubo3d.js';
 import {accionMural} from '../../lib/pinturaGuardada.js';
 import {etiquetar} from '../../lib/capas3d.js';
-export const PRESENCIA={cubosCada:1,cada:.25,suave:8,salto:12,nombreAlto:1.95,cartelCerca:18,carteles:24,capacidad:512,lejos:[14,26],lote:10,lugaresCada:.5,lugaresPorVez:8};
+export const PRESENCIA={olvido:1.5,cubosCada:1,cada:.25,suave:8,salto:12,nombreAlto:1.95,cartelCerca:18,carteles:24,capacidad:512,lejos:[14,26],lote:10,lugaresCada:.5,lugaresPorVez:8};
 // LUGARES POR CERCANÍA (2026-12-05, caras de 64 px: en el atlas de 2048 caben 160 cubos, no 672): el lugar del atlas es de los ATLAS.lugares
 // jugadores más cerca de la cámara —se reparte cada `lugaresCada` s, a lo sumo `lugaresPorVez` escrituras por vez—; el que no tiene lugar se
 // dibuja entero de su color base, como ya se ve de lejos (lejos: a 14 m empieza a fundirse, a 26 m es sólo su color).
@@ -57,14 +57,19 @@ export function crearPresencia(X){
   const conocido=q.v&&disenos.get(u)?.v===q.v?disenos.get(u):null;const p={u,v:conocido?q.v:0,lugar:-1,base:conocido?colorBaseCubo(conocido.d,u):colorDe(u),cartel:cartel(u),x:q.x,y:q.y,z:q.z,yaw:q.yaw,tx:q.x,ty:q.y,tz:q.z,tyaw:q.yaw,anda:!!q.anda,fase:0,oculto:false};
   people.push(p);porNombre.set(u,p);return p;}
  function quitar(p){const i=people.indexOf(p);if(i>=0)people.splice(i,1);porNombre.delete(p.u);if(p.lugar>=0)libres.push(p.lugar);group.remove(p.cartel);p.cartel.material.map?.dispose();p.cartel.material.dispose();}
- function recibir(otros){const vistos=new Set();for(const q of otros||[]){vistos.add(q.u);const p=porNombre.get(q.u)||nuevo(q.u,q);if(!p)continue;p.tx=q.x;p.ty=q.y;p.tz=q.z;p.tyaw=q.yaw;p.anda=!!q.anda;
+ function recibir(otros){const vistos=new Set(),ahora=performance.now();for(const q of otros||[]){vistos.add(q.u);const p=porNombre.get(q.u)||nuevo(q.u,q);if(!p)continue;p.visto=ahora;p.tx=q.x;p.ty=q.y;p.tz=q.z;p.tyaw=q.yaw;p.anda=!!q.anda;
    /* (su cubo cambió: el de fábrica, el que ya tenemos, o se pide) */{const v=q.v|0;if(v!==p.v){if(!v||disenos.get(p.u)?.v===v)ponCubo(p,v);else pendientes.add(p.u);}}
    /* (un salto largo —entró a un edificio, apareció en otra parte—: derecho allá, sin deslizarse) */if(Math.hypot(p.tx-p.x,p.tz-p.z)>PRESENCIA.salto||Math.abs(p.ty-p.y)>4){p.x=p.tx;p.y=p.ty;p.z=p.tz;}}
-  for(const p of [...people])if(!vistos.has(p.u))quitar(p);}
+  /* (el que no vino: se quita —se fue de la ciudad, o salió de los cercanos—; si es lo segundo y está en el borde, entra y sale, así que se le da
+   PRESENCIA.olvido s antes de quitarlo; una lista vacía a propósito —sin servidor, la base sin contestar— los quita a todos ya) */
+  for(const p of [...people])if(!vistos.has(p.u)&&(!vistos.size||ahora-(p.visto??0)>PRESENCIA.olvido*1000))quitar(p);}
+ // (las filas del servidor —[u, x, y, z, yaw, anda, v], servidor/pintura.mjs presencia— en puntos, sin la mía: la respuesta es la misma para
+ // toda mi celda)
+ const dePuntos=r=>r.p?r.p.filter(f=>f[0]!==X.yo).map(([u,x,y,z,yaw,anda,v])=>({u,x,y,z,yaw,anda,v})):r.otros;
  // (cada cuadro: mandar y pedir a su ritmo, llevar a cada uno hacia su punto y armar la malla con los que se ven)
  const _m=new THREE.Matrix4(),_q=new THREE.Quaternion(),_p=new THREE.Vector3(),_s=new THREE.Vector3(1,1,1),_y=new THREE.Vector3(0,1,0);
  function update(dt){if(!pausa&&(reloj-=dt)<=0&&!pidiendo&&X.world&&X.player){reloj=PRESENCIA.cada;pidiendo=true;const pl=X.player,W=X.world;
-   accionMural(X.seed.value,X.team.value,X.yo,{accion:'presencia',x:pl.x,y:pl.feet||0,z:pl.z,yaw:X.yawDe(),anda:X.andando()?1:0}).then(r=>{if(X.world!==W||pausa)return;if(r?.ok){enviados++;hay=r.hay||0;recibir(r.otros);}else recibir([]);}).finally(()=>{pidiendo=false;});}
+   accionMural(X.seed.value,X.team.value,X.yo,{accion:'presencia',x:pl.x,y:pl.feet||0,z:pl.z,yaw:X.yawDe(),anda:X.andando()?1:0}).then(r=>{if(X.world!==W||pausa)return;if(r?.ok){enviados++;hay=r.hay||0;recibir(dePuntos(r));}else recibir([]);}).finally(()=>{pidiendo=false;});}
   if(pendientes.size&&!pidiendoCubos&&(relojCubos-=dt)<=0&&X.world){relojCubos=PRESENCIA.cubosCada;pidiendoCubos=true;const us=[...pendientes].slice(0,PRESENCIA.lote);
    accionMural(X.seed.value,X.team.value,X.yo,{accion:'cubos',usuarios:us}).then(r=>{if(!r?.ok)return;pedidosCubos++;for(const u of us){pendientes.delete(u);const c=r.cubos?.[u];if(!c)continue;disenos.set(u,c);const p=porNombre.get(u);if(p)ponCubo(p,c.v);}}).finally(()=>{pidiendoCubos=false;});}
   const k=1-Math.exp(-PRESENCIA.suave*dt),cam=X.camera?.position,cerca=[];let n=0;
