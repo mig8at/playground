@@ -19,7 +19,8 @@
 // --rapido: sólo llegar (sin girar ni caminar).
 // A TODO COLOR (2026-12-08, Miguel, sobre un lienzo estilo Paint: «sí, pruébalo»): --color=<calidad 1–100> pone la imagen sin la paleta —el
 // promedio tal cual— y escribe las baldosas en WebP con esa calidad (servidor/pieles.mjs escribirBaldosasColor); las codifica el navegador,
-// como lo haría el editor. Las paredes de casas llevan el arte de prueba con los colores de la paleta. --plano sale entonces a todo color.
+// como lo haría el editor. Las paredes de casas llevan el arte de prueba con los colores de la paleta. Desde el mismo día, el formato va por
+// obra: las piezas de pocos colores salen en PNG de paleta sin pérdida, y el resto en WebP (se reporta cuánto pesa cada formato). --plano sale entonces a todo color.
 // Uso: node --import ./harness/pruebas/registrar-cache.mjs harness/pruebas/medir-baldosas.mjs [--densidad=1|2] [--arte=detallado|grueso] [--imagen=<ppm>] [--color=<calidad>] [--plano=<png>] [--rapido] [--red=0 | 20] [--captura=<png>] [--json]
 import {createServer} from 'vite';
 import net from 'node:net';
@@ -108,6 +109,7 @@ try{
  const ed=[...porEdificio.values()],pieles={};for(const f of I.niveles){const o=ed.map(q=>[q.b[f],q.n[f]]).sort((a,b)=>a[0]-b[0]);pieles[f]={menor:o[0],medio:o[o.length>>1],mayor:o.at(-1)};}
  S.baldosas={piezas:piezas.length,fachadas:fachadas.length,paredes:paredesN,edificios:ed.length,archivos:I.archivos,bytes:I.bytes,porNivel:I.porNivel,pieles};
  log(`Baldosas por pieza · densidad ${(5/DENS).toFixed(1)} cm por píxel${COLOR?` · a todo color, WebP calidad ${COLOR}`:''}${DENS>1&&!IM?`, arte ${ARTE}`:''} · ciudad 1|3 · ${paredesN} paredes de afuera, todas pintadas, en ${piezas.length} piezas (${fachadas.length} fachadas enteras de ${ed.length} edificios y ${piezas.length-fachadas.length} paredes de casas) · ${I.archivos} baldosas, ${mb(I.bytes)} · ${Object.entries(I.porNivel).map(([f,v])=>`×${f}: ${v.archivos} (${mb(v.bytes)})`).join(' · ')}`);
+ if(I.porFormato)log(`  POR OBRA (hasta ${255} colores, PNG de paleta sin pérdida; más, WebP): ${Object.entries(I.porFormato).map(([k,v])=>`${k}: ${v.piezas} piezas, ${v.archivos} baldosas, ${mb(v.bytes)}`).join(' · ')}`);
  log(`  LA PIEL ENTERA DE UN EDIFICIO (todas sus fachadas): ${I.niveles.map(f=>`×${f}: ${['menor','medio','mayor'].map(k=>`${(pieles[f][k][0]/1024).toFixed(0)} KB en ${pieles[f][k][1]}`).join(' / ')}`).join(' · ')}  (menor / del medio / mayor)`);
  AV.paso('abrir la ciudad con baldosas',{limite:240});p=await nav.abrir(URL0+'&baldosas=1');
  if(RED){await p.cdp('Network.enable');await p.cdp('Network.emulateNetworkConditions',{offline:false,latency:30,downloadThroughput:RED*125000,uploadThroughput:RED*125000/4});}
@@ -120,7 +122,7 @@ try{
  S.llegar={msPiezas:e.msPiezas,asentado:e.asentado,tIndice:e.tIndice,tPrimera:e.tPrimera,listas:e.listas,bytes:e.bytes,visibles:e.visibles,dibujadas:e.dibujadas,serie:llegar};
  await espera(3000);S.quieto=JSON.parse(await p.evaluar(LEER));
  if(CAPTURA)writeFileSync(CAPTURA,Buffer.from(await p.captura(),'base64'));
- if(RAPIDO){AV.fin();log(`  LLEGAR: todo lo que se ve completo a los ${S.llegar.asentado!=null?(S.llegar.asentado/1000).toFixed(1)+' s':'—'} · ${S.llegar.listas} baldosas, ${mb(S.llegar.bytes)} · quieto: ${S.quieto.fps} cuadros/s`);throw Object.assign(Error('rápido'),{rapido:true});}
+ if(RAPIDO){AV.fin();log(`  LLEGAR: todo lo que se ve completo a los ${S.llegar.asentado!=null?(S.llegar.asentado/1000).toFixed(1)+' s':'—'} · ${S.llegar.listas} baldosas, ${mb(S.llegar.bytes)} · quieto: ${S.quieto.fps} cuadros/s · ${e.pedidas} pedidas, ${e.errores} errores${p.errores.length?' · la página: '+[...new Set(p.errores)].slice(0,3).join(' · '):''}`);throw Object.assign(Error('rápido'),{rapido:true});}
  // GIRAR
  AV.paso('girar: una vuelta en 8 pasos',{limite:120});const girar=[];
  for(let k=1;k<=8;k++){const b0=(await est()).bytes,n0=(await est()).listas;await p.evaluar(`(()=>{const d=window.__demo;d.euler.set(0,${A0.yaw}+${k}*Math.PI/4,0,'YXZ');d.camera.quaternion.setFromEuler(d.euler);d.reiniciarBaldosas();return 1;})()`);

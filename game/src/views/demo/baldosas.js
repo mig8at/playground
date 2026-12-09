@@ -36,14 +36,14 @@ export function crearBaldosas(X){
  function paredes(){ws=[];const px=I.px;for(const [id,e] of Object.entries(I.piezas||{})){const m=e.muro;if(!m?.c||!m?.n)continue;
    const M={c:m.c,n:m.n,y0:m.y0||0,ancho:m.ancho,alto:m.alto,plano:m.plano},F=marcoDe(M),off=m.plano==='h'?BALDOSAS_J.acostada:(m.sale||0)+BALDOSAS_J.delante,cu=e.u0+e.cols*px/2,cv=e.vb+e.rows*px/2,b={};
    for(const f of I.niveles){const vs=String(e.b[f]||'').split(','),rc=Math.ceil(e.cols/f);b[f]={vs,ni:Math.ceil(rc/lado),nj:Math.ceil(Math.ceil(e.rows/f)/lado)};}
-   ws.push({num:id,lote:/^\d+$/.test(e.lote)?+e.lote:null,L:{cols:e.cols,rows:e.rows,px,du:e.u0,dy:e.vb},F,off,b,c:new THREE.Vector3(F.O[0]+F.T[0]*cu+F.U[0]*cv,F.O[1]+F.T[1]*cu+F.U[1]*cv,F.O[2]+F.T[2]*cu+F.U[2]*cv),N:new THREE.Vector3(...F.N),r:Math.hypot(e.cols,e.rows)*px/2});}
+   ws.push({num:id,ext:e.ext||I.ext||'png',lote:/^\d+$/.test(e.lote)?+e.lote:null,L:{cols:e.cols,rows:e.rows,px,du:e.u0,dy:e.vb},F,off,b,c:new THREE.Vector3(F.O[0]+F.T[0]*cu+F.U[0]*cv,F.O[1]+F.T[1]*cu+F.U[1]*cv,F.O[2]+F.T[2]*cu+F.U[2]*cv),N:new THREE.Vector3(...F.N),r:Math.hypot(e.cols,e.rows)*px/2});}
   E.paredes=ws.length;}
- const clave=(w,f,i,j)=>`${w.num}-${f}-${i}-${j}.${w.b[f].vs[j*w.b[f].ni+i]}`;
+ const clave=(w,f,i,j)=>`${w.num}-${f}-${i}-${j}.${w.b[f].vs[j*w.b[f].ni+i]}.${w.ext}`;/* (con la extensión de su pieza: cada obra va en su formato —servidor/pieles.mjs escribirBaldosasColor—) */
  // (las baldosas de una pared en un detalle: [{i, j, clave}] —sin las vacías—)
  const deNivel=(w,f)=>{const B=w.b[f],out=[];for(let j=0;j<B.nj;j++)for(let i=0;i<B.ni;i++)if(B.vs[j*B.ni+i])out.push({i,j,f,k:clave(w,f,i,j)});return out;};
  // (pedir: a la cola, por prioridad —menor primero—)
  const quiere=(k,p)=>{if(lugares.has(k)||pidiendo.has(k))return;cola.push({k,p});};
- async function traer(k,W){pidiendo.add(k);enCurso++;E.pedidas++;try{const r=await fetch(`/pieles/${X.seed.value}-${X.team.value}/b/${k}.${I.ext||'png'}`);if(!r.ok)throw Error(r.status);const b=await r.blob();
+ async function traer(k,W){pidiendo.add(k);enCurso++;E.pedidas++;try{const r=await fetch(`/pieles/${X.seed.value}-${X.team.value}/b/${k}`);if(!r.ok)throw Error(r.status);const b=await r.blob();
    const bmp=await createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none'});if(X.world!==W){bmp.close?.();return;}E.bytes+=b.size;listasParaSubir.push({k,bmp});E.tPrimera??=performance.now()-E.t0;}
   catch{E.errores++;}finally{enCurso--;pidiendo.delete(k);}}
  // (subir al atlas: un lugar libre, o el de la que hace más que no se usa —y que no se está dibujando—)

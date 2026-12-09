@@ -67,7 +67,7 @@ export function crearPieles({datos}){const raiz=path.resolve(datos,PIELES.carpet
 // se escriben. El índice (baldosas.json), por pieza: su lote, su grilla, dónde va —el muro sobre el que va (c, n, y0, ancho, alto, sale,
 // plano) y dónde empieza su lienzo en él (u0 desde su borde izquierdo, vb desde su pie, en m)— y, por nivel, las versiones de sus baldosas.
 // piezas: [{id, lote, cols, rows, d: Uint8Array cols×rows (0: nada —sin pintar, ventana, puerta—), muro: {c, n, y0, ancho, alto, sale, plano}, u0, vb}]
-export const BALDOSAS={lado:128,niveles:[1,4,16],carpeta:'b'};
+export const BALDOSAS={lado:128,niveles:[1,4,16],carpeta:'b',colores:255};
 export function escribirBaldosas(datos,clave,piezas,{px=GRAFITI.px}={}){/* (px: el tamaño de un píxel en m —otra densidad, para medirla: harness/pruebas/medir-baldosas.mjs --densidad—) */const dir=path.join(datos,PIELES.carpeta,carpetaCiudad(clave),BALDOSAS.carpeta);mkdirSync(dir,{recursive:true});
  const out={},B=BALDOSAS.lado;let archivos=0,bytes=0;const porNivel={};
  for(const P of piezas){const g={cols:P.cols,rows:P.rows,d:P.d},e={lote:String(P.lote),cols:P.cols,rows:P.rows,muro:P.muro,u0:P.u0,vb:P.vb,b:{},bytes:{}};
@@ -84,23 +84,39 @@ export function escribirBaldosas(datos,clave,piezas,{px=GRAFITI.px}={}){/* (px: 
 // niveles, nombres con versión e índice— pero cada pieza trae su color libre (rgba: cols × rows × 4; alfa 0, nada) y cada baldosa sale en el
 // formato que dé codificar —WebP, en la prueba: lo codifica el navegador, como lo haría el editor de quien pinta—. El índice dice su ext.
 // codificar([{w, h, rgba}]) → Promise<[Buffer]>: de a varias, para no pagar el viaje por cada una.
+// EL FORMATO, POR OBRA (2026-12-08, Miguel: «sí, por obra» —el WebP con pérdida comprime peor que la paleta justo el pixel art, y le mancha
+// los bordes—): una pieza de hasta BALDOSAS.colores colores va sin pérdida, en PNG de paleta con sus propios colores —sus niveles gruesos
+// con el color que más se repite, como reducir: no inventan colores—; una de más colores —dibujo libre, foto—, con codificar. Cada pieza
+// dice su ext en el índice.
 // (un nivel más grueso a todo color: una celda está pintada si lo está al menos la mitad de sus píxeles —como reducir—, con el promedio de ellos)
 export function reducirColor(g,f){if(!(f>1))return g;const cols=Math.ceil(g.cols/f),rows=Math.ceil(g.rows/f),o=new Uint8Array(cols*rows*4);
  for(let F=0;F<rows;F++)for(let C=0;C<cols;C++){const f0=F*f,c0=C*f,f1=Math.min(g.rows,f0+f),c1=Math.min(g.cols,c0+f);let total=0,n=0,r=0,gg=0,b=0;
   for(let y=f0;y<f1;y++)for(let x=c0;x<c1;x++){const i=(y*g.cols+x)*4;total++;if(g.rgba[i+3]){n++;r+=g.rgba[i];gg+=g.rgba[i+1];b+=g.rgba[i+2];}}
   if(n*2>=total&&n){const i=(F*cols+C)*4;o[i]=r/n;o[i+1]=gg/n;o[i+2]=b/n;o[i+3]=255;}}
  return {cols,rows,rgba:o};}
+// (los colores de una pieza, si son pocos: {paleta: ['#rrggbb'…] —la 0, nada—, d: índices}; si pasan de n, null)
+export function paletaDe(rgba,n=BALDOSAS.colores){const m=new Map(),d=new Uint8Array(rgba.length>>2),paleta=[null];
+ for(let i=0,p=0;i<rgba.length;i+=4,p++){if(!rgba[i+3])continue;const c=rgba[i]<<16|rgba[i+1]<<8|rgba[i+2];let k=m.get(c);if(k===undefined){if(m.size>=n)return null;k=m.size+1;m.set(c,k);paleta.push('#'+c.toString(16).padStart(6,'0'));}d[p]=k;}
+ return {paleta,d};}
 export async function escribirBaldosasColor(datos,clave,piezas,{px=GRAFITI.px,codificar,ext='webp',deA=48}={}){const dir=path.join(datos,PIELES.carpeta,carpetaCiudad(clave),BALDOSAS.carpeta);mkdirSync(dir,{recursive:true});
- const out={},B=BALDOSAS.lado;let archivos=0,bytes=0;const porNivel={};let cola=[];
+ const out={},B=BALDOSAS.lado;let archivos=0,bytes=0;const porNivel={},porFormato={};let cola=[];
+ const cuenta=(fmt,f,n)=>{archivos++;bytes+=n;const Q=porNivel[f]||(porNivel[f]={archivos:0,bytes:0});Q.archivos++;Q.bytes+=n;const X=porFormato[fmt]||(porFormato[fmt]={piezas:0,archivos:0,bytes:0});X.archivos++;X.bytes+=n;};
  const vaciar=async()=>{if(!cola.length)return;const l=cola;cola=[];const bufs=await codificar(l.map(t=>({w:t.w,h:t.h,rgba:t.rgba})));
-  l.forEach((t,k)=>{const buf=bufs[k],v=createHash('sha1').update(buf).digest('hex').slice(0,8);writeFileSync(path.join(dir,`${t.nombre}.${v}.${ext}`),buf);t.vs[t.idx]=v;t.e.bytes[t.f]+=buf.length;archivos++;bytes+=buf.length;
-   const Q=porNivel[t.f]||(porNivel[t.f]={archivos:0,bytes:0});Q.archivos++;Q.bytes+=buf.length;});};
+  l.forEach((t,k)=>{const buf=bufs[k],v=createHash('sha1').update(buf).digest('hex').slice(0,8);writeFileSync(path.join(dir,`${t.nombre}.${v}.${ext}`),buf);t.vs[t.idx]=v;t.e.bytes[t.f]+=buf.length;cuenta(ext,t.f,buf.length);});};
  const vss=[];
  for(const P of piezas){const g={cols:P.cols,rows:P.rows,rgba:P.rgba},e={lote:String(P.lote),cols:P.cols,rows:P.rows,muro:P.muro,u0:P.u0,vb:P.vb,b:{},bytes:{}};
+  const pal=paletaDe(P.rgba);e.ext=pal?'png':ext;(porFormato[e.ext]||(porFormato[e.ext]={piezas:0,archivos:0,bytes:0})).piezas++;
+  if(pal){const gi={cols:P.cols,rows:P.rows,d:pal.d,colores:pal.paleta.length};
+   for(const f of BALDOSAS.niveles){const r=reducir(gi,f),ni=Math.ceil(r.cols/B),nj=Math.ceil(r.rows/B),vs=[];e.bytes[f]=0;
+    for(let j=0;j<nj;j++)for(let i=0;i<ni;i++){const tc=Math.min(B,r.cols-i*B),tr=Math.min(B,r.rows-j*B),img=new Uint8Array(tc*tr);let hay=false;
+     for(let y=0;y<tr;y++)for(let x=0;x<tc;x++){const v=r.d[(j*B+y)*r.cols+i*B+x];if(v){img[y*tc+x]=v;hay=true;}}
+     if(!hay){vs.push('');continue;}const png=pngPaleta(tc,tr,img,pal.paleta),v=createHash('sha1').update(png).digest('hex').slice(0,8);writeFileSync(path.join(dir,`${P.id}-${f}-${i}-${j}.${v}.png`),png);vs.push(v);e.bytes[f]+=png.length;cuenta('png',f,png.length);}
+    e.b[f]=vs.join(',');}
+   out[P.id]=e;continue;}
   for(const f of BALDOSAS.niveles){const r=reducirColor(g,f),ni=Math.ceil(r.cols/B),nj=Math.ceil(r.rows/B),vs=[];e.bytes[f]=0;vss.push([e,f,vs]);
    for(let j=0;j<nj;j++)for(let i=0;i<ni;i++){const tc=Math.min(B,r.cols-i*B),tr=Math.min(B,r.rows-j*B),img=new Uint8Array(tc*tr*4);let hay=false;
     for(let y=0;y<tr;y++){const s=((j*B+y)*r.cols+i*B)*4;img.set(r.rgba.subarray(s,s+tc*4),y*tc*4);}for(let k=3;k<img.length;k+=4)if(img[k]){hay=true;break;}
     vs.push('');if(!hay)continue;cola.push({nombre:`${P.id}-${f}-${i}-${j}`,w:tc,h:tr,rgba:img,vs,idx:vs.length-1,e,f});if(cola.length>=deA)await vaciar();}}
   out[P.id]=e;}
  await vaciar();for(const [e,f,vs] of vss)e.b[f]=vs.join(',');
- const indice={ciudad:clave,lado:B,niveles:BALDOSAS.niveles,px,ext,piezas:out,archivos,bytes,porNivel};writeFileSync(path.join(dir,'..','baldosas.json'),JSON.stringify(indice));return indice;}
+ const indice={ciudad:clave,lado:B,niveles:BALDOSAS.niveles,px,piezas:out,archivos,bytes,porNivel,porFormato};writeFileSync(path.join(dir,'..','baldosas.json'),JSON.stringify(indice));return indice;}
