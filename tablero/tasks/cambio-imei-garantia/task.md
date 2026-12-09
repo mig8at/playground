@@ -81,12 +81,13 @@ ramas: legacy-backend:CORE-654, frontend-monorepo:CORE-654, merchant-gateways:CO
   Termina con el cambio en la pila: HTTP de cada paso, el estado final de los dos IMEI en la plataforma y la fila de
   `device_swaps`. ⚠ Un virtual listo está en Ready For Use; un equipo real del cambio estaría `Active`: liberar uno
   activo sigue sin medirse (pide un teléfono físico).
-- [ ] Mergear el freno del equipo sin activar: legacy-backend [#2267](https://github.com/Creditop-SAS/legacy-backend/pull/2267)
+- [x] Mergear el freno del equipo sin activar: legacy-backend [#2267](https://github.com/Creditop-SAS/legacy-backend/pull/2267)
   (qa) y [#2268](https://github.com/Creditop-SAS/legacy-backend/pull/2268) (lab), frontend-monorepo
   [#1705](https://github.com/Creditop-SAS/frontend-monorepo/pull/1705) (qa) y
-  [#1706](https://github.com/Creditop-SAS/frontend-monorepo/pull/1706) (lab) (los dos del front, mergeados el 2026-12-09). Termina cuando en lab, buscando un crédito
-  cuyo equipo quedó en cola, al lado del IMEI actual se lee «Enrolado → Sin activar» y el IMEI nuevo queda apagado; y uno
-  listo dice «Enrolado → Desbloqueado → Liberado» (los dos últimos en gris: el teléfono no se conectó) y deja pedir el cambio.
+  [#1706](https://github.com/Creditop-SAS/frontend-monorepo/pull/1706) (lab), mergeados y desplegados el 2026-12-09.
+  Visto en lab ese día (CeluRD Test): la 505585 (equipo enrolado el 12-07, en cola) dice «Enrolado → Sin activar»; la
+  502008 (virtual listo) dice «Enrolado → Desbloqueado → Liberado», los dos últimos en gris, con el IMEI nuevo
+  habilitado. La 505585 tiene además su cambio 2 en «falta liberar el anterior» desde el 12-07 (se reintenta cada 10 min).
 - [ ] Decidir qué se hace con un equipo que no se va a activar nunca (uno dañado de fábrica): los PR de arriba eligen «no
   se cambia hasta que se active» y el caso se resuelve a mano. Depende de: producto — dejarlo así, o cambiarlo igual y
   liberar el anterior con `reason=SOLD_FOR_CASH` (en Idle con cola la plataforma contesta `DEVICE_INVALID_STATE`: está
