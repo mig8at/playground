@@ -1,29 +1,35 @@
 # bo — el backoffice de Creditop por consola
 
 `bin/bo` hace por consola las operaciones del día del backoffice nuevo (comercios, puntos de venta, entidades, flags,
-usuarios) contra la misma API que usa la pantalla, con la sesión de Miguel. La tarea con el plan de comandos:
+usuarios) contra la misma API que usa la pantalla, con la sesión de Miguel. **Es un atajo de `bin/pg backoffice`**: el
+cliente vive en el conector [`connectors/backoffice`](../connectors/backoffice) y los comandos en
+[`cmd/pg/backoffice.go`](../cmd/pg/backoffice.go), así que cualquier herramienta o agente lo usa igual
+(`bin/pg backoffice merchant show 372 --json`). La tarea con el plan de comandos:
 [`tablero/tasks/bo/task.md`](../tablero/tasks/bo/task.md).
 
 ## Cómo se conecta
 
 El backoffice no deja pegarle a los servicios desde afuera: su servidor (el BFF) adjunta el token de staff de la sesión y
 reenvía `/api/backoffice/*` a legacy-backend y `/backoffice/merchant-api-service/*` a merchant-api (knowledge:
-[backoffice-merchants](../knowledge/backoffice-merchants/rules.md)). `bo` le habla a ese BFF por HTTP con la cookie de
-la sesión:
+[backoffice-merchants](../knowledge/backoffice-merchants/rules.md)). El conector le habla a ese BFF por HTTP con la
+cookie de la sesión:
 
-1. `bin/bo connect [--env dev|prod]` abre una pestaña del backoffice en el Chrome de Miguel (por Jarvis), lee las
-   cookies httpOnly de la sesión (`bo_session`, `_session`, `merchant_context`…) y las guarda en el Llavero:
-   llavero `backoffice`, clave `COOKIE_DEV` o `COOKIE_PROD`. No ve ni escribe contraseñas: si Chrome no tiene sesión, lo
-   dice y Miguel entra a mano.
-2. Cada comando corre dentro de `pg vault run --ring backoffice`, que pone la cookie como variable de entorno sin
-   mostrarla. Un pedido tarda unos 2 s, sin navegador.
+1. `bin/bo connect [--env dev|prod]` abre una pestaña del backoffice en el Chrome de Miguel (por Jarvis,
+   `connectors/backoffice/connect.ts`), lee las cookies httpOnly de la sesión (`bo_session`, `_session`,
+   `merchant_context`…) y se las pasa al conector por stdin, que las guarda en
+   `connectors/.auth/sessions/backoffice-<ambiente>.json` (600, fuera de git), con su vencimiento. No ve ni escribe
+   contraseñas: si Chrome no tiene sesión, lo dice y Miguel entra a mano. `--from-env` toma la cookie de
+   `COOKIE_<AMBIENTE>` (así se pasó la del Llavero el 2026-12-09, sin mostrarla).
+2. `bin/bo status` dice qué sesiones hay y hasta cuándo valen; `bin/bo logout --env dev` borra una. Un pedido tarda
+   unos 2 s, sin navegador.
 3. Si la sesión venció (401 o redirección al login), el comando sale con 3 y dice que hay que volver a conectarse.
    Medido el 2026-12-09: `bo_session` dura un mes.
 
 ## Ambientes
 
 - `dev` (por defecto): `backoffice.dev.creditop.com`. La base es la compartida de dev, qa y staging, y legacy-backend es
-  el despliegue de `lab`. **Escribir acá es escribir en la base del equipo**: se hace con el sí de Miguel.
+  el despliegue de `lab`. **Escribir acá es escribir en la base del equipo**: se hace con el sí de Miguel, y el conector
+  lo niega sin `I_KNOW_THIS_TOUCHES_SHARED_DEV=1` exportada a mano en la shell (F-53). `qa` y `staging` son alias de dev.
 - `prod`: `backoffice.creditop.com`. Leer, sí. Un comando que escribe se niega sin `--yes-prod`, y ese flag lo pone
   Miguel a mano: Claude no escribe en producción.
 - `local`: el backoffice corriendo en tu Mac contra la base local de Docker (`BO_LOCAL_URL`, por defecto
@@ -67,8 +73,10 @@ impide operar (`blocks`), cada regla con la pestaña que la arregla. Con eso, el
 
 ## Reglas al sumar un comando
 
-- Un comando es `sustantivo verbo` (`merchant show`, `branch create`) y vive en `bo/commands.ts` con su grupo, su uso,
-  su resumen y `writes: true` si escribe.
+- Un comando es `sustantivo verbo` (`merchant show`, `branch create`) y vive en `boCommands` de
+  `cmd/pg/backoffice.go` con su grupo, su uso, su resumen y `writes: true` si escribe: así pasa por la guarda
+  (`backoffice.CheckWrite`). Lo que sirve a más de un comando (buscar el comercio, el pdv, la entidad, un catálogo) va
+  en el conector (`connectors/backoffice/lookup.go`).
 - Todo comando acepta `--json` (la respuesta tal cual, para un agente) y el comercio por id o por nombre.
 - La ruta sale del código de `main` (`Modules/Backoffice/routes/backoffice.php` en legacy-backend, y el proveedor de
   datos de `apps/backoffice` para lo que va a merchant-api), no de adivinar: el cuerpo que pide cada `POST`/`PUT` está

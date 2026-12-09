@@ -12,7 +12,7 @@ jira_title: ""
 
 ## Pendientes
 
-- [x] Conectarse con la sesión de Chrome y guardarla en el Llavero: `bin/bo connect` deja `COOKIE_DEV` y las lecturas
+- [x] Conectarse con la sesión de Chrome: `bin/bo connect` la guarda (desde el 2026-12-09 en `connectors/.auth`, antes en el Llavero) y las lecturas
   andan sin navegador.
 - [x] Nivel 1, leer un comercio entero: `merchant list|show|health|flags`, `branch list`, `lender list|available`,
   `activation list`, `user list`, `test-advisor show`, `extras show` y `get`. Probados contra dev con CeluTest (372).
@@ -27,6 +27,11 @@ jira_title: ""
 - [x] Llevar a 11 un crédito del comercio local: la solicitud 468542 del comercio 550 llegó a 11 con Cellshopping X
   (129). Los tres frenos están en bo/CLAUDE.md: F-252 con la demora del flag, Creditop X con su pagaré de Deceval,
   y los mocks de PDF y de centrales.
+- [x] Portar bo a un conector para uso transversal: `connectors/backoffice` (cliente, sesión en `.auth`, guarda de
+  escritura) y `bin/pg backoffice`, con `bin/bo` como atajo. Probado contra dev (lecturas) y local (lecturas y escrituras).
+- [ ] Pasar los flags del panel del harness al conector: hoy `harness/bin/dbops.ts merchant-flag-set` hace un `UPDATE`
+  directo a `allieds`. Terminado cuando el panel cambia un flag local con `bin/pg backoffice flag set` y la vista lo lee igual.
+- [ ] Borrar el llavero «backoffice» del Llavero (tenía `COOKIE_DEV`): ya no se usa. Depende de: Miguel — su sí.
 - [ ] Un `make bo-local` que levante el backoffice, legacy y merchant-api de `main` como dice bo/CLAUDE.md §«Local».
   Termina cuando arranque todo con un comando y `bin/bo connect --env local` conteste.
 - [ ] Nivel 3, configurar en detalle. Termina cuando cada uno tenga su lectura y su escritura. Los comandos:
