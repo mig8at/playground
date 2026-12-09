@@ -2082,7 +2082,7 @@ code { font-family: var(--font-mono); font-size: .92em }
 .tab-ring circle { fill: none; stroke-width: 5; stroke-linecap: round }
 .my-agent-voice { width: 104px; flex: 0 0 auto; font-size: var(--text-sm); padding: 3px 6px; }
 .my-agents { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px }
-.my-agent { display: flex; align-items: center; gap: var(--space-1); border-radius: var(--radius-md, 8px) }
+.my-agent { display: flex; align-items: center; gap: var(--space-1); border-radius: var(--radius-md) }
 .my-agent.on { background: color-mix(in oklab, var(--foreground) 8%, transparent) }
 .my-agent-main { flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: var(--space-2); padding: var(--space-2);
   border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; border-radius: inherit }
@@ -2115,7 +2115,7 @@ code { font-family: var(--font-mono); font-size: .92em }
   background: var(--muted); color: var(--foreground); font-size: var(--text-sm); font-weight: 600 }
 .avatar.small { width: 26px; height: 26px; font-size: var(--text-xs) }
 /* Un agente es un cuadrado redondeado (no una persona); el tuyo, con el acento. */
-.avatar.agent { border-radius: 8px; background: var(--agent-bg); color: var(--agent-ink) }
+.avatar.agent { border-radius: var(--radius); background: var(--agent-bg); color: var(--agent-ink) }
 .avatar.agent.mine { background: var(--agent-mine-bg); color: var(--agent-mine-ink) }
 .avatar.agent.tool { background: var(--canon-bg); color: var(--canon-ink) }
 .avatar.svc-playground { background: var(--svc-playground-bg); color: var(--svc-playground-ink) }
@@ -2130,7 +2130,7 @@ code { font-family: var(--font-mono); font-size: .92em }
 .when { flex: none; color: var(--fg-2); font-size: var(--text-xs); font-variant-numeric: tabular-nums }
 .snippet { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg-2); font-size: var(--text-sm) }
 .snippet.is-asked { font-style: italic }
-.unread { flex: none; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; display: grid; place-items: center;
+.unread { flex: none; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; display: grid; place-items: center;
   background: var(--primary); color: var(--primary-foreground); font-size: var(--text-xs); font-weight: 600 }
 
 /* ── el editor: la conversación ── */
@@ -2141,15 +2141,15 @@ code { font-family: var(--font-mono); font-size: .92em }
 /* Menciones: el nombre resaltado; el que te nombra, con el acento y su burbuja con una línea al costado. */
 /* La tinta, a mitad de camino entre el acento y el texto: sobre una burbuja teñida, el acento a secas daba 2,26:1 y
    `--primary-ink` 3,92:1 (make style-contrast, 2026-12-09). */
-.mention { padding: 0 2px; border-radius: 4px; color: color-mix(in oklab, var(--primary) 50%, var(--foreground)); background: color-mix(in oklab, var(--primary) 12%, transparent); font-weight: 600 }
+.mention { padding: 0 2px; border-radius: var(--radius-sm); color: color-mix(in oklab, var(--primary) 50%, var(--foreground)); background: color-mix(in oklab, var(--primary) 12%, transparent); font-weight: 600 }
 .mention.me { color: var(--primary-foreground); background: var(--primary) }
 .bubble.mentions-me { box-shadow: inset 3px 0 0 var(--primary) }
 .unread.at { background: var(--primary); color: var(--primary-foreground) }
 .composer { position: relative }
 .mention-menu { position: absolute; z-index: 5; left: var(--space-6); right: var(--space-6); bottom: calc(100% - var(--space-2)); margin: 0; padding: 4px;
-  list-style: none; max-height: 260px; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius-lg, 10px);
+  list-style: none; max-height: 260px; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius-float);
   background: var(--popover, var(--background)); box-shadow: 0 8px 24px rgb(0 0 0 / .25) }
-.mention-option { display: flex; align-items: baseline; gap: var(--space-2); padding: 6px 8px; border-radius: 6px; cursor: pointer; min-width: 0 }
+.mention-option { display: flex; align-items: baseline; gap: var(--space-2); padding: 6px 8px; border-radius: var(--radius-control); cursor: pointer; min-width: 0 }
 .mention-option.on { background: var(--hover) }
 .mention-handle { flex: none; font-weight: 600 }
 .mention-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg-2); font-size: var(--text-sm) }
@@ -2214,13 +2214,13 @@ code { font-family: var(--font-mono); font-size: .92em }
 .agent-ring circle { fill: none; stroke-width: 2.5; stroke-linecap: round }
 .bubble-row.out { flex-direction: row-reverse }
 .bubble-row.cont { margin-top: -5px }
-.bubble { max-width: min(560px, 78%); padding: 7px 10px 5px; border-radius: 12px; background: var(--bubble-theirs);
+.bubble { max-width: min(560px, 78%); padding: 7px 10px 5px; border-radius: var(--radius-bubble); background: var(--bubble-theirs);
   color: var(--foreground); display: flex; flex-direction: column; gap: 3px; min-width: 0;
   /* La sombra de un píxel de WhatsApp: despega la burbuja del fondo en tema claro sin dibujarle un borde. */
   box-shadow: 0 1px .5px var(--hairline) }
-.bubble-row.in:not(.cont) .bubble { border-top-left-radius: 4px }
+.bubble-row.in:not(.cont) .bubble { border-top-left-radius: var(--radius-sm) }
 .bubble-row.out .bubble { background: var(--bubble-mine) }
-.bubble-row.out:not(.cont) .bubble { border-top-right-radius: 4px }
+.bubble-row.out:not(.cont) .bubble { border-top-right-radius: var(--radius-sm) }
 .bubble.failed { box-shadow: inset 0 0 0 1px var(--status-bad) }
 .text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--text-body); line-height: 1.45 }
 .meta { align-self: flex-end; color: var(--fg-2); font-size: var(--text-xs); font-variant-numeric: tabular-nums }
@@ -2272,7 +2272,7 @@ code { font-family: var(--font-mono); font-size: .92em }
 
 /* La cita del mensaje al que se contesta: en la burbuja y sobre el campo de escribir. */
 .quote { display: flex; flex-direction: column; gap: 1px; padding: 4px 8px; border-left: 3px solid var(--quote-rule);
-  border-radius: 4px; background: var(--quote-bg); font-size: var(--text-sm); color: var(--fg-2); min-width: 0 }
+  border-radius: var(--radius-sm); background: var(--quote-bg); font-size: var(--text-sm); color: var(--fg-2); min-width: 0 }
 .quote b { color: var(--foreground); font-weight: 600; font-size: var(--text-xs) }
 .quote span { overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical }
 
@@ -2286,7 +2286,7 @@ code { font-family: var(--font-mono); font-size: .92em }
 
 /* Lo que alguien le preguntó a tu agente: una nota en el hilo, no una burbuja. */
 .asked { align-self: center; max-width: min(520px, 90%); display: flex; flex-direction: column; align-items: center; gap: 2px;
-  padding: 6px 12px; border: 1px dashed var(--border); border-radius: 10px; color: var(--fg-2); text-align: center }
+  padding: 6px 12px; border: 1px dashed var(--border); border-radius: var(--radius-float); color: var(--fg-2); text-align: center }
 .asked-label { font-size: var(--text-xs) }
 .asked-label b { color: var(--foreground) }
 .asked-text { font-size: var(--text-sm); overflow-wrap: anywhere }
@@ -2310,7 +2310,7 @@ code { font-family: var(--font-mono); font-size: .92em }
 .media-grid.n3 .media:first-child { grid-column: 1 / -1 }
 .media-grid.n3 .media:first-child .media-open img { aspect-ratio: 2 / 1 }
 .media { margin: 0; display: flex; flex-direction: column; gap: 2px; min-width: 0 }
-.media-open { display: block; padding: 0; border: 0; background: transparent; cursor: zoom-in; border-radius: 8px; overflow: hidden }
+.media-open { display: block; padding: 0; border: 0; background: transparent; cursor: zoom-in; border-radius: var(--radius); overflow: hidden }
 .media-open:focus-visible { outline: 2px solid var(--ring) }
 .media-open img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover }
 .media-grid.n1 .media-open img { aspect-ratio: auto; max-height: 340px; object-fit: contain; background: var(--muted) }
@@ -2318,7 +2318,7 @@ code { font-family: var(--font-mono); font-size: .92em }
 .media-more { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
   background: color-mix(in oklab, var(--background) 55%, transparent); color: var(--foreground); font-size: 26px; font-weight: 600 }
 .media-placeholder { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; aspect-ratio: 4 / 3;
-  padding: 8px; border-radius: 8px; background: var(--muted); color: var(--fg-2); font-size: var(--text-xs); text-align: center }
+  padding: 8px; border-radius: var(--radius); background: var(--muted); color: var(--fg-2); font-size: var(--text-xs); text-align: center }
 .lightbox { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: var(--space-2); padding: 48px 32px 24px;
   background: color-mix(in srgb, var(--background) 97%, transparent) }
@@ -2328,7 +2328,7 @@ code { font-family: var(--font-mono); font-size: .92em }
 /* Los adjuntos: en la burbuja (bajar, ver, mostrar en Descargas) y, antes de mandar, como fichas sobre el compositor. */
 .attachments { list-style: none; margin: 4px 0 2px; padding: 0; display: flex; flex-direction: column; gap: 4px; width: 340px; max-width: 100% }
 /* La tarjeta de un documento (WhatsApp): una franja apenas más oscura que la burbuja, el tipo en un cuadrito de color. */
-.attachment { --kind: var(--fg-3); display: flex; flex-direction: column; gap: 2px; padding: 0; border-radius: 10px;
+.attachment { --kind: var(--fg-3); display: flex; flex-direction: column; gap: 2px; padding: 0; border-radius: var(--radius-float);
   background: color-mix(in oklab, var(--foreground) 5%, transparent); border: 1px solid var(--hairline); overflow: hidden }
 .attachment.kind-pdf { --kind: var(--status-bad) }
 .attachment.kind-sheet { --kind: var(--chart-1) }
@@ -2340,7 +2340,7 @@ code { font-family: var(--font-mono); font-size: .92em }
 button.doc-card { cursor: pointer }
 button.doc-card:hover { background: color-mix(in oklab, var(--foreground) 5%, transparent) }
 button.doc-card:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px }
-.doc-icon { flex: none; display: grid; place-items: center; width: 38px; height: 44px; border-radius: 6px;
+.doc-icon { flex: none; display: grid; place-items: center; width: 38px; height: 44px; border-radius: var(--radius-control);
   background: color-mix(in oklab, var(--kind) 22%, var(--background)); color: color-mix(in oklab, var(--kind) 70%, var(--foreground));
   font-size: var(--text-xs); font-weight: 700; letter-spacing: .02em; overflow: hidden; text-overflow: ellipsis }
 .doc-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 }
@@ -2370,7 +2370,7 @@ button.doc-card:focus-visible { outline: 2px solid var(--ring); outline-offset: 
 .media-day-label { position: sticky; top: 0; z-index: 1; margin: 0 calc(-1 * var(--space-4)); padding: 8px var(--space-4) 6px;
   background: var(--sidebar, var(--background)); color: var(--fg-2); font-size: var(--text-xs); font-weight: 600 }
 .media-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px }
-.media-tile { position: relative; aspect-ratio: 1; padding: 0; border: 0; border-radius: 6px; overflow: hidden; background: var(--muted); cursor: zoom-in }
+.media-tile { position: relative; aspect-ratio: 1; padding: 0; border: 0; border-radius: var(--radius-control); overflow: hidden; background: var(--muted); cursor: zoom-in }
 .media-tile img { border-radius: inherit }
 .media-tile img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .15s }
 .media-tile:hover img { transform: scale(1.04) }
@@ -2390,13 +2390,13 @@ button.file-tile { cursor: zoom-in }
   letter-spacing: .04em; color: color-mix(in oklab, var(--kind, var(--fg-2)) 70%, var(--foreground)) }
 .file-tile-foot { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 4px; height: 26px; padding: 0 6px;
   background: color-mix(in oklab, var(--background) 88%, transparent); border-top: 1px solid var(--hairline) }
-.file-tile-badge { flex: none; padding: 0 3px; border-radius: 3px; font-size: var(--text-xs); font-weight: 700; line-height: 14px;
+.file-tile-badge { flex: none; padding: 0 3px; border-radius: var(--radius-sm); font-size: var(--text-xs); font-weight: 700; line-height: 14px;
   background: color-mix(in oklab, var(--kind, var(--fg-2)) 22%, var(--background)); color: color-mix(in oklab, var(--kind, var(--fg-2)) 70%, var(--foreground)) }
 .file-tile-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-xs) }
 /* La galería: la imagen ocupa lo que queda, el pie dice de quién y cuándo, y abajo la tira de miniaturas. */
 .gallery { flex: 1; min-height: 0; display: flex; flex-direction: column; background: color-mix(in oklab, var(--muted) 55%, var(--background)) }
 .gallery-stage { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; padding: 14px }
-.gallery-stage img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 4px; cursor: zoom-in;
+.gallery-stage img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: var(--radius-sm); cursor: zoom-in;
   box-shadow: 0 1px 2px color-mix(in oklab, var(--background) 55%, transparent), 0 6px 18px color-mix(in oklab, var(--background) 45%, transparent) }
 .gallery-nav { position: absolute; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; border: 1px solid var(--border); border-radius: 50%;
   background: var(--popover); color: var(--popover-foreground); display: grid; place-items: center; cursor: pointer; opacity: .85 }
@@ -2408,7 +2408,7 @@ button.file-tile { cursor: zoom-in }
 .gallery-meta { color: var(--fg-2); font-size: var(--text-xs) }
 .gallery-text { margin: 0; font-size: var(--text-sm); line-height: 1.35; max-height: 4.1em; overflow-y: auto; white-space: pre-wrap }
 .gallery-strip { flex: none; display: flex; gap: 6px; overflow-x: auto; padding: 8px 12px 12px; border-top: 1px solid var(--border) }
-.gallery-thumb { flex: none; width: 52px; height: 52px; padding: 0; border: 2px solid transparent; border-radius: 6px; overflow: hidden;
+.gallery-thumb { flex: none; width: 52px; height: 52px; padding: 0; border: 2px solid transparent; border-radius: var(--radius-control); overflow: hidden;
   background: var(--muted); cursor: pointer; opacity: .65 }
 .gallery-thumb img { width: 100%; height: 100%; object-fit: cover; display: block }
 .gallery-thumb:hover { opacity: 1 }

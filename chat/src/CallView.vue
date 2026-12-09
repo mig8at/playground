@@ -784,7 +784,7 @@ const label = (c) => (c.agent ? `agente de ${c.ownerName || c.owner.split('.')[0
   box-shadow: 0 6px 18px rgba(0, 0, 0, .35); }
 .call-tile office-character { display: block; width: 100%; height: 100%; border-radius: 14px; }
 .call-name { position: absolute; left: 8px; bottom: 8px; max-width: calc(100% - 16px); display: flex; gap: 6px; align-items: baseline;
-  padding: 3px 9px; border-radius: 8px; background: #f1e4c7; color: #13323a; font-size: var(--text-sm); box-shadow: 0 2px 0 #d9c9a6;
+  padding: 3px 9px; border-radius: var(--radius); background: #f1e4c7; color: #13323a; font-size: var(--text-sm); box-shadow: 0 2px 0 #d9c9a6;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .call-name b { font-weight: 800; }
 .call-tile { cursor: pointer; transition: box-shadow .15s; }
@@ -792,7 +792,7 @@ const label = (c) => (c.agent ? `agente de ${c.ownerName || c.owner.split('.')[0
 /* quien habla se marca como en una videollamada: el borde del recuadro */
 .call-tile.speaking { box-shadow: 0 0 0 3px #f08c3d, 0 6px 18px rgba(0, 0, 0, .35); }
 .call-muted { position: absolute; top: 8px; left: 10px; font-size: calc(var(--tile) * .1); line-height: 1;
-  padding: 4px 6px; border-radius: 10px; background: var(--call-ink); animation: wave-in .25s ease-out; }
+  padding: 4px 6px; border-radius: var(--radius-float); background: var(--call-ink); animation: wave-in .25s ease-out; }
 .call-gender { position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; border-radius: 50%; border: 0; cursor: pointer;
   font-size: 17px; font-weight: 800; line-height: 1; color: var(--primary-foreground); background: var(--primary);
   box-shadow: 0 2px 6px rgba(0,0,0,.3); opacity: 0; transform: scale(.85); transition: opacity .15s, transform .15s; }
@@ -823,7 +823,7 @@ const label = (c) => (c.agent ? `agente de ${c.ownerName || c.owner.split('.')[0
 .call-prop.key .keyring { transform-origin: 34px 22px; animation: key-swing 1.6s ease-in-out infinite alternate; }
 @keyframes key-swing { from { transform: rotate(-10deg); } to { transform: rotate(12deg); } }
 @media (prefers-reduced-motion: reduce) { .call-prop, .call-prop.read .lines, .call-prop.key .keyring { animation: none; } }
-.call-novoice { position: absolute; top: 10px; right: 12px; max-width: calc(100% - 24px); display: inline-flex; align-items: center; padding: 4px 9px; border-radius: 8px;
+.call-novoice { position: absolute; top: 10px; right: 12px; max-width: calc(100% - 24px); display: inline-flex; align-items: center; padding: 4px 9px; border-radius: var(--radius);
   background: var(--card); color: var(--foreground); border: 1px solid var(--border); font-size: var(--text-sm); font-weight: 700; }
 /* la línea de tiempo: abajo, como la de un directo */
 .call-timeline { position: absolute; left: 12px; right: 12px; bottom: 8px; height: 38px; display: flex; align-items: center; gap: 8px;
@@ -834,9 +834,9 @@ const label = (c) => (c.agent ? `agente de ${c.ownerName || c.owner.split('.')[0
 .tl-btn svg { width: 16px; height: 16px; fill: currentColor; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
 .tl-track { flex: 1; min-width: 0; height: 100%; position: relative; margin: 0 8px; cursor: pointer; touch-action: none; outline: none; }
 .tl-track:focus-visible .tl-line { outline: 2px solid var(--ring); outline-offset: 4px; }
-.tl-line { position: absolute; left: 0; right: 0; top: 50%; height: 4px; translate: 0 -50%; border-radius: 2px;
+.tl-line { position: absolute; left: 0; right: 0; top: 50%; height: 4px; translate: 0 -50%; border-radius: 999px;
   background: color-mix(in oklab, var(--foreground) 18%, transparent); }
-.tl-fill { height: 100%; border-radius: 2px; background: var(--primary); }
+.tl-fill { height: 100%; border-radius: 999px; background: var(--primary); }
 /* el cabezal: donde vas; en vivo, al final y rojo */
 /* centrado de verdad sobre la línea: el borde va por dentro (border-box) y se corre con translate, no con márgenes */
 .tl-head { position: absolute; top: 50%; width: 16px; height: 16px; box-sizing: border-box; translate: -50% -50%; border-radius: 50%; pointer-events: none;
@@ -844,7 +844,7 @@ const label = (c) => (c.agent ? `agente de ${c.ownerName || c.owner.split('.')[0
 .tl-head.dragging { transition: none; transform: scale(1.2); }
 .tl-head.live { background: var(--primary); }
 .tl-tip { position: absolute; bottom: calc(100% + 6px); transform: translateX(-50%); white-space: nowrap; max-width: 320px; overflow: hidden;
-  text-overflow: ellipsis; padding: 4px 8px; border-radius: 6px; font-size: var(--text-sm); background: var(--foreground); color: var(--background);
+  text-overflow: ellipsis; padding: 4px 8px; border-radius: var(--radius-control); font-size: var(--text-sm); background: var(--foreground); color: var(--background);
   pointer-events: none; }
 /* preparando la voz: gira con cuántos faltan; si algo falló, en el color de error */
 .tl-sync { position: relative; flex: 0 0 auto; display: inline-flex; width: 22px; height: 22px; align-items: center; justify-content: center; color: var(--primary); }
@@ -852,13 +852,13 @@ const label = (c) => (c.agent ? `agente de ${c.ownerName || c.owner.split('.')[0
 .tl-sync svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .tl-sync.working svg { animation: tl-spin 1.2s linear infinite; }
 @keyframes tl-spin { to { transform: rotate(-360deg); } }
-.tl-badge { position: absolute; top: -5px; right: -6px; min-width: 15px; height: 15px; padding: 0 3px; border-radius: 8px; font-size: var(--text-xs); font-weight: 800;
+.tl-badge { position: absolute; top: -5px; right: -6px; min-width: 15px; height: 15px; padding: 0 3px; border-radius: 999px; font-size: var(--text-xs); font-weight: 800;
   line-height: 15px; text-align: center; background: var(--primary); color: var(--primary-foreground); }
 /* lo que no tiene audio (de anteayer para atrás, sin escuchar): la línea en gris, también si ya pasó el cabezal */
-.tl-missing { position: absolute; inset: 0 auto; border-radius: 2px; pointer-events: none;
+.tl-missing { position: absolute; inset: 0 auto; border-radius: 999px; pointer-events: none;
   background: color-mix(in oklab, var(--muted-foreground) 45%, var(--background)); }
 /* dónde empieza cada día: una raya y la fecha arriba */
-.tl-day { position: absolute; top: 50%; width: 2px; height: 14px; translate: -50% -50%; border-radius: 1px; pointer-events: none;
+.tl-day { position: absolute; top: 50%; width: 2px; height: 14px; translate: -50% -50%; border-radius: 999px; pointer-events: none;
   background: color-mix(in oklab, var(--foreground) 55%, transparent); }
 .tl-day-label { position: absolute; top: -1px; translate: -50% 0; font-size: 9.5px; line-height: 1; white-space: nowrap; pointer-events: none;
   color: var(--muted-foreground); }
@@ -868,8 +868,8 @@ const label = (c) => (c.agent ? `agente de ${c.ownerName || c.owner.split('.')[0
 /* la franja de los subtítulos: justo arriba de la línea de tiempo, una sola línea de texto sin cajón */
 .call-caption { position: absolute; left: 50%; bottom: calc(var(--call-bar) + 4px); transform: translateX(-50%); margin: 0;
   max-width: calc(100% - 32px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  padding: 2px 10px; border-radius: 6px; background: var(--call-ink); color: var(--call-cream); font-size: var(--text-base); line-height: 1.5; text-align: center; }
+  padding: 2px 10px; border-radius: var(--radius-control); background: var(--call-ink); color: var(--call-cream); font-size: var(--text-base); line-height: 1.5; text-align: center; }
 .call-caption b { color: var(--call-gold); margin-right: 6px; }
-.tl-cc { font-size: var(--text-xs); font-weight: 800; letter-spacing: .02em; border: 1.5px solid currentColor; width: 26px; height: 18px; border-radius: 4px; margin: 0 2px; }
-.compact .call-name { left: 5px; bottom: 5px; padding: 1px 6px; font-size: var(--text-xs); border-radius: 6px; }
+.tl-cc { font-size: var(--text-xs); font-weight: 800; letter-spacing: .02em; border: 1.5px solid currentColor; width: 26px; height: 18px; border-radius: var(--radius-sm); margin: 0 2px; }
+.compact .call-name { left: 5px; bottom: 5px; padding: 1px 6px; font-size: var(--text-xs); border-radius: var(--radius-control); }
 </style>

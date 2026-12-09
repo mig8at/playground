@@ -176,18 +176,18 @@ async function copy(text, tag) {
 /* Dos tarjetas lado a lado (una debajo de la otra si no entran), con el mismo armado: campos, y abajo el resultado
    con su botón. */
 .keyring-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px }
-.keyring-card { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 12px; border: 1px solid var(--hairline); border-radius: 8px;
+.keyring-card { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 12px; border: 1px solid var(--hairline); border-radius: var(--radius);
   background: var(--card) }
 .keyring-title .ui-icon { width: 14px; height: 14px }
 .keyring-title { display: flex; align-items: center; gap: 6px; margin: 0; font-size: var(--text-xs); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--fg-2) }
 .keyring-fields { display: flex; gap: 8px }
 .keyring-field { display: flex; flex-direction: column; gap: 4px; flex: 1 1 0; min-width: 0; font-size: var(--text-xs); color: var(--fg-2) }
-.keyring-input { height: 30px; min-width: 0; padding: 0 10px; border: 1px solid var(--border); border-radius: 6px;
+.keyring-input { height: 30px; min-width: 0; padding: 0 10px; border: 1px solid var(--border); border-radius: var(--radius-control);
   background: var(--background); color: var(--foreground); font: inherit; font-size: var(--text-sm) }
 .keyring-input.mono { font-family: var(--font-mono) }
 .keyring-input:focus-visible { outline: 2px solid var(--ring); outline-offset: -1px }
 .keyring-result { display: flex; align-items: center; gap: 8px }
-.keyring-output { flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; height: 30px; padding: 0 4px 0 10px; border-radius: 6px;
+.keyring-output { flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; height: 30px; padding: 0 4px 0 10px; border-radius: var(--radius-control);
   background: color-mix(in oklab, var(--foreground) 5%, transparent) }
 .keyring-output code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono); font-size: var(--text-sm) }
 .keyring-output.is-blank code { font-family: inherit; color: var(--fg-2); font-size: var(--text-xs) }
