@@ -20,7 +20,21 @@ import {CHOQUE_MUEBLE} from './medidas.js';
 
 export const MOD=3,FH=2.8,T=.2,TI=.12,FLOOR0=.15;
 // Los vanos de afuera (2026-10-18; validar-vanos): lo mínimo de pared entre dos vanos y entre un vano y la esquina.
-export const VANO={hueco:.25,esquina:.3};
+export const VANO={hueco:.25,esquina:.3,puerta:.4,cede:.8};// (puerta —2026-11-29—: junto a una puerta, 40 cm de muro, como entre puerta y vidriera en los edificios: el dibujo pasa de un paño al otro; si para eso la ventana quedara por debajo de `cede` de su ancho, se fuera de su eje o no cupiera, se queda con `hueco`)
+// LAS VENTANAS POR TIPO DE CUARTO (2026-11-29, la tabla: antes, dentro de planHouse): v, la variante del catálogo (objetos3d ventana);
+// h, el alto; maxW, el ancho máximo (el real: lo que da la pared, a un múltiplo de VENTANA.modulo). La cabeza de todas va a una misma
+// línea —DOOR_H; en la moderna, MODERNA_DINTEL—: el antepecho sale de ahí. `moderna` pisa a `comun` en los cuartos que nombra.
+export const VENTANAS_CUARTO={
+ comun:{bano:{v:'bano',h:.6,maxW:.7},cocina:{v:'cocina',h:1.1,maxW:1.4},dormitorio:{v:'dos_hojas',h:1.3,maxW:1.5},sala:{v:'tres_panos',h:1.5,maxW:2.1},oficina:{v:'simple',h:1.3,maxW:1.1},otro:{v:'dos_hojas',h:1.3,maxW:1.3}},
+ moderna:{cocina:{v:'cocina',h:1.25,maxW:2.6},dormitorio:{v:'dos_hojas',h:2.05,maxW:2.6},sala:{v:'tres_panos',h:2.05,maxW:3.25},oficina:{v:'simple',h:2.05,maxW:2.2},otro:{v:'dos_hojas',h:2.05,maxW:2.4}}};
+// (2026-11-29, a números con nombre) LOSA: el espesor de la losa entre pisos. MARCO: lo que una puerta o una ventana ocupa de pared a cada
+// lado de su vano —de ahí sale cuánto muro queda entre dos vanos (VANO)—; con postigos, la ventana ocupa su ancho entero más `postigo`.
+export const CASA_HUECA={losa:true};// (la casa hueca —el cascarón— conserva la losa del segundo piso; false: sin ella, como el 2026-11-28)
+export const LOSA=.2,MARCO={ventana:.08,puerta:.12,postigo:.06};
+export const PRETIL={altos:[.45,.75,1.05]};
+// (cuál le toca a una casa: sólo de su plano —lo dibujado y lo que se pinta lo calculan aparte, con y sin colores: tiene que dar igual; puro, sin azar: la misma casa, el mismo pretil—)
+export const pretilDe=s=>{const H=s.hogar,k=`${H?.W}|${H?.D}|${H?.area}|${H?.variant}|${(H?.levels||[]).map(l=>l.rooms.length+':'+l.windows.map(w=>w.from.toFixed(1)).join(',')).join('/')}`;let h=7;for(let i=0;i<k.length;i++)h=(h*31+k.charCodeAt(i))>>>0;return h%PRETIL.altos.length;};
+export const VENTANA={modulo:.65,chica:.5,holgura:.03};// (holgura: a 3 cm de un módulo, sube a él)
 export const EJE={corre:1.7,angosta:.75,angostaModerna:.5};// (la moderna, de ventanales anchos: para caer en el eje puede angostarse hasta la mitad —2026-11-22—)// (las ventanas de arriba, sobre los ejes de abajo: hogarWalls)
 // La escalera (medidas reales, 2026-10-15; antes 1 m y 14 peldaños de 20 × 25 cm): 1,2 m de ancho, 16 peldaños de
 // 17,5 cm de alto y 28 de huella (4,48 m); el descanso de arriba, 1,2 m. En una casa corta el tramo se acorta lo justo
@@ -127,12 +141,16 @@ export function planHouse(input){
  const s=houseSpec(input),col=(cat,v)=>houseColor(cat,v);
  // (spec.hogar: una casa desde la familia —engine/hogar.js—: sus medidas, sus cuartos, sus vanos y sus muebles)
  const HG=s.hogar||null,W=HG?HG.W:s.ancho*MOD,D=HG?HG.D:s.fondo*MOD,two=HG?HG.floors>1:s.pisos>1,setback=!HG&&two&&s.arriba==='retirado',Du=setback?D-MOD:D;
+ const PR=s.techo==='plano'?(s.pretil??PRETIL.altos[pretilDe(s)]):PRETIL.altos[0];
  const H1=FLOOR0+FH,H2=FLOOR0+2*FH,top=two?H2:H1,stRun=stairRun(Du);
  const grafosCasa=HG?grafoDeCasa(HG,'casa'):null;// (los muros de la casa salen de su grafo —grafo-muros.js—)
 // (s.colores2d —los del 2D, color.js: la casa del plan—: la fachada, el techo, la moldura, la puerta y cada cuarto; sin
  // ellos, los de siempre)
  const C2=s.colores2d||null;
  const cWall=C2?.fachada||col('pared',s.pared),cIn=col('interior',s.interior),cRoof=C2?.techo||col('techo',s.techoColor),cTrim=C2?.moldura||col('marco',s.marco),cDoor=C2?.puerta||col('puerta',s.puertaColor),cBase=C2?.zocalo||col('zocalo',s.zocalo);
+ // (2026-11-28, Miguel: «eliminá los colores mezclados de casas»: lo que es muro —las barandas macizas de las terrazas, las bandas de entrepiso,
+ // el remate del techo y las esquinas— va del color de la pared; el color de marco queda para los marcos de puertas y ventanas)
+ const cBorde=C2?cWall:cTrim;
  const wallCat=s.revestimiento==='tablas'?'tablas':'liso',WOOD='#b08a5e',CEIL='#f4f1ea',DECK='#a88462';
  // Los colores de adentro por cuarto (2026-10-12): la sala y el pasillo, el de la casa (s.interior); la pared de la
  // cocina, cálida; el baño, de baldosa blanca o celeste; cada dormitorio, un pastel distinto. Fijos por casa (salen de
@@ -155,9 +173,19 @@ export function planHouse(input){
   let u=a0;for(const h of hs){seg(u,h.a,y0,y1);seg(h.a,h.b,y0,h.y0);seg(h.a,h.b,h.y1,y1);u=h.b;}seg(u,a1,y0,y1);};
  // Pared de afuera: la cara de afuera (60 %) con el color de la casa y la de adentro (40 %) con el de adentro. out: hacia
  // dónde queda afuera (+1 / −1 en el eje perpendicular).
- const outer=(axis,at,out,a0,a1,y0,y1,holes,inside=cIn,cuts=[])=>wall(axis,at,a0,a1,y0,y1,[[T*.6,out*T*.2,wallCat,cWall],[T*.4,-out*T*.3,'interior',inside,cuts]],holes);
+ // (exteriores: cada pared de afuera tal como se arma —2026-11-24, las casas también se pintan: engine/casas-muros.js—)
+ const exteriores=[];
+ // (planos: las caras ACOSTADAS que se pintan —2026-11-28, Miguel: «en los dúplex deberíamos poder pintar también el tejado, las terrazas»—:
+ // el techo plano, por dentro de su pretil, y el piso de cada terraza, por dentro de su baranda; {x0,z0,x1,z1,y,parte}. Los tejados
+ // inclinados, con sus tejas, no: engine/casas-muros.js los vuelve paredes acostadas)
+ const planos=[];
+ const outer=(axis,at,out,a0,a1,y0,y1,holes,inside=cIn,cuts=[])=>(exteriores.push({axis,at,out,dentro:at-out*T*.5,a0:Math.min(a0,a1),a1:Math.max(a0,a1),y0,y1}),/* (dentro: la línea de su cara de adentro —2026-11-27, los interiores de las casas—) */wall(axis,at,a0,a1,y0,y1,[[T*.6,out*T*.2,wallCat,cWall],[T*.4,-out*T*.3,'interior',inside,cuts]],holes));
  // Tabique: dos caras, cada una del color del cuarto de su lado (cNeg: hacia −x / −z).
- const inner=(axis,at,a0,a1,y0,y1,holes,cNeg=cIn,cPos=cIn)=>wall(axis,at,a0,a1,y0,y1,[[TI/2,-TI/4,'interior',cNeg],[TI/2,TI/4,'interior',cPos]],holes);
+ // (EL CASCARÓN —s.cascaron, lib/capas3d.js planoCascaron, 2026-11-28—: la casa hueca: sin tabiques, puertas de adentro, muebles, losa del
+ // segundo piso ni escalera; quedan las paredes de afuera con sus ventanas y su puerta, el piso de abajo y el techo —una sola pieza—)
+ const HUECA=!!s.cascaron;
+ const SIN_TAB=HUECA;// (la casa de entrega —engine/entrega.js casaAbierta— no pasa por acá: llega con cada borde de adentro ya abierto en su plano)
+ const inner=(axis,at,a0,a1,y0,y1,holes,cNeg=cIn,cPos=cIn)=>SIN_TAB?null:wall(axis,at,a0,a1,y0,y1,[[TI/2,-TI/4,'interior',cNeg],[TI/2,TI/4,'interior',cPos]],holes);
  // Un vano en una pared de afuera: la ventana o la puerta del paquete, y lo que lo rodea (alféizar, dintel, postigos).
  const win=(axis,at,out,c,yFloor,type)=>{const k=WINDOWS[type],y0=yFloor+k.sill,y1=y0+k.h;openings.push({kind:'window',m:k.m,axis,at,out,c,w:k.w,y0,h:k.h,ext:s.postigos?k.w/2+.08+k.w*.45:k.w/2+.08});
   const o=out*(T/2+.03);// el marco sobresale un poco de la pared
@@ -174,7 +202,7 @@ export function planHouse(input){
   box('liso',x0+.04,y1,zFace+.04,x1-.04,y1+.1,zFace+.2,LEAF,false);
   const n=Math.max(3,Math.round((x1-x0)/.17));for(let i=0;i<n;i++){const x=x0+.1+(x1-x0-.2)*(i+.5)/n,z=zFace+(i%2?.16:.08),hh=.1+((i*7)%3)*.035;
    box('liso',x-.05,y1+.06,z-.04,x+.05,y1+.06+hh,z+.04,i%3===1?LEAF2:LEAF,false);box('liso',x-.045,y1+.06+hh,z-.045,x+.045,y1+.13+hh,z+.045,i%2?cFlor:cFlor2,false);}};
- const door=(axis,at,out,c,yFloor,m,w=DOOR_W,h=DOOR_H)=>{openings.push({kind:'door',m,axis,at,out,c,w,y0:yFloor,h,ext:w/2+.12});/* (ext: lo que ocupa a lo largo de la pared, con el marco) */const o=out*(T/2+.02);
+ const door=(axis,at,out,c,yFloor,m,w=DOOR_W,h=DOOR_H)=>{openings.push({kind:'door',m,axis,at,out,c,w,y0:yFloor,h,ext:w/2+MARCO.puerta});/* (ext: lo que ocupa a lo largo de la pared, con el marco) */const o=out*(T/2+.02);
   if(axis==='x'){for(const sg of [-1,1])box('marco',c+sg*(w/2+.06)-.06,yFloor,at+o-.04,c+sg*(w/2+.06)+.06,yFloor+h+.08,at+o+.04,cTrim,false);box('marco',c-w/2-.12,yFloor+h,at+o-.05,c+w/2+.12,yFloor+h+.16,at+o+.05,cTrim,false);}
   else{for(const sg of [-1,1])box('marco',at+o-.04,yFloor,c+sg*(w/2+.06)-.06,at+o+.04,yFloor+h+.08,c+sg*(w/2+.06)+.06,cTrim,false);box('marco',at+o-.05,yFloor+h,c-w/2-.12,at+o+.05,yFloor+h+.16,c+w/2+.12,cTrim,false);}
   return {c,w,y0:yFloor-.2,y1:yFloor+h};};
@@ -204,14 +232,14 @@ export function planHouse(input){
  // Un objeto del catálogo en cajas planas (decoración: no estorba al caminar).
  const deco=(id,o,x,y,z,ry)=>{for(const b of partsBoxes(OBJETOS[id].piezas(o),{x,y,z,ry}))box('liso',b.x0,b.y0,b.z0,b.x1,b.y1,b.z1,b.color,false);};
  // (las camas, si no hay lugar sin ventana, van igual: un dormitorio sin cama es peor)
- const fur=(m,x,y,z,rot=0,solid=true,alts=[])=>{for(const win of BEDS.has(m)?[true,false]:[true])for(const [ax,az] of [[x,z],...alts])if(!solid||free(m,ax,az,y,rot,win)){const it={m,x:ax,y,z:az,rot,solid};furniture.push(it);
+ const fur=(m,x,y,z,rot=0,solid=true,alts=[])=>{if(HUECA)return null;for(const win of BEDS.has(m)?[true,false]:[true])for(const [ax,az] of [[x,z],...alts])if(!solid||free(m,ax,az,y,rot,win)){const it={m,x:ax,y,z:az,rot,solid};furniture.push(it);
    // lo que estorba también ocupa: lo que venga después no se le encima
    if(solid&&FURN_SIZE[m]){const t=Math.abs(Math.sin(rot))>.5,[sw,sd]=FURN_SIZE[m],hw=(t?sd:sw)/2,hd=(t?sw:sd)/2;keep(ax-hw+.02,az-hd+.02,ax+hw-.02,az+hd-.02,y);}return it;}return null;};
 
  // La puerta de un cuarto (2026-10-12): la hoja del catálogo (estilo: tablero, lisa, vidrio o rejilla), a la medida del
  // vano, que abre hacia el lado contrario de out (como la de calle: out es el pasillo, la hoja va hacia el cuarto), y el
  // marco por las dos caras del tabique.
- const innerLeaf=(axis,at,c,w,yF,out,style,abierta=false)=>{openings.push({kind:'door',inner:true,m:'Leaf_'+style,axis,at,out,c,w,y0:yF,h:INNER_H,abierta});
+ const innerLeaf=(axis,at,c,w,yF,out,style,abierta=false)=>{if(SIN_TAB)return;openings.push({kind:'door',inner:true,m:'Leaf_'+style,axis,at,out,c,w,y0:yF,h:INNER_H,abierta});
   for(const sg of [-1,1]){const o=sg*(TI/2+.012);
    if(axis==='x'){for(const e of [-1,1])box('marco',c+e*(w/2+.04)-.04,yF,at+o-.012,c+e*(w/2+.04)+.04,yF+INNER_H+.06,at+o+.012,cTrim,false);box('marco',c-w/2-.08,yF+INNER_H,at+o-.012,c+w/2+.08,yF+INNER_H+.08,at+o+.012,cTrim,false);}
    else{for(const e of [-1,1])box('marco',at+o-.012,yF,c+e*(w/2+.04)-.04,at+o+.012,yF+INNER_H+.06,c+e*(w/2+.04)+.04,cTrim,false);box('marco',at+o-.012,yF+INNER_H,c-w/2-.08,at+o+.012,yF+INNER_H+.08,c+w/2+.08,cTrim,false);}}};
@@ -222,14 +250,10 @@ export function planHouse(input){
  const conPostigos=(K,w,sin=false)=>!sin&&s.postigos&&K.v!=='bano'&&w<=1.5;
  // (2026-10-30: todos los dinteles a la altura de la puerta —DOOR_H, 2,2 m—: alinear las cabezas de las ventanas de un
  // piso da a la fachada su línea, aunque los anchos cambien; antes iban de 2,05 a 2,2 m según el cuarto)
- const ROOM_WIN={bano:{v:'bano',h:.6,sill:DOOR_H-.6,maxW:.7},cocina:{v:'cocina',h:1.1,sill:DOOR_H-1.1,maxW:1.4},dormitorio:{v:'dos_hojas',h:1.3,sill:DOOR_H-1.3,maxW:1.5},
-  sala:{v:'tres_panos',h:1.5,sill:DOOR_H-1.5,maxW:2.1},oficina:{v:'simple',h:1.3,sill:DOOR_H-1.3,maxW:1.1},otro:{v:'dos_hojas',h:1.3,sill:DOOR_H-1.3,maxW:1.3}};
- // (LA MODERNA —2026-11-22, Miguel: «arquitectura moderna»—: ventanales de piso casi a techo, con todas las cabezas a
- // MODERNA_DINTEL, la línea horizontal de la fachada; la cocina, sobre el mesón; el baño, igual)
- if(s.estilo==='moderna')Object.assign(ROOM_WIN,{cocina:{v:'cocina',h:1.25,sill:MODERNA_DINTEL-1.25,maxW:2.6},dormitorio:{v:'dos_hojas',h:2.05,sill:MODERNA_DINTEL-2.05,maxW:2.6},
-  sala:{v:'tres_panos',h:2.35,sill:MODERNA_DINTEL-2.35,maxW:3.2},oficina:{v:'simple',h:2.05,sill:MODERNA_DINTEL-2.05,maxW:2.2},otro:{v:'dos_hojas',h:2.05,sill:MODERNA_DINTEL-2.05,maxW:2.4}});
+ // (2026-11-29: las medidas, en la tabla VENTANAS_CUARTO —arriba, con las demás—; acá sólo se arma el antepecho: cabeza − alto)
+ const ROOM_WIN=Object.fromEntries(Object.entries({...VENTANAS_CUARTO.comun,...(s.estilo==='moderna'?VENTANAS_CUARTO.moderna:{})}).map(([k,v])=>[k,{...v,sill:(s.estilo==='moderna'&&VENTANAS_CUARTO.moderna[k]?MODERNA_DINTEL:DOOR_H)-v.h}]));
  const roomWin=(axis,at,out,c,yF,K,w,tela=null,sinPostigos=false)=>{const y0=yF+K.sill,h=K.h,ry=axis==='x'?(out>0?0:Math.PI):(out>0?Math.PI/2:-Math.PI/2);
-  openings.push({kind:'window',m:null,axis,at,out,c,w,y0,h,room:K.v,tela,ext:conPostigos(K,w,sinPostigos)?w+.06:w/2+.08});
+  openings.push({kind:'window',m:null,axis,at,out,c,w,y0,h,room:K.v,tela,ext:conPostigos(K,w,sinPostigos)?w+MARCO.postigo:w/2+MARCO.ventana});
   const nbV=boxes.length;
   // (el vidrio es la última pieza de la ventana —objetos3d ventana—: también el esmerilado del baño, que trae color)
   {const bx=partsBoxes(OBJETOS.ventana.piezas({w,h,variante:K.v,color:cTrim}),{x:axis==='x'?c:at,y:y0,z:axis==='x'?at:c,ry});bx.forEach((b,bi)=>box(bi===bx.length-1||!b.color?'vidrio':'marco',b.x0,b.y0,b.z0,b.x1,b.y1,b.z1,b.color||'#cfe4ee',false));}
@@ -269,20 +293,26 @@ export function planHouse(input){
   // esquinas; validar-vanos midió 169 ventanas encima o pegadas a la puerta en dos ciudades. Ahora cada ventana va en su
   // tramo: el de su cuarto a lo largo de la pared, sin la puerta dibujada con su marco, a VANO.esquina de las esquinas y
   // VANO.hueco/2 de la pared del cuarto vecino; ahí cabe con postigos, o sin ellos, o más angosta, o no va.)
-  const largoDe=w=>w.axis==='u'?W:D,puertasDe=w=>(L.doors||[]).filter(d=>(d.street||d.patio)&&enPared(d,w)).map(d=>{const c=d.from+d.len/2,e=(d.patio?DOOR_W:doorW)/2+.12;return [c-e,c+e];});
-  const tramoDe=(w,q)=>{const r0=w.axis==='u'?q.u0:q.v0,r1=w.axis==='u'?q.u1:q.v1,lo=Math.max(r0+VANO.hueco/2,(w.axis==='u'?0:vf)+VANO.esquina),hi=Math.min(r1-VANO.hueco/2,largoDe(w)-VANO.esquina);
-   let piezas=[[lo,hi]];for(const [a,b] of puertasDe(w))piezas=piezas.flatMap(([x,y])=>[[x,Math.min(y,a-VANO.hueco)],[Math.max(x,b+VANO.hueco),y]]).filter(([x,y])=>y-x>.05);
+  const largoDe=w=>w.axis==='u'?W:D,puertasDe=w=>(L.doors||[]).filter(d=>(d.street||d.patio)&&enPared(d,w)).map(d=>{const c=d.from+d.len/2,e=(d.patio?DOOR_W:doorW)/2+MARCO.puerta;return [c-e,c+e];});
+  const tramoDe=(w,q,g=VANO.hueco)=>{const r0=w.axis==='u'?q.u0:q.v0,r1=w.axis==='u'?q.u1:q.v1,lo=Math.max(r0+VANO.hueco/2,(w.axis==='u'?0:vf)+VANO.esquina),hi=Math.min(r1-VANO.hueco/2,largoDe(w)-VANO.esquina);
+   let piezas=[[lo,hi]];for(const [a,b] of puertasDe(w))piezas=piezas.flatMap(([x,y])=>[[x,Math.min(y,a-g)],[Math.max(x,b+g),y]]).filter(([x,y])=>y-x>.05);
    const c=w.from+w.len/2;return piezas.find(([x,y])=>c>=x&&c<=y)||piezas.sort((p,q2)=>(q2[1]-q2[0])-(p[1]-p[0]))[0]||null;};
   // (si en su pared no cabe —la cocina chica con la puerta del patio—, la del costado de la casa, si el cuarto llega)
-  const ubicar=(w,q,K)=>{const tr=tramoDe(w,q);if(!tr)return null;const edge=w.axis==='u'?q.u1-q.u0:q.v1-q.v0,medio=(tr[1]-tr[0])/2;let ww=Math.min(K.maxW,edge-.7,w.len-.1),sinP=false;
+  const ubicar1=(w,q,K,g)=>{const tr=tramoDe(w,q,g);if(!tr)return null;const edge=w.axis==='u'?q.u1-q.u0:q.v1-q.v0,medio=(tr[1]-tr[0])/2;let ww=Math.min(K.maxW,edge-.7,w.len-.1),sinP=false;
    if(conPostigos(K,ww)&&ww+.06>medio)sinP=true;if(sinP||!conPostigos(K,ww))ww=Math.min(ww,2*(medio-.08));if(ww<.5)return null;
-   const ext=conPostigos(K,ww,sinP)?ww+.06:ww/2+.08;let c=Math.min(Math.max(w.from+w.len/2,tr[0]+ext),tr[1]-ext);
+   const ext=conPostigos(K,ww,sinP)?ww+MARCO.postigo:ww/2+MARCO.ventana;let c=Math.min(Math.max(w.from+w.len/2,tr[0]+ext),tr[1]-ext);
    // (si en el eje no entra con postigos, sin ellos; si no, más angosta —hasta EJE.angosta de su ancho—)
    if(lv){const cerca=(ejes.get(ejeK(w.axis,w.at))||[]).filter(e=>Math.abs(e-c)<=EJE.corre).sort((a,b)=>Math.abs(a-c)-Math.abs(b-c));
     for(const e of cerca){const medioE=Math.min(e-tr[0],tr[1]-e);if(medioE<=0)continue;
      if(ext<=medioE+1e-6)return {w,ww,sinP,c:e};
      const w2=Math.min(ww,2*(medioE-.08));if(w2>=Math.max(.5,ww*(s.estilo==='moderna'?EJE.angostaModerna:EJE.angosta)))return {w,ww:w2,sinP:true,c:e};}}
    return {w,ww,sinP,c};};
+  // (primero con el muro ancho junto a la puerta —VANO.puerta—; si la ventana pierde mucho ancho o su eje, como antes)
+  const enEje=u=>!lv||(ejes.get(ejeK(u.w.axis,u.w.at))||[]).some(e=>Math.abs(e-u.c)<1e-6);
+  const ubicar0=(w,q,K)=>{const v=ubicar1(w,q,K,VANO.hueco),n=v&&ubicar1(w,q,K,VANO.puerta);return n&&n.ww>=v.ww*VANO.cede-1e-6&&(enEje(n)||!enEje(v))?n:v;};
+  // (EL ORDEN DE LA FACHADA —2026-11-29, VENTANA.modulo—: el ancho de cada ventana, a un múltiplo del módulo —65 cm: 0,65 · 1,3 · 1,95 · 2,6…—,
+  // hacia abajo: pocas medidas que se repiten en vez de una por cuarto; la de menos de un módulo —el baño— queda en VENTANA.chica)
+  const ubicar=(w,q,K)=>{const u=ubicar0(w,q,K);if(u)u.ww=u.ww>=VENTANA.modulo-VENTANA.holgura?Math.floor((u.ww+VENTANA.holgura)/VENTANA.modulo)*VENTANA.modulo:VENTANA.chica;return u;};
   for(const w0 of L.windows){const q=L.rooms.find(r=>r.id===w0.a),K=ROOM_WIN[q?.type]||ROOM_WIN.otro;if(!q)continue;
    const unica=L.windows.filter(o=>o.a===q.id).length===1,costados=unica&&w0.axis==='u'?[q.u0<.01?{axis:'v',at:0}:null,Math.abs(q.u1-W)<.01?{axis:'v',at:W}:null].filter(Boolean).map(o=>({...o,from:q.v0+.3,len:q.v1-q.v0-.6,a:q.id})):[];
    const u=[w0,...costados].reduce((r,w)=>r||ubicar(w,q,K),null);if(!u)continue;const {w,ww,sinP,c}=u;
@@ -310,9 +340,9 @@ export function planHouse(input){
   // (las puertas a la terraza y al porche: en el muro del lado del cuarto —el del pasillo—)
   for(const td of L.doors.filter(d=>d.afuera)){const zc=D-td.at,n=adentro(td.from+td.len/2,zc-.01)?-1:1,c=zc+n*T/2;huecos.push({...door('x',c,-n,td.from+td.len/2,yF,s.estilo==='moderna'?'Leaf_minimal':'Door_6',DOOR_W),axis:'x',at:c});}
   // (la terraza: su piso, y baranda en los bordes que dan afuera —ni a un cuarto ni a otra terraza—)
-  for(const B of bordesDe(terrs,enTerraza,(x,z)=>!adentro(x,z))){const t=.08,rail=(x0,z0,x1,z1)=>box('marco',x0,yF,z0,x1,yF+TERRAZA_CASA.baranda,z1,cTrim);
+  for(const B of bordesDe(terrs,enTerraza,(x,z)=>!adentro(x,z))){const t=.08,rail=(x0,z0,x1,z1)=>box('marco',x0,yF,z0,x1,yF+TERRAZA_CASA.baranda,z1,cBorde);
    if(B.axis==='x')rail(B.a,B.n<0?B.e-t:B.e,B.b,B.n<0?B.e:B.e+t);else rail(B.n>0?B.e:B.e-t,B.a,B.n>0?B.e+t:B.e,B.b);}
-  for(const t of terrs)floor(t.x0,t.z0,t.x1,t.z1,yF);
+  for(const t of terrs){floor(t.x0,t.z0,t.x1,t.z1,yF);if(HUECA&&yF>1)box('madera',t.x0,yF-.2,t.z0,t.x1,yF,t.z1,WOOD,false);/* (en el cascarón no hay losa entre pisos, pero la terraza es de afuera: conserva su piso —se pisa y se pinta—) */if(yF>1)planos.push({x0:t.x0+.08,z0:t.z0+.08,x1:t.x1-.08,z1:t.z1-.08,y:yF,parte:'terraza'});}
   // (LOS MUROS DESDE EL GRAFO —2026-11-22, Miguel: «sí, hazlo»—: el 3D de la casa ya no arma sus muros por su cuenta. Cada
   // pieza del grafo de la casa —grafo-muros.js grafoDeCasa y murosConEspesor: la misma cuenta de los edificios, con las
   // juntas resueltas en cada nodo— se levanta tal cual: la de afuera con su cara de afuera (60 % del espesor, el color de la
@@ -336,14 +366,15 @@ export function planHouse(input){
    const colorEn=e=>axis==='x'?x=>hgCol(L,x,e):z=>hgCol(L,e,z);
    if(t.clase===CLASE.fachada||t.clase===CLASE.medianera){const A=t.lados[0].lados[0],bajoAfuera=A==='afuera'||A==='vecino',out=t.h?(bajoAfuera?1:-1):(bajoAfuera?-1:1);
     const ext=out>0?[b1-T*.6,b1]:[b0,b0+T*.6],int=out>0?[b0,b1-T*.6]:[b0+T*.6,b1],dentro=(out>0?b0:b1)-out*.1;
+    if(t.clase===CLASE.fachada)exteriores.push({axis,at:out>0?b1:b0,cara:true,out,dentro:out>0?b0:b1,a0:Math.min(a0,a1),a1:Math.max(a0,a1),y0:y0w,y1:yTop,nivel:lv});/* (at: la cara de afuera) */
     wall(axis,at,a0,a1,y0w,yTop,[...capa(ext[0],ext[1],wallCat,cWall),...capa(int[0],int[1],'interior',colorEn(dentro))],enPieza(huecos.filter(h=>h.axis===axis&&Math.abs(h.at-c)<.01),a0,a1));}
-   else wall(axis,at,a0,a1,yF,yHi,[...capa(b0,c,'interior',colorEn(c-.2)),...capa(c,b1,'interior',colorEn(c+.2))],sinCostados(enPieza(huecosDeTabique(axis,c),a0,a1),t));}
+   else if(!SIN_TAB)wall(axis,at,a0,a1,yF,yHi,[...capa(b0,c,'interior',colorEn(c-.2)),...capa(c,b1,'interior',colorEn(c+.2))],sinCostados(enPieza(huecosDeTabique(axis,c),a0,a1),t));}
   // Las puertas de los cuartos (2026-10-12): el marco por las dos caras del tabique y la hoja (del catálogo, a la medida
   // del vano) que abre hacia adentro del cuarto; de tablero en los dormitorios, con rejilla en el baño, con vidrio en la
   // cocina y lisa en lo demás. Los vanos abiertos (sala-comedor, la escalera) y la de calle no llevan.
   // (y sólo las que el plano marca con hoja —d.hoja, engine/puertas.js—: dormitorios, baños, oficina, depósito; la cocina
   // y la sala, vano abierto)
-  for(const d of L.doors){if(d.street||d.patio||d.afuera||d.open||d.hoja===false)continue;const q=L.rooms.find(r=>r.id===d.a);if(!q)continue;
+  for(const d of L.doors){if(SIN_TAB||d.street||d.patio||d.afuera||d.open||d.hoja===false)continue;const q=L.rooms.find(r=>r.id===d.a);if(!q)continue;
    const style=s.estilo==='moderna'?'minimal':q.type==='dormitorio'?'tablero':q.type==='bano'?'rejilla':q.type==='cocina'?'vidrio':'lisa',c0=d.from+d.len/2,w=d.len;// (la moderna, la hoja minimalista en todas —objetos3d puerta—)
    // (out: hacia el pasillo —la hoja gira hacia el otro lado, como la de calle, que abre hacia adentro—)
    let axis,at,c,out;if(d.axis==='u'){axis='x';at=D-d.at;c=c0;out=(q.v0+q.v1)/2>d.at?1:-1;}else{axis='z';at=d.at;c=D-c0;out=(q.u0+q.u1)/2>d.at?-1:1;}
@@ -357,7 +388,7 @@ export function planHouse(input){
   mesa_noche:'mesa_noche',inodoro:'inodoro',lavamanos:'lavamanos',ducha:'ducha',tv:'tv',archivador:'archivador',mesa_centro:'mesa_centro'};
  const KIT_M={estufa:'Kitchen_Oven',sillon:'C2_Sofa',silla:'C2_ChairCushioned',lavadora:'Bathroom_WashingMachine',tina:'Bathroom_Bathtub',planta:'Houseplant_8',lampara:'C2_Lamp'};
  function hogarFurniture(){for(const L of HG.levels){const y=L.level?H1:FLOOR0;
-  for(const f of L.furniture){const nb=boxes.length,nf=furniture.length;(()=>{const d=f.dir||[0,1],rot=Math.atan2(d[0],-d[1]),along=Math.abs(d[1])>.5,w=along?f.u1-f.u0:f.v1-f.v0,dd=along?f.v1-f.v0:f.u1-f.u0,x=(f.u0+f.u1)/2,z=D-(f.v0+f.v1)/2;
+  for(const f of HUECA?[]:L.furniture){const nb=boxes.length,nf=furniture.length;(()=>{const d=f.dir||[0,1],rot=Math.atan2(d[0],-d[1]),along=Math.abs(d[1])>.5,w=along?f.u1-f.u0:f.v1-f.v0,dd=along?f.v1-f.v0:f.u1-f.u0,x=(f.u0+f.u1)/2,z=D-(f.v0+f.v1)/2;
    // (el choque, el de CHOQUE_MUEBLE —medidas.js—: lo pisable, además, es una superficie donde pararse; lo que no
    // choca, nada)
    const foot=()=>{const r=CHOQUE_MUEBLE[f.kind]||{choque:'solido',alto:.9};if(r.choque==='ninguno')return;const b={x0:f.u0,x1:f.u1,z0:D-f.v1,z1:D-f.v0,y0:y,y1:y+r.alto};solids.push(b);if(r.choque==='pisable')pisables.push({...b,y:y+r.alto});};
@@ -393,11 +424,19 @@ export function planHouse(input){
  const VO=HG?.voladizo||0,zF0=D-VO;
  box('madera',T,FLOOR0-.02,T,W-T,FLOOR0+.005,zF0-T,WOOD,false);
  if(VO){box('liso',0,H1-.25,D-T,W,H1,D,cWall,false);box('liso',0,H1-.25,zF0-T,T,H1,D-T,cWall,false);box('liso',W-T,H1-.25,zF0-T,W,H1,D-T,cWall,false);}
- const ceil=(x0,z0,x1,z1,y)=>box('cielo',x0,y-.04,z0,x1,y,z1,CEIL,false);
- if(two){// la losa del primer piso, con el hueco de la escalera
-  const slab=(x0,z0,x1,z1)=>{box('madera',x0,H1-.2,z0,x1,H1,z1,WOOD,false);ceil(x0,z0,x1,z1,H1-.2);floor(x0,z0,x1,z1,H1);};
+ // (s.sinTecho —2026-12-01, lib/capas3d.js planoSoloPiso: el piso de arriba, destapado para mirarlo desde el aire—: sin el cielo raso del
+ // último piso y sin cubierta)
+ const ceil=(x0,z0,x1,z1,y)=>{if(s.sinTecho&&y>top-.3)return;box('cielo',x0,y-.04,z0,x1,y,z1,CEIL,false);};
+ if(two&&HUECA){ceil(T,T,W-T,Du-T,H2-.02);if(setback)ceil(T,Du-T,W-T,D-T,H1-LOSA);
+  // (2026-11-29, Miguel: «el segundo piso pareciera que no tuviera piso»: en el cascarón no hay losa entre pisos, pero la franja del
+  // voladizo es de afuera —se la ve desde la calle, por debajo—: conserva su losa, como la terraza; sin ella se veía el segundo piso hueco)
+  if(VO)box('madera',T,H1-LOSA,zF0-T,W-T,H1,D-T,cWall,false);
+  // (2026-11-29, Miguel: «¿por qué no tiene pisos?»: la casa hueca conserva también la losa del segundo piso —entera: no hay escalera que le abra hueco—)
+  if(CASA_HUECA.losa){box('madera',T,H1-LOSA,T,W-T,H1,Du-T,WOOD,false);ceil(T,T,W-T,Du-T,H1-LOSA);floor(T,T,W-T,Du-T,H1);}}
+ else if(two){// la losa del primer piso, con el hueco de la escalera
+  const slab=(x0,z0,x1,z1)=>{box('madera',x0,H1-LOSA,z0,x1,H1,z1,WOOD,false);ceil(x0,z0,x1,z1,H1-LOSA);floor(x0,z0,x1,z1,H1);};
   slab(sx1,T,W-T,Du-T);slab(sx0,T,sx1,stTop);slab(sx0,holeZ1,sx1,Du-T);
-  if(setback)ceil(T,Du-T,W-T,D-T,H1-.2);// abajo sigue la planta entera (encima, la terraza)
+  if(setback)ceil(T,Du-T,W-T,D-T,H1-LOSA);// abajo sigue la planta entera (encima, la terraza)
   ceil(T,T,W-T,Du-T,H2-.02);
   // Peldaños (2026-10-12): el macizo pintado, la huella de madera con su nariz que asoma 3 cm hacia el frente; y su
   // rampa para caminar.
@@ -436,7 +475,7 @@ export function planHouse(input){
   outer('x',D-T/2,1,0,W,yw0,H1,front);outer('x',T/2,-1,0,W,yw0,H1,back,bath?u=>u>bath.x0-TI/2?cBath:cKit:cKit,bath?[bath.x0-TI/2]:[]);
   outer('z',T/2,-1,T,D-T,yw0,H1,left);outer('z',W-T/2,1,T,D-T,yw0,H1,right,bath?u=>u<bath.z1+TI/2?cBath:cIn:cIn,bath?[bath.z1+TI/2]:[]);}
  // Tabiques de la planta baja: el baño (con su puerta hacia el frente).
- if(bath){inner('z',bath.x0-TI/2,T,bath.z1+TI,FLOOR0,H1-.2,[],cIn,cBath);inner('x',bath.z1+TI/2,bath.x0-TI,W-T,FLOOR0,H1-.2,[{c:(bath.x0+bath.x1)/2,w:INNER_DOOR_W,y0:0,y1:FLOOR0+INNER_H+.02}],cBath,cIn);innerLeaf('x',bath.z1+TI/2,(bath.x0+bath.x1)/2,INNER_DOOR_W,FLOOR0,1,'rejilla');}}
+ if(bath){inner('z',bath.x0-TI/2,T,bath.z1+TI,FLOOR0,H1-LOSA,[],cIn,cBath);inner('x',bath.z1+TI/2,bath.x0-TI,W-T,FLOOR0,H1-LOSA,[{c:(bath.x0+bath.x1)/2,w:INNER_DOOR_W,y0:0,y1:FLOOR0+INNER_H+.02}],cBath,cIn);innerLeaf('x',bath.z1+TI/2,(bath.x0+bath.x1)/2,INNER_DOOR_W,FLOOR0,1,'rejilla');}}
  rooms.push({x0:T,x1:W-T,z0:T,z1:(HG?.voladizo?D-HG.voladizo:D)-T,y0:FLOOR0,y1:two&&!HG?.voladizo?H2:H1});
 
  // ---- El piso de arriba ----
@@ -461,9 +500,9 @@ export function planHouse(input){
   inner('z',sx1+TI/2,T,Du-T,H1,H2-.02,[{c:T+STAIR.landing/2,w:INNER_DOOR_W,y0:0,y1:H1+INNER_H+.02}],cIn,cBed1);innerLeaf('z',sx1+TI/2,T+STAIR.landing/2,INNER_DOOR_W,H1,-1,'tablero');
   if(split){inner('z',xm,T,Du-T,H1,H2-.02,[{c:Du-T-.7,w:INNER_DOOR_W,y0:0,y1:H1+INNER_H+.02}],cBed1,cBed2);innerLeaf('z',xm,Du-T-.7,INNER_DOOR_W,H1,-1,'tablero');}
   // Franja entre pisos (afuera) y la terraza del retirado, con baranda.
-  box('marco',-.04,H1-.08,-.04,W+.04,H1+.06,-.02,cTrim,false);box('marco',-.04,H1-.08,D+.02,W+.04,H1+.06,D+.04,cTrim,false);
-  if(setback){box('techo',0,H1-.2,Du-T,W,H1,D,'#b9b2a6',false);floor(0,Du-T,W,D,H1);
-   const rail=(x0,z0,x1,z1)=>{box('marco',x0,H1,z0,x1,H1+1,z1,cTrim);};rail(0,D-.08,W,D);rail(0,Du,.08,D);rail(W-.08,Du,W,D);}
+  box('marco',-.04,H1-.08,-.04,W+.04,H1+.06,-.02,cBorde,false);box('marco',-.04,H1-.08,D+.02,W+.04,H1+.06,D+.04,cBorde,false);
+  if(setback){box('techo',0,H1-LOSA,Du-T,W,H1,D,'#b9b2a6',false);floor(0,Du-T,W,D,H1);planos.push({x0:.08,z0:Du,x1:W-.08,z1:D-.08,y:H1,parte:'terraza'});
+   const rail=(x0,z0,x1,z1)=>{box('marco',x0,H1,z0,x1,H1+1,z1,cBorde);};rail(0,D-.08,W,D);rail(0,Du,.08,D);rail(W-.08,Du,W,D);}
   rooms.push({x0:T,x1:W-T,z0:T,z1:Du-T,y0:H1,y1:H2});}
  if(HG&&two){hogarWalls(1);rooms.push({x0:T,x1:W-T,z0:T,z1:D-T,y0:H1,y1:H2});}
 
@@ -511,8 +550,8 @@ export function planHouse(input){
    if(axis==='x'){box('marco',u0,yy-.22,Math.min(at+dir*.1,wf),u1,yy-.1,Math.max(at+dir*.1,wf),GUT,false);box('marco',u0,yBot,Math.min(wf,wf+dir*.1),u1,yy-.12,Math.max(wf,wf+dir*.1),GUT,false);}
    else{box('marco',Math.min(at+dir*.1,wf),yy-.22,u0,Math.max(at+dir*.1,wf),yy-.1,u1,GUT,false);box('marco',Math.min(wf,wf+dir*.1),yBot,u0,Math.max(wf,wf+dir*.1),yy-.12,u1,GUT,false);}}};
  const roof=(x0,z0,x1,z1,y,kind,ridge,chimney=false,frontBot=0,noGutter=null)=>{const e=EAVE,w=x1-x0,d=z1-z0;
-  if(kind==='plano'){for(const [a,b,c,dd] of [[x0,z0,x1,z0+T],[x0,z1-T,x1,z1],[x0,z0,x0+T,z1],[x1-T,z0,x1,z1]])box(wallCat,a,y,b,c,y+.45,dd,cWall);
-   box('techo',x0+T,y-.01,z0+T,x1-T,y+.08,z1-T,cRoof,false);box('marco',x0-.04,y+.45,z0-.04,x1+.04,y+.53,z1+.04,cTrim,false);return y+.53;}
+  if(kind==='plano'){for(const [a,b,c,dd] of [[x0,z0,x1,z0+T],[x0,z1-T,x1,z1],[x0,z0,x0+T,z1],[x1-T,z0,x1,z1]])box(wallCat,a,y,b,c,y+PR,dd,cWall);
+   box('techo',x0+T,y-.01,z0+T,x1-T,y+.08,z1-T,cRoof,false);planos.push({x0,z0,x1,z1,y:y+PR+.08,parte:'techo'});/* (lo que se ve y se pinta es la tapa: va de borde a borde, sobre el pretil) */box('marco',x0-.04,y+PR,z0-.04,x1+.04,y+PR+.08,z1+.04,cBorde,false);return y+PR+.08;}
   const th=.14,P=(x,yy,z)=>[x,yy,z];
   if(kind==='dos_aguas'){const alongX=ridge==='x',half=(alongX?d:w)/2,hR=half*pitch,low=y-e*pitch,hi=y+hR,eps=.01;
    if(alongX){const zm=(z0+z1)/2;
@@ -544,9 +583,12 @@ export function planHouse(input){
   for(const [p,q] of [[a,r0],[dd,r0],[b,r1],[c,r1],[r0,r1]])if(Math.hypot(...V3.sub(p,q))>.05)cap(p,q);
   if(chimney){const cx=x0+w*.75,cz=z0+d*.35;box('zocalo',cx-.35,y,cz-.35,cx+.35,hi+.5,cz+.35,cBase);box('marco',cx-.42,hi+.5,cz-.42,cx+.42,hi+.62,cz+.42,'#5e5a55');}
   return hi;};
- const kind=s.techo,mainTop=roof(0,0,W,Du,top,kind,'x',s.chimenea&&kind!=='plano',setback?H1:s.porche?(two?H1+.05:H1-.08):0);
+ // (LA SILUETA —2026-11-29, PRETIL—: el pretil del techo plano, de tres altos según la casa: la línea de techos de una cuadra deja de ser
+ // una sola raya. Sin cajas nuevas. Y la pared del último piso que sube derecho al pretil se pinta hasta arriba: más lienzo)
+ if(s.techo==='plano'&&HG)for(const e of exteriores)if(e.cara&&e.nivel===(two?1:0)&&Math.abs(e.y1-top)<.01&&(e.axis==='x'?Math.abs(e.at)<.01||Math.abs(e.at-Du)<.01:Math.abs(e.at)<.01||Math.abs(e.at-W)<.01))e.y1=top+PR;
+ const kind=s.techo,mainTop=s.sinTecho?top:roof(0,0,W,Du,top,kind,'x',s.chimenea&&kind!=='plano',setback?H1:s.porche?(two?H1+.05:H1-.08):0);
  // Las vigas bajo el alero, a la vista: una franja de marco al pie de las paredes del techo.
- if(kind!=='plano'){box('marco',-.04,top-.3,-.04,W+.04,top-.18,0,cTrim,false);box('marco',-.04,top-.3,Du,W+.04,top-.18,Du+.04,cTrim,false);}
+ if(kind!=='plano'){box('marco',-.04,top-.3,-.04,W+.04,top-.18,0,cBorde,false);box('marco',-.04,top-.3,Du,W+.04,top-.18,Du+.04,cBorde,false);}
 
  // ---- Garaje ----
  if(gar){const {x0,x1,z0,z1}=gar,out=s.garaje==='izq'?-1:1,xo=out<0?x0+T/2:x1-T/2;
@@ -572,7 +614,7 @@ export function planHouse(input){
  else{box('zocalo',doorX-doorW/2-.4,-.4,D,doorX+doorW/2+.4,FLOOR0,D+.8,cBase,false);floor(doorX-doorW/2-.4,D,doorX+doorW/2+.4,D+.8,FLOOR0);
   {const zl=D-(HG?.voladizo||0),lx=doorX+doorW/2+.4,y=FLOOR0+2.25;box('marco',lx-.03,y-.04,zl,lx+.03,y+.02,zl+.2,LAMP_DARK,false);lantern(lx,y,zl+.2);lights.push({x:lx,y:y-.2,z:zl+.3,porch:true});}}
  // Esquineros.
- for(const [x,z] of [[0,0],[W,0],[0,D],[W,D]])box('marco',x-.1,z===D&&VO?H1-.25:0,z-.1,x+.1,z===D&&setback?H1:top,z+.1,cTrim,false);/* (con voladizo, la esquina de adelante arranca en su canto: abajo no hay columna) */
+ for(const [x,z] of [[0,0],[W,0],[0,D],[W,D]])box('marco',x-.1,z===D&&VO?H1-.25:0,z-.1,x+.1,z===D&&setback?H1:top,z+.1,cBorde,false);/* (con voladizo, la esquina de adelante arranca en su canto: abajo no hay columna) */
 
  if(HG)hogarFurniture();else{
  // ---- Muebles ----
@@ -589,7 +631,7 @@ export function planHouse(input){
  const tx=two?(sx1+W-T)/2:W/2+.4,tz=Math.min(D-T-1.6,T+2.6);
  {const alts=[[tx-1,tz],[tx+1,tz],[tx,tz+1]];let k=-1;for(const [i,[ax,az]] of [[tx,tz],...alts].entries())if(free('Table_RoundSmall',ax,az,FLOOR0,0)&&free('Table_RoundSmall',ax-.8,az,FLOOR0,0)&&free('Table_RoundSmall',ax+.8,az,FLOOR0,0)){k=i;break;}
   if(k>=0){const [ax,az]=[[tx,tz],...alts][k];fur('Carpet_Round',ax,FLOOR0,az,0,false);fur('Table_RoundSmall',ax,FLOOR0,az,0);deco('florero',{variante:['rojas','amarillas','lilas'][Math.floor(hs('f')*3)],paleta:Math.floor(hs('g')*3)},ax,FLOOR0+.6,az,0);fur('C2_ChairCushioned',ax-.8,FLOOR0,az,Math.PI/2,false);fur('C2_ChairCushioned',ax+.8,FLOOR0,az,-Math.PI/2,false);}}
- fur('Light_Ceiling3',tx,(two?H1-.2:H1-.04),tz,0,false);lights.push({x:tx,y:(two?H1-.6:H1-.45),z:tz});bulb(tx,(two?H1-.5:H1-.34),tz);
+ fur('Light_Ceiling3',tx,(two?H1-LOSA:H1-.04),tz,0,false);lights.push({x:tx,y:(two?H1-.6:H1-.45),z:tz});bulb(tx,(two?H1-.5:H1-.34),tz);
  // La sala (Casa2): el sofá contra una pared, la mesa de centro delante y una lámpara de pie al lado. Primero contra la
  // pared derecha (donde iba siempre); si ahí no cabe (en las casitas con garaje, el baño y el paso del garaje se comen
  // esa pared), se recorre la pared derecha entera, después la del frente (el sofá es más bajo que el antepecho) y, en
@@ -642,12 +684,13 @@ export function planHouse(input){
  // ---- Centrar: el origen va al centro de la huella entera ----
  const hx0=gar?Math.min(0,gar.x0):0,hx1=gar?Math.max(W,gar.x1):W,hz1=D+(s.porche?PORCH_D:.8),ox=(hx0+hx1)/2,oz=hz1/2;
  const sh=o=>{for(const k of ['x0','x1','x','zLow','zHigh','z0','z1','z'])if(o[k]!=null)o[k]=k.startsWith('x')?o[k]-ox:o[k]-oz;return o;};
- boxes.forEach(sh);floors.forEach(sh);ramps.forEach(sh);furniture.forEach(sh);rooms.forEach(sh);lights.forEach(sh);solids.forEach(sh);pisables.forEach(sh);bedSpots.forEach(b=>{sh(b);b.sides?.forEach(sh);});seatSpots.forEach(sh);
+ boxes.forEach(sh);planos.forEach(sh);floors.forEach(sh);ramps.forEach(sh);furniture.forEach(sh);rooms.forEach(sh);lights.forEach(sh);solids.forEach(sh);pisables.forEach(sh);bedSpots.forEach(b=>{sh(b);b.sides?.forEach(sh);});seatSpots.forEach(sh);
  for(const q of quads)q.p=q.p.map(([x,y,z])=>[x-ox,y,z-oz]);
  for(const o of openings){if(o.axis==='x'){o.at-=oz;o.c-=ox;}else{o.at-=ox;o.c-=oz;}}
+ for(const e of exteriores){if(e.axis==='x'){e.at-=oz;if(e.dentro!=null)e.dentro-=oz;e.a0-=ox;e.a1-=ox;}else{e.at-=ox;if(e.dentro!=null)e.dentro-=ox;e.a0-=oz;e.a1-=oz;}}
  // (ox, oz: el centrado —el plano de hogar.js está en u, v: x = u − ox, z = D − v − oz—; H1, FLOOR0: los pisos. Para las
  // acciones del jugador, que pasan los usos del plano a la casa)
- return {spec:s,w:hx1-hx0,d:hz1,h:mainTop,W,D,ox,oz,H1,FLOOR0,front:{x:doorX-ox,z:D-oz},boxes,quads,floors,ramps,openings,furniture,rooms,lights,solids,pisables,bedSpots,seatSpots,
+ return {spec:s,w:hx1-hx0,d:hz1,h:mainTop,W,D,ox,oz,H1,FLOOR0,front:{x:doorX-ox,z:D-oz},boxes,quads,floors,ramps,openings,exteriores,planos,furniture,rooms,lights,solids,pisables,bedSpots,seatSpots,
   // la caja de la casa sin porche ni escalón (para no plantar árboles encima)
   body:{x0:hx0-ox,x1:hx1-ox,z0:-oz,z1:D-oz}};
 }

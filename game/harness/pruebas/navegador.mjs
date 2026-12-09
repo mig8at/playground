@@ -22,7 +22,9 @@ export async function abrirNavegador({ancho=1280,alto=800,args=[]}={}){const bin
  const enviar=(method,params={},sessionId)=>new Promise((ok,mal)=>{const i=++id;espera.set(i,{ok,mal});ws.send(JSON.stringify({id:i,method,params,...(sessionId?{sessionId}:{})}));});
  // (la primera vez, la pestaña que abre el navegador: en una creada por Target.createTarget no corría requestAnimationFrame)
  let primera=true;
- const abrir=async url=>{const ts=(await enviar('Target.getTargets')).targetInfos.filter(t=>t.type==='page'),propia=primera&&ts[0];primera=false;
+ // (la ciudad de las pruebas, COMPLETA —2026-11-28: el juego abre con el cascarón, edificios y casas huecos, lib/capas3d.js planoCascaron—:
+ // lo que miden las pruebas es la ciudad con sus pisos e interiores; la que quiera el cascarón lo pide con cascaron=1 en la dirección)
+ const abrir=async url0=>{const url=/\/(ciudad|demo|juego)\?/.test(url0)&&!/[?&](completo|cascaron)=/.test(url0)?url0+'&completo=1':/\/(ciudad|demo|juego)$/.test(url0)?url0+'?completo=1':url0;const ts=(await enviar('Target.getTargets')).targetInfos.filter(t=>t.type==='page'),propia=primera&&ts[0];primera=false;
   const {targetId}=propia?{targetId:propia.targetId}:await enviar('Target.createTarget',{url:'about:blank'}),{sessionId}=await enviar('Target.attachToTarget',{targetId,flatten:true}),S=(m,p)=>enviar(m,p,sessionId);
   const errores=[];oyentes.set(sessionId,[d=>{if(d.method==='Runtime.exceptionThrown')errores.push((d.params.exceptionDetails.exception?.description||d.params.exceptionDetails.text||'').split('\n')[0]);
    if(d.method==='Runtime.consoleAPICalled'&&d.params.type==='error')errores.push(d.params.args.map(a=>a.value??a.description??'').join(' ').split('\n')[0]);}]);
@@ -33,6 +35,6 @@ export async function abrirNavegador({ancho=1280,alto=800,args=[]}={}){const bin
   const evaluar=async(expr,{tiempo=120000}={})=>{const r=await Promise.race([S('Runtime.evaluate',{expression:expr,awaitPromise:true,returnByValue:true}),new Promise((_,m)=>setTimeout(()=>m(Error('la página no contestó en '+tiempo/1000+' s')),tiempo))]);
    if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value;};
   const captura=async()=>(await S('Page.captureScreenshot',{format:'png'})).data;
-  return {evaluar,captura,errores,cerrar:()=>enviar('Target.closeTarget',{targetId})};};
+  return {evaluar,captura,errores,cdp:S,cerrar:()=>enviar('Target.closeTarget',{targetId})};};
  const cerrar=async()=>{try{ws.close();}catch{}ch.kill();await new Promise(r=>setTimeout(r,300));try{rmSync(datos,{recursive:true,force:true});}catch{}};
  return {abrir,cerrar};}

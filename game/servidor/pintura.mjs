@@ -4,12 +4,26 @@
 //   · ciudad:   una fila por ciudad (semilla|jugadores) con la versión de sus paredes (engine/grafiti.js versionDeParedes);
 //   · pared:    una fila por pared pintada: su número de 10 cifras, su huella, la grilla y los píxeles (el texto RLE);
 //   · huerfana: lo pintado sobre una pared que ya no existe, apartado con la versión en que se perdió (no se borra).
+// LOS MURALES (2026-11-24, engine/murales.js): además, cada pared publicada es de un DISEÑO (un grupo de paredes que se pintó como un
+// lienzo), con su autor, sus votos y su protección; para pintar afuera se RESERVA y se trabaja en un BORRADOR que sólo ve su autor:
+//   · diseno:   id, ciudad, autor, título, estado (borrador · publicado · reemplazado), sus paredes, cuándo se publicó, likes, dislikes;
+//   · borrador: lo pintado de cada pared de un diseño en borrador (nadie más lo ve);
+//   · reserva:  quién tiene tomada una pared y hasta cuándo (RESERVA.minutos; se renueva al guardar el borrador);
+//   · voto:     uno por persona y por diseño.
+// Para esto el servidor SÍ necesita el plano: plano(clave) → {paredes: Map(numero → pared)} (vite.config.js lo arma con el motor y lo
+// guarda). Lo de antes —guardar, la conciliación— sigue igual.
 // No arma el plano: guarda y devuelve. Quién concilia números y huellas es el motor (conciliar), del lado de quien tiene
 // el plano; acá sólo se valida la FORMA de lo que llega (número, huella, grilla, y que el texto llene esa grilla).
 import {DatabaseSync} from 'node:sqlite';
 import {mkdirSync} from 'node:fs';
 import path from 'node:path';
+import {scryptSync,randomBytes,timingSafeEqual,createPublicKey,createVerify,generateKeyPairSync,createSign,createHash} from 'node:crypto';
 import {deTexto,GRAFITI} from '../src/engine/grafiti.js';
+import {validarDiseno,protegido,protegidoHasta,RESERVA,DISENO} from '../src/engine/murales.js';
+import {propiedadDePared,puedePintar,razonParaNoTomar,propiedadDeEntrada} from '../src/engine/duenos.js';
+import {propiedadesDe} from '../src/engine/propiedades.js';
+import {MONEDA,razonParaNoComprar} from '../src/engine/moneda.js';
+import {plantaDe,validarDivisiones,paredesDeDivisiones} from '../src/engine/divisiones.js';
 
 // (píxeles por lado de una pared, letras del texto, paredes por pedido y bytes del pedido. Una conciliación va en UN pedido
 // —mudar y apartar son todo o nada— y la ciudad más grande tiene 26.764 paredes pintables: con 2.000 por pedido, la de 720 m
@@ -22,16 +36,31 @@ export function revisar(numero,s){if(!ES.numero.test(String(numero)))return 'El 
  if(typeof s.t!=='string'||s.t.length>LIMITE.texto)return 'Lo pintado es demasiado largo.';const g=deTexto(s.t,s.cols,s.rows);if(!g)return 'Lo pintado no llena la grilla de esa pared.';
  for(let i=0;i<g.d.length;i++)if(g.d[i]>=GRAFITI.paleta.length)return 'Hay un color que no está en la paleta.';return null;}
 
-export function abrir(ruta){if(ruta!==':memory:')mkdirSync(path.dirname(ruta),{recursive:true});const db=new DatabaseSync(ruta);
+export function abrir(ruta,{plano=null,google=null}={}){if(ruta!==':memory:')mkdirSync(path.dirname(ruta),{recursive:true});const db=new DatabaseSync(ruta);
  db.exec(`PRAGMA journal_mode=WAL;
   CREATE TABLE IF NOT EXISTS ciudad(clave TEXT PRIMARY KEY,version TEXT NOT NULL,paredes INTEGER NOT NULL,actualizada TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS pared(ciudad TEXT NOT NULL,numero TEXT NOT NULL,huella TEXT NOT NULL,cols INTEGER NOT NULL,rows INTEGER NOT NULL,datos TEXT NOT NULL,pixeles INTEGER NOT NULL,actualizada TEXT NOT NULL,PRIMARY KEY(ciudad,numero)) WITHOUT ROWID;
   CREATE TABLE IF NOT EXISTS huerfana(id INTEGER PRIMARY KEY,ciudad TEXT NOT NULL,numero TEXT NOT NULL,huella TEXT NOT NULL,cols INTEGER NOT NULL,rows INTEGER NOT NULL,datos TEXT NOT NULL,version TEXT,desde TEXT NOT NULL);
-  CREATE INDEX IF NOT EXISTS huerfana_ciudad ON huerfana(ciudad,huella);`);
+  CREATE INDEX IF NOT EXISTS huerfana_ciudad ON huerfana(ciudad,huella);
+  CREATE TABLE IF NOT EXISTS diseno(id INTEGER PRIMARY KEY,ciudad TEXT NOT NULL,autor TEXT NOT NULL,titulo TEXT NOT NULL,estado TEXT NOT NULL,paredes TEXT NOT NULL,privado INTEGER NOT NULL DEFAULT 0,creado TEXT NOT NULL,publicado TEXT,likes INTEGER NOT NULL DEFAULT 0,dislikes INTEGER NOT NULL DEFAULT 0);
+  CREATE INDEX IF NOT EXISTS diseno_ciudad ON diseno(ciudad,estado);
+  CREATE TABLE IF NOT EXISTS borrador(diseno INTEGER NOT NULL,numero TEXT NOT NULL,huella TEXT NOT NULL,cols INTEGER NOT NULL,rows INTEGER NOT NULL,datos TEXT NOT NULL,PRIMARY KEY(diseno,numero)) WITHOUT ROWID;
+  CREATE TABLE IF NOT EXISTS reserva(ciudad TEXT NOT NULL,numero TEXT NOT NULL,usuario TEXT NOT NULL,diseno INTEGER NOT NULL,vence TEXT NOT NULL,PRIMARY KEY(ciudad,numero)) WITHOUT ROWID;
+  CREATE TABLE IF NOT EXISTS voto(diseno INTEGER NOT NULL,usuario TEXT NOT NULL,valor INTEGER NOT NULL,PRIMARY KEY(diseno,usuario)) WITHOUT ROWID;
+  CREATE TABLE IF NOT EXISTS movimiento(id INTEGER PRIMARY KEY,ciudad TEXT NOT NULL,usuario TEXT NOT NULL,cantidad INTEGER NOT NULL,motivo TEXT NOT NULL,ref TEXT NOT NULL,cuando TEXT NOT NULL);
+  CREATE INDEX IF NOT EXISTS movimiento_de ON movimiento(ciudad,usuario);
+  CREATE TABLE IF NOT EXISTS google(sub TEXT PRIMARY KEY,usuario TEXT NOT NULL UNIQUE,desde TEXT NOT NULL) WITHOUT ROWID;
+  CREATE TABLE IF NOT EXISTS cuenta(usuario TEXT PRIMARY KEY,sal TEXT NOT NULL,huella TEXT NOT NULL,creada TEXT NOT NULL) WITHOUT ROWID;
+  CREATE TABLE IF NOT EXISTS sesion(token TEXT PRIMARY KEY,usuario TEXT NOT NULL,vence TEXT NOT NULL) WITHOUT ROWID;
+  CREATE TABLE IF NOT EXISTS propiedad(ciudad TEXT NOT NULL,clave TEXT NOT NULL,usuario TEXT NOT NULL,desde TEXT NOT NULL,PRIMARY KEY(ciudad,clave)) WITHOUT ROWID;
+  CREATE TABLE IF NOT EXISTS division(ciudad TEXT NOT NULL,lote INTEGER NOT NULL,nivel INTEGER NOT NULL,unidad INTEGER NOT NULL,usuario TEXT NOT NULL,datos TEXT NOT NULL,prefijo TEXT NOT NULL,y0 REAL NOT NULL,actualizada TEXT NOT NULL,PRIMARY KEY(ciudad,lote,nivel,unidad)) WITHOUT ROWID;`);
+ // (la pared publicada sabe de qué diseño es y en qué versión va: un borrador hecho sobre otra versión no se publica encima)
+ for(const c of ['diseno INTEGER','version INTEGER NOT NULL DEFAULT 0'])try{db.exec('ALTER TABLE pared ADD COLUMN '+c);}catch{}
  const q={ciudad:db.prepare('SELECT version,paredes,actualizada FROM ciudad WHERE clave=?'),paredes:db.prepare('SELECT numero,huella,cols,rows,datos FROM pared WHERE ciudad=?'),una:db.prepare('SELECT numero,huella,cols,rows,datos FROM pared WHERE ciudad=? AND numero=?'),
   pone:db.prepare('INSERT INTO pared(ciudad,numero,huella,cols,rows,datos,pixeles,actualizada) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(ciudad,numero) DO UPDATE SET huella=excluded.huella,cols=excluded.cols,rows=excluded.rows,datos=excluded.datos,pixeles=excluded.pixeles,actualizada=excluded.actualizada'),
   quita:db.prepare('DELETE FROM pared WHERE ciudad=? AND numero=?'),aparta:db.prepare('INSERT INTO huerfana(ciudad,numero,huella,cols,rows,datos,version,desde) VALUES(?,?,?,?,?,?,?,?)'),
   huerfanas:db.prepare('SELECT COUNT(*) n FROM huerfana WHERE ciudad=?'),version:db.prepare('INSERT INTO ciudad(clave,version,paredes,actualizada) VALUES(?,?,?,?) ON CONFLICT(clave) DO UPDATE SET version=excluded.version,paredes=excluded.paredes,actualizada=excluded.actualizada')};
+ const qm={pared:db.prepare('SELECT COUNT(*) n,MAX(actualizada) m FROM pared WHERE ciudad=?'),diseno:db.prepare("SELECT COUNT(*) n,MAX(publicado) m FROM diseno WHERE ciudad=? AND estado='publicado'"),division:db.prepare('SELECT COUNT(*) n,MAX(actualizada) m FROM division WHERE ciudad=?'),propiedad:db.prepare('SELECT COUNT(*) n,MAX(desde) m FROM propiedad WHERE ciudad=?')};
  const pixeles=(s)=>{const g=deTexto(s.t,s.cols,s.rows);let n=0;for(let i=0;i<g.d.length;i++)if(g.d[i])n++;return n;};
  return {
   // Lo pintado de una ciudad: {version, paredes: {numero: {h, cols, rows, t}}, huerfanas: cuántas hay apartadas}.
@@ -53,12 +82,204 @@ export function abrir(ruta){if(ruta!==':memory:')mkdirSync(path.dirname(ruta),{r
     for(const [n,s] of E){if(s===null){r.borradas+=Number(q.quita.run(clave,n).changes);}else{q.pone.run(clave,n,s.h,s.cols,s.rows,s.t,pixeles(s),ahora);r.guardadas++;}}
     if(version)q.version.run(clave,version,total|0,ahora);db.exec('COMMIT');}catch(e){db.exec('ROLLBACK');return {ok:false,razon:'No se pudo guardar: '+e.message};}
    return r;},
+  // LA MARCA (2026-11-29, que lo que pinta una persona lo vea otra): un texto corto que cambia cuando cambia lo que se VE de la ciudad —una
+  // pared pintada, borrada o mudada, un diseño publicado, una división—. El juego la pregunta cada pocos segundos (barata: tres cuentas) y
+  // sólo si cambió vuelve a traer lo pintado. Los votos y las reservas no la mueven: no cambian lo que se ve.
+  marca(clave){if(!ES.ciudad.test(String(clave)))return {error:'Esa ciudad no es válida.'};const p=qm.pared.get(clave),d=qm.diseno.get(clave),v=qm.division.get(clave),o=qm.propiedad.get(clave);
+   return {ciudad:clave,marca:[p.n,p.m||'',d.n,d.m||'',v.n,v.m||'',o.n,o.m||''].join('|')};},
+  ...murales(db,q,plano,pixeles,google),
   cerrar(){db.close();}};}
 
+// LAS OPERACIONES DE LOS MURALES. Cada una: {ok, …} o {ok:false, razon, conflictos?}. usuario: quién pide (por ahora, el nombre
+// que manda el juego: todavía no hay cuentas). ahora: para las pruebas.
+const ES_USUARIO=/^[\p{L}\p{N}_.-]{1,40}$/u;
+// LA PRESENCIA (2026-11-29, Miguel: «cada jugador tiene su ciudad y sus personajes en local; del otro sólo viaja su punto, y se muestra cuando
+// aparece»): cada jugador manda su punto —dónde está, hacia dónde mira y si camina— unas veces por segundo y recibe los de los demás de esa
+// ciudad. Vive en la memoria del servidor, no en la base: un punto que no se renueva en PRESENCIA.vence segundos, se va. (Por ahora sobre el
+// mismo pedido HTTP: alcanza para probar en local; con muchos jugadores esto pasa a una conexión permanente.)
+export const PRESENCIA={cada:.25,vence:6,tope:2000};
+// LAS CUENTAS (2026-11-29, Miguel: «sigue como consideres mejor» → que nadie se haga pasar por otro): un nombre se PROTEGE con una clave.
+//  · registrar {usuario, clave}: si el nombre no tiene cuenta, la crea (la clave no se guarda: su huella scrypt con sal) y abre una sesión;
+//  · entrar {usuario, clave}: abre una sesión —un token al azar que el juego guarda y manda con cada pedido—;
+//  · un nombre CON cuenta sólo actúa con una sesión suya: crear, publicar, votar, tomar… se niegan sin ella, y sus borradores no se leen;
+//  · un nombre SIN cuenta sigue como siempre (las pruebas, jugar en la propia máquina): la cuenta es lo que lo vuelve de alguien.
+// CUENTA: el largo mínimo de la clave, cuántos intentos fallidos seguidos y cuánto se espera después, y cuánto dura una sesión.
+// ENTRAR CON GOOGLE (2026-11-29, Miguel: «la idea es multijugador con la cuenta de Google»): el juego recibe de Google un comprobante firmado
+// (un JWT) y lo manda; acá se verifica —la firma RS256 con las llaves públicas de Google, que es de Google (iss), que es para ESTE juego (aud:
+// el ID de cliente) y que no venció— y de su `sub` (el número de esa cuenta de Google, que no cambia) sale quién es. No se guarda el correo ni
+// la foto: sólo sub → nombre en el juego. El nombre, la primera vez: el que ya usaba en este navegador si no era de nadie con cuenta (así lo
+// que tenía —su propiedad, su saldo— sigue siendo suyo), o su nombre de pila de Google; si está tomado, con un número.
+// google: {clientId, llaves?: async () => [jwk]} (llaves: para las pruebas; si falta, se bajan de GOOGLE.certs y se guardan una hora).
+export const GOOGLE={certs:'https://www.googleapis.com/oauth2/v3/certs',emisores:['accounts.google.com','https://accounts.google.com'],cacheMin:60,holguraSeg:60};
+const b64u=s=>Buffer.from(String(s).replace(/-/g,'+').replace(/_/g,'/'),'base64');
+let llavesGoogle=null;
+async function llavesDe(google){if(google.llaves)return google.llaves();if(llavesGoogle&&llavesGoogle.hasta>Date.now())return llavesGoogle.keys;const r=await fetch(GOOGLE.certs);if(!r.ok)throw Error('Google no entregó sus llaves.');
+ llavesGoogle={keys:(await r.json()).keys||[],hasta:Date.now()+GOOGLE.cacheMin*6e4};return llavesGoogle.keys;}
+// → {ok, sub, nombre} o {ok:false, razon}
+export async function verificarGoogle(credential,google,ahora=Date.now()){if(!google?.clientId)return {ok:false,razon:'Entrar con Google no está configurado en este servidor.'};
+ const p=String(credential||'').split('.');if(p.length!==3)return {ok:false,razon:'El comprobante de Google no es válido.'};let h,c;try{h=JSON.parse(b64u(p[0]));c=JSON.parse(b64u(p[1]));}catch{return {ok:false,razon:'El comprobante de Google no es válido.'};}
+ if(h.alg!=='RS256')return {ok:false,razon:'El comprobante de Google no es válido.'};let jwk;try{jwk=(await llavesDe(google)).find(k=>k.kid===h.kid);}catch(e){return {ok:false,razon:e.message};}
+ if(!jwk)return {ok:false,razon:'El comprobante no está firmado con una llave de Google.'};
+ let firma=false;try{firma=createVerify('RSA-SHA256').update(p[0]+'.'+p[1]).verify(createPublicKey({key:jwk,format:'jwk'}),b64u(p[2]));}catch{}if(!firma)return {ok:false,razon:'La firma del comprobante no es de Google.'};
+ if(!GOOGLE.emisores.includes(c.iss))return {ok:false,razon:'El comprobante no lo emitió Google.'};if(c.aud!==google.clientId)return {ok:false,razon:'El comprobante es para otra aplicación.'};
+ const s=ahora/1000;if(!(c.exp>s-GOOGLE.holguraSeg))return {ok:false,razon:'El comprobante de Google venció: entra de nuevo.'};if(c.nbf&&c.nbf>s+GOOGLE.holguraSeg)return {ok:false,razon:'El comprobante de Google todavía no vale.'};
+ if(!c.sub)return {ok:false,razon:'El comprobante de Google no dice de quién es.'};return {ok:true,sub:String(c.sub),nombre:String(c.given_name||c.name||'').trim()};}
+// GOOGLE SIMULADO (2026-11-29, Miguel: «por ahora simulemos todo para seguir trabajando en local: una cuenta de Google simulada»): sin ID de
+// cliente de verdad, el servidor hace de Google. googleSimulado() arma una configuración con una llave propia —nace con el servidor, vive en
+// memoria— y `emitir(cuenta)`, que firma un comprobante con la MISMA forma que el de Google para una cuenta inventada (un correo cualquiera:
+// su sub sale de él). Lo demás es el camino de verdad: el juego manda el comprobante y verificarGoogle lo revisa igual. El día que haya ID de
+// cliente, se pone y esto no se usa: con un ID real NO se emiten comprobantes simulados.
+export const SIMULADO={clientId:'simulado.mycity.local',dominio:'mycity.local',duraSeg:3600};
+export function googleSimulado(){const par=generateKeyPairSync('rsa',{modulusLength:2048}),kid='sim-'+randomBytes(4).toString('hex'),jwk={...par.publicKey.export({format:'jwk'}),kid,alg:'RS256',use:'sig'},u64=o=>Buffer.from(JSON.stringify(o)).toString('base64url');
+ return {clientId:SIMULADO.clientId,simulado:true,llaves:async()=>[jwk],
+  emitir(cuenta,ahora=Date.now()){const c=String(cuenta||'').trim().toLowerCase();if(!/^[a-z0-9._-]{1,40}(@[a-z0-9.-]{1,60})?$/.test(c))return {ok:false,razon:'Escribe una cuenta simulada: un nombre o un correo, sin espacios.'};
+   const correo=c.includes('@')?c:c+'@'+SIMULADO.dominio,nombre=correo.split('@')[0],s=Math.floor(ahora/1000),a=u64({alg:'RS256',kid,typ:'JWT'})+'.'+u64({iss:GOOGLE.emisores[1],aud:SIMULADO.clientId,sub:'sim-'+createHash('sha256').update(correo).digest('hex').slice(0,20),given_name:nombre[0].toUpperCase()+nombre.slice(1),iat:s,exp:s+SIMULADO.duraSeg});
+   return {ok:true,credential:a+'.'+createSign('RSA-SHA256').update(a).sign(par.privateKey).toString('base64url'),cuenta:correo};}};}
+export const CUENTA={claveMin:6,claveMax:200,intentos:5,esperaMin:5,sesionDias:60};
+function murales(db,q,plano,pixeles,google=null){
+ const Q={diseno:db.prepare('SELECT * FROM diseno WHERE id=?'),nuevo:db.prepare("INSERT INTO diseno(ciudad,autor,titulo,estado,paredes,privado,creado) VALUES(?,?,?,'borrador',?,?,?)"),
+  publicados:db.prepare("SELECT * FROM diseno WHERE ciudad=? AND estado='publicado'"),deMio:db.prepare("SELECT * FROM diseno WHERE ciudad=? AND autor=? AND estado='borrador'"),
+  reserva:db.prepare('SELECT * FROM reserva WHERE ciudad=? AND numero=?'),reservas:db.prepare('SELECT * FROM reserva WHERE ciudad=? AND vence>?'),
+  reserva_pone:db.prepare('INSERT INTO reserva(ciudad,numero,usuario,diseno,vence) VALUES(?,?,?,?,?) ON CONFLICT(ciudad,numero) DO UPDATE SET usuario=excluded.usuario,diseno=excluded.diseno,vence=excluded.vence'),
+  reserva_quita:db.prepare('DELETE FROM reserva WHERE ciudad=? AND diseno=?'),
+  bor_pone:db.prepare('INSERT INTO borrador(diseno,numero,huella,cols,rows,datos) VALUES(?,?,?,?,?,?) ON CONFLICT(diseno,numero) DO UPDATE SET huella=excluded.huella,cols=excluded.cols,rows=excluded.rows,datos=excluded.datos'),
+  bor:db.prepare('SELECT * FROM borrador WHERE diseno=?'),pared:db.prepare('SELECT numero,diseno,version FROM pared WHERE ciudad=? AND numero=?'),
+  publica:db.prepare('INSERT INTO pared(ciudad,numero,huella,cols,rows,datos,pixeles,actualizada,diseno,version) VALUES(?,?,?,?,?,?,?,?,?,1) ON CONFLICT(ciudad,numero) DO UPDATE SET huella=excluded.huella,cols=excluded.cols,rows=excluded.rows,datos=excluded.datos,pixeles=excluded.pixeles,actualizada=excluded.actualizada,diseno=excluded.diseno,version=pared.version+1'),
+  estado:db.prepare('UPDATE diseno SET estado=?,publicado=? WHERE id=?'),titulo:db.prepare('UPDATE diseno SET titulo=? WHERE id=?'),paredesDe:db.prepare('UPDATE diseno SET paredes=? WHERE id=?'),
+  voto:db.prepare('SELECT valor FROM voto WHERE diseno=? AND usuario=?'),voto_pone:db.prepare('INSERT INTO voto(diseno,usuario,valor) VALUES(?,?,?) ON CONFLICT(diseno,usuario) DO UPDATE SET valor=excluded.valor'),
+  voto_quita:db.prepare('DELETE FROM voto WHERE diseno=? AND usuario=?'),divs:db.prepare('SELECT * FROM division WHERE ciudad=?'),div_pone:db.prepare('INSERT INTO division(ciudad,lote,nivel,unidad,usuario,datos,prefijo,y0,actualizada) VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(ciudad,lote,nivel,unidad) DO UPDATE SET usuario=excluded.usuario,datos=excluded.datos,prefijo=excluded.prefijo,y0=excluded.y0,actualizada=excluded.actualizada'),div_quita:db.prepare('DELETE FROM division WHERE ciudad=? AND lote=? AND nivel=? AND unidad=?'),cuenta:db.prepare('SELECT SUM(valor>0) l,SUM(valor<0) d FROM voto WHERE diseno=?'),votos:db.prepare('UPDATE diseno SET likes=?,dislikes=? WHERE id=?')};
+ const fila=d=>d&&{id:d.id,autor:d.autor,titulo:d.titulo,estado:d.estado,paredes:JSON.parse(d.paredes),privado:!!d.privado,publicado:d.publicado,likes:d.likes,dislikes:d.dislikes,creado:d.creado};
+ const vence=ahora=>new Date(Date.parse(ahora)+RESERVA.minutos*60e3).toISOString();
+ // (las paredes de las divisiones que puso cada quien —engine/divisiones.js—: también se pintan)
+ const deDivisiones=ciudad=>{const m=new Map();for(const r of Q.divs.all(ciudad))for(const w of paredesDeDivisiones({lote:r.lote,nivel:r.nivel,unidad:r.unidad,prefijo:r.prefijo,y0:r.y0},JSON.parse(r.datos)))m.set(w.numero,w);return m;};
+ const delPlano=(ciudad,numeros)=>{const P=plano?.(ciudad);if(!P)return {razon:'El servidor no tiene el plano de esa ciudad.'};const D=deDivisiones(ciudad),ws=[];for(const n of numeros){const w=P.paredes.get(String(n))||D.get(String(n));if(!w)return {razon:'La pared '+n+' no es pintable en esta ciudad.'};ws.push(w);}return {ws};};
+ const puntos=new Map();/* (la presencia: ciudad → usuario → su punto) */
+ const QG={deSub:db.prepare('SELECT usuario FROM google WHERE sub=?'),pone:db.prepare('INSERT INTO google(sub,usuario,desde) VALUES(?,?,?)'),quita:db.prepare('DELETE FROM google WHERE usuario=?')};
+ const QC={cuenta:db.prepare('SELECT * FROM cuenta WHERE usuario=?'),crea:db.prepare('INSERT INTO cuenta(usuario,sal,huella,creada) VALUES(?,?,?,?)'),sesion:db.prepare('SELECT usuario,vence FROM sesion WHERE token=?'),abre:db.prepare('INSERT INTO sesion(token,usuario,vence) VALUES(?,?,?)'),cierra:db.prepare('DELETE FROM sesion WHERE token=?'),limpia:db.prepare('DELETE FROM sesion WHERE vence<?')};
+ const huellaDe=(clave,sal)=>scryptSync(String(clave),Buffer.from(sal,'hex'),32).toString('hex'),fallidos=new Map();
+ const sesionNueva=(usuario,ahora)=>{const token=randomBytes(24).toString('hex');QC.limpia.run(ahora);QC.abre.run(token,usuario,new Date(Date.parse(ahora)+CUENTA.sesionDias*864e5).toISOString());return token;};
+ // ¿este pedido puede actuar como `usuario`? sin cuenta, sí; con cuenta, sólo con una sesión suya vigente
+ const esDe=(usuario,token,ahora=new Date().toISOString())=>{if(!QC.cuenta.get(String(usuario)))return true;const s=typeof token==='string'&&/^[0-9a-f]{48}$/.test(token)?QC.sesion.get(token):null;return !!s&&s.usuario===usuario&&s.vence>ahora;};
+ const claveMal=c=>typeof c!=='string'||c.length<CUENTA.claveMin?`La clave lleva al menos ${CUENTA.claveMin} caracteres.`:c.length>CUENTA.claveMax?'La clave es demasiado larga.':null;
+ const base=(o)=>{if(!ES.ciudad.test(String(o?.ciudad)))return 'Esa ciudad no es válida.';if(!ES_USUARIO.test(String(o?.usuario||'')))return 'Falta quién pinta.';if(!esDe(o.usuario,o.token))return 'Ese nombre tiene cuenta: entra con su clave.';return null;};
+ // (¿puede este usuario tomar esta pared ahora? la reserva de otro que no venció, o lo publicado de otro que sigue protegido, lo impiden)
+ const choque=(ciudad,numero,usuario,diseno,ahora,privado)=>{const r=Q.reserva.get(ciudad,numero);if(r&&r.vence>ahora&&r.usuario!==usuario&&r.diseno!==diseno)return {numero,razon:'reservada',usuario:r.usuario,hasta:r.vence};
+  if(privado)return null;const p=Q.pared.get(ciudad,numero);const d=p?.diseno?fila(Q.diseno.get(p.diseno)):null;
+  if(d&&d.estado==='publicado'&&d.autor!==usuario&&protegido(d,new Date(ahora)))return {numero,razon:'protegida',autor:d.autor,hasta:protegidoHasta(d).toISOString()};return null;};
+ const reservar=(ciudad,d,usuario,ahora)=>{for(const n of d.paredes)Q.reserva_pone.run(ciudad,n,usuario,d.id,vence(ahora));};
+ // LOS DUEÑOS (2026-11-29, engine/duenos.js): de quién es cada propiedad de la ciudad, y si este usuario puede pintar estas paredes
+ const QD={todos:db.prepare('SELECT clave,usuario FROM propiedad WHERE ciudad=?'),uno:db.prepare('SELECT usuario FROM propiedad WHERE ciudad=? AND clave=?'),mias:db.prepare('SELECT COUNT(*) n FROM propiedad WHERE ciudad=? AND usuario=?'),
+  pone:db.prepare('INSERT INTO propiedad(ciudad,clave,usuario,desde) VALUES(?,?,?,?)'),quita:db.prepare('DELETE FROM propiedad WHERE ciudad=? AND clave=? AND usuario=?')};
+ const duenosDe=ciudad=>Object.fromEntries(QD.todos.all(ciudad).map(r=>[r.clave,r.usuario]));
+ const ajenas=(ciudad,ws,usuario)=>{const D=duenosDe(ciudad);return ws.map(w=>({w,p:puedePintar(w,usuario,D)})).filter(x=>!x.p.ok).map(x=>({numero:x.w.numero,razon:'ajena',dueno:x.p.dueno,propiedad:x.p.propiedad}));};
+ // LA MONEDA (2026-11-29, engine/moneda.js): el saldo de cada quien es la suma de sus movimientos en esa ciudad
+ const QM={saldo:db.prepare('SELECT COALESCE(SUM(cantidad),0) s FROM movimiento WHERE ciudad=? AND usuario=?'),pone:db.prepare('INSERT INTO movimiento(ciudad,usuario,cantidad,motivo,ref,cuando) VALUES(?,?,?,?,?,?)'),
+  reciente:db.prepare("SELECT 1 FROM movimiento WHERE ciudad=? AND usuario=? AND motivo='pared' AND ref=? AND cuando>? LIMIT 1"),ultimos:db.prepare('SELECT cantidad,motivo,ref,cuando FROM movimiento WHERE ciudad=? AND usuario=? ORDER BY id DESC LIMIT 20')};
+ const saldoDe=(ciudad,usuario)=>Number(QM.saldo.get(ciudad,usuario).s)||0,mover=(ciudad,usuario,cantidad,motivo,ref,ahora)=>{if(cantidad)QM.pone.run(ciudad,usuario,Math.round(cantidad),motivo,String(ref),ahora);};
+ const tx=f=>{db.exec('BEGIN');try{const r=f();db.exec(r.ok?'COMMIT':'ROLLBACK');return r;}catch(e){db.exec('ROLLBACK');return {ok:false,razon:'No se pudo: '+e.message};}};
+ return {
+  // Un diseño nuevo, en borrador, con sus paredes reservadas. {ciudad, usuario, titulo, paredes: [numero]}
+  crear(o,ahora=new Date().toISOString()){const mal=base(o);if(mal)return {ok:false,razon:mal};const titulo=String(o.titulo||'Sin título').slice(0,DISENO.titulo),ns=(o.paredes||[]).map(String);
+   const P=delPlano(o.ciudad,ns);if(P.razon)return {ok:false,razon:P.razon};const v=validarDiseno(P.ws);if(!v.ok)return {ok:false,razon:v.razon};
+   {const aj=ajenas(o.ciudad,P.ws,o.usuario);if(aj.length)return {ok:false,razon:'Esa propiedad es de '+aj[0].dueno+': sólo su dueño la pinta.',conflictos:aj};}
+   return tx(()=>{const conflictos=ns.map(n=>choque(o.ciudad,n,o.usuario,null,ahora,v.privado)).filter(Boolean);if(conflictos.length)return {ok:false,razon:'Hay paredes que no se pueden tomar ahora.',conflictos};
+    const id=Number(Q.nuevo.run(o.ciudad,o.usuario,titulo,JSON.stringify(ns),v.privado?1:0,ahora).lastInsertRowid);const d={id,paredes:ns};reservar(o.ciudad,d,o.usuario,ahora);return {ok:true,diseno:id,reservaHasta:vence(ahora)};});},
+  // Guarda lo pintado del borrador (y renueva la reserva). {ciudad, usuario, diseno, cambios: {numero: {h, cols, rows, t}}}
+  borrador(o,ahora=new Date().toISOString()){const mal=base(o);if(mal)return {ok:false,razon:mal};const d=fila(Q.diseno.get(o.diseno|0));
+   if(!d||d.autor!==o.usuario||d.estado!=='borrador')return {ok:false,razon:'Ese borrador no es tuyo.'};const P=delPlano(o.ciudad,d.paredes);if(P.razon)return {ok:false,razon:P.razon};
+   for(const [n,s] of Object.entries(o.cambios||{})){if(!d.paredes.includes(n))return {ok:false,razon:'La pared '+n+' no es de este diseño.'};const e=revisar(n,s);if(e)return {ok:false,razon:e,numero:n};}
+   return tx(()=>{const conflictos=d.paredes.map(n=>choque(o.ciudad,n,o.usuario,d.id,ahora,d.privado)).filter(Boolean);if(conflictos.length)return {ok:false,razon:'Perdiste la reserva de alguna pared.',conflictos};
+    for(const [n,s] of Object.entries(o.cambios||{}))Q.bor_pone.run(d.id,n,s.h,s.cols,s.rows,s.t);if(typeof o.titulo==='string'&&o.titulo.trim())Q.titulo.run(o.titulo.trim().slice(0,DISENO.titulo),d.id);/* (el título se cambia en el editor) */
+    reservar(o.ciudad,d,o.usuario,ahora);return {ok:true,reservaHasta:vence(ahora)};});},
+  // Publica el borrador de una vez: reemplaza lo que había en esas paredes. {ciudad, usuario, diseno}
+  publicar(o,ahora=new Date().toISOString()){const mal=base(o);if(mal)return {ok:false,razon:mal};const d=fila(Q.diseno.get(o.diseno|0));
+   if(!d||d.autor!==o.usuario||d.estado!=='borrador')return {ok:false,razon:'Ese borrador no es tuyo.'};const B=Q.bor.all(d.id);
+   if(!B.some(b=>pixeles({t:b.datos,cols:b.cols,rows:b.rows})))return {ok:false,razon:'El borrador está vacío.'};
+   {const P=delPlano(o.ciudad,d.paredes),aj=P.ws?ajenas(o.ciudad,P.ws,o.usuario):[];if(aj.length)return {ok:false,razon:'Esa propiedad es de '+aj[0].dueno+': sólo su dueño la pinta.',conflictos:aj};}
+   return tx(()=>{const conflictos=d.paredes.map(n=>choque(o.ciudad,n,o.usuario,d.id,ahora,d.privado)).filter(Boolean);if(conflictos.length)return {ok:false,razon:'Hay paredes que no se pueden pintar ahora.',conflictos};
+    const tocados=new Map();
+    for(const n of d.paredes){const p=Q.pared.get(o.ciudad,n);if(p?.diseno&&p.diseno!==d.id)tocados.set(p.diseno,(tocados.get(p.diseno)||new Set()).add(n));
+     const b=B.find(b=>b.numero===n);if(b)Q.publica.run(o.ciudad,n,b.huella,b.cols,b.rows,b.datos,pixeles({t:b.datos,cols:b.cols,rows:b.rows}),ahora,d.id);else q.quita.run(o.ciudad,n);}
+    // (el diseño de antes pierde las paredes que se le pintaron encima; si las pierde todas, queda reemplazado)
+    for(const [id,ns] of tocados){const v=fila(Q.diseno.get(id));const quedan=v.paredes.filter(n=>!ns.has(n));if(quedan.length)Q.paredesDe.run(JSON.stringify(quedan),id);else Q.estado.run('reemplazado',v.publicado,id);}
+    // (la moneda: cada pared pública con algo pintado paga, si no le pagó ya a este jugador en las últimas MONEDA.cadaHoras)
+    let ganado=0;if(!d.privado){const desde=new Date(Date.parse(ahora)-MONEDA.cadaHoras*36e5).toISOString(),P=delPlano(o.ciudad,d.paredes);for(const w of P.ws||[]){if(propiedadDePared(w))continue;const b=B.find(b=>b.numero===w.numero);
+      if(!b||!pixeles({t:b.datos,cols:b.cols,rows:b.rows})||QM.reciente.get(o.ciudad,o.usuario,w.numero,desde))continue;mover(o.ciudad,o.usuario,MONEDA.porPared,'pared',w.numero,ahora);ganado+=MONEDA.porPared;}}
+    Q.estado.run('publicado',ahora,d.id);Q.reserva_quita.run(o.ciudad,d.id);return {ok:true,diseno:d.id,reemplazados:[...tocados.keys()],ganado,saldo:saldoDe(o.ciudad,o.usuario)};});},
+  // Suelta las paredes de un borrador (el borrador queda guardado). {ciudad, usuario, diseno}
+  soltar(o){const mal=base(o);if(mal)return {ok:false,razon:mal};const d=fila(Q.diseno.get(o.diseno|0));if(!d||d.autor!==o.usuario)return {ok:false,razon:'Ese diseño no es tuyo.'};Q.reserva_quita.run(o.ciudad,d.id);return {ok:true};},
+  // Un voto: valor 1 (me gusta), -1 (no me gusta) o 0 (quitarlo). {ciudad, usuario, diseno, valor}
+  votar(o){const mal=base(o);if(mal)return {ok:false,razon:mal};const d=fila(Q.diseno.get(o.diseno|0)),v=Number(o.valor);if(!d||d.estado!=='publicado')return {ok:false,razon:'Ese diseño no está publicado.'};
+   if(d.autor===o.usuario)return {ok:false,razon:'No se vota lo propio.'};if(![1,-1,0].includes(v))return {ok:false,razon:'El voto es 1, -1 o 0.'};
+   return tx(()=>{/* (la moneda: el «me gusta» de un jugador con cuenta le paga al autor; quitarlo se lo descuenta) */{const antes=Q.voto.get(d.id,o.usuario)?.valor||0,delta=(v===1?1:0)-(antes===1?1:0);if(delta&&QC.cuenta.get(o.usuario))mover(o.ciudad,d.autor,delta*MONEDA.porLike,'like',d.id,new Date().toISOString());}
+    if(v)Q.voto_pone.run(d.id,o.usuario,v);else Q.voto_quita.run(d.id,o.usuario);const c=Q.cuenta.get(d.id);Q.votos.run(c.l|0,c.d|0,d.id);const n=fila(Q.diseno.get(d.id));return {ok:true,likes:n.likes,dislikes:n.dislikes,protegidoHasta:protegidoHasta(n)?.toISOString()||null};});},
+  // Mi punto, y los de los demás: {ciudad, usuario, x, y, z, yaw, anda} → {ok, otros: [{u, x, y, z, yaw, anda}], hay}
+  presencia(o,ahora=Date.now()){const mal=base(o);if(mal)return {ok:false,razon:mal};const n=v=>Number.isFinite(+v)?Math.round(+v*100)/100:0;let C=puntos.get(o.ciudad);if(!C)puntos.set(o.ciudad,C=new Map());
+   if(!C.has(o.usuario)&&C.size>=PRESENCIA.tope)return {ok:false,razon:'La ciudad está llena.'};C.set(o.usuario,{x:n(o.x),y:n(o.y),z:n(o.z),yaw:n(o.yaw),anda:o.anda?1:0,t:ahora});
+   const otros=[];for(const [u,p] of C){if(ahora-p.t>PRESENCIA.vence*1000){C.delete(u);continue;}if(u!==o.usuario)otros.push({u,x:p.x,y:p.y,z:p.z,yaw:p.yaw,anda:p.anda});}return {ok:true,otros,hay:C.size};},
+  // LAS CUENTAS: {usuario, clave} → {ok, usuario, token}
+  registrar(o,ahora=new Date().toISOString()){const u=String(o?.usuario||'');if(!ES_USUARIO.test(u))return {ok:false,razon:'Ese nombre no es válido.'};const mal=claveMal(o?.clave);if(mal)return {ok:false,razon:mal};
+   if(QC.cuenta.get(u))return {ok:false,razon:'Ese nombre ya tiene cuenta: entra con su clave.'};const sal=randomBytes(16).toString('hex');QC.crea.run(u,sal,huellaDe(o.clave,sal),ahora);return {ok:true,usuario:u,token:sesionNueva(u,ahora),nueva:true};},
+  entrar(o,ahora=new Date().toISOString()){const u=String(o?.usuario||''),c=ES_USUARIO.test(u)?QC.cuenta.get(u):null,f=fallidos.get(u);
+   if(f&&f.n>=CUENTA.intentos&&Date.parse(ahora)<f.hasta)return {ok:false,razon:`Demasiados intentos: espera ${CUENTA.esperaMin} minutos.`,espera:true};
+   // (se compara siempre, haya cuenta o no: que la respuesta no diga cuáles nombres existen)
+   const sal=c?.sal||'00'.repeat(16),a=Buffer.from(huellaDe(typeof o?.clave==='string'?o.clave.slice(0,CUENTA.claveMax):'',sal),'hex'),b=Buffer.from(c?.huella||'00'.repeat(32),'hex');
+   if(!c||!timingSafeEqual(a,b)){const n=(f&&Date.parse(ahora)<f.hasta+CUENTA.esperaMin*6e4?f.n:0)+1;fallidos.set(u,{n,hasta:Date.parse(ahora)+CUENTA.esperaMin*6e4});return {ok:false,razon:'El nombre o la clave no coinciden.'};}
+   fallidos.delete(u);return {ok:true,usuario:u,token:sesionNueva(u,ahora)};},
+  // Entrar con Google: {credential, nombre?} → {ok, usuario, token, nueva}. (nombre: el que usaba en este navegador)
+  async google(o,ahora=new Date().toISOString()){const v=await verificarGoogle(o?.credential,google,Date.parse(ahora));if(!v.ok)return v;const ya=QG.deSub.get(v.sub);
+   if(ya)return {ok:true,usuario:ya.usuario,token:sesionNueva(ya.usuario,ahora),nueva:false};
+   const limpio=s=>String(s||'').normalize('NFC').replace(/[^\p{L}\p{N}_.-]/gu,'').slice(0,32),libre=u=>ES_USUARIO.test(u)&&!QC.cuenta.get(u)&&!/^prueba/.test(u);
+   let u=libre(limpio(o?.nombre))?limpio(o.nombre):limpio(v.nombre)||'jugador';if(!libre(u)){let k=2;while(!libre(u+k))k++;u=u+k;}
+   // (el nombre queda con cuenta —protegido—, con una huella al azar: no se entra a él con clave, sólo con Google)
+   QC.crea.run(u,randomBytes(16).toString('hex'),randomBytes(32).toString('hex'),ahora);QG.pone.run(v.sub,u,ahora);return {ok:true,usuario:u,token:sesionNueva(u,ahora),nueva:true};},
+  configuracion(){return {google:google?.clientId?{clientId:google.clientId,simulado:!!google.simulado}:null};},
+  // El comprobante de una cuenta simulada (sólo si el servidor hace de Google: SIMULADO): {cuenta} → {ok, credential}
+  googleSimulado(o){return google?.simulado&&google.emitir?google.emitir(o?.cuenta):{ok:false,razon:'Este servidor no simula cuentas de Google.'};},
+  salir(o){return {ok:true,cerradas:typeof o?.token==='string'?Number(QC.cierra.run(o.token).changes):0};},
+  // Cerrar la cuenta (con su sesión): el nombre vuelve a quedar sin clave. {usuario, token}
+  cerrarCuenta(o){const u=String(o?.usuario||'');if(!QC.cuenta.get(u)||!esDe(u,o?.token))return {ok:false,razon:'Ese nombre tiene cuenta: entra con su clave.'};db.prepare('DELETE FROM sesion WHERE usuario=?').run(u);db.prepare('DELETE FROM cuenta WHERE usuario=?').run(u);QG.quita.run(u);return {ok:true};},
+  tieneCuenta(usuario){return !!QC.cuenta.get(String(usuario||''));},
+  // Tomar una propiedad (la primera, gratis: engine/duenos.js): {ciudad, usuario, propiedad}. Lo que hubiera pintado ahí se borra: es de su dueño.
+  // (propiedad:'entrada' —la que se entrega al entrar—: si ya tiene una, ésa; si no, el departamento libre más chico)
+  tomar(o,ahora=new Date().toISOString()){const mal=base(o);if(mal)return {ok:false,razon:mal};const P=plano?.(o.ciudad);if(!P)return {ok:false,razon:'El servidor no tiene el plano de esa ciudad.'};let clave=String(o.propiedad||'');
+   if(clave==='entrada'){const D=duenosDe(o.ciudad),mia=Object.keys(D).find(k=>D[k]===o.usuario);if(mia)return {ok:true,propiedad:mia,ya:true};if(!P.bp)return {ok:false,razon:'El servidor no tiene el plano de esa ciudad.'};
+    if(!P.props)P.props=propiedadesDe(P.bp);if(!P.conParedes){P.conParedes=new Set();for(const w of P.paredes.values()){const k=propiedadDePared(w);if(k)P.conParedes.add(k);}}
+    // (la que se entrega sola no puede costarle a nadie lo pintado: se saltan las que ya tienen algo pintado)
+    const conPintura=new Set();for(const r of q.paredes.all(o.ciudad)){const k=propiedadDePared(P.paredes.get(r.numero));if(k)conPintura.add(k);}
+    const e=propiedadDeEntrada(P.props.filter(p=>P.conParedes.has(p.id)&&!conPintura.has(p.id)),D);if(!e)return {ok:false,razon:'No quedan departamentos libres.'};clave=e.id;}
+   const ws=[...P.paredes.values()].filter(w=>propiedadDePared(w)===clave);if(!ws.length)return {ok:false,razon:'Esa propiedad no existe.'};
+   const dueno=QD.uno.get(o.ciudad,clave)?.usuario||null;if(dueno===o.usuario)return {ok:true,propiedad:clave,ya:true};
+   // (si no le toca gratis —ya tiene la suya, o es una casa—, se COMPRA con la moneda: el precio base del listado, engine/propiedades.js)
+   const no=razonParaNoTomar(clave,dueno,o.usuario,QD.mias.get(o.ciudad,o.usuario).n);let precio=0;
+   if(no){if(dueno||!P.bp)return {ok:false,razon:no};if(!P.props)P.props=propiedadesDe(P.bp);precio=P.props.find(p=>p.id===clave)?.precio||0;const caro=razonParaNoComprar(precio,saldoDe(o.ciudad,o.usuario));if(caro)return {ok:false,razon:caro,precio};}
+   return tx(()=>{if(precio)mover(o.ciudad,o.usuario,-precio,'compra',clave,ahora);QD.pone.run(o.ciudad,clave,o.usuario,ahora);let borradas=0;for(const w of ws)borradas+=Number(q.quita.run(o.ciudad,w.numero).changes);return {ok:true,propiedad:clave,paredes:ws.length,borradas,pagado:precio,saldo:saldoDe(o.ciudad,o.usuario)};});},
+  // Dejarla: {ciudad, usuario, propiedad}
+  dejar(o){const mal=base(o);if(mal)return {ok:false,razon:mal};return {ok:true,dejadas:Number(QD.quita.run(o.ciudad,String(o.propiedad||''),o.usuario).changes)};},
+  // Las divisiones de un departamento (las reemplaza todas): {ciudad, usuario, lote, nivel, unidad, lista: [{x0, z0, x1, z1}]}. Se validan con su
+  // planta; el número y el piso de sus paredes salen del plano. (La compra vive en el navegador: todavía no se comprueba que sea el dueño)
+  divisiones(o,ahora=new Date().toISOString()){const mal=base(o);if(mal)return {ok:false,razon:mal};const P=plano?.(o.ciudad);if(!P?.bp)return {ok:false,razon:'El servidor no tiene el plano de esa ciudad.'};
+   const lote=o.lote|0,nivel=o.nivel|0,unidad=o.unidad|0,planta=plantaDe(P.bp.lots[lote],nivel,unidad);if(!planta.length)return {ok:false,razon:'Ese departamento no existe.'};
+   const e=validarDivisiones(planta,o.lista);if(e)return {ok:false,razon:e};let ref=null;for(const w of P.paredes.values())if(w.clase==='interior'&&w.lote===lote&&w.nivel===nivel&&w.unidad===unidad){ref=w;break;}if(!ref)return {ok:false,razon:'Ese departamento no tiene paredes.'};
+   if(!o.lista.length)Q.div_quita.run(o.ciudad,lote,nivel,unidad);else Q.div_pone.run(o.ciudad,lote,nivel,unidad,o.usuario,JSON.stringify(o.lista),ref.numero.slice(0,7),ref.y0,ahora);return {ok:true,divisiones:o.lista.length};},
+  // Lo de los murales de una ciudad: los diseños publicados (con su protección), las reservas vigentes y, si se dice quién, sus borradores y sus votos.
+  // (token: la sesión de quien pide; un nombre con cuenta sin su sesión se lee como un visitante —sin borradores ni votos propios—)
+  murales(clave,usuario=null,ahora=new Date().toISOString(),token=null){if(!ES.ciudad.test(String(clave)))return {error:'Esa ciudad no es válida.'};const conCuenta=!!usuario&&!!QC.cuenta.get(String(usuario)),sinSesion=conCuenta&&!esDe(usuario,token,ahora);if(sinSesion)usuario=null;
+   const disenos=Q.publicados.all(clave).map(fila).map(d=>({...d,protegidoHasta:protegidoHasta(d)?.toISOString()||null,miVoto:usuario?Q.voto.get(d.id,usuario)?.valor||0:0})),reservas={};
+   for(const r of Q.reservas.all(clave,ahora))reservas[r.numero]={usuario:r.usuario,diseno:r.diseno,vence:r.vence};
+   const mios=usuario&&ES_USUARIO.test(usuario)?Q.deMio.all(clave,usuario).map(fila).map(d=>({...d,borrador:Object.fromEntries(Q.bor.all(d.id).map(b=>[b.numero,{h:b.huella,cols:b.cols,rows:b.rows,t:b.datos}]))})):[];
+   const divisiones=Q.divs.all(clave).map(r=>({lote:r.lote,nivel:r.nivel,unidad:r.unidad,lista:JSON.parse(r.datos),prefijo:r.prefijo,y0:r.y0,usuario:r.usuario}));
+   return {ciudad:clave,disenos,reservas,mios,divisiones,duenos:duenosDe(clave),cuenta:{protegido:conCuenta,sesion:conCuenta&&!sinSesion},saldo:usuario&&ES_USUARIO.test(usuario)?saldoDe(clave,usuario):0,movimientos:usuario&&ES_USUARIO.test(usuario)?QM.ultimos.all(clave,usuario):[]};}};}
+
 // El pedido HTTP (lo usa el servidor de desarrollo, vite.config.js): GET /api/pintura?ciudad=1|3 · POST /api/pintura {ciudad, …}
-export function atender(base){return (req,res,next)=>{const u=new URL(req.url,'http://x');if(u.pathname!=='/api/pintura')return next();
+// (antes(ciudad): una promesa que deja listo el plano de esa ciudad —vite.config.js—, antes de una acción de los murales)
+export function atender(base,{antes=null}={}){return (req,res,next)=>{const u=new URL(req.url,'http://x');if(u.pathname!=='/api/pintura')return next();
  const di=(c,o)=>{res.statusCode=c;res.setHeader('content-type','application/json');res.setHeader('cache-control','no-store');res.end(JSON.stringify(o));};
- if(req.method==='GET'){const r=base.leer(u.searchParams.get('ciudad'));return di(r.error?400:200,r);}
+ if(req.method==='GET'&&u.searchParams.get('config'))return di(200,base.configuracion());
+ if(req.method==='GET'&&u.searchParams.get('marca')){const r=base.marca(u.searchParams.get('ciudad'));return di(r.error?400:200,r);}
+ if(req.method==='GET'){const c=u.searchParams.get('ciudad'),r=base.leer(c);if(!r.error&&base.murales)Object.assign(r,{murales:base.murales(c,u.searchParams.get('usuario'),undefined,req.headers['x-sesion']||null)});return di(r.error?400:200,r);}
  if(req.method!=='POST')return di(405,{ok:false,razon:'Sólo GET y POST.'});
  let t='',pasa=false;req.on('data',d=>{t+=d;if(t.length>LIMITE.bytes){pasa=true;req.destroy();}});req.on('end',()=>{if(pasa)return;let o;try{o=JSON.parse(t);}catch{return di(400,{ok:false,razon:'El pedido no es JSON.'});}
-  const r=base.guardar(o?.ciudad,o||{});di(r.ok?200:400,r);});};}
+  const A=o?.accion,OP={crear:1,borrador:1,publicar:1,soltar:1,votar:1,divisiones:1,tomar:1,dejar:1,registrar:1,entrar:1,salir:1,cerrarCuenta:1,google:1,googleSimulado:1,presencia:1};if(A&&!OP[A])return di(400,{ok:false,razon:'Esa acción no existe.'});
+  /* (la sesión llega en la cabecera x-sesion —no en la dirección ni mezclada con lo pintado—) */if(o&&typeof o==='object'&&A)o.token=req.headers['x-sesion']||o.token||null;
+  Promise.resolve(A&&antes&&!/^(registrar|entrar|salir|cerrarCuenta|google|googleSimulado|presencia)$/.test(A)?antes(o?.ciudad):null).then(()=>A?base[A](o):base.guardar(o?.ciudad,o||{})).then(r=>{di(r.ok?200:r.conflictos?409:r.espera?429:400,r);}).catch(e=>di(500,{ok:false,razon:'No se pudo armar el plano: '+e.message}));});};}

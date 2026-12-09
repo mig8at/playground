@@ -14,7 +14,9 @@ const pedir=async(metodo,cuerpo,clave)=>{try{const r=await fetch('/api/pintura'+
 // Devuelve {vigentes, mudadas, huerfanas (cuántas, contando las ya apartadas), base (si contestó), version}.
 export async function sincronizar(seed,team,paredes){const clave=claveCiudad(seed,team),todo=leerLocal(),local=todo[clave]||{},V=versionDeParedes(paredes),S=await pedir('GET',null,clave),hay=!!S&&!S.error;
  // (lo del navegador que la base no tiene: se sube; si están los dos, gana la base)
- const C=conciliar(paredes,hay?{...local,...S.paredes}:local);
+ // (2026-11-29, con varios jugadores: la copia del navegador sólo se sube si la base nunca tuvo esta ciudad —S.version nula: lo pintado antes
+ // de que hubiera base—. Después manda la base sola: si no, una pared que otro borró o cambió volvía a subirse desde la copia vieja de cada navegador)
+ const C=conciliar(paredes,hay?(S.version?S.paredes:{...local,...S.paredes}):local);
  if(hay){const cambios={};for(const [n,s] of Object.entries(C.vigentes)){const b=S.paredes[n];if(!b||b.h!==s.h||b.t!==s.t)cambios[n]=s;}
   const mudadas=C.mudadas.filter(m=>S.paredes[m.de]),huerfanas=Object.keys(C.huerfanas).filter(n=>S.paredes[n]);
   if(Object.keys(cambios).length||mudadas.length||huerfanas.length||S.version!==V.version)await pedir('POST',{ciudad:clave,version:V.version,total:V.paredes,cambios,mudadas,huerfanas});}
@@ -26,3 +28,30 @@ export async function sincronizar(seed,team,paredes){const clave=claveCiudad(see
 
 // Guarda (o borra, con null) paredes recién pintadas. cambios: {numero: {h, cols, rows, t} | null}.
 export async function guardarPintura(seed,team,cambios){if(!Object.keys(cambios).length)return {ok:true};const r=await pedir('POST',{ciudad:claveCiudad(seed,team),cambios});return r||{ok:false,razon:'La base no contestó: quedó sólo en este navegador.'};}
+
+// LOS MURALES (2026-11-24, engine/murales.js): quién soy —por ahora un nombre: ?usuario= o 'fuga.usuario'; todavía no hay cuentas—,
+// los diseños publicados con sus votos y su protección, las reservas, y votar.
+// LA SESIÓN (2026-11-29, servidor/pintura.mjs «las cuentas»): {usuario, token} en 'fuga.sesion'. Va en la cabecera x-sesion de cada pedido de
+// ese usuario; quién soy: ?usuario= (las pruebas, mirar como otro), la sesión guardada, o el nombre de siempre.
+const SESION='fuga.sesion';
+export const sesionGuardada=()=>{try{const s=JSON.parse(localStorage.getItem(SESION)||'null');return s?.usuario&&s?.token?s:null;}catch{return null;}};
+const cabeceras=(usuario,extra={})=>{const s=sesionGuardada();return s&&s.usuario===usuario?{...extra,'x-sesion':s.token}:extra;};
+export function usuarioActual(){try{const q=new URLSearchParams(location.search).get('usuario');if(q){localStorage.setItem('fuga.usuario',q);return q;}return sesionGuardada()?.usuario||localStorage.getItem('fuga.usuario')||'miguel';}catch{return 'miguel';}}
+export async function leerMurales(seed,team,usuario){try{const r=await fetch('/api/pintura?ciudad='+encodeURIComponent(claveCiudad(seed,team))+'&usuario='+encodeURIComponent(usuario),{headers:cabeceras(usuario)});const o=await r.json();return o.murales||{disenos:[],reservas:{},mios:[]};}catch{return {disenos:[],reservas:{},mios:[]};}}
+export async function accionMural(seed,team,usuario,o){try{const r=await fetch('/api/pintura',{method:'POST',headers:cabeceras(usuario,{'content-type':'application/json'}),body:JSON.stringify({ciudad:claveCiudad(seed,team),usuario,...o})});return await r.json();}catch{return {ok:false,razon:'La base no contestó.'};}}
+// registrar o entrar: {ok, usuario, token} y la sesión queda guardada (y el nombre, para la próxima vez); salir la borra
+export async function cuenta(accion,usuario,clave){try{const r=await fetch('/api/pintura',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({accion,usuario,clave})}),o=await r.json();
+  if(o?.ok&&o.token){localStorage.setItem(SESION,JSON.stringify({usuario:o.usuario,token:o.token}));localStorage.setItem('fuga.usuario',o.usuario);}return o;}catch{return {ok:false,razon:'La base no contestó.'};}}
+export async function salirDeCuenta(){const s=sesionGuardada();try{localStorage.removeItem(SESION);}catch{}if(!s)return {ok:true};try{await fetch('/api/pintura',{method:'POST',headers:{'content-type':'application/json','x-sesion':s.token},body:JSON.stringify({accion:'salir'})});}catch{}return {ok:true};}
+
+// LA MARCA de lo pintado (2026-11-29, servidor/pintura.mjs marca): cambia cuando cambia lo que se ve de la ciudad. null si la base no contesta.
+export async function leerMarca(seed,team){try{const r=await fetch('/api/pintura?marca=1&ciudad='+encodeURIComponent(claveCiudad(seed,team)));if(!/json/.test(r.headers.get('content-type')||''))return null;return (await r.json()).marca??null;}catch{return null;}}
+
+// ENTRAR CON GOOGLE (2026-11-29, servidor/pintura.mjs): la configuración del servidor ({google: {clientId} | null}) y el canje del comprobante
+// que entrega Google por una sesión del juego. nombre: el que se usaba en este navegador (el servidor lo conserva si no es de nadie con cuenta).
+export async function leerConfig(){try{const r=await fetch('/api/pintura?config=1');if(!/json/.test(r.headers.get('content-type')||''))return {google:null};return await r.json();}catch{return {google:null};}}
+export async function cuentaGoogle(credential){/* (el nombre con el que venía jugando —también el de siempre, si nunca se puso otro—) */let nombre='';try{nombre=usuarioActual();}catch{}
+ try{const r=await fetch('/api/pintura',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({accion:'google',credential,nombre})}),o=await r.json();
+  if(o?.ok&&o.token){localStorage.setItem(SESION,JSON.stringify({usuario:o.usuario,token:o.token}));localStorage.setItem('fuga.usuario',o.usuario);}return o;}catch{return {ok:false,razon:'La base no contestó.'};}}
+// (la cuenta simulada —servidor SIMULADO, sólo en local—: se le pide al servidor el comprobante de esa cuenta inventada y se canjea igual)
+export async function cuentaGoogleSimulada(cuentaSim){try{const r=await fetch('/api/pintura',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({accion:'googleSimulado',cuenta:cuentaSim})}),o=await r.json();if(!o?.ok)return o;return await cuentaGoogle(o.credential);}catch{return {ok:false,razon:'La base no contestó.'};}}

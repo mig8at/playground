@@ -32,7 +32,7 @@ for(let s=S0;s<S0+N;s++){const bp=generateBlueprint({seed:s,team:TEAM}),P=propie
   if(Math.abs(planta-arriba)>.5)falla('el entrepiso del penthouse en L no cubre la planta',{ciudad:s,lote:L.id,planta,arriba});}
  // (la puerta de entrada del penthouse, en el tramo que llega arriba —el carril B de la escalera del núcleo—: 2026-11-22, Miguel:
  // «la puerta de algunos dúplex cuando suben la escalera queda mal»; iba al medio del vano y media abría sobre el hueco)
- for(const L of bp.lots){const top=L.levels?.[L.floors-1],st=top?.stair;if(!st)continue;for(const d of top.doors.filter(d=>d.entrada)){med.entradas=(med.entradas||0)+1;
+ for(const L of bp.lots){const top=L.levels?.[L.floors-1],st=top?.stair;if(!st)continue;for(const d of top.doors.filter(d=>d.entrada&&(d.a==='escalera'||d.b==='escalera'))){/* (sólo la que da a la escalera: la del piso de un solo apartamento da al rellano —engine/agrandar.js—) */med.entradas=(med.entradas||0)+1;
   const loc=(x,z)=>(x-st.x)*st.ux+(z-st.z)*st.uz,a0=Math.min(loc(d.x0,d.y0),loc(d.x1,d.y1)),a1=Math.max(loc(d.x0,d.y0),loc(d.x1,d.y1));
   if(a0<st.w/2+.05-1e-6||a1>st.w+1e-6)falla('puerta de entrada fuera del tramo que llega',{ciudad:s,lote:L.id,a0:+a0.toFixed(3),a1:+a1.toFixed(3),tramo:[st.w/2,st.w]});}}
  for(const L of bp.lots){if(!L.duplex)continue;med.edificios++;
@@ -65,10 +65,10 @@ for(let s=S0;s<S0+N;s++){const bp=generateBlueprint({seed:s,team:TEAM}),P=propie
      if(Math.abs(fa-fb)>.05)continue;const p=Math.max(a0,b0),q=Math.min(a1,b1);if(q-p<.5)continue;const vano=top.doors.filter(d=>d.wide&&(h?Math.abs(d.y0-fa)<.05:Math.abs(d.x0-fa)<.05)).reduce((t,d)=>t+Math.max(0,Math.min(q,h?Math.max(d.x0,d.x1):Math.max(d.y0,d.y1))-Math.max(p,h?Math.min(d.x0,d.x1):Math.min(d.y0,d.y1))),0);
      const muroEsc=u.escalera.muroPropio&&(h?Math.abs(u.escalera.y-fa)<.05||Math.abs(u.escalera.y+u.escalera.h-fa)<.05:Math.abs(u.escalera.x-fa)<.05||Math.abs(u.escalera.x+u.escalera.w-fa)<.05)?Math.max(0,Math.min(q,(h?u.escalera.x+u.escalera.w:u.escalera.y+u.escalera.h)+.9)-Math.max(p,(h?u.escalera.x:u.escalera.y)-.9)):0;
      if(q-p>=1.9&&vano+muroEsc<q-p-.55)falla('un tabique en la planta abierta del dúplex',ej({n:u.n,entre:a.type+'/'+b.type}));}}}
-   const alt=u.rooms.find(r=>r.abierto);if(!alt||!dentro(E,alt))falla('la escalera no llega a lo abierto de arriba',ej({n:u.n}));
+   /* (en cualquiera de lo abierto de arriba —un penthouse en L tiene dos partes—: antes miraba sólo la primera, y sin baño la escalera cayó en la otra) */if(!u.rooms.some(r=>r.abierto&&dentro(E,r)))falla('la escalera no llega a lo abierto de arriba',ej({n:u.n}));
    // (la sala a doble altura y las barandas, en la grilla de 1 m: el vacío sólo sobre cuartos abiertos de abajo; cada borde
    // entre el piso de arriba y un hueco —el vacío o la escalera— con baranda, menos la llegada; ninguna en la llegada)
-   {const qsA=top.rooms.filter(r=>r.unit===u.n),cel=(x,z)=>{const p=[x+.5,z+.5],en=r=>p[0]>r.x&&p[0]<r.x+r.w&&p[1]>r.y&&p[1]<r.y+r.h;return en(E)?'hueco':(u.vacios||[]).some(en)?'vacio':alt&&en(alt)?'piso':'otro';};
+   {const qsA=top.rooms.filter(r=>r.unit===u.n),cel=(x,z)=>{const p=[x+.5,z+.5],en=r=>p[0]>r.x&&p[0]<r.x+r.w&&p[1]>r.y&&p[1]<r.y+r.h;return en(E)?'hueco':(u.vacios||[]).some(en)?'vacio':u.rooms.some(r=>r.abierto&&en(r))?'piso':'otro';};
     // (la escalera sube por la doble altura y llega al borde del entrepiso: el vacío la contiene; si el vacío va aparte, no la toca)
     for(const v of u.vacios||[]){const contiene=E.x>=v.x-.01&&E.y>=v.y-.01&&E.x+E.w<=v.x+v.w+.01&&E.y+E.h<=v.y+v.h+.01;if(v.conEscalera&&!contiene)falla('el vacío dice que contiene la escalera y no la contiene',ej({n:u.n}));if(contiene)med.escaleraEnVacio++;}
     for(const v of (u.vacios||[]).filter(v=>!v.conEscalera))if(Math.min(v.x+v.w,E.x+E.w)-Math.max(v.x,E.x)>-.01&&Math.min(v.y+v.h,E.y+E.h)-Math.max(v.y,E.y)>-.01&&!(Math.min(v.x+v.w,E.x+E.w)-Math.max(v.x,E.x)<.01&&Math.min(v.y+v.h,E.y+E.h)-Math.max(v.y,E.y)<.01))falla('el vacío de la doble altura pegado al hueco de la escalera',ej({n:u.n}));

@@ -4,6 +4,7 @@ import {CELL,TYPES} from '../engine/blueprint.js';
 import {City} from '../engine/index.js';
 import {planHouse,FURN_SIZE,FLOOR0,FH} from '../engine/vivienda.js';
 import {AWNINGS,RAISE} from '../engine/fachada.js';
+import {subidaDe} from '../engine/fachada-piezas.js';
 import {ALTURA,CALLE} from '../engine/medidas.js';
 import {COLOR} from '../engine/colores.js';
 import {PAQUETES,textura} from './texturas2d.js';
@@ -141,13 +142,12 @@ function drawLevel(g,lv,{m,stage,small=false,ox=0,oy=0,labels=false}){
    if(labels&&c.w*m>=70){g.font='600 11px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle='rgba(90,76,52,.85)';g.fillText('Ensanche del pasillo',X(c.x+c.w/2),Y(c.y+c.h/2));}}}
  // (un piso puede no tener núcleo —un local de una planta sin escalera—: se dibuja sin él; antes el plano entero se caía)
  const core=lv.core;if(core){g.fillStyle=TECNICO.nucleo;R(core,(a,b,w,h)=>g.fillRect(a,b,w,h));}
- if(!small){g.strokeStyle='#8b877f';g.lineWidth=1;// escalera en U: dos carriles con sus peldaños, el descanso al fondo y la pared al medio; ascensor: una X
+ if(!small){g.strokeStyle='#8b877f';g.lineWidth=1;// escalera en U: dos carriles con sus peldaños, el descanso al fondo y la pared al medio
   const st=lv.stair;if(st){const Pt=(a,b)=>[X(st.x+st.ux*a+st.vx*b),Y(st.z+st.uz*a+st.vz*b)],FR=st.fr,BK=st.bk,run=st.d-FR-BK,W=st.w||2,HW=W/2;g.beginPath();
    const N=st.steps||Math.max(8,Math.round(run/.25));for(let k=0;k<=N;k++){const b=FR+run*k/N;for(const [a0,a1] of [[0,HW],[HW,W]]){const [x0,y0]=Pt(a0,b),[x1,y1]=Pt(a1,b);g.moveTo(x0,y0);g.lineTo(x1,y1);}}
    const [cx0,cy0]=Pt(HW,FR),[cx1,cy1]=Pt(HW,FR+run);g.moveTo(cx0,cy0);g.lineTo(cx1,cy1);g.stroke();
    // flechas: sube por el carril A hacia el fondo y vuelve por el B
-   g.strokeStyle='#5d5a54';g.beginPath();const [a0x,a0y]=Pt(HW/2,FR+.2),[a1x,a1y]=Pt(HW/2,FR+run+BK/2),[b1x,b1y]=Pt(W-HW/2,FR+run+BK/2),[b0x,b0y]=Pt(W-HW/2,FR+.2);g.moveTo(a0x,a0y);g.lineTo(a1x,a1y);g.lineTo(b1x,b1y);g.lineTo(b0x,b0y);g.stroke();}
-  const L=lv.liftRect;if(L){g.strokeStyle='#8b877f';g.strokeRect(X(L.x+.2),Y(L.y+.2),(L.w-.4)*m,(L.h-.4)*m);g.beginPath();g.moveTo(X(L.x+.2),Y(L.y+.2));g.lineTo(X(L.x+L.w-.2),Y(L.y+L.h-.2));g.moveTo(X(L.x+L.w-.2),Y(L.y+.2));g.lineTo(X(L.x+.2),Y(L.y+L.h-.2));g.stroke();}}
+   g.strokeStyle='#5d5a54';g.beginPath();const [a0x,a0y]=Pt(HW/2,FR+.2),[a1x,a1y]=Pt(HW/2,FR+run+BK/2),[b1x,b1y]=Pt(W-HW/2,FR+run+BK/2),[b0x,b0y]=Pt(W-HW/2,FR+.2);g.moveTo(a0x,a0y);g.lineTo(a1x,a1y);g.lineTo(b1x,b1y);g.lineTo(b0x,b0y);g.stroke();}}
  if(stage<6){if(core){g.strokeStyle='#5d5a54';g.lineWidth=small?.8:1.5;R(core,(a,b,w,h)=>g.strokeRect(a,b,w,h));}return;}
  // Cuartos (6).
  for(const q of lv.rooms){g.fillStyle=ROOM_COLOR[q.type]||TECNICO.cuarto;R(q,(a,b,w,h)=>g.fillRect(a,b,w,h));}
@@ -177,7 +177,13 @@ function drawLevel(g,lv,{m,stage,small=false,ox=0,oy=0,labels=false}){
     const a0=Math.atan2(ny,nx),a1=Math.atan2(uy,ux);let da=a1-a0;da=Math.atan2(Math.sin(da),Math.cos(da));g.arc(X(d.x0),Y(d.y0),len*m,a0,a0+da,da<0);g.stroke();}}}
   // (la ventana, como en un plano de arquitectura: el muro abierto y una raya fina al medio)
   for(const w of lv.windows){g.strokeStyle=TECNICO.cuarto;g.lineWidth=small?1.2:3.5;g.beginPath();g.moveTo(X(w.x0),Y(w.y0));g.lineTo(X(w.x1),Y(w.y1));g.stroke();
-   g.strokeStyle=TECNICO.muro;g.lineWidth=small?.6:1;g.beginPath();g.moveTo(X(w.x0),Y(w.y0));g.lineTo(X(w.x1),Y(w.y1));g.stroke();}}
+   g.strokeStyle=TECNICO.muro;g.lineWidth=small?.6:1;g.beginPath();g.moveTo(X(w.x0),Y(w.y0));g.lineTo(X(w.x1),Y(w.y1));g.stroke();}
+  // (2026-11-24, Miguel: «enumeremos todas las puertas de una forma lógica»: el número de cada puerta —engine/numeros.js—, en una
+  // placa chica junto a ella, del lado de afuera de su cuarto: el pasillo para la de una unidad o un cuarto, la calle para la de calle)
+  if(!small&&m>=6){g.font='600 9px ui-monospace,monospace';g.textAlign='center';g.textBaseline='middle';
+   for(const d of lv.doors){if(!d.numero)continue;const q=lv.rooms.find(r=>r.id===d.a&&r.unit==null&&!d.street)||lv.rooms.find(r=>r.id===d.b)||lv.rooms.find(r=>r.id===d.a),mx=(d.x0+d.x1)/2,my=(d.y0+d.y1)/2;
+    const len=Math.hypot(d.x1-d.x0,d.y1-d.y0)||1;let nx=-(d.y1-d.y0)/len,ny=(d.x1-d.x0)/len;if(q&&(q.x+q.w/2-mx)*nx+(q.y+q.h/2-my)*ny>0){nx=-nx;ny=-ny;}
+    const t=d.numero,tw=g.measureText(t).width+6,px=X(mx+nx*.45),py=Y(my+ny*.45);g.fillStyle=d.street?'rgba(192,103,47,.92)':'rgba(31,34,36,.85)';g.fillRect(px-tw/2,py-6,tw,12);g.fillStyle='#f4f2ec';g.fillText(t,px,py+.5);}}}
  // Muebles (8): cada uno con su forma y mirando hacia donde mira (drawItem); muy de lejos, su caja de color.
  if(stage>=8)for(const f of lv.furniture){if(m>=4)drawItem(g,f,X,Y,m);else{g.fillStyle=ITEM_COLOR[f.kind]||'#999';R(f,(a,b,w,h)=>g.fillRect(a,b,w,h));}}
  if(labels&&stage>=6){g.font='600 11px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';
@@ -470,7 +476,7 @@ export function drawElevation(canvas,L,{width=560,lado=null,paquete='liso',pinta
  const PQ=PAQUETES[paquete]||PAQUETES.liso,relleno=(nombre,x,y,w,h,ox=x,oy=y)=>{if(!nombre)return;g.beginPath();g.rect(x,y,w,h);textura(g,nombre,m,ox,oy);};
  // (2026-11-21: por TRAMO del contorno —engine/fachada-medida.js ejeDe—, no por el lado del rectángulo que envuelve al
  // edificio: en uno en L cada recta es su fachada. `lado`: un código de tramo (N0, S1…) o sólo la letra, el más largo)
- const EJ=ejeDe(L,lado||L.front),f=EJ.lado,H=ALTURA.piso,horiz=EJ.horiz,ancho=EJ.ancho,sube=L.fachada?.escalinata?RAISE:0,manz=L.fachada?.techo==='mansarda';
+ const EJ=ejeDe(L,lado||L.front),f=EJ.lado,H=ALTURA.piso,horiz=EJ.horiz,ancho=EJ.ancho,sube=subidaDe(L),manz=L.fachada?.techo==='mansarda';
  const alto=L.floors*H+sube,techo=manz?H*.9:.9,dpr=window.devicePixelRatio||1,pad=34,m=Math.min(30,(width-2*pad)/ancho),hgt=(alto+techo)*m+2*pad+10;
  canvas.width=Math.round(width*dpr);canvas.height=Math.round(hgt*dpr);canvas.style.width=width+'px';canvas.style.height=hgt+'px';
  const g=canvas.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,width,hgt);

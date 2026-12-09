@@ -47,7 +47,7 @@ for(let s=S0;s<S0+N;s++){const P=paredesDeLaCiudad(generateBlueprint({seed:s,tea
   let R=B.leer(clave);filas+=Object.keys(R.paredes).length;if(R.version!==V.version||R.total!==V.paredes)falla('la versión de la ciudad no quedó escrita',{ciudad:s});
   if(Object.keys(R.paredes).length!==nG||Object.entries(guardados).some(([n,v])=>{const b=R.paredes[n];return !b||b.h!==v.h||b.t!==v.t||b.cols!==v.cols||b.rows!==v.rows;}))falla('lo que se guardó no volvió igual',{ciudad:s});
   // (todo o nada)
-  const [n0,v0]=lotes[0],otra=P.find(w=>!pintadas.has(w.numero)),malos=[[{...v0,t:v0.t+'.z9'},'un texto que no llena la grilla'],[{...v0,h:'xyz'},'una huella mal formada'],[{...v0,cols:0},'una grilla de 0'],[{...v0,t:'g'+(v0.cols*v0.rows).toString(36)},'un color fuera de la paleta']];
+  const [n0,v0]=lotes[0],otra=P.find(w=>!pintadas.has(w.numero)),malos=[[{...v0,t:v0.t+'.z9'},'un texto que no llena la grilla'],[{...v0,h:'xyz'},'una huella mal formada'],[{...v0,cols:0},'una grilla de 0'],[{...v0,t:'w'+(v0.cols*v0.rows).toString(36)},'un color fuera de la paleta']/* (la paleta tiene 32 lugares —0 a v— desde el 2026-11-28: 'w' es el primero de afuera; antes 'g') */];
   for(const [malo,que] of malos){const r=B.guardar(clave,{cambios:{[otra.numero]:pintada(otra,1),[n0]:malo}});if(r.ok)falla('la base aceptó '+que,{ciudad:s});if(B.leer(clave).paredes[otra.numero])falla('un pedido rechazado guardó parte',{ciudad:s,que});}
   if(B.guardar('1;drop',{cambios:{}}).ok||B.guardar(clave,{cambios:{'12':v0}}).ok||B.leer('x').error==null)falla('la base aceptó una ciudad o un número mal formado',{ciudad:s});
   // (mudar y apartar, como lo pide el cliente después de conciliar)

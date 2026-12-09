@@ -6,7 +6,9 @@
    · ventanas: clave de la ventana (lote:piso:ventana, la del paño —town3d—) → true si está abierta (de fábrica, cerradas).
    cambiar(estado, tipo, clave, valor) devuelve el cambio {tipo, clave, valor, t} —lo que se mandaría por la red— o null si
    no cambió nada. */
-export const TIPOS=['puertas','ventanas'];
+//   · vehiculos: id del carro (engine/concesionario.js, 'L{lote}:{n}') → true si es del jugador (2026-11-26: la primera compra del juego);
+//   · saldo: la plata del jugador, un número (sin anotar: concesionario.js SALDO_INICIAL).
+export const TIPOS=['puertas','ventanas','vehiculos'];
 export const crearEstado=()=>Object.fromEntries(TIPOS.map(t=>[t,{}]));
 // (la clave de una puerta: su lugar al centímetro —el centro de la hoja y la altura del piso—; el mismo plano da la misma)
 export const puertaClave=p=>`${p.cx.toFixed(2)},${p.cz.toFixed(2)},${p.cy.toFixed(1)}`;
@@ -14,4 +16,6 @@ export function cambiar(E,tipo,clave,valor){if(!E[tipo])throw Error('tipo de est
  if(valor)E[tipo][clave]=true;else delete E[tipo][clave];return {tipo,clave,valor:!!valor,t:Date.now()};}
 export const abiertas=(E,tipo)=>Object.keys(E?.[tipo]||{});
 // (lo que llega de afuera —lo guardado, otro jugador— se acepta sólo si tiene la forma: tipos conocidos y valores true)
-export function leerEstado(o){const E=crearEstado();for(const t of TIPOS)for(const [k,v] of Object.entries(o?.[t]||{}))if(v===true&&typeof k==='string'&&k.length<80)E[t][k]=true;return E;}
+export function leerEstado(o){const E=crearEstado();for(const t of TIPOS)for(const [k,v] of Object.entries(o?.[t]||{}))if(v===true&&typeof k==='string'&&k.length<80)E[t][k]=true;
+ // (el saldo: un número finito y no negativo)
+ if(Number.isFinite(o?.saldo)&&o.saldo>=0)E.saldo=o.saldo;return E;}

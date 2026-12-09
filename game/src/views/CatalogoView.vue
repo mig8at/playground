@@ -3,8 +3,9 @@
 // secciones de muebles, fachadas…»). Lo que el plano usa para armar la ciudad, de a una pieza y sin el mapa:
 //   · MUEBLES: cada mueble con su símbolo, lo que el plano le reserva, lo que mide su modelo 3D y en qué cuartos va;
 //   · FACHADAS: el alzado de todos los edificios de una ciudad, con el paquete de texturas que se elija;
-//   · TEXTURAS: cada textura sobre varios colores, y qué pone cada paquete en cada parte.
-// /catalogo?seccion=muebles|fachadas|texturas&ciudad=1. No carga el 3D.
+//   · TEXTURAS: cada textura sobre varios colores, y qué pone cada paquete en cada parte;
+//   · PLACAS: las placas de dirección de una ciudad con su texto (2026-11-26: el texto salió del mapa —plano3d TEXTURAS_MAPA— y vive acá).
+// /catalogo?seccion=muebles|fachadas|texturas|placas&ciudad=1. No carga el 3D.
 import {ref,computed,onMounted,watch,nextTick} from 'vue';
 import {useRoute,useRouter} from 'vue-router';
 import '@fontsource/bungee/400.css';
@@ -13,10 +14,12 @@ import {planoDe} from '../lib/mapasGuardados.js';
 import {drawMueble,drawElevation,ROOM_LABEL} from '../lib/drawPlan.js';
 import {ITEMS,SIZES,RECIPE} from '../engine/blueprint.js';
 import {MUEBLES_MEDIDOS} from '../engine/muebles-medidos.js';
-import {TEXTURAS,PAQUETES,baldosa} from '../lib/texturas2d.js';
+import {TEXTURAS,PAQUETES,baldosa,TEXTURAS2D} from '../lib/texturas2d.js';
+import {contrato} from '../engine/contrato3d.js';
+import {hojaDePlacas,PORLAMINA} from '../lib/placas2d.js';
 
 const route=useRoute(),router=useRouter();
-const SECCIONES={muebles:'Muebles',fachadas:'Fachadas',texturas:'Texturas'};
+const SECCIONES={muebles:'Muebles',fachadas:'Fachadas',...(TEXTURAS2D.on?{texturas:'Texturas'}:{}),placas:'Placas'};/* (sin texturas —2026-11-28—: la sección vuelve con el interruptor) */
 const seccion=ref(SECCIONES[route.query.seccion]?route.query.seccion:'muebles'),seed=ref(Math.max(1,Number(route.query.ciudad)||1));
 const guardado=(()=>{try{return localStorage.getItem('fuga.paquete');}catch{return null;}})(),paquete=ref(PAQUETES[guardado]?guardado:'clasico');
 watch(paquete,v=>{try{localStorage.setItem('fuga.paquete',v);}catch{}});
@@ -63,8 +66,14 @@ async function pintarTexturas(){await nextTick();texturas.value.forEach((T,i)=>{
   // (la regla de un metro)
   g.fillStyle='rgba(255,255,255,.9)';g.fillRect(8,H-14,m,3);g.font='10px system-ui,sans-serif';g.fillText('1 m',8,H-18);});}
 
-const pintar=()=>seccion.value==='muebles'?pintarMuebles():seccion.value==='fachadas'?(lotes.value.length?pintarFachadas():cargarFachadas()):pintarTexturas();
-watch([seccion,filtro,tipo,paquete],pintar);watch(seed,()=>{lotes.value=[];pintar();});
+// ---------- placas (las de dirección, con su texto: en el mapa van lisas) ----------
+const placas=ref([]),lienzosP=ref([]),estadoP=ref('');
+async function pintarPlacas(){if(!placas.value.length){estadoP.value='Armando las placas…';const r=await planoDe({seed:seed.value,team:3,parks:true});placas.value=contrato(r.plano).filter(e=>e.kit==='placa');estadoP.value='';}
+ await nextTick();const hojas=[];for(let i=0;i<placas.value.length;i+=PORLAMINA)hojas.push(placas.value.slice(i,i+PORLAMINA));
+ hojas.forEach((L,i)=>{const host=lienzosP.value[i];if(!host)return;host.innerHTML='';const cv=hojaDePlacas(L);cv.style.width='100%';cv.style.display='block';host.appendChild(cv);});}
+const hojasP=computed(()=>Math.ceil(placas.value.length/PORLAMINA));
+const pintar=()=>seccion.value==='muebles'?pintarMuebles():seccion.value==='fachadas'?(lotes.value.length?pintarFachadas():cargarFachadas()):seccion.value==='placas'?pintarPlacas():pintarTexturas();
+watch([seccion,filtro,tipo,paquete],pintar);watch(seed,()=>{lotes.value=[];placas.value=[];pintar();});
 onMounted(pintar);
 </script>
 
@@ -74,8 +83,8 @@ onMounted(pintar);
    <RouterLink to="/" class="logo" title="Volver al inicio">mycity</RouterLink>
    <b class="titulo">El catálogo</b>
    <nav><button v-for="(n,k) in SECCIONES" :key="k" :class="{on:k===seccion}" @click="seccion=k">{{ n }}</button></nav>
-   <label v-if="seccion!=='muebles'" class="sel">Texturas <select v-model="paquete"><option v-for="(P,k) in PAQUETES" :key="k" :value="k">{{ P.nombre }}</option></select></label>
-   <label v-if="seccion==='fachadas'" class="sel">Ciudad <input type="number" min="1" v-model.number="seed"></label>
+   <label v-if="TEXTURAS2D.on&&(seccion==='fachadas'||seccion==='texturas')" class="sel">Texturas <select v-model="paquete"><option v-for="(P,k) in PAQUETES" :key="k" :value="k">{{ P.nombre }}</option></select></label>
+   <label v-if="seccion==='fachadas'||seccion==='placas'" class="sel">Ciudad <input type="number" min="1" v-model.number="seed"></label>
    <RouterLink class="ir" :to="{path:'/plano',query:{ciudad:seed,jugadores:3}}">Ver el plano</RouterLink>
   </header>
 
@@ -97,7 +106,7 @@ onMounted(pintar);
   </main>
 
   <main v-else-if="seccion==='fachadas'">
-   <p class="intro">La fachada del frente de los {{ lotes.length }} edificios de la ciudad {{ seed }}, de frente y a escala, con el paquete «{{ PAQUETES[paquete].nombre }}». {{ PAQUETES[paquete].nota }}</p>
+   <p class="intro">La fachada del frente de los {{ lotes.length }} edificios de la ciudad {{ seed }}, de frente y a escala<template v-if="TEXTURAS2D.on">, con el paquete «{{ PAQUETES[paquete].nombre }}». {{ PAQUETES[paquete].nota }}</template><template v-else>, en color plano: la pared de un solo color.</template></p>
    <div class="filtros"><button :class="{on:tipo==='todos'}" @click="tipo='todos'">Todos <b>{{ lotes.length }}</b></button><button v-for="(n,k) in tipos" :key="k" :class="{on:tipo===k}" @click="tipo=k">{{ TIPO[k]||k }} <b>{{ n }}</b></button></div>
    <p v-if="estado" class="estado-carga">{{ estado }}</p>
    <ul class="grilla fachadas">
@@ -108,6 +117,12 @@ onMounted(pintar);
      <small v-if="medidos[L.id]">vidrio por piso: {{ medidos[L.id].vano.map((v,j)=>(j?j:'PB')+' '+v+' %').join(' · ') }}<template v-if="medidos[L.id].corridas"> · <i class="alerta">{{ medidos[L.id].corridas }} ventanas corridas</i></template></small>
     </li>
    </ul>
+  </main>
+
+  <main v-else-if="seccion==='placas'">
+   <p class="intro">Las {{ placas.length }} placas de dirección de la ciudad {{ seed }}: la vía arriba y el número abajo. En el mapa van lisas, sin el texto (para no cargar estas hojas en la tarjeta de video); acá está el texto, mientras se decide cómo integrarlo.</p>
+   <p v-if="estadoP" class="estado-carga">{{ estadoP }}</p>
+   <div v-for="i in hojasP" :key="i" class="hoja"><h3>Hoja {{ i }}</h3><div :ref="el=>lienzosP[i-1]=el"></div></div>
   </main>
 
   <main v-else>
@@ -163,5 +178,6 @@ table.paquetes{border-collapse:collapse;width:100%;font-size:12.5px}
 table.paquetes th,table.paquetes td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--borde);color:var(--tx2)}
 table.paquetes thead th{color:var(--tx3);font-size:10.5px;text-transform:uppercase;letter-spacing:.6px;font-weight:500}
 table.paquetes tbody th{color:var(--tx);font-weight:600}table.paquetes tbody tr{cursor:pointer}table.paquetes tbody tr:hover{background:rgba(255,255,255,.05)}table.paquetes tr.on{background:rgba(255,169,77,.12)}
+.hoja>div{background:#fbfaf6;border-radius:10px;overflow:hidden}
 @media (max-width:640px){.ir{margin-left:0}table.paquetes{display:block;overflow-x:auto}}
 </style>

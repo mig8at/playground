@@ -17,7 +17,10 @@ import {OBJETOS,placeParts} from './objetos3d.js';
 import {pendienteEn,alturaMansarda} from '../engine/techos.js';
 import {bordesDe} from '../engine/duplex.js';
 
-export const DUPLEX3D={enrase:.6,muro:.1,canto:.25,baranda:{alto:.95}};
+// (solape —2026-12-01, la luz por tipo: harness validar-luz-tipos—: los muros del altillo arrancan 22 cm por debajo de su piso —el espesor de
+// la losa y un poco más—. Donde hay losa quedan dentro de ella; en la sala a doble altura, donde no la hay, tapan la junta con el muro de
+// abajo, que llega a 2,8 m —hasta donde iría la losa—: por esa franja de 20 cm se veía el cielo (sondeado: 30 de 84 puntos a 24 m))
+export const DUPLEX3D={enrase:.6,muro:.1,canto:.25,baranda:{alto:.95},solape:.22};
 
 export function duplexDeLote(B,L,{box,wallAny,color='#ece6da',FLOOR=3}){
  if(!B?.duplex)return null;const H=MANSARDA.alto,y0=L.h,yb=(L.floors-1)*FLOOR,T=DUPLEX3D.muro,esc=[],dentro=[],cajasBaranda=[],vacios=B.duplex.unidades.flatMap(u=>u.vacios||[]);
@@ -35,13 +38,13 @@ export function duplexDeLote(B,L,{box,wallAny,color='#ece6da',FLOOR=3}){
    // sin dibujo, a DUPLEX3D.enrase del borde —donde la pendiente ya no deja pasar la cabeza—, y no sobre el vacío)
    if(enBorde(h,fija,a0,a1)){const f2=fija+sg*DUPLEX3D.enrase,sobre=(u.vacios||[]).filter(v=>h?f2>v.y&&f2<v.y+v.h:f2>v.x&&f2<v.x+v.w).map(v=>h?[v.x,v.x+v.w]:[v.y,v.y+v.h]).sort((p,q)=>p[0]-q[0]);
     let a=a0;const choque=(p,q)=>{if(q-p<.01)return;if(h)wallAny(p,f2-.05,q,f2+.05,y0,y0+H);else wallAny(f2-.05,p,f2+.05,q,y0,y0+H);};for(const [p,q] of sobre){choque(a,Math.min(p,a1));a=Math.max(a,q);}choque(a,a1);}
-   else muro(h,fija,a0,a1,y0,y0+H);}
+   else muro(h,fija,a0,a1,y0-DUPLEX3D.solape,y0+H);}
   // los tabiques de adentro (si un día vuelven cuartos arriba) con sus vanos: los bordes que no son del departamento
   for(const q of u.rooms){if(q.abierto)continue;
    for(const [h,fija,a0,a1] of [[true,q.y,q.x,q.x+q.w],[true,q.y+q.h,q.x,q.x+q.w],[false,q.x,q.y,q.y+q.h],[false,q.x+q.w,q.y,q.y+q.h]]){if(enBorde(h,fija,a0,a1)||(h?Math.abs(fija-U.y)<.05||Math.abs(fija-U.y-U.h)<.05:Math.abs(fija-U.x)<.05||Math.abs(fija-U.x-U.w)<.05))continue;
     const vanos=u.doors.filter(d=>(d.a===q.id||d.b===q.id)&&(h?Math.abs(d.y0-fija)<.05&&Math.abs(d.y1-fija)<.05:Math.abs(d.x0-fija)<.05&&Math.abs(d.x1-fija)<.05)).map(d=>h?[Math.min(d.x0,d.x1),Math.max(d.x0,d.x1)]:[Math.min(d.y0,d.y1),Math.max(d.y0,d.y1)]);
     // (sin altura completa contra la pendiente: hasta la cubierta)
-    muro(h,fija,a0,a1,y0,y0+H,vanos.map(([p,q])=>[p,q]),color);if(vanos.length)for(const [p,q] of vanos){const m=(p+q)/2;if(h)box(m,y0+2.1,fija,q-p,H-2.1,T,color,L.floors);else box(fija,y0+2.1,m,T,H-2.1,q-p,color,L.floors);}}}
+    muro(h,fija,a0,a1,y0-DUPLEX3D.solape,y0+H,vanos.map(([p,q])=>[p,q]),color);if(vanos.length)for(const [p,q] of vanos){const m=(p+q)/2;if(h)box(m,y0+2.1,fija,q-p,H-2.1,T,color,L.floors);else box(fija,y0+2.1,m,T,H-2.1,q-p,color,L.floors);}}}
   // LA ESCALERA, de yb (el piso de abajo) a y0 (la mansarda): cada peldaño, macizo hasta el piso
   const E=u.escalera,n=E.peldanos||15,rise=(y0-yb)/n,cs=[],ax=E.eje==='x',sg=ax?Math.sign(E.llegada[0]-E.pie[0])||1:Math.sign(E.llegada[1]-E.pie[1])||1,l=ax?E.w:E.h,tread=l/n,o0=ax?(sg>0?E.x:E.x+E.w):(sg>0?E.y:E.y+E.h),cm=ax?E.y+E.h/2:E.x+E.w/2,ancho=ax?E.h:E.w;
   // (la escalera, del catálogo —objetos3d escalera_flotante: Miguel, «eso debería estar en los objetos 3D, no en el plano»—:
@@ -61,9 +64,16 @@ export function duplexDeLote(B,L,{box,wallAny,color='#ece6da',FLOOR=3}){
    // (la baranda, del catálogo —objetos3d baranda_entrepiso—, a lo largo de su tramo)
    for(const [a0,a1] of tramos){const m=(a0+a1)/2,len=a1-a0;
    cs.push(...placeParts(OBJETOS.baranda_entrepiso.piezas({w:len}),{x:h?m:f,y:y0,z:h?f:m,ry:h?0:Math.PI/2},{f:L.floors,baranda:true}));
-   if(h)wallAny(a0,f-.04,a1,f+.04,y0-.05,y0+BR.alto);else wallAny(f-.04,a0,f+.04,a1,y0-.05,y0+BR.alto);
-   // (el canto del entrepiso, que se ve desde abajo: una viga de DUPLEX3D.canto bajo la baranda)
-   cs.push(h?{x:m,y:y0-DUPLEX3D.canto,z:f,sx:len,sy:DUPLEX3D.canto,sz:.12,color:'#e2d6bf',f:L.floors-1}:{x:f,y:y0-DUPLEX3D.canto,z:m,sx:.12,sy:DUPLEX3D.canto,sz:len,color:'#e2d6bf',f:L.floors-1});}}
+   if(h)wallAny(a0,f-.04,a1,f+.04,y0-.05,y0+BR.alto);else wallAny(f-.04,a0,f+.04,a1,y0-.05,y0+BR.alto);}}
+  // EL CANTO DEL ENTREPISO, que se ve desde abajo: una viga de DUPLEX3D.canto en todo el borde del hueco —la unión de la
+  // escalera y el vacío— que tiene losa del otro lado. (2026-12-03, Neon: antes iba sólo bajo la baranda, y en la llegada de
+  // la escalera y en los 60 cm junto a la pendiente, donde la baranda no entra, se veía la losa de canto, abierta entre el
+  // piso y el cielo raso: 296 puntos de borde en la ciudad 1)
+  {const rs=[E,...(u.vacios||[])],enHueco=(x,z)=>rs.some(r=>x>r.x+.01&&x<r.x+r.w-.01&&z>r.y+.01&&z<r.y+r.h-.01),enLote=(x,z)=>(B.parts||[]).some(p=>x>p.x&&x<p.x+p.w&&z>p.y&&z<p.y+p.h);
+   for(const r of rs)for(const [h,f,a0,a1,sg] of [[true,r.y,r.x,r.x+r.w,-1],[true,r.y+r.h,r.x,r.x+r.w,1],[false,r.x,r.y,r.y+r.h,-1],[false,r.x+r.w,r.y,r.y+r.h,1]]){
+    const losa=a=>{const x=h?a:f+sg*.05,z=h?f+sg*.05:a;return !enHueco(x,z)&&enLote(h?a:f+sg*.3,h?f+sg*.3:a);};
+    let t0=null;for(let a=a0;a<a1-1e-6;a+=.05){const b=Math.min(a+.05,a1),ok=losa((a+b)/2);if(ok&&t0==null)t0=a;if(t0!=null&&(!ok||b>=a1-1e-6)){const t1=ok?b:a,m=(t0+t1)/2,len=t1-t0;t0=null;if(len<.04)continue;
+     cs.push(h?{x:m,y:y0-DUPLEX3D.canto,z:f,sx:len,sy:DUPLEX3D.canto,sz:.12,color:'#e2d6bf',f:L.floors-1}:{x:f,y:y0-DUPLEX3D.canto,z:m,sx:.12,sy:DUPLEX3D.canto,sz:len,color:'#e2d6bf',f:L.floors-1});}}}}
   for(const c of cs){box(c.x,c.y,c.z,c.sx,c.sy,c.sz,c.color,c.f,c.ry||0);if(c.baranda)cajasBaranda.push(c);}}
  const enRect=(r,x,z)=>x>r.x&&x<r.x+r.w&&z>r.y&&z<r.y+r.h;
  return {nivel:y0,cajasBaranda,// (las cajas de la baranda, a nivel —sin la planta baja levantada—: para medir que no asomen por el tejado)

@@ -19,6 +19,7 @@ import {VIDRIO_VENTANAL} from '../engine/fachada.js';
 import {PUERTA} from '../engine/medidas.js';
 import {PELICULA} from '../engine/cortinas.js';
 import {COLOR} from '../engine/colores.js';
+import {NIEBLA_DETALLE,umbralDetalle} from './niebla-detalle.js';
 
 const BASE='/models/downtown/Exports/'+encodeURIComponent('glTF (Godot)')+'/',WEB='/models/downtown/web/';
 const BLANK='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=';
@@ -49,7 +50,7 @@ const BOUNCE_DAY='#6b665e',BOUNCE_PLAIN='#4d4840',BOUNCE_NIGHT='#1c1a17';
 // paquete, un color plano con caras planas —sin la foto, sin el relieve (normalMap) ni el brillo por textura—; el tinte
 // de cada edificio (sus colores del 2D, color.js) lo pinta tal cual. BASE: el color de cada material sin tinte.
 export const LOWPOLY={on:true,BASE:{MI_RedBrick:'#d9765f',MI_RedBrick_Pale:'#e8a58f',MI_InteriorWall:'#ece5d8',MI_Trim:'#f4efe4',MI_Trim_Dark:'#5d6266',MI_Trim_Green:'#5f8f6a',
- MI_Trim_MetalConcrete:'#9aa3a8',MI_Concrete:'#c9c4bb',MI_InteriorRoof:'#f3efe7',MI_Asphalt:'#9b958d',MI_InteriorFloor:'#d8cdbd',MI_Roof_Slate:'#6e6a72',MI_Ornaments:'#f4efe4',MI_Dirt:'#8a7a62',MI_Marco:'#f4efe4',MI_Zocalo:'#5d6266',MI_Blanco:'#f6f5f0',MI_Cruz:'#d0312d'}};
+ MI_Trim_MetalConcrete:'#9aa3a8',MI_Concrete:'#c9c4bb',MI_InteriorRoof:'#f3efe7',MI_Asphalt:'#9b958d',MI_InteriorFloor:'#d8cdbd',MI_Roof_Slate:'#6e6a72',MI_Ornaments:'#f4efe4',MI_Dirt:'#8a7a62',MI_Marco:'#f4efe4',MI_Muro:'#c9c4bb',MI_Zocalo:'#5d6266',MI_Blanco:'#f6f5f0',MI_Cruz:'#d0312d'}};
 
 let cache=null;
 export function loadDowntown(){
@@ -66,7 +67,7 @@ export function loadDowntown(){
   .then(()=>{if(LOWPOLY.on){for(const n of Object.keys(pieces))if(ES_DE_FACHADA(n))pieces[n]=lowPolyDe(n,pieces[n]);
    // (la puerta doble, una por material de muro: town3d.js la pide con el de su fachada)
    for(const m of PARED)pieces[PUERTA_DOBLE(m)]=deCajas(puertaDobleLowPoly(m,PUERTA.doble.ancho));
-   for(const t of ['urgencias','hotel'])pieces[MARQUESINA(t)]=deCajas(marquesinaLowPoly(t));
+   for(const t of ['urgencias','hotel','portal'])pieces[MARQUESINA(t)]=deCajas(marquesinaLowPoly(t));
    for(const m of PARED)pieces[VENTANAL(m)]=deCajas(ventanalLowPoly(m,VIDRIO_VENTANAL));}return Object.keys(pieces).length>=PIECES.length*.8?{pieces}:null;});
  return cache;
 }
@@ -79,8 +80,25 @@ function lowPolyDe(nombre,piece){
 // aparte de las demás del mismo material, marcadas `pared`: son las que llevan textura —texturas3d.js—; un marco o una
 // puerta del mismo material sigue liso)
 const esPared=(c,columna)=>PARED.includes(c.mat)&&(columna||Math.abs(c.z1)<.02&&Math.abs(c.z1-c.z0-ACABADO.capa)<.02);
+// (caras: las de la caja que se dibujan —fachada3d muro: sólo la que se ve—, en el orden de BoxGeometry: px nx py ny pz nz; sin
+// ellas, las seis)
+const CARAS=['px','nx','py','ny','pz','nz'];
+function soloCaras(g,caras){const keep=CARAS.map(c=>caras.includes(c)),idx=g.index.array,out=[];for(const gr of g.groups)if(keep[gr.materialIndex])for(let i=gr.start;i<gr.start+gr.count;i++)out.push(idx[i]);
+ g.setIndex(out);g.clearGroups();return g;}
+// (EL PRISMA —2026-12-03, mejoras-3d/edificios.md §1—: una caja puede correr su cara de arriba o la de abajo —c.arriba / c.abajo, con
+// x0, x1, z0 o z1 nuevos—: así salen el chaflán de una cornisa, una ménsula o un botaguas, con los mismos 12 triángulos. Las caras de una
+// BoxGeometry no comparten vértices: cada una queda plana, con su normal)
+function prisma(g,c){const P=g.attributes.position,ym=(c.y0+c.y1)/2,xm=(c.x0+c.x1)/2,zm=(c.z0+c.z1)/2;
+ for(let i=0;i<P.count;i++){const t=P.getY(i)>ym?c.arriba:c.abajo;if(!t)continue;
+  if(t.x0!=null&&P.getX(i)<xm)P.setX(i,t.x0);if(t.x1!=null&&P.getX(i)>xm)P.setX(i,t.x1);if(t.z0!=null&&P.getZ(i)<zm)P.setZ(i,t.z0);if(t.z1!=null&&P.getZ(i)>zm)P.setZ(i,t.z1);}
+ g.computeVertexNormals();return g;}
+// (EL OCTÓGONO —2026-12-03, mejoras-3d/edificios.md §3—: la columna de esquina deja de ser un cuadrado: un octógono regular INSCRITO en la
+// misma caja —sus caras rectas caen en los lados de la caja; las esquinas, achaflanadas 12 cm en una de 42—, así no crece ni se acerca a
+// las ventanas. c.abierto: sin tapas —el fuste de los pisos de en medio—)
+function octogono(c){const a=Math.min(c.x1-c.x0,c.z1-c.z0)/2,g=new THREE.CylinderGeometry(a/Math.cos(Math.PI/8),a/Math.cos(Math.PI/8),c.y1-c.y0,8,1,!!c.abierto);
+ g.rotateY(Math.PI/8);g.translate((c.x0+c.x1)/2,(c.y0+c.y1)/2,(c.z0+c.z1)/2);g.clearGroups();return g;}
 function deCajas(cajas,nombre=''){const porMat=new Map(),columna=/Column/.test(nombre);
- for(const c of cajas){const g=new THREE.BoxGeometry(c.x1-c.x0,c.y1-c.y0,c.z1-c.z0).translate((c.x0+c.x1)/2,(c.y0+c.y1)/2,(c.z0+c.z1)/2),k=c.mat+(esPared(c,columna)?'§pared':'');(porMat.get(k)||porMat.set(k,[]).get(k)).push(g);}
+ for(const c of cajas){const g00=c.octo?octogono(c):new THREE.BoxGeometry(c.x1-c.x0,c.y1-c.y0,c.z1-c.z0).translate((c.x0+c.x1)/2,(c.y0+c.y1)/2,(c.z0+c.z1)/2),g0=c.arriba||c.abajo?prisma(g00,c):g00,g=c.caras&&!c.octo?soloCaras(g0,c.caras):g0,k=c.mat+(esPared(c,columna)?'§pared':'');(porMat.get(k)||porMat.set(k,[]).get(k)).push(g);}
  return {parts:[...porMat].map(([k,gs])=>{const geo=mergeGeometries(gs,false);for(const g of gs)g.dispose();const [mat,pared]=k.split('§');return {geo,mat,pared:!!pared,color:new THREE.Color('#ffffff')};}),lowpoly:true,cajas};}
 
 function textures(){
@@ -116,6 +134,60 @@ export const tintOf=(tint,mat)=>{if(!tint)return null;if(typeof tint==='string')
 // final, sin clonar cada pieza y después copiarlas otra vez al juntar (así era la mitad del armado de la ciudad: ~340 ms).
 // Las piezas del paquete traen posición, normal y uv, indexadas; si alguna no, va por el camino de siempre.
 const SIMPLE=g=>g.index&&!Object.keys(g.morphAttributes).length&&Object.keys(g.attributes).length===3&&['position','normal','uv'].every(k=>{const a=g.attributes[k];return a&&!a.isInterleavedBufferAttribute&&a.array instanceof Float32Array;});
+// JUNTAR LOS TRAMOS (2026-11-24, Miguel: «juntar tramos de pared»): cada módulo de fachada trae su pedazo de cara —un rectángulo de
+// 2 m por piso— y una pared de 10 módulos seguidos eran 10 rectángulos en el mismo plano. Después de juntar las piezas de un lote
+// y un material (bake), fusionarCoplanares busca los rectángulos alineados a los ejes —dos triángulos que llenan su caja— y junta
+// los que comparten un lado entero en el mismo plano: primero a lo largo, después hacia arriba, hasta que no se junte nada más.
+// Lo que no es un rectángulo así (triángulos sueltos, caras inclinadas) queda como estaba; dos rectángulos que se pisan, también.
+// El color y la textura no cambian: el material es el mismo y las coordenadas de textura van por metros del mundo (uvDelMundo).
+export const FUSIONAR={on:true,ms:0};
+// LA SOMBRA FALSA POR VÉRTICE (2026-12-03, mejoras-3d/edificios.md §1, de Gemini 4 Neon: «hace que lo demás se lea»): cada vértice de la
+// fachada ya juntada lleva un color gris que multiplica el del material —cero triángulos, cero llamadas de dibujo—: las caras que miran
+// abajo (el sofito de una cornisa, de un balcón, de una marquesina) más oscuras, las que miran arriba apenas más claras, y todo el
+// edificio con un degradado suave de la calle (más asentado) hacia arriba. Se calcula DESPUÉS de juntar los tramos —sólo de la normal y
+// la altura—, así fusionarCoplanares sigue juntando igual. on: false para comparar.
+export const SOMBRA_VERTICE={on:true,abajo:.76,inclinada:.86,arriba:1.04,calle:.93,cielo:1.03,alto:18};
+function sombrear(geo){const S=SOMBRA_VERTICE,P=geo.attributes.position.array,N=geo.attributes.normal.array,n=P.length/3,c=new Float32Array(n*3);
+ for(let i=0;i<n;i++){const ny=N[i*3+1],y=P[i*3+1],k=(ny<-.5?S.abajo:ny<-.15?S.inclinada:ny>.5?S.arriba:1)*(S.calle+(S.cielo-S.calle)*Math.max(0,Math.min(1,y/S.alto)));
+  c[i*3]=c[i*3+1]=c[i*3+2]=Math.min(1,k);}
+ geo.setAttribute('color',new THREE.BufferAttribute(c,3));return geo;}
+// (las piezas que usan los mismos materiales sin pasar por aquí —las puertas, instanciadas—: blancas, o el material las pintaría negras)
+const blanco=geo=>{if(!geo.attributes.color)geo.setAttribute('color',new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count*3).fill(1),3));return geo;};/* (on: false para comparar; ms: lo que tardó en total —medido en la ciudad 1, ~200 ms de ~3,3 s del mundo—) */
+const FUS=1e-4;
+export function fusionarCoplanares(geo){if(!geo.index||Object.keys(geo.attributes).some(k=>!['position','normal','uv'].includes(k)))return geo;/* (con otros atributos, como estaba: las de una malla por lotes tienen que llevar los mismos) */const P=geo.attributes.position.array,U=geo.attributes.uv?.array,I=geo.index.array,nt=I.length/3;
+ const resto=[],mitades=new Map(),pares=[],Q=v=>Math.round(v*1e4);let pend=null;
+ const alMapa=r=>{const k=r.ax+'|'+r.s+'|'+r.off+'|'+r.u0+'|'+r.u1+'|'+r.v0+'|'+r.v1,m=mitades.get(k);if(m)m.ts.push(...r.ts);else mitades.set(k,r);};
+ for(let t=0;t<nt;t++){const a=I[t*3]*3,b=I[t*3+1]*3,c=I[t*3+2]*3;
+  const ex=P[b]-P[a],ey=P[b+1]-P[a+1],ez=P[b+2]-P[a+2],fx=P[c]-P[a],fy=P[c+1]-P[a+1],fz=P[c+2]-P[a+2];
+  const nx=ey*fz-ez*fy,ny=ez*fx-ex*fz,nz=ex*fy-ey*fx,ax_=Math.abs(nx),ay_=Math.abs(ny),az_=Math.abs(nz),l=ax_+ay_+az_;
+  // (alineada a un eje: las otras dos componentes de la normal, nulas)
+  let ax;if(ax_>.9999*l)ax=0;else if(ay_>.9999*l)ax=1;else if(az_>.9999*l)ax=2;else{resto.push(t);continue;}if(l<1e-12){resto.push(t);continue;}
+  const off=Q(P[a+ax]);if(Q(P[b+ax])!==off||Q(P[c+ax])!==off){resto.push(t);continue;}
+  const ua=(ax+1)%3,va=(ax+2)%3,pa=Q(P[a+ua]),pb=Q(P[b+ua]),pc=Q(P[c+ua]),qa=Q(P[a+va]),qb=Q(P[b+va]),qc=Q(P[c+va]);
+  const u0=Math.min(pa,pb,pc),u1=Math.max(pa,pb,pc),v0=Math.min(qa,qb,qc),v1=Math.max(qa,qb,qc);
+  if(u1===u0||v1===v0||(pa!==u0&&pa!==u1)||(pb!==u0&&pb!==u1)||(pc!==u0&&pc!==u1)||(qa!==v0&&qa!==v1)||(qb!==v0&&qb!==v1)||(qc!==v0&&qc!==v1)){resto.push(t);continue;}
+  const s=(ax===0?nx:ax===1?ny:nz)>0?1:-1;
+  // (las dos mitades de un rectángulo suelen venir seguidas —así las arma BoxGeometry—: se juntan sin buscar; si no, por su clave)
+  if(pend&&pend.ax===ax&&pend.s===s&&pend.off===off&&pend.u0===u0&&pend.u1===u1&&pend.v0===v0&&pend.v1===v1){pend.ts.push(t);pares.push(pend);pend=null;continue;}
+  if(pend)alMapa(pend);pend={ax,s,off,u0,u1,v0,v1,ts:[t]};}
+ if(pend)alMapa(pend);
+ const planos=new Map();
+ for(const r of [...pares,...mitades.values()]){if(r.ts.length!==2){resto.push(...r.ts);continue;}const pk=r.off*8+r.ax*2+(r.s>0?1:0),L=planos.get(pk);if(L)L.push(r);else planos.set(pk,[r]);}
+ const rects=[];let antes=0;
+ for(const rs of planos.values()){const {ax,s,off}=rs[0];antes+=rs.length;let L=rs,cambio=true;
+  while(cambio){cambio=false;
+   for(const [a0,a1,b0,b1] of [['u0','u1','v0','v1'],['v0','v1','u0','u1']]){L.sort((p,q)=>p[b0]-q[b0]||p[b1]-q[b1]||p[a0]-q[a0]);const out=[];
+    for(const r of L){const u=out[out.length-1];if(u&&u[b0]===r[b0]&&u[b1]===r[b1]&&u[a1]===r[a0]){u[a1]=r[a1];cambio=true;}else out.push(r);}L=out;}}
+  for(const r of L)rects.push(r);}
+ if(rects.length===antes)return geo;/* (nada que juntar) */
+ const nv=resto.length*3+rects.length*4,pos=new Float32Array(nv*3),uv=new Float32Array(nv*2),idx=new Uint32Array(resto.length*3+rects.length*6);let v=0,i=0;
+ for(const t of resto)for(let j=0;j<3;j++){const o=I[t*3+j];pos.set(P.subarray(o*3,o*3+3),v*3);if(U)uv.set(U.subarray(o*2,o*2+2),v*2);idx[i++]=v++;}
+ for(const r of rects){const ua=(r.ax+1)%3,va=(r.ax+2)%3,c=[[r.u0,r.v0],[r.u1,r.v0],[r.u1,r.v1],[r.u0,r.v1]];
+  for(const [u,w] of c){const q=[0,0,0];q[r.ax]=r.off*FUS;q[ua]=u*FUS;q[va]=w*FUS;pos.set(q,v*3);v++;}
+  // (el orden de las esquinas da la normal ua × va = +eje: si la cara mira al otro lado, al revés)
+  const b=v-4;if(r.s>0){idx.set([b,b+1,b+2,b,b+2,b+3],i);}else{idx.set([b,b+2,b+1,b,b+3,b+2],i);}i+=6;}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(new THREE.BufferAttribute(idx,1));g.computeVertexNormals();
+ geo.dispose();return g;}
 function bake(list){
  if(!list.every(([g])=>SIMPLE(g))){const gs=list.map(([g,m])=>g.clone().applyMatrix4(m)),geo=mergeGeometries(gs,false);for(const g of gs)g.dispose();return geo;}
  let nv=0,ni=0;for(const [g] of list){nv+=g.attributes.position.count;ni+=g.index.count;}
@@ -151,8 +223,10 @@ function cortarPorPendiente(geo){{const g=geo.index?geo.toNonIndexed():geo;
 // y marco delgado, en vez del frontón clásico. Sale de la pizarra con su hueco de la buhardilla del paquete; las cajas se
 // cortan por la pendiente como la otra, para que por dentro no atraviesen nada. Pocos polígonos: siete cajas
 export const BUHARDILLA_MODERNA='Roof_Buhardilla_Moderna';
-// (la distancia a la que un edificio pasa a su caja de lejos, y a la que vuelve su detalle: m)
-export const LEJOS={lejos:120,cerca:100};
+// (la distancia a la que un edificio pasa a su caja de lejos, y a la que vuelve su detalle: m. 2026-11-24, Miguel: «que eso solo pasara después
+// del umbral de donde se empieza a generar la neblina»: antes 120 y 100 m, a la vista; ahora el primer umbral de la niebla —niebla-detalle.js:
+// a pie de día, 182 m, donde la niebla ya tapa el 70 %— y vuelve más acá del margen)
+export const LEJOS={get lejos(){return umbralDetalle(1);},get cerca(){return umbralDetalle(1)*NIEBLA_DETALLE.vuelve;}};
 function buhardillaModerna(kit){if(kit.pieces[BUHARDILLA_MODERNA]||!kit.pieces['Roof_SlateCornice_Window_1'])return;const base=kit.pieces['Roof_SlateCornice_Window_1'];
  const B=(x0,x1,y0,y1,z0,z1)=>{const g=new THREE.BoxGeometry(x1-x0,y1-y0,z1-z0);g.translate((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);return g;};
  const metal=mergeGeometries([B(-.62,.62,2.55,2.61,-.95,.06),B(-.62,-.56,.1,2.55,-.95,.06),B(.56,.62,.1,2.55,-.95,.06),B(-.62,.62,.08,.16,-.35,.08),B(-.56,.56,2.47,2.55,-.07,0),B(-.56,-.5,.16,2.47,-.07,0),B(.5,.56,.16,2.47,-.07,0)].map(g=>g.toNonIndexed()),false);
@@ -160,9 +234,75 @@ function buhardillaModerna(kit){if(kit.pieces[BUHARDILLA_MODERNA]||!kit.pieces['
  const de=m=>base.parts.find(p=>p.mat===m),slate=de('MI_Roof_Slate'),gl=de('MI_Glass'),mt=de('MI_Trim_MetalConcrete')||de('MI_Trim');
  kit.pieces[BUHARDILLA_MODERNA]={...base,parts:[slate,{...(mt||{}),mat:'MI_Trim_MetalConcrete',geo:cortarPorPendiente(metal),color:mt?.color||new THREE.Color('#3a3d40')},{...(gl||{}),mat:'MI_Glass',geo:vidrio}].filter(p=>p&&p.geo)};}
 
-export function buildDowntown(kit,items,leaves=[],{cascarones=[]}={}){
+// LA BARANDA DE BARROTES (2026-11-24, Miguel: «los balcones… los dejas como si fueran vidrios, de pronto por el estilo moderno;
+// déjalos mejor como barandas»): el paquete no trae una baranda para el frente de un balcón —Trim_Wall_Guard es un antepecho
+// macizo de 64 cm; las de barrotes son las de escalera, de a pares—. Ésta es propia: 2 m de ancho (x de −1 a 1, como un módulo),
+// 1,05 m de alto, de metal: el pasamanos, un travesaño abajo y barrotes. (2026-12-05, mejoras-3d/edificios.md §7, de Neon: barrotes y
+// travesaño de 4 cm cada 25 cm —antes 2 cm cada 11: por debajo del mínimo de 4 cm, 252 triángulos—, postes de las puntas apoyados en
+// y = 0 —la baranda flotaba 8 cm sobre la losa— y los costados con piezas propias del mismo armado —antes la baranda de una escalera
+// del paquete en el balcón y ésta escalada a la mitad en la terraza, con los barrotes de 1 cm—)
+export const BARANDA='Baranda_Barrotes',BARANDA_COSTADO='Baranda_Barrotes_Costado',BARANDA_TERRAZA='Baranda_Barrotes_Terraza';
+export const BARANDA_MEDIDA={alto:1.05,paso:.25,barrote:.04,pasamanos:.05,abajo:.08,travesano:.04};
+export const LOSA_BALCON='Losa_Balcon_LP',LOSA_TERRAZA='Losa_Terraza_LP';
+// LOS REMATES DE AZOTEA (2026-12-03, mejoras-3d/edificios.md §4, de Gemini 4 Neon: «el perfil del cielo deja de ser una línea plana»): dos
+// piezas propias, hechas de cajas y prismas (deCajas). Remate_Baranda: el antepecho bajo de 46 cm con su baranda metálica arriba —llega a
+// los 0,80 m del pretil: el salto entre azoteas no cambia—; Remate_Fronton: un frontón escalonado de tres tramos con las tapas biseladas,
+// hasta 1,34 m —va sólo sobre la calle, donde no hay a qué azotea saltar: town3d lo decide—)
+export function rematesLowPoly(kit){if(kit.pieces.Remate_Baranda&&kit.pieces.Medianera_Adentro)return;const B=(x0,x1,y0,y1,z0,z1,mat,extra={})=>({x0,x1,y0,y1,z0,z1,mat,...extra});
+ kit.pieces.Remate_Fronton=deCajas([B(-1,1,0,.72,-.2,.04,'MI_Trim'),B(-.72,.72,.72,1.06,-.2,.08,'MI_Trim',{arriba:{x0:-.62,x1:.62}}),B(-.36,.36,1.06,1.34,-.2,.12,'MI_Trim',{arriba:{x0:-.24,x1:.24}})],'Remate_Fronton');
+ // (Remate_Culata: sobre el muro que asoma encima de un vecino más bajo, una tapa lisa de 12 cm de vuelo —la cornisa de 42 cm volaba sobre la
+ // azotea del vecino y tapaba la salida de su escalera: validar-escalera-azotea, ciudad 1, L11—)
+ kit.pieces.Remate_Culata=deCajas([B(-1,1,0,.72,-.2,0,'MI_Trim'),B(-1,1,.72,.84,-.2,.12,'MI_Trim')],'Remate_Culata');
+ // (Medianera_Adentro —2026-12-03—: sólo la cara de adentro del muro liso, para los pisos que tapa el vecino: la de afuera no se ve nunca y,
+ // en el mismo plano que el borde de la losa del vecino más bajo, titilaba —validar-triangulos—)
+ kit.pieces.Medianera_Adentro=deCajas([B(-1,1,0,3,-.2,-.19,'MI_InteriorWall',{muro:true,caras:'nz'})],'Medianera_Adentro');
+ kit.pieces.Remate_Baranda=deCajas([B(-1,1,0,.46,-.2,.06,'MI_Trim'),B(-1,1,.76,.8,-.04,.02,'MI_Trim_MetalConcrete'),B(-.98,-.92,.46,.76,-.04,.02,'MI_Trim_MetalConcrete'),B(.92,.98,.46,.76,-.04,.02,'MI_Trim_MetalConcrete'),B(-.03,.03,.46,.76,-.04,.02,'MI_Trim_MetalConcrete')],'Remate_Baranda');}
+function armarBaranda(ancho){const B=BARANDA_MEDIDA,h=ancho/2,b=B.barrote,mat='MI_Trim_MetalConcrete',cs=[];
+ cs.push({x0:-h,x1:h,y0:B.alto-B.pasamanos,y1:B.alto,z0:0,z1:.05,mat});
+ cs.push({x0:-h+b,x1:h-b,y0:B.abajo,y1:B.abajo+B.travesano,z0:.005,z1:.045,mat,caras:['py','ny','pz','nz']});
+ const n=Math.max(2,Math.round(ancho/B.paso));
+ for(let i=0;i<=n;i++){const x0=i===0?-h:i===n?h-b:Math.max(-h+b,Math.min(h-2*b,-h+i*ancho/n-b/2));
+  const y0=i===0||i===n?0:B.abajo+B.travesano;
+  cs.push({x0,x1:x0+b,y0,y1:B.alto-B.pasamanos,z0:.005,z1:.045,mat,caras:['px','nx','pz','nz']});}
+ return deCajas(cs);}
+export function barandaBarrotes(kit){
+ if(!kit.pieces[BARANDA])kit.pieces[BARANDA]=armarBaranda(2);
+ if(!kit.pieces[BARANDA_COSTADO])kit.pieces[BARANDA_COSTADO]=armarBaranda(.934);
+ if(!kit.pieces[BARANDA_TERRAZA])kit.pieces[BARANDA_TERRAZA]=armarBaranda(1.334);}
+// LAS LOSAS DE BALCÓN Y TERRAZA (2026-12-05, mejoras-3d/edificios.md §7): balcón con losa de 10 cm biselada y 2 ménsulas en cuña
+// hasta y = −0,24 (despeja el cerco de la ventana del piso de abajo, que llega a 2,76); terraza continua de 14 cm biselada sólo al frente,
+// sin ménsulas. Reemplazan a Entrance_Concrete_2x1 del paquete, que iba sin el color del edificio.
+export function balconLowPoly(kit){if(kit.pieces[LOSA_BALCON]&&kit.pieces[LOSA_TERRAZA])return;
+ const C=(x0,x1,y0,y1,z0,z1,extra={})=>({x0,x1,y0,y1,z0,z1,mat:'MI_Trim',...extra});
+ kit.pieces[LOSA_BALCON]=deCajas([
+  C(-1,1,-.10,0,.003,1,{abajo:{x0:-.92,x1:.92,z1:.88},caras:['px','nx','py','ny','pz']}),
+  ...[-.72,.72].map(cx=>C(cx-.07,cx+.07,-.24,-.10,.003,.56,{abajo:{z1:.063},caras:['px','nx','ny','pz']}))
+ ],LOSA_BALCON);
+ kit.pieces[LOSA_TERRAZA]=deCajas([
+  C(-1,1,-.14,0,.003,1,{abajo:{z1:.90},caras:['px','nx','py','ny','pz']})
+ ],LOSA_TERRAZA);}
+
+// capas (el estudio —DemoView—: 2026-11-24, Miguel: «que pueda quitar todos los pisos y escaleras y mirar sólo el cascarón»): cada pieza
+// va además por su capa —fachada, losas (pisos y techo) o escaleras— en mallas aparte, con el nombre `capa:<capa>`, para prenderlas y
+// apagarlas. En la ciudad no: serían más llamadas de dibujo.
+const capaDe=piece=>/^Floor_|^Roof_4x4$|^Prop_ACUnit/.test(piece)?'losas':/Stair/i.test(piece)?'escaleras':'fachada';
+// LAS PIEZAS, CON SUS COLUMNAS (2026-11-28, Miguel: «un orden jerárquico para poder desacoplar piezas del mundo… como si fueran consultas
+// SQL»): cada pieza de un edificio —lo que se funde junto— es de un lote, de una PARTE (fachada, losa, techo, escalera) y de un PISO (el
+// techo, −1). La parte y el piso los puede traer el item (town3d: it.parte, it.piso); si no, salen de la pieza y de su altura. Van en la
+// clave del balde, pero NO parten la malla: siguen en la BatchedMesh de su material —las mismas llamadas de dibujo—, cada una con su
+// instancia, que es lo que se prende y se apaga (lib/piezas3d.js, el catálogo).
+export const PIEZAS={piso:3,porPiso:true};
+const parteDe=it=>it.parte||(/^Roof_|^Prop_ACUnit/.test(it.piece)?'techo':/^Floor_/.test(it.piece)?'losa':/Stair/i.test(it.piece)?'escalera':'fachada');
+const pisoDe=(it,parte)=>parte==='techo'?-1:!PIEZAS.porPiso?0:it.piso??Math.max(0,Math.floor((it.y+.5)/PIEZAS.piso));
+const CAPA_DE={fachada:'fachada',losa:'losas',techo:'losas',escalera:'escaleras'};
+const matDe=k=>k.split('§')[0].split('@')[0].split('~')[0];
+export function buildDowntown(kit,items,leaves=[],{cascarones=[],capas=false}={}){
  for(const [n,pc] of Object.entries(kit.pieces||{}))if(/^Roof_SlateCornice_Window/.test(n))recortarBuhardilla(pc);
  if(kit.pieces)buhardillaModerna(kit);
+ if(kit.pieces)barandaBarrotes(kit);
+ if(kit.pieces)balconLowPoly(kit);
+ if(kit.pieces)rematesLowPoly(kit);
+ if(kit.pieces&&!kit.pieces[MARQUESINA('portal')])kit.pieces[MARQUESINA('portal')]=deCajas(marquesinaLowPoly('portal'));
  const tex=textures(),mats=new Map(),buckets=new Map(),group=new THREE.Group(),own=[],litMats=[],bounce=[];
  const material=(name,color,tint,lit,pared=false,textura=null)=>{
   // (pared: la capa de afuera de un muro; con TEXTURAS3D lleva la textura que le toca a su material y su color)
@@ -170,12 +310,12 @@ export function buildDowntown(kit,items,leaves=[],{cascarones=[]}={}){
   const key=name+'|'+(tint||'')+'|'+(name==='MI_Glass'?lit>=0:'')+(tx?'|T:'+tx:'');if(mats.has(key))return key;
   let m;
   if(name==='MI_Glass'){m=new THREE.MeshStandardMaterial({color:'#9fb4c2',transparent:true,opacity:.22,roughness:.05,metalness:.1,depthWrite:false,emissive:new THREE.Color(0)});if(lit>=0)litMats.push(m);}
-  else if(LOWPOLY.on){const o=(MATS[name]||[])[1]||{};m=new THREE.MeshStandardMaterial({color:tint||LOWPOLY.BASE[name]||'#c9c4bb',roughness:o.roughness??.9,metalness:o.metalness??0,flatShading:true,side:THREE.DoubleSide});
+  else if(LOWPOLY.on){const o=(MATS[name]||[])[1]||{};m=new THREE.MeshStandardMaterial({color:tint||LOWPOLY.BASE[name]||'#c9c4bb',roughness:o.roughness??.9,metalness:o.metalness??0,flatShading:true,side:THREE.DoubleSide,vertexColors:SOMBRA_VERTICE.on});
    if(tx){const t=texturaPared(tx);m.map=t;m.bumpMap=t;m.bumpScale=1.2;m.userData.uvMundo=true;}
    // (adentro, sin lámparas: un rebote parejo del mismo tono, en vez del de la textura)
    if(/^MI_Interior/.test(name)){m.emissive=new THREE.Color(o.plain?BOUNCE_PLAIN:BOUNCE_DAY);m.userData.day=o.plain?BOUNCE_PLAIN:BOUNCE_DAY;bounce.push(m);}}
   else{const [base,o={}]=MATS[name]||['T_Concrete'];m=new THREE.MeshStandardMaterial({map:o.plain?null:tint&&(base==='T_RedBrick'||base==='T_MetalConcrete'||base==='T_Trim')?tex.gray(base+'_BaseColor'):tex(base+'_BaseColor'),normalMap:tex((o.normal||base)+'_Normal',false),color:color.clone(),
-   roughness:o.roughness??.88,metalness:o.metalness??0,side:THREE.DoubleSide});
+   roughness:o.roughness??.88,metalness:o.metalness??0,side:THREE.DoubleSide,vertexColors:SOMBRA_VERTICE.on});
    // El cielo raso, sin luces adentro, quedaba casi negro: se aclara y brilla apenas, como si la luz entrara por las vidrieras.
    if(o.color)m.color.set(o.color);
    // Adentro no hay lámparas y el sol entra sólo por las ventanas: sin más, los pisos quedaban en penumbra. Paredes,
@@ -187,7 +327,8 @@ export function buildDowntown(kit,items,leaves=[],{cascarones=[]}={}){
   mats.set(key,m);own.push(m);return key;};
  const vidrioList=[],sueltos={};let fijos=0;
  const mtx=new THREE.Matrix4(),q=new THREE.Quaternion(),Y=new THREE.Vector3(0,1,0),one=new THREE.Vector3(1,1,1),sc=new THREE.Vector3(),p=new THREE.Vector3();
- for(const it of items){const piece=kit.pieces[it.piece];if(!piece)continue;
+ const faltan={};// (las piezas pedidas que el paquete no tiene: un módulo sin muro —2026-11-24—; las cuenta piezasQueFaltan)
+ for(const it of items){const piece=kit.pieces[it.piece];if(!piece){faltan[it.piece]=(faltan[it.piece]||0)+1;continue;}
   mtx.compose(p.set(it.x,it.y,it.z),q.setFromAxisAngle(Y,it.ry||0),sc.set(it.sx||1,it.sy||1,it.sz||1));const M=mtx.clone();
   for(const part of piece.parts){if(part.mat.startsWith('MI_FakeInterior'))continue;
    if(part.mat==='MI_Glass'&&it.vidrio&&SIMPLE(part.geo)){vidrioList.push({geo:part.geo,M,gid:it.vidrio,lote:it.lote??-1});continue;}// (el vidrio de una ventana, aparte: VIDRIO)
@@ -202,7 +343,7 @@ export function buildDowntown(kit,items,leaves=[],{cascarones=[]}={}){
    // —recortarBuhardilla— y queda de los dos lados, para que por dentro se vea su nicho con el marco)
    let k0=material(part.mat,part.color,tint,it.lit??-1,part.pared,it.tint?.textura);
    if(/^Roof_SlateCornice_(?!Window)/.test(it.piece)&&part.mat!=='MI_Roof_Slate'&&part.mat!=='MI_Glass'){const k1=k0+'|afuera';if(!mats.has(k1)){const m=mats.get(k0).clone();m.side=THREE.FrontSide;mats.set(k1,m);}k0=k1;}
-   const key=k0+(DOWNTOWN.zona?'@'+Math.floor(it.x/DOWNTOWN.zona)+','+Math.floor(it.z/DOWNTOWN.zona):'')+'§'+(it.lote??-1);(buckets.get(key)||buckets.set(key,[]).get(key)).push([part.geo,M]);}}
+   const parte=parteDe(it),key=k0+'~'+parte+'^'+pisoDe(it,parte)+(DOWNTOWN.zona?'@'+Math.floor(it.x/DOWNTOWN.zona)+','+Math.floor(it.z/DOWNTOWN.zona):'')+'§'+(it.lote??-1);(buckets.get(key)||buckets.set(key,[]).get(key)).push([part.geo,M]);}}
  // (el vidrio de las hojas de puerta, opaco como el de una ventana cerrada —2026-11-22, Miguel: «al igual que las puertas con
  // vidrio»—: cerrada, la puerta no deja ver adentro; abierta, se ve por el hueco, y eso lo cuenta el motor —engine/portales.js—)
  let vpM=null;const vidrioPuerta=()=>{if(!vpM){vpM=new THREE.MeshStandardMaterial({color:VIDRIO.cerrada[0],roughness:.35,metalness:0});vpM.userData.plano=true;own.push(vpM);}return vpM;};
@@ -213,9 +354,19 @@ export function buildDowntown(kit,items,leaves=[],{cascarones=[]}={}){
  doors.forEach((d,i)=>{const k=d.piece+'|'+(tintOf(d.tint,'MI_Trim_MetalConcrete')||'');(byPiece.get(k)||byPiece.set(k,[]).get(k)).push(i);});
  // (sx: el ancho de la hoja —las de la puerta doble, la mitad—; dir: hacia dónde abre —la espejada, al revés—)
  const place=(im,j,d)=>{mtx.compose(p.set(d.x,d.y,d.z),q.setFromAxisAngle(Y,d.ry-(d.dir||1)*d.a*Math.PI*.47),sc.set(d.sx||1,1,1));im.setMatrixAt(j,mtx);};
- const refresh=()=>{for(const {im,idx} of inst){idx.forEach((i,j)=>place(im,j,doors[i]));im.instanceMatrix.needsUpdate=true;}};
+ // (EL CANTO DE LA PUERTA DOBLE —2026-11-24, Miguel: «las puertas dobles, que se vea que son dobles sin dejar hueco»—: las dos hojas
+ // se tocan al medio y, cerradas, se leían como una sola tabla. Cada hoja lleva en su borde libre un listón oscuro de CANTO.ancho,
+ // un poco más grueso que ella, que se mueve con la hoja: cerradas, los dos listones juntos marcan la junta, sin abrir hueco)
+ const CANTO={ancho:.035,alto:2.16,sobra:.006,color:'#1b1714'},cantos=doors.map((d,i)=>d.doble?i:-1).filter(i=>i>=0);let cantoIM=null;
+ if(cantos.length){const z=[1e9,-1e9],x=[1e9,-1e9];for(const i of cantos)for(const part of kit.pieces[doors[i].piece]?.parts||[]){part.geo.computeBoundingBox();const b=part.geo.boundingBox;z[0]=Math.min(z[0],b.min.z);z[1]=Math.max(z[1],b.max.z);x[0]=Math.min(x[0],b.min.x);x[1]=Math.max(x[1],b.max.x);}
+  /* (el borde libre: el lado de la hoja más lejos de la bisagra, que está en su origen) */CANTO.libre=Math.abs(x[0])>Math.abs(x[1])?x[0]:x[1];if(!isFinite(CANTO.libre))CANTO.libre=1;
+  if(!(z[1]>z[0]))z.splice(0,2,-.03,.03);CANTO.z=(z[0]+z[1])/2;CANTO.fondo=z[1]-z[0]+2*CANTO.sobra;
+  const m=new THREE.MeshStandardMaterial({color:CANTO.color,roughness:.7});own.push(m);cantoIM=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),m,cantos.length);cantoIM.castShadow=true;cantoIM.receiveShadow=true;cantoIM.frustumCulled=false;cantoIM.name='cantos';group.add(cantoIM);}
+ const _mc=new THREE.Matrix4(),_pc=new THREE.Vector3(),_sc=new THREE.Vector3();
+ const placeCanto=(j,d)=>{mtx.compose(p.set(d.x,d.y,d.z),q.setFromAxisAngle(Y,d.ry-(d.dir||1)*d.a*Math.PI*.47),_sc.set(1,1,1));_mc.compose(_pc.set(CANTO.libre*(d.sx||1)-Math.sign(CANTO.libre)*CANTO.ancho/2,CANTO.alto/2,CANTO.z),new THREE.Quaternion(),_sc.set(CANTO.ancho,CANTO.alto,CANTO.fondo));cantoIM.setMatrixAt(j,mtx.multiply(_mc));};
+ const refresh=()=>{for(const {im,idx} of inst){idx.forEach((i,j)=>place(im,j,doors[i]));im.instanceMatrix.needsUpdate=true;}if(cantoIM){cantos.forEach((i,j)=>placeCanto(j,doors[i]));cantoIM.instanceMatrix.needsUpdate=true;}};
  for(const [key,idx] of byPiece){const name=key.split('|')[0],piece=kit.pieces[name];if(!piece)continue;const lt=doors[idx[0]].tint;
-  for(const part of piece.parts){const m=part.mat==='MI_Glass'?vidrioPuerta():mats.get(material(part.mat,part.color,tintOf(lt,part.mat),-1)),im=new THREE.InstancedMesh(part.geo,m,idx.length);
+  for(const part of piece.parts){const m=part.mat==='MI_Glass'?vidrioPuerta():mats.get(material(part.mat,part.color,tintOf(lt,part.mat),-1)),im=new THREE.InstancedMesh(m.vertexColors?blanco(part.geo):part.geo,m,idx.length);
    im.castShadow=!m.transparent;im.receiveShadow=true;im.frustumCulled=false;if(m.transparent)im.renderOrder=1;group.add(im);inst.push({im,idx});}}
  refresh();
  // Por material, una BatchedMesh con una pieza por lote (2026-10-16, «sólo dibujar lo que se ve»): una sola llamada de
@@ -224,11 +375,12 @@ export function buildDowntown(kit,items,leaves=[],{cascarones=[]}={}){
  // adentro (engine/visibles.js).
  // (el lote va después de §: la clave del material lleva colores con #)
  let triangles=0;const porMat=new Map(),piezas=[];
- for(const [key,list] of buckets){const geo=bake(list);if(!geo)continue;if(mats.get(key.split('§')[0].split('@')[0])?.userData.uvMundo)uvDelMundo(geo);triangles+=geo.index.count/3;const mk=key.split('§')[0],lote=+key.split('§')[1];(porMat.get(mk)||porMat.set(mk,[]).get(mk)).push({geo,lote});}// (la geometría se copia a la BatchedMesh: no se guarda)
- for(const [key,list] of porMat){const m=mats.get(key.split('@')[0]),nv=list.reduce((a,g)=>a+g.geo.attributes.position.count,0),ni=list.reduce((a,g)=>a+g.geo.index.count,0);
+ for(const [key,list] of buckets){const geo0=bake(list);if(!geo0)continue;const t0f=performance.now(),geo=FUSIONAR.on?fusionarCoplanares(geo0):geo0;FUSIONAR.ms=(FUSIONAR.ms||0)+performance.now()-t0f;if(mats.get(matDe(key))?.userData.uvMundo)uvDelMundo(geo);if(mats.get(matDe(key))?.vertexColors)sombrear(geo);triangles+=geo.index.count/3;const pre=key.split('§')[0],lote=+key.split('§')[1],cp=/~([a-z]+)\^(-?\d+)/.exec(pre),parte=cp[1],piso=+cp[2],base=pre.replace(cp[0],''),mk=capas?base+'~'+CAPA_DE[parte]:base;/* (la malla, por material —y por capa en el estudio—; la parte y el piso, columnas de la pieza) */(porMat.get(mk)||porMat.set(mk,[]).get(mk)).push({geo,lote,parte,piso});}// (la geometría se copia a la BatchedMesh: no se guarda)
+ for(const [key,list] of porMat){const m=mats.get(matDe(key)),nv=list.reduce((a,g)=>a+g.geo.attributes.position.count,0),ni=list.reduce((a,g)=>a+g.geo.index.count,0);
   const bm=new THREE.BatchedMesh(list.length,nv,ni,m);bm.sortObjects=!!m.transparent;
-  for(const {geo,lote} of list){const gid=bm.addGeometry(geo),iid=bm.addInstance(gid);piezas.push({bm,iid,lote});}
+  for(const {geo,lote,parte,piso} of list){const gid=bm.addGeometry(geo),iid=bm.addInstance(gid);piezas.push({bm,iid,lote,tipo:'edificio',id:lote,parte,piso,material:matDe(key).split('|')[0],tri:geo.index.count/3,quitada:false});}
   // El contorno gris (edges3d.js) va sólo por dentro: paredes, pisos y cielos rasos interiores.
+  if(capas)bm.name='capa:'+(key.split('~')[1]||'fachada').split('@')[0];
   if(/^MI_Interior/.test(key))bm.userData.edges=true;bm.castShadow=!m.transparent;bm.receiveShadow=true;if(m.transparent)bm.renderOrder=1;group.add(bm);own.push(bm);}
  // LOS VIDRIOS DE LAS VENTANAS (2026-11-22, Miguel: «en vez de un paño aparte, que permite ver de costado el interior, sea la
  // misma ventana la que cambie de color a transparente u opaco… y el rojo podría ir directamente en el vidrio, como un cambio
@@ -239,7 +391,7 @@ export function buildDowntown(kit,items,leaves=[],{cascarones=[]}={}){
   const m=new THREE.MeshStandardMaterial({color:'#ffffff',roughness:.3,metalness:0,transparent:true,depthWrite:false,side:THREE.DoubleSide});m.userData.plano=true;own.push(m);
   vidriosBM=new THREE.BatchedMesh(vidrioList.length,nv,ni,m);vidriosBM.sortObjects=true;vidriosBM.renderOrder=1;vidriosBM.castShadow=false;vidriosBM.receiveShadow=false;vidriosBM.name='vidrios';
   for(const g of uni)geoId.set(g,vidriosBM.addGeometry(g));
-  for(const v of vidrioList){const iid=vidriosBM.addInstance(geoId.get(v.geo));vidriosBM.setMatrixAt(iid,v.M);(vidrios.get(v.gid)||vidrios.set(v.gid,[]).get(v.gid)).push(iid);piezas.push({bm:vidriosBM,iid,lote:v.lote});}
+  for(const v of vidrioList){const iid=vidriosBM.addInstance(geoId.get(v.geo));vidriosBM.setMatrixAt(iid,v.M);(vidrios.get(v.gid)||vidrios.set(v.gid,[]).get(v.gid)).push(iid);piezas.push({bm:vidriosBM,iid,lote:v.lote,tipo:'edificio',id:v.lote,parte:'vidrio',piso:Math.max(0,Math.floor((new THREE.Vector3().setFromMatrixPosition(v.M).y+.5)/PIEZAS.piso)),material:'vidrio',tri:v.geo.index.count/3,quitada:false});}
   group.add(vidriosBM);own.push(vidriosBM);}
  const setVidrio=(gid,estado)=>{const ids=vidrios.get(gid);if(!ids)return false;const [hex,a]=VIDRIO[estado]||VIDRIO.cerrada;_c.set(hex);_v4.set(_c.r,_c.g,_c.b,a);for(const i of ids)vidriosBM.setColorAt(i,_v4);return true;};
  for(const gid of vidrios.keys())setVidrio(gid,'cerrada');
@@ -255,13 +407,13 @@ export function buildDowntown(kit,items,leaves=[],{cascarones=[]}={}){
   for(const g of geos){const iid=cajasBM.addInstance(cajasBM.addGeometry(g.geo));cajasBM.setVisibleAt(iid,false);cajas.set(g.lote,{iid,rect:g.rect});g.geo.dispose();}
   group.add(cajasBM);own.push(cajasBM);}
  let visibles=null;const lejos=new Set();
- const aplicar=()=>{for(const p of piezas)p.bm.setVisibleAt(p.iid,(!visibles||visibles.has(p.lote))&&!lejos.has(p.lote));
+ const aplicar=()=>{for(const p of piezas)p.bm.setVisibleAt(p.iid,!p.quitada&&(!visibles||visibles.has(p.lote))&&!lejos.has(p.lote));/* (quitada: lo que apagó una consulta del catálogo —lib/piezas3d.js—; manda sobre la oclusión y la distancia) */
   if(cajasBM)for(const [lote,c] of cajas)cajasBM.setVisibleAt(c.iid,(!visibles||visibles.has(lote))&&lejos.has(lote));};
  const setVisibles=set=>{if(set===visibles)return;visibles=set;aplicar();};
- const setLejos=(x,z)=>{if(!cajasBM)return;let cambio=false;
-  for(const [lote,c] of cajas){const r=c.rect,d=Math.hypot(Math.max(r.x0-x,0,x-r.x1),Math.max(r.z0-z,0,z-r.z1)),era=lejos.has(lote),es=era?d>LEJOS.cerca:d>LEJOS.lejos;if(es!==era){cambio=true;es?lejos.add(lote):lejos.delete(lote);}}
+ const setLejos=(x,z)=>{if(!cajasBM)return;let cambio=false;const LL=LEJOS.lejos,LC=LEJOS.cerca;
+  for(const [lote,c] of cajas){const r=c.rect,d=Math.hypot(Math.max(r.x0-x,0,x-r.x1),Math.max(r.z0-z,0,z-r.z1)),era=lejos.has(lote),es=era?d>LC:d>LL;if(es!==era){cambio=true;es?lejos.add(lote):lejos.delete(lote);}}
   if(cambio)aplicar();};
- return {group,triangles,meshes:group.children.length,doors:doors.length,setVisibles,setVidrio,vidrios:()=>vidrios,vidriosSueltos:()=>({...sueltos}),setLejos,lejos:()=>new Set(lejos),lotesConPiezas:()=>new Set(piezas.map(p=>p.lote)),
+ return {group,triangles,meshes:group.children.length,doors:doors.length,piezas,refrescarPiezas:aplicar,setVisibles,setVidrio,vidrios:()=>vidrios,piezasQueFaltan:()=>({...faltan}),vidriosSueltos:()=>({...sueltos}),setLejos,lejos:()=>new Set(lejos),lotesConPiezas:()=>new Set(piezas.map(p=>p.lote)),
   // people: [{x,z}]. Abre las puertas con alguien cerca; sólo se recalculan si alguna se movió. trancada(x, z, y): la
   // puerta de calle de una vivienda trancada (o de un lugar cerrado) no se abre sola (la ronda, como las de adentro).
   // (2026-10-18: al jugador —o.esJugador— no se le abren solas: d.mano, la abrió él con E)

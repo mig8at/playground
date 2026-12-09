@@ -69,6 +69,9 @@ for(let s=S0;s<S0+N;s++){const bp=generateBlueprint({seed:s,team:3});
   // (la línea horizontal: la cabeza de cada ventanal, la misma en su piso; una vez por plano de casa)
   const k=JSON.stringify([P.kind,P.variant,sp.ventana]);if(vistos.has(k))continue;vistos.add(k);
   const H=planHouse(sp);
+  // (2026-11-29, Miguel: «el segundo piso pareciera que no tuviera piso»: en la casa hueca —el cascarón— la franja del voladizo conserva su
+  // losa: desde la calle no se ve el segundo piso por debajo)
+  if(P.voladizo){const Q=planHouse({...sp,cascaron:true}),x=Q.W/2-Q.ox,z=Q.D-P.voladizo/2-Q.oz;if(!Q.boxes.some(b=>Math.abs(b.y1-Q.H1)<.01&&b.y0<Q.H1-.1&&x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1))falla('la casa hueca, sin losa bajo el voladizo',ej);}
   // (sin columnas: bajo el voladizo —la franja de la entrada, entre el frente de abajo y el de arriba— nada alto que llegue al suelo)
   if(P.voladizo){const z0=H.D-P.voladizo-H.oz,z1=H.D-H.oz;for(const b of H.boxes)if(b.solid!==undefined&&b.y0<.5&&b.y1>1.8&&b.z0>z0+.05&&b.z1<z1+.15&&b.z1>z0+.2)falla('columna bajo el voladizo',{...ej,x:+b.x0.toFixed(2),z:+b.z0.toFixed(2),cat:b.cat});}
   // (la baranda de la terraza: donde la terraza da a la calle, una caja de su largo y de TERRAZA_CASA.baranda de alto)

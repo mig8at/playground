@@ -11,7 +11,7 @@
 //  · el pintado es igual por semilla.
 // Uso: node scripts/validar-color.mjs [ciudades=4] [semilla0=1]
 import {generateBlueprint} from '../../src/engine/blueprint.js';
-import {PALETA} from '../../src/engine/medidas.js';
+import {PALETA,PARED_ADENTRO} from '../../src/engine/medidas.js';
 import {deltaE,contraste,familiaDe,distanciaFachadas} from '../../src/engine/color.js';
 
 const A=process.argv.slice(2).filter(a=>!a.startsWith('--')),N=+(A[0]||4),S0=+(A[1]||1),R=PALETA.reglas;
@@ -28,7 +28,7 @@ for(const [id,E] of Object.entries(PALETA.fachadas))for(const p of E.pared){cons
  if(deltaE(E.zocalo,p)<10)falla('zócalo que no se separa de la pared',{...ej,zocalo:E.zocalo});
  if(deltaE(E.detalle,p)<6)falla('detalles que no se notan',{...ej,detalle:E.detalle});}
 for(const [b,ids] of Object.entries(PALETA.fachadasDe))for(const id of ids)if(!PALETA.fachadas[id])falla('un barrio con un esquema que no existe',{barrio:b,id});
-const revisarPiso=(cs,id)=>{for(let i=0;i<cs.length;i++)for(let j=i+1;j<cs.length;j++){if(!tocan(cs[i].rect,cs[j].rect)||(cs[i].tipo==='pasillo'&&cs[j].tipo==='pasillo'))continue;/* (los tramos de un pasillo: el mismo color, a propósito) */med.pares++;const d=deltaE(cs[i].color,cs[j].color);med.dEmin.push(d);if(d<R.vecinos)falla('cuartos vecinos casi del mismo color',{...id,a:cs[i].tipo,b:cs[j].tipo,dE:+d.toFixed(1)});}};
+const revisarPiso=(cs,id)=>{/* (2026-12-03: adentro todo gris —medidas.js PARED_ADENTRO—: cada cuarto de ese gris, no distinto del vecino) */if(PARED_ADENTRO.gris){for(const c of cs){med.pares++;if(c.color!==PARED_ADENTRO.gris)falla('un cuarto que no es gris',{...id,tipo:c.tipo,color:c.color});}return;}for(let i=0;i<cs.length;i++)for(let j=i+1;j<cs.length;j++){if(!tocan(cs[i].rect,cs[j].rect)||(cs[i].tipo==='pasillo'&&cs[j].tipo==='pasillo'))continue;/* (los tramos de un pasillo: el mismo color, a propósito) */med.pares++;const d=deltaE(cs[i].color,cs[j].color);med.dEmin.push(d);if(d<R.vecinos)falla('cuartos vecinos casi del mismo color',{...id,a:cs[i].tipo,b:cs[j].tipo,dE:+d.toFixed(1)});}};
 for(let s=S0;s<S0+N;s++){const bp=generateBlueprint({seed:s,team:3}),id={semilla:s};
  const huella=o=>JSON.stringify(o.colores);if(JSON.stringify(generateBlueprint({seed:s,team:3}).lots.map(huella))!==JSON.stringify(bp.lots.map(huella)))falla('el pintado cambia entre dos corridas de la misma semilla',id);
  const lotes=[...bp.lots,...(bp.isla.lots||[]).filter(L=>L.parts)],caja=L=>{const p=L.parts;return {x0:Math.min(...p.map(q=>q.x)),x1:Math.max(...p.map(q=>q.x+q.w)),z0:Math.min(...p.map(q=>q.y)),z1:Math.max(...p.map(q=>q.y+q.h))};},cajas=lotes.map(caja);
@@ -42,7 +42,7 @@ for(let s=S0;s<S0+N;s++){const bp=generateBlueprint({seed:s,team:3}),id={semilla
  lotes.forEach((L,i)=>{exterior(L,L.type);
   for(let j=0;j<i;j++){const a=cajas[i],b=cajas[j];if(Math.max(a.x0-b.x1,b.x0-a.x1,a.z0-b.z1,b.z0-a.z1)>6.01)continue;vecinos(L,lotes[j],{...id,a:L.type,b:lotes[j].type});}
   for(const lv of L.levels||[]){const cs=lv.rooms.map(q=>({tipo:q.type,color:L.colores.cuartos[lv.level+':'+q.id],rect:{x0:q.x,x1:q.x+q.w,z0:q.y,z1:q.y+q.h}}));
-   for(const c of cs){med.cuartos++;if(!c.color){falla('cuarto sin color',{...id,tipo:c.tipo});continue;}if(!PALETA.cuarto[familiaDe(c.tipo)].includes(c.color))falla('cuarto con un color de otra familia',{...id,tipo:c.tipo});}
+   for(const c of cs){med.cuartos++;if(!c.color){falla('cuarto sin color',{...id,tipo:c.tipo});continue;}if(!PARED_ADENTRO.gris&&!PALETA.cuarto[familiaDe(c.tipo)].includes(c.color))falla('cuarto con un color de otra familia',{...id,tipo:c.tipo});}
    revisarPiso([...cs.filter(c=>c.color),...(lv.corridor||[]).map(k=>({tipo:'pasillo',color:L.colores.pasillo[lv.level],rect:{x0:k.x,x1:k.x+k.w,z0:k.y,z1:k.y+k.h}}))],{...id,lote:L.type,piso:lv.level});}});
  const casas=(bp.isla.casas||[]).filter(h=>h.spec);casas.forEach((h,i)=>{exterior(h,'casa',true);
   for(let j=0;j<i;j++)if(Math.hypot(casas[j].x-h.x,casas[j].z-h.z)<24)vecinos(h,casas[j],{...id,casa:true});
@@ -53,5 +53,5 @@ if(med.vecinos&&med.parecidos/med.vecinos>.1)falla('vecinos que no se distinguen
 if(med.vecinos&&med.parecidos/med.vecinos<=.1)fallas.delete('vecinos que no se distinguen (ejemplo)');
 console.log(`esquemas · ${med.n} fachadas y casas · por ciudad ${med.porCiudad.join(', ')} esquemas · ${Object.entries(med.esq).sort((a,b)=>b[1]-a[1]).map(([k,v])=>k+' '+Math.round(100*v/med.n)+' %').join(', ')} · vecinos parecidos ${med.parecidos} de ${med.vecinos} pares (${(100*med.parecidos/Math.max(1,med.vecinos)).toFixed(1)} %)`);
 const q=(a,p)=>{const b=[...a].sort((x,y)=>x-y);return b[Math.floor(p*(b.length-1))];};
-console.log(`color · ${med.cuartos} cuartos · ${med.pares} pares de vecinos: ΔE p1 ${q(med.dEmin,.01).toFixed(1)}, mediana ${q(med.dEmin,.5).toFixed(1)} (mínimo ${R.vecinos}) · fachadas: ${Object.keys(med.fachadas).length} colores, el más usado ${(100*max).toFixed(0)} %`);
+console.log(`color · ${med.cuartos} cuartos · ${PARED_ADENTRO.gris?`adentro todo gris (${PARED_ADENTRO.gris}): ${med.pares} cuartos y pasillos revisados`:`${med.pares} pares de vecinos: ΔE p1 ${q(med.dEmin,.01).toFixed(1)}, mediana ${q(med.dEmin,.5).toFixed(1)} (mínimo ${R.vecinos})`} · fachadas: ${Object.keys(med.fachadas).length} colores, el más usado ${(100*max).toFixed(0)} %`);
 console.log(`fallas: ${[...fallas.values()].reduce((a,f)=>a+f.n,0)}`);for(const [k,f] of fallas)console.log(`  ${f.n}\t${k}\n${f.ej.map(e=>'        '+JSON.stringify(e)).join('\n')}`);

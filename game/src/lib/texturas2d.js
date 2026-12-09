@@ -76,5 +76,7 @@ export function baldosa(nombre){const T=TEXTURAS[nombre];if(!T)return null;if(ba
 // Rellena lo que ya esté trazado en g (después de un beginPath/rect) con la textura, a `m` píxeles por metro, anclada en
 // (ox, oy) —la esquina desde donde se cuentan las hiladas—. No hace nada si la textura no existe o se vería de menos de
 // medio píxel por junta (de muy lejos sólo ensucia).
-export function textura(g,nombre,m,ox=0,oy=0){const b=baldosa(nombre);if(!b||m<6)return false;const p=g.createPattern(b,'repeat'),k=m/PPM;
+// (2026-11-28, Miguel: «eliminá todas las texturas del juego»: el plano también va en color plano; el interruptor queda)
+export const TEXTURAS2D={on:false};
+export function textura(g,nombre,m,ox=0,oy=0){if(!TEXTURAS2D.on)return false;const b=baldosa(nombre);if(!b||m<6)return false;const p=g.createPattern(b,'repeat'),k=m/PPM;
  p.setTransform(new DOMMatrix([k,0,0,k,ox,oy]));g.save();g.fillStyle=p;g.fill();g.restore();return true;}

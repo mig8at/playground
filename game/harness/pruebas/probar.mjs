@@ -28,8 +28,7 @@ const NIVELES=[
  {n:2,t:'Vías y manzanas',d:'calles, pendientes, terrazas, cruces, carriles, direcciones',p:[
   {n:'circulación',f:'validar-circulacion.mjs',a:[N,S0],fallas:F,res:/^vehículos/,node:grande},
   {n:'terrazas',f:'validar-terrazas.mjs',a:[N,S0],fallas:F,res:/^terrazas/},
-  {n:'tráfico',f:'validar-trafico.mjs',a:[N,S0],fallas:F,res:/^tráfico/},
-  {n:'tránsito',f:'validar-transito.mjs',a:[N,S0],fallas:F,res:/^tránsito ·/},
+  {n:'concesionarios',f:'validar-concesionarios.mjs',a:[RAP?3:8,S0],fallas:F,res:/^concesionarios ·/},// (2026-11-26: los concesionarios y la compra de un carro —engine/concesionario.js—)
   {n:'direcciones',f:'validar-direcciones.mjs',a:[N,S0],fallas:F,res:/^direcciones/},
   {n:'ubicación',f:'validar-ubicacion.mjs',a:[N,S0],fallas:F,res:/^ubicación/}]},
  {n:3,t:'Lotes y edificios',d:'plantas, pisos, escaleras, fachadas y el acceso a los patios',p:[
@@ -37,16 +36,23 @@ const NIVELES=[
   {n:'núcleos',f:'validar-nucleos.mjs',a:[N,S0],fallas:/(\d+) con fallas/,res:/con escalera/},
   {n:'casas modernas',f:'validar-casas-modernas.mjs',a:[N,S0],fallas:F,res:/^casas modernas/},// (2026-11-22: dúplex modernas del monte —hogar.js, vivienda.js—)
   {n:'escaleras de casa',f:'validar-escaleras-casa.mjs',a:[],fallas:/(\d+) con fallas/,res:/casas de dos pisos/},
+  {n:'unidades',f:'validar-unidades.mjs',a:[Math.min(N,3),S0],fallas:F,res:/^unidades ·/},// (2026-11-29: cada apartamento, revisado contra lo que se espera de un apartamento —engine/unidades.js—)
   {n:'vanos de casa',f:'validar-vanos.mjs',a:[Math.min(N,3),S0],fallas:F,res:/^vanos/},
   {n:'fachada y uso',f:'validar-fachada-uso.mjs',a:[N,S0],fallas:F,res:/^fachada y uso/},
   {n:'fachada medida',f:'validar-fachada-medida.mjs',a:[N,S0],fallas:F,res:/^fachada medida/},
+  {n:'paños',f:'validar-panos.mjs',a:[N,S0],fallas:F,res:/^paños/},// (2026-11-28: las ventanas módulo por medio, un color por cosa y sin texturas)
   {n:'fachada piezas',f:'validar-fachada-piezas.mjs',a:[N,S0],fallas:F,res:/^fachada piezas/},// (2026-11-21: el plano y el 3D ponen lo mismo en cada módulo —engine/fachada-piezas.js—)
   {n:'grafiti',f:'validar-grafiti.mjs',a:[N,S0],fallas:F,res:/^grafiti/},
   {n:'guardado',f:'validar-guardado.mjs',a:[N,S0],fallas:F,res:/^guardado/},
+  {n:'murales',f:'validar-murales.mjs',a:[N,S0],fallas:F,res:/^murales/},// (2026-11-24: diseños de varias paredes, reservas, borradores, protección de 7 días con votos —engine/murales.js, servidor/pintura.mjs—)
+  {n:'moneda',f:'validar-moneda.mjs',a:[S0],fallas:F,res:/^moneda ·/},// (2026-11-29: se gana publicando en la calle y por me gusta; con el saldo se compra)
+  {n:'dueños',f:'validar-duenos.mjs',a:[S0],fallas:F,res:/^dueños ·/},// (2026-11-29: la calle es de todos y lo propio de su dueño; la primera propiedad, gratis)
   {n:'grafo de muros',f:'validar-grafo-muros.mjs',a:[N,S0],fallas:F,res:/^grafo de muros/},// (2026-11-22: tramos, nodos, vanos y lo que no encaja —engine/grafo-muros.js—)
-  {n:'departamentos',f:'validar-departamentos.mjs',a:[N,S0],fallas:F,res:/^departamentos/},// (2026-11-22: los departamentos abiertos —engine/duplex.js abrirDepartamentos—)
+  {n:'departamentos',f:'validar-departamentos.mjs',a:[N,S0],fallas:F,res:/^departamentos/},
+  {n:'números',f:'validar-numeros.mjs',a:[N,S0],fallas:F,res:/^números/},// (2026-11-24: cada puerta con su número —engine/numeros.js—)// (2026-11-22: los departamentos abiertos —engine/duplex.js abrirDepartamentos—)
   {n:'dúplex',f:'validar-duplex.mjs',a:[N,S0],fallas:F,res:/^dúplex/},// (2026-11-22: los dúplex bajo la mansarda —engine/duplex.js—)// (2026-11-21: la huella de cada pared, la conciliación y la base SQLite de lo pintado)// (2026-11-21: la grilla de pixel art de cada paño —engine/grafiti.js—)// (2026-11-21: vanos, paños y textura de cada fachada —engine/fachada-medida.js—)
   {n:'fachada 3D',f:'validar-fachada3d.mjs',a:[],fallas:F,res:/^fachada low poly/},
+  {n:'balcones',f:'validar-balcones.mjs',a:[],fallas:F,res:/^balcones ·/},// (2026-12-05: el balcón, la terraza, el toldo y la marquesina del portal —mejoras-3d §7 y §9, de Neon—)
   {n:'patios',f:'validar-patios.mjs',a:[N,S0],fallas:F,res:/^patios/}]},
  {n:4,t:'Interiores',d:'pasillos, muebles, usos y cortinas',p:[
   {n:'pasillos',f:'validar-pasillos.mjs',a:[N,S0],fallas:F,res:/^pasillos libres/},
@@ -83,20 +89,31 @@ const NIVELES=[
   {n:'pisos',f:'validar-pisos.mjs',a:[RAP?1:2,S0],fallas:F,res:/^pisos/,node:grande}]},
  {n:8,t:'Visibilidad',d:'qué se ve desde adentro, qué se ve desde la calle (la oclusión) y qué se aclara',p:[
   {n:'visibles',f:'validar-visibles.mjs',a:[2,S0,800],fallas:F,res:/^visibles/,lento:true},
-  {n:'calle',f:'validar-calle.mjs',a:[RAP?1:2,S0],fallas:F,res:/^calle/}]},
- {n:9,t:'Ciudad',d:'los personajes, las viviendas, la sociedad (familias, trabajos y horarios), la gente caminando y la rutina (agenda y necesidades)',p:[
-  {n:'personajes',f:'validar-personajes.mjs',a:[],fallas:F,res:/^personajes/},
+  {n:'calle',f:'validar-calle.mjs',a:[RAP?1:2,S0],fallas:F,res:/^calle/},
+  {n:'adentro',f:'validar-adentro.mjs',a:[1,S0,RAP?8:16,RAP?1:2,RAP?4:8],fallas:F,res:/^adentro/},// (2026-11-24: lo que se ve desde adentro, por las ventanas abiertas, contra la verdad)
+  {n:'cuartos',f:'validar-cuartos.mjs',a:[1,S0,RAP?6:12,RAP?2:3,RAP?6:8],fallas:F,res:/^cuartos/},// (2026-11-24: los cuartos que se ven por portales —puertas, ventanas abiertas—, desde adentro y desde afuera, contra la verdad)
+  {n:'cubo',f:'validar-cubo.mjs',a:[1,S0,RAP?24:12,RAP?8:12],fallas:F,res:/^cubo/}]},// (2026-11-24: el cubo de cámaras —puntos de calle × rumbos × alturas del ojo— contra la verdad por líneas; el entero: validar-cubo.mjs 1 1 6 24 informe.html)
+ {n:9,t:'Ciudad',d:'los personajes, el estado guardado, los autos, las piezas, los portales y las viviendas',p:[
   {n:'estado',f:'validar-estado.mjs',a:[],fallas:F,res:/^estado/},
+  {n:'autos',f:'validar-autos.mjs',a:[],fallas:F,res:/^autos ·/},// (2026-11-26: los diseños de autos y sus niveles de detalle —lib/autos3d.js—: menos triángulos por nivel, sin saltar de tamaño, entero de cerca)// (2026-11-26: la cabina de cada vehículo —engine/cabina.js—: tamaño real, asientos adentro, los ojos a la altura de la ventana)
+  {n:'pintura de autos',f:'validar-pintura-autos.mjs',a:[],fallas:F,res:/^pintura de autos ·/},// (2026-11-26: los lienzos de pixel art de cada auto —lib/autos3d.js lienzosAuto—: cada píxel sobre la carrocería, ninguno sobre un vidrio, una rueda o una luz)
+  {n:'piezas',f:'validar-piezas.mjs',a:[],fallas:F,res:/^piezas ·/},// (2026-11-28: el catálogo de piezas —consultas—, el plano cascarón, la ciudad sin losas entre pisos y la casa hueca)
   {n:'portales',f:'validar-portales.mjs',a:[Math.min(N,2),S0],fallas:F,res:/^portales/},// (2026-11-22: lo que se ve por las aberturas, en el motor)// (2026-11-22: puertas y ventanas abiertas, como datos)
-  {n:'viviendas',f:'validar-viviendas.mjs',a:[N,S0],fallas:F,res:/^viviendas/},
-  {n:'sociedad',f:'validar-sociedad.mjs',a:[N,S0,14],fallas:F,res:/^sociedad/},
-  {n:'caminar',f:'validar-caminar.mjs',a:[S0],fallas:F,res:/^caminar a las 15/},
-  {n:'descanso',f:'validar-descanso.mjs',a:[Math.min(N,2),S0],fallas:F,res:/^descanso · ciudad/},
-  {n:'rutina',f:'validar-rutina.mjs',a:[N,S0],fallas:F,res:/^rutina/}]},
+  {n:'viviendas',f:'validar-viviendas.mjs',a:[N,S0],fallas:F,res:/^viviendas/}]},
  {n:10,t:'Pantalla',d:'el 3D de verdad en un navegador sin ventana: costo de cada cuadro, capturas, errores, el tránsito y la entrada',p:[
   {n:'3d',f:'validar-3d.mjs',a:[S0],fallas:F,res:/^3d/,lento:true},
-  {n:'tránsito 3d',f:'validar-transito3d.mjs',a:[S0],fallas:F,res:/^tránsito 3d/,lento:true},
-  {n:'entrada',f:'validar-entrada.mjs',a:[],fallas:F,res:/^entrada/}]}]
+  {n:'entrada',f:'validar-entrada.mjs',a:[],fallas:F,res:/^entrada/},
+  {n:'taller',f:'validar-taller.mjs',a:[],fallas:F,res:/^taller ·/},// (2026-11-27: pintar un bus en la ciudad: partes, trazo con el puntero, guardado por vehículo y encima del bus en la calle)
+  {n:'teclas',f:'validar-teclas.mjs',a:[],fallas:F,res:/^teclas ·/},// (2026-11-28: lo que se maneja con el teclado —dron, noche, linterna, capas, gráficos, pintar, comprar— sin un solo error de la página)
+  {n:'obra',f:'validar-obra.mjs',a:[],fallas:F,res:/^obra ·/},
+  {n:'dos jugadores',f:'validar-dos-jugadores.mjs',a:[],fallas:F,res:/^dos jugadores ·/},
+  {n:'cuentas',f:'validar-cuentas.mjs',a:[],fallas:F,res:/^cuentas ·/},// (2026-11-29: un nombre con clave sólo actúa con su sesión)
+  {n:'presencia',f:'validar-presencia.mjs',a:[],fallas:F,res:/^presencia ·/},// (2026-11-29: del otro jugador viaja su punto; su personaje, de acá, se muestra cuando se ve)
+  {n:'mi edificio',f:'validar-mi-edificio.mjs',a:[],fallas:F,res:/^mi edificio ·/},// (2026-11-29: al jugador nuevo se le entrega un departamento; su edificio, armado con una losa por piso; pinta adentro)// (2026-11-29: lo que guarda otro jugador se ve sin recargar, y lo que borra deja de verse)
+  {n:'luz por tipo',f:'validar-luz-tipos.mjs',a:[],fallas:F,res:/^luz por tipo ·/},// (2026-11-29: por dónde se ve hacia afuera desde cada tipo de apartamento, en lo dibujado: sólo por sus puertas y ventanas)
+  {n:'ciudad de entrega',f:'validar-mi-edificio.mjs',a:['entrega'],fallas:F,res:/^mi edificio \(ciudad de entrega\) ·/},// (2026-11-29: la ciudad que se abre de fábrica: el plano de entrega del motor, sin lámparas ni muebles)
+// (2026-11-28: pintar una casa y un edificio sobre el 3D, en el cascarón: trazo, balde, deshacer, rueda, el plano 2D y vuelta, guardar)
+  {n:'capas',f:'validar-capas.mjs',a:[S0],fallas:F,res:/^capas ·/,lento:true}]}]// (2026-11-26: desarmar la ciudad —lib/capas3d.js—: nada sin capa, quitar y poner, nada flotando sin edificios ni arriba del piso con ?pisos=1)
  .filter(L=>L.n>=NV0&&L.n<=NV1).map(L=>({...L,p:L.p.filter(p=>(!solo.length||solo.some(s=>p.n.startsWith(s)))&&!(RAP&&p.lento&&!solo.length))})).filter(L=>L.p.length);
 // Para el panel del harness (2026-10-30): --lista imprime los niveles y sus pruebas («LISTA {json}») y termina; --eventos,
 // además, una línea «PRUEBA {json}» al terminar cada una. La salida de siempre (la tabla) no cambia.

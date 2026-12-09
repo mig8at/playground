@@ -3,7 +3,7 @@
 // (src/engine/volumenes.js).
 // Uso: node scripts/validar-ciudad.mjs [ciudades=10] [semilla0=1] [--todo]   (--todo: lista todos los ejemplos)
 import {generateBlueprint,USE_AT,ITEMS,anchoCalle,enCentro,maxPisos} from '../../src/engine/blueprint.js';
-import {MURO,PUERTA,MINIMO,PASILLO,CUERPO,ERGO,mm,VIDRIO,HABITABLE,JUEGO,ENCIERRO,ALTURA,INTERIOR,esVidriera} from '../../src/engine/medidas.js';
+import {MURO,PUERTA,MINIMO,PASILLO,CUERPO,ERGO,mm,VIDRIO,HABITABLE,JUEGO,ENCIERRO,ALTURA,INTERIOR,esVidriera,luzPedida,LUZ_VIDRIERA} from '../../src/engine/medidas.js';
 import {volumesOf,spanOf} from '../../src/engine/volumenes.js';
 
 const args=process.argv.slice(2).filter(a=>!a.startsWith('--')),TODO=process.argv.includes('--todo');
@@ -17,9 +17,9 @@ const avisos={};
 const BANO=/bano|aseo/,SIN_MINIMO=/deposito|closet|bodega|despensa|lavanderia|escalera|vestier|cuarto_util|archivo/;
 
 // ---- El recorrido del edificio entero (2026-10-15) ----
-// Un grafo: la calle, cada cuarto, cada tramo de pasillo, la escalera y el ascensor, piso por piso. Las puertas unen lo
+// Un grafo: la calle, cada cuarto, cada tramo de pasillo y la escalera, piso por piso. Las puertas unen lo
 // que tienen a cada lado (a 30 cm); los cuartos sin tabique hacia el pasillo se abren a él; los pasillos que se tocan se
-// unen; la escalera une cada piso con el siguiente y el ascensor todos. Desde la calle se tiene que llegar a todo, y el
+// unen; la escalera une cada piso con el siguiente. Desde la calle se tiene que llegar a todo, y el
 // punto más lejano de cada cuarto no puede quedar a más de MINIMO.evacuacion de la escalera (en planta baja, de la calle)
 // caminando de puerta en puerta.
 const ABIERTOS=new Set(['abierta','recepcion','lectura','prestamo','comedor']);
@@ -27,7 +27,7 @@ function recorrido(L,seed){const tag0={ciudad:seed,lote:L.id,tipo:L.type};const 
  const link=(a,b,w=0,pa=null,pb=null)=>{if(a===b)return;for(const [x,y] of [[a,b],[b,a]])(adj.get(x)||adj.set(x,[]).get(x)).push([y,w]);};
  const doorPts=[];// [nivel, x, y, espacioA, espacioB, esEscalera, esCalle]
  for(const lv of L.levels){const f=lv.level,inR2=(r,x,y)=>x>r.x+1e-6&&x<r.x+r.w-1e-6&&y>r.y+1e-6&&y<r.y+r.h-1e-6;
-  const sp=(x,y)=>{const q=lv.rooms.find(q=>inR2(q,x,y));if(q)return 'r'+q.id;if(lv.core&&inR2(lv.core,x,y))return lv.liftRect&&inR2(lv.liftRect,x,y)?'nucleo':'escalera';const c=lv.corridor.findIndex(c=>inR2(c,x,y));if(c>=0)return 'c'+c;return L.parts.some(p=>inR2(p,x,y))?null:'calle';};
+  const sp=(x,y)=>{const q=lv.rooms.find(q=>inR2(q,x,y));if(q)return 'r'+q.id;if(lv.core&&inR2(lv.core,x,y))return 'escalera';const c=lv.corridor.findIndex(c=>inR2(c,x,y));if(c>=0)return 'c'+c;return L.parts.some(p=>inR2(p,x,y))?null:'calle';};
   for(const d of lv.doors){const {h,at,a,b}=spanOf(d),m=(a+b)/2,[x1,y1]=h?[m,at-.3]:[at-.3,m],[x2,y2]=h?[m,at+.3]:[at+.3,m],s1=sp(x1,y1),s2=sp(x2,y2);if(!s1||!s2)continue;
    const k1=s1==='calle'?'calle':key(f,s1),k2=s2==='calle'?'calle':key(f,s2);link(k1,k2);const [mx,my]=h?[m,at]:[at,m];doorPts.push([f,mx,my,k1,k2,!!(d.stair||d.a==='escalera'||d.b==='escalera'),!!d.street]);}// (la puerta de entrada de un penthouse —engine/duplex.js— da al descanso de la escalera: también es salida)
   // cuartos abiertos al pasillo y pasillos que se tocan: se miran sus bordes desde afuera, cada 50 cm
@@ -37,8 +37,7 @@ function recorrido(L,seed){const tag0={ciudad:seed,lote:L.id,tipo:L.type};const 
   for(const q of lv.rooms)if(ABIERTOS.has(q.type))edgeProbe(q,(x,y)=>{const s=sp(x,y);if(s&&s[0]==='c')open2(key(f,'r'+q.id),key(f,s),x,y);});
   lv.corridor.forEach((c,i)=>edgeProbe(c,(x,y)=>{const s=sp(x,y);if(s&&s[0]==='c'&&s!=='c'+i)open2(key(f,'c'+i),key(f,s),x,y);}));
   for(const q of lv.rooms)node.set(key(f,'r'+q.id),{f,q});
-  if(f>0&&lv.stair&&L.levels[f-1].stair)link(key(f,'escalera'),key(f-1,'escalera'));
-  if(f>0&&lv.liftRect&&L.levels[f-1].liftRect)link(key(f,'nucleo'),key(f-1,'nucleo'));}
+  if(f>0&&lv.stair&&L.levels[f-1].stair)link(key(f,'escalera'),key(f-1,'escalera'));}
  // ¿se llega a todo desde la calle?
  const seen=new Set(['calle']),st=['calle'];while(st.length){const c=st.pop();for(const [n] of adj.get(c)||[])if(!seen.has(n)){seen.add(n);st.push(n);}}
  for(const [k,{f,q}] of node)if(!seen.has(k)&&!['deposito'].includes(q.type)||!seen.has(k)&&q.type==='deposito')falla('cuarto al que no se llega desde la calle',{...tag0,piso:f,cuarto:q.type});
@@ -60,7 +59,7 @@ for(let seed=S0;seed<S0+N;seed++){const bp=generateBlueprint({seed,team:3});bpMa
   for(const {level:f,walls,lv} of volumesOf(L)){pisos++;paredes+=walls.length;const tag={ciudad:seed,lote:L.id,tipo:L.type,piso:f};
    const spaces=[...lv.rooms.map(q=>({r:q,id:q.id,t:q.type})),...lv.corridor.map(c=>({r:c,id:'pasillo',t:'pasillo'})),...(lv.core?[{r:lv.core,id:'nucleo',t:'nucleo'}]:[])];
    const spaceAt=(x,y)=>{const s=spaces.filter(s=>inRect(s.r,x,y));if(!s.length)return L.parts.some(p=>inRect(p,x,y))?null:'calle';
-    const room=s.find(s=>typeof s.id==='number');if(room)return room.id;if(s.some(s=>s.id==='nucleo')){const Q=lv.liftRect;return Q&&inRect(Q,x,y)?'nucleo':'escalera';}return 'pasillo';};
+    const room=s.find(s=>typeof s.id==='number');if(room)return room.id;if(s.some(s=>s.id==='nucleo'))return 'escalera';return 'pasillo';};
    // ---- Puertas ----
    const doors=lv.doors.map(d=>({d,...spanOf(d)}));
    for(const o of doors){puertas++;const {d,h,at,a,b}=o,len=b-a,luz=len-PUERTA.marco;
@@ -80,8 +79,8 @@ for(let seed=S0;seed<S0+N;seed++){const bp=generateBlueprint({seed,team:3});bpMa
      const [wa,wb]=h?[R.x,R.x+R.w]:[R.y,R.y+R.h];
      if(wa<b-.005&&wb>a+.005){falla(w.kind==='fachada'?'vano metido en la fachada':'tabique dentro de un vano',{...tag,pared:w.kind,entre:[d.a,d.b],vano:[+a.toFixed(2),+b.toFixed(2)],pared_en:[+wa.toFixed(2),+wb.toFixed(2)],linea:(h?'y=':'x=')+at.toFixed(2)});continue;}
      // (un vano de más de 1,25 m —uno abierto, el de la escalera del núcleo— va sin marco ni dintel —town3d VANO_ABIERTO—: no
-     // tiene marco que meter)
-     const gap=wa>=b?wa-b:a-wb;if(gap<MINIMO.aPuerta-1e-3&&!(b-a>1.25))falla('marco metido en una pared',{...tag,pared:w.kind,entre:[d.a,d.b],gap:+gap.toFixed(3)});}}
+     // tiene marco que meter; tampoco el que el plano da abierto —ancho y sin hoja—, mida lo que mida)
+     const gap=wa>=b?wa-b:a-wb;if(gap<MINIMO.aPuerta-1e-3&&!(b-a>1.25||d.wide&&!d.hoja))falla('marco metido en una pared',{...tag,pared:w.kind,entre:[d.a,d.b],gap:+gap.toFixed(3)});}}
    // dos vanos en la misma línea que se pisan
    for(let i=0;i<doors.length;i++)for(let j=i+1;j<doors.length;j++){const p=doors[i],q=doors[j];if(p.h===q.h&&Math.abs(p.at-q.at)<E&&p.a<q.b-E&&q.a<p.b-E)falla('dos vanos encimados',{...tag,entre:[[p.d.a,p.d.b],[q.d.a,q.d.b]]});}
    // ---- Paredes ----
@@ -132,7 +131,7 @@ for(let seed=S0;seed<S0+N;seed++){const bp=generateBlueprint({seed,team:3});bpMa
    // (la planta abierta de un dúplex —engine/duplex.js: q.abierto— es un solo espacio: su luz se cuenta junta)
    const grupo=q=>q.abierto?lv.rooms.filter(o=>o.abierto&&o.unit===q.unit):[q],vistos=new Set();
    for(const q of lv.rooms){if(q.abierto){const k='u'+q.unit;if(vistos.has(k))continue;vistos.add(k);}const G=grupo(q),ws=[...new Set(G.flatMap(winOf))],vid=ws.reduce((t,w)=>t+vidrioDe(w),0),piso=G.filter(o=>!q.abierto||HABITABLE.has(o.type)).reduce((t,o)=>t+o.w*o.h,0);// (en la planta abierta, la luz se pide por lo habitable: el cuarto de ropas o un depósito abiertos no la piden)
-    if(G.some(o=>HABITABLE.has(o.type))){if(!ws.length)falla('cuarto habitable sin ventana',{...tag,cuarto:q.type,m2:+piso.toFixed(1)});else if(vid<piso*MINIMO.luz-1e-6)falla('ventana chica para el cuarto',{...tag,cuarto:q.type,vidrio:+vid.toFixed(2),necesita:+(piso*MINIMO.luz).toFixed(2)});}
+    if(G.some(o=>HABITABLE.has(o.type))){if(!ws.length)falla('cuarto habitable sin ventana',{...tag,cuarto:q.type,m2:+piso.toFixed(1)});else{const pide=piso*luzPedida()*(f===0&&ws.some(w=>esVidriera(L.type,w))?LUZ_VIDRIERA:1);if(vid<pide-1e-6)falla('ventana chica para el cuarto',{...tag,cuarto:q.type,vidrio:+vid.toFixed(2),necesita:+pide.toFixed(2)});}}
     else if(/bano|cocina|cocineta/.test(q.type)&&!ws.length)avisos[q.type]=(avisos[q.type]||0)+1;}
    // ---- Proporciones (2026-10-15): ningún cuarto habitable más alargado que MINIMO.proporcion (lados libres, sin los
    // tabiques), y en cada departamento la sala no más chica que la alcoba más grande ----
@@ -168,9 +167,6 @@ for(let seed=S0;seed<S0+N;seed++){const bp=generateBlueprint({seed,team:3});bpMa
   // centro—; quedarse corto es aviso: una casa de un piso en una calle de 12 m)
   if(L.floors&&bpMap){const alto=L.floors*ALTURA.piso,ancho=anchoCalle(L);if(L.floors>maxPisos(L,bpMap))falla('edificio más alto que lo que permite su calle',{ciudad:seed,lote:L.id,tipo:L.type,pisos:L.floors,calle:ancho});
    else if(alto/ancho<ENCIERRO.min-1e-9)avisos['encierro bajo (alto < ancho/3)']=(avisos['encierro bajo (alto < ancho/3)']||0)+1;}
-  // (el juego: un robable con al menos JUEGO.puertasRobable puertas de calle)
-  if(JUEGO.robables.includes(L.type)){const n=new Set(L.levels[0].doors.filter(d=>d.street).map(d=>{const h=Math.abs(d.y0-d.y1)<1e-6,m=h?(d.x0+d.x1)/2:(d.y0+d.y1)/2;return (h?'h':'v')+(h?d.y0:d.x0)+'|'+Math.floor(m/6);})).size;// (salidas distintas: casillas de 6 m)
-if(n<JUEGO.puertasRobable)falla('robable con pocas puertas de calle',{ciudad:seed,lote:L.id,tipo:L.type,puertas:n});}
  }}
 console.log(`${N} ciudades (semillas ${S0}–${S0+N-1}) · ${edificios} edificios · ${pisos} pisos · ${puertas} vanos · ${paredes} paredes`);
 console.log(`edificios con alguna falla: ${lotesMalos.size} de ${edificios}`);

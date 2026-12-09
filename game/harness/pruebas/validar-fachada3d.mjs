@@ -8,7 +8,7 @@
 // Uso: node scripts/validar-fachada3d.mjs
 import {readFileSync,existsSync} from 'node:fs';
 import {ES_DE_FACHADA,piezaLowPoly,puertaDobleLowPoly,PARED} from '../../src/lib/fachada3d.js';
-import {FACADE_PIECES,WINDOWS,STYLES,FAMILIES,facadeStyle,VIDRIO_PIEZA,DOUBLES} from '../../src/engine/fachada.js';
+import {FACADE_PIECES,WINDOWS,STYLES,FAMILIES,facadeStyle,VIDRIO_PIEZA,VIDRIO_TOPE,DOUBLES,vidrioEnX} from '../../src/engine/fachada.js';
 import {VIDRIO,PUERTA,COLUMNA,VENTANAS_FAMILIA} from '../../src/engine/medidas.js';
 
 const DIR='public/models/downtown/Exports/glTF (Godot)/';
@@ -23,15 +23,16 @@ const deVentana=Object.fromEntries(Object.entries(WINDOWS).map(([k,w])=>[w.p,k])
 const todas=[...new Set(FACADE_PIECES)].filter(ES_DE_FACHADA);let n=0,vidrios=0,cajas=0;
 for(const nombre of todas){const M=medidas(nombre);if(!M){falla('pieza sin su .gltf',{nombre});continue;}n++;
  const C=piezaLowPoly(nombre,M);cajas+=C.length;if(!C.length){falla('pieza sin versión propia',{nombre});continue;}
- // (hacia afuera y hacia adentro, como mucho lo del original más 0,25 —el alféizar, el dintel, la cornisa—)
+ // (hacia afuera y hacia adentro, como mucho lo del original más 0,25 —el alféizar, el dintel—; la cornisa, 0,45: vuela 42 cm desde
+ // el 2026-12-03, mejoras-3d/edificios.md §2)
  const X=M.__x,Y=M.__y,Zs=Object.entries(M).filter(([k])=>!k.startsWith('__')).map(([,v])=>v),Z=[Math.min(...Zs.map(v=>v.min[2])),Math.max(...Zs.map(v=>v.max[2]))];
  // (las columnas de esquina no: son el pilar de COLUMNA, que town3d corre hacia afuera de la esquina)
- if(!/Column_(Bottom|Center|Top)|CornerColumn/.test(nombre))for(const c of C){if(c.x0<X[0]-.01||c.x1>X[1]+.01||c.y0<Y[0]-.02||c.y1>Y[1]+.02||c.z1>Z[1]+.25||c.z0<Z[0]-.05){falla('pieza que se sale de su huella',{nombre,mat:c.mat,caja:[c.x0,c.x1,c.y0,c.y1,c.z0,c.z1].map(v=>+v.toFixed(2))});break;}}
+ if(!/Column_(Bottom|Center|Top)|CornerColumn/.test(nombre))for(const c of C){if(c.x0<X[0]-.01||c.x1>X[1]+.01||c.y0<Y[0]-.02||c.y1>Y[1]+.02||c.z1>Z[1]+(/Cornice_/.test(nombre)?.45:.25)||c.z0<Z[0]-.05){falla('pieza que se sale de su huella',{nombre,mat:c.mat,caja:[c.x0,c.x1,c.y0,c.y1,c.z0,c.z1].map(v=>+v.toFixed(2))});break;}}
  const g=M.MI_Glass;if(!g)continue;vidrios++;
  // (un marco de puerta no lleva vidrio: el hermético —2026-11-23— no tiene banderola; lo revisa «la puerta hermética», abajo)
  if(/DoorFrame/.test(nombre))continue;const v=C.filter(c=>c.mat==='MI_Glass');
  if(v.length!==1){falla('ventana sin un vidrio (o con varios)',{nombre,vidrios:v.length});continue;}const gv=v[0],E=.005;
- if(Math.abs(gv.x0-g.min[0])>E||Math.abs(gv.x1-g.max[0])>E||Math.abs(gv.y0-g.min[1])>E||Math.abs(gv.y1-g.max[1])>E)falla('vidrio distinto del original',{nombre});
+ const gX=vidrioEnX(nombre,g.min[0],g.max[0]);/* (la vidriera, con su muro a los lados —fachada.js VIDRIERA, 2026-11-28—) */if(Math.abs(gv.x0-gX[0])>E||Math.abs(gv.x1-gX[1])>E||Math.abs(gv.y0-g.min[1])>E||Math.abs(gv.y1-Math.min(g.max[1],VIDRIO_TOPE))>E)falla('vidrio distinto del original',{nombre}); /* (arriba, hasta el tope del vidrio —fachada.js VIDRIO_TOPE, 2026-11-24—) */
  const k=deVentana[nombre];if(k&&VIDRIO.ventana[k]){const a=(gv.x1-gv.x0)*(gv.y1-gv.y0),b=VIDRIO.ventana[k];if(Math.abs(a-b)>.02*b)falla('vidrio distinto del que el 2D usa para la luz (VIDRIO.ventana)',{nombre,tipo:k,dibujo:+a.toFixed(3),plano:+b.toFixed(3)});}
  // ningún muro sobre el vidrio
  for(const c of C){if(!MURO.has(c.mat))continue;const ox=Math.min(c.x1,gv.x1)-Math.max(c.x0,gv.x0),oy=Math.min(c.y1,gv.y1)-Math.max(c.y0,gv.y0);if(ox>.01&&oy>.01){falla('un muro tapa el vano',{nombre,mat:c.mat});break;}}}
@@ -47,7 +48,7 @@ for(const m of PARED)for(const t of titilan(puertaDobleLowPoly(m,PUERTA.doble.an
 // La tabla del vidrio de cada ventana (VIDRIO_PIEZA, de donde salen las cortinas): la de cada pieza simple y doble, igual
 // a su .gltf (±1 cm), y ninguna ventana sin la suya.
 for(const n of new Set([...Object.values(WINDOWS).map(w=>w.p),...Object.values(DOUBLES).map(d=>d.p).filter(Boolean)])){const g=medidas(n)?.MI_Glass,t=VIDRIO_PIEZA[n];
- if(!t){falla('ventana sin su vidrio en VIDRIO_PIEZA',{n});continue;}if(!g)continue;const real=[g.min[0],g.max[0],g.min[1],g.max[1]];if(real.some((v,i)=>Math.abs(v-t[i])>.01))falla('VIDRIO_PIEZA distinto del .gltf',{n,tabla:t,gltf:real.map(v=>+v.toFixed(2))});}
+ if(!t){falla('ventana sin su vidrio en VIDRIO_PIEZA',{n});continue;}if(!g)continue;const real=[...vidrioEnX(n,g.min[0],g.max[0]),g.min[1],Math.min(g.max[1],VIDRIO_TOPE)];/* (con el tope del vidrio —2026-11-24—) */if(real.some((v,i)=>Math.abs(v-t[i])>.01))falla('VIDRIO_PIEZA distinto del .gltf',{n,tabla:t,gltf:real.map(v=>+v.toFixed(2))});}
 // Las columnas de esquina contra las ventanas (2026-10-16, Miguel: «la decoración de columna oculta las ventanas»): en cada
 // estilo, lo que el pilar se mete en la fachada desde la esquina (sus cajas, corridas hacia afuera como en town3d) no
 // llega al vidrio de ninguna ventana que el estilo puede poner en el módulo de la esquina —la vidriera abajo; arriba, las

@@ -68,7 +68,7 @@ export const ALTURA={piso:3,cieloRaso:2.9,losa:.12,vano:mm(ERGO.alturaLibre),lib
 export const MURO={fachada:.25,tabique:.12,medianera:.12};
 
 // Vanos de puerta (largo en la pared; la luz libre es el largo menos los marcos).
-export const PUERTA={cuarto:1,calle:1.1,ascensor:1.4,marco:.08,
+export const PUERTA={cuarto:1,calle:1.1,marco:.08,
  // (2026-11-23, Miguel: «las puertas parecen que tienen una entrada de aire arriba; debería ser hermético todo, no dejar
  // pasar ni un haz de luz: eso se hace para calibrar el occlusion culling»): el alto de la hoja de la puerta de calle, y el
  // vano del marco llega justo ahí —arriba, el dintel y el muro—. El hueco del marco y la hoja miden lo mismo: la luz libre
@@ -115,15 +115,15 @@ export const CORTINA={cerradas:{vivienda:.3,hotel:.35,oficinas:.25,comercio:.2,c
 // El vidrio de cada pieza de fachada (m²), MEDIDO en los glTF del paquete (partes con material MI_Glass, pieza a 2 m de
 // módulo; 2026-10-15). En el 3D (town3d.js): planta baja, la vidriera de la familia; primer piso, ventana1; del segundo
 // para arriba, ventana (fachada.js WINDOWS / FAMILIES). Las de 4 m (doble) se cuentan como dos simples.
-export const VIDRIO={ventana:{ventanal:1.5*1.8,clave:.99*2.01,moldura:.45*1.30,cuadrada:.44*1.24,piedra:.99*1.07,vidrio:1.81*2.64,media:1.81*2.64},
- vidriera:{ladrillo:1.81*2.43,metal:1.81*2.43,piedra:1.89*2.23}};
+export const VIDRIO={ventana:{ventanal:1.5*1.5,clave:.99*2.01,moldura:.45*1.30,cuadrada:.44*1.24,piedra:.99*1.07,vidrio:1.81*2.44,media:1.81*2.44},
+ vidriera:{ladrillo:1.24*1.98,metal:1.24*1.98,piedra:1.24*1.88}};/* (2026-11-28: 1,24 de ancho —fachada.js VIDRIERA: 30 cm de muro a cada lado—; antes 1,81 y 1,89) */// (2026-11-24: con el tope del vidrio a 2,5 m —fachada.js VIDRIO_TOPE—; antes 2,64, 2,43 y 2,23 de alto)
 // Las ventanas a las que puede subir cada familia de fachada si a un cuarto le falta luz (de menos a más vidrio), para
 // no mezclar materiales: ladrillo y piedra con sus molduras; metal con vidrio.
 export const VENTANAS_FAMILIA={ladrillo:['cuadrada','moldura','clave'],piedra:['cuadrada','piedra','clave'],metal:['media','vidrio']};
 // Donde se vive (2026-10-18, FACHADAS.md A2: el muro cortina de «metal» dejaba ver cada cuarto de un edificio de vivienda
 // u hotel): ventanas con antepecho opaco, a lo sumo VIDRIO_VIVIENDA del módulo de fachada (2 × 3 m); las de vidrio entero
 // (vidrio, media) pasan a éstas y la luz que falte se busca entre ellas. El ventanal (fachada3d VENTANAL): 1,5 m de ancho
-// con antepecho de 0,9 m y vidrio hasta 2,7 —el 45 % del módulo—, para la sala grande que con la de piedra clave no llega.
+// con antepecho de 0,9 m y vidrio hasta 2,4 —2,25 m², el 37,5 % del módulo; hasta el 2026-11-24, hasta 2,7—, para la sala grande que con la de piedra clave no llega.
 export const RESIDENCIAL=new Set(['vivienda','hotel','casa']);
 // (FACHADAS.md A1) donde se vive en la planta baja: ahí la vidriera va sólo en un local (en las oficinas, el hospital o el
 // lobby del hotel la planta baja vidriada es lo normal y es su luz). esVidriera: la ventana de planta baja que el 3D
@@ -144,7 +144,7 @@ export const HABITABLE=new Set(['dormitorio','dormitorio_b','sala','sala_cocina'
 //    (K.3.8.3.3)—; lo menos que deja MINIMO.tramo libre entre el muro (borde) y la pared del medio (medio), en la grilla de
 //    0,5 m, es 2,5. (En 20 ciudades ningún núcleo salió angosto: es la regla para cuando toque.)
 //  · borde: lo que ocupa el muro a cada lado de los tramos; medio: la pared entre los dos tramos (town3d stairBoxes).
-export const ESCALERA={ancho:4,anchoAngosta:2.5,peldanos:9,huella:.29,umbral:.1,ascensor:2,fondoNucleo:4,borde:.07,medio:.1};
+export const ESCALERA={ancho:4,anchoAngosta:2.5,peldanos:9,huella:.29,umbral:.1,fondoNucleo:4,borde:.07,medio:.1};
 // Lo más lejos que puede quedar la escalera de una punta del pasillo (elegido: con 16 m, el recorrido más largo dentro de
 // un departamento entra en los 45 de MINIMO.evacuacion; lo comprueba validar-ciudad).
 ESCALERA.pasilloMax=16;
@@ -205,16 +205,10 @@ export const copias={
 FRANJA.maxLuz=Math.floor(Math.min(...Object.values(VENTANAS_FAMILIA).map(f=>Math.max(...f.map(k=>VIDRIO.ventana[k]))))/2/MINIMO.luz+1e-9);
 
 // ======== EL JUEGO: rangos que el generador garantiza (2026-10-15) ========
-// robables: los edificios que se roban (plano.js); puertasRobable: las puertas de calle mínimas de cada uno —con una sola,
-// robarlo es meterse en una trampa—.
 // parques (2026-10-17): la ciudad que se juega lleva manzanas de parque repartidas (DemoView ?parques=0 las saca). Antes
 // el 3D las ponía y el generador, por defecto, no: el probador medía otra ciudad que la que se camina (lo encontró
 // validar-salto: los pisos de los lotes no coincidían con la misma semilla). Ahora es el defecto de generateBlueprint.
-export const JUEGO={parques:true,robables:['objetivo','oficinas','comercio'],puertasRobable:2,
- // (2026-10-16) La escala del motor en metros: su velocidad de ladrón (game.js DEFAULTS.thiefSpeed) es la de caminar del
- // 3D (DemoView WALK, 5,2 m/s); las demás velocidades del motor se escalan igual. El equilibrio (harness/pruebas/medir-equilibrio.mjs)
- // compara la ventana de fuga del ladrón con la respuesta de la policía, a pie y en patrulla por la red de carriles.
- caminar:5.2};
+export const JUEGO={parques:true};
 // La ladera urbanizada (2026-10-15): la franja del monte junto a la ciudad, en terrazas por curvas de nivel. Las calles de
 // ======== Las terrazas del monte (2026-10-16, Miguel: «que las manzanas de la montaña no desbasten tanto la montaña
 // sino que la escalonen a un grado máximo, y las calles con un máximo, para mantener la estética del mundo») ========
@@ -402,7 +396,7 @@ export const TRANSITO={semaforo:{verde:15,amarillo:3,todoRojo:1.5},frena:{comoda
 // alto: la superficie (pisable) o hasta dónde estorba (sólido); nunca más que lo que mide su modelo (MUEBLES_MEDIDOS).
 // Lo comprueba validar-muebles.
 // PINTAR UNA PARED DE AFUERA (2026-11-22, Miguel: «valida que las paredes sean accesibles para pintar: las del exterior,
-// por la escalera o el ascensor a la terraza»; y «para pintar pisos arriba el jugador puede usar una escalera»). Como lo
+// por la escalera o el ascensor a la terraza» —el ascensor se borró el 2026-12-05—; y «para pintar pisos arriba el jugador puede usar una escalera»). Como lo
 // hace un pintor de verdad: con una escalera de mano desde donde se pueda parar delante del muro —la vereda, el patio o el
 // techo del vecino más bajo— se llega hasta `escaleraDeMano` metros (una de 6 m y el brazo); más arriba, colgado desde la
 // azotea del propio edificio, si se sube a ella por la escalera del núcleo.
@@ -416,7 +410,7 @@ export const CHOQUE_MUEBLE={
  sofa:P(.45),sillon:P(.45),cama:P(.55),cama_s:P(.55),catre:P(.45),cama_h:P(.6),camilla:P(.8),inodoro:P(.42),tina:P(.6),lavamanos:P(.85),
  // chocan y no se suben
  armario:SOL(2),estante:SOL(1.95),nevera:SOL(1.7),archivador:SOL(1.32),casillero:SOL(1.8),
- caminadora:SOL(1.35,'la consola y las barandas'),bicicleta:SOL(1.1,'una máquina no se pisa'),banco:SOL(1.45,'el rack de la barra'),mancuernas:SOL(.85,'las mancuernas no se pisan'),
+ vehiculo:SOL(1.5,'el carro del concesionario: no se atraviesa ni se pisa (2026-11-26)'),caminadora:SOL(1.35,'la consola y las barandas'),bicicleta:SOL(1.1,'una máquina no se pisa'),banco:SOL(1.45,'el rack de la barra'),mancuernas:SOL(.85,'las mancuernas no se pisan'),
  perchero:SOL(1.5,'la ropa colgada no se pisa'),maniqui:SOL(1.72,'un maniquí no se pisa'),estanteria_ropa:SOL(2),probador:SOL(2.1),buzones:SOL(1.6),caja_fuerte:SOL(1.1),litera:SOL(1.6),
  planta:SOL(.81,'una planta no se pisa'),ducha:SOL(1.88,'la mampara de vidrio, de 2 m'),
  // no chocan
@@ -428,7 +422,7 @@ export const CHOQUE_MUEBLE={
 // desde «pretil» − 0,3), se pasa por encima.
 export const AZOTEA={pretil:.8,
  // lo que hay en las azoteas (engine/azoteas.js, 2026-10-18; FACHADAS.md mejora 3): borde, la pista libre junto al pretil
- // para tomar carrera y saltar; salida, la holgura alrededor del núcleo con ascensor; paso, el pasillo mínimo entre dos
+ // para tomar carrera y saltar; salida, la holgura alrededor del núcleo (la salida de la escalera); paso, el pasillo mínimo entre dos
  // objetos (más que el cuerpo: 2 × CIRCULACION.peaton.radio); ocupa, la parte del techo que pueden ocupar a lo sumo.
  // tipos: medidas en planta (w ancho, d fondo) y alto, en m —el tanque de 1.000 l, la antena, el tendedero de dos
  // postes, el equipo de aire, la matera (baja: se pasa por encima con un salto)—.
@@ -440,27 +434,6 @@ export const AZOTEA={pretil:.8,
 // pendiente y arriba queda plana; la cubierta de arriba (la losa gris) empieza a cubierta m de la fachada —antes de eso,
 // el plano de pizarra de la pieza—. techos.js da la altura de cada punto; el muro de la fachada, a su pie, es el pretil.
 export const MANSARDA={alto:3,retiro:1,cubierta:2};
-// ======== EL MODO «BOTÍN» (2026-10-17, acordado con Miguel) ========
-// Los ladrones juntan el botín en sus guaridas hasta la meta; la policía gana si los tiene a todos presos a la vez (o si
-// se acaba el tiempo). Todo lo robado va en la mochila y no frena; lo que se lleva encima se pierde en una requisa. La
-// policía entra a las zonas comunes, no a las viviendas; las cámaras de los edificios sacan el retrato de quien entra
-// cargando algo. Sin botín encima, la requisa es una detención corta por sospecha; con botín, cárcel hasta que un
-// compañero rescate. El motor: engine/juego/ (mapa.js, partida.js, bots.js); lo mide medir-botin.
-//  · velocidad: m/s corriendo (la proporción ladrón/policía, la del laboratorio: 3,2/3,05);
-//  · vista: m que ve un policía en línea recta (lo tapan los edificios y el monte); oido: m a que oye forzar una chapa
-//    (VIVIENDA.forzar.ruido);
-//  · requisa: m a que un policía alcanza a un ladrón reconocido; sospecha: s detenido sin botín encima; rescate: s en la
-//    puerta de la comisaría para soltar a los presos; entrar: s para entrar o salir de una vivienda o un edificio;
-//  · expuesto: s que un ladrón queda llamativo después de una alarma, un forzado o un robo (si lo ve un policía, lo
-//    reconoce: su retrato); aviso: s que la policía va a un aviso (alarma, llamada, cámara);
-//  · duracion: s de la ronda; meta: valor del botín para ganar, por ladrón (punto de partida: se calibra);
-//  · (el dron de la policía se sacó el 2026-10-18: el mapa, el rastro y la zona de búsqueda lo reemplazan; before/dron/)
-//  · gente: personas caminando por la ciudad y el monte, «porJugador» por cada jugador de la partida, a «velocidad» m/s;
-//    la policía le pide papeles a cualquiera a «papelesA» m, en «papeles» s, cerca de un aviso (a «zona» m del aviso):
-//    no sabe quién es ladrón; si es un ladrón con botín encima, a la cárcel.
-export const MODO_BOTIN={gente:{porJugador:10,velocidad:1.3,papeles:3,papelesA:3,zona:30},velocidad:{ladron:4.8,policia:4.6},vista:40,requisa:1.2,sospecha:20,rescate:3,entrar:2,expuesto:8,aviso:40,
- duracion:300,meta:8,tick:.25};// (meta 8: medir-botin con el dron y la gente, 2 ciudades × 10 rondas: ladrones 50/45/50/45 % en 2/3/5/8; con 7,
-// 60/65/55/45; con 6, 65/75/55/65. Antes del dron y la gente, 7 daba 35/50/55/60)
 // ======== Las zonas prohibidas (2026-10-16, idea de Miguel: el validador sabe dónde NO puede ir cada cosa) ========
 // Por objeto: las zonas (src/engine/zonas.js) en que no puede caer ninguna parte de su huella (radio r, o su rectángulo),
 // y las que tiene que pisar su centro (solo). La franja de una puerta: lo ancho de la puerta más lado a cada lado y
@@ -520,6 +493,25 @@ export const COLISION={
 // tranquilos, salas y comedores cálidos, cocinas frescas, baños agua, trabajo neutro cálido; los pasos (pasillo, hall,
 // núcleo) neutros claros. Afuera: fachadas en pasteles vivos de pueblo caribeño, molduras claras (contrastan), techos
 // en tierra y teja.
+// ======== Paños para pintar (2026-11-28, Miguel: «des espacios entre puertas y ventanas para poder dar continuidad a las pinturas, incluso
+// sin poder pintar las puertas ni ventanas») ========
+// La fachada de un edificio va en módulos de 2 m y cada módulo de un cuarto llevaba su ventana: entre dos quedaban 80 cm de muro. Ahora la
+// ventana va un módulo sí y `cada`-1 no (los mismos módulos en todos los pisos): entre dos ventanas queda un paño de `ciego` m, de la vereda
+// a la cornisa. plano/plantas.js lo reparte; validar-panos lo mide.
+// (el mismo día Miguel lo afinó: «un pequeño espacio entre dos ventanas da continuidad a un dibujo… no hace falta eliminar o achicar». El
+// módulo por medio QUITABA ventanas —770 en una ciudad—: queda apagado (on:false) y vuelven todas. Lo que se pide y se mide es `minimo`: entre
+// dos vanos vecinos —ventana, puerta o vidriera— siempre queda al menos ese muro, para que el dibujo pase de un paño al otro)
+export const PANO={on:false,cada:2,ciego:2.8,minimo:.2};
+// (la luz que se le pide a un cuarto habitable con los paños: la mitad de las ventanas, la mitad del vidrio —MINIMO.luz/cada—. Se cambia luz por
+// lienzo a propósito; el cuarto sigue eligiendo la ventana más grande de su familia para acercarse a MINIMO.luz)
+export const luzPedida=()=>PANO.on?MINIMO.luz/PANO.cada:MINIMO.luz;
+// (un cuarto de planta baja que se ilumina por vidrieras: la vidriera cedió 57 cm de ancho al muro —fachada.js VIDRIERA— y con ella la luz;
+// se le pide esta parte de la norma. Luz por lienzo, a propósito: 2 recepciones de 165 edificios quedaban cortas)
+export const LUZ_VIDRIERA=.75;
+// LAS PAREDES DE ADENTRO, GRISES (2026-12-03, Miguel: «por ahora no quiero colores… las paredes las puedes dejar por el momento todas
+// grises»): cada cuarto, pasillo y zona de los edificios y de las casas, de PARED_ADENTRO.gris —engine/color.js—; lo de afuera sigue con su
+// esquema. gris: null vuelve a los colores por cuarto y por apartamento de PALETA.cuarto.
+export const PARED_ADENTRO={gris:'#c9c9c6'};
 export const PALETA={
  // (cada familia, con colores a ΔE ≥ 15 entre sí —medido: con los neutros casi iguales, dos depósitos vecinos o un
  // depósito y su pasillo quedaban del mismo color—)
@@ -532,7 +524,10 @@ export const PALETA={
   local:['#f7a8a8','#ffd27f','#9ee0c5','#a9c8f7','#f5b5e0','#c8e89a'],
   publico:['#bfe3d0','#f3e3a6','#c9d9f2','#f1cfc1'],
   paso:['#f4ead6','#c9dcea','#efc8b2','#d3e6b6'],
-  deposito:['#b9b0a2','#97adbf','#b8ad7f']},
+  deposito:['#b9b0a2','#97adbf','#b8ad7f'],
+  // (2026-12-01, Miguel: «hay que eliminar las subdivisiones de los apartamentos… por eso los colores»: el apartamento se entrega como UN
+  // espacio y de UN color —engine/color.js unificarColores—, claro, para que lo pinte su dueño)
+  vivienda:['#f4ead6','#ede3d1','#e7ece4','#f1e6dc','#e4e9ef','#efe9d8']},
  // ---- LOS ESQUEMAS DE CADA EDIFICIO (2026-11-22, Miguel: «una mejor paleta de colores por edificio para puertas, ventanas,
  // pared, detalles de columnas y techos; no considero que la paleta sea acertada») ----
  // Antes cada pieza se sorteaba por separado dentro de una «tradición» turística (Cartagena, Burano, La Boca…) y las
@@ -544,37 +539,31 @@ export const PALETA={
  //  · puerta: la carpintería —las puertas y las barandas—;
  //  · zocalo: la franja de abajo de la planta baja; techo: la cubierta; culata: el muro ciego sobre el vecino más bajo.
  // fachadasDe: qué esquemas caben en cada tipo de barrio (L.barrio; las casas y los lotes del monte, «monte»).
- fachadas:{
-  // La Candelaria colonial: cal blanca, zócalo y carpintería del mismo color oscuro, teja de barro
-  candelaria_verde:{t:'Colonial · verde',pared:['#f3eee2','#ede6d6'],detalle:'#d8cbb0',marco:'#2f5a45',puerta:'#2f5a45',zocalo:'#2f5a45',techo:'#a5573c',culata:'#a5573c'},
-  candelaria_azul:{t:'Colonial · azul',pared:['#f2ede3','#ebe4d4'],detalle:'#d6cab2',marco:'#2c4a6b',puerta:'#2c4a6b',zocalo:'#2c4a6b',techo:'#9c5236',culata:'#9c5236'},
-  candelaria_rojo:{t:'Colonial · rojo óxido',pared:['#f1eadc','#ece2cf'],detalle:'#e0d2b6',marco:'#7a2e26',puerta:'#6b3b2a',zocalo:'#7a2e26',techo:'#a5573c',culata:'#a5573c'},
-  candelaria_ocre:{t:'Colonial · ocre',pared:['#e8c98f','#e0bd83'],detalle:'#f2ead8',marco:'#5a3a26',puerta:'#5a3a26',zocalo:'#8a5a3a',techo:'#9c5236',culata:'#9c5236'},
-  candelaria_almagre:{t:'Colonial · almagre',pared:['#b4573f','#a9503a'],detalle:'#efe6d4',marco:'#efe6d4',puerta:'#3e2a20',zocalo:'#5a3426',techo:'#8a4a34',culata:'#8a4a34'},
-  // Republicano y Teusaquillo: ladrillo inglés con piedra clara, o pañete crema y salvia con pizarra
-  ladrillo_ingles:{t:'Republicano · ladrillo',pared:['#9c4f3a','#a5573c','#8e4835'],detalle:'#e8ddc8',marco:'#f0ebe0',puerta:'#3b2a20',zocalo:'#7b746a',techo:'#5a5550',culata:'#8e4835'},
-  republicano_crema:{t:'Republicano · crema',pared:['#e9dcc0','#e2d2b2'],detalle:'#f4eee2',marco:'#4a4038',puerta:'#4a3426',zocalo:'#9b9388',techo:'#6a5f58',culata:'#a0573f'},
-  republicano_salvia:{t:'Republicano · salvia',pared:['#c9cfb8','#bdc5ab'],detalle:'#f1ede2',marco:'#3f4a3c',puerta:'#3f4a3c',zocalo:'#8d867a',techo:'#5f5a55',culata:'#9a5a3e'},
-  // Lo moderno: el ladrillo de Salmona, el concreto, el blanco y el grafito
-  salmona:{t:'Moderno · ladrillo',pared:['#a95a3e','#b0623f'],detalle:'#8f4b35',marco:'#2e2f31',puerta:'#6b4a32',zocalo:'#6f3a2a',techo:'#6b6e70',culata:'#a95a3e'},
-  concreto:{t:'Moderno · concreto',pared:['#c9c6bf','#bdbab3'],detalle:'#a7a49d',marco:'#2e3033',puerta:'#5a4632',zocalo:'#8f8c86',techo:'#7c7f82',culata:'#a0573f'},
-  moderno_blanco:{t:'Moderno · blanco',pared:['#efede7','#e6e3db'],detalle:'#d4d0c6',marco:'#34383c',puerta:'#8c6342',zocalo:'#9a958c',techo:'#6e7174',culata:'#9a5a3e'},
-  moderno_grafito:{t:'Moderno · grafito',pared:['#4c5156','#555a5f'],detalle:'#c9c6bf',marco:'#1f2123',puerta:'#b07b4a',zocalo:'#8f8c86',techo:'#8a8d90',culata:'#8e4b36'},// (sobre la pared oscura, el zócalo y la cubierta de concreto claro)
-  // Los barrios de casas: pañetes suaves con marcos claros, carpintería oscura y teja
-  barrio_durazno:{t:'Barrio · durazno',pared:['#e9b99a','#e2ad8c'],detalle:'#f3ebdd',marco:'#f3ebdd',puerta:'#6b4a32',zocalo:'#a5573c',techo:'#a5573c',culata:'#a5573c'},
-  barrio_menta:{t:'Barrio · menta',pared:['#bcd3c3','#b1c9b7'],detalle:'#f2efe6',marco:'#f2efe6',puerta:'#3f5a4c',zocalo:'#7b8a7f',techo:'#9c5236',culata:'#9c5236'},
-  barrio_cielo:{t:'Barrio · cielo',pared:['#bccbd8','#b0c1cf'],detalle:'#f2efe8',marco:'#f2efe8',puerta:'#34495e',zocalo:'#7f8a94',techo:'#8a4a34',culata:'#8a4a34'},
-  barrio_amarillo:{t:'Barrio · amarillo',pared:['#ecd38e','#e5c97f'],detalle:'#f3ecdc',marco:'#5c4632',puerta:'#5c4632',zocalo:'#9a7a52',techo:'#a5573c',culata:'#a5573c'},
-  // El monte: fincas de cal con madera, o de tierra
-  finca_cal:{t:'Finca · cal y madera',pared:['#f2ede2','#ebe4d6'],detalle:'#6e4f36',marco:'#6e4f36',puerta:'#6e4f36',zocalo:'#8a5a3a',techo:'#a5573c',culata:'#a5573c'},
-  finca_tierra:{t:'Finca · tierra',pared:['#d9b98f','#cead83'],detalle:'#f1e9d8',marco:'#4f3a28',puerta:'#4f3a28',zocalo:'#7a5a3e',techo:'#8a4a34',culata:'#8a4a34'}},
- fachadasDe:{historico:['candelaria_verde','candelaria_azul','candelaria_rojo','candelaria_ocre','candelaria_almagre','republicano_crema'],
-  elegante:['ladrillo_ingles','republicano_crema','republicano_salvia','candelaria_ocre','moderno_blanco'],
-  moderno:['salmona','concreto','moderno_blanco','moderno_grafito','ladrillo_ingles'],
-  monte:['finca_cal','finca_tierra','barrio_durazno','barrio_menta','barrio_cielo','barrio_amarillo','candelaria_verde','candelaria_azul']},
+ // ---- UN COLOR POR COSA (2026-11-28, Miguel: «eliminá todos los colores mezclados de casas… qué color debería tener cada cosa para
+ // mejorar la estética de la ciudad») ----
+ // Cada edificio y cada casa llevaba siete colores (pared, zócalo, culata, molduras, marcos, puertas, techo) y de uno a otro cambiaban
+ // todos: la cuadra se veía revuelta y la pared —lo que se pinta— quedaba cortada por franjas de otro color. Ahora:
+ //  · LA PARED ES UNA SOLA: el zócalo, la culata, las cornisas y las molduras van del color de la pared (el relieve lo da la sombra). Es el
+ //    lienzo: de la vereda a la cornisa, un solo color claro;
+ //  · LO QUE NO SE PINTA ES IGUAL EN TODA LA CIUDAD (`fijo`): los marcos y las barandas, grafito; las puertas y los toldos, madera; los
+ //    techos, gris. Así se lee de lejos qué es pared y qué no;
+ //  · de un edificio a otro sólo cambia la pared, entre `pared`: tonos claros de una misma familia (cal, crema, arena, durazno…).
+ // fachadasDe: qué paredes caben en cada tipo de barrio (L.barrio; las casas y los lotes del monte, «monte»).
+ fijo:{marco:'#3a3d40',puerta:'#8c6342',techo:'#6b6e70'},
+ pared:{cal:['Cal','#f1ece0'],blanco:['Blanco','#efede7'],crema:['Crema','#e9dcc0'],arena:['Arena','#d9c3a0'],ocre:['Ocre','#e8c98f'],amarillo:['Amarillo','#ecd38e'],
+  durazno:['Durazno','#e9b99a'],rosa:['Rosa viejo','#dfb3a8'],terracota:['Terracota','#c98a6a'],menta:['Menta','#bcd3c3'],salvia:['Salvia','#c9cfb8'],
+  cielo:['Cielo','#bccbd8'],perla:['Gris perla','#c9c6bf']},
+ fachadasDe:{historico:['cal','ocre','durazno','menta','cielo','rosa'],
+  elegante:['crema','salvia','cal','perla','cielo','ocre'],
+  moderno:['blanco','perla','arena','salvia','terracota','cielo'],
+  monte:['cal','durazno','menta','cielo','amarillo','arena']},
+ // barriosDeCasas (2026-11-29): cada barrio de casas del monte —un grupo de manzanas que se tocan— lleva su paleta, por turno: los
+ // barrios se distinguen de lejos, como en los programas de fachadas de Bogotá (una paleta por barrio). Una fila más, un barrio más.
+ barriosDeCasas:[['cal','durazno','menta','cielo','amarillo','arena'],['blanco','terracota','salvia','rosa','perla','ocre']],
  // (la diferencia mínima —ΔE de CIE76—: dos cuartos que se tocan, dos fachadas de lotes vecinos —color.js distanciaFachadas:
  // la pared y la mitad de la puerta—, dos colores de una misma familia de cuartos)
  reglas:{vecinos:12,fachadas:18,familia:15}};
+PALETA.fachadas=Object.fromEntries(Object.entries(PALETA.pared).map(([k,[t,c]])=>[k,{t,pared:[c],detalle:c,zocalo:c,culata:c,...PALETA.fijo}]));
 // la familia de cada tipo de cuarto (los del plano y los de las casas)
 export const FAMILIA_CUARTO={dormitorio:'dormitorio',habitacion:'dormitorio',habitacion_h:'dormitorio',celda:'deposito',
  sala:'sala',sala_cocina:'sala',comedor:'sala',estudio:'sala',sala_prof:'sala',
@@ -589,12 +578,9 @@ export const FAMILIA_CUARTO={dormitorio:'dormitorio',habitacion:'dormitorio',hab
 // cerca: hasta dónde se busca la vía más cercana cuando no se está sobre ninguna (adentro de una manzana, en el monte).
 export const UBICACION={banda:1,cerca:60};
 // ======== Bajar del dron (2026-10-16, Miguel: «que caiga de la altura donde esté») ========
-// Al soltar el dron el jugador cae desde la altura del dron sobre la columna donde está, si ahí se camina y desde ahí
-// se llega a pie a la calle; si no (un techo, el agua honda, el vacío), sobre el punto así más cercano (busca: hasta
-// dónde se busca alrededor). fachada: a cuánto de la fachada de un edificio como mínimo (lo que sale un balcón, 1 m, y
-// algo: si no, el que cae junto a la pared se queda en el balcón de un piso alto). caida: la velocidad tope al caer
-// (m/s), para que la caída se vea.
-export const ATERRIZAJE={busca:40,fachada:1.2,caida:32};
+// caida: la velocidad tope al caer (m/s), para que la caída se vea. (La regla de dónde caer —engine/aterrizaje.js— se borró el
+// 2026-12-05: el 3D no la usaba.)
+export const ATERRIZAJE={caida:32};
 // ======== La pintura de la calle (2026-10-16, Miguel: «las cebras repetidas y las rayas de la calle despegadas,
 // flotando») ========
 // Una sola fuente: el plano (pintura.js) dice cada franja —las de las cebras del equipamiento y las líneas de las calles
@@ -602,97 +588,7 @@ export const ATERRIZAJE={busca:40,fachada:1.2,caida:32};
 // cebra: franjas de .franja m cada .paso m a lo largo del paso; discontinua: la línea blanca de las calles angostas
 // (.largo m cada .cada m), como las calles de la ciudad; amarilla: la doble de las anchas —las avenidas, de más de .desde m—, dos líneas de .ancho a .separa entre ejes.
 export const PINTURA={alto:.015,cebra:{franja:.5,paso:1},discontinua:{largo:2.4,ancho:.18,cada:6},amarilla:{desde:12,ancho:.11,separa:.22},margen:.5};
-// ======== LA SOCIEDAD (2026-10-17, Miguel: «que cada npc tenga un comportamiento predefinido: trabaja de tal hora a tal
-// hora, va al gim a tal hora, hace compras tal día, y los horarios de apertura y cierre de la ciudad; que todo lo
-// podamos calibrar con el tester 2D pasando varios días»; «familias»; «niños que jueguen o vayan a la escuela») ========
-// Lo arma engine/sociedad.js y lo mide validar-sociedad. Etapa 1: el motor (quién vive dónde, en qué trabaja, su
-// semana); el 3D todavía no lo dibuja.
-//  · reloj: «escala» s del juego por s real (60: un minuto real es una hora de la ciudad; la ronda de MODO_BOTIN.duracion
-//    s dura 5 h). Cada ronda empieza un día y una hora de la semana (determinista por semilla y ronda). El día 0 es lunes.
-//  · hogares: cómo son las familias (parte de cada tipo; las casas del monte, más familias); edades.
-//  · horarios: cuándo abre cada lugar, [abre, cierra] en horas, de lunes a viernes (lv), sábado y domingo (null: cerrado);
-//    «siempre»: abierto las 24 h, en turnos de «turnos» horas.
-//  · oficios: quién trabaja en cada lugar y cuántos por turno (por piso en las oficinas). El resto de los adultos:
-//    independientes (trabajan en casa), cuidan a los niños, jubilados (desde «jubilacion») o sin trabajo; de los que no
-//    consiguen puesto, «informal.parte» vende en la calle (en una esquina, junto a una cebra, «informal.dias» por semana; 2026-10-17:
-//    con 20 % de adultos sin trabajo, de día casi todas las viviendas tenían gente).
-//  · rutinas: el gimnasio (parte de los adultos, días por semana, duración en h), las compras (salidas por hogar a la
-//    semana), comer afuera, el parque de los niños, los paseos de los que no salen a trabajar (al parque, la biblioteca,
-//    las tiendas); caminan a «paso» m/s entre un lugar y otro.
-//  · cuidado: menores de «solos» años nunca quedan sin un adulto: en cada hogar con niños chicos hay quien los cuida. Una
-//    parte («trabaja») trabaja de lunes a viernes de día (en «lugares»): deja a los chicos en el colegio a las «dejar» h
-//    —los pequeños, en el jardín— y los recoge al salir (el colegio tiene jornada extendida: abre hasta las 18:30; las
-//    clases, horarios.clases). Los demás cuidan la casa (o trabajan en ella) y los recogen al terminar las clases.
-export const RELOJ={escala:60,dia:86400};
 // La animación de caminar de los muñecos (characters3d moveCharacter): a ritmo 1 avanza paso m/s; el ritmo va de min a
 // max (fuera de eso, los pies patinan). (2026-11-22: los personajes nuevos —Walk_Loop de las Universal Animation Library—
 // pisan a 0,98 m/s a ritmo 1, medido por la velocidad del pie apoyado; antes 1,35 con los muñecos viejos)
 export const ANIM={paso:.98,min:.6,max:1.6};
-// El caminar natural (2026-10-18, Miguel: «saltos bruscos de movimiento»; lo mide validar-caminar): por cuadro, la
-// velocidad contra el paso de cada uno (p99 rapido, nunca más de salto), la aceleración p99 (m/s²: una persona arranca y
-// dobla a 1–2), el giro de la marcha p99 (°/s), lo que patinan los pies p95 (parte del avance) y hacia dónde mira contra
-// hacia dónde camina p95 (°).
-export const CAMINAR_NATURAL={rapido:1.25,salto:1.6,acel:3,giro:150,patina:.15,mira:25};
-export const SOCIEDAD={
- hogares:{tipos:{solo:.24,pareja:.2,familia:.38,monoparental:.12,abuelos:.06},casaFamilia:.75,hijos:[1,3],edadAdulto:[22,62],edadMayor:[65,86]},
- horarios:{
-  panaderia:{lv:[6,20],sab:[6,20],dom:[7,13]},fruteria:{lv:[7,19],sab:[7,19],dom:[7,13]},heladeria:{lv:[11,21],sab:[11,22],dom:[11,22]},
-  pizzeria:{lv:[12,23],sab:[12,23],dom:[12,22]},hamburgueseria:{lv:[12,23],sab:[12,23],dom:[12,22]},sushi:{lv:[12,22],sab:[12,22],dom:null},
-  ropa:{lv:[10,20],sab:[10,20],dom:[11,18]},gimnasio:{lv:[5,22],sab:[7,18],dom:[8,13]},tienda:{lv:[8,20],sab:[8,20],dom:null},
-  oficinas:{lv:[8,18],sab:null,dom:null},colegio:{lv:[7,18.5],sab:null,dom:null},clases:[7,15],biblioteca:{lv:[9,18],sab:[9,13],dom:null},
-  objetivo:{lv:[9,17],sab:[9,12],dom:null},parque:{lv:[6,21],sab:[6,21],dom:[6,21]},esquina:{lv:[6,21],sab:[6,21],dom:[6,21]},parada:{lv:[5,23.5],sab:[5,23.5],dom:[5,23.5]},banca:{lv:[6,21],sab:[6,21],dom:[6,21]},hospital:{siempre:true},hotel:{siempre:true},turnos:8},
- oficios:{panaderia:['Panadero',2],fruteria:['Vendedor de frutas',2],heladeria:['Heladero',2],pizzeria:['Pizzero',2],hamburgueseria:['Cocinero',2],
-  sushi:['Cocinero de sushi',2],ropa:['Vendedor de ropa',2],gimnasio:['Entrenador',2],tienda:['Tendero',2],oficinas:['Oficinista',3],colegio:['Profesor',8],
-  biblioteca:['Bibliotecario',2],objetivo:['Vigilante',2],hospital:['Enfermero',3],hotel:['Recepcionista',2]},
- turnoLargo:10,// h: un lugar que abre más que esto parte el día en dos turnos (mañana y tarde)
- jubilacion:65,trabajan:.9,informal:{parte:.65,oficio:'Vendedor ambulante',horas:[8,16],dias:6,vereda:1.6},// (de los que no consiguen puesto, la parte que vende en una esquina —en la vereda, a «vereda» m de la cebra—, de lunes a sábado)
-// (parte de los adultos que buscan trabajo; el resto, independientes en casa)
- rutinas:{gimnasio:{parte:.25,dias:3,horas:1.25},compras:{porSemana:3,horas:.75},comerAfuera:{porSemana:1,horas:1.5},parque:{parte:.5,horas:2},paseos:{porSemana:4,horas:[1,3]},paso:1.3},
- cuidado:{solos:10,trabaja:.65,dejar:7,lugares:['oficinas','colegio']}};
-// ======== LA RUTINA: AGENDA Y NECESIDADES (2026-10-18, Miguel: «que tengan agenda y necesidades; si hay un trancón o un
-// robo y el tiempo se descuadró, la necesidad debe priorizar: descartar unas cosas por otras para ponerse al día, y que
-// el juego no se comporte raro después de un tiempo sino que se estabilice; calibrarlo milimétricamente en el 2D») ========
-// Lo arma engine/rutina.js; lo mide validar-rutina; lo calibra harness/pruebas/calibrar.mjs (experimento «rutina»).
-// Cada persona vive su día decidiendo en el momento: lo obligatorio (trabajo, colegio, llevar y recoger a los chicos,
-// dormir) tiene hora; en los ratos libres elige, entre los lugares abiertos que le quedan a tiempo, el que mejor cubre
-// sus necesidades. Si algo lo atrasa, el resto del día se acomoda solo: lo opcional se cae primero, lo flexible se
-// acorta, lo obligatorio se hace aunque sea tarde. Dormir es el punto de reinicio.
-//  · necesidades (de 0 a 1+; sube: por hora despierto; umbral: desde ahí busca cubrirla; peso: cuánto importa):
-//    hambre (comer en casa o afuera; en un turno largo almuerza en el trabajo), despensa (del hogar: hacer compras),
-//    fisico (sólo los socios del gimnasio), ocio (pasear, el parque, mirar vitrinas, un helado);
-//  · lugares: qué necesidad cubre cada tipo, cuánto la baja, cuánto dura (h) y lo mínimo si hay apuro (acortar);
-//  · sueño: a qué hora se acuesta (por persona) y cuántas horas duerme; se levanta antes si lo obligatorio lo pide;
-//  · viaje: hasta «caminaHasta» m camina; más lejos, el bus si no tarda más de «aceptar» veces lo que a pie (paraderos, cada «frecuencia» h, de «desde»
-//    a «hasta», a «velocidad» m/s con «parada» h por paradero);
-//  · prioridad: el orden de lo que se cae primero cuando no alcanza el tiempo.
-export const RUTINA={
- // (calibrado el 2026-10-18 con harness/pruebas/calibrar.mjs rutina —220 pruebas, ciudades 1 y 2, con la estabilidad como meta—:
- // pérdida 0,18 → 0,014, 14 de 15 metas y la ciudad vuelve a lo normal; falta el mercado del fin de semana en la mañana)
- necesidades:{hambre:{sube:.211,umbral:.866,peso:1.4,inicio:[.2,.5]},despensa:{sube:.0134,umbral:.508,peso:1.1,inicio:[.1,.6]},
-  fisico:{sube:.0219,umbral:.8,peso:.8,inicio:[.2,.9],socios:.25},ocio:{sube:.0604,umbral:.739,peso:.6,inicio:[.1,.6]},
-  // (2026-10-18, Miguel: «cada uno con libertad de caminar y cumplir sus tareas; que paren, se sienten o se queden parados
-  // y eso los recargue»): el cansancio. Sube afuera (sube por hora) y caminando (camina por hora de camino); baja en casa
-  // (casa por hora) y al dormir (cada mañana, en 0); sentado en una banca, banca.baja. Pasado el umbral busca dónde
-  // descansar: una banca cerca o su casa)
-  energia:{sube:.111,camina:2.1,casa:.5,umbral:.356,peso:1.3,inicio:[0,.1]}},// (calibrado el 2026-10-18 —calibrar descanso, ciudades 1 y 2: sólo las perillas del cansancio; la calle de 15 a 19, 24 % quieta—)
- lugares:{
-  comerCasa:{cubre:'hambre',baja:1,horas:.5,minimo:.33,que:'come en casa'},
-  pizzeria:{cubre:'hambre',baja:1,horas:1,minimo:.6,que:'come pizza',ocio:.35},hamburgueseria:{cubre:'hambre',baja:1,horas:.9,minimo:.5,que:'come hamburguesa',ocio:.3},
-  sushi:{cubre:'hambre',baja:1,horas:1,minimo:.6,que:'come sushi',ocio:.35},panaderia:{cubre:'hambre',baja:.45,horas:.4,minimo:.25,que:'toma algo en la panadería',despensa:.25},
-  heladeria:{cubre:'ocio',baja:.45,horas:.6,minimo:.3,que:'se toma un helado',hambre:.15},
-  fruteria:{cubre:'despensa',baja:.6,horas:.6,minimo:.3,que:'hace mercado'},tienda:{cubre:'despensa',baja:.9,horas:.8,minimo:.4,que:'hace mercado'},
-  gimnasio:{cubre:'fisico',baja:1,horas:1.25,minimo:.75,que:'hace ejercicio'},
-  parque:{cubre:'ocio',baja:.9,horas:1.5,minimo:.5,que:'pasea por el parque'},biblioteca:{cubre:'ocio',baja:.8,horas:1.5,minimo:.75,que:'lee en la biblioteca'},
-  ropa:{cubre:'ocio',baja:.6,horas:.75,minimo:.4,que:'mira vitrinas'},
-  // (descansar: en una banca de la calle o del parque —de a asientos personas a la vez— o en casa)
-  banca:{cubre:'energia',baja:.8,horas:.385,minimo:.15,que:'descansa en una banca',asientos:2},esquina:{cubre:'energia',baja:.358,horas:.334,minimo:.1,que:'se queda parado en la esquina',asientos:4},descansaCasa:{cubre:'energia',baja:.9,horas:.5,minimo:.25,que:'descansa en casa'}},
- afuera:.151,// (las ganas de comer afuera en vez de en casa —el fin de semana, el doble—)
- finde:{despensa:1.99,ocio:1.78,fisico:.8},// (cuánto más pesa cada necesidad el sábado y el domingo: el mercado y el paseo)
- almuerzo:5,// h: un turno de al menos esto incluye almorzar en el trabajo (el colegio, en el comedor)
- almuerzoAfuera:{parte:.47,lugares:['oficinas'],tipos:['pizzeria','hamburgueseria','sushi','panaderia'],hasta:450,horas:.75},// (algunos días el de la oficina sale a almorzar cerca: la parte de los días, adónde y a cuántos m)
- sueño:{acostarse:[21.5,24],horas:[7,8.5],preparar:.75,findeMas:1.5},
- viaje:{camina:1.3,caminaHasta:450,bus:{frecuencia:.2,desde:5,hasta:23,velocidad:8,parada:.01,entreParadasMonte:180,aceptar:1.4}},// (aceptar: más allá de caminaHasta toma el bus aunque tarde hasta esto más que a pie)
- prioridad:['ocio','fisico','despensa','hambre'],// (lo que se cae primero —la hambre, lo último—; lo obligatorio no se cae)
- margen:.1,// h de llegar antes a lo obligatorio
- redondeo:.1,// (cada noche las necesidades que pasan de un día a otro se redondean a esto: la ciudad se estabiliza)
- espera:.5};// h: en casa sin nada que hacer, vuelve a mirar cada tanto

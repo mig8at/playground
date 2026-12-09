@@ -9,7 +9,8 @@
 // Uso: node harness/pruebas/validar-lejos.mjs [ciudades=1] [semilla0=1]
 import {armarMundo} from './sin-pantalla.mjs';
 import {LEJOS} from '../../src/lib/downtown3d.js';
-import {PLANTA_LEJOS} from '../../src/lib/nature3d.js';
+import {PLANTA_LEJOS,RATIOS_PLANTA} from '../../src/lib/nature3d.js';
+import {nivelDetalle,umbralDetalle} from '../../src/lib/niebla-detalle.js';
 import * as THREE from 'three';
 const N=+(process.argv[2]||1),S0=+(process.argv[3]||1);
 const fallas=new Map();const falla=(k,ej)=>{const f=fallas.get(k)||fallas.set(k,{n:0,ej:[]}).get(k);f.n++;if(f.ej.length<3)f.ej.push(ej);};
@@ -29,11 +30,14 @@ for(let s=S0;s<S0+N;s++){const {world:w,bp,plano}=await armarMundo(s,3),B=w.buil
  // (2026-11-22: dos versiones —nature3d PLANTA_LEJOS—: la liviana, a lo más un cuarto del modelo —o 40 triángulos en uno chico,
  // que no baja más sin perder la forma—; y con la cámara en el medio, entera toda la que está más acá de enteraHasta)
  const lp=plano?.setLejos?plano:null;if(!lp)falla('las plantas sin versión de lejos',{ciudad:s});else{const g=plano.group;g.traverse(o=>{const n=o.userData?.niveles;if(o.name!=='plantas'||!n)return;plantas++;n.forEach((t,k)=>{if(k<2)trisNivel[k]+=t*(o.instanceCount??o.maxInstanceCount??0);});
-  if(n.length!==2||n[1]>Math.max(n[0]*.25,40))falla('plantas sin sus dos versiones (entera y liviana)',{ciudad:s,niveles:n});});if(!plantas)falla('las plantas sin versión de lejos',{ciudad:s});
+  // (2026-11-26: desde «el detalle sólo dentro de la niebla» —lib/niebla-detalle.js— son RATIOS_PLANTA.length versiones, cada una más liviana, la última a lo más un cuarto)
+  if(n.length!==RATIOS_PLANTA.length||n.some((t,k)=>k&&t>n[k-1])||n[n.length-1]>Math.max(n[0]*.25,40))falla('plantas sin sus versiones (entera y cada vez más livianas)',{ciudad:s,niveles:n});});if(!plantas)falla('las plantas sin versión de lejos',{ciudad:s});
   lp.setLejos(cx,cz);const m=new THREE.Matrix4(),q=new THREE.Vector3();g.traverse(o=>{if(o.name!=='plantas'||!o.isBatchedMesh)return;const n=o.instanceCount??o._instanceInfo?.length??0;
    for(let i=0;i<n;i++){o.getMatrixAt(i,m);q.setFromMatrixPosition(m);const d=Math.hypot(q.x-cx,q.z-cz),gid=o.getGeometryIdAt(i);if(gid===0)enteras++;else livianas++;
-    if(d<PLANTA_LEJOS.enteraHasta*PLANTA_LEJOS.vuelve&&gid!==0)falla('una planta cerca dibujada liviana (se la vería cambiar)',{ciudad:s,m:+d.toFixed(1)});
-    if(d>PLANTA_LEJOS.enteraHasta+.01&&gid===0)falla('una planta más allá de la niebla dibujada entera',{ciudad:s,m:+d.toFixed(1)});}});}}
-console.log(`lejos · ${N} ciudades · ${lotes} lotes, ${lejos} a su caja con la cámara en el medio (a más de ${LEJOS.lejos} m) · ${plantas} lotes de plantas con dos versiones (enteras ${enteras}, livianas ${livianas} con la cámara en el medio; triángulos de todas las plantas en cada versión: ${trisNivel.map(t=>Math.round(t/1000)+' mil').join(' · ')}) · ${Math.round((Date.now()-t0)/1000)} s`);
+    // (cada una en el nivel que le toca por su distancia —los umbrales de la niebla: a pie de día, 182, 201 y 221 m—; más acá del primero,
+    // entera: a pie no se la ve cambiar)
+    const k=nivelDetalle(d,0,RATIOS_PLANTA.length-1);if(d<umbralDetalle(1)-.01&&gid!==0)falla('una planta cerca dibujada liviana (se la vería cambiar)',{ciudad:s,m:+d.toFixed(1)});
+    else if(Math.abs(d-umbralDetalle(k))>.05&&Math.abs(d-umbralDetalle(k+1))>.05&&gid!==k)falla('una planta en la niebla con otro nivel que el de su distancia',{ciudad:s,m:+d.toFixed(1),nivel:gid,debe:k});}});}}
+console.log(`lejos · ${N} ciudades · ${lotes} lotes, ${lejos} a su caja con la cámara en el medio (a más de ${LEJOS.lejos} m) · ${plantas} lotes de plantas con sus versiones (enteras ${enteras}, livianas ${livianas} con la cámara en el medio; triángulos de todas las plantas en cada versión: ${trisNivel.map(t=>Math.round(t/1000)+' mil').join(' · ')}) · ${Math.round((Date.now()-t0)/1000)} s`);
 for(const [k,f] of fallas)console.log(`  ${f.n}\t${k}\n        ${f.ej.map(e=>JSON.stringify(e)).join('\n        ')}`);
 console.log(`fallas: ${[...fallas.values()].reduce((a,f)=>a+f.n,0)}`);process.exit(fallas.size?1:0);

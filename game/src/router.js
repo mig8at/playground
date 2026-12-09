@@ -6,6 +6,7 @@ import {createRouter,createWebHistory} from 'vue-router';
 //  · / : la entrada: el país y la ciudad (engine/lugares.js);
 //  · /ciudad : la ciudad para caminar (?lugar=bogota; ?ciudad= y ?jugadores= cambian la semilla y el tamaño). /juego y
 //    /demo, las rutas de antes, llevan a /ciudad con lo que traigan.
+// (2026-12-05: /trafico y los /prototipo-* de personajes y ropa se borraron con lo suyo: un enlace viejo lleva a /)
 const router=createRouter({
  history:createWebHistory(),
  routes:[
@@ -16,18 +17,15 @@ const router=createRouter({
   {path:'/demo',redirect:to=>({path:'/ciudad',query:to.query})},
   // (el plano 2D entero, sin cargar el 3D: /plano?ciudad=1&jugadores=3)
   {path:'/plano',name:'plano',component:()=>import('./views/PlanoView.vue'),meta:{title:'El plano'}},
+  // (/linterna, la linterna 2D en grande, quedó en la mesa —2026-11-24, Miguel: «dejar éste por defecto, que es más realista»—)
+  {path:'/linterna',redirect:to=>({path:'/mesa',query:to.query})},
+  // (la mesa: las cajitas de los edificios en 3D sobre una mesa, con la lámpara de la cámara y el minimapa —2026-11-24—: /mesa?ciudad=1)
+  {path:'/mesa',name:'mesa',component:()=>import('./views/MesaView.vue'),meta:{title:'La mesa'}},
+  {path:'/cuartos',name:'cuartos',component:()=>import('./views/CuartosView.vue'),meta:{title:'La caja por dentro'}},// (2026-11-24: la oclusión por dentro de una caja, por portales)
+  {path:'/autos',name:'autos',component:()=>import('./views/AutosView.vue'),meta:{title:'La mesa de los autos'}},// (2026-11-26: los diseños de autos con sus niveles de detalle —lib/autos3d.js—)
   // (el catálogo: los muebles, las fachadas y las texturas, de a uno, sin el mapa)
   {path:'/fachadas',name:'fachadas',component:()=>import('./views/FachadasView.vue'),meta:{title:'Fachadas'}},
   {path:'/catalogo',name:'catalogo',component:()=>import('./views/CatalogoView.vue'),meta:{title:'El catálogo'}},
-  // (el prototipo de personajes humanos —2026-11-22—: el maniquí de la Universal Animation Library, sus animaciones y sus
-  // niveles de detalle, para medir antes de decidir)
-  {path:'/prototipo-personajes',name:'prototipo-personajes',component:()=>import('./views/PrototipoPersonajesView.vue'),meta:{title:'Prototipo de personajes'}},
-  // (la página para calzar los peinados de los personajes nuevos en una sola cabeza, con cuatro vistas)
-  {path:'/prototipo-pelo',name:'prototipo-pelo',component:()=>import('./views/PrototipoPeloView.vue'),meta:{title:'Calzar peinados'}},
-  // (las contexturas posibles de los personajes nuevos: delgado, normal, robusto, grueso, musculoso, bajo y alto)
-  {path:'/prototipo-contexturas',name:'prototipo-contexturas',component:()=>import('./views/PrototipoContexturasView.vue'),meta:{title:'Contexturas'}},
-  // (la vitrina de la ropa: un maniquí por prenda, con los cortes del sombreador)
-  {path:'/prototipo-ropa',name:'prototipo-ropa',component:()=>import('./views/PrototipoRopaView.vue'),meta:{title:'Vitrina de ropa'}},
   {path:'/:resto(.*)*',redirect:'/'},
  ],
 });

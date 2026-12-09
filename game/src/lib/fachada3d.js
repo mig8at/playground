@@ -11,13 +11,17 @@
 // barandas, aire acondicionado, mansarda, losas) siguen siendo del paquete, ya lisos. (2026-11-22: las hojas de puerta, también
 // propias: la minimalista —ver piezaBase—)
 import {COLUMNA,PUERTA} from '../engine/medidas.js';
+import {VIDRIO_TOPE,ACABADO,vidrioEnX} from '../engine/fachada.js';
 export const ES_DE_FACHADA=n=>(/(Window|FirstFloor|Plain|BottomTrim|TopTrim|Inset|Cornice_|Column|Ornament|DoorFrame)/.test(n)||/^Door_\d$/.test(n))&&!/InteriorWall|Wall_Guard|SlateCornice/.test(n);
 // Medidas del acabado (m): el marco alrededor del vidrio, lo que sobresale, el alféizar y el dintel.
-export const ACABADO={marco:.08,saliente:.05,alfeizar:{alto:.06,sale:.1,sobra:.08},dintel:{alto:.12,sale:.06,sobra:.06},zocalo:.8,capa:.1};
+export {ACABADO};/* (2026-11-24: vive en engine/fachada.js —el hueco pintable de cada ventana, engine/fachada-piezas.js huecosDeModulo, mide con él—) */
 // Los materiales propios de las zonas del esquema (color.js esquemaDe, 2026-10-18): los marcos de ventanas y puertas, y el
 // zócalo de la planta baja (de .35 a .8 m: la franja de Guatapé, que se lee de lejos).
 export const MARCO='MI_Marco',ZOCALO='MI_Zocalo';
-export const PARED=['MI_RedBrick','MI_RedBrick_Pale','MI_Trim_MetalConcrete','MI_Concrete','MI_Trim'];
+// (2026-11-28: el muro de las vidrieras y de los portales de planta baja, cuando el del paquete es de carpintería —MI_Trim_MetalConcrete—:
+// town3d lo tiñe con la pared del edificio, para que el paño entre la puerta y la vidriera se lea como pared)
+export const MURO='MI_Muro';
+export const PARED=['MI_RedBrick','MI_RedBrick_Pale','MI_Trim_MetalConcrete','MI_Concrete','MI_Trim','MI_Muro'];
 
 // La pared de la pieza: el material pintable más grande (el que lleva el color de la fachada)
 const paredDe=M=>{let best=null,ba=-1;for(const k of PARED){const b=M[k];if(!b)continue;const a=(b.max[0]-b.min[0])*(b.max[1]-b.min[1]);if(a>ba){ba=a;best=k;}}return best||'MI_RedBrick';};
@@ -25,8 +29,14 @@ const caja=(x0,x1,y0,y1,z0,z1,mat)=>({x0:Math.min(x0,x1),x1:Math.max(x0,x1),y0:M
 
 // Un muro de [x0,x1]×[y0,y1] con un vano [vx0,vx1]×[vy0,vy1] (o sin vano): dos capas —afuera la pared, adentro el revoque
 // interior— partidas alrededor del vano.
+// (SÓLO LAS CARAS QUE SE VEN —2026-11-24, Miguel: «una pared tiene como tres paredes y como tres capas… debería usarse la menor
+// cantidad de polígonos»—: cada caja del muro era una caja entera, 12 triángulos, y de ella se ve una cara: la de afuera en la capa
+// de afuera, la de adentro en la de adentro. La cara entre las dos capas está tapada por la otra; las de los bordes del módulo, por
+// el módulo vecino (al lado, arriba, abajo; en la esquina, por la columna o el módulo recortado de town3d); las del hueco, por el
+// marco, que va de lado a lado del espesor —las jambas y el dintel en la puerta, los cuatro listones en la ventana—. Cada caja lleva
+// `caras`: las que se dibujan (downtown3d deCajas). Un módulo liso pasa de 24 triángulos a 4)
 function muro(out,x0,x1,y0,y1,pared,vano){const A=ACABADO.capa;
- const M_=(...q)=>out.push({...caja(...q),muro:true});
+ const M_=(...q)=>out.push({...caja(...q),muro:true,caras:q[5]>-1e-6?'pz':'nz'});
  const capas=[[pared,-A,0],['MI_InteriorWall',-.2,-A]];
  for(const [m,z0,z1] of capas){if(!vano){M_(x0,x1,y0,y1,z0,z1,m);continue;}const [a,b,c,d]=vano;
   if(a>x0+1e-6)M_(x0,a,y0,y1,z0,z1,m);if(b<x1-1e-6)M_(b,x1,y0,y1,z0,z1,m);
@@ -52,8 +62,11 @@ function sinTitilar(C){const ejes=[['x','y','z'],['y','x','z'],['z','x','y']];
 export function piezaLowPoly(nombre,M){return sinTitilar(piezaBase(nombre,M));}
 // (2026-11-21, lo encontró validar-fachada-piezas: el marco de madera del paquete mide 2,30 m y la pieza salía 15 cm de
 // cada lado de su módulo de 2 m, sobre los vecinos. Un marco de puerta va en UN módulo: su huella se recorta a ±1 m)
-function piezaBase(nombre,M){const out=[],X0=M.__x||[-1,1],X=/DoorFrame/.test(nombre)?[Math.max(-1,X0[0]),Math.min(1,X0[1])]:X0,Y=M.__y||[0,3],pared=paredDe(M),A=ACABADO,mol='MI_Trim',g=M.MI_Glass;
+function piezaBase(nombre,M){const out=[],X0=M.__x||[-1,1],X=/DoorFrame/.test(nombre)?[Math.max(-1,X0[0]),Math.min(1,X0[1])]:X0,Y=M.__y||[0,3],pared0=paredDe(M),pared=/FirstFloor_Window|DoorFrame/.test(nombre)&&pared0==='MI_Trim_MetalConcrete'?MURO:pared0,A=ACABADO,mol='MI_Trim',g0=M.MI_Glass,gx=g0?vidrioEnX(nombre,g0.min[0],g0.max[0]):null,g=g0&&!/^Door_\d$/.test(nombre)?{min:[gx[0],g0.min[1],g0.min[2]],max:[gx[1],Math.min(g0.max[1],VIDRIO_TOPE),g0.max[2]]}:g0;/* (el vidrio, hasta VIDRIO_TOPE —engine/fachada.js—: arriba, muro) */
  const x0=X[0],x1=X[1],y0=Y[0],y1=Y[1];
+ // (EL ZÓCALO CON BOTAGUAS —2026-12-03, mejoras-3d/edificios.md §5—: los últimos 8 cm se biselan hacia el muro en vez del escalón
+ // cuadrado; sigue debajo de lo pintable)
+ const zocalo=(ax,bx,ya,yb)=>{if(yb-ya<.12){out.push(caja(ax,bx,ya,yb,-.2,A.saliente,ZOCALO));return;}out.push(caja(ax,bx,ya,yb-.08,-.2,A.saliente,ZOCALO),{...caja(ax,bx,yb-.08,yb,-.2,A.saliente,ZOCALO),arriba:{z1:.004}});};
  // (la caja de toda la pieza original, en z también)
  const Zs=Object.entries(M).filter(([k])=>!k.startsWith('__')).map(([,v])=>v),z0=Math.min(...Zs.map(v=>v.min[2])),z1=Math.max(...Zs.map(v=>v.max[2]));
  // (LA HOJA MINIMALISTA —2026-11-22, Miguel: «las puertas más minimalistas, planas y quizás con unas líneas»—: en la caja de
@@ -67,15 +80,24 @@ function piezaBase(nombre,M){const out=[],X0=M.__x||[-1,1],X=/DoorFrame/.test(no
  // con base y capitel, del color del material más grande del original (la de ladrillo era una L de 1 m por lado que
  // tapaba media ventana)
  if(/Column_(Bottom|Center|Top)|CornerColumn/.test(nombre)){const m=Object.keys(M).filter(k=>!k.startsWith('__')).sort((a,b)=>{const A_=M[a],B_=M[b];return (B_.max[1]-B_.min[1])*(B_.max[0]-B_.min[0])-(A_.max[1]-A_.min[1])*(A_.max[0]-A_.min[0]);})[0]||mol,h=COLUMNA.lado/2,e=.03;
-  out.push(caja(-h+e,h-e,y0,y1,-h+e,h-e,m),caja(-h,h,y0,y0+.2,-h,h,m),caja(-h,h,y1-.15,y1,-h,h,m));return out;}
+  out.push({...caja(-h+e,h-e,y0,y1,-h+e,h-e,m),octo:true,abierto:true},{...caja(-h,h,y0,y0+.2,-h,h,m),octo:true},{...caja(-h,h,y1-.15,y1,-h,h,m),octo:true});return out;}/* (octogonal: lib/downtown3d.js octogono —mejoras-3d/edificios.md §3—) */
  // la columna: un pilar liso con base y capitel, en la caja del original y del color de su material más grande
  if(/Column/.test(nombre)){const m=Object.keys(M).filter(k=>!k.startsWith('__')).sort((a,b)=>{const A_=M[a],B_=M[b];return (B_.max[1]-B_.min[1])*(B_.max[0]-B_.min[0])-(A_.max[1]-A_.min[1])*(A_.max[0]-A_.min[0]);})[0]||mol,e=.04;
   out.push(caja(x0+e,x1-e,y0,y1,z0+e,z1-e,m),caja(x0,x1,y0,y0+Math.min(.2,(y1-y0)/4),z0,z1,m),caja(x0,x1,y1-Math.min(.15,(y1-y0)/4),y1,z0,z1,m));return out;}
  // la cornisa: el friso, la saliente y la tapa, a la altura del original
  if(/Cornice_/.test(nombre)){const h=y1-y0,zi=Math.max(z0,-.2);
-  out.push(caja(x0,x1,y0,y0+.55*h,zi,0,pared),caja(x0,x1,y0+.55*h,y0+.78*h,zi,Math.min(.22,z1+.22),mol),caja(x0,x1,y0+.78*h,y0+.9*h,zi,Math.min(.12,z1+.12),mol));return out;}
+  // (LA CORNISA CON VUELO —2026-12-03, mejoras-3d/edificios.md §2, de Gemini 4 Neon—: el friso del color de la pared, una transición a 45°
+  // que vuela de 4 a 38 cm y la tapa de 42 —tres valores de luz: tapa clara, frente, chaflán oscuro—; en ladrillo y molduras, tres
+  // ménsulas en cuña debajo. Las alturas, en la proporción de la pieza original; el metal vuela menos)
+  const metal=/Metal/.test(nombre),vuelo=metal?.32:.42,yf=y0+.45*h,yc=y0+.72*h,yt=y0+.95*h;
+  out.push(caja(x0,x1,y0,yf,zi,0,pared),{...caja(x0,x1,yf,yc,zi,vuelo-.04,mol),abajo:{z1:.04}},caja(x0,x1,yc,yt,zi,vuelo,mol));
+  if(!metal)for(const cx of [-.66,0,.66])out.push({...caja(cx-.06,cx+.06,y0+.08,yf,0,vuelo-.1,mol),abajo:{z1:.04}});
+  return out;}
  // la banda: un listón horizontal
- if(/Ornament/.test(nombre)){out.push(caja(x0,x1,y0,y1,z0,z1+.03,mol));return out;}
+ // (LA IMPOSTA —2026-12-03, mejoras-3d/edificios.md §5—: la banda entre la planta baja y el cuerpo, de 14 cm, que vuela 22 cm arriba y se
+ // bisela a 4 abajo; entera DEBAJO de la losa —de y = −0,14 a 0, sobre FLOOR—: la planta baja deja de ser pintable a los 2,6 m y el muro
+ // del piso 1 empieza limpio en 3 m —la receta de Neon subía 6 cm y tapaba la primera fila de píxeles—)
+ if(/Ornament/.test(nombre)){out.push({...caja(x0,x1,-.14,0,z0,.22,mol),abajo:{z1:.04}});return out;}
  if(/DoorFrame/.test(nombre)){// el marco de la puerta, HERMÉTICO (2026-11-23, Miguel: «no dejar pasar ni un haz de luz», para el occlusion
   // culling): el hueco es exactamente la hoja —M.__hueco, la mitad de su ancho; la sencilla, la luz libre de PUERTA.calle—
   // por PUERTA.alto; a los lados las jambas, arriba el dintel y el muro. Antes el hueco salía de la pieza del paquete
@@ -96,14 +118,14 @@ function piezaBase(nombre,M){const out=[],X0=M.__x||[-1,1],X=/DoorFrame/.test(no
   out.push(caja(vano[0],vano[0]+F,vano[2],vano[3],-.2,A.saliente,MARCO),caja(vano[1]-F,vano[1],vano[2],vano[3],-.2,A.saliente,MARCO),caja(vano[0],vano[1],vano[3]-F,vano[3],-.2,A.saliente,MARCO),caja(vano[0],vano[1],vano[2],vano[2]+F,-.2,A.saliente,MARCO));
   if(gx1-gx0>=.9)out.push(caja((gx0+gx1)/2-.025,(gx0+gx1)/2+.025,gy0,gy1,-.12,-.06,MARCO));
   if(vidriera){// el zócalo bajo la vidriera
-   if(vano[2]>y0+.05)out.push(caja(x0,x1,y0,Math.min(vano[2],A.zocalo),-.2,A.saliente,ZOCALO));}
+   if(vano[2]>y0+.05)zocalo(vano[0],vano[1],y0,Math.min(vano[2],A.zocalo));}/* (2026-11-28: sólo bajo la vidriera; a sus lados, pared lisa hasta el piso, que se pinta) */
   else{const S=A.alfeizar,D=A.dintel,cx=v=>Math.max(x0,Math.min(x1,v));// el alféizar y el dintel, un poco más anchos que el vano (dentro de la pieza)
    if(vano[2]-S.alto>=y0-1e-6)out.push(caja(cx(vano[0]-S.sobra),cx(vano[1]+S.sobra),vano[2]-S.alto,vano[2],-.2,S.sale,mol));
    if(vano[3]+D.alto<=y1+1e-6)out.push(caja(cx(vano[0]-D.sobra),cx(vano[1]+D.sobra),vano[3],vano[3]+D.alto,-.2,D.sale,mol));}
   out.push(caja(gx0,gx1,gy0,gy1,-.1,-.09,'MI_Glass'));return out;}
  // sin vidrio: el muro liso (con su zócalo en la planta baja, o el remate de arriba)
  muro(out,x0,x1,y0,y1,pared,null);
- if(/BottomTrim|FirstFloor_Wall/.test(nombre))out.push(caja(x0,x1,y0,A.zocalo,-.2,A.saliente,ZOCALO));
+ if(/BottomTrim|FirstFloor_Wall/.test(nombre))zocalo(x0,x1,y0,A.zocalo);
  if(/TopTrim/.test(nombre))out.push(caja(x0,x1,y1-.25,y1,-.2,A.saliente,mol));
  return out;}
 
@@ -123,13 +145,19 @@ export function puertaDobleLowPoly(pared,ancho){const a=ancho/2;
 // 2,7 m, con su frente; la del hospital, blanca con la cruz roja en el frente (urgencias), la del hotel, del acento
 // (MI_Trim_Dark: la carpintería, que el esquema pinta del acento). Sin texto: el low poly no lleva letreros.
 export const MARQUESINA=tipo=>'LP_Marquesina_'+tipo;
-export function marquesinaLowPoly(tipo){const m=tipo==='urgencias'?'MI_Blanco':'MI_Trim_Dark',a=1.7,z1=1.5,out=[
+export function marquesinaLowPoly(tipo){
+ if(tipo==='portal'){const a=.98,z0=SIN_TITILAR,z1=1.04,m='MI_Trim_MetalConcrete';
+  return [
+   {...caja(-a,a,2.64,2.76,z0,z1,m),abajo:{z1:.92},caras:['px','nx','py','ny','pz']},
+   ...[-.84,.84].map(cx=>({...caja(cx-.03,cx+.03,2.36,2.64,z0,.78,m),abajo:{z1:z0+.06},caras:['px','nx','ny','pz']}))
+  ];}
+ const m=tipo==='urgencias'?'MI_Blanco':'MI_Trim_Dark',a=1.7,z1=1.5,out=[
  caja(-a,a,2.72,2.84,0,z1,m),caja(-a,a,2.5,3.05,z1-.1,z1,m),caja(-a,-a+.06,2.5,2.84,0,z1,m),caja(a-.06,a,2.5,2.84,0,z1,m)];
  if(tipo==='urgencias')out.push(caja(-.32,.32,2.71,2.84,z1,z1+.02,'MI_Cruz'),caja(-.1,.1,2.55,3.0,z1,z1+.02,'MI_Cruz'));
  return out;}
 
 // El ventanal de vivienda (2026-10-18, FACHADAS.md A2; medidas.js VENTANAS_VIVIENDA): 1,5 m de ancho, antepecho de 0,9 m
-// y vidrio hasta 2,7 (VIDRIO_VENTANAL de fachada.js), con el marco, el alféizar y el dintel de cualquier ventana. Uno por
+// y vidrio hasta 2,4 (VIDRIO_VENTANAL de fachada.js; hasta el 2026-11-24, 2,7), con el marco, el alféizar y el dintel de cualquier ventana. Uno por
 // material de muro, como la puerta doble (town3d lo pide con el de su fachada).
 export const VENTANAL=pared=>'LP_Ventanal_'+pared;
 export function ventanalLowPoly(pared,g){return piezaLowPoly('Window_Ventanal',{[pared]:{min:[-1,0,-.2],max:[1,3,0]},MI_Glass:{min:[g[0],g[2],-.1],max:[g[1],g[3],-.1]},__x:[-1,1],__y:[0,3]});}

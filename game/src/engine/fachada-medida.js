@@ -10,11 +10,11 @@
 //     su hilada; un piso de 3 m tiene un número entero de hiladas de todas, así la junta cae justo en la línea del piso.
 // El plano 2D (el alzado) y el 3D leen de acá: lo que se ve en uno es lo que se arma en el otro.
 import {ALTURA} from './medidas.js';
-import {RAISE} from './fachada.js';
+import {subidaDe} from './fachada-piezas.js';
 
 export const MODULO={lado:2};
 // (antepecho y dintel de cada clase de vano, en metros sobre su piso)
-export const VANO={comun:[.9,2.2],ventanal:[.9,2.7],vidriera:[.35,2.6],puerta:[0,2.2]};
+export const VANO={comun:[.9,2.2],ventanal:[.9,2.4],vidriera:[.35,2.5]/* (el tope del vidrio: fachada.js VIDRIO_TOPE) */,puerta:[0,2.2]};
 // Las texturas de muro de cada familia de fachada (lib/texturas3d.js las dibuja) y la hilada de cada una, en metros.
 export const TEXTURA_MURO={ladrillo:['ladrillo','ladrillo','ladrillo_pintado','estuco'],piedra:['sillar','sillar','hormigon','estuco'],metal:['panel','hormigon','panel','tablilla']};
 export const HILADA={ladrillo:.0625,ladrillo_pintado:.0625,sillar:.25,panel:1,hormigon:.25,tablilla:1/6,estuco:null};
@@ -39,7 +39,7 @@ export function tramosDe(L){let T=tramosCache.get(L);if(T)return T;const dentro=
 // El tramo de un código («N0»); con sólo la letra («N», lo de antes), el más largo de ese lado.
 export function ejeDe(L,codigo){const T=tramosDe(L),c=String(codigo||L.front||'S');return T.find(t=>t.codigo===c)||T.filter(t=>t.lado===c[0]).sort((a,b)=>b.ancho-a.ancho)[0]||T[0];}
 
-export function fachadaMedida(L,lado=L.front){const E=ejeDe(L,lado),H=ALTURA.piso,{horiz,ancho,linea,inv,o}=E,sube=L.fachada?.escalinata?RAISE:0;lado=E.lado;
+export function fachadaMedida(L,lado=L.front){const E=ejeDe(L,lado),H=ALTURA.piso,{horiz,ancho,linea,inv,o}=E,sube=subidaDe(L);lado=E.lado;
  // (un vano es de este tramo si está sobre su línea y su centro cae dentro de él)
  const enLado=w=>{const c=horiz?(w.x0+w.x1)/2:(w.y0+w.y1)/2;return c>o-.01&&c<o+ancho+.01&&(horiz?Math.abs(w.y0-linea)<.3&&Math.abs(w.y1-linea)<.3:Math.abs(w.x0-linea)<.3&&Math.abs(w.x1-linea)<.3);};
  const tramo=w=>{const a=(horiz?w.x0:w.y0)-o,b=(horiz?w.x1:w.y1)-o,u0=Math.max(0,Math.min(a,b)),u1=Math.min(ancho,Math.max(a,b));return inv?[r3(ancho-u1),r3(ancho-u0)]:[r3(u0),r3(u1)];};

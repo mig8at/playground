@@ -1,7 +1,7 @@
 // LOS CONTENEDORES DE BASURA, EN SU LUGAR EXACTO (2026-11-21, Miguel: «los de basura a veces los veo sobre la calle: eso
 // tiene que estar sobre el andén o en un lugar específico, y se cuadra desde el mapa 2D»).
 //
-// El motor del juego elige en qué CASILLA va cada contenedor (map.hideouts: el centro de una casilla de calle). Una calle
+// El motor del juego elige en qué CASILLA va cada contenedor (map.contenedores: el centro de una casilla de calle; hasta el 2026-12-03 eran los escondites del juego de policías y ladrones). Una calle
 // mide dos casillas, así que ese centro cae justo sobre el cordón, medio contenedor en el asfalto, y el 3D además lo
 // giraba al azar. Acá el plano decide el lugar de verdad, en metros, dentro de esa misma casilla:
 //   · sobre el andén, contra la fachada: su eje a `fachada + fondo/2` de la línea de edificación (CALLE.fachada: la franja
@@ -24,7 +24,7 @@ export function contenedoresDe(bp){const M=bp.map,{W,H,kind}=M,via=(x,y)=>x>=0&&
  const puntos=[...(bp.vegetacion?.arboles||[]).filter(a=>a.tipo==='calle'||a.tipo==='avenida').map(a=>({x:a.x,z:a.z,r:.5})),...(bp.equipamiento||[]).filter(e=>e.tipo!=='cebra').map(e=>({x:e.x,z:e.z,r:.6}))];
  const out=[],d0=CALLE.fachada+CONTENEDOR.fondo/2;
  const ladoDe=(x,y)=>[[0,-1],[0,1],[-1,0],[1,0]].find(([dx,dy])=>dentro(x+dx,y+dy)&&!via(x+dx,y+dy));
- for(const h of M.hideouts||[]){let cx=Math.floor(h.x),cy=Math.floor(h.y),corrido=0;
+ for(const h of M.contenedores||[]){let cx=Math.floor(h.x),cy=Math.floor(h.y),corrido=0;
   // el lado de la casilla que da a una manzana (lo que no es vía ni está fuera del mapa)
   let lado=ladoDe(cx,cy);
   // (en medio de un cruce no hay andén: se corre a la casilla de vía con andén más cercana, hasta 3 casillas, y se anota

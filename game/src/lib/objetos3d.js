@@ -1,5 +1,5 @@
 /* El catálogo de objetos hechos a mano (FUGA, 2026-10-12): lo que no viene de un modelo (OBJ/GLB) se arma acá con
-   cajas, una vez, y lo usan los edificios (town3d.js), el ascensor (buildCabins) y el taller (/objetos). Una mejora
+   cajas, una vez, y lo usan los edificios (town3d.js) y el taller (/objetos). Una mejora
    acá se ve en todo el juego.
 
    Cada objeto da sus piezas en su propio marco: el origen es el centro de su base, el frente mira a +z y x va a lo
@@ -195,33 +195,6 @@ export const OBJETOS={
    return [p(0,0,0,W-.04,.04,D-.04,C.negro),p(0,.04,0,W,.38,D,wd),p(0,.42,0,W+.02,.12,D+.02,shadeHex(wd,1.12)),// el zócalo, el cuerpo y la tapa
     ...[-1,1].flatMap(sx=>[p(sx*(W/2-.12),.04,D/2+.003,.05,.38,.006,fe),p(sx*(W/2-.12),.42,D/2+.013,.05,.12,.006,fe)]),// los zunchos de hierro
     p(0,.36,D/2+.003,.12,.1,.012,C.cobre),p(0,.3,D/2+.015,.06,.07,.025,C.ambar)];}},// la chapa y el candado
- // ---------- Ascensor ----------
- // La cabina (1,7 × 1,7 m, 2,6 de alto; la puerta, de 1 m, en el frente). Las hojas corredizas van aparte (buildCabins).
- ascensor:{nombre:'Cabina de ascensor',grupo:'Edificio',medida:[1.7,1.7],alto:()=>2.6,
-  antes:()=>{const E=.85,T=.07,D=.5,g='#9aa3a8',m='#7d878d';return [p(0,0,-(E-T/2),2*E,2.6,T,g),p(-(E-T/2),0,0,T,2.6,2*E,g),p(E-T/2,0,0,T,2.6,2*E,g),
-   ...[-1,1].map(s=>p(s*(D+(E-D)/2),0,E-T/2,E-D,2.6,T,m)),p(0,2.2,E-T/2,2*D,.4,T,m),p(0,2.58,0,2*E,.06,2*E,'#c9cdd0'),p(0,2.55,0,1.1,.03,1.1,null,{luz:true}),p(D+.12,1.1,E-T-.02,.12,.32,.03,'#222')];},
-  // (o.prof: el fondo, de la puerta a la pared de atrás —2026-10-18, Miguel: «aprovechar para hacer el ascensor más
-  // profundo»: town3d le da todo el hueco—; el centro sigue en el medio de la cabina: E a lo ancho, Z a lo hondo)
-  piezas:(o={})=>{const E=.85,Z=(o.prof||1.7)/2,T=.07,D=.5,I=E-T,IZ=Z-T,st=C.acero,fr='#8d959b',LR=Math.max(1,2*IZ-.7);
-   return [// paredes de acero, con zócalo oscuro y el marco del frente
-    // (los costados entre el fondo y el marco, sin pisarlos: en las esquinas las caras titilaban)
-    p(0,0,-(Z-T/2),2*E,2.6,T,st),p(-(E-T/2),0,0,T,2.6,2*Z-2*T,st),p(E-T/2,0,0,T,2.6,2*Z-2*T,st),
-    ...[-1,1].map(s=>p(s*(D+(E-D)/2),0,Z-T/2,E-D,2.6,T,fr)),p(0,2.2,Z-T/2,2*D,.4,T,fr),
-    p(0,0,-IZ-.004,2*I,.12,.008,C.grafito),...[-1,1].map(s=>p(s*(I+.004),0,0,.008,.12,2*IZ,C.grafito)),
-    // el piso (1,5 cm arriba del del edificio: en el mismo plano titilaba a rayas)
-    p(0,.015,0,2*I,.025,2*IZ,C.grafito),
-    p(0,2.58,0,2*E,.06,2*Z,'#d9dde0'),p(0,2.55,0,1.1,.03,1.1,null,{luz:true}),p(0,2.54,0,1.2,.01,1.2,C.aceroClaro),// el techo y la luz con su marco
-    p(0,.95,-IZ+.01,1.2,1.35,.012,'#dfe9ef'),p(0,.92,-IZ+.004,1.28,1.41,.008,C.aceroOscuro),// el espejo del fondo (sobre la pared, no metido en ella)
-    // pasamanos al fondo y a los costados, en sus soportes
-    p(0,.88,-IZ+.06,1.4,.04,.04,C.aceroClaro),...[-.62,.62].map(x=>p(x,.86,-IZ+.03,.03,.06,.05,C.aceroClaro)),
-    ...[-1,1].flatMap(s=>[p(s*(I-.06),.88,-.15,.04,.04,LR,C.aceroClaro),...[-.15-LR/2+.1,-.15+LR/2-.1].map(z=>p(s*(I-.03),.86,z,.05,.06,.03,C.aceroClaro))]),
-    // la botonera de adentro, junto a la puerta, con dos columnas de botones
-    p(I-.012,.85,IZ-.24,.024,.6,.16,C.negro),...[0,1,2,3,4].flatMap(r=>[-1,1].map(s=>p(I-.026,.95+r*.09,IZ-.24+s*.04,.008,.05,.05,'#e8eaec'))),
-    // afuera: el contramarco de la puerta, el indicador del piso y el botón de llamada
-    ...[-1,1].map(s=>p(s*(D+.05),0,Z+.01,.1,2.3,.02,C.aceroClaro)),p(0,2.22,Z+.01,2*D+.2,.08,.02,C.aceroClaro),
-    p(0,2.36,Z+.012,.36,.14,.02,C.negro),p(0,2.39,Z+.024,.12,.08,.004,'#e05a3a'),
-    p(D+.28,.95,Z+.012,.1,.24,.02,C.aceroClaro),p(D+.28,1.04,Z+.024,.045,.045,.01,C.ambar)];}},
-
  // ---------- Calle ----------
  // (o.color: el color propio de cada uno, si el mapa se lo da: la papelera, el techo del kiosco)
  banca:{nombre:'Banca',grupo:'Calle',medida:[1.7,.55],alto:()=>.42,
@@ -686,15 +659,20 @@ export function partsMesh(list,{cast=true,light=LIGHT}={}){const g=new THREE.Gro
 // triángulos). Una malla por lotes por forma y material para todo el mundo: three descarta cada pieza frente a la cámara y
 // frente a la del sol, y setCeldas apaga las de las casillas que la oclusión no ve —como las plantas, nature3d plantBatched—.
 // Devuelve {group, setCeldas(celdas|null, W, H, fuera), tris}.
-export function partsBatched(list,{cast=true,light=LIGHT}={}){const group=new THREE.Group(),o=new THREE.Object3D(),c=new THREE.Color(),mallas=[];let tris=0;
+// (UN OBJETO, UNA FILA —lib/piezas3d.js, 2026-11-28, Miguel: «un farol por fila»—: las piezas que traen `obj` —el id del objeto del plano: un
+// farol, un semáforo, una banca— se juntan en `objetos`: {id, modelo, x, z, tri, quitada, partes}; refrescar() apaga las piezas de los
+// objetos quitados, y setCeldas —la oclusión— no las vuelve a prender)
+export function partsBatched(list,{cast=true,light=LIGHT}={}){const group=new THREE.Group(),o=new THREE.Object3D(),c=new THREE.Color(),mallas=[],porObj=new Map();let tris=0;
  for(const [geo,mat,L] of [[BOX_G,GLASS,list.filter(b=>b.vidrio)],[BOX_G,MAT,list.filter(b=>!b.luz&&!b.cyl&&!b.vidrio)],[CYL_G,MAT,list.filter(b=>!b.luz&&b.cyl)],[BOX_G,light,list.filter(b=>b.luz&&!b.cyl)],[CYL_G,light,list.filter(b=>b.luz&&b.cyl)]]){if(!L.length)continue;
   const bm=new THREE.BatchedMesh(L.length,geo.attributes.position.count,geo.index.count,mat),gid=bm.addGeometry(geo),ids=[];bm.sortObjects=!!mat.transparent;
-  for(const b of L){const i=bm.addInstance(gid);o.position.set(b.x,b.y,b.z);o.rotation.set(b.rx||0,b.ry||0,b.rz||0,'YXZ');o.scale.set(b.sx,b.sy,b.sz);o.updateMatrix();bm.setMatrixAt(i,o.matrix);if(mat===MAT)bm.setColorAt(i,c.set(b.color||'#999'));ids.push(i);}
-  bm.castShadow=cast&&!mat.transparent;bm.receiveShadow=true;bm.name='equipamiento';group.add(bm);mallas.push({bm,L,ids,vis:new Uint8Array(L.length).fill(1)});tris+=L.length*(geo===CYL_G?40:12);}
+  const M={bm,L,ids,vis:new Uint8Array(L.length).fill(1),fuera:new Uint8Array(L.length)};
+  for(const b of L){if(b.obj!=null){let r=porObj.get(b.obj);if(!r)porObj.set(b.obj,r={id:b.obj,modelo:b.modelo||'',x:Math.round((b.ox??b.x)*10)/10,z:Math.round((b.oz??b.z)*10)/10,tri:0,quitada:false,partes:[]});r.partes.push([M,ids.length]);r.tri+=geo===CYL_G?40:12;}const i=bm.addInstance(gid);o.position.set(b.x,b.y,b.z);o.rotation.set(b.rx||0,b.ry||0,b.rz||0,'YXZ');o.scale.set(b.sx,b.sy,b.sz);o.updateMatrix();bm.setMatrixAt(i,o.matrix);if(mat===MAT)bm.setColorAt(i,c.set(b.color||'#999'));ids.push(i);}
+  bm.castShadow=cast&&!mat.transparent;bm.receiveShadow=true;bm.name='equipamiento';if(porObj.size)bm.userData.conDueno=true;group.add(bm);mallas.push(M);tris+=L.length*(geo===CYL_G?40:12);}
  // (la casilla de 6 m de cada pieza; fuera de la grilla, lo decide `fuera` —engine/visibles.js visibilidadFuera—)
  const setCeldas=(celdas,W,H=Infinity,fuera=null)=>{for(const M of mallas)M.L.forEach((b,i)=>{let v=1;if(celdas){const cx=Math.floor(b.x/6),cz=Math.floor(b.z/6);v=cx<0||cz<0||cx>=W||cz>=H?(!fuera||fuera(b.x,b.z,b.y+b.sy)?1:0):celdas.has(cz*W+cx)?1:0;}
-  if(v!==M.vis[i]){M.vis[i]=v;M.bm.setVisibleAt(M.ids[i],!!v);}});};
- group.userData.tris=tris;return {group,setCeldas,tris};}
+  if(v!==M.vis[i]){M.vis[i]=v;M.bm.setVisibleAt(M.ids[i],!!v&&!M.fuera[i]);}});};
+ const objetos=[...porObj.values()],refrescar=()=>{for(const r of objetos)for(const [M,i] of r.partes){const q=r.quitada?1:0;if(M.fuera[i]!==q){M.fuera[i]=q;M.bm.setVisibleAt(M.ids[i],!!M.vis[i]&&!q);}}};
+ group.userData.tris=tris;return {group,setCeldas,tris,objetos,refrescar};}
 
 // Las piezas como cajas {x0,x1,y0,y1,z0,z1,color} (las casas armadas, vivienda.js): el objeto girado de a 90° y sin
 // piezas inclinadas.

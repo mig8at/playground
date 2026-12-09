@@ -111,7 +111,7 @@ export function equipar(bp){
     if(ult&&libre(ult.x,ult.z,1.5))pon({tipo:'salvavidas',x:ult.x,z:ult.z,ang,hacia:alMar(ult.x,ult.z),largo:Q.salvavidas.lado,fondo:Q.salvavidas.lado,alto:Q.salvavidas.alto});
     if(n++%Q.kiosco.cada===0){const k=pt(Math.max(primera.d,4.5));if(arena(k.x,k.z)&&libre(k.x,k.z,Q.kiosco.lado/2*Math.SQRT2+.3))pon({tipo:'kiosco',x:k.x,z:k.z,ang,hacia:alMar(k.x,k.z),largo:Q.kiosco.lado,fondo:Q.kiosco.lado});}}}}
  // ---- 7. Los hogares (para paradas e hidrantes) y los lugares de vereda donde puede ir algo ----
- const hogares=[...bp.lots.filter(L=>['vivienda','comercio','casa','residencial','oficinas','hotel','hospital','colegio','biblioteca','bomberos','comisaria','objetivo','local'].includes(L.type)).map(L=>({x:L.rect.x+L.rect.w/2,z:L.rect.y+L.rect.h/2,casa:['vivienda','comercio','casa','residencial'].includes(L.type)})),
+ const hogares=[...bp.lots.filter(L=>['vivienda','comercio','casa','residencial'].includes(L.type)).map(L=>({x:L.rect.x+L.rect.w/2,z:L.rect.y+L.rect.h/2,casa:['vivienda','comercio','casa','residencial'].includes(L.type)})),
   ...(I?.lots||[]).filter(L=>L.type==='residencial'&&L.parts).map(L=>({x:L.parts[0].x+L.parts[0].w/2,z:L.parts[0].y+L.parts[0].h/2,casa:true})),...(I?.casas||[]).map(h=>({x:h.x,z:h.z,casa:true}))];
  const lugares=[];// en la vereda: los refugios, junto al cordón (detrás queda el paso libre: CALLE.paso)
  // (hacia: el refugio mira a la calzada —de la fachada al cordón—)

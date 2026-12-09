@@ -11,15 +11,14 @@
      camara: {x, y, z, yaw, pitch, fov (vertical, grados), aspect} —el giro YXZ de three.js: yaw en y, pitch en x—;
      abiertas: {ventanas: [claves], puertas: [claves de engine/estadoMundo.js puertaClave —el lugar de la hoja—]}. */
 import {VANO} from './fachada-medida.js';
-import {RAISE} from './fachada.js';
 import {cuartoDeVentana} from './cortinas.js';
-import {modulosDeFachada,vidrioDeModulo,vanoDeModulo,GRILLA_FACHADA} from './fachada-piezas.js';
+import {modulosDeFachada,vidrioDeModulo,vanoDeModulo,GRILLA_FACHADA,subidaDe} from './fachada-piezas.js';
 
 export const PORTALES={lejos:35,paso:.5,piso:3,margenPuerta:1,pxMin:24};
 const cache=new WeakMap();
 // (el cuarto de detrás de una abertura: su número en el piso y su rectángulo en el plano —x, z del mundo—)
 const cuartoDe=(lv,q)=>({id:`${lv.level}:${lv.rooms.indexOf(q)}`,nivel:lv.level,x0:q.x,x1:q.x+q.w,z0:q.y,z1:q.y+q.h});
-const subida=L=>L.fachada?.escalinata?RAISE:0;
+const subida=subidaDe;
 // Las aberturas del plano y la planta de los edificios (para el rayo), una vez por plano.
 export function aberturasDe(bp){if(cache.has(bp))return cache.get(bp).aberturas;const out=[],F=PORTALES.piso;
  // (2026-11-22, Miguel: «apuntando también a las fachadas como se verán en el 3D»: una ventana del plano está donde la dibuja el

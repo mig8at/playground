@@ -10,12 +10,12 @@
 //  · el vidrio (lo que era transparente), COLOR.material.vidrio, transparente: lo que tapa una ventana es su paño, cerrado de
 //    fábrica (2026-11-22, Miguel: «abrir y cerrar una ventana y que se guarde el estado»): cerrada no se ve adentro ni se
 //    arma lo de adentro —world3d updateInteriors—; abierta, se ve por el vidrio.
-// Lo pintado en las paredes (los grafitis, el mapa de lo pintable) no se toca: es de los jugadores. Se aplica en cada cuadro
+// Lo pintado en las paredes (los grafitis, el mapa de lo pintable, el recuadro de la pared) no se toca: es de los jugadores. Se aplica en cada cuadro
 // y sólo a lo que todavía no lo tiene: lo que se arma al acercarse tampoco llega a verse con textura.
 import * as THREE from 'three';
 import {COLOR,colorDeNombre,armonizar} from '../engine/colores.js';
 
-const SALVO=o=>/^grafiti/.test(o.name||'')||o.name==='mapa-pintable';
+const SALVO=o=>/^grafiti/.test(o.name||'')||o.name==='mapa-pintable'||o.name==='recuadro';// (el recuadro de la pared que se pinta —recuadro3d.js—: su cuadrícula es una textura con transparencia)
 const SUELO={asphalt:'asfalto',sidewalk:'anden',paving:'adoquin',grass:'pasto',court:'cancha'};
 // (el promedio de una textura: dibujada en un lienzo de 1 × 1)
 const promedios=new WeakMap();

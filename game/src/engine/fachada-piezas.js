@@ -17,12 +17,15 @@
 // Puro: sale del plano, sin azar. modulosDeFachada(bp, L) da la lista; cada uno {lote, x, y, dx, dy, k, f, tipo, pieza}.
 import {CELL} from './veredas.js';
 import {ALTURA,esVidriera,PUERTA} from './medidas.js';
-import {facadeStyle,LEGACY,WINDOWS,VIDRIO_PIEZA,VIDRIO_VENTANAL} from './fachada.js';
+import {facadeStyle,LEGACY,WINDOWS,VIDRIO_PIEZA,VIDRIO_VENTANAL,ACABADO,VIDRIERA} from './fachada.js';
 
+export const DOBLE={hueco:.9};// (m: el muro que puede quedar entre las dos ventanas del plano que se juntan en una doble)
 export const GRILLA_FACHADA={casilla:CELL,modulo:2,modulos:3,piso:ALTURA.piso};
-export const PUBLICOS=new Set(['hospital','bomberos','colegio','mercado','biblioteca','cine','comisaria']);
-// El estilo de fachada con el que se arma un edificio: el suyo o, en los públicos y los objetivos, el de siempre.
-export const estiloDeLote=B=>B.fachada&&!PUBLICOS.has(B.type)&&B.type!=='objetivo'?facadeStyle(B.fachada):facadeStyle({estilo:LEGACY.ladrillo||'casona'});
+// El estilo de fachada con el que se arma un edificio: el suyo o, sin fachada, el de siempre. LO QUE SE LEVANTA LA PLANTA BAJA (la
+// escalinata, RAISE): la del estilo con que de verdad se arma (world3d pone raise: fs?.raise). (2026-12-03: sin los edificios públicos ni
+// el objetivo, que no llevaban estilo)
+export const subidaDe=B=>B?.fachada?facadeStyle(B.fachada).raise||0:0;
+export const estiloDeLote=B=>B.fachada?facadeStyle(B.fachada):facadeStyle({estilo:LEGACY.ladrillo||'casona'});
 export const VENTANAL='ventanal';// (la pieza propia del ventanal de vivienda: el 3D le pone su nombre según el material)
 
 const celdas=new WeakMap();
@@ -53,8 +56,14 @@ export function modulosDeFachada(bp,B){const S=CELL,de=loteEn(bp),id=B.id,fs=est
   // abajo»—: en el piso de abajo de un dúplex, la casilla de fachada entera —sus tres módulos con ventana y la planta abierta
   // detrás— es una terraza de TERRAZA.fondo con baranda de vidrio; los costados, paños de vidrio, y el del medio, el paso)
   const detrasK=(k,f)=>{const c=coordDe(k),px=h?c:ex-dx*.3,pz=h?ez-dy*.3:c;return B.levels[f]?.rooms.find(q=>px>q.x&&px<q.x+q.w&&pz>q.y&&pz<q.y+q.h);};
-  const terrazaAt=f=>!!B.duplex&&f===floors-1&&f>=1&&other<0&&[0,1,2].every(k=>winMod(k,f)&&detrasK(k,f)?.abierto);
-  const pairOf=[];for(let f=0;f<floors;f++)pairOf[f]=fs.double&&f>=Math.max(1,f0)&&!balconyAt(f)&&!terrazaAt(f)?(winMod(0,f)&&winMod(1,f)&&freeEdge(f,0)?0:winMod(1,f)&&winMod(2,f)&&freeEdge(f,1)?1:-1):-1;
+  // (2026-12-03: y con ventanas del plano de TERRAZA.ventanaMin o más: el vidrio de la terraza va de lado a lado del módulo y, detrás de una zona
+  // de 2 m —ventanas de 0,8 m—, pasaba por donde el plano dice muro: lib/fugas-luz.js lo midió en un dúplex de la ciudad 1)
+  const anchaK=(k,f)=>{const a=hit(lines[f].w.get(lineKey),coordDe(k));if(!a)return false;const [a0,a1]=aLoLargo(a,h);return a1-a0>=TERRAZA.ventanaMin-1e-6;};
+  const terrazaAt=f=>!!B.duplex&&f===floors-1&&f>=1&&other<0&&[0,1,2].every(k=>winMod(k,f)&&detrasK(k,f)?.abierto&&anchaK(k,f));
+  // (2026-12-01: y sólo si las dos ventanas del plano quedan juntas —a lo sumo DOBLE.hueco de muro entre ellas—: la doble es un solo vidrio
+  // centrado en la junta, y con dos ventanas separadas su vidrio pasaba por donde el plano dice muro —lib/fugas-luz.js lo medía como fuga—)
+  const juntas=(f,k)=>{const a=hit(lines[f].w.get(lineKey),coordDe(k)),b=hit(lines[f].w.get(lineKey),coordDe(k+1));if(!a||!b)return false;if(a===b)return true;const [a0,a1]=aLoLargo(a,h),[b0,b1]=aLoLargo(b,h);return Math.max(a0,b0)-Math.min(a1,b1)<=DOBLE.hueco+1e-6;};
+  const pairOf=[];for(let f=0;f<floors;f++)pairOf[f]=fs.double&&f>=Math.max(1,f0)&&!balconyAt(f)&&!terrazaAt(f)?(winMod(0,f)&&winMod(1,f)&&freeEdge(f,0)&&juntas(f,0)?0:winMod(1,f)&&winMod(2,f)&&freeEdge(f,1)&&juntas(f,1)?1:-1):-1;
   for(let k=0;k<3;k++){const coord=coordDe(k);
    for(let f=f0;f<floors;f++){const win=hit(lines[f].w.get(lineKey),coord),door=f===0?hit(lines[f].d.get(lineKey),coord):null,pon=(tipo,pieza=null)=>out.push({lote:id,x,y,dx,dy,k,f,tipo,pieza});
     if(door&&door.bay){pon('porton');continue;}
@@ -86,17 +95,33 @@ export const PUERTA_VANO={DoorFrame_Wooden:VANO_CALLE,DoorFrame_Trim:VANO_CALLE,
 export const PUERTA_DOBLE_ALTO=PUERTA.alto+PUERTA.dintel;// (el marco hermético: la hoja más el dintel; antes 2,6, con la banderola)
 // El balcón: el marco de una puerta sencilla, sin hoja (se sale caminando), y sólo delante de estos cuartos.
 // (la terraza del dúplex: el paso, el marco metálico de una puerta sin hoja; los costados, paños de vidrio entero)
-export const TERRAZA={fondo:1.4,paso:'DoorFrame_Metal_Single',vidrio:'Metal_FullWindow',baranda:1.05};
+// (rejas: la baranda de la terraza —2026-11-24, Miguel: «los balcones… los dejas como si fueran vidrios, de pronto por el estilo
+// moderno; déjalos mejor como barandas»—: la de barrotes de lib/downtown3d.js BARANDA, también en el frente del balcón común, y
+// no un paño de vidrio bajo ni el antepecho macizo Trim_Wall_Guard)
+export const TERRAZA={fondo:1.4,ventanaMin:1.2,paso:'DoorFrame_Metal_Single',vidrio:'Metal_FullWindow',baranda:1.05,rejas:'Baranda_Barrotes'};
 export const BALCON_MARCO='DoorFrame_Trim',BALCON_DELANTE=new Set(['dormitorio','sala','sala_cocina','estudio','habitacion','habitacion_h','oficina','abierta','reuniones','comedor']);
 // (el módulo RECORTADO por un muro de 25 cm que llega en la esquina —engine/grafo-muros.js recortarModulos—: su vano y su pieza
 // van en los 2 − r m que sobran, del lado contrario al muro: x' = d + x·e, con e = (2 − r)/2 y d = −lado·r/2)
 export const RECORTE=m=>m.recorte?{e:(2-m.recorte.r)/2,d:-m.recorte.lado*m.recorte.r/2}:null;
+// LO QUE NO SE PINTA DE UN MÓDULO, AJUSTADO A LA PIEZA (2026-11-24, Miguel: «aprovechar toda la pared: las ventanas quedan con un padding;
+// que la grilla vaya hasta el borde del marco de la ventana»). vanoDeModulo es la caja de lo que ocupa —con CERCO: 16 cm a cada lado y
+// 24 abajo— y la siguen usando los portales y los cortes de muro; para pintar, una ventana es lo que de verdad arma fachada3d.js: el
+// vidrio con su marco (ACABADO.marco), el alféizar debajo y el dintel encima, cada uno con lo que sobra a sus lados —tres rectángulos—.
+// La vidriera de la planta baja no lleva alféizar ni dintel. Los demás módulos —puertas, balcones—, su vano de siempre.
+// Devuelve [[x0, x1, y0, y1], …] desde el centro del módulo y su piso, con el recorte de la esquina ya puesto.
+export function huecosDeModulo(m){const R=RECORTE(m),rx=x=>R?R.d+x*R.e:x,cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+ const vidrioDe=m.tipo==='ventana'||m.tipo==='doble'?vidrioCrudo(m):m.tipo==='terraza'&&m.pieza!==TERRAZA.paso?VIDRIO_PIEZA[m.pieza]:null;
+ if(!vidrioDe){const v=vanoSinRecorte(m);return v?[[rx(v[0]),rx(v[1]),v[2],v[3]]]:[];}
+ const g=vidrioDe,x1=m.tipo==='doble'?3:1,F=ACABADO.marco,S=ACABADO.alfeizar,D=ACABADO.dintel,V=[g[0]-F,g[1]+F,g[2]-F,g[3]+F];
+ const out=[V,[V[0]-S.sobra,V[1]+S.sobra,V[2]-S.alto,V[2]],[V[0]-D.sobra,V[1]+D.sobra,V[3],V[3]+D.alto]];
+ return out.map(r=>[rx(cl(r[0],-1,x1)),rx(cl(r[1],-1,x1)),cl(r[2],0,3),cl(r[3],0,3)]).filter(r=>r[1]-r[0]>.005&&r[3]-r[2]>.005);}
 export function vanoDeModulo(m){const v=vanoSinRecorte(m),R=RECORTE(m);return v&&R?[R.d+v[0]*R.e,R.d+v[1]*R.e,v[2],v[3]]:v;}
 function vanoSinRecorte(m){const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
  if(m.tipo==='ventana'||m.tipo==='doble'){const g=vidrioCrudo(m),x1=m.tipo==='doble'?3:1;return g?[cl(g[0]-CERCO.lado,-1,x1),cl(g[1]+CERCO.lado,-1,x1),cl(g[2]-CERCO.abajo,0,3),cl(g[3]+CERCO.arriba,0,3)]:[-1,x1,.3,2.8];}
  if(m.tipo==='puerta')return PUERTA_VANO[m.pieza]||[-1,1,0,3];
  if(m.tipo==='puerta_doble'){const a=cl(PUERTA.doble.ancho/2+PUERTA.jamba(PUERTA.doble.ancho/2),0,1);return [-a,a,0,PUERTA_DOBLE_ALTO];}
- if(m.tipo==='vidriera'||m.tipo==='porton')return [-1,1,0,3];
+ if(m.tipo==='vidriera')return [-1+VIDRIERA.muro,1-VIDRIERA.muro,0,3];/* (2026-11-28: con su pared a los lados —fachada.js VIDRIERA—, que se pinta) */
+ if(m.tipo==='porton')return [-1,1,0,3];
  // (2026-11-22, Miguel: «esto debería ser lineal, sin sobreposiciones: ¿por qué el morado baja más de su planta?»: el
  // balcón ocupaba desde −0,15 —el canto de su losa— y se metía 15 cm en el piso de abajo. La losa sale hacia afuera, delante
  // del muro: en el plano de la fachada el vano es la puerta, de su piso al de arriba, como todo módulo)
@@ -108,3 +133,4 @@ function vanoSinRecorte(m){const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
  return null;}
 export function vidrioDeModulo(m){const g=vidrioCrudo(m),R=RECORTE(m);return g&&R?[R.d+g[0]*R.e,R.d+g[1]*R.e,g[2],g[3]]:g;}
 function vidrioCrudo(m){if(m.tipo==='terraza'&&m.pieza!==TERRAZA.paso)return VIDRIO_PIEZA[m.pieza]||null;if(m.tipo==='ventana')return m.pieza===VENTANAL?VIDRIO_VENTANAL:VIDRIO_PIEZA[m.pieza]||null;if(m.tipo==='doble'){const g=VIDRIO_PIEZA[m.pieza];return g?[g[0]+1,g[1]+1,g[2],g[3]]:null;}return null;}
+

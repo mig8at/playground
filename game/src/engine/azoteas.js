@@ -5,7 +5,7 @@
 // con las reglas del juego —las azoteas son por donde se escapa el ladrón (validar-azoteas)—:
 //  · nada a menos de AZOTEA.objetos.borde del borde del techo: la pista para tomar carrera y saltar queda libre (las
 //    materas, bajas —se pasan por encima—, van junto al pretil);
-//  · la salida del ascensor (el núcleo con ascensor) libre, con AZOTEA.objetos.salida de holgura;
+//  · la salida de la escalera (el núcleo) libre, con AZOTEA.objetos.salida de holgura;
 //  · el piso libre de la azotea, conectado: se llega de la salida a todo el borde (validar-azoteas-objetos);
 //  · lo que ocupan, a lo sumo AZOTEA.objetos.ocupa del techo.
 // Cada objeto: {tipo, x, z (centro), w, d (medidas en planta, x y z), alto, giro (0 | 90)}. Determinista por semilla.
@@ -21,9 +21,8 @@ export const cajaDe=o=>({x0:o.x-o.w/2,x1:o.x+o.w/2,z0:o.z-o.d/2,z1:o.z+o.d/2});
 
 export function amoblarAzoteas(bp){for(const [li,L] of bp.lots.entries()){delete L.azotea;if(!L.parts?.length||L.fachada?.techo==='mansarda'||(L.floors||0)<2)continue;
  const r=rng(mix(bp.seed,bp.team||0,li,7717)),B=O().borde,objs=[],libre=[];
- // la salida del ascensor, libre
- // (y la de la escalera: desde el 2026-11-22 sube a la azotea en todo techo plano de dos pisos o más —town3d, la caseta—)
- const core=L.levels?.find(l=>l.core?.lift)?.core||(L.floors>=2&&!L.mansarda?L.levels?.find(l=>l.core)?.core:null);if(core)libre.push({x0:core.x-O().salida,x1:core.x+core.w+O().salida,z0:core.y-O().salida,z1:core.y+core.h+O().salida});
+ // la salida de la escalera, libre (desde el 2026-11-22 sube a la azotea en todo techo plano de dos pisos o más —town3d, la caseta—)
+ const core=L.floors>=2&&!L.mansarda?L.levels?.find(l=>l.core)?.core:null;if(core)libre.push({x0:core.x-O().salida,x1:core.x+core.w+O().salida,z0:core.y-O().salida,z1:core.y+core.h+O().salida});
  const area=L.parts.reduce((a,p)=>a+p.w*p.h,0);let ocupa=0;
  const poner=(o,margen)=>{const c=cajaDe(o);if(!dentro(L.parts,c.x0,c.z0,c.x1,c.z1,margen))return false;if(libre.some(q=>choca(c,q))||objs.some(q=>choca(c,cajaDe(q),O().paso)))return false;
   if(ocupa+o.w*o.d>area*O().ocupa)return false;objs.push(o);ocupa+=o.w*o.d;return true;};

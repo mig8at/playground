@@ -1,11 +1,9 @@
 // ======== Las viviendas (2026-10-17): los apartamentos y las casas como lugares de la ciudad ========
-// Lo que se compra (engine/propiedad.js) y donde vive cada familia (sociedad.js). Lo mide validar-viviendas. Puro y
+// Lo que se compra (engine/propiedad.js). Lo mide validar-viviendas. Puro y
 // determinista. (2026-11-22: sin lo del juego de policías y ladrones —lo robable de cada vivienda y el visor para espiar—,
 // que quedó en before/)
 //  · viviendasDe(bp): cada vivienda con su(s) puerta(s) de entrada —la del apartamento al pasillo; las de afuera de la
 //    casa— y el punto de afuera, frente a cada una (a AFUERA m), hacia la puerta;
-//  · enCasa(tramos, t): ¿hay gente? Los tramos de cada vivienda salen de las familias (sociedad.js ocupacionSociedad;
-//    hasta el 2026-10-17 eran una tirada al azar por ronda).
 import {cuerpoCasa} from './circulacion.js';
 import {casaAMundo} from './entradas.js';
 
@@ -18,8 +16,7 @@ export function viviendasDe(bp){const out=[];
  // los apartamentos: por piso de arriba, cada unidad y su puerta al pasillo (o al núcleo)
  bp.lots.forEach((L,li)=>{for(const lv of L.levels||[]){if(lv.level===0||!lv.units?.length)continue;
   for(const u of lv.units){const cuartos=lv.rooms.filter(r=>r.unit===u.n);if(!cuartos.length)continue;const ids=new Set(cuartos.map(r=>r.id)),dentro=(x,z)=>cuartos.some(r=>x>r.x&&x<r.x+r.w&&z>r.y&&z<r.y+r.h);
-   // (la del ascensor —un penthouse, engine/duplex.js: llega directo a la casa— también es entrada, pero se llega en ascensor)
-   const puertas=lv.doors.filter(d=>ids.has(d.a)!==ids.has(d.b)).map(d=>({...puertaDe(d.x0,d.y0,d.x1,d.y1,(x,z)=>!dentro(x,z)),...(d.a==='nucleo'||d.b==='nucleo'?{ascensor:true}:{})}));
+   const puertas=lv.doors.filter(d=>ids.has(d.a)!==ids.has(d.b)).map(d=>({...puertaDe(d.x0,d.y0,d.x1,d.y1,(x,z)=>!dentro(x,z))}));
    out.push({id:`L${li}:${u.n}`,tipo:'apto',lote:li,nivel:lv.level,apto:u.n,edificio:L.name,puertas,cuartos:cuartos.length});}}});
  // las casas de la ciudad (lotes «casa», 2026-10-17: antes no eran viviendas y su puerta se abría para cualquiera): una
  // sola planta, sus puertas a la calle (y al patio)
@@ -32,6 +29,3 @@ export function viviendasDe(bp){const out=[];
   for(const lv of P.levels.filter(l=>l.level===0))for(const d of lv.doors.filter(d=>d.street||d.b==='calle'||d.patio)){const [ax,az]=aM(...(d.axis==='u'?[d.from,d.at]:[d.at,d.from])),[bx,bz]=aM(...(d.axis==='u'?[d.from+d.len,d.at]:[d.at,d.from+d.len]));puertas.push(puertaDe(ax,az,bx,bz,(x,z)=>!dentro(x,z)));}
   out.push({id:`C${ci}`,tipo:'casa',casa:ci,direccion:h.direccion?.texto||null,puertas,cuartos:P.levels.reduce((a,l)=>a+l.rooms.length,0)});});
  return out;}
-
-// quién está en casa: los tramos [t0, t1, conGente] de una vivienda (sociedad.js ocupacionSociedad), en el segundo t
-export const enCasa=(tramos,t)=>!!tramos?.find(([t0,t1])=>t>=t0&&t<t1)?.[2];

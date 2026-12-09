@@ -1,7 +1,7 @@
 /* Los barrios residenciales de la montaña (FUGA, 2026-10-11): los edificios de las manzanas de la grilla, con varios
    pisos como en la ciudad pero residenciales, y un parque chico alrededor (pasto, senderos, árboles, bancas, faroles).
    Se arman con el mismo código de la ciudad (buildWorld de world3d.js: fachadas del paquete downtown, pisos, cuartos,
-   muebles, escaleras y ascensores). Ese código trabaja en una grilla desde (0, 0) con el piso en y = 0, así que cada
+   muebles y escaleras). Ese código trabaja en una grilla desde (0, 0) con el piso en y = 0, así que cada
    barrio (los edificios de un mismo nivel, plan.isla.barrios) se arma en su marco local y su grupo se corre a su lugar:
    (ox·6, nivel, oy·6). Lo demás del marco (calles, otros escalones) va como `vacio`: no se dibuja nada ahí.
    Las consultas (piso, choques, adentro) pasan del mundo al marco local del barrio que toque. */
@@ -22,7 +22,7 @@ export function createBarrios(plan,{downtown=null,nature=null,furniture=null,ocu
   for(const [x,y] of celdas){kind[y*W+x]=K.plaza;vacio[y*W+x]=0;}
   // Un parque por mitad de manzana (su rectángulo), como jardín (buildWorld con barrio): pasto entero con árboles,
   // arbustos, alguna banca y un farol cada tres casillas; las casillas del edificio quedan como edificio. Sin publicidad.
-  const map={W,H,seed:Math.round(b.nivel*100)+b.ox*7+b.oy*13,kind,blocks:[],sites:[],houses:[],hideouts:[],thiefSpawns:[],station:null,parks:b.parques,names:null};
+  const map={W,H,seed:Math.round(b.nivel*100)+b.ox*7+b.oy*13,kind,blocks:[],houses:[],contenedores:[],llegadas:[],parks:b.parques,names:null};
   const world=buildWorld(map,{plan:{lots:b.lotes,courts:[],isla:null,entrega:plan.entrega},downtown,nature,furniture,vacio,barrio:true,mobiliario});
   const ox=b.ox*CELL,oz=b.oy*CELL,y=b.nivel+ALZA;world.group.position.set(ox,y,oz);group.add(world.group);
   lista.push({world,ox,oz,y,x1:ox+W*CELL,z1:oz+H*CELL,celdas:new Set(celdas.map(([x,y])=>x+','+y))});}

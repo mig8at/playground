@@ -31,13 +31,28 @@ export const DOUBLES={no:{p:null,t:'No',tris:0},rojaBlanca:{p:'Brick_RedWhite_Do
 // El vidrio de cada pieza de ventana (simples y dobles): [x0, x1, y0, y1] en m, con la pieza en su origen —el centro del
 // módulo, el piso del nivel—. MEDIDO en los .gltf del paquete (2026-10-16; validar-fachada3d lo compara): de acá salen
 // las cortinas de cada ventana dibujada (town3d).
-export const VIDRIO_PIEZA={Brick_Window_Trim:[-.5,.5,.31,2.32],Brick_Window_Trim_Single:[-.23,.23,.59,1.89],Brick_Window_Square_Single:[-.22,.22,.61,1.85],Trim_Window:[-.5,.49,1.15,2.21],
+export const VIDRIO_GLTF={Brick_Window_Trim:[-.5,.5,.31,2.32],Brick_Window_Trim_Single:[-.23,.23,.59,1.89],Brick_Window_Square_Single:[-.22,.22,.61,1.85],Trim_Window:[-.5,.49,1.15,2.21],
  Metal_FullWindow:[-.9,.9,.06,2.7],Metal_Window_Half:[-.9,.9,.06,2.7],Brick_RedWhite_DoubleWindow:[-.99,.99,.44,2.32],Brick_Window_CurvedDouble:[-1.15,1.15,.56,2.15],
  Brick_Inset_Window:[-.78,.78,.8,2.04],Brick_Inset_Window_Curved:[-.78,.78,.84,2.21],Brick_Inset_Window_Curved_Small:[-.38,.38,.68,1.83],Metal_Window:[-1.43,1.43,.04,2.43],
  // (las vidrieras de planta baja —2026-11-22, Miguel: «todas las ventanas se pueden poner opacas, así sean de negocios»—, del .gltf)
  Metal_FirstFloor_Window:[-.9,.9,.52,2.94],Trim_FirstFloor_Window_001:[-.94,.94,.62,2.85]};
+// EL TOPE DEL VIDRIO (2026-11-24, Miguel: «las ventanas a lo alto, que tengan un espacio del techo»): ningún vidrio pasa de
+// VIDRIO_TOPE sobre el piso de su nivel —las vidrieras del paquete llegaban a 2,94 y el muro cortina a 2,70, contra el cielo
+// raso de 2,90—; arriba va muro (fachada3d piezaBase recorta el vidrio de la pieza igual). VIDRIO_PIEZA es el vidrio que se dibuja.
+export const VIDRIO_TOPE=2.5;
+// El acabado de las piezas de fachada (lib/fachada3d.js las arma con esto): el marco alrededor del vidrio, lo que sale, el alféizar y el
+// dintel —alto, lo que sale del muro y lo que sobra a cada lado del vano—, el zócalo y la capa. (2026-11-24: se mudó de lib/fachada3d.js)
+export const ACABADO={marco:.08,saliente:.05,alfeizar:{alto:.06,sale:.1,sobra:.08},dintel:{alto:.12,sale:.06,sobra:.06},zocalo:.8,capa:.1};
+// EL MURO A LOS LADOS DE LA VIDRIERA (2026-11-28, Miguel: «un pequeño espacio entre dos ventanas da continuidad a un dibujo»): la vidriera del
+// paquete llenaba su módulo de 2 m y entre ella y la puerta, o entre dos vidrieras, quedaban 20 cm de muro. Ahora deja VIDRIERA.muro a cada
+// lado —60 cm entre dos vidrieras—: el vidrio se recorta a lo ancho igual que a lo alto (vidrioEnX; fachada3d piezaBase hace lo mismo).
+export const VIDRIERA={muro:.3};
+export const vidrioEnX=(nombre,a,b)=>{if(!/FirstFloor_Window/.test(nombre))return [a,b];const m=1-VIDRIERA.muro-ACABADO.marco;return [Math.max(a,-m),Math.min(b,m)];};
+export const VIDRIO_PIEZA=Object.fromEntries(Object.entries(VIDRIO_GLTF).map(([k,g])=>[k,[...vidrioEnX(k,g[0],g[1]),g[2],Math.min(g[3],VIDRIO_TOPE)]]));
 // (el ventanal de vivienda —fachada3d VENTANAL, una pieza propia, sin modelo del paquete—: su vidrio, como los de arriba)
-export const VIDRIO_VENTANAL=[-.75,.75,.9,2.7];
+// (2026-11-24, Miguel: «valida la altura de las ventanas, creo que están muy pegadas al techo»: el dintel a 2,4 m —antes 2,7, a 30 cm del
+// piso de arriba—; el antepecho sigue en 0,9)
+export const VIDRIO_VENTANAL=[-.75,.75,.9,2.4];
 export const AWNINGS={no:null,rojo:'#c0392b',verde:'#2e7d32',azul:'#1f5f99',naranja:'#d98c1f',morado:'#7b3f8c',petróleo:'#2a7f7a',vino:'#7a2e3a'};
 // La escalinata: la planta baja levantada (m) y, en cada puerta de calle, una escalera de concreto de 1 m de fondo (lo
 // que mide la vereda) con barandas.

@@ -26,12 +26,13 @@ const modelo=(kit,m)=>{if(m in modelos)return modelos[m];const f=KIT[kit].dir+m+
 const med={entradas:0,porModelo:{},fallasRev:{}};
 for(let s=S0;s<S0+N;s++){const bp=generateBlueprint({seed:s,team:3}),E=contrato(bp),V=bp.vegetacion,id={semilla:s};med.entradas+=E.length;
  if(JSON.stringify(contrato(generateBlueprint({seed:s,team:3})))!==JSON.stringify(E))falla('el contrato cambia entre dos corridas de la misma semilla',id);
- const placas=[...bp.lots,...(bp.isla.lots||[]).filter(l=>l.levels)].reduce((n,L)=>n+(L.levels?.find(l=>l.level===0)?.doors||[]).filter(d=>d.street&&d.direccion).length,0)+(bp.isla.casas||[]).filter(h=>h.direccion).length;
+ const placas=[...bp.lots,...(bp.isla.lots||[]).filter(l=>l.levels)].reduce((n,L)=>n+(L.levels?.find(l=>l.level===0)?.doors||[]).filter(d=>d.street&&d.direccion).length,0)+(bp.isla.casas||[]).filter(h=>h.direccion).length
+  +bp.lots.reduce((n,L)=>n+(L.levels||[]).reduce((m,lv)=>m+lv.doors.filter(d=>/^Apto /.test(d.etiqueta||'')).length,0),0);/* (y una por cada puerta de departamento —2026-11-24—) */
  const n2d=V.arboles.length+V.palmeras.length+V.sombrillas.length+bp.equipamiento.length+(bp.botines||[]).length+placas;
  for(const e of bp.equipamiento)if(!OBJETO_EQUIPO[e.tipo])falla('pieza del equipamiento sin objeto en el 3D',{...id,tipo:e.tipo});
  if(E.length!==n2d)falla('el contrato no tiene una entrada por cada cosa del plano',{...id,plano:n2d,contrato:E.length});
  for(const e of E){med.porModelo[e.modelo]=(med.porModelo[e.modelo]||0)+1;
-  if(e.kit==='placa'){if(!/^(Cl|Kr|Ac|Ak) /.test(e.texto||''))falla('placa sin dirección',{...id});}
+  if(e.kit==='placa'){if(!/^(Cl|Kr|Ac|Ak|Apto) /.test(e.texto||''))falla('placa sin dirección',{...id});}
   else if(e.kit==='objeto'){if(!OBJETOS[e.modelo])falla('objeto que no está en el catálogo',{...id,modelo:e.modelo});}
   else{if(!modelo(e.kit,e.modelo))falla('modelo sin su OBJ',{...id,modelo:e.modelo});if(!KIT[e.kit].lista.includes(e.modelo))falla('modelo que el 3D no carga',{...id,modelo:e.modelo,kit:e.kit});}}
  // lo que dibujaría el 3D (con el suelo en 0: la altura la da el 3D, se revisa en el navegador)

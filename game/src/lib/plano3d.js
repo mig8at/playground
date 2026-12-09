@@ -9,6 +9,8 @@ import {contrato,PLACA} from '../engine/contrato3d.js';
 import {colisiones,indiceColisiones,distForma} from '../engine/colisiones.js';
 import {OBJETOS,placeParts,partsMesh,partsBatched} from './objetos3d.js';
 import {plantInstances,plantBatched} from './nature3d.js';
+import {hojaDePlacas,COLS,PORLAMINA,AZUL,FONDO} from './placas2d.js';
+import {etiquetar} from './capas3d.js';
 import {dibujarPintura} from './pintura3d.js';
 const PLANA=new Set(['banca','papelera','kiosco','parada','salvavidas','hidrante']);
 
@@ -54,7 +56,7 @@ export function afinado(M,f){if(Math.abs(f-1)<.01)return M;let c=AFINADOS.get(M)
 // dibujar), sx, sy, px, pz, py0, ancho, alto, tronco, tx, tz (dónde quedó el tronco)}.
 export function ubicar(e,modelos){
  if(e.kit==='objeto'){const ps=piezasDe(e);if(!ps)return null;return {piezas:ps,...medidaPiezas(ps)};}
- if(e.kit==='placa')return {placa:true,ancho:e.o.w,fondo:e.o.d,alto:PLACA.alto};
+ if(e.kit==='placa')return {placa:true,ancho:e.o.w,fondo:e.o.d,alto:e.alto??PLACA.alto};
  const M0=modelos?.[e.modelo],b=M0?.box;if(!b)return null;const w=Math.max(b.max.x-b.min.x,b.max.z-b.min.z),h=b.max.y-b.min.y;if(!(w>0&&h>0))return null;
  const sx=e.copa/w,sz=(e.copaAncho??e.copa)/w,sy=e.alto/h,T0=troncoModelo(M0),M=e.tronco&&T0?afinado(M0,e.tronco/(T0.w*sx)):M0,T=M===M0?T0:troncoModelo(M,T0);
  const lx=(T?T.cx:(b.min.x+b.max.x)/2)*sx,lz=(T?T.cz:(b.min.z+b.max.z)/2)*sz,c=Math.cos(e.ang),s=Math.sin(e.ang),px=e.x-(lx*c+lz*s),pz=e.z-(-lx*s+lz*c);
@@ -66,6 +68,8 @@ export function dibujarPlano(bp,{kits={},suelo=()=>0}={}){
  const group=new THREE.Group(),esperado=contrato(bp),registro=[],modelos={};
  for(const k of Object.values(kits))if(k)for(const [n,m] of Object.entries(k))if(m?.box)modelos[n]=m;
  const plantas=new Map(),nombres=new Map(),piezas=[],placas=[];
+ // (las capas —capas3d.js—: cada objeto del equipamiento, por su modelo: el alumbrado, los semáforos y lo demás de la calle)
+ const capaDeObjeto=m=>/^farol/.test(m)?'calle:alumbrado':m==='semaforo'?'calle:semaforos':'calle:mobiliario',piezasPor=new Map(),poner=(m,ps)=>{const k=capaDeObjeto(m);(piezasPor.get(k)||piezasPor.set(k,[]).get(k)).push(...ps);};
  for(const e of esperado){const u=ubicar(e,modelos),y=suelo(e.x,e.z);
   if(!u){registro.push({id:e.id,modelo:e.modelo,falta:true});continue;}
   if(e.kit==='placa'){const yp=suelo(e.dentro.x,e.dentro.z)+e.altura;placas.push({...e,y:yp});registro.push({id:e.id,modelo:'placa',x:e.x,y:yp,z:e.z,ry:e.ang,ancho:u.ancho,fondo:u.fondo,alto:u.alto,texto:e.texto});continue;}
@@ -75,49 +79,54 @@ export function dibujarPlano(bp,{kits={},suelo=()=>0}={}){
   // bajo la más baja; así ninguna esquina se hunde ni deja ver por debajo)
   if(e.kit==='objeto'){let yb=y,losa=null;
    if(PLANA.has(e.modelo)){const c=Math.cos(e.ang||0),sn=Math.sin(e.ang||0),a=u.ancho/2,b=u.fondo/2,hs=[[-a,-b],[a,-b],[a,b],[-a,b]].map(([du,dv])=>suelo(e.x+du*c+dv*sn,e.z-du*sn+dv*c));
-    const hmax=Math.max(y,...hs),hmin=Math.min(y,...hs);if(hmax-hmin>.02){yb=hmax;losa={y0:+(hmin-.05).toFixed(3),y1:+hmax.toFixed(3)};piezas.push({x:e.x,y:losa.y0,z:e.z,ry:e.ang||0,sx:u.ancho+.12,sy:losa.y1-losa.y0,sz:u.fondo+.12,color:'#b9b4aa'});}}
-   if(e.modelo!=='cebra')piezas.push(...placeParts(u.piezas,{x:e.x,y:yb+(e.y0||0),z:e.z,ry:e.ang}));registro.push({id:e.id,modelo:e.modelo,x:e.x,y:yb,z:e.z,ry:e.ang,ancho:u.ancho,fondo:u.fondo,alto:u.alto,...(losa?{losa}:{})});}
+    const hmax=Math.max(y,...hs),hmin=Math.min(y,...hs);if(hmax-hmin>.02){yb=hmax;losa={y0:+(hmin-.05).toFixed(3),y1:+hmax.toFixed(3)};poner(e.modelo,[{x:e.x,y:losa.y0,z:e.z,ry:e.ang||0,sx:u.ancho+.12,sy:losa.y1-losa.y0,sz:u.fondo+.12,color:'#b9b4aa',obj:e.id,modelo:e.modelo,ox:e.x,oz:e.z}]);}}
+   if(e.modelo!=='cebra')poner(e.modelo,placeParts(u.piezas,{x:e.x,y:yb+(e.y0||0),z:e.z,ry:e.ang},{obj:e.id,modelo:e.modelo,ox:e.x,oz:e.z}/* (cada pieza, de su objeto: una fila por farol, semáforo, banca… —objetos3d partsBatched—) */));registro.push({id:e.id,modelo:e.modelo,x:e.x,y:yb,z:e.z,ry:e.ang,ancho:u.ancho,fondo:u.fondo,alto:u.alto,...(losa?{losa}:{})});}
   else{nombres.set(u.M,e.modelo);(plantas.get(u.M)||plantas.set(u.M,[]).get(u.M)).push({x:u.px,y:y+u.py0,z:u.pz,ry:e.ang,sx:u.sx,sy:u.sy,sz:u.sz,tint:e.tint});
    registro.push({id:e.id,modelo:e.modelo,x:u.tx,y,z:u.tz,ry:e.ang,ancho:u.ancho,fondo:u.fondo,alto:u.alto,tronco:u.tronco});}}
  // las luces (para las de noche del demo): la luminaria del farol de calle, en la punta del brazo; la del de parque, arriba
  const lights=[];for(const e of esperado){if(e.modelo!=='farol'&&e.modelo!=='farol_parque')continue;const k=e.alto&&e.modelo==='farol'?e.alto/OBJETOS.farol.alto():1,y=suelo(e.x,e.z),lz=e.modelo==='farol'?1.15*k:0;
   lights.push({x:e.x+lz*Math.sin(e.ang),y:y+(e.modelo==='farol'?4.2*k:3.15),z:e.z+lz*Math.cos(e.ang)});}
  // (cada planta, descartable sola: plantBatched —con una InstancedMesh por modelo nunca se descartaba ninguna—)
- const lotes=[];for(const [M,items] of plantas){const b=plantBatched({m:M},'m',items,group);if(b){b.modelo=nombres.get(M);lotes.push(b);}}
+ const ARBOL=/tree|pine|palm|birch|willow|arbol|pino|palmera/i;
+ const lotes=[];for(const [M,items] of plantas){const modelo=nombres.get(M),b=plantBatched({m:M},'m',items,group,{capa:ARBOL.test(modelo||'')?'naturaleza:arboles':'naturaleza:plantas'});if(b){b.modelo=modelo;lotes.push(b);}}
  // (los árboles se pueden ocultar: la vista de arriba no los quiere —2026-10-18, Miguel: «oculta todos los árboles»—)
- const ARBOL=/tree|pine|palm|birch|willow|arbol|pino|palmera/i,setArboles=on=>{for(const b of lotes)if(ARBOL.test(b.modelo||''))for(const m of b.meshes)m.visible=on;};
- const setCeldas=(celdas,W,H,fuera)=>{for(const b of lotes)b.setCeldas(celdas,W,6,H,fuera);equipo?.setCeldas(celdas,W,H,fuera);};
+ const setArboles=on=>{for(const b of lotes)if(ARBOL.test(b.modelo||''))for(const m of [...b.meshes,b.cartel].filter(Boolean))m.visible=on;};
+ const setCeldas=(celdas,W,H,fuera)=>{for(const b of lotes)b.setCeldas(celdas,W,6,H,fuera);for(const q of equipos)q.setCeldas(celdas,W,H,fuera);};
  // (cada planta, su versión de lejos según dónde está la cámara —nature3d plantBatched setLejos—)
- const setLejos=(x,z)=>{for(const b of lotes)b.setLejos?.(x,z);};
+ const setLejos=(x,z,y)=>{for(const b of lotes)b.setLejos?.(x,z,y);};
  // (2026-10-16, medido en el navegador sin ventana —validar-3d—: todo el equipamiento del mundo iba en una malla por pieza
  // y color —350 mil triángulos también desde adentro de un edificio—; ahora por baldosas de 144 m: la cámara deja afuera
  // las que no mira y la niebla —niebla3d.js— las que quedan detrás de ella)
  // (2026-11-23: en mallas por lotes —objetos3d partsBatched—: cada pieza se descarta sola, también en el pase de sombras)
- const equipo=piezas.length?partsBatched(piezas):null;if(equipo)group.add(equipo.group);
- const pintura=dibujarPintura(bp.pintura||[],suelo);group.add(pintura.mesh);
- if(placas.length)group.add(dibujarPlacas(placas));
+ // (2026-11-26: una malla por lotes por capa —alumbrado, semáforos, mobiliario—, para poder quitar cada una sola)
+ const equipos=[],filas=[];for(const [capa,ps] of piezasPor){if(!ps.length)continue;const q=partsBatched(ps);etiquetar(q.group,capa);group.add(q.group);equipos.push(q);const parte=capa.split(':')[1];for(const r of q.objetos)filas.push(Object.assign(r,{tipo:'calle',parte,piso:0,material:r.modelo}));}
+ // (el catálogo —lib/piezas3d.js—: cada objeto del equipamiento, una fila; refrescarPiezas aplica lo quitado)
+ const refrescarPiezas=()=>{for(const q of equipos)q.refrescar();};
+ const pintura=dibujarPintura(bp.pintura||[],suelo);etiquetar(pintura.mesh,'calle:suelo');group.add(pintura.mesh);
+ if(placas.length)group.add(etiquetar(dibujarPlacas(placas),'calle:placas'));
  // las colisiones: las del 2D (colisiones.js, COLISION de medidas.js), cada una con la altura del suelo donde está.
  // collide(x, z, r, pies): ¿un círculo de radio r con los pies a esa altura toca algo que no se salta?
  const {lista:choques}=colisiones(bp);for(const c of choques)c.y=suelo(c.x,c.z);const I=indiceColisiones(choques);
  const collide=(x,z,r,pies=-Infinity)=>{for(const [f,c] of I.cerca(x,z)){if(pies-c.y>=c.alto-.05)continue;if(distForma(f,x,z)<r)return c;}return null;};
  const dispose=()=>{group.traverse(o=>{if(o.isInstancedMesh||o.isBatchedMesh)o.dispose();});};
- return {group,registro,esperado,lights,choques,collide,dispose,setCeldas,setArboles,setLejos};}
+ return {group,piezas:filas,refrescarPiezas,registro,esperado,lights,choques,collide,dispose,setCeldas,setArboles,setLejos,plantas:()=>lotes.flatMap(b=>b.estado())};}
 
-// Las placas de dirección: una textura de texto por cada PORLAMINA placas (cada una, PX × PY píxeles: la vía arriba —«CALLE
-// 7»— y el número grande abajo —«# 21-52»—, azul sobre blanco hueso con su borde), una malla de caras por lámina y, atrás,
-// el marco azul (una caja un poco más grande).
-const PX=256,PY=100,COLS=8,FILAS=40,PORLAMINA=COLS*FILAS,AZUL='#1d3a5c',FONDO='#f7f3e8';
+// Las placas de dirección: una malla de caras por lámina de PORLAMINA placas y, atrás, el marco azul (una caja un poco más grande).
+// (SIN TEXTURA EN EL MAPA —2026-11-26, Miguel: «todo lo que son texturas sácalas del mapa, déjalas ahí como en catálogo mientras; ya
+// después miramos cómo las integramos; por ahora lo importante es la optimización»—: con TEXTURAS_MAPA.placas en false, la cara es lisa,
+// del color de fondo de la placa, sin el texto; el texto —la vía y el número— se ve en el catálogo, sección Placas, dibujado por
+// placas2d.js. Eran dos hojas de 2048 × 4000 y 2048 × 3600 píxeles, unos 80 MB de la tarjeta con sus mipmaps. Con true vuelve el texto, como
+// se pidió el 2026-11-24 —«me gustaría ver el número de la puerta»—)
+export const TEXTURAS_MAPA={placas:false};
 function dibujarPlacas(lista){const g=new THREE.Group(),marcos=[];
- for(let l0=0;l0<lista.length;l0+=PORLAMINA){const L=lista.slice(l0,l0+PORLAMINA),filas=Math.ceil(L.length/COLS),cv=document.createElement('canvas');cv.width=COLS*PX;cv.height=filas*PY;const c=cv.getContext('2d');
-  L.forEach((p,i)=>{const x=(i%COLS)*PX,y=Math.floor(i/COLS)*PY,r=14;c.fillStyle=AZUL;c.beginPath();c.roundRect(x+2,y+2,PX-4,PY-4,r);c.fill();c.fillStyle=FONDO;c.beginPath();c.roundRect(x+8,y+8,PX-16,PY-16,r-5);c.fill();
-   c.fillStyle=AZUL;c.textAlign='center';c.textBaseline='middle';c.font='700 22px "Helvetica Neue",Arial,sans-serif';c.fillText(p.via.toUpperCase(),x+PX/2,y+28,PX-34);
-   c.fillRect(x+30,y+42,PX-60,2);c.font='800 40px "Helvetica Neue",Arial,sans-serif';c.fillText(p.numero,x+PX/2,y+70,PX-34);});
-  const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;
-  const pos=[],uv=[],idx=[];L.forEach((p,i)=>{const c0=Math.cos(p.ang),s0=Math.sin(p.ang),hw=PLACA.ancho/2,hh=PLACA.alto/2,u0=(i%COLS)/COLS,u1=u0+1/COLS,v1=1-Math.floor(i/COLS)/filas,v0=v1-1/filas,b=pos.length/3;
+ for(let l0=0;l0<lista.length;l0+=PORLAMINA){const L=lista.slice(l0,l0+PORLAMINA),filas=Math.ceil(L.length/COLS);
+  const tex=TEXTURAS_MAPA.placas?(()=>{const t=new THREE.CanvasTexture(hojaDePlacas(L));t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;})():null;
+  const pos=[],uv=[],idx=[];L.forEach((p,i)=>{const c0=Math.cos(p.ang),s0=Math.sin(p.ang),hw=(p.o?.w??PLACA.ancho)/2,hh=(p.alto??PLACA.alto)/2,fd=p.o?.d??PLACA.fondo,u0=(i%COLS)/COLS,u1=u0+1/COLS,v1=1-Math.floor(i/COLS)/filas,v0=v1-1/filas,b=pos.length/3;
    for(const [lx,ly,u,v] of [[-hw,-hh,u0,v0],[hw,-hh,u1,v0],[hw,hh,u1,v1],[-hw,hh,u0,v1]])pos.push(p.x+lx*c0,p.y+ly,p.z-lx*s0),uv.push(u,v);idx.push(b,b+1,b+2,b,b+2,b+3);
-   marcos.push({x:p.x-Math.sin(p.ang)*(PLACA.fondo/2+.002),y:p.y-hh-.02,z:p.z-Math.cos(p.ang)*(PLACA.fondo/2+.002),sx:PLACA.ancho+.04,sy:PLACA.alto+.04,sz:PLACA.fondo,ry:p.ang,color:AZUL});});
+   marcos.push({x:p.x-Math.sin(p.ang)*(fd/2+.002),y:p.y-hh-.02*hh/(PLACA.alto/2),z:p.z-Math.cos(p.ang)*(fd/2+.002),sx:2*hw+.04*hw/(PLACA.ancho/2),sy:2*hh+.04*hh/(PLACA.alto/2),sz:fd,ry:p.ang,color:AZUL});});
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();
-  const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:tex,roughness:.6,polygonOffset:true,polygonOffsetFactor:-1}));m.userData.placas=L.length;g.add(m);}
+  const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial(tex?{map:tex,roughness:.6,polygonOffset:true,polygonOffsetFactor:-1}:{color:FONDO,roughness:.6,polygonOffset:true,polygonOffsetFactor:-1}));m.userData.placas=L.length;
+  /* (2026-11-24, Miguel: «me gustaría ver el número de la puerta, ahora sólo se ve un cuadro negro»: el color plano —colorPlano3d— le cambiaba la textura por su color promedio; la placa es texto: conserva su textura) */m.material.userData.plano=true;g.add(m);}
  g.add(partsMesh(marcos));return g;}
 
 // La revisión del contrato: lo que se dibujó contra lo que el plano pide, uno a uno. Tolerancias: posición 1 cm, giro

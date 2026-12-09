@@ -9,7 +9,14 @@
 //   Un grafiti: {cols, rows, d}: d es un Uint8Array con un número por píxel, de izquierda a derecha y de ARRIBA hacia
 //   abajo; 0 es sin pintar y 1…15, el color de ese lugar de la PALETA. Para guardarlo o mandarlo: aTexto / deTexto (por
 //   tramos del mismo color: una pared casi vacía ocupa unas pocas letras).
-export const GRAFITI={px:.05,marco:.08,paleta:[null,'#16181b','#ffffff','#e2433b','#f07f2c','#f2c230','#2f9e6b','#3fb6c4','#2f6fbf','#6a3fa0','#c2408a','#8a5a3a','#9aa3a8','#5d6266','#9ed27a','#f4c7c3']};
+// (marco: lo que se aparta de un hueco; 2026-11-24, «que la grilla vaya hasta el borde del marco»: medio píxel —antes 8 cm, encima del
+// cerco que ya traía el hueco—: un píxel se pinta si cae entero fuera del hueco, sin tocar el marco de la ventana)
+import {PALETA} from './medidas.js';
+export const GRAFITI={px:.05,marco:.025,paleta:[null,'#16181b','#ffffff','#e2433b','#f07f2c','#f2c230','#2f9e6b','#3fb6c4','#2f6fbf','#6a3fa0','#c2408a','#8a5a3a','#9aa3a8','#5d6266','#9ed27a','#f4c7c3',
+ // LOS COLORES DE LA CIUDAD (2026-11-28, Miguel: sí al gotero del mundo): las 13 paredes y lo fijo —marcos, madera, techos— de PALETA
+ // (medidas.js), para pintar con el color de lo que hay —tapar, empalmar con la pared, camuflar—. Van al final: lo ya pintado conserva sus
+ // números. 32 lugares en total, uno por dígito de base 32 (aTexto).
+ ...Object.values(PALETA.pared).map(p=>p[1]),PALETA.fijo.marco,PALETA.fijo.puerta,PALETA.fijo.techo]};
 
 // La grilla de un muro: cuántos píxeles tiene y lo que sobra a cada lado (du, dy), en metros.
 export function lienzoDe(m){const px=GRAFITI.px,cols=Math.floor(m.ancho/px+1e-6),rows=Math.floor(m.alto/px+1e-6);return {cols,rows,px,du:(m.ancho-cols*px)/2,dy:(m.alto-rows*px)/2};}
@@ -17,17 +24,20 @@ export const vacio=(cols,rows)=>({cols,rows,d:new Uint8Array(cols*rows)});
 // El centro de un píxel, en metros del muro (u desde su borde izquierdo, y desde abajo).
 export const centroDe=(L,c,f)=>({u:L.du+(c+.5)*L.px,y:L.dy+(L.rows-1-f+.5)*L.px});
 // ¿Se puede pintar este píxel? Su centro no cae en un hueco (agrandado por el marco).
-export function pintable(m,c,f,L=lienzoDe(m)){if(c<0||f<0||c>=L.cols||f>=L.rows)return false;const {u,y}=centroDe(L,c,f),k=GRAFITI.marco;for(const h of m.huecos||[])if(u>h.u0-k&&u<h.u1+k&&y>h.y0-k&&y<h.y1+k)return false;return true;}
+// (E: un píxel que sólo TOCA el borde del hueco —su centro a medio píxel justo— se pinta; sin esto, el redondeo decidía distinto en la
+// fachada y en la pared —validar-grafiti, 2026-11-24—)
+const E=1e-6;
+export function pintable(m,c,f,L=lienzoDe(m)){if(c<0||f<0||c>=L.cols||f>=L.rows)return false;const {u,y}=centroDe(L,c,f),k=GRAFITI.marco-E;for(const h of m.huecos||[])if(u>h.u0-k&&u<h.u1+k&&y>h.y0-k&&y<h.y1+k)return false;return true;}
 // La máscara entera (1: se puede pintar), para no preguntar píxel por píxel al dibujar.
-export function mascaraDe(m){const L=lienzoDe(m),M=new Uint8Array(L.cols*L.rows).fill(1),k=GRAFITI.marco;for(const h of m.huecos||[]){const c0=Math.max(0,Math.ceil((h.u0-k-L.du)/L.px-.5)),c1=Math.min(L.cols-1,Math.floor((h.u1+k-L.du)/L.px-.5)),y0=h.y0-k,y1=h.y1+k;
+export function mascaraDe(m){const L=lienzoDe(m),M=new Uint8Array(L.cols*L.rows).fill(1),k=GRAFITI.marco-E;for(const h of m.huecos||[]){const c0=Math.max(0,Math.ceil((h.u0-k-L.du)/L.px-.5)),c1=Math.min(L.cols-1,Math.floor((h.u1+k-L.du)/L.px-.5)),y0=h.y0-k,y1=h.y1+k;
   for(let f=0;f<L.rows;f++){const y=L.dy+(L.rows-1-f+.5)*L.px;if(!(y>y0&&y<y1))continue;for(let c=c0;c<=c1;c++){const u=L.du+(c+.5)*L.px;if(u>h.u0-k&&u<h.u1+k)M[f*L.cols+c]=0;}}}return M;}
 export const colorEn=(g,c,f)=>c<0||f<0||c>=g.cols||f>=g.rows?null:GRAFITI.paleta[g.d[f*g.cols+c]]||null;
 // Pinta un píxel de ESTE grafiti (color: su lugar en la paleta; 0 borra). Devuelve si cambió algo. mascara: la del muro.
 export function pintar(g,c,f,color,mascara=null){if(c<0||f<0||c>=g.cols||f>=g.rows||!(Number.isInteger(color)&&color>=0&&color<GRAFITI.paleta.length))return false;const i=f*g.cols+c;if(mascara&&!mascara[i])return false;if(g.d[i]===color)return false;g.d[i]=color;return true;}
 export const pintados=g=>{let n=0;for(let i=0;i<g.d.length;i++)if(g.d[i])n++;return n;};
 // Para guardar: tramos «letra del color + cuántos seguidos (en base 36)», separados por punto.
-export function aTexto(g){const out=[];let i=0;const d=g.d;while(i<d.length){let j=i+1;while(j<d.length&&d[j]===d[i])j++;out.push(d[i].toString(16)+(j-i).toString(36));i=j;}return out.join('.');}
-export function deTexto(t,cols,rows){const g=vacio(cols,rows);let i=0;for(const tr of String(t||'').split('.')){if(!tr)continue;const c=parseInt(tr[0],16),n=parseInt(tr.slice(1),36);if(!(c>=0&&c<16)||!(n>0)||i+n>g.d.length)return null;g.d.fill(c,i,i+n);i+=n;}return i===g.d.length?g:null;}
+export function aTexto(g){const out=[];let i=0;const d=g.d;while(i<d.length){let j=i+1;while(j<d.length&&d[j]===d[i])j++;out.push(d[i].toString(32)+(j-i).toString(36));/* (el color, un dígito de base 32 —hasta el 15 es el mismo de antes, en base 16—) */i=j;}return out.join('.');}
+export function deTexto(t,cols,rows){const g=vacio(cols,rows);let i=0;for(const tr of String(t||'').split('.')){if(!tr)continue;const c=parseInt(tr[0],32),n=parseInt(tr.slice(1),36);if(!(c>=0&&c<32)||!(n>0)||i+n>g.d.length)return null;g.d.fill(c,i,i+n);i+=n;}return i===g.d.length?g:null;}
 // ¿Este grafiti es de este muro? (lo que valida un servidor antes de aceptarlo): su grilla, sus colores, y nada pintado
 // encima de una ventana o de una puerta.
 export function valido(g,m){const L=lienzoDe(m);if(!g||g.cols!==L.cols||g.rows!==L.rows||!g.d||g.d.length!==L.cols*L.rows)return {ok:false,razon:`La grilla de este muro es de ${L.cols} × ${L.rows} píxeles.`};
@@ -47,7 +57,14 @@ export const claveCiudad=(seed,team)=>seed+'|'+team;
 // La versión de la ciudad es el hash de todas las huellas con su número: dice de un vistazo si hay que conciliar.
 const cm=v=>Math.round(v*100);
 const fnv=t=>{let a=0x811c9dc5,b=0x9747b28c;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=Math.imul(a^c,0x01000193);b=Math.imul(b^c,0x5bd1e995)^(b>>>13);}return (a>>>0).toString(16).padStart(8,'0')+(b>>>0).toString(16).padStart(8,'0');};
-export const huellaDePared=w=>fnv([w.clase,w.nivel,cm(w.c.x),cm(w.c.z),w.n[0],w.n[1],cm(w.y0),cm(w.ancho),cm(w.alto)].join('|'));
+// EL MARCO DE UNA PARED EN EL MUNDO (2026-11-28, las caras acostadas —el techo plano y las terrazas de las casas: w.plano==='h'—): de dónde
+// sale su lienzo (O: su esquina de abajo a la izquierda, mirándola), hacia dónde corre (T), hacia dónde sube (U) y hacia dónde mira (N).
+// La parada: c es el medio de su pie, n hacia donde mira, y0 su pie. La acostada: c es su centro, n hacia donde «sube» el lienzo —el fondo
+// de la casa—, y0 su altura, y `alto` su fondo; mira hacia arriba.
+export function marcoDe(w){const ry=Math.atan2(w.n[0],w.n[1]),co=Math.cos(ry),si=Math.sin(ry),h=w.ancho/2;
+ if(w.plano==='h')return {T:[-co,0,si],U:[w.n[0],0,w.n[1]],N:[0,1,0],O:[w.c.x+co*h-w.n[0]*w.alto/2,w.y0||0,w.c.z-si*h-w.n[1]*w.alto/2]};
+ return {T:[co,0,-si],U:[0,1,0],N:[w.n[0],0,w.n[1]],O:[w.c.x-co*h,w.y0||0,w.c.z+si*h]};}
+export const huellaDePared=w=>fnv([w.clase,w.nivel,cm(w.c.x),cm(w.c.z),w.n[0],w.n[1],cm(w.y0),cm(w.ancho),cm(w.alto),...(w.plano?[w.plano]:[])].join('|'));
 export function versionDeParedes(paredes){const t=paredes.map(w=>w.numero+':'+huellaDePared(w)).sort().join(',');return {version:fnv(t),paredes:paredes.length};}
 // guardados: {numero: {h?, cols, rows, t}}. Devuelve {vigentes: {numero: {h, cols, rows, t}}, mudadas: [{de, a}],
 // huerfanas: {numero: lo guardado}}. (lo guardado antes de la huella —sin `h`— vale si su grilla es la de esa pared)

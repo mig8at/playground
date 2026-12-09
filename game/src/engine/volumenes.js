@@ -5,6 +5,7 @@
    Una pared: {x0,y0,x1,y1} su línea (horizontal: y0===y1), t su grosor, kind 'tabique' | 'vidrio' | 'reja' | 'fachada',
    y rect {x,y,w,h} lo que ocupa en planta. */
 import {MURO} from './medidas.js';
+import {cierreDeTabique} from './unidades.js';
 
 // Cuartos sin tabique hacia el pasillo (abiertos) y con tabique de vidrio (copiado de town3d.js; pasará al catálogo).
 export const SIN_TABIQUE=new Set(['abierta','recepcion','lectura','prestamo','comedor']);
@@ -23,10 +24,10 @@ export function volumesOf(L){
   const segs=new Map(),add=(h,at,a,b,rank)=>{const k=(h?'h:':'v:')+at.toFixed(3);(segs.get(k)||segs.set(k,{h,at,list:[]}).get(k)).list.push([a,b,rank]);};
   for(const q of lv.rooms)for(const [h,at,a,b,dir] of [[true,q.y,q.x,q.x+q.w,-1],[true,q.y+q.h,q.x,q.x+q.w,1],[false,q.x,q.y,q.y+q.h,-1],[false,q.x+q.w,q.y,q.y+q.h,1]]){
    const m=(a+b)/2,[px,py]=h?[m,at+dir*.15]:[at+dir*.15,m];
-   add(h,at,a,b,SIN_TABIQUE.has(q.type)&&inCorr(px,py)?0:q.type==='celda'?(inCorr(px,py)?1.5:2):TABIQUE_VIDRIO.has(q.type)?1:2);}
-  // El núcleo, un módulo cerrado: su contorno y, con ascensor, la caja del ascensor a todo el fondo.
+   /* (2026-12-01: la misma regla del 3D —engine/unidades.js cierreDeTabique—, no una copia: un cuarto de vivienda, macizo; la planta libre, abierta al pasillo) */add(h,at,a,b,cierreDeTabique({tipo:q.type,unidad:q.unit,libre:q.libre},inCorr(px,py)?'pasillo':'cuarto'));}
+  // El núcleo, un módulo cerrado: su contorno.
   const rectW=r=>{add(true,r.y,r.x,r.x+r.w,2);add(true,r.y+r.h,r.x,r.x+r.w,2);add(false,r.x,r.y,r.y+r.h,2);add(false,r.x+r.w,r.y,r.y+r.h,2);};
-  if(lv.core){rectW(lv.core);if(lv.liftRect){const C=lv.core,Q=lv.liftRect,ux=lv.stair?Math.abs(lv.stair.ux)>.5:Math.abs(Q.w-C.w)>.01;rectW(ux?{x:Q.x,y:C.y,w:Q.w,h:C.h}:{x:C.x,y:Q.y,w:C.w,h:Q.h});}}
+  if(lv.core)rectW(lv.core);
   const openings=[...lv.doors.filter(d=>!d.street).map(d=>({...spanOf(d),d}))];
   const walls=[],ends=[...new Set(parts.flatMap(r=>[r.x,r.x+r.w,r.y,r.y+r.h]))];
   for(const {h,at,list} of segs.values()){
