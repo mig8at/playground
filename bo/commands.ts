@@ -374,11 +374,11 @@ export const COMMANDS: Record<string, Command> = {
 const groups = [...new Set(Object.values(COMMANDS).map((x) => x.group))];
 export const HELP = `bo — el backoffice de Creditop por consola, con tu sesión
 
-  bin/bo connect [--env dev|prod]      toma la sesión de tu Chrome (por Jarvis) y la guarda en el Llavero
+  bin/bo connect [--env dev|prod|local] toma la sesión de tu Chrome (por Jarvis) y la guarda en el Llavero; en local sólo prueba que conteste
 ${groups.map((g) => `\n  ${g}\n` + Object.values(COMMANDS).filter((x) => x.group === g).map((v) => (v.usage.length > 35 ? `    ${v.usage}\n${' '.repeat(40)}${v.summary}` : `    ${v.usage.padEnd(36)}${v.summary}`)).join('\n')).join('\n')}
 
   <comercio> es el id o el nombre (si da uno solo).
-  --env dev (por defecto) · prod       dev es la base compartida de dev, qa y staging
+  --env dev (por defecto) · prod · local   dev es la base compartida de dev, qa y staging; local, tu Mac (bo/CLAUDE.md)
   --json                               la respuesta tal cual, para un agente
   --dry                                en los que escriben: muestra el pedido y no lo manda
 `;
