@@ -6,7 +6,7 @@ created: "2026-12-02T14:34:24-05:00"
 knowledge: [device-lock-platform, device-locking, device-imei-validation, backoffice-merchants]
 jira: [CORE-654]
 jira_title: "Cambio de IMEIs"
-ramas: legacy-backend:CORE-654, frontend-monorepo:CORE-654, merchant-gateways:CORE-654
+ramas: legacy-backend:CORE-654, frontend-monorepo:CORE-654, merchant-gateways:CORE-654, infrastructure:CORE-654
 ---
 
 ## Pendientes
@@ -117,19 +117,33 @@ ramas: legacy-backend:CORE-654, frontend-monorepo:CORE-654, merchant-gateways:CO
 - [ ] Publicar las nueve rutas en el gateway del backoffice de desarrollo (apuntan a `leg-lab`) y el permiso en
   `authz-policies`; termina con el autorizador dejándolas pasar.
   Depende de: quien maneje infrastructure y authz-policies — publicar el borrador de `artifacts/permisos-y-rutas.md`.
-- [ ] Producción: el código sale con el release del 2026-12-09 ([#2278](pr:legacy-backend#2278) y
-  [#1709](pr:frontend-monorepo#1709)). Laura u Oscar corren a mano las dos migraciones, en orden:
-  `2026_12_02_120000_create_device_swaps_table` (pronto: `device-swaps:retry` corre cada 10 minutos y falla sin la
-  tabla) y `2026_12_07_120000_add_product_ids_to_device_swaps_table`. Variables nuevas: ninguna obligatoria
-  (`DEVICE_SWAP_MAX_RETRIES` es opcional). Termina con las dos en la tabla `migrations` de producción.
-  Depende de: Oscar o Laura — correrlas.
-- [ ] Producción: publicar lo que la pestaña necesita fuera de legacy-backend (medido el 2026-12-09, ver la pila).
-  Termina con un cambio hecho desde el backoffice de producción.
-  1. las nueve rutas en el gateway del backoffice de producción (hoy ninguna, y sin comodín); no hay PR abierto;
-  2. el permiso de la revisión en vivo del IMEI: [authz-policies#79](https://github.com/Creditop-SAS/authz-policies/pull/79)
-     (`develop` → `main`), abierto, y el workflow «Release policies» sobre `main`;
-  3. merchant-gateways en producción con el motivo al liberar ([#7](pr:merchant-gateways#7)): sólo está en `develop`.
-  Depende de: quien maneje infrastructure, authz-policies y merchant-gateways — publicar en producción.
+- [x] Producción, backend: el release del 2026-12-09 ([#2278](pr:legacy-backend#2278)) se mergeó y `v0.6.77` se
+  desplegó ese día; las dos migraciones de `device_swaps` corrieron (batch 260) y la tabla existe con
+  `old_product_id` y `new_product_id` (ver la pila).
+- [ ] Producción, pantalla: que el backoffice de producción se despliegue con la pestaña. El front del release
+  ([#1709](pr:frontend-monorepo#1709)) se mergeó, pero «Deploy Backoffice Production» falló en el escaneo de
+  vulnerabilidades (`cross-spawn` 7.0.6, CVE-2026-137199, con arreglo en 7.1.0) y no llegó a publicar. Termina con ese
+  despliegue en verde y la pestaña «Cambio de equipo» visible en la ficha de un comercio en producción.
+  Depende de: quien maneje frontend-monorepo — subir `cross-spawn` o registrar la excepción, y volver a desplegar.
+- [ ] Producción, gateway: que las nueve rutas sean alcanzables. Hay dos caminos y sólo va uno:
+  1. [infrastructure#464](https://github.com/Creditop-SAS/infrastructure/pull/464) (Joel, abierto, con el plan en
+     verde): pasa `/legacy-api/backoffice/` de producción a cinco `{proxy+}` y con eso las publica sin enumerarlas;
+  2. **PENDIENTE DE SUBIR**: la rama local `feat/CORE-654-device-swap-routes-prod` de infrastructure (commit
+     `cf2e755`, sin push ni PR) las enumera una por una. El texto del PR está en
+     `artifacts/pr-infrastructure-device-swap-routes-prod.md` y el parche en
+     `artifacts/infrastructure-device-swap-routes-prod.patch`. Choca con #464: si #464 se mergea, se descarta.
+  Termina con `GET …/merchants/{merchant}/devices` contestando 200 desde el backoffice de producción.
+  Depende de: Miguel — subir la rama o esperar a #464; Joel — mergear #464.
+- [ ] Producción, permiso: que `imei-check` deje de estar negada. Es la única de las nueve que no está en
+  `routes.json` de `main` de authz-policies; llega con
+  [authz-policies#79](https://github.com/Creditop-SAS/authz-policies/pull/79) (`develop` → `main`, abierto) y el
+  workflow «Release policies» sobre `main`. Los roles ya están en `main`: `operaciones` tiene `view_devices` y
+  `swap_device`, `lectura` sólo `view_devices`. Termina con la revisión en vivo del IMEI nuevo dando verde en
+  producción. Depende de: quien maneje authz-policies — mergear #79 y publicar.
+- [ ] Producción, gateway de bloqueo: llevar a `main` de merchant-gateways el motivo al liberar
+  ([#7](pr:merchant-gateways#7), sólo en `develop`; producción sigue en `v0.0.5` de junio) y desplegarlo. Termina con
+  un cambio hecho desde el backoffice de producción que libera el equipo anterior sin quedar pendiente.
+  Depende de: quien maneje merchant-gateways — el PR `develop` → `main` y el despliegue.
 
 ## Objetivo
 

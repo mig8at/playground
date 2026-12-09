@@ -1,0 +1,140 @@
+From cf2e755d2de25124b4e9ab74c47b6171cb710dff Mon Sep 17 00:00:00 2001
+From: Miguel Ochoa <miguel.ochoa@creditop.com>
+Date: Wed, 9 Dec 2026 16:13:34 -0500
+Subject: [PATCH] =?UTF-8?q?feat(api-gateway-backoffice):=20publicar=20en?=
+ =?UTF-8?q?=20prod=20las=20rutas=20del=20cambio=20de=20equipo=20por=20gara?=
+ =?UTF-8?q?nt=C3=ADa=20(CORE-654)?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Las nueve rutas de DeviceSwapsController bajo /legacy-api/backoffice/merchants/{merchant}, con los mismos encabezados de identidad que el resto de las rutas de comercios.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+---
+ .../api-gateway-backoffice/terragrunt.hcl     | 109 ++++++++++++++++++
+ 1 file changed, 109 insertions(+)
+
+diff --git a/environments/prod/api-gateway-backoffice/terragrunt.hcl b/environments/prod/api-gateway-backoffice/terragrunt.hcl
+index feb0abb..d187e37 100644
+--- a/environments/prod/api-gateway-backoffice/terragrunt.hcl
++++ b/environments/prod/api-gateway-backoffice/terragrunt.hcl
+@@ -3192,6 +3192,115 @@ inputs = {
+         "overwrite:header.x-principal-id"        = "$context.authorizer.principal_id"
+       }
+     },
++    # Cambio de equipo por garantía (CORE-654): las nueve rutas de DeviceSwapsController en legacy-backend.
++    {
++      route_key       = "GET /legacy-api/backoffice/merchants/{merchant}/devices"
++      method          = "GET"
++      authorizer_name = "backoffice-authorizer"
++      request_parameters = {
++        "overwrite:header.host"                  = "legacy-backend.production.internal.creditop.com"
++        "overwrite:path"                         = "/api/backoffice/merchants/$$${request.path.merchant}/devices"
++        "overwrite:header.x-cognito-identity-id" = "$context.authorizer.cognito_sub"
++        "overwrite:header.x-user-profile-id"     = "$context.authorizer.user_profile_id"
++        "overwrite:header.x-principal-id"        = "$context.authorizer.principal_id"
++      }
++    },
++    {
++      route_key       = "GET /legacy-api/backoffice/merchants/{merchant}/devices/{userRequest}"
++      method          = "GET"
++      authorizer_name = "backoffice-authorizer"
++      request_parameters = {
++        "overwrite:header.host"                  = "legacy-backend.production.internal.creditop.com"
++        "overwrite:path"                         = "/api/backoffice/merchants/$$${request.path.merchant}/devices/$$${request.path.userRequest}"
++        "overwrite:header.x-cognito-identity-id" = "$context.authorizer.cognito_sub"
++        "overwrite:header.x-user-profile-id"     = "$context.authorizer.user_profile_id"
++        "overwrite:header.x-principal-id"        = "$context.authorizer.principal_id"
++      }
++    },
++    {
++      route_key       = "GET /legacy-api/backoffice/merchants/{merchant}/devices/{userRequest}/imei-check"
++      method          = "GET"
++      authorizer_name = "backoffice-authorizer"
++      request_parameters = {
++        "overwrite:header.host"                  = "legacy-backend.production.internal.creditop.com"
++        "overwrite:path"                         = "/api/backoffice/merchants/$$${request.path.merchant}/devices/$$${request.path.userRequest}/imei-check"
++        "overwrite:header.x-cognito-identity-id" = "$context.authorizer.cognito_sub"
++        "overwrite:header.x-user-profile-id"     = "$context.authorizer.user_profile_id"
++        "overwrite:header.x-principal-id"        = "$context.authorizer.principal_id"
++      }
++    },
++    {
++      route_key       = "POST /legacy-api/backoffice/merchants/{merchant}/devices/{userRequest}/swap"
++      method          = "POST"
++      authorizer_name = "backoffice-authorizer"
++      request_parameters = {
++        "overwrite:header.host"                  = "legacy-backend.production.internal.creditop.com"
++        "overwrite:path"                         = "/api/backoffice/merchants/$$${request.path.merchant}/devices/$$${request.path.userRequest}/swap"
++        "overwrite:header.x-cognito-identity-id" = "$context.authorizer.cognito_sub"
++        "overwrite:header.x-user-profile-id"     = "$context.authorizer.user_profile_id"
++        "overwrite:header.x-principal-id"        = "$context.authorizer.principal_id"
++      }
++    },
++    {
++      route_key       = "GET /legacy-api/backoffice/merchants/{merchant}/device-swaps"
++      method          = "GET"
++      authorizer_name = "backoffice-authorizer"
++      request_parameters = {
++        "overwrite:header.host"                  = "legacy-backend.production.internal.creditop.com"
++        "overwrite:path"                         = "/api/backoffice/merchants/$$${request.path.merchant}/device-swaps"
++        "overwrite:header.x-cognito-identity-id" = "$context.authorizer.cognito_sub"
++        "overwrite:header.x-user-profile-id"     = "$context.authorizer.user_profile_id"
++        "overwrite:header.x-principal-id"        = "$context.authorizer.principal_id"
++      }
++    },
++    {
++      route_key       = "GET /legacy-api/backoffice/merchants/{merchant}/device-swaps/{swap}"
++      method          = "GET"
++      authorizer_name = "backoffice-authorizer"
++      request_parameters = {
++        "overwrite:header.host"                  = "legacy-backend.production.internal.creditop.com"
++        "overwrite:path"                         = "/api/backoffice/merchants/$$${request.path.merchant}/device-swaps/$$${request.path.swap}"
++        "overwrite:header.x-cognito-identity-id" = "$context.authorizer.cognito_sub"
++        "overwrite:header.x-user-profile-id"     = "$context.authorizer.user_profile_id"
++        "overwrite:header.x-principal-id"        = "$context.authorizer.principal_id"
++      }
++    },
++    {
++      route_key       = "POST /legacy-api/backoffice/merchants/{merchant}/device-swaps/{swap}/confirm"
++      method          = "POST"
++      authorizer_name = "backoffice-authorizer"
++      request_parameters = {
++        "overwrite:header.host"                  = "legacy-backend.production.internal.creditop.com"
++        "overwrite:path"                         = "/api/backoffice/merchants/$$${request.path.merchant}/device-swaps/$$${request.path.swap}/confirm"
++        "overwrite:header.x-cognito-identity-id" = "$context.authorizer.cognito_sub"
++        "overwrite:header.x-user-profile-id"     = "$context.authorizer.user_profile_id"
++        "overwrite:header.x-principal-id"        = "$context.authorizer.principal_id"
++      }
++    },
++    {
++      route_key       = "POST /legacy-api/backoffice/merchants/{merchant}/device-swaps/{swap}/retry-release"
++      method          = "POST"
++      authorizer_name = "backoffice-authorizer"
++      request_parameters = {
++        "overwrite:header.host"                  = "legacy-backend.production.internal.creditop.com"
++        "overwrite:path"                         = "/api/backoffice/merchants/$$${request.path.merchant}/device-swaps/$$${request.path.swap}/retry-release"
++        "overwrite:header.x-cognito-identity-id" = "$context.authorizer.cognito_sub"
++        "overwrite:header.x-user-profile-id"     = "$context.authorizer.user_profile_id"
++        "overwrite:header.x-principal-id"        = "$context.authorizer.principal_id"
++      }
++    },
++    {
++      route_key       = "POST /legacy-api/backoffice/merchants/{merchant}/device-swaps/{swap}/retry-undo"
++      method          = "POST"
++      authorizer_name = "backoffice-authorizer"
++      request_parameters = {
++        "overwrite:header.host"                  = "legacy-backend.production.internal.creditop.com"
++        "overwrite:path"                         = "/api/backoffice/merchants/$$${request.path.merchant}/device-swaps/$$${request.path.swap}/retry-undo"
++        "overwrite:header.x-cognito-identity-id" = "$context.authorizer.cognito_sub"
++        "overwrite:header.x-user-profile-id"     = "$context.authorizer.user_profile_id"
++        "overwrite:header.x-principal-id"        = "$context.authorizer.principal_id"
++      }
++    },
+     {
+       route_key       = "PUT /legacy-api/backoffice/users/{user}"
+       method          = "PUT"
+-- 
+2.50.1 (Apple Git-155)
+
