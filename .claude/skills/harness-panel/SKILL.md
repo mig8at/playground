@@ -130,7 +130,6 @@ las dos. La pestaña elegida se recuerda (`harness.auxView`).
 pantalla), con los flags en la lista blanca `MERCHANT_FLAGS`. Desde el 2026-12-09: antes hacía un `SELECT`/`UPDATE` a la
 columna `allieds.initial_fee`, que ya no existe (los flags viven en `allied_flags`, F-252), así que la vista fallaba. El
 panel los llama por `/api/merchant-flags` y `/api/merchant-flag`.
-panel y termina en un `UPDATE`—. El panel los llama por `/api/merchant-flags` y `/api/merchant-flag`.
 
 - ⚠ **Sólo en local, y el servidor lo niega aunque la guarda de `dbops` también frenaría**: cambiar un
   flag cambia el comercio ENTERO —todas sus sucursales— y en dev, qa y staging la base es del equipo. En
