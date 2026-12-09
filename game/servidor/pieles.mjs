@@ -14,6 +14,7 @@ import {createHash} from 'node:crypto';
 import {mkdirSync,writeFileSync,readFileSync,existsSync,renameSync,statSync,unlinkSync,readdirSync} from 'node:fs';
 import path from 'node:path';
 import {GRAFITI,lienzoDe,mascaraDe,reducir,deTexto} from '../src/engine/grafiti.js';
+import {baldosaDe,tocadas,pegar} from '../src/engine/baldosas-calculo.js';
 
 export const PIELES={margen:2,anchoMax:4096,carpeta:'pieles'};
 // (la carpeta de una ciudad: «1|3» → «1-3»)
@@ -53,8 +54,10 @@ export function escribirPieles(datos,clave,paredes,grillaDe){const dir=path.join
 export function crearPieles({datos,vivas=null}){const raiz=path.resolve(datos,PIELES.carpeta);/* (vivas: crearBaldosasVivas —el índice de baldosas al día sale de su memoria; y, si escribe, POST AVISOS.ruta pinta un rectángulo de una pieza—) */
  return async(req,res,next)=>{const u=new URL(req.url,'http://x');
   if(u.pathname===AVISOS.ruta&&vivas?.escribe){if(req.method!=='POST'){res.statusCode=405;res.end();return;}let t='';for await(const d of req){t+=d;if(t.length>AVISOS.cuerpo){res.statusCode=413;res.end('muy grande');return;}}
-   try{const o=JSON.parse(t),rgba=Buffer.from(String(o.rgba||''),'base64'),r=vivas.pintar(String(o.ciudad),String(o.pieza),{x:o.x|0,y:o.y|0,w:o.w|0,h:o.h|0,rgba});res.setHeader('Content-Type','application/json');res.end(JSON.stringify(r));}
+   try{const o=JSON.parse(t),rgba=Buffer.from(String(o.rgba||''),'base64'),codificadas=o.baldosas&&typeof o.baldosas==='object'?Object.fromEntries(Object.entries(o.baldosas).filter(([k])=>/^\d+-\d+-\d+$/.test(k)).map(([k,b])=>[k,Buffer.from(String(b),'base64')]).filter(([,b])=>b.length>12&&b.subarray(0,4).toString()==='RIFF'&&b.subarray(8,12).toString()==='WEBP')):null,r=vivas.pintar(String(o.ciudad),String(o.pieza),{x:o.x|0,y:o.y|0,w:o.w|0,h:o.h|0,rgba,codificadas});/* (las baldosas del editor: sólo WebP de verdad —RIFF…WEBP—) */res.setHeader('Content-Type','application/json');res.end(JSON.stringify(r));}
    catch(e){res.statusCode=400;res.end(String(e?.message||e));}return;}
+  if(u.pathname===AVISOS.ruta.replace(/pintar$/,'original')&&vivas?.escribe){/* (el original sin pérdida de una pieza, para el editor: comprimido, como está en el disco —cols y rows en u32 y sus RGBA—) */const C=await vivas.preparar(carpetaCiudad(String(u.searchParams.get('ciudad')||''))),id=String(u.searchParams.get('pieza')||''),f=C&&/^[\w-]+$/.test(id)?path.join(C.dir,BALDOSAS.carpeta,'maestros',id+'.rgba.z'):null;
+   let b=null;try{b=f&&readFileSync(f);}catch{}if(!b){res.statusCode=404;res.end('no hay ese original');return;}/* (sin existsSync: más abajo, en esta misma función, hay otro con ese nombre) */res.writeHead(200,{'Content-Type':'application/octet-stream','Content-Length':b.length,'Cache-Control':'no-store'});res.end(b);return;}
   if(!u.pathname.startsWith('/'+PIELES.carpeta+'/'))return next();
   const {createReadStream,existsSync,statSync}=await import('node:fs');let f;try{f=path.resolve(raiz,'.'+decodeURIComponent(u.pathname.slice(PIELES.carpeta.length+1)));}catch{res.statusCode=400;res.end();return;}
   if(vivas&&f.endsWith(path.sep+'baldosas.json')){let C=null;try{C=await vivas.preparar(path.basename(path.dirname(f)));}catch(e){res.statusCode=500;res.end('las baldosas: '+String(e?.message||e));return;}if(C){const t=Buffer.from(JSON.stringify(C.I));res.writeHead(200,{'Content-Type':'application/json','Content-Length':t.length,'Cache-Control':'no-cache','Access-Control-Allow-Origin':'*'});res.end(t);return;}}
@@ -163,14 +166,6 @@ export function leerMaestro(dir,id){const f=rutaMaestro(dir,id);if(!existsSync(f
 export function pngRGBA(w,h,rgba){const ch=(t,d)=>{const l=Buffer.alloc(4);l.writeUInt32BE(d.length);const td=Buffer.concat([Buffer.from(t),d]),c=Buffer.alloc(4);c.writeUInt32BE(crc32(td)>>>0);return Buffer.concat([l,td,c]);};
  const ih=Buffer.alloc(13);ih.writeUInt32BE(w,0);ih.writeUInt32BE(h,4);ih[8]=8;ih[9]=6;const raw=Buffer.alloc((w*4+1)*h);for(let y=0;y<h;y++)Buffer.from(rgba.buffer,rgba.byteOffset+y*w*4,w*4).copy(raw,y*(w*4+1)+1);
  return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),ch('IHDR',ih),ch('IDAT',deflateSync(raw)),ch('IEND',Buffer.alloc(0))]);}
-// (una baldosa i, j del nivel f, sacada del original: a todo color —el promedio— o, si moda, con el color que más se repite —no inventa colores—)
-function baldosaDe(M,f,i,j,moda){const B=BALDOSAS.lado,rc=Math.ceil(M.cols/f),rr=Math.ceil(M.rows/f),x0=i*B,y0=j*B,tc=Math.min(B,rc-x0),tr=Math.min(B,rr-y0),o=new Uint8Array(tc*tr*4);
- const cuenta=new Map();
- for(let F=0;F<tr;F++)for(let C=0;C<tc;C++){const mx=(x0+C)*f,my=(y0+F)*f,mx1=Math.min(M.cols,mx+f),my1=Math.min(M.rows,my+f);let total=0,n=0,r=0,g=0,b=0,mejor=-1,mc=0;cuenta.clear();
-  for(let y=my;y<my1;y++)for(let x=mx;x<mx1;x++){const k=(y*M.cols+x)*4;total++;if(!M.rgba[k+3])continue;n++;
-   if(moda){const c=M.rgba[k]<<16|M.rgba[k+1]<<8|M.rgba[k+2],v=(cuenta.get(c)||0)+1;cuenta.set(c,v);if(v>mc){mc=v;mejor=c;}}else{r+=M.rgba[k];g+=M.rgba[k+1];b+=M.rgba[k+2];}}
-  if(!n||n*2<total)continue;const q=(F*tc+C)*4;if(moda){o[q]=mejor>>16;o[q+1]=mejor>>8&255;o[q+2]=mejor&255;}else{o[q]=r/n;o[q+1]=g/n;o[q+2]=b/n;}o[q+3]=255;}
- return {tc,tr,rgba:o};}
 // LO PINTADO DE VERDAD (2026-12-08, Miguel: «sí, conectarlo»): con piezasDe —servidor/rutas.mjs: las piezas de la ciudad con sus paredes,
 // sacadas de la MISMA base que se entrega— y pintura —la base de lo pintado (servidor/pintura.mjs)—:
 //  · preparar(carpeta): si la ciudad no tiene baldosas, o las tiene de otra base del plano (I.base), las hace de lo guardado: cada pared pintada
@@ -192,23 +187,25 @@ export function crearBaldosasVivas({datos,escribe=false,piezasDe=null,pintura=nu
  // (los cambios desde una marca: {m, c: [[clave, versión]…]} —sin nada nuevo, null—, o {m, todo: true} si son demasiados o el registro ya no llega)
  function cambios(carpeta,desde){const C=ciudad(carpeta);if(!C||desde==null||desde>=C.I.marca)return null;const R=C.registro;if(!R.length||R[0][0]>desde+1||C.I.marca-desde>AVISOS.porMensaje)return {m:C.I.marca,todo:true};
   let a=0,b=R.length;while(a<b){const h=(a+b)>>1;if(R[h][0]<=desde)a=h+1;else b=h;}const ult=new Map();for(let k=a;k<R.length;k++)ult.set(R[k][1],R[k][2]);/* (de una misma baldosa, la última) */return {m:C.I.marca,c:[...ult]};}
- function pintar(clave,id,{x,y,w,h,rgba,mascara=null}){/* (mascara: w × h, sólo se pega donde es 1 —una pared dentro de su fachada no pisa a la de al lado—) */const carpeta=carpetaCiudad(clave),C=ciudad(carpeta);if(!C)throw Error('esa ciudad no tiene baldosas');const e=C.I.piezas[id];if(!e)throw Error('no hay esa pieza');
+ // (codificadas: {"f-i-j": Buffer} —las baldosas que el editor ya codificó en WebP (engine/baldosas-calculo.js: las mismas que saca el
+ // servidor del mismo original)—; para una pieza en WebP se guardan tal cual, con su versión. La que falte sale, como antes, en PNG a todo
+ // color (versión «v.png»). En una pieza de paleta no se usan: el PNG de paleta es sin pérdida y más chico)
+ function pintar(clave,id,{x,y,w,h,rgba,mascara=null,codificadas=null}){/* (mascara: w × h, sólo se pega donde es 1 —una pared dentro de su fachada no pisa a la de al lado—) */const carpeta=carpetaCiudad(clave),C=ciudad(carpeta);if(!C)throw Error('esa ciudad no tiene baldosas');const e=C.I.piezas[id];if(!e)throw Error('no hay esa pieza');
   const M=leerMaestro(path.join(C.dir,BALDOSAS.carpeta),id);if(!M)throw Error('esa pieza no tiene original');if(!(w>0&&h>0)||rgba.length!==w*h*4)throw Error('el rectángulo no cuadra');
-  const x0=Math.max(0,x),y0=Math.max(0,y),x1=Math.min(M.cols,x+w),y1=Math.min(M.rows,y+h);if(x1<=x0||y1<=y0)throw Error('el rectángulo cae fuera de la pieza');
-  for(let yy=y0;yy<y1;yy++){if(!mascara){const s=((yy-y)*w+(x0-x))*4;M.rgba.set(rgba.subarray(s,s+(x1-x0)*4),(yy*M.cols+x0)*4);continue;}
-   for(let xx=x0;xx<x1;xx++){const l=(yy-y)*w+(xx-x);if(mascara[l])M.rgba.set(rgba.subarray(l*4,l*4+4),(yy*M.cols+xx)*4);}}
+  const r=pegar(M,{x,y,w,h,rgba,mascara});if(!r)throw Error('el rectángulo cae fuera de la pieza');
   const dir=path.join(C.dir,BALDOSAS.carpeta);guardarMaestro(dir,id,M);
-  const B=BALDOSAS.lado,moda=e.ext==='png',out=[];
-  for(const f of C.I.niveles){const vs=String(e.b[f]||'').split(','),ni=Math.ceil(Math.ceil(M.cols/f)/B),nj=Math.ceil(Math.ceil(M.rows/f)/B);while(vs.length<ni*nj)vs.push('');
-   const i0=Math.floor(Math.floor(x0/f)/B),i1=Math.floor(Math.floor((x1-1)/f)/B),j0=Math.floor(Math.floor(y0/f)/B),j1=Math.floor(Math.floor((y1-1)/f)/B);
-   for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const T=baldosaDe(M,f,i,j,moda);let hay=false;for(let k=3;k<T.rgba.length;k+=4)if(T.rgba[k]){hay=true;break;}
-    let v='';if(hay){const pal=moda?paletaDe(T.rgba):null,buf=pal?pngPaleta(T.tc,T.tr,pal.d,pal.paleta):pngRGBA(T.tc,T.tr,T.rgba),h8=createHash('sha1').update(buf).digest('hex').slice(0,8);
-     v=e.ext==='png'?h8:h8+'.png';/* (otro formato que el de su pieza: lo dice la versión) */writeFileSync(path.join(dir,nombre(C,e,id,f,i,j,v)),buf);}
-    const idx=j*ni+i;if(vs[idx]===v)continue;if(vs[idx])C.retirar.push([Date.now(),id,f,idx,vs[idx],nombre(C,e,id,f,i,j,vs[idx])]);vs[idx]=v;const k=`${id}-${f}-${i}-${j}`,m=++C.I.marca;C.registro.push([m,k,v]);out.push([k,v]);
-    const ck=celdaPieza(C,id);if(ck){const L=C.celdas.get(ck)||C.celdas.set(ck,{r:[],recortada:0}).get(ck);L.r.push([m,k,v]);if(L.r.length>AVISOS.porCelda){const q=L.r.splice(0,L.r.length-AVISOS.porCelda);L.recortada=q.at(-1)[0];}}}
-   e.b[f]=vs.join(',');}
+  const B=BALDOSAS.lado,moda=e.ext==='png',out=[],formato={editor:0,png:0,vacias:0};
+  for(const {f,i,j} of tocadas(M,r.x0,r.y0,r.x1,r.y1,C.I.niveles,B)){const vs=String(e.b[f]||'').split(','),ni=Math.ceil(Math.ceil(M.cols/f)/B),nj=Math.ceil(Math.ceil(M.rows/f)/B);while(vs.length<ni*nj)vs.push('');
+    const T=baldosaDe(M,f,i,j,moda,B);let hay=false;for(let k=3;k<T.rgba.length;k+=4)if(T.rgba[k]){hay=true;break;}
+    let v='';if(hay){const del=!moda&&codificadas?.[`${f}-${i}-${j}`];let buf;
+     if(del){buf=del;formato.editor++;}else{const pal=moda?paletaDe(T.rgba):null;buf=pal?pngPaleta(T.tc,T.tr,pal.d,pal.paleta):pngRGBA(T.tc,T.tr,T.rgba);formato.png++;}
+     const h8=createHash('sha1').update(buf).digest('hex').slice(0,8);v=moda||del?h8:h8+'.png';/* (otro formato que el de su pieza: lo dice la versión) */writeFileSync(path.join(dir,nombre(C,e,id,f,i,j,v)),buf);}
+    else formato.vacias++;
+    const idx=j*ni+i;if(vs[idx]!==v){if(vs[idx])C.retirar.push([Date.now(),id,f,idx,vs[idx],nombre(C,e,id,f,i,j,vs[idx])]);vs[idx]=v;const k=`${id}-${f}-${i}-${j}`,m=++C.I.marca;C.registro.push([m,k,v]);out.push([k,v]);
+     const ck=celdaPieza(C,id);if(ck){const L=C.celdas.get(ck)||C.celdas.set(ck,{r:[],recortada:0}).get(ck);L.r.push([m,k,v]);if(L.r.length>AVISOS.porCelda){const q=L.r.splice(0,L.r.length-AVISOS.porCelda);L.recortada=q.at(-1)[0];}}}
+    e.b[f]=vs.join(',');}
   if(C.registro.length>AVISOS.registro)C.registro.splice(0,C.registro.length-AVISOS.registro);
-  if(out.length)guardarIndice(C);return {m:C.I.marca,c:out};}
+  if(out.length)guardarIndice(C);return {m:C.I.marca,c:out,formato};}
  // (el índice al disco, a lo sumo cada guardarCada: escrito aparte y cambiado de nombre —nunca queda a medias—)
  function guardarIndice(C){if(C.guardando)return;C.guardando=setTimeout(()=>{C.guardando=null;escribirIndice(C);},AVISOS.guardarCada);C.guardando.unref?.();}
  function escribirIndice(C){const f=path.join(C.dir,'baldosas.json');writeFileSync(f+'.tmp',JSON.stringify(C.I));renameSync(f+'.tmp',f);}

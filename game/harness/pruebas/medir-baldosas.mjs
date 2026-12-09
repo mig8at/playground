@@ -27,6 +27,9 @@
 // actualiza sin caer al detalle grueso, que lo de atrás NO se pide hasta girar, y que al ir a verlo llega. Después, 100 trazos seguidos en
 // piezas al azar: cuánto pesan los avisos y cuánto se baja. Sale con 1 si algo no se cumple. Desde el mismo día, los avisos son sólo de lo
 // cercano (AVISOS.cerca): una pieza lejana pintada NO avisa; al ir hacia ella, llega; de los 100 trazos sólo avisan los de cerca.
+// EL EDITOR CODIFICA (2026-12-08, Miguel: «que el editor mande sus WebP ya codificados»): con --color, el trazo de lo que se ve lo hace el
+// editor en el navegador (lib/editorBaldosas.js): sus baldosas viajan en WebP y se guardan tal cual; se comprueba que la baldosa servida,
+// decodificada, cuadra con la que sale del original (el mismo cálculo: engine/baldosas-calculo.js).
 // Uso: node --import ./harness/pruebas/registrar-cache.mjs harness/pruebas/medir-baldosas.mjs [--densidad=1|2] [--arte=detallado|grueso] [--imagen=<ppm>] [--color=<calidad>] [--plano=<png>] [--rapido] [--avisos] [--red=0 | 20] [--captura=<png>] [--json]
 import {createServer} from 'vite';
 import net from 'node:net';
@@ -81,19 +84,27 @@ async function avisos({p,piezas,PUERTO}){
  const info=(id,f,i,j)=>p.evaluar(`JSON.stringify(window.__demo.baldosaInfo(${JSON.stringify(id)},${f},${i},${j}))`).then(JSON.parse),est=async()=>JSON.parse(await p.evaluar(`JSON.stringify(window.__demo.baldosas)`));
  const pintar=async(id,x,y,w,h,rgb)=>{const b=Buffer.alloc(w*h*4);for(let k=0;k<w*h;k++){b[k*4]=rgb[0];b[k*4+1]=rgb[1];b[k*4+2]=rgb[2];b[k*4+3]=255;}const t=performance.now();
   const r=await fetch(`http://127.0.0.1:${PUERTO}/api/baldosas/pintar`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ciudad:'1|3',pieza:id,x,y,w,h,rgba:b.toString('base64')})});if(!r.ok)throw Error('pintar: '+r.status+' '+await r.text());return {...await r.json(),ms:performance.now()-t};};
+ const pintarEditor=async(id,x,y,w,h,rgb)=>JSON.parse(await p.evaluar(`(async()=>{const {crearEditorBaldosas}=await import('/src/lib/editorBaldosas.js');window.__ed??=crearEditorBaldosas({ciudad:'1|3',calidad:${COLOR||70}});const w=${w},h=${h},b=new Uint8Array(w*h*4);for(let k=0;k<w*h;k++){b[k*4]=${rgb[0]};b[k*4+1]=${rgb[1]};b[k*4+2]=${rgb[2]};b[k*4+3]=255;}return JSON.stringify(await window.__ed.pintar(${JSON.stringify(id)},{x:${x},y:${y},w,h,rgba:b}));})()`,{tiempo:60000}));
  const hasta=async(fn,ms)=>{const t=performance.now();for(;;){const v=await fn();if(v)return {v,ms:performance.now()-t};if(performance.now()-t>ms)return {v:null,ms:null};await espera(50);}};
  AV.paso('avisos: la conexión lista',{limite:30});const con=await hasta(()=>p.evaluar('!!window.__demo.vecinos.conectado'),20000);chequeo(!!con.v,'la conexión permanente está abierta');await espera(1500);
  // (1) UNA BALDOSA QUE SE VE: la de la fachada de delante que está cargada en ×1
  AV.paso('avisos: pintar lo que se ve',{limite:30});const px=A0.x-Math.sin(A0.yaw)*15,pz=A0.z-Math.cos(A0.yaw)*15,F=piezas.filter(P=>P.id[0]==='F').sort((a,b)=>Math.hypot(a.muro.c.x-px,a.muro.c.z-pz)-Math.hypot(b.muro.c.x-px,b.muro.c.z-pz))[0];
  const C=F.cols*DENS,Rw=F.rows*DENS;let T=null;for(let j=0;j<Math.ceil(Rw/128)&&!T;j++)for(let i=0;i<Math.ceil(C/128)&&!T;i++){const q=await info(F.id,1,i,j);if(q?.cargada)T={i,j,q};}
  chequeo(!!T,`hay una baldosa ×1 cargada en la fachada de delante (${F.id})`);if(!T)return;
- let e0=await est();const r1=await pintar(F.id,T.i*128+30,T.j*128+30,60,60,[230,20,40]),k1=`${F.id}-1-${T.i}-${T.j}`,v1=r1.c.find(c=>c[0]===k1)?.[1];
- log(`  pinté 60×60 px en ${k1}: el servidor rehízo ${r1.c.length} baldosas (${r1.c.map(c=>c[0].split('-').slice(-3,-2)[0]).map(f=>'×'+f).join(', ')}) en ${r1.ms.toFixed(0)} ms`);
+ let e0=await est();const r1=await (COLOR?pintarEditor:pintar)(F.id,T.i*128+30,T.j*128+30,60,60,[230,20,40]),k1=`${F.id}-1-${T.i}-${T.j}`,v1=r1.c.find(c=>c[0]===k1)?.[1];
+ log(`  pinté 60×60 px en ${k1}${COLOR?' desde el editor':''}: el servidor rehízo ${r1.c.length} baldosas (${r1.c.map(c=>c[0].split('-').slice(-3,-2)[0]).map(f=>'×'+f).join(', ')}) en ${r1.ms.toFixed(0)} ms · ${r1.formato?`del editor ${r1.formato.editor}, en PNG ${r1.formato.png}`:''}${COLOR?` · el editor mandó ${r1.baldosas} WebP, ${(r1.bytes/1024).toFixed(1)} KB`:''}`);
  const a1=await hasta(async()=>(await est()).avisos>e0.avisos,5000);let vieja=false;
  const c1=await hasta(async()=>{const q=await info(F.id,1,T.i,T.j);if(q.vieja)vieja=true;return q.v===v1&&q.cargada;},8000);const e1=await est();
  chequeo(a1.ms!=null&&a1.ms<=2500,`el aviso llegó a los ${a1.ms!=null?(a1.ms/1000).toFixed(2)+' s':'— (no llegó)'} (cada tic de pintura es de 1 s)`);
  chequeo(c1.ms!=null,`la baldosa nueva está en el atlas a los ${c1.ms!=null?((a1.ms+c1.ms)/1000).toFixed(2)+' s':'— (no llegó)'} del trazo · se bajaron ${e1.pedidas-e0.pedidas} baldosas, ${((e1.bytes-e0.bytes)/1024).toFixed(1)} KB · el aviso pesó ${e1.bytesAvisos-e0.bytesAvisos} bytes`);
  chequeo(vieja||c1.ms===0,'mientras llegaba, se dibujó la versión vieja (no cayó al detalle grueso)');
+ if(COLOR){chequeo(r1.formato?.editor>0&&!r1.formato.png&&!String(v1).includes('.'),`las baldosas del editor se guardaron en WebP (versión ${v1}; ${r1.formato?.png??'—'} en PNG)`);
+  const q=await info(F.id,1,T.i,T.j),cu=JSON.parse(await p.evaluar(`(async()=>{const {baldosaDe}=await import('/src/engine/baldosas-calculo.js'),M=await window.__ed.original(${JSON.stringify(F.id)}),E=baldosaDe(M,1,${T.i},${T.j},false);
+   const r=await fetch('/pieles/1-3/b/${q.k}'),tipo=r.headers.get('content-type'),bm=await createImageBitmap(await r.blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'}),c=new OffscreenCanvas(bm.width,bm.height),x=c.getContext('2d');x.drawImage(bm,0,0);const D=x.getImageData(0,0,bm.width,bm.height).data;
+   let dif=0,n=0,alfa=0;for(let k=0;k<D.length;k+=4){if((D[k+3]>127)!==(E.rgba[k+3]>127)){alfa++;continue;}if(!E.rgba[k+3])continue;n++;dif+=(Math.abs(D[k]-E.rgba[k])+Math.abs(D[k+1]-E.rgba[k+1])+Math.abs(D[k+2]-E.rgba[k+2]))/3;}
+   return JSON.stringify({tipo,ancho:bm.width,alto:bm.height,esperado:[E.tc,E.tr],dif:+(dif/(n||1)).toFixed(2),alfa,n});})()`));
+  const r1b=await pintarEditor(F.id,T.i*128+40,T.j*128+40,30,30,[20,200,80]);{const vb=r1b.c.find(c=>c[0]===k1)?.[1];await hasta(async()=>{const q=await info(F.id,1,T.i,T.j);return q.v===vb&&q.cargada;},6000);await espera(1200);}/* (que llegue antes de seguir: si no, su aviso cae en lo de atrás) */log(`  un segundo trazo desde el editor (con el original ya en memoria): ${r1b.ms.toFixed(0)} ms, ${r1b.baldosas} WebP, ${(r1b.bytes/1024).toFixed(1)} KB · el primero tardó ${r1.ms.toFixed(0)} ms con el original (${(JSON.parse(await p.evaluar(`(async()=>{const M=await window.__ed.original(${JSON.stringify(F.id)});return JSON.stringify(M.cols*M.rows);})()`))/1000).toFixed(0)} mil píxeles)`);
+  chequeo(cu.tipo==='image/webp'&&cu.ancho===cu.esperado[0]&&cu.alto===cu.esperado[1]&&cu.alfa===0&&cu.dif<8,`la baldosa servida (${cu.tipo}, ${cu.ancho}×${cu.alto}) cuadra con la del original: ${cu.alfa} píxeles con otro alfa, ${cu.dif} de diferencia media de color en 255 (la pérdida del WebP ${COLOR})`);}
  // (2) UNA PIEZA DE ATRÁS: una fachada que da la espalda a la cámara, cerca
  AV.paso('avisos: pintar lo de atrás',{limite:40});const cam={x:A0.x,z:A0.z},H=piezas.filter(P=>P.id[0]==='F'&&P.id!==F.id&&((cam.x-P.muro.c.x)*P.muro.n[0]+(cam.z-P.muro.c.z)*P.muro.n[1])<0).sort((a,b)=>Math.hypot(a.muro.c.x-cam.x,a.muro.c.z-cam.z)-Math.hypot(b.muro.c.x-cam.x,b.muro.c.z-cam.z))[0];
  e0=await est();const r2=await pintar(H.id,20,20,60,60,[20,90,230]),k2=`${H.id}-1-0-0`,v2=r2.c.find(c=>c[0]===k2)?.[1];
