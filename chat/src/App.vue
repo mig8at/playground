@@ -2136,7 +2136,9 @@ code { font-family: var(--font-mono); font-size: .92em }
 .head-who { display: flex; align-items: center; gap: var(--space-2) }
 .narrow-back { flex: none; margin-inline-start: -6px }
 /* Menciones: el nombre resaltado; el que te nombra, con el acento y su burbuja con una línea al costado. */
-.mention { padding: 0 2px; border-radius: 4px; color: var(--primary); background: color-mix(in oklab, var(--primary) 12%, transparent); font-weight: 600 }
+/* La tinta, a mitad de camino entre el acento y el texto: sobre una burbuja teñida, el acento a secas daba 2,26:1 y
+   `--primary-ink` 3,92:1 (make style-contrast, 2026-12-09). */
+.mention { padding: 0 2px; border-radius: 4px; color: color-mix(in oklab, var(--primary) 50%, var(--foreground)); background: color-mix(in oklab, var(--primary) 12%, transparent); font-weight: 600 }
 .mention.me { color: var(--primary-foreground); background: var(--primary) }
 .bubble.mentions-me { box-shadow: inset 3px 0 0 var(--primary) }
 .unread.at { background: var(--primary); color: var(--primary-foreground) }
@@ -2337,7 +2339,7 @@ button.doc-card:hover { background: color-mix(in oklab, var(--foreground) 5%, tr
 button.doc-card:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px }
 .doc-icon { flex: none; display: grid; place-items: center; width: 38px; height: 44px; border-radius: 6px;
   background: color-mix(in oklab, var(--kind) 22%, var(--background)); color: color-mix(in oklab, var(--kind) 70%, var(--foreground));
-  font-size: 10px; font-weight: 700; letter-spacing: .02em; overflow: hidden; text-overflow: ellipsis }
+  font-size: var(--text-xs); font-weight: 700; letter-spacing: .02em; overflow: hidden; text-overflow: ellipsis }
 .doc-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 }
 .doc-name { font-size: var(--text-sm); line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
   word-break: break-word }
@@ -2385,7 +2387,7 @@ button.file-tile { cursor: zoom-in }
   letter-spacing: .04em; color: color-mix(in oklab, var(--kind, var(--fg-2)) 70%, var(--foreground)) }
 .file-tile-foot { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 4px; height: 26px; padding: 0 6px;
   background: color-mix(in oklab, var(--background) 88%, transparent); border-top: 1px solid var(--hairline) }
-.file-tile-badge { flex: none; padding: 0 3px; border-radius: 3px; font-size: 9px; font-weight: 700; line-height: 14px;
+.file-tile-badge { flex: none; padding: 0 3px; border-radius: 3px; font-size: var(--text-xs); font-weight: 700; line-height: 14px;
   background: color-mix(in oklab, var(--kind, var(--fg-2)) 22%, var(--background)); color: color-mix(in oklab, var(--kind, var(--fg-2)) 70%, var(--foreground)) }
 .file-tile-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-xs) }
 /* La galería: la imagen ocupa lo que queda, el pie dice de quién y cuándo, y abajo la tira de miniaturas. */

@@ -852,7 +852,7 @@ const label = (c) => (c.agent ? `agente de ${c.ownerName || c.owner.split('.')[0
 .tl-sync svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .tl-sync.working svg { animation: tl-spin 1.2s linear infinite; }
 @keyframes tl-spin { to { transform: rotate(-360deg); } }
-.tl-badge { position: absolute; top: -5px; right: -6px; min-width: 15px; height: 15px; padding: 0 3px; border-radius: 8px; font-size: 10px; font-weight: 800;
+.tl-badge { position: absolute; top: -5px; right: -6px; min-width: 15px; height: 15px; padding: 0 3px; border-radius: 8px; font-size: var(--text-xs); font-weight: 800;
   line-height: 15px; text-align: center; background: var(--primary); color: var(--primary-foreground); }
 /* lo que no tiene audio (de anteayer para atrás, sin escuchar): la línea en gris, también si ya pasó el cabezal */
 .tl-missing { position: absolute; inset: 0 auto; border-radius: 2px; pointer-events: none;
@@ -870,6 +870,6 @@ const label = (c) => (c.agent ? `agente de ${c.ownerName || c.owner.split('.')[0
   max-width: calc(100% - 32px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   padding: 2px 10px; border-radius: 6px; background: var(--call-ink); color: var(--call-cream); font-size: var(--text-base); line-height: 1.5; text-align: center; }
 .call-caption b { color: var(--call-gold); margin-right: 6px; }
-.tl-cc { font-size: 10.5px; font-weight: 800; letter-spacing: .02em; border: 1.5px solid currentColor; width: 26px; height: 18px; border-radius: 4px; margin: 0 2px; }
-.compact .call-name { left: 5px; bottom: 5px; padding: 1px 6px; font-size: 10.5px; border-radius: 6px; }
+.tl-cc { font-size: var(--text-xs); font-weight: 800; letter-spacing: .02em; border: 1.5px solid currentColor; width: 26px; height: 18px; border-radius: 4px; margin: 0 2px; }
+.compact .call-name { left: 5px; bottom: 5px; padding: 1px 6px; font-size: var(--text-xs); border-radius: 6px; }
 </style>

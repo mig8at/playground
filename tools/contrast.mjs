@@ -26,16 +26,18 @@ import { dirname, join } from 'node:path';
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const require = createRequire(join(ROOT, 'harness', 'package.json'));
 
-/* Los puertos son los de `.claude/launch.json`; el panel no es Vite pero se sirve igual. */
+/* Los puertos son los de `.claude/launch.json`; el panel no es Vite pero se sirve igual. `alt` es el puerto con que
+ * Cockpit levanta esa misma app cuando no coincide (el visor y el chat): se audita el primero que conteste, así la
+ * vara mide lo que está abierto en el día a día y no sólo lo que se levantó desde una sesión. */
 const UIS = [
   { tool: 'harness',  url: 'http://localhost:5195' },
   { tool: 'tablero',  url: 'http://localhost:5191' },
-  { tool: 'visor', url: 'http://localhost:5186' },
+  { tool: 'visor', url: 'http://localhost:5186', alt: 'http://localhost:5193' },
   { tool: 'keyring', url: 'http://localhost:5182' },
   { tool: 'ecommerce', url: 'http://localhost:5178' },
   { tool: 'jarvis', url: 'http://localhost:5202' },
   /* El resto de las apps de Cockpit (2026-11-21): hasta entonces el chequeo medía seis de dieciséis. */
-  { tool: 'chat', url: 'http://localhost:5184' },
+  { tool: 'chat', url: 'http://localhost:5184', alt: 'http://localhost:5185' },
   { tool: 'sentinel', url: 'http://localhost:5210' },
   { tool: 'goldfish', url: 'http://localhost:5216' },
   { tool: 'correo', url: 'http://localhost:5224' },
@@ -44,6 +46,13 @@ const UIS = [
   { tool: 'vault', url: 'http://localhost:5236' },
   { tool: 'news', url: 'http://localhost:5240' },
   { tool: 'sabueso', url: 'http://localhost:5244' },
+  /* Las que faltaban (2026-12-09): el chequeo medía quince de veintiuna. */
+  { tool: 'minutes', url: 'http://localhost:5248' },
+  { tool: 'flow', url: 'http://localhost:5252' },
+  { tool: 'tempo', url: 'http://localhost:5256' },
+  { tool: 'wa-templates', url: 'http://localhost:5264' },
+  { tool: 'marketplace', url: 'http://localhost:5268' },
+  { tool: 'candado', url: 'http://localhost:5272' },
 ];
 
 /* Algunas vistas no existen hasta que alguien toca algo. Lo mínimo para que el barrido vea el
@@ -69,15 +78,17 @@ const PREPARE = {
   },
 };
 
-/* ⚠ Se pregunta por HTTP, no con un socket a `127.0.0.1`. Dos razones, las dos medidas:
+/* ⚠ Se pregunta por HTTP, no con un socket a `127.0.0.1`. Tres razones, las tres medidas:
  *   1. **Vite escucha sólo en IPv6** (`[::1]:5192`), así que un TCP a `127.0.0.1` da «no hay nada»
  *      sobre un servidor que está perfecto. `localhost` resuelve las dos familias.
- *   2. Un puerto ocupado no es una app: con HTTP se sabe que del otro lado hay algo que responde. */
-const aliveOne = async (url) => {
+ *   2. Un puerto ocupado no es una app: con HTTP se sabe que del otro lado hay algo que responde.
+ *   3. Un 500 TAMPOCO es «nada escuchando»: el servidor está, y no puede servir su página. El 2026-12-09 Cockpit
+ *      había perdido el permiso de leer la carpeta y trece apps daban 500 en su `index.html`; dicho como «nada
+ *      escuchando», mandaba a levantar lo que ya estaba levantado. Se devuelve el estado para decirlo como es. */
+const statusOf = async (url) => {
   try {
-    const r = await fetch(url, { method: 'GET', signal: AbortSignal.timeout(1500) });
-    return r.ok || r.status < 500;
-  } catch { return false }
+    return (await fetch(url, { method: 'GET', signal: AbortSignal.timeout(1500) })).status;
+  } catch { return 0 }
 };
 
 const AUDITOR = join(ROOT, 'tools', 'contrast.js');
@@ -102,11 +113,18 @@ console.log('  ⚠ audita lo que está CORRIENDO; no levanta servidores\n');
 
 const headless = await chromium.launch();
 try {
-  for (const { tool, url } of UIS) {
+  for (const { tool, url: first, alt } of UIS) {
     if (onlyTool && tool !== onlyTool) continue;
+    let url = first;
+    let status = await statusOf(url);
+    if ((!status || status >= 500) && alt) {
+      const other = await statusOf(alt);
+      if (other && (other < 500 || !status)) { url = alt; status = other; }
+    }
     const port = Number(new URL(url).port);
-    if (!(await aliveOne(url))) {
-      console.log(`      ▲ ${tool.padEnd(9)} SIN VERIFICAR — nada escuchando en :${port}`);
+    if (!status || status >= 500) {
+      const why = status ? `contesta ${status} en :${port} (su servidor está, y no puede servir la página: mirá su log)` : `nada escuchando en :${port}`;
+      console.log(`      ▲ ${tool.padEnd(9)} SIN VERIFICAR — ${why}`);
       unverified++;
       continue;
     }

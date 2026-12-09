@@ -2896,7 +2896,9 @@ function documentAction(id) {
 /* La local se marca con el icono de la base, en la columna de la clave: el nombre ya dice cuál es. */
 .tr-local { display: inline-flex; align-items: center }
 .tr-tt { flex: 1; min-width: 0; font-size: var(--text-base); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-.tr-n { font-size: var(--text-xs); font-weight: 600; color: var(--warn); flex: none; white-space: nowrap }
+/* Un paso hacia la tinta: el ámbar a secas, sobre la fila al pasar, daba 4,33:1 (make style-contrast, 2026-12-09). */
+.tr-n { font-size: var(--text-xs); font-weight: 600; color: color-mix(in oklab, var(--warn) 80%, var(--foreground)); flex: none;
+  white-space: nowrap }
 .tr-z { font-size: var(--text-xs); color: var(--mut); flex: none }
 
 .sidebar-jira { padding: var(--space-3) var(--gutter); display: flex; flex-direction: column; gap: var(--space-2); align-items: flex-start }

@@ -39,7 +39,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .group-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .group-title { display: flex; flex-direction: column; min-width: 0; line-height: 1.25 }
 .group-phone { font-family: var(--font-mono); font-size: var(--text-xs); font-weight: 400; color: var(--fg-3) }
-.snap { flex: none; font-size: 10px; font-weight: 500; text-transform: uppercase; letter-spacing: .04em; padding: 0 5px; border-radius: var(--radius-sm);
+.snap { flex: none; font-size: var(--text-xs); font-weight: 500; text-transform: uppercase; letter-spacing: .04em; padding: 0 5px; border-radius: var(--radius-sm);
   border: 1px dashed var(--fg-3); color: var(--fg-3) }
 .group-body { padding-bottom: var(--space-1) }
 .group-error { margin: var(--space-1) var(--space-3); font-size: var(--text-xs); color: var(--status-bad); overflow: hidden; text-overflow: ellipsis;
@@ -57,7 +57,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .tree-leaf .cat-icon { flex: none; width: 14px; height: 14px; color: var(--fg-3) }
 .tree-leaf .cat-icon:not([data-icon]) { visibility: hidden }
 /* «en uso»: una fila de la tabla del messaging-service apunta a este template (tachado si está deshabilitada) */
-.tree-leaf .in-use { flex: none; font-size: 10px; padding: 0 5px; border-radius: var(--radius-sm); color: var(--status-ok); border: 1px solid color-mix(in oklab, var(--status-ok) 45%, transparent) }
+.tree-leaf .in-use { flex: none; font-size: var(--text-xs); padding: 0 5px; border-radius: var(--radius-sm); color: var(--status-ok); border: 1px solid color-mix(in oklab, var(--status-ok) 45%, transparent) }
 .tree-leaf .in-use.off { color: var(--status-bad); border-color: color-mix(in oklab, var(--status-bad) 45%, transparent); text-decoration: line-through }
 /* lo que no se puede mandar (sin mandar, rechazado…) queda atenuado y al final de su carpeta */
 .tree-leaf.off .nav-name { color: var(--fg-3) }
@@ -94,6 +94,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
   --wa-link: #027eb5;
   --wa-line: #e9edef;
   --wa-avatar: #25d366;
+  --wa-avatar-ink: #0b141a;
   --wa-doc: #f5f6f6;
 }
 .dark {
@@ -106,12 +107,13 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
   --wa-link: #53bdeb;
   --wa-line: #2a3942;
   --wa-avatar: #00a884;
+  --wa-avatar-ink: #0b141a;
   --wa-doc: #1d282f;
 }
 .wa { max-width: 420px; border-radius: var(--radius-lg); overflow: hidden; border: 1px solid var(--border); font-family: var(--font-sans) }
 .wa-head { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); background: var(--wa-head); color: var(--wa-ink) }
 .wa-avatar { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--wa-avatar);
-  color: var(--wa-bubble); font-size: var(--text-xs); font-weight: 600 }
+  color: var(--wa-avatar-ink); font-size: var(--text-xs); font-weight: 600 }
 .wa-who { display: flex; flex-direction: column; line-height: 1.2; min-width: 0 }
 .wa-who strong { font-size: var(--text-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .wa-who small { font-size: var(--text-xs); color: var(--wa-meta) }

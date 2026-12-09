@@ -88,8 +88,8 @@ const hexRows = computed(() => {
 
 <style scoped>
 .stream-actions { display: flex; align-items: center; gap: var(--space-2) }
-.stream-json { margin: 0; padding: var(--space-2); border-radius: var(--radius-sm); background: var(--muted); font-family: var(--font-mono); font-size: 0.75rem; line-height: 1.45; color: var(--foreground); white-space: pre; overflow-x: auto }
-.stream-hex { display: grid; gap: 2px; font-family: var(--font-mono); font-size: 0.75rem }
+.stream-json { margin: 0; padding: var(--space-2); border-radius: var(--radius-sm); background: var(--muted); font-family: var(--font-mono); font-size: var(--text-sm); line-height: 1.45; color: var(--foreground); white-space: pre; overflow-x: auto }
+.stream-hex { display: grid; gap: 2px; font-family: var(--font-mono); font-size: var(--text-sm) }
 .stream-hex-row { display: flex; gap: 4px }
 .stream-off { color: var(--fg-3); margin-right: 4px }
 .stream-byte, .stream-legend span { padding: 0 2px; border-radius: 2px }
@@ -97,8 +97,8 @@ const hexRows = computed(() => {
 [data-part='crc'] { background: color-mix(in oklab, var(--chart-2) 35%, transparent) }
 [data-part='len'] { background: color-mix(in oklab, var(--chart-4) 35%, transparent) }
 [data-part='body'] { color: var(--fg-2) }
-.stream-legend { margin: var(--space-1) 0 0; font-size: 0.75rem; display: flex; flex-wrap: wrap; gap: var(--space-2) }
-.stream-list { display: grid; font-family: var(--font-mono); font-size: 0.72rem; max-height: 360px; overflow-y: auto }
+.stream-legend { margin: var(--space-1) 0 0; font-size: var(--text-sm); display: flex; flex-wrap: wrap; gap: var(--space-2) }
+.stream-list { display: grid; font-family: var(--font-mono); font-size: var(--text-sm); max-height: 360px; overflow-y: auto }
 .stream-row { display: grid; grid-template-columns: 12.5ch 3ch 6ch 6ch 1fr; gap: var(--space-2); padding: 1px 0; color: var(--fg-2); font-variant-numeric: tabular-nums }
 .stream-head { position: sticky; top: 0; background: var(--sidebar); color: var(--fg-3) }
 .stream-row.bad { color: var(--destructive) }

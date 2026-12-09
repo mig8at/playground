@@ -18,7 +18,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .rec-title { font: inherit; font-size: var(--text-xs); padding: 6px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm);
   background: var(--background); color: var(--foreground) }
 .rec-start, .rec-stop { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); width: 100% }
-.rec-stop { background: var(--destructive); color: var(--primary-foreground) }
+.rec-stop { background: var(--status-bad); color: var(--on-status-bad) }
 .rec-live { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-2); font-weight: 600 }
 .rec-time { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--fg-2); font-weight: 400 }
 .rec-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--status-bad); animation: pulse 1.2s ease-in-out infinite }
@@ -44,7 +44,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .head-sub { color: var(--fg-3); font-weight: 400 }
 .spacer { flex: 1 }
 .confirm { font: inherit; font-size: var(--text-xs); border: 0; border-radius: var(--radius-sm); padding: 4px 10px; cursor: pointer;
-  background: var(--destructive); color: var(--primary-foreground) }
+  background: var(--status-bad); color: var(--on-status-bad) }
 .alert-bad[role="alert"], .alert.working { margin: var(--space-3) var(--space-6) 0; width: auto; box-sizing: border-box }
 .alert.working { color: var(--fg-2) }
 

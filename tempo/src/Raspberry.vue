@@ -73,7 +73,7 @@ const channelLabel = computed(() => (info.value.channel === 'tv' ? 'la TV' : inf
 
 <style scoped>
 .rpi { display: grid; gap: var(--space-4); padding: var(--space-4); align-content: start }
-.rpi-status { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: 0.8125rem; color: var(--fg-2) }
+.rpi-status { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: var(--text-base); color: var(--fg-2) }
 .rpi-status b { color: var(--foreground) }
 .rpi-nums { font-variant-numeric: tabular-nums; color: var(--fg-3) }
 .rpi-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--fg-3) }
@@ -81,10 +81,10 @@ const channelLabel = computed(() => (info.value.channel === 'tv' ? 'la TV' : inf
 .rpi-status[data-status='stalled'] .rpi-dot { background: var(--chart-4) }
 .rpi-status[data-status='down'] .rpi-dot { background: var(--destructive) }
 .rpi-section { display: grid; gap: var(--space-2); max-width: 72ch }
-.rpi-section h3 { margin: 0; font-size: 0.875rem; font-weight: 600; color: var(--foreground) }
-.rpi-section p { margin: 0; font-size: 0.8125rem; line-height: 1.5; color: var(--fg-2) }
+.rpi-section h3 { margin: 0; font-size: var(--text-body); font-weight: 600; color: var(--foreground) }
+.rpi-section p { margin: 0; font-size: var(--text-base); line-height: 1.5; color: var(--fg-2) }
 .rpi-wall { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; max-width: 560px }
 .rpi-panel { aspect-ratio: 2 / 1; display: grid; place-content: center; text-align: center; border: 1px solid var(--border); border-radius: 3px; background: var(--muted); font-size: var(--text-xs); color: var(--fg-3) }
 .rpi-panel b { font-size: var(--text-xs); color: var(--foreground) }
-.rpi-path { margin: 0; padding-left: var(--space-4); display: grid; gap: var(--space-1); font-size: 0.8125rem; color: var(--fg-2) }
+.rpi-path { margin: 0; padding-left: var(--space-4); display: grid; gap: var(--space-1); font-size: var(--text-base); color: var(--fg-2) }
 </style>
