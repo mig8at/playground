@@ -93,6 +93,11 @@ ramas: legacy-backend:CORE-654, frontend-monorepo:CORE-654, merchant-gateways:CO
   impide ahora, y el de la decisión de producto de abajo. Reintentos: 1 en dos días, aunque `device-swaps:retry` está
   agendado cada 10 min (`app/Console/Kernel.php:35`): el despliegue de lab (`main-lab.yaml`) sólo actualiza el servicio
   web, y el de prod nombra además `legacy-backend-scheduler`. Que lab no tenga scheduler no se confirmó en AWS.
+- [ ] Correr en producción los cambios por garantía que pidió Viviana Gómez (6 créditos de CREDIMOVIL) con
+  `artifacts/imei-swap/imei-swap.php` (instrucciones en su `README.md`): primero el modo sólo-mirar, Miguel revisa la
+  salida, después `--apply`. Termina cuando el resumen dice «completado» (o «el anterior queda enrolado» con
+  `--leave-old`) en los seis. Depende de: Viviana — confirmar el IMEI registrado de la 506440 y el nuevo de la 581391
+  (los dos que escribió no son válidos); Oscar o Laura — correrlo en producción.
 - [ ] Decidir qué se hace con un equipo que no se va a activar nunca (uno dañado de fábrica): los PR de arriba eligen «no
   se cambia hasta que se active» y el caso se resuelve a mano. Depende de: producto — dejarlo así, o cambiarlo igual y
   liberar el anterior con `reason=SOLD_FOR_CASH` (en Idle con cola la plataforma contesta `DEVICE_INVALID_STATE`: está
