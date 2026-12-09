@@ -43,21 +43,24 @@
       "name": "Samsung Galaxy Z Flip 8 · 7",
       "virtual": true,
       "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
-      "platform": "libre: sirve como equipo NUEVO de un cambio. No enrolarlo para probar: se gasta"
+      "platform": "libre: sirve como equipo NUEVO de un cambio. No enrolarlo para probar: se gasta",
+      "credit": "lab: equipo de la solicitud 501917 desde 2026-12-07 (antes 352007325682572)"
     },
     {
       "imei": "359257861837329",
       "name": "Samsung Galaxy Z Flip 8 · 9",
       "virtual": true,
       "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
-      "platform": "libre: sirve como equipo NUEVO de un cambio. No enrolarlo para probar: se gasta"
+      "platform": "libre: sirve como equipo NUEVO de un cambio. No enrolarlo para probar: se gasta",
+      "credit": "lab: equipo de la solicitud 502008 desde 2026-12-09 (antes 353327113147235)"
     },
     {
       "imei": "352007320792103",
       "name": "Samsung Galaxy S25 Edge · 6",
       "virtual": true,
       "note": "de un generador de imei.info, con el TAC de ese modelo; los pasó Miguel (2026-12-04) para probar el enrolamiento y el cambio",
-      "platform": "libre: sirve como equipo NUEVO de un cambio. No enrolarlo para probar: se gasta"
+      "platform": "libre: sirve como equipo NUEVO de un cambio. No enrolarlo para probar: se gasta",
+      "credit": "lab: equipo de la solicitud 502007 desde 2026-12-09 (antes 354380116783612)"
     },
     {
       "imei": "352007320821928",
@@ -71,14 +74,16 @@
       "name": "Generado Z Flip 8 · 4",
       "virtual": true,
       "note": "generado por Claude el 2026-12-04 con el TAC 35925786 (serie al azar y dígito de Luhn) para probar si el modelo decide que llegue a Ready For Use",
-      "platform": "enrolado el 2026-12-04 a las 17:07 y en Ready For Use: sirve como equipo VIEJO de un cambio (se libera con SOLD_FOR_CASH); ya no sirve como nuevo"
+      "platform": "enrolado el 2026-12-04 a las 17:07 y en Ready For Use: sirve como equipo VIEJO de un cambio (se libera con SOLD_FOR_CASH); ya no sirve como nuevo",
+      "credit": "lab: equipo de la solicitud 501917 desde 2026-12-09 (antes 350032460096331)"
     },
     {
       "imei": "350009771738405",
       "name": "Generado S26 Ultra · 2",
       "virtual": true,
       "note": "generado por Claude el 2026-12-04 con el TAC 35000977 (serie al azar y dígito de Luhn) para probar si el modelo decide que llegue a Ready For Use",
-      "platform": "enrolado el 2026-12-04 a las 17:07 y en Ready For Use: sirve como equipo VIEJO de un cambio (se libera con SOLD_FOR_CASH); ya no sirve como nuevo"
+      "platform": "enrolado el 2026-12-04 a las 17:07 y en Ready For Use: sirve como equipo VIEJO de un cambio (se libera con SOLD_FOR_CASH); ya no sirve como nuevo",
+      "credit": "lab: equipo de la solicitud 501916 desde 2026-12-09 (antes 350314792195282)"
     },
     {
       "imei": "359257860401622",
@@ -111,39 +116,9 @@
       "virtual": true
     },
     {
-      "imei": "359257861460999",
-      "name": "Generado Z Flip 8 · 29",
-      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35925786 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
-      "imei": "352007327174354",
-      "name": "Generado S25 Edge · 23",
-      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35200732 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
-      "imei": "350030450307338",
-      "name": "Generado S26 · 21",
-      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35003045 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
       "imei": "350032462504043",
       "name": "Generado S26+ · 19",
       "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35003246 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
-      "imei": "350009772736754",
-      "name": "Generado S26 Ultra · 25",
-      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35000977 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
-      "imei": "359257866038857",
-      "name": "Generado Z Flip 8 · 30",
-      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35925786 (serie al azar y dígito de Luhn)",
       "virtual": true
     },
     {
@@ -153,27 +128,9 @@
       "virtual": true
     },
     {
-      "imei": "350030451001369",
-      "name": "Generado S26 · 22",
-      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35003045 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
       "imei": "350032461810342",
       "name": "Generado S26+ · 20",
       "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35003246 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
-      "imei": "350009778559614",
-      "name": "Generado S26 Ultra · 26",
-      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35000977 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
-      "imei": "350009779858734",
-      "name": "Generado S26 Ultra · 27",
-      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35000977 (serie al azar y dígito de Luhn)",
       "virtual": true
     },
     {
@@ -183,111 +140,9 @@
       "virtual": true
     },
     {
-      "imei": "352007324418564",
-      "name": "Generado S25 Edge · 25",
-      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35200732 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
-      "imei": "350030457224429",
-      "name": "Generado S26 · 23",
-      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35003045 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
-      "imei": "350032467506886",
-      "name": "Generado S26+ · 21",
-      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35003246 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
-      "imei": "350009775994335",
-      "name": "Generado S26 Ultra · 28",
-      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35000977 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
-      "imei": "359257869201262",
-      "name": "Generado Z Flip 8 · 32",
-      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35925786 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
-      "imei": "352007322648824",
-      "name": "Generado S25 Edge · 26",
-      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35200732 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
-      "imei": "350030457642323",
-      "name": "Generado S26 · 24",
-      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35003045 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
-      "imei": "350032467746292",
-      "name": "Generado S26+ · 22",
-      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35003246 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
-      "imei": "350009775643452",
-      "name": "Generado S26 Ultra · 29",
-      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35000977 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
-      "imei": "359257867408174",
-      "name": "Generado Z Flip 8 · 33",
-      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35925786 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
-      "imei": "352007326701173",
-      "name": "Generado S25 Edge · 27",
-      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35200732 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
-      "imei": "350030452507059",
-      "name": "Generado S26 · 25",
-      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35003045 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
-      "imei": "350032464080190",
-      "name": "Generado S26+ · 23",
-      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35003246 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
-      "imei": "350009773162430",
-      "name": "Generado S26 Ultra · 30",
-      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35000977 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
       "imei": "359257860846008",
       "name": "Generado Z Flip 8 · 34",
       "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35925786 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
-      "imei": "352007323206887",
-      "name": "Generado S25 Edge · 28",
-      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35200732 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
-      "imei": "350030458127266",
-      "name": "Generado S26 · 26",
-      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35003045 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
-      "imei": "350032468622286",
-      "name": "Generado S26+ · 24",
-      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35003246 (serie al azar y dígito de Luhn)",
       "virtual": true
     },
     {
@@ -297,63 +152,9 @@
       "virtual": true
     },
     {
-      "imei": "352007325955457",
-      "name": "Generado S25 Edge · 29",
-      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35200732 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
-      "imei": "350030458221101",
-      "name": "Generado S26 · 27",
-      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35003045 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
-      "imei": "350032468538094",
-      "name": "Generado S26+ · 25",
-      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35003246 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
-      "imei": "350009772833619",
-      "name": "Generado S26 Ultra · 31",
-      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35000977 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
-      "imei": "359257866913034",
-      "name": "Generado Z Flip 8 · 36",
-      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35925786 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
-      "imei": "352007325955416",
-      "name": "Generado S25 Edge · 30",
-      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35200732 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
-      "imei": "350030452458535",
-      "name": "Generado S26 · 28",
-      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35003045 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
-      "imei": "350032468425623",
-      "name": "Generado S26+ · 26",
-      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35003246 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
       "imei": "350009770368493",
       "name": "Generado S26 Ultra · 32",
       "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35000977 (serie al azar y dígito de Luhn)",
-      "virtual": true
-    },
-    {
-      "imei": "350009771030233",
-      "name": "Generado S26 Ultra · 33",
-      "note": "generado desde Candado el 2026-12-07 10:07 con el TAC 35000977 (serie al azar y dígito de Luhn)",
       "virtual": true
     },
     {
@@ -363,28 +164,76 @@
       "virtual": true
     },
     {
-      "imei": "352007329454408",
-      "name": "Generado S25 Edge · 31",
-      "note": "generado desde Candado el 2026-12-07 10:07 con el TAC 35200732 (serie al azar y dígito de Luhn)",
+      "imei": "359257860541773",
+      "name": "Generado Z Flip 8 · 42",
+      "note": "generado desde Candado el 2026-12-07 13:42 con el TAC 35925786 (serie al azar y dígito de Luhn)",
       "virtual": true
     },
     {
-      "imei": "350030452110391",
-      "name": "Generado S26 · 29",
-      "note": "generado desde Candado el 2026-12-07 10:07 con el TAC 35003045 (serie al azar y dígito de Luhn)",
-      "virtual": true
+      "imei": "359257861805458",
+      "name": "Generado Z Flip 8 · 48",
+      "virtual": true,
+      "note": "generado desde Candado el 2026-12-07 14:00 (TAC del modelo, serie al azar y dígito de Luhn) · TAC 35925786"
     },
     {
-      "imei": "350032466119863",
-      "name": "Generado S26+ · 27",
-      "note": "generado desde Candado el 2026-12-07 10:07 con el TAC 35003246 (serie al azar y dígito de Luhn)",
-      "virtual": true
+      "imei": "352007326001871",
+      "name": "Generado S25 Edge · 44",
+      "virtual": true,
+      "note": "generado desde Candado el 2026-12-07 14:00 (TAC del modelo, serie al azar y dígito de Luhn) · TAC 35200732"
     },
     {
-      "imei": "350009777397859",
-      "name": "Generado S26 Ultra · 34",
-      "note": "generado desde Candado el 2026-12-07 10:07 con el TAC 35000977 (serie al azar y dígito de Luhn)",
-      "virtual": true
+      "imei": "350030454278816",
+      "name": "Generado S26 · 41",
+      "virtual": true,
+      "note": "generado desde Candado el 2026-12-07 14:00 (TAC del modelo, serie al azar y dígito de Luhn) · TAC 35003045"
+    },
+    {
+      "imei": "350032464080398",
+      "name": "Generado S26+ · 39",
+      "virtual": true,
+      "note": "generado desde Candado el 2026-12-07 14:00 (TAC del modelo, serie al azar y dígito de Luhn) · TAC 35003246"
+    },
+    {
+      "imei": "350009770757984",
+      "name": "Generado S26 Ultra · 45",
+      "virtual": true,
+      "note": "generado desde Candado el 2026-12-07 14:00 (TAC del modelo, serie al azar y dígito de Luhn) · TAC 35000977"
+    },
+    {
+      "imei": "359257865875127",
+      "name": "Generado Z Flip 8 · 49",
+      "virtual": true,
+      "note": "generado desde Candado el 2026-12-07 14:00 (TAC del modelo, serie al azar y dígito de Luhn) · TAC 35925786"
+    },
+    {
+      "imei": "352007326361242",
+      "name": "Generado S25 Edge · 45",
+      "virtual": true,
+      "note": "generado desde Candado el 2026-12-07 14:00 (TAC del modelo, serie al azar y dígito de Luhn) · TAC 35200732"
+    },
+    {
+      "imei": "350030455215387",
+      "name": "Generado S26 · 42",
+      "virtual": true,
+      "note": "generado desde Candado el 2026-12-07 14:00 (TAC del modelo, serie al azar y dígito de Luhn) · TAC 35003045"
+    },
+    {
+      "imei": "350032463124502",
+      "name": "Generado S26+ · 40",
+      "virtual": true,
+      "note": "generado desde Candado el 2026-12-07 14:00 (TAC del modelo, serie al azar y dígito de Luhn) · TAC 35003246"
+    },
+    {
+      "imei": "350009775299453",
+      "name": "Generado S26 Ultra · 46",
+      "virtual": true,
+      "note": "generado desde Candado el 2026-12-07 14:00 (TAC del modelo, serie al azar y dígito de Luhn) · TAC 35000977"
+    },
+    {
+      "imei": "359257860891061",
+      "name": "Generado Z Flip 8 · 80",
+      "virtual": true,
+      "note": "conseguido por la búsqueda de Candado el 2026-12-07 15:18: enrolado y en «Ready For Use» a los 28 s · TAC 35925786"
     }
   ],
   "release": false,
@@ -1591,6 +1440,2743 @@
       "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35925786 (serie al azar y dígito de Luhn)",
       "virtual": true,
       "retired": "2026-12-07 09:02: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257861460999",
+      "name": "Generado Z Flip 8 · 29",
+      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35925786 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 12:27: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007327174354",
+      "name": "Generado S25 Edge · 23",
+      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35200732 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 12:27: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030450307338",
+      "name": "Generado S26 · 21",
+      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35003045 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 12:27: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009772736754",
+      "name": "Generado S26 Ultra · 25",
+      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35000977 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 12:27: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257866038857",
+      "name": "Generado Z Flip 8 · 30",
+      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35925786 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 12:27: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030451001369",
+      "name": "Generado S26 · 22",
+      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35003045 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 12:27: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009778559614",
+      "name": "Generado S26 Ultra · 26",
+      "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35000977 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 12:27: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009779858734",
+      "name": "Generado S26 Ultra · 27",
+      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35000977 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 12:27: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007324418564",
+      "name": "Generado S25 Edge · 25",
+      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35200732 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 12:27: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030457224429",
+      "name": "Generado S26 · 23",
+      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35003045 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 12:28: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032467506886",
+      "name": "Generado S26+ · 21",
+      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35003246 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 12:28: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009775994335",
+      "name": "Generado S26 Ultra · 28",
+      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35000977 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 12:28: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257869201262",
+      "name": "Generado Z Flip 8 · 32",
+      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35925786 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 12:28: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007322648824",
+      "name": "Generado S25 Edge · 26",
+      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35200732 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 12:28: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030457642323",
+      "name": "Generado S26 · 24",
+      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35003045 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 12:28: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032467746292",
+      "name": "Generado S26+ · 22",
+      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35003246 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 12:28: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009775643452",
+      "name": "Generado S26 Ultra · 29",
+      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35000977 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 12:28: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257867408174",
+      "name": "Generado Z Flip 8 · 33",
+      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35925786 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 12:28: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007326701173",
+      "name": "Generado S25 Edge · 27",
+      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35200732 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 12:28: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030452507059",
+      "name": "Generado S26 · 25",
+      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35003045 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 12:28: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032464080190",
+      "name": "Generado S26+ · 23",
+      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35003246 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 12:28: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009773162430",
+      "name": "Generado S26 Ultra · 30",
+      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35000977 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 12:28: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007323206887",
+      "name": "Generado S25 Edge · 28",
+      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35200732 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 12:28: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030458127266",
+      "name": "Generado S26 · 26",
+      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35003045 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 12:28: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032468622286",
+      "name": "Generado S26+ · 24",
+      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35003246 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 12:28: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007325955457",
+      "name": "Generado S25 Edge · 29",
+      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35200732 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 12:28: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030458221101",
+      "name": "Generado S26 · 27",
+      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35003045 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 12:28: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032468538094",
+      "name": "Generado S26+ · 25",
+      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35003246 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 12:28: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009772833619",
+      "name": "Generado S26 Ultra · 31",
+      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35000977 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 12:28: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257866913034",
+      "name": "Generado Z Flip 8 · 36",
+      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35925786 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 12:28: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007325955416",
+      "name": "Generado S25 Edge · 30",
+      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35200732 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 12:28: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030452458535",
+      "name": "Generado S26 · 28",
+      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35003045 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 12:28: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032468425623",
+      "name": "Generado S26+ · 26",
+      "note": "generado desde Candado el 2026-12-07 09:25 con el TAC 35003246 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 12:28: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009771030233",
+      "name": "Generado S26 Ultra · 33",
+      "note": "generado desde Candado el 2026-12-07 10:07 con el TAC 35000977 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 12:28: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007329454408",
+      "name": "Generado S25 Edge · 31",
+      "note": "generado desde Candado el 2026-12-07 10:07 con el TAC 35200732 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 12:28: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030452110391",
+      "name": "Generado S26 · 29",
+      "note": "generado desde Candado el 2026-12-07 10:07 con el TAC 35003045 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 12:28: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032466119863",
+      "name": "Generado S26+ · 27",
+      "note": "generado desde Candado el 2026-12-07 10:07 con el TAC 35003246 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 12:28: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009777397859",
+      "name": "Generado S26 Ultra · 34",
+      "note": "generado desde Candado el 2026-12-07 10:07 con el TAC 35000977 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 12:28: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007321634478",
+      "name": "Generado S25 Edge · 32",
+      "note": "generado desde Candado el 2026-12-07 10:17 con el TAC 35200732 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 12:28: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007327140595",
+      "name": "Generado S25 Edge · 33",
+      "note": "generado desde Candado el 2026-12-07 12:24 con el TAC 35200732 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 12:28: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030455580152",
+      "name": "Generado S26 · 30",
+      "note": "generado desde Candado el 2026-12-07 12:24 con el TAC 35003045 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 12:28: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032465352432",
+      "name": "Generado S26+ · 28",
+      "note": "generado desde Candado el 2026-12-07 12:24 con el TAC 35003246 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 13:47: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032465915311",
+      "name": "Generado S26+ · 29",
+      "note": "generado desde Candado el 2026-12-07 13:41 con el TAC 35003246 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 13:47: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009777560472",
+      "name": "Generado S26 Ultra · 35",
+      "note": "generado desde Candado el 2026-12-07 13:41 con el TAC 35000977 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 13:47: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257866655536",
+      "name": "Generado Z Flip 8 · 38",
+      "note": "generado desde Candado el 2026-12-07 13:41 con el TAC 35925786 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 13:47: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007329601354",
+      "name": "Generado S25 Edge · 34",
+      "note": "generado desde Candado el 2026-12-07 13:41 con el TAC 35200732 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 13:47: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030453155288",
+      "name": "Generado S26 · 31",
+      "note": "generado desde Candado el 2026-12-07 13:41 con el TAC 35003045 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 13:47: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032469226756",
+      "name": "Generado S26+ · 30",
+      "note": "generado desde Candado el 2026-12-07 13:41 con el TAC 35003246 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 13:47: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009771627194",
+      "name": "Generado S26 Ultra · 36",
+      "note": "generado desde Candado el 2026-12-07 13:41 con el TAC 35000977 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 13:47: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257865181179",
+      "name": "Generado Z Flip 8 · 39",
+      "note": "generado desde Candado el 2026-12-07 13:41 con el TAC 35925786 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 13:47: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007320980328",
+      "name": "Generado S25 Edge · 35",
+      "note": "generado desde Candado el 2026-12-07 13:41 con el TAC 35200732 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 13:47: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030457777533",
+      "name": "Generado S26 · 32",
+      "note": "generado desde Candado el 2026-12-07 13:41 con el TAC 35003045 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 13:47: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007321318999",
+      "name": "Generado S25 Edge · 36",
+      "note": "generado desde Candado el 2026-12-07 13:42 con el TAC 35200732 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 13:47: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030450545069",
+      "name": "Generado S26 · 33",
+      "note": "generado desde Candado el 2026-12-07 13:42 con el TAC 35003045 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 13:47: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032461607623",
+      "name": "Generado S26+ · 31",
+      "note": "generado desde Candado el 2026-12-07 13:42 con el TAC 35003246 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 13:47: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009772678808",
+      "name": "Generado S26 Ultra · 37",
+      "note": "generado desde Candado el 2026-12-07 13:42 con el TAC 35000977 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 13:47: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257860892408",
+      "name": "Generado Z Flip 8 · 40",
+      "note": "generado desde Candado el 2026-12-07 13:42 con el TAC 35925786 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 13:47: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007323579218",
+      "name": "Generado S25 Edge · 37",
+      "note": "generado desde Candado el 2026-12-07 13:42 con el TAC 35200732 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 13:47: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030458430553",
+      "name": "Generado S26 · 34",
+      "note": "generado desde Candado el 2026-12-07 13:42 con el TAC 35003045 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 13:47: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032460909608",
+      "name": "Generado S26+ · 32",
+      "note": "generado desde Candado el 2026-12-07 13:42 con el TAC 35003246 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 13:47: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009777504629",
+      "name": "Generado S26 Ultra · 38",
+      "note": "generado desde Candado el 2026-12-07 13:42 con el TAC 35000977 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 13:47: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257868640361",
+      "name": "Generado Z Flip 8 · 41",
+      "note": "generado desde Candado el 2026-12-07 13:42 con el TAC 35925786 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 13:47: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007326163044",
+      "name": "Generado S25 Edge · 38",
+      "note": "generado desde Candado el 2026-12-07 13:42 con el TAC 35200732 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 13:47: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030458035261",
+      "name": "Generado S26 · 35",
+      "note": "generado desde Candado el 2026-12-07 13:42 con el TAC 35003045 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 13:47: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032462159889",
+      "name": "Generado S26+ · 33",
+      "note": "generado desde Candado el 2026-12-07 13:42 con el TAC 35003246 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 13:47: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009776909217",
+      "name": "Generado S26 Ultra · 39",
+      "note": "generado desde Candado el 2026-12-07 13:42 con el TAC 35000977 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 13:47: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007321811753",
+      "name": "Generado S25 Edge · 39",
+      "note": "generado desde Candado el 2026-12-07 13:42 con el TAC 35200732 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 13:47: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030451416690",
+      "name": "Generado S26 · 36",
+      "note": "generado desde Candado el 2026-12-07 13:42 con el TAC 35003045 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 13:47: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032469370125",
+      "name": "Generado S26+ · 34",
+      "note": "generado desde Candado el 2026-12-07 13:42 con el TAC 35003246 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 13:47: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009777273886",
+      "name": "Generado S26 Ultra · 40",
+      "note": "generado desde Candado el 2026-12-07 13:42 con el TAC 35000977 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 13:47: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257864804441",
+      "name": "Generado Z Flip 8 · 43",
+      "note": "generado desde Candado el 2026-12-07 13:42 con el TAC 35925786 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 13:47: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257868300099",
+      "name": "Generado Z Flip 8 · 44",
+      "note": "generado desde Candado el 2026-12-07 13:42 con el TAC 35925786 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 13:47: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007324528289",
+      "name": "Generado S25 Edge · 40",
+      "note": "generado desde Candado el 2026-12-07 13:42 con el TAC 35200732 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 13:47: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030451133964",
+      "name": "Generado S26 · 37",
+      "note": "generado desde Candado el 2026-12-07 13:42 con el TAC 35003045 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 13:47: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032462781864",
+      "name": "Generado S26+ · 35",
+      "note": "generado desde Candado el 2026-12-07 13:42 con el TAC 35003246 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 13:47: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009775289371",
+      "name": "Generado S26 Ultra · 41",
+      "note": "generado desde Candado el 2026-12-07 13:42 con el TAC 35000977 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 13:47: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257867242060",
+      "name": "Generado Z Flip 8 · 45",
+      "note": "generado desde Candado el 2026-12-07 13:42 con el TAC 35925786 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 13:47: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007327452305",
+      "name": "Generado S25 Edge · 41",
+      "note": "generado desde Candado el 2026-12-07 13:42 con el TAC 35200732 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 13:47: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030456000499",
+      "name": "Generado S26 · 38",
+      "note": "generado desde Candado el 2026-12-07 13:42 con el TAC 35003045 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 13:47: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032462921254",
+      "name": "Generado S26+ · 36",
+      "note": "generado desde Candado el 2026-12-07 13:42 con el TAC 35003246 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 13:47: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009778240025",
+      "name": "Generado S26 Ultra · 42",
+      "note": "generado desde Candado el 2026-12-07 13:42 con el TAC 35000977 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 13:47: quitado desde Candado; quedó enrolado en la plataforma con «Ready For Use» en cola y no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009770772652",
+      "name": "Generado S26 Ultra · 43",
+      "note": "generado desde Candado el 2026-12-07 13:47 con el TAC 35000977 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257867353974",
+      "name": "Generado Z Flip 8 · 46",
+      "note": "generado desde Candado el 2026-12-07 13:47 con el TAC 35925786 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032465177292",
+      "name": "Generado S26+ · 38",
+      "note": "generado desde Candado el 2026-12-07 13:47 con el TAC 35003246 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030452676649",
+      "name": "Generado S26 · 39",
+      "note": "generado desde Candado el 2026-12-07 13:47 con el TAC 35003045 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032463674423",
+      "name": "Generado S26+ · 37",
+      "note": "generado desde Candado el 2026-12-07 13:47 con el TAC 35003246 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007326520474",
+      "name": "Generado S25 Edge · 43",
+      "note": "generado desde Candado el 2026-12-07 13:47 con el TAC 35200732 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009772154388",
+      "name": "Generado S26 Ultra · 44",
+      "note": "generado desde Candado el 2026-12-07 13:47 con el TAC 35000977 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030458281774",
+      "name": "Generado S26 · 40",
+      "note": "generado desde Candado el 2026-12-07 13:47 con el TAC 35003045 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007322436402",
+      "name": "Generado S25 Edge · 42",
+      "note": "generado desde Candado el 2026-12-07 13:47 con el TAC 35200732 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257866649737",
+      "name": "Generado Z Flip 8 · 47",
+      "note": "generado desde Candado el 2026-12-07 13:47 con el TAC 35925786 (serie al azar y dígito de Luhn)",
+      "virtual": true,
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007326657128",
+      "name": "Generado S25 Edge · 46",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35200732",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007329118821",
+      "name": "Generado S25 Edge · 47",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35200732",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009777351773",
+      "name": "Generado S26 Ultra · 47",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35000977",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032468923593",
+      "name": "Generado S26+ · 41",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35003246",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007322426619",
+      "name": "Generado S25 Edge · 48",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35200732",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032460384349",
+      "name": "Generado S26+ · 42",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35003246",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257864159515",
+      "name": "Generado Z Flip 8 · 50",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35925786",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030459964881",
+      "name": "Generado S26 · 43",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35003045",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009776239417",
+      "name": "Generado S26 Ultra · 48",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35000977",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007325169885",
+      "name": "Generado S25 Edge · 49",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35200732",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030458215004",
+      "name": "Generado S26 · 44",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35003045",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257868720536",
+      "name": "Generado Z Flip 8 · 51",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35925786",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007320118580",
+      "name": "Generado S25 Edge · 50",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35200732",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007320245342",
+      "name": "Generado S25 Edge · 51",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35200732",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009777945764",
+      "name": "Generado S26 Ultra · 49",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35000977",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030452238887",
+      "name": "Generado S26 · 45",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35003045",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007323386937",
+      "name": "Generado S25 Edge · 52",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35200732",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032464155083",
+      "name": "Generado S26+ · 43",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35003246",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032460377012",
+      "name": "Generado S26+ · 44",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35003246",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032468195846",
+      "name": "Generado S26+ · 45",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35003246",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257864447308",
+      "name": "Generado Z Flip 8 · 52",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35925786",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032467689849",
+      "name": "Generado S26+ · 46",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35003246",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030453572631",
+      "name": "Generado S26 · 46",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35003045",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030456582918",
+      "name": "Generado S26 · 47",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35003045",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007326452942",
+      "name": "Generado S25 Edge · 53",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35200732",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257865646098",
+      "name": "Generado Z Flip 8 · 53",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35925786",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032464911758",
+      "name": "Generado S26+ · 47",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35003246",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257862218677",
+      "name": "Generado Z Flip 8 · 54",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35925786",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257867090030",
+      "name": "Generado Z Flip 8 · 55",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35925786",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009779857736",
+      "name": "Generado S26 Ultra · 50",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35000977",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030455526429",
+      "name": "Generado S26 · 48",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35003045",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030459082486",
+      "name": "Generado S26 · 49",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35003045",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257860725848",
+      "name": "Generado Z Flip 8 · 56",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35925786",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007323994334",
+      "name": "Generado S25 Edge · 54",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35200732",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257867200969",
+      "name": "Generado Z Flip 8 · 57",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35925786",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032463965128",
+      "name": "Generado S26+ · 48",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35003246",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009772211295",
+      "name": "Generado S26 Ultra · 51",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35000977",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009770238209",
+      "name": "Generado S26 Ultra · 52",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35000977",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257865735578",
+      "name": "Generado Z Flip 8 · 58",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35925786",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030450484731",
+      "name": "Generado S26 · 50",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35003045",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030455481955",
+      "name": "Generado S26 · 51",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35003045",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009777437317",
+      "name": "Generado S26 Ultra · 53",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35000977",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032466852992",
+      "name": "Generado S26+ · 49",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35003246",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007325311032",
+      "name": "Generado S25 Edge · 55",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35200732",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032467252622",
+      "name": "Generado S26+ · 50",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35003246",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007321848037",
+      "name": "Generado S25 Edge · 56",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35200732",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007321547142",
+      "name": "Generado S25 Edge · 57",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35200732",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257867276530",
+      "name": "Generado Z Flip 8 · 59",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35925786",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032464842334",
+      "name": "Generado S26+ · 51",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35003246",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030457683681",
+      "name": "Generado S26 · 52",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35003045",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007322824557",
+      "name": "Generado S25 Edge · 58",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35200732",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030451945623",
+      "name": "Generado S26 · 53",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35003045",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009772148448",
+      "name": "Generado S26 Ultra · 54",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35000977",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007325231917",
+      "name": "Generado S25 Edge · 59",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35200732",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009775229633",
+      "name": "Generado S26 Ultra · 55",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35000977",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032463877927",
+      "name": "Generado S26+ · 52",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35003246",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009778138542",
+      "name": "Generado S26 Ultra · 56",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35000977",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257864037513",
+      "name": "Generado Z Flip 8 · 60",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35925786",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032468419170",
+      "name": "Generado S26+ · 53",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35003246",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030450893410",
+      "name": "Generado S26 · 54",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35003045",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009772259948",
+      "name": "Generado S26 Ultra · 57",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35000977",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032463754555",
+      "name": "Generado S26+ · 54",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35003246",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009772828890",
+      "name": "Generado S26 Ultra · 58",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35000977",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257865861333",
+      "name": "Generado Z Flip 8 · 61",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35925786",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009773958068",
+      "name": "Generado S26 Ultra · 59",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35000977",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257868113211",
+      "name": "Generado Z Flip 8 · 62",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35925786",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009771886931",
+      "name": "Generado S26 Ultra · 60",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35000977",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257864048197",
+      "name": "Generado Z Flip 8 · 63",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35925786",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257861039264",
+      "name": "Generado Z Flip 8 · 64",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35925786",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257864294866",
+      "name": "Generado Z Flip 8 · 65",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35925786",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030457547613",
+      "name": "Generado S26 · 55",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35003045",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030454952709",
+      "name": "Generado S26 · 56",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35003045",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030453520622",
+      "name": "Generado S26 · 57",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35003045",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007320006942",
+      "name": "Generado S25 Edge · 60",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35200732",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030458019273",
+      "name": "Generado S26 · 58",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35003045",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009772071665",
+      "name": "Generado S26 Ultra · 61",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35000977",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032467359757",
+      "name": "Generado S26+ · 55",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35003246",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257868107627",
+      "name": "Generado Z Flip 8 · 66",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35925786",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007323409069",
+      "name": "Generado S25 Edge · 61",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35200732",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007322272856",
+      "name": "Generado S25 Edge · 62",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35200732",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030452032702",
+      "name": "Generado S26 · 59",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35003045",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257864009926",
+      "name": "Generado Z Flip 8 · 67",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35925786",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030459374032",
+      "name": "Generado S26 · 60",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35003045",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257868962211",
+      "name": "Generado Z Flip 8 · 68",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35925786",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257861471863",
+      "name": "Generado Z Flip 8 · 69",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35925786",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032460559841",
+      "name": "Generado S26+ · 56",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35003246",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030458481309",
+      "name": "Generado S26 · 61",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35003045",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032466191086",
+      "name": "Generado S26+ · 57",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35003246",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257864698249",
+      "name": "Generado Z Flip 8 · 70",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35925786",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257869930373",
+      "name": "Generado Z Flip 8 · 71",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35925786",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032460347296",
+      "name": "Generado S26+ · 58",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35003246",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009772012222",
+      "name": "Generado S26 Ultra · 62",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35000977",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007320554412",
+      "name": "Generado S25 Edge · 63",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35200732",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030458561464",
+      "name": "Generado S26 · 62",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35003045",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009778783628",
+      "name": "Generado S26 Ultra · 63",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35000977",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257866697611",
+      "name": "Generado Z Flip 8 · 72",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35925786",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009776094911",
+      "name": "Generado S26 Ultra · 64",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35000977",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007323322809",
+      "name": "Generado S25 Edge · 64",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35200732",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257863329234",
+      "name": "Generado Z Flip 8 · 73",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35925786",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007326663670",
+      "name": "Generado S25 Edge · 65",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35200732",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009774646894",
+      "name": "Generado S26 Ultra · 65",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35000977",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007323232156",
+      "name": "Generado S25 Edge · 66",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35200732",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007329268907",
+      "name": "Generado S25 Edge · 67",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35200732",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032463471127",
+      "name": "Generado S26+ · 59",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35003246",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007324810695",
+      "name": "Generado S25 Edge · 68",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35200732",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007321649641",
+      "name": "Generado S25 Edge · 69",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35200732",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257861747916",
+      "name": "Generado Z Flip 8 · 74",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35925786",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030450749604",
+      "name": "Generado S26 · 63",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35003045",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007328226179",
+      "name": "Generado S25 Edge · 70",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35200732",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032469535495",
+      "name": "Generado S26+ · 60",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35003246",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009776286947",
+      "name": "Generado S26 Ultra · 66",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35000977",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030457789561",
+      "name": "Generado S26 · 64",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35003045",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032468097232",
+      "name": "Generado S26+ · 61",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35003246",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007320490385",
+      "name": "Generado S25 Edge · 71",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35200732",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030459473727",
+      "name": "Generado S26 · 65",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35003045",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009773778425",
+      "name": "Generado S26 Ultra · 67",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35000977",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032463570704",
+      "name": "Generado S26+ · 62",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35003246",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257866396925",
+      "name": "Generado Z Flip 8 · 75",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35925786",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009774948704",
+      "name": "Generado S26 Ultra · 68",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35000977",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007322612564",
+      "name": "Generado S25 Edge · 72",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35200732",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032468629125",
+      "name": "Generado S26+ · 63",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35003246",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009770715305",
+      "name": "Generado S26 Ultra · 69",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35000977",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030452713137",
+      "name": "Generado S26 · 66",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35003045",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030452013330",
+      "name": "Generado S26 · 67",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35003045",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032464586972",
+      "name": "Generado S26+ · 64",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35003246",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257860326175",
+      "name": "Generado Z Flip 8 · 76",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35925786",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032464139905",
+      "name": "Generado S26+ · 65",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35003246",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009770395397",
+      "name": "Generado S26 Ultra · 70",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35000977",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032460778953",
+      "name": "Generado S26+ · 66",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35003246",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032461875253",
+      "name": "Generado S26+ · 67",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35003246",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030450159556",
+      "name": "Generado S26 · 68",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35003045",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007324599066",
+      "name": "Generado S25 Edge · 73",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35200732",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032460307365",
+      "name": "Generado S26+ · 68",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35003246",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007320275117",
+      "name": "Generado S25 Edge · 74",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35200732",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030453325949",
+      "name": "Generado S26 · 69",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35003045",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032462239277",
+      "name": "Generado S26+ · 69",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35003246",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009775239707",
+      "name": "Generado S26 Ultra · 71",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35000977",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030458659300",
+      "name": "Generado S26 · 70",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35003045",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009773714677",
+      "name": "Generado S26 Ultra · 72",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35000977",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030450523090",
+      "name": "Generado S26 · 71",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35003045",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257861082967",
+      "name": "Generado Z Flip 8 · 77",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35925786",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030459039189",
+      "name": "Generado S26 · 72",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35003045",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009777296515",
+      "name": "Generado S26 Ultra · 73",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35000977",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009773768855",
+      "name": "Generado S26 Ultra · 74",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35000977",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257867031307",
+      "name": "Generado Z Flip 8 · 78",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35925786",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009771528483",
+      "name": "Generado S26 Ultra · 75",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35000977",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007322539882",
+      "name": "Generado S25 Edge · 75",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35200732",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009770446307",
+      "name": "Generado S26 Ultra · 76",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35000977",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032468618243",
+      "name": "Generado S26+ · 70",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35003246",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257866408605",
+      "name": "Generado Z Flip 8 · 79",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 14:04 · TAC 35925786",
+      "retired": "2026-12-07 14:04: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007320662488",
+      "name": "Generado S25 Edge · 76",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 15:29 · TAC 35200732",
+      "retired": "2026-12-07 15:29: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009772464639",
+      "name": "Generado S26 Ultra · 77",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 15:29 · TAC 35000977",
+      "retired": "2026-12-07 15:29: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009778943511",
+      "name": "Generado S26 Ultra · 78",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 15:29 · TAC 35000977",
+      "retired": "2026-12-07 15:29: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007328410351",
+      "name": "Generado S25 Edge · 77",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 15:29 · TAC 35200732",
+      "retired": "2026-12-07 15:29: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032465027521",
+      "name": "Generado S26+ · 71",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 15:29 · TAC 35003246",
+      "retired": "2026-12-07 15:29: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007329712482",
+      "name": "Generado S25 Edge · 78",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 15:29 · TAC 35200732",
+      "retired": "2026-12-07 15:29: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030453187216",
+      "name": "Generado S26 · 73",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 15:29 · TAC 35003045",
+      "retired": "2026-12-07 15:29: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030452276093",
+      "name": "Generado S26 · 74",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 15:29 · TAC 35003045",
+      "retired": "2026-12-07 15:29: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032467818794",
+      "name": "Generado S26+ · 72",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 15:29 · TAC 35003246",
+      "retired": "2026-12-07 15:29: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257865860897",
+      "name": "Generado Z Flip 8 · 81",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 15:29 · TAC 35925786",
+      "retired": "2026-12-07 15:29: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009772695919",
+      "name": "Generado S26 Ultra · 79",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 15:29 · TAC 35000977",
+      "retired": "2026-12-07 15:29: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032468948400",
+      "name": "Generado S26+ · 73",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 15:29 · TAC 35003246",
+      "retired": "2026-12-07 15:29: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007322648931",
+      "name": "Generado S25 Edge · 79",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 15:29 · TAC 35200732",
+      "retired": "2026-12-07 15:29: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030459199645",
+      "name": "Generado S26 · 75",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 15:29 · TAC 35003045",
+      "retired": "2026-12-07 15:29: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032464532323",
+      "name": "Generado S26+ · 74",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 15:29 · TAC 35003246",
+      "retired": "2026-12-07 15:29: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030454932818",
+      "name": "Generado S26 · 76",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 15:29 · TAC 35003045",
+      "retired": "2026-12-07 15:29: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007328778633",
+      "name": "Generado S25 Edge · 80",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 15:29 · TAC 35200732",
+      "retired": "2026-12-07 15:29: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030455122724",
+      "name": "Generado S26 · 77",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 15:29 · TAC 35003045",
+      "retired": "2026-12-07 15:29: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009779718839",
+      "name": "Generado S26 Ultra · 80",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 15:29 · TAC 35000977",
+      "retired": "2026-12-07 15:29: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007325998788",
+      "name": "Generado S25 Edge · 81",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 15:29 · TAC 35200732",
+      "retired": "2026-12-07 15:29: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032466920971",
+      "name": "Generado S26+ · 75",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 15:29 · TAC 35003246",
+      "retired": "2026-12-07 15:29: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032466678785",
+      "name": "Generado S26+ · 76",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 15:29 · TAC 35003246",
+      "retired": "2026-12-07 15:29: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257866235990",
+      "name": "Generado Z Flip 8 · 82",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 15:29 · TAC 35925786",
+      "retired": "2026-12-07 15:29: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032462815753",
+      "name": "Generado S26+ · 77",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 15:29 · TAC 35003246",
+      "retired": "2026-12-07 15:29: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030457087958",
+      "name": "Generado S26 · 78",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 15:29 · TAC 35003045",
+      "retired": "2026-12-07 15:29: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009771359004",
+      "name": "Generado S26 Ultra · 81",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 15:29 · TAC 35000977",
+      "retired": "2026-12-07 15:29: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009775295519",
+      "name": "Generado S26 Ultra · 82",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 15:29 · TAC 35000977",
+      "retired": "2026-12-07 15:29: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007324642544",
+      "name": "Generado S25 Edge · 82",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 15:29 · TAC 35200732",
+      "retired": "2026-12-07 15:29: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007320667305",
+      "name": "Generado S25 Edge · 83",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 15:29 · TAC 35200732",
+      "retired": "2026-12-07 15:29: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030451310653",
+      "name": "Generado S26 · 79",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 15:29 · TAC 35003045",
+      "retired": "2026-12-07 15:29: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007320819781",
+      "name": "Generado S25 Edge · 84",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 15:29 · TAC 35200732",
+      "retired": "2026-12-07 15:29: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030451731700",
+      "name": "Generado S26 · 80",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 15:29 · TAC 35003045",
+      "retired": "2026-12-07 15:29: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032467069323",
+      "name": "Generado S26+ · 78",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 15:29 · TAC 35003246",
+      "retired": "2026-12-07 15:29: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257869117054",
+      "name": "Generado Z Flip 8 · 83",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 15:29 · TAC 35925786",
+      "retired": "2026-12-07 15:29: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032466381653",
+      "name": "Generado S26+ · 79",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 15:29 · TAC 35003246",
+      "retired": "2026-12-07 15:29: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032461691734",
+      "name": "Generado S26+ · 80",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 15:29 · TAC 35003246",
+      "retired": "2026-12-07 15:29: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257866460689",
+      "name": "Generado Z Flip 8 · 84",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 15:29 · TAC 35925786",
+      "retired": "2026-12-07 15:29: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009774829912",
+      "name": "Generado S26 Ultra · 83",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 15:29 · TAC 35000977",
+      "retired": "2026-12-07 15:29: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009774673344",
+      "name": "Generado S26 Ultra · 84",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 15:29 · TAC 35000977",
+      "retired": "2026-12-07 15:29: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030457114109",
+      "name": "Generado S26 · 81",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 15:29 · TAC 35003045",
+      "retired": "2026-12-07 15:29: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257860992901",
+      "name": "Generado Z Flip 8 · 85",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 15:29 · TAC 35925786",
+      "retired": "2026-12-07 15:29: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257861391004",
+      "name": "Generado Z Flip 8 · 86",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 15:29 · TAC 35925786",
+      "retired": "2026-12-07 15:29: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257860982399",
+      "name": "Generado Z Flip 8 · 87",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 15:29 · TAC 35925786",
+      "retired": "2026-12-07 15:29: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030452093852",
+      "name": "Generado S26 · 82",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 15:29 · TAC 35003045",
+      "retired": "2026-12-07 15:29: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257865875630",
+      "name": "Generado Z Flip 8 · 88",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 15:29 · TAC 35925786",
+      "retired": "2026-12-07 15:29: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009773068025",
+      "name": "Generado S26 Ultra · 85",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 15:29 · TAC 35000977",
+      "retired": "2026-12-07 15:29: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007327197272",
+      "name": "Generado S25 Edge · 85",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 15:29 · TAC 35200732",
+      "retired": "2026-12-07 15:29: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257867104492",
+      "name": "Generado Z Flip 8 · 89",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 15:29 · TAC 35925786",
+      "retired": "2026-12-07 15:29: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009778948437",
+      "name": "Generado S26 Ultra · 86",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 15:29 · TAC 35000977",
+      "retired": "2026-12-07 15:29: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257867976170",
+      "name": "Generado Z Flip 8 · 90",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-07 15:29 · TAC 35925786",
+      "retired": "2026-12-07 15:29: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032466824165",
+      "name": "Generado S26+ · 81",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35003246",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032465230539",
+      "name": "Generado S26+ · 82",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35003246",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257861191750",
+      "name": "Generado Z Flip 8 · 91",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35925786",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009776635309",
+      "name": "Generado S26 Ultra · 87",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35000977",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030453325139",
+      "name": "Generado S26 · 83",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35003045",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257861569484",
+      "name": "Generado Z Flip 8 · 92",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35925786",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032468002018",
+      "name": "Generado S26+ · 83",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35003246",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030457484940",
+      "name": "Generado S26 · 84",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35003045",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007329945074",
+      "name": "Generado S25 Edge · 86",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35200732",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257867781976",
+      "name": "Generado Z Flip 8 · 93",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35925786",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257863871169",
+      "name": "Generado Z Flip 8 · 94",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35925786",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032461652074",
+      "name": "Generado S26+ · 84",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35003246",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007325861333",
+      "name": "Generado S25 Edge · 87",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35200732",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030454181911",
+      "name": "Generado S26 · 85",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35003045",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030455783038",
+      "name": "Generado S26 · 86",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35003045",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030451276425",
+      "name": "Generado S26 · 87",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35003045",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032463616051",
+      "name": "Generado S26+ · 85",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35003246",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009772314222",
+      "name": "Generado S26 Ultra · 88",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35000977",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009770349204",
+      "name": "Generado S26 Ultra · 89",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35000977",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007324952273",
+      "name": "Generado S25 Edge · 88",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35200732",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007327628300",
+      "name": "Generado S25 Edge · 89",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35200732",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007329555311",
+      "name": "Generado S25 Edge · 90",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35200732",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032468247753",
+      "name": "Generado S26+ · 86",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35003246",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257868676845",
+      "name": "Generado Z Flip 8 · 95",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35925786",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257863740646",
+      "name": "Generado Z Flip 8 · 96",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35925786",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032467331400",
+      "name": "Generado S26+ · 87",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35003246",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257868784169",
+      "name": "Generado Z Flip 8 · 97",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35925786",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009776479583",
+      "name": "Generado S26 Ultra · 90",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35000977",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032461978073",
+      "name": "Generado S26+ · 88",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35003246",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257866122289",
+      "name": "Generado Z Flip 8 · 98",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35925786",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007323166974",
+      "name": "Generado S25 Edge · 91",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35200732",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257867087903",
+      "name": "Generado Z Flip 8 · 99",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35925786",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257867963285",
+      "name": "Generado Z Flip 8 · 100",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35925786",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030451410669",
+      "name": "Generado S26 · 88",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35003045",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009771540090",
+      "name": "Generado S26 Ultra · 91",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35000977",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257863549336",
+      "name": "Generado Z Flip 8 · 101",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35925786",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009774502006",
+      "name": "Generado S26 Ultra · 92",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35000977",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032463055318",
+      "name": "Generado S26+ · 89",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35003246",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030454505895",
+      "name": "Generado S26 · 89",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35003045",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007324576387",
+      "name": "Generado S25 Edge · 92",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35200732",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030452713509",
+      "name": "Generado S26 · 90",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35003045",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030455146806",
+      "name": "Generado S26 · 91",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35003045",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032465022175",
+      "name": "Generado S26+ · 90",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35003246",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007320496416",
+      "name": "Generado S25 Edge · 93",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35200732",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009770766969",
+      "name": "Generado S26 Ultra · 93",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35000977",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032460941072",
+      "name": "Generado S26+ · 91",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35003246",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032467854427",
+      "name": "Generado S26+ · 92",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35003246",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030450449643",
+      "name": "Generado S26 · 92",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35003045",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007324634152",
+      "name": "Generado S25 Edge · 94",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35200732",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007324016558",
+      "name": "Generado S25 Edge · 95",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35200732",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009770423520",
+      "name": "Generado S26 Ultra · 94",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35000977",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007323250968",
+      "name": "Generado S25 Edge · 96",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35200732",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257866813408",
+      "name": "Generado Z Flip 8 · 102",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35925786",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009778783024",
+      "name": "Generado S26 Ultra · 95",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35000977",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030458230656",
+      "name": "Generado S26 · 93",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35003045",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009775128033",
+      "name": "Generado S26 Ultra · 96",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35000977",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257869896194",
+      "name": "Generado Z Flip 8 · 103",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35925786",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030450055580",
+      "name": "Generado S26 · 94",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35003045",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009779249397",
+      "name": "Generado S26 Ultra · 97",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35000977",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009773162927",
+      "name": "Generado S26 Ultra · 98",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35000977",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030458931063",
+      "name": "Generado S26 · 95",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35003045",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009778983954",
+      "name": "Generado S26 Ultra · 99",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35000977",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007326592838",
+      "name": "Generado S25 Edge · 97",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35200732",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257861866195",
+      "name": "Generado Z Flip 8 · 104",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35925786",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007325528577",
+      "name": "Generado S25 Edge · 98",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35200732",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032464098036",
+      "name": "Generado S26+ · 93",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35003246",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007329057714",
+      "name": "Generado S25 Edge · 99",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35200732",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007320357725",
+      "name": "Generado S25 Edge · 100",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35200732",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007328494819",
+      "name": "Generado S25 Edge · 101",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35200732",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032466771960",
+      "name": "Generado S26+ · 94",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35003246",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257862116483",
+      "name": "Generado Z Flip 8 · 105",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35925786",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007325342318",
+      "name": "Generado S25 Edge · 102",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35200732",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009772352941",
+      "name": "Generado S26 Ultra · 100",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35000977",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257860746182",
+      "name": "Generado Z Flip 8 · 106",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35925786",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032463851948",
+      "name": "Generado S26+ · 95",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35003246",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009773445181",
+      "name": "Generado S26 Ultra · 101",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35000977",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030452647657",
+      "name": "Generado S26 · 96",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35003045",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032469084650",
+      "name": "Generado S26+ · 96",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35003246",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032461623240",
+      "name": "Generado S26+ · 97",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35003246",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032460609976",
+      "name": "Generado S26+ · 98",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35003246",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032464406403",
+      "name": "Generado S26+ · 99",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35003246",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257868146633",
+      "name": "Generado Z Flip 8 · 107",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35925786",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257863839281",
+      "name": "Generado Z Flip 8 · 108",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35925786",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007326652046",
+      "name": "Generado S25 Edge · 103",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35200732",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007320620403",
+      "name": "Generado S25 Edge · 104",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35200732",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030459255082",
+      "name": "Generado S26 · 97",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35003045",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "352007320895369",
+      "name": "Generado S25 Edge · 105",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35200732",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257867409461",
+      "name": "Generado Z Flip 8 · 109",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35925786",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009775673723",
+      "name": "Generado S26 Ultra · 102",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35000977",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030455437692",
+      "name": "Generado S26 · 98",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35003045",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009779206793",
+      "name": "Generado S26 Ultra · 103",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35000977",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009776317734",
+      "name": "Generado S26 Ultra · 104",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35000977",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350032466160651",
+      "name": "Generado S26+ · 100",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35003246",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030452840815",
+      "name": "Generado S26 · 99",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35003045",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030457035783",
+      "name": "Generado S26 · 100",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35003045",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009778931912",
+      "name": "Generado S26 Ultra · 105",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35000977",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030454536742",
+      "name": "Generado S26 · 101",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35003045",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "359257860609869",
+      "name": "Generado Z Flip 8 · 110",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35925786",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350030450538403",
+      "name": "Generado S26 · 102",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35003045",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
+    },
+    {
+      "imei": "350009773893182",
+      "name": "Generado S26 Ultra · 106",
+      "virtual": true,
+      "note": "enrolado por la búsqueda de Candado el 2026-12-09 09:33 · TAC 35000977",
+      "retired": "2026-12-09 09:33: la búsqueda de Candado lo enroló y quedó en cola; enrolado no se puede desenrolar ni volver a usar como nuevo"
     }
   ]
 }
