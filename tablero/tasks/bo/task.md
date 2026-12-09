@@ -16,14 +16,15 @@ jira_title: ""
   andan sin navegador.
 - [x] Nivel 1, leer un comercio entero: `merchant list|show|health|flags`, `branch list`, `lender list|available`,
   `activation list`, `user list`, `test-advisor show`, `extras show` y `get`. Probados contra dev con CeluTest (372).
-- [ ] Nivel 2, el alta de un comercio de prueba de punta a punta. Termina cuando se pueda armar otro CeluTest sin abrir
-  la pantalla. Los comandos:
-  - `merchant create`, por merchant-api;
-  - `branch create`, por merchant-api;
-  - `lender add`, con costos en cero por defecto;
-  - `activation set <entidad> <pdv> on|off`;
-  - `flag set <clave> on|off`;
-  - `test-advisor create`.
+- [x] Nivel 2, escribir los comandos del alta, cada uno con `--dry`. Son `merchant create` y `branch create`, por
+  merchant-api; la sede se siembra después, como la pantalla. Además `lender add`, con costos en cero salvo el IVA,
+  `activation set`, `flag set` y `test-advisor create|password`. Una clave devuelta va al portapapeles, no a la
+  pantalla. Los seis se probaron en seco contra dev; `activation set` y `test-advisor create` también de verdad,
+  sobre CeluTest y sin cambiar nada.
+- [ ] Probar el nivel 2 de punta a punta: crear un comercio de prueba nuevo en dev con
+  `merchant create` → `branch create` → `lender add` → `activation set` → `flag set` → `test-advisor create`, y llevar un
+  crédito a 11. Termina cuando el caso cierre.
+  Depende de: Miguel — el sí para crear el comercio en la base compartida.
 - [ ] Nivel 3, configurar en detalle. Termina cuando cada uno tenga su lectura y su escritura. Los comandos:
   - `extras set`: tenant y bloqueo de equipos;
   - `rules show|set`: duras y de buró, por pdv;
