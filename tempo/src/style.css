@@ -98,7 +98,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .tl-controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) }
 .tl-live { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border: 1px solid var(--border); border-radius: 999px; background: transparent; color: var(--fg-3); font: inherit; font-size: var(--text-sm); font-weight: 700; letter-spacing: 0.06em }
 .tl-live .tl-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--fg-3) }
-.timeline.is-live .tl-live { color: var(--tl-red); border-color: color-mix(in oklab, var(--tl-red) 50%, transparent) }
+/* El texto, hacia la tinta: el color de peligro a secas daba 3,76:1 en claro y 3,51:1 en oscuro, y con 60 % todavía
+   quedaba bajo AA en cuatro paletas; con 40 % pasa en las seis, en claro y oscuro. El punto y el borde, que no son
+   texto, siguen en el color del tema. */
+.timeline.is-live .tl-live { color: color-mix(in oklab, var(--tl-red) 40%, var(--foreground)); border-color: color-mix(in oklab, var(--tl-red) 50%, transparent) }
 .timeline.is-live .tl-live .tl-dot { background: var(--tl-red); animation: tl-pulse 1.4s ease-in-out infinite }
 @keyframes tl-pulse { 50% { opacity: 0.35 } }
 .tl-track { position: relative; padding-top: 30px; padding-bottom: 18px; touch-action: none; user-select: none; outline: none }
@@ -122,7 +125,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .timeline.is-off .tl-controls, .timeline.is-off .tl-track { opacity: 0.35; filter: grayscale(1) }
 .timeline.is-off .tl-live .tl-dot { animation: none }
 .tl-off-note { margin: 0 }
-.tier-count { margin-left: 4px; font-weight: 400; opacity: .6 }
+/* Apagado por la TINTA de la base, no con opacidad: apilada sobre el título daba 2,86:1 (make style-contrast, 2026-12-09). */
+.tier-count { margin-left: 4px; font-weight: 400; color: var(--fg-3) }
 
 /* LAS MARCAS de la línea de tiempo: una rayita por hito, encima del fondo de actividad; al tocarla, la barra va ahí */
 .tl-marks { position: absolute; left: 0; right: 0; top: 0; height: 26px; pointer-events: none }
