@@ -683,6 +683,9 @@ function onPasteFiles(e) {
 }
 const sizeText = (n) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : n >= 1024 ? `${Math.round(n / 1024)} KB` : `${n} B`)
 const isPdf = (f) => /\.pdf$/i.test(f.name || '')
+const isMd = (f) => /\.(md|markdown)$/i.test(f.name || '')
+// Lo que se lee a la derecha sin salir del chat: los PDF y los Markdown que llegaron (con id: los bajó el servidor).
+const canView = (f) => (isPdf(f) || isMd(f)) && !!f.id
 /* Cómo se ve un archivo que no es imagen, como en WhatsApp: un cuadrito con su tipo (PDF, XLS…) y un color por familia. */
 const extOf = (f) => ((f.name || '').match(/\.([a-z0-9]{1,5})$/i)?.[1] || 'archivo').toUpperCase()
 const FILE_KINDS = { pdf: ['PDF'], sheet: ['XLS', 'XLSX', 'CSV', 'NUMBERS'], doc: ['DOC', 'DOCX', 'TXT', 'MD', 'PAGES'],
@@ -691,7 +694,7 @@ const kindOf = (f) => Object.entries(FILE_KINDS).find(([, exts]) => exts.include
 /* EL VISOR DE PDF, en la región de la derecha: se baja al caché del chat si hace falta (no a Descargas) y se lee al
    lado de la conversación. Mientras está abierto le gana al panel de tu agente; al cerrarlo, la derecha vuelve a ser
    lo que era. */
-const docView = ref(null)   // { kind: 'pdf' | 'image', item, f }
+const docView = ref(null)   // { kind: 'pdf' | 'md' | 'image', item, f, html? }
 const docLoading = ref('')
 async function openDoc(item, f) {
   if (f.status !== 'bajado') {
@@ -699,7 +702,15 @@ async function openDoc(item, f) {
     try { await chat.getFile(item, f, { cache: true }) } finally { docLoading.value = '' }
     if (f.status !== 'bajado') return
   }
-  docView.value = { kind: 'pdf', item, f }
+  if (!isMd(f)) { docView.value = { kind: 'pdf', item, f }; return }
+  // Un Markdown se lee del caché del chat y se muestra con el mismo render seguro de las respuestas (todo el HTML
+  // escapado), con títulos de verdad: es un documento, no un mensaje.
+  docLoading.value = f.id || f.name
+  try {
+    const r = await fetch(chat.fileUrl(f))
+    const text = r.ok ? await r.text() : ''
+    docView.value = { kind: 'md', item, f, html: r.ok ? renderMarkdown(text, { headings: true }) : '<p>No se pudo leer el archivo.</p>' }
+  } finally { docLoading.value = '' }
 }
 function closeDoc() { docView.value = null }
 // Lo enviado: la miniatura que armó el navegador al mandarlo y, si no la tiene (lo mandó bin/chat, o la ventana se
@@ -733,7 +744,7 @@ const thumbFailed = reactive(new Set())
 const pdfThumbOf = (e) => isPdf(e.f) && e.f.status === 'bajado' && !thumbFailed.has(e.f.id || e.f.name) ? chat.fileUrl(e.f) : ''
 function openMedia(entry) {
   if (isImage(entry.f)) { if (imageSrc(entry.item, entry.f)) openImage(entry.item, entry.f); return }
-  if (isPdf(entry.f) && entry.f.id) openDoc(entry.item, entry.f)
+  if (canView(entry.f)) openDoc(entry.item, entry.f)
 }
 const galleryItems = computed(() => {
   const out = []
@@ -1573,9 +1584,9 @@ watch(rightOpen, (v) => { if (!v) narrowRight.value = false })
                 <ul v-if="item.ui.others.length" class="attachments" aria-label="Adjuntos">
                   <!-- Como un documento de WhatsApp: el tipo a la izquierda, el nombre y su tamaño, y lo que se puede hacer.
                        Un PDF se abre en la barra derecha. -->
-                  <li v-for="f in item.ui.others" :key="f.id || f.name" class="attachment" :class="[`kind-${kindOf(f)}`, { openable: isPdf(f) && f.id }]">
-                    <component :is="isPdf(f) && f.id ? 'button' : 'div'" :type="isPdf(f) && f.id ? 'button' : undefined" class="doc-card"
-                               :title="isPdf(f) && f.id ? `Ver ${f.name} a la derecha` : f.path || f.name" @click="isPdf(f) && f.id && openDoc(item, f)">
+                  <li v-for="f in item.ui.others" :key="f.id || f.name" class="attachment" :class="[`kind-${kindOf(f)}`, { openable: canView(f) }]">
+                    <component :is="canView(f) ? 'button' : 'div'" :type="canView(f) ? 'button' : undefined" class="doc-card"
+                               :title="canView(f) ? `Ver ${f.name} a la derecha` : f.path || f.name" @click="canView(f) && openDoc(item, f)">
                       <span class="doc-icon" aria-hidden="true">{{ extOf(f) }}</span>
                       <span class="doc-main">
                         <span class="doc-name">{{ f.name }}</span>
@@ -1587,7 +1598,7 @@ watch(rightOpen, (v) => { if (!v) narrowRight.value = false })
                           <template v-else-if="f.savedPath"> · en Descargas</template>
                         </span>
                       </span>
-                      <span v-if="isPdf(f) && f.id" class="doc-open">Ver</span>
+                      <span v-if="canView(f)" class="doc-open">Ver</span>
                     </component>
                     <div v-if="item.dir === 'in' || f.status === 'bajado'" class="doc-actions">
                       <button v-if="item.dir === 'in' && (!f.status || f.status === 'error')" type="button" class="btn-link"
@@ -1762,6 +1773,7 @@ watch(rightOpen, (v) => { if (!v) narrowRight.value = false })
           </div>
         </div>
         <PdfPages v-if="docView.kind === 'pdf'" :key="docView.f.id" :src="chat.fileUrl(docView.f)" :name="docView.f.name" />
+        <div v-else-if="docView.kind === 'md'" class="region-body doc-md md" v-html="docView.html"></div>
         <div v-else class="gallery">
           <div class="gallery-stage">
             <img :src="imageSrc(docView.item, docView.f)" :alt="docView.f.name" @dblclick="zoomImage">
@@ -1802,7 +1814,7 @@ watch(rightOpen, (v) => { if (!v) narrowRight.value = false })
                   <span v-else class="media-tile-wait">{{ e.f.status === 'error' ? 'no está' : 'cargando…' }}</span>
                 </button>
                 <!-- Un archivo es un cuadro más: la portada si es un PDF, si no su tipo en grande; abajo, el nombre. -->
-                <component v-else :is="isPdf(e.f) && e.f.id ? 'button' : 'div'" :type="isPdf(e.f) && e.f.id ? 'button' : undefined"
+                <component v-else :is="canView(e.f) ? 'button' : 'div'" :type="canView(e.f) ? 'button' : undefined"
                            class="media-tile file-tile" :class="`kind-${kindOf(e.f)}`"
                            :title="`${e.f.name} · ${sizeText(e.f.size)} · ${galleryWho(e.item)}`" @click="openMedia(e)">
                   <PdfThumb v-if="pdfThumbOf(e)" :src="pdfThumbOf(e)" @fail="thumbFailed.add(e.f.id || e.f.name)" />
@@ -2294,6 +2306,18 @@ code { font-family: var(--font-mono); font-size: .92em }
 /* Lo que publicó un agente al que estás anotado: una burbuja ajena con su etiqueta arriba. */
 /* Markdown de un agente: los mismos espacios de la burbuja, sin el pre-wrap del texto plano. */
 .text.md { white-space: normal }
+/* Un .md abierto a la derecha: el mismo render de las respuestas, con títulos y aire de documento. */
+.doc-md { padding: var(--space-4); overflow-y: auto; line-height: 1.55; font-size: var(--text-sm) }
+.doc-md :is(p, ul, ol, pre) { margin: 0 0 var(--space-3) }
+.doc-md :is(ul, ol) { padding-left: var(--space-4) }
+.doc-md :is(h1, h2, h3) { margin: var(--space-4) 0 var(--space-2); font-weight: 600; line-height: 1.3 }
+.doc-md > :first-child { margin-top: 0 }
+.doc-md h1 { font-size: var(--text-title) }
+.doc-md h2 { font-size: var(--text-base) }
+.doc-md h3 { font-size: var(--text-sm) }
+.doc-md code { font-family: var(--font-mono); font-size: .92em }
+.doc-md pre { font-family: var(--font-mono); white-space: pre-wrap; overflow-x: auto; padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: var(--muted) }
+.doc-md strong { font-weight: 600 }
 .text.md :is(p, ul, ol, pre) { margin: 0 0 var(--space-2) }
 .text.md > :last-child { margin-bottom: 0 }
 .text.md :is(ul, ol) { padding-left: var(--space-4) }
