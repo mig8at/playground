@@ -86,7 +86,7 @@ ramas: legacy-backend:CORE-654, frontend-monorepo:CORE-654, merchant-gateways:CO
   [#1705](https://github.com/Creditop-SAS/frontend-monorepo/pull/1705) (qa) y
   [#1706](https://github.com/Creditop-SAS/frontend-monorepo/pull/1706) (lab). Termina cuando en lab, buscando un crédito
   cuyo equipo quedó en cola, al lado del IMEI actual se lee «Enrolado → Sin activar» y el IMEI nuevo queda apagado; y uno
-  listo dice «Enrolado → Listo → Desbloqueado → Liberado» (el último en gris) y deja pedir el cambio.
+  listo dice «Enrolado → Desconectado → Desbloqueado → Liberado» (el último en gris) y deja pedir el cambio.
 - [ ] Decidir qué se hace con un equipo que no se va a activar nunca (uno dañado de fábrica): los PR de arriba eligen «no
   se cambia hasta que se active» y el caso se resuelve a mano. Depende de: producto — dejarlo así, o cambiarlo igual y
   liberar el anterior con `reason=SOLD_FOR_CASH` (en Idle con cola la plataforma contesta `DEVICE_INVALID_STATE`: está
