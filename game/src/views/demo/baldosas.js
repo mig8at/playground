@@ -22,7 +22,7 @@
 import * as THREE from 'three';
 import {marcoDe} from '../../engine/grafiti.js';
 
-export const BALDOSAS_J={atlas:4096,margen:2,cerca:45,medio:150,cada:.25,aLaVez:6,porCuadro:6,capacidad:4000,delante:.014,acostada:.027};
+export const BALDOSAS_J={atlas:4096,margen:2,cerca:45,medio:150,finoDespues:30,cada:.25,aLaVez:6,porCuadro:6,capacidad:4000,delante:.014,acostada:.027};
 
 export function crearBaldosas(X){
  const activa=typeof location!=='undefined'&&new URLSearchParams(location.search).get('baldosas')==='1';
@@ -73,12 +73,13 @@ export function crearBaldosas(X){
  // (cada BALDOSAS_J.cada s: qué se ve, qué se dibuja, qué se pide)
  function elegir(){const cam=X.camera,p=cam.position,lotes=X.oclusion?.lotesVisibles instanceof Set?X.oclusion.lotesVisibles:null,ahora=performance.now();cam.updateMatrixWorld();_fr.setFromProjectionMatrix(_m.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
   const vis=[];for(const w of ws){if(w.lote!=null&&lotes&&!lotes.has(w.lote))continue;_v.subVectors(p,w.c);if(_v.dot(w.N)<=0)continue;_esf.set(w.c,w.r);if(!_fr.intersectsSphere(_esf))continue;vis.push([_v.length(),w]);}
-  vis.sort((a,b)=>a[0]-b[0]);E.visibles=vis.length;cola=[];const dibujo=[];usadas=new Set();let quieren=0,faltan=0;
+  vis.sort((a,b)=>a[0]-b[0]);E.visibles=vis.length;cola=[];const dibujo=[];usadas=new Set();let quieren=0,faltan=0,faltanCerca=0,sinNada=0;
   const esc=(I.px||.05)/.05;/* (los cortes, según la densidad: con píxeles de la mitad, el detalle completo hasta la mitad de lejos —donde un píxel sigue siendo ~1 de pantalla—) */
   for(const [d,w] of vis){const f=d<BALDOSAS_J.cerca*esc?1:d<BALDOSAS_J.medio*esc?4:16,niveles=I.niveles.filter(x=>x>=f);/* (de la que toca a la más gruesa) */
-   for(const x of [16,f])for(const t of deNivel(w,x))quiere(t.k,(x===16?0:1e5)+d);/* (la gruesa primero, siempre) */
-   const quer=deNivel(w,f);quieren+=quer.length;faltan+=quer.filter(t=>!lugares.has(t.k)).length;
-   for(const x of niveles){const ts=deNivel(w,x);if(ts.length&&ts.every(lista)){for(const t of ts){const k=queDibujo(w,t);if(!k)continue;dibujo.push([w,t,k]);usadas.add(k);lugares.get(k).uso=ahora;}break;}}}
+   for(const x of [16,f])for(const t of deNivel(w,x))quiere(t.k,d+(x===16?0:BALDOSAS_J.finoDespues));/* (LO CERCANO PRIMERO —2026-12-08, Miguel: «sí, priorizar»—: por la distancia, y el detalle fino como si estuviera finoDespues m más lejos que su gruesa. Antes iban TODAS las gruesas de la vista y después las finas: desde una loma, lo de al lado esperaba a 500 baldosas de media ciudad) */
+   const quer=deNivel(w,f);quieren+=quer.length;const fl=quer.filter(t=>!lugares.has(t.k)).length;faltan+=fl;if(f===1)faltanCerca+=fl;
+   let algo=!deNivel(w,16).length;/* (sin baldosas: nada que esperar) */
+   for(const x of niveles){const ts=deNivel(w,x);if(ts.length&&ts.every(lista)){algo=true;for(const t of ts){const k=queDibujo(w,t);if(!k)continue;dibujo.push([w,t,k]);usadas.add(k);lugares.get(k).uso=ahora;}break;}}if(!algo)sinNada++;}
   E.quieren=quieren;E.faltan=faltan;cola.sort((a,b)=>a.p-b.p);
   // (la malla: un rectángulo por baldosa)
   let n=0;const B=new THREE.Matrix4();
@@ -87,10 +88,12 @@ export function crearBaldosas(X){
    B.set(F.T[0]*ww,F.U[0]*hh,F.N[0],F.O[0]+F.T[0]*u+F.U[0]*v+F.N[0]*w.off, F.T[1]*ww,F.U[1]*hh,F.N[1],F.O[1]+F.T[1]*u+F.U[1]*v+F.N[1]*w.off, F.T[2]*ww,F.U[2]*hh,F.N[2],F.O[2]+F.T[2]*u+F.U[2]*v+F.N[2]*w.off, 0,0,0,1);
    malla.setMatrixAt(n,B);const g=lugares.get(k);aSlot.setXYZW(n,g.x/S,g.y/S,g.w/S,g.h/S);n++;}
   malla.count=n;malla.instanceMatrix.needsUpdate=true;aSlot.needsUpdate=true;E.dibujadas=n;
-  if(!faltan&&!enCurso&&!listasParaSubir.length&&E.asentado==null&&E.listas)E.asentado=performance.now()-E.t0;}
+  if(!faltan&&!enCurso&&!listasParaSubir.length&&E.asentado==null&&E.listas)E.asentado=performance.now()-E.t0;
+  if(!sinNada&&E.conAlgo==null&&E.listas)E.conAlgo=performance.now()-E.t0;/* (cada pieza que se ve, con algún detalle) */
+  if(!faltanCerca&&E.asentadoCerca==null&&E.listas)E.asentadoCerca=performance.now()-E.t0;/* (lo de cerca —con detalle ×1— ya completo) */}
  async function empezar(W){E.t0=performance.now();E.tEmpezar=E.t0;let r=null;try{const q=await fetch(`/pieles/${X.seed.value}-${X.team.value}/baldosas.json`);if(q.ok)r=await q.json();}catch{}
   if(X.world!==W||!r)return;I=r;E.marca=r.marca||0;anunciada=false;porNum.clear();E.tIndice=performance.now()-E.t0;armar(W);const tp=performance.now();paredes();E.msPiezas=Math.round(performance.now()-tp);}
- function update(dt){if(!activa)return;const W=X.world;if(W!==mundo){limpiar();mundo=W;Object.assign(E,{paredes:0,pedidas:0,listas:0,bytes:0,errores:0,soltadas:0,dibujadas:0,visibles:0,tIndice:null,tPrimera:null,asentado:null});if(W&&X.player&&X.renderer)empezar(W);return;}
+ function update(dt){if(!activa)return;const W=X.world;if(W!==mundo){limpiar();mundo=W;Object.assign(E,{paredes:0,pedidas:0,listas:0,bytes:0,errores:0,soltadas:0,dibujadas:0,visibles:0,tIndice:null,tPrimera:null,asentado:null,asentadoCerca:null,conAlgo:null});if(W&&X.player&&X.renderer)empezar(W);return;}
   if(X.grafitis?.group){const ed=!!X.editando;X.grafitis.group.visible=ed;if(malla)malla.visible=!ed;}/* (una sola pintura a la vista: ver arriba) */
   if(!I||!malla)return;
   // (con la conexión lista —o de nuevo, tras caerse—: desde qué marca avisarme)
@@ -107,5 +110,5 @@ export function crearBaldosas(X){
  // (para medir: qué versión tiene una baldosa y si está en el atlas)
  const info=(id,f,i,j)=>{const w=porNum.get(id),B=w?.b[f];if(!B)return null;const v=B.vs[j*B.ni+i]||'',k=v?clave(w,f,i,j):null;return {v,k,cargada:!!k&&lugares.has(k),pedida:!!k&&pidiendo.has(k),vieja:w.viejas.get(f+':'+(j*B.ni+i))??null};};
  // (para medir: volver a contar desde ahora el «asentado»)
- const reiniciar=()=>{E.t0=performance.now();E.asentado=null;E.pedidasAntes=E.pedidas;E.bytesAntes=E.bytes;};
+ const reiniciar=()=>{E.t0=performance.now();E.asentado=null;E.asentadoCerca=null;E.conAlgo=null;E.pedidasAntes=E.pedidas;E.bytesAntes=E.bytes;};
  return {update,estado:E,reiniciar,aviso,info,BALDOSAS_J};}
