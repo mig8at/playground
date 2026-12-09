@@ -41,6 +41,12 @@ if (!key) {
 }
 
 try {
+    if (key === 'connect' && env === 'local') {
+        const { localLogin, LOCAL_EMAIL } = await import('./client.ts');
+        await localLogin(ENVS.local.origin);
+        console.log(`  ✓ el backoffice local contesta en ${ENVS.local.origin} y entra como ${LOCAL_EMAIL}: no hay nada que guardar`);
+        process.exit(0);
+    }
     if (key === 'connect') {
         const { connect } = await import('./connect.ts');
         await connect(env);
@@ -48,7 +54,7 @@ try {
     }
     // La sesión viene del Llavero como variable de entorno: si no está, el mismo comando se vuelve a correr dentro de
     // `pg vault run`, que la pone sin mostrarla.
-    if (!process.env[cookieKey(env)] && !process.env.BO_IN_VAULT) {
+    if (env !== 'local' && !process.env[cookieKey(env)] && !process.env.BO_IN_VAULT) {
         const r = spawnSync(path.join(ROOT, 'bin', 'pg'), ['vault', 'run', '--ring', 'backoffice', '--', process.execPath, ...process.execArgv, fileURLToPath(import.meta.url), ...process.argv.slice(2)], {
             stdio: 'inherit', env: { ...process.env, BO_IN_VAULT: '1' },
         });

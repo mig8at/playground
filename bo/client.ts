@@ -8,6 +8,9 @@
 export const ENVS = {
     dev: { origin: 'https://backoffice.dev.creditop.com', note: 'dev, qa y staging comparten esta base; legacy-backend es el despliegue de lab' },
     prod: { origin: 'https://backoffice.creditop.com', note: 'PRODUCCIÓN' },
+    // El backoffice corriendo en tu Mac contra la base local (README de bo/CLAUDE.md §«Local»). Su login local acepta
+    // cualquier correo sin Cognito, así que no hay cookie que guardar: `bo` entra solo en cada corrida.
+    local: { origin: process.env.BO_LOCAL_URL ?? 'http://127.0.0.1:5177', note: 'tu Mac: la base local de Docker' },
 } as const;
 export type Env = keyof typeof ENVS;
 
@@ -17,11 +20,32 @@ export interface Reply<T = any> { status: number; ok: boolean; body: T | null; t
 
 export class NotConnected extends Error {}
 
+/** El correo con el que `bo` entra al backoffice local (cualquiera sirve: no hay Cognito). */
+export const LOCAL_EMAIL = process.env.BO_LOCAL_EMAIL ?? 'bo-local@creditop.com';
+
+/** Entra al backoffice local por su login simulado y devuelve la cookie de la sesión. */
+export async function localLogin(origin: string): Promise<string> {
+    let res: Response;
+    try {
+        res = await fetch(origin + '/staff-auth/login', {
+            method: 'POST', redirect: 'manual',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({ email: LOCAL_EMAIL, password: 'local', remember: true }),
+        });
+    } catch {
+        throw new NotConnected(`el backoffice local no contesta en ${origin}: levantalo (bo/CLAUDE.md §«Local»)`);
+    }
+    const jar = res.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ');
+    if (!res.ok || !jar) throw new NotConnected(`el backoffice local no dio sesión (${res.status}): ¿tiene BACKOFFICE_LOCAL_LOGIN=1?`);
+    return jar;
+}
+
 export function client(env: Env) {
-    const cookie = process.env[cookieKey(env)];
-    if (!cookie) throw new NotConnected(`no hay sesión guardada para ${env}: corré «bin/bo connect --env ${env}»`);
+    let cookie = process.env[cookieKey(env)];
+    if (!cookie && env !== 'local') throw new NotConnected(`no hay sesión guardada para ${env}: corré «bin/bo connect --env ${env}»`);
     const { origin } = ENVS[env];
     async function call<T = any>(method: string, path: string, body?: unknown): Promise<Reply<T>> {
+        if (!cookie) cookie = await localLogin(origin);
         const t0 = Date.now();
         const res = await fetch(origin + path, {
             method,

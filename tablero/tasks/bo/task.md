@@ -21,10 +21,14 @@ jira_title: ""
   `activation set`, `flag set` y `test-advisor create|password`. Una clave devuelta va al portapapeles, no a la
   pantalla. Los seis se probaron en seco contra dev; `activation set` y `test-advisor create` también de verdad,
   sobre CeluTest y sin cambiar nada.
-- [ ] Probar el nivel 2 de punta a punta: crear un comercio de prueba nuevo en dev con
-  `merchant create` → `branch create` → `lender add` → `activation set` → `flag set` → `test-advisor create`, y llevar un
-  crédito a 11. Termina cuando el caso cierre.
-  Depende de: Miguel — el sí para crear el comercio en la base compartida.
+- [x] Probar el nivel 2 en local: `bo --env local` creó el comercio 550 «CeluTest Local». Después, `branch create`,
+  `lender add` (Creditop X), `activation set`, `test-advisor create` y `flag set` (de verdad, y repetido sin cambiar
+  nada). La salud pasó de 5 fallas, 1 que impide operar, a 0 que impiden operar.
+- [ ] Llevar a 11 un crédito del comercio local. Termina cuando `make harness-case CASES='CeluTest Local' CLOSE=1
+  TARGET=local` cierre. Lo frenan dos cosas: el caso ve el listado v2 vacío, aunque `dev/listing.ts --v2` con datos
+  sintéticos sí muestra Creditop X; y en local la generación de documentos da 500, también con Pullman.
+- [ ] Un `make bo-local` que levante el backoffice, legacy y merchant-api de `main` como dice bo/CLAUDE.md §«Local».
+  Termina cuando arranque todo con un comando y `bin/bo connect --env local` conteste.
 - [ ] Nivel 3, configurar en detalle. Termina cuando cada uno tenga su lectura y su escritura. Los comandos:
   - `extras set`: tenant y bloqueo de equipos;
   - `rules show|set`: duras y de buró, por pdv;
