@@ -120,17 +120,17 @@ const daysLabel = (a) => (a || []).join(' · ')
 .dl-kv { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 11px; padding: 2px 0; }
 .dl-kv code { color: var(--mut); font-size: 10px; }
 .dl-kv b { color: var(--ink); font-weight: 600; text-align: right; }
-.dl-edit { margin-bottom: 6px; padding: 2px 6px 4px; margin-left: -6px; margin-right: -6px; border-left: 2px solid transparent; border-radius: 3px; }
+.dl-edit { margin-bottom: 6px; padding: 2px 6px 4px; margin-left: -6px; margin-right: -6px; border-left: 2px solid transparent; border-radius: var(--radius-sm); }
 .dl-edit--changed { border-left-color: var(--amber); background: color-mix(in srgb, var(--amber) 8%, transparent); }
 .dl-was { font-size: 9.5px; color: var(--amber); margin-top: 2px; }
 .dl-days { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
-.dl-day { display: inline-flex; align-items: center; gap: 2px; font-size: 11px; font-weight: 600; color: var(--ink); padding: 1px 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+.dl-day { display: inline-flex; align-items: center; gap: 2px; font-size: 11px; font-weight: 600; color: var(--ink); padding: 1px 6px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); }
 .dl-x { display: inline-flex; padding: 0; border: 0; background: none; color: var(--mut); cursor: pointer; }
 .dl-x:hover { color: var(--red); }
 .dl-add { width: 54px; font-size: 11px; padding: 1px 4px; }
 .dl-pct { width: 60px; font-size: 11px; padding: 1px 4px; text-align: right; }
 .dl-bond { padding: 4px 0 2px; font-size: 11.5px; color: var(--ink); }
-.dl-reset { display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; margin-top: 4px; padding: 2px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--card); color: var(--fg-2); cursor: pointer; }
+.dl-reset { display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; margin-top: 4px; padding: 2px 8px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--card); color: var(--fg-2); cursor: pointer; }
 .dl-reset:hover { color: var(--ink); }
 .dl-foot { margin-top: 6px; }
 </style>

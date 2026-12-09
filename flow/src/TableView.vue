@@ -637,7 +637,8 @@ const setPa = (k, v) => { setPreApprovalField(open.value.name, k, v) }
 .tv-cell:hover:not(:disabled) { border-color: color-mix(in oklab, var(--ink) 35%, var(--line)); }
 .tv-cell__ic { grid-row: 1 / 3; display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; }
 .tv-cell__t { font-size: var(--text-sm); font-weight: 600; }
-.tv-cell__l { grid-column: 2; font-size: var(--text-xs); line-height: 1.35; color: var(--fg-2); }
+/* Sobre el tinte de la celda, `--fg-2` daba 4,12:1 en oscuro (make style-contrast, 2026-12-09): un paso más de tinta. */
+.tv-cell__l { grid-column: 2; font-size: var(--text-xs); line-height: 1.35; color: color-mix(in oklab, var(--foreground) 90%, var(--background)); }
 .tv-cell__go { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); color: var(--fg-3); }
 .tv-cell--pass { background: var(--tint-green); border-color: var(--bd-green); }
 .tv-cell--pass .tv-cell__ic { background: var(--green); color: var(--badge-fg); }

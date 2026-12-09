@@ -242,5 +242,13 @@ La cuota del riel 4 es aproximada (sin 4×1000 ni intereses de los días hasta l
   **El tema no se elige en Flow**: lo hereda de Cockpit (claro/oscuro y paleta). `styles.css` arranca con el puente:
   lo neutro apunta a los tokens del tema y lo propio (el color de cada riel y sus tintes, mezclados con la tarjeta)
   queda acá. ⚠ La base también define `.field` (en columna): el de Flow va en fila a propósito.
+- **La letra, en dos escalas** (2026-12-09). Lo que está fuera del lienzo (sidebar, tabla, cartera, el detalle de un
+  campo) usa la escala de la base (`--text-xs` a `--text-base`, nunca menos de 11 px). La de los nodos del grafo (8 a
+  12 px, literales en `styles.css`) se queda: son unidades del lienzo, que se lee con zoom (al abrir encuadra todo, a
+  ~0,2), y los nodos están ubicados a mano contando con su alto; subirla los encima.
+- **Los radios salen de la base**: `--radius-control`, `--radius` y dos propios declarados en el puente, `--radius-sm`
+  y `--node-radius`. ⚠ Flow no usa Tailwind, así que el `--radius-sm` del tema no existe acá: sin esa declaración vale 0
+  (así estaba la barra de Cartera). Las marcas de 9 a 14 px (una casilla, una muestra de color) van en 3 px literales:
+  con 4 se leen como un círculo.
 - `docs/` es histórico, de cuando vivía en `temp/` (cita `playground`, el trazador y `make flow-context`, que ya
   no existen acá).
