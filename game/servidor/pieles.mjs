@@ -137,7 +137,16 @@ export async function escribirBaldosasColor(datos,clave,piezas,{px=GRAFITI.px,co
 //    PNG de paleta sigue igual —sus niveles con el color que más se repite—; una en WebP sale, mientras tanto, en PNG a todo color —el
 //    servidor no tiene codificador WebP: lo mandaría el editor ya codificado—: su versión lleva entonces «.png» (v.png), y el juego lo lee.
 //  · escribe: sólo entonces existe POST AVISOS.ruta, que pinta —un prototipo sin cuentas: lo prende quien mide, con MYCITY_BALDOSAS_PRUEBA=1—.
-export const AVISOS={registro:20000,porMensaje:2000,ruta:'/api/baldosas/pintar',cuerpo:8*1024*1024};
+export const AVISOS={registro:20000,porMensaje:2000,ruta:'/api/baldosas/pintar',cuerpo:8*1024*1024,celda:64,cerca:200,porCelda:2000};
+// SÓLO LO CERCANO (2026-12-08, Miguel: «sí, sólo lo cercano» —con 100 trazos por segundo en la ciudad, ~10 KB/s a cada jugador—): cada cambio
+// se anota también en la CELDA de AVISOS.celda m de su pieza (por el centro de su muro), y a cada jugador se le avisan sólo los de las celdas
+// a menos de AVISOS.cerca m (cambiosCerca). Por conexión se lleva hasta qué marca conoce cada celda: una celda que entra en su rango —camina
+// hacia ella— le llega con todo lo que cambió desde entonces (o desde la marca de su índice, si nunca la tuvo). Más allá de AVISOS.cerca se ve
+// sólo el detalle ×16 (views/demo/baldosas.js), que queda con la versión que tenía hasta acercarse.
+export const celdaDe=(x,z)=>Math.floor(x/AVISOS.celda)+','+Math.floor(z/AVISOS.celda);
+export function celdasCerca(x,z){const a=Math.floor(x/AVISOS.celda),b=Math.floor(z/AVISOS.celda),r=Math.ceil(AVISOS.cerca/AVISOS.celda),out=[];
+ for(let i=a-r;i<=a+r;i++)for(let j=b-r;j<=b+r;j++){const cx=Math.max(i*AVISOS.celda,Math.min((i+1)*AVISOS.celda,x)),cz=Math.max(j*AVISOS.celda,Math.min((j+1)*AVISOS.celda,z));if(Math.hypot(cx-x,cz-z)<=AVISOS.cerca)out.push(i+','+j);}/* (las que tienen algún punto a menos de cerca) */
+ return out;}
 // (el original sin pérdida de una pieza: cols y rows en u32 y sus RGBA, comprimido)
 const rutaMaestro=(dir,id)=>path.join(dir,'maestros',id+'.rgba.z');
 export function guardarMaestro(dir,id,{cols,rows,rgba}){mkdirSync(path.join(dir,'maestros'),{recursive:true});const h=Buffer.alloc(8);h.writeUInt32LE(cols,0);h.writeUInt32LE(rows,4);writeFileSync(rutaMaestro(dir,id),deflateSync(Buffer.concat([h,Buffer.from(rgba.buffer,rgba.byteOffset,rgba.length)]),{level:1}));}
@@ -163,7 +172,14 @@ function baldosaDe(M,f,i,j,moda){const B=BALDOSAS.lado,rc=Math.ceil(M.cols/f),rr
 //    donde es suya, con su máscara—, y eso rehace y avisa sus baldosas. Una pared con otra huella —el edificio cambió— cuenta como borrada.
 export function crearBaldosasVivas({datos,escribe=false,piezasDe=null,pintura=null}){const ciudades=new Map(),preparando=new Map();/* (la carpeta de una ciudad —1-3— → {dir, I, registro: [[marca, clave, versión]]}) */
  const ciudad=carpeta=>{if(!/^[\w-]+$/.test(carpeta))return null;let C=ciudades.get(carpeta);if(C)return C;const dir=path.join(datos,PIELES.carpeta,carpeta),f=path.join(dir,'baldosas.json');if(!existsSync(f))return null;
-  C={dir,I:JSON.parse(readFileSync(f,'utf8')),registro:[]};C.I.marca??=0;ciudades.set(carpeta,C);return C;};
+  C={dir,I:JSON.parse(readFileSync(f,'utf8')),registro:[],celdas:new Map()/* celda → {r: [[marca, clave, versión]], recortada: marca} */,celdaPieza:new Map()};C.I.marca??=0;ciudades.set(carpeta,C);return C;};
+ const celdaPieza=(C,id)=>{let k=C.celdaPieza.get(id);if(k===undefined){const c=C.I.piezas[id]?.muro?.c;k=c?celdaDe(c.x,c.z):null;C.celdaPieza.set(id,k);}return k;};
+ // (los cambios de las celdas cercanas a x, z que esta conexión no conoce —conocidas: celda → marca, la lleva la conexión; base: la marca de su
+ // índice—; las anota como conocidas. → {m, c} | null | {m, todo} si alguna se recortó más allá de lo que conocía)
+ function cambiosCerca(carpeta,x,z,conocidas,base){const C=ciudad(carpeta);if(!C||base==null)return null;const ult=new Map();
+  for(const k of celdasCerca(x,z)){const L=C.celdas.get(k);if(!L?.r.length)continue;const ya=conocidas.get(k)??base,fin=L.r.at(-1)[0];if(fin<=ya)continue;if(L.recortada>ya)return {m:C.I.marca,todo:true};
+   let a=0,b=L.r.length;while(a<b){const h=(a+b)>>1;if(L.r[h][0]<=ya)a=h+1;else b=h;}for(let i=a;i<L.r.length;i++)ult.set(L.r[i][1],L.r[i][2]);conocidas.set(k,fin);}
+  if(!ult.size)return null;if(ult.size>AVISOS.porMensaje)return {m:C.I.marca,todo:true};return {m:C.I.marca,c:[...ult]};}
  // (los cambios desde una marca: {m, c: [[clave, versión]…]} —sin nada nuevo, null—, o {m, todo: true} si son demasiados o el registro ya no llega)
  function cambios(carpeta,desde){const C=ciudad(carpeta);if(!C||desde==null||desde>=C.I.marca)return null;const R=C.registro;if(!R.length||R[0][0]>desde+1||C.I.marca-desde>AVISOS.porMensaje)return {m:C.I.marca,todo:true};
   let a=0,b=R.length;while(a<b){const h=(a+b)>>1;if(R[h][0]<=desde)a=h+1;else b=h;}const ult=new Map();for(let k=a;k<R.length;k++)ult.set(R[k][1],R[k][2]);/* (de una misma baldosa, la última) */return {m:C.I.marca,c:[...ult]};}
@@ -179,7 +195,8 @@ export function crearBaldosasVivas({datos,escribe=false,piezasDe=null,pintura=nu
    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const T=baldosaDe(M,f,i,j,moda);let hay=false;for(let k=3;k<T.rgba.length;k+=4)if(T.rgba[k]){hay=true;break;}
     let v='';if(hay){const pal=moda?paletaDe(T.rgba):null,buf=pal?pngPaleta(T.tc,T.tr,pal.d,pal.paleta):pngRGBA(T.tc,T.tr,T.rgba),h8=createHash('sha1').update(buf).digest('hex').slice(0,8);
      v=e.ext==='png'?h8:h8+'.png';/* (otro formato que el de su pieza: lo dice la versión) */writeFileSync(path.join(dir,`${id}-${f}-${i}-${j}.${v}${v.includes('.')?'':'.'+e.ext}`),buf);}
-    const idx=j*ni+i;if(vs[idx]===v)continue;vs[idx]=v;const k=`${id}-${f}-${i}-${j}`,m=++C.I.marca;C.registro.push([m,k,v]);out.push([k,v]);}
+    const idx=j*ni+i;if(vs[idx]===v)continue;vs[idx]=v;const k=`${id}-${f}-${i}-${j}`,m=++C.I.marca;C.registro.push([m,k,v]);out.push([k,v]);
+    const ck=celdaPieza(C,id);if(ck){const L=C.celdas.get(ck)||C.celdas.set(ck,{r:[],recortada:0}).get(ck);L.r.push([m,k,v]);if(L.r.length>AVISOS.porCelda){const q=L.r.splice(0,L.r.length-AVISOS.porCelda);L.recortada=q.at(-1)[0];}}}
    e.b[f]=vs.join(',');}
   if(C.registro.length>AVISOS.registro)C.registro.splice(0,C.registro.length-AVISOS.registro);
   return {m:C.I.marca,c:out};}
@@ -202,4 +219,4 @@ export function crearBaldosasVivas({datos,escribe=false,piezasDe=null,pintura=nu
   for(const n of numeros){const pa=C.porPared.get(String(n));if(!pa)continue;const o=rgbaDe(pa,r[n]);
    try{out.push(...pintar(clave,pa.pieza,{x:pa.c0,y:pa.f0,w:pa.cols,h:pa.rows,rgba:o,mascara:pa.mascara}).c);}catch(e){out.push(['error',String(e?.message||e)]);}}
   return out;}
- return {escribe,ciudad,preparar,alPintar,cambios,pintar,marca:carpeta=>ciudad(carpeta)?.I.marca??null};}
+ return {escribe,ciudad,preparar,alPintar,cambios,cambiosCerca,pintar,marca:carpeta=>ciudad(carpeta)?.I.marca??null};}

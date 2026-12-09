@@ -15,7 +15,7 @@
 //  · LAS BALDOSAS (2026-12-08, Miguel: «que le diga cada vez que cambie qué cambió: sólo el número de baldosa»): el juego con baldosas dice
 //    {baldosasDesde: marca} —la de su índice—; en el mismo tic que lo pintado, a cada uno se le mandan los cambios desde su marca:
 //    {baldosas: {m, c: [[pieza-f-i-j, versión]…]}} —o {m, todo: true}: que vuelva a traer el índice— (servidor/pieles.mjs crearBaldosasVivas).
-//    Los que tienen la misma marca comparten el mensaje;
+//    Desde el mismo día, sólo lo de las celdas cercanas a donde está (cambiosCerca: c.cb, hasta qué marca conoce cada celda);
 //  · un cliente lento no acumula: si tiene más de VIVO.cola bytes sin salir, ese tic no se le escribe.
 // Sin dependencias: el saludo y los marcos del protocolo (RFC 6455) están acá —texto, cierre, ping/pong, mensajes partidos—, sólo lo que manda
 // un navegador; el resto cierra la conexión.
@@ -44,10 +44,8 @@ export function crearVivo(base,{baldosas=null}={}){
    for(const k of marcas.keys())if(!vistas.has(k))marcas.delete(k);
    for(const k of vistas){const m=B.marca(k)?.marca,ps=cs.get(k)||[],antes=marcas.get(k);marcas.set(k,m);if(antes===undefined&&!ps.length)continue;if(antes===m&&!ps.length)continue;
     const f=marco(Buffer.from(JSON.stringify({pintura:{marca:m,paredes:ps.length>PINTURA.lote?null:ps}})));for(const c of conexiones)if(c.ciudad===k&&!c.s.destroyed)c.s.write(f);}}
-  if(tics%VIVO.pinturaCada===1&&baldosas){const porMarca=new Map();/* (ciudad|marca → el marco: uno por marca) */
-   for(const c of conexiones){if(c.mb==null||!c.ciudad||c.s.destroyed)continue;const kk=c.ciudad+'|'+c.mb;let f=porMarca.get(kk);
-    if(f===undefined){const r=baldosas.cambios(carpetaCiudad(c.ciudad),c.mb);f=r?{m:r.m,b:marco(Buffer.from(JSON.stringify({baldosas:r})))}:null;porMarca.set(kk,f);}
-    if(f){c.s.write(f.b);c.mb=f.m;}}}
+  if(tics%VIVO.pinturaCada===1&&baldosas)/* (sólo lo cercano: lo de las celdas a su alrededor que no conoce —servidor/pieles.mjs cambiosCerca—) */
+   for(const c of conexiones){if(c.mb==null||!c.ciudad||c.s.destroyed||c.s.writableLength>VIVO.cola)continue;const r=baldosas.cambiosCerca(carpetaCiudad(c.ciudad),c.x,c.z,c.cb,c.mb);if(r)c.s.write(marco(Buffer.from(JSON.stringify({baldosas:r}))));}
   for(const k of ultimo.keys())if(!vistas.has(k))ultimo.delete(k);for(const k of vistas)ultimo.set(k,B.horaFoto(k)??ahora);
   if(!conexiones.size){clearInterval(reloj);reloj=null;}};
  function atender(req,socket,head){let u;try{u=new URL(req.url,'http://x');}catch{return false;}if(u.pathname!==VIVO.ruta)return false;
@@ -64,7 +62,7 @@ export function crearVivo(base,{baldosas=null}={}){
     c.ciudad=String(o.ciudad);c.usuario=String(o.usuario);c.x=+o.x||0;c.z=+o.z||0;manda({ok:true,id:B.idDe(c.ciudad,c.usuario),hay:r.hay});
     /* (y ya, todos los cercanos: no espera al próximo completo) */const b=B.cercanosBin(c.ciudad,c.x,c.z,true,0,c.visto);if(b)socket.write(marco(b,2));return;}
    if(o&&Array.isArray(o.nombres)){manda({nombres:B.nombres(c.ciudad,o.nombres)});return;}
-   if(o&&Number.isInteger(o.baldosasDesde)){c.mb=o.baldosasDesde;return;}/* (desde qué marca de baldosas avisarle) */
+   if(o&&Number.isInteger(o.baldosasDesde)){c.mb=o.baldosasDesde;c.cb=new Map();return;}/* (desde qué marca de baldosas avisarle) */
    if(!Array.isArray(o))return;const [x,y,z,yaw,anda]=o,r=B.punto({ciudad:c.ciudad,usuario:c.usuario,x,y,z,yaw,anda},c.visto);
    if(!r.ok){manda(r);return c.cerrar(1008,'llena');}c.x=+x||0;c.z=+z||0;};
   // (los marcos que llegan: siempre con máscara; los de control, en el medio de uno partido)

@@ -103,7 +103,7 @@ export function crearBaldosas(X){
  function aviso(p,bytes=0){if(!activa||!I)return;E.avisos++;E.bytesAvisos+=bytes;if(p.todo){const W=X.world;limpiar();mundo=W;empezar(W);return;}
   for(const [k,v] of p.c||[]){const m=/^(.+)-(\d+)-(\d+)-(\d+)$/.exec(k);if(!m)continue;const w=porNum.get(m[1]),f=+m[2],B=w?.b[f];if(!B)continue;const idx=+m[4]*B.ni+ +m[3],antes=B.vs[idx]||'';if(antes===v)continue;
    if(!w.viejas.has(f+':'+idx))w.viejas.set(f+':'+idx,antes?`${w.num}-${f}-${m[3]}-${m[4]}.${claveV(w,antes)}`:'');B.vs[idx]=v;E.cambiadas++;}
-  if(p.m>E.marca)E.marca=p.m;reloj=0;/* (que se elija ya: si se ve, se pide) */}
+  reloj=0;/* (E.marca sigue siendo la del índice: los avisos son sólo de lo cercano —servidor/pieles.mjs cambiosCerca—; al reconectar, lo cercano se repite desde ahí y lo repetido no cambia nada) *//* (que se elija ya: si se ve, se pide) */}
  // (para medir: qué versión tiene una baldosa y si está en el atlas)
  const info=(id,f,i,j)=>{const w=porNum.get(id),B=w?.b[f];if(!B)return null;const v=B.vs[j*B.ni+i]||'',k=v?clave(w,f,i,j):null;return {v,k,cargada:!!k&&lugares.has(k),pedida:!!k&&pidiendo.has(k),vieja:w.viejas.get(f+':'+(j*B.ni+i))??null};};
  // (para medir: volver a contar desde ahora el «asentado»)

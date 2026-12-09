@@ -25,11 +25,12 @@
 // caminar o girar»): --avisos, al llegar, pinta por el servidor (POST /api/baldosas/pintar, con MYCITY_BALDOSAS_PRUEBA=1; servidor/pieles.mjs
 // crearBaldosasVivas) un cuadro en una baldosa que se ve y otro en una pieza de atrás, y comprueba: que el aviso llega, que lo visible se
 // actualiza sin caer al detalle grueso, que lo de atrás NO se pide hasta girar, y que al ir a verlo llega. Después, 100 trazos seguidos en
-// piezas al azar: cuánto pesan los avisos y cuánto se baja. Sale con 1 si algo no se cumple.
+// piezas al azar: cuánto pesan los avisos y cuánto se baja. Sale con 1 si algo no se cumple. Desde el mismo día, los avisos son sólo de lo
+// cercano (AVISOS.cerca): una pieza lejana pintada NO avisa; al ir hacia ella, llega; de los 100 trazos sólo avisan los de cerca.
 // Uso: node --import ./harness/pruebas/registrar-cache.mjs harness/pruebas/medir-baldosas.mjs [--densidad=1|2] [--arte=detallado|grueso] [--imagen=<ppm>] [--color=<calidad>] [--plano=<png>] [--rapido] [--avisos] [--red=0 | 20] [--captura=<png>] [--json]
 import {createServer} from 'vite';
 import net from 'node:net';
-import {escribirBaldosas,escribirBaldosasColor,pngPaleta,pngRGBA} from '../../servidor/pieles.mjs';
+import {escribirBaldosas,escribirBaldosasColor,pngPaleta,pngRGBA,celdaDe,celdasCerca,AVISOS} from '../../servidor/pieles.mjs';
 import {vacio,GRAFITI} from '../../src/engine/grafiti.js';
 import {abrirNavegador} from './navegador.mjs';
 import {crearAvance} from './avance.mjs';
@@ -104,14 +105,21 @@ async function avisos({p,piezas,PUERTO}){
  await p.evaluar(`(()=>{const d=window.__demo;d.player.x=${gx};d.player.z=${gz};d.player.feet=0;d.euler.set(0,${yaw},0,'YXZ');d.camera.quaternion.setFromEuler(d.euler);return 1;})()`);
  const c2=await hasta(async()=>{const q=await info(H.id,1,0,0);return q.v===v2&&q.cargada;},10000);
  chequeo(c2.ms!=null,`al ir a verla, la baldosa nueva llegó en ${c2.ms!=null?(c2.ms/1000).toFixed(2)+' s':'— (no llegó)'}`);
+ // (2b) UNA PIEZA LEJANA —su celda fuera de AVISOS.cerca—: no avisa; al ir hacia ella, llega
+ AV.paso('avisos: pintar lejos',{limite:40});{const cerca=new Set(celdasCerca(gx,gz)),L=piezas.filter(P=>!P.muro.plano&&P.cols*DENS>=16&&P.rows*DENS>=16&&!cerca.has(celdaDe(P.muro.c.x,P.muro.c.z)))/* (la más lejana: una fachada o una pared de casa del monte) */.sort((a,b)=>Math.hypot(b.muro.c.x-gx,b.muro.c.z-gz)-Math.hypot(a.muro.c.x-gx,a.muro.c.z-gz))[0];
+  if(!L)chequeo(false,`hay una pieza lejos (${piezas.filter(P=>!cerca.has(celdaDe(P.muro.c.x,P.muro.c.z))).length} fuera de ${AVISOS.cerca} m)`);else{e0=await est();const lw=Math.min(60,L.cols*DENS),lh=Math.min(60,L.rows*DENS),r3=await pintar(L.id,0,0,lw,lh,[240,200,20]),k3=`${L.id}-1-0-0`,v3=r3.c.find(c=>c[0]===k3)?.[1];await espera(2500);const q3=await info(L.id,1,0,0),e4=await est();
+   chequeo(e4.avisos===e0.avisos&&q3.v!==v3,`lo de lejos (${L.id}, a ${Math.round(Math.hypot(L.muro.c.x-gx,L.muro.c.z-gz))} m) no avisó en 2,5 s (${e4.avisos-e0.avisos} avisos)`);
+   const n3=L.muro.n;await p.evaluar(`(()=>{const d=window.__demo;d.player.x=${L.muro.c.x+L.muro.n[0]*12};d.player.z=${L.muro.c.z+L.muro.n[1]*12};d.player.feet=0;d.euler.set(0,${Math.atan2(n3[0],n3[1])},0,'YXZ');d.camera.quaternion.setFromEuler(d.euler);d.reiniciarBaldosas();return 1;})()`);const ped0=(await est()).pedidas;
+   let tAv=null;const t3=performance.now(),c3=await hasta(async()=>{const q=await info(L.id,1,0,0);if(tAv==null&&q.v===v3)tAv=performance.now()-t3;return q.v===v3&&q.cargada;},12000);
+   chequeo(c3.ms!=null,`al ir hacia ella, el aviso llegó en ${tAv!=null?(tAv/1000).toFixed(2)+' s':'—'} y la baldosa en ${c3.ms!=null?(c3.ms/1000).toFixed(2)+' s':'— (no llegó)'}${await (async()=>{await hasta(async()=>(await est()).asentado!=null,15000);const x=await est();return `; todo lo que se ve allá, completo a los ${x.asentado!=null?(x.asentado/1000).toFixed(2)+' s':'—'} (${x.pedidas-ped0} baldosas)`;})()} (la posición viaja cada ~2 s y el aviso sale cada 1 s)`);}}
  // (3) 100 TRAZOS SEGUIDOS en piezas al azar —como 100 personas pintando un trazo cada una—: cuánto pesan los avisos, cuánto se baja
  AV.paso('avisos: 100 trazos',{limite:120});await p.evaluar(`(()=>{const d=window.__demo;d.player.x=${A0.x};d.player.z=${A0.z};d.player.feet=0;d.euler.set(0,${A0.yaw},0,'YXZ');d.camera.quaternion.setFromEuler(d.euler);return 1;})()`);await espera(3000);
- e0=await est();const az=azar(7),ms=[],unicas=new Set();let cambiadas=0;const t0=performance.now();
- for(let k=0;k<100;k++){const P=piezas[Math.floor(az()*piezas.length)],cc=P.cols*DENS,rr=P.rows*DENS,w=Math.min(24,cc),h=Math.min(24,rr);const r=await pintar(P.id,Math.floor(az()*(cc-w+1)),Math.floor(az()*(rr-h+1)),w,h,[Math.floor(az()*255),Math.floor(az()*255),Math.floor(az()*255)]);ms.push(r.ms);cambiadas+=r.c.length;for(const c of r.c)unicas.add(c[0]);}
+ e0=await est();const az=azar(7),ms=[],unicas=new Set(),cerca0=new Set(celdasCerca(A0.x,A0.z)),unicasCerca=new Set();let cambiadas=0,cambiadasCerca=0;const t0=performance.now();
+ for(let k=0;k<100;k++){const P=piezas[Math.floor(az()*piezas.length)],cc=P.cols*DENS,rr=P.rows*DENS,w=Math.min(24,cc),h=Math.min(24,rr);const r=await pintar(P.id,Math.floor(az()*(cc-w+1)),Math.floor(az()*(rr-h+1)),w,h,[Math.floor(az()*255),Math.floor(az()*255),Math.floor(az()*255)]);ms.push(r.ms);cambiadas+=r.c.length;for(const c of r.c)unicas.add(c[0]);if(cerca0.has(celdaDe(P.muro.c.x,P.muro.c.z))){cambiadasCerca+=r.c.length;for(const c of r.c)unicasCerca.add(c[0]);}}
  const dur=(performance.now()-t0)/1000;await espera(2500);const e3=await est();ms.sort((a,b)=>a-b);
  log(`  100 trazos en ${dur.toFixed(1)} s: el servidor tardó ${ms[50].toFixed(1)} ms por trazo (mediana; el peor ${ms[99].toFixed(0)}) y rehízo ${cambiadas} baldosas`);
  log(`    al jugador: ${e3.avisos-e0.avisos} avisos con ${e3.cambiadas-e0.cambiadas} baldosas, ${e3.bytesAvisos-e0.bytesAvisos} bytes (${((e3.bytesAvisos-e0.bytesAvisos)/(e3.cambiadas-e0.cambiadas||1)).toFixed(0)} por baldosa) · se bajaron ${e3.pedidas-e0.pedidas} baldosas, ${((e3.bytes-e0.bytes)/1024).toFixed(1)} KB (sólo lo que ve)`);
- {const n=e3.cambiadas-e0.cambiadas;chequeo(n>=unicas.size&&n<=cambiadas,`cada baldosa rehecha llegó en un aviso (${unicas.size} distintas; de una misma, en un mismo segundo, sólo la última)`);}
+ {const n=e3.cambiadas-e0.cambiadas;chequeo(n>=unicasCerca.size&&n<=cambiadasCerca,`llegaron sólo las de cerca: ${n} de ${unicas.size} rehechas (${unicasCerca.size} en las ${cerca0.size} celdas a menos de ${AVISOS.cerca} m)`);}
  if(fallas.length){log(`  ✗ ${fallas.length} cosas no se cumplieron`);process.exitCode=1;}}
 try{
  AV.paso('levantar el servidor de desarrollo',{limite:60});const PUERTO=await libre();servidor=await createServer({root:RAIZ,configFile:join(RAIZ,'vite.config.js'),logLevel:'error',server:{port:PUERTO,strictPort:true,host:'127.0.0.1',hmr:false}});await servidor.listen();
