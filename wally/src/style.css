@@ -14,6 +14,8 @@
  * como en Goldfish (`--stage-done`), para que se lea en claro y en oscuro. */
 :root {
   --success: #15803d;
+  /* El radio de una burbuja de la conversación: el de la base más 6 (da 14 px). */
+  --radius-bubble: calc(var(--radius) + 6px);
 }
 .dark {
   --success: #4ade80;
@@ -92,7 +94,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .answer-body li + li { margin-top: 3px }
 .answer-body a { color: var(--primary-ink) }
 .answer-body hr { border: 0; border-top: 1px solid var(--border); margin: var(--space-4) 0 }
-.answer-body code { font-family: var(--font-mono); font-size: .9em; padding: 1px 4px; border-radius: 4px; background: var(--muted) }
+.answer-body code { font-family: var(--font-mono); font-size: .9em; padding: 1px 4px; border-radius: var(--radius-sm); background: var(--muted) }
 .answer-body blockquote { padding-left: var(--space-3); box-shadow: inset 2px 0 0 var(--border); color: var(--fg-2) }
 .answer-body table { border-collapse: collapse; font-size: var(--text-sm); display: block; overflow-x: auto }
 .answer-body th, .answer-body td { padding: var(--space-1) var(--space-3) var(--space-1) 0; text-align: left; border-bottom: 1px solid var(--border) }
@@ -127,10 +129,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
   font: inherit; font-size: var(--text-xs); cursor: default }
 button.file-chip { cursor: pointer }
 button.file-chip:hover, .file-chip.on { border-color: var(--ring) }
-.file-kind { flex: none; padding: 1px 4px; border-radius: 3px; background: var(--muted); color: var(--fg-2); font-family: var(--font-mono); font-size: var(--text-xs); font-weight: 600 }
+.file-kind { flex: none; padding: 1px 4px; border-radius: var(--radius-sm); background: var(--muted); color: var(--fg-2); font-family: var(--font-mono); font-size: var(--text-xs); font-weight: 600 }
 .file-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .file-size { flex: none; color: var(--fg-3) }
-.file-del { display: grid; place-items: center; flex: none; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 4px;
+.file-del { display: grid; place-items: center; flex: none; width: 20px; height: 20px; padding: 0; border: 0; border-radius: var(--radius-sm);
   background: none; color: var(--fg-3); cursor: pointer }
 .file-del:hover { background: var(--hover); color: var(--foreground) }
 .file-del .ui-icon { width: 12px; height: 12px }
@@ -156,7 +158,7 @@ button.file-chip:hover, .file-chip.on { border-color: var(--ring) }
 .mode-card span:last-child { font-size: var(--text-xs); color: var(--fg-3); line-height: 1.4 }
 .mode-card:hover { border-color: var(--ring) }
 .mode-card[aria-checked="true"] { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary) }
-.mode-badge { flex: none; display: grid; place-items: center; width: 16px; height: 16px; border-radius: 4px; font-size: var(--text-xs); font-weight: 700;
+.mode-badge { flex: none; display: grid; place-items: center; width: 16px; height: 16px; border-radius: var(--radius-sm); font-size: var(--text-xs); font-weight: 700;
   background: var(--primary); color: var(--primary-foreground) }
 /* minmax(0, 1fr): sin esto la columna crece con el comando más largo (nowrap) y la ficha de la salida se sale de la burbuja. */
 .commands { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); margin-top: var(--space-3); padding: var(--space-2); border: 1px solid var(--border);
@@ -233,14 +235,14 @@ button.file-chip:hover, .file-chip.on { border-color: var(--ring) }
 /* LA CONVERSACIÓN COMO CHAT (Miguel, 2026-11-17: «como en el chat, con bolitas»): quien contesta a la izquierda, con su
    bolita y su nombre en su color, en una burbuja; vos a la derecha, en la tuya. La hora va adentro de cada burbuja. */
 .bubble.mine { position: relative; background: color-mix(in oklab, var(--primary) 20%, var(--background)); color: var(--foreground);
-  border-radius: 14px 14px 4px 14px; padding: var(--space-2) var(--space-3) var(--space-1) }
+  border-radius: var(--radius-bubble) var(--radius-bubble) var(--radius-sm) var(--radius-bubble); padding: var(--space-2) var(--space-3) var(--space-1) }
 .bubble-time { display: block; text-align: right; margin-top: 2px; font-size: var(--text-xs); color: var(--fg-3); font-variant-numeric: tabular-nums }
 .chat-in { display: flex; align-items: flex-start; gap: var(--space-2) }
 .msg-avatar { flex: none; display: grid; place-items: center; width: 30px; height: 30px; margin-top: 2px; border-radius: 999px;
   font-size: var(--text-base); font-weight: 700; background: var(--primary); color: var(--primary-foreground) }
 .msg-avatar.wally { background: var(--foreground); color: var(--background) }
 .chat-bubble { flex: 1; min-width: 0; max-width: calc(100% - 38px); padding: var(--space-2) var(--space-3) var(--space-1);
-  border-radius: 4px 14px 14px 14px; background: var(--muted); box-shadow: 0 1px 0 var(--border) }
+  border-radius: var(--radius-sm) var(--radius-bubble) var(--radius-bubble) var(--radius-bubble); background: var(--muted); box-shadow: 0 1px 0 var(--border) }
 .chat-bubble .answer-who { margin-bottom: var(--space-1) }
 .chat-bubble .answer-who b { font-size: var(--text-sm) }
 .chat-bubble .answer-meta { margin-top: var(--space-1) }

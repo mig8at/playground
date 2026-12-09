@@ -1408,7 +1408,7 @@ h3 { margin: 0; font-size: var(--text-xs); font-weight: 600; color: var(--fg-3);
    transversales como fichas debajo. */
 .stage-strip { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--space-2) }
 .stage-step { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: var(--space-2); row-gap: 2px; width: 100%;
-  padding: var(--space-2); border: 1px solid var(--border); border-radius: 6px; background: var(--card); color: var(--foreground); font: inherit; text-align: left; cursor: pointer }
+  padding: var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--card); color: var(--foreground); font: inherit; text-align: left; cursor: pointer }
 .stage-step:hover { background: var(--hover) }
 .stage-step.is-alert { border-color: var(--status-bad) }
 .stage-step.is-warn { border-color: var(--status-warn) }
@@ -1431,7 +1431,7 @@ h3 { margin: 0; font-size: var(--text-xs); font-weight: 600; color: var(--fg-3);
 .stage-sub { margin-top: var(--space-2) }
 .report-view { gap: var(--space-4) }
 .report-findings { display: grid; gap: var(--space-3) }
-.finding { display: grid; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--border); border-left-width: 3px; border-radius: 6px; background: var(--card) }
+.finding { display: grid; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--border); border-left-width: 3px; border-radius: var(--radius-control); background: var(--card) }
 .finding.is-alert { border-left-color: var(--status-bad) }
 .finding.is-warn { border-left-color: var(--status-warn) }
 .finding-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2) }
@@ -1463,7 +1463,7 @@ h3 { margin: 0; font-size: var(--text-xs); font-weight: 600; color: var(--fg-3);
 .examples code { margin-left: auto; font-size: var(--text-xs); color: var(--muted-foreground); user-select: all }
 .rules-box tr.is-up td { color: var(--status-bad) }
 .rules-box th:first-child { text-align: left }
-.verdict-box { margin: 4px 8px 10px; padding: 8px 10px; border-radius: 6px; background: color-mix(in oklab, var(--foreground) 5%, transparent) }
+.verdict-box { margin: 4px 8px 10px; padding: 8px 10px; border-radius: var(--radius-control); background: color-mix(in oklab, var(--foreground) 5%, transparent) }
 .verdict-head { display: flex; align-items: center; gap: 6px; width: 100%; border: 0; background: none; color: var(--foreground); font: inherit; font-weight: 600; padding: 0; cursor: pointer; text-align: left }
 .verdict-chevron { margin-left: auto; transition: transform .15s }
 .verdict-head[aria-expanded="true"] .verdict-chevron { transform: rotate(180deg) }
@@ -1484,17 +1484,17 @@ h3 { margin: 0; font-size: var(--text-xs); font-weight: 600; color: var(--fg-3);
 .chart-note { margin: 0; font-size: var(--text-xs); color: var(--fg-3) }
 .day-bars { display: flex; align-items: flex-end; gap: var(--space-3); height: 90px; padding: var(--space-2) 0 }
 .day-bar { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: var(--text-xs); color: var(--fg-3) }
-.day-bar .bar { width: 28px; border-radius: 4px 4px 0 0; background: color-mix(in oklab, var(--fg-3) 35%, transparent) }
+.day-bar .bar { width: 28px; border-radius: var(--radius-sm) var(--radius-sm) 0 0; background: color-mix(in oklab, var(--fg-3) 35%, transparent) }
 .day-bar.today .bar { background: var(--primary) }
 .day-bar.today small { color: var(--foreground); font-weight: 600 }
 
 .attention-row .row-desc { white-space: normal }
 /* Cada cosa que pide atención: el nombre y su clase arriba, la medida, y el contexto debajo, chico. «Reconocer» es un
    ícono en la esquina (como botón de texto se comía una columna y dejaba el porqué en una franja angosta). */
-.attention-item { position: relative; margin: 0 var(--space-2) var(--space-1); border-radius: 6px }
+.attention-item { position: relative; margin: 0 var(--space-2) var(--space-1); border-radius: var(--radius-control) }
 .attention-item:hover, .attention-item.on { background: var(--hover) }
 .attention-open { display: grid; gap: 3px; width: 100%; padding: var(--space-2) 32px var(--space-2) var(--space-2); border: 0;
-  background: none; color: var(--foreground); font: inherit; text-align: left; cursor: pointer; border-radius: 6px }
+  background: none; color: var(--foreground); font: inherit; text-align: left; cursor: pointer; border-radius: var(--radius-control) }
 .attention-name { display: block; font-weight: 600; overflow-wrap: anywhere }
 .attention-kind { margin-left: 6px; font-weight: 400; font-size: var(--text-xs); color: var(--fg-3) }
 .attention-why { font-size: var(--text-sm); line-height: 1.4; color: var(--foreground); text-wrap: pretty }

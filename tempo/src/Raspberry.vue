@@ -84,7 +84,7 @@ const channelLabel = computed(() => (info.value.channel === 'tv' ? 'la TV' : inf
 .rpi-section h3 { margin: 0; font-size: var(--text-body); font-weight: 600; color: var(--foreground) }
 .rpi-section p { margin: 0; font-size: var(--text-base); line-height: 1.5; color: var(--fg-2) }
 .rpi-wall { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; max-width: 560px }
-.rpi-panel { aspect-ratio: 2 / 1; display: grid; place-content: center; text-align: center; border: 1px solid var(--border); border-radius: 3px; background: var(--muted); font-size: var(--text-xs); color: var(--fg-3) }
+.rpi-panel { aspect-ratio: 2 / 1; display: grid; place-content: center; text-align: center; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--muted); font-size: var(--text-xs); color: var(--fg-3) }
 .rpi-panel b { font-size: var(--text-xs); color: var(--foreground) }
 .rpi-path { margin: 0; padding-left: var(--space-4); display: grid; gap: var(--space-1); font-size: var(--text-base); color: var(--fg-2) }
 </style>
