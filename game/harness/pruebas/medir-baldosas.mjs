@@ -17,17 +17,21 @@
 // píxel del muro es el promedio de los de la imagen que le caen, con el color más parecido de la paleta del juego (GRAFITI.paleta, 32); las
 // ventanas y las puertas quedan transparentes, como de verdad. --plano=<png>: la fachada que tiene la cámara delante, en plano.
 // --rapido: sólo llegar (sin girar ni caminar).
-// Uso: node --import ./harness/pruebas/registrar-cache.mjs harness/pruebas/medir-baldosas.mjs [--densidad=1|2] [--arte=detallado|grueso] [--imagen=<ppm>] [--plano=<png>] [--rapido] [--red=0 | 20] [--captura=<png>] [--json]
+// A TODO COLOR (2026-12-08, Miguel, sobre un lienzo estilo Paint: «sí, pruébalo»): --color=<calidad 1–100> pone la imagen sin la paleta —el
+// promedio tal cual— y escribe las baldosas en WebP con esa calidad (servidor/pieles.mjs escribirBaldosasColor); las codifica el navegador,
+// como lo haría el editor. Las paredes de casas llevan el arte de prueba con los colores de la paleta. --plano sale entonces a todo color.
+// Uso: node --import ./harness/pruebas/registrar-cache.mjs harness/pruebas/medir-baldosas.mjs [--densidad=1|2] [--arte=detallado|grueso] [--imagen=<ppm>] [--color=<calidad>] [--plano=<png>] [--rapido] [--red=0 | 20] [--captura=<png>] [--json]
 import {createServer} from 'vite';
 import net from 'node:net';
-import {escribirBaldosas,pngPaleta} from '../../servidor/pieles.mjs';
+import {escribirBaldosas,escribirBaldosasColor,pngPaleta} from '../../servidor/pieles.mjs';
 import {vacio,GRAFITI} from '../../src/engine/grafiti.js';
 import {abrirNavegador} from './navegador.mjs';
 import {crearAvance} from './avance.mjs';
+import {deflateSync,crc32} from 'node:zlib';
 import {mkdtempSync,rmSync,writeFileSync,readFileSync} from 'node:fs';import {tmpdir} from 'node:os';import {fileURLToPath} from 'node:url';import {dirname,join} from 'node:path';
 
 const A=process.argv.slice(2),op=(k,d)=>{const a=A.find(a=>a.startsWith(`--${k}=`));return a?a.slice(k.length+3):d;};
-const IMAGEN=op('imagen',null),PLANO=op('plano',null),RAPIDO=A.includes('--rapido'),DENS=Math.max(1,Math.round(+op('densidad',1))),ARTE=op('arte','detallado'),RED=+op('red',0),CAPTURA=op('captura',null),JSONSAL=A.includes('--json'),RAIZ=join(dirname(fileURLToPath(import.meta.url)),'../..');
+const COLOR=op('color',null)!=null?Math.max(1,Math.min(100,+op('color',70))):null,IMAGEN=op('imagen',null),PLANO=op('plano',null),RAPIDO=A.includes('--rapido'),DENS=Math.max(1,Math.round(+op('densidad',1))),ARTE=op('arte','detallado'),RED=+op('red',0),CAPTURA=op('captura',null),JSONSAL=A.includes('--json'),RAIZ=join(dirname(fileURLToPath(import.meta.url)),'../..');
 const log=(...a)=>{if(!JSONSAL)console.log(...a);},mb=b=>(b/1048576).toFixed(2)+' MB',espera=ms=>new Promise(r=>setTimeout(r,ms));
 const azar=s=>()=>{s=Math.imul(s^s>>>15,0x2c1b3c6d)+0x6d2b79f5|0;return ((s^s>>>13)>>>0)/4294967296;};
 // (una imagen PPM —P6— : {w, h, d: RGB})
@@ -42,11 +46,27 @@ function imagenEn(IM,cols,rows,M){const g=vacio(cols,rows),s=Math.max(cols/IM.w,
   for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const i=(y*IM.w+x)*3;r+=IM.d[i];gg+=IM.d[i+1];b+=IM.d[i+2];n++;}g.d[f*cols+c]=masParecido(r/n,gg/n,b/n);}}
  return g;}
 const IM=IMAGEN?leerPPM(IMAGEN):null;
+// (lo mismo a todo color: RGBA, alfa 0 donde no se pinta)
+function imagenEnColor(IM,cols,rows,M){const o=new Uint8Array(cols*rows*4),s=Math.max(cols/IM.w,rows/IM.h),ox=(IM.w-cols/s)/2,oy=(IM.h-rows/s)/2;
+ for(let f=0;f<rows;f++){const y0=Math.floor(oy+f/s),y1=Math.max(y0+1,Math.floor(oy+(f+1)/s));for(let c=0;c<cols;c++){if(!M[f*cols+c])continue;const x0=Math.floor(ox+c/s),x1=Math.max(x0+1,Math.floor(ox+(c+1)/s));let r=0,gg=0,b=0,n=0;
+  for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const i=(y*IM.w+x)*3;r+=IM.d[i];gg+=IM.d[i+1];b+=IM.d[i+2];n++;}const k=(f*cols+c)*4;o[k]=r/n;o[k+1]=gg/n;o[k+2]=b/n;o[k+3]=255;}}
+ return o;}
+// (índices de la paleta → RGBA)
+const aColor=d=>{const o=new Uint8Array(d.length*4);for(let i=0;i<d.length;i++){const q=RGB[d[i]];if(d[i]&&q){o[i*4]=q[0];o[i*4+1]=q[1];o[i*4+2]=q[2];o[i*4+3]=255;}}return o;};
+// (un PNG RGBA, para --plano a todo color)
+function pngRGBA(w,h,rgba){const ch=(t,d)=>{const l=Buffer.alloc(4);l.writeUInt32BE(d.length);const td=Buffer.concat([Buffer.from(t),d]),c=Buffer.alloc(4);c.writeUInt32BE(crc32(td)>>>0);return Buffer.concat([l,td,c]);};
+ const ih=Buffer.alloc(13);ih.writeUInt32BE(w,0);ih.writeUInt32BE(h,4);ih[8]=8;ih[9]=6;const raw=Buffer.alloc((w*4+1)*h);for(let y=0;y<h;y++)Buffer.from(rgba.buffer,rgba.byteOffset+y*w*4,w*4).copy(raw,y*(w*4+1)+1);
+ return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),ch('IHDR',ih),ch('IDAT',deflateSync(raw)),ch('IEND',Buffer.alloc(0))]);}
+// (el codificador: WebP en el navegador —OffscreenCanvas.convertToBlob—, de a varias baldosas por viaje)
+let codificadas=0;const codificadorWebP=(pag,q)=>async l=>{const t0=Date.now(),r=JSON.parse(await pag.evaluar(`(async()=>{const L=${JSON.stringify(l.map(t=>({w:t.w,h:t.h,b:Buffer.from(t.rgba.buffer,t.rgba.byteOffset,t.rgba.length).toString('base64')})))};
+ const de64=async b=>new Uint8ClampedArray(await (await fetch('data:application/octet-stream;base64,'+b)).arrayBuffer()),a64=bl=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result.slice(f.result.indexOf(',')+1));f.readAsDataURL(bl);});
+ const out=[];for(const t of L){const c=new OffscreenCanvas(t.w,t.h),x=c.getContext('2d');x.putImageData(new ImageData(await de64(t.b),t.w,t.h),0,0);const bl=await c.convertToBlob({type:'image/webp',quality:${q/100}});if(bl.type!=='image/webp')throw Error('este navegador no codifica WebP');out.push(await a64(bl));}
+ return JSON.stringify(out);})()`,{tiempo:120000})).map(b=>Buffer.from(b,'base64'));codificadas+=l.length;if(codificadas%960<l.length)AV.dato(`${codificadas} baldosas codificadas (${Date.now()-t0} ms las últimas ${l.length})`);return r;};
 // (el arte de una pieza entera —cols × rows, con su máscara—: un solo diseño de abajo arriba)
 function arte(cols,rows,M,semilla,k=1){const L={cols,rows},g=vacio(cols,rows),r=azar(semilla),fondo=1+Math.floor(r()*15),a=(.01+r()*.03)/k,b=(.01+r()*.03)/k,ph=r()*6;/* (k: la densidad —el mismo dibujo en el mundo, con la trama a la escala del píxel—) */
  for(let f=0;f<L.rows;f++)for(let c=0;c<L.cols;c++){if(!M[f*L.cols+c])continue;const v=(Math.sin(c*a+ph)+Math.sin(f*b)+Math.sin((c+f)*a*.7))/3,t=(v+1)/2*6+((c+f)%2?.25:-.25)+(r()-.5)*.6;g.d[f*L.cols+c]=1+Math.max(0,Math.min(14,Math.floor(t)+fondo%8));}
  return g;}
-const AV=crearAvance(`medir-baldosas${DENS>1?'-x'+DENS:''}`,{total:900}),DATOS=mkdtempSync(join(tmpdir(),'mycity-datos-'));process.env.MYCITY_DATOS=DATOS;let servidor=null,nav=null;const S={red:RED||null};
+const AV=crearAvance(`medir-baldosas${DENS>1?'-x'+DENS:''}${COLOR?'-color':''}`,{total:900}),DATOS=mkdtempSync(join(tmpdir(),'mycity-datos-'));process.env.MYCITY_DATOS=DATOS;let servidor=null,nav=null;const S={red:RED||null};
 const libre=()=>new Promise(r=>{const s=net.createServer();s.listen(0,'127.0.0.1',()=>{const p=s.address().port;s.close(()=>r(p));});});
 const MEDIDOR=`(()=>{const d=window.__demo,M=window.__mm={dt:[],calls:0,k:0,ult:0};const I=d.renderer.info,o=I.reset.bind(I);I.reset=()=>{M.calls+=I.render.calls;M.k++;o();};const f=t=>{if(M.ult)M.dt.push(t-M.ult);M.ult=t;requestAnimationFrame(f);};requestAnimationFrame(f);return 1;})()`;
 const LEER=`(()=>{const M=window.__mm,s=M.dt.reduce((a,b)=>a+b,0),q=Float64Array.from(M.dt).sort(),r={fps:+(M.dt.length/(s/1000||1)).toFixed(1),peor:q.length?+q.at(-1).toFixed(0):null,llamadas:Math.round(M.calls/Math.max(1,M.k))};M.dt=[];M.calls=0;M.k=0;return JSON.stringify(r);})()`;
@@ -66,26 +86,28 @@ try{
   const out=[];for(const [k,l] of fach){const Z=lienzoDeDiseno(PM,l),F=Z.muro;out.push({id:'F'+k,lote:l[0].lote,paredes:l.length,cols:Z.cols,rows:Z.rows,m:tramos(Z.mascara),muro:{c:F.c,n:F.n,y0:F.y0||0,ancho:F.ancho,alto:F.alto,sale:F.sale},u0:Z.u0,vb:Z.y0});}
   for(const w of sueltas){const L=lienzoDe(w);out.push({id:w.numero,lote:w.lote,paredes:1,cols:L.cols,rows:L.rows,m:tramos(mascaraDe(w)),muro:{c:w.c,n:w.n,y0:w.y0,ancho:w.ancho,alto:w.alto,sale:w.sale,plano:w.plano},u0:L.du,vb:L.dy});}
   return JSON.stringify(out);})()`,{tiempo:120000}));await p.cerrar();
- AV.paso('hacer las baldosas',{limite:240});
+ AV.paso('hacer las baldosas',{limite:COLOR?600:240});const enc=COLOR?await nav.abrir('about:blank'):null;
  const deTramos=(t,n)=>{const m=new Uint8Array(n);let i=0,v=0;for(const k of t){if(v)m.fill(1,i,i+k);i+=k;v^=1;}return m;};
  // (otra densidad: la pieza con DENS veces más columnas y filas —el mismo tamaño en el mundo—, la máscara agrandada; el arte, a esa densidad
  // —detallado— o a 5 cm y agrandado —grueso: la punta de DENS × DENS—)
  const agrandar=(d,cols,rows,k)=>{if(k===1)return d;const o=new Uint8Array(cols*k*rows*k);for(let f=0;f<rows*k;f++)for(let c=0;c<cols*k;c++)o[f*cols*k+c]=d[((f/k)|0)*cols+((c/k)|0)];return o;};
  const semilla=P=>(P.id.length*7919+[...P.id].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7))>>>0;
  const grillas=new Map();/* (lo pintado de cada pieza: para --plano) */
- const I=escribirBaldosas(DATOS,'1|3',piezas.map(P=>{const M=deTramos(P.m,P.cols*P.rows),C=P.cols*DENS,Rw=P.rows*DENS;let d;
+ const hechas=piezas.map(P=>{const M=deTramos(P.m,P.cols*P.rows),C=P.cols*DENS,Rw=P.rows*DENS;let d;
+  if(COLOR&&IM&&P.id[0]==='F'){const rgba=imagenEnColor(IM,C,Rw,agrandar(M,P.cols,P.rows,DENS));grillas.set(P.id,{cols:C,rows:Rw,rgba,muro:P.muro});return {id:P.id,lote:P.lote,cols:C,rows:Rw,rgba,muro:P.muro,u0:P.u0,vb:P.vb};}
   if(IM&&P.id[0]==='F'){d=imagenEn(IM,C,Rw,agrandar(M,P.cols,P.rows,DENS)).d;grillas.set(P.id,{cols:C,rows:Rw,d,muro:P.muro});}
   else if(ARTE==='grueso'||DENS===1){const g=arte(P.cols,P.rows,M,semilla(P));d=agrandar(g.d,P.cols,P.rows,DENS);}
   else{const MM=agrandar(M,P.cols,P.rows,DENS),g=arte(C,Rw,MM,semilla(P),DENS);d=g.d;}
-  return {id:P.id,lote:P.lote,cols:C,rows:Rw,d,muro:P.muro,u0:P.u0,vb:P.vb};}),{px:.05/DENS});
+  return COLOR?{id:P.id,lote:P.lote,cols:C,rows:Rw,rgba:aColor(d),muro:P.muro,u0:P.u0,vb:P.vb}:{id:P.id,lote:P.lote,cols:C,rows:Rw,d,muro:P.muro,u0:P.u0,vb:P.vb};});
+ const I=COLOR?await escribirBaldosasColor(DATOS,'1|3',hechas,{px:.05/DENS,codificar:codificadorWebP(enc,COLOR)}):escribirBaldosas(DATOS,'1|3',hechas,{px:.05/DENS});if(enc)await enc.cerrar();
  if(PLANO&&grillas.size){/* (la fachada que tiene delante la cámara de la captura —a 15 m de A0, hacia donde mira—) */const px=147.5-Math.sin(2.2)*15,pz=90-Math.cos(2.2)*15;let mejor=null,dm=Infinity;
-  for(const [id,g] of grillas){const d=Math.hypot(g.muro.c.x-px,g.muro.c.z-pz);if(d<dm){dm=d;mejor=[id,g];}}if(mejor){writeFileSync(PLANO,pngPaleta(mejor[1].cols,mejor[1].rows,mejor[1].d));log(`  la fachada en plano: ${mejor[0]}, ${mejor[1].cols}×${mejor[1].rows} píxeles → ${PLANO}`);}}
+  for(const [id,g] of grillas){const d=Math.hypot(g.muro.c.x-px,g.muro.c.z-pz);if(d<dm){dm=d;mejor=[id,g];}}if(mejor){writeFileSync(PLANO,mejor[1].rgba?pngRGBA(mejor[1].cols,mejor[1].rows,mejor[1].rgba):pngPaleta(mejor[1].cols,mejor[1].rows,mejor[1].d));log(`  la fachada en plano: ${mejor[0]}, ${mejor[1].cols}×${mejor[1].rows} píxeles → ${PLANO}`);}}
  const fachadas=piezas.filter(P=>P.id[0]==='F'),paredesN=piezas.reduce((a,P)=>a+P.paredes,0);
  // (la piel de cada edificio: la suma de sus fachadas, por detalle)
  const porEdificio=new Map();for(const P of fachadas){const e=I.piezas[P.id],q=porEdificio.get(P.lote)||porEdificio.set(P.lote,{fachadas:0,b:{},n:{}}).get(P.lote);q.fachadas++;for(const f of I.niveles){q.b[f]=(q.b[f]||0)+e.bytes[f];q.n[f]=(q.n[f]||0)+String(e.b[f]).split(',').filter(Boolean).length;}}
  const ed=[...porEdificio.values()],pieles={};for(const f of I.niveles){const o=ed.map(q=>[q.b[f],q.n[f]]).sort((a,b)=>a[0]-b[0]);pieles[f]={menor:o[0],medio:o[o.length>>1],mayor:o.at(-1)};}
  S.baldosas={piezas:piezas.length,fachadas:fachadas.length,paredes:paredesN,edificios:ed.length,archivos:I.archivos,bytes:I.bytes,porNivel:I.porNivel,pieles};
- log(`Baldosas por pieza · densidad ${(5/DENS).toFixed(1)} cm por píxel${DENS>1?`, arte ${ARTE}`:''} · ciudad 1|3 · ${paredesN} paredes de afuera, todas pintadas, en ${piezas.length} piezas (${fachadas.length} fachadas enteras de ${ed.length} edificios y ${piezas.length-fachadas.length} paredes de casas) · ${I.archivos} baldosas, ${mb(I.bytes)} · ${Object.entries(I.porNivel).map(([f,v])=>`×${f}: ${v.archivos} (${mb(v.bytes)})`).join(' · ')}`);
+ log(`Baldosas por pieza · densidad ${(5/DENS).toFixed(1)} cm por píxel${COLOR?` · a todo color, WebP calidad ${COLOR}`:''}${DENS>1&&!IM?`, arte ${ARTE}`:''} · ciudad 1|3 · ${paredesN} paredes de afuera, todas pintadas, en ${piezas.length} piezas (${fachadas.length} fachadas enteras de ${ed.length} edificios y ${piezas.length-fachadas.length} paredes de casas) · ${I.archivos} baldosas, ${mb(I.bytes)} · ${Object.entries(I.porNivel).map(([f,v])=>`×${f}: ${v.archivos} (${mb(v.bytes)})`).join(' · ')}`);
  log(`  LA PIEL ENTERA DE UN EDIFICIO (todas sus fachadas): ${I.niveles.map(f=>`×${f}: ${['menor','medio','mayor'].map(k=>`${(pieles[f][k][0]/1024).toFixed(0)} KB en ${pieles[f][k][1]}`).join(' / ')}`).join(' · ')}  (menor / del medio / mayor)`);
  AV.paso('abrir la ciudad con baldosas',{limite:240});p=await nav.abrir(URL0+'&baldosas=1');
  if(RED){await p.cdp('Network.enable');await p.cdp('Network.emulateNetworkConditions',{offline:false,latency:30,downloadThroughput:RED*125000,uploadThroughput:RED*125000/4});}

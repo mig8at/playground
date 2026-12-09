@@ -43,7 +43,7 @@ export function crearBaldosas(X){
  const deNivel=(w,f)=>{const B=w.b[f],out=[];for(let j=0;j<B.nj;j++)for(let i=0;i<B.ni;i++)if(B.vs[j*B.ni+i])out.push({i,j,f,k:clave(w,f,i,j)});return out;};
  // (pedir: a la cola, por prioridad —menor primero—)
  const quiere=(k,p)=>{if(lugares.has(k)||pidiendo.has(k))return;cola.push({k,p});};
- async function traer(k,W){pidiendo.add(k);enCurso++;E.pedidas++;try{const r=await fetch(`/pieles/${X.seed.value}-${X.team.value}/b/${k}.png`);if(!r.ok)throw Error(r.status);const b=await r.blob();
+ async function traer(k,W){pidiendo.add(k);enCurso++;E.pedidas++;try{const r=await fetch(`/pieles/${X.seed.value}-${X.team.value}/b/${k}.${I.ext||'png'}`);if(!r.ok)throw Error(r.status);const b=await r.blob();
    const bmp=await createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none'});if(X.world!==W){bmp.close?.();return;}E.bytes+=b.size;listasParaSubir.push({k,bmp});E.tPrimera??=performance.now()-E.t0;}
   catch{E.errores++;}finally{enCurso--;pidiendo.delete(k);}}
  // (subir al atlas: un lugar libre, o el de la que hace más que no se usa —y que no se está dibujando—)
