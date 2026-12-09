@@ -45,7 +45,7 @@ export function crearVivo(base,{baldosas=null}={}){
    for(const k of vistas){const m=B.marca(k)?.marca,ps=cs.get(k)||[],antes=marcas.get(k);marcas.set(k,m);if(antes===undefined&&!ps.length)continue;if(antes===m&&!ps.length)continue;
     const f=marco(Buffer.from(JSON.stringify({pintura:{marca:m,paredes:ps.length>PINTURA.lote?null:ps}})));for(const c of conexiones)if(c.ciudad===k&&!c.s.destroyed)c.s.write(f);}}
   if(tics%VIVO.pinturaCada===1&&baldosas)/* (sólo lo cercano: lo de las celdas a su alrededor que no conoce —servidor/pieles.mjs cambiosCerca—) */
-   for(const c of conexiones){if(c.mb==null||!c.ciudad||c.s.destroyed||c.s.writableLength>VIVO.cola)continue;const r=baldosas.cambiosCerca(carpetaCiudad(c.ciudad),c.x,c.z,c.cb,c.mb);if(r)c.s.write(marco(Buffer.from(JSON.stringify({baldosas:r}))));}
+   for(const c of conexiones){if(c.mb==null||!c.ciudad||c.s.destroyed||c.s.writableLength>VIVO.cola)continue;const r=baldosas.cambiosCerca(carpetaCiudad(c.ciudad),c.x,c.z,c.cb,c.mb);if(!r)continue;c.s.write(marco(Buffer.from(JSON.stringify({baldosas:r}))));if(r.todo)c.mb=null;/* (que vuelva a traer el índice: hasta que diga su marca nueva, nada más) */}
   for(const k of ultimo.keys())if(!vistas.has(k))ultimo.delete(k);for(const k of vistas)ultimo.set(k,B.horaFoto(k)??ahora);
   if(!conexiones.size){clearInterval(reloj);reloj=null;}};
  function atender(req,socket,head){let u;try{u=new URL(req.url,'http://x');}catch{return false;}if(u.pathname!==VIVO.ruta)return false;

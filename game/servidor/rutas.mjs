@@ -48,7 +48,7 @@ export function crearRutas({raiz,cargar,google=null,datos=process.env.MYCITY_DAT
   for(const w of sueltas){const L=G.lienzoDe(w),pa={numero:w.numero,h:G.huellaDePared(w),c0:0,f0:0,cols:L.cols,rows:L.rows};piezas.push({id:String(w.numero),lote:w.lote,cols:L.cols,rows:L.rows,partes:[pa],muro:{c:w.c,n:w.n,y0:w.y0,ancho:w.ancho,alto:w.alto,sale:w.sale,plano:w.plano},u0:L.du,vb:L.dy});
    porPared.set(String(w.numero),{...pa,pieza:String(w.numero),mascara:G.mascaraDe(w)});}
   const r={version:v,piezas,porPared};piezasCache.set(clave,r);return r;};
- const baldosas=crearBaldosasVivas({datos,escribe:process.env.MYCITY_BALDOSAS_PRUEBA==='1',piezasDe,pintura:()=>abre()});
+ const baldosas=crearBaldosasVivas({datos,escribe:process.env.MYCITY_BALDOSAS_PRUEBA==='1',piezasDe,pintura:()=>abre(),...(process.env.MYCITY_BALDOSAS_GRACIA?{gracia:+process.env.MYCITY_BALDOSAS_GRACIA,barrerCada:Math.max(200,Math.min(60000,+process.env.MYCITY_BALDOSAS_GRACIA/2))}:{})});/* (MYCITY_BALDOSAS_GRACIA: la espera antes de borrar lo retirado, en ms —para probarlo—) */
  const vivo=crearVivo(abre,{baldosas});
  // (las pieles de los edificios —servidor/pieles.mjs—: archivos de <datos>/pieles/, como los serviría S3 + una CDN)
  const pieles=crearPieles({datos,vivas:baldosas});

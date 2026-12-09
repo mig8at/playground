@@ -11,7 +11,7 @@
 // Dónde va cada pared en el mundo no viaja: el juego la sabe (views/demo/pieles.js).
 import {deflateSync,inflateSync,crc32} from 'node:zlib';
 import {createHash} from 'node:crypto';
-import {mkdirSync,writeFileSync,readFileSync,existsSync} from 'node:fs';
+import {mkdirSync,writeFileSync,readFileSync,existsSync,renameSync,statSync,unlinkSync,readdirSync} from 'node:fs';
 import path from 'node:path';
 import {GRAFITI,lienzoDe,mascaraDe,reducir,deTexto} from '../src/engine/grafiti.js';
 
@@ -137,7 +137,15 @@ export async function escribirBaldosasColor(datos,clave,piezas,{px=GRAFITI.px,co
 //    PNG de paleta sigue igual —sus niveles con el color que más se repite—; una en WebP sale, mientras tanto, en PNG a todo color —el
 //    servidor no tiene codificador WebP: lo mandaría el editor ya codificado—: su versión lleva entonces «.png» (v.png), y el juego lo lee.
 //  · escribe: sólo entonces existe POST AVISOS.ruta, que pinta —un prototipo sin cuentas: lo prende quien mide, con MYCITY_BALDOSAS_PRUEBA=1—.
-export const AVISOS={registro:20000,porMensaje:2000,ruta:'/api/baldosas/pintar',cuerpo:8*1024*1024,celda:64,cerca:200,porCelda:2000};
+export const AVISOS={registro:20000,porMensaje:2000,ruta:'/api/baldosas/pintar',cuerpo:8*1024*1024,celda:64,cerca:200,porCelda:2000,gracia:10*60*1000,barrerCada:60*1000,guardarCada:2000};
+// LO VIEJO DEL DISCO (2026-12-08, Miguel: «borra las baldosas viejas del disco»): cada baldosa es inmutable —su versión va en el nombre— y
+// repintar escribe otra; la vieja quedaba para siempre. Ahora:
+//  · al cambiar, la versión vieja se RETIRA: se borra a los AVISOS.gracia ms (un jugador que todavía no recibió el aviso la puede estar pidiendo
+//    —lo lejano se entera al acercarse—), salvo que la baldosa haya vuelto a esa misma versión; se revisa cada AVISOS.barrerCada ms;
+//  · al cargar una ciudad (preparar), lo que no nombra su índice se borra ya —archivos de otra base del plano, o de un servidor que se apagó
+//    antes de retirarlos—, y los originales de piezas que ya no existen;
+//  · el índice al día se guarda en disco (a lo sumo cada AVISOS.guardarCada ms): sin eso, al prender de nuevo apuntaba a versiones viejas;
+//  · y quien viene con una marca que este servidor no conoce —de antes de prender, o de otra base— recibe {todo}: vuelve a traer el índice.
 // SÓLO LO CERCANO (2026-12-08, Miguel: «sí, sólo lo cercano» —con 100 trazos por segundo en la ciudad, ~10 KB/s a cada jugador—): cada cambio
 // se anota también en la CELDA de AVISOS.celda m de su pieza (por el centro de su muro), y a cada jugador se le avisan sólo los de las celdas
 // a menos de AVISOS.cerca m (cambiosCerca). Por conexión se lleva hasta qué marca conoce cada celda: una celda que entra en su rango —camina
@@ -170,13 +178,14 @@ function baldosaDe(M,f,i,j,moda){const B=BALDOSAS.lado,rc=Math.ceil(M.cols/f),rr
 //    original. Un índice sin base —el de una medición— se usa tal cual;
 //  · alPintar(ciudad, numeros): las paredes que se guardaron (presencia-ws, en el tic de la pintura) se vuelven a pegar en su pieza —sólo
 //    donde es suya, con su máscara—, y eso rehace y avisa sus baldosas. Una pared con otra huella —el edificio cambió— cuenta como borrada.
-export function crearBaldosasVivas({datos,escribe=false,piezasDe=null,pintura=null}){const ciudades=new Map(),preparando=new Map();/* (la carpeta de una ciudad —1-3— → {dir, I, registro: [[marca, clave, versión]]}) */
+export function crearBaldosasVivas({datos,escribe=false,piezasDe=null,pintura=null,gracia=AVISOS.gracia,barrerCada=AVISOS.barrerCada}){const ciudades=new Map(),preparando=new Map();/* (la carpeta de una ciudad —1-3— → {dir, I, registro: [[marca, clave, versión]]}) */
  const ciudad=carpeta=>{if(!/^[\w-]+$/.test(carpeta))return null;let C=ciudades.get(carpeta);if(C)return C;const dir=path.join(datos,PIELES.carpeta,carpeta),f=path.join(dir,'baldosas.json');if(!existsSync(f))return null;
-  C={dir,I:JSON.parse(readFileSync(f,'utf8')),registro:[],celdas:new Map()/* celda → {r: [[marca, clave, versión]], recortada: marca} */,celdaPieza:new Map()};C.I.marca??=0;ciudades.set(carpeta,C);return C;};
+  C={dir,I:JSON.parse(readFileSync(f,'utf8')),registro:[],celdas:new Map()/* celda → {r: [[marca, clave, versión]], recortada: marca} */,celdaPieza:new Map(),retirar:[]/* [hora, pieza, f, idx, versión, archivo] */,borradas:0,bytesBorrados:0};C.I.marca??=0;C.desde=C.I.marca;ciudades.set(carpeta,C);return C;};
+ const nombre=(C,e,id,f,i,j,v)=>`${id}-${f}-${i}-${j}.${v}${v.includes('.')?'':'.'+(e.ext||C.I.ext||'png')}`;/* (el archivo de una baldosa: la versión con «.» trae su formato) */
  const celdaPieza=(C,id)=>{let k=C.celdaPieza.get(id);if(k===undefined){const c=C.I.piezas[id]?.muro?.c;k=c?celdaDe(c.x,c.z):null;C.celdaPieza.set(id,k);}return k;};
  // (los cambios de las celdas cercanas a x, z que esta conexión no conoce —conocidas: celda → marca, la lleva la conexión; base: la marca de su
  // índice—; las anota como conocidas. → {m, c} | null | {m, todo} si alguna se recortó más allá de lo que conocía)
- function cambiosCerca(carpeta,x,z,conocidas,base){const C=ciudad(carpeta);if(!C||base==null)return null;const ult=new Map();
+ function cambiosCerca(carpeta,x,z,conocidas,base){const C=ciudad(carpeta);if(!C||base==null)return null;if(base<C.desde||base>C.I.marca)return {m:C.I.marca,todo:true};/* (una marca de antes de prender o de otra base) */const ult=new Map();
   for(const k of celdasCerca(x,z)){const L=C.celdas.get(k);if(!L?.r.length)continue;const ya=conocidas.get(k)??base,fin=L.r.at(-1)[0];if(fin<=ya)continue;if(L.recortada>ya)return {m:C.I.marca,todo:true};
    let a=0,b=L.r.length;while(a<b){const h=(a+b)>>1;if(L.r[h][0]<=ya)a=h+1;else b=h;}for(let i=a;i<L.r.length;i++)ult.set(L.r[i][1],L.r[i][2]);conocidas.set(k,fin);}
   if(!ult.size)return null;if(ult.size>AVISOS.porMensaje)return {m:C.I.marca,todo:true};return {m:C.I.marca,c:[...ult]};}
@@ -194,29 +203,47 @@ export function crearBaldosasVivas({datos,escribe=false,piezasDe=null,pintura=nu
    const i0=Math.floor(Math.floor(x0/f)/B),i1=Math.floor(Math.floor((x1-1)/f)/B),j0=Math.floor(Math.floor(y0/f)/B),j1=Math.floor(Math.floor((y1-1)/f)/B);
    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const T=baldosaDe(M,f,i,j,moda);let hay=false;for(let k=3;k<T.rgba.length;k+=4)if(T.rgba[k]){hay=true;break;}
     let v='';if(hay){const pal=moda?paletaDe(T.rgba):null,buf=pal?pngPaleta(T.tc,T.tr,pal.d,pal.paleta):pngRGBA(T.tc,T.tr,T.rgba),h8=createHash('sha1').update(buf).digest('hex').slice(0,8);
-     v=e.ext==='png'?h8:h8+'.png';/* (otro formato que el de su pieza: lo dice la versión) */writeFileSync(path.join(dir,`${id}-${f}-${i}-${j}.${v}${v.includes('.')?'':'.'+e.ext}`),buf);}
-    const idx=j*ni+i;if(vs[idx]===v)continue;vs[idx]=v;const k=`${id}-${f}-${i}-${j}`,m=++C.I.marca;C.registro.push([m,k,v]);out.push([k,v]);
+     v=e.ext==='png'?h8:h8+'.png';/* (otro formato que el de su pieza: lo dice la versión) */writeFileSync(path.join(dir,nombre(C,e,id,f,i,j,v)),buf);}
+    const idx=j*ni+i;if(vs[idx]===v)continue;if(vs[idx])C.retirar.push([Date.now(),id,f,idx,vs[idx],nombre(C,e,id,f,i,j,vs[idx])]);vs[idx]=v;const k=`${id}-${f}-${i}-${j}`,m=++C.I.marca;C.registro.push([m,k,v]);out.push([k,v]);
     const ck=celdaPieza(C,id);if(ck){const L=C.celdas.get(ck)||C.celdas.set(ck,{r:[],recortada:0}).get(ck);L.r.push([m,k,v]);if(L.r.length>AVISOS.porCelda){const q=L.r.splice(0,L.r.length-AVISOS.porCelda);L.recortada=q.at(-1)[0];}}}
    e.b[f]=vs.join(',');}
   if(C.registro.length>AVISOS.registro)C.registro.splice(0,C.registro.length-AVISOS.registro);
-  return {m:C.I.marca,c:out};}
+  if(out.length)guardarIndice(C);return {m:C.I.marca,c:out};}
+ // (el índice al disco, a lo sumo cada guardarCada: escrito aparte y cambiado de nombre —nunca queda a medias—)
+ function guardarIndice(C){if(C.guardando)return;C.guardando=setTimeout(()=>{C.guardando=null;escribirIndice(C);},AVISOS.guardarCada);C.guardando.unref?.();}
+ function escribirIndice(C){const f=path.join(C.dir,'baldosas.json');writeFileSync(f+'.tmp',JSON.stringify(C.I));renameSync(f+'.tmp',f);}
+ // (borrar lo retirado hace más de gracia, si su baldosa no volvió a esa versión)
+ function barrer(C,ahora=Date.now()){const dir=path.join(C.dir,BALDOSAS.carpeta);let n=0;
+  while(C.retirar.length&&ahora-C.retirar[0][0]>=gracia){const [,id,f,idx,v,arch]=C.retirar.shift();const e=C.I.piezas[id];if(e&&String(e.b[f]||'').split(',')[idx]===v)continue;
+   try{const t=statSync(path.join(dir,arch)).size;unlinkSync(path.join(dir,arch));C.borradas++;C.bytesBorrados+=t;n++;}catch{}}
+  return n;}
+ // (al cargar una ciudad: lo que su índice no nombra —y los originales de piezas que ya no están—, fuera)
+ function barrerHuerfanas(C){const dir=path.join(C.dir,BALDOSAS.carpeta),vivas=new Set();let n=0,bytes=0;
+  for(const [id,e] of Object.entries(C.I.piezas||{}))for(const f of C.I.niveles){const ni=Math.ceil(Math.ceil(e.cols/f)/C.I.lado);String(e.b[f]||'').split(',').forEach((v,idx)=>{if(v)vivas.add(nombre(C,e,id,f,idx%ni,Math.floor(idx/ni),v));});}
+  const quita=f=>{try{bytes+=statSync(f).size;unlinkSync(f);n++;}catch{}};
+  if(existsSync(dir))for(const a of readdirSync(dir))if(/\.(png|webp)$/.test(a)&&!vivas.has(a))quita(path.join(dir,a));
+  const md=path.join(dir,'maestros');if(existsSync(md))for(const a of readdirSync(md)){const id=a.replace(/\.rgba\.z$/,'');if(!C.I.piezas?.[id])quita(path.join(md,a));}
+  C.borradas+=n;C.bytesBorrados+=bytes;C.huerfanas={archivos:n,bytes};return C.huerfanas;}
+ const reloj=setInterval(()=>{for(const C of ciudades.values())barrer(C);},barrerCada);reloj.unref?.();
  // (una pared guardada → sus RGBA y su máscara, en el tamaño de su parte; borrada u otra huella: todo transparente)
  const rgbaDe=(parte,r)=>{const n=parte.cols*parte.rows,o=new Uint8Array(n*4);if(!r||r.h!==parte.h||r.cols!==parte.cols||r.rows!==parte.rows)return o;const g=deTexto(r.t,r.cols,r.rows);if(!g)return o;
   for(let k=0;k<n;k++){const c=GRAFITI.paleta[g.d[k]];if(!g.d[k]||!c)continue;o[k*4]=parseInt(c.slice(1,3),16);o[k*4+1]=parseInt(c.slice(3,5),16);o[k*4+2]=parseInt(c.slice(5,7),16);o[k*4+3]=255;}return o;};
  async function preparar(carpeta){let C=ciudad(carpeta);if(!piezasDe)return C;if(preparando.has(carpeta))return preparando.get(carpeta);
   const clave=carpeta.replace('-','|'),pr=(async()=>{const Z=await piezasDe(clave);if(!Z)return C;
-   if(C&&(C.I.base==null||C.I.base===Z.version)){C.porPared??=Z.porPared;return C;}/* (sin base: lo dejó una medición) */
+   if(C&&(C.I.base==null||C.I.base===Z.version)){C.porPared??=Z.porPared;if(!C.huerfanas)barrerHuerfanas(C);return C;}/* (sin base: lo dejó una medición) */
    const guardadas=pintura?.()?.leer(clave)?.paredes||{},t=performance.now();
    const piezas=Z.piezas.map(P=>{const rgba=new Uint8Array(P.cols*P.rows*4);for(const pa of P.partes){const o=rgbaDe(pa,guardadas[pa.numero]);
      for(let f=0;f<pa.rows;f++)for(let c=0;c<pa.cols;c++){const l=f*pa.cols+c;if(o[l*4+3])rgba.set(o.subarray(l*4,l*4+4),((pa.f0+f)*P.cols+pa.c0+c)*4);}}
     return {id:P.id,lote:P.lote,cols:P.cols,rows:P.rows,rgba,muro:P.muro,u0:P.u0,vb:P.vb};});
    const I=await escribirBaldosasColor(datos,clave,piezas,{maestros:true,codificar:async()=>{throw Error('lo pintado en el juego no pasa de 255 colores');}});
    ciudades.delete(carpeta);C=ciudad(carpeta);C.I.base=Z.version;C.porPared=Z.porPared;C.msPreparar=Math.round(performance.now()-t);
-   writeFileSync(path.join(C.dir,'baldosas.json'),JSON.stringify(C.I));return C;})().finally(()=>preparando.delete(carpeta));
+   escribirIndice(C);barrerHuerfanas(C);return C;})().finally(()=>preparando.delete(carpeta));
   preparando.set(carpeta,pr);return pr;}
  function alPintar(clave,numeros){const C=ciudades.get(carpetaCiudad(clave));if(!C?.porPared||!pintura)return [];const B=pintura(),out=[];
   const r=B.paredes(clave,numeros.filter(n=>C.porPared.has(String(n))))?.paredes||{};
   for(const n of numeros){const pa=C.porPared.get(String(n));if(!pa)continue;const o=rgbaDe(pa,r[n]);
    try{out.push(...pintar(clave,pa.pieza,{x:pa.c0,y:pa.f0,w:pa.cols,h:pa.rows,rgba:o,mascara:pa.mascara}).c);}catch(e){out.push(['error',String(e?.message||e)]);}}
   return out;}
- return {escribe,ciudad,preparar,alPintar,cambios,cambiosCerca,pintar,marca:carpeta=>ciudad(carpeta)?.I.marca??null};}
+ // (para medir: lo del disco de una ciudad)
+ const estado=carpeta=>{const C=ciudades.get(carpeta);return C?{marca:C.I.marca,desde:C.desde,retirar:C.retirar.length,borradas:C.borradas,bytesBorrados:C.bytesBorrados,huerfanas:C.huerfanas||null}:null;};
+ return {escribe,ciudad,preparar,alPintar,cambios,cambiosCerca,pintar,barrer:carpeta=>{const C=ciudades.get(carpeta);return C?barrer(C):0;},estado,cerrar(){clearInterval(reloj);for(const C of ciudades.values())if(C.guardando){clearTimeout(C.guardando);C.guardando=null;escribirIndice(C);}},marca:carpeta=>ciudad(carpeta)?.I.marca??null};}

@@ -38,7 +38,7 @@ export function crearServidor({dist=path.join(RAIZ,'dist'),rutas=crearRutas({rai
   archivo(res,INDICE,'no-cache');};
  const S=http.createServer((req,res)=>{rutas.plano(req,res,()=>rutas.pintura(req,res,()=>(rutas.pieles||((q,r,n)=>n()))(req,res,()=>estatico(req,res))));});
  // (la presencia por WebSocket —/api/presencia, servidor/presencia-ws.mjs—; otra conexión permanente, no)
- S.on('upgrade',(req,socket,head)=>{if(!rutas.vivo?.atender(req,socket,head))socket.destroy();});S.on('close',()=>rutas.vivo?.cerrar());return S;}
+ S.on('upgrade',(req,socket,head)=>{if(!rutas.vivo?.atender(req,socket,head))socket.destroy();});S.on('close',()=>{rutas.vivo?.cerrar();rutas.baldosas?.cerrar();});/* (y el índice de baldosas al día, al disco) */return S;}
 
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const A=process.argv.slice(2),op=k=>(A.find(a=>a.startsWith(`--${k}=`))||'').split('=')[1];
