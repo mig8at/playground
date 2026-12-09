@@ -117,7 +117,19 @@ ramas: legacy-backend:CORE-654, frontend-monorepo:CORE-654, merchant-gateways:CO
 - [ ] Publicar las nueve rutas en el gateway del backoffice de desarrollo (apuntan a `leg-lab`) y el permiso en
   `authz-policies`; termina con el autorizador dejándolas pasar.
   Depende de: quien maneje infrastructure y authz-policies — publicar el borrador de `artifacts/permisos-y-rutas.md`.
-- [ ] Producción: la migración la corren Laura u Oscar a mano.
+- [ ] Producción: el código sale con el release del 2026-12-09 ([#2278](pr:legacy-backend#2278) y
+  [#1709](pr:frontend-monorepo#1709)). Laura u Oscar corren a mano las dos migraciones, en orden:
+  `2026_12_02_120000_create_device_swaps_table` (pronto: `device-swaps:retry` corre cada 10 minutos y falla sin la
+  tabla) y `2026_12_07_120000_add_product_ids_to_device_swaps_table`. Variables nuevas: ninguna obligatoria
+  (`DEVICE_SWAP_MAX_RETRIES` es opcional). Termina con las dos en la tabla `migrations` de producción.
+  Depende de: Oscar o Laura — correrlas.
+- [ ] Producción: publicar lo que la pestaña necesita fuera de legacy-backend (medido el 2026-12-09, ver la pila).
+  Termina con un cambio hecho desde el backoffice de producción.
+  1. las nueve rutas en el gateway del backoffice de producción (hoy ninguna, y sin comodín); no hay PR abierto;
+  2. el permiso de la revisión en vivo del IMEI: [authz-policies#79](https://github.com/Creditop-SAS/authz-policies/pull/79)
+     (`develop` → `main`), abierto, y el workflow «Release policies» sobre `main`;
+  3. merchant-gateways en producción con el motivo al liberar ([#7](pr:merchant-gateways#7)): sólo está en `develop`.
+  Depende de: quien maneje infrastructure, authz-policies y merchant-gateways — publicar en producción.
 
 ## Objetivo
 
