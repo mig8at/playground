@@ -784,7 +784,7 @@ func anyList(v any) []any {
 }
 
 func boHelp() string {
-	groups := []string{"Sesión", "Comercios", "Puntos de venta", "Entidades", "Usuarios", "Extras", "Crudo"}
+	groups := []string{"Sesión", "Comercios", "Puntos de venta", "Entidades", "Usuarios", "Configuración", "Extras", "Crudo"}
 	byGroup := map[string][]string{}
 	keys := make([]string, 0, len(boCommands))
 	for k := range boCommands {
@@ -864,7 +864,7 @@ func boParse(args []string) (target string, a boArgs, yesProd bool) {
 }
 
 // boSwitches son las banderas que nunca llevan valor: así `--json 550` no se come el comercio.
-var boSwitches = map[string]bool{"json": true, "dry": true, "yes-prod": true, "storefront": true, "with-credential": true, "from-env": true, "from-stdin": true}
+var boSwitches = map[string]bool{"json": true, "dry": true, "yes-prod": true, "storefront": true, "with-credential": true, "from-env": true, "from-stdin": true, "confirm-address": true}
 
 func runBackoffice(args []string) int {
 	if len(args) == 0 || args[0] == "help" || args[0] == "-h" || args[0] == "--help" {

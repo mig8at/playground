@@ -78,7 +78,26 @@ Los pasos, uno por uno:
 6. `bo flag set … collect_expedition_date on` y `collect_employment_info on` — F-252: un comercio nuevo nace sin flags,
    y sin información laboral el listado v2 saca a la CreditopX sin dejar log. El backend tarda en ver el flag recién
    prendido: el caso que corrió en el mismo segundo todavía lo leyó apagado.
-7. Lo que queda en la salud es de configuración (reglas duras y de DataCrédito, frecuencia, logo): nivel 3.
+7. Lo que queda en la salud es de configuración: el nivel 3. Cada regla se arregla con un comando:
+
+   | regla de la salud | comando |
+   |---|---|
+   | sin reglas de DataCrédito o duras en un pdv (7, 8) | `bo branch seed <comercio> <pdv…\|all>`: le copia las reglas base de la entidad, como al crearlo |
+   | credencial de la entidad (2, 3) | `bo credential show` y `bo credential set … clave=@env:VARIABLE`: el valor sale del entorno y nunca se imprime |
+   | CreditopX sin costo administrativo (16) | `bo lender costs <comercio> <entidad> --admin-pct N` |
+   | disparador y frecuencia (17, 18) | `bo datacredito set <comercio> --frequency always\|never\|<n> --trigger derived` |
+   | pdv sin dirección (20) | `bo branch update <comercio> <pdv> --address '…'` |
+   | sin logo (22) | `bo merchant logo <comercio> <archivo>` |
+   | bloqueo de equipos y tenant (23, 24) | `bo extras set <comercio> --device-locking on --tenant @env:VARIABLE` |
+   | una entidad que no va | `bo lender remove <comercio> <entidad>` (antes dice qué arrastra) |
+
+   `bo rules show <comercio> [<pdv>]` muestra cómo está cada cosa. Medido el 2026-12-09 en local: el comercio 551 llegó
+   a 26/26 sólo por consola, y su caso siguió cerrando en 11 (solicitud 468544).
+
+   ⚠ **Una entidad sacada sigue en la salud.** `lender remove` deja su fila del pdv apagada a propósito (volver a
+   agregarla devuelve lo que se apagó), y la salud cuenta los pares apagados de `lenders_by_allied_branches` sin mirar
+   si la entidad sigue en el comercio (`MerchantHealthService::paresPrendidos`, legacy-backend `main` fd8fa24ed): el
+   550, sin Creditop X, sigue con tres reglas de la 37. No lo arregla nada del CLI.
 
 ## Reglas al sumar un comando
 
