@@ -55,7 +55,7 @@ En qa Finandina funciona de punta a punta, con los ajustes de la reunión del 20
   - el resto del reporte llega completo.
 
   El pedido es el mismo que hace el backend para Acierta y para Acierta+Quanto (`ProductId 64`, `codigos TOM-001`): lo que trae lo decide la cuenta. Todo indica que la cuenta de Finandina está configurada sólo con Acierta. No se pudo comparar con una cuenta de Creditop en el UAT, así que la pregunta a Finandina queda así: si su producto incluye Quanto (y Advance 1.1, que su política pide para el corte 646).
-- [ ] Alta en producción (el código y las migraciones ya están): la 149 en riel 4 con su perfil (`shows_confirmation_detail = 0`, días de más en la última cuota), su línea como la de qa (3.000.000 a 15.000.000, plazos 6 a 36), categorías, ciudades, credenciales de Experian y Mareigua, plantillas del pdf-mapper, catálogo de firma, el formulario adicional con la PEP A sin campos, y las sucursales y convenios. Depende de: Oscar o Laura.
+- [ ] Alta en producción (el código y las migraciones ya están): la 149 en riel 4 con su perfil como el de qa (`shows_confirmation_detail = 0`, `shows_bond_detail = 1`, `shows_interest_detail = 1`, días de más en la última cuota), su línea como la de qa (3.000.000 a 15.000.000, plazos 6 a 36), categorías, ciudades, credenciales de Experian y Mareigua, plantillas del pdf-mapper, catálogo de firma, el formulario adicional con la PEP A sin campos, y las sucursales y convenios. Depende de: Oscar o Laura.
 
 Lo que sigue abajo es el plan por fases de antes de la reunión; lo que quede abierto ahí y no esté en esta lista no
 bloquea el cierre en qa.
