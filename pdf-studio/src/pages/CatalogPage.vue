@@ -225,20 +225,22 @@ const unusedCount = computed(() => usage.value ? store.catalog.fields.filter(f =
 
 /* Los grupos: un renglón por grupo, con su ícono o su prefijo, y el conteo a la derecha. */
 .cat-groups { padding: 8px 8px 14px; display: flex; flex-direction: column; gap: 1px; }
-.cat-groups h4 { font-size: 11px; color: var(--text3); font-weight: 600; margin: 14px 10px 4px; }
-.cat-groups button { display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 0 10px; border-radius: 7px; font-size: 12.5px; color: var(--text2); text-align: left; transition: background 120ms, color 120ms; }
+.cat-groups h4 { font-size: var(--text-xs); color: var(--text3); font-weight: 600; margin: 14px 10px 4px; }
+.cat-groups button { display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 0 10px; border-radius: var(--radius-sm); font-size: var(--text-sm); color: var(--text2); text-align: left; transition: background var(--motion-fast), color var(--motion-fast); }
 .cat-groups button:hover { background: var(--surface2); color: var(--text); }
 .cat-groups button.on { background: color-mix(in oklch, var(--brand) 12%, transparent); color: var(--text); font-weight: 500; }
 .cat-groups button.on .ic { color: var(--brand); }
+/* Sobre el tinte de la fila elegida, el conteo en `--text3` daba 4,33:1 en oscuro: toma la tinta de la fila. */
+.cat-groups button.on .n { color: var(--text2); }
 .cat-groups .ic { flex-shrink: 0; color: var(--text3); }
 .cat-groups .name { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cat-groups .prefix { flex-shrink: 0; font-family: var(--font-mono); font-size: 10.5px; color: var(--text3); display: none; }
+.cat-groups .prefix { flex-shrink: 0; font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text3); display: none; }
 /* El prefijo de una familia, sólo al pasar o en la elegida: así el nombre tiene todo el ancho. */
 .cat-groups button:hover .prefix, .cat-groups button.on .prefix { display: inline; }
-.cat-groups .n { flex-shrink: 0; min-width: 22px; text-align: right; font-family: var(--font-mono); font-size: 11px; color: var(--text3); }
-.head-prefix { font-family: var(--font-mono); font-size: 11px; color: var(--text3); }
+.cat-groups .n { flex-shrink: 0; min-width: 22px; text-align: right; font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text3); }
+.head-prefix { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text3); }
 
-.cat-btn { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 7px; border: 1px solid var(--border); background: var(--bg); color: var(--text2); font-size: 12px; transition: color 120ms, border-color 120ms; }
+.cat-btn { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--bg); color: var(--text2); font-size: var(--text-sm); transition: color var(--motion-fast), border-color var(--motion-fast); }
 .cat-btn:hover { color: var(--text); border-color: var(--border2); }
 .cat-btn:disabled { opacity: .5; pointer-events: none; }
 /* Angosto, los botones quedan en su ícono (lo dicen en su title) y el título del grupo no se tapa. */
@@ -249,20 +251,20 @@ const unusedCount = computed(() => usage.value ? store.catalog.fields.filter(f =
   .cat-btn .txt { display: none; }
 }
 .cat-search { flex: 1; display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px; color: var(--text3); }
-.cat-search input { flex: 1; background: transparent; border: 0; padding: 0; box-shadow: none; outline: none; color: var(--text); font-size: 13px; }
+.cat-search input { flex: 1; background: transparent; border: 0; padding: 0; box-shadow: none; outline: none; color: var(--text); font-size: var(--text-base); }
 
 /* La lista: columnas con encabezado fijo arriba. */
 .cat-list { padding: 0 8px 12px; container-type: inline-size; }
 .cat-cols, .cat-row { display: grid; grid-template-columns: minmax(160px, 1.1fr) 70px minmax(100px, 1.2fr) 40px minmax(90px, 1fr); gap: 12px; align-items: center; padding: 0 10px; }
-.cat-cols { position: sticky; top: 0; z-index: 1; height: 32px; font-size: 11px; font-weight: 600; color: var(--text3); background: var(--panel); border-bottom: 1px solid var(--border); margin: 0 -8px 4px; padding: 0 18px; }
+.cat-cols { position: sticky; top: 0; z-index: 1; height: 32px; font-size: var(--text-xs); font-weight: 600; color: var(--text3); background: var(--panel); border-bottom: 1px solid var(--border); margin: 0 -8px 4px; padding: 0 18px; }
 .cat-cols .r { text-align: right; }
-.cat-row { width: 100%; min-height: 34px; border-radius: 7px; font-size: 12px; text-align: left; border: 1px solid transparent; transition: background 120ms; }
+.cat-row { width: 100%; min-height: 34px; border-radius: var(--radius-sm); font-size: var(--text-sm); text-align: left; border: 1px solid transparent; transition: background var(--motion-fast); }
 .cat-row:hover { background: var(--surface2); }
 .cat-row.on { background: color-mix(in oklch, var(--brand) 9%, transparent); border-color: color-mix(in oklch, var(--brand) 40%, transparent); }
-.cat-row code { font-family: var(--font-mono); font-size: 12px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cat-row code { font-family: var(--font-mono); font-size: var(--text-sm); color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cat-row .label { color: var(--text2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cat-row .demo { color: var(--text3); font-family: var(--font-mono); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cat-row .uses { justify-self: end; min-width: 22px; text-align: center; font-family: var(--font-mono); font-size: 11px; line-height: 18px; padding: 0 6px; border-radius: 9px; background: var(--surface2); color: var(--text); }
+.cat-row .demo { color: var(--text3); font-family: var(--font-mono); font-size: var(--text-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cat-row .uses { justify-self: end; min-width: 22px; text-align: center; font-family: var(--font-mono); font-size: var(--text-xs); line-height: 18px; padding: 0 6px; border-radius: var(--radius); background: var(--surface2); color: var(--text); }
 .cat-row .uses.zero { background: transparent; color: var(--text3); }
 /* Lo que se va al angostar: primero el valor demo, después el nombre (los dos están en el detalle). */
 @container (max-width: 620px) {
@@ -273,34 +275,34 @@ const unusedCount = computed(() => usage.value ? store.catalog.fields.filter(f =
   .cat-cols, .cat-row { grid-template-columns: minmax(0, 1fr) 70px 40px; }
   .cat-cols .nm, .cat-row .label { display: none; }
 }
-.type { justify-self: start; display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; padding: 0 7px; line-height: 18px; border-radius: 9px; background: var(--surface2); color: var(--text2); }
+.type { justify-self: start; display: inline-flex; align-items: center; gap: 5px; font-size: var(--text-xs); padding: 0 7px; line-height: 18px; border-radius: var(--radius); background: var(--surface2); color: var(--text2); }
 .type::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--text3); }
 .type.checkbox::before { background: var(--secondary); }
 .type.table::before { background: var(--brand); }
-.cat-empty { padding: 40px; text-align: center; color: var(--text3); font-size: 13px; }
+.cat-empty { padding: 40px; text-align: center; color: var(--text3); font-size: var(--text-base); }
 
 /* El detalle: el id grande arriba, y debajo bloques con su título. */
-.cat-detail { padding: 0 0 20px; font-size: 12.5px; }
+.cat-detail { padding: 0 0 20px; font-size: var(--text-sm); }
 .cat-detail .hero { padding: 16px 16px 14px; border-bottom: 1px solid var(--border); background: color-mix(in oklch, var(--surface2) 60%, transparent); }
 .cat-detail .id-line { display: flex; align-items: center; gap: 4px; margin-top: 10px; }
 .cat-detail .id-line code { font-family: var(--font-mono); font-size: 15px; font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
-.cat-detail .lbl { color: var(--text2); margin-top: 4px; font-size: 13px; }
+.cat-detail .lbl { color: var(--text2); margin-top: 4px; font-size: var(--text-base); }
 .cat-detail .block { padding: 14px 16px 0; }
-.cat-detail h4 { display: flex; align-items: baseline; gap: 8px; font-size: 11px; color: var(--text3); font-weight: 600; margin-bottom: 8px; }
+.cat-detail h4 { display: flex; align-items: baseline; gap: 8px; font-size: var(--text-xs); color: var(--text3); font-weight: 600; margin-bottom: 8px; }
 .cat-detail h4 .sub { font-weight: 400; }
-.cat-detail .demo-box { font-family: var(--font-mono); font-size: 12px; color: var(--text); padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); overflow-wrap: anywhere; }
+.cat-detail .demo-box { font-family: var(--font-mono); font-size: var(--text-sm); color: var(--text); padding: 8px 10px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--bg); overflow-wrap: anywhere; }
 .cat-detail .chips { display: flex; flex-wrap: wrap; gap: 4px; }
-.cat-detail .chips span { font-family: var(--font-mono); font-size: 11px; padding: 2px 8px; border-radius: 9px; background: var(--surface2); color: var(--text); }
+.cat-detail .chips span { font-family: var(--font-mono); font-size: var(--text-xs); padding: 2px 8px; border-radius: var(--radius); background: var(--surface2); color: var(--text); }
 .cat-detail .muted { color: var(--text3); display: flex; align-items: center; gap: 6px; }
 .cat-detail .proj { margin-bottom: 10px; }
-.cat-detail .proj-name { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--text); margin-bottom: 2px; }
+.cat-detail .proj-name { display: flex; align-items: center; gap: 6px; font-size: var(--text-sm); font-weight: 600; color: var(--text); margin-bottom: 2px; }
 .cat-detail .proj-name svg { color: var(--text3); }
-.cat-detail .use { display: flex; align-items: center; gap: 6px; width: 100%; padding: 5px 8px 5px 20px; border-radius: 6px; color: var(--text2); font-family: var(--font-mono); font-size: 12px; text-align: left; }
+.cat-detail .use { display: flex; align-items: center; gap: 6px; width: 100%; padding: 5px 8px 5px 20px; border-radius: var(--radius-sm); color: var(--text2); font-family: var(--font-mono); font-size: var(--text-sm); text-align: left; }
 .cat-detail .use:hover { background: var(--surface2); color: var(--text); }
 .cat-detail .use svg { color: var(--text3); flex-shrink: 0; }
 .empty-detail { height: 100%; min-height: 220px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; text-align: center; color: var(--text3); }
 .empty-detail p { max-width: 220px; line-height: 1.45; }
-.tbl-wrap { overflow: auto; border: 1px solid var(--border); border-radius: 8px; }
-.tbl { border-collapse: collapse; font-family: var(--font-mono); font-size: 10.5px; }
+.tbl-wrap { overflow: auto; border: 1px solid var(--border); border-radius: var(--radius); }
+.tbl { border-collapse: collapse; font-family: var(--font-mono); font-size: var(--text-xs); }
 .tbl td { border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); padding: 3px 6px; white-space: nowrap; color: var(--text2); }
 </style>

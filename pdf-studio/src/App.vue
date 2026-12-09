@@ -98,7 +98,7 @@ watch(studioState, s => publishState(JSON.parse(JSON.stringify(s))), { deep: tru
 .app-statusbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; }
 .toast-enter-active,
 .toast-leave-active {
-  transition: all 0.2s ease;
+  transition: all var(--motion-base) ease;
 }
 .toast-enter-from,
 .toast-leave-to {

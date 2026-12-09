@@ -29,6 +29,6 @@ const toggle = () => setTheme(theme.value === 'dark' ? 'light' : 'dark')
 </template>
 
 <style>
-.theme-toggle { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 6px; border: 0; background: transparent; color: var(--text3); cursor: pointer; flex-shrink: 0; }
+.theme-toggle { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: var(--radius-sm); border: 0; background: transparent; color: var(--text3); cursor: pointer; flex-shrink: 0; }
 .theme-toggle:hover { background: var(--surface3); color: var(--text); }
 </style>

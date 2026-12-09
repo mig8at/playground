@@ -340,8 +340,8 @@ style-check: ## @dia ¿las cuatro UIs comparten de verdad UN tema? md5 de los `t
 	@node tools/ui-icons.mjs --check
 	@python3 tools/style.py
 
-style-contrast: ## @dia [THEME=light|dark] [PALETTE=nord|catppuccin|vintage|monokaipro|ristretto] mide el contraste de lo que SE PINTA en las cuatro UIs (lo que `estilo-check` no puede ver: el color viene de un ancestro y el fondo de otro). Necesita las UIs CORRIENDO. ONLY=<herramienta> · THEME=light|dark fija el tema de las que tienen botón
-	@THEME="$(THEME)" PALETTE="$(PALETTE)" ONLY="$(ONLY)" node tools/contrast.mjs
+style-contrast: ## @dia [THEME=light|dark] [PALETTE=nord|catppuccin|vintage|monokaipro|ristretto] [ONLY=<app> ROUTE=/ruta] mide el contraste de lo que SE PINTA en las cuatro UIs (lo que `estilo-check` no puede ver: el color viene de un ancestro y el fondo de otro). Necesita las UIs CORRIENDO. ONLY=<herramienta> · THEME=light|dark fija el tema de las que tienen botón
+	@THEME="$(THEME)" PALETTE="$(PALETTE)" ONLY="$(ONLY)" ROUTE="$(ROUTE)" node tools/contrast.mjs
 
 style-theme: ## @dia cambia el tema de LAS CUATRO UIs de un saque: pegás un export de tweakcn en un archivo y esto lo reparte. FROM=<archivo.css> (sin DE, sólo dice cuál está puesto)
 	@python3 tools/style.py --tema $(if $(FROM),$(FROM))

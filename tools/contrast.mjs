@@ -46,13 +46,14 @@ const UIS = [
   { tool: 'vault', url: 'http://localhost:5236' },
   { tool: 'news', url: 'http://localhost:5240' },
   { tool: 'sabueso', url: 'http://localhost:5244' },
-  /* Las que faltaban (2026-12-09): el chequeo medía quince de veintiuna. */
+  /* Las que faltaban (2026-12-09): el chequeo medía quince de veintidós. */
   { tool: 'minutes', url: 'http://localhost:5248' },
   { tool: 'flow', url: 'http://localhost:5252' },
   { tool: 'tempo', url: 'http://localhost:5256' },
   { tool: 'wa-templates', url: 'http://localhost:5264' },
   { tool: 'marketplace', url: 'http://localhost:5268' },
   { tool: 'candado', url: 'http://localhost:5272' },
+  { tool: 'pdf-studio', url: 'http://localhost:5260' },
 ];
 
 /* Algunas vistas no existen hasta que alguien toca algo. Lo mínimo para que el barrido vea el
@@ -140,7 +141,8 @@ try {
       /* ⚠ `networkidle` NO sirve acá: el panel del harness pollea el estado de los servicios, así
        * que la red nunca queda quieta y el goto se cae por timeout sobre una página que ya estaba
        * dibujada. Se espera a que el ÁRBOL tenga contenido, que es la señal que importa. */
-      await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 15000 });
+      /* `ROUTE` mide otra página de la misma app (`ROUTE=/catalog`, `ROUTE='#/report'`): sin él se mide sólo la de entrada. */
+      await page.goto(url + (process.env.ROUTE || ''), { waitUntil: 'domcontentloaded', timeout: 15000 });
       await page.locator('.workbench, .wrap, #app > *').first().waitFor({ state: 'visible', timeout: 10000 });
       await page.waitForTimeout(600);   // el último render de Vue/el script del panel
       if (PREPARE[tool]) { try { note = await PREPARE[tool](page) } catch (e) { note = 'no se pudo preparar la vista: ' + e.message.split('\n')[0] } }
