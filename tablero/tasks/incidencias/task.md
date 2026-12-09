@@ -88,6 +88,16 @@ Salvo donde se dice «corrido», salen de LEER el código: falta reproducirlos.
 
 ### Media — comportamiento distinto al esperado
 
+- [ ] Que la salud del comercio en el backoffice no cuente una entidad sacada del comercio. **Corrido en local
+  (2026-12-09):** al sacar Creditop X (37) del comercio 550 (`DELETE /api/backoffice/merchants/550/lenders/37`),
+  `lenders_by_allieds` y su fila del pdv 2315 en `lenders_by_allied_branches` quedan en `status 0`, a propósito, para
+  que volver a agregarla devuelva lo que se apagó. Pero `MerchantHealthService::paresPrendidos`
+  (legacy-backend `main` fd8fa24ed, `Modules/Backoffice/App/Services/MerchantHealthService.php:209-219`) toma los pares
+  apagados del pdv sin mirar si la entidad sigue en el comercio, y la salud sigue pidiendo «Sin reglas de DataCrédito»,
+  «Sin reglas duras» y «Entidad sin DataCrédito base» de la 37: el comercio queda en 23/26 sin forma de llegar a 26
+  salvo volver a agregarla. Termina cuando la salud filtra por `lenders_by_allieds.status = 1` (como ya hacen otras de
+  sus consultas) y el 550 llega a 26/26, o con la decisión de que así se quiere.
+
 - [ ] Que el cupo CreditopX no se caiga con `creditCard: null` en el reporte de Experian. **Causa (2026-11-03):**
   `LenderUserCategoryService.php:1298`, en `main`, `qa` y `develop`, pregunta `->has('creditCard')`, que da verdadero
   aunque el valor sea null, y recorre ese null: `QUOTA_CHECK_ERROR` («foreach() … null given», sale como
