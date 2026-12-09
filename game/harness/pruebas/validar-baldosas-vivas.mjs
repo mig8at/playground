@@ -4,6 +4,8 @@
 //  · un jugador con ?baldosas=1 mira una fachada; OTRO guarda una pared de ella con el mismo pedido que hace el juego (POST /api/pintura):
 //    el que mira recibe el aviso y la baldosa nueva le llega en menos de VER_MAX s (servidor/presencia-ws.mjs → alPintar);
 //  · se ve por las baldosas, no por la pintura de siempre (views/demo/baldosas.js la esconde mientras no se edita);
+//  · Y NADA MÁS (2026-12-08, Miguel: «sí, apagarla»): con baldosas, el juego no baja lo pintado de los demás —ningún pedido de paredes
+//    (/api/pintura?paredes=) aunque llegue el aviso de la pared—; antes de editar, esa pared sí se trae entera (views/demo/pintar.js enteras);
 //  · borrada, sus baldosas quedan vacías y dejan de dibujarse;
 //  · otra pared guardada y el servidor apagado: al volver a prender, sin baldosas.json, las rehace DE LO GUARDADO con esa pared adentro.
 // Uso: node --import ./harness/pruebas/registrar-cache.mjs harness/pruebas/validar-baldosas-vivas.mjs [--captura=<png>]
@@ -28,6 +30,8 @@ try{const PUERTO=await libre();servidor=await levantar(PUERTO);const base=`http:
  await p.evaluar(`(async()=>{for(let i=0;i<480&&!(window.__demo&&window.__demo.world&&window.__demo.player);i++)await new Promise(r=>setTimeout(r,250));return 1;})()`,{tiempo:200000});
  await p.evaluar(`(()=>{const st=document.createElement('style');st.textContent='.start{display:none!important}';document.head.appendChild(st);const d=window.__demo;d.player.x=${A0.x};d.player.z=${A0.z};d.player.feet=0;d.euler.set(0,${A0.yaw},0,'YXZ');d.camera.quaternion.setFromEuler(d.euler);return 1;})()`);
  const listo=JSON.parse(await p.evaluar(`(async()=>{const d=window.__demo;for(let i=0;i<80;i++){if(d.baldosas.tIndice!=null&&d.vecinos.conectado)break;await new Promise(r=>setTimeout(r,250));}await new Promise(r=>setTimeout(r,1500));return JSON.stringify({indice:d.baldosas.tIndice!=null,viva:!!d.vecinos.conectado});})()`,{tiempo:40000}));
+ // (contar los pedidos de paredes desde acá: la lista de recursos del navegador se llena —250— con los módulos del servidor de desarrollo)
+ await p.evaluar(`(()=>{window.__pedidosParedes=[];const f0=window.fetch;window.fetch=(u,...a)=>{if(/[?&]paredes=/.test(String(u)))window.__pedidosParedes.push(String(u));return f0(u,...a);};return 1;})()`);
  if(!listo.indice)falla('el juego no cargó el índice de baldosas',listo);if(!listo.viva)falla('el juego no tiene la conexión permanente abierta',listo);
  // (3) OTRO guarda una pared de la fachada de delante —la pared de afuera más cerca del punto a 15 m delante, de más de 3 m—
  const PARED=`const d=window.__demo,{lienzoDe,vacio,pintar,mascaraDe,aTexto,huellaDePared,claveCiudad}=await import('/src/engine/grafiti.js');
@@ -50,6 +54,11 @@ try{const PUERTO=await libre();servidor=await levantar(PUERTO);const base=`http:
   if(ver.aviso==null)falla('no llegó el aviso de baldosas',ver);
   if(ver.ve==null||ver.ve>VER_MAX*1000)falla('la baldosa nueva no llegó a tiempo al que mira',{ms:ver.ve,max:VER_MAX*1000});
   if(!ver.visibles.includes(true))falla('las baldosas no están a la vista',ver);
+  await espera(1500);const pd=JSON.parse(await p.evaluar(`(async()=>{const d=window.__demo,n=${JSON.stringify(R.pared.numero)},pedidos=()=>window.__pedidosParedes.length;
+   const antes=pedidos(),tenia=d.pintadoTiene(n),r=await d.traerEnteras([n]);return JSON.stringify({antes,tenia,ok:!!r?.ok,entera:d.pintadoTiene(n)&&!d.lejosDe(n),despues:pedidos()});})()`,{tiempo:20000}));
+  R.pedidosParedes=pd.antes;R.enteras=pd.despues-pd.antes;
+  if(pd.antes)falla('con baldosas, el juego bajó lo pintado de los demás',pd);if(pd.tenia)falla('con baldosas, la pared quedó en la pintura de siempre sin editar',pd);
+  if(!pd.ok||!pd.entera||pd.despues-pd.antes<1)falla('antes de editar, la pared no se trae entera (con un pedido)',pd);
   await espera(800);if(CAPTURA)writeFileSync(CAPTURA,Buffer.from(await p.captura(),'base64'));
   // (4) borrarla: sus baldosas quedan vacías
   const borra=JSON.parse(await p.evaluar(`(async()=>{${PARED}const r=await api({cambios:{[${JSON.stringify(R.pared.numero)}]:null}}),pz=${JSON.stringify(R.pared.pieza)},t0=performance.now();let vacia=null;
@@ -65,6 +74,6 @@ try{const PUERTO=await libre();servidor=await levantar(PUERTO);const base=`http:
  if(p.errores.length)falla('errores de la página',{e:[...new Set(p.errores)].slice(0,3)});}
 catch(e){falla('la prueba se cayó',{e:String(e?.stack||e).slice(0,400)});}
 finally{await nav?.cerrar();await servidor?.close();rmSync(DATOS,{recursive:true,force:true});}
-console.log(`baldosas vivas · el servidor hizo el índice de la ciudad (${R.piezas??'—'} piezas, vacías) en ${R.msIndice??'—'} ms · la pared ${R.pared?.numero??'—'} guardada por otro: ${R.baldosasPared??'—'} baldosas de ${R.pared?.pieza??'—'}, aviso a los ${R.aviso!=null?(R.aviso/1000).toFixed(2):'—'} s, en el atlas a los ${R.ve!=null?(R.ve/1000).toFixed(2):'—'} s (máximo ${VER_MAX}) · borrada, vacías a los ${R.borrada!=null?(R.borrada/1000).toFixed(2):'—'} s · al prender de nuevo, rehechas de lo guardado en ${R.msRehacer??'—'} ms (${R.rehechas??'—'} baldosas de la otra pared)`);
+console.log(`baldosas vivas · el servidor hizo el índice de la ciudad (${R.piezas??'—'} piezas, vacías) en ${R.msIndice??'—'} ms · la pared ${R.pared?.numero??'—'} guardada por otro: ${R.baldosasPared??'—'} baldosas de ${R.pared?.pieza??'—'}, aviso a los ${R.aviso!=null?(R.aviso/1000).toFixed(2):'—'} s, en el atlas a los ${R.ve!=null?(R.ve/1000).toFixed(2):'—'} s (máximo ${VER_MAX}) · pedidos de paredes: ${R.pedidosParedes??'—'} (antes de editar, ${R.enteras??'—'} para traerla entera) · borrada, vacías a los ${R.borrada!=null?(R.borrada/1000).toFixed(2):'—'} s · al prender de nuevo, rehechas de lo guardado en ${R.msRehacer??'—'} ms (${R.rehechas??'—'} baldosas de la otra pared)`);
 console.log(`fallas: ${[...fallas.values()].reduce((a,f)=>a+f.n,0)}`);for(const [k,f] of fallas)console.log(`  ${f.n}\t${k}\n${f.ej.map(e=>'        '+JSON.stringify(e)).join('\n')}`);
 process.exit(fallas.size?1:0);
