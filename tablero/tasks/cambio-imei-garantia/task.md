@@ -87,7 +87,12 @@ ramas: legacy-backend:CORE-654, frontend-monorepo:CORE-654, merchant-gateways:CO
   [#1706](https://github.com/Creditop-SAS/frontend-monorepo/pull/1706) (lab), mergeados y desplegados el 2026-12-09.
   Visto en lab ese día (CeluRD Test): la 505585 (equipo enrolado el 12-07, en cola) dice «Enrolado → Sin activar»; la
   502008 (virtual listo) dice «Enrolado → Desbloqueado → Liberado», los dos últimos en gris, con el IMEI nuevo
-  habilitado. La 505585 tiene además su cambio 2 en «falta liberar el anterior» desde el 12-07 (se reintenta cada 10 min).
+  habilitado. La 505585 tiene además su cambio 2 (`device_swaps` 2) en `release_pending` desde el 12-07: el anterior,
+  `352007327140595`, es un virtual que se enroló a las 12:24 y se puso como equipo del crédito un minuto después, antes de
+  llegar a listo (Idle con «Ready For Use» en cola). Sin teléfono no se va a activar nunca: es el caso que este freno
+  impide ahora, y el de la decisión de producto de abajo. Reintentos: 1 en dos días, aunque `device-swaps:retry` está
+  agendado cada 10 min (`app/Console/Kernel.php:35`): el despliegue de lab (`main-lab.yaml`) sólo actualiza el servicio
+  web, y el de prod nombra además `legacy-backend-scheduler`. Que lab no tenga scheduler no se confirmó en AWS.
 - [ ] Decidir qué se hace con un equipo que no se va a activar nunca (uno dañado de fábrica): los PR de arriba eligen «no
   se cambia hasta que se active» y el caso se resuelve a mano. Depende de: producto — dejarlo así, o cambiarlo igual y
   liberar el anterior con `reason=SOLD_FOR_CASH` (en Idle con cola la plataforma contesta `DEVICE_INVALID_STATE`: está
