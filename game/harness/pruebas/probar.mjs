@@ -118,6 +118,7 @@ const NIVELES=[
   {n:'teclas',f:'validar-teclas.mjs',a:[],fallas:F,res:/^teclas ·/},// (2026-11-28: lo que se maneja con el teclado —dron, noche, linterna, capas, gráficos, pintar, comprar— sin un solo error de la página)
   {n:'obra',f:'validar-obra.mjs',a:[],fallas:F,res:/^obra ·/},
   {n:'dos jugadores',f:'validar-dos-jugadores.mjs',a:[],fallas:F,res:/^dos jugadores ·/},
+  {n:'baldosas vivas',f:'validar-baldosas-vivas.mjs',a:[],fallas:F,res:/^baldosas vivas ·/,node:grande},// (2026-12-08: guardar una pared rehace las baldosas de su fachada y avisa; con ?baldosas=1 se ve por ahí; al prender, de lo guardado)
   {n:'cuentas',f:'validar-cuentas.mjs',a:[],fallas:F,res:/^cuentas ·/},// (2026-11-29: un nombre con clave sólo actúa con su sesión)
   {n:'presencia',f:'validar-presencia.mjs',a:[],fallas:F,res:/^presencia ·/},// (2026-11-29: del otro jugador viaja su punto; su personaje, de acá, se muestra cuando se ve)
   {n:'tu cubo',f:'validar-cubo-editor.mjs',a:[],fallas:F,res:/^cubo editor ·/},// (2026-12-05: el editor del cubo —sus seis caras—, guardarlo en el servidor y que los demás lo vean)

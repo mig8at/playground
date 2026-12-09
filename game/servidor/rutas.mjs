@@ -36,7 +36,19 @@ export function crearRutas({raiz,cargar,google=null,datos=process.env.MYCITY_DAT
  const pintura=atender(new Proxy({},{get:(_,k)=>(...a)=>abre()[k](...a)}),{antes});
  // (la presencia por una conexión permanente —servidor/presencia-ws.mjs—: vivo.atender va en el evento 'upgrade' del servidor http)
  // (las baldosas al día y sus avisos —servidor/pieles.mjs crearBaldosasVivas—: pintar por HTTP sólo con MYCITY_BALDOSAS_PRUEBA=1)
- const baldosas=crearBaldosasVivas({datos,escribe:process.env.MYCITY_BALDOSAS_PRUEBA==='1'});
+ // (las piezas de la ciudad para las baldosas —cada fachada de edificio entera, con engine/murales.js lienzoDeDiseno; cada pared de casa, sola—,
+ // de la misma base que la pintura; una vez por versión de la base. porPared: numero → su lugar en su pieza y su máscara)
+ const piezasCache=new Map();
+ const piezasDe=async clave=>{await antes(clave);const P=planos.get(clave);if(!P)return null;const v=planos.get(clave).f,c=piezasCache.get(clave);if(c?.version===v)return c;
+  const MU=await cargar('/src/engine/murales.js'),G=await cargar('/src/engine/grafiti.js'),bp=P.v.bp,ws=[...P.v.paredes.values()].filter(w=>w.clase==='exterior'&&w.lote!=null);
+  const fach=new Map(),sueltas=[];for(const w of ws){if(typeof w.lote!=='number'||w.plano){sueltas.push(w);continue;}const k=w.lote+'-'+w.codigo;(fach.get(k)||fach.set(k,[]).get(k)).push(w);}
+  const piezas=[],porPared=new Map(),porNumero=new Map(ws.map(w=>[String(w.numero),w]));
+  for(const [k,l] of fach){const Z=MU.lienzoDeDiseno(bp,l),F=Z.muro,id='F'+k;piezas.push({id,lote:l[0].lote,cols:Z.cols,rows:Z.rows,partes:Z.partes,muro:{c:F.c,n:F.n,y0:F.y0||0,ancho:F.ancho,alto:F.alto,sale:F.sale},u0:Z.u0,vb:Z.y0});
+   for(const pa of Z.partes)porPared.set(String(pa.numero),{...pa,pieza:id,mascara:G.mascaraDe(porNumero.get(String(pa.numero)))});}
+  for(const w of sueltas){const L=G.lienzoDe(w),pa={numero:w.numero,h:G.huellaDePared(w),c0:0,f0:0,cols:L.cols,rows:L.rows};piezas.push({id:String(w.numero),lote:w.lote,cols:L.cols,rows:L.rows,partes:[pa],muro:{c:w.c,n:w.n,y0:w.y0,ancho:w.ancho,alto:w.alto,sale:w.sale,plano:w.plano},u0:L.du,vb:L.dy});
+   porPared.set(String(w.numero),{...pa,pieza:String(w.numero),mascara:G.mascaraDe(w)});}
+  const r={version:v,piezas,porPared};piezasCache.set(clave,r);return r;};
+ const baldosas=crearBaldosasVivas({datos,escribe:process.env.MYCITY_BALDOSAS_PRUEBA==='1',piezasDe,pintura:()=>abre()});
  const vivo=crearVivo(abre,{baldosas});
  // (las pieles de los edificios —servidor/pieles.mjs—: archivos de <datos>/pieles/, como los serviría S3 + una CDN)
  const pieles=crearPieles({datos,vivas:baldosas});

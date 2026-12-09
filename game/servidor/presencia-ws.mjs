@@ -40,6 +40,7 @@ export function crearVivo(base,{baldosas=null}={}){
   for(const c of conexiones){if(!c.ciudad)continue;if(ahora-c.visto>VIVO.callado){c.cerrar(1001,'sin noticias');continue;}vistas.add(c.ciudad);
    const b=B.cercanosBin(c.ciudad,c.x,c.z,completo,ultimo.get(c.ciudad)??0,ahora);if(!b||c.s.writableLength>VIVO.cola)continue;let m=marcos.get(b);if(!m)marcos.set(b,m=marco(b,2));c.s.write(m);}
   if(tics%VIVO.pinturaCada===1&&B.cambiosPintura){const cs=new Map(B.cambiosPintura());
+   if(baldosas?.alPintar)for(const [k,ps] of cs)if(ps.length)baldosas.alPintar(k,ps);/* (lo guardado rehace sus baldosas: sus avisos salen abajo, en este mismo tic) */
    for(const k of marcas.keys())if(!vistas.has(k))marcas.delete(k);
    for(const k of vistas){const m=B.marca(k)?.marca,ps=cs.get(k)||[],antes=marcas.get(k);marcas.set(k,m);if(antes===undefined&&!ps.length)continue;if(antes===m&&!ps.length)continue;
     const f=marco(Buffer.from(JSON.stringify({pintura:{marca:m,paredes:ps.length>PINTURA.lote?null:ps}})));for(const c of conexiones)if(c.ciudad===k&&!c.s.destroyed)c.s.write(f);}}

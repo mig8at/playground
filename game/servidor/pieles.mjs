@@ -13,7 +13,7 @@ import {deflateSync,inflateSync,crc32} from 'node:zlib';
 import {createHash} from 'node:crypto';
 import {mkdirSync,writeFileSync,readFileSync,existsSync} from 'node:fs';
 import path from 'node:path';
-import {GRAFITI,lienzoDe,mascaraDe,reducir} from '../src/engine/grafiti.js';
+import {GRAFITI,lienzoDe,mascaraDe,reducir,deTexto} from '../src/engine/grafiti.js';
 
 export const PIELES={margen:2,anchoMax:4096,carpeta:'pieles'};
 // (la carpeta de una ciudad: «1|3» → «1-3»)
@@ -57,7 +57,7 @@ export function crearPieles({datos,vivas=null}){const raiz=path.resolve(datos,PI
    catch(e){res.statusCode=400;res.end(String(e?.message||e));}return;}
   if(!u.pathname.startsWith('/'+PIELES.carpeta+'/'))return next();
   const {createReadStream,existsSync,statSync}=await import('node:fs');let f;try{f=path.resolve(raiz,'.'+decodeURIComponent(u.pathname.slice(PIELES.carpeta.length+1)));}catch{res.statusCode=400;res.end();return;}
-  if(vivas&&f.endsWith(path.sep+'baldosas.json')){const C=vivas.ciudad(path.basename(path.dirname(f)));if(C){const t=Buffer.from(JSON.stringify(C.I));res.writeHead(200,{'Content-Type':'application/json','Content-Length':t.length,'Cache-Control':'no-cache','Access-Control-Allow-Origin':'*'});res.end(t);return;}}
+  if(vivas&&f.endsWith(path.sep+'baldosas.json')){let C=null;try{C=await vivas.preparar(path.basename(path.dirname(f)));}catch(e){res.statusCode=500;res.end('las baldosas: '+String(e?.message||e));return;}if(C){const t=Buffer.from(JSON.stringify(C.I));res.writeHead(200,{'Content-Type':'application/json','Content-Length':t.length,'Cache-Control':'no-cache','Access-Control-Allow-Origin':'*'});res.end(t);return;}}
   if(!f.startsWith(raiz+path.sep)||!/\.(png|webp|json)$/.test(f)||!existsSync(f)||!statSync(f).isFile()){res.statusCode=404;res.end('no hay esa piel');return;}
   const indice=f.endsWith('.json');res.writeHead(200,{'Content-Type':indice?'application/json':f.endsWith('.webp')?'image/webp':'image/png','Content-Length':statSync(f).size,'Cache-Control':indice?'no-cache':'public, max-age=31536000, immutable','Access-Control-Allow-Origin':'*'});
   createReadStream(f).pipe(res);};}
@@ -154,16 +154,24 @@ function baldosaDe(M,f,i,j,moda){const B=BALDOSAS.lado,rc=Math.ceil(M.cols/f),rr
    if(moda){const c=M.rgba[k]<<16|M.rgba[k+1]<<8|M.rgba[k+2],v=(cuenta.get(c)||0)+1;cuenta.set(c,v);if(v>mc){mc=v;mejor=c;}}else{r+=M.rgba[k];g+=M.rgba[k+1];b+=M.rgba[k+2];}}
   if(!n||n*2<total)continue;const q=(F*tc+C)*4;if(moda){o[q]=mejor>>16;o[q+1]=mejor>>8&255;o[q+2]=mejor&255;}else{o[q]=r/n;o[q+1]=g/n;o[q+2]=b/n;}o[q+3]=255;}
  return {tc,tr,rgba:o};}
-export function crearBaldosasVivas({datos,escribe=false}){const ciudades=new Map();/* (la carpeta de una ciudad —1-3— → {dir, I, registro: [[marca, clave, versión]]}) */
+// LO PINTADO DE VERDAD (2026-12-08, Miguel: «sí, conectarlo»): con piezasDe —servidor/rutas.mjs: las piezas de la ciudad con sus paredes,
+// sacadas de la MISMA base que se entrega— y pintura —la base de lo pintado (servidor/pintura.mjs)—:
+//  · preparar(carpeta): si la ciudad no tiene baldosas, o las tiene de otra base del plano (I.base), las hace de lo guardado: cada pared pintada
+//    pegada en su lugar de su pieza (las partes de engine/murales.js lienzoDeDiseno), en PNG de paleta —lo del juego son 32 colores—, con su
+//    original. Un índice sin base —el de una medición— se usa tal cual;
+//  · alPintar(ciudad, numeros): las paredes que se guardaron (presencia-ws, en el tic de la pintura) se vuelven a pegar en su pieza —sólo
+//    donde es suya, con su máscara—, y eso rehace y avisa sus baldosas. Una pared con otra huella —el edificio cambió— cuenta como borrada.
+export function crearBaldosasVivas({datos,escribe=false,piezasDe=null,pintura=null}){const ciudades=new Map(),preparando=new Map();/* (la carpeta de una ciudad —1-3— → {dir, I, registro: [[marca, clave, versión]]}) */
  const ciudad=carpeta=>{if(!/^[\w-]+$/.test(carpeta))return null;let C=ciudades.get(carpeta);if(C)return C;const dir=path.join(datos,PIELES.carpeta,carpeta),f=path.join(dir,'baldosas.json');if(!existsSync(f))return null;
   C={dir,I:JSON.parse(readFileSync(f,'utf8')),registro:[]};C.I.marca??=0;ciudades.set(carpeta,C);return C;};
  // (los cambios desde una marca: {m, c: [[clave, versión]…]} —sin nada nuevo, null—, o {m, todo: true} si son demasiados o el registro ya no llega)
  function cambios(carpeta,desde){const C=ciudad(carpeta);if(!C||desde==null||desde>=C.I.marca)return null;const R=C.registro;if(!R.length||R[0][0]>desde+1||C.I.marca-desde>AVISOS.porMensaje)return {m:C.I.marca,todo:true};
   let a=0,b=R.length;while(a<b){const h=(a+b)>>1;if(R[h][0]<=desde)a=h+1;else b=h;}const ult=new Map();for(let k=a;k<R.length;k++)ult.set(R[k][1],R[k][2]);/* (de una misma baldosa, la última) */return {m:C.I.marca,c:[...ult]};}
- function pintar(clave,id,{x,y,w,h,rgba}){const carpeta=carpetaCiudad(clave),C=ciudad(carpeta);if(!C)throw Error('esa ciudad no tiene baldosas');const e=C.I.piezas[id];if(!e)throw Error('no hay esa pieza');
+ function pintar(clave,id,{x,y,w,h,rgba,mascara=null}){/* (mascara: w × h, sólo se pega donde es 1 —una pared dentro de su fachada no pisa a la de al lado—) */const carpeta=carpetaCiudad(clave),C=ciudad(carpeta);if(!C)throw Error('esa ciudad no tiene baldosas');const e=C.I.piezas[id];if(!e)throw Error('no hay esa pieza');
   const M=leerMaestro(path.join(C.dir,BALDOSAS.carpeta),id);if(!M)throw Error('esa pieza no tiene original');if(!(w>0&&h>0)||rgba.length!==w*h*4)throw Error('el rectángulo no cuadra');
   const x0=Math.max(0,x),y0=Math.max(0,y),x1=Math.min(M.cols,x+w),y1=Math.min(M.rows,y+h);if(x1<=x0||y1<=y0)throw Error('el rectángulo cae fuera de la pieza');
-  for(let yy=y0;yy<y1;yy++){const s=((yy-y)*w+(x0-x))*4;M.rgba.set(rgba.subarray(s,s+(x1-x0)*4),(yy*M.cols+x0)*4);}
+  for(let yy=y0;yy<y1;yy++){if(!mascara){const s=((yy-y)*w+(x0-x))*4;M.rgba.set(rgba.subarray(s,s+(x1-x0)*4),(yy*M.cols+x0)*4);continue;}
+   for(let xx=x0;xx<x1;xx++){const l=(yy-y)*w+(xx-x);if(mascara[l])M.rgba.set(rgba.subarray(l*4,l*4+4),(yy*M.cols+xx)*4);}}
   const dir=path.join(C.dir,BALDOSAS.carpeta);guardarMaestro(dir,id,M);
   const B=BALDOSAS.lado,moda=e.ext==='png',out=[];
   for(const f of C.I.niveles){const vs=String(e.b[f]||'').split(','),ni=Math.ceil(Math.ceil(M.cols/f)/B),nj=Math.ceil(Math.ceil(M.rows/f)/B);while(vs.length<ni*nj)vs.push('');
@@ -175,4 +183,23 @@ export function crearBaldosasVivas({datos,escribe=false}){const ciudades=new Map
    e.b[f]=vs.join(',');}
   if(C.registro.length>AVISOS.registro)C.registro.splice(0,C.registro.length-AVISOS.registro);
   return {m:C.I.marca,c:out};}
- return {escribe,ciudad,cambios,pintar,marca:carpeta=>ciudad(carpeta)?.I.marca??null};}
+ // (una pared guardada → sus RGBA y su máscara, en el tamaño de su parte; borrada u otra huella: todo transparente)
+ const rgbaDe=(parte,r)=>{const n=parte.cols*parte.rows,o=new Uint8Array(n*4);if(!r||r.h!==parte.h||r.cols!==parte.cols||r.rows!==parte.rows)return o;const g=deTexto(r.t,r.cols,r.rows);if(!g)return o;
+  for(let k=0;k<n;k++){const c=GRAFITI.paleta[g.d[k]];if(!g.d[k]||!c)continue;o[k*4]=parseInt(c.slice(1,3),16);o[k*4+1]=parseInt(c.slice(3,5),16);o[k*4+2]=parseInt(c.slice(5,7),16);o[k*4+3]=255;}return o;};
+ async function preparar(carpeta){let C=ciudad(carpeta);if(!piezasDe)return C;if(preparando.has(carpeta))return preparando.get(carpeta);
+  const clave=carpeta.replace('-','|'),pr=(async()=>{const Z=await piezasDe(clave);if(!Z)return C;
+   if(C&&(C.I.base==null||C.I.base===Z.version)){C.porPared??=Z.porPared;return C;}/* (sin base: lo dejó una medición) */
+   const guardadas=pintura?.()?.leer(clave)?.paredes||{},t=performance.now();
+   const piezas=Z.piezas.map(P=>{const rgba=new Uint8Array(P.cols*P.rows*4);for(const pa of P.partes){const o=rgbaDe(pa,guardadas[pa.numero]);
+     for(let f=0;f<pa.rows;f++)for(let c=0;c<pa.cols;c++){const l=f*pa.cols+c;if(o[l*4+3])rgba.set(o.subarray(l*4,l*4+4),((pa.f0+f)*P.cols+pa.c0+c)*4);}}
+    return {id:P.id,lote:P.lote,cols:P.cols,rows:P.rows,rgba,muro:P.muro,u0:P.u0,vb:P.vb};});
+   const I=await escribirBaldosasColor(datos,clave,piezas,{maestros:true,codificar:async()=>{throw Error('lo pintado en el juego no pasa de 255 colores');}});
+   ciudades.delete(carpeta);C=ciudad(carpeta);C.I.base=Z.version;C.porPared=Z.porPared;C.msPreparar=Math.round(performance.now()-t);
+   writeFileSync(path.join(C.dir,'baldosas.json'),JSON.stringify(C.I));return C;})().finally(()=>preparando.delete(carpeta));
+  preparando.set(carpeta,pr);return pr;}
+ function alPintar(clave,numeros){const C=ciudades.get(carpetaCiudad(clave));if(!C?.porPared||!pintura)return [];const B=pintura(),out=[];
+  const r=B.paredes(clave,numeros.filter(n=>C.porPared.has(String(n))))?.paredes||{};
+  for(const n of numeros){const pa=C.porPared.get(String(n));if(!pa)continue;const o=rgbaDe(pa,r[n]);
+   try{out.push(...pintar(clave,pa.pieza,{x:pa.c0,y:pa.f0,w:pa.cols,h:pa.rows,rgba:o,mascara:pa.mascara}).c);}catch(e){out.push(['error',String(e?.message||e)]);}}
+  return out;}
+ return {escribe,ciudad,preparar,alPintar,cambios,pintar,marca:carpeta=>ciudad(carpeta)?.I.marca??null};}

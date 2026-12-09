@@ -1,0 +1,70 @@
+// LAS BALDOSAS CON LO PINTADO DE VERDAD (2026-12-08, Miguel: «sí, conectarlo» —que pintar en el juego pase por las baldosas y sus avisos—).
+// Con un servidor de desarrollo propio y datos vacíos (MYCITY_DATOS temporal: no toca la base de :5181):
+//  · el servidor hace las baldosas de la ciudad sin que nadie las haya escrito (servidor/pieles.mjs preparar): todas las piezas, vacías;
+//  · un jugador con ?baldosas=1 mira una fachada; OTRO guarda una pared de ella con el mismo pedido que hace el juego (POST /api/pintura):
+//    el que mira recibe el aviso y la baldosa nueva le llega en menos de VER_MAX s (servidor/presencia-ws.mjs → alPintar);
+//  · se ve por las baldosas, no por la pintura de siempre (views/demo/baldosas.js la esconde mientras no se edita);
+//  · borrada, sus baldosas quedan vacías y dejan de dibujarse;
+//  · otra pared guardada y el servidor apagado: al volver a prender, sin baldosas.json, las rehace DE LO GUARDADO con esa pared adentro.
+// Uso: node --import ./harness/pruebas/registrar-cache.mjs harness/pruebas/validar-baldosas-vivas.mjs [--captura=<png>]
+import {createServer} from 'vite';
+import net from 'node:net';
+import {abrirNavegador} from './navegador.mjs';
+import {mkdtempSync,rmSync,writeFileSync} from 'node:fs';import {tmpdir} from 'node:os';import {fileURLToPath} from 'node:url';import {dirname,join} from 'node:path';
+
+export const VER_MAX=3;
+const A=process.argv.slice(2),CAPTURA=A.find(a=>a.startsWith('--captura='))?.slice(10),RAIZ=join(dirname(fileURLToPath(import.meta.url)),'../..');
+const fallas=new Map();const falla=(k,ej)=>{const f=fallas.get(k)||fallas.set(k,{n:0,ej:[]}).get(k);f.n++;if(f.ej.length<3)f.ej.push(ej);};
+const espera=ms=>new Promise(r=>setTimeout(r,ms)),libre=()=>new Promise(r=>{const s=net.createServer();s.listen(0,'127.0.0.1',()=>{const p=s.address().port;s.close(()=>r(p));});});
+const DATOS=mkdtempSync(join(tmpdir(),'mycity-datos-'));process.env.MYCITY_DATOS=DATOS;
+const levantar=async puerto=>{const s=await createServer({root:RAIZ,configFile:join(RAIZ,'vite.config.js'),logLevel:'error',server:{port:puerto,strictPort:true,host:'127.0.0.1',hmr:false}});await s.listen();return s;};
+const A0={x:147.5,z:90,yaw:2.2};let servidor=null,nav=null;const R={};
+try{const PUERTO=await libre();servidor=await levantar(PUERTO);const base=`http://127.0.0.1:${PUERTO}`;
+ // (1) el índice, hecho por el servidor de lo guardado (nada)
+ let t=performance.now();const I0=await fetch(`${base}/pieles/1-3/baldosas.json`).then(r=>r.ok?r.json():null);R.msIndice=Math.round(performance.now()-t);
+ if(!I0)falla('el servidor no hizo las baldosas de la ciudad',{});else{R.piezas=Object.keys(I0.piezas).length;R.baseIndice=I0.base;if(!I0.base)falla('el índice no dice de qué base del plano es',{});if(I0.archivos!==0)falla('sin nada guardado, el índice ya trae baldosas',{archivos:I0.archivos});}
+ // (2) el que mira
+ nav=await abrirNavegador({ancho:1280,alto:800});const p=await nav.abrir(`${base}/ciudad?lugar=bogota&jugadores=3&ciudad=1&usuario=prueba-baldosas&baldosas=1`);
+ await p.evaluar(`(async()=>{for(let i=0;i<480&&!(window.__demo&&window.__demo.world&&window.__demo.player);i++)await new Promise(r=>setTimeout(r,250));return 1;})()`,{tiempo:200000});
+ await p.evaluar(`(()=>{const st=document.createElement('style');st.textContent='.start{display:none!important}';document.head.appendChild(st);const d=window.__demo;d.player.x=${A0.x};d.player.z=${A0.z};d.player.feet=0;d.euler.set(0,${A0.yaw},0,'YXZ');d.camera.quaternion.setFromEuler(d.euler);return 1;})()`);
+ const listo=JSON.parse(await p.evaluar(`(async()=>{const d=window.__demo;for(let i=0;i<80;i++){if(d.baldosas.tIndice!=null&&d.vecinos.conectado)break;await new Promise(r=>setTimeout(r,250));}await new Promise(r=>setTimeout(r,1500));return JSON.stringify({indice:d.baldosas.tIndice!=null,viva:!!d.vecinos.conectado});})()`,{tiempo:40000}));
+ if(!listo.indice)falla('el juego no cargó el índice de baldosas',listo);if(!listo.viva)falla('el juego no tiene la conexión permanente abierta',listo);
+ // (3) OTRO guarda una pared de la fachada de delante —la pared de afuera más cerca del punto a 15 m delante, de más de 3 m—
+ const PARED=`const d=window.__demo,{lienzoDe,vacio,pintar,mascaraDe,aTexto,huellaDePared,claveCiudad}=await import('/src/engine/grafiti.js');
+  const api=o=>fetch('/api/pintura',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({ciudad:claveCiudad(1,3),...o})}).then(r=>r.json());
+  const guardar=(w,color)=>{const L=lienzoDe(w),g=vacio(L.cols,L.rows),M=mascaraDe(w);for(let f=0;f<L.rows;f++)for(let c=0;c<L.cols;c++)pintar(g,c,f,color,M);return api({cambios:{[w.numero]:{h:huellaDePared(w),cols:L.cols,rows:L.rows,t:aTexto(g)}}});};`;
+ const px=A0.x-Math.sin(A0.yaw)*15,pz=A0.z-Math.cos(A0.yaw)*15;
+ R.pared=JSON.parse(await p.evaluar(`(async()=>{${PARED}
+  const ws=d.paredesTodas().filter(w=>w.clase==='exterior'&&typeof w.lote==='number'&&!w.plano&&w.ancho>3).sort((a,b)=>Math.hypot(a.c.x-${px},a.c.z-${pz})-Math.hypot(b.c.x-${px},b.c.z-${pz})),w=ws[0];if(!w)return JSON.stringify({sinPared:true});
+  const e0=d.baldosas,a0=e0.avisos,t0=performance.now(),r=await guardar(w,3);return JSON.stringify({numero:w.numero,pieza:'F'+w.lote+'-'+w.codigo,ok:!!r.ok,a0,t0});})()`,{tiempo:30000}));
+ if(R.pared.sinPared)falla('no hay una pared de afuera delante',{});
+ else{if(!R.pared.ok)falla('la base no guardó la pared',R.pared);
+  const ver=JSON.parse(await p.evaluar(`(async()=>{const d=window.__demo,pz=${JSON.stringify(R.pared.pieza)},t0=performance.now();let aviso=null,ve=null,cuales=[];
+   for(let i=0;i<${VER_MAX*20+20};i++){await new Promise(r=>setTimeout(r,50));if(aviso==null&&d.baldosas.avisos>${R.pared.a0})aviso=performance.now()-t0;
+    const I=await fetch('/pieles/1-3/baldosas.json').then(r=>r.json()),e=I.piezas[pz],B=e?String(e.b[1]).split(','):[],ni=e?Math.ceil(e.cols/I.lado):1;cuales=B.map((v,k)=>v?[k%ni,Math.floor(k/ni)]:null).filter(Boolean);
+    if(cuales.length&&cuales.some(([i,j])=>d.baldosaInfo(pz,1,i,j)?.cargada)){ve=performance.now()-t0;break;}}
+   const vis=[];d.scene.traverse(o=>{if(o.userData?.capa==='edificios:grafitis'||o.name==='grafiti-baldosas')vis.push([o.name,o.visible]);});
+   return JSON.stringify({aviso,ve,baldosas:cuales.length,visibles:vis.filter(v=>v[0]==='grafiti-baldosas').map(v=>v[1])});})()`,{tiempo:30000}));
+  Object.assign(R,{aviso:ver.aviso,ve:ver.ve,baldosasPared:ver.baldosas});
+  if(!ver.baldosas)falla('guardar la pared no rehízo baldosas de su fachada',{...R.pared,...ver});
+  if(ver.aviso==null)falla('no llegó el aviso de baldosas',ver);
+  if(ver.ve==null||ver.ve>VER_MAX*1000)falla('la baldosa nueva no llegó a tiempo al que mira',{ms:ver.ve,max:VER_MAX*1000});
+  if(!ver.visibles.includes(true))falla('las baldosas no están a la vista',ver);
+  await espera(800);if(CAPTURA)writeFileSync(CAPTURA,Buffer.from(await p.captura(),'base64'));
+  // (4) borrarla: sus baldosas quedan vacías
+  const borra=JSON.parse(await p.evaluar(`(async()=>{${PARED}const r=await api({cambios:{[${JSON.stringify(R.pared.numero)}]:null}}),pz=${JSON.stringify(R.pared.pieza)},t0=performance.now();let vacia=null;
+   for(let i=0;i<${VER_MAX*20+20};i++){await new Promise(r=>setTimeout(r,50));const I=await fetch('/pieles/1-3/baldosas.json').then(r=>r.json()),e=I.piezas[pz];if(String(e.b[1]).split(',').every(v=>!v)){vacia=performance.now()-t0;break;}}
+   await new Promise(r=>setTimeout(r,1500));const e=d.baldosas;return JSON.stringify({ok:!!r.ok,vacia,dibujadas:e.dibujadas});})()`,{tiempo:30000}));
+  R.borrada=borra.vacia;if(!borra.ok)falla('la base no borró la pared',borra);if(borra.vacia==null)falla('borrada, las baldosas de su fachada no quedan vacías',borra);}
+ // (5) otra pared guardada, el servidor apagado y sin baldosas.json: al prender, las rehace de lo guardado
+ const otra=JSON.parse(await p.evaluar(`(async()=>{${PARED}const w=d.paredesTodas().filter(w=>w.clase==='exterior'&&typeof w.lote==='number'&&!w.plano&&w.ancho>3)[5];const r=await guardar(w,6);await new Promise(r=>setTimeout(r,2500));return JSON.stringify({numero:w.numero,pieza:'F'+w.lote+'-'+w.codigo,ok:!!r.ok});})()`,{tiempo:30000}));
+ await p.cerrar();await servidor.close();servidor=null;rmSync(join(DATOS,'pieles','1-3','baldosas.json'),{force:true});
+ servidor=await levantar(PUERTO);t=performance.now();const I1=await fetch(`${base}/pieles/1-3/baldosas.json`).then(r=>r.ok?r.json():null);R.msRehacer=Math.round(performance.now()-t);
+ const e1=I1?.piezas?.[otra.pieza];R.rehechas=e1?String(e1.b[1]).split(',').filter(Boolean).length:0;
+ if(!otra.ok)falla('la base no guardó la otra pared',otra);if(!R.rehechas)falla('al prender de nuevo, las baldosas no salen de lo guardado',{otra,archivos:I1?.archivos});
+ if(p.errores.length)falla('errores de la página',{e:[...new Set(p.errores)].slice(0,3)});}
+catch(e){falla('la prueba se cayó',{e:String(e?.stack||e).slice(0,400)});}
+finally{await nav?.cerrar();await servidor?.close();rmSync(DATOS,{recursive:true,force:true});}
+console.log(`baldosas vivas · el servidor hizo el índice de la ciudad (${R.piezas??'—'} piezas, vacías) en ${R.msIndice??'—'} ms · la pared ${R.pared?.numero??'—'} guardada por otro: ${R.baldosasPared??'—'} baldosas de ${R.pared?.pieza??'—'}, aviso a los ${R.aviso!=null?(R.aviso/1000).toFixed(2):'—'} s, en el atlas a los ${R.ve!=null?(R.ve/1000).toFixed(2):'—'} s (máximo ${VER_MAX}) · borrada, vacías a los ${R.borrada!=null?(R.borrada/1000).toFixed(2):'—'} s · al prender de nuevo, rehechas de lo guardado en ${R.msRehacer??'—'} ms (${R.rehechas??'—'} baldosas de la otra pared)`);
+console.log(`fallas: ${[...fallas.values()].reduce((a,f)=>a+f.n,0)}`);for(const [k,f] of fallas)console.log(`  ${f.n}\t${k}\n${f.ej.map(e=>'        '+JSON.stringify(e)).join('\n')}`);
+process.exit(fallas.size?1:0);

@@ -10,6 +10,9 @@
 //  · mientras no llegan todas las baldosas de ese detalle, se dibuja el más grueso que esté completo (la ×16 se pide primero: una sola por
 //    pared) —como un mapa que primero muestra la imagen borrosa—;
 //  · todas van en UNA malla con instancias: un rectángulo por baldosa, pegado a su pared, que lee su lugar del atlas.
+//  · LO PINTADO DE VERDAD (2026-12-08, Miguel: «sí, conectarlo»): las baldosas salen de lo guardado (servidor/pieles.mjs preparar y
+//    alPintar: guardar una pared rehace las de su pieza y las avisa). Con ?baldosas=1 lo pintado se ve por las baldosas y la pintura de
+//    siempre (lib/grafitis3d.js) se esconde; al editar es al revés —el editor sigue igual, sobre la de siempre—.
 //  · LOS AVISOS (2026-12-08, Miguel: «se guardan en memoria las baldosas pero sin el contenido, sólo el número, y cuando camine o gire se le
 //    pide al servidor lo que quedó desactualizado»): con la conexión de la presencia lista, se dice {baldosasDesde: marca del índice}; cada
 //    aviso trae [pieza-f-i-j, versión] (servidor/pieles.mjs crearBaldosasVivas) y SÓLO se anota la versión nueva. Se pide cuando esa pieza
@@ -88,6 +91,7 @@ export function crearBaldosas(X){
  async function empezar(W){E.t0=performance.now();E.tEmpezar=E.t0;let r=null;try{const q=await fetch(`/pieles/${X.seed.value}-${X.team.value}/baldosas.json`);if(q.ok)r=await q.json();}catch{}
   if(X.world!==W||!r)return;I=r;E.marca=r.marca||0;anunciada=false;porNum.clear();E.tIndice=performance.now()-E.t0;armar(W);const tp=performance.now();paredes();E.msPiezas=Math.round(performance.now()-tp);}
  function update(dt){if(!activa)return;const W=X.world;if(W!==mundo){limpiar();mundo=W;Object.assign(E,{paredes:0,pedidas:0,listas:0,bytes:0,errores:0,soltadas:0,dibujadas:0,visibles:0,tIndice:null,tPrimera:null,asentado:null});if(W&&X.player&&X.renderer)empezar(W);return;}
+  if(X.grafitis?.group){const ed=!!X.editando;X.grafitis.group.visible=ed;if(malla)malla.visible=!ed;}/* (una sola pintura a la vista: ver arriba) */
   if(!I||!malla)return;
   // (con la conexión lista —o de nuevo, tras caerse—: desde qué marca avisarme)
   const viva=!!X.presencia?.conectado;if(viva&&!estabaViva)anunciada=false;estabaViva=viva;if(viva&&!anunciada)anunciada=!!X.presencia.enviar({baldosasDesde:E.marca});
