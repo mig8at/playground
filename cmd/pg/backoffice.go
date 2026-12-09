@@ -758,6 +758,10 @@ func init() {
 				}
 				return nil
 			}},
+		"merchant setup": {group: "Comercios", writes: true,
+			usage:   "bo merchant setup [<comercio>] [--name N --country C --industry I --type T --nit NIT] --lender E[,E…] [--branch-name N --branch-type physical|assisted_sale|both --whatsapp +57… --city C --address A] [--dry]",
+			summary: "el alta entera en el orden de la salud: comercio, punto de venta, entidades, asesor de prueba, las entidades prendidas en todos los pdv y los dos flags de F-252; con un comercio que ya existe, completa lo que falta",
+			run:     boMerchantSetup},
 		// ── crudo ────────────────────────────────────────────────────────────────────────────────────
 		"get": {group: "Crudo", usage: "bo get <ruta>", summary: "GET a cualquier ruta (/api/backoffice/… o /backoffice/merchant-api-service/…), en JSON",
 			run: func(c *bo.Client, a boArgs) error {
@@ -1055,4 +1059,126 @@ func boLogout(e bo.Env) int {
 		fmt.Printf("  · no había sesión del backoffice en %s\n", e.Name)
 	}
 	return 0
+}
+
+// boMerchantSetup arma un comercio de prueba entero, en el orden de bo/CLAUDE.md §«El orden del alta». Cada paso usa el
+// mismo comando que se corre a mano, y salta lo que ya está: correrlo dos veces no duplica nada.
+func boMerchantSetup(c *bo.Client, a boArgs) error {
+	usage := boCommands["merchant setup"].usage
+	lenders := strings.FieldsFunc(a.str("lender"), func(r rune) bool { return r == ',' })
+	if len(lenders) == 0 {
+		return fmt.Errorf("falta --lender (una o varias, separadas por coma) · uso: %s", usage)
+	}
+	step := func(n int, what string) { fmt.Printf("\n  %d · %s\n", n, what) }
+	sub := func(name string, pos ...string) error {
+		return boCommands[name].run(c, boArgs{pos: pos, o: a.o, set: a.set, dry: a.dry})
+	}
+	for _, l := range lenders {
+		if strings.TrimSpace(l) == "37" || bo.Fold(l) == "creditop x" {
+			fmt.Println("  ⚠ Creditop X (37) firma el pagaré en Deceval y un comercio nuevo no tiene esa credencial: el crédito cae al firmar (F-253). Para un comercio CreditopX, usá su propia entidad CreditopX")
+		}
+	}
+
+	// 1 · el comercio
+	step(1, "comercio")
+	ref := a.arg(0)
+	if ref == "" {
+		if err := sub("merchant create"); err != nil {
+			return err
+		}
+		if a.dry {
+			fmt.Println("\n  (--dry) el resto se arma sobre el comercio nuevo: punto de venta, entidades, asesor de prueba, activaciones, flags y salud")
+			return nil
+		}
+		ref = a.str("name")
+	}
+	id, err := c.MerchantID(ref)
+	if err != nil {
+		return err
+	}
+	ids := strconv.Itoa(id)
+	fmt.Printf("  comercio %d\n", id)
+
+	// 2 · un punto de venta propio (los del asesor de prueba, p<hash>-fake y e<hash>-fake, no cuentan)
+	step(2, "punto de venta")
+	branches, err := c.Branches(id)
+	if err != nil {
+		return err
+	}
+	own := 0
+	for _, b := range branches {
+		if !strings.HasSuffix(bo.Str(b["name"]), "-fake") {
+			own++
+		}
+	}
+	if own > 0 {
+		fmt.Printf("  ya tiene %d: no se crea otro\n", own)
+	} else {
+		o := map[string]string{}
+		for k, v := range a.o {
+			o[k] = v
+		}
+		// --type es el tamaño del comercio; el del punto de venta va aparte
+		o["type"] = a.str("branch-type")
+		o["name"] = a.str("branch-name")
+		if o["name"] == "" {
+			o["name"] = "Principal"
+		}
+		if err := boCommands["branch create"].run(c, boArgs{pos: []string{ids}, o: o, set: a.set, dry: a.dry}); err != nil {
+			return err
+		}
+	}
+
+	// 3 · las entidades
+	step(3, "entidades")
+	var lenderIDs []string
+	for _, l := range lenders {
+		l = strings.TrimSpace(l)
+		if have, err := c.LenderOf(id, l, false); err == nil {
+			fmt.Printf("  %d %s ya está en el comercio\n", have.ID, have.Name)
+			lenderIDs = append(lenderIDs, strconv.Itoa(have.ID))
+			continue
+		}
+		add, err := c.LenderOf(id, l, true)
+		if err != nil {
+			return err
+		}
+		if err := sub("lender add", ids, strconv.Itoa(add.ID)); err != nil {
+			return err
+		}
+		lenderIDs = append(lenderIDs, strconv.Itoa(add.ID))
+	}
+
+	// 4 · el asesor de prueba ANTES de prender: crea su propio pdv con las entidades apagadas, y así el «all» lo incluye
+	step(4, "asesor de prueba")
+	if err := sub("test-advisor create", ids); err != nil {
+		return err
+	}
+
+	// 5 · cada entidad prendida en todos los puntos de venta
+	step(5, "activaciones")
+	for _, l := range lenderIDs {
+		if err := sub("activation set", ids, l, "all", "on"); err != nil {
+			if a.dry {
+				fmt.Printf("  (--dry) %v\n", err)
+				continue
+			}
+			return err
+		}
+	}
+
+	// 6 · los dos flags que un comercio nuevo no trae (F-252)
+	step(6, "flags de F-252")
+	for _, f := range []string{"collect_expedition_date", "collect_employment_info"} {
+		if err := sub("flag set", ids, f, "on"); err != nil {
+			return err
+		}
+	}
+	if !a.dry {
+		fmt.Println("  ⚠ el backend tarda un momento en ver un flag recién prendido (F-252): no corras el caso en el mismo segundo")
+	}
+
+	// 7 · lo que queda, según la salud
+	step(7, "salud")
+	return boCommands["merchant health"].run(c, boArgs{pos: []string{ids}, o: map[string]string{}, set: map[string]bool{}})
 }

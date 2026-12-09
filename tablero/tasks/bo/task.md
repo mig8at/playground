@@ -29,6 +29,13 @@ jira_title: ""
   y los mocks de PDF y de centrales.
 - [x] Portar bo a un conector para uso transversal: `connectors/backoffice` (cliente, sesión en `.auth`, guarda de
   escritura) y `bin/pg backoffice`, con `bin/bo` como atajo. Probado contra dev (lecturas) y local (lecturas y escrituras).
+- [x] El alta entera en un comando: `bo merchant setup` hace los pasos en el orden de la salud y salta lo que ya está.
+  Probado en local: el comercio 551 quedó en 23/26 y su primer caso llegó a 11 (solicitud 468543).
+- [x] Pasar a knowledge lo aprendido del alta: F-253 (Creditop X y Deceval), F-254 (la salud vacía en local) y la
+  demora del flag en F-252.
+- [ ] Nivel 3, configurar lo que la salud deja abierto: credenciales de la entidad, costos, reglas duras y de
+  DataCrédito, frecuencia de Experian. Terminado cuando `bo merchant health` de un comercio armado por consola llega a
+  26/26 sin pasar por la pantalla.
 - [ ] Pasar los flags del panel del harness al conector: hoy `harness/bin/dbops.ts merchant-flag-set` hace un `UPDATE`
   directo a `allieds`. Terminado cuando el panel cambia un flag local con `bin/pg backoffice flag set` y la vista lo lee igual.
 - [ ] Borrar el llavero «backoffice» del Llavero (tenía `COOKIE_DEV`): ya no se usa. Depende de: Miguel — su sí.

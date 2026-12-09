@@ -89,6 +89,9 @@ func main() {
 // runCommand corre el comando, salvo que se le pida su ayuda: `--help` (o `-h`) muestra qué hace y cómo se usa y
 // sale con 0. Antes llegaba a `flag`, que imprimía las banderas y salía con 2, como si el pedido estuviera mal.
 func runCommand(c command, args []string) int {
+	if c.OwnHelp {
+		return c.run(args)
+	}
 	for _, a := range args {
 		if a == "--" {
 			break
