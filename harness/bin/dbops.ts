@@ -35,9 +35,19 @@ const [cmd, ...a] = process.argv.slice(2);
 
 /** Los flags del comercio que el panel deja prender y apagar: nombre → columna de `allieds`. Una lista
  *  blanca a propósito: el nombre llega del panel y termina en un UPDATE. */
-const MERCHANT_FLAGS: Record<string, string> = {
-    initial_fee: 'initial_fee',
-};
+// Los flags del comercio que el panel deja tocar. Viven en `allied_flags` (la columna de `allieds` ya no está), y se
+// leen y escriben por el conector del backoffice (`bin/pg backoffice`), la misma API que la pantalla.
+const MERCHANT_FLAGS = ['initial_fee'];
+
+/** `bin/pg backoffice …` con salida JSON; el ambiente del backoffice sale del target (dev, qa y staging son el de dev). */
+function backoffice(args: string[]): Promise<{ ok: boolean; data: any; msg: string }> {
+    const env = TARGET === 'local' ? 'local' : TARGET === 'prod' ? 'prod' : 'dev';
+    const pg = new URL('../../bin/pg', import.meta.url).pathname;
+    return new Promise((ok) => execFile(pg, ['backoffice', ...args, '--env', env, '--json'], { timeout: 60_000 }, (err, stdout, stderr) => {
+        if (err) return ok({ ok: false, data: null, msg: String(stderr || err.message).trim().split('\n')[0] });
+        try { ok({ ok: true, data: JSON.parse(stdout), msg: '' }); } catch { ok({ ok: false, data: null, msg: 'el backoffice no devolvió JSON' }); }
+    }));
+}
 const num = (s: string | undefined): number => (s ? Number(s) : 0);
 
 try {
@@ -617,30 +627,30 @@ try {
             );
             break;
         case 'merchant-flags': { // los flags del COMERCIO de una sucursal → {hash, alliedId, allied, flags: {initial_fee: bool}}
-            // Lectura. Los flags viven en `allieds`, no en la sucursal: cambiar uno cambia TODAS sus sucursales.
-            const row = await one<Record<string, any>>(
-                `SELECT a.id AS alliedId, a.name AS allied, ${Object.values(MERCHANT_FLAGS).map((c) => `a.${c}`).join(', ')}
-                   FROM allied_branches ab JOIN allieds a ON a.id = ab.allied_id WHERE ab.hash = ? LIMIT 1`,
+            // Lectura, por el backoffice. Los flags son del comercio, no de la sucursal: cambiar uno cambia TODAS sus sucursales.
+            const br = await one<{ alliedId: number; allied: string }>(
+                'SELECT a.id AS alliedId, a.name AS allied FROM allied_branches ab JOIN allieds a ON a.id = ab.allied_id WHERE ab.hash = ? LIMIT 1',
                 [String(a[0] ?? '')],
             );
-            if (!row) { r = { ok: false, msg: `no encontré la sucursal ${a[0] ?? ''}` }; break; }
-            const flags = Object.fromEntries(Object.entries(MERCHANT_FLAGS).map(([k, c]) => [k, Number(row[c]) === 1]));
-            r = { ok: true, hash: String(a[0]), alliedId: row.alliedId, allied: row.allied, flags };
+            if (!br) { r = { ok: false, msg: `no encontré la sucursal ${a[0] ?? ''}` }; break; }
+            const bo = await backoffice(['merchant', 'flags', String(br.alliedId)]);
+            if (!bo.ok) { r = { ok: false, msg: `el backoffice no dio los flags: ${bo.msg}` }; break; }
+            const all: any[] = bo.data?.merchant?.flowFlags ?? [];
+            const flags = Object.fromEntries(MERCHANT_FLAGS.map((k) => [k, !!all.find((f) => f.key === k)?.value]));
+            r = { ok: true, hash: String(a[0]), alliedId: br.alliedId, allied: br.allied, flags };
             break;
         }
         case 'merchant-flag-set': { // prende/apaga un flag del COMERCIO de una sucursal → {ok, alliedId, flag, value}
-            // ⚠ ESCRIBE `allieds`, o sea el comercio entero (todas sus sucursales), y queda puesto después
-            // de la corrida. Sólo los flags de MERCHANT_FLAGS: el nombre no llega a la sentencia sin pasar
-            // por esa lista.
+            // ⚠ Cambia el comercio entero (todas sus sucursales) y queda puesto después de la corrida. Va por el
+            // backoffice, con sus validaciones y su auditoría. Sólo los flags de MERCHANT_FLAGS.
             assertWriteAllowed('merchant-flag-set');
             const flag = String(a[1] ?? '');
-            const column = MERCHANT_FLAGS[flag];
-            if (!column) { r = { ok: false, msg: `flag desconocido: ${flag} — válidos: ${Object.keys(MERCHANT_FLAGS).join(', ')}` }; break; }
+            if (!MERCHANT_FLAGS.includes(flag)) { r = { ok: false, msg: `flag desconocido: ${flag} — válidos: ${MERCHANT_FLAGS.join(', ')}` }; break; }
             const br = await one<{ allied_id: number }>('SELECT allied_id FROM allied_branches WHERE hash = ? LIMIT 1', [String(a[0] ?? '')]);
             if (!br) { r = { ok: false, msg: `no encontré la sucursal ${a[0] ?? ''}` }; break; }
-            const value = a[2] === '1' ? 1 : 0;
-            const res = await exec(`UPDATE allieds SET ${column} = ? WHERE id = ?`, [value, br.allied_id]);
-            r = { ok: true, alliedId: br.allied_id, flag, value: value === 1, affected: res.affectedRows };
+            const value = a[2] === '1';
+            const bo = await backoffice(['flag', 'set', String(br.allied_id), flag, value ? 'on' : 'off']);
+            r = bo.ok ? { ok: true, alliedId: br.allied_id, flag, value } : { ok: false, msg: `el backoffice no cambió el flag: ${bo.msg}` };
             break;
         }
         case 'auto-onboarding-ok': { // ¿el COMERCIO de esta sucursal puede entrar por el auto-onboarding? → {ok, motivo, tiendas, habilitadas}

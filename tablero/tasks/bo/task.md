@@ -36,11 +36,10 @@ jira_title: ""
 - [x] Nivel 3, configurar lo que la salud deja abierto: `rules show`, `branch seed`, `branch update`, `credential
   show|set`, `lender costs|remove`, `datacredito set`, `merchant logo` y `extras set`. El comercio 551 llegó a 26/26
   sólo por consola y su caso siguió cerrando en 11.
-- [ ] Contarle al equipo del backoffice que la salud cuenta las entidades sacadas del comercio
-  (`MerchantHealthService::paresPrendidos` no mira `lenders_by_allieds.status`). Depende de: Miguel — decidir si va
-  como incidencia.
-- [ ] Pasar los flags del panel del harness al conector: hoy `harness/bin/dbops.ts merchant-flag-set` hace un `UPDATE`
-  directo a `allieds`. Terminado cuando el panel cambia un flag local con `bin/pg backoffice flag set` y la vista lo lee igual.
+- [x] Anotar que la salud cuenta las entidades sacadas del comercio: quedó en la tarea «Incidencias» (#100), en «Media».
+- [x] Pasar los flags del panel del harness al conector: `dbops merchant-flags|merchant-flag-set` llaman a
+  `bin/pg backoffice`. Arregló de paso la vista, que leía la columna `allieds.initial_fee`, borrada. Probado en local
+  (leer, prender y apagar en el 551) y leyendo por la API del panel.
 - [ ] Borrar el llavero «backoffice» del Llavero (tenía `COOKIE_DEV`): ya no se usa. Depende de: Miguel — su sí.
 - [ ] Un `make bo-local` que levante el backoffice, legacy y merchant-api de `main` como dice bo/CLAUDE.md §«Local».
   Termina cuando arranque todo con un comando y `bin/bo connect --env local` conteste.
