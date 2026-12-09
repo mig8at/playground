@@ -150,6 +150,9 @@ const agentNames = (p) => chat.agentsOf(p?.email).map((a) => a.name).join(', ')
 /* EL COLOR DE CADA AGENTE: sale de su nombre, así es siempre el mismo (en el borde del muñequito de su dueño y en su
    propio muñequito dentro del chat). Colores que se leen sobre el tema claro y el oscuro. */
 const AGENT_COLORS = ['#e8735a', '#d99a2b', '#4fae6e', '#2fa3c4', '#5b7fe6', '#9a68dd', '#cf5aa8', '#3fb3a3']
+/* La inicial sobre esos colores va en tinta oscura: con blanco daba de 2,44:1 a 3,89:1 según el color; con ésta, de
+   4,64:1 a 7,40:1 en los ocho (medido el 2026-12-09). Si se suma un color, tiene que pasar 4,5:1 contra ella. */
+const AGENT_INK = '#16161a'
 function baseColor(name) {
   let h = 0
   for (const ch of String(name || '')) h = (h * 31 + ch.codePointAt(0)) >>> 0
@@ -1425,7 +1428,7 @@ watch(rightOpen, (v) => { if (!v) narrowRight.value = false })
           <!-- Lo que vos y tus agentes se dicen por el chat: uno de tus agentes a la izquierda, con su color; vos a la derecha. -->
           <div v-if="it.kind === 'self' && it.agent" class="bubble-row in with-avatar" :class="{ cont: it.cont }">
             <span class="msg-avatar avatar small agent mine" :class="{ ghost: it.cont }" :title="`${it.agent} · tu agente`"
-                  :style="it.cont ? null : { background: agentColor(it.agent, chat.meKey), color: '#fff' }" aria-hidden="true">{{ it.cont ? '' : it.agent[0].toUpperCase() }}</span>
+                  :style="it.cont ? null : { background: agentColor(it.agent, chat.meKey), color: AGENT_INK }" aria-hidden="true">{{ it.cont ? '' : it.agent[0].toUpperCase() }}</span>
             <div class="bubble">
               <span v-if="!it.cont" class="author-label via"><b>{{ it.agent }}</b> · tu agente</span>
               <p class="text">{{ it.m.text }}</p>
@@ -1510,7 +1513,7 @@ watch(rightOpen, (v) => { if (!v) narrowRight.value = false })
               <!-- Quién habla: su muñequito al empezar cada tanda (la persona, o uno de sus agentes); en las siguientes
                    queda el lugar vacío para que las burbujas se alineen. -->
               <span v-if="!activeIsAgent && item.ui.who" class="msg-avatar avatar small" :class="{ agent: item.ui.who.agent, mine: item.ui.who.mine, ghost: item.cont }"
-                    :style="item.ui.who.agent && !item.cont ? { background: agentColor(item.ui.who.agent, item.ui.who.mine ? chat.meKey : item.ui.who.owner?.email), color: '#fff' } : null"
+                    :style="item.ui.who.agent && !item.cont ? { background: agentColor(item.ui.who.agent, item.ui.who.mine ? chat.meKey : item.ui.who.owner?.email), color: AGENT_INK } : null"
                     :title="item.ui.who.label" aria-hidden="true">
                 <template v-if="!item.cont">
                   <template v-if="item.ui.who.agent">{{ item.ui.who.agent[0].toUpperCase() }}</template>
@@ -1837,7 +1840,7 @@ watch(rightOpen, (v) => { if (!v) narrowRight.value = false })
           <li v-for="a in myAgents" :key="a.name" class="my-agent" :class="{ on: agentFilter === a.name }">
             <button type="button" class="my-agent-main" :aria-pressed="agentFilter === a.name"
                     :title="agentFilter === a.name ? 'Volver a todo Mi chat' : `Ver en Mi chat sólo lo de ${a.name}`" @click="toggleAgentFilter(a.name)">
-              <span class="avatar small agent" :style="{ background: agentColor(a.name, chat.meKey), color: '#fff' }" aria-hidden="true">{{ a.name[0].toUpperCase() }}</span>
+              <span class="avatar small agent" :style="{ background: agentColor(a.name, chat.meKey), color: AGENT_INK }" aria-hidden="true">{{ a.name[0].toUpperCase() }}</span>
               <span class="my-agent-text">
                 <span class="my-agent-top"><b>{{ a.name }}</b><small>{{ a.lastActive ? `habló ${ago(a.lastActive)}` : 'todavía no habló' }}</small></span>
                 <small v-if="a.description" class="my-agent-desc">{{ a.description }}</small>
