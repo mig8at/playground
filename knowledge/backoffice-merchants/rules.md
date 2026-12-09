@@ -2,10 +2,10 @@
 
 El backoffice nuevo es la aplicación `apps/backoffice` de `frontend-monorepo`, y es lo que reemplaza al admin de
 `legacy-application` (tema [`admin-panel`](knowledge:admin-panel) y, para el alta vieja,
-[`merchant-onboarding`](knowledge:merchant-onboarding)). Este tema describe lo que hay en `main` de cada repo. El
-trabajo de CORE-562 (crear comercios, agregar entidades, reglas, credenciales y logo desde el backoffice) está en las
-ramas `lab`, `develop` y `qa`, y todavía no en `main`. Mientras no se mergee, su mapa vive en las tareas que lo usan,
-no acá.
+[`merchant-onboarding`](knowledge:merchant-onboarding)). Este tema describe lo que hay en `main` de cada repo, que ya
+incluye el trabajo de CORE-562: crear el comercio y configurarlo (entidades, reglas, credenciales, flags, marca, el
+asesor de prueba y los usuarios del comercio) desde el backoffice. Las pantallas equivalentes del admin viejo quedaron
+cerradas para el perfil Administrador (ver [`merchant-onboarding`](knowledge:merchant-onboarding#el-admin-anterior-tiene-su-propia-alta)).
 
 ## Quién atiende cada pantalla
 
@@ -108,6 +108,51 @@ rutas de campañas de WhatsApp suman `x-user-id`.
 
 El front de dev es `backoffice.dev.creditop.com`, y el de producción, `backoffice.creditop.com`, con su gateway
 `backoffice-api.creditop.com`.
+
+## El alta va a merchant-api
+
+El formulario de `merchants/new` (`CreateMerchantView`) manda `POST /merchants` al proveedor de datos «merchants» del
+front, que lo resuelve con `handleAlta` contra `merchant-api` (`/v1/merchants`, y antes `/v1/merchants/alta-catalogs`
+para lo que pide el país como identificador tributario y la lista de KAM). Crear el comercio y crear un punto de venta
+son lo único que `merchant-api` escribe de un comercio; configurarlo sigue entrando por las rutas de legacy-backend de
+arriba. Si viene un logo, el front lo sube después con `POST /merchants/{id}/images/logo`, y un fallo ahí no deshace el
+alta: la ficha queda con la sección de marca para reintentarlo. Al terminar, el front lleva a la ficha, donde la salud
+dice qué falta configurar.
+
+El alta no deja al comercio listo para originar. Lo que queda por hacer va por las otras pestañas: prender entidades
+(`POST /merchants/{m}/lenders` exige `activationMode` y los costos), sus reglas por sucursal, la tenant y el bloqueo de
+equipos en Extras (`PUT /merchants/{m}/extras`) y los flags. ⚠ Un comercio nuevo nace **sin filas en `allied_flags`**, y
+sin fila un flag vale `false` aunque el código del formulario diga que por defecto se pide: el comercio no pide la
+fecha de expedición ni la información laboral hasta que se prenden en la pestaña Flags (trampa F-252 en
+`knowledge/traps/traps.md`). Esa pestaña avisa antes de guardar si un cambio lo ve el comprador, y frena «Forzar a
+Refactor» a nivel de comercio cuando una sucursal vende por ecommerce, porque ese flujo todavía no existe en el front
+nuevo.
+
+## El asesor de prueba y los usuarios del comercio
+
+El alta no crea el asesor de prueba. Se crea a pedido en la pestaña Usuarios corporativos, en el panel «Asesor de
+prueba» (`TestAdvisorPanel`): «Crear asesor de prueba» llama a `POST /merchants/{m}/test-advisor`, que en
+legacy-backend corre `TestAdvisorProvisioner::provision`. Crea, como lo hacía el admin viejo, la sucursal física
+`p<hash>-fake`, el asesor Comercial `c<hash>-fake@` con su cuenta en el pool de comercios, y la sucursal ecommerce
+`e<hash>-fake` con hash `e<hash>`. El panel muestra el correo con el que se entra y los dos puntos de venta. «Clave
+nueva» (`POST …/test-advisor/password`, `resetPassword`) fija una clave en el pool (crea la cuenta si faltaba) y en
+`users.password`. Si el ambiente define la clave compartida de los asesores de prueba, vuelve a poner ésa y la marca
+`passwordFixed`; si no, genera una aleatoria y la devuelve para mostrarla. Como el asesor de prueba es uno por comercio,
+una clave aleatoria nueva deja sin efecto la anterior para cualquiera que la usara (la clave compartida:
+[`merchant-onboarding`](knowledge:merchant-onboarding#la-clave-del-asesor-de-prueba-puede-ser-compartida-por-el-ambiente)).
+
+`POST /merchants/{m}/corporate-users` (`MerchantCorporateUsersService::create`) es el alta de una persona del comercio,
+y es otra cosa:
+
+- Acepta los perfiles Comercial (4), Superadmin comercio (6) y Admin comercio (7). Un Comercial va atado a
+  exactamente un punto de venta del comercio, y uno apagado o de otro comercio se rechaza.
+- El documento y el celular se guardan con el perfil adelante (`4-<número>`, `CreateCorporateUserRequest::conPerfil`),
+  así la misma persona puede tener un usuario por perfil sin chocar con su fila de cliente.
+- La contraseña en la base es el hash del número de documento que se escribió.
+- **No crea cuenta en Cognito**: el usuario queda sólo en la base, y el panel lo lista con `hasCognitoId` para saber
+  si ya la tiene.
+
+Para probar un comercio, el asesor de prueba es el camino corto: su cuenta en el pool sale con el alta.
 
 ## Para automatizarlo
 

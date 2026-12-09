@@ -237,6 +237,7 @@ orden de archivo — el ancla `### F-xx` es la única dirección.)
 | **«en el admin sale desembolsado un monto y el voucher dice otro»** | **F-248** |
 | **«una migración dejó colgadas las consultas al historial de CreditopX»** · el ALTER espera y todo se encola detrás | **F-249** |
 | **«faltan las credenciales» de una entidad que antes funcionaba sin integración** (Brilla en Sonría) · `credentials service returned non-200 status` | **F-250** |
+| **«la entidad CreditopX no sale en el listado de un comercio nuevo»** · el comercio no pide ocupación, ingresos ni fecha de expedición · sin log de por qué salió | **F-252** |
 | **«`disbursed_lender` vacío en las desembolsadas»** · el backoffice no la da por congelada · «no aparece en la auditoría» un cambio de entidad o comercio | **F-251** |
 | **«el backend se cayó bajo carga»** / muchos 504 a los 60 s exactos que igual terminaron escribiendo | **F-180** |
 | **«el código serializa»** / medir concurrencia en local y ver las peticiones de a una | **F-181** |
@@ -260,6 +261,7 @@ distinto según con qué pregunta llegues.
 | F-249 | Un `Schema::table` sobre `creditop_x_requests_history` espera el bloqueo detrás de una consulta larga y encola todas las consultas al historial: va con `ALGORITHM=INSTANT` y `lock_wait_timeout` corto | regla de migraciones |
 | F-250 | Una entidad que pasa a consultarse por pre-approvals empieza a exigir credencial: el comercio que la usaba sin integración ve «faltan las credenciales» | ABIERTO · por comercio |
 | F-251 | Un trigger de la base que falta no da error: la regla deja de pasar. En prod, desde el 2026-11-24, sin `user_requests_congela_desembolsada` (`disbursed_lender` en NULL en todas las desembolsadas), sin `allied_branches_congela_hash` y sin la auditoría de `allieds`, `allied_flags`, `lenders`, `lenders_by_allieds` y `credit_line_by_lenders` | ABIERTO · prod |
+| F-252 | Un comercio creado en el backoffice nace sin filas en `allied_flags`, y sin fila el flag vale `false`: no pide la fecha de expedición ni la información laboral, aunque el código diga que por defecto sí. Una entidad CreditopX con reglas sobre esos campos sale del listado sin log a nivel info | ABIERTO · prod |
 | F-247 | Nequi no avisa cuando el cliente aprueba y sólo la pantalla abierta le pregunta: si se cerró, el cobro aprobado no llega y la solicitud queda en «Seleccionó entidad» | ABIERTO · barrido sin agendar |
 | F-248 | El voucher no cuadra con el monto del admin porque el monto se cambió a mano después de desembolsar: lo que se hace es anular y originar de nuevo | regla de operación |
 | F-246 | En `local` y `development`, `validatePreApproveLender` se reemplaza por un booleano al azar al guardar los datos laborales: en un comercio que no dispara Experian, la consulta de viabilidad al buró corre o no según una moneda | TRAMPA |
@@ -6552,3 +6554,29 @@ dos. **No se sabe cuántos diagnósticos viejos eran esto.**
   que quedan. Medir la columna que el trigger llena, por día, ubica el corte.
 - **Estado:** abierto en prod. Reponerlos es el paso `reglas` / `instalar` del toolkit con aprobación; las
   `disbursed_lender` vacías desde el 24/11 necesitan un relleno aparte (la migración del 2026-09-28 tiene el criterio).
+
+### F-252 · Un comercio nuevo no pide la información laboral, y la entidad CreditopX sale del listado sin decir por qué
+
+- **Síntoma:** en un comercio recién creado en el backoffice, una entidad CreditopX (rt=2) que tiene la sucursal y las
+  reglas bien puestas no aparece: el listado sale vacío y la solicitud queda en «Formulario de perfil» (9). En Loki se ve
+  «Iniciando validación de reglas por entidad» con `lenders_count: 1` y nada más a nivel info. El formulario no le
+  pidió al cliente ocupación, ingresos ni fecha de expedición. Medido en qa el 2026-12-09 con CeluTest (comercio 372,
+  CREDIMOVIL): la solicitud 505611 quedó en 9, y la 505613, después de prender los dos flags, llegó a 11.
+- **Causa raíz (verificada en `main` de legacy-backend):** los flags del comercio viven en `allied_flags` y la columna
+  de `allieds` ya no está. `TieneFlagsDeComercio::valorDeFlag` (`app/Models/Concerns/TieneFlagsDeComercio.php:91-104`)
+  devuelve `false` cuando no hay fila ni columna, así que el `?? true` de `OnboardingFieldsGate`
+  (`app/Services/Onboarding/OnboardingFieldsGate.php:99`) nunca se aplica, y los comentarios que dicen «por defecto se
+  pide» describen lo que había antes. El alta del backoffice no escribe esas filas. Sin `collect_employment_info`, los
+  campos de ocupación e ingresos quedan vacíos; las reglas duras de la entidad (`field_id` 29, 87, 160) comparan contra
+  vacío y fallan; y `LenderValidationService::dropsWhenRulesFail` saca a las 2
+  (`Modules/Onboarding/App/Services/lenders/LenderValidationService.php:447`), sin log a nivel info. Sin
+  `collect_expedition_date` tampoco se consultan las centrales de identidad, no hay edad y las reglas de edad no aplican.
+- **Cuánto pasa (prod, 2026-12-09):** 11 de los 18 comercios creados desde el 2026-11-17 no tienen fila para ninguno de
+  los dos flags; los 397 anteriores sí. Ninguno de esos 11 tiene hoy una entidad CreditopX activa.
+  ```sql prod
+  SELECT COUNT(*) n, SUM(f.allied_id IS NULL) sin_fila FROM allieds a LEFT JOIN allied_flags f ON f.allied_id=a.id AND f.flag_key='collect_employment_info' WHERE a.created_at >= '2026-11-17'
+  ```
+- **Arreglo:** prender «Pedir información laboral» y «Pedir fecha de expedición» en la pestaña Flags del comercio. De
+  fondo, que el alta los siembre, o que la falta de fila vuelva a valer `true`: hasta entonces, sin arreglo de código.
+- **Tema:** [backoffice-merchants](../backoffice-merchants/rules.md#el-alta-va-a-merchant-api) ·
+  [lender-listing](../lender-listing/rules.md#las-reglas-duras-solo-sacan-del-listado-a-algunas-entidades).

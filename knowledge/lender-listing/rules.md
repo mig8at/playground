@@ -149,6 +149,11 @@ del mes con ella (`lender_requirements.max_credits_per_client_month`, `ClientMon
 
 Por eso cargar en `lender_rules` la política de una entidad de respuesta externa no la saca del listado.
 
+Una regla por campo compara contra lo que el cliente respondió en el formulario, y el formulario sólo pregunta lo que el
+comercio pide: si el comercio no pide la información laboral (`collect_employment_info` apagado, que es como nace un
+comercio creado en el backoffice), los campos de ocupación e ingresos llegan vacíos y una entidad 2 con reglas sobre
+ellos sale del listado (trampa F-252).
+
 El umbral de score de `lender_datacredito_rules` excluye sólo en caminos de CreditopX: en el backend modular, el cupo de
 CreditopX y el rotativo (`DatacreditoRuleEvaluator`, con `allow_0_score` para aceptar score 0); en legacy-application,
 el listado lo evalúa sólo para `response_type` 2 (filtrando `status = 1` cuando existe la columna). En el listado del

@@ -262,6 +262,24 @@
       "sections": [
         "prami-welli-y-la-166-quedan-fuera-del-preaprobado-y-del-listado-v1"
       ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "app/Models/Concerns/TieneFlagsDeComercio.php",
+      "commit": "fd8fa24ed3690113bdb48533af0acdff8c38fded",
+      "blob": "87d0e0ead3597a93844258ca5ff06ac3083ee703",
+      "sections": [
+        "las-reglas-duras-solo-sacan-del-listado-a-algunas-entidades"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "app/Services/Onboarding/OnboardingFieldsGate.php",
+      "commit": "fd8fa24ed3690113bdb48533af0acdff8c38fded",
+      "blob": "1a5cf97205d0847cb176bd1d91a35dac99aaba25",
+      "sections": [
+        "las-reglas-duras-solo-sacan-del-listado-a-algunas-entidades"
+      ]
     }
   ]
 }

@@ -185,6 +185,33 @@
       "sections": [
         "los-hashes-de-alta-se-repiten-dentro-del-mismo-segundo"
       ]
+    },
+    {
+      "repo": "legacy-application",
+      "path": "app/Http/Middleware/MovedToBackoffice.php",
+      "commit": "b0e8bce1275e5d0538d245b7100d8a5e3dbca040",
+      "blob": "f21ab1cfa52d03000671143370396f3f6b62fa0c",
+      "sections": [
+        "el-admin-anterior-tiene-su-propia-alta"
+      ]
+    },
+    {
+      "repo": "legacy-application",
+      "path": "app/Support/Backoffice/MovedScreen.php",
+      "commit": "b0e8bce1275e5d0538d245b7100d8a5e3dbca040",
+      "blob": "e4435248ced8a1129a0108080704c3bb5547f16f",
+      "sections": [
+        "el-admin-anterior-tiene-su-propia-alta"
+      ]
+    },
+    {
+      "repo": "legacy-application",
+      "path": "app/Providers/RouteServiceProvider.php",
+      "commit": "b0e8bce1275e5d0538d245b7100d8a5e3dbca040",
+      "blob": "81015f3338c6caf8c51c7cd0a4e24f95f94ae2b1",
+      "sections": [
+        "el-admin-anterior-tiene-su-propia-alta"
+      ]
     }
   ]
 }

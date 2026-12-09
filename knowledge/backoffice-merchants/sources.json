@@ -1,7 +1,7 @@
 {
   "version": 1,
   "title": "Comercios en el backoffice nuevo",
-  "summary": "Qué hace el backoffice nuevo (apps/backoffice) con un comercio en main: el BFF y sus dos proxies, las rutas de legacy-backend con el token de staff, las ubicaciones en merchant-api y el gateway con su authorizer. El alta y la edición completa de CORE-562 todavía no están en main.",
+  "summary": "Qué hace el backoffice nuevo (apps/backoffice) con un comercio en main: el BFF y sus dos proxies, las rutas de legacy-backend con el token de staff, el alta en merchant-api y lo que queda por configurar (los flags nacen apagados), el asesor de prueba y los usuarios del comercio, las ubicaciones en merchant-api y el gateway con su authorizer.",
   "reviewedAt": "2026-12-04T19:53:25+00:00",
   "sources": [
     {
@@ -56,8 +56,9 @@
       "commit": "598dad3fb9375142f90534ac5f28669988f97604",
       "blob": "9e8a7525d1c1b07727e1880493348f6f04f11f32",
       "sections": [
-        "lo-que-hace-legacy-backend-con-un-comercio",
+        "el-asesor-de-prueba-y-los-usuarios-del-comercio",
         "la-ubicacion-de-las-sedes-es-de-merchant-api",
+        "lo-que-hace-legacy-backend-con-un-comercio",
         "para-automatizarlo"
       ]
     },
@@ -114,6 +115,89 @@
       "blob": "10090991fc3e91c3896c9ee48180bb7c5ab5e5e2",
       "sections": [
         "el-gateway-del-backoffice"
+      ]
+    },
+    {
+      "repo": "frontend-monorepo",
+      "path": "modules/backoffice/merchants/src/components/CreateMerchantView.tsx",
+      "commit": "97df7547d423aa5be5fdff016fbc146a378de0a7",
+      "blob": "c92d70ec08def4abc3eb1af1955c4da757e8b18e",
+      "sections": [
+        "el-alta-va-a-merchant-api"
+      ]
+    },
+    {
+      "repo": "frontend-monorepo",
+      "path": "apps/backoffice/app/routes/merchants.new.tsx",
+      "commit": "97df7547d423aa5be5fdff016fbc146a378de0a7",
+      "blob": "a380c006951463bc0d34e7bddd984ec08fcea0db",
+      "sections": [
+        "el-alta-va-a-merchant-api"
+      ]
+    },
+    {
+      "repo": "frontend-monorepo",
+      "path": "apps/backoffice/app/providers/merchants/merchants-data-provider.ts",
+      "commit": "97df7547d423aa5be5fdff016fbc146a378de0a7",
+      "blob": "02dd8a9fa7f0cbe089d17227a6039b4e5dee30da",
+      "sections": [
+        "el-alta-va-a-merchant-api",
+        "el-asesor-de-prueba-y-los-usuarios-del-comercio"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "app/Models/Concerns/TieneFlagsDeComercio.php",
+      "commit": "fd8fa24ed3690113bdb48533af0acdff8c38fded",
+      "blob": "87d0e0ead3597a93844258ca5ff06ac3083ee703",
+      "sections": [
+        "el-alta-va-a-merchant-api"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Backoffice/App/Http/Controllers/MerchantsController.php",
+      "commit": "fd8fa24ed3690113bdb48533af0acdff8c38fded",
+      "blob": "b6ce50bef70c805352a51c95eb9f8ccc998434a3",
+      "sections": [
+        "el-alta-va-a-merchant-api",
+        "el-asesor-de-prueba-y-los-usuarios-del-comercio"
+      ]
+    },
+    {
+      "repo": "frontend-monorepo",
+      "path": "modules/backoffice/merchants/src/components/TestAdvisorPanel.tsx",
+      "commit": "97df7547d423aa5be5fdff016fbc146a378de0a7",
+      "blob": "0f346aef920d7a68dee484004b3d0c2e67147876",
+      "sections": [
+        "el-asesor-de-prueba-y-los-usuarios-del-comercio"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Backoffice/App/Services/TestAdvisorProvisioner.php",
+      "commit": "fd8fa24ed3690113bdb48533af0acdff8c38fded",
+      "blob": "1f32863dca2bae5facde6f47935d187944a5ac34",
+      "sections": [
+        "el-asesor-de-prueba-y-los-usuarios-del-comercio"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Backoffice/App/Services/MerchantCorporateUsersService.php",
+      "commit": "fd8fa24ed3690113bdb48533af0acdff8c38fded",
+      "blob": "d8cd25d1ae82266f46ecc1bac408fa564280218e",
+      "sections": [
+        "el-asesor-de-prueba-y-los-usuarios-del-comercio"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Backoffice/App/Http/Requests/Merchants/CreateCorporateUserRequest.php",
+      "commit": "fd8fa24ed3690113bdb48533af0acdff8c38fded",
+      "blob": "5f4ad109e9fc0b56540bf964873f2791cba6dc45",
+      "sections": [
+        "el-asesor-de-prueba-y-los-usuarios-del-comercio"
       ]
     }
   ]

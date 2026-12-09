@@ -234,6 +234,8 @@ Montos en pesos colombianos. Cada línea es el comportamiento; el detalle y las 
   - [merchant-onboarding](knowledge/merchant-onboarding/rules.md): alta y baja de comercios.
   - [merchant-lender-agreement](knowledge/merchant-lender-agreement/rules.md): el convenio comercio–entidad y su habilitación por sucursal.
   - [backoffice-merchants](knowledge/backoffice-merchants/rules.md): el comercio en el backoffice nuevo.
+    - `#el-alta-va-a-merchant-api`: crear un comercio y lo que queda por configurar; los flags nacen apagados (F-252).
+    - `#el-asesor-de-prueba-y-los-usuarios-del-comercio`: el asesor `c<hash>-fake` y su «Clave nueva», y el alta de usuarios corporativos (sin Cognito).
 - **Alta de una entidad CreditopX:** [creditopx-setup-diagnosis#alta-plantilla-copias-y-perfiles](knowledge/creditopx-setup-diagnosis/rules.md).
 - **Credenciales de entidades y centrales:** [lender-credential-sources](knowledge/lender-credential-sources/rules.md).
 - **Personas y permisos:**

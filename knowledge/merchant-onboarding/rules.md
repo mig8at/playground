@@ -1,11 +1,19 @@
 # Alta y baja de comercios
 
 Punto de entrada para #98 y para configurar comercios. Describe los métodos de las refs
-locales de `main`, no los pools, permisos ni secretos de un ambiente. El asesor de prueba
-automático existe sólo en el alta del admin anterior (`legacy-application`), no en la API modular.
-No dar por creado un acceso al wizard sólo porque exista el comercio.
+locales de `main`, no los pools, permisos ni secretos de un ambiente. El alta vigente es la del backoffice nuevo
+([`backoffice-merchants`](knowledge:backoffice-merchants#el-alta-va-a-merchant-api)); ahí el asesor de prueba se
+crea a pedido, con el mismo provisionador que se describe abajo. No dar por creado un acceso al wizard sólo porque
+exista el comercio.
 
 ## El admin anterior tiene su propia alta
+
+⚠ **Para el perfil Administrador (2) esta pantalla está cerrada.** En `legacy-application`, el grupo de rutas del admin
+lleva el middleware `moved.to.backoffice` (`RouteServiceProvider`, `MovedToBackoffice`). Para las rutas que
+`App\Support\Backoffice\MovedScreen` lista (el alta y la edición del comercio, sus puntos de venta, sus usuarios,
+las entidades…), un GET muestra la pantalla `admin/MovedToBackoffice` con el enlace al mismo lugar en el backoffice, y
+cualquier otro verbo responde 403 sin ejecutar nada. El código del alta sigue en el controlador, y es lo que se
+describe acá.
 
 En `legacy-application`, `Admin/AlliedController::store` (`AlliedController.php:101`) abre una transacción, genera slug y
 hash, sube la imagen a S3 y crea el comercio con los campos validados, incluidos `nit` y `country_id` (ya sin `price`),
