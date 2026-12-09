@@ -22,7 +22,11 @@ REGION="${REGION:-us-east-2}"
 COUNTRY="CO"
 
 # La línea de Grupo Alianza (subcuenta de Twilio): cuenta, número de WhatsApp y su Messaging Service.
-ACCOUNT_SID="ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+# El SID de la cuenta no va escrito acá (GitHub frena el push de un `AC…` real): sale de TWILIO_ALIANZA_SID, del entorno
+# o de `connectors/.env` de my-tools.
+ENV_FILE="$(git -C "$(dirname "$0")" rev-parse --show-toplevel 2>/dev/null)/connectors/.env"
+ACCOUNT_SID="${TWILIO_ALIANZA_SID:-$(grep -m1 '^TWILIO_ALIANZA_SID=' "$ENV_FILE" 2>/dev/null | cut -d= -f2 | awk '{print $1}')}"
+[[ "$ACCOUNT_SID" =~ ^AC[0-9a-f]{32}$ ]] || { echo "falta TWILIO_ALIANZA_SID: el AC… de la cuenta de Grupo Alianza (connectors/.env)" >&2; exit 1; }
 WHATSAPP_NUMBER="whatsapp:+573127772989"
 MESSAGING_SERVICE_SID="MG5816492f4715e5a673a2da25e6079315"
 

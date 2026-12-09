@@ -5,7 +5,11 @@ filas que ya están en dev (`…-dev`) desde el 2026-12-02, donde On Vacation ll
 mensajes saliendo por la línea de Grupo Alianza (+57 312 777 2989).
 
 Antes de cargar: reemplazar `<AUTH_TOKEN_GRUPO_ALIANZA>` (aparece 7 veces) por el auth token de la subcuenta de
-Twilio de Grupo Alianza (`ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx`). El token no va en el archivo a propósito.
+Twilio de Grupo Alianza. El token no va en el archivo a propósito.
+
+⚠ **El SID de la cuenta tampoco** (2026-12-09: GitHub frena el push de un `AC…` real): en `onvacation-prod.json`,
+`onvacation-prod-pendientes.json` y `onvacation-prod-faltan.json` dice `ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx`. Antes de cargar se
+reemplaza por `TWILIO_ALIANZA_SID`, que está en `connectors/.env` de my-tools.
 
 ## Lo que carga
 

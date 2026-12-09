@@ -44,6 +44,9 @@ Alianza**, Línea internacional y Support. Las credenciales de arriba sólo alca
 **Support para Perú** (y `whatsapp_auth_otp_global`; o sea que Support NO es sólo de pruebas), y una cuarta, `AC27e5f5f1…`
 con el número +1 774 468 7110, para República Dominicana. `wa-templates/FLOW_TEMPLATES.md` tiene el detalle.
 
+⚠ **El SID de Grupo Alianza no se escribe en el repo** (`ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` es un marcador, desde el 2026-12-09): la protección de
+secretos de GitHub frena el push de un `AC…` real. El valor está en `connectors/.env`, como `TWILIO_ALIANZA_SID`.
+
 **Para leer otra cuenta**, se la nombra en `connectors/.env` con su propia credencial (una API Key de ESA cuenta es
 lo mejor: se revoca sin tocar el token):
 
