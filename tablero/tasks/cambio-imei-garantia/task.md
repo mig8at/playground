@@ -248,7 +248,8 @@ demostración gasta un listo (queda liberado) y deja al crédito con el nuevo, q
 3. El cambio, en el harness: Cockpit → Harness → Backoffice, selector «lab», receta «Cambio de equipo por garantía» con
    el comercio (270, CeluRD Test) y la solicitud; el IMEI nuevo vacío genera uno válido. La primera vez Miguel entra a
    mano y el panel guarda la sesión (`harness/.auth/backoffice-lab.json`). El código del cliente sale en Slack
-   **#qa-messages**: se escribe en el campo «Código» de la PC. Termina en «Equipo cambiado».
+   **#qa-messages**, y `bin/candado qa otp <solicitud>` lo trae (espera hasta 60 s): se escribe en el campo «Código».
+   Termina en «Equipo cambiado».
 4. Comprobarlo: `bin/pg sql --target qa --query "SELECT status, old_imei, new_imei FROM device_swaps WHERE user_request_id=<solicitud> ORDER BY id DESC LIMIT 1"`
    → `completed` con los dos IMEI.
 

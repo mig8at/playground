@@ -81,6 +81,8 @@ El modo QA, contra la plataforma REAL (un teléfono físico; levantar antes \`ma
                                           le pone a esa solicitud de lab un listo como equipo actual, para mostrar el cambio
                                           en el backoffice; sin --yes sólo muestra (escribe en la base COMPARTIDA:
                                           I_KNOW_THIS_TOUCHES_SHARED_DEV=1 exportado a mano)
+  bin/candado qa otp <solicitud>          el código del último cambio pedido de esa solicitud en lab (lo lee de Slack
+                                          #qa-messages; espera hasta 60 s)
   bin/candado qa focus <imei>             elige qué teléfono de la lista es hoy el celular (el actual de un cambio)
   Registrar y desenrolar no existen en el modo QA: desenrolar no tiene vuelta atrás.
 
@@ -149,7 +151,7 @@ function qaLine(e) {
 async function qa(sub, f) {
   // Los IMEI listos para mostrar el cambio de equipo en LAB y ponerle uno a una solicitud: los hace el harness, que tiene
   // la base compartida (harness/dev/lab-imei.ts). Pasan los argumentos tal cual.
-  if (sub === 'ready' || sub === 'assign') {
+  if (sub === 'ready' || sub === 'assign' || sub === 'otp') {
     const { spawnSync } = await import('node:child_process')
     const script = new URL('../../harness/dev/lab-imei.ts', import.meta.url).pathname
     const r = spawnSync('node', [script, sub, ...process.argv.slice(4)], { stdio: 'inherit', env: { ...process.env, E2E_TARGET: 'qa' } })

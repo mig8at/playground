@@ -7,13 +7,19 @@
  *   ready                         los virtuales listos en la plataforma y si alguno ya es el equipo de un crédito
  *   assign <solicitud> [--imei X] muestra qué cambiaría; con --yes lo escribe (base compartida: pide
  *                                 I_KNOW_THIS_TOUCHES_SHARED_DEV=1 exportado a mano, F-53) y anota el IMEI en qa-phones.json
+ *   otp <solicitud>               el código del último cambio pedido de esa solicitud: el backend lo guarda sólo como hash
+ *                                 y lo manda al titular; en lab el messaging-service lo publica en Slack #qa-messages, y
+ *                                 de ahí se lee (`bin/pg slack history`). Espera hasta 60 s a que llegue (2026-12-09)
  *
  * El estado de cada IMEI lo da Candado (`GET /api/qa/inventory?fresh=1`, el gateway QA consultando la plataforma real);
  * la base es la compartida de dev, qa, staging y lab (E2E_TARGET=qa). Nunca enrola, libera, bloquea ni desbloquea. */
 import { readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { TARGET, query, exec, close } from '../pkg/db.ts';
 
+const QA_MESSAGES = 'C0BT3HERYGN';   // Slack #qa-messages: lo que la mensajería de dev, qa y lab «manda»
+const ROOT = join(import.meta.dirname, '..', '..');
 const CANDADO = process.env.CANDADO_URL || 'http://127.0.0.1:5273';
 const PHONES = join(import.meta.dirname, '..', '..', 'candado', 'qa-phones.json');
 const args = process.argv.slice(2);
@@ -85,7 +91,38 @@ async function main() {
         console.log(`✓ hecho. Ahora: Cockpit → Harness → Backoffice, «lab», «Cambio de equipo por garantía» con comercio ${p.allied_id} y crédito ${ureq}.`);
         return;
     }
-    throw new Error('uso: bin/candado qa ready [--json] · bin/candado qa assign <solicitud> [--imei <listo>] [--yes]');
+    if (cmd === 'otp') {
+        const ureq = Number(args[1]);
+        if (!Number.isInteger(ureq) || ureq <= 0) throw new Error('uso: bin/candado qa otp <solicitud>');
+        const sw = (await query<{ id: number; status: string; new_imei: string; otp_phone: string; otp_sent_at: string | null }>(
+            `SELECT id, status, new_imei, otp_phone, otp_sent_at FROM device_swaps WHERE user_request_id = ? ORDER BY id DESC LIMIT 1`, [ureq]))[0];
+        if (!sw) throw new Error(`la solicitud ${ureq} no tiene ningún cambio pedido: pedilo en el backoffice («Cambiar equipo»)`);
+        if (sw.status !== 'pending_otp') console.error(`(el último cambio, ${sw.id}, está en ${sw.status}: el código ya no sirve)`);
+        const last4 = sw.new_imei.slice(-4), phone = String(sw.otp_phone || '').replace(/\D/g, '').slice(-7);
+        const sentAt = sw.otp_sent_at ? new Date(sw.otp_sent_at.replace(' ', 'T') + 'Z').getTime() : 0;
+        // La ventana sale de cuándo se mandó (con margen); un cambio ya cerrado no se espera.
+        const since = `${Math.max(10, Math.ceil((Date.now() - (sentAt || Date.now())) / 60_000) + 5)}m`;
+        const tries = sw.status === 'pending_otp' ? 20 : 1;
+        for (let i = 0; i < tries; i++) {
+            const out = execFileSync(join(ROOT, 'bin', 'pg'), ['slack', 'history', '--channel', QA_MESSAGES, '--since', since, '--grep', 'cambio de dispositivo', '--json'], { encoding: 'utf8' });
+            const msgs = (JSON.parse(out || '[]') || []) as { ts: string; text: string }[];
+            const hit = msgs
+                .filter((m) => Number(m.ts) * 1000 >= sentAt - 120_000)
+                .filter((m) => m.text.includes(`terminado en ${last4}`) || (phone && m.text.replace(/\D/g, '').includes(phone)))
+                .map((m) => ({ ts: Number(m.ts), code: /código (\d{6})/.exec(m.text)?.[1] }))
+                .filter((m) => m.code)
+                .sort((a, b) => b.ts - a.ts)[0];
+            if (hit) {
+                if (json) console.log(JSON.stringify({ ureq, swap: sw.id, status: sw.status, code: hit.code }));
+                else console.log(hit.code);
+                return;
+            }
+            if (i === 0) console.error(`esperando el código del cambio ${sw.id} (IMEI nuevo terminado en ${last4}) en Slack #qa-messages…`);
+            await new Promise((ok) => setTimeout(ok, 3000));
+        }
+        throw new Error(`no apareció en #qa-messages${tries > 1 ? ' en 60 s' : ''}: mirá el canal a mano (cambio ${sw.id}, IMEI nuevo terminado en ${last4})`);
+    }
+    throw new Error('uso: bin/candado qa ready [--json] · assign <solicitud> [--imei <listo>] [--yes] · otp <solicitud>');
 }
 
 main().catch((e) => { console.error('✗ ' + (e as Error).message); process.exitCode = 2; }).finally(() => close());

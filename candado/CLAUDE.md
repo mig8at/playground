@@ -525,7 +525,7 @@ enrolado). Candado no deja pedir un cambio si el actual tiene algo en cola (libe
 `bin/candado qa ready` lista los virtuales listos (de `/api/qa/inventory?fresh=1`) y si alguno ya es el equipo de un
 crédito en la base compartida; `bin/candado qa assign <solicitud> [--imei <listo>]` muestra qué cambiaría y, con `--yes`
 e `I_KNOW_THIS_TOUCHES_SHARED_DEV=1` exportado a mano, le pone a esa solicitud un listo como equipo actual (una fila de
-`user_request_products`) y lo anota en `qa-phones.json` (`credit`). Nunca enrola, libera, bloquea ni desbloquea. El
+`user_request_products`) y lo anota en `qa-phones.json` (`credit`). `bin/candado qa otp <solicitud>` trae el código del último cambio pedido: el backend sólo guarda el hash, así que se lee de Slack #qa-messages con `bin/pg slack history` (desde el 2026-12-09). Nunca enrola, libera, bloquea ni desbloquea. El
 recorrido de la demostración, en la tarea `cambio-imei-garantia` §«Cómo se comprueba». Medido el 2026-12-07: 16
 listos (varios de los que el +3 dejó en cola pasaron a listo después).
 
