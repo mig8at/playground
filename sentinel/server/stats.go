@@ -159,12 +159,25 @@ func (s *store) dense() map[Signal]*series {
 }
 
 // window suma un campo en [to − minutes, to), aunque cruce la medianoche.
+//
+// La fecha se formatea y se busca UNA vez por día que toca la ventana, no una por paso de 5 minutos: el resto del día
+// se suma derecho sobre el arreglo. Formatear en cada paso era casi todo el costo de una pasada (medido el 2026-12-09:
+// el servidor en ~270 % de CPU durante minutos al recargar, con `time.Time.Format` arriba del muestreo). Vale porque
+// Bogotá no cambia de hora: sumar 5 minutos siempre avanza un tramo.
 func window(m map[string]*[bucketsPerDay]int, to time.Time, minutes int) int {
 	n := 0
-	for t := to.Add(-time.Duration(minutes) * time.Minute); t.Before(to); t = t.Add(5 * time.Minute) {
+	steps := (minutes + 4) / 5 // los pasos de 5 minutos que entran en la ventana
+	t := to.Add(-time.Duration(minutes) * time.Minute)
+	for steps > 0 {
+		b := bucketOf(t)
+		k := min(steps, bucketsPerDay-b) // lo que queda de este día, o de la ventana
 		if arr := m[t.Format("2006-01-02")]; arr != nil {
-			n += arr[bucketOf(t)]
+			for _, v := range arr[b : b+k] {
+				n += v
+			}
 		}
+		steps -= k
+		t = t.Add(time.Duration(k) * 5 * time.Minute)
 	}
 	return n
 }
