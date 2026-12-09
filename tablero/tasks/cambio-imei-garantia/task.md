@@ -119,13 +119,14 @@ ramas: legacy-backend:CORE-654, frontend-monorepo:CORE-654, merchant-gateways:CO
   Depende de: quien maneje infrastructure y authz-policies — publicar el borrador de `artifacts/permisos-y-rutas.md`.
 - [x] Producción, backend: el release del 2026-12-09 ([#2278](pr:legacy-backend#2278)) se mergeó y `v0.6.77` se
   desplegó ese día; las dos migraciones de `device_swaps` corrieron (batch 260) y la tabla existe con
-  `old_product_id` y `new_product_id` (ver la pila).
-- [ ] Producción, pantalla: que el backoffice de producción se despliegue con la pestaña. El front del release
+  `old_product_id` y `new_product_id` (ver la pila). Revisado esa tarde: no dañó nada (errores del backend a la baja,
+  ninguno de base, solicitudes al mismo ritmo) y `device-swaps:retry` corre cada 10 minutos sin error.
+- [ ] **Próximo despliegue**, pantalla: que el backoffice de producción se despliegue con la pestaña. El front del release
   ([#1709](pr:frontend-monorepo#1709)) se mergeó, pero «Deploy Backoffice Production» falló en el escaneo de
   vulnerabilidades (`cross-spawn` 7.0.6, CVE-2026-137199, con arreglo en 7.1.0) y no llegó a publicar. Termina con ese
   despliegue en verde y la pestaña «Cambio de equipo» visible en la ficha de un comercio en producción.
   Depende de: quien maneje frontend-monorepo — subir `cross-spawn` o registrar la excepción, y volver a desplegar.
-- [ ] Producción, gateway: que las nueve rutas sean alcanzables. Hay dos caminos y sólo va uno:
+- [ ] **Próximo despliegue**, gateway: que las nueve rutas sean alcanzables. Hay dos caminos y sólo va uno:
   1. [infrastructure#464](https://github.com/Creditop-SAS/infrastructure/pull/464) (Joel, abierto, con el plan en
      verde): pasa `/legacy-api/backoffice/` de producción a cinco `{proxy+}` y con eso las publica sin enumerarlas;
   2. **PENDIENTE DE SUBIR**: la rama local `feat/CORE-654-device-swap-routes-prod` de infrastructure (commit
@@ -134,13 +135,13 @@ ramas: legacy-backend:CORE-654, frontend-monorepo:CORE-654, merchant-gateways:CO
      `artifacts/infrastructure-device-swap-routes-prod.patch`. Choca con #464: si #464 se mergea, se descarta.
   Termina con `GET …/merchants/{merchant}/devices` contestando 200 desde el backoffice de producción.
   Depende de: Miguel — subir la rama o esperar a #464; Joel — mergear #464.
-- [ ] Producción, permiso: que `imei-check` deje de estar negada. Es la única de las nueve que no está en
+- [ ] **Próximo despliegue**, permiso: que `imei-check` deje de estar negada. Es la única de las nueve que no está en
   `routes.json` de `main` de authz-policies; llega con
   [authz-policies#79](https://github.com/Creditop-SAS/authz-policies/pull/79) (`develop` → `main`, abierto) y el
   workflow «Release policies» sobre `main`. Los roles ya están en `main`: `operaciones` tiene `view_devices` y
   `swap_device`, `lectura` sólo `view_devices`. Termina con la revisión en vivo del IMEI nuevo dando verde en
   producción. Depende de: quien maneje authz-policies — mergear #79 y publicar.
-- [ ] Producción, gateway de bloqueo: llevar a `main` de merchant-gateways el motivo al liberar
+- [ ] **Próximo despliegue**, gateway de bloqueo: llevar a `main` de merchant-gateways el motivo al liberar
   ([#7](pr:merchant-gateways#7), sólo en `develop`; producción sigue en `v0.0.5` de junio) y desplegarlo. Termina con
   un cambio hecho desde el backoffice de producción que libera el equipo anterior sin quedar pendiente.
   Depende de: quien maneje merchant-gateways — el PR `develop` → `main` y el despliegue.
