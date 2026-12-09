@@ -15,6 +15,9 @@ export default defineConfig({
   server: {
     port: 5210,
     strictPort: true,
+    // Los datos que escribe la API no se vigilan: no son código. Sin `fsevents` instalado, Vite sondea archivo por
+    // archivo y gastaba CPU en reposo (medido el 2026-12-09: 8 % con 197 archivos en `.data`).
+    watch: { ignored: ['**/.data/**'] },
     proxy: { '/api': { target: 'http://127.0.0.1:5211', changeOrigin: false } },
   },
 })

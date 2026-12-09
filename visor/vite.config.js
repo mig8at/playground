@@ -20,6 +20,9 @@ export default defineConfig({
   plugins: [themeBoot, vue(), tailwindcss()],
   server: {
     port: Number(process.env.PORT) || 5193,
+    // Los datos que escribe la API no se vigilan: no son código. Sin `fsevents` instalado, Vite sondea archivo por
+    // archivo y gastaba CPU en reposo (el caso de Goldfish, medido el 2026-12-09; acá, 7.213 archivos en `.cache`).
+    watch: { ignored: ['**/.cache/**'] },
     proxy: {
       // Generoso: el primer mapa de una sección grande baja el árbol entero (4,8 MB en flujo-ecommerce).
       '/api': { target: `http://127.0.0.1:${apiPort}`, changeOrigin: false, timeout: 180000 },

@@ -263,6 +263,20 @@ cambio en tablero, harness, Jarvis, Designer o ecommerce.
 - ⚠ Después de reinstalar, macOS puede volver a pedir permiso para la carpeta Escritorio, y hasta que Miguel
   lo acepta el servidor del chat queda colgado: no es el código. Lo mismo con los de fondo (`chat-server`,
   `sentinel`) al instalarlos: el proceso vive y su log no dice nada hasta que se toca «Permitir».
+- ⚠ **Cockpit puede perder ese permiso SIN reinstalar, y nada falla a la vista** (medido el 2026-12-09, con Cockpit
+  abierto hacía 6 días): las apps que ya corrían siguieron sirviendo lo que tenían en memoria, pero su `index.html`
+  daba 500 (`EPERM: operation not permitted, open …/index.html` en `~/Library/Logs/cockpit-<app>.log`) y una app
+  reiniciada no volvía (`make: getcwd: Operation not permitted`, y después `Nothing to be done for '<app>'` en bucle,
+  porque `make` no puede leer el Makefile). `bin/cockpit restart <app> --wait` dijo «contesta de nuevo» para las que
+  tienen API de fondo aunque la interfaz no levantó. Antes de depurar una app que «no levanta», mirá ese log. La
+  causa no quedó identificada; levantar la app por fuera de Cockpit (`make <app>`) funciona, porque el permiso es
+  del proceso que la lanza.
+- ⚠ **Un Vite sin `fsevents` gasta CPU en reposo** (medido el 2026-12-09): `fsevents` es opcional y faltaba en
+  nueve apps aunque está en su `package-lock.json`; sin él, Vite en macOS sondea archivo por archivo, y con los
+  datos de la app adentro (723 informes en `goldfish/.runs`, 735 archivos en `knowledge-flow/.data`) quedaba en
+  20–30 % de CPU para siempre. `npm install` en la carpeta lo recupera (hay que reiniciar el proceso, no alcanza
+  con que Vite recargue su config), y la carpeta de datos va en `server.watch.ignored` de su `vite.config.js`.
+  Para ver a cuál le falta: `ls <app>/node_modules/fsevents`.
 - **El micrófono** (dictar en el chat): Cockpit concede sólo el micrófono a sus apps (`on_permission_request`), los
   iframes lo piden con `allow="microphone"`, y macOS pregunta una vez (`NSMicrophoneUsageDescription`, en
   `src-tauri/Info.plist`, que Tauri junta con el de la app). La transcripción la hace el servidor del chat con Whisper
