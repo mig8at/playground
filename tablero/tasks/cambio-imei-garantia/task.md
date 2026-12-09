@@ -81,6 +81,15 @@ ramas: legacy-backend:CORE-654, frontend-monorepo:CORE-654, merchant-gateways:CO
   Termina con el cambio en la pila: HTTP de cada paso, el estado final de los dos IMEI en la plataforma y la fila de
   `device_swaps`. ⚠ Un virtual listo está en Ready For Use; un equipo real del cambio estaría `Active`: liberar uno
   activo sigue sin medirse (pide un teléfono físico).
+- [ ] Frenar el cambio cuando el equipo actual todavía no se activó en Trustonic (Idle con «Ready For Use» en cola: un
+  celular que nunca se prendió, como uno dañado de fábrica). Hoy `DeviceSwapService::execute` lee la cola en
+  `status_old` pero sigue: enrola el nuevo, guarda y deja el cambio en `release_pending` con `DEVICE_INVALID_STATE` (pasó
+  con la 505585 en lab). Termina cuando (1) al buscar el crédito, al lado del IMEI actual se ve su estado en la
+  plataforma (activo · bloqueado · sin activar · no enrolado; el dato ya llega en `platform.transition` de
+  `device()`) y, si no se activó, el campo del IMEI nuevo queda apagado con el motivo; y (2) el backend corta en
+  `status_old` con ese mismo motivo, sin enrolar nada (la UI no alcanza: el estado cambia entre buscar y pedir).
+  Depende de: producto — si un crédito así no se cambia hasta que el teléfono se prenda, o se cambia igual y el anterior
+  se libera con `reason=SOLD_FOR_CASH` (la plataforma lo exige en Ready For Use y el gateway hoy no lo manda).
 - [ ] Mostrarle la pestaña a Joel y ajustar la forma si la quiere distinta.
   Depende de: Joel — su visto bueno.
 - [ ] Pedir el permiso nuevo en `authz-policies` y las rutas en el API gateway (infrastructure); termina con las
