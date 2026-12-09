@@ -10,6 +10,9 @@
 //  · LO VIEJO DEL DISCO (2026-12-08, Miguel: «borra las baldosas viejas del disco»): con la espera corta (MYCITY_BALDOSAS_GRACIA), después de
 //    pintar y borrar, en el disco queda EXACTAMENTE lo que nombra el índice —ni una baldosa vieja de más, ni una vigente de menos—; y al
 //    apagar y prender, el índice guardado está al día (la otra pared adentro) y el disco sigue igual a él;
+//  · EL LIENZO LIBRE (2026-12-08, Miguel: «sí, el lienzo libre»): con baldosas, el editor de la fachada de delante abre en color libre; un
+//    color que NO está en la paleta, un trazo con el ratón de verdad, y se guarda solo: la pieza pasa a WebP con baldosas del editor, la
+//    nueva llega al 3D al salir; y sin la reserva, el servidor no deja pintar (403);
 //  · otra pared guardada y el servidor apagado: al volver a prender, sin baldosas.json, las rehace DE LO GUARDADO con esa pared adentro.
 // Uso: node --import ./harness/pruebas/registrar-cache.mjs harness/pruebas/validar-baldosas-vivas.mjs [--captura=<png>]
 import {createServer} from 'vite';
@@ -76,10 +79,39 @@ try{const PUERTO=await libre();servidor=await levantar(PUERTO);const base=`http:
   const borra=JSON.parse(await p.evaluar(`(async()=>{${PARED}const r=await api({cambios:{[${JSON.stringify(R.pared.numero)}]:null}}),pz=${JSON.stringify(R.pared.pieza)},t0=performance.now();let vacia=null;
    for(let i=0;i<${VER_MAX*20+20};i++){await new Promise(r=>setTimeout(r,50));const I=await fetch('/pieles/1-3/baldosas.json').then(r=>r.json()),e=I.piezas[pz];if(String(e.b[1]).split(',').every(v=>!v)){vacia=performance.now()-t0;break;}}
    await new Promise(r=>setTimeout(r,1500));const e=d.baldosas;return JSON.stringify({ok:!!r.ok,vacia,dibujadas:e.dibujadas});})()`,{tiempo:30000}));
+  // (y en el 3D ya no se ve —2026-12-08: los murales que proyecta lib/recuadro3d.js la seguían mostrando—: lo que dibuja la pantalla en el centro
+  // de esa pared, antes rojo, ya no lo es)
+  if(CAPTURA)writeFileSync(CAPTURA.replace(/\.png$/,'-borrada.png'),Buffer.from(await p.captura(),'base64'));
+  R.rojoTrasBorrar=JSON.parse(await p.evaluar(`(()=>{const d=window.__demo,w=d.paredesTodas().find(w=>w.numero===${JSON.stringify(R.pared.numero)}),v=new d.THREE.Vector3(w.c.x+w.n[0]*.05,(w.y0||0)+w.alto/2,w.c.z+w.n[1]*.05).project(d.camera),R=d.renderer,c=R.domElement;d.render();
+   const gl=R.getContext(),x=Math.round((v.x+1)/2*gl.drawingBufferWidth),y=Math.round((v.y+1)/2*gl.drawingBufferHeight),px=new Uint8Array(4);gl.readPixels(x,y,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);return JSON.stringify([...px]);})()`));
+  {const [r,g,b]=R.rojoTrasBorrar;if(r>60&&r>2.5*Math.max(g,b))/* (rojo claro: con la sombra de la pared, el rojo salía 103, 2, 11) */falla('borrada, la pared se sigue viendo roja en el 3D',{px:R.rojoTrasBorrar});}
   R.borrada=borra.vacia;if(!borra.ok)falla('la base no borró la pared',borra);if(borra.vacia==null)falla('borrada, las baldosas de su fachada no quedan vacías',borra);
   // (lo viejo del disco: pasada la espera, sólo lo que nombra el índice)
   await espera(3000);const D1=disco(await fetch(`${base}/pieles/1-3/baldosas.json`).then(r=>r.json()));R.disco1=D1;
   if(D1.sobran)falla('pasada la espera, quedan baldosas viejas en el disco',D1);if(D1.faltan)falla('se borró una baldosa vigente',D1);}
+ // (4b) EL LIENZO LIBRE
+ if(R.pared?.pieza){const pz=R.pared.pieza;const ab=JSON.parse(await p.evaluar(`(async()=>{const d=window.__demo,w0=d.paredesTodas().find(w=>w.numero===${JSON.stringify(R.pared.numero)}),ws=d.paredesTodas().filter(w=>w.clase==='exterior'&&w.lote===w0.lote&&w.codigo===w0.codigo&&!w.plano);
+   const r=await d.pintarTodo(ws);for(let i=0;i<40&&!document.querySelector('.editor canvas');i++)await new Promise(r=>setTimeout(r,100));await new Promise(r=>setTimeout(r,500));
+   const cv=document.querySelector('.editor canvas'),b=cv?.getBoundingClientRect();return JSON.stringify({ok:!!r?.ok,razon:r?.razon,libre:!!d.editor?.libre,diseno:d.editor?.diseno,color:!!document.querySelector('.editor input[type=color]'),caja:b?[b.left,b.top,b.width,b.height]:null});})()`,{tiempo:30000}));
+  R.libre={abre:ab.libre};if(!ab.ok||!ab.libre||!ab.color)falla('con baldosas, el editor no abre en lienzo libre',ab);
+  else{const I0=await fetch(`${base}/pieles/1-3/baldosas.json`).then(r=>r.json()),antes=JSON.stringify(I0.piezas[pz].b);
+   await p.evaluar(`(()=>{const i=document.querySelector('.editor input[type=color]');i.value='#12a4ff';i.dispatchEvent(new Event('input',{bubbles:true}));return 1;})()`);
+   const [cx,cy,cw,ch]=ab.caja,y=cy+ch*.5,M=(type,x,yy,extra={})=>p.cdp('Input.dispatchMouseEvent',{type,x,y:yy,button:'left',buttons:type==='mouseReleased'?0:1,clickCount:1,...extra});
+   for(let k=0;k<6;k++){const yy=y+(k-3)*8;await M('mouseMoved',cx+cw*.25,yy,{buttons:0});await M('mousePressed',cx+cw*.25,yy);for(let t=1;t<=20;t++)await M('mouseMoved',cx+cw*(.25+.5*t/20),yy);await M('mouseReleased',cx+cw*.75,yy);}
+   const g=JSON.parse(await p.evaluar(`(async()=>{const d=window.__demo;for(let i=0;i<60&&!/En vivo|No se/.test(d.editor?.estado||'');i++)await new Promise(r=>setTimeout(r,100));return JSON.stringify({estado:d.editor?.estado});})()`,{tiempo:20000}));
+   const I1=await fetch(`${base}/pieles/1-3/baldosas.json`).then(r=>r.json()),e1=I1.piezas[pz],vs=Object.values(e1.b).flatMap(v=>String(v).split(',')).filter(Boolean);
+   Object.assign(R.libre,{estado:g.estado,ext:e1.ext,cambio:JSON.stringify(e1.b)!==antes,webp:vs.filter(v=>v.endsWith('.webp')).length,png:vs.filter(v=>!v.endsWith('.webp')).length});
+   if(!/En vivo/.test(g.estado||''))falla('el lienzo libre no se guardó',g);if(!R.libre.cambio||e1.ext!=='webp'||!R.libre.webp)falla('lo pintado libre no llegó a las baldosas en WebP',R.libre);
+   if(CAPTURA)writeFileSync(CAPTURA.replace(/\.png$/,'-editor.png'),Buffer.from(await p.captura(),'base64'));
+   // (salir —Esc—: se suelta la reserva; en el 3D, la baldosa nueva)
+   await p.cdp('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});await p.cdp('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+   const sa=JSON.parse(await p.evaluar(`(async()=>{const d=window.__demo;for(let i=0;i<50&&d.editor;i++)await new Promise(r=>setTimeout(r,100));const I=await fetch('/pieles/1-3/baldosas.json').then(r=>r.json()),e=I.piezas[${JSON.stringify(pz)}],ni=Math.ceil(e.cols/I.lado),B=String(e.b[1]).split(',');let ve=null;const t0=performance.now();
+    for(let i=0;i<80&&ve==null;i++){if(B.some((v,k)=>v&&v.endsWith('.webp')&&d.baldosaInfo(${JSON.stringify(pz)},1,k%ni,Math.floor(k/ni))?.cargada))ve=performance.now()-t0;else await new Promise(r=>setTimeout(r,100));}return JSON.stringify({cerrado:!d.editor,ve});})()`,{tiempo:20000}));
+   R.libre.ve=sa.ve;if(!sa.cerrado)falla('el editor libre no se cerró con Esc',sa);if(sa.ve==null)falla('al salir, lo pintado libre no se ve en el 3D',sa);
+   await espera(600);if(CAPTURA)writeFileSync(CAPTURA.replace(/\.png$/,'-libre.png'),Buffer.from(await p.captura(),'base64'));
+   // (sin la reserva —ya soltada—, el servidor no deja)
+   const sin=await fetch(`${base}/api/baldosas/libre`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ciudad:'1|3',usuario:'prueba-baldosas',diseno:ab.diseno,pieza:pz,x:0,y:0,w:2,h:2,rgba:Buffer.alloc(16,255).toString('base64')})});R.libre.sinReserva=sin.status;
+   if(sin.status!==403)falla('sin la reserva, el servidor dejó pintar libre',{status:sin.status,txt:(await sin.text()).slice(0,120)});}}
  // (5) otra pared guardada, el servidor apagado y sin baldosas.json: al prender, las rehace de lo guardado
  const otra=JSON.parse(await p.evaluar(`(async()=>{${PARED}const w=d.paredesTodas().filter(w=>w.clase==='exterior'&&typeof w.lote==='number'&&!w.plano&&w.ancho>3)[5];const r=await guardar(w,6);await new Promise(r=>setTimeout(r,2500));return JSON.stringify({numero:w.numero,pieza:'F'+w.lote+'-'+w.codigo,ok:!!r.ok});})()`,{tiempo:30000}));
  await p.cerrar();await servidor.close();servidor=null;
@@ -93,6 +125,6 @@ try{const PUERTO=await libre();servidor=await levantar(PUERTO);const base=`http:
  if(p.errores.length)falla('errores de la página',{e:[...new Set(p.errores)].slice(0,3)});}
 catch(e){falla('la prueba se cayó',{e:String(e?.stack||e).slice(0,400)});}
 finally{await nav?.cerrar();await servidor?.close();rmSync(DATOS,{recursive:true,force:true});}
-console.log(`baldosas vivas · el servidor hizo el índice de la ciudad (${R.piezas??'—'} piezas, vacías) en ${R.msIndice??'—'} ms · la pared ${R.pared?.numero??'—'} guardada por otro: ${R.baldosasPared??'—'} baldosas de ${R.pared?.pieza??'—'}, aviso a los ${R.aviso!=null?(R.aviso/1000).toFixed(2):'—'} s, en el atlas a los ${R.ve!=null?(R.ve/1000).toFixed(2):'—'} s (máximo ${VER_MAX}) · pedidos de paredes: ${R.pedidosParedes??'—'} (antes de editar, ${R.enteras??'—'} para traerla entera) · borrada, vacías a los ${R.borrada!=null?(R.borrada/1000).toFixed(2):'—'} s · repintada: ${R.repintada?`${R.repintada.durante} viejas durante la espera, ${R.repintada.despues} después (${R.repintada.vivas} vigentes)`:'—'} · borrada y pasada la espera, en el disco ${R.disco1?`${R.disco1.hay} baldosas, las ${R.disco1.vivas} del índice`:'—'}; al prender con el índice, ${R.alDia??'—'} de la otra pared y ${R.disco2?`${R.disco2.sobran} de más, ${R.disco2.faltan} de menos`:'—'} · al prender sin índice, rehechas de lo guardado en ${R.msRehacer??'—'} ms (${R.rehechas??'—'} baldosas de la otra pared)`);
+console.log(`baldosas vivas · el servidor hizo el índice de la ciudad (${R.piezas??'—'} piezas, vacías) en ${R.msIndice??'—'} ms · la pared ${R.pared?.numero??'—'} guardada por otro: ${R.baldosasPared??'—'} baldosas de ${R.pared?.pieza??'—'}, aviso a los ${R.aviso!=null?(R.aviso/1000).toFixed(2):'—'} s, en el atlas a los ${R.ve!=null?(R.ve/1000).toFixed(2):'—'} s (máximo ${VER_MAX}) · pedidos de paredes: ${R.pedidosParedes??'—'} (antes de editar, ${R.enteras??'—'} para traerla entera) · borrada, vacías a los ${R.borrada!=null?(R.borrada/1000).toFixed(2):'—'} s · repintada: ${R.repintada?`${R.repintada.durante} viejas durante la espera, ${R.repintada.despues} después (${R.repintada.vivas} vigentes)`:'—'} · lienzo libre: ${R.libre?`${R.libre.estado||'—'}, la pieza en ${R.libre.ext||'—'} (${R.libre.webp??'—'} baldosas del editor), en el 3D a los ${R.libre.ve!=null?(R.libre.ve/1000).toFixed(2)+' s':'—'} de salir, sin reserva ${R.libre.sinReserva??'—'}`:'—'} · borrada y pasada la espera, en el disco ${R.disco1?`${R.disco1.hay} baldosas, las ${R.disco1.vivas} del índice`:'—'}; al prender con el índice, ${R.alDia??'—'} de la otra pared y ${R.disco2?`${R.disco2.sobran} de más, ${R.disco2.faltan} de menos`:'—'} · al prender sin índice, rehechas de lo guardado en ${R.msRehacer??'—'} ms (${R.rehechas??'—'} baldosas de la otra pared)`);
 console.log(`fallas: ${[...fallas.values()].reduce((a,f)=>a+f.n,0)}`);for(const [k,f] of fallas)console.log(`  ${f.n}\t${k}\n${f.ej.map(e=>'        '+JSON.stringify(e)).join('\n')}`);
 process.exit(fallas.size?1:0);

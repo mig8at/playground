@@ -27,7 +27,7 @@ export const BALDOSAS_J={atlas:4096,margen:2,cerca:45,medio:150,finoDespues:30,c
 export function crearBaldosas(X){
  const activa=typeof location!=='undefined'&&new URLSearchParams(location.search).get('baldosas')==='1';
  const E={activa,avisos:0,cambiadas:0,bytesAvisos:0,marca:0,paredes:0,lugares:0,pedidas:0,listas:0,bytes:0,errores:0,soltadas:0,dibujadas:0,visibles:0,t0:0,tIndice:null,tPrimera:null,asentado:null,quieren:0,faltan:0};
- let anunciada=false,estabaViva=false;const porNum=new Map();
+ let anunciada=false,estabaViva=false,antesEd=null,antesG=null;const porNum=new Map();
  let mundo=null,I=null,ws=[],rt=null,malla=null,aSlot=null,reloj=0,lado=128,S=BALDOSAS_J.atlas,porFila=0;
  const lugares=new Map()/* clave → {k: lugar, uso} */,libres=[],pidiendo=new Set(),listasParaSubir=[];let enCurso=0,cola=[];
  const _fr=new THREE.Frustum(),_m=new THREE.Matrix4(),_esf=new THREE.Sphere(),_v=new THREE.Vector3();
@@ -94,7 +94,8 @@ export function crearBaldosas(X){
  async function empezar(W){E.t0=performance.now();E.tEmpezar=E.t0;let r=null;try{const q=await fetch(`/pieles/${X.seed.value}-${X.team.value}/baldosas.json`);if(q.ok)r=await q.json();}catch{}
   if(X.world!==W||!r)return;I=r;E.marca=r.marca||0;anunciada=false;porNum.clear();E.tIndice=performance.now()-E.t0;armar(W);const tp=performance.now();paredes();E.msPiezas=Math.round(performance.now()-tp);}
  function update(dt){if(!activa)return;const W=X.world;if(W!==mundo){limpiar();mundo=W;Object.assign(E,{paredes:0,pedidas:0,listas:0,bytes:0,errores:0,soltadas:0,dibujadas:0,visibles:0,tIndice:null,tPrimera:null,asentado:null,asentadoCerca:null,conAlgo:null});if(W&&X.player&&X.renderer)empezar(W);return;}
-  if(X.grafitis?.group){const ed=!!X.editando;X.grafitis.group.visible=ed;if(malla)malla.visible=!ed;}/* (una sola pintura a la vista: ver arriba) */
+  if(X.grafitis?.group){const ed=!!X.editando;X.grafitis.group.visible=ed;if(malla)malla.visible=!ed;/* (una sola pintura a la vista: ver arriba) */
+   /* (y los murales que lib/recuadro3d.js proyecta sobre los edificios —no cuelgan del grupo: esconderlo no los quita; una pared borrada seguía viéndose—) */if(ed!==antesEd||X.grafitis!==antesG){antesEd=ed;antesG=X.grafitis;X.recuadro?.setMurales(ed?X.grafitis.murales:[]);}}
   if(!I||!malla)return;
   // (con la conexión lista —o de nuevo, tras caerse—: desde qué marca avisarme)
   const viva=!!X.presencia?.conectado;if(viva&&!estabaViva)anunciada=false;estabaViva=viva;if(viva&&!anunciada)anunciada=!!X.presencia.enviar({baldosasDesde:E.marca});

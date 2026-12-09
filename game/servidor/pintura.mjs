@@ -283,6 +283,13 @@ function murales(db,q,plano,pixeles,google=null,avisa=st=>st){
    return tx(()=>{const conflictos=d.paredes.map(n=>choque(o.ciudad,n,o.usuario,d.id,ahora,d.privado)).filter(Boolean);if(conflictos.length)return {ok:false,razon:'Perdiste la reserva de alguna pared.',conflictos};
     for(const [n,s] of Object.entries(o.cambios||{}))Q.bor_pone.run(d.id,n,s.h,s.cols,s.rows,s.t);if(typeof o.titulo==='string'&&o.titulo.trim())Q.titulo.run(o.titulo.trim().slice(0,DISENO.titulo),d.id);/* (el título se cambia en el editor) */
     reservar(o.ciudad,d,o.usuario,ahora);return {ok:true,reservaHasta:vence(ahora)};});},
+  // EL LIENZO LIBRE (2026-12-08, Miguel: «sí, el lienzo libre» —servidor/pieles.mjs POST /api/baldosas/libre—): ¿puede este usuario pintar
+  // ahora las paredes de este diseño? Lo mismo que revisa un borrador —quién es, que el diseño sea suyo y en borrador, que no haya perdido la
+  // reserva— y la renueva. {ciudad, usuario, token, diseno} → {ok, paredes: [numero]} | {ok: false, razon}
+  reservaDe(o,ahora=new Date().toISOString()){const mal=base(o);if(mal)return {ok:false,razon:mal};const d=fila(Q.diseno.get(o.diseno|0));
+   if(!d||d.autor!==o.usuario||d.estado!=='borrador')return {ok:false,razon:'Ese borrador no es tuyo.'};
+   return tx(()=>{/* (a diferencia de un borrador —que se retoma si nadie la tomó—, lo libre es público ya: la reserva tiene que seguir siendo de este diseño) */const sin=d.paredes.filter(n=>{const r=Q.reserva.get(o.ciudad,n);return !r||r.vence<=ahora||r.diseno!==d.id;});if(sin.length)return {ok:false,razon:'Ya no tienes reservadas estas paredes: vuelve a abrirlas para pintar.',sin};
+    reservar(o.ciudad,d,o.usuario,ahora);return {ok:true,paredes:d.paredes.map(String),reservaHasta:vence(ahora)};});},
   // Publica el borrador de una vez: reemplaza lo que había en esas paredes. {ciudad, usuario, diseno}
   publicar(o,ahora=new Date().toISOString()){const mal=base(o);if(mal)return {ok:false,razon:mal};const d=fila(Q.diseno.get(o.diseno|0));
    if(!d||d.autor!==o.usuario||d.estado!=='borrador')return {ok:false,razon:'Ese borrador no es tuyo.'};const B=Q.bor.all(d.id);

@@ -98,7 +98,7 @@ async function avisos({p,piezas,PUERTO}){
  chequeo(a1.ms!=null&&a1.ms<=2500,`el aviso llegó a los ${a1.ms!=null?(a1.ms/1000).toFixed(2)+' s':'— (no llegó)'} (cada tic de pintura es de 1 s)`);
  chequeo(c1.ms!=null,`la baldosa nueva está en el atlas a los ${c1.ms!=null?((a1.ms+c1.ms)/1000).toFixed(2)+' s':'— (no llegó)'} del trazo · se bajaron ${e1.pedidas-e0.pedidas} baldosas, ${((e1.bytes-e0.bytes)/1024).toFixed(1)} KB · el aviso pesó ${e1.bytesAvisos-e0.bytesAvisos} bytes`);
  chequeo(vieja||c1.ms===0,'mientras llegaba, se dibujó la versión vieja (no cayó al detalle grueso)');
- if(COLOR){chequeo(r1.formato?.editor>0&&!r1.formato.png&&!String(v1).includes('.'),`las baldosas del editor se guardaron en WebP (versión ${v1}; ${r1.formato?.png??'—'} en PNG)`);
+ if(COLOR){chequeo(r1.formato?.editor>0&&!r1.formato.png&&String(v1).endsWith('.webp'),`las baldosas del editor se guardaron en WebP (versión ${v1}; ${r1.formato?.png??'—'} en PNG)`);
   const q=await info(F.id,1,T.i,T.j),cu=JSON.parse(await p.evaluar(`(async()=>{const {baldosaDe}=await import('/src/engine/baldosas-calculo.js'),M=await window.__ed.original(${JSON.stringify(F.id)}),E=baldosaDe(M,1,${T.i},${T.j},false);
    const r=await fetch('/pieles/1-3/b/${q.k}'),tipo=r.headers.get('content-type'),bm=await createImageBitmap(await r.blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'}),c=new OffscreenCanvas(bm.width,bm.height),x=c.getContext('2d');x.drawImage(bm,0,0);const D=x.getImageData(0,0,bm.width,bm.height).data;
    let dif=0,n=0,alfa=0;for(let k=0;k<D.length;k+=4){if((D[k+3]>127)!==(E.rgba[k+3]>127)){alfa++;continue;}if(!E.rgba[k+3])continue;n++;dif+=(Math.abs(D[k]-E.rgba[k])+Math.abs(D[k+1]-E.rgba[k+1])+Math.abs(D[k+2]-E.rgba[k+2]))/3;}

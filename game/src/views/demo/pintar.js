@@ -3,12 +3,13 @@ import {ref} from 'vue';
 // crearPintar(X): X es lo que la vista le presta —cada X.nombre se lee (y, si lleva set, se cambia) al usarlo—; devuelve lo que la vista usa de acá.
 import {trazarDivision,plantaDe,cajasDeDivisiones,paredesDeDivisiones} from '../../engine/divisiones.js';
 import * as THREE from 'three';
-import {leerMurales,sincronizarIndice,accionMural,leerMarca,leerParedes,esMarca} from '../../lib/pinturaGuardada.js';
+import {leerMurales,sincronizarIndice,accionMural,leerMarca,leerParedes,esMarca,sesionGuardada} from '../../lib/pinturaGuardada.js';
+import {crearEditorBaldosas} from '../../lib/editorBaldosas.js';
 import {createGrafitis,texturaMural} from '../../lib/grafitis3d.js';
 import {etiquetar} from '../../lib/capas3d.js';
 import {validarDiseno,lienzoDeDiseno,lienzoDesplegado,componerDiseno,partirDiseno,estadoDePared} from '../../engine/murales.js';
 import {conCaras,caraDe} from '../../engine/casas-muros.js';
-import {lienzoDe,huellaDePared,DETALLE} from '../../engine/grafiti.js';
+import {lienzoDe,huellaDePared,DETALLE,mascaraDe} from '../../engine/grafiti.js';
 import {textoPared,porRayo} from '../../lib/recuadro3d.js';
 
 export function crearPintar(X){
@@ -156,11 +157,38 @@ async function abrirEditor(){if(!X.seleccion.length||X.editor.value)return;const
   if(!r.ok){const c=r.conflictos?.[0];avisoSel=c?(c.razon==='reservada'?`Una pared la está usando ${c.usuario}`:`Una pared está protegida hasta el ${fecha(new Date(c.hasta))}`):r.razon;actualizarLetrero();return r;}
   d={id:r.diseno,titulo:'Mural',paredes:ns,borrador:{}};X.murales.mios=[...(X.murales.mios||[]),d];}
  const base=Object.keys(d.borrador||{}).length?d.borrador:X.pintado;
- X.editor.value={Z,diseno:d.id,titulo:d.titulo,inicial:componerDiseno(Z,base),paredes:ws.length,estado:'Borrador · reservado 30 min'};X.controls?.unlock();}
-async function guardarEditor(g,titulo){const E=X.editor.value;if(!E)return null;const cambios=partirDiseno(E.Z,g),r=await accionMural(X.seed.value,X.team.value,X.yo,{accion:'borrador',diseno:E.diseno,cambios,titulo});
+ const libre=X.conBaldosas&&ws.every(w=>w.clase==='exterior')?await libreDe(Z).catch(()=>null):null;/* (con baldosas y por fuera: el lienzo libre) */
+ X.editor.value={Z,diseno:d.id,titulo:d.titulo,inicial:componerDiseno(Z,base),paredes:ws.length,estado:libre?'Lienzo libre · reservado 30 min':'Borrador · reservado 30 min',...(libre?{libre}:{})};X.controls?.unlock();}
+// EL LIENZO LIBRE (2026-12-08, Miguel: «sí, el lienzo libre»): con baldosas (X.conBaldosas) y paredes de afuera, el editor pinta con
+// cualquier color (components/EditorMural.vue, prop libre). Lo que ya hay sale de los ORIGINALES de las piezas —una fachada entera de un
+// edificio, o una pared de casa (servidor/pieles.mjs)—, no de la pintura de paleta. Guardar manda cada pieza tocada en baldosas WebP
+// codificadas acá (lib/editorBaldosas.js → POST /api/baldosas/libre): el servidor revisa la reserva y pega SÓLO dentro de mis paredes; es
+// público ya —no hay borrador—. Salir o «publicar» guarda y suelta la reserva (accionMural publicar reemplazaría las paredes con la paleta).
+// En cada pared, su lugar en la pieza: el de engine/murales.js lienzoDeDiseno con todas las paredes de su fachada (como servidor/rutas.mjs).
+let edLibre=null,edCiudad='';
+const editorLibre=()=>{const c=X.seed.value+'|'+X.team.value;if(!edLibre||edCiudad!==c){edCiudad=c;edLibre=crearEditorBaldosas({ciudad:c,calidad:80,ruta:'/api/baldosas/libre',libre:true,extra:()=>{const ses=sesionGuardada();return {usuario:X.yo,token:ses?.usuario===X.yo?ses.token:null,diseno:X.editor.value?.diseno};}});}return edLibre;};
+function enPieza(w){if(w.clase!=='exterior'||w.lote==null)return null;if(typeof w.lote!=='number'||w.plano){const L=lienzoDe(w);return {pieza:String(w.numero),c0:0,f0:0,cols:L.cols,rows:L.rows,mascara:mascaraDe(w)};}
+ const fach=X.paredes.filter(x=>x.clase==='exterior'&&x.lote===w.lote&&x.codigo===w.codigo&&!x.plano),pa=lienzoDeDiseno(PM(),fach).partes.find(p=>p.numero===w.numero);return pa?{pieza:'F'+w.lote+'-'+w.codigo,c0:pa.c0,f0:pa.f0,cols:pa.cols,rows:pa.rows,mascara:mascaraDe(w)}:null;}
+// (lo que ya tiene lo elegido, a todo color, en el lienzo del editor: cada pared copiada de su pieza)
+async function libreDe(Z){const E=editorLibre(),out=new Uint8ClampedArray(Z.cols*Z.rows*4);
+ for(const pz of Z.partes||[]){const w=paredDe(pz.numero),u=w&&enPieza(w);if(!u||u.cols!==pz.cols||u.rows!==pz.rows)continue;const M=await E.original(u.pieza);
+  for(let f=0;f<u.rows;f++){const s=((u.f0+f)*M.cols+u.c0)*4;out.set(M.rgba.subarray(s,s+u.cols*4),((pz.f0+f)*Z.cols+pz.c0)*4);}}
+ return {rgba:out};}
+// (guardar el lienzo libre: por pieza, el rectángulo que cubre mis paredes —sólo si cambió algo— → {ok, razon?, piezas, baldosas})
+async function guardarLibre(E,rgba){const Ed=editorLibre(),por=new Map();
+ for(const pz of E.Z.partes||[]){const w=paredDe(pz.numero),u=w&&enPieza(w);if(!u||u.cols!==pz.cols||u.rows!==pz.rows)continue;(por.get(u.pieza)||por.set(u.pieza,[]).get(u.pieza)).push({pz,u});}
+ let piezas=0,baldosas=0;
+ for(const [pieza,l] of por){const M=await Ed.original(pieza),x0=Math.min(...l.map(o=>o.u.c0)),y0=Math.min(...l.map(o=>o.u.f0)),x1=Math.max(...l.map(o=>o.u.c0+o.u.cols)),y1=Math.max(...l.map(o=>o.u.f0+o.u.rows)),w=x1-x0,h=y1-y0;
+  const R=new Uint8Array(w*h*4),K=new Uint8Array(w*h);let cambia=false;
+  for(const {pz,u} of l)for(let f=0;f<u.rows;f++)for(let c=0;c<u.cols;c++){if(!u.mascara[f*u.cols+c])continue;const de=((pz.f0+f)*E.Z.cols+pz.c0+c)*4,a=((u.f0+f-y0)*w+u.c0+c-x0),m=((u.f0+f)*M.cols+u.c0+c)*4;
+   R[a*4]=rgba[de];R[a*4+1]=rgba[de+1];R[a*4+2]=rgba[de+2];R[a*4+3]=rgba[de+3]?255:0;K[a]=1;if(!cambia&&(R[a*4+3]!==M.rgba[m+3]||R[a*4+3]&&(R[a*4]!==M.rgba[m]||R[a*4+1]!==M.rgba[m+1]||R[a*4+2]!==M.rgba[m+2])))cambia=true;}
+  if(!cambia)continue;try{const r=await Ed.pintar(pieza,{x:x0,y:y0,w,h,rgba:R,mascara:K});piezas++;baldosas+=r.c?.length||0;}catch(e){return {ok:false,razon:e.razon||e.message};}}
+ return {ok:true,piezas,baldosas};}
+async function guardarEditor(g,titulo){const E=X.editor.value;if(!E)return null;
+ if(g?.rgba){const r=await guardarLibre(E,g.rgba);if(X.editor.value===E)E.estado=r.ok?`En vivo ${new Date().toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'})}`:(r.razon||'No se pudo guardar');return r;}const cambios=partirDiseno(E.Z,g),r=await accionMural(X.seed.value,X.team.value,X.yo,{accion:'borrador',diseno:E.diseno,cambios,titulo});
  if(X.editor.value===E)E.estado=r.ok?`Guardado ${new Date().toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'})}`:(r.razon||'No se pudo guardar');
  const d=(X.murales.mios||[]).find(x=>x.id===E.diseno);if(r.ok&&d){d.borrador=cambios;d.titulo=titulo||d.titulo;}return r;}
-async function salirEditor(g,titulo){await guardarEditor(g,titulo);X.editor.value=null;ponerPropios();actualizarLetrero();soltarDirecto();}
+async function salirEditor(g,titulo){const E=X.editor.value;await guardarEditor(g,titulo);if(g?.rgba&&E){await accionMural(X.seed.value,X.team.value,X.yo,{accion:'soltar',diseno:E.diseno});X.murales.mios=(X.murales.mios||[]).filter(d=>d.id!==E.diseno);}/* (libre: ya es público; la reserva se suelta) */X.editor.value=null;ponerPropios();actualizarLetrero();soltarDirecto();}
 // PINTAR TODO, SIN ELEGIR (2026-11-28, Miguel: «quitar la selección de espacios: si selecciono un carro, una vivienda o un edificio, que pueda
 // pintarlo todo… que me muestre toda la fachada que pueda pintar, sin necesidad de seleccionar»): de la pregunta se pasa derecho al editor con
 // TODAS las paredes pintables de lo elegido —el edificio desarmado, la casa, el apartamento—. Si alguna la tiene otro mural —reservada o
@@ -175,7 +203,7 @@ async function pintarTodo(ws){ws=(ws||[]).filter(Boolean);if(!ws.length||X.edito
 async function soltarMios(){let n=0;for(const d of [...(X.murales.mios||[])]){const r=await accionMural(X.seed.value,X.team.value,X.yo,{accion:'soltar',diseno:d.id});if(r?.ok!==false)n++;}X.murales.mios=[];ponerPropios();return n;}
 // (soltar el borrador abierto sin guardarlo —y su reserva—: para las pruebas, que no deben dejar paredes tomadas)
 async function descartarEditor(){const E=X.editor.value;if(!E)return false;await accionMural(X.seed.value,X.team.value,X.yo,{accion:'soltar',diseno:E.diseno});X.editor.value=null;X.murales.mios=(X.murales.mios||[]).filter(d=>d.id!==E.diseno);ponerPropios();soltarDirecto();return true;}
-async function publicarEditor(g,titulo){const E=X.editor.value;const r0=await guardarEditor(g,titulo);if(!r0?.ok)return;const r=await accionMural(X.seed.value,X.team.value,X.yo,{accion:'publicar',diseno:E.diseno});
+async function publicarEditor(g,titulo){const E=X.editor.value;if(g?.rgba)return salirEditor(g,titulo);/* (libre: guardar ya es publicar) */const r0=await guardarEditor(g,titulo);if(!r0?.ok)return;const r=await accionMural(X.seed.value,X.team.value,X.yo,{accion:'publicar',diseno:E.diseno});
  if(!r.ok){E.estado=r.razon||'No se pudo publicar';return;}X.editor.value=null;X.seleccion=[];X.seleccionN.value=0;X.adentroSel.value=false;zonaSel=null;X.murales.mios=(X.murales.mios||[]).filter(d=>d.id!==E.diseno);await cargarPintura();actualizarLetrero();soltarDirecto();}
 let ultimoEvento=null;const actualizarLetrero=()=>{if(ultimoEvento)senalarRaton(ultimoEvento);else{const w=X.seleccion[0];X.pared.value=w?letreroDe(w,null):null;}};
 function letreroDe(w,P){const base={id:w.id,...textoPared(w,P,false),...muralDe(w)};
