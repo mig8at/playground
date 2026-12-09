@@ -400,10 +400,9 @@ func boLenderCosts(c *bo.Client, a boArgs) error {
 	if err != nil {
 		return err
 	}
-	cols := map[string]string{
-		"admin-pct": "administrative_costs_percentage", "admin-fixed": "administrative_fixed_value", "iva": "iva",
-		"commission": "comission_percentage", "life-pct": "life_insurance_percentage", "life-fixed": "life_insurance_fixed",
-		"guarantee-pct": "guarantee_fund_percentage",
+	cols := map[string]string{} // --admin-pct → su columna: las claves del archivo de apply, con guión
+	for k, col := range boCostKeys {
+		cols[strings.ReplaceAll(k, "_", "-")] = col
 	}
 	values := map[string]any{}
 	for flag, col := range cols {

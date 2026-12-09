@@ -217,3 +217,10 @@ json: sentinel/server/techops.go *                                   # sólo lee
 candado
 # Luhn: el nombre propio del algoritmo del dígito de control del IMEI (harness/dev/case.ts, candado/, 2026-12-02)
 luhn
+# bo (cmd/pg/backoffice*.go, 2026-12-09): `storefront` es inglés; `kam` es Key Account Manager, como lo nombra la API de
+# merchant-api; `trustonic` es el proveedor del bloqueo de equipos; `tac` es el Type Allocation Code de un IMEI
+storefront kam trustonic tac tacs
+# las claves de las reglas de la salud (`merchant_health_rules.key`) y los campos de la API del backoffice de Creditop
+# (legacy-backend, Modules/Backoffice): su contrato, no el nuestro. «Sesión» es el título de un grupo de la ayuda, texto que se ve
+json: cmd/pg/backoffice.go sin_puntos_de_venta sin_entidades lender_fuera_del_comercio lender_sin_credencial entidad_sin_claves datacredito_sin_reglas duras_sin_reglas creditopx_sin_costo_administrativo sin_disparador sin_frecuencia sin_usuarios pdv_sin_direccion sin_logo imei_sin_bloqueo imei_sin_tenant Sesión
+json: cmd/pg/backoffice_config.go configuraciones

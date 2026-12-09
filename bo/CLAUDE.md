@@ -36,10 +36,22 @@ cookie de la sesión:
   `http://127.0.0.1:5177`). Su login local acepta cualquier correo sin Cognito, así que no hay `connect` ni Llavero: `bo`
   entra solo en cada corrida (como `BO_LOCAL_EMAIL`, por defecto `bo-local@creditop.com`). Es donde se prueba lo que escribe.
 
-## Local: lo que tiene que estar arriba
+## Local: `make bo-local` lo levanta
 
-Medido el 2026-12-09, con el `main` de cada repo (los clones de `github/` traían un `main` viejo: el fetch por SSH falla
-en silencio; se trae por https con `gh`):
+`make bo-local` (o `bin/bo-local`) levanta lo que esté abajo, en orden, y termina probando que el backoffice deje entrar
+(~15 s con todo compilado). `CMD=status` dice qué está arriba y de qué commit de `main` es cada copia (`ARGS=--fetch`:
+cuántos commits se atrasó); `CMD=down` baja lo propio y deja los mocks del harness (`ARGS=--all` los baja también);
+`CMD=logs ARGS=<pieza>`; `CMD=update` trae `main` a las tres copias, vuelve a poner el atajo local de legacy y recompila
+merchant-api (avisa si cambió `composer.lock`, `pnpm-lock.yaml` o hay migraciones nuevas: eso no lo hace solo).
+
+Las copias de los repos son worktrees sobre `main`, sin rama, en `~/Desktop/CREDITOP/github/<repo>-bo-local`
+(`frontend-monorepo`, `legacy-backend`, `merchant-api`): no se commitea desde ahí. El atajo local de legacy es
+[`local/legacy-local-staff.patch`](local/legacy-local-staff.patch) y queda aplicado sin commitear. Los logs, los pid, el
+binario de merchant-api y la base de Temporal, en `~/.cache/my-tools/bo-local`. Necesita Docker con el sail de
+legacy-backend arriba (la base local) y el Postgres de merchant-api (`merchant-api-local-postgres-1`, lo prende solo).
+
+Lo que levanta, y por qué cada pieza (medido el 2026-12-09, con el `main` de cada repo; los clones de `github/` traían un
+`main` viejo: el fetch por SSH falla en silencio, se trae por https con `gh`, que es lo que hace `update`):
 
 | pieza | dónde | lo que no es obvio |
 |---|---|---|
@@ -55,7 +67,49 @@ La pantalla «Crear comercio» pide lo mínimo y dice que lo demás lo señala l
 dice qué le falta después»). La salud es la lista ordenada de `merchant_health_rules` (columna `sort`): primero lo que
 impide operar (`blocks`), cada regla con la pestaña que la arregla. Con eso, el alta por consola es:
 
-**`bo merchant setup` hace los pasos 1 a 6 de una vez**, en este orden, y salta lo que ya está (con un comercio que ya
+### El alta por archivo: `bo apply` y `bo export`
+
+**Lo más simple para armar o completar un comercio es un archivo**: `bo apply <archivo.json>` lo lleva a lo que el archivo
+describe, en el orden de la salud, y cierra mostrándola. Un comando, sin saber el orden ni las banderas de cada paso.
+
+    bin/bo apply bo/examples/merchant.json --env local --dry    # qué haría, sin escribir
+    bin/bo apply bo/examples/merchant.json --env local          # lo hace
+    bin/bo export 372 --env dev > celutest.json                 # el archivo de un comercio que ya existe
+    bin/bo export 372 --env dev | bin/bo apply - --env local    # copiarlo de un ambiente a otro
+
+El archivo ([`examples/merchant.json`](examples/merchant.json)); sólo `merchant` es obligatorio:
+
+| clave | qué lleva |
+|---|---|
+| `merchant` | `name` (o `id` de uno que existe); para crearlo, además `country`, `industry`, `size`, `nit`. Opcionales: `description`, `logo` (ruta a un archivo, relativa al JSON) |
+| `lenders` | lista de `{"lender": id o nombre, "costs": {admin_pct, admin_fixed, iva, commission, life_pct, life_fixed, guarantee_pct}, "credential": {"campo": "@env:VARIABLE"}}` |
+| `branches` | lista de `{"name", "type": physical\|assisted_sale\|both, "city", "address", "whatsapp", "phone", "storefront", "lenders"}`; `lenders` es `"all"` (por defecto: las del archivo), `"none"` o una lista |
+| `test_advisor` | `true` (por defecto), `false`, o `{"address", "lenders"}`. A su punto de venta, que nace sin dirección, le pone la del primer pdv del archivo |
+| `flags` | `{"clave": true\|false}`. Para un comercio nuevo, los dos de F-252 |
+| `datacredito` | `{"frequency": "always"\|"never"\|N, "trigger": "derived"}` |
+| `extras` | `{"device_locking": true\|false, "days_past_due": N, "tenant": "@env:VARIABLE"}` |
+
+Cuatro reglas:
+
+- **Sólo hace lo que falta.** Lee cómo está el comercio y salta lo que ya coincide: correrlo dos veces no cambia nada, y
+  si se corta a la mitad se vuelve a correr y sigue desde ahí. `--dry` dice qué haría (`+`) y qué ya está (`·`).
+- **Nunca apaga ni saca.** Una entidad o un punto de venta que el archivo no nombra queda como está; un flag sólo se
+  apaga si el archivo lo trae en `false`. Sacar una entidad es `bo lender remove`.
+- **Un secreto nunca va escrito.** La credencial y la llave del tenant van como `"@env:VARIABLE"`; una variable vacía
+  frena todo antes de escribir, salvo con `--skip-secrets`, que deja esos secretos sin tocar. `export` no saca valores.
+  Como no se pueden comparar, la credencial y el tenant se mandan en cada corrida.
+- **Una clave mal escrita es un error**, no «no hacía falta»: el archivo se rechaza entero antes de tocar nada.
+
+Medido el 2026-12-09 en local: el comercio 552 «Apply Local», creado con un solo `bo apply` (dos pdv, uno sin
+entidades), quedó en 26/26 y su caso cerró en 11 (solicitud 468545); la segunda corrida dio «nada que hacer». Copiar
+CeluTest de dev a local frenó en su entidad (159 CREDIMOVIL), que la base local no tiene: el archivo viaja entre
+ambientes, los ids de las entidades tienen que existir en el destino.
+
+`bo merchant health` dice además, debajo de cada regla que falla, **el comando que la arregla** con el comercio, el pdv y
+la entidad ya puestos (`→ bo branch seed 550 2315`); lo que no tiene comando, la pestaña de la pantalla.
+
+**`bo merchant setup` es lo mismo por banderas**, para el caso de un solo punto de venta: arma el archivo y llama a
+`apply`. Hace los pasos 1 a 6 de una vez, en este orden, y salta lo que ya está (con un comercio que ya
 existe, completa lo que le falta). Cierra mostrando la salud. Medido el 2026-12-09 en local: el comercio 551 quedó en
 23/26 y su primer caso llegó a 11 (solicitud 468543).
 
@@ -112,3 +166,6 @@ Los pasos, uno por uno:
 - La ayuda (`help`, `-h`, `--help`, sin argumentos) no toca la red; un comando desconocido sale con 2
   ([`tools/CLAUDE.md`](../tools/CLAUDE.md) §«La ayuda de un CLI no arranca nada»).
 - `bo get <ruta>` es para explorar una ruta antes de volverla comando.
+- Un comando que configura algo del comercio se suma también al archivo de `apply`: su clave en `boSpec`, su paso (que
+  lee, compara y llama al comando) y su salida en `export` (`cmd/pg/backoffice_apply.go`). Si arregla una regla de la
+  salud, va en `boHealthFix`.

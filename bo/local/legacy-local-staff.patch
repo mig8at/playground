@@ -1,0 +1,30 @@
+diff --git a/Modules/Auth/App/Http/Middleware/EnsureCognitoAccessToken.php b/Modules/Auth/App/Http/Middleware/EnsureCognitoAccessToken.php
+index efda4e88d..4c87208a3 100644
+--- a/Modules/Auth/App/Http/Middleware/EnsureCognitoAccessToken.php
++++ b/Modules/Auth/App/Http/Middleware/EnsureCognitoAccessToken.php
+@@ -28,6 +28,10 @@ class EnsureCognitoAccessToken
+ 
+     public function handle(Request $request, Closure $next, string $audience = 'staff'): Response
+     {
++        // LOCAL — NO COMMITEAR (CORE-654): el login local del backoffice manda «local-staff» y no hay Cognito.
++        if (app()->environment('local') && env('BACKOFFICE_ACCEPT_LOCAL_STAFF') && $request->bearerToken() === 'local-staff') {
++            return $next($request);
++        }
+         $pool = config("authserver.pools.{$audience}");
+ 
+         if (blank($pool['region'] ?? null) || blank($pool['userPoolId'] ?? null)) {
+diff --git a/Modules/Backoffice/App/Http/Middleware/ResolveBackofficeActor.php b/Modules/Backoffice/App/Http/Middleware/ResolveBackofficeActor.php
+index ac2f7d4cd..1f0e9c052 100644
+--- a/Modules/Backoffice/App/Http/Middleware/ResolveBackofficeActor.php
++++ b/Modules/Backoffice/App/Http/Middleware/ResolveBackofficeActor.php
+@@ -32,6 +32,10 @@ class ResolveBackofficeActor
+     public function handle(Request $request, Closure $next): Response
+     {
+         $raw = trim((string) $request->header(self::HEADER, ''));
++        // LOCAL — NO COMMITEAR (CORE-654): en local no hay gateway que ponga el header.
++        if ($raw === '' && app()->environment('local') && env('BACKOFFICE_LOCAL_PRINCIPAL_ID')) {
++            $raw = (string) env('BACKOFFICE_LOCAL_PRINCIPAL_ID');
++        }
+ 
+         if ($raw === '' || ! ctype_digit($raw)) {
+             return $this->missing($request, $raw === '' ? 'sin header' : 'header no numérico');

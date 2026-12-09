@@ -215,17 +215,8 @@ func init() {
 				}
 				fmt.Printf("  flags prendidos: %s\n", strings.Join(on, " · "))
 			})},
-		"merchant health": {group: "Comercios", usage: "bo merchant health <comercio>", summary: "qué le falta configurar (la salud de la ficha)",
-			run: boRead(func(id int) string { return fmt.Sprintf("%s/%d/health", boM, id) }, func(d any) {
-				fmt.Printf("  %s · %s/%s en orden\n", bo.Str(bo.Get(d, "headline")), bo.Str(bo.Get(d, "passing")), bo.Str(bo.Get(d, "total")))
-				for _, r := range bo.List(bo.Get(d, "rules")) {
-					extra := ""
-					if n := len(bo.List(r["branches"])); n > 0 {
-						extra = fmt.Sprintf(" (%d pdv)", n)
-					}
-					fmt.Printf("  ✗ %s — %s%s\n", bo.Str(r["title"]), bo.Str(r["what"]), extra)
-				}
-			})},
+		"merchant health": {group: "Comercios", usage: "bo merchant health <comercio>", summary: "qué le falta configurar (la salud de la ficha), y con qué comando se arregla cada cosa",
+			run: boMerchantHealth},
 		"merchant flags": {group: "Comercios", usage: "bo merchant flags <comercio>", summary: "todos los flags con su valor, por categoría",
 			run: boRead(func(id int) string { return fmt.Sprintf("%s/%d", boM, id) }, func(d any) {
 				var rows [][]string
@@ -784,7 +775,7 @@ func anyList(v any) []any {
 }
 
 func boHelp() string {
-	groups := []string{"Sesión", "Comercios", "Puntos de venta", "Entidades", "Usuarios", "Configuración", "Extras", "Crudo"}
+	groups := []string{"Sesión", "Alta por archivo", "Comercios", "Puntos de venta", "Entidades", "Usuarios", "Configuración", "Extras", "Crudo"}
 	byGroup := map[string][]string{}
 	keys := make([]string, 0, len(boCommands))
 	for k := range boCommands {
@@ -863,8 +854,79 @@ func boParse(args []string) (target string, a boArgs, yesProd bool) {
 	return
 }
 
+// boHealthFix: la regla de la salud → el comando que la arregla. %d es el comercio; <pdv> y <entidad> se completan con
+// los que nombra la regla. Una regla que no está acá se arregla en la pantalla, o es un aviso.
+var boHealthFix = map[string]string{
+	"sin_puntos_de_venta":                "bo branch create %d --name … --whatsapp +57…",
+	"sin_entidades":                      "bo lender add %d <entidad>   (las que hay: bo lender available %d)",
+	"lender_fuera_del_comercio":          "bo lender add %d <entidad>",
+	"lender_sin_credencial":              "bo credential set %d <entidad> clave=@env:VARIABLE   (los campos: bo credential show %d <entidad>)",
+	"entidad_sin_claves":                 "bo credential set %d <entidad> clave=@env:VARIABLE   (los campos: bo credential show %d <entidad>)",
+	"datacredito_sin_reglas":             "bo branch seed %d <pdv>",
+	"duras_sin_reglas":                   "bo branch seed %d <pdv>",
+	"creditopx_sin_costo_administrativo": "bo lender costs %d <entidad> --admin-pct N",
+	"sin_disparador":                     "bo datacredito set %d --trigger derived",
+	"sin_frecuencia":                     "bo datacredito set %d --frequency always",
+	"sin_usuarios":                       "bo test-advisor create %d",
+	"pdv_sin_direccion":                  "bo branch update %d <pdv> --address '…'",
+	"sin_logo":                           "bo merchant logo %d <archivo>",
+	"imei_sin_bloqueo":                   "bo extras set %d --device-locking on",
+	"imei_sin_tenant":                    "bo extras set %d --tenant @env:VARIABLE",
+}
+
+func boMerchantHealth(c *bo.Client, a boArgs) error {
+	id, err := c.MerchantID(a.arg(0))
+	if err != nil {
+		return err
+	}
+	d, err := c.Must("GET", fmt.Sprintf("%s/%d/health", boM, id), nil)
+	if err != nil {
+		return err
+	}
+	if a.json {
+		boPrint(d)
+		return nil
+	}
+	fmt.Printf("  %s · %s/%s en orden\n", bo.Str(bo.Get(d, "headline")), bo.Str(bo.Get(d, "passing")), bo.Str(bo.Get(d, "total")))
+	for _, r := range bo.List(bo.Get(d, "rules")) {
+		where := bo.List(r["branches"])
+		extra := ""
+		if n := len(where); n > 0 {
+			extra = fmt.Sprintf(" (%d)", n)
+		}
+		fmt.Printf("  ✗ %s — %s%s\n", bo.Str(r["title"]), bo.Str(r["what"]), extra)
+		fix := boHealthFix[bo.Str(r["key"])]
+		if fix == "" {
+			if tab := bo.Str(bo.Get(r, "action", "tab")); tab != "" {
+				fmt.Printf("      → en la pantalla, pestaña %s\n", strings.TrimSpace(tab+" "+bo.Str(bo.Get(r, "action", "subtab"))))
+			}
+			continue
+		}
+		fix = strings.ReplaceAll(fix, "%d", strconv.Itoa(id))
+		// La regla nombra dónde falla: un pdv (con su entidad) o, si es del comercio, la entidad.
+		var branchRefs []string
+		lender := ""
+		for i, w := range where {
+			if l := bo.Num(w["lenderId"]); l != 0 && lender == "" {
+				lender = strconv.Itoa(l)
+			}
+			if bo.Str(w["scope"]) != "merchant" && i < 6 {
+				branchRefs = append(branchRefs, bo.Str(w["id"]))
+			}
+		}
+		if len(branchRefs) > 0 {
+			fix = strings.ReplaceAll(fix, "<pdv>", strings.Join(branchRefs, " "))
+		}
+		if lender != "" {
+			fix = strings.ReplaceAll(fix, "<entidad>", lender)
+		}
+		fmt.Printf("      → %s\n", fix)
+	}
+	return nil
+}
+
 // boSwitches son las banderas que nunca llevan valor: así `--json 550` no se come el comercio.
-var boSwitches = map[string]bool{"json": true, "dry": true, "yes-prod": true, "storefront": true, "with-credential": true, "from-env": true, "from-stdin": true, "confirm-address": true}
+var boSwitches = map[string]bool{"json": true, "dry": true, "yes-prod": true, "storefront": true, "with-credential": true, "from-env": true, "from-stdin": true, "confirm-address": true, "skip-secrets": true}
 
 func runBackoffice(args []string) int {
 	if len(args) == 0 || args[0] == "help" || args[0] == "-h" || args[0] == "--help" {
@@ -1069,116 +1131,55 @@ func boMerchantSetup(c *bo.Client, a boArgs) error {
 	if len(lenders) == 0 {
 		return fmt.Errorf("falta --lender (una o varias, separadas por coma) · uso: %s", usage)
 	}
-	step := func(n int, what string) { fmt.Printf("\n  %d · %s\n", n, what) }
-	sub := func(name string, pos ...string) error {
-		return boCommands[name].run(c, boArgs{pos: pos, o: a.o, set: a.set, dry: a.dry})
-	}
+	// Es `bo apply` con el archivo armado desde las banderas: el orden, lo que salta y la salud del final son los suyos.
+	s := boSpec{Flags: map[string]bool{"collect_expedition_date": true, "collect_employment_info": true}} // F-252
 	for _, l := range lenders {
-		if strings.TrimSpace(l) == "37" || bo.Fold(l) == "creditop x" {
-			fmt.Println("  ⚠ Creditop X (37) firma el pagaré en Deceval y un comercio nuevo no tiene esa credencial: el crédito cae al firmar (F-253). Para un comercio CreditopX, usá su propia entidad CreditopX")
-		}
+		s.Lenders = append(s.Lenders, boSpecLender{Lender: strings.TrimSpace(l)})
 	}
-
-	// 1 · el comercio
-	step(1, "comercio")
-	ref := a.arg(0)
-	if ref == "" {
-		if err := sub("merchant create"); err != nil {
+	id := 0
+	if ref := a.arg(0); ref != "" {
+		var err error
+		if id, err = c.MerchantID(ref); err != nil {
 			return err
 		}
-		if a.dry {
-			fmt.Println("\n  (--dry) el resto se arma sobre el comercio nuevo: punto de venta, entidades, asesor de prueba, activaciones, flags y salud")
-			return nil
-		}
-		ref = a.str("name")
-	}
-	id, err := c.MerchantID(ref)
-	if err != nil {
-		return err
-	}
-	ids := strconv.Itoa(id)
-	fmt.Printf("  comercio %d\n", id)
-
-	// 2 · un punto de venta propio (los del asesor de prueba, p<hash>-fake y e<hash>-fake, no cuentan)
-	step(2, "punto de venta")
-	branches, err := c.Branches(id)
-	if err != nil {
-		return err
-	}
-	own := 0
-	for _, b := range branches {
-		if !strings.HasSuffix(bo.Str(b["name"]), "-fake") {
-			own++
-		}
-	}
-	if own > 0 {
-		fmt.Printf("  ya tiene %d: no se crea otro\n", own)
+		s.Merchant.ID = id
 	} else {
-		o := map[string]string{}
-		for k, v := range a.o {
-			o[k] = v
-		}
-		// --type es el tamaño del comercio; el del punto de venta va aparte
-		o["type"] = a.str("branch-type")
-		o["name"] = a.str("branch-name")
-		if o["name"] == "" {
-			o["name"] = "Principal"
-		}
-		if err := boCommands["branch create"].run(c, boArgs{pos: []string{ids}, o: o, set: a.set, dry: a.dry}); err != nil {
-			return err
-		}
-	}
-
-	// 3 · las entidades
-	step(3, "entidades")
-	var lenderIDs []string
-	for _, l := range lenders {
-		l = strings.TrimSpace(l)
-		if have, err := c.LenderOf(id, l, false); err == nil {
-			fmt.Printf("  %d %s ya está en el comercio\n", have.ID, have.Name)
-			lenderIDs = append(lenderIDs, strconv.Itoa(have.ID))
-			continue
-		}
-		add, err := c.LenderOf(id, l, true)
+		name, err := a.need("name", usage)
 		if err != nil {
 			return err
 		}
-		if err := sub("lender add", ids, strconv.Itoa(add.ID)); err != nil {
+		size := a.str("type")
+		if size == "" {
+			size = a.str("size")
+		}
+		s.Merchant = boSpecMerchant{Name: name, Country: a.str("country"), Industry: a.str("industry"), Size: size, NIT: a.str("nit"), Description: a.str("description")}
+		if id, _, err = c.FindMerchant(name); err != nil {
 			return err
 		}
-		lenderIDs = append(lenderIDs, strconv.Itoa(add.ID))
 	}
-
-	// 4 · el asesor de prueba ANTES de prender: crea su propio pdv con las entidades apagadas, y así el «all» lo incluye
-	step(4, "asesor de prueba")
-	if err := sub("test-advisor create", ids); err != nil {
-		return err
-	}
-
-	// 5 · cada entidad prendida en todos los puntos de venta
-	step(5, "activaciones")
-	for _, l := range lenderIDs {
-		if err := sub("activation set", ids, l, "all", "on"); err != nil {
-			if a.dry {
-				fmt.Printf("  (--dry) %v\n", err)
-				continue
+	// Un punto de venta propio: el que se nombra o, si el comercio no tiene ninguno, «Principal» (los del asesor de
+	// prueba, p<hash>-fake y e<hash>-fake, no cuentan).
+	branch := a.str("branch-name")
+	if branch == "" {
+		own := 0
+		if id != 0 {
+			have, err := c.Branches(id)
+			if err != nil {
+				return err
 			}
-			return err
+			for _, b := range have {
+				if !boIsFake(bo.Str(b["name"])) {
+					own++
+				}
+			}
+		}
+		if own == 0 {
+			branch = "Principal"
 		}
 	}
-
-	// 6 · los dos flags que un comercio nuevo no trae (F-252)
-	step(6, "flags de F-252")
-	for _, f := range []string{"collect_expedition_date", "collect_employment_info"} {
-		if err := sub("flag set", ids, f, "on"); err != nil {
-			return err
-		}
+	if branch != "" {
+		s.Branches = []boSpecBranch{{Name: branch, Type: a.str("branch-type"), City: a.str("city"), Address: a.str("address"),
+			Whatsapp: a.str("whatsapp"), Phone: a.str("phone"), Storefront: a.set["storefront"]}}
 	}
-	if !a.dry {
-		fmt.Println("  ⚠ el backend tarda un momento en ver un flag recién prendido (F-252): no corras el caso en el mismo segundo")
-	}
-
-	// 7 · lo que queda, según la salud
-	step(7, "salud")
-	return boCommands["merchant health"].run(c, boArgs{pos: []string{ids}, o: map[string]string{}, set: map[string]bool{}})
+	return boApplySpec(c, s, ".", a.dry, false)
 }

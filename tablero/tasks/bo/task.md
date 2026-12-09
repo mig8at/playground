@@ -41,7 +41,12 @@ jira_title: ""
   `bin/pg backoffice`. Arregló de paso la vista, que leía la columna `allieds.initial_fee`, borrada. Probado en local
   (leer, prender y apagar en el 551) y leyendo por la API del panel.
 - [ ] Borrar el llavero «backoffice» del Llavero (tenía `COOKIE_DEV`): ya no se usa. Depende de: Miguel — su sí.
-- [ ] Un `make bo-local` que levante el backoffice, legacy y merchant-api de `main` como dice bo/CLAUDE.md §«Local».
+- [x] `make bo-local` (`bin/bo-local up|status|down|logs|update`): levanta Temporal, merchant-api, legacy y el
+  backoffice de `main` más los mocks del harness, desde copias durables en `github/<repo>-bo-local` (estaban en la
+  carpeta temporal de una sesión). Probado: bajar, levantar (~15 s), leer y escribir.
+- [x] El alta por archivo: `bo apply <archivo.json>` y `bo export <comercio>`; `merchant setup` pasó a ser `apply` por
+  banderas y `merchant health` dice el comando que arregla cada regla. Un comercio nuevo (552) quedó en 26/26 con un
+  solo comando y su caso cerró en 11.
   Termina cuando arranque todo con un comando y `bin/bo connect --env local` conteste.
 - [ ] Nivel 3, configurar en detalle. Termina cuando cada uno tenga su lectura y su escritura. Los comandos:
   - `extras set`: tenant y bloqueo de equipos;

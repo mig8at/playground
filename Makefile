@@ -463,6 +463,9 @@ candado: ## @dia abre Candado (:5272 · API y LB One simulado :5273 · gateway :
 candado-qa: ## @dia el modo QA de Candado: un segundo merchant-gateways (:5276) contra la plataforma de bloqueo REAL, con la llave de la tenant de pruebas del Llavero (anillo trustonic-qa). Candado le pasa consultar, bloquear y desbloquear los teléfonos de pruebas de candado/qa-phones.json, y el cambio de IMEI entre ellos sólo con release en ese archivo: bin/candado qa
 	@bin/pg vault run --ring trustonic-qa -- ./candado/gateway-qa.sh
 
+bo-local: ## @dia el backoffice de Creditop en tu Mac contra la base local (:5177), con todo lo que pide: Temporal, merchant-api, legacy-backend de main y los mocks del harness. Es lo que usa `bin/bo … --env local`. CMD=up (por defecto) | status | down | logs | update · ARGS='--fetch' (status: cuánto se atrasó de main), '--all' (down: también los mocks), o la pieza de logs
+	@bin/bo-local $(or $(CMD),up) $(ARGS)
+
 vault: ## @dia abre el Llavero (:5236 · API :5237): tus llaves en llaveros, cifradas con tu llave personal, con tarjetas, ver, copiar, exportar e importar. Por consola, sin servidor: bin/pg vault
 	@cd vault && npm run dev
 

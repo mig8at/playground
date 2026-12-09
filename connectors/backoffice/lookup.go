@@ -273,3 +273,19 @@ func (c *Client) LenderOf(merchant int, ref string, available bool) (Lender, err
 	}
 	return Lender{}, fmt.Errorf("«%s» no está entre las entidades del comercio %d (bo lender add primero)", ref, merchant)
 }
+
+// FindMerchant busca un comercio por su nombre EXACTO (sin mirar mayúsculas ni tildes). A diferencia de MerchantID no
+// se conforma con «el único que apareció»: lo usa el alta por archivo, donde un parecido crearía sobre el comercio de otro.
+func (c *Client) FindMerchant(name string) (id int, found bool, err error) {
+	q := url.Values{"q": {name}, "perPage": {"25"}, "page": {"1"}}
+	d, err := c.Must("GET", Merchants+"?"+q.Encode(), nil)
+	if err != nil {
+		return 0, false, err
+	}
+	for _, m := range List(Get(d, "merchants")) {
+		if Fold(Str(m["name"])) == Fold(name) {
+			return Num(m["id"]), true, nil
+		}
+	}
+	return 0, false, nil
+}
