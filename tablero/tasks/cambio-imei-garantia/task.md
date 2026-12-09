@@ -84,7 +84,7 @@ ramas: legacy-backend:CORE-654, frontend-monorepo:CORE-654, merchant-gateways:CO
 - [ ] Mergear el freno del equipo sin activar: legacy-backend [#2267](https://github.com/Creditop-SAS/legacy-backend/pull/2267)
   (qa) y [#2268](https://github.com/Creditop-SAS/legacy-backend/pull/2268) (lab), frontend-monorepo
   [#1705](https://github.com/Creditop-SAS/frontend-monorepo/pull/1705) (qa) y
-  [#1706](https://github.com/Creditop-SAS/frontend-monorepo/pull/1706) (lab). Termina cuando en lab, buscando un crédito
+  [#1706](https://github.com/Creditop-SAS/frontend-monorepo/pull/1706) (lab) (los dos del front, mergeados el 2026-12-09). Termina cuando en lab, buscando un crédito
   cuyo equipo quedó en cola, al lado del IMEI actual se lee «Enrolado → Sin activar» y el IMEI nuevo queda apagado; y uno
   listo dice «Enrolado → Desbloqueado → Liberado» (los dos últimos en gris: el teléfono no se conectó) y deja pedir el cambio.
 - [ ] Decidir qué se hace con un equipo que no se va a activar nunca (uno dañado de fábrica): los PR de arriba eligen «no
