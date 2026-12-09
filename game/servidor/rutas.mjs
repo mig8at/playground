@@ -12,7 +12,7 @@
 import {crearCiudades} from './ciudades.mjs';
 import {abrir,atender} from './pintura.mjs';
 import {crearVivo} from './presencia-ws.mjs';
-import {crearPieles} from './pieles.mjs';
+import {crearPieles,crearBaldosasVivas} from './pieles.mjs';
 import path from 'node:path';
 
 export function crearRutas({raiz,cargar,google=null,datos=process.env.MYCITY_DATOS||path.join(raiz,'datos')}){
@@ -35,7 +35,9 @@ export function crearRutas({raiz,cargar,google=null,datos=process.env.MYCITY_DAT
  let base=null;const abre=()=>base||(base=abrir(path.join(datos,'pintura.sqlite'),{plano:planoDe,google:typeof google==='function'?google():google}));
  const pintura=atender(new Proxy({},{get:(_,k)=>(...a)=>abre()[k](...a)}),{antes});
  // (la presencia por una conexión permanente —servidor/presencia-ws.mjs—: vivo.atender va en el evento 'upgrade' del servidor http)
- const vivo=crearVivo(abre);
+ // (las baldosas al día y sus avisos —servidor/pieles.mjs crearBaldosasVivas—: pintar por HTTP sólo con MYCITY_BALDOSAS_PRUEBA=1)
+ const baldosas=crearBaldosasVivas({datos,escribe:process.env.MYCITY_BALDOSAS_PRUEBA==='1'});
+ const vivo=crearVivo(abre,{baldosas});
  // (las pieles de los edificios —servidor/pieles.mjs—: archivos de <datos>/pieles/, como los serviría S3 + una CDN)
- const pieles=crearPieles({datos});
- return {plano,pintura,ciudades,vivo,pieles};}
+ const pieles=crearPieles({datos,vivas:baldosas});
+ return {plano,pintura,ciudades,vivo,pieles,baldosas};}

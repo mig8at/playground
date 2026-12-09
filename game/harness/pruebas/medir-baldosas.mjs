@@ -21,17 +21,22 @@
 // promedio tal cual— y escribe las baldosas en WebP con esa calidad (servidor/pieles.mjs escribirBaldosasColor); las codifica el navegador,
 // como lo haría el editor. Las paredes de casas llevan el arte de prueba con los colores de la paleta. Desde el mismo día, el formato va por
 // obra: las piezas de pocos colores salen en PNG de paleta sin pérdida, y el resto en WebP (se reporta cuánto pesa cada formato). --plano sale entonces a todo color.
-// Uso: node --import ./harness/pruebas/registrar-cache.mjs harness/pruebas/medir-baldosas.mjs [--densidad=1|2] [--arte=detallado|grueso] [--imagen=<ppm>] [--color=<calidad>] [--plano=<png>] [--rapido] [--red=0 | 20] [--captura=<png>] [--json]
+// LOS AVISOS (2026-12-08, Miguel: «que le diga cada vez que cambie qué cambió, sólo el número de baldosa; lo desactualizado se pide al
+// caminar o girar»): --avisos, al llegar, pinta por el servidor (POST /api/baldosas/pintar, con MYCITY_BALDOSAS_PRUEBA=1; servidor/pieles.mjs
+// crearBaldosasVivas) un cuadro en una baldosa que se ve y otro en una pieza de atrás, y comprueba: que el aviso llega, que lo visible se
+// actualiza sin caer al detalle grueso, que lo de atrás NO se pide hasta girar, y que al ir a verlo llega. Después, 100 trazos seguidos en
+// piezas al azar: cuánto pesan los avisos y cuánto se baja. Sale con 1 si algo no se cumple.
+// Uso: node --import ./harness/pruebas/registrar-cache.mjs harness/pruebas/medir-baldosas.mjs [--densidad=1|2] [--arte=detallado|grueso] [--imagen=<ppm>] [--color=<calidad>] [--plano=<png>] [--rapido] [--avisos] [--red=0 | 20] [--captura=<png>] [--json]
 import {createServer} from 'vite';
 import net from 'node:net';
-import {escribirBaldosas,escribirBaldosasColor,pngPaleta} from '../../servidor/pieles.mjs';
+import {escribirBaldosas,escribirBaldosasColor,pngPaleta,pngRGBA} from '../../servidor/pieles.mjs';
 import {vacio,GRAFITI} from '../../src/engine/grafiti.js';
 import {abrirNavegador} from './navegador.mjs';
 import {crearAvance} from './avance.mjs';
-import {deflateSync,crc32} from 'node:zlib';
 import {mkdtempSync,rmSync,writeFileSync,readFileSync} from 'node:fs';import {tmpdir} from 'node:os';import {fileURLToPath} from 'node:url';import {dirname,join} from 'node:path';
 
 const A=process.argv.slice(2),op=(k,d)=>{const a=A.find(a=>a.startsWith(`--${k}=`));return a?a.slice(k.length+3):d;};
+const AVISOS_=A.includes('--avisos');if(AVISOS_)process.env.MYCITY_BALDOSAS_PRUEBA='1';
 const COLOR=op('color',null)!=null?Math.max(1,Math.min(100,+op('color',70))):null,IMAGEN=op('imagen',null),PLANO=op('plano',null),RAPIDO=A.includes('--rapido'),DENS=Math.max(1,Math.round(+op('densidad',1))),ARTE=op('arte','detallado'),RED=+op('red',0),CAPTURA=op('captura',null),JSONSAL=A.includes('--json'),RAIZ=join(dirname(fileURLToPath(import.meta.url)),'../..');
 const log=(...a)=>{if(!JSONSAL)console.log(...a);},mb=b=>(b/1048576).toFixed(2)+' MB',espera=ms=>new Promise(r=>setTimeout(r,ms));
 const azar=s=>()=>{s=Math.imul(s^s>>>15,0x2c1b3c6d)+0x6d2b79f5|0;return ((s^s>>>13)>>>0)/4294967296;};
@@ -54,10 +59,6 @@ function imagenEnColor(IM,cols,rows,M){const o=new Uint8Array(cols*rows*4),s=Mat
  return o;}
 // (índices de la paleta → RGBA)
 const aColor=d=>{const o=new Uint8Array(d.length*4);for(let i=0;i<d.length;i++){const q=RGB[d[i]];if(d[i]&&q){o[i*4]=q[0];o[i*4+1]=q[1];o[i*4+2]=q[2];o[i*4+3]=255;}}return o;};
-// (un PNG RGBA, para --plano a todo color)
-function pngRGBA(w,h,rgba){const ch=(t,d)=>{const l=Buffer.alloc(4);l.writeUInt32BE(d.length);const td=Buffer.concat([Buffer.from(t),d]),c=Buffer.alloc(4);c.writeUInt32BE(crc32(td)>>>0);return Buffer.concat([l,td,c]);};
- const ih=Buffer.alloc(13);ih.writeUInt32BE(w,0);ih.writeUInt32BE(h,4);ih[8]=8;ih[9]=6;const raw=Buffer.alloc((w*4+1)*h);for(let y=0;y<h;y++)Buffer.from(rgba.buffer,rgba.byteOffset+y*w*4,w*4).copy(raw,y*(w*4+1)+1);
- return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),ch('IHDR',ih),ch('IDAT',deflateSync(raw)),ch('IEND',Buffer.alloc(0))]);}
 // (el codificador: WebP en el navegador —OffscreenCanvas.convertToBlob—, de a varias baldosas por viaje)
 let codificadas=0;const codificadorWebP=(pag,q)=>async l=>{const t0=Date.now(),r=JSON.parse(await pag.evaluar(`(async()=>{const L=${JSON.stringify(l.map(t=>({w:t.w,h:t.h,b:Buffer.from(t.rgba.buffer,t.rgba.byteOffset,t.rgba.length).toString('base64')})))};
  const de64=async b=>new Uint8ClampedArray(await (await fetch('data:application/octet-stream;base64,'+b)).arrayBuffer()),a64=bl=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result.slice(f.result.indexOf(',')+1));f.readAsDataURL(bl);});
@@ -73,6 +74,45 @@ const MEDIDOR=`(()=>{const d=window.__demo,M=window.__mm={dt:[],calls:0,k:0,ult:
 const LEER=`(()=>{const M=window.__mm,s=M.dt.reduce((a,b)=>a+b,0),q=Float64Array.from(M.dt).sort(),r={fps:+(M.dt.length/(s/1000||1)).toFixed(1),peor:q.length?+q.at(-1).toFixed(0):null,llamadas:Math.round(M.calls/Math.max(1,M.k))};M.dt=[];M.calls=0;M.k=0;return JSON.stringify(r);})()`;
 const SIN_AYUDA=`(()=>{const st=document.createElement('style');st.textContent='.start{display:none!important}';document.head.appendChild(st);return 1;})()`;
 const A0={x:147.5,z:90,yaw:2.2};
+// (los avisos: ver el encabezado)
+const fallas=[];const chequeo=(ok,txt)=>{log(`    ${ok?'✓':'✗'} ${txt}`);if(!ok)fallas.push(txt);};
+async function avisos({p,piezas,PUERTO}){
+ const info=(id,f,i,j)=>p.evaluar(`JSON.stringify(window.__demo.baldosaInfo(${JSON.stringify(id)},${f},${i},${j}))`).then(JSON.parse),est=async()=>JSON.parse(await p.evaluar(`JSON.stringify(window.__demo.baldosas)`));
+ const pintar=async(id,x,y,w,h,rgb)=>{const b=Buffer.alloc(w*h*4);for(let k=0;k<w*h;k++){b[k*4]=rgb[0];b[k*4+1]=rgb[1];b[k*4+2]=rgb[2];b[k*4+3]=255;}const t=performance.now();
+  const r=await fetch(`http://127.0.0.1:${PUERTO}/api/baldosas/pintar`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ciudad:'1|3',pieza:id,x,y,w,h,rgba:b.toString('base64')})});if(!r.ok)throw Error('pintar: '+r.status+' '+await r.text());return {...await r.json(),ms:performance.now()-t};};
+ const hasta=async(fn,ms)=>{const t=performance.now();for(;;){const v=await fn();if(v)return {v,ms:performance.now()-t};if(performance.now()-t>ms)return {v:null,ms:null};await espera(50);}};
+ AV.paso('avisos: la conexión lista',{limite:30});const con=await hasta(()=>p.evaluar('!!window.__demo.vecinos.conectado'),20000);chequeo(!!con.v,'la conexión permanente está abierta');await espera(1500);
+ // (1) UNA BALDOSA QUE SE VE: la de la fachada de delante que está cargada en ×1
+ AV.paso('avisos: pintar lo que se ve',{limite:30});const px=A0.x-Math.sin(A0.yaw)*15,pz=A0.z-Math.cos(A0.yaw)*15,F=piezas.filter(P=>P.id[0]==='F').sort((a,b)=>Math.hypot(a.muro.c.x-px,a.muro.c.z-pz)-Math.hypot(b.muro.c.x-px,b.muro.c.z-pz))[0];
+ const C=F.cols*DENS,Rw=F.rows*DENS;let T=null;for(let j=0;j<Math.ceil(Rw/128)&&!T;j++)for(let i=0;i<Math.ceil(C/128)&&!T;i++){const q=await info(F.id,1,i,j);if(q?.cargada)T={i,j,q};}
+ chequeo(!!T,`hay una baldosa ×1 cargada en la fachada de delante (${F.id})`);if(!T)return;
+ let e0=await est();const r1=await pintar(F.id,T.i*128+30,T.j*128+30,60,60,[230,20,40]),k1=`${F.id}-1-${T.i}-${T.j}`,v1=r1.c.find(c=>c[0]===k1)?.[1];
+ log(`  pinté 60×60 px en ${k1}: el servidor rehízo ${r1.c.length} baldosas (${r1.c.map(c=>c[0].split('-').slice(-3,-2)[0]).map(f=>'×'+f).join(', ')}) en ${r1.ms.toFixed(0)} ms`);
+ const a1=await hasta(async()=>(await est()).avisos>e0.avisos,5000);let vieja=false;
+ const c1=await hasta(async()=>{const q=await info(F.id,1,T.i,T.j);if(q.vieja)vieja=true;return q.v===v1&&q.cargada;},8000);const e1=await est();
+ chequeo(a1.ms!=null&&a1.ms<=2500,`el aviso llegó a los ${a1.ms!=null?(a1.ms/1000).toFixed(2)+' s':'— (no llegó)'} (cada tic de pintura es de 1 s)`);
+ chequeo(c1.ms!=null,`la baldosa nueva está en el atlas a los ${c1.ms!=null?((a1.ms+c1.ms)/1000).toFixed(2)+' s':'— (no llegó)'} del trazo · se bajaron ${e1.pedidas-e0.pedidas} baldosas, ${((e1.bytes-e0.bytes)/1024).toFixed(1)} KB · el aviso pesó ${e1.bytesAvisos-e0.bytesAvisos} bytes`);
+ chequeo(vieja||c1.ms===0,'mientras llegaba, se dibujó la versión vieja (no cayó al detalle grueso)');
+ // (2) UNA PIEZA DE ATRÁS: una fachada que da la espalda a la cámara, cerca
+ AV.paso('avisos: pintar lo de atrás',{limite:40});const cam={x:A0.x,z:A0.z},H=piezas.filter(P=>P.id[0]==='F'&&P.id!==F.id&&((cam.x-P.muro.c.x)*P.muro.n[0]+(cam.z-P.muro.c.z)*P.muro.n[1])<0).sort((a,b)=>Math.hypot(a.muro.c.x-cam.x,a.muro.c.z-cam.z)-Math.hypot(b.muro.c.x-cam.x,b.muro.c.z-cam.z))[0];
+ e0=await est();const r2=await pintar(H.id,20,20,60,60,[20,90,230]),k2=`${H.id}-1-0-0`,v2=r2.c.find(c=>c[0]===k2)?.[1];
+ const a2=await hasta(async()=>(await est()).avisos>e0.avisos,5000);await espera(2000);const q2=await info(H.id,1,0,0),e2=await est();
+ chequeo(a2.ms!=null&&q2.v===v2,`el aviso de ${H.id} llegó y anotó la versión nueva (${q2.v})`);
+ chequeo(!q2.cargada&&!q2.pedida&&e2.pedidas===e0.pedidas,`lo de atrás no se pidió (${e2.pedidas-e0.pedidas} pedidas en 2 s)`);
+ // (girar e ir a verla: delante de su fachada, a 12 m, mirándola)
+ const n=H.muro.n,yaw=Math.atan2(n[0],n[1]),gx=H.muro.c.x+n[0]*12,gz=H.muro.c.z+n[1]*12;/* (n: [x, z]) */
+ await p.evaluar(`(()=>{const d=window.__demo;d.player.x=${gx};d.player.z=${gz};d.player.feet=0;d.euler.set(0,${yaw},0,'YXZ');d.camera.quaternion.setFromEuler(d.euler);return 1;})()`);
+ const c2=await hasta(async()=>{const q=await info(H.id,1,0,0);return q.v===v2&&q.cargada;},10000);
+ chequeo(c2.ms!=null,`al ir a verla, la baldosa nueva llegó en ${c2.ms!=null?(c2.ms/1000).toFixed(2)+' s':'— (no llegó)'}`);
+ // (3) 100 TRAZOS SEGUIDOS en piezas al azar —como 100 personas pintando un trazo cada una—: cuánto pesan los avisos, cuánto se baja
+ AV.paso('avisos: 100 trazos',{limite:120});await p.evaluar(`(()=>{const d=window.__demo;d.player.x=${A0.x};d.player.z=${A0.z};d.player.feet=0;d.euler.set(0,${A0.yaw},0,'YXZ');d.camera.quaternion.setFromEuler(d.euler);return 1;})()`);await espera(3000);
+ e0=await est();const az=azar(7),ms=[],unicas=new Set();let cambiadas=0;const t0=performance.now();
+ for(let k=0;k<100;k++){const P=piezas[Math.floor(az()*piezas.length)],cc=P.cols*DENS,rr=P.rows*DENS,w=Math.min(24,cc),h=Math.min(24,rr);const r=await pintar(P.id,Math.floor(az()*(cc-w+1)),Math.floor(az()*(rr-h+1)),w,h,[Math.floor(az()*255),Math.floor(az()*255),Math.floor(az()*255)]);ms.push(r.ms);cambiadas+=r.c.length;for(const c of r.c)unicas.add(c[0]);}
+ const dur=(performance.now()-t0)/1000;await espera(2500);const e3=await est();ms.sort((a,b)=>a-b);
+ log(`  100 trazos en ${dur.toFixed(1)} s: el servidor tardó ${ms[50].toFixed(1)} ms por trazo (mediana; el peor ${ms[99].toFixed(0)}) y rehízo ${cambiadas} baldosas`);
+ log(`    al jugador: ${e3.avisos-e0.avisos} avisos con ${e3.cambiadas-e0.cambiadas} baldosas, ${e3.bytesAvisos-e0.bytesAvisos} bytes (${((e3.bytesAvisos-e0.bytesAvisos)/(e3.cambiadas-e0.cambiadas||1)).toFixed(0)} por baldosa) · se bajaron ${e3.pedidas-e0.pedidas} baldosas, ${((e3.bytes-e0.bytes)/1024).toFixed(1)} KB (sólo lo que ve)`);
+ {const n=e3.cambiadas-e0.cambiadas;chequeo(n>=unicas.size&&n<=cambiadas,`cada baldosa rehecha llegó en un aviso (${unicas.size} distintas; de una misma, en un mismo segundo, sólo la última)`);}
+ if(fallas.length){log(`  ✗ ${fallas.length} cosas no se cumplieron`);process.exitCode=1;}}
 try{
  AV.paso('levantar el servidor de desarrollo',{limite:60});const PUERTO=await libre();servidor=await createServer({root:RAIZ,configFile:join(RAIZ,'vite.config.js'),logLevel:'error',server:{port:PUERTO,strictPort:true,host:'127.0.0.1',hmr:false}});await servidor.listen();
  const URL0=`http://127.0.0.1:${PUERTO}/ciudad?lugar=bogota&jugadores=3&ciudad=1&usuario=medir-baldosas`;
@@ -99,8 +139,8 @@ try{
   if(IM&&P.id[0]==='F'){d=imagenEn(IM,C,Rw,agrandar(M,P.cols,P.rows,DENS)).d;grillas.set(P.id,{cols:C,rows:Rw,d,muro:P.muro});}
   else if(ARTE==='grueso'||DENS===1){const g=arte(P.cols,P.rows,M,semilla(P));d=agrandar(g.d,P.cols,P.rows,DENS);}
   else{const MM=agrandar(M,P.cols,P.rows,DENS),g=arte(C,Rw,MM,semilla(P),DENS);d=g.d;}
-  return COLOR?{id:P.id,lote:P.lote,cols:C,rows:Rw,rgba:aColor(d),muro:P.muro,u0:P.u0,vb:P.vb}:{id:P.id,lote:P.lote,cols:C,rows:Rw,d,muro:P.muro,u0:P.u0,vb:P.vb};});
- const I=COLOR?await escribirBaldosasColor(DATOS,'1|3',hechas,{px:.05/DENS,codificar:codificadorWebP(enc,COLOR)}):escribirBaldosas(DATOS,'1|3',hechas,{px:.05/DENS});if(enc)await enc.cerrar();
+  return COLOR||AVISOS_?{id:P.id,lote:P.lote,cols:C,rows:Rw,rgba:aColor(d),muro:P.muro,u0:P.u0,vb:P.vb}:{id:P.id,lote:P.lote,cols:C,rows:Rw,d,muro:P.muro,u0:P.u0,vb:P.vb};});
+ const I=COLOR||AVISOS_?await escribirBaldosasColor(DATOS,'1|3',hechas,{px:.05/DENS,maestros:AVISOS_,codificar:COLOR?codificadorWebP(enc,COLOR):async()=>{throw Error('sin --color no hay codificador WebP');}}):escribirBaldosas(DATOS,'1|3',hechas,{px:.05/DENS});if(enc)await enc.cerrar();
  if(PLANO&&grillas.size){/* (la fachada que tiene delante la cámara de la captura —a 15 m de A0, hacia donde mira—) */const px=147.5-Math.sin(2.2)*15,pz=90-Math.cos(2.2)*15;let mejor=null,dm=Infinity;
   for(const [id,g] of grillas){const d=Math.hypot(g.muro.c.x-px,g.muro.c.z-pz);if(d<dm){dm=d;mejor=[id,g];}}if(mejor){writeFileSync(PLANO,mejor[1].rgba?pngRGBA(mejor[1].cols,mejor[1].rows,mejor[1].rgba):pngPaleta(mejor[1].cols,mejor[1].rows,mejor[1].d));log(`  la fachada en plano: ${mejor[0]}, ${mejor[1].cols}×${mejor[1].rows} píxeles → ${PLANO}`);}}
  const fachadas=piezas.filter(P=>P.id[0]==='F'),paredesN=piezas.reduce((a,P)=>a+P.paredes,0);
@@ -122,6 +162,7 @@ try{
  S.llegar={msPiezas:e.msPiezas,asentado:e.asentado,tIndice:e.tIndice,tPrimera:e.tPrimera,listas:e.listas,bytes:e.bytes,visibles:e.visibles,dibujadas:e.dibujadas,serie:llegar};
  await espera(3000);S.quieto=JSON.parse(await p.evaluar(LEER));
  if(CAPTURA)writeFileSync(CAPTURA,Buffer.from(await p.captura(),'base64'));
+ if(AVISOS_){await avisos({p,piezas,PUERTO});AV.fin();throw Object.assign(Error('avisos'),{rapido:true});}
  if(RAPIDO){AV.fin();log(`  LLEGAR: todo lo que se ve completo a los ${S.llegar.asentado!=null?(S.llegar.asentado/1000).toFixed(1)+' s':'—'} · ${S.llegar.listas} baldosas, ${mb(S.llegar.bytes)} · quieto: ${S.quieto.fps} cuadros/s · ${e.pedidas} pedidas, ${e.errores} errores${p.errores.length?' · la página: '+[...new Set(p.errores)].slice(0,3).join(' · '):''}`);throw Object.assign(Error('rápido'),{rapido:true});}
  // GIRAR
  AV.paso('girar: una vuelta en 8 pasos',{limite:120});const girar=[];
@@ -145,4 +186,4 @@ try{
  if(JSONSAL)console.log(JSON.stringify(S,null,1));}
 catch(e){if(!e.rapido)throw e;}
 finally{await nav?.cerrar();await servidor?.close();rmSync(DATOS,{recursive:true,force:true});}
-process.exit(0);
+process.exit(process.exitCode||0);

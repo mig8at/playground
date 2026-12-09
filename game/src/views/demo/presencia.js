@@ -83,7 +83,7 @@ export function crearPresencia(X){
   s.onmessage=e=>{if(ws!==s||X.world!==W||pausa)return;
    if(typeof e.data==='string'){/* (el saludo —mi número—, los nombres, o que no) */let r;try{r=JSON.parse(e.data);}catch{return;}
     if(r?.nombres){for(const [id,u] of Object.entries(r.nombres))nombres.set(+id,u);return;}
-    if(r?.pintura){X.alPintar?.(r.pintura);return;}/* (lo que se pinta: views/demo/pintar.js aviso) */if(!r?.ok){recibir([]);return;}miId=r.id;lista=true;hay=r.hay||0;return;}
+    if(r?.pintura){X.alPintar?.(r.pintura);return;}if(r?.baldosas){X.alBaldosas?.(r.baldosas,e.data.length);return;}/* (las baldosas que cambiaron: views/demo/baldosas.js aviso) *//* (lo que se pinta: views/demo/pintar.js aviso) */if(!r?.ok){recibir([]);return;}miId=r.id;lista=true;hay=r.hay||0;return;}
    const m=leerPresencia(e.data);if(!m)return;lista=true;porWs++;enviados++;hay=m.hay;const otros=[];let sinNombre=0;
    for(const f of m.filas){if(f.id===miId)continue;const u=nombres.get(f.id);if(u==null){faltan.add(f.id);sinNombre++;continue;}otros.push({u,x:f.x,y:f.y,z:f.z,yaw:f.yaw,anda:f.anda,v:f.v});}
    /* (un completo con números sin nombre todavía no quita a nadie: el que ya estaba puede ser uno de ellos) */recibir(otros,!m.completo||sinNombre>0);};
@@ -117,4 +117,6 @@ export function crearPresencia(X){
  function dispose(){soltarWs();for(const p of [...people])quitar(p);group.parent?.remove(group);geo.dispose();mat.dispose();atlas.dispose();}
  // (para las pruebas y las capturas: pintar el lugar de un jugador con otros píxeles, y frenar la red para inyectar una multitud)
  const pintar=(u,px)=>{const p=porNombre.get(u);if(!p)return false;if(p.lugar<0){if(!libres.length)return false;p.lugar=libres.pop();}escribe(p.lugar,px);return true;};
- return {group,people,update,dispose,recibir,pintar,mesh,atlas,CUBO,get pedidosCubos(){return pedidosCubos;},get pendientes(){return pendientes.size;},get hay(){return hay;},get enviados(){return enviados;},get porWs(){return porWs;},get conectado(){return lista;},get pausa(){return pausa;},set pausa(v){pausa=!!v;},PRESENCIA,ATLAS};}
+ // (mandar algo por la conexión, si está lista: las baldosas dicen desde qué marca avisarles)
+ const enviar=o=>{if(pausa||!lista||ws?.readyState!==1)return false;ws.send(JSON.stringify(o));return true;};
+ return {group,people,update,dispose,recibir,pintar,enviar,mesh,atlas,CUBO,get pedidosCubos(){return pedidosCubos;},get pendientes(){return pendientes.size;},get hay(){return hay;},get enviados(){return enviados;},get porWs(){return porWs;},get conectado(){return lista;},get pausa(){return pausa;},set pausa(v){pausa=!!v;},PRESENCIA,ATLAS};}

@@ -9,9 +9,9 @@
 //    archivo;
 //  · por ciudad, un índice (indice.json) con cada piel: su archivo, su tamaño, su centro y dónde está cada pared en la imagen.
 // Dónde va cada pared en el mundo no viaja: el juego la sabe (views/demo/pieles.js).
-import {deflateSync,crc32} from 'node:zlib';
+import {deflateSync,inflateSync,crc32} from 'node:zlib';
 import {createHash} from 'node:crypto';
-import {mkdirSync,writeFileSync} from 'node:fs';
+import {mkdirSync,writeFileSync,readFileSync,existsSync} from 'node:fs';
 import path from 'node:path';
 import {GRAFITI,lienzoDe,mascaraDe,reducir} from '../src/engine/grafiti.js';
 
@@ -50,9 +50,14 @@ export function escribirPieles(datos,clave,paredes,grillaDe){const dir=path.join
  const indice={ciudad:clave,creado:new Date().toISOString(),px:GRAFITI.px,pieles,bytes,pixeles};writeFileSync(path.join(dir,'indice.json'),JSON.stringify(indice));return indice;}
 
 // SERVIRLAS (lo que haría S3 + una CDN): /pieles/<ciudad>/<archivo>.png con caché de un año —su nombre cambia con su versión—; indice.json, sin caché.
-export function crearPieles({datos}){const raiz=path.resolve(datos,PIELES.carpeta);
- return async(req,res,next)=>{const u=new URL(req.url,'http://x');if(!u.pathname.startsWith('/'+PIELES.carpeta+'/'))return next();
+export function crearPieles({datos,vivas=null}){const raiz=path.resolve(datos,PIELES.carpeta);/* (vivas: crearBaldosasVivas —el índice de baldosas al día sale de su memoria; y, si escribe, POST AVISOS.ruta pinta un rectángulo de una pieza—) */
+ return async(req,res,next)=>{const u=new URL(req.url,'http://x');
+  if(u.pathname===AVISOS.ruta&&vivas?.escribe){if(req.method!=='POST'){res.statusCode=405;res.end();return;}let t='';for await(const d of req){t+=d;if(t.length>AVISOS.cuerpo){res.statusCode=413;res.end('muy grande');return;}}
+   try{const o=JSON.parse(t),rgba=Buffer.from(String(o.rgba||''),'base64'),r=vivas.pintar(String(o.ciudad),String(o.pieza),{x:o.x|0,y:o.y|0,w:o.w|0,h:o.h|0,rgba});res.setHeader('Content-Type','application/json');res.end(JSON.stringify(r));}
+   catch(e){res.statusCode=400;res.end(String(e?.message||e));}return;}
+  if(!u.pathname.startsWith('/'+PIELES.carpeta+'/'))return next();
   const {createReadStream,existsSync,statSync}=await import('node:fs');let f;try{f=path.resolve(raiz,'.'+decodeURIComponent(u.pathname.slice(PIELES.carpeta.length+1)));}catch{res.statusCode=400;res.end();return;}
+  if(vivas&&f.endsWith(path.sep+'baldosas.json')){const C=vivas.ciudad(path.basename(path.dirname(f)));if(C){const t=Buffer.from(JSON.stringify(C.I));res.writeHead(200,{'Content-Type':'application/json','Content-Length':t.length,'Cache-Control':'no-cache','Access-Control-Allow-Origin':'*'});res.end(t);return;}}
   if(!f.startsWith(raiz+path.sep)||!/\.(png|webp|json)$/.test(f)||!existsSync(f)||!statSync(f).isFile()){res.statusCode=404;res.end('no hay esa piel');return;}
   const indice=f.endsWith('.json');res.writeHead(200,{'Content-Type':indice?'application/json':f.endsWith('.webp')?'image/webp':'image/png','Content-Length':statSync(f).size,'Cache-Control':indice?'no-cache':'public, max-age=31536000, immutable','Access-Control-Allow-Origin':'*'});
   createReadStream(f).pipe(res);};}
@@ -98,13 +103,14 @@ export function reducirColor(g,f){if(!(f>1))return g;const cols=Math.ceil(g.cols
 export function paletaDe(rgba,n=BALDOSAS.colores){const m=new Map(),d=new Uint8Array(rgba.length>>2),paleta=[null];
  for(let i=0,p=0;i<rgba.length;i+=4,p++){if(!rgba[i+3])continue;const c=rgba[i]<<16|rgba[i+1]<<8|rgba[i+2];let k=m.get(c);if(k===undefined){if(m.size>=n)return null;k=m.size+1;m.set(c,k);paleta.push('#'+c.toString(16).padStart(6,'0'));}d[p]=k;}
  return {paleta,d};}
-export async function escribirBaldosasColor(datos,clave,piezas,{px=GRAFITI.px,codificar,ext='webp',deA=48}={}){const dir=path.join(datos,PIELES.carpeta,carpetaCiudad(clave),BALDOSAS.carpeta);mkdirSync(dir,{recursive:true});
+export async function escribirBaldosasColor(datos,clave,piezas,{px=GRAFITI.px,codificar,ext='webp',deA=48,maestros=false}={}){/* (maestros: guardar el original de cada pieza, sin pérdida —para repintarla: crearBaldosasVivas—) */const dir=path.join(datos,PIELES.carpeta,carpetaCiudad(clave),BALDOSAS.carpeta);mkdirSync(dir,{recursive:true});
  const out={},B=BALDOSAS.lado;let archivos=0,bytes=0;const porNivel={},porFormato={};let cola=[];
  const cuenta=(fmt,f,n)=>{archivos++;bytes+=n;const Q=porNivel[f]||(porNivel[f]={archivos:0,bytes:0});Q.archivos++;Q.bytes+=n;const X=porFormato[fmt]||(porFormato[fmt]={piezas:0,archivos:0,bytes:0});X.archivos++;X.bytes+=n;};
  const vaciar=async()=>{if(!cola.length)return;const l=cola;cola=[];const bufs=await codificar(l.map(t=>({w:t.w,h:t.h,rgba:t.rgba})));
   l.forEach((t,k)=>{const buf=bufs[k],v=createHash('sha1').update(buf).digest('hex').slice(0,8);writeFileSync(path.join(dir,`${t.nombre}.${v}.${ext}`),buf);t.vs[t.idx]=v;t.e.bytes[t.f]+=buf.length;cuenta(ext,t.f,buf.length);});};
  const vss=[];
  for(const P of piezas){const g={cols:P.cols,rows:P.rows,rgba:P.rgba},e={lote:String(P.lote),cols:P.cols,rows:P.rows,muro:P.muro,u0:P.u0,vb:P.vb,b:{},bytes:{}};
+  if(maestros)guardarMaestro(dir,P.id,{cols:P.cols,rows:P.rows,rgba:P.rgba});
   const pal=paletaDe(P.rgba);e.ext=pal?'png':ext;(porFormato[e.ext]||(porFormato[e.ext]={piezas:0,archivos:0,bytes:0})).piezas++;
   if(pal){const gi={cols:P.cols,rows:P.rows,d:pal.d,colores:pal.paleta.length};
    for(const f of BALDOSAS.niveles){const r=reducir(gi,f),ni=Math.ceil(r.cols/B),nj=Math.ceil(r.rows/B),vs=[];e.bytes[f]=0;
@@ -119,4 +125,54 @@ export async function escribirBaldosasColor(datos,clave,piezas,{px=GRAFITI.px,co
     vs.push('');if(!hay)continue;cola.push({nombre:`${P.id}-${f}-${i}-${j}`,w:tc,h:tr,rgba:img,vs,idx:vs.length-1,e,f});if(cola.length>=deA)await vaciar();}}
   out[P.id]=e;}
  await vaciar();for(const [e,f,vs] of vss)e.b[f]=vs.join(',');
- const indice={ciudad:clave,lado:B,niveles:BALDOSAS.niveles,px,piezas:out,archivos,bytes,porNivel,porFormato};writeFileSync(path.join(dir,'..','baldosas.json'),JSON.stringify(indice));return indice;}
+ const indice={ciudad:clave,lado:B,niveles:BALDOSAS.niveles,px,marca:0,piezas:out,archivos,bytes,porNivel,porFormato};writeFileSync(path.join(dir,'..','baldosas.json'),JSON.stringify(indice));return indice;}
+// LOS AVISOS POR BALDOSA (2026-12-08, Miguel: «un stream que le diga al usuario cada vez que cambie: mira, esto es lo que cambió; se guardan en
+// memoria las baldosas pero sin el contenido, sólo el número, y cuando camine o gire se le pide al servidor lo que quedó desactualizado»).
+// crearBaldosasVivas({datos, escribe}) lleva, por ciudad, el índice de baldosas en memoria —el de baldosas.json, con su marca— y un registro
+// de cambios: cada baldosa que cambia es [clave, versión] con clave <pieza>-<f>-<i>-<j> y la marca sube en uno. La conexión permanente
+// (servidor/presencia-ws.mjs) se los manda a cada jugador de la ciudad desde la marca que tenga; el juego sólo anota la versión y pide la
+// baldosa cuando la ve (views/demo/baldosas.js). Si alguien viene de antes de lo que guarda el registro (AVISOS.registro cambios), {todo}.
+//  · pintar(ciudad, pieza, {x, y, w, h, rgba}): pega el rectángulo —en píxeles ×1 de la pieza, desde arriba a la izquierda— en su original sin
+//    pérdida (el maestro, guardado por escribirBaldosasColor con maestros) y rehace SÓLO las baldosas que toca en cada nivel. Una pieza en
+//    PNG de paleta sigue igual —sus niveles con el color que más se repite—; una en WebP sale, mientras tanto, en PNG a todo color —el
+//    servidor no tiene codificador WebP: lo mandaría el editor ya codificado—: su versión lleva entonces «.png» (v.png), y el juego lo lee.
+//  · escribe: sólo entonces existe POST AVISOS.ruta, que pinta —un prototipo sin cuentas: lo prende quien mide, con MYCITY_BALDOSAS_PRUEBA=1—.
+export const AVISOS={registro:20000,porMensaje:2000,ruta:'/api/baldosas/pintar',cuerpo:8*1024*1024};
+// (el original sin pérdida de una pieza: cols y rows en u32 y sus RGBA, comprimido)
+const rutaMaestro=(dir,id)=>path.join(dir,'maestros',id+'.rgba.z');
+export function guardarMaestro(dir,id,{cols,rows,rgba}){mkdirSync(path.join(dir,'maestros'),{recursive:true});const h=Buffer.alloc(8);h.writeUInt32LE(cols,0);h.writeUInt32LE(rows,4);writeFileSync(rutaMaestro(dir,id),deflateSync(Buffer.concat([h,Buffer.from(rgba.buffer,rgba.byteOffset,rgba.length)]),{level:1}));}
+export function leerMaestro(dir,id){const f=rutaMaestro(dir,id);if(!existsSync(f))return null;const b=inflateSync(readFileSync(f));return {cols:b.readUInt32LE(0),rows:b.readUInt32LE(4),rgba:new Uint8Array(b.buffer,b.byteOffset+8,b.length-8)};}
+// (un PNG a todo color —RGBA, 8 bits—)
+export function pngRGBA(w,h,rgba){const ch=(t,d)=>{const l=Buffer.alloc(4);l.writeUInt32BE(d.length);const td=Buffer.concat([Buffer.from(t),d]),c=Buffer.alloc(4);c.writeUInt32BE(crc32(td)>>>0);return Buffer.concat([l,td,c]);};
+ const ih=Buffer.alloc(13);ih.writeUInt32BE(w,0);ih.writeUInt32BE(h,4);ih[8]=8;ih[9]=6;const raw=Buffer.alloc((w*4+1)*h);for(let y=0;y<h;y++)Buffer.from(rgba.buffer,rgba.byteOffset+y*w*4,w*4).copy(raw,y*(w*4+1)+1);
+ return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),ch('IHDR',ih),ch('IDAT',deflateSync(raw)),ch('IEND',Buffer.alloc(0))]);}
+// (una baldosa i, j del nivel f, sacada del original: a todo color —el promedio— o, si moda, con el color que más se repite —no inventa colores—)
+function baldosaDe(M,f,i,j,moda){const B=BALDOSAS.lado,rc=Math.ceil(M.cols/f),rr=Math.ceil(M.rows/f),x0=i*B,y0=j*B,tc=Math.min(B,rc-x0),tr=Math.min(B,rr-y0),o=new Uint8Array(tc*tr*4);
+ const cuenta=new Map();
+ for(let F=0;F<tr;F++)for(let C=0;C<tc;C++){const mx=(x0+C)*f,my=(y0+F)*f,mx1=Math.min(M.cols,mx+f),my1=Math.min(M.rows,my+f);let total=0,n=0,r=0,g=0,b=0,mejor=-1,mc=0;cuenta.clear();
+  for(let y=my;y<my1;y++)for(let x=mx;x<mx1;x++){const k=(y*M.cols+x)*4;total++;if(!M.rgba[k+3])continue;n++;
+   if(moda){const c=M.rgba[k]<<16|M.rgba[k+1]<<8|M.rgba[k+2],v=(cuenta.get(c)||0)+1;cuenta.set(c,v);if(v>mc){mc=v;mejor=c;}}else{r+=M.rgba[k];g+=M.rgba[k+1];b+=M.rgba[k+2];}}
+  if(!n||n*2<total)continue;const q=(F*tc+C)*4;if(moda){o[q]=mejor>>16;o[q+1]=mejor>>8&255;o[q+2]=mejor&255;}else{o[q]=r/n;o[q+1]=g/n;o[q+2]=b/n;}o[q+3]=255;}
+ return {tc,tr,rgba:o};}
+export function crearBaldosasVivas({datos,escribe=false}){const ciudades=new Map();/* (la carpeta de una ciudad —1-3— → {dir, I, registro: [[marca, clave, versión]]}) */
+ const ciudad=carpeta=>{if(!/^[\w-]+$/.test(carpeta))return null;let C=ciudades.get(carpeta);if(C)return C;const dir=path.join(datos,PIELES.carpeta,carpeta),f=path.join(dir,'baldosas.json');if(!existsSync(f))return null;
+  C={dir,I:JSON.parse(readFileSync(f,'utf8')),registro:[]};C.I.marca??=0;ciudades.set(carpeta,C);return C;};
+ // (los cambios desde una marca: {m, c: [[clave, versión]…]} —sin nada nuevo, null—, o {m, todo: true} si son demasiados o el registro ya no llega)
+ function cambios(carpeta,desde){const C=ciudad(carpeta);if(!C||desde==null||desde>=C.I.marca)return null;const R=C.registro;if(!R.length||R[0][0]>desde+1||C.I.marca-desde>AVISOS.porMensaje)return {m:C.I.marca,todo:true};
+  let a=0,b=R.length;while(a<b){const h=(a+b)>>1;if(R[h][0]<=desde)a=h+1;else b=h;}const ult=new Map();for(let k=a;k<R.length;k++)ult.set(R[k][1],R[k][2]);/* (de una misma baldosa, la última) */return {m:C.I.marca,c:[...ult]};}
+ function pintar(clave,id,{x,y,w,h,rgba}){const carpeta=carpetaCiudad(clave),C=ciudad(carpeta);if(!C)throw Error('esa ciudad no tiene baldosas');const e=C.I.piezas[id];if(!e)throw Error('no hay esa pieza');
+  const M=leerMaestro(path.join(C.dir,BALDOSAS.carpeta),id);if(!M)throw Error('esa pieza no tiene original');if(!(w>0&&h>0)||rgba.length!==w*h*4)throw Error('el rectángulo no cuadra');
+  const x0=Math.max(0,x),y0=Math.max(0,y),x1=Math.min(M.cols,x+w),y1=Math.min(M.rows,y+h);if(x1<=x0||y1<=y0)throw Error('el rectángulo cae fuera de la pieza');
+  for(let yy=y0;yy<y1;yy++){const s=((yy-y)*w+(x0-x))*4;M.rgba.set(rgba.subarray(s,s+(x1-x0)*4),(yy*M.cols+x0)*4);}
+  const dir=path.join(C.dir,BALDOSAS.carpeta);guardarMaestro(dir,id,M);
+  const B=BALDOSAS.lado,moda=e.ext==='png',out=[];
+  for(const f of C.I.niveles){const vs=String(e.b[f]||'').split(','),ni=Math.ceil(Math.ceil(M.cols/f)/B),nj=Math.ceil(Math.ceil(M.rows/f)/B);while(vs.length<ni*nj)vs.push('');
+   const i0=Math.floor(Math.floor(x0/f)/B),i1=Math.floor(Math.floor((x1-1)/f)/B),j0=Math.floor(Math.floor(y0/f)/B),j1=Math.floor(Math.floor((y1-1)/f)/B);
+   for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const T=baldosaDe(M,f,i,j,moda);let hay=false;for(let k=3;k<T.rgba.length;k+=4)if(T.rgba[k]){hay=true;break;}
+    let v='';if(hay){const pal=moda?paletaDe(T.rgba):null,buf=pal?pngPaleta(T.tc,T.tr,pal.d,pal.paleta):pngRGBA(T.tc,T.tr,T.rgba),h8=createHash('sha1').update(buf).digest('hex').slice(0,8);
+     v=e.ext==='png'?h8:h8+'.png';/* (otro formato que el de su pieza: lo dice la versión) */writeFileSync(path.join(dir,`${id}-${f}-${i}-${j}.${v}${v.includes('.')?'':'.'+e.ext}`),buf);}
+    const idx=j*ni+i;if(vs[idx]===v)continue;vs[idx]=v;const k=`${id}-${f}-${i}-${j}`,m=++C.I.marca;C.registro.push([m,k,v]);out.push([k,v]);}
+   e.b[f]=vs.join(',');}
+  if(C.registro.length>AVISOS.registro)C.registro.splice(0,C.registro.length-AVISOS.registro);
+  return {m:C.I.marca,c:out};}
+ return {escribe,ciudad,cambios,pintar,marca:carpeta=>ciudad(carpeta)?.I.marca??null};}
