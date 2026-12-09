@@ -29,7 +29,12 @@ export function crearBaldosas(X){
   {const antes=R.getRenderTarget(),c=new THREE.Color(),a=R.getClearAlpha();R.getClearColor(c);R.setRenderTarget(rt);R.setClearColor(0x000000,0);R.clear(true,false,false);R.setRenderTarget(antes);R.setClearColor(c,a);}
   const geo=new THREE.PlaneGeometry(1,1);geo.translate(.5,.5,0);aSlot=new THREE.InstancedBufferAttribute(new Float32Array(BALDOSAS_J.capacidad*4),4);geo.setAttribute('aSlot',aSlot);
   const mat=new THREE.MeshStandardMaterial({map:rt.texture,transparent:true,alphaTest:.5,roughness:.95});
-  mat.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 aSlot;').replace('#include <uv_vertex>','#include <uv_vertex>\nvMapUv=aSlot.xy+vec2(uv.x,1.0-uv.y)*aSlot.zw;');};mat.customProgramCacheKey=()=>'baldosas-atlas';
+  // (LAS UNIONES —2026-12-08, Miguel: «sí, las uniones»—: en el borde de una baldosa, la textura leía el margen transparente de su lugar —de
+  // cerca, el texel de al lado; de lejos, la mezcla con él— y alphaTest lo botaba: una línea fina en cada unión. Se lee siempre medio texel
+  // adentro de su propio lugar: el borde repite su último píxel)
+  const medio=(.5/S).toFixed(8);
+  mat.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 aSlot;\nvarying vec4 vSlot;').replace('#include <uv_vertex>','#include <uv_vertex>\nvMapUv=aSlot.xy+vec2(uv.x,1.0-uv.y)*aSlot.zw;vSlot=aSlot;');
+   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vSlot;').replace('#include <map_fragment>',`diffuseColor*=texture2D(map,clamp(vMapUv,vSlot.xy+${medio},vSlot.xy+vSlot.zw-${medio}));`);};mat.customProgramCacheKey=()=>'baldosas-atlas-2';
   malla=new THREE.InstancedMesh(geo,mat,BALDOSAS_J.capacidad);malla.name='grafiti-baldosas';/* (grafiti…: el color plano no le quita la textura) */malla.count=0;malla.frustumCulled=false;malla.receiveShadow=true;malla.instanceMatrix.setUsage(THREE.DynamicDrawUsage);malla.userData.capa='edificios:grafitis';W.group.add(malla);}
  // (cada pieza del índice —una fachada entera de un edificio, o una pared de una casa: servidor/pieles.mjs escribirBaldosas—, con lo que hace
  // falta para ubicarla: el marco de su muro —viene en el índice: no se calcula pared por pared—, dónde empieza su lienzo, su centro y su radio)
