@@ -24,9 +24,9 @@ jira_title: ""
 - [x] Probar el nivel 2 en local: `bo --env local` creó el comercio 550 «CeluTest Local». Después, `branch create`,
   `lender add` (Creditop X), `activation set`, `test-advisor create` y `flag set` (de verdad, y repetido sin cambiar
   nada). La salud pasó de 5 fallas, 1 que impide operar, a 0 que impiden operar.
-- [ ] Llevar a 11 un crédito del comercio local. Termina cuando `make harness-case CASES='CeluTest Local' CLOSE=1
-  TARGET=local` cierre. Lo frenan dos cosas: el caso ve el listado v2 vacío, aunque `dev/listing.ts --v2` con datos
-  sintéticos sí muestra Creditop X; y en local la generación de documentos da 500, también con Pullman.
+- [x] Llevar a 11 un crédito del comercio local: la solicitud 468542 del comercio 550 llegó a 11 con Cellshopping X
+  (129). Los tres frenos están en bo/CLAUDE.md: F-252 con la demora del flag, Creditop X con su pagaré de Deceval,
+  y los mocks de PDF y de centrales.
 - [ ] Un `make bo-local` que levante el backoffice, legacy y merchant-api de `main` como dice bo/CLAUDE.md §«Local».
   Termina cuando arranque todo con un comando y `bin/bo connect --env local` conteste.
 - [ ] Nivel 3, configurar en detalle. Termina cuando cada uno tenga su lectura y su escritura. Los comandos:
