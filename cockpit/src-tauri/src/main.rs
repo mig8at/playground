@@ -223,8 +223,8 @@ const APPS: &[AppDef] = &[
         start: Start::Make("candado"),
     },
     AppDef {
-        // Repos (repos/): los repos de ~/Desktop/CREDITOP/github y my-tools con su rama y si están atrasados, sus copias
-        // (worktrees) aparte, sin los clones de knowledge; abajo, una consola con pestañas que arranca en my-tools.
+        // Repos (repos/): los repos de ~/Desktop/CREDITOP/github y my-tools con su rama, si están atrasados y un botón
+        // para ponerlos al día, sin copias ni clones de knowledge; abajo, una consola con pestañas que arranca en my-tools.
         id: "repos",
         name: "Repos",
         url: "http://localhost:5280/",

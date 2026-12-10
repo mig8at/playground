@@ -1,14 +1,15 @@
 // Repos: los repos de la Mac como los quiere ver Miguel (2026-12-10), sin la mezcla de VS Code o Antigravity.
 //
 // A la izquierda, los repos de ~/Desktop/CREDITOP/github (y my-tools) con su rama, si están atrasados o adelantados y
-// si tienen cambios; abajo, las copias (los worktrees, también los que abre una sesión de Claude). Los clones de
-// knowledge (~/Desktop/CREDITOP/main-clones) NO se listan: están para que knowledge/ lea main y no se trabajan.
+// si tienen cambios, y a la derecha de cada uno el botón para ponerlo al día. Ni las copias (worktrees) ni los clones
+// de knowledge (~/Desktop/CREDITOP/main-clones) se listan.
 // Abajo, la consola: shells de verdad, en pestañas, que arrancan en my-tools.
 //
 // Lo que hay que saber antes de tocarlo:
 //
-//   - Leer el estado no toca nada ni sale a la red: `git status` con GIT_OPTIONAL_LOCKS=0 (git.go). Lo único que habla
-//     con GitHub es «Traer» (POST /api/fetch), que corre `git fetch` y no toca el working tree.
+//   - Leer el estado no toca nada ni sale a la red: `git status` con GIT_OPTIONAL_LOCKS=0 (git.go). Hablan con GitHub
+//     «Traer» (POST /api/fetch: `git fetch`, no toca el working tree) y «Poner al día» (POST /api/update: fetch y, si
+//     sólo le faltan commits, avance rápido de la rama; nunca mezcla ni reescribe).
 //   - La consola es una shell con TUS permisos: por eso la API exige Host localhost (contra DNS rebinding), el websocket
 //     rechaza otro origen y lo que crea o cierra una shell pide la cabecera X-Repos (una página cualquiera no la puede
 //     mandar sin preflight).
@@ -89,6 +90,7 @@ func (s *server) routes() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/repos", s.getRepos)
 	mux.HandleFunc("POST /api/fetch", s.postFetch)
+	mux.HandleFunc("POST /api/update", s.postUpdate)
 	mux.HandleFunc("GET /api/terms", s.getTerms)
 	mux.HandleFunc("POST /api/terms", s.postTerm)
 	mux.HandleFunc("DELETE /api/terms/{id}", s.deleteTerm)
@@ -139,19 +141,13 @@ func (s *server) getRepos(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, scan)
 }
 
-// postFetch trae origin de un clone ({"path": …}) o de todos (sin path). Sólo clones: un worktree comparte el suyo.
+// postFetch trae origin de un repo ({"path": …}) o de todos (sin path).
 func (s *server) postFetch(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Path string `json:"path"`
 	}
 	_ = json.NewDecoder(r.Body).Decode(&body)
-	clones, _ := s.scanner.clones()
-	var targets []string
-	for _, c := range clones {
-		if body.Path == "" || c == body.Path {
-			targets = append(targets, c)
-		}
-	}
+	targets := s.targets(body.Path)
 	if body.Path != "" && len(targets) == 0 {
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "no es uno de los repos de la lista"})
 		return
@@ -178,6 +174,52 @@ func (s *server) postFetch(w http.ResponseWriter, r *http.Request) {
 	s.last = nil
 	s.mu.Unlock()
 	writeJSON(w, http.StatusOK, map[string]any{"fetched": len(targets) - len(errs), "errors": errs})
+}
+
+// targets: el repo pedido, si es uno de la lista (nada fuera de ella se toca), o todos sin path.
+func (s *server) targets(path string) []string {
+	var out []string
+	for _, c := range s.scanner.clones() {
+		if path == "" || c == path {
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
+// postUpdate pone al día un repo ({"path": …}) o todos (sin path): por cada uno, qué pasó (git.go, update). De a 4,
+// para no abrir 35 conexiones a GitHub a la vez.
+func (s *server) postUpdate(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Path string `json:"path"`
+	}
+	_ = json.NewDecoder(r.Body).Decode(&body)
+	targets := s.targets(body.Path)
+	if body.Path != "" && len(targets) == 0 {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "no es uno de los repos de la lista"})
+		return
+	}
+	results := map[string]Update{}
+	var mu sync.Mutex
+	var wg sync.WaitGroup
+	sem := make(chan struct{}, 4)
+	for _, c := range targets {
+		wg.Add(1)
+		go func(c string) {
+			defer wg.Done()
+			sem <- struct{}{}
+			defer func() { <-sem }()
+			u := update(r.Context(), c)
+			mu.Lock()
+			results[filepath.Base(c)] = u
+			mu.Unlock()
+		}(c)
+	}
+	wg.Wait()
+	s.mu.Lock()
+	s.last = nil
+	s.mu.Unlock()
+	writeJSON(w, http.StatusOK, map[string]any{"results": results})
 }
 
 func (s *server) getTerms(w http.ResponseWriter, r *http.Request) {

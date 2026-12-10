@@ -1,49 +1,27 @@
-<!-- Repos: a la izquierda los repos y sus copias, con la rama y si están atrasados; abajo, la consola.
-     El editor queda vacío por ahora (Miguel, 2026-12-10), y sin sidebar derecho: una región existe cuando tiene
-     contenido propio (tools/ui/CLAUDE.md). -->
+<!-- Repos: a la izquierda los repos, con la rama, si están atrasados y el botón para ponerlos al día; abajo, la consola.
+     Las copias (worktrees) no se muestran (Miguel, 2026-12-10). El editor queda vacío por ahora, y sin sidebar derecho:
+     una región existe cuando tiene contenido propio (tools/ui/CLAUDE.md). -->
 <template>
   <div class="workbench" :class="{ 'panel-max': panelMax }" :style="layoutVars">
-    <aside v-show="shown.sidebar" class="sidebar" aria-label="Repos y copias">
+    <aside v-show="shown.sidebar" class="sidebar" aria-label="Repositorios">
       <div class="rsz rsz-edge-right" v-resize="sidebarResize"></div>
+      <div class="region-head">
+        <span>Repositorios</span>
+        <span class="count" :title="`${repos.length} repos${query ? ' que coinciden' : ''}`">{{ repos.length }}</span>
+        <div class="region-actions">
+          <button type="button" class="region-action" :disabled="fetching === '*'" :title="fetching === '*' ? 'Trayendo de GitHub…' : 'Traer de GitHub todos los repos para ver cuáles están atrasados (no mueve ninguna rama)'" aria-label="Traer de GitHub todos los repos" @click="fetchRepo('')"><span class="ui-icon" :class="{ spin: fetching === '*' }" data-icon="download" aria-hidden="true"></span></button>
+          <button type="button" class="region-action" :disabled="loading" title="Volver a leer el estado" aria-label="Volver a leer el estado" @click="load(true)"><span class="ui-icon" :class="{ spin: loading }" data-icon="refresh" aria-hidden="true"></span></button>
+        </div>
+      </div>
       <div class="side-search">
         <input v-model="query" class="input input-sm" placeholder="Filtrar por repo o rama" aria-label="Filtrar por repo o rama" />
-        <button type="button" class="region-action" :disabled="fetching === '*'" :title="fetching === '*' ? 'Trayendo de GitHub…' : 'Traer de GitHub todos los repos (git fetch: no toca tus archivos)'" aria-label="Traer de GitHub todos los repos" @click="fetchRepo('')"><span class="ui-icon" :class="{ spin: fetching === '*' }" data-icon="download" aria-hidden="true"></span></button>
-        <button type="button" class="region-action" :disabled="loading" title="Volver a leer el estado" aria-label="Volver a leer el estado" @click="load(true)"><span class="ui-icon" :class="{ spin: loading }" data-icon="refresh" aria-hidden="true"></span></button>
       </div>
-
-      <!-- LOS REPOS: los clones de verdad -->
-      <section class="view" :class="{ open: open.repos }">
-        <div class="region-head">
-          <button type="button" class="view-tog" :aria-expanded="open.repos" @click="toggleView('repos')">
-            <span class="ui-icon chev" :class="{ open: open.repos }" data-icon="chevron" aria-hidden="true"></span><span>Repositorios</span>
-          </button>
-          <span class="count" :title="`${repos.length} repos${query ? ' que coinciden' : ''}`">{{ repos.length }}</span>
-        </div>
-        <div v-if="open.repos" class="region-body">
-          <RepoRow v-for="r in repos" :key="r.path" :repo="r" :selected="selected === r.path" :fetching="fetching === r.path || fetching === '*'"
-                   @select="selected = r.path" @terminal="openTerminal(r.path)" @fetch="fetchRepo(r.path)" />
-          <div v-if="!repos.length" class="nav-row muted"><span class="nav-name">{{ loading ? 'Leyendo…' : query ? 'Ninguno coincide' : 'No hay repos' }}</span></div>
-        </div>
-      </section>
-
-      <!-- LAS COPIAS: los worktrees, agrupados por el repo del que salen -->
-      <section class="view" :class="{ open: open.copies }">
-        <div class="region-head">
-          <button type="button" class="view-tog" :aria-expanded="open.copies" @click="toggleView('copies')">
-            <span class="ui-icon chev" :class="{ open: open.copies }" data-icon="chevron" aria-hidden="true"></span><span>Copias</span>
-          </button>
-          <span v-if="orphanCount" class="count warn" :title="`${orphanCount} copias cuya carpeta ya no existe: git worktree prune las saca`">{{ orphanCount }} huérfanas</span>
-          <span class="count" :title="'Worktrees: una rama abierta en otra carpeta, también las que abre una sesión de Claude'">{{ copies.length }}</span>
-        </div>
-        <div v-if="open.copies" class="region-body">
-          <template v-for="g in copyGroups" :key="g.origin">
-            <div class="region-head group" :title="g.origin">{{ g.name }} <span class="count">{{ g.items.length }}</span></div>
-            <RepoRow v-for="r in g.items" :key="r.path" :repo="r" copy :selected="selected === r.path"
-                     @select="selected = r.path" @terminal="openTerminal(r.path)" />
-          </template>
-          <div v-if="!copies.length" class="nav-row muted"><span class="nav-name">{{ loading ? 'Leyendo…' : query ? 'Ninguna coincide' : 'No hay copias: todo se trabaja en los repos' }}</span></div>
-        </div>
-      </section>
+      <div class="region-body">
+        <RepoRow v-for="r in repos" :key="r.path" :repo="r" :selected="selected === r.path"
+                 :updating="updating.has(r.path) || fetching === '*'" :result="results[r.path]"
+                 @select="selected = r.path" @terminal="openTerminal(r.path)" @update="updateRepo(r.path)" />
+        <div v-if="!repos.length" class="nav-row muted"><span class="nav-name">{{ loading ? 'Leyendo…' : query ? 'Ninguno coincide' : 'No hay repos' }}</span></div>
+      </div>
     </aside>
 
     <main class="editor" aria-label="Editor">
@@ -77,8 +55,8 @@
     <footer class="statusbar">
       <span v-if="error" class="bad-text">{{ error }}</span>
       <span v-else-if="scan">
-        {{ scan.repos.length }} repos · {{ scan.worktrees.length }} copias · {{ scan.ignored_count }} clones de knowledge fuera de la lista ·
-        leído {{ clock(scan.scanned_at) }}
+        {{ scan.repos.length }} repos · {{ behindCount }} atrasados · leído
+        {{ clock(scan.scanned_at) }}
       </span>
       <span v-if="fetchNote" :class="fetchNote.bad ? 'bad-text' : 'muted'" :title="fetchNote.detail">{{ fetchNote.text }}</span>
       <div class="layout-controls" role="group" aria-label="Tema y regiones visibles">
@@ -103,25 +81,16 @@ const query = ref('')
 const selected = ref('')
 const fetching = ref('') // '' nada · '*' todos · la ruta de uno
 const fetchNote = ref(null)
-const open = ref(readPref('repos.views', { repos: true, copies: true }))
-function toggleView(id) { open.value = { ...open.value, [id]: !open.value[id] }; savePref('repos.views', open.value) }
+const updating = ref(new Set()) // las rutas que se están poniendo al día
+const results = ref({}) // ruta → lo que pasó la última vez que se puso al día (en esta visita)
 
 function matches(r) {
   const q = query.value.trim().toLowerCase()
   if (!q) return true
-  return [r.name, r.branch, r.origin].some((s) => (s || '').toLowerCase().includes(q))
+  return [r.name, r.branch].some((s) => (s || '').toLowerCase().includes(q))
 }
 const repos = computed(() => (scan.value?.repos || []).filter(matches))
-const copies = computed(() => (scan.value?.worktrees || []).filter(matches))
-const orphanCount = computed(() => (scan.value?.worktrees || []).filter((w) => w.missing).length)
-const copyGroups = computed(() => {
-  const by = new Map()
-  for (const w of copies.value) {
-    if (!by.has(w.origin)) by.set(w.origin, { origin: w.origin, name: w.origin.split('/').pop(), items: [] })
-    by.get(w.origin).items.push(w)
-  }
-  return [...by.values()]
-})
+const behindCount = computed(() => (scan.value?.repos || []).filter((r) => r.behind).length)
 
 async function load(fresh = false) {
   loading.value = true
@@ -153,6 +122,30 @@ async function fetchRepo(path) {
     fetchNote.value = { bad: true, text: `No se pudo traer: ${e.message}` }
   } finally {
     fetching.value = ''
+    await load(true)
+  }
+}
+
+// Poner al día: trae de GitHub y, si la rama sólo está atrás, avanza (el servidor nunca mezcla ni reescribe).
+const RESULT_TEXT = { updated: 'al día', current: 'ya estaba al día', skipped: 'no se movió', error: 'falló' }
+async function updateRepo(path) {
+  if (updating.value.has(path)) return
+  updating.value = new Set([...updating.value, path])
+  const name = path.split('/').pop()
+  try {
+    const r = await fetch('/api/update', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Repos': '1' }, body: JSON.stringify({ path }) })
+    const d = await r.json()
+    if (!r.ok) throw new Error(d.error || r.status)
+    const u = d.results?.[name] || { result: 'error', detail: 'el servidor no devolvió nada' }
+    results.value = { ...results.value, [path]: u }
+    fetchNote.value = { bad: u.result === 'error', text: `${name}: ${u.detail || RESULT_TEXT[u.result]}` }
+  } catch (e) {
+    results.value = { ...results.value, [path]: { result: 'error', detail: e.message } }
+    fetchNote.value = { bad: true, text: `${name}: no se pudo poner al día (${e.message})` }
+  } finally {
+    const next = new Set(updating.value)
+    next.delete(path)
+    updating.value = next
     await load(true)
   }
 }
