@@ -20,7 +20,7 @@ import (
 func main() { os.Exit(run(os.Args[1:])) }
 func run(args []string) int {
 	if len(args) == 0 {
-		fmt.Fprintln(os.Stderr, "uso: knowledge map|search|read|check|touch|affects|fetch [--json] [--root <repo>] [--files f.json --sections s.json] <consulta|referencia|repo:ruta…|repo:a..b>")
+		fmt.Fprintln(os.Stderr, "uso: knowledge map|search|read|check|touch|affects|fetch|clones [--json] [--root <repo>] [--files f.json --sections s.json] <consulta|referencia|repo:ruta…|repo:a..b>")
 		return 2
 	}
 	fs := flag.NewFlagSet("knowledge", flag.ContinueOnError)
@@ -89,6 +89,24 @@ func run(args []string) int {
 			fmt.Printf("\n## %s\n\n%s\n", s.Title, s.Text)
 		}
 		fmt.Printf("\nFuentes: knowledge/%s/sources.json · revisión registrada: %s\n", t.ID, t.ReviewedAt)
+	case "clones":
+		/* El estado de cada clon de main, sin red: si sigue main, de cuándo es su último commit y cuándo se trajo. Lo
+		 * muestra la app Knowledge a la derecha (Miguel, 2026-12-10: Muelle no los lista, son de Knowledge). */
+		cs := mainClones(repos.New(filepath.Join(*root, "tools")), l)
+		if *asJSON {
+			printJSON(cs)
+			return 0
+		}
+		for _, c := range cs {
+			switch {
+			case c.Dir == "":
+				fmt.Printf("  · %s: sin clon de main (se lee del clon de trabajo)\n", c.Alias)
+			case !c.HasMain:
+				fmt.Printf("  ✗ %s: no tiene origin/main\n", c.Alias)
+			default:
+				fmt.Printf("  %s %s · %s · rama %s · %d fuentes · traído %s\n", map[bool]string{true: "✓", false: "·"}[c.Sources > 0], c.Alias, c.Head, c.Branch, c.Sources, c.Fetched)
+			}
+		}
 	case "fetch":
 		/* Trae main a los clones de `main_clones`  de los repos que cita la biblioteca. Un repo sin
 		 * clon ahí no se toca: su clon de trabajo tiene ramas y stashes de otras sesiones. */
@@ -107,7 +125,7 @@ func run(args []string) int {
 		bad := 0
 		for _, alias := range aliases {
 			dir := client.MainRoot(alias)
-			if dir == "" || dir == client.Citable()[alias] {
+			if !isMainClone(client, alias, dir) {
 				fmt.Printf("  · %s: sin clon en main_clones, no se toca (%s)\n", alias, dir)
 				continue
 			}
@@ -277,4 +295,82 @@ func httpsViaGH(dir string) bool {
 		changed = true
 	}
 	return changed
+}
+
+// Clone es un clon de main_clones (o un repo citado que no tiene uno) y su estado, leído sin red.
+type Clone struct {
+	Alias     string `json:"alias"`
+	Dir       string `json:"dir,omitempty"`       // vacío: la biblioteca lo cita pero no tiene clon de main
+	Sources   int    `json:"sources"`             // cuántas fuentes de la biblioteca son de este repo (0: no se trae)
+	Branch    string `json:"branch,omitempty"`    // la rama local (main, salvo que alguien la cambió)
+	HasMain   bool   `json:"has_main"`            // si tiene origin/main, lo único que lee knowledge
+	Head      string `json:"head,omitempty"`      // origin/main, corto
+	Committed string `json:"committed,omitempty"` // la fecha de ese commit
+	Fetched   string `json:"fetched,omitempty"`   // la última vez que se trajo (la fecha de FETCH_HEAD)
+}
+
+func mainClones(client *repos.Client, l knowledge.Library) []Clone {
+	sources := map[string]int{}
+	for _, t := range l.Topics {
+		for _, s := range t.Sources {
+			sources[s.Repo]++
+		}
+	}
+	byDir := map[string]*Clone{}
+	var out []Clone
+	for alias, n := range sources {
+		dir := client.MainRoot(alias)
+		if !isMainClone(client, alias, dir) {
+			out = append(out, Clone{Alias: alias, Sources: n})
+			continue
+		}
+		if c, ok := byDir[dir]; ok {
+			c.Sources += n
+			continue
+		}
+		byDir[dir] = &Clone{Alias: alias, Dir: dir, Sources: n}
+	}
+	// los clones que la biblioteca no cita: están, pero `fetch` no los trae
+	if root := client.MainClonesDir(); root != "" {
+		entries, _ := os.ReadDir(root)
+		for _, e := range entries {
+			dir := filepath.Join(root, e.Name())
+			if _, err := os.Stat(filepath.Join(dir, ".git")); err != nil || byDir[dir] != nil {
+				continue
+			}
+			byDir[dir] = &Clone{Alias: e.Name(), Dir: dir}
+		}
+	}
+	for _, c := range byDir {
+		if b, err := exec.Command("git", "-C", c.Dir, "symbolic-ref", "--quiet", "--short", "HEAD").Output(); err == nil {
+			c.Branch = strings.TrimSpace(string(b))
+		}
+		if b, err := exec.Command("git", "-C", c.Dir, "log", "-1", "--format=%h %cI", "refs/remotes/origin/main").Output(); err == nil {
+			if f := strings.Fields(string(b)); len(f) == 2 {
+				c.HasMain, c.Head, c.Committed = true, f[0], f[1]
+			}
+		}
+		if st, err := os.Stat(filepath.Join(c.Dir, ".git", "FETCH_HEAD")); err == nil {
+			c.Fetched = st.ModTime().Format(time.RFC3339)
+		}
+		out = append(out, *c)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Alias < out[j].Alias })
+	return out
+}
+
+/* isMainClone: si `dir` es un clon de main_clones, al que se le puede hacer fetch sin tocar el trabajo de nadie. No
+ * alcanza con que MainRoot devuelva algo distinto del clon de trabajo: creditop-db-toolkit SÓLO tiene clon en
+ * main_clones, así que su clon «de trabajo» es esa misma carpeta, y `fetch` lo saltaba («sin clon, no se toca»). Se
+ * clonó el 2026-11-25 y nunca se trajo: la biblioteca leía sus 6 fuentes contra un main de dos semanas (2026-12-10). */
+func isMainClone(client *repos.Client, alias, dir string) bool {
+	if dir == "" {
+		return false
+	}
+	if dir != client.Citable()[alias] {
+		return true
+	}
+	root := client.MainClonesDir()
+	rel, err := filepath.Rel(root, dir)
+	return root != "" && err == nil && rel != "." && !strings.HasPrefix(rel, "..")
 }

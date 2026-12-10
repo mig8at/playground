@@ -120,6 +120,9 @@ func (c *Client) MainRoot(alias string) string {
 	return work
 }
 
+// MainClonesDir: la carpeta de los clones que sólo siguen main (`main_clones` de la lista), o "".
+func (c *Client) MainClonesDir() string { return c.mainClones }
+
 // Find arma el cliente buscando `tools/repos.json` hacia arriba desde donde se corre: es lo que usa una
 // herramienta que no es el tablero (el visor corre desde `visor/server`).
 func Find() *Client {

@@ -8,8 +8,14 @@ Vivía a mano en Wally (Porygon) y en `make knowledge-drift`; se sacó de Wally 
 `make knowledge-flow` (UI :5232 · API :5233) o la app **Knowledge** de Cockpit. A la izquierda las **corridas** (en
 curso, en cola, las anteriores por día, cada una con su resultado); al centro la elegida, **paso a paso**, con su
 estado, quién lo hace (comando o modelo), cuánto tardó y una línea de qué salió; a la derecha **la biblioteca** (cuántos
-temas y fuentes están al día), **el vigía** (cada cuánto mira, la última y la próxima mirada, el modelo) y qué está viejo
-o en cola. La ruta es `#/run/<n>`.
+temas y fuentes están al día), **el vigía** (cada cuánto mira, la última y la próxima mirada, el modelo), **los clones de
+main que no están al día** y qué está viejo o en cola. La ruta es `#/run/<n>`.
+
+**Los clones de main sin traer** (Miguel, 2026-12-10: «que solo estemos pendientes cuando algo no esté al día»): el
+grupo aparece sólo si alguno de los clones que la biblioteca cita no está al día —su último fetch falló, no tiene
+`origin/main`, nunca se trajo o no se trae hace más de tres miradas— y desaparece solo cuando se trae (medido: 35 s
+después de la mirada). Los que la biblioteca no cita no cuentan. Sale de `GET /api/clones` (`knowledge clones --json`,
+sin red, con caché de un minuto, más los `✗` del último fetch). Es el lugar de esos clones: Muelle no los lista.
 
 ## Cómo decide
 
@@ -132,3 +138,4 @@ salida: `~/Library/Logs/my-tools-knowledge.log`. Necesita la sesión de `playgro
 | los pasos con modelo y la verificación | `server/model.go` |
 | la consola (`bin/knowledge`) | `server/cli.go` |
 | la interfaz | `src/App.vue`, con la base de `tools/ui` (`make style-sync`) |
+| el estado de cada clon de main, sin red | `cmd/knowledge` (`clones`), servido por `GET /api/clones` |

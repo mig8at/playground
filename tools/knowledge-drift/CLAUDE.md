@@ -78,6 +78,10 @@ tiene, de a montones y con caché.**
   `GIT_TRACE`: seguía por SSH); no se notaba porque 36 de 38 clones ya la tenían escrita y los otros 2 usan la URL en
   minúsculas (`creditop-sas`), que la regla global a SSH no toca. Un fetch que falla corta la corrida: nunca se mide
   contra main viejo.
+- **Un repo que SÓLO tiene clon en main_clones también se trae** (`isMainClone`). Hasta el 2026-12-10 `fetch` lo
+  saltaba («sin clon, no se toca») porque su clon de trabajo es esa misma carpeta: creditop-db-toolkit se clonó el
+  2026-11-25 y nunca se trajo, y la biblioteca leía sus 6 fuentes contra ese main. Al traerlo, 2 quedaron viejas en
+  `database-triggers`. `knowledge clones` dice de cada clon cuándo se trajo.
 
 Después van `make knowledge-check` y `make knowledge-test`. **La verificación independiente de los textos reescritos
 es obligatoria**: en la corrida del 2026-11-10 encontró 6 contradicciones y unos 30 matices en 63 secciones.

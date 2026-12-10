@@ -46,7 +46,8 @@ cambia los archivos debajo: antes de mover uno, mirá cuándo se tocó (`git ref
 - **NO se muestran las copias** (los worktrees: una carpeta de github/ cuyo `.git` es un archivo, o los que abre una
   sesión de Claude). Decisión de Miguel (2026-12-10): ensucian la lista y no se trabajan desde acá.
 - **NI los clones de knowledge** (`~/Desktop/CREDITOP/main-clones`): no se trabajan, sólo contextualizan a knowledge/.
-  Los pone al día `make knowledge-check FETCH=1` (o el vigía de Knowledge), no esta herramienta. `playground` no es uno
+  Los pone al día `make knowledge-check FETCH=1` (o el vigía de Knowledge), no esta herramienta; los que no están al
+  día se ven a la derecha de la app Knowledge. `playground` no es uno
   de ellos: es el repo compartido del equipo y se lista acá como cualquier repo de trabajo.
 - **La consola** (abajo): una shell de verdad por pestaña (tu `$SHELL -l` en una PTY, xterm.js en la interfaz), que
   arranca en my-tools. Sin sidebar derecho por ahora.
