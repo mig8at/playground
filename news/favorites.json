@@ -1851,12 +1851,13 @@
     "task": "image-text-to-text",
     "params": 3336106240,
     "license": "mit",
-    "mac": "unknown",
+    "mac": "yes",
     "added": "2026-12-10",
     "what": "Vuelve a dibujar cualquier imagen como un SVG estructurado y editable, aunque pase de 10.000 tokens.",
-    "why": "Parte de DeepSeek-OCR: comprime una imagen de 2048×2048 en 1.024 tokens de visión y activa sólo ~0,5 B por token, así que un SVG largo sale rápido en un modelo chico. Su guía pide una GPU NVIDIA en Linux.",
+    "why": "Parte de DeepSeek-OCR: comprime una imagen de 2048×2048 en 1.024 tokens de visión y activa sólo ~0,5 B por token, así que un SVG largo sale rápido en un modelo chico. La guía oficial pide una GPU NVIDIA, pero la comunidad lo pasó a la Mac: dennny123/Unlimited-SVG-mlx-8bit (3,9 GB; su ficha mide ~125 tokens/s y ~5 GB de memoria en un Mac mini M4 de 16 GB) y a GGUF (Xylolabs, desde 1,6 GB, con un parche de llama.cpp). Baidu todavía no publicó benchmarks.",
     "ideas": [
-      "Pasar a SVG los íconos o capturas de una interfaz para el visor"
+      "Pasar a SVG los íconos o capturas de una interfaz para el visor",
+      "Probar la versión MLX contra HiVG-3B con los mismos íconos"
     ]
   },
   {
