@@ -40,7 +40,7 @@ var chronosQuantiles = []float64{0.01, 0.05, 0.1, 0.5, 0.9, 0.95, 0.99}
 type forecaster struct{ name, label, model, venv, script string }
 
 var forecasters = map[string]forecaster{
-	"chronos":   {"chronos", "Chronos-2", "amazon/chronos-2", "chronos/venv", "chronos.py"},
+	"chronos": {"chronos", "Chronos-2", "amazon/chronos-2", "chronos/venv", "chronos.py"},
 	// superado por el 209M y borrado el 2026-12-10: pedirlo lo vuelve a bajar (21 MB) a la caché de Hugging Face
 	"timestral": {"timestral", "Timestral-5M", "mistralai/Timestral-5M", "timestral/.venv", "timestral.py"},
 	// el de por defecto desde el 2026-12-10, con la misma librería y el mismo venv: el script recibe el modelo en el pedido
