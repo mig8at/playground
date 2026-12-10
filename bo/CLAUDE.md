@@ -171,13 +171,21 @@ escritura va por la misma lógica que la pantalla, en vez de un `INSERT` o un `U
 | credenciales entre entidad y comercio | Integraciones | Integraciones → Credenciales · Salud | `credential show\|set` · `credentials health [<comercio>]` |
 | Ágil Data, Mareigua, Experian, TusDatos, Ábaco… | Centrales de riesgo | Integraciones → Centrales | `risk-centrals` (sólo lectura). La consulta manual de Experian del admin viejo es facturable: no está en `bo`, a propósito |
 | bloqueo de equipos (Trustonic, LB One) | Bloqueo de dispositivos | Comercio → Extras · Equipos | `extras set --device-locking on --tenant @env:VAR` · `device list\|show\|check\|swap\|confirm\|retry\|swaps` |
+| buscar un cliente, sus solicitudes y sus códigos (OTP) | Usuarios (`/usuarios`) | Usuarios | `client find <texto>` · `client show <cédula\|id\|solicitud>` · `client otps <cliente>` · `client otp-reveal <cliente> [#]` |
 | mover una solicitud de estado | Solicitudes (gestionar) | Solicitudes | `request status <solicitud> [--to <id>]`. Sólo entidades de riel 0 y 1 que no vengan de una tienda: una CreditopX la mueve el flujo |
 | cualquier otra ruta | — | — | `bo get <ruta>` para leer · `bo call PUT <ruta> --body archivo.json` para escribir, con la misma guarda |
 
-Lo que el backoffice tiene y `bo` todavía no (se llega con `get`/`call`): Usuarios (`/api/backoffice/users`: buscar un
-cliente, sus solicitudes, documentos, respuestas de centrales, OTPs, validación manual), las tiendas de un comercio
-(`merchants/{m}/ecommerce`) y el detalle de una solicitud (`applications/{id}`, con perfilamiento y actividad). Para una
-cédula en cualquier ambiente sigue siendo `bin/pg client state`, y para repetir una prueba, `bin/pg admin client-disable`.
+Lo que el backoffice tiene y `bo` todavía no (se llega con `get`/`call`): de Usuarios, los documentos, las respuestas de
+centrales y la validación manual; las tiendas de un comercio (`merchants/{m}/ecommerce`) y el detalle de una solicitud
+(`applications/{id}`, con perfilamiento y actividad). Para repetir una prueba sigue siendo `bin/pg admin client-disable`.
+
+**Los códigos de un cliente** (`bo client otps`). Junta dos fuentes, como la pantalla: la base (tabla `otps`, con el
+código en claro; en prod `bo` lo tapa) y el otp-service, que indexa por teléfono y correo, guarda el código cifrado y dice
+si al cliente le queda cupo para pedir más. `client otp-reveal <cliente> [#]` revela uno del otp-service (el `#` de la
+lista) y el backend registra quién lo miró; en prod pide `--yes-prod`. En QA sirve para no esperar el código en
+#qa-messages. Medido el 2026-12-10: en local el otp-service no corre (la base sí trae los códigos); en dev, la cédula de
+la última solicitud trajo sus dos códigos de la base y diez envíos del otp-service, todos validados y con cupo.
+`otp-reveal` no se probó contra un ambiente con otp-service.
 
 Lo que el backoffice NO tiene, entre sus áreas de `main` (applications, commands, flag-catalog, integrations, lenders,
 merchants, staff, users…): la cartera de créditos CreditopX («Créditos de consumo» del admin viejo: pagos, plazos,

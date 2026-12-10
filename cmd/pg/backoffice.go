@@ -775,7 +775,7 @@ func anyList(v any) []any {
 }
 
 func boHelp() string {
-	groups := []string{"Sesión", "Alta por archivo", "Comercios", "Puntos de venta", "Entidades", "Reglas", "Usuarios", "Configuración", "Extras", "Solicitudes", "Cambio de equipo", "Servicios externos", "Crudo"}
+	groups := []string{"Sesión", "Alta por archivo", "Comercios", "Puntos de venta", "Entidades", "Reglas", "Usuarios", "Configuración", "Extras", "Clientes", "Solicitudes", "Cambio de equipo", "Servicios externos", "Crudo"}
 	byGroup := map[string][]string{}
 	keys := make([]string, 0, len(boCommands))
 	for k := range boCommands {

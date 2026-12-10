@@ -60,8 +60,10 @@ jira_title: ""
 - [x] Probar `device swap` y `confirm` de punta a punta en local contra Candado: el cambio #17 de la solicitud 468529
   cerró con sus seis pasos (un código equivocado antes dio 422), y el #19, con la liberación del anterior fallada a
   propósito, quedó pendiente y lo cerró `device retry … release`.
-- [ ] Lo que el backoffice tiene y `bo` todavía no: Usuarios (buscar un cliente, sus OTPs, la validación manual), las
-  tiendas de un comercio (`ecommerce`) y `superadmin list|create`.
+- [x] Los clientes: `client find|show|otps|otp-reveal` (buscar por cédula, nombre, celular o correo; sus solicitudes;
+  sus códigos de la base y del otp-service, con el cupo). Probado en local y leyendo en dev; `otp-reveal` sin probar.
+- [ ] Lo que el backoffice tiene y `bo` todavía no: de Usuarios, documentos, centrales y validación manual; las tiendas de
+  un comercio (`ecommerce`) y `superadmin list|create`.
 - [ ] Recetas que juntan varios: `bo merchant setup --lender <id>`, un comercio de prueba listo para originar, con sus
   flags y su asesor. Termina cuando reproduzca CeluTest en un solo comando.
 
