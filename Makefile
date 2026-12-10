@@ -448,8 +448,8 @@ models: ## @dia los modelos de IA en la Mac y qué herramienta usa cada uno (bin
 point: ## @dia dónde tocar en una captura: IMG=captura.png Q='¿dónde le doy para continuar?' → el punto en píxeles, con Qwen3-VL-4B en la Mac (se levanta y se apaga solo) [JSON=1]
 	@test -n "$(IMG)" -a -n "$(Q)" || { echo "faltan IMG= y Q='…'  ·  ej: make point IMG=captura.png Q='el botón de pagar'"; exit 2; }
 	@bin/point '$(IMG)' '$(Q)' $(if $(JSON),--json)
-news: ## @dia abre News (:5240 · API :5241): lo que pasó en Hugging Face cada semana — lo más innovador, los modelos nuevos por tipo con su ficha documentada, los que siguen subiendo y los papers más votados en español (los textos, con el modelo de fondo). ONCE=1: actualiza la semana de hoy por consola
-	@$(if $(ONCE),MY_TOOLS_ROOT=$(CURDIR) go run ./news/server -once,cd news && npm run dev)
+news: ## @dia abre News (:5240 · API :5241): lo que pasó en Hugging Face cada semana — lo más innovador, los modelos nuevos por tipo con su ficha documentada, los que siguen subiendo y los papers más votados en español (los textos, con el modelo de fondo). ONCE=1: actualiza la semana de hoy por consola (WEEK=2026-W49: rellena una que ya pasó)
+	@$(if $(ONCE),MY_TOOLS_ROOT=$(CURDIR) go run ./news/server -once $(if $(WEEK),-week $(WEEK)),cd news && npm run dev)
 
 marketplace: ## @dia abre Vitrina (:5268 · API :5269), el PROTOTIPO del marketplace por cupo, al revés: la persona escribe sus datos, se la perfila (centrales simuladas), cada entidad le pone un tope y cada producto de cada comercio muestra con qué entidades se puede pagar. Simulado; los datos reales (Pullman y prod) van detrás de «Mostrar datos reales»
 	@cd marketplace && npm run dev

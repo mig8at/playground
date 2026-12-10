@@ -10,6 +10,9 @@ lo más innovador (con por qué importa), los modelos nuevos que entraron en ten
 sean de la semana y los papers más votados; a la derecha la **ficha** del modelo elegido: tarea, fecha, tamaño,
 licencia, formatos, librería, idiomas, base, tendencia, y qué hace y qué trae de nuevo. Rutas: `#/<semana>` (p. ej.
 `#/2026-W47`). Por consola: `make news ONCE=1` actualiza la semana de hoy y dice qué eligió.
+`make news ONCE=1 WEEK=2026-W49` rellena una semana que ya pasó y quedó vacía porque el servidor estuvo apagado: los
+papers son los de sus días, pero la tendencia es la del día en que se trae (Hugging Face no guarda la de antes), así que
+«nuevo» es lo de esa semana que todavía sigue en tendencia. Queda marcada `late` y la interfaz dice «rellenada después».
 
 ## Cómo está armada la pantalla (el taller, 2026-11-19)
 

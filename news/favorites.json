@@ -1786,5 +1786,91 @@
     "what": "De fotos sueltas o un video, sin calibrar la cámara, reconstruye la geometría 3D de la escena Y cómo se mueve (4D), en una pasada, con 0,5 B.",
     "why": "Reconstrucción y movimiento en un solo modelo chico; antes eran herramientas separadas.",
     "ideas": []
+  },
+  {
+    "id": "Nanbeige/Nanbeige4.3-3B",
+    "group": "tiny",
+    "task": "text-generation",
+    "params": 4169800704,
+    "license": "apache-2.0",
+    "mac": "yes",
+    "added": "2026-12-10",
+    "what": "Un modelo de 3 B (sin contar embeddings) hecho para agentes: programar, usar herramientas, trabajo de oficina e investigación. Trae modo con y sin razonamiento, y GGUF oficial (Q4_K_M de 2,8 GB).",
+    "why": "Es un transformer en bucle (repite capas en vez de sumar parámetros) y lo destilaron de su hermano de 33 B entre el SFT y el RL. La ficha dice que le gana a todo lo de hasta 4 B en 41 pruebas y que anda bien en Claude Code; las cifras son del autor.",
+    "ideas": [
+      "Probarlo como agente local en Claude Code contra un modelo de 9 B",
+      "Ver si el modo sin razonamiento alcanza para tareas cortas de consola"
+    ]
+  },
+  {
+    "id": "CohereLabs/cohere-transcribe-2.0",
+    "group": "specialist",
+    "task": "automatic-speech-recognition",
+    "params": 2147302279,
+    "license": "apache-2.0",
+    "mac": "yes",
+    "added": "2026-12-10",
+    "what": "Transcribe 14 idiomas, español incluido, con marcas de tiempo por palabra; detecta el idioma, da la versión literal o la limpia y sirve para alinear un texto con su audio. 2 B; hay una Nano de 450 M.",
+    "why": "La ficha da 4,97 % de error en inglés en el Open ASR Leaderboard, contra 6,72 % de la versión de marzo, y la corre nativa en Apple silicon con mlx-audio.",
+    "ideas": [
+      "Compararlo con el whisper large-v3-turbo del dictado del chat y de Minutes, en español",
+      "Usar el alineado para poner los subtítulos de una grabación de Minutes"
+    ]
+  },
+  {
+    "id": "google/magenta-realtime-3",
+    "group": "music",
+    "task": "audio-to-audio",
+    "params": 2300000000,
+    "license": "cc-by-4.0 (comercial, con atribución)",
+    "mac": "unknown",
+    "added": "2026-12-10",
+    "what": "Escucha audio en vivo y genera un acompañamiento musical sincronizado, en tiempo real, con el estilo que se le pida. El generador es un transformer de 2,3 B.",
+    "why": "Según Google DeepMind es de los primeros modelos abiertos que acompañan audio en vivo con latencia baja: tocar algo y que el modelo toque con uno.",
+    "ideas": [
+      "Ver si su guía de audio a audio corre en la Mac"
+    ]
+  },
+  {
+    "id": "black-forest-labs/flung-8b",
+    "group": "odd",
+    "task": "text-generation",
+    "params": 9032087168,
+    "license": "cc-by-nc-4.0 (no comercial)",
+    "mac": "unknown",
+    "added": "2026-12-10",
+    "what": "Un modelo de lenguaje de 8 B hecho como un generador de imágenes: arranca 128 tokens como ruido y los va puliendo todos juntos, en vez de escribir de a una palabra.",
+    "why": "Es lo primero de lenguaje que saca Black Forest Labs (los de FLUX): decodifica de 4,8 a 6,5 tokens por pasada, y lo entrenaron desde cero sólo con datos abiertos. Es un artefacto de investigación (paper arXiv 2612.06003).",
+    "ideas": [
+      "Ver cómo se va armando una respuesta paso a paso (su ficha trae la animación)"
+    ]
+  },
+  {
+    "id": "baidu/Unlimited-SVG",
+    "group": "create",
+    "task": "image-text-to-text",
+    "params": 3336106240,
+    "license": "mit",
+    "mac": "unknown",
+    "added": "2026-12-10",
+    "what": "Vuelve a dibujar cualquier imagen como un SVG estructurado y editable, aunque pase de 10.000 tokens.",
+    "why": "Parte de DeepSeek-OCR: comprime una imagen de 2048×2048 en 1.024 tokens de visión y activa sólo ~0,5 B por token, así que un SVG largo sale rápido en un modelo chico. Su guía pide una GPU NVIDIA en Linux.",
+    "ideas": [
+      "Pasar a SVG los íconos o capturas de una interfaz para el visor"
+    ]
+  },
+  {
+    "id": "SyzygyResearch/Majorana-1",
+    "group": "gpu",
+    "task": "image-text-to-text",
+    "params": 26070000000,
+    "license": "apache-2.0",
+    "mac": "no",
+    "added": "2026-12-10",
+    "what": "Inkling-2-Mini comprimido a 1,716 bits por peso: los 26 B de texto pesan 5,59 GB en vez de 18,89 GB. La torre de visión no viene incluida.",
+    "why": "La ficha mide que conserva el 99,1 % del promedio en 11 pruebas y el 102,6 % en las de agentes, comparado con el original en las mismas condiciones. Se corre con vLLM.",
+    "ideas": [
+      "Si sale en GGUF, probarlo en la Mac contra el Inkling-2-Mini cuantizado de ISTA"
+    ]
   }
 ]

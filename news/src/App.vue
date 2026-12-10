@@ -665,7 +665,7 @@ onBeforeUnmount(() => { maximizeBinding?.destroy?.(); document.removeEventListen
       </nav>
       <!-- la subbanda dice qué se está viendo: de cuándo es la semana y si se está actualizando -->
       <div v-if="consoleTab === 'activity'" class="subband">
-        <span class="grow"><strong>{{ data ? `Semana ${data.number}` : 'Sin semana' }}</strong>{{ data ? ` · Hugging Face al ${clock(data.fetched)} · se actualiza cada 6 h` : '' }}</span>
+        <span class="grow"><strong>{{ data ? `Semana ${data.number}` : 'Sin semana' }}</strong>{{ data ? ` · Hugging Face al ${clock(data.fetched)}${data.late ? ' · rellenada después: la tendencia es la de ese día' : ' · se actualiza cada 6 h'}` : '' }}</span>
         <span v-if="refreshing" class="count filtered">actualizando…</span>
       </div>
       <div v-else-if="consoleTab === 'machine'" class="subband"><span class="grow"><strong>{{ machine.id === 'mac' ? 'La Mac' : 'El PC' }}</strong> · {{ machineSpec }}</span></div>
@@ -816,7 +816,7 @@ onBeforeUnmount(() => { maximizeBinding?.destroy?.(); document.removeEventListen
       <span v-if="apiError">{{ apiError }}</span>
       <span v-else-if="refreshError">{{ refreshError }}</span>
       <span v-else-if="refreshing">actualizando la semana…</span>
-      <span v-else-if="data">Hugging Face al {{ clock(data.fetched) }}{{ data.writtenBy ? ` · textos de ${data.writtenBy === 'claude' ? 'Claude' : 'Gemini'}` : '' }}</span>
+      <span v-else-if="data">Hugging Face al {{ clock(data.fetched) }}{{ data.late ? ' (rellenada después)' : '' }}{{ data.writtenBy ? ` · textos de ${data.writtenBy === 'claude' ? 'Claude' : 'Gemini'}` : '' }}</span>
       <button v-if="notices.length" type="button" class="statusbar-item" :class="{ warn: noticeCount }" title="Ver los avisos en la consola" @click="openNotices">{{ notices.length }} {{ notices.length === 1 ? 'aviso' : 'avisos' }}</button>
       <button type="button" class="statusbar-item" :disabled="refreshing" title="Actualizar la semana ahora (lo hace sola cada 6 horas)" @click="refreshNow">Actualizar</button>
       <div class="layout-controls" role="group" aria-label="Tema y regiones visibles">
