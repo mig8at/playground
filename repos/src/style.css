@@ -164,3 +164,48 @@ a.pr-tag:hover { text-decoration: underline }
 .branch-node.old-prs:hover { color: var(--foreground) }
 .repos-idle-label { padding: var(--space-3) var(--space-2) var(--space-1); font-size: var(--text-xs); color: var(--fg-3);
   text-transform: uppercase; letter-spacing: .04em; border-top: 1px solid var(--border); margin-top: var(--space-2) }
+
+/* La rama que se está mirando a la derecha (BranchTree.vue). */
+.branch-node.viewing { background: color-mix(in oklab, var(--primary) 14%, transparent); border-radius: var(--radius-sm, 4px) }
+.branch-node.viewing .branch-name { color: var(--foreground) }
+
+/* La barra derecha: el árbol del repo con lo que cambió (ChangesTree.vue). Verde lo nuevo o cambiado, rojo tachado lo
+   borrado; una carpeta con cambios adentro, verde con su cuenta. */
+.plus { color: var(--status-ok) }
+.minus { color: var(--status-bad) }
+.aux-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono); text-transform: none; letter-spacing: 0 }
+.aux-stat { flex: none; font-size: var(--text-xs) }
+.changes-tree { padding: var(--space-1) 0; font-size: var(--text-sm) }
+.ct-row { display: flex; align-items: center; gap: var(--space-1); min-height: 22px; padding-right: var(--space-2); cursor: pointer; color: var(--fg-2, var(--sidebar-foreground)) }
+.ct-row:hover { background: color-mix(in oklab, var(--foreground) 6%, transparent) }
+.ct-row.on { background: color-mix(in oklab, var(--primary) 18%, transparent); color: var(--foreground) }
+.ct-chevron { flex: none; width: 12px; height: 12px; transition: transform .12s }
+.ct-chevron.open { transform: rotate(90deg) }
+.ct-mark { flex: none; width: 12px }
+.ct-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.ct-row.has-changes .ct-name, .ct-row.added .ct-name, .ct-row.modified .ct-name, .ct-row.renamed .ct-name { color: var(--status-ok) }
+.ct-row.added .ct-mark::before, .ct-row.modified .ct-mark::before, .ct-row.renamed .ct-mark::before { content: '●'; font-size: 8px; color: var(--status-ok) }
+.ct-row.deleted .ct-name { color: var(--status-bad); text-decoration: line-through }
+.ct-row.deleted .ct-mark::before { content: '●'; font-size: 8px; color: var(--status-bad) }
+.ct-count { flex: none; font-size: var(--text-xs); color: var(--status-ok) }
+.ct-stat { flex: none; font-size: var(--text-xs) }
+.ct-empty { padding: var(--space-3) var(--space-2) }
+
+/* El editor: el diff de un archivo (DiffView.vue). */
+.diff-head { gap: var(--space-2) }
+.diff-path { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: left; text-transform: none; letter-spacing: 0 }
+.diff-status { flex: none; font-size: var(--text-xs); color: var(--status-ok) }
+.diff-status.deleted { color: var(--status-bad) }
+.diff-stat { flex: none; font-size: var(--text-xs) }
+.diff-body { font-size: 12px; line-height: 1.55; padding: 0; overflow-x: auto }
+.diff-note { padding: var(--space-2) var(--space-3) }
+.diff-table { border-collapse: collapse; min-width: 100%; tab-size: 4 }
+.diff-table td { padding: 0; vertical-align: top }
+.diff-table .ln { width: 1%; min-width: 3.2em; padding: 0 var(--space-2); text-align: right; color: var(--fg-3); user-select: none; white-space: nowrap }
+.diff-table .code { white-space: pre; padding-right: var(--space-4, 16px) }
+.diff-table .sign { display: inline-block; width: 1.4em; color: var(--fg-3); user-select: none }
+.diff-table tr.add { background: color-mix(in oklab, var(--status-ok) 14%, transparent) }
+.diff-table tr.add .sign { color: var(--status-ok) }
+.diff-table tr.del { background: color-mix(in oklab, var(--status-bad) 14%, transparent) }
+.diff-table tr.del .sign { color: var(--status-bad) }
+.diff-table tr.hunk td { background: color-mix(in oklab, var(--info, var(--primary)) 10%, transparent); color: var(--fg-3); padding-top: 2px; padding-bottom: 2px }

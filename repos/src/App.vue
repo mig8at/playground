@@ -1,7 +1,7 @@
-<!-- Muelle: a la izquierda los repos, con la rama y un ícono que dice si se pueden poner al día; un clic en uno lo elige,
-     el editor muestra su estado (y el paso a paso si no se puede) y abajo se abre su consola. Las copias (worktrees) no
-     se muestran (Miguel, 2026-12-10). Sin sidebar derecho: una región existe cuando tiene contenido propio
-     (tools/ui/CLAUDE.md). -->
+<!-- Muelle: a la izquierda los repos, con su base, sus ramas y un ícono que dice si se pueden poner al día. Un clic en
+     un repo o en una de sus ramas la elige: a la derecha el árbol del repo en esa rama con lo que cambió en verde, en
+     el editor el diff del archivo que toques, y abajo la consola del repo (Miguel, 2026-12-10). Las copias (worktrees)
+     no se muestran. La guía paso a paso (GuideView.vue) salió del editor ese día y queda para retomarla. -->
 <template>
   <div class="workbench" :class="{ 'panel-max': panelMax }" :style="layoutVars">
     <aside v-show="shown.sidebar" class="sidebar" aria-label="Repositorios">
@@ -24,18 +24,40 @@
           <RepoRow :repo="r" :selected="selected === r.path"
                    :updating="updating.has(r.path) || fetching === '*'" :result="results[r.path]"
                    @select="choose(r.path)" @guide="choose(r.path, true)" @update="updateRepo(r.path)" @base="(b) => switchBase(r.path, b)" />
-          <BranchTree :repo="r" @select="choose(r.path)" @switch="(b) => switchTo(r.path, b)" />
+          <BranchTree :repo="r" :active="view.path === r.path ? view.branch : ''" @pick="(b) => pickBranch(r.path, b)" />
         </template>
         <div v-if="!repos.length" class="nav-row muted"><span class="nav-name">{{ loading ? 'Leyendo…' : query ? 'Ninguno coincide' : 'No hay repos' }}</span></div>
       </div>
     </aside>
 
     <main class="editor" aria-label="Editor">
-      <GuideView v-if="current" :repo="guideData?.repo?.path === current.path ? guideData.repo : current" :guide="guideData?.repo?.path === current.path ? guideData.guide : null"
-                 :loading="guideLoading" :updating="updating.has(current.path)" :fetch-error="guideData?.fetch_error"
-                 @refresh="loadGuide(current.path, true)" @update="updateRepo(current.path)" @paste="pasteInConsole" />
-      <div v-else class="region-body editor-empty"><span class="muted">Elegí un repo a la izquierda</span></div>
+      <DiffView v-if="fileView && fileView.file === openFile" :view="fileView" />
+      <div v-else class="region-body editor-empty">
+        <span v-if="fileLoading" class="muted">Leyendo {{ openFile }}…</span>
+        <span v-else-if="fileError" class="bad-text">{{ fileError }}</span>
+        <span v-else-if="!current" class="muted">Elegí un repo a la izquierda</span>
+        <span v-else-if="changes?.files?.length" class="muted">Elegí un archivo a la derecha para ver qué cambió</span>
+        <span v-else-if="changes" class="muted">{{ changes.worktree && changes.branch === changes.base ? `${current.name} no tiene cambios sin commitear` : `${changes.branch} no tiene cambios contra ${changes.base}` }}</span>
+      </div>
     </main>
+
+    <aside v-show="auxShown" class="auxiliarybar" aria-label="Cambios">
+      <div class="rsz rsz-edge-left" v-resize="auxResize"></div>
+      <div class="region-head">
+        <span class="aux-title" :title="changesTip">{{ changes ? changesTitle : 'Cambios' }}</span>
+        <span v-if="changes?.files?.length" class="aux-stat mono" :title="`${changes.files.length} archivos`"><span class="plus">+{{ changes.add }}</span> <span class="minus">−{{ changes.del }}</span></span>
+        <div class="region-actions">
+          <button v-if="changes && !changes.current && current" type="button" class="region-action" :title="`Dejar «git switch ${changes.branch}» en la consola de ${current.name}, sin correrlo`" :aria-label="`Pasar a ${changes.branch}`" @click="pasteSwitch"><span class="ui-icon" data-icon="branch" aria-hidden="true"></span></button>
+          <button type="button" class="region-action" :aria-pressed="onlyChanged" :title="onlyChanged ? 'Ver todo el árbol del repo' : 'Ver sólo lo que cambió'" aria-label="Sólo lo que cambió" @click="toggleOnlyChanged"><span class="ui-icon" data-icon="collapse" aria-hidden="true"></span></button>
+          <button type="button" class="region-action" :disabled="changesLoading" title="Volver a leer los cambios" aria-label="Volver a leer los cambios" @click="loadChanges(true)"><span class="ui-icon" :class="{ spin: changesLoading }" data-icon="refresh" aria-hidden="true"></span></button>
+        </div>
+      </div>
+      <ChangesTree v-if="changes" :changes="changes" :file="openFile" :only-changed="onlyChanged" @open="openFileView" />
+      <div v-else class="region-body editor-empty">
+        <span v-if="changesError" class="bad-text">{{ changesError }}</span>
+        <span v-else class="muted">{{ changesLoading ? 'Leyendo los cambios…' : current ? (current.branch ? '' : 'El repo está en un commit suelto: elegí una rama') : 'Elegí un repo o una rama' }}</span>
+      </div>
+    </aside>
 
     <section v-show="panelShown" class="panel term-panel" :style="{ height: panelMax ? null : panelShown + 'px' }" aria-label="Consola">
       <div v-if="!panelMax" class="rsz rsz-edge-top" v-resize="panelResize"></div>
@@ -71,6 +93,7 @@
       <div class="layout-controls" role="group" aria-label="Tema y regiones visibles">
         <button ref="themeToggle" type="button" class="region-action theme-toggle"><span class="ui-icon" aria-hidden="true"></span></button>
         <button type="button" class="region-action" :aria-pressed="!!shown.sidebar" title="Mostrar u ocultar los repos" aria-label="Mostrar u ocultar los repos" @click="toggleSidebar"><span class="ui-icon" data-icon="sidebar" aria-hidden="true"></span></button>
+        <button type="button" class="region-action" :aria-pressed="!!auxShown" title="Mostrar u ocultar los cambios" aria-label="Mostrar u ocultar los cambios" @click="toggleAux"><span class="ui-icon" data-icon="detail" aria-hidden="true"></span></button>
         <button type="button" class="region-action" :aria-pressed="!!panelShown" title="Mostrar u ocultar la consola" aria-label="Mostrar u ocultar la consola" @click="togglePanel"><span class="ui-icon" data-icon="console" aria-hidden="true"></span></button>
       </div>
     </footer>
@@ -81,7 +104,8 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import RepoRow from './RepoRow.vue'
 import BranchTree from './BranchTree.vue'
-import GuideView from './GuideView.vue'
+import ChangesTree from './ChangesTree.vue'
+import DiffView from './DiffView.vue'
 import Terminal from './Terminal.vue'
 import { vResize, readSize, saveSize, readPref, savePref, cssSize, bindThemeToggle } from './workbench.js'
 
@@ -158,7 +182,7 @@ async function updateRepo(path) {
     next.delete(path)
     updating.value = next
     await load(true)
-    if (path === selected.value) loadGuide(path)
+    if (path === selected.value) loadChanges(true)
   }
 }
 
@@ -182,49 +206,133 @@ async function switchBase(path, base) {
     next.delete(path)
     updating.value = next
     await load(true)
-    if (path === selected.value) loadGuide(path)
+    if (path === selected.value) loadChanges(true)
   }
 }
 
 /* ── EL REPO ELEGIDO: su guía en el editor y su consola abajo ─────────────────────────────────── */
 const current = computed(() => (scan.value?.repos || []).find((r) => r.path === selected.value) || null)
-const guideData = ref(null) // { repo, guide, fetch_error } de /api/guide
-const guideLoading = ref(false)
-let guideSeq = 0
-async function loadGuide(path, fetchFirst = false) {
-  const seq = ++guideSeq
-  guideLoading.value = true
-  try {
-    const r = await fetch(`/api/guide?path=${encodeURIComponent(path)}${fetchFirst ? '&fetch=1' : ''}`)
-    const d = await r.json()
-    if (seq !== guideSeq) return
-    if (!r.ok) throw new Error(d.error || r.status)
-    guideData.value = d
-  } catch (e) {
-    if (seq === guideSeq) fetchNote.value = { bad: true, text: `No se pudo leer el estado: ${e.message}` }
-  } finally {
-    if (seq === guideSeq) guideLoading.value = false
-  }
-  if (fetchFirst) load(true) // lo traído cambia también la fila
+/* La rama que se mira: la del repo al elegirlo, u otra de su árbol. Sus cambios van a la derecha (contra la base del
+ * repo; si el repo está parado en su base, lo sin commitear) y el archivo que toques, al editor. */
+const view = ref({ path: '', branch: '' })
+const changes = ref(null)
+const changesLoading = ref(false)
+const changesError = ref('')
+const openFile = ref('')
+const fileView = ref(null)
+const fileLoading = ref(false)
+const fileError = ref('')
+const onlyChanged = ref(readPref('repos.only-changed', '') === '1')
+function toggleOnlyChanged() { onlyChanged.value = !onlyChanged.value; savePref('repos.only-changed', onlyChanged.value ? '1' : '') }
+
+const viewRepo = computed(() => (scan.value?.repos || []).find((r) => r.path === view.value.path) || null)
+const changesQuery = () => {
+  const r = viewRepo.value
+  return `path=${encodeURIComponent(view.value.path)}&branch=${encodeURIComponent(view.value.branch)}&base=${encodeURIComponent(r?.trunk || '')}`
 }
-// Un clic en la fila: la elige, muestra su estado y trae su consola. Desde el ícono (fetchFirst) trae antes de GitHub,
-// para que la guía hable de lo que hay ahora.
+let changesSeq = 0
+async function loadChanges(keepFile = false) {
+  const seq = ++changesSeq
+  if (!view.value.path || !view.value.branch) { changes.value = null; changesError.value = ''; return }
+  changesLoading.value = true
+  try {
+    const r = await fetch(`/api/changes?${changesQuery()}`)
+    const d = await r.json()
+    if (seq !== changesSeq) return
+    if (!r.ok) throw new Error(d.error || r.status)
+    changes.value = d
+    changesError.value = ''
+    if (keepFile && openFile.value) openFileView(openFile.value, true)
+    else { openFile.value = ''; fileView.value = null; fileError.value = '' }
+  } catch (e) {
+    if (seq !== changesSeq) return
+    changes.value = null
+    changesError.value = `No se pudieron leer los cambios: ${e.message}`
+  } finally {
+    if (seq === changesSeq) changesLoading.value = false
+  }
+}
+let fileSeq = 0
+async function openFileView(file, quiet = false) {
+  const seq = ++fileSeq
+  openFile.value = file
+  if (!quiet) fileLoading.value = true
+  fileError.value = ''
+  try {
+    const r = await fetch(`/api/file?${changesQuery()}&file=${encodeURIComponent(file)}`)
+    const d = await r.json()
+    if (seq !== fileSeq) return
+    if (!r.ok) throw new Error(d.error || r.status)
+    fileView.value = d
+  } catch (e) {
+    if (seq !== fileSeq) return
+    fileView.value = null
+    fileError.value = `No se pudo leer ${file}: ${e.message}`
+  } finally {
+    if (seq === fileSeq) fileLoading.value = false
+  }
+}
+function showBranch(path, branch) {
+  if (view.value.path === path && view.value.branch === branch) return
+  view.value = { path, branch }
+  changes.value = null
+  loadChanges()
+  if (!auxShown.value) toggleAux()
+}
+
+// Un clic en la fila: la elige, muestra a la derecha los cambios de la rama en la que está y trae su consola. Desde el
+// ícono de estado (fetchFirst) además trae de GitHub.
 function choose(path, fetchFirst = false) {
   selected.value = path
   savePref('repos.selected', path)
-  loadGuide(path, fetchFirst)
+  const r = (scan.value?.repos || []).find((o) => o.path === path)
+  showBranch(path, r?.branch || '')
+  if (fetchFirst) fetchRepo(path)
   return consoleFor(path)
 }
-// Si el estado del elegido cambia (la relectura de cada 30 s, o se puso al día), la guía se vuelve a pedir.
-const currentKey = computed(() => {
-  const r = current.value
-  return r ? [r.path, r.sync, r.head, r.behind, r.ahead, r.changed, r.untracked, r.conflicts].join('|') : ''
+// Un clic en una rama del árbol de la izquierda: sus cambios, sin cambiar de rama. Pasarse a ella es el ícono de la
+// barra derecha, que deja `git switch` en la consola.
+function pickBranch(path, branch) {
+  if (selected.value !== path) { selected.value = path; savePref('repos.selected', path); consoleFor(path) }
+  showBranch(path, branch)
+}
+async function pasteSwitch() {
+  if (!changes.value || !current.value) return
+  const id = await consoleFor(current.value.path)
+  if (!id) return
+  await nextTick()
+  termRefs[id]?.paste(`git switch ${changes.value.branch}`)
+}
+const changesTitle = computed(() => {
+  const c = changes.value
+  if (!c) return ''
+  return c.branch === c.base ? `${c.branch} · sin commitear` : c.branch
 })
-watch(currentKey, (k, old) => {
-  if (!k || guideLoading.value) return // al elegir, choose ya la pidió
-  const path = k.split('|')[0]
-  const samePath = old && old.split('|')[0] === path
-  if (samePath || guideData.value?.repo?.path !== path) loadGuide(path) // cambió su estado · o el elegido al arrancar
+const changesTip = computed(() => {
+  const c = changes.value
+  if (!c) return ''
+  const what = c.branch === c.base ? `lo que no está commiteado en ${c.branch}` : `lo que cambió ${c.branch} desde que salió de ${c.base} (${c.from})${c.worktree ? ', más lo sin commitear' : ''}`
+  return `${c.repo}: ${what}\n${c.files.length} ${c.files.length === 1 ? 'archivo' : 'archivos'}, +${c.add} −${c.del}`
+})
+
+// Si el estado del repo que se mira cambia (la relectura de cada 30 s, se puso al día, cambiaste de rama en la
+// consola), los cambios se vuelven a pedir; si cambió de rama y mirabas la de antes, pasa a la nueva.
+const viewKey = computed(() => {
+  const r = viewRepo.value
+  return r ? [r.path, r.branch, r.head, r.trunk, r.changed, r.untracked, r.conflicts].join('|') : ''
+})
+watch(viewKey, (k, old) => {
+  if (!k || !old || k.split('|')[0] !== old.split('|')[0]) return
+  const [, branch] = k.split('|')
+  const [, oldBranch] = old.split('|')
+  if (branch !== oldBranch && view.value.branch === oldBranch) { view.value = { ...view.value, branch }; loadChanges() } else loadChanges(true)
+})
+// Al arrancar: la rama del repo que estaba elegido.
+watch(scan, (sc) => {
+  if (sc && !view.value.path && selected.value) {
+    const r = sc.repos.find((o) => o.path === selected.value)
+    if (r) showBranch(r.path, r.branch || '')
+  }
 })
 
 function clock(iso) {
@@ -245,21 +353,6 @@ async function consoleFor(path) {
   if (!panelShown.value) togglePanel()
   if (t) { pickTerm(t.id); return t.id }
   return openTerminal(path)
-}
-// «Pegar en la consola» de la guía: el comando va a la consola del repo SIN Enter; Miguel lo lee y lo corre.
-async function pasteInConsole(cmd) {
-  if (!current.value) return
-  const id = await consoleFor(current.value.path)
-  if (!id) return
-  await nextTick()
-  termRefs[id]?.paste(cmd)
-}
-// Un clic en una rama del árbol: elige el repo y deja el cambio de rama en su consola, sin correrlo.
-async function switchTo(path, branch) {
-  const id = await choose(path) // una sola consola: pedirla dos veces abría dos (la segunda, antes de que existiera la primera)
-  if (!id) return
-  await nextTick()
-  termRefs[id]?.paste(`git switch ${branch}`)
 }
 function termLabel(t) {
   const same = terms.value.filter((o) => o.title === t.title)
@@ -305,14 +398,23 @@ const sidebarW = ref(readSize('repos.sidebar-w', 320))
 const sidebarOpen = ref(readSize('repos.sidebar-open', 1) > 0)
 const panelH = ref(readSize('repos.panel-h', 300))
 const panelOpen = ref(readSize('repos.panel-open', 1) > 0)
+const auxW = ref(readSize('repos.aux-w', 300))
+const auxOpen = ref(readSize('repos.aux-open', 1) > 0)
 const shown = computed(() => ({ sidebar: sidebarOpen.value ? sidebarW.value : 0 }))
+const auxShown = computed(() => (auxOpen.value ? auxW.value : 0))
 const panelShown = computed(() => (panelOpen.value ? panelH.value : 0))
-const layoutVars = computed(() => ({ '--sidebar-w': `${shown.value.sidebar}px`, '--panel-h': `${panelShown.value}px` }))
+const layoutVars = computed(() => ({ '--sidebar-w': `${shown.value.sidebar}px`, '--auxiliarybar-w': `${auxShown.value}px`, '--panel-h': `${panelShown.value}px` }))
 const sidebarResize = {
   label: 'Ancho de los repos', axis: 'x', sign: 1,
-  min: () => cssSize('--sidebar-min', 240), max: () => viewportW.value - cssSize('--editor-min', 360),
+  min: () => cssSize('--sidebar-min', 240), max: () => viewportW.value - auxShown.value - cssSize('--editor-min', 360),
   get: () => shown.value.sidebar, reopen: () => sidebarW.value, defaultValue: 320,
   set: (v) => { if (!v) sidebarOpen.value = false; else { sidebarW.value = v; sidebarOpen.value = true; saveSize('repos.sidebar-w', v) } saveSize('repos.sidebar-open', sidebarOpen.value ? 1 : 0) },
+}
+const auxResize = {
+  label: 'Ancho de los cambios', axis: 'x', sign: -1,
+  min: () => cssSize('--sidebar-min', 240), max: () => viewportW.value - shown.value.sidebar - cssSize('--editor-min', 360),
+  get: () => auxShown.value, reopen: () => auxW.value, defaultValue: 300,
+  set: (v) => { if (!v) auxOpen.value = false; else { auxW.value = v; auxOpen.value = true; saveSize('repos.aux-w', v) } saveSize('repos.aux-open', auxOpen.value ? 1 : 0) },
 }
 const panelResize = {
   label: 'Alto de la consola', axis: 'y', sign: -1,
@@ -321,6 +423,7 @@ const panelResize = {
   set: (v) => { if (!v) panelOpen.value = false; else { panelH.value = v; panelOpen.value = true; saveSize('repos.panel-h', v) } saveSize('repos.panel-open', panelOpen.value ? 1 : 0) },
 }
 const toggleSidebar = () => { sidebarOpen.value = !shown.value.sidebar; saveSize('repos.sidebar-open', sidebarOpen.value ? 1 : 0) }
+const toggleAux = () => { auxOpen.value = !auxShown.value; saveSize('repos.aux-open', auxOpen.value ? 1 : 0) }
 const togglePanel = () => { panelOpen.value = !panelShown.value; if (!panelOpen.value) panelMax.value = false; saveSize('repos.panel-open', panelOpen.value ? 1 : 0) }
 const onResize = () => { viewportW.value = window.innerWidth; viewportH.value = window.innerHeight }
 

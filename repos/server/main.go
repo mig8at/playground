@@ -94,6 +94,8 @@ func (s *server) routes() http.Handler {
 	mux.HandleFunc("POST /api/update", s.postUpdate)
 	mux.HandleFunc("GET /api/guide", s.getGuide)
 	mux.HandleFunc("POST /api/base", s.postBase)
+	mux.HandleFunc("GET /api/changes", s.getChanges)
+	mux.HandleFunc("GET /api/file", s.getFile)
 	mux.HandleFunc("GET /api/terms", s.getTerms)
 	mux.HandleFunc("POST /api/terms", s.postTerm)
 	mux.HandleFunc("DELETE /api/terms/{id}", s.deleteTerm)
@@ -314,4 +316,36 @@ func (s *server) postBase(w http.ResponseWriter, r *http.Request) {
 	s.last = nil
 	s.mu.Unlock()
 	writeJSON(w, http.StatusOK, map[string]any{"result": u})
+}
+
+// getChanges: los archivos que cambió una rama (o lo sin commitear, si el repo está en su base) y el árbol del repo.
+func (s *server) getChanges(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	path := q.Get("path")
+	if path == "" || len(s.targets(path)) == 0 {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "no es uno de los repos de la lista"})
+		return
+	}
+	c, err := changesFor(r.Context(), path, q.Get("branch"), q.Get("base"))
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, c)
+}
+
+// getFile: el diff de un archivo de esos cambios, o el archivo entero si no cambió. Sólo archivos de la rama.
+func (s *server) getFile(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	path := q.Get("path")
+	if path == "" || len(s.targets(path)) == 0 {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "no es uno de los repos de la lista"})
+		return
+	}
+	v, err := fileView(r.Context(), path, q.Get("branch"), q.Get("base"), q.Get("file"))
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, v)
 }

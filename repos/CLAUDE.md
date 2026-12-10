@@ -77,9 +77,20 @@ cambia los archivos debajo: antes de mover uno, mirá cuándo se tocó (`git ref
   - Debajo, **tus PRs abiertos que no cuelgan de una rama del árbol** (van a otra base, `→ develop`, o la rama no está
     en esta Mac); un clic abre el PR. Los que no se mueven hace más de 2 meses van plegados en una línea («9 PRs
     abiertos sin movimiento hace más de 2 meses», el 2026-12-10 en frontend-monorepo) que se despliega con un clic.
-  - **Un clic en una rama** elige el repo y deja `git switch <rama>` en su consola, **sin Enter**.
-- **Un clic en un repo** lo elige: el editor muestra su estado y abajo se trae su consola (la que ya estaba abierta ahí, o
-  una nueva). Sin ícono de consola aparte (Miguel, 2026-12-10: lo usa él solo, no hace falta que se explique).
+  - **Un clic en una rama** muestra sus cambios a la derecha, sin cambiar de rama; queda resaltada. Pasarse a ella es el
+    ícono de rama de la barra derecha: deja `git switch <rama>` en la consola del repo, **sin Enter**.
+- **Un clic en un repo** lo elige: a la derecha, los cambios de la rama en la que está, y abajo su consola (la que ya
+  estaba abierta ahí, o una nueva). Sin ícono de consola aparte (Miguel, 2026-12-10: lo usa él solo).
+- **A la derecha, el árbol del repo con lo que cambió** (`server/changes.go`, `src/ChangesTree.vue`; Miguel,
+  2026-12-10: «el árbol de carpetas de ese repo, con verdecito los archivos que cambiaron»). En una rama de trabajo, lo
+  que cambió desde que salió de su base, como un PR (`git diff <merge-base> <rama>`: lo que la base agregó después no
+  cuenta), más lo sin commitear si es la rama del repo; con el repo parado en su base, sólo lo sin commitear. Verde lo
+  nuevo o cambiado (con `+N −N`), rojo tachado lo borrado; las carpetas con cambios se abren solas y dicen cuántos
+  tienen. «Sólo lo que cambió» (el ícono de plegar) deja el árbol sin el resto. `GET /api/changes`: ~0,2 s la rama de
+  Shopify de legacy-backend (9 archivos, árbol de 4179), ~0,7 s lo sin commitear.
+- **El editor: el diff del archivo que toques** (`src/DiffView.vue`, `GET /api/file`): lo que sale en rojo y lo que
+  entra en verde, con los números de antes y de ahora; un archivo sin cambios se ve entero. Sólo se sirven archivos de
+  la rama (la ruta se valida contra su árbol), hasta 2 MB.
 - **A la derecha, un solo ícono que dice si se puede poner al día**, según `sync` (`server/git.go`):
 
   | ícono | estado | clic |
@@ -99,12 +110,13 @@ cambia los archivos debajo: antes de mover uno, mirá cuándo se tocó (`git ref
   día se ven a la derecha de la app Knowledge. `playground` no es uno
   de ellos: es el repo compartido del equipo y se lista acá como cualquier repo de trabajo.
 - **La consola** (abajo): una shell de verdad por pestaña (tu `$SHELL -l` en una PTY, xterm.js en la interfaz), que
-  arranca en my-tools. Sin sidebar derecho por ahora.
-- **El editor**: el estado del repo elegido y, si no se puede poner al día, **el paso a paso** para resolverlo
-  (`server/guide.go`, `GET /api/guide`): qué pasa, los archivos que chocan o están en conflicto, y cada paso con su porqué
-  y el comando puesto para ESE repo (su rama, su upstream). «Pegar en la consola» lo deja en la línea de la consola del
-  repo **sin Enter** (con bracketed paste la shell no lo corre): Miguel lo lee y lo corre él. Pedido de Miguel: sabe poco
-  de git y los conflictos se los delegaba a Claude; quiere entender qué se hace y por qué.
+  arranca en my-tools.
+- **La guía paso a paso, guardada para después** (Miguel, 2026-12-10: «sacala un momento, dejala como sugerencia para
+  luego»): el editor mostraba el estado del repo y, si no se podía poner al día, el paso a paso para resolverlo, con el
+  comando de cada paso para pegar en la consola sin Enter (Miguel sabe poco de git y quiere entender qué se hace). El
+  servidor la sigue sirviendo (`server/guide.go`, `GET /api/guide`, con su prueba) y `src/GuideView.vue` sigue en el
+  repo, pero la interfaz ya no la usa: el editor es del diff. Para volver a ponerla, un lugar natural es una pestaña
+  del editor o el clic en el ícono ⚠ de la fila.
 
 ## Poner al día (POST /api/update)
 
@@ -159,7 +171,8 @@ cambiar. Por eso es un botón por repo y no hay «poner todos al día».
 | de qué base salió cada rama y cuáles siguen pendientes | `server/branches.go` · su prueba: `server/branches_test.go` |
 | las bases de cada repo y el cambio de base | `bases.json` · `server/base.go` · su prueba: `server/base_test.go` |
 | tus PRs (abiertos y cuenta), el orden y el estado de cada repo | `server/prs.go` · su prueba: `server/prs_test.go` |
-| la barra, el editor y la consola | `src/App.vue` · `src/RepoRow.vue` · `src/BranchTree.vue` · `src/GuideView.vue` · `src/Terminal.vue` |
+| los cambios de una rama y el diff de un archivo | `server/changes.go` · su prueba: `server/changes_test.go` |
+| la barra, el árbol de cambios, el diff y la consola | `src/App.vue` · `src/RepoRow.vue` · `src/BranchTree.vue` · `src/ChangesTree.vue` · `src/DiffView.vue` · `src/Terminal.vue` (la guía guardada: `src/GuideView.vue`) |
 
 - ⚠ Reiniciar el servidor (`bin/cockpit restart repos`) cierra todas las shells: viven en el proceso. Para probar un
   cambio del servidor sin cerrarle las consolas a Miguel, una copia aparte: `go build -o <scratch>/repos-test ./server`,
@@ -170,5 +183,5 @@ cambiar. Por eso es un botón por repo y no hay «poner todos al día».
 - Lo que se pega en una consola recién creada espera a que la shell se quede quieta (350 ms sin salida, tope 4 s): con un
   tiempo fijo llegaba antes del prompt de zsh.
 
-Siguiente, cuando Miguel lo pida: los cambios de un repo y su diff en el editor, elegir qué repos seguir u ocultar, y los
-repos de GitHub que no están clonados.
+Siguiente, cuando Miguel lo pida: volver a poner la guía paso a paso, elegir qué repos seguir u ocultar, y los repos de
+GitHub que no están clonados.

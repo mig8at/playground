@@ -2,13 +2,14 @@
      subcarpetas, con las líneas del árbol (Miguel, 2026-12-10: «si el repo está en qa, que me salgan las ramas en las
      que estoy trabajando a partir de qa»). Sólo las que tienen algo que todavía no entró a la base, más aquella en la
      que está el repo; las terminadas se cuentan en la última línea, sin listarlas, para no meter ruido.
-     Un clic en una rama deja `git switch <rama>` en la consola del repo, sin Enter: la cambiás vos.
+     Un clic en una rama muestra sus cambios a la derecha (el árbol del repo) sin cambiar de rama; la que se está mirando
+     queda resaltada. Pasarse a ella es el ícono de la barra derecha, que deja `git switch` en la consola.
      Cada rama lleva un punto: verde si tiene un PR abierto (con su número), naranja si todavía no (Miguel, 2026-12-10).
      Al final, tus PRs abiertos de este repo que no cuelgan de una rama de acá (otra base, o sin rama local): un clic
      abre el PR en GitHub. -->
 <template>
   <ul v-if="repo.branches?.length || repo.done?.length || loosePRs.length" class="branch-tree" :aria-label="`Ramas de ${repo.name} que salieron de ${repo.trunk}`">
-    <li v-for="b in repo.branches" :key="b.name" class="branch-node" :class="{ current: b.current }" role="button" tabindex="0"
+    <li v-for="b in repo.branches" :key="b.name" class="branch-node" :class="{ current: b.current, viewing: b.name === active }" role="button" tabindex="0"
         :title="tip(b)" @click="pick(b)" @keydown.enter="pick(b)">
       <span class="branch-dot" :class="b.pr ? 'has-pr' : 'no-pr'" aria-hidden="true"></span>
       <span class="branch-name mono">{{ b.name }}</span>
@@ -34,13 +35,10 @@
 <script setup>
 import { computed, ref } from 'vue'
 
-const props = defineProps({ repo: { type: Object, required: true } })
-const emit = defineEmits(['switch', 'select'])
+const props = defineProps({ repo: { type: Object, required: true }, active: { type: String, default: '' } })
+const emit = defineEmits(['pick'])
 
-function pick(b) {
-  if (b.current) emit('select')
-  else emit('switch', b.name)
-}
+function pick(b) { emit('pick', b.name) }
 
 function ago(iso) {
   const min = Math.round((Date.now() - new Date(iso)) / 60000)
@@ -64,7 +62,7 @@ function tip(b) {
   if (b.upstream) lines.push(`sigue a ${b.upstream}${b.gone ? ', que ya no existe en GitHub' : ''}`)
   else lines.push('nunca se subió')
   lines.push(`último commit: ${new Date(b.date).toLocaleString('es-CO')}`)
-  lines.push(b.current ? 'clic: su estado y su consola' : `clic: deja «git switch ${b.name}» en la consola (sin Enter)`)
+  lines.push('clic: sus cambios, a la derecha')
   return lines.join('\n')
 }
 
