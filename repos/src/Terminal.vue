@@ -17,6 +17,7 @@ const emit = defineEmits(['exit', 'gone'])
 const host = ref(null)
 let term, fit, ws, ro, retry
 let closed = false
+let displaced = false // otra ventana tomó la shell: se recupera con un clic, no sola (dos ventanas se la pelearían)
 let exited = false
 
 // Los colores del tema pueden venir en oklch, que xterm no entiende y Chrome deja sin resolver en el estilo
@@ -92,7 +93,7 @@ function connect() {
   ws.onclose = (e) => {
     if (closed || exited) return
     // 1008: otra ventana la tomó. Sin haber abierto nunca: la sesión ya no existe en el servidor (se reinició).
-    if (e.code === 1008) { term.write('\r\n\x1b[2m[abierta en otra ventana]\x1b[0m\r\n'); return }
+    if (e.code === 1008) { displaced = true; term.write('\r\n\x1b[2m[abierta en otra ventana · hacé clic acá para traerla]\x1b[0m\r\n'); return }
     if (!opened) {
       fetch('/api/terms').then((r) => r.json()).then((d) => {
         if (!d.terms?.some((t) => t.id === props.id)) emit('gone')
@@ -104,7 +105,10 @@ function connect() {
   }
 }
 
-function focus() { term?.focus() }
+function focus() {
+  if (displaced) { displaced = false; connect() }
+  term?.focus()
+}
 defineExpose({ focus })
 
 onMounted(() => {

@@ -53,7 +53,9 @@ cambiar. Por eso es un botón por repo y no hay «poner todos al día».
 - **La shell vive en el servidor, no en la pestaña**: recargar la interfaz (o que Cockpit recargue la app) reengancha
   la misma shell con lo último que escribió (512 KB). Cerrar la pestaña le manda SIGHUP a su grupo; apagar el
   servidor cierra la PTY y el kernel hace lo mismo (medido: no quedan shells colgadas al reiniciar). Una shell se mira
-  desde una ventana a la vez: la segunda desplaza a la primera.
+  desde una ventana a la vez: la segunda desplaza a la primera, que la recupera con un clic en la consola (no sola: dos
+  ventanas reconectando solas se la pelearían). Pasó al abrir Muelle en Cockpit con la pestaña del navegador de una
+  sesión todavía abierta.
 - **Es una shell con tus permisos servida por HTTP**, así que la API exige Host localhost (DNS rebinding), el websocket
   rechaza otro Origin y lo que crea o cierra una shell pide la cabecera `X-Repos: 1`, que una página ajena no puede
   mandar sin preflight. Medido: sin la cabecera 403, con otro Host 403, websocket desde otro origen 403.
