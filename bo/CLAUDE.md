@@ -82,7 +82,7 @@ El archivo ([`examples/merchant.json`](examples/merchant.json)); sólo `merchant
 | clave | qué lleva |
 |---|---|
 | `merchant` | `name` (o `id` de uno que existe); para crearlo, además `country`, `industry`, `size`, `nit`. Opcionales: `description`, `logo` (ruta a un archivo, relativa al JSON) |
-| `lenders` | lista de `{"lender": id o nombre, "costs": {admin_pct, admin_fixed, iva, commission, life_pct, life_fixed, guarantee_pct}, "credential": {"campo": "@env:VARIABLE"}}` |
+| `lenders` | lista de `{"lender": id o nombre, "costs": {admin_pct, admin_fixed, iva, commission, life_pct, life_fixed, guarantee_pct}, "credential": {"campo": "@env:VARIABLE"}, "self_management": true\|false}`. Sin `self_management`, apply prende la autogestión («La gestiona el usuario») en las CreditopX y el riel 3, y no toca las demás |
 | `branches` | lista de `{"name", "type": physical\|assisted_sale\|both, "city", "address", "whatsapp", "phone", "storefront", "lenders"}`; `lenders` es `"all"` (por defecto: las del archivo), `"none"` o una lista |
 | `ecommerce` | lista de `{"name", "url", "platform": vtex\|shopify\|woocommerce\|custom}` (WooCommerce, además `customer_key` y `customer_secret` como `@env:VARIABLE`). Crea el pdv `Ecommerce-<nombre>` con las entidades del comercio; el token va al portapapeles |
 | `test_advisor` | `true` (por defecto), `false`, o `{"address", "lenders"}`. A su punto de venta, que nace sin dirección, le pone la del primer pdv del archivo, y al prenderle las entidades lo siembra |
@@ -165,6 +165,7 @@ escritura va por la misma lógica que la pantalla, en vez de un `INSERT` o un `U
 |---|---|---|---|
 | un comercio nuevo, para una prueba o porque llegó uno | Comercios (`/aliados`) | Comercios → Crear, y la salud | `bo apply <archivo>` (o `merchant setup`); `merchant health` dice qué falta y con qué comando |
 | una tienda (ecommerce) de un comercio | Comercios: pestaña ecommerce | Comercio → Ecommerce | `ecommerce create <comercio> --name … --url … --platform vtex` · `ecommerce list`; o la clave `ecommerce` del archivo |
+| la autogestión de una entidad en un comercio («La gestiona el usuario») | Comercios: entidades | Comercio → Entidades → Comportamiento | `lender behavior <comercio> <entidad> --self-management on` (también `--hide-probability`, `--collection`, `--app`) |
 | sumarle entidades a un comercio o a un pdv | Comercios: entidades y edición del pdv | Comercio → Entidades · Activaciones | `lender add` · `activation set <comercio> <entidad> <pdv…\|all> on` · `lender remove` |
 | un asesor de un comercio | Comercios: usuarios comerciales | Comercio → Usuarios | `user create <comercio> --name … --branch <pdv>` · `user list`; el de prueba, `test-advisor create` |
 | una entidad nueva de un riel | Entidades (`/entidades`) | Entidades → Nueva, y su ficha | `lender create <archivo>` ([`examples/lender.json`](examples/lender.json)) · `lender info` · `lender find` |
@@ -192,6 +193,13 @@ la última solicitud trajo sus dos códigos de la base y diez envíos del otp-se
 Lo que el backoffice NO tiene, entre sus áreas de `main` (applications, commands, flag-catalog, integrations, lenders,
 merchants, staff, users…): la cartera de créditos CreditopX («Créditos de consumo» del admin viejo: pagos, plazos,
 anulaciones, condonaciones). Eso sigue en el admin viejo.
+
+⚠ **Una CreditopX sin autogestión no se puede elegir desde el asesor.** Al validar el preaprobado, el backend no le manda
+el link al cliente ni sigue en la pantalla (`UserRequestService`, legacy-backend), y el front cae en «Unhandled case in
+available-lenders.action» («No pudimos procesar tu solicitud»). `lender add` la deja apagada; por eso `apply` la prende en
+los rieles 2 y 3. El caso por consola (`harness-case`) no pasa por esa pantalla y cierra igual: no lo detecta. Medido el
+2026-12-10 en qa: la solicitud 505621 de CeluTest se trabó ahí y siguió apenas se prendió; en prod, 130 de 137 pares
+CreditopX y los 17 del riel 3 la tienen prendida.
 
 **Un comercio de prueba entero con su entidad** (sede física, tienda, asesor y una CreditopX nueva): los archivos y los
 comandos de QA están en [`examples/qa-prueba/`](examples/qa-prueba/README.md), ensayados en local hasta un caso en 11.

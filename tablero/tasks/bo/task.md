@@ -71,6 +71,8 @@ jira_title: ""
 - [x] Volver a correr el `apply` en QA: el comercio 373 quedó en 26/26 (1 cambio, la dirección del pdv 2273).
 - [x] Un caso en QA con la entidad 222 (canal asesor, comercio 373): listado [222] y cerró en 11 (solicitud 505620),
   con pagaré y plan de pagos generados por las plantillas, sin proyecto del pdf-mapper.
+- [x] `apply` prende la autogestión de las CreditopX y el riel 3 (clave `self_management`; `lender behavior` por
+  consola): sin ella la CreditopX no se puede elegir desde el asesor (CeluTest, 505621 en qa).
 - [ ] Lo que el backoffice tiene y `bo` todavía no: de Usuarios, documentos, centrales y validación manual; y
   `superadmin list|create`.
 - [ ] Recetas que juntan varios: `bo merchant setup --lender <id>`, un comercio de prueba listo para originar, con sus

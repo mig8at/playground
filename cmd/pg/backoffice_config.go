@@ -39,6 +39,10 @@ func init() {
 			usage:   "bo lender costs <comercio> <entidad> [--admin-pct N] [--admin-fixed N] [--iva N] [--commission N] [--life-pct N] [--life-fixed N] [--guarantee-pct N] [--dry]",
 			summary: "los costos de la entidad en el comercio (la regla «CreditopX sin costo administrativo» pide --admin-pct o --admin-fixed)",
 			run:     boLenderCosts},
+		"lender behavior": {group: "Entidades", writes: true,
+			usage:   "bo lender behavior <comercio> <entidad> [--self-management on|off] [--hide-probability on|off] [--collection on|off] [--app on|off] [--dry]",
+			summary: "el «Comportamiento» de la entidad en el comercio. --self-management es «La gestiona el usuario»: apagada en una CreditopX, elegirla desde el asesor no le manda el link al cliente y el front falla",
+			run:     boLenderBehavior},
 		"datacredito set": {group: "Configuración", writes: true,
 			usage:   "bo datacredito set <comercio> [--frequency always|never|<cada N solicitudes>] [--trigger derived] [--dry]",
 			summary: "la frecuencia con que el comercio consulta DataCrédito y su disparador (derived: el que se deduce de las reglas duras, como el botón de la pantalla)",
@@ -430,6 +434,58 @@ func boLenderCosts(c *bo.Client, a boArgs) error {
 		parts = append(parts, fmt.Sprintf("%s=%v", k, v))
 	}
 	fmt.Printf("  ✓ costos de %s en el comercio %d: %s\n", l.Name, id, strings.Join(parts, " · "))
+	return nil
+}
+
+// boBehaviorKeys: las banderas de `lender behavior` → su columna en lenders_by_allieds (el bloque «Comportamiento»).
+var boBehaviorKeys = map[string]string{
+	"self-management":  "user_self_management",
+	"hide-probability": "hide_probability",
+	"collection":       "enable_collection",
+	"app":              "is_available_in_app",
+}
+
+func boLenderBehavior(c *bo.Client, a boArgs) error {
+	usage := boCommands["lender behavior"].usage
+	id, err := c.MerchantID(a.arg(0))
+	if err != nil {
+		return err
+	}
+	if a.arg(1) == "" {
+		return fmt.Errorf("falta la entidad · uso: %s", usage)
+	}
+	l, err := c.LenderOf(id, a.arg(1), false)
+	if err != nil {
+		return err
+	}
+	values := map[string]any{}
+	for _, flag := range boSortedKeys(boBehaviorKeys) {
+		switch a.str(flag) {
+		case "":
+		case "on":
+			values[boBehaviorKeys[flag]] = true
+		case "off":
+			values[boBehaviorKeys[flag]] = false
+		default:
+			return fmt.Errorf("--%s es on u off · uso: %s", flag, usage)
+		}
+	}
+	if len(values) == 0 {
+		return fmt.Errorf("no hay nada que cambiar · uso: %s", usage)
+	}
+	d, err := boSend(c, a, "PUT", fmt.Sprintf("%s/%d/lenders/%d", boM, id, l.ID), map[string]any{"values": values})
+	if err != nil || d == nil {
+		return err
+	}
+	if a.json {
+		boPrint(d)
+		return nil
+	}
+	var parts []string
+	for _, k := range boSortedKeys(values) {
+		parts = append(parts, fmt.Sprintf("%s=%s", k, map[bool]string{true: "on", false: "off"}[values[k].(bool)]))
+	}
+	fmt.Printf("  ✓ comportamiento de %s en el comercio %d: %s\n", l.Name, id, strings.Join(parts, " · "))
 	return nil
 }
 

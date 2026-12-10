@@ -49,6 +49,10 @@ type boSpecLender struct {
 	Name       string             `json:"name,omitempty"`       // lo pone export, para leerlo: apply no lo usa
 	Costs      map[string]float64 `json:"costs,omitempty"`      // admin_pct, admin_fixed, iva, commission, life_pct, life_fixed, guarantee_pct
 	Credential map[string]string  `json:"credential,omitempty"` // campo → «@env:VARIABLE» (o el valor, si no es secreto)
+	// «La gestiona el usuario» (autogestión). Sin decir, apply la PRENDE en las CreditopX y el riel 3 y no toca las demás:
+	// apagada en una CreditopX, elegirla desde el asesor no manda el link al cliente ni sigue en la pantalla, y el front
+	// cae en «Unhandled case in available-lenders.action» (Duncan en CeluTest, solicitud 505621 de qa, 2026-12-10).
+	SelfManagement *bool `json:"self_management,omitempty"`
 }
 
 type boSpecBranch struct {
@@ -442,6 +446,12 @@ func (p *boApply) planNew(s boSpec) {
 		if len(l.Costs) > 0 {
 			say("costos de %s: %s", boRef(l.Lender), strings.Join(boSortedKeys(l.Costs), ", "))
 		}
+		// el comercio todavía no existe: el riel sale del catálogo
+		if on := l.SelfManagement; on != nil {
+			say("autogestión de %s → %s", boRef(l.Lender), map[bool]string{true: "on", false: "off"}[*on])
+		} else if rt := boCatalogRT(p.c, boRef(l.Lender)); rt == 2 || rt == 3 {
+			say("autogestión de %s → on (lo pide el riel %d)", boRef(l.Lender), rt)
+		}
 		if len(l.Credential) > 0 && !p.skipSecrets {
 			say("credencial de %s: %s (valores no se muestran)", boRef(l.Lender), strings.Join(boSortedKeys(l.Credential), ", "))
 		}
@@ -606,6 +616,29 @@ func (p *boApply) lenders(s boSpec) error {
 			}
 		} else if len(l.Costs) > 0 {
 			p.ok("costos de %s ya están", label)
+		}
+		// la autogestión: la del archivo, o la que pide el riel (ver boSpecLender.SelfManagement)
+		rt, why := 0, ""
+		if cur != nil {
+			rt = bo.Num(cur["responseType"])
+		} else if add, err := p.c.LenderOf(p.id, ref, true); err == nil {
+			rt = add.RT
+		}
+		want := l.SelfManagement
+		if want == nil && (rt == 2 || rt == 3) {
+			on := true
+			want, why = &on, fmt.Sprintf(" (lo pide el riel %d)", rt)
+		}
+		if want != nil {
+			now := cur != nil && bo.Truthy(bo.Get(cur, "values", "user_self_management"))
+			state := map[bool]string{true: "on", false: "off"}[*want]
+			if cur == nil || now != *want {
+				if err := p.do(fmt.Sprintf("autogestión de %s → %s%s", label, state, why), "lender behavior", []string{p.ids, strconv.Itoa(id)}, map[string]string{"self-management": state}, nil); err != nil {
+					return err
+				}
+			} else {
+				p.ok("autogestión de %s ya está %s", label, state)
+			}
 		}
 		// la credencial: un secreto no se puede comparar, así que se manda cada vez
 		if len(l.Credential) > 0 {
@@ -1057,6 +1090,10 @@ func boExportCmd(c *bo.Client, a boArgs) error {
 		lid := bo.Num(l["lenderId"])
 		lenderIDs = append(lenderIDs, lid)
 		sl := boSpecLender{Lender: lid, Name: bo.Str(l["lenderName"])}
+		if v := bo.Get(l, "values", "user_self_management"); v != nil {
+			on := bo.Truthy(v)
+			sl.SelfManagement = &on
+		}
 		for _, k := range boSortedKeys(boCostKeys) {
 			if v, ok := bo.Get(l, "values", boCostKeys[k]).(float64); ok && v != 0 {
 				if sl.Costs == nil {

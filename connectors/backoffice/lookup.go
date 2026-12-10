@@ -236,6 +236,7 @@ func (c *Client) Branch(merchant int, ref string) (map[string]any, error) {
 type Lender struct {
 	ID   int
 	Name string
+	RT   int // el riel (response_type): 0 UTM, 1 API, 2 CreditopX, 3 cupo rotativo, 4 sin manejo de crédito
 }
 
 // LenderOf busca la entidad.
@@ -265,7 +266,7 @@ func (c *Client) LenderOf(merchant int, ref string, available bool) (Lender, err
 			name = Str(l["lenderName"])
 		}
 		if (digits(ref) && Str(id) == ref) || (!digits(ref) && Fold(name) == Fold(ref)) {
-			return Lender{id, name}, nil
+			return Lender{id, name, Num(l["responseType"])}, nil
 		}
 	}
 	if available {

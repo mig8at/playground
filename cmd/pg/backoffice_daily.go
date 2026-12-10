@@ -193,6 +193,23 @@ var boCriterionLabels = map[string]string{
 }
 
 // boCatalogLender es una entidad del catálogo de Creditop (no de un comercio) por id o nombre.
+// boCatalogRT: el riel de una entidad del catálogo, por id o nombre exacto (0 si no la encuentra).
+func boCatalogRT(c *bo.Client, ref string) int {
+	d, err := c.Must("GET", "/api/backoffice/lenders/catalog?perPage=500", nil)
+	if err != nil {
+		return 0
+	}
+	for _, l := range bo.List(bo.Get(d, "lenders")) {
+		if bo.Str(l["lenderId"]) == ref || bo.Fold(bo.Str(l["name"])) == bo.Fold(ref) {
+			if rt, ok := l["responseType"].(map[string]any); ok {
+				return bo.Num(rt["id"])
+			}
+			return bo.Num(l["responseType"])
+		}
+	}
+	return 0
+}
+
 func boCatalogLender(c *bo.Client, ref string) (int, string, error) {
 	d, err := c.Must("GET", "/api/backoffice/lenders/catalog?perPage=500", nil)
 	if err != nil {
