@@ -112,3 +112,22 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .workbench.panel-max > .editor { display: none }
 
 .statusbar .layout-controls { margin-left: auto }
+
+/* El árbol de ramas bajo cada repo (BranchTree.vue): las líneas salen del borde izquierdo de cada rama, a la altura del
+   punto del repo, y la última corta la vertical en su mitad (└). */
+.branch-tree { --tree-line: color-mix(in oklab, var(--fg-3) 60%, transparent);
+  list-style: none; margin: -3px 0 4px; padding: 0 0 0 calc(var(--space-2) + 8px) }
+.branch-node { position: relative; display: flex; align-items: center; gap: 4px; min-height: 22px;
+  padding: 0 var(--space-2) 0 16px; margin-left: 0; font-size: var(--text-xs); color: var(--fg-2); cursor: pointer;
+  border-radius: var(--radius-sm) }
+.branch-node::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; border-left: 1px solid var(--tree-line) }
+.branch-node::after { content: ''; position: absolute; left: 0; top: 50%; width: 10px; border-top: 1px solid var(--tree-line) }
+.branch-node:last-child::before { bottom: 50% }
+.branch-node:hover { background: var(--hover); color: var(--foreground) }
+.branch-node.current .branch-name { color: var(--foreground); font-weight: 600 }
+.branch-node.current .branch-name::before { content: '● '; color: var(--primary-ink); font-weight: 400 }
+.branch-node.done { color: var(--fg-3); cursor: default; font-style: italic }
+.branch-node.done:hover { background: none; color: var(--fg-3) }
+.branch-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.branch-age { flex: none; color: var(--fg-3); font-variant-numeric: tabular-nums; min-width: 28px; text-align: right }
+.branch-gone { flex: none; color: var(--status-warn) }

@@ -67,6 +67,12 @@ type Repo struct {
 	Overlap       []string `json:"overlap,omitempty"`
 	ConflictFiles []string `json:"conflict_files,omitempty"`
 
+	// Trunk es la base en la que está parado el repo (qa, lab, develop, main…) y Branches las ramas locales que salieron
+	// de ella, la más reciente primero (branches.go).
+	Trunk    string   `json:"trunk,omitempty"`
+	Branches []Branch `json:"branches,omitempty"`
+	Done     []Done   `json:"done,omitempty"` // las de esa base que ya entraron: sólo se cuentan
+
 	Remote string `json:"remote,omitempty"` // la URL de origin, para el enlace a GitHub
 	// Fetched es cuándo se trajo origin por última vez (la fecha de FETCH_HEAD): «atrasada» sólo vale contra eso.
 	Fetched string `json:"fetched,omitempty"`
@@ -284,6 +290,7 @@ func (s *scanner) scan(ctx context.Context) Scan {
 			c, cancel := context.WithTimeout(ctx, 20*time.Second)
 			defer cancel()
 			status(c, r)
+			branches(c, r)
 		}(&repos[i])
 	}
 	wg.Wait()

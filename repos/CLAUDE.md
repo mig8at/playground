@@ -29,6 +29,20 @@ cambia los archivos debajo: antes de mover uno, mirá cuándo se tocó (`git ref
   (ámbar), `↑N` si hay commits sin subir y `●N` si tiene archivos cambiados. El title de la fila dice el resto: contra
   qué rama de integración se mide (origin/qa si existe; si no develop, main, master), cuánto le falta de ella y cuándo
   se trajo de GitHub por última vez.
+- **Debajo de cada repo, sus ramas de trabajo** (`server/branches.go`, `src/BranchTree.vue`), colgadas con las líneas
+  de un árbol, como subcarpetas (Miguel, 2026-12-10: «si el repo está en qa, que me salgan las ramas en las que estoy
+  trabajando a partir de qa»). La base es la rama en la que está el repo si es de integración (qa, lab, develop, main,
+  staging, master) o, si está en una rama de trabajo, la base de ésa (que sale marcada con ●). De qué base salió cada
+  rama se decide, en orden: **sigue a** `origin/<base>`; **su nombre termina** en `-<base>`; si no, **por su historia**:
+  la base contra la que tiene menos commits propios (una rama de qa tiene contra main sus commits y los de qa que main
+  no tiene). El title de la rama dice cuál regla fue.
+  - **Sólo se listan las que tienen algo que no entró a la base**, más la actual; las terminadas se cuentan en una línea
+    («30 ya están en qa», el title las nombra). «Entró» incluye lo que llegó con otro hash —squash de un commit,
+    cherry-pick, rebase—: `git cherry` lo marca, en caché por commit (~0,3 s por rama la primera vez). Medido el
+    2026-12-10: de 32 ramas de qa en legacy-backend quedaron 2; de 14 en frontend-monorepo, 3. Un squash de varios
+    commits no se reconoce así; si su rama en GitHub se borró, sale «borrada».
+  - `↑N` son sus commits que no están en la base; a la derecha, la edad de su último commit.
+  - **Un clic en una rama** elige el repo y deja `git switch <rama>` en su consola, **sin Enter**.
 - **Un clic en un repo** lo elige: el editor muestra su estado y abajo se trae su consola (la que ya estaba abierta ahí, o
   una nueva). Sin ícono de consola aparte (Miguel, 2026-12-10: lo usa él solo, no hace falta que se explique).
 - **A la derecha, un solo ícono que dice si se puede poner al día**, según `sync` (`server/git.go`):
@@ -107,9 +121,14 @@ cambiar. Por eso es un botón por repo y no hay «poner todos al día».
 | la guía de cada estado, con los comandos | `server/guide.go` · su prueba: `go test ./repos/server` (arma cada estado con git de verdad en una carpeta temporal) |
 | las shells (PTY, buffer, reenganche) | `server/term.go` |
 | la API y sus guardas | `server/main.go` |
-| la barra, el editor y la consola | `src/App.vue` · `src/RepoRow.vue` · `src/GuideView.vue` · `src/Terminal.vue` |
+| de qué base salió cada rama y cuáles siguen pendientes | `server/branches.go` · su prueba: `server/branches_test.go` |
+| la barra, el editor y la consola | `src/App.vue` · `src/RepoRow.vue` · `src/BranchTree.vue` · `src/GuideView.vue` · `src/Terminal.vue` |
 
-- ⚠ Reiniciar el servidor (`bin/cockpit restart repos`) cierra todas las shells: viven en el proceso.
+- ⚠ Reiniciar el servidor (`bin/cockpit restart repos`) cierra todas las shells: viven en el proceso. Para probar un
+  cambio del servidor sin cerrarle las consolas a Miguel, una copia aparte: `go build -o <scratch>/repos-test ./server`,
+  `-serve 127.0.0.1:5291` y vite con un config que apunte el proxy ahí (en :5290).
+- Lo que se pega en una consola recién creada espera a que la shell se quede quieta (350 ms sin salida, tope 4 s): con un
+  tiempo fijo llegaba antes del prompt de zsh.
 
 Siguiente, cuando Miguel lo pida: los cambios de un repo y su diff en el editor, elegir qué repos seguir u ocultar, y los
 repos de GitHub que no están clonados.

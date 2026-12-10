@@ -18,9 +18,12 @@
         <input v-model="query" class="input input-sm" placeholder="Filtrar por repo o rama" aria-label="Filtrar por repo o rama" />
       </div>
       <div class="region-body">
-        <RepoRow v-for="r in repos" :key="r.path" :repo="r" :selected="selected === r.path"
-                 :updating="updating.has(r.path) || fetching === '*'" :result="results[r.path]"
-                 @select="choose(r.path)" @guide="choose(r.path, true)" @update="updateRepo(r.path)" />
+        <template v-for="r in repos" :key="r.path">
+          <RepoRow :repo="r" :selected="selected === r.path"
+                   :updating="updating.has(r.path) || fetching === '*'" :result="results[r.path]"
+                   @select="choose(r.path)" @guide="choose(r.path, true)" @update="updateRepo(r.path)" />
+          <BranchTree :repo="r" @select="choose(r.path)" @switch="(b) => switchTo(r.path, b)" />
+        </template>
         <div v-if="!repos.length" class="nav-row muted"><span class="nav-name">{{ loading ? 'Leyendo…' : query ? 'Ninguno coincide' : 'No hay repos' }}</span></div>
       </div>
     </aside>
@@ -75,6 +78,7 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import RepoRow from './RepoRow.vue'
+import BranchTree from './BranchTree.vue'
 import GuideView from './GuideView.vue'
 import Terminal from './Terminal.vue'
 import { vResize, readSize, saveSize, readPref, savePref, cssSize, bindThemeToggle } from './workbench.js'
@@ -92,7 +96,7 @@ const results = ref({}) // ruta → lo que pasó la última vez que se puso al d
 function matches(r) {
   const q = query.value.trim().toLowerCase()
   if (!q) return true
-  return [r.name, r.branch].some((s) => (s || '').toLowerCase().includes(q))
+  return [r.name, r.branch, ...(r.branches || []).map((b) => b.name)].some((s) => (s || '').toLowerCase().includes(q))
 }
 const repos = computed(() => (scan.value?.repos || []).filter(matches))
 const behindCount = computed(() => (scan.value?.repos || []).filter((r) => r.behind).length)
@@ -183,7 +187,7 @@ function choose(path, fetchFirst = false) {
   selected.value = path
   savePref('repos.selected', path)
   loadGuide(path, fetchFirst)
-  consoleFor(path)
+  return consoleFor(path)
 }
 // Si el estado del elegido cambia (la relectura de cada 30 s, o se puso al día), la guía se vuelve a pedir.
 const currentKey = computed(() => {
@@ -223,6 +227,13 @@ async function pasteInConsole(cmd) {
   if (!id) return
   await nextTick()
   termRefs[id]?.paste(cmd)
+}
+// Un clic en una rama del árbol: elige el repo y deja el cambio de rama en su consola, sin correrlo.
+async function switchTo(path, branch) {
+  const id = await choose(path) // una sola consola: pedirla dos veces abría dos (la segunda, antes de que existiera la primera)
+  if (!id) return
+  await nextTick()
+  termRefs[id]?.paste(`git switch ${branch}`)
 }
 function termLabel(t) {
   const same = terms.value.filter((o) => o.title === t.title)

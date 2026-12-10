@@ -20,6 +20,17 @@ let closed = false
 let displaced = false // otra ventana tomó la shell: se recupera con un clic, no sola (dos ventanas se la pelearían)
 let exited = false
 let pending = '' // lo que se pidió pegar antes de que el websocket abriera (una consola recién creada)
+/* Lo pegado antes de abrir espera a que la shell se quede quieta (350 ms sin escribir nada, con tope de 4 s): un tiempo
+ * fijo no alcanzaba, y en una consola recién creada el texto llegaba antes del prompt de zsh, que lo mostraba arriba y
+ * dibujaba otro prompt vacío (medido el 2026-12-10). */
+let flushTimer = null
+let openedAt = 0
+function flushSoon() {
+  if (!pending) return
+  clearTimeout(flushTimer)
+  const wait = Date.now() - openedAt > 4000 ? 0 : 350
+  flushTimer = setTimeout(() => { const p = pending; pending = ''; term.paste(p); term.focus() }, wait)
+}
 
 // Los colores del tema pueden venir en oklch, que xterm no entiende y Chrome deja sin resolver en el estilo
 // computado: se pintan en un canvas y se lee el píxel (la misma trampa que mide `tools/contrast.js`).
@@ -84,11 +95,11 @@ function connect() {
     opened = true
     term.reset()
     sendSize()
-    // Lo pegado antes de abrir espera a que la shell muestre su prompt (si no, zsh lo pisa al arrancar).
-    if (pending) setTimeout(() => { const p = pending; pending = ''; term.paste(p); term.focus() }, 600)
+    openedAt = Date.now()
+    flushSoon()
   }
   ws.onmessage = (e) => {
-    if (typeof e.data !== 'string') { term.write(new Uint8Array(e.data)); return }
+    if (typeof e.data !== 'string') { term.write(new Uint8Array(e.data)); flushSoon(); return }
     let msg = {}
     try { msg = JSON.parse(e.data) } catch { return }
     if (msg.type === 'exit') {
