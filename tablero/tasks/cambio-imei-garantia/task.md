@@ -13,8 +13,9 @@ ramas: legacy-backend:CORE-654, frontend-monorepo:CORE-654, merchant-gateways:CO
 
 **Lo que queda es producción.** El cambio está probado en qa y en lab: en el backoffice de desarrollo (el gateway del
 backoffice apunta a `leg-lab`), Duncan hizo cuatro cambios de punta a punta con la plataforma de bloqueo real y el
-código equivocado da el error en el acto (2026-12-10). Falta desplegarlo en producción (las cuatro casillas «Próximo
-despliegue») y probarlo ahí. Las decisiones de producto de abajo no frenan la salida: ajustan lo que ya anda.
+código equivocado da el error en el acto (2026-12-10). Falta que llegue a producción y probarlo ahí. No se abren PRs a `main`:
+lo lleva el paso a producción de la compañía (`qa` → `main` en los monolitos y el front, `develop` → `main` en los
+microservicios, que no tienen qa); las cuatro casillas «Próximo despliegue» se comprueban después de ese paso. Las decisiones de producto de abajo no frenan la salida: ajustan lo que ya anda.
 
 - [x] Backend del cambio en `feature/CORE-654-imei-change` (legacy-backend, local, `ae3a6fa76`): rutas, servicio,
   historial `device_swaps` y los Specs S1–S8 pasando contra Candado (ver la pila).
@@ -130,7 +131,7 @@ despliegue») y probarlo ahí. Las decisiones de producto de abajo no frenan la 
   despliegue en verde y la pestaña «Cambio de equipo» visible en la ficha de un comercio en producción.
   Ya está en `qa`: cross-spawn 7.1.2 llegó con «traer lab a qa» ([#1715](pr:frontend-monorepo#1715)); `main` sigue en
   7.0.6 (medido el 2026-12-10). Lo arregla el próximo release `qa` → `main`, que lleva además #1720.
-  Depende de: quien maneje frontend-monorepo — el próximo release `qa` → `main`.
+  Depende de: el próximo paso a producción (`qa` → `main`).
 - [ ] **Próximo despliegue**, gateway: que las nueve rutas sean alcanzables. Hay dos caminos y sólo va uno:
   1. [infrastructure#464](https://github.com/Creditop-SAS/infrastructure/pull/464) (Joel, abierto, con el plan en
      verde): pasa `/legacy-api/backoffice/` de producción a cinco `{proxy+}` y con eso las publica sin enumerarlas;
@@ -146,10 +147,11 @@ despliegue») y probarlo ahí. Las decisiones de producto de abajo no frenan la 
   workflow «Release policies» sobre `main`. Los roles ya están en `main`: `operaciones` tiene `view_devices` y
   `swap_device`, `lectura` sólo `view_devices`. Termina con la revisión en vivo del IMEI nuevo dando verde en
   producción. #79 se mergeó el 2026-12-09 (21:40 UTC); falta comprobar que «Release policies» la publicó.
-- [ ] **Próximo despliegue**, gateway de bloqueo: llevar a `main` de merchant-gateways el motivo al liberar
-  ([#7](pr:merchant-gateways#7), sólo en `develop`; producción sigue en `v0.0.5` de junio) y desplegarlo. Termina con
+- [ ] **Próximo despliegue**, gateway de bloqueo: el motivo al liberar ([#7](pr:merchant-gateways#7)) ya está en
+  `develop`, que es donde tiene que estar (el gateway no tiene qa); producción sigue en `v0.0.5` de junio. No se abre PR
+  a `main`: lo lleva el paso a producción de la compañía, que pasa `develop` → `main` en los microservicios. Termina con
   un cambio hecho desde el backoffice de producción que libera el equipo anterior sin quedar pendiente.
-  Depende de: quien maneje merchant-gateways — el PR `develop` → `main` y el despliegue.
+  Depende de: el próximo paso a producción.
 - [ ] **Probar el cambio en producción**, con las cuatro piezas de arriba desplegadas: un cambio por garantía real desde
   la pestaña del backoffice de producción (el primero, uno de los seis de Viviana). Es la primera vez que se libera un
   equipo `Active`. Termina con el cambio `completed` en `device_swaps` de producción, el equipo nuevo enrolado y el
