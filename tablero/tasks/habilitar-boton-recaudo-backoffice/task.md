@@ -5,6 +5,7 @@ stage: evaluation
 created: "2026-12-10T10:02:14-05:00"
 knowledge: [creditopx-payment-application, admin-panel]
 jira: []
+ramas: legacy-backend:branch-payment-registration, frontend-monorepo:branch-payment-registration
 jira_title: "Habilitar el botón de recaudo desde el backoffice"
 ---
 
@@ -16,9 +17,17 @@ jira_title: "Habilitar el botón de recaudo desde el backoffice"
   «Registrar pago», por **punto de venta**, el canal es el tipo de sede, lo piden los comercios y lo manejan los KAM.
 - [ ] Cerrar con Viviana las dos dudas que quedan; termina cuando contesta.
   Depende de: Viviana Gómez — qué sede manda (la del crédito o la del asesor) y si se apaga sede por sede o por canal.
-- [ ] Visto bueno de Oscar al diseño «un interruptor por sede» antes de tocar los repos, y a la única lectura en
-  legacy-application (el botón no existe en otro lado; ver «Por qué igual se toca legacy-application»).
-  Depende de: Oscar Rincón — alcance y los tres PR.
+- [x] El interruptor en el backoffice, en local — `feature/branch-payment-registration` en legacy-backend (6741b2a18) y
+  frontend-monorepo (bde071dfe), sin push. Probado en el backoffice local: apagado y prendido en la sede 563 de Amoblando
+  Pullman, escrito en la base local, la otra sede intacta (ver la pila).
+- [ ] Visto bueno de Oscar al diseño y a la única lectura en legacy-application (el botón no existe en otro lado; ver
+  «Por qué igual se toca legacy-application»).
+  Depende de: Oscar Rincón — alcance.
+- [ ] PR a `lab` de legacy-backend y frontend-monorepo (decisión de Miguel, 2026-12-10: lo del backoffice va a lab, sin PR
+  a qa; el backoffice de dev le pega al legacy de lab). Antes, Goldfish. Termina con los dos PR mergeados y la migración
+  corrida en la base compartida.
+- [ ] legacy-application: que «Registrar pago» lea `allied_branches.enable_payment_registration` de la sede del crédito
+  en los dos controladores; termina con la prueba de punta a punta (apagar en el backoffice, el botón desaparece).
 - [ ] Llevar a `knowledge/` cómo se decide si un comercio ve «Registrar pago» (permiso, lista de comercios,
   `enable_collection`): hoy ningún tema lo cuenta.
 
