@@ -239,6 +239,13 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
   // (SIN IMPOSTA —2026-12-10, Miguel: «quitar la banda oscura entre la planta baja y el primer piso»: volaba 22 cm y su cara de abajo, en
   // sombra, se leía como una franja oscura sobre lo pintable—: ningún edificio la lleva)
   const banda=null;
+  // (LA PARED DE LA MANSARDA JUNTO A UN FALDÓN QUE DOBLA —2026-12-10, Miguel: «no debería verse la pared atravesando el tejado»—: el módulo
+  // de la punta de un lado sin pendiente subía sus 3 m enteros hasta la esquina, y el faldón del lado de al lado ahí ya se metió —retiro—: la
+  // pared salía por encima y por delante del tejado. Ahora ese módulo se acorta el retiro y lo de abajo del faldón lo cierra la mejilla.)
+  const bajoFaldon=(cx,cz,dx,dy)=>{if(!B.mansarda||B.sinTecho)return false;const px=cx-dx*.5,pz=cz-dy*.5,perp=dy!==0?'z':'x';
+   return B.mansarda.bordes.some(b=>{if(b.eje!==perp)return false;const a=b.eje==='x'?px:pz,q=b.eje==='x'?pz:px;return a>b.a0-1e-6&&a<b.a1+1e-6&&Math.abs(q-b.en)<.05;});};
+  const tramoMansarda=(o,ex,ez,tx,tz,dx,dy,c)=>{let a=c-1,b=c+1;for(const sg of [-1,1]){const e=c+sg;if(Math.abs(e)<S/2-1e-6||!bajoFaldon(ex+tx*e,ez+tz*e,dx,dy))continue;if(sg<0)a+=MANSARDA.retiro;else b-=MANSARDA.retiro;}
+   const m=(a+b)/2,w=b-a;return {it:{...o,x:ex+tx*m,z:ez+tz*m,...(w<2-1e-6?{sx:w/2}:{})},a,b};};
   // (el frontón: la mitad de los de cornisa de piedra, fijo por lote; va en la casilla del medio de cada lado a la calle)
   const fronton=fs.cornice==='Cornice_Trim_Center'&&hash(id*29,7,seed+401)<.5,porLado=new Map();
   for(const [x,y] of cells)for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){if(sameLot(x+dx,y+dy,id)||lotAtCell(x+dx,y+dy)>=0)continue;const kl=dx+','+dy+','+(dx?x:y);(porLado.get(kl)||porLado.set(kl,[]).get(kl)).push(dx?y:x);}
@@ -259,7 +266,7 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
      // (y si el vecino también tiene mansarda, o es más alto, va igual su cara de adentro —de afuera la tapa el vecino—: ahí no hay pendiente
      // —techos.js— y ninguno de los dos lo ponía; el altillo de un dúplex seguía de largo en el del vecino. Neon, 2026-12-03:
      // ciudad 1, L53 y L55)
-     if(fs.mansard){const afuera=O.floors===L.floors&&!(O.fs?.mansard);for(let k=0;k<3;k++){const c=-S/2+1+2*k;items.push(afuera?{piece:fs.plain,x:ex+tx*c,y:L.h,z:ez+tz*c,ry,tint}:{piece:'Medianera_Adentro',x:ex+tx*c,y:L.h,z:ez+tz*c,ry});}}
+     if(fs.mansard){const afuera=O.floors===L.floors&&!(O.fs?.mansard);for(let k=0;k<3;k++){const c=-S/2+1+2*k;items.push(tramoMansarda(afuera?{piece:fs.plain,y:L.h,ry,tint}:{piece:'Medianera_Adentro',y:L.h,ry},ex,ez,tx,tz,dx,dy,c).it);}}
      continue;}f0=O.floors;}
    // (2026-11-21: qué va en cada módulo —muro, ventana y cuál, vidriera, balcón, ventana doble— ya no se decide acá: lo
    // trae el plano, B.modulos —engine/fachada-piezas.js—, con las mismas reglas con las que se decidía; validar-fachada-piezas
@@ -363,7 +370,7 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
     // el frontón en el módulo del medio de la casilla del medio de cada fachada a la calle; los demás, su cornisa)
     if(!fs.mansard){const remate=other>=0?'Remate_Culata':fs.cornice==='Cornice_Metal_Center'?'Remate_Baranda':fronton&&other<0&&k===1&&medioDe(x,y,dx,dy)?'Remate_Fronton':fs.cornice;items.push({piece:remate,x:mx,y:L.h,z:mz,ry,tint});}
     // (un tramo de la mansarda sin pendiente —techos.js—: muro derecho hasta la cubierta, y choca hasta ahí)
-    else if(B.mansarda&&!pendienteEn(B.mansarda,mx,mz)){items.push({piece:fs.plain,x:mx,y:L.h,z:mz,ry,tint});wseg(m0,m1,L.h-.1,L.h+MANSARDA.alto);}
+    else if(B.mansarda&&!pendienteEn(B.mansarda,mx,mz)){const t=tramoMansarda({piece:fs.plain,y:L.h,ry,tint},ex,ez,tx,tz,dx,dy,c);items.push(t.it);wseg(t.a,t.b,L.h-.1,L.h+MANSARDA.alto);}
     else{const endS=k===0?-1:k===2?1:0,alLado=endS?lotAtCell(x+tx*endS,y+tz*endS):-1,outer=endS&&(alLado<0||lots[alLado].floors<L.floors);// en la punta de una esquina, la pieza de esquina
      // (la mansarda dobla también donde el de al lado es más bajo —techos.js le pone pendiente a ese lado—: antes sólo en la
      // calle, y junto a un vecino bajo se encimaban la pieza del medio y la de la esquina. Neon, 2026-12-03: ciudad 1, L4 junto a L5)
