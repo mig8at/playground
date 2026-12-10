@@ -5,7 +5,7 @@ stage: evaluation
 created: "2026-12-10T10:02:14-05:00"
 knowledge: [creditopx-payment-application, admin-panel]
 jira: []
-ramas: legacy-backend:branch-payment-registration, frontend-monorepo:branch-payment-registration, legacy-application:branch-payment-registration
+ramas: legacy-backend:branch-payment-registration, legacy-backend:branch-payment-registration-lab, frontend-monorepo:branch-payment-registration, frontend-monorepo:branch-payment-registration-lab, legacy-application:branch-payment-registration
 jira_title: "Habilitar el botón de recaudo desde el backoffice"
 ---
 
@@ -24,8 +24,10 @@ jira_title: "Habilitar el botón de recaudo desde el backoffice"
   «Por qué igual se toca legacy-application»).
   Depende de: Oscar Rincón — alcance.
 - [ ] PR a `lab` de legacy-backend y frontend-monorepo (decisión de Miguel, 2026-12-10: lo del backoffice va a lab, sin PR
-  a qa; el backoffice de dev le pega al legacy de lab). Antes, Goldfish. Termina con los dos PR mergeados y la migración
-  corrida en la base compartida.
+  a qa; el backoffice de dev le pega al legacy de lab). Ramas `feature/branch-payment-registration-lab`, armadas desde
+  `origin/lab` con el commit de la tarea: el back chocó con `embedded_origination` (otra columna por sede que lab ya
+  tiene) y se resolvió dejando las dos. Antes, Goldfish. Termina con los dos PR mergeados y la migración corrida en la
+  base compartida (`--path`, sólo la de la tarea).
 - [x] legacy-application: «Registrar pago» lee el interruptor de la sede del crédito — `feature/branch-payment-registration`
   (e34cbeeae, desde main ed2a74fbf), sin push. Sólo en el portal del comercio: apagado, no se muestra y el registro se
   rechaza (también el pendiente de Pullman). Probado en local contra el controlador (ver la pila).
@@ -34,7 +36,8 @@ jira_title: "Habilitar el botón de recaudo desde el backoffice"
   Depende de: Oscar Rincón.
 - [ ] Ver el botón esconderse en pantalla en el portal del comercio (local o qa): hace falta un usuario de comercio con el
   permiso `register creditop x payments`; en local los usuarios del comercio de prueba no lo tienen.
-- [ ] PR de legacy-application al ambiente donde se prueba el portal (no va a lab: no es backoffice).
+- [ ] PR de legacy-application a `develop` (ahí van los de ese repo; no va a lab: no es backoffice). La rama
+  `feature/branch-payment-registration` se pasó encima de `origin/develop` (2f8d3f3cc).
 - [ ] Llevar a `knowledge/` cómo se decide si un comercio ve «Registrar pago» (permiso, lista de comercios,
   `enable_collection`): hoy ningún tema lo cuenta.
 
