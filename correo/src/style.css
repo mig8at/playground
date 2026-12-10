@@ -26,8 +26,6 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .mail-snippet { font-size: var(--text-xs); color: var(--fg-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .mail.on .mail-date, .mail.on .mail-snippet { color: var(--accent-foreground) }
 .mail.unread .mail-from, .mail.unread .mail-subject { font-weight: 600 }
-.unread-dot { flex: none; width: 7px; height: 7px; border-radius: 999px; background: var(--primary); align-self: center }
-
 .reader { padding: var(--space-3) var(--space-4) }
 .reader h2 { margin: 0 0 var(--space-2); font-size: var(--text-base); font-weight: 600 }
 .reader-meta { display: grid; gap: 2px; margin-bottom: var(--space-3); font-size: var(--text-xs); color: var(--fg-2) }
@@ -172,12 +170,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .bubble-text p { margin: 0 }
 .bubble-text p + p { margin-top: .5em }
 .bubble-text a { color: var(--primary-ink, var(--primary)); text-decoration: underline; text-underline-offset: 2px }
-.bubble-text a.link-mark { font-size: var(--text-xs); text-decoration: none; padding: 0 4px; border-radius: 4px;
-  border: 1px solid currentColor; white-space: nowrap }
 .bubble-foot { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-2); font-size: var(--text-xs);
   color: var(--fg-3); font-variant-numeric: tabular-nums }
 .bubble-lang { margin-right: auto; padding: 0; border: 0; background: transparent; color: var(--fg-3); font: inherit; cursor: pointer }
-button.bubble-lang:hover { color: var(--foreground); text-decoration: underline }
 .bubble-state.is-unread { color: var(--primary-ink, var(--primary)); font-weight: 600 }
 .bubble-state.is-pending { color: var(--correo-pending) }
 .bubble-state.is-replied { color: var(--correo-replied) }
@@ -187,7 +182,8 @@ button.bubble-lang:hover { color: var(--foreground); text-decoration: underline 
 .files { display: grid; gap: var(--space-1); margin: var(--space-1) 0 0; padding: 0; list-style: none }
 .file { display: flex; align-items: center; gap: var(--space-1); min-width: 0; padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2);
   border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--background) }
-.file-open { flex: 1; display: flex; align-items: center; gap: var(--space-2); min-width: 0; color: inherit; text-decoration: none }
+.file-open { flex: 1; display: flex; align-items: center; gap: var(--space-2); min-width: 0; padding: 0; border: 0; background: none;
+  color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer }
 .file-open:hover .file-name { text-decoration: underline }
 .file-main { display: grid; min-width: 0 }
 .file-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-sm) }
@@ -237,32 +233,32 @@ button.bubble-lang:hover { color: var(--foreground); text-decoration: underline 
 .bubble-row { gap: var(--space-2); align-items: flex-start }
 .bubble-avatar { margin-top: 2px }
 .bubble-avatar.blank { visibility: hidden }
-
-/* Una conversación en la lista: el círculo con cuántas personas están, quién, el asunto y el comienzo; a la derecha la
-   hora del último de ellos y, si respondiste, la tuya antes («14:02 / 13:37»). Por responder: la hora en ámbar. */
-.conv { display: flex; gap: var(--space-3); align-items: flex-start; width: calc(100% - 2 * var(--space-1));
-  margin: 0 var(--space-1); padding: var(--space-2) var(--gutter); border: 0; border-radius: var(--radius-control);
-  background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer }
-.conv:hover { background: var(--hover) }
-.people { flex: none; display: grid; place-items: center; width: 28px; height: 28px; margin-top: 2px; border-radius: 999px;
-  background: var(--secondary); color: var(--secondary-foreground); font-size: var(--text-xs); font-weight: 600;
-  font-variant-numeric: tabular-nums }
-.conv-main { flex: 1; min-width: 0; display: grid; gap: 1px }
-.conv-top { display: flex; gap: var(--space-2); align-items: baseline; min-width: 0 }
-.conv-from { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-base) }
-.conv-time { flex: none; display: inline-flex; align-items: center; gap: 4px; font-size: var(--text-xs); color: var(--fg-3);
-  font-variant-numeric: tabular-nums }
-.conv-time .replied-at { color: var(--fg-2); cursor: help }
-.conv-time .is-pending { color: var(--correo-pending) }
-.conv-subject, .conv-snippet { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-.conv-subject { font-size: var(--text-base); color: var(--fg-2) }
-.conv-snippet { font-size: var(--text-xs); color: var(--fg-3) }
-.conv.unread .conv-from, .conv.unread .conv-subject { font-weight: 600 }
-
-/* El estado de la conversación abierta, en la subbanda: un punto de estado y la frase. */
-.state-dot { display: inline-block; width: 7px; height: 7px; margin-right: var(--space-2); border-radius: 999px;
-  vertical-align: middle; background: var(--fg-3) }
-.state-dot.is-unread { background: var(--primary) }
-.state-dot.is-pending { background: var(--correo-pending) }
-.state-dot.is-replied { background: var(--correo-replied) }
 .region-body > .alert { margin: 0 }
+
+/* El avatar en la banda del chat. */
+.head-avatar { width: 24px; height: 24px; font-size: var(--text-xs) }
+/* Las imágenes de un mensaje, en miniatura dentro de la burbuja y en la galería de «Archivos». */
+.thumbs { display: flex; flex-wrap: wrap; gap: var(--space-1) }
+.thumb { display: block; padding: 0; border: 1px solid var(--border); border-radius: var(--radius-control); overflow: hidden;
+  background: var(--background); cursor: zoom-in }
+.thumbs .thumb { width: 180px; height: 120px }
+.thumb img { display: block; width: 100%; height: 100%; object-fit: cover }
+.thumb:hover { border-color: var(--primary) }
+/* La pestaña «Archivos». */
+.files-body { display: grid; align-content: start; gap: var(--space-2) }
+.files-group { display: grid; gap: 2px; padding-bottom: var(--space-2) }
+.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: var(--space-1); padding: var(--space-2) }
+.gallery .thumb { aspect-ratio: 1 }
+.file-row { display: flex; align-items: center; gap: var(--space-2); min-width: 0; padding: var(--space-2); border: 0;
+  border-radius: var(--radius-control); background: transparent; color: inherit; font: inherit; text-align: left;
+  text-decoration: none; cursor: pointer }
+.file-row:hover { background: var(--hover) }
+.file-row .ui-icon { flex: none; color: var(--fg-3) }
+.viewer { display: grid; gap: var(--space-2); justify-items: start; min-height: 0; padding: var(--space-3) }
+.viewer-head { display: grid; gap: 2px; margin: 0; min-width: 0 }
+.viewer-head b { font-size: var(--text-sm); overflow-wrap: anywhere }
+.viewer-head span { font-size: var(--text-xs); color: var(--fg-3) }
+.viewer-img { max-width: 100%; border-radius: var(--radius-control); background: var(--background) }
+.viewer-frame { width: 100%; height: calc(100vh - 220px); border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--card) }
+.region-head > .head-avatar { flex: none; width: 24px; padding: 0 }
+.file-row .file-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }

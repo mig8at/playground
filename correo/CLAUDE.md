@@ -8,28 +8,25 @@ Cockpit esté cerrado. Es la tarea `correo` (#130, nivel miguel).
 una búsqueda de Gmail), como la lista de chats de WhatsApp: la inicial en un círculo, el nombre, la hora del último y lo
 último que se dijo en español (del desglose guardado); un número si hay sin ver, un punto ámbar si hay por responder.
 **Al pasar el mouse, una tarjeta dice de qué trata cada conversación** (en qué está y qué sigue, de su desglose; sin
-desglose todavía, lo dice: la lista no gasta modelo). En el chat, la inicial de quien escribe va al lado de su burbuja. Al centro, las **conversaciones** del elegido, una por hilo, como chats: un círculo con cuántas
-personas están (vos incluido; los nombres al pasar el mouse), quién, el asunto y el comienzo, y a la derecha la hora del
-último de ellos con la tuya antes si respondiste («14:02 / 13:37»; al pasar el mouse, «Respondiste el…»). Sin ver: un
-punto; por responder: la hora en ámbar. Sin filtros ni contadores (Miguel, 2026-11-13: son pocos y cargaban la vista).
-**Al entrar a un seguimiento se ve TODO lo que se habló con ellos**, de todas sus conversaciones juntas, en orden, como
-un chat de grupo (abajo); el botón de la barra lleva a la lista de conversaciones, una por hilo, y tocar una la abre sola
-(**←** vuelve). A la derecha, **la
-conversación desglosada en español** (más abajo). `make correo ONCE=1` lee una vez por consola.
+desglose todavía, lo dice: la lista no gasta modelo). En el chat, la inicial de quien escribe va al lado de su burbuja.
+**Al centro, el chat del seguimiento: TODO lo que se habló con ellos**, de todas sus conversaciones juntas, en orden y en
+español, como un chat de grupo (abajo). Es la única vista: la lista de conversaciones una por una y la conversación
+sola se sacaron el 2026-12-10 (Miguel: «yo quiero ver solo el chat, limpio»). A la derecha, dos pestañas: **Desglose**
+(la conversación desglosada en español, más abajo) y **Archivos** (las imágenes, los archivos y los enlaces del chat). `make correo ONCE=1` lee una vez por consola.
 
 ## La conversación, como un chat y en español (`server/chat.go`, `server/translate.go`)
 
 Pedido de Miguel (2026-12-10): leer los trámites en inglés como un chat de WhatsApp, siempre en español.
 
-- **La línea de tiempo del seguimiento** (`#/w/<seguimiento>`, la vista por defecto; `GET /api/timeline/<seguimiento>`):
+- **El chat del seguimiento** (`#/w/<seguimiento>`; `GET /api/timeline/<seguimiento>`):
   todos los hilos del seguimiento juntos y en orden, como un chat de grupo donde cada persona es alguien distinto (como
   los agentes en el chat del equipo). Cuando la charla pasa a otro hilo aparece su asunto: tocarlo lleva su desglose al
-  panel derecho (por defecto, el del último mensaje) y la flecha abre esa conversación sola. Lo que responde a algo lleva
+  panel derecho (por defecto, el del último mensaje), con «Marcar que no hace falta responder» si está por responder. Lo que responde a algo lleva
   su cita; lo que abre una conversación nueva no cita nada. Los mensajes seguidos de la misma persona en el mismo hilo,
   con menos de 10 minutos entre uno y otro, van juntos (el nombre una vez). Los largos se ven cortados con «Leer más»,
   salvo el último. Entrar da por vistos los correos del seguimiento. Los hilos enteros quedan en memoria mientras Gmail
-  diga que tienen los mismos mensajes. Las otras dos vistas: `#/w/<seguimiento>/threads` (la lista) y
-  `#/w/<seguimiento>/<id>` (una sola; el aviso de macOS lleva ahí).
+  diga que tienen los mismos mensajes. El aviso de macOS lleva a `#/w/<seguimiento>/<id de correo>`: el
+  chat baja hasta ese mensaje y lo resalta. (`GET /api/thread/<hilo>` sigue para `bin/correo chat`.)
 - **Burbujas**: lo de ellos a la izquierda (con su nombre, un color fijo por persona), lo tuyo a la derecha (con el
   acento), un separador por día y al pie la hora y el estado: de ellos, el de Correo (sin ver, por responder,
   respondido); tuyos, ✓ enviado o ✓✓ si después escribieron ellos. Al abrirla queda abajo, en lo último.
@@ -46,15 +43,18 @@ Pedido de Miguel (2026-12-10): leer los trámites en inglés como un chat de Wha
   reenvía desde soporte@creditop.com) se muestra como del remitente original («Shopify App Store») con la etiqueta
   «Reenviado por Viviana» y su nota («Psi»), sin el bloque del reenvío ni la firma de ella. El nombre corto sale de su
   correo: «Erika Viviana Gómez Torres» con viviana@ es «Viviana».
-- **Adjuntos como fichas** debajo del texto (nombre, tipo, tamaño): tocarla lo abre en el navegador, la flecha lo baja.
+- **Adjuntos**: las imágenes en miniatura dentro de la burbuja; lo demás, una ficha (nombre, tipo, tamaño). Tocarlos los
+  abre en la pestaña **Archivos** del panel derecho (las imágenes, los PDF y los textos se ven ahí; lo demás se baja).
   El servidor lo pide a Gmail (`messages.attachments.get`, el mismo `gmail.readonly`); HTML, SVG y XML siempre se bajan
-  y todo va con `Content-Security-Policy: sandbox`. No cuentan las imágenes incrustadas (el logo de una firma).
-- **Los enlaces**: Gmail los deja como «texto <https://…>» y Zendesk en Markdown; el servidor los pasa a marcas ⟦n⟧
-  con su lista aparte y la interfaz pinta cada una como una pastilla «enlace» (la URL al pasar el mouse). Una URL
-  escrita a la vista queda como texto y se vuelve enlace. Una línea que es sólo enlaces (el logo, las redes del pie) se va.
+  y todo va con `Content-Security-Policy: sandbox`, salvo las imágenes y los PDF que se abren en el panel (Chrome no
+  muestra un PDF aislado). No cuentan las imágenes incrustadas (el logo de una firma).
+- **Los enlaces no ensucian el chat**: Gmail los deja como «texto <https://…>» y Zendesk en Markdown; el servidor los
+  pasa a marcas ⟦n⟧ con su lista aparte y la interfaz las borra del texto. Van a la pestaña **Archivos**, cada uno con
+  el texto que lo acompañaba como nombre («Acceder al Panel de Socios»: los de Shopify son redireccionadores que no
+  dicen nada); los que no tenían texto (un logo, las redes del pie) no van. Una URL escrita a la vista queda en el
+  chat, corta (el dominio). Una línea que es sólo enlaces se va.
 - **Todo en español**: cada mensaje que no está en español se traduce **entero** (no resumido), y por defecto se ve
-  la traducción. El botón «T» de la barra pasa todos al original; «Ver original» / «Ver en español» al pie de cada
-  burbuja, sólo ése. Lo tuyo en español no se traduce (se detecta por palabras comunes, `language`).
+  la traducción. El botón «T» de la barra pasa todo el chat al original (sin botón por burbuja: el chat queda limpio). Lo tuyo en español no se traduce (se detecta por palabras comunes, `language`).
 
 ### La traducción: con qué y cuándo (decidido el 2026-12-10)
 

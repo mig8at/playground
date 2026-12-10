@@ -100,7 +100,11 @@ func (a *app) serveAttachment(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", ctype)
 	w.Header().Set("Content-Disposition", mime.FormatMediaType(disp, map[string]string{"filename": att.Filename}))
-	w.Header().Set("Content-Security-Policy", "sandbox")
+	// Todo va en un documento aislado, salvo las imágenes y los PDF, que se ven en el panel «Archivos»: Chrome no
+	// muestra un PDF con sandbox, y una imagen no corre nada.
+	if !strings.HasPrefix(ctype, "image/") && ctype != "application/pdf" || disp == "attachment" {
+		w.Header().Set("Content-Security-Policy", "sandbox")
+	}
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Cache-Control", "private, max-age=3600")
 	_, _ = w.Write(b)
