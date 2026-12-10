@@ -69,7 +69,10 @@ type Repo struct {
 
 	// Trunk es la base en la que está parado el repo (qa, lab, develop, main…) y Branches las ramas locales que salieron
 	// de ella, la más reciente primero (branches.go).
-	Trunk    string   `json:"trunk,omitempty"`
+	Trunk string `json:"trunk,omitempty"`
+	// Bases: de qué ramas se puede arrancar en este repo (repos/bases.json, sólo las que existen en origin), en el orden
+	// del selector de la fila.
+	Bases    []string `json:"bases,omitempty"`
 	Branches []Branch `json:"branches,omitempty"`
 	Done     []Done   `json:"done,omitempty"` // las de esa base que ya entraron: sólo se cuentan
 
@@ -93,6 +96,7 @@ type scanner struct {
 	root    string   // ~/Desktop/CREDITOP/github
 	extra   []string // clones que no viven en root (my-tools)
 	ignored string   // ~/Desktop/CREDITOP/main-clones
+	bases   string   // repos/bases.json: de qué ramas se arranca en cada repo
 }
 
 func gitCmd(ctx context.Context, dir string, args ...string) *exec.Cmd {
@@ -274,9 +278,10 @@ func meta(ctx context.Context, clone string) (remote, fetched string) {
 func (s *scanner) scan(ctx context.Context) Scan {
 	start := time.Now()
 	var repos []Repo
+	cfg := loadBases(s.bases)
 	for _, c := range s.clones() {
 		rm, f := meta(ctx, c)
-		repos = append(repos, Repo{Name: filepath.Base(c), Path: c, Remote: rm, Fetched: f})
+		repos = append(repos, Repo{Name: filepath.Base(c), Path: c, Remote: rm, Fetched: f, Bases: cfg.forRepo(filepath.Base(c))})
 	}
 	// El estado de cada uno, en paralelo (`git status` de un monolito tarda unos cientos de ms).
 	sem := make(chan struct{}, 8)
@@ -385,6 +390,11 @@ func update(ctx context.Context, repo string) Update {
 	if err := fetch(ctx, repo); err != nil {
 		return Update{Result: "error", Detail: "no se pudo traer de GitHub: " + err.Error()}
 	}
+	return advance(ctx, repo)
+}
+
+// advance avanza la rama hasta su upstream si sólo le faltan commits (lo que ya está traído; no sale a la red).
+func advance(ctx context.Context, repo string) Update {
 	branch, _ := gitOut(ctx, repo, "symbolic-ref", "--quiet", "--short", "HEAD")
 	if branch == "" {
 		return Update{Result: "skipped", Detail: "está en un commit suelto, sin rama: se trajo de GitHub y no se movió"}

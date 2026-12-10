@@ -64,7 +64,7 @@ func main() {
 		mytools = out
 	}
 
-	s := &server{scanner: &scanner{root: *root, extra: []string{mytools}, ignored: *ignored}, home: mytools, terms: newTerms()}
+	s := &server{scanner: &scanner{root: *root, extra: []string{mytools}, ignored: *ignored, bases: filepath.Join(mytools, "repos", "bases.json")}, home: mytools, terms: newTerms()}
 
 	ln, err := net.Listen("tcp", *serve)
 	if err != nil {
@@ -92,6 +92,7 @@ func (s *server) routes() http.Handler {
 	mux.HandleFunc("POST /api/fetch", s.postFetch)
 	mux.HandleFunc("POST /api/update", s.postUpdate)
 	mux.HandleFunc("GET /api/guide", s.getGuide)
+	mux.HandleFunc("POST /api/base", s.postBase)
 	mux.HandleFunc("GET /api/terms", s.getTerms)
 	mux.HandleFunc("POST /api/terms", s.postTerm)
 	mux.HandleFunc("DELETE /api/terms/{id}", s.deleteTerm)
@@ -286,4 +287,27 @@ func (s *server) attachTerm(w http.ResponseWriter, r *http.Request) {
 	conn.SetReadLimit(1 << 20)
 	defer conn.CloseNow()
 	t.attach(r.Context(), conn)
+}
+
+// postBase: el selector de base de la fila. Cambia el repo a esa base y la pone al día (switchBase), sólo si es una de
+// las de bases.json para ese repo.
+func (s *server) postBase(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Path string `json:"path"`
+		Base string `json:"base"`
+	}
+	_ = json.NewDecoder(r.Body).Decode(&body)
+	if body.Path == "" || len(s.targets(body.Path)) == 0 {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "no es uno de los repos de la lista"})
+		return
+	}
+	if !contains(loadBases(s.scanner.bases).forRepo(filepath.Base(body.Path)), body.Base) {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": body.Base + " no es una base de este repo (repos/bases.json)"})
+		return
+	}
+	u := switchBase(r.Context(), body.Path, body.Base)
+	s.mu.Lock()
+	s.last = nil
+	s.mu.Unlock()
+	writeJSON(w, http.StatusOK, map[string]any{"result": u})
 }

@@ -43,10 +43,20 @@ var baseOrder = []string{"qa", "lab", "develop", "main", "staging", "master"}
  *      más los de qa que main todavía no tiene; en empate (la base estaba igual en las dos), la del repo y después
  *      baseOrder. */
 func branches(ctx context.Context, r *Repo) {
+	// Las bases candidatas: las de bases.json primero (su orden gana en un empate) y después las de integración. De las
+	// de bases.json quedan en r.Bases sólo las que existen en origin.
 	var bases []string
-	for _, b := range baseOrder {
+	configured := r.Bases
+	r.Bases = nil
+	for _, b := range append(append([]string{}, configured...), baseOrder...) {
+		if contains(bases, b) {
+			continue
+		}
 		if _, err := gitOut(ctx, r.Path, "rev-parse", "-q", "--verify", "refs/remotes/origin/"+b); err == nil {
 			bases = append(bases, b)
+			if contains(configured, b) {
+				r.Bases = append(r.Bases, b)
+			}
 		}
 	}
 	if len(bases) == 0 {
@@ -109,7 +119,7 @@ func branches(ctx context.Context, r *Repo) {
 
 	// La base del repo: la rama en la que está, si es una base; si no, la base de la rama en la que está.
 	switch {
-	case r.Branch != "" && sharedBranches[r.Branch]:
+	case r.Branch != "" && (sharedBranches[r.Branch] || contains(bases, r.Branch)):
 		r.Trunk = r.Branch
 	case r.Branch != "":
 		for _, rw := range rows {
@@ -125,7 +135,7 @@ func branches(ctx context.Context, r *Repo) {
 		return // la base no está en origin: no hay contra qué medir
 	}
 	for _, rw := range rows {
-		if sharedBranches[rw.Name] {
+		if sharedBranches[rw.Name] || contains(bases, rw.Name) {
 			continue
 		}
 		b, how := baseOf(rw, r.Trunk)

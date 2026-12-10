@@ -10,7 +10,28 @@
     <span class="dot" :class="tone" aria-hidden="true"></span>
     <span class="repo-text">
       <span class="repo-name">{{ repo.name }}</span>
-      <span class="repo-branch mono" :class="{ detached: !repo.branch }">
+      <!-- La base del repo (la rama de la que se sacan las de trabajo), con su selector: el círculo lleno es la elegida
+           (Miguel, 2026-12-10). Elegir otra CAMBIA el repo a esa base y la pone al día (POST /api/base), sin perder
+           nada: si algo lo traba, no lo toca y lo dice en la fila. -->
+      <span v-if="repo.trunk" class="base-pick">
+        <button type="button" class="base-chip mono" :class="{ 'no-pick': !canPick }" :disabled="!canPick || updating"
+                :title="canPick ? `Base: ${repo.trunk}. Clic: cambiar de base (${repo.bases.join(', ')})` : `Base: ${repo.trunk}`"
+                :aria-expanded="open" @click.stop="toggle">
+          <span class="base-dot" aria-hidden="true"></span>{{ repo.trunk }}<span v-if="canPick" class="ui-icon base-caret" data-icon="down" aria-hidden="true"></span>
+        </button>
+        <span v-if="repo.branch && repo.branch !== repo.trunk" class="repo-branch mono on-work" :title="`el repo está en ${repo.branch}, que salió de ${repo.trunk}`">› {{ repo.branch }}</span>
+        <span v-if="open" class="base-menu" role="menu" @click.stop>
+          <button v-for="b in repo.bases" :key="b" type="button" role="menuitemradio" class="base-option" :aria-checked="b === repo.trunk"
+                  @click="choose(b)">
+            <span class="base-radio" :class="{ on: b === repo.trunk }" aria-hidden="true"></span>
+            <span class="mono">{{ b }}</span>
+            <span v-if="b === 'main' && repo.bases.length > 1" class="base-hint">fix directo</span>
+            <span v-else-if="b === repo.branch" class="base-hint">acá</span>
+          </button>
+          <span class="base-menu-note">Cambia el repo a esa base y la pone al día. Si hay cambios sin commitear, no lo toca.</span>
+        </span>
+      </span>
+      <span v-else class="repo-branch mono" :class="{ detached: !repo.branch }">
         <template v-if="repo.branch"><span class="ui-icon branch-icon" data-icon="branch" aria-hidden="true"></span>{{ repo.branch }}</template>
         <template v-else>sin rama · {{ repo.head }}</template>
       </span>
@@ -30,10 +51,25 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 
 const props = defineProps({ repo: { type: Object, required: true }, selected: Boolean, updating: Boolean, result: Object })
-defineEmits(['select', 'update', 'guide'])
+const emit = defineEmits(['select', 'update', 'guide', 'base'])
+
+// El selector de base: se abre con el chip y se cierra con cualquier otro clic.
+const open = ref(false)
+const canPick = computed(() => (props.repo.bases?.length || 0) > 1 || (props.repo.bases?.length === 1 && props.repo.bases[0] !== props.repo.trunk))
+const close = () => { open.value = false; document.removeEventListener('click', close) }
+function toggle() {
+  if (open.value) return close()
+  open.value = true
+  setTimeout(() => document.addEventListener('click', close))
+}
+function choose(b) {
+  close()
+  if (b !== props.repo.trunk || props.repo.branch !== b) emit('base', b)
+}
+onBeforeUnmount(close)
 
 const dirty = computed(() => props.repo.changed + props.repo.untracked + props.repo.conflicts)
 const dirtyText = computed(() => {
@@ -72,7 +108,10 @@ const resultText = computed(() => {
   const u = props.result
   if (!u) return ''
   if (u.result === 'updated') return `Avanzó ${u.count} ${u.count === 1 ? 'commit' : 'commits'}`
+  if (u.result === 'switched') return `En ${u.detail?.match(/ a (\S+?),/)?.[1] || 'la base'}${u.count ? `, avanzó ${u.count}` : ', al día'}`
   if (u.result === 'current') return 'Ya estaba al día'
+  if (u.result === 'skipped' && u.detail?.includes('cambiar de base')) return 'No cambió de base: hay cambios sin commitear'
+  if (u.result === 'skipped' && u.detail?.includes('GitHub no tiene')) return 'No cambió de base: la base local tiene commits propios'
   if (u.result === 'skipped') return u.detail?.includes('propio') ? 'No se movió: tiene commits propios' : u.detail?.includes('sin commitear') ? 'No se movió: tus cambios chocan' : 'Traído, sin mover la rama'
   return 'No se pudo poner al día'
 })

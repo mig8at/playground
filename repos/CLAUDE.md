@@ -29,6 +29,19 @@ cambia los archivos debajo: antes de mover uno, mirá cuándo se tocó (`git ref
   (ámbar), `↑N` si hay commits sin subir y `●N` si tiene archivos cambiados. El title de la fila dice el resto: contra
   qué rama de integración se mide (origin/qa si existe; si no develop, main, master), cuánto le falta de ella y cuándo
   se trajo de GitHub por última vez.
+- **La base de cada repo, con su selector** (`server/base.go`, en la fila): la segunda línea de la fila es la base —la
+  rama de la que se sacan las de trabajo— con un círculo verde, y `› <rama>` si el repo está en una rama de trabajo. Un
+  clic abre las bases de ESE repo (el círculo lleno es la elegida) y **elegir otra cambia el repo**: `git switch` a esa
+  base (la crea desde `origin/<base>` si no existe) y la avanza hasta origin, sólo hacia adelante (Miguel, 2026-12-10:
+  «que pueda switchar cuál va a ser la rama base con la que voy a trabajar en ese repo»; eligió que cambie el repo, no
+  que pegue los comandos). **Se niega sin tocar nada** si hay archivos cambiados sin commitear, una mezcla o rebase a
+  medias, un commit suelto que ninguna rama tiene, o si la base local tiene commits que GitHub no tiene; la fila dice
+  por qué. Los commits de la rama de la que sale se quedan en ella. `POST /api/base`.
+  - **Qué bases tiene cada repo: [`bases.json`](bases.json)**, en el orden del selector; uno que no está ahí usa
+    `default` (develop, main). De cada lista se ofrecen sólo las que existen en origin. main va al final («fix
+    directo»): se arranca de ahí sólo para un fix directo. Se lee en cada escaneo, sin reiniciar. Medido el 2026-12-10:
+    qa y lab existen sólo en legacy-backend y frontend-monorepo; legacy-application tiene develop, staging y main;
+    creditop_mobile, main-pro.
 - **Debajo de cada repo, sus ramas de trabajo** (`server/branches.go`, `src/BranchTree.vue`), colgadas con las líneas
   de un árbol, como subcarpetas (Miguel, 2026-12-10: «si el repo está en qa, que me salgan las ramas en las que estoy
   trabajando a partir de qa»). La base es la rama en la que está el repo si es de integración (qa, lab, develop, main,
@@ -122,11 +135,15 @@ cambiar. Por eso es un botón por repo y no hay «poner todos al día».
 | las shells (PTY, buffer, reenganche) | `server/term.go` |
 | la API y sus guardas | `server/main.go` |
 | de qué base salió cada rama y cuáles siguen pendientes | `server/branches.go` · su prueba: `server/branches_test.go` |
+| las bases de cada repo y el cambio de base | `bases.json` · `server/base.go` · su prueba: `server/base_test.go` |
 | la barra, el editor y la consola | `src/App.vue` · `src/RepoRow.vue` · `src/BranchTree.vue` · `src/GuideView.vue` · `src/Terminal.vue` |
 
 - ⚠ Reiniciar el servidor (`bin/cockpit restart repos`) cierra todas las shells: viven en el proceso. Para probar un
   cambio del servidor sin cerrarle las consolas a Miguel, una copia aparte: `go build -o <scratch>/repos-test ./server`,
-  `-serve 127.0.0.1:5291` y vite con un config que apunte el proxy ahí (en :5290).
+  `-serve 127.0.0.1:5291` y vite con un config que apunte el proxy ahí (en :5290). Para lo que ESCRIBE en un repo
+  (cambiar de base, poner al día), con `-root` apuntando a repos de mentira clonados de un origin local.
+- ⚠ **No uses `fixed` (ni otro nombre de utilidad de Tailwind) como clase propia**: `.fixed` es `position: fixed` y
+  sacaba el chip de la base de la fila (pasó el 2026-12-10).
 - Lo que se pega en una consola recién creada espera a que la shell se quede quieta (350 ms sin salida, tope 4 s): con un
   tiempo fijo llegaba antes del prompt de zsh.
 

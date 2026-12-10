@@ -21,7 +21,7 @@
         <template v-for="r in repos" :key="r.path">
           <RepoRow :repo="r" :selected="selected === r.path"
                    :updating="updating.has(r.path) || fetching === '*'" :result="results[r.path]"
-                   @select="choose(r.path)" @guide="choose(r.path, true)" @update="updateRepo(r.path)" />
+                   @select="choose(r.path)" @guide="choose(r.path, true)" @update="updateRepo(r.path)" @base="(b) => switchBase(r.path, b)" />
           <BranchTree :repo="r" @select="choose(r.path)" @switch="(b) => switchTo(r.path, b)" />
         </template>
         <div v-if="!repos.length" class="nav-row muted"><span class="nav-name">{{ loading ? 'Leyendo…' : query ? 'Ninguno coincide' : 'No hay repos' }}</span></div>
@@ -151,6 +151,30 @@ async function updateRepo(path) {
   } catch (e) {
     results.value = { ...results.value, [path]: { result: 'error', detail: e.message } }
     fetchNote.value = { bad: true, text: `${name}: no se pudo poner al día (${e.message})` }
+  } finally {
+    const next = new Set(updating.value)
+    next.delete(path)
+    updating.value = next
+    await load(true)
+    if (path === selected.value) loadGuide(path)
+  }
+}
+
+// El selector de base de la fila: pasa el repo a esa base y la pone al día (el servidor se niega si algo se perdería).
+async function switchBase(path, base) {
+  if (updating.value.has(path)) return
+  updating.value = new Set([...updating.value, path])
+  const name = path.split('/').pop()
+  try {
+    const r = await fetch('/api/base', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Repos': '1' }, body: JSON.stringify({ path, base }) })
+    const d = await r.json()
+    if (!r.ok) throw new Error(d.error || r.status)
+    const u = d.result
+    results.value = { ...results.value, [path]: u }
+    fetchNote.value = { bad: u.result === 'error' || u.result === 'skipped', text: `${name}: ${u.detail}` }
+  } catch (e) {
+    results.value = { ...results.value, [path]: { result: 'error', detail: e.message } }
+    fetchNote.value = { bad: true, text: `${name}: no se pudo pasar a ${base} (${e.message})` }
   } finally {
     const next = new Set(updating.value)
     next.delete(path)
