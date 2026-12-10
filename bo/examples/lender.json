@@ -1,0 +1,36 @@
+{
+  "name": "Entidad Ejemplo X",
+  "rt": 2,
+  "country": "Colombia",
+  "url": "https://creditop.com",
+  "logo": "logo.png",
+  "description": "Una entidad CreditopX de prueba",
+  "document_types": [
+    "CC"
+  ],
+  "fees": "3,4,6,9,10,12,14,16,18",
+  "rate": 1.9,
+  "rate_text": "1,9 % N.M.",
+  "min_amount": 300000,
+  "max_amount": 5000000,
+  "late_payment_rate": 2.1,
+  "waived_installments": 0,
+  "config": {
+    "originator_tax_id": "901464275",
+    "cutoff": "biweekly",
+    "credit_line": {
+      "min": 300000,
+      "max": 5000000
+    },
+    "requirements": {
+      "abaco": false,
+      "manual_approval": false
+    },
+    "payment_method": {
+      "mode": "creditop"
+    },
+    "identity_validation": [
+      "aws"
+    ]
+  }
+}

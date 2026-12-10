@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Roles de usuario: quién es quién y qué alcance tiene",
   "summary": "Los trece perfiles agrupados en cliente, comercio (asesor, admin y superadmin), entidad y Creditop; las tres formas en que el código decide qué puede hacer cada uno (permisos por rol, por usuario y comparaciones con el número de perfil) y el alcance que recorta cada controlador.",
-  "reviewedAt": "2026-11-25T14:12:19+00:00",
+  "reviewedAt": "2026-12-10T22:04:28+00:00",
   "sources": [
     {
       "repo": "legacy-application",
@@ -62,8 +62,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/lenders/LenderRetrievalService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "ccc2d69b69d6126ec8146e997d49b533e043a711",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "68546821f301434ad9eb48b374738eaa309e1add",
       "sections": [
         "tres-formas-de-decidir-que-puede-hacer-cada-uno",
         "el-alcance-de-cada-perfil-del-comercio"

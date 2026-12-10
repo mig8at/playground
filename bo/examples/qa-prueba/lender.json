@@ -1,0 +1,33 @@
+{
+  "name": "Prueba Miguel X",
+  "rt": 2,
+  "country": "Colombia",
+  "url": "https://creditop.com",
+  "logo": "logo.png",
+  "description": "Entidad CreditopX de prueba para QA",
+  "document_types": [
+    "CC"
+  ],
+  "fees": "3,6,9,12",
+  "rate": 1.9,
+  "rate_text": "1,9 % N.M.",
+  "min_amount": 300000,
+  "max_amount": 5000000,
+  "late_payment_rate": 2.1,
+  "waived_installments": 0,
+  "config": {
+    "originator_tax_id": "900555111",
+    "cutoff": "biweekly",
+    "credit_line": {
+      "min": 300000,
+      "max": 5000000
+    },
+    "payment_method": {
+      "mode": "creditop"
+    },
+    "identity_validation": [
+      "aws"
+    ]
+  },
+  "rules_from": "Rogans X 0% Interés"
+}

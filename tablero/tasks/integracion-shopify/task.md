@@ -54,6 +54,11 @@ correo: [shopify]
 - [ ] Atender la revisión de Shopify hasta la aprobación: contestar rápido lo que pidan los revisores (por soporte@)
       y, si piden cambios, hacerlos en la app o la publicación. Termina con la app aprobada (la página de revisión deja
       de decir «Enviado»). Depende de: Shopify (revisores).
+- [ ] Volver a enviar la app después de la pausa (desde el 2026-12-12): pasar por Goldfish la rama local
+      `fix/core-801-revision-pausada` de `shopify` (webhooks sin 500 con el token vencido, aviso de moneda distinta de COP,
+      log de la comprobación del token), publicarla y llevarla a producción (PR a develop y a main, tag `v0.0.3`); comprobar
+      en producción «Conectar sucursal» con `e1a675cc3` en una tienda en COP; pegar `artifacts/review-instructions-2026-12-10.md`
+      y enviar. Termina con la página de revisión en «Enviado» otra vez. Depende de: Miguel — permiso para push y PR.
 - [x] ~~Preparar la sucursal de prueba dedicada~~ — `e1a675cc3` (prod, 2623, sin entidades; 2026-11-23).
 - [x] ~~Grabar el screencast~~ — `artifacts/screencast-revision-shopify-2026-11-23.mp4` (54 s, con texto por paso).
 - [x] ~~Pagar el registro de la App Store (19 USD)~~ — Oscar, 2026-11-27; la presentación quedó en Borrador.

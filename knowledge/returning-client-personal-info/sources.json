@@ -2,13 +2,13 @@
   "version": 1,
   "title": "Cliente temporal y consolidado al validar el OTP y guardar datos personales",
   "summary": "Qué decide legacy-backend al validar el OTP y al guardar datos personales según el usuario sea temporal o consolidado: desenlaces del OTP v2 y v1, guardas del formulario v2, el documento inmutable, qué columnas puede corregir un consolidado y por qué su reenvío por v1 choca con su propio correo y documento.",
-  "reviewedAt": "2026-12-01T13:48:11+00:00",
+  "reviewedAt": "2026-12-10T22:04:28+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/UserService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "d55c56008f7143948dd5cb2e5235ae717b0a5537",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "0d93a20663ec26f0bc1b2c10084748c7640455b6",
       "sections": [
         "temporal-y-consolidado",
         "quien-cambia-de-celular"
@@ -27,8 +27,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/OnboardingService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "9eb30ef824b901dbb2aa4ea5997c4cf222709c35",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "bbae05838ba57006293afcbb377fe5484c40e004",
       "sections": [
         "temporal-y-consolidado",
         "las-guardas-del-formulario-en-orden"
@@ -83,8 +83,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/OnboardingV2/App/Services/ValidateOtpAuthService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "58a327db3997e2ef86bbfb347c8db686b00b4537",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "eed7a0957225d3ba38b5b151dcda3bda99e89712",
       "sections": [
         "los-desenlaces-al-validar-el-otp-v2"
       ]
@@ -101,8 +101,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/OnboardingV2/routes/api.php",
-      "commit": "dd1365e85b9cf825bc46991e0b513630c1a74da1",
-      "blob": "9fb8e5fd7c8918a4c18f556363bbd9cd4b582207",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "768231c1ec9fba1f306c125bd97ad1bca1afbb38",
       "sections": [
         "los-desenlaces-al-validar-el-otp-v2",
         "las-guardas-del-formulario-en-orden"
@@ -111,8 +111,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/routes/api.php",
-      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
-      "blob": "ba71cf99185977c39d1f556e48d1c6aa71f0f747",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "24df221eac450f8be0974c92d9a63e587c96a484",
       "sections": [
         "los-desenlaces-al-validar-el-otp-v2",
         "el-consolidado-que-reenvia-por-v1"
@@ -121,8 +121,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Http/Controllers/OnboardingController.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "3547e299a2860e50cfecd850ae98f4f473ccb3e0",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "4c47b41465cbb4e62246e25cd278f986aa7a7a82",
       "sections": [
         "los-desenlaces-al-validar-el-otp-v2",
         "el-consolidado-que-reenvia-por-v1",

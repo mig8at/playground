@@ -211,6 +211,33 @@ func (s *store) update(watch, query string, msgs []gmail.Message, now time.Time)
 }
 
 // setThreads guarda el estado de los hilos leídos en esta pasada.
+// threadIDs: los hilos de los correos de un seguimiento (todos si watch es "").
+func (s *store) threadIDs(watch string) []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	seen := map[string]bool{}
+	var out []string
+	for w, msgs := range s.st.Messages {
+		if watch != "" && w != watch {
+			continue
+		}
+		for _, m := range msgs {
+			if m.ThreadID != "" && !seen[m.ThreadID] {
+				seen[m.ThreadID] = true
+				out = append(out, m.ThreadID)
+			}
+		}
+	}
+	return out
+}
+
+// threadCount: cuántos mensajes tenía el hilo en la última lectura (0 si no se sabe).
+func (s *store) threadCount(id string) int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.st.Threads[id].Count
+}
+
 func (s *store) setThreads(th map[string]Thread) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -234,6 +261,21 @@ func threadOf(msgs []gmail.Message, me string) Thread {
 		}
 	}
 	return t
+}
+
+// isNoReply: el correo se marcó «no hace falta responder» (en el chat, «Ya está»).
+func (s *store) isNoReply(id string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	_, ok := s.st.NoReply[id]
+	return ok
+}
+
+// threadInfo: lo guardado de un hilo (cuándo escribiste vos por última vez).
+func (s *store) threadInfo(id string) Thread {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.st.Threads[id]
 }
 
 // markNoReply marca (o, con undo, desmarca) correos que no hace falta responder: un acuse automático («Ticket
@@ -268,6 +310,24 @@ type WatchView struct {
 	Pending  int           `json:"pending"` // vistos y sin responder
 	Week     int           `json:"week"`    // los que llegaron en los últimos 7 días
 	Messages []MessageView `json:"messages"`
+	// De qué trata, para la tarjeta que sale al pasar el mouse por el seguimiento: cada conversación con su desglose
+	// guardado (la más reciente primero). Sólo lo ya desglosado: mirar la lista no gasta modelo.
+	About []AboutThread `json:"about,omitempty"`
+	// Attention: los mensajes que todavía esperan algo tuyo según el desglose guardado de cada conversación (chat_api.go,
+	// attention). Es lo que pinta el punto naranja de la izquierda; Pending (lo último del hilo es de ellos) queda para
+	// la consola y los avisos.
+	Attention int `json:"attention"`
+}
+
+// AboutThread es una conversación de un seguimiento, en corto y en español (sale del desglose guardado, digest.go).
+type AboutThread struct {
+	ThreadID string `json:"threadId"`
+	Subject  string `json:"subject"`
+	Status   string `json:"status"` // en qué está
+	Next     string `json:"next"`   // qué sigue
+	Last     string `json:"last"`   // el último mensaje, en un punto
+	LastFrom string `json:"lastFrom"`
+	LastMine bool   `json:"lastMine"`
 }
 
 // MessageView es un correo en la lista.

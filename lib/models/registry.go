@@ -168,17 +168,14 @@ func For(root, tool, model string) ([]string, error) {
 	if use == nil {
 		return nil, fmt.Errorf("%s no tiene modelo en models/registry.json", tool)
 	}
-	installed := map[string]Installed{}
-	for _, it := range Scan(DefaultRoots()) {
-		installed[it.Key] = it
-	}
+	roots := DefaultRoots()
 	var out []string
 	for _, f := range use.Files {
-		it, ok := installed[f]
+		paths, ok := Locate(roots, f)
 		if !ok {
 			return nil, fmt.Errorf("%s (%s, de %s) no está en %s", f, use.Model, tool, machine.Detect().Label)
 		}
-		out = append(out, it.Locations()...)
+		out = append(out, paths...)
 	}
 	return out, nil
 }

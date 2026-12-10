@@ -1,7 +1,9 @@
 <script setup>
 /* DICTAR: el micrófono de la barra de escribir, como en WhatsApp (ocupa el lugar de «mandar» con la caja vacía). Un
- * toque empieza a grabar, otro termina; el audio va al servidor del chat, que lo transcribe con Whisper EN ESTA
- * MÁQUINA (server/dictation.go), y el texto vuelve a la caja (`text`) para revisarlo antes de mandarlo. Esc cancela.
+ * toque empieza a grabar, otro termina; el audio va al servidor del chat, que lo transcribe EN ESTA MÁQUINA (con
+ * Cohere si ya está cargado, si no con Whisper: server/dictation.go), y el texto vuelve a la caja (`text`) para
+ * revisarlo antes de mandarlo. Esc cancela. Al empezar a grabar se le avisa al servidor (POST /api/dictate/warm) para
+ * que vaya cargando Cohere mientras hablás.
  *
  * El estado se cuenta afuera (`state`): grabando, con su tiempo, o transcribiendo, para que la caja lo diga. */
 import { ref, onBeforeUnmount } from 'vue'
@@ -29,6 +31,7 @@ async function start() {
   }
   chunks = []
   cancelled = false
+  fetch('/api/dictate/warm', { method: 'POST' }).catch(() => {})
   recorder = new MediaRecorder(stream, MIME ? { mimeType: MIME } : undefined)
   recorder.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data) }
   recorder.onstop = finish

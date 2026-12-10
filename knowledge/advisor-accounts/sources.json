@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Asesor: alta, baja y celular con token",
   "summary": "El usuario del asesor: a qué comercios y sucursales lo ata el alta, qué le cambia la baja (sufijo -t<n> en el documento, contacto y cognito_id en NULL) y por qué después no aparece al buscarlo, y el token -comadv- de su celular: dónde se pega, dónde se quita y por qué el bypass usa el número marcable.",
-  "reviewedAt": "2026-12-03T13:00:41+00:00",
+  "reviewedAt": "2026-12-10T22:04:28+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -16,8 +16,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/UsersV1/App/Repositories/UserRepository.php",
-      "commit": "bf0ddcc79bbbc430005e07e7e64956575f6de939",
-      "blob": "01aeea09ee2edf53ccbe4558562dae15bf3e26e2",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "a8beb9ccc46f363660fcfda83de633771ed2d889",
       "sections": [
         "la-baja-apaga-sufija-el-documento-y-borra-el-contacto",
         "buscar-por-documento-o-correo-no-encuentra-a-uno-dado-de-baja"
@@ -26,8 +26,8 @@
     {
       "repo": "legacy-backend",
       "path": "app/Models/User.php",
-      "commit": "bf0ddcc79bbbc430005e07e7e64956575f6de939",
-      "blob": "0c0a94200d800005f15b218b4fc5d54dfab0eb71",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "e081215fbbfca86e7e35dade8ac765a938e7d528",
       "sections": [
         "la-baja-apaga-sufija-el-documento-y-borra-el-contacto"
       ]
@@ -101,8 +101,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/CommonsV1/App/Utils/PhoneUtils.php",
-      "commit": "bf0ddcc79bbbc430005e07e7e64956575f6de939",
-      "blob": "b135cc59c48883769aa3f9ced13ef40b54e11cbe",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "d97620e4189667516f143d37d3d856141ad26c8d",
       "sections": [
         "el-celular-del-asesor-lleva-el-token-comadv",
         "el-token-se-quita-en-lo-que-sale-y-se-conserva-en-lo-guardado",
@@ -112,8 +112,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/DynamicFormsService.php",
-      "commit": "bf0ddcc79bbbc430005e07e7e64956575f6de939",
-      "blob": "71eba7cf836cdc62aa360a41f3897b084390548f",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "e7426e14a6318dace70b9a19c84ff5932ebfb193",
       "sections": [
         "el-celular-del-asesor-lleva-el-token-comadv"
       ]
@@ -175,8 +175,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/OtpService.php",
-      "commit": "35304e2e2a74d936b49e8b7c839926f4cc2570e0",
-      "blob": "28034a04d9b809709146b651f7a201a00db159a8",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "dc917415e42c5189302b9b8e31a3da495c7d5b5d",
       "sections": [
         "el-token-se-quita-en-lo-que-sale-y-se-conserva-en-lo-guardado"
       ]
@@ -193,8 +193,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Services/OtpValidationService.php",
-      "commit": "bf0ddcc79bbbc430005e07e7e64956575f6de939",
-      "blob": "34c1f6ec445b87bb53a9894492cd1cd9c3fc87de",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "4da7f08c4edd37cea6d2e4dc5873960eb348b135",
       "sections": [
         "el-token-se-quita-en-lo-que-sale-y-se-conserva-en-lo-guardado",
         "el-bypass-se-decide-con-el-numero-marcable"
@@ -203,8 +203,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Http/Controllers/Customer/ValidateOtpPromissoryNoteController.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "b62b9fcf1b245684a680f01025f52bc52cfdc139",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "c9c2d50f4a51e6f1d0bf03224ceabb56adcc2967",
       "sections": [
         "el-token-se-quita-en-lo-que-sale-y-se-conserva-en-lo-guardado",
         "el-bypass-se-decide-con-el-numero-marcable"
@@ -213,8 +213,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Services/PromissoryNotePhoneChangeService.php",
-      "commit": "bf0ddcc79bbbc430005e07e7e64956575f6de939",
-      "blob": "7add3c836597197979358868da2324b69cee382d",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "cae52aeead4a18e8bc1218d10752e7d33c63661f",
       "sections": [
         "el-token-se-quita-en-lo-que-sale-y-se-conserva-en-lo-guardado",
         "el-bypass-se-decide-con-el-numero-marcable"

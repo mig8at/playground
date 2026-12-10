@@ -90,10 +90,18 @@ workflow.
 Cada ítem sale por `SendMessageUseCase::Execute`, el mismo caso de uso de
 `POST /api/v1/messages/send`, sólo por el canal `whatsapp`, con las variables posicionales
 (`[a, b]` → `{"1": a, "2": b}`). Valen sus reglas: la plantilla se busca por nombre y país y, para
-el proveedor real, tiene que estar habilitada y el teléfono tiene que ser un nacional válido para
-el país. Con el modo QA prendido una plantilla terminada en `_qa` va al sink de pruebas en vez de
-al proveedor (`QAConfig::EntregaReal`), y el sink acepta un teléfono inválido y una plantilla sin
-configuración o deshabilitada; el país se sigue exigiendo.
+el proveedor real, tiene que estar habilitada y el teléfono tiene que ser válido para el país.
+Antes de validarlo, `nationalNumber` le quita el indicativo del país, así que `3001234567`,
+`573001234567` y `+573001234567` son el mismo número en `CO`; un `+` con el indicativo de otro país
+o un prefijo `00` se rechazan. Con el modo QA prendido una plantilla terminada en `_qa` va al sink de
+pruebas en vez de al proveedor (`QAConfig::EntregaReal`), y el sink acepta un teléfono inválido y
+una plantilla sin configuración o deshabilitada; el país se sigue exigiendo.
+
+`buildMessage` marca cada ítem con `Purpose = PurposeCampaign`, un propósito que la API no acepta, y
+`SendCaps::Check` lo deja pasar sin contarlo (`exemptFromCaps`): los topes de envío nunca frenan un
+ítem de campaña ni le gastan al destinatario el cupo de los códigos; sólo queda la observación por
+origen en las métricas. Una plantilla del catálogo de avisos de seguridad no sirve para una campaña:
+`prepareNotices` la rechaza porque el ítem no lleva origen `account_notice` ni propósito `notice`.
 
 Límites de la actividad: `StartToCloseTimeout` de 24 horas por intento (la corrida no tiene tope
 propio), `HeartbeatTimeout` de 2 minutos con latido cada 15 segundos, y `RetryPolicy` de 5 intentos

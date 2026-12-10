@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Oferta de CreditopX en la tarjeta: cupo, cuota inicial y cuota",
   "summary": "Cómo calcula el asistente la oferta de una entidad CreditopX o rotativa (CalculateLoanFinancialsUc): de dónde llegan cupo, FGA, tasa y porcentaje, la cuota inicial como el mayor entre excedente y política, qué pasa con la cuota escrita o sin campo al elegir y liquidar, el valor a financiar sin FGA, los plazos por categoría y tramo, y en qué difiere el plan de pagos del backend.",
-  "reviewedAt": "2026-12-01T13:48:11+00:00",
+  "reviewedAt": "2026-12-10T22:04:28+00:00",
   "sources": [
     {
       "repo": "frontend-monorepo",
@@ -31,8 +31,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "modules/loan-request-wizard/lenders-marketplace/src/components/available-lenders/lender-resolution.service.ts",
-      "commit": "e7ab1173b15d7bb395f63eb6328ed5545d426b34",
-      "blob": "927d59a1fa29266e195395d5850d88ddadd014a9",
+      "commit": "f70415baf46d83a1550b590c6a1e6015969c0d41",
+      "blob": "ad0e27a4abbd0cd6165c9ca50000b839e7a94294",
       "sections": [
         "de-donde-salen-los-numeros-de-la-tarjeta"
       ]
@@ -87,8 +87,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "modules/loan-request-wizard/lenders-marketplace/src/components/available-lenders/AvailableLenders.tsx",
-      "commit": "e7ab1173b15d7bb395f63eb6328ed5545d426b34",
-      "blob": "a01bb364b1af7e7dd8eecee2650d5c6067ae3ce7",
+      "commit": "f70415baf46d83a1550b590c6a1e6015969c0d41",
+      "blob": "7edf1194119b8544e379ca381d94551ec18c9805",
       "sections": [
         "la-cuota-inicial-escrita-y-la-que-no-se-escribe"
       ]
@@ -96,8 +96,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "apps/loan-request-wizard/app/routes/lenders-marketplace/available-lenders.tsx",
-      "commit": "e7ab1173b15d7bb395f63eb6328ed5545d426b34",
-      "blob": "7d718a09e223639640b708ed2e632130652a4a22",
+      "commit": "f70415baf46d83a1550b590c6a1e6015969c0d41",
+      "blob": "251b9ec131e8fa90310fb0a631e7c00403dc98df",
       "sections": [
         "la-cuota-inicial-escrita-y-la-que-no-se-escribe"
       ]
@@ -114,8 +114,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/lenders/LenderListingService.php",
-      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
-      "blob": "a9a26b7b07ce039e4ff4e39f5c437273a5339247",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "8818a116686e661517bc70f0d867463058b45175",
       "sections": [
         "de-donde-salen-los-numeros-de-la-tarjeta"
       ]
@@ -123,8 +123,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/lenders/LenderRetrievalService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "ccc2d69b69d6126ec8146e997d49b533e043a711",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "68546821f301434ad9eb48b374738eaa309e1add",
       "sections": [
         "de-donde-salen-los-numeros-de-la-tarjeta",
         "plazos-que-ofrece-la-tarjeta"
@@ -170,8 +170,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/UserRequestService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "7c4fe204d7d1ec89717a25979bc271c5235c45c2",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "be54cd0b9b6bf75fead961ffa1f20c565e6ec704",
       "sections": [
         "la-cuota-inicial-escrita-y-la-que-no-se-escribe"
       ]
@@ -207,8 +207,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Services/LoanAuthorizationService.php",
-      "commit": "df3e36bacd1428c45f3f43955b300758bba31f1c",
-      "blob": "dde00897fe8a52c937bca6b0b479079c8f08dd60",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "70b7534d3124a9af658fc14557f50202237cf675",
       "sections": [
         "la-cuota-inicial-escrita-y-la-que-no-se-escribe"
       ]
@@ -280,8 +280,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Services/GuaranteeService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "f6246f8ffeb31299e354e8bd2c1bbe95fa265920",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "9ccc5457859b32141e7b77a5cda5dd3a80f8c7d1",
       "sections": [
         "fga-seguro-de-garantia-y-fianza-tres-garantias-que-no-son-lo-mismo"
       ]

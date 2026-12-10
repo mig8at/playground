@@ -1,0 +1,197 @@
+#!/bin/sh
+# bo-local — el backoffice de Creditop en tu Mac, contra la base local de Docker: lo levanta, lo mira y lo baja.
+# Es lo que usa `bin/bo … --env local` (bo/CLAUDE.md §«Local»). Cinco piezas propias y dos mocks del harness:
+#
+#   temporal      :7233   el servidor de desarrollo de Temporal (lo pide merchant-api)
+#   merchant-api  :8084   el `main` de merchant-api, compilado
+#   legacy        :8022   el `main` de legacy-backend en un contenedor, con el atajo local de staff (sin commitear)
+#   backoffice    :5177   el `main` de frontend-monorepo, apps/backoffice, con el login local
+#   pdf-mapper    :8100   mock del harness: sin él la firma da 500
+#   bureaus       :8105   mock del harness: sin él Experian contesta un reporte que el motor de cupo rechaza
+#
+# uso: bin/bo-local [up|status|down|logs <pieza>|update]      (make bo-local [CMD=…])
+#   up      levanta lo que esté abajo, en orden, y prueba que el backoffice conteste
+#   status  qué está arriba, y de qué commit de main es cada copia (no toca nada; --fetch mira cuánto se atrasó)
+#   down    baja las piezas propias (los mocks del harness quedan: los usan otras corridas; --all los baja también)
+#   logs    las últimas líneas del log de una pieza
+#   update  trae main a las tres copias, vuelve a poner el atajo local y recompila merchant-api
+#
+# Las copias de los repos son worktrees en ~/Desktop/CREDITOP/github/<repo>-bo-local, sobre main y sin rama: no se
+# commitea nada desde ahí. Los logs y los pid, en ~/.cache/my-tools/bo-local.
+set -u
+root=$(cd "$(dirname "$0")/.." && pwd -P) || exit 1
+GH=${CREDITOP_GITHUB:-$HOME/Desktop/CREDITOP/github}
+FM=$GH/frontend-monorepo-bo-local
+LB=$GH/legacy-backend-bo-local
+MA=$GH/merchant-api-bo-local
+STATE=${XDG_CACHE_HOME:-$HOME/.cache}/my-tools/bo-local
+CONTAINER=bo-local-legacy
+PATCH=$root/bo/local/legacy-local-staff.patch
+mkdir -p "$STATE"
+
+listening() { lsof -nP -iTCP:"$1" -sTCP:LISTEN -t 2>/dev/null | head -n 1; }
+wait_port() { # puerto, segundos
+  i=0
+  while [ "$i" -lt "$2" ]; do
+    [ -n "$(listening "$1")" ] && return 0
+    sleep 1; i=$((i + 1))
+  done
+  return 1
+}
+say() { printf '  %s\n' "$*"; }
+fail() { printf '  ✗ %s\n' "$*" >&2; exit 1; }
+
+# start <pieza> <puerto> <segundos> <carpeta> <comando…>: lo arranca suelto de esta terminal, con su log y su pid.
+start() {
+  name=$1; port=$2; secs=$3; dir=$4; shift 4
+  if [ -n "$(listening "$port")" ]; then say "· $name ya está arriba (:$port)"; return 0; fi
+  [ -d "$dir" ] || fail "$name: no existe $dir (bo/CLAUDE.md §«Local» dice cómo se arma)"
+  # Suelto de verdad: sin la entrada ni la salida de este script, o quien lo llame con una tubería se queda esperando.
+  (
+    cd "$dir" || exit 1
+    nohup "$@" >"$STATE/$name.log" 2>&1 </dev/null &
+    echo $! >"$STATE/$name.pid"
+  ) >/dev/null 2>&1
+  if wait_port "$port" "$secs"; then say "✓ $name arriba (:$port)"; else
+    say "✗ $name no abrió :$port en ${secs}s · bin/bo-local logs $name"; tail -n 5 "$STATE/$name.log" | sed 's/^/      /'; return 1
+  fi
+}
+
+# stop <pieza> <puerto>: baja lo que escucha en el puerto. Nunca un proceso de Docker: un contenedor se baja por nombre.
+stop() {
+  pid=$(listening "$2")
+  [ -n "$pid" ] || { say "· $1 ya estaba abajo"; rm -f "$STATE/$1.pid"; return 0; }
+  case "$(ps -p "$pid" -o comm= 2>/dev/null)" in
+    *ocker*) say "✗ $1: en :$2 escucha Docker, no lo toco"; return 1 ;;
+  esac
+  kill "$pid" 2>/dev/null
+  i=0; while [ -n "$(listening "$2")" ] && [ "$i" -lt 10 ]; do sleep 1; i=$((i + 1)); done
+  rm -f "$STATE/$1.pid"
+  if [ -z "$(listening "$2")" ]; then say "✓ $1 abajo"; else say "✗ $1 sigue en :$2 (pid $pid)"; fi
+}
+
+head_of() { git -C "$1" log -1 --format='%h del %cs' 2>/dev/null || echo "no está"; }
+
+cmd_status() {
+  opt=${1:-}
+  for row in "temporal 7233" "merchant-api 8084" "legacy 8022" "backoffice 5177" "pdf-mapper 8100" "bureaus 8105"; do
+    set -- $row
+    if [ -n "$(listening "$2")" ]; then say "✓ $1 :$2"; else say "✗ $1 :$2 ABAJO"; fi
+  done
+  docker ps --format '{{.Names}}' 2>/dev/null | grep -qx legacy-backend-mysql-1 && say "✓ base local (legacy-backend-mysql-1)" || say "✗ base local ABAJO: levantá el sail de legacy-backend"
+  docker ps --format '{{.Names}}' 2>/dev/null | grep -qx merchant-api-local-postgres-1 && say "✓ postgres de merchant-api" || say "✗ postgres de merchant-api ABAJO"
+  echo
+  say "copias de main:  frontend-monorepo $(head_of "$FM") · legacy-backend $(head_of "$LB") · merchant-api $(head_of "$MA")"
+  if [ "$opt" = "--fetch" ]; then
+    for pair in "frontend-monorepo $FM" "legacy-backend $LB" "merchant-api $MA"; do
+      set -- $pair
+      if fetch_main "$1" "$2"; then say "$1: $(git -C "$2" rev-list --count HEAD..FETCH_HEAD) commits detrás de main"; else say "$1: no pude traer main"; fi
+    done
+  fi
+}
+
+# fetch_main <repo> <carpeta>: trae main por https con la sesión de gh. El remoto por SSH no trae nada y no avisa
+# (en minúscula, para que la regla global que reescribe a SSH no lo agarre).
+fetch_main() {
+  git -C "$2" -c credential.helper= -c credential.helper='!gh auth git-credential' fetch -q "https://github.com/creditop-sas/$1.git" main 2>/dev/null
+}
+
+cmd_up() {
+  docker ps --format '{{.Names}}' 2>/dev/null | grep -qx legacy-backend-mysql-1 || fail "la base local no está arriba: levantá el sail de legacy-backend (Docker) y volvé a correr"
+  docker ps --format '{{.Names}}' | grep -qx merchant-api-local-postgres-1 || docker start merchant-api-local-postgres-1 >/dev/null 2>&1 || say "⚠ no pude prender merchant-api-local-postgres-1: el alta de puntos de venta lo necesita"
+
+  start temporal 7233 30 "$STATE" temporal server start-dev --ui-port 8233 --db-filename "$STATE/temporal.db" || exit 1
+
+  [ -x "$STATE/merchant-api" ] || build_merchant_api || exit 1
+  start merchant-api 8084 40 "$MA" "$STATE/merchant-api" || exit 1
+
+  if [ -n "$(listening 8022)" ]; then say "· legacy ya está arriba (:8022)"; else
+    [ -d "$LB/vendor" ] || fail "legacy: $LB no tiene vendor (bo/CLAUDE.md §«Local»)"
+    docker rm -f "$CONTAINER" >/dev/null 2>&1
+    docker run -d --name "$CONTAINER" --network legacy-backend_sail -p 8022:8000 -v "$LB":/var/www/html -w /var/www/html/public \
+      --entrypoint "" --user "$(id -u):$(id -g)" -e HOME=/tmp -e BACKOFFICE_ACCEPT_LOCAL_STAFF=1 \
+      -e BACKOFFICE_LOCAL_PRINCIPAL_ID="${BO_LOCAL_PRINCIPAL_ID:-2}" -e PHP_CLI_SERVER_WORKERS=6 \
+      sail-8.4/app php -S 0.0.0.0:8000 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php >/dev/null || fail "legacy: no arrancó el contenedor"
+    if wait_port 8022 30; then say "✓ legacy arriba (:8022, contenedor $CONTAINER)"; else fail "legacy no abrió :8022 · docker logs $CONTAINER"; fi
+  fi
+
+  start backoffice 5177 90 "$FM/apps/backoffice" ./node_modules/.bin/react-router dev --port 5177 || exit 1
+
+  # Los mocks del harness: para que un crédito del comercio llegue a 11.
+  [ -n "$(listening 8100)" ] && say "· pdf-mapper ya está arriba (:8100)" || { "$root/harness/bin/mock-pdf-mapper" start >/dev/null 2>&1; wait_port 8100 20 && say "✓ pdf-mapper arriba (:8100)" || say "⚠ pdf-mapper no levantó: harness/bin/mock-pdf-mapper start"; }
+  start bureaus 8105 20 "$root/harness" node mock-bureaus/server.mjs || true
+
+  echo
+  # La prueba de que quedó: entrar y leer. La primera página de Vite tarda en compilar.
+  i=0; until "$root/bin/bo" connect --env local 2>/dev/null; do i=$((i + 1)); [ "$i" -ge 6 ] && fail "el backoffice está arriba pero no deja entrar · bin/bo-local logs backoffice"; sleep 5; done
+  rules=$("$root/bin/pg" sql --target local --query 'SELECT COUNT(*) n FROM merchant_health_rules' 2>/dev/null | sed -n 's/.*n=\([0-9]*\).*/\1/p')
+  [ "${rules:-0}" = "0" ] && say "⚠ merchant_health_rules está vacía en local: la salud va a decir «0/0, completa» de cualquier comercio (F-254)"
+  say "listo: bin/bo merchant list --env local"
+}
+
+build_merchant_api() {
+  [ -d "$MA" ] || fail "merchant-api: no existe $MA"
+  (cd "$MA" && go generate ./internal/openapi && go build -o "$STATE/merchant-api" ./cmd/http-server) >"$STATE/merchant-api-build.log" 2>&1 \
+    && say "✓ merchant-api compilado" || { say "✗ merchant-api no compila · $STATE/merchant-api-build.log"; return 1; }
+}
+
+cmd_down() {
+  stop backoffice 5177
+  if docker ps -a --format '{{.Names}}' 2>/dev/null | grep -qx "$CONTAINER"; then docker rm -f "$CONTAINER" >/dev/null && say "✓ legacy abajo"; else say "· legacy ya estaba abajo"; fi
+  stop merchant-api 8084
+  stop temporal 7233
+  if [ "${1:-}" = "--all" ]; then
+    stop bureaus 8105
+    "$root/harness/bin/mock-pdf-mapper" stop >/dev/null 2>&1; say "✓ pdf-mapper abajo"
+  else
+    say "· los mocks del harness (:8100, :8105) quedan arriba: --all los baja"
+  fi
+}
+
+cmd_logs() {
+  case "${1:-}" in
+    legacy) docker logs --tail 40 "$CONTAINER" 2>&1 ;;
+    temporal | merchant-api | backoffice | bureaus) tail -n 40 "$STATE/$1.log" ;;
+    pdf-mapper) "$root/harness/bin/mock-pdf-mapper" logs ;;
+    *) echo "uso: bin/bo-local logs temporal|merchant-api|legacy|backoffice|pdf-mapper|bureaus" >&2; exit 2 ;;
+  esac
+}
+
+# update: main en las tres copias. legacy vuelve a llevar el atajo local; merchant-api se recompila. No corre migraciones
+# (van de a una y con --path) ni reinstala dependencias: dice si hace falta.
+cmd_update() {
+  for pair in "frontend-monorepo $FM" "legacy-backend $LB" "merchant-api $MA"; do
+    set -- $pair
+    repo=$1; dir=$2
+    [ -d "$dir" ] || { say "✗ $repo: no existe $dir"; continue; }
+    fetch_main "$repo" "$dir" || { say "✗ $repo: no pude traer main (¿gh con sesión?)"; continue; }
+    before=$(git -C "$dir" rev-parse HEAD); after=$(git -C "$dir" rev-parse FETCH_HEAD)
+    if [ "$before" = "$after" ]; then say "· $repo ya está en main ($(head_of "$dir"))"; continue; fi
+    [ "$repo" = legacy-backend ] && git -C "$dir" apply -R "$PATCH" 2>/dev/null
+    if ! git -C "$dir" diff --quiet; then say "✗ $repo: la copia tiene cambios a mano; no la muevo"; [ "$repo" = legacy-backend ] && git -C "$dir" apply "$PATCH" 2>/dev/null; continue; fi
+    changed=$(git -C "$dir" diff --name-only "$before" "$after")
+    git -C "$dir" checkout -q --detach "$after" || { say "✗ $repo: no pude pasar a main"; continue; }
+    say "✓ $repo: $(git -C "$dir" rev-list --count "$before..$after") commits nuevos → $(head_of "$dir")"
+    case "$repo" in
+      legacy-backend)
+        git -C "$dir" apply "$PATCH" && say "  atajo local de staff puesto de nuevo" || say "  ✗ el atajo local ya no aplica sobre main: hay que rehacer $PATCH"
+        echo "$changed" | grep -q '^composer.lock$' && say "  ⚠ cambió composer.lock: hace falta composer install en la copia"
+        n=$(echo "$changed" | grep -c '^database/migrations/'); [ "$n" -gt 0 ] && say "  ⚠ $n migraciones nuevas: se corren de a una, con --path, sólo las que haga falta"
+        docker ps --format '{{.Names}}' | grep -qx "$CONTAINER" && docker exec "$CONTAINER" sh -c 'cd /var/www/html && composer dump-autoload -q' 2>/dev/null && say "  autoload regenerado" ;;
+      frontend-monorepo)
+        echo "$changed" | grep -q '^pnpm-lock.yaml$' && say "  ⚠ cambió pnpm-lock.yaml: hace falta pnpm install en la copia" ;;
+      merchant-api)
+        build_merchant_api && [ -n "$(listening 8084)" ] && { stop merchant-api 8084; start merchant-api 8084 40 "$MA" "$STATE/merchant-api"; } ;;
+    esac
+  done
+}
+
+case "${1:-up}" in
+  up) cmd_up ;;
+  status) shift; cmd_status "$@" ;;
+  down) shift; cmd_down "$@" ;;
+  logs) shift; cmd_logs "$@" ;;
+  update) cmd_update ;;
+  help | -h | --help) sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//' ;;
+  *) echo "bo-local: no conozco «$1» · bin/bo-local help" >&2; exit 2 ;;
+esac

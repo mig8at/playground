@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Bloqueo y desbloqueo de equipos IMEI por mora",
   "summary": "Los dos motores de bloqueo IMEI de legacy-backend (legacy y DeviceLockingV1), el umbral de mora de cada uno, las capas contra el doble bloqueo, cómo se lee la respuesta del gateway, los caminos de desbloqueo y liberación con sus interruptores en ambos monolitos, y qué protege (y qué no) a los endpoints del bloqueo manual.",
-  "reviewedAt": "2026-11-25T14:24:33+00:00",
+  "reviewedAt": "2026-12-10T22:04:28+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -26,8 +26,8 @@
     {
       "repo": "legacy-backend",
       "path": "app/Console/Kernel.php",
-      "commit": "dd1365e85b9cf825bc46991e0b513630c1a74da1",
-      "blob": "9ee74124d8db9ff4d1d0f902832eb1159dd863b7",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "ccdf7d0b51e048b41775c962aeeba808835b2794",
       "sections": [
         "dos-motores-uno-a-la-vez"
       ]
@@ -170,8 +170,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/DeviceLockingV1/App/Services/UnlockDeviceOnPaymentService.php",
-      "commit": "dd1365e85b9cf825bc46991e0b513630c1a74da1",
-      "blob": "9fe9bbe45c4800ab0854ab8c86ea15885736f57a",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "972657cb29e20ba00c222fef29955ef003506898",
       "sections": [
         "desbloqueo-y-liberacion"
       ]
@@ -179,8 +179,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/DeviceLockingV1/App/Services/SelectAndDispatchPaymentUnlocksService.php",
-      "commit": "dd1365e85b9cf825bc46991e0b513630c1a74da1",
-      "blob": "20a3e804801a88b0f6e4b11e6297e08de36176ad",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "37eb0139dade13b53f162d963bb190db3c6ac408",
       "sections": [
         "desbloqueo-y-liberacion"
       ]
@@ -224,8 +224,8 @@
     {
       "repo": "legacy-backend",
       "path": "app/Http/Kernel.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "a6e4450877cfc2034d61d58176c8f1e8b470b085",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "a0b6abb83f99e28fda7e34fc379d0520c39ee16b",
       "sections": [
         "bloqueo-y-desbloqueo-manual"
       ]
@@ -242,8 +242,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Partner/App/Services/AlliedProductService.php",
-      "commit": "dd1365e85b9cf825bc46991e0b513630c1a74da1",
-      "blob": "d50c97bdfda295419183610c6c2339667b14d2a1",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "0e0805352cde4478a18db10f563a3ec6e571d04a",
       "sections": [
         "bloqueo-y-desbloqueo-manual"
       ]
@@ -260,8 +260,8 @@
     {
       "repo": "legacy-application",
       "path": "routes/admin.php",
-      "commit": "cb3e2f5418bfca5bdd40bbb221a02df098f2ba1a",
-      "blob": "a1ad36026b0fe68b8e1e0d2c1bcda49784e276e1",
+      "commit": "e2334c7997998afa639946776868d08ee8dd96fa",
+      "blob": "2713adf08eaee847da71be178be627fc75bd3d2b",
       "sections": [
         "bloqueo-y-desbloqueo-manual"
       ]

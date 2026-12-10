@@ -2,13 +2,13 @@
   "version": 1,
   "title": "Servicio de preaprobaciones: una puerta para todas las entidades",
   "summary": "Qué hace pre-approvals-service y qué hace el asistente con su respuesta: el servicio no decide ni guarda la preaprobación (cada consulta vuelve a la entidad), guarda historia en DynamoDB y credenciales en memoria; el asistente veta, resuelve, oculta y ordena cada tarjeta según la respuesta.",
-  "reviewedAt": "2026-12-01T13:48:11+00:00",
+  "reviewedAt": "2026-12-10T22:04:28+00:00",
   "sources": [
     {
       "repo": "pre-approvals-service",
       "path": "internal/core/usecases/preapproval/check_preapproval.go",
-      "commit": "b2684a2e697f67063d04ffa714a30b4d5fc367d4",
-      "blob": "25fb7f0388cdac07c8ee785f7ab689aa91289c7d",
+      "commit": "1c7e2d6bd3c1c44f2711f699eeac7b2dc1957ad1",
+      "blob": "eb282ed47fe34b52df3771aeebd9275583cddc61",
       "sections": [
         "cada-consulta-vuelve-a-la-entidad-no-hay-cache-de-preaprobaciones",
         "el-flujo-de-cada-entidad-credenciales-autenticacion-llamada-y-adaptacion"
@@ -36,8 +36,8 @@
     {
       "repo": "pre-approvals-service",
       "path": "internal/infra/lending_products/factory/factory.go",
-      "commit": "b2684a2e697f67063d04ffa714a30b4d5fc367d4",
-      "blob": "216655047626f4e8e763399a862a4f5c71690603",
+      "commit": "1c7e2d6bd3c1c44f2711f699eeac7b2dc1957ad1",
+      "blob": "f878aa2d8f7ec5a7b32661b1a2df0aa184f89719",
       "sections": [
         "el-flujo-de-cada-entidad-credenciales-autenticacion-llamada-y-adaptacion"
       ]
@@ -45,8 +45,8 @@
     {
       "repo": "pre-approvals-service",
       "path": "internal/core/domain/lending_product.go",
-      "commit": "b2684a2e697f67063d04ffa714a30b4d5fc367d4",
-      "blob": "eff70af97469c0452167d652669633097c7b45ef",
+      "commit": "1c7e2d6bd3c1c44f2711f699eeac7b2dc1957ad1",
+      "blob": "94894e740443c3bfdbabf0fa8b4d23ef8e10e4d6",
       "sections": [
         "el-flujo-de-cada-entidad-credenciales-autenticacion-llamada-y-adaptacion"
       ]
@@ -72,8 +72,8 @@
     {
       "repo": "pre-approvals-service",
       "path": "internal/infra/storage/dynamodb/preapproval_repository.go",
-      "commit": "b2684a2e697f67063d04ffa714a30b4d5fc367d4",
-      "blob": "ee46fb9f82e6162c768d496ca0c495407b01b4be",
+      "commit": "1c7e2d6bd3c1c44f2711f699eeac7b2dc1957ad1",
+      "blob": "e984239556e9cc892947395fc669a3ac6d8d7d64",
       "sections": [
         "lo-que-guarda-historia-en-dynamodb-y-credenciales-en-memoria"
       ]
@@ -90,8 +90,8 @@
     {
       "repo": "pre-approvals-service",
       "path": "config/config.example.yaml",
-      "commit": "b2684a2e697f67063d04ffa714a30b4d5fc367d4",
-      "blob": "c55b35fe514bd36cc687565160e077651ca0c597",
+      "commit": "1c7e2d6bd3c1c44f2711f699eeac7b2dc1957ad1",
+      "blob": "63d1855b5260e869e6dca405b7a67ad1993dee1a",
       "sections": [
         "el-flujo-de-cada-entidad-credenciales-autenticacion-llamada-y-adaptacion",
         "lo-que-guarda-historia-en-dynamodb-y-credenciales-en-memoria"
@@ -100,8 +100,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "modules/loan-request-wizard/lenders-marketplace/src/lib/infrastructure/adapters/fetch-lender-preapproval.ts",
-      "commit": "f8c10f715ed3feec165b2fc51cbcafe066833f15",
-      "blob": "8780e6a507936f5e78df9154e7e67c81fe93d22c",
+      "commit": "f70415baf46d83a1550b590c6a1e6015969c0d41",
+      "blob": "45524e74e186b6040cd99082839c125d626d55fd",
       "sections": [
         "lo-que-hace-el-asistente-con-cada-respuesta-el-estado-de-la-tarjeta"
       ]
@@ -118,8 +118,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "modules/loan-request-wizard/lenders-marketplace/src/components/available-lenders/lender-resolution.service.ts",
-      "commit": "e7ab1173b15d7bb395f63eb6328ed5545d426b34",
-      "blob": "927d59a1fa29266e195395d5850d88ddadd014a9",
+      "commit": "f70415baf46d83a1550b590c6a1e6015969c0d41",
+      "blob": "ad0e27a4abbd0cd6165c9ca50000b839e7a94294",
       "sections": [
         "lo-que-hace-el-asistente-con-cada-respuesta-el-estado-de-la-tarjeta"
       ]
@@ -154,8 +154,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "apps/loan-request-wizard/app/routes/lenders-marketplace/available-lenders.tsx",
-      "commit": "e7ab1173b15d7bb395f63eb6328ed5545d426b34",
-      "blob": "7d718a09e223639640b708ed2e632130652a4a22",
+      "commit": "f70415baf46d83a1550b590c6a1e6015969c0d41",
+      "blob": "251b9ec131e8fa90310fb0a631e7c00403dc98df",
       "sections": [
         "lo-que-hace-el-asistente-con-cada-respuesta-el-estado-de-la-tarjeta"
       ]
@@ -172,8 +172,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/lenders/LenderListingService.php",
-      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
-      "blob": "a9a26b7b07ce039e4ff4e39f5c437273a5339247",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "8818a116686e661517bc70f0d867463058b45175",
       "sections": [
         "lo-que-hace-el-asistente-con-cada-respuesta-el-estado-de-la-tarjeta"
       ]
@@ -190,8 +190,8 @@
     {
       "repo": "pre-approvals-service",
       "path": "internal/infra/lending_products/factory/factory.go",
-      "commit": "b2684a2e697f67063d04ffa714a30b4d5fc367d4",
-      "blob": "216655047626f4e8e763399a862a4f5c71690603",
+      "commit": "1c7e2d6bd3c1c44f2711f699eeac7b2dc1957ad1",
+      "blob": "f878aa2d8f7ec5a7b32661b1a2df0aa184f89719",
       "sections": [
         "sin-credencial-la-entidad-falla-antes-de-llamarla"
       ]
@@ -217,8 +217,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/routes/api.php",
-      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
-      "blob": "ba71cf99185977c39d1f556e48d1c6aa71f0f747",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "24df221eac450f8be0974c92d9a63e587c96a484",
       "sections": [
         "sin-credencial-la-entidad-falla-antes-de-llamarla"
       ]
@@ -235,8 +235,8 @@
     {
       "repo": "pre-approvals-service",
       "path": "internal/core/usecases/preapproval/check_preapproval.go",
-      "commit": "b2684a2e697f67063d04ffa714a30b4d5fc367d4",
-      "blob": "25fb7f0388cdac07c8ee785f7ab689aa91289c7d",
+      "commit": "1c7e2d6bd3c1c44f2711f699eeac7b2dc1957ad1",
+      "blob": "eb282ed47fe34b52df3771aeebd9275583cddc61",
       "sections": [
         "la-auditoria-por-pata-es-de-mejor-esfuerzo"
       ]

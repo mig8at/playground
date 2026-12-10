@@ -5,16 +5,95 @@ homologación de VTEX). Se le dice qué remitentes seguir y avisa por macOS cuan
 Cockpit esté cerrado. Es la tarea `correo` (#130, nivel miguel).
 
 `make correo` (UI :5224 · API :5225) o la app Correo de Cockpit. A la izquierda, SÓLO los **seguimientos** (un nombre y
-una búsqueda de Gmail). Al centro, las **conversaciones** del elegido, una por hilo, como chats: un círculo con cuántas
-personas están (vos incluido; los nombres al pasar el mouse), quién, el asunto y el comienzo, y a la derecha la hora del
-último de ellos con la tuya antes si respondiste («14:02 / 13:37»; al pasar el mouse, «Respondiste el…»). Sin ver: un
-punto; por responder: la hora en ámbar. Sin filtros ni contadores (Miguel, 2026-11-13: son pocos y cargaban la vista).
-Al tocar una, la **conversación entera** en el mismo centro
-(ellos y vos, en orden) y **←** en la barra para volver. Como Gmail, cada mensaje queda **colapsado en una línea**
-(bolita con la inicial —un color fijo por persona, el tuyo el acento—, nombre, el comienzo de lo que escribió y la
-fecha) salvo el último y los sin ver; tocarla lo despliega, y el botón de la barra despliega o colapsa todos. En los
-avisos de Zendesk (el soporte de VTEX) la vista previa salta el encabezado repetido («Your request # has been updated»). A la derecha, **la
-conversación desglosada en español** (abajo). `make correo ONCE=1` lee una vez por consola.
+una búsqueda de Gmail), como la lista de chats de WhatsApp: la inicial en un círculo, el nombre, la hora del último y lo
+último que se dijo en español (del desglose guardado); un número si hay sin ver, un punto ámbar si hay por responder.
+**Al pasar el mouse, una tarjeta dice de qué trata cada conversación** (en qué está y qué sigue, de su desglose; sin
+desglose todavía, lo dice: la lista no gasta modelo). En el chat, la inicial de quien escribe va al lado de su burbuja.
+**Al centro, el chat del seguimiento: TODO lo que se habló con ellos**, de todas sus conversaciones juntas, en orden y en
+español, como un chat de grupo (abajo). Es la única vista: la lista de conversaciones una por una y la conversación
+sola se sacaron el 2026-12-10 (Miguel: «yo quiero ver solo el chat, limpio»). A la derecha, dos pestañas: **Desglose**
+(la conversación desglosada en español, más abajo) y **Archivos** (las imágenes, los archivos y los enlaces del chat). `make correo ONCE=1` lee una vez por consola.
+
+## La conversación, como un chat y en español (`server/chat.go`, `server/translate.go`)
+
+Pedido de Miguel (2026-12-10): leer los trámites en inglés como un chat de WhatsApp, siempre en español.
+
+- **El chat del seguimiento** (`#/w/<seguimiento>`; `GET /api/timeline/<seguimiento>`):
+  todos los hilos del seguimiento juntos y en orden, como un chat de grupo donde cada persona es alguien distinto (como
+  los agentes en el chat del equipo). Sin el asunto de cada hilo en el chat (Miguel, 2026-12-10: era ruido, el borde
+  ya dice qué necesita atención): **tocar un mensaje lleva el desglose de su conversación al panel derecho** (por
+  defecto, el del último mensaje), con «Marcar que no hace falta responder» si está por responder. Lo que responde a algo lleva
+  su cita; lo que abre una conversación nueva no cita nada. Los mensajes seguidos de la misma persona en el mismo hilo,
+  con menos de 10 minutos entre uno y otro, van juntos (el nombre una vez). Los largos se ven cortados con «Leer más»,
+  salvo el último. Entrar da por vistos los correos del seguimiento. Los hilos enteros quedan en memoria mientras Gmail
+  diga que tienen los mismos mensajes. El aviso de macOS lleva a `#/w/<seguimiento>/<id de correo>`: el
+  chat baja hasta ese mensaje y lo resalta. (`GET /api/thread/<hilo>` sigue para `bin/correo chat`.)
+- **Se ve igual que el chat del equipo** (Miguel, 2026-12-10: «que todas las herramientas tengan una estandarización»):
+  el mismo patrón tenue de fondo (`--chat-wallpaper`) sobre la superficie del panel, no sobre el lienzo, que es más
+  oscuro; las mismas burbujas (`--bubble-theirs`, `--bubble-mine`, sin borde y con la sombra de un píxel); y **un color
+  por persona, como los agentes del chat**: los mismos ocho colores (`AGENT_COLORS`), la inicial en su tinta oscura, el
+  nombre y el filo de la cita en ese color (en claro, mezclado con la tinta del texto para llegar a AA); dentro de un
+  chat dos personas no lo comparten. Los seguimientos de la izquierda también llevan el suyo. Los
+  tokens están copiados de `chat/src/style.css`: si cambian allá, se copian acá. `make style-contrast` pasa.
+- **Lo que espera algo tuyo, con el borde naranja** (Miguel, 2026-12-10: una sola marca y no alta/media/baja, «más
+  entendible y menos ruido»). El desglose de cada conversación dice, de cada mensaje de ellos, qué te pide (`ask`, «Te
+  pide corregir el token…») y **qué mensaje posterior lo atendió** (`answered_by`); sin ninguno, sigue esperando. Al
+  pasar el mouse por la burbuja se ve qué te piden y «Ya está», que lo apaga (es la marca «no hace falta responder» del
+  correo). La subbanda dice «N esperan tu respuesta» y lleva de uno en uno; el punto naranja de la izquierda cuenta lo
+  mismo (`attention`). Reemplaza el «Por responder» que iba al pie de cada burbuja de ellos, que sólo miraba si lo último
+  del hilo era de ellos. ⚠ Pedirle al modelo un sí o no («open») marcaba pedidos que Miguel había contestado a los 20
+  minutos (tres en VTEX); pedirle QUÉ mensaje lo contestó lo hace leer lo que sigue: VTEX quedó en cero y Shopify en dos
+  (los de verdad). Lo decide un modelo: puede errar, y para eso está «Ya está».
+  Los desgloses que faltan o quedaron viejos **se arman de fondo al entrar al chat** (dos a la vez, `warm`, 20 a 45 s
+  cada uno) y el chat vuelve a preguntar solo; mientras, la subbanda dice «revisando qué espera tu respuesta…». Un
+  desglose viejo calla sus marcas si escribiste después de lo que vio (puede que ya lo hayas contestado).
+ (con su nombre y su inicial, en su color), lo tuyo a la derecha (con el
+  acento), un separador por día y al pie la hora y el estado: de ellos, el de Correo (sin ver, por responder,
+  respondido); tuyos, ✓ enviado o ✓✓ si después escribieron ellos. Al abrirla queda abajo, en lo último.
+- **Sólo lo que dijo cada uno** (`ownText`): sin lo citado («El … escribió:» y «On … wrote:», también partidos en dos
+  renglones, y las líneas «>»), sin la firma («-- ») y, en los avisos de ticket (el Zendesk de VTEX, el soporte de
+  Shopify), sólo el comentario nuevo: va entre las dos primeras rayas largas, sin «Your request # has been updated» ni
+  el historial entero que Zendesk repite abajo. **El autor de un aviso de ticket es el de la línea «Nombre, fecha»**: un
+  comentario tuyo hecho en la web del ticket llega desde Zendesk pero es tuyo (va a la derecha). ⚠ **Un agente
+  de Zendesk a veces pega arriba de su comentario el mensaje al que contesta** (Juan, el 20-nov: «Hi Juan, We tried to
+  open…», tu correo copiado, y abajo «Hi Miguel, good afternoon…»): se leía como si Juan hubiera dicho lo tuyo, y su
+  respuesta quedaba detrás de «Leer más». Si un comentario abre saludando a su propio autor, se corta hasta el primer
+  párrafo que saluda a otro (`dropEcho`); sin un segundo saludo, queda entero.
+- **«Respondiendo a…»**: arriba de la burbuja, una cita corta (dos renglones) del mensaje al que contesta; tocarla
+  lleva a ese mensaje y lo resalta. Se decide por In-Reply-To si apunta al mensaje anterior o al último de la otra
+  parte; si no, el último de la otra parte. ⚠ **Zendesk pone en In-Reply-To siempre el mismo correo tuyo viejo**
+  (medido en los dos hilos de VTEX y Shopify): tomarlo tal cual hacía que Juan «respondiera» a un mensaje del 17-nov.
+- **Reenvíos desenvueltos**: un «---------- Forwarded message ---------» (los de la App Store de Shopify, que Viviana
+  reenvía desde soporte@creditop.com) se muestra como del remitente original («Shopify App Store») con la etiqueta
+  «Reenviado por Viviana» y su nota («Psi»), sin el bloque del reenvío ni la firma de ella. El nombre corto sale de su
+  correo: «Erika Viviana Gómez Torres» con viviana@ es «Viviana».
+- **Adjuntos**: las imágenes en miniatura dentro de la burbuja; lo demás, una ficha (nombre, tipo, tamaño). Tocarlos los
+  abre en la pestaña **Archivos** del panel derecho (las imágenes, los PDF y los textos se ven ahí; lo demás se baja).
+  El servidor lo pide a Gmail (`messages.attachments.get`, el mismo `gmail.readonly`); HTML, SVG y XML siempre se bajan
+  y todo va con `Content-Security-Policy: sandbox`, salvo las imágenes y los PDF que se abren en el panel (Chrome no
+  muestra un PDF aislado). No cuentan las imágenes incrustadas (el logo de una firma).
+- **Los enlaces no ensucian el chat**: Gmail los deja como «texto <https://…>» y Zendesk en Markdown; el servidor los
+  pasa a marcas ⟦n⟧ con su lista aparte y la interfaz las borra del texto. Van a la pestaña **Archivos**, cada uno con
+  el texto que lo acompañaba como nombre («Acceder al Panel de Socios»: los de Shopify son redireccionadores que no
+  dicen nada); los que no tenían texto (un logo, las redes del pie) no van. Una URL escrita a la vista queda en el
+  chat, corta (el dominio). Una línea que es sólo enlaces se va.
+- **Todo en español**: cada mensaje que no está en español se traduce **entero** (no resumido), y por defecto se ve
+  la traducción. El botón «T» de la barra pasa todo el chat al original (sin botón por burbuja: el chat queda limpio). Lo tuyo en español no se traduce (se detecta por palabras comunes, `language`).
+
+### La traducción: con qué y cuándo (decidido el 2026-12-10)
+
+- **Con `claude -p` y haiku** (`CORREO_TRANSLATE_MODEL`, por defecto `haiku`), el mismo camino que el desglose
+  (`askClaude`). No con el modelo de fondo de Cockpit (Gemini por AI Studio): ése maneja una pestaña del Chrome de
+  Miguel con Jarvis, contesta de a una pregunta y se pausa sin cupo, y una conversación que se abre tiene que
+  traducirse en segundos, también con Chrome cerrado. Haiku y no sonnet: traducir no necesita más y gasta menos del
+  asiento. ⚠ El texto sale a Anthropic, como el del desglose.
+- **Se guarda por mensaje** (`correo/.data/translations/<id>.json`, con la huella del texto que se tradujo): un
+  mensaje se traduce una vez. Si cambia la limpieza (otra huella) o `translateVersion`, se rehace solo.
+- **Lo nuevo, de fondo al llegar**: la lectura de cada minuto encola el hilo de cada correo nuevo y se traduce solo,
+  así que al abrirlo ya está. **Lo viejo, al abrir la conversación**: se ve el original con «Traduciendo N mensajes…»
+  en la subbanda y se reemplaza al volver. Va en tandas de ~9.000 caracteres, tres a la vez; dos pedidos del mismo
+  mensaje no traducen dos veces. Medido: los 21 mensajes en inglés del hilo de VTEX, 93 s la primera vez.
+- Si falla, la burbuja queda en el original y la conversación lo dice arriba.
 
 ## La consola: `bin/correo` (para Miguel y para un agente)
 
@@ -28,6 +107,7 @@ arriba (lee cada minuto) y si no, de lo guardado; `read` y `search` van directo 
 | `bin/correo latest <seguimiento>` | el último de ellos, hace cuánto, y **quién escribió último en el hilo**: si fuiste vos, «se espera a ellos»; si fueron ellos, «te toca contestar» |
 | `bin/correo read <id>` | un correo entero |
 | `bin/correo digest <id> [--refresh]` | **el hilo desglosado en español**: resumen, en qué está, qué sigue y cada mensaje en puntos (Claude; guardado por hilo) |
+| `bin/correo chat <id> [--original]` | **la conversación entera, cada mensaje completo en español** (traduce lo que falte y lo guarda), con quién lo dijo, a qué responde, el reenvío desenvuelto, los enlaces como `[n]` y los adjuntos |
 | `bin/correo search --q '<búsqueda de Gmail>'` | cualquier búsqueda, se siga o no |
 | `bin/correo follow --name … --query …` · `unfollow <seguimiento>` | seguir otro; con el nombre de uno que ya se sigue, le cambia la búsqueda |
 | `bin/correo noreply <id> [--undo]` | «no hace falta responder»: un acuse automático deja de figurar como por responder |
@@ -62,9 +142,11 @@ edita acá) con «Responder en Gmail», que abre la conversación para contestar
   defecto `sonnet`), desde una carpeta neutra, **sin herramientas ni MCP** (`--tools "" --strict-mcp-config`) y sin las
   variables de una sesión anfitriona (como Jarvis): sólo lee el texto y contesta un JSON. ~20 s por hilo. Fue Gemini
   primero; Miguel pidió Claude el mismo día. ⚠ El texto del hilo sale a Anthropic.
-- **Quién escribió y cuándo no los decide el modelo**: salen de Gmail; el modelo sólo resume cada mensaje por índice.
-- **Lo citado de cada respuesta se saca** («On … wrote:» y las líneas con «>»): ya está en el mensaje anterior.
-  Cada mensaje va hasta 6000 caracteres.
+- **Quién escribió y cuándo no los decide el modelo**: salen de Gmail, con la misma regla que el chat (un comentario
+  tuyo hecho en la web de Zendesk es tuyo; un reenvío es del remitente original); el modelo sólo resume cada mensaje por
+  índice. Hasta el 2026-12-10 el desglose miraba el From pelado y el ticket que abriste salía como de VTEX.
+- **De cada mensaje va sólo lo que dijo quien lo escribió** (`ownRaw`, lo mismo que el chat): sin lo citado, la firma
+  ni el historial del ticket; un reenvío va con su nota y «[Reenviado de …]». Cada mensaje va hasta 6000 caracteres.
 - **Se guarda por hilo** (`correo/.data/digests/<hilo>.json`) y se reusa mientras el hilo tenga los mismos mensajes:
   si llega uno nuevo, se rearma solo al abrirlo. ↻ en el panel lo rearma a mano.
 - Por consola: `bin/correo digest <id> [--refresh]` (también para un agente: «¿qué dijo VTEX?»).
@@ -137,10 +219,13 @@ margen de documento (24). Anchos por defecto: seguimientos 240, desglose 380.
 
 | pieza | dónde |
 |---|---|
-| la lectura de Gmail (OAuth, búsqueda, un correo con su texto) | `connectors/gmail/gmail.go` · por consola, `bin/pg gmail me\|search\|read` |
+| la lectura de Gmail (OAuth, búsqueda, un correo con su texto, sus cabeceras de respuesta y sus adjuntos) | `connectors/gmail/gmail.go` · por consola, `bin/pg gmail me\|search\|read` |
 | lo guardado: seguimientos, correos, visto y avisado | `server/store.go` (con test) |
 | las lecturas, la API y el LaunchAgent | `server/main.go` |
 | el aviso de macOS | `server/notify.go` |
 | la consola (`bin/correo`) | `server/cli.go` |
 | el desglose en español (`claude -p`, guardado por hilo) | `server/digest.go` |
+| la conversación como chat: lo propio de cada correo, el autor, el reenvío, a qué responde, los enlaces | `server/chat.go` (con test) |
+| la traducción por mensaje (`claude -p` con haiku, guardada por mensaje, de fondo al llegar) | `server/translate.go` |
+| la API del chat (`GET /api/thread/{hilo}`, `GET /api/timeline/{seguimiento}`, `POST …/translate` de cada uno, `GET /api/attachments/{correo}/{n}`) | `server/chat_api.go` |
 | la interfaz | `src/App.vue`, con la base de `tools/ui` (`make style-sync`) |

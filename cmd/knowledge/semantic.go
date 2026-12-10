@@ -1,7 +1,7 @@
 package main
 
 // La búsqueda de `knowledge search`: por palabras y por significado, mezcladas (knowledge.Blend). El modelo de
-// significado lo dice el registro de modelos (models/registry.json, el uso de «knowledge»: Qwen3-Embedding-0.6B) y
+// significado lo dice el registro de modelos (models/registry.json, el uso de «knowledge»: EmbeddingGemma 2 desde el 2026-12-10) y
 // corre en un llama-server propio, que se levanta con la primera búsqueda y se apaga solo a los 15 minutos sin uso
 // (lib/llamaserve). Si no se puede (el modelo no está, llama-server no contesta), busca sólo por palabras y lo dice.
 
@@ -78,7 +78,8 @@ func semanticSearch(l knowledge.Library, root, q string) ([]knowledge.SemanticHi
 	}
 	spec := llamaserve.Spec{Name: "knowledge-embed", Port: embedPort, Idle: 15 * time.Minute,
 		// una sección cabe entera en un lote (2.400 caracteres, ~700 tokens): -b/-ub por encima de eso
-		Args: []string{"-m", paths[0], "--embedding", "--pooling", "last", "-c", "8192", "-b", "2048", "-ub", "2048", "-ngl", "99"}}
+		// EmbeddingGemma promedia los tokens (mean); Qwen3-Embedding, el de antes, tomaba el último (last)
+		Args: []string{"-m", paths[0], "--embedding", "--pooling", "mean", "-c", "8192", "-b", "2048", "-ub", "2048", "-ngl", "99"}}
 	if err := spec.Ensure(60 * time.Second); err != nil {
 		return nil, knowledge.IndexStats{}, err
 	}

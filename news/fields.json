@@ -1,0 +1,937 @@
+{
+  "fields": [
+    {
+      "id": "image",
+      "name": "Imagen",
+      "icon": "image",
+      "summary": "Generar y editar imágenes con calidad de estudio ya es abierto: modelos de 4 a 33 B escriben texto legible, editan con instrucciones y combinan varias fotos de referencia. En 2026 la tendencia es juntar generar y editar en un solo modelo, destilarlo a 4–8 pasos y que el mismo modelo entienda y dibuje. Quitar fondos y ampliar fotos ya se resuelve con modelos chicos; lo que falta es que lo grande corra cómodo sin GPU NVIDIA (en la Mac se depende de versiones GGUF o MLX).",
+      "updated": "2026-12-10",
+      "options": [
+        {
+          "goal": "Generar imágenes (productos, afiches, ilustraciones) en la Mac, sin nube",
+          "how": "Con un modelo chico o cuantizado: FLUX.2 klein 4B (Apache 2.0), Z-Image-Turbo en 8 pasos o Bonsai en MLX a 1 bit. Basta la Mac; con ComfyUI o diffusers.",
+          "models": [
+            "black-forest-labs/FLUX.2-klein-4B",
+            "Tongyi-MAI/Z-Image-Turbo",
+            "prism-ml/bonsai-image-binary-4B-mlx-1bit"
+          ]
+        },
+        {
+          "goal": "Editar fotos con instrucciones: cambiar el fondo, juntar personas, borrar un objeto o ver el producto desde otro ángulo",
+          "how": "Qwen-Image-Edit-2511 con sus adaptadores (ángulos de cámara, borrar objetos). Pide una GPU grande o la versión GGUF cuantizada; conviene probarlo en la nube.",
+          "models": [
+            "Qwen/Qwen-Image-Edit-2511",
+            "fal/Qwen-Image-Edit-2511-Multiple-Angles-LoRA",
+            "PrunaAI/P-Q-Image-2.1-Remove-Object"
+          ]
+        },
+        {
+          "goal": "Un catálogo limpio: recortar productos, ampliarlos y ajustar la luz al fondo nuevo",
+          "how": "BiRefNet para recortar (también en MLX), un ampliador chico o Kandinsky ImageSR para subir resolución, y LBM para reiluminar. Lo de recortar y ampliar corre en la Mac.",
+          "models": [
+            "ZhengPeng7/BiRefNet",
+            "mlx-community/BiRefNet_HR-matting-fp16",
+            "Glint-Research/Image-Upscaler-150M",
+            "lvladikov/Kandinsky-ImageSR-2.0-Prune-2.7B",
+            "jasperai/LBM_relighting"
+          ]
+        },
+        {
+          "goal": "Piezas de diseño editables: imágenes con transparencia o separadas en capas",
+          "how": "Qwen-Image-2.1 y AlphaAnything generan con fondo transparente; Ming-Image Design-Layer separa un diseño en capas. Piden GPU.",
+          "models": [
+            "Qwen/Qwen-Image-2.1",
+            "WLuLi/AlphaAnything",
+            "inclusionAI/Ming-Image-0.2-Design-Layer"
+          ]
+        }
+      ],
+      "papers": [
+        {
+          "id": "2612.03216",
+          "title": "Beers: Unlocking Pixel-Space Generation in Pretrained Vision-Language Model",
+          "translated": "Beers: generar en píxeles con un modelo de visión y lenguaje ya entrenado",
+          "date": "2026-12-02",
+          "what": "Toma un modelo que ya entiende imágenes y texto y le enseña a dibujar directo en píxeles, sin un generador de difusión aparte ni VAE; el mismo modelo entiende, genera y edita.",
+          "why": "Apunta a que el modelo que «ve» y el que «dibuja» sean uno solo, y edita en varias vueltas sin haber sido entrenado para eso."
+        },
+        {
+          "id": "2603.00141",
+          "title": "From Scale to Speed: Adaptive Test-Time Scaling for Image Editing",
+          "translated": "De la escala a la velocidad: más cómputo sólo cuando la edición lo necesita",
+          "date": "2026-02-24",
+          "what": "Al editar una imagen, reparte el esfuerzo según lo difícil que sea el pedido, descarta temprano los intentos malos y frena apenas tiene uno bueno.",
+          "why": "Con 119 votos, está entre los papers de edición más votados del año en HF: mejora la calidad de la edición sin gastar lo mismo en todos los pedidos."
+        },
+        {
+          "id": "2612.12225",
+          "title": "DreamLite2: Efficient On-Device Image Generation and Editing with Hybrid Diffusion Transformer",
+          "translated": "DreamLite2: generar y editar imágenes en el teléfono",
+          "date": "2026-12-08",
+          "what": "Un modelo de 0,39 B que genera imágenes desde texto y las edita con instrucciones (una o varias imágenes), pensado para correr en el celular.",
+          "why": "Muestra que generar y editar ya cabe en un dispositivo, aprendiendo de un modelo grande del servidor."
+        },
+        {
+          "id": "2611.32736",
+          "title": "Qwen-Image-HD: Autoregressive Diffusion for High Definition Image Generation",
+          "translated": "Qwen-Image-HD: imágenes en 4K armadas por bloques",
+          "date": "2026-11-24",
+          "what": "Genera imágenes muy grandes por mosaicos de 1K, uno tras otro, mirando los vecinos ya hechos y una miniatura de todo lo generado.",
+          "why": "Llega a 4K con menos cómputo de entrenamiento y, según el paper, mejor que generar 4K de una con FLUX-3-Image-Klein.",
+          "models": [
+            "black-forest-labs/flux-3-image-klein"
+          ]
+        },
+        {
+          "id": "2611.11272",
+          "title": "BiRefNet-V2: Rethinking Bilateral Reference for High-Resolution Dichotomous Image Segmentation",
+          "translated": "BiRefNet-V2: repensar el recorte de alta resolución",
+          "date": "2026-11-08",
+          "what": "La segunda versión de BiRefNet, el recortador de fondos: cambia cómo combina el detalle local y el significado para separar el objeto con bordes finos.",
+          "why": "Pone al día la herramienta abierta más usada para quitar fondos, ahora con DINOv3.",
+          "models": [
+            "ZhengPeng7/BiRefNet"
+          ]
+        },
+        {
+          "id": "2611.34929",
+          "title": "High-Fidelity Image Matting with Pixel-Space Diffusion Transformers",
+          "translated": "Recorte con transparencia de alta fidelidad con generadores en píxeles",
+          "date": "2026-11-25",
+          "what": "PixelMatte adapta un generador de imágenes que trabaja en píxeles para calcular la transparencia exacta (pelo, velos) en una sola pasada.",
+          "why": "Usa lo que un generador sabe de imágenes para recortar mejor, sin la pérdida de detalle que mete trabajar comprimido."
+        },
+        {
+          "id": "2611.15449",
+          "title": "Reading the Unreadable: Text-Aware Image Super-Resolution Needs Reasoning",
+          "translated": "Leer lo ilegible: ampliar imágenes con texto pide razonar",
+          "date": "2026-11-11",
+          "what": "Mide doce ampliadores de imagen y encuentra que fallan con el texto que no se puede leer sólo mirando; propone razonar con el contexto para reconstruirlo.",
+          "why": "Explica por qué un ampliador inventa letras y abre la puerta a usar modelos de lenguaje para restaurar texto en fotos."
+        }
+      ]
+    },
+    {
+      "id": "video",
+      "name": "Video",
+      "icon": "video",
+      "summary": "El video abierto dio un salto en 2026: MiniMax-H3 y LTX-2.5 generan video con su propio sonido (diálogo, efectos, música), hasta 2K y 15 s, y buena parte de lo nuevo se monta sobre ellos. La frontera ahora es el tiempo real: avatares que conversan, edición de la cámara en vivo y video que se genera mientras se mira. Lo que falta es hardware: casi todo pide GPUs NVIDIA grandes, y en una Mac sólo entra lo chico (Wan2.2 de 5 B o versiones muy cuantizadas).",
+      "updated": "2026-12-10",
+      "options": [
+        {
+          "goal": "Un clip corto de producto desde texto o una foto",
+          "how": "En la Mac, Wan2.2 TI2V 5B en GGUF con ComfyUI (lento). Con calidad de verdad, MiniMax-H3 o LTX-2.5 en una GPU de la nube o por API.",
+          "models": [
+            "Wan-AI/Wan2.2-TI2V-5B",
+            "Lightricks/LTX-2.5",
+            "MiniMaxAI/MiniMax-H3"
+          ]
+        },
+        {
+          "goal": "Un presentador o asesor virtual que habla con una voz dada",
+          "how": "Una foto y un audio: LongCat-Video-Avatar para videos largos, SoulX-FlashHead para una cabeza en tiempo real, Vidu S3 para conversar en vivo. Todos piden GPU NVIDIA.",
+          "models": [
+            "meituan-longcat/LongCat-Video-Avatar-1.6",
+            "Soul-AILab/SoulX-FlashHead-1_3B",
+            "GensPI/Vidu-S3"
+          ]
+        },
+        {
+          "goal": "Cambiar algo en un video que ya existe: ropa, fondo, el personaje o recortarlo",
+          "how": "JoyAI-Video-Edit edita con texto, Viggle-Animate cambia el personaje retocando un solo cuadro, Wan-Animate-2 lo anima con otro video y la LoRA Alpha-Gen de LTX saca el recorte. Piden GPU grande.",
+          "models": [
+            "jdopensource/JoyAI-Video-Edit",
+            "Viggle/Viggle-Animate",
+            "Wan-AI/Wan2.2-Animate-2-14B",
+            "Lightricks/LTX-2.5-22b-IC-LoRA-Alpha-Gen"
+          ]
+        },
+        {
+          "goal": "Video que responde mientras se mira (interactivo o en streaming)",
+          "how": "Los modelos autorregresivos rápidos: FastFrames de Apple, WaveForcing en 4 o 5 pasos y SANA-Video 2.5 destilado. Es investigación; hace falta una GPU moderna.",
+          "models": [
+            "apple/FastFrames-S",
+            "SJTU-DENG-Lab/WaveForcing-1.3B",
+            "Efficient-Large-Model/SANA-Video_2.5"
+          ]
+        }
+      ],
+      "papers": [
+        {
+          "id": "2612.05429",
+          "title": "Vidu S3: Real-Time Interaction, Editing, and Code-Driven Gaming",
+          "translated": "Vidu S3: interacción, edición y juegos en tiempo real",
+          "date": "2026-12-03",
+          "what": "Una familia de modelos que hace 1080p en tiempo real: un avatar que obedece mientras habla (moverse, cambiarse de ropa), un editor de video en vivo y un modo que vuelve una descripción en un juego jugable.",
+          "why": "Es el paper de video más votado de las últimas semanas; muestra el video generado como interfaz en vivo, no como archivo.",
+          "models": [
+            "GensPI/Vidu-S3"
+          ]
+        },
+        {
+          "id": "2612.02428",
+          "title": "Video Models as Generative Renderers: Foundations, Interfaces, Systems, and Beyond",
+          "translated": "Los modelos de video como renderizadores generativos",
+          "date": "2026-12-01",
+          "what": "Un panorama de más de 340 trabajos: el video generado pasa de inventar todo a «renderizar» lo que ya viene definido por referencias, guiones, motores de juego o simuladores.",
+          "why": "Sirve de mapa para entender hacia dónde va el área y qué tipo de control se le puede dar hoy a un modelo de video."
+        },
+        {
+          "id": "2611.37711",
+          "title": "SANA-Video 2.5: Scaling Hybrid Linear Attention for Efficient Audio-Video Generation",
+          "translated": "SANA-Video 2.5: video con sonido eficiente con atención lineal híbrida",
+          "date": "2026-11-27",
+          "what": "Un modelo de 16 B (14 B de video y 2 B de audio entrenados juntos) que genera de 5 a 15 s a 768p con sonido sincronizado en segundos.",
+          "why": "Muestra que la atención lineal escala a video largo con sonido y que se puede destilar a 4 u 8 pasos.",
+          "models": [
+            "Efficient-Large-Model/SANA-Video_2.5"
+          ]
+        },
+        {
+          "id": "2611.23226",
+          "title": "FastFrames: Video Generation at Interactive Latency",
+          "translated": "FastFrames: video a latencia interactiva",
+          "date": "2026-11-17",
+          "what": "Descubre que más de la mitad del tiempo se va en piezas que se daban por fijas (decodificar y la caché) y las reemplaza por versiones livianas: 36 ms por cuadro con el modelo de 1,3 B.",
+          "why": "Lleva el video generado a velocidad de interacción sin perder calidad frente a un modelo casi 8 veces más lento.",
+          "models": [
+            "apple/FastFrames-S",
+            "apple/FastFrames-L"
+          ]
+        },
+        {
+          "id": "2612.05524",
+          "title": "AnyFlow 2.0: Large-Scale Video Diffusion Distillation with Distributional Trajectory Regression",
+          "translated": "AnyFlow 2.0: destilar video a pocos pasos sin perder variedad",
+          "date": "2026-12-03",
+          "what": "Un método para que un modelo de video «alumno» genere en pocos pasos imitando al «maestro», sin que todos los resultados salgan parecidos.",
+          "why": "La destilación es lo que hace usable el video abierto; este método corrige su problema más común, la falta de variedad."
+        },
+        {
+          "id": "2608.06009",
+          "title": "Wan-Animate-2: Pushing the Application Boundaries of Character Animation",
+          "translated": "Wan-Animate-2: animación de personajes más allá de lo offline",
+          "date": "2026-08-08",
+          "what": "Anima a un personaje desde una imagen leyendo directamente el video que lo guía, sin extraer poses, y elige el ángulo de cámara con texto.",
+          "why": "Suma una variante en tiempo real pensada para avatares digitales y transmisiones en vivo.",
+          "models": [
+            "Wan-AI/Wan2.2-Animate-2-14B"
+          ]
+        },
+        {
+          "id": "2612.13700",
+          "title": "WearAct: Streaming, High-Quality and Interactive Video Virtual Try-On",
+          "translated": "WearAct: probador virtual en video, en vivo e interactivo",
+          "date": "2026-12-08",
+          "what": "Un probador virtual que viste a la persona del video con una prenda de una foto, en streaming, y responde a gestos como abrir la chaqueta o subir la capucha.",
+          "why": "Lleva el «probarse la ropa» del e-commerce a video en vivo, con un benchmark propio de fidelidad de la prenda."
+        }
+      ]
+    },
+    {
+      "id": "3d",
+      "name": "3D",
+      "icon": "box",
+      "summary": "De una foto a un objeto 3D con textura ya es cuestión de segundos (TRELLIS.2, Hunyuan3D, Sharp), y reconstruir un lugar desde fotos o video sin calibrar la cámara ya lo hacen modelos de una sola pasada (VGGT, Depth Anything 3, π^4). En el último año se volvieron comunes los Gaussian splats como salida, los materiales PBR listos para juegos y la mezcla de reconstruir lo visto y generar lo que no se vio; también aparecen el 3D como código editable y el rigging hecho por agentes. Falta que lo de calidad corra sin CUDA: en la Mac hay pocas vías (conversiones MLX, motores en C++).",
+      "updated": "2026-12-10",
+      "options": [
+        {
+          "goal": "Pasar la foto de un objeto a un modelo 3D en la Mac",
+          "how": "Hunyuan3D 2.1 en MLX da la malla .glb; Sharp de Apple saca una escena en splats en menos de un segundo. Basta la Mac; para textura y materiales de calidad, TRELLIS.2 o Idol en GPU.",
+          "models": [
+            "dgrauet/hunyuan3d-2.1-mlx",
+            "apple/Sharp",
+            "microsoft/TRELLIS.2-4B",
+            "speridlabs/idol"
+          ]
+        },
+        {
+          "goal": "Reconstruir un lugar (un local, un cuarto) desde fotos o un video del celular",
+          "how": "VGGT o Depth Anything 3 sacan cámaras, profundidad y nube de puntos; free-splatter.cpp arma el splat en CPU; Grog3D rellena lo que no se vio. Los primeros corren en la Mac.",
+          "models": [
+            "facebook/VGGT-1B",
+            "depth-anything/DA3-LARGE-1.1",
+            "LocalAI-io/free-splatter.cpp",
+            "facebook/grog3d"
+          ]
+        },
+        {
+          "goal": "Personajes 3D que se muevan",
+          "how": "HY-Motion genera el movimiento desde un texto, SkinTokens le pone esqueleto a una malla y FlowHMR copia el movimiento de una persona en un video. Mezcla de Mac y GPU según el modelo.",
+          "models": [
+            "tencent/HY-Motion-1.0",
+            "VAST-AI/SkinTokens",
+            "fafsaf1/flowhmr-0.46B",
+            "hyz317/HairDeck"
+          ]
+        },
+        {
+          "goal": "Objetos 3D de calidad de juego (geometría fina, materiales PBR)",
+          "how": "Hunyuan3D 2.1, Pixal3D, BLIP-3D o Direct3D-V3 en una GPU NVIDIA; varios tienen licencia no comercial.",
+          "models": [
+            "tencent/Hunyuan3D-2.1",
+            "TencentARC/Pixal3D",
+            "weikaih/BLIP-3D",
+            "wushuang98/Direct3D-V3"
+          ]
+        }
+      ],
+      "papers": [
+        {
+          "id": "2612.11712",
+          "title": "Code Any Shape: Feedforward 3D Program Generation from a Single Image",
+          "translated": "Code Any Shape: de una imagen a un programa que dibuja la forma 3D",
+          "date": "2026-12-07",
+          "what": "Un modelo de visión y lenguaje que, desde una foto, escribe en una sola pasada un programa que construye la forma 3D con operaciones paramétricas, en vez de una malla.",
+          "why": "El resultado se puede editar cambiando parámetros; trae un corpus de 617 mil tríos imagen-3D-código."
+        },
+        {
+          "id": "2611.30013",
+          "title": "3AGameFactory-Motion: Agentic Rigging and Reliable Complex Motion Generation for Diverse 3D Assets",
+          "translated": "3AGameFactory-Motion: rigging y movimiento de cualquier objeto 3D con agentes",
+          "date": "2026-11-23",
+          "what": "Un agente escribe el esqueleto y el movimiento como programas compactos y un ejecutor hace el rigging y corrige la geometría, para animar cualquier objeto 3D con instrucciones.",
+          "why": "Compara tres caminos (modelos de movimiento, video y agentes) y muestra que el agente que escribe código es más confiable y barato."
+        },
+        {
+          "id": "2612.04855",
+          "title": "BLIP-3D: Fully Open Recipe and Data for Unified Text-to-3D and Image-to-3D Generation",
+          "translated": "BLIP-3D: receta y datos abiertos para generar 3D desde texto o imagen",
+          "date": "2026-12-03",
+          "what": "Un solo generador 3D para texto, una imagen o varias vistas, y dos datasets nuevos, entre ellos 646 mil objetos reales limpios y anotados.",
+          "why": "Abre todo lo necesario (datos, receta, modelo) para que otros entrenen generadores 3D.",
+          "models": [
+            "weikaih/BLIP-3D"
+          ]
+        },
+        {
+          "id": "2605.10922",
+          "title": "Pixal3D: Pixel-Aligned 3D Generation from Images",
+          "translated": "Pixal3D: generación 3D alineada a los píxeles",
+          "date": "2026-05-11",
+          "what": "Proyecta cada píxel de la foto al espacio 3D al generar, en vez de pasar la imagen como una pista general.",
+          "why": "Ataca el problema de que el objeto 3D no se parezca a la foto; aceptado en SIGGRAPH 2026.",
+          "models": [
+            "TencentARC/Pixal3D"
+          ]
+        },
+        {
+          "id": "2611.23144",
+          "title": "π^4: A Foundation Model for 4D Scene Geometry and Motion",
+          "translated": "π^4: un modelo base para la geometría y el movimiento de escenas en 4D",
+          "date": "2026-11-17",
+          "what": "Desde una foto, un montón de fotos o un video sin calibrar recupera la geometría, las cámaras, la escala real y qué se mueve, en una sola pasada y con ~0,5 B de parámetros.",
+          "why": "Junta reconstrucción y movimiento en un modelo chico que escala a miles de imágenes."
+        },
+        {
+          "id": "2611.26603",
+          "title": "Depth Pro 2: Sharp and Temporally Consistent Metric Monocular Depth",
+          "translated": "Depth Pro 2: profundidad métrica nítida y estable en video",
+          "date": "2026-11-19",
+          "what": "Una red que estima la distancia real de cada píxel en fotos y videos, con bordes nítidos y sin parpadeo entre cuadros.",
+          "why": "Resuelve la elección entre nitidez y estabilidad que tenían los modelos anteriores; Apple publica código y pesos.",
+          "models": [
+            "apple/DepthPro2"
+          ]
+        },
+        {
+          "id": "2612.13005",
+          "title": "MetroMesh: City Mesh Generation from Sparse Aerial Views via Geometry-Anchored Masked Voxel Completion",
+          "translated": "MetroMesh: mallas de ciudades desde pocas fotos aéreas",
+          "date": "2026-12-08",
+          "what": "Genera la malla 3D con textura de una ciudad por bloques a partir de pocas vistas aéreas, completando lo que queda oculto detrás de los edificios.",
+          "why": "Lleva la generación 3D de objetos sueltos a escala de ciudad, con medidas reales."
+        }
+      ]
+    },
+    {
+      "id": "music",
+      "name": "Música y sonido",
+      "icon": "play",
+      "summary": "Ya se pueden generar canciones completas con voz desde una letra en una máquina de casa (ACE-Step 1.5, YuE2, HeartMuLa), separar cualquier sonido de una mezcla diciendo cuál (SAM Audio) y pasar una grabación a notas o a partitura. En el último año aparecieron la generación en vivo que acompaña a quien toca, los modelos que primero escriben la partitura y después la graban, y modelos que entienden una canción entera. Falta claridad en las licencias: muchos son no comerciales o piden aceptar términos.",
+      "updated": "2026-12-10",
+      "options": [
+        {
+          "goal": "Componer una canción con letra propia en español",
+          "how": "ACE-Step 1.5 en la Mac (menos de 4 GB) o YuE2 si se quiere la partitura además del audio; sólo hace falta la letra y una línea de estilo.",
+          "models": [
+            "ACE-Music/Ace-Step1.5",
+            "m-a-p/YuE2-3B",
+            "HeartMuLa/HeartMuLa-oss-3B"
+          ]
+        },
+        {
+          "goal": "Sacar la voz o un instrumento de una canción grabada",
+          "how": "Un RoFormer para voz e instrumental, o SAM Audio para pedir cualquier sonido con palabras; basta el archivo de audio.",
+          "models": [
+            "becruily/mel-band-roformer-deux",
+            "facebook/sam-audio-large"
+          ]
+        },
+        {
+          "goal": "Pasar una grabación a notas o a partitura",
+          "how": "Basic Pitch para MIDI rápido en la Mac; SheetSage2 o dettato para melodía, acordes y compases.",
+          "models": [
+            "spotify/basic-pitch",
+            "m-a-p/SheetSage2",
+            "kobimusic/dettato"
+          ]
+        },
+        {
+          "goal": "Generar efectos de sonido para una app o un video",
+          "how": "Stable Audio 3 small-sfx corre en la Mac desde una descripción; MOSS-SoundEffect es la alternativa abierta.",
+          "models": [
+            "stabilityai/stable-audio-3-small-sfx",
+            "OpenMOSS-Team/MOSS-SoundEffect-v2.0"
+          ]
+        }
+      ],
+      "papers": [
+        {
+          "id": "2609.33757",
+          "title": "YuE2: Unifying Symbolic and Audio Music Generation at Frontier Quality",
+          "translated": "YuE2: generación de música simbólica y de audio unificadas, con calidad de punta",
+          "date": "2026-09-27",
+          "what": "Un solo modelo primero escribe una partitura legible (melodía y armonía) y después la convierte en una canción grabada completa.",
+          "why": "Une los dos mundos de la música con IA: los expertos prefirieron las canciones con partitura previa a las que no la tenían.",
+          "models": [
+            "m-a-p/YuE2-3B",
+            "m-a-p/MERT-v2-FullSong"
+          ]
+        },
+        {
+          "id": "2602.00744",
+          "title": "ACE-Step 1.5: Pushing the Boundaries of Open-Source Music Generation",
+          "translated": "ACE-Step 1.5: empujando los límites de la generación abierta de música",
+          "date": "2026-01-31",
+          "what": "Un modelo de lenguaje planifica la canción (estructura, letra, metadatos) y un generador la produce; corre con menos de 4 GB y se personaliza con unas pocas canciones.",
+          "why": "Pone generación de calidad comercial en hardware de casa y con licencia que permite uso comercial.",
+          "models": [
+            "ACE-Music/Ace-Step1.5"
+          ]
+        },
+        {
+          "id": "2605.17991",
+          "title": "Stable Audio 3",
+          "translated": "Stable Audio 3",
+          "date": "2026-05-18",
+          "what": "Una familia de modelos (small, medium, large) que genera audio de duración variable y edita tramos de un audio existente.",
+          "why": "No hace falta generar minutos para un sonido corto, y permite continuar o retocar grabaciones.",
+          "models": [
+            "stabilityai/stable-audio-3-medium",
+            "stabilityai/stable-audio-3-small-sfx"
+          ]
+        },
+        {
+          "id": "2512.18099",
+          "title": "SAM Audio: Segment Anything in Audio",
+          "translated": "SAM Audio: segmentar cualquier cosa en el audio",
+          "date": "2025-12-19",
+          "what": "Un modelo que separa un sonido de una mezcla según se lo pida con texto, señalándolo en un video o marcando un tramo.",
+          "why": "Reemplaza a los separadores especializados (sólo voz o sólo música) por uno general y controlable.",
+          "models": [
+            "facebook/sam-audio-large"
+          ]
+        },
+        {
+          "id": "2511.10289",
+          "title": "Music Flamingo: Scaling Music Understanding in Audio Language Models",
+          "translated": "Music Flamingo: escalar la comprensión musical en modelos de audio y lenguaje",
+          "date": "2025-11-13",
+          "what": "Un modelo que escucha canciones completas y responde con descripciones ricas: armonía, estructura, timbre, letra y contexto cultural.",
+          "why": "Antes los modelos sólo daban descripciones cortas y superficiales de la música.",
+          "models": [
+            "nvidia/music-flamingo-2601-hf"
+          ]
+        },
+        {
+          "id": "2610.05336",
+          "title": "SheetSage2: Coherent Lead-Sheet Transcription with Synthetic Supervision",
+          "translated": "SheetSage2: transcripción coherente de partituras de guía con datos sintéticos",
+          "date": "2026-10-04",
+          "what": "Transcribe una grabación a partitura de guía (melodía, acordes, ritmo y forma), entrenado con MIDI convertido en audio.",
+          "why": "Resuelve la falta de grabaciones anotadas y produce partituras musicalmente coherentes, no notas sueltas.",
+          "models": [
+            "m-a-p/SheetSage2"
+          ]
+        },
+        {
+          "id": "2601.10547",
+          "title": "HeartMuLa: A Family of Open Sourced Music Foundation Models",
+          "translated": "HeartMuLa: una familia de modelos abiertos para música",
+          "date": "2026-01-15",
+          "what": "Cuatro piezas abiertas: alinear audio y texto, reconocer letras en canciones, un códec de música y un generador de canciones controlable.",
+          "why": "Entrega todas las piezas para armar un sistema de música, no sólo el generador.",
+          "models": [
+            "HeartMuLa/HeartMuLa-oss-3B"
+          ]
+        },
+        {
+          "id": "2609.16034",
+          "title": "StepAudio 3 Music Technical Report",
+          "translated": "Informe técnico de StepAudio 3 Music",
+          "date": "2026-09-11",
+          "what": "Un generador de canciones largas que primero arma un arreglo en notación ABC y después produce audio a 48 kHz.",
+          "why": "Confirma la tendencia del año: planificar la música en notación antes de grabarla."
+        }
+      ]
+    },
+    {
+      "id": "robotics",
+      "name": "Robótica",
+      "icon": "settings",
+      "summary": "A un robot se lo programa cada vez menos a mano: un modelo visión-lenguaje-acción (VLA) mira las cámaras, lee una orden («poné los cubos en la caja») y devuelve los movimientos. Los de referencia (SmolVLA, π0.5, GR00T) son abiertos y se afinan con demostraciones grabadas en el robot propio, casi siempre con LeRobot. En el último año la moda pasó a los «modelos de mundo y acción» (WAM), que imaginan lo que va a pasar antes de moverse, y entraron datos nuevos: el tacto y el video de personas en primera persona. Falta que generalicen sin afinar para cada robot y que corran sin una GPU grande.",
+      "updated": "2026-12-10",
+      "options": [
+        {
+          "goal": "Enseñarle a un brazo barato (el SO-101 de LeRobot) a ordenar objetos sobre una mesa",
+          "how": "SmolVLA afinado con demostraciones grabadas en el brazo; antes de comprar nada, se ensaya en el simulador MuJoCo del mismo brazo. Afinarlo pide una GPU; correrlo, alcanza la Mac.",
+          "models": [
+            "lerobot/smolvla_base",
+            "lerobot/so101-tabletop-mujoco",
+            "openbmb/MiniCPM-RobotManip"
+          ]
+        },
+        {
+          "goal": "Un robot que camine por una casa u oficina siguiendo instrucciones («andá a la cocina y buscá la taza»)",
+          "how": "Un modelo de navegación que, con la cámara del robot y la orden en texto, devuelve los próximos pasos. Piden GPU NVIDIA y afinarse a la cámara y al cuerpo del robot.",
+          "models": [
+            "LightOriginsHQ/LightNav-0.5",
+            "nvidia/Alpamayo2-Edge-Robotics"
+          ]
+        },
+        {
+          "goal": "Un humanoide o una mano robótica que manipule objetos con destreza",
+          "how": "Modelos base grandes (GR00T para humanoides, los WAM con tacto) que se afinan con datos del robot concreto. Piden GPU de centro de datos y un robot con sensores.",
+          "models": [
+            "nvidia/GR00T-N1.7-3B",
+            "PHANES-AI/TouchWAM-Pretrain",
+            "ACERobotics/Kairos3.2-WAM-14B-Generalist",
+            "nvidia/MotionBricks"
+          ]
+        },
+        {
+          "goal": "Un auto que entienda la escena de la calle y planee su trayectoria",
+          "how": "Qwen-Drive detecta objetos en 3D, contesta preguntas sobre la escena y propone la trayectoria; se usa con las cámaras del vehículo y su código de GitHub.",
+          "models": [
+            "Qwen/Qwen-Drive-1.0-4B"
+          ]
+        }
+      ],
+      "papers": [
+        {
+          "id": "2506.01844",
+          "title": "SmolVLA: A Vision-Language-Action Model for Affordable and Efficient Robotics",
+          "translated": "SmolVLA: un modelo visión-lenguaje-acción barato y eficiente para robótica",
+          "date": "2025-06-02",
+          "what": "Un VLA chico, entrenado con datos que grabó la comunidad en robots baratos, que se entrena en una sola GPU y se usa en hardware común.",
+          "why": "Bajó la barrera de entrada: es el punto de partida de LeRobot para quien arranca con un brazo propio.",
+          "models": [
+            "lerobot/smolvla_base"
+          ]
+        },
+        {
+          "id": "2610.37381",
+          "title": "PDRVLA: A Vision-Language-Action Model with Physical Dynamics Representations",
+          "translated": "PDRVLA: un modelo visión-lenguaje-acción con representaciones de la dinámica física",
+          "date": "2026-11-04",
+          "what": "Le suma a un VLA un módulo liviano que aprende cómo se va a mover la escena (color, profundidad y flujo futuros) sin generar video mientras el robot actúa.",
+          "why": "Da al robot nociones de física sin pagar la demora de imaginar el futuro en video; entrenado sólo con datos públicos."
+        },
+        {
+          "id": "2607.27205",
+          "title": "TurboVLA: Real-Time Vision-Language-Action Model at 32 Hz on an RTX 4090 with <1 GB VRAM",
+          "translated": "TurboVLA: un VLA en tiempo real a 32 Hz en una RTX 4090 con menos de 1 GB de memoria",
+          "date": "2026-07-29",
+          "what": "Saca al modelo de lenguaje grande del medio: codifica imagen y orden por separado, las cruza con una interacción liviana y un decodificador chico predice las acciones.",
+          "why": "Muestra que seguir órdenes simples no exige un LLM grande, lo que acerca los VLA a hardware modesto."
+        },
+        {
+          "id": "2612.09653",
+          "title": "TouchWAM: Unification Unlocks Scale for Tactile Dexterous World Action Models",
+          "translated": "TouchWAM: unificar los datos permite escalar modelos de mundo y acción con tacto para manos diestras",
+          "date": "2026-12-06",
+          "what": "Un modelo de mundo y acción que suma el tacto: lleva sensores táctiles, manos y brazos distintos a formatos comunes y estima el tacto a partir de video de personas.",
+          "why": "El tacto es lo que falta para manos diestras, y sus datos estaban dispersos entre sensores incompatibles.",
+          "models": [
+            "PHANES-AI/TouchWAM-Pretrain"
+          ]
+        },
+        {
+          "id": "2612.07966",
+          "title": "A Simple World Action Model",
+          "translated": "Un modelo de mundo y acción simple",
+          "date": "2026-12-04",
+          "what": "FAR: saca las acciones directo de las características de un modelo de visión congelado, en una sola pasada, sin imaginar el futuro.",
+          "why": "Pone en duda la complejidad de los WAM de moda: con buenas características visuales alcanzaría en tareas conocidas."
+        },
+        {
+          "id": "2611.06817",
+          "title": "Open-HumanWAM: An Open Recipe for Scaling Human and Robot Experience for Embodied Foundation Models",
+          "translated": "Open-HumanWAM: una receta abierta para escalar con experiencia de personas y de robots",
+          "date": "2026-11-10",
+          "what": "Una receta abierta para preentrenar con 50.000 horas de video de personas en primera persona, anotado con el movimiento de las manos; encuentra que el éxito del robot crece con las horas de video.",
+          "why": "Grabar personas es mucho más barato que grabar robots: si escala, cambia de dónde salen los datos."
+        },
+        {
+          "id": "2612.01696",
+          "title": "PoolBot: A Humanoid Robot for Playing Complete Racks of Pool",
+          "translated": "PoolBot: un humanoide que juega mesas completas de pool",
+          "date": "2026-12-01",
+          "what": "Un planificador elige el próximo tiro y desde dónde pararse, y políticas aprendidas con refuerzo hacen caminar y golpear al humanoide.",
+          "why": "Junta lo que más les cuesta hoy a los humanoides: moverse por el lugar y usar una herramienta con precisión."
+        }
+      ]
+    },
+    {
+      "id": "worlds",
+      "name": "Mundos y simulación",
+      "icon": "move",
+      "summary": "Un modelo de mundo es un generador de video que responde a acciones: movés el teclado, la cámara o el brazo de un robot y dibuja lo que pasaría. En 2026 ya hay mundos que se juegan en vivo en GPU de consumo (Waypoint), mundos que se cambian con texto sobre la marcha (Hy-Nomas) y modelos anclados a una ciudad real (Seoul World Model). La tendencia de los últimos meses es repartir el trabajo: un motor o un programa lleva las reglas y el estado, y el modelo sólo dibuja. Falta coherencia larga y física confiable, y casi todo pide GPU NVIDIA.",
+      "updated": "2026-12-10",
+      "options": [
+        {
+          "goal": "Un videojuego que se genera mientras lo jugás",
+          "how": "Waypoint corre en una GPU de consumo con teclado y mouse; Matrix-Game deja las reglas al juego real y usa el modelo para dibujar cada cuadro. Los dos piden GPU NVIDIA.",
+          "models": [
+            "Overworld/Waypoint-1.5-1B",
+            "Skywork/Matrix-Game-4.0",
+            "game2player/Game2Player-9B"
+          ]
+        },
+        {
+          "goal": "Crear un mundo y cambiarlo con texto mientras avanza («que empiece a llover», «girá la cámara»)",
+          "how": "Hy-Nomas y LingBot-World generan el mundo por tramos y aceptan órdenes y movimientos de cámara. Son pesados (el repositorio de Hy-Nomas, unos 196 GB): GPU grande, o sus demos web.",
+          "models": [
+            "tencent/Hy-Nomas",
+            "robbyant/lingbot-world-v2-14b-causal-fast",
+            "tencent/HY-World-2.0"
+          ]
+        },
+        {
+          "goal": "Generar escenarios de manejo para probar un auto autónomo (choques, clima, maniobras)",
+          "how": "Modelos de video de conducción con control de cámara y continuación; Seoul World Model además se ancla a una ciudad real. Piden GPU con CUDA.",
+          "models": [
+            "kandinskylab/Kandinsky-WM-1.5-AV",
+            "naver-ai/seoul-world-model",
+            "nvidia/Cosmos3-Nano"
+          ]
+        },
+        {
+          "goal": "Ensayar un robot en un simulador aprendido en vez de en el mundo real",
+          "how": "Dragon genera el video de lo que haría el brazo con cada secuencia de acciones; Cosmos 3 es la base general de NVIDIA para IA física. GPU NVIDIA y datos del robot.",
+          "models": [
+            "hongyyyyy/dragon-1.0",
+            "nvidia/Cosmos3-Nano",
+            "IFM/PAN2"
+          ]
+        }
+      ],
+      "papers": [
+        {
+          "id": "2603.15583",
+          "title": "Grounding World Simulation Models in a Real-World Metropolis",
+          "translated": "Anclar los modelos de simulación del mundo a una metrópolis real",
+          "date": "2026-03-16",
+          "what": "Seoul World Model genera video de Seúl real a lo largo de recorridos largos, apoyándose en las fotos de street-view más cercanas.",
+          "why": "Pasa de mundos imaginados a una ciudad que existe.",
+          "models": [
+            "naver-ai/seoul-world-model"
+          ]
+        },
+        {
+          "id": "2612.05086",
+          "title": "Seoul World Model 2: Agentic Simulation of a Real City from Ground to Sky",
+          "translated": "Seoul World Model 2: simulación con agentes de una ciudad real, desde el suelo hasta el cielo",
+          "date": "2026-12-03",
+          "what": "A partir de una pregunta en lenguaje natural («una inundación en este barrio»), un agente decide qué implica el escenario y desde dónde y a qué altura mostrarlo.",
+          "why": "El simulador ya no espera que le digan la cámara y el texto: los decide solo."
+        },
+        {
+          "id": "2612.11222",
+          "title": "Seoul Drive Model: Turning Real-World Streets into Programmable Driving Worlds",
+          "translated": "Seoul Drive Model: calles reales convertidas en mundos de manejo programables",
+          "date": "2026-12-07",
+          "what": "Une una simulación de tráfico de la ciudad (mapas por carril, semáforos, mediciones) con generación de video; un LLM convierte cada «¿qué pasa si…?» en un programa y lo corrige según el resultado.",
+          "why": "No sólo cómo se ve la ciudad: también cómo se mueve su tráfico, que es lo que importa para probar autos."
+        },
+        {
+          "id": "2610.36729",
+          "title": "Hy-Nomas: Towards Free-form Interactive World Generation",
+          "translated": "Hy-Nomas: hacia la generación de mundos interactivos de forma libre",
+          "date": "2026-10-27",
+          "what": "Un modelo de mundo en video con una red de difusión de 8 B que sigue instrucciones libres y movimientos de cámara durante varios turnos, recordando lo anterior.",
+          "why": "Abre la interacción: no sólo moverse, también cambiar objetos, estilo y escena en medio de la generación.",
+          "models": [
+            "tencent/Hy-Nomas"
+          ]
+        },
+        {
+          "id": "2611.37932",
+          "title": "Mundo: Towards Customizable World Models",
+          "translated": "Mundo: hacia modelos de mundo personalizables",
+          "date": "2026-11-27",
+          "what": "Representa los objetos de una escena y sus propiedades físicas en un programa editable; un agente lo reconstruye desde fotos y ejecutarlo calcula movimientos y choques.",
+          "why": "Da control directo sobre la física (fuerzas, masas, contactos) en vez de dejar que el video la adivine."
+        },
+        {
+          "id": "2611.22925",
+          "title": "Code World Model 2.0: Towards Infinite Controllable Video Generation",
+          "translated": "Code World Model 2.0: hacia video controlable sin fin",
+          "date": "2026-11-17",
+          "what": "El estado del mundo vive en una representación simple (desde un plano hasta geometría articulada) y el modelo la convierte en video realista, en diferido o en streaming de cuatro pasos.",
+          "why": "Separar el estado del dibujo permite videos largos sin que el mundo se deforme."
+        },
+        {
+          "id": "2611.19247",
+          "title": "GameWM: Toward Next-Generation Video Games with Interaction-Centric World Models",
+          "translated": "GameWM: hacia la próxima generación de videojuegos con modelos de mundo centrados en la interacción",
+          "date": "2026-11-14",
+          "what": "Propone un reparto: el motor guarda lo exacto (reglas, estado, cámara, mapa) y el modelo de video genera el resto, no sólo repinta lo que el motor ya hizo.",
+          "why": "Es el plano de cómo podrían hacerse los juegos con modelos de mundo sin perder las reglas."
+        }
+      ]
+    },
+    {
+      "id": "science",
+      "name": "Matemáticas y física",
+      "icon": "plus",
+      "summary": "Lo que más se movió son las matemáticas formales: modelos que escriben demostraciones en Lean 4, un lenguaje donde la computadora verifica cada paso, y que ya resuelven problemas de olimpiada. Según dos papers de diciembre, en noviembre de 2026 se anunció una demostración de la hipótesis de Riemann hecha con Claude y verificada en Lean; ahora la comunidad la audita y la traduce a lenguaje humano. Los probadores chicos (4 a 8 B) corren en una Mac; los de punta piden varias GPU. En física, los modelos base (Walrus para fluidos, AION-1 para astronomía) sirven como simuladores aproximados y puntos de partida para afinar, pero siguen siendo de investigación.",
+      "updated": "2026-12-10",
+      "options": [
+        {
+          "goal": "Que un modelo demuestre o revise teoremas en Lean (o aprender Lean con ayuda)",
+          "how": "Goedel-Prover-V2-8B o QED-Nano en la Mac, en sus versiones GGUF, con Lean y Mathlib instalados para verificar. Para problemas difíciles, Goedel-Prover-V3 o Leanstral, que piden varias GPU.",
+          "models": [
+            "Goedel-LM/Goedel-Prover-V2-8B",
+            "lm-provers/QED-Nano",
+            "PrincetonPLI/Goedel-Prover-V3",
+            "mistralai/Leanstral-1.5-119B-A6B"
+          ]
+        },
+        {
+          "goal": "Pasar enunciados escritos en papel a Lean (autoformalizar)",
+          "how": "MathForm-8B traduce el enunciado y Lean comprueba que compile; después un probador intenta demostrarlo.",
+          "models": [
+            "openbmb/MathForm-8B",
+            "Goedel-LM/Goedel-Prover-V2-8B"
+          ]
+        },
+        {
+          "goal": "Un simulador rápido de viento o de fluidos",
+          "how": "FuXi-CFD reconstruye el viento en 3D sobre un terreno, en ONNX y con datos de ejemplo; Walrus es un modelo base de fluidos para afinar con datos de simulación propios, en GPU.",
+          "models": [
+            "linchensen/FuXi-CFD-model",
+            "polymathic-ai/walrus"
+          ]
+        },
+        {
+          "goal": "Analizar datos de telescopios (imágenes, espectros, catálogos)",
+          "how": "AION-1 base convierte observaciones de estrellas y galaxias en vectores para clasificar o estimar propiedades; corre en la Mac con su paquete de Python.",
+          "models": [
+            "polymathic-ai/aion-base"
+          ]
+        }
+      ],
+      "papers": [
+        {
+          "id": "2612.08225",
+          "title": "The Riemann Proof Atlas: organising a distributed human audit of a Lean 4 development that targets Mathlib's Riemann hypothesis",
+          "translated": "El Atlas de la demostración de Riemann: organizar una auditoría humana repartida de un desarrollo en Lean 4 que demuestra la hipótesis de Riemann de Mathlib",
+          "date": "2026-12-04",
+          "what": "Una infraestructura abierta que saca el grafo de dependencias de la demostración en Lean de la hipótesis de Riemann, encontrada con Claude, y reparte su revisión entre muchos matemáticos.",
+          "why": "Que la computadora la verifique no basta: hace falta que personas la entiendan y confirmen que el enunciado dice lo que se quiere."
+        },
+        {
+          "id": "2612.13303",
+          "title": "Compressing Lean Proofs into Faithful and Concise Human Mathematical Language: A Case Study on the Riemann Hypothesis",
+          "translated": "Comprimir demostraciones en Lean a lenguaje matemático humano, fiel y conciso: el caso de la hipótesis de Riemann",
+          "date": "2026-12-08",
+          "what": "Plantea explicar una demostración como un problema de compresión para un lector concreto (un estudiante de posgrado) y comprime dos veces la de Riemann en Lean, que nadie puede leer entera.",
+          "why": "El cuello de botella ya no es encontrar la prueba sino entenderla.",
+          "models": [
+            "lewtun/riemann-nano"
+          ]
+        },
+        {
+          "id": "2610.35962",
+          "title": "h1: A Taste of the Bitter Lesson in Automated Theorem Proving",
+          "translated": "h1: una probada de la «lección amarga» en la demostración automática de teoremas",
+          "date": "2026-10-25",
+          "what": "Un arnés simple que conecta un modelo a Lean 4 y lo hace iterar con lo que dice el verificador, sin planes ni descomposiciones diseñadas a mano.",
+          "why": "Pregunta si escalar el cómputo en un ciclo simple alcanza a los flujos especializados."
+        },
+        {
+          "id": "2610.17331",
+          "title": "Do Theorem Provers Need Theorem-Proving Agents? mini-Lean-agent: A Coding-Agent Baseline for Lean",
+          "translated": "¿Los probadores necesitan agentes de demostración? mini-Lean-agent: un agente de programación como base para Lean",
+          "date": "2026-10-12",
+          "what": "Un agente mínimo cuya única herramienta es la terminal: busca en las bibliotecas, edita, compila con Lean y reintenta; se compara con agentes especializados en el Putnam 2025.",
+          "why": "Es el arnés con que trabaja Goedel-Prover-V3: probar teoremas se parece cada vez más a programar.",
+          "models": [
+            "PrincetonPLI/Goedel-Prover-V3"
+          ]
+        },
+        {
+          "id": "2511.15684",
+          "title": "Walrus: A Cross-Domain Foundation Model for Continuum Dynamics",
+          "translated": "Walrus: un modelo base de dinámica de medios continuos para varios dominios",
+          "date": "2025-11-19",
+          "what": "Un transformer preentrenado en 19 escenarios físicos (astrofísica, geociencia, plasma, acústica, fluidos) con técnicas para que las simulaciones largas no se desestabilicen.",
+          "why": "Busca para la simulación física lo que los modelos base hicieron con el texto: un punto de partida común.",
+          "models": [
+            "polymathic-ai/walrus"
+          ]
+        },
+        {
+          "id": "2510.17960",
+          "title": "AION-1: Omnimodal Foundation Model for Astronomical Sciences",
+          "translated": "AION-1: un modelo base de todas las modalidades para la astronomía",
+          "date": "2025-10-20",
+          "what": "Une imágenes, espectros y datos escalares de cinco grandes relevamientos del cielo (más de 200 millones de observaciones) en un solo modelo.",
+          "why": "Un mismo modelo congelado sirve para muchas tareas astronómicas sin entrenar uno por tarea.",
+          "models": [
+            "polymathic-ai/aion-base"
+          ]
+        },
+        {
+          "id": "2611.06910",
+          "title": "FrontierPhysics: Evaluating Agents for End-to-End Physics Research",
+          "translated": "FrontierPhysics: evaluar agentes que hacen investigación en física de punta a punta",
+          "date": "2026-11-04",
+          "what": "56 tareas armadas por 42 físicos a partir de su propia investigación: el agente revisa literatura, planea, experimenta y escribe el artículo.",
+          "why": "Mide si un agente hace investigación correcta y publicable, no si contesta preguntas sueltas."
+        },
+        {
+          "id": "2612.13082",
+          "title": "OpticsLab: Can LLM Agents Run Laboratory Experiments?",
+          "translated": "OpticsLab: ¿pueden los agentes de IA hacer experimentos de laboratorio?",
+          "date": "2026-12-09",
+          "what": "Un laboratorio de óptica simulado, con las imperfecciones de los instrumentos reales, donde el agente debe medir con un presupuesto finito y reportar con barra de error.",
+          "why": "Lleva la evaluación del razonamiento a la mesa del laboratorio, donde un argumento correcto no alcanza."
+        }
+      ]
+    },
+    {
+      "id": "earth",
+      "name": "Clima y Tierra",
+      "icon": "theme",
+      "summary": "El pronóstico del tiempo con IA ya es operativo: el Centro Europeo corre AIFS cuatro veces al día y Google y NVIDIA publican modelos globales que dan muchas versiones posibles del pronóstico para medir la incertidumbre. En el último año llegaron el oleaje y el océano a estos modelos, los pronósticos a escala de kilómetros y los que leen observaciones satelitales directamente. Para imágenes satelitales hay modelos base abiertos (Prithvi, TerraMind, OlmoEarth) que se ajustan a cultivos, inundaciones o bosques; lo que falta es facilidad de uso: preparar los datos sigue siendo lo difícil, y casi todo pide GPU NVIDIA.",
+      "updated": "2026-12-10",
+      "options": [
+        {
+          "goal": "Un pronóstico del tiempo propio para una ciudad",
+          "how": "Tomar los pronósticos abiertos de AIFS, o correr WeatherNext 2 Mini en la Mac con datos de arranque del análisis europeo.",
+          "models": [
+            "ecmwf/aifs-single-2.0",
+            "weathernext-community/weathernext2-mini",
+            "weathernext-community/weathernext2"
+          ]
+        },
+        {
+          "goal": "Mapear cultivos o pérdida de bosque desde satélite",
+          "how": "Ajustar Prithvi-EO 2.0 u OlmoEarth con imágenes Sentinel-2 de la zona y algunas etiquetas; los modelos caben en la Mac, el trabajo es preparar las imágenes.",
+          "models": [
+            "ibm-nasa-geospatial/Prithvi-EO-2.0-300M-TL",
+            "allenai/OlmoEarth-v1-Base",
+            "ibm-esa-geospatial/TerraMind-1.0-base"
+          ]
+        },
+        {
+          "goal": "Detectar inundaciones después de una lluvia fuerte",
+          "how": "El detector de Granite con imagen óptica y radar de Sentinel; para otra región hay que reentrenarlo con eventos locales (sus cuadernos lo muestran).",
+          "models": [
+            "ibm-granite/granite-geospatial-uki-flooddetection"
+          ]
+        },
+        {
+          "goal": "Pronosticar la calidad del aire o el nivel de un río en estaciones",
+          "how": "Atlas-Earth-10M corre en cualquier máquina con series de estaciones; Aurora cubre calidad del aire a escala global.",
+          "models": [
+            "PARADOXAIlabs/atlas-earth-10m",
+            "microsoft/aurora"
+          ]
+        }
+      ],
+      "papers": [
+        {
+          "id": "2609.03582",
+          "title": "WeatherNext 3: Increasing resolution and performance of global weather models with raw observations",
+          "translated": "WeatherNext 3: más resolución y mejor desempeño de los modelos globales del tiempo con observaciones crudas",
+          "date": "2026-09-03",
+          "what": "Un modelo global que da un pronóstico nuevo cada hora leyendo directamente datos de satélites geoestacionarios, no sólo el análisis de siempre.",
+          "why": "Los modelos con IA heredaban los errores del análisis y actualizaban cada 6 horas; este rompe las dos limitaciones."
+        },
+        {
+          "id": "2506.10772",
+          "title": "Skillful joint probabilistic weather forecasting from marginals",
+          "translated": "Pronóstico probabilístico conjunto del tiempo a partir de marginales",
+          "date": "2025-06-12",
+          "what": "FGN, el método detrás de WeatherNext 2: genera las versiones del pronóstico perturbando el propio modelo y se entrena para acertar en cada lugar.",
+          "why": "Es simple, escala bien y superó a los modelos de conjunto de su momento.",
+          "models": [
+            "weathernext-community/weathernext2",
+            "weathernext-community/weathernext2-mini"
+          ]
+        },
+        {
+          "id": "2604.25559",
+          "title": "Representing the Surface Ocean in ECMWF's data-driven forecasting system AIFS",
+          "translated": "Representar el océano superficial en el sistema de pronóstico basado en datos AIFS del ECMWF",
+          "date": "2026-04-28",
+          "what": "Extiende AIFS para pronosticar juntos la atmósfera y la superficie del océano, con olas y hielo marino, en un solo modelo.",
+          "why": "Abre usos marítimos y es la base del oleaje que AIFS v2 ya pronostica en operación.",
+          "models": [
+            "ecmwf/aifs-single-2.0"
+          ]
+        },
+        {
+          "id": "2606.31248",
+          "title": "Scaling Storm-Resolving Atmospheric AI Simulation to the Entire Planet",
+          "translated": "Llevar al planeta entero la simulación con IA de la atmósfera que resuelve tormentas",
+          "date": "2026-06-30",
+          "what": "STRATA, el primer emulador con IA de la atmósfera global a escala de kilómetros, donde se ven las tormentas una por una.",
+          "why": "La simulación física equivalente cuesta del orden de un megavatio-hora por día simulado en supercomputadoras.",
+          "models": [
+            "nvidia/strata"
+          ]
+        },
+        {
+          "id": "2504.11171",
+          "title": "TerraMind: Large-Scale Generative Multimodality for Earth Observation",
+          "translated": "TerraMind: multimodalidad generativa a gran escala para observación de la Tierra",
+          "date": "2025-04-15",
+          "what": "Un modelo que aprende de nueve tipos de dato satelital a la vez y puede generar uno a partir de otro.",
+          "why": "Primer modelo generativo de cualquier tipo de dato a cualquier otro para observación de la Tierra, con buen desempeño con pocas etiquetas.",
+          "models": [
+            "ibm-esa-geospatial/TerraMind-1.0-base"
+          ]
+        },
+        {
+          "id": "2611.39922",
+          "title": "Vernier: Learning to Resolve Subkilometer Surface Weather from Observations",
+          "translated": "Vernier: aprender el tiempo en superficie por debajo del kilómetro a partir de observaciones",
+          "date": "2026-11-29",
+          "what": "Corrige y afina pronósticos de 3 km a una grilla de 100 m (temperatura, punto de rocío y viento), aprendiendo sólo de estaciones meteorológicas.",
+          "why": "Incendios, agricultura y calor urbano necesitan el tiempo calle por calle, que los modelos operativos no dan."
+        },
+        {
+          "id": "2610.18845",
+          "title": "The Last Remote Sensing Model Built by Humans? Casting Any Earth Observation Task as Recursive Self-Improvement",
+          "translated": "¿El último modelo de teledetección hecho por humanos? Toda tarea de observación de la Tierra como automejora recursiva",
+          "date": "2026-10-13",
+          "what": "Muestra que un agente de programación general puede construir y mejorar solo un modelo satelital si se le da qué puede usar y cómo se verifica el éxito.",
+          "why": "Cambia quién hace el trabajo: el experto define la verificación y el agente entrena."
+        },
+        {
+          "id": "2608.03804",
+          "title": "How Usable Are Geospatial Foundation Models? A Systematic Evaluation of 89 Models",
+          "translated": "¿Qué tan usables son los modelos base geoespaciales? Una evaluación sistemática de 89 modelos",
+          "date": "2026-08-11",
+          "what": "Evalúa 89 modelos satelitales por lo que le importa a quien los usa: acceso, ajuste, transparencia, comunidad, permanencia, idiomas y uso sin conexión.",
+          "why": "Sirve de mapa para elegir modelo si uno no es del área: la precisión en benchmarks no dice si se puede usar."
+        }
+      ]
+    }
+  ]
+}

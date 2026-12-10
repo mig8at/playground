@@ -1,0 +1,270 @@
+// Muelle: los repos de la Mac como los quiere ver Miguel (2026-12-10), sin la mezcla de VS Code o Antigravity.
+//
+// A la izquierda, los repos de ~/Desktop/CREDITOP/github (y my-tools) con su rama, si están atrasados o adelantados y
+// si tienen cambios, y a la derecha de cada uno el botón para ponerlo al día. Ni las copias (worktrees) ni los clones
+// de knowledge (~/Desktop/CREDITOP/main-clones) se listan.
+// Abajo, la consola: shells de verdad, en pestañas, que arrancan en my-tools.
+//
+// Lo que hay que saber antes de tocarlo:
+//
+//   - Leer el estado no toca nada ni sale a la red: `git status` con GIT_OPTIONAL_LOCKS=0 (git.go). Hablan con GitHub
+//     «Traer» (POST /api/fetch: `git fetch`, no toca el working tree) y «Poner al día» (POST /api/update: fetch y, si
+//     sólo le faltan commits, avance rápido de la rama; nunca mezcla ni reescribe).
+//   - La consola es una shell con TUS permisos: por eso la API exige Host localhost (contra DNS rebinding), el websocket
+//     rechaza otro origen y lo que crea o cierra una shell pide la cabecera X-Repos (una página cualquiera no la puede
+//     mandar sin preflight).
+//
+// La API (:5281) la sirve este proceso; la interfaz (:5280) es Vite con proxy a /api (también el websocket).
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"flag"
+	"log"
+	"net"
+	"net/http"
+	"os"
+	"os/signal"
+	"path/filepath"
+	"sync"
+	"syscall"
+	"time"
+
+	"github.com/coder/websocket"
+)
+
+type server struct {
+	scanner *scanner
+	home    string // donde arranca la consola: my-tools
+	terms   *terms
+
+	mu   sync.Mutex
+	last *Scan
+}
+
+func main() {
+	serve := flag.String("serve", "127.0.0.1:5281", "host:puerto de la API")
+	root := flag.String("root", "", "la carpeta de los repos (por defecto ~/Desktop/CREDITOP/github)")
+	ignored := flag.String("ignored", "", "la carpeta que NO se lista (por defecto ~/Desktop/CREDITOP/main-clones)")
+	flag.Parse()
+
+	home, _ := os.UserHomeDir()
+	creditop := filepath.Join(home, "Desktop", "CREDITOP")
+	if *root == "" {
+		*root = filepath.Join(creditop, "github")
+	}
+	if *ignored == "" {
+		*ignored = filepath.Join(creditop, "main-clones")
+	}
+	// Se arranca desde la raíz de my-tools (`cd .. && go run ./repos/server`).
+	cwd, _ := os.Getwd()
+	mytools := cwd
+	if out, err := gitOut(context.Background(), cwd, "rev-parse", "--show-toplevel"); err == nil && out != "" {
+		mytools = out
+	}
+
+	s := &server{scanner: &scanner{root: *root, extra: []string{mytools}, ignored: *ignored}, home: mytools, terms: newTerms()}
+
+	ln, err := net.Listen("tcp", *serve)
+	if err != nil {
+		log.Fatal(err)
+	}
+	srv := &http.Server{Handler: s.routes(), ReadHeaderTimeout: 10 * time.Second}
+	go func() {
+		sig := make(chan os.Signal, 1)
+		signal.Notify(sig, syscall.SIGINT, syscall.SIGTERM)
+		<-sig
+		s.terms.closeAll()
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		defer cancel()
+		_ = srv.Shutdown(ctx)
+	}()
+	log.Printf("repos: API en http://%s · repos de %s · consola en %s", *serve, *root, mytools)
+	if err := srv.Serve(ln); err != nil && err != http.ErrServerClosed {
+		log.Fatal(err)
+	}
+}
+
+func (s *server) routes() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /api/repos", s.getRepos)
+	mux.HandleFunc("POST /api/fetch", s.postFetch)
+	mux.HandleFunc("POST /api/update", s.postUpdate)
+	mux.HandleFunc("GET /api/terms", s.getTerms)
+	mux.HandleFunc("POST /api/terms", s.postTerm)
+	mux.HandleFunc("DELETE /api/terms/{id}", s.deleteTerm)
+	mux.HandleFunc("GET /api/terms/{id}/ws", s.attachTerm)
+	return onlyLocal(mux)
+}
+
+// onlyLocal: sólo la atiende quien la llama por localhost; y lo que cambia algo pide X-Repos.
+func onlyLocal(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		host := r.Host
+		if h, _, err := net.SplitHostPort(host); err == nil {
+			host = h
+		}
+		if host != "localhost" && host != "127.0.0.1" {
+			http.Error(w, "sólo localhost", http.StatusForbidden)
+			return
+		}
+		if (r.Method == http.MethodPost || r.Method == http.MethodDelete) && r.Header.Get("X-Repos") != "1" {
+			http.Error(w, "falta X-Repos", http.StatusForbidden)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func writeJSON(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(v)
+}
+
+// getRepos: el último escaneo si tiene menos de 5 s (dos pestañas que preguntan a la vez no escanean dos veces).
+func (s *server) getRepos(w http.ResponseWriter, r *http.Request) {
+	s.mu.Lock()
+	last := s.last
+	s.mu.Unlock()
+	if last != nil && r.URL.Query().Get("fresh") == "" {
+		if t, err := time.Parse(time.RFC3339, last.ScannedAt); err == nil && time.Since(t) < 5*time.Second {
+			writeJSON(w, http.StatusOK, last)
+			return
+		}
+	}
+	scan := s.scanner.scan(r.Context())
+	s.mu.Lock()
+	s.last = &scan
+	s.mu.Unlock()
+	writeJSON(w, http.StatusOK, scan)
+}
+
+// postFetch trae origin de un repo ({"path": …}) o de todos (sin path).
+func (s *server) postFetch(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Path string `json:"path"`
+	}
+	_ = json.NewDecoder(r.Body).Decode(&body)
+	targets := s.targets(body.Path)
+	if body.Path != "" && len(targets) == 0 {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "no es uno de los repos de la lista"})
+		return
+	}
+	errs := map[string]string{}
+	var mu sync.Mutex
+	var wg sync.WaitGroup
+	sem := make(chan struct{}, 6)
+	for _, c := range targets {
+		wg.Add(1)
+		go func(c string) {
+			defer wg.Done()
+			sem <- struct{}{}
+			defer func() { <-sem }()
+			if err := fetch(r.Context(), c); err != nil {
+				mu.Lock()
+				errs[filepath.Base(c)] = err.Error()
+				mu.Unlock()
+			}
+		}(c)
+	}
+	wg.Wait()
+	s.mu.Lock()
+	s.last = nil
+	s.mu.Unlock()
+	writeJSON(w, http.StatusOK, map[string]any{"fetched": len(targets) - len(errs), "errors": errs})
+}
+
+// targets: el repo pedido, si es uno de la lista (nada fuera de ella se toca), o todos sin path.
+func (s *server) targets(path string) []string {
+	var out []string
+	for _, c := range s.scanner.clones() {
+		if path == "" || c == path {
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
+// postUpdate pone al día un repo ({"path": …}) o todos (sin path): por cada uno, qué pasó (git.go, update). De a 4,
+// para no abrir 35 conexiones a GitHub a la vez.
+func (s *server) postUpdate(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Path string `json:"path"`
+	}
+	_ = json.NewDecoder(r.Body).Decode(&body)
+	targets := s.targets(body.Path)
+	if body.Path != "" && len(targets) == 0 {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "no es uno de los repos de la lista"})
+		return
+	}
+	results := map[string]Update{}
+	var mu sync.Mutex
+	var wg sync.WaitGroup
+	sem := make(chan struct{}, 4)
+	for _, c := range targets {
+		wg.Add(1)
+		go func(c string) {
+			defer wg.Done()
+			sem <- struct{}{}
+			defer func() { <-sem }()
+			u := update(r.Context(), c)
+			mu.Lock()
+			results[filepath.Base(c)] = u
+			mu.Unlock()
+		}(c)
+	}
+	wg.Wait()
+	s.mu.Lock()
+	s.last = nil
+	s.mu.Unlock()
+	writeJSON(w, http.StatusOK, map[string]any{"results": results})
+}
+
+func (s *server) getTerms(w http.ResponseWriter, r *http.Request) {
+	out := []map[string]any{}
+	for _, t := range s.terms.list() {
+		out = append(out, t.view())
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"home": s.home, "terms": out})
+}
+
+func (s *server) postTerm(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Cwd        string `json:"cwd"`
+		Cols, Rows int
+	}
+	_ = json.NewDecoder(r.Body).Decode(&body)
+	t, err := s.terms.start(cleanCwd(body.Cwd, s.home), body.Cols, body.Rows)
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, t.view())
+}
+
+func (s *server) deleteTerm(w http.ResponseWriter, r *http.Request) {
+	if !s.terms.close(r.PathValue("id")) {
+		http.NotFound(w, r)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *server) attachTerm(w http.ResponseWriter, r *http.Request) {
+	t := s.terms.get(r.PathValue("id"))
+	if t == nil {
+		http.NotFound(w, r)
+		return
+	}
+	// Sin OriginPatterns, Accept rechaza un Origin que no sea el mismo host: una página de afuera no se engancha.
+	conn, err := websocket.Accept(w, r, nil)
+	if err != nil {
+		return
+	}
+	conn.SetReadLimit(1 << 20)
+	defer conn.CloseNow()
+	t.attach(r.Context(), conn)
+}
+

@@ -76,3 +76,47 @@ func TestResearchFileIsValid(t *testing.T) {
 		t.Fatal("una idea que cita un favorito que no existe tenía que fallar")
 	}
 }
+
+func TestMondayOf(t *testing.T) {
+	for key, want := range map[string]string{"2026-W49": "2026-11-30", "2026-W01": "2025-12-29", "2026-W53": "2026-12-28", "2027-W01": "2027-01-04"} {
+		got, err := mondayOf(key)
+		if err != nil || got.Format("2006-01-02") != want {
+			t.Errorf("mondayOf(%s) = %s, %v; quería %s", key, got.Format("2006-01-02"), err, want)
+		}
+	}
+	for _, bad := range []string{"2026-49", "W49", "2025-W53", "2026-W00"} {
+		if _, err := mondayOf(bad); err == nil {
+			t.Errorf("mondayOf(%s) no falló", bad)
+		}
+	}
+}
+
+func TestFieldsFileIsValid(t *testing.T) {
+	favs, err := loadFavorites("../favorites.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	f, err := loadFields("../fields.json", favs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(f.Fields) == 0 {
+		t.Fatal("fields.json sin áreas")
+	}
+	// un favorito con un área que no existe se rechaza
+	bad := append([]Favorite{}, favs...)
+	bad[0].Field = "no-existe"
+	if _, err := loadFields("../fields.json", bad); err == nil {
+		t.Fatal("aceptó un favorito con un área que no existe")
+	}
+}
+
+func TestReposFileIsValid(t *testing.T) {
+	r, err := loadRepos("../repos.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(r.Categories) == 0 || len(r.Repos) == 0 {
+		t.Fatal("repos.json sin categorías o sin repos")
+	}
+}

@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Campañas de WhatsApp del backoffice",
   "summary": "Cómo se crea una campaña (la pantalla limpia el CSV, el servidor no; crear y lanzar son dos pasos, crear no es atómico), cómo la envía messaging-service con Temporal de a un destinatario, por qué relanzar sólo manda pendientes y dónde puede repetirse un envío, cómo se deduce el estado, qué frena el lanzamiento y qué datos personales quedan en logs.",
-  "reviewedAt": "2026-12-01T13:48:11+00:00",
+  "reviewedAt": "2026-12-10T22:04:28+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -172,8 +172,8 @@
     {
       "repo": "messaging-service",
       "path": "internal/core/usecases/campaign/send_campaign.go",
-      "commit": "4590ac42809ca2d821c45d1e00c31521a315f70f",
-      "blob": "d05e7dde34db8b23ad7c9a08f6e372441620cf67",
+      "commit": "fde88daf8525a9fae95d79c6a3a2c39f5d128ca4",
+      "blob": "324d78b08ec8aff9735dd2e980d61ad6308ae526",
       "sections": [
         "messaging-service-envia-la-cola-de-a-un-destinatario",
         "relanzar-solo-manda-pendientes-salvo-el-item-que-no-llego-a-escribirse",
@@ -261,8 +261,8 @@
     {
       "repo": "messaging-service",
       "path": "cmd/http-server/main.go",
-      "commit": "4590ac42809ca2d821c45d1e00c31521a315f70f",
-      "blob": "43bcca1392ac5d3ee2b5025c350db3fa3e721465",
+      "commit": "fde88daf8525a9fae95d79c6a3a2c39f5d128ca4",
+      "blob": "17c586df83883a6199b968a643da7a855fe148c9",
       "sections": [
         "que-frena-el-lanzamiento"
       ]
@@ -270,8 +270,8 @@
     {
       "repo": "messaging-service",
       "path": "internal/core/usecases/messaging/send_message.go",
-      "commit": "4590ac42809ca2d821c45d1e00c31521a315f70f",
-      "blob": "a36813f4fcb49380a6a04fd729c975e47fe0cb7f",
+      "commit": "fde88daf8525a9fae95d79c6a3a2c39f5d128ca4",
+      "blob": "4f9c7b70f52e451e4208a16426bd8def706762fc",
       "sections": [
         "messaging-service-envia-la-cola-de-a-un-destinatario",
         "el-estado-de-la-campana-es-una-deduccion-sobre-la-cola",
@@ -412,8 +412,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Backoffice/routes/backoffice.php",
-      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
-      "blob": "9e8a7525d1c1b07727e1880493348f6f04f11f32",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "1503674dc8f899924f59465ce7a2748ccbb8a4b4",
       "sections": [
         "la-pantalla-limpia-el-archivo-y-el-servidor-lo-toma-como-viene"
       ]

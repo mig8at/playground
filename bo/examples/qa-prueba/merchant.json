@@ -1,0 +1,17 @@
+{
+  "merchant": {"name": "Tienda Prueba Miguel", "country": "Colombia", "industry": "Celulares", "size": "Pequeño", "nit": "900555111",
+               "description": "Comercio de prueba: una sede física y una tienda VTEX, con su entidad CreditopX", "logo": "logo.png"},
+  "lenders": [
+    {"lender": "Prueba Miguel X", "costs": {"iva": 19, "admin_pct": 1}}
+  ],
+  "branches": [
+    {"name": "Sede Centro", "type": "physical", "city": "Bogotá", "address": "Cra 7 # 32-16", "whatsapp": "+573004445588"}
+  ],
+  "ecommerce": [
+    {"name": "Tienda Online", "url": "https://tiendapruebamiguel.myvtex.com", "platform": "vtex"}
+  ],
+  "test_advisor": true,
+  "flags": {"collect_expedition_date": true, "collect_employment_info": true},
+  "datacredito": {"frequency": "always", "trigger": "derived"},
+  "extras": {"device_locking": false}
+}

@@ -1,7 +1,7 @@
 # Cómo entra y se aplica un pago CreditopX
 
 Qué hace el código cuando entra dinero a un crédito CreditopX: cómo se reparte, qué registros escribe y
-por qué canal llega (pasarela Wompi, caja de Pullman). Describe `legacy-backend` y `legacy-application` en las
+por qué canal llega (pasarela Wompi, el registro en la caja del comercio, caja de Pullman). Describe `legacy-backend` y `legacy-application` en las
 refs de `sources.json`. No describe la causación nocturna (está en `creditopx-portfolio-servicing`) ni
 los recordatorios (están en `weekly-collection-reminders`), ni certifica qué canal, credencial o
 interruptor está activo en un ambiente.
@@ -160,20 +160,33 @@ etiqueta neutra de `clientLabel` (`config('creditop_x_states.client_label')`, «
 
 ## Wompi: consulta de estado y reconciliación
 
-`Wompi::updateStatus` consulta a Wompi por la referencia y aplica el pago sólo al pasar a APPROVED: sale
-si el estado ya era APPROVED o si ya hay registro con esa transacción, y no mira `concept` para aplicar.
-Tipo 1 de `creditop_x_payment_type_id` es cuota inicial; si no, cuota de consumo o pago de cupo. Es el
-camino de las transacciones de legacy-application (sin `concept`), por su poller. Para consultar Wompi
-necesita la credencial de la sucursal que firmó el cobro, porque Wompi sólo devuelve la transacción con
-esa llave: en una solicitud, su sucursal; en un cupo rotativo, legacy-application sí mira `concept`. Con
-`concept` (la creó legacy-backend) toma la sucursal de la utilización más reciente del cupo; sin él, la
-primera sucursal del aliado, y ninguna si el cupo no tiene aliado. Sin sucursal lanza
-`ModelNotFoundException`, como un aliado sin pasarela. En legacy-backend también lo llaman el
-`GET {reference}/status` del flujo nuevo (con la transacción en PENDING desde hace más de 20 s, como
-mucho una consulta cada 15 s por transacción) y la cuota inicial. Entre los intentos que Wompi devuelve
-para la referencia, legacy-backend decide por el aprobado si hay alguno (si no, el primero de la lista) y
-toma de él estado y monto; legacy-application lee siempre el primero. `app:reconcile-wompi-transactions` de
-legacy-backend reconsulta los PENDING de las últimas horas, pero no está agendado.
+`Wompi::updateStatus` consulta a Wompi por la referencia y delega lo que guarda y aplica en `recordQueriedStatus`: el pago
+se aplica sólo al pasar a APPROVED, y sale si el estado ya era APPROVED o si ya hay registro con esa transacción. No mira
+`concept` para aplicar. Tipo 1 de `creditop_x_payment_type_id` es cuota inicial; si no, cuota de consumo o pago de cupo.
+Es el camino de las transacciones de legacy-application (sin `concept`), por su poller.
+
+`recordQueriedStatus` corre bajo `lockForUpdate` de la fila de `payment_gateway_transactions` (y del cupo, si es
+rotativo), como el webhook; la consulta a Wompi queda fuera del lock. El estado previo se lee después del lock, así que
+dos actores concurrentes no aplican el mismo pago, y una consulta por referencia no saca una transacción de APPROVED
+(`PaymentStatusTransition::leavesApproval`). La cuota inicial se asienta en ese mismo nivel y la aplicación del pago va en
+una transacción anidada: si ésta falla, el APPROVED queda guardado y el error se relanza afuera. Los DECLINED, VOIDED y
+ERROR disparan `BackgroundJobResolved` sólo al cambiar de estado.
+
+Para consultar Wompi necesita la credencial de la sucursal que firmó el cobro (`credentialFor`), porque Wompi sólo
+devuelve la transacción con esa llave: en una solicitud, su sucursal; en un cupo rotativo, legacy-application sí mira
+`concept`. Con `concept` (la creó legacy-backend) toma la sucursal de la utilización más reciente del cupo; sin él, la
+primera sucursal del aliado, y ninguna si el cupo no tiene aliado. Sin sucursal lanza `ModelNotFoundException`, como un
+aliado sin pasarela.
+
+En legacy-backend también lo llaman el `GET {reference}/status` del flujo nuevo (con la transacción en PENDING desde hace
+más de 20 s, como mucho una consulta cada 15 s por transacción; ese cooldown sólo espacia las consultas, el lock de fila
+es el que protege el doble cobro) y la cuota inicial. Además, `queryForWatch` lo usa el vigilante de pagos de
+loan-servicing (rutas `api/internal/wompi-watch`): consulta con timeout, distingue `found`, `not_found` y `failed`, y
+reporta si queda algún intento PENDING sin aprobado, pero guarda y aplica por `recordQueriedStatus`.
+
+Entre los intentos que Wompi devuelve para la referencia, legacy-backend decide por el aprobado si hay alguno (si no, el
+primero de la lista) y toma de él estado y monto; legacy-application lee siempre el primero.
+`app:reconcile-wompi-transactions` de legacy-backend reconsulta los PENDING de las últimas horas, pero no está agendado.
 
 ## Cuota inicial
 
@@ -195,6 +208,59 @@ Al aprobarse, los dos monolitos recalculan sobre `original_amount`: costos admin
 (original − pagado) × porcentaje de la entidad en ese comercio, y `amount` = (original − pagado) +
 costos. legacy-backend, además, omite el recálculo si falta `original_amount` y registra el pago como
 tipo 7.
+
+## El comercio registra el pago en su caja
+
+Además de pagar solo en línea (Wompi, abajo), el cliente puede pagar una cuota en la **caja del comercio**: en
+CreditopX el comercio es el dueño del crédito y puede recibir la plata en el punto de venta. Un usuario del comercio la
+registra en el portal de comercio de legacy-application, con el botón «Registrar pago» del detalle del crédito (ya
+otorgado: no es parte del wizard ni de la cuota inicial). El mismo botón está en la vista del admin de Creditop.
+Sólo existe en application: legacy-backend no tiene ese registro ni el permiso que lo abre.
+
+Qué tiene que pasar para que el botón aparezca (`canRegisterPayment` en la vista admin; la misma condición en línea en
+la del comercio):
+
+- el saldo del crédito supera el residual de la entidad (5.000 si no tiene), `register_status = 1` y, en la vista
+  admin, que no sea una utilización de cupo rotativo;
+- **`enableCollection`**: el controlador lo lee de `lenders_by_allieds.enable_collection` del par comercio × entidad del
+  crédito (si no hay fila, `true`). Apagado, nadie del comercio ve el botón. Se edita en el admin viejo (switch
+  «Habilitar recaudo» de la entidad del comercio) y en el backoffice nuevo (la entidad del comercio, grupo
+  «Comportamiento», en `MerchantSectionsService`);
+- el permiso Spatie **`register creditop x payments`**: sin él no se pinta el botón del diálogo y las rutas de registro
+  y de OTP lo exigen (`can:` en `routes/customer.php` y `routes/admin.php`).
+
+Quién tiene el permiso lo decide `CreditopXMerchantAccess`: lo da a Comercial (perfil 4), Superadmin de comercio (6) y
+Admin de comercio (7) de todo comercio con una entidad CreditopX o de cupo rotativo (`response_type` 2 o 3), y los
+observers lo recalculan. La única excepción es el setting `creditop_x_allieds_without_comercial_payments`, una lista de
+`allied_id` a cuyos **Comerciales** se les quita (con él, «bajar el valor de las próximas cuotas»). Esa lista sólo la
+cambia el comando `creditopx:register-payment-permission --allied= --revoke|--grant`: no hay pantalla. Para los
+perfiles 6 y 7 un retiro no dura, porque la regla se lo devuelve.
+
+El diálogo pide monto y medio de pago; los medios salen de `CreditopXLenderPaymentMethod` de la entidad. Antes de
+registrar le manda un código al cliente para que lo confirme; se lo saltan quien tenga `register payments without otp`
+y la entidad 160 (fijo en el código). El registro aplica el pago con `processPayment` (la misma cascada de arriba);
+para la entidad 77 va por el camino pendiente de la caja de Pullman (abajo).
+
+### Qué queda registrado y qué no hace el sistema con eso
+
+El registro desde el portal no le pasa el medio de pago elegido en el diálogo a `processPayment`: el pago queda en
+`creditop_x_payment_register` con `payment_method = 'Cajas'` (lo que toma cualquier pago con usuario que registra;
+sin él, `'PSE'`). Con él quedan tres datos de sucursal y de persona:
+
+- `allied_branch_id`: la sucursal **del crédito** (si el crédito no tiene, 17);
+- `received_by_user_id`: el usuario que lo registró;
+- `received_allied_branch_id`: la sucursal **propia de ese usuario** (`User::ownAlliedBranchId`), que puede no ser la del crédito.
+
+`'Caja comercio'` es otra cosa: la cuota inicial pagada en la tienda (`STORE_INITIAL_FEE_METHOD`, `payment_type_id = 7`).
+
+**Ningún código de los dos monolitos liquida esos pagos con el comercio.** Nadie calcula una comisión sobre lo
+recaudado ni un giro o un cobro al comercio a partir de `'Cajas'`: fuera de aplicar el pago y emitir el comprobante,
+ese valor sólo lo leen las vistas del detalle y el comando de pendientes de Pullman. La única comisión guardada es
+`lenders_by_allieds.comission_percentage` (comercio × entidad), y `UserRequest::getCommissionValueAttribute` la aplica
+sobre el **monto del crédito** (`final_amount`), no sobre lo recaudado. Lo que sí hay son los reportes de recaudo del
+admin: `PaymentCollectReportExport` (medio de pago y referencia por pago; su «Monto retenido» es lo pagado que no se
+aplicó a nada) y `CollectionReportExport` («Punto de venta donde se recibió» y el asesor que lo recibió). Si la plata
+recibida en caja se concilia con el comercio, se hace fuera del sistema con esos reportes.
 
 ## Pago en caja de Pullman
 

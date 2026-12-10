@@ -162,21 +162,33 @@ Credifamilia, Wompi ni Deceval. Las listas son sólo sugerencia: la validación 
 ## El token de una tienda ecommerce
 
 Una sucursal ecommerce no usa estas tablas para autenticar a la tienda: tiene una fila en `allied_ecommerce_credentials`
-cuyo campo `credential` es el token que la tienda presenta. Se genera al crear la sucursal, en legacy-backend
-(`AlliedManagementService::storeEcommerceCredential` y, desde el backoffice, `Modules/Backoffice` `EcommerceBranchCreator::create`)
-y en legacy-application (`EcommerceBranchCreator::create`), como `bin2hex($allied->id . $branch->hash . date('Y-m-d'))`:
-es la codificación hexadecimal, reversible, del id del comercio, el hash de la sucursal y la fecha de creación; no
-lleva ningún componente aleatorio. El hash de la sucursal, si no se pasa uno, es `hash('crc32', date('Y-m-d H:i:s'))`
-del momento de creación, y viaja como `partner_id` en rutas públicas del onboarding (`commerce/type/{partner_id}`,
-`ecommerce-request/create/{partner_id}`). A diferencia de `customer_key`, `customer_secret` y `headers`, el token no
-está cifrado ni oculto al serializar. En el código revisado sólo se escribe al crear la sucursal: no se rota. La
-validación (`findValidCredential` en legacy-backend; los controladores VTEX y WooCommerce en legacy-application)
-compara por igualdad la sucursal y el token.
+cuyo campo `credential` es el token que la tienda presenta. Cómo se genera depende de por dónde se crea la sucursal. En
+legacy-backend con `AlliedManagementService::storeEcommerceCredential` y con el `EcommerceBranchCreator::create` de
+`Modules/Backoffice` (que hoy sólo usa `TestAdvisorProvisioner`, para la sucursal ecommerce del asesor de prueba), y en
+legacy-application con `EcommerceBranchCreator::create`, es `bin2hex($allied->id . $branch->hash . date('Y-m-d'))`: la
+codificación hexadecimal, reversible, del id del comercio, el hash de la sucursal y la fecha de creación, sin ningún
+componente aleatorio. El hash de la sucursal, si no se pasa uno, es `hash('crc32', date('Y-m-d H:i:s'))` del momento
+de creación. La tienda que se da de alta desde el backoffice de legacy-backend (`MerchantEcommerceController::store`,
+`POST merchants/{merchant}/ecommerce`, con `MerchantEcommerceWriter::crear`) recibe en cambio un token aleatorio,
+`bin2hex(random_bytes(32))`, y un hash aleatorio de ocho caracteres hexadecimales (`bin2hex(random_bytes(4))`, sin
+repetir uno existente): ni uno ni otro se deducen del comercio ni de la fecha.
 
-Al crear esa sucursal, las entidades que se le activan (`LendersByAlliedBranch::switchOn` y la copia de reglas) salen
-de `LenderAlliedCredential` vigente (`status = 1`, por el scope global `credencialVigente` que los dos monolitos
-declaran igual). El filtro de tipo difiere: `AlliedManagementService::storeEcommerceCredential` filtra
+El hash viaja como `partner_id` en rutas públicas del onboarding (`commerce/type/{partner_id}`,
+`ecommerce-request/create/{partner_id}`). A diferencia de `customer_key`, `customer_secret`, `headers` y
+`signing_secret`, el token no está cifrado ni oculto al serializar. Las creaciones derivadas sólo lo escriben al crear la
+sucursal; en el backoffice, la baja de la tienda (`MerchantEcommerceWriter::remove`) lo reemplaza por otro aleatorio y
+apaga la sucursal, así que el token que tenía el comercio deja de servir. La validación (`findValidCredential` en
+legacy-backend, que `EcommerceRequestService` corre antes de deserializar el pedido; los controladores VTEX y
+WooCommerce en legacy-application) compara por igualdad la sucursal y el token. `POST api/ecommerce/payment-link` de
+legacy-backend no acepta este token: pide un token Sanctum cuyo dueño es la sucursal, con la ability `ecommerce`
+(`EnsureEcommerceToken`; lo emite `EcommerceTokenIssuer`).
+
+Al crear esa sucursal por las vías derivadas, las entidades que se le activan (`LendersByAlliedBranch::switchOn` y la
+copia de reglas) salen de `LenderAlliedCredential` vigente (`status = 1`, por el scope global `credencialVigente` que los
+dos monolitos declaran igual). El filtro de tipo difiere: `AlliedManagementService::storeEcommerceCredential` filtra
 `where('allied_type', Allied::class)` y toma `->distinct()->get(['lender_id'])`, mientras que los dos
 `EcommerceBranchCreator::create` (el del backoffice de legacy-backend y el de legacy-application) consultan sólo por
 `allied_id` sin filtrar `allied_type`, así que cuentan toda fila activa cuyo `allied_id` coincida con el id del
-comercio, sea de comercio o de una sucursal con ese mismo número.
+comercio, sea de comercio o de una sucursal con ese mismo número. `MerchantEcommerceWriter::crear` no mira credenciales:
+prende las entidades asociadas al comercio en `lenders_by_allieds` (asociación y entidad con `status = 1`) y les copia
+las reglas base con `ReglasBaseDelPar::copiarA`.

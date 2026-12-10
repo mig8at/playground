@@ -2,13 +2,13 @@
   "version": 1,
   "title": "Identidad: coincidencia y adopción de nombres",
   "summary": "Códigos de TusDatos, adopción de Ágil Data y Mareigua, la cascada web y la móvil, kyc_name_checks, la reparación por lotes y los límites de la comparación de nombres.",
-  "reviewedAt": "2026-11-25T14:12:19+00:00",
+  "reviewedAt": "2026-12-10T22:04:28+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
       "path": "Modules/Identity/App/Services/TusDatosService.php",
-      "commit": "117399f0c44ecbcfbe0a230a4546fa1744c273b4",
-      "blob": "261c14566e9f83f90ab0a932b61c13b978e2f3e2",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "18663abab54c0fa55276ae88fb00c0431be099c8",
       "sections": [
         "tusdatos-distingue-ausencia-de-desacuerdo-para-cedula",
         "un-no-match-de-nombres-no-rechaza-solo-la-cascada-sigue-a-tusdatos",
@@ -67,8 +67,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/OnboardingService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "9eb30ef824b901dbb2aa4ea5997c4cf222709c35",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "bbae05838ba57006293afcbb377fe5484c40e004",
       "sections": [
         "un-no-match-de-nombres-no-rechaza-solo-la-cascada-sigue-a-tusdatos",
         "el-registro-movil-corta-en-el-primer-veredicto"
@@ -104,8 +104,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/MobileOnboardingV1/App/Services/UpdateInfoService.php",
-      "commit": "523fde4afd87096a30e58df742a5ab79fa673b7d",
-      "blob": "5bd7d72c92ba07752383da70fc28dd34ca058e51",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "889dd9273456f0436049e14ad46e98058dd3d2ab",
       "sections": [
         "el-registro-movil-corta-en-el-primer-veredicto"
       ]

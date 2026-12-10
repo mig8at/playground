@@ -2,7 +2,7 @@
   "version": 1,
   "title": "CreditopX: alta de una entidad y por qué no aparece",
   "summary": "Qué filas necesita una entidad CreditopX (plantilla de reglas y copias por sucursal, regla de datacrédito sin sucursal, perfiles por priority, proveedor de identidad order 1) y cómo leer hard_rules, la razón de available-quota, el rechazo de la autorización sin categoría y users_category_log para saber por qué un cliente no la vio, la vio sin cupo o no pudo autorizar.",
-  "reviewedAt": "2026-12-01T13:48:11+00:00",
+  "reviewedAt": "2026-12-10T22:04:28+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -109,8 +109,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Backoffice/routes/backoffice.php",
-      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
-      "blob": "9e8a7525d1c1b07727e1880493348f6f04f11f32",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "1503674dc8f899924f59465ce7a2748ccbb8a4b4",
       "sections": [
         "alta-plantilla-copias-y-perfiles"
       ]
@@ -174,8 +174,8 @@
     {
       "repo": "legacy-backend",
       "path": "app/Models/Lender.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "f48f93276ab82508ca53e85d196eebfbf4841c98",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "8d903c9e1a1699f4bfc410aed61ae0fdbe73d53e",
       "sections": [
         "identidad-y-nit"
       ]
@@ -219,8 +219,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/lenders/LenderListingService.php",
-      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
-      "blob": "a9a26b7b07ce039e4ff4e39f5c437273a5339247",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "8818a116686e661517bc70f0d867463058b45175",
       "sections": [
         "dos-puertas-evaluan-la-misma-politica",
         "diagnostico-no-salio-en-el-listado",
@@ -231,8 +231,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/routes/api.php",
-      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
-      "blob": "ba71cf99185977c39d1f556e48d1c6aa71f0f747",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "24df221eac450f8be0974c92d9a63e587c96a484",
       "sections": [
         "dos-puertas-evaluan-la-misma-politica"
       ]
@@ -270,8 +270,8 @@
     {
       "repo": "legacy-backend",
       "path": "app/Models/User.php",
-      "commit": "dd1365e85b9cf825bc46991e0b513630c1a74da1",
-      "blob": "0c0a94200d800005f15b218b4fc5d54dfab0eb71",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "e081215fbbfca86e7e35dade8ac765a938e7d528",
       "sections": [
         "sin-buro-sin-categoria-y-la-autorizacion-rechaza"
       ]
@@ -289,8 +289,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Services/LoanAuthorizationService.php",
-      "commit": "df3e36bacd1428c45f3f43955b300758bba31f1c",
-      "blob": "dde00897fe8a52c937bca6b0b479079c8f08dd60",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "70b7534d3124a9af658fc14557f50202237cf675",
       "sections": [
         "sin-buro-sin-categoria-y-la-autorizacion-rechaza"
       ]

@@ -2,7 +2,7 @@
   "version": 1,
   "title": "De dónde sale cada credencial de una entidad",
   "summary": "Las dos tablas de credenciales (lender_allied_credentials y risk_central_credentials), el orden en que cada monolito busca la fila, qué integraciones leen certificados y cómo (y el desajuste de llaves y el log de contraseña de Credifamilia Consumo), la ausencia de control de vencimiento, la elección POS/PAY de Sistecrédito y cómo se genera el token de una tienda ecommerce.",
-  "reviewedAt": "2026-12-01T13:48:11+00:00",
+  "reviewedAt": "2026-12-10T22:04:28+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -36,8 +36,8 @@
     {
       "repo": "legacy-backend",
       "path": "app/Actions/Lenders/Wompi.php",
-      "commit": "dd1365e85b9cf825bc46991e0b513630c1a74da1",
-      "blob": "eabda91cba3d6d570cfe4f2bfeaee5b0385ed1ec",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "f1c92d76480bf9888a77d1c72aebaf6c335d97db",
       "sections": [
         "dos-tablas-y-dos-formas-de-buscar"
       ]
@@ -229,8 +229,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/UserRequestService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "7c4fe204d7d1ec89717a25979bc271c5235c45c2",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "be54cd0b9b6bf75fead961ffa1f20c565e6ec704",
       "sections": [
         "sistecredito-tres-llaves-y-la-marca-pos",
         "credencial-de-entidad-sucursal-primero-comercio-despues"
@@ -311,8 +311,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/EcommerceRequestService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "ffa15322a4d098f8d5d43dedfc635622d44b5c3d",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "7ba48dbfc6fe1ecbc378c634d188bd8d7ae7a8e8",
       "sections": [
         "el-token-de-una-tienda-ecommerce"
       ]
@@ -320,8 +320,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/routes/api.php",
-      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
-      "blob": "ba71cf99185977c39d1f556e48d1c6aa71f0f747",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "24df221eac450f8be0974c92d9a63e587c96a484",
       "sections": [
         "el-token-de-una-tienda-ecommerce"
       ]

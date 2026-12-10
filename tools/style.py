@@ -29,8 +29,8 @@ mirarse.
 import hashlib, math, pathlib, re, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-THEMES = ['harness/panel/theme.css', 'tablero/src/theme.css', 'visor/src/theme.css', 'keyring/src/theme.css', 'chat/src/theme.css', 'ecommerce/src/theme.css', 'jarvis/src/theme.css', 'jarvis/extension/theme.css', 'cockpit/shell/theme.css', 'sentinel/src/theme.css', 'goldfish/src/theme.css', 'correo/src/theme.css', 'tempo/src/theme.css', 'wally/src/theme.css', 'knowledge-flow/src/theme.css', 'vault/src/theme.css', 'news/src/theme.css', 'sabueso/src/theme.css', 'minutes/src/theme.css', 'flow/src/theme.css', 'wa-templates/src/theme.css', 'marketplace/src/theme.css', 'candado/src/theme.css']
-WORKSHOPS = ['harness/panel/workbench.css', 'tablero/src/workbench.css', 'visor/src/workbench.css', 'keyring/src/workbench.css', 'chat/src/workbench.css', 'ecommerce/src/workbench.css', 'jarvis/src/workbench.css', 'jarvis/extension/workbench.css', 'cockpit/shell/workbench.css', 'sentinel/src/workbench.css', 'goldfish/src/workbench.css', 'correo/src/workbench.css', 'tempo/src/workbench.css', 'wally/src/workbench.css', 'knowledge-flow/src/workbench.css', 'vault/src/workbench.css', 'news/src/workbench.css', 'sabueso/src/workbench.css', 'minutes/src/workbench.css', 'flow/src/workbench.css', 'wa-templates/src/workbench.css', 'marketplace/src/workbench.css', 'candado/src/workbench.css']
+THEMES = ['harness/panel/theme.css', 'tablero/src/theme.css', 'visor/src/theme.css', 'keyring/src/theme.css', 'chat/src/theme.css', 'ecommerce/src/theme.css', 'jarvis/src/theme.css', 'jarvis/extension/theme.css', 'cockpit/shell/theme.css', 'sentinel/src/theme.css', 'goldfish/src/theme.css', 'correo/src/theme.css', 'tempo/src/theme.css', 'wally/src/theme.css', 'knowledge-flow/src/theme.css', 'vault/src/theme.css', 'news/src/theme.css', 'sabueso/src/theme.css', 'minutes/src/theme.css', 'flow/src/theme.css', 'wa-templates/src/theme.css', 'marketplace/src/theme.css', 'candado/src/theme.css', 'repos/src/theme.css']
+WORKSHOPS = ['harness/panel/workbench.css', 'tablero/src/workbench.css', 'visor/src/workbench.css', 'keyring/src/workbench.css', 'chat/src/workbench.css', 'ecommerce/src/workbench.css', 'jarvis/src/workbench.css', 'jarvis/extension/workbench.css', 'cockpit/shell/workbench.css', 'sentinel/src/workbench.css', 'goldfish/src/workbench.css', 'correo/src/workbench.css', 'tempo/src/workbench.css', 'wally/src/workbench.css', 'knowledge-flow/src/workbench.css', 'vault/src/workbench.css', 'news/src/workbench.css', 'sabueso/src/workbench.css', 'minutes/src/workbench.css', 'flow/src/workbench.css', 'wa-templates/src/workbench.css', 'marketplace/src/workbench.css', 'candado/src/workbench.css', 'repos/src/workbench.css']
 REGIONS = ['workbench', 'titlebar', 'banner', 'activitybar', 'sidebar', 'editor',
             'panel', 'auxiliarybar', 'statusbar', 'region-head', 'region-body']
 SHEETS = {
@@ -54,13 +54,14 @@ SHEETS = {
     'wa-templates': ['wa-templates/src/style.css'],
     'marketplace': ['marketplace/src/style.css'],
     'candado': ['candado/src/style.css'],
+    'repos': ['repos/src/style.css'],
     'sabueso': ['sabueso/src/style.css'],
     'minutes': ['minutes/src/style.css'],
     'wally': ['wally/src/style.css'],
     # Flow: el lienzo de Vue Flow y sus nodos; los colores de los rieles son suyos y se mezclan con la tarjeta del tema.
     'flow': ['flow/src/styles.css'],
 }
-TREES = {'tablero': 'tablero/src', 'visor': 'visor/src', 'keyring': 'keyring/src', 'chat': 'chat/src', 'ecommerce': 'ecommerce/src', 'jarvis': 'jarvis/src', 'jarvis-extension': 'jarvis/extension', 'sentinel': 'sentinel/src', 'goldfish': 'goldfish/src', 'correo': 'correo/src', 'tempo': 'tempo/src', 'wally': 'wally/src', 'knowledge-flow': 'knowledge-flow/src', 'vault': 'vault/src', 'news': 'news/src', 'sabueso': 'sabueso/src', 'minutes': 'minutes/src', 'flow': 'flow/src', 'wa-templates': 'wa-templates/src', 'marketplace': 'marketplace/src', 'candado': 'candado/src'}
+TREES = {'tablero': 'tablero/src', 'visor': 'visor/src', 'keyring': 'keyring/src', 'chat': 'chat/src', 'ecommerce': 'ecommerce/src', 'jarvis': 'jarvis/src', 'jarvis-extension': 'jarvis/extension', 'sentinel': 'sentinel/src', 'goldfish': 'goldfish/src', 'correo': 'correo/src', 'tempo': 'tempo/src', 'wally': 'wally/src', 'knowledge-flow': 'knowledge-flow/src', 'vault': 'vault/src', 'news': 'news/src', 'sabueso': 'sabueso/src', 'minutes': 'minutes/src', 'flow': 'flow/src', 'wa-templates': 'wa-templates/src', 'marketplace': 'marketplace/src', 'candado': 'candado/src', 'repos': 'repos/src'}
 
 # ── color ────────────────────────────────────────────────────────────────────────────────────────
 def _lin(c): return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4

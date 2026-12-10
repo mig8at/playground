@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Registro de IMEI y espera del titular",
   "summary": "Paso del asesor a IMEI, registro y reintento, ruta de desembolso sin autenticación ni chequeo de estado, y polling del titular.",
-  "reviewedAt": "2026-12-03T13:00:41+00:00",
+  "reviewedAt": "2026-12-10T22:04:28+00:00",
   "sources": [
     {
       "repo": "frontend-monorepo",
@@ -63,8 +63,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Partner/App/Services/AlliedProductService.php",
-      "commit": "69920f580f62ad35f0a555e3b8b8f2c247d758aa",
-      "blob": "d50c97bdfda295419183610c6c2339667b14d2a1",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "0e0805352cde4478a18db10f563a3ec6e571d04a",
       "sections": [
         "registro-del-equipo-desde-el-asesor",
         "reintento-despues-de-un-desembolso-fallido"
@@ -73,8 +73,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Http/Controllers/Customer/DeviceController.php",
-      "commit": "df3e36bacd1428c45f3f43955b300758bba31f1c",
-      "blob": "7b798ba28bbe247c31b2039c69435782edd8eb68",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "bca3dff08f41b14ec55e961f2f1dbf20dfcacb5c",
       "sections": [
         "registro-del-equipo-desde-el-asesor",
         "reintento-despues-de-un-desembolso-fallido",
@@ -112,8 +112,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Http/Controllers/Customer/AdvisorStatusController.php",
-      "commit": "69920f580f62ad35f0a555e3b8b8f2c247d758aa",
-      "blob": "0e3f221b102215d067a4cf151bcb91aec0f5aefd",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "5cf005b0debfdee5370008b3e8d3ee760dcbb8f3",
       "sections": [
         "espera-del-titular-y-senal-de-finalizacion",
         "paso-del-asesor-al-formulario-de-imei"
@@ -141,8 +141,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Http/Controllers/Customer/ValidateOtpPromissoryNoteController.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "b62b9fcf1b245684a680f01025f52bc52cfdc139",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "c9c2d50f4a51e6f1d0bf03224ceabb56adcc2967",
       "sections": [
         "paso-del-asesor-al-formulario-de-imei",
         "ruta-de-desembolso-del-dispositivo"
@@ -151,8 +151,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Services/LoanAuthorizationService.php",
-      "commit": "df3e36bacd1428c45f3f43955b300758bba31f1c",
-      "blob": "dde00897fe8a52c937bca6b0b479079c8f08dd60",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "70b7534d3124a9af658fc14557f50202237cf675",
       "sections": [
         "paso-del-asesor-al-formulario-de-imei",
         "ruta-de-desembolso-del-dispositivo"
@@ -161,8 +161,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/routes/api.php",
-      "commit": "e76dc44419cfe137d0de17bfdf547e06dce03cbe",
-      "blob": "d9466495d6bc40c89e8b4d28b91c23148bdd8409",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "ea31ac525201ecb4875bc311cb5f28a9119e4553",
       "sections": [
         "ruta-de-desembolso-del-dispositivo",
         "paso-del-asesor-al-formulario-de-imei"
@@ -171,8 +171,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Providers/RouteServiceProvider.php",
-      "commit": "69920f580f62ad35f0a555e3b8b8f2c247d758aa",
-      "blob": "7155d23d617a2653ecf8d7b6813858c3e4b0f6ee",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "b4c26686aa6de8c29bca57f65aca9eefd9b34777",
       "sections": [
         "ruta-de-desembolso-del-dispositivo"
       ]
@@ -180,8 +180,8 @@
     {
       "repo": "legacy-backend",
       "path": "app/Http/Kernel.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "a6e4450877cfc2034d61d58176c8f1e8b470b085",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "a0b6abb83f99e28fda7e34fc379d0520c39ee16b",
       "sections": [
         "ruta-de-desembolso-del-dispositivo"
       ]

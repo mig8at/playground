@@ -79,6 +79,9 @@ type Week struct {
 	// FetchWarnings: lo que no se pudo leer de Hugging Face en esta actualización (un día de papers, la ficha de un
 	// modelo). La semana se guarda igual, pero dice que le falta algo en vez de pasar por completa.
 	FetchWarnings []string `json:"fetchWarnings,omitempty"`
+	// Late: la semana se trajo después de terminada (`-once -week`). Los papers son los de sus días, pero la tendencia
+	// es la del día en que se trajo: «nuevo» es lo de esa semana que todavía estaba en tendencia ese día.
+	Late bool `json:"late,omitempty"`
 }
 
 const refreshEvery = 6 * time.Hour
@@ -100,6 +103,7 @@ type server struct {
 func main() {
 	serve := flag.String("serve", "127.0.0.1:5241", "host:puerto de la API")
 	once := flag.Bool("once", false, "actualizar la semana de hoy por consola y salir")
+	week := flag.String("week", "", "con -once: rellenar una semana que ya pasó (p. ej. 2026-W49) en vez de la de hoy")
 	flag.Parse()
 	root := os.Getenv("MY_TOOLS_ROOT")
 	if root == "" {
@@ -108,7 +112,20 @@ func main() {
 	}
 	s := &server{root: root, dir: filepath.Join(root, "news", ".data", "weeks"), roots: models.DefaultRoots(), facts: newFactStore(root)}
 	if *once {
-		w, err := s.refresh(context.Background())
+		at := time.Now()
+		if *week != "" {
+			t, err := mondayOf(*week)
+			if err != nil {
+				fmt.Fprintln(os.Stderr, "news:", err)
+				os.Exit(2)
+			}
+			if t.After(at) {
+				fmt.Fprintln(os.Stderr, "news: la semana", *week, "todavía no empezó")
+				os.Exit(2)
+			}
+			at = t
+		}
+		w, err := s.refreshAt(context.Background(), at)
 		if err != nil {
 			fmt.Fprintln(os.Stderr, "news:", err)
 			os.Exit(1)
@@ -167,8 +184,27 @@ func (s *server) save(w *Week) error {
 	return os.Rename(tmp, s.path(w.Key))
 }
 
+// mondayOf: el lunes de una semana ISO escrita como 2026-W49.
+func mondayOf(key string) (time.Time, error) {
+	var year, n int
+	if _, err := fmt.Sscanf(key, "%d-W%d", &year, &n); err != nil || n < 1 || n > 53 {
+		return time.Time{}, fmt.Errorf("semana %q: se escribe como 2026-W49", key)
+	}
+	// El 4 de enero siempre cae en la semana 1.
+	jan4 := time.Date(year, 1, 4, 0, 0, 0, 0, time.Local)
+	_, _, from, _ := weekOf(jan4)
+	t := from.AddDate(0, 0, 7*(n-1))
+	if k, _, _, _ := weekOf(t); k != fmt.Sprintf("%d-W%02d", year, n) {
+		return time.Time{}, fmt.Errorf("semana %q: %d no tiene esa semana", key, year)
+	}
+	return t, nil
+}
+
 // refresh junta la semana de hoy y, si cambió lo que se le mandaría al modelo, vuelve a escribir los textos. Una a la vez.
-func (s *server) refresh(ctx context.Context) (*Week, error) {
+func (s *server) refresh(ctx context.Context) (*Week, error) { return s.refreshAt(ctx, time.Now()) }
+
+// refreshAt junta la semana que contiene at. Una que ya terminó se guarda como Late.
+func (s *server) refreshAt(ctx context.Context, at time.Time) (*Week, error) {
 	s.mu.Lock()
 	if s.busy {
 		s.mu.Unlock()
@@ -179,7 +215,8 @@ func (s *server) refresh(ctx context.Context) (*Week, error) {
 	defer func() { s.mu.Lock(); s.busy = false; s.lastAt = time.Now(); s.mu.Unlock() }()
 
 	now := time.Now()
-	key, number, from, to := weekOf(now)
+	key, number, from, to := weekOf(at)
+	late := now.After(to.AddDate(0, 0, 1))
 	s.note("info", "actualizando la semana "+key+": leyendo Hugging Face")
 	upTo := to
 	if now.Before(to) {
@@ -192,7 +229,7 @@ func (s *server) refresh(ctx context.Context) (*Week, error) {
 		return nil, err
 	}
 	w := &Week{Key: key, Number: number, From: from.Format("2006-01-02"), To: to.Format("2006-01-02"),
-		Fetched: now.Format(time.RFC3339), Models: models, Papers: papers, PapersTotal: total, FetchWarnings: warnings}
+		Fetched: now.Format(time.RFC3339), Models: models, Papers: papers, PapersTotal: total, FetchWarnings: warnings, Late: late}
 	prev, _ := s.load(key)
 	print := fingerprint(w)
 	if prev != nil && prev.Wrote == print && prev.WriteError == "" {
@@ -360,6 +397,8 @@ func (s *server) routes() *http.ServeMux {
 	})
 	s.favoritesRoute(mux)
 	s.researchRoute(mux)
+	s.fieldsRoute(mux)
+	s.reposRoute(mux)
 	s.installedRoutes(mux)
 	s.consoleRoutes(mux)
 	return mux

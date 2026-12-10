@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Perfilamiento del cliente: probabilidades, pantallas y aprobación manual",
   "summary": "Qué es el perfilamiento (el perfil de riesgo de un cliente, no su rol): cómo se calcula la probabilidad de cada entidad al listar (demográfica, matriz y ML), las pantallas que lo muestran y quién las ve, y cómo funciona la aprobación manual entre los dos monolitos.",
-  "reviewedAt": "2026-12-01T13:48:11+00:00",
+  "reviewedAt": "2026-12-10T22:04:28+00:00",
   "sources": [
     {
       "repo": "legacy-application",
@@ -16,8 +16,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/lenders/LenderRetrievalService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "ccc2d69b69d6126ec8146e997d49b533e043a711",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "68546821f301434ad9eb48b374738eaa309e1add",
       "sections": [
         "la-probabilidad-de-cada-entidad-se-calcula-al-listar"
       ]
@@ -44,8 +44,8 @@
     {
       "repo": "legacy-application",
       "path": "routes/admin.php",
-      "commit": "cb3e2f5418bfca5bdd40bbb221a02df098f2ba1a",
-      "blob": "a1ad36026b0fe68b8e1e0d2c1bcda49784e276e1",
+      "commit": "e2334c7997998afa639946776868d08ee8dd96fa",
+      "blob": "2713adf08eaee847da71be178be627fc75bd3d2b",
       "sections": [
         "las-pantallas-del-perfilamiento"
       ]
@@ -53,8 +53,8 @@
     {
       "repo": "legacy-application",
       "path": "routes/customer.php",
-      "commit": "cb3e2f5418bfca5bdd40bbb221a02df098f2ba1a",
-      "blob": "b75c919728c90d018de8e5d0631b7ef8d3d9fcb8",
+      "commit": "e2334c7997998afa639946776868d08ee8dd96fa",
+      "blob": "1986926bf9cd585f74de304c0a349ff2a5e5c0b3",
       "sections": [
         "las-pantallas-del-perfilamiento"
       ]
@@ -62,8 +62,8 @@
     {
       "repo": "legacy-application",
       "path": "app/Services/UserProfilingService.php",
-      "commit": "cb3e2f5418bfca5bdd40bbb221a02df098f2ba1a",
-      "blob": "c06d9c9d2281ec639884484cf1288aee1fc8f08e",
+      "commit": "e2334c7997998afa639946776868d08ee8dd96fa",
+      "blob": "06b624c1a61033c506341b81130670ec37e21e53",
       "sections": [
         "las-pantallas-del-perfilamiento"
       ]

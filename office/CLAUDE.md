@@ -129,7 +129,10 @@ agentes. Por ahora es sólo visual: todos escuchan. Los personajes viven en `cha
 `chat/src/characters/office-characters.js`, que se regenera con `make office-package JS=chat/src/characters/office-characters.js`.
 **Las voces** (`chat/src/callVoice.js`, servidor `chat/server/voice.go` y `voice_elevenlabs.go`, por el conector
 `connectors/elevenlabs`): MIENTRAS LA VIDEOLLAMADA ESTÁ ABIERTA, cada mensaje que llega lo dice quien lo escribió, con
-su voz de ElevenLabs (`voice` del JSON); varios a la vez esperan su turno y no se pisan; lo tuyo y lo que llegó antes de
+su voz (`voice` del JSON, el nombre de una de ElevenLabs). ⚠ Desde el 2026-12-10 la genera **Libra-TTS en la Mac**
+(`chat/server/voice_local.go`, [`speech/CLAUDE.md`](../speech/CLAUDE.md)): cada nombre va a una de sus ocho voces del
+mismo género, siempre la misma, y ElevenLabs queda de respaldo si Libra no está o falla; lo que sigue sobre las voces
+de ElevenLabs vale para ese respaldo. Varios a la vez esperan su turno y no se pisan; lo tuyo y lo que llegó antes de
 abrirla no se lee. La boca se abre con el volumen real del audio. Las menciones se dicen por el nombre («@miguel/luigi» →
 «Luigi», «@todos» → «todos») y los nombrados reaccionan mientras suena (recuadro marcado, miran arriba, 👋); si nombrás
 vos a alguien, ése reacciona unos segundos. También cuenta el nombre al empezar, sin @ («Luigi, te envío…»), y en un

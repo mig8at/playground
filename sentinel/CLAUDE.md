@@ -482,7 +482,7 @@ Un modelo de pronóstico de series (`amazon/chronos-2`, Apache 2.0, 478 MB), pro
 modelos de lenguaje no se especializan: dar el rango en que debería caer cada hora. **No decide nada**: `go run
 ./sentinel/server -chronos 7` pronostica cada hora de los últimos 7 días desde las 4 semanas anteriores y cruza lo
 que habría marcado contra lo que marcó Sentinel (`-plain`, sin la covariable de fines de semana y festivos;
-`-signals`, como el backtest; `-forecaster timestral`, con Timestral-5M en vez de Chronos-2). Corre en la Mac (MPS) desde su venv, `~/.cache/my-tools/chronos/venv`
+`-signals`, como el backtest; `-forecaster`, otro pronosticador: por defecto Timestral-209M, abajo). Chronos corría en la Mac (MPS) desde su venv, `~/.cache/my-tools/chronos/venv`
 (`chronos-forecasting` 2.3.2, ~1,1 GB con torch); el modelo queda en la caché de Hugging Face. Sólo señales de CONTEO
 (solicitudes, errores, líneas): las de tasa se evalúan como proporción. Con los mismos pisos de magnitud que las reglas.
 
@@ -515,9 +515,35 @@ bandas: alerta fuera de 1–99 %, «para mirar» fuera de 5–95 %. Mismos 7 dí
 Los dos ven las mismas ráfagas de preapprovals-service (224 errores el 18/11 a las 17 h, 36 el 19/11 a las 3 h) y el pico
 de errores del front (109 el 18/11), y ninguno ve un servicio que se calla. Timestral marcó la madrugada del festivo (2
 solicitudes contra 7,7). Si algún día se integra un pronosticador, es éste: igual de útil, mejor calibrado y 24 veces más chico. **Desde el
-2026-11-19 es el de por defecto** (`-chronos 7` ya corre Timestral) y Chronos-2 se borró de la Mac (Miguel: «si un
+2026-11-19 fue el de por defecto** (hasta el 2026-12-10, abajo) y Chronos-2 se borró de la Mac (Miguel: «si un
 modelo supera al otro, se registra y se borra»): `-forecaster chronos` pide volver a armar su venv
 (`~/.cache/my-tools/chronos/venv` con `chronos-forecasting`).
+
+**Timestral-209M contra Timestral-5M** (`-forecaster timestral-209m`, 2026-12-10): el más grande de la familia, con la
+misma librería y el mismo venv (el script recibe el modelo en el pedido). Sólo en CPU: la librería calcula en float64,
+que la GPU de la Mac no soporta. Últimos 21 días, 23 señales, 11.822 horas, las mismas bandas:
+
+| | Timestral-209M | Timestral-5M |
+|---|---|---|
+| calibración p10–p90 · p5–p95 | 84 % · 93 % | 83 % · 92 % |
+| alertas · «para mirar» | 24 · **84** | 27 · 123 |
+| de las de Sentinel, también marcó (alerta · para mirar) | 3 · 10 | 3 · 6 |
+| tiempo (21 días) · tamaño | 8 min · 0,8 GB | **50 s · 21 MB** |
+
+El 209M vio messaging-service callado el 26/11 a la 1 h (0 líneas contra 24 a 48, medido en Loki), que nadie marcó; se
+le pasó la ráfaga de 434 errores de legacy-application del domingo 6/12 a las 12 h (lo normal, 2 a 4), que el 5M vio.
+Ninguno ve un servicio callado por días ni el comercio 26 sin solicitudes de madrugada.
+
+**Desde el 2026-12-10 el 209M es el de por defecto** (`-chronos 7` corre el 209M; decisión de Miguel) y el 5M se borró
+de la Mac (20 MB; el venv es el mismo y queda). `-forecaster timestral` vuelve a bajar el 5M de Hugging Face.
+
+**Chronos-3 contra Timestral-209M** (`-forecaster chronos3`, `forecast/chronos3.py`, 2026-12-10): `amazon/chronos-3-base`
+con chronos-forecasting 3.0 en `~/.cache/my-tools/chronos3/.venv`, en CPU (en MPS falla por float64, como Timestral) y
+con `cross_learning=False` (si no, cada ventana vería el dato real de la anterior en el mismo lote). Los mismos 7 días:
+calibración 85 % · 93 % contra 84 % · 93 %, 6 alertas y 34 «para mirar» contra 4 y 38, y coinciden con Sentinel en lo
+mismo. Vio dos horas sin líneas del autorizador de Cognito del backoffice (en Loki, entre horas con uso: parece poco
+uso). 3,5 veces más lento (11 min contra 3). Sigue el 209M y Chronos-3 se borró de la Mac (Miguel): `-forecaster chronos3`
+pide volver a armar su venv (`~/.cache/my-tools/chronos3/.venv` con `chronos-forecasting` 3.0).
 
 ## Lo que ya costó
 

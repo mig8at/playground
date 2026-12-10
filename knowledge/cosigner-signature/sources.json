@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Firma y cierre del codeudor",
   "summary": "Firma del codeudor, autorización y documentos; política de entrada, saga, confirmación persistida y límites de recuperación.",
-  "reviewedAt": "2026-11-25T14:24:33+00:00",
+  "reviewedAt": "2026-12-10T22:04:28+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -82,8 +82,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Http/Controllers/Customer/ValidateOtpPromissoryNoteController.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "b62b9fcf1b245684a680f01025f52bc52cfdc139",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "c9c2d50f4a51e6f1d0bf03224ceabb56adcc2967",
       "sections": [
         "firma-del-titular-y-espera",
         "estado-del-saga-y-sincronizacion-de-la-espera",
@@ -113,8 +113,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/UserRequestV1/App/Services/VerifyCosignerSignatureOtpService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "3c58df9c023fedfe90c539f29453f5e7d2b6b605",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "5a5f2c13fd2196e4e138ed0c44dfacfadd56e1a3",
       "sections": [
         "firma-registrada-y-autorizacion-de-la-solicitud",
         "catalogo-y-evidencia-de-documentos",
@@ -189,8 +189,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/AuthV1/App/Services/ValidateOtpService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "ea9e8cbfbb010531ec535fe6823434110d4db48a",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "d079ffde73d912170514d21daf410ce032139be3",
       "sections": [
         "respuesta-del-proveedor-de-otp"
       ]
@@ -362,8 +362,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Services/LoanAuthorizationService.php",
-      "commit": "df3e36bacd1428c45f3f43955b300758bba31f1c",
-      "blob": "dde00897fe8a52c937bca6b0b479079c8f08dd60",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "70b7534d3124a9af658fc14557f50202237cf675",
       "sections": [
         "reanudar-autorizacion-y-efectos-posteriores",
         "catalogo-y-evidencia-de-documentos",

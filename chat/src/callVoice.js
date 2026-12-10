@@ -1,6 +1,7 @@
-/* LAS VOCES DE LA VIDEOLLAMADA: cada personaje dice sus frases con su voz de ElevenLabs (`voice` de su JSON: nombre
-   y, si lo trae, un toque de tono). Las genera el servidor del chat (POST /api/voice, por el conector) y acá se
-   reproducen. Las voces de macOS y Gemini se quitaron el 2026-11-12: si ElevenLabs falla, la frase no suena y se avisa.
+/* LAS VOCES DE LA VIDEOLLAMADA: cada personaje dice sus frases con su voz (`voice` de su JSON: el nombre de una voz
+   de ElevenLabs). Las genera el servidor del chat (POST /api/voice): desde el 2026-12-10 con Libra-TTS en la Mac, que
+   lleva cada nombre a una de sus ocho voces del mismo género, y con ElevenLabs si Libra no está o falla. Acá se
+   reproducen. Si ninguna de las dos contesta, la frase no suena y se avisa.
 
    LA BOCA SIGUE LA VOZ: el audio pasa por un analizador (WebAudio) y, cuadro a cuadro, `voice.level` dice cuánto suena
    (0 a 1); la videollamada se lo pasa al personaje (atributo `boca`), que abre la boca en esa medida: grande en las
@@ -26,7 +27,7 @@ export const voice = reactive({
                  // no se lee desde un template (re-renderizaría la llamada 60 veces por segundo); CallView la sigue
                  // con un efecto que escribe sólo el atributo `boca` de quien habla
   error: '',     // por qué no sonó la última frase; se limpia cuando la siguiente suena
-  ready: false,  // si el servidor tiene la llave de ElevenLabs
+  ready: false,  // si el servidor tiene voz: Libra en la Mac o la llave de ElevenLabs
   why: '',       // por qué la llamada está sin voz (sin llave, tope del día, servidor caído): el chip de la llamada
 })
 
@@ -35,9 +36,9 @@ export const voice = reactive({
 export function refreshVoice() {
   if (!voice.supported) { voice.why = 'este navegador no reproduce audio'; return Promise.resolve() }
   return fetch('/api/voice').then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`)))).then((d) => {
-    voice.ready = !!d.elevenlabs
-    voice.why = !voice.ready ? 'falta la llave de ElevenLabs'
-      : d.dailyLimit > 0 && d.usedToday >= d.dailyLimit ? 'se llegó al tope de voz de hoy' : ''
+    voice.ready = !!(d.local || d.elevenlabs)
+    voice.why = !voice.ready ? 'no hay voz: ni Libra en esta Mac ni la llave de ElevenLabs'
+      : !d.local && d.dailyLimit > 0 && d.usedToday >= d.dailyLimit ? 'se llegó al tope de voz de hoy' : ''
   }).catch(() => { voice.ready = false; voice.why = 'el servidor del chat no contesta' })
 }
 refreshVoice()

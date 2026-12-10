@@ -26,8 +26,9 @@ import (
 )
 
 type app struct {
-	store  *store
-	digest *digester
+	store     *store
+	digest    *digester
+	translate *translator
 
 	mu        sync.Mutex
 	client    *gmail.Client
@@ -36,6 +37,8 @@ type app struct {
 	lastErr   string
 	running   bool
 	bodies    map[string]gmail.Message // los cuerpos ya pedidos, en memoria
+	threads   map[string]cachedThread  // los hilos enteros ya pedidos, para la línea de tiempo
+	warming   map[string]bool          // los desgloses que se están armando de fondo (chat_api.go, warm)
 }
 
 // gmailClient abre la sesión la primera vez que hace falta (y de nuevo si falló: el login puede llegar después).
@@ -114,6 +117,10 @@ func (a *app) read(notify bool) error {
 		}
 		a.store.setThreads(threads)
 		for _, m := range a.store.update(w.ID, w.Query, msgs, time.Now()) {
+			// Lo nuevo se traduce de fondo: al abrir la conversación ya está en español.
+			if a.translate != nil {
+				a.translate.enqueue(m.ThreadID)
+			}
 			if notify {
 				if err := notice(w, m, threads[m.ThreadID]); err != nil {
 					log.Printf("correo: el aviso de %s no salió: %v", m.ID, err)
@@ -140,7 +147,46 @@ func (a *app) overview(every time.Duration) Overview {
 	o := Overview{Account: a.account, CheckedAt: a.checkedAt, Error: a.lastErr, Running: a.running, Every: every.String()}
 	a.mu.Unlock()
 	o.Watches, o.Unread = a.store.view(o.Account)
+	for i := range o.Watches {
+		o.Watches[i].About = a.about(o.Watches[i])
+		o.Watches[i].Attention = a.attentionCount(o.Watches[i])
+	}
 	return o
+}
+
+// about: las conversaciones del seguimiento con su desglose guardado, de la más reciente a la más vieja.
+func (a *app) about(w WatchView) []AboutThread {
+	var out []AboutThread
+	seen := map[string]bool{}
+	for _, m := range w.Messages { // los más nuevos primero
+		if seen[m.ThreadID] {
+			continue
+		}
+		seen[m.ThreadID] = true
+		g, ok := a.digest.cached(m.ThreadID)
+		if !ok {
+			continue
+		}
+		t := AboutThread{ThreadID: m.ThreadID, Subject: g.Subject, Status: g.Status, Next: g.Next}
+		if n := len(g.Turns); n > 0 {
+			last := g.Turns[n-1]
+			t.LastFrom, t.LastMine = sender(last.From), last.Mine
+			if len(last.Points) > 0 {
+				t.Last = last.Points[0]
+			}
+			// Quién lo dijo de verdad (un reenvío de Viviana es de «Shopify App Store»), si el hilo ya se leyó entero.
+			a.mu.Lock()
+			ct, read := a.threads[m.ThreadID]
+			account := a.account
+			a.mu.Unlock()
+			if read && len(ct.msgs) > 0 && ct.msgs[len(ct.msgs)-1].ID == last.ID {
+				msgs := chatMessages(ct.msgs[len(ct.msgs)-1:], account)
+				t.LastFrom, t.LastMine = msgs[0].Name, msgs[0].Mine
+			}
+		}
+		out = append(out, t)
+	}
+	return out
 }
 
 func (a *app) message(id string) (gmail.Message, error) {
@@ -281,7 +327,8 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	a := &app{store: st, digest: newDigester(filepath.Join(root, "correo", ".data")), bodies: map[string]gmail.Message{}}
+	data := filepath.Join(root, "correo", ".data")
+	a := &app{store: st, digest: newDigester(data), translate: newTranslator(data), bodies: map[string]gmail.Message{}, threads: map[string]cachedThread{}, warming: map[string]bool{}}
 	if *once {
 		exitOn(a.pass(false))
 		o := a.overview(*every)
@@ -314,6 +361,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	go a.translate.work(a.gmailClient)
 	go func() {
 		for {
 			if err := a.pass(true); err != nil {
@@ -337,40 +385,25 @@ func main() {
 		}
 		writeJSON(w, http.StatusOK, m)
 	})
-	// GET /api/thread/{hilo} — la conversación entera, en orden: cada mensaje con su texto (sin lo citado de la
-	// respuesta anterior) y si lo escribiste vos.
+	// GET /api/thread/{hilo} — la conversación como chat (chat.go): cada mensaje con lo que dijo quien lo escribió, a
+	// qué responde, sus adjuntos, el reenvío desenvuelto y la traducción guardada; `pending` son los ids que todavía no
+	// tienen traducción. POST /api/thread/{hilo}/translate los traduce (unos segundos) y devuelve lo mismo, completo.
 	mux.HandleFunc("GET /api/thread/{thread}", func(w http.ResponseWriter, r *http.Request) {
-		id := r.PathValue("thread")
-		if !threadIDRe.MatchString(id) {
-			fail(w, http.StatusBadRequest, fmt.Errorf("id de hilo inválido"))
-			return
-		}
-		c, err := a.gmailClient()
-		if err != nil {
-			fail(w, http.StatusBadGateway, err)
-			return
-		}
-		ctx, cancel := ctxTimeout(time.Minute)
-		defer cancel()
-		msgs, err := c.ThreadFull(ctx, id)
-		if err != nil {
-			fail(w, http.StatusBadGateway, err)
-			return
-		}
-		type turn struct {
-			gmail.Message
-			Mine bool `json:"mine"`
-		}
-		me := strings.ToLower(c.Email())
-		out := make([]turn, 0, len(msgs))
-		for _, m := range msgs {
-			m.Body = strings.TrimSpace(cleanQuoted(m.Body))
-			if m.Body == "" {
-				m.Body = m.Snippet
-			}
-			out = append(out, turn{Message: m, Mine: me != "" && strings.Contains(strings.ToLower(m.From), me)})
-		}
-		writeJSON(w, http.StatusOK, map[string]any{"threadId": id, "url": threadURL(c.Email(), id), "messages": out})
+		a.serveThread(w, r.PathValue("thread"), false)
+	})
+	mux.HandleFunc("POST /api/thread/{thread}/translate", func(w http.ResponseWriter, r *http.Request) {
+		a.serveThread(w, r.PathValue("thread"), true)
+	})
+	// GET /api/attachments/{correo}/{n}[?download=1] — el adjunto n del correo, por `messages.attachments.get` (el
+	// mismo permiso de sólo lectura). Se abre en el navegador; con download=1, se baja.
+	mux.HandleFunc("GET /api/attachments/{message}/{n}", a.serveAttachment)
+	// GET /api/timeline/{seguimiento} — TODO lo que se habló en ese seguimiento, de todos sus hilos, en orden, como un
+	// chat de grupo (cada mensaje con su hilo); POST …/translate traduce lo que falte y devuelve lo mismo.
+	mux.HandleFunc("GET /api/timeline/{watch}", func(w http.ResponseWriter, r *http.Request) {
+		a.serveTimeline(w, r.PathValue("watch"), false)
+	})
+	mux.HandleFunc("POST /api/timeline/{watch}/translate", func(w http.ResponseWriter, r *http.Request) {
+		a.serveTimeline(w, r.PathValue("watch"), true)
 	})
 	// GET /api/digest/{hilo}[?refresh=1] — el desglose del hilo en español (digest.go): el guardado si el hilo no
 	// cambió; si no, lo arma Gemini (unos segundos).

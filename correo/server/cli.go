@@ -22,7 +22,7 @@ import (
 )
 
 var cliCommands = map[string]bool{"list": true, "watches": true, "latest": true, "read": true, "search": true,
-	"follow": true, "unfollow": true, "refresh": true, "noreply": true, "digest": true, "help": true}
+	"follow": true, "unfollow": true, "refresh": true, "noreply": true, "digest": true, "chat": true, "help": true}
 
 const api = "http://127.0.0.1:5225"
 
@@ -35,8 +35,11 @@ const cliHelp = `correo — los correos de los remitentes que se siguen (Shopify
   bin/correo latest <seguimiento>            el último que llegó de ese seguimiento y hace cuánto («¿contestó VTEX?»)
   bin/correo read <id>                       un correo entero (el id lo dan list y search)
   bin/correo digest <id> [--refresh]         el hilo de ese correo desglosado EN ESPAÑOL: resumen, en qué está, qué te
-                                             toca y cada mensaje (ellos / vos) en puntos. Lo arma Gemini; se guarda por
+                                             toca y cada mensaje (ellos / vos) en puntos. Lo arma Claude; se guarda por
                                              hilo y se rearma sólo si llegó un mensaje nuevo
+  bin/correo chat <id> [--original]          la conversación entera como chat, cada mensaje ENTERO en español (lo que
+                                             falte se traduce y queda guardado por mensaje), con quién lo dijo, a qué
+                                             responde, los reenvíos desenvueltos y los adjuntos; --original, como llegó
   bin/correo search --q '<búsqueda de Gmail>' [--n 20]
                                              cualquier búsqueda en Gmail, se siga o no
   bin/correo follow --name 'Soporte VTEX' --query 'from:support@vtexhelp.zendesk.com'
@@ -70,6 +73,7 @@ func runCLI(root string, args []string) int {
 	q := fs.String("q", "", "la búsqueda, con la sintaxis de Gmail")
 	undo := fs.Bool("undo", false, "deshacer (noreply)")
 	refresh := fs.Bool("refresh", false, "volver a armar el desglose aunque el hilo no haya cambiado")
+	original := fs.Bool("original", false, "la conversación como llegó, sin traducir (chat)")
 	name := fs.String("name", "", "el nombre del seguimiento")
 	query := fs.String("query", "", "la búsqueda de Gmail del seguimiento")
 	// Los posicionales pueden ir antes o después de las banderas.
@@ -254,6 +258,75 @@ func runCLI(root string, args []string) int {
 			}
 			fmt.Printf("\n(%s, %s)\n", g.Model, g.At.Format("2006-01-02 15:04"))
 		})
+
+	case "chat":
+		if arg == "" {
+			return fail("falta el id de un correo o de su hilo (lo da `bin/correo list`)")
+		}
+		c, err := gmail.Open()
+		if err != nil {
+			return fail("%v", err)
+		}
+		thread := arg
+		if m, err := c.Get(context.Background(), arg, false); err == nil && m.ThreadID != "" {
+			thread = m.ThreadID
+		}
+		raw, err := c.ThreadFull(context.Background(), thread)
+		if err != nil {
+			return fail("%v", err)
+		}
+		msgs := chatMessages(raw, c.Email())
+		var trErr error
+		if !*original {
+			trErr = newTranslator(filepath.Join(root, "correo", ".data")).translate(msgs)
+		}
+		byID := map[string]ChatMessage{}
+		for _, m := range msgs {
+			byID[m.ID] = m
+		}
+		code := out(msgs, func() {
+			if len(raw) > 0 {
+				fmt.Printf("%s\n%s\n", raw[0].Subject, threadURL(c.Email(), thread))
+			}
+			for _, m := range msgs {
+				who := m.Name
+				if m.Mine {
+					who = "Vos"
+				}
+				fmt.Printf("\n── %s · %s · id %s\n", who, m.Date.Format("2006-01-02 15:04"), m.ID)
+				if m.Forwarded != nil {
+					fmt.Printf("   reenviado por %s", m.Forwarded.By)
+					if m.Forwarded.Note != "" {
+						fmt.Printf(": «%s»", m.Forwarded.Note)
+					}
+					fmt.Println()
+				}
+				if r, ok := byID[m.ReplyTo]; ok {
+					name := r.Name
+					if r.Mine {
+						name = "Vos"
+					}
+					fmt.Printf("   respondiendo a %s (%s)\n", name, r.Date.Format("2006-01-02 15:04"))
+				}
+				text := m.Text
+				if !*original && m.Spanish != "" {
+					text = m.Spanish
+				}
+				// Los enlaces como [n] en el texto y la lista abajo: las URLs de seguimiento ocupan renglones enteros.
+				text = strings.NewReplacer("⟦", "[", "⟧", "]").Replace(text)
+				fmt.Printf("\n%s\n", text)
+				for i, l := range m.Links {
+					fmt.Printf("   [%d] %s\n", i+1, l)
+				}
+				for _, a := range m.Attachments {
+					fmt.Printf("   📎 %s (%s, %d bytes)\n", a.Filename, a.MimeType, a.Size)
+				}
+			}
+		})
+		if trErr != nil {
+			fmt.Fprintf(os.Stderr, "correo: no se tradujo todo (lo que falta va en el original): %v\n", trErr)
+		}
+		return code
 
 	case "search":
 		if strings.TrimSpace(*q) == "" {

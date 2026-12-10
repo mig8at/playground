@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Credifamilia: preaprobación, identidad y radicación",
   "summary": "Cuándo aprueba la preaprobación de Credifamilia, cómo cae la identidad de CrossCore o ADO a un respaldo, cómo y cuándo se radica por SOAP (después del estado 11, con el 422 por documentos faltantes) y que autorizar no exige identidad terminada: estados, idempotencia, los nueve documentos del PDF y los datos derivados de la ocupación.",
-  "reviewedAt": "2026-12-01T13:48:11+00:00",
+  "reviewedAt": "2026-12-10T22:04:28+00:00",
   "sources": [
     {
       "repo": "pre-approvals-service",
@@ -118,8 +118,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Services/LoanAuthorizationService.php",
-      "commit": "df3e36bacd1428c45f3f43955b300758bba31f1c",
-      "blob": "dde00897fe8a52c937bca6b0b479079c8f08dd60",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "70b7534d3124a9af658fc14557f50202237cf675",
       "sections": [
         "la-radicacion-tiene-dos-pasos-soap",
         "autorizar-no-exige-que-la-identidad-haya-terminado"
@@ -128,8 +128,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Http/Controllers/Customer/ValidateOtpPromissoryNoteController.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "b62b9fcf1b245684a680f01025f52bc52cfdc139",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "c9c2d50f4a51e6f1d0bf03224ceabb56adcc2967",
       "sections": [
         "la-radicacion-tiene-dos-pasos-soap",
         "autorizar-no-exige-que-la-identidad-haya-terminado"
@@ -147,8 +147,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/routes/api.php",
-      "commit": "e76dc44419cfe137d0de17bfdf547e06dce03cbe",
-      "blob": "d9466495d6bc40c89e8b4d28b91c23148bdd8409",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "ea31ac525201ecb4875bc311cb5f28a9119e4553",
       "sections": [
         "la-radicacion-tiene-dos-pasos-soap",
         "autorizar-no-exige-que-la-identidad-haya-terminado"
@@ -185,8 +185,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/UserRequestService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "7c4fe204d7d1ec89717a25979bc271c5235c45c2",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "be54cd0b9b6bf75fead961ffa1f20c565e6ec704",
       "sections": [
         "autorizar-no-exige-que-la-identidad-haya-terminado"
       ]
@@ -222,8 +222,8 @@
     {
       "repo": "pre-approvals-service",
       "path": "internal/core/usecases/preapproval/check_preapproval.go",
-      "commit": "b2684a2e697f67063d04ffa714a30b4d5fc367d4",
-      "blob": "25fb7f0388cdac07c8ee785f7ab689aa91289c7d",
+      "commit": "1c7e2d6bd3c1c44f2711f699eeac7b2dc1957ad1",
+      "blob": "eb282ed47fe34b52df3771aeebd9275583cddc61",
       "sections": [
         "como-se-consulta-radicar-una-vez-y-despues-preguntar-el-estado"
       ]
@@ -231,8 +231,8 @@
     {
       "repo": "pre-approvals-service",
       "path": "internal/core/domain/lending_product.go",
-      "commit": "b2684a2e697f67063d04ffa714a30b4d5fc367d4",
-      "blob": "eff70af97469c0452167d652669633097c7b45ef",
+      "commit": "1c7e2d6bd3c1c44f2711f699eeac7b2dc1957ad1",
+      "blob": "94894e740443c3bfdbabf0fa8b4d23ef8e10e4d6",
       "sections": [
         "como-se-consulta-radicar-una-vez-y-despues-preguntar-el-estado"
       ]
@@ -240,8 +240,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "modules/loan-request-wizard/lenders-marketplace/src/lib/infrastructure/adapters/fetch-lender-preapproval.ts",
-      "commit": "f8c10f715ed3feec165b2fc51cbcafe066833f15",
-      "blob": "8780e6a507936f5e78df9154e7e67c81fe93d22c",
+      "commit": "f70415baf46d83a1550b590c6a1e6015969c0d41",
+      "blob": "45524e74e186b6040cd99082839c125d626d55fd",
       "sections": [
         "como-se-consulta-radicar-una-vez-y-despues-preguntar-el-estado"
       ]

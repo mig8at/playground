@@ -2,7 +2,7 @@
   "version": 1,
   "title": "OTP: origen, OTP del pagaré y bypass de QA",
   "summary": "Cómo legacy-backend clasifica cada OTP por origen en otps.source, genera y valida el OTP de 6 dígitos del pagaré por el servicio de OTP, deriva el resultado en el backoffice y cuándo el bypass de QA salta el envío.",
-  "reviewedAt": "2026-12-03T13:00:41+00:00",
+  "reviewedAt": "2026-12-10T22:04:28+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -25,8 +25,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/OtpService.php",
-      "commit": "35304e2e2a74d936b49e8b7c839926f4cc2570e0",
-      "blob": "28034a04d9b809709146b651f7a201a00db159a8",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "dc917415e42c5189302b9b8e31a3da495c7d5b5d",
       "sections": [
         "el-origen-queda-en-la-fila-del-otp",
         "el-otp-de-onboarding",
@@ -36,8 +36,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/MobileOnboardingService.php",
-      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
-      "blob": "b31258e6eb4738ad36a2456406c6df483bab5c58",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "cee0b3025a72feec76385622a128a228c376b3b1",
       "sections": [
         "el-origen-queda-en-la-fila-del-otp"
       ]
@@ -45,8 +45,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Auth/App/Services/AuthService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "fded19942f41a621b358747ff7ca0c82481fea47",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "64acf92ac92e9f5023a732f1b1dcdcd3012b0976",
       "sections": [
         "el-origen-queda-en-la-fila-del-otp"
       ]
@@ -74,8 +74,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Services/OtpValidationService.php",
-      "commit": "dd1365e85b9cf825bc46991e0b513630c1a74da1",
-      "blob": "34c1f6ec445b87bb53a9894492cd1cd9c3fc87de",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "4da7f08c4edd37cea6d2e4dc5873960eb348b135",
       "sections": [
         "el-otp-del-pagare-se-genera-en-el-servicio-de-otp",
         "el-bypass-de-qa"
@@ -139,8 +139,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/AuthV1/App/Services/ValidateOtpService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "ea9e8cbfbb010531ec535fe6823434110d4db48a",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "d079ffde73d912170514d21daf410ce032139be3",
       "sections": [
         "el-bypass-de-qa"
       ]
@@ -148,8 +148,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Services/PromissoryNotePhoneChangeService.php",
-      "commit": "dd1365e85b9cf825bc46991e0b513630c1a74da1",
-      "blob": "7add3c836597197979358868da2324b69cee382d",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "cae52aeead4a18e8bc1218d10752e7d33c63661f",
       "sections": [
         "el-otp-del-pagare-se-genera-en-el-servicio-de-otp"
       ]
@@ -157,8 +157,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Http/Controllers/Customer/ValidateOtpPromissoryNoteController.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "b62b9fcf1b245684a680f01025f52bc52cfdc139",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "c9c2d50f4a51e6f1d0bf03224ceabb56adcc2967",
       "sections": [
         "el-otp-del-pagare-se-genera-en-el-servicio-de-otp"
       ]

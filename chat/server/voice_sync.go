@@ -257,7 +257,8 @@ func syncCatchUp() {
 	}
 }
 
-// syncWorker genera de a un mensaje, en orden. Cada frase pasa por synthesizeEleven: lo ya guardado no se paga.
+// syncWorker genera de a un mensaje, en orden. Cada frase pasa por synthesizeVoice (Libra, o ElevenLabs de respaldo):
+// lo ya guardado no se vuelve a generar, y sólo cuenta como gasto lo nuevo de ElevenLabs.
 func syncWorker() {
 	for j := range syncQueue {
 		syncMu.Lock()
@@ -271,10 +272,11 @@ func syncWorker() {
 			}
 			for _, line := range j.lines {
 				cached := voiceCached(j.voice, line)
-				if _, err = synthesizeEleven(j.voice, line); err != nil {
+				var file string
+				if file, err = synthesizeVoice(j.voice, line); err != nil {
 					break
 				}
-				if !cached {
+				if !cached && paidVoice(file) {
 					spent += len([]rune(line))
 				}
 			}
@@ -297,8 +299,13 @@ func syncWorker() {
 	}
 }
 
-// voiceCached: ¿esta frase ya está guardada con esta voz? (la misma cuenta que synthesizeEleven)
+// voiceCached: ¿esta frase ya está guardada con esta voz? (la misma cuenta que synthesizeVoice: con Libra en la Mac,
+// la de Libra; si no, la de ElevenLabs)
 func voiceCached(voice, text string) bool {
+	if localVoiceReady() {
+		_, err := os.Stat(localCacheFile(voice, text))
+		return err == nil
+	}
 	file, err := voiceCacheFile(voice, text)
 	if err != nil {
 		return false

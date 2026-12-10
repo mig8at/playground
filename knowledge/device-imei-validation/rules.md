@@ -37,8 +37,8 @@ quita los tres middlewares del grupo: `onlyMobileValidation` (que responde 403 c
 escritorio y manda el enlace para seguir en el celular, salvo a un usuario temporal o en punto de venta guiado por
 asesor; no autentica), `validate.authorized.status` (que corta las solicitudes en 11 y en 8) y `origination.flow` (que
 sólo agrega metadata a la respuesta). El proveedor de rutas del módulo pone `otel` y `api`, y el grupo `api` del Kernel
-trae bindings, tracing, la misma metadata de originación y `SetAuditDbContext` (`:APP`). Ninguna de esas capas
-autentica a quien llama, igual que en `register`, `advisor-status` y `client-status`.
+trae bindings, tracing, la misma metadata de originación, `SetAuditDbContext` (`:APP`) y `ApiSecurityHeaders`. Ninguna de
+esas capas autentica a quien llama, igual que en `register`, `advisor-status` y `client-status`.
 
 El controlador sólo exige que la solicitud exista y que tenga un producto con IMEI. En la rama SmartPay,
 `disburseImeiRequest` no mira el estado previo ni corre la compuerta de la oferta: regenera el acuerdo de bloqueo

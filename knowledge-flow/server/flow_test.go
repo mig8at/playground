@@ -88,6 +88,20 @@ func TestResumeRequeuesTheFailedStep(t *testing.T) {
 	}
 }
 
+// Una corrida que frenó al comprobar ya deshizo lo aplicado: retomarla vuelve a aplicar antes de comprobar.
+func TestResumeAfterCheckReappliesFirst(t *testing.T) {
+	f := &flow{runs: &runStore{dir: t.TempDir()}}
+	r := &Run{ID: 1, State: stStopped, Steps: newSteps()}
+	for _, id := range []string{"final", "verify", "apply"} {
+		r.step(id).State = stDone
+	}
+	r.step("check").State = stStopped
+	r = f.resume(r)
+	if r.step("verify").State != stDone || r.step("apply").State != stQueued || r.step("check").State != stQueued {
+		t.Fatalf("pasos: verify %s · apply %s · check %s", r.step("verify").State, r.step("apply").State, r.step("check").State)
+	}
+}
+
 // Se borran las frenadas y las falladas; las que pasaron no (están atadas a un commit). Y un número borrado no se reusa.
 func TestDeleteRunAndNumbers(t *testing.T) {
 	dir := t.TempDir()

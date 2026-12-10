@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Política de Finandina en el motor de CreditopX",
   "summary": "Perfiles con capacity_method finandina_v1: compuertas de la entidad, letra por Advance 1.1, ingreso sólo de Ágil Data o Mareigua, reporte de 60 días, experiencia, zonas en la etapa extendida, plazos que caben, oferta sostenida hasta firmar, topes del mes atados al tipo 2, y lo que se carga a mano; el crédito activo no frena al riel 4, de dónde salen la ocupación y la edad, y la firma no vuelve a mirar la ciudad.",
-  "reviewedAt": "2026-12-01T22:40:00+00:00",
+  "reviewedAt": "2026-12-10T22:04:28+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -305,8 +305,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/OnboardingService.php",
-      "commit": "79dd0ff5c65b6aa8f10e760810d287c5e707ec8a",
-      "blob": "9eb30ef824b901dbb2aa4ea5997c4cf222709c35",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "bbae05838ba57006293afcbb377fe5484c40e004",
       "sections": [
         "el-orden-en-que-decide"
       ]

@@ -503,6 +503,11 @@ func (f *flow) resume(r *Run) *Run {
 			if r.Steps[i].ID == "verify" && s == stStopped && i > 0 && r.Steps[i-1].ID == "final" {
 				from = i - 1
 			}
+			// Frenar o fallar al comprobar deshace lo aplicado (undoApply): se retoma desde aplicar, o la comprobación
+			// vería todas las fuentes viejas otra vez (la #71, 2026-12-10, frenó así tras arreglar knowledge-test).
+			if r.Steps[i].ID == "check" && i > 0 && r.Steps[i-1].ID == "apply" {
+				from = i - 1
+			}
 			break
 		}
 	}

@@ -206,6 +206,7 @@ Montos en pesos colombianos. Cada línea es el comportamiento; el detalle y las 
 - **Cartera CreditopX:**
   - [creditopx-portfolio-servicing](knowledge/creditopx-portfolio-servicing/rules.md): la noche, la causación, la mora y la cobranza, las acciones del admin.
   - [creditopx-payment-application](knowledge/creditopx-payment-application/rules.md): la cascada del pago y Wompi.
+  - [creditopx-payment-application#el-comercio-registra-el-pago-en-su-caja](knowledge/creditopx-payment-application/rules.md): el pago en la caja del comercio, «Registrar pago» del portal, y quién lo ve (`enable_collection`, el permiso, la lista de comercios sin pagos de comerciales); qué queda registrado (`'Cajas'`, la sucursal del crédito y la de quien lo recibe) y que ningún código lo liquida con el comercio.
   - [vouchers#el-voucher-de-pago-cuando-sale](knowledge/vouchers/rules.md): el comprobante de cada cuota pagada, y las reglas para generarlo a mano.
   - [creditopx-portfolio-servicing#cartera-por-riesgo-el-reporte-del-admin](knowledge/creditopx-portfolio-servicing/rules.md): las franjas de mora y la «castigada» del reporte.
   - [creditopx-portfolio-servicing#las-columnas-de-la-fianza-y-el-desborde-que-cortaba-la-noche](knowledge/creditopx-portfolio-servicing/rules.md): el `double(8,2)` de la fianza y la ampliación que le falta a legacy-application.

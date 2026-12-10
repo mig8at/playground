@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Transacciones de caja del comercio",
   "summary": "API servidor a servidor de la caja del comercio (MerchantTransactionsV1): token del aliado, códigos de caja del servicio de códigos, consulta y confirmación, cancelaciones, entidad sin llamar y simulación con su perilla.",
-  "reviewedAt": "2026-12-03T13:00:41+00:00",
+  "reviewedAt": "2026-12-10T22:04:28+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -107,8 +107,8 @@
     {
       "repo": "legacy-backend",
       "path": "config/services.php",
-      "commit": "35304e2e2a74d936b49e8b7c839926f4cc2570e0",
-      "blob": "70ec050bda9fab5bb801a457bc00ac841ea29c69",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "c25c67c38965686c09a534422419e4c021eb7cdc",
       "sections": [
         "los-codigos-de-caja-los-emite-el-servicio-de-codigos"
       ]

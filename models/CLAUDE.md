@@ -27,10 +27,14 @@ con `bin/models path <herramienta>` (cualquier otra cosa). Cambiar el modelo de 
 | herramienta | qué pide | dónde |
 |---|---|---|
 | point | el GGUF de Qwen3-VL-4B y su proyector | `point/main.go` (`modelFiles`; `bin/point` le pasa `MY_TOOLS_ROOT`) |
-| chat | el Whisper del dictado (`CHAT_WHISPER_MODEL` lo pisa; si el registro no contesta, el de siempre) | `chat/server/dictation.go` (`whisperModel`, con su prueba) |
-| minutes | el Whisper de la transcripción, Qwen3-VL-4B para las pantallas y el resumen (su llama-server en :5252) y el entorno de Nemotron-3-Diarization para quién habla | `minutes/transcribe.go` (`whisperModel`) · `minutes/summarize.go` (`visionSpec`) · `minutes/diarize.go` (`diarize`) |
-| knowledge | Qwen3-Embedding-0.6B, para la búsqueda por significado (en su llama-server de :5250, `lib/llamaserve`) | `cmd/knowledge/semantic.go` |
-| sentinel | el venv de Timestral-5M (un pronosticador sin registro, como Chronos-2, usa su lugar de antes) | `sentinel/server/forecast.go` (`forecasterPython`) |
+| chat | Libra-TTS para la voz de la videollamada y Cohere para el dictado (por `lib/speech`, desde el 2026-12-10), y el Whisper del dictado de respaldo (`CHAT_WHISPER_MODEL` lo pisa; si el registro no contesta, el de siempre) | `chat/server/voice_local.go` · `chat/server/dictation.go` (`whisperModel`, con su prueba) |
+| minutes | Cohere para la transcripción (por `lib/speech`) y Whisper de respaldo, Qwen3-VL-4B para las pantallas y el resumen (su llama-server en :5252) y el entorno de Nemotron-3-Diarization para quién habla | `minutes/transcribe.go` (`whisperModel`) · `minutes/summarize.go` (`visionSpec`) · `minutes/diarize.go` (`diarize`) |
+| knowledge | EmbeddingGemma 2 (desde el 2026-12-10; antes Qwen3-Embedding-0.6B), para la búsqueda por significado (en su llama-server de :5250, `lib/llamaserve`) | `cmd/knowledge/semantic.go` |
+| speech | no es una herramienta: es el servidor de Libra y de Cohere, y pide el entorno del uso de quien lo llama (`env:libra-tts`, `env:cohere-asr`) | `lib/speech` · [`speech/CLAUDE.md`](../speech/CLAUDE.md) |
+| sentinel | el venv de Timestral y el modelo 209M (desde el 2026-12-10; un pronosticador sin registro, como el 5M o Chronos-2, usa su lugar de antes) | `sentinel/server/forecast.go` (`forecasterPython`) |
+
+`For` no mide nada: resuelve cada clave con `models.Locate` (si está y dónde). Antes recorría y medía toda la caché
+con `Scan` (6–13 s con ~20 GB) y lo pagaba cada dictado del chat (2026-12-10).
 
 `FindRoot` encuentra el registro por `MY_TOOLS_ROOT` o subiendo desde la carpeta actual y desde el ejecutable: un binario
 fuera del repo (como el de `bin/point`, en `~/.cache`) necesita que su envoltorio le pase `MY_TOOLS_ROOT`.

@@ -3,6 +3,7 @@ package models
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -157,5 +158,25 @@ func TestScanRealHubLayoutCountsOnce(t *testing.T) {
 	got := Scan(r)
 	if len(got) != 1 || got[0].Bytes != 1000 {
 		t.Fatalf("un modelo de 1000 bytes debe medir 1000: %+v", got)
+	}
+}
+
+// Locate da lo mismo que Scan para cada clave, sin medir; y nada para lo que no está.
+func TestLocateMatchesScan(t *testing.T) {
+	r := fakeRoots(t)
+	items := Scan(r)
+	if len(items) == 0 {
+		t.Fatal("la raíz falsa no trae nada")
+	}
+	for _, it := range items {
+		got, ok := Locate(r, it.Key)
+		if !ok || strings.Join(got, "|") != strings.Join(it.Locations(), "|") {
+			t.Errorf("%s: Locate %v %v, Scan %v", it.Key, got, ok, it.Locations())
+		}
+	}
+	for _, k := range []string{"hub:nadie/nada", "gguf:Nada", "env:nada", "env:models", "whisper:nada", "raro"} {
+		if _, ok := Locate(r, k); ok {
+			t.Errorf("%s no está y Locate dice que sí", k)
+		}
 	}
 }

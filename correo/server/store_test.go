@@ -185,3 +185,21 @@ func TestTheNoticeSaysRepliedOnlyWhenYouHadWritten(t *testing.T) {
 		t.Fatal("el aviso abre la conversación (el hilo)")
 	}
 }
+
+func TestThreadIDsOfAWatchWithoutRepeats(t *testing.T) {
+	st, err := openStore(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	st.st.Messages = map[string][]gmail.Message{
+		"shopify": {{ID: "a", ThreadID: "t1"}, {ID: "b", ThreadID: "t2"}, {ID: "c", ThreadID: "t1"}},
+		"vtex":    {{ID: "d", ThreadID: "t3"}},
+	}
+	got := st.threadIDs("shopify")
+	if len(got) != 2 || got[0] != "t1" || got[1] != "t2" {
+		t.Fatalf("hilos de shopify: %v", got)
+	}
+	if len(st.threadIDs("")) != 3 {
+		t.Fatalf("todos: %v", st.threadIDs(""))
+	}
+}

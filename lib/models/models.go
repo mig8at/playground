@@ -123,6 +123,50 @@ func ggufModel(file string) string {
 
 func isProjector(file string) bool { return strings.Contains(file, "mmproj") }
 
+// Locate: dónde está lo de una clave, sin medir nada (Scan recorre y mide toda la caché de Hugging Face: ~6–13 s con
+// unos 20 GB, medido el 2026-12-10; quien sólo necesita la ruta, como For, no tiene por qué pagarlo). Las mismas
+// rutas que Locations() de Scan; ok=false si no está en esta máquina.
+func Locate(r Roots, key string) ([]string, bool) {
+	kind, name, found := strings.Cut(key, ":")
+	if !found {
+		return nil, false
+	}
+	switch kind {
+	case "hub":
+		full := filepath.Join(r.Hub, "models--"+strings.Replace(name, "/", "--", 1))
+		if st, err := os.Stat(full); err != nil || !st.IsDir() {
+			return nil, false
+		}
+		if snap := latestSnapshot(full); snap != "" {
+			return []string{snap}, true
+		}
+		return nil, true
+	case "gguf":
+		files, _ := os.ReadDir(filepath.Join(r.Mine, "models"))
+		var out []string
+		for _, f := range files {
+			if !f.IsDir() && strings.HasSuffix(f.Name(), ".gguf") && ggufModel(f.Name()) == name {
+				out = append(out, filepath.Join(r.Mine, "models", f.Name()))
+			}
+		}
+		sort.SliceStable(out, func(a, b int) bool { return !isProjector(out[a]) && isProjector(out[b]) })
+		return out, len(out) > 0
+	case "env":
+		p := filepath.Join(r.Mine, name)
+		if name == "models" || !hasVenv(p) {
+			return nil, false
+		}
+		return []string{p}, true
+	case "whisper":
+		p := filepath.Join(r.Whisper, name+".bin")
+		if st, err := os.Stat(p); err != nil || st.IsDir() {
+			return nil, false
+		}
+		return []string{p}, true
+	}
+	return nil, false
+}
+
 // Scan: todo lo instalado, del más grande al más chico. Sin registro, nada dice quién lo usa.
 func Scan(r Roots) []Installed {
 	var out []Installed

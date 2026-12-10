@@ -2,13 +2,13 @@
   "version": 1,
   "title": "Listado de entidades",
   "summary": "Puertas del listado en ambos monolitos, resolución del monto en lenders-v2, reescritura del perfilamiento guardado, requisitos de Welli Risk, las entidades excluidas del preaprobado y del listado v1, y la oferta especial de Bancolombia en Sonría.",
-  "reviewedAt": "2026-12-01T13:48:11+00:00",
+  "reviewedAt": "2026-12-10T22:04:28+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/routes/api.php",
-      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
-      "blob": "ba71cf99185977c39d1f556e48d1c6aa71f0f747",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "24df221eac450f8be0974c92d9a63e587c96a484",
       "sections": [
         "dos-puertas-en-el-backend-modular"
       ]
@@ -36,8 +36,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/lenders/LenderListingService.php",
-      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
-      "blob": "a9a26b7b07ce039e4ff4e39f5c437273a5339247",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "8818a116686e661517bc70f0d867463058b45175",
       "sections": [
         "el-monto-del-listado-v2-se-resuelve-antes-del-calculo",
         "welli-risk-depende-de-la-sucursal-de-la-consulta-compartida-y-de-la-comision-del-aliado",
@@ -85,8 +85,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "modules/loan-request-wizard/lenders-marketplace/src/components/available-lenders/AvailableLenders.tsx",
-      "commit": "e7ab1173b15d7bb395f63eb6328ed5545d426b34",
-      "blob": "a01bb364b1af7e7dd8eecee2650d5c6067ae3ce7",
+      "commit": "f70415baf46d83a1550b590c6a1e6015969c0d41",
+      "blob": "7edf1194119b8544e379ca381d94551ec18c9805",
       "sections": [
         "el-ultimo-guardado-del-perfilamiento-es-lo-que-vio-el-cliente"
       ]
@@ -94,8 +94,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "modules/loan-request-wizard/lenders-marketplace/src/components/available-lenders/lender-resolution.service.ts",
-      "commit": "e7ab1173b15d7bb395f63eb6328ed5545d426b34",
-      "blob": "927d59a1fa29266e195395d5850d88ddadd014a9",
+      "commit": "f70415baf46d83a1550b590c6a1e6015969c0d41",
+      "blob": "ad0e27a4abbd0cd6165c9ca50000b839e7a94294",
       "sections": [
         "el-ultimo-guardado-del-perfilamiento-es-lo-que-vio-el-cliente"
       ]
@@ -103,8 +103,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "apps/loan-request-wizard/app/routes/lenders-marketplace/available-lenders.tsx",
-      "commit": "e7ab1173b15d7bb395f63eb6328ed5545d426b34",
-      "blob": "7d718a09e223639640b708ed2e632130652a4a22",
+      "commit": "f70415baf46d83a1550b590c6a1e6015969c0d41",
+      "blob": "251b9ec131e8fa90310fb0a631e7c00403dc98df",
       "sections": [
         "welli-risk-depende-de-la-sucursal-de-la-consulta-compartida-y-de-la-comision-del-aliado"
       ]
@@ -229,8 +229,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/OnboardingService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "9eb30ef824b901dbb2aa4ea5997c4cf222709c35",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "bbae05838ba57006293afcbb377fe5484c40e004",
       "sections": [
         "prami-welli-y-la-166-quedan-fuera-del-preaprobado-y-del-listado-v1"
       ]
@@ -238,8 +238,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/lenders/LenderRetrievalService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "ccc2d69b69d6126ec8146e997d49b533e043a711",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "68546821f301434ad9eb48b374738eaa309e1add",
       "sections": [
         "prami-welli-y-la-166-quedan-fuera-del-preaprobado-y-del-listado-v1",
         "bancolombia-tiene-otra-oferta-en-sonria-en-las-dos-puertas"
@@ -248,8 +248,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Http/Controllers/OnboardingController.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "3547e299a2860e50cfecd850ae98f4f473ccb3e0",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "4c47b41465cbb4e62246e25cd278f986aa7a7a82",
       "sections": [
         "prami-welli-y-la-166-quedan-fuera-del-preaprobado-y-del-listado-v1"
       ]

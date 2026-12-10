@@ -33,6 +33,11 @@ type Turn struct {
 	Mine   bool      `json:"mine"` // lo escribiste vos
 	Date   time.Time `json:"date"`
 	Points []string  `json:"points"`
+	// Lo que este mensaje de ellos te pide (un dato, una decisión, una confirmación, un archivo), en una frase, y si
+	// sigue esperando: ningún mensaje tuyo posterior lo contestó. Lo juzga el modelo; en el chat, la burbuja que
+	// sigue esperando va con el borde naranja (Miguel, 2026-12-10: «si tiene prioridad, delinearlo»).
+	Ask  string `json:"ask,omitempty"`
+	Open bool   `json:"open,omitempty"`
 }
 
 // Digest es el desglose de un hilo.
@@ -56,8 +61,9 @@ type Digest struct {
 	Version      int       `json:"version"` // digestVersion con que se armó: uno más viejo se rearma
 }
 
-// digestVersion sube cuando cambia lo que el desglose trae (2: el borrador de respuesta, 2026-11-13).
-const digestVersion = 2
+// digestVersion sube cuando cambia lo que el desglose trae (2: el borrador de respuesta, 2026-11-13; 3: qué pide cada
+// mensaje y si sigue esperando, 2026-12-10; 4: qué mensaje lo atendió y el autor como en el chat, el mismo día).
+const digestVersion = 4
 
 type digester struct {
 	dir   string
@@ -81,6 +87,15 @@ func (d *digester) lock(thread string) *sync.Mutex {
 var threadIDRe = regexp.MustCompile(`^[0-9a-f]{6,32}$`)
 
 func (d *digester) path(thread string) string { return filepath.Join(d.dir, thread+".json") }
+
+// current: el desglose guardado si sigue valiendo para el hilo tal como está (mismos mensajes, versión al día).
+func (d *digester) current(thread string, msgs []gmail.Message) (Digest, bool) {
+	g, ok := d.cached(thread)
+	if !ok || len(msgs) == 0 || g.Count != len(msgs) || g.LastID != msgs[len(msgs)-1].ID || g.Version < digestVersion {
+		return g, false
+	}
+	return g, true
+}
 
 func (d *digester) cached(thread string) (Digest, bool) {
 	var g Digest
@@ -108,8 +123,7 @@ func (d *digester) get(c *gmail.Client, thread string, force bool) (Digest, erro
 	if len(msgs) == 0 {
 		return Digest{}, errors.New("el hilo está vacío")
 	}
-	last := msgs[len(msgs)-1]
-	if g, ok := d.cached(thread); ok && !force && g.Count == len(msgs) && g.LastID == last.ID && g.Version >= digestVersion {
+	if g, ok := d.current(thread, msgs); ok && !force {
 		return g, nil
 	}
 	g, err := digest(thread, msgs, c.Email())
@@ -123,25 +137,11 @@ func (d *digester) get(c *gmail.Client, thread string, force bool) (Digest, erro
 	return g, nil
 }
 
-// Lo citado de una respuesta («> …», «On … wrote:» y lo que sigue) se saca: ya está en el mensaje anterior del hilo.
-var (
-	quoteHeadRe = regexp.MustCompile(`(?m)^(On .{5,200} wrote:|El .{5,200} escribió:|-----Original Message-----)\s*$`)
-	quotedRe    = regexp.MustCompile(`(?m)^>.*$\n?`)
-)
-
 // maxBody: lo que se manda de cada mensaje. Un hilo reenviado puede traer meses de historia adentro.
 const maxBody = 6000
 
-// cleanQuoted saca lo citado de una respuesta, sin cortar el largo: es lo que se muestra en la conversación.
-func cleanQuoted(s string) string {
-	if loc := quoteHeadRe.FindStringIndex(s); loc != nil {
-		s = s[:loc[0]]
-	}
-	return quotedRe.ReplaceAllString(s, "")
-}
-
 func cleanBody(s string) string {
-	s = strings.TrimSpace(cleanQuoted(s))
+	s = ownRaw(s) // sólo lo que dijo quien escribió (chat.go): sin lo citado, la firma ni el historial del ticket
 	if r := []rune(s); len(r) > maxBody {
 		s = string(r[:maxBody]) + "\n[… sigue]"
 	}
@@ -154,6 +154,9 @@ const digestInstructions = `Sos el asistente de Miguel Ochoa (Creditop, una fint
 - status: en qué quedó, en una frase (por ejemplo «VTEX está revisando la homologación»).
 - next: qué le toca a Miguel, o qué se espera de la otra parte, en una frase. Si a Miguel no le toca nada, decilo.
 - messages: uno por cada mensaje del hilo, en el MISMO orden e índice que te paso, con 1 a 4 puntos cortos en español: lo que dice o pide ese mensaje, con los datos concretos (números de ticket, fechas, nombres, errores, pasos). Sin saludos ni firmas. Un acuse automático se resume en un punto.
+  Además, en cada mensaje de ELLOS (nunca en los de Miguel):
+  - ask: si ese mensaje le pide algo concreto a Miguel (un dato, una decisión, una confirmación, un archivo, una corrección, una acción) o le hace una pregunta, en UNA frase corta en español que empiece con «Te pide» o «Te pregunta» («Te pide corregir la URL de Service del conector»). Cadena vacía si no pide nada: un aviso, un acuse, una novedad, un «quedamos atentos», un agradecimiento, o un pedido que no es para Miguel.
+  - answered_by: si ask no está vacío, el índice del PRIMER mensaje posterior que lo atendió: uno de Miguel que lo contesta, lo hace, lo aclara o lo discute (aunque sea en parte, o para decir que el pedido no aplica), o uno de ellos que lo da por resuelto, lo retira o sigue adelante sin repetirlo. Leé TODOS los mensajes posteriores antes de decidir: lo normal es que esté atendido. null SÓLO si ningún mensaje posterior lo atiende (por ejemplo, es el último del hilo, o Miguel escribió después de otra cosa sin tocarlo).
 
 - reply: true SÓLO si el último mensaje del hilo es de ellos (no de Miguel) y pide algo a Miguel (un dato, una decisión, una confirmación, un archivo, una corrección) o le hace una pregunta. false si lo último es de Miguel (se espera a ellos), si es un acuse automático o un aviso sin pedido, o si lo único que cabría es agradecer: en tickets de soporte (Zendesk, Shopify Support) un «gracias» suelto reabre el ticket y no se manda.
 - reply_why: una frase en español que explique por qué conviene responder o por qué no.
@@ -161,7 +164,7 @@ const digestInstructions = `Sos el asistente de Miguel Ochoa (Creditop, una fint
 - draft_spanish: la traducción al español del borrador (vacía si el borrador ya está en español o no hay borrador).
 
 No inventes nada que no esté en los mensajes. Contestá SÓLO con un objeto JSON, sin texto antes ni después ni bloque de código, con esta forma:
-{"summary": "…", "status": "…", "next": "…", "messages": [{"index": 0, "points": ["…", "…"]}], "reply": false, "reply_why": "…", "draft": "", "draft_spanish": ""}`
+{"summary": "…", "status": "…", "next": "…", "messages": [{"index": 0, "points": ["…", "…"], "ask": "", "answered_by": null}], "reply": false, "reply_why": "…", "draft": "", "draft_spanish": ""}`
 
 func digest(thread string, msgs []gmail.Message, me string) (Digest, error) {
 	me = strings.ToLower(me)
@@ -169,16 +172,22 @@ func digest(thread string, msgs []gmail.Message, me string) (Digest, error) {
 	b.WriteString(digestInstructions + "\n\n")
 	fmt.Fprintf(&b, "Asunto: %s\n\n", msgs[0].Subject)
 	turns := make([]Turn, len(msgs))
+	// Quién escribió, con la misma regla que el chat (chat.go): un aviso de Zendesk con un comentario tuyo es tuyo, y un
+	// reenvío es del remitente original. Con el From pelado, el ticket que abrió Miguel salía como de VTEX.
+	chat := chatMessages(msgs, me)
 	for i, m := range msgs {
-		mine := me != "" && strings.Contains(strings.ToLower(m.From), me)
+		mine, from := chat[i].Mine, chat[i].Name
+		if chat[i].Address != "" {
+			from = fmt.Sprintf("%s <%s>", chat[i].Name, chat[i].Address)
+		}
 		who := "ellos"
 		if mine {
 			who = "Miguel"
 		}
-		turns[i] = Turn{ID: m.ID, From: m.From, Mine: mine, Date: m.Date}
-		fmt.Fprintf(&b, "=== Mensaje %d · de %s (%s) · %s ===\n%s\n\n", i, m.From, who, m.Date.Format("2006-01-02 15:04"), cleanBody(m.Body))
+		turns[i] = Turn{ID: m.ID, From: from, Mine: mine, Date: m.Date}
+		fmt.Fprintf(&b, "=== Mensaje %d · de %s (%s) · %s ===\n%s\n\n", i, from, who, m.Date.Format("2006-01-02 15:04"), cleanBody(m.Body))
 	}
-	raw, model, err := askClaude(b.String())
+	raw, model, err := askClaude(b.String(), claudeModel())
 	if err != nil {
 		return Digest{}, err
 	}
@@ -189,6 +198,11 @@ func digest(thread string, msgs []gmail.Message, me string) (Digest, error) {
 		Messages []struct {
 			Index  int      `json:"index"`
 			Points []string `json:"points"`
+			Ask    string   `json:"ask"`
+			// AnsweredBy: el índice del mensaje que lo atendió; nil, que sigue esperando. Pedirle al modelo QUÉ mensaje
+			// lo contestó (y no un sí o no) le hace leer lo que sigue: con «open» marcaba pedidos que Miguel había
+			// contestado a los 20 minutos (VTEX, medido el 2026-12-10).
+			AnsweredBy *int `json:"answered_by"`
 		} `json:"messages"`
 		Reply        bool   `json:"reply"`
 		ReplyWhy     string `json:"reply_why"`
@@ -206,6 +220,11 @@ func digest(thread string, msgs []gmail.Message, me string) (Digest, error) {
 			if p = strings.TrimSpace(p); p != "" {
 				turns[m.Index].Points = append(turns[m.Index].Points, p)
 			}
+		}
+		// Lo tuyo nunca espera respuesta tuya, diga lo que diga el modelo.
+		if ask := strings.TrimSpace(m.Ask); ask != "" && !turns[m.Index].Mine {
+			turns[m.Index].Ask = ask
+			turns[m.Index].Open = m.AnsweredBy == nil || *m.AnsweredBy <= m.Index || *m.AnsweredBy >= len(turns)
 		}
 	}
 	g := Digest{
@@ -261,7 +280,7 @@ func claudeBinary() (string, error) {
 // askClaude corre `claude -p` con el texto por stdin y devuelve lo que contestó. Desde una carpeta neutra (sin el
 // CLAUDE.md ni los hooks de my-tools), sin herramientas ni MCP, y sin las variables de una sesión de Claude Code
 // anfitriona (como hace Jarvis: con ellas el hijo se cree parte de esa sesión y falla la autenticación).
-func askClaude(prompt string) (string, string, error) {
+func askClaude(prompt, model string) (string, string, error) {
 	bin, err := claudeBinary()
 	if err != nil {
 		return "", "", err
@@ -270,7 +289,6 @@ func askClaude(prompt string) (string, string, error) {
 	_ = os.MkdirAll(dir, 0o700)
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
 	defer cancel()
-	model := claudeModel()
 	cmd := exec.CommandContext(ctx, bin, "-p", "--output-format", "json", "--model", model,
 		"--tools", "", "--strict-mcp-config", "--disable-slash-commands")
 	cmd.Dir = dir

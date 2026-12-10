@@ -125,9 +125,11 @@ dónde lo pide: su nombre y sucursal, la **configuración del comercio** y sus *
 filas de antes, mudadas del árbol). Cada vista es su propio `fieldset.cfg`, así que la corrida deshabilita
 las dos. La pestaña elegida se recuerda (`harness.auxView`).
 
-**La configuración del comercio escribe `allieds`** (hoy sólo `initial_fee`): `bin/dbops.ts merchant-flags`
-lee y `merchant-flag-set` escribe, con los flags en la lista blanca `MERCHANT_FLAGS` —el nombre llega del
-panel y termina en un `UPDATE`—. El panel los llama por `/api/merchant-flags` y `/api/merchant-flag`.
+**La configuración del comercio va por el backoffice** (hoy sólo `initial_fee`): `bin/dbops.ts merchant-flags` lee y
+`merchant-flag-set` escribe llamando a `bin/pg backoffice` (el conector `connectors/backoffice`, la misma API que la
+pantalla), con los flags en la lista blanca `MERCHANT_FLAGS`. Desde el 2026-12-09: antes hacía un `SELECT`/`UPDATE` a la
+columna `allieds.initial_fee`, que ya no existe (los flags viven en `allied_flags`, F-252), así que la vista fallaba. El
+panel los llama por `/api/merchant-flags` y `/api/merchant-flag`.
 
 - ⚠ **Sólo en local, y el servidor lo niega aunque la guarda de `dbops` también frenaría**: cambiar un
   flag cambia el comercio ENTERO —todas sus sucursales— y en dev, qa y staging la base es del equipo. En

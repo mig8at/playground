@@ -15,11 +15,11 @@ atribuirle el comportamiento de la otra.
 
 ## El monto del listado v2 se resuelve antes del cálculo
 
-En `LenderListingService::getLenders`, un monto numérico positivo se normaliza con `Amount`;
-en otro caso se usa el monto de la solicitud. El controlador suministra 180000 cuando el query
-no trae `amount`, por lo que omitirlo en esa puerta no equivale a forzar el fallback de la solicitud.
-Si `EcommerceRequest::orderTotalForUserRequest` devuelve un total, ese total reemplaza al monto
-resuelto. El monto usado para ese cálculo se maneja sin persistirlo en ese punto del listado;
+En `LenderListingService::getLenders`, un monto numérico positivo se normaliza con `Amount`; en otro caso se usa el monto
+de la solicitud. El controlador suministra 180000 cuando el query no trae `amount`, por lo que omitirlo en esa puerta no
+equivale a forzar el fallback de la solicitud. Si `EcommerceRequest::orderTotalForUserRequest` devuelve un total, ese
+total reemplaza al monto resuelto; si la solicitud tiene pedido de tienda pero su total no es válido, lanza un 422 en
+vez de caer al monto del query. El monto usado para ese cálculo se maneja sin persistirlo en ese punto del listado;
 esto no afirma que todo el endpoint sea de sólo lectura.
 
 ## El monolito anterior tiene su propia entrada

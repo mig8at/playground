@@ -11,7 +11,9 @@ type command struct {
 	// Write: escribe HACIA AFUERA (Jira, Slack). Sin `--apply` sólo muestra lo que haría, y el texto que
 	// sale pasa por el guard.
 	Write bool `json:"write,omitempty"`
-	run   func(args []string) int
+	// OwnHelp: el comando tiene subcomandos y contesta su propio `--help` (`pg backoffice merchant setup --help`).
+	OwnHelp bool `json:"-"`
+	run     func(args []string) int
 }
 
 // param es un parámetro de un comando: una bandera (`--name valor`) o un posicional.
@@ -206,6 +208,9 @@ func init() {
 			Usage: "pg advisor login --target local|dev|qa|staging --account c<hash>-fake@creditop.com [--origin URL] [--headless]", run: runAdvisorLogin},
 		{Name: "advisor logout", Summary: "borra la sesión del asesor de prueba para ese ambiente, origen y cuenta",
 			Usage: "pg advisor logout --target local|dev|qa|staging --account c<hash>-fake@creditop.com [--origin URL]", run: runAdvisorLogout},
+		{Name: "backoffice", Summary: "el backoffice nuevo por consola (atajo: bin/bo): comercios, puntos de venta, entidades, activaciones, flags, usuarios y el asesor de prueba, por la misma API que la pantalla y con la sesión de Miguel (connectors/.auth). Lo que escribe pide I_KNOW_THIS_TOUCHES_SHARED_DEV en dev y --yes-prod en prod; --dry lo muestra. `pg backoffice help` da los comandos",
+			Usage: "pg backoffice <sustantivo> <verbo> [args] [--env dev|prod|local] [--json] [--dry]", run: runBackoffice, OwnHelp: true,
+			Params: []param{pos("subcomando", "merchant show 550, branch list 550, flag set 550 <clave> on…: `pg backoffice help`")}},
 		{Name: "admin status", Summary: "las sesiones guardadas del admin de legacy-application (local, dev, staging): de quién son y si siguen sirviendo. No imprime la sesión",
 			Usage: "pg admin status [--target dev|staging|local] [--json]", run: runAdminStatus,
 			Params: []param{adminTargetParam(false), boolean("json", "el estado en JSON")}},

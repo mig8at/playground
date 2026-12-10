@@ -22,6 +22,24 @@ bin/pg advisor logout --target local --account c<hash>-fake@creditop.com
 
 El ambiente de autenticación lo decide el front, independientemente del backend. El front conocido `localhost:5174`/`127.0.0.1:5174` usa dev; si se configura otro pool allí se declara `ADVISOR_AUTH_TARGET=qa|staging|dev`. Los demás orígenes usan el target. La ruta de asesor incluye esquema, host y puerto; no compartir sesiones sólo por hostname. Cada cuenta tiene su archivo: la sesión de un comercio no sirve para otro. Cambiar el pool del front exige cerrar su sesión y entrar de nuevo.
 
+## El backoffice nuevo: `backoffice/`
+
+`backoffice/` (2026-12-09) es el cliente del backoffice nuevo (frontend-monorepo `apps/backoffice`): le habla a su BFF
+con la cookie de la sesión de Miguel, por la misma API que la pantalla (`/api/backoffice/*` a legacy-backend,
+`/backoffice/merchant-api-service/*` a merchant-api). Reemplaza a `admin/` para el admin nuevo: el viejo de
+legacy-application redirige a éste. La sesión va en `.auth/sessions/backoffice-<ambiente>.json` y la toma `connect` del
+Chrome de Miguel por Jarvis; en local no hay sesión (el login simulado acepta cualquier correo). **Lo que escribe pasa
+por `CheckWrite`**: en dev pide `I_KNOW_THIS_TOUCHES_SHARED_DEV` exportada a mano, en prod `--yes-prod` (sólo Miguel);
+`--dry` muestra el pedido sin mandarlo.
+
+```sh
+bin/pg backoffice help                         # atajo: bin/bo
+bin/pg backoffice merchant show 372 --json     # dev por defecto; --env local|prod
+bin/pg backoffice flag set 550 collect_employment_info on --env local
+```
+
+Los comandos y el orden del alta: [`bo/CLAUDE.md`](../bo/CLAUDE.md).
+
 ## El CLI del playground compartido NO es un conector
 
 `playground` (en `~/.local/bin`, del repo `Creditop-SAS/playground`, `cli/playground.js`) es el cliente del equipo: su

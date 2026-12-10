@@ -47,6 +47,9 @@ sesión, apagado por defecto; el flavor mock no lo lee y siempre sigue el camino
   a `POST /api/v1/mobile-onboarding/users/confirm-sign-up` de `MobileOnboardingV1` (no la llama la
   app): enlaza el `sub` al usuario de ese país y número o crea uno temporal.
 
+En legacy-backend, `send-otp-code` y `validate-otp-code` llevan el middleware `otp.number.limit`
+(`LimitOtpByPhoneNumber`, con los modos `send` y `verify`), que limita los intentos por número de celular.
+
 Al validar el OTP en el camino legacy (`validateOtpCodeOrchestor`, también con el usuario de prueba), si ya existe un
 `users` con ese celular, legacy refresca sus centrales de identidad (Ágil Data, Mareigua y TusDatos) con
 `RefreshIdentityBurosService`, de forma síncrona y sin cambiar lo que responde el login: sólo compra de nuevo si ninguna
@@ -59,8 +62,11 @@ registrarse. El registro (`register-user`) pide documento (cédula o cédula de 
 apellidos, correo, fecha de expedición, ingreso, situación laboral y estrato, y legacy:
 
 - si el celular ya existe en Cognito, primero exige una fila de `users` con ese celular (si no,
-  `MOBA3002`); después sólo autentica y devuelve `MOBA3001`, sin los controles de documento, correo
-  ni identidad;
+  `MOBA3002`). Después, desde `ACCOUNT_SECURITY_STAGE` 3 y salvo para el usuario de prueba (`mock_rules`), exige que
+  ese celular haya validado un OTP en los últimos 15 minutos (`hasRecentlyValidatedCode`, sobre el último OTP
+  validado de ese celular): sin él, con `ACCOUNT_SECURITY_MODE=enforce` responde `MOBA3014` (409) y con `shadow`
+  sólo registra `register_user_session_refused` y sigue. Pasada esa guarda (o por debajo de la etapa 3) sólo
+  autentica y devuelve `MOBA3001`, sin los controles de documento, correo ni identidad;
 - si no, rechaza documento o correo ya asociados a otro usuario (`MOBA3004`, `MOBA3005`);
 - a un usuario temporal le guarda los datos personales, y el rechazo de esa validación de nombres,
   apellidos, documento o fecha de expedición vuelve como `MOBA3006`–`MOBA3010`;
@@ -212,22 +218,36 @@ anulada.
 La verificación de identidad (selfie y documento por ambas caras, contra identity-service) se exige
 **sólo a premium** antes del diagnóstico completo; la versión gratuita entra sin verificarse.
 
-identity-service decide con una sola regla (`Eligibility`) tanto el estado de la cuenta como si deja
+identity-service decide con una sola regla (`Policy.Eligibility`) tanto el estado de la cuenta como si deja
 empezar un intento:
 
-- un intento **aprobado con prueba de vida para el documento actual** verifica a la persona para
-  siempre, sin ventana de tiempo; un cambio de documento es una persona nueva para el proveedor;
+- un intento **aprobado con prueba de vida para el documento actual** (`VerifiedFor`) verifica a la persona sin
+  ventana de tiempo; un cambio de documento es una persona nueva para el proveedor. Con
+  `Policy.RevalidationEnabled` encendido, quien ya está verificado y lo pide puede abrir un intento nuevo para
+  renovar la aprobación, sólo si ésta es manual o sin fecha, o tiene al menos `RevalidationMinAge` (si no, el
+  inicio no abre intento y devuelve `revalidation_not_due`); apagado, a un verificado nunca se le vuelve a pedir;
 - a una persona cuyo documento el servicio no sabe verificar (tipo no soportado o sin número) no se
   le pide verificación;
-- tras un **rechazo terminal** (no reintentable) del mismo documento en el último intento, la cuenta queda «requiere verificación» con motivo
-  `identity_rejected` y no se puede empezar otro intento;
+- tras un **rechazo terminal** (no reintentable) del mismo documento en el último intento, la cuenta queda
+  «requiere verificación» con motivo `identity_rejected` y no se puede empezar otro intento (`refuses`). Se
+  reabren los rechazos `document_mismatch` y, si `VerifiesRegistered` está encendido, `previously_registered`,
+  salvo que el intento haya quedado marcado para atención (`NeedsAttention`);
 - staff puede registrar una aprobación de soporte (proveedor `manual`), que pasa por la misma regla.
 
-ADO responde «registrada previamente» (documento y rostro ya enrolados) y identity-service lo cierra
-como **rechazo terminal no reintentable** (`previously_registered`). La app lo trata como aprobado,
-pero sólo por la sesión, porque esa aprobación vive en memoria. En la sesión siguiente el servicio
+En `ado.Decide`, los estados 1 y 7 de ADO son revisión manual (`provider_review`) y el 17 (la persona canceló en
+el SDK) es un rechazo reintentable (`capture_rejected`).
+
+ADO responde «registrada previamente» (estado 14: documento y rostro ya enrolados) y identity-service lo cierra
+como **rechazo terminal no reintentable** (`previously_registered`). Sin `VerifiesRegistered`, la app lo trata como
+aprobado, pero sólo por la sesión, porque esa aprobación vive en memoria. En la sesión siguiente el servicio
 vuelve a responder `verification_required` con `identity_rejected`, y la persona no puede reintentar:
 sólo la destraba una aprobación de soporte.
+
+Con `VerifiesRegistered` (el proveedor puede verificar contra el registro previo) ese rechazo no bloquea: el
+siguiente inicio busca a la persona y no repite el plan de captura (`registeredBefore`). Esa verificación sin
+documento (`verifyDecision`) aprueba sólo con la comparación facial confirmada por ADO; si el veredicto no es
+confiable (documento distinto, rostro rechazado, medios sospechosos, transacción que no es propia) el intento queda
+incierto y con `NeedsAttention` para soporte, con motivos `verification_*`.
 
 ## Campaña de cero interés y flags remotos
 

@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Requisitos y consulta vigente de Ábaco",
   "summary": "Flag por entidad, vigencia configurable y alcance del salto de buró en el motor modular.",
-  "reviewedAt": "2026-12-01T13:48:11+00:00",
+  "reviewedAt": "2026-12-10T22:04:28+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -64,8 +64,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/routes/api.php",
-      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
-      "blob": "ba71cf99185977c39d1f556e48d1c6aa71f0f747",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "24df221eac450f8be0974c92d9a63e587c96a484",
       "sections": [
         "requisito-por-entidad",
         "salto-del-paso"
@@ -93,8 +93,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/routes/api.php",
-      "commit": "e76dc44419cfe137d0de17bfdf547e06dce03cbe",
-      "blob": "d9466495d6bc40c89e8b4d28b91c23148bdd8409",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "ea31ac525201ecb4875bc311cb5f28a9119e4553",
       "sections": [
         "donde-se-pide-el-paso"
       ]
@@ -149,8 +149,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/AbacoService.php",
-      "commit": "69920f580f62ad35f0a555e3b8b8f2c247d758aa",
-      "blob": "23c25fc4f0d5315652e61ff91e765d52030a99de",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "f11aa9f2e84e5e6a0569dcaa63506704c596855f",
       "sections": [
         "requisito-por-entidad",
         "vigencia-de-la-consulta",
@@ -170,8 +170,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/lenders/LenderRetrievalService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "ccc2d69b69d6126ec8146e997d49b533e043a711",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "68546821f301434ad9eb48b374738eaa309e1add",
       "sections": [
         "cupo-sin-reporte-de-buro"
       ]

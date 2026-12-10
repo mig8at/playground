@@ -1,0 +1,14 @@
+{
+  "merchant": {"name": "Comercio de Ejemplo", "country": "Colombia", "industry": "Celulares", "size": "Pequeño", "nit": "900333444"},
+  "lenders": [
+    {"lender": 129, "costs": {"iva": 19}}
+  ],
+  "branches": [
+    {"name": "Sede Chapinero", "type": "physical", "city": "Bogotá", "address": "Cl 53 # 13-20", "whatsapp": "+573004445566"},
+    {"name": "Sede Suba", "type": "physical", "city": "Bogotá", "address": "Av Suba # 115-30", "whatsapp": "+573004445577", "lenders": "none"}
+  ],
+  "test_advisor": true,
+  "flags": {"collect_expedition_date": true, "collect_employment_info": true},
+  "datacredito": {"frequency": "always", "trigger": "derived"},
+  "extras": {"device_locking": false}
+}

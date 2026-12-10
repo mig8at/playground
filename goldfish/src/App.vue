@@ -17,7 +17,7 @@ const VERDICTS = [
   { id: 'out-of-scope', label: 'Fuera de alcance', hint: 'no son de este cambio: no se arreglan acá' },
   { id: 'dismissed', label: 'Descartados', hint: 'no aplican, con su evidencia' },
 ]
-const FROM = { intent: 'goldfish · descripción vs cambio', risk: 'goldfish · riesgos', context: 'elephant · contexto' }
+const FROM = { intent: 'goldfish · descripción vs cambio', risk: 'goldfish · riesgos', context: 'elephant · contexto', previous: 'de la vuelta anterior' }
 const STAGE_MARK = { pending: '·', running: '…', done: '✓', failed: '✗', skipped: '–' }
 const SEVERITY_LABEL = { high: 'alta', medium: 'media', low: 'baja' }
 const PROOF_LABEL = { proven: 'comprobado corriendo', refuted: 'refutado corriendo', untested: 'sin probar' }
@@ -238,6 +238,7 @@ make goldfish-run PR=https://github.com/…/pull/123</pre>
             <div v-if="run.pr && !run.local"><dt>PR</dt><dd><a :href="run.pr.url" target="_blank" rel="noopener">#{{ run.pr.number }} · {{ run.pr.title }}</a> <span class="muted">· de {{ run.pr.author }}</span></dd></div>
             <div v-else><dt>PR</dt><dd class="muted">todavía no: se validó antes de publicar</dd></div>
             <div><dt>Tarea</dt><dd><template v-if="run.task">{{ run.task.title }} <span class="muted">· {{ run.task.slug }}</span></template><span v-else class="muted">ninguna la declara en <code>ramas:</code></span></dd></div>
+            <div v-if="run.since"><dt>Vuelta</dt><dd>segunda, sobre {{ run.since.runId }} <span class="muted">· {{ run.since.commits }} commits nuevos · {{ run.since.carried }} hallazgos de aquella volvieron a juicio</span></dd></div>
             <div><dt>Cuándo</dt><dd>{{ fmtTime(run.started) }} <span class="muted">· costo equivalente {{ usd(run.costUsd) || 'US$0.00' }}</span></dd></div>
           </dl>
 
@@ -287,9 +288,16 @@ make goldfish-run PR=https://github.com/…/pull/123</pre>
                 <span class="sev" :data-sev="f.severity">{{ SEVERITY_LABEL[f.severity] || f.severity }}</span>
                 <b>{{ f.title }}</b>
               </header>
-              <p class="where"><code v-if="loc(f)">{{ loc(f) }}</code> <span class="muted">{{ FROM[f.from] }}</span></p>
+              <p class="where"><code v-if="loc(f)">{{ loc(f) }}</code> <span class="muted">{{ FROM[f.from] }}</span>
+                <span v-if="f.prevVerdict" class="tag">antes: {{ f.prevVerdict === 'confirmed' ? 'para atender' : 'para mirar' }}</span>
+                <span v-if="f.check?.status === 'unanchored'" class="tag cite-bad" :title="f.check.notes?.join(' · ')">cita no encontrada</span></p>
               <p class="detail">{{ f.detail }}</p>
+              <ul v-if="f.evidence?.length" class="cites">
+                <li v-for="(c, i) in f.evidence" :key="i"><code>{{ c.file.replace(/^files\//, '') }}:{{ c.line }}{{ c.removed ? ' (borrada)' : '' }}</code> <span class="quote">{{ c.quote }}</span></li>
+              </ul>
+              <p v-if="f.check?.notes?.length" class="cite-notes">{{ f.check.notes.join(' · ') }}</p>
               <p v-if="f.reason" class="reason">{{ f.reason }}</p>
+              <p v-if="f.check?.reasonMisses?.length" class="cite-notes bad">El veredicto cita lo que no existe: {{ f.check.reasonMisses.join(' · ') }}</p>
               <div v-if="f.proof" class="proof" :data-proof="f.proof.status">
                 <b>{{ PROOF_LABEL[f.proof.status] || f.proof.status }}</b> {{ f.proof.result }}
                 <pre v-if="f.proof.command">{{ f.proof.command }}</pre>
@@ -393,6 +401,10 @@ code { font-family: var(--font-mono); font-size: var(--text-sm) }
 .finding p { margin: 4px 0 0 }
 .finding .where { font-size: var(--text-sm) }
 .finding .detail { white-space: pre-wrap }
+.finding .cites { margin: 4px 0 0; padding: 0; list-style: none; font-size: var(--text-sm) }
+.finding .cites .quote { font-family: var(--font-mono, monospace); color: var(--fg-2) }
+.finding .cite-notes { font-size: var(--text-xs); color: var(--fg-2) }
+.finding .cite-notes.bad, .tag.cite-bad { color: var(--verdict-plausible); border-color: var(--verdict-plausible) }
 .finding .reason { color: var(--fg-2); font-size: var(--text-sm); border-left: 2px solid var(--border); padding-left: var(--space-2); white-space: pre-wrap }
 .verdict[data-verdict="dismissed"] .finding b, .verdict[data-verdict="out-of-scope"] .finding b { color: var(--fg-2); font-weight: 500 }
 .sev { flex: none; font-size: var(--text-xs); text-transform: uppercase; letter-spacing: .03em; color: var(--fg-3) }

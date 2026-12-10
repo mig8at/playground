@@ -12,7 +12,7 @@ jira_title: ""
 
 ## Pendientes
 
-- [x] Conectarse con la sesión de Chrome y guardarla en el Llavero: `bin/bo connect` deja `COOKIE_DEV` y las lecturas
+- [x] Conectarse con la sesión de Chrome: `bin/bo connect` la guarda (desde el 2026-12-09 en `connectors/.auth`, antes en el Llavero) y las lecturas
   andan sin navegador.
 - [x] Nivel 1, leer un comercio entero: `merchant list|show|health|flags`, `branch list`, `lender list|available`,
   `activation list`, `user list`, `test-advisor show`, `extras show` y `get`. Probados contra dev con CeluTest (372).
@@ -24,24 +24,57 @@ jira_title: ""
 - [x] Probar el nivel 2 en local: `bo --env local` creó el comercio 550 «CeluTest Local». Después, `branch create`,
   `lender add` (Creditop X), `activation set`, `test-advisor create` y `flag set` (de verdad, y repetido sin cambiar
   nada). La salud pasó de 5 fallas, 1 que impide operar, a 0 que impiden operar.
-- [ ] Llevar a 11 un crédito del comercio local. Termina cuando `make harness-case CASES='CeluTest Local' CLOSE=1
-  TARGET=local` cierre. Lo frenan dos cosas: el caso ve el listado v2 vacío, aunque `dev/listing.ts --v2` con datos
-  sintéticos sí muestra Creditop X; y en local la generación de documentos da 500, también con Pullman.
-- [ ] Un `make bo-local` que levante el backoffice, legacy y merchant-api de `main` como dice bo/CLAUDE.md §«Local».
+- [x] Llevar a 11 un crédito del comercio local: la solicitud 468542 del comercio 550 llegó a 11 con Cellshopping X
+  (129). Los tres frenos están en bo/CLAUDE.md: F-252 con la demora del flag, Creditop X con su pagaré de Deceval,
+  y los mocks de PDF y de centrales.
+- [x] Portar bo a un conector para uso transversal: `connectors/backoffice` (cliente, sesión en `.auth`, guarda de
+  escritura) y `bin/pg backoffice`, con `bin/bo` como atajo. Probado contra dev (lecturas) y local (lecturas y escrituras).
+- [x] El alta entera en un comando: `bo merchant setup` hace los pasos en el orden de la salud y salta lo que ya está.
+  Probado en local: el comercio 551 quedó en 23/26 y su primer caso llegó a 11 (solicitud 468543).
+- [x] Pasar a knowledge lo aprendido del alta: F-253 (Creditop X y Deceval), F-254 (la salud vacía en local) y la
+  demora del flag en F-252.
+- [x] Nivel 3, configurar lo que la salud deja abierto: `rules show`, `branch seed`, `branch update`, `credential
+  show|set`, `lender costs|remove`, `datacredito set`, `merchant logo` y `extras set`. El comercio 551 llegó a 26/26
+  sólo por consola y su caso siguió cerrando en 11.
+- [x] Anotar que la salud cuenta las entidades sacadas del comercio: quedó en la tarea «Incidencias» (#100), en «Media».
+- [x] Pasar los flags del panel del harness al conector: `dbops merchant-flags|merchant-flag-set` llaman a
+  `bin/pg backoffice`. Arregló de paso la vista, que leía la columna `allieds.initial_fee`, borrada. Probado en local
+  (leer, prender y apagar en el 551) y leyendo por la API del panel.
+- [ ] Borrar el llavero «backoffice» del Llavero (tenía `COOKIE_DEV`): ya no se usa. Depende de: Miguel — su sí.
+- [x] `make bo-local` (`bin/bo-local up|status|down|logs|update`): levanta Temporal, merchant-api, legacy y el
+  backoffice de `main` más los mocks del harness, desde copias durables en `github/<repo>-bo-local` (estaban en la
+  carpeta temporal de una sesión). Probado: bajar, levantar (~15 s), leer y escribir.
+- [x] El alta por archivo: `bo apply <archivo.json>` y `bo export <comercio>`; `merchant setup` pasó a ser `apply` por
+  banderas y `merchant health` dice el comando que arregla cada regla. Un comercio nuevo (552) quedó en 26/26 con un
+  solo comando y su caso cerró en 11.
   Termina cuando arranque todo con un comando y `bin/bo connect --env local` conteste.
-- [ ] Nivel 3, configurar en detalle. Termina cuando cada uno tenga su lectura y su escritura. Los comandos:
-  - `extras set`: tenant y bloqueo de equipos;
-  - `rules show|set`: duras y de buró, por pdv;
-  - `credential show|set`;
-  - `ecommerce create|credential`;
-  - `lender update|remove`, con la vista previa de la baja;
-  - `user create`;
-  - `branch update`;
-  - `logo set`.
-- [ ] Nivel 4, operar. Termina cuando el cambio de equipo se pueda seguir y confirmar por consola. Los comandos:
-  - `device list|show`;
-  - `device-swap list|show|confirm|retry`;
-  - `superadmin list|create`.
+- [x] Lo del día a día, con el admin viejo al lado (2026-12-10): `lender create <archivo>` (una entidad de cualquier
+  riel con su ficha, la validación de identidad y las reglas copiadas de otra), `lender find|info`, `rules check`
+  (qué regla dura deja afuera a una cédula: el caso 468546 sale «✗ Score mínimo · pide 400 · tiene 300»),
+  `user create`, `request status` (mover una solicitud de riel 0 o 1, sin tocar la base: la 468516 pasó a 7),
+  `credentials health`, `risk-centrals` y `call` para cualquier ruta sin comando. El mapa admin viejo → backoffice →
+  `bo` quedó en bo/CLAUDE.md. Probado en local: la entidad 219 se creó y quedó con validación, política y 4 perfiles;
+  la 220 copió sus reglas.
+- [x] Nivel 4, el cambio de equipo: `device list|show|check|swap|confirm|retry|swaps`. Las lecturas, probadas en local
+  sobre el comercio 270; `swap`, `confirm` y `retry` sólo en seco, porque arrancar un cambio manda el código al cliente.
+- [x] Probar `device swap` y `confirm` de punta a punta en local contra Candado: el cambio #17 de la solicitud 468529
+  cerró con sus seis pasos (un código equivocado antes dio 422), y el #19, con la liberación del anterior fallada a
+  propósito, quedó pendiente y lo cerró `device retry … release`.
+- [x] Los clientes: `client find|show|otps|otp-reveal` (buscar por cédula, nombre, celular o correo; sus solicitudes;
+  sus códigos de la base y del otp-service, con el cupo). Probado en local y leyendo en dev; `otp-reveal` sin probar.
+- [x] Un comercio de prueba para QA con sede física, tienda VTEX, asesor y su entidad CreditopX nueva: `ecommerce
+  list|create` (y la clave `ecommerce` de `apply`), y `apply` siembra el pdv del asesor. Ensayado en local: entidad 221,
+  comercio 555 en 26/26 y su caso en 11 (solicitud 468547); el 556 salió 26/26 con un solo `apply`. Los archivos y los
+  comandos de QA, probados en seco contra dev: bo/examples/qa-prueba/.
+- [x] Correr en QA los comandos de bo/examples/qa-prueba/: entidad 222 y comercio 373 en 25/26 (el pdv ecommerce del
+  asesor de prueba, que en dev sí se crea, sin dirección; `apply` ya se la pone).
+- [x] Volver a correr el `apply` en QA: el comercio 373 quedó en 26/26 (1 cambio, la dirección del pdv 2273).
+- [x] Un caso en QA con la entidad 222 (canal asesor, comercio 373): listado [222] y cerró en 11 (solicitud 505620),
+  con pagaré y plan de pagos generados por las plantillas, sin proyecto del pdf-mapper.
+- [x] `apply` prende la autogestión de las CreditopX y el riel 3 (clave `self_management`; `lender behavior` por
+  consola): sin ella la CreditopX no se puede elegir desde el asesor (CeluTest, 505621 en qa).
+- [ ] Lo que el backoffice tiene y `bo` todavía no: de Usuarios, documentos, centrales y validación manual; y
+  `superadmin list|create`.
 - [ ] Recetas que juntan varios: `bo merchant setup --lender <id>`, un comercio de prueba listo para originar, con sus
   flags y su asesor. Termina cuando reproduzca CeluTest en un solo comando.
 

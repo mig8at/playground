@@ -10,13 +10,16 @@ lo más innovador (con por qué importa), los modelos nuevos que entraron en ten
 sean de la semana y los papers más votados; a la derecha la **ficha** del modelo elegido: tarea, fecha, tamaño,
 licencia, formatos, librería, idiomas, base, tendencia, y qué hace y qué trae de nuevo. Rutas: `#/<semana>` (p. ej.
 `#/2026-W47`). Por consola: `make news ONCE=1` actualiza la semana de hoy y dice qué eligió.
+`make news ONCE=1 WEEK=2026-W49` rellena una semana que ya pasó y quedó vacía porque el servidor estuvo apagado: los
+papers son los de sus días, pero la tendencia es la del día en que se trae (Hugging Face no guarda la de antes), así que
+«nuevo» es lo de esa semana que todavía sigue en tendencia. Queda marcada `late` y la interfaz dice «rellenada después».
 
 ## Cómo está armada la pantalla (el taller, 2026-11-19)
 
 Usa las regiones de `tools/ui` y nada propio para dividir la pantalla:
 
-- **El sidebar son cuatro vistas** (`sidebar en-bloques` y `.view`, como el del chat): **Semana** (las semanas y, con
-  su encabezado de grupo, los temas), **Favoritos**, **Instalados** e **Investigación**. Cada una se pliega con su
+- **El sidebar son seis vistas** (`sidebar en-bloques` y `.view`, como el del chat): **Semana** (las semanas y, con
+  su encabezado de grupo, los temas), **Favoritos**, **Áreas**, **Repos**, **Instalados** e **Investigación**. Cada una se pliega con su
   encabezado y scrollea sola; cada abierta toma el alto de lo que tiene y, si no entra todo, se achica con un piso de
   cuatro filas (Semana, la navegación, es la que menos cede; Instalados, hasta el 28 %). Lo que no entra se desvanece
   abajo en vez de cortar una fila por la mitad. En Instalados cada fila va en dos renglones: el nombre entero y, debajo,
@@ -82,8 +85,67 @@ licencia, si corre en la Mac, qué hace, por qué es interesante, ideas y, si lo
   pena o se descartó y se borró (`verdict`: `keep` · `dropped`, con `verdictWhy`), qué herramienta lo usa (`usedBy`) y
   qué claves de «Instalados» son suyas (`installed`), para ver cuánto ocupa y borrarlo desde su ficha. Uno descartado
   se queda en el historial aunque ya no esté en la Mac.
+- **¿Probarlo? (`try`: `try` · `look` · `skip`, con `tryWhy`)**: lo que se decidió al leer la ficha, ANTES de probarlo
+  —si corre en esta Mac y si vale el esfuerzo—, no una medición. La tarjeta dice «para probar» y la ficha, el porqué.
+  Una vez probado manda `verdict`. Las barridas (2026-12-10: 70 modelos de las últimas ~8 semanas, en cinco agentes por
+  tipo) lo escriben, y enlazan cada modelo con sus mejoras en `research.json` (`models` de cada idea).
 - Para sumar uno: agregarlo al archivo con su `group` (`tried`, `voice`, `music`, `odd`, `tiny`, `detect`, `create`,
-  `specialist`, `gpu`); la interfaz lo toma al recargar.
+  `specialist`, `gpu`) y, si es de un área fuera del rubro, su `field` (abajo); la interfaz lo toma al recargar.
+
+## Las áreas fuera del rubro (`#/fields`)
+
+Lo que pasa lejos del trabajo, para estar al tanto y, si un día se quiere hacer algo en un área, saber rápido qué
+opciones hay (Miguel, 2026-12-10: «modelos fuera de nuestro rubro, como genética o robótica, bien ordenaditos y
+clasificaditos, con los papers»). Se busca lo que Claude no hace bien solo: generar imagen, video, 3D o música, mover
+un robot, pronosticar el tiempo.
+
+- **En el sidebar, «Áreas»** (entre Favoritos y Repos): «Todas» (una tarjeta por área con su resumen) y cada
+  área (`#/fields/<id>`): dónde está hoy, **«Si quisiéramos…»** (una meta concreta, con qué se haría y qué hace falta,
+  y los modelos como chips que abren su ficha), sus **modelos** (tarjetas como las de Favoritos, con «sólo los que
+  corren acá») y sus **papers**, del más nuevo al más viejo, cada uno con qué propone y por qué importa, enlazado a
+  Hugging Face.
+- **Las áreas viven en `news/fields.json`** (en git, escrito por Claude): `id`, `name`, `icon` (uno de la base de
+  `tools/ui`), `summary`, `updated`, `options` y `papers` (el id de arXiv). **Los modelos son favoritos con `field`**:
+  un mismo modelo está en su grupo de Favoritos y en su área. `GET /api/fields` lo sirve y `TestFieldsFileIsValid`
+  falla con un área sin resumen, un paper sin id de arXiv o sin por qué, un modelo citado que no es favorito o un
+  favorito con un área que no existe.
+- **Las ocho del 2026-12-10**: Imagen, Video, 3D, Música y sonido, Robótica, Mundos y simulación, Matemáticas y física, y
+  Clima y Tierra, con 73 modelos nuevos y 75 favoritos que ya estaban. Lo armaron agentes por tanda de áreas desde la
+  API pública de Hugging Face (fichas y `/api/papers/search`); las cifras salen de la ficha o del resumen del paper.
+- ⚠ **Biología, química y medicina no están**: el agente de esa tanda lo cortaron los filtros de seguridad de Opus 5.5
+  (lo marcan como investigación biológica). Se puede intentar en otra sesión o con otro modelo.
+- **Para sumar o renovar un área**: la misma forma en `fields.json` y sus modelos en `favorites.json` con `field`;
+  `go test ./news/server` lo valida.
+
+## Los repos (`#/repos`)
+
+Repos de GitHub para copiarles una práctica o integrarlos en las herramientas (Miguel, 2026-12-10: «repos
+interesantes de trabajo con IA: validación de PRs, de producto, QA, el modus operandi de los repos nuevos con buenas
+prácticas; skills; un CLI para aprovechar el motor de Blender… validalo y documentalo, aparte»).
+
+- **En el sidebar, «Repos»** (entre Áreas e Instalados): «Todos» y siete categorías: Revisar PRs, Prácticas con
+  agentes, QA, Validar producto, Herramientas para agentes, Motores creativos por consola y Conocimiento y contexto. Cada categoría dice dónde
+  está el tema hoy; arriba, chips para filtrar por **la herramienta de my-tools con la que encaja** (Goldfish, Harness,
+  Tablero, Knowledge, Skills, «Herramienta nueva»…). Cada tarjeta trae qué es y, resaltada, **la práctica que vale
+  copiar aunque no se use el repo**; primero lo que vale probar, después por estrellas. La ficha suma por qué, dónde
+  encajaría en cada herramienta y qué se validó.
+- **Viven en `news/repos.json`** (en git, escrito por Claude). `GET /api/repos` lo sirve y `TestReposFileIsValid`
+  falla con un repo sin «dueño/repo», repetido, de una categoría que no existe, sin la práctica o sin qué se validó, o
+  que encaja con una herramienta que no está en `repoTools` (`server/repos.go`; la interfaz tiene sus nombres en
+  `REPO_TOOL`).
+- **Validados**: los buscaron tres agentes (web y `gh search`) y leyeron cada README; después se revalidó cada uno
+  contra la API de GitHub (existe, no está archivado, estrellas y último cambio). Lo archivado o sin cambios en más de
+  6 meses se descartó. Las estrellas y la fecha son de ese día: no se renuevan solas. Las cifras de rendimiento que
+  publica cada repo son SU afirmación (lo dice `checked`).
+- **«Conocimiento y contexto» (27, el mismo día)**: repos para mejorar `knowledge/`, buscados en tres frentes. Son la
+  documentación atada al código que detecta su deriva, la memoria de agentes y la búsqueda local evaluada; todos
+  encajan con Knowledge. Lo que más le serviría a knowledge/:
+  - la deriva por símbolo y no por archivo (CodeWiki, con analizador de PHP);
+  - veredictos de tres estados, con lo desconocido contado aparte (docrot);
+  - las búsquedas reales guardadas como casos de prueba, con pisos antes de cambiar el modelo (gno, qmd);
+  - y los duplicados por embeddings (semhash).
+- **88 del 2026-12-10**, más 27 de «Conocimiento y contexto». El «Blender chico por CLI» que Miguel vio en TikTok es casi seguro `wrong-nebula/sculta`
+  (motor 3D en Rust de ~1,7 MB, con CLI, MCP y WASM, creado el 2026-12-02): coincide por descripción, tamaño y fecha.
 
 ## La investigación: cómo mejoran los modelos (`#/research`)
 
@@ -157,5 +219,7 @@ nombre y lo dice antes de borrar: sale del registro `models/registry.json`, el m
 | los textos con el modelo de fondo | `server/write.go` |
 | los favoritos: el archivo y su ruta | `favorites.json` · `server/favorites.go` |
 | la investigación: las ideas, los linajes y su ruta | `research.json` · `server/research.go` |
+| las áreas fuera del rubro y su ruta | `fields.json` · `server/fields.go` |
+| los repos y su ruta | `repos.json` · `server/repos.go` |
 | los instalados: la API, sobre `lib/models` y el registro | `server/installed.go` (las pruebas, en `lib/models`) |
 | la interfaz | `src/App.vue` · `src/style.css`, con la base de `tools/ui` (`make style-sync`); los colores de cada tema son propios (`--t-*`) |

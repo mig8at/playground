@@ -237,6 +237,8 @@ orden de archivo — el ancla `### F-xx` es la única dirección.)
 | **«en el admin sale desembolsado un monto y el voucher dice otro»** | **F-248** |
 | **«una migración dejó colgadas las consultas al historial de CreditopX»** · el ALTER espera y todo se encola detrás | **F-249** |
 | **«faltan las credenciales» de una entidad que antes funcionaba sin integración** (Brilla en Sonría) · `credentials service returned non-200 status` | **F-250** |
+| **«el crédito de Creditop X de un comercio nuevo cae al firmar»** · `DecevalSoap::createGirador(): Argument #2 ($credential) must be of type RiskCentralCredential` · «Error al generar pagaré Deceval» | **F-253** · F-163 |
+| **«la salud dice 0/0, completa» de cualquier comercio en local** · el backoffice local no señala nada | **F-254** |
 | **«la entidad CreditopX no sale en el listado de un comercio nuevo»** · el comercio no pide ocupación, ingresos ni fecha de expedición · sin log de por qué salió | **F-252** |
 | **«`disbursed_lender` vacío en las desembolsadas»** · el backoffice no la da por congelada · «no aparece en la auditoría» un cambio de entidad o comercio | **F-251** |
 | **«el backend se cayó bajo carga»** / muchos 504 a los 60 s exactos que igual terminaron escribiendo | **F-180** |
@@ -262,6 +264,8 @@ distinto según con qué pregunta llegues.
 | F-250 | Una entidad que pasa a consultarse por pre-approvals empieza a exigir credencial: el comercio que la usaba sin integración ve «faltan las credenciales» | ABIERTO · por comercio |
 | F-251 | Un trigger de la base que falta no da error: la regla deja de pasar. En prod, desde el 2026-11-24, sin `user_requests_congela_desembolsada` (`disbursed_lender` en NULL en todas las desembolsadas), sin `allied_branches_congela_hash` y sin la auditoría de `allieds`, `allied_flags`, `lenders`, `lenders_by_allieds` y `credit_line_by_lenders` | ABIERTO · prod |
 | F-252 | Un comercio creado en el backoffice nace sin filas en `allied_flags`, y sin fila el flag vale `false`: no pide la fecha de expedición ni la información laboral, aunque el código diga que por defecto sí. Una entidad CreditopX con reglas sobre esos campos sale del listado sin log a nivel info | ABIERTO · prod |
+| F-253 | Creditop X (37) firma el pagaré en Deceval con una credencial de la entidad o del comercio, y en dev sólo la tiene el comercio «Creditop» (24). Un comercio nuevo que la prende llega a la firma y cae con un `TypeError`; la salud no lo avisa y el backoffice nuevo no tiene dónde cargar esa credencial | TRAMPA · por comercio |
+| F-254 | Las reglas de la salud del comercio (`merchant_health_rules`) son datos que ningún repo siembra: en una base local sin ellas, la salud de cualquier comercio dice «0/0, completa» | TRAMPA · local |
 | F-247 | Nequi no avisa cuando el cliente aprueba y sólo la pantalla abierta le pregunta: si se cerró, el cobro aprobado no llega y la solicitud queda en «Seleccionó entidad» | ABIERTO · barrido sin agendar |
 | F-248 | El voucher no cuadra con el monto del admin porque el monto se cambió a mano después de desembolsar: lo que se hace es anular y originar de nuevo | regla de operación |
 | F-246 | En `local` y `development`, `validatePreApproveLender` se reemplaza por un booleano al azar al guardar los datos laborales: en un comercio que no dispara Experian, la consulta de viabilidad al buró corre o no según una moneda | TRAMPA |
@@ -6576,7 +6580,52 @@ dos. **No se sabe cuántos diagnósticos viejos eran esto.**
   ```sql prod
   SELECT COUNT(*) n, SUM(f.allied_id IS NULL) sin_fila FROM allieds a LEFT JOIN allied_flags f ON f.allied_id=a.id AND f.flag_key='collect_employment_info' WHERE a.created_at >= '2026-11-17'
   ```
+- **⚠ El flag recién prendido no se ve enseguida (medido en local el 2026-12-09, causa sin verificar):** la solicitud
+  468536 corrió en el mismo minuto del cambio y Loki todavía dijo «commerce does not collect employment info»; la
+  siguiente ya vio el flag. Después de prenderlo, esperá un momento antes de concluir que no alcanzó.
 - **Arreglo:** prender «Pedir información laboral» y «Pedir fecha de expedición» en la pestaña Flags del comercio. De
   fondo, que el alta los siembre, o que la falta de fila vuelva a valer `true`: hasta entonces, sin arreglo de código.
 - **Tema:** [backoffice-merchants](../backoffice-merchants/rules.md#el-alta-va-a-merchant-api) ·
   [lender-listing](../lender-listing/rules.md#las-reglas-duras-solo-sacan-del-listado-a-algunas-entidades).
+
+### F-253 · El crédito de Creditop X de un comercio nuevo cae al firmar el pagaré: no hay credencial de Deceval
+
+- **Síntoma:** en un comercio recién armado que ofrece Creditop X (37), la solicitud pasa el listado y el cupo y cae
+  al generar el pagaré: «Error al generar pagaré Deceval» con `DecevalSoap::createGirador(): Argument #2 ($credential)
+  must be of type App\Models\RiskCentralCredential, null given`. La salud del comercio no marca nada. Medido en local
+  el 2026-12-09 con el comercio 550 armado por consola (solicitud 468537).
+- **Causa raíz (verificada en `main` fd8fa24ed de legacy-backend):** el pagaré de Creditop X es de Deceval
+  (`lenders.promissory_type_id` → `deceval`). `DecevalSoap` pide la credencial con
+  `RiskCentralCredential::findForUserRequest` (`Modules/Loans/App/Actions/DecevalSoap.php:55`), que busca primero una
+  de la ENTIDAD y después una del comercio o de la sucursal (`app/Models/RiskCentralCredential.php:83-109`); si no hay
+  ninguna devuelve `null`, y `createGirador` (`DecevalSoap.php:279`) exige una. legacy-application hace lo mismo
+  (`app/Actions/DecevalSoap.php:56`). La 37 no tiene credencial propia: en dev sólo la ofrece el comercio «Creditop»
+  (24), que sí la tiene.
+  ```sql dev
+  SELECT la.allied_id, COUNT(c.id) deceval FROM lenders_by_allieds la LEFT JOIN risk_central_credentials c ON c.risk_central_id = 7 AND c.credentialable_type = 'App\\Models\\Allied' AND c.credentialable_id = la.allied_id WHERE la.lender_id = 37 AND la.status = 1 GROUP BY la.allied_id
+  ```
+- **Por qué nadie lo ve venir:** ninguna de las reglas de la salud mira el pagaré, y el backoffice nuevo sólo LEE las
+  credenciales de las centrales (`GET /integrations/risk-centrals` en `Modules/Backoffice/routes/backoffice.php`); el
+  único lugar para cargarlas era el admin viejo de legacy-application (`routes/admin.php:168`, el recurso
+  `centrales-de-riesgo/credenciales`).
+- **Qué hacer:** un comercio CreditopX va con su PROPIA entidad CreditopX, que firma un pagaré propio
+  (`promissory_types.ownership`), como los comercios reales (Cellshopping X, Supermercar X…). Con esa, el mismo comercio
+  550 llegó a 11 (solicitud 468542). Si de verdad tiene que ser la 37, hace falta la credencial de Deceval del comercio.
+  En local la credencial de Deceval tiene además su propia trampa: **F-163**.
+- **Tema:** [backoffice-merchants](../backoffice-merchants/rules.md#el-alta-va-a-merchant-api).
+
+### F-254 · En local la salud del comercio dice «0/0, completa» de cualquier comercio
+
+- **Síntoma:** el backoffice corriendo en local contra la base de Docker no señala nada en ningún comercio, ni en uno
+  vacío: «0/0» y la ficha como completa.
+- **Causa raíz (verificada en `main` fd8fa24ed de legacy-backend):** la salud evalúa las reglas activas de
+  `merchant_health_rules`, en el orden de `sort` (`Modules/Backoffice/App/Services/MerchantHealthService.php:371-378`).
+  La migración que crea la tabla no le carga filas, y ningún seeder ni el toolkit de la base las siembra: son datos que
+  viven en cada base (26 en dev y 27 en prod el 2026-12-09). Una base local armada de un dump viejo, o migrada después,
+  queda con la tabla vacía, y sin reglas no hay nada que falle.
+  ```sql prod
+  SELECT COUNT(*) n FROM merchant_health_rules
+  ```
+- **Arreglo (sólo local):** copiar las filas de dev a la base local. Son texto con tildes: al cargarlas, el cliente de
+  MySQL va con `--default-character-set=utf8mb4`, o quedan con los acentos rotos.
+- **Tema:** [backoffice-merchants](../backoffice-merchants/rules.md).

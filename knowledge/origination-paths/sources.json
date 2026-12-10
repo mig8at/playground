@@ -2,13 +2,13 @@
   "version": 1,
   "title": "Recorrido de una solicitud: canal, riel y variaciones",
   "summary": "El vocabulario para describir el camino de una solicitud —canal, tramo común, riel, producto, variaciones, campos, ajustes y desenlace—, qué activa cada variación y qué decide cada campo del formulario.",
-  "reviewedAt": "2026-12-01T13:48:11+00:00",
+  "reviewedAt": "2026-12-10T22:04:28+00:00",
   "sources": [
     {
       "repo": "frontend-monorepo",
       "path": "apps/loan-request-wizard/app/routes.ts",
-      "commit": "e7ab1173b15d7bb395f63eb6328ed5545d426b34",
-      "blob": "0b5177b7ac9a5f90f6dacafa8e9e6603314adfbd",
+      "commit": "f70415baf46d83a1550b590c6a1e6015969c0d41",
+      "blob": "66aa7957ccc610942b693e8685fb49a9bd4e2f00",
       "sections": [
         "canal-por-donde-entra-la-solicitud",
         "tramo-comun-hasta-el-listado"
@@ -26,8 +26,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "apps/loan-request-wizard/app/utils/route-helpers.ts",
-      "commit": "f8c10f715ed3feec165b2fc51cbcafe066833f15",
-      "blob": "e05c7b957ee12dc7f66ef514dfd7df99fb4df016",
+      "commit": "f70415baf46d83a1550b590c6a1e6015969c0d41",
+      "blob": "1acbf81aa116646d91d2875bce7f0b0a3bae315a",
       "sections": [
         "canal-por-donde-entra-la-solicitud"
       ]
@@ -144,8 +144,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Services/LoanAuthorizationService.php",
-      "commit": "df3e36bacd1428c45f3f43955b300758bba31f1c",
-      "blob": "dde00897fe8a52c937bca6b0b479079c8f08dd60",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "70b7534d3124a9af658fc14557f50202237cf675",
       "sections": [
         "desenlace-como-termina",
         "el-riel-4-paso-a-paso-que-es-del-riel-y-que-es-de-credifamilia",
@@ -174,8 +174,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "apps/loan-request-wizard/app/routes/lenders-marketplace/available-lenders.tsx",
-      "commit": "e7ab1173b15d7bb395f63eb6328ed5545d426b34",
-      "blob": "7d718a09e223639640b708ed2e632130652a4a22",
+      "commit": "f70415baf46d83a1550b590c6a1e6015969c0d41",
+      "blob": "251b9ec131e8fa90310fb0a631e7c00403dc98df",
       "sections": [
         "variaciones-y-ajustes"
       ]
@@ -183,8 +183,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/OnboardingService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "9eb30ef824b901dbb2aa4ea5997c4cf222709c35",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "bbae05838ba57006293afcbb377fe5484c40e004",
       "sections": [
         "campos-que-pide-el-formulario-en-cada-comercio",
         "quien-decide-en-el-tramo-comun-datos-listado-y-preaprobacion"
@@ -275,8 +275,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Http/Controllers/Customer/PromissoryNoteController.php",
-      "commit": "df3e36bacd1428c45f3f43955b300758bba31f1c",
-      "blob": "1354f268877356d84a9da171da6321529c615e7c",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "61e452ec6ea7387354aa337a8a8fa3ae9eb7e73c",
       "sections": [
         "el-riel-4-paso-a-paso-que-es-del-riel-y-que-es-de-credifamilia",
         "la-firma-en-casa-que-documentos-se-muestran-y-se-firman"
@@ -366,8 +366,8 @@
     {
       "repo": "pre-approvals-service",
       "path": "internal/core/usecases/preapproval/check_preapproval.go",
-      "commit": "b2684a2e697f67063d04ffa714a30b4d5fc367d4",
-      "blob": "25fb7f0388cdac07c8ee785f7ab689aa91289c7d",
+      "commit": "1c7e2d6bd3c1c44f2711f699eeac7b2dc1957ad1",
+      "blob": "eb282ed47fe34b52df3771aeebd9275583cddc61",
       "sections": [
         "quien-decide-en-el-tramo-comun-datos-listado-y-preaprobacion"
       ]

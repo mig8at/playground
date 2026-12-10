@@ -1,4 +1,4 @@
-// Package llamaserve levanta un llama-server a pedido y lo deja apagarse solo cuando no se usa: el primero que lo
+// Package llamaserve levanta un llama-server (u otro servidor local, con Command) a pedido y lo deja apagarse solo cuando no se usa: el primero que lo
 // necesita lo arranca desprendido de su terminal, cada uso deja una marca de tiempo, y un vigía de shell lo apaga al
 // pasar el tiempo sin uso. No depende de que el que lo arrancó siga vivo (sirve también desde `go run`).
 package llamaserve
@@ -23,6 +23,9 @@ type Spec struct {
 	Port int           // en 127.0.0.1
 	Args []string      // lo que va después de `llama-server` (-m, --embedding…), sin --host ni --port
 	Idle time.Duration // sin uso tanto tiempo, se apaga
+	// Command: otro servidor en vez de llama-server (p. ej. el python de un entorno y su script). Se le agrega
+	// `--port <Port>` y tiene que contestar GET /health con 200 recién cuando está listo. Args no se usa.
+	Command []string
 }
 
 func (s Spec) dir() string {
@@ -64,8 +67,10 @@ func (s Spec) Ensure(wait time.Duration) error {
 		s.Touch()
 		return nil
 	}
-	if _, err := exec.LookPath("llama-server"); err != nil {
-		return fmt.Errorf("falta llama-server: %s", machine.InstallHint("llama-server"))
+	if len(s.Command) == 0 {
+		if _, err := exec.LookPath("llama-server"); err != nil {
+			return fmt.Errorf("falta llama-server: %s", machine.InstallHint("llama-server"))
+		}
 	}
 	os.MkdirAll(s.dir(), 0o755)
 	logf, err := os.OpenFile(filepath.Join(s.dir(), "server.log"), os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o644)
@@ -76,6 +81,9 @@ func (s Spec) Ensure(wait time.Duration) error {
 	s.Touch()
 	args := append([]string{"--host", "127.0.0.1", "--port", strconv.Itoa(s.Port), "--no-webui"}, s.Args...)
 	cmd := exec.Command("llama-server", args...)
+	if len(s.Command) > 0 {
+		cmd = exec.Command(s.Command[0], append(append([]string{}, s.Command[1:]...), "--port", strconv.Itoa(s.Port))...)
+	}
 	cmd.Stdout, cmd.Stderr = logf, logf
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
 	if err := cmd.Start(); err != nil {
@@ -104,7 +112,7 @@ func (s Spec) Ensure(wait time.Duration) error {
 		}
 		time.Sleep(300 * time.Millisecond)
 	}
-	return fmt.Errorf("llama-server (%s) no contestó en %s (mirá %s)", s.Name, wait, filepath.Join(s.dir(), "server.log"))
+	return fmt.Errorf("el servidor %s no contestó en %s (mirá %s)", s.Name, wait, filepath.Join(s.dir(), "server.log"))
 }
 
 // Stop apaga el servidor que arrancó este paquete (por su pid guardado).

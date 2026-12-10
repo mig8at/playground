@@ -16,10 +16,12 @@ La lógica reutilizable vive en `modules/` y los valores de cada ambiente en `en
 
 1. Rama desde `main` actualizado; nunca push directo a `main`.
 2. PR. Cada ambiente tiene su workflow (`development.yml`, `production.yml`, `internal.yml`), que se dispara en el PR
-   por los paths de su ambiente (`environments/development/**`, `environments/prod/**` o `environments/internal/**`) o
-   por `modules/**` (y `production.yml` también por `.github/workflows/destroy-infra.yml`). En el PR corren primero
-   `pre-commit.yml` y `guard-single-environment.yml`, y sólo si los dos pasan, `terragrunt run --all plan` de ese
-   ambiente (`terragrunt-run.yml`); el plan se revisa entero.
+   por los paths de su ambiente (`environments/development/**`, `environments/prod/**` o `environments/internal/**`),
+   por `modules/**` o por un cambio en su propio archivo de workflow (y `production.yml` también por
+   `.github/workflows/destroy-infra.yml`). En el PR corren primero `pre-commit.yml` y `guard-single-environment.yml`, y
+   sólo si los dos pasan, `terragrunt run --all plan` de ese ambiente (`terragrunt-run.yml`); el plan se revisa entero.
+   Mientras el PR es borrador (draft) no corre nada de eso: pre-commit y el guard se saltan y, con ellos, el plan. Corren
+   cuando el PR se marca listo para revisión (`ready_for_review`) y en cada push que le sigue.
 3. Nadie mergea su propio PR sin revisión del equipo de infra. Los cambios en `.github/` tienen dueño en `CODEOWNERS`
    (`@Creditop-SAS/admins`).
 4. El `apply` depende del ambiente. En **development** e **internal**, mergear SÍ despliega: el push a `main` que toca
@@ -61,16 +63,25 @@ repartidas en cuatro listas de `inputs`: `routes`, `routes_customers`, `routes_b
 En `prod`, `api-gateway` lleva sólo `routes` y `routes_customers`, y las dos de backoffice (con las
 `/legacy-api/auth/…`) están en `api-gateway-backoffice`; en `development`, `api-gateway` también lleva sólo `routes`
 (donde todavía siguen las `/legacy-api/auth/…`) y `routes_customers`, ya sin `routes_backoffice_legacy`,
-`routes_backoffice` ni `backoffice-authorizer`. El módulo las junta con `concat` y las indexa por `route_key`; se
-separan para que cada input quede bajo el límite de 128 KB de una variable de entorno. Las de legacy-backend para
-ecommerce, mobile-onboarding y `debt-summary` están en `routes`. Cada ruta es un objeto con `route_key` (método y ruta
-pública, por ejemplo `POST /legacy-api/ecommerce/payment-link`), `method`, `authorizer_name` (`null` cuando la
-autenticación la hace el backend, como el token de sucursal de las rutas server-to-server de ecommerce;
-`customer-authorizer` o `backoffice-authorizer` cuando la hace Cognito) y `request_parameters` con dos sobrescrituras:
-`overwrite:header.host` (el servicio interno que contesta, por el ALB interno) y `overwrite:path` (la ruta en ese
-servicio, para legacy-backend con `/api/…`). Un parámetro de ruta seguido de más segmentos se escribe con el `local`
-del archivo (por ejemplo `${local.order_key_var}`, `${local.placement_var}` o `${local.user_request_id_var}`), porque API
-Gateway ignora la forma sin llaves.
+`routes_backoffice` ni `backoffice-authorizer`. El `backoffice-authorizer` vive sólo en las unidades
+`api-gateway-backoffice` de los dos ambientes. El módulo junta las cuatro listas con `concat` y las indexa por
+`route_key`; se separan para que cada input quede bajo el límite de 128 KB de una variable de entorno. Las de
+legacy-backend para ecommerce, mobile-onboarding y `debt-summary` están en `routes`. Cada ruta es un objeto con
+`route_key` (método y ruta pública, por ejemplo `POST /legacy-api/ecommerce/payment-link`), `method`,
+`authorizer_name` (`null` cuando la autenticación la hace el backend, como el token de sucursal de las rutas
+server-to-server de ecommerce; `customer-authorizer` o `backoffice-authorizer` cuando la hace Cognito) y
+`request_parameters` con dos sobrescrituras: `overwrite:header.host` (el servicio interno que contesta, por el ALB
+interno) y `overwrite:path` (la ruta en ese servicio, para legacy-backend con `/api/…`). Un parámetro de ruta seguido
+de más segmentos se escribe con el `local` del archivo (por ejemplo `${local.order_key_var}`, `${local.placement_var}`
+o `${local.user_request_id_var}`), porque API Gateway ignora la forma sin llaves.
+
+El backoffice de legacy-backend no se publica ruta por ruta: en las dos unidades `api-gateway-backoffice`,
+`routes_backoffice_legacy` lleva una sola ruta comodín por método (`GET`, `POST`, `PUT`, `PATCH` y `DELETE` sobre
+`/legacy-api/backoffice/{proxy+}`, con `overwrite:path` a `/api/backoffice/…`), todas con `backoffice-authorizer`.
+El authorizer decide por método y ruta (su caché va por token, método y ruta) contra su tabla de permisos
+(authz-policies) y niega lo que no esté ahí, así que un endpoint nuevo del backoffice de legacy pide su permiso en
+esa tabla y no toca el archivo. Es una ruta por método y no `ANY` para que el preflight `OPTIONS` del navegador, que no
+lleva `Authorization`, lo conteste el CORS del API y no un 401 del gateway.
 
 Las rutas con `customer-authorizer` cuyo backend confía en la identidad que le llega (por ejemplo las de
 `/legacy-api/v1/mobile-onboarding/…` y `POST /legacy-api/v1/mobile/ecommerce/store-link`) agregan dos
@@ -82,11 +93,14 @@ Así un valor mandado por quien llama no llega al backend. No todas las rutas de
 
 La identidad que se pasa depende del servicio. Las rutas de form-service con `customer-authorizer`
 (`/customers/form-service/v1/app-forms/{placement}` y `…/responses`, en prod) pasan sólo
-`overwrite:header.X-User-Id`, sin `x-cognito-identity-id`. Las rutas de backoffice con `backoffice-authorizer` ya no
-viven en `api-gateway` de `development`: las de merchant onboarding (`…/v1/onboarding-catalog` y
-`…/v1/admin/merchant-onboardings/…`) están en la unidad `api-gateway-backoffice`, donde sobrescriben
-`x-cognito-identity-id` (`$context.authorizer.cognito_sub`), `x-principal-id` (`$context.authorizer.principal_id`) y
-`x-user-profile-id` (`$context.authorizer.user_profile_id`), no `x-user-id`.
+`overwrite:header.X-User-Id`, sin `x-cognito-identity-id`. En el backoffice la identidad no se repite ruta por ruta:
+el módulo acepta `authorizer_request_parameters`, sobrescrituras por nombre de authorizer que se aplican a toda ruta
+que lo use (las de la propia ruta ganan), y las dos unidades `api-gateway-backoffice` lo usan para
+`backoffice-authorizer`: `x-cognito-identity-id` (`$context.authorizer.cognito_sub`), `x-user-profile-id`
+(`$context.authorizer.user_profile_id`), `x-principal-id` y `x-user-id` (las dos con
+`$context.authorizer.principal_id`); en development, además, `x-cognito-username`. Así las de merchant onboarding
+(`…/v1/onboarding-catalog` y `…/v1/admin/merchant-onboardings/…`) reciben también `x-user-id`, aunque en prod repitan
+en la ruta las otras tres.
 
 En `environments/prod`, las rutas de cliente bajo `/legacy-api/loans/customer/…` (consumer, revolving —incluida
 `GET …/revolving/credits/{revolving_credit_id}/payment-info`— y `customer/payments/{reference}` con su `/receipt`)
@@ -97,18 +111,21 @@ preapprovals, self-manager-api) usan `overwrite:header.X-User-Id`. En `api-gatew
 `append:`, que agrega el valor del contexto al de la cabecera que ya venga en vez de reemplazarlo y por eso no da la
 garantía de `overwrite:`.
 
-Un servicio sólo sale por el gateway si su ruta está declarada: que el backend tenga el endpoint desplegado no basta.
-Una ruta que falta en el gateway responde 404 aunque el backend la tenga, y la ruta publicada sin token responde lo que
-diga el backend (401 en las de ecommerce con token de sucursal; las de ecommerce con `customer-authorizer` las rechaza
-el authorizer antes de llegar al backend). Publicar en prod es el segundo PR del apartado anterior, con host
-`*.production.internal.creditop.com`.
+Un servicio sólo sale por el gateway si su ruta está declarada: que el backend tenga el endpoint desplegado no basta
+(la excepción es el backoffice de legacy, que cubre el comodín). Una ruta que falta en el gateway responde 404 aunque
+el backend la tenga, y la ruta publicada sin token responde lo que diga el backend (401 en las de ecommerce con token
+de sucursal; las de ecommerce con `customer-authorizer` las rechaza el authorizer antes de llegar al backend).
+Publicar en prod es el segundo PR del apartado anterior, con host `*.production.internal.creditop.com`.
 
 ## En development cada ruta elige su backend
 
 En development el gateway público (`api.dev.creditop.com`) no manda todo `/legacy-api` a una sola rama:
-cada ruta fija su `overwrite:header.host`, y en el archivo conviven `legacy-backend.develop.internal…`
-(la rama `develop`), `leg-qa.develop.internal…` (la rama `qa`), `leg-lab.develop.internal…` y otros. Para
-saber a qué rama pega una ruta pública de development hay que leer el host de esa ruta, no suponerlo por
+cada ruta fija su `overwrite:header.host`. En `environments/development/api-gateway` las rutas de legacy-backend van
+casi todas a `leg-qa.develop.internal…` (la rama `qa`); las `/legacy-api/auth/…` van a `leg-lab.develop.internal…`
+(la rama `lab`) y `POST /recaudo/consulta` a `legacy-api-rec.develop.internal…`. Ninguna pega a
+`legacy-backend.develop.internal…`, el servicio de la rama `develop`. El gateway de backoffice de development
+(`backoffice-api.dev.creditop.com`, unidad `api-gateway-backoffice`) manda su legacy a `leg-lab.develop.internal…`.
+Para saber a qué rama pega una ruta pública de development hay que leer el host de esa ruta, no suponerlo por
 el dominio. En prod las rutas de legacy van a `legacy-backend.production.internal.creditop.com`.
 
 ## Lo que no está en el repo

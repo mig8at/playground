@@ -121,18 +121,18 @@ goldfish: ## @dia abre goldfish (:5216 · API :5217): tus PRs abiertos por repo 
 	@cd goldfish && npm run dev
 goldfish-list: ## @dia tus PRs abiertos por repo y los externos que pegaste, con su tarea del tablero. Sólo lee
 	@go run ./goldfish/server -list
-goldfish-run: ## @dia ⚠ valida un PR con Elephant-Goldfish (3 agentes con `claude -p`: unos minutos, gasta el asiento del plan). Trae el PR al clon (sólo refs), deja el informe en goldfish/.runs y, si su rama es de una tarea, en sus artifacts y un bloque en su pila. Si es de otro, queda como externo. PR=<url del PR>
+goldfish-run: ## @dia ⚠ valida un PR con Elephant-Goldfish (3 agentes con `claude -p`: unos minutos, gasta el asiento del plan). Trae el PR al clon (sólo refs), deja el informe en goldfish/.runs y, si su rama es de una tarea, en sus artifacts y un bloque en su pila. Si es de otro, queda como externo. PR=<url del PR> [RECHECK=1 sólo lo nuevo desde la validación anterior del PR]
 	@test -n "$(PR)" || { echo "falta PR=<url>  ·  ej: make goldfish-run PR=https://github.com/Creditop-SAS/legacy-backend/pull/1693  (los tuyos: make goldfish-list)"; exit 2; }
-	@go run ./goldfish/server -run -pr "$(PR)"
+	@go run ./goldfish/server -run -pr "$(PR)" $(if $(RECHECK),-recheck)
 goldfish-impact: ## @dia el mapa de impacto de una rama, en segundos y sin agentes: qué trampas y secciones de knowledge toca, cuánto depende de cada archivo, sus arreglos en 90 días, migraciones y rutas, y qué vigilar después del deploy. REPO=<carpeta> [GIT_BRANCH=<rama>, por defecto la del clon] [BASE=main] [JSON=1]
 	@test -n "$(REPO)" || { echo "falta REPO=  ·  ej: make goldfish-impact REPO=legacy-backend BASE=main"; exit 2; }
 	@go run ./goldfish/server -impact -repo "$(REPO)" $(if $(GIT_BRANCH),-branch "$(GIT_BRANCH)") $(if $(BASE),-base "$(BASE)") $(if $(JSON),-json)
 goldfish-calibrate: ## @dia ¿el nivel del mapa de impacto separa los cambios que dieron problemas? lo mide sobre los PRs ya mergeados (con las trampas y knowledge de ese día) contra los arreglos que entraron después sobre sus archivos. Sin agentes, unos minutos. REPO=<carpeta> [BASE=main] [DAYS=180] [HORIZON=21 días] [JSON=1]
 	@test -n "$(REPO)" || { echo "falta REPO=  ·  ej: make goldfish-calibrate REPO=legacy-backend"; exit 2; }
 	@go run ./goldfish/server -calibrate -repo "$(REPO)" $(if $(BASE),-base "$(BASE)") $(if $(DAYS),-days $(DAYS)) $(if $(HORIZON),-horizon $(HORIZON)) $(if $(JSON),-json)
-goldfish-check: ## @dia el paso previo a publicar un PR: Goldfish sobre la rama local (la que tenga el clon), sin el PR todavía. Dos goldfish la revisan en frío y el elephant le da veredicto a cada hallazgo, sin ser estricto: sólo lo de este cambio; lo que no es de la tarea sale como «fuera de alcance». Escribe un resumen corto (qué atender, qué mirar). REPO=<carpeta o ruta> [GIT_BRANCH=] [BASE=main] [DESC=<md con la descripción del PR: 1.ª línea, el título>] [PROVE=1 además comprueba corriendo con el harness en local]
+goldfish-check: ## @dia el paso previo a publicar un PR: Goldfish sobre la rama local (la que tenga el clon), sin el PR todavía. Dos goldfish la revisan en frío y el elephant le da veredicto a cada hallazgo, sin ser estricto: sólo lo de este cambio; lo que no es de la tarea sale como «fuera de alcance». Escribe un resumen corto (qué atender, qué mirar). REPO=<carpeta o ruta> [GIT_BRANCH=] [BASE=main] [DESC=<md con la descripción del PR: 1.ª línea, el título>] [PROVE=1 además comprueba corriendo con el harness en local] [RECHECK=1 segunda vuelta: sólo los commits nuevos desde la validación anterior de la rama, y si se atendió lo que quedó abierto]
 	@test -n "$(REPO)" || { echo "falta REPO=  ·  ej: make goldfish-check REPO=legacy-backend DESC=/tmp/pr.md BASE=main"; exit 2; }
-	@go run ./goldfish/server -check -repo "$(REPO)" $(if $(GIT_BRANCH),-branch "$(GIT_BRANCH)") $(if $(BASE),-base "$(BASE)") $(if $(DESC),-desc "$(DESC)") $(if $(PROVE),-prove)
+	@go run ./goldfish/server -check -repo "$(REPO)" $(if $(GIT_BRANCH),-branch "$(GIT_BRANCH)") $(if $(BASE),-base "$(BASE)") $(if $(DESC),-desc "$(DESC)") $(if $(PROVE),-prove) $(if $(RECHECK),-recheck)
 ecommerce: ## @dia abre ecommerce (:5178 · API :5179): escribís el celular de la prueba (o la URL del wizard o el número de solicitud) y dice de qué comercio viene, qué mandó la tienda, a qué usuario quedó pegada y con qué datos, y por qué estados pasó, contra local, qa o prod (prod sólo lee); también cierra la compra (aprobada, negada, cancelada) y dicta las centrales. Es una copia suelta: su .env propio, sin connectors. ⚠ El icono de basura BORRA de verdad la solicitud y lo que cuelga de ella (y, si era la última, puede dar de baja al usuario), en local o qa, con confirmación y copia en ecommerce/.backups/. Por consola: cd ecommerce && go run ./server -target qa -q <url|número>
 	@cd ecommerce && npm run dev
 .PHONY: captura
@@ -154,6 +154,10 @@ pdf-studio: ## @dia abre PDF Mapper Studio (:5260 · servidor :5261): armar la p
 .PHONY: wa-templates
 wa-templates: ## @dia abre Eco (:5264 · API :5265): los templates de WhatsApp de Twilio por grupo: cada cuenta con su número, y adentro sus templates en árbol por el prefijo del nombre; cada uno como le llega al cliente en WhatsApp y en qué quedó la aprobación de Meta. Sólo lee de Twilio
 	@cd wa-templates && npm run dev
+
+.PHONY: repos
+repos: ## @dia abre Muelle (:5280 · API :5281): tus repos de ~/Desktop/CREDITOP/github y my-tools con su rama, si están atrasados o con cambios, y a la derecha de cada uno el botón para ponerlo al día (trae y avanza la rama sólo si no tiene commits propios); sin copias (worktrees) ni clones de knowledge (main-clones). Abajo, una consola de verdad con pestañas que arranca en my-tools. Leer no sale a la red
+	@cd repos && npm run dev
 
 .PHONY: captura-panel
 captura-panel: ## @dia deja Captura como un PANEL flotante y movible (siempre encima, recuerda dónde lo dejaste): 📷 abre el selector de `make captura` y al terminar el panel vuelve · Abc la ORTOGRAFÍA de `make captura SPELL=1` (seleccionás un texto y «Corregir») · 📁 abre captura/shots/ · ✕ lo cierra. Se queda corriendo aunque cierres la terminal; un `make captura` suelto no lo cierra. [OUT=<carpeta>] [NO_CLIP=1] [NO_SOUND=1] [DEBUG=1 tres fotos de la pantalla con el panel]
@@ -448,8 +452,8 @@ models: ## @dia los modelos de IA en la Mac y qué herramienta usa cada uno (bin
 point: ## @dia dónde tocar en una captura: IMG=captura.png Q='¿dónde le doy para continuar?' → el punto en píxeles, con Qwen3-VL-4B en la Mac (se levanta y se apaga solo) [JSON=1]
 	@test -n "$(IMG)" -a -n "$(Q)" || { echo "faltan IMG= y Q='…'  ·  ej: make point IMG=captura.png Q='el botón de pagar'"; exit 2; }
 	@bin/point '$(IMG)' '$(Q)' $(if $(JSON),--json)
-news: ## @dia abre News (:5240 · API :5241): lo que pasó en Hugging Face cada semana — lo más innovador, los modelos nuevos por tipo con su ficha documentada, los que siguen subiendo y los papers más votados en español (los textos, con el modelo de fondo). ONCE=1: actualiza la semana de hoy por consola
-	@$(if $(ONCE),MY_TOOLS_ROOT=$(CURDIR) go run ./news/server -once,cd news && npm run dev)
+news: ## @dia abre News (:5240 · API :5241): lo que pasó en Hugging Face cada semana — lo más innovador, los modelos nuevos por tipo con su ficha documentada, los que siguen subiendo y los papers más votados en español (los textos, con el modelo de fondo). ONCE=1: actualiza la semana de hoy por consola (WEEK=2026-W49: rellena una que ya pasó)
+	@$(if $(ONCE),MY_TOOLS_ROOT=$(CURDIR) go run ./news/server -once $(if $(WEEK),-week $(WEEK)),cd news && npm run dev)
 
 marketplace: ## @dia abre Vitrina (:5268 · API :5269), el PROTOTIPO del marketplace por cupo, al revés: la persona escribe sus datos, se la perfila (centrales simuladas), cada entidad le pone un tope y cada producto de cada comercio muestra con qué entidades se puede pagar. Simulado; los datos reales (Pullman y prod) van detrás de «Mostrar datos reales»
 	@cd marketplace && npm run dev
@@ -462,6 +466,9 @@ candado: ## @dia abre Candado (:5272 · API y LB One simulado :5273 · gateway :
 
 candado-qa: ## @dia el modo QA de Candado: un segundo merchant-gateways (:5276) contra la plataforma de bloqueo REAL, con la llave de la tenant de pruebas del Llavero (anillo trustonic-qa). Candado le pasa consultar, bloquear y desbloquear los teléfonos de pruebas de candado/qa-phones.json, y el cambio de IMEI entre ellos sólo con release en ese archivo: bin/candado qa
 	@bin/pg vault run --ring trustonic-qa -- ./candado/gateway-qa.sh
+
+bo-local: ## @dia el backoffice de Creditop en tu Mac contra la base local (:5177), con todo lo que pide: Temporal, merchant-api, legacy-backend de main y los mocks del harness. Es lo que usa `bin/bo … --env local`. CMD=up (por defecto) | status | down | logs | update · ARGS='--fetch' (status: cuánto se atrasó de main), '--all' (down: también los mocks), o la pieza de logs
+	@bin/bo-local $(or $(CMD),up) $(ARGS)
 
 vault: ## @dia abre el Llavero (:5236 · API :5237): tus llaves en llaveros, cifradas con tu llave personal, con tarjetas, ver, copiar, exportar e importar. Por consola, sin servidor: bin/pg vault
 	@cd vault && npm run dev
@@ -1007,8 +1014,8 @@ knowledge-check: ## @dia contrastar fuentes con el main de los clones sólo-main
 	@$(if $(FETCH),go run ./cmd/knowledge fetch &&) go run ./cmd/knowledge check $(if $(JSON),--json)
 knowledge-index: ## @dia ¿CREDITOP.md (el índice de knowledge/ por paso del recorrido) sigue al día? Comprueba que cada tema#ancla exista y lista los temas que no nombra. Sale 1 con un enlace roto
 	@python3 tools/knowledge-index/check.py
-knowledge-drift: ## @dia poner knowledge/ al día contra main con el método jerárquico, de lo barato a lo caro. STEP=paquete|codigo|final|aplicar · [GROUPS=8]. Los pasos de modelo arman paquetes + instrucciones (prompts/): tools/knowledge-drift/CLAUDE.md
-	@test -n "$(STEP)" || { echo "falta STEP=paquete|codigo|final|aplicar  ·  el recorrido: tools/knowledge-drift/CLAUDE.md"; exit 2; }
+knowledge-drift: ## @dia poner knowledge/ al día contra main con el método jerárquico, de lo barato a lo caro. STEP=paquete|codigo|final|aplicar|calibrate (la deriva por símbolo contra las corridas de Knowledge) · [GROUPS=8]. Los pasos de modelo arman paquetes + instrucciones (prompts/): tools/knowledge-drift/CLAUDE.md
+	@test -n "$(STEP)" || { echo "falta STEP=paquete|codigo|final|aplicar|calibrate  ·  el recorrido: tools/knowledge-drift/CLAUDE.md"; exit 2; }
 	@python3 tools/knowledge-drift/drift.py $(STEP) $(if $(GROUPS),--groups $(GROUPS)) $(if $(RUN),--run '$(RUN)')
 meetings-fetch: ## @dia baja las notas de reuniones que falten (Gemini en Drive, Read AI en Gmail) a knowledge/meetings/raw/ (fuera de git), por reunión y fecha, con su índice. Después se cura a mano knowledge/meetings/weekly-ct.md
 	@python3 tools/meetings/fetch.py "$(CURDIR)"

@@ -129,6 +129,9 @@ path: ecommerce/server/testdata/tx-C9EB4CCBE833427692978EDE28379ADC.json
 gear
 # el dictado del chat: Whisper (whisper.cpp), ffmpeg y transcribir
 whisper ffmpeg transcribe
+# speech (2026-12-10): la voz y la transcripción locales. Libra-TTS y cohere-transcribe son nombres propios de modelos;
+# tts es text-to-speech; speakable y apocope son inglés (lo que se puede decir en voz alta; la apócope de «uno» → «un»)
+libra cohere tts speakable apocope
 # Sentinel: lo que entra por hora
 hourly
 # inglés que la vara no conoce: `hush` (callar), `pitch` (tono) y `analyser` (AnalyserNode de WebAudio, en británico)
@@ -217,3 +220,13 @@ json: sentinel/server/techops.go *                                   # sólo lee
 candado
 # Luhn: el nombre propio del algoritmo del dígito de control del IMEI (harness/dev/case.ts, candado/, 2026-12-02)
 luhn
+# bo (cmd/pg/backoffice*.go, 2026-12-09): `storefront` es inglés; `kam` es Key Account Manager, como lo nombra la API de
+# merchant-api; `trustonic` es el proveedor del bloqueo de equipos; `tac` es el Type Allocation Code de un IMEI
+storefront kam trustonic tac tacs
+# las claves de las reglas de la salud (`merchant_health_rules.key`) y los campos de la API del backoffice de Creditop
+# (legacy-backend, Modules/Backoffice): su contrato, no el nuestro. «Sesión» es el título de un grupo de la ayuda, texto que se ve
+json: cmd/pg/backoffice.go sin_puntos_de_venta sin_entidades lender_fuera_del_comercio lender_sin_credencial entidad_sin_claves datacredito_sin_reglas duras_sin_reglas creditopx_sin_costo_administrativo sin_disparador sin_frecuencia sin_usuarios pdv_sin_direccion sin_logo imei_sin_bloqueo imei_sin_tenant Sesión
+json: cmd/pg/backoffice_config.go configuraciones
+# bo: los rieles, el corte y la validación de identidad de una entidad (inglés o nombres propios de proveedores) y los
+# campos de la API del backoffice (LenderConfig, el simulador de reglas, las solicitudes)
+originator disbursement premium biweekly monthly ado crosscore evidente superadmin seniority inquiries ratings residence woocommerce
