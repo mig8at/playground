@@ -157,10 +157,10 @@ async function abrirEditor(){if(!X.seleccion.length||X.editor.value)return;const
   if(!r.ok){const c=r.conflictos?.[0];avisoSel=c?(c.razon==='reservada'?`Una pared la está usando ${c.usuario}`:`Una pared está protegida hasta el ${fecha(new Date(c.hasta))}`):r.razon;actualizarLetrero();return r;}
   d={id:r.diseno,titulo:'Mural',paredes:ns,borrador:{}};X.murales.mios=[...(X.murales.mios||[]),d];}
  const base=Object.keys(d.borrador||{}).length?d.borrador:X.pintado;
- const libre=X.conBaldosas&&ws.every(w=>w.clase==='exterior')?await libreDe(Z).catch(()=>null):null;/* (con baldosas y por fuera: el lienzo libre) */
- X.editor.value={Z,diseno:d.id,titulo:d.titulo,inicial:componerDiseno(Z,base),paredes:ws.length,estado:libre?'Lienzo libre · reservado 30 min':'Borrador · reservado 30 min',...(libre?{libre}:{})};X.controls?.unlock();}
-// EL LIENZO LIBRE (2026-12-08, Miguel: «sí, el lienzo libre»): con baldosas (X.conBaldosas) y paredes de afuera, el editor pinta con
-// cualquier color (components/EditorMural.vue, prop libre). Lo que ya hay sale de los ORIGINALES de las piezas —una fachada entera de un
+ X.editor.value={Z,diseno:d.id,titulo:d.titulo,inicial:componerDiseno(Z,base),paredes:ws.length,estado:'Borrador · reservado 30 min'};X.controls?.unlock();}
+// EL LIENZO LIBRE (2026-12-08, Miguel: «sí, el lienzo libre»): con baldosas (X.conBaldosas) y paredes de afuera, se pinta con cualquier
+// color. Lo pintaba el editor 2D, que se quitó el 2026-12-10 («elimínalo todo»): queda acá —libreDe, guardarLibre— para la obra 3D.
+// Lo que ya hay sale de los ORIGINALES de las piezas —una fachada entera de un
 // edificio, o una pared de casa (servidor/pieles.mjs)—, no de la pintura de paleta. Guardar manda cada pieza tocada en baldosas WebP
 // codificadas acá (lib/editorBaldosas.js → POST /api/baldosas/libre): el servidor revisa la reserva y pega SÓLO dentro de mis paredes; es
 // público ya —no hay borrador—. Salir o «publicar» guarda y suelta la reserva (accionMural publicar reemplazaría las paredes con la paleta).

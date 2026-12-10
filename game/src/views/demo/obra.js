@@ -13,7 +13,7 @@
 //    ahí— y, al alejar, vuelve al centro.
 //  · LAS HERRAMIENTAS: lápiz, borrador, balde (rellena lo que toca del mismo color, dentro de esa pared), gotero y mano; tres gruesos;
 //    deshacer y rehacer (Ctrl+Z, Ctrl+Y); la cuadrícula se prende y se apaga.
-//  · «VER EN PLANO» abre el editor de siempre (components/EditorMural.vue) sobre el MISMO dibujo; al volver, el 3D trae lo que se pintó ahí.
+//  · SIN PLANO (2026-12-10, Miguel: «el ver plano no me llama la atención… elimínalo todo»): ya no hay editor 2D; se pinta sólo acá.
 //  · Se guarda solo —el borrador, a OBRA.guarda ms de soltar—; «Listo» guarda y vuelve a caminar; «Publicar» lo publica.
 // crearObra(X): X es lo que la vista le presta —cada X.nombre se lee al usarlo—; devuelve lo que la vista usa de acá.
 import * as THREE from 'three';
@@ -54,7 +54,7 @@ function contar(){if(!en||!obra.value)return;let n=0;const d=en.g.d;for(let i=0;
 // ({tipo:'casa', casa} · {tipo:'depto', D} · {lote}); ws: las paredes del diseño.
 function abrir(q,ws){const E=X.editor.value;if(!E||en)return false;
  if(q.tipo==='depto')X.entrarDepartamento(q.D);else if(q.tipo==='casa')X.entrarCasa(q.casa);else X.entrarEdificio(q.lote);
- const est=X.estudio;if(!est||!X.orbita){return false;}/* (no se pudo aislar: queda el plano de siempre) */
+ const est=X.estudio;if(!est||!X.orbita){return false;}/* (no se pudo aislar: quien abre suelta el diseño —no hay plano 2D—) */
  X.recuadro?.ocultar();X.pared.value=null;
  X.orbita.dist=Math.max(OBRA.minDist+2,X.orbita.dist*OBRA.cerca);/* (más cerca que al elegir paredes: aquí se pinta) */
  const porN=new Map(ws.map(w=>[w.numero,w])),g={cols:E.Z.cols,rows:E.Z.rows,d:new Uint8Array(E.Z.cols*E.Z.rows)};if(E.inicial?.d?.length===g.d.length)g.d.set(E.inicial.d);
@@ -63,7 +63,7 @@ function abrir(q,ws){const E=X.editor.value;if(!E||en)return false;
  // (el píxel señalado: un cuadro blanco del grueso del pincel)
  en.cursor=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.7,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6}));en.cursor.renderOrder=4;en.cursor.visible=false;en.grupo.add(en.cursor);
  est.group.add(en.grupo);X.recuadro?.setOcultas(new Set(en.ws.map(w=>w.numero)));
- obra.value={nombre:X.edificio.value?.nombre||'Tu obra',paredes:en.ws.length,n:0,plano:false,grilla:true,estado:E.estado,deshacer:0,rehacer:0,titulo:E.titulo};refrescar();return true;}
+ obra.value={nombre:X.edificio.value?.nombre||'Tu obra',paredes:en.ws.length,n:0,grilla:true,estado:E.estado,deshacer:0,rehacer:0,titulo:E.titulo};refrescar();return true;}
 // (lo que hay bajo el puntero: la pared, su lámina y el píxel —f de arriba abajo—, si se puede pintar)
 const _ray=new THREE.Raycaster(),_ndc=new THREE.Vector2();
 function bajo(e){if(!en)return null;const r=X.renderer.domElement.getBoundingClientRect();_ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);_ray.setFromCamera(_ndc,X.camera);
@@ -94,19 +94,13 @@ function deshacer(){if(!en?.pila.length)return;en.futuro.push(en.g.d.slice());en
 function rehacer(){if(!en?.futuro.length)return;en.pila.push(en.g.d.slice());en.g.d.set(en.futuro.pop());refrescar();programarGuardado();}
 function borrarTodo(){if(!en)return;guardarPaso();en.g.d.fill(0);refrescar();programarGuardado();}
 function verGrilla(v=!obra.value.grilla){if(!en)return;obra.value.grilla=v;for(const l of en.laminas)l.grilla.visible=v;}
-// «VER EN PLANO»: el editor 2D sobre el mismo dibujo; al volver (alSalirPlano), el 3D lo trae.
-function verPlano(){if(!en||!X.editor.value)return;X.editor.value.inicial={cols:en.g.cols,rows:en.g.rows,d:en.g.d.slice()};X.editor.value.titulo=obra.value.titulo;obra.value.plano=true;en.cursor.visible=false;}
-function traer(g,titulo){if(!en||!g?.d||g.d.length!==en.g.d.length)return;let cambia=false;for(let i=0;i<g.d.length;i++)if(g.d[i]!==en.g.d[i]){cambia=true;break;}if(cambia){guardarPaso();en.g.d.set(g.d);refrescar();}if(titulo&&obra.value)obra.value.titulo=titulo;}
-const alGuardarPlano=(g,titulo)=>{traer(g,titulo);return X.guardarEditor(g,titulo);};
-const alSalirPlano=async(g,titulo)=>{traer(g,titulo);if(obra.value)obra.value.plano=false;await guardar();};
 // (cerrar: se llevan las láminas, vuelve lo proyectado y se sale del estudio a caminar)
 function cerrar(){if(!en)return;clearTimeout(reloj);const E=en;en=null;pintando=false;trazo=null;E.grupo.parent?.remove(E.grupo);for(const l of E.laminas){l.tex.dispose();l.mascara.dispose();l.rej.dispose();l.geo.dispose();l.malla.material.dispose();l.grilla.material.dispose();}E.cursor.geometry.dispose();E.cursor.material.dispose();
  X.recuadro?.setOcultas(null);obra.value=null;X.correrVista?.();X.renderer.domElement.style.cursor='';X.setPintando(false);if(X.edificio.value)X.salirEdificio();}
 async function listo(){if(!en)return;const g=en.g,t=obra.value?.titulo;clearTimeout(reloj);await X.salirEditor(g,t);cerrar();}
 async function publicar(){if(!en)return;clearTimeout(reloj);await X.publicarEditor(en.g,obra.value?.titulo);if(!X.editor.value)cerrar();else if(obra.value)obra.value.estado=X.editor.value.estado;}
-const alPublicarPlano=async(g,titulo)=>{traer(g,titulo);await X.publicarEditor(g,titulo);if(!X.editor.value)cerrar();};
 // EL PUNTERO, LA RUEDA Y LAS TECLAS, para la vista: cada uno dice si la obra se hizo cargo.
-const activa=()=>!!en&&!obra.value?.plano;
+const activa=()=>!!en;
 // (EL GOTERO DEL MUNDO —2026-11-28, Miguel: sí a «tomar el color de cualquier cosa de la ciudad»—: sobre un píxel pintado, su color; sobre
 // cualquier otra cosa —la pared sin pintar, una puerta, el techo, el pasto—, el color que SE VE en ese punto de la pantalla, llevado al más
 // parecido de la paleta —que desde hoy trae las paredes, la madera, los marcos y los techos de la ciudad—. Se dibuja un cuadro sin el
@@ -123,16 +117,16 @@ const alBajar=e=>{if(!activa()||e.button!==0||herramienta.value==='mano')return 
 // alMover(e, arrastrando): pintando, pinta; sin arrastrar, señala el píxel y pone el cursor (true: la vista no hace nada más); arrastrando, gira la vista
 const alMover=(e,arrastrando)=>{if(!activa())return false;if(pintando){pintar(e);senalar(bajo(e));return true;}if(arrastrando){en.cursor.visible=false;return false;}
  if(e.target!==X.renderer?.domElement){en.cursor.visible=false;return true;}const b=bajo(e);senalar(b);X.renderer.domElement.style.cursor=herramienta.value==='mano'||!b?'grab':'crosshair';return true;};
-const alSoltar=e=>{if(!en)return false;if(obra.value?.plano)return true;if(pintando){pintar(e);pintando=false;trazo=null;contar();programarGuardado();}return true;};
+const alSoltar=e=>{if(!en)return false;if(pintando){pintar(e);pintando=false;trazo=null;contar();programarGuardado();}return true;};
 // (la rueda: acerca hacia lo que hay bajo el ratón; al alejar, la órbita vuelve a su centro)
 const rueda=e=>{if(!activa())return false;const o=X.orbita;if(!o)return false;e.preventDefault();const entra=e.deltaY<0,k=OBRA.haciaRaton;
  if(entra){const b=bajo(e);if(b){o.cx+=(b.p.x-o.cx)*k;o.cy+=(b.p.y-o.cy)*k;o.cz+=(b.p.z-o.cz)*k;}o.dist=Math.max(OBRA.minDist,o.dist/1.15);}
  else{o.dist=Math.min(X.ORBITA.max,en.dist0*OBRA.lejos,o.dist*1.15);const q=o.dist>=en.dist0?1:k;o.cx+=(en.centro.x-o.cx)*q;o.cy+=(en.centro.y-o.cy)*q;o.cz+=(en.centro.z-o.cz)*q;}
  return true;};
 const TECLAS={KeyB:'lapiz',KeyE:'borrador',KeyR:'aerosol',KeyG:'balde',KeyI:'gotero',KeyH:'mano'};
-const alTecla=e=>{if(!en)return false;if(obra.value?.plano)return false;/* (en el plano, las teclas son del editor) */if(e.type!=='keydown')return true;if(e.target.closest?.('input,textarea'))return true;
+const alTecla=e=>{if(!en)return false;if(e.type!=='keydown')return true;if(e.target.closest?.('input,textarea'))return true;
  if(e.code==='Escape')listo();else if((e.ctrlKey||e.metaKey)&&e.code==='KeyZ'){e.preventDefault();e.shiftKey?rehacer():deshacer();}else if((e.ctrlKey||e.metaKey)&&e.code==='KeyY'){e.preventDefault();rehacer();}
  else if(TECLAS[e.code]&&!e.ctrlKey&&!e.metaKey)herramienta.value=TECLAS[e.code];else if(e.key==='#')verGrilla();return true;};
- return {obra,pincel,grosor,herramienta,abrir,cerrar,listo,publicar,guardar,deshacer,rehacer,borrarTodo,verGrilla,verPlano,alGuardarPlano,alSalirPlano,alPublicarPlano,alBajar,alMover,alSoltar,rueda,alTecla,get activa(){return activa();},get en(){return en;},bajo,gotear,
+ return {obra,pincel,grosor,herramienta,abrir,cerrar,listo,publicar,guardar,deshacer,rehacer,borrarTodo,verGrilla,alBajar,alMover,alSoltar,rueda,alTecla,get activa(){return activa();},get en(){return en;},bajo,gotear,
   // (para las pruebas: pintar un píxel de una pared por su número —c, f de su grilla, f de arriba abajo—)
   pintarEn(numero,c,f,k){const l=en?.porNumero.get(numero);if(!l)return false;const r=poner(l,c,f,k);if(r){l.tex.needsUpdate=true;}return r;}};}

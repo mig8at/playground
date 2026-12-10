@@ -1,11 +1,11 @@
 <script setup>
 // EL PANEL DE LA OBRA (2026-11-28, Miguel: «que la misma persona pinte sobre el 3D… que vaya viendo cómo va quedando la casa»): pintar una
 // casa, un edificio o un apartamento directo sobre el 3D (views/demo/obra.js). Las herramientas del editor de murales —lápiz, borrador,
-// balde, gotero, mano—, la paleta de los grafitis, el grueso, deshacer y rehacer, la cuadrícula, «Ver en plano» (el editor 2D sobre el
-// mismo dibujo), «Listo» y «Publicar». No sabe del 3D: muestra `obra` y avisa lo que se toca.
+// balde, gotero, mano—, la paleta de los grafitis, el grueso, deshacer y rehacer, la cuadrícula, «Listo» y «Publicar» (sin plano 2D desde
+// el 2026-12-10). No sabe del 3D: muestra `obra` y avisa lo que se toca.
 import {GRAFITI} from '../engine/grafiti.js';
 defineProps({obra:{type:Object,required:true},pincel:{type:Number,default:3},grosor:{type:Number,default:1},herramienta:{type:String,default:'lapiz'}});
-defineEmits(['update:pincel','update:grosor','update:herramienta','deshacer','rehacer','borrar','grilla','plano','listo','publicar']);
+defineEmits(['update:pincel','update:grosor','update:herramienta','deshacer','rehacer','borrar','grilla','listo','publicar']);
 const HERR=[['lapiz','Lápiz','B'],['aerosol','Aerosol','R'],['borrador','Borrador','E'],['balde','Balde','G'],['gotero','Gotero','I'],['mano','Girar','H']];
 </script>
 
@@ -17,7 +17,7 @@ const HERR=[['lapiz','Lápiz','B'],['aerosol','Aerosol','R'],['borrador','Borrad
   <div class="grosor"><span>Grueso</span><button v-for="g in [1,4,10]" :key="g" :class="{on:grosor===g}" @click="$emit('update:grosor',g)"><i :style="{width:(4+g*1.4)+'px',height:(4+g*1.4)+'px'}"></i>{{ g*5 }} cm</button></div>
   <div class="fila"><button :disabled="!obra.deshacer" title="Deshacer (Ctrl+Z)" @click="$emit('deshacer')">↶ Deshacer</button><button :disabled="!obra.rehacer" title="Rehacer (Ctrl+Y)" @click="$emit('rehacer')">↷ Rehacer</button><button :class="{on:obra.grilla}" title="Cuadrícula (#)" @click="$emit('grilla')">#</button></div>
   <small class="cuenta">{{ obra.paredes }} {{ obra.paredes===1?'pared':'paredes' }} · {{ obra.n.toLocaleString('es-CO') }} píxeles pintados<template v-if="obra.estado"> · {{ obra.estado }}</template></small>
-  <div class="fila"><button @click="$emit('plano')">Ver en plano</button><button :disabled="!obra.n" @click="$emit('borrar')">Borrar todo</button></div>
+  <div class="fila"><button :disabled="!obra.n" @click="$emit('borrar')">Borrar todo</button></div>
   <div class="botones"><button :disabled="!obra.n" @click="$emit('publicar')">Publicar</button><button class="si" @click="$emit('listo')">Listo</button></div></aside>
 </template>
 

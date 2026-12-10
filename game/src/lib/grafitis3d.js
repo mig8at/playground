@@ -26,7 +26,7 @@ export function createGrafitis(plan,guardados={},extra=null,lejos=null){/* (extr
  return {group,n,murales,dispose(){for(const o of own)o.dispose();}};}
 
 // La textura de lo pintado en una pared (un texel por píxel; lo vacío, transparente), para proyectarla sin lámina —recuadro3d.js—:
-// {numero, M, L, tex} o null si no hay nada pintado. (2026-11-24: los borradores del editor —EditorMural.vue— se ven así en el 3D)
+// {numero, M, L, tex} o null si no hay nada pintado. (2026-11-24: los borradores del editor se ven así en el 3D; desde el 2026-12-10 el editor es la obra 3D, views/demo/obra.js)
 export function texturaMural(M,s){const L=lienzoDe(M);if(!s?.t||s.cols!==L.cols||s.rows!==L.rows)return null;const g=deTexto(s.t,L.cols,L.rows);if(!g)return null;const mk=mascaraDe(M);
  const c=document.createElement('canvas');c.width=L.cols;c.height=L.rows;const x=c.getContext('2d'),I=x.createImageData(L.cols,L.rows);let hay=false;
  for(let i=0;i<g.d.length;i++){const k=mk[i]&&RGB[g.d[i]];if(!k)continue;I.data[i*4]=k[0];I.data[i*4+1]=k[1];I.data[i*4+2]=k[2];I.data[i*4+3]=255;hay=true;}
