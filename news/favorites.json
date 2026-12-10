@@ -448,10 +448,9 @@
     ],
     "triedOn": "2026-12-10",
     "tried": "2026-12-10, con su paquete kittenml 0.9.9 (revisado antes de instalarlo; instalado sin dependencias y sólo con lo que usa la versión mini: ONNX Runtime y espeak, sin PyTorch, 0,3 GB en total) en su entorno. Las mismas 10 frases que Libra, con Lucía y Javier (las voces en español). ~0,75 s por frase en la CPU, unas 6,6 veces más rápido que el tiempo real (Libra, ~1 s por frase en la GPU). Se entiende mejor que Libra: pasados por Cohere, 20 diferencias contra 27 (Whisper, 18 contra 24, sobre 256 palabras), y lee bien los montos sin ayuda («5.000.000 de pesos» → «cinco millones», «501»). Lo que falló en todos: «Alkosto» suena «al costo». Apache 2.0. Los audios, en news/.data/trials/kitten-tts.",
-    "installed": [
-      "hub:KittenML/kitten-tts-2-mini",
-      "env:kitten-tts"
-    ]
+    "installed": [],
+    "verdict": "dropped",
+    "verdictWhy": "Se entiende mejor que Libra (20 diferencias contra 27) y lee los montos solo, pero escuchándolos Libra se queda en la videollamada. Kitten se borró (Miguel, 2026-12-10)."
   },
   {
     "id": "LiquidAI/LFM3-VL-2B",
