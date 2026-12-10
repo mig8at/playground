@@ -14,7 +14,7 @@
 //     PROTECCION.libera.votos votos, queda libre ya.
 //   · LOS VOTOS: uno por persona y por diseño publicado —+1 o −1, se cambia o se quita—; quien lo pintó no vota el suyo.
 import {muroExterior,cajaDe,fachadaPintable,tramosDe,componerFachada,paredesDeFachada,tapadaPor,dePenthouse} from './muros.js';
-import {lienzoDe,mascaraDe,vacio,aTexto,deTexto,huellaDePared,GRAFITI} from './grafiti.js';
+import {lienzoDe,mascaraDe,vacio,aTexto,deTexto,huellaDePared,GRAFITI,paletaDeTexto,PALETA_MAX} from './grafiti.js';
 import {paredesDeCasa,desplegarParedes} from './casas-muros.js';
 import {paredesPintables} from './muros.js';
 
@@ -85,9 +85,19 @@ export function lienzoDesplegado(bp,paredes,pintado={},extra=[]){/* (extra: más
 
 // Lo pintado en el lienzo del diseño (g: {cols, rows, d}), partido por pared y listo para guardar: {numero: {h, cols, rows, t}}.
 // Lo que cae fuera de lo pintable no se lleva.
-export function partirDiseno(Z,g){const out={};for(const p of Z.partes){const q=vacio(p.cols,p.rows);for(let f=0;f<p.rows;f++)for(let c=0;c<p.cols;c++){const i=(p.f0+f)*Z.cols+p.c0+c;if(Z.mascara[i])q.d[f*p.cols+c]=g.d[i];}
-  out[p.numero]={h:p.h,cols:p.cols,rows:p.rows,t:aTexto(q)};}return out;}
-// Y al revés: lo guardado de cada pared, armado en el lienzo del diseño.
+export function partirDiseno(Z,g,pal=null){/* (pal: la paleta del mural —va con cada pared: engine/grafiti.js aTexto—) */const out={};for(const p of Z.partes){const q=vacio(p.cols,p.rows);for(let f=0;f<p.rows;f++)for(let c=0;c<p.cols;c++){const i=(p.f0+f)*Z.cols+p.c0+c;if(Z.mascara[i])q.d[f*p.cols+c]=g.d[i];}
+  out[p.numero]={h:p.h,cols:p.cols,rows:p.rows,t:aTexto(q,pal)};}return out;}
+// LA PALETA DEL MURAL (2026-12-10, Miguel: «que cada quien cree su propia paleta»): lo guardado de cada pared, armado en el lienzo, con UNA
+// paleta para todo el mural —la de partida (la mía, o la de los grafitis), más los colores que traigan las paredes y no estén; si ya no caben
+// (PALETA_MAX), el más parecido—. → {g, pal}. Cada pared puede venir con su paleta propia o con la de siempre.
+const rgbHex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+export function componerConPaleta(Z,guardados,base=GRAFITI.paleta){const pal=[null,...(base||GRAFITI.paleta).slice(1,PALETA_MAX)],donde=new Map(pal.map((h,i)=>[h&&h.toLowerCase(),i]).filter(([h])=>h)),g=vacio(Z.cols,Z.rows);
+ const indice=h=>{h=h.toLowerCase();let i=donde.get(h);if(i!=null)return i;if(pal.length<PALETA_MAX){pal.push(h);donde.set(h,pal.length-1);return pal.length-1;}
+  const c=rgbHex(h);let m=1,md=Infinity;for(let k=1;k<pal.length;k++){const q=rgbHex(pal[k]),d=(c[0]-q[0])**2+(c[1]-q[1])**2+(c[2]-q[2])**2;if(d<md){md=d;m=k;}}donde.set(h,m);return m;};
+ for(const p of Z.partes){const s=guardados?.[p.numero];if(!s?.t||s.cols!==p.cols||s.rows!==p.rows)continue;const q=deTexto(s.t,p.cols,p.rows);if(!q)continue;const wp=paletaDeTexto(s.t),mapa=new Map();
+  for(let f=0;f<p.rows;f++)for(let c=0;c<p.cols;c++){const v=q.d[f*p.cols+c];if(!v||!wp[v])continue;let k=mapa.get(v);if(k==null)mapa.set(v,k=indice(wp[v]));g.d[(p.f0+f)*Z.cols+p.c0+c]=k;}}
+ return {g,pal};}
+// Y al revés: lo guardado de cada pared, armado en el lienzo del diseño (con los números tal cual: sin mirar paletas —componerConPaleta—).
 export function componerDiseno(Z,guardados){const g=vacio(Z.cols,Z.rows);for(const p of Z.partes){const s=guardados?.[p.numero];if(!s?.t||s.cols!==p.cols||s.rows!==p.rows)continue;const q=deTexto(s.t,p.cols,p.rows);if(!q)continue;
   for(let f=0;f<p.rows;f++)g.d.set(q.d.subarray(f*p.cols,(f+1)*p.cols),(p.f0+f)*Z.cols+p.c0);}return g;}
 

@@ -7,7 +7,7 @@ import {leerMurales,sincronizarIndice,accionMural,leerMarca,leerParedes,esMarca,
 import {crearEditorBaldosas} from '../../lib/editorBaldosas.js';
 import {createGrafitis,texturaMural} from '../../lib/grafitis3d.js';
 import {etiquetar} from '../../lib/capas3d.js';
-import {validarDiseno,lienzoDeDiseno,lienzoDesplegado,componerDiseno,partirDiseno,estadoDePared} from '../../engine/murales.js';
+import {validarDiseno,lienzoDeDiseno,lienzoDesplegado,componerDiseno,componerConPaleta,partirDiseno,estadoDePared} from '../../engine/murales.js';
 import {conCaras,caraDe} from '../../engine/casas-muros.js';
 import {lienzoDe,huellaDePared,DETALLE,mascaraDe} from '../../engine/grafiti.js';
 import {textoPared,porRayo} from '../../lib/recuadro3d.js';
@@ -157,7 +157,8 @@ async function abrirEditor(){if(!X.seleccion.length||X.editor.value)return;const
   if(!r.ok){const c=r.conflictos?.[0];avisoSel=c?(c.razon==='reservada'?`Una pared la está usando ${c.usuario}`:`Una pared está protegida hasta el ${fecha(new Date(c.hasta))}`):r.razon;actualizarLetrero();return r;}
   d={id:r.diseno,titulo:'Mural',paredes:ns,borrador:{}};X.murales.mios=[...(X.murales.mios||[]),d];}
  const base=Object.keys(d.borrador||{}).length?d.borrador:X.pintado;
- X.editor.value={Z,diseno:d.id,titulo:d.titulo,inicial:componerDiseno(Z,base),paredes:ws.length,estado:'Borrador · reservado 30 min'};X.controls?.unlock();}
+ const C=componerConPaleta(Z,base,X.miPaleta?.());/* (una paleta para todo el mural: la mía más lo que ya tenga —views/demo/obra.js la deja cambiar—) */
+ X.editor.value={Z,diseno:d.id,titulo:d.titulo,inicial:C.g,pal:C.pal,paredes:ws.length,estado:'Borrador · reservado 30 min'};X.controls?.unlock();}
 // EL LIENZO LIBRE (2026-12-08, Miguel: «sí, el lienzo libre»): con baldosas (X.conBaldosas) y paredes de afuera, se pinta con cualquier
 // color. Lo pintaba el editor 2D, que se quitó el 2026-12-10 («elimínalo todo»): queda acá —libreDe, guardarLibre— para la obra 3D.
 // Lo que ya hay sale de los ORIGINALES de las piezas —una fachada entera de un
@@ -185,7 +186,7 @@ async function guardarLibre(E,rgba){const Ed=editorLibre(),por=new Map();
   if(!cambia)continue;try{const r=await Ed.pintar(pieza,{x:x0,y:y0,w,h,rgba:R,mascara:K});piezas++;baldosas+=r.c?.length||0;}catch(e){return {ok:false,razon:e.razon||e.message};}}
  return {ok:true,piezas,baldosas};}
 async function guardarEditor(g,titulo){const E=X.editor.value;if(!E)return null;
- if(g?.rgba){const r=await guardarLibre(E,g.rgba);if(X.editor.value===E)E.estado=r.ok?`En vivo ${new Date().toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'})}`:(r.razon||'No se pudo guardar');return r;}const cambios=partirDiseno(E.Z,g),r=await accionMural(X.seed.value,X.team.value,X.yo,{accion:'borrador',diseno:E.diseno,cambios,titulo});
+ if(g?.rgba){const r=await guardarLibre(E,g.rgba);if(X.editor.value===E)E.estado=r.ok?`En vivo ${new Date().toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'})}`:(r.razon||'No se pudo guardar');return r;}const cambios=partirDiseno(E.Z,g,E.pal),r=await accionMural(X.seed.value,X.team.value,X.yo,{accion:'borrador',diseno:E.diseno,cambios,titulo});
  if(X.editor.value===E)E.estado=r.ok?`Guardado ${new Date().toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'})}`:(r.razon||'No se pudo guardar');
  const d=(X.murales.mios||[]).find(x=>x.id===E.diseno);if(r.ok&&d){d.borrador=cambios;d.titulo=titulo||d.titulo;}return r;}
 async function salirEditor(g,titulo){const E=X.editor.value;await guardarEditor(g,titulo);if(g?.rgba&&E){await accionMural(X.seed.value,X.team.value,X.yo,{accion:'soltar',diseno:E.diseno});X.murales.mios=(X.murales.mios||[]).filter(d=>d.id!==E.diseno);}/* (libre: ya es público; la reserva se suelta) */X.editor.value=null;ponerPropios();actualizarLetrero();soltarDirecto();}

@@ -18,21 +18,40 @@
 // crearObra(X): X es lo que la vista le presta —cada X.nombre se lee al usarlo—; devuelve lo que la vista usa de acá.
 import * as THREE from 'three';
 import {ref} from 'vue';
-import {GRAFITI,lienzoDe,pixelEn,marcoDe} from '../../engine/grafiti.js';
+import {GRAFITI,lienzoDe,pixelEn,marcoDe,PALETA_MAX} from '../../engine/grafiti.js';
 import {porRayo} from '../../lib/recuadro3d.js';
 import {lab} from '../../engine/color.js';
 
-export const OBRA={cerca:.85,lejos:1.8,sale:.02,guarda:1500,deshacer:30,minDist:1.6,haciaRaton:.2,gruesos:[1,4,10],
+export const OBRA={cerca:.85,lejos:1.8,sale:.02,guarda:1500,deshacer:30,minDist:1.6,haciaRaton:.2,gruesos:[1,4,10],tamano:{min:1,max:64},formas:['cuadrado','circulo','triangulo'],
  // (el aerosol: el radio de la nube por grueso —en píxeles— y cuánto deposita por pasada en su centro; hacia el borde, menos)
  aerosol:{radios:{1:3,4:7,10:14},carga:.35}};
 // (los bytes del color TAL CUAL —la textura es sRGB—: con THREE.Color salían en lineal y lo pintado se veía más oscuro que en la ciudad —el
 // amarillo, naranja; el rojo, vinotinto—; 2026-11-28)
-const RGB=GRAFITI.paleta.map(h=>h?[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)):null);
+const aRGB=p=>p.map(h=>h?[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)):null);let RGB=aRGB(GRAFITI.paleta);
 // (la baldosa de la cuadrícula: el borde de un píxel, repetida una vez por píxel; con sus mipmaps, de lejos se apaga sola)
 let baldosa=null;const baldosaDe=()=>{if(baldosa)return baldosa;const K=32,c=document.createElement('canvas');c.width=c.height=K;const x=c.getContext('2d');x.clearRect(0,0,K,K);x.strokeStyle='rgba(46,232,138,.75)';x.lineWidth=2;x.strokeRect(0,0,K,K);
  baldosa=new THREE.CanvasTexture(c);baldosa.wrapS=baldosa.wrapT=THREE.RepeatWrapping;baldosa.anisotropy=4;return baldosa;};
 
 export function crearObra(X){
+// LA PALETA DEL MURAL (2026-12-10, Miguel: «que cada quien cree su propia paleta… el cuadrito de muchos colores o el hexadecimal, y
+// agregarlo a la paleta»): la obra pinta con la paleta de SU mural (views/demo/pintar.js: X.editor.pal, armada con mi paleta —lib/miPaleta.js—
+// más lo que ya traigan las paredes), que viaja con cada pared al guardar. Se le agregan colores (hasta PALETA_MAX), se cambia uno —lo pintado
+// con él cambia— o se quita uno que no se use; cada cambio queda también como mi paleta.
+const paleta=ref(GRAFITI.paleta);
+// LA PUNTA ES UNA FIGURA (2026-12-10, Miguel: «en vez de grueso de lápiz, una figura —el cuadrado— con su tamaño; también el círculo y el
+// triángulo… y que se pueda redimensionar sobre el área del edificio»): grosor es ahora el TAMAÑO de la punta en píxeles (OBRA.tamano) y
+// forma, su figura; el lápiz, el borrador y un clic la estampan, arrastrar la pasa como un trazo. Su silueta se ve sobre la pared antes de
+// pintar, y se agranda o achica ahí mismo con [ y ] o con Alt + la rueda.
+const forma=ref('cuadrado');
+// (los píxeles de una punta, respecto del que señala el puntero: [dx, dy], dy hacia abajo; el triángulo, con la punta arriba)
+const puntas=new Map();
+function puntaDe(fo,n){const k=fo+n;let P=puntas.get(k);if(P)return P;P=[];const g0=-Math.floor((n-1)/2),r=n/2;
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){const cx=x+.5-r,cy=y+.5-r;if(fo==='circulo'&&cx*cx+cy*cy>r*r)continue;if(fo==='triangulo'&&Math.abs(cx)>(y+.5)/n*r)continue;P.push([g0+x,g0+y]);}
+ if(!P.length)P.push([0,0]);puntas.set(k,P);return P;}
+const tamanoEn=v=>Math.max(OBRA.tamano.min,Math.min(OBRA.tamano.max,Math.round(v)));
+// (la silueta del cursor: la figura en blanco, como máscara de su cuadro)
+const siluetas=new Map();function siluetaDe(fo){if(fo==='cuadrado')return null;let t=siluetas.get(fo);if(t)return t;const K=64,c=document.createElement('canvas');c.width=c.height=K;const x=c.getContext('2d');x.fillStyle='#fff';x.beginPath();
+ if(fo==='circulo')x.arc(K/2,K/2,K/2,0,Math.PI*2);else{x.moveTo(K/2,0);x.lineTo(K,K);x.lineTo(0,K);x.closePath();}x.fill();t=new THREE.CanvasTexture(c);siluetas.set(fo,t);return t;}
 const obra=ref(null),pincel=ref(3),grosor=ref(1),herramienta=ref('lapiz');let en=null,pintando=false,trazo=null,reloj=0;
 // (la lámina de una pared: en su marco —engine/grafiti.js marcoDe—, sobre su grilla)
 function laminaDe(w,parte){const L=lienzoDe(w),F=marcoDe(w),an=L.cols*L.px,al=L.rows*L.px,a=L.du+an/2,b=L.dy+al/2,s=(w.sale||0)+OBRA.sale;
@@ -57,6 +76,7 @@ function abrir(q,ws){const E=X.editor.value;if(!E||en)return false;
  const est=X.estudio;if(!est||!X.orbita){return false;}/* (no se pudo aislar: quien abre suelta el diseño —no hay plano 2D—) */
  X.recuadro?.ocultar();X.pared.value=null;
  X.orbita.dist=Math.max(OBRA.minDist+2,X.orbita.dist*OBRA.cerca);/* (más cerca que al elegir paredes: aquí se pinta) */
+ paleta.value=(E.pal||GRAFITI.paleta).slice();RGB=aRGB(paleta.value);if(pincel.value>=paleta.value.length)pincel.value=1;
  const porN=new Map(ws.map(w=>[w.numero,w])),g={cols:E.Z.cols,rows:E.Z.rows,d:new Uint8Array(E.Z.cols*E.Z.rows)};if(E.inicial?.d?.length===g.d.length)g.d.set(E.inicial.d);
  en={Z:E.Z,g,ws:[],laminas:[],porNumero:new Map(),grupo:new THREE.Group(),pila:[],futuro:[],centro:{x:X.orbita.cx,y:X.orbita.cy,z:X.orbita.cz},dist0:X.orbita.dist,sucio:false};en.grupo.name='obra';
  for(const p of E.Z.partes){const w=porN.get(p.numero);if(!w)continue;const l=laminaDe(w,p);en.laminas.push(l);en.porNumero.set(w.numero,l);en.ws.push(w);en.grupo.add(l.malla,l.grilla);}
@@ -75,24 +95,34 @@ function guardarPaso(){en.pila.push(en.g.d.slice());if(en.pila.length>OBRA.desha
 function poner(l,c,f,k){if(c<0||f<0||c>=l.L.cols||f>=l.L.rows)return false;const i=idx(l,c,f);if(!en.Z.mascara[i]||en.g.d[i]===k)return false;en.g.d[i]=k;texel(l,c,f);return true;}
 // (EL AEROSOL —2026-11-28, Miguel: sí a «pintar rápido superficies grandes»—: una nube redonda que deja píxeles sueltos, más en el centro y
 // menos hacia el borde; al repasar se va cerrando. Son píxeles de la paleta como los del lápiz: el dibujo sigue siendo pixel art)
-const radioAerosol=()=>OBRA.aerosol.radios[grosor.value]||OBRA.aerosol.radios[1];
+const radioAerosol=()=>OBRA.aerosol.radios[grosor.value]||Math.max(3,Math.round(grosor.value*1.4));/* (con el tamaño libre: proporcional) */
 function rociar(l,c,f,k){const R=radioAerosol();let hubo=false;for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){const q=(dx*dx+dy*dy)/(R*R);if(q<=1&&Math.random()<OBRA.aerosol.carga*(1-q)&&poner(l,c+dx,f+dy,k))hubo=true;}return hubo;}
 function pintar(e){const b=bajo(e);if(!b){trazo=null;return;}if(herramienta.value==='aerosol'){const a=trazo?.l===b.l?trazo:b,R=radioAerosol(),n=Math.ceil(Math.max(Math.abs(b.c-a.c),Math.abs(b.f-a.f))/Math.max(1,R/2));let hubo=false;
   for(let i=0;i<=n;i++){const t=n?i/n:0;if(rociar(b.l,Math.round(a.c+(b.c-a.c)*t),Math.round(a.f+(b.f-a.f)*t),pincel.value))hubo=true;}trazo=b;if(hubo){b.l.tex.needsUpdate=true;en.sucio=true;}return;}
- const k=herramienta.value==='borrador'?0:pincel.value,a=trazo?.l===b.l?trazo:b,n=Math.max(Math.abs(b.c-a.c),Math.abs(b.f-a.f)),G=grosor.value,g0=-Math.floor((G-1)/2);let hubo=false;
- for(let i=0;i<=n;i++){const t=n?i/n:0,c=Math.round(a.c+(b.c-a.c)*t),f=Math.round(a.f+(b.f-a.f)*t);for(let dy=0;dy<G;dy++)for(let dx=0;dx<G;dx++)if(poner(b.l,c+g0+dx,f+g0+dy,k))hubo=true;}
+ const k=herramienta.value==='borrador'?0:pincel.value,a=trazo?.l===b.l?trazo:b,n=Math.max(Math.abs(b.c-a.c),Math.abs(b.f-a.f)),P=puntaDe(forma.value,grosor.value),paso=Math.max(1,Math.floor(grosor.value/4));let hubo=false;/* (con una punta grande no hace falta estamparla en cada píxel del trazo) */
+ for(let i=0;i<=n;i+=paso){const t=n?Math.min(1,i/n):0,c=Math.round(a.c+(b.c-a.c)*t),f=Math.round(a.f+(b.f-a.f)*t);for(const [dx,dy] of P)if(poner(b.l,c+dx,f+dy,k))hubo=true;}
+ if(n%paso){for(const [dx,dy] of P)if(poner(b.l,b.c+dx,b.f+dy,k))hubo=true;}
  trazo=b;if(hubo){b.l.tex.needsUpdate=true;en.sucio=true;}}
 // (el balde: lo que toca del mismo color, dentro de esa pared)
 function rellenar(b){const l=b.l,{cols,rows}=l.L,de=en.g.d[idx(l,b.c,b.f)],a=pincel.value;if(de===a)return;const pila=[[b.c,b.f]];
  while(pila.length){const [c,f]=pila.pop();if(c<0||f<0||c>=cols||f>=rows)continue;const i=idx(l,c,f);if(!en.Z.mascara[i]||en.g.d[i]!==de)continue;en.g.d[i]=a;texel(l,c,f);pila.push([c+1,f],[c-1,f],[c,f+1],[c,f-1]);}
  l.tex.needsUpdate=true;en.sucio=true;}
 function senalar(b){const cu=en?.cursor;if(!cu)return;if(!b||herramienta.value==='mano'){cu.visible=false;return;}const l=b.l,G=herramienta.value==='aerosol'?2*radioAerosol()+1:herramienta.value==='lapiz'||herramienta.value==='borrador'?grosor.value:1,g0=-Math.floor((G-1)/2),px=l.L.px,u=l.L.du+(b.c+g0+G/2)*px,y=l.L.dy+(l.L.rows-(b.f+g0)-G/2)*px,s=(l.w.sale||0)+OBRA.sale+.005,F=l.F;
- cu.position.set(F.O[0]+F.T[0]*u+F.U[0]*y+F.N[0]*s,F.O[1]+F.T[1]*u+F.U[1]*y+F.N[1]*s,F.O[2]+F.T[2]*u+F.U[2]*y+F.N[2]*s);cu.quaternion.copy(l.malla.quaternion);cu.scale.set(G*px,G*px,1);cu.visible=true;}
+ cu.position.set(F.O[0]+F.T[0]*u+F.U[0]*y+F.N[0]*s,F.O[1]+F.T[1]*u+F.U[1]*y+F.N[1]*s,F.O[2]+F.T[2]*u+F.U[2]*y+F.N[2]*s);cu.quaternion.copy(l.malla.quaternion);cu.scale.set(G*px,G*px,1);{const m=cu.material,t=herramienta.value==='lapiz'||herramienta.value==='borrador'?siluetaDe(forma.value):null;if(m.alphaMap!==t){m.alphaMap=t;m.needsUpdate=true;}}cu.visible=true;}
 function programarGuardado(){clearTimeout(reloj);reloj=setTimeout(guardar,OBRA.guarda);}
 async function guardar(){clearTimeout(reloj);if(!en||!X.editor.value)return null;en.sucio=false;const r=await X.guardarEditor(en.g,obra.value?.titulo);if(obra.value)obra.value.estado=X.editor.value?.estado||obra.value.estado;return r;}
 function deshacer(){if(!en?.pila.length)return;en.futuro.push(en.g.d.slice());en.g.d.set(en.pila.pop());refrescar();programarGuardado();}
 function rehacer(){if(!en?.futuro.length)return;en.pila.push(en.g.d.slice());en.g.d.set(en.futuro.pop());refrescar();programarGuardado();}
 function borrarTodo(){if(!en)return;guardarPaso();en.g.d.fill(0);refrescar();programarGuardado();}
+// (los colores del mural: agregar —o elegir, si ya está—, cambiar el de un lugar, quitar uno que nadie use)
+function ponerPaleta(p){paleta.value=p;RGB=aRGB(p);if(X.editor.value)X.editor.value.pal=p;X.guardarMiPaleta?.(p);refrescar();programarGuardado();}
+function agregarColor(hex){hex=String(hex||'').toLowerCase();if(!/^#[0-9a-f]{6}$/.test(hex))return {ok:false,razon:'Ese color no es válido (#rrggbb).'};const i=paleta.value.indexOf(hex);
+ if(i>0){pincel.value=i;return {ok:true,i,ya:true};}if(paleta.value.length>=PALETA_MAX)return {ok:false,razon:`La paleta ya tiene ${PALETA_MAX-1} colores: cambia o quita uno.`,lleno:true};
+ ponerPaleta([...paleta.value,hex]);pincel.value=paleta.value.length-1;if(herramienta.value!=='balde'&&herramienta.value!=='aerosol')herramienta.value='lapiz';return {ok:true,i:pincel.value};}
+function cambiarColor(i,hex){hex=String(hex||'').toLowerCase();if(!(i>0&&i<paleta.value.length)||!/^#[0-9a-f]{6}$/.test(hex))return {ok:false};const p=paleta.value.slice();p[i]=hex;ponerPaleta(p);return {ok:true};}
+function quitarColor(i){if(!en||!(i>0&&i<paleta.value.length)||paleta.value.length<=2)return {ok:false};const d=en.g.d;for(let k=0;k<d.length;k++)if(d[k]===i)return {ok:false,razon:'Ese color está pintado en el mural: bórralo primero o cámbialo por otro.'};
+ for(let k=0;k<d.length;k++)if(d[k]>i)d[k]--;/* (los de después se corren uno) */en.pila=[];en.futuro=[];/* (deshacer traería números de la paleta vieja) */const p=paleta.value.filter((_,k)=>k!==i);if(pincel.value>=i)pincel.value=Math.max(1,pincel.value-1);ponerPaleta(p);return {ok:true};}
+const usado=i=>{if(!en)return false;const d=en.g.d;for(let k=0;k<d.length;k++)if(d[k]===i)return true;return false;};
 function verGrilla(v=!obra.value.grilla){if(!en)return;obra.value.grilla=v;for(const l of en.laminas)l.grilla.visible=v;}
 // (cerrar: se llevan las láminas, vuelve lo proyectado y se sale del estudio a caminar)
 function cerrar(){if(!en)return;clearTimeout(reloj);const E=en;en=null;pintando=false;trazo=null;E.grupo.parent?.remove(E.grupo);for(const l of E.laminas){l.tex.dispose();l.mascara.dispose();l.rej.dispose();l.geo.dispose();l.malla.material.dispose();l.grilla.material.dispose();}E.cursor.geometry.dispose();E.cursor.material.dispose();
@@ -105,12 +135,14 @@ const activa=()=>!!en;
 // cualquier otra cosa —la pared sin pintar, una puerta, el techo, el pasto—, el color que SE VE en ese punto de la pantalla, llevado al más
 // parecido de la paleta —que desde hoy trae las paredes, la madera, los marcos y los techos de la ciudad—. Se dibuja un cuadro sin el
 // cursor ni la cuadrícula y se lee el píxel)
-const LAB=GRAFITI.paleta.map(h=>h?lab(h):null);
+
 function colorVisto(e){const cv=X.renderer.domElement,r=cv.getBoundingClientRect(),gl=X.renderer.getContext(),x=Math.round((e.clientX-r.left)/r.width*gl.drawingBufferWidth),y=Math.round((1-(e.clientY-r.top)/r.height)*gl.drawingBufferHeight);
  const cu=en.cursor.visible,gr=en.laminas.map(l=>l.grilla.visible);en.cursor.visible=false;for(const l of en.laminas)l.grilla.visible=false;X.dibujar?.();const px=new Uint8Array(4);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.readPixels(Math.max(0,Math.min(gl.drawingBufferWidth-1,x)),Math.max(0,Math.min(gl.drawingBufferHeight-1,y)),1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);
  en.cursor.visible=cu;en.laminas.forEach((l,i)=>l.grilla.visible=gr[i]);X.dibujar?.();return '#'+[px[0],px[1],px[2]].map(v=>v.toString(16).padStart(2,'0')).join('');}
+// (con la paleta propia —2026-12-10—: el color visto entra a la paleta si cabe; si no, el más parecido)
 function gotear(e,b){const k=b?en.g.d[idx(b.l,b.c,b.f)]:0;if(k){pincel.value=k;herramienta.value='lapiz';return {k,visto:null};}
- const visto=colorVisto(e),V=lab(visto);let mejor=1,md=1e9;for(let i=1;i<LAB.length;i++){const q=LAB[i],d=Math.hypot(q[0]-V[0],q[1]-V[1],q[2]-V[2]);if(d<md){md=d;mejor=i;}}pincel.value=mejor;herramienta.value='lapiz';return {k:mejor,visto};}
+ const visto=colorVisto(e),a=agregarColor(visto);if(a.ok){herramienta.value='lapiz';return {k:a.i,visto,agregado:!a.ya};}
+ const V=lab(visto);let mejor=1,md=1e9;for(let i=1;i<paleta.value.length;i++){const q=lab(paleta.value[i]),d=Math.hypot(q[0]-V[0],q[1]-V[1],q[2]-V[2]);if(d<md){md=d;mejor=i;}}pincel.value=mejor;herramienta.value='lapiz';return {k:mejor,visto};}
 const alBajar=e=>{if(!activa()||e.button!==0||herramienta.value==='mano')return false;if(herramienta.value==='gotero'){if(e.target!==X.renderer?.domElement)return false;gotear(e,bajo(e));return true;}const b=bajo(e);if(!b)return false;
  guardarPaso();if(herramienta.value==='balde'){rellenar(b);contar();programarGuardado();return true;}
  pintando=true;trazo=null;pintar(e);return true;};
@@ -119,14 +151,16 @@ const alMover=(e,arrastrando)=>{if(!activa())return false;if(pintando){pintar(e)
  if(e.target!==X.renderer?.domElement){en.cursor.visible=false;return true;}const b=bajo(e);senalar(b);X.renderer.domElement.style.cursor=herramienta.value==='mano'||!b?'grab':'crosshair';return true;};
 const alSoltar=e=>{if(!en)return false;if(pintando){pintar(e);pintando=false;trazo=null;contar();programarGuardado();}return true;};
 // (la rueda: acerca hacia lo que hay bajo el ratón; al alejar, la órbita vuelve a su centro)
-const rueda=e=>{if(!activa())return false;const o=X.orbita;if(!o)return false;e.preventDefault();const entra=e.deltaY<0,k=OBRA.haciaRaton;
+const rueda=e=>{if(!activa())return false;const o=X.orbita;if(!o)return false;e.preventDefault();
+ if(e.altKey){grosor.value=tamanoEn(grosor.value*(e.deltaY<0?1.15:1/1.15)+(e.deltaY<0?.5:-.5));senalar(bajo(e));return true;}/* (Alt + rueda: el tamaño de la punta, ahí sobre la pared) */const entra=e.deltaY<0,k=OBRA.haciaRaton;
  if(entra){const b=bajo(e);if(b){o.cx+=(b.p.x-o.cx)*k;o.cy+=(b.p.y-o.cy)*k;o.cz+=(b.p.z-o.cz)*k;}o.dist=Math.max(OBRA.minDist,o.dist/1.15);}
  else{o.dist=Math.min(X.ORBITA.max,en.dist0*OBRA.lejos,o.dist*1.15);const q=o.dist>=en.dist0?1:k;o.cx+=(en.centro.x-o.cx)*q;o.cy+=(en.centro.y-o.cy)*q;o.cz+=(en.centro.z-o.cz)*q;}
  return true;};
 const TECLAS={KeyB:'lapiz',KeyE:'borrador',KeyR:'aerosol',KeyG:'balde',KeyI:'gotero',KeyH:'mano'};
 const alTecla=e=>{if(!en)return false;if(e.type!=='keydown')return true;if(e.target.closest?.('input,textarea'))return true;
  if(e.code==='Escape')listo();else if((e.ctrlKey||e.metaKey)&&e.code==='KeyZ'){e.preventDefault();e.shiftKey?rehacer():deshacer();}else if((e.ctrlKey||e.metaKey)&&e.code==='KeyY'){e.preventDefault();rehacer();}
+ else if(e.key==='['||e.key===']'){grosor.value=tamanoEn(grosor.value*(e.key===']'?1.25:.8)+(e.key===']'?.5:-.5));}
  else if(TECLAS[e.code]&&!e.ctrlKey&&!e.metaKey)herramienta.value=TECLAS[e.code];else if(e.key==='#')verGrilla();return true;};
- return {obra,pincel,grosor,herramienta,abrir,cerrar,listo,publicar,guardar,deshacer,rehacer,borrarTodo,verGrilla,alBajar,alMover,alSoltar,rueda,alTecla,get activa(){return activa();},get en(){return en;},bajo,gotear,
+ return {OBRA_TAMANO:OBRA.tamano.max,obra,paleta,agregarColor,cambiarColor,quitarColor,usado,PALETA_MAX,forma,puntaDe,pincel,grosor,herramienta,abrir,cerrar,listo,publicar,guardar,deshacer,rehacer,borrarTodo,verGrilla,alBajar,alMover,alSoltar,rueda,alTecla,get activa(){return activa();},get en(){return en;},bajo,gotear,
   // (para las pruebas: pintar un píxel de una pared por su número —c, f de su grilla, f de arriba abajo—)
   pintarEn(numero,c,f,k){const l=en?.porNumero.get(numero);if(!l)return false;const r=poner(l,c,f,k);if(r){l.tex.needsUpdate=true;}return r;}};}

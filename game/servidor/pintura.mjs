@@ -19,7 +19,7 @@ import {mkdirSync} from 'node:fs';
 import {deflateSync,inflateSync} from 'node:zlib';
 import path from 'node:path';
 import {scryptSync,randomBytes,timingSafeEqual,createPublicKey,createVerify,generateKeyPairSync,createSign,createHash} from 'node:crypto';
-import {deTexto,aTexto,reducir,GRAFITI} from '../src/engine/grafiti.js';
+import {deTexto,aTexto,reducir,GRAFITI,paletaDeTexto} from '../src/engine/grafiti.js';
 import {validarDiseno,protegido,protegidoHasta,RESERVA,DISENO} from '../src/engine/murales.js';
 import {propiedadDePared,puedePintar,razonParaNoTomar,razonDeLimite,propiedadDeEntrada} from '../src/engine/duenos.js';
 import {propiedadesDe} from '../src/engine/propiedades.js';
@@ -38,7 +38,8 @@ const ES={ciudad:/^\d{1,9}\|\d{1,3}$/,numero:/^\d{10}$/,huella:/^[0-9a-f]{16}$/,
 export function revisar(numero,s){if(!ES.numero.test(String(numero)))return 'El número de pared no tiene 10 cifras.';if(!s||typeof s!=='object')return 'Falta lo pintado.';
  if(!ES.huella.test(String(s.h||'')))return 'Falta la huella de la pared.';if(!Number.isInteger(s.cols)||!Number.isInteger(s.rows)||s.cols<1||s.rows<1||s.cols>LIMITE.lado||s.rows>LIMITE.lado)return 'La grilla no es válida.';
  if(typeof s.t!=='string'||s.t.length>LIMITE.texto)return 'Lo pintado es demasiado largo.';const g=deTexto(s.t,s.cols,s.rows);if(!g)return 'Lo pintado no llena la grilla de esa pared.';
- for(let i=0;i<g.d.length;i++)if(g.d[i]>=GRAFITI.paleta.length)return 'Hay un color que no está en la paleta.';return null;}
+ const pal=paletaDeTexto(s.t);if(String(s.t).startsWith('p:')&&pal===GRAFITI.paleta)return 'La paleta propia no es válida.';/* (la paleta de cada mural: engine/grafiti.js aTexto) */
+ for(let i=0;i<g.d.length;i++)if(g.d[i]>=pal.length)return 'Hay un color que no está en la paleta.';return null;}
 
 // (la tabla de lo libre y sus consultas: la usan abrir —guardar— y murales —borrador, publicar, ponerLibre—, que no comparten alcance)
 function crearLibre(db){
@@ -119,7 +120,7 @@ export function abrir(ruta,{plano=null,google=null}={}){if(ruta!==':memory:')mkd
   paredes(clave,numeros,f=1){if(!ES.ciudad.test(String(clave)))return {error:'Esa ciudad no es válida.'};f=PINTURA.detalles.includes(+f)?+f:1;const out={};
    for(const n of (Array.isArray(numeros)?numeros:[]).map(String).filter(n=>ES.numero.test(n)).slice(0,PINTURA.lote)){const r=q.una.get(clave,n);if(!r){out[n]=null;continue;}
     const v=versionPintura(r.datos),o={h:r.huella,cols:r.cols,rows:r.rows,v};if(f===1){o.t=r.datos;out[n]=o;continue;}
-    const k=n+'|'+v+'|'+f;let red=reducidas.get(k);if(!red){const g=reducir(deTexto(r.datos,r.cols,r.rows),f);red={fc:g.cols,fr:g.rows,t:aTexto(g)};if(reducidas.size>PINTURA.memoria)reducidas.clear();reducidas.set(k,red);}
+    const k=n+'|'+v+'|'+f;let red=reducidas.get(k);if(!red){const g=reducir(deTexto(r.datos,r.cols,r.rows),f);red={fc:g.cols,fr:g.rows,t:aTexto(g,paletaDeTexto(r.datos))};/* (con su paleta) */if(reducidas.size>PINTURA.memoria)reducidas.clear();reducidas.set(k,red);}
     out[n]={...o,f,...red};}
    return {ciudad:clave,paredes:out};},
   // EL ÍNDICE (2026-12-08): lo pintado de una ciudad SIN los píxeles —{version, total, paredes: {numero: {h, cols, rows, v}}, huerfanas}—, para

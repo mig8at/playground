@@ -4,9 +4,11 @@
 // Dónde va cada uno sale del plano (engine/muros.js muroDe) y la grilla, de engine/grafiti.js.
 import * as THREE from 'three';
 import {muroDe,fachadaPintable,ladosDeCalleDe} from '../engine/muros.js';
-import {GRAFITI,lienzoDe,deTexto,mascaraDe,marcoDe} from '../engine/grafiti.js';
+import {GRAFITI,lienzoDe,deTexto,mascaraDe,marcoDe,paletaDeTexto} from '../engine/grafiti.js';
 
-const RGB=GRAFITI.paleta.map(c=>c?[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)]:null);
+const aRGB=p=>p.map(c=>c?[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)]:null),RGB0=aRGB(GRAFITI.paleta),cacheRGB=new Map();
+// (los colores de lo guardado: los de su paleta propia —engine/grafiti.js «la paleta de cada mural»— o los de los grafitis)
+const rgbDe=t=>{const p=paletaDeTexto(t);if(p===GRAFITI.paleta)return RGB0;const k=p.join('');let r=cacheRGB.get(k);if(!r){if(cacheRGB.size>500)cacheRGB.clear();cacheRGB.set(k,r=aRGB(p));}return r;};
 // (lejos —2026-12-08, el detalle según la distancia: views/demo/pintar.js—: {numero: {cols, rows (las de la pared), f, fc, fr, t (la grilla f veces
 // más gruesa, engine/grafiti.js reducir)}}; su lámina es la misma, con la textura estirada; no se proyectan de cerca —no van en murales—)
 export function createGrafitis(plan,guardados={},extra=null,lejos=null){/* (extra: Map número → pared, las que muroDe no sabe —las de las casas del monte, engine/casas-muros.js—) */const group=new THREE.Group(),own=[],murales=[];group.name='grafitis';let n=0;/* (murales: cada uno con su pared, su grilla, su textura y su lámina, para proyectarlo de cerca —recuadro3d.js acercar—) */
@@ -16,7 +18,7 @@ export function createGrafitis(plan,guardados={},extra=null,lejos=null){/* (extr
   // (sólo sobre pared: lo que haya quedado guardado encima de una ventana o de una puerta no se dibuja —en la gruesa ya lo decidió reducir—)
   if(!grueso){const mk=mascaraDe(M);for(let i=0;i<g.d.length;i++)if(!mk[i])g.d[i]=0;}
   const c=document.createElement('canvas');c.width=g.cols;c.height=g.rows;const x=c.getContext('2d'),I=x.createImageData(g.cols,g.rows);let hay=false;
-  for(let i=0;i<g.d.length;i++){const k=RGB[g.d[i]];if(!k)continue;I.data[i*4]=k[0];I.data[i*4+1]=k[1];I.data[i*4+2]=k[2];I.data[i*4+3]=255;hay=true;}
+  const RGB=rgbDe(s.t);for(let i=0;i<g.d.length;i++){const k=RGB[g.d[i]];if(!k)continue;I.data[i*4]=k[0];I.data[i*4+1]=k[1];I.data[i*4+2]=k[2];I.data[i*4+3]=255;hay=true;}
   if(!hay)continue;x.putImageData(I,0,0);
   const t=new THREE.CanvasTexture(c);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;
   const geo=new THREE.PlaneGeometry(L.cols*L.px,L.rows*L.px),mat=new THREE.MeshStandardMaterial({map:t,transparent:true,alphaTest:.5,roughness:.95}),m=new THREE.Mesh(geo,mat);
@@ -29,7 +31,7 @@ export function createGrafitis(plan,guardados={},extra=null,lejos=null){/* (extr
 // {numero, M, L, tex} o null si no hay nada pintado. (2026-11-24: los borradores del editor se ven así en el 3D; desde el 2026-12-10 el editor es la obra 3D, views/demo/obra.js)
 export function texturaMural(M,s){const L=lienzoDe(M);if(!s?.t||s.cols!==L.cols||s.rows!==L.rows)return null;const g=deTexto(s.t,L.cols,L.rows);if(!g)return null;const mk=mascaraDe(M);
  const c=document.createElement('canvas');c.width=L.cols;c.height=L.rows;const x=c.getContext('2d'),I=x.createImageData(L.cols,L.rows);let hay=false;
- for(let i=0;i<g.d.length;i++){const k=mk[i]&&RGB[g.d[i]];if(!k)continue;I.data[i*4]=k[0];I.data[i*4+1]=k[1];I.data[i*4+2]=k[2];I.data[i*4+3]=255;hay=true;}
+ const RGB=rgbDe(s.t);for(let i=0;i<g.d.length;i++){const k=mk[i]&&RGB[g.d[i]];if(!k)continue;I.data[i*4]=k[0];I.data[i*4+1]=k[1];I.data[i*4+2]=k[2];I.data[i*4+3]=255;hay=true;}
  if(!hay)return null;x.putImageData(I,0,0);const t=new THREE.CanvasTexture(c);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;
  return {numero:M.numero||M.id,M,L,tex:t};}
 

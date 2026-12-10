@@ -13,7 +13,7 @@ import {deflateSync,inflateSync,crc32} from 'node:zlib';
 import {createHash} from 'node:crypto';
 import {mkdirSync,writeFileSync,readFileSync,existsSync,renameSync,statSync,unlinkSync,readdirSync} from 'node:fs';
 import path from 'node:path';
-import {GRAFITI,lienzoDe,mascaraDe,reducir,deTexto} from '../src/engine/grafiti.js';
+import {GRAFITI,lienzoDe,mascaraDe,reducir,deTexto,paletaDeTexto} from '../src/engine/grafiti.js';
 import {baldosaDe,tocadas,pegar} from '../src/engine/baldosas-calculo.js';
 
 export const PIELES={margen:2,anchoMax:4096,carpeta:'pieles'};
@@ -248,7 +248,7 @@ export function crearBaldosasVivas({datos,escribe=false,piezasDe=null,pintura=nu
  const reloj=setInterval(()=>{for(const C of ciudades.values())barrer(C);},barrerCada);reloj.unref?.();
  // (una pared guardada → sus RGBA y su máscara, en el tamaño de su parte; borrada u otra huella: todo transparente)
  const rgbaDe=(parte,r)=>{const n=parte.cols*parte.rows,o=new Uint8Array(n*4);if(!r||r.h!==parte.h||r.cols!==parte.cols||r.rows!==parte.rows)return o;const g=deTexto(r.t,r.cols,r.rows);if(!g)return o;
-  for(let k=0;k<n;k++){const c=GRAFITI.paleta[g.d[k]];if(!g.d[k]||!c)continue;o[k*4]=parseInt(c.slice(1,3),16);o[k*4+1]=parseInt(c.slice(3,5),16);o[k*4+2]=parseInt(c.slice(5,7),16);o[k*4+3]=255;}return o;};
+  const pal=paletaDeTexto(r.t);/* (la paleta de esa pared) */for(let k=0;k<n;k++){const c=pal[g.d[k]];if(!g.d[k]||!c)continue;o[k*4]=parseInt(c.slice(1,3),16);o[k*4+1]=parseInt(c.slice(3,5),16);o[k*4+2]=parseInt(c.slice(5,7),16);o[k*4+3]=255;}return o;};
  // (lo que vale en una pared: lo libre si lo tiene —con su huella y su tamaño—, si no lo de paleta. servidor/pintura.mjs «lo libre, por pared»)
  const fuente=(pa,r,l)=>l&&l.h===pa.h&&l.cols===pa.cols&&l.rows===pa.rows&&l.rgba.length===pa.cols*pa.rows*4?l.rgba:rgbaDe(pa,r);
  async function preparar(carpeta){let C=ciudad(carpeta);if(!piezasDe)return C;if(preparando.has(carpeta))return preparando.get(carpeta);

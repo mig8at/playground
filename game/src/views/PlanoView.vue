@@ -16,7 +16,7 @@ import {entregaDe} from '../engine/entrega.js';
 import {nivelDe} from '../engine/duplex.js';
 import {sitiosDe,aparecerEn,cupoDe,poblar,RADIO} from '../engine/aparecer.js';
 import {propiedadesDe,resumenDe,CLASE} from '../engine/propiedades.js';
-import {GRAFITI,lienzoDe,vacio,pintar,pintados,mascaraDe,aTexto,deTexto,claveCiudad,huellaDePared} from '../engine/grafiti.js';
+import {GRAFITI,lienzoDe,vacio,pintar,pintados,mascaraDe,aTexto,deTexto,claveCiudad,huellaDePared,paletaDeTexto} from '../engine/grafiti.js';
 import {leerLocal,guardarLocal,sincronizar,guardarPintura} from '../lib/pinturaGuardada.js';
 import {muroExterior,muroCerca,otroLoteDe,paredesDeFachada,paredesPintables,paredesDeLaCiudad,componerFachada,partirFachada,fachadaPintable} from '../engine/muros.js';
 import {cuartoEn} from '../engine/colocar.js';
@@ -74,7 +74,7 @@ const leerGrafitis=leerLocal,pintura=ref(null);
 const grafitis=ref({}),muro=ref(null),tinta=ref(3),pincel=ref(1),zoomG=ref(4),lienzoGraf=ref(null),eligePared=ref(false),pintadosAca=ref(0);let pintando=false,graf=null,mascara=null,Lz=null;
 const deEstaCiudad=()=>grafitis.value[claveCiudad(seed.value,team.value)]||{};
 const guardarGrafitis=()=>guardarLocal(grafitis.value);
-const grafitiGuardado=m=>{const L=lienzoDe(m),s=deEstaCiudad()[m.numero||m.id];return s&&s.cols===L.cols&&s.rows===L.rows?deTexto(s.t,L.cols,L.rows):null;};
+const grafitiGuardado=m=>{const L=lienzoDe(m),s=deEstaCiudad()[m.numero||m.id];if(!(s&&s.cols===L.cols&&s.rows===L.rows))return null;const g=deTexto(s.t,L.cols,L.rows);if(g)g.pal=paletaDeTexto(s.t);return g;};/* (con su paleta propia, si la trae: 2026-12-10) */
 // (una fachada se pinta de corrido pero se guarda POR PARED —engine/muros.js paredesDeFachada—: al abrirla se arma con lo
 // de sus paredes y al guardar se reparte. m.paredes: las de esa fachada, para dibujar dónde corta cada una)
 // (sólo se pintan las paredes sin puertas ni ventanas y que no son de un baño —engine/muros.js paredesPintables—, cada
@@ -90,7 +90,7 @@ function alzadoClic(){const L=elegido.value;if(!L)return;const lado=ladoAlzado.v
 function paredClic(e){const L=elegido.value,lv=nivelDe(L,fichaNivel.value),p=aPiso(e),q=cuartoEn(lv,p.x,p.z);if(!q)return;const w=muroCerca(L,fichaNivel.value,q,p.x,p.z,otroLoteDe(planoEntero,L)),n=paredesPintables(planoEntero,L).find(x=>x.id===w.id);
  if(!n){avisoPared.value=BANOS.has(q.type)?'Las paredes de un baño no se pintan.':'Esa pared tiene una puerta o una ventana: sólo se pintan las paredes lisas.';return;}avisoPared.value='';abrirMuro(n);}
 const fondoG=()=>muro.value?.color||elegido.value?.colores?.fachada||'#d9cdb8';
-function celdaG(x,c,f){const s=zoomG.value,i=f*Lz.cols+c,v=graf.d[i];x.fillStyle=!mascara[i]?'#2a303a':v?GRAFITI.paleta[v]:fondoG();x.fillRect(c*s,f*s,s,s);if(!mascara[i]&&s>=3&&(c+f)%2===0){x.fillStyle='#3a424f';x.fillRect(c*s,f*s,s,s);}
+function celdaG(x,c,f){const s=zoomG.value,i=f*Lz.cols+c,v=graf.d[i];x.fillStyle=!mascara[i]?'#2a303a':v?(graf.pal||GRAFITI.paleta)[v]:fondoG();x.fillRect(c*s,f*s,s,s);if(!mascara[i]&&s>=3&&(c+f)%2===0){x.fillStyle='#3a424f';x.fillRect(c*s,f*s,s,s);}
  if(s>=7){x.strokeStyle='rgba(0,0,0,.12)';x.lineWidth=1;x.strokeRect(c*s+.5,f*s+.5,s,s);}}
 function dibujarGraf(){const c=lienzoGraf.value;if(!c||!muro.value||!Lz)return;const s=zoomG.value;c.width=Lz.cols*s;c.height=Lz.rows*s;c.style.width=Lz.cols*s+'px';c.style.height=Lz.rows*s+'px';const x=c.getContext('2d');
  for(let f=0;f<Lz.rows;f++)for(let i=0;i<Lz.cols;i++)celdaG(x,i,f);
@@ -105,7 +105,7 @@ function guardarMuro(){const m=muro.value;if(!m||!graf)return;pintadosAca.value=
  // (cada pared se guarda con su huella —lo que la pared es—; a la base va sólo lo que cambió)
  const pone=(P,v)=>{const n=P.numero,antes=todos[n];if(v){const s={h:huellaDePared(P),...v};if(!antes||antes.t!==s.t||antes.h!==s.h)cambios[n]=s;todos[n]=s;}else if(antes){cambios[n]=null;delete todos[n];}};
  if(m.paredes){const partes=partirFachada(elegido.value,m.codigo,graf,m.paredes);for(const P of m.paredes)pone(P,partes[P.numero]);}
- else pone(m,pintadosAca.value?{cols:graf.cols,rows:graf.rows,t:aTexto(graf)}:null);
+ else pone(m,pintadosAca.value?{cols:graf.cols,rows:graf.rows,t:aTexto(graf,graf.pal)}:null);
  grafitis.value={...grafitis.value,[k]:todos};guardarGrafitis();dibujarPiso();
  guardarPintura(seed.value,team.value,cambios).then(r=>{avisoPared.value=r.ok?'':(r.razon||'No se pudo guardar en la base.');});}
 function grafSube(){if(!pintando)return;pintando=false;guardarMuro();}
