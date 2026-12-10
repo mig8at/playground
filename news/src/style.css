@@ -197,6 +197,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .in-use { flex: none; font-size: var(--text-xs); color: var(--primary-ink); white-space: nowrap }
 .fav-tags { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: 6px }
 .fav-tags .tag { font-size: var(--text-xs); color: var(--fg-3) }
+/* «para probar»: lo que se decidió al leer la ficha, en el color de lo que corre en la Mac */
+.tag.try, .fav-tags .tag.try { font-size: var(--text-xs); color: var(--t-audio); border: 1px solid var(--t-audio); border-radius: var(--radius-sm); padding: 0 6px }
 .installed-name { border: 0; background: none; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0 }
 .installed-name:disabled { cursor: default }
 .installed-name:not(:disabled):hover { text-decoration: underline }

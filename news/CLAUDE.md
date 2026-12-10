@@ -85,6 +85,10 @@ licencia, si corre en la Mac, qué hace, por qué es interesante, ideas y, si lo
   pena o se descartó y se borró (`verdict`: `keep` · `dropped`, con `verdictWhy`), qué herramienta lo usa (`usedBy`) y
   qué claves de «Instalados» son suyas (`installed`), para ver cuánto ocupa y borrarlo desde su ficha. Uno descartado
   se queda en el historial aunque ya no esté en la Mac.
+- **¿Probarlo? (`try`: `try` · `look` · `skip`, con `tryWhy`)**: lo que se decidió al leer la ficha, ANTES de probarlo
+  —si corre en esta Mac y si vale el esfuerzo—, no una medición. La tarjeta dice «para probar» y la ficha, el porqué.
+  Una vez probado manda `verdict`. Las barridas (2026-12-10: 70 modelos de las últimas ~8 semanas, en cinco agentes por
+  tipo) lo escriben, y enlazan cada modelo con sus mejoras en `research.json` (`models` de cada idea).
 - Para sumar uno: agregarlo al archivo con su `group` (`tried`, `voice`, `music`, `odd`, `tiny`, `detect`, `create`,
   `specialist`, `gpu`); la interfaz lo toma al recargar.
 

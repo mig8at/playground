@@ -162,6 +162,8 @@ const favSections = computed(() => FAV_GROUPS.filter((g) => g.id !== 'tried').ma
 const triedHistory = computed(() => favorites.value.filter((f) => f.verdict && (favGroup.value === 'all' || favGroup.value === 'tried')
   && (!q.value || `${f.id} ${f.task} ${f.what}`.toLowerCase().includes(q.value))).sort((a, b) => (b.triedOn || '').localeCompare(a.triedOn || '')))
 const VERDICT = { keep: 'Vale la pena', dropped: 'Descartado' }
+// ¿Probarlo? Lo que se decidió al leer la ficha, antes de probarlo: una vez probado manda el veredicto.
+const TRY = { try: 'para probar', look: 'para mirar', skip: 'no vale probarlo acá' }
 const installedByKey = computed(() => Object.fromEntries(installed.value.map((i) => [i.key, i])))
 const favInstalled = (f) => (f.installed || []).map((k) => installedByKey.value[k]).filter(Boolean)
 const favBytes = (f) => favInstalled(f).reduce((n, i) => n + i.bytes, 0)
@@ -576,7 +578,7 @@ onBeforeUnmount(() => { maximizeBinding?.destroy?.(); document.removeEventListen
                 <span class="model-top"><span class="model-icon" :class="`t-${topicOf(f.task)}`"><span class="ui-icon" :data-icon="taskIcon(f.task)" aria-hidden="true"></span></span><span class="model-name">{{ favName(f) }}</span><span class="mac" :class="hereOf(f).status" :title="chipTitle(f)">{{ chipText(f) }}</span></span>
                 <span class="model-org">{{ favOrg(f) }} · {{ params(f.params) }}</span>
                 <span class="fav-what">{{ f.what }}</span>
-                <span v-if="f.usedBy || favBytes(f)" class="fav-tags"><span v-if="f.usedBy" class="in-use">en uso · {{ f.usedBy }}</span><span v-if="favBytes(f)" class="tag">instalado · {{ bytes(favBytes(f)) }}</span></span>
+                <span v-if="f.usedBy || favBytes(f) || (f.try === 'try' && !f.verdict)" class="fav-tags"><span v-if="f.try === 'try' && !f.verdict" class="tag try" :title="f.tryWhy">para probar</span><span v-if="f.usedBy" class="in-use">en uso · {{ f.usedBy }}</span><span v-if="favBytes(f)" class="tag">instalado · {{ bytes(favBytes(f)) }}</span></span>
               </button>
             </div>
           </section>
@@ -756,6 +758,9 @@ onBeforeUnmount(() => { maximizeBinding?.destroy?.(); document.removeEventListen
           </template>
           <dt>Licencia</dt><dd>{{ selectedFav.license || 'no la declara' }}</dd>
           <dt>En la Mac</dt><dd><span class="mac" :class="selectedFav.mac">{{ MAC[selectedFav.mac] }}</span></dd>
+          <template v-if="selectedFav.try && !selectedFav.verdict">
+            <dt>¿Probarlo?</dt><dd><span class="tag" :class="{ try: selectedFav.try === 'try' }">{{ TRY[selectedFav.try] }}</span><span class="here-why">{{ selectedFav.tryWhy }}</span></dd>
+          </template>
           <!-- en el PC, además, lo que da acá: declarado si alguien lo probó, o la estimación por tamaño, dicha como tal -->
           <template v-if="!onMac && selectedFav.here">
             <dt>En el PC</dt><dd><span class="mac" :class="selectedFav.here.status">{{ HERE[selectedFav.here.status] }}</span><span class="here-why">{{ selectedFav.here.basis === 'estimated' ? 'Estimado, sin probar: ' : '' }}{{ selectedFav.here.why }}</span></dd>

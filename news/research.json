@@ -70,7 +70,13 @@
       "mac": "Correrlo sí: los que tienen pocos activos (por ejemplo 30B-A3B) andan rápidos en una Mac si entran en la memoria.",
       "models": [
         "tencent/Hy-Memory-30B-A3B",
-        "mistralai/Leanstral-1.5-119B-A6B"
+        "mistralai/Leanstral-1.5-119B-A6B",
+        "software-mansion/versorMT-EU10",
+        "PreTrainBench/gemini-4-neon-seed2",
+        "thinkingmachines/TML-d24-varloop-research",
+        "thinkingmachines/Inkling-2-Mini",
+        "Qwen/Qwen4-35B-A3B",
+        "baidu/Unlimited-SVG"
       ]
     },
     {
@@ -106,7 +112,11 @@
       "evidence": "Con 13 B resolvió 12 % más problemas de HumanEval y 17 % más de MBPP, y generó hasta 3 veces más rápido.",
       "hardware": "datacenter",
       "machine": "Se mete al preentrenar: cluster de GPU de Meta.",
-      "models": [],
+      "models": [
+        "sliderforthewin/Looped-Qwen3.8-27B",
+        "Qwen/Qwen4-35B-A3B",
+        "ibm-granite/granite-docling-v2-2b"
+      ],
       "ours": "2026-11-19, en la Mac (24 GB), Qwen3.5-9B Q4_K_M con llama.cpp, temperatura 0, 500 palabras por pedido; sin acelerar: 36,5 tok/s escribiendo código, 36,3 en prosa y 35,5 editando un texto (cambiar una palabra y devolverlo entero). Con sus propias cabezas MTP (--spec-type draft-mtp): código 48,6 (×1,33, aceptó 342 de 469 adivinadas), edición 55,7 (×1,57, 112 de 117) y prosa 33,1 (×0,91: aceptó sólo 278 de 662 y adivinar le costó más de lo que ahorró). Fue lo mejor de lo probado: no necesita otro modelo.",
       "mac": "llama.cpp lo usa con --spec-type draft-mtp si el GGUF trae las cabezas (por ejemplo los «-MTP-GGUF» de Qwen3.5)."
     },
@@ -126,7 +136,10 @@
       "hardware": "mac",
       "machine": "El paper usó GPU; hoy un modelo de pocos B se ajusta en una Mac.",
       "mac": "MLX trae el ajuste LoRA para Apple Silicon (mlx_lm.lora): se entrena con un JSONL de ejemplos en la Mac.",
-      "models": []
+      "models": [
+        "WLuLi/AlphaAnything",
+        "speridlabs/idol-turbo"
+      ]
     },
     {
       "id": "qlora",
@@ -195,7 +208,11 @@
       "evidence": "DeepSeek-R1-Zero pasó de 15,6 % a 71,0 % en AIME 2024 sólo con aprendizaje por refuerzo, sin ejemplos de razonamiento.",
       "hardware": "datacenter",
       "machine": "Data center (sobre DeepSeek-V3, de 671 B).",
-      "models": []
+      "models": [
+        "apple/dStreamer",
+        "ai-forever/OrbitLM-1.8B-Thinking",
+        "ibm-granite/granite-docling-v2-2b"
+      ]
     },
     {
       "id": "calibrated-rl",
@@ -236,7 +253,24 @@
       "hardware": "server",
       "machine": "DistilBERT: 8 GPU V100 durante ~90 horas.",
       "cheap": "DeepSeek destiló R1 en modelos de 1,5 a 70 B: el de 7 B (sobre Qwen) llegó a 55,5 % en AIME 2024.",
-      "models": []
+      "models": [
+        "Ekam/Libra-TTS",
+        "lvladikov/Kandinsky-ImageSR-2.0-Prune-2.7B",
+        "TensorForger/Steppe-Wan2.1",
+        "Lakonik/pi-H3",
+        "HikariDawn/CodecOPSD-H3-Ref2VA",
+        "speridlabs/idol-turbo",
+        "d3xvn/pawn",
+        "frisson-labs/Syte-80M",
+        "Rhine-AI/basil-1b",
+        "MinimaLabs/KLM-1.6-Chat",
+        "software-mansion/versorMT-EU10",
+        "ibm-granite/granite-docling-v2-2b",
+        "llamaindex/OCRia-nano",
+        "davanstrien/ocr-decision-0.8b",
+        "qvac/VisionPsy2-490M",
+        "Nanbeige/Nanbeige4.3-3B"
+      ]
     },
     {
       "id": "quantization",
@@ -257,7 +291,17 @@
       "models": [
         "Qwen/Qwen3-VL-4B-Instruct",
         "Qwen/Qwen3-Embedding-0.6B",
-        "qda-lab/QDA-DeepSeek-R1-Distill-Llama-8B-W4A16"
+        "qda-lab/QDA-DeepSeek-R1-Distill-Llama-8B-W4A16",
+        "sahilmahendrakar/Earlybird-29M",
+        "KittenML/kitten-tts-2-mini",
+        "SyzygyResearch/Mach-Boom",
+        "KBlueLeaf/MOSS-Image-heal",
+        "CaryPalmer/Kintsugi-27B",
+        "nvidia/NVIDIA-Nemotron-Labs-Dory1.0-4B-BF16",
+        "tencent/OmniEVIE-4B",
+        "thinkingmachines/Inkling-2-Mini",
+        "sensenova/SenseNova-Loop-9B",
+        "SyzygyResearch/Majorana-1"
       ],
       "ours": "Qwen3-VL-4B en Q4_K_M acierta 39 de 42 en bin/point; Qwen3-Embedding en Q8_0 sostiene knowledge-search a ~0,34 s por búsqueda."
     },
@@ -280,7 +324,8 @@
       "models": [
         "prism-ml/Ternary-Bonsai-2-27B-gguf",
         "prism-ml/Bonsai-8B-mlx-1bit",
-        "microsoft/VibeVoice-ASR-BitNet"
+        "microsoft/VibeVoice-ASR-BitNet",
+        "sliderforthewin/Looped-Qwen3.8-27B"
       ],
       "ours": "2026-11-19, el Bonsai ternario de 27 B anduvo a 13–18 palabras por segundo en la Mac y acertó 2 de 4 tareas verificables sin razonar; se borró."
     },
@@ -300,7 +345,10 @@
       "hardware": "mac",
       "machine": "No hay que entrenar nada: sólo un modelo borrador de la misma familia.",
       "mac": "llama-server --model-draft <modelo chico>.",
-      "models": [],
+      "models": [
+        "apple/dStreamer",
+        "CaryPalmer/Kintsugi-27B"
+      ],
       "ours": "2026-11-19, en la Mac (24 GB), Qwen3.5-9B Q4_K_M con llama.cpp, temperatura 0, 500 palabras por pedido; sin acelerar: 36,5 tok/s escribiendo código, 36,3 en prosa y 35,5 editando un texto (cambiar una palabra y devolverlo entero). Con un borrador Qwen3.5-0,8B: edición 46,1 (×1,30) pero código 26,6 (×0,73) y prosa 11,5 (×0,32, aceptó 226 de 1.090). En la Mac el borrador comparte el mismo ancho de banda de memoria que el modelo grande: sólo paga cuando acierta casi siempre. En la prosa la salida cambió desde el carácter 333 (lo mismo con MTP): verificar varias palabras juntas hace las cuentas en otro orden y un empate se inclinó para el otro lado; en código y edición salió idéntica."
     },
     {
@@ -319,7 +367,11 @@
       "hardware": "unknown",
       "machine": "OpenAI no publicó con qué lo reajustó.",
       "models": [
-        "openai/whisper-large-v3-turbo"
+        "openai/whisper-large-v3-turbo",
+        "sahilmahendrakar/Earlybird-29M",
+        "lvladikov/Kandinsky-ImageSR-2.0-Prune-2.7B",
+        "ibm-granite/granite-docling-v2-2b",
+        "qvac/VisionPsy2-490M"
       ],
       "ours": "Es el dictado del chat: 0 errores en 141 palabras en español, a 0,88 s por dictado; le ganó a Whistle y empató con Parakeet."
     },
@@ -339,7 +391,10 @@
       "hardware": "mac",
       "machine": "No entrena: sólo suma pesos.",
       "mac": "mergekit corre en CPU (o con 8 GB de GPU): buena parte de los modelos de la comunidad en Hugging Face son mezclas hechas así.",
-      "models": []
+      "models": [
+        "software-mansion/versorMT-EU10",
+        "tencent/OmniEVIE-4B"
+      ]
     },
     {
       "id": "matryoshka",
@@ -358,7 +413,9 @@
       "machine": "Entrenarlo: GPU.",
       "mac": "Usarlo: basta con cortar el vector (y normalizarlo) en la Mac.",
       "models": [
-        "Qwen/Qwen3-Embedding-0.6B"
+        "Qwen/Qwen3-Embedding-0.6B",
+        "tencent/OmniEVIE-4B",
+        "ibm-granite/granite-embedding-748m-vision-r2"
       ]
     },
     {
@@ -377,7 +434,12 @@
       "hardware": "mac",
       "machine": "No entrena nada: es cómo se le pregunta.",
       "mac": "Cualquier modelo local: es el prompt. Los modelos de razonamiento de hoy lo traen aprendido (y se apaga con --reasoning-budget 0).",
-      "models": []
+      "models": [
+        "adventists-ai/Sophon-Realtime-v2-29B",
+        "RightNowAI/duplex-v0",
+        "LiquidAI/LFM3-VL-2B",
+        "LumineResearch/Lumine2"
+      ]
     },
     {
       "id": "time-series-foundation",
@@ -398,7 +460,8 @@
       "models": [
         "mistralai/Timestral-5M",
         "amazon/chronos-2",
-        "google/timesfm-3.0-pytorch"
+        "google/timesfm-3.0-pytorch",
+        "amazon/chronos-3-base"
       ],
       "ours": "En Sentinel, Timestral calibró mejor que Chronos (81/90 % contra 72/85 % en sus bandas) y dio 49 avisos contra 68: quedó de default."
     },
@@ -420,7 +483,9 @@
       "models": [
         "evanlyhf/MobileAIFactory-BC5CDR-NER-Qwen3.5-0.8B-Q4_K_M-GGUF",
         "thaitea/laya-vision",
-        "qda-lab/QDA-DeepSeek-R1-Distill-Llama-8B-W4A16"
+        "qda-lab/QDA-DeepSeek-R1-Distill-Llama-8B-W4A16",
+        "PreTrainBench/gemini-4-neon-seed2",
+        "allenai/DR-Tulu2-4B"
       ]
     },
     {
@@ -529,7 +594,9 @@
       "hardware": "server",
       "machine": "Un ajuste corto, no un preentrenamiento.",
       "mac": "llama.cpp lo aplica al correr (--rope-scaling yarn).",
-      "models": []
+      "models": [
+        "MinimaLabs/KLM-1.6-Chat"
+      ]
     },
     {
       "id": "mamba",
@@ -547,7 +614,10 @@
       "hardware": "datacenter",
       "machine": "Preentrenamiento: cluster de GPU.",
       "mac": "Las arquitecturas híbridas que salieron de esta línea (capas lineales más algunas de atención, como la de Qwen3.5, sobre la que está hecho GS1) ya tienen versiones GGUF para la Mac.",
-      "models": []
+      "models": [
+        "MinimaLabs/KLM-1.6-Chat",
+        "MemTensor/MemT-1.0-Nano"
+      ]
     },
     {
       "id": "clip",
@@ -587,7 +657,9 @@
       "hardware": "server",
       "machine": "Nació en el speedrun de NanoGPT de la comunidad, en 8 GPU H100.",
       "cheap": "El speedrun de NanoGPT es una carrera abierta: quien entrena GPT-2 (124 M) hasta la misma pérdida en menos tiempo, en 8 H100, gana el récord; Muon salió de ahí.",
-      "models": []
+      "models": [
+        "wushuang98/Direct3D-V3"
+      ]
     },
     {
       "id": "constitutional-ai",
@@ -715,7 +787,9 @@
       "hardware": "gpu",
       "machine": "El borrador se entrena aparte (pesa ~1 GB para un 9 B).",
       "mac": "llama.cpp lo soporta (--spec-type draft-eagle3), pero para Qwen3.5-9B el borrador sólo está en safetensors, no en GGUF.",
-      "models": []
+      "models": [
+        "apple/dStreamer"
+      ]
     },
     {
       "id": "lookahead",
@@ -752,6 +826,285 @@
       "hardware": "datacenter",
       "machine": "Hay que entrenar (o seguir entrenando) el modelo con esa receta.",
       "models": []
+    },
+    {
+      "id": "decision-heads",
+      "name": "Decidir sin escribir: cabezas de decisión",
+      "stage": "use",
+      "year": 2026,
+      "who": "Daren Chen y otros",
+      "paper": {
+        "title": "Qwen-Audio-Jev: A Unified Interface for Audio Decisions",
+        "url": "https://arxiv.org/abs/2610.21614"
+      },
+      "problem": "Hacer que un modelo de audio escriba su respuesta palabra por palabra es lento y caro cuando sólo hay que elegir, juzgar o puntuar.",
+      "idea": "Se le agrega una cabeza de decisión que lee de una pasada una distribución sobre opciones (Choice), una probabilidad de sí/no (Noul) o un puntaje (Score), según la pregunta.",
+      "evidence": "Choice acierta 79,23% en MMAU y 82,38% en MMSU; Noul, 94,20% en verificación de hablante VoxCeleb1-O; Score, error absoluto medio normalizado de 0,1110 en NISQA.",
+      "hardware": "unknown",
+      "machine": "El resumen no dice con qué se entrenó.",
+      "models": [
+        "LiquidAI/d1-Omni-2B",
+        "FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny"
+      ]
+    },
+    {
+      "id": "predictive-streaming-asr",
+      "name": "Reconocer la palabra antes de que termine",
+      "stage": "training",
+      "year": 2026,
+      "who": "Sahil Mahendrakar",
+      "paper": {
+        "title": "Earlybird: Predictive Streaming Speech Recognition in 29M Parameters",
+        "url": "https://arxiv.org/abs/2611.14421"
+      },
+      "problem": "Los reconocedores en vivo escriben una palabra 90 a 400 ms después de que la persona la terminó.",
+      "idea": "Entrenar con audio cortado en puntos al azar, a mitad de palabra, pidiendo la palabra entera y una adivinanza de las dos siguientes; las probabilidades dan una confianza para la palabra que todavía se está diciendo.",
+      "evidence": "La palabra mediana sale bien 90 ms antes de terminar; el 69% de las palabras aparecen antes de terminar, contra 3–25% de otros modelos; error de calibración de 3,7 a 5,5.",
+      "hardware": "unknown",
+      "machine": "El resumen no dice con qué se entrenó.",
+      "models": [
+        "sahilmahendrakar/Earlybird-29M"
+      ]
+    },
+    {
+      "id": "shared-phonemes",
+      "name": "Fonemas compartidos por todos los idiomas",
+      "stage": "data",
+      "year": 2026,
+      "who": "Nikita Torgashov y otros",
+      "paper": {
+        "title": "VoXtream3: Efficient Streaming Multilingual TTS",
+        "url": "https://arxiv.org/abs/2612.07804"
+      },
+      "problem": "Un modelo de voz multilingüe suele necesitar millones de horas porque cada idioma escribe distinto.",
+      "idea": "Representar el texto con fonemas del alfabeto fonético internacional, cada uno partido en una raíz y sus atributos (acento, largo, tono, articulación): 157 raíces sirven para todos los idiomas, más una marca de idioma.",
+      "evidence": "Con 103,3 mil horas de entrenamiento (contra 0,6 a más de 10 millones de otros sistemas) queda bajo 10% de error de caracteres en 71 de los 72 idiomas de FLEURS.",
+      "hardware": "unknown",
+      "machine": "El resumen no dice con qué se entrenó.",
+      "models": [
+        "herimor/voxtream3"
+      ]
+    },
+    {
+      "id": "decoder-free-decoding",
+      "name": "Decodificar sin decodificador",
+      "stage": "architecture",
+      "year": 2026,
+      "who": "Hansheng Chen y otros",
+      "paper": {
+        "title": "Decoding Without a Decoder: Direct Pixel Prediction from Diffusion Transformers",
+        "url": "https://arxiv.org/abs/2611.22287"
+      },
+      "problem": "Los generadores latentes necesitan un decodificador (VAE) para pasar del latente a los píxeles, y eso suma costo y parpadeo.",
+      "idea": "Se reajustan los últimos bloques del transformador y se le agrega una cabeza lineal que, en el último paso, predice los píxeles directo; la cabeza original sigue guiando el muestreo.",
+      "evidence": "En Wan baja 23% el error de deformación entre cuadros; en ImageNet, un modelo de píxeles pasa de FID 1,55 a 1,43.",
+      "hardware": "unknown",
+      "machine": "El resumen no dice con qué se entrenó.",
+      "models": [
+        "Lakonik/pi-H3"
+      ]
+    },
+    {
+      "id": "codec-token-pruning",
+      "name": "Podar las referencias como un códec de video",
+      "stage": "efficiency",
+      "year": 2026,
+      "who": "Boyang Wang y otros",
+      "paper": {
+        "title": "On-Policy Codec Distillation for Efficient All-in-One Video Generation",
+        "url": "https://arxiv.org/abs/2611.31184"
+      },
+      "problem": "Cada imagen o video de referencia se agrega como fichas a la secuencia, y la condición termina dominando el cómputo.",
+      "idea": "Un códec de video detecta qué parte de cada referencia es nueva y se tira lo repetido; un adaptador se entrena por autodestilación para no perder calidad.",
+      "evidence": "Poda en promedio 66% de las fichas de condición casi sin perder calidad: el denoising va 2× más rápido y la caché baja hasta 73%.",
+      "hardware": "unknown",
+      "machine": "El resumen no dice con qué se entrenó.",
+      "models": [
+        "HikariDawn/CodecOPSD-H3-Ref2VA"
+      ]
+    },
+    {
+      "id": "rgba-alpha-branch",
+      "name": "Transparencia sin reentrenar el decodificador",
+      "stage": "architecture",
+      "year": 2026,
+      "who": "Qijie Wang y otros",
+      "paper": {
+        "title": "AlphaAnything: Extending Pretrained RGB Generators to RGBA",
+        "url": "https://arxiv.org/abs/2610.32413"
+      },
+      "problem": "Para generar imágenes con canal alfa se solía reentrenar una representación propia, que puede cambiar cómo se decodifica el color.",
+      "idea": "LoRA en el transformador y una rama de alfa pegada al decodificador congelado, que sólo lee del color: el RGB queda idéntico y se suma la opacidad, con una pérdida que cuida los bordes.",
+      "evidence": "El resumen reporta calidad competitiva en texto→RGBA e imagen→RGBA sobre varios modelos base, sin cifras.",
+      "hardware": "unknown",
+      "machine": "El resumen no dice con qué se entrenó.",
+      "models": [
+        "WLuLi/AlphaAnything"
+      ]
+    },
+    {
+      "id": "looped-transformer",
+      "name": "Modelos en bucle: repetir capas en vez de sumar parámetros",
+      "stage": "architecture",
+      "year": 2025,
+      "who": "Rui-Jie Zhu y otros",
+      "paper": {
+        "title": "Scaling Latent Reasoning via Looped Language Models",
+        "url": "https://arxiv.org/abs/2510.25741"
+      },
+      "problem": "Para razonar mejor, los modelos escriben más texto (cadena de razonamiento) o crecen en parámetros, y las dos cosas cuestan.",
+      "idea": "Pasar varias veces por las mismas capas con los mismos pesos: el modelo «piensa» por dentro, sin escribir, y aprende cuánto repetir desde el preentrenamiento.",
+      "evidence": "Ouro de 1,4 B y 2,6 B iguala a modelos de hasta 12 B en un rango amplio de pruebas, entrenado con 7,7 T tokens; la ventaja viene de manipular mejor el conocimiento, no de saber más.",
+      "hardware": "unknown",
+      "machine": "El resumen no dice con qué se entrenó.",
+      "models": [
+        "jgkwak/solv3r",
+        "facebook/loopmap",
+        "sliderforthewin/Looped-Qwen3.8-27B",
+        "vaultpls/LFM3-1.7B-Looped",
+        "ai-forever/OrbitLM-1.8B-Thinking",
+        "nvidia/NVIDIA-Nemotron-Labs-Dory1.0-4B-BF16",
+        "Rhine-AI/basil-1b",
+        "thinkingmachines/TML-d24-varloop-research",
+        "thinkingmachines/Inkling-2-Mini",
+        "sensenova/SenseNova-Loop-9B",
+        "Nanbeige/Nanbeige4.3-3B"
+      ],
+      "cheap": "«Closing the Loop: Practical Training Recipes for Looped Language Models» (arXiv 2610.00673): Según el resumen, LoopMap supera a todos los métodos de una pasada y de optimización en precisión de cámara y geometría en el promedio de 23 datasets. También convierte un modelo ya entrenado agregando un solo escalar de mezcla."
+    },
+    {
+      "id": "phase-lora-distillation",
+      "name": "Acelerar con dos LoRA, uno por fase",
+      "stage": "efficiency",
+      "year": 2025,
+      "who": "Zhuobai Dong y otros",
+      "paper": {
+        "title": "Glance: Accelerating Diffusion Models with 1 Sample",
+        "url": "https://arxiv.org/abs/2512.02899"
+      },
+      "problem": "Destilar un modelo de difusión a pocos pasos suele pedir reentrenar mucho y generaliza mal.",
+      "idea": "Se acelera poco al principio (lo semántico) y mucho al final (lo redundante), con un LoRA lento y uno rápido sobre el modelo base, que queda intacto.",
+      "evidence": "Hasta 5× más rápido con calidad comparable; los LoRA se entrenan con una sola muestra en una V100 en menos de una hora.",
+      "hardware": "unknown",
+      "machine": "El resumen no dice con qué se entrenó.",
+      "models": [
+        "speridlabs/idol-turbo"
+      ]
+    },
+    {
+      "id": "loopcd",
+      "name": "Contrastar una vuelta temprana con la final (LoopCD)",
+      "stage": "use",
+      "year": 2026,
+      "who": "Weihao Liu y otros",
+      "paper": {
+        "title": "Decoding Looped Transformers Better for (Almost) Free",
+        "url": "https://arxiv.org/abs/2610.02185"
+      },
+      "problem": "Un transformer que da vueltas produce una predicción en cada vuelta, pero sólo se usa la última y se tira lo demás.",
+      "idea": "Usar la predicción de una vuelta temprana como «versión débil» y elegir la palabra contrastándola con la final, sin entrenar nada.",
+      "evidence": "Según el resumen, sube a Ouro-2.6B-Thinking de 61,88% a 73,33% en AIME 2024 y permite usar la mitad de las vueltas, con 22,5% a 48,2% menos cómputo.",
+      "hardware": "unknown",
+      "machine": "El resumen no dice con qué se entrenó.",
+      "models": [
+        "sliderforthewin/Looped-Qwen3.8-27B"
+      ]
+    },
+    {
+      "id": "text-diffusion",
+      "name": "Escribir por difusión: pulir muchos tokens a la vez",
+      "stage": "training",
+      "year": 2026,
+      "who": "Xiaohang Tang y otros",
+      "paper": {
+        "title": "GDSD: Reinforcement Learning as Guided Denoiser Self-Distillation for Diffusion Language Models",
+        "url": "https://arxiv.org/abs/2605.29398"
+      },
+      "problem": "Los modelos de lenguaje por difusión generan varios tokens en paralelo, pero entrenarlos con premios es difícil porque su probabilidad no se puede calcular.",
+      "idea": "En vez de aproximar esa probabilidad, el modelo se destila a sí mismo hacia un «maestro» guiado por la ventaja, así el aprendizaje por refuerzo queda como autodestilación sin verosimilitud.",
+      "evidence": "Con LLaDA-8B y Dream-7B supera a los métodos anteriores en planificación, matemática y código, con hasta +19,6 % de acierto.",
+      "hardware": "unknown",
+      "machine": "El resumen no dice con qué se entrenó.",
+      "models": [
+        "Rhine-AI/basil-1b",
+        "black-forest-labs/flung-8b"
+      ]
+    },
+    {
+      "id": "native-memory",
+      "name": "Memoria propia en vez de releer todo el contexto",
+      "stage": "architecture",
+      "year": 2026,
+      "who": "Zhiyu Li y otros",
+      "paper": {
+        "title": "MemT-1.0: Towards Memory-Native Evolution",
+        "url": "https://arxiv.org/abs/2610.26825"
+      },
+      "problem": "Recordar una historia larga obliga a guardar toda la caché o a buscar fuera con recuperación.",
+      "idea": "Meter la memoria en el cálculo: un estado de tamaño fijo (Gated DeltaNet-2) que se actualiza token a token, más una «mezcla de almacenes» para escalar su capacidad.",
+      "evidence": "A 128 mil tokens de historia, MemT-1.0-Nano va 1,86 veces más rápido y guarda 66 veces menos que la caché completa.",
+      "hardware": "unknown",
+      "machine": "El resumen no dice con qué se entrenó.",
+      "models": [
+        "MemTensor/MemT-1.0-Nano"
+      ]
+    },
+    {
+      "id": "compressed-multivector",
+      "name": "Muchos vectores por documento, pero comprimidos",
+      "stage": "efficiency",
+      "year": 2026,
+      "who": "Zifei Wang y otros",
+      "paper": {
+        "title": "OmniEVIE: Evidence-Vector-Informed Embedding for Multi-modal Retrieval",
+        "url": "https://arxiv.org/abs/2611.32203"
+      },
+      "problem": "Un solo vector por documento pierde el detalle; muchos vectores sin comprimir (interacción tardía) ocupan demasiado.",
+      "idea": "Guardar cada registro como pocos vectores int8 chicos más un vector medio y firmas de 1 bit, y buscar en tres etapas de lo grueso a lo fino; el entrenamiento ya comprime igual que el índice.",
+      "evidence": "Cada registro ocupa 9.472 bytes (8,82 GiB por millón); con un millón de registros una consulta tarda 54,2 ms en un hilo, 11,1 veces más rápido que la búsqueda exacta con un vector de 4096 dimensiones.",
+      "hardware": "unknown",
+      "machine": "El resumen no dice con qué se entrenó.",
+      "models": [
+        "tencent/OmniEVIE-4B"
+      ]
+    },
+    {
+      "id": "rtd-encoders",
+      "name": "Codificadores que detectan palabras cambiadas y también sirven para buscar",
+      "stage": "training",
+      "year": 2026,
+      "who": "Mykhailo Shtopko y otros",
+      "paper": {
+        "title": "ModernELECTRA: Replaced-Token Detection with Boundary-Window Reconstruction for Compact Encoders that Classify and Embed",
+        "url": "https://arxiv.org/abs/2611.31495"
+      },
+      "problem": "Los codificadores entrenados al estilo ELECTRA clasifican muy bien pero dan malos embeddings para buscar.",
+      "idea": "Mantener la detección de palabras reemplazadas y sumar una tarea barata: reconstruir cada palabra sólo desde los bordes de una ventana que la contiene, para que cada posición recuerde su vecindario.",
+      "evidence": "EdgeCoder-31M y EdgeCoder-Multilingual-61M llegan a 86,0 y 85,1 en GLUE; el inglés supera a MiniLM-L12 (84,6).",
+      "hardware": "unknown",
+      "machine": "El resumen no dice con qué se entrenó.",
+      "models": [
+        "knowledgator/EdgeCoder-Multilingual-61M"
+      ]
+    },
+    {
+      "id": "ngram-embeddings",
+      "name": "Tablas de n-gramas a la entrada (vocabulario que se consulta)",
+      "stage": "architecture",
+      "year": 2025,
+      "who": "Hongzhi Huang y otros",
+      "paper": {
+        "title": "Over-Tokenized Transformer: Vocabulary is Generally Worth Scaling",
+        "url": "https://arxiv.org/abs/2501.16975"
+      },
+      "problem": "Un modelo mejor suele pedir más cómputo por token.",
+      "idea": "Separar el vocabulario de entrada del de salida y agrandar sólo el de entrada con grupos de varias palabras: es una tabla que se consulta, casi sin cómputo extra.",
+      "evidence": "La pérdida baja de forma log-lineal con el tamaño del vocabulario de entrada, y con uno grande se iguala a un modelo del doble de tamaño sin costo adicional.",
+      "hardware": "unknown",
+      "machine": "El resumen no dice con qué se entrenó.",
+      "models": [
+        "Qwen/Qwen4-35B-A3B"
+      ]
     }
   ],
   "lineages": [

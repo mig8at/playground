@@ -30,6 +30,10 @@ type Favorite struct {
 	Why   string   `json:"why"`
 	Ideas []string `json:"ideas"`
 	Tried string   `json:"tried,omitempty"` // lo que dio cuando lo probamos
+	// Try: si vale la pena probarlo en esta Mac, ANTES de probarlo (try · look · skip), con el porqué en TryWhy. Lo escribe
+	// Claude al sumarlo después de leer la ficha; no es una medición. Una vez probado manda verdict.
+	Try    string `json:"try,omitempty"`
+	TryWhy string `json:"tryWhy,omitempty"`
 	// El historial de lo probado: cuándo, si vale la pena (keep) o se descartó y se borró (dropped), por qué, qué
 	// herramienta lo usa y qué claves de los instalados son suyas (para ver su tamaño y borrarlo desde la ficha).
 	TriedOn    string   `json:"triedOn,omitempty"`
@@ -83,6 +87,10 @@ func loadFavorites(path string) ([]Favorite, error) {
 			return nil, fmt.Errorf("favorites.json: %s: verdict debe ser keep o dropped", f.ID)
 		case f.Verdict != "" && f.TriedOn == "":
 			return nil, fmt.Errorf("favorites.json: %s tiene veredicto pero no triedOn", f.ID)
+		case f.Try != "" && f.Try != "try" && f.Try != "look" && f.Try != "skip":
+			return nil, fmt.Errorf("favorites.json: %s: try debe ser try, look o skip (o no estar)", f.ID)
+		case f.Try != "" && f.TryWhy == "":
+			return nil, fmt.Errorf("favorites.json: %s dice si probarlo pero no por qué (tryWhy)", f.ID)
 		case f.What == "" || f.Why == "":
 			return nil, fmt.Errorf("favorites.json: a %s le falta qué hace o por qué es interesante", f.ID)
 		}
