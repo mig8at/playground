@@ -96,7 +96,7 @@ func toolInput(payload map[string]any) map[string]any {
 
 // ── SessionStart ────────────────────────────────────────────────────────────────────────────────
 
-const header = `# Herramientas de este repo (my-tools) — inyectado al arrancar, no hace falta correr nada
+const header = `# Herramientas de este repo (my-tools) — inyectado al arrancar
 
 ` + "`make <comando>`" + ` desde %s es la puerta única. Antes de decir que NO podés
 acceder a algo (logs, base de datos, documentación de negocio), buscalo en esta lista: casi todo
@@ -104,8 +104,7 @@ lo externo ya está cableado y con credenciales puestas. Acá van SÓLO LOS NOMB
 ` + "`make`" + ` sin argumentos da qué hace cada uno y sus parámetros, y ` + "`make | grep <palabra>`" + ` lo busca.
 
 La base, Loki, PostHog, Confluence, Jira y Slack se consultan por ` + "`bin/pg`" + ` (la lista, al final): leer es libre
-y lo que escribe (Jira, Slack) sin ` + "`--apply`" + ` sólo muestra. Leer canales e hilos de Slack sigue por su MCP de
-claude.ai.
+y lo que escribe (Jira, Slack) sin ` + "`--apply`" + ` sólo muestra. Canales e hilos de Slack: su MCP de claude.ai.
 
 `
 
