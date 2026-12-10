@@ -39,6 +39,13 @@ Miguel' --env dev`. Los dos comandos de arriba se pueden correr otra vez: sólo 
 Antes, `--dry` en cualquiera de los dos dice qué haría sin escribir (probado contra dev: 7 cambios la entidad, 12 el
 comercio).
 
+## Lo que dio en QA (2026-12-10)
+
+Los corrió Miguel: entidad **222**, comercio **373** con la sede 2270, la tienda 2271 (VTEX), y el asesor de prueba
+`c1d1c9d29-fake@creditop.com` (con acceso en Cognito, clave compartida del ambiente) con sus dos pdv: el físico 2272 y,
+en dev además, el ecommerce de prueba 2273. La salud dio 25/26: ese 2273 nació sin dirección. `apply` ahora se la pone
+(la URL de la primera tienda del archivo): volver a correr el `apply` de arriba lo deja en 26/26.
+
 ## Lo que no se probó en QA
 
 - **La firma.** En local los documentos van por el mock del pdf-mapper y el harness le pone a la entidad su proyecto

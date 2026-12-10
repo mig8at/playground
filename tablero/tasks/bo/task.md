@@ -66,8 +66,10 @@ jira_title: ""
   list|create` (y la clave `ecommerce` de `apply`), y `apply` siembra el pdv del asesor. Ensayado en local: entidad 221,
   comercio 555 en 26/26 y su caso en 11 (solicitud 468547); el 556 salió 26/26 con un solo `apply`. Los archivos y los
   comandos de QA, probados en seco contra dev: bo/examples/qa-prueba/.
-- [ ] Correr en QA los comandos de bo/examples/qa-prueba/ y un caso con la entidad nueva (¿firma sin proyecto del
-  pdf-mapper?). Depende de: Miguel — exportar la variable y correrlos.
+- [x] Correr en QA los comandos de bo/examples/qa-prueba/: entidad 222 y comercio 373 en 25/26 (el pdv ecommerce del
+  asesor de prueba, que en dev sí se crea, sin dirección; `apply` ya se la pone).
+- [ ] Volver a correr el `apply` en QA (26/26) y un caso con la entidad 222: ¿firma sin proyecto del pdf-mapper?
+  Depende de: Miguel — exportar la variable y correrlo.
 - [ ] Lo que el backoffice tiene y `bo` todavía no: de Usuarios, documentos, centrales y validación manual; y
   `superadmin list|create`.
 - [ ] Recetas que juntan varios: `bo merchant setup --lender <id>`, un comercio de prueba listo para originar, con sus

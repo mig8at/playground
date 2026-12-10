@@ -658,7 +658,8 @@ func (p *boApply) advisor(s boSpec) error {
 			exists = bo.Truthy(t["exists"])
 		}
 	}
-	// Su punto de venta nace sin dirección, y la salud la pide.
+	// Sus puntos de venta nacen sin dirección, y la salud la pide: el físico (p<hash>-fake) y, donde el ambiente lo crea,
+	// el ecommerce (e<hash>-fake; en dev sí, en local no). Al ecommerce le va la URL de la primera tienda del archivo.
 	addr, from := "", ""
 	if s.TestAdvisor != nil {
 		addr = s.TestAdvisor.Address
@@ -671,7 +672,11 @@ func (p *boApply) advisor(s boSpec) error {
 			}
 		}
 	}
-	if addr == "" {
+	storeAddr, storeFrom := addr, from
+	if len(s.Ecommerce) > 0 {
+		storeAddr, storeFrom = s.Ecommerce[0].URL, fmt.Sprintf(" (la URL de «%s»)", s.Ecommerce[0].Name)
+	}
+	if addr == "" && storeAddr == "" {
 		return nil
 	}
 	if !exists {
@@ -683,15 +688,22 @@ func (p *boApply) advisor(s boSpec) error {
 	if err != nil {
 		return err
 	}
+	want := map[string][2]string{bo.Str(t["branchName"]): {addr, from}}
+	if n := bo.Str(t["ecommerceBranchName"]); n != "" {
+		want[n] = [2]string{storeAddr, storeFrom}
+	}
 	for _, b := range have {
-		if bo.Str(b["name"]) != bo.Str(t["branchName"]) {
+		w, ok := want[bo.Str(b["name"])]
+		if !ok || w[0] == "" {
 			continue
 		}
 		if strings.TrimSpace(bo.Str(b["address"])) != "" {
 			p.ok("su punto de venta %s ya tiene dirección", bo.Str(b["name"]))
-			return nil
+			continue
 		}
-		return p.do(fmt.Sprintf("dirección de %s: %s%s", bo.Str(b["name"]), addr, from), "branch update", []string{p.ids, bo.Str(b["id"])}, map[string]string{"address": addr}, nil)
+		if err := p.do(fmt.Sprintf("dirección de %s: %s%s", bo.Str(b["name"]), w[0], w[1]), "branch update", []string{p.ids, bo.Str(b["id"])}, map[string]string{"address": w[0]}, nil); err != nil {
+			return err
+		}
 	}
 	return nil
 }
