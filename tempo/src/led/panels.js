@@ -24,7 +24,7 @@ export const TIERS = [
 // «Pendientes». Un programa nuevo se suma a la lista de su género; si no está en ninguno, cae en «Sin género».
 // LOS PROGRAMAS RETIRADOS (Miguel, 2026-11-28: «saca Cortina también»): siguen en el código pero no salen en el sidebar.
 // El embudo de CreditopX salió el mismo día: lo cubre El estanque con su hoja de preaprobadas («sí, sácalo»).
-// El cierre del día e Índice CreditOp salieron en el repaso del 2026-11-28: repiten lo de El marcador y El estanque.
+// El cierre del día e Índice Creditop salieron en el repaso del 2026-11-28: repiten lo de El marcador y El estanque.
 // La pizarra (la cubre La carrera de hoy), Ticket promedio, Trayectoria y El trimestre salieron al armar las propagandas:
 // no tienen un suceso ni cambian en el día.
 export const RETIRED_PROGRAMS = new Set(['brand', 'cx-funnel', 'today', 'index', 'market', 'avg-ticket', 'merchant-growth', 'goal-light', 'active-today'])
@@ -41,7 +41,7 @@ export const GENRES = [
   { id: 'live', kind: 'channel', title: 'Canales', desc: 'Lo que se puede ver todo el día: se mueve cuando entran solicitudes y ventas. Cada uno se abre como canal, con los hitos encima.',
     // EL BARRIDO DEL 2026-11-28 (Miguel: «dejemos en canales lo que sí realmente valga la pena»). La vara de un canal: se
     // mueve con CADA solicitud o venta y, si muestra una cifra, la compara contra lo normal. Quedaron cinco. Salieron a
-    // propagandas: La pizarra, La carrera de hoy y El cielo (los tres dicen «quién vende más hoy»), Índice CreditOp (un
+    // propagandas: La pizarra, La carrera de hoy y El cielo (los tres dicen «quién vende más hoy»), Índice Creditop (un
     // número que El marcador ya da), La semana (cambia una vez por hora) y La cascada y Los preaprobados (se leen cada 5
     // minutos y todavía no se comparan contra lo normal).
     // en el orden en que salen en la TV
@@ -411,7 +411,7 @@ export const PANELS = [
     // día normal de su comparación: el mismo día del mes pasado ±34 %, ayer ±23 % (y todos los lunes salían +150 % contra
     // el domingo), el mismo día de la semana pasada ±18 %, el mismo día de la semana en el mes en curso y el anterior
     // ±14 %. El mejor día (913, el 31-oct-2025) dejaría el marcador en rojo casi siempre. Por eso: el porcentaje grande es
-    // contra LO NORMAL de ese día de la semana a esta hora (la base del Índice CreditOp), la barra de abajo es el mismo día
+    // contra LO NORMAL de ese día de la semana a esta hora (la base del Índice Creditop), la barra de abajo es el mismo día
     // de la semana pasada a esta hora, y el récord va chico, como referencia.
     desc: 'Las ventas (créditos desembolsados) de hoy y su monto. El porcentaje compara contra lo normal para ese día de la semana a esta misma hora (el mismo día de la semana en el mes en curso y el anterior); la barra de abajo es el mismo día de la semana pasada a esta hora, y al lado del monto, el récord a esta hora: lo máximo que llevó cualquier día de la historia a esta misma hora (si hoy ya lo pasó, lo dice).',
     draw(b, t, data) {
@@ -1056,7 +1056,7 @@ export const PANELS = [
     },
   },
   {
-    id: 'index', label: 'Índice CreditOp', tier: 1,
+    id: 'index', label: 'Índice Creditop', tier: 1,
     desc: 'Un solo número: 100 es lo normal a esta hora: lo que suele llevar el mismo día de la semana en el mes en curso y el anterior (los viernes, si hoy es viernes). Un velocímetro de rojo a verde con su aguja, el valor con su pastilla, y a la derecha su curva en el día, verde arriba de 100 y roja abajo.',
     draw(b, t, data) {
       const ix = data?.metrics?.index
@@ -1766,7 +1766,7 @@ export const PANELS = [
   },
   {
     id: 'idle-merchants', label: 'Comercios dormidos', tier: 2,
-    desc: 'Los comercios activos que alguna vez usaron CreditOp y no tienen solicitudes en los últimos 30 días (una ventana que se corre: un mes calendario engaña a principio de mes), y cuántos de ellos sí tenían en los 30 anteriores. Sin comercios de prueba.',
+    desc: 'Los comercios activos que alguna vez usaron Creditop y no tienen solicitudes en los últimos 30 días (una ventana que se corre: un mes calendario engaña a principio de mes), y cuántos de ellos sí tenían en los 30 anteriores. Sin comercios de prueba.',
     draw(b, t, data) {
       const im = data?.board?.attention?.idleMerchants
       if (!im) return pfLoading(b, data)
@@ -2013,7 +2013,7 @@ export const PANELS = [
   { id: 'no-rate', label: 'Comisión por revisar', tier: 3, need: 'Saber dónde está la comisión de cada pareja comercio–entidad: `lenders_by_allieds.comission_percentage` está en 0 en 116 parejas que desembolsaron $8.353 M en noviembre de 2026, así que ese campo no es la comisión.' },
   {
     id: 'interest-subsidy', label: 'Subsidio de intereses', tier: 3,
-    desc: 'Lo que CreditOp le pagó a las entidades este mes por el interés de las primeras cuotas (los pagos «SUBSIDIO INTERESES CREDITOP»): un costo, no un ingreso. Dice cuántos programas de beneficio hay cargados.',
+    desc: 'Lo que Creditop le pagó a las entidades este mes por el interés de las primeras cuotas (los pagos «SUBSIDIO INTERESES CREDITOP»): un costo, no un ingreso. Dice cuántos programas de beneficio hay cargados.',
     draw(b, t, data) {
       const s = data?.board?.portfolio?.subsidy
       if (!s) return pfLoading(b, data)
@@ -2072,7 +2072,7 @@ export const PANELS = [
   { id: 'go-live', label: 'En vivo', tier: 4, need: 'Cuándo un comercio sale a producción: `allieds.production_date` existe pero sólo 1 de 407 comercios la tiene (medido el 2026-11-27). Mientras tanto, «Primera venta (comercio)» avisa cuando uno empieza a vender.' },
   { id: 'welcome', label: 'Bienvenida', tier: 4, need: 'Quién entra al equipo (RR. HH.): no hay fuente, y es un dato personal que la pantalla no debería mostrar sin acordarlo.' },
   { id: 'birthday', label: 'Cumpleaños', tier: 4, need: 'Los cumpleaños del equipo (RR. HH.): no hay fuente, y es un dato personal que la pantalla no debería mostrar sin acordarlo.' },
-  { id: 'anniversary', label: 'Aniversario', tier: 4, need: 'Los aniversarios en CreditOp (RR. HH.): no hay fuente, y es un dato personal que la pantalla no debería mostrar sin acordarlo.' },
+  { id: 'anniversary', label: 'Aniversario', tier: 4, need: 'Los aniversarios en Creditop (RR. HH.): no hay fuente, y es un dato personal que la pantalla no debería mostrar sin acordarlo.' },
 ]
 
 // El panel de lo que falta: el nombre y «POR HACER», para que el tablero no quede en negro.
@@ -2378,7 +2378,7 @@ const REACH = [
   { id: 'amount-milestones', type: 'amount_milestone', label: 'Tope de plata colocada', color: [110, 235, 120], unit: 'MILLONES', who: () => 'COLOCADOS',
     desc: 'El total desembolsado desde el origen pasa $1.000 M, $5.000 M, $10.000 M, $25.000 M y cada $50.000 M: en la venta que lo hizo pasar.' },
   { id: 'merchant-count', type: 'merchant_count', label: 'Tope de comercios', color: [255, 150, 60], unit: 'COMERCIOS', who: (e) => shortName(e.merchant || '', 34).toUpperCase(),
-    desc: 'El comercio número 10, 25, 50, 100, 150, 200… en hacer su primera venta con CreditOp, con su nombre.' },
+    desc: 'El comercio número 10, 25, 50, 100, 150, 200… en hacer su primera venta con Creditop, con su nombre.' },
   { id: 'city-count', type: 'city_count', label: 'Tope de ciudades', color: [255, 150, 210], unit: 'CIUDADES', who: (e) => shortName(e.merchant || '', 34).toUpperCase(),
     desc: 'La ciudad número 10, 25, 50, 75, 100, 150… con una venta, con su nombre.' },
   { id: 'active-merchants', type: 'active_merchants', label: 'Nivel de comercios activos', color: [255, 120, 50], unit: 'COMERCIOS', who: (e) => `VENDIENDO EN ${(e.text || '').toUpperCase()}`,
@@ -2497,7 +2497,7 @@ export const milestoneSeconds = (def, id) => def?.seconds?.[id] ?? MILESTONE_DEF
 
 // LOS FONDOS QUE ROTAN, COMO CANALES DE TV (Miguel, 2026-11-28: «que las mezclas funcionen como los canales de
 // televisión: estaban dando una novela y pum, una propaganda, que son los momentos. Hay fondos que se quedan estáticos
-// porque en CreditOp pasan pocas operaciones: cuando el fondo lleva 5 o 10 segundos sin cambiar, cambiamos de canal a
+// porque en Creditop pasan pocas operaciones: cuando el fondo lleva 5 o 10 segundos sin cambiar, cambiamos de canal a
 // otro más dinámico, los sapitos o los Qs que suben y bajan, encadenándolos de forma orgánica, que se pueda leer y no
 // canse»). El fondo principal de la mezcla es el canal 1. La regla:
 //   - en el principal: si no llegó nada nuevo (ni una solicitud ni una venta) en `lineupIdleSec` (10 s de fábrica) y ya
@@ -2573,7 +2573,7 @@ function channelZap(b, f, n, label) {
   rect(b, x0, 22, w, 20, [8, 10, 14])
   text(b, osd, x0 + 8, 25, 2, [120, 235, 140])
 }
-// lo que cambia cuando pasa algo en CreditOp: cuántos eventos hay y el último
+// lo que cambia cuando pasa algo en Creditop: cuántos eventos hay y el último
 function activitySig(data) {
   const evs = data?.events
   if (!evs?.length) return '0'

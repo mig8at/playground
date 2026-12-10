@@ -1,0 +1,121 @@
+{
+  "messaging_service_twilio_whatsapp_configs-prod": [
+    {
+      "PutRequest": {
+        "Item": {
+          "template_name": {
+            "S": "payment_voucher_onvacation"
+          },
+          "country_iso2": {
+            "S": "CO"
+          },
+          "template_sid": {
+            "S": "HXb3faec3462eacbfe6f2f2cc21d073879"
+          },
+          "category": {
+            "S": "UTILITY"
+          },
+          "account_sid": {
+            "S": "ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          "auth_token": {
+            "S": "<AUTH_TOKEN_GRUPO_ALIANZA>"
+          },
+          "whatsapp_number": {
+            "S": "whatsapp:+573127772989"
+          },
+          "messaging_service_sid": {
+            "S": "MG5816492f4715e5a673a2da25e6079315"
+          },
+          "enabled": {
+            "BOOL": true
+          },
+          "created_at": {
+            "S": "2026-12-02T00:00:00Z"
+          },
+          "updated_at": {
+            "S": "2026-12-02T00:00:00Z"
+          }
+        }
+      }
+    },
+    {
+      "PutRequest": {
+        "Item": {
+          "template_name": {
+            "S": "elite_vacations_otp_complement"
+          },
+          "country_iso2": {
+            "S": "CO"
+          },
+          "template_sid": {
+            "S": "HX82587a61df4a16a27ef6046da687be63"
+          },
+          "category": {
+            "S": "UTILITY"
+          },
+          "account_sid": {
+            "S": "ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          "auth_token": {
+            "S": "<AUTH_TOKEN_GRUPO_ALIANZA>"
+          },
+          "whatsapp_number": {
+            "S": "whatsapp:+573127772989"
+          },
+          "messaging_service_sid": {
+            "S": "MG5816492f4715e5a673a2da25e6079315"
+          },
+          "enabled": {
+            "BOOL": true
+          },
+          "created_at": {
+            "S": "2026-12-02T00:00:00Z"
+          },
+          "updated_at": {
+            "S": "2026-12-02T00:00:00Z"
+          }
+        }
+      }
+    },
+    {
+      "PutRequest": {
+        "Item": {
+          "template_name": {
+            "S": "lenders_message_self_management_onvacation"
+          },
+          "country_iso2": {
+            "S": "CO"
+          },
+          "template_sid": {
+            "S": "HXbc383ad29cf7f2fc0572a0e299df37fc"
+          },
+          "category": {
+            "S": "UTILITY"
+          },
+          "account_sid": {
+            "S": "ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          "auth_token": {
+            "S": "<AUTH_TOKEN_GRUPO_ALIANZA>"
+          },
+          "whatsapp_number": {
+            "S": "whatsapp:+573127772989"
+          },
+          "messaging_service_sid": {
+            "S": "MG5816492f4715e5a673a2da25e6079315"
+          },
+          "enabled": {
+            "BOOL": true
+          },
+          "created_at": {
+            "S": "2026-12-02T00:00:00Z"
+          },
+          "updated_at": {
+            "S": "2026-12-02T00:00:00Z"
+          }
+        }
+      }
+    }
+  ]
+}

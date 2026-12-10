@@ -46,9 +46,9 @@ es una extensión `payments_extension` llamada **CREDITOP-OFFSITE**. Se muestra 
 
 ```
 checkout ─▶ Shopify llama a payments/session de la app (payment_session_url)
-               └─ la app le pide a CreditOp la URL del pedido (payment-link) y Shopify lleva al comprador al wizard
+               └─ la app le pide a Creditop la URL del pedido (payment-link) y Shopify lleva al comprador al wizard
 wizard  ─▶ el comprador vuelve por payments/return/<sesión> (pendPayment: el pago queda pendiente)
-CreditOp ─▶ avisa a la app por webhooks/creditop (firmado): la app le PREGUNTA el resultado a CreditOp y lo aplica
+Creditop ─▶ avisa a la app por webhooks/creditop (firmado): la app le PREGUNTA el resultado a Creditop y lo aplica
                en Shopify con paymentSessionResolve o paymentSessionReject
 reembolso ─▶ Shopify llama a payments/refund (refund_session_url): refundSessionResolve o refundSessionReject
 ```
@@ -83,4 +83,4 @@ Origen de cada parte:
   - un borrador de pedido: crearlo y borrarlo.
 
   Todos en `creditop-dev-store`, por pantalla y grabando la red.
-- **Lo que de verdad importa para Creditop:** una compra en la tienda de pruebas pagada con Creditop, y ver cómo quedan el pedido y la sesión de pago, como `credit-outcome` en VTEX. Pide antes saber si la app está instalada y activa en `creditop-dev-store` y contra qué ambiente de CreditOp apunta. La tarea #103 `integracion-shopify` tiene ese trabajo.
+- **Lo que de verdad importa para Creditop:** una compra en la tienda de pruebas pagada con Creditop, y ver cómo quedan el pedido y la sesión de pago, como `credit-outcome` en VTEX. Pide antes saber si la app está instalada y activa en `creditop-dev-store` y contra qué ambiente de Creditop apunta. La tarea #103 `integracion-shopify` tiene ese trabajo.

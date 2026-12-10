@@ -8,11 +8,11 @@ cliente. Hay **dos**, con la misma forma y propósitos distintos, y conviene no 
 | cuándo sale | una vez, cuando la solicitud queda Autorizada (11) | cada vez que el cliente paga una cuota CreditopX |
 | para qué | el comercio lo mira para entregar el producto; el cliente lo guarda | prueba de que el cliente pagó |
 | qué dice | cliente, comercio, punto de venta, **valor de la compra**, entidad, transacción y referencia | cliente, entidad, **monto pagado**, **método de pago** (y el punto de venta si fue en caja), referencia del pago |
-| para qué entidades | todas (con las excepciones de abajo) | sólo CreditopX: es la única cartera que CreditOp recibe |
+| para qué entidades | todas (con las excepciones de abajo) | sólo CreditopX: es la única cartera que Creditop recibe |
 | plantilla | `resources/views/customer/voucher.blade.php` | `resources/views/payment/voucher.blade.php` |
 | traza | `request_vouchers` | `payment_vouchers` |
 
-Una entidad externa o delegada (Finandina) cobra ella: el recibo de cada cuota lo da ella, no CreditOp. Este tema
+Una entidad externa o delegada (Finandina) cobra ella: el recibo de cada cuota lo da ella, no Creditop. Este tema
 describe legacy-backend (que genera los dos) y lo que conserva legacy-application.
 
 ## El voucher de compra: cuándo sale
@@ -44,12 +44,14 @@ existe en S3 sin fila (lo generó legacy-application, que no escribe esa tabla),
 
 ## Cómo le llega al cliente
 
-- **WhatsApp**, por el servicio de mensajería, con la plantilla `disbursement_voucher_{sufijo}` y la ruta del PDF; el
-  país sale del comercio (`countries.iso_code_1`), y para República Dominicana va también por SMS
-  (`LoanMessagingServiceRepository::getRoutingData`).
+- **WhatsApp**, por el servicio de mensajería, con la plantilla `disbursement_voucher_{sufijo}` y la ruta del PDF;
+  `sendVoucherNotification` fija `channels: ['whatsapp']` (no envía SMS, tampoco para República Dominicana). El país
+  sale del comercio (`countries.iso_code_1`, o del teléfono si falta) y `{sufijo}` lo resuelve
+  `LoanMessagingServiceRepository::getRoutingData` con `AlliedTemplateSuffix::apply` (sufijo del país, o del
+  comercio si tiene línea propia, salvo ruta de QA).
 - **Correo**, con el PDF adjunto; si la entidad es del canal SmartPay sale con su remitente y su marca.
 - **Marca blanca:** si la entidad tiene `lenders.voucher_image_url`, el voucher lleva su logo (embebido); si no, el de
-  CreditOp. El monto se formatea con la moneda del país del comercio (`App\Support\Money`).
+  Creditop. El monto se formatea con la moneda del país del comercio (`App\Support\Money`).
 
 La notificación sólo se marca (`notified_at`) cuando salió. Si falla, la excepción sube **después** de haber subido el
 PDF y registrado la fila: el voucher existe aunque no le haya llegado al cliente.

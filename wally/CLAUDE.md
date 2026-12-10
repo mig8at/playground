@@ -1,4 +1,4 @@
-# Wally — un chat con agentes: Claude (el Bedrock de CreditOp) por defecto, y Gemini por su web
+# Wally — un chat con agentes: Claude (el Bedrock de Creditop) por defecto, y Gemini por su web
 
 Para hacerle preguntas a Gemini sin abrir AI Studio: a la izquierda las conversaciones guardadas (con buscador y por
 día: Hoy, Ayer, Últimos 7 días, Antes); al centro, **en pestañas, las abiertas** —varias a la vez, cada una con su
@@ -23,7 +23,7 @@ funcionando** (`server/legacy.go`): un modelo que los escribe por su historia qu
 aceptan las claves viejas, lo guardado se migró al cargar y `wally/pruebas/` pasó a `wally/sandbox/` con sus criterios.
 
 **Por defecto contesta CLAUDE, por el puente de canon** (decisión de Miguel, 2026-11-18: «el que se usa en lo
-agéntico; Gemini o DeepSeek, opcionales»; `server/claude.go`). Es Claude Sonnet 5.5 en el Bedrock de CreditOp, el
+agéntico; Gemini o DeepSeek, opcionales»; `server/claude.go`). Es Claude Sonnet 5.5 en el Bedrock de Creditop, el
 mismo modelo de canon en producción, por el puente `/api/model/stream` que canon deja para usarlo sin credenciales de
 AWS. El cliente es el conector `connectors/claude` (el mismo de lo que corre en segundo plano, `bin/pg model ask`). **Es el único que no va por la web ni por el pool**: es una API, no necesita Chrome ni Jarvis, y el contexto no
 sale de la cuenta de la empresa, así que los agentes van por él sin el permiso `agentsOther` (sin permiso, un agente

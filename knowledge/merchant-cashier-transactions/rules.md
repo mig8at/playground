@@ -12,13 +12,28 @@ El token se emite con `php artisan merchant-transactions:issue-token {allied_id}
 
 Las respuestas no usan el sobre `{code, message, data}` de los módulos nuevos. El trait `MerchantContractResponse` arma `{message, ...}` con las llaves del contrato del comercio y manda el código interno (`MTV11xxx` consulta, `MTV12xxx` confirmación, `MTV13xxx` cancelación, `MTV14xxx` simulación) en la cabecera `X-Creditop-Code`. Una excepción no controlada en cualquier servicio sale como el `…003` de su serie, HTTP 500.
 
-## Los códigos de caja los emite el servicio de códigos y su recurso no está en main
+## Los códigos de caja los emite el servicio de códigos
 
-`TransactionLifecycle` fija tres formatos: `qr_code` (por defecto), `code_128` y `ean_13`. `normalizeCodeId` recorta, pasa a mayúsculas y quita espacios y guiones. `isValidCodeId` acepta 16 caracteres Base32 (`[A-Z2-7]{16}`) para `qr_code` y `code_128`, o 13 dígitos cuyo último es el dígito verificador EAN (`ean13CheckDigit`) para `ean_13`. La consulta valida contra el `code_type` del query; confirmación y cancelación no reciben `code_type` y aceptan cualquiera de los dos formatos (`isValidAnyCodeId`). Un formato inválido es 422 antes de salir del monolito.
+`TransactionLifecycle` fija tres formatos: `qr_code` (por defecto), `code_128` y `ean_13`. `normalizeCodeId` recorta,
+pasa a mayúsculas y quita espacios y guiones. `isValidCodeId` acepta 16 caracteres Base32 (`[A-Z2-7]{16}`) para `qr_code`
+y `code_128`, o 13 dígitos cuyo último es el dígito verificador EAN (`ean13CheckDigit`) para `ean_13`. La consulta valida
+contra el `code_type` del query; confirmación y cancelación no reciben `code_type` y aceptan cualquiera de los dos
+formatos (`isValidAnyCodeId`). Un formato inválido es 422 antes de salir del monolito.
 
-El monolito no genera ni guarda el código. `TransactionCodeClient` llama al servicio configurado en `services.code_generation_service` (`CODE_GENERATION_SERVICE_BASE_URL`, con respaldo en `CODE_GENERATION_SERVICE_HOST`): `POST /api/v1/transaction-codes` (`generate`), `GET /api/v1/transaction-codes/{code}` (`find`) y `POST /api/v1/transaction-codes/{code}/consume` (`consume`). Devuelve el status y el cuerpo crudos para cualquier respuesta HTTP y sólo relanza si no hay conexión. Del cuerpo usa `merchant_id`, `status` (`ACTIVE`), `reference` (el `user_requests.id`, enviado como texto al generar), `code_id`, `code_type`, `expires_at` e `image_base64`.
+El monolito no genera ni guarda el código. `TransactionCodeClient` llama al servicio configurado en
+`services.code_generation_service` (`CODE_GENERATION_SERVICE_BASE_URL`, con respaldo en `CODE_GENERATION_SERVICE_HOST`):
+`POST /api/v1/transaction-codes` (`generate`), `GET /api/v1/transaction-codes/{code}` (`find`) y
+`POST /api/v1/transaction-codes/{code}/consume` (`consume`). Devuelve el status y el cuerpo crudos para cualquier
+respuesta HTTP y sólo relanza si no hay conexión. Del cuerpo usa `merchant_id`, `status` (`ACTIVE`), `reference` (el
+`user_requests.id`, enviado como texto al generar), `code_id`, `code_type`, `expires_at` e `image_base64`.
 
-En `origin/main` de `self-manager-api` ese recurso no existe: su `openapi.yaml` publica `/api/v1/generate/qr`, `/generate/barcode`, `/generate/code`, `/generate/code/consult` y `/generate/code/consumConfirm`, además de `users`, `todos` y las rutas de salud (`/health`, `/ready`, `/api-info`), y ningún archivo de la rama nombra `transaction-codes`. El recurso está en `origin/develop` del servicio. Contra un servicio construido desde `main`, `find` no devuelve el 200 con `merchant_id` que esperan los servicios: un 404 se lee como código inexistente (409 en consulta y confirmación, 404 en cancelación) y cualquier otro status como error interno; `generate` nunca devuelve 201.
+En `origin/main` de `self-manager-api`, su `openapi.yaml` publica `/api/v1/generate/qr`, `/generate/barcode`,
+`/generate/code`, `/generate/code/consult`, `/generate/code/consumConfirm`, `/api/v1/codes/{code}`, las rutas de salud
+(`/health`, `/ready`, `/api-info`) y el grupo `transaction-codes`: `POST /api/v1/transaction-codes` (201),
+`GET /api/v1/transaction-codes/{code_id}` (200 o 404), `POST /api/v1/transaction-codes/{code_id}/consume` (200, 404, 409
+o 410) y `GET /api/v1/transaction-codes/{code_id}/image` (PNG), sin `users` ni `todos`. Un 404 de `find` se lee en los
+servicios del monolito como código inexistente (409 en consulta y confirmación, 404 en cancelación) y cualquier otro
+status como error interno.
 
 ## Consultar no gasta el código y confirmar lo consume antes de escribir
 
@@ -56,11 +71,21 @@ Los efectos sobre la solicitud los aplica `ProcessCancellationJob`, despachado c
 
 ## Ninguna entidad se llama y sólo la simulación crea la transacción
 
-Ni `ConfirmTransactionService`, ni `CreateCancellationService`, ni `ProcessCancellationService` tienen un cliente de entidad: sus dependencias son `TransactionCodeClientInterface`, `MerchantTransactionRepositoryInterface` y los dos servicios de `Modules\Loans`. `lender_approval_id` y `lender_cancellation_id` se generan en el monolito y los estados se aplican como lo haría el aviso de una entidad. No hay configuración que lo cambie; el módulo lo registra como `MTV1TD005`, bloqueante para producción.
+Ni `ConfirmTransactionService`, ni `CreateCancellationService`, ni `ProcessCancellationService` tienen un cliente de
+entidad: sus dependencias son `TransactionCodeClientInterface`, `MerchantTransactionRepositoryInterface` y los dos
+servicios de `Modules\Loans`. `lender_approval_id` y `lender_cancellation_id` se generan en el monolito y los estados se
+aplican como lo haría el aviso de una entidad. No hay configuración que lo cambie; el módulo lo registra como
+`MTV1TD005`, bloqueante para producción.
 
-Las tres rutas de caja dependen de `findTransaction`, que busca en `user_request_additional_information` la última fila de la solicitud con `type_data = 'MERCHANT_TRANSACTION'` (`TransactionLifecycle::ADDITIONAL_INFORMATION_TYPE`). El único punto que crea esa fila es `MerchantTransactionRepository::createTransaction`, y su único llamador es la simulación; fuera del módulo, ningún archivo de `main` nombra ese `type_data`. Una solicitud aprobada por el recorrido del cliente no tiene esa fila ni un código de caja que la referencie: la caja no puede encontrarla.
+Las tres rutas de caja dependen de `findTransaction`, que busca en `user_request_additional_information` la última fila
+de la solicitud con `type_data = 'MERCHANT_TRANSACTION'` (`TransactionLifecycle::ADDITIONAL_INFORMATION_TYPE`). El único
+punto que crea esa fila es `MerchantTransactionRepository::createTransaction`, y su único llamador es la simulación;
+fuera del módulo, ningún archivo de `main` nombra ese `type_data`. Una solicitud aprobada por el recorrido del cliente
+no tiene esa fila ni un código de caja que la referencie: la caja no puede encontrarla.
 
-Para cobrar compras reales faltan tres piezas, y ninguna es una perilla: la integración de confirmación y cancelación con cada entidad, que el recorrido del cliente cree la fila `MERCHANT_TRANSACTION` y pida el código, y el recurso `transaction-codes` en `main` del servicio de códigos.
+El recurso `transaction-codes` ya figura en el `openapi.yaml` de `main` de `self-manager-api`. Para cobrar compras reales
+faltan dos piezas en el monolito, y ninguna es una perilla: la integración de confirmación y cancelación con cada entidad,
+y que el recorrido del cliente cree la fila `MERCHANT_TRANSACTION` y pida el código.
 
 ## La simulación escribe filas reales y su perilla depende de APP_ENV
 

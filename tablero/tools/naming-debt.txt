@@ -52,7 +52,6 @@ flow/src/store.js PRODUCTO_SHORT
 flow/src/store.js activeTramoIndex
 flow/src/store.js addTramo
 flow/src/store.js apellido
-flow/src/store.js blacklisted
 flow/src/store.js canal
 flow/src/store.js catCupo
 flow/src/store.js categoryCupo
@@ -63,7 +62,6 @@ flow/src/store.js cupo
 flow/src/store.js cupoC
 flow/src/store.js cupoPerfil
 flow/src/store.js currencyAffix
-flow/src/store.js currentArrears
 flow/src/store.js declarado
 flow/src/store.js disputes
 flow/src/store.js documentTypesForSolicitud
@@ -78,9 +76,7 @@ flow/src/store.js financiado
 flow/src/store.js hydrateCustomLenders
 flow/src/store.js identidad
 flow/src/store.js importedTramos
-flow/src/store.js incomeTrend
 flow/src/store.js inquiries6m
-flow/src/store.js isBlacklisted
 flow/src/store.js listas
 flow/src/store.js mare
 flow/src/store.js maxInq
@@ -108,7 +104,6 @@ flow/src/store.js salario
 flow/src/store.js salarioFuente
 flow/src/store.js seguros
 flow/src/store.js selectTramo
-flow/src/store.js setBlacklist
 flow/src/store.js setEntidad
 flow/src/store.js setEntidadAbaco
 flow/src/store.js setEntidadDues

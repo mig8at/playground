@@ -72,10 +72,14 @@ habilita). Con id de pedido y `autoOnboarding` verdadero, el redirect va a `/aut
 Un pedido verificado en una sucursal sin auto-onboarding sigue por `solicitar` y el token no se usa. Esa cookie lleva la
 verificación, no el contexto del pedido, que se sigue releyendo por `erId`.
 
-`ecommerce-context.server.ts` consulta `detail/<erId>` antes del OTP y `by-user-request/<loan_request_id>` después.
-Valida ids de uno a diecinueve dígitos antes del fetch. Los POST pueden recuperar `erId` desde el Referer si no viene en
-su URL. Ante error HTTP, red o respuesta sin id devuelve `null`. Ese resultado no demuestra que la solicitud no tenga
-pedido: al depurar, contrastar el vínculo en backend.
+`ecommerce-context.server.ts` consulta `detail/<erId>` antes del OTP (`getEcommerceContextById`) y
+`by-user-request/<loan_request_id>` después (`getEcommerceContextByLoanRequest` y
+`lookupEcommerceContextByLoanRequest`). Valida ids de uno a diecinueve dígitos antes del fetch. Los POST pueden
+recuperar `erId` desde el Referer si no viene en su URL. Para prellenar (`fetchContext`), ante error HTTP, red o
+respuesta sin `id` devuelve `null`. Para distinguir ausencia de pedido de un fallo pasajero (como al decidir si se puede
+editar el monto), `lookupEcommerceContextByLoanRequest` (`lookupContext`) devuelve `EcommerceContextLookup`: `found`,
+`absent` ante 404 (`ERS004`) o id inválido, y `unavailable` ante otro estado HTTP, fallo de red o respuesta sin `id`.
+Ninguno de esos fallos demuestra que la solicitud no tenga pedido: al depurar, contrastar el vínculo en backend.
 
 `detail`, `by-user-request` y `by-reference` devuelven además `cancellation` (`cancelledAt`, `reasonCode`, `reasonMessage`;
 `null` mientras el pedido siga vivo), que la tienda fija con `POST /api/ecommerce/orders/{orderKey}/cancel`

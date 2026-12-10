@@ -63,6 +63,6 @@ const onConfirm = () => {
 </template>
 
 <style scoped>
-.dlg-enter-active, .dlg-leave-active { transition: opacity 0.15s ease; }
+.dlg-enter-active, .dlg-leave-active { transition: opacity var(--motion-fast) ease; }
 .dlg-enter-from, .dlg-leave-to { opacity: 0; }
 </style>

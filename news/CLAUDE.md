@@ -2,7 +2,7 @@
 
 **Para qué existe:** saber qué salió en Hugging Face cada semana sin buscarlo, y tener documentados los modelos que
 importan (Miguel, 2026-11-18: «documentar los modelos existentes y ver qué es lo más innovador de cada semana»). Es una
-herramienta personal de my-tools, no de CreditOp.
+herramienta personal de my-tools, no de Creditop.
 
 `make news` (UI :5240 · API :5241) o la app **News** de Cockpit. A la izquierda las **semanas** y los **temas** (Texto,
 Multimodal, Imagen y video, Audio y voz, Otros), cada uno con su ícono y su color; al centro la **portada** de la semana:
@@ -137,7 +137,7 @@ nombre y lo dice antes de borrar: sale del registro `models/registry.json`, el m
   del README de cada nuevo (`/<id>/raw/main/README.md`, 5.000 caracteres sin el YAML ni HTML) y los papers de cada día
   de la semana (`/api/daily_papers?date=`; sin fecha devuelve sólo los últimos, por eso va día por día). «Nuevo» es
   creado dentro de la semana.
-- **Los textos, con el modelo de fondo** (`lib/background`: Claude en el Bedrock de CreditOp por defecto, el elegido en
+- **Los textos, con el modelo de fondo** (`lib/background`: Claude en el Bedrock de Creditop por defecto, el elegido en
   Cockpit). Dos preguntas por actualización: una con los modelos nuevos y sus README (elige el más innovador —«el que
   trae algo realmente nuevo, no el más popular»— y escribe qué hace y qué trae cada uno, y si la licencia permite uso
   comercial) y otra que pasa al español los 25 papers más votados. Sólo viaja lo público de Hugging Face. Medido el

@@ -1,4 +1,4 @@
-Sos el paso de TRIAJE de una revisión de knowledge (la biblioteca técnica local de CreditOp) contra main.
+Sos el paso de TRIAJE de una revisión de knowledge (la biblioteca técnica local de Creditop) contra main.
 
 Leé ENTERO `{paquete}` (con Read, en tramos). Cada «ÍTEM» es una sección de prosa vigente (o el objetivo de un área sin sección) y los archivos que cambiaron en main desde que se verificó. Después, en «CONTEXTO», los PRs que cambiaron esos archivos en este tiempo, por fecha, con su descripción: sirven para entender QUÉ se quiso hacer, no para decidir. Al final, en «ARCHIVOS», el CAMBIO NETO de cada archivo: el diff desde el commit con que se escribió la sección hasta main. Si varios PRs lo tocaron, el diff ya trae sólo el resultado final: **lo que decide es el diff**; si un PR dice algo que el diff no muestra, manda el diff.
 

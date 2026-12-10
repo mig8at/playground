@@ -79,7 +79,7 @@ correo: [vtex]
       tag v1.10.36).
 - [ ] Decidir el vencimiento de la referencia para VTEX y si una referencia vencida o usada sigue abriendo el
       pedido con OTP (hoy sí, para siempre, si el pedido no trae aceptación); termina con la regla escrita acá.
-      Depende de: Producto — cuánto puede tardar el comprador entre la tienda y CreditOp (VTEX cancela a las 6 h).
+      Depende de: Producto — cuánto puede tardar el comprador entre la tienda y Creditop (VTEX cancela a las 6 h).
 - [ ] Dar de alta la sucursal ecommerce de Mario Hernández (comercio 350) con credencial `ecommerce_type_id=3` y su
       token de ecommerce (`ecommerce:issue-token`); termina cuando `payment-link` responde 200 con su hash en qa.
       Depende de: Comercial / Operaciones — si la tienda VTEX vende por UNA sucursal y cuál es su cuenta VTEX.
@@ -250,10 +250,10 @@ make harness-vtex TARGET=qa CASES=tienda-cancela VERBOSE=1
 contrato (el de legacy-backend#1682) más el plugin de VTEX simulado, con el wizard en :5174 y legacy-backend local:
 
 ```sh
-make harness-store            # http://localhost:8113/ · elegir «VTEX» y la sucursal e9409aff, «Pagar con CreditOp»
+make harness-store            # http://localhost:8113/ · elegir «VTEX» y la sucursal e9409aff, «Pagar con Creditop»
 ```
 
-La página muestra los cuatro saltos (plataforma → plugin → `payment-link` → plugin → comprador) y «Ir a CreditOp»
+La página muestra los cuatro saltos (plataforma → plugin → `payment-link` → plugin → comprador) y «Ir a Creditop»
 abre el wizard con `?ref=`. El webhook del backend llega a `/webhook/vtex` y se ve en la misma página.
 Con el conector REAL (repo `vtex`, rama `payment-link`): `yarn --cwd node local` lo compila y lo levanta en :8114
 con un contexto de VTEX falso; la tienda lo detecta y le manda el `authorize` a `POST /payments` (la barra dice
@@ -351,7 +351,7 @@ Las dos APIs de VTEX se llaman con `-H "VtexIdclientAutCookie: $(vtex local toke
 ## Tarea (publicable)
 
 ## En una línea
-La tienda VTEX pide a CreditOp el enlace de pago y cada solicitud queda atribuida a la sucursal de esa tienda.
+La tienda VTEX pide a Creditop el enlace de pago y cada solicitud queda atribuida a la sucursal de esa tienda.
 
 ## Por qué
 Hoy el enlace al que llega el comprador desde VTEX lleva los datos del pedido y la credencial del comercio a la
@@ -359,10 +359,10 @@ vista, y cualquiera que lo vea puede reusarla. Además Mario Hernández necesita
 ventas tienen que poder reportarse por sucursal.
 
 ## Qué cambia
-- Al elegir CreditOp en el checkout de VTEX, el comprador llega a CreditOp con un enlace que sólo lleva una
-  referencia; los datos del pedido los guarda CreditOp.
+- Al elegir Creditop en el checkout de VTEX, el comprador llega a Creditop con un enlace que sólo lleva una
+  referencia; los datos del pedido los guarda Creditop.
 - Cada pedido de VTEX queda registrado con la sucursal de la tienda y con VTEX como plataforma.
-- El cobro que hace VTEX después de aprobado se confirma contra el estado del pedido en CreditOp: sólo se cobra una
+- El cobro que hace VTEX después de aprobado se confirma contra el estado del pedido en Creditop: sólo se cobra una
   solicitud autorizada.
 
 ## Alcance

@@ -81,7 +81,7 @@ export const RT_LABEL = { 0: 'Redirect', 1: 'Agregador', 2: 'CreditopX', 4: 'Ori
 //   bondType      forced_bond_type: 'anticipada' (se financia junto al crédito) · 'mensual' (vencida, en cada cuota) ·
 //                 'pre_approval' (la columna en NULL: el tipo lo trae la preaprobación)
 //   formalization true → al autorizar se radica con la entidad; false → termina en el 11 al firmar
-//   usesQuotaEngine true → la evalúa el motor de cupo de CreditOp (legacy-backend), con categorías, como a CreditopX
+//   usesQuotaEngine true → la evalúa el motor de cupo de Creditop (legacy-backend), con categorías, como a CreditopX
 //                   (Finandina, por alias); false → contesta su propia API (Credifamilia)
 const DELEGATED_DEFAULT = { paymentDays: [5, 10, 15, 20], bondPct: 10, bondSource: 'pre_approval', bondType: 'anticipada', formalization: false, usesQuotaEngine: true }
 export function delegatedOf(lender) {
@@ -216,7 +216,7 @@ export function openFieldInfo(key) { ui.fieldInfo = key }
 export function closeFieldInfo() { ui.fieldInfo = null }
 
 /* ============================================================================
- * PAÍS — el nodo País (nivel 0) modela lo que HOY es "país" en CreditOp. No es
+ * PAÍS — el nodo País (nivel 0) modela lo que HOY es "país" en Creditop. No es
  * una capa nueva: el comercio decide el país y la sucursal lo hereda; la entidad
  * tiene una columna históricamente defectuosa; `countries` aporta formato. Verificado contra main de
  * legacy-backend/frontend-monorepo + BD local, 2026-08-05:
@@ -1388,7 +1388,7 @@ export function creditStatus(name) {
 }
 
 // El proveedor puede responder mucho después de que el usuario salió del flujo. No lo mezclamos
-// con "radicar": una radicación exitosa solo prueba que el paquete salió de CreditOp.
+// con "radicar": una radicación exitosa solo prueba que el paquete salió de Creditop.
 export function externalReturnOf(name) {
   const l = findLenderDef(name)
   const value = postSel[name]?.return
@@ -1402,12 +1402,12 @@ export function externalOutcome(name) {
   if (!l) return { kind: 'unknown', word: '—', label: '' }
   if (!lifecycle?.ok) return { kind: 'blocked', word: 'Sin retorno', label: 'No se alcanzó el retorno porque falló un paso anterior.' }
   const value = externalReturnOf(name)
-  if (value === 'fulfilled') return { kind: 'ok', word: 'Autorizada', label: 'El resultado externo volvió a CreditOp.' }
+  if (value === 'fulfilled') return { kind: 'ok', word: 'Autorizada', label: 'El resultado externo volvió a Creditop.' }
   if (value === 'rejected') return { kind: 'bad', word: 'Rechazada', label: 'El proveedor informó que no continúa la solicitud.' }
   if (value === 'pending_disbursement') return { kind: 'wait', word: 'Pendiente', label: 'La decisión llegó, pero el desembolso sigue pendiente.' }
-  if (value === 'webhook_failed') return { kind: 'unknown', word: 'Sin confirmar', label: 'El proveedor pudo responder, pero CreditOp no recibió o no procesó el retorno.' }
+  if (value === 'webhook_failed') return { kind: 'unknown', word: 'Sin confirmar', label: 'El proveedor pudo responder, pero Creditop no recibió o no procesó el retorno.' }
   return l.rt === 0
-    ? { kind: 'unknown', word: 'Fuera de CreditOp', label: 'La entidad decide fuera; no hay un desenlace verificable desde este flujo.' }
+    ? { kind: 'unknown', word: 'Fuera de Creditop', label: 'La entidad decide fuera; no hay un desenlace verificable desde este flujo.' }
     : { kind: 'wait', word: 'En espera', label: 'Radicada; falta el retorno asíncrono del proveedor.' }
 }
 

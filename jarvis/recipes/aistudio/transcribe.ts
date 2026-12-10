@@ -4,7 +4,7 @@
 //
 //   make jarvis-recipe APP=aistudio RECIPE=transcribe ARGS='reunion.m4a --out reunion.md'
 //   bin/aistudio transcribe llamada.wav
-//   bin/aistudio transcribe entrevista.mp3 --plain --vocabulary 'CreditOp, Addi, Sistecrédito' --out entrevista.md
+//   bin/aistudio transcribe entrevista.mp3 --plain --vocabulary 'Creditop, Addi, Sistecrédito' --out entrevista.md
 //
 // Pasos: el chat con el modelo de transcripción (temporal: no queda en el History) → las opciones del panel derecho,
 // si se piden → «Upload» con el archivo → «Transcribe» → espera a que el texto quede quieto → «Copy as markdown» del

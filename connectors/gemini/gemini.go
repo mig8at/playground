@@ -1,5 +1,5 @@
 // Package gemini es la conexión de my-tools con la API de Gemini: la llave, el modelo, las llamadas y
-// el bucle de function calling. No sabe nada de CreditOp a propósito: quien lo use le pasa sus
+// el bucle de function calling. No sabe nada de Creditop a propósito: quien lo use le pasa sus
 // herramientas y su pregunta, y esto se encarga de la mecánica.
 //
 // Vivía en `workers/gemini.py` y se mudó acá el 2026-09-24, cuando workers se retiró: la conexión se

@@ -21,18 +21,47 @@ correo: [shopify]
       Probar un reembolso de prueba iniciado desde el admin de Shopify sobre un pedido pagado con Creditop: en modo de
       prueba `payments.refund` lo resuelve solo (`resolveRefundSession`); termina con el reembolso «completado» en el
       pedido y el log `creditop.refund_session.test_resolved { ok: true }`. Lo pidió Danny el 2026-11-23.
-- [ ] Preparar para los revisores una sucursal de prueba DEDICADA (código y token) y las instrucciones para instalar y
-      configurar Creditop; termina con la sucursal creada, probada en una tienda y la persona que entrega el token
-      definida. Depende de: Miguel / Producto — qué sucursal y quién la entrega.
-- [ ] Terminar las instrucciones para la revisión (instalar, configurar y probar Aprobar, Rechazar, Cancelar y
-      reembolso en modo de prueba): borrador en `artifacts/review-instructions-2026-11-23.md`; faltan el código y token de
-      la sucursal dedicada, el enlace de instalación, el contacto y confirmar con captura el nombre del interruptor del
-      modo de prueba. Termina con el texto sin corchetes.
-- [ ] Grabar un screencast corto: configuración de la app, checkout y reembolso; termina con el video listo para subir.
-- [ ] Completar en Partner Dashboard → la app pública → Distribution el listado y los requisitos de revisión y enviarla a
-      «payments review» (guía: https://shopify.dev/docs/apps/build/payments/payments-extension-review); termina con la
-      app en revisión. Si los controles no aparecen, captura de la página y del bloqueo al ticket 72090155.
-      Depende de: los cinco pendientes de arriba.
+- [x] **El plan hasta enviar la revisión, en orden** — cumplido el 2026-12-01 (acordado con Miguel el 2026-11-30: seguimos solos y mandamos UN solo
+      correo a Danny al final, con los resultados y la pregunta de datos de clientes):
+  1. [x] ~~Que `ecommerce-app.creditop.com` quede «DNS only»~~ — 2026-11-30, medido igual que el viejo (también el 8443).
+         Que `ecommerce-app.creditop.com` quede «DNS only» en Cloudflare (hoy con proxy: el 8443 da 520). Termina con el
+         dominio resolviendo a las IPs del ALB y el 8443 cortando sin certificado de cliente, como `shopify-app.creditop.com`.
+         Depende de: Dani (Infra).
+  2. [x] ~~Cambiar `SHOPIFY_APP_URL`~~ — 2026-11-30, Dani (secreto 11:22, servicio 11:29).
+         Cambiar `SHOPIFY_APP_URL` a `https://ecommerce-app.creditop.com` en `prod/shopify-app` y reiniciar el servicio;
+         termina con `GET https://ecommerce-app.creditop.com/` en 200 después del reinicio. Depende de: Dani (Infra).
+  3. [x] ~~Desplegar la versión nueva~~ — **creditop-5**, 2026-11-30; sólo cambió el dominio.
+         Desplegar la versión nueva: en `shopify-produccion` (rama local `feat/core-801-app-publica-produccion`, con el
+         revert del uid `f0708ea` y el README `af04cf3`), `SHOPIFY_APP_URL=https://ecommerce-app.creditop.com
+         SHOPIFY_PAYMENTS_URL=https://ecommerce-app.creditop.com:8443 npm run deploy:production`. La extensión conserva el uid
+         `badac230…`. Termina con la versión activa nueva y el checkout pagando contra el dominio nuevo.
+  4. [x] ~~Repetir las cuatro pruebas~~ — 2026-11-30, las cuatro con `ok: true` (pedido #1044).
+         Repetir las cuatro pruebas (aprobar, rechazar, cancelar, reembolsar) contra el dominio nuevo, con logs.
+  5. [x] ~~Elegir inglés y confirmar la configuración en verde~~ — 2026-11-30. Apareció un paso nuevo: completar el
+         contenido de la publicación en inglés (botón «Completar»).
+         En la página de revisión: elegir **inglés** como idioma principal (decisión 2026-11-30) y confirmar que «URLs
+         sin Shopify» quedó en verde.
+  6. [x] ~~Completar los pasos previos y enviar a revisión~~ — 2026-12-01: sin datos de clientes, capacidad «Pagos»,
+         comprobación automática superada, token pegado por Miguel y **enviada** («Enviado · Estamos asignando a alguien
+         para revisar tu envío»). Plan Free (Oscar confirmó que no se cobra). Video: `https://youtu.be/fxemwD2ZvIw`.
+  7. [x] ~~Un solo correo a Danny~~ — Miguel lo respondió en el ticket 72090155 el 2026-12-01 10:31, con
+         `artifacts/correo-danny-2026-12-01.md` (enviada, gratis, sin datos de clientes, video).
+- [ ] Comprobar que llegan los correos de la revisión: Shopify escribe a **soporte@creditop.com** (el correo de envío
+      de la publicación). El 2026-12-01 Viviana configuró el reenvío de soporte@ a Miguel (lo hizo ella, no Santi; no se
+      sabe cómo ni si Miguel puede responder desde su cuenta). Falta agregar `noreply@shopify.com` a la lista permitida de
+      soporte@. Termina con el primer correo de Shopify a soporte@ visto en la bandeja de Miguel y en el seguimiento
+      `shopify` de Correo (`bin/correo list shopify`). Depende de: Shopify — que escriba.
+- [ ] Atender la revisión de Shopify hasta la aprobación: contestar rápido lo que pidan los revisores (por soporte@)
+      y, si piden cambios, hacerlos en la app o la publicación. Termina con la app aprobada (la página de revisión deja
+      de decir «Enviado»). Depende de: Shopify (revisores).
+- [x] ~~Preparar la sucursal de prueba dedicada~~ — `e1a675cc3` (prod, 2623, sin entidades; 2026-11-23).
+- [x] ~~Grabar el screencast~~ — `artifacts/screencast-revision-shopify-2026-11-23.mp4` (54 s, con texto por paso).
+- [x] ~~Pagar el registro de la App Store (19 USD)~~ — Oscar, 2026-11-27; la presentación quedó en Borrador.
+- [x] ~~Ícono de la app~~ — 2026-11-30, en Dev Dashboard → Configuración (no en «Corregir configuración», que crea una
+      versión); reemplazarlo ahí cuando llegue el definitivo del diseñador.
+- [x] ~~Dominio sin «shopify»~~ — `ecommerce-app.creditop.com`, [#392](https://github.com/Creditop-SAS/infrastructure/pull/392)
+      aplicado el 2026-11-30 (el viejo sigue en el ALB hasta que la versión nueva esté publicada; después, quitarlo).
+- [x] ~~Revertir el mapa de uid de `scripts/app-url.mjs` (fc5c234)~~ — `f0708ea`, 2026-11-30 (local, sin push).
 - [ ] Después de aprobada y publicada: la app NO sale en la App Store (las apps de pago no se listan); se comparte el
       enlace de instalación con los comercios. Salir en la lista de proveedores de pago de Shopify es otra solicitud,
       más adelante.
@@ -40,9 +69,6 @@ correo: [shopify]
       apps mientras Shopify revisa (lo pidió Danny el 2026-11-16 y el 2026-11-19); creditop-4 queda sin publicar.
       Reinstalarla después es con el enlace de su distribución personalizada en Partners y volver a cargarle sucursal y
       token. Termina cuando Shopify cierre la revisión. Depende de: Danny (Shopify Support).
-- [ ] Revertir en `shopify-produccion` el mapa de uid de `scripts/app-url.mjs` (commit local fc5c234, sin push), que le
-      asigna a la pública el uid `8d19603e…`, ANTES de cualquier `npm run deploy:production`: la pública conserva
-      `badac230…` (creditop-3). Termina con ese commit revertido o el mapa apuntando la pública a `badac230…`.
 - [ ] Poner en `shopify` el `docker/README.md` al día: qué rutas tiene que reenviar el ALB del 443 (`/`, `/app*`,
       `/assets/*`, `/auth/*`, `/webhooks/*`, `/payments/go/*`, `/payments/return/*`, `/payments/test/*`) y que al
       cambiar las llaves de producción una tienda ya instalada necesita abrir la app en el admin (OAuth) antes de
@@ -93,7 +119,7 @@ correo: [shopify]
       local contra el mock; la idempotencia está atada a la tienda.
 - [x] ~~Probar la app en la tienda de desarrollo con el checkout real~~ — `creditop-dev-store.myshopify.com`, con
       `shopify app dev`: la compra llega a `payment-link` y el comprador cae en el wizard (pedido 7407).
-- [x] ~~Resolver la sesión de pago en Shopify cuando llega el webhook de CreditOp~~ — resolve, reject y pending por
+- [x] ~~Resolver la sesión de pago en Shopify cuando llega el webhook de Creditop~~ — resolve, reject y pending por
       la Payments Apps API, con el webhook firmado por sesión (HMAC). Aprobada → pedido #1009 «Pagado»; negada →
       vuelve al checkout. Probado con el checkout real y el simulador de resultado del backend local.
 - [x] ~~Probar el cierre con una solicitud real, sin atarla a mano~~ — en qa, con el `payment-link` de dev: la solicitud
@@ -109,7 +135,7 @@ correo: [shopify]
 - [ ] Pedir el ícono propio de Creditop en la lista de medios de pago de Shopify (repo público
       `activemerchant/payment_icons`); termina cuando la extensión puede declarar `creditop` en vez de
       `generalfinancing`.
-- [ ] Que el webhook de CreditOp a las tiendas traiga autenticación propia (hoy, para «Desarrollo propio», va sin
+- [ ] Que el webhook de Creditop a las tiendas traiga autenticación propia (hoy, para «Desarrollo propio», va sin
       nada y la app se protege con la firma en la URL); termina con una decisión escrita acá.
       Depende de: Oscar — el contrato del webhook de la doc v1.0.2.
 - [x] ~~Sacar de la tienda de desarrollo el método manual «creditop» y pasar la moneda base a COP~~ — hecho el
@@ -198,7 +224,7 @@ correo: [shopify]
 
 ## Objetivo
 
-Que una compra en una tienda Shopify llegue a CreditOp por la misma puerta que VTEX y quede atribuida a su sucursal:
+Que una compra en una tienda Shopify llegue a Creditop por la misma puerta que VTEX y quede atribuida a su sucursal:
 
 1. **URL**: Shopify llama a la app (sesión de pago offsite); la app le pide la URL a `POST /api/ecommerce/payment-link`
    (CORE-746) servidor a servidor y responde un `redirect_url` que sólo lleva `?ref=`. Ni el token de la sucursal ni
@@ -220,7 +246,7 @@ commit inicial)
   `paymentsAppConfigure`. Reemplaza la pantalla que tenía el Bearer y la PII escritos.
 - `app/payments-apps.server`: el cliente de la Payments Apps API (`paymentsAppConfigure`, `paymentSessionResolve`,
   `Reject`, `Pending`), con la sesión offline de la tienda.
-- `app/routes/webhooks.creditop`: valida la firma de la URL (`?s=&sig=`), traduce el `status` de CreditOp
+- `app/routes/webhooks.creditop`: valida la firma de la URL (`?s=&sig=`), traduce el `status` de Creditop
   (`completed` / `failed` / `cancelled` / `pending payment`) y resuelve, rechaza o deja pendiente la sesión.
 - `app/routes/payments.return.$sessionId`: devuelve al comprador a donde dijo Shopify; si el resultado todavía no
   llegó, deja la sesión pendiente. `app/routes/payments.go.$sessionId`: el salto HTTPS al wizard.
@@ -251,7 +277,7 @@ commit inicial)
   directo a `payment-link`, la misma API que usan todas las tiendas.
 - **Todo en legacy-backend (sin app)**: habría que replicar en PHP el OAuth de Shopify, el guardado de tokens por
   tienda y la autenticación de cada request de Shopify. El análisis de CORE-689 recomienda la app.
-- **Un checkout UI extension (`purchase.checkout.block.render`) con un botón «Pagar con CreditOp»**: depende del plan
+- **Un checkout UI extension (`purchase.checkout.block.render`) con un botón «Pagar con Creditop»**: depende del plan
   de la tienda y no es el flujo de Payments Apps; Shopify no lo reconoce como medio de pago.
 - **Mandar la sucursal en cada sesión**: una tienda = una sucursal (decisión de Miguel, 2026-10-19).
 
@@ -267,10 +293,10 @@ commit inicial)
 contrato (el de legacy-backend#1682) más el plugin de Shopify simulado, con el wizard en :5174 y legacy-backend local:
 
 ```sh
-make harness-store            # http://localhost:8113/ · elegir «Shopify» y la sucursal c390eed9, «Pagar con CreditOp»
+make harness-store            # http://localhost:8113/ · elegir «Shopify» y la sucursal c390eed9, «Pagar con Creditop»
 ```
 
-La página muestra los cuatro saltos (plataforma → plugin → `payment-link` → plugin → comprador) y «Ir a CreditOp»
+La página muestra los cuatro saltos (plataforma → plugin → `payment-link` → plugin → comprador) y «Ir a Creditop»
 abre el wizard con `?ref=`. El webhook del backend llega a `/webhook/shopify` y se ve en la misma página.
 Con la app REAL (repo `shopify`, rama `payment-link`): `npm ci && npx prisma generate && npx prisma migrate deploy`
 y `npm run local` la levanta en :8115 sin Shopify; la tienda carga la sucursal por `POST /local/shop-config` (sólo
@@ -363,7 +389,7 @@ PAYMENT_LINK_TOKEN=<token de ecommerce:issue-token>`.
 ## Tarea (publicable)
 
 ## En una línea
-Una tienda Shopify puede ofrecer CreditOp como medio de pago y cada solicitud queda atribuida a la sucursal de esa
+Una tienda Shopify puede ofrecer Creditop como medio de pago y cada solicitud queda atribuida a la sucursal de esa
 tienda.
 
 ## Por qué
@@ -371,8 +397,8 @@ Hoy no existe una integración de Shopify que funcione: la app es un prototipo s
 contiene credenciales y datos personales que no deberían estar ahí.
 
 ## Qué cambia
-- Al elegir CreditOp en el checkout de Shopify, el comprador llega a CreditOp con un enlace que sólo lleva una
-  referencia; los datos del pedido los guarda CreditOp.
+- Al elegir Creditop en el checkout de Shopify, el comprador llega a Creditop con un enlace que sólo lleva una
+  referencia; los datos del pedido los guarda Creditop.
 - El comercio configura en la app la sucursal a la que pertenece su tienda, y cada pedido queda registrado con esa
   sucursal y con Shopify como plataforma.
 - Cuando la solicitud termina, el pago se cierra solo en Shopify: aprobada queda pagada, negada o cancelada vuelve
@@ -387,7 +413,7 @@ contiene credenciales y datos personales que no deberían estar ahí.
 QA, con una tienda de desarrollo de Shopify y una sucursal ecommerce configurada como Shopify.
 
 ## Cómo validar
-- Pagar con CreditOp en la tienda de desarrollo: el comprador llega a CreditOp con el monto precargado.
+- Pagar con Creditop en la tienda de desarrollo: el comprador llega a Creditop con el monto precargado.
 - El enlace no trae datos del pedido ni la credencial del comercio.
 - Dos tiendas configuradas con sucursales distintas generan pedidos en sus sucursales.
 - Aprobar la solicitud: el pedido en Shopify queda pagado. Negarla: el pago queda fallido.
@@ -401,5 +427,5 @@ QA, con una tienda de desarrollo de Shopify y una sucursal ecommerce configurada
 - Ninguna credencial ni dato personal queda escrito en el código de la integración.
 
 ## Dependencias / contraparte
-- Shopify: que admita la app de pagos para Colombia y la aprobación de CreditOp como socio de pagos.
+- Shopify: que admita la app de pagos para Colombia y la aprobación de Creditop como socio de pagos.
 - Infra: revocar el token expuesto.

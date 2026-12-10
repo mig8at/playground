@@ -176,10 +176,10 @@ async function copy(text, tag) {
 </template>
 
 <style scoped>
-.key-card { width: 300px; max-width: 100%; margin: 2px 0 4px; border: 1px solid var(--hairline); border-radius: 10px; overflow: hidden;
+.key-card { width: 300px; max-width: 100%; margin: 2px 0 4px; border: 1px solid var(--hairline); border-radius: var(--radius-float); overflow: hidden;
   background: color-mix(in oklab, var(--foreground) 5%, transparent) }
 .key-head { display: flex; align-items: center; gap: 10px; padding: 10px 12px 8px }
-.key-icon { flex: none; display: grid; place-items: center; width: 38px; height: 44px; border-radius: 6px;
+.key-icon { flex: none; display: grid; place-items: center; width: 38px; height: 44px; border-radius: var(--radius-control);
   background: color-mix(in oklab, var(--primary) 18%, var(--background)); color: color-mix(in oklab, var(--primary) 75%, var(--foreground)) }
 .key-icon .ui-icon { width: 20px; height: 20px }
 .key-card:not(.kind-key) .key-icon { background: color-mix(in oklab, var(--chart-2) 22%, var(--background)); color: color-mix(in oklab, var(--chart-2) 70%, var(--foreground)) }
@@ -187,7 +187,7 @@ async function copy(text, tag) {
 .key-name { font-size: var(--text-sm); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .mono { font-family: var(--font-mono) }
 .key-meta { color: var(--fg-2); font-size: var(--text-xs) }
-.key-list { list-style: none; margin: 0 12px 8px; padding: 4px 0; border-radius: 6px; background: var(--background) }
+.key-list { list-style: none; margin: 0 12px 8px; padding: 4px 0; border-radius: var(--radius-control); background: var(--background) }
 .key-pick { display: flex; align-items: center; gap: 8px; padding: 4px 10px; font-size: var(--text-sm) }
 label.key-pick { cursor: pointer }
 label.key-pick:hover { background: color-mix(in oklab, var(--foreground) 5%, transparent) }
@@ -195,7 +195,7 @@ label.key-pick:hover { background: color-mix(in oklab, var(--foreground) 5%, tra
 .key-pick small { margin-left: auto; color: var(--fg-2); font-size: var(--text-xs) }
 .key-pick.have .mono { color: var(--fg-2) }
 .key-note { padding: 4px 10px; color: var(--fg-2); font-size: var(--text-xs) }
-.key-value { display: flex; align-items: center; gap: 2px; margin: 0 12px 6px; padding: 2px 2px 2px 10px; border-radius: 6px; background: var(--background) }
+.key-value { display: flex; align-items: center; gap: 2px; margin: 0 12px 6px; padding: 2px 2px 2px 10px; border-radius: var(--radius-control); background: var(--background) }
 .key-value code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono); font-size: var(--text-sm) }
 .key-error { margin: 0 12px 6px; color: var(--status-bad); font-size: var(--text-xs) }
 .key-actions { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-2); padding: 4px 6px; border-top: 1px solid var(--hairline) }

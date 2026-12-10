@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Ecommerce: la API de la tienda contra Creditop",
   "summary": "Enlace de pago, consulta de estado y cancelación con el token de sucursal; el aviso a la tienda en los dos monolitos y qué solicitud cuenta por pedido.",
-  "reviewedAt": "2026-11-25T14:24:33+00:00",
+  "reviewedAt": "2026-12-01T13:48:11+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -277,8 +277,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/routes/api.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "a0a88314475f99d50a446dafd6c80863367c40ad",
+      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
+      "blob": "ba71cf99185977c39d1f556e48d1c6aa71f0f747",
       "sections": [
         "en-legacy-backend-el-aviso-sale-en-general-una-vez-por-pedido-y-gana-el-primer-desenlace"
       ]

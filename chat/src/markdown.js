@@ -13,7 +13,8 @@ function inline(s) {
   return out.replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${codes[Number(i)]}</code>`)
 }
 
-export function renderMarkdown(text) {
+// `headings`: un documento (.md abierto a la derecha) lleva títulos de verdad; un mensaje los deja en negrita.
+export function renderMarkdown(text, { headings = false } = {}) {
   const lines = escapeHtml(String(text || '')).replace(/\r/g, '').split('\n')
   const html = []
   let list = null // 'ul' | 'ol'
@@ -38,8 +39,13 @@ export function renderMarkdown(text) {
       continue
     }
     if (!raw.trim()) { flushParagraph(); closeList(); continue }
-    const heading = raw.match(/^\s*#{1,6}\s+(.*)$/)
-    if (heading) { flushParagraph(); closeList(); html.push(`<p><strong>${inline(heading[1])}</strong></p>`); continue }
+    const heading = raw.match(/^\s*(#{1,6})\s+(.*)$/)
+    if (heading) {
+      flushParagraph(); closeList()
+      const level = Math.min(heading[1].length, 3)
+      html.push(headings ? `<h${level}>${inline(heading[2])}</h${level}>` : `<p><strong>${inline(heading[2])}</strong></p>`)
+      continue
+    }
     closeList()
     paragraph.push(raw)
   }

@@ -22,3 +22,10 @@ propuesta que no se mergeó: el equipo sigue con la versión de `main` de ese re
   directo desde la interfaz, Cockpit bloquea el HTTP sin TLS fuera de localhost.
 - **El tema no entra en `make style-sync`**: `src/assets/theme.css` es una copia adaptada (sólo Darkmatter) con los
   nombres propios del estudio encima (`styles.css`). Si cambia el tema de `tools/ui`, se trae a mano.
+- **La letra, el movimiento y la tinta son los de la base, declarados en `styles.css`** (2026-12-09): `--text-xs`…
+  `--text-body` (nada de la ventana bajo 11 px), `--motion-fast`/`--motion-base` (con «reducir movimiento» valen 0) y
+  `--text2`/`--text3` con la rampa `--fg-2`/`--fg-3`. Un botón lleno usa `--brand-ink` de fondo, no `--brand`: con letra
+  blanca el acento a secas da 3,12:1. ⚠ Lo que se pinta SOBRE la hoja del PDF (`.as-box` en `review.css`) no sigue esa
+  escala: su letra es la del documento.
+- **El contraste se mide por página**: `make style-contrast ONLY=pdf-studio THEME=dark ROUTE=/catalog` (sin `ROUTE`,
+  sólo la portada).

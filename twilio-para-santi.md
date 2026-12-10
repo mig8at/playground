@@ -1,5 +1,8 @@
 # Twilio desde Claude: cómo conectarse y crear cosas
 
+> La guía vigente para **escribir** un template que Meta apruebe es `wa-templates/TEMPLATE_GUIDE.md` (2026-12-01): reglas
+> medidas y oficiales, límites y una lista de chequeo. Este archivo es la conexión por la API REST.
+
 No hace falta ningún plugin ni MCP. Claude llama a la **API REST de Twilio** con `curl`, usando tus
 credenciales en un `.env`. Pasale este archivo a Claude como contexto y pedile lo que quieras crear.
 

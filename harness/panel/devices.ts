@@ -28,17 +28,19 @@ import { chooseEntity } from '../pkg/wizard-browser.ts';
 const LANE_NAMES = 'abcdefgh';
 export type Lane = string;   // 'a' … 'h'
 export const LANES: Lane[] = LANE_NAMES.slice(0, Math.max(1, Math.min(LANE_NAMES.length, Number(process.env.HARNESS_LANES) || 4))).split('');
-export type Role = 'client' | 'advisor' | 'admin';
-export type DeviceId = 'admin' | 'client' | 'advisor' | `client-${string}` | `advisor-${string}`;
+export type Role = 'client' | 'advisor' | 'admin' | 'backoffice';
+export type DeviceId = 'admin' | 'backoffice' | 'client' | 'advisor' | `client-${string}` | `advisor-${string}`;
 const LANE_SUFFIX = /-([b-h])$/;
 export const laneOf = (id: string): Lane => LANE_SUFFIX.exec(id)?.[1] ?? 'a';
 export const roleOf = (id: string): Role => id.replace(LANE_SUFFIX, '') as Role;
 /** El celular de ese ROL en ese CARRIL (`inLane('client', 'b')` → `client-b`). */
-export const inLane = (role: Role, lane: Lane): DeviceId => (lane === 'a' || role === 'admin' ? role : `${role}-${lane}`) as DeviceId;
+export const inLane = (role: Role, lane: Lane): DeviceId => (lane === 'a' || isDesktop(role) ? role : `${role}-${lane}`) as DeviceId;
+/** Las PC (de escritorio, fuera de los carriles): la del admin y la del backoffice (las recetas de la vista «Backoffice»). */
+export const isDesktop = (id: string): boolean => id === 'admin' || id === 'backoffice';
 /** El número del carril (A = 0): de ahí salen su celular y su cédula sintéticos. */
 export const laneIndex = (lane: Lane): number => Math.max(0, LANE_NAMES.indexOf(lane));
 /** ¿Es un celular que este panel atiende? (`admin`, o un rol en un carril que existe). */
-export const isDeviceId = (s: string): s is DeviceId => s === 'admin' || (/^(client|advisor)(-[b-h])?$/.test(s) && LANES.includes(laneOf(s)));
+export const isDeviceId = (s: string): s is DeviceId => isDesktop(s) || (/^(client|advisor)(-[b-h])?$/.test(s) && LANES.includes(laneOf(s)));
 /** Los CELULARES del carril A con su contenedor de Selenium; `admin` es la PC de la vista «Admin» (ver `openDesktop`). */
 type PhoneId = 'client' | 'advisor';
 
@@ -333,13 +335,13 @@ async function openDesktop(): Promise<Omit<Device, 'openedAt'>> {
     };
 }
 /** El tamaño de la pantalla de cada dispositivo, para pedir el screencast. */
-const screenOf = (id: DeviceId) => (id === 'admin' ? { ...DESKTOP, scale: DESKTOP_SCALE } : { ...SCREEN, scale: DEVICE_SCALE });
+const screenOf = (id: DeviceId) => (isDesktop(id) ? { ...DESKTOP, scale: DESKTOP_SCALE } : { ...SCREEN, scale: DEVICE_SCALE });
 
 // ── La API del panel ─────────────────────────────────────────────────────────────────────────────
 /** Con qué se abre cada celular. Los de los carriles que no son el A van siempre con Chromium: el motor de Selenium tiene
  *  UN par de contenedores por panel. */
 const engineFor = (id: DeviceId): (() => Promise<Omit<Device, 'openedAt'>>) =>
-    id === 'admin' ? openDesktop
+    isDesktop(id) ? openDesktop
         : ENGINE_NAME === 'selenium' && laneOf(id) === 'a' ? () => openSelenium(SELENIUM_BOXES[roleOf(id) as PhoneId])
             : openChromium;
 /** Con qué motor corren los celulares (lo muestra el panel). */
@@ -354,7 +356,7 @@ export const DEVICE_ENGINE = ENGINE_NAME;
 const spare = new Map<DeviceId, Promise<Omit<Device, 'openedAt'> | null>>();
 function refillSpare(id: DeviceId): void {
     // La PC no deja reserva: se abre de vez en cuando y un Chromium esperando por ella es memoria que casi nunca se usa.
-    if (id === 'admin' || open.has(id) || spare.has(id)) return;
+    if (isDesktop(id) || open.has(id) || spare.has(id)) return;
     spare.set(id, engineFor(id)().catch(() => null));
 }
 async function takeSpare(id: DeviceId): Promise<{ d: Omit<Device, 'openedAt'>; reused: boolean }> {
@@ -621,7 +623,7 @@ export async function deviceInput(id: DeviceId, ev: DeviceInput): Promise<boolea
     const cached = viewportCache.get(id);
     const vp = cached && Date.now() - cached.at < 1000 ? cached.vp
         : (await d.page.evaluate(() => ({ width: window.innerWidth, height: window.innerHeight })).catch(() => null)
-            ?? d.page.viewportSize() ?? (id === 'admin' ? DESKTOP : { width: PHONE.viewport.width, height: PHONE.viewport.height }));
+            ?? d.page.viewportSize() ?? (isDesktop(id) ? DESKTOP : { width: PHONE.viewport.width, height: PHONE.viewport.height }));
     viewportCache.set(id, { at: cached && cached.vp === vp ? cached.at : Date.now(), vp });
     const at = (x: number, y: number) => [Math.round(Math.min(1, Math.max(0, x)) * vp.width), Math.round(Math.min(1, Math.max(0, y)) * vp.height)] as const;
     if (ev.type === 'click') { const [x, y] = at(ev.x, ev.y); await d.page.mouse.click(x, y); watchAfterTap(id); }

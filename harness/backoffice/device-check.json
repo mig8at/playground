@@ -1,0 +1,23 @@
+{
+  "name": "Revisar un IMEI nuevo (sin escribir)",
+  "description": "Busca el crédito en la pestaña «Cambio de equipo» y escribe el IMEI nuevo para ver qué dice la revisión en vivo (otro crédito, ya enrolado, Luhn). No pide el cambio: no escribe nada ni llama a la plataforma más que para consultar.",
+  "writes": false,
+  "targets": ["local", "lab"],
+  "params": [
+    { "key": "merchant", "label": "Comercio (id)", "default": "270", "pattern": "^\\d+$" },
+    { "key": "search", "label": "Crédito (celular, IMEI o solicitud)" },
+    { "key": "imei", "label": "IMEI nuevo", "pattern": "^\\d{15}$", "generate": "imei" }
+  ],
+  "steps": [
+    { "do": "goto", "path": "/merchants/{merchant}?tab=devices", "note": "la pestaña «Cambio de equipo» del comercio {merchant}" },
+    { "do": "fill", "placeholder": "/también sirve el IMEI/", "value": "{search}", "note": "buscar «{search}»" },
+    { "do": "click", "role": "button", "name": "Buscar", "note": "buscar" },
+    { "do": "wait", "anyOf": ["/^Solicitud \\d+ · celular/", "/ · solicitud \\d+$/"], "note": "esperar el crédito o la lista" },
+    { "do": "click", "text": "/ · solicitud {search}$/", "unless": "/^Solicitud \\d+ · celular/", "optional": true, "timeout": 4000, "note": "con varios créditos, el de la solicitud {search}" },
+    { "do": "click", "text": "/^{search}$/", "unless": "/^Solicitud \\d+ · celular/", "optional": true, "timeout": 4000, "note": "si no, el del IMEI {search}" },
+    { "do": "wait", "text": "/^Solicitud \\d+ · celular/", "note": "el crédito elegido", "shot": "credito" },
+    { "do": "response", "url": "imei-check", "settle": 8000, "then": { "do": "fill", "label": "IMEI del equipo nuevo", "value": "{imei}" }, "save": "check",
+      "print": { "¿sirve?": "data.check.ok", "por qué": "data.check.reason" }, "note": "escribir {imei} y leer la revisión", "shot": "revision" }
+  ],
+  "result": { "var": "check", "status": "data.check.ok", "ok": "true", "say": "data.check.reason" }
+}

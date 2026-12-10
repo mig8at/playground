@@ -38,7 +38,7 @@ Atlassian que usa my-tools.
   Addi, Sistecrédito, Crédito 365, Brilla, Lagobo, Davivienda, Nequi (cobro de contado), Banco de
   Bogotá, Crediteame (pendiente) y Banco Finandina (en curso, originación delegada).
 
-## Cómo gana CreditOp (vigente a oct-2026)
+## Cómo gana Creditop (vigente a oct-2026)
 
 Fuente: la herramienta `forecast` del playground del equipo (`Creditop-SAS/playground`, `tools/forecast`:
 `README.md`, `revenue.js` y las semillas de `seeds/`, leídas en `origin/main` el 2026-11-02). Lleva la regla
@@ -67,7 +67,7 @@ El ingreso de un comercio en un mes es la suma de tres componentes:
 - **Un desembolso se cuenta por `user_requests.disbursed_at`**, nunca por el estado 11, y los montos no se suman
   entre países.
 - ⚠ **Sin confirmar:** `lenders_by_allieds.comission_percentage`, la comisión que guarda el back-office por
-  comercio–entidad, **no** entra en el cálculo. No se sabe si es la que gana CreditOp, y donde coincide con
+  comercio–entidad, **no** entra en el cálculo. No se sabe si es la que gana Creditop, y donde coincide con
   la planilla, difiere (Welli con Sonría: 9 % frente a 1 %). La lista de entidades CTX (`response_type` 2 y
   3) también está pendiente de confirmar con comercial.
 
@@ -85,7 +85,7 @@ Resumen, PIPELINE AJUSTADO 2026 y Forecast Actuales 4Q). Es una **proyección** 
   monto fijo por tramo de días de mora, configurado por entidad y causado en la noche (ver
   [creditopx-portfolio-servicing](creditopx-portfolio-servicing/rules.md#gasto-de-cobranza-por-días-de-mora)).
   ⚠ Como en CreditopX el capital es del comercio, no está claro qué parte de esos cobros e intereses queda para
-  CreditOp: el Excel sólo pone un monto fijo por mes.
+  Creditop: el Excel sólo pone un monto fijo por mes.
 - **Cómo proyecta la comisión del agregador:** `desembolsos del agregador × share TX × ~1,2 %`. El «share TX» es la
   parte del volumen del comercio que va por entidades que pagan comisión (Sonría: 35 %), y el 1,2 % es una
   comisión promedio de las entidades (1,5 % en el pipeline de comercios nuevos). `forecast` lo reemplazó por la
@@ -123,7 +123,7 @@ Lo que Miguel escuchó del equipo (2026-11-02), contrastado con lo que ya está 
   score, y una consulta de consejos al mes [código: [creditop-mobile](creditop-mobile/rules.md#salud-financiera-gratuita-y-premium)].
   Es la línea «App» del Excel.
 - **Meses sin intereses por comprar con el código de la app:** existe, y es un **costo**, no un ingreso. Con un
-  programa de beneficio, CreditOp le paga a la entidad el interés corriente de las primeras cuotas (3 por
+  programa de beneficio, Creditop le paga a la entidad el interés corriente de las primeras cuotas (3 por
   defecto); un programa puede exigir que el crédito venga de canjear el código de la app. Además, la primera
   compra con el código regala 3 meses de premium [código: [creditopx-portfolio-servicing](creditopx-portfolio-servicing/rules.md#subsidio-de-intereses-creditop),
   [client-code-redemption](client-code-redemption/rules.md)]. Sirve para atraer clientes a la app, que después
@@ -132,7 +132,7 @@ Lo que Miguel escuchó del equipo (2026-11-02), contrastado con lo que ya está 
   sin rastro en el código leído. Puede explicar parte de los acuerdos en 0 %.
 - **Pendiente de preguntar a comercial:** por qué tantos acuerdos del agregador están en 0 % (no hay seguimiento
   ni en el Excel ni en `forecast`), qué es «IC», y qué parte de los intereses y la cobranza de CreditopX queda
-  para CreditOp. Confluence no contesta ninguna de las tres (buscado el 2026-11-02).
+  para Creditop. Confluence no contesta ninguna de las tres (buscado el 2026-11-02).
 
 ### Lo que dice Confluence (leído el 2026-11-02)
 
@@ -148,9 +148,9 @@ Lo que Miguel escuchó del equipo (2026-11-02), contrastado con lo que ya está 
 - **`lenders_by_allieds.comission_percentage` es del convenio comercio–entidad** («3.4 · Partner Management» y
   «6.5 · Red comercial»): el convenio se firma entre el comercio y la entidad, y fija la comisión, costos
   administrativos, seguros, fondo de garantía, IVA, cuota inicial y el subsidio de intereses que paga el comercio.
-  Inferencia sin confirmar: es lo que el comercio le paga a la entidad, no lo que gana CreditOp. Explicaría que
-  Welli con Sonría figure con 9 % ahí y con 1 % en la planilla de tarifas de CreditOp.
-- **Hay dos subsidios de intereses:** el que paga CreditOp, que es una promoción del producto de crédito
+  Inferencia sin confirmar: es lo que el comercio le paga a la entidad, no lo que gana Creditop. Explicaría que
+  Welli con Sonría figure con 9 % ahí y con 1 % en la planilla de tarifas de Creditop.
+- **Hay dos subsidios de intereses:** el que paga Creditop, que es una promoción del producto de crédito
   (`creditop_interest_subsidy`), y el que paga el comercio, que va en el convenio.
 - **Salud Financiera es la línea de negocio para el consumidor final** («6.6 · Salud financiera y beneficios»),
   con su propio modelo de ingresos: la suscripción, más el beneficio por comprar con CreditopX. El precio y las
@@ -168,7 +168,7 @@ Del CRM de 2024 (PIP); conviene contrastarlo con Confluence o comercial antes de
 - Objeciones típicas: no quieren costo fijo por punto, el desembolso lento de algunas entidades
   (más de 8 días pesa más que la comisión), papeleo; la competencia citada es Addi (4–6,5 %), Brilla,
   Sufi y Welli (5 %).
-- Shopify aprobó a CreditOp como Payments App con revenue share de 0,5 % del GMV (CACM-157).
+- Shopify aprobó a Creditop como Payments App con revenue share de 0,5 % del GMV (CACM-157).
 
 ## Decisiones de producto que explican el código
 

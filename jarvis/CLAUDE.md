@@ -6,7 +6,7 @@
 > como **flujo**: un JSON en
 > `jarvis/flows/` que se **reproduce** navegando de nuevo (con sus datos precargados, parando donde tiene que
 > actuar la persona) o se **enseña** paso a paso. El login lo hacés **a mano**. Leer o investigar páginas
-> públicas NO es para esto: Claude lo hace mejor directo. No es el harness: el wizard de CreditOp con datos de
+> públicas NO es para esto: Claude lo hace mejor directo. No es el harness: el wizard de Creditop con datos de
 > dominio se prueba allá.
 >
 > Se llamó **navegador** hasta el 2026-11-07 (`navegador/`, `bin/navegador`, `make navegador`, `NAVEGADOR_*`): una

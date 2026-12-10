@@ -11,7 +11,7 @@ jira_title: ""
 
 ## Objetivo
 
-Lo transversal del playground compartido: cómo se construyen y se despliegan sus herramientas, el home, el CLI `playground` y el acceso. Del playground COMPARTIDO de la compañía (`Creditop-SAS/playground`, clonado en `~/Desktop/CREDITOP/github/playground`): es de CreditOp, pero por ahora se trabaja en local y sin Jira. Cada herramienta de ese repo tiene su tarea (`canon`, `cuadrilla`, `tracer`, `forecast`…); lo del playground PERSONAL de Miguel está en `miguel`.
+Lo transversal del playground compartido: cómo se construyen y se despliegan sus herramientas, el home, el CLI `playground` y el acceso. Del playground COMPARTIDO de la compañía (`Creditop-SAS/playground`, clonado en `~/Desktop/CREDITOP/github/playground`): es de Creditop, pero por ahora se trabaja en local y sin Jira. Cada herramienta de ese repo tiene su tarea (`canon`, `cuadrilla`, `tracer`, `forecast`…); lo del playground PERSONAL de Miguel está en `miguel`.
 
 ## Dónde se toca
 

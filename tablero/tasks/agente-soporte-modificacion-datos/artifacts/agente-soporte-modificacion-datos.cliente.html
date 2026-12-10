@@ -1198,7 +1198,7 @@
       <div class="ph-head">
         <div class="avatar">🤖</div>
         <div>
-          <div class="ph-who">CreditOp</div>
+          <div class="ph-who">Creditop</div>
           <div class="ph-sub" id="st-a">en línea</div>
         </div>
         <div class="ph-role">Cliente</div>
@@ -1298,10 +1298,10 @@
       // teléfono en la mano, no probó nada. Con un celular robado, un «¡Hola María Fernanda!» ya
       // entrega un dato. El nombre se usa recién después del OTP (s4).
       text: (r) => {
-        if (!REAL()) return `Hola 👋 Soy el asistente de <b>CreditOp</b>.<br><br>Antes de nada tengo que confirmar que eres tú. ¿Me pasas tu número de cédula?`;
+        if (!REAL()) return `Hola 👋 Soy el asistente de <b>Creditop</b>.<br><br>Antes de nada tengo que confirmar que eres tú. ¿Me pasas tu número de cédula?`;
         if (!r || !r.ok) return `⚠ <b>Este número no está registrado.</b><span class="kv">${
           r ? "HTTP " + r.status + "\n" + ((r.json.errors && r.json.errors.error_code) || "") : "sin respuesta"}</span>El canal corta acá: el número ES el primer factor.`;
-        return `Hola 👋 Soy el asistente de <b>CreditOp</b>.<br><br>Antes de nada tengo que confirmar que eres tú. ¿Me pasas tu número de cédula?`;
+        return `Hola 👋 Soy el asistente de <b>Creditop</b>.<br><br>Antes de nada tengo que confirmar que eres tú. ¿Me pasas tu número de cédula?`;
       },
       input: { value: "1032456789", ph: "Número de cédula" }
     },
@@ -1599,7 +1599,7 @@
     const n = document.createElement("div");
     n.className = "sms"; n.id = "sms";
     n.innerHTML = `<div class="hd">💬 <b>Mensajes</b> · ahora</div>` +
-      `<div class="bd">CreditOp: tu código es <span class="code">${code}</span>. No lo compartas con nadie.</div>` +
+      `<div class="bd">Creditop: tu código es <span class="code">${code}</span>. No lo compartas con nadie.</div>` +
       `<div class="via">llega por SMS — deja la prueba de que el cambio lo autorizó su dueño</div>`;
     chats.a.parentElement.appendChild(n);
   }
@@ -1916,7 +1916,7 @@
       // pedirle una cédula a alguien a quien no vamos a poder atender. Y decirle eso no filtra nada —
       // es su propio número.
       CONV.d.nombre = (r.json.data || {}).first_name;   // guardado, no mostrado
-      await dice("Hola 👋 Soy el asistente de <b>CreditOp</b>.<br><br>Antes de nada tengo que confirmar que sos vos. ¿Me pasás tu número de cédula?");
+      await dice("Hola 👋 Soy el asistente de <b>Creditop</b>.<br><br>Antes de nada tengo que confirmar que sos vos. ¿Me pasás tu número de cédula?");
       pedirTexto("Tu número de cédula");
       CONV.fase = "cedula";
     },

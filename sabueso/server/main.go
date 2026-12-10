@@ -1,9 +1,9 @@
-// Sabueso: la API de la app (sabueso/, :5245). Encuentra comercios que todavía no venden a crédito con CreditOp (y
+// Sabueso: la API de la app (sabueso/, :5245). Encuentra comercios que todavía no venden a crédito con Creditop (y
 // entidades que no están integradas), dice por qué encajan y lleva la relación con cada uno hasta que entra, o hasta
 // que Miguel se la pasa a alguien. Es sólo de Miguel: no tiene usuarios ni login. La interfaz (:5244) la muestra en
 // Cockpit. El planteamiento y lo medido: tarea 136 del tablero (tablero/tasks/sabueso).
 //
-// Lo que Sabueso no hace: escribirle a nadie (redacta; envía una persona), escribir en una base de CreditOp (prod se
+// Lo que Sabueso no hace: escribirle a nadie (redacta; envía una persona), escribir en una base de Creditop (prod se
 // lee) ni guardar datos personales en masa (el correo y el teléfono son los PÚBLICOS de la empresa).
 package main
 
@@ -422,6 +422,56 @@ func routes() *http.ServeMux {
 				}
 			}
 			return errNotFound
+		})
+		reply(w, err)
+	})
+
+	// El mensaje para la primera conversación: lo escribe Claude en la conversación con Miguel y lo guarda
+	// `bin/sabueso message`; la app lo muestra con «Copiar». Sabueso no lo envía.
+	mux.HandleFunc("PUT /api/companies/{id}/message", func(w http.ResponseWriter, r *http.Request) {
+		var m Message
+		if !decode(w, r, &m) {
+			return
+		}
+		m.To, m.Channel, m.Subject, m.Body = strings.TrimSpace(m.To), strings.TrimSpace(m.Channel), strings.TrimSpace(m.Subject), strings.TrimSpace(m.Body)
+		if !validMessageChannel[m.Channel] {
+			writeErr(w, 400, errors.New("el canal es email, whatsapp, phone, web o linkedin"))
+			return
+		}
+		if m.Body == "" || m.To == "" {
+			writeErr(w, 400, errors.New("faltan el texto o para quién"))
+			return
+		}
+		if m.Channel != "email" {
+			m.Subject = ""
+		}
+		m.At = now()
+		_, err := withState(func(st *State) error {
+			c := find(st, r.PathValue("id"))
+			if c == nil {
+				return errNotFound
+			}
+			verb := "Mensaje escrito"
+			if c.Message != nil {
+				verb = "Mensaje reescrito"
+			}
+			c.Message = &m
+			c.log("note", verb+" para "+m.To+" ("+m.Channel+")")
+			return nil
+		})
+		reply(w, err)
+	})
+	mux.HandleFunc("DELETE /api/companies/{id}/message", func(w http.ResponseWriter, r *http.Request) {
+		_, err := withState(func(st *State) error {
+			c := find(st, r.PathValue("id"))
+			if c == nil {
+				return errNotFound
+			}
+			if c.Message != nil {
+				c.Message = nil
+				c.log("note", "Mensaje borrado")
+			}
+			return nil
 		})
 		reply(w, err)
 	})

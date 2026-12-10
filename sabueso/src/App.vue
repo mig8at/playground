@@ -1,5 +1,5 @@
 <script setup>
-/* SABUESO: encontrar comercios (y entidades) que todavía no trabajan con CreditOp y llevar la relación con cada uno.
+/* SABUESO: encontrar comercios (y entidades) que todavía no trabajan con Creditop y llevar la relación con cada uno.
  *
  * Las regiones del workbench (tablero/tasks/sabueso: la maqueta):
  *   - sidebar: dos vistas apiladas, Comercios y Entidades, agrupadas por etapa en el orden del embudo. Prospectos por
@@ -236,8 +236,8 @@ const CH_ICON = { email: 'send', phone: 'audio', whatsapp: 'comment', form: 'edi
 const FIT_RANK = { proposals: 0, commercial: 1, general: 2 }
 const CH_RANK = { email: 0, whatsapp: 1, phone: 2, form: 3 }
 const sortedContacts = (c) => [...(c.research?.contacts || [])].sort((a, b) => FIT_RANK[a.fit] - FIT_RANK[b.fit] || CH_RANK[a.channel] - CH_RANK[b.channel])
-const reachIcon = (c) => (c.research?.contacts.length ? CH_ICON[sortedContacts(c)[0].channel] : 'eye-off')
-const reachTitle = (c) => { const b = sortedContacts(c)[0]; return b ? `${CHANNEL[b.channel]} ${b.value} · ${FIT[b.fit]}` : 'Sin canal público' }
+const reachIcon = (c) => { const w = waysOf(c)[0]; return w ? WAY[w.kind][0] : 'eye-off' }
+const reachTitle = (c) => { const w = waysOf(c)[0]; return w ? `${WAY[w.kind][1]} ${w.value} · ${w.who}` : 'Sin canal público' }
 // Un formulario: su URL si la trae el valor; si no, la página donde está.
 const formUrl = (ct) => (ct.value.match(/https?:\/\/\S+/) || [ct.source])[0].replace(/[)'.,]+$/, '')
 const contactHref = (ct) => ct.channel === 'form' ? formUrl(ct) : ({ email: `mailto:${ct.value}`, phone: `tel:${ct.value.replace(/[^+\d]/g, '')}`, whatsapp: `https://wa.me/${ct.value.replace(/\D/g, '')}` }[ct.channel] || ct.source)
@@ -252,16 +252,44 @@ const ACT_ICON = { research: 'search', note: 'comment', call: 'audio', email: 's
 const ACT_KINDS = [['call', 'Llamada'], ['email', 'Correo'], ['meeting', 'Reunión'], ['note', 'Nota']]
 const hostOf = (u) => { try { return new URL(u).hostname.replace(/^www\./, '') } catch { return u } }
 // Los comercios que tienen al menos un canal, del que más encaja al que menos; el elegido es el de la ruta o el primero.
-const reachable = computed(() => companies.value.filter((c) => c.kind === 'merchant' && c.research?.contacts?.length).sort((a, b) => b.fit - a.fit || a.name.localeCompare(b.name, 'es')))
+const reachable = computed(() => companies.value.filter((c) => c.kind === 'merchant' && waysOf(c).length).sort((a, b) => b.fit - a.fit || a.name.localeCompare(b.name, 'es')))
 const picked = computed(() => (route.value.view === 'company' && reachable.value.find((c) => c.id === route.value.id)) || reachable.value[0] || null)
 // Los países, en el orden del sidebar. Colombia sale del registro mercantil; Perú, de lo que encuentra Claude.
 const COUNTRIES = [{ id: 'CO', name: 'Colombia', tax: 'NIT' }, { id: 'PE', name: 'Perú', tax: 'RUC' }]
 const countryOf = (c) => COUNTRIES.find((x) => x.id === (c.country || 'CO')) || COUNTRIES[0]
 const byCountry = (id) => reachable.value.filter((c) => (c.country || 'CO') === id)
 // El detalle de una entidad, al pasar el mouse: si la tenemos, qué países activaría y dónde opera.
-const lenderTitle = (l) => [l.have ? 'Ya trabaja con CreditOp' : 'Todavía no trabaja con CreditOp',
+const lenderTitle = (l) => [l.have ? 'Ya trabaja con Creditop' : 'Todavía no trabaja con Creditop',
   l.activates.length ? `Activaría: ${l.activates.join(', ')}` : 'No activa países nuevos',
   `Opera en: ${l.countries.map((c) => c.country + (c.unconfirmed ? ' (sin confirmar)' : '')).join(', ')}`].join('\n')
+// ── por dónde llegar: UNA lista de canales, para cualquier empresa ──
+// Primero lo de quien decide (su correo, teléfono o LinkedIn: un nombre sin canal no se muestra). Después la empresa,
+// sólo el mejor canal de cada tipo (tres teléfonos generales no suman), y la web —el formulario o, si no hay otro
+// canal, el sitio—, que la tienen casi todas aunque no publiquen nada más (Dismerca).
+const WAY = { email: ['send', 'Correo'], whatsapp: ['comment', 'WhatsApp'], phone: ['audio', 'Teléfono'], web: ['globe', 'Web'], linkedin: ['external', 'LinkedIn'] }
+const telHref = (v) => `tel:${v.replace(/[^+\d]/g, '')}`
+function waysOf(c) {
+  const out = []
+  for (const p of sortedPeople(c)) {
+    const who = `${p.name} · ${p.role}`
+    if (p.email) out.push({ kind: 'email', value: p.email, href: `mailto:${p.email}`, who, person: p, source: p.contactSource })
+    if (p.phone) out.push({ kind: 'phone', value: p.phone, href: telHref(p.phone), who, person: p, source: p.contactSource })
+    if (p.profile) out.push({ kind: 'linkedin', value: p.name, href: p.profile, who: p.role, person: p, source: hostOf(p.profile) })
+  }
+  const seen = new Set()
+  for (const ct of sortedContacts(c)) {
+    const kind = ct.channel === 'form' ? 'web' : ct.channel
+    if (seen.has(kind)) continue
+    seen.add(kind)
+    out.push({ kind, value: kind === 'web' ? `Formulario · ${hostOf(formUrl(ct))}` : ct.value, href: contactHref(ct), who: ct.area ? `La empresa · ${ct.area}` : 'La empresa', fit: ct.fit, source: hostOf(ct.source) })
+  }
+  if (!seen.size && c.website) out.push({ kind: 'web', value: hostOf(c.website), href: c.website, who: 'La empresa · su sitio', fit: 'general', source: '' })
+  return out
+}
+async function copyMessage(m) {
+  const text = m.subject ? `${m.subject}\n\n${m.body}` : m.body
+  try { await navigator.clipboard.writeText(text); toast('Mensaje copiado', { description: 'Pegalo en el canal y mandalo vos.' }) } catch (err) { toast('No se pudo copiar', { description: err.message, kind: 'destructive' }) }
+}
 const PERSON_FIT = { decides: 'decide', influences: 'influye', other: 'otro' }
 const sortedPeople = (c) => [...(c.people?.people || [])].sort((a, b) => ['decides', 'influences', 'other'].indexOf(a.fit) - ['decides', 'influences', 'other'].indexOf(b.fit))
 const logOf = (c) => [...c.activities].reverse()
@@ -349,8 +377,8 @@ onBeforeUnmount(() => {
           <div v-if="loaded && !byCountry(co.id).length" class="side-empty">Ninguno con canal todavía: <code>bin/sabueso hunt --country {{ co.id }}</code>.</div>
         </template>
         <div v-if="apiError" class="side-empty late">{{ apiError }}</div>
-        <!-- Al fondo: las entidades que llevarían a CreditOp a otros países, de la que más activa a la que menos. En
-             gris las que todavía no trabajan con CreditOp. Sólo para tenerlas pendientes. -->
+        <!-- Al fondo: las entidades que llevarían a Creditop a otros países, de la que más activa a la que menos. En
+             gris las que todavía no trabajan con Creditop. Sólo para tenerlas pendientes. -->
         <div v-if="lenders.length" class="side-bottom">
           <div class="region-head group"><span>Entidades</span><span class="count">{{ lenders.length }}</span></div>
           <div v-for="l in lenders" :key="l.name" class="row lender" :class="{ missing: !l.have }" :title="lenderTitle(l)">
@@ -384,33 +412,36 @@ onBeforeUnmount(() => {
       </div></div></div>
     </main>
 
-    <aside v-show="shown.aux" class="auxiliarybar" aria-label="Cómo contactarlo">
+    <aside v-show="shown.aux" class="auxiliarybar" aria-label="Por dónde llegar">
       <div class="rsz rsz-edge-left" v-resize="auxResize"></div>
-      <div class="region-head"><span>Contacto</span></div>
+      <div class="region-head"><span>Por dónde llegar</span><span class="count">{{ picked ? waysOf(picked).length : 0 }}</span></div>
+      <!-- Una lista de canales (waysOf): lo de quien decide arriba, después el mejor canal de la empresa de cada tipo. -->
       <div v-if="picked" :key="picked.id" class="region-body">
-        <!-- Quién decide (server/people.go): nombres y cargos públicos, con su fuente; sin abrir LinkedIn. -->
-        <template v-if="picked.people?.people?.length">
-          <div class="region-head group"><span>Quién decide</span><span class="count">{{ picked.people.people.length }}</span></div>
-          <div v-for="p in sortedPeople(picked)" :key="p.name" class="person" :title="p.evidence">
-            <span class="ui-icon" data-icon="person" aria-hidden="true"></span>
-            <span class="contact-body">
-              <span class="contact-value">{{ p.name }}</span>
-              <span class="contact-area">{{ p.role }}</span>
-              <span class="contact-source"><a :href="p.source" target="_blank" rel="noopener">{{ hostOf(p.source) }}</a><template v-if="p.profile"> · <a :href="p.profile" target="_blank" rel="noopener">perfil</a></template></span>
-            </span>
-            <span class="badge badge-xs" :class="p.fit === 'decides' ? '' : 'badge-outline'">{{ PERSON_FIT[p.fit] || p.fit }}</span>
-          </div>
-        </template>
-        <div class="region-head group"><span>Cómo contactarlo</span><span class="count">{{ picked.research?.contacts?.length || 0 }}</span></div>
-        <a v-for="ct in sortedContacts(picked)" :key="ct.channel + ct.value" class="contact" :href="contactHref(ct)" target="_blank" rel="noopener">
-          <span class="ui-icon" :data-icon="CH_ICON[ct.channel]" aria-hidden="true"></span>
+        <a v-for="w in waysOf(picked)" :key="w.kind + w.value" class="contact" :class="{ direct: w.person }" :href="w.href" target="_blank" rel="noopener" :title="w.person?.evidence || ''">
+          <span class="ui-icon" :data-icon="WAY[w.kind][0]" :aria-label="WAY[w.kind][1]"></span>
           <span class="contact-body">
-            <span class="contact-value">{{ ct.channel === 'form' ? `Formulario · ${hostOf(formUrl(ct))}` : ct.value }}</span>
-            <span class="contact-area">{{ CHANNEL[ct.channel] }} · {{ ct.area }}</span>
-            <span class="contact-source">{{ hostOf(ct.source) }}</span>
+            <span class="contact-value">{{ w.value }}</span>
+            <span class="contact-area">{{ w.who }}</span>
+            <span v-if="w.source" class="contact-source">{{ w.source }}</span>
           </span>
-          <span class="badge badge-xs" :class="ct.fit === 'proposals' ? '' : 'badge-outline'">{{ FIT[ct.fit] }}</span>
+          <span v-if="w.person" class="badge badge-xs" :class="w.person.fit === 'decides' ? '' : 'badge-outline'">{{ PERSON_FIT[w.person.fit] || w.person.fit }}</span>
+          <span v-else-if="w.fit !== 'general'" class="badge badge-xs" :class="w.fit === 'proposals' ? '' : 'badge-outline'">{{ FIT[w.fit] }}</span>
         </a>
+        <p v-if="!waysOf(picked).length" class="channels-hint">Sin un canal: ni correo, ni WhatsApp, ni teléfono, ni web.</p>
+        <!-- El mensaje para esta marca, al fondo: se copia y lo manda Miguel; Sabueso no envía nada. -->
+        <section v-if="picked.message" class="message" aria-label="Mensaje para el comercio">
+          <div class="region-head group"><span>Mensaje</span></div>
+          <div class="message-to">
+            <span class="ui-icon" :data-icon="(WAY[picked.message.channel] || WAY.web)[0]" aria-hidden="true"></span>
+            <span>Para {{ picked.message.to }} · {{ (WAY[picked.message.channel] || WAY.web)[1] }}</span>
+          </div>
+          <div v-if="picked.message.subject" class="message-subject">{{ picked.message.subject }}</div>
+          <p class="message-body">{{ picked.message.body }}</p>
+          <div class="message-foot">
+            <button type="button" class="btn btn-sm" @click="copyMessage(picked.message)"><span class="ui-icon" data-icon="copy" aria-hidden="true"></span>Copiar</button>
+            <span>Escrito por Claude el {{ shortDate(picked.message.at) }}</span>
+          </div>
+        </section>
       </div>
     </aside>
 
@@ -551,7 +582,7 @@ onBeforeUnmount(() => {
         </section>
         <section class="block">
           <h2>Sectores</h2>
-          <p class="muted">Lo que cada sector origina hoy en CreditOp (prod, últimos 180 días){{ measuredAt ? `, medido el ${shortDate(measuredAt)} a las ${clock(measuredAt)}` : '' }}. El encaje del ticket sale de ahí.
+          <p class="muted">Lo que cada sector origina hoy en Creditop (prod, últimos 180 días){{ measuredAt ? `, medido el ${shortDate(measuredAt)} a las ${clock(measuredAt)}` : '' }}. El encaje del ticket sale de ahí.
             <button type="button" class="btn-link" :disabled="measuring" @click="remeasure">{{ measuring ? 'Midiendo…' : 'Volver a medir' }}</button></p>
           <div v-if="measureError" class="alert alert-warn"><div class="alert-desc">No se pudo medir en prod: {{ measureError }}</div></div>
           <table class="table">
@@ -586,7 +617,7 @@ onBeforeUnmount(() => {
           <div v-if="disc.busy" class="region-progress" aria-hidden="true"></div>
           <div v-if="!disc.list && !disc.busy" class="empty"><div class="empty-head">
             <div class="empty-title">Buscar comercios en el registro mercantil</div>
-            <div class="empty-desc">Las empresas del sector con más establecimientos activos: cada establecimiento es un punto de venta. Se descartan las que ya son comercio de CreditOp, por NIT y por nombre.</div>
+            <div class="empty-desc">Las empresas del sector con más establecimientos activos: cada establecimiento es un punto de venta. Se descartan las que ya son comercio de Creditop, por NIT y por nombre.</div>
           </div><button type="button" class="btn" @click="runDiscover()">Buscar en {{ sectorName(disc.sector) }}</button></div>
           <template v-else-if="disc.list">
             <p class="muted">{{ plural(discShown.length, 'empresa', 'empresas') }} de {{ sectorName(disc.sector) }} con {{ disc.minPoints }} o más establecimientos activos. Fuente: {{ disc.source }}.</p>
@@ -600,7 +631,7 @@ onBeforeUnmount(() => {
                   <td class="num">{{ c.renewed }}</td>
                   <td class="num">{{ c.fit }}</td>
                   <td class="num">
-                    <span v-if="c.client" class="badge badge-secondary" :title="`En CreditOp: ${c.client}`">ya es cliente</span>
+                    <span v-if="c.client" class="badge badge-secondary" :title="`En Creditop: ${c.client}`">ya es cliente</span>
                     <a v-else-if="c.tracked" class="btn btn-sm btn-ghost" :href="`#/c/${c.tracked}`">Abrir</a>
                     <button v-else type="button" class="btn btn-sm btn-outline" @click="track(c)">Agregar</button>
                   </td>
@@ -699,7 +730,7 @@ onBeforeUnmount(() => {
       <span>{{ apiError || (SHOW_LENDERS ? `${plural(count('merchant'), 'comercio', 'comercios')} · ${plural(count('lender'), 'entidad', 'entidades')}` : plural(count('merchant'), 'comercio', 'comercios')) }}</span>
       <span v-if="overdueCount" class="late">{{ plural(overdueCount, 'paso vencido', 'pasos vencidos') }}</span>
       <span v-if="sellingCount">{{ sellingCount }} vendiendo o en producción</span>
-      <span v-if="clientCount">{{ clientCount }} clientes de CreditOp descartados al buscar</span>
+      <span v-if="clientCount">{{ clientCount }} clientes de Creditop descartados al buscar</span>
       <div class="layout-controls" role="group" aria-label="Tema y regiones visibles">
         <button ref="themeToggle" type="button" class="region-action theme-toggle"><span class="ui-icon" aria-hidden="true"></span></button>
         <button type="button" class="region-action" :aria-pressed="!!shown.sidebar" title="Mostrar u ocultar las listas" aria-label="Mostrar u ocultar las listas" @click="toggle('sidebar', sidebarOpen)"><span class="ui-icon" data-icon="sidebar" aria-hidden="true"></span></button>

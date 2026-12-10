@@ -2,13 +2,13 @@
   "version": 1,
   "title": "Infraestructura: cómo se propone y se aplica un cambio",
   "summary": "Repo infrastructure: PR por rama, un ambiente por PR (development y luego prod), sin plan ni apply local, apply manual desde main, reglas del PR, cómo se publica una ruta en el API Gateway y qué backend elige cada ruta en development.",
-  "reviewedAt": "2026-11-25T14:12:19+00:00",
+  "reviewedAt": "2026-12-04T19:53:25+00:00",
   "sources": [
     {
       "repo": "infrastructure",
       "path": "README.md",
-      "commit": "3931221c96d76b06309fb6c4bcecbe26e978c8b6",
-      "blob": "3e363078ae4de6bc59531008e4f48f5911877276",
+      "commit": "187c623b7d61d4cfb070d02af9966bab019cb21c",
+      "blob": "8855599cc2430e93caf7ab33539c5b4ca6d12d61",
       "sections": [
         "que-es-el-repo-y-que-cuentas-maneja",
         "un-cambio-entra-por-pr-development-e-internal-se-aplican-al-mergear-prod-a-mano",
@@ -31,8 +31,8 @@
     {
       "repo": "infrastructure",
       "path": ".github/workflows/production.yml",
-      "commit": "fe94df2045ff2f62f3e73cfd55cdb9d0046e2e1c",
-      "blob": "6b16fdc12b4dc907078b9e19bd1e2fd28c975237",
+      "commit": "187c623b7d61d4cfb070d02af9966bab019cb21c",
+      "blob": "bb2bda0294620d8802925a2b8ef86d211538f6de",
       "sections": [
         "un-cambio-entra-por-pr-development-e-internal-se-aplican-al-mergear-prod-a-mano"
       ]
@@ -40,8 +40,8 @@
     {
       "repo": "infrastructure",
       "path": "environments/development/api-gateway/terragrunt.hcl",
-      "commit": "1fcd9c0604cca8eeab7eeecf3cdf9e580c2e702f",
-      "blob": "c21e578ae8d8113c168f0da5a14ad1070ad0baf5",
+      "commit": "386800d2c620f77699ef5fcee1525d729ba37d5c",
+      "blob": "d8676960224e5cce7faa09a46dfc81dade536690",
       "sections": [
         "publicar-una-ruta-en-el-api-gateway",
         "en-development-cada-ruta-elige-su-backend"
@@ -50,8 +50,8 @@
     {
       "repo": "infrastructure",
       "path": "environments/prod/api-gateway/terragrunt.hcl",
-      "commit": "56e08e45a08e9f32754e85b81a9fbdede89190d3",
-      "blob": "b6f7da1147a28526b2b123e082b27f368f256e9b",
+      "commit": "6401b29de015c80a93cb9fbc52aebd492f8fd810",
+      "blob": "784ed158ddb393b341cb0a578ad8b82bc88f61fd",
       "sections": [
         "publicar-una-ruta-en-el-api-gateway",
         "en-development-cada-ruta-elige-su-backend"

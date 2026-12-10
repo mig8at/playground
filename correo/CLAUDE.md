@@ -33,8 +33,9 @@ arriba (lee cada minuto) y si no, de lo guardado; `read` y `search` van directo 
 | `bin/correo noreply <id> [--undo]` | «no hace falta responder»: un acuse automático deja de figurar como por responder |
 | `bin/correo refresh` | que lo de fondo lea ya |
 
-**Los seguimientos de hoy** (2026-11-13): `shopify` (`from:support@shopify.com OR from:paymentspartners@shopify.com`, el
-ticket 72090155) y `vtex` (`{from:vtexhelp.zendesk.com from:vtex.com} -from:ct.vtex.com.br`, el ticket #1484435 de la
+**Los seguimientos de hoy** (2026-11-13): `shopify` (`{from:support@shopify.com from:paymentspartners@shopify.com from:noreply@shopify.com} OR
+(from:viviana@creditop.com shopify)`: el ticket 72090155 y, desde el 2026-12-01, la revisión de la App Store, que Shopify
+manda a soporte@creditop.com y Viviana le reenvía a Miguel) y `vtex` (`{from:vtexhelp.zendesk.com from:vtex.com} -from:ct.vtex.com.br`, el ticket #1484435 de la
 homologación). ⚠ **El soporte de VTEX escribe desde Zendesk** (`support@vtexhelp.zendesk.com`), no desde `vtex.com`:
 con `from:vtex.com` la homologación no salía y la lista quedaba vacía, lo que se lee igual que «no contestaron».
 

@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Solicitud: estados, cierre y guardas contra el retroceso",
   "summary": "El catálogo de estados de user_requests con sus ids anotados y por qué se lee por nombre, qué estados cierran una solicitud en cada monolito, la cancelación en cascada de solicitudes CreditopX hermanas al autorizar y safeCancel, la guarda de 11 y 8 que vive en el grupo de rutas (y el desembolso IMEI que la saltea), el 11 confirmado antes de radicar en originación delegada, el webhook tardío contra Autorizada, la gestión manual del comercio, una solicitud por pedido en ecommerce, Nequi (y que nadie le pregunta el estado cuando se cierra la pantalla) y los links que vencen.",
-  "reviewedAt": "2026-11-26T18:30:00+00:00",
+  "reviewedAt": "2026-12-01T13:48:11+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -238,8 +238,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "modules/loan-request-wizard/lenders-marketplace/src/lib/domain/constants/lender.constants.ts",
-      "commit": "5026d80e45b74cfc0230e4544800cb60d333f14f",
-      "blob": "d79f612f06d6575476ea891e05c319eea08de900",
+      "commit": "e7ab1173b15d7bb395f63eb6328ed5545d426b34",
+      "blob": "2a36e125af1b0f2dc4f772d428d3bdb328dee8fa",
       "sections": [
         "nequi-un-pago-de-contado-que-puede-salir-de-autorizada"
       ]
@@ -283,8 +283,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Http/Controllers/Customer/ContinueUserFlowController.php",
-      "commit": "523fde4afd87096a30e58df742a5ab79fa673b7d",
-      "blob": "8eb7c056225ad2cf1ced7b2e3fdf44176398e29b",
+      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
+      "blob": "73404194317451615c0ed00745f72cf7c6af618c",
       "sections": [
         "links-que-vencen-continuacion-y-aprobacion-manual"
       ]

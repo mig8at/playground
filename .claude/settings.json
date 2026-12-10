@@ -26,6 +26,7 @@
     "              que comparten este worktree. Salida: I_CHECKED_THE_INDEX=1, después de mirar el índice.",
     "PreToolUse  · vault-guard (Bash|Read|Grep): niega `pg vault get|env --reveal` y todo lo que nombre la llave",
     "              personal: una sesión de Claude usa las llaves con `pg vault run`, sin ver los valores.",
+    "PreToolUse  · brand-name (Write|Edit|MultiEdit|NotebookEdit|Bash): frena escribir el nombre de la compañía con la «O» mayúscula; va «Creditop». Deja pasar buscarlo (grep) y corregirlo (s/…/Creditop/)",
     "",
     "",
     "PostToolUse · task-lint (Write|Edit): al escribir tablero/tasks/<slug>/task.md corre `tasks -lint`.",
@@ -109,6 +110,18 @@
             "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/run",
             "args": [
               "vault-guard"
+            ]
+          }
+        ]
+      },
+      {
+        "matcher": "Write|Edit|MultiEdit|NotebookEdit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/run",
+            "args": [
+              "brand-name"
             ]
           }
         ]

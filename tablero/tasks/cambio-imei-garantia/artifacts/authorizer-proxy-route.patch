@@ -1,0 +1,546 @@
+From 3be9eea88e43e13dd7e6b10b71623bf527fd3a89 Mon Sep 17 00:00:00 2001
+From: Miguel Ochoa <miguel.ochoa@creditop.com>
+Date: Thu, 3 Dec 2026 16:56:35 -0500
+Subject: [PATCH 1/2] feat(authz): resolve wildcard gateway routes by method
+ and path
+
+A gateway route ending in {proxy+} (ANY /legacy-api/backoffice/{proxy+}) carries the same
+routeKey for every endpoint under its prefix. The authorizer now resolves it with the request
+method and pathParameters.proxy against the route table patterns, with API Gateway's priority
+(literal segment over parameter), and takes the resource id from the matched pattern.
+No match is still a deny (unknown_route); a path with ., .., an empty segment or an encoded / or \
+is denied (unsafe_path). Explicit routes decide as before.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ README.md                |  12 +++-
+ index.js                 |   9 ++-
+ src/authz/decide.js      |  27 +++++++-
+ src/authz/index.js       |   1 +
+ src/authz/proxyRoute.js  | 112 +++++++++++++++++++++++++++++++
+ test/proxy-route.test.js | 139 +++++++++++++++++++++++++++++++++++++++
+ 6 files changed, 293 insertions(+), 7 deletions(-)
+ create mode 100644 src/authz/proxyRoute.js
+ create mode 100644 test/proxy-route.test.js
+
+diff --git a/README.md b/README.md
+index 45b0aeb..8d0e4b0 100644
+--- a/README.md
++++ b/README.md
+@@ -101,12 +101,22 @@ en modo HTTP API v2 decide además de validar el token:
+    staff autenticado. Con `ROUTES_URL` la tabla se lee de donde la publica el release de
+    `authz-policies` (ver abajo); sin ella, la copia empaquetada `authz/routes.json`
+    (`npm run routes:sync`).
++
++   **Ruta comodín.** Si la ruta del gateway termina en `{proxy+}` (`ANY /legacy-api/backoffice/{proxy+}`),
++   el routeKey es el mismo para todos los endpoints del prefijo: el permiso se busca con el método
++   (`requestContext.http.method`) y el path (`pathParameters.proxy`) contra los patrones de la
++   tabla, con la prioridad de API Gateway (segmento por segmento, el literal le gana al parámetro),
++   y el id del recurso sale del patrón que encajó. Lo que no encaja → Deny (`unknown_route`); un
++   path con `.`, `..`, un segmento vacío o un `/` o `\` codificado → Deny (`unsafe_path`), porque
++   el backend podría normalizarlo a otro endpoint. El registro de la decisión suma `matched_route`.
+ 3. **Veredicto**: `POST {CERBOS_URL}/api/check/resources` con el principal, el recurso
+    (`kind` + id del path o `*`) y la acción.
+ 
+ Un Deny responde 403; no hay modo que lo deje pasar. Para apagar la decisión por ruta se vacían
+ `ACCESS_SERVICE_URL` y `CERBOS_URL`: el authorizer vuelve a validar sólo el token. API Gateway cachea por token **y** routeKey 60 s (identity sources del stack
+-`api-gateway`). Un fallo del access-service o de Cerbos (timeout 2 s, 5xx) sale como `throw`:
++`api-gateway`). ⚠ Detrás de un comodín la caché tiene que ir por token, método y path
++(`$context.httpMethod`, `$context.path`): por routeKey, una decisión serviría para cualquier
++endpoint del prefijo. Un fallo del access-service o de Cerbos (timeout 2 s, 5xx) sale como `throw`:
+ 500 en el gateway, nada cacheado. El contexto que llega a los servicios suma `principal_id`
+ (users.id del legacy), `permission`, `effect` y `authz_reason`; el gateway sólo
+ reenvía `x-principal-id` y `x-cognito-identity-id`.
+diff --git a/index.js b/index.js
+index 54da761..4c43643 100644
+--- a/index.js
++++ b/index.js
+@@ -10,10 +10,12 @@
+  *
+  * Qué decide (HTTP API v2, cuando ACCESS_SERVICE_URL y CERBOS_URL están configuradas):
+  *   1. el principal del sujeto, desde el access-service (cache 60 s por sujeto);
+- *   2. el permiso de la ruta, desde la tabla empaquetada (authz/routes.json, routeKey);
++ *   2. el permiso de la ruta, desde la tabla (authz/routes.json) por routeKey; si la ruta es un
++ *      comodín (`ANY …/{proxy+}`), por el método y el path contra los patrones de la tabla;
+  *   3. el veredicto de Cerbos para ese principal, recurso y acción.
+- * Un Deny responde 403. API Gateway cachea la respuesta por token Y routeKey (identity
+- * sources) durante 60 s.
++ * Un Deny responde 403. API Gateway cachea la respuesta por sus identity sources: con un
++ * comodín tienen que incluir el método y el path ($context.httpMethod, $context.path), no sólo
++ * $context.routeKey, o una decisión serviría para cualquier endpoint del prefijo.
+  *
+  * Soporta dos modos de invocación:
+  * - REST API v1 (TOKEN authorizer): event.methodArn + event.authorizationToken (sin decisión por ruta)
+@@ -67,6 +69,7 @@ function decisionRecord(event, claims, decision, source) {
+     return {
+         msg: 'authz decision',
+         route_key: event.routeKey,
++        matched_route: decision.matchedRoute ?? undefined,
+         method: event.requestContext?.http?.method,
+         path: event.rawPath,
+         request_id: event.requestContext?.requestId,
+diff --git a/src/authz/decide.js b/src/authz/decide.js
+index fcb4463..70c7be1 100644
+--- a/src/authz/decide.js
++++ b/src/authz/decide.js
+@@ -1,4 +1,5 @@
+ const { EFFECT_ALLOW } = require('./cerbosClient');
++const { parseProxyRouteKey, resolveProxyRoute } = require('./proxyRoute');
+ 
+ /**
+  * La decisión por ruta: tabla → principal → Cerbos.
+@@ -7,13 +8,17 @@ const { EFFECT_ALLOW } = require('./cerbosClient');
+  * upstreams (UpstreamError) sí se propagan: el handler los convierte en 500 sin cache.
+  *
+  * reason:
+- *   unknown_route     la routeKey no está en la tabla (falta en authz-policies)
++ *   unknown_route     la routeKey no está en la tabla (falta en authz-policies); en una ruta
++ *                     comodín, ningún patrón de la tabla encaja con el método y el path
++ *   unsafe_path       ruta comodín con un path que no se autoriza (`..`, `//`, `%2F`…)
+  *   unknown_principal access-service no conoce al sujeto o no tiene membership activa
+  *   open_route        la ruta no exige permiso (los dos /me): cualquier staff autenticado
+  *   policy            veredicto de Cerbos
+  */
+-async function decide({ routeKey, pathParameters, claims, routes, principals, cerbos, requestId }) {
++async function decide({ routeKey, method, pathParameters, claims, routes, principals, cerbos, requestId }) {
++    let matchedRoute = null; // la ruta de la tabla que resolvió un comodín
+     const finish = (effect, reason, extra = {}) => ({
++        matchedRoute,
+         effect,
+         reason,
+         allowed: effect === 'ALLOW',
+@@ -23,8 +28,24 @@ async function decide({ routeKey, pathParameters, claims, routes, principals, ce
+         ...extra,
+     });
+ 
++    // Una ruta comodín (`ANY /legacy-api/backoffice/{proxy+}`) no dice qué endpoint se pidió:
++    // se resuelve con el método y el path contra los patrones de la tabla, y desde ahí la
++    // decisión es la misma que para una ruta publicada una por una.
++    const proxyRoute = parseProxyRouteKey(routeKey);
++    if (proxyRoute) {
++        const resolved = resolveProxyRoute({ proxyRoute, method, proxy: pathParameters?.proxy, table: await routes.current() });
++        if (!resolved) {
++            return finish('DENY', 'unknown_route');
++        }
++        if (resolved.unsafe) {
++            return finish('DENY', 'unsafe_path');
++        }
++        matchedRoute = resolved.routeKey;
++        pathParameters = resolved.pathParameters;
++    }
++
+     // Await: a table read from ROUTES_URL may check its source first (once per interval).
+-    const entry = await routes.lookup(routeKey);
++    const entry = await routes.lookup(matchedRoute ?? routeKey);
+     if (!entry) {
+         return finish('DENY', 'unknown_route');
+     }
+diff --git a/src/authz/index.js b/src/authz/index.js
+index a6b3443..472e214 100644
+--- a/src/authz/index.js
++++ b/src/authz/index.js
+@@ -32,6 +32,7 @@ function createAuthorizer(config, deps = {}) {
+         authorize: (event, claims) =>
+             decide({
+                 routeKey: event.routeKey,
++                method: event.requestContext?.http?.method,
+                 pathParameters: event.pathParameters,
+                 claims,
+                 routes,
+diff --git a/src/authz/proxyRoute.js b/src/authz/proxyRoute.js
+new file mode 100644
+index 0000000..f0eab6b
+--- /dev/null
++++ b/src/authz/proxyRoute.js
+@@ -0,0 +1,112 @@
++/**
++ * Rutas comodín del gateway (`ANY /legacy-api/backoffice/{proxy+}`): una sola ruta publicada
++ * cubre todos los endpoints de un prefijo, así que `$context.routeKey` ya no dice cuál se pidió.
++ * Acá se resuelve con el método y el path reales contra los patrones de la tabla (routes.json),
++ * con la misma prioridad que usa API Gateway: segmento por segmento, el literal le gana al
++ * parámetro. Lo que no encaja en ningún patrón de la tabla no se resuelve, y decide() lo niega.
++ *
++ * El path se toma de `pathParameters.proxy`, no de `rawPath`, para no depender de si el gateway
++ * antepone el stage o el mapping del dominio.
++ */
++
++const PROXY_ROUTE_KEY = /^(ANY|GET|POST|PUT|PATCH|DELETE) (\/\S*?)\/\{proxy\+\}$/;
++const PARAM = /^\{([A-Za-z_][A-Za-z0-9_]*)\}$/;
++
++/** `ANY /legacy-api/backoffice/{proxy+}` → { method: 'ANY', prefix: '/legacy-api/backoffice' }; si no es comodín, null. */
++function parseProxyRouteKey(routeKey) {
++    const match = PROXY_ROUTE_KEY.exec(routeKey ?? '');
++    return match ? { method: match[1], prefix: match[2] } : null;
++}
++
++/**
++ * Los segmentos del path pedido, decodificados. null si el path no es seguro de autorizar:
++ * un segmento vacío (`//`), `.` o `..`, o uno que decodificado trae `/` o `\`. El backend puede
++ * normalizar esos paths a otra ruta que la autorizada acá; se niegan en vez de adivinar.
++ */
++function safeSegments(proxy) {
++    if (typeof proxy !== 'string' || proxy === '') return null;
++    const segments = [];
++    for (const raw of proxy.split('/')) {
++        let segment;
++        try {
++            segment = decodeURIComponent(raw);
++        } catch {
++            return null;
++        }
++        if (segment === '' || segment === '.' || segment === '..' || /[/\\]/.test(segment)) return null;
++        segments.push(segment);
++    }
++    return segments;
++}
++
++/** Los patrones de la tabla, por método, ordenados de más a menos específico. */
++function compile(table) {
++    const byMethod = new Map();
++    for (const key of Object.keys(table)) {
++        const space = key.indexOf(' ');
++        const method = key.slice(0, space);
++        const parts = key.slice(space + 1).split('/').slice(1);
++        if (parts.some((p) => p.includes('+'))) continue; // otro comodín: no es un patrón de endpoint
++        const segments = parts.map((p) => {
++            const param = PARAM.exec(p);
++            return param ? { param: param[1] } : { literal: p };
++        });
++        if (!byMethod.has(method)) byMethod.set(method, []);
++        byMethod.get(method).push({ key, segments });
++    }
++    for (const list of byMethod.values()) {
++        list.sort((a, b) => {
++            const n = Math.min(a.segments.length, b.segments.length);
++            for (let i = 0; i < n; i++) {
++                const la = 'literal' in a.segments[i];
++                const lb = 'literal' in b.segments[i];
++                if (la !== lb) return la ? -1 : 1;
++            }
++            return a.key < b.key ? -1 : a.key > b.key ? 1 : 0;
++        });
++    }
++    return byMethod;
++}
++
++const compiled = new WeakMap();
++function patternsOf(table) {
++    let patterns = compiled.get(table);
++    if (!patterns) {
++        patterns = compile(table);
++        compiled.set(table, patterns);
++    }
++    return patterns;
++}
++
++/**
++ * Resuelve un pedido que llegó por una ruta comodín.
++ *
++ * @returns {{routeKey: string, pathParameters: object|undefined}|{unsafe: true}|null}
++ *   la ruta de la tabla y sus parámetros; `{unsafe: true}` si el path no se puede autorizar;
++ *   null si ningún patrón del prefijo encaja.
++ */
++function resolveProxyRoute({ proxyRoute, method, proxy, table }) {
++    if (proxyRoute.method !== 'ANY' && proxyRoute.method !== method) return null;
++    const requested = safeSegments(proxy);
++    if (!requested) return { unsafe: true };
++
++    const path = [...proxyRoute.prefix.split('/').slice(1), ...requested];
++    for (const candidate of patternsOf(table).get(method) ?? []) {
++        if (candidate.segments.length !== path.length) continue;
++        const params = {};
++        let ok = true;
++        for (let i = 0; i < path.length && ok; i++) {
++            const segment = candidate.segments[i];
++            if ('literal' in segment) ok = segment.literal === path[i];
++            else params[segment.param] = path[i];
++        }
++        // El patrón tiene que vivir debajo del prefijo del comodín: los literales del prefijo
++        // ya se compararon arriba, salvo que el patrón ponga un parámetro donde va el prefijo.
++        if (ok && candidate.key.slice(candidate.key.indexOf(' ') + 1).startsWith(`${proxyRoute.prefix}/`)) {
++            return { routeKey: candidate.key, pathParameters: Object.keys(params).length ? params : undefined };
++        }
++    }
++    return null;
++}
++
++module.exports = { parseProxyRouteKey, resolveProxyRoute, safeSegments };
+diff --git a/test/proxy-route.test.js b/test/proxy-route.test.js
+new file mode 100644
+index 0000000..55dcd0f
+--- /dev/null
++++ b/test/proxy-route.test.js
+@@ -0,0 +1,139 @@
++/**
++ * La ruta comodín (`ANY /legacy-api/backoffice/{proxy+}`): el autorizador resuelve el endpoint
++ * con el método y el path contra la tabla, con la prioridad de API Gateway, y niega lo que no
++ * encaja o no se puede autorizar con seguridad.
++ */
++process.env.USER_POOL_ID = 'us-east-2_test000000';
++process.env.APP_CLIENT_ID = 'testclientid';
++
++const test = require('node:test');
++const assert = require('node:assert/strict');
++
++const { createRouteTable } = require('../src/authz/routes');
++const { decide } = require('../src/authz/decide');
++const { parseProxyRouteKey, resolveProxyRoute } = require('../src/authz/proxyRoute');
++const bundled = require('../authz/routes.json');
++
++const PROXY = 'ANY /legacy-api/backoffice/{proxy+}';
++const entry = (permission, resource, action, idParam = null) => ({ permission, resource, action, idParam, list: false });
++
++const TABLE = {
++    'GET /legacy-api/backoffice/me': entry(null, null, null),
++    'GET /legacy-api/backoffice/merchants/{merchant}': entry('merchant:view', 'merchant', 'view', 'merchant'),
++    'GET /legacy-api/backoffice/merchants/filter-options': entry('merchant:view_options', 'merchant', 'view_options'),
++    'PUT /legacy-api/backoffice/merchants/{merchant}': entry('merchant:edit', 'merchant', 'edit', 'merchant'),
++    'GET /legacy-api/backoffice/lenders/catalog/{lender}': entry('lender_config:view', 'lender_config', 'view', 'lender'),
++    'GET /legacy-api/backoffice/lenders/{lender}/rules': entry('lender_rules:view', 'lender_rules', 'view', 'lender'),
++    'GET /backoffice/access-service/members': entry('member:view', 'member', 'view'),
++};
++
++const PRINCIPAL = { id: '123', roles: ['staff'], attr: { memberships: [] } };
++
++function deps(table = TABLE) {
++    const cerbosCalls = [];
++    return {
++        routes: createRouteTable(table),
++        principals: { get: async () => PRINCIPAL },
++        cerbos: { check: async (req) => { cerbosCalls.push(req); return { effect: 'EFFECT_ALLOW', callId: 'c' }; } },
++        cerbosCalls,
++    };
++}
++
++const viaProxy = (method, proxy, d = deps()) =>
++    decide({ routeKey: PROXY, method, pathParameters: { proxy }, claims: { sub: 's' }, ...d }).then((res) => ({ res, d }));
++
++test('parseProxyRouteKey: sólo las rutas que terminan en {proxy+}', () => {
++    assert.deepEqual(parseProxyRouteKey(PROXY), { method: 'ANY', prefix: '/legacy-api/backoffice' });
++    assert.equal(parseProxyRouteKey('GET /legacy-api/backoffice/merchants/{merchant}'), null);
++    assert.equal(parseProxyRouteKey(undefined), null);
++});
++
++test('comodín: resuelve el endpoint y decide con su permiso y su id', async () => {
++    const { res, d } = await viaProxy('PUT', 'merchants/42');
++    assert.equal(res.allowed, true);
++    assert.equal(res.reason, 'policy');
++    assert.equal(res.permission, 'merchant:edit');
++    assert.equal(res.matchedRoute, 'PUT /legacy-api/backoffice/merchants/{merchant}');
++    assert.deepEqual(d.cerbosCalls[0].resource, { kind: 'merchant', id: '42', attr: {} });
++    assert.equal(d.cerbosCalls[0].action, 'edit');
++});
++
++test('comodín: el método cuenta (un permiso de leer no sirve para cambiar)', async () => {
++    const get = await viaProxy('GET', 'merchants/42');
++    assert.equal(get.res.permission, 'merchant:view');
++    const del = await viaProxy('DELETE', 'merchants/42');
++    assert.equal(del.res.allowed, false);
++    assert.equal(del.res.reason, 'unknown_route');
++    assert.equal(del.d.cerbosCalls.length, 0);
++});
++
++test('comodín: el literal le gana al parámetro, como en API Gateway', async () => {
++    const options = await viaProxy('GET', 'merchants/filter-options');
++    assert.equal(options.res.matchedRoute, 'GET /legacy-api/backoffice/merchants/filter-options');
++    assert.equal(options.d.cerbosCalls[0].resource.id, '*');
++
++    // lenders/catalog/rules: `catalog` es literal en un patrón y parámetro en el otro
++    const catalog = await viaProxy('GET', 'lenders/catalog/rules');
++    assert.equal(catalog.res.matchedRoute, 'GET /legacy-api/backoffice/lenders/catalog/{lender}');
++    assert.equal(catalog.d.cerbosCalls[0].resource.id, 'rules');
++
++    const rules = await viaProxy('GET', 'lenders/7/rules');
++    assert.equal(rules.res.matchedRoute, 'GET /legacy-api/backoffice/lenders/{lender}/rules');
++});
++
++test('comodín: un endpoint que no está en la tabla se niega sin llamar a Cerbos', async () => {
++    for (const proxy of ['merchants', 'merchants/42/branches', 'nada', 'merchants/42/']) {
++        const { res, d } = await viaProxy('GET', proxy);
++        assert.equal(res.allowed, false, proxy);
++        assert.equal(d.cerbosCalls.length, 0, proxy);
++    }
++});
++
++test('comodín: no alcanza rutas de otro prefijo', async () => {
++    const { res } = await viaProxy('GET', '../../backoffice/access-service/members');
++    assert.equal(res.allowed, false);
++    const prefix = resolveProxyRoute({
++        proxyRoute: parseProxyRouteKey(PROXY),
++        method: 'GET',
++        proxy: 'members',
++        table: TABLE,
++    });
++    assert.equal(prefix, null);
++});
++
++test('comodín: paths que el backend podría normalizar a otra ruta se niegan', async () => {
++    for (const proxy of ['merchants/../lenders/1/rules', 'merchants/./42', 'merchants//42', 'merchants/%2e%2e/x', 'merchants/a%2Fb', 'merchants/a%5Cb', 'merchants/%E0%A4%A', '']) {
++        const { res, d } = await viaProxy('GET', proxy);
++        assert.equal(res.allowed, false, proxy);
++        assert.equal(res.reason, 'unsafe_path', proxy);
++        assert.equal(d.cerbosCalls.length, 0, proxy);
++    }
++});
++
++test('comodín: el /me abierto sigue abierto', async () => {
++    const { res, d } = await viaProxy('GET', 'me');
++    assert.equal(res.allowed, true);
++    assert.equal(res.reason, 'open_route');
++    assert.equal(d.cerbosCalls.length, 0);
++});
++
++test('una ruta publicada una por una decide igual que antes', async () => {
++    const d = deps();
++    const res = await decide({ routeKey: 'GET /legacy-api/backoffice/merchants/{merchant}', pathParameters: { merchant: '9' }, claims: { sub: 's' }, ...d });
++    assert.equal(res.permission, 'merchant:view');
++    assert.equal(res.matchedRoute, null);
++    assert.equal(d.cerbosCalls[0].resource.id, '9');
++});
++
++test('tabla empaquetada: cada ruta de legacy, pedida por el comodín, resuelve a sí misma', () => {
++    const proxyRoute = parseProxyRouteKey(PROXY);
++    const legacy = Object.keys(bundled).filter((k) => k.split(' ')[1].startsWith('/legacy-api/backoffice/'));
++    assert.ok(legacy.length > 50);
++    for (const key of legacy) {
++        const [method, path] = key.split(' ');
++        // cada parámetro con un valor que no choca con ningún literal de la tabla
++        const proxy = path.slice('/legacy-api/backoffice/'.length).replace(/\{[^}]+\}/g, '9183');
++        const resolved = resolveProxyRoute({ proxyRoute, method, proxy, table: bundled });
++        assert.equal(resolved?.routeKey, key, `${key} → ${resolved?.routeKey}`);
++    }
++});
+-- 
+2.50.1 (Apple Git-155)
+
+
+From c86d810bf607824cba685ab076ac67fb66e73ebc Mon Sep 17 00:00:00 2001
+From: Miguel Ochoa <miguel.ochoa@creditop.com>
+Date: Thu, 3 Dec 2026 17:02:14 -0500
+Subject: [PATCH 2/2] fix(authz): wildcard priority sorted by length first;
+ path segments not decoded
+
+Only patterns of the same length compete, so sorting by length first keeps the comparator
+transitive. The proxy path is no longer decoded: the resource id reaches Cerbos as it does through
+an explicit route, and encoded ., / and \ are rejected as such.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ README.md                | 10 ++++++++--
+ src/authz/proxyRoute.js  | 29 ++++++++++++++---------------
+ test/proxy-route.test.js | 20 +++++++++++++++++++-
+ 3 files changed, 41 insertions(+), 18 deletions(-)
+
+diff --git a/README.md b/README.md
+index 8d0e4b0..da59d00 100644
+--- a/README.md
++++ b/README.md
+@@ -107,8 +107,14 @@ en modo HTTP API v2 decide además de validar el token:
+    (`requestContext.http.method`) y el path (`pathParameters.proxy`) contra los patrones de la
+    tabla, con la prioridad de API Gateway (segmento por segmento, el literal le gana al parámetro),
+    y el id del recurso sale del patrón que encajó. Lo que no encaja → Deny (`unknown_route`); un
+-   path con `.`, `..`, un segmento vacío o un `/` o `\` codificado → Deny (`unsafe_path`), porque
+-   el backend podría normalizarlo a otro endpoint. El registro de la decisión suma `matched_route`.
++   path con `.`, `..`, un segmento vacío (también la barra final), una `\` o un `.`, `/` o `\`
++   codificados → Deny (`unsafe_path`), porque el backend podría normalizarlo a otro endpoint. El
++   path no se decodifica: el id llega a Cerbos como por una ruta explícita. El registro de la
++   decisión suma `matched_route`.
++
++   ⚠ La ruta comodín NO se publica sin que la caché del gateway vaya por método y path (ver abajo):
++   con la caché por routeKey, un Allow de cualquier endpoint (el `/me` abierto) serviría 60 s para
++   cualquier otro del prefijo, incluidos PUT y DELETE.
+ 3. **Veredicto**: `POST {CERBOS_URL}/api/check/resources` con el principal, el recurso
+    (`kind` + id del path o `*`) y la acción.
+ 
+diff --git a/src/authz/proxyRoute.js b/src/authz/proxyRoute.js
+index f0eab6b..fb9c9d2 100644
+--- a/src/authz/proxyRoute.js
++++ b/src/authz/proxyRoute.js
+@@ -19,22 +19,19 @@ function parseProxyRouteKey(routeKey) {
+ }
+ 
+ /**
+- * Los segmentos del path pedido, decodificados. null si el path no es seguro de autorizar:
+- * un segmento vacío (`//`), `.` o `..`, o uno que decodificado trae `/` o `\`. El backend puede
+- * normalizar esos paths a otra ruta que la autorizada acá; se niegan en vez de adivinar.
++ * Los segmentos del path pedido, tal como los entrega el gateway (sin decodificar acá: el id llega a
++ * Cerbos igual que por una ruta publicada una por una, que usa `pathParameters` sin tocarlos).
++ * null si el path no es seguro de autorizar: un segmento vacío (`//` o la barra final), `.` o `..`,
++ * una `\`, o un `.`, `/` o `\` codificados (`%2e`, `%2f`, `%5c`). El backend puede normalizar esos
++ * paths a otra ruta que la autorizada acá; se niegan en vez de adivinar. Vale igual si el gateway
++ * ya los decodificó: un `/` decodificado parte el segmento y un `..` queda a la vista.
+  */
+ function safeSegments(proxy) {
+     if (typeof proxy !== 'string' || proxy === '') return null;
+-    const segments = [];
+-    for (const raw of proxy.split('/')) {
+-        let segment;
+-        try {
+-            segment = decodeURIComponent(raw);
+-        } catch {
+-            return null;
+-        }
+-        if (segment === '' || segment === '.' || segment === '..' || /[/\\]/.test(segment)) return null;
+-        segments.push(segment);
++    const segments = proxy.split('/');
++    for (const segment of segments) {
++        if (segment === '' || segment === '.' || segment === '..') return null;
++        if (segment.includes('\\') || /%(2e|2f|5c)/i.test(segment)) return null;
+     }
+     return segments;
+ }
+@@ -55,9 +52,11 @@ function compile(table) {
+         byMethod.get(method).push({ key, segments });
+     }
+     for (const list of byMethod.values()) {
++        // Sólo compiten patrones del mismo largo; ordenar primero por largo mantiene la comparación
++        // transitiva (si no, Array.sort no garantiza el orden).
+         list.sort((a, b) => {
+-            const n = Math.min(a.segments.length, b.segments.length);
+-            for (let i = 0; i < n; i++) {
++            if (a.segments.length !== b.segments.length) return a.segments.length - b.segments.length;
++            for (let i = 0; i < a.segments.length; i++) {
+                 const la = 'literal' in a.segments[i];
+                 const lb = 'literal' in b.segments[i];
+                 if (la !== lb) return la ? -1 : 1;
+diff --git a/test/proxy-route.test.js b/test/proxy-route.test.js
+index 55dcd0f..aaf9eb4 100644
+--- a/test/proxy-route.test.js
++++ b/test/proxy-route.test.js
+@@ -102,7 +102,7 @@ test('comodín: no alcanza rutas de otro prefijo', async () => {
+ });
+ 
+ test('comodín: paths que el backend podría normalizar a otra ruta se niegan', async () => {
+-    for (const proxy of ['merchants/../lenders/1/rules', 'merchants/./42', 'merchants//42', 'merchants/%2e%2e/x', 'merchants/a%2Fb', 'merchants/a%5Cb', 'merchants/%E0%A4%A', '']) {
++    for (const proxy of ['merchants/../lenders/1/rules', 'merchants/./42', 'merchants//42', 'merchants/%2e%2e/x', 'merchants/a%2Fb', 'merchants/a%5Cb', 'merchants/a\\b', 'merchants/42/', '']) {
+         const { res, d } = await viaProxy('GET', proxy);
+         assert.equal(res.allowed, false, proxy);
+         assert.equal(res.reason, 'unsafe_path', proxy);
+@@ -110,6 +110,24 @@ test('comodín: paths que el backend podría normalizar a otra ruta se niegan',
+     }
+ });
+ 
++test('comodín: el id llega a Cerbos tal como lo manda el gateway, como por una ruta explícita', async () => {
++    const { res, d } = await viaProxy('GET', 'merchants/4%2532');
++    assert.equal(res.allowed, true);
++    assert.equal(d.cerbosCalls[0].resource.id, '4%2532');
++});
++
++test('comodín: la prioridad no depende del orden de la tabla', () => {
++    const proxyRoute = parseProxyRouteKey(PROXY);
++    const keys = Object.keys(TABLE);
++    for (let shift = 0; shift < keys.length; shift++) {
++        const rotated = Object.fromEntries([...keys.slice(shift), ...keys.slice(0, shift)].reverse().map((k) => [k, TABLE[k]]));
++        const r1 = resolveProxyRoute({ proxyRoute, method: 'GET', proxy: 'merchants/filter-options', table: rotated });
++        const r2 = resolveProxyRoute({ proxyRoute, method: 'GET', proxy: 'lenders/catalog/rules', table: rotated });
++        assert.equal(r1.routeKey, 'GET /legacy-api/backoffice/merchants/filter-options');
++        assert.equal(r2.routeKey, 'GET /legacy-api/backoffice/lenders/catalog/{lender}');
++    }
++});
++
+ test('comodín: el /me abierto sigue abierto', async () => {
+     const { res, d } = await viaProxy('GET', 'me');
+     assert.equal(res.allowed, true);
+-- 
+2.50.1 (Apple Git-155)
+

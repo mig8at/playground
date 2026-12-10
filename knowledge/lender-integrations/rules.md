@@ -17,7 +17,8 @@ no corre (comercio sin fila con `status = 1` en `datacredito_frequencies`, clien
 regla de datacrédito para la entidad, el flag queda en `false`. El motivo `preapproval_gate_reason = 'missing_configuration'`
 (`ProfilingRulesService::REASON_MISSING_CONFIGURATION`) sólo se marca en dos de esos casos: comercio sin fila activa en
 `datacredito_frequencies` (lo pone `ProfilingRulesService`) y sucursal sin regla para la entidad (lo pone
-`RiskCentralValidationService`); con el comercio configurado y el cliente sin score, el flag queda en `false` sin motivo. Las entidades sin la marca nacen en `true` y ningún camino las baja.
+`RiskCentralValidationService`); con el comercio configurado y el cliente sin score, el flag queda en `false` sin motivo.
+Las entidades sin la marca nacen en `true` y ningún camino las baja.
 
 En el asistente nuevo, una entidad con `can_check_preapproval === false` no se consulta a pre-approvals-service: queda en
 el estado terminal `policy_blocked`, con la tarjeta «No disponible para tu perfil», sin selección ni reintento. Un campo
@@ -30,7 +31,11 @@ cerrada.
 El webhook de Prami vive en legacy-application: si la solicitud ya está en 11 (Autorizada), registra el evento, responde
 200 con `IGNORED` y no la toca (ver `user-request-lifecycle`). Prami emite un `order_id` nuevo en cada cotización; al
 registrar, los dos monolitos lo copian a la transacción existente si ningún otro registro de la entidad lo tiene, para
-que el webhook la encuentre (CORE-738). Meddipay usa el mismo mecanismo.
+que el webhook la encuentre (CORE-738). En legacy-backend, `Prami::register` además vuelve a cotizar
+`/v1/creditop/quota-options` con el `user_requests.amount` final (`requoteForConfirmation`, timeout
+`services.prami.quotas_timeout`) antes de crear o actualizar la transacción y enviar `/v1/creditop/confirm-credit`,
+fallando con `ValidationException` si la recotización falla, vuelve vacía o no incluye el plazo elegido. Meddipay usa el
+mismo mecanismo de sincronización de `order_id`.
 
 Se comprueba corriendo con `make harness-suite TARGET=local SUITE=harness/suites/compuerta-prami.json`: un cliente que
 pasa, y uno por cada parte de la regla que falla.

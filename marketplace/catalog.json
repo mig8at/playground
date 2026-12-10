@@ -1,0 +1,917 @@
+{
+  "_comment": "Catálogo de Vitrina. Los COMERCIOS y qué ENTIDAD tiene cada uno son los de prod (lenders_by_allieds, medido el 2026-12-01; sólo una parte de las de cada comercio), y las LÍNEAS de cada entidad (tasa mensual en %, plazos, mínimo y máximo) también (credit_line_by_lenders). Los PERFILES y la política dura (hardRules) de cada entidad son INVENTADOS: el motor simulado los usa para perfilar. Los productos son de ejemplo; `productsFile` es el catálogo traído de la tienda (marketplace/scrape), que sólo usa el modo de datos reales.",
+  "lenders": [
+    {
+      "id": "62",
+      "name": "Motai X",
+      "rail": 2,
+      "line": {
+        "rate": 1.82,
+        "terms": [
+          6,
+          12,
+          24,
+          36
+        ],
+        "min": 1000000,
+        "max": 20000000
+      },
+      "hardRules": {
+        "minAge": 18,
+        "maxAge": 70,
+        "maxNegatives12m": 0
+      },
+      "profiles": [
+        {
+          "name": "Premium",
+          "minScore": 700,
+          "minIncome": 3000000,
+          "minContinuity": 6,
+          "lifePct": 60,
+          "maxTerm": 36,
+          "maxAmount": 20000000
+        },
+        {
+          "name": "Estándar",
+          "minScore": 580,
+          "minIncome": 1500000,
+          "lifePct": 65,
+          "maxTerm": 24,
+          "maxAmount": 12000000
+        },
+        {
+          "name": "Independiente",
+          "minScore": 620,
+          "occupations": [
+            "Independiente"
+          ],
+          "lifePct": 65,
+          "multiplier": 3,
+          "maxAmount": 8000000
+        }
+      ]
+    },
+    {
+      "id": "77",
+      "name": "CrediPullman",
+      "rail": 2,
+      "line": {
+        "rate": 2.1,
+        "terms": [
+          6,
+          10,
+          12
+        ],
+        "min": 500000,
+        "max": 6000000
+      },
+      "hardRules": {
+        "minAge": 18,
+        "maxAge": 75,
+        "maxNegatives12m": 1
+      },
+      "profiles": [
+        {
+          "name": "A",
+          "minScore": 650,
+          "lifePct": 60,
+          "maxTerm": 12,
+          "maxAmount": 6000000
+        },
+        {
+          "name": "B",
+          "minScore": 520,
+          "minIncome": 1300000,
+          "lifePct": 65,
+          "multiplier": 2,
+          "maxAmount": 3000000
+        }
+      ]
+    },
+    {
+      "id": "96",
+      "name": "Celupresto",
+      "rail": 2,
+      "line": {
+        "rate": 1.82,
+        "terms": [
+          8
+        ],
+        "min": 550000,
+        "max": 6000000
+      },
+      "hardRules": {
+        "maxNegatives12m": 2
+      },
+      "profiles": [
+        {
+          "name": "Único",
+          "minScore": 450,
+          "lifePct": 65,
+          "multiplier": 1.5,
+          "maxAmount": 3000000
+        }
+      ]
+    },
+    {
+      "id": "140",
+      "name": "Crediteame CC",
+      "rail": 2,
+      "line": {
+        "rate": 2.87,
+        "terms": [
+          3,
+          6,
+          8,
+          12,
+          16,
+          18,
+          24
+        ],
+        "min": 500000,
+        "max": 7000000
+      },
+      "hardRules": {
+        "maxNegatives12m": 1,
+        "minSectorMonths": 6
+      },
+      "profiles": [
+        {
+          "name": "Alto",
+          "minScore": 680,
+          "minContinuity": 6,
+          "lifePct": 60,
+          "maxAmount": 7000000
+        },
+        {
+          "name": "Medio",
+          "minScore": 550,
+          "lifePct": 65,
+          "multiplier": 2,
+          "maxAmount": 3500000
+        }
+      ]
+    },
+    {
+      "id": "24",
+      "name": "Credifamilia",
+      "rail": 4,
+      "line": {
+        "rate": 1.82,
+        "terms": [
+          6,
+          9,
+          12,
+          18,
+          24,
+          36
+        ],
+        "min": 1000000,
+        "max": 13000000
+      },
+      "hardRules": {
+        "minAge": 18,
+        "maxAge": 69,
+        "maxNegatives12m": 0,
+        "minSectorMonths": 12
+      },
+      "profiles": [
+        {
+          "name": "Empleado",
+          "minScore": 650,
+          "minIncome": 2000000,
+          "minContinuity": 6,
+          "occupations": [
+            "Empleado"
+          ],
+          "lifePct": 65,
+          "maxTerm": 36,
+          "maxAmount": 13000000
+        }
+      ]
+    },
+    {
+      "id": "23",
+      "name": "Welli",
+      "rail": 1,
+      "line": {
+        "rate": 1.9,
+        "terms": [
+          3,
+          6,
+          12,
+          18,
+          24,
+          36
+        ],
+        "min": 300000,
+        "max": 25000000
+      },
+      "hardRules": {
+        "maxNegatives12m": 1
+      },
+      "profiles": [
+        {
+          "name": "Salud",
+          "minScore": 560,
+          "lifePct": 65,
+          "maxTerm": 24,
+          "maxAmount": 15000000
+        }
+      ]
+    },
+    {
+      "id": "39",
+      "name": "Meddipay",
+      "rail": 1,
+      "line": {
+        "rate": 1.98,
+        "terms": [
+          4,
+          6,
+          8,
+          12,
+          16,
+          18,
+          20,
+          22,
+          24
+        ],
+        "min": 50000,
+        "max": 13000000
+      },
+      "hardRules": {
+        "maxNegatives12m": 2
+      },
+      "profiles": [
+        {
+          "name": "Básico",
+          "minScore": 480,
+          "lifePct": 65,
+          "multiplier": 2.5,
+          "maxAmount": 6000000
+        }
+      ]
+    },
+    {
+      "id": "12",
+      "name": "Prami",
+      "rail": 1,
+      "line": {
+        "rate": 1.82,
+        "terms": [
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ],
+        "min": 300000,
+        "max": 5000000
+      },
+      "hardRules": {
+        "maxNegatives12m": 1
+      },
+      "profiles": [
+        {
+          "name": "Único",
+          "minScore": 520,
+          "lifePct": 65,
+          "multiplier": 2,
+          "maxAmount": 5000000
+        }
+      ]
+    },
+    {
+      "id": "100",
+      "name": "Bancolombia - Crédito de consumo",
+      "rail": 1,
+      "line": {
+        "rate": 1.82,
+        "terms": [
+          48,
+          60
+        ],
+        "min": 1000000,
+        "max": 200000000
+      },
+      "hardRules": {
+        "maxNegatives12m": 0,
+        "minSectorMonths": 24
+      },
+      "profiles": [
+        {
+          "name": "Cliente",
+          "minScore": 720,
+          "minIncome": 2500000,
+          "minContinuity": 12,
+          "occupations": [
+            "Empleado"
+          ],
+          "lifePct": 60,
+          "maxTerm": 60,
+          "maxAmount": 60000000
+        }
+      ]
+    },
+    {
+      "id": "6",
+      "name": "Addi",
+      "rail": 0,
+      "line": {
+        "rate": 1.82,
+        "terms": [
+          3,
+          6,
+          9,
+          12,
+          18,
+          24
+        ],
+        "min": 50000,
+        "max": 20000000
+      },
+      "hardRules": {
+        "maxNegatives12m": 1
+      },
+      "profiles": [
+        {
+          "name": "Alto",
+          "minScore": 650,
+          "lifePct": 65,
+          "maxTerm": 24,
+          "maxAmount": 10000000
+        },
+        {
+          "name": "Bajo",
+          "minScore": 480,
+          "lifePct": 70,
+          "multiplier": 1.2,
+          "maxAmount": 2500000
+        }
+      ]
+    },
+    {
+      "id": "9",
+      "name": "Sistecrédito",
+      "rail": 0,
+      "line": {
+        "rate": 1.82,
+        "terms": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "min": 50000,
+        "max": 3000000
+      },
+      "hardRules": {},
+      "profiles": [
+        {
+          "name": "Único",
+          "minScore": 380,
+          "lifePct": 70,
+          "multiplier": 1,
+          "maxAmount": 3000000
+        }
+      ]
+    },
+    {
+      "id": "5",
+      "name": "Banco de Bogotá",
+      "rail": 0,
+      "line": {
+        "rate": 1.82,
+        "terms": [
+          12,
+          24,
+          36,
+          48,
+          60,
+          72
+        ],
+        "min": 400000,
+        "max": 10000000
+      },
+      "hardRules": {
+        "maxNegatives12m": 0,
+        "minSectorMonths": 24
+      },
+      "profiles": [
+        {
+          "name": "Empleado",
+          "minScore": 700,
+          "minIncome": 2000000,
+          "occupations": [
+            "Empleado"
+          ],
+          "lifePct": 60,
+          "maxTerm": 72,
+          "maxAmount": 10000000
+        }
+      ]
+    },
+    {
+      "id": "11",
+      "name": "Su+pay",
+      "rail": 0,
+      "line": {
+        "rate": 1.82,
+        "terms": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          24,
+          36
+        ],
+        "min": 100000,
+        "max": 4000000
+      },
+      "hardRules": {
+        "maxNegatives12m": 2
+      },
+      "profiles": [
+        {
+          "name": "Único",
+          "minScore": 450,
+          "lifePct": 70,
+          "multiplier": 1.5,
+          "maxAmount": 4000000
+        }
+      ]
+    },
+    {
+      "id": "36",
+      "name": "Davivienda",
+      "rail": 0,
+      "line": {
+        "rate": 1.82,
+        "terms": [
+          6,
+          12,
+          18,
+          24,
+          36,
+          48,
+          60
+        ],
+        "min": 3000000,
+        "max": 40000000
+      },
+      "hardRules": {
+        "maxNegatives12m": 0,
+        "minSectorMonths": 36
+      },
+      "profiles": [
+        {
+          "name": "Preferente",
+          "minScore": 740,
+          "minIncome": 3500000,
+          "minContinuity": 12,
+          "lifePct": 60,
+          "maxTerm": 60,
+          "maxAmount": 40000000
+        }
+      ]
+    }
+  ],
+  "merchants": [
+    {
+      "id": "motai",
+      "name": "Motai",
+      "alliedId": 158,
+      "realName": "Motai",
+      "category": "Motos",
+      "lenderIds": [
+        "62",
+        "6",
+        "9",
+        "12",
+        "5"
+      ],
+      "products": [
+        {
+          "id": "m1",
+          "name": "Moto urbana 110 cc",
+          "price": 5490000,
+          "kind": "vehicle",
+          "description": "Moto económica para moverse por la ciudad: bajo consumo, arranque eléctrico y frenos de tambor. Ideal para el trayecto diario al trabajo."
+        },
+        {
+          "id": "m2",
+          "name": "Moto automática 125 cc",
+          "price": 7290000,
+          "kind": "vehicle",
+          "description": "Scooter automática de 125 cc, sin cambios, con baúl bajo el asiento y freno combinado. Cómoda para la ciudad."
+        },
+        {
+          "id": "m3",
+          "name": "Moto de trabajo 150 cc",
+          "price": 8990000,
+          "kind": "vehicle",
+          "description": "Moto de trabajo de 150 cc con parrilla reforzada y suspensión para carga. Pensada para domicilios y mensajería."
+        },
+        {
+          "id": "m4",
+          "name": "Moto deportiva 200 cc",
+          "price": 12490000,
+          "kind": "vehicle",
+          "description": "Moto deportiva de 200 cc con inyección electrónica, freno ABS delantero y tablero digital."
+        },
+        {
+          "id": "m5",
+          "name": "Moto doble propósito 250 cc",
+          "price": 16900000,
+          "kind": "vehicle",
+          "description": "Doble propósito de 250 cc para ciudad y trocha: suspensión de largo recorrido y llantas mixtas."
+        },
+        {
+          "id": "m6",
+          "name": "Moto touring 400 cc",
+          "price": 26500000,
+          "kind": "vehicle",
+          "description": "Touring de 400 cc para viajes largos: parabrisas, posición cómoda y ABS en las dos ruedas."
+        },
+        {
+          "id": "m7",
+          "name": "Casco certificado y kit de seguridad",
+          "price": 690000,
+          "kind": "accessory",
+          "description": "Casco certificado, guantes, chaleco reflectivo e impermeable: lo necesario para salir a rodar."
+        },
+        {
+          "id": "m8",
+          "name": "Moto eléctrica urbana",
+          "price": 6890000,
+          "kind": "vehicle",
+          "description": "Moto eléctrica con autonomía de 80 km y carga en tomacorriente normal; sin gasolina ni cambios de aceite."
+        },
+        {
+          "id": "m9",
+          "name": "Moto 125 cc con frenos CBS",
+          "price": 5990000,
+          "kind": "vehicle",
+          "description": "Moto de 125 cc con frenado combinado y tablero digital, para el día a día."
+        },
+        {
+          "id": "m10",
+          "name": "Scooter 150 cc con ABS",
+          "price": 9490000,
+          "kind": "vehicle",
+          "description": "Scooter de 150 cc con ABS, llave inteligente y baúl amplio."
+        },
+        {
+          "id": "m11",
+          "name": "Moto naked 300 cc",
+          "price": 18900000,
+          "kind": "vehicle",
+          "description": "Naked de 300 cc con ABS de dos canales y suspensión invertida."
+        },
+        {
+          "id": "m12",
+          "name": "Baúl trasero y soporte",
+          "price": 420000,
+          "kind": "accessory",
+          "description": "Baúl de 45 litros con soporte universal y llave."
+        },
+        {
+          "id": "m13",
+          "name": "Mantenimiento por un año",
+          "price": 890000,
+          "kind": "accessory",
+          "description": "Plan de mantenimientos preventivos durante doce meses en taller autorizado."
+        }
+      ]
+    },
+    {
+      "id": "pullman",
+      "name": "Amoblando Pullman",
+      "alliedId": 94,
+      "realName": "Amoblando Pullman",
+      "category": "Hogar",
+      "lenderIds": [
+        "77",
+        "6",
+        "9",
+        "39",
+        "12",
+        "100"
+      ],
+      "productsFile": "data/pullman.json",
+      "products": [
+        {
+          "id": "h1",
+          "name": "Colchón doble con base",
+          "price": 1390000,
+          "kind": "bed",
+          "description": "Colchón doble de resortes con base cama tapizada. Firmeza media y garantía de fábrica."
+        },
+        {
+          "id": "h2",
+          "name": "Sofá cama con brazos",
+          "price": 1890000,
+          "kind": "sofa",
+          "description": "Sofá cama de tres puestos con brazos, tapizado en tela antifluidos; se abre en cama doble."
+        },
+        {
+          "id": "h3",
+          "name": "Comedor de seis puestos",
+          "price": 2190000,
+          "kind": "table",
+          "description": "Comedor de seis puestos en madera con sillas tapizadas."
+        },
+        {
+          "id": "h4",
+          "name": "Sala modular en L",
+          "price": 4590000,
+          "kind": "sofa",
+          "description": "Sala modular en L de cinco puestos, con chaise longue reversible."
+        },
+        {
+          "id": "h5",
+          "name": "Combo colchón, cama y almohadas",
+          "price": 2650000,
+          "kind": "bed",
+          "description": "Combo de colchón, cama tapizada y dos almohadas, listo para estrenar."
+        },
+        {
+          "id": "h6",
+          "name": "Juego de sábanas y almohadas",
+          "price": 290000,
+          "kind": "bedding",
+          "description": "Juego de sábanas en algodón y dos almohadas de fibra."
+        },
+        {
+          "id": "h7",
+          "name": "Silla reclinable eléctrica",
+          "price": 3290000,
+          "kind": "sofa",
+          "description": "Silla reclinable eléctrica con control lateral y puerto USB."
+        },
+        {
+          "id": "h8",
+          "name": "Colchón semidoble ortopédico",
+          "price": 990000,
+          "kind": "bed",
+          "description": "Colchón semidoble de espuma de alta densidad, firmeza ortopédica."
+        },
+        {
+          "id": "h9",
+          "name": "Base cama con cajones",
+          "price": 1290000,
+          "kind": "bed",
+          "description": "Base cama doble con cuatro cajones para guardar."
+        },
+        {
+          "id": "h10",
+          "name": "Mesa de noche",
+          "price": 419000,
+          "kind": "table",
+          "description": "Mesa de noche con cajón y espacio abierto, en madera."
+        },
+        {
+          "id": "h11",
+          "name": "Poltrona tapizada",
+          "price": 780000,
+          "kind": "sofa",
+          "description": "Poltrona individual tapizada, ideal para leer."
+        },
+        {
+          "id": "h12",
+          "name": "Colchón king de resortes",
+          "price": 3890000,
+          "kind": "bed",
+          "description": "Colchón king de resortes independientes con pillow top."
+        },
+        {
+          "id": "h13",
+          "name": "Protector impermeable de colchón",
+          "price": 149000,
+          "kind": "bedding",
+          "description": "Protector impermeable y transpirable para colchón doble."
+        }
+      ]
+    },
+    {
+      "id": "sonria",
+      "name": "Sonría",
+      "alliedId": 26,
+      "realName": "Sonría",
+      "category": "Salud oral",
+      "lenderIds": [
+        "24",
+        "23",
+        "39",
+        "6",
+        "36"
+      ],
+      "products": [
+        {
+          "id": "s1",
+          "name": "Limpieza y blanqueamiento",
+          "price": 450000,
+          "kind": "health",
+          "description": "Limpieza profesional con detartraje y blanqueamiento en consultorio, en una sola cita."
+        },
+        {
+          "id": "s2",
+          "name": "Ortodoncia convencional",
+          "price": 3200000,
+          "kind": "health",
+          "description": "Ortodoncia con brackets metálicos: diagnóstico, instalación y controles mensuales durante el tratamiento."
+        },
+        {
+          "id": "s3",
+          "name": "Implante dental",
+          "price": 4500000,
+          "kind": "health",
+          "description": "Implante de titanio con corona en porcelana para reemplazar un diente perdido."
+        },
+        {
+          "id": "s4",
+          "name": "Ortodoncia invisible",
+          "price": 9800000,
+          "kind": "health",
+          "description": "Ortodoncia con alineadores transparentes y removibles, con seguimiento digital."
+        },
+        {
+          "id": "s5",
+          "name": "Diseño de sonrisa",
+          "price": 12000000,
+          "kind": "health",
+          "description": "Diseño de sonrisa con carillas en resina o porcelana, previa simulación digital."
+        },
+        {
+          "id": "s6",
+          "name": "Rehabilitación oral completa",
+          "price": 18000000,
+          "kind": "health",
+          "description": "Rehabilitación oral completa: tratamientos, coronas y prótesis según el diagnóstico."
+        },
+        {
+          "id": "s7",
+          "name": "Blanqueamiento en casa",
+          "price": 320000,
+          "kind": "health",
+          "description": "Kit de blanqueamiento con férulas a la medida y gel para usar en casa."
+        },
+        {
+          "id": "s8",
+          "name": "Endodoncia",
+          "price": 850000,
+          "kind": "health",
+          "description": "Tratamiento de conducto en un diente, con radiografías de control."
+        },
+        {
+          "id": "s9",
+          "name": "Corona en porcelana",
+          "price": 1400000,
+          "kind": "health",
+          "description": "Corona libre de metal para restaurar un diente."
+        },
+        {
+          "id": "s10",
+          "name": "Prótesis removible",
+          "price": 2300000,
+          "kind": "health",
+          "description": "Prótesis parcial removible en acrílico o metal."
+        },
+        {
+          "id": "s11",
+          "name": "Ortodoncia estética con brackets de zafiro",
+          "price": 5600000,
+          "kind": "health",
+          "description": "Brackets transparentes de zafiro con controles mensuales."
+        },
+        {
+          "id": "s12",
+          "name": "Dos implantes con coronas",
+          "price": 8700000,
+          "kind": "health",
+          "description": "Dos implantes de titanio con sus coronas en porcelana."
+        }
+      ]
+    },
+    {
+      "id": "celucambio",
+      "name": "Celucambio",
+      "alliedId": 196,
+      "realName": "Celucambio",
+      "category": "Celulares",
+      "lenderIds": [
+        "96",
+        "140",
+        "11",
+        "9",
+        "5"
+      ],
+      "products": [
+        {
+          "id": "c1",
+          "name": "Celular reacondicionado gama de entrada",
+          "price": 480000,
+          "kind": "phone",
+          "description": "Celular reacondicionado de gama de entrada, revisado y con garantía de seis meses."
+        },
+        {
+          "id": "c2",
+          "name": "Reloj inteligente",
+          "price": 650000,
+          "kind": "watch",
+          "description": "Reloj inteligente con medición de pasos, ritmo cardiaco y notificaciones del celular."
+        },
+        {
+          "id": "c3",
+          "name": "Celular reacondicionado gama media",
+          "price": 1100000,
+          "kind": "phone",
+          "description": "Celular reacondicionado de gama media: buena cámara y batería para todo el día. Garantía de seis meses."
+        },
+        {
+          "id": "c4",
+          "name": "Tableta 11\"",
+          "price": 1300000,
+          "kind": "tablet",
+          "description": "Tableta de 11 pulgadas para estudiar, trabajar y ver series."
+        },
+        {
+          "id": "c5",
+          "name": "Celular reacondicionado gama alta",
+          "price": 2900000,
+          "kind": "phone",
+          "description": "Celular reacondicionado de gama alta, en excelente estado, con garantía de un año."
+        },
+        {
+          "id": "c6",
+          "name": "Celular tope de gama 256 GB",
+          "price": 5400000,
+          "kind": "phone",
+          "description": "Celular tope de gama nuevo, de 256 GB, con la mejor cámara de la línea."
+        },
+        {
+          "id": "c7",
+          "name": "Audífonos inalámbricos",
+          "price": 290000,
+          "kind": "phone",
+          "description": "Audífonos inalámbricos con estuche de carga y cancelación de ruido pasiva."
+        },
+        {
+          "id": "c8",
+          "name": "Celular reacondicionado plegable",
+          "price": 3900000,
+          "kind": "phone",
+          "description": "Celular plegable reacondicionado, revisado y con garantía de seis meses."
+        },
+        {
+          "id": "c9",
+          "name": "Tableta con lápiz",
+          "price": 2200000,
+          "kind": "tablet",
+          "description": "Tableta de 12 pulgadas con lápiz para dibujar y tomar notas."
+        },
+        {
+          "id": "c10",
+          "name": "Celular reacondicionado gama media 256 GB",
+          "price": 1500000,
+          "kind": "phone",
+          "description": "Más espacio para fotos y apps, con garantía de seis meses."
+        },
+        {
+          "id": "c11",
+          "name": "Cargador rápido y forro",
+          "price": 120000,
+          "kind": "accessory",
+          "description": "Cargador de carga rápida y forro antigolpes."
+        },
+        {
+          "id": "c12",
+          "name": "Reloj inteligente con GPS",
+          "price": 1100000,
+          "kind": "watch",
+          "description": "Reloj con GPS, pagos sin contacto y resistencia al agua."
+        }
+      ]
+    }
+  ]
+}

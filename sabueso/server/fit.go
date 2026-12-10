@@ -1,7 +1,7 @@
 package main
 
 // LOS SECTORES Y EL ENCAJE. Un sector junta los códigos CIIU con los que se busca en el registro mercantil y el nombre
-// de su industria en CreditOp (`allied_industries.name`), con la que se mide cuánto origina hoy. El encaje es un
+// de su industria en Creditop (`allied_industries.name`), con la que se mide cuánto origina hoy. El encaje es un
 // puntaje que se explica solo, con lo medido en prod el 2026-11-21 (tarea 136):
 //
 //   - los puntos de venta pesan más que todo: con 21 o más, un comercio origina ~40 veces lo de uno de un solo punto;
@@ -16,7 +16,7 @@ type Sector struct {
 	ID       string   `json:"id"`
 	Name     string   `json:"name"`
 	CIIU     []string `json:"ciiu"`
-	Industry string   `json:"industry"` // en CreditOp; vacío si no hay
+	Industry string   `json:"industry"` // en Creditop; vacío si no hay
 	Ticket   string   `json:"ticket"`   // high · partial: si el monto de hoy cubre lo que vende
 	Note     string   `json:"note,omitempty"`
 	// Lo medido en prod (últimos 180 días), si se pudo.
@@ -30,7 +30,7 @@ var sectors = []Sector{
 	{ID: "phones", Name: "Celulares", CIIU: []string{"4741"}, Industry: "Celulares", Ticket: "high"},
 	{ID: "home", Name: "Hogar y descanso", CIIU: []string{"4754", "4755"}, Industry: "Hogar y Descanso", Ticket: "high"},
 	{ID: "appliances", Name: "Electrodomésticos", CIIU: []string{"4754"}, Industry: "Electrohogar", Ticket: "high",
-		Note: "Poco volumen hoy en CreditOp: puede ser una oportunidad o que no convierte."},
+		Note: "Poco volumen hoy en Creditop: puede ser una oportunidad o que no convierte."},
 	{ID: "motorcycles", Name: "Motos", CIIU: []string{"4541"}, Industry: "Movilidad", Ticket: "high"},
 	{ID: "cars", Name: "Carros", CIIU: []string{"4511", "4512"}, Industry: "Movilidad", Ticket: "partial",
 		Note: "El monto de hoy no cubre un carro entero (máximo 24,8 M en movilidad): usados económicos, accesorios o cuota inicial."},

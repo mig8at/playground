@@ -51,24 +51,28 @@ En el recorrido, la identidad se pide después de confirmar la entidad, del form
 ADO devuelve un estado (`IdState`) que el backend traduce. En `enroll` (`/validar-persona`) sólo el 2 aprueba; en
 `verify` (`/verificar-persona`) aprueban el 2 y el 14 («Persona registrada previamente») cuando llega con
 `IsTransactionSuccessful = true` (`AdoService::isApproval`); en ese caso `AdoService::checkStatus` lo guarda normalizado
-como 2 en `ado_confirmed_state_id` y conserva el 14 en `ado_state_id`. Otros estados conocidos son pendiente (1),
-documento auténtico sin coincidencia de cara (4), captura mala (5), documento inválido (6), en verificación (7), la cara
-no coincide (10), la huella no coincide (11), ya registrado (14 en `enroll`), error (15), cancelado por el usuario (17),
-bloqueado (18) y documento que no corresponde (98). Un estado que no está en la lista queda como desconocido. Un rechazo
-que el navegador guardó en `data` se contesta desde ahí sin consultar a ADO (`Ado::isBrowserRejection`), pero el 14 no
-cuenta como rechazo, en ningún modo: se consulta a ADO para que quede la marca.
+como 2 en `ado_confirmed_state_id` y conserva el 14 en `ado_state_id`, y en la transición a aprobado (cuando no estaba ya
+en 2) invoca `IdentityNameAdoptionService::adopt`. Otros estados conocidos son pendiente (1), documento auténtico sin
+coincidencia de cara (4), captura mala (5), documento inválido (6), en verificación (7), la cara no coincide (10), la
+huella no coincide (11), ya registrado (14 en `enroll`), error (15), cancelado por el usuario (17), bloqueado (18) y
+documento que no corresponde (98). Un estado que no está en la lista queda como desconocido. Un rechazo que el navegador
+guardó en `data` se contesta desde ahí sin consultar a ADO (`Ado::isBrowserRejection`), pero el 14 no cuenta como rechazo,
+en ningún modo: se consulta a ADO para que quede la marca.
 
 La primera validación de una persona siempre pide documento y selfie (`enroll`). Con `face_only_enabled` (o el id del
-usuario en `face_only_test_user_ids`) del setting `ado_validation_config`, `AdoValidationModeResolver` decide en este
-orden, contando sólo registros del mismo proyecto de ADO:
+usuario en `face_only_test_user_ids`) del setting `ado_validation_config`, `AdoValidationModeResolver` refresca primero
+con `PendingAdoReviewRefresher` el `enroll` más reciente del proyecto dejado en revisión manual (marcado 1) dentro de
+`enrollment_max_age_days` (una consulta a ADO como máximo; si falla, queda como estaba) y luego decide en este orden,
+contando sólo registros del mismo proyecto de ADO:
 
 1. La racha: los `verify` sin aprobar desde su última aprobación de ADO en el proyecto (un `verify` o un `enroll`
    marcados 2), dentro de `attempts_window_hours`. Cuenta un rechazo o un cancelado (17); un `verify` sin veredicto
    cuenta sólo si tiene más de 10 minutos. Si llega a `max_failed_verifies`: si un `enroll` de la racha respondió 14,
    pasa a `Exhausted` (`ado_cannot_validate`); si no, vuelve a `enroll` (`verify_failed_repeatedly`).
 2. Si su último `enroll` del proyecto marcado 2 o 14 fue 14 (`enroll_already_registered`), pasa a `verify`.
-3. Si tiene un `enroll` aprobado (marca 2) dentro de `enrollment_max_age_days` y en el mismo proyecto, pasa a `verify`
-   (`face_only_eligible`).
+3. Si tiene un `enroll` aprobado (marca 2) dentro de `enrollment_max_age_days` y en el mismo proyecto: si su
+   `created_at` es nulo o anterior a `enrollment_valid_since`, pasa a `enroll` (`approved_before_ado_change`); si no,
+   pasa a `verify` (`face_only_eligible`).
 4. En cualquier otro caso, va a `enroll`.
 
 En los dos modos, una aprobación sólo pasa si el número de documento que devuelve ADO coincide con el del dueño del

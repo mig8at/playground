@@ -31,7 +31,7 @@ TOPICS = {
         'when': 'Para entender la cascada sin entrar aún en una regla.',
         'rules': [
             'catálogo → solicitud → burós → gate de sucursal → perfil/tramo → oferta → ciclo posterior',
-            'response_type define quién decide: rt2 CreditOp, rt1 API de la entidad, rt0 sitio externo',
+            'response_type define quién decide: rt2 Creditop, rt1 API de la entidad, rt0 sitio externo',
             'una selección no es aprobación ni desembolso',
         ],
         'limits': ['Flow es un modelo explicable de originación, no una fuente de estado vivo ni un motor de producción.'],
@@ -54,9 +54,9 @@ TOPICS = {
         'name': 'Catálogo y response_type',
         'when': 'Por qué una entidad aparece, quién decide o qué significa rt0/rt1/rt2.',
         'rules': [
-            'rt2 CreditopX: CreditOp calcula categoría, cupo, tramo y oferta',
+            'rt2 CreditopX: Creditop calcula categoría, cupo, tramo y oferta',
             'rt1 agregador: la API externa preaprueba; su rechazo/timeout puede sacar la oferta',
-            'rt0 redirect: el usuario sale al sitio de la entidad y CreditOp no decide el desenlace',
+            'rt0 redirect: el usuario sale al sitio de la entidad y Creditop no decide el desenlace',
         ],
         'limits': ['El catálogo de Flow es local; no indica las entidades activas para un comercio real.'],
         'next': ['branch-gate', 'profiling', 'post-selection'],
@@ -104,7 +104,7 @@ TOPICS = {
         'rules': [
             'la oferta guarda una foto; rt2 se reevalúa antes de continuar si cambió el cupo',
             'radicar, autorizar y desembolsar son etapas diferentes',
-            'en integraciones externas el retorno puede ser asíncrono o no volver a CreditOp',
+            'en integraciones externas el retorno puede ser asíncrono o no volver a Creditop',
         ],
         'limits': ['El ciclo posterior está simplificado; los estados y contratos reales se verifican con Harness o Trazador.'],
         'next': ['offers', 'fidelity'],

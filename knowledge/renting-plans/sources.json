@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Planes de renting y RTO",
   "summary": "Calculadora por entidad, planes y conteo de pagos, tarjeta y recálculo; límites entre listado, simulación y firma; montos que se guardan al autorizar con calculadora.",
-  "reviewedAt": "2026-11-25T14:24:33+00:00",
+  "reviewedAt": "2026-12-01T13:48:11+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -54,8 +54,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/lenders/LenderListingService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "8a2522eaa4a2fe2a441cfdb44fe2f93ce746fda0",
+      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
+      "blob": "a9a26b7b07ce039e4ff4e39f5c437273a5339247",
       "sections": [
         "producto-y-calculadora",
         "orden-y-errores-de-las-formulas",
@@ -94,8 +94,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "modules/loan-request-wizard/lenders-marketplace/src/lib/domain/constants/lender.constants.ts",
-      "commit": "5026d80e45b74cfc0230e4544800cb60d333f14f",
-      "blob": "d79f612f06d6575476ea891e05c319eea08de900",
+      "commit": "e7ab1173b15d7bb395f63eb6328ed5545d426b34",
+      "blob": "2a36e125af1b0f2dc4f772d428d3bdb328dee8fa",
       "sections": [
         "tarjeta-y-seleccion-del-plan"
       ]
@@ -103,8 +103,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "modules/loan-request-wizard/lenders-marketplace/src/components/lender-card/LenderCardVariants.tsx",
-      "commit": "f8c10f715ed3feec165b2fc51cbcafe066833f15",
-      "blob": "7f79521c599303bb1867f4dbea99e2c7bcada289",
+      "commit": "e7ab1173b15d7bb395f63eb6328ed5545d426b34",
+      "blob": "c8f42f0a0e96f8946003c16dab9450b8a7414e9c",
       "sections": [
         "tarjeta-y-seleccion-del-plan"
       ]
@@ -112,8 +112,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "modules/loan-request-wizard/lenders-marketplace/src/lib/mappers/lender-response.mapper.ts",
-      "commit": "f8c10f715ed3feec165b2fc51cbcafe066833f15",
-      "blob": "1ee243a39b1a23c248cc1f6d52ff2489f5dabd0d",
+      "commit": "e7ab1173b15d7bb395f63eb6328ed5545d426b34",
+      "blob": "18c42f14cde24901bea3691cf9644e66b4c9f54c",
       "sections": [
         "tarjeta-y-seleccion-del-plan"
       ]
@@ -121,8 +121,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "modules/loan-request-wizard/lenders-marketplace/src/components/available-lenders/lender-approval.service.ts",
-      "commit": "e0c370c299cf4a613c7282626a9977d635484616",
-      "blob": "715c82651e64f2bc08e44f8d895a708490e04182",
+      "commit": "e7ab1173b15d7bb395f63eb6328ed5545d426b34",
+      "blob": "321048531b574c6a3edc2b451ef5762f239c7471",
       "sections": [
         "tarjeta-y-seleccion-del-plan"
       ]
@@ -130,8 +130,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "modules/loan-request-wizard/lenders-marketplace/src/components/available-lenders/lender-resolution.service.ts",
-      "commit": "f8c10f715ed3feec165b2fc51cbcafe066833f15",
-      "blob": "7e95e7d880208eb340f1ccfbf29fa0ab833e95a3",
+      "commit": "e7ab1173b15d7bb395f63eb6328ed5545d426b34",
+      "blob": "927d59a1fa29266e195395d5850d88ddadd014a9",
       "sections": [
         "tarjeta-y-seleccion-del-plan"
       ]
@@ -139,8 +139,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "modules/loan-request-wizard/lenders-marketplace/src/components/available-lenders/AvailableLenders.tsx",
-      "commit": "f8c10f715ed3feec165b2fc51cbcafe066833f15",
-      "blob": "8acb54b39fe114f3fb0e55a975877520f42599df",
+      "commit": "e7ab1173b15d7bb395f63eb6328ed5545d426b34",
+      "blob": "a01bb364b1af7e7dd8eecee2650d5c6067ae3ce7",
       "sections": [
         "recalculo-por-monto"
       ]

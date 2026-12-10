@@ -1,6 +1,6 @@
-# CreditOp Mobile: la app del cliente final
+# Creditop Mobile: la app del cliente final
 
-CreditOp Mobile es la app Flutter (iOS, Android y web) para el **consumidor final**, no para el
+Creditop Mobile es la app Flutter (iOS, Android y web) para el **consumidor final**, no para el
 comercio ni el asesor. Le muestra al cliente dónde tiene cupo, le da un código para comprar en un
 comercio aliado, le deja ver y pagar sus créditos, y vende «Salud Financiera», un diagnóstico de su
 buró con versión gratuita y premium. La rama de producción del repo es `main-pro` (su `main` está
@@ -47,7 +47,12 @@ sesión, apagado por defecto; el flavor mock no lo lee y siempre sigue el camino
   a `POST /api/v1/mobile-onboarding/users/confirm-sign-up` de `MobileOnboardingV1` (no la llama la
   app): enlaza el `sub` al usuario de ese país y número o crea uno temporal.
 
-Al validar el OTP en el camino legacy (`validateOtpCodeOrchestor`, también con el usuario de prueba), si ya existe un `users` con ese celular, legacy refresca sus centrales de identidad (Ágil Data, Mareigua y TusDatos) con `RefreshIdentityBurosService`, de forma síncrona y sin cambiar lo que responde el login: sólo compra de nuevo si ninguna tiene una fila vigente (30 días), exige documento real (un temporal sale con `RKV212007`) y nunca consulta Experian. Los códigos `RKV212000`, `RKV212005`, `RKV212006` y `RKV212007` sólo se registran; cualquier otro se registra como advertencia y el login sigue.
+Al validar el OTP en el camino legacy (`validateOtpCodeOrchestor`, también con el usuario de prueba), si ya existe un
+`users` con ese celular, legacy refresca sus centrales de identidad (Ágil Data, Mareigua y TusDatos) con
+`RefreshIdentityBurosService`, de forma síncrona y sin cambiar lo que responde el login: sólo compra de nuevo si ninguna
+tiene una fila vigente (30 días), exige documento real (un temporal sale con `RKV212007`) y nunca consulta Experian. Los
+códigos `RKV212000`, `RKV212005`, `RKV212006` y `RKV212007` sólo se registran; cualquier otro se registra como advertencia y
+el login sigue.
 
 En el camino legacy, al validar, `MOBA2009` (409) no es un error: significa que el usuario tiene que
 registrarse. El registro (`register-user`) pide documento (cédula o cédula de extranjería), nombres,
@@ -64,9 +69,15 @@ apellidos, correo, fecha de expedición, ingreso, situación laboral y estrato, 
 - consulta Experian si `experian_rules.get_data` está prendido en ese mismo setting.
 
 El mismo setting trae un usuario de prueba (`mock_rules`, si `enable` está en `true`) con teléfono y
-OTP fijos. Borrar la cuenta (`delete-user`) se niega con `MOBA4003` si el usuario tiene una solicitud
-en los estados de `active_credit_status_ids` o ya no está activo; si no, borra el usuario de Cognito y
-lo da de baja.
+OTP fijos. Borrar la cuenta (`delete-user`, `deleteUserOrchestrator`) exige que `active_credit_status_ids`
+sea una lista no vacía de enteros positivos (`MOBA4004` si no), que `x-user-id` sea único, numérico y
+coincida con el usuario resuelto y que `x-cognito-identity-id`, si llega, coincida con su `cognito_id`
+(`MOBA4005` o `MOBA4002`). Se niega con `MOBA4003` si el usuario tiene una solicitud en los estados de
+`active_credit_status_ids`, ya no está activo, no tiene perfil cliente (`CUSTOMER_PROFILE_ID`), no tiene
+`cognito_id` o comparte ese `cognito_id` con otra fila activa. Luego borra el usuario de Cognito (si ya
+no existe por `UserNotFoundException`, continúa para completar reintentos), vuelve a verificar créditos
+activos (`MOBA4004` si apareció uno) y delega la baja lógica de la fila en `UsersV1\DisableUserService`
+(exige `USV21000`, si no `MOBA4004`).
 
 Con el flag, tras el OTP de Cognito la app acepta los términos
 (`/legacy-api/v1/mobile-onboarding/terms-and-conditions/accept`, sin esperar la respuesta) y consulta
@@ -222,14 +233,18 @@ sólo la destraba una aprobación de soporte.
 
 El tag «3 meses / 0% intereses» y el banner «¡Estrena en 3 cuotas sin intereses!» los decide un solo
 feature flag de la app, `ff_zero_interest_campaign` (Firebase Remote Config): encendido por defecto,
-los muestra en todos los comercios sin mirar comercio, entidad ni cupo. Es un flag **de sesión**: un
-cambio en la consola rige desde la próxima vez que se abre la app. No es una lectura del backend de
-crédito: lo que sostiene la promesa del lado del crédito es el subsidio de intereses Creditop para
-créditos de la app (ver `creditopx-portfolio-servicing`).
+los muestra en todos los comercios sin mirar comercio, entidad ni cupo. Es un flag **de sesión**: con
+caché previa en el dispositivo, un cambio en la consola rige desde la próxima vez que se abre la app.
+No es una lectura del backend de crédito: lo que sostiene la promesa del lado del crédito es el
+subsidio de intereses Creditop para créditos de la app (ver `creditopx-portfolio-servicing`).
 
 Los flags se leen de Remote Config del proyecto de cada flavor (dev y producción; el flavor mock usa
 sus valores por defecto) y fallan abierto: sin red o con un valor inválido rige el valor por defecto.
-Además de la campaña hay dos de versión:
+En `FirebaseFeatureFlagsClient`, si el arranque encuentra al menos un valor remoto en caché fija la
+foto de sesión de todos los flags no `realtime`; sin caché previa (instalación nueva o reinstalación),
+cada flag de sesión se fija en su primera lectura (`evaluate`), de modo que los aún no leídos antes
+del primer `refresh` toman en esa misma sesión el valor descargado. Además de la campaña hay dos de
+versión:
 
 - `ff_min_app_version` (en vivo, un valor por plataforma): con la versión instalada por debajo, toda
   ruta, deep links incluidos, va a la pantalla de actualización obligatoria;
@@ -244,14 +259,21 @@ no existe en el User Pool la app lo crea en Cognito con `signUp` y usa las APIs 
 legacy (ver la entrada por OTP). Lo resuelve un solo provider (`authCognitoSignupEnabled`). El flavor
 mock no lo lee: siempre corre el flujo nuevo.
 
-Hay dos más:
+Hay cuatro más:
 
 - `ff_ad_consent_prompt` (en vivo, **encendido** por defecto): el interruptor de la pantalla de
   consentimiento de medición publicitaria (Meta y Google), que sale en el registro y una vez a quien
   ya tenía cuenta, sólo si no hay una decisión guardada. Apagado no sale y, sin decisión, no se mandan
   señales de anuncios; el toggle de Perfil > Privacidad (`/profile/privacy`) no depende del flag;
 - `ff_online_store` (de sesión, **apagado** por defecto): suma la tienda online a la selección de canal
-  de compra (ver «Comprar en un comercio»); apagado, sólo venta asistida y tienda física.
+  de compra (ver «Comprar en un comercio»); apagado, sólo venta asistida y tienda física;
+- `ff_posthog_enabled` (de sesión, **apagado** por defecto): kill switch de PostHog en producción
+  (mismos eventos, pantallas e identidad que GA4 al proyecto Mobile App). Apagado (también sin red ni
+  caché) no inicializa el SDK ni envía eventos; en dev envía siempre y en mock nunca. Lo resuelve
+  `posthogEnabledProvider` una vez por arranque;
+- `ff_subscription_promo_code` (de sesión, JSON `{}` por defecto): código de descuento de la
+  suscripción para el paywall de Salud financiera. Vacío no aplica código; la tienda decide quién
+  tiene derecho y `ends_at` corta el código en la app.
 
 La app también trae el mecanismo para apagar un flujo entero (`ff_flow_<flujo>`, que manda sus rutas a
 «no disponible»), pero en `main-pro` no hay ningún flujo declarado (`appFlowKillSwitches` vacío).

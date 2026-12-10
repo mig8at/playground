@@ -21,13 +21,13 @@ lugar: el paquete `server/internal/layout`**; no armes `../data/<algo>` a mano e
   |---|---|---|---|
   | `miguel` | my-tools, las herramientas PERSONALES de Miguel (`mig8at/playground` en GitHub), no de la compañía | nunca | `miguel` (#90) · `chat`, `cockpit`, `goldfish`, `harness`, `tablero`, `office`, `jarvis`, `sentinel`, `herramienta-ecommerce`, `designer`, `radar`, `keyring`, `captura` |
   | `playground` | el playground COMPARTIDO (`Creditop-SAS/playground`): de la compañía, se trabaja en local | por ahora no (las viejas con Jira lo conservan) | `playground` (#124) · `canon`, `cuadrilla`, `tracer`, `forecast` |
-  | `creditop` (default) | el trabajo de CreditOp | sí (lo que se evalúa puede vivir sin Jira todavía) | `incidencias` · globales por repo: `legacy-backend`, `frontend-monorepo`, `legacy-application`, y una tarea por trabajo con su Jira |
+  | `creditop` (default) | el trabajo de Creditop | sí (lo que se evalúa puede vivir sin Jira todavía) | `incidencias` · globales por repo: `legacy-backend`, `frontend-monorepo`, `legacy-application`, y una tarea por trabajo con su Jira |
 
   **Una herramienta nueva trae su tarea nueva** (`clase: proyecto`, `nivel: miguel` o `playground`); el trabajo
   sobre una herramienta va en la suya, y lo que cruza varias, en el contenedor general de su nivel. Una tarea global
   de un repo lleva la historia y el desglose; lo técnico verificado sigue en `knowledge/` y se enlaza. El lint y
   `make tasks` validan el nivel: una de `miguel` con Jira es un error. En el tablero, las de `miguel` y
-  `playground` van en su propia vista al final («Mis herramientas» y «Playground»); «CreditOp sin Jira» (el menú ⋯) prende las demás sin Jira.
+  `playground` van en su propia vista al final («Mis herramientas» y «Playground»); «Creditop sin Jira» (el menú ⋯) prende las demás sin Jira.
   `context`, `trazador`, `workers` y `my-tools` (antes `playground-local`) están archivadas (lo de esta última, dentro de `miguel`).
 - **Los contenedores son `clase: proyecto`**: sin Jira ni sección publicable. Dentro, cada frente conserva
   objetivo y condición de cierre; al terminar, lo que pasó queda en un bloque y el frente sale de los
@@ -50,7 +50,7 @@ lugar: el paquete `server/internal/layout`**; no armes `../data/<algo>` a mano e
   aparece. Queda en `data/daily/<día>.md` (`layout.DailyDir`, fuera de git) y arriba de todo en el home del tablero
   («Para la daily», `/api/daily`), con los días anteriores y «Copiar». Agendada (`make daily-install`, LaunchAgent
   `com.creditop.my-tools.daily`, con horario de calendario) corre con `-auto` de lunes a viernes a las 7:30: toma el
-  último día con registro de CreditOp (el lunes, el viernes; un festivo no la deja vacía), no repite una armada DESPUÉS
+  último día con registro de Creditop (el lunes, el viernes; un festivo no la deja vacía), no repite una armada DESPUÉS
   de ese día y avisa por macOS al terminar o al fallar. El día se nombra como se dice («Ayer», o «El viernes» dicha el
   lunes). Medido el 2026-11-18: la del 17 juntó 328 min de 4 tareas (sin 260 de my-tools) en ~10 s.
 - `data/entries/` (bitácora), `data/pulse/` (el pulso), `data/cache/` y `data/daily/` están **fuera de git** a propósito;

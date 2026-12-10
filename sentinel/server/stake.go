@@ -4,7 +4,7 @@ package main
 // créditos al día no es lo mismo que una de la que coloca la cuarta parte de todo; sin esto, «Para mirar» las ponía en
 // el mismo renglón. Ordena lo que pide atención (a igual estado, primero lo que más plata mueve) y el porqué lo nombra.
 //
-// Es lo desembolsado, no el revenue. El revenue (lo que le queda a CreditOp) lo calcula forecast, el panel comercial del
+// Es lo desembolsado, no el revenue. El revenue (lo que le queda a Creditop) lo calcula forecast, el panel comercial del
 // repo compartido: SaaS + la comisión de cada pareja comercio–entidad sobre lo que pase de su base mínima + la tasa
 // general del comercio (`revenue.js`, `incomeOf`). Pero esas tasas viven en la base PROPIA de forecast (`lender_rates`,
 // `merchant_config`), cargadas a mano, y no en producción: Sentinel no tiene cómo leerlas, y copiar las de octubre

@@ -23,13 +23,16 @@ La lista vive en UN lugar: `APPS`, en `src-tauri/src/main.rs`. `bin/cockpit stat
 | `correo` | los correos de los remitentes que seguís en Gmail, con aviso de macOS | `correo/` | :5224 · :5225 | `make correo`; su API también de fondo (`make correo-install`, ver `correo/CLAUDE.md`) |
 | `tempo` | Tempo: el motor de tiempo de la pantalla de notificaciones; trae de producción lo que pasa cada minuto a memoria y avisa cuando se cumple una regla | `tempo/` | :5256 · :5257 | `make tempo`; su API también de fondo (`make tempo-install`, ver `tempo/CLAUDE.md`) |
 | `knowledge` | Knowledge: el vigía de `knowledge/`; mira main y la pone al día sola, paso a paso, como un workflow | `knowledge-flow/` | :5232 · :5233 | `make knowledge-flow`; su API también de fondo (`make knowledge-flow-install`, ver `knowledge-flow/CLAUDE.md`) |
-| `wally` | el asistente y sus agentes, con Claude (el Bedrock de CreditOp) o Gemini por su web (`bin/wally`); manda el numerito de las corridas automáticas que terminaron sin verse | `wally/` | :5228 · :5229 | `make wally` |
+| `wally` | el asistente y sus agentes, con Claude (el Bedrock de Creditop) o Gemini por su web (`bin/wally`); manda el numerito de las corridas automáticas que terminaron sin verse | `wally/` | :5228 · :5229 | `make wally` |
 | `flow` | Flow: el simulador de cómo camina una solicitud (rieles CreditopX, delegado, agregador, redirect); para entender, no mide nada | `flow/` | :5252 | `make flow` |
 | `news` | News: lo nuevo de Hugging Face cada semana, con lo más innovador, los modelos documentados y los papers en español | `news/` | :5240 · :5241 | `make news` |
-| `sabueso` | Sabueso: comercios y entidades que no trabajan con CreditOp, buscados en el registro mercantil, con su encaje y la relación con cada uno | `sabueso/` | :5244 · :5245 | `make sabueso` |
+| `sabueso` | Sabueso: comercios y entidades que no trabajan con Creditop, buscados en el registro mercantil, con su encaje y la relación con cada uno | `sabueso/` | :5244 · :5245 | `make sabueso` |
 | `vault` | el Llavero: tus llaves que no se comparten, en llaveros como tarjetas, cifradas con tu llave personal; exportar e importar para otra máquina | `vault/` | :5236 · :5237 | `make vault` |
 | `minutes` | Minutes: grabar una reunión sin tomar notas (pantalla, micrófono y sistema), la transcripción en vivo y un recordatorio que cruza lo dicho con lo visto | `minutes/` | :5248 · :5249 | `make minutes` |
 | `pdf-studio` | PDF Mapper Studio: armar la plantilla PDF y el mapper de un documento de firma desde la referencia de la entidad; Claude lo maneja con `bin/studio` | `pdf-studio/` | :5260 · :5261 | `make pdf-studio` |
+| `wa-templates` | Eco: los templates de WhatsApp de Twilio por grupo (cada cuenta con su número), en árbol por prefijo y como los ve el cliente. Prototipo | `wa-templates/` | :5264 · :5265 | `make wa-templates` |
+| `marketplace` | Vitrina: la originación al revés, simulada; la persona escribe sus datos, se la perfila, cada entidad le pone un tope y cada producto muestra con qué entidades de su comercio se puede pagar. Prototipo | `marketplace/` | :5268 · :5269 | `make marketplace` |
+| `candado` | Candado: el laboratorio del bloqueo de equipos; LB One simulado con estado, el merchant-gateways real en local contra él y el ensayo del cambio de IMEI (CORE-654) | `candado/` | :5272 · :5273 (y el gateway :5274) | `make candado` (necesita ministack en :4566) |
 
 En la barra el visor se llama **Designer**; por dentro la carpeta y sus `make` siguen siendo `visor`.
 
@@ -236,7 +239,7 @@ la ventana (Rust: `session_state`):
 
 **El modelo de segundo plano** (engranaje → «Modelo», 2026-11-18; Miguel: «para tareas en segundo plano que se
 ejecutan a ciertas horas»): el modelo que usa lo que corre solo, agendado o sin nadie mirando. Claude por defecto
-(Sonnet 5.5 en el Bedrock de CreditOp, por el puente de canon) o Gemini por su API. La carcasa no lo implementa:
+(Sonnet 5.5 en el Bedrock de Creditop, por el puente de canon) o Gemini por su API. La carcasa no lo implementa:
 corre `bin/pg model info --json` y `bin/pg model set <m>` (Rust: `model_state`, `set_model`), que leen y guardan
 `~/.config/creditop-cockpit/settings.json` (`lib/cockpit/settings.go`; no se borra al salir, a diferencia del
 control). Lo agendado pregunta con `bin/pg model ask` o, desde Go, con `lib/background` (la daily del tablero), y lee la misma elección con Cockpit cerrado. Wally elige el
@@ -260,6 +263,20 @@ cambio en tablero, harness, Jarvis, Designer o ecommerce.
 - ⚠ Después de reinstalar, macOS puede volver a pedir permiso para la carpeta Escritorio, y hasta que Miguel
   lo acepta el servidor del chat queda colgado: no es el código. Lo mismo con los de fondo (`chat-server`,
   `sentinel`) al instalarlos: el proceso vive y su log no dice nada hasta que se toca «Permitir».
+- ⚠ **Cockpit puede perder ese permiso SIN reinstalar, y nada falla a la vista** (medido el 2026-12-09, con Cockpit
+  abierto hacía 6 días): las apps que ya corrían siguieron sirviendo lo que tenían en memoria, pero su `index.html`
+  daba 500 (`EPERM: operation not permitted, open …/index.html` en `~/Library/Logs/cockpit-<app>.log`) y una app
+  reiniciada no volvía (`make: getcwd: Operation not permitted`, y después `Nothing to be done for '<app>'` en bucle,
+  porque `make` no puede leer el Makefile). `bin/cockpit restart <app> --wait` dijo «contesta de nuevo» para las que
+  tienen API de fondo aunque la interfaz no levantó. Antes de depurar una app que «no levanta», mirá ese log. La
+  causa no quedó identificada; levantar la app por fuera de Cockpit (`make <app>`) funciona, porque el permiso es
+  del proceso que la lanza.
+- ⚠ **Un Vite sin `fsevents` gasta CPU en reposo** (medido el 2026-12-09): `fsevents` es opcional y faltaba en
+  nueve apps aunque está en su `package-lock.json`; sin él, Vite en macOS sondea archivo por archivo, y con los
+  datos de la app adentro (723 informes en `goldfish/.runs`, 735 archivos en `knowledge-flow/.data`) quedaba en
+  20–30 % de CPU para siempre. `npm install` en la carpeta lo recupera (hay que reiniciar el proceso, no alcanza
+  con que Vite recargue su config), y la carpeta de datos va en `server.watch.ignored` de su `vite.config.js`.
+  Para ver a cuál le falta: `ls <app>/node_modules/fsevents`.
 - **El micrófono** (dictar en el chat): Cockpit concede sólo el micrófono a sus apps (`on_permission_request`), los
   iframes lo piden con `allow="microphone"`, y macOS pregunta una vez (`NSMicrophoneUsageDescription`, en
   `src-tauri/Info.plist`, que Tauri junta con el de la app). La transcripción la hace el servidor del chat con Whisper

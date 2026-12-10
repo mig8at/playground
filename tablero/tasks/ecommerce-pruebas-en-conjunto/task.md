@@ -125,7 +125,7 @@ webhook y el retorno se miran en webhook.site (la bandeja viene puesta).
 Probar en conjunto el flujo de compra en tienda de punta a punta, y poder activar el flujo nuevo comercio por comercio.
 
 ## Por qué
-Hoy, cuando una tienda manda a su comprador a CreditOp, todos los comercios (salvo Corbeta) pasan al flujo nuevo a la vez. No se puede probar ni activar de a un comercio, y el destino en el ambiente de pruebas no es el de QA.
+Hoy, cuando una tienda manda a su comprador a Creditop, todos los comercios (salvo Corbeta) pasan al flujo nuevo a la vez. No se puede probar ni activar de a un comercio, y el destino en el ambiente de pruebas no es el de QA.
 
 ## Qué cambia
 - El checkout de la tienda pasa al flujo nuevo sólo para las sucursales o comercios habilitados en la configuración. Los demás siguen con el checkout de siempre.

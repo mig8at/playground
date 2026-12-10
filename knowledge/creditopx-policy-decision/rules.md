@@ -128,22 +128,25 @@ perfil) se le devuelve al cupo del perfil, y `remainingDisbursements` y `clientR
 ## La pestaña Perfilamiento de legacy-application
 
 La ruta es `solicitudes/{userRequest}/perfilamiento` en el subdominio `admin.`, con los middlewares `admin` y
-`moved.to.backoffice` (`UserRequestProfilingController::index`). Quién entra
-(`UserRequestPolicy::viewProfiling`): si la entidad exige aprobación manual, quien puede `manualApprove`; si no, sólo el
-`Administrador` y sólo si `UserRequestPolicyDecision::existsFor` (hay alguna fila, de cualquier entidad; con la tabla
-ausente, `false`).
+`moved.to.backoffice` (`UserRequestProfilingController::index`). Quién entra (`UserRequestPolicy::viewProfiling`): quien
+tenga el permiso `view request profiling` (asignado por migración a `Superadmin comercio` y `Admin comercio`) dentro de
+`inViewScope` (el de `inScope` y, para `Admin comercio`, sus sedes en `allied_branches_by_user`), en sólo lectura,
+tenga o no aprobación manual la entidad; si no, cuando la entidad exige aprobación manual, quien puede `manualApprove`;
+y si no, sólo el `Administrador` cuando `UserRequestPolicyDecision::existsFor` (hay alguna fila, de cualquier entidad;
+con la tabla ausente, `false`).
 
 La decisión se pide sólo si el usuario puede ver la política de esa entidad: `lenderIdFor` elige la entidad de la
 solicitud si tiene fila, si no la de la fila más reciente, y `canSeePolicyOf` deja al `Administrador` o al usuario de
 entidad (`UserRequestPolicy::isLenderUser`) con ese `lender_id`. `LoansApiClient::profilingReads` la trae en un
-`Http::pool` junto a `risk-policy-review` y `debt-capacity` (timeout de 5 s). Los recortes:
+`Http::pool` junto a `risk-policy-review` y `debt-capacity` (timeout de 5 s). Los recortes usan `canSeeDetail`
+(`Administrador` o `decideInProfiling`: la entidad exige aprobación manual y el usuario pasa `manualApprove`):
 
 - `policyDecisionOfAllowedLender`: si `decided.lender_id` no es la entidad permitida, el bloque no va; a quien no es
   `Administrador` se le quitan las `stages` de otras entidades.
-- `policyDecisionForViewer`: sin `manualApprove` se quitan `obligations.items` y `tabla3.obligations`; respuesta fallida
+- `policyDecisionForViewer`: sin `canSeeDetail` se quitan `obligations.items` y `tabla3.obligations`; respuesta fallida
   → `['failed' => true]` («No disponible»); sin `decided` → `null`, sin bloque.
 - `debtCapacityForViewer`: el bloque `finandina` de la capacidad sólo le llega a quien pasa `canSeePolicyOf` para la
-  entidad de la solicitud.
+  entidad de la solicitud, y sin `canSeeDetail` le quita `tabla3.obligations` (además de `obligations.cards`).
 
 `PolicyDecisionReview.vue` pinta «Cómo se calculó el cupo»: las cuatro etapas como chips, el aviso «Recalculado hoy, el
 resultado cambia.» con la tabla de diferencias si `differs`, y siempre lo decidido. En un rechazo, dónde se frenó y «Lo

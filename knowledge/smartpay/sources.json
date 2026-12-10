@@ -2,7 +2,7 @@
   "version": 1,
   "title": "SmartPay: qué lo identifica en el código y qué cambia",
   "summary": "isSmartPay (ruta IMEI + id fijo) frente a isSmartpayChannel (id de config), el id que fuera de producción vale 152, 153 o 160 según el sitio, y sus tratos: sin TusDatos, acuerdo de bloqueo, desembolso IMEI, correo propio, recordatorios, República Dominicana en Gestionar, permisos y validación manual.",
-  "reviewedAt": "2026-11-25T14:24:33+00:00",
+  "reviewedAt": "2026-12-03T13:00:41+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -75,8 +75,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Http/Controllers/Customer/ContinueUserFlowController.php",
-      "commit": "64e42360aa9081a752c22c56a0b2a42fd3b3c185",
-      "blob": "8eb7c056225ad2cf1ced7b2e3fdf44176398e29b",
+      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
+      "blob": "73404194317451615c0ed00745f72cf7c6af618c",
       "sections": [
         "que-cambia-en-el-recorrido"
       ]
@@ -120,8 +120,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Services/NotificationService.php",
-      "commit": "64e42360aa9081a752c22c56a0b2a42fd3b3c185",
-      "blob": "e3f82d72ef76ede57966427052bd1197531bd77f",
+      "commit": "35304e2e2a74d936b49e8b7c839926f4cc2570e0",
+      "blob": "dbc7f17473a8d44b82912afe3d07868ad1185d83",
       "sections": [
         "el-correo-con-la-marca-smartpay"
       ]
@@ -129,8 +129,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Services/VoucherService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "65dcd6d98bc98a3be5b324b6ec8bf7da1c1f8294",
+      "commit": "35304e2e2a74d936b49e8b7c839926f4cc2570e0",
+      "blob": "90b586189f5ada63ac2df28276d07aa28679cf50",
       "sections": [
         "el-correo-con-la-marca-smartpay"
       ]

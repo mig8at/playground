@@ -48,7 +48,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .card-title { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: break-word }
 .card-count { font-size: var(--text-xs); color: var(--fg-3) }
 .chips { display: flex; flex-wrap: wrap; gap: 4px }
-.chip { font-family: var(--font-mono); font-size: 10.5px; padding: 1px 6px; border-radius: 4px; background: var(--muted); color: var(--fg-2);
+.chip { font-family: var(--font-mono); font-size: var(--text-xs); padding: 1px 6px; border-radius: 4px; background: var(--muted); color: var(--fg-2);
   max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .chip.more { font-family: var(--font-sans); color: var(--fg-3) }
 .card .icon.danger { opacity: 0; transition: opacity .12s }

@@ -212,6 +212,14 @@
         "store": "se paga por la pasarela antes de firmar (el backend frena con INITIAL_FEE_PAYMENT_REQUIRED)",
         "advisor": "el campo sale en el listado sólo si el comercio tiene allieds.initial_fee; la cobra el comercio"
       }
+    },
+    "advisor-management": {
+      "name": "Gestión del asesor",
+      "scope": "entidad",
+      "when": "lenders.path_id = 3 («ADVISOR MANAGEMENT»), en el canal del asesor",
+      "brings": "al elegir la entidad, el asesor va a «Gestión de solicitud» (/merchant/{hash}/{ur}/gestionar) en vez del handoff: con rt 0 o 1 marca ahí el desenlace a mano (Aprobada pide número de aprobación y monto desembolsado); con rt 2, 3 o 4 el backend no deja gestionarla a mano y el cliente sigue en su celular por el enlace de WhatsApp, como en el riel",
+      "where": "después de elegir la entidad, en lugar de /continue",
+      "measured": "2026-12-02, On Vacation (203, rt=2) en qa: 505511 en 11 por la interfaz; la gestión manual dio 422 en 505510"
     }
   },
   "fields": {

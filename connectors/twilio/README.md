@@ -30,6 +30,41 @@ padre ni ninguna cuenta hermana. Antes de crear, confirmá que ésta es la cuent
 Para tu tarea: usá `AC…`+token. Para código que se despliegue, una **API Key restringida** — se revoca
 sin tocar la cuenta. La `SK53bc…` que creaste puede haber quedado con 0 permisos; se editan en la consola.
 
+## 2b. Las otras cuentas (desde el 2026-11-30)
+
+El usuario de Miguel en la consola ve **7 cuentas**, medido con Jarvis el 2026-11-30: la principal **«WhatsApp OTP»**
+(`AC591c2b70…`, la padre de «Support») y sus subcuentas Callbook, Cobranza, Creditop Tech (suspendida), **Grupo
+Alianza**, Línea internacional y Support. Las credenciales de arriba sólo alcanzan «Support».
+
+| cuenta | SID | WhatsApp | templates |
+|---|---|---|---|
+| **Grupo Alianza** (onvacation) | `ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` | `+573127772989` «Elite Vacances», ONLINE, WABA `1137888865520366`, Business Manager `1611813620258418` | **0** el 2026-11-30, y 0 messaging services: los de onvacation se crean acá |
+
+**Qué cuenta usa producción** (la tabla del messaging-service, 2026-12-01): la principal «WhatsApp OTP» para Colombia,
+**Support para Perú** (y `whatsapp_auth_otp_global`; o sea que Support NO es sólo de pruebas), y una cuarta, `AC27e5f5f1…`
+con el número +1 774 468 7110, para República Dominicana. `wa-templates/FLOW_TEMPLATES.md` tiene el detalle.
+
+⚠ **El SID de Grupo Alianza no se escribe en el repo** (`ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` es un marcador, desde el 2026-12-09): la protección de
+secretos de GitHub frena el push de un `AC…` real. El valor está en `connectors/.env`, como `TWILIO_ALIANZA_SID`.
+
+**Para leer otra cuenta**, se la nombra en `connectors/.env` con su propia credencial (una API Key de ESA cuenta es
+lo mejor: se revoca sin tocar el token):
+
+    TWILIO_ACCOUNTS=alianza
+    TWILIO_ALIANZA_SID=ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx   # el AC… de la cuenta, NO el SK… de la llave
+    TWILIO_ALIANZA_LABEL=Grupo Alianza                       # opcional: el nombre para mostrarla
+    TWILIO_ALIANZA_PHONE=+573127772989                       # opcional: su número, si la llave no lee los senders
+    TWILIO_ALIANZA_API_KEY=SK…        # o TWILIO_ALIANZA_TOKEN=<su Auth Token>
+    TWILIO_ALIANZA_API_SECRET=…
+
+⚠ Una API Key **Restricted** recién creada no tiene NINGÚN permiso: autentica y Twilio contesta `401 actor doesn't have any
+assertions`. Hay que marcarle al menos Messaging → content templates (Read y List), tocar Save **y confirmar el diálogo «Save changes
+to this API key»** (sin confirmarlo no guarda, aunque avise «edited»), o crearla **Standard**. Así, la de Grupo Alianza
+lee los templates pero no la cuenta (`twilio/iam/accounts/list`): `pg twilio accounts` la da por buena igual.
+
+`bin/pg twilio accounts` dice cuáles autentican; los comandos de §7 toman `--account alianza`; la app Eco
+(`wa-templates/`) las lee todas.
+
 ⚠ El **truco más útil**: cuando Twilio te da 401, **el mensaje dice el nombre exacto del permiso que
 falta** (`twilio/messaging/content-templates/list`). Es la forma de saber qué marcar sin adivinar:
 `bin/pg twilio get --url <url>`.
@@ -46,6 +81,9 @@ falta** (`twilio/messaging/content-templates/list`). Es la forma de saber qué m
 
 ⚠ **Y la regla que ahorra trabajo:** si la persona te escribió en las últimas **24 h**, le contestás
 con **texto libre, sin template**. Los templates son para **iniciar** la conversación vos.
+
+> Para ESCRIBIR un template que Meta apruebe (nombre, categoría, variables, límites, lista de chequeo), la guía es
+> `wa-templates/TEMPLATE_GUIDE.md`: junta lo medido aquí con la documentación oficial de Meta y Twilio.
 
 ## 4. Tus opciones: los `types` del template
 
@@ -238,6 +276,25 @@ nombre (`_v1`).
     bin/pg twilio inventory             # la cuenta y qué alcanza la credencial en cada producto
     bin/pg twilio oauth                 # app OAuth: identidad + qué permiso pediría cada producto
     bin/pg twilio get --url <url>       # un GET puntual, resumido (--auth account|key|oauth)
+    bin/pg twilio accounts              # las cuentas configuradas (§2b) y si su credencial autentica
+
+`templates`, `inventory` y `get` toman `--account <nombre>` para leer otra cuenta con su credencial.
+
+**Escribir templates** (desde el 2026-11-30, `write.go`). Sin `--apply` sólo muestran qué harían; `--account` es
+obligatorio; piden una llave con escritura en ESA cuenta (Standard, o Restricted con content-templates create/delete y el
+envío a aprobación):
+
+    bin/pg twilio create --account alianza --file template.json [--apply]   # el cuerpo de la Content API; no lo manda a Meta
+    bin/pg twilio submit --account alianza --sid HX… --category AUTHENTICATION|UTILITY|MARKETING [--apply]
+    bin/pg twilio delete --account alianza --sid HX… [--apply]               # IRREVERSIBLE
+
+Medido el 2026-11-30 con una llave Standard de Grupo Alianza: crea y borra (se probó con un template descartable) pero
+NO lee el recurso Accounts (401: Twilio lo reserva a las llaves Main); `accounts` e `inventory` siguen igual.
+⚠ Meta rechaza un template que EMPIEZA o TERMINA con una variable («Variables can’t be at the start or end of the template»,
+subCode 2388299; medido el 2026-11-30 con `onvacation_continue_on_mobile`): siempre texto antes y después de `{{n}}`.
+`submit` se niega si el template ya se mandó (no se puede volver a mandar: rehacerlo es crear `<nombre>_v2`). El JSON de
+`create`, p. ej. el OTP: `{"friendly_name":"onvacation_otp","language":"es_MX","types":{"whatsapp/authentication":
+{"add_security_recommendation":true,"actions":[{"type":"COPY_CODE","copy_code_text":"Copiar"}]}}}`.
 
 Por defecto van con la credencial de la cuenta; `--auth key` usa la API Key. Un GET sólo sale hacia un
 host `*.twilio.com` por https: la credencial viaja en cada pedido. Registrados en el MCP, los tres

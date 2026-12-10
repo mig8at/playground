@@ -96,9 +96,12 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 /* LA LÍNEA DE TIEMPO, debajo del tablero: al final está en vivo; hacia atrás, el tablero de ese momento */
 .timeline { display: grid; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md, 8px); background: var(--card, var(--background)) }
 .tl-controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) }
-.tl-live { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border: 1px solid var(--border); border-radius: 999px; background: transparent; color: var(--fg-3); font: inherit; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em }
+.tl-live { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border: 1px solid var(--border); border-radius: 999px; background: transparent; color: var(--fg-3); font: inherit; font-size: var(--text-sm); font-weight: 700; letter-spacing: 0.06em }
 .tl-live .tl-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--fg-3) }
-.timeline.is-live .tl-live { color: var(--tl-red); border-color: color-mix(in oklab, var(--tl-red) 50%, transparent) }
+/* El texto, hacia la tinta: el color de peligro a secas daba 3,76:1 en claro y 3,51:1 en oscuro, y con 60 % todavía
+   quedaba bajo AA en cuatro paletas; con 40 % pasa en las seis, en claro y oscuro. El punto y el borde, que no son
+   texto, siguen en el color del tema. */
+.timeline.is-live .tl-live { color: color-mix(in oklab, var(--tl-red) 40%, var(--foreground)); border-color: color-mix(in oklab, var(--tl-red) 50%, transparent) }
 .timeline.is-live .tl-live .tl-dot { background: var(--tl-red); animation: tl-pulse 1.4s ease-in-out infinite }
 @keyframes tl-pulse { 50% { opacity: 0.35 } }
 .tl-track { position: relative; padding-top: 30px; padding-bottom: 18px; touch-action: none; user-select: none; outline: none }
@@ -111,18 +114,19 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .tl-rail { position: relative; height: 6px; margin: 5px 0; border-radius: 999px; background: color-mix(in oklab, var(--foreground) 14%, transparent) }
 .tl-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: inherit; background: var(--tl-red) }
 .tl-days { position: absolute; inset: auto 0 0 0; height: 16px; pointer-events: none }
-.tl-day { position: absolute; transform: translateX(-50%); font-size: 0.7rem; color: var(--fg-3); white-space: nowrap }
+.tl-day { position: absolute; transform: translateX(-50%); font-size: var(--text-xs); color: var(--fg-3); white-space: nowrap }
 .tl-day::before { content: ""; position: absolute; left: 50%; top: -6px; width: 1px; height: 5px; background: var(--border) }
 .tl-day:empty::before { height: 3px; top: -6px }
 .tl-day.minor::before { height: 3px; background: color-mix(in oklab, var(--border) 70%, transparent) }
 .tl-days { overflow: hidden }
 /* la escala que eligió el zoom (por años, trimestres, meses, semanas, días, horas) */
-.tl-scale { font-size: 0.75rem; color: var(--fg-3); white-space: nowrap }
+.tl-scale { font-size: var(--text-sm); color: var(--fg-3); white-space: nowrap }
 /* un panel sin línea de tiempo: la barra queda a la vista, apagada */
 .timeline.is-off .tl-controls, .timeline.is-off .tl-track { opacity: 0.35; filter: grayscale(1) }
 .timeline.is-off .tl-live .tl-dot { animation: none }
 .tl-off-note { margin: 0 }
-.tier-count { margin-left: 4px; font-weight: 400; opacity: .6 }
+/* Apagado por la TINTA de la base, no con opacidad: apilada sobre el título daba 2,86:1 (make style-contrast, 2026-12-09). */
+.tier-count { margin-left: 4px; font-weight: 400; color: var(--fg-3) }
 
 /* LAS MARCAS de la línea de tiempo: una rayita por hito, encima del fondo de actividad; al tocarla, la barra va ahí */
 .tl-marks { position: absolute; left: 0; right: 0; top: 0; height: 26px; pointer-events: none }
@@ -179,7 +183,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
   border-radius: 0; clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%) }
 .tl-mark.mk-record::after, .tl-kind i.mk-record, .tl-mark.mk-month_record::after, .tl-kind i.mk-month_record, .tl-mark.mk-month_sales_record::after, .tl-kind i.mk-month_sales_record, .tl-mark.mk-merchant_month_record::after, .tl-kind i.mk-merchant_month_record { border-radius: 1px; width: 4px; left: 1px }
 .tl-legend { display: flex; flex-wrap: wrap; gap: 4px 12px }
-.tl-kind { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: var(--fg-2); font: inherit; font-size: var(--text-xs, 11px); cursor: pointer }
+.tl-kind { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: var(--fg-2); font: inherit; font-size: var(--text-xs); cursor: pointer }
 .tl-kind i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: currentColor }
 .tl-kind span { color: var(--fg-3) }
 .tl-kind.off { opacity: .4; text-decoration: line-through }
@@ -187,19 +191,19 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 
 
 /* FONDOS Y MOMENTOS: las secciones del sidebar izquierdo, y el editor de la mezcla abierta en el derecho */
-.tier-section { margin: var(--space-3) var(--space-2) var(--space-1); color: var(--foreground); font-size: var(--text-xs, 11px); font-weight: 700; letter-spacing: .08em; text-transform: uppercase }
+.tier-section { margin: var(--space-3) var(--space-2) var(--space-1); color: var(--foreground); font-size: var(--text-xs); font-weight: 700; letter-spacing: .08em; text-transform: uppercase }
 .tier:first-child .tier-section { margin-top: var(--space-1) }
 .channel-new { margin: var(--space-1) var(--space-2) var(--space-2) }
 .channel-edit { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); margin: var(--space-1) var(--space-2) var(--space-3) 22px }
-.channel-field { display: grid; gap: 4px; color: var(--fg-2); font-size: var(--text-xs, 11px) }
+.channel-field { display: grid; gap: 4px; color: var(--fg-2); font-size: var(--text-xs) }
 .channel-milestones { display: grid; gap: 2px; margin: 0; padding: 0; border: 0 }
-.channel-milestones legend { margin-bottom: 4px; padding: 0; color: var(--fg-2); font-size: var(--text-xs, 11px) }
-.channel-row { display: flex; align-items: center; gap: 6px; color: var(--foreground); font-size: var(--text-small, 13px); cursor: pointer }
+.channel-milestones legend { margin-bottom: 4px; padding: 0; color: var(--fg-2); font-size: var(--text-xs) }
+.channel-row { display: flex; align-items: center; gap: 6px; color: var(--foreground); font-size: var(--text-base); cursor: pointer }
 .channel-row span:nth-child(2) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .channel-row:not(.bulletin-row) > span:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .channel-row:not(.bulletin-row) > .channel-secs { flex: none }
-.channel-secs { color: var(--fg-3); font-size: var(--text-xs, 11px) }
-.channel-row > .channel-opt { flex: none; width: 5.2em; min-width: 0; padding-inline: 4px 0; font-size: var(--text-xs, 11px) }
+.channel-secs { color: var(--fg-3); font-size: var(--text-xs) }
+.channel-row > .channel-opt { flex: none; width: 5.2em; min-width: 0; padding-inline: 4px 0; font-size: var(--text-xs) }
 .channel-milestones + .channel-milestones { margin-top: var(--space-2) }
 .channel-milestones legend { text-transform: uppercase; letter-spacing: .06em; font-weight: 600 }
 .channel-milestone-card { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 4px; padding-bottom: var(--space-2) }
@@ -218,14 +222,14 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 /* la vista previa al pasar el mouse: una aguja fantasma con la hora (o la marca) encima */
 .tl-ghost { position: absolute; top: -4px; bottom: 14px; width: 0; border-left: 1px dashed color-mix(in oklab, var(--foreground) 55%, transparent); pointer-events: none; z-index: 3 }
 .tl-ghost.on-mark { border-left-style: solid; border-left-color: var(--foreground) }
-.tl-ghost-label { position: absolute; bottom: calc(100% + 4px); left: 0; transform: translateX(-50%); padding: 2px 6px; border-radius: 4px; background: var(--popover, var(--card)); color: var(--foreground); border: 1px solid var(--border); font-size: 0.72rem; white-space: nowrap; box-shadow: 0 2px 8px color-mix(in oklab, var(--background) 60%, transparent) }
+.tl-ghost-label { position: absolute; bottom: calc(100% + 4px); left: 0; transform: translateX(-50%); padding: 2px 6px; border-radius: var(--radius-sm); background: var(--popover, var(--card)); color: var(--foreground); border: 1px solid var(--border); font-size: var(--text-sm); white-space: nowrap; box-shadow: 0 2px 8px color-mix(in oklab, var(--background) 60%, transparent) }
 .tl-ghost-label.to-left { transform: translateX(calc(-100% + 8px)) }
 .tl-ghost-label.to-right { transform: translateX(-8px) }
 
 /* la cadena de una mezcla, debajo de ella en el sidebar izquierdo: su fondo y sus momentos, sangrados */
 .chain-row { padding-left: 22px; justify-content: flex-start; gap: 8px }
 .chain-row span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-.chain-mark { flex: none; width: 50px; color: var(--fg-3); font-size: var(--text-xs, 11px) }
+.chain-mark { flex: none; width: 50px; color: var(--fg-3); font-size: var(--text-xs) }
 .channel-row:not(.bulletin-row) > span:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .channel-row.lineup-row { flex-wrap: nowrap }
 .channel-row.lineup-row > span:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
@@ -261,18 +265,18 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .tv-row { display: flex; align-items: center; gap: var(--space-2) }
 .tv-row > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 
-.reading-guide dt.guide-own { grid-column: 1 / -1; margin-top: var(--space-2); color: var(--fg-3); font-size: var(--text-xs, 11px); text-transform: uppercase; letter-spacing: 0.06em }
+.reading-guide dt.guide-own { grid-column: 1 / -1; margin-top: var(--space-2); color: var(--fg-3); font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.06em }
 
-.ad-row { display: grid; gap: 2px; padding: var(--space-1) 0; font-size: var(--text-small, 0.85rem) }
+.ad-row { display: grid; gap: 2px; padding: var(--space-1) 0; font-size: var(--text-base) }
 .ad-row span { color: var(--fg-2) }
 
-.row-why { display: block; color: var(--fg-3); font-size: var(--text-xs, 11px); font-weight: 400; white-space: normal }
+.row-why { display: block; color: var(--fg-3); font-size: var(--text-xs); font-weight: 400; white-space: normal }
 
 /* las franjas de la TV, recortadas a la pista (un día empieza a la medianoche, fuera de la ventana) */
 .tl-tv-clip { position: absolute; inset: 0 0 18px 0; overflow: hidden; pointer-events: none }
 /* LA VUELTA DE LA TV: una barra con un tramo por canal, tan ancho como su turno */
 .tv-cycle { position: relative; display: flex; gap: 2px; height: 22px; margin-top: var(--space-2) }
-.tv-seg { flex: 1 1 0; min-width: 0; padding: 0 6px; border-radius: 3px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--text-xs, 11px); line-height: 22px;
+.tv-seg { flex: 1 1 0; min-width: 0; padding: 0 6px; border-radius: var(--radius-sm); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--text-xs); line-height: 22px;
   background: color-mix(in oklab, var(--seg) 22%, transparent); color: var(--fg-2); border-bottom: 2px solid color-mix(in oklab, var(--seg) 70%, transparent) }
 .tv-seg.now { background: color-mix(in oklab, var(--seg) 55%, transparent); color: var(--foreground); font-weight: 600 }
 .tv-cursor { position: absolute; top: -2px; bottom: -2px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--foreground) }

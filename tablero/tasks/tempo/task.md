@@ -7,6 +7,7 @@ stage: work
 created: "2026-11-26T18:30:00-05:00"
 jira: []
 jira_title: ""
+ramas: [feat/tempo, fix/tempo-arranque, fix/trivy-npm, feat/seguridad-sin-vpn, feat/internal-tempo]
 ---
 
 ## Pendientes
@@ -21,8 +22,39 @@ jira_title: ""
       Hecho el 2026-11-28: la «Parrilla» del sidebar derecho, con zapping; probado en Chromium.
 - [ ] Ver la rotación de canales un rato en Cockpit con datos reales y ajustar los tiempos (10 s quieto, 25 s mínimo)
       si cansa o si cambia de más. Termina con Miguel conforme.
-- [ ] Decidir qué de Tempo pasa al servicio de la TV con Dani: las fuentes, la ventana en memoria y las reglas.
-      Depende de: Dani — dónde corre el servicio y el acceso de lectura a Redash (tarea #142).
+- [ ] Publicar el servidor de la pared en el playground compartido. **Hecho el 2026-11-30 en local**: la herramienta
+      `tools/tempo` (rama `feat/tempo`, worktree `~/Desktop/CREDITOP/github/playground-tempo`) pasa `task check` y
+      `task conforme`, y corrida en la Mac contra Redash dio las mismas cifras que este Tempo. **PR abierto el 2026-11-30:
+      https://github.com/Creditop-SAS/playground/pull/456** (un solo commit, aed3286), para Dani. Y los dos de infra
+      (repo `Creditop-SAS/infrastructure`, `environments/internal`), en el orden que pide su README:
+      https://github.com/Creditop-SAS/infrastructure/pull/406 (ECR `creditop/tempo`, el secret `tempo` y su patrón en
+      el portal de sólo lectura) y https://github.com/Creditop-SAS/infrastructure/pull/407 (el servicio en
+      `internal-tools`, sin `oidc` en el ALB para que entre la Pi). Al 2026-11-30: playground#456 y #406
+      mergeados; la imagen `creditop/tempo:20665e6-internal` publicada (el job `production / push` falló: no hay
+      `creditop/tempo` en el ECR de la cuenta legacy); #407 actualizado con ese tag y listo para revisión.
+      Falta además: cargar el secret, que el ALB acepte la red de la oficina (hoy sólo 3 IPs, las de la VPN) y el token
+      de servicio de la Pi. Termina cuando la Pi de la oficina pinte la TV desde el playground con la Mac apagada.
+      Depende de: Dani — quitar la VPN del playground (dejar sólo Google; lo está validando) y crear lo de AWS.
+- [ ] Dejar tempo andando en el playground. Al 2026-12-01 está desplegado (`tempo.playground.creditop.com`, sólo por VPN)
+      pero sin sesión ni datos: el motor se caía por los husos horarios y el registro no decía por qué el 401
+      (arreglado en https://github.com/Creditop-SAS/playground/pull/464, sin mergear), el secret `tempo` está vacío y el
+      contenedor no llega al home para bajar su llave (sale por el NAT 3.133.27.39, que el ALB no acepta). Termina
+      cuando la página muestre la pared con datos. Depende de: Dani — cargar el secret y que el contenedor llegue al home.
+- [ ] Seguir el PR de seguridad sin VPN de todas las herramientas del playground
+      (https://github.com/Creditop-SAS/playground/pull/465): la sesión de Google como única puerta. Termina cuando se
+      mergee y se decidan sus seis pendientes (revocar sesiones, otro dominio para los servicios publicados…).
+      Depende de: Dani — la revisión.
+- [x] ~~Que `wall-pi` lea `/frames` por HTTPS con el token de servicio~~. Hecho el 2026-11-30: `--from https://…/frames`
+      con libcurl; probado contra la herramienta en local con un token firmado como el del playground (19,5 cuadros/s).
+- [ ] Instalar `libcurl4-openssl-dev` en la Zero (`sudo apt install libcurl4-openssl-dev`) y recompilar: sin eso queda
+      sólo con TCP. Termina cuando `./build/wall-pi --from https://…` no diga «se compiló sin HTTPS».
+      Depende de: Miguel o Dani — el `sudo` de la Zero.
+- [ ] Apagar el ahorro de energía del WiFi de la Zero e instalar el servicio (`sudo ./install.sh … --no-panels`): las dos
+      cosas piden root y `sudo` le pide contraseña al usuario `tempo`. Termina cuando la Zero arranque sola con el espejo
+      después de reiniciarla. Depende de: Miguel o Dani — correr esos `sudo` (o darle a `tempo` sudo sin contraseña).
+- [ ] Colgar los paneles y ajustar `wall-pi` mirándolos (`--led-slowdown-gpio`, el mapeo de la placa, el brillo, el
+      orden de los paneles). Termina con la TV entera y en orden en los 12 paneles, sin parpadeo en cámara.
+      Depende de: Miguel — comprar el hardware.
 
 ## Objetivo
 
@@ -55,7 +87,7 @@ legacy. Tempo prueba la idea en local:
   (`lineup`) + **boletines** (`bulletin`) + **hitos** (`milestone`); los programas van por género (En vivo, Mercado,
   Cartera, Alertas, Rankings, Historias) y los hitos por familia (Topes, Récords, Niveles). **Historias** (`stories`)
   cuenta lo que ya pasó: así va el año, hace un año y así empezó. La tabla completa, en `tempo/CLAUDE.md`.
-- **Un momento es un HITO o no sale**: algo que pasa una vez en la historia y dice que CreditOp creció. Quedan los topes
+- **Un momento es un HITO o no sale**: algo que pasa una vez en la historia y dice que Creditop creció. Quedan los topes
   del total de ventas, el nivel nuevo de ventas al día (el promedio de 7 días pasa 100, 150, 200, 300, 500…), los
   récords de día y de mes (ventas, solicitudes y plata), los clientes (cada 25.000), la plata colocada (cada
   $50.000 M), los comercios y ciudades que ya vendieron, los comercios y entidades vendiendo en un mismo mes, y lo
@@ -67,7 +99,7 @@ legacy. Tempo prueba la idea en local:
 - **Toda comparación es contra «lo normal», y no se rotula**: el promedio del mismo día de la semana en el mes en curso
   y el anterior (antes de hoy), hasta esa misma hora; el sábado 28-nov-2026, los 8 sábados de octubre y noviembre. Es la
   de por defecto en los seis paneles que comparan (El marcador, El estanque, La cinta, Suben y bajan, La pizarra y La
-  curva del día) y en el Índice CreditOp. Sólo se rotula lo que mide otra cosa: «SAB PASADO» y el récord a esta hora en
+  curva del día) y en el Índice Creditop. Sólo se rotula lo que mide otra cosa: «SAB PASADO» y el récord a esta hora en
   El marcador, y «VS AYER» si el ritmo todavía no cargó.
   - **El récord del marcador es A ESTA HORA**: lo máximo que llevó cualquier día de toda la historia (desde agosto de
     2023, cualquier día de la semana) a esta misma hora; si hoy lo pasa, «RÉCORD!». En pantalla dice sólo «RÉCORD».
@@ -121,7 +153,7 @@ legacy. Tempo prueba la idea en local:
   Con eso, El embudo de CreditopX salió del sidebar (lo cubre el estanque).
 - **El barrido de canales** (2026-11-28, tarde): un canal se mueve con cada solicitud o venta y compara contra lo
   normal. Quedan cinco (El marcador, El estanque, La curva del día, La cinta, El latido); La pizarra, La carrera de hoy,
-  El cielo, Índice CreditOp y La semana pasaron a propagandas del día, y Los preaprobados y La cascada a un grupo nuevo
+  El cielo, Índice Creditop y La semana pasaron a propagandas del día, y Los preaprobados y La cascada a un grupo nuevo
   de propagandas, «CreditopX y centrales». Después se les dio lo normal a esos dos y a la hoja PREAPROB. del estanque
   (las mismas fuentes repiten su cuenta sobre los días normales hasta esta hora).
   Y dos canales más con esa vara: Hora por hora (cada hora de hoy contra su normal) y Las últimas (las últimas cinco
@@ -132,7 +164,7 @@ legacy. Tempo prueba la idea en local:
   Y Las ventanillas: Las vitrinas, del lado de las entidades.
   Repaso de los canales: «Cómo se lee la pantalla» muestra arriba lo propio del canal abierto (`read` de cada panel), Las
   últimas pasó a diez ventas en dos columnas, Hora por hora lleva la cifra sobre cada barra, y salieron El cierre del día
-  e Índice CreditOp por repetir.
+  e Índice Creditop por repetir.
 - **La TV, con los once canales** (2026-11-28): turnos de 2 y 3 minutos (una vuelta de 24), con un fundido de 1,2 s en
   vez del zapping; la última hora corta igual.
 - **Las propagandas** (2026-11-28): entran en el cambio de canal, una de 12 s: por suceso (venta más grande del día,
@@ -172,8 +204,43 @@ legacy. Tempo prueba la idea en local:
   hitos del crecimiento. Lo retirado ya no se consulta (`unlessRetired`) y el crecimiento pasó a su propia fuente, cada
   30 min (`loadReachSource`): un hito que llega hasta 30 min tarde igual corta, porque el canal toma como nuevo lo de las
   últimas 2 h.
+- **La pared, de Tempo a los paneles** (2026-11-30, Miguel: «la Pi sólo recibe, como un televisor de antes; así los
+  cambios se hacen en el servidor»). Tres piezas:
+  - **El que dibuja** (`tempo/wall/render.mjs --out serve`, que `make tempo` levanta solo): la TV con el mismo
+    `panels.js`, sin navegador, a 20 cuadros por segundo.
+  - **El envío** (`tempo/wall/frames.mjs`): por TCP, un cuadro completo cada 2 s y entre medio sólo lo que cambió,
+    comprimido. ~30 kbps con la TV quieta, ~180 en un fundido, contra 11.800 sin comprimir.
+  - **El programa de la Pi** (`tempo/pi/`, `make tempo-pi`): un solo binario en C++ que recibe, arma, comprueba con
+    el CRC y prende los LEDs con `rpi-rgb-led-matrix`. En la Pi no hace falta Node. Se prueba sin la Pi: en la Mac
+    sale a la terminal o a un PNG, y `make tempo-pi-arm` lo compila como en la Pi (Debian ARM en Docker, con la
+    librería real, fija en un commit).
+  - **La clave y el kit**: abierta a la red, la pared servida pide una clave y sin ella no escucha; `tempo/pi/install.sh`
+    deja `wall-pi` como servicio con su configuración. Todo en `tempo/pi/README.md`.
+  - **El espejo** (`wall-pi --mirror 8080`): la Pi sirve lo que armó a cualquier navegador de la red, que lo dibuja como
+    los 12 paneles. Así el PC hace de panel y se prueba la cadena entera (servidor → WiFi → Pi) sin paneles.
+  - **Dónde va el servidor** (2026-11-30, Miguel: «¿la parte del servidor sería en el playground, o dónde?»).
+    Recomendado: **el playground compartido**. Hoy dibuja la Mac de Miguel, y si se duerme la pared se queda quieta. En
+    el playground corre siempre, en la red de AWS que llega a Redash, con la llave de sólo lectura en su secreto, y lo
+    mantiene infra. La Pi de la oficina sólo sale hacia afuera: no hay que abrir puertos en la oficina. Lo que cambia:
+    - el playground sólo publica HTTPS por un balanceador (no hay TCP crudo), así que la Pi lee `/frames` por HTTPS, como
+      la pestaña Raspberry, y `wall-pi` necesita un cliente HTTPS (libcurl) en vez del TCP de ahora;
+    - entra con un token de servicio del playground (`Authorization: Bearer`), que vence a los 90 días y hay que renovar;
+    - el balanceador corta una conexión que pasa 60 s sin datos: el stream manda 20 mensajes por segundo, no le pasa;
+    - una sola réplica, porque la memoria de Tempo vive en el proceso (igual que forecast con su caché de Redash).
+    Lo que falta saber, y es de infra: si el balanceador se alcanza sin VPN. El repo del playground se contradice
+    (canon y tracer dicen que sólo por VPN; los ganchos del home lo dan por público) y la Pi no va a tener VPN.
+  - La pestaña **Raspberry** de Tempo muestra lo que llega por la red, y su sidebar derecho, el stream mensaje por
+    mensaje.
+  - El hardware recomendado (Pi 4, placa adaptadora, dos cadenas de 6, fuente de 5 V y ~60 A) está en
+    `tempo/wall/README.md`, sin probar.
 
 ## Lo que se evaluó y NO se eligió
+
+- **El servidor de la pared en un equipo de la oficina** (un mini PC, o la misma Pi 4 corriendo Tempo y el dibujo): el
+  equipo necesitaría llegar a Redash, que según el tracer del playground es interno y sin VPN da timeout, y tener la
+  llave de producción en un aparato de la oficina. Y la Pi dejaría de ser «sólo recibe». Queda como plan B si el
+  playground no se alcanza sin VPN. (2026-11-30)
+- **TCP crudo desde el playground**: no hay balanceador de red ni puertos que no sean HTTPS; todo pasa por el ALB.
 
 - **Capturar el evento en el código de legacy.** No hay un punto único donde cambie una solicitud: el paso a 11 se
   escribe en más de 20 lugares de los dos monolitos. Lo que sí lo ve todo es la base (#142, bloque de arquitectura).
@@ -217,6 +284,8 @@ legacy. Tempo prueba la idea en local:
     curl -s localhost:5257/api/state | jq '.metrics.values | {sales_today, sales_normal, normal_days}'
     make tempo ONCE=1
     bin/tempo status · bin/tempo events --type first_sale
+    make tempo-pi OUT=none          # el programa de la Pi contra la pared servida: cuadros/s, kbps, 0 descartados
+    make tempo-pi-arm               # el mismo, compilado como en la Pi (Docker ARM, con la librería de los paneles)
     # el costo del tablero: % del hilo principal y el peor cuadro en 10 s (script en la pila del 2026-11-28)
 
 ## Referencias

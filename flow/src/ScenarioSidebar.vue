@@ -67,7 +67,7 @@ function choose(name) { if (ui.selected === name) ui.selected = null; else selec
         <span class="ui-icon sc-chev" data-icon="down" aria-hidden="true"></span>
       </button>
       <div v-show="open.legend" class="sc-body legend">
-        <div class="lg"><span class="lg__chip rt2">rt2</span> CreditopX · decide CreditOp</div>
+        <div class="lg"><span class="lg__chip rt2">rt2</span> CreditopX · decide Creditop</div>
         <div class="lg"><span class="lg__chip rt4">rt4</span> delegada · su política, cierra acá</div>
         <div class="lg"><span class="lg__chip rt1">rt1</span> agregador · decide su API</div>
         <div class="lg"><span class="lg__chip rt0">rt0</span> redirect · decide su sitio</div>

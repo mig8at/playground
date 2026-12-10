@@ -534,7 +534,7 @@
   "snippet": "<p>Yo, <strong>{{ $full_name }}</strong>, mayor de edad, identificado con {{$user_request->user->document_type=='CE'?'cédula de extranjería':'cédula de ciudadanía'}} No. <strong>{{ $document_number }}</strong>, obrando en nombre propio y en mi calidad de DEUDOR, declaro que, conozco y acepto estar de acuerdo con las condiciones que <strong>CREDITOP COLOMBIA S.A.S</strong>, …",
   "reads": "users.document_type",
   "klass": "wrong-branch",
-  "symbol": "blade creditopxpdf.consent (consentimiento generico CreditOp)",
+  "symbol": "blade creditopxpdf.consent (consentimiento generico Creditop)",
   "what_happens_with_dash": "⚠ ESTE NO IMPRIME '-': TOMA LA RAMA EQUIVOCADA Y MIENTE. El ternario compara solo contra 'CE', asi que '-' cae en el `else` y el consentimiento AFIRMA que la persona esta «identificado con cédula de ciudadanía No. <numero>» — un tipo de documento que el cliente nunca declaro. Antes del cambio el default 'CC' hacia que la rama fuese casualmente correcta; ahora es una afirmacion falsa dentro de un documento de consentimiento informado. Y es INVISIBLE a una revision del PDF: no hay ningun '-' que delate el problema. Es exactamente el hueco que la auditoria previa buscaba (compara el tipo) pero en la forma que se escapa al leer un PDF.",
   "runs_before_personal_info": "no",
   "reachability_note": "Renderizado por ConsentService::determinePdfTemplate:323 como fallback cuando no existe 'creditopxpdf.lenders.consents.consent_<lender_id>'; tambien mapeado en BladePdfGenerator.php:16 para el tipo 'consent'. Lee la relacion `$user_request->user` que ConsentService pasa en :115, o sea la columna de BD, no el request.",

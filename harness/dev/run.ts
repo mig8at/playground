@@ -132,6 +132,7 @@ function runGroup(group: string[]): Promise<{ group: string[]; status: number; v
     for (const [k, v] of Object.entries(first.case ?? {})) if (CASE_ARGS[k]) args.push(`--${CASE_ARGS[k]}`, String(v));
     // Hasta el desenlace: el buró se le dicta a la cédula, y la identidad se aprueba a mano (el celular no hace la selfie).
     if (first.close) args.push('--close', '--manual', '--lambda');
+    if (first.gate) args.push('--gate', first.gate);
     if (headed) args.push('--headed');
     if (video) fs.mkdirSync(dir, { recursive: true });
     const child = spawn('node', args, {

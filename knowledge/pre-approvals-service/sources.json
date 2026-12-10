@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Servicio de preaprobaciones: una puerta para todas las entidades",
   "summary": "Qué hace pre-approvals-service y qué hace el asistente con su respuesta: el servicio no decide ni guarda la preaprobación (cada consulta vuelve a la entidad), guarda historia en DynamoDB y credenciales en memoria; el asistente veta, resuelve, oculta y ordena cada tarjeta según la respuesta.",
-  "reviewedAt": "2026-11-26T20:30:00+00:00",
+  "reviewedAt": "2026-12-01T13:48:11+00:00",
   "sources": [
     {
       "repo": "pre-approvals-service",
@@ -17,8 +17,8 @@
     {
       "repo": "pre-approvals-service",
       "path": "internal/infra/lending_products/creditop_x/adapter.go",
-      "commit": "b2684a2e697f67063d04ffa714a30b4d5fc367d4",
-      "blob": "b3e62db44cf65b324c808d1d216db6fdb044f3ee",
+      "commit": "ce751f18293b7f50871c07377b1ff47cb5fda686",
+      "blob": "5e9fe2570e94170b3fe0c7adc7fd327b3ded43e1",
       "sections": [
         "cada-consulta-vuelve-a-la-entidad-no-hay-cache-de-preaprobaciones",
         "el-flujo-de-cada-entidad-credenciales-autenticacion-llamada-y-adaptacion"
@@ -109,8 +109,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "modules/loan-request-wizard/lenders-marketplace/src/lib/domain/entities/lender-resolution.entity.ts",
-      "commit": "f8c10f715ed3feec165b2fc51cbcafe066833f15",
-      "blob": "14b4a95ffb84f4f00154eba609092b785c52a8f4",
+      "commit": "e7ab1173b15d7bb395f63eb6328ed5545d426b34",
+      "blob": "00ae5ec6fafab23d0d477504f687683e7089d750",
       "sections": [
         "lo-que-hace-el-asistente-con-cada-respuesta-el-estado-de-la-tarjeta"
       ]
@@ -118,8 +118,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "modules/loan-request-wizard/lenders-marketplace/src/components/available-lenders/lender-resolution.service.ts",
-      "commit": "f8c10f715ed3feec165b2fc51cbcafe066833f15",
-      "blob": "7e95e7d880208eb340f1ccfbf29fa0ab833e95a3",
+      "commit": "e7ab1173b15d7bb395f63eb6328ed5545d426b34",
+      "blob": "927d59a1fa29266e195395d5850d88ddadd014a9",
       "sections": [
         "lo-que-hace-el-asistente-con-cada-respuesta-el-estado-de-la-tarjeta"
       ]
@@ -154,8 +154,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "apps/loan-request-wizard/app/routes/lenders-marketplace/available-lenders.tsx",
-      "commit": "f8c10f715ed3feec165b2fc51cbcafe066833f15",
-      "blob": "00ccde2e4bbacb91b980447b49bed7e37edd5e57",
+      "commit": "e7ab1173b15d7bb395f63eb6328ed5545d426b34",
+      "blob": "7d718a09e223639640b708ed2e632130652a4a22",
       "sections": [
         "lo-que-hace-el-asistente-con-cada-respuesta-el-estado-de-la-tarjeta"
       ]
@@ -172,8 +172,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/lenders/LenderListingService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "8a2522eaa4a2fe2a441cfdb44fe2f93ce746fda0",
+      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
+      "blob": "a9a26b7b07ce039e4ff4e39f5c437273a5339247",
       "sections": [
         "lo-que-hace-el-asistente-con-cada-respuesta-el-estado-de-la-tarjeta"
       ]
@@ -217,8 +217,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/routes/api.php",
-      "commit": "da7f59d01def3ce08fae1cf79fa9c7d4c3c50550",
-      "blob": "a0a88314475f99d50a446dafd6c80863367c40ad",
+      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
+      "blob": "ba71cf99185977c39d1f556e48d1c6aa71f0f747",
       "sections": [
         "sin-credencial-la-entidad-falla-antes-de-llamarla"
       ]

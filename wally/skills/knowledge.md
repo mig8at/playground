@@ -1,4 +1,4 @@
-# knowledge: cómo funciona CreditOp por dentro (la biblioteca local, escrita desde el código)
+# knowledge: cómo funciona Creditop por dentro (la biblioteca local, escrita desde el código)
 
 Los temas explican el MECANISMO —clases, tablas, reglas— y cada sección está respaldada por archivos de `main`.
 

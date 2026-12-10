@@ -9,7 +9,7 @@
 // Necesita: Jarvis conectado en Chrome y tu sesión de DeepSeek abierta (el login lo hacés vos).
 // ⚠ ESCRIBE en tu cuenta: cada pregunta queda como un chat en el historial de DeepSeek (no tiene chat temporal).
 // ⚠ DeepSeek es una empresa china y lo que se manda queda en sus servidores: nada de datos de clientes, credenciales ni
-//   código o contexto interno de CreditOp sin decidirlo.
+//   código o contexto interno de Creditop sin decidirlo.
 import fs from 'node:fs';
 import { flag, has, JSON_OUT, say, resolvePath, readInput } from '../aistudio/page.ts';
 import { openDeepSeek, askDeepSeek, MODEL } from './page.ts';

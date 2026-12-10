@@ -1,4 +1,4 @@
-# MAP.md — Mapa del flujo de solicitud CreditOp (código real)
+# MAP.md — Mapa del flujo de solicitud Creditop (código real)
 
 > **Propósito.** Trazar de punta a punta *cómo se ofrece una opción de crédito a un usuario*: desde
 > que se crea un lender / comercio / sucursal, cómo se asocian, cómo arranca la solicitud, cómo se
@@ -32,8 +32,8 @@ Las referencias se escriben `[repo] ruta/relativa.php:línea — rol`.
 |---|---|---|---|
 | **0** | url_utm / redirect | Nadie (redirige a la web del lender) | n/a |
 | **1** | Integración / **agregador** | **API externa** del lender (Welli, Bancolombia, Meddipay…) | ❌ No (decisión fuera) |
-| **2** | **CreditopX** in-platform | **CreditOp** (motor de categorías local) | ✅ Sí |
-| **3** | Rotativo (revolving) | CreditOp (cupo rotativo local) | ✅ Sí |
+| **2** | **CreditopX** in-platform | **Creditop** (motor de categorías local) | ✅ Sí |
+| **3** | Rotativo (revolving) | Creditop (cupo rotativo local) | ✅ Sí |
 
 > ⚠️ `product_type` **no existe** como columna. El "tipo de producto" se modela con `response_type` + `path_id` (relación `Path`).
 
@@ -328,7 +328,7 @@ paralelos**:
 | 15 | Dependencias externas | `[pre-approvals] applicant_service.go:116` (`GET {customer-service}/user/{id}` + ExperianProfile) · `credentials_service.go:50` (`POST {legacy}/api/onboarding/credentials/get-by-lender`) |
 
 ### La frontera de responsabilidad (rt=1)
-CreditOp solo: (a) decide **qué** lenders consultar (listado sucursal + filtros), (b) aporta **datos**
+Creditop solo: (a) decide **qué** lenders consultar (listado sucursal + filtros), (b) aporta **datos**
 del solicitante (Experian/KYC vía customer-service) y **credenciales** del comercio, (c) **traduce** la
 respuesta y **ordena**. La **decisión de crédito, monto y cupo** los calcula 100% la **API externa** del
 agregador. Por eso **rt=1 NO es inyectable/simulable localmente** (no hay palanca en BD que fuerce el
@@ -357,7 +357,7 @@ veredicto) — contrasta con rt=2, cuyo cupo se decide local.
 
 | | **rt=2 CreditopX** | **rt=1 agregador** |
 |---|---|---|
-| Quién decide | **CreditOp** (motor de categorías local) | **API externa** del lender |
+| Quién decide | **Creditop** (motor de categorías local) | **API externa** del lender |
 | Dónde | `LenderUserCategoryService` / `CreditopXQuotaController::getAvailableQuota` | Welli/Bancolombia/Meddipay/… (fuera) |
 | Cupo | Calculado local (loan_limit − used, capacidad de pago, min_initial_fee) | Horneado en la respuesta externa |
 | Enganche | `category->min_initial_fee` (local) | Lo trae el proveedor |

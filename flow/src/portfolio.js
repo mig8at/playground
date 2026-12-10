@@ -20,7 +20,7 @@ export const DEFAULT_ASSUMPTIONS = {
   vatPct: 19, // IVA del FGA
   lifePerMillion: 1500, // seguro de vida por millón de capital, cada mes
   guaranteeFee: 2000, // seguro de garantía, cargo fijo de cada corte
-  ctxCommissionPct: 3, // comisión CTX del comercio a CreditOp, sobre lo desembolsado (forecast: tasa por comercio)
+  ctxCommissionPct: 3, // comisión CTX del comercio a Creditop, sobre lo desembolsado (forecast: tasa por comercio)
 }
 
 /** Los tramos del gasto de cobranza: se cobra el día en que la mora llega al inicio del tramo. */
@@ -73,7 +73,7 @@ export const CASCADE = [
 /** A quién va cada componente. `read` = está en el código o el conocimiento; si no, es inferido. */
 export const DESTINATIONS = {
   principal: { to: 'Comercio', note: 'pone el capital y es dueño del crédito', read: true },
-  interest: { to: 'Comercio', note: 'el subsidio de CreditOp se le paga a la entidad: el interés es suyo', read: true },
+  interest: { to: 'Comercio', note: 'el subsidio de Creditop se le paga a la entidad: el interés es suyo', read: true },
   late: { to: 'Comercio', note: 'nadie lo dice en el código', read: false },
   collection: { to: '¿?', note: 'el código no dice quién lo cobra', read: false },
   life: { to: 'Aseguradora', note: 'al fallecer, la reclamación aplica lo que pagó la aseguradora', read: false },

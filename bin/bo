@@ -1,0 +1,5 @@
+#!/bin/sh
+# bo — el backoffice de Creditop por consola (bo/main.ts), con la sesión de Miguel guardada en el Llavero por
+# `bo connect`. `bin/bo` sin argumentos dice cómo; no arranca nada.
+root=$(cd "$(dirname "$0")/.." && pwd -P) || exit 1
+exec node "$root/bo/main.ts" "$@"

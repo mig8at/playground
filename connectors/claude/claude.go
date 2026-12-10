@@ -1,5 +1,5 @@
 // Package claude es la conexión de my-tools con CLAUDE: el mismo modelo que canon usa en producción (Claude Sonnet
-// 5.5 en el Bedrock de CreditOp), por el puente `/api/model` que canon deja para usarlo desde una máquina sin
+// 5.5 en el Bedrock de Creditop), por el puente `/api/model` que canon deja para usarlo desde una máquina sin
 // credenciales de AWS. Lo usan Wally (su proveedor por defecto) y lo que corre en segundo plano o agendado
 // (`bin/pg model ask`, con el modelo elegido en la configuración de Cockpit).
 //

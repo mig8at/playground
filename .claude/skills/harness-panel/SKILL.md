@@ -1284,7 +1284,7 @@ probó con un toque real en el lienzo.
 `bin/pg request verdict --target T --ureq N` (`cmd/pg/request_verdict.go`; en TS `requestVerdict` de
 `pkg/backend-reads.ts`) junta en frases: cómo terminó (y el comentario de la cancelación con su código), qué centrales se
 consultaron PARA esa solicitud (las del cliente entre 10 min antes de crearla y 5 después de su último cambio) y con qué
-cuenta (`credential_id` de lo que se mandó → su dueño: entidad, comercio o sucursal; sin él, la de CreditOp), lo que dejó
+cuenta (`credential_id` de lo que se mandó → su dueño: entidad, comercio o sucursal; sin él, la de Creditop), lo que dejó
 en la tabla `logs` y lo que dice Loki de ella (líneas que la nombran por nivel y las primeras 3 de error; ventana ±6 h
 porque qa guarda la hora de Colombia y la base local UTC; en local sólo si su Loki es local; en prod no).
 
@@ -1295,7 +1295,7 @@ porque qa guarda la hora de Colombia y la base local UTC; en local sólo si su L
   del video.
 - Verificado el 2026-11-19: qa 505175 (Experian con la de Banco Finandina, credencial 15; Loki 96 líneas, 1 error),
   local 468444 (cancelada, código 5001), el panel con 468453 y `harness-run` con 468451 (en local consultó Experian
-  dos veces: Acierta+Quanto con la de CreditOp y Acierta con la de Finandina).
+  dos veces: Acierta+Quanto con la de Creditop y Acierta con la de Finandina).
 
 ## Elegir la entidad: sin los 30 s y sin el falso «no está» (2026-11-19)
 
@@ -1317,3 +1317,42 @@ Finandina, por qué es riel 4 sin API, su mínimo, el tope mensual y la formaliz
 compara; `CHECK=1` mira el `response_type` de la entidad en cada ambiente de `targets`), la vista «Corridas» (el riel en
 la fila y el recorrido en el tooltip) y la **ficha** `#runCard` arriba de la vista Cliente cuando la pestaña es de una
 corrida. Y con un canal que no es Asesor, `applyChannel` limpia el «✗ permiso del asesor» que quedaba del canal anterior.
+
+## La vista BACKOFFICE: las recetas de backoffice, a la vista (2026-12-07)
+
+Una vista fija más en la barra izquierda, debajo de Admin: **Backoffice** lista las recetas de `harness/backoffice/*.json`
+y abrir una es una pestaña `kind: 'backoffice'` (una por ambiente; ruta `/<ambiente>/backoffice/<receta>`). La pestaña
+tiene la tarjeta de la receta (sus parámetros, «Hasta antes de escribir», «Correr», los pasos con su estado) y la PC
+`backoffice` (un dispositivo de escritorio como `admin`: `isDesktop` en `devices.ts`), donde la receta corre en el
+backoffice LOCAL (:5175) y se ve pasar. Los renglones van a la consola de la corrida con el rótulo `[backoff]`.
+
+- **El motor es UNO** (`pkg/backoffice-recipes.ts`): el panel (`/api/backoffice`, `/api/backoffice/run|stop`) y la
+  consola (`dev/backoffice.ts`, `make harness-backoffice`) corren lo mismo. Una receta nueva es un JSON, no código.
+- ⚠ **Una receta que escribe pide confirmación** en la UI, y el servidor la niega sin `confirm: <clave de la receta>`.
+  «Hasta antes de escribir» corre hasta su primer `stop`.
+- ⚠ **Dos carreras que costaron**: (1) abrir el enlace en frío dejaba la vista oculta, porque el `activateTab` de la
+  pestaña anterior volvía de esperar el carril y pisaba la vista (ahora sale si `activeTab` cambió mientras esperaba);
+  (2) la consola dejaba de leer porque la receta abre su PC unos segundos después de arrancar, y el sondeo cortaba
+  al no ver ni corrida ni dispositivos (ahora sigue mientras `boData.run.running`).
+- Medido el 2026-12-07 en el panel alterno (:5196): `device-check` dio ✓ con su motivo; `device-swap` con
+  confirmación cerró `completed` («Equipo cambiado.», cambio 14 en la base local, contra Candado simulado).
+
+## Los MODOS: tres íconos en la cabecera del sidebar izquierdo, 2026-12-07
+
+Pedido de Miguel: el panel tiene tres modos —**Pruebas** (comercios y celulares), **Backoffice** (recetas) y **Admin**—
+y cada uno cambia los DOS sidebars, no sólo el centro. Se eligen con tres íconos (`#activityBar`, `.mode-switch`) en la
+cabecera del sidebar izquierdo, al lado del ⋯. ⚠ Primero fueron una columna `activitybar` de 48 px al borde izquierdo:
+Miguel pidió pasarlos a la cabecera, que ya tenía lugar, porque la columna gastaba ancho para tres botones.
+
+- **El modo SIGUE a la pestaña activa** (`syncMode`, llamado al principio de `renderTabs`): `.shell[data-mode]` es
+  `admin` o `backoffice` según el `kind` de la pestaña, y `tests` para todo lo demás. No es un estado aparte, así que no
+  se desincroniza: tocar una pestaña cambia el modo solo, y la URL (`/<ambiente>/backoffice/<receta>`, `/<ambiente>/admin`)
+  lo restaura.
+- **Todo por CSS sobre `.shell[data-mode]`**: en Pruebas se ocultan las secciones Admin y Backoffice de la barra; en los
+  otros dos sólo queda su sección, abierta y sin cabecera plegable, y el título de la región (`#leftTitle`) cambia. En
+  Backoffice el sidebar derecho es `#boSide` (los datos de la receta y correrla); en Admin el sidebar derecho no se
+  dibuja (columna en 0, el ancho guardado no se toca).
+- ⚠ **La pestaña Backoffice lee la consola del carril A** (`setPhoneLane('a')` en `activateTab`): la PC es de escritorio y
+  escribe ahí. Sin eso, con la última pestaña de comercio en el carril B la consola quedaba vacía.
+- ⚠ **Se quitó la restauración de `harness.stageView`** (abría Admin 400 ms después del arranque aunque el enlace pidiera
+  Backoffice): el modo lo dicen la pestaña activa y la URL.

@@ -1,6 +1,6 @@
 package main
 
-// LOS TEXTOS, con el modelo de fondo (lib/background: Claude en el Bedrock de CreditOp por defecto, el elegido en
+// LOS TEXTOS, con el modelo de fondo (lib/background: Claude en el Bedrock de Creditop por defecto, el elegido en
 // Cockpit). Dos preguntas por semana: una sobre los modelos nuevos (cuál es el más innovador y por qué, y qué hace y qué
 // trae de nuevo cada uno, leyendo su README) y otra que pasa al español los resúmenes de los papers. Sólo viaja lo
 // público de Hugging Face. Se vuelve a preguntar sólo si cambió la lista: la huella de lo que se mandó (`Wrote`).

@@ -124,7 +124,7 @@ Lo que legítimamente queda con "motai"/"158" NO es lógica: el `158` en la migr
 - [ ] Cerrar con negocio: **C9** score mínimo titular (PRD dice **400** en un lado, **0** en otro) · **C2/C3** ¿Datacrédito 100% aplica a PEP (thin-file)? · **D6** ¿el producto se elige en el marketplace (cae la pantalla de modos)? · **D7** ¿renting y RTO son 2 lenders o 1 con flag "opción de compra"?
 
 ## Enlaces
-- **Contextos hermanos:** **Motai** (v1 = como ES) · **CreditopX** (rt=2, listado/cupo) · **Merchants** (config/ficha) · **Dynamic Forms** (`document_types`) · **KYC** (buró/Ábaco). Raíz: **CreditOp**.
+- **Contextos hermanos:** **Motai** (v1 = como ES) · **CreditopX** (rt=2, listado/cupo) · **Merchants** (config/ficha) · **Dynamic Forms** (`document_types`) · **KYC** (buró/Ábaco). Raíz: **Creditop**.
 - **Memorias:** `[[motai-plan-evolucion]]` (plan E0–E4, PIVOT §10, DES-MOTAIZACION censo) · `[[motai-v2-validacion-local]]` (pusheado + TyC por comercio + harness panel) · `[[abaco-gig-scraping]]` (Ábaco proveedor externo, ingreso informativo) · `[[nomenclatura-negocio]]` (choques PRD×código, "renting"=RTO).
 - **Fuente histórica (git `159906a`):** `docs/mejoras/DES-MOTAIZACION.md` (censo B1–B18/F1–F17 + 8 PRs) · `docs/mejoras/DES-MOTAIZACION-CONFLUENCE.md` (versión negocio) · `docs/chages/MOTAI-V2-MAPA-DE-CAMBIOS.md` (mapa de cambios vigente) · `docs/mejoras/MOTAI-PLAN-EVOLUCION.md` · `docs/codigo/MOTAI-FLUJO-ANALISIS.md` (⚠ estado ANTES de esta rama).
 - **Jira:** CORE-265 (flujo unificado) · CORE-266 (calculadora) · CORE-267 (TyC) · CORE-268 (recálculo) — sprint CORE Sprint 7.

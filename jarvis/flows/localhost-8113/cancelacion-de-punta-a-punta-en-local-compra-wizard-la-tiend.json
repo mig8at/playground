@@ -29,27 +29,27 @@
     },
     {
       "action": "click",
-      "target": "Pagar con CreditOp",
-      "instruction": "Hacé clic en «Pagar con CreditOp»",
+      "target": "Pagar con Creditop",
+      "instruction": "Hacé clic en «Pagar con Creditop»",
       "ref": {
         "loc": {
           "kind": "role",
           "role": "button",
-          "value": "Pagar con CreditOp",
+          "value": "Pagar con Creditop",
           "exact": true,
-          "code": "page.getByRole('button', { name: 'Pagar con CreditOp', exact: true })",
+          "code": "page.getByRole('button', { name: 'Pagar con Creditop', exact: true })",
           "count": 1,
           "works": true
         }
       },
-      "code": "page.getByRole('button', { name: 'Pagar con CreditOp', exact: true }).click()"
+      "code": "page.getByRole('button', { name: 'Pagar con Creditop', exact: true }).click()"
     },
     {
       "action": "expect",
-      "target": "Ir a CreditOp",
-      "value": "Ir a CreditOp",
-      "instruction": "Comprobá que se vea «Ir a CreditOp»",
-      "code": "expect(page.getByText('Ir a CreditOp').filter({ visible: true }).first()).toBeVisible()"
+      "target": "Ir a Creditop",
+      "value": "Ir a Creditop",
+      "instruction": "Comprobá que se vea «Ir a Creditop»",
+      "code": "expect(page.getByText('Ir a Creditop').filter({ visible: true }).first()).toBeVisible()"
     },
     {
       "action": "click",

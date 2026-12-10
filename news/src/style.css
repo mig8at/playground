@@ -54,7 +54,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .task { display: inline-flex; align-items: center; gap: 4px; font-family: var(--font-mono); font-size: var(--text-xs); padding: 1px 6px; border-radius: 4px;
   background: color-mix(in oklab, var(--t, var(--fg-3)) 12%, transparent); color: var(--t, var(--fg-2)); white-space: nowrap }
 .task .ui-icon { width: 12px; height: 12px }
-.example { font-size: 10.5px; text-transform: uppercase; letter-spacing: .04em; padding: 1px 5px; border-radius: 4px; margin-right: 4px;
+.example { font-size: var(--text-xs); text-transform: uppercase; letter-spacing: .04em; padding: 1px 5px; border-radius: 4px; margin-right: 4px;
   border: 1px dashed var(--fg-3); color: var(--fg-3) }
 
 .lead { border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--card); padding: var(--space-4) var(--space-6); cursor: pointer }
@@ -167,7 +167,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .confirm-row.error { color: var(--status-bad) }
 .confirm-actions { display: flex; gap: var(--space-2); margin-top: var(--space-2) }
 .confirm-actions button { font: inherit; padding: 3px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: none; color: inherit; cursor: pointer }
-.confirm-actions .danger { background: var(--status-bad); border-color: var(--status-bad); color: var(--primary-foreground) }
+.confirm-actions .danger { background: var(--status-bad); border-color: var(--status-bad); color: var(--on-status-bad) }
 
 /* EL HISTORIAL DE PROBADOS Y LAS MARCAS: «vale la pena» en el color del audio (el verde azulado de los temas),
    «descartado» apagado y tachado; «en uso» dice qué herramienta lo necesita. */

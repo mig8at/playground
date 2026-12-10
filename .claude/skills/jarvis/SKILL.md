@@ -1,6 +1,6 @@
 ---
 name: jarvis
-description: Jarvis — manejar el Chrome de Miguel con bin/jarvis (la extensión Jarvis) para hacer o aprender algo en una herramienta compleja (un panel admin, un backoffice) y dejarlo como flujo reproducible (jarvis/flows) y script de Playwright. Usala cuando Miguel pida «usá Jarvis…», «usá el navegador para…», «hacelo en mi Chrome», «entrá a esta página y…», «enseñame cómo se hace X en…», «armá el flujo de…», o cuando haya que practicar en las apps locales (jarvis/apps, Panel Andino :5206). No es para el wizard de CreditOp con datos de dominio: eso es el harness.
+description: Jarvis — manejar el Chrome de Miguel con bin/jarvis (la extensión Jarvis) para hacer o aprender algo en una herramienta compleja (un panel admin, un backoffice) y dejarlo como flujo reproducible (jarvis/flows) y script de Playwright. Usala cuando Miguel pida «usá Jarvis…», «usá el navegador para…», «hacelo en mi Chrome», «entrá a esta página y…», «enseñame cómo se hace X en…», «armá el flujo de…», o cuando haya que practicar en las apps locales (jarvis/apps, Panel Andino :5206). No es para el wizard de Creditop con datos de dominio: eso es el harness.
 ---
 
 # Jarvis · cumplir una meta en una página

@@ -1,0 +1,31 @@
+{
+  "name": "Cambio de equipo por garantía",
+  "description": "CORE-654: en la pestaña «Cambio de equipo» del comercio, busca el crédito, escribe el IMEI nuevo, pide el cambio, lee el código del cliente del buzón de Candado y lo confirma. Contra la plataforma simulada (`bin/candado backend on`) o, una vez, la real (`--real`).",
+  "writes": true,
+  "targets": ["local", "lab"],
+  "params": [
+    { "key": "merchant", "label": "Comercio (id)", "default": "270", "pattern": "^\\d+$", "hint": "270 = CeluRD Test (local y lab)" },
+    { "key": "search", "label": "Crédito (celular, IMEI o solicitud)", "hint": "el celular de la cliente, el IMEI actual o el número de la solicitud" },
+    { "key": "imei", "label": "IMEI nuevo", "pattern": "^\\d{15}$", "generate": "imei", "hint": "vacío = uno válido generado (Luhn, TAC de Samsung)" }
+  ],
+  "steps": [
+    { "do": "goto", "path": "/merchants/{merchant}?tab=devices", "note": "la pestaña «Cambio de equipo» del comercio {merchant}" },
+    { "do": "fill", "placeholder": "/también sirve el IMEI/", "value": "{search}", "note": "buscar «{search}»" },
+    { "do": "click", "role": "button", "name": "Buscar", "note": "buscar" },
+    { "do": "wait", "anyOf": ["/^Solicitud \\d+ · celular/", "/ · solicitud \\d+$/"], "note": "esperar el crédito o la lista" },
+    { "do": "click", "text": "/ · solicitud {search}$/", "unless": "/^Solicitud \\d+ · celular/", "optional": true, "timeout": 4000, "note": "con varios créditos, el de la solicitud {search}" },
+    { "do": "click", "text": "/^{search}$/", "unless": "/^Solicitud \\d+ · celular/", "optional": true, "timeout": 4000, "note": "si no, el del IMEI {search}" },
+    { "do": "wait", "text": "/^Solicitud \\d+ · celular/", "note": "el crédito elegido", "shot": "credito" },
+    { "do": "response", "url": "imei-check", "settle": 8000, "then": { "do": "fill", "label": "IMEI del equipo nuevo", "value": "{imei}" }, "save": "check",
+      "print": { "¿sirve?": "data.check.ok", "por qué": "data.check.reason" }, "expect": { "path": "data.check.ok", "equals": "true" },
+      "note": "escribir el IMEI nuevo {imei} y esperar la revisión", "shot": "imei-nuevo" },
+    { "do": "stop", "when": "inspect", "note": "inspección: para antes de pedir el cambio (no se escribió nada)" },
+    { "do": "click", "role": "button", "name": "Cambiar equipo", "note": "pedir el cambio (manda el código al cliente)" },
+    { "do": "wait", "placeholder": "Código", "timeout": 60000, "note": "esperar el campo del código" },
+    { "do": "otp", "save": "code", "placeholder": "Código", "note": "el código del cliente (local: el buzón de Candado; lab: lo escribís en la PC)", "shot": "codigo" },
+    { "do": "fill", "placeholder": "Código", "value": "{code}" },
+    { "do": "response", "url": "/device-swaps\\/\\d+\\/confirm/", "timeout": 150000, "then": { "do": "click", "role": "button", "name": "Confirmar el cambio" },
+      "save": "confirm", "print": { "mensaje": "message" }, "note": "confirmar el cambio (corre los pasos contra la plataforma)", "shot": "resultado" }
+  ],
+  "result": { "var": "confirm", "status": "data.swap.status", "steps": "data.swap.steps", "ok": "completed", "say": "message" }
+}

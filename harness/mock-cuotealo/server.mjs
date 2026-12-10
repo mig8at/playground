@@ -104,7 +104,7 @@ function page(params) {
           + 'que un prellenado correcto — por eso el front lo llama «fallo mudo».'
         : 'No calcula cuotas: existe para poder VER el paso y comprobar qué le llegó. '
           + 'Contra BCP este iframe queda en blanco desde <code>localhost</code>, porque su '
-          + '<code>frame-ancestors</code> sólo admite los dominios desplegados de CreditOp.'}
+          + '<code>frame-ancestors</code> sólo admite los dominios desplegados de Creditop.'}
  </div>
 
  <h2>Lo que recibió del wizard</h2>

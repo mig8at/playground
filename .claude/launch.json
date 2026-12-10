@@ -444,6 +444,48 @@
       "cwd": "pdf-studio",
       "port": 5260,
       "autoPort": false
+    },
+    {
+      "name": "wa-templates",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
+      "cwd": "wa-templates",
+      "port": 5264
+    },
+    {
+      "name": "marketplace",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
+      "cwd": "marketplace",
+      "port": 5268,
+      "autoPort": false
+    },
+    {
+      "name": "candado-web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "candado",
+        "run",
+        "dev:web"
+      ],
+      "port": 5272
+    },
+    {
+      "name": "backoffice-core654",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--dir",
+        "/Users/miguelochoa/Desktop/CREDITOP/github/frontend-monorepo-CORE-654-imei/apps/backoffice",
+        "dev"
+      ],
+      "port": 5175
     }
   ]
 }

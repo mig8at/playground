@@ -42,6 +42,9 @@ export interface NamedRun {
     targets: string[];
     /** Hasta dónde llega por consola: `true` hasta el desenlace (aprueba la identidad a mano y dicta el buró). */
     close?: boolean;
+    /** Qué decidir en una pantalla de DECISIÓN (`gestionar` de la ruta ADVISOR MANAGEMENT, `entidad/resultado` de BCP):
+     *  `approved` o `rejected`. Sin esto el caminador se detiene ahí, porque esa decisión es de una persona. */
+    gate?: 'approved' | 'rejected';
     /** Cuándo cerró por última vez con estas perillas, y cómo. */
     measured?: string;
     /** EL RECORRIDO, con los ids de `journeys.json` y la misma gramática que el `recorrido:` de las tareas:

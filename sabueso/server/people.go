@@ -25,6 +25,11 @@ type Person struct {
 	Profile  string `json:"profile,omitempty"` // el enlace a su perfil público, tal como salió en el buscador
 	Source   string `json:"source"`            // la URL donde se vio el nombre y el cargo
 	Evidence string `json:"evidence"`          // la frase de la fuente que lo respalda
+	// El contacto propio de la persona, cuando se consiga (p. ej. de Apollo). Nunca la línea general de la
+	// empresa: ésa va en los canales de la empresa (research.contacts).
+	Email         string `json:"email,omitempty"`
+	Phone         string `json:"phone,omitempty"`
+	ContactSource string `json:"contactSource,omitempty"` // de dónde salió el correo o el teléfono
 }
 
 // PeopleResearch: lo que devolvió una búsqueda.

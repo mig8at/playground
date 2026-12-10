@@ -205,6 +205,14 @@ const WAIT_SCREEN_MS = Number(process.env.E2E_KYC_WAIT_MS ?? 180_000);
  *  Mismo caso, misma siembra, misma traza, mismo forense: lo único distinto es cómo se opera la pantalla. */
 // `browser` y no `navegador`: el valor viejo lo traduce `cli-aliases.ts` antes de llegar acá.
 const ENGINE = arg('engine', 'http') === 'browser' ? 'browser' : 'http';
+// `--age N`: la edad que devuelve Ágil Data (`datosBasicos.edad`), que es la que evalúa la regla de edad de la entidad
+// cuando Ágil Data resuelve la identidad. Sin decir, la del mock (25).
+const AGE = arg('age') ? Number(arg('age')) : undefined;
+// `--identity-late`: la identidad NO se aprueba antes (como `--manual`), sino en la pantalla de validación de identidad,
+// después del formulario adicional, como un cliente real que se saca la foto. Ahí se aprueba a mano y se sigue por la
+// acción de `identity-validation-status`, que es la que corre la etapa extendida (`resolvePostValidationStep`).
+// Sólo el motor HTTP.
+const IDENTITY_LATE = flag('identity-late');
 
 type Case = { ref: string; lender: number | null };
 function parseCases(): Case[] {
@@ -261,21 +269,23 @@ const findBranch = (ref: string) => findBranchIn(ref, FLOW === 'ecommerce' ? 'co
 /** La siembra que los dos motores necesitan al llegar al formulario: el buró (el proveedor no contesta
  *  en local/dev), las dos fotos de la cédula (sin ellas la formalización muere al final) y, con
  *  `--manual`, la validación de identidad. Vive acá y no en cada motor para no tener dos siembras. */
-async function seed(ur: number, doc: string, log: (s: string) => void, lender?: number): Promise<void> {
+async function seed(ur: number, doc: string, log: (s: string) => void, lender?: number, force = false): Promise<void> {
     // ⚠ Con `lender`, `synthFill` deriva el perfil que CUMPLE las reglas de esa entidad
     // (`deriveSynthReq`); sin él usa uno genérico. Y entonces NO se le pasan `income`/`score`: pisarían
     // justo lo que la derivación acaba de calcular.
     // `--centrales`: NO se siembra el buró, para que el backend consulte de verdad las centrales (el lambda dictado) y la
     // corrida mida lo que contestan. Con la siembra, Experian sale de caché (`performRequest early-return (cache hit)`) y
     // el lambda nunca se consulta: así una ruta del lambda que devolvía 404 pasó inadvertida (503353 a 503356).
-    const injected = REAL_BUREAUS ? { datacredito_forged: 'sin sembrar: consulta las centrales' }
+    // `force`: el cliente que vuelve (`--doc`/`--phone` de una corrida anterior) salta personal-info, así que nadie
+    // consulta las centrales para esta solicitud: se siembra aunque la corrida pida centrales reales.
+    const injected = REAL_BUREAUS && !force ? { datacredito_forged: 'sin sembrar: consulta las centrales' }
         : lender
         ? await synthFill(ur, { lender, occupation: arg('occupation', 'Empleado'), skipIdentity: true } as any)
         : await synthFill(ur, { income: INCOME, score: SCORE, occupation: arg('occupation', 'Empleado'), skipIdentity: true } as any);
     const u = await one<{ user_id: number }>('SELECT user_id FROM user_requests WHERE id=?', [ur]).catch(() => null);
     if (u?.user_id) await exec('UPDATE users SET front_url=?, back_url=?, updated_at=NOW() WHERE id=?',
         [synthIdImageUrl('frontal', doc), synthIdImageUrl('reverso', doc), u.user_id]).catch(() => null);
-    if (flag('manual') && u?.user_id) await manualValidation(u.user_id);
+    if (flag('manual') && !IDENTITY_LATE && u?.user_id) await manualValidation(u.user_id);
     log(`buró ${REAL_BUREAUS ? 'sin inyectar' : 'inyectado'} para uReq ${ur} (Experian ${injected.datacredito_forged})${flag('manual') ? ' · identidad aprobada a mano' : ''}`);
 }
 
@@ -310,12 +320,12 @@ async function employmentFor(doc: string, log: (s: string) => void): Promise<voi
     // y el reporte de Experian ENTERO—, porque ese lambda no conoce la clave `experian_profile` del mock local.
     if (TARGET !== 'local') {
         const { dictateCompanyLambda } = await import('../pkg/risk-lambda.ts');
-        const r = await dictateCompanyLambda(TARGET, doc, { name: dictatedName(), income: INCOME, occupation, months: 13,
+        const r = await dictateCompanyLambda(TARGET, doc, { name: dictatedName(), income: INCOME, occupation, months: 13, age: AGE,
             score: SCORE, consulted: 1, creditCards: 1, delinquencies: 0, negatives: 0, maturationSince: '2015-03-26' });
         for (const line of r.lines) log(`centrales de ${TARGET} para ${doc}: ${line}`);
         return;
     }
-    const ok = await dictateEmployment(doc, INCOME, occupation, 8, dictatedName());   // `--agilname`: el nombre que devuelve Ágil Data
+    const ok = await dictateEmployment(doc, INCOME, occupation, 8, dictatedName(), AGE);   // `--agilname`: el nombre que devuelve Ágil Data
     log(ok
         ? `empleo dictado al mock de centrales para ${doc}: ${occupation} · ${INCOME}`
         : `⚠ el empleo NO quedó dictado para ${doc} (${RISK_LAMBDA}): Agildata va a contestar su default`);
@@ -397,6 +407,9 @@ async function correr(c: Case, i: number): Promise<Result> {
     };
     // El teléfono y el documento salen del PAÍS del comercio: ver `merchantPhone`.
     tel = await merchantPhone(br.hash, i).catch(() => tel);
+    // `--phone`: fija el celular. Con `--doc` y el mismo celular de una corrida anterior, es el MISMO cliente pidiendo
+    // otro crédito: así se prueban el crédito activo y el tope de créditos del mes con la entidad.
+    if (arg('phone')) tel = arg('phone');
     r.tel = tel;
     // ⚠ El documento también sale del PAÍS, no sólo el teléfono: contra un comercio dominicano un
     // documento de 10 dígitos muere en `request-personal-info` con «la cédula debe tener exactamente 11».
@@ -817,6 +830,19 @@ async function correr(c: Case, i: number): Promise<Result> {
             if (!Object.keys(answers).length) return finish('trabado', `${seg.at(-2)}/${sheet}: el loader no trajo el esquema del formulario`);
             log(`formulario adicional ${sheet}: ${Object.keys(answers).length} respuestas`);
             jsonBody = { answers };
+        } else if (/^identity-validation/.test(sheet) && IDENTITY_LATE) {
+            // La foto, aprobada a mano, y la acción que usa el front al terminar la validación: corre la etapa extendida
+            // y dice adónde sigue (fecha de pago, codeudor o «solicitud cancelada»).
+            const owner = await one<{ user_id: number }>('SELECT user_id FROM user_requests WHERE id=?', [r.ur]).catch(() => null);
+            if (!owner?.user_id) return finish('trabado', `${sheet}: no encontré al titular de la solicitud`);
+            await manualValidation(owner.user_id);
+            const statusPath = `${path.replace(/\/identity-validation[^/]*$/, '')}/identity-validation-status?provider=aws`;
+            const done = await s.enviar(statusPath, {});
+            const body = (done.cuerpo?.data ?? done.cuerpo) as { redirectTo?: string; failed?: boolean } | undefined;
+            log(`identidad aprobada a mano DESPUÉS del formulario (--identity-late) → ${body?.redirectTo ?? (body?.failed ? 'la etapa extendida falló' : `HTTP ${done.status}`)}`);
+            if (!body?.redirectTo) return finish('trabado', `identity-validation-status: sin destino (${JSON.stringify(body ?? {}).slice(0, 120)})`);
+            routePath = body.redirectTo;
+            continue;
         } else if (/^identity-validation/.test(sheet)) {
             return finish('trabado', `pide validar identidad (${sheet})${flag('manual') ? ' A PESAR de la validación manual — eso es un hallazgo' : ' — corré con --manual para saltarla como lo haría el admin'}`);
         } else {
@@ -989,6 +1015,9 @@ async function runBrowser(c: Case, i: number, browser: any): Promise<Result> {
     const br = await findBranch(c.ref);
     if (!br) { r.motivo = `no encontré la sucursal «${c.ref}»`; r.ms = Date.now() - t0; return r; }
     tel = await merchantPhone(br.hash, i).catch(() => tel);
+    // `--phone`: fija el celular. Con `--doc` y el mismo celular de una corrida anterior, es el MISMO cliente pidiendo
+    // otro crédito: así se prueban el crédito activo y el tope de créditos del mes con la entidad.
+    if (arg('phone')) tel = arg('phone');
     r.tel = tel;
     // ⚠ El documento también sale del PAÍS, no sólo el teléfono: contra un comercio dominicano un
     // documento de 10 dígitos muere en `request-personal-info` con «la cédula debe tener exactamente 11».
@@ -1182,6 +1211,63 @@ async function runBrowser(c: Case, i: number, browser: any): Promise<Result> {
                 v?.ok ? `loan-approved con la BD en ${v.st}` : `loan-approved pero la BD dice ${v?.st ?? '—'} (F-50)`);
         }
 
+        /* GESTIÓN DE SOLICITUD: la ruta «ADVISOR MANAGEMENT» de la entidad (On Vacation, 2026-12-02). Después de elegir
+         * la entidad no hay plan de pagos ni firma: el asesor marca a mano cómo terminó —Aprobada, Negada, Cancelada,
+         * No desembolsada— y «Guardar» manda el estado al backend y vuelve a sus solicitudes
+         * (`routes/request-management/manage-request.tsx`). Es una DECISIÓN, como el gate de BCP: sin `--gate` se corta.
+         * Aprobada es el estado 11 y Negada el 6; se comprueba en la BD, no en la pantalla. */
+        if (sheet === 'gestionar') {
+            /* Con una entidad INTEGRADA (rt≠0, como la CreditopX de On Vacation) la gestión manual no es el camino: el backend
+             * la rechaza («Esta solicitud se gestiona desde el flujo de la entidad, no desde la gestión manual del
+             * comercio», 422, medido el 2026-12-02). Al elegirla el backend ya le mandó el enlace al cliente por WhatsApp
+             * (`handoff_whatsapp_sent`), y es el CLIENTE quien sigue en su celular: confirmación, plan, firma, 11. El
+             * caminador hace eso, como con «se envió un mensaje». La decisión manual queda para rt 0 y 1, las únicas que el backend
+             * acepta gestionar a mano (`EXTERNAL_ORIGINATION_RESPONSE_TYPES = [0, 1]`, UserRequestManagementService.php:36). */
+            const chosen = r.ur ? await one<{ rt: number }>('SELECT l.response_type rt FROM user_requests ur JOIN lenders l ON l.id = ur.lender_id WHERE ur.id = ?', [r.ur]).catch(() => null) : null;
+            if (chosen && ![0, 1].includes(Number(chosen.rt)) && r.ur) {
+                log(`${CUSTOMER_SEGMENT} (la entidad es rt=${chosen.rt}: no se gestiona a mano; el asesor queda en gestionar) → ${baseHandoff}/${r.ur}/confirmation`);
+                const customerTab = await openCustomerTab(ctx, config.feBaseUrl);
+                if (customerTab) page = customerTab;
+                await page.goto(`${baseHandoff}/${r.ur}/confirmation`, { waitUntil: 'domcontentloaded', timeout: 60_000 }).catch(() => {});
+                continue;
+            }
+            if (!GATE) return finish('trabado', 'gestionar: el asesor decide el desenlace (Aprobada, Negada…) · pasá --gate approved|rejected');
+            const [label, expected] = GATE === 'approved' ? ['Aprobada', 11] : ['Negada', 6];
+            const failure = await page.getByText(new RegExp(`^\\s*${label}\\s*$`, 'i')).first().click({ timeout: 15_000 }).then(() => null)
+                .catch((e) => String(e?.message ?? e).replace(/\s+/g, ' ').slice(0, 200));
+            if (failure) return finish('trabado', `gestionar: no pude marcar «${label}»: ${failure}`);
+            // Aprobada pide dos datos que el asesor saca de la entidad: el número de aprobación y el monto desembolsado
+            // (sin ellos el backend contesta 422 «The request number field is required», medido el 2026-12-02). Se
+            // llenan con un número que dice de dónde salió y el monto del caso.
+            if (GATE === 'approved') {
+                await page.waitForTimeout(500);
+                const fields: Array<[string, string]> = [['Número de aprobación', `HARNESS-${r.ur ?? ''}`], ['Monto desembolsado', String(AMOUNT)]];
+                for (const [name, value] of fields) {
+                    // El input está dentro del bloque del campo (`Field` con su `label`); el más chico que lo contiene.
+                    const input = page.locator('label, div').filter({ hasText: name }).filter({ has: page.locator('input') }).last().locator('input').first();
+                    const filled = await input.click({ timeout: 10_000 })
+                        .then(() => input.fill(''))
+                        // El monto es un campo con formato de moneda: se escribe tecla por tecla, como una persona.
+                        .then(() => input.pressSequentially(value, { delay: 30 }))
+                        .then(() => null)
+                        .catch((e) => String(e?.message ?? e).replace(/\s+/g, ' ').slice(0, 160));
+                    if (filled) return finish('trabado', `gestionar: no pude llenar «${name}»: ${filled}`);
+                }
+                log(`   ▸ gestionar: número de aprobación HARNESS-${r.ur ?? ''} · monto desembolsado ${AMOUNT}`);
+            }
+            const save = page.getByRole('button', { name: /^\s*Guardar\s*$/i }).first();
+            const saved = await save.click({ timeout: 15_000 }).then(() => null)
+                .catch((e) => String(e?.message ?? e).replace(/\s+/g, ' ').slice(0, 200));
+            if (saved) return finish('trabado', `gestionar: marqué «${label}» pero «Guardar» falló: ${saved}`);
+            log(`   ⚖ gestionar: marqué «${label}» y guardé`);
+            await waitForChange(page, page.url(), 30_000);
+            const sn = r.ur ? await one<{ st: number }>('SELECT user_request_status_id st FROM user_requests WHERE id=?', [r.ur]).catch(() => null) : null;
+            r.estado = sn?.st ?? null;
+            return sn?.st === expected
+                ? finish(expected === 11 ? 'cerro' : 'malo', `gestionar: «${label}» guardada con la BD en ${sn.st}`)
+                : finish('malo', `gestionar: guardé «${label}» pero la BD dice ${sn?.st ?? '—'} (se esperaba ${expected})`);
+        }
+
         // El formulario: se siembra ANTES de enviarlo, igual que en el otro motor.
         if ((sheet === 'personal-info' || sheet === 'employment-info') && r.ur && !seeded) {
             await seed(r.ur, doc, log); seeded = true;
@@ -1271,6 +1357,24 @@ async function runBrowser(c: Case, i: number, browser: any): Promise<Result> {
             if (!flag('close') && !entityName) return finish('listo', 'llegó al listado');
             if (!entityName) return finish('trabado', 'con --engine navegador hay que pedir la entidad (`#hash:ID`)');
             const el = await chooseEntity(page, entityName, { lookOnly: !flag('close') });
+            // Con la ruta ADVISOR MANAGEMENT, elegir la entidad lleva al asesor a `…/gestionar` y no a la pantalla que
+            // `chooseEntity` espera: la elección se hizo (la BD queda en 3), aunque ella diga «su botón no responde».
+            if (!el.ok && el.found && flag('close') && /\/gestionar$/.test(new URL(page.url()).pathname)) {
+                log(`elegí «${entityName}» en el listado · la entidad la gestiona el asesor (gestionar)`);
+                r.enListado = true; lenderChosen = true;
+                continue;
+            }
+            // EL CLIENTE QUE VUELVE: con `--doc`/`--phone` de una corrida anterior el wizard salta personal-info, así que
+            // la solicitud nueva no tiene ocupación ni ingreso y las reglas duras sacan a la entidad (2026-12-03, On Vacation
+            // en qa: `employment_situation` vacío). Se siembra el perfil que cumple sus reglas y se vuelve a pedir el
+            // listado, una sola vez, como hace el motor HTTP.
+            if (!el.ok && !el.found && r.ur && !seeded && c.lender != null) {
+                seeded = true;
+                log(`«${entityName}» no salió y la solicitud no pasó por personal-info: sembrando el perfil para la entidad ${c.lender} y pidiendo el listado de nuevo`);
+                await seed(r.ur, doc, log, Number(c.lender), true);
+                await page.reload({ waitUntil: 'networkidle' }).catch(() => {});
+                continue;
+            }
             r.enListado = el.ok;
             if (!el.ok) return finish('trabado', el.found ? `«${entityName}» ${el.motivo}` : `«${entityName}» no está en el listado · visibles: ${el.visibles.slice(0, 8).join(' · ')}`);
             if (!flag('close')) return finish('listo', `llegó al listado, con «${entityName}»`);
@@ -1428,12 +1532,16 @@ let bypassSet: { agregados: string[]; comodin: boolean } | null = null;
 // buscar donde no era.
 //
 // `local` sigue afuera a propósito: ahí el driver de OTP es falso y no mira el teléfono.
-if (TARGET !== 'local') {
+if (TARGET !== 'local' && process.env.E2E_OTP_ASK !== '1') {
+    // `E2E_OTP_ASK=1` (`OTP_ASK=1`): el OTP es el REAL que recibe la persona, así que el teléfono NO va al bypass
+    // —con bypass el backend no manda nada—. Lo pide `pkg/otp-ask.ts` en cada pantalla de OTP.
     // Los teléfonos se derivan del PAÍS de cada comercio, así que hay que resolver las sucursales
     // ANTES de poder registrarlos en el bypass. Un comercio que no resuelva cae a la forma colombiana:
     // ese caso va a fallar solo, con su propio mensaje, y no por culpa del bypass.
     const tels = await Promise.all(cases.map(async (c, i) => {
         const br = await findBranch(c.ref);
+        // `--phone` fija el celular del caso (el mismo cliente otra vez): ése es el que tiene que quedar en el bypass.
+        if (arg('phone')) return arg('phone');
         return br ? await merchantPhone(br.hash, i).catch(() => phoneOf(i)) : phoneOf(i);
     }));
     // ⚠ El aviso NOMBRA la causa, y eso no es cosmético: cuando el registro falla, la corrida no muere

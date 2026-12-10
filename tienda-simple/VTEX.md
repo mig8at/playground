@@ -1,8 +1,8 @@
-# VTEX · tienda de pruebas de CreditOp
+# VTEX · tienda de pruebas de Creditop
 
 Lo que se hizo el 2026-11-06 sobre la tienda VTEX de pruebas (`creditop.myvtex.com`), por qué, qué se trabó y por dónde
-seguir. El objetivo de fondo: **probar el checkout de CreditOp de punta a punta en una sola tienda limpia**, y ver si con
-los datos que el comprador deja en la tienda CreditOp puede **saltarse su onboarding**.
+seguir. El objetivo de fondo: **probar el checkout de Creditop de punta a punta en una sola tienda limpia**, y ver si con
+los datos que el comprador deja en la tienda Creditop puede **saltarse su onboarding**.
 
 > Este repo es público. Acá no van tokens, App keys de afiliaciones, cédulas ni teléfonos. Las credenciales viven en el
 > admin de VTEX (Pagos → Proveedores) y en los conectores locales.
@@ -12,7 +12,7 @@ los datos que el comprador deja en la tienda CreditOp puede **saltarse su onboar
 | Ruta | Qué es |
 |---|---|
 | `manifest.json`, `store/`, `styles/`, `assets/` | El tema `creditop.tienda-simple` (Store Framework): inicio con la grilla de bicicletas, página de producto, carrito |
-| `checkout-ui-custom/checkout6-custom.css` | El estilo del checkout de VTEX: logo, colores y tipografía de CreditOp, «Paga a cuotas con CreditOp» |
+| `checkout-ui-custom/checkout6-custom.css` | El estilo del checkout de VTEX: logo, colores y tipografía de Creditop, «Paga a cuotas con Creditop» |
 | `extras/prototipo-campos-creditop.html` | Prototipo (HTML suelto, datos ficticios) del switch «Auto-onboarding con Creditop» en la app, los campos en el checkout y lo que viaja en el payment-link |
 | `README.md` | Cómo linkear y publicar el tema |
 
@@ -33,7 +33,7 @@ El repo original del tema, con su historial, sigue en `~/Workspace/Work/creditop
 - **Pedidos:** se cancelaron los de prueba que retenían stock. Cinco quedaron con la etiqueta «Processing» aunque VTEX
   confirmó la cancelación y soltó su reserva; tres pasaron por «Canceling» esperando al conector.
 - **Productos:** sólo las 6 bicicletas activas (las 3 de la plantilla ya estaban inactivas; el admin no deja borrarlas).
-- **Recorrido verificado:** tienda → checkout → «Comprar ahora» → wizard de CreditOp en `originaciones-qa` con `?ref=`.
+- **Recorrido verificado:** tienda → checkout → «Comprar ahora» → wizard de Creditop en `originaciones-qa` con `?ref=`.
 
 > **2026-11-09:** la condición de pago «Creditop qa» ahora usa la afiliación **«Mario Hernández (qa)»** (conector v5,
 > sucursal `1126106a`, «PRUEBA AUTO · Mario Hernández» en qa, ya en `auto_onboarding_allied_branches`), para las pruebas
@@ -59,7 +59,7 @@ Tienda mínima: logo y carrito arriba, título, grilla de bicicletas, página de
 el de VTEX (no lo controla el tema), con estilo propio por `checkout-ui-custom`.
 
 Versiones publicadas: 0.1.0 (tema), 0.1.1 (estilo del checkout), 0.1.2 (franja del carrito vacío), 0.1.3 («Paga a cuotas
-con CreditOp» en vez de «Pago al contado»; candado del correo), 0.2.0 y 0.2.1 (bloque de auto-onboarding del checkout) y
+con Creditop» en vez de «Pago al contado»; candado del correo), 0.2.0 y 0.2.1 (bloque de auto-onboarding del checkout) y
 0.2.2 (la página de pedido realizado, `vtex.order-placed`: sin ella «Volver a la tienda» quedaba en blanco).
 Instalada: 0.2.2 (2026-11-09).
 
@@ -75,12 +75,12 @@ Instalada: 0.2.2 (2026-11-09).
 - **El admin del checkout está bloqueado por facturas impagas de VTEX** (también Price List y Shipping Rates): el logo y
   el estilo del checkout se hicieron desde el tema con el builder `checkout-ui-custom`.
 - **«Pago al contado - $…»**: VTEX lo escribe porque la condición de pago tiene una sola cuota; las cuotas las define
-  CreditOp. Se reemplazó el texto por CSS (`.CreditopGroupPaymentGroup .installments p.sight`).
+  Creditop. Se reemplazó el texto por CSS (`.CreditopGroupPaymentGroup .installments p.sight`).
 - **VTEX exige 7 minutos entre `vtex publish` y `vtex deploy`**, aunque se use `--force`.
 - **Un workspace de desarrollo pide login del admin** en su host (`<ws>--creditop.myvtex.com`), salvo el checkout.
 - **`vtex publish` puede devolver error y haber publicado igual**: confirmarlo con `vtex install` o un segundo publish.
 
-## Saltarse el onboarding de CreditOp desde la tienda
+## Saltarse el onboarding de Creditop desde la tienda
 
 ### Lo que dice el código (legacy-backend `main` c470cf45, verificado 2026-11-06)
 

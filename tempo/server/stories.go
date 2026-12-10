@@ -139,7 +139,7 @@ func (a *app) storiesAt(at time.Time) Stories {
 		out.Ago = append(out.Ago, story(m))
 	}
 	// así empezó: la primera venta y el primer hito de cada clase
-	out.Origin = append(out.Origin, Story{At: origin, Kind: "origin", Title: "Arranca CreditOp", Detail: fmt.Sprintf("el primer mes con solicitudes: %s %d", spanishMonths[origin.Month()-1], origin.Year())})
+	out.Origin = append(out.Origin, Story{At: origin, Kind: "origin", Title: "Arranca Creditop", Detail: fmt.Sprintf("el primer mes con solicitudes: %s %d", spanishMonths[origin.Month()-1], origin.Year())})
 	// los récords de los primeros meses (2 ventas en un día) no son una historia: el arranque son los topes y los niveles
 	seen := map[string]bool{"record": true, "month_sales_record": true, "month_record": true, "amount_month_record": true, "merchant_milestone": true, "lender_milestone": true}
 	for _, m := range all {

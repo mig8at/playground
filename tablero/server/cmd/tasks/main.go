@@ -102,17 +102,17 @@ type PublicationJSON struct {
 
 // Las tareas LOCALES son contenedores permanentes, no un backlog paralelo a Jira. Una mejora de una
 // herramienta vuelve a su único archivo; lo transversal o todavía sin destino vive en `miguel`.
-// `incidencias` junta los defectos de los sistemas de CreditOp hallados al verificar `main`, hasta que
+// `incidencias` junta los defectos de los sistemas de Creditop hallados al verificar `main`, hasta que
 // cada uno tenga su tarea con Jira.
 // La lista se valida en el CLI y en el lint por archivo para que la limpieza no dependa de memoria.
 // LOS TRES NIVELES (decisión de Miguel, 2026-11-13). Una tarea es de uno de tres mundos, y eso decide si va a Jira:
 //
-//	miguel      my-tools, su repo personal (mig8at/playground en GitHub): herramientas suyas para trabajar mejor en CreditOp, pero
+//	miguel      my-tools, su repo personal (mig8at/playground en GitHub): herramientas suyas para trabajar mejor en Creditop, pero
 //	            no de la compañía. NUNCA va a Jira. Un contenedor general (`miguel`) y una tarea por herramienta.
 //	playground  el playground compartido (Creditop-SAS/playground): es de la compañía, pero por ahora sin Jira. Un
 //	            contenedor general (`playground`) y una tarea por herramienta de ese repo. Las que ya tenían Jira
 //	            (CORE-421, CORE-530) lo conservan.
-//	creditop    el trabajo de CreditOp: las tareas de Jira, las globales por repo (`legacy-backend`…) e
+//	creditop    el trabajo de Creditop: las tareas de Jira, las globales por repo (`legacy-backend`…) e
 //	            `incidencias`. Lo que todavía no tiene Jira (una idea en evaluación) puede vivir sin él.
 //
 // Se declara con `nivel:`; si falta, es `creditop`. Antes había una lista fija de nueve contenedores y toda tarea sin

@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Panel del harness · CreditOp</title>
+  <title>Panel del harness · Creditop</title>
   <!-- EL TEMA ANTES DE PINTAR: el renglón es el valor de `THEME_BOOT` de `tools/ui/workbench.js`, y lo
        escribe `make style-sync` entre los marcadores (el panel no tiene bundler que lo inyecte). No se
        edita a mano: `make style-check` avisa si se desvía de la fuente. -->
@@ -126,6 +126,29 @@
       display: grid; min-height: 0; overflow-x: auto; overflow-y: hidden;
       grid-template-columns: var(--sidebar-w) var(--rsz) minmax(320px, 1fr) var(--rsz) var(--auxiliarybar-w);
     }
+    /* ── LOS MODOS (2026-12-07): tres íconos en la cabecera del sidebar izquierdo, al lado de sus acciones, cambian de qué es
+       el panel —Pruebas (comercios y celulares), Backoffice (recetas y la PC del backoffice local) o Admin (la PC del
+       admin)— y con eso los DOS sidebars. Primero fueron una columna (`activitybar`), pero gastaba 48 px de ancho para tres
+       botones (Miguel, 2026-12-07). El modo SIGUE a la pestaña activa (`syncMode`): no es un estado aparte. */
+    .mode-switch { display: flex; align-items: center; gap: 2px }
+    .activity-item { color: var(--fg-3) }
+    .activity-item[aria-pressed="true"] { color: var(--foreground); background: var(--hover) }
+    .activity-item:disabled { opacity: .35; cursor: default }
+    /* Sidebar izquierdo por modo: en Pruebas, los comercios (sin Admin ni Backoffice, que tienen su modo); en los otros dos,
+       sólo su sección, abierta y sin su cabecera plegable (el título de la región ya lo dice). */
+    .shell[data-mode="tests"] :is(#adminSide, #backofficeSide) { display: none }
+    .shell[data-mode="backoffice"] #results > :not(#backofficeSide),
+    .shell[data-mode="admin"] #results > :not(#adminSide),
+    .shell:not([data-mode="tests"]) :is(.merchant-search, #prodList, #merchantCount) { display: none }
+    .shell[data-mode="backoffice"] #backofficeSide > .region-head, .shell[data-mode="admin"] #adminSide > .region-head { display: none }
+    .shell[data-mode="backoffice"] #backofficeBody, .shell[data-mode="admin"] #adminViewBody { display: block }
+    /* Sidebar derecho: en Backoffice es la CONFIGURACIÓN de la receta (sus datos y correrla); en Admin no tiene nada propio,
+       así que no se dibuja (una región vacía es peor que no tenerla). El ancho guardado no se toca: vuelve al salir. */
+    .shell[data-mode="backoffice"] #sideRight > :not(#boSide) { display: none }
+    .shell:not([data-mode="backoffice"]) #boSide { display: none }
+    .shell[data-mode="admin"] { grid-template-columns: var(--sidebar-w) var(--rsz) minmax(320px, 1fr) 0 0 }
+    .shell[data-mode="admin"] :is(#sideRight, #rszR) { visibility: hidden }
+    .bo-side { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); overflow-y: auto; min-height: 0 }
     /* Plegada a 0, una región no puede dejar escapar nada (el `.sr-only` de su fieldset es absoluto). */
     .sidebar, .auxiliarybar { overflow: hidden }
     /* LA GRABACIÓN en el sidebar derecho: el video toma todo el alto que deja su cabecera, sin recortarse. */
@@ -352,6 +375,13 @@
     .device-otp.warn { color: var(--warn) }
     .device-otp[hidden] { display: none }
     span.device-otp { display: inline-flex; align-items: center; cursor: default }
+    /* En qué backoffice está la PC: local (entra solo, Candado) o lab (el desplegado, con la sesión de Miguel). */
+    .bo-target { display: inline-flex; gap: 0 }
+    .bo-target .device-otp { border-radius: 0 }
+    .bo-target .device-otp:first-child { border-radius: var(--radius) 0 0 var(--radius) }
+    .bo-target .device-otp:last-child { border-radius: 0 var(--radius) var(--radius) 0; margin-left: -1px }
+    .bo-target .device-otp.on { color: var(--accent-foreground); background: var(--accent) }
+    .bo-target .device-otp:disabled { opacity: .5; cursor: default }
     .device-label .region-action[hidden] { display: none }
     .device-label { height: 20px }
     .device-label .region-action { width: 20px; height: 20px; margin: 0; padding: 0 }
@@ -400,7 +430,28 @@
     #results[data-admin-on] .row[aria-selected="true"] .row-meta { color: var(--fg-3) }
     .tab-start-channels { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2) }
     .tab-busy-list { display: flex; justify-content: center }
-    .devices[hidden], .admin-view[hidden], .prod-view[hidden] { display: none }
+    .devices[hidden], .admin-view[hidden], .prod-view[hidden], .bo-view[hidden] { display: none }
+    /* LA PESTAÑA BACKOFFICE: la PC ocupa todo el centro; la receta y sus pasos van en el sidebar derecho. */
+    .bo-view { flex: 1 1 auto; min-height: 0; display: flex; gap: var(--space-3); padding: var(--space-3); overflow: hidden }
+    .bo-card { margin-top: auto; padding-top: var(--space-3); border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: var(--space-2) }
+    .bo-head { display: flex; align-items: center; gap: var(--space-2) }
+    .bo-desc { margin: 0; color: var(--fg-2); font-size: var(--text-sm) }
+    .bo-note { margin: 0; font-size: var(--text-sm); color: var(--warn) }
+    .bo-note[hidden], .bo-result[hidden], #boStop[hidden], #boInspect[hidden], #boWrites[hidden] { display: none }
+    .bo-form { display: flex; flex-direction: column; gap: var(--space-2) }
+    .bo-form label { display: flex; flex-direction: column; gap: 2px; font-size: var(--text-xs); color: var(--fg-2) }
+    .bo-actions { display: flex; flex-wrap: wrap; gap: var(--space-2) }
+    #boRun.writes:not(:disabled) { color: var(--warn); border-color: var(--warn) }
+    .bo-steps { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; font-size: var(--text-sm) }
+    .bo-steps li { display: grid; grid-template-columns: 16px 1fr; gap: var(--space-1); color: var(--fg-3) }
+    .bo-steps li::before { content: '○' }
+    .bo-steps li[data-state="run"] { color: var(--foreground) } .bo-steps li[data-state="run"]::before { content: '▸'; color: var(--warn) }
+    .bo-steps li[data-state="ok"] { color: var(--fg-2) } .bo-steps li[data-state="ok"]::before { content: '✓'; color: var(--ok) }
+    .bo-steps li[data-state="fail"] { color: var(--foreground) } .bo-steps li[data-state="fail"]::before { content: '✗'; color: var(--danger) }
+    .bo-steps li[data-state="skip"] { text-decoration: line-through } .bo-steps li[data-state="skip"]::before { content: '–' }
+    .bo-steps li[data-state="stop"]::before { content: '■'; color: var(--fg-2) }
+    .bo-result { margin: 0; font-size: var(--text-sm) }
+    .bo-pc { flex: 1 1 auto; min-width: 0; container-type: inline-size; overflow-y: auto; display: flex; justify-content: center; align-items: flex-start }
     .stage-views[hidden] { display: none }
     .prod-view { flex: 1 1 auto; min-height: 0; display: flex; justify-content: center; align-items: flex-start; overflow: auto }
     .prod-card { width: min(760px, 100%); display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3);
@@ -678,12 +729,17 @@
        ⚠ TODO se direcciona por `id`: el script lo hace ~225 veces y por estructura 2, así que reubicar
        marcado no toca la lógica mientras los `id` no cambien. -->
   <div class="workbench">
-    <div class="shell">
+    <div class="shell" data-mode="tests">
       <aside class="sidebar" id="sideLeft">
         <div class="region-head">
-          <span>Comercios <span class="count" id="merchantCount"></span></span>
+          <span><span id="leftTitle">Comercios</span> <span class="count" id="merchantCount"></span></span>
           <div class="region-actions" role="group" aria-label="Acciones de comercios">
-            <button type="button" class="region-action" id="merchantsMenu" title="Opciones de comercios" aria-label="Opciones de comercios"><span class="ui-icon" data-icon="more" aria-hidden="true"></span></button>
+            <!-- LOS MODOS: qué es el panel ahora. Cada uno cambia los dos sidebars y el centro; el modo sigue a la pestaña activa. -->
+            <div class="mode-switch" id="activityBar" role="group" aria-label="Modo del panel">
+              <button type="button" class="region-action activity-item" data-mode="tests" aria-pressed="true" title="Pruebas: los comercios y sus celulares" aria-label="Pruebas"><span class="ui-icon" data-icon="phone" aria-hidden="true"></span></button>
+              <button type="button" class="region-action activity-item" data-mode="backoffice" aria-pressed="false" title="Backoffice: las recetas, en la PC del backoffice local" aria-label="Backoffice"><span class="ui-icon" data-icon="settings" aria-hidden="true"></span></button>
+              <button type="button" class="region-action activity-item" data-mode="admin" aria-pressed="false" title="Admin: el admin de legacy-application, ya logueado" aria-label="Admin"><span class="ui-icon" data-icon="server" aria-hidden="true"></span></button>
+            </div>
           </div>
         </div>
         <fieldset class="cfg region-body"><legend class="sr-only">Comercio y sucursal</legend>
@@ -709,6 +765,13 @@
               <span class="ui-icon" data-icon="external" aria-hidden="true"></span><span class="row-name">Admin de legacy-application</span><span class="row-meta" id="adminRowEnv"></span>
             </div>
             </div>
+          </section>
+          <!-- EL BACKOFFICE: las RECETAS de `harness/backoffice/*.json` (`pkg/backoffice-recipes.ts`). Elegir una abre la pestaña
+               Backoffice (una por ambiente) con su ficha y una PC con el backoffice LOCAL, donde corre a la vista. Se agregan en
+               el archivo, no acá; por consola, `make harness-backoffice`. -->
+          <section class="view backoffice-tree" id="backofficeSide" aria-label="Backoffice">
+            <div class="region-head"><button type="button" class="view-tog" id="backofficeViewTog" aria-expanded="false"><span class="ui-icon" data-icon="chevron" aria-hidden="true"></span><span>Backoffice</span></button><span class="count" id="backofficeCount"></span></div>
+            <div class="region-body tree" id="backofficeBody" role="group" hidden><p class="list-note">Todavía no hay recetas.</p></div>
           </section>
           <!-- LAS CORRIDAS CON NOMBRE (`harness/runs.json`, `pkg/runs.ts`): elegir una abre su comercio con su canal y le carga el
                caso. Se le da ▶ y se avanza tocando Continuar en el celular; la entidad a elegir sale en su rótulo. Se agregan en
@@ -947,6 +1010,35 @@
               </div>
             </figure>
           </div>
+          <!-- LA PESTAÑA BACKOFFICE: la PC `backoffice` ocupa el centro (la receta, sus datos y sus pasos van en el sidebar
+               derecho): un Chromium de escritorio (`panel/devices.ts`) con el backoffice local que se ve y
+               se toca como la del admin. La receta corre EN esa PC (`/api/backoffice/run`), con el motor de la consola. -->
+          <div class="bo-view" id="backofficeView" hidden>
+            <div class="bo-pc">
+              <figure class="device pc" id="deviceBackoffice">
+                <figcaption class="device-label"><span class="ui-icon" data-icon="settings" aria-hidden="true"></span>Backoffice
+                  <span class="bo-target" id="boTarget" role="group" aria-label="Backoffice">
+                    <button type="button" class="device-otp" data-bo-target="local" title="El backoffice local (:5175): entra solo, el bloqueo va a Candado">local</button>
+                    <button type="button" class="device-otp" data-bo-target="lab" title="El backoffice de lab (backoffice.dev.creditop.com): entrás vos una vez y el panel guarda la sesión; la base es la compartida y la plataforma de bloqueo, la real">lab</button>
+                  </span>
+                  <button type="button" class="btn btn-outline btn-sm" id="boOpen" title="Abrir el backoffice en la PC, sin correr nada">Abrir</button>
+                  <button type="button" class="region-action" id="boClose" hidden title="Cerrar la PC del backoffice" aria-label="Cerrar la PC del backoffice"><span class="ui-icon" data-icon="close" aria-hidden="true"></span></button></figcaption>
+                <div class="pc-body">
+                  <div class="pc-frame">
+                    <div class="device-screen pc-screen" id="screenBackoffice">
+                      <p class="device-empty" id="boIdle">El backoffice local: elegí una receta y corrémela</p>
+                      <canvas class="device-live" id="backofficeLive" role="img" aria-label="Pantalla del backoffice" hidden></canvas>
+                    </div>
+                  </div>
+                  <div class="pc-base" aria-hidden="true"></div>
+                </div>
+                <div class="device-actions" id="boActions" hidden>
+                  <button type="button" class="device-reload" data-device="backoffice" title="Recargar la página del backoffice" aria-label="Recargar la página del backoffice"><span class="ui-icon" data-icon="refresh" aria-hidden="true"></span><span>Recargar</span></button>
+                  <button type="button" class="device-reload device-shot" data-device="backoffice" title="Copiar la pantalla del backoffice al portapapeles" aria-label="Capturar la pantalla del backoffice"><span class="ui-icon" data-icon="camera" aria-hidden="true"></span><span>Capturar</span></button>
+                </div>
+              </figure>
+            </div>
+          </div>
           <!-- LA CORRIDA DE PRODUCCIÓN: el panel lanza `dev/prod-run.ts` (el mismo de la consola, con sus comprobaciones) y le
                pasa el OTP que llega por SMS. Crea una solicitud REAL en prod por el camino público y para antes del listado. -->
           <div class="prod-view" id="prodView" hidden>
@@ -1028,6 +1120,24 @@
         <!-- DOS VISTAS, y cada una es de un sujeto distinto: «Cliente» es la persona que va a pedir el crédito
              (el caso, su identidad, su buró) y «Comercio» es dónde lo pide (sus entidades y sus flags). Las
              dos se deshabilitan durante la corrida: cada una es su propio `fieldset.cfg`. -->
+        <!-- EN EL MODO BACKOFFICE, EL SIDEBAR DERECHO ES LA RECETA: sus datos, correrla y, al pie, sus pasos (la PC va al centro). -->
+        <div class="region-body bo-side" id="boSide">
+          <header class="bo-head"><strong id="boName">Elegí una receta</strong><span class="device-otp" id="boWrites" hidden></span></header>
+          <p class="bo-desc" id="boDesc"></p>
+          <p class="bo-note warn" id="boNote" hidden></p>
+          <div class="bo-form" id="boForm"></div>
+          <div class="bo-actions">
+            <button type="button" class="btn btn-outline btn-sm" id="boInspect" title="Corre hasta el primer «stop» de la receta: antes de escribir">Hasta antes de escribir</button>
+            <button type="button" class="btn btn-sm" id="boRun">Correr</button>
+            <button type="button" class="btn btn-outline btn-sm" id="boStop" hidden>Detener</button>
+          </div>
+          <!-- Los pasos van al pie de este sidebar (2026-12-07, pedido de Miguel): el centro es todo para la PC. -->
+          <section class="bo-card" id="boCard" aria-label="Pasos de la receta">
+            <header class="bo-head"><strong>Pasos</strong></header>
+            <ol class="bo-steps" id="boSteps" aria-label="Pasos de la receta"></ol>
+            <p class="bo-result" id="boResult" hidden></p>
+          </section>
+        </div>
         <nav class="tabs" role="tablist" aria-label="Configuración de la próxima corrida">
           <button type="button" class="tab on" id="tabClient" role="tab" aria-selected="true" aria-controls="viewClient" title="El caso y la persona que pide el crédito">Cliente</button>
           <button type="button" class="tab" id="tabMerchant" role="tab" aria-selected="false" aria-controls="viewMerchant" title="Las entidades y la configuración del comercio elegido">Comercio</button>
@@ -1726,6 +1836,7 @@
 
     function renderMerchants() {
       wireAdminView();
+      wireBackofficeView();
       wireRecordingsView();
       wireRunsView();
       const g = $('results');
@@ -1734,7 +1845,9 @@
       // Admin prendía la vista de la barra y el editor quedaba en blanco.
       const adminView = $('adminSide');
       adminView?.remove();
-      const runsView = $('runsSide');               // también fija: después del Admin
+      const backofficeView = $('backofficeSide');   // también fija: después del Admin
+      backofficeView?.remove();
+      const runsView = $('runsSide');               // también fija: después del Backoffice
       runsView?.remove();
       const recordingsView = $('recordingsSide');   // también fija: va al final
       recordingsView?.remove();
@@ -1827,6 +1940,7 @@
         g.appendChild(p);
       }
       if (adminView) g.appendChild(adminView);
+      if (backofficeView) { g.appendChild(backofficeView); renderBackofficeRecipes(); }
       if (runsView) { g.appendChild(runsView); renderRuns(); }   // atenuadas las que no corren en ESTE ambiente
       if (recordingsView) g.appendChild(recordingsView);
       if ($('merchantCount')) $('merchantCount').textContent = String(entries.length);
@@ -2258,6 +2372,188 @@
     }
     loadRuns();
     window.addEventListener('focus', loadRuns);
+
+    /* ── LA VISTA «BACKOFFICE» (2026-12-07) ──────────────────────────────────────────────────────────────────────────────
+     * Las recetas de `harness/backoffice/*.json` (`/api/backoffice`): hacer algo en el backoffice LOCAL como una persona
+     * (el cambio de equipo, revisar un IMEI, reintentar liberar). Elegir una abre la pestaña Backoffice del ambiente (una
+     * sola, como Admin) con la ficha de la receta y la PC `backoffice`; «Correr» la corre EN esa PC, a la vista, con el
+     * mismo motor que `make harness-backoffice`. Una que escribe pide confirmar. Sólo en local. */
+    let boData = { recipes: [], up: false, run: null, open: false, errors: [], targets: {}, target: 'local' };
+    let boTimer = null;
+    /* En qué backoffice corre la PC (`local` · `lab`), elegido en su rótulo y recordado en el navegador. */
+    const BO_TARGET_KEY = 'harness.boTarget';
+    let boTarget = (() => { try { return localStorage.getItem(BO_TARGET_KEY) || 'local'; } catch { return 'local'; } })();
+    function renderBoTarget() {
+      for (const b of document.querySelectorAll('#boTarget [data-bo-target]')) {
+        b.classList.toggle('on', b.dataset.boTarget === boTarget);
+        b.setAttribute('aria-pressed', String(b.dataset.boTarget === boTarget));
+        b.disabled = !!boData.run?.running;
+      }
+    }
+    for (const b of document.querySelectorAll('#boTarget [data-bo-target]')) b.onclick = () => {
+      if (boData.run?.running || b.dataset.boTarget === boTarget) return;
+      boTarget = b.dataset.boTarget;
+      try { localStorage.setItem(BO_TARGET_KEY, boTarget); } catch { }
+      renderBackofficeView();
+    };
+    function wireBackofficeView() {
+      const sec = $('backofficeSide'), tog = $('backofficeViewTog'), body = $('backofficeBody');
+      if (!sec || sec.dataset.wired) return;
+      sec.dataset.wired = '1';
+      const apply = (open) => { sec.classList.toggle('open', open); tog.setAttribute('aria-expanded', String(open)); body.hidden = !open; };
+      const pref = sideViewPrefs().backoffice;
+      apply(pref === undefined ? true : !!pref);
+      tog.onclick = () => {
+        const now = !sec.classList.contains('open'); apply(now);
+        const all = sideViewPrefs(); all.backoffice = now;
+        try { localStorage.setItem(SIDE_VIEWS_KEY, JSON.stringify(all)); } catch { /* sin storage: vale esta visita */ }
+      };
+    }
+    const boTab = () => { try { const t = currentTab(); return t?.kind === 'backoffice' ? t : null; } catch { return null; } };
+    function renderBackofficeRecipes() {
+      const body = $('backofficeBody');
+      if (!body) return;
+      $('backofficeCount').textContent = boData.recipes.length ? String(boData.recipes.length) : '';
+      body.innerHTML = '';
+      if (!boData.recipes.length) {
+        const p = document.createElement('p'); p.className = 'list-note';
+        p.textContent = boData.errors.length ? 'Las recetas tienen errores (ver la consola del navegador).' : 'Todavía no hay recetas.';
+        p.title = 'Se agregan en harness/backoffice/*.json'; body.appendChild(p); return;
+      }
+      const on = boTab()?.recipe;
+      for (const r of boData.recipes) {
+        const here = r.targets.includes(boTarget) && !prodMode;
+        const row = document.createElement('div');
+        row.className = 'row named-run' + (here ? '' : ' elsewhere');
+        row.setAttribute('role', 'treeitem'); row.tabIndex = 0; row.dataset.recipe = r.key;
+        row.setAttribute('aria-selected', String(r.key === on));
+        row.title = `${r.description}\n${r.writes ? '⚠ Escribe (en la base local y en la plataforma de bloqueo a la que apunte)' : 'Sólo lee'} · corre en ${r.targets.join(', ')}`
+          + `\nPor consola: make harness-backoffice RECIPE=${r.key}`;
+        row.innerHTML = '<span class="ui-icon" data-icon="settings" aria-hidden="true"></span><span class="row-name"></span><span class="row-meta"></span>';
+        row.querySelector('.row-name').textContent = r.name;
+        row.querySelector('.row-meta').textContent = r.writes ? 'escribe' : 'sólo lee';
+        row.onclick = () => openBackofficeTab(r.key);
+        row.onkeydown = (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openBackofficeTab(r.key); } };
+        body.appendChild(row);
+      }
+    }
+    async function loadBackoffice() {
+      try {
+        const j = await (await fetch('/api/backoffice', { cache: 'no-store' })).json();
+        boData = j;
+        if (j.errors?.length) console.warn('backoffice/*.json:', j.errors);
+      } catch { return; }
+      renderBackofficeRecipes();
+      if (boTab()) renderBackofficeView();
+      // Mientras corre, se pregunta seguido; al terminar, se deja de preguntar.
+      clearTimeout(boTimer);
+      if (boData.run?.running) boTimer = setTimeout(loadBackoffice, 700);
+    }
+    /** La pestaña Backoffice (una por ambiente), con esa receta. */
+    function openBackofficeTab(key) {
+      if (runRunning || prodMode) return;
+      let t = runTabs.find((x) => x.kind === 'backoffice');
+      if (!t) { t = { id: newTabId(), kind: 'backoffice', preview: false, params: {} }; runTabs.push(t); }
+      if (key) t.recipe = key;
+      return activateTab(t.id);
+    }
+    function setBoMode(mode) {
+      $('boIdle').hidden = mode === 'live';
+      $('backofficeLive').hidden = mode !== 'live';
+      $('boActions').hidden = mode !== 'live';
+      $('boClose').hidden = mode !== 'live';
+      if (mode === 'live') liveConnect('backoffice', 'backofficeLive'); else liveDisconnect('backoffice');
+    }
+    /** Lo que el formulario tiene escrito, guardado en la pestaña por receta. */
+    function boFormValues() {
+      const out = {};
+      for (const inp of $('boForm').querySelectorAll('input[data-key]')) out[inp.dataset.key] = inp.value.trim();
+      return out;
+    }
+    function renderBackofficeView() {
+      const t = boTab();
+      const r = t ? boData.recipes.find((x) => x.key === t.recipe) : null;
+      const run = boData.run && r && boData.run.recipe === r.key ? boData.run : null;
+      const busy = !!boData.run?.running;
+      $('boName').textContent = r ? r.name : 'Elegí una receta';
+      $('boDesc').textContent = r ? r.description : 'Elegí una receta a la izquierda (se escriben en harness/backoffice/*.json).';
+      $('boWrites').hidden = !r;
+      $('boWrites').textContent = r?.writes ? 'escribe' : 'sólo lee';
+      $('boWrites').classList.toggle('warn', !!r?.writes);
+      // Por qué no se puede correr acá, si no se puede.
+      renderBoTarget();
+      const tg = boData.targets?.[boTarget] || { url: boData.url, up: boData.up };
+      const why = !r ? '' : !r.targets.includes(boTarget) ? `«${r.name}» corre sólo en ${r.targets.join(', ')}.`
+        : !tg.up ? `El backoffice de ${boTarget} (${tg.url || ':5175'}) no contesta${boTarget === 'local' ? ': levantalo antes' : ''}.`
+        : boTarget !== 'local' && !tg.session ? `Lab pide entrar: tocá «Abrir», entrá vos una vez en la PC y el panel guarda la sesión.` : '';
+      $('boIdle').textContent = boTarget === 'local' ? 'El backoffice local: elegí una receta y corrémela'
+        : `El backoffice de lab (${tg.url || ''}): base compartida y plataforma de bloqueo real`;
+      $('boNote').hidden = !why; $('boNote').textContent = why;
+      // El formulario se arma de nuevo sólo si cambió la receta: si no, se pisaría lo que estás escribiendo.
+      const form = $('boForm');
+      if (form.dataset.recipe !== (r?.key || '')) {
+        form.dataset.recipe = r?.key || '';
+        form.replaceChildren();
+        const saved = (t?.params || {})[r?.key] || {};
+        for (const p of r?.params || []) {
+          const lab = document.createElement('label');
+          const span = document.createElement('span'); span.textContent = p.label;
+          const inp = document.createElement('input');
+          inp.className = 'input'; inp.dataset.key = p.key; inp.value = saved[p.key] ?? p.default ?? '';
+          inp.placeholder = p.generate ? 'vacío: se genera uno válido' : p.hint || '';
+          inp.title = p.hint || '';
+          inp.oninput = () => { t.params ||= {}; t.params[r.key] = boFormValues(); saveTabs(); };
+          lab.append(span, inp); form.appendChild(lab);
+        }
+      }
+      for (const inp of form.querySelectorAll('input')) inp.disabled = busy;
+      const hasStop = (r?.steps || []).some((x) => /^inspección/.test(x));
+      $('boInspect').hidden = !r || !r.writes || !hasStop;
+      $('boRun').classList.toggle('writes', !!r?.writes);
+      $('boRun').disabled = $('boInspect').disabled = !r || busy || !!why;
+      $('boRun').textContent = r?.writes ? 'Correr (escribe)' : 'Correr';
+      $('boStop').hidden = !busy;
+      // Los pasos: los de la corrida de ESTA receta (con su estado), si no, los de la receta.
+      const steps = run ? run.steps : (r?.steps || []).map((label) => ({ label, state: 'pending' }));
+      $('boSteps').replaceChildren(...steps.map((st) => { const li = document.createElement('li'); li.dataset.state = st.state; li.textContent = st.label; return li; }));
+      const res = run?.result;
+      $('boResult').hidden = !res && !(run && run.running);
+      $('boResult').textContent = run?.running ? `Corriendo${run.inspect ? ' (inspección)' : ''}…`
+        : !res ? '' : res.stopped ? '■ Paró antes de escribir: no se escribió nada.'
+        : res.ok ? `✓ ${res.say || (res.status != null ? `Resultado: ${res.status}` : 'Terminó bien')}` : `✗ ${res.failed || res.say || `Resultado: ${res.status ?? '—'}`}`;
+      if (boData.open && $('backofficeLive').hidden && !$('backofficeView').hidden) setBoMode('live');
+      renderBackofficeRecipes();
+    }
+    async function runBackoffice(inspect) {
+      const t = boTab(), r = t && boData.recipes.find((x) => x.key === t.recipe);
+      if (!r) return;
+      const params = boFormValues();
+      const where = boTarget === 'local' ? 'Escribe: en la base local y en la plataforma de bloqueo a la que apunte el backend local (`bin/candado backend status`).'
+        : 'Escribe en LAB: la base compartida (dev, qa, staging y lab) y la plataforma de bloqueo REAL de pruebas. El código le llega al titular del crédito y a Slack #qa-messages: escribilo en la PC cuando lo pida.';
+      if (r.writes && !inspect && !(await ask({ title: `¿Corro «${r.name}» en ${boTarget}?`, description: where, confirm: 'Correr', destructive: true }))) return;
+      const res = await (await fetch('/api/backoffice/run', { method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ recipe: r.key, params, inspect, target: boTarget, ...(r.writes && !inspect ? { confirm: r.key } : {}) }) })).json().catch(() => ({ ok: false, detail: 'el panel no respondió' }));
+      if (!res.ok) { $('boResult').hidden = false; $('boResult').textContent = '✗ ' + (res.detail || 'no arrancó'); return; }
+      if (!runRunning) startPoll();   // la consola muestra lo que hace la receta
+      await loadBackoffice();
+      // La PC la abre la receta: se engancha la pantalla apenas existe.
+      for (let i = 0; i < 20 && !boData.open; i++) { await new Promise((ok) => setTimeout(ok, 500)); await loadBackoffice(); }
+      if (boData.open) setBoMode('live');
+    }
+    $('boRun').onclick = () => runBackoffice(false);
+    $('boInspect').onclick = () => runBackoffice(true);
+    $('boStop').onclick = async () => { try { await fetch('/api/backoffice/stop', { method: 'POST' }); } catch { } loadBackoffice(); };
+    $('boOpen').onclick = async () => {
+      const r = await (await fetch('/api/device/backoffice/open', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ target: boTarget }) })).json().catch(() => ({ ok: false }));
+      if (r.ok) { setBoMode('live'); boData.open = true; boData.target = boTarget; if (r.needsLogin) { $('boResult').hidden = false; $('boResult').textContent = 'Entrá en la PC con tu usuario: el panel guarda la sesión apenas salgas del login.'; } return; }
+      // Si no abre, que lo diga en la pantalla: antes no pasaba nada y no se sabía por qué (p. ej. el backoffice abajo).
+      $('boIdle').textContent = `No abrió: ${r.detail || 'el panel no respondió'}`;
+    };
+    $('boClose').onclick = async () => { try { await fetch('/api/device/backoffice/close', { method: 'POST' }); } catch { } boData.open = false; setBoMode('idle'); };
+    /** Al mostrar la vista: las recetas al día y, si la PC sigue abierta en el servidor, su pantalla. */
+    function showBackoffice() { renderBackofficeView(); loadBackoffice(); }
+    loadBackoffice();
+    window.addEventListener('focus', () => { if (boTab()) loadBackoffice(); });
 
     const RECORDING_KEY = 'harness.recording';
     let recordings = [];
@@ -3665,6 +3961,7 @@
     makeDeviceTouchable('clientLive', 'client');
     makeDeviceTouchable('advisorLive', 'advisor');
     makeDeviceTouchable('adminLive', 'admin');
+    makeDeviceTouchable('backofficeLive', 'backoffice');
 
     // ── La PC del admin (la vista «Admin» del centro) ──────────────────────────────────────────────
     // Se abre con el ambiente elegido; qa abre el de dev (comparten la base). La vista elegida se recuerda.
@@ -3721,12 +4018,14 @@
       // La vista «prod» del centro era la de la corrida pública, que ya no se abre desde el panel (2026-10-21): una guardada
       // de antes dejaba esa tarjeta en el centro aunque la pestaña fuera la de un comercio.
       if (view === 'prod') view = 'orig';
-      const admin = view === 'admin', prod = view === 'prod';
-      $('devices').hidden = admin || prod;
+      const admin = view === 'admin', prod = view === 'prod', bo = view === 'backoffice';
+      $('devices').hidden = admin || prod || bo;
       $('adminView').hidden = !admin;
+      $('backofficeView').hidden = !bo;
+      if (bo) showBackoffice(); else liveDisconnect('backoffice');
       $('prodView').hidden = !prod;
-      for (const [id, on] of [['viewOrig', !admin && !prod], ['viewAdmin', admin], ['viewProd', prod]]) { $(id).classList.toggle('on', on); $(id).setAttribute('aria-selected', String(on)); }
-      try { localStorage.setItem('harness.stageView', view); } catch { }
+      for (const [id, on] of [['viewOrig', !admin && !prod && !bo], ['viewAdmin', admin], ['viewProd', prod]]) { $(id).classList.toggle('on', on); $(id).setAttribute('aria-selected', String(on)); }
+      try { if (!bo) localStorage.setItem('harness.stageView', view); } catch { }
       if (prod) { refreshProdRun(); }
       if (!admin) { liveDisconnect('admin'); return; }
       // Al volver a la vista: si la PC sigue abierta en el servidor se retoma; si no, se abre con el ambiente elegido.
@@ -3741,7 +4040,8 @@
     $('viewOrig').onclick = () => showStageView('orig');
     $('viewAdmin').onclick = () => showStageView('admin');
     $('viewProd').onclick = () => showStageView('prod');
-    try { const v = localStorage.getItem('harness.stageView'); if (v === 'admin') setTimeout(() => showStageView(v), 400); } catch { }
+    // ⛔ La vista guardada (`harness.stageView`) ya no se restaura al arrancar: la pestaña activa y la URL dicen el modo
+    // (`tabsBoot`, `applyRoute`). Restaurarla abría Admin 400 ms después aunque el enlace pidiera otra cosa.
 
     // ── La corrida de producción (vista «Prod») ───────────────────────────────────────────────────
     // «Correr en prod» se habilita sólo después de una comprobación que pasó en esta sesión del panel: la vista previa es
@@ -4107,11 +4407,11 @@
     } catch { /* sin storage: arranca sin pestañas */ }
     /** Qué hace que dos pestañas sean LA MISMA: un comercio es una sola pestaña por ambiente (el canal es de la pestaña, no
      *  la identidad), y el Admin, la corrida pública y cada ficha de prod, también una. */
-    const tabKey = (x) => (x.kind === 'admin' || x.kind === 'prodrun' ? x.kind : x.kind === 'prod' ? 'prod:' + x.allied : 'm:' + x.slug);
+    const tabKey = (x) => (x.kind === 'admin' || x.kind === 'prodrun' || x.kind === 'backoffice' ? x.kind : x.kind === 'prod' ? 'prod:' + x.allied : 'm:' + x.slug);
     function loadTabSet(t) {
       const set = tabSets[t] || { tabs: [], active: null };
       // (La pestaña de la corrida pública ya no se abre: una guardada de antes se descarta.)
-      const tabs = (set.tabs || []).filter((x) => x && x.id && (x.kind === 'admin' || (x.kind === 'prod' && x.allied) || x.slug));
+      const tabs = (set.tabs || []).filter((x) => x && x.id && (x.kind === 'admin' || x.kind === 'backoffice' || (x.kind === 'prod' && x.allied) || x.slug));
       // SIN REPETIDAS (2026-10-21): las guardadas de antes podían tener el mismo comercio una vez por canal. Se queda la que
       // tiene una corrida (dueña de un carril), si no la activa, si no la primera.
       const owns = (x) => LANES.some((l) => laneOwners[l] && laneOwners[l].target === t && laneOwners[l].id === x.id);
@@ -4189,11 +4489,35 @@
       if (t.kind === 'admin') return { name: 'Admin', chan: tabsTarget === 'qa' ? 'dev (qa comparte su base)' : tabsTarget };
       if (t.kind === 'prod') return { name: t.name || '#' + t.allied, chan: t.canal ? `prod · ${CHANNEL_LONG[t.canal] || t.canal}` : 'prod' };
       if (t.kind === 'prodrun') return { name: 'Corrida pública', chan: 'prod' };
+      if (t.kind === 'backoffice') return { name: 'Backoffice', chan: `${tabsTarget}${t.recipe ? ' · ' + (boData.recipes.find((x) => x.key === t.recipe)?.name || t.recipe) : ''}` };
       const e = entryOf(t.slug);
       return { name: e ? (e.alias || e.name) : (t.name || t.slug), chan: t.canal ? CHANNEL_LONG[t.canal] || t.canal : 'elegí el canal' };
     }
 
+    /** El modo del panel es el de la pestaña activa: Admin y Backoffice tienen el suyo y todo lo demás es «Pruebas». */
+    function syncMode() {
+      const k = currentTab()?.kind;
+      const mode = k === 'admin' ? 'admin' : k === 'backoffice' ? 'backoffice' : 'tests';
+      const shell = document.querySelector('.shell');
+      if (shell.dataset.mode !== mode) shell.dataset.mode = mode;
+      $('leftTitle').textContent = { tests: prodMode ? 'Comercios de prod' : 'Comercios', backoffice: 'Backoffice', admin: 'Admin' }[mode];
+      for (const b of document.querySelectorAll('#activityBar .activity-item')) {
+        b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
+        // En prod no hay backoffice local ni admin: sólo se mira.
+        b.disabled = b.dataset.mode !== 'tests' && (prodMode || runRunning);
+      }
+    }
+    for (const b of document.querySelectorAll('#activityBar .activity-item')) {
+      b.addEventListener('click', () => {
+        const m = b.dataset.mode;
+        if (m === 'tests') showStageView('orig');
+        else if (m === 'backoffice') openBackofficeTab(runTabs.find((x) => x.kind === 'backoffice')?.recipe || boData.recipes[0]?.key);
+        else if (m === 'admin') openAdminTab();
+        syncMode();
+      });
+    }
     function renderTabs() {
+      try { syncMode(); } catch { /* antes de que exista la cáscara */ }
       const list = $('runTabList');
       list.replaceChildren();
       for (const t of runTabs) {
@@ -4273,7 +4597,7 @@
         }
         return;
       }
-      const run = !!t && t.kind !== 'admin';
+      const run = !!t && t.kind !== 'admin' && t.kind !== 'backoffice';
       const asking = orig && run && !t.canal;
       // Ocupado = los DOS carriles con otras corridas: con uno libre, esta pestaña lo usa.
       const busy = orig && run && !!t.canal && !isOwner(t) && LANES.every(laneBusy);
@@ -4341,7 +4665,10 @@
       activeTab = id;
       const t = currentTab();
       // Las pantallas muestran el carril de ESTA pestaña (el suyo, o uno libre).
-      if (t && t.kind !== 'admin' && t.kind !== 'prodrun') { if (!laneOfTab(t)) await pollLanes(); await setPhoneLane(laneToShow(t)); }
+      if (t && t.kind !== 'admin' && t.kind !== 'prodrun' && t.kind !== 'backoffice') { if (!laneOfTab(t)) await pollLanes(); await setPhoneLane(laneToShow(t)); }
+      // Mientras se esperaba el carril se pudo elegir otra pestaña (la ruta abre Backoffice con el comercio todavía
+      // activándose): la vieja no pisa la vista de la nueva.
+      if (activeTab !== id) return;
       if (t?.kind === 'prodrun') { baseShowStageView('prod'); renderTabs(); renderStage(); saveTabs(); renderProdList($('merchantSearch').value); return; }
       if (t?.kind === 'prod') {
         if (!inOrigination()) baseShowStageView('orig');
@@ -4351,6 +4678,8 @@
         return;
       }
       if (t?.kind === 'admin') { if (sel) followKey = sel.slug + '|' + channel; baseShowStageView('admin'); renderTabs(); renderStage(); saveTabs(); return; }
+      // La receta escribe en la consola del carril A (la PC es de escritorio, fuera de los carriles): la pestaña la lee de ahí.
+      if (t?.kind === 'backoffice') { await setPhoneLane('a'); if (activeTab !== id) return; if (sel) followKey = sel.slug + '|' + channel; baseShowStageView('backoffice'); renderTabs(); renderStage(); saveTabs(); return; }
       if (!inOrigination()) baseShowStageView('orig');
       renderTabs(); renderStage(); saveTabs();
       loadStatus();   // la tarjeta «esperando a la entidad» es la de ESTA pestaña (su carril)
@@ -4512,7 +4841,7 @@
         const next = runTabs[i] || runTabs[i - 1];
         activeTab = null;
         if (next) return activateTab(next.id);
-        if (t.kind === 'admin') baseShowStageView('orig');
+        if (t.kind === 'admin' || t.kind === 'backoffice') baseShowStageView('orig');
       }
       renderTabs(); renderStage(); saveTabs();
     }
@@ -4866,9 +5195,11 @@
       // Con la pestaña Admin, una ruta que se reescribe sin que cambie el comercio ni el canal (los canales que llegan, la
       // sugerencia) no es elegir un comercio: no se la saca de Admin.
       const key = sel.slug + '|' + channel;
-      if (t?.kind === 'admin' && key === followKey) return;
+      // Sin `followKey` todavía, el comercio llega tarde (la ruta abrió Admin o Backoffice antes de que cargara): se lo
+      // anota y no se sale de la pestaña, porque nadie eligió ese comercio.
+      if ((t?.kind === 'admin' || t?.kind === 'backoffice') && (key === followKey || !followKey)) { followKey = key; return; }
       followKey = key;
-      if (t && t.kind !== 'admin' && isSelected(t.slug)) {
+      if (t && !t.kind && isSelected(t.slug)) {
         // La sucursal recién agregada (`addFav`) pasa del hash a su slug: la pestaña la sigue con el nombre nuevo.
         const fav = entryOf(sel.slug);
         if (fav && fav.slug !== t.slug && fav.hash === t.slug) { t.slug = fav.slug; delete t.name; }
@@ -4896,7 +5227,7 @@
       tabsBooted = true;
       if (sel) followKey = sel.slug + '|' + channel;
       const t = currentTab();
-      if (t?.kind === 'admin') activateTab(t.id);
+      if (t?.kind === 'admin' || t?.kind === 'backoffice') activateTab(t.id);
       else if (sel) tabsFollow();
       else if (t) activateTab(t.id);
       renderTabs(); renderStage();
@@ -4907,8 +5238,8 @@
       if (view === 'admin') { openAdminTab(); return; }
       if (view === 'prod' && !prodMode) view = 'orig';   // la corrida pública vive en el modo prod, en su pestaña
       baseShowStageView(view);
-      if (view === 'orig' && currentTab()?.kind === 'admin') {
-        const back = [...runTabs].reverse().find((x) => x.kind !== 'admin');
+      if (view === 'orig' && (currentTab()?.kind === 'admin' || currentTab()?.kind === 'backoffice')) {
+        const back = [...runTabs].reverse().find((x) => !x.kind);
         activeTab = null;
         if (back) { activateTab(back.id); return; }
       }
@@ -5738,8 +6069,9 @@
           $('stopBtn').classList.add('on');
           setGoLabel('Corriendo…'); $('go').disabled = true;          $('runDot').className = 'run-dot running';
           if (!logOpen) showLog(true);
-        } else if (Array.isArray(j.devices) && j.devices.length) {
-          // Sin corrida pero con celulares abiertos: su secuencia sigue llegando a la consola.
+        } else if ((Array.isArray(j.devices) && j.devices.length) || boData.run?.running) {
+          // Sin corrida pero con celulares abiertos (o una receta de backoffice andando, que abre su PC unos segundos
+          // después de arrancar): su secuencia sigue llegando a la consola.
           if (!logOpen) showLog(true);
         } else {
           setRunningUI(false);
@@ -7247,18 +7579,8 @@ window.toast = toast; window.confirmDialog = confirmDialog;
     });
     addEventListener('resize', layout);
 
-    bindMenu(document.getElementById('merchantsMenu'), {
-      label: 'Opciones de comercios',
-      getItems: () => [
-        { id: 'buscar', label: 'Filtrar comercios', icon: 'search' },
-        { separator: true },
-        { id: 'ocultar', label: 'Ocultar comercios', icon: 'sidebar' },
-      ],
-      onSelect: (id) => {
-        if (id === 'buscar') document.getElementById('merchantSearch').focus();
-        if (id === 'ocultar') { toggleRegion(0); document.getElementById('toggleSidebar').focus(); }
-      },
-    });
+    // ⛔ Sin el ⋯ de comercios (Miguel, 2026-12-07): «Filtrar» ya es el buscador de abajo (y `/`) y «Ocultar» el botón de la
+    // barra de estado. Su lugar en la cabecera lo ocupan los íconos de los modos.
     bindMenu(document.getElementById('configMenu'), {
       label: 'Opciones de configuración',
       getItems: () => [
@@ -7356,6 +7678,7 @@ window.toast = toast; window.confirmDialog = confirmDialog;
         const parts = [prodMode ? 'prod' : target];
         if (t?.kind === 'admin') parts.push('admin', ...(t.path || '').split('?')[0].split('/').filter(Boolean));
         else if (t?.kind === 'prodrun') parts.push('corrida-publica');
+        else if (t?.kind === 'backoffice') parts.push('backoffice', t.recipe);
         else if (t?.kind === 'prod') {
           const e = spaceEntries().find((x) => prodRowOf(x)?.allied_id === t.allied);
           parts.push(t.slug || e?.slug || t.allied, t.canal);
@@ -7397,6 +7720,7 @@ window.toast = toast; window.confirmDialog = confirmDialog;
           }
           if (seq !== routeSeq) return;
           if (slug === 'admin') openAdminTab(readPath().slice(2).length ? '/' + readPath().slice(2).join('/') : undefined);
+          else if (slug === 'backoffice') openBackofficeTab(pathChannel);
           else if (slug && prodMode) {
             // El catálogo de prod llega por Redash (~15 s la primera vez): se lo espera.
             for (let i = 0; !prodRows && i < 60 && seq === routeSeq; i++) await new Promise((r) => setTimeout(r, 500));

@@ -2,13 +2,13 @@
   "version": 1,
   "title": "Canje del código de preaprobado",
   "summary": "Consulta, creación, consumo y filtro del listado; formatos y diferencias con el receptor anterior.",
-  "reviewedAt": "2026-11-25T14:24:33+00:00",
+  "reviewedAt": "2026-12-01T13:48:11+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/routes/api.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "a0a88314475f99d50a446dafd6c80863367c40ad",
+      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
+      "blob": "ba71cf99185977c39d1f556e48d1c6aa71f0f747",
       "sections": [
         "el-receptor-admite-dos-formatos-y-consulta-por-comercio"
       ]
@@ -108,8 +108,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "apps/loan-request-wizard/app/routes/lenders-marketplace/available-lenders.tsx",
-      "commit": "f8c10f715ed3feec165b2fc51cbcafe066833f15",
-      "blob": "00ccde2e4bbacb91b980447b49bed7e37edd5e57",
+      "commit": "e7ab1173b15d7bb395f63eb6328ed5545d426b34",
+      "blob": "7d718a09e223639640b708ed2e632130652a4a22",
       "sections": [
         "el-recorte-del-wizard-depende-de-una-marca-de-sesion"
       ]

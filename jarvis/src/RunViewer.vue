@@ -257,7 +257,7 @@ watch(cur, async () => {
 .stage.bad { outline-color: var(--status-bad) }
 .shot-wrap { position: relative; display: inline-block; line-height: 0 }
 .shot-wrap img { display: block; max-width: 100%; height: auto }
-.hit { position: absolute; border: 2px solid var(--primary); border-radius: 4px; background: color-mix(in srgb, var(--primary) 14%, transparent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 25%, transparent); animation: hit-in 420ms ease-out; pointer-events: none }
+.hit { position: absolute; border: 2px solid var(--primary); border-radius: var(--radius-sm); background: color-mix(in srgb, var(--primary) 14%, transparent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 25%, transparent); animation: hit-in 420ms ease-out; pointer-events: none }
 .hit.bad { border-color: var(--status-bad); background: color-mix(in srgb, var(--status-bad) 14%, transparent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--status-bad) 25%, transparent) }
 @keyframes hit-in { from { transform: scale(1.25); opacity: 0 } to { transform: scale(1); opacity: 1 } }
 .cursor { position: absolute; width: 0; height: 0; pointer-events: none; transition: left .7s cubic-bezier(.4, 0, .2, 1), top .7s cubic-bezier(.4, 0, .2, 1); z-index: 2 }
@@ -265,7 +265,7 @@ watch(cur, async () => {
 .ripple { position: absolute; left: -14px; top: -14px; width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--primary); opacity: 0; animation: ripple .9s ease-out .75s 2 }
 @keyframes ripple { 0% { transform: scale(.3); opacity: 1 } 100% { transform: scale(1.8); opacity: 0 } }
 .subs { position: absolute; left: 50%; bottom: var(--space-4); transform: translateX(-50%); max-width: 88%; display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; pointer-events: none; z-index: 3 }
-.subs span { background: var(--subs-bg); color: var(--subs-ink); padding: 3px 10px; border-radius: 4px; line-height: 1.35 }
+.subs span { background: var(--subs-bg); color: var(--subs-ink); padding: 3px 10px; border-radius: var(--radius-sm); line-height: 1.35 }
 .subs-what { font-size: 15px; font-weight: 600 }
 .subs-why { font-size: var(--text-base); color: var(--subs-ink-2) }
 .ctl-tog { font-size: var(--text-sm); padding: 0 var(--space-2) }
@@ -308,5 +308,5 @@ watch(cur, async () => {
 .thumb.on img, .thumb:hover img { opacity: 1 }
 .thumb.bad { border-color: color-mix(in srgb, var(--status-bad) 60%, transparent) }
 .thumb.bad.on { border-color: var(--status-bad) }
-.thumb-n { position: absolute; left: 4px; bottom: 4px; font-size: var(--text-xs); line-height: 1; padding: 2px 5px; border-radius: 3px; background: var(--stage-chip); color: var(--stage-ink) }
+.thumb-n { position: absolute; left: 4px; bottom: 4px; font-size: var(--text-xs); line-height: 1; padding: 2px 5px; border-radius: var(--radius-sm); background: var(--stage-chip); color: var(--stage-ink) }
 </style>

@@ -86,7 +86,7 @@ onBeforeUnmount(() => stop(true))
 </template>
 
 <style scoped>
-.dictation.recording { background: var(--status-bad); color: var(--background); border-color: transparent }
+.dictation.recording { background: var(--status-bad); color: var(--on-status-bad); border-color: transparent }
 .dictation.working .ui-icon { animation: dictation-pulse 1s ease-in-out infinite }
 @keyframes dictation-pulse { 50% { opacity: .35 } }
 </style>

@@ -35,7 +35,7 @@ type Contact struct {
 type Research struct {
 	Matched bool     `json:"matched"`
 	Brands  []string `json:"brands,omitempty"`
-	// Client: si por su marca o su sitio resultó ser un comercio que ya trabaja con CreditOp (con ese nombre).
+	// Client: si por su marca o su sitio resultó ser un comercio que ya trabaja con Creditop (con ese nombre).
 	Client   string    `json:"client,omitempty"`
 	Website  string    `json:"website"`
 	Summary  string    `json:"summary"`
@@ -255,7 +255,7 @@ func applyResearch(c *Company, r *Research) {
 		}
 	}
 	if r.Client != "" {
-		c.log("research", "Ya es comercio de CreditOp: "+r.Client+". "+r.Summary)
+		c.log("research", "Ya es comercio de Creditop: "+r.Client+". "+r.Summary)
 		return
 	}
 	if b := best(r.Contacts); b != nil {
@@ -267,8 +267,8 @@ func applyResearch(c *Company, r *Research) {
 	}
 }
 
-// clientByBrand: si la empresa ya es comercio de CreditOp por alguna de sus marcas o por el nombre de su sitio
-// (dentisalud.com.co → «dentisalud»). Devuelve el nombre con que está en CreditOp.
+// clientByBrand: si la empresa ya es comercio de Creditop por alguna de sus marcas o por el nombre de su sitio
+// (dentisalud.com.co → «dentisalud»). Devuelve el nombre con que está en Creditop.
 func clientByBrand(m *Measured, c *Company, r *Research) string {
 	if m == nil {
 		return ""

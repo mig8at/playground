@@ -1,6 +1,6 @@
 # harness · el arnés que MANEJA el wizard
 
-> Harness de pruebas del onboarding de CreditOp: **Playwright + TypeScript manejando el wizard real**
+> Harness de pruebas del onboarding de Creditop: **Playwright + TypeScript manejando el wizard real**
 > (`loan-request-wizard`, :5174) de punta a punta — desde el monto hasta el cierre del crédito.
 > Su camino headless es `dev/sweep.ts` (mismo modelo de aserción, sin navegador).
 

@@ -95,7 +95,7 @@ func Login(ctx context.Context, open func(authURL string), wait time.Duration) (
 	}
 	s := Session{RefreshToken: g.RefreshToken, Scope: g.Scope, At: time.Now().UTC()}
 	c := New(oc, s)
-	c.access, c.expires = g.AccessToken, time.Now().Add(time.Duration(g.ExpiresIn)*time.Second)
+	c.access, c.expires = g.AccessToken, wallNow().Add(time.Duration(g.ExpiresIn)*time.Second)
 	p, err := c.Profile(ctx)
 	if err != nil {
 		return Session{}, err
@@ -174,11 +174,29 @@ func (c *Client) token(ctx context.Context) (string, error) {
 		}
 		return "", err
 	}
-	c.access, c.expires = access, time.Now().Add(time.Duration(expiresIn)*time.Second)
+	c.access, c.expires = access, wallNow().Add(time.Duration(expiresIn)*time.Second)
 	return c.access, nil
 }
 
+// wallNow es la hora sin la lectura monotónica: el reloj monotónico de Go no avanza mientras la Mac duerme, así que un
+// vencimiento calculado con él da por vigente un token que Google ya venció (los 401 del servicio de Correo después de
+// cada sueño, desde el 2026-11-14). Sin esa lectura, time.Until compara contra el reloj de pared.
+func wallNow() time.Time { return time.Now().Round(0) }
+
+// getJSON hace el GET; si Google contesta 401 con un token que creíamos vigente, lo descarta y reintenta una vez con uno
+// renovado.
 func (c *Client) getJSON(ctx context.Context, path string, q url.Values, out any) error {
+	err := c.getJSONOnce(ctx, path, q, out)
+	if err != nil && strings.Contains(err.Error(), "Gmail: HTTP 401") {
+		c.mu.Lock()
+		c.access = ""
+		c.mu.Unlock()
+		err = c.getJSONOnce(ctx, path, q, out)
+	}
+	return err
+}
+
+func (c *Client) getJSONOnce(ctx context.Context, path string, q url.Values, out any) error {
 	tok, err := c.token(ctx)
 	if err != nil {
 		return err

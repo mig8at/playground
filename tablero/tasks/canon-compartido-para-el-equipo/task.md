@@ -607,7 +607,7 @@ registro, la comparación, la aprobación y la auditoría.
 ## Qué contesta hoy el corpus (medido por público)
 
 22 preguntas reales de cinco públicos, **22 aterrizan**: soporte (no le salió nada · pagué y no se ve ·
-el codeudor no recibió el link) · producto y comercial (de qué vive CreditOp · quién pone el capital · si
+el codeudor no recibió el link) · producto y comercial (de qué vive Creditop · quién pone el capital · si
 pone más cuota inicial le baja el cupo) · operaciones (cómo cuento los desembolsos · el reporte no me
 cuadra) · dev nuevo (por qué hay dos sistemas · qué significa el sufijo V2) · QA (qué puedo probar de
 punta a punta · el buró en pruebas es real).
@@ -776,7 +776,7 @@ Miguel: *«creo que el context de bancolombia no se ajusta con la realidad»*. T
 **Lo que apareció al leer el nodo real, y es mejor:**
 
 - **Es el único agregador sin handoff.** El banco decide y se queda el crédito, pero la experiencia
-  entera la renderiza CreditOp. El reflejo de «es del banco, que lo vean ellos» está mal acá.
+  entera la renderiza Creditop. El reflejo de «es del banco, que lo vean ellos» está mal acá.
 - **No es «el lender del canal retail»: es transversal** (109 de 230 comercios).
 - **Con los dos aprobados arranca siempre en BNPL** → las pantallas del otro no se alcanzan sin apagar
   esa compuerta. Es lo primero que hay que saber para probarlo.

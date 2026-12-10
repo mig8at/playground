@@ -1,6 +1,6 @@
 // daily: LO QUE MIGUEL DICE EN LA DAILY, escrito por el modelo de segundo plano a partir de la bitácora
 // (internal/daily). `make daily` la arma a mano; agendada (`make daily-install`), corre de lunes a viernes a las 7:30
-// con `-auto`: toma el último día con registro de CreditOp, no la repite si ya está, y avisa por macOS al terminar.
+// con `-auto`: toma el último día con registro de Creditop, no la repite si ya está, y avisa por macOS al terminar.
 //
 //	daily [-day AAAA-MM-DD] [-print] [-force]   armarla (sin -day, el último día con registro antes de hoy)
 //	daily -prompt [-day …]                       lo que se le manda al modelo, sin preguntarle
@@ -30,7 +30,7 @@ const runHour, runMinute = 7, 30
 
 func main() {
 	var (
-		day       = flag.String("day", "", "el día (AAAA-MM-DD); sin él, el último con registro de CreditOp antes de hoy")
+		day       = flag.String("day", "", "el día (AAAA-MM-DD); sin él, el último con registro de Creditop antes de hoy")
 		printOnly = flag.Bool("print", false, "mostrarla sin guardarla")
 		force     = flag.Bool("force", false, "volver a armarla aunque ya exista")
 		prompt    = flag.Bool("prompt", false, "mostrar lo que se le manda al modelo, sin preguntarle")
@@ -75,7 +75,7 @@ func main() {
 	d := *day
 	if d == "" {
 		if d = daily.Previous(st, time.Now()); d == "" {
-			msg := "no hay nada registrado de CreditOp en los últimos 10 días"
+			msg := "no hay nada registrado de Creditop en los últimos 10 días"
 			if *auto {
 				fmt.Printf("%s %s: no hay daily\n", time.Now().Format(time.RFC3339), msg)
 				return

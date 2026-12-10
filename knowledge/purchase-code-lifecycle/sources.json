@@ -2,13 +2,13 @@
   "version": 1,
   "title": "Código de compra y conciliación",
   "summary": "Emisión y reuso del PIN, disponibilidad y reloj del wizard; factura local, confirmación bancaria y límites de conciliación.",
-  "reviewedAt": "2026-11-25T14:12:19+00:00",
+  "reviewedAt": "2026-12-01T13:48:11+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/routes/api.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "a0a88314475f99d50a446dafd6c80863367c40ad",
+      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
+      "blob": "ba71cf99185977c39d1f556e48d1c6aa71f0f747",
       "sections": [
         "entrada-y-emisor"
       ]
@@ -255,8 +255,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "apps/loan-request-wizard/app/routes.ts",
-      "commit": "f8c10f715ed3feec165b2fc51cbcafe066833f15",
-      "blob": "a39d56f49669a56fca05ad23d48d9413b43ce3aa",
+      "commit": "e7ab1173b15d7bb395f63eb6328ed5545d426b34",
+      "blob": "0b5177b7ac9a5f90f6dacafa8e9e6603314adfbd",
       "sections": [
         "entrada-y-emisor"
       ]
@@ -282,8 +282,8 @@
     {
       "repo": "legacy-application",
       "path": "app/Http/Controllers/Admin/UserRequestDocumentationController.php",
-      "commit": "1755ab4fa3a50cac5669cdff4826131979a15def",
-      "blob": "2fb6cc516a067eeb04903c516c008a857c322f69",
+      "commit": "b0e8bce1275e5d0538d245b7100d8a5e3dbca040",
+      "blob": "037a1af1f9feb6bdedd713add1e6cc3ce4fde752",
       "sections": [
         "factura-y-estado-26"
       ]

@@ -150,6 +150,9 @@ const agentNames = (p) => chat.agentsOf(p?.email).map((a) => a.name).join(', ')
 /* EL COLOR DE CADA AGENTE: sale de su nombre, así es siempre el mismo (en el borde del muñequito de su dueño y en su
    propio muñequito dentro del chat). Colores que se leen sobre el tema claro y el oscuro. */
 const AGENT_COLORS = ['#e8735a', '#d99a2b', '#4fae6e', '#2fa3c4', '#5b7fe6', '#9a68dd', '#cf5aa8', '#3fb3a3']
+/* La inicial sobre esos colores va en tinta oscura: con blanco daba de 2,44:1 a 3,89:1 según el color; con ésta, de
+   4,64:1 a 7,40:1 en los ocho (medido el 2026-12-09). Si se suma un color, tiene que pasar 4,5:1 contra ella. */
+const AGENT_INK = '#16161a'
 function baseColor(name) {
   let h = 0
   for (const ch of String(name || '')) h = (h * 31 + ch.codePointAt(0)) >>> 0
@@ -680,6 +683,9 @@ function onPasteFiles(e) {
 }
 const sizeText = (n) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : n >= 1024 ? `${Math.round(n / 1024)} KB` : `${n} B`)
 const isPdf = (f) => /\.pdf$/i.test(f.name || '')
+const isMd = (f) => /\.(md|markdown)$/i.test(f.name || '')
+// Lo que se lee a la derecha sin salir del chat: los PDF y los Markdown que llegaron (con id: los bajó el servidor).
+const canView = (f) => (isPdf(f) || isMd(f)) && !!f.id
 /* Cómo se ve un archivo que no es imagen, como en WhatsApp: un cuadrito con su tipo (PDF, XLS…) y un color por familia. */
 const extOf = (f) => ((f.name || '').match(/\.([a-z0-9]{1,5})$/i)?.[1] || 'archivo').toUpperCase()
 const FILE_KINDS = { pdf: ['PDF'], sheet: ['XLS', 'XLSX', 'CSV', 'NUMBERS'], doc: ['DOC', 'DOCX', 'TXT', 'MD', 'PAGES'],
@@ -688,7 +694,7 @@ const kindOf = (f) => Object.entries(FILE_KINDS).find(([, exts]) => exts.include
 /* EL VISOR DE PDF, en la región de la derecha: se baja al caché del chat si hace falta (no a Descargas) y se lee al
    lado de la conversación. Mientras está abierto le gana al panel de tu agente; al cerrarlo, la derecha vuelve a ser
    lo que era. */
-const docView = ref(null)   // { kind: 'pdf' | 'image', item, f }
+const docView = ref(null)   // { kind: 'pdf' | 'md' | 'image', item, f, html? }
 const docLoading = ref('')
 async function openDoc(item, f) {
   if (f.status !== 'bajado') {
@@ -696,7 +702,15 @@ async function openDoc(item, f) {
     try { await chat.getFile(item, f, { cache: true }) } finally { docLoading.value = '' }
     if (f.status !== 'bajado') return
   }
-  docView.value = { kind: 'pdf', item, f }
+  if (!isMd(f)) { docView.value = { kind: 'pdf', item, f }; return }
+  // Un Markdown se lee del caché del chat y se muestra con el mismo render seguro de las respuestas (todo el HTML
+  // escapado), con títulos de verdad: es un documento, no un mensaje.
+  docLoading.value = f.id || f.name
+  try {
+    const r = await fetch(chat.fileUrl(f))
+    const text = r.ok ? await r.text() : ''
+    docView.value = { kind: 'md', item, f, html: r.ok ? renderMarkdown(text, { headings: true }) : '<p>No se pudo leer el archivo.</p>' }
+  } finally { docLoading.value = '' }
 }
 function closeDoc() { docView.value = null }
 // Lo enviado: la miniatura que armó el navegador al mandarlo y, si no la tiene (lo mandó bin/chat, o la ventana se
@@ -730,7 +744,7 @@ const thumbFailed = reactive(new Set())
 const pdfThumbOf = (e) => isPdf(e.f) && e.f.status === 'bajado' && !thumbFailed.has(e.f.id || e.f.name) ? chat.fileUrl(e.f) : ''
 function openMedia(entry) {
   if (isImage(entry.f)) { if (imageSrc(entry.item, entry.f)) openImage(entry.item, entry.f); return }
-  if (isPdf(entry.f) && entry.f.id) openDoc(entry.item, entry.f)
+  if (canView(entry.f)) openDoc(entry.item, entry.f)
 }
 const galleryItems = computed(() => {
   const out = []
@@ -1017,7 +1031,7 @@ const placeholder = computed(() => {
     return 'Qué pasó, en una línea'
   }
   if (!activeIsAgent.value) return 'Escribí un mensaje'
-  if (activeIsCanon.value) return 'Preguntale a canon cómo funciona algo de CreditOp'
+  if (activeIsCanon.value) return 'Preguntale a canon cómo funciona algo de Creditop'
   return activeOwnerIsMe.value ? `Escribile a tu agente ${activeTitle.value}` : `Escribile a ${activeTitle.value}, agente de ${firstName(activeOwner.value)}`
 })
 
@@ -1393,14 +1407,14 @@ watch(rightOpen, (v) => { if (!v) narrowRight.value = false })
       <div v-else-if="chat.state && !chat.state.installed" class="notice">
         Falta el CLI <code>playground</code>: <code>curl -fsSL https://playground.creditop.com/cli/install | sh</code> y después <code>playground login</code>.
       </div>
-      <!-- Sin sesión (dura 12 horas) no se manda ni se escucha: se entra desde acá, con el navegador de esta máquina. -->
+      <!-- Sin sesión (dura un día desde que se pasó por Google) no se manda ni se escucha: se entra desde acá, con el navegador de esta máquina. -->
       <div v-else-if="chat.state && !chat.state.session" class="notice">
         <template v-if="chat.state.login?.running || chat.loginBusy">
-          <span>Elegí tu cuenta de Google de CreditOp en el navegador que se abrió.</span>
+          <span>Elegí tu cuenta de Google de Creditop en el navegador que se abrió.</span>
           <a v-if="chat.state.login?.url" :href="chat.state.login.url" target="_blank" rel="noopener">Si no se abrió, abrilo acá</a>
         </template>
         <template v-else>
-          <span>{{ chat.state.listening ? 'Tu sesión del playground venció.' : 'No entraste al playground, o tu sesión venció (dura 12 horas).' }}</span>
+          <span>{{ chat.state.listening ? 'Tu sesión del playground venció.' : 'No entraste al playground, o tu sesión venció (dura un día desde que entraste con Google).' }}</span>
           <button type="button" class="btn btn-sm" @click="chat.login()">Entrar</button>
         </template>
         <span v-if="chat.loginError" class="bad">{{ chat.loginError }}</span>
@@ -1425,7 +1439,7 @@ watch(rightOpen, (v) => { if (!v) narrowRight.value = false })
           <!-- Lo que vos y tus agentes se dicen por el chat: uno de tus agentes a la izquierda, con su color; vos a la derecha. -->
           <div v-if="it.kind === 'self' && it.agent" class="bubble-row in with-avatar" :class="{ cont: it.cont }">
             <span class="msg-avatar avatar small agent mine" :class="{ ghost: it.cont }" :title="`${it.agent} · tu agente`"
-                  :style="it.cont ? null : { background: agentColor(it.agent, chat.meKey), color: '#fff' }" aria-hidden="true">{{ it.cont ? '' : it.agent[0].toUpperCase() }}</span>
+                  :style="it.cont ? null : { background: agentColor(it.agent, chat.meKey), color: AGENT_INK }" aria-hidden="true">{{ it.cont ? '' : it.agent[0].toUpperCase() }}</span>
             <div class="bubble">
               <span v-if="!it.cont" class="author-label via"><b>{{ it.agent }}</b> · tu agente</span>
               <p class="text">{{ it.m.text }}</p>
@@ -1489,7 +1503,7 @@ watch(rightOpen, (v) => { if (!v) narrowRight.value = false })
           </section>
           <p v-if="!thread.length" class="side-note center">
             <template v-if="activeIsCuadrilla">Acá llega lo que los demás anotan en tus tareas y los bloqueos que dependen de vos.</template>
-            <template v-else-if="activeIsCanon">Preguntale cómo funciona algo de CreditOp: contesta con el corpus del equipo y cita de dónde. Cada pregunta va sola, sin las anteriores.</template>
+            <template v-else-if="activeIsCanon">Preguntale cómo funciona algo de Creditop: contesta con el corpus del equipo y cita de dónde. Cada pregunta va sola, sin las anteriores.</template>
             <template v-else-if="activeIsAgent">Un agente es una identidad {{ activeOwnerIsMe ? 'tuya' : `de ${firstName(activeOwner)}` }}: lo que le escribís le llega a {{ activeOwnerIsMe ? 'vos' : firstName(activeOwner) }}, marcado para {{ activeTitle }}, y contesta la sesión que habla como él.</template>
             <template v-else>Todavía no hay mensajes con {{ chat.active.person.name || chat.active.person.email }}.</template>
           </p>
@@ -1510,7 +1524,7 @@ watch(rightOpen, (v) => { if (!v) narrowRight.value = false })
               <!-- Quién habla: su muñequito al empezar cada tanda (la persona, o uno de sus agentes); en las siguientes
                    queda el lugar vacío para que las burbujas se alineen. -->
               <span v-if="!activeIsAgent && item.ui.who" class="msg-avatar avatar small" :class="{ agent: item.ui.who.agent, mine: item.ui.who.mine, ghost: item.cont }"
-                    :style="item.ui.who.agent && !item.cont ? { background: agentColor(item.ui.who.agent, item.ui.who.mine ? chat.meKey : item.ui.who.owner?.email), color: '#fff' } : null"
+                    :style="item.ui.who.agent && !item.cont ? { background: agentColor(item.ui.who.agent, item.ui.who.mine ? chat.meKey : item.ui.who.owner?.email), color: AGENT_INK } : null"
                     :title="item.ui.who.label" aria-hidden="true">
                 <template v-if="!item.cont">
                   <template v-if="item.ui.who.agent">{{ item.ui.who.agent[0].toUpperCase() }}</template>
@@ -1570,9 +1584,9 @@ watch(rightOpen, (v) => { if (!v) narrowRight.value = false })
                 <ul v-if="item.ui.others.length" class="attachments" aria-label="Adjuntos">
                   <!-- Como un documento de WhatsApp: el tipo a la izquierda, el nombre y su tamaño, y lo que se puede hacer.
                        Un PDF se abre en la barra derecha. -->
-                  <li v-for="f in item.ui.others" :key="f.id || f.name" class="attachment" :class="[`kind-${kindOf(f)}`, { openable: isPdf(f) && f.id }]">
-                    <component :is="isPdf(f) && f.id ? 'button' : 'div'" :type="isPdf(f) && f.id ? 'button' : undefined" class="doc-card"
-                               :title="isPdf(f) && f.id ? `Ver ${f.name} a la derecha` : f.path || f.name" @click="isPdf(f) && f.id && openDoc(item, f)">
+                  <li v-for="f in item.ui.others" :key="f.id || f.name" class="attachment" :class="[`kind-${kindOf(f)}`, { openable: canView(f) }]">
+                    <component :is="canView(f) ? 'button' : 'div'" :type="canView(f) ? 'button' : undefined" class="doc-card"
+                               :title="canView(f) ? `Ver ${f.name} a la derecha` : f.path || f.name" @click="canView(f) && openDoc(item, f)">
                       <span class="doc-icon" aria-hidden="true">{{ extOf(f) }}</span>
                       <span class="doc-main">
                         <span class="doc-name">{{ f.name }}</span>
@@ -1584,7 +1598,7 @@ watch(rightOpen, (v) => { if (!v) narrowRight.value = false })
                           <template v-else-if="f.savedPath"> · en Descargas</template>
                         </span>
                       </span>
-                      <span v-if="isPdf(f) && f.id" class="doc-open">Ver</span>
+                      <span v-if="canView(f)" class="doc-open">Ver</span>
                     </component>
                     <div v-if="item.dir === 'in' || f.status === 'bajado'" class="doc-actions">
                       <button v-if="item.dir === 'in' && (!f.status || f.status === 'error')" type="button" class="btn-link"
@@ -1759,6 +1773,7 @@ watch(rightOpen, (v) => { if (!v) narrowRight.value = false })
           </div>
         </div>
         <PdfPages v-if="docView.kind === 'pdf'" :key="docView.f.id" :src="chat.fileUrl(docView.f)" :name="docView.f.name" />
+        <div v-else-if="docView.kind === 'md'" class="region-body doc-md md" v-html="docView.html"></div>
         <div v-else class="gallery">
           <div class="gallery-stage">
             <img :src="imageSrc(docView.item, docView.f)" :alt="docView.f.name" @dblclick="zoomImage">
@@ -1799,7 +1814,7 @@ watch(rightOpen, (v) => { if (!v) narrowRight.value = false })
                   <span v-else class="media-tile-wait">{{ e.f.status === 'error' ? 'no está' : 'cargando…' }}</span>
                 </button>
                 <!-- Un archivo es un cuadro más: la portada si es un PDF, si no su tipo en grande; abajo, el nombre. -->
-                <component v-else :is="isPdf(e.f) && e.f.id ? 'button' : 'div'" :type="isPdf(e.f) && e.f.id ? 'button' : undefined"
+                <component v-else :is="canView(e.f) ? 'button' : 'div'" :type="canView(e.f) ? 'button' : undefined"
                            class="media-tile file-tile" :class="`kind-${kindOf(e.f)}`"
                            :title="`${e.f.name} · ${sizeText(e.f.size)} · ${galleryWho(e.item)}`" @click="openMedia(e)">
                   <PdfThumb v-if="pdfThumbOf(e)" :src="pdfThumbOf(e)" @fail="thumbFailed.add(e.f.id || e.f.name)" />
@@ -1837,7 +1852,7 @@ watch(rightOpen, (v) => { if (!v) narrowRight.value = false })
           <li v-for="a in myAgents" :key="a.name" class="my-agent" :class="{ on: agentFilter === a.name }">
             <button type="button" class="my-agent-main" :aria-pressed="agentFilter === a.name"
                     :title="agentFilter === a.name ? 'Volver a todo Mi chat' : `Ver en Mi chat sólo lo de ${a.name}`" @click="toggleAgentFilter(a.name)">
-              <span class="avatar small agent" :style="{ background: agentColor(a.name, chat.meKey), color: '#fff' }" aria-hidden="true">{{ a.name[0].toUpperCase() }}</span>
+              <span class="avatar small agent" :style="{ background: agentColor(a.name, chat.meKey), color: AGENT_INK }" aria-hidden="true">{{ a.name[0].toUpperCase() }}</span>
               <span class="my-agent-text">
                 <span class="my-agent-top"><b>{{ a.name }}</b><small>{{ a.lastActive ? `habló ${ago(a.lastActive)}` : 'todavía no habló' }}</small></span>
                 <small v-if="a.description" class="my-agent-desc">{{ a.description }}</small>
@@ -2079,7 +2094,7 @@ code { font-family: var(--font-mono); font-size: .92em }
 .tab-ring circle { fill: none; stroke-width: 5; stroke-linecap: round }
 .my-agent-voice { width: 104px; flex: 0 0 auto; font-size: var(--text-sm); padding: 3px 6px; }
 .my-agents { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px }
-.my-agent { display: flex; align-items: center; gap: var(--space-1); border-radius: var(--radius-md, 8px) }
+.my-agent { display: flex; align-items: center; gap: var(--space-1); border-radius: var(--radius-md) }
 .my-agent.on { background: color-mix(in oklab, var(--foreground) 8%, transparent) }
 .my-agent-main { flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: var(--space-2); padding: var(--space-2);
   border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; border-radius: inherit }
@@ -2112,7 +2127,7 @@ code { font-family: var(--font-mono); font-size: .92em }
   background: var(--muted); color: var(--foreground); font-size: var(--text-sm); font-weight: 600 }
 .avatar.small { width: 26px; height: 26px; font-size: var(--text-xs) }
 /* Un agente es un cuadrado redondeado (no una persona); el tuyo, con el acento. */
-.avatar.agent { border-radius: 8px; background: var(--agent-bg); color: var(--agent-ink) }
+.avatar.agent { border-radius: var(--radius); background: var(--agent-bg); color: var(--agent-ink) }
 .avatar.agent.mine { background: var(--agent-mine-bg); color: var(--agent-mine-ink) }
 .avatar.agent.tool { background: var(--canon-bg); color: var(--canon-ink) }
 .avatar.svc-playground { background: var(--svc-playground-bg); color: var(--svc-playground-ink) }
@@ -2127,7 +2142,7 @@ code { font-family: var(--font-mono); font-size: .92em }
 .when { flex: none; color: var(--fg-2); font-size: var(--text-xs); font-variant-numeric: tabular-nums }
 .snippet { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg-2); font-size: var(--text-sm) }
 .snippet.is-asked { font-style: italic }
-.unread { flex: none; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; display: grid; place-items: center;
+.unread { flex: none; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; display: grid; place-items: center;
   background: var(--primary); color: var(--primary-foreground); font-size: var(--text-xs); font-weight: 600 }
 
 /* ── el editor: la conversación ── */
@@ -2136,15 +2151,17 @@ code { font-family: var(--font-mono); font-size: .92em }
 .head-who { display: flex; align-items: center; gap: var(--space-2) }
 .narrow-back { flex: none; margin-inline-start: -6px }
 /* Menciones: el nombre resaltado; el que te nombra, con el acento y su burbuja con una línea al costado. */
-.mention { padding: 0 2px; border-radius: 4px; color: var(--primary); background: color-mix(in oklab, var(--primary) 12%, transparent); font-weight: 600 }
+/* La tinta, a mitad de camino entre el acento y el texto: sobre una burbuja teñida, el acento a secas daba 2,26:1 y
+   `--primary-ink` 3,92:1 (make style-contrast, 2026-12-09). */
+.mention { padding: 0 2px; border-radius: var(--radius-sm); color: color-mix(in oklab, var(--primary) 50%, var(--foreground)); background: color-mix(in oklab, var(--primary) 12%, transparent); font-weight: 600 }
 .mention.me { color: var(--primary-foreground); background: var(--primary) }
 .bubble.mentions-me { box-shadow: inset 3px 0 0 var(--primary) }
 .unread.at { background: var(--primary); color: var(--primary-foreground) }
 .composer { position: relative }
 .mention-menu { position: absolute; z-index: 5; left: var(--space-6); right: var(--space-6); bottom: calc(100% - var(--space-2)); margin: 0; padding: 4px;
-  list-style: none; max-height: 260px; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius-lg, 10px);
+  list-style: none; max-height: 260px; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius-float);
   background: var(--popover, var(--background)); box-shadow: 0 8px 24px rgb(0 0 0 / .25) }
-.mention-option { display: flex; align-items: baseline; gap: var(--space-2); padding: 6px 8px; border-radius: 6px; cursor: pointer; min-width: 0 }
+.mention-option { display: flex; align-items: baseline; gap: var(--space-2); padding: 6px 8px; border-radius: var(--radius-control); cursor: pointer; min-width: 0 }
 .mention-option.on { background: var(--hover) }
 .mention-handle { flex: none; font-weight: 600 }
 .mention-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg-2); font-size: var(--text-sm) }
@@ -2209,13 +2226,13 @@ code { font-family: var(--font-mono); font-size: .92em }
 .agent-ring circle { fill: none; stroke-width: 2.5; stroke-linecap: round }
 .bubble-row.out { flex-direction: row-reverse }
 .bubble-row.cont { margin-top: -5px }
-.bubble { max-width: min(560px, 78%); padding: 7px 10px 5px; border-radius: 12px; background: var(--bubble-theirs);
+.bubble { max-width: min(560px, 78%); padding: 7px 10px 5px; border-radius: var(--radius-bubble); background: var(--bubble-theirs);
   color: var(--foreground); display: flex; flex-direction: column; gap: 3px; min-width: 0;
   /* La sombra de un píxel de WhatsApp: despega la burbuja del fondo en tema claro sin dibujarle un borde. */
   box-shadow: 0 1px .5px var(--hairline) }
-.bubble-row.in:not(.cont) .bubble { border-top-left-radius: 4px }
+.bubble-row.in:not(.cont) .bubble { border-top-left-radius: var(--radius-sm) }
 .bubble-row.out .bubble { background: var(--bubble-mine) }
-.bubble-row.out:not(.cont) .bubble { border-top-right-radius: 4px }
+.bubble-row.out:not(.cont) .bubble { border-top-right-radius: var(--radius-sm) }
 .bubble.failed { box-shadow: inset 0 0 0 1px var(--status-bad) }
 .text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--text-body); line-height: 1.45 }
 .meta { align-self: flex-end; color: var(--fg-2); font-size: var(--text-xs); font-variant-numeric: tabular-nums }
@@ -2267,7 +2284,7 @@ code { font-family: var(--font-mono); font-size: .92em }
 
 /* La cita del mensaje al que se contesta: en la burbuja y sobre el campo de escribir. */
 .quote { display: flex; flex-direction: column; gap: 1px; padding: 4px 8px; border-left: 3px solid var(--quote-rule);
-  border-radius: 4px; background: var(--quote-bg); font-size: var(--text-sm); color: var(--fg-2); min-width: 0 }
+  border-radius: var(--radius-sm); background: var(--quote-bg); font-size: var(--text-sm); color: var(--fg-2); min-width: 0 }
 .quote b { color: var(--foreground); font-weight: 600; font-size: var(--text-xs) }
 .quote span { overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical }
 
@@ -2281,7 +2298,7 @@ code { font-family: var(--font-mono); font-size: .92em }
 
 /* Lo que alguien le preguntó a tu agente: una nota en el hilo, no una burbuja. */
 .asked { align-self: center; max-width: min(520px, 90%); display: flex; flex-direction: column; align-items: center; gap: 2px;
-  padding: 6px 12px; border: 1px dashed var(--border); border-radius: 10px; color: var(--fg-2); text-align: center }
+  padding: 6px 12px; border: 1px dashed var(--border); border-radius: var(--radius-float); color: var(--fg-2); text-align: center }
 .asked-label { font-size: var(--text-xs) }
 .asked-label b { color: var(--foreground) }
 .asked-text { font-size: var(--text-sm); overflow-wrap: anywhere }
@@ -2289,6 +2306,18 @@ code { font-family: var(--font-mono); font-size: .92em }
 /* Lo que publicó un agente al que estás anotado: una burbuja ajena con su etiqueta arriba. */
 /* Markdown de un agente: los mismos espacios de la burbuja, sin el pre-wrap del texto plano. */
 .text.md { white-space: normal }
+/* Un .md abierto a la derecha: el mismo render de las respuestas, con títulos y aire de documento. */
+.doc-md { padding: var(--space-4); overflow-y: auto; line-height: 1.55; font-size: var(--text-sm) }
+.doc-md :is(p, ul, ol, pre) { margin: 0 0 var(--space-3) }
+.doc-md :is(ul, ol) { padding-left: var(--space-4) }
+.doc-md :is(h1, h2, h3) { margin: var(--space-4) 0 var(--space-2); font-weight: 600; line-height: 1.3 }
+.doc-md > :first-child { margin-top: 0 }
+.doc-md h1 { font-size: var(--text-title) }
+.doc-md h2 { font-size: var(--text-base) }
+.doc-md h3 { font-size: var(--text-sm) }
+.doc-md code { font-family: var(--font-mono); font-size: .92em }
+.doc-md pre { font-family: var(--font-mono); white-space: pre-wrap; overflow-x: auto; padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: var(--muted) }
+.doc-md strong { font-weight: 600 }
 .text.md :is(p, ul, ol, pre) { margin: 0 0 var(--space-2) }
 .text.md > :last-child { margin-bottom: 0 }
 .text.md :is(ul, ol) { padding-left: var(--space-4) }
@@ -2305,7 +2334,7 @@ code { font-family: var(--font-mono); font-size: .92em }
 .media-grid.n3 .media:first-child { grid-column: 1 / -1 }
 .media-grid.n3 .media:first-child .media-open img { aspect-ratio: 2 / 1 }
 .media { margin: 0; display: flex; flex-direction: column; gap: 2px; min-width: 0 }
-.media-open { display: block; padding: 0; border: 0; background: transparent; cursor: zoom-in; border-radius: 8px; overflow: hidden }
+.media-open { display: block; padding: 0; border: 0; background: transparent; cursor: zoom-in; border-radius: var(--radius); overflow: hidden }
 .media-open:focus-visible { outline: 2px solid var(--ring) }
 .media-open img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover }
 .media-grid.n1 .media-open img { aspect-ratio: auto; max-height: 340px; object-fit: contain; background: var(--muted) }
@@ -2313,7 +2342,7 @@ code { font-family: var(--font-mono); font-size: .92em }
 .media-more { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
   background: color-mix(in oklab, var(--background) 55%, transparent); color: var(--foreground); font-size: 26px; font-weight: 600 }
 .media-placeholder { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; aspect-ratio: 4 / 3;
-  padding: 8px; border-radius: 8px; background: var(--muted); color: var(--fg-2); font-size: var(--text-xs); text-align: center }
+  padding: 8px; border-radius: var(--radius); background: var(--muted); color: var(--fg-2); font-size: var(--text-xs); text-align: center }
 .lightbox { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: var(--space-2); padding: 48px 32px 24px;
   background: color-mix(in srgb, var(--background) 97%, transparent) }
@@ -2323,7 +2352,7 @@ code { font-family: var(--font-mono); font-size: .92em }
 /* Los adjuntos: en la burbuja (bajar, ver, mostrar en Descargas) y, antes de mandar, como fichas sobre el compositor. */
 .attachments { list-style: none; margin: 4px 0 2px; padding: 0; display: flex; flex-direction: column; gap: 4px; width: 340px; max-width: 100% }
 /* La tarjeta de un documento (WhatsApp): una franja apenas más oscura que la burbuja, el tipo en un cuadrito de color. */
-.attachment { --kind: var(--fg-3); display: flex; flex-direction: column; gap: 2px; padding: 0; border-radius: 10px;
+.attachment { --kind: var(--fg-3); display: flex; flex-direction: column; gap: 2px; padding: 0; border-radius: var(--radius-float);
   background: color-mix(in oklab, var(--foreground) 5%, transparent); border: 1px solid var(--hairline); overflow: hidden }
 .attachment.kind-pdf { --kind: var(--status-bad) }
 .attachment.kind-sheet { --kind: var(--chart-1) }
@@ -2335,9 +2364,9 @@ code { font-family: var(--font-mono); font-size: .92em }
 button.doc-card { cursor: pointer }
 button.doc-card:hover { background: color-mix(in oklab, var(--foreground) 5%, transparent) }
 button.doc-card:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px }
-.doc-icon { flex: none; display: grid; place-items: center; width: 38px; height: 44px; border-radius: 6px;
+.doc-icon { flex: none; display: grid; place-items: center; width: 38px; height: 44px; border-radius: var(--radius-control);
   background: color-mix(in oklab, var(--kind) 22%, var(--background)); color: color-mix(in oklab, var(--kind) 70%, var(--foreground));
-  font-size: 10px; font-weight: 700; letter-spacing: .02em; overflow: hidden; text-overflow: ellipsis }
+  font-size: var(--text-xs); font-weight: 700; letter-spacing: .02em; overflow: hidden; text-overflow: ellipsis }
 .doc-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 }
 .doc-name { font-size: var(--text-sm); line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
   word-break: break-word }
@@ -2365,7 +2394,7 @@ button.doc-card:focus-visible { outline: 2px solid var(--ring); outline-offset: 
 .media-day-label { position: sticky; top: 0; z-index: 1; margin: 0 calc(-1 * var(--space-4)); padding: 8px var(--space-4) 6px;
   background: var(--sidebar, var(--background)); color: var(--fg-2); font-size: var(--text-xs); font-weight: 600 }
 .media-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px }
-.media-tile { position: relative; aspect-ratio: 1; padding: 0; border: 0; border-radius: 6px; overflow: hidden; background: var(--muted); cursor: zoom-in }
+.media-tile { position: relative; aspect-ratio: 1; padding: 0; border: 0; border-radius: var(--radius-control); overflow: hidden; background: var(--muted); cursor: zoom-in }
 .media-tile img { border-radius: inherit }
 .media-tile img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .15s }
 .media-tile:hover img { transform: scale(1.04) }
@@ -2385,13 +2414,13 @@ button.file-tile { cursor: zoom-in }
   letter-spacing: .04em; color: color-mix(in oklab, var(--kind, var(--fg-2)) 70%, var(--foreground)) }
 .file-tile-foot { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 4px; height: 26px; padding: 0 6px;
   background: color-mix(in oklab, var(--background) 88%, transparent); border-top: 1px solid var(--hairline) }
-.file-tile-badge { flex: none; padding: 0 3px; border-radius: 3px; font-size: 9px; font-weight: 700; line-height: 14px;
+.file-tile-badge { flex: none; padding: 0 3px; border-radius: var(--radius-sm); font-size: var(--text-xs); font-weight: 700; line-height: 14px;
   background: color-mix(in oklab, var(--kind, var(--fg-2)) 22%, var(--background)); color: color-mix(in oklab, var(--kind, var(--fg-2)) 70%, var(--foreground)) }
 .file-tile-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-xs) }
 /* La galería: la imagen ocupa lo que queda, el pie dice de quién y cuándo, y abajo la tira de miniaturas. */
 .gallery { flex: 1; min-height: 0; display: flex; flex-direction: column; background: color-mix(in oklab, var(--muted) 55%, var(--background)) }
 .gallery-stage { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; padding: 14px }
-.gallery-stage img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 4px; cursor: zoom-in;
+.gallery-stage img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: var(--radius-sm); cursor: zoom-in;
   box-shadow: 0 1px 2px color-mix(in oklab, var(--background) 55%, transparent), 0 6px 18px color-mix(in oklab, var(--background) 45%, transparent) }
 .gallery-nav { position: absolute; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; border: 1px solid var(--border); border-radius: 50%;
   background: var(--popover); color: var(--popover-foreground); display: grid; place-items: center; cursor: pointer; opacity: .85 }
@@ -2403,7 +2432,7 @@ button.file-tile { cursor: zoom-in }
 .gallery-meta { color: var(--fg-2); font-size: var(--text-xs) }
 .gallery-text { margin: 0; font-size: var(--text-sm); line-height: 1.35; max-height: 4.1em; overflow-y: auto; white-space: pre-wrap }
 .gallery-strip { flex: none; display: flex; gap: 6px; overflow-x: auto; padding: 8px 12px 12px; border-top: 1px solid var(--border) }
-.gallery-thumb { flex: none; width: 52px; height: 52px; padding: 0; border: 2px solid transparent; border-radius: 6px; overflow: hidden;
+.gallery-thumb { flex: none; width: 52px; height: 52px; padding: 0; border: 2px solid transparent; border-radius: var(--radius-control); overflow: hidden;
   background: var(--muted); cursor: pointer; opacity: .65 }
 .gallery-thumb img { width: 100%; height: 100%; object-fit: cover; display: block }
 .gallery-thumb:hover { opacity: 1 }

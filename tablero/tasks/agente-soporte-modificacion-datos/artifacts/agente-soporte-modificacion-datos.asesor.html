@@ -1122,7 +1122,7 @@
       <div class="ph-head">
         <div class="avatar">🏢</div>
         <div>
-          <div class="ph-who">CreditOp · Gestión</div>
+          <div class="ph-who">Creditop · Gestión</div>
           <div class="ph-sub" id="st-a">en línea</div>
         </div>
         <div class="ph-role">Asesor</div>
@@ -1138,7 +1138,7 @@
       <div class="ph-head">
         <div class="avatar">🛡️</div>
         <div>
-          <div class="ph-who">CreditOp · Oficial</div>
+          <div class="ph-who">Creditop · Oficial</div>
           <div class="ph-sub" id="st-b">en línea</div>
         </div>
         <div class="ph-role">Cliente</div>
@@ -1283,7 +1283,7 @@
   const steps = [
     { id: "s0", side: "a", from: "me", text: "Hola" },
     {
-      id: "s1", side: "a", from: "bot", text: "Bienvenido al canal de <b>gestión CreditOp</b> 🏢<br>Para continuar, envía tu número de cédula.",
+      id: "s1", side: "a", from: "bot", text: "Bienvenido al canal de <b>gestión Creditop</b> 🏢<br>Para continuar, envía tu número de cédula.",
       input: { value: "79856214", ph: "Tu cédula" }
     },
     {
@@ -1363,7 +1363,7 @@
       }
     },
     {
-      id: "cel4", side: "b", from: "bot", text: `Hola <b>María Fernanda</b> 👋<br>Somos el canal oficial de CreditOp.<br><br>Tu asesor <b>${F.asesor.nombre}</b> (${F.asesor.suc}) solicita autorización para <b>cambiar tu número de celular</b>.<span class="badline">Si no reconoces esta solicitud, toca «No fui yo».</span>`,
+      id: "cel4", side: "b", from: "bot", text: `Hola <b>María Fernanda</b> 👋<br>Somos el canal oficial de Creditop.<br><br>Tu asesor <b>${F.asesor.nombre}</b> (${F.asesor.suc}) solicita autorización para <b>cambiar tu número de celular</b>.<span class="badline">Si no reconoces esta solicitud, toca «No fui yo».</span>`,
       buttons: [{ t: "✅ Sí, autorizo" }, { t: "🚫 No fui yo", goto: "nofui" }]
     },
     {
@@ -1659,7 +1659,7 @@
     clearSms();
     const n = document.createElement("div"); n.className = "sms"; n.id = "sms";
     n.innerHTML = `<div class="hd">💬 <b>Mensajes</b> · ahora</div>` +
-      `<div class="bd">CreditOp: tu código es <span class="code">${code}</span>. No lo compartas con nadie, ni con un asesor.</div>` +
+      `<div class="bd">Creditop: tu código es <span class="code">${code}</span>. No lo compartas con nadie, ni con un asesor.</div>` +
       `<div class="via">llega por SMS — otro canal, otro dispositivo posible</div>`;
     chats.b.parentElement.appendChild(n);
   }
@@ -1683,11 +1683,11 @@
       </div>
     </div>`;
 
-  let mailCfg = null;             // el correo de CreditOp, si ya llegó
+  let mailCfg = null;             // el correo de Creditop, si ya llegó
   const pintarInbox = () => {
     const box = $("#inbox");
     box.innerHTML = (mailCfg ? filaHTML({
-      de: "CreditOp", ini: "C", col: "#0a5c4a", asu: mailCfg.asunto,
+      de: "Creditop", ini: "C", col: "#0a5c4a", asu: mailCfg.asunto,
       pre: "Tu asesor solicitó un cambio en tus datos", hora: "3:12 p.m."
     }, "nuevo sinleer") : "") + RELLENO.map(m => filaHTML(m)).join("")
       + `<div class="gm-compose">✏️ Redactar</div>`;
@@ -1703,7 +1703,7 @@
         <p class="subj">${mailCfg.asunto}</p>
         <div class="from">
           <div class="gm-ava" style="background:#0a5c4a">C</div>
-          <div class="q"><b>CreditOp</b><br>notificaciones@creditop.com · para ${mailCfg.para}</div>
+          <div class="q"><b>Creditop</b><br>notificaciones@creditop.com · para ${mailCfg.para}</div>
         </div>
         ${mailCfg.cuerpo}
         <div class="act"><button id="mail-no" ${mailCfg.usado ? "disabled" : ""}>🚫 No fui yo — bloquear</button></div>
@@ -1984,7 +1984,7 @@
   // ── la conversación del ASESOR ────────────────────────────────────────────────────────────────
   const NODOS_A = {
     saludo: async () => {
-      await diceEn("a", "Bienvenido al canal de <b>gestión CreditOp</b> 🏢<br><br>Para continuar, mandá tu número de cédula.");
+      await diceEn("a", "Bienvenido al canal de <b>gestión Creditop</b> 🏢<br><br>Para continuar, mandá tu número de cédula.");
       pedir("a", "Tu cédula");
       CA.fase = "cedula";
     },

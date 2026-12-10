@@ -14,7 +14,7 @@ algo atribuible a una persona. Se reescribe cuando cambia el rumbo.
 
 **Hacia dónde se quiere ir**
 
-- **El modelo**: CreditOp no presta ni asume riesgo de balance. Es una plataforma de crédito para comercios y
+- **El modelo**: Creditop no presta ni asume riesgo de balance. Es una plataforma de crédito para comercios y
   entidades y gana por desembolso (take rate de 4–5 % y comisiones de entidades); CreditopX es crédito del comercio,
   que pone el capital y asume el riesgo.
 - **Cómo crecer**: *product-led growth* desde agosto. El comercio se registra gratis y se autogestiona; las entidades
@@ -70,11 +70,11 @@ reuniones, es que la identidad y el registro dejen de frenar a la gente.
 | cuándo | qué se planteó |
 |---|---|
 | dic-2025 | Meta 2026: 500.000 millones de pesos en desembolsos (100.000 de CreditopX), burn de hasta US$100.000 al mes, equilibrio en julio, Serie A de US$10–15 millones. Foco B2C y cuatro industrias: celulares, colchones, salud y electrodomésticos |
-| feb-2026 | Se cancela la ronda intermedia, se congelan contrataciones y se concentra en CreditopX y el agregador; CreditOp como «riel de crédito». Urge ajustar la política de score, que rechazaba perfiles AAA |
+| feb-2026 | Se cancela la ronda intermedia, se congelan contrataciones y se concentra en CreditopX y el agregador; Creditop como «riel de crédito». Urge ajustar la política de score, que rechazaba perfiles AAA |
 | ago-2026 | Primer millón de dólares de ingreso anualizado. Giro a *product-led growth*: premium y freemium el 1 de octubre; prioridad máxima a VTEX y Shopify; no más entidades sin un agregador estándar |
 | sep-2026 | Ronda de US$6–10 millones, bajada a ~3. Metas: US$1,2 millones de ingreso al cierre del trimestre y 2,5 millones anualizados en marzo de 2027. Dos product owners (agregador y CreditopX). Club Creditop (la app) el 15 de octubre |
 | oct-2026 | Registro gratis de comercios y cobro por desembolso. Se adelanta la ronda y se sube el burn; después, control de gasto y equilibrio con o sin ronda. Se prioriza la migración de arquitectura y se reorganiza tecnología. Motai deja el renting, que sigue con Alta |
-| nov-2026 | CreditOp no presta ni asume riesgo de balance. Meta: un billón de pesos al año en desembolsos a junio de 2028, con 600 comercios y 20 entidades. Ronda de al menos US$3 millones para Perú y México. Un agente de IA base para todas las áreas |
+| nov-2026 | Creditop no presta ni asume riesgo de balance. Meta: un billón de pesos al año en desembolsos a junio de 2028, con 600 comercios y 20 entidades. Ronda de al menos US$3 millones para Perú y México. Un agente de IA base para todas las áreas |
 
 **Cómo vino el negocio** (cifras dichas; las dudosas, en cada semana):
 
@@ -149,7 +149,7 @@ reuniones, es que la identidad y el registro dejen de frenar a la gente.
 **Cifras (según la reunión):**
 - Ingresos: cumplimiento proyectado del 105 %.
 - Desembolsos de la semana: agregador 93 %; CreditopX 141 %, empujado por Motai y Refurbi al 170 % de lo proyectado (mejoras en e-commerce, producto y política de riesgo).
-- Welli: una negociación con Sonría podría subir su facturación hacia CreditOp un 30–40 % mensual.
+- Welli: una negociación con Sonría podría subir su facturación hacia Creditop un 30–40 % mensual.
 - Caja asegurada para 12 meses de operación; fecha límite del 8 de noviembre para recibir términos de algún fondo.
 
 **Decisiones:**
@@ -259,7 +259,7 @@ reuniones, es que la identidad y el registro dejen de frenar a la gente.
 - Tecnología: disponibilidad de 99,97%, seis semanas sobre 99,9%; entregas semanales de 5 a 7,8 iniciativas.
 
 **Decisiones:**
-- Motai canceló el renting con CreditOp (tomó la tecnología de otro fondeador); el producto se ofrecerá con Alta Financiera.
+- Motai canceló el renting con Creditop (tomó la tecnología de otro fondeador); el producto se ofrecerá con Alta Financiera.
 - Forzar a todos los comercios de punto de venta al refactor y dejar aliados.credito; después, e-commerce (primero VTEX, Shopify tarda más).
 - Foco comercial en comercios medianos y en un premium simplificado, evaluando cobro transaccional en vez de SaaS.
 - Producto se divide en producto técnico (básicos, app, soporte) y operaciones crediticias; nace un área de mercadeo de crédito.
@@ -347,7 +347,7 @@ reuniones, es que la identidad y el registro dejen de frenar a la gente.
 **Para contrastar:**
 - Ronda inicial: Gemini dice 3 millones de dólares; Read AI, entre 3 y 4.
 - Retail 100: Gemini dice Cartagena; Read AI, Panamá. Cliente: «Coscerámicas» (Gemini) contra «Decor Cerámica» (Read AI).
-- Read AI pone una meta comercial de «10 millones de pesos», que no cierra con el resto. «Creditable» y «CreditUp» son CreditOp.
+- Read AI pone una meta comercial de «10 millones de pesos», que no cierra con el resto. «Creditable» y «CreditUp» son Creditop.
 
 ### 2026-09-02
 
@@ -435,7 +435,7 @@ reuniones, es que la identidad y el registro dejen de frenar a la gente.
 - Para una Serie A ordenada se piden al menos 2 millones (de dólares) de facturación anual.
 
 **Decisiones:**
-- CreditOp se concentra en sus dos productos, CreditopX y el agregador; nada de tropicalizaciones profundas salvo que traigan ingresos para la ronda.
+- Creditop se concentra en sus dos productos, CreditopX y el agregador; nada de tropicalizaciones profundas salvo que traigan ingresos para la ronda.
 - El 30% del tiempo de Tech va a terminar el refactor desde el próximo sprint.
 - Ventas deja de medirse por mandatos: se mide por el ingreso que genera cada crédito.
 - Se congelan las contrataciones hasta el punto de equilibrio, con julio como fecha para evaluarlo.

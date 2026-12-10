@@ -1,6 +1,6 @@
 {
-  "name": "Comprar una bicicleta en la tienda VTEX pagando con CreditOp",
-  "meta": "Comprar una bicicleta en la tienda VTEX pagando con CreditOp",
+  "name": "Comprar una bicicleta en la tienda VTEX pagando con Creditop",
+  "meta": "Comprar una bicicleta en la tienda VTEX pagando con Creditop",
   "start": "https://creditop.myvtex.com/",
   "device": "desktop",
   "created": "2026-11-06T12:53:32.445049-05:00",
@@ -300,7 +300,7 @@
       "action": "click",
       "target": "Comprar ahora",
       "instruction": "Hacé clic en «Comprar ahora»",
-      "why": "Comprar ahora: VTEX llama al conector y nos manda al wizard de CreditOp en qa",
+      "why": "Comprar ahora: VTEX llama al conector y nos manda al wizard de Creditop en qa",
       "ref": {
         "loc": {
           "kind": "nth",

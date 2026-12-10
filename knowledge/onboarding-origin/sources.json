@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Origen del onboarding: canal y backend del usuario",
   "summary": "Quién escribe users.onboarding_channel y users.onboarding_backend en cada front y backend, por qué el canal es write-once a nivel de modelo y por qué el backend puede cambiar después.",
-  "reviewedAt": "2026-11-25T14:12:19+00:00",
+  "reviewedAt": "2026-12-03T13:00:41+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -117,8 +117,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/OtpService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "c9c009320f3aae1bbf5d99f8abf65539c00af271",
+      "commit": "35304e2e2a74d936b49e8b7c839926f4cc2570e0",
+      "blob": "28034a04d9b809709146b651f7a201a00db159a8",
       "sections": [
         "quien-declara-el-canal",
         "donde-se-escribe-en-legacy-backend"
@@ -154,8 +154,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/MobileOnboardingService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "50edec37dde513ff4162c23e39001d7c05164dee",
+      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
+      "blob": "b31258e6eb4738ad36a2456406c6df483bab5c58",
       "sections": [
         "donde-se-escribe-en-legacy-backend",
         "limites"

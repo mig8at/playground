@@ -33,7 +33,7 @@ function set(value) { if (name.value) setExternalReturn(name.value, value) }
       <span class="pl-cat">asíncrono</span>
     </div>
     <div class="node__body return-body">
-      <div class="return-hint">{{ lender.rt === 1 ? 'Radicar no es aprobar. El proveedor responde después.' : 'La entidad decide fuera; CreditOp puede no recibir el cierre.' }}</div>
+      <div class="return-hint">{{ lender.rt === 1 ? 'Radicar no es aprobar. El proveedor responde después.' : 'La entidad decide fuera; Creditop puede no recibir el cierre.' }}</div>
       <div class="return-options nodrag">
         <button v-for="option in options" :key="option.value" class="return-option" :class="{ on: value === option.value }" @click.stop="set(option.value)">{{ option.label }}</button>
       </div>

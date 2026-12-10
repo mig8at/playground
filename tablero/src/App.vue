@@ -286,10 +286,10 @@ const filtersMenu = computed(() => {
   // Las LOCALES son otro eje —las de arriba filtran por ESTADO, esto por ORIGEN—, así que van
   // separadas. Y arranca apagada: el tablero es el sprint primero.
   its.push({ separator: true });
-  // (las de Miguel y del playground compartido van siempre en su vista: esto es sólo lo de CreditOp sin Jira)
-  its.push({ id: '_locales', label: 'CreditOp sin Jira', count: localCount.value, checked: showLocals.value,
+  // (las de Miguel y del playground compartido van siempre en su vista: esto es sólo lo de Creditop sin Jira)
+  its.push({ id: '_locales', label: 'Creditop sin Jira', count: localCount.value, checked: showLocals.value,
              disabled: !localCount.value,
-             title: showLocals.value ? 'ocultar las tareas de CreditOp que todavía no tienen Jira' : 'mostrar también las tareas de CreditOp que todavía no tienen Jira' });
+             title: showLocals.value ? 'ocultar las tareas de Creditop que todavía no tienen Jira' : 'mostrar también las tareas de Creditop que todavía no tienen Jira' });
   // El ancho del sprint es otro eje más: se alterna y se toca poco, que es justo lo que va al menú.
   // Vivía en el titlebar, que ya no existe.
   its.push({ separator: true });
@@ -343,7 +343,7 @@ const showLocals = ref(readPreference('show-locals', false) === true);
 watch(showLocals, (value) => savePreference('show-locals', value));
 
 // LOS NIVELES: las tareas de Miguel (my-tools, lo personal) y del playground compartido van siempre, en su vista
-// al final del acordeón; «locales» prende y apaga sólo las de CreditOp que todavía no tienen Jira.
+// al final del acordeón; «locales» prende y apaga sólo las de Creditop que todavía no tienen Jira.
 const inOwnView = (e) => e.level === 'miguel' || e.level === 'playground';
 const allLocals = computed(() => {
   const linked = new Set(Object.values(taskLocals.value).map(v => v?.effortId).filter(Boolean));
@@ -2896,7 +2896,9 @@ function documentAction(id) {
 /* La local se marca con el icono de la base, en la columna de la clave: el nombre ya dice cuál es. */
 .tr-local { display: inline-flex; align-items: center }
 .tr-tt { flex: 1; min-width: 0; font-size: var(--text-base); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-.tr-n { font-size: var(--text-xs); font-weight: 600; color: var(--warn); flex: none; white-space: nowrap }
+/* Un paso hacia la tinta: el ámbar a secas, sobre la fila al pasar, daba 4,33:1 (make style-contrast, 2026-12-09). */
+.tr-n { font-size: var(--text-xs); font-weight: 600; color: color-mix(in oklab, var(--warn) 80%, var(--foreground)); flex: none;
+  white-space: nowrap }
 .tr-z { font-size: var(--text-xs); color: var(--mut); flex: none }
 
 .sidebar-jira { padding: var(--space-3) var(--gutter); display: flex; flex-direction: column; gap: var(--space-2); align-items: flex-start }

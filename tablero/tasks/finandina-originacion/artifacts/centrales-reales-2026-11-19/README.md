@@ -8,7 +8,7 @@ Las cuentas salen del llavero personal de Miguel y no se imprimieron.
 |---|---|---|---|
 | **Experian** (HDC+, ambiente de pruebas de Experian, `uat-api.datacredito.com.co`) | la de Finandina (REST con OAuth) | token **200**, consulta **200**. Código **14**: «La consulta fue efectiva, pero no hay información disponible para entregar por este canal de consulta». Identifica a la persona (OCHOA TORRES MIGUEL), con score 0 y sin obligaciones | `experian-hdcplus.json` |
 | **Mareigua** (`macia.wikiplata.com:44375`) | la de Finandina (las claves del Drive) | `POST /token` **400** `invalid_grant`, «Login o contraseña incorrecta». No se llegó a consultar la cédula | `mareigua.json` |
-| **Ágil Data** | — | **No se probó.** Finandina no tiene cuenta de Ágil Data: la cascada siempre consulta con la de CreditOp. Las credenciales reales de CreditOp sólo están en los secretos de los ambientes desplegados; en local hay un host falso y claves de relleno | — |
+| **Ágil Data** | — | **No se probó.** Finandina no tiene cuenta de Ágil Data: la cascada siempre consulta con la de Creditop. Las credenciales reales de Creditop sólo están en los secretos de los ambientes desplegados; en local hay un host falso y claves de relleno | — |
 
 ## Con una cédula inventada
 

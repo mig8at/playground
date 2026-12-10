@@ -122,10 +122,10 @@ genera con `docker exec legacy-backend-laravel.test-1 php artisan ecommerce:sign
 La tienda puede enviar los datos del comprador y firmar el pedido para que llegue a las entidades sin repetir pasos ni escribir un segundo código.
 
 ## Por qué
-Hoy el comprador repite en CreditOp datos que la tienda ya tiene y valida dos veces su celular, y la mayoría se queda en el formulario de perfil antes de ver entidades.
+Hoy el comprador repite en Creditop datos que la tienda ya tiene y valida dos veces su celular, y la mayoría se queda en el formulario de perfil antes de ver entidades.
 
 ## Qué cambia
-- El pedido de la tienda puede traer, además de los datos de siempre, la fecha de expedición y la de nacimiento del comprador; con ellos CreditOp valida sus datos sin formulario.
+- El pedido de la tienda puede traer, además de los datos de siempre, la fecha de expedición y la de nacimiento del comprador; con ellos Creditop valida sus datos sin formulario.
 - Si la tienda firma el pedido (ya verificó al comprador de su lado), el comprador entra sin el código del inicio.
 - Si la validación automática rechaza un dato del pedido (por ejemplo, un correo que ya es de otro cliente), el comprador lo ve marcado en el formulario y lo corrige.
 - En la firma del pagaré, quien entró con un pedido firmado puede corregir su celular antes de validar el código.

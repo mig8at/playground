@@ -185,13 +185,12 @@ onBeforeUnmount(() => {
         <span>Validaciones</span>
         <span class="count">{{ shownCount }}</span>
       </div>
-      <div class="region-body blocks">
+      <div class="region-body">
         <p v-if="loadError" class="none hot">{{ loadError }}</p>
         <p v-else-if="loading" class="none">Leyendo las validaciones…</p>
         <section v-for="b in blocks" :key="b.name" class="block" :aria-label="b.name">
-          <button type="button" class="block-head" :aria-expanded="!collapsed.has(b.name)" @click="toggleBlock(b.name)">
-            <span class="ui-icon chevron" :class="{ open: !collapsed.has(b.name) }" data-icon="chevron" aria-hidden="true"></span>
-            <span class="block-name">{{ b.name }}</span>
+          <button type="button" class="region-head group section-toggle" :aria-expanded="!collapsed.has(b.name)" @click="toggleBlock(b.name)">
+            <span class="group-title"><span class="ui-icon" data-icon="chevron" aria-hidden="true"></span><span>{{ b.name }}</span></span>
             <span class="count">{{ b.runs.length }}</span>
           </button>
           <ul v-if="!collapsed.has(b.name)" class="runs-list">
@@ -300,12 +299,9 @@ make goldfish-run PR=https://github.com/…/pull/123</pre>
           <p v-if="run.status === 'done' && !run.findings?.length" class="none">Ningún hallazgo: los goldfish no encontraron nada serio.</p>
 
           <section v-if="run.proposal?.title" class="proposal">
-            <div class="region-head group">
-              <button type="button" class="toggle" @click="proposalOpen = !proposalOpen">
-                <span class="ui-icon chevron" :class="{ open: proposalOpen }" data-icon="chevron" aria-hidden="true"></span>
-                <span>La descripción que se revisó</span>
-              </button>
-            </div>
+            <button type="button" class="region-head group section-toggle" :aria-expanded="proposalOpen" @click="proposalOpen = !proposalOpen">
+              <span class="group-title"><span class="ui-icon" data-icon="chevron" aria-hidden="true"></span><span>La descripción que se revisó</span></span>
+            </button>
             <div v-if="proposalOpen" class="proposal-body">
               <h3>{{ run.proposal.title }}</h3>
               <pre>{{ run.proposal.body || '(no traía descripción)' }}</pre>
@@ -341,21 +337,18 @@ make goldfish-run PR=https://github.com/…/pull/123</pre>
 .hot { color: var(--verdict-confirmed) }
 .muted { color: var(--fg-3) }
 code { font-family: var(--font-mono); font-size: var(--text-sm) }
-.chevron { transition: transform .12s }
-.chevron.open { transform: rotate(90deg) }
-.cli { margin: var(--space-3) 0 0; padding: var(--space-2); border-radius: 6px; border: 1px solid var(--border); text-align: left;
+.cli { margin: var(--space-3) 0 0; padding: var(--space-2); border-radius: var(--radius-control); border: 1px solid var(--border); text-align: left;
   font-family: var(--font-mono); font-size: var(--text-xs); white-space: pre-wrap; color: var(--fg-2) }
-/* los bloques: una tarjeta por repo */
-.blocks { padding: var(--space-2) }
-.block { border: 1px solid var(--border); border-radius: 10px; background: var(--card); margin-bottom: var(--space-2); overflow: hidden }
-.block-head { width: 100%; display: flex; align-items: center; gap: var(--space-2); padding: 8px 10px; border: 0; background: transparent;
-  color: var(--foreground); font: inherit; font-weight: 600; cursor: pointer; text-align: left }
-.block-head:hover { background: var(--hover) }
-.block-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-.runs-list { list-style: none; margin: 0; padding: 0 0 4px }
-.empty-block { padding: 2px 10px 6px 30px; font-size: var(--text-sm); color: var(--fg-3) }
-.item { width: 100%; display: block; padding: 6px 10px 6px 30px; border: 0; background: transparent; color: var(--foreground); font: inherit;
-  text-align: left; cursor: pointer; border-radius: 6px }
+/* Un grupo por repo, con el encabezado de grupo de la base (`.region-head.group.section-toggle`): se pega arriba y
+   se pliega. Sin tarjeta: el panel del sidebar ya es el marco, y uno adentro de otro se enmarca dos veces. */
+/* El título es el primer hijo de la banda (el que crece y se corta, en la base): el chevron va adentro, con el nombre. */
+.group-title { display: flex; align-items: center; gap: var(--space-2) }
+.group-title > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis }
+/* El texto de una validación arranca donde arranca el nombre de su repo: el margen, el chevron y su aire. */
+.runs-list { list-style: none; margin: 0; padding: 0 0 4px; --item-inset: calc(var(--gutter) + var(--icon-size) + var(--space-2)) }
+.empty-block { padding: 2px var(--gutter) 6px var(--item-inset); font-size: var(--text-sm); color: var(--fg-3) }
+.item { width: 100%; display: block; padding: 6px var(--gutter) 6px var(--item-inset); border: 0; background: transparent; color: var(--foreground);
+  font: inherit; text-align: left; cursor: pointer }
 .item:hover { background: var(--hover) }
 .item.on { background: var(--accent); color: var(--accent-foreground) }
 .item-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.3 }
@@ -421,7 +414,6 @@ code { font-family: var(--font-mono); font-size: var(--text-sm) }
 .impact-list li { margin: 2px 0 }
 .impact-list code { font-size: var(--text-xs) }
 /* la descripción revisada */
-.proposal .toggle { background: transparent; border: 0; color: inherit; font: inherit; display: flex; gap: var(--space-2); align-items: center; cursor: pointer; padding: 0 }
 .proposal-body { padding: var(--space-2) var(--gutter) }
 .proposal-body h3 { margin: 0 0 var(--space-2); font-size: var(--text-base) }
 .proposal-body pre { margin: 0; white-space: pre-wrap; font: inherit; font-size: var(--text-sm); color: var(--fg-2) }

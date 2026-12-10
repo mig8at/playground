@@ -1,0 +1,13 @@
+{
+  "friendly_name": "onvacation_payment_date_change",
+  "language": "es",
+  "variables": {
+    "1": "Miguel",
+    "2": "15 de diciembre de 2026"
+  },
+  "types": {
+    "twilio/text": {
+      "body": "Hola {{1}}, la fecha de pago de tu crédito quedó para el {{2}}, como lo solicitaste. Si no pediste este cambio, escríbenos por este medio."
+    }
+  }
+}

@@ -115,7 +115,7 @@
   <header>
     <p class="eyebrow">Canal ecommerce · auto-onboarding · Refurbi · QA · 8 de octubre de 2026</p>
     <h1>Checkout firmado de Refurbi</h1>
-    <p>Arma la URL firmada con la que la tienda de Refurbi manda a su comprador al auto-onboarding de CreditOp en QA, y le
+    <p>Arma la URL firmada con la que la tienda de Refurbi manda a su comprador al auto-onboarding de Creditop en QA, y le
        dicta a las centrales de QA lo que tienen que contestar para ese comprador. Con los valores por defecto, firmado, va
        directo a entidades sin código.</p>
   </header>
@@ -162,9 +162,9 @@
       <div class="field"><label for="total">Monto de la compra</label><input id="total" value="2000000" spellcheck="false" inputmode="numeric"></div>
 
       <div class="subhead"><span>Lo que dicen las centrales</span><label class="hint" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="dictarOn" checked style="width:auto"> dictarlas al armar la URL</label></div>
-      <p class="hint explain">Las centrales son las bases que consulta CreditOp para saber si el comprador trabaja, cuánto gana y cómo
+      <p class="hint explain">Las centrales son las bases que consulta Creditop para saber si el comprador trabaja, cuánto gana y cómo
         paga sus créditos. En QA son simuladas: lo que pongas acá es lo que van a contestar <b>para este documento</b>, y con eso
-        CreditOp decide qué entidades le ofrece. Si desmarcás la casilla, contestan otra persona y el comprador tiene que escribir su ingreso.</p>
+        Creditop decide qué entidades le ofrece. Si desmarcás la casilla, contestan otra persona y el comprador tiene que escribir su ingreso.</p>
       <div class="subhead" style="margin-top:6px"><span>Ágil Data · empleo</span></div>
       <div class="row3">
         <div class="field"><label for="ingreso">Ingreso mensual</label><input id="ingreso" value="6000000" spellcheck="false" inputmode="numeric"><span class="hint">Lo que gana al mes, en pesos.</span></div>
@@ -248,7 +248,7 @@
           <pre id="signature"></pre>
         </div>
         <p class="hint">Firma: <code>"v1=" + HMAC-SHA256(secreto, "v1\n" + ts + "\n" + o)</code> en hex minúscula, el mismo esquema de los
-          eventos de CreditOp. Con el mismo secreto, <code>o</code> y <code>ts</code>, tiene que coincidir con la de la tienda.</p>
+          eventos de Creditop. Con el mismo secreto, <code>o</code> y <code>ts</code>, tiene que coincidir con la de la tienda.</p>
       </details>
     </section>
   </div>

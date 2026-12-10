@@ -2,7 +2,7 @@
 
 **Para qué existe:** que una reunión deje un recordatorio sin que nadie tome notas, como un dictado: lo dicho con sus
 tiempos, las capturas de lo que se mostraba y las referencias entre ambos («esto que les muestro» → la pantalla que
-estaba a la vista). Es una herramienta personal de Miguel, no de CreditOp. Tarea: `tablero/tasks/minutes` (#138).
+estaba a la vista). Es una herramienta personal de Miguel, no de Creditop. Tarea: `tablero/tasks/minutes` (#138).
 Prototipo del 2026-11-23.
 
     bin/minutes start [--title '…'] [--no-screen] [--lang es|en|auto] [--no-mic] [--no-system] [--chunk 15] [--direct]

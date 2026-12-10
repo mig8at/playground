@@ -12,7 +12,7 @@ en el código de `main` (los dos monolitos) y se suma a knowledge.
 
 - **Quién es quién** (cliente, comercio y sucursal, asesor, entidad, solicitud) y qué sistema hace qué:
   [business-overview](knowledge/business-overview/rules.md).
-- **Cómo gana plata CreditOp** (SaaS, comisión del agregador y comisión CreditopX; nunca intereses) y quién pone el
+- **Cómo gana plata Creditop** (SaaS, comisión del agregador y comisión CreditopX; nunca intereses) y quién pone el
   capital de CreditopX (el comercio): [business-overview#como-gana-plata-creditop](knowledge/business-overview/rules.md).
 - **Los rieles** (`lenders.response_type`): de quién es la política y por dónde se origina.
   [lender-response-types#la-politica-es-lo-que-separa-a-los-rieles](knowledge/lender-response-types/rules.md)
@@ -213,14 +213,17 @@ Montos en pesos colombianos. Cada línea es el comportamiento; el detalle y las 
   - [creditopx-credit-states](knowledge/creditopx-credit-states/rules.md): **los estados del crédito** (al día, mora, Insolvencia, Fallecido, Fraude, Incapacidad y sus recuperaciones, cancelado): quién los cambia y qué cambian en pagos, cobranza, cupo y pantallas.
 - **Cobranza y avisos:** [weekly-collection-reminders](knowledge/weekly-collection-reminders/rules.md) y [whatsapp-campaigns](knowledge/whatsapp-campaigns/rules.md).
 - **Equipos IMEI en mora:** [device-locking](knowledge/device-locking/rules.md).
+- **La plataforma de bloqueo debajo de todo lo anterior** (legacy → merchant-gateways → Trustonic): [device-lock-platform](knowledge/device-lock-platform/rules.md): la tenant por comercio, las operaciones, los estados, los errores; cuándo se llama cada operación en [device-lock-platform#cuando-se-llama-cada-operacion-en-la-vida-del-credito](knowledge/device-lock-platform/rules.md) (compra, scheduler diario, admin) y en qué estados no se puede liberar en [device-lock-platform#lo-que-no-tiene-vuelta-atras](knowledge/device-lock-platform/rules.md).
+  - ⚠ `#lo-que-no-tiene-vuelta-atras`: liberar saca al equipo de la tenant.
+  - ⚠ `#un-servicio-por-cuenta-de-aws`: dev, qa y lab comparten un solo gateway.
 
 ## Por entidad
 
 | entidad | dónde |
 |---|---|
 | Credifamilia (riel 4) | [credifamilia-origination](knowledge/credifamilia-origination/rules.md) (preaprobación, identidad, radicación SOAP) · [credifamilia-financing](knowledge/credifamilia-financing/rules.md) (fianza y plan) · [origination-paths#el-riel-4-paso-a-paso-que-es-del-riel-y-que-es-de-credifamilia](knowledge/origination-paths/rules.md) |
-| Finandina | [finandina-policy](knowledge/finandina-policy/rules.md) (la política en el motor) · [finandina-policy#la-fianza-el-seguro-y-la-cuota-los-documentos-de-finandina-contra-el-plan](knowledge/finandina-policy/rules.md) (aval, seguro y días de más: sus T&C contra el plan) · [lender-profile-rules#de-la-capacidad-mensual-al-cupo](knowledge/lender-profile-rules/rules.md) (capacidad) |
-| SmartPay (República Dominicana, IMEI) | [smartpay](knowledge/smartpay/rules.md) · [device-imei-validation](knowledge/device-imei-validation/rules.md) · [device-locking](knowledge/device-locking/rules.md) |
+| Finandina | [finandina-policy](knowledge/finandina-policy/rules.md) (la política en el motor) · [finandina-policy#el-orden-en-que-decide](knowledge/finandina-policy/rules.md) (el crédito activo no la frena; de dónde salen la ocupación y la edad) · [finandina-policy#experiencia-crediticia-y-zonas](knowledge/finandina-policy/rules.md) (la ciudad sólo en la etapa extendida; la firma no la vuelve a mirar) · [finandina-policy#la-fianza-el-seguro-y-la-cuota-los-documentos-de-finandina-contra-el-plan](knowledge/finandina-policy/rules.md) (aval, seguro y días de más: sus T&C contra el plan) · [lender-profile-rules#de-la-capacidad-mensual-al-cupo](knowledge/lender-profile-rules/rules.md) (capacidad) |
+| SmartPay (República Dominicana, IMEI) | [smartpay](knowledge/smartpay/rules.md) · [device-imei-validation](knowledge/device-imei-validation/rules.md) · [device-locking](knowledge/device-locking/rules.md) · [device-lock-platform](knowledge/device-lock-platform/rules.md) |
 | Motai (renting y RTO) | [motai-renting](knowledge/motai-renting/rules.md) · [renting-plans](knowledge/renting-plans/rules.md) |
 | Pullman | [kyc-path-and-experian-trigger#pullman-y-dfs-un-override-en-el-servicio](knowledge/kyc-path-and-experian-trigger/rules.md) · [creditopx-payment-application#pago-en-caja-de-pullman](knowledge/creditopx-payment-application/rules.md) |
 | Welli, Prami, Meddipay, Sistecrédito, Bancolombia BNPL, Crédito 365, UMA | [lender-integrations](knowledge/lender-integrations/rules.md) |
@@ -231,12 +234,18 @@ Montos en pesos colombianos. Cada línea es el comportamiento; el detalle y las 
   - [merchant-onboarding](knowledge/merchant-onboarding/rules.md): alta y baja de comercios.
   - [merchant-lender-agreement](knowledge/merchant-lender-agreement/rules.md): el convenio comercio–entidad y su habilitación por sucursal.
   - [backoffice-merchants](knowledge/backoffice-merchants/rules.md): el comercio en el backoffice nuevo.
+    - `#el-alta-va-a-merchant-api`: crear un comercio y lo que queda por configurar; los flags nacen apagados (F-252).
+    - `#el-asesor-de-prueba-y-los-usuarios-del-comercio`: el asesor `c<hash>-fake` y su «Clave nueva», y el alta de usuarios corporativos (sin Cognito).
 - **Alta de una entidad CreditopX:** [creditopx-setup-diagnosis#alta-plantilla-copias-y-perfiles](knowledge/creditopx-setup-diagnosis/rules.md).
 - **Credenciales de entidades y centrales:** [lender-credential-sources](knowledge/lender-credential-sources/rules.md).
 - **Personas y permisos:**
   - [user-roles](knowledge/user-roles/rules.md): los perfiles y qué puede cada uno.
   - [advisor-accounts](knowledge/advisor-accounts/rules.md): el asesor, su alta, su baja y el token de su celular.
   - [admin-panel](knowledge/admin-panel/rules.md): el admin de legacy-application.
+- **Lo que la base hace sola y quién cambió qué:** [database-triggers](knowledge/database-triggers/rules.md): los triggers que no están en las migraciones (viven en `creditop-db-toolkit`).
+  - `#quien-hizo-el-cambio`: leer `comercios_audit`, `entidades_audit`, `solicitudes_audit` y `users_audit`, y por qué `DB` no prueba un acceso a mano.
+  - `#los-triggers-de-negocio`: `disbursed_at`, la entidad que desembolsó, el hash de la sucursal, `is_test`.
+  - `#que-esta-vivo-en-un-ambiente`: dev y prod no tienen los mismos (F-251).
 - **Infraestructura:** [infrastructure-changes](knowledge/infrastructure-changes/rules.md): cómo se propone y aplica un cambio, rutas del API Gateway.
 
 ## Fuera de los temas

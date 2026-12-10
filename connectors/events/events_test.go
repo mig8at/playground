@@ -107,6 +107,10 @@ func TestNoOtherPostHogClientInTheRepo(t *testing.T) {
 	allowed := map[string]string{
 		// Jarvis declara SU PROPIA ruta `DELETE /api/projects/<app>` (borrar un proyecto de flujos): no le habla a PostHog.
 		"jarvis/server/main.go": "la ruta /api/projects/ es de Jarvis, no de PostHog",
+		// El pdf-mapper-service también expone `/api/projects/<proyecto>/documents/…` (plantillas y mappers de firma):
+		// PDF Mapper Studio y el mock del harness le hablan a él, no a PostHog.
+		"pdf-studio/src/services/api.ts":     "la ruta /api/projects/ es del pdf-mapper-service, no de PostHog",
+		"harness/mock-pdf-mapper/server.mjs": "la ruta /api/projects/ es del pdf-mapper-service, no de PostHog",
 	}
 	if offenders := repocheck.Offenders(t, client, allowed); len(offenders) > 0 {
 		t.Errorf("hay clientes de PostHog fuera de connectors/ (usá connectors/events, o `bin/pg events` desde otro lenguaje): %v", offenders)

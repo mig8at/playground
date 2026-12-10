@@ -237,6 +237,8 @@ orden de archivo — el ancla `### F-xx` es la única dirección.)
 | **«en el admin sale desembolsado un monto y el voucher dice otro»** | **F-248** |
 | **«una migración dejó colgadas las consultas al historial de CreditopX»** · el ALTER espera y todo se encola detrás | **F-249** |
 | **«faltan las credenciales» de una entidad que antes funcionaba sin integración** (Brilla en Sonría) · `credentials service returned non-200 status` | **F-250** |
+| **«la entidad CreditopX no sale en el listado de un comercio nuevo»** · el comercio no pide ocupación, ingresos ni fecha de expedición · sin log de por qué salió | **F-252** |
+| **«`disbursed_lender` vacío en las desembolsadas»** · el backoffice no la da por congelada · «no aparece en la auditoría» un cambio de entidad o comercio | **F-251** |
 | **«el backend se cayó bajo carga»** / muchos 504 a los 60 s exactos que igual terminaron escribiendo | **F-180** |
 | **«el código serializa»** / medir concurrencia en local y ver las peticiones de a una | **F-181** |
 | **«genera el documento en prod y en local tira 500»** / `Undefined variable` en una plantilla de Rent to Own | **F-182** · F-150 |
@@ -258,6 +260,8 @@ distinto según con qué pregunta llegues.
 | F-245 | Lo dictado a la lambda de centrales de qa vive en UN contenedor: la confirmación sale verde y la consulta del pipeline cae en otro y contesta la persona por defecto | TRAMPA |
 | F-249 | Un `Schema::table` sobre `creditop_x_requests_history` espera el bloqueo detrás de una consulta larga y encola todas las consultas al historial: va con `ALGORITHM=INSTANT` y `lock_wait_timeout` corto | regla de migraciones |
 | F-250 | Una entidad que pasa a consultarse por pre-approvals empieza a exigir credencial: el comercio que la usaba sin integración ve «faltan las credenciales» | ABIERTO · por comercio |
+| F-251 | Un trigger de la base que falta no da error: la regla deja de pasar. En prod, desde el 2026-11-24, sin `user_requests_congela_desembolsada` (`disbursed_lender` en NULL en todas las desembolsadas), sin `allied_branches_congela_hash` y sin la auditoría de `allieds`, `allied_flags`, `lenders`, `lenders_by_allieds` y `credit_line_by_lenders` | ABIERTO · prod |
+| F-252 | Un comercio creado en el backoffice nace sin filas en `allied_flags`, y sin fila el flag vale `false`: no pide la fecha de expedición ni la información laboral, aunque el código diga que por defecto sí. Una entidad CreditopX con reglas sobre esos campos sale del listado sin log a nivel info | ABIERTO · prod |
 | F-247 | Nequi no avisa cuando el cliente aprueba y sólo la pantalla abierta le pregunta: si se cerró, el cobro aprobado no llega y la solicitud queda en «Seleccionó entidad» | ABIERTO · barrido sin agendar |
 | F-248 | El voucher no cuadra con el monto del admin porque el monto se cambió a mano después de desembolsar: lo que se hace es anular y originar de nuevo | regla de operación |
 | F-246 | En `local` y `development`, `validatePreApproveLender` se reemplaza por un booleano al azar al guardar los datos laborales: en un comercio que no dispara Experian, la consulta de viabilidad al buró corre o no según una moneda | TRAMPA |
@@ -331,7 +335,7 @@ distinto según con qué pregunta llegues.
 | F-68 | El guiado AUTO de Motai renting/rto nunca pasaba por Ábaco — lo salteaba el driver del harness, … | cerrado |
 | F-69 | "Advisor validation error" en el `/continue` del asesor para lenders None-identity + Ábaco — un … | cerrado |
 | F-70 | La pantalla del asesor (`financial-profile`) muere con `fetch failed` en local — falta el MS fin… | cerrado |
-| F-71 | En CreditOp conviven DOS convenciones de tasa — nominal (el canon) y efectiva (Credifamilia) — y… | → creditopx |
+| F-71 | En Creditop conviven DOS convenciones de tasa — nominal (el canon) y efectiva (Credifamilia) — y… | → creditopx |
 | F-72 | Tres divergencias entre la calculadora de negocio y el código: el IVA cableado, el 4×1000 que no… | TRAMPA |
 | F-73 | El backend de `qa` es OTRO servicio del mismo cluster — probar contra `dev` mide la rama equivoc… | TRAMPA |
 | F-74 | El sweep resolvía el backend por su cuenta: contra `dev` registraba en LOCAL y dejaba la solicit… | cerrado |
@@ -493,7 +497,7 @@ distinto según con qué pregunta llegues.
 | F-235 | La clave que el front manda al microservicio de preaprobaciones **ES el slug del lender**, y en el dump local los slugs de Bancolombia 68/100 son los ESPAÑOLES con guion (`bancolombia-compra-y-paga-despues`) mientras prod tiene `bancolombia_bnpl`/`bancolombia_consumer_loan`. El microservicio no reconoce la clave, contesta 400, y el loader del marketplace lo TRAGA: la entidad no preaprueba y nada se pone rojo. 942 y 435 sucursales locales | ABIERTO · deriva del dump |
 | F-234 | `make harness-loki` no fijaba `E2E_TARGET`, así que caía al default **dev** y consultaba el Loki COMPARTIDO buscando un uReq **local**: contestaba «cero anclas» con los logs ahí mismo. Y el modo de falla peor es el otro — un uReq local puede EXISTIR en dev y devolverte la corrida de otra persona | ARREGLADO |
 | F-233 | El overlay de `react-scan` —que el wizard inyecta sólo en dev— cubre el viewport e INTERCEPTA LOS CLICKS con viewport angosto. Parecía un defecto de móvil del producto y no lo era. Lo tapaba además un `.catch` vacío en `clickAdvance`, que devolvía `ok: true` aunque el click fallara: el log decía «click «X»» sin haber clickeado | ARREGLADO |
-| F-232 | El código del front dice que el simulador de Cuotéalo no se puede embeber porque BCP manda `X-Frame-Options: SAMEORIGIN`. **Ya no es cierto**: ese host no manda XFO y su `frame-ancestors` habilita los tres dominios de CreditOp. El paso debería verse en qa, staging y producción; sólo `localhost` queda afuera, y para eso está `bin/mock-cuotealo` | ABIERTO · el comentario del front quedó viejo |
+| F-232 | El código del front dice que el simulador de Cuotéalo no se puede embeber porque BCP manda `X-Frame-Options: SAMEORIGIN`. **Ya no es cierto**: ese host no manda XFO y su `frame-ancestors` habilita los tres dominios de Creditop. El paso debería verse en qa, staging y producción; sólo `localhost` queda afuera, y para eso está `bin/mock-cuotealo` | ABIERTO · el comentario del front quedó viejo |
 | F-231 | El generador de móviles del harness fijaba sólo el PRIMER dígito (`3`), pero el front valida `^3[0-5][0-9]{8}$`: el segundo salía de la base de la corrida y podía caer 6-9. El canal de asesor moría en la primera pantalla con «Ingresa un número de teléfono colombiano válido», unas corridas sí y otras no | ARREGLADO |
 | F-230 | Sin `ADO_HOST` en el `.env`, `config('services.ado.host')` es null y la URL del proveedor de identidad queda **RELATIVA**: el navegador la resuelve contra el wizard, cae en una ruta que no existe y el recorrido muere sin botón. Un host nulo no falla — produce una URL con pinta de válida | ABIERTO · config de local |
 | F-229 | `walk-qr.ts` restauraba el escenario del mock con una lista A MANO que se quedó vieja: no incluía `hasQuota`, así que una corrida con esa perilla dejaba al mock sin cupo y **la siguiente moría en `no-preapproved` a los 3 pasos**. Se lee como «BNPL perdió el cupo» | ARREGLADO |
@@ -834,7 +838,7 @@ Gotchas: las rutas de fechas/cronograma viven bajo el prefijo `promissory-note` 
 Cobertura del barrido headless sobre **todos** los comercios de `.flows.json`. Conductas observadas, agrupadas:
 
 - **standBy (in-platform)** — todos los rt=2 y Credifamilia rt=4. Único grupo que puede cerrarse en local (ver F-32 para las excepciones).
-- **modal + url de config** — el caso más común, sin tráfico saliente: Addi, Sufi, Servicrédito, Brilla, Global Care, Abanta, Su+pay, Welli, Meddipay, y **Bancolombia #68/#100**, cuya url apunta a `originaciones-stg.dev.creditop.com` (staging de CreditOp, no del banco).
+- **modal + url de config** — el caso más común, sin tráfico saliente: Addi, Sufi, Servicrédito, Brilla, Global Care, Abanta, Su+pay, Welli, Meddipay, y **Bancolombia #68/#100**, cuya url apunta a `originaciones-stg.dev.creditop.com` (staging de Creditop, no del banco).
 - **processModal** (`openProcessModal` con `showModal:false`) — Lagobo, Davivienda, Meddipay en sonria.
 - **otp-lender** — Sistecrédito donde hay credencial POS.
 - **ERROR** — Banco de Bogotá donde hay credencial (F-26/F-34); Prami #12 (`array offset on null`).
@@ -1279,7 +1283,7 @@ Firma `URV13000`, `flow_id` 1 → 2. **Lo único que cambió entre ambas medicio
 ### F-78 · El badge del marketplace lo decide PREAPROBADOS, que le pregunta a OTRO backend — un fix de cupo mergeado en `qa` no mueve la tarjeta
 > **Graduó** → `ms-preapprovals` — el hecho vive allá; la crónica, en git.
 
-### F-71 · En CreditOp conviven DOS convenciones de tasa — nominal (el canon) y efectiva (Credifamilia) — y ya divergieron en producción: 1,82 % N.M. vs TEA 28,79 %
+### F-71 · En Creditop conviven DOS convenciones de tasa — nominal (el canon) y efectiva (Credifamilia) — y ya divergieron en producción: 1,82 % N.M. vs TEA 28,79 %
 > **Graduó** → `creditopx · rotativo` — el hecho vive allá; la crónica, en git.
 
 ### F-72 · Tres divergencias entre la calculadora de negocio y el código: el IVA cableado, el 4×1000 que no existe, y una fianza "mensual" que no es un total repartido
@@ -1609,7 +1613,7 @@ Sin `errors`, `['errors'][0]['code']` lanza. Y como lo llama `Integration::handl
 
 ### F-109 · El «solo lectura» del `-sql` del trazador dependía del motor, no de su guarda: `INTO OUTFILE` pasaba
 > **Graduó** → `trazador/CLAUDE.md` — el hecho vive allá; la crónica, en git.
-> *(2026-09-21: apuntaba al nodo `trazador`, que se retiró del árbol. El hecho es de la herramienta, no de CreditOp, así que su casa es el `CLAUDE.md` que vive al lado de su código.)*
+> *(2026-09-21: apuntaba al nodo `trazador`, que se retiró del árbol. El hecho es de la herramienta, no de Creditop, así que su casa es el `CLAUDE.md` que vive al lado de su código.)*
 
 ### F-110 · El rotativo (rt=3) NO usa categorías: calcula un PLAZO MÍNIMO y por eso «desaparecen» las cuotas parametrizadas
 
@@ -1664,9 +1668,9 @@ una regla de negocio que nadie escribió.
 
 ### F-111 · El webhook de Prami ata SÓLO por `order_id`: si no matchea, la solicitud se queda en «Seleccionó entidad» para siempre
 
-**Síntoma.** «Aprobado por Prami / el cliente ya firmó, pero en CreditOp sigue en *Seleccionó entidad*».
+**Síntoma.** «Aprobado por Prami / el cliente ya firmó, pero en Creditop sigue en *Seleccionó entidad*».
 Reportado **seis veces en una semana** en #tech-ops (2026-08-01 al 2026-08-04, cuatro personas
-distintas). Se ve idéntico a «el agregador no llamó», y no lo es: el agregador llamó y CreditOp descartó
+distintas). Se ve idéntico a «el agregador no llamó», y no lo es: el agregador llamó y Creditop descartó
 la llamada.
 
 **Causa raíz** (verificada en código; el diagnóstico original lo dio un dev en el hilo del 2026-08-02).
@@ -1870,8 +1874,8 @@ en producción — el webhook no deja registro cuando `firstOrFail()` lanza, as�
 - **El riesgo que sí es estructural** es otro: la tabla es un literal en un archivo de export. Si cambia
   el acuerdo con Corbeta, **nada obliga a actualizarla** y el reporte sigue saliendo con las cifras
   viejas, sin avisar. Es la única fuente de ese número.
-- **Contexto:** ese archivo es **el único lugar del código donde se calcula un ingreso de CreditOp**
-  (Consumo: el total se parte 50/50 con Corbeta; BNPL: 1 % CreditOp + 0,5 % Bancolombia). El
+- **Contexto:** ese archivo es **el único lugar del código donde se calcula un ingreso de Creditop**
+  (Consumo: el total se parte 50/50 con Corbeta; BNPL: 1 % Creditop + 0,5 % Bancolombia). El
   `comission_percentage` configurable por par comercio-entidad **no se usa para cobrar** (F-128 y el
   nodo `negocio`), y la liquidación real la hace otro departamento a mano desde el «Reporte de Recaudo».
 - **Arreglo:** sacar la tabla a configuración (o a la BD, junto al resto del acuerdo comercial) y elegir
@@ -5742,7 +5746,7 @@ cliente corrige (¿se reescribe la solicitud, o la corrección exige rehacer el 
 
 - **Evidencia (2026-09-17):** los 20 casos en 503, `retry-after: 5` y tres reintentos respetándolo con el
   mismo resultado. Comprobado **desde la terminal de la máquina, no sólo desde el sandbox del agente**:
-  la IP de salida es `3.151.190.239` (rango de **AWS**, no una red de CreditOp) y el WAF la reporta como
+  la IP de salida es `3.151.190.239` (rango de **AWS**, no una red de Creditop) y el WAF la reporta como
   `cip` en el incidente. La medición base del script es del **2026-08-04**, así que algo cambió entre
   medio.
 - **NO es detección de bot, y no hay que perder tiempo ahí — medido.** El 503 llega con el iframe de
@@ -6528,3 +6532,51 @@ dos. **No se sabe cuántos diagnósticos viejos eran esto.**
   entidad que no existen, hash de otro comercio, comercio sin sucursales); una credencial apagada (`status = 0`) cuenta
   como que no existe.
 - **Estado:** abierto, por comercio: cada comercio que ofrece la entidad necesita su credencial.
+
+### F-251 · Un trigger de la base desaparece y nada falla: prod perdió la entidad que desembolsó el 2026-11-24
+
+- **Síntoma:** desde el 2026-11-24 **todas** las solicitudes desembolsadas de prod tienen `user_requests.disbursed_lender`
+  en NULL (1.837 sin las de prueba hasta el 2026-12-02; la última con valor, el 2026-11-23 20:23, hora de la base). El
+  backoffice nuevo no las da por congeladas (`disbursementFrozen` pide `disbursed_at` y `disbursed_lender`). Y los
+  cambios a `allieds`, `allied_flags`, `lenders`, `lenders_by_allieds` y `credit_line_by_lenders` ya no llegan a
+  `comercios_audit` ni a `entidades_audit`: sus últimas filas son del 19 al 24/11.
+- **Causa raíz (verificada en la base, 2026-12-02):** en `information_schema.TRIGGERS` de prod faltan
+  `user_requests_congela_desembolsada`, `allied_branches_congela_hash` y los diez triggers de auditoría de esas cinco
+  tablas. Los triggers viven en `creditop-db-toolkit`, no en las migraciones: una migración los puede borrar y nadie los
+  repone si no se corre el toolkit (el mecanismo: [database-triggers](../database-triggers/rules.md#por-que-viven-fuera-de-las-migraciones)).
+  Los de `lenders_by_allieds` los explica la migración `2026_11_16_120000_the_guarantee_insurance_per_million_nobody_charges_is_dropped`
+  (borra los que nombran la columna). **Quién quitó los demás, sin confirmar:** el workflow DB Toolkit no tuvo ninguna
+  corrida que escriba en prod (sólo `ping` el 25/11). En dev también faltan los dos triggers que congelan.
+- **Qué queda roto mientras falte:** un cambio posterior de `lender_id` reescribe qué entidad desembolsó; el `hash` de
+  una sucursal se puede cambiar aunque esté impreso en un QR; y esas cinco tablas cambian sin dejar rastro.
+- **Para diagnosticar otro:** comparar `information_schema.TRIGGERS` de cada ambiente contra `reglas.json` y
+  `modulos.json` del toolkit (`21_verificar_reglas.py` y `14_verificar_modulo.py` lo hacen), y mirar `CREATED` de los
+  que quedan. Medir la columna que el trigger llena, por día, ubica el corte.
+- **Estado:** abierto en prod. Reponerlos es el paso `reglas` / `instalar` del toolkit con aprobación; las
+  `disbursed_lender` vacías desde el 24/11 necesitan un relleno aparte (la migración del 2026-09-28 tiene el criterio).
+
+### F-252 · Un comercio nuevo no pide la información laboral, y la entidad CreditopX sale del listado sin decir por qué
+
+- **Síntoma:** en un comercio recién creado en el backoffice, una entidad CreditopX (rt=2) que tiene la sucursal y las
+  reglas bien puestas no aparece: el listado sale vacío y la solicitud queda en «Formulario de perfil» (9). En Loki se ve
+  «Iniciando validación de reglas por entidad» con `lenders_count: 1` y nada más a nivel info. El formulario no le
+  pidió al cliente ocupación, ingresos ni fecha de expedición. Medido en qa el 2026-12-09 con CeluTest (comercio 372,
+  CREDIMOVIL): la solicitud 505611 quedó en 9, y la 505613, después de prender los dos flags, llegó a 11.
+- **Causa raíz (verificada en `main` de legacy-backend):** los flags del comercio viven en `allied_flags` y la columna
+  de `allieds` ya no está. `TieneFlagsDeComercio::valorDeFlag` (`app/Models/Concerns/TieneFlagsDeComercio.php:91-104`)
+  devuelve `false` cuando no hay fila ni columna, así que el `?? true` de `OnboardingFieldsGate`
+  (`app/Services/Onboarding/OnboardingFieldsGate.php:99`) nunca se aplica, y los comentarios que dicen «por defecto se
+  pide» describen lo que había antes. El alta del backoffice no escribe esas filas. Sin `collect_employment_info`, los
+  campos de ocupación e ingresos quedan vacíos; las reglas duras de la entidad (`field_id` 29, 87, 160) comparan contra
+  vacío y fallan; y `LenderValidationService::dropsWhenRulesFail` saca a las 2
+  (`Modules/Onboarding/App/Services/lenders/LenderValidationService.php:447`), sin log a nivel info. Sin
+  `collect_expedition_date` tampoco se consultan las centrales de identidad, no hay edad y las reglas de edad no aplican.
+- **Cuánto pasa (prod, 2026-12-09):** 11 de los 18 comercios creados desde el 2026-11-17 no tienen fila para ninguno de
+  los dos flags; los 397 anteriores sí. Ninguno de esos 11 tiene hoy una entidad CreditopX activa.
+  ```sql prod
+  SELECT COUNT(*) n, SUM(f.allied_id IS NULL) sin_fila FROM allieds a LEFT JOIN allied_flags f ON f.allied_id=a.id AND f.flag_key='collect_employment_info' WHERE a.created_at >= '2026-11-17'
+  ```
+- **Arreglo:** prender «Pedir información laboral» y «Pedir fecha de expedición» en la pestaña Flags del comercio. De
+  fondo, que el alta los siembre, o que la falta de fila vuelva a valer `true`: hasta entonces, sin arreglo de código.
+- **Tema:** [backoffice-merchants](../backoffice-merchants/rules.md#el-alta-va-a-merchant-api) ·
+  [lender-listing](../lender-listing/rules.md#las-reglas-duras-solo-sacan-del-listado-a-algunas-entidades).

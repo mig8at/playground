@@ -83,9 +83,10 @@ const choose = async (key: EnvKey) => {
 .env.develop { --tone: 217, 119, 6; }
 .env.production { --tone: 229, 72, 77; }
 
-.env-chip { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: 6px; font-size: 11.5px; color: var(--text3); background: rgba(var(--tone), .1); transition: background 120ms; }
+.env-chip { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: var(--radius-sm); font-size: var(--text-sm); color: var(--text3); background: rgba(var(--tone), .1); transition: background var(--motion-fast); }
 .env-chip:hover { background: rgba(var(--tone), .18); }
-.env-chip .name { font-weight: 600; color: rgb(var(--tone)); }
+/* El nombre, hacia la tinta: el color del ambiente a secas sobre su propio tinte daba 2,86:1 (Develop). */
+.env-chip .name { font-weight: 600; color: color-mix(in oklab, rgb(var(--tone)) 55%, var(--foreground)); }
 .env-chip .state { color: var(--text3); }
 .env-chip .caret { color: var(--text3); margin-left: -2px; }
 
@@ -95,9 +96,9 @@ const choose = async (key: EnvKey) => {
 .dot.checking { background: var(--text3); animation: pulse 1s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .35; } }
 
-.env-menu { position: absolute; bottom: calc(100% + 6px); left: 0; z-index: 50; width: 380px; background: var(--bg); border: 1px solid var(--border2); border-radius: 10px; box-shadow: var(--shadow-pop); padding: 4px; }
-.env-menu .head { font-size: 11px; color: var(--text3); padding: 6px 8px 4px; }
-.opt { width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 7px; text-align: left; }
+.env-menu { position: absolute; bottom: calc(100% + 6px); left: 0; z-index: 50; width: 380px; background: var(--bg); border: 1px solid var(--border2); border-radius: var(--radius); box-shadow: var(--shadow-pop); padding: 4px; }
+.env-menu .head { font-size: var(--text-xs); color: var(--text3); padding: 6px 8px 4px; }
+.opt { width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: var(--radius-sm); text-align: left; }
 .opt:hover { background: var(--surface2); }
 .opt.on { background: var(--surface2); }
 .opt.local { --tone: 34, 160, 107; }
@@ -105,8 +106,8 @@ const choose = async (key: EnvKey) => {
 .opt.production { --tone: 229, 72, 77; }
 .opt .swatch { width: 4px; align-self: stretch; border-radius: 2px; background: rgb(var(--tone)); }
 .opt .txt { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1; }
-.opt .l1 { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: var(--text); }
-.opt .l2 { font-family: var(--font-mono); font-size: 10.5px; color: var(--text3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.opt .probe { display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; color: var(--text3); white-space: nowrap; }
+.opt .l1 { display: inline-flex; align-items: center; gap: 4px; font-size: var(--text-sm); font-weight: 600; color: var(--text); }
+.opt .l2 { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.opt .probe { display: inline-flex; align-items: center; gap: 5px; font-size: var(--text-xs); color: var(--text3); white-space: nowrap; }
 .opt .probe.down { color: var(--danger); }
 </style>

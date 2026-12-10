@@ -170,7 +170,7 @@ const APPS: &[AppDef] = &[
         start: Start::Make("flow"),
     },
     AppDef {
-        // Sabueso (sabueso/): encontrar comercios y entidades que no trabajan con CreditOp y llevar la relación.
+        // Sabueso (sabueso/): encontrar comercios y entidades que no trabajan con Creditop y llevar la relación.
         id: "sabueso",
         name: "Sabueso",
         url: "http://localhost:5244/",
@@ -194,6 +194,33 @@ const APPS: &[AppDef] = &[
         url: "http://localhost:5260/",
         ready: &["localhost:5260", "127.0.0.1:5261"],
         start: Start::Make("pdf-studio"),
+    },
+    AppDef {
+        // Eco (wa-templates/): los templates de WhatsApp de Twilio por grupo (cada cuenta con su número). Prototipo.
+        id: "wa-templates",
+        name: "Eco",
+        url: "http://localhost:5264/",
+        ready: &["localhost:5264", "127.0.0.1:5265"],
+        start: Start::Make("wa-templates"),
+    },
+    AppDef {
+        // Vitrina (marketplace/): el cliente escribe sus datos y ve sólo los productos de los comercios que le alcanzan.
+        // Dos modos: de ejemplo (mock, por defecto) y reales (prod por los conectores y el catálogo traído de la tienda).
+        // Prototipo.
+        id: "marketplace",
+        name: "Vitrina",
+        url: "http://localhost:5268/",
+        ready: &["localhost:5268", "127.0.0.1:5269"],
+        start: Start::Make("marketplace"),
+    },
+    AppDef {
+        // Candado (candado/): el laboratorio del bloqueo de equipos. LB One simulado con estado, el merchant-gateways real
+        // en local contra él, y el ensayo del cambio de IMEI. El gateway (:5274) tarda en compilar: no se espera.
+        id: "candado",
+        name: "Candado",
+        url: "http://localhost:5272/",
+        ready: &["localhost:5272", "127.0.0.1:5273"],
+        start: Start::Make("candado"),
     },
 ];
 

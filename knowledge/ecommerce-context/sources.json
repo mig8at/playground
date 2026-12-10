@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Ecommerce: entrada, contexto y monto",
   "summary": "Rehidratación del pedido sin cookie de contexto, tres vínculos con la solicitud y prioridad del canal sobre la sesión.",
-  "reviewedAt": "2026-11-25T14:12:19+00:00",
+  "reviewedAt": "2026-12-01T13:48:11+00:00",
   "sources": [
     {
       "repo": "legacy-application",
@@ -37,8 +37,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "apps/loan-request-wizard/app/server/services/ecommerce-context.server.ts",
-      "commit": "5026d80e45b74cfc0230e4544800cb60d333f14f",
-      "blob": "e0e9c3950f2d6a9112bf539293c854a08a73fea9",
+      "commit": "e7ab1173b15d7bb395f63eb6328ed5545d426b34",
+      "blob": "c47e79c2983298f1033389caa1c7ca53de9edf90",
       "sections": [
         "el-link-volver-a-la-tienda-prefiere-backurl",
         "el-pedido-se-relee-por-id-antes-y-despues-del-otp"
@@ -78,8 +78,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "apps/loan-request-wizard/app/routes/lenders-marketplace/available-lenders.tsx",
-      "commit": "f8c10f715ed3feec165b2fc51cbcafe066833f15",
-      "blob": "00ccde2e4bbacb91b980447b49bed7e37edd5e57",
+      "commit": "e7ab1173b15d7bb395f63eb6328ed5545d426b34",
+      "blob": "7d718a09e223639640b708ed2e632130652a4a22",
       "sections": [
         "el-canal-de-tienda-tiene-precedencia-y-gobierna-el-monto"
       ]
@@ -87,8 +87,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/lenders/LenderListingService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "8a2522eaa4a2fe2a441cfdb44fe2f93ce746fda0",
+      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
+      "blob": "a9a26b7b07ce039e4ff4e39f5c437273a5339247",
       "sections": [
         "el-canal-de-tienda-tiene-precedencia-y-gobierna-el-monto"
       ]
@@ -96,8 +96,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/routes/api.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "a0a88314475f99d50a446dafd6c80863367c40ad",
+      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
+      "blob": "ba71cf99185977c39d1f556e48d1c6aa71f0f747",
       "sections": [
         "el-pedido-se-relee-por-id-antes-y-despues-del-otp",
         "el-contrato-se-deserializa-antes-de-validar-la-credencial"
@@ -180,8 +180,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Http/Controllers/CorbetaCheckoutController.php",
-      "commit": "dd1365e85b9cf825bc46991e0b513630c1a74da1",
-      "blob": "9b8a92f02a70f7ba4f1c8811966727d97706be2f",
+      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
+      "blob": "20665232740b3d2976f081749ee2db117fcc598f",
       "sections": [
         "el-contrato-se-deserializa-antes-de-validar-la-credencial"
       ]

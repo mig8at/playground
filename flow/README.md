@@ -1,4 +1,4 @@
-# flow — el simulador del onboarding de CreditOp
+# flow — el simulador del onboarding de Creditop
 
 Un grafo **editable** (Vue 3 + Vue Flow, 100% local, sin backend) donde ves una solicitud de crédito
 caminar de punta a punta —comercio → canal → solicitud → burós → reglas → perfilamiento → listado de
@@ -7,7 +7,7 @@ y **por qué**.
 
 ## Por qué existe
 
-Explicar CreditOp con un documento no funciona: la decisión de crédito es una **cascada de 5 capas**
+Explicar Creditop con un documento no funciona: la decisión de crédito es una **cascada de 5 capas**
 (catálogo del comercio → estado en sucursal → group_rules + datacrédito → categoría de perfilamiento
 → tramo por monto) y cada capa tiene semántica propia. Peor: la misma regla **excluye** a una entidad
 CreditopX y solo **reordena** a una externa. Nadie retiene eso leyendo.
@@ -104,7 +104,7 @@ grafo se enciende:
 
 | rt | Nombre | Decide | En el simulador |
 |---|---|---|---|
-| 2 | CreditopX | CreditOp | Todo local: categoría, cupo, tramo, cuota, formalización paso a paso |
+| 2 | CreditopX | Creditop | Todo local: categoría, cupo, tramo, cuota, formalización paso a paso |
 | 1 | Agregador | la API del lender | Un switch `aprueba / rechaza / timeout` — en la vida real tampoco lo controlamos |
 | 0 | Redirect | su sitio | Se va y perdemos visibilidad |
 

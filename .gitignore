@@ -69,6 +69,8 @@ jarvis/.data/
 # tempo: sus reglas y lo que ya avisó (tempo/.data) y su binario de fondo — nunca commitear
 /tempo/.data/
 /tempo/bin/
+# la librería de la matriz LED: `make -C tempo/pi` la clona de GitHub (157 MB, un repo aparte)
+/tempo/pi/rpi-rgb-led-matrix/
 /wally/bin/
 /jarvis/bin/
 # wally: las conversaciones (wally/.data) — nunca commitear
@@ -96,3 +98,6 @@ tablero/tasks/*/artifacts/centrales-reales-*/
 /jarvis/cli/cli
 /jarvis/server/server
 harness/.mock-modes.json
+
+# Eco: las fotos de cuentas de Twilio (textos internos de los templates), locales
+wa-templates/.data/

@@ -252,9 +252,9 @@ func (s *sentinel) latestReport() (*SavedReport, error) {
 	}
 	date := strings.TrimSuffix(filepath.Base(last), ".md")
 	r := &SavedReport{Date: date, Markdown: string(raw)}
-	if vraw, err := os.ReadFile(filepath.Join(s.reportDir(), date+".json")); err == nil {
+	if viewJSON, err := os.ReadFile(filepath.Join(s.reportDir(), date+".json")); err == nil {
 		var v ReportView
-		if json.Unmarshal(vraw, &v) == nil {
+		if json.Unmarshal(viewJSON, &v) == nil {
 			r.View = &v
 		}
 	} else {

@@ -14,7 +14,7 @@ import (
 
 // Los modelos de segundo plano: los que contestan lo que corre solo (agendado, sin una persona mirando).
 //
-//	claude  Claude Sonnet 5.5 en el Bedrock de CreditOp, por el puente de canon (connectors/claude). Opción manual
+//	claude  Claude Sonnet 5.5 en el Bedrock de Creditop, por el puente de canon (connectors/claude). Opción manual
 //	        desde el 2026-11-24: el puente se cortaba y volvía, y comparte cuenta con el canon de producción del equipo.
 //	gemini  Gemini por su API, con la llave de connectors/.env (connectors/gemini): gasta la cuota de esa llave.
 //

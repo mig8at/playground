@@ -1,0 +1,16 @@
+{
+  "friendly_name": "onvacation_payment_voucher",
+  "language": "es",
+  "variables": {
+    "1": "Miguel",
+    "2": "admin/config/terms-and-conditions/TERMINOS_Y_CONDICIONES_CREDITOP_COLOMBIA_SAS_ONVACATION_V20260723.pdf"
+  },
+  "types": {
+    "twilio/media": {
+      "body": "Hola {{1}}, recibimos el pago de la cuota de tu crédito. Te enviamos el comprobante para tus registros.",
+      "media": [
+        "https://ct-app-dev.s3.us-east-2.amazonaws.com/{{2}}"
+      ]
+    }
+  }
+}

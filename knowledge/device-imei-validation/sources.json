@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Registro de IMEI y espera del titular",
   "summary": "Paso del asesor a IMEI, registro y reintento, ruta de desembolso sin autenticación ni chequeo de estado, y polling del titular.",
-  "reviewedAt": "2026-11-25T14:12:19+00:00",
+  "reviewedAt": "2026-12-03T13:00:41+00:00",
   "sources": [
     {
       "repo": "frontend-monorepo",
@@ -131,8 +131,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Services/NotificationService.php",
-      "commit": "523fde4afd87096a30e58df742a5ab79fa673b7d",
-      "blob": "e3f82d72ef76ede57966427052bd1197531bd77f",
+      "commit": "35304e2e2a74d936b49e8b7c839926f4cc2570e0",
+      "blob": "dbc7f17473a8d44b82912afe3d07868ad1185d83",
       "sections": [
         "paso-del-asesor-al-formulario-de-imei",
         "registro-del-equipo-desde-el-asesor"

@@ -57,7 +57,7 @@ if (!c) { console.error('  ✗ el runner no devolvió el caso'); process.exit(2)
 say(`${c.ok ? '✓' : '✗'} pedido ${c.orderId ?? '—'} · solicitud ${c.ur ?? '—'} en estado ${c.creditop ?? '?'} · VTEX ${c.vtex} · ${((Date.now() - t0) / 1000).toFixed(0)} s`);
 for (const n of c.notes ?? []) say(`  · ${n}`);
 // Con qué montos quedó la solicitud en qa, al lado de lo que mandó la tienda (sólo lectura): con un cupón, el total del
-// pedido trae el descuento y la lista de productos no (medido el 2026-11-07), así que acá se ve cuál usó CreditOp.
+// pedido trae el descuento y la lista de productos no (medido el 2026-11-07), así que acá se ve cuál usó Creditop.
 if (c.ur) {
     const sql = `SELECT ur.purchase_amount, ur.amount, ur.original_amount, ur.final_amount, ur.initial_fee,
                         JSON_EXTRACT(er.data, '$.total') AS store_total, er.products AS store_products

@@ -124,14 +124,26 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .contact-source { font-size: var(--text-xs); color: var(--fg-3) }
 .side-empty code, .empty-desc code { font-family: var(--font-mono); font-size: var(--text-xs) }
 
-/* las entidades, al fondo del sidebar: en gris las que todavía no trabajan con CreditOp */
+/* las entidades, al fondo del sidebar: en gris las que todavía no trabajan con Creditop */
 .side-stack { display: flex; flex-direction: column }
 .side-bottom { margin-top: auto; padding-top: var(--space-3) }
 .row.lender { cursor: default; color: var(--foreground) }
 .row.lender:hover { background: none }
 .row.lender.missing, .row.lender.missing .row-meta, .row.lender.missing .ui-icon { color: var(--fg-3) }
 
-/* quién decide, arriba del contacto */
-.person { display: flex; align-items: center; gap: var(--space-2); margin: 0 var(--space-1); padding: var(--space-2) }
-.person .ui-icon { color: var(--fg-2) }
+/* por dónde llegar: el ícono dice el tipo de canal; lo de una persona va primero */
+.contact.direct .contact-value { color: var(--foreground) }
 .contact-source a { color: var(--primary-ink) }
+/* la web (lucide globe): la base no la trae */
+.ui-icon[data-icon="globe"] { --ui-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%2210%22%2F%3E%3Cpath%20d%3D%22M12%202a14.5%2014.5%200%200%200%200%2020%2014.5%2014.5%200%200%200%200-20%22%2F%3E%3Cpath%20d%3D%22M2%2012h20%22%2F%3E%3C%2Fsvg%3E") }
+.channels-hint { margin: 0 var(--gutter) var(--space-2); font-size: var(--text-xs); color: var(--fg-3); line-height: 1.4 }
+.contact-source a { color: var(--primary-ink) }
+
+/* el mensaje para el comercio, al fondo de «Por dónde llegar» */
+.auxiliarybar .region-body { display: flex; flex-direction: column }
+.message { margin-top: auto; padding-bottom: var(--space-3); border-top: 1px solid var(--border) }
+.message-to { display: flex; align-items: center; gap: var(--space-2); margin: 0 var(--gutter) var(--space-2); font-size: var(--text-xs); color: var(--fg-3) }
+.message-to .ui-icon { width: 14px; height: 14px; color: var(--fg-2) }
+.message-subject { margin: 0 var(--gutter) var(--space-1); font-weight: 600 }
+.message-body { margin: 0 var(--gutter) var(--space-3); white-space: pre-wrap; line-height: 1.5; font-size: var(--text-sm) }
+.message-foot { display: flex; align-items: center; gap: var(--space-3); margin: 0 var(--gutter); font-size: var(--text-xs); color: var(--fg-3) }

@@ -1,14 +1,14 @@
 # creditop.tienda-simple
 
 Tema mínimo para la tienda de pruebas `creditop.myvtex.com`: elegir una bicicleta, carrito y pago. Existe para
-probar el checkout de CreditOp; el checkout no es parte del tema (VTEX lo sirve aparte) y este tema no lo toca.
+probar el checkout de Creditop; el checkout no es parte del tema (VTEX lo sirve aparte) y este tema no lo toca.
 
 - `store/blocks/home.jsonc`: título y grilla de la categoría 2 (Bicicletas).
 - `store/blocks/search.jsonc`: categorías y búsqueda, la misma grilla.
 - `store/blocks/product.jsonc`: tarjeta de la grilla y página del producto.
 - `store/blocks/header.jsonc`, `footer.jsonc`: logo + carrito; una línea de pie.
 - `styles/css/`: los pocos estilos propios.
-- `checkout-ui-custom/checkout6-custom.css`: el logo de CreditOp en el encabezado del checkout (la configuración
+- `checkout-ui-custom/checkout6-custom.css`: el logo de Creditop en el encabezado del checkout (la configuración
   del checkout en el admin está bloqueada por facturas; este builder la evita y viaja con el tema).
 
 ## Probarlo sin tocar la tienda

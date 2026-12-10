@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Perfilamiento del cliente: probabilidades, pantallas y aprobación manual",
   "summary": "Qué es el perfilamiento (el perfil de riesgo de un cliente, no su rol): cómo se calcula la probabilidad de cada entidad al listar (demográfica, matriz y ML), las pantallas que lo muestran y quién las ve, y cómo funciona la aprobación manual entre los dos monolitos.",
-  "reviewedAt": "2026-11-25T14:24:33+00:00",
+  "reviewedAt": "2026-12-01T13:48:11+00:00",
   "sources": [
     {
       "repo": "legacy-application",
@@ -71,8 +71,8 @@
     {
       "repo": "legacy-application",
       "path": "app/Http/Controllers/Admin/UserRequestProfilingController.php",
-      "commit": "cb3e2f5418bfca5bdd40bbb221a02df098f2ba1a",
-      "blob": "997f70e443f311e9d27591ffcc8c18a551017827",
+      "commit": "b0e8bce1275e5d0538d245b7100d8a5e3dbca040",
+      "blob": "d8b267110fad33fead0ae7a1c54c658c3a0b60b0",
       "sections": [
         "las-pantallas-del-perfilamiento",
         "la-aprobacion-manual"
@@ -117,8 +117,8 @@
     {
       "repo": "legacy-application",
       "path": "app/Policies/UserRequestPolicy.php",
-      "commit": "cb3e2f5418bfca5bdd40bbb221a02df098f2ba1a",
-      "blob": "33df499dde5de9d62abaf75c55524e2e6e969cbf",
+      "commit": "b0e8bce1275e5d0538d245b7100d8a5e3dbca040",
+      "blob": "83575af3c41f7f19ad3f17049ec6ce60d7e56ee4",
       "sections": [
         "las-pantallas-del-perfilamiento",
         "la-aprobacion-manual"

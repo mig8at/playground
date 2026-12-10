@@ -1,0 +1,71 @@
+# bo — el backoffice de Creditop por consola
+
+`bin/bo` hace por consola las operaciones del día del backoffice nuevo (comercios, puntos de venta, entidades, flags,
+usuarios) contra la misma API que usa la pantalla, con la sesión de Miguel. La tarea con el plan de comandos:
+[`tablero/tasks/bo/task.md`](../tablero/tasks/bo/task.md).
+
+## Cómo se conecta
+
+El backoffice no deja pegarle a los servicios desde afuera: su servidor (el BFF) adjunta el token de staff de la sesión y
+reenvía `/api/backoffice/*` a legacy-backend y `/backoffice/merchant-api-service/*` a merchant-api (knowledge:
+[backoffice-merchants](../knowledge/backoffice-merchants/rules.md)). `bo` le habla a ese BFF por HTTP con la cookie de
+la sesión:
+
+1. `bin/bo connect [--env dev|prod]` abre una pestaña del backoffice en el Chrome de Miguel (por Jarvis), lee las
+   cookies httpOnly de la sesión (`bo_session`, `_session`, `merchant_context`…) y las guarda en el Llavero:
+   llavero `backoffice`, clave `COOKIE_DEV` o `COOKIE_PROD`. No ve ni escribe contraseñas: si Chrome no tiene sesión, lo
+   dice y Miguel entra a mano.
+2. Cada comando corre dentro de `pg vault run --ring backoffice`, que pone la cookie como variable de entorno sin
+   mostrarla. Un pedido tarda unos 2 s, sin navegador.
+3. Si la sesión venció (401 o redirección al login), el comando sale con 3 y dice que hay que volver a conectarse.
+   Medido el 2026-12-09: `bo_session` dura un mes.
+
+## Ambientes
+
+- `dev` (por defecto): `backoffice.dev.creditop.com`. La base es la compartida de dev, qa y staging, y legacy-backend es
+  el despliegue de `lab`. **Escribir acá es escribir en la base del equipo**: se hace con el sí de Miguel.
+- `prod`: `backoffice.creditop.com`. Leer, sí. Un comando que escribe se niega sin `--yes-prod`, y ese flag lo pone
+  Miguel a mano: Claude no escribe en producción.
+- `local`: el backoffice corriendo en tu Mac contra la base local de Docker (`BO_LOCAL_URL`, por defecto
+  `http://127.0.0.1:5177`). Su login local acepta cualquier correo sin Cognito, así que no hay `connect` ni Llavero: `bo`
+  entra solo en cada corrida (como `BO_LOCAL_EMAIL`, por defecto `bo-local@creditop.com`). Es donde se prueba lo que escribe.
+
+## Local: lo que tiene que estar arriba
+
+Medido el 2026-12-09, con el `main` de cada repo (los clones de `github/` traían un `main` viejo: el fetch por SSH falla
+en silencio; se trae por https con `gh`):
+
+| pieza | dónde | lo que no es obvio |
+|---|---|---|
+| backoffice (frontend-monorepo `apps/backoffice`) | :5177, `react-router dev --port 5177` | `.env`: `APP_ENV=local`, `BACKOFFICE_LOCAL_LOGIN=1`, `VITE_API_URL` al legacy de abajo, `MERCHANT_API_LOCAL_URL=http://localhost:8084`. Sin esta última, todo lo de merchant-api da 503 |
+| legacy-backend | un contenedor `sail-8.4/app` en la red `legacy-backend_sail` | legacy exige un token REAL de Cognito de staff también en local. Hace falta el atajo local sin commitear de `EnsureCognitoAccessToken` y `ResolveBackofficeActor` (token `local-staff`, `BACKOFFICE_ACCEPT_LOCAL_STAFF=1`, `BACKOFFICE_LOCAL_PRINCIPAL_ID`), el mismo de la copia `legacy-backend-qa-imei`. Con un `vendor` copiado, `composer dump-autoload` |
+| merchant-api | :8084 | `config/config.yaml` (gitignoreado) contra el MySQL local (:3306), `go generate ./internal/openapi` antes de compilar, Temporal local (`temporal server start-dev`), las llaves locales de Soketi (`local-key`/`local-secret`) y el Postgres de onboarding migrado (`go run ./cmd/onboarding-migrate`) |
+| base local | `legacy-backend-mysql-1` | atrasada respecto de `main`: el backoffice de entidades pidió seis migraciones (`--path`, sólo esas). La tabla `merchant_health_rules` venía VACÍA: la salud decía «0/0, completa» de cualquier comercio. Sus 26 filas son datos: se copian de dev |
+
+## El orden del alta, según la pantalla y la salud
+
+La pantalla «Crear comercio» pide lo mínimo y dice que lo demás lo señala la salud («Lo mínimo para que exista. La salud
+dice qué le falta después»). La salud es la lista ordenada de `merchant_health_rules` (columna `sort`): primero lo que
+impide operar (`blocks`), cada regla con la pestaña que la arregla. Con eso, el alta por consola es:
+
+1. `bo merchant create` — la fila. La salud de un comercio vacío dice «0/0»: no evalúa hasta que hay algo.
+2. `bo branch create` — reglas 0 y 20-21. Si el comercio ya tiene entidades, la sede las hereda (la siembra); si no, la
+   siembra contesta `merchant_without_lenders` y no hace nada.
+3. `bo lender add` — regla 1; después, credenciales (reglas 2-3, todavía sin comando) y costos (16).
+4. `bo activation set … all on` — la entidad, prendida en cada punto de venta.
+5. `bo test-advisor create` — regla 19 («Sin usuarios comerciales»). Crea además su propio punto de venta
+   (`p<hash>-fake`), con las entidades APAGADAS: hay que prenderlas ahí también si se quiere usar ese pdv.
+6. `bo flag set … collect_expedition_date on` y `collect_employment_info on` — F-252: un comercio nuevo nace sin flags.
+7. Lo que queda en la salud es de configuración (reglas duras y de DataCrédito, frecuencia, logo): nivel 3.
+
+## Reglas al sumar un comando
+
+- Un comando es `sustantivo verbo` (`merchant show`, `branch create`) y vive en `bo/commands.ts` con su grupo, su uso,
+  su resumen y `writes: true` si escribe.
+- Todo comando acepta `--json` (la respuesta tal cual, para un agente) y el comercio por id o por nombre.
+- La ruta sale del código de `main` (`Modules/Backoffice/routes/backoffice.php` en legacy-backend, y el proveedor de
+  datos de `apps/backoffice` para lo que va a merchant-api), no de adivinar: el cuerpo que pide cada `POST`/`PUT` está
+  en su `FormRequest`.
+- La ayuda (`help`, `-h`, `--help`, sin argumentos) no toca la red; un comando desconocido sale con 2
+  ([`tools/CLAUDE.md`](../tools/CLAUDE.md) §«La ayuda de un CLI no arranca nada»).
+- `bo get <ruta>` es para explorar una ruta antes de volverla comando.

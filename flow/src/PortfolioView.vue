@@ -82,7 +82,7 @@ const scenarioLabel = computed(() => SCENARIOS.find((s) => s.key === portfolio.s
 const pct = (v, t) => (t > 0 ? (v / t) * 100 : 0) + '%'
 
 const RAILS = [
-  { key: 'ctx', name: 'CreditopX', rt: 'rt 2 · 3', lends: 'El comercio pone el capital', collects: 'CreditOp, a nombre del comercio', voucher: 'Sí: uno por cada cuota', earns: 'SaaS + comisión CTX sobre lo desembolsado', here: true },
+  { key: 'ctx', name: 'CreditopX', rt: 'rt 2 · 3', lends: 'El comercio pone el capital', collects: 'Creditop, a nombre del comercio', voucher: 'Sí: uno por cada cuota', earns: 'SaaS + comisión CTX sobre lo desembolsado', here: true },
   { key: 'agg', name: 'Agregador', rt: 'rt 0 · 1', lends: 'La entidad (Addi, Welli, Sistecrédito…)', collects: 'La entidad', voucher: 'No: lo da la entidad', earns: 'SaaS + comisión que paga la entidad' },
   { key: 'del', name: 'Delegada (Finandina)', rt: 'rt 4', lends: 'La entidad, con su plata', collects: 'La entidad', voucher: 'No: lo da la entidad', earns: 'SaaS (la comisión del riel 4 no está en forecast)' },
 ]
@@ -91,7 +91,7 @@ const RAILS = [
 <template>
   <div class="pf">
     <section class="pf-sec" aria-label="Quién presta y quién cobra en cada riel">
-      <div class="region-head group"><span>Los tres rieles</span><span class="count">quién presta, quién cobra, qué gana CreditOp</span></div>
+      <div class="region-head group"><span>Los tres rieles</span><span class="count">quién presta, quién cobra, qué gana Creditop</span></div>
       <div class="pf-rails">
         <article v-for="r in RAILS" :key="r.key" class="pf-rail" :class="{ here: r.here }">
           <header><strong>{{ r.name }}</strong><span class="count">{{ r.rt }}</span><span v-if="r.here" class="pf-pill pf-pill-outline">esta pista</span></header>
@@ -99,7 +99,7 @@ const RAILS = [
             <dt>Presta</dt><dd>{{ r.lends }}</dd>
             <dt>Cobra</dt><dd>{{ r.collects }}</dd>
             <dt>Voucher de pago</dt><dd>{{ r.voucher }}</dd>
-            <dt>Gana CreditOp</dt><dd>{{ r.earns }}</dd>
+            <dt>Gana Creditop</dt><dd>{{ r.earns }}</dd>
           </dl>
         </article>
       </div>
@@ -188,7 +188,7 @@ const RAILS = [
               </tr>
             </tbody>
           </table>
-          <p class="pf-callout"><strong>CreditOp</strong> no cobra intereses: gana el SaaS mensual del comercio y la comisión CTX, {{ fmt(sim.commission) }} por este crédito
+          <p class="pf-callout"><strong>Creditop</strong> no cobra intereses: gana el SaaS mensual del comercio y la comisión CTX, {{ fmt(sim.commission) }} por este crédito
             ({{ portfolio.assumptions.ctxCommissionPct }} % de lo desembolsado). Y si hay subsidio de intereses, lo pone de su bolsillo.</p>
           <p class="pf-note"><span class="pf-pill pf-pill-inferred">punteado</span> inferido: el código no dice a quién llega.</p>
         </div>

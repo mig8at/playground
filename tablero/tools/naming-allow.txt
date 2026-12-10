@@ -184,7 +184,7 @@ sabueso
 nit ciiu socrata establishments
 # los ids de los sectores de Sabueso y el gentilicio de un país, en inglés común
 adjective dental appliances motorcycles unconfirmed
-# nombres de países como vienen de la tabla countries de CreditOp (en inglés): nombres propios
+# nombres de países como vienen de la tabla countries de Creditop (en inglés): nombres propios
 dominican puerto rico
 # los campos del registro mercantil abierto de Confecámaras (datos.gov.co): su contrato, no el nuestro
 json: sabueso/server/sources.go nit_propietario razon_social estado_matricula camara_comercio para de del y la el
@@ -205,3 +205,15 @@ lap hill hills glow ghost dusk crater craters votes veil tuck texture sunny slit
 erode cutout crescent lineup bulletin bulletins market rim genre genres
 ladder
 preapproved bought concentration mosaic merch tus ncount nden ppl
+raspberry
+# `probeta` es el nombre propio de la extensión de Chrome de pruebas a mano del wizard (harness/extension, bin/probeta;
+# 2026-11-28), como `tablero` o `sabueso`
+probeta
+# sentinel, harness y sabueso (2026-12-01): inglés común; `techops` es el canal de Slack #tech-ops
+unemployed headline trends trend techops linkedin
+# sentinel: los campos del formulario de casos del canal #tech-ops de Slack (el dato de otro sistema)
+json: sentinel/server/techops.go *                                   # sólo lee esos campos del formulario: sus etiquetas llevan espacios y una regla de claves no las nombra
+# Candado (candado/, 2026-12-02): el laboratorio del bloqueo de equipos. Nombre propio.
+candado
+# Luhn: el nombre propio del algoritmo del dígito de control del IMEI (harness/dev/case.ts, candado/, 2026-12-02)
+luhn

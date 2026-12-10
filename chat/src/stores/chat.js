@@ -47,8 +47,8 @@ const isAgentKey = (key) => String(key).startsWith('agent:')
 // Un grupo del chat se guarda por su nombre de canal: `#ecommerce`.
 const isGroupKey = (key) => String(key).startsWith('#')
 const firstName = (p) => String(p?.name || p?.email || '').split(/\s+/)[0]
-// Canon: el conocimiento del equipo sobre cómo funciona CreditOp. Es una herramienta, no el agente de alguien.
-export const CANON = { key: 'agent:canon', agentName: 'canon', description: 'el conocimiento del equipo sobre cómo funciona CreditOp' }
+// Canon: el conocimiento del equipo sobre cómo funciona Creditop. Es una herramienta, no el agente de alguien.
+export const CANON = { key: 'agent:canon', agentName: 'canon', description: 'el conocimiento del equipo sobre cómo funciona Creditop' }
 // Cuadrilla: las épicas y tareas del equipo. También es una herramienta.
 export const CUADRILLA = { key: 'agent:cuadrilla', agentName: 'cuadrilla', description: 'tus tareas y lo que anotan en ellas' }
 const CUADRILLA_SEEN_KEY = 'chat:cuadrilla:vistas:v1'

@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pared LED · espejo de la Pi</title>
+<style>
+/* EL ESPEJO: lo que la Raspberry Pi está pintando, dibujado como los 12 paneles. La sirve wall-pi (--mirror) y la
+   arma con los mismos mensajes que recibió, comprobados con el mismo CRC. Pensada para una pantalla oscura: una sola. */
+:root { --bg: #050605; --fg: #d8dbd3; --fg-2: #8a8f86; --ok: #4fd18b; --warn: #f0b354; --bad: #ff6b5b; --seam: #000; color-scheme: dark }
+* { box-sizing: border-box }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif }
+body { display: grid; grid-template-rows: 1fr auto; }
+.stage { display: grid; place-items: center; padding: 16px; min-height: 0 }
+canvas { max-width: 100%; image-rendering: pixelated; background: var(--seam); box-shadow: 0 0 0 1px #1b1d1a }
+.bar { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 10px 16px 14px; font-size: 13px; color: var(--fg-2); font-variant-numeric: tabular-nums }
+.bar b { color: var(--fg); font-weight: 600 }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--fg-2); margin-right: 6px; vertical-align: 1px }
+.live .dot { background: var(--ok) } .stalled .dot { background: var(--warn) } .down .dot { background: var(--bad) }
+body.full .bar { display: none }
+</style>
+</head>
+<body>
+<div class="stage"><canvas id="wall" title="Doble clic: pantalla completa"></canvas></div>
+<div class="bar">
+  <span id="state" class="down"><span class="dot"></span><b id="state-text">Conectando con la Pi…</b></span>
+  <span>La Pi: <b id="pi-fps">—</b> cuadros/s · <b id="pi-kbps">—</b> kbps · arma un cuadro en <b id="pi-ms">—</b> ms · <b id="pi-bad">0</b> descartados · paneles <b id="pi-panels">—</b></span>
+  <span>Esta pantalla: <b id="my-fps">—</b> cuadros/s</span>
+</div>
+<script>
+const W = 384, H = 64, FRAME = W * H * 3, HEADER = 9
+const q = location.search // la clave, si la Pi la pide
+const $ = (id) => document.getElementById(id)
+
+// ── el CRC y el armado, igual que la Pi ──
+const T = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0 })
+const crc32 = (b) => { let c = 0xffffffff; for (let i = 0; i < b.length; i++) c = T[(c ^ b[i]) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0 }
+async function inflate(bytes) {
+  const s = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate'))
+  return new Uint8Array(await new Response(s).arrayBuffer())
+}
+let frame = null, dirty = false, shown = 0, lastAt = 0
+
+async function take(msg) {
+  const v = new DataView(msg.buffer, msg.byteOffset)
+  const type = String.fromCharCode(msg[0]), crc = v.getUint32(1)
+  let next = null
+  try {
+    const raw = await inflate(msg.subarray(HEADER))
+    if (raw.length !== FRAME) return
+    if (type === 'K') next = raw
+    else if (type === 'D' && frame) { next = new Uint8Array(FRAME); for (let i = 0; i < FRAME; i++) next[i] = frame[i] ^ raw[i] }
+  } catch { return }
+  if (next && crc32(next) === crc) { frame = next; dirty = true; lastAt = performance.now() }
+}
+
+async function connect() {
+  for (;;) {
+    try {
+      const res = await fetch('/frames' + q, { cache: 'no-store' })
+      if (res.status === 403) { setState('down', 'La Pi pide la clave: abrí esta página con ?key=<la clave de la pared>'); return }
+      if (!res.ok) throw new Error(res.status)
+      setState('stalled', 'Esperando un cuadro completo…')
+      const reader = res.body.getReader()
+      let buf = new Uint8Array(0)
+      for (;;) {
+        const { value, done } = await reader.read()
+        if (done) break
+        const j = new Uint8Array(buf.length + value.length); j.set(buf); j.set(value, buf.length); buf = j
+        while (buf.length >= HEADER) {
+          const len = new DataView(buf.buffer, buf.byteOffset).getUint32(5)
+          if (buf.length < HEADER + len) break
+          await take(buf.slice(0, HEADER + len)); buf = buf.slice(HEADER + len)
+        }
+      }
+    } catch { /* la Pi se reinició o se cortó el WiFi */ }
+    setState('down', frame ? 'Se cortó: se queda el último cuadro, reintentando…' : 'No llego a la Pi, reintentando…')
+    await new Promise((r) => setTimeout(r, 2000))
+  }
+}
+function setState(cls, text) { $('state').className = cls; $('state-text').textContent = text }
+
+// ── el dibujo: cada LED es un punto redondo; cada panel de 64 × 32 lleva su costura ──
+const cv = $('wall'), cx = cv.getContext('2d')
+let pitch = 0, mask = null, img = null
+function layout() {
+  const p = Math.max(2, Math.floor(Math.min((innerWidth - 32) / W, (innerHeight - (document.body.classList.contains('full') ? 16 : 70)) / H)))
+  if (p === pitch) return
+  pitch = p
+  cv.width = W * p; cv.height = H * p
+  img = cx.createImageData(cv.width, cv.height)
+  mask = new Float32Array(p * p) // cuánto prende cada pixel del punto (borde suave)
+  const r = p * 0.42, c = (p - 1) / 2
+  for (let y = 0; y < p; y++) for (let x = 0; x < p; x++) mask[y * p + x] = Math.max(0, Math.min(1, r - Math.hypot(x - c, y - c) + 0.5))
+  dirty = true
+}
+function paint() {
+  const d = img.data, p = pitch, rowW = cv.width * 4
+  for (let ly = 0; ly < H; ly++) for (let lx = 0; lx < W; lx++) {
+    const s = (ly * W + lx) * 3, R = frame[s], G = frame[s + 1], B = frame[s + 2]
+    const seamX = lx % 64 === 63, seamY = ly % 32 === 31 // la costura: la última columna y fila de cada panel, un poco más oscura
+    for (let y = 0; y < p; y++) {
+      let o = ((ly * p + y) * cv.width + lx * p) * 4
+      for (let x = 0; x < p; x++, o += 4) {
+        let m = mask[y * p + x]
+        if ((seamX && x === p - 1) || (seamY && y === p - 1)) m = 0
+        d[o] = 14 + R * m; d[o + 1] = 15 + G * m; d[o + 2] = 14 + B * m; d[o + 3] = 255 // el «apagado» no es negro puro
+      }
+    }
+  }
+  cx.putImageData(img, 0, 0)
+}
+function tick() {
+  if (frame && dirty) { paint(); dirty = false; shown++ }
+  if (frame && performance.now() - lastAt > 2500 && $('state').className === 'live') setState('stalled', 'Sin cuadros nuevos: se queda el último, como los paneles')
+  else if (frame && performance.now() - lastAt < 2500 && $('state').className !== 'live') setState('live', 'Recibiendo de la Pi')
+  requestAnimationFrame(tick)
+}
+
+// ── las cuentas de la Pi ──
+let prev = null, myPrev = { at: performance.now(), n: 0 }
+async function poll() {
+  try {
+    const s = await (await fetch('/status' + q, { cache: 'no-store' })).json()
+    if (prev) {
+      const dt = s.uptime - prev.uptime
+      $('pi-fps').textContent = ((s.frames - prev.frames) / dt).toFixed(1)
+      $('pi-kbps').textContent = (((s.bytes - prev.bytes) * 8) / 1000 / dt).toFixed(0)
+    }
+    $('pi-ms').textContent = `${s.takeMsAvg.toFixed(1)} (peor ${s.takeMsMax.toFixed(1)})`
+    $('pi-bad').textContent = s.bad
+    $('pi-panels').textContent = s.panels ? 'prendidos' : 'sin conectar'
+    prev = s
+  } catch { /* sin la Pi: lo dice la barra */ }
+  const now = performance.now()
+  $('my-fps').textContent = ((shown - myPrev.n) / ((now - myPrev.at) / 1000)).toFixed(1)
+  myPrev = { at: now, n: shown }
+}
+
+addEventListener('resize', layout)
+cv.addEventListener('dblclick', () => { document.body.classList.toggle('full'); document.fullscreenElement ? document.exitFullscreen?.() : document.documentElement.requestFullscreen?.().catch(() => {}); setTimeout(layout, 200) })
+layout(); connect(); tick(); poll(); setInterval(poll, 2000)
+</script>
+</body>
+</html>

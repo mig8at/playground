@@ -362,7 +362,7 @@ completo**, y conviene no venderla como lo segundo.
 
 Lo que la tarea futura tendrá que cerrar (relevado acá, sin hacer):
 
-1. **`multiple_allieds` y `allied_id` no editables por quien no sea staff de CreditOp.** Un
+1. **`multiple_allieds` y `allied_id` no editables por quien no sea staff de Creditop.** Un
    Superadmin comercio no debería tocar el ámbito de nadie, ni el propio.
 2. **La lista de comercios de la UI filtrada** por el ámbito del editor, no `status = 1` a secas.
 3. **`@edit`/`@update` validando que el usuario objetivo esté dentro del ámbito del editor** — hoy
@@ -378,7 +378,7 @@ otros comercios del grupo. El campo que sostiene el permiso se borra sin querer.
 ### Dos huecos que este modelo deja abiertos
 
 1. **Los 18 `Administrador` no tienen comercio** — `allied_id` en **0/18**: son staff interno de
-   CreditOp, no de un comercio, así que no hay de dónde derivarles una lista. Necesitan política
+   Creditop, no de un comercio, así que no hay de dónde derivarles una lista. Necesitan política
    propia: o no entran al canal de WhatsApp (y siguen por el admin, con auditoría), o entran con
    alcance total pero **cada acción registrada y notificada**. **Decisión de negocio, no técnica.**
 2. **`multiple_allieds` no es decorativo**: 44/45 lo tienen poblado y **3 operan más de un comercio**
@@ -1231,7 +1231,7 @@ voz y RCS por la misma API; `messaging-service` ya habla SMS, WhatsApp y email).
 | **Panel web** | control total, sin límites de canal | es el admin que ya existe — y el punto era que no lo usan |
 
 Slack/Teams quedan descartados: los asesores son **Superadmin comercio**, gente de los comercios
-(Alkosto, Dentix…), no empleados de CreditOp. No están en el workspace.
+(Alkosto, Dentix…), no empleados de Creditop. No están en el workspace.
 
 ⚠ **Lo importante: elegir el canal es lo que arregla el problema del segundo factor.** El riesgo
 anotado en §Preguntas abiertas —el OTP llega al mismo teléfono donde el asesor tiene WhatsApp— **se
@@ -1243,7 +1243,7 @@ de uso** aunque el canal siga siendo WhatsApp.
 ### Decisión abierta: ¿mismo número de WhatsApp o uno nuevo?
 
 **Primero, lo que NO está en juego: el OTP no ocupa ningún número.** Sale por **SMS**, y el SMS de
-CreditOp usa **remitente alfanumérico** — `TPOA: "Creditop"` en el cliente de LabsMobile
+Creditop usa **remitente alfanumérico** — `TPOA: "Creditop"` en el cliente de LabsMobile
 (`labsmobile_client.go:65`). Al destinatario le llega un mensaje de «Creditop», no de un teléfono.
 SMS y WhatsApp son infraestructuras distintas (LabsMobile vs Twilio) y **no compiten por número**.
 La pregunta es sólo cuántos números de **WhatsApp Business** hacen falta.
@@ -1366,7 +1366,7 @@ código: hay que escribir el que llegó.
    celular, la respuesta tiene que ser la misma que si el celular no existiera — el canal no confirma
    qué datos son reales.
 2. **Los créditos del cliente.** Después del código, el chat lista **sólo los créditos activos que
-   administra CreditOp**, cada uno con su comercio, su cuota y su próxima fecha. Un crédito de una
+   administra Creditop**, cada uno con su comercio, su cuota y su próxima fecha. Un crédito de una
    entidad que se administra por fuera no debe aparecer, y pedirlo por su número tiene que ser
    rechazado con una explicación, no escondido.
 3. **Las opciones.** La fecha de pago sólo puede caer los días 5, 16 y 28, y **ninguna opción ofrecida
@@ -1376,7 +1376,7 @@ código: hay que escribir el que llegó.
    no puede quedar en un valor que el canal no haya ofrecido.
 5. **Los rechazos son parte de la prueba** y tienen que leerse como respuestas, no como fallas: crédito
    con una cuota por pagar, crédito con un cambio hecho en los últimos 6 meses, y crédito de una entidad
-   que CreditOp no administra.
+   que Creditop no administra.
 
 ## Criterios de aceptación
 
@@ -1386,7 +1386,7 @@ código: hay que escribir el que llegó.
 - Queda registro del cambio con el valor anterior y el nuevo, y el crédito refleja el valor nuevo.
 - Un cliente sólo ve y sólo puede tocar **sus** créditos. Pedir el de otra persona por su número
   responde igual que si no existiera.
-- Sólo se pueden cambiar los créditos que administra CreditOp.
+- Sólo se pueden cambiar los créditos que administra Creditop.
 - Ninguna opción ofrecida puede fallar al elegirla.
 - Un cliente que vuelve dentro de los 15 minutos siguientes no tiene que pedir otro código.
 

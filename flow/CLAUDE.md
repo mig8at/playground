@@ -153,8 +153,8 @@ La lógica es `src/portfolio.js` (`simulate`, día por día) y la vista `src/Por
   abre la noche que se toca en el reloj o en la bitácora (cómo se repartió el pago, el mínimo ese día, el estado), y
   la **consola** (`PortfolioConsole.vue`) es la bitácora hasta el día del reloj. Los estilos que comparten están en
   `src/portfolio.css`, todos con prefijo `pf-`.
-- **Arriba, los tres rieles lado a lado**: quién presta, quién cobra las cuotas, si hay voucher de pago y qué gana CreditOp
-  (SaaS + comisión CTX o la que paga la entidad: el modelo de revenue de `tools/forecast` del repo compartido). CreditOp
+- **Arriba, los tres rieles lado a lado**: quién presta, quién cobra las cuotas, si hay voucher de pago y qué gana Creditop
+  (SaaS + comisión CTX o la que paga la entidad: el modelo de revenue de `tools/forecast` del repo compartido). Creditop
   no cobra intereses.
 - **Cinco historias** (en el sidebar): paga a tiempo, se atrasa 45 días, abona de más (sobrante tipo 1: acorta el plazo), deja de pagar
   (a los 180 días el reporte la llama «castigada»; a los 200 paga el fondo de garantías → 7) y fallece (9, saldo
@@ -181,7 +181,7 @@ La lógica es `src/portfolio.js` (`simulate`, día por día) y la vista `src/Por
 
 | rt | riel | quién decide | después de elegir |
 |---|---|---|---|
-| 2 | CreditopX | CreditOp, con categorías y tramos | elegir → identidad → [Ábaco, codeudor] → plan (5/16/28, entre 26 y 60 días) → firma → 11 |
+| 2 | CreditopX | Creditop, con categorías y tramos | elegir → identidad → [Ábaco, codeudor] → plan (5/16/28, entre 26 y 60 días) → firma → 11 |
 | 4 | originación delegada | la entidad, por el servicio de preaprobación | recheck → identidad → formulario de la entidad → plan con su ficha → firma → [radicación] → 11 |
 | 1 | agregador | la API de la entidad | radica → la entidad contesta después |
 | 0 | redirect | la entidad, en su sitio | se redirige |
@@ -242,5 +242,13 @@ La cuota del riel 4 es aproximada (sin 4×1000 ni intereses de los días hasta l
   **El tema no se elige en Flow**: lo hereda de Cockpit (claro/oscuro y paleta). `styles.css` arranca con el puente:
   lo neutro apunta a los tokens del tema y lo propio (el color de cada riel y sus tintes, mezclados con la tarjeta)
   queda acá. ⚠ La base también define `.field` (en columna): el de Flow va en fila a propósito.
+- **La letra, en dos escalas** (2026-12-09). Lo que está fuera del lienzo (sidebar, tabla, cartera, el detalle de un
+  campo) usa la escala de la base (`--text-xs` a `--text-base`, nunca menos de 11 px). La de los nodos del grafo (8 a
+  12 px, literales en `styles.css`) se queda: son unidades del lienzo, que se lee con zoom (al abrir encuadra todo, a
+  ~0,2), y los nodos están ubicados a mano contando con su alto; subirla los encima.
+- **Los radios salen de la base**: `--radius-control`, `--radius` y dos propios declarados en el puente, `--radius-sm`
+  y `--node-radius`. ⚠ Flow no usa Tailwind, así que el `--radius-sm` del tema no existe acá: sin esa declaración vale 0
+  (así estaba la barra de Cartera). Las marcas de 9 a 14 px (una casilla, una muestra de color) van en 3 px literales:
+  con 4 se leen como un círculo.
 - `docs/` es histórico, de cuando vivía en `temp/` (cita `playground`, el trazador y `make flow-context`, que ya
   no existen acá).

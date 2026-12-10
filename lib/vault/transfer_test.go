@@ -8,7 +8,7 @@ import (
 
 func TestParseEnv(t *testing.T) {
 	in := `# comentario
-APP_NAME=CreditOp
+APP_NAME=Creditop
 export TOKEN="con espacios # y numeral"
 QUOTED='simple'
 INLINE=valor # comentario

@@ -1,4 +1,4 @@
-// RECETA · una compra de prueba CON DESCUENTO pagada con Creditop, y ver qué monto le llega a CreditOp.
+// RECETA · una compra de prueba CON DESCUENTO pagada con Creditop, y ver qué monto le llega a Creditop.
 //
 //   make jarvis-recipe APP=vtex RECIPE=discount-purchase                     todo: ~25 min (casi todo es espera)
 //   make jarvis-recipe APP=vtex RECIPE=discount-purchase ARGS='--prepare'   sólo la promoción y el cupón
@@ -13,7 +13,7 @@
 //    «Cupón … expirado», que NO es cierto. Vencer es inmediato; archivar, no (siguió aplicando unos minutos).
 // 3. Compra con el cupón (`placeVtexOrder` del harness, con el comprador de prueba de siempre): el pedido en VTEX y,
 //    por el conector, la solicitud de payment-link en qa.
-// 4. Lee en qa (`ecommerce_requests`, sólo lectura) el total y los productos que recibió CreditOp.
+// 4. Lee en qa (`ecommerce_requests`, sólo lectura) el total y los productos que recibió Creditop.
 // 5. Deshace: cancela el pedido (sin aprobar, Creditop lo cancela solo, sin tarea manual), archiva promoción y cupón.
 //
 // ESCRIBE en VTEX (promoción, cupón y un pedido de la cuenta de pruebas) y en qa (la solicitud del pedido), como
@@ -86,7 +86,7 @@ say(`el carrito aplica el cupón a los ${Math.round((Date.now() - t0) / 60e3)} m
 const order = await placeVtexOrder({ tel: '3121520000', doc: '1650215200', firstName: 'CARLOS', lastName: 'RUIZ', email: 'vtex-1650215200@creditop.com' }, SKU, { coupon: code });
 say(`pedido ${order.orderId} · total ${money(order.total)} · wizard ${order.redirectUrl}`);
 
-// ── 4 · qué recibió CreditOp (qa, sólo lectura) ──
+// ── 4 · qué recibió Creditop (qa, sólo lectura) ──
 const run = promisify(execFile);
 const vtexOrder = order.orderId.replace(/-\d+$/, '');
 const { stdout } = await run(path.join(ROOT, 'bin/pg'), ['sql', '--target', 'qa', '-json', '--query',
@@ -97,8 +97,8 @@ else {
     const products = JSON.parse(row.products ?? '[]');
     const sum = products.reduce((a: number, p: any) => a + Number(p.price) * Number(p.quantity), 0);
     say(`qa recibió: solicitud ${row.id} (${row.origin}) · total $${Number(row.total).toLocaleString('es-CO')} · productos suman $${sum.toLocaleString('es-CO')}`);
-    if (Math.round(Number(row.total)) === Math.round(order.total / 100)) say('✓ el TOTAL que recibe CreditOp es el del pedido con el descuento');
-    else say(`✗ el total que recibe CreditOp ($${row.total}) no es el del pedido (${money(order.total)})`);
+    if (Math.round(Number(row.total)) === Math.round(order.total / 100)) say('✓ el TOTAL que recibe Creditop es el del pedido con el descuento');
+    else say(`✗ el total que recibe Creditop ($${row.total}) no es el del pedido (${money(order.total)})`);
     if (sum > Number(row.total)) say(`⚠ los PRODUCTOS llegan con el precio sin descuento (suman $${sum.toLocaleString('es-CO')}, el total es $${Number(row.total).toLocaleString('es-CO')})`);
 }
 

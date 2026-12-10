@@ -1,0 +1,11 @@
+# simulación local contra Candado (CeluRD Test, local-270)
+# C · liberar el anterior falla (falla marcada en Candado)
+468522,359257861468521,350009777599090
+# A · normal
+468529,350032462381178,350032463163674
+# B · en mora: el actual está bloqueado
+468523,350009770468525,359257867446307
+# repetido, como en el mensaje de Viviana: corre una sola vez
+468529,350032462381178,350032463163674
+# D · IMEI registrado mal escrito (no es el del crédito)
+468528,350032466119864,350030454278816

@@ -11,7 +11,7 @@
   },
   "rich-text#pie": {
     "props": {
-      "text": "Tienda de pruebas de CreditOp · Paga a cuotas al finalizar la compra",
+      "text": "Tienda de pruebas de Creditop · Paga a cuotas al finalizar la compra",
       "textAlignment": "CENTER",
       "textPosition": "CENTER",
       "blockClass": "pie"

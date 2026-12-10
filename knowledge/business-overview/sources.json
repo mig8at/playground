@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "title": "Negocio: cómo funciona CreditOp",
+  "title": "Negocio: cómo funciona Creditop",
   "summary": "El mapa del negocio: quién es quién (cliente, comercio y sucursal, asesor, entidad, solicitud), los rieles por response_type, los cuatro canales de entrada, las etapas de una originación hasta Autorizada, qué pasa después según la entidad, qué sistema hace qué, y qué tema de esta biblioteca contesta cada pregunta.",
-  "reviewedAt": "2026-11-26T20:01:17+00:00",
+  "reviewedAt": "2026-12-03T13:00:41+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -35,8 +35,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "modules/loan-request-wizard/lenders-marketplace/src/lib/domain/constants/lender.constants.ts",
-      "commit": "5026d80e45b74cfc0230e4544800cb60d333f14f",
-      "blob": "d79f612f06d6575476ea891e05c319eea08de900",
+      "commit": "e7ab1173b15d7bb395f63eb6328ed5545d426b34",
+      "blob": "2a36e125af1b0f2dc4f772d428d3bdb328dee8fa",
       "sections": [
         "quien-presta-y-con-que-politica-los-rieles"
       ]
@@ -53,8 +53,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/MobileOnboardingService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "50edec37dde513ff4162c23e39001d7c05164dee",
+      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
+      "blob": "b31258e6eb4738ad36a2456406c6df483bab5c58",
       "sections": [
         "por-donde-entra-un-cliente"
       ]
@@ -229,8 +229,8 @@
     {
       "repo": "self-manager-api",
       "path": "internal/infra/generate/bar-generator.go",
-      "commit": "f1d8002e1d88d6628f7a1172e5b704e15015beb6",
-      "blob": "1fbf734bfe4152a29a668a9ea7aa190286844ae0",
+      "commit": "88053cb5ee9b5b028062b0b02a3aacd089a96e55",
+      "blob": "c06f56e2b95d1951f2f62d802a72e49b0a082e86",
       "sections": [
         "que-sistema-hace-que"
       ]
@@ -265,8 +265,8 @@
     {
       "repo": "playground-equipo",
       "path": "tools/forecast/server.js",
-      "commit": "04beba18bb28db554e67605c109ac41a6f05a3fc",
-      "blob": "f90e351efbee531c94be34588c798858b71987ba",
+      "commit": "222389487a807ac1249cf00bd080d59dc7268baf",
+      "blob": "4e76b06fed6f0c6fec38c6c4677bb5b28a91c7e3",
       "sections": [
         "como-gana-plata-creditop",
         "quien-es-quien"
@@ -284,8 +284,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Services/VoucherService.php",
-      "commit": "da7f59d01def3ce08fae1cf79fa9c7d4c3c50550",
-      "blob": "65dcd6d98bc98a3be5b324b6ec8bf7da1c1f8294",
+      "commit": "35304e2e2a74d936b49e8b7c839926f4cc2570e0",
+      "blob": "90b586189f5ada63ac2df28276d07aa28679cf50",
       "sections": [
         "los-dos-vouchers"
       ]

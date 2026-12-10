@@ -20,7 +20,7 @@ import (
 
 const api = "http://127.0.0.1:5245"
 
-const usage = `bin/sabueso — encontrar comercios que no trabajan con CreditOp y su contacto para la propuesta
+const usage = `bin/sabueso — encontrar comercios que no trabajan con Creditop y su contacto para la propuesta
 
   bin/sabueso hunt [--country CO|PE] [--sector motorcycles] [--count 1] [--tries 3] [--min 5]
         busca en el registro mercantil los comercios del sector que encajan y no son clientes, los agrega y le
@@ -36,6 +36,9 @@ const usage = `bin/sabueso — encontrar comercios que no trabajan con CreditOp 
         en PE, una búsqueda de Claude)
   bin/sabueso list [--json]          los comercios que se siguen, con su contacto
   bin/sabueso sectors                los sectores que sabe buscar
+  bin/sabueso message <nombre|id>    el brief para escribir el mensaje de la primera conversación; con --channel,
+        --to y --body (o --body-file -) lo guarda, y --clear lo borra. Lo escribe Claude en la conversación con
+        Miguel; la app lo muestra con «Copiar». No le envía nada a nadie
 
 Sectores: dental · phones · home · appliances · motorcycles · cars · health
 `
@@ -48,7 +51,7 @@ func run(args []string) int {
 		return 0
 	}
 	switch args[0] {
-	case "hunt", "contact", "people", "find", "list", "sectors":
+	case "hunt", "contact", "people", "find", "list", "sectors", "message":
 	default:
 		fmt.Fprintf(os.Stderr, "sabueso: no conozco %q (bin/sabueso help)\n", args[0])
 		return 2
@@ -88,9 +91,15 @@ func run(args []string) int {
 		err = list(len(args) > 1 && args[1] == "--json")
 	case "sectors":
 		err = sectorsCmd()
+	case "message":
+		err = messageCmd(args[1:])
 	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "sabueso:", err)
+		var u usageErr
+		if errors.As(err, &u) {
+			return 2
+		}
 		return 1
 	}
 	return 0
@@ -155,9 +164,14 @@ func ensure() error {
 type contactT struct{ Channel, Value, Area, Fit, Source string }
 
 type company struct {
-	ID, Kind, Name, NIT, Sector, Region, Stage, Website, Email, Phone, HandedTo string
-	Points, Fit                                                                 int
-	Research                                                                    *struct {
+	ID, Kind, Name, NIT, Country, Sector, Region, Stage, Website, Email, Phone, HandedTo string
+	Points, Fit                                                                          int
+	FitWhy                                                                               []string
+	People                                                                               *struct {
+		People []struct{ Name, Role, Fit, Profile, Email, Phone, ContactSource string }
+	}
+	Message  *messageT
+	Research *struct {
 		Matched  bool
 		Website  string
 		Summary  string
@@ -167,11 +181,13 @@ type company struct {
 	}
 }
 
+type messageT struct{ To, Channel, Subject, Body, At string }
+
 type state struct {
 	Companies []company
 	Sectors   []struct {
-		ID, Name, Ticket string
-		Disbursed        int
+		ID, Name, Ticket, Industry string
+		Disbursed, Merchants       int
 	}
 }
 
@@ -365,7 +381,7 @@ func contactByID(id string) (bool, error) {
 		return false, err
 	}
 	if r.Client != "" {
-		fmt.Printf("  ya es comercio de CreditOp: %s\n", r.Client)
+		fmt.Printf("  ya es comercio de Creditop: %s\n", r.Client)
 		return false, nil
 	}
 	if r.Website != "" {

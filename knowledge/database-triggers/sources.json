@@ -1,0 +1,176 @@
+{
+  "version": 1,
+  "title": "La base por dentro: triggers de auditoría y de negocio",
+  "summary": "Los triggers de MySQL de la base creditop que no están en las migraciones sino en creditop-db-toolkit: por qué (error 1419, las migraciones los borran y el toolkit los repone), la auditoría por módulos (users, comercios, entidades, solicitudes: sólo UPDATE y DELETE, diferencial, alcance con comodín 0 y vacío = apagado), quién hizo el cambio (las variables @app_* que fijan SetAuditDbContext y SetBackofficeAuditActor en los dos monolitos, y por qué DB no prueba un acceso a mano), los triggers de negocio (disbursed_at, la entidad que desembolsó congelada, el hash de la sucursal, is_test, el outbox de CreditopX) y cómo medir qué está vivo en cada ambiente.",
+  "reviewedAt": "2026-12-03T14:13:41+00:00",
+  "sources": [
+    {
+      "repo": "creditop-db-toolkit",
+      "path": "README.md",
+      "commit": "f4dcb0795c09d7e320c1498bc8fc353b25c79d50",
+      "blob": "ab6f4c4739d6bdc2845c26c3d24e757dafece425",
+      "sections": [
+        "por-que-viven-fuera-de-las-migraciones",
+        "la-auditoria-de-cambios",
+        "quien-hizo-el-cambio",
+        "los-triggers-de-negocio",
+        "que-esta-vivo-en-un-ambiente"
+      ]
+    },
+    {
+      "repo": "creditop-db-toolkit",
+      "path": "modulos.json",
+      "commit": "84d1a81da74e6ebf53a6fbce83b723a5e61371f3",
+      "blob": "7d47905faf400fea51e5d3de4e8122368a0a45f9",
+      "sections": [
+        "la-auditoria-de-cambios"
+      ]
+    },
+    {
+      "repo": "creditop-db-toolkit",
+      "path": "reglas.json",
+      "commit": "791ad44510883e84c64e122b1f6b9a5b9dc2d13c",
+      "blob": "b245af596b2105af5f8cea958ad51b911b9d92e6",
+      "sections": [
+        "por-que-viven-fuera-de-las-migraciones",
+        "los-triggers-de-negocio"
+      ]
+    },
+    {
+      "repo": "creditop-db-toolkit",
+      "path": "reglas/user_requests_congela_desembolsada.sql",
+      "commit": "791ad44510883e84c64e122b1f6b9a5b9dc2d13c",
+      "blob": "67fb29a4128b10685a5d062fe1ac0b9bc1c48cf2",
+      "sections": [
+        "los-triggers-de-negocio"
+      ]
+    },
+    {
+      "repo": "creditop-db-toolkit",
+      "path": "reglas/allied_branches_congela_hash.sql",
+      "commit": "c7717612edb219af3e484f2a12a78bba080dc5e1",
+      "blob": "579356cd86052842442cc65403343d7146c70e1f",
+      "sections": [
+        "los-triggers-de-negocio"
+      ]
+    },
+    {
+      "repo": "creditop-db-toolkit",
+      "path": "reglas/trg_user_requests_is_test_bi.sql",
+      "commit": "791ad44510883e84c64e122b1f6b9a5b9dc2d13c",
+      "blob": "2880ab1364b434882b7ec5ab091fc4cbd0655d34",
+      "sections": [
+        "los-triggers-de-negocio"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "database/migrations/2026_09_28_100000_add_disbursed_lender_to_user_requests.php",
+      "commit": "482c6ef5781010d7e25b8565090229fa12d43560",
+      "blob": "b51db2c4e0dc7eb758da7f543afb3ec58b7d9a37",
+      "sections": [
+        "por-que-viven-fuera-de-las-migraciones"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "database/migrations/2026_11_16_120000_the_guarantee_insurance_per_million_nobody_charges_is_dropped.php",
+      "commit": "482c6ef5781010d7e25b8565090229fa12d43560",
+      "blob": "e9f25cfad9e5a7d03a04a00c7f59a5818e93d26e",
+      "sections": [
+        "por-que-viven-fuera-de-las-migraciones"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "app/Http/Middleware/SetAuditDbContext.php",
+      "commit": "f93eda30c1be6424fb813eed85f89b54ea7b11eb",
+      "blob": "2b3a1a2eee350f73c872825ad21f4b4fda69b7c0",
+      "sections": [
+        "quien-hizo-el-cambio"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "app/Http/Kernel.php",
+      "commit": "99c8c2ac13ed0906029237a23ef5bd3cf557c915",
+      "blob": "a6e4450877cfc2034d61d58176c8f1e8b470b085",
+      "sections": [
+        "quien-hizo-el-cambio"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Backoffice/App/Providers/RouteServiceProvider.php",
+      "commit": "17ec1cc9510234e8b5d898fc0a786ced598b4fd0",
+      "blob": "2f7cc78166edf995f194f8aab2c4db0df11635ee",
+      "sections": [
+        "quien-hizo-el-cambio"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Backoffice/App/Http/Middleware/SetBackofficeAuditActor.php",
+      "commit": "b128b8f10fec9bac5186ae2af32171efd1a2d5c6",
+      "blob": "fe5402c9fdd28d0cb254d90323f6cc96774409b7",
+      "sections": [
+        "quien-hizo-el-cambio"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "config/audit.php",
+      "commit": "49de4a6b528e4c9fa2b50af45d3717d412a89272",
+      "blob": "c43dd6d3d62ac951b46fafd5bf966a753d6791a4",
+      "sections": [
+        "por-que-viven-fuera-de-las-migraciones",
+        "quien-hizo-el-cambio"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Backoffice/App/Services/ApplicationStatusService.php",
+      "commit": "66f145fe7e51ec218e32c08bfdf503205df74915",
+      "blob": "d44319dee8d3303c1291b7860e3a9bf98a22c5ac",
+      "sections": [
+        "los-triggers-de-negocio"
+      ]
+    },
+    {
+      "repo": "legacy-application",
+      "path": "app/Http/Middleware/SetAuditDbContext.php",
+      "commit": "fafea809004c07360b1bab0d1720567594d5cf27",
+      "blob": "09c1be29e14bdcf9f1b178428ab1c2a9b7dcaaa8",
+      "sections": [
+        "quien-hizo-el-cambio"
+      ]
+    },
+    {
+      "repo": "legacy-application",
+      "path": "app/Http/Kernel.php",
+      "commit": "f0d74db0715910181cfa2dbdeaf11987eda1c53d",
+      "blob": "7dcd3ff7666bbd60d2e46ff4751f9f4e28b99eae",
+      "sections": [
+        "quien-hizo-el-cambio"
+      ]
+    },
+    {
+      "repo": "legacy-application",
+      "path": "app/Providers/AppServiceProvider.php",
+      "commit": "d35dfa7b07405058f3384bb5fa17deeb2eba389a",
+      "blob": "e1c2158339c9e022cc1086507eef0a93e0e2d4ac",
+      "sections": [
+        "quien-hizo-el-cambio"
+      ]
+    },
+    {
+      "repo": "legacy-application",
+      "path": "config/audit.php",
+      "commit": "fafea809004c07360b1bab0d1720567594d5cf27",
+      "blob": "e6bbcf0695b8af3ef6afed3fbd26987d0cc25d6a",
+      "sections": [
+        "quien-hizo-el-cambio"
+      ]
+    }
+  ]
+}

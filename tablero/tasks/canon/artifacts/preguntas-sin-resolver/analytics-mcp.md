@@ -6,4 +6,4 @@
 - las de Google Analytics del MCP oficial: resumen de cuentas, informes, tiempo real, embudos y conversiones;
 - las del catálogo de analítica de la app móvil, que no consultan nada afuera: dicen qué eventos existen, sus parámetros, las pantallas, los embudos y las reglas para analizarlos. El catálogo sale de `creditop_mobile` en `main-pro` y entra al servidor por un pull request de sincronización que revisa una persona.
 
-Corre en Google Cloud (Cloud Run, detrás de un balanceador con Cloud Armor), no en la cuenta de AWS de los monolitos. No toca las bases de CreditOp: para datos de solicitudes o créditos está la base; para lo que hizo el cliente en pantalla, PostHog.
+Corre en Google Cloud (Cloud Run, detrás de un balanceador con Cloud Armor), no en la cuenta de AWS de los monolitos. No toca las bases de Creditop: para datos de solicitudes o créditos está la base; para lo que hizo el cliente en pantalla, PostHog.

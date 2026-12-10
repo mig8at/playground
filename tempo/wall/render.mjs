@@ -16,15 +16,17 @@
 //   none  sólo dibuja y mide (con `--seconds`): cuánto tarda un cuadro.
 // Lo que no hace: no toca la base ni Redash (todo sale de la API), ni prende LEDs (eso es del puente).
 
-import { writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { createServer as createHttpServer } from 'node:http'
+import { createHash, timingSafeEqual } from 'node:crypto'
+import { fileURLToPath } from 'node:url'
 import { PANELS, buildChannel, RETIRED_MILESTONES } from '../src/led/panels.js'
 import { makeBuf } from '../src/led/engine.js'
 import { W, H, FRAME, png, term, keyMessage, deltaMessage } from './frames.mjs'
 
 function args(argv) {
-  const o = { api: 'http://127.0.0.1:5257', channel: 'tv', out: 'term', fps: 20, seconds: 0, at: 3, file: 'wall.png', bright: 100, port: 5258, http: 5259, host: '127.0.0.1', key: 2 }
+  const o = { api: 'http://127.0.0.1:5257', channel: 'tv', out: 'term', fps: 20, seconds: 0, at: 3, file: 'wall.png', bright: 100, port: 5258, http: 5259, host: '127.0.0.1', key: 2, 'token-file': fileURLToPath(new URL('../.data/wall-token', import.meta.url)) }
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i].replace(/^--/, ''), v = argv[i + 1]
     if (k === 'help' || k === 'h') o.help = true
@@ -42,6 +44,9 @@ const HELP = `tempo/wall/render.mjs: dibuja la pared LED de Tempo sin navegador.
   --http N                  con --out serve: los mismos cuadros por HTTP, para la pestaña Raspberry de Tempo (por defecto
                             5259, siempre en 127.0.0.1; 0 lo apaga)
   --key N                   con --out serve: un cuadro completo cada N segundos (por defecto 2)
+  --token-file RUTA         con --out serve: la clave que tiene que mandar un receptor por TCP (por defecto
+                            tempo/.data/wall-token, de \`make tempo-wall-token\`; TEMPO_WALL_TOKEN gana). Sin clave, la
+                            pared sólo se sirve en esta máquina
   --api URL                 la API de Tempo (por defecto http://127.0.0.1:5257)
   --fps N                   cuadros por segundo (por defecto 20)
   --seconds N               cuánto corre (0 = siempre; png sale solo)
@@ -112,6 +117,15 @@ function toBytes(b, bright) {
 // mismos mensajes salen también por HTTP (`GET /frames`, en 127.0.0.1:--http), porque el navegador no abre TCP. La
 // pestaña los arma igual que la Pi, así que muestra lo que llega por la red, no lo que dibuja la interfaz.
 // Sin nadie mirando no se dibuja: la pared servida no gasta máquina hasta que alguien se conecta.
+// la clave de la pared: TEMPO_WALL_TOKEN, o el archivo de `--token-file` (por defecto tempo/.data/wall-token, que arma
+// `make tempo-wall-token`). Sin ninguno, sin clave.
+function wallToken(o) {
+  if (process.env.TEMPO_WALL_TOKEN) return process.env.TEMPO_WALL_TOKEN.trim()
+  try { return readFileSync(o['token-file'], 'utf8').trim() || '' } catch { return '' }
+}
+// se comparan los resúmenes, de largo fijo, para que el tiempo no diga cuánto acertó
+const sameToken = (a, b) => timingSafeEqual(createHash('sha256').update(a).digest(), createHash('sha256').update(b).digest())
+
 function wallServer(o) {
   const clients = new Set()
   let prev = null, sinceKey = 0, sent = 0, sentAt = Date.now()
@@ -123,11 +137,31 @@ function wallServer(o) {
     onClose(bye)
     return c
   }
+  // LA CLAVE (2026-11-30): con clave, un receptor por TCP tiene que mandar primero «TEMPO-WALL <clave>\n» en 3 s; si
+  // no, se corta sin mandarle nada. Sin clave, el servidor no lee lo que llega, así que un receptor con clave también
+  // entra. Abierto a la red (`--host` que no es local) sin clave, no escucha: la pared son las cifras del día.
+  const token = wallToken(o)
+  const local = ['127.0.0.1', '::1', 'localhost'].includes(o.host)
   const server = createServer((sock) => {
     sock.setNoDelay(true)
-    join(sock, `${sock.remoteAddress}:${sock.remotePort}`, (bye) => { sock.on('close', bye); sock.on('error', bye) })
+    const peer = `${sock.remoteAddress}:${sock.remotePort}`
+    const enter = () => join(sock, peer, (bye) => { sock.on('close', bye); sock.on('error', bye) })
+    if (!token) { enter(); return }
+    let got = Buffer.alloc(0)
+    const timer = setTimeout(() => { log(`${peer} no mandó la clave: cortado`); sock.destroy() }, 3000)
+    const onData = (chunk) => {
+      got = Buffer.concat([got, chunk])
+      const nl = got.indexOf(10)
+      if (nl < 0 && got.length < 512) return
+      clearTimeout(timer); sock.off('data', onData)
+      if (nl >= 0 && sameToken(got.subarray(0, nl).toString('latin1'), `TEMPO-WALL ${token}`)) enter()
+      else { log(`${peer} mandó una clave que no es: cortado`); sock.destroy() }
+    }
+    sock.on('data', onData)
+    sock.on('error', () => clearTimeout(timer))
   })
-  server.listen(o.port, o.host, () => log(`sirviendo la pared en ${o.host}:${o.port} (un cuadro completo cada ${o.key} s)`))
+  if (!local && !token) log(`no abro ${o.host}:${o.port} sin clave (las cifras del día quedarían a la vista de la red): \`make tempo-wall-token\`; sigue sólo la pestaña`)
+  else server.listen(o.port, o.host, () => log(`sirviendo la pared en ${o.host}:${o.port} (un cuadro completo cada ${o.key} s${token ? ', con clave' : ''})`))
   // sin el puerto (otra pared servida ya lo tiene) sigue igual para la pestaña: `make tempo` la levanta sola y no debe
   // tumbar lo demás
   server.on('error', (e) => log(`no se pudo escuchar en ${o.host}:${o.port} (${e.message}): sin la Pi, sólo la pestaña`))

@@ -1,6 +1,6 @@
 package main
 
-// LA LÍNEA DE TIEMPO MÁS ALLÁ DEL MES (Miguel, 2026-11-27: «que vaya un año atrás o desde el origen de CreditOp»).
+// LA LÍNEA DE TIEMPO MÁS ALLÁ DEL MES (Miguel, 2026-11-27: «que vaya un año atrás o desde el origen de Creditop»).
 //
 // La memoria guarda 32 días (~40.000 solicitudes). Un año serían ~450.000 y desde el origen más de un millón: no vale la
 // pena tenerlos siempre. Para un momento más viejo, los paneles que salen de la memoria (ventas de hoy, intradía,

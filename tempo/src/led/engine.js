@@ -40,14 +40,14 @@ function text(b, s, x, y, k, c) {
   }
 }
 
-// Una paleta para todo el tablero: cifras en blanco cálido; el verde CreditOp como único acento (lo bueno, lo
+// Una paleta para todo el tablero: cifras en blanco cálido; el verde Creditop como único acento (lo bueno, lo
 // importante); un lavanda grisáceo para todas las etiquetas; rojo y amarillo suaves sólo para bajadas, alertas y
 // récords. «amber» quedó como nombre histórico: hoy es el verde del acento.
 const C = { amber:[5,213,135], white:[236,234,226], gray:[128,126,156], green:[5,213,135],
             red:[255,84,72], dred:[80,12,10], yellow:[255,206,84], teal:[40,200,175], dim:[34,34,46],
             pink:[255,110,170], blue:[90,150,255], amberDim:[22,105,74],
             hNeg:[128,126,156], hDev:[128,126,156], hCul:[128,126,156],
-            // marca CreditOp, del sistema de diseño del front: morado #4C39FF, verde #05D587, violeta #252256, verde claro #AFF248
+            // marca Creditop, del sistema de diseño del front: morado #4C39FF, verde #05D587, violeta #252256, verde claro #AFF248
             bP:[76,57,255], bP3:[135,122,255], bG:[5,213,135], bLG:[175,242,72], bV:[37,34,86], bVd:[16,14,40],
             bLav:[155,153,177], bTrack:[30,30,42] };   // lavanda = violet-200 #9B99B1, para etiquetas
 

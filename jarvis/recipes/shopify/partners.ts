@@ -8,7 +8,7 @@
 //   - pública: «Publicación en la Shopify App Store» / «Shopify App Store listing» (va a revisión)
 //   - de una app de pagos: «Estado de la app de pagos» + Development | Hidden | Generally Available
 
-/** La organización Partner de CreditOp (CREDITOP) y la del Dev Dashboard. */
+/** La organización Partner de Creditop (CREDITOP) y la del Dev Dashboard. */
 export const PARTNER_ORG = '4296643';
 export const DEV_ORG = '167881494';
 
