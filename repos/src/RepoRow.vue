@@ -2,7 +2,7 @@
      rama y abajo su consola. Sin botones (Miguel, 2026-12-10: «lo maneja un CLI por detrás; el botón sólo genera
      ruido»): el punto y los números en naranja dicen lo que importa. -->
 <template>
-  <div class="nav-row repo-row" :class="{ on: selected }" role="button" tabindex="0" :title="tooltip"
+  <div class="nav-row repo-row" :class="{ on: selected, expanded: expanded && (work.total || work.old) }" role="button" tabindex="0" :title="tooltip"
        @click="$emit('select')" @keydown.enter="$emit('select')">
     <!-- Las ramas del repo se pliegan como los archivos de una carpeta (Miguel, 2026-12-10): plegadas por defecto, la
          flecha las abre. Sin cuenta al lado: la flecha ya dice que hay algo adentro. -->

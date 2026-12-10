@@ -64,6 +64,11 @@ cambia los archivos debajo: antes de mover uno, mirá cuándo se tocó (`git ref
   rama se decide, en orden: **sigue a** `origin/<base>`; **su nombre termina** en `-<base>`; si no, **por su historia**:
   la base contra la que tiene menos commits propios (una rama de qa tiene contra main sus commits y los de qa que main
   no tiene). El title de la rama dice cuál regla fue.
+  - **Dibujadas como un grafo de git** (Miguel, 2026-12-10, con una imagen de referencia): de la bolita del repo baja
+    una línea y cada rama sale de ella con una curva hasta su bolita; las bolitas llevan relleno suave y un anillo del
+    color de su estado. Todo en `src/style.css` (`--dot-x` es dónde cae el centro de la bolita del repo: si cambia el
+    relleno de la fila o la flecha, las líneas se corren). Medido: la línea, la bolita del repo y la vertical del árbol
+    caen en el mismo píxel.
   - **Plegadas por defecto, como los archivos de una carpeta** (Miguel, 2026-12-10: «que se colapse para que quede
     más limpio y que por defecto esté todo colapsado»): la flecha a la izquierda del punto las abre; sólo la llevan los
     repos con ramas tuyas o PRs abiertos. Sin cuenta al lado del nombre: la flecha ya dice que hay algo adentro. Lo
