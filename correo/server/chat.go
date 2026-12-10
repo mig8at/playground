@@ -109,7 +109,35 @@ func ticketComment(body string) (author, text string, ok bool) {
 	if loc := htmlTailRe.FindStringIndex(text); loc != nil {
 		text = text[:loc[0]]
 	}
-	return author, strings.TrimSpace(text), true
+	return author, dropEcho(author, strings.TrimSpace(text)), true
+}
+
+// greetingRe: el saludo que abre un mensaje («Hi Juan,», «Hola Miguel, ¿cómo estás?»), con el nombre saludado.
+var greetingRe = regexp.MustCompile(`(?i)^(?:hi|hello|hey|dear|hola|buen[oa]s(?:\s+(?:días|tardes|noches))?|good\s+(?:morning|afternoon|evening))[\s,]+([\p{L}]+)`)
+
+var paragraphRe = regexp.MustCompile(`\n[ \t]*\n`)
+
+// dropEcho: un agente de Zendesk a veces pega arriba de su comentario el mensaje al que contesta (medido en VTEX, el
+// 2026-11-20: Juan empezó con «Hi Juan, We tried to open…», una copia del correo de Miguel, y abajo «Hi Miguel, good
+// afternoon…»). Si el comentario abre saludando a su propio autor, se corta hasta el primer párrafo que saluda a otro.
+// Si no hay un segundo saludo, queda entero: mejor la copia que perder lo que dijo.
+func dropEcho(author, text string) string {
+	words := strings.Fields(author)
+	if len(words) == 0 {
+		return text
+	}
+	first := fold(words[0])
+	m := greetingRe.FindStringSubmatch(strings.TrimSpace(text))
+	if m == nil || fold(m[1]) != first {
+		return text
+	}
+	paras := paragraphRe.Split(text, -1)
+	for i := 1; i < len(paras); i++ {
+		if g := greetingRe.FindStringSubmatch(strings.TrimSpace(paras[i])); g != nil && fold(g[1]) != first {
+			return strings.TrimSpace(strings.Join(paras[i:], "\n\n"))
+		}
+	}
+	return text
 }
 
 // unwrapForward: si el correo es un reenvío, separa la nota de quien reenvió, los datos del original y su texto.

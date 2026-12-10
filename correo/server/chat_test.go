@@ -132,3 +132,53 @@ func TestTranslationIsSavedPerMessageAndNotRepeated(t *testing.T) {
 		t.Fatalf("con otro texto, la guardada no vale: %v", missing)
 	}
 }
+
+// Un comentario de Zendesk que empieza pegando el mensaje al que contesta: queda sólo lo que dijo el agente.
+const ticketEchoBody = `Hello, miguel@example.com.
+
+Your request #1 has been updated. To add other comments, please reply to this email.
+
+----------------------------------------------
+
+Juan Pérez, Nov 20, 2026, 13:18 GMT-3
+
+Hi Juan,
+
+We tried to open the form, but we don't have access to it.
+
+Thanks,
+Miguel
+
+
+Hi Miguel, good afternoon.
+
+Apologies regarding this form. Let's handle this internally.
+
+Best regards.
+
+----------------------------------------------
+
+miguel@example.com, Nov 20, 2026, 13:06 GMT-3
+
+Hi Juan,
+
+We tried to open the form, but we don't have access to it.
+`
+
+func TestTicketCommentDropsTheEchoedMessage(t *testing.T) {
+	author, text, ok := ticketComment(ticketEchoBody)
+	if !ok || author != "Juan Pérez" {
+		t.Fatalf("autor: %q ok=%v", author, ok)
+	}
+	if !strings.HasPrefix(text, "Hi Miguel, good afternoon.") || strings.Contains(text, "We tried") {
+		t.Fatalf("quedó la copia:\n%s", text)
+	}
+	// Sin un segundo saludo, no se corta nada.
+	if got := dropEcho("Juan Pérez", "Hi Juan,\n\nNota para mí."); got != "Hi Juan,\n\nNota para mí." {
+		t.Fatalf("cortó sin otro saludo: %q", got)
+	}
+	// Un comentario que saluda a otro queda entero.
+	if got := dropEcho("Juan Pérez", "Hola Miguel,\n\nListo."); got != "Hola Miguel,\n\nListo." {
+		t.Fatalf("cortó uno normal: %q", got)
+	}
+}

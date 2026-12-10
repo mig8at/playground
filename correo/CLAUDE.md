@@ -41,7 +41,11 @@ Pedido de Miguel (2026-12-10): leer los trámites en inglés como un chat de Wha
   renglones, y las líneas «>»), sin la firma («-- ») y, en los avisos de ticket (el Zendesk de VTEX, el soporte de
   Shopify), sólo el comentario nuevo: va entre las dos primeras rayas largas, sin «Your request # has been updated» ni
   el historial entero que Zendesk repite abajo. **El autor de un aviso de ticket es el de la línea «Nombre, fecha»**: un
-  comentario tuyo hecho en la web del ticket llega desde Zendesk pero es tuyo (va a la derecha).
+  comentario tuyo hecho en la web del ticket llega desde Zendesk pero es tuyo (va a la derecha). ⚠ **Un agente
+  de Zendesk a veces pega arriba de su comentario el mensaje al que contesta** (Juan, el 20-nov: «Hi Juan, We tried to
+  open…», tu correo copiado, y abajo «Hi Miguel, good afternoon…»): se leía como si Juan hubiera dicho lo tuyo, y su
+  respuesta quedaba detrás de «Leer más». Si un comentario abre saludando a su propio autor, se corta hasta el primer
+  párrafo que saluda a otro (`dropEcho`); sin un segundo saludo, queda entero.
 - **«Respondiendo a…»**: arriba de la burbuja, una cita corta (dos renglones) del mensaje al que contesta; tocarla
   lleva a ese mensaje y lo resalta. Se decide por In-Reply-To si apunta al mensaje anterior o al último de la otra
   parte; si no, el último de la otra parte. ⚠ **Zendesk pone en In-Reply-To siempre el mismo correo tuyo viejo**
