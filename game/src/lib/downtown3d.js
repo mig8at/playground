@@ -248,7 +248,7 @@ function cierresMansarda(kit){const base=kit.pieces['Roof_SlateCornice_Center'];
  const geo=tris=>{const P=[],U=[];for(const t of tris)for(const k of [[0,1,2],[0,2,1]])for(const i of k){P.push(...t[i]);U.push(t[i][0]+t[i][2],t[i][1]);}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.computeVertexNormals();g.setIndex([...Array(P.length/3).keys()]);/* (con índice, como las del paquete: el balde lee geo.index —sin él, se caía la pizarra entera—) */return g;};
  const pieza=tris=>({...base,parts:[{...slate,geo:geo(tris)}]});
- kit.pieces[MANSARDA_CIERRE.mejilla]=pieza([[[0,0,0],[0,3,0],[0,3,-1]]]);
+ kit.pieces[MANSARDA_CIERRE.mejilla]=pieza([[[0,0,0],[0,3,-1],[0,0,-1]]]);/* (DEBAJO del faldón —2026-12-10, Miguel: «arregla esos de los techos de los dúplex»—: era el triángulo de DELANTE —del alero subía 3 m en el plano de la fachada— y asomaba como una cuña clara sobre el techo. La mejilla cierra el costado de la mansarda: del alero, a lo alto del faldón adentro, y abajo adentro) */
  kit.pieces[MANSARDA_CIERRE.hoya]=pieza([[[0,0,0],[0,3,-1],[-1,3,-1]],[[0,0,0],[-1,3,-1],[-1,3,0]]]);}
 
 // LA BARANDA DE BARROTES (2026-11-24, Miguel: «los balcones… los dejas como si fueran vidrios, de pronto por el estilo moderno;
