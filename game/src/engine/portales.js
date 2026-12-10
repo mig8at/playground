@@ -38,8 +38,10 @@ export function aberturasDe(bp){if(cache.has(bp))return cache.get(bp).aberturas;
   if(lv.level===0)(lv.doors||[]).forEach((d,di)=>{if(!d.street)return;const h=Math.abs(d.y0-d.y1)<1e-6,[a,b]=VANO.puerta,x=(d.x0+d.x1)/2,z=(d.y0+d.y1)/2;
    // (afuera: el lado de la puerta que no cae en el lote)
    const enL=(px,pz)=>(L.parts||[]).some(p=>px>p.x&&px<p.x+p.w&&pz>p.y&&pz<p.y+p.h),[nx,nz]=(h?[[0,1],[0,-1]]:[[1,0],[-1,0]]).find(([u,v])=>!enL(x+u*.6,z+v*.6))||[0,0];
-   const q=(lv.rooms||[]).find(r=>{const px=x-nx*.4,pz=z-nz*.4;return px>r.x-.01&&px<r.x+r.w+.01&&pz>r.y-.01&&pz<r.y+r.h+.01;});
-   out.push({tipo:'puerta',clave:`${L.id}:puerta:${di}`,lote:L.id,nivel:0,h,x,z,nx,nz,y0:base+a,y1:base+b,ancho:Math.hypot(d.x1-d.x0,d.y1-d.y0),cuarto:q?cuartoDe(lv,q):null});});}}
+   const px=x-nx*.4,pz=z-nz*.4,en=r=>px>r.x-.01&&px<r.x+r.w+.01&&pz>r.y-.01&&pz<r.y+r.h+.01;
+   const q=(lv.rooms||[]).find(en),pc=!q?(lv.corridor||[]).findIndex(en):-1;
+   const cuarto=q?cuartoDe(lv,q):pc>=0?{id:`0:p${pc}`,nivel:0,x0:lv.corridor[pc].x,x1:lv.corridor[pc].x+lv.corridor[pc].w,z0:lv.corridor[pc].y,z1:lv.corridor[pc].y+lv.corridor[pc].h}:null;
+   out.push({tipo:'puerta',clave:`${L.id}:puerta:${di}`,lote:L.id,nivel:0,h,x,z,nx,nz,y0:base+a,y1:base+b,ancho:Math.hypot(d.x1-d.x0,d.y1-d.y0),cuarto});});}}
  // (la planta: cada parte de cada edificio con su techo)
  const partes=[];for(const L of bp.lots||[])for(const p of L.parts||[])partes.push({lote:L.id,x0:p.x,x1:p.x+p.w,z0:p.y,z1:p.y+p.h,techo:subida(L)+(L.floors||1)*F});
  cache.set(bp,{aberturas:out,partes});return out;}
@@ -61,8 +63,10 @@ export function aberturasDeCasas(casas){const out=[];
  return out;}
 
 // ¿Está el punto (x, y, z), con su medio ancho r, en el campo de visión de la cámara?
+// (cuando la cámara cruza justo el umbral de un vano abierto, hondo <= 0,05 pero sigue dentro del radio r del vano: no se apaga)
 export function enVista(c,x,y,z,r=0){const cy=Math.cos(c.yaw),sy=Math.sin(c.yaw),cp=Math.cos(c.pitch||0),sp=Math.sin(c.pitch||0);
- const dx=x-c.x,dy=y-c.y,dz=z-c.z,hondo=-dx*sy*cp+dy*sp-dz*cy*cp;if(hondo<=.05)return false;
+ const dx=x-c.x,dy=y-c.y,dz=z-c.z,hondo=-dx*sy*cp+dy*sp-dz*cy*cp;if(hondo+r<=.05)return false;
+ if(hondo<=.05)return dx*dx+dy*dy+dz*dz<=(r+.15)*(r+.15);
  const lado=dx*cy-dz*sy,alto=dx*sy*sp+dy*cp+dz*cy*sp,tv=Math.tan((c.fov||75)*Math.PI/360),th=tv*(c.aspect||1);
  return Math.abs(lado)<=hondo*th+r&&Math.abs(alto)<=hondo*tv+r;}
 // ¿Llega el rayo de la cámara a la abertura sin pasar por otro edificio por debajo de su techo?

@@ -1,12 +1,12 @@
 // EL PASO DE CADA CUADRO: CAMINAR, ACCIONES Y AVISOS, fuera de la vista (cortado de DemoView.vue con harness/cortar-bloque.mjs, 2026-11-28).
 // crearPaso(X): X es lo que la vista le presta —cada X.nombre se lee (y, si lleva set, se cambia) al usarlo—; devuelve lo que la vista usa de acá.
-import {esMio} from '../../engine/concesionario.js';
 import * as THREE from 'three';
 import {ATERRIZAJE} from '../../engine/medidas.js';
 
 export function crearPaso(X){
 function step(dt){
  if(X.edificio.value||X.taller.value)return X.pasoEdificio(dt);
+ if(X.INMO_?.activa)return X.INMO_.paso(dt);/* (con el asesor o en el aire de la inmobiliaria, el jugador no camina) */
  if(X.drone.value)return X.droneStep(dt);
  // Las acciones (acciones3d.js): mientras dura una, el jugador no camina —caminar o E la terminan—; si no, cada 0,15 s,
  // el uso más cercano y su tecla.
@@ -14,7 +14,9 @@ function step(dt){
  if(X.acciones?.activa){X.acciones.update(dt,quiere);X.accionAlterna.value='';X.accionTexto.value=X.acciones.fase==='quieto'?'Levantarse':'';
   X.fps.step(dt,false,0);return;}
  if(X.acciones&&(X.accionReloj-=dt)<=0){X.accionReloj=.15;X.accionCerca=X.acciones.cerca();{const pu=X.puertaParaE();if(pu&&(!X.accionCerca||pu.d<.9))X.accionCerca={puerta:pu.p,texto:pu.p.abierta?(pu.p.garaje?'Cerrar el garaje':'Cerrar la puerta'):(pu.p.garaje?'Abrir el garaje':'Abrir la puerta')};}
-  {const cc=X.carroCerca();if(cc&&(!X.accionCerca||cc.d<1.6))X.accionCerca={carro:cc.x,texto:esMio(X.estado,cc.x.id)?`Tu ${cc.x.nombre}`:`Ver el ${cc.x.nombre} · ${X.plata(cc.x.precio)}`};}
+  {const as=X.INMO_?.cerca();if(as&&(!X.accionCerca||as.d<1.8))X.accionCerca={asesor:true,texto:`Hablar con el asesor de ${as.nombre}`};}/* (2026-12-06: la inmobiliaria) */
+  {const ca=X.casaParaE?.();if(ca&&(!X.accionCerca||ca.d<.9))X.accionCerca={casa:ca,texto:X.textoCasa(ca.propiedad)};}/* (2026-12-06: comprar en la puerta) */
+  {const cc=X.carroCerca();if(cc&&(!X.accionCerca||cc.d<1.6||X.accionCerca.u?.accion==='cortina'))/* (2026-12-06: en el salón, el carro le gana a la ventana —antes, junto a la vidriera, salía «Abrir la ventana» y no el carro—) */X.accionCerca={carro:cc.x,texto:`Ver el ${cc.x.nombre} · ${X.plata(cc.x.precio)}`};/* (los del salón nunca son tuyos: rotan —2026-12-06—; lo tuyo te lo entregan afuera) */}
   X.accionTexto.value=X.accionCerca?.texto||'';X.accionAlterna.value=(X.accionCerca?.cortina||X.accionCerca?.alterna)?.texto||'';}
  X.miraTexto.value=X.MIRA_.mirado?(X.MIRA_.mirado.puede?`Clic · pintar ${X.MIRA_.mirado.nombre}`:X.MIRA_.mirado.nombre[0].toUpperCase()+X.MIRA_.mirado.nombre.slice(1)+' · no es tuyo'):'';
  const f=new THREE.Vector3();X.camera.getWorldDirection(f);f.y=0;f.normalize();const r=new THREE.Vector3(-f.z,0,f.x);
@@ -49,7 +51,6 @@ function step(dt){
   }
  if(X.player.feet<=g){X.player.feet=X.player.ground&&g>X.player.feet?X.player.feet+(g-X.player.feet)*Math.min(1,dt*18):g;X.player.feet=Math.max(X.player.feet,g-.0001);X.player.vy=0;X.player.ground=true;}
  X.OCULTO_.fadeTo=1;X.fadeAvatar(1);X.fps.step(dt,moving,landed);
- X.actualizarVisibles();
  X.followCamera();
 }
 // Sólo dibujar lo que se ve (2026-10-16, engine/visibles.js): adentro de un edificio, de las fachadas de la ciudad sólo

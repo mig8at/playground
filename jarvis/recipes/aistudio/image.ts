@@ -6,9 +6,9 @@
 //
 // Pasos: un chat temporal con el modelo en la URL → «Images only» y la proporción, si se piden → el pedido → Run →
 // la imagen más grande del último turno, leída desde la página.
-// ⚠ SIN PROBAR DE PUNTA A PUNTA (2026-11-17): el primer intento contestó «Permiso denegado» para este modelo mientras
-// el texto andaba. Cómo se guarda la imagen (el `src` de la imagen del turno, leído con fetch en la página) falta
-// confirmarlo con una generación real.
+// (Probada de punta a punta el 2026-12-05, con AISTUDIO_WINDOW=aside: siete imágenes seguidas de 1024 × 1024, cada una en 7 a 8 s,
+// guardadas como JPG —la extensión la pone el formato que llega—. Una hoja de 3 × 3 da nueve dibujos de un pedido. El 2026-11-17 el
+// primer intento había contestado «Permiso denegado» para este modelo)
 //
 // Parámetros: --prompt "pedido" (o --file / stdin) · --out <archivo> (la extensión la decide el formato que llega) ·
 // --aspect <1:1|16:9|9:16|4:3|3:4…> · --only-images · --model (gemini-3.1-flash-lite-image) · --timeout <s> (300) ·

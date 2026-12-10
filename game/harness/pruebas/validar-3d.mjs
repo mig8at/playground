@@ -10,7 +10,11 @@
 //    que un cambio chico es normal; uno grande, se avisa;
 //  · ningún error de consola ni excepción en toda la corrida.
 // Con --fijar (o si no hay referencias) guarda las capturas y el presupuesto actuales.
-// Uso: node scripts/validar-3d.mjs [semilla=1] [--fijar] [--base=http://localhost:5181]
+// (2026-12-07: vuelve a correr. Desde que mycity archivó policías y ladrones —2026-11-22— esperaba la ronda —__demo.soc— y fijarHora, que
+//  ya no existen, y moría a los 240 s sin veredicto. Ahora abre la ciudad como las otras pruebas —/ciudad?lugar=bogota— y espera a que el
+//  juego esté listo —__demo.recuadro—; es de día de entrada; el dron se despega con V, como el jugador. Las referencias y el presupuesto
+//  eran de la Fuga del 2026-11-05: se fijaron de nuevo con la ciudad de hoy)
+// Uso: node harness/pruebas/validar-3d.mjs [semilla=1] [--fijar] [--base=http://localhost:5181]
 import {abrirNavegador} from './navegador.mjs';
 import {spawn} from 'node:child_process';import {existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs';import {fileURLToPath} from 'node:url';import {dirname,join} from 'node:path';
 
@@ -23,8 +27,8 @@ const anda=async u=>{try{return (await fetch(u,{signal:AbortSignal.timeout(1500)
 if(!base)base=await anda('http://localhost:5181/')?'http://localhost:5181':'';
 if(!base){propio=spawn(process.execPath,[join(aqui,'../../node_modules/vite/bin/vite.js'),'--port','5199','--strictPort'],{cwd:join(aqui,'../..'),stdio:'ignore'});base='http://localhost:5199';
  for(let k=0;k<100&&!(await anda(base+'/'));k++)await new Promise(r=>setTimeout(r,200));}
-const N=await abrirNavegador(),P=await N.abrir(`${base}/ciudad?jugadores=3&ciudad=${S}`);
-const listo=await P.evaluar(`new Promise(r=>{const t0=Date.now(),t=setInterval(()=>{const d=window.__demo;if(d?.world&&d.planoVista&&d.acciones&&d.soc){clearInterval(t);/* (de día: la ronda empieza a cualquier hora y la noche cambia toda la imagen; las referencias son a mediodía) */d.fijarHora(2,12);const st=document.createElement('style');st.textContent='.card{display:none!important}';document.head.appendChild(st);r(Date.now()-t0);}},300);})`,{tiempo:240000});
+const N=await abrirNavegador(),P=await N.abrir(`${base}/ciudad?lugar=bogota&jugadores=3&ciudad=${S}`);
+const listo=await P.evaluar(`new Promise(r=>{const t0=Date.now(),t=setInterval(()=>{const d=window.__demo;if(d?.world&&d.recuadro&&d.acciones){clearInterval(t);/* (de día: la ciudad abre de día —night en false— y las referencias son de día) *//* (en la captura, sólo el 3D: el panel de cuadros por segundo, el minimapa y los letreros cambian solos y ensuciaban la comparación) */const st=document.createElement('style');st.textContent='body *{visibility:hidden!important} canvas{visibility:visible!important}';document.head.appendChild(st);r(Date.now()-t0);}},300);})`,{tiempo:240000});
 // los lugares: posición y mirada, sacadas del plano (determinista por semilla)
 const lugares=await P.evaluar(`(()=>{const d=window.__demo,p=d.plan,w=d.world,sz=w.size,I=p.isla;
  const lote=I.cells.find(c=>c.lote&&c.manzana&&c.manzana!=='mirador'),L=p.lots.find(l=>l.levels.length>=3),r0=L.levels[0].rooms.slice().sort((a,b)=>b.w*b.h-a.w*a.h)[0];
@@ -38,16 +42,20 @@ const lugares=await P.evaluar(`(()=>{const d=window.__demo,p=d.plan,w=d.world,sz
 const pres=existsSync(PRES)?JSON.parse(readFileSync(PRES,'utf8')):{},nuevo={},med=[];
 for(const L of lugares){
  // ponerse en el lugar, dejar que se acomode (cámara, lo visible, el aclarado) y medir 60 cuadros
- const m=await P.evaluar(`(async()=>{const d=window.__demo,L=${JSON.stringify(L)},esDron=[...document.querySelectorAll('button')].some(b=>b.textContent.trim()==='Caminar');
-  if((L.modo==='dron')!==esDron)d.toggleDrone();
+ const m=await P.evaluar(`(async()=>{const d=window.__demo,L=${JSON.stringify(L)},esDron=!!window.__dron3d;
+  // (el dron, con su tecla —V—, como lo despega el jugador; el estado lo lleva la prueba: el botón sólo está con ?lab=1)
+  if((L.modo==='dron')!==esDron){for(const t of ['keydown','keyup'])window.dispatchEvent(new KeyboardEvent(t,{code:'KeyV'}));window.__dron3d=!esDron;}
   if(L.modo==='dron')d.fijarDron(L.x,L.y,L.z);else{const f=L.feet??d.world.floorAt?.(L.x,L.z,0)??0;Object.assign(d.player,{x:L.x,z:L.z,feet:L.modo==='pie'&&L.x>=0&&L.z>=0&&L.x<=d.world.size.w&&L.z<=d.world.size.h?f:d.island.ground(L.x,L.z,60),vy:0,ground:true});}
   d.euler.set(L.pitch,L.yaw,0,'YXZ');d.camera.quaternion.setFromEuler(d.euler);
   const cuadro=()=>new Promise(r=>requestAnimationFrame(r));// (200 cuadros para acomodarse: la cámara de atrás alarga y acorta su distancia de a poco —CAM_ALARGA— y trae la del lugar
   // anterior; con 40, el lugar «adentro» medía 4 o 6 millones según de dónde venía)
   for(let k=0;k<200;k++){if(L.modo==="dron")d.fijarDron(L.x,L.y,L.z);d.euler.set(L.pitch,L.yaw,0,'YXZ');d.camera.quaternion.setFromEuler(d.euler);await cuadro();}
-  const R=d.renderer;R.info.autoReset=false;const hs=[];let t0=performance.now();
-  for(let k=0;k<61;k++){R.info.reset();await cuadro();if(k)hs.push({tri:R.info.render.triangles,calls:R.info.render.calls});}
-  const ms=(performance.now()-t0)/61;R.info.autoReset=true;const md=a=>a.sort((x,y)=>x-y)[a.length>>1];
+  // (lo de cada cuadro se lee justo antes de que el juego vacíe el contador —demo/graficos.js lo lee y lo resetea al final del cuadro; leerlo
+  //  después del cuadro daba 0—)
+  const R=d.renderer,reset0=R.info.reset;let hs=[];R.info.reset=function(){hs.push({tri:this.render.triangles,calls:this.render.calls});return reset0.call(this);};
+  await cuadro();hs=[];let t0=performance.now();
+  for(let k=0;k<60;k++)await cuadro();
+  const ms=(performance.now()-t0)/60;R.info.reset=reset0;hs=hs.filter(h=>h.calls>0);const md=a=>a.sort((x,y)=>x-y)[a.length>>1];
   // (el promedio por cuadro: las sombras se rehacen un cuadro de cada dos —DemoView shadowTick— y cómo se reparte el costo
   // entre esos dos cuadros cambia de una carga a otra —4,0 + 4,4 o 2,2 + 6,2 millones—; la suma de los dos, no: 8,4)
   const prom=k=>Math.round(hs.reduce((a,h)=>a+h[k],0)/hs.length);
@@ -63,8 +71,8 @@ for(const L of lugares){
  if(FIJAR||!hay)writeFileSync(ruta,Buffer.from(png,'base64'));
  nuevo[L.n]={tri:m.tri,calls:m.calls};const tope=pres[L.n];
  const ej={lugar:L.n,triangulos:m.tri,llamadas:m.calls};
- // (2026-10-16, Miguel: «subí a la terraza y desaparecieron los edificios»: en la azotea se está afuera)
- if(L.afuera&&m.vis!=='afuera')falla('en la azotea el juego cree que se está adentro (apaga lo que no se ve desde adentro)',{...ej,vis:m.vis});
+ // (2026-10-16, Miguel: «subí a la terraza y desaparecieron los edificios»: en la azotea se está afuera —visKey «calle» desde el 2026-11; antes «afuera»—)
+ if(L.afuera&&m.vis!=='calle')falla('en la azotea el juego cree que se está adentro (apaga lo que no se ve desde adentro)',{...ej,vis:m.vis});
  if(cmp.unColor>.95)falla('captura vacía (un solo color en casi toda la pantalla)',{...ej,unColor:+cmp.unColor.toFixed(2)});
  if(tope&&!FIJAR){if(m.tri>tope.tri*PRESUPUESTO)falla('dibuja más triángulos que su presupuesto',{...ej,presupuesto:Math.round(tope.tri*PRESUPUESTO)});if(m.calls>tope.calls*PRESUPUESTO)falla('hace más llamadas de dibujo que su presupuesto',{...ej,presupuesto:Math.round(tope.calls*PRESUPUESTO)});}
  if(cmp.cambio!=null&&cmp.cambio>CAMBIO){const otra=join(REF,`${L.n}.actual.png`);writeFileSync(otra,Buffer.from(png,'base64'));falla('la captura cambió mucho contra la de referencia',{...ej,cambio:+(cmp.cambio*100).toFixed(1)+' %',actual:otra.split('/').slice(-2).join('/')});}

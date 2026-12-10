@@ -21,16 +21,18 @@ export function alturasDe(bp){if(cache.has(bp))return cache.get(bp);const {W,H}=
 // Un rayo desde (x, y, z) hacia (dx, dy, dz), unitario: el lote que lo tapa primero (o −1). Recorre la grilla de 6 m
 // casilla por casilla (DDA) y en cada una mira la altura más baja del rayo adentro.
 rayo.celdas=[];
-export function rayo(A,x,y,z,dx,dy,dz,salvo=-1,alcance=VISIBLES.alcance){const {W,H,lote,alto}=A;rayo.celdas.length=0;
+// (baja: cuánto menos sube —en m por m— la línea con que se cuentan las casillas bajo los árboles; 0, la del rayo: lo usa el abanico en el borde
+// de un techo —abanico parteE—)
+export function rayo(A,x,y,z,dx,dy,dz,salvo=-1,alcance=VISIBLES.alcance,baja=0){const {W,H,lote,alto}=A;rayo.celdas.length=0;
  // (2026-11-23: si arranca fuera de la grilla —la cámara en el monte o en la playa, mirando la ciudad—, avanza hasta donde
  // entra; antes devolvía «nada» en el primer paso y desde afuera no se veía ningún lote)
  let t00=0;if(x<0||z<0||x>=W*CELL||z>=H*CELL){let t0=0,t1=alcance;
   for(const [p,d,L] of [[x,dx,W*CELL],[z,dz,H*CELL]]){if(Math.abs(d)<1e-12){if(p<0||p>=L)return -1;continue;}let a=(0-p)/d,b=(L-p)/d;if(a>b)[a,b]=[b,a];t0=Math.max(t0,a);t1=Math.min(t1,b);}
   if(t0>=t1)return -1;t00=t0+1e-6;x+=dx*t00;y+=dy*t00;z+=dz*t00;alcance-=t00;if(y>VISIBLES.techo&&dy>=0)return -1;}
- const r=rayoAdentro(A,x,y,z,dx,dy,dz,salvo,alcance,W,H,lote,alto);if(r>=0)rayo.t+=t00;return r;}
-function rayoAdentro(A,x,y,z,dx,dy,dz,salvo,alcance,W,H,lote,alto){let cx=Math.min(W-1,Math.max(0,Math.floor(x/CELL))),cz=Math.min(H-1,Math.max(0,Math.floor(z/CELL)));
+ const r=rayoAdentro(A,x,y,z,dx,dy,dz,salvo,alcance,W,H,lote,alto,baja);if(r>=0)rayo.t+=t00;return r;}
+function rayoAdentro(A,x,y,z,dx,dy,dz,salvo,alcance,W,H,lote,alto,baja=0){const dyA=dy-baja;let cx=Math.min(W-1,Math.max(0,Math.floor(x/CELL))),cz=Math.min(H-1,Math.max(0,Math.floor(z/CELL)));
  const sx=Math.sign(dx),sz=Math.sign(dz),tdx=dx?Math.abs(CELL/dx):1e9,tdz=dz?Math.abs(CELL/dz):1e9;let tx=dx?((sx>0?(cx+1)*CELL-x:x-cx*CELL)/Math.abs(dx)):1e9,tz=dz?((sz>0?(cz+1)*CELL-z:z-cz*CELL)/Math.abs(dz)):1e9,t0=0;
- for(let n=0;n<400;n++){const t1=Math.min(tx,tz,alcance);if(cx<0||cz<0||cx>=W||cz>=H)return -1;const i=cz*W+cx,l=lote[i];if(Math.min(y+dy*t0,y+dy*t1)<VISIBLES.arbol)rayo.celdas.push(i);
+ for(let n=0;n<400;n++){const t1=Math.min(tx,tz,alcance);if(cx<0||cz<0||cx>=W||cz>=H)return -1;const i=cz*W+cx,l=lote[i];if(Math.min(y+dyA*t0,y+dyA*t1)<VISIBLES.arbol)rayo.celdas.push(i);
   if(l>=0&&l!==salvo){const ymin=Math.min(y+dy*t0,y+dy*t1);if(ymin<alto[i]){rayo.t=t0;rayo.x=x+dx*t0;rayo.z=z+dz*t0;return l;}}
   if(y+dy*t1>VISIBLES.techo&&dy>0||t1>=alcance)return -1;t0=t1;if(tx<tz){cx+=sx;tx+=tdx;}else{cz+=sz;tz+=tdz;}}
  return -1;}
@@ -76,11 +78,15 @@ export function visiblesDesde(bp,loteId,nivel,abiertas=null){const A=alturasDe(b
 // planta y el lote donde pega: la LINTERNA del mapa 2D, DemoView —2026-11-24, Miguel: «una lámpara que pongo en el piso… la luz
 // choca con las cajas y esconde las de los otros lados»—)
 function abanico(A,px,py,pz,base,a0,a1,E,salvo,lotes,celdas,alcance=VISIBLES.alcance,libres=null){const V=VISIBLES;
- const tira=(a,e)=>{const az2=base+a*Math.PI/180,el=e*Math.PI/180,c=Math.cos(el),l=rayo(A,px,py,pz,Math.cos(az2)*c,Math.sin(el),Math.sin(az2)*c,salvo,alcance);for(const ci of rayo.celdas)celdas.add(ci);if(l<0&&libres){const b=binDe(az2);if(el<libres[b])libres[b]=el;}if(abanico.traza&&e<=2)abanico.traza.push(l>=0?{a:az2,d:rayo.t*c,l}:{a:az2,d:alcance*c,l});if(l>=0){lotes.add(l);
+ const tira=(a,e,baja=0)=>{const az2=base+a*Math.PI/180,el=e*Math.PI/180,c=Math.cos(el),l=rayo(A,px,py,pz,Math.cos(az2)*c,Math.sin(el),Math.sin(az2)*c,salvo,alcance,baja);for(const ci of rayo.celdas)celdas.add(ci);if(l<0&&libres){const b=binDe(az2);if(el<libres[b])libres[b]=el;}if(abanico.traza&&e<=2)abanico.traza.push(l>=0?{a:az2,d:rayo.t*c,l}:{a:az2,d:alcance*c,l});if(l>=0){lotes.add(l);
    const hueco=1.5*rayo.t*Math.sin(V.fino*Math.PI/180)+2,c0=Math.floor((rayo.x-hueco)/CELL),c1=Math.floor((rayo.x+hueco)/CELL),r0=Math.floor((rayo.z-hueco)/CELL),r1=Math.floor((rayo.z+hueco)/CELL);
    for(let cz=r0;cz<=r1;cz++)for(let cx=c0;cx<=c1;cx++){if(cx<0||cz<0||cx>=A.W||cz>=A.H)continue;const m=A.lote[cz*A.W+cx];if(m>=0)lotes.add(m);}}
   return l;};
- const parteE=(a,e0,l0,e1,l1)=>{if(l0===l1||e1-e0<=V.fino)return;const em=(e0+e1)/2,lm=tira(a,em);parteE(a,e0,l0,em,lm);parteE(a,em,lm,e1,l1);};
+ // (EL BORDE DE UN TECHO —2026-12-07, validar-visibles: 140 casillas en un piso, a 170–200 m—: afinado hasta V.fino, entre el de abajo que
+ // pega y el de arriba que pasa, un rayo hasta V.fino más bajo también pasa sobre ese techo y sube menos: a 180 m, 2,4 m menos, y por ahí
+ // asomaban copas de árboles que no se contaban. El de arriba se tira otra vez contando las casillas con la pendiente del de abajo)
+ const borde=(a,e0,l0,e1,l1)=>{if(l0>=0&&l1<0)tira(a,e1,Math.sin(e1*Math.PI/180)-Math.sin(e0*Math.PI/180));};
+ const parteE=(a,e0,l0,e1,l1)=>{if(l0===l1)return;if(e1-e0<=V.fino){borde(a,e0,l0,e1,l1);return;}const em=(e0+e1)/2,lm=tira(a,em);parteE(a,e0,l0,em,lm);parteE(a,em,lm,e1,l1);};
  const parteA=(e,a0_,l0,a1_,l1)=>{if(l0===l1||a1_-a0_<=V.fino)return;const am=(a0_+a1_)/2,lm=tira(am,e);parteA(e,a0_,l0,am,lm);parteA(e,am,lm,a1_,l1);};
  const es=[];for(let e=E[0];e<=E[1];e+=E[2])es.push(e);let prev=null,ap=null;
  for(let a=a0;;a=Math.min(a1,a+V.azimut)){const fila=es.map(e=>tira(a,e));for(let k=1;k<es.length;k++)parteE(a,es[k-1],fila[k-1],es[k],fila[k]);
@@ -151,6 +157,11 @@ export function visiblesCalleExacta(bp,cam,margen=VISIBLES_CALLE.margen,alcance=
     piezas=P.piezas.map(([r0,r1])=>{let c=(r0+r1)/2-base;c-=Math.round(c/(2*Math.PI))*2*Math.PI;const h=(r1-r0)/2+1e-4;return [Math.max(a0,c-h),Math.min(a1,c+h)];}).filter(([x,y])=>y>x);}
    for(const [p0,p1] of piezas){if(p1<-ancho||p0>ancho)continue;const k0=Math.max(0,Math.floor((p0+ancho)/paso)),k1=Math.min(NB-1,Math.floor((p1+ancho)/paso));for(let b=k0;b<=k1;b++){if(elo<hor[b])hor[b]=elo;if(ehi>tope[b])tope[b]=ehi;}}}
   mascara=Float32Array.from(hor);}
+ // (VOLANDO ADENTRO —2026-12-07, Miguel: «viendo por la ventana de un penthouse en modo volar, al acercarme al balcón aparecía el edificio del
+ // fondo y después desaparecía»—: sin `adentro`, si la cámara queda dentro de un edificio y por debajo de su techo, sus otras casillas —un
+ // edificio ocupa varias— tapaban todo lo de afuera, y al pasar de una a otra se prendía y se apagaba. Ese edificio es el propio: sus casillas
+ // ni tapan ni se miran, como al caminar adentro; él se dibuja entero)
+ else{const ic=Math.floor(cz/CELL)*W+Math.floor(cx/CELL),gxc=Math.floor(cx/CELL),gzc=Math.floor(cz/CELL);if(gxc>=0&&gzc>=0&&gxc<W&&gzc<H&&lote[ic]>=0&&ojo<alto[ic]){propio=lote[ic];lotes.add(propio);}}
  // (los eventos: cada rumbo de cada casilla —para tapar, a la distancia por donde el rumbo SALE de ella; para ver, por donde ENTRA—,
  // en baldes de HORIZONTE.balde m; en un mismo balde va primero lo que se ve: se ve de más, nunca de menos)
  const BK=HORIZONTE.balde,NK=Math.ceil(alcance/BK)+2;let cap=1<<15,n=0,eK=new Int32Array(cap),eB=new Int32Array(cap),eE=new Float32Array(cap),eC=new Int32Array(cap),eD=new Float32Array(cap),eT=new Float32Array(cap);

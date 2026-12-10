@@ -59,10 +59,13 @@ function sinTitilar(C){const ejes=[['x','y','z'],['y','x','z'],['z','x','y']];
     if(ou>.002&&ov>.002&&a[k+'1']-a[k+'0']>3*SIN_TITILAR){a[k+l]+=sg*SIN_TITILAR;cambios++;}}}
   if(!cambios)break;}
  for(const c of C)delete c.muro;return C;}
-export function piezaLowPoly(nombre,M){return sinTitilar(piezaBase(nombre,M));}
+export const ARQUETIPOS=['ladrillo','piedra','metal'];
+export const PIEZA_ARQUETIPO=(nombre,arq)=>nombre+'@'+arq;
+export const arquetipoDe=(nombre,pared,familia=null)=>/Metal/.test(nombre)||pared==='MI_Trim_MetalConcrete'?'metal':ARQUETIPOS.includes(familia)?familia:/^Trim_Window/.test(nombre)||pared==='MI_Trim'?'piedra':'ladrillo';
+export function piezaLowPoly(nombre,M,arquetipo=null){return sinTitilar(piezaBase(nombre,M,arquetipo));}
 // (2026-11-21, lo encontró validar-fachada-piezas: el marco de madera del paquete mide 2,30 m y la pieza salía 15 cm de
 // cada lado de su módulo de 2 m, sobre los vecinos. Un marco de puerta va en UN módulo: su huella se recorta a ±1 m)
-function piezaBase(nombre,M){const out=[],X0=M.__x||[-1,1],X=/DoorFrame/.test(nombre)?[Math.max(-1,X0[0]),Math.min(1,X0[1])]:X0,Y=M.__y||[0,3],pared0=paredDe(M),pared=/FirstFloor_Window|DoorFrame/.test(nombre)&&pared0==='MI_Trim_MetalConcrete'?MURO:pared0,A=ACABADO,mol='MI_Trim',g0=M.MI_Glass,gx=g0?vidrioEnX(nombre,g0.min[0],g0.max[0]):null,g=g0&&!/^Door_\d$/.test(nombre)?{min:[gx[0],g0.min[1],g0.min[2]],max:[gx[1],Math.min(g0.max[1],VIDRIO_TOPE),g0.max[2]]}:g0;/* (el vidrio, hasta VIDRIO_TOPE —engine/fachada.js—: arriba, muro) */
+function piezaBase(nombre,M,arquetipo=null){const out=[],X0=M.__x||[-1,1],X=/DoorFrame/.test(nombre)?[Math.max(-1,X0[0]),Math.min(1,X0[1])]:X0,Y=M.__y||[0,3],pared0=paredDe(M),pared=/FirstFloor_Window|DoorFrame/.test(nombre)&&pared0==='MI_Trim_MetalConcrete'?MURO:pared0,A=ACABADO,mol='MI_Trim',g0=M.MI_Glass,gx=g0?vidrioEnX(nombre,g0.min[0],g0.max[0]):null,g=g0&&!/^Door_\d$/.test(nombre)?{min:[gx[0],g0.min[1],g0.min[2]],max:[gx[1],Math.min(g0.max[1],VIDRIO_TOPE),g0.max[2]]}:g0;/* (el vidrio, hasta VIDRIO_TOPE —engine/fachada.js—: arriba, muro) */
  const x0=X[0],x1=X[1],y0=Y[0],y1=Y[1];
  // (EL ZÓCALO CON BOTAGUAS —2026-12-03, mejoras-3d/edificios.md §5—: los últimos 8 cm se biselan hacia el muro en vez del escalón
  // cuadrado; sigue debajo de lo pintable)
@@ -81,6 +84,11 @@ function piezaBase(nombre,M){const out=[],X0=M.__x||[-1,1],X=/DoorFrame/.test(no
  // tapaba media ventana)
  if(/Column_(Bottom|Center|Top)|CornerColumn/.test(nombre)){const m=Object.keys(M).filter(k=>!k.startsWith('__')).sort((a,b)=>{const A_=M[a],B_=M[b];return (B_.max[1]-B_.min[1])*(B_.max[0]-B_.min[0])-(A_.max[1]-A_.min[1])*(A_.max[0]-A_.min[0]);})[0]||mol,h=COLUMNA.lado/2,e=.03;
   out.push({...caja(-h+e,h-e,y0,y1,-h+e,h-e,m),octo:true,abierto:true},{...caja(-h,h,y0,y0+.2,-h,h,m),octo:true},{...caja(-h,h,y1-.15,y1,-h,h,m),octo:true});return out;}/* (octogonal: lib/downtown3d.js octogono —mejoras-3d/edificios.md §3—) */
+ // (LAS COLUMNAS DE LA VIDRIERA —2026-12-07, Miguel: «en los locales pareciera como si tuvieras un pedazo de madera encima»—: la pieza del
+ // paquete enmarca la vidriera con dos columnas; su caja es la de la vidriera entera —2,14 × 2,34 m— y la regla de abajo la volvía un pilar
+ // macizo de ese tamaño, delante del vidrio. Son dos pilares delgados a los costados, y el vidrio con su película queda a la vista)
+ if(/FirstFloor_Window_Columns/.test(nombre)){const m=Object.keys(M).filter(k=>!k.startsWith('__'))[0]||mol,a=.12;
+  out.push(caja(x0,x0+a,y0,y1,z0,z1,m),caja(x1-a,x1,y0,y1,z0,z1,m));return out;}/* (desde el 2026-12-10 no se pone en ninguna vidriera —lib/town3d.js—; la pieza queda) */
  // la columna: un pilar liso con base y capitel, en la caja del original y del color de su material más grande
  if(/Column/.test(nombre)){const m=Object.keys(M).filter(k=>!k.startsWith('__')).sort((a,b)=>{const A_=M[a],B_=M[b];return (B_.max[1]-B_.min[1])*(B_.max[0]-B_.min[0])-(A_.max[1]-A_.min[1])*(A_.max[0]-A_.min[0]);})[0]||mol,e=.04;
   out.push(caja(x0+e,x1-e,y0,y1,z0+e,z1-e,m),caja(x0,x1,y0,y0+Math.min(.2,(y1-y0)/4),z0,z1,m),caja(x0,x1,y1-Math.min(.15,(y1-y0)/4),y1,z0,z1,m));return out;}
@@ -107,7 +115,7 @@ function piezaBase(nombre,M){const out=[],X0=M.__x||[-1,1],X=/DoorFrame/.test(no
   // módulo —la doble—, llega hasta el borde: no queda una franja de muro suelta, que titilaba con lo que hay en la junta)
   const W=M.__hueco??(PUERTA.calle-2*PUERTA.marco)/2,dx0=-W,dx1=W,top=PUERTA.alto,Fm=PUERTA.jamba(W);
   muro(out,x0,x1,y0,y1,pared,[dx0-Fm,dx1+Fm,y0,top+PUERTA.dintel]);
-  out.push(caja(dx0-Fm,dx0,y0,top,-.2,A.saliente,MARCO),caja(dx1,dx1+Fm,y0,top,-.2,A.saliente,MARCO),caja(dx0-Fm,dx1+Fm,top,top+PUERTA.dintel,-.2,A.dintel.sale,mol));
+  out.push(caja(dx0-Fm,dx0,y0,top,-.2,A.saliente,MARCO),caja(dx1,dx1+Fm,y0,top,-.2,A.saliente,MARCO),caja(dx0-Fm,dx1+Fm,top,top+PUERTA.dintel,-.2,A.saliente,MARCO));/* (el dintel de la puerta, NEGRO como el marco y a su ras —2026-12-10, Miguel: «las puertas tienen ese gris encima… ponle negro para que quede como el marco de las ventanas»—: antes del color de las molduras y salido 6 cm) */
   return out;}
  // con vidrio: el vano del vidrio, el marco, el alféizar y el dintel (o, en la planta baja, la vidriera con su zócalo)
  // (el vano: el vidrio más el marco, sin salirse de la pieza —en las vidrieras el vidrio llega casi al borde—)
@@ -117,16 +125,23 @@ function piezaBase(nombre,M){const out=[],X0=M.__x||[-1,1],X=/DoorFrame/.test(no
   // el marco (cuatro listones) y un parante al medio en las anchas
   out.push(caja(vano[0],vano[0]+F,vano[2],vano[3],-.2,A.saliente,MARCO),caja(vano[1]-F,vano[1],vano[2],vano[3],-.2,A.saliente,MARCO),caja(vano[0],vano[1],vano[3]-F,vano[3],-.2,A.saliente,MARCO),caja(vano[0],vano[1],vano[2],vano[2]+F,-.2,A.saliente,MARCO));
   if(gx1-gx0>=.9)out.push(caja((gx0+gx1)/2-.025,(gx0+gx1)/2+.025,gy0,gy1,-.12,-.06,MARCO));
-  if(vidriera){// el zócalo bajo la vidriera
-   if(vano[2]>y0+.05)zocalo(vano[0],vano[1],y0,Math.min(vano[2],A.zocalo));}/* (2026-11-28: sólo bajo la vidriera; a sus lados, pared lisa hasta el piso, que se pinta) */
-  else{const S=A.alfeizar,D=A.dintel,cx=v=>Math.max(x0,Math.min(x1,v));// el alféizar y el dintel, un poco más anchos que el vano (dentro de la pieza)
-   if(vano[2]-S.alto>=y0-1e-6)out.push(caja(cx(vano[0]-S.sobra),cx(vano[1]+S.sobra),vano[2]-S.alto,vano[2],-.2,S.sale,mol));
-   if(vano[3]+D.alto<=y1+1e-6)out.push(caja(cx(vano[0]-D.sobra),cx(vano[1]+D.sobra),vano[3],vano[3]+D.alto,-.2,D.sale,mol));}
+  if(vidriera){/* (sin zócalo bajo la vidriera desde el 2026-12-10: pared lisa hasta el suelo, que se pinta —engine/fachada.js VIDRIERA.pie—) */}
+  else{const arq=arquetipoDe(nombre,pared,arquetipo);
+   /* (SIN ALFÉIZAR NI DINTEL —2026-12-10, Miguel: «quitarle esas barras, como columnitas chiquitas, arriba y abajo de las ventanas… para dejar
+   más espacio al pixel art; la pared la podemos dejar lisa»—: la ventana es su vidrio y su marco. Se fueron el alféizar, el dintel, las
+   ménsulas, la tableta y, en las de metal, la visera y la aleta; engine/fachada-piezas.js huecosDeModulo deja de apartarles pared. Queda la
+   baranda francesa, que va dentro del vidrio) */
+    if(arq==='piedra'&&gy1-gy0>=.9){// baranda francesa en el tercio inferior del vidrio (en MARCO, todo ≥ 4 cm)
+     const alto=Math.min(.56,Math.max(.36,+((gy1-gy0)*.36).toFixed(2))),by0=gy0+.04,by1=by0+alto,rx0=Math.max(vano[0],gx0-.04),rx1=Math.min(vano[1],gx1+.04),nb=Math.max(2,Math.min(5,Math.round((gx1-gx0)/.28)));
+     out.push({...caja(rx0,rx1,by1-.04,by1,.05,.1,MARCO),extra:1},{...caja(rx0,rx1,by0,by0+.04,.05,.1,MARCO),extra:1});
+     for(let i=1;i<=nb;i++){const bx=gx0+(gx1-gx0)*i/(nb+1);out.push({...caja(bx-.02,bx+.02,by0+.04,by1-.04,.055,.095,MARCO),extra:1,caras:['px','nx','pz','nz']});}}
+   }
   out.push(caja(gx0,gx1,gy0,gy1,-.1,-.09,'MI_Glass'));return out;}
  // sin vidrio: el muro liso (con su zócalo en la planta baja, o el remate de arriba)
  muro(out,x0,x1,y0,y1,pared,null);
- if(/BottomTrim|FirstFloor_Wall/.test(nombre))zocalo(x0,x1,y0,A.zocalo);
- if(/TopTrim/.test(nombre))out.push(caja(x0,x1,y1-.25,y1,-.2,A.saliente,mol));
+ /* (sin zócalo en el muro —2026-12-10, Miguel: se veía como «viguitas» por tramos y tapaba lo pintable de la planta baja—: el muro va liso
+ hasta el suelo; queda el de debajo de la vidriera, que es parte de ella) */
+ /* (sin el remate de arriba —2026-12-10, «la pared la podemos dejar lisa»—: era un listón de 25 cm en lo alto del muro, sobre lo pintable) */
  return out;}
 
 // Las medidas de una pieza original, por material, desde sus partes {geo, mat} (en el navegador) o sus accesores (node)
@@ -161,3 +176,13 @@ export function marquesinaLowPoly(tipo){
 // material de muro, como la puerta doble (town3d lo pide con el de su fachada).
 export const VENTANAL=pared=>'LP_Ventanal_'+pared;
 export function ventanalLowPoly(pared,g){return piezaLowPoly('Window_Ventanal',{[pared]:{min:[-1,0,-.2],max:[1,3,0]},MI_Glass:{min:[g[0],g[2],-.1],max:[g[1],g[3],-.1]},__x:[-1,1],__y:[0,3]});}
+
+// LA ESCALINATA LOW POLY (2026-12-07, mejoras-3d/edificios.md §14): 3 peldaños limpios + 2 muretes laterales en rampa biselada
+// en altura normalizada 1 m (town3d escala sy = R; huella 2 × 1 m exacta a stoops). Reemplaza Stairs_Entrance_Concrete + Rails del MegaKit.
+export const ESCALINATA='LP_Escalinata';
+export function escalinataLowPoly(){
+ const out=[],n=3,dy=1/n,dz=1/n,z0=SIN_TITILAR;
+ for(let i=0;i<n;i++)out.push({...caja(-.84,.84,0,1-i*dy,z0+i*dz,(i+1)*dz,ZOCALO),caras:['py','pz']});
+ for(const [a,b] of [[-1,-.84],[.84,1]])
+  out.push({...caja(a,b,0,1.35,z0,1,'MI_Trim'),arriba:{z1:.28},caras:['px','nx','py','pz']});
+ return out;}

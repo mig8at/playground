@@ -280,7 +280,63 @@ function rematar(map){
    if(run>tramo&&glorieta.has(i)){const k=hLine[i]+'|'+vLine[i];if(usado.has(k)||libre.has(i))continue;
     usado.add(k);kind[i]=KC.kiosk;if(map.grid?.[Math.floor(i/W)])map.grid[Math.floor(i/W)][i%W]=1;remates.push({x:i%W,y:Math.floor(i/W)});run=0;}}}}
  map.remates=remates;}
-export function generateBlueprint({seed=1,team=3,parks=JUEGO.parques}={}){
+// LA INMOBILIARIA (2026-12-06, Miguel: «en cada ciudad abra un solo concesionario y una inmobiliaria… al entrar, un asesor de venta»): UNA
+// por ciudad, en el local sin giro más cerca del centro (con su letrero; adentro la atiende un asesor —views/demo/inmobiliaria.js—). Después de
+// armar todos los lotes: no cambia nada de lo demás (ni los muebles: el local ya estaba amoblado como tienda sin giro).
+export const INMOBILIARIA={nombres:['Inmobiliaria Horizonte','Finca Raíz Central','Inmobiliaria La Llave','Hogar Seguro','Inmobiliaria Altos']};
+function ponerInmobiliaria(lots,map,seed){const cx=map.W*CELL/2,cz=map.H*CELL/2;let mejor=null,dm=Infinity;
+ for(const L of lots){if(L.giro)continue;const qs=L.levels?.[0]?.rooms.filter(q=>q.type==='local')||[];if(!qs.length)continue;
+  const d=Math.min(...qs.map(q=>Math.hypot(q.x+q.w/2-cx,q.y+q.h/2-cz)));if(d<dm){dm=d;mejor=L;}}
+ if(!mejor)return null;mejor.giro='inmobiliaria';for(const q of mejor.levels[0].rooms)if(q.type==='local')q.giro='inmobiliaria';
+ const N=INMOBILIARIA.nombres;mejor.shopName=N[Math.floor(rng(mix(seed,mejor.id,78))()*N.length)];return mejor;}
+// UN SOLO CONCESIONARIO, CON VARIOS CARROS (2026-12-06, Miguel: «en cada ciudad abra un solo concesionario» y «al entrar, varios carros en
+// exhibición»): después de armar los lotes y de poner la inmobiliaria, el concesionario va en el lote cuyos locales de planta baja reciben más
+// carros —hasta CONCESIONARIO.carros; si empatan, el más cerca del centro—, sin tocar los gimnasios, las tiendas de ropa ni la inmobiliaria. Sus
+// locales se vacían y se acomodan los carros: lugares de largo × ancho, a `pared` m de las paredes, a `entre` m uno de otro y a `puerta` m de
+// cada puerta. Los concesionarios que había en otros lotes vuelven a ser tiendas sin giro: sin letrero, sin sus carros y con sus otros muebles
+// como los de cualquier tienda.
+export const CONCESIONARIO={carros:4,largo:5,ancho:2.2,pared:.45,entre:1.1,puerta:1.5,paso:.2,evita:['gimnasio','ropa','inmobiliaria']};
+function lugaresDeCarros(L,max=CONCESIONARIO.carros){const K=CONCESIONARIO,lv=L.levels?.[0];if(!lv)return [];const out=[];
+ for(const q of lv.rooms.filter(q=>q.type==='local')){if(out.length>=max)break;
+  const ds=lv.doors.filter(d=>[[d.x0,d.y0],[d.x1,d.y1]].every(([x,y])=>x>=q.x-.1&&x<=q.x+q.w+.1&&y>=q.y-.1&&y<=q.y+q.h+.1)).map(d=>[(d.x0+d.x1)/2,(d.y0+d.y1)/2]);
+  let mejor=[];for(const largoEnX of [true,false])for(const alReves of [false,true]){const w=largoEnX?K.largo:K.ancho,h=largoEnX?K.ancho:K.largo,puestos=[];
+   const xs=[],ys=[];for(let x=q.x+K.pared;x+w<=q.x+q.w-K.pared+1e-6;x+=K.paso)xs.push(x);for(let y=q.y+K.pared;y+h<=q.y+q.h-K.pared+1e-6;y+=K.paso)ys.push(y);if(alReves){xs.reverse();ys.reverse();}
+   for(const y of ys)for(const x of xs){if(puestos.length+out.length>=max)break;const r={x,y,w,h};
+    if(ds.some(([px,py])=>Math.hypot(Math.max(r.x-px,0,px-r.x-r.w),Math.max(r.y-py,0,py-r.y-r.h))<K.puerta))continue;
+    if(puestos.some(o=>r.x<o.x+o.w+K.entre&&o.x<r.x+r.w+K.entre&&r.y<o.y+o.h+K.entre&&o.y<r.y+r.h+K.entre))continue;puestos.push({...r,ry:largoEnX?-Math.PI/2:0,q});}
+   if(puestos.length>mejor.length)mejor=puestos;}
+  out.push(...mejor);}
+ return out.slice(0,max);}
+function ponerConcesionario(lots,map,seed){const K=CONCESIONARIO,cx=map.W*CELL/2,cz=map.H*CELL/2;
+ const lejos=L=>Math.min(...L.levels[0].rooms.filter(q=>q.type==='local').map(q=>Math.hypot(q.x+q.w/2-cx,q.y+q.h/2-cz)));
+ let queda=null,lugares=[],dq=Infinity;
+ for(const L of lots){if(K.evita.includes(L.giro)||!L.levels?.[0]?.rooms.some(q=>q.type==='local'))continue;const ls=lugaresDeCarros(L),d=lejos(L);
+  if(ls.length>lugares.length||(ls.length===lugares.length&&ls.length&&d<dq)){queda=L;lugares=ls;dq=d;}}
+ for(const L of lots){if(L===queda||L.giro!=='concesionario')continue;L.giro=null;delete L.shopName;for(const lv of L.levels){for(const q of lv.rooms)if(q.giro==='concesionario')delete q.giro;
+   lv.furniture=lv.furniture.filter(f=>!(f.kind==='vehiculo'&&f.giro==='concesionario'));for(const f of lv.furniture)if(f.giro==='concesionario')delete f.giro;}}
+ if(!queda||!lugares.length)return null;const lv=queda.levels[0],locales=lv.rooms.filter(q=>q.type==='local'),dentro=f=>locales.some(q=>f.x+f.w/2>q.x&&f.x+f.w/2<q.x+q.w&&f.y+f.h/2>q.y&&f.y+f.h/2<q.y+q.h);
+ if(queda.giro!=='concesionario'){queda.giro='concesionario';const N=SHOP_NAMES.concesionario;queda.shopName=N[Math.floor(rng(mix(seed,queda.id,79))()*N.length)];}
+ for(const q of locales)q.giro='concesionario';
+ lv.furniture=lv.furniture.filter(f=>!dentro(f));for(const r of lugares)lv.furniture.push({kind:'vehiculo',x:+r.x.toFixed(2),y:+r.y.toFixed(2),w:r.w,h:r.h,pc:false,ry:r.ry,rt:'local',giro:'concesionario'});
+ return queda;}
+// LA BASE Y LAS CAPAS (2026-12-07, Miguel: «¿podemos hacer que la semilla sea sólo para las edificaciones, calles, todo lo que realmente debería
+// quedarse estático para siempre?»). La ciudad se arma en dos partes:
+//  · LA BASE (generarBase): calles, manzanas, lotes, edificios, apartamentos, fachadas, la isla con sus casas y carreteras —lo que se compra,
+//    se pinta y se camina—. Una ciudad publicada la guarda el servidor y no la vuelve a generar con un motor nuevo (servidor/ciudades.mjs).
+//  · LAS CAPAS (CAPAS_PLANO, armarCapa): lo que va encima y puede mejorar sin mover nada de la base. Cada una con su azar, sus archivos (su
+//    versión es la firma de ellos, de lo que importan y de la base) y las capas de las que depende. Una capa no escribe en la base: lo mide
+//    harness/pruebas/validar-capas-base.mjs. Una capa nueva —los animales, los peces— es una fila más.
+// (medido antes de partirla: un número más de azar en la vegetación corría el 55 % de las plantas y el 35 % del equipamiento, y nada de la base)
+// generateBlueprint(args) = la base con todas sus capas: lo de siempre, para las pruebas y para armar la ciudad sin servidor.
+export const CAPAS_PLANO=[
+ {nombre:'naturaleza',archivos:['vegetacion.js'],depende:[],campos:['vegetacion'],armar:bp=>({vegetacion:plantar(bp)})},
+ // (el equipamiento esquiva los árboles; los contenedores, los árboles y el equipamiento; la pintura de la calle sale de las cebras)
+ {nombre:'calle',archivos:['equipamiento.js','contenedores.js','pintura.js'],depende:['naturaleza'],campos:['equipamiento','contenedores','pintura'],
+  armar:bp=>{const equipamiento=equipar(bp),con={...bp,equipamiento};return {equipamiento,contenedores:contenedoresDe(con),pintura:pinturaDe(con)};}}];
+// (una capa armada sobre la base y las capas de las que depende —sus campos ya puestos en bp—; devuelve sus campos, sin tocar bp)
+export function armarCapa(nombre,bp){const C=CAPAS_PLANO.find(c=>c.nombre===nombre);if(!C)throw Error('no hay capa '+nombre);return C.armar(bp);}
+export function generateBlueprint(args={}){const bp=generarBase(args);for(const C of CAPAS_PLANO)Object.assign(bp,C.armar(bp));return bp;}
+export function generarBase({seed=1,team=3,parks=JUEGO.parques}={}){
  // (la caché de distribuciones de muebles es por ciudad: compartida entre ciudades, una semilla daba ciudades distintas
  // según qué se había generado antes —y en el multijugador cada uno vería otra—; 2026-10-15)
  CATALOG.clear();
@@ -297,6 +353,7 @@ export function generateBlueprint({seed=1,team=3,parks=JUEGO.parques}={}){
  for(const L of lots){
   const stat=(x,y,level)=>{const st=statusAt(x,y,L.id);if(st==='medianera'&&level!=null&&lots[ownerAt(x,y)].floors<=level)return 'alto';return st;};
   buildLot(L,seed,stat);}
+ ponerInmobiliaria(lots,map,seed);ponerConcesionario(lots,map,seed);
  const count=(fn)=>lots.reduce((a,L)=>a+L.levels.reduce((b,lv)=>b+fn(lv),0),0);
  const stats={blocks:blocks.length,byUse:blocks.reduce((a,b)=>(a[b.use]=(a[b.use]||0)+1,a),{}),lots:lots.length,byType:lots.reduce((a,L)=>(a[L.type]=(a[L.type]||0)+1,a),{}),
   floors:lots.reduce((a,L)=>a+L.floors,0),corners:lots.filter(L=>L.shape==='L').length,units:count(lv=>(lv.units||[]).length),rooms:count(lv=>lv.rooms.length),doors:count(lv=>lv.doors.length),windows:count(lv=>lv.windows.length),
@@ -305,7 +362,7 @@ export function generateBlueprint({seed=1,team=3,parks=JUEGO.parques}={}){
 
  // (la vegetación y la playa, y el equipamiento urbano, 2026-10-15: vegetacion.js y equipamiento.js, cada uno con su
  // propio azar, sobre el plano ya armado)
- const bp={seed,team,map,blocks,lots,courts,stats,isla};bp.vegetacion=plantar(bp);bp.equipamiento=equipar(bp);bp.contenedores=contenedoresDe(bp);bp.pintura=pinturaDe(bp);pintar(bp);marcarMansardas(bp);bp.agrandado=agrandarDepartamentos(bp);bp.reparto=repartirPisos(bp);/* (2026-12-01: los cuartos comunes, el pasillo que sobra y los fondos de pasillo, a los apartamentos —engine/agrandar.js—; ANTES de abrirlos: abrirDepartamentos deja un vano de lado a lado entre todas las zonas de cada unidad, también las nuevas) */abrirDepartamentos(bp);duplexDe(bp);bp.libre=plantaLibre(bp);bp.colorUnico=unificarColores(bp);/* (2026-12-01: un apartamento, un color —engine/color.js—) *//* (2026-12-01: lo que no es apartamento, también sin divisiones —engine/duplex.js plantaLibre—) */bp.luz=luzJusta(bp);/* (2026-11-24: en cada departamento, el vidrio que pide la norma con margen —engine/luz.js—; el resto, muro para pintar) */refinarMuros(bp);amoblarAzoteas(bp);marcarHojas(bp);numerar(bp);bp.numeros=numerarPuertas(bp);/* (2026-11-24: cada puerta con su número —engine/numeros.js—) */cerrarCortinas(bp);
+ const bp={seed,team,map,blocks,lots,courts,stats,isla};/* (la vegetación, el equipamiento, los contenedores y la pintura de la calle —que antes se armaban aquí— son capas: CAPAS_PLANO) */pintar(bp);marcarMansardas(bp);bp.agrandado=agrandarDepartamentos(bp);bp.reparto=repartirPisos(bp);/* (2026-12-01: los cuartos comunes, el pasillo que sobra y los fondos de pasillo, a los apartamentos —engine/agrandar.js—; ANTES de abrirlos: abrirDepartamentos deja un vano de lado a lado entre todas las zonas de cada unidad, también las nuevas) */abrirDepartamentos(bp);duplexDe(bp);bp.libre=plantaLibre(bp);bp.colorUnico=unificarColores(bp);/* (2026-12-01: un apartamento, un color —engine/color.js—) *//* (2026-12-01: lo que no es apartamento, también sin divisiones —engine/duplex.js plantaLibre—) */bp.luz=luzJusta(bp);/* (2026-11-24: en cada departamento, el vidrio que pide la norma con margen —engine/luz.js—; el resto, muro para pintar) */refinarMuros(bp);amoblarAzoteas(bp);marcarHojas(bp);numerar(bp);bp.numeros=numerarPuertas(bp);/* (2026-11-24: cada puerta con su número —engine/numeros.js—) */cerrarCortinas(bp);
  // (2026-11-21: el plano lleva decidido qué va en cada módulo de cada fachada —engine/fachada-piezas.js—; el 3D lo lee)
  for(const L of lots)L.modulos=modulosDeFachada(bp,L);
  // (2026-11-22: el módulo de la esquina donde llega una fachada o medianera de 25 cm se recorta —su vano no queda detrás del muro—)

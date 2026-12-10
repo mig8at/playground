@@ -12,6 +12,14 @@ const N=+(process.argv[2]||2),S0=+(process.argv[3]||1),P=+(process.argv[4]||200)
 const fallas=new Map();const falla=(k,ej)=>{const f=fallas.get(k)||fallas.set(k,{n:0,ej:[]}).get(k);f.n++;if(f.ej.length<3)f.ej.push(ej);};
 const med={fuera:0,fueraTapados:0,afuera:0,puntos:0,rayos:0,pegan:0,lista:[],ms:[],total:0};
 for(let s=S0;s<S0+N;s++){const bp=generateBlueprint({seed:s,team:3}),A=alturasDe(bp),r=rng(s*131),{W,H,lote,alto}=A;
+ // (el primer lote que tapa el segmento (x0,y0,z0)→(x1,y1,z1), o −1: recorre las casillas que cruza en planta —sin saltarse ninguna— y en cada
+ //  una mira la altura más baja del segmento adentro —a la entrada si sube, a la salida si baja—)
+ const tapaSegmento=(x0,y0,z0,x1,y1,z1)=>{const dx=x1-x0,dz=z1-z0;let t0=0,t1=1;
+  for(const [o,dd,M] of [[x0,dx,W*CELL],[z0,dz,H*CELL]]){if(Math.abs(dd)<1e-12){if(o<0||o>M)return -1;continue;}let u=(0-o)/dd,v=(M-o)/dd;if(u>v)[u,v]=[v,u];t0=Math.max(t0,u);t1=Math.min(t1,v);}
+  if(t0>=t1)return -1;let ix=Math.max(0,Math.min(W-1,Math.floor((x0+dx*t0)/CELL))),iz=Math.max(0,Math.min(H-1,Math.floor((z0+dz*t0)/CELL)));/* (al entrar desde afuera, el punto de entrada cae a −1e-13 del borde: sin el max, floor daba −1 y no recorría nada) */const sx=Math.sign(dx),sz=Math.sign(dz);
+  const sig=(o,dd,i,sg)=>sg>0?((i+1)*CELL-o)/dd:sg<0?(i*CELL-o)/dd:Infinity;let tx=sig(x0,dx,ix,sx),tz=sig(z0,dz,iz,sz),t=t0;
+  while(t<t1&&ix>=0&&iz>=0&&ix<W&&iz<H){const tf=Math.min(tx,tz,t1),i=iz*W+ix;if(lote[i]>=0&&Math.min(y0+(y1-y0)*t,y0+(y1-y0)*tf)<alto[i])return lote[i];
+   t=tf;if(tx<tz){ix+=sx;tx=sig(x0,dx,ix,sx);}else{iz+=sz;tz=sig(z0,dz,iz,sz);}}return -1;};
  // (uno de cada cuatro puntos, AFUERA de la grilla —hasta 80 m: el monte, la playa—, mirando hacia cualquier lado)
  for(let p=0;p<P;){const fuera=r()<.25,x=fuera?-80+r()*(W*CELL+160):r()*W*CELL,z=fuera?-80+r()*(H*CELL+160):r()*H*CELL,cx=Math.floor(x/CELL),cz=Math.floor(z/CELL);
   const dentro=cx>=0&&cz>=0&&cx<W&&cz<H;if(fuera&&dentro||dentro&&lote[cz*W+cx]>=0)continue;p++;med.puntos++;if(!dentro)med.afuera++;
@@ -39,7 +47,9 @@ for(let s=S0;s<S0+N;s++){const bp=generateBlueprint({seed:s,team:3}),A=alturasDe
   for(let k=0;k<R/3;k++){const qx=-200+r()*(W*CELL+400),qz=-200+r()*(H*CELL+400),qy=r()*10;if(qx>=0&&qz>=0&&qx<W*CELL&&qz<H*CELL)continue;
    const ex=qx-x,ey=qy-cam.y,ez=qz-z,d=Math.hypot(ex,ey,ez),dh=Math.hypot(ex,ez);if(dh>ALCANCE||dh<1)continue;
    const da=Math.abs(Math.atan2(Math.sin(Math.atan2(ez,ex)-base),Math.cos(Math.atan2(ez,ex)-base)));if(da>hf)continue;med.fuera++;
-   let tapa=-1;for(let t=PASO;t<d;t+=PASO){const nx=x+ex/d*t,ny=cam.y+ey/d*t,nz=z+ez/d*t,ix=Math.floor(nx/CELL),iz=Math.floor(nz/CELL);if(ix<0||iz<0||ix>=W||iz>=H)continue;const i=iz*W+ix;if(lote[i]>=0&&ny<alto[i]){tapa=lote[i];break;}}
+   // (exacto, casilla por casilla —2026-12-07—: a pasos de 25 cm el rayo se saltaba la punta de una esquina —19 cm del lote 72 de la ciudad 1,
+   //  a 5,5 m de la cámara— y daba por visible algo que la esquina tapa entero; la falla era de la prueba, no del motor)
+   const tapa=tapaSegmento(x,cam.y,z,qx,qy,qz);
    if(tapa>=0){med.fueraTapados++;continue;}const top=qy+r()*8;if(!deFuera(qx,qz,top))falla('algo de afuera que se ve desde la calle se da por tapado (no se dibujaría)',{semilla:s,cam:[+x.toFixed(1),cam.y,+z.toFixed(1),+cam.yaw.toFixed(3)],punto:[+qx.toFixed(1),+qy.toFixed(1),+qz.toFixed(1)],alto:+top.toFixed(1)});}}
  med.total+=bp.lots.length;}
 const q=(a,p)=>{const b=[...a].sort((x,y)=>x-y);return b[Math.floor(p*(b.length-1))];};

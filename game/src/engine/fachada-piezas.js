@@ -113,14 +113,14 @@ export function huecosDeModulo(m){const R=RECORTE(m),rx=x=>R?R.d+x*R.e:x,cl=(v,a
  const vidrioDe=m.tipo==='ventana'||m.tipo==='doble'?vidrioCrudo(m):m.tipo==='terraza'&&m.pieza!==TERRAZA.paso?VIDRIO_PIEZA[m.pieza]:null;
  if(!vidrioDe){const v=vanoSinRecorte(m);return v?[[rx(v[0]),rx(v[1]),v[2],v[3]]]:[];}
  const g=vidrioDe,x1=m.tipo==='doble'?3:1,F=ACABADO.marco,S=ACABADO.alfeizar,D=ACABADO.dintel,V=[g[0]-F,g[1]+F,g[2]-F,g[3]+F];
- const out=[V,[V[0]-S.sobra,V[1]+S.sobra,V[2]-S.alto,V[2]],[V[0]-D.sobra,V[1]+D.sobra,V[3],V[3]+D.alto]];
+ const out=[V];/* (sólo el vidrio con su marco: sin alféizar ni dintel desde el 2026-12-10 —lib/fachada3d.js—; esa pared se pinta) */void S;void D;
  return out.map(r=>[rx(cl(r[0],-1,x1)),rx(cl(r[1],-1,x1)),cl(r[2],0,3),cl(r[3],0,3)]).filter(r=>r[1]-r[0]>.005&&r[3]-r[2]>.005);}
 export function vanoDeModulo(m){const v=vanoSinRecorte(m),R=RECORTE(m);return v&&R?[R.d+v[0]*R.e,R.d+v[1]*R.e,v[2],v[3]]:v;}
 function vanoSinRecorte(m){const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
  if(m.tipo==='ventana'||m.tipo==='doble'){const g=vidrioCrudo(m),x1=m.tipo==='doble'?3:1;return g?[cl(g[0]-CERCO.lado,-1,x1),cl(g[1]+CERCO.lado,-1,x1),cl(g[2]-CERCO.abajo,0,3),cl(g[3]+CERCO.arriba,0,3)]:[-1,x1,.3,2.8];}
  if(m.tipo==='puerta')return PUERTA_VANO[m.pieza]||[-1,1,0,3];
  if(m.tipo==='puerta_doble'){const a=cl(PUERTA.doble.ancho/2+PUERTA.jamba(PUERTA.doble.ancho/2),0,1);return [-a,a,0,PUERTA_DOBLE_ALTO];}
- if(m.tipo==='vidriera')return [-1+VIDRIERA.muro,1-VIDRIERA.muro,0,3];/* (2026-11-28: con su pared a los lados —fachada.js VIDRIERA—, que se pinta) */
+ if(m.tipo==='vidriera')return [-1+VIDRIERA.muro,1-VIDRIERA.muro,VIDRIERA.pie,VIDRIERA.techo];/* (hasta el borde de arriba de su marco, no hasta el piso de arriba —2026-12-10—) *//* (desde el 2026-12-10, desde su pie: sin zócalo, la pared de abajo se pinta) *//* (2026-11-28: con su pared a los lados —fachada.js VIDRIERA—, que se pinta) */
  if(m.tipo==='porton')return [-1,1,0,3];
  // (2026-11-22, Miguel: «esto debería ser lineal, sin sobreposiciones: ¿por qué el morado baja más de su planta?»: el
  // balcón ocupaba desde −0,15 —el canto de su losa— y se metía 15 cm en el piso de abajo. La losa sale hacia afuera, delante

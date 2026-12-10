@@ -1,2 +1,6 @@
 /datos/
 /public/cubo-visibles.html
+/harness/pruebas/.planos/
+/harness/pruebas/.perfil-navegador/
+/harness/pruebas/referencias/*.actual.png
+/harness/pruebas/.tiempos/

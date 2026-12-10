@@ -3,7 +3,7 @@
 import {CARRETERA,CELL,ISLA_GEN,rng,mix,TYPES} from '../../blueprint.js';
 import {LADERA,CALLE,ENCIERRO,ALTURA,ESCALINATA,TERRAZA} from '../../medidas.js';
 import {HOGAR_PESO,planHogar} from '../../hogar.js';
-import {randomHouse,planHouse} from '../../vivienda.js';
+import {randomHouse,planHouse,aplicarEstiloDuplex} from '../../vivienda.js';
 import {mascaraRebaje} from '../../isla.js';
 
 export function crearCarreteras(V_){
@@ -386,8 +386,10 @@ const angC=CL.map(c=>angOf(c.x,c.y));
    for(const [s0,s1] of tramos){if(s1-s0<7)continue;const elegidas=[];let libre=s1-s0;
     {for(let k=0;k<4;k++){let c=null;for(let t=0;t<10&&!c;t++){const sp=randomHouse(r3,{...V_.CASA_MODERNA,hogar:planHogar(familia(),{variant:Math.floor(r3()*4)}),garaje:'no'}),pl=planHouse(sp);if(pl.w<=libre-(elegidas.length?3:0)&&pl.d<=fondoMax)c={spec:pl.spec,w:pl.w,d:pl.d};}
       if(!c)break;elegidas.push(c);libre-=c.w+(elegidas.length>1?3:0);if(r3()<.15)break;}}
-    if(!elegidas.length)continue;const total=elegidas.reduce((a,c)=>a+c.w,0)+gap*(elegidas.length-1);let u=s0+(s1-s0-total)/2;
-    for(const c of elegidas){const along=u+c.w/2,depth=borde+hacia*(2.5+c.d/2);casas.push(c.spec?{spec:c.spec,x:vert?along:depth,z:vert?depth:along,ry,nivel:M.lv,w:c.w,d:c.d,manzana:M.key,frente:M.front}:{modelo:c.m,interior:c.interior,paleta:(c.paletas||CASAS_PALETAS)[Math.floor(r3()*(c.paletas||CASAS_PALETAS).length)],pisos:c.pisos,x:vert?along:depth,z:vert?depth:along,ry,nivel:M.lv,w:c.w,d:c.d,manzana:M.key,frente:M.front});u+=c.w+gap;}}}
+    if(!elegidas.length)continue;const total=elegidas.reduce((a,c)=>a+c.w,0)+gap*(elegidas.length-1);let u=s0+(s1-s0-total)/2,antes=null;
+    // (2026-12-06, los estilos dúplex —vivienda.js STYLES—: el de cada casa sale de su lugar, sin gastar r3, y no repite el de al lado)
+    for(const c0 of elegidas){const along=u+c0.w/2,depth=borde+hacia*(2.5+c0.d/2),c=c0.spec?{...c0,spec:aplicarEstiloDuplex(c0.spec,mix(V_.seed,Math.round(along*10),Math.round(depth*10),4219),antes)}:c0;if(c.spec)antes=c.spec.estilo;
+     casas.push(c.spec?{spec:c.spec,x:vert?along:depth,z:vert?depth:along,ry,nivel:M.lv,w:c.w,d:c.d,manzana:M.key,frente:M.front}:{modelo:c.m,interior:c.interior,paleta:(c.paletas||CASAS_PALETAS)[Math.floor(r3()*(c.paletas||CASAS_PALETAS).length)],pisos:c.pisos,x:vert?along:depth,z:vert?depth:along,ry,nivel:M.lv,w:c.w,d:c.d,manzana:M.key,frente:M.front});u+=c.w+gap;}}}
   // ---- El eje que sube (2026-10-15) ----
   // De las calles que salen de la ciudad hacia el monte, la que sube más anillos de la ladera (a igualdad, una avenida, y
   // la más centrada en su lado del muro) es el eje: sigue más arriba de la ladera urbanizada como escalinata

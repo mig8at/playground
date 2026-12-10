@@ -15,7 +15,7 @@ import {ref,reactive,computed,onMounted,onBeforeUnmount,watch} from 'vue';
 import {useRoute} from 'vue-router';
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
-import {DISENOS,NIVELES,AUTOS_DETALLE,geometriaAuto,pixelesAuto,nivelAuto,disenoDe,materialVidrio,VIDRIO} from '../lib/autos3d.js';
+import {DISENOS,NIVELES,AUTOS_DETALLE,geometriaAuto,pixelesAuto,nivelAuto,disenoDe,materialVidrio,materialPintura,materialFijo,VIDRIO} from '../lib/autos3d.js';
 import {GRAFITI} from '../engine/grafiti.js';
 import {calcasAuto,almacen} from '../lib/calcas3d.js';
 
@@ -43,9 +43,9 @@ function alPuntero(e){if(!pintando.value)return;if(e.type==='pointerdown'&&e.but
 function borrarTodo(){calcas?.borrar();contar();guardar();}
 const CAP=48;
 
-function armarMallas(){matVidrio=materialVidrio();for(const d of DISENOS)for(let n=0;n<NIVELES;n++){const g=geometriaAuto(d.id,n),
-  pin=new THREE.InstancedMesh(g.pintura,new THREE.MeshStandardMaterial({color:'#fff',vertexColors:true,roughness:.42,metalness:.25}),CAP),
-  fij=new THREE.InstancedMesh(g.fijo,new THREE.MeshStandardMaterial({color:'#fff',vertexColors:true,roughness:.35,metalness:.1}),CAP);
+function armarMallas(){matVidrio=materialVidrio();const mPin=materialPintura(),mFij=materialFijo();for(const d of DISENOS)for(let n=0;n<NIVELES;n++){const g=geometriaAuto(d.id,n),
+  pin=new THREE.InstancedMesh(g.pintura,mPin,CAP),
+  fij=new THREE.InstancedMesh(g.fijo,mFij,CAP);
   const vid=new THREE.InstancedMesh(g.vidrio,matVidrio,CAP);vid.renderOrder=2;
   for(const m of [pin,fij,vid]){m.castShadow=m!==vid;m.receiveShadow=true;m.frustumCulled=false;m.count=0;scene.add(m);}pin.setColorAt(0,new THREE.Color());mallas.set(d.id+':'+n,{pin,fij,vid});}}
 // (los autos de cada modo: diseño, lugar, rumbo y color)

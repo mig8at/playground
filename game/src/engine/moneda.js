@@ -7,7 +7,9 @@
 //    con clave—: que votarse con nombres inventados no pague;
 //  · lo de adentro (privado) no paga: nadie lo ve. Dejar una propiedad no devuelve lo pagado.
 // El saldo es la suma de los movimientos (servidor/pintura.mjs): nada se guarda como un número suelto que se pueda desfasar. Puro.
-export const MONEDA={porPared:1500,porLike:500,cadaHoras:24,simbolo:'$'};
+export const MONEDA={porPared:1500,porLike:500,cadaHoras:24,simbolo:'$',inicial:100000};
+// (inicial —2026-12-06, Miguel: «hazlo así», un saldo de inicio para el primer carro—: lo que tiene cada jugador en cada ciudad antes de
+// cualquier movimiento; el saldo es inicial + la suma de sus movimientos —servidor/pintura.mjs—)
 export const dinero=n=>MONEDA.simbolo+' '+Math.round(n||0).toLocaleString('es-CO');
 // ¿alcanza para comprar? → null si sí, o la razón
 export const razonParaNoComprar=(precio,saldo)=>!(precio>0)?'Esa propiedad no se vende.':saldo<precio?`Te faltan ${dinero(precio-saldo)}: cuesta ${dinero(precio)} y tienes ${dinero(saldo)}.`:null;

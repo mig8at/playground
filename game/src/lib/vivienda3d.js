@@ -14,6 +14,7 @@ import {planHouse,houseColor} from '../engine/vivienda.js';
 import {plantInstances} from './nature3d.js';
 import {kitModel} from './objetos3d.js';
 import {LOWPOLY,VIDRIO} from './downtown3d.js';
+import {PALETA} from '../engine/medidas.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {TEXTURAS3D} from './texturas3d.js';
 
@@ -71,25 +72,60 @@ export function createHouses(items,{kit=null,shadows=true}={}){
  const buf={},bufDe=(k,t)=>{const kk=k+'|'+t+'|'+casaAhora;return buf[kk]||(buf[kk]={p:[],n:[],c:[],u:[]});};
  const col=new THREE.Color();
  for(const h of houses){casaAhora=h.i;const {c,s}=h,W=(lx,ly,lz)=>[h.x+lx*c+lz*s,h.y+ly,h.z-lx*s+lz*c],N=(nx,ny,nz)=>[nx*c+nz*s,ny,-nx*s+nz*c];
-  const tri=(B,a,b,d,n,ua,ub,ud)=>{for(const v of [a,b,d])B.p.push(...v);for(let i=0;i<3;i++){B.n.push(...n);B.c.push(col.r,col.g,col.b);}B.u.push(...ua,...ub,...ud);};
-  for(const b of h.plan.boxes){if(b.ventana!=null||b.mueble)continue;/* (el vidrio de una ventana y los muebles, aparte: más abajo) */const B=bufDe(MATS[b.cat]?b.cat:'liso',h.t);col.set(b.color);const {x0,x1,y0,y1,z0,z1}=b,k=1/3;
+  // (2026-12-07, mejoras-3d/casas.md §1: AO falso por altura y micro-contraste direccional por vértice —0 tris, 0 draw calls—)
+  const tri=(B,a,b,d,n,ua,ub,ud,k=[1,1,1])=>{const vs=[a,b,d];for(let i=0;i<3;i++){B.p.push(...vs[i]);B.n.push(...n);B.c.push(Math.min(1,col.r*k[i]),Math.min(1,col.g*k[i]),Math.min(1,col.b*k[i]));}B.u.push(...ua,...ub,...ud);};
+  const addBox=(cat,hex,x0,x1,y0,y1,z0,z1)=>{const B=bufDe(cat,h.t);col.set(hex);
+   const F=[[[x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[1,0,0]],[[x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0],[-1,0,0]],
+    [[x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[x0,y1,z0],[0,1,0]],[[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1],[0,-1,0]],
+    [[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1],[0,0,1]],[[x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0],[0,0,-1]]];
+   for(const [a,bb,cc,d,n] of F){if(n[1]<0&&y0<=.05)continue;const nn=N(...n),fd=n[1]<-.5?.76:n[1]>.5?1.04:(Math.abs(n[0])>.5?.97:1.02);
+    tri(B,W(...a),W(...bb),W(...cc),nn,[0,0],[1,0],[1,1],[fd,fd,fd]);tri(B,W(...a),W(...cc),W(...d),nn,[0,0],[1,1],[0,1],[fd,fd,fd]);}};
+  for(const b of h.plan.boxes){if(b.ventana!=null||b.mueble)continue;/* (el vidrio de una ventana y los muebles, aparte: más abajo) */const cat=MATS[b.cat]?b.cat:'liso',B=bufDe(cat,h.t);col.set(b.color);const {x0,x1,y0,y1,z0,z1}=b,k=1/3;
+   const conAO=cat!=='cielo'&&cat!=='farol'&&cat!=='vidrio',aoY=vy=>conAO&&vy<.42?.86+.14*Math.max(0,vy)/.42:1;
    const F=[[[x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[1,0,0],'z'],[[x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0],[-1,0,0],'z'],[[x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[x0,y1,z0],[0,1,0],'y'],
     [[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1],[0,-1,0],'y'],[[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1],[0,0,1],'x'],[[x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0],[0,0,-1],'x']];
    for(const [a,bb,cc,d,n,ax] of F){if(n[1]<0&&y0<=.2)continue;// la cara de abajo de lo que apoya en el suelo no se ve
     const uv=v=>ax==='z'?[v[2]*k,v[1]*k]:ax==='x'?[v[0]*k,v[1]*k]:[v[0]*k,v[2]*k],nn=N(...n);
-    tri(B,W(...a),W(...bb),W(...cc),nn,uv(a),uv(bb),uv(cc));tri(B,W(...a),W(...cc),W(...d),nn,uv(a),uv(cc),uv(d));}}
+    const fd=!conAO?1:n[1]>.5?1.04:n[1]<-.5?.76:(Math.abs(n[0])>.5?.97:1.02);
+    const ka=aoY(a[1])*fd,kb=aoY(bb[1])*fd,kc=aoY(cc[1])*fd,kd=aoY(d[1])*fd;
+    tri(B,W(...a),W(...bb),W(...cc),nn,uv(a),uv(bb),uv(cc),[ka,kb,kc]);tri(B,W(...a),W(...cc),W(...d),nn,uv(a),uv(cc),uv(d),[ka,kc,kd]);}}
+  // Relieves arquitectónicos low poly por fuera de los paños pintables (mejoras-3d/casas.md §2, §3, §10, §15)
+  const emitOpenBox=(o,cat,hex,u0,u1,v0,v1,w0,w1)=>{
+   const x0=o.axis==='x'?o.c+u0:o.at+o.out*w0,x1=o.axis==='x'?o.c+u1:o.at+o.out*w1;
+   const z0=o.axis==='x'?o.at+o.out*w0:o.c+u0,z1=o.axis==='x'?o.at+o.out*w1:o.c+u1;
+   addBox(cat,hex,Math.min(x0,x1),Math.max(x0,x1),o.y0+v0,o.y0+v1,Math.min(z0,z1),Math.max(z0,z1));};
+  const sinTecho=!!h.plan.spec?.sinTecho,cMarco=PALETA.fijo.marco,cMadera=PALETA.fijo.puerta,cTecho=PALETA.fijo.techo;
+  for(const o of h.plan.openings){
+   if(o.kind==='window'&&o.w>=.85&&(!sinTecho||o.y0<2.6)){// visera parasol superior dentro de CASA_HUECO.dintel (0.12 m)
+    const hw=o.w/2+.06;
+    emitOpenBox(o,'marco',cMarco,-hw,hw,o.h+.01,o.h+.09,.08,.30);
+    emitOpenBox(o,'marco',cMarco,-hw,hw,-.07,-.01,.08,.17);}
+   if(o.kind==='door'&&!o.inner&&o.axis==='x'&&o.out>0){// aplique arquitectónico izquierdo simétrico (brilla de noche con farol)
+    const lx=o.c-(o.w/2+.26),ly=o.y0+1.9,lz=o.at+.10;
+    addBox('marco',cMarco,lx-.045,lx+.045,ly-.11,ly+.11,lz,lz+.04);
+    addBox('farol','#fff3d6',lx-.035,lx+.035,ly-.07,ly+.07,lz+.04,lz+.11);}}
+  if(!sinTecho)for(const p of h.plan.planos||[]){
+   if(p.parte==='techo'&&h.plan.spec?.techo==='plano'&&h.plan.spec?.losa!=='volada'){
+    // Albardilla perimetral oscura sobre el pretil (deja libre el paño pintable interior de la cubierta)
+    const y=p.y,ov=.08,g=.055;
+    addBox('marco',cTecho,p.x0-ov,p.x1+ov,y,y+g,p.z1-.02,p.z1+ov);
+    addBox('marco',cTecho,p.x0-ov,p.x1+ov,y,y+g,p.z0-ov,p.z0+.02);
+    addBox('marco',cTecho,p.x0-ov,p.x0+.02,y,y+g,p.z0+.02,p.z1-.02);
+    addBox('marco',cTecho,p.x1-.02,p.x1+ov,y,y+g,p.z0+.02,p.z1-.02);}
+   if(p.parte==='terraza'){// pasamanos cálido de madera rematando la baranda delantera de la terraza
+    const yt=p.y+1.05;addBox('madera',cMadera,p.x0-.08,p.x1+.08,yt,yt+.055,p.z1-.02,p.z1+.10);}}
   // Caras inclinadas (techos, hastiales): de los dos lados.
   // (uv: las del plano, si trae; one: de un solo lado, el de la normal)
   for(const q of h.plan.quads){const B=bufDe(MATS[q.cat]?q.cat:'techo',h.t);col.set(q.color);const [a,b,cc,d]=q.p.map(v=>new THREE.Vector3(...v)),U=q.uv;
    const tris=[[a,b,cc,0,1,2]];if(d.distanceToSquared(cc)>1e-6)tris.push([a,cc,d,0,2,3]);
    for(const [p,qq,r,i0,i1,i2] of tris){const n=new THREE.Vector3().subVectors(qq,p).cross(new THREE.Vector3().subVectors(r,p));if(n.lengthSq()<1e-10)continue;n.normalize();
-    const uv=(v,i)=>U?U[i]:[(v.x+v.z)/3,v.y/3];
-    tri(B,W(p.x,p.y,p.z),W(qq.x,qq.y,qq.z),W(r.x,r.y,r.z),N(n.x,n.y,n.z),uv(p,i0),uv(qq,i1),uv(r,i2));
-    if(!q.one)tri(B,W(p.x,p.y,p.z),W(r.x,r.y,r.z),W(qq.x,qq.y,qq.z),N(-n.x,-n.y,-n.z),uv(p,i0),uv(r,i2),uv(qq,i1));}}}
+    const uv=(v,i)=>U?U[i]:[(v.x+v.z)/3,v.y/3],fd=n.y>.3?1.03:n.y<-.3?.78:1;
+    tri(B,W(p.x,p.y,p.z),W(qq.x,qq.y,qq.z),W(r.x,r.y,r.z),N(n.x,n.y,n.z),uv(p,i0),uv(qq,i1),uv(r,i2),[fd,fd,fd]);
+    if(!q.one)tri(B,W(p.x,p.y,p.z),W(r.x,r.y,r.z),W(qq.x,qq.y,qq.z),N(-n.x,-n.y,-n.z),uv(p,i0),uv(r,i2),uv(qq,i1),[.82,.82,.82]);}}}
  let tris=0;const mats={},porMalla=new Map();
  for(const [kk,B] of Object.entries(buf)){if(!B.p.length)continue;const [k,t,casa]=kk.split('|');const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(B.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(B.n,3));
   g.setAttribute('color',new THREE.Float32BufferAttribute(B.c,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(B.u,2));g.computeBoundingSphere();g.computeBoundingBox();(porMalla.get(k+'|'+t)||porMalla.set(k+'|'+t,[]).get(k+'|'+t)).push({g,casa:+casa});tris+=B.p.length/9;}
- for(const [kt,lista] of porMalla){const [k,t]=kt.split('|'),m=new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,...MATS[k]});(mats[k]||(mats[k]=[])).push(m);
+ for(const [kt,lista] of porMalla){const [k,t]=kt.split('|'),m=new THREE.MeshStandardMaterial({name:k,vertexColors:true,flatShading:true,...MATS[k]});(mats[k]||(mats[k]=[])).push(m);
   const bm=new THREE.BatchedMesh(lista.length,lista.reduce((a,o)=>a+o.g.attributes.position.count,0),0,m);bm.castShadow=shadows&&k!=='cielo'&&k!=='vidrio';if(k==='vidrio'){bm.renderOrder=2;bm.sortObjects=true;}bm.receiveShadow=true;bm.name='casas:'+k;
   for(const {g,casa} of lista){const iid=bm.addInstance(bm.addGeometry(g));filas.push({tipo:'casa',id:casa,parte:'cascaron',piso:0,material:k,tri:g.attributes.position.count/3,clase:'bm',bm,iid});g.dispose();}
   grupoDe(t).add(bm);own.push(bm,m);}
@@ -128,8 +164,13 @@ export function createHouses(items,{kit=null,shadows=true}={}){
    .multiply(mm.makeScale(d.o.w/bw,d.o.h/bh,.45)).multiply(new THREE.Matrix4().makeTranslation(-b.max.x,-b.min.y,-(b.min.z+b.max.z)/2));};
  const byModel={};for(const d of doors)if(kit?.[d.o.m])(byModel[d.o.m]||(byModel[d.o.m]=[])).push(d);
  for(const [n,list0] of Object.entries(byModel))for(const list of porBaldosa(list0)){list.forEach((d,i)=>{d.i=i;d.m=leafM(d);});const meshes=kitInstances(n,list,'White','opaco',list.t);list.forEach(d=>{d.meshes=meshes;filas.push({tipo:'casa',id:d.h.i,parte:'puerta',piso:0,material:n,tri:0,clase:'puerta',d});});}
- // El portón del garaje: un panel de tablas que gira hacia adentro y arriba desde su borde de arriba.
- const gGeo=new THREE.BoxGeometry(1,1,1),gMat=new THREE.MeshStandardMaterial(LOWPOLY.on&&!TEXTURAS3D.on?{roughness:.8,flatShading:true}:{map:siding(),roughness:.8});own.push(gGeo,gMat);
+ // El portón del garaje: seccional de 4 paneles horizontales biselados (mejoras-3d/casas.md §9: 26 tris, 0 draw calls extra).
+ const garagePanelGeo=()=>{const p=[],n=[],q=(a,b,c,d,nm)=>{for(const v of [a,b,c,a,c,d]){p.push(...v);n.push(...nm);}};
+  const N=4,gap=.018;for(let i=0;i<N;i++){const y0=-.5+i/N+gap,y1=-.5+(i+1)/N-gap,ym0=y0-gap,ym1=y1+gap;
+   q([-.5,y0,.5],[.5,y0,.5],[.5,y1,.5],[-.5,y1,.5],[0,0,1]);q([-.5,y1,.5],[.5,y1,.5],[.5,ym1,.12],[-.5,ym1,.12],[0,.7,.7]);q([-.5,ym0,.12],[.5,ym0,.12],[.5,y0,.5],[-.5,y0,.5],[0,-.7,.7]);}
+  q([.5,-.5,-.5],[-.5,-.5,-.5],[-.5,.5,-.5],[.5,.5,-.5],[0,0,-1]);
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(n,3));return g;};
+ const gGeo=garagePanelGeo(),gMat=new THREE.MeshStandardMaterial(LOWPOLY.on&&!TEXTURAS3D.on?{name:'madera',roughness:.78,flatShading:true}:{name:'madera',map:siding(),roughness:.8});own.push(gGeo,gMat);
  const gIm=garages.length?new THREE.InstancedMesh(gGeo,gMat,garages.length):null;
  const garageM=g=>g.frame.clone().multiply(new THREE.Matrix4().makeTranslation(0,g.o.y0+g.o.h,0)).multiply(new THREE.Matrix4().makeRotationX(-Math.PI/2*.92*g.a))
   .multiply(new THREE.Matrix4().makeTranslation(0,-g.o.h/2,0)).multiply(mm.makeScale(g.o.w-.04,g.o.h-.02,.06));

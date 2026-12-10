@@ -2,8 +2,10 @@
 //  · cada color es de la paleta, y el de un cuarto, de la familia de su función;
 //  · dos cuartos que se tocan (en el mismo piso, con su pasillo) no quedan casi iguales: ΔE ≥ reglas.vecinos;
 //  · cada ESQUEMA de edificio (2026-11-22, PALETA.fachadas; color.js elegirEsquema), bien armado: los marcos se ven contra
-//    cada tono de la pared (contraste ≥ 1,3 o ΔE ≥ 20), la puerta y el techo se separan de ella (ΔE ≥ 20 y ≥ 12), el zócalo
-//    (ΔE ≥ 10) y los detalles se notan (ΔE ≥ 6); cada barrio con sus esquemas;
+//    cada tono de la pared (contraste ≥ 1,3 o ΔE ≥ 20), la puerta y el techo se separan de ella (ΔE ≥ 20 y ≥ 12); cada barrio con sus esquemas;
+//    (2026-12-07: desde «un color por cosa» —2026-11-28, medidas.js PALETA— la pared es UNA: el zócalo, la culata y las molduras van del color
+//    de la pared —se pedía lo contrario: que se separaran—; y la puerta, de madera en toda la ciudad, va siempre dentro de su marco grafito:
+//    sobre la terracota —ΔE 19,3— la separa el marco)
 //  · cada edificio y cada casa, un esquema entero —la pared, uno de sus tonos; las demás piezas, las del esquema, sin
 //    mezclarse con otro—; dos vecinos que no se distinguen (color.js distanciaFachadas < reglas.fachadas) son a lo sumo el
 //    10 % de los pares de vecinos;
@@ -23,10 +25,9 @@ const med={cuartos:0,pares:0,iguales:0,dEmin:[],fachadas:{},n:0,esq:{},porCiudad
 // los esquemas, bien armados
 for(const [id,E] of Object.entries(PALETA.fachadas))for(const p of E.pared){const ej={esquema:id,pared:p};
  if(contraste(E.marco,p)<1.3&&deltaE(E.marco,p)<20)falla('marcos que no se ven contra la pared',{...ej,marco:E.marco});
- if(deltaE(E.puerta,p)<20)falla('puerta que no se separa de la pared',{...ej,puerta:E.puerta});
+ if(deltaE(E.puerta,p)<20&&deltaE(E.marco,p)<20)falla('puerta que no se separa de la pared (ni ella ni su marco)',{...ej,puerta:E.puerta,marco:E.marco});
  if(deltaE(E.techo,p)<12)falla('techo que no se separa de la pared',{...ej,techo:E.techo});
- if(deltaE(E.zocalo,p)<10)falla('zócalo que no se separa de la pared',{...ej,zocalo:E.zocalo});
- if(deltaE(E.detalle,p)<6)falla('detalles que no se notan',{...ej,detalle:E.detalle});}
+ for(const k of ['zocalo','detalle','culata'])if(E[k]!==p)falla('la pared no es una sola (zócalo, culata o molduras de otro color)',{...ej,pieza:k,color:E[k]});}
 for(const [b,ids] of Object.entries(PALETA.fachadasDe))for(const id of ids)if(!PALETA.fachadas[id])falla('un barrio con un esquema que no existe',{barrio:b,id});
 const revisarPiso=(cs,id)=>{/* (2026-12-03: adentro todo gris —medidas.js PARED_ADENTRO—: cada cuarto de ese gris, no distinto del vecino) */if(PARED_ADENTRO.gris){for(const c of cs){med.pares++;if(c.color!==PARED_ADENTRO.gris)falla('un cuarto que no es gris',{...id,tipo:c.tipo,color:c.color});}return;}for(let i=0;i<cs.length;i++)for(let j=i+1;j<cs.length;j++){if(!tocan(cs[i].rect,cs[j].rect)||(cs[i].tipo==='pasillo'&&cs[j].tipo==='pasillo'))continue;/* (los tramos de un pasillo: el mismo color, a propósito) */med.pares++;const d=deltaE(cs[i].color,cs[j].color);med.dEmin.push(d);if(d<R.vecinos)falla('cuartos vecinos casi del mismo color',{...id,a:cs[i].tipo,b:cs[j].tipo,dE:+d.toFixed(1)});}};
 for(let s=S0;s<S0+N;s++){const bp=generateBlueprint({seed:s,team:3}),id={semilla:s};

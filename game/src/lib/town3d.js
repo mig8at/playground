@@ -12,10 +12,10 @@ import {facadeStyle,LEGACY,WINDOWS,VIDRIO_PIEZA,VIDRIO_VENTANAL} from '../engine
 import {liftFor} from './sitting3d.js';
 import {OBJETOS,placeParts,RUG_COUNT,kitModel,REEMPLAZOS} from './objetos3d.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {LOWPOLY,BUHARDILLA_MODERNA,LOSA_BALCON,LOSA_TERRAZA,BARANDA_COSTADO,BARANDA_TERRAZA} from './downtown3d.js';
+import {LOWPOLY,BUHARDILLA_MODERNA,MANSARDA_CIERRE,LOSA_BALCON,LOSA_TERRAZA,BARANDA_COSTADO,BARANDA_TERRAZA,PILASTRA_RITMO} from './downtown3d.js';
 import {texturaDeMuro} from '../engine/fachada-medida.js';
 import {modulosDeFachada,VENTANAL as VENTANAL_PLANO,TERRAZA} from '../engine/fachada-piezas.js';
-import {PUERTA_DOBLE,MARQUESINA,VENTANAL,PARED,MURO} from './fachada3d.js';
+import {PUERTA_DOBLE,MARQUESINA,VENTANAL,ESCALINATA,PARED,MURO,PIEZA_ARQUETIPO} from './fachada3d.js';
 import {pendienteEn} from '../engine/techos.js';
 import {ALTURA,COLUMNA,CHOQUE_MUEBLE,CORTINA,AZOTEA,MANSARDA,ESCALERA,esVidriera,PUERTA,PARED_ADENTRO} from '../engine/medidas.js';
 const HOJA_CALLE=PUERTA.calle-2*PUERTA.marco;// (la hoja de la puerta de calle sencilla: la luz libre de su vano, lo que mide el hueco de su marco)
@@ -53,7 +53,7 @@ const DECO_ART=new Set(['sala','dormitorio','dormitorio_b','habitacion','habitac
 // El reloj de pared y las cortinas, en qué cuartos.
 const CLOCK=new Set(['cocina','cocineta','sala_cocina','comedor','oficina','abierta','reuniones','aula','sala_prof','recepcion','secretaria','consultorio','urgencias','prestamo']);
 const TALL=new Set(['perchero','estanteria_ropa','probador','espejo_pared','caminadora','casillero','armario','estante','nevera','archivador','repisa','vitrina','buzones','tablero','litera','caja_fuerte','horno','comoda','lavadora','ducha','tina','estufa','tv','meson','plancha']);
-const SIGN={concesionario:['#1f3b63','#e8eef7'],pizzeria:['#b8322a','#fff3d6'],hamburgueseria:['#f2b632','#3a2416'],panaderia:['#8a5a2b','#fbe9c9'],heladeria:['#f4b6c8','#5a2a3a'],
+const SIGN={inmobiliaria:['#1d6b52','#f2fbf6'],/* (2026-12-06) */concesionario:['#1f3b63','#e8eef7'],pizzeria:['#b8322a','#fff3d6'],hamburgueseria:['#f2b632','#3a2416'],panaderia:['#8a5a2b','#fbe9c9'],heladeria:['#f4b6c8','#5a2a3a'],
  fruteria:['#4f8a3a','#f4f1d0'],gimnasio:['#1f2a36','#f2c230'],ropa:['#2b2b2b','#f4e9dc'],sushi:['#1f2326','#e8463a']};
 // Qué se ve en cada local con giro (piezas de Tienda, F_*): ver dress.
 const SHOP={
@@ -154,6 +154,7 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
  // Un rectángulo menos otro (los dos alineados a los ejes): hasta cuatro pedazos.
  const minus=(R,Hh)=>{const x0=Math.max(R.x,Hh.x),z0=Math.max(R.z,Hh.z),x1=Math.min(R.x+R.w,Hh.x+Hh.w),z1=Math.min(R.z+R.h,Hh.z+Hh.h);if(x1<=x0+1e-6||z1<=z0+1e-6)return [R];
   return [{x:R.x,z:R.z,w:R.w,h:z0-R.z},{x:R.x,z:z1,w:R.w,h:R.z+R.h-z1},{x:R.x,z:z0,w:x0-R.x,h:z1-z0},{x:x1,z:z0,w:R.x+R.w-x1,h:z1-z0}].filter(q=>q.w>.01&&q.h>.01);};
+ let puntasMansarda=null;// (las puntas de los bordes de mansarda de toda la ciudad, una vez: LOS CIERRES DE LA MANSARDA, abajo)
  const P=bp.lots;// el plano (mismo índice que lots)
  const sameLot=(x,y,id)=>x>=0&&y>=0&&x<W&&y<H&&lotOf[y*W+x]===id,lotAtCell=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&lotOf[y*W+x]>=0?lotOf[y*W+x]:-1;
  // Paredes de choque que pueden cruzar varias casillas.
@@ -235,7 +236,16 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
   // ---------- Fachadas: cada lado de casilla que da afuera, en tres módulos de 2 m ----------
   // (LA IMPOSTA EN TODOS —2026-12-03, mejoras-3d/edificios.md §5—: la banda entre la planta baja y el cuerpo salía sólo en tres estilos; ahora
   // en todo edificio de dos pisos o más, con la de su estilo o la de ladrillo —lib/fachada3d.js la hace biselada y debajo de la losa—)
-  const banda=fs.band||(L.floors>=2?'Brick_Ornament_Horizontal':null);
+  // (SIN IMPOSTA —2026-12-10, Miguel: «quitar la banda oscura entre la planta baja y el primer piso»: volaba 22 cm y su cara de abajo, en
+  // sombra, se leía como una franja oscura sobre lo pintable—: ningún edificio la lleva)
+  const banda=null;
+  // (LA PARED DE LA MANSARDA JUNTO A UN FALDÓN QUE DOBLA —2026-12-10, Miguel: «no debería verse la pared atravesando el tejado»—: el módulo
+  // de la punta de un lado sin pendiente subía sus 3 m enteros hasta la esquina, y el faldón del lado de al lado ahí ya se metió —retiro—: la
+  // pared salía por encima y por delante del tejado. Ahora ese módulo se acorta el retiro y lo de abajo del faldón lo cierra la mejilla.)
+  const bajoFaldon=(cx,cz,dx,dy)=>{if(!B.mansarda||B.sinTecho)return false;const px=cx-dx*.5,pz=cz-dy*.5,perp=dy!==0?'z':'x';
+   return B.mansarda.bordes.some(b=>{if(b.eje!==perp)return false;const a=b.eje==='x'?px:pz,q=b.eje==='x'?pz:px;return a>b.a0-1e-6&&a<b.a1+1e-6&&Math.abs(q-b.en)<.05;});};
+  const tramoMansarda=(o,ex,ez,tx,tz,dx,dy,c)=>{let a=c-1,b=c+1;for(const sg of [-1,1]){const e=c+sg;if(Math.abs(e)<S/2-1e-6||!bajoFaldon(ex+tx*e,ez+tz*e,dx,dy))continue;if(sg<0)a+=MANSARDA.retiro;else b-=MANSARDA.retiro;}
+   const m=(a+b)/2,w=b-a;return {it:{...o,x:ex+tx*m,z:ez+tz*m,...(w<2-1e-6?{sx:w/2}:{})},a,b};};
   // (el frontón: la mitad de los de cornisa de piedra, fijo por lote; va en la casilla del medio de cada lado a la calle)
   const fronton=fs.cornice==='Cornice_Trim_Center'&&hash(id*29,7,seed+401)<.5,porLado=new Map();
   for(const [x,y] of cells)for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){if(sameLot(x+dx,y+dy,id)||lotAtCell(x+dx,y+dy)>=0)continue;const kl=dx+','+dy+','+(dx?x:y);(porLado.get(kl)||porLado.set(kl,[]).get(kl)).push(dx?y:x);}
@@ -256,7 +266,7 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
      // (y si el vecino también tiene mansarda, o es más alto, va igual su cara de adentro —de afuera la tapa el vecino—: ahí no hay pendiente
      // —techos.js— y ninguno de los dos lo ponía; el altillo de un dúplex seguía de largo en el del vecino. Neon, 2026-12-03:
      // ciudad 1, L53 y L55)
-     if(fs.mansard){const afuera=O.floors===L.floors&&!(O.fs?.mansard);for(let k=0;k<3;k++){const c=-S/2+1+2*k;items.push(afuera?{piece:fs.plain,x:ex+tx*c,y:L.h,z:ez+tz*c,ry,tint}:{piece:'Medianera_Adentro',x:ex+tx*c,y:L.h,z:ez+tz*c,ry});}}
+     if(fs.mansard){const afuera=O.floors===L.floors&&!(O.fs?.mansard);for(let k=0;k<3;k++){const c=-S/2+1+2*k;items.push(tramoMansarda(afuera?{piece:fs.plain,y:L.h,ry,tint}:{piece:'Medianera_Adentro',y:L.h,ry},ex,ez,tx,tz,dx,dy,c).it);}}
      continue;}f0=O.floors;}
    // (2026-11-21: qué va en cada módulo —muro, ventana y cuál, vidriera, balcón, ventana doble— ya no se decide acá: lo
    // trae el plano, B.modulos —engine/fachada-piezas.js—, con las mismas reglas con las que se decidía; validar-fachada-piezas
@@ -279,7 +289,8 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
       items.push({piece:fs.column,x:ex+tx*m0,y:0,z:ez+tz*m0,tint},{piece:fs.column,x:ex+tx*m1,y:0,z:ez+tz*m1,tint});wseg(m0,m1,2.5);
       if(!streetDoors.some(d=>d.bay&&Math.hypot(d.x-((door.x0+door.x1)/2),d.z-((door.y0+door.y1)/2))<.1))streetDoors.push({x:(door.x0+door.x1)/2,z:(door.y0+door.y1)/2,nx:dx,nz:dy,bay:true,len:Math.hypot(door.x1-door.x0,door.y1-door.y0)});
       doorFronts.push({x:mx,z:mz,nx:dx,nz:dy,half:1.2});continue;}
-     if(door&&R){fixed.push({piece:'Stairs_Entrance_Concrete',x:mx,y:0,z:mz,ry,sy:R,sz:.5},{piece:'Stairs_Rails_Metal',x:mx,y:0,z:mz,ry,sy:.8,sz:.5,tint:tint&&{zones:[tint.zones?.[2]||[null,[]]]}});
+     if(door&&R){if(LOWPOLY.on)fixed.push({piece:ESCALINATA,x:mx,y:0,z:mz,ry,sy:R,tint});
+      else fixed.push({piece:'Stairs_Entrance_Concrete',x:mx,y:0,z:mz,ry,sy:R,sz:.5},{piece:'Stairs_Rails_Metal',x:mx,y:0,z:mz,ry,sy:.8,sz:.5,tint:tint&&{zones:[tint.zones?.[2]||[null,[]]]}});
       stoops.push({x:mx,z:mz,nx:dx,nz:dy,w:2,d:1,h:R});}
      // (la puerta doble —el plano la pone de PUERTA.doble.ancho en los comercios, los locales y lo público—: su marco propio
      // y dos hojas de la mitad, espejadas; las de los locales y comercios, de vidrio)
@@ -343,13 +354,13 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
       gaps.push([yb-.3,yb+2.5]);balconies.push({x:mx,z:mz,nx:dx,nz:dy,w:2,d:1,y:yb+R});
       const bw=(a0,b0,a1,b1)=>wallAny(Math.min(a0,a1),Math.min(b0,b1),Math.max(a0,a1),Math.max(b0,b1),yb,yb+1.1);
       bw(mx-tx*1+dx*.9,mz-tz*1+dy*.9,mx+tx*1+dx*1,mz+tz*1+dy*1);bw(mx-tx*1,mz-tz*1,mx-tx*.9+dx*1,mz-tz*.9+dy*1);bw(mx+tx*.9,mz+tz*.9,mx+tx*1+dx*1,mz+tz*1+dy*1);}
-     else if(D.tipo==='doble'){anota('doble',fs.double);items.push({piece:fs.double,x:mx+tx,y:yb,z:mz+tz,ry,tint,lit:lit(f)});vidrio(fs.double,mx+tx,mz+tz,f);}// la doble, entre este módulo y el siguiente
-     else if(D.tipo!=='doble2'){anota(vidriera?'vidriera':win&&!bl&&(f>0||!vidriera)&&piece!==fs.plain&&piece!==fs.wall?'ventana':'muro',piece);items.push({piece,x:mx,y:yb,z:mz,ry,tint:other>=0&&!win&&f>0?tintCul:tint,lit:win?lit(f):-1});if((win||vidriera)&&!bl)vidrio(piece,mx,mz,f);}/* (2026-11-22: también la vidriera de la planta baja: toda ventana se abre y se cierra) */
+     else if(D.tipo==='doble'){const fam=fs.spec?.familia,pz=LOWPOLY.on&&fam?PIEZA_ARQUETIPO(fs.double,fam):fs.double;anota('doble',fs.double);items.push({piece:pz,x:mx+tx,y:yb,z:mz+tz,ry,tint,lit:lit(f)});vidrio(fs.double,mx+tx,mz+tz,f);}// la doble, entre este módulo y el siguiente
+     else if(D.tipo!=='doble2'){const fam=fs.spec?.familia,pz=LOWPOLY.on&&D.tipo==='ventana'&&!/^LP_/.test(piece)&&fam?PIEZA_ARQUETIPO(piece,fam):piece;anota(vidriera?'vidriera':win&&!bl&&(f>0||!vidriera)&&piece!==fs.plain&&piece!==fs.wall?'ventana':'muro',piece);items.push({piece:pz,x:mx,y:yb,z:mz,ry,tint:other>=0&&!win&&f>0?tintCul:tint,lit:win?lit(f):-1});if((win||vidriera)&&!bl)vidrio(piece,mx,mz,f);}/* (2026-11-22: también la vidriera de la planta baja: toda ventana se abre y se cierra) */
      else anota('doble2');
      // Toldo (fs.awnings) sobre la vidriera de la planta baja.
      if(fs.awnings&&vidriera&&other<0)awnings.push({x:mx+dx*.02,y:2.84,z:mz+dy*.02,ry,color:C2?.puerta||fs.awningColor});// (2026-11-22: del color de la carpintería del esquema del edificio —color.js—, no de una paleta aparte)// (2026-12-05: a 2,84, 2 cm debajo de la imposta —2,86..3,00, desde el §5—; a 2,97 se metía en ella. El vidrio de la vidriera llega a 2,50)
      // Las columnas de la vidriera (planta baja) y la banda sobre la planta baja.
-     if(vidriera&&fs.shopColumns)items.push({piece:'Trim_FirstFloor_Window_Columns',x:mx,y:0,z:mz,ry,tint});
+     /* (sin las columnas de la vidriera —2026-12-10, Miguel: «la pared la podemos dejar lisa»—: salían de la pared a cada lado de la vidriera, sobre lo pintable) */
      if(f===1&&banda&&D.tipo!=='terraza')items.push({piece:banda,x:mx,y:FLOOR,z:mz,ry,tint});}finally{/* (sobre una terraza de dúplex en el primer piso, sin imposta: la losa de la terraza va justo ahí —2026-12-05—) */if(Rc)recortarModulo3d(items,leaves,i0,l0,{Rc,mx,mz,tx,tz,ry,yb:f*FLOOR,band:banda,muro:f===0&&fs.wall||fs.plain,tint});}}
     // muro entero en los módulos sin puerta (todos los pisos)
     // (con vanos: los costados enteros y, en el medio, pared salvo en los vanos)
@@ -359,7 +370,7 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
     // el frontón en el módulo del medio de la casilla del medio de cada fachada a la calle; los demás, su cornisa)
     if(!fs.mansard){const remate=other>=0?'Remate_Culata':fs.cornice==='Cornice_Metal_Center'?'Remate_Baranda':fronton&&other<0&&k===1&&medioDe(x,y,dx,dy)?'Remate_Fronton':fs.cornice;items.push({piece:remate,x:mx,y:L.h,z:mz,ry,tint});}
     // (un tramo de la mansarda sin pendiente —techos.js—: muro derecho hasta la cubierta, y choca hasta ahí)
-    else if(B.mansarda&&!pendienteEn(B.mansarda,mx,mz)){items.push({piece:fs.plain,x:mx,y:L.h,z:mz,ry,tint});wseg(m0,m1,L.h-.1,L.h+MANSARDA.alto);}
+    else if(B.mansarda&&!pendienteEn(B.mansarda,mx,mz)){const t=tramoMansarda({piece:fs.plain,y:L.h,ry,tint},ex,ez,tx,tz,dx,dy,c);items.push(t.it);wseg(t.a,t.b,L.h-.1,L.h+MANSARDA.alto);}
     else{const endS=k===0?-1:k===2?1:0,alLado=endS?lotAtCell(x+tx*endS,y+tz*endS):-1,outer=endS&&(alLado<0||lots[alLado].floors<L.floors);// en la punta de una esquina, la pieza de esquina
      // (la mansarda dobla también donde el de al lado es más bajo —techos.js le pone pendiente a ese lado—: antes sólo en la
      // calle, y junto a un vecino bajo se encimaban la pieza del medio y la de la esquina. Neon, 2026-12-03: ciudad 1, L4 junto a L5)
@@ -375,9 +386,20 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
       const cxq=mx-dx,czq=mz-dy,key='m'+cxq.toFixed(2)+','+czq.toFixed(2);
       if(!columns.has(key)){columns.add(key);const r2=endS<0?ry:ry+Math.PI/2,ox=-Math.sin(r2),oz=-Math.cos(r2);// R(r2)·(0,−1)
        items.push({piece:'Roof_SlateCornice_Corner',x:cxq-ox,y:L.h,z:czq-oz,ry:r2,tint});}}}}
+   // Ritmo vertical (2026-12-07, mejoras-3d/edificios.md §12): pilastras finas en juntas cada 6 m sobre pisos altos de fachadas anchas
+   // (SIN PILASTRAS NI COLUMNAS DE ESQUINA —2026-12-10, Miguel: «tabiques innecesarios, sobresalientes sobre el techo y sobre la pared en la
+   // mitad… mejor tener la pared lo más plana posible: la pintura va adherida a la pared y lo que se tiene que ver es el arte»—)
+   if(false&&LOWPOLY.on&&other<0&&L.floors>=2&&['molduras','parisino','hotel','clasico','oficinas','moderno'].includes(fs.spec?.estilo)){
+    if(sameLot(x-tx,y-tz,id)&&lotAtCell(x-tx+dx,y-tz+dy)<0){
+     const px=ex-tx*S/2,pz=ez-tz*S/2,pk='pr'+px.toFixed(1)+','+pz.toFixed(1)+','+dx+','+dy;
+     if(!columns.has(pk)){columns.add(pk);
+      for(let f=Math.max(1,f0);f<L.floors;f++){
+       const mA=modDe.get(`${x},${y},${dx},${dy},0,${f}`),mB=modDe.get(`${x-tx},${y-tz},${dx},${dy},2,${f}`);
+       if(mA?.tipo==='terraza'||mB?.tipo==='terraza'||mA?.recorte||mB?.recorte)continue;
+       items.push({piece:PILASTRA_RITMO,x:px,y:f*FLOOR,z:pz,ry,tint,parte:'fachada',piso:f});}}}}
    // Esquinas hacia afuera: una columna por piso donde la fachada dobla.
    // (si la casilla vecina a lo largo de la fachada no es de un edificio, la fachada dobla ahí)
-   if(!f0)for(const s of [-1,1]){const ax=x+tx*s,ay=y+tz*s;if(lotAtCell(ax,ay)>=0)continue;const px=ex+tx*s*S/2,pz=ez+tz*s*S/2,key=px.toFixed(2)+','+pz.toFixed(2);
+   if(false&&!f0)for(const s of [-1,1]){const ax=x+tx*s,ay=y+tz*s;if(lotAtCell(ax,ay)>=0)continue;const px=ex+tx*s*S/2,pz=ez+tz*s*S/2,key=px.toFixed(2)+','+pz.toFixed(2);
     if(columns.has(key))continue;columns.add(key);
     // De abajo, del medio y de arriba; la de ladrillo, girada hacia adentro de la esquina (su pieza crece hacia −x, −z).
     const ox=Math.sign(dx+tx*s),oz=Math.sign(dy+tz*s),cry=ox>0?(oz>0?0:Math.PI/2):(oz<0?Math.PI:-Math.PI/2);
@@ -386,6 +408,22 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
     for(let f=0;f<L.floors;f++)items.push({piece:f===0?fs.columnBottom:f===L.floors-1?fs.columnTop:fs.column,x:px+(lp?ox*co:0),y:f*FLOOR,z:pz+(lp?oz*co:0),ry:lp?0:fs.cornerColumn?cry:0,tint});
    }
   }
+  // LOS CIERRES DE LA MANSARDA (2026-12-06, downtown3d MANSARDA_CIERRE: «que las uniones estén siempre presentes»): en cada punta de un borde
+  // de pendiente —techos.js L.mansarda.bordes, uno por lado de casilla—, si no sigue otro borde en la misma línea: con un borde que dobla
+  // hacia adentro es la esquina de afuera (la pone el paquete, arriba); con uno que dobla hacia afuera, la esquina de adentro de la L: la hoya,
+  // una vez por rincón; sin ninguno, el faldón termina contra un muro derecho: la mejilla.
+  // (2026-12-07: con un vecino de mansarda igual de alto, el faldón sigue derecho en el vecino: ahí no hay punta —cada uno ponía su mejilla
+  //  en la medianera, las dos en el mismo lugar y mirando al mismo lado, y titilaban: validar-triangulos, lotes 53 y 55 de la ciudad 1—)
+  if(fs.mansard&&B.mansarda&&!B.sinTecho){const bs=B.mansarda.bordes,eq=(a,b)=>Math.abs(a-b)<1e-6,hoyas=new Set();
+   if(!puntasMansarda){puntasMansarda=new Map();for(const O of P)if(O.mansarda&&!O.sinTecho)for(const c of O.mansarda.bordes)for(const e of [c.a0,c.a1]){const k=`${c.eje}|${c.en.toFixed(2)}|${c.n}|${e.toFixed(2)}|${O.floors}`;(puntasMansarda.get(k)||puntasMansarda.set(k,new Set()).get(k)).add(O.id);}}
+   const sigueEnVecino=(b,e)=>[...(puntasMansarda.get(`${b.eje}|${b.en.toFixed(2)}|${b.n}|${e.toFixed(2)}|${B.floors}`)||[])].some(id=>id!==B.id);
+   for(const b of bs){const ox=b.eje==='x'?0:-b.n,oz=b.eje==='x'?-b.n:0,ryB=Math.atan2(ox,oz),tAx=b.eje==='x'?oz:-ox;// (afuera, su giro, y el eje local x —(oz, −ox)— medido a lo largo del borde)
+    for(const [e,va] of [[b.a0,1],[b.a1,-1]]){// (va: hacia dónde sigue el borde desde esta punta)
+     if(bs.some(c=>c!==b&&c.eje===b.eje&&eq(c.en,b.en)&&c.n===b.n&&(eq(c.a0,e)||eq(c.a1,e)))||sigueEnVecino(b,e))continue;
+     const x=b.eje==='x'?e:b.en,z=b.eje==='x'?b.en:e,dobla=bs.find(c=>c.eje!==b.eje&&eq(c.en,e)&&(eq(c.a0,b.en)||eq(c.a1,b.en)));
+     if(dobla){const hacia=eq(dobla.a0,b.en)?1:-1;if(hacia===b.n)continue;// (dobla hacia adentro: la esquina de afuera)
+      const k=x.toFixed(2)+','+z.toFixed(2);if(hoyas.has(k))continue;hoyas.add(k);items.push({piece:MANSARDA_CIERRE.hoya,x,y:L.h,z,ry:ryB,sx:va*tAx>0?1:-1,tint});}
+     else items.push({piece:MANSARDA_CIERRE.mejilla,x,y:L.h,z,ry:ryB,tint});}}}
   // El letrero del local con giro (encima del toldo), sobre la vidriera más cerca de la puerta de calle.
   if(signAt.length){const d=streetDoors.find(q=>!q.bay)||streetDoors[0],G=SIGN[B.giro],s0=d?signAt.sort((a,b)=>Math.hypot(a.x-d.x,a.z-d.z)-Math.hypot(b.x-d.x,b.z-d.z))[0]:signAt[0];
    plaques.push({...s0,name:B.shopName,bg:G[0],fg:G[1],w:2.6,h:.5,dy:.26});}
@@ -702,7 +740,7 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
   {const cajas=B.parts.map(p=>({x:p.x+p.w/2,z:p.y+p.h/2,w:p.w,d:p.h,y:0,h:L.h+R}));
    if(fs.mansard&&B.mansarda){for(const p of B.parts)cajas.push({x:p.x+p.w/2,z:p.y+p.h/2,w:p.w-MANSARDA.retiro,d:p.h-MANSARDA.retiro,y:L.h+R,h:MANSARDA.alto/2});
     for(const c of B.mansarda.cubierta)cajas.push({x:(c.x0+c.x1)/2,z:(c.z0+c.z1)/2,w:c.x1-c.x0,d:c.z1-c.z0,y:L.h+R,h:MANSARDA.alto});}
-   cascarones.push({lote:id,cajas});}
+   cascarones.push({lote:id,color:tzP?.[0]||LOWPOLY.BASE[paredDe(fs)]||'#e9e6df',cajas});}
   lotFurniture.set(id,{id,raise:R,leaves:innerLeaves,cortinas:cortinasLote,glass,who,floors:L.floors,cells:cells.map(([x,y])=>[x*S,y*S,(x+1)*S,(y+1)*S]),items:models,beds:boxes,seats,sleeps,staff,x:cx,z:cz,r:Math.sqrt(cells.length)*S,noWalk:ST?[ST.rect(-.2,-.2,ST.W+.2,ST.sd.d+.2)]:[]});
  }
  // Los toldos: la lona inclinada (2 × 1,15 m, cae hacia afuera desde la pared) y su faldón, a rayas (el color de cada

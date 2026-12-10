@@ -7,7 +7,8 @@ import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {readdirSync,readFileSync,statSync} from 'node:fs';
-import {abrir,atender,googleSimulado} from './servidor/pintura.mjs';
+import {googleSimulado} from './servidor/pintura.mjs';
+import {crearRutas} from './servidor/rutas.mjs';
 
 const here=path.dirname(fileURLToPath(import.meta.url));
 const PORT=5181;
@@ -16,28 +17,29 @@ const PORT=5181;
 // La firma del motor (2026-10-18, los mapas guardados en IndexedDB —src/lib/mapasGuardados.js—): un hash de todo
 // src/engine. Un mapa guardado con otra firma no se usa (el motor cambió: el plano sería otro). Se recalcula cada vez que
 // cambia un archivo del motor.
+// (2026-12-07: la ciudad la entrega el servidor en piezas con su propia versión —servidor/ciudades.mjs—; esta firma queda para la ciudad armada
+// en el navegador cuando el servidor no contesta)
+// (el empaque entra en la firma: si cambia cómo viaja la ciudad, lo guardado con el empaque viejo ya no sirve)
+const DIR_MOTOR=path.join(here,'src/engine'),EMPAQUE=path.join(here,'src/lib/empaque.js');let firmaHecha=null;
+function calcularFirma(){if(firmaHecha)return firmaHecha;const dir=DIR_MOTOR;const h=createHash('sha1');const ir=d=>{for(const n of readdirSync(d).sort()){const p=path.join(d,n);if(statSync(p).isDirectory())ir(p);else if(/\.(js|json)$/.test(n))h.update(n).update(readFileSync(p));}};ir(dir);h.update(readFileSync(EMPAQUE));return firmaHecha=h.digest('hex').slice(0,12);}
 function firmaMotor(){
- const dir=path.join(here,'src/engine'),ID='virtual:firma-motor',RID='\0'+ID;
- const calcular=()=>{const h=createHash('sha1');const ir=d=>{for(const n of readdirSync(d).sort()){const p=path.join(d,n);if(statSync(p).isDirectory())ir(p);else if(/\.(js|json)$/.test(n))h.update(n).update(readFileSync(p));}};ir(dir);return h.digest('hex').slice(0,12);};
+ const dir=DIR_MOTOR,ID='virtual:firma-motor',RID='\0'+ID;
+ const calcular=()=>calcularFirma();
  return {name:'fuga-firma-motor',resolveId:id=>id===ID?RID:null,load:id=>id===RID?`export default ${JSON.stringify(calcular())};`:null,
-  configureServer(server){server.watcher.on('change',f=>{if(f.startsWith(dir)){const m=server.moduleGraph.getModuleById(RID);if(m)server.moduleGraph.invalidateModule(m);}});}};
+  configureServer(server){server.watcher.on('change',f=>{if(f.startsWith(dir)||f===EMPAQUE){firmaHecha=null;const m=server.moduleGraph.getModuleById(RID);if(m)server.moduleGraph.invalidateModule(m);}});}};
 }
 
-// Lo pintado en las paredes, en SQLite (servidor/pintura.mjs): /api/pintura. La base se abre con el primer pedido.
-// (2026-11-24, los murales: para reservar, publicar y votar el servidor necesita las paredes de la ciudad —servidor/pintura.mjs plano—:
-// las arma el motor la primera vez que se pide esa ciudad y las guarda; si el motor cambia, se vuelven a armar)
-function pintura(){let base=null,server=null;const planos=new Map();
- const plano=clave=>planos.get(clave)?.v||null;
- const antes=async clave=>{const m=/^(\d+)\|(\d+)$/.exec(String(clave||''));if(!m)return;const B=await server.ssrLoadModule('/src/engine/blueprint.js'),M=await server.ssrLoadModule('/src/engine/muros.js'),K=await server.ssrLoadModule('/src/engine/casas-muros.js'),f=B.generateBlueprint;
-  const p=planos.get(clave);if(p&&p.f===f)return;const bp=f({seed:+m[1],team:+m[2]}),ps=[...M.paredesDeLaCiudad(bp),...K.paredesDeCasas(bp)];/* (y las de las casas del monte) */planos.set(clave,{f,v:{bp,paredes:new Map(ps.map(w=>[w.numero,w]))}});};
- // (entrar con Google —servidor/pintura.mjs—: el ID de cliente, de MYCITY_GOOGLE_CLIENT_ID o de datos/config.json {"google":{"clientId":"…"}}; sin él, no hay botón)
- const google=()=>{let id=process.env.MYCITY_GOOGLE_CLIENT_ID||'';if(!id)try{id=JSON.parse(readFileSync(path.join(here,'datos/config.json'),'utf8')).google?.clientId||'';}catch{}/* (sin ID de verdad, el servidor de desarrollo hace de Google —cuentas simuladas, 2026-11-29—; MYCITY_GOOGLE_SIMULADO=0 lo apaga) */return id?{clientId:id}:process.env.MYCITY_GOOGLE_SIMULADO==='0'?null:googleSimulado();};
- const abre=()=>base||(base=abrir(path.join(here,'datos/pintura.sqlite'),{plano,google:google()}));
- const perezosa=new Proxy({},{get:(_,k)=>(...a)=>abre()[k](...a)});
- return {name:'fuga-pintura',configureServer(s){server=s;s.middlewares.use(atender(perezosa,{antes}));}};}
+// LO QUE SIRVE EL SERVIDOR (servidor/rutas.mjs, 2026-12-07: aparte, el mismo para este servidor de desarrollo y para el servidor propio
+// —servidor/produccion.mjs—): /api/plano, la ciudad en piezas con su versión (servidor/ciudades.mjs; publicar o migrar una ciudad:
+// node servidor/ciudad.mjs), y /api/pintura, lo pintado, las compras y las cuentas (servidor/pintura.mjs, en datos/pintura.sqlite).
+// (entrar con Google: el ID de cliente, de MYCITY_GOOGLE_CLIENT_ID o de datos/config.json {"google":{"clientId":"…"}}; sin él, este servidor
+// de desarrollo hace de Google —cuentas simuladas, 2026-11-29—; MYCITY_GOOGLE_SIMULADO=0 lo apaga)
+const googleDev=()=>{let id=process.env.MYCITY_GOOGLE_CLIENT_ID||'';if(!id)try{id=JSON.parse(readFileSync(path.join(here,'datos/config.json'),'utf8')).google?.clientId||'';}catch{}return id?{clientId:id}:process.env.MYCITY_GOOGLE_SIMULADO==='0'?null:googleSimulado();};
+let srv=null;const rutas=crearRutas({raiz:here,cargar:p=>srv.ssrLoadModule(p),google:googleDev});
+function servidorJuego(){return {name:'fuga-servidor',configureServer(s){srv=s;s.watcher.on('change',f=>{if(f.startsWith(path.join(here,'src')))rutas.ciudades.invalidar();});s.middlewares.use(rutas.plano);s.middlewares.use(rutas.pintura);s.middlewares.use(rutas.pieles);/* (la presencia por WebSocket: sólo /api/presencia; lo demás —el de vite— sigue a su manejador) */s.httpServer?.on('upgrade',(req,socket,head)=>{rutas.vivo.atender(req,socket,head);});s.httpServer?.on('close',()=>rutas.baldosas?.cerrar());/* (el índice de baldosas al día, al disco) */}};}
 
 export default defineConfig({
- plugins:[vue(),firmaMotor(),pintura()],
+ plugins:[vue(),firmaMotor(),servidorJuego()],
  resolve:{alias:{'@':path.join(here,'src')}},
  server:{host:'127.0.0.1',port:PORT,strictPort:true},
  worker:{format:'es'},

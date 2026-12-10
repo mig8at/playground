@@ -16,6 +16,7 @@ import {MANSARDA} from '../engine/medidas.js';
 import {OBJETOS,placeParts} from './objetos3d.js';
 import {pendienteEn,alturaMansarda} from '../engine/techos.js';
 import {bordesDe} from '../engine/duplex.js';
+import {CELL} from '../engine/veredas.js';
 
 // (solape —2026-12-01, la luz por tipo: harness validar-luz-tipos—: los muros del altillo arrancan 22 cm por debajo de su piso —el espesor de
 // la losa y un poco más—. Donde hay losa quedan dentro de ella; en la sala a doble altura, donde no la hay, tapan la junta con el muro de
@@ -31,13 +32,15 @@ export function duplexDeLote(B,L,{box,wallAny,color='#ece6da',FLOOR=3}){
  const tramo=(h,fija,a,b,yA,yB,c)=>{const m=(a+b)/2,l=b-a;if(h){box(m,yA,fija,l,yB-yA,T,c,L.floors);wallAny(a,fija-T/2,b,fija+T/2,yA,yB);}else{box(fija,yA,m,T,yB-yA,l,c,L.floors);wallAny(fija-T/2,a,fija+T/2,b,yA,yB);}};
  for(const u of B.duplex.unidades){const xs=u.rooms.flatMap(q=>[q.x,q.x+q.w]),zs=u.rooms.flatMap(q=>[q.y,q.y+q.h]),U={x:Math.min(...xs),y:Math.min(...zs),w:Math.max(...xs)-Math.min(...xs),h:Math.max(...zs)-Math.min(...zs)};dentro.push(...u.rooms.map(q=>({x:q.x,y:q.y,w:q.w,h:q.h})));
   // el borde de la unidad —el de la unión de sus cuartos de arriba: en un edificio en L, la L, no el rectángulo que la encierra
-  // (engine/duplex.js bordesDe)—: contra la pendiente, un choque; si no, un muro de piso a cubierta
-  for(const {h,fija,a0,a1,sg} of bordesDe(u.rooms)){
+  // (engine/duplex.js bordesDe)—: contra la pendiente, un choque; si no, un muro de piso a cubierta. Por casilla de CELL m (2026-12-06, lo
+  // encontró Neon): un mismo lado puede ir sobre la pendiente en una casilla y contra un vecino alto en la otra, y decidirlo por el punto
+  // medio del lado entero levantaba un muro de 3 m a través del tejado, o dejaba un choque sin muro contra la medianera —19 de 615 lados—
+  for(const {h,fija,a0:A0,a1:A1,sg} of bordesDe(u.rooms))for(let a0=A0,a1;a0<A1-1e-6;a0=a1){a1=Math.min(A1,(Math.floor(a0/CELL+1e-6)+1)*CELL);
    // (sin muro bajo —Miguel, 2026-11-22: «las paredes no deberían ocultar las ventanas de la pared inclinada, deberían ser
    // parte del apartamento; así reducimos polígonos»—: la pared es la pendiente misma, con sus buhardillas. Sólo un choque,
    // sin dibujo, a DUPLEX3D.enrase del borde —donde la pendiente ya no deja pasar la cabeza—, y no sobre el vacío)
    if(enBorde(h,fija,a0,a1)){const f2=fija+sg*DUPLEX3D.enrase,sobre=(u.vacios||[]).filter(v=>h?f2>v.y&&f2<v.y+v.h:f2>v.x&&f2<v.x+v.w).map(v=>h?[v.x,v.x+v.w]:[v.y,v.y+v.h]).sort((p,q)=>p[0]-q[0]);
-    let a=a0;const choque=(p,q)=>{if(q-p<.01)return;if(h)wallAny(p,f2-.05,q,f2+.05,y0,y0+H);else wallAny(f2-.05,p,f2+.05,q,y0,y0+H);};for(const [p,q] of sobre){choque(a,Math.min(p,a1));a=Math.max(a,q);}choque(a,a1);}
+    let a=a0;const choque=(p,q)=>{if(q-p<.01)return;if(h)wallAny(p,f2-.05,q,f2+.05,y0,y0+H);else wallAny(f2-.05,p,f2+.05,q,y0,y0+H);};for(const [p,q] of sobre){if(q<=a0||p>=a1)continue;choque(a,Math.min(p,a1));a=Math.max(a,Math.min(q,a1));}choque(a,a1);}
    else muro(h,fija,a0,a1,y0-DUPLEX3D.solape,y0+H);}
   // los tabiques de adentro (si un día vuelven cuartos arriba) con sus vanos: los bordes que no son del departamento
   for(const q of u.rooms){if(q.abierto)continue;
@@ -73,7 +76,9 @@ export function duplexDeLote(B,L,{box,wallAny,color='#ece6da',FLOOR=3}){
    for(const r of rs)for(const [h,f,a0,a1,sg] of [[true,r.y,r.x,r.x+r.w,-1],[true,r.y+r.h,r.x,r.x+r.w,1],[false,r.x,r.y,r.y+r.h,-1],[false,r.x+r.w,r.y,r.y+r.h,1]]){
     const losa=a=>{const x=h?a:f+sg*.05,z=h?f+sg*.05:a;return !enHueco(x,z)&&enLote(h?a:f+sg*.3,h?f+sg*.3:a);};
     let t0=null;for(let a=a0;a<a1-1e-6;a+=.05){const b=Math.min(a+.05,a1),ok=losa((a+b)/2);if(ok&&t0==null)t0=a;if(t0!=null&&(!ok||b>=a1-1e-6)){const t1=ok?b:a,m=(t0+t1)/2,len=t1-t0;t0=null;if(len<.04)continue;
-     cs.push(h?{x:m,y:y0-DUPLEX3D.canto,z:f,sx:len,sy:DUPLEX3D.canto,sz:.12,color:'#e2d6bf',f:L.floors-1}:{x:f,y:y0-DUPLEX3D.canto,z:m,sx:.12,sy:DUPLEX3D.canto,sz:len,color:'#e2d6bf',f:L.floors-1});}}}}
+     cs.push(h?{x:m,y:y0-DUPLEX3D.canto,z:f,sx:len,sy:DUPLEX3D.canto,sz:.12,color:'#e2d6bf',f:L.floors-1}:{x:f,y:y0-DUPLEX3D.canto,z:m,sx:.12,sy:DUPLEX3D.canto,sz:len,color:'#e2d6bf',f:L.floors-1});
+     // Listón de sombra grafito bajo el canto del entrepiso (mejoras-3d/casas.md §10)
+     cs.push(h?{x:m,y:y0-DUPLEX3D.canto-.035,z:f,sx:len,sy:.035,sz:.08,color:'#3a3d40',f:L.floors-1}:{x:f,y:y0-DUPLEX3D.canto-.035,z:m,sx:.08,sy:.035,sz:len,color:'#3a3d40',f:L.floors-1});}}}}
   for(const c of cs){box(c.x,c.y,c.z,c.sx,c.sy,c.sz,c.color,c.f,c.ry||0);if(c.baranda)cajasBaranda.push(c);}}
  const enRect=(r,x,z)=>x>r.x&&x<r.x+r.w&&z>r.y&&z<r.y+r.h;
  return {nivel:y0,cajasBaranda,// (las cajas de la baranda, a nivel —sin la planta baja levantada—: para medir que no asomen por el tejado)

@@ -30,13 +30,21 @@ export function colorPlanoDe(m,o){const s=/^suelo:(\w+)/.exec(o?.name||'');if(s&
  return armonizar(c);}
 
 export function createColorPlano(){const hechos=new Map(),own=[];
+ // (2026-12-07: diferenciar rugosidad y respuesta especular en 3 niveles sin añadir texturas —mejoras-3d §4—:
+ // muros/suelo mate 0.94, madera/techos/toldos satinado suave 0.78/0.04, marcos/metal/herrería 0.52/0.18)
+ const acabadoDe=(m,o)=>{const nm=((m.name||'')+' '+(o?.name||'')).toLowerCase();
+  if(/marco|metal|iron|steel|chrome|silver|cantos|farol|rail|baranda/.test(nm))return {roughness:.52,metalness:.18};
+  if(/wood|madera|plank|puerta|door|slate|techo|teja|roof|awning|toldo/.test(nm))return {roughness:.78,metalness:.04};
+  return {roughness:.94,metalness:0};};
  const plano=(m,o)=>{if(!m||m.userData?.plano)return m;const clave=m.uuid+'|'+(/^suelo:/.test(o.name||'')?o.name:'');let p=hechos.get(clave);if(p)return p;
-  // (un material propio —un sombreador a mano, líneas, puntos— no se toca: no se sabe qué dibuja)
-  if(m.isShaderMaterial||m.isLineBasicMaterial||m.isPointsMaterial||m.isSpriteMaterial||m.customProgramCacheKey?.()==='ropa-cortes'){hechos.set(clave,m);return m;}
+  // (un material propio —un sombreador a mano, líneas, puntos o vehículos— no se toca: preserva vidrios y pintura de autos)
+  const ck=m.customProgramCacheKey?.();
+  if(m.isShaderMaterial||m.isLineBasicMaterial||m.isPointsMaterial||m.isSpriteMaterial||ck==='ropa-cortes'||ck==='vidrio-auto'||ck==='pintura-auto'||ck==='fijo-auto'){hechos.set(clave,m);return m;}
   // (vidrio: lo que viene transparente o lo que el modelo llama vidrio —«Glass», «Window»— aunque venga opaco: así toda ventana
   // se ve igual y lo que la tapa es su paño —cerrada— o nada —abierta—)
   const vidrio=m.transparent&&m.opacity<.95||/glass|vidrio/i.test(m.name||'');
-  p=new THREE.MeshStandardMaterial({color:vidrio?COLOR.material.vidrio:colorPlanoDe(m,o),roughness:vidrio?.3:.92,metalness:0,side:m.side,vertexColors:!!m.vertexColors,
+  const ac=vidrio?{roughness:.28,metalness:.08}:acabadoDe(m,o);
+  p=new THREE.MeshStandardMaterial({color:vidrio?COLOR.material.vidrio:colorPlanoDe(m,o),roughness:ac.roughness,metalness:ac.metalness,flatShading:!!m.flatShading,side:m.side,vertexColors:!!m.vertexColors,
    transparent:vidrio||m.transparent,opacity:vidrio?Math.min(m.opacity,.35):m.opacity,depthWrite:vidrio?false:m.depthWrite,depthTest:m.depthTest,alphaTest:m.alphaTest||0,
    emissive:m.emissive||0x000000,emissiveIntensity:m.emissiveIntensity??1,polygonOffset:m.polygonOffset,polygonOffsetFactor:m.polygonOffsetFactor,polygonOffsetUnits:m.polygonOffsetUnits,visible:m.visible});
   p.userData.plano=true;p.userData.original=m;hechos.set(clave,p);own.push(p);return p;};

@@ -108,22 +108,25 @@ export function crearConsultas(X){
  const planLotes=new Map((X.plan?.lots||[]).map(l=>[String(l.id),l])),celdasCache=new Map(),_eY=new THREE.Euler();
  function celdasDe(L,n){const k=L.id+':'+n;let c=celdasCache.get(k);if(!c)celdasCache.set(k,c=celdasDePiso(L,n));return c;}
  // (un piso con el estado del juego: sus celdas y sus huecos —las ventanas abiertas por su paño, o sin paño, un balcón; la puerta de calle,
- // abierta —su hoja la lleva la ciudad—; la de adentro, por su hoja: abierta si alguien la abrió o se está moviendo; sin hoja, la deja pasar
- // el plano—)
+ // por sus hojas reales de la ciudad —cerrada, tapa—; la de adentro, por su hoja: abierta si alguien la abrió o se está moviendo; sin hoja,
+ // la deja pasar el plano—)
  function pisoDeLote(L,F,n){const lv=L.levels[n];if(!lv)return null;const celdas=celdasDe(L,n);
-   // (las ventanas abiertas: su paño corrido —o sin paño, un balcón: abierta—; las puertas: la de calle, abierta —su hoja la lleva la
-   // ciudad—; la de adentro, por su hoja —abierta si alguien la abrió o se está moviendo—; sin hoja, la deja pasar el plano)
    const abiertas=new Set((lv.windows||[]).map((w,i)=>i).filter(i=>{const p=X.panios.get(`${L.id}:${n}:${i}`);return !p||p.k<1;}));
-   const puertas=new Set((lv.doors||[]).map((d,i)=>i).filter(i=>{const d=lv.doors[i];if(d.street||!d.hoja||d.abierta)return true;const mx=(d.x0+d.x1)/2,mz=(d.y0+d.y1)/2,lf=(F.leaves||[]).find(q=>q.f===n&&Math.abs(q.cx-mx)<.35&&Math.abs(q.cz-mz)<.35);return !lf||lf.a>0||!!lf.mano;}));
+   const puertas=new Set((lv.doors||[]).map((d,i)=>i).filter(i=>{const d=lv.doors[i];if(!d.hoja||d.abierta)return true;const mx=(d.x0+d.x1)/2,mz=(d.y0+d.y1)/2;
+     if(d.street){const ps=X.EDIFICIOS_.town?.puertasCerca?.(mx,mz,(F.raise||0)+n*X.FLOOR+.02,1.1,trancadaFn);return !ps?.length||ps.some(q=>q.a>0||q.abierta);}
+     const lf=(F.leaves||[]).find(q=>q.f===n&&Math.abs(q.cx-mx)<.35&&Math.abs(q.cz-mz)<.35);return !lf||lf.a>0||!!lf.mano;}));
    return {celdas,huecos:huecosDePiso(L,n,{abiertas,puertas,celdas})};}
  const pisoJuego=(id,n)=>{const L=planLotes.get(String(id)),F=X.lotFurniture.get(id)??X.lotFurniture.get(+id);return L&&F?pisoDeLote(L,F,n):null;};
  function cuartosDeLote(id,dentro,cf,cam,deVista){const L=planLotes.get(String(id)),F=X.lotFurniture.get(id);if(!L?.levels?.length||!F)return null;
   const piso=n=>pisoDeLote(L,F,n);
   const por=new Map(),poner=(n,rects)=>{if(!por.has(n))por.set(n,[]);por.get(n).push(...rects);};
-  if(dentro){const P=piso(cf);if(!P)return null;const C=cuartosVisibles(L,cf,{...cam,yaw:0},{margen:180,celdas:P.celdas,huecos:P.huecos});
+  if(dentro){const P=piso(cf);if(!P)return null;let camIn={...cam,yaw:0},C=cuartosVisibles(L,cf,camIn,{margen:180,celdas:P.celdas,huecos:P.huecos});
+   // (si por un margen de borde la cámara cayó fuera de las celdas, encajarla en la celda más cercana —≤ 0,35 m—; nunca ocultar todo el piso)
+   if(C.desde<0){let best=null,bd=.35;for(const c of P.celdas){const nx=Math.max(c.x0+1e-3,Math.min(cam.x,c.x1-1e-3)),nz=Math.max(c.z0+1e-3,Math.min(cam.z,c.z1-1e-3)),d=Math.hypot(nx-cam.x,nz-cam.z);if(d<bd){bd=d;best={...camIn,x:nx,z:nz};}}
+    if(!best)return null;C=cuartosVisibles(L,cf,best,{margen:180,celdas:P.celdas,huecos:P.huecos});if(C.desde<0)return null;camIn=best;}
    poner(cf,[...C.celdas].map(i=>P.celdas[i]));const enNucleo=C.desde>=0&&P.celdas[C.desde].tipo==='nucleo',veNucleo=[...C.celdas].some(i=>P.celdas[i].tipo==='nucleo');
    for(const n of [cf-1,cf+1]){const Q=piso(n);if(!Q)continue;
-    if(enNucleo){const D=cuartosVisibles(L,n,{...cam,yaw:0},{margen:180,celdas:Q.celdas,huecos:Q.huecos});poner(n,[...D.celdas].map(i=>Q.celdas[i]));}
+    if(enNucleo){const D=cuartosVisibles(L,n,camIn,{margen:180,celdas:Q.celdas,huecos:Q.huecos});poner(n,[...D.celdas].map(i=>Q.celdas[i]));}
     else if(veNucleo)poner(n,Q.celdas.filter(c=>c.tipo==='nucleo'));}}
   // (desde la calle: de engine/portales.js sólo en qué pisos hay una abertura a la vista —no qué cuarto: los cuartos los decide la oclusión,
   // la misma de la mesa. 2026-11-24, Miguel: «dejemos lo de la oclusión… eso de los IDs puede ser bastante complicado»)
@@ -137,11 +140,23 @@ export function crearConsultas(X){
    return huerfana(it.f,x,z)?(dentro?near(it):false):false;};
   const near=it=>Math.abs(it.f-cf)<=1;
   return {ve,clave:[...por].map(([n,rs])=>n+'='+rs.map(r=>r.x0+','+r.z0).join(';')).join('/'),piso,por};}
- function updateInteriors(px,pz,dt=.016,py=1.7,cam=null,off=null){if((lejosReloj-=dt)<=0){lejosReloj=.3;X.EDIFICIOS_.town?.setLejos?.(px,pz);}if(!X.furniture||!X.lotFurniture.size)return;if((clock-=dt)>0)return;clock=.2;
+ // (estado del último cuadro evaluado: al cruzar un umbral, cambiar de piso, abrir una puerta o moverse adentro, se actualiza en el acto sin esperar clock)
+ let lastLot=-2,lastFloor=-1,lastX=1e9,lastZ=1e9,lastYaw=1e9,lastPuertas='';
+ const loteEnCam=(px,pz,py)=>{const cx=Math.floor(px/X.S),cy=Math.floor(pz/X.S);if(cx<0||cy<0||cx>=X.W||cy>=X.H||!X.hollow[cy*X.W+cx])return -1;
+  const id=X.lotOf[cy*X.W+cx],F=X.lotFurniture.get(id);return F&&py<(F.floors||1)*X.FLOOR+(F.raise||0)+1?id:-1;};
+ function updateInteriors(px,pz,dt=.016,py=1.7,cam=null,off=null){if((lejosReloj-=dt)<=0){lejosReloj=.3;X.EDIFICIOS_.town?.setLejos?.(px,pz);}if(!X.furniture||!X.lotFurniture.size)return;
+  const curLot=loteEnCam(px,pz,py),curF=curLot>=0?X.lotFurniture.get(curLot):null;
+  const curFloor=curF?Math.floor(Math.max(0,py-(curF.raise||0)-.5)/X.FLOOR):-1;
+  const yawNow=cam?_eY.setFromQuaternion(cam.quaternion,'YXZ').y:0;
+  const dyaw=cam?Math.abs(Math.atan2(Math.sin(yawNow-lastYaw),Math.cos(yawNow-lastYaw)))*180/Math.PI:0;
+  let doorSig='';if(curF)for(const lf of curF.leaves||[])if(lf.f===curFloor&&(lf.a>0||lf.mano))doorSig+=Math.round(lf.cx*2)+','+Math.round(lf.cz*2)+';';
+  const pasoMov=Math.hypot(px-lastX,pz-lastZ),urgente=curLot!==lastLot||curFloor!==lastFloor||doorSig!==lastPuertas||(curLot>=0&&pasoMov>=.12)||(curLot<0&&(pasoMov>=.35||dyaw>=10));
+  if(!urgente&&(clock-=dt)>0)return;
+  clock=.08;lastLot=curLot;lastFloor=curFloor;lastX=px;lastZ=pz;lastYaw=yawNow;lastPuertas=doorSig;
   // Se arma lo de adentro del edificio donde está la cámara y del que tiene una abertura abierta a la vista (y sólo los pisos
   // cerca de la altura de la cámara). Volando, para inspeccionar —sin viviendas cerradas: setCerrados(null)—, como antes: los
   // edificios a menos de 15 m.
-  const adentro=L=>(L.cells||[]).some(c=>px>c[0]&&px<c[2]&&pz>c[1]&&pz<c[3])&&py<(L.floors||1)*X.FLOOR+(L.raise||0)+1;
+  const adentro=L=>(L.cells||[]).some(c=>px>=c[0]-1e-4&&px<=c[2]+1e-4&&pz>=c[1]-1e-4&&pz<=c[3]+1e-4)&&py<(L.floors||1)*X.FLOOR+(L.raise||0)+1;
   // (2026-11-22, Miguel: «agrega el rayo para que no cuente ventanas tapadas»): de la cámara a la abertura, cada RAYO_PASO m
   // sobre la grilla de la ciudad; si pasa por un edificio —otro que el de la abertura o el de la cámara— por debajo de su
   // techo, está tapada. Sin rayos contra la geometría: es la planta del 2D, y cuesta microsegundos.
@@ -174,7 +189,7 @@ export function crearConsultas(X){
     for(const lf of L.leaves||[])if(lf.mano&&!lf.fija&&[[.6,0],[-.6,0],[0,.6],[0,-.6]].some(([a,b])=>!en(L,lf.cx+a,lf.cz+b)))mira(String(id),lf.cx,(lf.cy||0)+1,lf.cz,cajaPuerta([lf.x,lf.z,2*lf.cx-lf.x,2*lf.cz-lf.z],lf.cx,lf.cz,lf.cy));}}
   if(marcas)dibujarPortales(marcas);else if(portalesMesh)portalesMesh.rojo.count=portalesMesh.azul.count=portalesMesh.amarillo.count=0;
   {const antes=[...X.marcaVidrio.keys()];X.marcaVidrio.clear();if(marcas)for(const [gs,k] of marcas.vidrios)for(const g of gs)X.marcaVidrio.set(g,k);X.pintarVidrios(new Set([...antes,...X.marcaVidrio.keys()]));}
-  const cf=Math.floor(Math.max(0,py-.5)/X.FLOOR),act=[...X.lotFurniture].filter(([id,L])=>cerradoFn?adentro(L)||vistos.has(String(id)):Math.hypot(L.x-px,L.z-pz)<(inspeccion?.radio??15)+L.r).map(([id])=>id);
+  const cf=curFloor>=0?curFloor:Math.floor(Math.max(0,py-.5)/X.FLOOR),act=[...X.lotFurniture].filter(([id,L])=>cerradoFn?adentro(L)||vistos.has(String(id)):Math.hypot(L.x-px,L.z-pz)<(inspeccion?.radio??15)+L.r).map(([id])=>id);
   // (inspeccion —2026-12-01, «ver sólo el piso N» desde el aire: setInspeccion—: todos los edificios a ese radio, y de cada uno los pisos por
   // debajo de `pisos`, esté la cámara a la altura que esté)
   const near=it=>inspeccion?it.f<inspeccion.pisos:Math.abs(it.f-cf)<=1;
@@ -186,7 +201,7 @@ export function crearConsultas(X){
   // Adentro, de tu piso sólo las celdas a las que llega la vista por puertas abiertas —todo alrededor: girar no rearma— y de los pisos de
   // al lado sólo lo que se ve por la escalera; desde la calle, además del cuarto de detrás de cada abertura, los que se ven por sus puertas
   // abiertas —antes quedaban como un hueco—. Lo que no cae en ninguna celda —un balcón— se arma siempre)
-  const cuartosP=new Map();if(cam&&X.CUARTOS.on&&!inspeccion){const yaw=_eY.setFromQuaternion(cam.quaternion,'YXZ').y;for(const id of act){const k=String(id);const r=cuartosDeLote(id,dentroDe.has(k),cf,{x:px,z:pz,yaw,fov:cam.fov,aspect:cam.aspect},cuartosV.get(k));if(r)cuartosP.set(k,r);}}
+  const cuartosP=new Map();if(cam&&X.CUARTOS.on&&!inspeccion){const yaw=yawNow;for(const id of act){const k=String(id),FL=X.lotFurniture.get(id),cfL=Math.floor(Math.max(0,py-(FL?.raise||0)-.5)/X.FLOOR);const r=cuartosDeLote(id,dentroDe.has(k),cfL,{x:px,z:pz,yaw,fov:cam.fov,aspect:cam.aspect},cuartosV.get(k));if(r)cuartosP.set(k,r);}}
   const key=(inspeccion?'ins'+inspeccion.radio+'/'+inspeccion.pisos+'|':'')+act.join(',')+'|'+cf+'|'+[...cuartosV].map(([l,rs])=>l+':'+rs.map(r=>r.id).join('+')).join(',')+'|'+[...cuartosP].map(([l,r])=>l+':'+r.clave).join(',');if(key===activeKey)return;activeKey=key;
   const enCuarto=(it,id,x=it.x,z=it.z)=>{if(inspeccion)return near(it);/* (inspeccionando se arma el edificio entero: sin el filtro de lo que se ve por las puertas desde donde está la cámara) */const P=cuartosP.get(String(id));if(P)return P.ve(it,x,z);const rs=dentroDe.has(String(id))?null:cuartosV.get(String(id));if(!rs)return near(it);return rs.some(r=>it.f===r.nivel&&x>r.x0-.3&&x<r.x1+.3&&z>r.z0-.3&&z<r.z1+.3);};
   for(const m of [...interior.children]){interior.remove(m);m.dispose?.();}

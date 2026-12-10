@@ -20,13 +20,13 @@ import {cargarEstado} from '../../lib/estadoGuardado.js';
 import {aberturasDeCasas,vistaDesde} from '../../engine/portales.js';
 import {abiertas,puertaClave} from '../../engine/estadoMundo.js';
 import {cerradurasDe,adentroCerrado,puertaTrancadaEn,trancada} from '../../engine/propiedad.js';
-import {viviendaDePropiedad} from '../../engine/duenos.js';
+import {viviendaDePropiedad,propiedadDeVivienda} from '../../engine/duenos.js';
 import {createColorPlano} from '../../lib/colorPlano3d.js';
 import {aparecerEn,sitiosDe} from '../../engine/aparecer.js';
 import {createMapaPintable} from '../../lib/grafitis3d.js';
 import {drawWorldStage} from '../../lib/drawPlan.js';
-import {makeCubo,moverCubo} from '../../lib/cubo3d.js';
-import {usuarioActual} from '../../lib/pinturaGuardada.js';
+import {makeCubo,moverCubo,ponerDiseno} from '../../lib/cubo3d.js';
+import {usuarioActual,accionMural} from '../../lib/pinturaGuardada.js';
 import {ALCANCE} from '../../engine/medidas.js';
 
 export function crearCarga(X){
@@ -102,7 +102,7 @@ makeAvatar();lap('muñeco');
  const conPlano=(X.plan.isla?.casas||[]).map((c,i)=>c.spec?i:-1).filter(i=>i>=0);
  X.acciones=createAcciones({plan:X.plan,world:X.world,player:X.player,avatar:()=>X.avatar,viviendas:()=>X.viviendas,alVentana:(k,abierta)=>X.anotar('ventanas',k,abierta)});X.accionTexto.value='';
  // (lo que quedó abierto la última vez en esta ciudad: las ventanas, por su clave; las puertas, por su lugar)
- X.estado=cargarEstado(X.seed.value,X.team.value);X.armarSalones();X.armarCalcasCiudad();
+ X.estado=cargarEstado(X.seed.value,X.team.value);X.armarSalones();X.INMO_?.armar();X.armarCalcasCiudad();
  // (lo que se ve por las aberturas lo decide el motor —engine/portales.js—: la cámara y lo abierto, del estado del mundo)
  // (2026-11-22, Miguel: «sí, las casas»: con las aberturas de las casas del monte —engine/portales.js aberturasDeCasas—; lo que
  // da para ellas lo aplica vistaCasas: sus vidrios marcados y, de cada casa, sólo los cuartos que se ven —la casa donde está la
@@ -160,6 +160,7 @@ const trancadoEn=(x,z,r,F)=>!!X.cerraduras&&trancada(X.cerraduras,x,z,r,F);
 function makeAvatar(){
  if(X.avatar){X.scene.remove(X.avatar.holder);X.avatar.dispose();X.avatar=null;}
  X.avatar=makeCubo(usuarioActual());X.avatar.cubo=true;X.avatar.holder.visible=!!X.drone.value;etiquetar(X.avatar.holder,'jugador');X.scene.add(X.avatar.holder);
+ /* (su diseño —el editor del cubo, 2026-12-05—: si lo guardó, del servidor; si no, el de fábrica) */{const yo=usuarioActual(),av=X.avatar;accionMural(X.seed.value,X.team.value,yo,{accion:'cubos',usuarios:[yo]}).then(r=>{const c=r?.cubos?.[yo];if(c&&X.avatar===av){av.diseno=c.d;ponerDiseno(av,c.d,yo);}});}
  if(X.view.value==='primera'){fps.on=true;fps.enter();}}
 function otherCity(){X.seed.value=X.pickCity(X.team.value);load();}
 function setTeam(t){X.team.value=t;X.seed.value=X.pickCity(t);load();}
@@ -202,10 +203,15 @@ let ayudaEsquinas=true;
 // la isla, cerca de (x, z) a la altura de los pies (cada una: {cx, cz, cy, seg, a, abierta, alternar, trancada}).
 function puertasCerca(x,z,F,r=1.5){return [...(X.world?.puertasCerca?.(x,z,F,r)||[]),...(X.barrios?.puertasCerca?.(x,z,F,r)||[]),...(X.viviendas?.puertasCerca?.(x,z,F,r)||[]),...(X.island?.puertasCerca?.(x,z,F,r)||[])];}
 // la más cercana que se puede abrir o cerrar (no las trancadas: esas se fuerzan)
+// LA PUERTA DE UNA VIVIENDA QUE NO ES MÍA (2026-12-06, Miguel: «que la persona se acerque a la puerta del apartamento y salga la opción de
+// comprar»): la trancada más cerca, a la altura del jugador (las mías no están trancadas: se abren con E). {p, d, propiedad} o null.
+function casaParaE(){const R=X.cerraduras;if(!R||X.drone.value)return null;let best=null,bd=1.3;
+ for(const p of R.puertas){if(p.y==null||R.abiertas.has(p.vivienda)||Math.abs(X.player.feet-p.y)>1.2)continue;const d=distSeg(X.player.x,X.player.z,[p.x0,p.z0,p.x1,p.z1]);if(d<bd){bd=d;best=p;}}
+ const k=best&&propiedadDeVivienda(best.vivienda);return k?{p:best,d:bd,propiedad:k}:null;}
 function puertaParaE(){let best=null,bd=1.3;for(const p of puertasCerca(X.player.x,X.player.z,X.player.feet,1.6)){if(p.trancada())continue;const d=distSeg(X.player.x,X.player.z,p.seg);if(d<bd){bd=d;best=p;}}return best?{p:best,d:bd}:null;}
 // (todas las hojas de esa puerta —la doble de calle tiene dos—: abiertas o cerradas juntas)
 // (y se anota en el estado del mundo: queda así al volver —anotar=false al reponer lo guardado—)
-function alternarPuerta(p,anota=true){const on=!p.abierta;for(const q of puertasCerca(p.cx,p.cz,p.cy,.3))if(Math.hypot(q.cx-p.cx,q.cz-p.cz)<.1&&q.abierta!==on)q.alternar();if(anota)X.anotar('puertas',puertaClave(p),on);}
+function alternarPuerta(p,anota=true){const on=!p.abierta;for(const q of puertasCerca(p.cx,p.cz,p.cy,.3))if(Math.hypot(q.cx-p.cx,q.cz-p.cz)<.1&&q.abierta!==on)q.alternar();if(anota)X.anotar('puertas',puertaClave(p),on);X.world?.refrescarInteriores?.();X.barrios?.refrescarInteriores?.();X.OCULTO_?.invalidar?.();}
 const distSeg=(x,z,[ax,az,bx,bz])=>{const dx=bx-ax,dz=bz-az,l=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/l));return Math.hypot(ax+dx*t-x,az+dz*t-z);};
 // (¿hay una pared en (x, z) a la altura del jugador? la ciudad, los barrios, las casas y sus cercas)
 const enPared=(x,z)=>X.world.collide(x,z,X.RADIUS,false,X.player.feet)||X.barrios.collide(x,z,X.RADIUS,false,X.player.feet)||X.viviendas.collide(x,z,X.RADIUS,false,X.player.feet)||X.casas.collide(x,z,X.RADIUS);
@@ -228,4 +234,4 @@ function caminar(mx,mz){
  const x=X.player.x,z=X.player.z;if(!hit(x+mx,z))X.player.x+=mx;if(!hit(X.player.x,z+mz))X.player.z+=mz;
  if(!ayudaEsquinas||(X.player.x-x)**2+(X.player.z-z)**2>.09*(mx*mx+mz*mz))return;
  for(const a of [.26,.52,.79,1.05,1.31])for(const sg of [1,-1]){const c=Math.cos(a),sn=Math.sin(a)*sg,k=Math.max(.5,c),rx=(mx*c-mz*sn)*k,rz=(mx*sn+mz*c)*k;if(!hit(x+rx,z+rz)){X.player.x=x+rx;X.player.z=z+rz;return;}}}
- return {ponerDuenos,fps,puertaParaE,caminar,enPared,groundHere,alternarPuerta,load,puertasCerca,otherCity,setTeam,get ayudaEsquinas(){return ayudaEsquinas;},set ayudaEsquinas(v){ayudaEsquinas=v;}};}
+ return {ponerDuenos,fps,puertaParaE,casaParaE,caminar,enPared,groundHere,alternarPuerta,load,puertasCerca,otherCity,setTeam,get ayudaEsquinas(){return ayudaEsquinas;},set ayudaEsquinas(v){ayudaEsquinas=v;}};}

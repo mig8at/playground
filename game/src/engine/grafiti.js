@@ -35,15 +35,48 @@ export const colorEn=(g,c,f)=>c<0||f<0||c>=g.cols||f>=g.rows?null:GRAFITI.paleta
 // Pinta un píxel de ESTE grafiti (color: su lugar en la paleta; 0 borra). Devuelve si cambió algo. mascara: la del muro.
 export function pintar(g,c,f,color,mascara=null){if(c<0||f<0||c>=g.cols||f>=g.rows||!(Number.isInteger(color)&&color>=0&&color<GRAFITI.paleta.length))return false;const i=f*g.cols+c;if(mascara&&!mascara[i])return false;if(g.d[i]===color)return false;g.d[i]=color;return true;}
 export const pintados=g=>{let n=0;for(let i=0;i<g.d.length;i++)if(g.d[i])n++;return n;};
-// Para guardar: tramos «letra del color + cuántos seguidos (en base 36)», separados por punto.
-export function aTexto(g){const out=[];let i=0;const d=g.d;while(i<d.length){let j=i+1;while(j<d.length&&d[j]===d[i])j++;out.push(d[i].toString(32)+(j-i).toString(36));/* (el color, un dígito de base 32 —hasta el 15 es el mismo de antes, en base 16—) */i=j;}return out.join('.');}
-export function deTexto(t,cols,rows){const g=vacio(cols,rows);let i=0;for(const tr of String(t||'').split('.')){if(!tr)continue;const c=parseInt(tr[0],32),n=parseInt(tr.slice(1),36);if(!(c>=0&&c<32)||!(n>0)||i+n>g.d.length)return null;g.d.fill(c,i,i+n);i+=n;}return i===g.d.length?g:null;}
+// LA PALETA DE CADA MURAL (2026-12-10, Miguel: «que cada quien cree su propia paleta de colores… con el cuadrito de muchos colores o el
+// hexadecimal»): un grafiti puede traer SU paleta —hasta PALETA_MAX lugares, el 0 vacío— en vez de la de los grafitis. Viaja en el texto
+// mismo, adelante: «p:» + los colores del 1 en adelante (6 cifras hexadecimales cada uno, sin #) + «;» + los tramos. Así lo guardado, los
+// borradores, publicar y la versión de lo pintado (que se saca del texto) no cambian; deTexto la salta y paletaDeTexto la lee. Sin
+// prefijo, la de siempre. (Como el cubo, que ya traía la suya: engine/cubo-diseno.js pal.)
+export const PALETA_MAX=32;
+const ES_HEX=/^#[0-9a-f]{6}$/;
+// (¿es una paleta propia válida? [null, '#rrggbb'…], de 2 a PALETA_MAX lugares)
+export const paletaValida=p=>Array.isArray(p)&&p.length>=2&&p.length<=PALETA_MAX&&p[0]==null&&p.slice(1).every(h=>typeof h==='string'&&ES_HEX.test(h.toLowerCase()));
+// (la paleta de lo guardado: la del prefijo, o la de los grafitis)
+export function paletaDeTexto(t){const s=String(t||'');if(!s.startsWith('p:'))return GRAFITI.paleta;const k=s.indexOf(';');if(k<0)return GRAFITI.paleta;const h=s.slice(2,k);if(h.length%6||!/^[0-9a-f]*$/i.test(h))return GRAFITI.paleta;
+ const out=[null];for(let i=0;i<h.length;i+=6)out.push('#'+h.slice(i,i+6).toLowerCase());return out.length>=2&&out.length<=PALETA_MAX?out:GRAFITI.paleta;}
+// (¿es la de los grafitis? —entonces no hace falta escribirla—)
+export const esPaletaBase=p=>!p||p===GRAFITI.paleta||p.length===GRAFITI.paleta.length&&p.every((h,i)=>(h||null)===(GRAFITI.paleta[i]||null));
+// Para guardar: tramos «letra del color + cuántos seguidos (en base 36)», separados por punto. pal: la paleta propia, si la hay.
+// SÓLO LOS COLORES QUE USA (2026-12-10, Miguel: «solo colores usados»): al guardar una pared, su paleta se achica a los colores que de
+// verdad pinta —una pared con dos colores de un mural de 31 no lleva los 31— y sus números se rehacen. Si todos están en la paleta de los
+// grafitis, se escribe con los números de ésa y sin prefijo (es lo más corto); si no, con una paleta propia de sólo esos. → {g, pal}
+export function compactar(g,pal=GRAFITI.paleta){pal=pal||GRAFITI.paleta;const usados=[];const ya=new Set();for(let i=0;i<g.d.length;i++){const v=g.d[i];if(v&&!ya.has(v)){ya.add(v);usados.push(v);}}
+ if(!usados.length)return {g,pal:null};const base=new Map(GRAFITI.paleta.map((h,i)=>[h&&h.toLowerCase(),i]).filter(([h])=>h)),mapa=new Map();let todos=true;
+ for(const v of usados){const k=base.get(String(pal[v]||'').toLowerCase());if(k==null){todos=false;break;}mapa.set(v,k);}
+ if(!todos){mapa.clear();usados.sort((a,b)=>a-b).forEach((v,i)=>mapa.set(v,i+1));}
+ const d=new Uint8Array(g.d.length);for(let i=0;i<d.length;i++)d[i]=g.d[i]?mapa.get(g.d[i]):0;
+ return {g:{cols:g.cols,rows:g.rows,d},pal:todos?null:[null,...usados.map(v=>String(pal[v]).toLowerCase())]};}
+export function aTexto(g,pal=null){const t=tramos(g);return esPaletaBase(pal)?t:'p:'+pal.slice(1).map(h=>h.slice(1).toLowerCase()).join('')+';'+t;}
+function tramos(g){const out=[];let i=0;const d=g.d;while(i<d.length){let j=i+1;while(j<d.length&&d[j]===d[i])j++;out.push(d[i].toString(32)+(j-i).toString(36));/* (el color, un dígito de base 32 —hasta el 15 es el mismo de antes, en base 16—) */i=j;}return out.join('.');}
+export function deTexto(t,cols,rows){const g=vacio(cols,rows);let i=0,s=String(t||'');if(s.startsWith('p:')){const k=s.indexOf(';');if(k<0)return null;s=s.slice(k+1);}/* (la paleta propia, adelante: paletaDeTexto) */for(const tr of s.split('.')){if(!tr)continue;const c=parseInt(tr[0],32),n=parseInt(tr.slice(1),36);if(!(c>=0&&c<32)||!(n>0)||i+n>g.d.length)return null;g.d.fill(c,i,i+n);i+=n;}return i===g.d.length?g:null;}
 // ¿Este grafiti es de este muro? (lo que valida un servidor antes de aceptarlo): su grilla, sus colores, y nada pintado
 // encima de una ventana o de una puerta.
 export function valido(g,m){const L=lienzoDe(m);if(!g||g.cols!==L.cols||g.rows!==L.rows||!g.d||g.d.length!==L.cols*L.rows)return {ok:false,razon:`La grilla de este muro es de ${L.cols} × ${L.rows} píxeles.`};
  const M=mascaraDe(m);for(let i=0;i<g.d.length;i++){if(g.d[i]>=GRAFITI.paleta.length)return {ok:false,razon:'Hay un color que no es de la paleta.'};if(g.d[i]&&!M[i])return {ok:false,razon:'Hay algo pintado sobre una ventana o una puerta.'};}return {ok:true};}
 // De un punto del muro (u, y en metros) a su píxel {c, f}; null si cae en el margen.
 export function pixelEn(m,u,y){const L=lienzoDe(m),c=Math.floor((u-L.du)/L.px),f=L.rows-1-Math.floor((y-L.dy)/L.px);return c<0||f<0||c>=L.cols||f>=L.rows?null:{c,f};}
+// EL DETALLE SEGÚN LA DISTANCIA (2026-12-08, Miguel: «arranca» —como las colisiones, que omiten detalle—): un grafiti en una grilla f veces
+// más gruesa —de f × f píxeles, un cuadro—: el cuadro sale pintado si al menos la mitad de sus píxeles lo están, del color que más tiene. De
+// lejos se ve igual y pesa ~f² veces menos (f 4: cuadros de 20 cm; f 16, de 80 cm). Las orillas: el último cuadro puede ser más chico.
+export const DETALLE={medio:4,lejos:16};
+export function reducir(g,f){if(!(f>1))return g;const cols=Math.ceil(g.cols/f),rows=Math.ceil(g.rows/f),out=vacio(cols,rows),cuenta=new Uint16Array(Math.max(GRAFITI.paleta.length,g.colores||0));/* (g.colores: otra paleta, más larga —una obra libre de pocos colores, servidor/pieles.mjs—) */
+ for(let F=0;F<rows;F++)for(let C=0;C<cols;C++){cuenta.fill(0);let total=0,pint=0;const f0=F*f,c0=C*f,f1=Math.min(g.rows,f0+f),c1=Math.min(g.cols,c0+f);
+  for(let y=f0;y<f1;y++)for(let x=c0;x<c1;x++){const v=g.d[y*g.cols+x];total++;if(v){pint++;cuenta[v]++;}}
+  if(pint*2>=total&&pint){let m=1;for(let k=2;k<cuenta.length;k++)if(cuenta[k]>cuenta[m])m=k;out.d[F*cols+C]=m;}}
+ return out;}
 // La clave de una ciudad en lo guardado.
 export const claveCiudad=(seed,team)=>seed+'|'+team;
 

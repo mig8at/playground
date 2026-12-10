@@ -14,11 +14,11 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {FACADE_PIECES} from '../engine/fachada.js';
 import {TEXTURAS3D,TEXTURA_FIJA,texturaPared,texturaDe,uvDelMundo} from './texturas3d.js';
-import {ACABADO,ES_DE_FACHADA,piezaLowPoly,medidasDePartes,PARED,PUERTA_DOBLE,puertaDobleLowPoly,MARQUESINA,marquesinaLowPoly,VENTANAL,ventanalLowPoly} from './fachada3d.js';
+import {ACABADO,ES_DE_FACHADA,piezaLowPoly,medidasDePartes,PARED,PUERTA_DOBLE,puertaDobleLowPoly,MARQUESINA,marquesinaLowPoly,VENTANAL,ventanalLowPoly,ESCALINATA,escalinataLowPoly,ARQUETIPOS,PIEZA_ARQUETIPO} from './fachada3d.js';
 import {VIDRIO_VENTANAL} from '../engine/fachada.js';
 import {PUERTA} from '../engine/medidas.js';
 import {PELICULA} from '../engine/cortinas.js';
-import {COLOR} from '../engine/colores.js';
+import {COLOR,armonizar} from '../engine/colores.js';
 import {NIEBLA_DETALLE,umbralDetalle} from './niebla-detalle.js';
 
 const BASE='/models/downtown/Exports/'+encodeURIComponent('glTF (Godot)')+'/',WEB='/models/downtown/web/';
@@ -64,18 +64,19 @@ export function loadDowntown(){
    if(!geo.index)geo.setIndex([...Array(geo.attributes.position.count).keys()]);
    parts.push({geo,mat:o.material.name,color:o.material.color.clone()});});
   pieces[n]={parts};}).catch(()=>{})))
-  .then(()=>{if(LOWPOLY.on){for(const n of Object.keys(pieces))if(ES_DE_FACHADA(n))pieces[n]=lowPolyDe(n,pieces[n]);
+  .then(()=>{if(LOWPOLY.on){for(const n of Object.keys(pieces))if(ES_DE_FACHADA(n)){const orig=pieces[n];pieces[n]=lowPolyDe(n,orig);if(!/FirstFloor|Door/.test(n)&&orig.parts.some(p=>p.mat==='MI_Glass'))for(const a of ARQUETIPOS)pieces[PIEZA_ARQUETIPO(n,a)]=lowPolyDe(n,orig,a);}
    // (la puerta doble, una por material de muro: town3d.js la pide con el de su fachada)
    for(const m of PARED)pieces[PUERTA_DOBLE(m)]=deCajas(puertaDobleLowPoly(m,PUERTA.doble.ancho));
    for(const t of ['urgencias','hotel','portal'])pieces[MARQUESINA(t)]=deCajas(marquesinaLowPoly(t));
+   pieces[ESCALINATA]=deCajas(escalinataLowPoly(),ESCALINATA);
    for(const m of PARED)pieces[VENTANAL(m)]=deCajas(ventanalLowPoly(m,VIDRIO_VENTANAL));}return Object.keys(pieces).length>=PIECES.length*.8?{pieces}:null;});
  return cache;
 }
 
 // La pieza low poly propia (fachada3d.js) en el formato del paquete: una geometría por material, con la misma huella.
-function lowPolyDe(nombre,piece){
+function lowPolyDe(nombre,piece,arquetipo=null){
  const parts=piece.parts.filter(p=>!p.mat.startsWith('MI_FakeInterior')).map(p=>{p.geo.computeBoundingBox();const b=p.geo.boundingBox;return {mat:p.mat,box:{min:b.min.toArray(),max:b.max.toArray()}};});
- return deCajas(piezaLowPoly(nombre,medidasDePartes(parts)),nombre);}
+ return deCajas(piezaLowPoly(nombre,medidasDePartes(parts),arquetipo),nombre);}
 // (2026-11-21: las cajas de PARED —la capa de afuera del muro, de ACABADO.capa de espesor, o una columna entera— van
 // aparte de las demás del mismo material, marcadas `pared`: son las que llevan textura —texturas3d.js—; un marco o una
 // puerta del mismo material sigue liso)
@@ -234,6 +235,22 @@ function buhardillaModerna(kit){if(kit.pieces[BUHARDILLA_MODERNA]||!kit.pieces['
  const de=m=>base.parts.find(p=>p.mat===m),slate=de('MI_Roof_Slate'),gl=de('MI_Glass'),mt=de('MI_Trim_MetalConcrete')||de('MI_Trim');
  kit.pieces[BUHARDILLA_MODERNA]={...base,parts:[slate,{...(mt||{}),mat:'MI_Trim_MetalConcrete',geo:cortarPorPendiente(metal),color:mt?.color||new THREE.Color('#3a3d40')},{...(gl||{}),mat:'MI_Glass',geo:vidrio}].filter(p=>p&&p.geo)};}
 
+// LOS CIERRES DE LA MANSARDA (2026-12-06, Miguel: «que las uniones estén siempre presentes: que no se vea como que le hacen falta piezas»):
+// el paquete trae la pizarra del medio y la esquina de afuera; nada cierra (a) la punta de un faldón que termina contra un muro derecho —un
+// lado sin pendiente, frente a un vecino alto—: quedaba un triángulo al cielo; ni (b) la esquina de adentro de un edificio en L: entre los
+// dos faldones se veía el cielo (validar-luz-tipos, con la doble altura grande del dúplex: ciudad 1, L53 y L29). En el marco de las piezas
+// de la mansarda —x a lo largo de la fachada, y arriba desde el alero, z hacia afuera; la pendiente es z = −y/3, de 0 a 3 m en 1 m—:
+//   · MEJILLA: el triángulo vertical en x = 0 entre la fachada (z = 0) y la pendiente: (0,0,0), (0,3,0), (0,3,−1).
+//   · HOYA: la canal de la esquina de adentro, con el vértice en el rincón; cada faldón sigue hasta la diagonal: (0,0,0), (0,3,−1),
+//     (−1,3,−1) y (0,0,0), (−1,3,−1), (−1,3,0). Las dos caras de cada triángulo; la pizarra del paquete (su material y su color).
+export const MANSARDA_CIERRE={mejilla:'Roof_Mansarda_Mejilla',hoya:'Roof_Mansarda_Hoya'};
+function cierresMansarda(kit){const base=kit.pieces['Roof_SlateCornice_Center'];if(!base||kit.pieces[MANSARDA_CIERRE.mejilla])return;const slate=base.parts.find(p=>p.mat==='MI_Roof_Slate');if(!slate)return;
+ const geo=tris=>{const P=[],U=[];for(const t of tris)for(const k of [[0,1,2],[0,2,1]])for(const i of k){P.push(...t[i]);U.push(t[i][0]+t[i][2],t[i][1]);}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.computeVertexNormals();g.setIndex([...Array(P.length/3).keys()]);/* (con índice, como las del paquete: el balde lee geo.index —sin él, se caía la pizarra entera—) */return g;};
+ const pieza=tris=>({...base,parts:[{...slate,geo:geo(tris)}]});
+ kit.pieces[MANSARDA_CIERRE.mejilla]=pieza([[[0,0,0],[0,3,-1],[0,0,-1]]]);/* (DEBAJO del faldón —2026-12-10, Miguel: «arregla esos de los techos de los dúplex»—: era el triángulo de DELANTE —del alero subía 3 m en el plano de la fachada— y asomaba como una cuña clara sobre el techo. La mejilla cierra el costado de la mansarda: del alero, a lo alto del faldón adentro, y abajo adentro) */
+ kit.pieces[MANSARDA_CIERRE.hoya]=pieza([[[0,0,0],[0,3,-1],[-1,3,-1]],[[0,0,0],[-1,3,-1],[-1,3,0]]]);}
+
 // LA BARANDA DE BARROTES (2026-11-24, Miguel: «los balcones… los dejas como si fueran vidrios, de pronto por el estilo moderno;
 // déjalos mejor como barandas»): el paquete no trae una baranda para el frente de un balcón —Trim_Wall_Guard es un antepecho
 // macizo de 64 cm; las de barrotes son las de escalera, de a pares—. Ésta es propia: 2 m de ancho (x de −1 a 1, como un módulo),
@@ -243,12 +260,13 @@ function buhardillaModerna(kit){if(kit.pieces[BUHARDILLA_MODERNA]||!kit.pieces['
 // del paquete en el balcón y ésta escalada a la mitad en la terraza, con los barrotes de 1 cm—)
 export const BARANDA='Baranda_Barrotes',BARANDA_COSTADO='Baranda_Barrotes_Costado',BARANDA_TERRAZA='Baranda_Barrotes_Terraza';
 export const BARANDA_MEDIDA={alto:1.05,paso:.25,barrote:.04,pasamanos:.05,abajo:.08,travesano:.04};
-export const LOSA_BALCON='Losa_Balcon_LP',LOSA_TERRAZA='Losa_Terraza_LP';
+export const LOSA_BALCON='Losa_Balcon_LP',LOSA_TERRAZA='Losa_Terraza_LP',PILASTRA_RITMO='Pilastra_Ritmo';
 // LOS REMATES DE AZOTEA (2026-12-03, mejoras-3d/edificios.md §4, de Gemini 4 Neon: «el perfil del cielo deja de ser una línea plana»): dos
 // piezas propias, hechas de cajas y prismas (deCajas). Remate_Baranda: el antepecho bajo de 46 cm con su baranda metálica arriba —llega a
 // los 0,80 m del pretil: el salto entre azoteas no cambia—; Remate_Fronton: un frontón escalonado de tres tramos con las tapas biseladas,
 // hasta 1,34 m —va sólo sobre la calle, donde no hay a qué azotea saltar: town3d lo decide—)
-export function rematesLowPoly(kit){if(kit.pieces.Remate_Baranda&&kit.pieces.Medianera_Adentro)return;const B=(x0,x1,y0,y1,z0,z1,mat,extra={})=>({x0,x1,y0,y1,z0,z1,mat,...extra});
+export function rematesLowPoly(kit){if(kit.pieces.Remate_Baranda&&kit.pieces.Medianera_Adentro&&kit.pieces[PILASTRA_RITMO])return;const B=(x0,x1,y0,y1,z0,z1,mat,extra={})=>({x0,x1,y0,y1,z0,z1,mat,...extra});
+ kit.pieces[PILASTRA_RITMO]=deCajas([B(-.07,.07,0,3,.003,.08,'MI_Trim',{caras:['px','nx','pz']})],PILASTRA_RITMO);
  kit.pieces.Remate_Fronton=deCajas([B(-1,1,0,.72,-.2,.04,'MI_Trim'),B(-.72,.72,.72,1.06,-.2,.08,'MI_Trim',{arriba:{x0:-.62,x1:.62}}),B(-.36,.36,1.06,1.34,-.2,.12,'MI_Trim',{arriba:{x0:-.24,x1:.24}})],'Remate_Fronton');
  // (Remate_Culata: sobre el muro que asoma encima de un vecino más bajo, una tapa lisa de 12 cm de vuelo —la cornisa de 42 cm volaba sobre la
  // azotea del vecino y tapaba la salida de su escalera: validar-escalera-azotea, ciudad 1, L11—)
@@ -299,10 +317,12 @@ const matDe=k=>k.split('§')[0].split('@')[0].split('~')[0];
 export function buildDowntown(kit,items,leaves=[],{cascarones=[],capas=false}={}){
  for(const [n,pc] of Object.entries(kit.pieces||{}))if(/^Roof_SlateCornice_Window/.test(n))recortarBuhardilla(pc);
  if(kit.pieces)buhardillaModerna(kit);
+ if(kit.pieces)cierresMansarda(kit);
  if(kit.pieces)barandaBarrotes(kit);
  if(kit.pieces)balconLowPoly(kit);
  if(kit.pieces)rematesLowPoly(kit);
  if(kit.pieces&&!kit.pieces[MARQUESINA('portal')])kit.pieces[MARQUESINA('portal')]=deCajas(marquesinaLowPoly('portal'));
+ if(kit.pieces&&!kit.pieces[ESCALINATA])kit.pieces[ESCALINATA]=deCajas(escalinataLowPoly(),ESCALINATA);
  const tex=textures(),mats=new Map(),buckets=new Map(),group=new THREE.Group(),own=[],litMats=[],bounce=[];
  const material=(name,color,tint,lit,pared=false,textura=null)=>{
   // (pared: la capa de afuera de un muro; con TEXTURAS3D lleva la textura que le toca a su material y su color)
@@ -328,7 +348,7 @@ export function buildDowntown(kit,items,leaves=[],{cascarones=[],capas=false}={}
  const vidrioList=[],sueltos={};let fijos=0;
  const mtx=new THREE.Matrix4(),q=new THREE.Quaternion(),Y=new THREE.Vector3(0,1,0),one=new THREE.Vector3(1,1,1),sc=new THREE.Vector3(),p=new THREE.Vector3();
  const faltan={};// (las piezas pedidas que el paquete no tiene: un módulo sin muro —2026-11-24—; las cuenta piezasQueFaltan)
- for(const it of items){const piece=kit.pieces[it.piece];if(!piece){faltan[it.piece]=(faltan[it.piece]||0)+1;continue;}
+ for(const it of items){const piece=kit.pieces[it.piece]||(it.piece?.includes('@')?kit.pieces[it.piece.split('@')[0]]:null);/* (la variante de una ventana por familia —pieza@familia, mejoras-3d §8—; si no está, la de siempre) */if(!piece){faltan[it.piece]=(faltan[it.piece]||0)+1;continue;}
   mtx.compose(p.set(it.x,it.y,it.z),q.setFromAxisAngle(Y,it.ry||0),sc.set(it.sx||1,it.sy||1,it.sz||1));const M=mtx.clone();
   for(const part of piece.parts){if(part.mat.startsWith('MI_FakeInterior'))continue;
    if(part.mat==='MI_Glass'&&it.vidrio&&SIMPLE(part.geo)){vidrioList.push({geo:part.geo,M,gid:it.vidrio,lote:it.lote??-1});continue;}// (el vidrio de una ventana, aparte: VIDRIO)
@@ -401,10 +421,11 @@ export function buildDowntown(kit,items,leaves=[],{cascarones=[],capas=false}={}
  // no parpadee en el borde). La distancia, al rectángulo del lote. setVisibles —lo que se ve desde adentro— manda sobre las dos.
  const cajaGeo=(cs)=>mergeGeometries(cs.map(c=>{const g=new THREE.BoxGeometry(c.w,c.h,c.d);g.translate(c.x,c.y+c.h/2,c.z);return g;}),false);
  const cajas=new Map();let cajasBM=null;
- if(cascarones.length){const geos=cascarones.map(c=>({lote:c.lote,geo:cajaGeo(c.cajas),rect:c.cajas.reduce((r,b)=>({x0:Math.min(r.x0,b.x-b.w/2),x1:Math.max(r.x1,b.x+b.w/2),z0:Math.min(r.z0,b.z-b.d/2),z1:Math.max(r.z1,b.z+b.d/2)}),{x0:1e9,x1:-1e9,z0:1e9,z1:-1e9})}));
+ if(cascarones.length){const geos=cascarones.map(c=>({lote:c.lote,color:c.color||'#e9e6df',geo:cajaGeo(c.cajas),rect:c.cajas.reduce((r,b)=>({x0:Math.min(r.x0,b.x-b.w/2),x1:Math.max(r.x1,b.x+b.w/2),z0:Math.min(r.z0,b.z-b.d/2),z1:Math.max(r.z1,b.z+b.d/2)}),{x0:1e9,x1:-1e9,z0:1e9,z1:-1e9})}));
   const nv=geos.reduce((t,g)=>t+g.geo.attributes.position.count,0),ni=geos.reduce((t,g)=>t+g.geo.index.count,0);
-  cajasBM=new THREE.BatchedMesh(geos.length,nv,ni,new THREE.MeshStandardMaterial({color:'#e9e6df',roughness:.9,flatShading:true}));cajasBM.castShadow=true;cajasBM.receiveShadow=true;cajasBM.name='cajas de lejos';
-  for(const g of geos){const iid=cajasBM.addInstance(cajasBM.addGeometry(g.geo));cajasBM.setVisibleAt(iid,false);cajas.set(g.lote,{iid,rect:g.rect});g.geo.dispose();}
+  const cMat=new THREE.MeshStandardMaterial({color:'#ffffff',roughness:.92,metalness:0,flatShading:true});cMat.userData.plano=true;own.push(cMat);
+  cajasBM=new THREE.BatchedMesh(geos.length,nv,ni,cMat);cajasBM.castShadow=true;cajasBM.receiveShadow=true;cajasBM.name='cajas de lejos';
+  for(const g of geos){const iid=cajasBM.addInstance(cajasBM.addGeometry(g.geo));cajasBM.setColorAt(iid,_c.set(armonizar(g.color)));cajasBM.setVisibleAt(iid,false);cajas.set(g.lote,{iid,rect:g.rect});g.geo.dispose();}
   group.add(cajasBM);own.push(cajasBM);}
  let visibles=null;const lejos=new Set();
  const aplicar=()=>{for(const p of piezas)p.bm.setVisibleAt(p.iid,!p.quitada&&(!visibles||visibles.has(p.lote))&&!lejos.has(p.lote));/* (quitada: lo que apagó una consulta del catálogo —lib/piezas3d.js—; manda sobre la oclusión y la distancia) */

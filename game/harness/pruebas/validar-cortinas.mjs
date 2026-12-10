@@ -43,7 +43,10 @@ for(let s=S0;s<S0+N;s++){const bp=generateBlueprint({seed:s,team:3});
   // PELICULA—, del ancho y el alto del vano)
   if(casasC<=12){const H=planHouse({...h.spec,colores2d:h.colores,cortinas2d:h.cortinas}),ws=H.openings.filter(o=>o.kind==='window'&&o.tela);
    if(!ws.length&&h.cortinas.cuartos.length)falla('casa con cortinas cerradas que no se dibujan',{semilla:s});
-   for(const o of ws){const lam=H.boxes.filter(b=>b.color===PELICULA.color);if(!lam.some(b=>Math.max(b.x1-b.x0,b.z1-b.z0)>=o.w-.001&&b.y0<=o.y0+.001&&b.y1>=o.y0+o.h-.001))falla('ventana de casa sin su película',{semilla:s,w:o.w});}}}}
+   // (2026-12-07: la película es el vidrio mismo —lib/vivienda3d.js lo pinta cerrado, como la ciudad—, no una lámina aparte que tapaba el
+   // marco: cada ventana de esos cuartos tiene su caja de vidrio con el número de su vano)
+   for(const o of ws){const oi=H.openings.indexOf(o);if(!H.boxes.some(b=>b.cat==='vidrio'&&b.ventana===oi))falla('ventana de casa sin su vidrio con película',{semilla:s,w:o.w});
+    if(H.boxes.some(b=>b.color===PELICULA.color&&b.cat==='liso'&&Math.max(b.x1-b.x0,b.z1-b.z0)>=o.w-.001))falla('ventana de casa con la lámina vieja que tapa el marco',{semilla:s,w:o.w});}}}}
 console.log(`cortinas cerradas · ${paños} ventanas de edificios (${cruzan} con un vidrio más ancho que la pared del cuarto) · casas ${casasC}/${casas}`);
 console.log('reparto · '+Object.entries(rep).filter(([,v])=>v.u).map(([k,v])=>`${k} ${v.c}/${v.u} (${Math.round(100*v.c/v.u)} %, meta ${Math.round(100*(CORTINA.cerradas[k]??0))})`).join(' · '));
 // (la tolerancia: 8 puntos, o 3 desvíos de la binomial si la muestra es chica —con 98 casas de una ciudad, 41 % contra

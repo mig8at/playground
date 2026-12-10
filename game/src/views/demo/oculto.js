@@ -11,16 +11,14 @@ export function crearOculto(V_){
 // grilla, con la función de lo de afuera. Se aplica en cada cuadro, después de moverlos; sin cálculo —la escalera, el estudio—, todos.
 let veMovil=null;
 const movilDe=V=>{const W=V.W,H=V.H,cg=V.celdasGente,f=V.fuera;return (x,z,y=0)=>{const cx=Math.floor(x/CELL),cz=Math.floor(z/CELL);return cx>=0&&cz>=0&&cx<W&&cz<H?(!cg||cg.has(cz*W+cx)):(!f||f(x,z,y+2.2));};};/* (afuera de la grilla, con el suelo del vehículo: 2026-11-26, un carro en la ladera a 15 m se miraba como si estuviera a nivel de la calle y un edificio lo tapaba —lo mismo que los árboles del monte—) */
-function ocultarMoviles(){const ve=veMovil;for(const p of V_.vecinos?.people||[]/* (los otros jugadores: views/demo/presencia.js) */)if(p.body)verPersona(p,!ve||ve(p.x,p.z));}
-// (2026-11-29, la medida con 800 personas: esconder a alguien con `visible` no alcanza —three igual recorre sus huesos en cada cuadro para
-// ponerles su matriz: 549 escondidos costaban 3,3 ms de los 19,4 del dibujo—. Al que no se ve se lo SACA de la escena —su cuerpo guarda a su
-// padre y vuelve a él cuando se ve— y no se anima —characters3d: c.oculto—; su punto sigue caminando: sólo se dibuja cuando aparece)
-function verPersona(p,ve){const b=p.body;b.visible=ve;if(p.char)p.char.oculto=!ve;if(!ve){if(b.parent){b.userData.padre=b.parent;b.parent.remove(b);}}else if(!b.parent&&b.userData.padre)b.userData.padre.add(b);}
+// (los otros jugadores —views/demo/presencia.js—: desde el 2026-12-05 van todos en una sola malla; acá sólo se marca quién no se ve, y la
+// presencia pone al principio a los que se ven y dibuja sólo ésos)
+function ocultarMoviles(){const ve=veMovil;for(const p of V_.vecinos?.people||[])p.oculto=!(!ve||ve(p.x,p.z));}
 function calleVisible(B){V_._eC.setFromQuaternion(V_.camera.quaternion,'YXZ');const p=V_.camera.position,O=V_.oclusion,dg=Math.abs(Math.atan2(Math.sin(V_._eC.y-O.yaw),Math.cos(V_._eC.y-O.yaw)))*180/Math.PI,dp=Math.abs(V_._eC.x-(O.pitch??0))*180/Math.PI;
- if(V_.visKey==='calle'&&Math.hypot(p.x-O.x,p.z-O.z,p.y-O.y)<Math.max(1,p.y/20)&&dg<8&&dp<8)return;
+ if(V_.visKey==='calle'&&Math.hypot(p.x-O.x,p.z-O.z,p.y-O.y)<Math.max(.5,p.y/20)&&dg<6&&dp<6)return;
  const t0=performance.now(),cam={x:p.x,y:p.y,z:p.z,yaw:V_._eC.y,fov:V_.camera.fov,aspect:V_.camera.aspect},alc=V_.scene.fog?.far||240/* (hasta donde la niebla tapa todo —2026-11-24: antes +30 m, y entre 240 y 270 todo estaba cubierto—) */,V=visiblesCalle(V_.plan,cam,margenCamara(V_._eC.x,V_.camera.fov,V_.camera.aspect),alc,{traza:linterna.value});O.pitch=V_._eC.x;
  // (lo que cuesta cada parte, para medir —oclusion.partes: el cálculo, los edificios, lo del plano, lo de afuera—)
- const t1=performance.now();B.setVisibles(V.lotes);V_.world.setVisiblesCortinas?.(V.lotes);const t2=performance.now();const fuera=V.fuera||visibilidadFuera(V_.plan,cam,VISIBLES_CALLE.margen,alc);/* (el mismo horizonte de la calle: visiblesCalleExacta) */V_.planoVista?.setCeldas?.(V.celdas,V.W,V.H,fuera);const t3=performance.now();O.casas=V_.viviendas?.setVisiblesFuera?.(fuera)??0;V_.casas?.setVisiblesFuera?.(fuera);V_.island?.setVisiblesFuera?.(fuera);const t4=performance.now();
+ const t1=performance.now();B.setVisibles(V.lotes);V_.oclusion.lotesVisibles=V.lotes;/* (los lotes que se ven, para quien los quiera: views/demo/baldosas.js) */V_.world.setVisiblesCortinas?.(V.lotes);const t2=performance.now();const fuera=V.fuera||visibilidadFuera(V_.plan,cam,VISIBLES_CALLE.margen,alc);/* (el mismo horizonte de la calle: visiblesCalleExacta) */V_.planoVista?.setCeldas?.(V.celdas,V.W,V.H,fuera);const t3=performance.now();O.casas=V_.viviendas?.setVisiblesFuera?.(fuera)??0;V_.casas?.setVisiblesFuera?.(fuera);V_.island?.setVisiblesFuera?.(fuera);const t4=performance.now();
  O.partes={calculo:t1-t0,edificios:t2-t1,plano:t3-t2,afuera:t4-t3};
  veMovil=movilDe(V); Object.assign(O,{x:p.x,z:p.z,y:p.y,yaw:V_._eC.y,lotes:V.lotes.size,ms:performance.now()-t0,veces:O.veces+1});V_.visKey='calle';if(linterna.value)dibujarLinterna({lotes:V.lotes,traza:V.traza,ms:O.ms,donde:'calle'});}
 // DESDE ADENTRO, CON LA CÁMARA (2026-11-24, la mesa por dentro de una caja: con 3 ventanas abiertas se veía 1 lote y visiblesDesde —abanicos
@@ -32,14 +30,14 @@ function calleVisible(B){V_._eC.setFromQuaternion(V_.camera.quaternion,'YXZ');co
 // puerta cerrada, nada de afuera aunque el piso tenga ventanas abiertas. Si la vista no llega a ningún hueco a la calle, hermético, también
 // en la planta baja. Se recalcula además cuando cambian esos huecos —una puerta que se abre—)
 function pasosAdentro(lote,nivel,p,yaw){const P=V_.world.pisoJuego?.(lote,nivel),L=V_.plan.lots.find(l=>l.id===lote);if(!P||!L)return null;
- const C=cuartosVisibles(L,nivel,{x:p.x,z:p.z,yaw,fov:V_.camera.fov,aspect:V_.camera.aspect},{margen:VISIBLES_CALLE.margen,celdas:P.celdas,huecos:P.huecos});return C.desde>=0?pasosALaCalle(C):null;}
-function adentroVisible(B,lote,nivel,ab,key){V_._eC.setFromQuaternion(V_.camera.quaternion,'YXZ');const p=V_.camera.position,O=V_.oclusion,dg=Math.abs(Math.atan2(Math.sin(V_._eC.y-O.yaw),Math.cos(V_._eC.y-O.yaw)))*180/Math.PI;
- const pasos=pasosAdentro(lote,nivel,p,V_._eC.y),firma=pasos?pasos.map(q=>q.mx.toFixed(1)+':'+q.mz.toFixed(1)).join(','):'-';
- if(V_.visKey===key&&Math.hypot(p.x-O.x,p.z-O.z,p.y-O.y)<1&&dg<8&&firma===O.firma)return;if(V_.visKey==='calle')V_.soltarFuera();
+ const C=cuartosVisibles(L,nivel,{x:p.x,z:p.z,yaw,fov:V_.camera.fov,aspect:V_.camera.aspect},{margen:VISIBLES_CALLE.margen,celdas:P.celdas,huecos:P.huecos});return C.desde>=0?{desde:C.desde,pasos:pasosALaCalle(C)}:null;}
+function adentroVisible(B,lote,nivel,ab,key){V_._eC.setFromQuaternion(V_.camera.quaternion,'YXZ');const p=V_.camera.position,O=V_.oclusion,dg=Math.abs(Math.atan2(Math.sin(V_._eC.y-O.yaw),Math.cos(V_._eC.y-O.yaw)))*180/Math.PI,dp=Math.abs(V_._eC.x-(O.pitch??0))*180/Math.PI;
+ const r=pasosAdentro(lote,nivel,p,V_._eC.y),pasos=r?.pasos||null,firma=r?r.desde+'|'+pasos.map(q=>q.mx.toFixed(1)+':'+q.mz.toFixed(1)+'('+q.piezas.map(([a,b])=>Math.round(a*12)+':'+Math.round(b*12)).join('/')+')').join(','):'-';
+ if(V_.visKey===key&&Math.hypot(p.x-O.x,p.z-O.z,p.y-O.y)<.35&&dg<6&&dp<6&&firma===O.firma)return;if(V_.visKey==='calle')V_.soltarFuera();
  const t0=performance.now(),cam={x:p.x,y:p.y,z:p.z,yaw:V_._eC.y,fov:V_.camera.fov,aspect:V_.camera.aspect},alc=V_.scene.fog?.far||240/* (hasta donde la niebla tapa todo —2026-11-24: antes +30 m, y entre 240 y 270 todo estaba cubierto—) */,V=visiblesAdentro(V_.plan,lote,nivel,cam,ab,VISIBLES_CALLE.margen,alc,{traza:linterna.value,pasos});
- B.setVisibles(V.lotes);V_.world.setVisiblesCortinas?.(V.lotes);V_.planoVista?.setCeldas?.(V.celdas,V.W,V.H,V.fuera);V_.viviendas?.setVisiblesFuera?.(V.fuera);V_.casas?.setVisiblesFuera?.(V.fuera);V_.island?.setVisiblesFuera?.(V.fuera);
+ B.setVisibles(V.lotes);V_.oclusion.lotesVisibles=V.lotes;/* (los lotes que se ven, para quien los quiera: views/demo/baldosas.js) */V_.world.setVisiblesCortinas?.(V.lotes);V_.planoVista?.setCeldas?.(V.celdas,V.W,V.H,V.fuera);V_.viviendas?.setVisiblesFuera?.(V.fuera);V_.casas?.setVisiblesFuera?.(V.fuera);V_.island?.setVisiblesFuera?.(V.fuera);
  // (hermético: la vista no llega a ningún hueco a la calle —con los cuartos—; sin ellos, como antes: sin ventanas abiertas, arriba de la planta baja)
- hermLote=(pasos?!pasos.length:!ab.size&&nivel>0)?lote:null;veMovil=movilDe(V);O.firma=firma;
+ hermLote=(pasos?!pasos.length:!ab.size&&nivel>0)?lote:null;veMovil=movilDe(V);O.firma=firma;O.pitch=V_._eC.x;
  Object.assign(O,{x:p.x,z:p.z,y:p.y,yaw:V_._eC.y,lotes:V.lotes.size,ms:performance.now()-t0,veces:O.veces+1});V_.visKey=key;if(linterna.value)dibujarLinterna({lotes:V.lotes,traza:V.traza,ms:O.ms,donde:'adentro',lote,abiertas:[...ab].join(',')});}
 // (las ventanas abiertas de un piso, por su índice: «2,5» —world3d cortinaK: 0 abierta—; la cerrada es opaca y no deja ver)
 // LA LINTERNA (2026-11-24, Miguel: «la analogía de una lámpara o linterna que pongo en el piso y empiezo a mover… tengo cajas en el
@@ -75,22 +73,25 @@ function balconesDe(lote,nivel){const k=lote+':'+nivel;if(balcones.has(k))return
   (lv?.windows||[]).forEach((w,wi)=>{if(Math.hypot((w.x0+w.x1)/2-ex,(w.y0+w.y1)/2-ez)<1.2)out.add(wi);});}
  balcones.set(k,out);return out;}
 function abiertasDe(lote,nivel){const lv=V_.plan.lots[lote]?.levels?.[nivel];if(!lv||!V_.world.cortinaK)return '';const bal=balconesDe(lote,nivel);let s='';(lv.windows||[]).forEach((w,wi)=>{if(bal.has(wi)||V_.world.cortinaK(lote+':'+nivel+':'+wi)===0)s+=(s?',':'')+wi;});return s;}/* (una ventana sin su vidrio de cuarto —world3d panios— queda cerrada siempre) */
-function actualizarVisibles(){const B=V_.world?.buildings;if(!B?.setVisibles)return;if(V_.edificio.value)return;pasoHermetico();/* (en el modo edificio sólo se ve ese: entrarEdificio) */const lot=V_.world.lotAt(V_.player.x,V_.player.z);let key='afuera';
+function actualizarVisibles(){const B=V_.world?.buildings;if(!B?.setVisibles)return;if(V_.edificio.value)return;/* (en el modo edificio sólo se ve ese: entrarEdificio) */
+ // (en primera persona manda la posición real de la cámara —evita el desfase por el balanceo al cruzar un umbral—)
+ const c=V_.camera.position,camEn=!V_.drone.value&&!V_.volando,px=camEn?c.x:V_.player.x,pz=camEn?c.z:V_.player.z,py=camEn?c.y:V_.player.feet+1;
+ const lot=V_.world.lotAt(px,pz);let key='afuera';
  // (en la azotea se está afuera: el último piso es floors−1; 2026-10-16, Miguel: «subí a la terraza y desaparecieron los
  // edificios» —los pies quedan 0,1 mm bajo el techo y dentro() decía que sí: se calculaba lo visible desde un piso que no
  // existe y se apagaba todo lo demás—)
- if(lot>=0&&!V_.drone.value&&V_.world.dentro?.(V_.player.x,V_.player.z,V_.player.feet+1)){const Lw=V_.world.lots.get(lot),R=Lw?.raise||0,f=Math.max(0,(V_.player.feet-R)/3),n0=Math.floor(f+.05);if(n0<(Lw?.floors??99))key=lot+':'+n0+(f-n0>.15&&n0+1<(Lw?.floors??99)?'+':'')+'|'+abiertasDe(lot,n0)+'|'+abiertasDe(lot,n0+1);}
+ if(lot>=0&&camEn&&V_.world.dentro?.(px,pz,py)){const Lw=V_.world.lots.get(lot),R=Lw?.raise||0,f=Math.max(0,(V_.player.feet-R)/3),n0=Math.floor(f+.05);if(n0<(Lw?.floors??99))key=lot+':'+n0+(f-n0>.15&&n0+1<(Lw?.floors??99)?'+':'')+'|'+abiertasDe(lot,n0)+'|'+abiertasDe(lot,n0+1);}
  // DESDE LA CALLE (2026-11-23, Miguel: «el occlusion culling… que calcule sólo lo que tiene a la vista, más un desfase a los
  // costados para aprovechar el movimiento de la cámara»): con puertas y ventanas herméticas, lo que está detrás de la primera
  // fila de fachadas no se dibuja. visiblesCalle tira rayos desde la cámara sobre el plano en su ángulo de visión más
- // VISIBLES_CALLE.margen grados a cada lado, hasta la niebla; se recalcula cuando la cámara se corre 1 m o gira 8° (cuesta
+ // VISIBLES_CALLE.margen grados a cada lado, hasta la niebla; se recalcula cuando la cámara se corre 0,5 m o gira 6° (cuesta
  // medio milisegundo). En el dron, todo (desde arriba se ve casi todo). ?oclusion=0 o __demo.oclusion=false la apaga.
- if(key==='afuera'&&V_.oclusion.on){calleVisible(B);return;}/* (también en el dron: 2026-11-24) */
+ if(key==='afuera'&&V_.oclusion.on){hermLote=null;calleVisible(B);pasoHermetico();return;}/* (también en el dron: 2026-11-24) */
  // (adentro de un piso entero —no en la escalera entre dos— y con la cámara también adentro de ese lote: con la cámara)
- if(key!=='afuera'){const k0=key.split('|')[0],lote=+k0.split(':')[0],n0=parseInt(k0.split(':')[1]),c=V_.camera.position;
-  if(!k0.endsWith('+')&&V_.world.lotAt(c.x,c.z)===lote&&V_.world.dentro?.(c.x,c.z,c.y)){adentroVisible(B,lote,n0,new Set(abiertasDe(lote,n0).split(',').filter(Boolean).map(Number)),key+'|cam');return;}}
- if(key===V_.visKey)return;V_.visKey=key;veMovil=null;if(key==='afuera'){V_.soltarFuera();B.setVisibles(null);V_.world.setVisiblesCortinas?.(null);V_.planoVista?.setCeldas?.(null);return;}
- const k0=key.split('|')[0],lote=+k0.split(':')[0],n0=parseInt(k0.split(':')[1]),ab=n=>new Set(abiertasDe(lote,n).split(',').filter(Boolean).map(Number)),uno=visiblesDesde(V_.plan,lote,n0,ab(n0)),dos=k0.endsWith('+')?visiblesDesde(V_.plan,lote,n0+1,ab(n0+1)):null;if(!uno){V_.soltarFuera();B.setVisibles(null);V_.world.setVisiblesCortinas?.(null);V_.planoVista?.setCeldas?.(null);return;}
+ if(key!=='afuera'){const k0=key.split('|')[0],lote=+k0.split(':')[0],n0=parseInt(k0.split(':')[1]);
+  if(!k0.endsWith('+')&&V_.world.lotAt(c.x,c.z)===lote&&V_.world.dentro?.(c.x,c.z,c.y)){adentroVisible(B,lote,n0,new Set(abiertasDe(lote,n0).split(',').filter(Boolean).map(Number)),key+'|cam');pasoHermetico();return;}}
+ if(key===V_.visKey){pasoHermetico();return;}V_.visKey=key;veMovil=null;if(key==='afuera'){hermLote=null;V_.soltarFuera();B.setVisibles(null);V_.world.setVisiblesCortinas?.(null);V_.planoVista?.setCeldas?.(null);pasoHermetico();return;}
+ const k0=key.split('|')[0],lote=+k0.split(':')[0],n0=parseInt(k0.split(':')[1]),ab=n=>new Set(abiertasDe(lote,n).split(',').filter(Boolean).map(Number)),uno=visiblesDesde(V_.plan,lote,n0,ab(n0)),dos=k0.endsWith('+')?visiblesDesde(V_.plan,lote,n0+1,ab(n0+1)):null;if(!uno){hermLote=null;V_.soltarFuera();B.setVisibles(null);V_.world.setVisiblesCortinas?.(null);V_.planoVista?.setCeldas?.(null);pasoHermetico();return;}
  {const ls=dos?new Set([...uno.lotes,...dos.lotes]):uno.lotes;B.setVisibles(ls);V_.world.setVisiblesCortinas?.(ls);if(linterna.value)dibujarLinterna({lotes:ls,donde:'adentro',lote,abiertas:abiertasDe(lote,n0)});}
  // (lo de afuera de la grilla —las casas y viviendas del monte, la isla, las palmeras—: sólo en los rumbos que las ventanas de
  // ese piso dejan ver —engine/visibles.js FUERA_ADENTRO—; antes, adentro, todo entero. 2026-11-24, el recorrido de render)
@@ -98,7 +99,8 @@ function actualizarVisibles(){const B=V_.world?.buildings;if(!B?.setVisibles)ret
  V_.planoVista?.setCeldas?.(dos?new Set([...uno.celdas,...dos.celdas]):uno.celdas,uno.W,uno.H,fuera);V_.viviendas?.setVisiblesFuera?.(fuera);V_.casas?.setVisiblesFuera?.(fuera);V_.island?.setVisiblesFuera?.(fuera);
  // (HERMÉTICO: sin ninguna ventana abierta ni puerta de calle en ese piso, desde adentro no se ve nada de afuera —ni la isla, ni el
  // tráfico, ni la gente, ni el monte—: pasoHermetico los apaga mientras la cámara también esté adentro de ese edificio)
- const cerrado=r=>r.lotes.size===1&&!r.libres.some(Number.isFinite);hermLote=cerrado(uno)&&(!dos||cerrado(dos))?lote:null;}
+ const cerrado=r=>r.lotes.size===1&&!r.libres.some(Number.isFinite);hermLote=cerrado(uno)&&(!dos||cerrado(dos))?lote:null;pasoHermetico();}
+function invalidar(){V_.oclusion.x=1e9;V_.oclusion.firma='';if(V_.visKey&&V_.visKey!=='calle')V_.visKey='';}
 let hermLote=null,hermetico=false;
 const grupoAfuera=()=>[V_.island?.group,V_.casas?.group,V_.viviendas?.group,V_.barrios?.group,V_.animals?.group,V_.planoVista?.group].filter(Boolean);
 function pasoHermetico(){const c=V_.camera.position,v=hermLote!=null&&!V_.edificio.value&&V_.visKey!=='calle'&&V_.visKey!=='afuera'&&V_.world.lotAt(c.x,c.z)===hermLote&&!!V_.world.dentro?.(c.x,c.z,c.y);if(v===hermetico)return;hermetico=v;for(const g of grupoAfuera())g.visible=!v;}
@@ -115,4 +117,4 @@ function followCamera(){
  const d=V_.sun.userData.dir,cx=V_.camera.position.x,cz=V_.camera.position.z;V_.sun.position.set(cx+d.x*90,d.y*90,cz+d.z*90);V_.sun.target.position.set(cx,0,cz);V_.sun.target.updateMatrixWorld();
 }
 
- return {balcones,fadeAvatar,actualizarVisibles,followCamera,ocultarMoviles,alternarLinterna,linterna,camDbg,linternaCv,get hermLote(){return hermLote;},set hermLote(v){hermLote=v;},get fadeTo(){return fadeTo;},set fadeTo(v){fadeTo=v;}};}
+ return {balcones,fadeAvatar,actualizarVisibles,invalidar,followCamera,ocultarMoviles,alternarLinterna,linterna,camDbg,linternaCv,get hermLote(){return hermLote;},set hermLote(v){hermLote=v;},get fadeTo(){return fadeTo;},set fadeTo(v){fadeTo=v;}};}
