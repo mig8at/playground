@@ -1,4 +1,4 @@
-// Repos: los repos de la Mac como los quiere ver Miguel (2026-12-10), sin la mezcla de VS Code o Antigravity.
+// Muelle: los repos de la Mac como los quiere ver Miguel (2026-12-10), sin la mezcla de VS Code o Antigravity.
 //
 // A la izquierda, los repos de ~/Desktop/CREDITOP/github (y my-tools) con su rama, si están atrasados o adelantados y
 // si tienen cambios, y a la derecha de cada uno el botón para ponerlo al día. Ni las copias (worktrees) ni los clones

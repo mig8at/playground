@@ -1,10 +1,12 @@
-# repos — Repos: los repos de la Mac sin la mezcla del editor
+# repos — Muelle: los repos de la Mac sin la mezcla del editor
 
 Nació el 2026-12-10 de un pedido de Miguel: abría VS Code o Antigravity sólo para correr comandos y mirar en qué rama
 estaba cada repo, y los dos le mezclaban todo —los repos de trabajo, sus copias y los clones que sólo están para que
 knowledge/ lea main—. Le gusta trabajar en los repos reales, en una rama que sale de qa, y tener todo limpio.
 
-`make repos` (:5280 la interfaz · :5281 la API en Go). En Cockpit es la app **Repos**.
+`make repos` (:5280 la interfaz · :5281 la API en Go). En Cockpit es la app **Muelle** (el nombre, del 2026-12-10: los repos
+son los barcos atracados, cada uno con su estado, y de ahí se zarpa con la consola). Por dentro la carpeta, el id de
+Cockpit y el `make` siguen siendo `repos`, como Vitrina es `marketplace` y Eco `wa-templates`.
 
 ## Qué muestra
 

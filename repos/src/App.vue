@@ -1,4 +1,4 @@
-<!-- Repos: a la izquierda los repos, con la rama, si están atrasados y el botón para ponerlos al día; abajo, la consola.
+<!-- Muelle: a la izquierda los repos, con la rama, si están atrasados y el botón para ponerlos al día; abajo, la consola.
      Las copias (worktrees) no se muestran (Miguel, 2026-12-10). El editor queda vacío por ahora, y sin sidebar derecho:
      una región existe cuando tiene contenido propio (tools/ui/CLAUDE.md). -->
 <template>

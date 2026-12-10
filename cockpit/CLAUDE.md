@@ -33,9 +33,10 @@ La lista vive en UN lugar: `APPS`, en `src-tauri/src/main.rs`. `bin/cockpit stat
 | `wa-templates` | Eco: los templates de WhatsApp de Twilio por grupo (cada cuenta con su número), en árbol por prefijo y como los ve el cliente. Prototipo | `wa-templates/` | :5264 · :5265 | `make wa-templates` |
 | `marketplace` | Vitrina: la originación al revés, simulada; la persona escribe sus datos, se la perfila, cada entidad le pone un tope y cada producto muestra con qué entidades de su comercio se puede pagar. Prototipo | `marketplace/` | :5268 · :5269 | `make marketplace` |
 | `candado` | Candado: el laboratorio del bloqueo de equipos; LB One simulado con estado, el merchant-gateways real en local contra él y el ensayo del cambio de IMEI (CORE-654) | `candado/` | :5272 · :5273 (y el gateway :5274) | `make candado` (necesita ministack en :4566) |
-| `repos` | Repos: los repos de `~/Desktop/CREDITOP/github` y my-tools con su rama, si están atrasados y un botón para ponerlos al día (sin copias ni clones de knowledge); abajo, una consola con pestañas que arranca en my-tools | `repos/` | :5280 · :5281 | `make repos` |
+| `repos` | Muelle: los repos de `~/Desktop/CREDITOP/github` y my-tools con su rama, si están atrasados y un botón para ponerlos al día (sin copias ni clones de knowledge); abajo, una consola con pestañas que arranca en my-tools | `repos/` | :5280 · :5281 | `make repos` |
 
-En la barra el visor se llama **Designer**; por dentro la carpeta y sus `make` siguen siendo `visor`.
+En la barra el visor se llama **Designer**; por dentro la carpeta y sus `make` siguen siendo `visor`. Lo mismo **Muelle**, que
+por dentro es `repos`.
 
 ## Quién levanta cada servidor (esto decide qué hacés antes de arrancar uno)
 

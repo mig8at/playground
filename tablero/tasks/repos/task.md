@@ -1,6 +1,6 @@
 ---
 id: 152
-title: "Repos: los repos de la Mac y una consola, como app de Cockpit"
+title: "Muelle: los repos de la Mac y una consola, como app de Cockpit"
 clase: proyecto
 nivel: miguel
 stage: work
@@ -11,7 +11,7 @@ jira_title: ""
 
 ## Pendientes
 
-- [ ] Verla dentro de Cockpit — termina cuando, después de `make cockpit`, la app Repos aparece en la barra, lista los
+- [ ] Verla dentro de Cockpit — termina cuando, después de `make cockpit`, la app Muelle aparece en la barra, lista los
   repos y la consola corre un comando dentro del WKWebView (escribir, pegar con ⌘V y copiar con ⌘C).
   Depende de: Miguel — decidir cuándo reinstalar Cockpit (cierra y reabre la ventana y apaga las apps que levantó).
 - [ ] El editor: qué muestra al elegir un repo (sus cambios, el diff) — termina cuando Miguel lo defina y se vea.
