@@ -417,9 +417,9 @@
     ],
     "triedOn": "2026-12-11",
     "tried": "2026-12-11, con transformers 5.27 en la GPU de la Mac (MPS, bf16; corre en el entorno de Cohere, sin instalar nada), contra cohere-transcribe-2.0-nano y el Whisper del dictado, sobre los 20 audios de Libra-TTS (256 palabras). Es el más rápido: carga en 3,4 s y transcribe en 0,078 s por audio (Cohere 0,135 s, Whisper 0,94 s). Pero se equivoca más: 36 diferencias contra 27 de Cohere y 24 de Whisper, y unas 11 son errores propios que los otros no tienen: palabras rotas («24intic», «veinticatro», «tre4»), «Banc Colombia», «Sentinela», «17,6» → «176» y «Wompi» mal en los dos audios. Lo único que hizo mejor: escribió «treinta y dos» como se dijo. Cohere sigue siendo el transcriptor. Los resultados, en news/.data/trials/reverb-granite.",
-    "installed": [
-      "hub:ibm-granite/granite-speech-5.0-470m-turboctc"
-    ]
+    "installed": [],
+    "verdict": "dropped",
+    "verdictWhy": "Casi el doble de rápido que Cohere nano, pero con unos 11 errores propios (palabras y números rotos) sobre 256 palabras; Cohere ya transcribe un dictado en menos de un segundo. Se borró (2026-12-11)."
   },
   {
     "id": "software-mansion/Reverb-TTS",
@@ -436,11 +436,9 @@
     ],
     "triedOn": "2026-12-11",
     "tried": "2026-12-11, con su paquete reverb-tts 1.0.1 (PyTorch sobre MPS, pesos int8 por defecto; código revisado antes de instalarlo: baja sus pesos y el codec de Hugging Face, con la revisión fijada) en su entorno. Las mismas 10 frases que Libra con su voz de hombre en español (es_male_standard_1; en español no trae voz de mujer) y con Nina de Libra CLONADA desde 4 s de muestra. ~0,5 s por frase, ~10 veces más rápido que el tiempo real (Libra ~1 s, 5 veces); cargar en caliente tarda 7,8 s (Libra ~1 s). Se entiende igual o mejor que Libra: pasados por Cohere, 23 diferencias contra 27 de Libra (256 palabras), y lee bien los montos sin ayuda («5.000.000 de pesos» → «cinco millones», «501»), porque normaliza el texto con Verbalis. Lo que falló en los dos: «Alkosto» suena «al costo». ⚠ Licencia cc-by-nc-4.0: no comercial. Los audios, en news/.data/trials/reverb-granite.",
-    "installed": [
-      "hub:software-mansion/Reverb-TTS",
-      "hub:eustlb/higgs-audio-v2-tokenizer",
-      "env:reverb-tts"
-    ]
+    "installed": [],
+    "verdict": "dropped",
+    "verdictWhy": "Más rápido que Libra, se entiende igual o mejor y lee los montos solo, pero Libra suena bien y no tiene la licencia no comercial de Reverb (cc-by-nc-4.0), y la videollamada se usa en el trabajo. Libra se queda; Reverb se borró (Miguel, 2026-12-11)."
   },
   {
     "id": "higurashi-ai/Haru-4B",
