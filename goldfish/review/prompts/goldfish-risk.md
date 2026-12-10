@@ -6,6 +6,7 @@ En esta carpeta:
 - `intent.md`: lo que la tarea dice que el cambio tiene que lograr (puede no estar).
 - `diff.patch`: el cambio completo contra la rama principal, y `commits.txt` sus commits.
 - `files/`: los archivos tocados, tal como quedan en la rama.
+- `recheck.md`: sólo si es una segunda vuelta; entonces el diff trae SÓLO lo nuevo. Leelo primero.
 
 Tu ángulo: **¿QUÉ PUEDE SALIR MAL CON ESTE CAMBIO?**
 

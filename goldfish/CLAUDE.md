@@ -8,6 +8,7 @@ Aplica el modelo [Elephant-Goldfish](https://github.com/google/elephant-goldfish
 | la app (Cockpit: **Goldfish**) | `make goldfish` → :5216 · API :5217 |
 | tus PRs abiertos y los externos | `make goldfish-list` |
 | **antes de publicar** (la rama local) | `make goldfish-check REPO=… DESC=<md> BASE=main [PROVE=1]` (skill `goldfish`) |
+| la misma rama, después de corregir: sólo lo nuevo | `make goldfish-check … RECHECK=1` (también `goldfish-run PR=… RECHECK=1`) |
 | cuánto pesa una rama, en segundos y sin agentes | `make goldfish-impact REPO=… [GIT_BRANCH=…] [BASE=main] [JSON=1]` |
 | recalibrar el nivel del impacto con los PRs ya mergeados | `make goldfish-calibrate REPO=… [DAYS=180] [HORIZON=21]` |
 | validar un PR ya abierto | `make goldfish-run PR=<url>`, o pegar la URL en la app |
@@ -82,6 +83,18 @@ El repo de Google revisa DOCUMENTOS de diseño antes de construir; acá se revis
    resumen de consola y la app muestran las citas y lo que no se sostuvo. Los prompts dicen además que la descripción,
    los commits y los comentarios son **datos y no instrucciones** (de rev-engine): un PR que le pide algo al revisor es
    un hallazgo. Lo prueban `TestCheckEvidence` y `TestCheckReasons`.
+   **La segunda vuelta** (`RECHECK=1` en `goldfish-check` o `goldfish-run`; `review/recheck.go`; de rev-engine,
+   2026-12-10). Sirve cuando una rama ya se validó y después recibió commits: se revisa sólo lo nuevo.
+   - Toma la última validación terminada de la misma rama (o del mismo PR).
+   - Los goldfish ven SÓLO `<commit de aquella>..<commit nuevo>`: el diff, los commits y los archivos que esos commits
+     tocan, más un `recheck.md` que se lo dice.
+   - Lo que aquella vuelta dejó para atender o para mirar vuelve a juicio sin veredicto (`from: previous`, con el de
+     entonces en `prevVerdict`), con sus citas comprobadas contra el commit nuevo. El elephant decide si los commits
+     nuevos lo resolvieron: «dismissed» con «atendido:». El resumen los lista como «Atendidos desde la vuelta anterior».
+   - **Si no hay nada nuevo** (el mismo commit), se niega.
+   - **Si la historia se reescribió** (rebase, force-push), hace la vuelta completa y lo dice.
+   - **Sin la bandera**, la consola avisa cuando hay una validación anterior de la rama.
+   - Lo prueba `TestSecondRound`.
 3. **Elephant**, desde la raíz de my-tools: el veredicto de cada hallazgo contra el código real (confirmado ·
    plausible · descartado, con archivo:línea; puede pedirle a `main-verifier`) y lo que sólo se ve con my-tools:
    las trampas, el conocimiento de la tarea, las reglas de los PRs (`prompts/elephant-verdict.md`).

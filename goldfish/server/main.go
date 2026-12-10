@@ -52,6 +52,7 @@ func main() {
 	base := flag.String("base", "main", "contra qué rama se va a abrir el PR")
 	desc := flag.String("desc", "", "un Markdown con la descripción del PR que se va a abrir (la primera línea, el título)")
 	prove := flag.Bool("prove", false, "además, comprobar corriendo con el harness en local")
+	recheck := flag.Bool("recheck", false, "con -check o -run: segunda vuelta, sólo lo nuevo desde la validación anterior de la rama")
 	impact := flag.Bool("impact", false, "sólo el mapa de impacto de una rama (con -repo), sin agentes: segundos")
 	asJSON := flag.Bool("json", false, "con -impact o -calibrate: en JSON")
 	calibrate := flag.Bool("calibrate", false, "calibrar el mapa de impacto con los PRs ya mergeados de -repo (sin agentes)")
@@ -86,13 +87,13 @@ func main() {
 			fmt.Fprintln(os.Stderr, "goldfish: falta -repo")
 			os.Exit(2)
 		}
-		os.Exit(checkConsole(root, *repo, *branch, *base, *desc, *prove))
+		os.Exit(checkConsole(root, *repo, *branch, *base, *desc, *prove, *recheck))
 	case *run:
 		if *prURL == "" {
 			fmt.Fprintln(os.Stderr, "goldfish: falta -pr <url>")
 			os.Exit(2)
 		}
-		os.Exit(runConsole(root, *prURL))
+		os.Exit(runConsole(root, *prURL, *recheck))
 	default:
 		flag.Usage()
 		os.Exit(2)
@@ -150,13 +151,14 @@ func startRun(ctx context.Context, root, url string) (*review.Run, error) {
 	return review.NewRun(p, clone), nil
 }
 
-func runConsole(root, url string) int {
+func runConsole(root, url string, recheck bool) int {
 	ctx := context.Background()
 	r, err := startRun(ctx, root, url)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "goldfish:", err)
 		return 1
 	}
+	secondRound(root, r, recheck)
 	fmt.Printf("Goldfish · %s #%d · %s · %s\n", r.Slug, r.PR.Number, r.PR.Title, r.ID)
 	seen := map[string]string{}
 	review.Execute(ctx, root, r, func(x *review.Run) {
@@ -239,7 +241,7 @@ func calibrateConsole(root, repo, base string, days, horizon int, asJSON bool) i
 	return 0
 }
 
-func checkConsole(root, repo, branch, base, descFile string, prove bool) int {
+func checkConsole(root, repo, branch, base, descFile string, prove, recheck bool) int {
 	ctx := context.Background()
 	clone := repo
 	if !filepath.IsAbs(clone) {
@@ -267,6 +269,7 @@ func checkConsole(root, repo, branch, base, descFile string, prove bool) int {
 		return 1
 	}
 	fmt.Fprintf(os.Stderr, "Goldfish · %s · %s → %s · %s\n", r.Repo, r.Branch, r.Base, r.ID)
+	secondRound(root, r, recheck)
 	progress := func() func(*review.Run) {
 		seen := map[string]string{}
 		return func(x *review.Run) {
@@ -542,5 +545,16 @@ func listen(root, addr string) {
 	if err := srv.Serve(ln); err != nil {
 		fmt.Fprintln(os.Stderr, "goldfish:", err)
 		os.Exit(1)
+	}
+}
+
+// secondRound: con -recheck, la segunda vuelta sobre la validación anterior; sin él, avisa si la hay.
+func secondRound(root string, r *review.Run, recheck bool) {
+	if recheck {
+		fmt.Fprintln(os.Stderr, "  "+review.UsePrevious(root, r))
+		return
+	}
+	if p := review.Previous(root, r); p != nil {
+		fmt.Fprintf(os.Stderr, "  hay una validación anterior de esta rama (%s): RECHECK=1 revisa sólo lo nuevo desde ella\n", p.ID)
 	}
 }

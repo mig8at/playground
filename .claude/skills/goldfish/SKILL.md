@@ -24,7 +24,7 @@ de my-tools le da veredicto a cada hallazgo contra el código. El método y sus 
    chequeo: las trampas y las secciones de knowledge que tocan los archivos, cuántos archivos dependen de cada uno, sus
    arreglos en 90 días, migraciones y rutas, y qué vigilar después del despliegue.
 
-   `PROBAR=1` además lo comprueba corriendo con el harness en LOCAL: el clon se pone en ese commit (si ya está ahí no
+   `PROVE=1` además lo comprueba corriendo con el harness en LOCAL: el clon se pone en ese commit (si ya está ahí no
    se mueve) y vuelve solo a su rama. Usalo cuando el cambio se pueda ejercitar en local; tarda más y gasta más.
    Corre unos minutos (3 agentes con `claude -p`, ~US$1–4 equivalentes del asiento): lanzalo en segundo plano.
 3. **Leé el resumen** (stdout) y decidí con criterio, **sin ser estricto**. Arriba va el **impacto** (alto · medio ·
@@ -39,7 +39,11 @@ de my-tools le da veredicto a cada hallazgo contra el código. El método y sus 
    - «Fuera de alcance»: puede ser cierto, pero no es de esta tarea. **No lo arregles**: a lo sumo, una línea en el
      cierre por si vale una tarea aparte.
    - Si el resumen dice «Nada para atender», se puede publicar.
-4. Si corregiste algo, no hace falta repetir el chequeo entero por un detalle; sí si el cambio fue grande.
+   - Cada hallazgo trae sus citas. **«⚠ la cita del revisor no está en el código»** quiere decir que el goldfish citó
+     una línea que no existe donde dice: no le creas sin mirar. El elephant ya lo tuvo en cuenta al darle veredicto.
+4. Si corregiste algo, no hace falta repetir el chequeo por un detalle. Si el cambio fue grande, commitealo y corré la
+   **segunda vuelta**: el mismo comando con `RECHECK=1`. Revisa sólo los commits nuevos desde la validación anterior de
+   la rama, más barato, y lista qué de lo que quedó abierto se atendió («Atendidos desde la vuelta anterior»).
 5. **Publicar sigue siendo decisión de Miguel**: en los repos reales no se abre PR ni se pushea sin su permiso.
 
 ## Lo que no hace

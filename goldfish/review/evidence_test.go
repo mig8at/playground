@@ -77,7 +77,7 @@ func TestCheckReasons(t *testing.T) {
 		{Reason: "Se ve en app/Services/Pay.php:4 y en `pr:app/Services/Pay.php:9`."},
 		{Reason: "Ver Pay.php:400 y app/Otro.php:2."},
 		// la tarea por su nombre o por su ruta absoluta, y un nombre suelto que no se sabe de dónde es: no se marcan
-		{Reason: "Lo pide task.md:3 y " + filepath.Join(c.myTools, "tablero/tasks/cobro/task.md") + ":2; ver también README.md:5."},
+		{Reason: "Lo pide task.md:3 y " + filepath.Join(c.myTools, "tablero/tasks/cobro/task.md") + ":2 (my-tools/tablero/tasks/cobro/task.md:3); ver también README.md:5."},
 	}
 	if bad := c.CheckReasons(fs); bad != 1 {
 		t.Fatalf("veredictos con citas que no existen = %d, quería 1", bad)

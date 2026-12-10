@@ -325,7 +325,7 @@
       "fit": [
         {
           "tool": "goldfish",
-          "how": "El texto del PR como datos y no instrucciones: aplicado el 2026-12-10 en los prompts de goldfish. Quedan sin hacer el modo recheck (sólo lo nuevo desde la última corrida) y leer las reglas desde main."
+          "how": "El texto del PR como datos y no instrucciones: aplicado el 2026-12-10 en los prompts de goldfish. El modo recheck también, el mismo día: `RECHECK=1` revisa sólo los commits nuevos desde la validación anterior y dice qué se atendió. Queda leer las reglas desde main."
         }
       ],
       "stars": 32,

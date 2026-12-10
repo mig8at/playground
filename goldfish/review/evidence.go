@@ -44,10 +44,12 @@ type citer struct {
 	cache                    map[string][]string
 	names                    []string // los archivos del PR y de la base, para resolver una ruta sin carpeta
 	extra                    []string // archivos de my-tools que el elephant suele citar por su nombre (la tarea)
+	diffRange                string   // el diff que vieron los goldfish: base...head, o sólo lo nuevo en una segunda vuelta
 }
 
 func newCiter(ctx context.Context, myTools, repoDir, head, base, pkg string) *citer {
-	return &citer{ctx: ctx, myTools: myTools, repoDir: repoDir, head: head, base: base, pkg: pkg, cache: map[string][]string{}}
+	return &citer{ctx: ctx, myTools: myTools, repoDir: repoDir, head: head, base: base, pkg: pkg, cache: map[string][]string{},
+		diffRange: base + "..." + head}
 }
 
 // cleanPath: la ruta como la escribió el revisor, sin `files/`, `./` ni `a/`/`b/` del diff.
@@ -55,6 +57,7 @@ func cleanPath(p string) string {
 	p = strings.TrimSpace(strings.Trim(p, "`"))
 	p = strings.TrimPrefix(p, "./")
 	p = strings.TrimPrefix(p, "files/")
+	p = strings.TrimPrefix(p, "my-tools/") // el elephant a veces antepone el repo a lo de my-tools
 	if strings.HasPrefix(p, "a/") || strings.HasPrefix(p, "b/") {
 		p = p[2:]
 	}
@@ -196,7 +199,7 @@ func find(ls []string, line int, quote string) (near bool, at int) {
 
 // removedLines: las líneas que el cambio borra de un archivo, con su número en la base.
 func (c *citer) removedLines(file string) map[int]string {
-	out, err := exec.CommandContext(c.ctx, "git", "-C", c.repoDir, "diff", "--no-color", "-U0", c.base+"..."+c.head, "--", file).Output()
+	out, err := exec.CommandContext(c.ctx, "git", "-C", c.repoDir, "diff", "--no-color", "-U0", c.diffRange, "--", file).Output()
 	if err != nil {
 		return nil
 	}

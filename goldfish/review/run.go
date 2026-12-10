@@ -56,6 +56,7 @@ type Run struct {
 	Proposal  Proposal  `json:"proposal"`
 	Findings  []Finding `json:"findings"`
 	Impact    *Impact   `json:"impact,omitempty"` // el mapa de impacto (impact.go): sin modelo
+	Since     *Since    `json:"since,omitempty"`  // si es una segunda vuelta, sobre qué validación (recheck.go)
 	CostUSD   float64   `json:"costUsd"`
 	Proving   bool      `json:"proving"`   // corre «Comprobar corriendo»
 	ProveFrom string    `json:"proveFrom"` // en qué estaba el clon antes (rama o commit), para devolverlo
@@ -83,18 +84,19 @@ type Proposal struct {
 
 // Finding: un hallazgo, con su veredicto.
 type Finding struct {
-	N        int            `json:"n"`
-	From     string         `json:"from"` // intent · risk (los goldfish) · context (el elephant)
-	Title    string         `json:"title"`
-	Detail   string         `json:"detail"`
-	File     string         `json:"file"`
-	Line     int            `json:"line"`
-	Severity string         `json:"severity"`           // high · medium · low
-	Evidence []Citation     `json:"evidence,omitempty"` // las líneas copiadas que lo sostienen
-	Check    *EvidenceCheck `json:"check,omitempty"`    // si esas líneas están donde dice (evidence.go)
-	Verdict  string         `json:"verdict"`            // confirmed · plausible · dismissed · out-of-scope (vacío si el veredicto no llegó)
-	Reason   string         `json:"reason"`
-	Proof    *Proof         `json:"proof,omitempty"` // lo que dio correrlo (Comprobar corriendo)
+	N           int            `json:"n"`
+	From        string         `json:"from"` // intent · risk (los goldfish) · context (el elephant)
+	Title       string         `json:"title"`
+	Detail      string         `json:"detail"`
+	File        string         `json:"file"`
+	Line        int            `json:"line"`
+	Severity    string         `json:"severity"`              // high · medium · low
+	Evidence    []Citation     `json:"evidence,omitempty"`    // las líneas copiadas que lo sostienen
+	Check       *EvidenceCheck `json:"check,omitempty"`       // si esas líneas están donde dice (evidence.go)
+	PrevVerdict string         `json:"prevVerdict,omitempty"` // de la vuelta anterior: el veredicto que tuvo (recheck.go)
+	Verdict     string         `json:"verdict"`               // confirmed · plausible · dismissed · out-of-scope (vacío si el veredicto no llegó)
+	Reason      string         `json:"reason"`
+	Proof       *Proof         `json:"proof,omitempty"` // lo que dio correrlo (Comprobar corriendo)
 }
 
 // RunsDir: dónde quedan las validaciones.
@@ -304,8 +306,16 @@ func Execute(ctx context.Context, myTools string, r *Run, save Recorder) {
 		save(r)
 		return
 	}
+	// 3a · en una segunda vuelta, lo que la anterior dejó abierto vuelve a juicio
+	for _, f := range carryOver(myTools, r) {
+		f.N = len(r.Findings) + 1
+		r.Findings = append(r.Findings, f)
+	}
 	// 3b · las citas de cada hallazgo, contra el código y sin modelo: el elephant recibe cuáles no se sostienen
 	cites := newCiter(ctx, myTools, repoDir, r.HeadRef, r.Base, pkg)
+	if r.Since != nil {
+		cites.diffRange = r.Since.Head + ".." + r.HeadRef
+	}
 	if r.Task != nil {
 		if rel, err := filepath.Rel(myTools, r.Task.Path); err == nil {
 			cites.extra = append(cites.extra, filepath.ToSlash(rel))
@@ -406,7 +416,7 @@ func fill(tpl string, r *Run, repoDir, pkg string) string {
 	impact := filepath.Join(filepath.Dir(pkg), "impact.md")
 	return strings.NewReplacer("{{BRANCH}}", r.label(), "{{IMPACT}}", impact,
 		"{{HEAD_REF}}", r.HeadRef, "{{REPO}}", r.Slug, "{{REPO_DIR}}", repoDir, "{{BASE}}", r.Base,
-		"{{PACKAGE}}", pkg, "{{TASK_LINE}}", task).Replace(tpl)
+		"{{PACKAGE}}", pkg, "{{TASK_LINE}}", task, "{{RECHECK_LINE}}", recheckLine(r, repoDir)).Replace(tpl)
 }
 
 // buildPackage arma la carpeta de la propuesta. Devuelve el commit de la rama y una nota.
@@ -427,7 +437,17 @@ func buildPackage(ctx context.Context, repoDir string, r *Run, pkg string) (stri
 	if err != nil {
 		return "", "", err
 	}
-	rng := r.Base + "..." + r.HeadRef
+	rng, logRng := r.Base+"..."+r.HeadRef, r.Base+".."+r.HeadRef
+	since, sinceNote, err := sinceRange(ctx, repoDir, r, head)
+	if err != nil {
+		return "", "", err
+	}
+	if since != "" {
+		rng, logRng = since, since
+		_ = os.WriteFile(filepath.Join(pkg, "recheck.md"), []byte(fmt.Sprintf("# Segunda vuelta\n\nEsta rama ya se revisó. "+
+			"`diff.patch` y `commits.txt` traen SÓLO lo que cambió después (%d commits); `files/` tiene los archivos que "+
+			"esos commits tocan, como quedan. Revisá eso: lo de antes ya se revisó.\n", r.Since.Commits)), 0o644)
+	}
 	diff, err := git(ctx, repoDir, "diff", "--no-color", rng)
 	if err != nil {
 		return "", "", err
@@ -437,7 +457,7 @@ func buildPackage(ctx context.Context, repoDir string, r *Run, pkg string) (stri
 		diff = diff[:maxDiff] + "\n\n[… el diff sigue: se cortó en 400 KB; los archivos completos están en files/]\n"
 		cut = " (diff cortado en 400 KB)"
 	}
-	commits, _ := git(ctx, repoDir, "log", "--no-color", "--format=%h %ad %s%n%b", "--date=short", r.Base+".."+r.HeadRef)
+	commits, _ := git(ctx, repoDir, "log", "--no-color", "--format=%h %ad %s%n%b", "--date=short", logRng)
 	names, err := git(ctx, repoDir, "diff", "--name-only", "--diff-filter=d", rng)
 	if err != nil {
 		return "", "", err
@@ -470,6 +490,9 @@ func buildPackage(ctx context.Context, repoDir string, r *Run, pkg string) (stri
 		}
 	}
 	note := fmt.Sprintf("%d archivos%s", copied, cut)
+	if sinceNote != "" {
+		note += " · " + sinceNote
+	}
 	if skipped > 0 {
 		note += fmt.Sprintf(" · %d sin copiar (binarios o muy grandes)", skipped)
 	}
@@ -520,6 +543,10 @@ func Report(r *Run) string {
 		fmt.Fprintf(&b, "# Goldfish · %s · %s (antes del PR)\n\n", r.Repo, r.Branch)
 	}
 	fmt.Fprintf(&b, "- Commit validado: `%s` contra `%s`\n", short(r.Head), r.Base)
+	if r.Since != nil {
+		fmt.Fprintf(&b, "- Segunda vuelta sobre `%s`: los goldfish vieron sólo los %d commits nuevos desde `%s`; %d hallazgos de aquella volvieron a juicio\n",
+			r.Since.RunID, r.Since.Commits, short(r.Since.Head), r.Since.Carried)
+	}
 	fmt.Fprintf(&b, "- Corrida: %s → %s · costo equivalente: US$%.2f\n\n", r.Started, r.Finished, r.CostUSD)
 	counts := map[string]int{}
 	for _, f := range r.Findings {
@@ -543,7 +570,7 @@ func Report(r *Run) string {
 		}
 		return sev[fs[i].Severity] < sev[fs[j].Severity]
 	})
-	from := map[string]string{"intent": "goldfish · propuesta vs cambio", "risk": "goldfish · riesgos", "context": "elephant · contexto"}
+	from := map[string]string{"intent": "goldfish · propuesta vs cambio", "risk": "goldfish · riesgos", "context": "elephant · contexto", "previous": "de la vuelta anterior"}
 	for _, f := range fs {
 		verdict := verdictLabels[f.Verdict]
 		if verdict == "" {
@@ -658,6 +685,10 @@ func Summary(r *Run) string {
 		what = fmt.Sprintf("%s #%d · %s", r.Slug, r.PR.Number, r.PR.Title)
 	}
 	fmt.Fprintf(&b, "Goldfish · %s\n", what)
+	if r.Since != nil {
+		fmt.Fprintf(&b, "Segunda vuelta: %d commits nuevos desde %s · %d hallazgos de aquella volvieron a juicio\n",
+			r.Since.Commits, r.Since.RunID, r.Since.Carried)
+	}
 	if r.Status != "done" {
 		fmt.Fprintf(&b, "✗ no terminó: %s\n", r.Error)
 		return b.String()
@@ -715,8 +746,17 @@ func Summary(r *Run) string {
 	group("Para atender antes de publicar", func(f Finding) bool { return f.Verdict == "confirmed" })
 	group("Para mirar (dependen de algo que no se ve leyendo)", func(f Finding) bool { return f.Verdict == "plausible" })
 	group("Sin veredicto", func(f Finding) bool { return f.Verdict == "" })
+	if fs := resolvedEarlier(r); len(fs) > 0 {
+		fmt.Fprintf(&b, "\nAtendidos desde la vuelta anterior (%d)\n", len(fs))
+		for _, f := range fs {
+			fmt.Fprintf(&b, "  ✓ %s — %s\n", f.Title, firstSentence(f.Reason))
+		}
+	}
 	var out, gone []string
 	for _, f := range r.Findings {
+		if f.From == "previous" && f.Verdict == "dismissed" {
+			continue // ya se contó arriba
+		}
 		switch f.Verdict {
 		case "out-of-scope":
 			out = append(out, f.Title)
