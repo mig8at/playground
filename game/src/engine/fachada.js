@@ -46,7 +46,9 @@ export const ACABADO={marco:.08,saliente:.05,alfeizar:{alto:.06,sale:.1,sobra:.0
 // EL MURO A LOS LADOS DE LA VIDRIERA (2026-11-28, Miguel: «un pequeño espacio entre dos ventanas da continuidad a un dibujo»): la vidriera del
 // paquete llenaba su módulo de 2 m y entre ella y la puerta, o entre dos vidrieras, quedaban 20 cm de muro. Ahora deja VIDRIERA.muro a cada
 // lado —60 cm entre dos vidrieras—: el vidrio se recorta a lo ancho igual que a lo alto (vidrioEnX; fachada3d piezaBase hace lo mismo).
-export const VIDRIERA={muro:.3};
+// (pie —2026-12-10, «pintar todo excepto ventanas y puertas, desde el piso»—: sin zócalo bajo la vidriera, la pared llega hasta el borde de
+// abajo de su marco: el vidrio más bajo de las vidrieras del paquete menos el marco; debajo se pinta)
+export const VIDRIERA={muro:.3,pie:+(Math.min(VIDRIO_GLTF.Metal_FirstFloor_Window[2],VIDRIO_GLTF.Trim_FirstFloor_Window_001[2])-ACABADO.marco).toFixed(2)};
 export const vidrioEnX=(nombre,a,b)=>{if(!/FirstFloor_Window/.test(nombre))return [a,b];const m=1-VIDRIERA.muro-ACABADO.marco;return [Math.max(a,-m),Math.min(b,m)];};
 export const VIDRIO_PIEZA=Object.fromEntries(Object.entries(VIDRIO_GLTF).map(([k,g])=>[k,[...vidrioEnX(k,g[0],g[1]),g[2],Math.min(g[3],VIDRIO_TOPE)]]));
 // (el ventanal de vivienda —fachada3d VENTANAL, una pieza propia, sin modelo del paquete—: su vidrio, como los de arriba)

@@ -353,7 +353,7 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
      // Toldo (fs.awnings) sobre la vidriera de la planta baja.
      if(fs.awnings&&vidriera&&other<0)awnings.push({x:mx+dx*.02,y:2.84,z:mz+dy*.02,ry,color:C2?.puerta||fs.awningColor});// (2026-11-22: del color de la carpintería del esquema del edificio —color.js—, no de una paleta aparte)// (2026-12-05: a 2,84, 2 cm debajo de la imposta —2,86..3,00, desde el §5—; a 2,97 se metía en ella. El vidrio de la vidriera llega a 2,50)
      // Las columnas de la vidriera (planta baja) y la banda sobre la planta baja.
-     if(vidriera&&fs.shopColumns)items.push({piece:'Trim_FirstFloor_Window_Columns',x:mx,y:0,z:mz,ry,tint});
+     /* (sin las columnas de la vidriera —2026-12-10, Miguel: «la pared la podemos dejar lisa»—: salían de la pared a cada lado de la vidriera, sobre lo pintable) */
      if(f===1&&banda&&D.tipo!=='terraza')items.push({piece:banda,x:mx,y:FLOOR,z:mz,ry,tint});}finally{/* (sobre una terraza de dúplex en el primer piso, sin imposta: la losa de la terraza va justo ahí —2026-12-05—) */if(Rc)recortarModulo3d(items,leaves,i0,l0,{Rc,mx,mz,tx,tz,ry,yb:f*FLOOR,band:banda,muro:f===0&&fs.wall||fs.plain,tint});}}
     // muro entero en los módulos sin puerta (todos los pisos)
     // (con vanos: los costados enteros y, en el medio, pared salvo en los vanos)

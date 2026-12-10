@@ -88,7 +88,7 @@ function piezaBase(nombre,M,arquetipo=null){const out=[],X0=M.__x||[-1,1],X=/Doo
  // paquete enmarca la vidriera con dos columnas; su caja es la de la vidriera entera —2,14 × 2,34 m— y la regla de abajo la volvía un pilar
  // macizo de ese tamaño, delante del vidrio. Son dos pilares delgados a los costados, y el vidrio con su película queda a la vista)
  if(/FirstFloor_Window_Columns/.test(nombre)){const m=Object.keys(M).filter(k=>!k.startsWith('__'))[0]||mol,a=.12;
-  out.push(caja(x0,x0+a,y0,y1,z0,z1,m),caja(x1-a,x1,y0,y1,z0,z1,m));return out;}
+  out.push(caja(x0,x0+a,y0,y1,z0,z1,m),caja(x1-a,x1,y0,y1,z0,z1,m));return out;}/* (desde el 2026-12-10 no se pone en ninguna vidriera —lib/town3d.js—; la pieza queda) */
  // la columna: un pilar liso con base y capitel, en la caja del original y del color de su material más grande
  if(/Column/.test(nombre)){const m=Object.keys(M).filter(k=>!k.startsWith('__')).sort((a,b)=>{const A_=M[a],B_=M[b];return (B_.max[1]-B_.min[1])*(B_.max[0]-B_.min[0])-(A_.max[1]-A_.min[1])*(A_.max[0]-A_.min[0]);})[0]||mol,e=.04;
   out.push(caja(x0+e,x1-e,y0,y1,z0+e,z1-e,m),caja(x0,x1,y0,y0+Math.min(.2,(y1-y0)/4),z0,z1,m),caja(x0,x1,y1-Math.min(.15,(y1-y0)/4),y1,z0,z1,m));return out;}
@@ -125,35 +125,23 @@ function piezaBase(nombre,M,arquetipo=null){const out=[],X0=M.__x||[-1,1],X=/Doo
   // el marco (cuatro listones) y un parante al medio en las anchas
   out.push(caja(vano[0],vano[0]+F,vano[2],vano[3],-.2,A.saliente,MARCO),caja(vano[1]-F,vano[1],vano[2],vano[3],-.2,A.saliente,MARCO),caja(vano[0],vano[1],vano[3]-F,vano[3],-.2,A.saliente,MARCO),caja(vano[0],vano[1],vano[2],vano[2]+F,-.2,A.saliente,MARCO));
   if(gx1-gx0>=.9)out.push(caja((gx0+gx1)/2-.025,(gx0+gx1)/2+.025,gy0,gy1,-.12,-.06,MARCO));
-  if(vidriera){// el zócalo bajo la vidriera
-   if(vano[2]>y0+.05)zocalo(vano[0],vano[1],y0,Math.min(vano[2],A.zocalo));}/* (2026-11-28: sólo bajo la vidriera; a sus lados, pared lisa hasta el piso, que se pinta) */
-  else{const S=A.alfeizar,D=A.dintel,cx=v=>Math.max(x0,Math.min(x1,v)),arq=arquetipoDe(nombre,pared,arquetipo);// (2026-12-05, mejoras-3d/edificios.md §8, de Neon: tres arquetipos por familia, dentro de huecosDeModulo y ≥ 4 cm; `extra` marca lo que
-   // agregan —visera, aleta, tableta, ménsulas, baranda francesa—, que validar-ventanas-lejos revisa contra el paño pintable)
-   if(arq==='metal'){
-    // visera parasol (brise-soleil) + aleta lateral de sombra sobre la jamba izquierda (todo en MARCO: 0 BatchedMesh extra)
-    if(vano[3]+.08<=y1+1e-6)out.push({...caja(cx(vano[0]-D.sobra+.01),cx(vano[1]+D.sobra-.01),vano[3],vano[3]+.08,-.02,.24,MARCO),extra:1,/* (1 cm adentro de la banda del dintel: en las dobles el vano del 3D y el del plano difieren unos mm) */abajo:{z1:.2},caras:['px','nx','py','ny','pz']});
-    const ay0=vano[2]<.3?1.15:vano[2];// (en piso entero —como terraza de dúplex—, despeja la baranda de 1,05 m)
-    if(vano[3]-ay0>=.2)out.push({...caja(vano[0],vano[0]+.05,ay0,Math.min(y1,vano[3]+.01),.05,.2,MARCO),extra:1,abajo:{z1:.12},caras:['px','nx','ny','pz']});
-    if(vano[2]-S.alto>=y0-1e-6)out.push({...caja(cx(vano[0]-S.sobra),cx(vano[1]+S.sobra),vano[2]-S.alto,vano[2],-.02,.1,MARCO),arriba:{z1:.06},caras:['px','nx','py','ny','pz']});
-   }else{
-    if(vano[2]-S.alto>=y0-1e-6){
-     if(arq==='ladrillo'){// alféizar con tableta biselada apoyada en dos ménsulas dentro de la franja del alféizar
-      out.push({...caja(cx(vano[0]-S.sobra),cx(vano[1]+S.sobra),vano[2]-S.alto,vano[2],-.02,.06,mol),caras:['px','nx','py','ny','pz']},
-       {...caja(vano[0]+.005,vano[1]-.005,vano[2]-.004,vano[2]+.04,.05,.15,mol),extra:1,arriba:{z1:.11}/* (5 mm adentro del vano: el borde de la tableta caía 3 mm sobre el paño pintable de las dobles) */,caras:['px','nx','py','ny','pz']});
-      for(const mx of [vano[0]+.08,vano[1]-.08])out.push({...caja(mx-.04,mx+.04,vano[2]-S.alto,vano[2],.05,.14,mol),extra:1,abajo:{z1:.09},caras:['px','nx','ny','pz']});
-     }else out.push({...caja(cx(vano[0]-S.sobra),cx(vano[1]+S.sobra),vano[2]-S.alto,vano[2],-.02,.12,mol),arriba:{z1:.08},caras:['px','nx','py','ny','pz']});}
-    if(vano[3]+D.alto<=y1+1e-6)out.push({...caja(cx(vano[0]-D.sobra),cx(vano[1]+D.sobra),vano[3],vano[3]+D.alto,-.02,arq==='ladrillo'?.12:.1,mol),arriba:{z1:.06},caras:['px','nx','py','ny','pz']});
+  if(vidriera){/* (sin zócalo bajo la vidriera desde el 2026-12-10: pared lisa hasta el suelo, que se pinta —engine/fachada.js VIDRIERA.pie—) */}
+  else{const arq=arquetipoDe(nombre,pared,arquetipo);
+   /* (SIN ALFÉIZAR NI DINTEL —2026-12-10, Miguel: «quitarle esas barras, como columnitas chiquitas, arriba y abajo de las ventanas… para dejar
+   más espacio al pixel art; la pared la podemos dejar lisa»—: la ventana es su vidrio y su marco. Se fueron el alféizar, el dintel, las
+   ménsulas, la tableta y, en las de metal, la visera y la aleta; engine/fachada-piezas.js huecosDeModulo deja de apartarles pared. Queda la
+   baranda francesa, que va dentro del vidrio) */
     if(arq==='piedra'&&gy1-gy0>=.9){// baranda francesa en el tercio inferior del vidrio (en MARCO, todo ≥ 4 cm)
      const alto=Math.min(.56,Math.max(.36,+((gy1-gy0)*.36).toFixed(2))),by0=gy0+.04,by1=by0+alto,rx0=Math.max(vano[0],gx0-.04),rx1=Math.min(vano[1],gx1+.04),nb=Math.max(2,Math.min(5,Math.round((gx1-gx0)/.28)));
      out.push({...caja(rx0,rx1,by1-.04,by1,.05,.1,MARCO),extra:1},{...caja(rx0,rx1,by0,by0+.04,.05,.1,MARCO),extra:1});
      for(let i=1;i<=nb;i++){const bx=gx0+(gx1-gx0)*i/(nb+1);out.push({...caja(bx-.02,bx+.02,by0+.04,by1-.04,.055,.095,MARCO),extra:1,caras:['px','nx','pz','nz']});}}
-   }}
+   }
   out.push(caja(gx0,gx1,gy0,gy1,-.1,-.09,'MI_Glass'));return out;}
  // sin vidrio: el muro liso (con su zócalo en la planta baja, o el remate de arriba)
  muro(out,x0,x1,y0,y1,pared,null);
  /* (sin zócalo en el muro —2026-12-10, Miguel: se veía como «viguitas» por tramos y tapaba lo pintable de la planta baja—: el muro va liso
  hasta el suelo; queda el de debajo de la vidriera, que es parte de ella) */
- if(/TopTrim/.test(nombre))out.push(caja(x0,x1,y1-.25,y1,-.2,A.saliente,mol));
+ /* (sin el remate de arriba —2026-12-10, «la pared la podemos dejar lisa»—: era un listón de 25 cm en lo alto del muro, sobre lo pintable) */
  return out;}
 
 // Las medidas de una pieza original, por material, desde sus partes {geo, mat} (en el navegador) o sus accesores (node)
