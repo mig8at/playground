@@ -38,6 +38,7 @@ type app struct {
 	running   bool
 	bodies    map[string]gmail.Message // los cuerpos ya pedidos, en memoria
 	threads   map[string]cachedThread  // los hilos enteros ya pedidos, para la línea de tiempo
+	warming   map[string]bool          // los desgloses que se están armando de fondo (chat_api.go, warm)
 }
 
 // gmailClient abre la sesión la primera vez que hace falta (y de nuevo si falló: el login puede llegar después).
@@ -148,6 +149,7 @@ func (a *app) overview(every time.Duration) Overview {
 	o.Watches, o.Unread = a.store.view(o.Account)
 	for i := range o.Watches {
 		o.Watches[i].About = a.about(o.Watches[i])
+		o.Watches[i].Attention = a.attentionCount(o.Watches[i])
 	}
 	return o
 }
@@ -326,7 +328,7 @@ func main() {
 		log.Fatal(err)
 	}
 	data := filepath.Join(root, "correo", ".data")
-	a := &app{store: st, digest: newDigester(data), translate: newTranslator(data), bodies: map[string]gmail.Message{}, threads: map[string]cachedThread{}}
+	a := &app{store: st, digest: newDigester(data), translate: newTranslator(data), bodies: map[string]gmail.Message{}, threads: map[string]cachedThread{}, warming: map[string]bool{}}
 	if *once {
 		exitOn(a.pass(false))
 		o := a.overview(*every)

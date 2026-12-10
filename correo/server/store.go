@@ -263,6 +263,21 @@ func threadOf(msgs []gmail.Message, me string) Thread {
 	return t
 }
 
+// isNoReply: el correo se marcó «no hace falta responder» (en el chat, «Ya está»).
+func (s *store) isNoReply(id string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	_, ok := s.st.NoReply[id]
+	return ok
+}
+
+// threadInfo: lo guardado de un hilo (cuándo escribiste vos por última vez).
+func (s *store) threadInfo(id string) Thread {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.st.Threads[id]
+}
+
 // markNoReply marca (o, con undo, desmarca) correos que no hace falta responder: un acuse automático («Ticket
 // received»), un aviso. Marcarlo también lo da por visto.
 func (s *store) markNoReply(ids []string, undo bool, now time.Time) error {
@@ -298,6 +313,10 @@ type WatchView struct {
 	// De qué trata, para la tarjeta que sale al pasar el mouse por el seguimiento: cada conversación con su desglose
 	// guardado (la más reciente primero). Sólo lo ya desglosado: mirar la lista no gasta modelo.
 	About []AboutThread `json:"about,omitempty"`
+	// Attention: los mensajes que todavía esperan algo tuyo según el desglose guardado de cada conversación (chat_api.go,
+	// attention). Es lo que pinta el punto naranja de la izquierda; Pending (lo último del hilo es de ellos) queda para
+	// la consola y los avisos.
+	Attention int `json:"attention"`
 }
 
 // AboutThread es una conversación de un seguimiento, en corto y en español (sale del desglose guardado, digest.go).

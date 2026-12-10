@@ -34,7 +34,19 @@ Pedido de Miguel (2026-12-10): leer los trámites en inglés como un chat de Wha
   nombre y el filo de la cita en ese color (en claro, mezclado con la tinta del texto para llegar a AA); dentro de un
   chat dos personas no lo comparten. Los seguimientos de la izquierda también llevan el suyo. Los
   tokens están copiados de `chat/src/style.css`: si cambian allá, se copian acá. `make style-contrast` pasa.
-- **Burbujas**: lo de ellos a la izquierda (con su nombre y su inicial, en su color), lo tuyo a la derecha (con el
+- **Lo que espera algo tuyo, con el borde naranja** (Miguel, 2026-12-10: una sola marca y no alta/media/baja, «más
+  entendible y menos ruido»). El desglose de cada conversación dice, de cada mensaje de ellos, qué te pide (`ask`, «Te
+  pide corregir el token…») y **qué mensaje posterior lo atendió** (`answered_by`); sin ninguno, sigue esperando. Al
+  pasar el mouse por la burbuja se ve qué te piden y «Ya está», que lo apaga (es la marca «no hace falta responder» del
+  correo). La subbanda dice «N esperan tu respuesta» y lleva de uno en uno; el punto naranja de la izquierda cuenta lo
+  mismo (`attention`). Reemplaza el «Por responder» que iba al pie de cada burbuja de ellos, que sólo miraba si lo último
+  del hilo era de ellos. ⚠ Pedirle al modelo un sí o no («open») marcaba pedidos que Miguel había contestado a los 20
+  minutos (tres en VTEX); pedirle QUÉ mensaje lo contestó lo hace leer lo que sigue: VTEX quedó en cero y Shopify en dos
+  (los de verdad). Lo decide un modelo: puede errar, y para eso está «Ya está».
+  Los desgloses que faltan o quedaron viejos **se arman de fondo al entrar al chat** (dos a la vez, `warm`, 20 a 45 s
+  cada uno) y el chat vuelve a preguntar solo; mientras, la subbanda dice «revisando qué espera tu respuesta…». Un
+  desglose viejo calla sus marcas si escribiste después de lo que vio (puede que ya lo hayas contestado).
+ (con su nombre y su inicial, en su color), lo tuyo a la derecha (con el
   acento), un separador por día y al pie la hora y el estado: de ellos, el de Correo (sin ver, por responder,
   respondido); tuyos, ✓ enviado o ✓✓ si después escribieron ellos. Al abrirla queda abajo, en lo último.
 - **Sólo lo que dijo cada uno** (`ownText`): sin lo citado («El … escribió:» y «On … wrote:», también partidos en dos
@@ -129,7 +141,9 @@ edita acá) con «Responder en Gmail», que abre la conversación para contestar
   defecto `sonnet`), desde una carpeta neutra, **sin herramientas ni MCP** (`--tools "" --strict-mcp-config`) y sin las
   variables de una sesión anfitriona (como Jarvis): sólo lee el texto y contesta un JSON. ~20 s por hilo. Fue Gemini
   primero; Miguel pidió Claude el mismo día. ⚠ El texto del hilo sale a Anthropic.
-- **Quién escribió y cuándo no los decide el modelo**: salen de Gmail; el modelo sólo resume cada mensaje por índice.
+- **Quién escribió y cuándo no los decide el modelo**: salen de Gmail, con la misma regla que el chat (un comentario
+  tuyo hecho en la web de Zendesk es tuyo; un reenvío es del remitente original); el modelo sólo resume cada mensaje por
+  índice. Hasta el 2026-12-10 el desglose miraba el From pelado y el ticket que abriste salía como de VTEX.
 - **De cada mensaje va sólo lo que dijo quien lo escribió** (`ownRaw`, lo mismo que el chat): sin lo citado, la firma
   ni el historial del ticket; un reenvío va con su nota y «[Reenviado de …]». Cada mensaje va hasta 6000 caracteres.
 - **Se guarda por hilo** (`correo/.data/digests/<hilo>.json`) y se reusa mientras el hilo tenga los mismos mensajes:

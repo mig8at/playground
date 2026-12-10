@@ -76,7 +76,26 @@ async function loadChat(key) {
     const unseen = allMessages.value.filter((m) => m.status === 'unread').map((m) => m.id)
     if (unseen.length) take(await api('/api/read', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ids: unseen }) }))
     if (t.pending?.length) translateChat(key)
+    // Si hay conversaciones desglosándose de fondo (para saber qué espera algo tuyo), se vuelve a pedir al rato.
+    clearTimeout(digestPoll)
+    if (t.digesting) digestPoll = setTimeout(() => { if (chatKey.value === key) loadChat(key) }, 20_000)
   } catch (e) { openError.value = e.message } finally { threadLoading.value = false }
+}
+let digestPoll = null
+
+// LO QUE ESPERA ALGO TUYO: los mensajes de ellos que te piden algo y nadie contestó (lo juzga el desglose; server/
+// chat_api.go). Van con el borde naranja; el contador de la subbanda lleva de uno en uno, y «Ya está» los apaga.
+const waiting = computed(() => chatMessages.value.filter((m) => m.attention))
+let waitingAt = -1
+function nextWaiting() {
+  const list = waiting.value
+  if (!list.length) return
+  waitingAt = (waitingAt + 1) % list.length
+  goToMessage(list[waitingAt].id)
+}
+async function settle(m) {
+  await noReply([m.id])
+  if (chatKey.value) loadChat(chatKey.value)
 }
 // Lo que falte traducir se traduce al entrar (lo nuevo ya llega traducido de fondo); mientras, se ve el original.
 async function translateChat(key) {
@@ -156,17 +175,16 @@ const items = computed(() => {
   return out
 })
 const subjectOf = (id) => thread.value?.threads?.[id]?.subject || ''
-// El estado de cada mensaje. De ellos: el de Correo (sin ver, por responder, respondido); tuyos: enviado y, si después
-// escribieron ellos, «contestaron».
+// El estado de cada mensaje tuyo: enviado y, si después escribieron ellos, «contestaron».
 function msgState(m) {
   const list = chatMessages.value
   if (m.mine) {
     const i = list.indexOf(m)
     return list.slice(i + 1).some((x) => !x.mine) ? { label: 'Contestaron', tone: 'replied', icon: '✓✓' } : { label: 'Enviado', tone: 'sent', icon: '✓' }
   }
-  const s = allMessages.value.find((x) => x.id === m.id)?.status
-  return { unread: { label: 'Sin ver', tone: 'unread' }, pending: { label: 'Por responder', tone: 'pending' },
-    replied: { label: 'Respondido', tone: 'replied' }, noreply: { label: 'No hace falta responder', tone: 'noreply' } }[s] || null
+  // De ellos no se dice nada: lo que espera algo tuyo ya lo dice el borde naranja (menos ruido que una etiqueta en cada
+  // burbuja; Miguel, 2026-12-10).
+  return null
 }
 // UN COLOR POR PERSONA, como los agentes en el chat del equipo (chat/src/App.vue, AGENT_COLORS): los mismos ocho y la
 // inicial en la misma tinta oscura (de 4,64:1 a 7,40:1 en los ocho). Cada nombre tiene su color fijo; dentro de un
@@ -479,12 +497,12 @@ onBeforeUnmount(() => {
           <span class="chat-row-main">
             <span class="chat-row-top">
               <b class="chat-row-name">{{ w.name }}</b>
-              <span v-if="lastOf(w)" class="chat-row-time" :class="{ 'is-pending': w.pending }">{{ when(lastOf(w).date) }}</span>
+              <span v-if="lastOf(w)" class="chat-row-time" :class="{ 'is-pending': w.attention }">{{ when(lastOf(w).date) }}</span>
             </span>
             <span class="chat-row-bottom">
               <span class="chat-row-preview">{{ previewOf(w) }}</span>
               <b v-if="w.unread" class="badge-count" :title="`${w.unread} sin ver`">{{ w.unread }}</b>
-              <i v-else-if="w.pending" class="pending-dot" :title="`${w.pending} por responder`"></i>
+              <i v-else-if="w.attention" class="pending-dot" :title="`${w.attention} ${w.attention === 1 ? 'espera' : 'esperan'} tu respuesta`"></i>
             </span>
           </span>
         </button>
@@ -525,7 +543,8 @@ onBeforeUnmount(() => {
         <div class="subband">
           <span class="grow">
             <template v-if="thread?.threads">{{ Object.keys(thread.threads).length }} {{ Object.keys(thread.threads).length === 1 ? 'conversación' : 'conversaciones' }} · {{ chatMessages.length }} mensajes</template>
-            <template v-if="current.pending"> · <span class="is-pending-text">{{ current.pending }} por responder</span></template>
+            <template v-if="waiting.length"> · <button type="button" class="waiting-link" title="Ir al siguiente que espera tu respuesta" @click="nextWaiting">{{ waiting.length }} {{ waiting.length === 1 ? 'espera' : 'esperan' }} tu respuesta</button></template>
+            <template v-else-if="thread?.digesting"> · <span class="hint-inline">revisando qué espera tu respuesta…</span></template>
           </span>
           <span v-if="translating" class="translating" :title="`Con ${thread?.translateWith}; queda guardado por mensaje`">Traduciendo {{ thread?.pending?.length }} {{ thread?.pending?.length === 1 ? 'mensaje' : 'mensajes' }}…</span>
         </div>
@@ -548,10 +567,10 @@ onBeforeUnmount(() => {
               <li v-else-if="it.kind === 'thread'" class="chat-thread" :class="{ on: digestThreadId === it.threadId }">
                 <button type="button" class="chat-thread-subject" :title="`Ver el desglose de «${it.subject}»`" @click="digestPick = it.threadId; auxTab = 'digest'">{{ it.subject }}</button>
               </li>
-              <li v-else :id="`msg-${it.m.id}`" class="bubble-row" :class="{ mine: it.m.mine, flash: flash === it.m.id, grouped: it.grouped }">
+              <li v-else :id="`msg-${it.m.id}`" class="bubble-row" :class="{ mine: it.m.mine, flash: flash === it.m.id, grouped: it.grouped, waiting: it.m.attention }">
                 <!-- La inicial de quien escribe, como en los grupos de WhatsApp: sólo de ellos y en el primero de una tanda. -->
                 <span v-if="!it.m.mine" class="avatar bubble-avatar" :class="{ blank: it.grouped }" :style="whoStyle(it.m)" :title="it.grouped ? '' : `${it.m.name} · ${it.m.address}`" aria-hidden="true">{{ it.grouped ? '' : initialOf(it.m.name) }}</span>
-                <article class="bubble">
+                <article class="bubble" :title="it.m.attention || null">
                   <div v-if="it.m.forwarded" class="bubble-forward" :title="`Lo reenvió ${it.m.forwarded.byFull}`">
                     <span class="ui-icon" data-icon="reply" aria-hidden="true"></span>Reenviado por {{ it.m.forwarded.by }}<template v-if="it.m.forwarded.note"> · «{{ it.m.forwarded.note }}»</template>
                   </div>
@@ -582,6 +601,7 @@ onBeforeUnmount(() => {
                   </ul>
                   <div class="bubble-foot">
                     <span v-if="isPending(it.m) && translating" class="bubble-lang">traduciendo…</span>
+                    <button v-if="it.m.attention" type="button" class="settle" title="Ya lo atendiste (o no hace falta): deja de esperar tu respuesta" @click="settle(it.m)">Ya está</button>
                     <span class="bubble-time" :title="full(it.m.date)">{{ hhmm(it.m.date) }}</span>
                     <span v-if="msgState(it.m)" class="bubble-state" :class="`is-${msgState(it.m).tone}`" :title="msgState(it.m).label">{{ msgState(it.m).icon || msgState(it.m).label }}</span>
                   </div>

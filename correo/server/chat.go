@@ -36,8 +36,10 @@ type Forward struct {
 
 // ChatMessage es un mensaje de la conversación, listo para una burbuja.
 type ChatMessage struct {
-	ID          string             `json:"id"`
-	ThreadID    string             `json:"threadId"`
+	ID       string `json:"id"`
+	ThreadID string `json:"threadId"`
+	// Attention: lo que este mensaje te pide y sigue esperando (del desglose, chat_api.go); vacío si no espera nada.
+	Attention   string             `json:"attention,omitempty"`
 	Name        string             `json:"name"`    // quién lo dijo, para la burbuja
 	Address     string             `json:"address"` // su correo, si se sabe
 	From        string             `json:"from"`    // el From de Gmail, tal cual

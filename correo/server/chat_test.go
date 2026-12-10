@@ -182,3 +182,40 @@ func TestTicketCommentDropsTheEchoedMessage(t *testing.T) {
 		t.Fatalf("cortó uno normal: %q", got)
 	}
 }
+
+// Lo que espera algo tuyo: sólo lo abierto de ellos, sin lo marcado «Ya está», y un desglose viejo se calla si
+// escribiste después de lo que vio.
+func TestOpenAsks(t *testing.T) {
+	st, err := openStore(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := &app{store: st}
+	day := time.Date(2026, 11, 20, 10, 0, 0, 0, time.UTC)
+	g := Digest{Version: digestVersion, Turns: []Turn{
+		{ID: "a", Ask: "Te pide la URL", Open: true, Date: day},
+		{ID: "b", Ask: "Te pregunta algo", Open: false, Date: day.Add(time.Hour)},
+		{ID: "c", Mine: true, Ask: "no cuenta", Open: true, Date: day.Add(2 * time.Hour)},
+		{ID: "d", Ask: "Te pide un archivo", Open: true, Date: day.Add(3 * time.Hour)},
+	}}
+	got := a.openAsks(g, true, time.Time{})
+	if len(got) != 2 || got["a"] == "" || got["d"] == "" {
+		t.Fatalf("abiertos: %v", got)
+	}
+	if err := st.markNoReply([]string{"a"}, false, day); err != nil {
+		t.Fatal(err)
+	}
+	if got := a.openAsks(g, true, time.Time{}); len(got) != 1 || got["d"] == "" {
+		t.Fatalf("con «Ya está» en a: %v", got)
+	}
+	if got := a.openAsks(g, false, day.Add(4*time.Hour)); got != nil {
+		t.Fatalf("viejo y escribiste después: %v", got)
+	}
+	if got := a.openAsks(g, false, day.Add(time.Hour)); len(got) != 1 {
+		t.Fatalf("viejo sin nada tuyo después: %v", got)
+	}
+	g.Version = digestVersion - 1
+	if got := a.openAsks(g, true, time.Time{}); got != nil {
+		t.Fatalf("versión vieja: %v", got)
+	}
+}

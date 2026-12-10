@@ -5,6 +5,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"log"
 	"mime"
 	"net/http"
 	"sort"
@@ -137,6 +138,9 @@ type Timeline struct {
 	Pending       []string                  `json:"pending"`
 	TranslateErr  string                    `json:"translateError,omitempty"`
 	TranslateWith string                    `json:"translateWith"`
+	// Digesting: cuántas conversaciones se están desglosando de fondo para saber qué espera algo tuyo; la interfaz
+	// vuelve a pedir el chat al rato.
+	Digesting int `json:"digesting"`
 }
 
 // fullThread devuelve el hilo entero, del caché si Gmail no dice que cambió.
@@ -200,7 +204,23 @@ func (a *app) timeline(watch string, translate bool) (Timeline, error) {
 			continue
 		}
 		t.Threads[id] = TimelineThread{Subject: raw[0].Subject, URL: threadURL(c.Email(), id), Count: len(raw)}
-		t.Messages = append(t.Messages, chatMessages(raw, c.Email())...)
+		msgs := chatMessages(raw, c.Email())
+		// Lo que espera algo tuyo, del desglose guardado; si falta o quedó viejo, se arma de fondo.
+		g, fresh := a.digest.current(id, raw)
+		if !fresh && a.warm(id) {
+			t.Digesting++
+		}
+		var lastMine time.Time
+		for _, m := range msgs {
+			if m.Mine && m.Date.After(lastMine) {
+				lastMine = m.Date
+			}
+		}
+		asks := a.openAsks(g, fresh, lastMine)
+		for i := range msgs {
+			msgs[i].Attention = asks[msgs[i].ID]
+		}
+		t.Messages = append(t.Messages, msgs...)
 	}
 	sort.SliceStable(t.Messages, func(i, j int) bool { return t.Messages[i].Date.Before(t.Messages[j].Date) })
 	if translate {
@@ -222,4 +242,75 @@ func (a *app) serveTimeline(w http.ResponseWriter, watch string, translate bool)
 		return
 	}
 	writeJSON(w, http.StatusOK, t)
+}
+
+// LO QUE ESPERA ALGO TUYO. El desglose de cada conversación (digest.go) dice, de cada mensaje de ellos, qué te pide y si
+// sigue esperando. Acá se lleva al chat (la burbuja con el borde naranja) y al conteo del seguimiento. Se usa sólo lo
+// guardado: si falta un desglose o quedó viejo, se arma de fondo (warm) y el chat vuelve a preguntar. Un desglose
+// viejo sigue sirviendo mientras no hayas escrito vos después de lo que vio (si escribiste, puede que ya lo hayas
+// contestado: sus marcas se callan hasta que se rearme). «Ya está» es la marca «no hace falta responder» del correo.
+
+// openAsks: los mensajes de un desglose guardado que esperan algo tuyo (id → qué te pide). lastMine es la última vez
+// que escribiste en el hilo; fresh, si el desglose vale para el hilo tal como está.
+func (a *app) openAsks(g Digest, fresh bool, lastMine time.Time) map[string]string {
+	if g.Version < digestVersion || len(g.Turns) == 0 {
+		return nil
+	}
+	if !fresh && lastMine.After(g.Turns[len(g.Turns)-1].Date) {
+		return nil
+	}
+	out := map[string]string{}
+	for _, t := range g.Turns {
+		if t.Open && !t.Mine && t.Ask != "" && !a.store.isNoReply(t.ID) {
+			out[t.ID] = t.Ask
+		}
+	}
+	return out
+}
+
+// attentionCount: cuántos mensajes del seguimiento esperan algo tuyo, según los desgloses guardados (no gasta modelo).
+func (a *app) attentionCount(w WatchView) int {
+	n := 0
+	seen := map[string]bool{}
+	for _, m := range w.Messages {
+		if seen[m.ThreadID] {
+			continue
+		}
+		seen[m.ThreadID] = true
+		g, ok := a.digest.cached(m.ThreadID)
+		if !ok {
+			continue
+		}
+		th := a.store.threadInfo(m.ThreadID)
+		fresh := th.Count == 0 || th.Count == g.Count
+		n += len(a.openAsks(g, fresh, th.LastMine))
+	}
+	return n
+}
+
+// warmSlots: cuántos desgloses se arman de fondo a la vez (cada uno es un `claude -p` de 20 a 45 s).
+var warmSlots = make(chan struct{}, 2)
+
+// warm arma de fondo el desglose de un hilo que no lo tiene al día; devuelve si quedó armándose.
+func (a *app) warm(thread string) bool {
+	a.mu.Lock()
+	if a.warming[thread] {
+		a.mu.Unlock()
+		return true
+	}
+	a.warming[thread] = true
+	a.mu.Unlock()
+	go func() {
+		defer func() { a.mu.Lock(); delete(a.warming, thread); a.mu.Unlock() }()
+		warmSlots <- struct{}{}
+		defer func() { <-warmSlots }()
+		c, err := a.gmailClient()
+		if err != nil {
+			return
+		}
+		if _, err := a.digest.get(c, thread, false); err != nil {
+			log.Printf("correo: el desglose de fondo de %s no salió: %v", thread, err)
+		}
+	}()
+	return true
 }
