@@ -1,6 +1,7 @@
-<!-- Muelle: a la izquierda los repos, con la rama, si están atrasados y el botón para ponerlos al día; abajo, la consola.
-     Las copias (worktrees) no se muestran (Miguel, 2026-12-10). El editor queda vacío por ahora, y sin sidebar derecho:
-     una región existe cuando tiene contenido propio (tools/ui/CLAUDE.md). -->
+<!-- Muelle: a la izquierda los repos, con la rama y un ícono que dice si se pueden poner al día; un clic en uno lo elige,
+     el editor muestra su estado (y el paso a paso si no se puede) y abajo se abre su consola. Las copias (worktrees) no
+     se muestran (Miguel, 2026-12-10). Sin sidebar derecho: una región existe cuando tiene contenido propio
+     (tools/ui/CLAUDE.md). -->
 <template>
   <div class="workbench" :class="{ 'panel-max': panelMax }" :style="layoutVars">
     <aside v-show="shown.sidebar" class="sidebar" aria-label="Repositorios">
@@ -19,13 +20,16 @@
       <div class="region-body">
         <RepoRow v-for="r in repos" :key="r.path" :repo="r" :selected="selected === r.path"
                  :updating="updating.has(r.path) || fetching === '*'" :result="results[r.path]"
-                 @select="selected = r.path" @terminal="openTerminal(r.path)" @update="updateRepo(r.path)" />
+                 @select="choose(r.path)" @guide="choose(r.path, true)" @update="updateRepo(r.path)" />
         <div v-if="!repos.length" class="nav-row muted"><span class="nav-name">{{ loading ? 'Leyendo…' : query ? 'Ninguno coincide' : 'No hay repos' }}</span></div>
       </div>
     </aside>
 
     <main class="editor" aria-label="Editor">
-      <div class="region-body editor-empty"></div>
+      <GuideView v-if="current" :repo="guideData?.repo?.path === current.path ? guideData.repo : current" :guide="guideData?.repo?.path === current.path ? guideData.guide : null"
+                 :loading="guideLoading" :updating="updating.has(current.path)" :fetch-error="guideData?.fetch_error"
+                 @refresh="loadGuide(current.path, true)" @update="updateRepo(current.path)" @paste="pasteInConsole" />
+      <div v-else class="region-body editor-empty"><span class="muted">Elegí un repo a la izquierda</span></div>
     </main>
 
     <section v-show="panelShown" class="panel term-panel" :style="{ height: panelMax ? null : panelShown + 'px' }" aria-label="Consola">
@@ -44,7 +48,7 @@
         </div>
       </div>
       <div class="term-stack">
-        <Terminal v-for="t in terms" v-show="t.id === activeTerm" :key="t.id" :id="t.id" :active="t.id === activeTerm && !!panelShown"
+        <Terminal v-for="t in terms" v-show="t.id === activeTerm" :key="t.id" :ref="(el) => setTermRef(t.id, el)" :id="t.id" :active="t.id === activeTerm && !!panelShown"
                   @exit="markExited(t.id)" @gone="dropTerm(t.id)" />
         <div v-if="!terms.length" class="term-empty">
           <button type="button" class="btn btn-sm" @click="openTerminal('')">Abrir una consola en my-tools</button>
@@ -69,8 +73,9 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import RepoRow from './RepoRow.vue'
+import GuideView from './GuideView.vue'
 import Terminal from './Terminal.vue'
 import { vResize, readSize, saveSize, readPref, savePref, cssSize, bindThemeToggle } from './workbench.js'
 
@@ -78,7 +83,7 @@ const scan = ref(null)
 const loading = ref(false)
 const error = ref('')
 const query = ref('')
-const selected = ref('')
+const selected = ref(readPref('repos.selected', ''))
 const fetching = ref('') // '' nada · '*' todos · la ruta de uno
 const fetchNote = ref(null)
 const updating = ref(new Set()) // las rutas que se están poniendo al día
@@ -147,8 +152,50 @@ async function updateRepo(path) {
     next.delete(path)
     updating.value = next
     await load(true)
+    if (path === selected.value) loadGuide(path)
   }
 }
+
+/* ── EL REPO ELEGIDO: su guía en el editor y su consola abajo ─────────────────────────────────── */
+const current = computed(() => (scan.value?.repos || []).find((r) => r.path === selected.value) || null)
+const guideData = ref(null) // { repo, guide, fetch_error } de /api/guide
+const guideLoading = ref(false)
+let guideSeq = 0
+async function loadGuide(path, fetchFirst = false) {
+  const seq = ++guideSeq
+  guideLoading.value = true
+  try {
+    const r = await fetch(`/api/guide?path=${encodeURIComponent(path)}${fetchFirst ? '&fetch=1' : ''}`)
+    const d = await r.json()
+    if (seq !== guideSeq) return
+    if (!r.ok) throw new Error(d.error || r.status)
+    guideData.value = d
+  } catch (e) {
+    if (seq === guideSeq) fetchNote.value = { bad: true, text: `No se pudo leer el estado: ${e.message}` }
+  } finally {
+    if (seq === guideSeq) guideLoading.value = false
+  }
+  if (fetchFirst) load(true) // lo traído cambia también la fila
+}
+// Un clic en la fila: la elige, muestra su estado y trae su consola. Desde el ícono (fetchFirst) trae antes de GitHub,
+// para que la guía hable de lo que hay ahora.
+function choose(path, fetchFirst = false) {
+  selected.value = path
+  savePref('repos.selected', path)
+  loadGuide(path, fetchFirst)
+  consoleFor(path)
+}
+// Si el estado del elegido cambia (la relectura de cada 30 s, o se puso al día), la guía se vuelve a pedir.
+const currentKey = computed(() => {
+  const r = current.value
+  return r ? [r.path, r.sync, r.head, r.behind, r.ahead, r.changed, r.untracked, r.conflicts].join('|') : ''
+})
+watch(currentKey, (k, old) => {
+  if (!k || guideLoading.value) return // al elegir, choose ya la pidió
+  const path = k.split('|')[0]
+  const samePath = old && old.split('|')[0] === path
+  if (samePath || guideData.value?.repo?.path !== path) loadGuide(path) // cambió su estado · o el elegido al arrancar
+})
 
 function clock(iso) {
   if (!iso) return '—'
@@ -160,6 +207,23 @@ const terms = ref([])
 const activeTerm = ref(readPref('repos.active-term', ''))
 const panelMax = ref(false)
 function pickTerm(id) { activeTerm.value = id; savePref('repos.active-term', id) }
+const termRefs = {}
+function setTermRef(id, el) { if (el) termRefs[id] = el; else delete termRefs[id] }
+// La consola de un repo: la que ya está abierta ahí, o una nueva. Devuelve su id.
+async function consoleFor(path) {
+  const t = terms.value.find((o) => o.cwd === path && o.alive)
+  if (!panelShown.value) togglePanel()
+  if (t) { pickTerm(t.id); return t.id }
+  return openTerminal(path)
+}
+// «Pegar en la consola» de la guía: el comando va a la consola del repo SIN Enter; Miguel lo lee y lo corre.
+async function pasteInConsole(cmd) {
+  if (!current.value) return
+  const id = await consoleFor(current.value.path)
+  if (!id) return
+  await nextTick()
+  termRefs[id]?.paste(cmd)
+}
 function termLabel(t) {
   const same = terms.value.filter((o) => o.title === t.title)
   return same.length > 1 ? `${t.title} (${same.indexOf(t) + 1})` : t.title
@@ -180,8 +244,10 @@ async function openTerminal(cwd) {
     terms.value = [...terms.value, t]
     pickTerm(t.id)
     if (!panelShown.value) togglePanel()
+    return t.id
   } catch (e) {
     fetchNote.value = { bad: true, text: `No se pudo abrir la consola: ${e.message}` }
+    return ''
   }
 }
 async function closeTerm(id) {

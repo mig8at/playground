@@ -91,6 +91,7 @@ func (s *server) routes() http.Handler {
 	mux.HandleFunc("GET /api/repos", s.getRepos)
 	mux.HandleFunc("POST /api/fetch", s.postFetch)
 	mux.HandleFunc("POST /api/update", s.postUpdate)
+	mux.HandleFunc("GET /api/guide", s.getGuide)
 	mux.HandleFunc("GET /api/terms", s.getTerms)
 	mux.HandleFunc("POST /api/terms", s.postTerm)
 	mux.HandleFunc("DELETE /api/terms/{id}", s.deleteTerm)
@@ -220,6 +221,25 @@ func (s *server) postUpdate(w http.ResponseWriter, r *http.Request) {
 	s.last = nil
 	s.mu.Unlock()
 	writeJSON(w, http.StatusOK, map[string]any{"results": results})
+}
+
+// getGuide: el estado recién leído de UN repo y la guía del editor (guide.go). ?fetch=1 lo trae antes de GitHub.
+func (s *server) getGuide(w http.ResponseWriter, r *http.Request) {
+	path := r.URL.Query().Get("path")
+	if path == "" || len(s.targets(path)) == 0 {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "no es uno de los repos de la lista"})
+		return
+	}
+	fetchErr := ""
+	if r.URL.Query().Get("fetch") == "1" {
+		if err := fetch(r.Context(), path); err != nil {
+			fetchErr = err.Error()
+		}
+	}
+	rm, f := meta(r.Context(), path)
+	repo := Repo{Name: filepath.Base(path), Path: path, Remote: rm, Fetched: f}
+	status(r.Context(), &repo)
+	writeJSON(w, http.StatusOK, map[string]any{"repo": repo, "guide": guide(r.Context(), repo), "fetch_error": fetchErr})
 }
 
 func (s *server) getTerms(w http.ResponseWriter, r *http.Request) {

@@ -47,6 +47,25 @@ type Repo struct {
 	Untracked int `json:"untracked"` // archivos nuevos sin seguir
 	Conflicts int `json:"conflicts"`
 
+	// Sync dice si se puede poner al día y, si no, por qué (lo que decide el ícono de la fila y la guía del editor):
+	//   current   al día con su upstream (puede tener cambios sin commitear)
+	//   behind    sólo le faltan commits y nada de lo suyo choca: se puede poner al día
+	//   ahead     tiene commits sin subir y no le falta nada
+	//   diverged  tiene commits propios Y le faltan: hay que rebasar o mezclar
+	//   blocked   sólo le faltan, pero archivos que cambiaste sin commitear también cambian en lo que llega
+	//   conflict  hay archivos en conflicto o una mezcla, rebase o cherry-pick a medio camino (Op)
+	//   detached  está en un commit suelto, sin rama
+	//   unpublished la rama nunca se subió (no sigue ninguna remota)
+	//   gone      la rama de GitHub que seguía ya no existe (se mergeó y se borró, casi siempre)
+	//   error     no se pudo leer
+	Sync string `json:"sync"`
+	Op   string `json:"op,omitempty"` // merge · rebase · cherry-pick · revert, si hay una a medio camino
+	// Dirty son los archivos cambiados o nuevos; Overlap los de Dirty que también cambian en lo que falta traer;
+	// ConflictFiles los que están en conflicto. Sólo para la guía: la fila usa los conteos.
+	Dirty         []string `json:"dirty,omitempty"`
+	Overlap       []string `json:"overlap,omitempty"`
+	ConflictFiles []string `json:"conflict_files,omitempty"`
+
 	Remote string `json:"remote,omitempty"` // la URL de origin, para el enlace a GitHub
 	// Fetched es cuándo se trajo origin por última vez (la fecha de FETCH_HEAD): «atrasada» sólo vale contra eso.
 	Fetched string `json:"fetched,omitempty"`
@@ -115,8 +134,10 @@ func status(ctx context.Context, r *Repo) {
 	out, err := gitOut(ctx, r.Path, "status", "--porcelain=v2", "--branch", "--untracked-files=normal")
 	if err != nil {
 		r.Error = "git status falló: " + firstLine(err)
+		r.Sync = "error"
 		return
 	}
+	sawAB := false
 	sc := bufio.NewScanner(strings.NewReader(out))
 	sc.Buffer(make([]byte, 1<<20), 1<<20)
 	for sc.Scan() {
@@ -137,16 +158,65 @@ func status(ctx context.Context, r *Repo) {
 		case strings.HasPrefix(line, "# branch.ab "):
 			f := strings.Fields(strings.TrimPrefix(line, "# branch.ab "))
 			if len(f) == 2 {
+				sawAB = true
 				r.Ahead, _ = strconv.Atoi(strings.TrimPrefix(f[0], "+"))
 				r.Behind, _ = strconv.Atoi(strings.TrimPrefix(f[1], "-"))
 			}
 		case strings.HasPrefix(line, "? "):
 			r.Untracked++
+			r.Dirty = append(r.Dirty, strings.TrimPrefix(line, "? "))
 		case strings.HasPrefix(line, "u "):
 			r.Conflicts++
-		case strings.HasPrefix(line, "1 "), strings.HasPrefix(line, "2 "):
+			if f := strings.SplitN(line, " ", 11); len(f) == 11 {
+				r.ConflictFiles = append(r.ConflictFiles, f[10])
+			}
+		case strings.HasPrefix(line, "1 "):
 			r.Changed++
+			if f := strings.SplitN(line, " ", 9); len(f) == 9 {
+				r.Dirty = append(r.Dirty, f[8])
+			}
+		case strings.HasPrefix(line, "2 "):
+			r.Changed++
+			if f := strings.SplitN(line, " ", 10); len(f) == 10 {
+				r.Dirty = append(r.Dirty, strings.SplitN(f[9], "\t", 2)[0])
+			}
 		}
+	}
+	r.Op = operation(r.Path)
+	// Upstream sin «branch.ab»: la rama remota que seguía ya no existe.
+	gone := r.Upstream != "" && !sawAB
+	if r.Behind > 0 && r.Ahead == 0 && len(r.Dirty) > 0 {
+		if names, err := gitOut(ctx, r.Path, "diff", "--name-only", "HEAD", "@{u}"); err == nil {
+			incoming := map[string]bool{}
+			for _, n := range strings.Split(names, "\n") {
+				incoming[n] = true
+			}
+			for _, d := range r.Dirty {
+				if incoming[d] {
+					r.Overlap = append(r.Overlap, d)
+				}
+			}
+		}
+	}
+	switch {
+	case r.Conflicts > 0 || r.Op != "":
+		r.Sync = "conflict"
+	case r.Branch == "":
+		r.Sync = "detached"
+	case gone:
+		r.Sync = "gone"
+	case r.Upstream == "":
+		r.Sync = "unpublished"
+	case r.Ahead > 0 && r.Behind > 0:
+		r.Sync = "diverged"
+	case r.Behind > 0 && len(r.Overlap) > 0:
+		r.Sync = "blocked"
+	case r.Behind > 0:
+		r.Sync = "behind"
+	case r.Ahead > 0:
+		r.Sync = "ahead"
+	default:
+		r.Sync = "current"
 	}
 	for _, b := range []string{"qa", "develop", "main", "master"} {
 		ref := "refs/remotes/origin/" + b
@@ -162,6 +232,20 @@ func status(ctx context.Context, r *Repo) {
 		}
 		break
 	}
+}
+
+// operation: si hay una mezcla, un rebase, un cherry-pick o un revert a medio camino (git deja sus marcas en .git).
+func operation(repo string) string {
+	gitDir := filepath.Join(repo, ".git")
+	for _, c := range []struct{ file, op string }{
+		{"rebase-merge", "rebase"}, {"rebase-apply", "rebase"}, {"MERGE_HEAD", "merge"},
+		{"CHERRY_PICK_HEAD", "cherry-pick"}, {"REVERT_HEAD", "revert"},
+	} {
+		if _, err := os.Stat(filepath.Join(gitDir, c.file)); err == nil {
+			return c.op
+		}
+	}
+	return ""
 }
 
 func firstLine(err error) string {

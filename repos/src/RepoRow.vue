@@ -1,8 +1,12 @@
-<!-- Una fila de la barra: el repo, su rama y lo que hay que saber de un vistazo —atrasado, adelantado, con cambios—, y a
-     la derecha, siempre a la vista, ponerlo al día y abrir una consola ahí. El detalle va en el title. -->
+<!-- Una fila de la barra: el repo, su rama y lo que hay que saber de un vistazo —atrasado, adelantado, con cambios—.
+     Un clic la elige: el editor muestra su estado y abajo se abre (o se trae) su consola. A la derecha, un solo ícono
+     que dice si se puede poner al día (Miguel, 2026-12-10):
+       ↓ ámbar   se puede: un clic la avanza          ↓ tenue   al día: un clic trae y vuelve a mirar
+       ↑         hay commits por subir: un clic abre la guía
+       ⚠         no se puede (se separó, tus cambios chocan, conflicto, sin rama…): un clic abre la guía en el editor -->
 <template>
   <div class="nav-row repo-row" :class="{ on: selected }" role="button" tabindex="0" :title="tooltip"
-       @click="$emit('select')" @dblclick="$emit('terminal')" @keydown.enter="$emit('select')">
+       @click="$emit('select')" @keydown.enter="$emit('select')">
     <span class="dot" :class="tone" aria-hidden="true"></span>
     <span class="repo-text">
       <span class="repo-name">{{ repo.name }}</span>
@@ -19,8 +23,8 @@
       <span v-if="dirty" class="pill info" :title="dirtyText">●{{ dirty }}</span>
     </span>
     <span class="repo-actions">
-      <button type="button" class="region-action" :class="{ due: repo.behind && !updating }" :disabled="updating" :title="updateTitle" :aria-label="`Poner al día ${repo.name}`" @click.stop="$emit('update')"><span class="ui-icon" :class="{ spin: updating }" :data-icon="updating ? 'refresh' : 'bottom'" aria-hidden="true"></span></button>
-      <button type="button" class="region-action" :title="`Abrir una consola en ${repo.name}`" :aria-label="`Abrir una consola en ${repo.name}`" @click.stop="$emit('terminal')"><span class="ui-icon" data-icon="terminal" aria-hidden="true"></span></button>
+      <button type="button" class="region-action" :class="action.tone" :disabled="updating" :title="action.title" :aria-label="`${action.label} ${repo.name}`"
+              @click.stop="$emit(action.emit)"><span class="ui-icon" :class="{ spin: updating }" :data-icon="updating ? 'refresh' : action.icon" aria-hidden="true"></span></button>
     </span>
   </div>
 </template>
@@ -29,18 +33,38 @@
 import { computed } from 'vue'
 
 const props = defineProps({ repo: { type: Object, required: true }, selected: Boolean, updating: Boolean, result: Object })
-defineEmits(['select', 'terminal', 'update'])
+defineEmits(['select', 'update', 'guide'])
 
 const dirty = computed(() => props.repo.changed + props.repo.untracked + props.repo.conflicts)
 const dirtyText = computed(() => {
   const r = props.repo
   return [r.changed && `${r.changed} modificados`, r.untracked && `${r.untracked} nuevos sin seguir`, r.conflicts && `${r.conflicts} en conflicto`].filter(Boolean).join(' · ')
 })
-// El color del punto: rojo si hay conflicto o falló la lectura; ámbar si está atrasado.
-const tone = computed(() => {
+
+// Por qué no se puede, en una línea (el title del ícono; el detalle, en la guía del editor).
+const BLOCKED = {
+  diverged: 'tu rama y GitHub se separaron (tenés commits propios y te faltan otros)',
+  blocked: 'archivos que cambiaste sin commitear también cambian en lo que llega',
+  conflict: 'hay un conflicto sin resolver',
+  detached: 'está en un commit suelto, sin rama',
+  gone: 'la rama de GitHub ya no existe (¿se mergeó?)',
+  error: 'no se pudo leer el repo',
+}
+
+// El ícono de la derecha según si se puede poner al día.
+const action = computed(() => {
   const r = props.repo
-  if (r.error || r.conflicts) return 'bad'
-  if (r.behind) return 'warn'
+  if (r.sync === 'behind') return { icon: 'bottom', tone: 'due', emit: 'update', label: 'Poner al día', title: `Poner al día: avanzar ${r.branch} ${r.behind} commits hasta ${r.upstream} (nunca mezcla ni borra nada)` }
+  if (r.sync === 'ahead' || r.sync === 'unpublished') return { icon: 'upload', tone: 'push', emit: 'guide', label: 'Cómo subir', title: r.sync === 'ahead' ? `Tenés ${r.ahead} commits sin subir: no hay nada que traer. Clic: cómo subirlos` : 'La rama nunca se subió. Clic: cómo subirla' }
+  if (BLOCKED[r.sync]) return { icon: 'alert', tone: r.sync === 'conflict' || r.sync === 'error' ? 'stop' : 'due', emit: 'guide', label: 'Por qué no se puede poner al día', title: `No se puede poner al día: ${BLOCKED[r.sync]}. Clic: el paso a paso` }
+  return { icon: 'bottom', tone: '', emit: 'update', label: 'Traer y revisar', title: 'Al día. Clic: traer de GitHub y volver a mirar (si llegó algo, avanza)' }
+})
+
+// El color del punto: rojo si hay conflicto o falló la lectura; ámbar si está atrasado o trabado.
+const tone = computed(() => {
+  const s = props.repo.sync
+  if (s === 'conflict' || s === 'error') return 'bad'
+  if (['behind', 'diverged', 'blocked', 'gone', 'detached'].includes(s)) return 'warn'
   return 'ok'
 })
 
@@ -51,13 +75,6 @@ const resultText = computed(() => {
   if (u.result === 'current') return 'Ya estaba al día'
   if (u.result === 'skipped') return u.detail?.includes('propio') ? 'No se movió: tiene commits propios' : u.detail?.includes('sin commitear') ? 'No se movió: tus cambios chocan' : 'Traído, sin mover la rama'
   return 'No se pudo poner al día'
-})
-
-const updateTitle = computed(() => {
-  const r = props.repo
-  if (!r.branch) return 'Traer de GitHub (está en un commit suelto: la rama no se mueve)'
-  if (!r.upstream) return `Traer de GitHub (${r.branch} no sigue ninguna remota: no se mueve)`
-  return `Poner al día: traer de GitHub y avanzar ${r.branch} hasta ${r.upstream} si sólo le faltan commits (nunca mezcla ni borra nada)`
 })
 
 function ago(iso) {
@@ -80,6 +97,7 @@ const tooltip = computed(() => {
   lines.push(`traído de GitHub ${ago(r.fetched)} (atrasado se mide contra eso)`)
   if (props.result?.detail) lines.push(`última vez: ${props.result.detail}`)
   if (r.error) lines.push(r.error)
+  lines.push('clic: su estado arriba y su consola abajo')
   return lines.join('\n')
 })
 </script>

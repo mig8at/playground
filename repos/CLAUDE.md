@@ -15,16 +15,32 @@ Cockpit y el `make` siguen siendo `repos`, como Vitrina es `marketplace` y Eco `
   (ámbar), `↑N` si hay commits sin subir y `●N` si tiene archivos cambiados. El title de la fila dice el resto: contra
   qué rama de integración se mide (origin/qa si existe; si no develop, main, master), cuánto le falta de ella y cuándo
   se trajo de GitHub por última vez.
-- **A la derecha de cada repo, siempre a la vista**: **poner al día** (en ámbar si está atrasado) y **abrir una consola
-  ahí** (también con doble clic). En la banda, «Traer de GitHub» trae todos sin mover ninguna rama, para ver cuáles
-  están atrasados.
+- **Un clic en un repo** lo elige: el editor muestra su estado y abajo se trae su consola (la que ya estaba abierta ahí, o
+  una nueva). Sin ícono de consola aparte (Miguel, 2026-12-10: lo usa él solo, no hace falta que se explique).
+- **A la derecha, un solo ícono que dice si se puede poner al día**, según `sync` (`server/git.go`):
+
+  | ícono | estado | clic |
+  |---|---|---|
+  | ↓ ámbar | `behind`: sólo le faltan commits y nada tuyo choca | la avanza |
+  | ↓ tenue | `current`: al día | trae y vuelve a mirar |
+  | ↑ azul | `ahead` (commits sin subir) · `unpublished` (nunca se subió) | la guía para subir |
+  | ⚠ ámbar | `diverged` · `blocked` (tus cambios chocan con lo que llega) · `gone` (la rama remota se borró) · `detached` | la guía |
+  | ⚠ rojo | `conflict` (conflicto o rebase/mezcla a medias) · `error` | la guía |
+
+  El clic que abre la guía trae antes de GitHub, para que hable de lo que hay ahora. En la banda, «Traer de GitHub» trae
+  todos sin mover ninguna rama.
 - **NO se muestran las copias** (los worktrees: una carpeta de github/ cuyo `.git` es un archivo, o los que abre una
   sesión de Claude). Decisión de Miguel (2026-12-10): ensucian la lista y no se trabajan desde acá.
 - **NI los clones de knowledge** (`~/Desktop/CREDITOP/main-clones`): no se trabajan, sólo contextualizan a knowledge/.
   Los pone al día `make knowledge-check FETCH=1` (o el vigía de Knowledge), no esta herramienta. `playground` no es uno
   de ellos: es el repo compartido del equipo y se lista acá como cualquier repo de trabajo.
 - **La consola** (abajo): una shell de verdad por pestaña (tu `$SHELL -l` en una PTY, xterm.js en la interfaz), que
-  arranca en my-tools. El editor y el sidebar derecho quedan vacíos a propósito por ahora.
+  arranca en my-tools. Sin sidebar derecho por ahora.
+- **El editor**: el estado del repo elegido y, si no se puede poner al día, **el paso a paso** para resolverlo
+  (`server/guide.go`, `GET /api/guide`): qué pasa, los archivos que chocan o están en conflicto, y cada paso con su porqué
+  y el comando puesto para ESE repo (su rama, su upstream). «Pegar en la consola» lo deja en la línea de la consola del
+  repo **sin Enter** (con bracketed paste la shell no lo corre): Miguel lo lee y lo corre él. Pedido de Miguel: sabe poco
+  de git y los conflictos se los delegaba a Claude; quiere entender qué se hace y por qué.
 
 ## Poner al día (POST /api/update)
 
@@ -37,6 +53,9 @@ mismo que un `git pull` que no puede mezclar ni reescribir nada. Si no, no la mu
 | la rama tiene commits propios y además le faltan | no se mueve: hay que mezclar o rebasar a mano (medido con frontend-monorepo: 1 propio, 356 atrás) |
 | cambios sin commitear que chocan con lo que llega | git se niega y no se mueve; si no chocan, avanza y los conserva |
 | commit suelto o rama que nunca se subió | sólo trae |
+
+`blocked` se calcula sin intentar nada: los archivos cambiados (`git status`) contra los que cambian en lo que falta
+traer (`git diff --name-only HEAD @{u}`). Si no se cruzan, es `behind` y el avance los conserva.
 
 ⚠ Avanzar la rama mueve los archivos del working tree: si otra sesión de Claude está trabajando en ese repo, lo ve
 cambiar. Por eso es un botón por repo y no hay «poner todos al día».
@@ -67,10 +86,13 @@ cambiar. Por eso es un botón por repo y no hay «poner todos al día».
 
 | pieza | dónde |
 |---|---|
-| qué se lista; el estado, traer y poner al día | `server/git.go` |
+| qué se lista; el estado (`sync`), traer y poner al día | `server/git.go` |
+| la guía de cada estado, con los comandos | `server/guide.go` · su prueba: `go test ./repos/server` (arma cada estado con git de verdad en una carpeta temporal) |
 | las shells (PTY, buffer, reenganche) | `server/term.go` |
 | la API y sus guardas | `server/main.go` |
-| la barra y la consola | `src/App.vue` · `src/RepoRow.vue` · `src/Terminal.vue` |
+| la barra, el editor y la consola | `src/App.vue` · `src/RepoRow.vue` · `src/GuideView.vue` · `src/Terminal.vue` |
 
-Siguiente, cuando Miguel lo pida: el editor (los cambios de un repo, su diff), elegir qué repos seguir u ocultar, y los
+- ⚠ Reiniciar el servidor (`bin/cockpit restart repos`) cierra todas las shells: viven en el proceso.
+
+Siguiente, cuando Miguel lo pida: los cambios de un repo y su diff en el editor, elegir qué repos seguir u ocultar, y los
 repos de GitHub que no están clonados.

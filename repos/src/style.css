@@ -56,14 +56,50 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .pill.warn { color: var(--status-warn); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--status-warn) 45%, transparent) }
 .pill.info { color: var(--primary-ink) }
 
-/* las acciones de la fila, SIEMPRE a la vista a la derecha (Miguel, 2026-12-10): poner al día (en ámbar si está atrasado)
-   y la consola. No es el `.row-actions` de la base, que se esconde hasta pasar el mouse y va en capa sobre la fila. */
+/* el ícono de la fila, SIEMPRE a la vista a la derecha (Miguel, 2026-12-10): dice si se puede poner al día. Ámbar
+   (due) se puede, o está trabado sin ser grave; rojo (stop) hay un conflicto; azul (push) hay commits por subir; tenue,
+   al día. No es el `.row-actions` de la base, que se esconde hasta pasar el mouse y va en capa sobre la fila. */
 .repo-actions { flex: none; display: flex }
 .repo-actions .region-action { color: var(--fg-3) }
 .repo-actions .region-action:hover { color: var(--foreground) }
 .repo-actions .region-action.due { color: var(--status-warn) }
+.repo-actions .region-action.stop { color: var(--status-bad) }
+.repo-actions .region-action.push { color: var(--primary-ink) }
 
-.editor-empty { flex: 1 }
+.editor-empty { flex: 1; display: grid; place-items: center }
+
+/* el editor: el estado del repo elegido y la guía paso a paso (GuideView.vue) */
+.guide { display: flex; flex-direction: column; flex: 1; min-height: 0 }
+.guide .region-head { gap: var(--space-2) }
+.guide-repo { font-weight: 600 }
+.guide-branch { display: inline-flex; align-items: center; gap: 3px; color: var(--fg-2); font-size: var(--text-xs); min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.guide-body { overflow: auto; padding: var(--space-4) var(--space-6); max-width: 860px }
+.guide-state { display: flex; gap: var(--space-3); align-items: flex-start }
+.guide-state > .ui-icon { flex: none; width: 20px; height: 20px; margin-top: 2px }
+.guide-state.ok > .ui-icon { color: var(--status-ok) }
+.guide-state.warn > .ui-icon { color: var(--status-warn) }
+.guide-state.bad > .ui-icon { color: var(--status-bad) }
+.guide-title { margin: 0; font-size: var(--text-title); font-weight: 600 }
+.guide-summary { margin: var(--space-1) 0 0; line-height: 1.5 }
+.guide-meta { margin: var(--space-1) 0 0; font-size: var(--text-xs) }
+.guide-cta { margin: var(--space-4) 0 0 calc(20px + var(--space-3)) }
+.guide-files { margin: var(--space-4) 0 0 calc(20px + var(--space-3)); display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-2); align-items: baseline }
+.guide-label { width: 100%; font-size: var(--text-xs); color: var(--fg-2) }
+.guide-files code { font-size: var(--text-xs); padding: 1px 6px; border-radius: var(--radius-sm); box-shadow: inset 0 0 0 1px var(--border) }
+.guide-steps { list-style: none; margin: var(--space-6) 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-4) }
+.guide-step { display: flex; gap: var(--space-3) }
+.guide-n { flex: none; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: var(--text-xs);
+  font-weight: 600; color: var(--fg-2); box-shadow: inset 0 0 0 1px var(--border) }
+.guide-step-body { min-width: 0; flex: 1 }
+.guide-step-title { font-weight: 600 }
+.guide-why { margin: 2px 0 0; color: var(--fg-2); line-height: 1.5 }
+.guide-why code, .guide-summary code, .guide-notes code { font-size: 0.92em; padding: 0 3px; border-radius: var(--radius-sm); background: var(--muted) }
+.guide-cmd { margin-top: var(--space-2); display: flex; align-items: center; gap: var(--space-2) }
+.guide-cmd > code { flex: 1; min-width: 0; padding: 6px 10px; border-radius: var(--radius-md); background: var(--muted);
+  font-size: var(--text-sm); overflow-x: auto; white-space: nowrap }
+.guide-cmd .btn { flex: none }
+.guide-notes { margin: var(--space-6) 0 0 calc(20px + var(--space-3)); padding: 0 0 0 var(--space-4); color: var(--fg-2); font-size: var(--text-sm); line-height: 1.5 }
 
 /* abajo: la consola. Cada pestaña es una shell; la activa ocupa todo el cuerpo */
 .term-panel .tab .ui-icon { width: 13px; height: 13px }
