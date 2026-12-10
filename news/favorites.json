@@ -437,6 +437,105 @@
     "verdictWhy": "Más rápido que Libra, se entiende igual o mejor y lee los montos solo, pero Libra suena bien y no tiene la licencia no comercial de Reverb (cc-by-nc-4.0), y la videollamada se usa en el trabajo. Libra se queda; Reverb se borró (Miguel, 2026-12-10)."
   },
   {
+    "id": "KittenML/kitten-tts-2-mini",
+    "group": "tried",
+    "task": "text-to-speech",
+    "params": 82000000,
+    "license": "apache-2.0",
+    "mac": "yes",
+    "added": "2026-12-10",
+    "what": "Texto a voz de 82 M con 16 idiomas y 118 voces, español incluido (voces propias y las inglesas también hablan español).",
+    "why": "Cabe en 47,5 MB en int4 y corre en cualquier CPU; las voces inglesas traen personaje («locutora de radio», «guía de museo susurrando»).",
+    "ideas": [
+      "Una voz en español para avisos que no dependa de ningún servicio"
+    ],
+    "triedOn": "2026-12-10",
+    "tried": "2026-12-10, con su paquete kittenml 0.9.9 (revisado antes de instalarlo; instalado sin dependencias y sólo con lo que usa la versión mini: ONNX Runtime y espeak, sin PyTorch, 0,3 GB en total) en su entorno. Las mismas 10 frases que Libra, con Lucía y Javier (las voces en español). ~0,75 s por frase en la CPU, unas 6,6 veces más rápido que el tiempo real (Libra, ~1 s por frase en la GPU). Se entiende mejor que Libra: pasados por Cohere, 20 diferencias contra 27 (Whisper, 18 contra 24, sobre 256 palabras), y lee bien los montos sin ayuda («5.000.000 de pesos» → «cinco millones», «501»). Lo que falló en todos: «Alkosto» suena «al costo». Apache 2.0. Los audios, en news/.data/trials/kitten-tts.",
+    "installed": [
+      "hub:KittenML/kitten-tts-2-mini",
+      "env:kitten-tts"
+    ]
+  },
+  {
+    "id": "LiquidAI/LFM3-VL-2B",
+    "group": "tried",
+    "task": "image-text-to-text",
+    "params": 1918181888,
+    "license": "lfm1.0 (LFM Open License)",
+    "mac": "yes",
+    "added": "2026-12-10",
+    "what": "Un modelo de visión de 1,9 B para el dispositivo que ahora entiende video, razona antes de contestar y ubica objetos en el espacio.",
+    "why": "Casi todo convoluciones en vez de atención (13 de 24 capas), también en el codificador de imagen. Es el primer LFM de visión que acepta video.",
+    "ideas": [
+      "Preguntarle por un video corto grabado con el celular"
+    ],
+    "triedOn": "2026-12-10",
+    "tried": "2026-12-10, con la vara de point (42 preguntas sobre 10 capturas, la caja real del DOM), el mismo prompt y el mismo pedido que bin/point, en llama-server (GGUF oficial Q4_K_M + proyector Q8_0, 1,3 GB). 34 de 42: 23 de 24 fáciles y 11 de 18 difíciles; Qwen3-VL-4B, el de point, en la misma corrida 39 (24 y 15). Sus recuadros calzan mejor cuando acierta (IoU mediana 0,90 contra 0,84), pero elige otro control en enlaces chicos y páginas densas («Notifications» por la URL de clonar, la licencia por el instalador) e inventa un lugar en dos de las tres que no están. Carga en 1,5 s, pero tarda más por pregunta (mediana 2,4 s contra 0,7 s). Los resultados, en news/.data/trials/point-embed.",
+    "installed": [
+      "gguf:LFM3-VL-2B"
+    ]
+  },
+  {
+    "id": "google/embeddinggemma-2",
+    "group": "tried",
+    "task": "feature-extraction",
+    "params": 744371512,
+    "license": "apache-2.0",
+    "mac": "yes",
+    "added": "2026-12-10",
+    "what": "Un buscador semántico chiquito que pone texto, código, imágenes, video y audio en el mismo espacio de 768 números, así una frase encuentra una foto o un audio.",
+    "why": "Es multimodal en 740 M y se carga por partes: sólo texto son 270 M, sumar imagen o audio es opcional. Los vectores se recortan a 128 números perdiendo poco: según Google, MTEB multilingüe baja de 61,36 a 57,89 con 6 veces menos espacio.",
+    "ideas": [
+      "Buscar en las capturas y audios de Minutes con una frase, todo en la Mac"
+    ],
+    "triedOn": "2026-12-10",
+    "tried": "2026-12-10, contra Qwen3-Embedding-0.6B (el de knowledge search) sobre las 433 secciones de knowledge/, en llama-server (GGUF Q8_0 de unsloth, 310 MB; pooling mean, pregunta «task: search result | query: …», documento «title: … | text: …»). Se cuenta si el tema esperado sale primero o entre los 3 primeros temas. Con los títulos de las 49 tareas que declaran knowledge:, empate: primero 19 contra 20, entre los 3 primeros 34 contra 31 (MRR 0,553 contra 0,548). Con 24 preguntas escritas como las haría una persona, sin las palabras de los títulos («¿qué pasa si el cliente deja de pagar el celular?»), gana: primero 14 contra 10, entre los 3 primeros 20 contra 19. La mitad de tamaño y arma el índice en la mitad de tiempo (~20 s contra ~40 s). ⚠ Las 24 preguntas y su tema las escribió la misma sesión que hizo la prueba. La prueba, en news/.data/trials/point-embed.",
+    "installed": [
+      "gguf:embeddinggemma-2"
+    ]
+  },
+  {
+    "id": "mistralai/Timestral-209M",
+    "group": "tried",
+    "task": "time-series-forecasting",
+    "params": 209312256,
+    "license": "other (MIT modificada: no vale para empresas con más de US$20 millones de ingreso mensual)",
+    "mac": "yes",
+    "added": "2026-12-10",
+    "what": "El modelo de series de tiempo de Mistral: le das una historia de números (hasta 32.768 pasos) y pronostica hasta 1.024 pasos sin entrenarlo, con 21 cuantiles de incertidumbre.",
+    "why": "Acepta varias series a la vez y covariables conocidas a futuro (feriados, campañas). Según Mistral, es el mejor sin entrenar en GIFT-Eval, TIME y fev-bench: MASE 0,658 en GIFT-Eval contra 0,667 de TimesFM-3 y 0,698 de Chronos-2.",
+    "ideas": [
+      "Pronosticar las solicitudes por hora de Tempo y avisar cuando el día real se sale de la banda del 90 %"
+    ],
+    "triedOn": "2026-12-10",
+    "installed": [
+      "hub:mistralai/Timestral-209M"
+    ],
+    "tried": "2026-12-10, en la comparación en sombra de Sentinel contra Timestral-5M (el de por defecto): misma librería y mismo venv (`go run ./sentinel/server -chronos 21 -forecaster timestral-209m`), 21 días, 23 señales, 11.822 horas, mismas bandas (alerta fuera de 1–99 %, «para mirar» fuera de 5–95 %). Sólo en CPU: la librería calcula en float64 y la GPU de la Mac (MPS) no lo soporta. Calibración igual: 84 % entre p10 y p90 y 93 % entre p5 y p95 (el 5M, 83 % y 92 %). Menos ruido: 24 alertas y 84 «para mirar» contra 27 y 123, y coincide más con Sentinel (7 alertas y 7 «para mirar» de las suyas en común, contra 6 y 4). Vio algo que nadie marcó: messaging-service callado el 26/11 a la 1 h (0 líneas; lo normal a esa hora, 24 a 48, medido en Loki). Se le pasó una ráfaga real que el 5M sí vio: 434 errores de legacy-application el domingo 6/12 a las 12 h (lo normal, 2 a 4). Ninguno de los dos ve los servicios que se callan del todo por días ni el comercio 26 sin solicitudes de madrugada. Costo: 0,8 GB contra 21 MB y ~10 veces más lento (8 min contra 50 s los 21 días; una pasada de una hora serían segundos).",
+    "usedBy": "el pronóstico en sombra de Sentinel (-chronos)",
+    "verdict": "keep",
+    "verdictWhy": "Le ganó al 5M en Sentinel (21 días): calibra igual, un tercio menos de «para mirar», coincide más con Sentinel y vio un servicio callado que nadie marcó. Más lento y más grande, pero una pasada de una hora son segundos. Pronosticador por defecto de Sentinel desde el 2026-12-10 (Miguel)."
+  },
+  {
+    "id": "ibm-granite/granite-vision-5.0-4b",
+    "group": "tried",
+    "task": "image-text-to-text",
+    "params": 3997203904,
+    "license": "apache-2.0",
+    "mac": "yes",
+    "added": "2026-12-10",
+    "what": "Un modelo de 4 B que saca datos de gráficos (a CSV), convierte tablas complicadas a HTML y llena los campos de un esquema JSON desde facturas, recibos y formularios.",
+    "why": "Viene pensado para ir detrás de un conversor de documentos (Docling): el conversor parte la página y este extrae lo difícil. Lo novedoso es pedirle los campos con un esquema JSON y que devuelva sólo eso.",
+    "ideas": [
+      "Darle un esquema JSON de desprendible de nómina o certificado laboral y ver qué campos acierta"
+    ],
+    "triedOn": "2026-12-10",
+    "tried": "2026-12-10, con la vara de point, el mismo prompt y el mismo pedido que bin/point, en llama-server (GGUF oficial Q4_K_M + proyector bf16, 3,3 GB). 26 de 42: 22 de 24 fáciles pero 4 de 18 difíciles (Qwen3-VL-4B, 39: 24 y 15). Sigue el formato de recuadro, pero en la captura de teléfono y en GitHub señala otra cosa, y en una devolvió la lista de todos los elementos de la pantalla. Rápido (mediana 0,3 s por pregunta). Está pensado para documentos (tablas, gráficos, formularios por esquema), no para encontrar un control por su descripción. Los resultados, en news/.data/trials/point-embed.",
+    "installed": [
+      "gguf:granite-vision-5.0-4b"
+    ]
+  },
+  {
     "id": "higurashi-ai/Haru-4B",
     "group": "voice",
     "task": "audio-to-audio",
@@ -2017,22 +2116,6 @@
     "tryWhy": "Corre en la CPU, habla español y clona voces; la licencia no es comercial. En la Mac: La ficha corre en tiempo real en un núcleo de CPU con GGUF q8_0 y llama.cpp, e indica brew install espeak-ng para macOS."
   },
   {
-    "id": "KittenML/kitten-tts-2-mini",
-    "group": "tiny",
-    "task": "text-to-speech",
-    "params": 82000000,
-    "license": "apache-2.0",
-    "mac": "yes",
-    "added": "2026-12-10",
-    "what": "Texto a voz de 82 M con 16 idiomas y 118 voces, español incluido (voces propias y las inglesas también hablan español).",
-    "why": "Cabe en 47,5 MB en int4 y corre en cualquier CPU; las voces inglesas traen personaje («locutora de radio», «guía de museo susurrando»).",
-    "ideas": [
-      "Una voz en español para avisos que no dependa de ningún servicio"
-    ],
-    "try": "try",
-    "tryWhy": "Diminuto, apache y con voces en español: se prueba en minutos. En la Mac: La ficha lo corre en CPU con ONNX Runtime, sin PyTorch: 82,7 MB en int8 o 47,5 MB en int4."
-  },
-  {
     "id": "LoyalAI/Underdog-Woof",
     "group": "tiny",
     "task": "text-to-speech",
@@ -2998,22 +3081,6 @@
     "tryWhy": "Diminuto y con GGUF oficial. En la Mac: Hay GGUF oficial para llama.cpp; en un teléfono usa 776 MiB según la ficha."
   },
   {
-    "id": "LiquidAI/LFM3-VL-2B",
-    "group": "tiny",
-    "task": "image-text-to-text",
-    "params": 1918181888,
-    "license": "lfm1.0 (LFM Open License)",
-    "mac": "yes",
-    "added": "2026-12-10",
-    "what": "Un modelo de visión de 1,9 B para el dispositivo que ahora entiende video, razona antes de contestar y ubica objetos en el espacio.",
-    "why": "Casi todo convoluciones en vez de atención (13 de 24 capas), también en el codificador de imagen. Es el primer LFM de visión que acepta video.",
-    "ideas": [
-      "Preguntarle por un video corto grabado con el celular"
-    ],
-    "try": "try",
-    "tryWhy": "Oficial en MLX y chico: es el video más barato de probar. En la Mac: Hay versión MLX de 4 bits oficial para Apple silicon y GGUF."
-  },
-  {
     "id": "LumineResearch/Lumine2",
     "group": "gpu",
     "task": "image-text-to-text",
@@ -3044,44 +3111,6 @@
     ],
     "try": "look",
     "tryWhy": "Muy curioso; sin cuantizar no sobra memoria. En la Mac: 8,8 B en bf16 son ~17,5 GB, al límite; no hay versión cuantizada publicada (la base Qwen3-VL sí corre en mlx-vlm)."
-  },
-  {
-    "id": "google/embeddinggemma-2",
-    "group": "tiny",
-    "task": "feature-extraction",
-    "params": 744371512,
-    "license": "apache-2.0",
-    "mac": "yes",
-    "added": "2026-12-10",
-    "what": "Un buscador semántico chiquito que pone texto, código, imágenes, video y audio en el mismo espacio de 768 números, así una frase encuentra una foto o un audio.",
-    "why": "Es multimodal en 740 M y se carga por partes: sólo texto son 270 M, sumar imagen o audio es opcional. Los vectores se recortan a 128 números perdiendo poco: según Google, MTEB multilingüe baja de 61,36 a 57,89 con 6 veces menos espacio.",
-    "ideas": [
-      "Buscar en las capturas y audios de Minutes con una frase, todo en la Mac"
-    ],
-    "try": "try",
-    "tryWhy": "Corre en CPU o MPS y sirve para buscar en lo que ya hay en la máquina. En la Mac: 740 M de parámetros (1,5 GB en bf16) y la ficha lo pensó para laptops y teléfonos; con sólo texto carga 270 M."
-  },
-  {
-    "id": "mistralai/Timestral-209M",
-    "group": "tried",
-    "task": "time-series-forecasting",
-    "params": 209312256,
-    "license": "other (MIT modificada: no vale para empresas con más de US$20 millones de ingreso mensual)",
-    "mac": "yes",
-    "added": "2026-12-10",
-    "what": "El modelo de series de tiempo de Mistral: le das una historia de números (hasta 32.768 pasos) y pronostica hasta 1.024 pasos sin entrenarlo, con 21 cuantiles de incertidumbre.",
-    "why": "Acepta varias series a la vez y covariables conocidas a futuro (feriados, campañas). Según Mistral, es el mejor sin entrenar en GIFT-Eval, TIME y fev-bench: MASE 0,658 en GIFT-Eval contra 0,667 de TimesFM-3 y 0,698 de Chronos-2.",
-    "ideas": [
-      "Pronosticar las solicitudes por hora de Tempo y avisar cuando el día real se sale de la banda del 90 %"
-    ],
-    "triedOn": "2026-12-10",
-    "installed": [
-      "hub:mistralai/Timestral-209M"
-    ],
-    "tried": "2026-12-10, en la comparación en sombra de Sentinel contra Timestral-5M (el de por defecto): misma librería y mismo venv (`go run ./sentinel/server -chronos 21 -forecaster timestral-209m`), 21 días, 23 señales, 11.822 horas, mismas bandas (alerta fuera de 1–99 %, «para mirar» fuera de 5–95 %). Sólo en CPU: la librería calcula en float64 y la GPU de la Mac (MPS) no lo soporta. Calibración igual: 84 % entre p10 y p90 y 93 % entre p5 y p95 (el 5M, 83 % y 92 %). Menos ruido: 24 alertas y 84 «para mirar» contra 27 y 123, y coincide más con Sentinel (7 alertas y 7 «para mirar» de las suyas en común, contra 6 y 4). Vio algo que nadie marcó: messaging-service callado el 26/11 a la 1 h (0 líneas; lo normal a esa hora, 24 a 48, medido en Loki). Se le pasó una ráfaga real que el 5M sí vio: 434 errores de legacy-application el domingo 6/12 a las 12 h (lo normal, 2 a 4). Ninguno de los dos ve los servicios que se callan del todo por días ni el comercio 26 sin solicitudes de madrugada. Costo: 0,8 GB contra 21 MB y ~10 veces más lento (8 min contra 50 s los 21 días; una pasada de una hora serían segundos).",
-    "usedBy": "el pronóstico en sombra de Sentinel (-chronos)",
-    "verdict": "keep",
-    "verdictWhy": "Le ganó al 5M en Sentinel (21 días): calibra igual, un tercio menos de «para mirar», coincide más con Sentinel y vio un servicio callado que nadie marcó. Más lento y más grande, pero una pasada de una hora son segundos. Pronosticador por defecto de Sentinel desde el 2026-12-10 (Miguel)."
   },
   {
     "id": "jaredpalmer/kev-4b",
@@ -3287,22 +3316,6 @@
     ],
     "try": "try",
     "tryWhy": "Es chico, tiene MLX listo y documentos torcidos es justo lo que llega de los clientes. En la Mac: Hay versiones de mlx-community (4 a 8 bits y bf16) y GGUF en Hugging Face; el bf16 entero pesa ~1,9 GB."
-  },
-  {
-    "id": "ibm-granite/granite-vision-5.0-4b",
-    "group": "specialist",
-    "task": "image-text-to-text",
-    "params": 3997203904,
-    "license": "apache-2.0",
-    "mac": "yes",
-    "added": "2026-12-10",
-    "what": "Un modelo de 4 B que saca datos de gráficos (a CSV), convierte tablas complicadas a HTML y llena los campos de un esquema JSON desde facturas, recibos y formularios.",
-    "why": "Viene pensado para ir detrás de un conversor de documentos (Docling): el conversor parte la página y este extrae lo difícil. Lo novedoso es pedirle los campos con un esquema JSON y que devuelva sólo eso.",
-    "ideas": [
-      "Darle un esquema JSON de desprendible de nómina o certificado laboral y ver qué campos acierta"
-    ],
-    "try": "try",
-    "tryWhy": "Corre en MLX y la extracción por esquema calza con documentos de originación. En la Mac: La ficha trae el uso con MLX-VLM en Apple silicon, e IBM publica un GGUF oficial; el bf16 pesa ~8 GB."
   },
   {
     "id": "LiquidAI/d1-3B",
