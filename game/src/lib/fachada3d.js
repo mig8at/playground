@@ -115,7 +115,7 @@ function piezaBase(nombre,M,arquetipo=null){const out=[],X0=M.__x||[-1,1],X=/Doo
   // módulo —la doble—, llega hasta el borde: no queda una franja de muro suelta, que titilaba con lo que hay en la junta)
   const W=M.__hueco??(PUERTA.calle-2*PUERTA.marco)/2,dx0=-W,dx1=W,top=PUERTA.alto,Fm=PUERTA.jamba(W);
   muro(out,x0,x1,y0,y1,pared,[dx0-Fm,dx1+Fm,y0,top+PUERTA.dintel]);
-  out.push(caja(dx0-Fm,dx0,y0,top,-.2,A.saliente,MARCO),caja(dx1,dx1+Fm,y0,top,-.2,A.saliente,MARCO),caja(dx0-Fm,dx1+Fm,top,top+PUERTA.dintel,-.2,A.dintel.sale,mol));
+  out.push(caja(dx0-Fm,dx0,y0,top,-.2,A.saliente,MARCO),caja(dx1,dx1+Fm,y0,top,-.2,A.saliente,MARCO),caja(dx0-Fm,dx1+Fm,top,top+PUERTA.dintel,-.2,A.saliente,MARCO));/* (el dintel de la puerta, NEGRO como el marco y a su ras —2026-12-10, Miguel: «las puertas tienen ese gris encima… ponle negro para que quede como el marco de las ventanas»—: antes del color de las molduras y salido 6 cm) */
   return out;}
  // con vidrio: el vano del vidrio, el marco, el alféizar y el dintel (o, en la planta baja, la vidriera con su zócalo)
  // (el vano: el vidrio más el marco, sin salirse de la pieza —en las vidrieras el vidrio llega casi al borde—)
