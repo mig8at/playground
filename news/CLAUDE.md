@@ -123,8 +123,8 @@ Repos de GitHub para copiarles una práctica o integrarlos en las herramientas (
 interesantes de trabajo con IA: validación de PRs, de producto, QA, el modus operandi de los repos nuevos con buenas
 prácticas; skills; un CLI para aprovechar el motor de Blender… validalo y documentalo, aparte»).
 
-- **En el sidebar, «Repos»** (entre Áreas e Instalados): «Todos» y seis categorías: Revisar PRs, Prácticas con
-  agentes, QA, Validar producto, Herramientas para agentes y Motores creativos por consola. Cada categoría dice dónde
+- **En el sidebar, «Repos»** (entre Áreas e Instalados): «Todos» y siete categorías: Revisar PRs, Prácticas con
+  agentes, QA, Validar producto, Herramientas para agentes, Motores creativos por consola y Conocimiento y contexto. Cada categoría dice dónde
   está el tema hoy; arriba, chips para filtrar por **la herramienta de my-tools con la que encaja** (Goldfish, Harness,
   Tablero, Knowledge, Skills, «Herramienta nueva»…). Cada tarjeta trae qué es y, resaltada, **la práctica que vale
   copiar aunque no se use el repo**; primero lo que vale probar, después por estrellas. La ficha suma por qué, dónde
@@ -137,7 +137,14 @@ prácticas; skills; un CLI para aprovechar el motor de Blender… validalo y doc
   contra la API de GitHub (existe, no está archivado, estrellas y último cambio). Lo archivado o sin cambios en más de
   6 meses se descartó. Las estrellas y la fecha son de ese día: no se renuevan solas. Las cifras de rendimiento que
   publica cada repo son SU afirmación (lo dice `checked`).
-- **88 del 2026-12-10.** El «Blender chico por CLI» que Miguel vio en TikTok es casi seguro `wrong-nebula/sculta`
+- **«Conocimiento y contexto» (27, el mismo día)**: repos para mejorar `knowledge/`, buscados en tres frentes. Son la
+  documentación atada al código que detecta su deriva, la memoria de agentes y la búsqueda local evaluada; todos
+  encajan con Knowledge. Lo que más le serviría a knowledge/:
+  - la deriva por símbolo y no por archivo (CodeWiki, con analizador de PHP);
+  - veredictos de tres estados, con lo desconocido contado aparte (docrot);
+  - las búsquedas reales guardadas como casos de prueba, con pisos antes de cambiar el modelo (gno, qmd);
+  - y los duplicados por embeddings (semhash).
+- **88 del 2026-12-10**, más 27 de «Conocimiento y contexto». El «Blender chico por CLI» que Miguel vio en TikTok es casi seguro `wrong-nebula/sculta`
   (motor 3D en Rust de ~1,7 MB, con CLI, MCP y WASM, creado el 2026-12-02): coincide por descripción, tamaño y fecha.
 
 ## La investigación: cómo mejoran los modelos (`#/research`)

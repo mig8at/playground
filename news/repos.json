@@ -41,6 +41,13 @@
       "icon": "box",
       "summary": "Los motores pesados (Blender, Godot, Unity, Ableton, Figma) ya tienen su MCP, casi siempre como un add-on dentro de la app abierta. Lo nuevo de 2026 son los motores hechos para el agente: binarios chicos sin interfaz que reciben un lenguaje declarativo, devuelven JSON y una imagen del resultado para que el agente se mire y se corrija (Sculta en 3D, vork en render, HyperFrames y FableCut en video). El patrón que se repite es el ciclo escribir → renderizar → mirar → corregir, con chequeos estructurales que el agente lee en vez de confiar en su propia descripción.",
       "updated": "2026-12-10"
+    },
+    {
+      "id": "context",
+      "name": "Conocimiento y contexto",
+      "icon": "paper",
+      "summary": "Cómo se le da a un agente lo que necesita saber del código, y cómo se sabe que sigue siendo cierto. En 2026 se separaron tres corrientes: la documentación atada al código, que detecta su propia deriva por símbolo o por cita y no por archivo; la memoria de agentes, que guarda hechos con vigencia, cuenta cuáles sirvieron y poda o fusiona en vez de borrar; y la búsqueda local híbrida (palabras, embeddings y reranker) que se evalúa con preguntas reales, incluidas las que no tienen respuesta. Lo común: lo desconocido se dice como desconocido, no como «no existe», y cada respuesta cita su fuente.",
+      "updated": "2026-12-10"
     }
   ],
   "repos": [
@@ -1973,6 +1980,550 @@
       "checked": "API: estrellas, fecha, licencia, lenguaje. README: 46 herramientas, Godot 4.7+, dock que configura 26 clientes; los números de uso salen de su telemetría. Pide el editor abierto. Otros MCP de motores revisados: CoplayDev/unity-mcp (MIT, 16578 estrellas) y ahujasid/ableton-mcp (MIT, 3537). Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
       "try": "skip",
       "tryWhy": "Sólo si aparece un proyecto en Godot."
+    },
+    {
+      "id": "FSoft-AI4Code/CodeWiki",
+      "category": "context",
+      "what": "Genera documentación de un repositorio a partir de su grafo de dependencias (módulos y componentes) y la refresca de forma incremental con `codewiki generate --update`. Tiene analizador de PHP, entre 17 lenguajes.",
+      "practice": "La unidad de cambio es el COMPONENTE (clase, función), no el archivo: guarda el grafo de la última corrida, lo cruza por id con el actual y clasifica cada componente en sin cambio / cambió el cuerpo / cambió la firma / agregado / borrado / renombrado (borrado + agregado con cuerpo casi igual). Un archivo que sólo cambió en comentarios no dispara nada. Por cada página arma un «informe de cambio» con sus componentes tocados, los cambios de interfaz de lo que usa río arriba y lo que la página menciona; el agente de esa página elige parchear, reescribir o no hacer nada CON MOTIVO, sólo puede escribir en su conjunto permitido, y cada decisión queda en `update_record.json`. Si cambió demasiado (umbrales de proporción), hace la corrida completa y lo registra.",
+      "why": "Es la respuesta más directa a «la deriva se mide por archivo»: clasificar por símbolo y por tipo de cambio filtra el ruido antes del triaje con modelo.",
+      "fit": [
+        {
+          "tool": "knowledge",
+          "how": "En sources.json, además del blob, fijar el símbolo (clase::método) y su huella de AST; el chequeo de deriva compararía huellas de símbolo y le pasaría al triaje de knowledge-flow el tipo de cambio (cuerpo vs firma vs renombre) en vez de «el archivo cambió». Copiar el registro de decisiones por corrida (no-op con motivo) y el umbral de «demasiado cambió: revisión completa del tema»."
+        }
+      ],
+      "stars": 1911,
+      "license": "MIT",
+      "pushed": "2026-11-27",
+      "language": "Python",
+      "checked": "API: 1911 estrellas, push 2026-11-27, MIT, no archivado. Se leyó el README (lenguajes, incluye PHP; salida con update_record.json) y la guía guides/incremental-updates.md (clasificación de componentes, informe por módulo, escritura acotada, umbrales de fallback 0.5 y 0.3). Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "try",
+      "tryWhy": "Tiene analizador de PHP: vale correr su detector de cambios de componentes sobre un rango de commits de legacy-backend para ver si la clasificación por símbolo sirve para el chequeo de deriva, sin usar su generador de páginas."
+    },
+    {
+      "id": "dager23/docrot",
+      "category": "context",
+      "what": "Chequeador determinista (sin modelo) de deriva entre prosa y código para repos Python: encuentra en README, docs y CLAUDE.md/AGENTS.md símbolos, rutas y targets de make que ya no resuelven.",
+      "practice": "Dos compuertas antes de reportar: (1) resolución estática con veredicto de TRES estados —RESUELTO, ROTO o DESCONOCIDO— donde DESCONOCIDO nunca es hallazgo pero se lista con `--show-unknown`; (2) historia: hace blame de la línea del doc al commit en que se escribió y re-resuelve la referencia en ESE commit: si resolvía entonces y ya no, es deriva y bisecta el commit que la rompió; si nunca resolvió, es ficción y calla. Además, anclas opt-in que atan una región de prosa al hash del AST normalizado de un símbolo (inmune a formato y comentarios). Las supresiones se cuentan en el reporte, nunca son silenciosas.",
+      "why": "Da procedencia («escrito en X, roto en Y») y separa «no lo pude resolver» de «está roto», que es justo el problema de leer el silencio como «no existe».",
+      "fit": [
+        {
+          "tool": "knowledge",
+          "how": "Extender la verificación de citas archivo:línea de traps.md y de las secciones a tres estados (resuelve / roto / desconocido, este último visible y contado) y guardar en cada hallazgo el commit que rompió la cita, obtenido re-resolviendo en el commit fijado vs main. Copiar el conteo explícito de supresiones."
+        }
+      ],
+      "stars": 2,
+      "license": "MIT",
+      "pushed": "2026-09-13",
+      "language": "Python",
+      "checked": "API: 2 estrellas, push 2026-09-13, MIT, no archivado. README leído entero: diseño de dos compuertas, tabla de veredictos, reglas, anclas con hash de AST normalizado. Las cifras del benchmark son afirmación del README, no se verificaron. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "Sólo resuelve Python, así que no corre sobre los monolitos PHP; lo que vale es el diseño (tres estados + compuerta de historia), para copiarlo."
+    },
+    {
+      "id": "YoniRaviv/DocPulse",
+      "category": "context",
+      "what": "GitHub Action y CLI que detecta secciones de documentación invalidadas por el diff de un PR y puede commitear el arreglo en la rama del PR.",
+      "practice": "Una capa determinista decide QUÉ revisar (troceo con tree-sitter → grafo de vínculos código↔doc por menciones de nombres, y opcionalmente embeddings → «sospechosos» elegidos por el diff) y una capa agéntica acotada decide SI está viejo (verificador con herramientas read/grep), arregla y valida. Presupuesto explícito (`max_suspects_per_run`, `max_tool_calls_per_suspect`), dos umbrales de confianza (auto-arreglo vs sólo marcar), y `repair` sale con código 1 aunque haya arreglado, para que un humano lo mire. Trae `docpulse eval --cases` con casos etiquetados de viejo/correcto.",
+      "why": "El grafo de vínculos por menciones encuentra secciones afectadas que no declararon la fuente en sources.json, y el banco de casos etiquetados es una evaluación continua del triaje.",
+      "fit": [
+        {
+          "tool": "knowledge",
+          "how": "Sumar al índice al revés (knowledge-touch) un segundo canal de vínculos por mención de nombres de símbolos en la prosa, para atrapar secciones que hablan de un archivo sin citarlo; y armar un banco de casos etiquetados (diff + sección → viejo/no) para medir el triaje de knowledge-flow antes de cambiar su instrucción. Copiar el tope de sospechosos y llamadas por corrida."
+        }
+      ],
+      "stars": 0,
+      "license": "MIT",
+      "pushed": "2026-06-14",
+      "language": "Python",
+      "checked": "API: 0 estrellas, push 2026-06-14 (dentro de los 6 meses por pocos días), MIT, no archivado. README leído: arquitectura determinista/agéntica, configuración de presupuesto y umbrales, códigos de salida, comando eval. Las métricas (precisión y recall 1.00 sobre 12 casos) son afirmación del README. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "Proyecto chico y casi sin uso; el valor está en la separación sospechoso/veredicto y en el banco de casos, no en adoptarlo."
+    },
+    {
+      "id": "msiric/autodocs",
+      "category": "context",
+      "what": "Pipeline que detecta deriva de documentación a partir de PRs mergeados, propone cambios FIND/REPLACE verificados y lleva un registro de por qué cambió cada sección.",
+      "practice": "Tres prácticas: (1) los cambios propuestos van en formato FIND/REPLACE y cada FIND se comprueba contra el doc real (con número de línea) antes de aplicar; sólo se aplican los verificados. (2) Un changelog por documento y por sección con el PORQUÉ, sacado de la descripción del PR y sus hilos de revisión. (3) Un barrido estructural semanal que lista archivos citados que ya no existen y archivos de las rutas de negocio que ningún doc cubre («sin mapear»). Alertas de baja confianza vencen solas a los 7 días.",
+      "why": "El barrido de «código sin mapear» convierte el silencio de la biblioteca en un hueco visible, y el porqué del cambio es lo que el diff no dice.",
+      "fit": [
+        {
+          "tool": "knowledge",
+          "how": "Agregar a knowledge-flow un barrido periódico de cobertura: archivos de las rutas que importan en los monolitos que ninguna fuente de sources.json cita, como lista de huecos (no como «no existe»). Y guardar, al aplicar una actualización, el PR que la motivó y su porqué en la sección o en un historial del tema."
+        }
+      ],
+      "stars": 0,
+      "license": "MIT",
+      "pushed": "2026-06-11",
+      "language": "Python",
+      "checked": "API: 0 estrellas, push 2026-06-11 (dentro de los 6 meses por un día), MIT, no archivado. README leído: diagrama del pipeline, formato FIND/REPLACE autoverificado, changelog con porqué, barrido estructural semanal, vencimiento de alertas LOW. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "Sin uso público y atado a plataformas de PR; las tres prácticas se copian sin el repo."
+    },
+    {
+      "id": "nlebovits/menard",
+      "category": "context",
+      "what": "Hook de pre-commit y CLI que marca, de forma determinista, qué secciones de doc deberían actualizarse cuando cambia el código, con salida JSON para agentes.",
+      "practice": "`menard brevity` busca secciones semánticamente casi iguales entre documentos con embeddings LOCALES y un umbral (p. ej. 0.95), y lista los pares. Además: vínculos código→doc a nivel de SECCIÓN (no de archivo) en `links.toml`, un `donttouch` de literales protegidos que avisa si un agente los cambia, y un comando de cobertura de vínculos.",
+      "why": "knowledge ya tiene embeddings locales y no sabe qué secciones están duplicadas; esto lo resuelve con lo que ya hay.",
+      "fit": [
+        {
+          "tool": "knowledge",
+          "how": "Un `make knowledge-dupes` que reuse el índice de EmbeddingGemma para listar pares de secciones de temas distintos por encima de un umbral, como insumo para fusionar o enlazar. Y una lista de literales protegidos (estados, ids, decisiones de Miguel) que knowledge-flow no puede reescribir sin marcarlo."
+        }
+      ],
+      "stars": 0,
+      "license": "Apache-2.0",
+      "pushed": "2026-06-18",
+      "language": "Python",
+      "checked": "API: 0 estrellas, push 2026-06-18, Apache-2.0, no archivado. README leído: links.toml por sección, donttouch, brevity con embeddings locales, coverage. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "Lo útil (duplicados por embeddings con umbral) se arma en un rato sobre el índice que knowledge ya tiene."
+    },
+    {
+      "id": "githubnext/agentics",
+      "category": "context",
+      "what": "Colección de flujos agénticos de GitHub (gh-aw), varios de ellos para documentación: actualizador diario, actualizar en cada push a main, mantenedor de glosario, «unbloat» y chequeo de enlaces.",
+      "practice": "Disciplina de los flujos de docs: barrido incremental diario de las últimas 24 h más un barrido COMPLETO de 7 días los lunes; «unbloat» mejora UN archivo por corrida y recuerda en caché cuáles ya limpió; un frontmatter `disable-agentic-editing: true` excluye un archivo; y contrapresión: si ya hay 8 o más PRs abiertos suyos, no corre.",
+      "why": "knowledge-flow sólo reacciona a archivos cambiados; el barrido completo periódico atrapa lo que el índice por archivo no ve, y la exclusión por frontmatter protege temas que no debe tocar solo.",
+      "fit": [
+        {
+          "tool": "knowledge",
+          "how": "Sumar al vigía un barrido semanal completo de un tema por vez (rotando, con memoria de cuáles ya pasó) además del disparo por cambio, un campo en el tema para excluirlo de la edición automática, y un tope de cambios pendientes sin revisar antes de seguir aplicando."
+        }
+      ],
+      "stars": 1086,
+      "license": "MIT",
+      "pushed": "2026-11-16",
+      "language": "Python",
+      "checked": "API: 1086 estrellas, push 2026-11-16, MIT, no archivado. README leído (lista de flujos de documentación) y docs/doc-updater.md, docs/unbloat-docs.md y docs/glossary-maintainer.md (cadencias, un archivo por corrida, caché, frontmatter de exclusión, tope de 8 PRs). Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "Corre sobre GitHub Actions y gh-aw; el valor está en las reglas de cadencia y contrapresión, que se copian en knowledge-flow."
+    },
+    {
+      "id": "nedbat/cog",
+      "category": "context",
+      "what": "Generador de contenido en archivos estáticos: bloques entre marcadores cuyo resultado lo calcula un fragmento de código y se escribe en el mismo archivo.",
+      "practice": "Los datos que se copian del código (listas de valores, tablas de estados, constantes) no se escriben a mano: un bloque los regenera desde la fuente. `cog --check` falla si regenerar cambiaría el archivo (y `--diff` muestra qué), y `-c` agrega una suma al bloque para detectar que alguien lo editó a mano.",
+      "why": "Para las partes de una sección que son DATOS del código, la deriva se detecta exacta, sin modelo y sólo en esa región, no en todo el archivo.",
+      "fit": [
+        {
+          "tool": "knowledge",
+          "how": "Permitir en rules.md bloques generados (p. ej. la tabla de user_request_status_id o una lista de constantes) que se recalculan desde git show main:<ruta>; el chequeo de deriva corre el equivalente a --check y, si sólo cambiaron bloques generados, knowledge-flow los regenera sin pasar por el modelo."
+        }
+      ],
+      "stars": 409,
+      "license": "MIT",
+      "pushed": "2026-12-10",
+      "language": "Python",
+      "checked": "API: 409 estrellas, push 2026-12-10, MIT, no archivado. README (corto) y docs/running.rst leídos: opciones --check, --diff, --check-fail-msg y la suma de control con -c. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "No hace falta adoptarlo (knowledge es Go/Markdown); la idea de bloque generado + --check es lo que se copia."
+    },
+    {
+      "id": "adr/madr",
+      "category": "context",
+      "what": "Plantilla de registros de decisiones de arquitectura en Markdown (MADR), con metadatos de estado y fecha.",
+      "practice": "Cada decisión lleva `status` con ciclo de vida (propuesta, aceptada, deprecada, «reemplazada por ADR-0123»), `date` de la última actualización, y una sección «Confirmation»: cómo se comprueba que la implementación cumple la decisión (una revisión, un test, una función de aptitud automática).",
+      "why": "Las «decisiones de Miguel» y las políticas de negocio en knowledge no tienen estado ni forma de comprobarse; con esto una decisión vieja queda marcada como reemplazada en vez de convivir con la nueva.",
+      "fit": [
+        {
+          "tool": "knowledge",
+          "how": "Para las secciones que registran decisiones o políticas: un estado (vigente / reemplazada por tema#ancla) y una línea de «cómo se confirma» con el comando que la comprueba (un git grep, una consulta, un harness-case), para que el vigía pueda correrla en vez de releer prosa."
+        }
+      ],
+      "stars": 2715,
+      "license": "otra (ver repo)",
+      "pushed": "2026-12-04",
+      "language": "Markdown",
+      "checked": "API: 2715 estrellas, push 2026-12-04, no archivado; licencia leída del archivo LICENSE (MIT OR CC0-1.0). README y template/adr-template.md leídos: metadatos status/date y sección Confirmation. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "Es una plantilla: se copian dos campos, no se instala nada."
+    },
+    {
+      "id": "derhnyel/ifttt",
+      "category": "context",
+      "what": "Implementación en Go del linter IfChange/ThenChange de Google: une regiones de código con regiones de otros archivos o repos que deben cambiar juntas, y revisa el diff.",
+      "practice": "La unidad es una REGIÓN etiquetada, no el archivo: `LINT.IfChange(API)` … `LINT.ThenChange(//docs/api.md:API)`, y la región destino también puede ser una sección de Markdown. Soporta vínculos entre repositorios (`github://dueño/repo/ruta#etiqueta`, con `?ref=` para rama, tag o commit) validados contra un manifiesto con base y head de cada repo, y `LINT.Match` para exigir que dos textos repetidos sigan iguales.",
+      "why": "Es el modelo más preciso de deriva por región y entre repos, que es la forma de knowledge (la prosa vive en my-tools y el código en otros repos).",
+      "fit": [
+        {
+          "tool": "knowledge",
+          "how": "Sin tocar los monolitos, adoptar la semántica: que una fuente de sources.json pueda fijar un rango de líneas o una región delimitada por un símbolo, con su huella, y que el chequeo de deriva compare sólo esa región entre el commit fijado y main. LINT.Match sirve de idea para secciones repetidas entre temas."
+        }
+      ],
+      "stars": 3,
+      "license": "MIT",
+      "pushed": "2026-12-07",
+      "language": "Go",
+      "checked": "API: 3 estrellas, push 2026-12-07, MIT, no archivado. README leído: directivas, ejemplo código→Markdown, change sets entre repositorios con ?ref=, LINT.Match, sección para agentes. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "Exige poner marcadores en el código, cosa que no se puede en los repos reales; sirve el modelo de región + referencia entre repos."
+    },
+    {
+      "id": "doc-detective/doc-detective",
+      "category": "context",
+      "what": "Framework de pruebas de documentación: lee pruebas escritas dentro de los docs o en especificaciones aparte y las ejecuta contra el producto (navegador, HTTP, shell), con resultado JSON PASS/FAIL.",
+      "practice": "La documentación lleva pruebas ejecutables embebidas: cada procedimiento descrito es una secuencia de pasos (httpRequest, runShell, find, click…) que se corre contra el sistema real, así que un doc que dejó de ser cierto falla en vez de esperar a que alguien lo lea.",
+      "why": "knowledge ya tiene herramientas que corren casos (harness, bin/pg sql); faltaría atar una afirmación a la corrida que la prueba.",
+      "fit": [
+        {
+          "tool": "knowledge",
+          "how": "Permitir en una sección una línea de comprobación ejecutable (un `make harness-case`, un `bin/pg sql` de sólo lectura o un `git grep` contra main) con su resultado esperado, y que el chequeo de knowledge las corra contra local o main y marque la sección si el resultado cambió."
+        },
+        {
+          "tool": "harness",
+          "how": "Exponer los casos del harness de forma que una sección de knowledge pueda citarlos como su prueba."
+        }
+      ],
+      "stars": 140,
+      "license": "AGPL-3.0",
+      "pushed": "2026-12-10",
+      "language": "TypeScript",
+      "checked": "API: 140 estrellas, push 2026-12-10, AGPL-3.0, no archivado. README leído: conceptos (especificación, prueba, paso, acción), lista de acciones y ejecución con --input sobre Markdown con pruebas inline. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "skip",
+      "tryWhy": "Está orientado a probar interfaces y procedimientos de usuario y tiene licencia AGPL; sólo se copia la idea de la prueba embebida en la sección."
+    },
+    {
+      "id": "STiFLeR7/memex",
+      "category": "context",
+      "what": "Servidor MCP y servicio de hooks para Claude Code y Codex que convierte commits en un grafo bitemporal del repo (módulos, símbolos, decisiones, problemas) y entrega contexto acotado con procedencia.",
+      "practice": "Antes de cada edición el hook comprueba si el contexto en que se apoya sigue valiendo y, si no, frena la edición con una corrección acotada; la confianza de cada hecho se calcula al consultar (no se guarda) con dos regímenes: validado por humano decae lento, no validado queda viejo a los 30 días; `get_stale_context` lista lo que cayó bajo el umbral; un modo `shadow` registra qué habría corregido sin tocar nada; telemetría local (`memex stats`) de llamadas, tokens devueltos y «salud de validación» (validados, sin validar, días desde la última revisión).",
+      "why": "Ataca de frente la deriva y el uso: avisar en el momento de USAR una sección, no sólo cuando cambia un archivo, y medir cuántas secciones nadie revisó.",
+      "fit": [
+        {
+          "tool": "knowledge",
+          "how": "Un hook PreToolUse/`make agent` que, al leer una sección, compare sus blobs fijados con main y le diga al agente «esta sección se apoya en X, que cambió»; un `knowledge status` con salud de validación (secciones verificadas por Miguel vs. sólo por el flujo, días desde la última revisión) y un modo sombra para probar reglas nuevas del vigía sin commitear."
+        }
+      ],
+      "stars": 12,
+      "license": "MIT",
+      "pushed": "2026-12-07",
+      "language": "Python",
+      "checked": "API: 12 estrellas, pushed_at 2026-12-07, MIT, no archivado. README leído: tabla «Live context (v1)» (chequeo antes de cada edición, aviso al reanudar, modo shadow), sección «Bitemporal confidence» (fórmula y umbrales que el README declara) y «Measure Your Savings» (telemetry.db). Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "Pide Neo4j y manda diffs a Gemini para sintetizar decisiones: no se corre con código de Creditop. Lo valioso es el diseño (chequeo al usar, confianza calculada, modo sombra), copiable sin el repo. Pocas estrellas: madurez sin probar."
+    },
+    {
+      "id": "getzep/graphiti",
+      "category": "context",
+      "what": "Librería para construir grafos de conocimiento temporales para agentes: hechos con ventana de vigencia, episodios como procedencia y búsqueda híbrida (embeddings, BM25 y grafo).",
+      "practice": "Cuando un dato nuevo contradice uno viejo, el viejo se INVALIDA (se le cierra la vigencia), no se borra: se puede preguntar qué es cierto hoy o qué lo era en un momento dado; cada hecho derivado apunta al episodio crudo que lo produjo; la deduplicación y la contradicción se deciden con umbrales explícitos.",
+      "why": "knowledge/ reescribe la prosa al aplicar un cambio y pierde qué decía antes y desde qué commit dejó de valer.",
+      "fit": [
+        {
+          "tool": "knowledge",
+          "how": "Que el paso «aplicar» del vigía, en vez de sobrescribir una afirmación, la marque reemplazada con `invalid_at: <commit de main>` en sources.json (o un historial por sección), para poder contestar «¿qué era cierto en el commit X?» y auditar qué cambió por qué diff."
+        }
+      ],
+      "stars": 33452,
+      "license": "Apache-2.0",
+      "pushed": "2026-12-10",
+      "language": "Python",
+      "checked": "API: 33.452 estrellas, pushed_at 2026-12-10, Apache-2.0, no archivado. README leído: «Why Graphiti?» (validity windows, invalidación sin borrado, episodios y procedencia) y la sección de dedupe con umbrales de duplicado y contradicción. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "Requiere base de grafos y un LLM para extraer; para knowledge/ alcanza con copiar el modelo de vigencia sobre los archivos que ya existen."
+    },
+    {
+      "id": "akitaonrails/ai-memory",
+      "category": "context",
+      "what": "Memoria de largo plazo para agentes de código (Claude Code, Codex y otros) guardada como wiki de markdown en git, con índice derivado reconstruible y traspasos entre agentes.",
+      "practice": "Envejece la memoria sin LLM: decaimiento por nivel, y lo que se USA (abrir, buscar, llegar por un enlace) decae más lento; los casi duplicados se juntan y las contradicciones probables se marcan; nada se borra de verdad (queda en git y en la cadena de versiones). Lo que reescribe o tira contenido viene apagado por defecto, y la consolidación con LLM («dream») tiene que pasar una evaluación de recuperación antes de poder volverse el comportamiento por defecto. Documenta un ciclo de mejora con propuestas pendientes y revisión manual opcional.",
+      "why": "Da una receta barata, local y reversible para saber qué secciones se usan, cuáles sobran y cuáles están duplicadas.",
+      "fit": [
+        {
+          "tool": "knowledge",
+          "how": "Registrar cada lectura de una sección (`knowledge-read`, `make resume`, búsquedas) en un log local y derivar un puntaje de uso; un `knowledge prune` que proponga (no aplique) fusiones de secciones casi duplicadas por embeddings y marque contradicciones entre temas; y exigir que cualquier reescritura automática pase las preguntas reales de la búsqueda antes de commitearse."
+        }
+      ],
+      "stars": 16955,
+      "license": "MIT",
+      "pushed": "2026-12-10",
+      "language": "Rust",
+      "checked": "API: 16.955 estrellas, pushed_at 2026-12-10, MIT, no archivado. README leído: «Why ai-memory» (decaimiento por uso, dedup, contradicciones, nada se borra, «dream» con eval previa), la tabla comparativa con Graphiti/mcp-memory-service/basic-memory y el índice de docs (auto-improvement-loop con propuestas pendientes). Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "Es un servidor que captura prompts y llamadas de herramientas; no hace falta montarlo para copiar el envejecimiento por uso y la regla «la reescritura pasa una eval antes de ser default»."
+    },
+    {
+      "id": "ace-agent/ace",
+      "category": "context",
+      "what": "Implementación de Agentic Context Engineering: el contexto de un agente es un «playbook» de viñetas que se refina con tres roles (generador, reflector, curador).",
+      "practice": "Cada viñeta del playbook lleva contadores de útil/dañina que se actualizan según si su uso ayudó; las mejoras se aplican como deltas localizados (no reescrituras enteras); el curador deduplica y poda de forma determinista con un umbral de similitud; el playbook tiene presupuesto de tokens y la corrida deja un `bullet_usage_log.jsonl` con qué viñeta se usó.",
+      "why": "Es el patrón más directo para saber si una sección de knowledge/ sirvió o despistó, no sólo si se leyó.",
+      "fit": [
+        {
+          "tool": "knowledge",
+          "how": "Agregar a cada sección contadores `helpful`/`harmful` alimentados al cerrar la tarea (¿la sección citada en `knowledge:` sirvió o hubo que corregirla?) y un log de uso por sesión; las secciones con más `harmful` entran primero al flujo del vigía, y las que nunca se usan quedan candidatas a fusión."
+        }
+      ],
+      "stars": 1503,
+      "license": "Apache-2.0",
+      "pushed": "2026-08-24",
+      "language": "Python",
+      "checked": "API: 1.503 estrellas, pushed_at 2026-08-24 (dentro de 6 meses), Apache-2.0, no archivado. README leído: arquitectura de tres roles, «Curator … helpful/harmful counters … de-duplication and pruning», parámetros `playbook_token_budget` y `bulletpoint_analyzer_threshold`, y la estructura de salida con `bullet_usage_log.jsonl`. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "Es código de investigación orientado a benchmarks; lo copiable es el esquema de contadores y deltas, no el framework."
+    },
+    {
+      "id": "thedotmack/claude-mem",
+      "category": "context",
+      "what": "Plugin de memoria para Claude Code y otros agentes: un segundo agente toma notas («observaciones») mientras se trabaja y la sesión siguiente arranca con un índice compacto.",
+      "practice": "Carga progresiva en tres pasos: `search` devuelve un índice con IDs (el README habla de ~50-100 tokens por fila), `timeline` da el contexto cronológico y `get_observations` trae el detalle sólo de los IDs elegidos; el encabezado de arranque puede mostrar cuánto cuesta cada capa en tokens; cada observación tiene un ID citable; bloques `<private>` se quitan antes de guardar.",
+      "why": "knowledge/ entrega secciones enteras; un índice barato con costo visible le deja al agente decidir cuánto cargar.",
+      "fit": [
+        {
+          "tool": "knowledge",
+          "how": "Que `knowledge-search` devuelva primero filas de índice (id `tema#ancla`, una línea, tokens estimados de la sección) y `knowledge-read` sólo lo pedido; y que el aviso de SessionStart diga cuántos tokens pesa el catálogo inyectado."
+        }
+      ],
+      "stars": 122490,
+      "license": "Apache-2.0",
+      "pushed": "2026-12-10",
+      "language": "TypeScript",
+      "checked": "API: 122.489 estrellas, pushed_at 2026-12-10, Apache-2.0, no archivado. README leído: flujo de búsqueda en tres pasos con tamaños por fila que el README declara, IDs citables, `<private>`. Ojo: el README empuja un servicio alojado con prueba paga y un token cripto asociado. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "Captura toda la actividad de las sesiones y ofrece sincronizar a su nube: no conviene con datos de Creditop. La capa índice→detalle con costo en tokens se copia sin instalarlo."
+    },
+    {
+      "id": "volcengine/OpenViking",
+      "category": "context",
+      "what": "Base de contexto para agentes que junta recursos, memorias y skills en un sistema de archivos virtual (`viking://`) con búsqueda acotada por directorio.",
+      "practice": "Cada directorio procesado lleva un `.abstract.md` (L0: una frase para decidir relevancia) y un `.overview.md` (L1: estructura y puntos clave); el contenido completo (L2) se lee sólo si hace falta. La búsqueda se acota a un subárbol en vez de a todo el índice. Cerrar una sesión archiva la conversación y extrae memorias como markdown que se puede revisar, editar y fusionar.",
+      "why": "Resuelve cuánto contexto cargar con resúmenes por nivel generados, y convierte lo aprendido en una sesión en archivos revisables.",
+      "fit": [
+        {
+          "tool": "knowledge",
+          "how": "Generar por tema un L0 (una línea) y un L1 (lista de secciones con su pregunta) a partir de rules.md, que `CREDITOP.md` y el hook de arranque usen en vez de títulos sueltos; permitir `knowledge-search` acotado a un tema o paso del recorrido; y al cerrar una tarea, proponer secciones nuevas como borradores markdown para que Miguel los apruebe."
+        }
+      ],
+      "stars": 43489,
+      "license": "AGPL-3.0",
+      "pushed": "2026-12-10",
+      "language": "Python",
+      "checked": "API: 43.489 estrellas, pushed_at 2026-12-10, AGPL-3.0, no archivado. README leído: «Why OpenViking» (búsqueda por directorio, L0/L1/L2 con `.abstract.md` y `.overview.md`, sesiones que se vuelven archivos). Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "AGPL y un servidor completo; la convención L0/L1/L2 por carpeta se adopta con un script sobre los temas actuales."
+    },
+    {
+      "id": "hindsightai/hindsight",
+      "category": "context",
+      "what": "Sistema de memoria para agentes con tres operaciones (retain, recall, reflect) y tipos de memoria separados: hechos del mundo, experiencias, observaciones y modelos mentales.",
+      "practice": "Los hechos se consolidan en «observaciones» deduplicadas que guardan su evidencia con citas textuales y un conteo de pruebas, y se refinan en vez de sobrescribirse; un «modelo mental» es una respuesta permanente a una pregunta definida una vez, que se reescribe en segundo plano a medida que llega evidencia y se lee sin búsqueda ni LLM.",
+      "why": "knowledge/ ya es «una sección por pregunta»; la diferencia es que acá cada respuesta lleva cuánta evidencia la sostiene y se refina, no se reemplaza.",
+      "fit": [
+        {
+          "tool": "knowledge",
+          "how": "Agregar a cada sección de sources.json la cita textual (la línea de código) y un conteo de fuentes que la respaldan; el vigía refina la sección conservando la evidencia anterior, y una sección con una sola fuente débil se marca como frágil en `knowledge-map`."
+        }
+      ],
+      "stars": 69564,
+      "license": "MIT",
+      "pushed": "2026-12-10",
+      "language": "Python",
+      "checked": "API: 69.564 estrellas, pushed_at 2026-12-10, MIT, no archivado. README leído: «Memory types», «Observations» (citas exactas y proof count, refinado no sobrescrito) y «Mental Models & Pages». Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "Está pensado para memoria de usuarios y conversaciones con un servidor propio; para knowledge/ sirve el modelo de evidencia por respuesta."
+    },
+    {
+      "id": "letta-ai/letta-evals",
+      "category": "context",
+      "what": "Framework para evaluar agentes de Letta y Letta Code: suites con dataset, objetivo, extractores, calificadores (deterministas o con modelo juez) y una recompensa.",
+      "practice": "Cada muestra corre en un directorio limpio y la carpeta de memoria del agente es un parámetro (`MEMORY_DIR`) por fila o por corrida: la misma suite se corre con y sin memoria, varias veces, y se califica con funciones deterministas o con una rúbrica por muestra.",
+      "why": "Es la forma de medir si un agente contesta mejor CON knowledge/ que sin ella, y de detectar regresiones cuando el vigía cambia secciones.",
+      "fit": [
+        {
+          "tool": "knowledge",
+          "how": "Una suite de preguntas reales (las que ya miden la búsqueda) con respuesta esperada y cita esperada, corrida por un agente con y sin knowledge/ y después de cada commit del vigía; calificar primero con chequeos deterministas (¿citó el `tema#ancla` correcto? ¿dijo «no está» cuando no está?) y sólo después con modelo juez."
+        }
+      ],
+      "stars": 86,
+      "license": "Apache-2.0",
+      "pushed": "2026-11-07",
+      "language": "Python",
+      "checked": "API: 86 estrellas, pushed_at 2026-11-07, Apache-2.0, no archivado. README leído: quick start (dataset.jsonl, suite.yaml), cadena Dataset → Target → Extractor → Grader → Reward, directorio de trabajo limpio y «Memory directory». Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "Depende de un servidor Letta; el formato de suite y el A/B con/sin memoria se replican con `claude -p` o el harness (cuidando que gasta el asiento del plan)."
+    },
+    {
+      "id": "supermemoryai/memorybench",
+      "category": "context",
+      "what": "Banco de pruebas enchufable para sistemas de memoria y RAG: mismas preguntas contra varios proveedores, con jueces intercambiables e interfaz para inspeccionar fallas.",
+      "practice": "La corrida está partida en etapas con punto de control (ingest → index → search → answer → evaluate), así que una falla se atribuye a la búsqueda o a la respuesta; `show-failures` lista las preguntas falladas y `test` corre una sola.",
+      "why": "Separa «no encontró la sección» de «la encontró y contestó mal», que hoy en knowledge/ se mezclan.",
+      "fit": [
+        {
+          "tool": "knowledge",
+          "how": "Que la medición de la búsqueda guarde por pregunta el resultado de cada etapa (top-k devuelto, sección esperada, respuesta del agente, veredicto) y tenga un `make knowledge-eval-failures` para ver sólo lo que falló, y correrla sola cuando el vigía commitea."
+        }
+      ],
+      "stars": 341,
+      "license": "MIT",
+      "pushed": "2026-12-10",
+      "language": "TypeScript",
+      "checked": "API: 341 estrellas, pushed_at 2026-12-10, MIT, no archivado. README leído: features (checkpointed runs, judge-agnostic, web UI), diagrama de etapas y tabla de comandos (`run`, `test`, `show-failures`). Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "Sus proveedores son APIs alojadas (Supermemory, Mem0, Zep) y pide llaves; se copia la partición en etapas, no se corre."
+    },
+    {
+      "id": "he-yufeng/RepoWiki",
+      "category": "context",
+      "what": "Alternativa abierta a DeepWiki: genera una wiki de un repo y trae un chat en terminal que contesta con fuentes a precisión de línea, más análisis deterministas sin LLM (callers, callpath, mapa de tests, hotspots).",
+      "practice": "Tres prácticas: (1) «cobertura honesta»: cuando el escaneo no cubre todo, el overview y el CLI lo dicen (archivos tomados vs. candidatos, excluidos, demasiado grandes), y los comandos devuelven exit 2 si la cobertura es parcial, distinto del 0 y del 1; (2) un eval de recuperación en evals/ con preguntas cuyo archivo fuente se conoce, que corre bloqueante en pytest y como compuerta blanda en CI, con --update-baseline tras un cambio intencional; (3) cada respuesta del chat lleva un pie file:start-end.",
+      "why": "Da forma concreta a «el silencio se lee como no existe»: la herramienta separa «no encontré» de «no miré».",
+      "fit": [
+        {
+          "tool": "knowledge",
+          "how": "make knowledge-search devuelve, además de los resultados, qué repos/temas cubre la biblioteca y un código de salida distinto cuando la pregunta cae fuera de lo cubierto, para que el agente no lea el vacío como «no existe». Un evals/ con preguntas reales → tema#ancla esperado, con línea base versionada y un comando para actualizarla a propósito; el vigía lo corre tras cada commit que toca knowledge/."
+        }
+      ],
+      "stars": 322,
+      "license": "MIT",
+      "pushed": "2026-12-10",
+      "language": "Python",
+      "checked": "API: 322 estrellas, pushed_at 2026-12-10, MIT, no archivado. Leído el README: features (cobertura honesta, estado incremental .repowiki-state.json página→entradas, caché SQLite por hash de contenido, chat con pie file:start-end, hotspots = commits × (1 + importadores)) y la sección del eval de recuperación con baseline. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "Es chico y centrado en Python; sirve como modelo de diseño (códigos de salida, eval con baseline), no para correr sobre los monolitos PHP."
+    },
+    {
+      "id": "gmickel/gno",
+      "category": "context",
+      "what": "Motor de conocimiento local (notas, código, PDFs) con BM25, vectores e híbrido con reranker, CLI, MCP y SDK; todo en la máquina, sin telemetría.",
+      "practice": "Tres que encajan: (1) «Context Capsules»: un paquete de evidencia por objetivo con rangos de línea exactos, hashes de contenido, duplicados colapsados y una lista escrita de lo que NO pudo encontrar; (2) «Verified Ask»: clasifica cada afirmación de la respuesta contra la cápsula y se abstiene nombrando la afirmación sin respaldo; (3) trazas locales de cada búsqueda + juicios explícitos exportados como qrels + replay de sólo lectura, para que los fallos reales se vuelvan evidencia de regresión, y compuertas de promoción (Recall@10, nDCG@10, tasa de cero resultados) que un modelo nuevo debe superar antes de reemplazar al actual.",
+      "why": "Cubre a la vez la evaluación continua, la medición de qué se usa y la respuesta con citas verificadas, todo local.",
+      "fit": [
+        {
+          "tool": "knowledge",
+          "how": "make knowledge-search registra cada consulta y lo que devolvió (traza local); las que el agente terminó contestando con otra fuente se marcan como fallo y pasan a un archivo de qrels que alimenta el eval: así se ve qué secciones se usan y qué preguntas no contesta la biblioteca. Cambiar EmbeddingGemma o el reranker pasa por una compuerta: Recall@10, nDCG@10 y tasa de cero resultados contra la línea base guardada, con pisos fijados de antemano. Un modo de lectura que devuelve las secciones con su rango de línea y hash, y una lista explícita de «lo que no está en knowledge/» para la pregunta."
+        }
+      ],
+      "stars": 117,
+      "license": "MIT",
+      "pushed": "2026-12-08",
+      "language": "TypeScript",
+      "checked": "API: 117 estrellas, pushed_at 2026-12-08, MIT, no archivado. Leído el README: tabla de Context Capsules y Verified answers (las cifras de -48,94% de llamadas y -44,12% de contexto son afirmación del README), Private Replay con qrels, Verified Setup, benchmarks con baseline y compuertas de promoción en evals/. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "try",
+      "tryWhy": "Corre local y podría indexar knowledge/ en minutos para comparar su eval y sus trazas con nuestra búsqueda; pocas estrellas, así que sólo como banco de pruebas."
+    },
+    {
+      "id": "tobi/qmd",
+      "category": "context",
+      "what": "Buscador local de markdown por CLI y MCP: BM25 (SQLite FTS5) + vectores + reranker, con modelos GGUF por node-llama-cpp; el embedding por defecto es embeddinggemma-300M.",
+      "practice": "La fusión está documentada y se puede copiar: expansión tipada de la consulta (lex → BM25, vec/hyde → vectores), RRF con k=60, la consulta original pesa ×2, bono al primer puesto de cualquier lista, y un reranker chico (qwen3-reranker-0.6b) cuyo peso depende del puesto: arriba manda la recuperación (75/25), abajo el reranker (40/60), para que no destruya los aciertos exactos. Además, «contextos» por ruta: una descripción de cada carpeta/colección que viaja con cada resultado, y --explain para ver la traza de puntajes.",
+      "why": "Usa el mismo modelo de embeddings que knowledge/ y resuelve justo la mezcla palabras + significado + reranker que hoy hacemos a mano.",
+      "fit": [
+        {
+          "tool": "knowledge",
+          "how": "Agregar a knowledge-search un reranker chico local y la mezcla por puesto, y medirlo con las preguntas reales que ya hay antes de dejarlo por defecto. Cada resultado lleva el resumen del tema (el de make knowledge-map) como «contexto», y un --explain que muestra qué canal (palabras o significado) trajo cada sección."
+        }
+      ],
+      "stars": 31979,
+      "license": "MIT",
+      "pushed": "2026-12-05",
+      "language": "TypeScript",
+      "checked": "API: 31979 estrellas, pushed_at 2026-12-05, MIT, no archivado. Leído el README: diagrama del pipeline, tabla de normalización de puntajes, estrategia de fusión (RRF k=60, bonos, mezcla por puesto), modelos GGUF y contextos por ruta. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "try",
+      "tryWhy": "Local, mismo embedding que ya usamos; indexar knowledge/ y comparar contra el eval actual cuesta poco."
+    },
+    {
+      "id": "BeaconBay/ck",
+      "category": "context",
+      "what": "grep semántico para código (Rust): búsqueda semántica, regex o híbrida, con índice que se refresca solo y servidor MCP.",
+      "practice": "Indexado incremental por CHUNK: cada trozo (función/sección) se identifica por blake3(texto + trivia), sólo se re-embebe lo que cambió (el README afirma 80-90% de aciertos de caché en cambios típicos) y el índice se invalida si cambia el modelo de embeddings, para no mezclar vectores de modelos distintos. --full-section devuelve la función entera en vez de la línea.",
+      "why": "El hash por chunk es la pieza mínima para pasar la deriva de archivo a sección o símbolo sin construir un grafo completo.",
+      "fit": [
+        {
+          "tool": "knowledge",
+          "how": "sources.json guarda, por cita, el hash del chunk (la función o el bloque citado), no sólo el blob; el chequeo de deriva recalcula ese hash en main y sólo avisa si cambió ese trozo. El índice de embeddings de knowledge/ guarda el id del modelo y se rehace entero si cambia, y re-embebe sólo las secciones cuyo hash cambió."
+        }
+      ],
+      "stars": 1774,
+      "license": "Apache-2.0",
+      "pushed": "2026-12-03",
+      "language": "Rust",
+      "checked": "API: 1774 estrellas, pushed_at 2026-12-03, Apache-2.0, no archivado. Leído el README: modos --sem/--hybrid/--regex, umbrales, salida JSONL, sección de indexado delta con caché por chunk (blake3) y consistencia de modelo. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "Lo que sirve es el esquema de hash por chunk; como buscador compite con lo que ya hay."
+    },
+    {
+      "id": "vectara/open-rag-eval",
+      "category": "context",
+      "what": "Kit para evaluar un sistema RAG con las métricas de TREC-RAG (UMBRELA para relevancia de pasajes, AutoNuggetizer para respuestas, métrica de citas) sin necesitar respuestas doradas, más un generador de preguntas.",
+      "practice": "El generador de preguntas reparte tipos con pesos: directamente contestables, que piden razonamiento, NO contestables y parcialmente contestables. Las no contestables son la prueba de que el sistema dice «no está» en vez de inventar. Las respuestas se evalúan por «nuggets» (unidades atómicas de información) y por citas [N] a los pasajes, sin respuesta dorada.",
+      "why": "Da una forma de medir si un agente con knowledge/ contesta bien y si reconoce lo que la biblioteca no cubre.",
+      "fit": [
+        {
+          "tool": "knowledge",
+          "how": "El banco de preguntas de knowledge/ incluye preguntas no contestables a propósito (temas que no tiene) y parcialmente contestables; el eval mide que la búsqueda y el agente las marquen como hueco en vez de devolver la sección más parecida. Evaluar las respuestas de un agente por nuggets: cada afirmación atómica debe estar respaldada por una sección citada."
+        }
+      ],
+      "stars": 428,
+      "license": "Apache-2.0",
+      "pushed": "2026-10-08",
+      "language": "Python",
+      "checked": "API: 428 estrellas, pushed_at 2026-10-08, Apache-2.0, no archivado. Leídos el README (métricas sin respuesta dorada, generación de preguntas con los cuatro tipos y pesos, evaluador de respuestas doradas opcional) y METRICS.md (UMBRELA 0-3, AutoNuggetizer, Citation Metric). Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "Por defecto usa OpenAI como juez y un modelo de alucinación de Hugging Face; conviene copiar la taxonomía de preguntas y los nuggets con el modelo propio, no correrlo."
+    },
+    {
+      "id": "MinishLab/semhash",
+      "category": "context",
+      "what": "Biblioteca liviana de deduplicación semántica, filtrado de outliers y selección de ejemplos representativos, con embeddings estáticos Model2Vec (rápidos en CPU).",
+      "practice": "Deduplicación semántica con umbral y herramientas de inspección para ver por qué dos textos se juntaron; además, deduplicación CRUZADA entre dos conjuntos (el caso de fuga entre train y test) y detección de outliers.",
+      "why": "Contesta «qué secciones están duplicadas» con un procedimiento barato y repetible, y la variante cruzada sirve para no tener preguntas del eval calcadas de las secciones.",
+      "fit": [
+        {
+          "tool": "knowledge",
+          "how": "Un make knowledge-dupes que embebe todas las secciones ## (con el modelo que ya usa knowledge/), lista pares por encima de un umbral para fusionar, y marca outliers (secciones que no se parecen a nada de su tema). Deduplicación cruzada entre el banco de preguntas del eval y los títulos de sección, para que el eval no premie preguntas que repiten el título."
+        }
+      ],
+      "stars": 984,
+      "license": "MIT",
+      "pushed": "2026-11-28",
+      "language": "Python",
+      "checked": "API: 984 estrellas, pushed_at 2026-11-28, MIT, no archivado. Leído el README: quickstart de self_deduplicate, self_filter_outliers, self_find_representative, deduplicación cruzada con threshold y herramientas de inspección. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "try",
+      "tryWhy": "Es pip install y unas líneas; correrlo sobre las secciones de knowledge/ da en minutos una lista de duplicados candidata."
+    },
+    {
+      "id": "AnswerDotAI/llms-txt",
+      "category": "context",
+      "what": "La propuesta /llms.txt (v2.1, actualizada el 2026-11-28): un markdown chico con H1, un resumen en blockquote y secciones H2 con listas de enlaces a versiones .md, que un agente lee primero para saber adónde ir; incluye un parser.",
+      "practice": "Formato fijo y parseable: título, resumen de una línea que basta para entender el resto, notas importantes y secciones de enlaces con «: nota» por enlace; un llms.txt cubre todo lo que está debajo de su ruta y el más específico gana; el detalle vive detrás de los enlaces y se trae sólo si hace falta.",
+      "why": "CREDITOP.md ya es un índice para agentes; darle un formato fijo lo vuelve verificable y lo puede generar una herramienta.",
+      "fit": [
+        {
+          "tool": "knowledge",
+          "how": "Generar CREDITOP.md (o un knowledge/llms.txt) desde los temas con formato fijo —resumen en blockquote, secciones por recorrido, enlace tema#ancla con su nota— y validar con un parser que cada enlace resuelva a una sección existente."
+        }
+      ],
+      "stars": 2729,
+      "license": "Apache-2.0",
+      "pushed": "2026-12-03",
+      "language": "Jupyter Notebook",
+      "checked": "API: 2729 estrellas, pushed_at 2026-12-03, Apache-2.0, no archivado. El README es un enlace simbólico; se leyó ship/index.md (la propuesta v2.1: formato, alcance por ruta, versiones .md, relación con sitemap y robots.txt). Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "Es un formato, no una herramienta: se copia la estructura y la validación."
+    },
+    {
+      "id": "cocoindex-io/cocoindex",
+      "category": "context",
+      "what": "Motor de indexado incremental (Rust con API en Python) que mantiene índices de código y documentos al día procesando sólo el delta, con linaje de cada salida hasta el byte de origen.",
+      "practice": "Memoización por hash(entrada) + hash(código de la transformación): si cambia la fuente se recalcula sólo lo que depende de ella, y si cambia la FUNCIÓN que transforma también se recalcula sólo lo que pasó por esa función. Cada fila del índice guarda de qué bytes de la fuente salió.",
+      "why": "Hoy la verificación de una sección se invalida sólo por cambios en el código fuente; también debería invalidarse cuando cambia el prompt o el paso del vigía que la verificó.",
+      "fit": [
+        {
+          "tool": "knowledge",
+          "how": "Cada sección guarda con qué versión del flujo de knowledge-flow (hash del prompt y del paso) se verificó por última vez; cambiar el prompt de verificación marca para re-verificar sólo las secciones que pasaron por la versión vieja."
+        }
+      ],
+      "stars": 12033,
+      "license": "Apache-2.0",
+      "pushed": "2026-12-09",
+      "language": "Rust",
+      "checked": "API: 12033 estrellas, pushed_at 2026-12-09, Apache-2.0, no archivado. Leído el README: el ejemplo @coco.fn(memo=True) «cacheado por hash(input) + hash(code)», el concepto de linaje y la invalidación por cambio de fuente o de código. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "Es un framework entero; para knowledge/ alcanza con copiar la regla de invalidación por versión del código."
     }
   ]
 }
