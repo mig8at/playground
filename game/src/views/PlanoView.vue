@@ -16,9 +16,9 @@ import {entregaDe} from '../engine/entrega.js';
 import {nivelDe} from '../engine/duplex.js';
 import {sitiosDe,aparecerEn,cupoDe,poblar,RADIO} from '../engine/aparecer.js';
 import {propiedadesDe,resumenDe,CLASE} from '../engine/propiedades.js';
-import {GRAFITI,lienzoDe,vacio,pintar,pintados,mascaraDe,aTexto,deTexto,claveCiudad,huellaDePared,paletaDeTexto} from '../engine/grafiti.js';
-import {leerLocal,guardarLocal,sincronizar,guardarPintura} from '../lib/pinturaGuardada.js';
-import {muroExterior,muroCerca,otroLoteDe,paredesDeFachada,paredesPintables,paredesDeLaCiudad,componerFachada,partirFachada,fachadaPintable} from '../engine/muros.js';
+import {GRAFITI,lienzoDe,claveCiudad} from '../engine/grafiti.js';
+import {leerLocal,sincronizar} from '../lib/pinturaGuardada.js';
+import {muroExterior,muroCerca,otroLoteDe,paredesDeFachada,paredesPintables,paredesDeLaCiudad,componerFachada,fachadaPintable} from '../engine/muros.js';
 import {cuartoEn} from '../engine/colocar.js';
 import {BANOS} from '../engine/muros.js';
 import {tramosDe,ejeDe} from '../engine/fachada-medida.js';
@@ -64,56 +64,25 @@ const TAMANOS=[{team:2,nombre:'Mínima',m:'222 × 168 m'},{team:3,nombre:'Chica'
 const NOMBRE_CAPA={pintura:'Pintura de vías',equipo:'Mobiliario',arboles:'Árboles',nombres:'Nombres de vías'};
 const TIPO={vivienda:'Vivienda',oficinas:'Oficinas',comercio:'Comercio',hotel:'Hotel',casa:'Casa',local:'Local',colegio:'Colegio',comisaria:'Comisaría',biblioteca:'Biblioteca',hospital:'Hospital',objetivo:'Objetivo',residencial:'Residencial'};
 
-// EL GRAFITI (engine/grafiti.js, engine/muros.js): el lienzo es un muro entero —una fachada, o una pared de un cuarto—,
-// en píxeles de 5 cm, sin sus ventanas ni sus puertas. Se toca la fachada del alzado, o «Pintar una pared» y una pared del
-// plano del piso, y se pinta. Queda guardado en el navegador ('fuga.grafitis', por ciudad) y el paseo 3D lo muestra ahí.
+// EL GRAFITI (engine/grafiti.js, engine/muros.js): lo pintado de cada pared se VE en el alzado —la fachada entera, armada con lo de sus
+// paredes— y en la lista de paredes. Desde el 2026-12-10 (Miguel: «quitar también el pintado de la vista de plano 2D»: sólo se pinta en el
+// 3D, views/demo/obra.js) aquí ya no se pinta: se quitaron el lienzo, las tintas, el pincel y elegir una pared para pintarla.
 // (lo guardado con la grilla vieja —por paño, sin `t`— no sirve más: se descarta al leer)
 // (2026-11-21: lo pintado vive en la base —servidor/pintura.mjs, SQLite— con la huella de cada pared; el navegador guarda
 // una copia. Al abrir una ciudad se concilia con sus paredes de hoy: lib/pinturaGuardada.js sincronizar)
 const leerGrafitis=leerLocal,pintura=ref(null);
-const grafitis=ref({}),muro=ref(null),tinta=ref(3),pincel=ref(1),zoomG=ref(4),lienzoGraf=ref(null),eligePared=ref(false),pintadosAca=ref(0);let pintando=false,graf=null,mascara=null,Lz=null;
+const grafitis=ref({});
 const deEstaCiudad=()=>grafitis.value[claveCiudad(seed.value,team.value)]||{};
-const guardarGrafitis=()=>guardarLocal(grafitis.value);
-const grafitiGuardado=m=>{const L=lienzoDe(m),s=deEstaCiudad()[m.numero||m.id];if(!(s&&s.cols===L.cols&&s.rows===L.rows))return null;const g=deTexto(s.t,L.cols,L.rows);if(g)g.pal=paletaDeTexto(s.t);return g;};/* (con su paleta propia, si la trae: 2026-12-10) */
 // (una fachada se pinta de corrido pero se guarda POR PARED —engine/muros.js paredesDeFachada—: al abrirla se arma con lo
 // de sus paredes y al guardar se reparte. m.paredes: las de esa fachada, para dibujar dónde corta cada una)
 // (sólo se pintan las paredes sin puertas ni ventanas y que no son de un baño —engine/muros.js paredesPintables—, cada
 // una con su número de 10 cifras: cuadra, edificio, piso y pared; así se guardan)
 const pintablesDe=(L,lado)=>{const cod=muroExterior(L,lado).codigo;return paredesPintables(planoEntero,L).filter(w=>w.clase==='exterior'&&w.codigo===cod);};
 const fachadaGuardada=(L,lado)=>componerFachada(L,lado,deEstaCiudad(),pintablesDe(L,lado));
-function abrirMuro(m){muro.value=m;eligePared.value=false;if(!m){graf=mascara=Lz=null;return;}Lz=lienzoDe(m);graf=(m.paredes?fachadaGuardada(elegido.value,m.codigo):grafitiGuardado(m))||vacio(Lz.cols,Lz.rows);mascara=mascaraDe(m);for(let i=0;i<graf.d.length;i++)if(!mascara[i])graf.d[i]=0;/* (lo guardado encima de un vano, de antes de medirlos bien, se limpia) */pintadosAca.value=pintados(graf);
- nextTick(()=>{const w=lienzoGraf.value?.parentElement.clientWidth||400;zoomG.value=Math.max(2,Math.min(12,Math.floor(w/Lz.cols)));dibujarGraf();});}
-const avisoPared=ref(''),verMapa=ref(false);
-function alzadoClic(){const L=elegido.value;if(!L)return;const lado=ladoAlzado.value||L.front,M=muroExterior(L,lado),paredes=pintablesDe(L,lado),ids=new Set(paredes.map(w=>w.id));avisoPared.value=paredes.length?'':'Esta fachada no tiene ninguna pared sin puertas ni ventanas.';
- // (las paredes con algún vano no se pintan: enteras, como hueco)
- abrirMuro({...M,huecos:[...M.huecos,...paredesDeFachada(L,lado).filter(w=>!ids.has(w.id)).map(w=>({u0:w.u0,u1:w.u1,y0:w.y0,y1:w.y0+w.alto,clase:'con vanos'}))],paredes});}
-function paredClic(e){const L=elegido.value,lv=nivelDe(L,fichaNivel.value),p=aPiso(e),q=cuartoEn(lv,p.x,p.z);if(!q)return;const w=muroCerca(L,fichaNivel.value,q,p.x,p.z,otroLoteDe(planoEntero,L)),n=paredesPintables(planoEntero,L).find(x=>x.id===w.id);
- if(!n){avisoPared.value=BANOS.has(q.type)?'Las paredes de un baño no se pintan.':'Esa pared tiene una puerta o una ventana: sólo se pintan las paredes lisas.';return;}avisoPared.value='';abrirMuro(n);}
-const fondoG=()=>muro.value?.color||elegido.value?.colores?.fachada||'#d9cdb8';
-function celdaG(x,c,f){const s=zoomG.value,i=f*Lz.cols+c,v=graf.d[i];x.fillStyle=!mascara[i]?'#2a303a':v?(graf.pal||GRAFITI.paleta)[v]:fondoG();x.fillRect(c*s,f*s,s,s);if(!mascara[i]&&s>=3&&(c+f)%2===0){x.fillStyle='#3a424f';x.fillRect(c*s,f*s,s,s);}
- if(s>=7){x.strokeStyle='rgba(0,0,0,.12)';x.lineWidth=1;x.strokeRect(c*s+.5,f*s+.5,s,s);}}
-function dibujarGraf(){const c=lienzoGraf.value;if(!c||!muro.value||!Lz)return;const s=zoomG.value;c.width=Lz.cols*s;c.height=Lz.rows*s;c.style.width=Lz.cols*s+'px';c.style.height=Lz.rows*s+'px';const x=c.getContext('2d');
- for(let f=0;f<Lz.rows;f++)for(let i=0;i<Lz.cols;i++)celdaG(x,i,f);
- // (una línea cada metro, para ubicarse en una pared grande)
- // (dónde termina cada pared de la fachada: lo pintado se guarda por pared)
- if(muro.value.paredes){x.strokeStyle='#48dba0';x.lineWidth=1.5;x.setLineDash([6,4]);for(const P of muro.value.paredes){const c0=Math.round(P.u0/Lz.px),c1=Math.round(P.u1/Lz.px),f0=Lz.rows-Math.round((P.y0+P.alto)/Lz.px),f1=Lz.rows-Math.round(P.y0/Lz.px);x.strokeRect(c0*s+.5,f0*s+.5,(c1-c0)*s-1,(f1-f0)*s-1);}x.setLineDash([]);}
- x.strokeStyle='rgba(0,0,0,.28)';x.lineWidth=1;x.beginPath();const k=Math.round(1/Lz.px);for(let i=k;i<Lz.cols;i+=k){x.moveTo(i*s+.5,0);x.lineTo(i*s+.5,Lz.rows*s);}for(let f=Lz.rows-k;f>0;f-=k){x.moveTo(0,f*s+.5);x.lineTo(Lz.cols*s,f*s+.5);}x.stroke();}
-function grafPunto(e){const c=lienzoGraf.value;if(!c||!graf)return;const r=c.getBoundingClientRect(),s=zoomG.value,b=pincel.value,c0=Math.floor((e.clientX-r.left)/s)-Math.floor((b-1)/2),f0=Math.floor((e.clientY-r.top)/s)-Math.floor((b-1)/2),x=c.getContext('2d');
- for(let df=0;df<b;df++)for(let dc=0;dc<b;dc++)if(pintar(graf,c0+dc,f0+df,tinta.value,mascara))celdaG(x,c0+dc,f0+df);}
-function grafBaja(e){if(e.button)return;pintando=true;e.target.setPointerCapture?.(e.pointerId);grafPunto(e);}
-function guardarMuro(){const m=muro.value;if(!m||!graf)return;pintadosAca.value=pintados(graf);const k=claveCiudad(seed.value,team.value),todos={...deEstaCiudad()},cambios={};
- // (cada pared se guarda con su huella —lo que la pared es—; a la base va sólo lo que cambió)
- const pone=(P,v)=>{const n=P.numero,antes=todos[n];if(v){const s={h:huellaDePared(P),...v};if(!antes||antes.t!==s.t||antes.h!==s.h)cambios[n]=s;todos[n]=s;}else if(antes){cambios[n]=null;delete todos[n];}};
- if(m.paredes){const partes=partirFachada(elegido.value,m.codigo,graf,m.paredes);for(const P of m.paredes)pone(P,partes[P.numero]);}
- else pone(m,pintadosAca.value?{cols:graf.cols,rows:graf.rows,t:aTexto(graf,graf.pal)}:null);
- grafitis.value={...grafitis.value,[k]:todos};guardarGrafitis();dibujarPiso();
- guardarPintura(seed.value,team.value,cambios).then(r=>{avisoPared.value=r.ok?'':(r.razon||'No se pudo guardar en la base.');});}
-function grafSube(){if(!pintando)return;pintando=false;guardarMuro();}
-function grafLimpiar(){if(!graf)return;graf.d.fill(0);dibujarGraf();guardarMuro();}
-function zoomGraf(d){zoomG.value=Math.max(1,Math.min(16,zoomG.value+d));dibujarGraf();}
+const verMapa=ref(false);
 // (las paredes del edificio, enumeradas —engine/muros.js paredesDelEdificio—: lo que listaría una base de datos)
 const verParedes=ref(false),paredesEdif=computed(()=>{const L=elegido.value;if(!L||!verParedes.value||!planoEntero)return [];const G=grafitis.value[claveCiudad(seed.value,team.value)]||{};return paredesPintables(planoEntero,L).map(P=>{const Z=lienzoDe(P);return {id:P.numero,clase:P.clase,nivel:P.nivel,cuarto:P.cuarto,lado:P.lado,medida:`${P.ancho.toFixed(1)} × ${P.alto.toFixed(1)} m`,px:`${Z.cols} × ${Z.rows}`,pintada:!!G[P.numero]?.t,P};});});
-function abrirPared(f){if(f.clase==='exterior'){ladoAlzado.value=f.P.codigo;nextTick(()=>{dibujarPiso();alzadoClic();});}else{nivel.value=Math.min(maxPisos.value,f.P.nivel);nextTick(()=>abrirMuro(f.P));}}
+function abrirPared(f){if(f.clase==='exterior'){ladoAlzado.value=f.P.codigo;nextTick(()=>dibujarPiso());}else{nivel.value=Math.min(maxPisos.value,f.P.nivel);nextTick(()=>dibujarPiso());}}/* (sólo para verla: su fachada o su piso) */
 const murosPintados=computed(()=>Object.keys(grafitis.value[claveCiudad(seed.value,team.value)]||{}).length);
 const alzado=ref(null),ladoAlzado=ref(null),medidoAlzado=ref(null),NOMBRE_TEX={ladrillo:'ladrillo a la vista',ladrillo_pintado:'ladrillo pintado',sillar:'sillar de piedra',estuco:'estuco',panel:'panel',hormigon:'hormigón a la vista',tablilla:'tablilla'};
 // (el paquete de texturas de las fachadas: se recuerda en este navegador)
@@ -135,7 +104,7 @@ const deEstePiso=computed(()=>colocados.value[claveCol.value]||[]);
 const guardarCol=()=>{try{localStorage.setItem('fuga.colocados',JSON.stringify(colocados.value));}catch{}};
 function aPiso(e){const L=elegido.value,c=piso.value,r=c.getBoundingClientRect(),{m,ox,oy}=marcoPiso(L,c.clientWidth);return {x:(e.clientX-r.left)/m+ox,z:(e.clientY-r.top)/m+oy};}
 function pisoMueve(e){if(!objeto.value||!elegido.value)return;fantasma.value=colocar(nivelDe(elegido.value,fichaNivel.value),aPiso(e),objeto.value,deEstePiso.value,giroObj.value);pintarPiso();}
-function pisoClic(e){if(eligePared.value&&elegido.value){paredClic(e);return;}if(!objeto.value||!elegido.value)return;const r=colocar(nivelDe(elegido.value,fichaNivel.value),aPiso(e),objeto.value,deEstePiso.value,giroObj.value);fantasma.value=r;if(!r.ok){pintarPiso();return;}
+function pisoClic(e){if(!objeto.value||!elegido.value)return;const r=colocar(nivelDe(elegido.value,fichaNivel.value),aPiso(e),objeto.value,deEstePiso.value,giroObj.value);fantasma.value=r;if(!r.ok){pintarPiso();return;}
  colocados.value={...colocados.value,[claveCol.value]:[...deEstePiso.value,r]};guardarCol();fantasma.value=null;pintarPiso();}
 function quitarCol(i){const l=[...deEstePiso.value];l.splice(i,1);colocados.value={...colocados.value,[claveCol.value]:l};guardarCol();pintarPiso();}
 function pintarPiso(){const L=elegido.value;if(!L||!piso.value)return;const w=piso.value.parentElement.clientWidth;drawFloorPlan(piso.value,L,{level:fichaNivel.value,stage:9,width:w});drawColocados(piso.value,L,deEstePiso.value,fantasma.value,OBJETOS,{width:w});}// (maxPisos: el plano no es reactivo —es enorme—, así que se anota al cargar)
@@ -190,7 +159,7 @@ const casaNivel=computed(()=>casa.value?Math.min(nivel.value,casa.value.spec.hog
 const casaCuartos=computed(()=>{const c=casa.value;if(!c)return [];return c.spec.hogar.levels[casaNivel.value].rooms.filter(q=>q.type!=='hall').map(q=>({nombre:q.label||ROOM_LABEL[q.type]||q.type,medida:`${(q.u1-q.u0).toFixed(1)} × ${(q.v1-q.v0).toFixed(1)} m`}));});
 async function dibujarPiso(){await nextTick();if(casa.value&&piso.value){drawHogar(piso.value,casa.value.spec.hogar,{level:casaNivel.value,width:piso.value.parentElement.clientWidth,vacia:vacias.value});return;}
  const L=elegido.value;if(!L||!piso.value)return;
- if(alzado.value){const lado=ladosAbiertos.value.includes(ladoAlzado.value)?ladoAlzado.value:ejeDe(L,ladoAlzado.value||L.front).codigo;ladoAlzado.value=lado;medidoAlzado.value=drawElevation(alzado.value,L,{width:alzado.value.parentElement.clientWidth,lado,paquete:paquete.value,pintables:true,grafiti:muro.value?.paredes&&muro.value.codigo===lado&&graf?graf:fachadaGuardada(L,lado),mapa:verMapa.value?fachadaPintable(planoEntero,L,lado):null});}
+ if(alzado.value){const lado=ladosAbiertos.value.includes(ladoAlzado.value)?ladoAlzado.value:ejeDe(L,ladoAlzado.value||L.front).codigo;ladoAlzado.value=lado;medidoAlzado.value=drawElevation(alzado.value,L,{width:alzado.value.parentElement.clientWidth,lado,paquete:paquete.value,pintables:true,grafiti:fachadaGuardada(L,lado),mapa:verMapa.value?fachadaPintable(planoEntero,L,lado):null});}
  pintarPiso();}
 
 // (?lote=33&lado=N&mapa=1 abre ese edificio, ese lado de su fachada y el mapa de lo pintable: para llegar con un enlace)
@@ -214,7 +183,7 @@ watch(vista,pedirNitido);
 watch([vista,verGente],dibujarGente,{deep:true});
 watch(vacias,v=>{if(!planoEntero)return;plano=v?entregaDe(planoEntero):planoEntero;if(elegido.value)elegido.value=plano.lots.find(L=>L.id===elegido.value.id)||null;dibujar();dibujarPiso();pedirNitido();});
 watch([elegido,casa,grande,ladoAlzado,paquete,verMapa],dibujarPiso);
-watch(elegido,()=>{ladoAlzado.value=null;fantasma.value=null;abrirMuro(null);});
+watch(elegido,()=>{ladoAlzado.value=null;fantasma.value=null;});
 let obs;
 onMounted(()=>{grafitis.value=leerGrafitis();cargar();window.addEventListener('keydown',tecla);obs=new ResizeObserver(()=>{if(!plano||arrastre)return;if(!tocado)ajustar();dibujarPiso();pedirNitido();dibujarGente();});obs.observe(host.value);});
 onBeforeUnmount(()=>{clearTimeout(relojNitido);window.removeEventListener('keydown',tecla);obs?.disconnect();});
@@ -294,23 +263,13 @@ onBeforeUnmount(()=>{clearTimeout(relojNitido);window.removeEventListener('keydo
    <div class="alzado-cab"><b>La fachada</b>
     <div class="lados" role="group" aria-label="Lado de la fachada"><button v-for="l in ladosAbiertos" :key="l" :class="{on:l===ladoAlzado}" @click="ladoAlzado=l">{{ nombreTramo(l) }}<small v-if="l===elegido.front+'0'"> · frente</small></button></div></div>
    <div v-if="TEXTURAS2D.on" class="paquetes" role="group" aria-label="Paquete de texturas"><span>Texturas</span><button v-for="(P,k) in PAQUETES" :key="k" :class="{on:k===paquete}" :title="P.nota" @click="paquete=k">{{ P.nombre }}</button><small>{{ PAQUETES[paquete].nota }}</small></div>
-   <div class="ficha-piso pintable"><canvas ref="alzado" @click="alzadoClic"></canvas></div>
-   <p class="alzado-med">Se pintan las paredes sin puertas ni ventanas (y no las de los baños). Tocá la fachada para pintar las suyas, o <button class="enlace" :class="{on:eligePared}" @click="eligePared=!eligePared;objeto=null">{{ eligePared?'tocá ahora una pared en el plano del piso…':'pintá una pared de adentro' }}</button>. <template v-if="murosPintados">{{ murosPintados }} {{ murosPintados===1?'muro pintado':'muros pintados' }} en esta ciudad.</template><template v-if="pintura">{{ ' ' }}{{ pintura.base?'Guardado en la base.':'Sin base: queda sólo en este navegador.' }}<template v-if="pintura.mudadas.length"> {{ pintura.mudadas.length }} se mudaron de número con su pared.</template><template v-if="pintura.huerfanas"> {{ pintura.huerfanas }} quedaron sin pared (el plano cambió) y están apartadas.</template></template></p>
+   <div class="ficha-piso"><canvas ref="alzado"></canvas></div>
+   <p class="alzado-med">Se pintan las paredes sin puertas ni ventanas (y no las de los baños). Se pintan en el 3D: en la ciudad, mirá el edificio y «Sí, pintar». <template v-if="murosPintados">{{ murosPintados }} {{ murosPintados===1?'muro pintado':'muros pintados' }} en esta ciudad.</template><template v-if="pintura">{{ ' ' }}{{ pintura.base?'Guardado en la base.':'Sin base: queda sólo en este navegador.' }}<template v-if="pintura.mudadas.length"> {{ pintura.mudadas.length }} se mudaron de número con su pared.</template><template v-if="pintura.huerfanas"> {{ pintura.huerfanas }} quedaron sin pared (el plano cambió) y están apartadas.</template></template></p>
    <p class="alzado-med"><button class="enlace" :class="{on:verMapa}" @click="verMapa=!verMapa">{{ verMapa?'Volver a la fachada':'Ver qué se pinta: blanco sí, gris no' }}</button><template v-if="verMapa&&medidoAlzado"> · {{ medidoAlzado.pintablesN||0 }} {{ medidoAlzado.pintablesN===1?'pared pintable':'paredes pintables' }} de este lado; el número es el de la pared dentro de su piso.</template></p>
-   <p v-if="avisoPared" class="alzado-med" style="color:#ffd166">{{ avisoPared }}</p>
    <div class="paredes">
     <button class="enlace" @click="verParedes=!verParedes">{{ verParedes?'Ocultar las paredes':'Ver las paredes pintables del edificio, con su número' }}</button>
     <template v-if="verParedes"><small>{{ paredesEdif.length }} paredes pintables (sin puertas ni ventanas, sin baños): {{ paredesEdif.filter(f=>f.clase==='exterior').length }} de fachada y {{ paredesEdif.filter(f=>f.clase==='interior').length }} de cuartos · {{ paredesEdif.filter(f=>f.pintada).length }} pintadas. El número: cuadra (3) · edificio (2) · piso (2) · pared (3). Tocá una para pintarla.</small>
      <ul><li v-for="f in paredesEdif" :key="f.id" :class="{on:f.pintada}" @click="abrirPared(f)"><code>{{ f.id.slice(0,3) }} {{ f.id.slice(3,5) }} {{ f.id.slice(5,7) }} {{ f.id.slice(7) }}</code><span>{{ f.clase==='exterior'?'fachada '+nombreTramo(f.P.codigo):'cuarto '+f.cuarto+', pared '+LADO[f.lado] }} · piso {{ f.nivel }}<template v-if="f.P.acceso&&f.P.acceso!=='cuarto'"> · {{ f.P.acceso }}</template></span><i>{{ f.medida }}</i><i>{{ f.px }} px</i><b>{{ f.pintada?'pintada':'' }}</b></li></ul></template>
-   </div>
-   <div v-if="muro" class="grafiti">
-    <b>Pixel art · {{ muro.nombre }}<template v-if="muro.clase==='interior'"> del cuarto {{ muro.cuarto }}, piso {{ muro.nivel }}</template><template v-if="muro.paredes">: {{ muro.paredes.length }} paredes pintables (línea verde), cada una se guarda con su número</template><template v-else> · n.º <code>{{ muro.numero }}</code></template> · {{ lienzoDe(muro).cols }} × {{ lienzoDe(muro).rows }} píxeles de 5 cm<small> · {{ muro.ancho.toFixed(1) }} × {{ muro.alto.toFixed(1) }} m · {{ pintadosAca.toLocaleString('es-CO') }} pintados</small></b>
-    <div class="tintas"><button v-for="(c,i) in GRAFITI.paleta" :key="i" :class="{on:tinta===i,goma:!c}" :style="c?{background:c}:{}" :title="c?c:'Borrar píxeles'" @click="tinta=i">{{ c?'':'×' }}</button>
-     <span class="sep"></span><button v-for="b in [1,2,4,8]" :key="'b'+b" class="texto" :class="{on:pincel===b}" :title="`Pincel de ${b} × ${b} píxeles (${b*5} cm)`" @click="pincel=b">{{ b }}</button>
-     <span class="sep"></span><button class="texto" @click="zoomGraf(-1)" title="Alejar">−</button><button class="texto" @click="zoomGraf(1)" title="Acercar">+</button>
-     <button class="texto" @click="grafLimpiar" :disabled="!pintadosAca">Borrar todo</button><button class="texto" @click="abrirMuro(null);dibujarPiso()">Cerrar</button></div>
-    <div class="graf-lienzo"><canvas ref="lienzoGraf" @pointerdown="grafBaja" @pointermove="pintando&&grafPunto($event)" @pointerup="grafSube" @pointerleave="grafSube"></canvas></div>
-    <small>Arrastrá para pintar. Lo gris no se pinta: las paredes con puertas o ventanas y el zócalo. Las líneas marcan cada metro. Queda guardado en este navegador y se ve en esa pared al entrar en 3D. «Ampliar» (arriba) da más lugar.</small>
    </div>
    <p class="alzado-mat">{{ {ladrillo:'Ladrillo',piedra:'Piedra',metal:'Metal y concreto'}[elegido.fachada?.familia]||'—' }} · pintura {{ elegido.fachada?.pintura||'natural' }} · moldura {{ elegido.fachada?.moldura||'—' }} · techo {{ elegido.fachada?.techo==='mansarda'?'de mansarda':'plano' }}<template v-if="elegido.fachada?.balcones"> · balcones</template><template v-if="elegido.fachada?.toldos&&elegido.fachada.toldos!=='no'"> · toldos {{ elegido.fachada.toldos }}</template></p>
    <p v-if="medidoAlzado?.textura" class="alzado-med">Muro de <b>{{ NOMBRE_TEX[medidoAlzado.textura]||medidoAlzado.textura }}</b> en el 3D<template v-if="medidoAlzado.hiladas"> · {{ medidoAlzado.hiladas }} hiladas por piso</template> · {{ medidoAlzado.modulos }} módulos de 2 m</p>
@@ -365,23 +324,12 @@ onBeforeUnmount(()=>{clearTimeout(relojNitido);window.removeEventListener('keydo
 .props>small{display:block;margin-top:6px;color:var(--tx3);font-size:11px}
 .precio-casa{color:var(--tx2)}.precio-casa b{color:#ffd166}
 .ficha-piso.pintable canvas{cursor:pointer}
-.grafiti{margin:10px 0;padding:10px;border:1px solid rgba(72,219,160,.4);border-radius:10px;background:rgba(72,219,160,.06)}
-.grafiti>b{display:block;margin-bottom:8px;color:#48dba0;font-size:13px}.grafiti>b small{color:var(--tx3);font-weight:400}
-.grafiti>small{display:block;margin-top:6px;color:var(--tx3);font-size:11px}
-.tintas{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px;align-items:center}
-.tintas button{width:24px;height:24px;border-radius:6px;border:2px solid rgba(255,255,255,.25);cursor:pointer;color:var(--tx);font:inherit;font-size:13px;line-height:1;padding:0;background:transparent}
-.tintas button.on{border-color:#ffd166;transform:scale(1.15)}
-.tintas button.texto{width:auto;min-width:24px;padding:0 8px;font-size:12px;border-width:1px}
-.tintas .sep{width:1px;height:20px;background:var(--borde);margin:0 3px}
 .paredes{margin:8px 0}.paredes>small{display:block;margin:6px 0;color:var(--tx3);font-size:11px}
 .paredes ul{list-style:none;margin:0;padding:0;max-height:220px;overflow:auto;border:1px solid var(--borde);border-radius:8px}
 .paredes li{display:grid;grid-template-columns:auto 1fr auto auto 56px;gap:10px;align-items:baseline;padding:3px 8px;font-size:12px;cursor:pointer}
 .paredes li:hover{background:rgba(255,255,255,.06)}.paredes li.on b{color:#48dba0}.paredes li i{font-style:normal;color:var(--tx3)}.paredes li span{color:var(--tx2)}
-.paredes code,.grafiti code{font-size:11px;color:#9fc3d1}
+.paredes code{font-size:11px;color:#9fc3d1}
 .enlace{background:none;border:0;padding:0;color:#48dba0;font:inherit;cursor:pointer;text-decoration:underline}.enlace.on{color:#ffd166}
-.tintas button:disabled{opacity:.4;cursor:default}
-.graf-lienzo{overflow:auto;max-height:70vh;background:#0d1320;border-radius:6px;padding:1px}
-.graf-lienzo canvas{display:block;cursor:crosshair;touch-action:none}
 .capa-gente{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .capas label{padding:5px 10px;border-radius:99px;border:1px solid var(--borde);cursor:pointer;color:var(--tx3);gap:0}
 .capas label.on{background:rgba(255,169,77,.16);border-color:rgba(255,169,77,.5);color:var(--tx)}
