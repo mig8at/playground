@@ -1,12 +1,18 @@
 package main
 
-// DICTADO: lo que grabás con el micrófono de la barra de escribir se transcribe ACÁ, en tu máquina, con Whisper
-// (whisper.cpp, `whisper-cli`), sin mandarlo a ningún servicio. La interfaz graba con MediaRecorder (webm u mp4,
-// según el navegador), `ffmpeg` lo pasa al WAV de 16 kHz mono que pide Whisper, y el texto vuelve a la caja para que
-// lo revises antes de mandarlo.
+// DICTADO: lo que grabás con el micrófono de la barra de escribir se transcribe ACÁ, en tu máquina, sin mandarlo a
+// ningún servicio. La interfaz graba con MediaRecorder (webm u mp4, según el navegador), `ffmpeg` lo pasa a WAV de
+// 16 kHz mono, y el texto vuelve a la caja para que lo revises antes de mandarlo.
 //
-//	GET  /api/dictate   ¿está listo? (whisper-cli, ffmpeg y el modelo); si no, qué falta
-//	POST /api/dictate   el audio en el cuerpo → {"text": "…"}
+// Desde el 2026-12-10 (decisión de Miguel) transcribe cohere-transcribe-2.0-nano (lib/speech): igual de preciso que
+// Whisper sobre los audios de prueba y ~0,13 s por audio, pero sólo si ya está cargado (cargarlo tarda unos segundos).
+// Por eso la interfaz avisa al empezar a grabar (POST /api/dictate/warm) y Cohere se carga mientras hablás; si al
+// terminar todavía no está, o falla, transcribe Whisper (whisper.cpp, `whisper-cli`), como antes, con su vocabulario.
+// Cohere va en modo «clean»: saca las muletillas y las repeticiones.
+//
+//	GET  /api/dictate        ¿está listo? (whisper-cli, ffmpeg y el modelo); si no, qué falta
+//	POST /api/dictate        el audio en el cuerpo → {"text": "…", "engine": "cohere"|"whisper"}
+//	POST /api/dictate/warm   que Cohere se vaya cargando (no espera)
 //
 // El modelo: CHAT_WHISPER_MODEL, o el que dice el registro de modelos (models/registry.json, `bin/models path chat`):
 // hoy ~/.cache/whisper/ggml-large-v3-turbo-q5_0.bin (se baja una vez, ~550 MB). Con
@@ -18,6 +24,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"os"
 	"os/exec"
@@ -27,6 +34,7 @@ import (
 	"time"
 
 	"creditop/my-tools/lib/models"
+	"creditop/my-tools/lib/speech"
 )
 
 const maxDictation = 25 << 20 // 25 MB: varios minutos de voz comprimida
@@ -83,28 +91,42 @@ func dictationReady() (dictationTools, error) {
 	return t, nil
 }
 
-// transcribe pasa el audio a WAV de 16 kHz y lo transcribe en español. Devuelve el texto sin marcas de tiempo.
-func transcribe(ctx context.Context, t dictationTools, audio []byte) (string, error) {
+// transcribe pasa el audio a WAV de 16 kHz y lo transcribe en español, con Cohere si está cargado y si no con
+// Whisper. Devuelve el texto sin marcas de tiempo y qué motor lo transcribió.
+func transcribe(ctx context.Context, t dictationTools, audio []byte) (string, string, error) {
 	dir, err := os.MkdirTemp("", "chat-dictation-")
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
 	defer os.RemoveAll(dir)
 	in, wav := filepath.Join(dir, "in"), filepath.Join(dir, "in.wav")
 	if err := os.WriteFile(in, audio, 0o600); err != nil {
-		return "", err
+		return "", "", err
 	}
 	if out, err := exec.CommandContext(ctx, t.Ffmpeg, "-nostdin", "-loglevel", "error", "-i", in,
 		"-ar", "16000", "-ac", "1", "-c:a", "pcm_s16le", wav).CombinedOutput(); err != nil {
-		return "", fmt.Errorf("no pude leer el audio: %s", strings.TrimSpace(string(out)))
+		return "", "", fmt.Errorf("no pude leer el audio: %s", strings.TrimSpace(string(out)))
+	}
+	if speech.ASR.Available("chat") {
+		if speech.ASR.Ready() {
+			callCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
+			tr, err := speech.Transcribe(callCtx, "chat", wav, speech.TranscribeOptions{Lang: "es", Clean: true})
+			cancel()
+			if err == nil {
+				return cleanTranscript(tr.Text), "cohere", nil
+			}
+			log.Printf("dictado con Cohere: %v (va con Whisper)", err)
+		} else {
+			speech.ASR.Warm("chat") // para el próximo
+		}
 	}
 	var stdout, stderr bytes.Buffer
 	cmd := exec.CommandContext(ctx, t.Whisper, "-m", t.Model, "-l", "es", "-nt", "-np", "-t", "8", "--prompt", dictationVocabulary, "-f", wav)
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	if err := cmd.Run(); err != nil {
-		return "", fmt.Errorf("whisper no pudo transcribir: %s", strings.TrimSpace(lastLine(stderr.String())))
+		return "", "", fmt.Errorf("whisper no pudo transcribir: %s", strings.TrimSpace(lastLine(stderr.String())))
 	}
-	return cleanTranscript(stdout.String()), nil
+	return cleanTranscript(stdout.String()), "whisper", nil
 }
 
 // dictationVocabulary orienta a Whisper con las palabras del trabajo: sin esto, «hash» salía «hashtag» (medido con una
@@ -155,11 +177,18 @@ func registerDictation(mux *http.ServeMux) {
 		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Minute)
 		defer cancel()
 		start := time.Now()
-		text, err := transcribe(ctx, tools, audio)
+		text, engine, err := transcribe(ctx, tools, audio)
 		if err != nil {
 			fail(w, http.StatusUnprocessableEntity, err)
 			return
 		}
-		writeJSON(w, http.StatusOK, map[string]any{"text": text, "seconds": time.Since(start).Seconds()})
+		writeJSON(w, http.StatusOK, map[string]any{"text": text, "engine": engine, "seconds": time.Since(start).Seconds()})
+	})
+	mux.HandleFunc("POST /api/dictate/warm", func(w http.ResponseWriter, r *http.Request) {
+		available := speech.ASR.Available("chat")
+		if available {
+			speech.ASR.Warm("chat")
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"cohere": available, "loaded": speech.ASR.Ready()})
 	})
 }

@@ -1,13 +1,14 @@
 package main
 
-// VOCES DE LA VIDEOLLAMADA: el texto se vuelve audio con ElevenLabs (voice_elevenlabs.go, por su conector). Hubo dos
+// VOCES DE LA VIDEOLLAMADA: el texto se vuelve audio con Libra-TTS en la Mac (voice_local.go, desde el 2026-12-10) y,
+// si Libra no está o falla, con ElevenLabs (voice_elevenlabs.go, por su conector). Hubo dos
 // motores más —las voces de macOS con `say` y Gemini— y se quitaron el 2026-11-12: ElevenLabs suena mejor, tiene
 // voces colombianas y entrega una frase en 0,35–0,7 s (Gemini, ~2,4 s y con un cupo de 10 pedidos por minuto).
 //
-//	GET  /api/voice          ¿hay llave de ElevenLabs?, y cuánto del tope diario se usó (voice_budget.go)
+//	GET  /api/voice          ¿está Libra (local)?, ¿hay llave de ElevenLabs?, y cuánto del tope diario se usó (voice_budget.go)
 //	GET  /api/voice/voices   las voces: las mejores (personas), las de personaje (animales) y las de la cuenta
 //	GET  /api/voice/species  por especie, su voz de mujer y su voz de hombre (voice_top.go)
-//	POST /api/voice          {"voice": "Laura", "text": "…"} → audio/mpeg
+//	POST /api/voice          {"voice": "Laura", "text": "…"} → audio/wav (Libra) o audio/mpeg (ElevenLabs)
 //	/api/voice/sync          lo dicho en una conversación queda en audio antes de abrir la llamada (voice_sync.go)
 //
 // Cada frase se guarda una vez (junto al historial del chat, por modelo, voz y texto): repetirla no vuelve a cobrarse.
@@ -20,6 +21,8 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+
+	"creditop/my-tools/lib/speech"
 )
 
 const maxVoiceText = 600 // caracteres por frase: la videollamada manda frases cortas
@@ -61,7 +64,11 @@ func registerVoice(mux *http.ServeMux) {
 	registerSfx(mux)
 	registerVoiceSync(mux)
 	mux.HandleFunc("GET /api/voice", func(w http.ResponseWriter, r *http.Request) {
-		writeJSON(w, http.StatusOK, map[string]any{"elevenlabs": elevenReady(), "usedToday": readBudget().Chars, "dailyLimit": dailyVoiceLimit()})
+		local := localVoiceReady()
+		if local {
+			speech.TTS.Warm("chat") // quien pregunta está por abrir la llamada: que Libra ya esté cargada
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"local": local, "elevenlabs": elevenReady(), "usedToday": readBudget().Chars, "dailyLimit": dailyVoiceLimit()})
 	})
 	mux.HandleFunc("GET /api/voice/voices", func(w http.ResponseWriter, r *http.Request) {
 		voices, err := elevenVoiceList()
@@ -92,12 +99,12 @@ func registerVoice(mux *http.ServeMux) {
 			fail(w, http.StatusBadRequest, errors.New("el texto va vacío o es demasiado largo"))
 			return
 		}
-		file, err := synthesizeEleven(req.Voice, text)
+		file, err := synthesizeVoice(req.Voice, text)
 		if err != nil {
 			fail(w, http.StatusUnprocessableEntity, err)
 			return
 		}
-		w.Header().Set("Content-Type", "audio/mpeg")
+		w.Header().Set("Content-Type", voiceContentType(file))
 		w.Header().Set("Cache-Control", "private, max-age=86400")
 		http.ServeFile(w, r, file)
 	})

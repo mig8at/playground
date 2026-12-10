@@ -1,8 +1,8 @@
 package main
 
 // LA TRANSCRIPCIÓN: la grabadora deja tramos WAV de 16 kHz mono en audio/mic y audio/system (el nombre es su comienzo
-// en ms); `watch` los pasa por Whisper (whisper.cpp, el mismo large-v3-turbo del dictado del chat) a medida que
-// aparecen y agrega cada frase a transcript.jsonl con su tiempo en la reunión. El texto sale ~un tramo (15 s) detrás
+// en ms); `watch` los pasa por cohere-transcribe-2.0-nano (cohere.go, desde el 2026-12-10) o, si no está o falla, por
+// Whisper (whisper.cpp, el mismo large-v3-turbo del dictado del chat) a medida que aparecen y agrega cada frase a transcript.jsonl con su tiempo en la reunión. El texto sale ~un tramo (15 s) detrás
 // de lo dicho.
 //
 // Dos cosas que Whisper hace mal y se cuidan acá:
@@ -170,14 +170,15 @@ func watch(d string) error {
 	}
 }
 
-// transcribePending pasa por Whisper los tramos que faltan. verbose: cuenta el avance (al frenar).
+// transcribePending pasa por Cohere (o Whisper) los tramos que faltan. verbose: cuenta el avance (al frenar).
 func transcribePending(d string, verbose bool) error {
 	pend := pendingChunks(d)
 	if len(pend) == 0 {
 		return nil
 	}
+	cohere := useCohere()
 	model, err := whisperModel()
-	if err != nil {
+	if err != nil && !cohere {
 		return err
 	}
 	var meta Meta
@@ -201,7 +202,21 @@ func transcribePending(d string, verbose bool) error {
 			markDone(d, c.rel())
 			continue
 		}
-		segs, err := whisper(model, c, prev[c.Source], lang)
+		var segs []Segment
+		err = fmt.Errorf("sin Cohere")
+		if cohere {
+			if segs, err = cohereSegments(c, lang); err != nil {
+				fmt.Fprintf(logw, "\n  ⚠ Cohere en %s: %v (va Whisper)\n", c.rel(), tail(err.Error(), 160))
+			}
+		}
+		if err != nil && model == "" {
+			markFailed(d, c.rel(), err)
+			markDone(d, c.rel())
+			continue
+		}
+		if err != nil {
+			segs, err = whisper(model, c, prev[c.Source], lang)
+		}
 		if err != nil {
 			// whisper-cli a veces se cae (abort trap) con la GPU ocupada, y no se repite: un reintento sin el texto
 			// anterior; si vuelve a fallar, el tramo queda anotado en audio/failed.txt y se sigue. Antes se reintentaba

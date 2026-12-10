@@ -36,7 +36,7 @@
     "triedOn": "2026-11-11",
     "verdict": "keep",
     "verdictWhy": "Está en uso en el chat.",
-    "usedBy": "el dictado del chat",
+    "usedBy": "el respaldo del dictado del chat y de Minutes",
     "installed": [
       "whisper:ggml-large-v3-turbo-q5_0"
     ]
@@ -376,7 +376,8 @@
       "env:asr-test"
     ],
     "verdict": "keep",
-    "verdictWhy": "Tan preciso como el Whisper del dictado y ~7 veces más rápido con el modelo cargado: el candidato para Minutes o para un dictado con el modelo residente. Queda instalado (Miguel, 2026-12-10)."
+    "verdictWhy": "Desde el 2026-12-10 transcribe el dictado del chat (cuando ya está cargado) y Minutes, con Whisper de respaldo (speech/CLAUDE.md). Por el chat: 0,2–0,7 s por dictado, contra ~7 s de antes.",
+    "usedBy": "el dictado del chat y Minutes"
   },
   {
     "id": "Ekam/Libra-TTS",
@@ -398,7 +399,8 @@
       "env:libra-tts"
     ],
     "verdict": "keep",
-    "verdictWhy": "Habla bien el español, rápido y en local; para usarlo hay que pasar los montos a palabras antes (los números con puntos los lee mal). Queda instalado (Miguel, 2026-12-10)."
+    "verdictWhy": "Suena muy bien (Miguel, 2026-12-10): desde ese día es la voz de la videollamada y del ▶ del chat, con ElevenLabs de respaldo (speech/CLAUDE.md). Los montos se le pasan en palabras (speech.Speakable).",
+    "usedBy": "la voz de la videollamada del chat"
   },
   {
     "id": "higurashi-ai/Haru-4B",

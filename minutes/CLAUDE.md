@@ -24,7 +24,7 @@ guarda de Host y `X-Minutes` como el Llavero); al terminar un resumen avisa por 
 **La consola de abajo** (desde el 2026-11-24; se abre y cierra con su botón en el pie, se maximiza y se arrastra como
 la de Sentinel): los registros de la grabación abierta, en pestañas. **Pasos** (`steps.log`): lo que hicieron frenar
 y resumir, con la hora de comienzo y de fin y el error si lo hubo; es lo que hay que mirar cuando «Frenar» tarda.
-**Transcripción** (`watch.log`, Whisper de fondo) y **Grabadora** (`recorder.log`, Minutes.app). Lo sirve
+**Transcripción** (`watch.log`, Cohere o Whisper de fondo) y **Grabadora** (`recorder.log`, Minutes.app). Lo sirve
 `GET /api/recordings/{id}/log` (el final de cada archivo, 64 KB). Los pasos los escribe `stepsLog` (`main.go`): mientras
 dura `stop` o `summarize`, lo que imprimen (`logw`) va a la terminal y al archivo.
 
@@ -173,7 +173,11 @@ resumen sale sin momentos en pantalla y sin levantar el modelo de visión.
 
 ## Cómo transcribe y cruza
 
-- **Whisper large-v3-turbo** (el del dictado del chat: `whisper-cli` sobre Metal), pedido al registro
+- **cohere-transcribe-2.0-nano** desde el 2026-12-10 (decisión de Miguel; `cohere.go`, por `lib/speech`:
+  [`speech/CLAUDE.md`](../speech/CLAUDE.md)): cada tramo con el tiempo de cada palabra, que se juntan en frases (corte
+  en «. ? !» o en una pausa de 1,2 s) y, las del sistema, guardan sus palabras para `splitBySpeaker`. ~0,2–0,7 s por
+  tramo con el modelo cargado. Si Cohere no está en la Mac, no carga o falla en un tramo, va Whisper.
+- **Whisper large-v3-turbo**, el respaldo (el del dictado del chat: `whisper-cli` sobre Metal), pedido al registro
   (`models/registry.json`, uso `minutes`). `watch` corre de fondo desde `start`, transcribe cada tramo cuando
   aparece y le pasa como `--prompt` lo último dicho. El texto llega ~15 s detrás de lo dicho.
 - **Lo que inventa Whisper:** con silencio escribe «Gracias.» o «Subtítulos…». Por eso un tramo con energía menor que

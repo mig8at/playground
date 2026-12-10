@@ -71,6 +71,39 @@
       "what": "minutes: quién habla cuándo en el audio de la reunión",
       "source": "minutes/diarize.py",
       "since": "2026-11-23"
+    },
+    {
+      "tool": "chat",
+      "model": "Ekam/Libra-TTS",
+      "files": [
+        "hub:Ekam/Libra-TTS",
+        "env:libra-tts"
+      ],
+      "what": "la voz de la videollamada y del ▶ de un mensaje (ElevenLabs de respaldo)",
+      "source": "chat/server/voice_local.go",
+      "since": "2026-12-10"
+    },
+    {
+      "tool": "chat",
+      "model": "CohereLabs/cohere-transcribe-2.0-nano",
+      "files": [
+        "hub:CohereLabs/cohere-transcribe-2.0-nano",
+        "env:cohere-asr"
+      ],
+      "what": "el dictado del chat cuando ya está cargado (Whisper de respaldo)",
+      "source": "chat/server/dictation.go",
+      "since": "2026-12-10"
+    },
+    {
+      "tool": "minutes",
+      "model": "CohereLabs/cohere-transcribe-2.0-nano",
+      "files": [
+        "hub:CohereLabs/cohere-transcribe-2.0-nano",
+        "env:cohere-asr"
+      ],
+      "what": "minutes: la transcripción con el tiempo de cada palabra (Whisper de respaldo)",
+      "source": "minutes/cohere.go",
+      "since": "2026-12-10"
     }
   ]
 }

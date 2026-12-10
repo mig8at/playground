@@ -129,6 +129,9 @@ path: ecommerce/server/testdata/tx-C9EB4CCBE833427692978EDE28379ADC.json
 gear
 # el dictado del chat: Whisper (whisper.cpp), ffmpeg y transcribir
 whisper ffmpeg transcribe
+# speech (2026-12-10): la voz y la transcripción locales. Libra-TTS y cohere-transcribe son nombres propios de modelos;
+# tts es text-to-speech; speakable y apocope son inglés (lo que se puede decir en voz alta; la apócope de «uno» → «un»)
+libra cohere tts speakable apocope
 # Sentinel: lo que entra por hora
 hourly
 # inglés que la vara no conoce: `hush` (callar), `pitch` (tono) y `analyser` (AnalyserNode de WebAudio, en británico)
