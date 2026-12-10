@@ -29,7 +29,7 @@ func TestBranches(t *testing.T) {
 	read := func() Repo {
 		r := Repo{Name: "mine", Path: l.mine}
 		status(context.Background(), &r)
-		branches(context.Background(), &r)
+		branches(context.Background(), &r, identity{Names: []string{"t"}})
 		return r
 	}
 	r := read()
@@ -69,5 +69,42 @@ func TestBranches(t *testing.T) {
 		if b.Name == "fix/history" {
 			t.Fatalf("fix/history ya entró a qa y sigue listada: %+v", b)
 		}
+	}
+
+}
+
+// TestBranchesMineAndMerged: sólo las ramas con commits tuyos sin mergear. Una de otro no sale; una que entró a la base
+// por un squash con su título más « (#N)» cuenta como terminada.
+func TestBranchesMineAndMerged(t *testing.T) {
+	l := newLab(t)
+	l.git(l.mine, "switch", "-q", "-c", "fix/mine", "--no-track", "origin/main")
+	l.commit(l.mine, "m.txt", "m\n")
+	l.git(l.mine, "switch", "-q", "-c", "fix/other", "--no-track", "origin/main")
+	l.write(l.mine, "o.txt", "o\n")
+	l.git(l.mine, "add", "o.txt")
+	l.git(l.mine, "-c", "user.name=Otra", "-c", "user.email=otra@x", "commit", "-q", "--author", "Otra <otra@x>", "-m", "de otra")
+	l.git(l.mine, "switch", "-q", "-c", "fix/squashed", "--no-track", "origin/main")
+	for i, body := range []string{"s\n", "s\ns2\n"} {
+		l.write(l.mine, "s.txt", body)
+		l.git(l.mine, "add", "s.txt")
+		l.git(l.mine, "commit", "-q", "-m", []string{"primero", "segundo"}[i])
+	}
+	l.git(l.mine, "switch", "-q", "main")
+	// el squash en GitHub: un commit con otro contenido y el título del PR, que lista los de la rama en el cuerpo
+	l.write(l.other, "s.txt", "s\ns2\nrevisado\n")
+	l.git(l.other, "add", "s.txt")
+	l.git(l.other, "commit", "-q", "-m", "fix: varias cosas (#12)\n\n* primero\n\n* segundo\n")
+	l.git(l.other, "push", "-q")
+	l.git(l.mine, "fetch", "-q")
+	l.git(l.mine, "merge", "-q", "--ff-only", "origin/main")
+
+	r := Repo{Name: "mine", Path: l.mine}
+	status(context.Background(), &r)
+	branches(context.Background(), &r, identity{Names: []string{"t"}})
+	if len(r.Branches) != 1 || r.Branches[0].Name != "fix/mine" {
+		t.Fatalf("ramas %+v", r.Branches)
+	}
+	if len(r.Done) != 1 || r.Done[0].Name != "fix/squashed" {
+		t.Fatalf("terminadas %+v", r.Done)
 	}
 }

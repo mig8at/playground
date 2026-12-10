@@ -7,23 +7,23 @@
 <template>
   <div class="nav-row repo-row" :class="{ on: selected }" role="button" tabindex="0" :title="tooltip"
        @click="$emit('select')" @keydown.enter="$emit('select')">
-    <span class="dot" :class="tone" aria-hidden="true"></span>
+    <span class="dot" :class="tone" :data-base="repo.trunk || null" aria-hidden="true"></span>
     <span class="repo-text">
       <span class="repo-name">{{ repo.name }}</span>
       <!-- La base del repo (la rama de la que se sacan las de trabajo), con su selector: el círculo lleno es la elegida
            (Miguel, 2026-12-10). Elegir otra CAMBIA el repo a esa base y la pone al día (POST /api/base), sin perder
            nada: si algo lo traba, no lo toca y lo dice en la fila. -->
       <span v-if="repo.trunk" class="base-pick">
-        <button type="button" class="base-chip mono" :class="{ 'no-pick': !canPick }" :disabled="!canPick || updating"
+        <button type="button" class="base-chip mono" :data-base="repo.trunk" :class="{ 'no-pick': !canPick }" :disabled="!canPick || updating"
                 :title="canPick ? `Base: ${repo.trunk}. Clic: cambiar de base (${repo.bases.join(', ')})` : `Base: ${repo.trunk}`"
                 :aria-expanded="open" @click.stop="toggle">
-          <span class="base-dot" aria-hidden="true"></span>{{ repo.trunk }}<span v-if="canPick" class="ui-icon base-caret" data-icon="down" aria-hidden="true"></span>
+{{ repo.trunk }}<span v-if="canPick" class="ui-icon base-caret" data-icon="down" aria-hidden="true"></span>
         </button>
         <span v-if="repo.branch && repo.branch !== repo.trunk" class="repo-branch mono on-work" :title="`el repo está en ${repo.branch}, que salió de ${repo.trunk}`">› {{ repo.branch }}</span>
         <span v-if="open" class="base-menu" role="menu" @click.stop>
           <button v-for="b in repo.bases" :key="b" type="button" role="menuitemradio" class="base-option" :aria-checked="b === repo.trunk"
                   @click="choose(b)">
-            <span class="base-radio" :class="{ on: b === repo.trunk }" aria-hidden="true"></span>
+            <span class="base-radio" :class="{ on: b === repo.trunk }" :data-base="b" aria-hidden="true"></span>
             <span class="mono">{{ b }}</span>
             <span v-if="b === 'main' && repo.bases.length > 1" class="base-hint">fix directo</span>
             <span v-else-if="b === repo.branch" class="base-hint">acá</span>
@@ -96,12 +96,14 @@ const action = computed(() => {
   return { icon: 'bottom', tone: '', emit: 'update', label: 'Traer y revisar', title: 'Al día. Clic: traer de GitHub y volver a mirar (si llegó algo, avanza)' }
 })
 
-// El color del punto: rojo si hay conflicto o falló la lectura; ámbar si está atrasado o trabado.
+/* El punto es el color de la BASE del repo (Miguel, 2026-12-10: qa naranja, develop azul, main verde; lab morado,
+ * staging turquesa): `data-base` en style.css. Sólo un conflicto o un error lo ponen rojo. Si se puede poner al día o
+ * no ya lo dicen el ícono de la derecha y las marcas ↓ ↑ ●. Sin base (un commit suelto): gris o ámbar. */
 const tone = computed(() => {
   const s = props.repo.sync
   if (s === 'conflict' || s === 'error') return 'bad'
-  if (['behind', 'diverged', 'blocked', 'gone', 'detached'].includes(s)) return 'warn'
-  return 'ok'
+  if (props.repo.trunk) return ''
+  return s === 'detached' ? 'warn' : ''
 })
 
 const resultText = computed(() => {

@@ -1,10 +1,40 @@
 {
-  "_note": "Las ramas base de cada repo: de las que se saca una rama de trabajo, en el orden del selector de la fila (Miguel, 2026-12-10). Un repo que no está acá usa `default`. De cada lista sólo cuentan las que existen en origin: un repo sin develop ofrece sólo main. main va al final: se arranca de ahí sólo para un fix directo. Se lee en cada escaneo: no hace falta reiniciar Muelle.",
-  "default": ["develop", "main"],
+  "_note": "Las ramas base de cada repo: de las que se saca una rama de trabajo, en el orden del selector de la fila (Miguel, 2026-12-10). Un repo que no está acá usa `default`. De cada lista sólo cuentan las que existen en origin: un repo sin develop ofrece sólo main. main va al final: se arranca de ahí sólo para un fix directo. Se lee en cada escaneo: no hace falta reiniciar Muelle. `me` son tus firmas en git (nombre o correo de autor): el árbol de ramas muestra sólo las que tienen commits tuyos sin mergear.",
+  "default": [
+    "develop",
+    "main"
+  ],
   "repos": {
-    "legacy-backend": ["qa", "lab", "develop", "main"],
-    "frontend-monorepo": ["qa", "lab", "develop", "main"],
-    "legacy-application": ["develop", "main"],
-    "creditop_mobile": ["main-pro", "main"]
+    "legacy-backend": [
+      "qa",
+      "lab",
+      "develop",
+      "main"
+    ],
+    "frontend-monorepo": [
+      "qa",
+      "lab",
+      "develop",
+      "main"
+    ],
+    "legacy-application": [
+      "develop",
+      "main"
+    ],
+    "creditop_mobile": [
+      "main-pro",
+      "main"
+    ]
+  },
+  "me": {
+    "names": [
+      "Miguel Ochoa",
+      "mig-creditop"
+    ],
+    "emails": [
+      "miguel@creditop.com",
+      "miguel.ochoa@creditop.com",
+      "mig-creditop@users.noreply.github.com"
+    ]
   }
 }

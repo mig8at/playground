@@ -295,7 +295,7 @@ func (s *scanner) scan(ctx context.Context) Scan {
 			c, cancel := context.WithTimeout(ctx, 20*time.Second)
 			defer cancel()
 			status(c, r)
-			branches(c, r)
+			branches(c, r, cfg.Me)
 		}(&repos[i])
 	}
 	wg.Wait()

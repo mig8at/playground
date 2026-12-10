@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -42,7 +43,7 @@ var baseOrder = []string{"qa", "lab", "develop", "main", "staging", "master"}
  *   3. history: la base contra la que tiene MENOS commits propios. Una rama sacada de qa tiene contra main sus commits
  *      más los de qa que main todavía no tiene; en empate (la base estaba igual en las dos), la del repo y después
  *      baseOrder. */
-func branches(ctx context.Context, r *Repo) {
+func branches(ctx context.Context, r *Repo, me identity) {
 	// Las bases candidatas: las de bases.json primero (su orden gana en un empate) y después las de integración. De las
 	// de bases.json quedan en r.Bases sólo las que existen en origin.
 	var bases []string
@@ -144,13 +145,18 @@ func branches(ctx context.Context, r *Repo) {
 		}
 		rw.Branch.How = how
 		rw.Branch.Ahead, rw.Branch.Behind = rw.ab[b][0], rw.ab[b][1]
+		mine := false
 		if rw.Ahead > 0 {
-			rw.Branch.Pending = pending(ctx, r.Path, rw.sha, "refs/remotes/origin/"+b)
+			rw.Branch.Pending, mine = pending(ctx, r.Path, rw.sha, "refs/remotes/origin/"+b, me)
 		}
-		// terminada: todo lo suyo ya está en la base (mergeada, o entró por squash o cherry-pick). La actual se muestra
-		// igual: es donde estás parado.
-		if rw.Pending == 0 && !rw.Current {
+		/* Sólo las TUYAS y SIN MERGEAR (Miguel, 2026-12-10: «sólo ramas de mi persona… que no se hayan mergeado a la
+		 * rama padre»). Terminada: todo lo suyo ya está en la base, se cuenta. De otro: no se muestra ni se cuenta. La
+		 * rama en la que está el repo, si no cumple, igual se ve en la fila («› rama»). */
+		if rw.Pending == 0 {
 			r.Done = append(r.Done, Done{Name: rw.Name, Date: rw.Date})
+			continue
+		}
+		if !mine {
 			continue
 		}
 		r.Branches = append(r.Branches, rw.Branch)
@@ -169,27 +175,104 @@ func contains(list []string, s string) bool {
 	return false
 }
 
-// pendingCache: `git cherry` por rama y base, guardado por sus commits (no cambia mientras no cambien). El escaneo corre
-// cada 30 s y una rama con 400 commits de base nuevos tarda ~0,3 s.
+// identity: tus firmas en git (bases.json, `me`). Un commit es tuyo si su correo o su nombre de autor está acá.
+type identity struct {
+	Names  []string `json:"names"`
+	Emails []string `json:"emails"`
+}
+
+func (id identity) owns(name, email string) bool {
+	for _, n := range id.Names {
+		if strings.EqualFold(n, name) {
+			return true
+		}
+	}
+	for _, e := range id.Emails {
+		if strings.EqualFold(e, email) {
+			return true
+		}
+	}
+	return false
+}
+
+type work struct {
+	pending int
+	mine    bool
+}
+
+// pendingCache: lo que falta entrar de cada rama, por sus commits y los de la base (no cambia mientras no cambien). El
+// escaneo corre cada 30 s; la primera vez, ~0,3 s por rama.
 var pendingCache sync.Map
 
-/* pending: cuántos commits de la rama NO están en la base, contando como «están» los que entraron con otro hash
- * (rebase, cherry-pick, o un squash de un solo commit): `git cherry` los marca con «-». Un squash de varios commits no
- * se reconoce así; si su rama en GitHub ya se borró, la fila lo dice (Gone). */
-func pending(ctx context.Context, dir, sha, base string) int {
+/* pending: cuántos commits de la rama NO entraron a la base, y si alguno de ésos es tuyo. Un commit «entró» si:
+ *   - está en la base con otro hash (rebase, cherry-pick, squash de un solo commit): `git cherry` lo marca con «-»;
+ *   - o la base tiene un commit con su mismo título: el squash de GitHub le agrega « (#N)», o lo lista en el cuerpo
+ *     («* título») cuando junta varios. Medido el 2026-12-10: fix/CORE-845-delegated-origination-no-fga-on-card entró
+ *     por el PR #1562 con cambios y `git cherry` lo daba por pendiente.
+ * Un squash con un título distinto a todos los commits de la rama no se reconoce. */
+func pending(ctx context.Context, dir, sha, base string, me identity) (int, bool) {
 	baseSHA, err := gitOut(ctx, dir, "rev-parse", base)
 	if err != nil {
-		return 0
+		return 0, false
 	}
-	key := dir + "\x00" + sha + "\x00" + strings.TrimSpace(baseSHA)
-	if n, ok := pendingCache.Load(key); ok {
-		return n.(int)
+	baseSHA = strings.TrimSpace(baseSHA)
+	key := dir + "\x00" + sha + "\x00" + baseSHA
+	if w, ok := pendingCache.Load(key); ok {
+		return w.(work).pending, w.(work).mine
 	}
 	out, err := gitOut(ctx, dir, "cherry", base, sha)
 	if err != nil {
-		return 0
+		return 0, false
 	}
-	n := strings.Count("\n"+out, "\n+ ")
-	pendingCache.Store(key, n)
-	return n
+	var shas []string
+	for _, line := range strings.Split(out, "\n") {
+		if c, ok := strings.CutPrefix(line, "+ "); ok {
+			shas = append(shas, strings.TrimSpace(c))
+		}
+	}
+	w := work{}
+	if len(shas) > 0 {
+		subjects := baseSubjects(ctx, dir, baseSHA)
+		log, _ := gitOut(ctx, dir, append([]string{"log", "--no-walk=unsorted", "--format=%s%x00%an%x00%ae"}, shas...)...)
+		for _, line := range strings.Split(log, "\n") {
+			f := strings.Split(line, "\x00")
+			if len(f) != 3 || subjects[normSubject(f[0])] {
+				continue
+			}
+			w.pending++
+			if me.owns(f[1], f[2]) {
+				w.mine = true
+			}
+		}
+	}
+	pendingCache.Store(key, w)
+	return w.pending, w.mine
+}
+
+var subjectsCache sync.Map
+
+var reTrailingPR = regexp.MustCompile(`\s*\(#\d+\)$`)
+
+func normSubject(s string) string {
+	return strings.ToLower(strings.TrimSpace(reTrailingPR.ReplaceAllString(strings.TrimSpace(s), "")))
+}
+
+// baseSubjects: los títulos de los últimos 6000 commits de la base, más las líneas «* …» de sus cuerpos (lo que lista un
+// squash de GitHub). ~70 ms en legacy-backend; en caché por el commit de la base.
+func baseSubjects(ctx context.Context, dir, baseSHA string) map[string]bool {
+	key := dir + "\x00" + baseSHA
+	if m, ok := subjectsCache.Load(key); ok {
+		return m.(map[string]bool)
+	}
+	m := map[string]bool{}
+	out, _ := gitOut(ctx, dir, "log", "--max-count=6000", "--format=%x01%s%n%b", baseSHA)
+	for _, line := range strings.Split(out, "\n") {
+		if s, ok := strings.CutPrefix(line, "\x01"); ok {
+			m[normSubject(s)] = true
+		} else if s, ok := strings.CutPrefix(strings.TrimSpace(line), "* "); ok {
+			m[normSubject(s)] = true
+		}
+	}
+	subjectsCache.Store(key, m)
+	return m
 }

@@ -15,6 +15,7 @@ import (
 type basesConfig struct {
 	Default []string            `json:"default"`
 	Repos   map[string][]string `json:"repos"`
+	Me      identity            `json:"me"` // tus firmas: el árbol muestra sólo las ramas con commits tuyos
 }
 
 // loadBases lee el archivo en cada escaneo (cambiarlo no pide reiniciar Muelle). Si falta o está roto: develop y main.
@@ -26,7 +27,7 @@ func loadBases(file string) basesConfig {
 			if len(read.Default) > 0 {
 				c.Default = read.Default
 			}
-			c.Repos = read.Repos
+			c.Repos, c.Me = read.Repos, read.Me
 		}
 	}
 	return c

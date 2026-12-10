@@ -29,8 +29,12 @@ cambia los archivos debajo: antes de mover uno, mirá cuándo se tocó (`git ref
   (ámbar), `↑N` si hay commits sin subir y `●N` si tiene archivos cambiados. El title de la fila dice el resto: contra
   qué rama de integración se mide (origin/qa si existe; si no develop, main, master), cuánto le falta de ella y cuándo
   se trajo de GitHub por última vez.
+- **El punto de la fila es el color de su BASE** (Miguel, 2026-12-10: «darle vida con los colores»): qa naranja, develop
+  azul, main verde (también master y main-pro), lab morado, staging turquesa; una base sin color, gris. Sólo un
+  conflicto o un error lo ponen rojo. Si se puede poner al día lo dicen el ícono de la derecha y las marcas ↓ ↑ ●, no
+  el punto. Los colores, en `style.css` (`[data-base]`).
 - **La base de cada repo, con su selector** (`server/base.go`, en la fila): la segunda línea de la fila es la base —la
-  rama de la que se sacan las de trabajo— con un círculo verde, y `› <rama>` si el repo está en una rama de trabajo. Un
+  rama de la que se sacan las de trabajo— en su color, sin otro punto, y `› <rama>` si el repo está en una rama de trabajo. Un
   clic abre las bases de ESE repo (el círculo lleno es la elegida) y **elegir otra cambia el repo**: `git switch` a esa
   base (la crea desde `origin/<base>` si no existe) y la avanza hasta origin, sólo hacia adelante (Miguel, 2026-12-10:
   «que pueda switchar cuál va a ser la rama base con la que voy a trabajar en ese repo»; eligió que cambie el repo, no
@@ -49,11 +53,17 @@ cambia los archivos debajo: antes de mover uno, mirá cuándo se tocó (`git ref
   rama se decide, en orden: **sigue a** `origin/<base>`; **su nombre termina** en `-<base>`; si no, **por su historia**:
   la base contra la que tiene menos commits propios (una rama de qa tiene contra main sus commits y los de qa que main
   no tiene). El title de la rama dice cuál regla fue.
-  - **Sólo se listan las que tienen algo que no entró a la base**, más la actual; las terminadas se cuentan en una línea
-    («30 ya están en qa», el title las nombra). «Entró» incluye lo que llegó con otro hash —squash de un commit,
-    cherry-pick, rebase—: `git cherry` lo marca, en caché por commit (~0,3 s por rama la primera vez). Medido el
-    2026-12-10: de 32 ramas de qa en legacy-backend quedaron 2; de 14 en frontend-monorepo, 3. Un squash de varios
-    commits no se reconoce así; si su rama en GitHub se borró, sale «borrada».
+  - **Sólo se listan las TUYAS y SIN MERGEAR** (Miguel, 2026-12-10: «sólo ramas de mi persona… que no se hayan
+    mergeado a la rama padre»). Tuya: al menos uno de sus commits sin mergear lleva una de tus firmas (`me` en
+    `bases.json`: «Miguel Ochoa» y «mig-creditop», con miguel@, miguel.ochoa@ y el noreply de GitHub). Las de otros no
+    se muestran ni se cuentan; la rama en la que está el repo igual se ve en la fila («› rama»).
+  - **Mergeada** es que cada commit suyo ya está en la base: con el mismo hash; con otro (rebase, cherry-pick, squash de
+    uno: `git cherry`); o **con su mismo título** —el squash de GitHub le agrega « (#N)», o lista los commits en el
+    cuerpo («* título»)—. Medido el 2026-12-10: `fix/CORE-845-delegated-origination-no-fga-on-card` entró por el PR
+    #1562 con cambios y `git cherry` la daba por pendiente. Las mergeadas se cuentan en una línea («32 ya están en qa»,
+    el title las nombra). En caché por commit: ~0,3 s por rama la primera vez, los títulos de la base ~70 ms. No se
+    reconoce un squash cuyo título no coincida con ninguno de la rama. Con eso, en legacy-backend (qa) queda 1 rama de
+    33, y en frontend-monorepo (qa) 2 de 14.
   - `↑N` son sus commits que no están en la base; a la derecha, la edad de su último commit.
   - **Un clic en una rama** elige el repo y deja `git switch <rama>` en su consola, **sin Enter**.
 - **Un clic en un repo** lo elige: el editor muestra su estado y abajo se trae su consola (la que ya estaba abierta ahí, o
