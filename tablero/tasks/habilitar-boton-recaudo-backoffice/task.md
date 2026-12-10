@@ -12,29 +12,34 @@ jira_title: "Habilitar el botón de recaudo desde el backoffice"
 
 - [x] Ubicar en `main` qué es hoy el «botón de recaudo» y cómo se apaga — es «Registrar pago» del portal de
   comercio, y hay DOS mecanismos (ver «Dónde se toca»).
-- [ ] Confirmar con Viviana qué botón es y a quién se le apaga; termina cuando contesta las preguntas de abajo.
-  Depende de: Viviana Gómez — qué botón, a quién, qué es «canal», quién lo administra.
-- [ ] Comprobar en dev que el interruptor «Habilitar recaudo» del backoffice nuevo (Comercio → Entidades →
-  Comportamiento) ya existe y esconde «Registrar pago»; termina con la corrida anotada en la pila.
-- [ ] Elegir el camino (A, B o C de «Cómo se ataca») con Oscar cuando Viviana conteste.
-  Depende de: Oscar Rincón — visto bueno del alcance.
+- [x] Confirmar con Viviana qué botón es y a quién se le apaga — contestó el 2026-12-10 (ver «Lo que dijo Viviana»):
+  «Registrar pago», por **punto de venta**, el canal es el tipo de sede, lo piden los comercios y lo manejan los KAM.
+- [ ] Cerrar con Viviana las dos dudas que quedan; termina cuando contesta.
+  Depende de: Viviana Gómez — qué sede manda (la del crédito o la del asesor) y si se apaga sede por sede o por canal.
+- [ ] Visto bueno de Oscar al diseño «un interruptor por sede» antes de tocar los repos.
+  Depende de: Oscar Rincón — alcance y los tres PR.
 - [ ] Llevar a `knowledge/` cómo se decide si un comercio ve «Registrar pago» (permiso, lista de comercios,
   `enable_collection`): hoy ningún tema lo cuenta.
 
-### Preguntas para Viviana
+### Lo que dijo Viviana (Slack, 2026-12-10 12:24)
 
-1. **¿Qué botón es?** Suponemos «Registrar pago» en el detalle de un crédito CreditopX del portal del comercio (el
-   asesor recibe la plata en caja y la registra). ¿Es ése, o es «Enviar link de pago», o el pago que hace el cliente
-   desde la app?
-2. **¿A quién se le apaga?** Lo que Tecnología hizo con Minca el 2026-12-07 se lo quitó sólo a los **asesores
-   comerciales**: el administrador del comercio lo sigue viendo. ¿Así lo quieren, o apagado para todo el comercio?
-3. **¿Qué es el «canal» del comercio?** Hoy un comercio no tiene un campo «canal». Lo más probable, según Miguel, es
-   el **modelo de negocio** (riel): agregador, CreditopX, cupo rotativo u originación delegada. Otras lecturas: la
-   **entidad** con la que vende (el interruptor existente va por comercio × entidad), el **medio de pago** («Caja
-   comercio», «Cajas» de Pullman, PSE) o el **canal de venta** (asesor, autogestión, ecommerce, QR). A Viviana se le
-   pregunta en términos de negocio, sin nombres técnicos.
-4. **¿Quién lo administra?** ¿Qué rol del backoffice (KAM, operaciones, cartera) puede prenderlo y apagarlo?
-5. ¿Hay más comercios, además de Minca, que lo estén pidiendo?
+Se le preguntó en términos de negocio, sin nombres técnicos.
+
+1. **Qué botón:** el de registrar un pago que el cliente hace en el punto de venta. Es «Registrar pago».
+2. **A quién:** «se prende y se apaga para puntos de venta dentro del comercio». O sea, por **sede**
+   (`allied_branches`), no por perfil de usuario ni por entidad.
+3. **Canal:** «punto de venta, ecommerce o venta asistida». No es el riel: es el **tipo de sede**, que ya existe
+   (`allied_branches.point_of_sale_type`: `physical`, `assisted_sale`, `both`; la sede ecommerce se reconoce por su
+   credencial en `allied_ecommerce_credentials`, a propósito sin columna propia).
+4. **Por qué:** lo indica el comercio. No hay una regla de negocio detrás: es una preferencia de cada comercio.
+5. **Quién:** los KAM.
+
+### Lo que queda por preguntarle
+
+1. Si un crédito se sacó en una sede y el cliente va a pagar a otra, ¿qué sede manda: la del crédito o la del asesor
+   que recibe la plata?
+2. ¿Basta con prenderlo y apagarlo sede por sede, o quieren apagarlo de una vez para todas las sedes de un canal
+   (por ejemplo, todas las ecommerce del comercio)?
 
 ## Objetivo
 
@@ -81,7 +86,27 @@ En prod sólo 13 de 1.716 pares lo tienen apagado, **ninguno CreditopX**: nadie 
 
 ## Cómo se ataca
 
-Hasta que Viviana conteste, son tres caminos según lo que quiera. Cada uno se entrega solo.
+**Con lo que dijo Viviana, el camino es D** (abajo): un interruptor por sede. A, B y C quedan como lo que se evaluó.
+
+**D. Un interruptor «Registrar pagos» por sede, editable por los KAM en el backoffice.**
+
+Medido en prod el 2026-12-10: las sedes de comercios con CreditopX son 846 físicas (114 comercios), 6 de venta
+asistida, 34 ecommerce y 61 sin tipo; ninguna `both`. Los 64.413 pagos registrados son de solicitudes con sede
+(`user_requests.allied_branch_id`): la sede del crédito siempre se conoce.
+
+1. Back (legacy-backend, módulo Backoffice): una columna en `allied_branches` (booleana, prendida por defecto, para
+   que nada cambie al migrar) que se lee y se escribe en la sección de sedes, como `point_of_sale_type`
+   (`MerchantSectionsService` / `MerchantSectionsWriterService`, `UpdateBranchRequest`), con la auditoría del resto
+   de las escrituras del backoffice. Limitado al rol de KAM si el backoffice ya distingue roles (por verificar).
+2. Portal (legacy-application): `canRegisterPayment` mira también el interruptor de la sede **al pintar**, en los dos
+   controladores que ya mandan `enableCollection`. El cambio se ve en la siguiente carga, sin desplegar.
+3. Front del backoffice (frontend-monorepo): el interruptor en la ficha de cada sede, con el tipo de sede a la vista.
+4. Minca: lo de los comerciales (`creditop_x_allieds_without_comercial_payments`) es otra cosa —por perfil, no por
+   sede— y se deja como está; se avisa a Oscar por si quieren pasarlo también al backoffice.
+
+Un PR por repo: legacy-backend, legacy-application y frontend-monorepo.
+
+Los caminos que se plantearon antes de la respuesta:
 
 **A. Ya existe: usar «Habilitar recaudo» (si el botón se apaga para todo el comercio, por entidad).**
 1. Comprobar en dev que el interruptor está en el backoffice nuevo y que, apagado, «Registrar pago» desaparece en las
@@ -108,6 +133,9 @@ Es más grande: se dimensiona si Viviana lo confirma.
 Un PR por repo con todo lo de la tarea (regla del equipo): B toca legacy-backend, legacy-application y frontend-monorepo.
 
 ## Lo que se evaluó y NO se eligió
+
+**A, B y C.** «Habilitar recaudo» (A) va por comercio × entidad, no por sede; el caso Minca (B) va por perfil; el medio
+de pago (C) no es el canal del que habla Viviana.
 
 **Que el backoffice escriba directo el setting y los permisos de Spatie.** Repite la regla de `CreditopXMerchantAccess`
 en el otro monolito y el portal no se entera hasta que vence su caché de permisos: no cumple «sin despliegues ni
@@ -143,26 +171,27 @@ en el backoffice y ver que «Registrar pago» desaparece en el portal con el ase
 ## Tarea (publicable)
 
 ## En una línea
-El equipo de operaciones prende o apaga el botón de registrar pagos de un comercio desde el backoffice, sin pedírselo a
-Tecnología.
+Los KAM prenden o apagan el botón de registrar pagos de cada punto de venta de un comercio desde el backoffice, sin
+pedírselo a Tecnología.
 
 ## Por qué
 Hoy quitarle a un comercio la opción de registrar pagos en caja pide un cambio que sólo hace Tecnología (pasó con Minca
 el 7 de diciembre). Cada caso espera a que alguien de Tecnología lo ejecute.
 
 ## Qué cambia
-En la ficha del comercio del backoffice aparece la opción de habilitar o deshabilitar el registro de pagos. Al
-apagarla, el botón «Registrar pago» deja de verse en el portal del comercio, sin desplegar nada.
+En cada punto de venta del comercio, en el backoffice, aparece la opción de habilitar o deshabilitar el registro de
+pagos. Al apagarla, el botón «Registrar pago» deja de verse en el portal del comercio para ese punto de venta, sin
+desplegar nada.
 
 ## Alcance
-Por definir con operaciones: si aplica a todos los usuarios del comercio o sólo a los asesores, y qué es el «canal».
-No incluye el pago del cliente por la app ni por link.
+Se prende y se apaga por punto de venta del comercio: tienda física, venta asistida o ecommerce. Lo manejan los KAM, a
+pedido de cada comercio. No incluye el pago del cliente por la app ni por link.
 
 ## Criterios de aceptación
 - Un usuario autorizado del backoffice cambia la opción y queda registrado quién y cuándo.
 - Con la opción apagada, los usuarios afectados del comercio no ven «Registrar pago»; con la opción prendida, sí.
-- El cambio en un comercio no afecta a otro.
+- El cambio en un punto de venta no afecta a los otros del mismo comercio ni a otros comercios.
 - El comercio que hoy la tiene apagada sigue igual después del cambio.
 
 ## Dependencias / contraparte
-Viviana Gómez (alcance y canal) y Oscar Rincón (visto bueno).
+Viviana Gómez (alcance) y Oscar Rincón (visto bueno).
