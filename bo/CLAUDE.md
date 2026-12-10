@@ -84,7 +84,8 @@ El archivo ([`examples/merchant.json`](examples/merchant.json)); sólo `merchant
 | `merchant` | `name` (o `id` de uno que existe); para crearlo, además `country`, `industry`, `size`, `nit`. Opcionales: `description`, `logo` (ruta a un archivo, relativa al JSON) |
 | `lenders` | lista de `{"lender": id o nombre, "costs": {admin_pct, admin_fixed, iva, commission, life_pct, life_fixed, guarantee_pct}, "credential": {"campo": "@env:VARIABLE"}}` |
 | `branches` | lista de `{"name", "type": physical\|assisted_sale\|both, "city", "address", "whatsapp", "phone", "storefront", "lenders"}`; `lenders` es `"all"` (por defecto: las del archivo), `"none"` o una lista |
-| `test_advisor` | `true` (por defecto), `false`, o `{"address", "lenders"}`. A su punto de venta, que nace sin dirección, le pone la del primer pdv del archivo |
+| `ecommerce` | lista de `{"name", "url", "platform": vtex\|shopify\|woocommerce\|custom}` (WooCommerce, además `customer_key` y `customer_secret` como `@env:VARIABLE`). Crea el pdv `Ecommerce-<nombre>` con las entidades del comercio; el token va al portapapeles |
+| `test_advisor` | `true` (por defecto), `false`, o `{"address", "lenders"}`. A su punto de venta, que nace sin dirección, le pone la del primer pdv del archivo, y al prenderle las entidades lo siembra |
 | `flags` | `{"clave": true\|false}`. Para un comercio nuevo, los dos de F-252 |
 | `datacredito` | `{"frequency": "always"\|"never"\|N, "trigger": "derived"}` |
 | `extras` | `{"device_locking": true\|false, "days_past_due": N, "tenant": "@env:VARIABLE"}` |
@@ -163,6 +164,7 @@ escritura va por la misma lógica que la pantalla, en vez de un `INSERT` o un `U
 | lo que hacés | admin viejo | backoffice | `bo` |
 |---|---|---|---|
 | un comercio nuevo, para una prueba o porque llegó uno | Comercios (`/aliados`) | Comercios → Crear, y la salud | `bo apply <archivo>` (o `merchant setup`); `merchant health` dice qué falta y con qué comando |
+| una tienda (ecommerce) de un comercio | Comercios: pestaña ecommerce | Comercio → Ecommerce | `ecommerce create <comercio> --name … --url … --platform vtex` · `ecommerce list`; o la clave `ecommerce` del archivo |
 | sumarle entidades a un comercio o a un pdv | Comercios: entidades y edición del pdv | Comercio → Entidades · Activaciones | `lender add` · `activation set <comercio> <entidad> <pdv…\|all> on` · `lender remove` |
 | un asesor de un comercio | Comercios: usuarios comerciales | Comercio → Usuarios | `user create <comercio> --name … --branch <pdv>` · `user list`; el de prueba, `test-advisor create` |
 | una entidad nueva de un riel | Entidades (`/entidades`) | Entidades → Nueva, y su ficha | `lender create <archivo>` ([`examples/lender.json`](examples/lender.json)) · `lender info` · `lender find` |
@@ -176,7 +178,7 @@ escritura va por la misma lógica que la pantalla, en vez de un `INSERT` o un `U
 | cualquier otra ruta | — | — | `bo get <ruta>` para leer · `bo call PUT <ruta> --body archivo.json` para escribir, con la misma guarda |
 
 Lo que el backoffice tiene y `bo` todavía no (se llega con `get`/`call`): de Usuarios, los documentos, las respuestas de
-centrales y la validación manual; las tiendas de un comercio (`merchants/{m}/ecommerce`) y el detalle de una solicitud
+centrales y la validación manual; el detalle de una solicitud
 (`applications/{id}`, con perfilamiento y actividad). Para repetir una prueba sigue siendo `bin/pg admin client-disable`.
 
 **Los códigos de un cliente** (`bo client otps`). Junta dos fuentes, como la pantalla: la base (tabla `otps`, con el
@@ -190,6 +192,9 @@ la última solicitud trajo sus dos códigos de la base y diez envíos del otp-se
 Lo que el backoffice NO tiene, entre sus áreas de `main` (applications, commands, flag-catalog, integrations, lenders,
 merchants, staff, users…): la cartera de créditos CreditopX («Créditos de consumo» del admin viejo: pagos, plazos,
 anulaciones, condonaciones). Eso sigue en el admin viejo.
+
+**Un comercio de prueba entero con su entidad** (sede física, tienda, asesor y una CreditopX nueva): los archivos y los
+comandos de QA están en [`examples/qa-prueba/`](examples/qa-prueba/README.md), ensayados en local hasta un caso en 11.
 
 **Una entidad nueva por archivo** (`bo lender create`). Lleva los datos del catálogo, que piden la pantalla y
 `CreateLenderRequest` (`name`, `rt`, `country`, `url`, `logo`, `fees`, `rate`, `min_amount`, `max_amount`; en los rieles

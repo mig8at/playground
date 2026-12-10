@@ -26,6 +26,7 @@ type boSpec struct {
 	Merchant    boSpecMerchant     `json:"merchant"`
 	Lenders     []boSpecLender     `json:"lenders,omitempty"`
 	Branches    []boSpecBranch     `json:"branches,omitempty"`
+	Ecommerce   []boSpecEcommerce  `json:"ecommerce,omitempty"`
 	TestAdvisor *boSpecAdvisor     `json:"test_advisor,omitempty"`
 	Flags       map[string]bool    `json:"flags,omitempty"`
 	Datacredito *boSpecDatacredito `json:"datacredito,omitempty"`
@@ -197,7 +198,12 @@ func boCheckSpec(s *boSpec, dir string, skipSecrets bool) error {
 			bad = append(bad, fmt.Sprintf("test_advisor.lenders: %v", err))
 		}
 	}
+	storeBad, storeEnvs := boCheckEcommerce(s.Ecommerce)
+	bad = append(bad, storeBad...)
 	var missing []string
+	if !skipSecrets {
+		missing = append(missing, storeEnvs...)
+	}
 	needEnv := func(v string) {
 		if name, ok := strings.CutPrefix(v, "@env:"); ok && os.Getenv(name) == "" {
 			missing = append(missing, name)
@@ -386,7 +392,7 @@ func boApplySpec(c *bo.Client, s boSpec, dir string, dry, skipSecrets bool) erro
 	}
 	p.ids = strconv.Itoa(p.id)
 
-	steps := []func(boSpec) error{p.branches, p.lenders, p.advisor, p.activations, p.flags, p.datacredito, p.logo, p.extras}
+	steps := []func(boSpec) error{p.branches, p.lenders, p.ecommerce, p.advisor, p.activations, p.flags, p.datacredito, p.logo, p.extras}
 	for _, step := range steps {
 		if err := step(s); err != nil {
 			return err
@@ -438,6 +444,12 @@ func (p *boApply) planNew(s boSpec) {
 		}
 		if len(l.Credential) > 0 && !p.skipSecrets {
 			say("credencial de %s: %s (valores no se muestran)", boRef(l.Lender), strings.Join(boSortedKeys(l.Credential), ", "))
+		}
+	}
+	if len(s.Ecommerce) > 0 {
+		p.section("3b · tiendas")
+		for _, e := range s.Ecommerce {
+			say("crear la tienda «%s» (%s · %s)", e.Name, e.Platform, e.URL)
 		}
 	}
 	p.section("4 · asesor de prueba")
@@ -818,6 +830,23 @@ func (p *boApply) activations(s boSpec) error {
 			return err
 		}
 	}
+	// El pdv del asesor de prueba nace sin entidades, y prenderlas no le copia las reglas base: sin sembrarlo, la salud
+	// marca «Sin reglas de DataCrédito» (medido el 2026-12-10 con el comercio 555). La siembra no duplica.
+	seed := map[string]bool{}
+	for _, bs := range turnOn {
+		for _, b := range bs {
+			n, _ := strconv.Atoi(b)
+			if boIsFake(branchName[n]) {
+				seed[b] = true
+			}
+		}
+	}
+	if len(seed) > 0 {
+		branches := boSortedKeys(seed)
+		if err := p.do("sembrar las reglas base en el pdv del asesor de prueba", "branch seed", append([]string{p.ids}, branches...), nil, nil); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 
@@ -1079,8 +1108,34 @@ func boExportCmd(c *bo.Client, a boArgs) error {
 		return err
 	}
 	advisor := &boSpecAdvisor{Create: bo.Truthy(bo.Get(td, "testAdvisor", "exists"))}
+	// Las tiendas salen aparte: su pdv lo crea la tienda, no se crea como un pdv más. Las del asesor de prueba no.
+	ed, err := get("/ecommerce")
+	if err != nil {
+		return err
+	}
+	storeBranch := map[int]bool{}
+	platformName := map[int]string{}
+	for k, v := range boPlatforms {
+		platformName[v] = k
+	}
+	for _, r := range bo.List(bo.Get(ed, "ecommerce", "rows")) {
+		storeBranch[bo.Num(r["branchId"])] = true
+		name := strings.TrimPrefix(bo.Str(r["branchName"]), "Ecommerce-")
+		if boIsFake(name) {
+			continue
+		}
+		e := boSpecEcommerce{Name: name, URL: bo.Str(r["url"]), Platform: platformName[bo.Num(r["typeId"])]}
+		if bo.Truthy(r["hasCustomerKey"]) {
+			e.CustomerKey, e.CustomerSecret = "@env:WOO_CUSTOMER_KEY", "@env:WOO_CUSTOMER_SECRET"
+			note("la tienda «" + name + "» sale con sus llaves sin valor: exportá WOO_CUSTOMER_KEY y WOO_CUSTOMER_SECRET, o aplicá con --skip-secrets")
+		}
+		s.Ecommerce = append(s.Ecommerce, e)
+	}
 	for _, b := range branches {
 		name := bo.Str(b["name"])
+		if storeBranch[bo.Num(b["id"])] {
+			continue
+		}
 		if boIsFake(name) {
 			if name == bo.Str(bo.Get(td, "testAdvisor", "branchName")) {
 				advisor.Address = bo.Str(b["address"])

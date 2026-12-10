@@ -62,8 +62,14 @@ jira_title: ""
   propósito, quedó pendiente y lo cerró `device retry … release`.
 - [x] Los clientes: `client find|show|otps|otp-reveal` (buscar por cédula, nombre, celular o correo; sus solicitudes;
   sus códigos de la base y del otp-service, con el cupo). Probado en local y leyendo en dev; `otp-reveal` sin probar.
-- [ ] Lo que el backoffice tiene y `bo` todavía no: de Usuarios, documentos, centrales y validación manual; las tiendas de
-  un comercio (`ecommerce`) y `superadmin list|create`.
+- [x] Un comercio de prueba para QA con sede física, tienda VTEX, asesor y su entidad CreditopX nueva: `ecommerce
+  list|create` (y la clave `ecommerce` de `apply`), y `apply` siembra el pdv del asesor. Ensayado en local: entidad 221,
+  comercio 555 en 26/26 y su caso en 11 (solicitud 468547); el 556 salió 26/26 con un solo `apply`. Los archivos y los
+  comandos de QA, probados en seco contra dev: bo/examples/qa-prueba/.
+- [ ] Correr en QA los comandos de bo/examples/qa-prueba/ y un caso con la entidad nueva (¿firma sin proyecto del
+  pdf-mapper?). Depende de: Miguel — exportar la variable y correrlos.
+- [ ] Lo que el backoffice tiene y `bo` todavía no: de Usuarios, documentos, centrales y validación manual; y
+  `superadmin list|create`.
 - [ ] Recetas que juntan varios: `bo merchant setup --lender <id>`, un comercio de prueba listo para originar, con sus
   flags y su asesor. Termina cuando reproduzca CeluTest en un solo comando.
 

@@ -226,4 +226,4 @@ json: cmd/pg/backoffice.go sin_puntos_de_venta sin_entidades lender_fuera_del_co
 json: cmd/pg/backoffice_config.go configuraciones
 # bo: los rieles, el corte y la validación de identidad de una entidad (inglés o nombres propios de proveedores) y los
 # campos de la API del backoffice (LenderConfig, el simulador de reglas, las solicitudes)
-originator disbursement premium biweekly monthly ado crosscore evidente superadmin seniority inquiries ratings residence
+originator disbursement premium biweekly monthly ado crosscore evidente superadmin seniority inquiries ratings residence woocommerce
