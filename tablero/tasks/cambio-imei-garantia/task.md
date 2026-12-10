@@ -102,13 +102,9 @@ ramas: legacy-backend:CORE-654, frontend-monorepo:CORE-654, merchant-gateways:CO
   se cambia hasta que se active» y el caso se resuelve a mano. Depende de: producto — dejarlo así, o cambiarlo igual y
   liberar el anterior con `reason=SOLD_FOR_CASH` (en Idle con cola la plataforma contesta `DEVICE_INVALID_STATE`: está
   por verse si con el motivo pasa).
-- [ ] Con el código equivocado, que la pestaña muestre el error en el acto ([#1720](pr:frontend-monorepo#1720)
-  contra qa y [#1721](pr:frontend-monorepo#1721) contra lab, pasados por Goldfish; falta mergearlos y probarlo en el
-  navegador del backoffice de desarrollo): con un 4xx que el backend explica
-  (`otp_invalid`, `otp_expired`, `not_pending`), apagar «Cambiando…» sin las lecturas de recuperación, y pintar pasos en
-  curso sólo cuando el cambio ya pasó a `processing` (frontend-monorepo, `DeviceSwapSection` y `flowOf`). Lo vio Duncan
-  en qa el 2026-12-10 (ver la pila). Termina con el código equivocado mostrando el error sin el flujo en curso.
-  Depende de: quien revise los PRs del front — aprobar y mergear #1720 y #1721.
+- [x] Con el código equivocado, la pestaña muestra el error apenas contesta el servidor y no pinta el flujo en curso
+  ([#1720](pr:frontend-monorepo#1720) en qa y [#1721](pr:frontend-monorepo#1721) en lab, mergeados): probado en el
+  backoffice de desarrollo con el cambio 10 de la 505621 (ver la pila).
 - [ ] Mostrarle la pestaña a Joel y ajustar la forma si la quiere distinta.
   Depende de: Joel — su visto bueno.
 - [ ] Pedir el permiso nuevo en `authz-policies` y las rutas en el API gateway (infrastructure); termina con las
