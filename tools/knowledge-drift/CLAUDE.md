@@ -73,7 +73,10 @@ tiene, de a montones y con caché.**
 - **SSH puede no entrar** (2026-11-24: entraba una llave personal sin acceso a la org y el fetch fallaba con «Repository
   not found» mientras `check` decía «al día» leyendo main viejo). Los clones sólo-main van por HTTPS con la sesión de
   `gh` (config local de cada clon: `url.https://github.com/Creditop-SAS/.insteadOf` y `credential.helper` de `gh`), y
-  `cmd/knowledge fetch` reintenta así si un clon nuevo no lo tiene. Un fetch que falla corta la corrida: nunca se mide
+  `cmd/knowledge fetch` reintenta así si un clon nuevo no lo tiene: le escribe esa config y vuelve a traer. ⚠ Tiene que
+  quedar en el clon: hasta el 2026-12-10 el reintento la pasaba con `git -c`, y así git no reescribe la URL (medido con
+  `GIT_TRACE`: seguía por SSH); no se notaba porque 36 de 38 clones ya la tenían escrita y los otros 2 usan la URL en
+  minúsculas (`creditop-sas`), que la regla global a SSH no toca. Un fetch que falla corta la corrida: nunca se mide
   contra main viejo.
 
 Después van `make knowledge-check` y `make knowledge-test`. **La verificación independiente de los textos reescritos

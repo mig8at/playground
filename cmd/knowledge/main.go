@@ -111,7 +111,6 @@ func run(args []string) int {
 				fmt.Printf("  · %s: sin clon en main_clones, no se toca (%s)\n", alias, dir)
 				continue
 			}
-			var viaGH []string
 			/* Con tope: el 2026-11-25 un fetch de form-service quedó 3,5 h colgado en una conexión HTTPS muerta (la Mac
 			 * durmió) y el vigía de Knowledge no volvió a mirar main en toda la noche. 3 minutos por repo como máximo, y
 			 * git corta si la conexión baja de 1 KB/s durante 60 s. */
@@ -124,15 +123,11 @@ func run(args []string) int {
 				return cmd
 			}
 			out, err := git("-C", dir, "fetch", "-q", "origin").CombinedOutput()
-			if err != nil {
+			if err != nil && httpsViaGH(dir) {
 				/* Por SSH puede entrar una llave de otra cuenta de GitHub sin acceso a la org (2026-11-24: la personal,
-				 * con «Repository not found»): reintenta por HTTPS con la sesión de `gh`, sólo para este comando. */
-				viaGH = []string{
-					"-c", "url.https://github.com/Creditop-SAS/.insteadOf=git@github.com:Creditop-SAS/",
-					"-c", "credential.https://github.com.helper=",
-					"-c", "credential.https://github.com.helper=!gh auth git-credential",
-				}
-				out, err = git(append(viaGH, "-C", dir, "fetch", "-q", "origin")...).CombinedOutput()
+				 * con «Repository not found»). httpsViaGH le deja al clon la regla para ir por HTTPS con la sesión de `gh`
+				 * y se reintenta igual. */
+				out, err = git("-C", dir, "fetch", "-q", "origin").CombinedOutput()
 			}
 			if err != nil {
 				bad++
@@ -141,9 +136,10 @@ func run(args []string) int {
 			}
 			/* Los clones sólo-main son parciales (`blob:none`): el primer `git grep` sobre main baja el contenido de los
 			 * archivos de a uno y tardaba ~24 s por búsqueda en Wally. Se baja acá, una vez, con una búsqueda que no
-			 * encuentra nada; después cada búsqueda tarda centésimas. Va por el mismo camino que el fetch: si el
-			 * contenido no baja, `check` da por perdidas fuentes que siguen en main (343 el 2026-11-24). */
-			_ = git(append(viaGH, "-C", dir, "grep", "-q", "-F", "-e", "knowledge fetch: texto que no existe en ningún repo", "FETCH_HEAD")...).Run()
+			 * encuentra nada; después cada búsqueda tarda centésimas. Va por el mismo camino que el fetch (origin, con la
+			 * regla del clon): si el contenido no baja, `check` da por perdidas fuentes que siguen en main (343 el
+			 * 2026-11-24). */
+			_ = git("-C", dir, "grep", "-q", "-F", "-e", "knowledge fetch: texto que no existe en ningún repo", "FETCH_HEAD").Run()
 			head, _ := exec.Command("git", "-C", dir, "log", "-1", "--format=%h · %cr", "FETCH_HEAD").Output()
 			fmt.Printf("  ✓ %s · %s\n", alias, strings.TrimSpace(string(head)))
 		}
@@ -251,4 +247,34 @@ func run(args []string) int {
 		return 2
 	}
 	return 0
+}
+
+/* httpsViaGH deja en el `.git/config` de un clon de main la regla para que GitHub se lea por HTTPS con la sesión de `gh`
+ * (la misma que ya tenían 36 de los 38 clones el 2026-12-10) y dice si cambió algo, o sea si vale la pena reintentar.
+ *
+ * ⚠ Tiene que quedar escrita en el clon: pasada con `-c` (o por GIT_CONFIG_COUNT) git la lista pero no reescribe la URL
+ * (medido el 2026-12-10 con `remote get-url` y GIT_TRACE en git 2.50: seguía yendo por SSH). El rodeo anterior la pasaba
+ * con `-c` y nunca salió por HTTPS; no se notaba porque los clones ya traían la regla. Escrita en el clon también la
+ * usa la bajada del contenido de los archivos (el clon es parcial y la pide a origin), que una URL suelta no cubre. */
+func httpsViaGH(dir string) bool {
+	const rule = "url.https://github.com/Creditop-SAS/.insteadOf"
+	const helper = "credential.https://github.com.helper"
+	raw, _ := exec.Command("git", "-C", dir, "config", "--local", "--get", "remote.origin.url").Output()
+	if !strings.Contains(strings.ToLower(string(raw)), "github.com") {
+		return false
+	}
+	changed := false
+	if exec.Command("git", "-C", dir, "config", "--local", "--get", rule).Run() != nil {
+		for _, prefix := range []string{"git@github.com:Creditop-SAS/", "git@github.com-mig:Creditop-SAS/"} {
+			_ = exec.Command("git", "-C", dir, "config", "--local", "--add", rule, prefix).Run()
+		}
+		changed = true
+	}
+	if out, _ := exec.Command("git", "-C", dir, "config", "--local", "--get-all", helper).Output(); !strings.Contains(string(out), "gh auth git-credential") {
+		// un helper vacío primero borra los que vienen de afuera (el llavero de macOS); después, el de gh
+		_ = exec.Command("git", "-C", dir, "config", "--local", "--add", helper, "").Run()
+		_ = exec.Command("git", "-C", dir, "config", "--local", "--add", helper, "!gh auth git-credential").Run()
+		changed = true
+	}
+	return changed
 }
