@@ -37,9 +37,19 @@ try{const p=await nav.abrir('http://localhost:5181/ciudad?lugar=bogota&jugadores
   const te=L.find(l=>l.w.parte==='techo'),[tx,ty]=pant(te),n1=d.obra.n;d.OBRA.herramienta.value='balde';d.OBRA.pincel.value=7;E('pointerdown',tx,ty);E('pointerup',tx,ty);${W(300)}o.balde=d.obra.n-n1;o.techo=te.L.cols*te.L.rows;d.OBRA.herramienta.value='lapiz';
   // (la rueda acerca)
   const d0=d.OBRA.en.dist0;for(let k=0;k<6;k++){cv.dispatchEvent(new WheelEvent('wheel',{deltaY:-100,clientX:R.left+tx,clientY:R.top+ty,bubbles:true,cancelable:true}));${W(20)}}o.rueda=+(d.orbitaDe().dist/d0).toFixed(2);
+  // (EL BALDE RESPETA EL CONTORNO —2026-12-10, Miguel: «hago una circunferencia con el lápiz y quiero rellenar todo el fondo»—: sobre el techo
+  // ya lleno, un círculo cerrado con la punta de 1 y a saltos grandes del puntero —el trazo queda en diagonal, píxeles que sólo se tocan por la
+  // esquina—, y el balde en su medio llena sólo adentro: rellena por los cuatro lados, no por las diagonales)
+  {const ro=L.find(l=>l.w.parte==='techo'),Z=d.OBRA.en.Z,cnt=k=>{let n=0;for(let f=0;f<ro.L.rows;f++)for(let c=0;c<ro.L.cols;c++)if(d.OBRA.en.g.d[(ro.parte.f0+f)*Z.cols+ro.parte.c0+c]===k)n++;return n;},[cx,cy]=pant(ro),N=28,en=(x,y)=>d.OBRA.bajo({clientX:R.left+x,clientY:R.top+y})?.l===ro;
+   let rr=0;for(const r of [90,60,40,25])if(!rr&&en(cx,cy)&&Array.from({length:N},(_,k)=>en(cx+r*Math.cos(k/N*6.283),cy+r*Math.sin(k/N*6.283))).every(Boolean))rr=r;o.contorno={radio:rr};
+   if(rr){const n7=cnt(7);d.OBRA.herramienta.value='lapiz';d.OBRA.grosor.value=1;d.OBRA.pincel.value=3;E('pointerdown',cx+rr,cy);for(let k=1;k<=N;k++){E('pointermove',cx+rr*Math.cos(k/N*6.283),cy+rr*Math.sin(k/N*6.283));${W(12)}}E('pointerup',cx+rr,cy);${W(200)}
+    const aro=cnt(3);d.OBRA.herramienta.value='balde';d.OBRA.pincel.value=5;E('pointerdown',cx,cy);E('pointerup',cx,cy);${W(200)}Object.assign(o.contorno,{fondo:n7,aro,adentro:cnt(5),afuera:cnt(7)});
+    // (el puntico: sobre la pared, sin la cruz del ratón y del color elegido)
+    d.OBRA.herramienta.value='lapiz';cv.dispatchEvent(new PointerEvent('pointermove',{clientX:R.left+cx,clientY:R.top+cy,buttons:0,bubbles:true,pointerId:1}));${W(100)}const cu=d.OBRA.en.cursor;o.puntico={raton:cv.style.cursor,visible:cu.visible,color:'#'+cu.material.color.getHexString(),elegido:d.OBRA.paleta.value[5]};
+    for(let k=0;k<2;k++)d.OBRA.deshacer();d.OBRA.grosor.value=4;/* (el aro y el balde de adentro) */}}
   // (sin plano 2D: ni el botón ni el editor —2026-12-10—)
   const n2=d.obra.n;o.sinPlano={boton:[...document.querySelectorAll('.obra button')].some(b=>/plano/i.test(b.textContent)),editor2d:!!document.querySelector('.herramientas'),verPlano:typeof d.OBRA.verPlano};
-  o.herramientas=[...document.querySelectorAll('.obra .herr button')].map(b=>b.textContent.trim());
+  o.herramientas=[...document.querySelectorAll('.obra .herr button')].map(b=>b.getAttribute('aria-label'));o.iconos=[...document.querySelectorAll('.obra .herr button')].every(b=>b.querySelector('svg path')?.getAttribute('d')&&!b.textContent.trim());
   // (la paleta)
   {const pal0=d.OBRA.paleta.value.length;[...document.querySelectorAll('.obra button')].find(b=>b.textContent.includes('+ Color'))?.click();${W(200)}
    const hx=document.querySelector('.obra .hex input');if(hx){hx.value='#123abc';hx.dispatchEvent(new Event('input',{bubbles:true}));}${W(150)}[...document.querySelectorAll('.obra button')].find(b=>b.textContent.includes('Agregar a mi paleta'))?.click();${W(200)}
@@ -75,7 +85,12 @@ if(B.obra&&!(B.huecos>0))fallas.push('no se probó ningún hueco del edificio co
 if(C.paleta){const P=C.paleta;if(!P.selector||P.indice<1||P.despues!==P.antes+1||P.pincel!==P.indice)fallas.push('«+ Color» con el hexadecimal no agrega el color a la paleta (ni lo elige)');
  if(!(P.pintados>0))fallas.push('con el color nuevo y la punta en círculo, el trazo no pinta');if(!P.cambia)fallas.push('cambiar el color de la paleta no repinta lo hecho con él');if(P.quitarPintado)fallas.push('se dejó quitar un color pintado');
  if(!(P.reabre?.indice>0)||P.reabre.pintados!==P.pintados)fallas.push('al guardar y reabrir, la paleta propia o lo pintado con ella no siguen');}
-if((C.herramientas||[]).join(',')!=='Lápiz,Borrador,Balde,Girar')fallas.push(`el panel no tiene sólo lápiz, borrador, balde y girar (${(C.herramientas||[]).join(', ')})`);
+if((C.herramientas||[]).join(',')!=='Lápiz,Borrador,Balde,Girar,Deshacer,Rehacer,Cuadrícula')fallas.push(`el panel no tiene sólo lápiz, borrador, balde y girar, con deshacer, rehacer y la cuadrícula (${(C.herramientas||[]).join(', ')})`);
+if(C.herramientas&&!C.iconos)fallas.push('las herramientas no son íconos (llevan texto, o les falta el dibujo)');
+{const K=C.contorno;if(!K?.radio)fallas.push('no se pudo dibujar el círculo sobre el techo (la prueba del contorno no mide nada)');
+ else{if(!(K.aro>0))fallas.push('el círculo con el lápiz no pinta');if(!(K.adentro>0))fallas.push('el balde dentro del círculo no llena');
+  if(!(K.afuera>=K.fondo-K.aro-K.adentro-2&&K.afuera>K.fondo*.3))fallas.push(`el balde se sale del círculo cerrado (afuera quedan ${K.afuera} de ${K.fondo})`);}
+ const P=C.puntico;if(K?.radio&&(!P||P.raton!=='none'||!P.visible||P.color!==P.elegido))fallas.push(`con el lápiz sobre la pared, el cursor no es sólo el puntico del color elegido (${JSON.stringify(P)})`);}
 if(!C.compacta||C.compacta.mal)fallas.push('una pared guarda colores que no usa');
 
 if(C.mira!=='casa')fallas.push(`la casa no se señala (${C.mira})`);if(!C.obra||!C.panel||C.editor2d)fallas.push('«Sí, pintar» no deja la casa en la obra 3D (o abre el plano 2D)');
@@ -87,6 +102,7 @@ else{if(C.obra.paredes!==C.pedidas)fallas.push(`la obra de la casa trae ${C.obra
 if(B.mira!=='edificio')fallas.push(`el edificio no se señala (${B.mira})`);else{if(B.obra!==B.pedidas)fallas.push(`la obra del edificio trae ${B.obra} paredes de ${B.pedidas}`);if(!(B.pinta>0))fallas.push('en el edificio no se pinta');if(B.fin?.obra||B.fin?.pintando)fallas.push('al cerrar la obra del edificio no se vuelve a caminar');}
 for(const e of r.errores||[])fallas.push('error de la página: '+e);
 console.log(`obra · casa: ${C.obra?.paredes??'—'} paredes (${(C.acostadas||[]).join(' y ')}), trazo ${C.trazo} px, balde ${C.balde} de ${C.techo}, rueda a ${C.rueda} · edificio: ${B.obra??'—'} de ${B.pedidas??'—'} paredes, ${B.pinta} px, ${B.huecos??'—'} huecos probados y ${B.atraviesa??'—'} atravesados`);
+console.log(`  contorno: ${C.contorno?.radio?`círculo de ${C.contorno.radio} px en pantalla, ${C.contorno.aro} px de aro, el balde llenó ${C.contorno.adentro} adentro y afuera quedan ${C.contorno.afuera} de ${C.contorno.fondo}`:'—'} · puntico: ${JSON.stringify(C.puntico||null)}`);
 console.log(`  paleta: ${C.paleta?`${C.paleta.antes-1} → ${C.paleta.despues-1} colores con #123abc, ${C.paleta.pintados} px con la punta de 9, cambiar ${C.paleta.cambia?'repinta':'—'}, al reabrir ${C.paleta.reabre?.pintados??'—'} px`:'—'}`);
 console.log(`  sólo los colores usados: ${C.compacta?`${C.compacta.paredes} paredes, ${C.compacta.conPaleta} con paleta propia, ${C.compacta.colores} colores entre todas (el mural tiene ${C.compacta.mural})`:'—'}`);
 if(!B.obra)console.log('  edificio sin abrir:',JSON.stringify({q0:B.q0,ra:B.ra,lote:B.lote}));

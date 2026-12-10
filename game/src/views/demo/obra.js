@@ -71,6 +71,7 @@ function abrir(q,ws){const E=X.editor.value;if(!E||en)return false;
  for(const p of E.Z.partes){const w=porN.get(p.numero);if(!w)continue;const l=laminaDe(w,p);en.laminas.push(l);en.porNumero.set(w.numero,l);en.ws.push(w);en.grupo.add(l.malla,l.grilla);}
  // (el píxel señalado: un cuadro blanco del grueso del pincel)
  en.cursor=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.7,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6}));en.cursor.renderOrder=4;en.cursor.visible=false;en.grupo.add(en.cursor);
+ {const borde=new THREE.LineSegments(new THREE.EdgesGeometry(en.cursor.geometry),new THREE.LineBasicMaterial({color:'#000000',transparent:true,opacity:.55,depthWrite:false}));borde.renderOrder=5;en.cursor.add(borde);}/* (el borde: el puntico se ve también sobre su mismo color) */
  est.group.add(en.grupo);X.recuadro?.setOcultas(new Set(en.ws.map(w=>w.numero)));
  obra.value={nombre:X.edificio.value?.nombre||'Tu obra',paredes:en.ws.length,n:0,grilla:true,estado:E.estado,deshacer:0,rehacer:0,titulo:E.titulo};refrescar();return true;}
 // (lo que hay bajo el puntero: la pared, su lámina y el píxel —f de arriba abajo—, si se puede pintar)
@@ -92,7 +93,9 @@ function rellenar(b){const l=b.l,{cols,rows}=l.L,de=en.g.d[idx(l,b.c,b.f)],a=pin
  while(pila.length){const [c,f]=pila.pop();if(c<0||f<0||c>=cols||f>=rows)continue;const i=idx(l,c,f);if(!en.Z.mascara[i]||en.g.d[i]!==de)continue;en.g.d[i]=a;texel(l,c,f);pila.push([c+1,f],[c-1,f],[c,f+1],[c,f-1]);}
  l.tex.needsUpdate=true;en.sucio=true;}
 function senalar(b){const cu=en?.cursor;if(!cu)return;if(!b||herramienta.value==='mano'){cu.visible=false;return;}const l=b.l,G=herramienta.value==='lapiz'||herramienta.value==='borrador'?grosor.value:1,g0=-Math.floor((G-1)/2),px=l.L.px,u=l.L.du+(b.c+g0+G/2)*px,y=l.L.dy+(l.L.rows-(b.f+g0)-G/2)*px,s=(l.w.sale||0)+OBRA.sale+.005,F=l.F;
- cu.position.set(F.O[0]+F.T[0]*u+F.U[0]*y+F.N[0]*s,F.O[1]+F.T[1]*u+F.U[1]*y+F.N[1]*s,F.O[2]+F.T[2]*u+F.U[2]*y+F.N[2]*s);cu.quaternion.copy(l.malla.quaternion);cu.scale.set(G*px,G*px,1);cu.visible=true;}
+ cu.position.set(F.O[0]+F.T[0]*u+F.U[0]*y+F.N[0]*s,F.O[1]+F.T[1]*u+F.U[1]*y+F.N[1]*s,F.O[2]+F.T[2]*u+F.U[2]*y+F.N[2]*s);cu.quaternion.copy(l.malla.quaternion);cu.scale.set(G*px,G*px,1);
+ // (el puntico que se va a pintar —2026-12-10, Miguel: «simplemente el puntico… para no generar ruido»—: del color elegido; el borrador, blanco a medias)
+ const bo=herramienta.value==='borrador';cu.material.color.set(bo?'#ffffff':paleta.value[pincel.value]||'#ffffff');cu.material.opacity=bo?.45:.9;cu.visible=true;}
 function programarGuardado(){clearTimeout(reloj);reloj=setTimeout(guardar,OBRA.guarda);}
 async function guardar(){clearTimeout(reloj);if(!en||!X.editor.value)return null;en.sucio=false;const r=await X.guardarEditor(en.g,obra.value?.titulo);if(obra.value)obra.value.estado=X.editor.value?.estado||obra.value.estado;return r;}
 function deshacer(){if(!en?.pila.length)return;en.futuro.push(en.g.d.slice());en.g.d.set(en.pila.pop());refrescar();programarGuardado();}
@@ -109,7 +112,7 @@ function quitarColor(i){if(!en||!(i>0&&i<paleta.value.length)||paleta.value.leng
 const usado=i=>{if(!en)return false;const d=en.g.d;for(let k=0;k<d.length;k++)if(d[k]===i)return true;return false;};
 function verGrilla(v=!obra.value.grilla){if(!en)return;obra.value.grilla=v;for(const l of en.laminas)l.grilla.visible=v;}
 // (cerrar: se llevan las láminas, vuelve lo proyectado y se sale del estudio a caminar)
-function cerrar(){if(!en)return;clearTimeout(reloj);const E=en;en=null;pintando=false;trazo=null;E.grupo.parent?.remove(E.grupo);for(const l of E.laminas){l.tex.dispose();l.mascara.dispose();l.rej.dispose();l.geo.dispose();l.malla.material.dispose();l.grilla.material.dispose();}E.cursor.geometry.dispose();E.cursor.material.dispose();
+function cerrar(){if(!en)return;clearTimeout(reloj);const E=en;en=null;pintando=false;trazo=null;E.grupo.parent?.remove(E.grupo);for(const l of E.laminas){l.tex.dispose();l.mascara.dispose();l.rej.dispose();l.geo.dispose();l.malla.material.dispose();l.grilla.material.dispose();}E.cursor.geometry.dispose();E.cursor.material.dispose();for(const c of E.cursor.children){c.geometry.dispose();c.material.dispose();}
  X.recuadro?.setOcultas(null);obra.value=null;X.correrVista?.();X.renderer.domElement.style.cursor='';X.setPintando(false);if(X.edificio.value)X.salirEdificio();}
 async function listo(){if(!en)return;const g=en.g,t=obra.value?.titulo;clearTimeout(reloj);await X.salirEditor(g,t);cerrar();}
 async function publicar(){if(!en)return;clearTimeout(reloj);await X.publicarEditor(en.g,obra.value?.titulo);if(!X.editor.value)cerrar();else if(obra.value)obra.value.estado=X.editor.value.estado;}
@@ -120,7 +123,7 @@ const alBajar=e=>{if(!activa()||e.button!==0||herramienta.value==='mano')return 
  pintando=true;trazo=null;pintar(e);return true;};
 // alMover(e, arrastrando): pintando, pinta; sin arrastrar, señala el píxel y pone el cursor (true: la vista no hace nada más); arrastrando, gira la vista
 const alMover=(e,arrastrando)=>{if(!activa())return false;if(pintando){pintar(e);senalar(bajo(e));return true;}if(arrastrando){en.cursor.visible=false;return false;}
- if(e.target!==X.renderer?.domElement){en.cursor.visible=false;return true;}const b=bajo(e);senalar(b);X.renderer.domElement.style.cursor=herramienta.value==='mano'||!b?'grab':'crosshair';return true;};
+ if(e.target!==X.renderer?.domElement){en.cursor.visible=false;return true;}const b=bajo(e);senalar(b);X.renderer.domElement.style.cursor=herramienta.value==='mano'||!b?'grab':'none';/* (sobre la pared, sin la cruz del ratón: sólo el puntico) */return true;};
 const alSoltar=e=>{if(!en)return false;if(pintando){pintar(e);pintando=false;trazo=null;contar();programarGuardado();}return true;};
 // (la rueda: acerca hacia lo que hay bajo el ratón; al alejar, la órbita vuelve a su centro)
 const rueda=e=>{if(!activa())return false;const o=X.orbita;if(!o)return false;e.preventDefault();
