@@ -185,7 +185,7 @@
       "fit": [
         {
           "tool": "goldfish",
-          "how": "Agregar a goldfish un chequeo mecánico de que cada cita archivo:línea de un hallazgo coincide con el código de la rama, y descartar los que no."
+          "how": "Aplicado el 2026-12-10: cada hallazgo de goldfish trae su cita textual y Go la busca a dos líneas de la citada; la que no está queda marcada (no se descarta: goldfish no es estricto) y el elephant la mira antes de creerle. También se comprueban las archivo:línea de sus veredictos."
         },
         {
           "tool": "skills",
@@ -325,7 +325,7 @@
       "fit": [
         {
           "tool": "goldfish",
-          "how": "Leer CLAUDE.md y las reglas desde main, no desde la rama revisada; y un modo recheck que sólo mire lo pusheado desde la última corrida."
+          "how": "El texto del PR como datos y no instrucciones: aplicado el 2026-12-10 en los prompts de goldfish. Quedan sin hacer el modo recheck (sólo lo nuevo desde la última corrida) y leer las reglas desde main."
         }
       ],
       "stars": 32,

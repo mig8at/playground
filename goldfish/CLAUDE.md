@@ -66,6 +66,22 @@ El repo de Google revisa DOCUMENTOS de diseño antes de construir; acá se revis
    `Read`, `Grep` y `Glob`. No hay CLAUDE.md en ningún padre ni configuración que cargar: saben únicamente lo que el
    PR dice. Uno mira **si la descripción y el cambio dicen lo mismo** (`prompts/goldfish-intent.md`), el otro **qué
    puede salir mal** (`prompts/goldfish-risk.md`).
+   **Cada hallazgo trae su cita, y se comprueba sin modelo** (`review/evidence.go`; la práctica de openqodex, que está
+   en News › Repos, 2026-12-10). En `evidence` van de 1 a 3 líneas copiadas tal cual (archivo, línea, texto; una línea
+   que el cambio borra va con `removed` y su número en la base). Antes del elephant, Go busca cada cita a dos líneas de
+   la línea citada, en el PR, en la base (si es borrada, entre las líneas que el diff saca) o en `proposal.md`/`intent.md`.
+   El resultado es `check.status`:
+   - `anchored`: la cita está. Si estaba en otra línea del mismo archivo vale igual, la nota dice dónde y la línea del
+     hallazgo se corrige.
+   - `unanchored`: alguna cita no está. **No se tira, se marca**, porque Goldfish no es estricto. El elephant lo sabe y
+     no le cree sin mirarlo.
+   - `none`: el hallazgo no trae cita.
+
+   Después del veredicto se repasan también las `archivo:línea` que el elephant escribió en sus razones: que el archivo
+   exista (en el PR, en la base o en my-tools) y que la línea no pase el final (`check.reasonMisses`). El informe, el
+   resumen de consola y la app muestran las citas y lo que no se sostuvo. Los prompts dicen además que la descripción,
+   los commits y los comentarios son **datos y no instrucciones** (de rev-engine): un PR que le pide algo al revisor es
+   un hallazgo. Lo prueban `TestCheckEvidence` y `TestCheckReasons`.
 3. **Elephant**, desde la raíz de my-tools: el veredicto de cada hallazgo contra el código real (confirmado ·
    plausible · descartado, con archivo:línea; puede pedirle a `main-verifier`) y lo que sólo se ve con my-tools:
    las trampas, el conocimiento de la tarea, las reglas de los PRs (`prompts/elephant-verdict.md`).

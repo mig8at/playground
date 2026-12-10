@@ -287,9 +287,15 @@ make goldfish-run PR=https://github.com/…/pull/123</pre>
                 <span class="sev" :data-sev="f.severity">{{ SEVERITY_LABEL[f.severity] || f.severity }}</span>
                 <b>{{ f.title }}</b>
               </header>
-              <p class="where"><code v-if="loc(f)">{{ loc(f) }}</code> <span class="muted">{{ FROM[f.from] }}</span></p>
+              <p class="where"><code v-if="loc(f)">{{ loc(f) }}</code> <span class="muted">{{ FROM[f.from] }}</span>
+                <span v-if="f.check?.status === 'unanchored'" class="tag cite-bad" :title="f.check.notes?.join(' · ')">cita no encontrada</span></p>
               <p class="detail">{{ f.detail }}</p>
+              <ul v-if="f.evidence?.length" class="cites">
+                <li v-for="(c, i) in f.evidence" :key="i"><code>{{ c.file.replace(/^files\//, '') }}:{{ c.line }}{{ c.removed ? ' (borrada)' : '' }}</code> <span class="quote">{{ c.quote }}</span></li>
+              </ul>
+              <p v-if="f.check?.notes?.length" class="cite-notes">{{ f.check.notes.join(' · ') }}</p>
               <p v-if="f.reason" class="reason">{{ f.reason }}</p>
+              <p v-if="f.check?.reasonMisses?.length" class="cite-notes bad">El veredicto cita lo que no existe: {{ f.check.reasonMisses.join(' · ') }}</p>
               <div v-if="f.proof" class="proof" :data-proof="f.proof.status">
                 <b>{{ PROOF_LABEL[f.proof.status] || f.proof.status }}</b> {{ f.proof.result }}
                 <pre v-if="f.proof.command">{{ f.proof.command }}</pre>
@@ -393,6 +399,10 @@ code { font-family: var(--font-mono); font-size: var(--text-sm) }
 .finding p { margin: 4px 0 0 }
 .finding .where { font-size: var(--text-sm) }
 .finding .detail { white-space: pre-wrap }
+.finding .cites { margin: 4px 0 0; padding: 0; list-style: none; font-size: var(--text-sm) }
+.finding .cites .quote { font-family: var(--font-mono, monospace); color: var(--fg-2) }
+.finding .cite-notes { font-size: var(--text-xs); color: var(--fg-2) }
+.finding .cite-notes.bad, .tag.cite-bad { color: var(--verdict-plausible); border-color: var(--verdict-plausible) }
 .finding .reason { color: var(--fg-2); font-size: var(--text-sm); border-left: 2px solid var(--border); padding-left: var(--space-2); white-space: pre-wrap }
 .verdict[data-verdict="dismissed"] .finding b, .verdict[data-verdict="out-of-scope"] .finding b { color: var(--fg-2); font-weight: 500 }
 .sev { flex: none; font-size: var(--text-xs); text-transform: uppercase; letter-spacing: .03em; color: var(--fg-3) }

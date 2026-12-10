@@ -83,16 +83,18 @@ type Proposal struct {
 
 // Finding: un hallazgo, con su veredicto.
 type Finding struct {
-	N        int    `json:"n"`
-	From     string `json:"from"` // intent · risk (los goldfish) · context (el elephant)
-	Title    string `json:"title"`
-	Detail   string `json:"detail"`
-	File     string `json:"file"`
-	Line     int    `json:"line"`
-	Severity string `json:"severity"` // high · medium · low
-	Verdict  string `json:"verdict"`  // confirmed · plausible · dismissed · out-of-scope (vacío si el veredicto no llegó)
-	Reason   string `json:"reason"`
-	Proof    *Proof `json:"proof,omitempty"` // lo que dio correrlo (Comprobar corriendo)
+	N        int            `json:"n"`
+	From     string         `json:"from"` // intent · risk (los goldfish) · context (el elephant)
+	Title    string         `json:"title"`
+	Detail   string         `json:"detail"`
+	File     string         `json:"file"`
+	Line     int            `json:"line"`
+	Severity string         `json:"severity"`           // high · medium · low
+	Evidence []Citation     `json:"evidence,omitempty"` // las líneas copiadas que lo sostienen
+	Check    *EvidenceCheck `json:"check,omitempty"`    // si esas líneas están donde dice (evidence.go)
+	Verdict  string         `json:"verdict"`            // confirmed · plausible · dismissed · out-of-scope (vacío si el veredicto no llegó)
+	Reason   string         `json:"reason"`
+	Proof    *Proof         `json:"proof,omitempty"` // lo que dio correrlo (Comprobar corriendo)
 }
 
 // RunsDir: dónde quedan las validaciones.
@@ -302,6 +304,16 @@ func Execute(ctx context.Context, myTools string, r *Run, save Recorder) {
 		save(r)
 		return
 	}
+	// 3b · las citas de cada hallazgo, contra el código y sin modelo: el elephant recibe cuáles no se sostienen
+	cites := newCiter(ctx, myTools, repoDir, r.HeadRef, r.Base, pkg)
+	if r.Task != nil {
+		if rel, err := filepath.Rel(myTools, r.Task.Path); err == nil {
+			cites.extra = append(cites.extra, filepath.ToSlash(rel))
+		}
+	}
+	if bad := cites.CheckEvidence(r.Findings); bad > 0 {
+		set("risk", func(s *Stage) { s.Note += fmt.Sprintf(" · %d con una cita que no está en el código", bad) })
+	}
 	save(r)
 
 	// 4 · el elephant otra vez: veredicto de cada hallazgo contra el código, y lo que sólo se ve con el contexto
@@ -339,8 +351,14 @@ func Execute(ctx context.Context, myTools string, r *Run, save Recorder) {
 				f.N = len(r.Findings) + 1
 				r.Findings = append(r.Findings, f)
 			}
+			extra := r.Findings[len(r.Findings)-len(v.Extra):]
+			cites.CheckEvidence(extra)
+			misses := cites.CheckReasons(r.Findings)
 			set("verdict", func(s *Stage) {
 				s.Status, s.Note = "done", fmt.Sprintf("%d veredictos · %d hallazgos con contexto", len(v.Verdicts), len(v.Extra))
+				if misses > 0 {
+					s.Note += fmt.Sprintf(" · %d veredictos citan archivo:línea que no existen", misses)
+				}
 			})
 		}
 	}
@@ -509,6 +527,9 @@ func Report(r *Run) string {
 	}
 	fmt.Fprintf(&b, "**%d hallazgos**: %d confirmados · %d plausibles · %d descartados · %d sin veredicto\n\n",
 		len(r.Findings), counts["confirmed"], counts["plausible"], counts["dismissed"], counts[""])
+	if line := citeCounts(r); line != "" {
+		fmt.Fprintf(&b, "Citas comprobadas sin modelo: %s\n\n", line)
+	}
 	if r.Impact != nil {
 		b.WriteString(r.Impact.Markdown())
 		b.WriteString("\n---\n\n")
@@ -537,8 +558,24 @@ func Report(r *Run) string {
 			fmt.Fprintf(&b, "`%s` · ", loc)
 		}
 		fmt.Fprintf(&b, "%s\n\n%s\n\n", from[f.From], strings.TrimSpace(f.Detail))
+		for _, ct := range f.Evidence {
+			fmt.Fprintf(&b, "- `%s:%d`%s: `%s`\n", cleanPath(ct.File), ct.Line, map[bool]string{true: " (borrada)"}[ct.Removed], normal(ct.Quote))
+		}
+		if len(f.Evidence) > 0 {
+			b.WriteString("\n")
+		}
+		if c := f.Check; c != nil && (c.Status == "unanchored" || len(c.Notes) > 0) {
+			lead := "Citas"
+			if c.Status == "unanchored" {
+				lead = "⚠ La cita no está en el código"
+			}
+			fmt.Fprintf(&b, "%s: %s\n\n", lead, strings.Join(c.Notes, " · "))
+		}
 		if f.Reason != "" {
 			fmt.Fprintf(&b, "> Veredicto: %s\n\n", strings.TrimSpace(f.Reason))
+		}
+		if c := f.Check; c != nil && len(c.ReasonMisses) > 0 {
+			fmt.Fprintf(&b, "⚠ El veredicto cita lo que no existe: %s\n\n", strings.Join(c.ReasonMisses, " · "))
 		}
 		if f.Proof != nil {
 			fmt.Fprintf(&b, "**Corriendo: %s.** %s\n\n", label(proofLabels, f.Proof.Status), strings.TrimSpace(f.Proof.Result))
@@ -651,6 +688,12 @@ func Summary(r *Run) string {
 			if why := firstSentence(f.Reason); why != "" {
 				fmt.Fprintf(&b, "      %s\n", why)
 			}
+			if f.Check != nil && f.Check.Status == "unanchored" {
+				fmt.Fprintf(&b, "      ⚠ la cita del revisor no está en el código: %s\n", firstSentence(strings.Join(f.Check.Notes, " · ")))
+			}
+			if f.Check != nil && len(f.Check.ReasonMisses) > 0 {
+				fmt.Fprintf(&b, "      ⚠ el veredicto cita lo que no existe: %s\n", strings.Join(f.Check.ReasonMisses, " · "))
+			}
 			if f.Proof != nil {
 				fmt.Fprintf(&b, "      corriendo: %s — %s\n", label(proofLabels, f.Proof.Status), firstSentence(f.Proof.Result))
 			}
@@ -687,6 +730,9 @@ func Summary(r *Run) string {
 	if len(gone) > 0 {
 		fmt.Fprintf(&b, "Descartados (%d)\n", len(gone))
 	}
+	if line := citeCounts(r); line != "" {
+		fmt.Fprintf(&b, "Citas: %s\n", line)
+	}
 	if !hasVerdict(r, "confirmed") && !hasVerdict(r, "plausible") {
 		b.WriteString("\n✓ Nada para atender: se puede publicar.\n")
 	}
@@ -713,4 +759,26 @@ func firstSentence(s string) string {
 		return string(r[:220]) + "…"
 	}
 	return s
+}
+
+// citeCounts: cuántas citas se sostuvieron, en una línea («» si es una validación de antes de comprobarlas).
+func citeCounts(r *Run) string {
+	n := map[string]int{}
+	reasons := 0
+	for _, f := range r.Findings {
+		if f.Check != nil {
+			n[f.Check.Status]++
+			if len(f.Check.ReasonMisses) > 0 {
+				reasons++
+			}
+		}
+	}
+	if len(n) == 0 {
+		return ""
+	}
+	line := fmt.Sprintf("%d hallazgos con la cita en su lugar · %d con una cita que no está · %d sin cita", n["anchored"], n["unanchored"], n["none"])
+	if reasons > 0 {
+		line += fmt.Sprintf(" · %d veredictos citan archivo:línea que no existen", reasons)
+	}
+	return line
 }
