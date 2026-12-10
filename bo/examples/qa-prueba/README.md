@@ -33,7 +33,8 @@ El token de la tienda VTEX queda en el portapapeles de la Mac que lo corre: se v
 bin/bo test-advisor password 'Tienda Prueba Miguel' --env dev
 ```
 
-La clave del asesor de prueba queda en el portapapeles; el correo lo dice `bin/bo test-advisor show 'Tienda Prueba
+En dev el asesor de prueba queda con la clave compartida del ambiente (no se muestra); en un ambiente sin clave
+compartida, la nueva queda en el portapapeles. El correo lo dice `bin/bo test-advisor show 'Tienda Prueba
 Miguel' --env dev`. Los dos comandos de arriba se pueden correr otra vez: sólo hacen lo que falta.
 
 Antes, `--dry` en cualquiera de los dos dice qué haría sin escribir (probado contra dev: 7 cambios la entidad, 12 el
